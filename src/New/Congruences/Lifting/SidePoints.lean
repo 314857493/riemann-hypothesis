@@ -686,6 +686,24 @@ lemma exists_isOperatorOfCost_mem_hodgeFil_succ (S : PairingSide O) (a : ℕ) (n
   have Bx_mem : (B x).val ∈ S.extensionLattice.kisinLocAinf := (B x).property.1
   exact valueAt_smul_sub_mem_hodgeFil_of_sub_const_mem Bx_mem hμ hB_const g
 
+/-- If `n` is maximal among the second coordinates in `I` and `insert ⟨a, n⟩ I` contains `⟨b, k⟩`
+for every `k` in `[lo, hi)`, then `I` already contains `⟨b, m⟩` for every `m` in `[lo, hi')`, where
+`hi'` lowers `hi` from `n + 1` to `n` when `b = a`. -/
+private lemma mem_of_insert_max_cover {I : Finset ((_ : ℕ) × ℤ)} {a b : ℕ} {n lo hi m : ℤ}
+    (h_max : ∀ q ∈ I, q.2 ≤ n)
+    (h_cover : ∀ k : ℤ, lo ≤ k → k < hi → (⟨b, k⟩ : Σ _ : ℕ, ℤ) ∈ insert ⟨a, n⟩ I)
+    (h_le : lo ≤ m) (h_lt : m < if b = a ∧ hi = n + 1 then n else hi) :
+    (⟨b, m⟩ : Σ _ : ℕ, ℤ) ∈ I := by
+  refine mem_of_mem_insert_of_ne (h_cover m h_le (h_lt.trans_le (by
+    split_ifs with h; exacts [h.2 ▸ (lt_add_one n).le, le_rfl]))) fun h_eq ↦ ?_
+  obtain ⟨rfl, rfl⟩ : b = a ∧ m = n := by simpa using h_eq
+  -- here `m + 1 < hi`, so the pair `(b, m + 1)` contradicts the choice of `m`
+  have succ_mem : (⟨b, m + 1⟩ : Σ _ : ℕ, ℤ) ∈ I :=
+    mem_of_mem_insert_of_ne (h_cover (m + 1) (h_le.trans (lt_add_one m).le) (by
+      simp only [true_and] at h_lt; split_ifs at h_lt with h
+      exacts [(lt_irrefl m h_lt).elim, (Int.add_one_le_of_lt h_lt).lt_of_ne' h])) (by simp)
+  exact (lt_add_one m).not_ge (h_max _ succ_mem)
+
 /-- Let `S` be a side of the chart `k` and `I` a finite set of steps `(a, n)`, of cost
 `cost a n = v_p(n) + k.differentBound + 3 a` each. Call `x` deep for orders `o` at the letter `i`
 (`deepElements`) if it lies over a constant at `i` and is fixed by `Γ'` modulo the vectors with
@@ -715,16 +733,8 @@ lemma exists_isOperatorOfCost_and_mem_deepElements (I : Finset ((_ : ℕ) × ℤ
     -- Lower `o' a u` from `n + 1` to `n`. Then `I` covers the rest.
     let low (b : ℕ) (u : ℤ) : ℤ := if b = a ∧ o' b u = n + 1 then n else o' b u
     have cover_low (b : ℕ) (u : ℤ) (hu : u ∈ S.jumpSet (i.stepBack b)) (m : ℤ) (h_le : o b u ≤ m)
-        (h_lt : m < low b u) : (⟨b, m⟩ : Σ _ : ℕ, ℤ) ∈ I := by
-      refine mem_of_mem_insert_of_ne (cover b u hu m h_le (h_lt.trans_le (by
-        simp only [low]; split_ifs with h; exacts [h.2 ▸ (lt_add_one n).le, le_rfl]))) fun h_eq ↦ ?_
-      obtain ⟨rfl, rfl⟩ : b = a ∧ m = n := by simpa using h_eq
-      -- here `m + 1 < o' b u`, so the pair `(b, m + 1)` contradicts the choice of `m`
-      have succ_mem : (⟨b, m + 1⟩ : Σ _ : ℕ, ℤ) ∈ I :=
-        mem_of_mem_insert_of_ne (cover b u hu (m + 1) (h_le.trans (lt_add_one m).le) (by
-          simp only [low, true_and] at h_lt; split_ifs at h_lt with h
-          exacts [(lt_irrefl m h_lt).elim, (Int.add_one_le_of_lt h_lt).lt_of_ne' h])) (by simp)
-      exact (lt_add_one m).not_ge (q_max _ succ_mem)
+        (h_lt : m < low b u) : (⟨b, m⟩ : Σ _ : ℕ, ℤ) ∈ I :=
+      mem_of_insert_max_cover q_max (cover b u hu) h_le h_lt
     have deep_low : A x ∈ S.deepElements i low := A_deep hx low cover_low
     -- `B` keeps the depth `low`; it remains to raise the lowered orders
     obtain ⟨B_const, B_deep⟩ : B (A x) ∈ S.deepElements i low := B_cost.mem_deepElements deep_low

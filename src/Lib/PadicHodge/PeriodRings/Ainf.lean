@@ -113,10 +113,17 @@ def OFlat : Type := PreTilt OC p
 /-- The ring A_inf of p-typical Witt vectors over the tilt O^♭ of the ring of integers of C_p. -/
 abbrev Ainf : Type := WittVector p OFlat
 
+section CFlatDeriving
+
+-- Use the injection into the fraction ring directly to derive faithful scalar action.
+attribute [local instance 2000] IsFractionRing.instFaithfulSMul
+
 /-- The fraction field C^♭ of the tilt O^♭ of the ring of integers of C_p. -/
 @[instance_reducible]
 def CFlat : Type := FractionRing OFlat
   deriving Field, Algebra OFlat, IsFractionRing OFlat, FaithfulSMul OFlat, CharP _ p
+
+end CFlatDeriving
 
 /-- The ring W(C^♭) of p-typical Witt vectors over the fraction field C^♭ of O^♭. -/
 @[instance_reducible]
@@ -738,9 +745,7 @@ lemma tau_dvd_of_theta_frobEnd (h_theta : ∀ j : ℕ, theta (frobEnd^[j + 1] a)
 
 /-- `p` is a prime element of `A_inf`, because `A_inf / p = O^♭` is a domain. -/
 lemma Ainf.prime_p : Prime (p : Ainf) :=
-  -- `p ∣ x` means that the constant coefficient of `x` in the domain `O^♭` is zero
-  (span_singleton_prime (p_ne_zero p OFlat)).mp
-    (ker_constantCoeff (k := OFlat) ▸ ker_isPrime constantCoeff)
+  WittVector.prime_p
 
 /-- If `p` does not divide `δ`, every non-unit of `A_inf` lies in the radical of `(p, δ)`. -/
 lemma Ainf.mem_radical_of_not_isUnit (h : ¬IsUnit a) (hδ : ¬↑p ∣ δ) :

@@ -252,6 +252,37 @@ variable {C C' : Type 1} [Category C] [Category C']
 
 /-! ### A sieve cut out by a map to an acyclic object -/
 
+/-- For a full and faithful functor `φ : C' ⥤ C`, `q : φ A ⟶ b`, and a sieve `R` on `A`
+containing every morphism whose image under `φ` factors through `q`, the natural transformation
+`φ ⋙ reprBy b ⟶ R.toFunctor` sending `g : b ⟶ φ d` to `φ.preimage (q ≫ g)`. -/
+private noncomputable abbrev quotientSieveHom {A : C'} {R : Subfunctor (reprBy A)} [φ.Full]
+    [φ.Faithful] {b : C} (q : φ A ⟶ b)
+    (h_mem : ∀ {d : C'} (f : A ⟶ d) (g : b ⟶ φ.obj d), q ≫ g = φ.map f → ⟨f⟩ ∈ R d) :
+    φ ⋙ reprBy b ⟶ R.toFunctor where
+  app d := ↾fun g ↦ ⟨_, h_mem _ g.down (φ.map_preimage _).symm⟩
+  naturality d d' f := by
+    ext x
+    apply Subtype.ext
+    apply ULift.down_injective
+    change φ.preimage (q ≫ (x.down ≫ φ.map f)) =
+      φ.preimage (q ≫ x.down) ≫ f
+    rw [← Category.assoc, Functor.preimage_comp, Functor.preimage_map]
+
+/-- When every morphism in `R` factors uniquely through `q` after applying `φ`, `quotientSieveHom`
+induces a cohomology equivalence `freeAb.map (quotientSieveHom φ q h_mem)` for `φ ⋙ F`. -/
+private lemma isCohomEquiv_quotientSieveHom {A : C'} {R : Subfunctor (reprBy A)} [φ.Full]
+    [φ.Faithful] {b : C} (q : φ A ⟶ b)
+    (h_factor : ∀ {d : C'} (f : A ⟶ d), ⟨f⟩ ∈ R d → ∃! g : b ⟶ φ.obj d, q ≫ g = φ.map f)
+    (h_mem : ∀ {d : C'} (f : A ⟶ d) (g : b ⟶ φ.obj d), q ≫ g = φ.map f → ⟨f⟩ ∈ R d) :
+    IsCohomEquiv (φ ⋙ F) (freeAb.map (quotientSieveHom φ q h_mem)) :=
+  -- `quotientSieveHom` sends `g : b ⟶ φ.obj d` to `f` exactly when `q ≫ g = φ.map f`
+  .of_bijective fun d ↦ (bijective_iff_existsUnique _).mpr fun f ↦
+    (Equiv.ulift.existsUnique_congr fun g ↦ by
+      refine ⟨fun h ↦ ?_, fun h ↦ Subtype.ext (congrArg ULift.up ?_)⟩
+      · subst h
+        exact (φ.map_preimage _).symm
+      · exact (congrArg φ.preimage h).trans (φ.preimage_map _)).mpr (h_factor _ f.property)
+
 /-- Let `φ : C' ⥤ C` be full and faithful, `q : φ A ⟶ b`, and `R` a sieve on `A` such that a map `f`
 out of `A` lies in `R` exactly when `φ f` factors through `q`, and then it factors uniquely. Let `b`
 be acyclic for `F` along `φ` (`New.Variety.IsAcyclicAt`: with coefficients `φ ⋙ F`, `Hom (b, φ –)`
@@ -271,23 +302,9 @@ lemma surjective_restrict_of_quotient_sieve {A : C'} {R : Subfunctor (reprBy A)}
         ∀ n : ℕ, Subsingleton (H (freeAb (φ ⋙ reprBy b)) (φ ⋙ F) (n + 1)) :=
     isBijective_reprBy_iff.mp h_acyclic
   -- composing with `q` identifies the maps out of `b` with the sieve `R`
-  let v : φ ⋙ reprBy b ⟶ R.toFunctor :=
-    { app d := ↾fun g ↦ ⟨_, h_mem _ g.down (φ.map_preimage _).symm⟩
-      naturality d d' f := by
-        ext x
-        apply Subtype.ext
-        apply ULift.down_injective
-        change φ.preimage (q ≫ (x.down ≫ φ.map f)) =
-          φ.preimage (q ≫ x.down) ≫ f
-        rw [← Category.assoc, Functor.preimage_comp, Functor.preimage_map] }
-  have hv_equiv : IsCohomEquiv (φ ⋙ F) (freeAb.map v) := by
-    -- `v` sends `g : b ⟶ φ.obj d` to `f` exactly when `q ≫ g = φ.map f`
-    exact .of_bijective fun d ↦ (bijective_iff_existsUnique _).mpr fun f ↦
-      (Equiv.ulift.existsUnique_congr fun g ↦ by
-        refine ⟨fun h ↦ ?_, fun h ↦ Subtype.ext (congrArg ULift.up ?_)⟩
-        · subst h
-          exact (φ.map_preimage _).symm
-        · exact (congrArg φ.preimage h).trans (φ.preimage_map _)).mpr (h_factor _ f.property)
+  let v : φ ⋙ reprBy b ⟶ R.toFunctor := quotientSieveHom φ q h_mem
+  have hv_equiv : IsCohomEquiv (φ ⋙ F) (freeAb.map v) :=
+    isCohomEquiv_quotientSieveHom φ q h_factor h_mem
   -- it suffices to be onto after pulling back along `v`
   refine (Surjective.of_comp_iff' (hv_equiv n) _).mp ?_
   cases n with
@@ -463,6 +480,24 @@ lemma isBijective_relFreeAb_tautologicalSection (U : Subfunctor X) :
 
 /-! ### Total cohomology over a slice -/
 
+/-- On total cohomology, restricting along `c.functor`, pushing along `c.coeffHom`, and pulling back
+along `α` equals the direct sum of the degreewise maps `c.pull α n`. -/
+private lemma comp_homClass_comp_mapThenComp_eq_directSumMap {α : N' ⟶ c.functor ⋙ N} :
+    (TotalH.comp (.homClass α)).comp
+        (TotalH.mapThenComp (N := N) (restrictAlong c.functor) (.homClass c.coeffHom)) =
+      DirectSum.map (c.pull α) := by
+  ext n x : 2
+  calc
+    TotalH.comp (.homClass α)
+      (TotalH.comp (TotalH.map (restrictAlong c.functor) (.of _ n x)) (.homClass c.coeffHom))
+    _ = TotalH.comp (.homClass α) (.of _ n (H.push _ c.coeffHom n
+          (x.mapExactFunctor (C := AbFunctor C) (D := AbFunctor C')
+            (restrictAlong c.functor)))) := by
+      rw [TotalH.map_of, of_comp_homClass]
+      rfl
+    _ = .of _ n (c.pull α n x) := pullbackAlong_of ..
+    _ = DirectSum.map (c.pull α) (.of _ n x) := by rw [DirectSum.map_of]
+
 /-- A comparison is bijective on total cohomology (restrict along `c.functor`, push along
 `c.coeffHom`, then pull back along `α`) if and only if it is bijective in each degree. -/
 lemma bijective_totalH_iff_isBijective {α : N' ⟶ c.functor ⋙ N} :
@@ -470,26 +505,11 @@ lemma bijective_totalH_iff_isBijective {α : N' ⟶ c.functor ⋙ N} :
         pullbackAlong α (TotalH.mapThenComp (restrictAlong c.functor) (TotalH.homClass c.coeffHom)
           x)) ↔
       c.IsBijective α := by
-  -- the map on total cohomology is the direct sum of the maps `c.pull α n`
-  have h_total_eq_sum :
-      (TotalH.comp (.homClass α)).comp
-          (TotalH.mapThenComp (N := N) (restrictAlong _) (.homClass c.coeffHom)) =
-        DirectSum.map (c.pull α) := by
-    ext n x : 2
-    calc
-      TotalH.comp (.homClass α)
-        (TotalH.comp (TotalH.map (restrictAlong c.functor) (.of _ n x)) (.homClass c.coeffHom))
-      _ = TotalH.comp (.homClass α) (.of _ n (H.push _ c.coeffHom n
-            (x.mapExactFunctor (C := AbFunctor C) (D := AbFunctor C')
-              (restrictAlong c.functor)))) := by
-        rw [TotalH.map_of, of_comp_homClass]
-        rfl
-      _ = .of _ n (c.pull α n x) := pullbackAlong_of ..
-      _ = DirectSum.map (c.pull α) (.of _ n x) := by rw [DirectSum.map_of]
-  -- a direct sum of maps is bijective if and only if each summand is
+  -- the map on total cohomology is the direct sum of the maps `c.pull α n`, and a direct sum of
+  -- maps is bijective if and only if each summand is
   change Bijective ((TotalH.comp (.homClass α)).comp
     (TotalH.mapThenComp (N := N) (restrictAlong c.functor) (.homClass c.coeffHom))) ↔ _
-  rw [h_total_eq_sum]
+  rw [comp_homClass_comp_mapThenComp_eq_directSumMap]
   exact .trans (.and (DirectSum.map_injective _) (DirectSum.map_surjective _)) forall_and.symm
 
 alias ⟨_, Comparison.IsBijective.bijective_totalH⟩ := bijective_totalH_iff_isBijective

@@ -276,6 +276,7 @@ private lemma lintegral_quadricFibre_coordinateBox_le
           (h_ind.comp measurable_snd) t (w₁ ⊕ᵥ w')
         rw [hW_eq, ← h_form, lintegral_mul_const' _ _ (by simp)]
 
+omit [DecidableEq ν] in
 /-- Let `ζ_R(μ) ≤ 2` and let `σ` have at least `μ + 1` elements. On the quadric of any skew `b`
 for one hyperbolic plane, the hyperbolic planes indexed by `σ` and a hermitian form `T`, the points
 `y` with `u y` integral, `u` a unit, have mass at most `ζ_R(μ) |u|^(-d)`, where `d + 1` is the

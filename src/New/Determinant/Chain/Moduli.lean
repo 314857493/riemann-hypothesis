@@ -205,6 +205,24 @@ def IsRamifiedRatio (F : D.MFoldTwist → ℝ) : Prop :=
   ∃ (p : D.CriticalPair) (n : D.LiftIndex), p.IsRamified ∧
     ∀ ϑ : D.MFoldTwist, F ϑ = D.lRatioProd p.character p.z (ϑ.pow n)
 
+/-- If `F` is a ramified ratio and `θ` has small ratios, then the inverse of `F (θ ι)` has height at
+most `D.t * D.x₁`. -/
+private lemma HasSmallRatios.heightLe_inv_of_isRamifiedRatio
+    {F : D.MFoldTwist → ℝ} {θ : PrimePadicIso → D.MFoldTwist}
+    (hθ : D.HasSmallRatios θ) (hF : D.IsRamifiedRatio F) :
+    HeightLe (fun ι : PrimePadicIso ↦ ((F (θ ι) : ℝ) : ℂ)⁻¹) (D.t * D.x₁) := by
+  obtain ⟨p, n, hp, h_eq⟩ := hF
+  have h_ratios : HeightLe
+      (∏ z ∈ Icc 1 p.z, fun ι : PrimePadicIso ↦
+        ((p.lowerPoint z).ratio ((θ ι).powTwist n) 1)⁻¹)
+      (∑ _z ∈ Icc 1 p.z, D.x₁) :=
+    .prod fun z _ ↦ hθ.height_le n (p.lowerPoint z) 1 hp
+  refine h_ratios.mono ?_ fun ι ↦ le_of_eq ?_
+  · rw [sum_const, Nat.card_Icc, Nat.add_sub_cancel, nsmul_eq_mul]
+    grw [p.z_mem.2]
+  · rw [h_eq, p.ofReal_lRatioProd, Finset.prod_apply, prod_inv_distrib]
+    rfl
+
 /-- Let `θ ι` be twists with small ratios: their moduli have norm `N ι = (θ ι).normQ` prime to `ℓ`,
 and the inverse ratios of L-values of ramified pairs at their powers have height at most the cut-off
 `D.x₁`. For `a` in a finite set `s`, let `F a` be a ramified ratio: `F a ϑ` is the product
@@ -216,18 +234,8 @@ theorem HasSmallRatios.heightLe_inv_rpow_mul_prod {A : Type} {s : Finset A}
     HeightLe (fun ι : PrimePadicIso ↦
       ((((θ ι).normQ : ℝ) ^ (e / 2 : ℝ) * ∏ a ∈ s, F a (θ ι) : ℝ) : ℂ)⁻¹) (#s * (D.t * D.x₁)) := by
   -- Each factor is a product of at most `t` ratios, whose inverses have height at most `x₁`.
-  have h_factor (a : A) (ha : a ∈ s) :
-      HeightLe (fun ι : PrimePadicIso ↦ ((F a (θ ι) : ℝ) : ℂ)⁻¹) (D.t * D.x₁) := by
-    obtain ⟨p, n, hp, h_eq⟩ := hF a ha
-    have h_ratios : HeightLe
-        (∏ z ∈ Icc 1 p.z, fun ι : PrimePadicIso ↦ ((p.lowerPoint z).ratio ((θ ι).powTwist n) 1)⁻¹)
-        (∑ _z ∈ Icc 1 p.z, D.x₁) :=
-      .prod fun z _ ↦ hθ.height_le n (p.lowerPoint z) 1 hp
-    refine h_ratios.mono ?_ fun ι ↦ le_of_eq ?_
-    · rw [sum_const, Nat.card_Icc, Nat.add_sub_cancel, nsmul_eq_mul]
-      grw [p.z_mem.2]
-    · rw [h_eq, p.ofReal_lRatioProd, Finset.prod_apply, prod_inv_distrib]
-      rfl
+  have h_factor (a : A) (ha : a ∈ s) :=
+    hθ.heightLe_inv_of_isRamifiedRatio (hF a ha)
   have h_prod : HeightLe (∏ a ∈ s, fun ι : PrimePadicIso ↦ ((F a (θ ι) : ℝ) : ℂ)⁻¹)
       (#s * (D.t * D.x₁)) :=
     (TauCeti.PrimePadicIso.HeightLe.prod h_factor).mono (by simp) fun _ ↦ le_rfl
@@ -287,6 +295,9 @@ D.chiM) ^ j` of U(1)(𝔸), with `υ = WeilData.upsilonU1`, form a geometric pro
 noncomputable def quotientRatio (i j : ℕ) (ϑ : D.MFoldTwist) : ℝ :=
   D.lRatioProd (D.untwistedLiftChar j / D.untwistedLiftChar i) D.t (ϑ.pow (j - i))
 
+/-- Rewrites `D.quotientRatio i (i + n)` as the `lRatioProd` of `D.quotientPair n`,
+used in `isRamifiedRatio_quotientRatio` to prove `D.quotientRatio i j` is a ramified
+ratio. -/
 lemma quotientRatio_add_eq_lRatioProd (n : D.LiftIndex) (i : ℕ) (ϑ : D.MFoldTwist) :
     D.quotientRatio i (i + n) ϑ =
       D.lRatioProd (D.quotientPair n).character (D.quotientPair n).z (ϑ.pow n) := by
@@ -305,6 +316,24 @@ lemma isRamifiedRatio_quotientRatio {i j : ℕ} (hij : i < j) (hj : j ≤ D.m) :
 
 end Moduli
 
+/-- For any modulus `𝔪`, place `w ∈ 𝔪.places`, residue `a` nonzero at `w`, and target value
+`x : ResField w`, there is `c : 𝔪.ResidueRing` such that `1 + c * a` reduces to `x` at `w` and to
+`1` at every other place of `𝔪`. -/
+private lemma exists_modulusResidue_one_add_mul_eq {𝔪 : Modulus D.E} {w : FinPlace D.E}
+    (hw : w ∈ 𝔪.places) {a : 𝔪.ResidueRing} (ha : modulusResidue 𝔪 hw a ≠ 0) (x : ResField w) :
+    ∃ c : 𝔪.ResidueRing,
+      modulusResidue 𝔪 hw (1 + c * a) = x ∧
+      ∀ v : 𝔪.places, v ≠ ⟨w, hw⟩ → modulusResidue 𝔪 v.property (1 + c * a) = 1 := by
+  obtain ⟨b, hb⟩ : ∃ b : NumberField.RingOfIntegers D.E,
+      modulusResidue 𝔪 hw (Ideal.Quotient.mk 𝔪.ideal b) = (x - 1) / modulusResidue 𝔪 hw a :=
+    algebraMap_ResField_surjective w ((x - 1) / modulusResidue 𝔪 hw a)
+  -- `c` is `b` times the idempotent that is `1` at `w` and `0` elsewhere.
+  let c : 𝔪.ResidueRing :=
+    Modulus.reduction 𝔪 ⟨idem {w}, idem_mem_Ô {w}⟩ * Ideal.Quotient.mk 𝔪.ideal b
+  refine ⟨c, by simp [c, hb, ha], fun v hv ↦ ?_⟩
+  have h_ne : v.val ≠ w := fun h ↦ hv (Subtype.ext h)
+  simp [c, h_ne]
+
 /-- Let ν be tame for the squarefree modulus 𝔪₀ = ϖQ with weight γ and character χ of O_E/𝔪₀: ν has
 weight γ and a tame part (ψ_w) that is non-trivial exactly at the w ∣ 𝔪₀, and χ = ∏_{w ∣ 𝔪₀} ψ_w.
 Then χ is primitive: for each a ≠ 0 in O_E/𝔪₀ some χ(1 + ca) is neither 0 nor 1. -/
@@ -321,19 +350,11 @@ lemma isPrimitiveMulChar_of_isTameFor {ϑ : D.TameChar} {ν : AutChar D.E}
     exact (eq_iff_modulusResidue_eq (D.levelPlaces ϑ).apart.injective
       (D.levelPlaces ϑ).ideal_levelModulus_one).2 fun i ↦ by simp [ha]
   obtain ⟨x, hx⟩ : ∃ x : (ResField w)ˣ, ψ w x ≠ 1 := ne_one_iff.1 ((hψ w).2 hw)
-  obtain ⟨b, hb⟩ : ∃ b : NumberField.RingOfIntegers D.E,
-      modulusResidue (D.twistModulus ϑ 1) hw (Ideal.Quotient.mk (D.twistModulus ϑ 1).ideal b) =
-        (x - 1) / modulusResidue (D.twistModulus ϑ 1) hw a :=
-    algebraMap_ResField_surjective w ((x - 1) / modulusResidue (D.twistModulus ϑ 1) hw a)
-  -- `c` is `b` times the idempotent that is `1` at `w` and `0` elsewhere.
-  let c : (D.twistModulus ϑ 1).ResidueRing :=
-    Modulus.reduction (D.twistModulus ϑ 1) ⟨idem {w}, idem_mem_Ô {w}⟩ *
-      Ideal.Quotient.mk (D.twistModulus ϑ 1).ideal b
-  have h_self : modulusResidue (D.twistModulus ϑ 1) hw (1 + c * a) = x := by simp [c, hb, ha']
-  have h_other (v : (D.twistModulus ϑ 1).places) (hv : v ≠ ⟨w, hw⟩) :
-      modulusResidue (D.twistModulus ϑ 1) v.property (1 + c * a) = 1 := by
-    have h_ne : v.val ≠ w := fun h ↦ hv (Subtype.ext h)
-    simp [c, h_ne]
+  obtain ⟨c, h_self, h_other⟩ : ∃ c : (D.twistModulus ϑ 1).ResidueRing,
+      modulusResidue (D.twistModulus ϑ 1) hw (1 + c * a) = x ∧
+      ∀ v : (D.twistModulus ϑ 1).places, v ≠ ⟨w, hw⟩ →
+        modulusResidue (D.twistModulus ϑ 1) v.property (1 + c * a) = 1 :=
+    exists_modulusResidue_one_add_mul_eq hw ha' x
   have h_apply : χ (1 + c * a) = ψ w x := by
     rw [hχ, charOfTamePart_apply, finprod_eq_single _ (Subtype.mk w hw), h_self]
     intro v hv

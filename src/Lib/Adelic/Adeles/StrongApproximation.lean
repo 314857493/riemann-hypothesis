@@ -117,6 +117,12 @@ lemma _root_.New.stdSpace_embFin (γ : U (stdSpace E n).J) :
     ((stdSpace E n).embFin γ).val = GeneralLinearGroup.map (algebraMap E (𝔸f E)) γ := by
   simp [coe_embFin]
 
+/-- The rational point `γ⁻¹` cancels the finite translation by `γ`: it sends `(1, embFin γ * g)` to
+the point with real part that of `γ⁻¹` and finite part `g`. -/
+lemma ratEmbed_inv_mul_embFin (γ : U V.J) (g : Gf E n) :
+    V.ratEmbed γ⁻¹ * (1, V.embFin γ * g) = ((V.ratEmbed γ⁻¹).1, g) := by
+  ext1 <;> simp [embFin]
+
 /-- The finite part `New.Space.embFin` of the embedding of rational points is injective. -/
 instance fact_embFin_injective : Fact (Injective V.embFin) :=
   ⟨by simp [Injective, Gf.val_ext_iff, coe_embFin, GeneralLinearGroup.ext_iff]⟩
@@ -179,6 +185,8 @@ lemma isOfFinOrder_ψf (x : 𝔸f E) : IsOfFinOrder (ψf E x : ℂ) := by
   refine isOfFinOrder_iff_pow_eq_one.2 ⟨N, hN.bot_lt, ?_⟩
   rw [← Circle.coe_pow, ← map_nsmul_eq_pow, nsmul_eq_mul, ψf_eq_one_of_mem h_mem, Circle.coe_one]
 
+/-- Continuity holds because `ψf E` is a group character trivial on the open subring
+`Ô E`. -/
 @[fun_prop]
 lemma continuous_ψf : Continuous (ψf E) := by
   -- a character that is trivial on the open subring `Ô E` is continuous at zero
@@ -353,6 +361,7 @@ lemma mem_ratAdeles_of_stdAddChar_eq_one {x : 𝔸 E}
       _ = ψf E (b * x.2) := by rw [← inv_mul_eq_one, ← map_neg_eq_inv, h_prod]
   exact ⟨a, Prod.ext h_inf.symm (eq_of_forall_ψf_mul_eq (denseRange_algebraMap_finAdele.eq h_fin))⟩
 
+omit [PlaceEmbedding E] in
 /-- For `E` totally complex, the pairing `ψ (u x)` on the adeles given by the standard character
 `ψ = stdAddChar E` is nondegenerate: if `ψ (u x) = 1` for all adeles `u`, then `x = 0`. -/
 lemma eq_zero_of_forall_stdAddChar_eq_one {x : 𝔸 E} (hx : ∀ u : 𝔸 E, stdAddChar E (u * x) = 1) :

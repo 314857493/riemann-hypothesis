@@ -125,6 +125,22 @@ private lemma LineBundle.IsProjEmbedding.isFinite_of_picClass_eq_zero {X Y : Sch
   -- A closed immersion followed by the structure map of affine space is affine.
   infer_instance
 
+/-- If `M` embeds `A` projectively over `f : A ⟶ B` and its Picard class pulls back from `B`, then
+any base change of `f` to the spectrum of a local ring `R` is finite: on the pullback `X`, the
+pulled-back bundle is trivial and still embeds `X` projectively over `Spec R`. -/
+private lemma isFinite_of_isPullback_of_pull_picClass {A B X : Scheme} {R : CommRingCat}
+    [IsLocalRing R] {ι : Type} {c : Pic B} {M : LineBundle A ι} {f : A ⟶ B}
+    (hM : M.IsProjEmbedding f) (hf : Pic.pull f c = M.picClass)
+    {p : X ⟶ A} {s : X ⟶ Spec R} {q : Spec R ⟶ B} (h_pb : IsPullback p s f q) :
+    IsFinite s := by
+  -- The pullback `M.pull p` embeds `X` projectively over `Spec R`.
+  have h_emb : (M.pull p).IsProjEmbedding s := hM.of_isPullback h_pb
+  -- The class of `M.pull p` is pulled back from `Spec R`, whose Picard group is trivial, so it
+  -- vanishes.
+  have h_class : (M.pull p).picClass = 0 := by
+    simpa [c.pull_comp, eq_zero_of_isLocalRing, hf] using congrArg (fun g ↦ Pic.pull g c) h_pb.w
+  exact h_emb.isFinite_of_picClass_eq_zero h_class
+
 /-- Let N be a linear system separating the points of A, proper over S, and let B be separated
 over S. An S-morphism f : A → B with f^*c = m[N] for some c in Pic B and m ≠ 0 is locally
 quasi-finite. -/
@@ -142,18 +158,8 @@ lemma Variety.locallyQuasiFinite_of_pull_picClass [IsSeparated B.hom] {ι : Type
     ⟨hN_pow.isLinearSystem, hf_proper, fun ha hb h_coord h_base ↦
       hN_pow.eq_of_transition_eq ha hb h_coord (by rw [← f.w, reassoc_of% h_base])⟩
   refine locallyQuasiFinite_iff_isFinite_fiber.mpr fun b ↦ ?_
-  suffices h_fibre_finite : ∀ {X : Scheme} {p : X ⟶ A.left} {s : X ⟶ Spec (B.left.residueField b)},
-      IsPullback p s f.left (B.left.fromSpecResidueField b) → IsFinite s from
-    h_fibre_finite (IsPullback.of_hasPullback f.left (B.left.fromSpecResidueField b))
-  intro X p s h_fibre
-  -- The pullback `(N.pow m).pull p` embeds the fiber `X` projectively over the residue field.
-  have h_fibre_emb : ((N.pow m).pull p).IsProjEmbedding s := hN_pow_f.of_isPullback h_fibre
-  -- The class of `N.pow m` on `X` comes from the spectrum of a field, so it vanishes.
-  have h_class : ((N.pow m).pull p).picClass = 0 := by
-    simpa [c.pull_comp, ← picClass_pow, eq_zero_of_isLocalRing, hf] using
-      congrArg (fun g ↦ Pic.pull g c) h_fibre.w
-  -- The trivial projective embedding `(N.pow m).pull p` over `s` makes the fiber finite.
-  exact h_fibre_emb.isFinite_of_picClass_eq_zero h_class
+  exact isFinite_of_isPullback_of_pull_picClass hN_pow_f (by simpa [picClass_pow] using hf)
+    (IsPullback.of_hasPullback f.left (B.left.fromSpecResidueField b))
 
 variable [AddObj A]
   {c : Pic A.left} {S' : Scheme} (b : S' ⟶ S)

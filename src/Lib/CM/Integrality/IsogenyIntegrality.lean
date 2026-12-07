@@ -76,6 +76,21 @@ lemma exists_rescale_theta_eq_theta_pow_mul {N : ℕ}
     C.exists_rescale_eq_theta_pow_mul h_isog C'.theta_mem fun w ↦ by
       simpa only [pow_one] using C'.norm_theta_le_naiveHeight w
 
+omit [PrimeSevenModEight d] [Fact p.Prime] [PadicPlace p] in
+/-- The entire extension `C.translatedYThetaCube` of `y θ³` is a section of degree `3`. -/
+private lemma translatedYThetaCube_mem_sections : C.translatedYThetaCube ∈ C.sections 3 := by
+  -- `translatedYThetaCube` is the monomial section with exponents `(0, 0, 1)`.
+  simpa only [monomialSection, monomialDeg, pow_zero, pow_one, one_mul, zero_mul, zero_add] using
+    C.monomialSection_mem (0, 0, 1)
+
+omit [PrimeSevenModEight d] in
+/-- The `p`-adic Taylor series of `C.translatedYThetaCube` equals that of `C.translatedY` times
+the cube of that of `C.θ`. -/
+private lemma taylorVia_translatedYThetaCube :
+    taylorVia ιₚ C.translatedYThetaCube = taylorVia ιₚ C.translatedY * taylorVia ιₚ C.θ ^ 3 := by
+  simp (disch := fun_prop) only [taylorVia, taylorAtZero_mul, taylorAtZero_pow, map_mul, map_pow,
+    C.taylorAtZero_congr fun _ hz ↦ C.translatedYThetaCube_eq_translatedY_mul_theta_cube hz]
+
 /-- Let multiplication by `a` be an isogeny of degree `N` from the lattice `Λ` of `C` to the lattice
 `Λ'` of `C'`, and write `y = translatedY`, that is, `y(z) = ½(℘′(z + t) − a₁ x(z))` with
 `x(z) = ℘(z + t) − ℘(t)` for the chosen point `t` of order two of each lattice. Then the series of
@@ -86,18 +101,11 @@ lemma rescale_translatedY_mem_integralSeriesRing {N : ℕ}
     (taylorVia ιₚ C'.translatedY).rescale (ιₚ a) ∈ C.integralSeriesRing := by
   -- The series of `θ_Λ'(a z)` is `θ_Λ ^ N R₁` and that of `(y θ³)_Λ'(a z)` is `θ_Λ ^ (3 N) R₃`,
   -- with `R₁`, `R₃` in `𝒪[[y_Λ]]` and `R₁(0) = 1`. So the series of `y_Λ'(a z)` is `R₃ / R₁ ^ 3`.
-  have h_cube_mem : C'.translatedYThetaCube ∈ C'.sections 3 := by
-    -- `translatedYThetaCube` is the monomial section with exponents `(0, 0, 1)`.
-    simpa only [monomialSection, monomialDeg, pow_zero, pow_one, one_mul, zero_mul, zero_add] using
-      C'.monomialSection_mem (0, 0, 1)
   obtain ⟨R₁, hR₁, hθ⟩ := C.exists_rescale_theta_eq_theta_pow_mul (p := p) h_isog
   obtain ⟨R₃, hR₃, h_cube⟩ : ∃ R₃ ∈ C.integralSeriesRing,
       (taylorVia ιₚ C'.translatedYThetaCube).rescale (ιₚ a) = (taylorVia ιₚ C.θ ^ N) ^ 3 * R₃ :=
-    C.exists_rescale_eq_theta_pow_mul h_isog h_cube_mem C'.norm_translatedYThetaCube_le
-  have h_factor : taylorVia ιₚ C'.translatedYThetaCube =
-      taylorVia ιₚ C'.translatedY * taylorVia ιₚ C'.θ ^ 3 := by
-    simp (disch := fun_prop) only [taylorVia, taylorAtZero_mul, taylorAtZero_pow, map_mul, map_pow,
-      C'.taylorAtZero_congr fun _ hz ↦ C'.translatedYThetaCube_eq_translatedY_mul_theta_cube hz]
+    C.exists_rescale_eq_theta_pow_mul h_isog C'.translatedYThetaCube_mem_sections
+      C'.norm_translatedYThetaCube_le
   -- Both theta series have constant term `1`, so `R₁` is a unit of `𝒪[[y]]`, with inverse `S`.
   have h_const : constantCoeff R₁ = 1 := by simpa using (congrArg constantCoeff hθ).symm
   obtain ⟨S, hS, h_inv⟩ : ∃ S ∈ C.integralSeriesRing, R₁ * S = 1 :=
@@ -105,7 +113,7 @@ lemma rescale_translatedY_mem_integralSeriesRing {N : ℕ}
   have hθ_ne : (taylorVia ιₚ C.θ ^ N) ^ 3 ≠ 0 :=
     pow_ne_zero 3 (pow_ne_zero N (ne_of_apply_ne constantCoeff (by simp)))
   have h_quot : (taylorVia ιₚ C'.translatedY).rescale (ιₚ a) * R₁ ^ 3 = R₃ := by
-    rw [h_factor, map_mul, map_pow, hθ] at h_cube
+    rw [C'.taylorVia_translatedYThetaCube, map_mul, map_pow, hθ] at h_cube
     exact mul_left_cancel₀ hθ_ne (by linear_combination h_cube)
   have hy : (taylorVia ιₚ C'.translatedY).rescale (ιₚ a) = R₃ * S ^ 3 := by
     rw [← h_quot, mul_assoc, ← mul_pow, h_inv, one_pow, mul_one]

@@ -9,6 +9,7 @@ import Mathlib.Topology.ExtremallyDisconnected
 import Mathlib.Topology.Separation.CompletelyRegular
 import Mathlib.Topology.Separation.Connected
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.NormBall
+import TauCeti.MeasureTheory.Measure.Lebesgue.HalfSqRadius
 import TauCeti.Topology.Instances.Matrix
 public import Lib.DiscreteSeries.Haar.CayleyChart
 public import Lib.DiscreteSeries.Haar.GramCoordinates
@@ -92,46 +93,20 @@ lemma exists_unitary_mulVec_eq [DecidableEq κ]
   have hv : v ≠ 0 := fun hv ↦ hω (by simpa [hv] using h_norm)
   exact witt_vec ⟨I, by simp⟩ conjTranspose_one isUnit_one hω hv (by simpa using h_norm)
 
-/-- For nonempty `κ` with `k` elements, the set `|ω|² < a` in `ℂ ^ κ` is the ball of radius `√a`, of
-volume `(√a) ^ (2 k) π ^ k / k!`. -/
-lemma volume_map_normSq_Iio [Nonempty κ] (a : ℝ) :
-    volume.map (fun ω : κ → ℂ ↦ ‖star ω ⬝ᵥ ω‖) (Iio a) =
-      ENNReal.ofReal √a ^ (2 * card κ) * ENNReal.ofReal (π ^ card κ / (card κ).factorial) := by
-  have h_volume : volume {ω : κ → ℂ | (∑ i : κ, ‖ω i‖ ^ (2 : ℝ)) ^ (1 / (2 : ℝ)) < √a} =
-      ENNReal.ofReal √a ^ (2 * card κ) * ENNReal.ofReal (π ^ card κ / (card κ).factorial) := by
-    rw [Complex.volume_sum_rpow_lt κ one_le_two √a]
-    simp [Real.Gamma_nat_eq_factorial, one_add_one_eq_two]
-  rw [← h_volume]
-  -- ↓ keeps simp from rewriting inside the square root and the dot product first
-  simp (disch := first | positivity | measurability) [preimage, ↓← sqrt_eq_rpow,
-    ↓Fock.star_dotProduct_self_eq_norm_sq, EuclideanSpace.norm_sq_eq]
-
-/-- For `k > 0` the integral of `sphereDensity k r / 2` over `[0, a]` is `a ^ k π ^ k / k!`. -/
-lemma integral_sphereDensity_div_two {k : ℕ} (hk : 0 < k) (a : ℝ) :
-    ∫ r : ℝ in 0..a, sphereDensity k r / 2 = a ^ k * (π ^ k / k.factorial) := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hk
-  simp [Nat.factorial_succ, field]
-
 /-- For nonempty `κ` with `k` elements, the map `ω ↦ |ω|²` carries Lebesgue measure on `ℂ ^ κ` to
 the measure on `r > 0` with density `sphereDensity k r / 2 = π ^ k r ^ (k - 1) / (k - 1)!`. -/
 lemma measurePreserving_normSq_sphereDensity [Nonempty κ] :
     MeasurePreserving (fun ω : κ → ℂ ↦ ‖star ω ⬝ᵥ ω‖) volume
       ((volume.restrict (Ioi 0)).withDensity fun r : ℝ ↦
         ENNReal.ofReal (sphereDensity (card κ) r / 2)) := by
-  -- Both measures give the half-line `Iio a` the volume of the ball of radius `√a`.
-  refine ⟨by fun_prop, ext_of_generateFrom_of_iUnion _ (fun n : ℕ ↦ Iio (n : ℝ))
-    (borel_eq_generateFrom_Iio ℝ) isPiSystem_Iio (iUnion_eq_univ_iff.2 exists_nat_gt) (by simp)
-    (fun n ↦ ?_) (forall_mem_range.2 fun a ↦ ?_)⟩
-  · rw [volume_map_normSq_Iio]
-    finiteness
-  have h_inter : Iio a ∩ Ioi 0 = Ioo 0 (√a ^ 2) := by grind
-  have h_nonneg : ∀ᵐ r : ℝ ∂volume.restrict (Ioc 0 (√a ^ 2)), 0 ≤ sphereDensity (card κ) r / 2 :=
-    ae_restrict_of_forall_mem measurableSet_Ioc fun r ⟨_, _⟩ ↦ by positivity
-  rw [volume_map_normSq_Iio, withDensity_apply', restrict_restrict measurableSet_Iio, h_inter,
-    restrict_Ioo_eq_restrict_Ioc,
-    ← ofReal_integral_eq_lintegral_ofReal (Continuous.integrableOn_Ioc (by fun_prop)) h_nonneg,
-    ← intervalIntegral.integral_of_le (sq_nonneg _), integral_sphereDensity_div_two card_pos,
-    ENNReal.ofReal_mul (by positivity), ← pow_mul, ENNReal.ofReal_pow (by positivity)]
+  have h_fn : (fun ω : κ → ℂ ↦ ‖star ω ⬝ᵥ ω‖) = fun ω ↦ ∑ i, ‖ω i‖ ^ 2 := funext fun ω ↦ by
+    rw [Fock.star_dotProduct_self_eq_sum, Complex.norm_real,
+      Real.norm_of_nonneg (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)]
+  have h_dens (r : ℝ) : sphereDensity (card κ) r / 2 =
+      π ^ card κ * r ^ (card κ - 1) / (card κ - 1).factorial := by
+    simp only [sphereDensity]
+    ring
+  simpa only [h_fn, h_dens] using TauCeti.measurePreserving_sum_norm_sq (ι := κ)
 
 /-- The real coordinates of the hermitian matrix `w wᴴ` of rank at most one, in the same convention
 as `New.gramCoords`. -/
@@ -381,6 +356,8 @@ instance : ProperSpace (U J) where
   isCompact_closedBall x r :=
     isClosedEmbedding_U.isCompact_preimage (isCompact_closedBall (x : Matrix n n ℂ) r)
 
+/-- Compactness of closed operator-norm balls in `U J`, used in `UnipotentHaarMeasure.lean`
+(`isCompact_homogeneousBall`, `exists_tube`) and `exists_smear_dsCoeffSmooth_eq`. -/
 theorem New.isCompact_U_norm_le (T : ℝ) : IsCompact {y : U J | ‖(y : Matrix n n ℂ)‖ ≤ T} := by
   simpa [Set.preimage] using
     isClosedEmbedding_U.isCompact_preimage (isCompact_closedBall (0 : Matrix n n ℂ) T)

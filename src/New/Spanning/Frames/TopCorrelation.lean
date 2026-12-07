@@ -375,18 +375,20 @@ lemma exists_gauge_isHead :
   exact ⟨gauge (star α * α) (by simpa using hp.self_of_nhds 0 (Nat.zero_le _))
     (by simp [mul_comm]), hp, hq⟩
 
-/-- Let `F` be a large lattice datum. The scaled orbital integral `scaledOrbitalIntegral Z p l` is a
-density depending on `p` times `∫ W y ⊗ (W (l w_p⁻¹ y))^*` over the unitary group, with `W` the
-finite Bessel vector of `Z` and `w_p` the Weyl element of the head `p`. For `z = (r, s)` near
-`(p, 1)` with `s` in the floor group G^(ϱ), it does not change when `p` is replaced by `r` and `l`
-by `l * s`, for all `l` in G^(ϱ) at once. -/
-lemma eventually_scaledOrbitalIntegral_mul_eq_self :
+/-- If `F` is a large lattice datum of the form `T` of shape `𝔰` over a finite place `A`, `Z` is a
+group between `F.congruenceSubgroup` and the integral unitary group, and `p` is a sequence of units
+in `A`, then for `z = (r, s)` near `(p, 1)` with `s` in the floor group `T.floorGroup 𝔰.ϱ`, the
+orbital integral `besselOrbitalIntegral F.groupMeasure Z.besselVector (weylElem 𝔰.ϱ r * (l * s)⁻¹)`
+equals `besselOrbitalIntegral F.groupMeasure Z.besselVector (weylElem 𝔰.ϱ p * l⁻¹)` for all `l` in
+`T.floorGroup 𝔰.ϱ` at once. -/
+private lemma eventually_besselOrbitalIntegral_mul_eq_self :
     ∀ᶠ z : (ℕ → Aˣ) × T.G in nhds (p, 1), z.2 ∈ T.floorGroup 𝔰.ϱ →
-      ∀ l ∈ T.floorGroup 𝔰.ϱ, scaledOrbitalIntegral Z z.1 (l * z.2) = scaledOrbitalIntegral Z p
-        l := by
-  -- For heads of a gauge, the integrand defining `scaledOrbitalIntegral` vanishes off the compact
-  -- set `C` (`Gauge.hasMatrixSize_of_ne_zero`). For `z` near `(p, 1)` the argument changes, for all
-  -- `y` in `C`, by a right translation from `F.congruenceSubgroup`.
+      ∀ l ∈ T.floorGroup 𝔰.ϱ,
+        besselOrbitalIntegral F.groupMeasure Z.besselVector (weylElem 𝔰.ϱ z.1 * (l * z.2)⁻¹) =
+          besselOrbitalIntegral F.groupMeasure Z.besselVector (weylElem 𝔰.ϱ p * l⁻¹) := by
+  -- For heads of a gauge, the integrand of `besselOrbitalIntegral` vanishes off the compact set `C`
+  -- (`Gauge.hasMatrixSize_of_ne_zero`). For `z` near `(p, 1)` the argument changes, for all `y` in
+  -- `C`, by a right translation from `F.congruenceSubgroup`.
   obtain ⟨Γ, head_p, -⟩ := h.exists_gauge_isHead p p
   let C : Set T.G := {y : T.G | Γ.HasMatrixSize (60 * 𝔰.n ^ 2) (y : GL 𝔰.BesselIndex A).val}
   have cong_open : IsOpen (F.congruenceSubgroup : Set T.G) := unitaryLevel_open_compact.1
@@ -395,17 +397,7 @@ lemma eventually_scaledOrbitalIntegral_mul_eq_self :
     Γ.isCompact_hasMatrixSize.eventually_forall_of_forall_eventually fun y _ ↦
       -- At `(p, 1)` the product is `1`, which lies in the open group `F.congruenceSubgroup`.
       (cong_open.preimage (by fun_prop)).mem_nhds (by simp)
-  have near_unit : ∀ᶠ r : ℕ → Aˣ in nhds p, ∀ j ∈ range 𝔰.ϱ, (p j)⁻¹ * r j ∈ O.units := by
-    refine (range 𝔰.ϱ).eventually_all.2 fun j _ ↦ ?_
-    have h_cont : Continuous fun r : ℕ → Aˣ ↦ (p j)⁻¹ * r j := by fun_prop
-    exact h_cont.continuousAt.eventually_mem ((O.isOpen_units isOpen_O).mem_nhds (by simp))
-  filter_upwards [near_cong, continuousAt_fst (head_p.and near_unit)]
-    with ⟨r, s⟩ h_cong ⟨head_r, h_unit⟩ hs l hl
-  have modulus_eq (j : ℕ) (hj : j ∈ range 𝔰.ϱ) : P.modulus (r j) = P.modulus (p j) :=
-    modulus_eq_of_inv_mul_mem_units (h_unit j hj)
-  have density_eq : F.headDensity 𝔰.ϱ r 1 = F.headDensity 𝔰.ϱ p 1 := by
-    unfold headDensity
-    exact prod_congr rfl fun j hj ↦ by simp [modulus_eq j hj]
+  filter_upwards [near_cong, continuousAt_fst head_p] with ⟨r, s⟩ h_cong head_r hs l hl
   have W_eq (y : T.G) (hy : Z.besselVector y ≠ 0) :
       Z.besselVector ((weylElem 𝔰.ϱ r * (l * s)⁻¹)⁻¹ * y) =
         Z.besselVector ((weylElem 𝔰.ϱ p * l⁻¹)⁻¹ * y) := by
@@ -422,8 +414,31 @@ lemma eventually_scaledOrbitalIntegral_mul_eq_self :
           (y⁻¹ * weylElem 𝔰.ϱ p * s * (weylElem 𝔰.ϱ r)⁻¹ * y) := by
       group
     exact h_ne (by rw [h_arg, besselVector_mul_right Z _ (h_cong y hC)])
-  rw [scaledOrbitalIntegral, scaledOrbitalIntegral, density_eq,
-    besselOrbitalIntegral_congr F.groupMeasure W_eq]
+  exact besselOrbitalIntegral_congr F.groupMeasure W_eq
+
+/-- Let `F` be a large lattice datum. The scaled orbital integral `scaledOrbitalIntegral Z p l` is a
+density depending on `p` times `∫ W y ⊗ (W (l w_p⁻¹ y))^*` over the unitary group, with `W` the
+finite Bessel vector of `Z` and `w_p` the Weyl element of the head `p`. For `z = (r, s)` near
+`(p, 1)` with `s` in the floor group G^(ϱ), it does not change when `p` is replaced by `r` and `l`
+by `l * s`, for all `l` in G^(ϱ) at once. -/
+lemma eventually_scaledOrbitalIntegral_mul_eq_self :
+    ∀ᶠ z : (ℕ → Aˣ) × T.G in nhds (p, 1), z.2 ∈ T.floorGroup 𝔰.ϱ →
+      ∀ l ∈ T.floorGroup 𝔰.ϱ, scaledOrbitalIntegral Z z.1 (l * z.2) = scaledOrbitalIntegral Z p
+        l := by
+  -- Near `p`, the head density is locally constant, while
+  -- `eventually_besselOrbitalIntegral_mul_eq_self` handles the orbital integral factor.
+  have near_unit : ∀ᶠ r : ℕ → Aˣ in nhds p, ∀ j ∈ range 𝔰.ϱ, (p j)⁻¹ * r j ∈ O.units := by
+    refine (range 𝔰.ϱ).eventually_all.2 fun j _ ↦ ?_
+    have h_cont : Continuous fun r : ℕ → Aˣ ↦ (p j)⁻¹ * r j := by fun_prop
+    exact h_cont.continuousAt.eventually_mem ((O.isOpen_units isOpen_O).mem_nhds (by simp))
+  filter_upwards [eventually_besselOrbitalIntegral_mul_eq_self Z p, continuousAt_fst near_unit]
+    with ⟨r, s⟩ h_orb h_unit hs l hl
+  have modulus_eq (j : ℕ) (hj : j ∈ range 𝔰.ϱ) : P.modulus (r j) = P.modulus (p j) :=
+    modulus_eq_of_inv_mul_mem_units (h_unit j hj)
+  have density_eq : F.headDensity 𝔰.ϱ r 1 = F.headDensity 𝔰.ϱ p 1 := by
+    unfold headDensity
+    exact prod_congr rfl fun j hj ↦ by simp [modulus_eq j hj]
+  rw [scaledOrbitalIntegral, scaledOrbitalIntegral, density_eq, h_orb hs l hl]
 
 /-- Let `F` be a large lattice datum. The scaled orbital integral `scaledOrbitalIntegral Z p l`
 vanishes for `l` in the floor group `T.floorGroup 𝔰.ϱ` outside some compact set. -/
@@ -581,51 +596,78 @@ lemma _root_.New.Floors.PlaceData.unfoldedPairing_mul_inv {a s : T.G} (ha : a �
     group
   simp only [unfoldedPairing, mul_assoc s y x, inv_weylElem_mul_inv_mul hs, h_ratio]
 
-/-- The substitution `π : (((k, τ), (g, σ)), (x, y)) ↦ (k τ (g σ)⁻¹, g σ y, g σ y x)` is
-measure-preserving from `(F.measureH × F.floorMeasure 𝔰.ϱ)² × (F.groupMeasure ×
-F.partialGroupMeasure 0 𝔰.ϱ)` to `F.partialGroupMeasure 𝔰.ϱ 2 × F.groupMeasure²`, and carries
+/-- The top-floor substitution `(((k, τ), (g, σ)), (x, y)) ↦ (k τ (g σ)⁻¹, g σ y, g σ y x)`. -/
+private abbrev unfoldedPairingSubstMap :
+    ((T.G × T.G) × (T.G × T.G)) × (T.G × T.G) → T.G × T.G × T.G :=
+  fun (((k, τ), (g, σ)), (x, y)) ↦ (k * τ * (g * σ)⁻¹, g * σ * y, g * σ * y * x)
+
+/-- The source measure `(F.measureH × F.floorMeasure 𝔰.ϱ)² × (F.groupMeasure ×
+F.partialGroupMeasure 0 𝔰.ϱ)` for `unfoldedPairingSubstMap`. -/
+private abbrev unfoldedPairingSrcMeasure :
+    Measure (((T.G × T.G) × (T.G × T.G)) × (T.G × T.G)) :=
+  let ηθ : Measure (T.G × T.G) := F.measureH.prod (F.floorMeasure 𝔰.ϱ)
+  (ηθ.prod ηθ).prod (F.groupMeasure.prod (F.partialGroupMeasure 0 𝔰.ϱ))
+
+/-- The target measure `F.partialGroupMeasure 𝔰.ϱ 2 × F.groupMeasure²` for
+`unfoldedPairingSubstMap`. -/
+private abbrev unfoldedPairingDstMeasure : Measure (T.G × T.G × T.G) :=
+  (F.partialGroupMeasure 𝔰.ϱ 2).prod (F.groupMeasure.prod F.groupMeasure)
+
+/-- The top-floor integrand before the unfolded pairing substitution. -/
+private abbrev topFloorIntegrand (φ : T.G → ℂ) : ((T.G × T.G) × (T.G × T.G)) × (T.G × T.G) → ℂ :=
+  fun (((k, τ), (g, σ)), (x, y)) ↦
+    let W := Z.besselVector
+    let z : T.G := k * τ * (weylElem 𝔰.ϱ p)⁻¹ * y
+    φ (σ * τ⁻¹) * ⟪W (g * σ * y), W (g * σ * y * x)⟫_ℂ * ⟪W (weylRatio 𝔰.ϱ p q * z * x), W z⟫_ℂ
+
+/-- The substitution `unfoldedPairingSubstMap` is measure-preserving from
+`unfoldedPairingSrcMeasure` to `unfoldedPairingDstMeasure`. -/
+private lemma measurePreserving_unfoldedPairing_map :
+    MeasurePreserving (unfoldedPairingSubstMap (T := T))
+      (unfoldedPairingSrcMeasure (F := F)) (unfoldedPairingDstMeasure (F := F)) := by
+  let μ_top : Measure T.G := F.partialGroupMeasure 𝔰.ϱ 2
+  let ηθ : Measure (T.G × T.G) := F.measureH.prod (F.floorMeasure 𝔰.ϱ)
+  let M₂ : Measure (T.G × T.G) := F.groupMeasure.prod F.groupMeasure
+  let ν : Measure (T.G × T.G) := F.groupMeasure.prod (F.partialGroupMeasure 0 𝔰.ϱ)
+  -- Build the map by composing `partialGroupMeasure_top`, the skew translation, and `descConv_add`.
+  have h_mul : MeasurePreserving (fun u : T.G × T.G ↦ u.1 * u.2) ηθ μ_top :=
+    ⟨measurable_mul, partialGroupMeasure_top.symm⟩
+  have h_skew : MeasurePreserving (fun u : T.G × T.G ↦ (u.1 * u.2⁻¹, u.2))
+      (μ_top.prod μ_top) (μ_top.prod μ_top) :=
+    measurePreserving_swap.comp (((MeasurePreserving.id μ_top).skew_product
+      (g := fun s a : T.G ↦ a * s⁻¹) (by fun_prop)
+      (ae_partialGroupMeasure_mem.mono fun s hs ↦ by
+        rw [← mconv_dirac, partialGroupMeasure_mconv_dirac rfl (inv_mem hs)])).comp
+      measurePreserving_swap)
+  have hM : μ_top ∗ₘ F.partialGroupMeasure 0 𝔰.ϱ = F.groupMeasure := by
+    simpa [μ_top, groupMeasure, partialGroupMeasure] using (descConv_add 𝔰.ϱ 2 0).symm
+  have h_base : MeasurePreserving
+      (fun u : T.G × T.G × T.G ↦ (u.1 * u.2.2, u.1 * u.2.2 * u.2.1)) (μ_top.prod ν) M₂ :=
+    ((measurePreserving_prod_mul_swap F.groupMeasure F.groupMeasure).comp
+      ((MeasurePreserving.id F.groupMeasure).prod ⟨measurable_mul, hM⟩)).comp
+      ((measurePreserving_prodAssoc F.groupMeasure μ_top _).comp
+        ((measurePreserving_swap.prod (MeasurePreserving.id _)).comp
+          (measurePreserving_prodAssoc μ_top F.groupMeasure _).symm))
+  exact ((MeasurePreserving.id μ_top).prod h_base).comp
+    ((measurePreserving_prodAssoc μ_top μ_top ν).comp
+      ((h_skew.comp (h_mul.prod h_mul)).prod (MeasurePreserving.id ν)))
+
+/-- The substitution `unfoldedPairingSubstMap` is measure-preserving from
+`unfoldedPairingSrcMeasure` to `unfoldedPairingDstMeasure`, and carries
 `Φ (l, y) = φ l⁻¹ * unfoldedPairing Z p q l y` a.e. to the integrand `Ψ` of `F.floorForm 𝔰.ϱ`
 whenever `φ` is left and right invariant under `T.besselH`. -/
 private lemma measurePreserving_unfoldedPairing_subst {φ : T.G → ℂ}
     (hφ_inv : ∀ g ∈ T.besselH, ∀ k ∈ T.besselH, ∀ x : T.G, φ (g * x * k) = φ x) :
-    let μ_top : Measure T.G := F.partialGroupMeasure 𝔰.ϱ 2
-    let ηθ : Measure (T.G × T.G) := F.measureH.prod (F.floorMeasure 𝔰.ϱ)
-    let M₂ : Measure (T.G × T.G) := F.groupMeasure.prod F.groupMeasure
-    let ν : Measure (T.G × T.G) := F.groupMeasure.prod (F.partialGroupMeasure 0 𝔰.ϱ)
-    let W : T.G → EuclideanSpace ℂ Z.Cosets := Z.besselVector
-    let π : ((T.G × T.G) × (T.G × T.G)) × (T.G × T.G) → T.G × T.G × T.G :=
-      fun (((k, τ), (g, σ)), (x, y)) ↦ (k * τ * (g * σ)⁻¹, g * σ * y, g * σ * y * x)
     let Φ : T.G × T.G × T.G → ℂ := fun z ↦ φ z.1⁻¹ * unfoldedPairing Z p q z.1 z.2
-    let Ψ : ((T.G × T.G) × (T.G × T.G)) × (T.G × T.G) → ℂ := fun (((k, τ), (g, σ)), (x, y)) ↦
-      let z : T.G := k * τ * (weylElem 𝔰.ϱ p)⁻¹ * y
-      φ (σ * τ⁻¹) * ⟪W (g * σ * y), W (g * σ * y * x)⟫_ℂ * ⟪W (weylRatio 𝔰.ϱ p q * z * x), W z⟫_ℂ
-    MeasurePreserving π ((ηθ.prod ηθ).prod ν) (μ_top.prod M₂) ∧
-      (fun w ↦ Φ (π w)) =ᵐ[(ηθ.prod ηθ).prod ν] Ψ := by
-  intro μ_top ηθ M₂ ν W π Φ Ψ
-  refine ⟨?_, ?_⟩
-  · -- Build `π` by composing `partialGroupMeasure_top`, the skew translation, and `descConv_add`.
-    have h_mul : MeasurePreserving (fun u : T.G × T.G ↦ u.1 * u.2) ηθ μ_top :=
-      ⟨measurable_mul, partialGroupMeasure_top.symm⟩
-    have h_skew : MeasurePreserving (fun u : T.G × T.G ↦ (u.1 * u.2⁻¹, u.2))
-        (μ_top.prod μ_top) (μ_top.prod μ_top) :=
-      measurePreserving_swap.comp (((MeasurePreserving.id μ_top).skew_product
-        (g := fun s a : T.G ↦ a * s⁻¹) (by fun_prop)
-        (ae_partialGroupMeasure_mem.mono fun s hs ↦ by
-          rw [← mconv_dirac, partialGroupMeasure_mconv_dirac rfl (inv_mem hs)])).comp
-        measurePreserving_swap)
-    have hM : μ_top ∗ₘ F.partialGroupMeasure 0 𝔰.ϱ = F.groupMeasure := by
-      simpa [μ_top, groupMeasure, partialGroupMeasure] using (descConv_add 𝔰.ϱ 2 0).symm
-    have h_base : MeasurePreserving
-        (fun u : T.G × T.G × T.G ↦ (u.1 * u.2.2, u.1 * u.2.2 * u.2.1)) (μ_top.prod ν) M₂ :=
-      ((measurePreserving_prod_mul_swap F.groupMeasure F.groupMeasure).comp
-        ((MeasurePreserving.id F.groupMeasure).prod ⟨measurable_mul, hM⟩)).comp
-        ((measurePreserving_prodAssoc F.groupMeasure μ_top _).comp
-          ((measurePreserving_swap.prod (MeasurePreserving.id _)).comp
-            (measurePreserving_prodAssoc μ_top F.groupMeasure _).symm))
-    exact ((MeasurePreserving.id μ_top).prod h_base).comp
-      ((measurePreserving_prodAssoc μ_top μ_top ν).comp
-        ((h_skew.comp (h_mul.prod h_mul)).prod (MeasurePreserving.id ν)))
-  · -- On the support of `(ηθ × ηθ) × ν`, the composition `Φ ∘ π` agrees with `Ψ`.
+    let Ψ := topFloorIntegrand Z p q φ
+    MeasurePreserving (unfoldedPairingSubstMap (T := T))
+        (unfoldedPairingSrcMeasure (F := F)) (unfoldedPairingDstMeasure (F := F)) ∧
+      (fun w ↦ Φ (unfoldedPairingSubstMap (T := T) w)) =ᵐ[unfoldedPairingSrcMeasure (F := F)]
+        Ψ := by
+  intro Φ Ψ
+  refine ⟨measurePreserving_unfoldedPairing_map (F := F), ?_⟩
+  · -- On the support of `unfoldedPairingSrcMeasure`, the composition `Φ ∘ π` agrees with `Ψ`.
+    let ηθ : Measure (T.G × T.G) := F.measureH.prod (F.floorMeasure 𝔰.ϱ)
     have h_ηθ : ∀ᵐ u : T.G × T.G ∂ηθ, u.1 ∈ T.besselH ∧ u.2 ∈ floorGroup 𝔰.ϱ :=
       (quasiMeasurePreserving_fst.ae F.ae_measureH_mem_besselH).and
         (quasiMeasurePreserving_snd.ae F.ae_floorMeasure_mem)
@@ -637,7 +679,7 @@ private lemma measurePreserving_unfoldedPairing_subst {φ : T.G → ℂ}
     have h_weight : φ (k * τ * (g * σ)⁻¹)⁻¹ = φ (σ * τ⁻¹) := by
       have h_arg : (k * τ * (g * σ)⁻¹)⁻¹ = g * (σ * τ⁻¹) * k⁻¹ := by group
       rw [h_arg, hφ_inv g hg k⁻¹ (inv_mem hk)]
-    simp only [π, Φ, Ψ]
+    simp only [unfoldedPairingSubstMap, Φ, Ψ, topFloorIntegrand]
     rw [h_weight, unfoldedPairing_mul_inv Z p q hkτ hgσ, mul_assoc (φ _)]
 
 /-- If `φ : T.G → ℂ` is measurable and bounded in norm by `1`, then
@@ -654,6 +696,56 @@ private lemma integrable_mul_unfoldedPairing {φ : T.G → ℂ} (hφ : Measurabl
   exact h_pairing.bdd_mul (c := 1) (Measurable.aestronglyMeasurable (by fun_prop))
     (.of_forall fun x ↦ hφ_norm x.1⁻¹)
 
+/-- Let `F` be a large lattice datum of the form `T` of shape `𝔰` over a finite place `A`, `Z` a
+group between `F.congruenceSubgroup` and the integral unitary group, `p` and `q` sequences of units,
+and `φ : T.G → ℂ` a weight that is left and right invariant under `T.besselH`. If
+`z ↦ φ z.1⁻¹ * unfoldedPairing Z p q z.1 z.2` is integrable for
+`F.partialGroupMeasure 𝔰.ϱ 2 × F.groupMeasure × F.groupMeasure`, then
+`F.floorForm 𝔰.ϱ p q Z.besselVector φ` equals `(F.headDensity 𝔰.ϱ p q).toReal` times the iterated
+integral of `φ l⁻¹ * unfoldedPairing Z p q l y` in `y` against `F.groupMeasure × F.groupMeasure`
+and in `l` against `F.partialGroupMeasure 𝔰.ϱ 2`. -/
+private lemma floorForm_top_eq_integral_unfoldedPairing {φ : T.G → ℂ}
+    (hφ_inv : ∀ g ∈ T.besselH, ∀ k ∈ T.besselH, ∀ x : T.G, φ (g * x * k) = φ x)
+    (h_int : Integrable (fun z : T.G × T.G × T.G ↦ φ z.1⁻¹ * unfoldedPairing Z p q z.1 z.2)
+      ((F.partialGroupMeasure 𝔰.ϱ 2).prod (F.groupMeasure.prod F.groupMeasure))) :
+    F.floorForm 𝔰.ϱ p q Z.besselVector φ =
+      (F.headDensity 𝔰.ϱ p q).toReal *
+        ∫ l : T.G, ∫ y : T.G × T.G, φ l⁻¹ * unfoldedPairing Z p q l y
+          ∂F.groupMeasure.prod F.groupMeasure ∂F.partialGroupMeasure 𝔰.ϱ 2 := by
+  -- The measure-preserving substitution `l = k τ (g σ)⁻¹`, `y₁ = g σ y`, `y₂ = y₁ x` carries `Φ`
+  -- a.e. to the integrand `Ψ` of `F.floorForm 𝔰.ϱ`, and Fubini concludes.
+  set W : T.G → EuclideanSpace ℂ Z.Cosets := Z.besselVector
+  let μ_top : Measure T.G := F.partialGroupMeasure 𝔰.ϱ 2
+  let ηθ : Measure (T.G × T.G) := F.measureH.prod (F.floorMeasure 𝔰.ϱ)
+  let M₂ : Measure (T.G × T.G) := F.groupMeasure.prod F.groupMeasure
+  let ν : Measure (T.G × T.G) := F.groupMeasure.prod (F.partialGroupMeasure 0 𝔰.ϱ)
+  let Φ : T.G × T.G × T.G → ℂ := fun z ↦ φ z.1⁻¹ * unfoldedPairing Z p q z.1 z.2
+  let Ψ := topFloorIntegrand Z p q φ
+  obtain ⟨h_mp, h_ae⟩ :
+      MeasurePreserving unfoldedPairingSubstMap ((ηθ.prod ηθ).prod ν) (μ_top.prod M₂) ∧
+      (fun w ↦ Φ (unfoldedPairingSubstMap w)) =ᵐ[(ηθ.prod ηθ).prod ν] Ψ :=
+    measurePreserving_unfoldedPairing_subst Z p q hφ_inv
+  have hΨ_int : Integrable Ψ ((ηθ.prod ηθ).prod ν) :=
+    (h_mp.integrable_comp_of_integrable h_int).congr h_ae
+  -- The inner integral over `(k, τ)` and `(g, σ)` gives `F.formIntegrand`.
+  have h_inner (z : T.G × T.G) (hz : Integrable (fun w ↦ Ψ (w, z)) (ηθ.prod ηθ)) :
+      ∫ w, Ψ (w, z) ∂ηθ.prod ηθ = F.formIntegrand 𝔰.ϱ p q W z.1 φ z.2 := by
+    have h_swap : (fun w₂ : T.G × T.G ↦ ∫ w₁ : T.G × T.G, Ψ ((w₁, w₂), z) ∂ηθ) =ᵐ[ηθ]
+        fun w₂ : T.G × T.G ↦ ∫ τ : T.G, ∫ k : T.G, Ψ (((k, τ), w₂), z)
+          ∂F.measureH ∂F.floorMeasure 𝔰.ϱ :=
+      hz.prod_left_ae.mono fun w₂ hw₂ ↦ integral_prod_symm _ hw₂
+    rw [integral_prod_symm _ hz, integral_congr_ae h_swap,
+      integral_prod_symm _ (hz.integral_prod_right.congr h_swap)]
+    simp [Ψ, W, ← integral_conj, formIntegrand, partialCorrelationProduct, partialCorrelation,
+      descConv, mul_assoc, mul_left_comm (φ _), integral_const_mul, integral_mul_const]
+  calc F.floorForm 𝔰.ϱ p q W φ
+    _ = (F.headDensity 𝔰.ϱ p q).toReal * ∫ w, Ψ w ∂(ηθ.prod ηθ).prod ν := by
+      rw [floorForm, integral_prod_symm _ hΨ_int,
+        integral_congr_ae (hΨ_int.prod_left_ae.mono h_inner)]
+    _ = (F.headDensity 𝔰.ϱ p q).toReal * ∫ l, ∫ y, Φ (l, y) ∂M₂ ∂μ_top := by
+      rw [← integral_congr_ae h_ae, ← integral_prod _ h_int, ← h_mp.map_eq,
+        integral_map h_mp.measurable.aemeasurable (h_mp.map_eq.symm ▸ h_int.aestronglyMeasurable)]
+
 /-- Let `F` be a large lattice datum, and let the weight `φ x` be `P.ψ (ξ * θ)`, with `P.ψ` the
 additive character of the place and `θ = ⟨z, x z⟩` the last diagonal entry of `T.frameGram x`, `z`
 being the last frame vector. Let `f l` be `φ l⁻¹` times the pairing of the scaled orbital integrals
@@ -667,20 +759,12 @@ lemma floorForm_top_eq_integral (ξ : A) :
     Integrable f (F.partialGroupMeasure 𝔰.ϱ 2) ∧
       F.floorForm 𝔰.ϱ p q Z.besselVector φ = ∫ l : T.G, f l ∂F.partialGroupMeasure 𝔰.ϱ 2 := by
   -- By `inner_scaledOrbitalIntegral`, `f l` is a constant times the integral of `Φ (l, ·)` over two
-  -- copies of the group. The measure-preserving substitution `l = k τ (g σ)⁻¹`, `y₁ = g σ y`,
-  -- `y₂ = y₁ x` carries `Φ` a.e. to the integrand `Ψ` of `F.floorForm 𝔰.ϱ`, and Fubini concludes.
+  -- copies of the group, and `floorForm_top_eq_integral_unfoldedPairing` identifies
+  -- `F.floorForm 𝔰.ϱ` with the resulting iterated integral.
   intro φ f
-  set W : T.G → EuclideanSpace ℂ Z.Cosets := Z.besselVector
   let μ_top : Measure T.G := F.partialGroupMeasure 𝔰.ϱ 2
-  let ηθ : Measure (T.G × T.G) := F.measureH.prod (F.floorMeasure 𝔰.ϱ)
   let M₂ : Measure (T.G × T.G) := F.groupMeasure.prod F.groupMeasure
-  let ν : Measure (T.G × T.G) := F.groupMeasure.prod (F.partialGroupMeasure 0 𝔰.ϱ)
   let Φ : T.G × T.G × T.G → ℂ := fun z ↦ φ z.1⁻¹ * unfoldedPairing Z p q z.1 z.2
-  let Ψ : ((T.G × T.G) × (T.G × T.G)) × (T.G × T.G) → ℂ := fun (((k, τ), (g, σ)), (x, y)) ↦
-    let z : T.G := k * τ * (weylElem 𝔰.ϱ p)⁻¹ * y
-    φ (σ * τ⁻¹) * ⟪W (g * σ * y), W (g * σ * y * x)⟫_ℂ * ⟪W (weylRatio 𝔰.ϱ p q * z * x), W z⟫_ℂ
-  let π : ((T.G × T.G) × (T.G × T.G)) × (T.G × T.G) → T.G × T.G × T.G :=
-    fun (((k, τ), (g, σ)), (x, y)) ↦ (k * τ * (g * σ)⁻¹, g * σ * y, g * σ * y * x)
   have hφ : Measurable φ := by fun_prop [frameGram]
   have h_inv (g : T.G) (hg : g ∈ T.besselH) (k : T.G) (hk : k ∈ T.besselH) (x : T.G) :
       φ (g * x * k) = φ x :=
@@ -691,30 +775,10 @@ lemma floorForm_top_eq_integral (ξ : A) :
     filter_upwards [ae_partialGroupMeasure_mem] with l hl
     simp only [f, Φ, inner_scaledOrbitalIntegral Z p q hl, integral_const_mul]
     ring
-  obtain ⟨h_mp, h_ae⟩ : MeasurePreserving π ((ηθ.prod ηθ).prod ν) (μ_top.prod M₂) ∧
-      (fun w ↦ Φ (π w)) =ᵐ[(ηθ.prod ηθ).prod ν] Ψ :=
-    measurePreserving_unfoldedPairing_subst Z p q h_inv
-  have hΨ_int : Integrable Ψ ((ηθ.prod ηθ).prod ν) :=
-    (h_mp.integrable_comp_of_integrable h_int).congr h_ae
-  -- The inner integral over `(k, τ)` and `(g, σ)` gives `F.formIntegrand`.
-  have h_inner (z : T.G × T.G) (hz : Integrable (fun w ↦ Ψ (w, z)) (ηθ.prod ηθ)) :
-      ∫ w, Ψ (w, z) ∂ηθ.prod ηθ = F.formIntegrand 𝔰.ϱ p q W z.1 φ z.2 := by
-    have h_swap : (fun w₂ : T.G × T.G ↦ ∫ w₁ : T.G × T.G, Ψ ((w₁, w₂), z) ∂ηθ) =ᵐ[ηθ]
-        fun w₂ : T.G × T.G ↦ ∫ τ : T.G, ∫ k : T.G, Ψ (((k, τ), w₂), z)
-          ∂F.measureH ∂F.floorMeasure 𝔰.ϱ :=
-      hz.prod_left_ae.mono fun w₂ hw₂ ↦ integral_prod_symm _ hw₂
-    rw [integral_prod_symm _ hz, integral_congr_ae h_swap,
-      integral_prod_symm _ (hz.integral_prod_right.congr h_swap)]
-    simp [Ψ, ← integral_conj, formIntegrand, partialCorrelationProduct, partialCorrelation,
-      descConv, mul_assoc, mul_left_comm (φ _), integral_const_mul, integral_mul_const]
   refine ⟨(h_int.integral_prod_left.const_mul _).congr hf, ?_⟩
-  calc F.floorForm 𝔰.ϱ p q W φ
-    _ = (F.headDensity 𝔰.ϱ p q).toReal * ∫ w, Ψ w ∂(ηθ.prod ηθ).prod ν := by
-      rw [floorForm, integral_prod_symm _ hΨ_int,
-        integral_congr_ae (hΨ_int.prod_left_ae.mono h_inner)]
-    _ = (F.headDensity 𝔰.ϱ p q).toReal * ∫ l, ∫ y, Φ (l, y) ∂M₂ ∂μ_top := by
-      rw [← integral_congr_ae h_ae, ← integral_prod _ h_int, ← h_mp.map_eq,
-        integral_map h_mp.measurable.aemeasurable (h_mp.map_eq.symm ▸ h_int.aestronglyMeasurable)]
+  calc F.floorForm 𝔰.ϱ p q Z.besselVector φ
+    _ = (F.headDensity 𝔰.ϱ p q).toReal * ∫ l, ∫ y, Φ (l, y) ∂M₂ ∂μ_top :=
+      floorForm_top_eq_integral_unfoldedPairing Z p q h_inv h_int
     _ = ∫ l, f l ∂μ_top := by rw [← integral_const_mul, integral_congr_ae hf]
 
 end IntegralPlace.IsLargeLatticeData

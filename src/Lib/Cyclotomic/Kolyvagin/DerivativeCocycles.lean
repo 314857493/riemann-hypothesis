@@ -413,6 +413,50 @@ lemma telescoping_mem_principalUnits (hτ : IsFrob B 1 τ) (hφ : IsFrob B q φ)
   rw [h_eq]
   exact h_mem
 
+/-- The telescoping product `∏_b Y b / (δφδ⁻¹)(Y 0) · ∏_u ((δτδ⁻¹) Y(v u) / Y u) ^ lg u` for
+`τ` and `φ` conjugated by `δ`, written additively in `DiscreteUnits Ω`. -/
+private noncomputable def telescopingQuotient (τ φ : Gal(Ω/ℚ)) (Y : ZMod q → DiscreteUnits Ω)
+    (v : (ZMod q)ˣ) (lg : (ZMod q)ˣ → ℤ) (δ : Gal(Ω/ℚ)) : DiscreteUnits Ω :=
+  ∑ b : ZMod q, Y b - galUnitsRep (δ * φ * δ⁻¹) (Y 0) +
+    ∑ u : (ZMod q)ˣ, lg u • (galUnitsRep (δ * τ * δ⁻¹) (Y (v * u)) - Y u)
+
+open Pointwise in
+/-- For any `δ ∈ Gal(Ω/ℚ)`, the inverse image `δ⁻¹ (W δ)` of the conjugated telescoping product
+`W δ = telescopingQuotient τ φ Y v lg δ` is a principal unit at `B`: `W δ` is a principal unit at
+`δ • B` by `telescoping_mem_principalUnits`, and `δ` carries `B` to `δ • B`. -/
+private lemma galUnitsRep_inv_telescopingQuotient_mem_principalUnits
+    (hq : B.valuation (q : Ω) < 1) (hτ : IsFrob B 1 τ) (hφ : IsFrob B q φ)
+    (h_unit : ∀ A : ClosurePlace, A.valuation (q : Ω) < 1 →
+      ∀ b : ZMod q, A.valuation ((m • Y b).toMul : Ω) = 1)
+    (h_cong : ∀ A : ClosurePlace, A.valuation (q : Ω) < 1 →
+      ∀ b : ZMod q, m • (Y b - Y 0) ∈ principalUnits A)
+    (hlg : ∀ u : (ZMod q)ˣ, (m : ℤ) ∣ lg (v * u) - lg u - 1) (δ : Gal(Ω/ℚ)) :
+    galUnitsRep δ⁻¹ (telescopingQuotient τ φ Y v lg δ) ∈ principalUnits B := by
+  have hqδ : (δ • B).valuation (q : Ω) < 1 := by simpa using (smul_apply_smul_lt_one_iff δ).mpr hq
+  have W_conj : telescopingQuotient τ φ Y v lg δ ∈ principalUnits (δ • B) :=
+    telescoping_mem_principalUnits (hτ.conj δ) (hφ.conj δ) (h_unit _ hqδ) (h_cong _ hqδ) hlg
+  -- `δ` carries `B` to `δ B` and `δ⁻¹ (W δ)` to `W δ`.
+  rw [mem_principalUnits_iff, ← smul_apply_smul_lt_one_iff δ]
+  simpa [val_unitsRep, smul_sub] using mem_principalUnits_iff.mp W_conj
+
+/-- If `φ (Y 0) / y` and `τ (Y (v u)) / Y u` are `m`-th roots of unity, then conjugating by `φ`
+and `τ` does not change how `γ` acts on them, giving the identity
+`∏_u (γ Y u / τγτ⁻¹ Y u) ^ lg u / (γ y / φγφ⁻¹ y) = γ (W 1) / γ (W γ⁻¹)`. -/
+private lemma derivative_sub_frob_eq_sub_telescopingQuotient (γ : Gal(Ω/ℚ))
+    (hφY : m • (galUnitsRep φ (Y 0) - y) = 0)
+    (hτY : ∀ u : ZMod q, m • (galUnitsRep τ (Y (v * u)) - Y u) = 0) :
+    ∑ u : (ZMod q)ˣ, lg u • (galUnitsRep γ (Y u) - galUnitsRep (τ * γ * τ⁻¹) (Y u)) -
+        (galUnitsRep γ y - galUnitsRep (φ * γ * φ⁻¹) y) =
+      galUnitsRep γ (telescopingQuotient τ φ Y v lg 1) -
+        galUnitsRep γ⁻¹⁻¹ (telescopingQuotient τ φ Y v lg γ⁻¹) := by
+  -- Conjugating by `φ` and `τ` does not change how `γ` acts on these roots of unity.
+  have h_conj_τ : ∑ u : (ZMod q)ˣ, lg u • galUnitsRep γ (galUnitsRep τ (Y (v * u)) - Y u) =
+      ∑ u : (ZMod q)ˣ, lg u • galUnitsRep (τ * γ * τ⁻¹) (galUnitsRep τ (Y (v * u)) - Y u) :=
+    sum_congr rfl fun u _ ↦ by rw [galUnitsRep_conj_of_nsmul_eq_zero γ τ (hτY u)]
+  linear_combination (norm := skip) galUnitsRep_conj_of_nsmul_eq_zero γ φ hφY - h_conj_τ
+  simp [telescopingQuotient, smul_sub]
+  abel
+
 open Pointwise in
 /-- The congruence behind the relation between Frobenius and inertia. Let `B` lie above `q`, let `τ`
 lie in its inertia group, let `φ` be a `q`-Frobenius at `B`, and let `γ ∈ Gal(Ω/ℚ)` and `y ∈ Ωˣ`.
@@ -435,37 +479,21 @@ lemma derivative_sub_frob_mem_principalUnits (γ : Gal(Ω/ℚ)) (hq : B.valuatio
       (galUnitsRep γ y - galUnitsRep (φ * γ * φ⁻¹) y) ∈ principalUnits B := by
   -- `W δ` is the telescoping product for `τ` and `φ` conjugated by `δ`; it is a principal unit at
   -- `δ B`. The wanted quotient is `γ (W 1) / γ (W γ⁻¹)`.
-  let W (δ : Gal(Ω/ℚ)) : DiscreteUnits Ω :=
-    ∑ b : ZMod q, Y b - galUnitsRep (δ * φ * δ⁻¹) (Y 0) +
-      ∑ u : (ZMod q)ˣ, lg u • (galUnitsRep (δ * τ * δ⁻¹) (Y (v * u)) - Y u)
-  have W_mem (δ : Gal(Ω/ℚ)) : galUnitsRep δ⁻¹ (W δ) ∈ principalUnits B := by
-    have hqδ : (δ • B).valuation (q : Ω) < 1 := by simpa using (smul_apply_smul_lt_one_iff δ).mpr hq
-    have W_conj : W δ ∈ principalUnits (δ • B) :=
-      telescoping_mem_principalUnits (hτ.conj δ) (hφ.conj δ) (h_unit _ hqδ) (h_cong _ hqδ) hlg
-    -- `δ` carries `B` to `δ B` and `δ⁻¹ (W δ)` to `W δ`.
-    rw [mem_principalUnits_iff, ← smul_apply_smul_lt_one_iff δ]
-    simpa [val_unitsRep, smul_sub] using mem_principalUnits_iff.mp W_conj
+  let W := telescopingQuotient τ φ Y v lg
+  have W_mem (δ : Gal(Ω/ℚ)) : galUnitsRep δ⁻¹ (W δ) ∈ principalUnits B :=
+    galUnitsRep_inv_telescopingQuotient_mem_principalUnits hq hτ hφ h_unit h_cong hlg δ
   -- `W 1` is a root of unity by the distribution relation, so `γ` acts on it by a power.
   obtain ⟨k, k_pos, hk⟩ := h_dist.exists_nsmul_eq_zero
   have hk_ne : NeZero k := NeZero.of_pos k_pos
   have h_diff : k • m • (∑ b : ZMod q, Y b - y) - k • m • (galUnitsRep φ (Y 0) - y) = 0 := by
     rw [hk, hφY, smul_zero, sub_zero]
   have root : (k * m) • W 1 = 0 := by
-    simpa [W, ← smul_sub, smul_sum, smul_comm _ (lg _), hτY, mul_smul] using h_diff
+    simpa [W, telescopingQuotient, ← smul_sub, smul_sum, smul_comm _ (lg _), hτY, mul_smul]
+      using h_diff
   have γ_mem : galUnitsRep γ (W 1) ∈ principalUnits B := by
     rw [cyclotomicCharMod_eq_iff_unitsRep.mp (ZMod.natCast_zmod_val _).symm root]
     exact nsmul_mem (by simpa using W_mem 1) _
-  -- Conjugating by `φ` and `τ` does not change how `γ` acts on these roots of unity.
-  have h_conj_τ : ∑ u : (ZMod q)ˣ, lg u • galUnitsRep γ (galUnitsRep τ (Y (v * u)) - Y u) =
-      ∑ u : (ZMod q)ˣ, lg u • galUnitsRep (τ * γ * τ⁻¹) (galUnitsRep τ (Y (v * u)) - Y u) :=
-    sum_congr rfl fun u _ ↦ by rw [galUnitsRep_conj_of_nsmul_eq_zero γ τ (hτY u)]
-  have h_eq : ∑ u : (ZMod q)ˣ, lg u • (galUnitsRep γ (Y u) - galUnitsRep (τ * γ * τ⁻¹) (Y u)) -
-        (galUnitsRep γ y - galUnitsRep (φ * γ * φ⁻¹) y) =
-      galUnitsRep γ (W 1) - galUnitsRep γ⁻¹⁻¹ (W γ⁻¹) := by
-    linear_combination (norm := skip) galUnitsRep_conj_of_nsmul_eq_zero γ φ hφY - h_conj_τ
-    simp [W, smul_sub]
-    abel
-  rw [h_eq]
+  rw [derivative_sub_frob_eq_sub_telescopingQuotient γ hφY hτY]
   exact sub_mem γ_mem (W_mem γ⁻¹)
 
 end Telescoping
@@ -734,6 +762,31 @@ private lemma derivativeSum_commutatorLog_mul_eq_of_isJacobiFamily
     h_shift]
   abel
 
+/-- Away from `l`, `p`, and `I`, an inertia element `g` over `ℚ(ζ_N)` fixes `μ_M` and the values
+`y x` are units on `M`-torsion, so the exponent `commutatorLog (l ^ n) γ (y x) g` vanishes. -/
+private lemma commutatorLog_eq_zero_of_mem_inertiaOff
+    (hJ : IsJacobiFamily p B c M (l ^ n • y)) {I : Finset Nat.Primes}
+    (hM_eq : N * l ^ n * ∏ q ∈ I, (q : ℕ) = M) (hM : N * l ^ n ∣ M)
+    {g : Gal(Ω/ℚ)} (hg : g ∈ inertiaOff N l (insert p I)) {x : QZ} (hx : M • x = 0) :
+    commutatorLog (l ^ n) γ (y x) g = 0 := by
+  -- Away from `l`, `p` and `I` the `y x` are units, and inertia fixing `μ_N` fixes `μ_M`; so
+  -- every exponent is zero (`nsmul_floorDiff_mul_sub_commutatorLog_eq_of_isFrob` with `b = 0` and
+  -- `r = 0`, the unit `1` of `Ω^×` written additively).
+  obtain ⟨A, ⟨hgN, hlA, hgA⟩, hA⟩ := hg
+  obtain ⟨hpA, hIA⟩ : A.valuation p = 1 ∧ ∀ q ∈ I, A.valuation (q : Ω) = 1 := by
+    simpa [LE.le.ge_iff_eq] using hA
+  have h_cofactor : A.valuation ((l ^ n * ∏ q ∈ I, (q : ℕ) : ℕ) : Ω) = 1 := by
+    simp +contextual [hlA, hIA]
+  have hgM : g ∈ cycloGalGroup M :=
+    mem_cycloGalGroup_of_mem_inertiaGroup hgA h_cofactor (by rw [← hM_eq, mul_assoc]) hgN
+  obtain ⟨a, ha⟩ : ∃ a : ℕ, (cyclotomicCharMod Ω M γ).val = a :=
+    ⟨_, (ZMod.natCast_zmod_val _).symm⟩
+  have h_unit {x' : QZ} (hx' : M • x' = 0) :
+      A.valuation (l ^ n • (y x' - floorDiff c x' • (0 : DiscreteUnits Ω))).toMul.val = 1 := by
+    simpa using hJ.valuation_eq_one hx' A hpA
+  simpa using nsmul_floorDiff_mul_sub_commutatorLog_eq_of_isFrob hJ (dvd_of_mul_left_dvd hM) ha
+    hgM hgA (by simp [hlA]) (b := 0) (by simp) h_unit hx
+
 /-- The cocycles at the level `M = N lⁿ ∏_{r ∈ I} r`, when `lⁿ • y` is a Jacobi family at level `M`
 and the primes of `I` are `≡ 1 mod c N lⁿ`: `g ↦ derivativeSum e ψ L I 0 F_g`, where `F_g x` is the
 exponent `commutatorLog (l ^ n) γ (y x) g`, is a locally constant cocycle for `Υ = cyc^(e+1) ψ` that
@@ -760,25 +813,9 @@ private lemma derivativeSum_commutatorLog_mem_vanishingCocycles_of_isJacobiFamil
     refine h_congr fun hx ↦ ?_
     obtain ⟨b, rfl⟩ := exists_ofZMod hx
     exact hg' b
-  · -- Away from `l`, `p` and `I` the `y x` are units, and inertia fixing `μ_N` fixes `μ_M`; so
-    -- every exponent is zero (`nsmul_floorDiff_mul_sub_commutatorLog_eq_of_isFrob` with `b = 0` and
-    -- `r = 0`, the unit `1` of `Ω^×` written additively).
-    rintro g ⟨A, ⟨hgN, hlA, hg⟩, hA⟩
-    obtain ⟨hpA, hIA⟩ : A.valuation p = 1 ∧ ∀ q ∈ I, A.valuation (q : Ω) = 1 := by
-      simpa [LE.le.ge_iff_eq] using hA
-    have h_cofactor : A.valuation ((l ^ n * ∏ q ∈ I, (q : ℕ) : ℕ) : Ω) = 1 := by
-      simp +contextual [hlA, hIA]
-    have hgM : g ∈ cycloGalGroup M :=
-      mem_cycloGalGroup_of_mem_inertiaGroup hg h_cofactor (by rw [← hM_eq, mul_assoc]) hgN
-    obtain ⟨a, ha⟩ : ∃ a : ℕ, (cyclotomicCharMod Ω M γ).val = a :=
-      ⟨_, (ZMod.natCast_zmod_val _).symm⟩
-    have h_unit {x : QZ} (hx : M • x = 0) :
-        A.valuation (l ^ n • (y x - floorDiff c x • (0 : DiscreteUnits Ω))).toMul.val = 1 := by
-      simpa using hJ.valuation_eq_one hx A hpA
-    have h_exponent_zero {x : QZ} (hx : M • x = 0) : commutatorLog (l ^ n) γ (y x) g = 0 := by
-      simpa using nsmul_floorDiff_mul_sub_commutatorLog_eq_of_isFrob hJ (dvd_of_mul_left_dvd hM) ha
-        hgM hg (by simp [hlA]) (b := 0) (by simp) h_unit hx
-    exact (h_congr (G' := 0) h_exponent_zero).trans (map_zero _)
+  · intro g hg
+    exact (h_congr (G' := 0) fun hx ↦
+      commutatorLog_eq_zero_of_mem_inertiaOff hJ hM_eq hM hg hx).trans (map_zero _)
 
 /-- Frobenius and inertia for the exponents at one `x` killed by `M`: for a Frobenius `φ` at a place
 `A` above `q` and `τ` in the inertia group of `A` whose cyclotomic character mod `q M` fixes the
@@ -882,6 +919,46 @@ private lemma exists_mem_inertiaGroup_derivativeSum_insert_eq_of_isJacobiFamily
     _ = derivativeSum e ψ L I 0 (fun x ↦ commutatorLog (l ^ n) γ (y x) φ) :=
         derivativeSum_commutatorLog_eq_of_isJacobiFamily (hJ M hpM) hM hI_dvd hI_one φ le_rfl _ 0
 
+/-- The maps `S, g ↦ derivativeSum e ψ L S 0 (fun x ↦ commutatorLog (l ^ n) γ (y x) g)` form a
+Kolyvagin system (`IsKolyvaginSystem`) for the character `cyclotomicPowDirichlet l (e + 1) ψ`,
+Galois element `γ : Gal(Ω/ℚ)`, modulus `N ≠ 0`, prime `l`, prime `p`, and finite set of primes `P`.
+Here `O` is a commutative `ℤ_[l]`-algebra whose quotient `QuotSpan (l ^ n : O)` carries a
+`ZMod (l ^ n)`-algebra structure, `ψ` is an `O`-valued Dirichlet character mod `N`, `n`, `e`, and
+`c` are natural numbers, `B : ClosurePlace` is a place of `Ω`, `y : QZ → DiscreteUnits Ω` is a
+family whose powers `l ^ n • y` form a Jacobi family (`IsJacobiFamily p B c M'`) at every nonzero
+level `M'` with `p ≡ 1 [MOD M']`, and `L` assigns to each prime `q` a homomorphism
+`(ZMod q)ˣ →* Multiplicative (ZMod (l ^ n))` whose image contains `ofAdd 1` for every `q ∈ P`.
+The primes satisfy `q ≡ 1 [MOD c * (N * l ^ n)]` for every `q ∈ P` and
+`p ≡ 1 [MOD N * l ^ n * ∏ q ∈ P, (q : ℕ)]`. -/
+private lemma isKolyvaginSystem_derivativeSum_commutatorLog_of_isJacobiFamily
+    (hJ : ∀ (M' : ℕ) [NeZero M'], (p : ℕ) ≡ 1 [MOD M'] → IsJacobiFamily p B c M' (l ^ n • y))
+    {P : Finset Nat.Primes} (hP_one : ∀ q ∈ P, (q : ℕ) ≡ 1 [MOD c * (N * l ^ n)])
+    (hp_one : (p : ℕ) ≡ 1 [MOD N * l ^ n * ∏ q ∈ P, (q : ℕ)])
+    (hL : ∀ q ∈ P, ∃ v : (ZMod q)ˣ, L q v = ofAdd 1) :
+    IsKolyvaginSystem (cyclotomicPowDirichlet l (e + 1) ψ) γ N l p P
+      (fun S g ↦ derivativeSum e ψ L S 0 fun x ↦ commutatorLog (l ^ n) γ (y x) g) := by
+  -- The level `m S = N lⁿ ∏ S` divides `p - 1` for `S ⊆ P`.
+  let m (S : Finset Nat.Primes) : ℕ := N * l ^ n * ∏ q ∈ S, (q : ℕ)
+  have m_neZero (S : Finset Nat.Primes) : NeZero (m S) := ⟨by simp [m, ne, prod_eq_zero_iff]⟩
+  have base_dvd (S : Finset Nat.Primes) : N * l ^ n ∣ m S := dvd_mul_right _ _
+  have prime_dvd (S : Finset Nat.Primes) (q : Nat.Primes) (hq : q ∈ S) : (q : ℕ) ∣ m S :=
+    (dvd_prod_of_mem _ hq).mul_left _
+  have hp_level {S : Finset Nat.Primes} (hS : S ⊆ P) : (p : ℕ) ≡ 1 [MOD m S] :=
+    hp_one.of_dvd (mul_dvd_mul_left (N * l ^ n) (prod_dvd_prod_of_subset S P _ hS))
+  have hJ_level {S : Finset Nat.Primes} (hS : S ⊆ P) : IsJacobiFamily p B c (m S) (l ^ n • y) :=
+    hJ (m S) (hp_level hS)
+  exact
+    { mem_vanishingCocycles := fun S hS ↦
+        derivativeSum_commutatorLog_mem_vanishingCocycles_of_isJacobiFamily (hJ_level hS) rfl
+          (base_dvd S) (prime_dvd S) fun q hq ↦ hP_one q (hS hq)
+      apply_eq_zero := fun S _ ↦ by
+        simp only [commutatorLog_self]
+        exact map_zero (derivativeSum e ψ L S 0)
+      exists_mem_inertiaGroup_eq := fun S hS q hqP hqS A φ hφ hqA ↦
+        exists_mem_inertiaGroup_derivativeSum_insert_eq_of_isJacobiFamily hJ rfl (base_dvd S)
+          (prime_dvd S) (hp_level hS) (fun r hr ↦ hP_one r (hS hr)) (hP_one q hqP) hqS
+          (hp_one.of_dvd (prime_dvd P q hqP)) (hL q hqP) hφ hqA }
+
 end Cocycles
 
 /-- Kolyvagin's cocycles. Let `l` be a prime, `O` a `ℤ_l`-algebra, `ψ` a Dirichlet character mod
@@ -913,7 +990,8 @@ lemma exists_isKolyvaginSystem {O : Type} [CommRing O] {B : ClosurePlace} {N l n
           (0 : QuotSpan (l ^ n : O))) := by
   -- Let `y x` be an `lⁿ`-th root of the Jacobi-type quotient `J x` (`exists_isJacobiFamily`). Then
   -- `κ S g` is the derivative sum over `S` of the exponents of the `lⁿ`-th roots of unity
-  -- `γ y(x) / (g γ g⁻¹) y(x)`; its properties are proved at the level `N lⁿ ∏ S` above.
+  -- `γ y(x) / (g γ g⁻¹) y(x)`; `isKolyvaginSystem_derivativeSum_commutatorLog_of_isJacobiFamily`
+  -- verifies the Kolyvagin system properties.
   have killed (x : QuotSpan (l ^ n : O)) : l ^ n • x = 0 := nsmul_quot_eq_zero dvd_rfl x
   let _ : Module (ZMod (l ^ n)) (QuotSpan (l ^ n : O)) := AddCommGroup.zmodModule killed
   let _ : Algebra (ZMod (l ^ n)) (QuotSpan (l ^ n : O)) :=
@@ -932,29 +1010,10 @@ lemma exists_isKolyvaginSystem {O : Type} [CommRing O] {B : ClosurePlace} {N l n
   choose! L hL using exists_log
   let κ (S : Finset Nat.Primes) (g : Gal(Ω/ℚ)) : QuotSpan (l ^ n : O) :=
     derivativeSum e ψ L S 0 fun x ↦ commutatorLog (l ^ n) γ (y x) g
-  -- The level `M S = N lⁿ ∏ S` divides `p - 1` for `S ⊆ P`.
-  let M (S : Finset Nat.Primes) : ℕ := N * l ^ n * ∏ q ∈ S, (q : ℕ)
-  have M_neZero (S : Finset Nat.Primes) : NeZero (M S) := ⟨by simp [M, ne, prod_eq_zero_iff]⟩
-  have base_dvd (S : Finset Nat.Primes) : N * l ^ n ∣ M S := dvd_mul_right _ _
-  have prime_dvd (S : Finset Nat.Primes) (q : Nat.Primes) (hq : q ∈ S) : (q : ℕ) ∣ M S :=
-    (dvd_prod_of_mem _ hq).mul_left _
-  have hp_level {S : Finset Nat.Primes} (hS : S ⊆ P) : (p : ℕ) ≡ 1 [MOD M S] :=
-    hp_one.of_dvd (mul_dvd_mul_left (N * l ^ n) (prod_dvd_prod_of_subset S P _ hS))
-  have hJ_level {S : Finset Nat.Primes} (hS : S ⊆ P) : IsJacobiFamily p B c (M S) (l ^ n • y) :=
-    hJ (M S) (hp_level hS)
   have system : IsKolyvaginSystem (cyclotomicPowDirichlet l (e + 1) ψ) γ N l p P κ :=
-    { mem_vanishingCocycles := fun S hS ↦
-        derivativeSum_commutatorLog_mem_vanishingCocycles_of_isJacobiFamily (hJ_level hS) rfl
-          (base_dvd S) (prime_dvd S) fun q hq ↦ hP_one q (hS hq)
-      apply_eq_zero := fun S _ ↦ by
-        simp only [κ, commutatorLog_self]
-        exact map_zero (derivativeSum e ψ L S 0)
-      exists_mem_inertiaGroup_eq := fun S hS q hqP hqS A φ hφ hqA ↦
-        exists_mem_inertiaGroup_derivativeSum_insert_eq_of_isJacobiFamily hJ rfl (base_dvd S)
-          (prime_dvd S) (hp_level hS) (fun r hr ↦ hP_one r (hS hr)) (hP_one q hqP) hqS
-          (hp_one.of_dvd (prime_dvd P q hqP)) (hL q hqP) hφ hqA }
+    isKolyvaginSystem_derivativeSum_commutatorLog_of_isJacobiFamily hJ hP_one hp_one hL
   -- The relation for `κ ∅` is proved at the level `N lⁿ`.
-  have hp_base : (p : ℕ) ≡ 1 [MOD N * l ^ n] := hp_one.of_dvd (base_dvd P)
+  have hp_base : (p : ℕ) ≡ 1 [MOD N * l ^ n] := hp_one.of_dvd (dvd_mul_right _ _)
   exact ⟨κ, system,
     cyclotomicPowDirichlet_sub_one_smul_sum_eq_zero_of_isJacobiFamily (hJ (N * l ^ n) hp_base) hpB
       hp_base⟩

@@ -5,6 +5,7 @@ public import Mathlib.RingTheory.MvPolynomial.IrreducibleQuadratic
 public import Mathlib.RingTheory.MvPowerSeries.Derivative
 import TauCeti.Algebra.MvPolynomial.PDeriv
 public import TauCeti.RingTheory.MvPolynomial.JetPairing.Basic
+import TauCeti.RingTheory.MvPolynomial.JetPairing.LinearSubstitution
 public import Lib.Speed
 
 /-!
@@ -380,30 +381,22 @@ variable [Fintype m] (z : Matrix m σ R) {R' : Type _} [CommRing R'] [Fintype σ
 those indexed by m sending X_b to ∑_t z_{tb} X_t. -/
 def linSubst : MvPolynomial σ R →ₐ[R] MvPolynomial m R := aeval fun s ↦ ∑ t : m, z t s • X t
 
-/-- The chain rule for a linear substitution: the derivative of `p(zᵀx)` in `x_i` is
-`Σ_a z_{ia} (∂p/∂x_a)(zᵀx)`. -/
-lemma pderiv_linSubst {σ m R : Type} [CommRing R] [Fintype m] (z : Matrix m σ R) [Fintype σ]
-    (p : MvPolynomial σ R) (i : m) :
-    (linSubst z p).pderiv i = ∑ a : σ, z i a • linSubst z (p.pderiv a) := by
-  classical
-  rw [linSubst, pderiv_aeval]
-  simp [pderiv_X, Pi.single_apply, smul_eq_C_mul, mul_comm]
+omit [Fintype σ] [DecidableEq σ] in
+/-- `linSubst A` substitutes for each variable the linear form of the matching row of `Aᵀ`. -/
+lemma linSubst_eq_bind₁ (A : Matrix m σ R) : linSubst A = aeval Aᵀ.toMvPolynomial := by
+  ext s : 1
+  simp [linSubst, Matrix.toMvPolynomial, smul_eq_C_mul, C_mul_X_eq_monomial]
 
 /-- For an `m × σ` matrix `z` over the commutative ring `R`, the substitutions by `z` and by `zᵀ`
 (`New.linSubst`) are adjoint for the Fock form `⟨p, q⟩ = p(∂) q (0)`. -/
 lemma fockPairing_linSubst {σ m R : Type} [CommRing R] [Fintype m] (z : Matrix m σ R) [Fintype σ]
     (f : MvPolynomial m R) (g : MvPolynomial σ R) :
     fockPairing R f (linSubst z g) = fockPairing R (linSubst zᵀ f) g := by
-  classical
-  -- A factor `X i` of `f` moves across the Fock form as `pderiv i` (`fockPairing_mul_X`), and
-  -- both sides then agree by the chain rule; for constants only the constant terms matter.
-  induction f using MvPolynomial.induction_on generalizing g with
-  | C c => simp [linSubst, fockPairing_C, -fockPairing]
-  | add p q hp hq => simp [hp, hq, -fockPairing]
-  | mul_X p i hp =>
-    have h_subst : linSubst zᵀ (p * X i) = ∑ a : σ, z i a • (linSubst zᵀ p * X a) := by
-      simp [linSubst, univ.mul_sum]
-    simp [fockPairing_mul_X, pderiv_linSubst, h_subst, hp, -fockPairing]
+  rw [linSubst_eq_bind₁, linSubst_eq_bind₁]
+  change jetPairing f (coeToMvPowerSeries.algHom R (aeval zᵀ.toMvPolynomial g)) = _
+  rw [comp_aeval_apply]
+  simpa only [MvPowerSeries.subst_coe] using!
+    jetPairing_subst_toMvPolynomial f zᵀ (g : MvPowerSeries σ R)
 
 variable {n} (a : ℕ) (ψ : R →+* R') (A B : Matrix σ σ R)
 
@@ -411,21 +404,18 @@ variable (σ) in
 /-- The exponents of the monomials of degree `a` in variables indexed by `σ`. -/
 abbrev Monomials : Type := ↥((univ : Finset σ).finsuppAntidiag a)
 
-omit [DecidableEq σ] in
-/-- `linSubst A` substitutes for each variable the linear form of the matching row of `Aᵀ`. -/
-lemma linSubst_eq_bind₁ : linSubst A = aeval Aᵀ.toMvPolynomial := by
-  ext s : 1
-  simp [linSubst, Matrix.toMvPolynomial, smul_eq_C_mul, C_mul_X_eq_monomial]
-
+/-- Linear substitution by the identity matrix leaves a polynomial unchanged. -/
 @[simp]
 lemma linSubst_one : linSubst 1 f = f := by
   simp [linSubst_eq_bind₁, aeval_X_left_apply]
 
 omit [DecidableEq σ] in
+/-- Linear substitution by a product `A * B` is the composition of substitutions by `B` and `A`. -/
 lemma linSubst_mul : linSubst (A * B) f = linSubst A (linSubst B f) := by
   simp [linSubst_eq_bind₁, comp_aeval_apply, ← toMvPolynomial_mul]
 
 omit [DecidableEq σ] in
+/-- Linear substitution commutes with mapping coefficients along a ring homomorphism `ψ`. -/
 lemma map_linSubst :
     MvPolynomial.map ψ (linSubst A f) = linSubst (A.map ψ) (MvPolynomial.map ψ f) := by
   simp [linSubst, ← C_mul', aeval_def, eval₂_map, MvPolynomial.algebraMap_eq, hom_eval₂, map_comp_C]
@@ -436,6 +426,8 @@ variable {a f} {S : Type _} [Fintype S] [DecidableEq S] (α : Monomials σ a)
 lemma Monomials.degree_eq : α.val.degree = a := by
   simpa [degree_eq_sum] using (mem_finsuppAntidiag.mp α.property).left
 
+/-- Applying `linSubst A` to a degree-`a` monomial produces a homogeneous polynomial of degree
+`a`. -/
 lemma Monomials.isHomogeneous_linSubst : (linSubst A (monomial α 1)).IsHomogeneous a := by
   rw [linSubst_eq_bind₁]
   simpa only [one_mul] using
@@ -476,6 +468,7 @@ x^β in the variables (b,s). -/
 def polyOfCoeffs : ((S → Monomials σ a) → R) →ₗ[R] MvPolynomial (σ × S) R :=
   ∑ β : S → Monomials σ a, monomial (R := R) (exponentOf β) ∘ₗ LinearMap.proj β
 
+/-- Taking the `a`-th symmetric power matrix commutes with mapping entries along `ψ`. -/
 lemma symPowMatrix_map : symPowMatrix a (A.map ψ) = (symPowMatrix a A).map ψ := by
   simp [symPowMatrix, ← coeff_map, map_linSubst, ← ext_iff]
 
@@ -596,6 +589,7 @@ lemma rowSubst_rowSubst (z' : (τ : Φ) → Matrix (n'' τ) (n' τ) R)
   simp [comp_aeval_apply, mul_smul, sum_smul, sum_comm (γ := n _), rowSubst, smul_sum,
     Matrix.mul_apply]
 
+/-- Row substitution by the family of identity matrices leaves a matrix polynomial unchanged. -/
 @[simp]
 lemma rowSubst_one [∀ τ : Φ, DecidableEq (n τ)] (f : MatrixPoly (Sigma n) R) :
     rowSubst (fun τ : Φ ↦ (1 : Matrix (n τ) (n τ) R)) f = f := by
@@ -709,6 +703,8 @@ private lemma map_minor {h : ℕ} (I : Fin h → m) :
   ext a b
   simp
 
+/-- A ring homomorphism `φ` maps the basis polynomial `nablaBasis R n κ i` to
+`nablaBasis S n κ i`. -/
 @[simp]
 lemma map_nablaBasis (i : WeylIndexFamily n κ) :
     MvPolynomial.map φ (nablaBasis R n κ i) = nablaBasis S n κ i := by
@@ -719,10 +715,12 @@ lemma map_nablaBasis (i : WeylIndexFamily n κ) :
 lemma map_highestPoly : MvPolynomial.map φ (highestPoly R κ N) = highestPoly S κ N := by
   simp [highestPoly, tableauPoly, map_minor]
 
+/-- A ring homomorphism `φ` maps the determinant power `detPow R n e` to `detPow S n e`. -/
 @[simp]
 lemma map_detPow (e : Φ → ℕ) : MvPolynomial.map φ (detPow R n e) = detPow S n e := by
   simp [detPow, map_minor]
 
+/-- The determinant power for the zero exponent family is `1`. -/
 @[simp]
 lemma detPow_zero : detPow R n 0 = 1 := by simp [detPow]
 

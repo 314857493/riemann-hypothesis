@@ -354,6 +354,17 @@ private lemma transvectionGL_apply_permGL_swap_inv_eq {a b : Fin N} (h : a ≠ b
     simp [mul_swap_eq_swap_mul σ, -map_inv, transvectionGL_apply_permGL_inv hx h₁, hc, hd]
   · exact transvectionGL_apply_permGL_inv hx h₂ d hd
 
+omit [Valued F ℤᵐ⁰] [IsSmoothRep ρ.ρ] [CompactSpace 𝒪[F]] in
+/-- Swapping adjacent indices `i` and `j = i + 1` in `stepTorus ϖ j` multiplies coordinate `j` by
+`ϖ` and coordinate `i` by `ϖ⁻¹`. -/
+private lemma stepTorus_comp_swap (ϖ : Fˣ) {i j : Fin N} (hcov : i ⋖ j) :
+    stepTorus ϖ j ∘ swap i j = stepTorus ϖ j * mulSingle j ϖ * mulSingle i ϖ⁻¹ := by
+  have hij : i < j := hcov.lt
+  have hne : i ≠ j := hcov.ne
+  ext
+  simp [stepTorus, mulSingle_apply]
+  grind
+
 /-- Sorting an exponent. Let `ϖ` be a uniformiser, let `x` be fixed by `New.proIwahori` (`hx`), let
 the integral torus act on `x` by `τ` (`hτ`), and let every permutation matrix whose permutation
 preserves `τ` on units act on `x` by a scalar (`hP`). Let `l` be an exponent for `torusChar θ` with
@@ -397,10 +408,6 @@ lemma IsExponent.exists_sorted (hϖ : v ϖ.val = exp (-1)) (hx : x ∈ levelSpac
   -- the dominant element whose order drops by one from `i` to `j` and nowhere else
   let w : Fin N → Fˣ := stepTorus ϖ j
   have hw : w ∈ dominantTorus := stepTorus_mem_dominantTorus hϖ j
-  have w_swap : w ∘ swap i j = w * mulSingle j ϖ * mulSingle i ϖ⁻¹ := by
-    ext
-    simp [w, stepTorus, mulSingle_apply]
-    grind
   -- The mean drops out on vectors fixed by the transvections at `(i, j)`.
   have S_eq {z : ρ} (hz : ∀ a : F, v a ≤ 1 → ρ (transvectionGL hne a) z = z) : S z = s z :=
     hl.apply_permGL_swap_compactMean_of_forall_transvectionGL hcov hz
@@ -431,8 +438,8 @@ lemma IsExponent.exists_sorted (hϖ : v ϖ.val = exp (-1)) (hx : x ∈ levelSpac
     -- `S_U` and `h_zero` both evaluate `S (U w y)`
     have h_eq : (θ (σ j) ϖ : ℂ) = θ (σ i) ϖ := by
       -- (`Fin.val_rev` is kept out so that `hrev` applies to `i.rev`)
-      simpa [χ_eq, ξ, w, w_swap, stepTorus, hϖ, hij, hrev, hSy, field, pow_succ, mul_assoc,
-        NeZero.ne, -Fin.val_rev] using (S_U w hw y hly).symm.trans h_zero
+      simpa [χ_eq, ξ, w, stepTorus_comp_swap ϖ hcov, stepTorus, hϖ, hij, hrev, hSy, field,
+        pow_succ, mul_assoc, NeZero.ne, -Fin.val_rev] using (S_U w hw y hly).symm.trans h_zero
     simp [h_eq] at hf
   -- Hence `y` is also a multiple of `ρ (permGL σ⁻¹) x`, so both transvections at `i`, `j` fix it.
   have tv_y {a b : Fin N} (hab : σ a < σ b ∨ π a < π b) (h : a ≠ b) (d : F) (hd : v d ≤ 1) :
@@ -453,8 +460,9 @@ lemma IsExponent.exists_sorted (hϖ : v ϖ.val = exp (-1)) (hx : x ∈ levelSpac
   -- up to a common factor, so `a = q * b`, against `‖a‖ < ‖b‖`.
   have h_root : (θ (σ i) ϖ : ℂ) = q * θ (σ j) ϖ := by
     -- (`Fin.val_rev` is kept out so that `hrev` applies to `i.rev`)
-    simpa [S_eq (tv_y _ hne), hne, h_zero, χ_eq, w_swap, w, stepTorus, hij, hrev, hsy, π, ξ, q, hϖ,
-      field, pow_succ, ← sub_eq_iff_eq_add, -Fin.val_rev, normAbsChar] using h_quad
+    simpa [S_eq (tv_y _ hne), hne, h_zero, χ_eq, stepTorus_comp_swap ϖ hcov, w, stepTorus, hij,
+      hrev, hsy, π, ξ, q, hϖ, field, pow_succ, ← sub_eq_iff_eq_add, -Fin.val_rev,
+      normAbsChar] using h_quad
   simp [NeZero.ne, h_root, q] at hf
 
 /-- Let `x` be fixed by `New.proIwahori`, let `l` be an exponent for `torusChar θ` that vanishes at
@@ -584,6 +592,61 @@ lemma IsIwahoriEigen.exists_isExponent {B : ρ →ₗ⋆[ℂ] ρ →ₗ[ℂ] ℂ
   simpa [← hB.compactMean_adjoint, iwahoriHeckeHom, LinearMap.domRestrict₁₂_apply] using
     LinearMap.congr_fun (hw_eig ⟨t, ht⟩) ⟨_, compactMean_mem_levelSpace z⟩
 
+/-- The `proIwahori`-invariants of `cyclicSpan ρ.ρ x` are stable under every dominant
+Iwahori–Hecke operator `iwahoriHeckeHom ρ t`. -/
+private lemma cyclicSpan_submoduleOf_invtSubmodule (t : dominantTorus) :
+    (cyclicSpan ρ.ρ x).submoduleOf (levelSpace ρ.ρ proIwahori) ∈
+      (iwahoriHeckeHom ρ t).invtSubmodule :=
+  fun _ ↦ compactMean_mem_cyclicSpan _
+
+/-- Given a nonzero `proIwahori`-fixed vector `x` whose cyclic span has finite-dimensional
+`proIwahori`-invariants, on which integral diagonal matrices act by `τ` (`hτ`), and a strictly
+dominant `s` whose Iwahori–Hecke operator is injective (`hs_inj`), there exist a torus character
+`θ` agreeing with `τ` on diagonal units and a vector `y ∈ cyclicSpan ρ.ρ x` that is a
+`proIwahori`-eigenvector for `torusChar θ`. -/
+private lemma exists_isIwahoriEigen_of_diagGL_smul
+    (hx : x ∈ levelSpace ρ.ρ proIwahori)
+    (hτ : ∀ t : Fin N → Fˣ, diagGL t ∈ intGL (Fin N) 𝒪[F] → ρ (diagGL t) x = τ t • x)
+    [Module.Finite ℂ ((cyclicSpan ρ.ρ x).submoduleOf (levelSpace ρ.ρ proIwahori))] (hx_ne : x ≠ 0)
+    {s : Fin N → Fˣ} (hs : StrictMono (fun i ↦ v (s i).val))
+    (hs_inj : Function.Injective (iwahoriHeckeHom ρ ⟨s, hs.monotone⟩)) :
+    ∃ θ : Fin N → Fˣ →* ℂˣ,
+      (∀ (i : Fin N) (ε : Fˣ), v ε.val = 1 → θ i ε = τ (mulSingle i ε)) ∧
+      ∃ y ∈ cyclicSpan ρ.ρ x, IsIwahoriEigen ρ (torusChar θ) y := by
+  let C : Submodule ℂ (levelSpace ρ.ρ proIwahori) :=
+    (cyclicSpan ρ.ρ x).submoduleOf (levelSpace ρ.ρ proIwahori)
+  -- the fixed vectors on which each `mulSingle i ε`, `ε` a unit, acts by its value under `τ`
+  have h_dom (i : Fin N) (ε : Fˣ) (h : v ε.val = 1) : mulSingle i ε ∈ dominantTorus := by
+    simp [dominantTorus, apply_ite, h, Monotone, mulSingle_apply]
+  let E : Submodule ℂ (levelSpace ρ.ρ proIwahori) := ⨅ (i : Fin N) (ε : Fˣ) (h : v ε.val = 1),
+    (iwahoriHeckeHom ρ ⟨mulSingle i ε, h_dom i ε h⟩).eigenspace (τ (mulSingle i ε))
+  have hxE : ⟨x, hx⟩ ∈ E := by
+    aesop (add simp [iwahoriHeckeHom, apply_ite]) (add simp [mulSingle_apply, diagGL_mem_intGL])
+  have stable_E (t : dominantTorus) {y} (hy : y ∈ E) : iwahoriHeckeHom ρ t y ∈ E := by
+    simp only [E, Submodule.mem_iInf] at hy ⊢
+    exact fun i ε h ↦ End.mapsTo_genEigenspace_of_comm (iwahoriHeckeHom_commute _ t) _ 1 (hy i ε h)
+  have hx_mem : (⟨x, hx⟩ : levelSpace ρ.ρ proIwahori) ∈ C ⊓ E := ⟨self_mem_cyclicSpan, hxE⟩
+  obtain ⟨χ, y, ⟨hy, hyE⟩, y_ne, hy_eigen⟩ := exists_eigencharacter (S := C ⊓ E) (iwahoriHeckeHom ρ)
+    (fun t y ⟨hy_C, hy_E⟩ ↦ ⟨cyclicSpan_submoduleOf_invtSubmodule t hy_C, stable_E t hy_E⟩)
+    fun h ↦ hx_ne (congrArg Subtype.val (h hx_mem))
+  -- the torus is the localisation of `dominantTorus` away from `s`, and `χ s ≠ 0`, so `χ` extends
+  -- to it
+  obtain ⟨θ, hθ⟩ : ∃ θ : Fin N → Fˣ →* ℂˣ,
+      ∀ t : dominantTorus, χ t = torusChar θ (t : Fin N → Fˣ) := by
+    let loc : AwayMap (⟨s, hs.monotone⟩ : dominantTorus) (Fin N → Fˣ) :=
+      dominantTorus.subtype.toLocalizationMap (fun _ ↦ Group.isUnit _)
+        (exists_mul_powers_eq_of_strictMono hs) (by simp)
+    have hχs : IsUnit (χ ⟨s, hs.monotone⟩) := by simpa [hy_eigen, y_ne] using hs_inj.ne y_ne
+    refine ⟨torusChar.symm (AwayMap.lift _ loc hχs).toHomUnits, fun t ↦ ?_⟩
+    rw [apply_symm_apply]
+    exact (AwayMap.lift_eq _ loc hχs t).symm
+  have hθτ (i : Fin N) (ε : Fˣ) (hε : v ε.val = 1) : θ i ε = τ (mulSingle i ε) := by
+    revert i ε
+    simpa +contextual [E, smul_left_inj, hy_eigen, hθ, y_ne, normAbsChar] using hyE
+  refine ⟨θ, hθτ, y, hy, by simpa using y_ne, y.prop, fun t ht ↦ ?_⟩
+  rw [← hθ ⟨t, ht⟩]
+  exact congrArg Subtype.val (hy_eigen ⟨t, ht⟩)
+
 /-- Let `ρ` be unitary (`hB`), `ϖ` a uniformiser, and `x ≠ 0` fixed by `New.proIwahori`, where the
 span of the translates of `x` has finite-dimensional `proIwahori`-invariants. Let the integral torus
 act on `x` by `τ` (`hτ`), and let each permutation matrix whose permutation preserves `τ` on units
@@ -610,60 +673,29 @@ lemma exists_sorted_isIwahoriEigen_of_diagGL_smul (hϖ : v ϖ.val = exp (-1))
   -- `IsExponent.exists_sorted`; the sorted eigenform gives an eigenvector for the sorted character.
   -- `s` is strictly dominant and `iwahoriHeckeHom ρ s` is injective
   obtain ⟨s, hs, hs_inj⟩ := exists_iwahoriHeckeHom_injective ρ hϖ
-  let C : Submodule ℂ (levelSpace ρ.ρ proIwahori) :=
-    (cyclicSpan ρ.ρ x).submoduleOf (levelSpace ρ.ρ proIwahori)
-  have stable (t : dominantTorus) : C ∈ (iwahoriHeckeHom ρ t).invtSubmodule :=
-    fun _ ↦ compactMean_mem_cyclicSpan _
-  -- the fixed vectors on which each `mulSingle i ε`, `ε` a unit, acts by its value under `τ`
-  have h_dom (i : Fin N) (ε : Fˣ) (h : v ε.val = 1) : mulSingle i ε ∈ dominantTorus := by
-    simp [dominantTorus, apply_ite, h, Monotone, mulSingle_apply]
-  let E : Submodule ℂ (levelSpace ρ.ρ proIwahori) := ⨅ (i : Fin N) (ε : Fˣ) (h : v ε.val = 1),
-    (iwahoriHeckeHom ρ ⟨mulSingle i ε, h_dom i ε h⟩).eigenspace (τ (mulSingle i ε))
-  have hxE : ⟨x, hx⟩ ∈ E := by
-    aesop (add simp [iwahoriHeckeHom, apply_ite]) (add simp [mulSingle_apply, diagGL_mem_intGL])
-  have stable_E (t : dominantTorus) {y} (hy : y ∈ E) : iwahoriHeckeHom ρ t y ∈ E := by
-    simp only [E, Submodule.mem_iInf] at hy ⊢
-    exact fun i ε h ↦ End.mapsTo_genEigenspace_of_comm (iwahoriHeckeHom_commute _ t) _ 1 (hy i ε h)
-  have hx_mem : (⟨x, hx⟩ : levelSpace ρ.ρ proIwahori) ∈ C ⊓ E := ⟨self_mem_cyclicSpan, hxE⟩
-  obtain ⟨χ, y, ⟨hy, hyE⟩, y_ne, hy_eigen⟩ := exists_eigencharacter (S := C ⊓ E) (iwahoriHeckeHom ρ)
-    (fun t y ⟨hy_C, hy_E⟩ ↦ ⟨stable t hy_C, stable_E t hy_E⟩)
-    fun h ↦ hx_ne (congrArg Subtype.val (h hx_mem))
-  -- the torus is the localisation of `dominantTorus` away from `s`, and `χ s ≠ 0`, so `χ` extends
-  -- to it
-  obtain ⟨θ, hθ⟩ : ∃ θ : Fin N → Fˣ →* ℂˣ,
-      ∀ t : dominantTorus, χ t = torusChar θ (t : Fin N → Fˣ) := by
-    let loc : AwayMap (⟨s, hs.monotone⟩ : dominantTorus) (Fin N → Fˣ) :=
-      dominantTorus.subtype.toLocalizationMap (fun _ ↦ Group.isUnit _)
-        (exists_mul_powers_eq_of_strictMono hs) (by simp)
-    have hχs : IsUnit (χ ⟨s, hs.monotone⟩) := by simpa [hy_eigen, y_ne] using hs_inj.ne y_ne
-    refine ⟨torusChar.symm (AwayMap.lift _ loc hχs).toHomUnits, fun t ↦ ?_⟩
-    rw [apply_symm_apply]
-    exact (AwayMap.lift_eq _ loc hχs t).symm
-  have hθτ (i : Fin N) (ε : Fˣ) (hε : v ε.val = 1) : θ i ε = τ (mulSingle i ε) := by
-    revert i ε
-    simpa +contextual [E, smul_left_inj, hy_eigen, hθ, y_ne, normAbsChar] using hyE
-  have y_eig : IsIwahoriEigen ρ (torusChar θ) (y : ρ) := by
-    refine ⟨by simpa using y_ne, y.prop, fun t ht ↦ ?_⟩
-    rw [← hθ ⟨t, ht⟩]
-    exact congrArg Subtype.val (hy_eigen ⟨t, ht⟩)
+  obtain ⟨θ, hθτ, y, hy, y_eig⟩ := exists_isIwahoriEigen_of_diagGL_smul hx hτ hx_ne hs hs_inj
   obtain ⟨w, hw, w_ne, hl⟩ := y_eig.exists_isExponent hB hy
   have hwx : B w x ≠ 0 :=
     hl.apply_ne_zero_of_ne_zero_on_cyclicSpan hϖ hx hτ hP hθτ hs hw w_ne
   obtain ⟨σ, ⟨l, exp_l, l_ne⟩, anti⟩ := hl.exists_sorted hϖ hx hτ hP hwx
   -- `l` is an eigenfunctional that is nonzero on the fixed vectors of `cyclicSpan ρ.ρ x`
   let l' : levelSpace ρ.ρ proIwahori →ₗ[ℂ] ℂ := l.domRestrict (levelSpace ρ.ρ proIwahori)
-  -- the mean of `ρ (permGL σ⁻¹) x` lies in `C`, and `l'` does not vanish there
+  -- the mean of `ρ (permGL σ⁻¹) x` lies in `(cyclicSpan ρ.ρ x).submoduleOf _`, where `l' ≠ 0`
   have h_mean_mem : (⟨_, compactMean_mem_levelSpace (ρ (permGL σ⁻¹) x)⟩ :
-      levelSpace ρ.ρ proIwahori) ∈ C := compactMean_mem_cyclicSpan (permGL σ⁻¹) self_mem_cyclicSpan
-  have l'_ne : ¬C ≤ l'.ker := fun h ↦ l_ne (exp_l.apply_compactMean.symm.trans (h h_mean_mem))
+      levelSpace ρ.ρ proIwahori) ∈ (cyclicSpan ρ.ρ x).submoduleOf (levelSpace ρ.ρ proIwahori) :=
+    compactMean_mem_cyclicSpan (permGL σ⁻¹) self_mem_cyclicSpan
+  have l'_ne : ¬(cyclicSpan ρ.ρ x).submoduleOf (levelSpace ρ.ρ proIwahori) ≤ l'.ker :=
+    fun h ↦ l_ne (exp_l.apply_compactMean.symm.trans (h h_mean_mem))
   have l'_eig (t : dominantTorus) (z : levelSpace ρ.ρ proIwahori) :
       l' (iwahoriHeckeHom ρ t z) = torusChar (θ ∘ σ) t * l' z := by
     simpa [l', iwahoriHeckeHom, exp_l.apply_compactMean] using exp_l t.prop z
-  have h_comm (s t : dominantTorus) (z) (_ : z ∈ C) :
+  have h_comm (s t : dominantTorus) (z)
+      (_ : z ∈ (cyclicSpan ρ.ρ x).submoduleOf (levelSpace ρ.ρ proIwahori)) :
       iwahoriHeckeHom ρ s (iwahoriHeckeHom ρ t z) = iwahoriHeckeHom ρ t (iwahoriHeckeHom ρ s z) :=
     congr($(iwahoriHeckeHom_commute s t |>.eq) z)
   obtain ⟨y', hy', y'_ne, hy'_eigen⟩ :=
-    exists_eigenvector_of_functional (iwahoriHeckeHom ρ) stable h_comm l' l'_ne l'_eig
+    exists_eigenvector_of_functional (iwahoriHeckeHom ρ) cyclicSpan_submoduleOf_invtSubmodule
+      h_comm l' l'_ne l'_eig
   exact ⟨θ, ⟨_, hl, hwx⟩, hθτ, σ, anti, y', hy', by simpa, y'.prop,
     fun t ht ↦ congrArg Subtype.val (hy'_eigen ⟨t, ht⟩)⟩
 

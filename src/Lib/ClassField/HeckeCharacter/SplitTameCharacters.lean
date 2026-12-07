@@ -68,6 +68,8 @@ lemma WeilData.charUnramifiedAt_upsilon [SplittingChar E] (v : FinPlace E) :
     CharUnramifiedAt υ.finPart v := by
   simp_all [CharUnramifiedAt, HeckeChar.finPart, upsilon_eq_atUniformizer_zpow v]
 
+/-- Transports `μ.HasWeight` along an equality of weight functions `e = e'`, used in
+`hasWeight_upsilonU1_zpow`, `hasWeight_mul_upsilonU1`, and `ThreeExchanges.lean`. -/
 lemma AutChar.HasWeight.of_weight_eq (h : μ.HasWeight e ψ) {e' : InfinitePlace E → ℤ}
     (he : e = e') : μ.HasWeight e' ψ := by
   rwa [← he]

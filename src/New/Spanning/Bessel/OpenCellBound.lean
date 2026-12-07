@@ -127,25 +127,10 @@ lemma gramDiscReal_div_two_le_and_isBoundedInCell {M P : ℝ} {Z' : 𝔰.FrameMa
     (hZ : ∀ a b : Fin (𝔰.ϱ + 1), ‖Z a b‖ ≤ M ^ 2) (hP : M ^ (9 * 𝔰.n) ≤ P)
     (hZ' : Z' ∈ ball Z (P ^ 6)⁻¹) :
     gramDiscReal Z / 2 ≤ gramDiscReal Z' ∧ IsBoundedInCell Z' P := by
-  -- The number `P / 2` bounds the sizes at `Z`, and `Z'` is a small perturbation of `Z`.
-  have hnM : 𝔰.n ≤ M := (Nat.cast_succ 𝔰.ϱ).trans_le (by linarith)
-  have hM_one : 1 ≤ M := by linarith
-  have h_pow : M ^ (8 * 𝔰.n) ≤ P / 2 := by
-    have h_succ : M ^ (8 * 𝔰.n + 1) ≤ P :=
-      (pow_le_pow_right₀ hM_one (by dsimp only [Shape.n]; omega)).trans hP
-    nlinarith [pow_pos (one_pos.trans_le hM_one) (8 * 𝔰.n), pow_succ M (8 * 𝔰.n)]
-  have hM_half : M ≤ P / 2 :=
-    (le_self_pow₀ hM_one (by dsimp only [Shape.n]; omega)).trans h_pow
-  have h_cell : IsBoundedInCell Z (P / 2) :=
-    isBoundedInCell_of_inv_le_gramDiscReal h_disc hnM hZ h_pow
-  have hP_pos : 0 < P := by linarith
-  have h_near : Z' ∈ ball Z ((P / 2) ^ 6)⁻¹ :=
-    ball_subset_ball
-      (inv_anti₀ (pow_pos (half_pos hP_pos) 6)
-        (pow_le_pow_left₀ (half_pos hP_pos).le (half_le_self hP_pos.le) 6))
-      hZ'
-  refine ⟨h_cell.gramDiscReal_div_two_le (by linarith) (hnM.trans hM_half) h_near, ?_⟩
-  simpa only [mul_div_cancel₀ P two_ne_zero] using h_cell.of_mem_ball (by linarith) h_near
+  obtain ⟨h_disc', h_cell⟩ := Matrix.gramDisc_div_two_le_and_isBoundedInCell hZ
+    (h_disc.trans_eq (gramDiscReal_eq_gramDisc Z)) hM hP (mem_ball_iff_norm.1 hZ').le
+  rw [gramDiscReal_eq_gramDisc, gramDiscReal_eq_gramDisc]
+  exact ⟨h_disc', isBoundedInCell_of_matrix h_cell⟩
 
 theorem euclidean_enorm_sq_eq_sum {I : Type*} [Fintype I] (u : EuclideanSpace ℂ I) :
     ‖u‖ₑ ^ 2 = ∑ i : I, ‖u i‖ₑ ^ 2 := by
@@ -212,22 +197,21 @@ private lemma sectionCoeff_apply_castSucc
     simpa [castSucc_ne_last, h_conj, mul_neg, mul_assoc] using
       sectionCoeff_conjTranspose_castSucc_apply Zᴴ i a.castSucc
 
-/-- Let `Z` lie in the open cell `𝔰.openCell`: `Z` is invertible and the last diagonal entry of
-`Z⁻¹` has absolute value less than 1. Let `γ_Z = gramSection Z`, an element of the unitary group
-`G₁` of the hermitian form `h`, whose frame Gram matrix (the matrix of the products
-`h(f_j, γ_Z f_l)`) is `Z`. Let `w` be in `besselU`, the group of block upper unitriangular elements
-of `G₁`. Let `Z' = realFrameGram (w γ_Z)`, the matrix of the products `h(f_j, w γ_Z f_l)`. For `z`
-in `G₁`, the column of `z⁻¹` at the basis vector `e*_a` (dual to `f_a = e_a`) is a combination of
-the moved frames at `w γ_Z z` and at `z`, with coefficients built from the entries of `Z'ᴴ⁻¹`, `Z⁻¹`
-and `Zᴴ⁻¹`. Here `BesselIndex` indexes the basis `e_a`, `x_j` (`j` in `κ`), `z₀`, `e*_a`, the frame
-is `(f_i) = (e₁, …, e_ϱ, z₀)`, and `frameVector y i = y⁻¹ f_i`. -/
-lemma New.inv_apply_eStar_eq_sum_frameVector
-    (hZ_mem : Z ∈ 𝔰.openCell) {w : 𝔰.G₁} (hw : w ∈ besselU) (z : 𝔰.G₁) (a : Fin 𝔰.ϱ) :
-    (WithLp.toLp 2 fun x : 𝔰.BesselIndex ↦ z⁻¹.val x (eStar a)) =
-      ∑ i : Fin (𝔰.ϱ + 1), (realFrameGram (w * gramSection Z))ᴴ⁻¹ i a.castSucc •
-          frameVector (w * (gramSection Z * z)) i +
-        ∑ i : Fin 𝔰.ϱ, (2⁻¹ * Z⁻¹ i.castSucc (.last 𝔰.ϱ) * Zᴴ⁻¹ (.last 𝔰.ϱ) a.castSucc) •
-          frameVector z i.castSucc := by
+/-- For a shape `𝔰`, a frame matrix `Z` in the open cell `𝔰.openCell`, an element `w` in the
+block upper unitriangular subgroup `besselU`, and `z` in the unitary group `𝔰.G₁`, the entry
+`(x, eStar a)` of `z⁻¹` at a basis index `x : 𝔰.BesselIndex` and dual basis vector `eStar a`
+(`a : Fin 𝔰.ϱ`) equals the `(x, a.castSucc)` entry of
+`(w * (gramSection Z * z))⁻¹ * 𝔰.frameCols * (realFrameGram (w * gramSection Z))ᴴ⁻¹` minus that of
+`z⁻¹ * 𝔰.frameCols * sectionCoeff Zᴴ Z`. Here `gramSection Z` is the section in `𝔰.G₁` with frame
+Gram matrix `Z`, `realFrameGram` is the frame Gram matrix, `𝔰.frameCols` is the inclusion matrix of
+the frame columns, and `sectionCoeff Zᴴ Z` is the coefficient matrix in `sectionMatrix Z Zᴴ`. -/
+private lemma New.inv_apply_eStar_eq_sub
+    (hZ_mem : Z ∈ 𝔰.openCell) {w : 𝔰.G₁} (hw : w ∈ besselU) (z : 𝔰.G₁)
+    (x : 𝔰.BesselIndex) (a : Fin 𝔰.ϱ) :
+    z⁻¹.val.val x (eStar a) =
+      ((w * (gramSection Z * z))⁻¹.val.val * 𝔰.frameCols *
+        (realFrameGram (w * gramSection Z))ᴴ⁻¹) x a.castSucc -
+      (z⁻¹.val.val * 𝔰.frameCols * sectionCoeff Zᴴ Z) x a.castSucc := by
   -- Read the column off the formula `sectionMatrix` for `γ_Z` (`h_sec`), using that `w` acts on
   -- the frame by `frameMatrix w`, which cancels against the factor of `Z` (`h_frame`).
   set γ : 𝔰.G₁ := gramSection Z
@@ -254,7 +238,6 @@ lemma New.inv_apply_eStar_eq_sum_frameVector
       simp [det_eq_one_of_unitriangular (frameMatrix_unitriangular hw)]
     rw [← hLw, mul_inclMatrix, submatrix_mul_besselFrame hw, ← h_cancel, mul_inclMatrix,
       Matrix.mul_assoc]
-  ext x
   have h_L_eq : L = (w * (γ * z))⁻¹.val.val := by
     dsimp only [L, N, V]
     rw [Subgroup.coe_inv, Matrix.coe_units_inv, Subgroup.coe_mul, Subgroup.coe_mul,
@@ -262,30 +245,44 @@ lemma New.inv_apply_eStar_eq_sum_frameVector
   have h_V_eq : V = z⁻¹.val.val := by
     dsimp only [V]
     rw [Subgroup.coe_inv, Matrix.coe_units_inv]
-  suffices h_main : V x (eStar a) = ∑ i, Z'ᴴ⁻¹ i a.castSucc * L x (𝔰.besselFrame i) +
-      ∑ i : Fin 𝔰.ϱ, 2⁻¹ * Z⁻¹ i.castSucc (.last 𝔰.ϱ) * Zᴴ⁻¹ (.last 𝔰.ϱ) a.castSucc *
-        V x (.inl i) by
-    simp only [WithLp.ofLp_add, WithLp.ofLp_sum, WithLp.ofLp_smul, Pi.add_apply,
-      Finset.sum_apply, Pi.smul_apply, smul_eq_mul, frameVector, ← h_L_eq, ← h_V_eq,
-      Shape.besselFrame, snoc_castSucc]
-    exact h_main
   -- the column of `𝔰.dualFrameColsᴴ` at `e*_a` selects the column `a`; that of `𝔰.frameColsᴴ` is 0
-  have h_col : V x (eStar a) = (L * 𝔰.frameCols * Z'ᴴ⁻¹) x a.castSucc -
-      (V * 𝔰.frameCols * sectionCoeff Zᴴ Z) x a.castSucc := by
-    conv_lhs => rw [h_sec, h_frame]
-    rw [Matrix.add_apply, Matrix.add_apply, mul_frameCols_conjTranspose_eStar, add_zero,
-      mul_dualFrameCols_conjTranspose_eStar, Matrix.sub_apply, diagLast, Matrix.mul_diagonal]
-    simp only [snoc_castSucc, Pi.one_apply, mul_one, Matrix.sub_apply, mul_inclMatrix,
-      submatrix_apply, id_eq]
-    ring
-  rw [h_col, mul_inclMatrix, mul_inclMatrix, Matrix.mul_apply, Matrix.mul_apply, sub_eq_add_neg]
+  rw [← h_V_eq, ← h_L_eq]
+  conv_lhs => rw [h_sec, h_frame]
+  rw [Matrix.add_apply, Matrix.add_apply, mul_frameCols_conjTranspose_eStar, add_zero,
+    mul_dualFrameCols_conjTranspose_eStar, Matrix.sub_apply, diagLast, Matrix.mul_diagonal]
+  simp only [snoc_castSucc, Pi.one_apply, mul_one, Matrix.sub_apply, mul_inclMatrix,
+    submatrix_apply, id_eq]
+  ring
+
+/-- Let `Z` lie in the open cell `𝔰.openCell`: `Z` is invertible and the last diagonal entry of
+`Z⁻¹` has absolute value less than 1. Let `γ_Z = gramSection Z`, an element of the unitary group
+`G₁` of the hermitian form `h`, whose frame Gram matrix (the matrix of the products
+`h(f_j, γ_Z f_l)`) is `Z`. Let `w` be in `besselU`, the group of block upper unitriangular elements
+of `G₁`. Let `Z' = realFrameGram (w γ_Z)`, the matrix of the products `h(f_j, w γ_Z f_l)`. For `z`
+in `G₁`, the column of `z⁻¹` at the basis vector `e*_a` (dual to `f_a = e_a`) is a combination of
+the moved frames at `w γ_Z z` and at `z`, with coefficients built from the entries of `Z'ᴴ⁻¹`, `Z⁻¹`
+and `Zᴴ⁻¹`. Here `BesselIndex` indexes the basis `e_a`, `x_j` (`j` in `κ`), `z₀`, `e*_a`, the frame
+is `(f_i) = (e₁, …, e_ϱ, z₀)`, and `frameVector y i = y⁻¹ f_i`. -/
+lemma New.inv_apply_eStar_eq_sum_frameVector
+    (hZ_mem : Z ∈ 𝔰.openCell) {w : 𝔰.G₁} (hw : w ∈ besselU) (z : 𝔰.G₁) (a : Fin 𝔰.ϱ) :
+    (WithLp.toLp 2 fun x : 𝔰.BesselIndex ↦ z⁻¹.val x (eStar a)) =
+      ∑ i : Fin (𝔰.ϱ + 1), (realFrameGram (w * gramSection Z))ᴴ⁻¹ i a.castSucc •
+          frameVector (w * (gramSection Z * z)) i +
+        ∑ i : Fin 𝔰.ϱ, (2⁻¹ * Z⁻¹ i.castSucc (.last 𝔰.ϱ) * Zᴴ⁻¹ (.last 𝔰.ϱ) a.castSucc) •
+          frameVector z i.castSucc := by
+  -- Expand the two matrix products in `inv_apply_eStar_eq_sub` into sums over the frame vectors.
+  ext x
+  simp only [WithLp.ofLp_add, WithLp.ofLp_sum, WithLp.ofLp_smul, Pi.add_apply,
+    Finset.sum_apply, Pi.smul_apply, smul_eq_mul, frameVector]
+  rw [inv_apply_eStar_eq_sub hZ_mem hw z x a, mul_inclMatrix, mul_inclMatrix,
+    Matrix.mul_apply, Matrix.mul_apply, sub_eq_add_neg]
   congr 1
   · exact sum_congr rfl fun i _ ↦ by rw [submatrix_apply, id_eq, mul_comm]
   · rw [sum_univ_castSucc, sectionCoeff_apply_castSucc, snoc_last, zero_mul, neg_zero, mul_zero,
       add_zero, ← sum_neg_distrib]
     refine sum_congr rfl fun i _ ↦ ?_
-    rw [submatrix_apply, id_eq, Shape.besselFrame, snoc_castSucc, sectionCoeff_apply_castSucc,
-      snoc_castSucc, Pi.one_apply, one_mul, mul_neg, neg_neg, mul_comm]
+    rw [submatrix_apply, id_eq, sectionCoeff_apply_castSucc, snoc_castSucc, Pi.one_apply, one_mul,
+      mul_neg, neg_neg, mul_comm]
 
 /-- Let `w ∈ besselU`, let `Z` lie in the open cell with `M⁻¹ ≤ gramDiscReal Z`, and let
 `𝔰.n ≤ M` and `M ^ (9 * 𝔰.n) ≤ R`. If the frame vectors at `z` and at `w * (gramSection Z * z)`
@@ -501,6 +498,31 @@ lemma New.BesselSystem.lintegral_indicator_mul_enorm_sq_le
     (measurable_one.indicator hA) h_invariant h_fibre h_frame (one_le_mul_of_one_le_of_one_le hR hR)
   rwa [X.isCutPair.lintegral_sq_full_eq] at h_le
 
+/-- For a measurable set `A`, a measurable function `φ : α → ℂ`, and a measurable function
+`W : α → EuclideanSpace ℂ I`, summing `∫⁻ y, ‖A.indicator φ y * star (W y j)‖ₑ ^ 2 ∂μ` over `j : I`
+equals `∫⁻ y, ‖φ y‖ₑ ^ 2` against `μ.withDensity fun y ↦ A.indicator 1 y * ‖W y‖ₑ ^ 2`. -/
+private lemma New.sum_lintegral_enorm_indicator_mul_star_sq {α I : Type*} [MeasurableSpace α]
+    [Fintype I] {μ : Measure α} {A : Set α} (hA : MeasurableSet A) {φ : α → ℂ} (hφ : Measurable φ)
+    {W : α → EuclideanSpace ℂ I} (hW : Measurable W) :
+    ∑ j : I, ∫⁻ y : α, ‖A.indicator φ y * star (W y j)‖ₑ ^ 2 ∂μ =
+      ∫⁻ y : α, ‖φ y‖ₑ ^ 2 ∂μ.withDensity fun y ↦ A.indicator 1 y * ‖W y‖ₑ ^ 2 := by
+  have h_dens_meas : Measurable fun y : α ↦ A.indicator 1 y * ‖W y‖ₑ ^ 2 :=
+    (measurable_one.indicator hA).mul ((continuous_eNorm.measurable.comp hW).pow_const 2)
+  have h_term_meas (j : I) : Measurable fun y : α ↦ ‖A.indicator φ y * star (W y j)‖ₑ ^ 2 :=
+    ((hφ.indicator hA).mul
+      (continuous_star.measurable.comp
+        ((PiLp.continuous_apply 2 _ j).measurable.comp hW))).eNorm.pow_const 2
+  rw [← lintegral_finsetSum _ fun j _ ↦ h_term_meas j,
+    lintegral_withDensity_eq_lintegral_mul _ h_dens_meas (hφ.eNorm.pow_const 2)]
+  refine lintegral_congr fun y ↦ ?_
+  -- Pull out the scalar weight before summing the squared coordinates of W.
+  simp only [eNorm_mul, mul_pow, Complex.star_def, RCLike.eNorm_conj, ← mul_sum,
+    ← euclidean_enorm_sq_eq_sum, Pi.mul_apply]
+  by_cases hy : y ∈ A
+  · simp only [Set.indicator_of_mem hy, Pi.one_apply, one_mul]
+    exact mul_comm _ _
+  · simp only [Set.indicator_of_notMem hy, eNorm_zero, zero_pow two_ne_zero, zero_mul]
+
 /-- Let `W` be a continuous Bessel function on the unitary group `G₁`. Let `A` be compact, `g`
 measurable, and `s` and all `t x` in the Bessel subgroup `besselS`. Suppose that
 `∫_S ‖∫ β y • W (g x * y)‖² dμ(x) ≤ K ∫ ‖β‖²` for all measurable integrable weights `β` that vanish
@@ -536,21 +558,9 @@ lemma New.isL2Contraction_of_columns {I : Type*} [Fintype I] [DecidableEq I]
       ∫⁻ x in S, ‖∫ y, β j y • W (g x * y)‖ₑ ^ 2 ∂μ ≤ K * ∫⁻ y, ‖β j y‖ₑ ^ 2 :=
     h_bound (β j) (hβ_meas j) (hβ j) fun y hy ↦
       Set.mem_of_indicator_ne_zero (left_ne_zero_of_mul hy)
-  have h_dens_meas : Measurable fun y : 𝔰.G₁ ↦ A.indicator 1 y * ‖W y‖ₑ ^ 2 :=
-    (measurable_one.indicator hA_meas).mul
-      ((continuous_eNorm.comp W.continuous).measurable.pow_const 2)
   have h_weight : ∑ j, ∫⁻ y, ‖β j y‖ₑ ^ 2 =
-      ∫⁻ y, ‖φ y‖ₑ ^ 2 ∂volume.withDensity fun y ↦ A.indicator 1 y * ‖W y‖ₑ ^ 2 := by
-    rw [← lintegral_finsetSum' _ fun j _ ↦ (hβ j).aestronglyMeasurable.eNorm.pow_const 2,
-      lintegral_withDensity_eq_lintegral_mul _ h_dens_meas (hφ.eNorm.pow_const 2)]
-    refine lintegral_congr fun y ↦ ?_
-    -- Pull out the scalar weight before summing the squared coordinates of W.
-    simp only [β, eNorm_mul, mul_pow, Complex.star_def, RCLike.eNorm_conj, ← mul_sum,
-      ← euclidean_enorm_sq_eq_sum, Pi.mul_apply]
-    by_cases hy : y ∈ A
-    · simp only [Set.indicator_of_mem hy, Pi.one_apply, one_mul]
-      exact mul_comm _ _
-    · simp only [Set.indicator_of_notMem hy, eNorm_zero, zero_pow two_ne_zero, zero_mul]
+      ∫⁻ y, ‖φ y‖ₑ ^ 2 ∂volume.withDensity fun y ↦ A.indicator 1 y * ‖W y‖ₑ ^ 2 :=
+    New.sum_lintegral_enorm_indicator_mul_star_sq hA_meas hφ W.continuous.measurable
   have h_col_meas (j : I) : Measurable fun x : T ↦ ‖∫ y : 𝔰.G₁, β j y • W (g x * y)‖ₑ ^ 2 :=
     (continuous_eNorm.measurable.comp <| New.measurable_integral <|
       ((hβ_meas j).comp measurable_snd).smul <|

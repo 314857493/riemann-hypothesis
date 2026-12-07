@@ -51,7 +51,7 @@ Notions from other files:
   variables indexed by `σ` to those indexed by `m` that sends `X b` to `∑ t, z t b • X t`.
 * `New.levi W τ`: the Levi subgroup of a labelling `τ` of the indices, made of the matrices in
   `GL_k(W)` whose entry `(i, j)` vanishes whenever `τ i ≠ τ j`.
-* `New.kroneckerPi A`: the Kronecker product of a family of matrices `A s`; its entry at `(β, α)`
+* `Matrix.kroneckerPi A`: the Kronecker product of a family of matrices `A s`; its entry at `(β, α)`
   is `∏ s, A s (β s) (α s)`.
 * `New.fockPairing`: the bilinear form on polynomials for which monomials are orthogonal and
   `⟨x ^ α, x ^ α⟩ = α!`.
@@ -376,7 +376,8 @@ lemma leviTensor_apply {k : ℕ} {O : Type} [CommRing O] (τ : Fin k → ℕ) {d
     (i j : Fin d → Fin k) :
     leviTensor O τ d i j = monomial (∑ l : Fin d, single (j l, i l) 1)
       (∏ l : Fin d, if τ (i l) = τ (j l) then 1 else 0) := by
-  simp only [leviTensor, leviGeneric, kroneckerPi, of_apply, C_mul_X_eq_monomial, monomial_sum_prod]
+  simp only [leviTensor, leviGeneric, kroneckerPi_apply, of_apply, C_mul_X_eq_monomial,
+    monomial_sum_prod]
 
 /-- The scaled coefficient `scaledCoeff η d ψ γ` scales `ψ.coeff γ.val` by `η γ.val`. -/
 lemma scaledCoeff_apply {k : ℕ} {O : Type} [CommRing O] {d : ℕ} (η : (Fin k × Fin k →₀ ℕ) → O)
@@ -425,15 +426,13 @@ lemma schurMap_aeval {k : ℕ} {W O : Type} [CommRing W] [CommRing O] (τ : Fin 
       kroneckerPi fun _ : Fin d ↦ ((leviGeneric W τ).map (eval b)).map ι := by
   refine (schurMap_apply_monomial τ (aeval (ι ∘ b)).toLinearMap).trans ?_
   ext i j
-  simp [leviTensor, leviGeneric, kroneckerPi, apply_ite ι, apply_ite (eval _)]
+  simp [leviTensor, leviGeneric, apply_ite ι, apply_ite (eval _)]
 
 /-- The generic block matrix evaluated at a point `a` of the Levi subgroup is `a`. -/
 lemma leviGeneric_map_eval {k : ℕ} {W : Type} [CommRing W] (τ : Fin k → ℕ) (a : levi W τ) :
     (leviGeneric W τ).map (eval (vec (a.val : Matrix (Fin k) (Fin k) W))) = a.val := by
   ext i j
-  by_cases hij : τ i = τ j
-  · simp [leviGeneric, hij]
-  · simp [leviGeneric, hij, a.prop i j hij]
+  simp +contextual [leviGeneric, apply_ite (eval _), ite_eq_left_iff, a.prop i j]
 
 /-- The image in the Schur algebra of a point `a` of the Levi subgroup (`leviMonomialValues` lists
 the values of the monomials at `a`) is the `d`-th tensor power of `ι(a)`. -/
@@ -470,7 +469,7 @@ of the diagonal variables, written here as the linear form with coefficients the
 lemma trace_leviTensor {k : ℕ} {O : Type} [CommRing O] (τ : Fin k → ℕ) {d : ℕ} :
     (leviTensor O τ d).trace =
       (∑ v : Fin k × Fin k, vec (1 : Matrix (Fin k) (Fin k) O) v • X v) ^ d := by
-  simp [leviTensor, leviGeneric, kroneckerPi, sum_pow', Matrix.trace, Matrix.one_apply,
+  simp [leviTensor, leviGeneric, sum_pow', Matrix.trace, Matrix.one_apply,
     sum_prod_type]
 
 /-- The matrix `dualOperator τ η d (monomial α 1)`, indexed by multi-indices `i, j : Fin d → Fin k`,
@@ -544,9 +543,9 @@ lemma dualOperator_conjSubst {k : ℕ} {W O : Type} [CommRing W] [CommRing O] (�
     leviGeneric_map_linSubst_transpose τ ι a.prop
   have h_tensor : (leviTensor O τ d).map (linSubst Aᵀ) = P.map C * leviTensor O τ d * P'.map C :=
     calc _ = kroneckerPi fun _ : Fin d ↦ (leviGeneric O τ).map (linSubst Aᵀ) :=
-          (kroneckerPi_map (fun _ : Fin d ↦ leviGeneric O τ) (linSubst Aᵀ).toRingHom).symm
+          map_kroneckerPi (fun _ : Fin d ↦ leviGeneric O τ) (linSubst Aᵀ).toRingHom
       _ = _ := by
-          simp only [h_factor, P, P', schurMap_leviMonomialValues, leviTensor, ← kroneckerPi_map,
+          simp only [h_factor, P, P', schurMap_leviMonomialValues, leviTensor, map_kroneckerPi,
             ← kroneckerPi_mul, InvMemClass.coe_inv]
   -- Adjointness moves the substitution, transposed, onto the entries of `leviTensor`.
   calc dualOperator τ η d (conjSubst ι a.val (monomial α 1))
@@ -584,11 +583,14 @@ lemma isHomogeneous_det_leviGeneric {k : ℕ} {O : Type} [CommRing O] (τ : Fin 
   simpa using IsHomogeneous.prod univ (fun i : Fin k ↦ leviGeneric O τ (π i) i) 1
     fun i _ ↦ isHomogeneous_C_mul_X _ (i, π i)
 
+variable {k : ℕ} {W O : Type} [CommRing W] [IsLocalRing W] [CommRing O] (τ : Fin k → ℕ)
+  (ι : W →+* O) {d : ℕ} (hW : d + k ≤ Nat.card (ResidueField W))
+include ι hW
+
 /-- The points of the Levi subgroup `levi W τ` span the Schur algebra of degree `d`, if the residue
 field of `W` is finite with at least `d + k` elements. A submodule `V` is `⊤` as soon as it contains
 every `c` with the same `schurMap O τ d` image as some `leviMonomialValues τ ι d a`. -/
-lemma eq_top_of_schurMap_eq_leviMonomialValues {k : ℕ} {W O : Type} [CommRing W] [IsLocalRing W]
-    [CommRing O] (τ : Fin k → ℕ) (ι : W →+* O) {d : ℕ} (hW : d + k ≤ Nat.card (ResidueField W))
+lemma eq_top_of_schurMap_eq_leviMonomialValues
     (V : Submodule O (Monomials (Fin k × Fin k) d → O))
     (hV : ∀ {c : Monomials (Fin k × Fin k) d → O} (a : levi W τ),
       schurMap O τ d c = schurMap O τ d (leviMonomialValues τ ι d a) → c ∈ V) :
@@ -616,9 +618,7 @@ matrix `schurMap O τ d (leviMonomialValues τ ι d a)` is the tensor power `ι(
 group, by the basis tensors `j` with `∑ l, ρ (j l) > t`. If the residue field of `W` is finite with
 at least `d + k` elements, the images of these tensors under the `ι(a)^{⊗ d}` already span `U₊`: it
 lies in every submodule `N` that contains them. -/
-lemma largeWeightSubmodule_le_of_forall_leviMonomialValues {k : ℕ} {W O : Type} [CommRing W]
-    [IsLocalRing W] [CommRing O] (τ : Fin k → ℕ) (ι : W →+* O) {d : ℕ}
-    (hW : d + k ≤ Nat.card (ResidueField W)) {ρ : Fin k → ℤ} {t : ℤ}
+lemma largeWeightSubmodule_le_of_forall_leviMonomialValues {ρ : Fin k → ℤ} {t : ℤ}
     {N : Submodule O ((Fin d → Fin k) → O)}
     (hN : ∀ (a : levi W τ) (j : Fin d → Fin k), t < ∑ l : Fin d, ρ (j l) →
       schurMap O τ d (leviMonomialValues τ ι d a) *ᵥ Pi.single j 1 ∈ N) :
@@ -633,9 +633,8 @@ entries of a `k × k` matrix, form the Schur algebra of the Levi subgroup whose 
 of `τ`. The submodule `largeWeightSubmodule O τ ρ t d` of `(O ^ k)^{⊗ d}` is spanned by the images
 under these matrices of the basis tensors `j` with `∑ l, ρ (j l) > t`. If the residue field of `W`
 is finite with at least `d + k` elements, each of these matrices keeps the submodule. -/
-lemma schurMap_mem_largeWeightSubmodule {k : ℕ} {W O : Type} [CommRing W] [IsLocalRing W]
-    [CommRing O] (τ : Fin k → ℕ) (ι : W →+* O) {d : ℕ} (hW : d + k ≤ Nat.card (ResidueField W))
-    (ρ : Fin k → ℤ) (t : ℤ) (c : Monomials (Fin k × Fin k) d → O) :
+lemma schurMap_mem_largeWeightSubmodule (ρ : Fin k → ℤ) (t : ℤ)
+    (c : Monomials (Fin k × Fin k) d → O) :
     ∀ v ∈ largeWeightSubmodule O τ ρ t d,
       (schurMap O τ d c).toLin' v ∈ largeWeightSubmodule O τ ρ t d := by
   let U : Submodule O ((Fin d → Fin k) → O) := largeWeightSubmodule O τ ρ t d
@@ -656,17 +655,14 @@ lemma schurMap_mem_largeWeightSubmodule {k : ℕ} {W O : Type} [CommRing W] [IsL
 `d`-th tensor power of `O ^ k` that it generates from the basis tensors `j` of weight
 `∑ l, ρ (j l) > t`. The vector `c` acts by the restriction of the matrix `schurMap O τ d c`; the
 ring map `ι` and the bound `hW` serve only to show that this matrix keeps `U₊`. -/
-noncomputable def largeWeightRep {k : ℕ} {W O : Type} [CommRing W] [IsLocalRing W] [CommRing O]
-    (τ : Fin k → ℕ) (ι : W →+* O) {d : ℕ} (hW : d + k ≤ Nat.card (ResidueField W)) (ρ : Fin k → ℤ)
-    (t : ℤ) :
+noncomputable def largeWeightRep (ρ : Fin k → ℤ) (t : ℤ) :
     (Monomials (Fin k × Fin k) d → O) →ₗ[O] End O (largeWeightSubmodule O τ ρ t d) where
   toFun c := (schurMap O τ d c).toLin'.restrict (schurMap_mem_largeWeightSubmodule τ ι hW ρ t c)
   map_add' := by simp [LinearMap.ext_iff, restrict_apply]
   map_smul' := by simp [LinearMap.ext_iff, restrict_apply]
 
-lemma coe_largeWeightRep_apply {k : ℕ} {W O : Type} [CommRing W] [IsLocalRing W] [CommRing O]
-    (τ : Fin k → ℕ) (ι : W →+* O) {d : ℕ} (hW : d + k ≤ Nat.card (ResidueField W)) (ρ : Fin k → ℤ)
-    (t : ℤ) (c : Monomials (Fin k × Fin k) d → O) (v : largeWeightSubmodule O τ ρ t d) :
+lemma coe_largeWeightRep_apply (ρ : Fin k → ℤ) (t : ℤ) (c : Monomials (Fin k × Fin k) d → O)
+    (v : largeWeightSubmodule O τ ρ t d) :
     (largeWeightRep τ ι hW ρ t c v : (Fin d → Fin k) → O) = schurMap O τ d c *ᵥ v.val :=
   rfl
 

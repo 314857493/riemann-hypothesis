@@ -129,30 +129,17 @@ lemma comp_restrict_pull_map {D D' : Type 1} [Category D] [Category D'] (φ : D'
     comp ((Comparison.restrict φ F).pull α n (H.map F f n x)).toTotalH T =
       pullbackAlong (α ≫ (restrictAlong φ).map f)
         (mapThenComp (restrictAlong φ) T x.toTotalH) := by
-  -- Restriction along `φ` commutes with pull-back, and the coefficient map of the comparison is
-  -- the identity.
-  have h_map : (H.map F f n x).mapExactFunctor (restrictAlong φ) =
-      H.map ((restrictAlong φ).obj F) ((restrictAlong φ).map f) n
-        (x.mapExactFunctor (restrictAlong φ)) := by
-    simp only [H.map, Abelian.Ext.precomp, Abelian.Ext.bilinearComp_apply_apply,
-      Abelian.Ext.mapExactFunctor_comp, Abelian.Ext.mapExactFunctor_mk₀]
-  have h_pull : (Comparison.restrict φ F).pull α n (H.map F f n x) =
-      H.map ((restrictAlong φ).obj F) (α ≫ (restrictAlong φ).map f) n
-        (x.mapExactFunctor (restrictAlong φ)) := by
-    rw [H.map_comp, ← h_map]
-    exact congrArg (H.map ((restrictAlong φ).obj F) α n) (Abelian.Ext.comp_mk₀_id _)
-  have h_total :
-      (H.map ((restrictAlong φ).obj F) (α ≫ (restrictAlong φ).map f) n
-        (x.mapExactFunctor (restrictAlong φ))).toTotalH =
-      pullbackAlong (α ≫ (restrictAlong φ).map f) (TotalH.map (restrictAlong φ) x.toTotalH) := by
+  -- The coefficient map of the restriction comparison is the identity.
+  have h_pull (y : H N F n) : ((Comparison.restrict φ F).pull α n y).toTotalH =
+      pullbackAlong α (TotalH.map (restrictAlong φ) y.toTotalH) := by
     rw [map_of, pullbackAlong_of]
-  calc comp ((Comparison.restrict φ F).pull α n (H.map F f n x)).toTotalH T
-      = comp (pullbackAlong (α ≫ (restrictAlong φ).map f)
-          (TotalH.map (restrictAlong φ) x.toTotalH)) T := by
-        rw [← h_total]
-        exact congrArg (fun y : H N' ((restrictAlong φ).obj F) n ↦ comp y.toTotalH T) h_pull
-    _ = pullbackAlong (α ≫ (restrictAlong φ).map f)
-          (mapThenComp (restrictAlong φ) T x.toTotalH) := comp_assoc ..
+    exact congrArg (DirectSum.of _ n)
+      (congrArg (H.map ((restrictAlong φ).obj F) α n) (Abelian.Ext.comp_mk₀_id _))
+  -- Restriction commutes with pull-back in total cohomology.
+  have h_map : (H.map F f n x).toTotalH = pullbackAlong f x.toTotalH :=
+    (pullbackAlong_of (f := f) x).symm
+  rw [h_pull, h_map, map_pullbackAlong, pullbackAlong_pullbackAlong]
+  exact comp_assoc ..
 
 /-- Let c be a test over A and u a map from the point to the functor d ↦ Hom(c, g(d)), that is, maps
 c → g(d) natural in the object d of C. Let T be a class in total Ext from the locally constant

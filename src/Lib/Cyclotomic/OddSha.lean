@@ -5,6 +5,7 @@ import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.NumberTheory.DirichletCharacter.Orthogonality
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import Mathlib.RingTheory.Ideal.Int
+import TauCeti.NumberTheory.EffectiveBounds.ClassNumber.Basic
 import TauCeti.NumberTheory.MulChar.Orthogonality
 import TauCeti.NumberTheory.RamificationInertia.Tower
 import TauCeti.Topology.Algebra.Group.Units
@@ -14,7 +15,6 @@ public import Lib.GaloisRep.Main.SelmerModules
 import Lib.ClassField.GaloisCohomology.TameSelmerCocycles
 import Lib.ClassField.Global.AlbertBrauerHasseNoether
 import Lib.Cyclotomic.Kolyvagin.ReciprocityComponentBounds
-import Lib.General.NumberTheory.SUnitsAndClassNumber
 import Lib.PadicComparison.Descent.TestCategory
 
 /-!
@@ -113,8 +113,8 @@ the prime `l` is at most `2 ^ (M³ + 5 M² + M)`. -/
 lemma New.OddPart.classNumber_mul_index_idelesPowAt_le (M l : ℕ) [NeZero M] [ThePrime l] :
     classNumber (cycloField M) * (idelesPowAt (placesDividing (cycloField M) l) M).index ≤
       2 ^ (M ^ 3 + 5 * M ^ 2 + M) := by
-  -- With `d = [K : ℚ] ≤ M`, `|disc K| ≤ M ^ d` and `M ≤ 2 ^ M`, the bounds `classNumber_le` and
-  -- `index_idelesPowAt_ne_zero_and_le` become powers of `2`.
+  -- With `d = [K : ℚ] ≤ M`, `|disc K| ≤ M ^ d` and `M ≤ 2 ^ M`, Tau Ceti's class number
+  -- bound and `index_idelesPowAt_ne_zero_and_le` give powers of `2 ^ M`.
   set K : IntermediateField ℚ Ω := cycloField M
   have hM_le : M ≤ 2 ^ M := M.lt_two_pow_self.le
   have h_one : 1 ≤ 2 ^ M := Nat.one_le_two_pow
@@ -122,15 +122,23 @@ lemma New.OddPart.classNumber_mul_index_idelesPowAt_le (M l : ℕ) [NeZero M] [T
   have h_discr : (discr K).natAbs ≤ (2 ^ M) ^ M := by
     grw [natAbs_discr M, Nat.div_le_self, ← finrank M K]
     exact (Nat.pow_le_pow_left hM_le _).trans (Nat.pow_le_pow_right h_one h_deg)
-  have h_class : classNumber K ≤ (2 ^ M * (2 ^ M) ^ M) ^ (M + 1) := by
-    grw [classNumber_le K, h_discr, pow_le_pow_right₀ one_le_two h_deg]
-    exact Nat.pow_le_pow_right (by positivity) (Nat.succ_le_succ h_deg)
+  have h_class : classNumber K ≤ (2 ^ M) ^ (M + 2) := calc
+    classNumber K ≤ (2 ^ M) ^ M * 4 ^ M :=
+      classNumber_le_nat_of_abs_discr_le_of_finrank_le K
+        ((Int.abs_eq_natAbs _).le.trans (by exact_mod_cast h_discr)) h_deg
+    _ = (2 ^ M) ^ (M + 2) := by
+      rw [show (4 : ℕ) = 2 ^ 2 by decide, ← pow_mul 2 2 M]
+      ring
   have h_index : (idelesPowAt (placesDividing K l) M).index ≤ (2 ^ M) ^ (2 * M + M) := by
     refine (index_idelesPowAt_ne_zero_and_le M (placesDividing K l)).right.trans
       ((Nat.pow_le_pow_left hM_le _).trans (Nat.pow_le_pow_right h_one ?_))
     linarith only [ncard_placesDividing_le_finrank K l, h_deg]
   calc classNumber K * (idelesPowAt (placesDividing K l) M).index
-      ≤ (2 ^ M * (2 ^ M) ^ M) ^ (M + 1) * (2 ^ M) ^ (2 * M + M) := Nat.mul_le_mul h_class h_index
+      ≤ (2 ^ M) ^ (M + 2) * (2 ^ M) ^ (2 * M + M) := Nat.mul_le_mul h_class h_index
+    _ = (2 ^ M) ^ (M + 2 + (2 * M + M)) := (pow_add _ (M + 2) (2 * M + M)).symm
+    _ ≤ (2 ^ M) ^ (M ^ 2 + 5 * M + 1) := by
+      have hM : 1 ≤ M := Nat.pos_of_ne_zero (NeZero.ne M)
+      exact Nat.pow_le_pow_right h_one (by omega)
     _ = 2 ^ (M ^ 3 + 5 * M ^ 2 + M) := by ring
 
 /-- The count of detecting points: let `M = N l²` with `2 < M`, `N ≤ y` and `l ≤ y ^ 2`. If

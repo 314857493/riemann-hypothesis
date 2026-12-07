@@ -158,6 +158,29 @@ instance : Mono (affineToLines e) :=
     ext i
     exact affinePt_injective (congrFun h_app_eq i)
 
+/-- The ring homomorphism `A[X_1,…,X_d] → c` induced by a point `ψ` of `testSpec A T` and an
+algebra equivalence `e : A[X_1,…,X_d] ≃ₐ[A] T`. -/
+private abbrev affineToLinesHom {c : TestOver A} (ψ : testSpec A T c) :
+    MvPolynomial (Fin d) A →+* c.obj :=
+  ((testSpec.asAlgHom ψ).comp e.toAlgHom).toRingHom
+
+/-- Up to a unit of `c`, the `i`-th row of `affineToLines e` at `ψ` is the image of `(X i, 1)`
+under `affineToLinesHom e ψ`. -/
+private lemma exists_unit_smul_unimodularRow_affineToLines {c : TestOver A}
+    (ψ : testSpec A T c) (i : Fin d) :
+    ∃ ε : ((ringOf (𝟭 (TestOver A))).obj c)ˣ,
+      (MvPolynomial.X i, 1).map (affineToLinesHom e ψ) (affineToLinesHom e ψ) =
+        ε.val • unimodularRow ((affineToLines e).app c ψ i) := by
+  let χ : MvPolynomial (Fin d) A →+* c.obj := affineToLinesHom e ψ
+  refine (exists_unit_smul_unimodularRow (B := (ringOf (𝟭 (TestOver A))).obj c)
+    ((χ (.X i) - 1 : c.obj), 1)).imp fun ε hε ↦ ?_
+  change (MvPolynomial.X i, 1).map χ χ =
+    ε.val • unimodularRow (affinePt (B := (ringOf (𝟭 (TestOver A))).obj c) (χ (.X i)))
+  dsimp only [affinePt]
+  rw [Prod.map_apply, map_one]
+  refine Eq.trans ?_ hε
+  exact Prod.ext (by change (χ (.X i) : c.obj) = 1 + (χ (.X i) - 1) * 1; ring) rfl
+
 /-- At a point `ψ` of the affine space `testSpec A T` over the test `c`, the ideal
 `multihomogeneousIdeal (e.symm a) ⊥` of the rows of `affineToLines e` at `ψ` is the unit ideal
 exactly when `ψ` lies in `testUnitLocus a`: up to units the rows are `(ψ (e (X i)), 1)`, so the
@@ -169,18 +192,8 @@ private lemma multihomogeneousIdeal_affineToLines_eq_top_iff {a : T} {c : TestOv
       ψ ∈ (testUnitLocus a).obj c := by
   -- By `map_multihomogeneousIdeal` the ideal is the image under `χ` of the one for the rows
   -- `(X i, 1)`.
-  let χ : MvPolynomial (Fin d) A →+* c.obj := ((testSpec.asAlgHom ψ).comp e.toAlgHom).toRingHom
-  have h_row (i : Fin d) : ∃ ε : ((ringOf (𝟭 (TestOver A))).obj c)ˣ,
-      (MvPolynomial.X i, 1).map χ χ = ε.val • unimodularRow ((affineToLines e).app c ψ i) := by
-    refine (exists_unit_smul_unimodularRow (B := (ringOf (𝟭 (TestOver A))).obj c)
-      ((χ (.X i) - 1 : c.obj), 1)).imp fun ε hε ↦ ?_
-    change (MvPolynomial.X i, 1).map χ χ =
-      ε.val • unimodularRow (affinePt (B := (ringOf (𝟭 (TestOver A))).obj c) (χ (.X i)))
-    dsimp only [affinePt]
-    rw [Prod.map_apply, map_one]
-    refine Eq.trans ?_ hε
-    exact Prod.ext (by change (χ (.X i) : c.obj) = 1 + (χ (.X i) - 1) * 1; ring) rfl
-  choose ε hε using h_row
+  let χ : MvPolynomial (Fin d) A →+* c.obj := affineToLinesHom e ψ
+  choose ε hε using exists_unit_smul_unimodularRow_affineToLines e ψ
   have h_alg : χ.comp (algebraMap A (MvPolynomial (Fin d) A)) = algebraMap A c.obj :=
     ((testSpec.asAlgHom ψ).comp e.toAlgHom).comp_algebraMap
   rw [← h_alg, ← map_multihomogeneousIdeal (J := ⊥) (e.symm a) χ hε]
@@ -765,6 +778,45 @@ lemma isFiniteLerayHirsch_principal_open
     (D.isFiniteLerayHirsch_topPoints_multihomFamily e a
       (D.isFiniteLerayHirsch_zerosCoeff_ofMaximalIdeal L))
 
+/-- The immersion of the principal open `testUnitLocus x` of `Spec R[X]` into `(ℙ¹)^d` induced by
+`e : MvPolynomial (Fin d) A ≃ₐ[A] R[X]`. -/
+private noncomputable abbrev unitLocusToLines (e : MvPolynomial (Fin d) A ≃ₐ[A] R[X]) (x : R[X]) :
+    (testUnitLocus (A := A) x).toFunctor ⟶ ringOf (𝟭 (TestOver A)) ⋙ projLinePow (Fin d) :=
+  (testUnitLocus x).ι ≫ affineToLines e
+
+/-- The union in `(ℙ¹)^d` of the image of `testUnitLocus x` under `unitLocusToLines e` and
+`offClosedFiber`. -/
+private noncomputable abbrev principalOpenUnion (e : MvPolynomial (Fin d) A ≃ₐ[A] R[X])
+    (x : R[X]) : Subfunctor (ringOf (𝟭 (TestOver A)) ⋙ projLinePow (Fin d)) :=
+  Subfunctor.range (unitLocusToLines e x) ⊔ offClosedFiber (ringOf (𝟭 _) ⋙ projLinePow (Fin d))
+
+/-- For `g f : R[X]`, adjoining the image of `testUnitLocus g` to `principalOpenUnion e (g * f)`
+recovers `principalOpenUnion e g`, and pulling `principalOpenUnion e (g * f)` back along
+`unitLocusToLines e g` gives the pullback of `offClosedFiber ⊔ testUnitLocus f` to
+`testUnitLocus g`. -/
+private lemma range_sup_and_preimage_principalOpenUnion_mul
+    (e : MvPolynomial (Fin d) A ≃ₐ[A] R[X]) (g f : R[X]) :
+    Subfunctor.range (unitLocusToLines e g) ⊔ principalOpenUnion e (g * f) =
+        principalOpenUnion e g ∧
+      (principalOpenUnion e (g * f)).preimage (unitLocusToLines e g) =
+        (offClosedFiber (testSpec A R[X]) ⊔ testUnitLocus f).preimage
+          (testUnitLocus (A := A) g).ι := by
+  have h_range_le :
+      Subfunctor.range (unitLocusToLines e (g * f)) ≤ Subfunctor.range (unitLocusToLines e g) := by
+    simp only [unitLocusToLines, range_comp, range_ι, testUnitLocus_mul]
+    exact fun _ _ ⟨ψ, hψ, h_eq⟩ ↦ ⟨ψ, hψ.1, h_eq⟩
+  refine ⟨by simp only [principalOpenUnion, ← sup_assoc, sup_eq_left.2 h_range_le], ?_⟩
+  ext c ⟨ψ, hψg⟩
+  simp only [principalOpenUnion, unitLocusToLines, range_comp, range_ι, testUnitLocus_mul]
+  constructor
+  · rintro (⟨ψ', ⟨_, hψ'f⟩, h_eq⟩ | h)
+    · have hψ_eq : ψ' = ψ := injective_of_mono ((affineToLines e).app c) h_eq
+      exact .inr (hψ_eq ▸ hψ'f)
+    · exact .inl h
+  · rintro (h | hψf)
+    · exact .inr h
+    · exact .inl ⟨ψ, ⟨hψg, hψf⟩, rfl⟩
+
 /-- Assume `L`: the pair of the point and its part away from the special fibre is good for `D`.
 Let `e` present `R[X]` as the polynomial ring in `d` variables over `A`, and let `P = (f, g)` be
 a standard étale pair over `R`. In `Spec R[X][1 / g]`, let `U` be the union of the part where `f`
@@ -780,32 +832,77 @@ lemma isFiniteLerayHirsch_offClosedFiber_sup_testUnitLocus_preimage
   -- `isFiniteLerayHirsch_principal_open`, hence so is the first term of the short exact sequence
   -- `relFreeAb.shortExact_triple`, which is the pair of the statement.
   let j (x : R[X]) : (testUnitLocus (A := A) x).toFunctor ⟶
-      ringOf (𝟭 (TestOver A)) ⋙ projLinePow (Fin d) := (testUnitLocus x).ι ≫ affineToLines e
+      ringOf (𝟭 (TestOver A)) ⋙ projLinePow (Fin d) := unitLocusToLines e x
   let W (x : R[X]) : Subfunctor (ringOf (𝟭 (TestOver A)) ⋙ projLinePow (Fin d)) :=
-    Subfunctor.range (j x) ⊔ offClosedFiber (ringOf (𝟭 _) ⋙ projLinePow (Fin d))
-  have h_range_le : Subfunctor.range (j (P.g * P.f)) ≤ Subfunctor.range (j P.g) := by
-    simp only [j, range_comp, range_ι, testUnitLocus_mul]
-    exact fun _ _ ⟨ψ, hψ, h_eq⟩ ↦ ⟨ψ, hψ.1, h_eq⟩
-  have h_sup : Subfunctor.range (j P.g) ⊔ W (P.g * P.f) = W P.g := by
-    simp only [W, ← sup_assoc, sup_eq_left.2 h_range_le]
-  have h_pre : (W (P.g * P.f)).preimage (j P.g) =
-      (offClosedFiber (testSpec A R[X]) ⊔ testUnitLocus P.f).preimage
-        (testUnitLocus (A := A) P.g).ι := by
-    ext c ⟨ψ, hψg⟩
-    simp only [W, j, range_comp, range_ι, testUnitLocus_mul]
-    constructor
-    · rintro (⟨ψ', ⟨_, hψ'f⟩, h_eq⟩ | h)
-      · have hψ_eq : ψ' = ψ := injective_of_mono ((affineToLines e).app c) h_eq
-        exact .inr (hψ_eq ▸ hψ'f)
-      · exact .inl h
-    · rintro (h | hψf)
-      · exact .inr h
-      · exact .inl ⟨ψ, ⟨hψg, hψf⟩, rfl⟩
+    principalOpenUnion e x
+  obtain ⟨h_sup, h_pre⟩ :
+      Subfunctor.range (j P.g) ⊔ W (P.g * P.f) = W P.g ∧
+        (W (P.g * P.f)).preimage (j P.g) =
+          (offClosedFiber (testSpec A R[X]) ⊔ testUnitLocus P.f).preimage
+            (testUnitLocus (A := A) P.g).ι :=
+    range_sup_and_preimage_principalOpenUnion_mul e P.g P.f
   rw [← h_pre]
   -- Elaborated without the goal, whose unification with the result unfolds the cokernels.
   exact (D.isFiniteLerayHirsch_of_shortExact (relFreeAb.shortExact_triple (j P.g) (W (P.g * P.f))).2
     (D.isFiniteLerayHirsch_principal_open e L (P.g * P.f))
     (by simpa only [h_sup, W] using D.isFiniteLerayHirsch_principal_open e L P.g) :)
+
+/-- Locally every point `x` of `Spec R[X][1 / g]` either lies in the image of the second projection
+`rootPairs P ⟶ Spec R[X][1 / g]` or lies in `offClosedFiber ⊔ testUnitLocus P.f`. -/
+private lemma isZariskiLocallyTop_range_rootPairs_snd_sup :
+    IsZariskiLocallyTop (ringOf (𝟭 (TestOver A)))
+      (.range ((rootPairs P).ι ≫ snd ..) ⊔
+        (offClosedFiber _ ⊔ testUnitLocus P.f).preimage (testUnitLocus P.g).ι) := by
+  intro c ψ m hm
+  let m' : Ideal c.obj := m
+  have hm' : m'.IsMaximal := hm
+  have : m'.IsPrime := hm'.isPrime
+  obtain hf | hf := em' (asAlgHom ψ.val P.f ∈ m')
+  · exact ⟨_, hf, fun _ _ h_unit ↦ .inr (.inr h_unit)⟩
+  -- Otherwise `x` is a root of `f` modulo `m`, and it lifts to a root `y` in the test ring.
+  have h_root_mod : (P.f.map ((asAlgHom ψ.val).comp CAlgHom).toRingHom).eval₂
+      (Ideal.Quotient.mk m') (Ideal.Quotient.mk m' (asAlgHom ψ.val X)) = 0 := by
+    rw [eval₂_map, ← hom_eval₂]
+    change Ideal.Quotient.mk m'
+        (P.f.eval₂ ((asAlgHom ψ.val).toRingHom.comp C) ((asAlgHom ψ.val).toRingHom X)) = 0
+    rw [← hom_eval₂, eval₂_C_X]
+    exact eq_zero_iff_mem.mpr hf
+  obtain ⟨y, hy, h_lift⟩ := c.property.exists_root_map_eq (f := Ideal.Quotient.mk m')
+    (x := Ideal.Quotient.mk m' (asAlgHom ψ.val X))
+    (P.monic_f.map ((asAlgHom ψ.val).comp CAlgHom).toRingHom) h_root_mod
+  let w := liftAlgHom P.f ((asAlgHom ψ.val).comp CAlgHom) y ((eval₂_eq_eval_map _).trans hy)
+  exact exists_notMem_of_rootPairs w (asAlgHom ψ.val) (.inr ψ.property) m'.one_notMem
+    ((Ideal.Quotient.eq (I := m')).mp h_lift.symm)
+    (fun _d _f _hw _hψ _h_unit h_mem ↦ .inl ⟨⟨_, h_mem⟩, rfl⟩) (by simp [w]) (by simp [w])
+
+/-- The second projection `u : rootPairs P ⟶ Spec R[X][1 / g]` is locally injective modulo
+`U = (offClosedFiber ⊔ testUnitLocus P.f).preimage (testUnitLocus P.g).ι`: two roots `y`, `y'`
+paired with the same `x` agree near `m`, unless `f x ∉ m`, when both pairs lie in `U`. -/
+private lemma isZariskiLocallyTop_sameClassLocus_rootPairs_snd :
+    IsZariskiLocallyTop (ringOf (𝟭 (TestOver A)))
+      (sameClassLocus ((rootPairs P).ι ≫ snd ..)
+        ((offClosedFiber _ ⊔ testUnitLocus P.f).preimage (testUnitLocus P.g).ι)) := by
+  intro c ⟨⟨⟨(w, ψ), hw, hw_C⟩, (χ, _), hχ, hχ_C⟩, rfl⟩ m hm
+  let m' : Ideal c.obj := m
+  have hm' : m'.IsMaximal := hm
+  have : m'.IsPrime := hm'.isPrime
+  obtain hf | hf := em' (asAlgHom ψ.val P.f ∈ m')
+  · exact ⟨_, hf, fun _ _ h ↦
+      .trans (relFreeAb.mk_eq_zero (.inr h)) (.symm (relFreeAb.mk_eq_zero (.inr h)))⟩
+  have h_diff : asAlgHom w.val (root _) - asAlgHom (c := c) χ.val (root _) ∈ m' := by
+    -- `f x` divides both `x - y` and `x - y'`, and `f x ∈ m`.
+    simpa using m'.mem_of_dvd (hχ.dvd.sub hw.dvd) hf
+  refine exists_notMem_of_rootPairs (asAlgHom χ.val)
+    ((asAlgHom w.val).comp ((mkₐ P.f).restrictScalars A)) (.inl χ.property) m'.one_notMem h_diff
+    (fun _d f _hw _hψ _h_unit ⟨h_assoc, h_const⟩ ↦ ?_)
+    (by simp) (fun r ↦ by simpa using (hχ_C r).trans (hw_C r).symm)
+  -- `(y', y)` is locally in `rootPairs P`, so `f y = 0` divides `y - y'`: after `f` the roots
+  -- `y`, `y'` agree, hence so do the two pairs and their classes.
+  have h_roots_eq : f.hom.hom.comp (asAlgHom w.val) = f.hom.hom.comp (asAlgHom χ.val) := by
+    refine algHom_ext' (AlgHom.ext fun r ↦ (h_const r).symm) ?_
+    have h_f_zero : f.hom.hom (asAlgHom w.val (AdjoinRoot.mk P.f P.f)) = 0 := by simp
+    exact sub_eq_zero.mp (h_assoc.eq_zero_iff.mp h_f_zero)
+  exact congr(relFreeAb.mk _ ⟨(⟨⟨ofHom $h_roots_eq⟩, _⟩, _), _⟩)
 
 /-- Standard étale charts are good. A pair `U ⊆ Y` is good for the compared theory `D` if
 `D.IsFiniteLerayHirsch` holds for `ℤ[Y]/ℤ[U]`: in particular
@@ -831,58 +928,15 @@ lemma isFiniteLerayHirsch_standard_etale
     (offClosedFiber Y).preimage (fst ..) ⊔ (affineChart.whisker (ringOf (𝟭 _))).preimage (snd ..)
   let u : (rootPairs P).toFunctor ⟶ G.toFunctor := (rootPairs P).ι ≫ snd ..
   let v : (rootPairs P).toFunctor ⟶ Y ⊗ projLineAlong (𝟭 _) := rootPairsToProdLine P
-  have u_surj : IsZariskiLocallyTop (ringOf (𝟭 _)) (.range u ⊔ U) := by
-    intro c ψ m hm
-    let m' : Ideal c.obj := m
-    have hm' : m'.IsMaximal := hm
-    have : m'.IsPrime := hm'.isPrime
-    obtain hf | hf := em' (asAlgHom ψ.val P.f ∈ m')
-    · exact ⟨_, hf, fun _ _ h_unit ↦ .inr (.inr h_unit)⟩
-    -- Otherwise `x` is a root of `f` modulo `m`, and it lifts to a root `y` in the test ring.
-    have h_root_mod : (P.f.map ((asAlgHom ψ.val).comp CAlgHom).toRingHom).eval₂
-        (Ideal.Quotient.mk m') (Ideal.Quotient.mk m' (asAlgHom ψ.val X)) = 0 := by
-      rw [eval₂_map, ← hom_eval₂]
-      change Ideal.Quotient.mk m'
-          (P.f.eval₂ ((asAlgHom ψ.val).toRingHom.comp C) ((asAlgHom ψ.val).toRingHom X)) = 0
-      rw [← hom_eval₂, eval₂_C_X]
-      exact eq_zero_iff_mem.mpr hf
-    obtain ⟨y, hy, h_lift⟩ := c.property.exists_root_map_eq (f := Ideal.Quotient.mk m')
-      (x := Ideal.Quotient.mk m' (asAlgHom ψ.val X))
-      (P.monic_f.map ((asAlgHom ψ.val).comp CAlgHom).toRingHom) h_root_mod
-    let w := liftAlgHom P.f ((asAlgHom ψ.val).comp CAlgHom) y ((eval₂_eq_eval_map _).trans hy)
-    exact exists_notMem_of_rootPairs w (asAlgHom ψ.val) (.inr ψ.property) m'.one_notMem
-      ((Ideal.Quotient.eq (I := m')).mp h_lift.symm)
-      (fun _d _f _hw _hψ _h_unit h_mem ↦ .inl ⟨⟨_, h_mem⟩, rfl⟩) (by simp [w]) (by simp [w])
   -- On `rootPairs P`, `f x` is a unit exactly when `x - y` is.
   have h_preimage : V.preimage v = U.preimage u := by
     ext c ψ
     exact or_congr_right (isUnit_unimodularRow_affinePt_iff.trans ψ.property.1.isUnit_iff.symm)
   have excision_u : D.IsFiniteLerayHirsch (relFreeAb (U.preimage u)) ↔
-      D.IsFiniteLerayHirsch (relFreeAb U) := by
-    -- `u` is locally injective: two roots `y`, `y'` paired with the same `x` agree near `m`, unless
-    -- `f x ∉ m`, when both pairs are locally in `U`.
-    refine D.isFiniteLerayHirsch_iff_of_locally_bijective u u_surj fun c
-      ⟨⟨⟨(w, ψ), hw, hw_C⟩, (χ, _), hχ, hχ_C⟩, rfl⟩ m hm ↦ ?_
-    let m' : Ideal c.obj := m
-    have hm' : m'.IsMaximal := hm
-    have : m'.IsPrime := hm'.isPrime
-    obtain hf | hf := em' (asAlgHom ψ.val P.f ∈ m')
-    · exact ⟨_, hf, fun _ _ h ↦
-        .trans (relFreeAb.mk_eq_zero (.inr h)) (.symm (relFreeAb.mk_eq_zero (.inr h)))⟩
-    have h_diff : asAlgHom w.val (root _) - asAlgHom (c := c) χ.val (root _) ∈ m' := by
-      -- `f x` divides both `x - y` and `x - y'`, and `f x ∈ m`.
-      simpa using m'.mem_of_dvd (hχ.dvd.sub hw.dvd) hf
-    refine exists_notMem_of_rootPairs (asAlgHom χ.val)
-      ((asAlgHom w.val).comp ((mkₐ P.f).restrictScalars A)) (.inl χ.property) m'.one_notMem h_diff
-      (fun _d f _hw _hψ _h_unit ⟨h_assoc, h_const⟩ ↦ ?_)
-      (by simp) (fun r ↦ by simpa using (hχ_C r).trans (hw_C r).symm)
-    -- `(y', y)` is locally in `rootPairs P`, so `f y = 0` divides `y - y'`: after `f` the roots
-    -- `y`, `y'` agree, hence so do the two pairs and their classes.
-    have h_roots_eq : f.hom.hom.comp (asAlgHom w.val) = f.hom.hom.comp (asAlgHom χ.val) := by
-      refine algHom_ext' (AlgHom.ext fun r ↦ (h_const r).symm) ?_
-      have h_f_zero : f.hom.hom (asAlgHom w.val (AdjoinRoot.mk P.f P.f)) = 0 := by simp
-      exact sub_eq_zero.mp (h_assoc.eq_zero_iff.mp h_f_zero)
-    exact congr(relFreeAb.mk _ ⟨(⟨⟨ofHom $h_roots_eq⟩, _⟩, _), _⟩)
+      D.IsFiniteLerayHirsch (relFreeAb U) :=
+    D.isFiniteLerayHirsch_iff_of_locally_bijective u
+      (isZariskiLocallyTop_range_rootPairs_snd_sup P)
+      (isZariskiLocallyTop_sameClassLocus_rootPairs_snd P)
   have excision_v : D.IsFiniteLerayHirsch (relFreeAb (V.preimage v)) ↔
       D.IsFiniteLerayHirsch (relFreeAb V) :=
     D.isFiniteLerayHirsch_iff_of_locally_bijective v

@@ -8,6 +8,7 @@ import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.Tactic.Monotonicity.Lemmas
 import Mathlib.Topology.Sheaves.Presheaf
+import TauCeti.Data.Fin.Basic
 public import Lib.GLn.SchurModule.GramMatrix
 public import Lib.GLn.SchurModule.WeylKernel
 import Lib.Base
@@ -375,27 +376,62 @@ private lemma exists_add_eq_of_add_eq {q : ℕ}
     ∃ β₀ α₀ : Φ → ℕ → ℕ, β₀ + α₀ = κ₀ ∧ (∀ (τ : Φ) (h : ℕ), β₀ τ h ≤ γ τ h) ∧
       (∀ (τ : Φ) (h : ℕ), q ≤ h → β₀ τ h = 0) ∧
       ∀ (τ : Φ) (h : ℕ), h ∈ Ioo 0 (rankAt n τ) → h < q → α₀ τ h = 0 := by
-  let β : Φ → ℕ → ℕ := fun τ h ↦ if h ∈ Ioo 0 (min q (rankAt n τ)) then γ τ h else 0
-  have hβ_le : β ≤ κ₀ := fun τ h ↦ by
-    by_cases h_mem : h ∈ Ioo 0 (min q (rankAt n τ))
-    · have h_split := hκ₀ τ h (mem_Ioo.mpr ⟨(mem_Ioo.mp h_mem).1,
-        (mem_Ioo.mp h_mem).2.trans_le (min_le_right _ _)⟩)
-      simp only [β, ite_eq_left h_mem, h_split, Pi.add_apply, le_add_iff_nonneg_left, zero_le]
-    · simp only [β, ite_eq_right h_mem, zero_le]
-  obtain ⟨α, rfl⟩ := exists_add_of_le hβ_le
-  have hβγ (τ : Φ) (h : ℕ) : β τ h ≤ γ τ h := by
-    by_cases h_mem : h ∈ Ioo 0 (min q (rankAt n τ))
-    · simp only [β, ite_eq_left h_mem, le_refl]
-    · simp only [β, ite_eq_right h_mem, zero_le]
-  have hβ (τ : Φ) (h : ℕ) (h_le : q ≤ h) : β τ h = 0 :=
-    ite_eq_right fun h_mem ↦ h_le.not_gt ((mem_Ioo.mp h_mem).2.trans_le (min_le_left _ _))
-  have hα (τ : Φ) (h : ℕ) (h_mem : h ∈ Ioo 0 (rankAt n τ)) (h_lt : h < q) : α τ h = 0 := by
-    have h_split : β τ h + α τ h = κ' τ h + γ τ h := hκ₀ τ h h_mem
-    have h_low : β τ h = γ τ h :=
-      ite_eq_left (mem_Ioo.mpr ⟨(mem_Ioo.mp h_mem).1, lt_min h_lt (mem_Ioo.mp h_mem).2⟩)
-    have h_zero := hq τ h h_lt
-    omega
-  exact ⟨β, α, rfl, hβγ, hβ, hα⟩
+  -- Split the column multiplicities directly at the valid heights below `q`.
+  let low (τ : Φ) (h : ℕ) := h ∈ Ioo 0 (rankAt n τ) ∧ h < q
+  refine ⟨fun τ h ↦ if low τ h then κ₀ τ h else 0,
+    fun τ h ↦ if low τ h then 0 else κ₀ τ h, ?_, ?_, ?_, ?_⟩
+  · funext τ h
+    by_cases hl : low τ h <;> simp [Pi.add_apply, hl]
+  · intro τ h
+    by_cases hl : low τ h
+    · simp [hl, hκ₀ τ h hl.1, hq τ h hl.2]
+    · simp [hl]
+  · exact fun τ h hq_le ↦ ite_eq_right fun hl ↦ hq_le.not_gt hl.2
+  · exact fun τ h hh hlt ↦ ite_eq_left (show low τ h from ⟨hh, hlt⟩)
+
+/-- The permutation array built from a family of equivalences `e τ : n τ ≃ Fin (rankAt n τ)`. -/
+private noncomputable abbrev equivPermArray (e : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ)) :
+    (Σ τ : Φ, n τ) × ℕ → ℤ :=
+  permArray fun (τ : Φ) (a : n τ) ↦ (e τ a : ℕ)
+
+/-- The Weyl kernel for `κ` evaluated at `equivPermArray e`. -/
+private noncomputable abbrev equivWeylKernel (κ : Φ → ℕ → ℕ)
+    (e : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ)) : MatrixPoly (Σ τ : Φ, n τ) ℤ :=
+  weylKernel n κ (equivPermArray e)
+
+/-- Given `ζ` representing `hookNumber (β + α) (rankAt n) • (K_γ * K_κ')`, a factorization
+`K_γ = equivWeylKernel β e * F` with `equivWeylKernel β e ≠ 0`, and a comultiplication splitting
+`comulMatrix *ᵥ ζ = (vecMulVec a (weylEval n β (equivPermArray e))).vec`, there is an integral
+vector `η` with `hookNumber (β + α) (rankAt n) • η = hookNumber α (rankAt n) • ζ`. -/
+private lemma exists_hookNumber_smul_eq_of_comulMatrix_mulVec_eq [DecidableEq Φ]
+    {β α : Φ → ℕ → ℕ} (e : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ))
+    {K_γ K_κ' F : MatrixPoly (Σ τ : Φ, n τ) ℤ}
+    (hF : K_γ = equivWeylKernel β e * F) (hK_ne : equivWeylKernel β e ≠ 0)
+    {ζ : WeylIndexFamily n (β + α) → ℤ}
+    (hζ : toPoly n (β + α) ζ = hookNumber (β + α) (rankAt n) • (K_γ * K_κ'))
+    {a : WeylIndexFamily n α → ℤ}
+    (ha : comulMatrix ℤ n β α *ᵥ ζ = (vecMulVec a (weylEval n β (equivPermArray e))).vec) :
+    ∃ η : WeylIndexFamily n (β + α) → ℤ,
+      hookNumber (β + α) (rankAt n) • η = hookNumber α (rankAt n) • ζ := by
+  -- Divide by the kernel of `β`.
+  have h_quot : toPoly n α a = hookNumber (β + α) (rankAt n) • (F * K_κ') := by
+    have h_eval : toPoly n β (weylEval n β (equivPermArray e)) = equivWeylKernel β e :=
+      toPoly_weylEval _
+    refine mul_left_cancel₀ hK_ne ?_
+    rw [← h_eval, ← toPoly_eq_mul_of_comulMatrix_mulVec_eq ha, hζ, hF, h_eval, mul_assoc,
+      mul_smul_comm]
+  -- Pair with the basis for `α`: the hook number of `α` times `a` is the hook number of `β + α`
+  -- times an integral vector `a₀`.
+  let a₀ : WeylIndexFamily n α → ℤ := fun j ↦ fockPairing ℤ (F * K_κ') (nablaBasis ℤ n α j)
+  have h_coeff : hookNumber α (rankAt n) • a = hookNumber (β + α) (rankAt n) • a₀ := by
+    funext j
+    simpa [a₀, -zsmul_eq_mul] using
+      congrArg (fun P ↦ fockPairing ℤ P (nablaBasis ℤ n α j)) h_quot
+  -- An integer left inverse `M` of the multiplication matrix recovers `ζ` from the tensor.
+  obtain ⟨M, hM⟩ := hasLeftInv_comulMatrix (n := n) (κ := β) (κ' := α)
+  refine ⟨M *ᵥ (vecMulVec a₀ (weylEval n β (equivPermArray e))).vec, ?_⟩
+  rw [← one_mulVec ζ, ← hM, ← mulVec_mulVec, ha, ← mulVec_smul, ← mulVec_smul, ← vec_smul,
+    ← vec_smul, ← smul_vecMulVec, ← smul_vecMulVec, h_coeff]
 
 /-- Let `e` be a row order in which every row stands at most one place before its place in
 `rowEquivFin`. Let `κ'` have no column of height below `q`, and let `κ₀ τ h = κ' τ h + γ τ h` for
@@ -418,16 +454,14 @@ lemma exists_smul_weylKernel_mul_weylKernel_eq_toPoly [DecidableEq Φ] {q : ℕ}
           toPoly n κ₀ η := by
   -- Split `κ₀ = β + α`: `β` holds the columns of `γ` of height below `q`, and `α` the others.
   obtain ⟨β, α, rfl, hβγ, hβ, hα⟩ := exists_add_eq_of_add_eq hq hκ₀
-  set K_γ : MatrixPoly (Σ τ : Φ, n τ) ℤ :=
-    weylKernel n γ (permArray fun (τ : Φ) (a : n τ) ↦ (e τ a : ℕ))
-  set K_κ' : MatrixPoly (Σ τ : Φ, n τ) ℤ :=
-    weylKernel n κ' (permArray fun (τ : Φ) (a : n τ) ↦ (rowEquivFin n τ a : ℕ))
-  let K_β : MatrixPoly (Σ τ : Φ, n τ) ℤ :=
-    weylKernel n β (permArray fun (τ : Φ) (a : n τ) ↦ (e τ a : ℕ))
+  set K_γ : MatrixPoly (Σ τ : Φ, n τ) ℤ := equivWeylKernel γ e
+  set K_κ' : MatrixPoly (Σ τ : Φ, n τ) ℤ := equivWeylKernel κ' (rowEquivFin n)
+  let K_β : MatrixPoly (Σ τ : Φ, n τ) ℤ := equivWeylKernel β e
   -- The kernel of `β` divides that of `γ`, and is not zero.
   obtain ⟨F, hF⟩ : K_β ∣ K_γ := weylKernel_dvd_weylKernel _ fun τ h _ ↦ hβγ τ h
   have hK_ne : K_β ≠ 0 := fun h_zero ↦ by
-    simpa [K_β, h_zero] using eval_weylKernel_permArray (R := ℤ) (κ := β) e
+    simpa [K_β, equivWeylKernel, equivPermArray, h_zero] using
+      eval_weylKernel_permArray (R := ℤ) (κ := β) e
   -- The product of the kernels has the weight of `β + α`, so the hook number of `β + α` times it
   -- is the polynomial of an integral vector `ζ`.
   have h_mem : K_γ * K_κ' ∈ nablaFamily ℤ n (β + α) := by
@@ -435,28 +469,11 @@ lemma exists_smul_weylKernel_mul_weylKernel_eq_toPoly [DecidableEq Φ] {q : ℕ}
     exact SetLike.mul_mem_graded (weylKernel_mem_nablaFamily _) (weylKernel_mem_nablaFamily _)
   obtain ⟨ζ, hζ⟩ := exists_toPoly_eq_hookNumber_smul h_mem
   -- The multiplication matrix sends `ζ` to a pure tensor `a ⊗ ev`, with `ev` the evaluation
-  -- vector for `β`, whose polynomial is the kernel of `β`. Divide by that kernel.
+  -- vector for `β`, whose polynomial is the kernel of `β`. Divide by that kernel and recover `η`.
   obtain ⟨a, ha⟩ := exists_comulMatrix_mulVec_eq_vec e (rowEquivFin n) hζ
     (diagramWeight_add_le_of_ne_zero e he hq hβ hα hκ₀)
-  have h_quot : toPoly n α a = hookNumber (β + α) (rankAt n) • (F * K_κ') := by
-    have h_eval : toPoly n β (weylEval n β (permArray fun (τ : Φ) (a : n τ) ↦ (e τ a : ℕ))) =
-        K_β := toPoly_weylEval _
-    refine mul_left_cancel₀ hK_ne ?_
-    rw [← h_eval, ← toPoly_eq_mul_of_comulMatrix_mulVec_eq ha, hζ, hF, h_eval, mul_assoc,
-      mul_smul_comm]
-  -- Pair with the basis for `α`: the hook number of `α` times `a` is the hook number of `β + α`
-  -- times an integral vector `a₀`.
-  let a₀ : WeylIndexFamily n α → ℤ := fun j ↦ fockPairing ℤ (F * K_κ') (nablaBasis ℤ n α j)
-  have h_coeff : hookNumber α (rankAt n) • a = hookNumber (β + α) (rankAt n) • a₀ := by
-    funext j
-    simpa [a₀, -zsmul_eq_mul] using congrArg (fun P ↦ fockPairing ℤ P (nablaBasis ℤ n α j)) h_quot
-  -- An integer left inverse `M` of the multiplication matrix recovers `ζ` from the tensor.
-  obtain ⟨M, hM⟩ := hasLeftInv_comulMatrix (n := n) (κ := β) (κ' := α)
-  let η : WeylIndexFamily n (β + α) → ℤ := M *ᵥ (vecMulVec a₀
-    (weylEval n β (permArray fun (τ : Φ) (a : n τ) ↦ (e τ a : ℕ)))).vec
-  have h_η : hookNumber (β + α) (rankAt n) • η = hookNumber α (rankAt n) • ζ := by
-    rw [← one_mulVec ζ, ← hM, ← mulVec_mulVec, ha, ← mulVec_smul, ← mulVec_smul, ← vec_smul,
-      ← vec_smul, ← smul_vecMulVec, ← smul_vecMulVec, h_coeff]
+  obtain ⟨η, h_η⟩ :=
+    exists_hookNumber_smul_eq_of_comulMatrix_mulVec_eq e hF hK_ne hζ ha
   refine ⟨hookNumber α (rankAt n), hookNumber_pos, fun L hL ↦ ?_, η, ?_⟩
   · -- A column of `α` of positive height below `q` does not occur.
     exact hookNumber_le
@@ -488,16 +505,12 @@ lemma exists_smul_weylKernel_mul_eq_toPoly [DecidableEq Φ] {q : ℕ}
   -- The cyclic shift moves every row but the first one place back, so
   -- `exists_smul_weylKernel_mul_weylKernel_eq_toPoly` applies to the shifted row order.
   have h_rotate (M : ℕ) (i : Fin M) : (finRotate M i : ℕ) ≤ i + 1 := by
-    cases M with
-    | zero => exact i.elim0
-    | succ M =>
-      rw [coe_finRotate]
-      split_ifs <;> omega
+    rw [Fin.coe_finRotate_eq_ite]
+    split_ifs <;> omega
   refine exists_smul_weylKernel_mul_weylKernel_eq_toPoly
     (fun τ : Φ ↦ (rowEquivFin n τ).trans (finRotate (rankAt n τ)).symm) (fun τ a ↦ ?_) hq hκ₀
-  obtain ⟨i, hi⟩ := (finRotate (rankAt n τ)).surjective (rowEquivFin n τ a)
-  rw [Equiv.trans_apply, ← hi, Equiv.symm_apply_apply]
-  exact h_rotate _ i
+  simpa only [Equiv.trans_apply, Equiv.apply_symm_apply] using
+    h_rotate _ ((finRotate (rankAt n τ)).symm (rowEquivFin n τ a))
 
 end New.GL
 

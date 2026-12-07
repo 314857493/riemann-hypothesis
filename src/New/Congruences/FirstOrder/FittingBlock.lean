@@ -72,17 +72,11 @@ private lemma fittingIdeal_eq_minorsIdeal {R ι : Type} [CommRing R] [Fintype ι
   rw [Submodule.minorsIdeal_eq_span_det ((Pi.basisFun R ι).reindex e), fittingIdeal]
   congr 1
   ext a
-  constructor
-  · rintro ⟨M, hM, rfl⟩
-    refine ⟨M ∘ e.symm, fun j ↦ hM _, ?_⟩
-    rw [Module.Basis.det_reindex, Pi.basisFun_det_apply]
-    congr 1
-    ext i j
-    change M (e.symm (e i)) j = M i j
-    rw [e.symm_apply_apply]
-  · rintro ⟨v, hv, rfl⟩
-    exact ⟨Matrix.of (v ∘ e), fun i ↦ hv (e i), by
-      rw [Module.Basis.det_reindex, Pi.basisFun_det_apply]⟩
+  -- Reindex the family of rows along the same equivalence as the basis.
+  refine (((e.symm.arrowCongr (Equiv.refl (ι → R))).trans Matrix.of).exists_congr
+    fun v ↦ ?_).symm
+  rw [Module.Basis.det_reindex, Pi.basisFun_det_apply]
+  exact and_congr (e.forall_congr_right (q := fun i ↦ v i ∈ N)).symm Iff.rfl
 
 /-- Writing a scalar as a function on the singleton index identifies Tau Ceti's module
 of functions with the row-valued forms in Ribet's construction. -/
@@ -123,12 +117,7 @@ private lemma triangleCost_of_map_equiv {O G J : Type} {B B' : Type*} [CommRing 
   have htor : (torsionBy O (G → B') C).comap f = torsionBy O (G → B) C := by
     ext c
     change C • f c = 0 ↔ C • c = 0
-    rw [← map_smul]
-    constructor
-    · intro hc
-      exact funext fun g ↦ e.map_eq_zero_iff.mp (congrFun hc g)
-    · rintro hc
-      rw [hc, map_zero]
+    rw [← map_smul, map_eq_zero_iff f e.injective.comp_left]
   refine Submodule.hasTriangleCost_iff.mpr ⟨A, ?_, ?_⟩
   · intro j hj c hc hτ hφ
     apply e.injective
@@ -463,6 +452,23 @@ lemma X_mem_colon_nonDivisorIdeal [Fintype J] {t : ℕ} {ty : J → Fin t} {i : 
   have hne : Finsupp.single i 1 ≠ d := fun h ↦ by simp [← h] at hi
   simp [MvPolynomial.coeff_X, hne]
 
+/-- If each `ζ e` is multiplied into `nonDivisorIdeal O J` by `∏ j with ty j < e, X j` and
+`d e + ζ e = Γ e * ∏ j with ty j = e, X j`, then the difference
+`(∏ e, (d e + ζ e)) - ∏ e, d e` lies in `nonDivisorIdeal O J`. -/
+private lemma prod_add_sub_prod_mem_nonDivisorIdeal [Fintype J] {t : ℕ}
+    (ty : J → Fin t) {d ζ Γ : Fin t → MvPolynomial J O}
+    (hζ : ∀ e : Fin t, ζ e ∈ (nonDivisorIdeal O J).colon {∏ j : J with ty j < e, MvPolynomial.X j})
+    (hdζ : ∀ e : Fin t, d e + ζ e = Γ e * ∏ j : J with ty j = e, MvPolynomial.X j) :
+    ∏ e : Fin t, (d e + ζ e) - ∏ e : Fin t, d e ∈ nonDivisorIdeal O J := by
+  -- The factor `∏ k < e, (d k + ζ k)` is a multiple of `∏ j with ty j < e, X j`, which
+  -- multiplies `ζ e` into `nonDivisorIdeal O J`.
+  have h_dvd (e : Fin t) :
+      ∏ j : J with ty j < e, MvPolynomial.X j ∣ ∏ k : Fin t with k < e, (d k + ζ k) := by
+    simp [hdζ, prod_fiberwise_eq_prod_filter, prod_mul_distrib]
+  rw [sub_eq_of_eq_add' (prod_add_ordered univ d ζ)]
+  refine sum_mem fun e _ ↦ (nonDivisorIdeal O J).mem_of_dvd ?_ (mem_colon_singleton.1 (hζ e))
+  exact (mul_dvd_mul_left (ζ e) (h_dvd e)).mul_right _
+
 /-- Let each of finitely many variables `X j` over a commutative ring `O` have a type
 `ty j : Fin t`. Suppose that `d e` is `Γ e * ∏ j with ty j = e, X j` up to an error `ζ e` that
 `∏ j with ty j < e, X j` multiplies into `nonDivisorIdeal O J`, the ideal spanned by the monomials
@@ -475,26 +481,15 @@ lemma coeff_mul_prod_of_mem_colon [Fintype J] [DecidableEq J] {t : ℕ} (ty : J 
     (F : MvPolynomial J O) {i : J →₀ ℕ} (hi : i ≤ ∑ j : J, Finsupp.single j 1) :
     (F * ∏ e : Fin t, d e).coeff i =
       if ∑ j : J, Finsupp.single j 1 = i then constantCoeff (F * ∏ e : Fin t, Γ e) else 0 := by
-  set 𝔫 : Ideal (MvPolynomial J O) := nonDivisorIdeal O J
-  let error : MvPolynomial J O :=
-    ∑ e : Fin t, ζ e * (∏ k : Fin t with k < e, (d k + ζ k)) * ∏ k : Fin t with e < k, d k
-  -- The factor `∏ k < e, (d k + ζ k)` is a multiple of `∏ j with ty j < e, X j`, which
-  -- multiplies `ζ e` into `𝔫`.
-  have h_dvd (e : Fin t) :
-      ∏ j : J with ty j < e, MvPolynomial.X j ∣ ∏ k : Fin t with k < e, (d k + ζ k) := by
-    simp [hdζ, prod_fiberwise_eq_prod_filter, prod_mul_distrib]
-  have h_error : error ∈ 𝔫 := by
-    refine sum_mem fun e _ ↦ 𝔫.mem_of_dvd ?_ (mem_colon_singleton.1 (hζ e))
-    exact (mul_dvd_mul_left (ζ e) (h_dvd e)).mul_right _
-  have h_prod : ∏ e : Fin t, d e = ∏ e : Fin t, (d e + ζ e) - error :=
-    eq_sub_of_add_eq (prod_add_ordered univ d ζ).symm
-  have h_zero : (F * error).coeff i = 0 :=
-    mem_nonDivisorIdeal_iff_coeff_eq_zero.1 (𝔫.mul_mem_left F h_error) i hi
+  have h_zero : (F * (∏ e : Fin t, (d e + ζ e) - ∏ e : Fin t, d e)).coeff i = 0 :=
+    mem_nonDivisorIdeal_iff_coeff_eq_zero.1
+      ((nonDivisorIdeal O J).mul_mem_left F (prod_add_sub_prod_mem_nonDivisorIdeal ty hζ hdζ)) i hi
   have h_main : F * ∏ e : Fin t, (d e + ζ e) =
       (F * ∏ e : Fin t, Γ e) * monomial (∑ j : J, Finsupp.single j 1) 1 := by
     simp [hdζ, sum_fiberwise, MvPolynomial.X, ← mul_assoc, ← monomial_sum_one, prod_mul_distrib]
-  rw [h_prod, mul_sub, AddMonoidAlgebra.coeff_sub_apply, h_zero, sub_zero, h_main,
-    coeff_mul_monomial']
+  rw [show ∏ e : Fin t, d e =
+      ∏ e : Fin t, (d e + ζ e) - (∏ e : Fin t, (d e + ζ e) - ∏ e : Fin t, d e) by ring,
+    mul_sub, AddMonoidAlgebra.coeff_sub_apply, h_zero, sub_zero, h_main, coeff_mul_monomial']
   simp +contextual [hi.ge_iff_eq', ← constantCoeff_eq]
 
 /-- Let `χ x` (`x : Y`) be representations of the group algebra `Λ[G]` by `σ × σ` matrices and `η₀`

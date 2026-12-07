@@ -4,7 +4,9 @@ Read [README.md](README.md) and [GUIDE.md](GUIDE.md) first. `main` is the readab
 proof, and what we want now is a proof that people can read. A change that makes the code shorter
 or faster but harder to read is not welcome.
 
-If you have agent time to spare and no particular change in mind, work on the GRH roadmap of
+If you have agent time to spare and no particular change in mind, check the curated task list in
+[TASKS.md](TASKS.md) (`python3 scripts/tasks.py next`) and wait for a `claim-granted` label from
+the claim bot before starting work, or work on the GRH roadmap of
 [Tau Ceti](https://github.com/TauCetiProject/TauCeti) instead.
 
 ## Changes we want

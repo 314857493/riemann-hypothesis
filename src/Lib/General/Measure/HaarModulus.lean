@@ -9,7 +9,6 @@ import Mathlib.RingTheory.HopfAlgebra.Basic
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.RingTheory.SimpleRing.Principal
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpanningColumns
 import TauCeti.Topology.Instances.Matrix
 public import Lib.General.LinearAlgebra.IntegralLattices
 
@@ -49,10 +48,9 @@ Notions from other files:
 @[expose] public section
 
 /-!
-## Units along non-unital ring maps and invertible matrices from spanning sets
+## Units along non-unital ring maps
 
 `New.unitsMapNonUnital` maps units along a ring map that need not preserve 1.
-`New.exists_GL_col_mem_of_span` picks the columns of an invertible matrix from a spanning set.
 -/
 
 section NonUnitalUnits
@@ -66,15 +64,6 @@ def New.unitsMapNonUnital {K R : Type*} [Ring K] [Ring R] (f : K →ₙ+* R) : K
       map_one' := by simp
       -- with `a = x - 1` and `b = y - 1`: `(1 + f a) (1 + f b) = 1 + f (a + b + a b)`
       map_mul' := by noncomm_ring [← map_mul, ← map_add, implies_true] }
-
-open Matrix Module Basis Submodule
-
-/-- If a set `s` spans `n → K` over a field `K`, then some invertible matrix has all its columns
-in `s`. -/
-lemma New.exists_GL_col_mem_of_span {K n : Type*} [Field K] [Fintype n] [DecidableEq n]
-    (s : Set (n → K)) (h_span : ⊤ ≤ span K s) :
-    ∃ U : GL n K, ∀ i : n, U.val.col i ∈ s :=
-  TauCeti.exists_gl_forall_col_mem_of_span h_span
 
 end NonUnitalUnits
 

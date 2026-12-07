@@ -1,5 +1,6 @@
 module
 
+import TauCeti.RingTheory.AdjoinRoot.Basic
 import Mathlib.Algebra.Polynomial.Reverse
 import Mathlib.LinearAlgebra.PiTensorProduct.Finite
 public import Lib.Adelic.AutomorphicForms.PAdicGauge
@@ -246,11 +247,13 @@ variable {n n' E : Type} [Field E] [CMType E] {ι : Type*} [Fintype ι] {w : ι 
   (f : ((i : ι) → Matrix n' n (ResField (w i))) → ℂ) [Fintype n] [DecidableEq n] [Fintype n']
   [DecidableEq n'] {x : n' × n → 𝔸f E} {𝔪 : Modulus E}
 
+omit [DecidableEq n] [DecidableEq n'] in
 /-- If no `w i` is conjugate to a `w j`, then `New.residueDatum w f` (`f` of the reductions at the
 `w i` on matrices integral there, `0` elsewhere) is Schwartz–Bruhat at the places `w i`: it depends
 only on the components there and, as a function of these, is locally constant of compact support. -/
 lemma isSchwartzBruhat_residueDatum (hw : ∀ i j : ι, star (w i) ≠ w j) :
     IsSchwartzBruhat (range w) (residueDatum w f) := by
+  classical
   obtain ⟨𝔪, h𝔪, -⟩ := exists_modulus_places_eq hw
   rw [← h𝔪, ← liftFn_eq_residueDatum h𝔪 f]
   exact isSchwartzBruhat_liftFn 𝔪 _
@@ -275,19 +278,18 @@ lemma modDatum_vacVector (Ψ : Matrix n' n 𝔪.ResidueRing → ℂ) :
   -- vacuum.
   simp [modDatum, integrated_schrodingerOp]
 
-/-- Let the ideal of the modulus `𝔪` be `(star g)`, and let `x` be a finite adelic vector of
-`V.hom V' = Hom(V, V')` with `g x` in `Ô E` (integral). Apply the Heisenberg operator `ϱ` of
-`New.finVec x` (finite part `α x`, where `α` is the finite idele of the Weil data; real part zero)
-to the vacuum `vacElem`. The result is `∑_T New.stdLattice.selfDualAddChar E (z T) • New.modDatum V
-V' 𝔪 (Pi.single T 1) Fock.vacVector` for some `z`, where `T` runs over the matrices modulo `𝔪`, and
-each datum has real part the Gaussian `Fock.vacVector`, equals the lift of the indicator of `T` at
-the places dividing `𝔪`, and equals the vacuum elsewhere. -/
-lemma exists_rho_finVec_vacElem_eq_sum_modDatum {g : 𝓞 E} (h_ideal : 𝔪.ideal = span {star g})
-    (hx : ∀ i : n' × n, algebraMap E (𝔸f E) g * x i ∈ Ô E) :
-    ∃ z : Matrix n' n 𝔪.ResidueRing → 𝔸f E,
+/-- Under the hypotheses of `exists_rho_finVec_vacElem_eq_sum_modDatum`, there exist `y` and an
+integral vector `u : n' × n → Ô E` such that translating the vacuum by `finVec x` equals
+`semichar y • selfDualAddChar E (half * star y ⬝ᵥ x)` times the Schrödinger operator of the lifted
+character `r ↦ 𝔪.primAddChar (r ⬝ᵥ 𝔪.reduction ∘ u)` applied to the vacuum. -/
+private lemma exists_rho_finVec_vacElem_eq_schrodingerOp {g : 𝓞 E}
+    (h_ideal : 𝔪.ideal = span {star g}) (hx : ∀ i : n' × n, algebraMap E (𝔸f E) g * x i ∈ Ô E) :
+    ∃ (y : n' × n → 𝔸f E) (u : n' × n → Ô E),
       (V.hom V').ϱ (finVec x) (Space.vacElem (V.hom V')) =
-        ∑ T : Matrix n' n 𝔪.ResidueRing,
-          selfDualAddChar E (z T) • modDatum V V' 𝔪 (Pi.single T 1) Fock.vacVector := by
+        semichar y • selfDualAddChar E (half * star y ⬝ᵥ x) •
+          schrodingerOp (V.hom V') 𝔪.places
+            (𝔪.liftFn fun r ↦ 𝔪.primAddChar (r ⬝ᵥ 𝔪.reduction ∘ u))
+            (Space.vacElem (V.hom V')) := by
   -- `x` differs by a lattice vector `y` from its part above the conjugates of the places of `𝔪`.
   -- The operator `finHeisenbergOp y` fixes the vacuum, and the translate of the vacuum by that part
   -- is the datum of an additive character modulo `𝔪` (`schrodingerOp_char_eq_translate_projOn`).
@@ -307,18 +309,30 @@ lemma exists_rho_finVec_vacElem_eq_sum_modDatum {g : 𝓞 E} (h_ideal : 𝔪.ide
     h_ker_mul q ⟨𝔪.generator, 𝔪.generator_spec.1⟩ (by simp [generator_spec])⟩
   have h_part : x + y = star (idem 𝔪.places • 𝔪.generator⁻¹.val • Subtype.val ∘ u) := by
     ext; simp [y, u]
-  -- The translate is a multiple of the operator of that character applied to the vacuum.
   let W := V.hom V'
-  have h_translate : W.ϱ (finVec x) W.vacElem =
-      semichar y • selfDualAddChar E (half * star y ⬝ᵥ x) •
-        schrodingerOp W 𝔪.places (𝔪.liftFn fun r ↦ 𝔪.primAddChar (r ⬝ᵥ 𝔪.reduction ∘ u))
-          W.vacElem := calc
+  refine ⟨y, u, ?_⟩
+  calc W.ϱ (finVec x) W.vacElem
     _ = semichar y • W.ϱ (finVec x) (W.ϱ (finVec y) W.vacElem) := by
       conv_lhs => rw [← finHeisenbergOp_vacElem hy]
       simp [W, finHeisenbergOp]
     _ = semichar y • selfDualAddChar E (half * star y ⬝ᵥ x) • W.ϱ (finVec (x + y)) W.vacElem := by
       rw [rho_finVec_rho_finVec]
     _ = _ := by rw [schrodingerOp_char_eq_translate_projOn, projOn_vacElem, h_part]
+
+/-- Let the ideal of the modulus `𝔪` be `(star g)`, and let `x` be a finite adelic vector of
+`V.hom V' = Hom(V, V')` with `g x` in `Ô E` (integral). Apply the Heisenberg operator `ϱ` of
+`New.finVec x` (finite part `α x`, where `α` is the finite idele of the Weil data; real part zero)
+to the vacuum `vacElem`. The result is `∑_T New.stdLattice.selfDualAddChar E (z T) • New.modDatum V
+V' 𝔪 (Pi.single T 1) Fock.vacVector` for some `z`, where `T` runs over the matrices modulo `𝔪`, and
+each datum has real part the Gaussian `Fock.vacVector`, equals the lift of the indicator of `T` at
+the places dividing `𝔪`, and equals the vacuum elsewhere. -/
+lemma exists_rho_finVec_vacElem_eq_sum_modDatum {g : 𝓞 E} (h_ideal : 𝔪.ideal = span {star g})
+    (hx : ∀ i : n' × n, algebraMap E (𝔸f E) g * x i ∈ Ô E) :
+    ∃ z : Matrix n' n 𝔪.ResidueRing → 𝔸f E,
+      (V.hom V').ϱ (finVec x) (Space.vacElem (V.hom V')) =
+        ∑ T : Matrix n' n 𝔪.ResidueRing,
+          selfDualAddChar E (z T) • modDatum V V' 𝔪 (Pi.single T 1) Fock.vacVector := by
+  obtain ⟨y, u, h_translate⟩ := exists_rho_finVec_vacElem_eq_schrodingerOp V V' h_ideal hx
   have h_lift : (fun r : n' × n → 𝔪.ResidueRing ↦ 𝔪.primAddChar (r ⬝ᵥ 𝔪.reduction ∘ u)) =
     (fun T ↦ 𝔪.primAddChar (matrixToVec T ⬝ᵥ 𝔪.reduction ∘ u)) ∘ vecToMatrix := rfl
   rw [h_translate, h_lift, ← modDatum_vacVector, modDatum_eq_sum]
@@ -366,28 +380,22 @@ lemma New.GaloisRep.aeval_prod_eq_zero_of_mul_pow {K Z : Type*} {n : ℕ} [CommR
     aeval S (∏ i : Fin n, (X - C (α i))) = 0 := by
   -- Work in the `n`-th tensor power of `R = K[X] / (q)`, one factor for each index `i`.
   set q : K[X] := ∏ i, (X - C (a i))
-  let R : Type _ := K[X] ⧸ span {q}
-  have : Module.Finite K R := (monic_prod_X_sub_C a univ).finite_quotient
-  -- The class `ξ` of `X` is a unit of `R`, as it divides `q - q(0)` and `q(0)` is a unit.
-  let ξ : R := Ideal.Quotient.mk (span {q}) X
+  let R := AdjoinRoot q
+  have : Module.Finite K R := (monic_prod_X_sub_C a univ).finite_adjoinRoot
+  let ξ : R := AdjoinRoot.root q
   have hX : IsUnit ξ := by
-    refine isUnit_of_dvd_unit (map_dvd _ q.X_dvd_sub_C) ?_
-    have hq0 : IsUnit (q.coeff 0) := by
-      simpa [q, coeff_zero_prod] using (IsUnit.prod_univ_iff.mpr fun i : Fin n ↦ (ha i).neg)
-    have hq : Ideal.Quotient.mk (span {q}) q = 0 := Ideal.Quotient.mk_singleton_self q
-    rw [map_sub, hq, zero_sub]
-    exact ((hq0.map C).map (Ideal.Quotient.mk (span {q}))).neg
+    apply AdjoinRoot.isUnit_root_of_isUnit_coeff_zero
+    simpa [q, coeff_zero_prod] using (IsUnit.prod_univ_iff.mpr fun i : Fin n ↦ (ha i).neg)
   -- So `y = X ⊗ ⋯ ⊗ X` is a unit of a finite algebra: `p(y) = 0` for some `p` with `p(0) = 1`.
   let y : PiTensorProduct K fun _ : Fin n ↦ R := tprodMonoidHom K (Pi.constRingHom (Fin n) R ξ)
   have hy : IsUnit y := (hX.map (Pi.constRingHom (Fin n) R)).map (tprodMonoidHom K)
   obtain ⟨p, hp0, hp⟩ : ∃ p : K[X], p.coeff 0 = 1 ∧ aeval y p = 0 :=
     New.exists_annihilating_polynomial_of_isUnit y hy
   -- `ev i` sends `X` to `(T, a i)`; it is well defined on `R` as `q(T) = 0` and `q(a i) = 0`.
-  have h_vanish (i : Fin n) (r : K[X]) (hr : r ∈ span {q}) : aeval (T, a i) r = 0 :=
-    aeval_eq_zero_of_dvd_aeval_eq_zero (mem_span_singleton.1 hr) <| by
-      simp [aeval_prod_apply, hT, q, prod_eq_zero (mem_univ i)]
-  let ev (i : Fin n) : R →ₐ[K] Z × K := liftₐ (span {q}) (aeval (T, a i)) (h_vanish i)
-  have hev (i : Fin n) : ev i ξ = (T, a i) := aeval_X (T, a i)
+  let ev (i : Fin n) : R →ₐ[K] Z × K :=
+    (AdjoinRoot.algHomEquiv (Z × K) q).symm
+      ⟨(T, a i), by simp [aeval_prod_apply, hT, q, prod_eq_zero (mem_univ i)]⟩
+  have hev (i : Fin n) : ev i ξ = (T, a i) := AdjoinRoot.algHomEquiv_symm_apply_root _
   -- `L i` multiplies `ev i r` by `(S, -α i)` and adds the two components in `Z`.
   let L (i : Fin n) : R →ₗ[K] Z :=
     LinearMap.coprod LinearMap.id (Algebra.linearMap K Z) ∘ₗ

@@ -975,6 +975,41 @@ lemma mul (h : HasThetaCoords L e N B χ θ) (h' : HasThetaCoords L e M B' χ' �
   mem_thetaSpace p := thetaSpace.mul (h.mem_thetaSpace p.1) (h'.mem_thetaSpace p.2)
   hasFieldCoords z := (h.hasFieldCoords z).mul (h'.hasFieldCoords z)
 
+/-- Let `θ` and `θ'` give homogeneous coordinates for line bundles `N` and `M` along a holomorphic
+family `e` of complex points, with each coordinate function holomorphic everywhere. For any
+section `w` of `N ⊗ M⁻¹`, there is a holomorphic function `G : V → ℂ` such that
+`G z = w (i, a) (e z) * θ z i / θ' z a` whenever `θ z i` and `θ' z a` are both nonzero. -/
+private lemma exists_section_ratio_holomorphic (hθ : ∀ z : V, N.IsHomogeneousCoords (e z) (θ z))
+    (hθ' : ∀ z : V, M.IsHomogeneousCoords (e z) (θ' z))
+    (hθ_diff : ∀ i : ι, Differentiable ℂ fun z : V ↦ θ z i)
+    (hθ'_diff : ∀ a : κ, Differentiable ℂ fun z : V ↦ θ' z a) {w : ι × κ → PointFn S}
+    (hw : (N.mul M.inv).IsSection w) (he : ∀ z : V, HolomorphicAt e z) :
+    ∃ G : V → ℂ, Differentiable ℂ G ∧ ∀ (i : ι) (a : κ) (z : V), θ z i ≠ 0 → θ' z a ≠ 0 →
+      G z = w (i, a) (CommRingCat.of ℂ) (e z) * θ z i / θ' z a := by
+  -- Put `G z = w q (e z) * θ z q.1 / θ' z q.2` for a chart `q` that contains `e z`. The cocycle
+  -- rule for `w` makes this independent of `q`, so `G` is holomorphic.
+  have h_landsIn_iff (q : ι × κ) (z : V) :
+      LandsIn (e z) ((N.mul M.inv).opens q) ↔ θ z q.1 ≠ 0 ∧ θ' z q.2 ≠ 0 := by
+    simp [(hθ z q.1).left, (hθ' z q.2).left]
+  obtain ⟨hw_regular, hw_cocycle⟩ := hw
+  choose p hp using fun z : V ↦ (N.mul M.inv).exists_landsIn (e z)
+  let G (z : V) : ℂ := w (p z) (CommRingCat.of ℂ) (e z) * θ z (p z).1 / θ' z (p z).2
+  have G_eq (q : ι × κ) (z : V) (hq : LandsIn (e z) ((N.mul M.inv).opens q)) :
+      G z = w q (CommRingCat.of ℂ) (e z) * θ z q.1 / θ' z q.2 := by
+    obtain ⟨θp_ne, θ'p_ne⟩ := (h_landsIn_iff (p z) z).mp (hp z)
+    obtain ⟨-, θ'q_ne⟩ := (h_landsIn_iff q z).mp hq
+    -- The transition function is `θ z q.1 / θ z (p z).1 * (θ' z (p z).2 / θ' z q.2)`.
+    simp [G, hw_cocycle (p z) q _ (e z) (hp z) hq,
+      (hθ z (p z).1).right q.1 θp_ne.isUnit, (hθ' z q.2).right (p z).2 θ'q_ne.isUnit, field]
+  refine ⟨G, fun z ↦ ?_, fun i a z hi ha ↦ G_eq (i, a) z ((h_landsIn_iff (i, a) z).mpr ⟨hi, ha⟩)⟩
+  -- Near `z` the chart `p z` serves for all points.
+  obtain ⟨h_near, h_analytic⟩ := he z (hw_regular (p z)) (hp z)
+  obtain ⟨-, θ'p_ne⟩ := (h_landsIn_iff (p z) z).mp (hp z)
+  have h_diff : DifferentiableAt ℂ
+      (fun x : V ↦ w (p z) (CommRingCat.of ℂ) (e x) * θ x (p z).1 / θ' x (p z).2) z :=
+    (h_analytic.differentiableAt.mul (hθ_diff (p z).1 z)).mul ((hθ'_diff (p z).2 z).inv θ'p_ne)
+  exact h_diff.congr_of_eventuallyEq (h_near.mono (G_eq (p z)))
+
 /-- Let `N` and `M` have theta coordinates `θ` and `θ'` along a family `e` of complex points,
 holomorphic everywhere, for the lattice `L`, with Appell–Humbert data `(B, χ)` and `(B', χ')`
 respectively. Let `w` be a section of `N ⊗ M⁻¹` whose values along `e` are unchanged by translation
@@ -987,50 +1022,30 @@ lemma exists_theta_of_isSection (h : HasThetaCoords L e N B χ θ)
       w q (CommRingCat.of ℂ) (e (z + l)) = w q (CommRingCat.of ℂ) (e z)) :
     ∃ G ∈ (B + -B').thetaSpace (χ * χ'⁻¹), ∀ (i : ι) (a : κ) (z : V), θ z i ≠ 0 → θ' z a ≠ 0 →
       w (i, a) (CommRingCat.of ℂ) (e z) = G z * θ' z a / θ z i := by
-  -- Put `G z = w q (e z) * θ z q.1 / θ' z q.2` for a chart `q` that contains `e z`. The cocycle
-  -- rule for `w` makes this independent of `q`, so `G` is holomorphic; its transformation rule
-  -- under `L` is the quotient of the rules for `θ` and `θ'`.
-  have h_landsIn_iff (q : ι × κ) (z : V) :
-      LandsIn (e z) ((N.mul M.inv).opens q) ↔ θ z q.1 ≠ 0 ∧ θ' z q.2 ≠ 0 := by
-    simp [(h.hasFieldCoords z q.1).left, (h'.hasFieldCoords z q.2).left]
-  obtain ⟨hw_regular, hw_cocycle⟩ := hw
-  choose p hp using fun z : V ↦ (N.mul M.inv).exists_landsIn (e z)
-  let G (z : V) : ℂ := w (p z) (CommRingCat.of ℂ) (e z) * θ z (p z).1 / θ' z (p z).2
-  have G_eq (q : ι × κ) (z : V) (hq : LandsIn (e z) ((N.mul M.inv).opens q)) :
-      G z = w q (CommRingCat.of ℂ) (e z) * θ z q.1 / θ' z q.2 := by
-    obtain ⟨θp_ne, θ'p_ne⟩ := (h_landsIn_iff (p z) z).mp (hp z)
-    obtain ⟨-, θ'q_ne⟩ := (h_landsIn_iff q z).mp hq
-    -- The transition function is `θ z q.1 / θ z (p z).1 * (θ' z (p z).2 / θ' z q.2)`.
-    simp [G, hw_cocycle (p z) q _ (e z) (hp z) hq,
-      (h.hasFieldCoords z (p z).1).right q.1 θp_ne.isUnit,
-      (h'.hasFieldCoords z q.2).right (p z).2 θ'q_ne.isUnit, field]
+  -- Construct `G` as the holomorphic ratio `w (i, a) (e z) * θ z i / θ' z a`; its transformation
+  -- rule under `L` is the quotient of the rules for `θ` and `θ'`.
+  obtain ⟨G, hG_diff, hG_eq⟩ := exists_section_ratio_holomorphic h.hasFieldCoords h'.hasFieldCoords
+    (fun i ↦ (h.mem_thetaSpace i).1) (fun a ↦ (h'.mem_thetaSpace a).1) hw he
   have θ_add (i : ι) (l : V) (hl : l ∈ L) (z : V) :
       θ (z + l) i = χ l * exp (B l z + B l l / 2) * θ z i := (h.mem_thetaSpace i).2 l hl z
   have θ'_add (a : κ) (l : V) (hl : l ∈ L) (z : V) :
       θ' (z + l) a = χ' l * exp (B' l z + B' l l / 2) * θ' z a := (h'.mem_thetaSpace a).2 l hl z
-  refine ⟨G, ⟨fun z ↦ ?_, fun l hl z ↦ ?_⟩, fun i a z hi ha ↦ ?_⟩
-  · -- Near `z` the chart `p z` serves for all points.
-    obtain ⟨h_near, h_analytic⟩ := he z (hw_regular (p z)) (hp z)
-    obtain ⟨-, θ'p_ne⟩ := (h_landsIn_iff (p z) z).mp (hp z)
-    have h_diff : DifferentiableAt ℂ
-        (fun x : V ↦ w (p z) (CommRingCat.of ℂ) (e x) * θ x (p z).1 / θ' x (p z).2) z :=
-      (h_analytic.differentiableAt.mul ((h.mem_thetaSpace (p z).1).1 z)).mul
-        (((h'.mem_thetaSpace (p z).2).1 z).inv θ'p_ne)
-    exact h_diff.congr_of_eventuallyEq (h_near.mono (G_eq (p z)))
-  · -- The chart `p (z + l)` also contains `e z`, as `θ (z + l)` is a multiple of `θ z`.
-    have h_chart : LandsIn (e z) ((N.mul M.inv).opens (p (z + l))) := by
-      have h_ne : θ (z + l) (p (z + l)).1 ≠ 0 ∧ θ' (z + l) (p (z + l)).2 ≠ 0 :=
-        (h_landsIn_iff _ _).mp (hp (z + l))
-      rw [θ_add _ l hl, θ'_add _ l hl] at h_ne
-      exact (h_landsIn_iff _ z).mpr (h_ne.imp right_ne_zero_of_mul right_ne_zero_of_mul)
+  refine ⟨G, ⟨hG_diff, fun l hl z ↦ ?_⟩, fun i a z hi ha ↦ ?_⟩
+  · -- Pick a chart `(i, a)` containing `e (z + l)`; it also has `θ z i ≠ 0` and `θ' z a ≠ 0`.
+    obtain ⟨⟨i, a⟩, hq⟩ := (N.mul M.inv).exists_landsIn (e (z + l))
+    have h_ne_add : θ (z + l) i ≠ 0 ∧ θ' (z + l) a ≠ 0 := by
+      simpa [(h.hasFieldCoords (z + l) i).left, (h'.hasFieldCoords (z + l) a).left] using hq
+    have h_ne : θ z i ≠ 0 ∧ θ' z a ≠ 0 := by
+      rw [θ_add i l hl, θ'_add a l hl] at h_ne_add
+      exact h_ne_add.imp right_ne_zero_of_mul right_ne_zero_of_mul
     have h_factor : exp ((B + -B') l z + (B + -B') l l / 2) =
         exp (B l z + B l l / 2) / exp (B' l z + B' l l / 2) := by
       simp only [← exp_sub, _root_.add_apply, _root_.neg_apply]
       ring_nf
-    rw [G_eq _ _ (hp (z + l)), G_eq _ z h_chart, hL l hl, θ_add _ l hl, θ'_add _ l hl, h_factor,
-      Pi.mul_apply, Pi.inv_apply]
+    rw [hG_eq i a (z + l) h_ne_add.1 h_ne_add.2, hG_eq i a z h_ne.1 h_ne.2, hL l hl,
+      θ_add i l hl, θ'_add a l hl, h_factor, Pi.mul_apply, Pi.inv_apply]
     ring
-  · simp [G_eq (i, a) z ((h_landsIn_iff (i, a) z).mpr ⟨hi, ha⟩), hi, ha]
+  · simp [hG_eq i a z hi ha, hi, ha]
 
 /-- Let `N` and `M` have theta coordinates `θ` and `θ'` along a holomorphic family of points `e`
 that is periodic for `L`, and let `w` be a frame of `N ⊗ M⁻¹`. Then the two Riemann forms agree,

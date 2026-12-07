@@ -9,6 +9,7 @@ import Mathlib.RingTheory.HopfAlgebra.Basic
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Tactic.Monotonicity.Lemmas
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Dilation
+import TauCeti.Analysis.Normed.Algebra.Basic
 public import Lib.Adelic.Reduction.FirstMinimumShortBases
 public import Lib.General.LinearAlgebra.HermitianMatrices
 public import Lib.General.Measure.IdempotentKernel
@@ -63,12 +64,10 @@ namespace New.DiscreteSeries
 of `1` is zero. -/
 lemma eq_zero_of_anticommute {A : Type*} [NormedRing A] [NormedSpace ℝ A] {U X : A}
     (hU : ‖1 - U‖ ≤ 1 / 2) (h_anti : U * X = -(X * U)) : X = 0 := by
-  have h_two : (2 : ℝ) • X = (1 - U) * X + X * (1 - U) := by
-    simp [mul_sub, h_anti, two_smul, sub_mul]
-  have h_le : ‖(2 : ℝ) • X‖ ≤ 1 / 2 * ‖X‖ + ‖X‖ * (1 / 2) := by
-    grw [h_two, norm_add_le, norm_mul_le, norm_mul_le, hU]
-  rw [norm_smul, Real.norm_ofNat] at h_le
-  exact norm_le_zero_iff.mp (by linarith)
+  have h_near : ‖U - 1‖ < 1 := by
+    rw [norm_sub_rev]
+    exact hU.trans_lt (by norm_num)
+  exact TauCeti.eq_zero_of_norm_sub_one_lt_one_of_mul_eq_neg_mul h_near h_anti
 
 section KernelOperators
 
@@ -325,6 +324,28 @@ section Dilations
 
 open Matrix Submodule New U Norms.L2Operator
 
+/-- If `g` scales a spanning family of columns `A.submatrix id f` of `A` by `μ`, then
+`g * A = μ • A`. -/
+private lemma mul_eq_smul_of_submatrix_eq_smul {n m s : Type*} [Fintype n]
+    {g : Matrix n n ℂ} {A : Matrix n m ℂ} {f : s → m} {μ : ℂ}
+    (h_span : ∀ j : m, A.col j ∈ Submodule.span ℂ (Set.range (A.submatrix id f).col))
+    (h_dil : g * A.submatrix id f = μ • A.submatrix id f) :
+    g * A = μ • A := by
+  have h_col_eq (M : Matrix n m ℂ) (j : m) : (g * M).col j = g *ᵥ M.col j := by
+    ext i; simp [Matrix.mul_apply, Matrix.mulVec, dotProduct]
+  have h_col_B (u : s) : g *ᵥ (A.submatrix id f).col u = μ • (A.submatrix id f).col u := by
+    ext i
+    simpa [Matrix.mul_apply, Matrix.mulVec, dotProduct] using
+      congrFun (congrArg (fun M : Matrix n s ℂ ↦ M.col u) h_dil) i
+  rw [Matrix.ext_col_iff]
+  intro j
+  have h_col : g *ᵥ A.col j = μ • A.col j :=
+    Submodule.span_induction (p := fun u _ ↦ g *ᵥ u = μ • u)
+      (by rintro _ ⟨u, rfl⟩; exact h_col_B u) (by simp)
+      (fun _ _ _ _ h₁ h₂ ↦ by simp [mulVec_add, h₁, h₂])
+      (fun a _ _ h₁ ↦ by rw [mulVec_smul, h₁, smul_comm]) (h_span j)
+  simpa [h_col_eq] using h_col
+
 /-- Dilations near `1`. Let `J` be a hermitian involution, let the columns of `A` be isotropic for
 `J`, and let `c > 0` and `x ∈ U J`, the group of `g` with `gᴴ * J * g = J`. Then some `y ∈ U J` is
 within distance `c` of `1` for the operator norm, and `x * y * x⁻¹` is a dilation along `A` by the
@@ -354,24 +375,13 @@ theorem New.DiscreteSeries.exists_conj_mem_dilationGroup {n m : Type} [Fintype n
       hJ.isHermitian hJ.mul_self hB hc.le x
   refine ⟨y, by simpa [dist_eq_norm] using hy_norm, ?_, fun v w hv hw ↦ ?_⟩
   · -- The dilation scales each column of `B`, hence every column in their span, including `A`.
-    set g : Matrix n n ℂ := (((x * y * x⁻¹ : U J) : GL n ℂ) : Matrix n n ℂ)
-    have h_col_eq (M : Matrix n m ℂ) (j : m) : (g * M).col j = g *ᵥ M.col j := by
-      ext i; simp [Matrix.mul_apply, Matrix.mulVec, dotProduct]
-    have h_col_B (u : s) : g *ᵥ u.1 = (1 + (c : ℂ)) • u.1 := by
-      ext i
-      have hBi : ∀ r, B r u = u.1 r := fun r ↦ congrFun (hf u) r
-      simpa [Matrix.mul_apply, Matrix.mulVec, dotProduct, hBi] using
-        congrFun (congrArg (fun M : Matrix n s ℂ ↦ M.col u) hy_dil) i
-    rw [Matrix.ext_col_iff]
-    intro j
-    have hmem : A.col j ∈ Submodule.span ℂ (s : Set (n → ℂ)) :=
-      hs_span ▸ Submodule.subset_span ⟨j, rfl⟩
-    have h_col : g *ᵥ A.col j = (1 + (c : ℂ)) • A.col j :=
-      Submodule.span_induction (p := fun u _ ↦ g *ᵥ u = (1 + (c : ℂ)) • u)
-        (fun u hu ↦ h_col_B ⟨u, hu⟩) (by simp)
-        (fun _ _ _ _ h₁ h₂ ↦ by simp [mulVec_add, h₁, h₂])
-        (fun a _ _ h₁ ↦ by rw [mulVec_smul, h₁, smul_comm]) hmem
-    simpa [h_col_eq, Units.smul_def] using h_col
+    have h_range : Set.range B.col = (s : Set (n → ℂ)) := by
+      ext v
+      exact ⟨fun ⟨u, hu⟩ ↦ hu ▸ hf u ▸ u.2, fun hv ↦ ⟨⟨v, hv⟩, hf ⟨v, hv⟩⟩⟩
+    have h_span (j : m) : A.col j ∈ Submodule.span ℂ (Set.range B.col) := by
+      rw [h_range]
+      exact hs_span ▸ Submodule.subset_span ⟨j, rfl⟩
+    exact mul_eq_smul_of_submatrix_eq_smul h_span hy_dil
   · -- Every column of `v` and `w` is `J`-orthogonal to the columns of `B`.
     have h_orth (z : Matrix n n ℂ) (hz : Aᴴ * (J * z) = 0) (k : n) : (Bᴴ * J) *ᵥ z.col k = 0 := by
       have hBz : (Bᴴ * J) * z = 0 := by

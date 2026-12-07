@@ -9,6 +9,7 @@ import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.End.CyclicNorm
+import TauCeti.NumberTheory.ModularForms.ThetaLift.RamifiedCodimension
 public import New.UpperBound.Objects.Columns
 public import Lib.Adelic.AutomorphicForms.PAdicGauge
 import Lib.GLn.Dual
@@ -61,8 +62,8 @@ noncomputable section
 /-!
 ## Short forms and the ramified source forms
 
-* `New.Data.finrank_ker_ramifyingOp_le`: the kernel of ∏_{w∈s} (1 − z_w) has dimension at most
-  #s/(N − 1) times the dimension of the source forms.
+* `New.Data.le_finrank_ramifiedSourceForms`: the ramification conditions lose at most a fraction
+  f/(N − 1) of the source dimension.
 * `New.Data.isShort_ramifyingOp`: ∏_{w∈s} (1 − z_w) keeps integrality and at most multiplies the
   squared-norm bound by 4^#s.
 -/
@@ -520,6 +521,8 @@ the units of the residue field. -/
 def scalingGenerator {P : Parameters} (D : Data P) (w : D.piNPlaces) : unitary (𝔸f D.E) :=
   (D.exists_isScalingAt_valuation_pow_iff w).choose
 
+/-- Verifies the chosen scaling `D.scalingGenerator w` satisfies `D.IsScalingAt w`, used in
+`SetupAtLevel.lean`, `CharactersAtLevel.lean`, and `UnfoldingStages.lean`. -/
 lemma isScalingAt_scalingGenerator {P : Parameters} (D : Data P) (w : D.piNPlaces) :
     D.IsScalingAt w (D.scalingGenerator w) :=
   (D.exists_isScalingAt_valuation_pow_iff w).choose_spec.1
@@ -775,13 +778,6 @@ lemma finrank_ker_one_sub_scalingGenerator_le {P : Parameters} (D : Data P) (w :
         mul_le_mul cast_index_ge (Nat.cast_le.2 h_ker) (Nat.cast_nonneg _) (Nat.cast_nonneg _)
     _ = finrank ℂ D.SourceForm := h_dim
 
-/-- The kernel of a product of two endomorphisms of a finite-dimensional space has dimension at most
-the sum of the dimensions of the two kernels. -/
-lemma _root_.New.finrank_ker_mul_le {V : Type} [AddCommGroup V] [Module ℂ V] [Module.Finite ℂ V]
-    (f g : End ℂ V) : finrank ℂ (f * g).ker ≤ finrank ℂ f.ker + finrank ℂ g.ker := by
-  rw [End.mul_eq_comp, LinearMap.ker_comp, LinearMap.finrank_comap]
-  exact Nat.add_le_add_right (Submodule.finrank_mono inf_le_right) _
-
 lemma ramifyingOp_empty {P : Parameters} (D : Data P) : D.ramifyingOp ∅ = 1 := by
   simp [ramifyingOp]
 
@@ -799,38 +795,20 @@ lemma ramifyingOp_cons (w : D.piNPlaces) {s : Finset D.piNPlaces} (hw : w ∉ s)
     show ∀ x y, φ (x - y) = φ x - φ y from φ.toRingHom.map_sub,
     show φ 1 = 1 from φ.toRingHom.map_one, Representation.asAlgebraHom_of]
 
-/-- For admissible data `D`, let `s` be a finite set of primes of `E` dividing `π = D.piN`, where
-`π π̄ = N` is the prime `D.N`. For `w ∈ s` the chosen scaling `z_w = D.scalingGenerator w` acts on
-the space `D.SourceForm` of source forms by right translation by its scalar matrix. The kernel of
-`D.ramifyingOp s`, the product of the operators `1 - z_w` over `w ∈ s`, has dimension at most
-`#s / (N - 1)` times the dimension of all source forms. -/
-lemma finrank_ker_ramifyingOp_le (s : Finset D.piNPlaces) :
-    finrank ℂ (D.ramifyingOp s).ker ≤ #s * ((D.N - 1 : ℝ)⁻¹ * finrank ℂ D.SourceForm) := by
-  induction s using cons_induction with
-  | empty => simp [ramifyingOp_empty, End.one_eq_id]
-  | cons w s hw ih =>
-    calc (finrank ℂ (D.ramifyingOp (cons w s hw)).ker : ℝ)
-        ≤ finrank ℂ (1 - D.centralRep (D.scalingGenerator w)).ker +
-            finrank ℂ (D.ramifyingOp s).ker := by
-          rw [D.ramifyingOp_cons w hw]
-          exact_mod_cast finrank_ker_mul_le _ _
-      _ ≤ (D.N - 1 : ℝ)⁻¹ * finrank ℂ D.SourceForm +
-            #s * ((D.N - 1 : ℝ)⁻¹ * finrank ℂ D.SourceForm) :=
-          add_le_add (D.finrank_ker_one_sub_scalingGenerator_le w) ih
-      _ = #(cons w s hw) * ((D.N - 1 : ℝ)⁻¹ * finrank ℂ D.SourceForm) := by
-          rw [card_cons, Nat.cast_succ, add_one_mul, add_comm]
-
 /-- The ramified source forms have dimension at least `1 - f / (N - 1)` times the dimension of all
 source forms, where `f` is the number of infinite places of `E`. -/
 lemma le_finrank_ramifiedSourceForms :
     (1 - D.f / (D.N - 1 : ℝ)) * finrank ℂ D.SourceForm ≤ finrank ℂ D.ramifiedSourceForms := by
-  have h_rank : (finrank ℂ D.ramifiedSourceForms + finrank ℂ (D.ramifyingOp univ).ker : ℝ) =
-      finrank ℂ D.SourceForm := by
-    rw [ramifiedSourceForms_eq_range, ← Nat.cast_add, LinearMap.finrank_range_add_finrank_ker]
-  have h_ker : finrank ℂ (D.ramifyingOp univ).ker ≤
-      D.f / (D.N - 1 : ℝ) * finrank ℂ D.SourceForm := by
-    simpa [card_piNPlaces, div_eq_mul_inv, mul_assoc] using D.finrank_ker_ramifyingOp_le univ
-  linarith
+  have hN : 1 ≤ D.N := D.N_prime.one_lt.le
+  refine TauCeti.OneSidedBound.le_finrank_ramifiedSourceForms
+    (fun w : D.piNPlaces ↦ D.centralRep (D.scalingGenerator w))
+    hN (by simpa only [Fintype.card_coe] using D.card_piNPlaces.le)
+    D.centralRep_scalingGenerator_pow_eq_one fun w ↦ ?_
+  rw [LinearMap.fixedSubmodule_eq_ker, ← End.one_eq_id, ← neg_sub, LinearMap.ker_neg]
+  apply (Nat.cast_le (α := ℝ)).mp
+  rw [Nat.cast_mul, Nat.cast_sub hN, Nat.cast_one]
+  exact (le_inv_mul_iff₀ (sub_pos.2 (Nat.one_lt_cast.2 D.N_prime.one_lt))).1
+    (D.finrank_ker_one_sub_scalingGenerator_le w)
 
 /-- The proportion `f / (N - 1)` is at most `b⁻⁸`, because `f ≤ b` and `b⁹ + 1 ≤ N`. -/
 lemma f_div_N_sub_one_le : D.f / (D.N - 1 : ℝ) ≤ (D.b ^ 8)⁻¹ := by

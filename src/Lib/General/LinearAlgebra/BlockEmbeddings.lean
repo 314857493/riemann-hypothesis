@@ -46,6 +46,7 @@ namespace New
 
 variable {r n : Type*} [Fintype r] [Fintype n] [DecidableEq n] (ι : r ↪ n)
 
+/-- For an embedding `ι : r ↪ n`, left multiplication by `inclMatrix k ι` is injective. -/
 lemma inclMatrix_mulVecLin_injective (k : Type*) [CommSemiring k] :
     Function.Injective (inclMatrix k ι).mulVecLin :=
   mulVec_injective_iff.2 ((linearIndependent_cols_of_isUnit isUnit_one).comp ι ι.injective)
@@ -81,6 +82,8 @@ open Matrix Set
 
 variable {r n n' R S ι : Type*} [CommRing R] [CommRing S]
 
+/-- Mapping a ring homomorphism `f : R →+* S` entrywise over `inclMatrix R u` yields
+`inclMatrix S u`. -/
 lemma map_inclMatrix (f : R →+* S) (u : r → n) [DecidableEq n] :
     (inclMatrix R u).map f = inclMatrix S u := by
   rw [inclMatrix, ← submatrix_map, Matrix.map_one f f.map_zero f.map_one, inclMatrix]
@@ -95,6 +98,8 @@ lemma inclMatrix_transpose_mul (u : r ↪ n) :
   ext i j
   simp [inclMatrix, Matrix.mul_apply, Matrix.one_apply]
 
+/-- For an embedding `u : r ↪ n`, the product `(inclMatrix R u)ᵀ * inclMatrix R u` is the
+identity matrix. -/
 @[simp]
 lemma inclMatrix_transpose_mul_self [DecidableEq r] (u : r ↪ n) :
     (inclMatrix R u)ᵀ * inclMatrix R u = 1 := by
@@ -104,8 +109,9 @@ lemma inclMatrix_transpose_mul_self [DecidableEq r] (u : r ↪ n) :
 variable [Fintype r]
 
 /-- The transpose of `inclMatrix R u` cancels `inclMatrix R u` on the left of a product. -/
-lemma inclMatrix_transpose_mul_cancel_left [DecidableEq r] (u : r ↪ n) (A : Matrix r n' R) :
+lemma inclMatrix_transpose_mul_cancel_left (u : r ↪ n) (A : Matrix r n' R) :
     (inclMatrix R u)ᵀ * (inclMatrix R u * A) = A := by
+  classical
   rw [← Matrix.mul_assoc, inclMatrix_transpose_mul_self, Matrix.one_mul]
 
 open scoped Classical in
@@ -157,8 +163,9 @@ lemma mem_stabilizer_col_iff {x : GL n R} :
 omit [Fintype n] in
 /-- A matrix T is the extension by zero of its rows indexed by u exactly when its other rows
 vanish. -/
-lemma eq_inclMatrix_mul_iff [DecidableEq r] (u : r ↪ n) :
+lemma eq_inclMatrix_mul_iff (u : r ↪ n) :
     T = inclMatrix R u * T.submatrix u id ↔ ∀ i ∉ range u, ∀ j : n', T i j = 0 := by
+  classical
   -- row `i` of the product is row `i` of `T` if `i` is in the image of `u`, and zero otherwise
   rw [← ext_iff]
   refine forall_congr' fun i ↦ ?_
@@ -176,7 +183,7 @@ attribute [local instance] Prop.linearOrder
 
 /-- An invertible matrix is block upper triangular, for the image of `u` as first block, exactly
 when it keeps the span of the basis vectors indexed by `u`, the columns of `inclMatrix R u`. -/
-lemma mem_parabolic_iff_mul_inclMatrix [DecidableEq r] {x : GL n R} :
+lemma mem_parabolic_iff_mul_inclMatrix {x : GL n R} :
     x ∈ parabolic (· ∉ range u) ↔
       x.val * inclMatrix R u = inclMatrix R u * ((inclMatrix R u)ᵀ * (x.val * inclMatrix R u)) := by
   rw [inclMatrix_transpose_mul, eq_inclMatrix_mul_iff, mul_inclMatrix]

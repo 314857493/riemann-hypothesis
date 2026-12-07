@@ -303,6 +303,12 @@ def pullSection : (𝟙_ (Over S) ⟶ A) →ₗ[O] 𝟙_ (Over S') ⟶ A' :=
         comp_add (toUnit ((Over.map b).obj (𝟙_ (Over S'))))⟩,
       fun c z ↦ ModuleObj.comp_smul _ c z⟩
 
+/-- Applying `pointEquiv` to a pulled-back section `h.pullSection z` recovers the constant point
+through `z`. -/
+lemma pointEquiv_pullSection (z : 𝟙_ (Over S) ⟶ A) :
+    h.pointEquiv (h.pullSection z) = toUnit ((Over.map b).obj (𝟙_ (Over S'))) ≫ z :=
+  h.pointEquiv.apply_symm_apply _
+
 @[reassoc]
 lemma pullSection_comp (z : 𝟙_ (Over S) ⟶ A) : (h.pullSection z).left ≫ p.left = b ≫ z.left := by
   refine (h.isPullback.lift_fst _ _ _).trans ?_
@@ -344,12 +350,9 @@ translation by `z`. -/
 lemma translation_comp (z : 𝟙_ (Over S) ⟶ A) :
     (translation (h.pullSection z)).left ≫ p.left = p.left ≫ (translation z).left := by
   -- `translation` adds a constant section to `𝟙`, and the map `u ↦ (map b).map u ≫ p` is additive
-  have h_sec : h.pointEquiv (h.pullSection z) =
-      toUnit ((Over.map b).obj (𝟙_ (Over S'))) ≫ z :=
-    h.pointEquiv.apply_symm_apply _
   have h_comm : (map b).map (New.translation (h.pullSection z)) ≫ p = p ≫ New.translation z := by
     rw [← h.pointEquiv_apply, New.translation, New.translation, comp_add, Category.comp_id,
-      h.pointEquiv.map_add, h.pointEquiv_precomp, h_sec, h.pointEquiv_apply,
+      h.pointEquiv.map_add, h.pointEquiv_precomp, h.pointEquiv_pullSection, h.pointEquiv_apply,
       CategoryTheory.Functor.map_id, Category.id_comp, ← Category.assoc,
       toUnit_unique ((map b).map (toUnit A') ≫ toUnit _) (p ≫ toUnit A), Category.assoc]
   exact Over.left_comp_left_eq_of_map_comp_eq h_comm
@@ -384,13 +387,7 @@ lemma exists_hom_baseChange {c : S' ⟶ S} {B' : Over S'} {B : Over S} [AddObj B
       Category.id_comp, LinearEquiv.map_smul]
   · -- (c): after `hB.pointEquiv`, both sides are the constant point `z ≫ χ`
     apply hB.pointEquiv.injective
-    have h_secA : h.pointEquiv (h.pullSection z) =
-        toUnit ((Over.map b).obj (𝟙_ (Over S'))) ≫ z :=
-      h.pointEquiv.apply_symm_apply _
-    have h_secB : hB.pointEquiv (hB.pullSection (z ≫ χ)) =
-        toUnit ((Over.map c).obj (𝟙_ (Over S'))) ≫ z ≫ χ :=
-      hB.pointEquiv.apply_symm_apply _
-    rw [hψ, h_secA, h_secB, ← Category.assoc, ← Category.assoc,
+    rw [hψ, h.pointEquiv_pullSection, hB.pointEquiv_pullSection, ← Category.assoc, ← Category.assoc,
       toUnit_unique (F.app (𝟙_ (Over S')) ≫ toUnit _) (toUnit _), Category.assoc]
 
 end New.IsGroupBaseChange

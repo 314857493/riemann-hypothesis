@@ -400,6 +400,60 @@ variable (R : Rep H X) [IsVacuum H₁ μ₁ e₁] [IsVacuum H₂ μ₂ e₂]
 
 /-! ### Wiener's bound -/
 
+/-- If `B ⊆ W₁` contains `-a + b` for all `a, b ∈ K` and `φ : I →+ W₁` is an additive group
+homomorphism, then every point `y : W₁` lies in at most `(φ ⁻¹' B).encard` of the translates
+`(· - φ i) ⁻¹' K`. -/
+private lemma encard_preimage_sub_le {W₁ I : Type*} [AddCommGroup W₁] [AddGroup I]
+    {K B : Set W₁} (mem_B : ∀ a ∈ K, ∀ b ∈ K, -a + b ∈ B) (φ : I →+ W₁) (y : W₁) :
+    {i : I | y ∈ (· - φ i) ⁻¹' K}.encard ≤ (φ ⁻¹' B).encard := by
+  -- If `y` lies in the translates of `K` by `φ i` and `φ i₀`, then `φ (i - i₀)` lies in `B`.
+  obtain h_empty | ⟨i₀, hi₀⟩ := {i : I | y ∈ (· - φ i) ⁻¹' K}.eq_empty_or_nonempty
+  · rw [h_empty, encard_empty]
+    exact zero_le
+  · have h_mem (i : I) (hi : y - φ i ∈ K) : φ (i - i₀) ∈ B := by
+      simpa using mem_B (y - φ i) hi (y - φ i₀) hi₀
+    exact encard_le_encard_of_injOn (f := (· - i₀)) h_mem sub_left_injective.injOn
+
+/-- For a bounded linear map `T : Model H →L[ℂ] X`, vectors `u, v₀ : Model H`, and `x, y : W`,
+`‖u (-x)‖ₑ * ‖T (heisenbergOp y v₀)‖ₑ ≤ ∫⁻ z, ‖v₀ z‖ₑ * ‖T (heisenbergOp (z + (y + x)) u)‖ₑ ∂μ`. -/
+private lemma IsVacuum.enorm_mul_enorm_heisenbergOp_le (T : Model H →L[ℂ] X) (u v₀ : Model H)
+    (x y : W) :
+    ‖u (-x)‖ₑ * ‖T (heisenbergOp y v₀)‖ₑ ≤
+      ∫⁻ z : W, ‖v₀ z‖ₑ * ‖T (heisenbergOp (z + (y + x)) u)‖ₑ ∂μ := by
+  -- By `integrated_eq_smul`, `∫ v₀ z • heisenbergOp(z) heisenbergOp(x) u dz` is `v₀` times the
+  -- value of `heisenbergOp(x) u` at `0`, which has norm `‖u (-x)‖`; apply `T ∘ heisenbergOp(y)`.
+  have h_bound :
+      ‖(T ∘L heisenbergOp y) (heisenbergRep.integrated v₀ (heisenbergOp x u))‖ₑ ≤
+        ∫⁻ z : W,
+          ‖v₀ z • (T ∘L heisenbergOp y) (heisenbergOp z (heisenbergOp x u))‖ₑ ∂μ := by
+    rw [heisenbergRep.map_integrated_eq_integral (T ∘L heisenbergOp y)]
+    exact eNorm_integral_le_lintegral_eNorm _
+  simpa [norm_smul, ← ofReal_norm, add_left_comm, mul, norm_eq_one] using h_bound
+
+omit [CompleteSpace X] in
+/-- If `‖T (heisenbergOp (z + κ s) u)‖ₑ = ‖g (t z + s)‖ₑ` with `∫⁻ s, ‖g s‖ₑ ∂μ₁ = M`, then
+`∫⁻ s, ∫⁻ z, ‖v₀ z‖ₑ * ‖T (heisenbergOp (z + κ s) u)‖ₑ ∂μ ∂μ₁ = M * ‖v₀‖ₑ`. -/
+private lemma IsVacuum.lintegral_lintegral_enorm_heisenbergOp [LocallyCompactSpace W]
+    [LocallyCompactSpace W₁] (T : Model H →L[ℂ] X) {u : Model H} (κ : W₁ →ₜ+ W) {g : W₁ → X}
+    (t : W → W₁)
+    (h_enorm_eq : ∀ (z : W) (s : W₁), ‖T (heisenbergOp (z + κ s) u)‖ₑ = ‖g (t z + s)‖ₑ)
+    {M : NNReal} (hM : ∫⁻ s : W₁, ‖g s‖ₑ ∂μ₁ = M) (v₀ : Model H) :
+    ∫⁻ s : W₁, ∫⁻ z : W, ‖v₀ z‖ₑ * ‖T (heisenbergOp (z + κ s) u)‖ₑ ∂μ ∂μ₁ = M * ‖v₀‖ₑ := by
+  -- The norm of a model vector is its `L¹` norm.
+  have h_norm_toL1 : ‖Integrable.toL1 (v₀ : W → ℂ) v₀.integrable‖ₑ = ‖v₀‖ₑ := rfl
+  -- For fixed `z` the integral over `s` is that of a translate of `g`.
+  have h_inner (z : W) :
+      ∫⁻ s : W₁, ‖v₀ z‖ₑ * ‖T (heisenbergOp (z + κ s) u)‖ₑ ∂μ₁ = M * ‖v₀ z‖ₑ := by
+    simp_rw [h_enorm_eq]
+    rw [lintegral_const_mul' _ _ eNorm_ne_top, lintegral_add_left_eq_self (‖g ·‖ₑ), hM, mul_comm]
+  calc ∫⁻ s : W₁, ∫⁻ z : W, ‖v₀ z‖ₑ * ‖T (heisenbergOp (z + κ s) u)‖ₑ ∂μ ∂μ₁
+    _ = ∫⁻ z : W, ∫⁻ s : W₁, ‖v₀ z‖ₑ * ‖T (heisenbergOp (z + κ s) u)‖ₑ ∂μ₁ ∂μ :=
+      (lintegral_lintegral_swap (by fun_prop)).symm
+    _ = M * ∫⁻ z : W, ‖v₀ z‖ₑ ∂μ := by
+      simp_rw [h_inner]
+      exact lintegral_const_mul' _ _ coe_ne_top
+    _ = M * ‖v₀‖ₑ := by rw [← h_norm_toL1, Integrable.eNorm_toL1]
+
 /-- For a Heisenberg group `H` on `W` (with Haar measure `μ`) with vacuum `e`, a complex Banach
 space `X`, a bounded linear map `T : Model H →L[ℂ] X` on its model space, a locally compact
 Hausdorff topological group `W₁` (with Haar measure `μ₁`), and a continuous homomorphism
@@ -421,43 +475,12 @@ private lemma IsVacuum.tsum_enorm_heisenbergOp_le [LocallyCompactSpace W] [Local
   -- Put `G s = ∫ ‖v₀ z‖ ‖T heisenbergOp(z + κ s) u‖ dz`, so that `∫ G = M ‖v₀‖`. The value at `y`
   -- is bounded by a multiple of the integral of `G` over `y + K`, and a point lies in at most
   -- `N = #φ⁻¹(B)` of the translates `φ i + K`.
-  -- If `y` lies in the translates of `K` by `φ i` and `φ i₀`, then `φ (i - i₀)` lies in `B`.
-  have h_encard_le (y : W₁) : {i : I | y ∈ (· - φ i) ⁻¹' K}.encard ≤ N := by
-    obtain h_empty | ⟨i₀, hi₀⟩ := {i : I | y ∈ (· - φ i) ⁻¹' K}.eq_empty_or_nonempty
-    · rw [h_empty, encard_empty]
-      exact zero_le
-    · have h_mem (i : I) (hi : y - φ i ∈ K) : φ (i - i₀) ∈ B := by
-        simpa using mem_B (y - φ i) hi (y - φ i₀) hi₀
-      rw [← hN]
-      exact encard_le_encard_of_injOn (f := (· - i₀)) h_mem sub_left_injective.injOn
+  have h_encard_le (y : W₁) : {i : I | y ∈ (· - φ i) ⁻¹' K}.encard ≤ N :=
+    hN ▸ encard_preimage_sub_le mem_B φ y
   let G (s : W₁) : ℝ≥0∞ := ∫⁻ z : W, ‖v₀ z‖ₑ * ‖T (heisenbergOp (z + κ s) u)‖ₑ ∂μ
-  have G_int : ∫⁻ s : W₁, G s ∂μ₁ = M * ‖v₀‖ₑ := by
-    -- The norm of a model vector is its `L¹` norm.
-    have h_norm_toL1 : ‖Integrable.toL1 (v₀ : W → ℂ) v₀.integrable‖ₑ = ‖v₀‖ₑ := rfl
-    -- For fixed `z` the integral over `s` is that of a translate of `g`.
-    have h_inner (z : W) :
-        ∫⁻ s : W₁, ‖v₀ z‖ₑ * ‖T (heisenbergOp (z + κ s) u)‖ₑ ∂μ₁ = M * ‖v₀ z‖ₑ := by
-      simp_rw [h_enorm_eq]
-      rw [lintegral_const_mul' _ _ eNorm_ne_top, lintegral_add_left_eq_self (‖g ·‖ₑ), hM, mul_comm]
-    calc ∫⁻ s : W₁, G s ∂μ₁
-      _ = ∫⁻ z : W, ∫⁻ s : W₁, ‖v₀ z‖ₑ * ‖T (heisenbergOp (z + κ s) u)‖ₑ ∂μ₁ ∂μ :=
-        (lintegral_lintegral_swap (by fun_prop)).symm
-      _ = M * ∫⁻ z : W, ‖v₀ z‖ₑ ∂μ := by
-        simp_rw [h_inner]
-        exact lintegral_const_mul' _ _ coe_ne_top
-      _ = M * ‖v₀‖ₑ := by rw [← h_norm_toL1, Integrable.eNorm_toL1]
-  -- By `integrated_eq_smul`, `∫ v₀ z • heisenbergOp(z) heisenbergOp(κ s) u dz` is `v₀` times the
-  -- value of `heisenbergOp(κ s) u` at `0`, which has norm `‖u (-κ s)‖`; apply
-  -- `T ∘ heisenbergOp(κ y)`.
-  have G_ge (y s : W₁) : ‖u (-κ s)‖ₑ * ‖T (heisenbergOp (κ y) v₀)‖ₑ ≤ G (y + s) := by
-    have h_bound :
-        ‖(T ∘L heisenbergOp (κ y)) (heisenbergRep.integrated v₀ (heisenbergOp (κ s) u))‖ₑ ≤
-          ∫⁻ z : W,
-            ‖v₀ z • (T ∘L heisenbergOp (κ y)) (heisenbergOp z (heisenbergOp (κ s) u))‖ₑ ∂μ := by
-      rw [heisenbergRep.map_integrated_eq_integral (T ∘L heisenbergOp (κ y))]
-      exact eNorm_integral_le_lintegral_eNorm _
-    simpa [G, norm_smul, ← ofReal_norm, add_left_comm, mul, norm_eq_one] using h_bound
-  -- Multiply `G_ge` by `r`, integrate over `s ∈ K` and use `hr`.
+  have G_int : ∫⁻ s : W₁, G s ∂μ₁ = M * ‖v₀‖ₑ :=
+    lintegral_lintegral_enorm_heisenbergOp T κ t h_enorm_eq hM v₀
+  -- Multiply `enorm_mul_enorm_heisenbergOp_le` by `r`, integrate over `s ∈ K` and use `hr`.
   have h_enorm_le_setLIntegral (i : I) :
       ‖T (heisenbergOp (κ (φ i)) v₀)‖ₑ ≤ r * ∫⁻ s in (· - φ i) ⁻¹' K, G s ∂μ₁ := by
     grw [← (measurePreserving_add_left μ₁ (φ i)).setLIntegral_comp_preimage_emb
@@ -465,7 +488,7 @@ private lemma IsVacuum.tsum_enorm_heisenbergOp_le [LocallyCompactSpace W] [Local
       mul_assoc, lintegral_mul_const_le]
     gcongr
     · simp [preimage]
-    · exact G_ge (φ i) _
+    · simpa only [G, map_add] using enorm_mul_enorm_heisenbergOp_le T u v₀ (κ _) (κ (φ i))
   calc ∑' i : I, ‖T (heisenbergOp (κ (φ i)) v₀)‖ₑ
     _ ≤ ∑' i : I, r * ∫⁻ s in (· - φ i) ⁻¹' K, G s ∂μ₁ :=
         tsum_le_tsum h_enorm_le_setLIntegral

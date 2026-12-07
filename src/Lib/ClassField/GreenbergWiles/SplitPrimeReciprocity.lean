@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.CategoryTheory.Shift.Basic
+import TauCeti.GroupTheory.Coset.Basic
 public import Lib.ClassField.GreenbergWiles.SelmerLevels
 public import Lib.Adelic.Hecke.ClassSums
 public import Lib.General.Algebra.CartanMap
@@ -207,9 +208,47 @@ omit [TopologicalSpace G] in
 `x.out⁻¹ * g * (g⁻¹ • x).out` lies in `H`. -/
 lemma out_inv_mul_mul_out_mem (H : Subgroup G) (g : G) (x : G ⧸ H) :
     x.out⁻¹ * g * (g⁻¹ • x).out ∈ H := by
-  have h_coset : (QuotientGroup.mk (g⁻¹ * x.out) : G ⧸ H) = QuotientGroup.mk (g⁻¹ • x).out := by
-    rw [QuotientGroup.out_eq', ← smul_eq_mul, Quotient.mk_smul_out]
-  simpa only [mul_inv_rev, inv_inv] using QuotientGroup.eq.mp h_coset
+  simpa [mul_assoc] using (QuotientGroup.outCocycle g⁻¹ x)⁻¹.property
+
+/-- Lifting a trivialised cocycle `(f, c)` for an open finite-index subgroup `P ⊇ I` (with `I`
+stable under conjugation) to the induced module `V.funModule P.toSubgroup` of functions on `G / P`.
+With `s x = x.out`, the lifted pair sends `y` to `x ↦ s x • f ((s x)⁻¹ • y)` and `g` to
+`x ↦ s x • c ((s x)⁻¹ * g * s (g⁻¹ • x))`. -/
+private lemma funModule_trivializedCocycles_mem [IsTopologicalGroup G] (P : OpenSubgroup G)
+    [Finite (G ⧸ P.toSubgroup)] (hI : ∀ g ∈ I, g ∈ P ∧ ∀ s : G, s⁻¹ * g * s ∈ I)
+    {f : X → V} {c : P.toSubgroup → V}
+    (h_mem : (f, c) ∈ (V.restrictTo P).trivializedCocycles X (Subtype.val ⁻¹' I)) :
+    (fun (y : X) (x : G ⧸ P.toSubgroup) ↦ V.ρ x.out (f (x.out⁻¹ • y)),
+      fun (g : G) (x : G ⧸ P.toSubgroup) ↦ V.ρ x.out
+        (c ⟨x.out⁻¹ * g * (g⁻¹ • x).out, out_inv_mul_mul_out_mem P.toSubgroup g x⟩)) ∈
+      (V.funModule P.toSubgroup).trivializedCocycles X I := by
+  obtain ⟨h_cont, h_triv, h_zero⟩ :
+      Continuous c ∧
+        (∀ (u : P.toSubgroup) (y : X), (V.restrictTo P).ρ u (f y) = f (u • y) + c u) ∧
+        ∀ u ∈ Subtype.val ⁻¹' I, c u = 0 :=
+    mem_trivializedCocycles.mp h_mem
+  let word (x : G ⧸ P.toSubgroup) (g : G) : P.toSubgroup :=
+    ⟨x.out⁻¹ * g * (g⁻¹ • x).out, out_inv_mul_mul_out_mem _ _ _⟩
+  refine mem_trivializedCocycles.mpr
+    ⟨?_, fun g y ↦ funext fun x ↦ ?_, fun g hg ↦ funext fun x ↦ ?_⟩
+  · dsimp [word]
+    fun_prop
+  · -- Match the term of the coset `g⁻¹ • x` on the left with the term of `x` on the right.
+    change V.ρ g (V.ρ (g⁻¹ • x).out (f ((g⁻¹ • x).out⁻¹ • y))) =
+        V.ρ x.out (f (x.out⁻¹ • g • y)) + V.ρ x.out (c (word x g))
+    -- The trivialisation of `c` for `u = (s x)⁻¹ * g * s (g⁻¹ • x)` in `P`, moved by `s x`.
+    have hw : V.ρ (word x g : G) (f ((g⁻¹ • x).out⁻¹ • y)) =
+        f ((word x g : G) • ((g⁻¹ • x).out⁻¹ • y)) + c (word x g) :=
+      h_triv (word x g) ((g⁻¹ • x).out⁻¹ • y)
+    simpa [word, ← mul_apply_eq_comp, ← map_mul, mul_assoc, mul_smul] using
+      congrArg (V.ρ x.out) hw
+  · -- All conjugates of `g` lie in `I`, hence in `P`: `g` fixes every coset and each term is `0`.
+    have h_fix : g⁻¹ • x = x := by
+      induction x using QuotientGroup.induction_on with
+      | H s => simpa [QuotientGroup.eq] using (hI _ ((hI g hg).2 s)).1
+    have hw : (word x g : G) ∈ I := by simpa [word, h_fix] using (hI g hg).2 x.out
+    change V.ρ x.out (c (word x g)) = 0
+    rw [h_zero _ hw, map_zero]
 
 /-- Corestriction. Let `P` be an open subgroup of finite index that contains `I`, let `I` be
 stable under conjugation, and let `(f, c)` be a trivialised cocycle for `P` and `I`.
@@ -224,42 +263,13 @@ lemma corestrict_mem [IsTopologicalGroup G] (P : OpenSubgroup G) [Fintype (G ⧸
       fun g : G ↦ ∑ x : G ⧸ P.toSubgroup, V.ρ x.out
         (c ⟨x.out⁻¹ * g * (g⁻¹ • x).out, out_inv_mul_mul_out_mem P.toSubgroup g x⟩)) ∈
       V.trivializedCocycles X I := by
-  obtain ⟨h_cont, h_triv, h_zero⟩ :
-      Continuous c ∧
-        (∀ (u : P.toSubgroup) (y : X), (V.restrictTo P).ρ u (f y) = f (u • y) + c u) ∧
-        ∀ u ∈ Subtype.val ⁻¹' I, c u = 0 :=
-    mem_trivializedCocycles.mp h_mem
-  let word (x : G ⧸ P.toSubgroup) (g : G) : P.toSubgroup :=
-    ⟨x.out⁻¹ * g * (g⁻¹ • x).out, out_inv_mul_mul_out_mem _ _ _⟩
-  let F (y : X) (x : G ⧸ P.toSubgroup) : V := V.ρ x.out (f (x.out⁻¹ • y))
-  let C (g : G) (x : G ⧸ P.toSubgroup) : V := V.ρ x.out (c (word x g))
-  -- Lift the pair to functions on the cosets, before applying the equivariant sum.
-  have h_lift : (F, C) ∈ (V.funModule P.toSubgroup).trivializedCocycles X I := by
-    refine mem_trivializedCocycles.mpr
-      ⟨?_, fun g y ↦ funext fun x ↦ ?_, fun g hg ↦ funext fun x ↦ ?_⟩
-    · dsimp [C, word]
-      fun_prop
-    · -- Match the term of the coset `g⁻¹ • x` on the left with the term of `x` on the right.
-      change V.ρ g (V.ρ (g⁻¹ • x).out (f ((g⁻¹ • x).out⁻¹ • y))) =
-          V.ρ x.out (f (x.out⁻¹ • g • y)) + V.ρ x.out (c (word x g))
-      -- The trivialisation of `c` for `u = (s x)⁻¹ * g * s (g⁻¹ • x)` in `P`, moved by `s x`.
-      have hw : V.ρ (word x g : G) (f ((g⁻¹ • x).out⁻¹ • y)) =
-          f ((word x g : G) • ((g⁻¹ • x).out⁻¹ • y)) + c (word x g) :=
-        h_triv (word x g) ((g⁻¹ • x).out⁻¹ • y)
-      simpa [word, ← mul_apply_eq_comp, ← map_mul, mul_assoc, mul_smul] using
-        congrArg (V.ρ x.out) hw
-    · -- All conjugates of `g` lie in `I`, hence in `P`: `g` fixes every coset and each term is `0`.
-      have h_fix : g⁻¹ • x = x := by
-        induction x using QuotientGroup.induction_on with
-        | H s => simpa [QuotientGroup.eq] using (hI _ ((hI g hg).2 s)).1
-      have hw : (word x g : G) ∈ I := by simpa [word, h_fix] using (hI g hg).2 x.out
-      change V.ρ x.out (c (word x g)) = 0
-      rw [h_zero _ hw, map_zero]
+  -- Lift the pair to functions on the cosets, then apply the equivariant sum.
+  have h_lift := funModule_trivializedCocycles_mem P hI h_mem
   -- Use the coset enumeration chosen by the equivariant sum in the conclusion as well.
   rename_i cosetFintype
   rw [show cosetFintype = Fintype.ofFinite (G ⧸ P.toSubgroup) from Subsingleton.elim _ _]
   simpa [map, DiscreteModule.sum, Function.comp_def, Finset.sum_apply] using
-    (map X I (V.sum P.toSubgroup) ⟨(F, C), h_lift⟩).property
+    (map X I (V.sum P.toSubgroup) ⟨_, h_lift⟩).property
 
 /-- Let `0 → A → B → C → 0` be a short exact sequence such that `A` and `C` have few trivialised
 cocycles. Then so has `B`. If the count for `B` reaches its bound `#B ^ k`, then every trivialised

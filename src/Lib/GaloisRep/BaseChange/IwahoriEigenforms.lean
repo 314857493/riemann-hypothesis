@@ -125,6 +125,8 @@ lemma map_mem_proIwahori_iff_of_isometry (hv : ∀ x : F, v (σ x) = v x) {g : G
     g.map σ ∈ proIwahori ↔ g ∈ proIwahori :=
   map_mem_proIwahori_iff_of_isEquiv (.of_eq (Valuation.ext hv : v.comap σ = v))
 
+/-- Iterates `σ ^ i` of a valuation-preserving endomorphism `σ` preserve `v`, used in
+`exists_coboundary_proIwahori` to keep `(σ ^ l) c` integral. -/
 lemma v_ringHom_pow_apply (hv : ∀ x : F, v (σ x) = v x) (i : ℕ) (x : F) :
     v ((σ ^ i) x) = v x := by
   rw [RingHom.coe_pow]
@@ -370,7 +372,7 @@ lemma proIwahori_doubleCoset_match [CompactSpace 𝒪[F]]
     exact exists_twisted_conj_diag_and_twistedNorm_conj hv hσ hp ht_mono hδ
   -- Conjugation keeps the characteristic polynomial, so `P` is that of some `ν d₀`.
   obtain ⟨γ₀, hγ₀_mem, rfl⟩ := hP
-  obtain ⟨k₀, -, d₀, hd₀, h_conj₀⟩ : ∃ k ∈ proIwahori, ∃ d : Fin N → Fˣ, diagGL d ∈ proIwahori ∧
+  obtain ⟨_, -, d₀, hd₀, h_conj₀⟩ : ∃ k ∈ proIwahori, ∃ d : Fin N → Fˣ, diagGL d ∈ proIwahori ∧
       k⁻¹ * γ₀ * k = ν d := by
     rcases hγ₀_mem with ⟨x, hx, rfl⟩ | ⟨δ, hδ, rfl⟩
     · exact exists_conj_map_eq_twistedNorm_diagGL h_val h_norms hs_mono hs_norm hx
@@ -806,17 +808,17 @@ private lemma heckeFun_iwahoriDoubleCoset_mul {F : Type} [Field F] [NumberField 
     compactMean_mem_levelSpace, compactMean_diagGL_compactMean_diagGL, smul_smul, h_deg]
 
 /-- Base change keeps an Iwahori eigencharacter. Let `E'/E` be a step with `E'` containing a
-primitive `5040`-th root of unity (`HasPrimitiveRoot5040`). Let `w = u.below E` be split (`hw`) with
-`μ` trivial at `w` (`hμ_loc`), and let `u` be the only place above `w` (`h_unique`), split (`hu`).
-If `f`, an element of `localFormRep (stdSpace E m) κ hw` (the forms of weight `κ`, as a
-representation of `GL` at `w`), is an Iwahori eigenvector at `w` (`New.IsIwahoriEigen`) with
+primitive `5040`-th root of unity (`HasEnoughRootsOfUnity E' 5040`). Let `w = u.below E` be split
+(`hw`) with `μ` trivial at `w` (`hμ_loc`), and let `u` be the only place above `w` (`h_unique`),
+split (`hu`). If `f`, an element of `localFormRep (stdSpace E m) κ hw` (the forms of weight `κ`, as
+a representation of `GL` at `w`), is an Iwahori eigenvector at `w` (`New.IsIwahoriEigen`) with
 character `torusChar θ`, some form `f'` over `E'` is (a) an eigenform, (b) a weak base change of `f`
 off `w` and its conjugate, and (c) an Iwahori eigenvector at `u` with character
 `torusChar (θ i ∘ N)`, `N = localNorm E u`. -/
 lemma exists_baseChange_isIwahoriEigen
     (h_unique : ∀ u' : FinPlace E', FinPlace.below E u' = u.below E ↔ u' = u)
     (hμ_loc : ∀ x : (LocField (FinPlace.below E u))ˣ, μ (locIdele (u.below E) x) = 1)
-    [HasPrimitiveRoot5040 E'] {κ : Weight E} {f : localFormRep (stdSpace E m) κ hw}
+    [HasEnoughRootsOfUnity E' 5040] {κ : Weight E} {f : localFormRep (stdSpace E m) κ hw}
     {θ : Fin (Fintype.card m) → (LocField (u.below E))ˣ →* ℂˣ}
     (hf : IsIwahoriEigen (localFormRep (stdSpace E m) κ hw) (torusChar θ) f) :
     ∃ f' : (stdSpace E' m).forms κ.baseChange, ∃ P : FinPlace E' → ℂ[X],
@@ -874,11 +876,10 @@ lemma exists_baseChange_isIwahoriEigen
       apply hf_ne
       rw [← Submodule.mem_bot ℂ, ← h0, Submodule.mem_inf, mem_heckeGenEigenspace]
       refine ⟨⟨hf_level, fun a ↦ ?_⟩, hfW⟩
-      rw [Module.End.mem_maxGenEigenspace]
       have hNa : localNorm E u ∘ a.val ∈ dominantTorus := (h_dom _ a.val).mpr a.prop
-      refine ⟨1, ?_⟩
-      simp only [pow_one, LinearMap.sub_apply, LinearMap.smul_apply, one_apply_eq_self,
-        Function.comp_apply, id_eq, sub_eq_zero,
+      apply Module.End.eigenspace_le_maxGenEigenspace
+      rw [Module.End.mem_eigenspace_iff]
+      simp only [Function.comp_apply, id_eq,
         heckeFun_iwahoriDoubleCoset_eq_iwahoriDegree_smul hNa hf_level, hf_eigen _ hNa, mul_smul]
       simp [iwahoriDegree]
     · exact (mem_heckeGenEigenspace.mp (Submodule.mem_inf.mp hx).1).2 _

@@ -132,9 +132,10 @@ lemma GL.schur_conjTranspose_weylGram_schur (hF : FitsRanks n n' κ)
 /-- Sorting: for numbers `d a ≥ 0`, `a ∈ S`, there is a sequence `ρ 0, ρ 1, …` whose first `#S`
 terms sum to `∑ a ∈ S, d a`. Also, the product of `d` over any `A ⊆ S` is at most the product of the
 first `#A` terms. -/
-lemma exists_enum_prod_le {ι : Type*} [DecidableEq ι] (d : ι → NNReal) (S : Finset ι) :
+lemma exists_enum_prod_le {ι : Type*} (d : ι → NNReal) (S : Finset ι) :
     ∃ ρ : ℕ → NNReal,
       ∑ i ∈ range #S, ρ i = ∑ a ∈ S, d a ∧ ∀ A ⊆ S, ∏ a ∈ A, d a ≤ ∏ i ∈ range #A, ρ i := by
+  classical
   induction S using induction_on_max_value d with
     | empty => simp
     | insert a S ha h_max ih =>
@@ -198,12 +199,34 @@ lemma dotProduct_weylGram_schur_diagonal_le (d : ∀ τ : Φ, n τ → NNReal) (
   exact sum_le_sum fun T _ ↦
     mod_cast mul_le_mul_of_nonneg_right (NNReal.coe_le_coe.2 (h_entry T)) (sq_nonneg _)
 
+/-- For a complex `m × k` matrix `M`, there exist nonnegative eigenvalues `d`, a unitary matrix
+`U`, and a sequence `ρ : ℕ → NNReal` such that `U * diagonal d * Uᴴ = Mᴴ * M`, the sum of `ρ`
+over `range #k` equals `∑ a, ∑ b, ‖M a b‖ ^ 2`, and `∏ a ∈ A, d a ≤ ∏ i < #A, ρ i` for every
+`A : Finset k`. -/
+private lemma exists_sorted_eigenvalues_conjTranspose_mul_self {m k : Type} [Fintype m]
+    [Fintype k] [DecidableEq k] (M : Matrix m k ℂ) :
+    ∃ (d : k → NNReal) (ρ : ℕ → NNReal) (U : unitaryGroup k ℂ),
+      (U : Matrix k k ℂ) * (diagonal (fun a : k ↦ (d a : ℂ)) * star (U : Matrix k k ℂ)) =
+        Mᴴ * M ∧
+      (((range #(univ : Finset k)).sum ρ : NNReal) : ℝ) = ∑ a : m, ∑ b : k, ‖M a b‖ ^ 2 ∧
+      ∀ A : Finset k, ∏ a ∈ A, d a ≤ ∏ i ∈ range #A, ρ i := by
+  have h_herm : (Mᴴ * M).IsHermitian := M.isHermitian_conjTranspose_mul_self
+  let d (a : k) : NNReal := ⟨h_herm.eigenvalues a, M.eigenvalues_conjTranspose_mul_self_nonneg a⟩
+  have hd (a : k) : d a = h_herm.eigenvalues a := rfl
+  obtain ⟨ρ, h_sum, h_prod⟩ := exists_enum_prod_le d univ
+  have h_trace : ∑ a, (d a : ℝ) = ∑ a, ∑ b, ‖M a b‖ ^ 2 := by
+    simpa [← ofReal_inj, hd, conj_mul'] using h_herm.trace_eq_sum_eigenvalues.symm.trans sum_comm
+  refine ⟨d, ρ, h_herm.eigenvectorUnitary, ?_, ?_, fun A ↦ h_prod A (subset_univ A)⟩
+  · simpa [mul_assoc, hd, Function.comp_def] using h_herm.spectral_theorem.symm
+  · exact (by exact_mod_cast h_sum : (((range #(univ : Finset k)).sum ρ : NNReal) : ℝ) =
+      ∑ a : k, (d a : ℝ)).trans h_trace
+
 section FitsRanks
 
 variable (hF : FitsRanks n n' κ)
 include hF
 
-omit [∀ τ : Φ, DecidableEq (n τ)] [∀ τ : Φ, DecidableEq (n' τ)] in
+omit [DecidableEq Φ] [∀ τ : Φ, DecidableEq (n τ)] [∀ τ : Φ, DecidableEq (n' τ)] in
 /-- Count the boxes of the diagram by rows and by columns. Assume `FitsRanks n n' κ`. The exponent
 `diagramWeight (rankAt n') κ (τ, i)` is the number of columns of height `h` with
 `i < h < #(n' τ)`. For `i < #(n τ)` these are the `schurDetExp n n' κ τ` columns of height `#(n τ)`
@@ -212,6 +235,7 @@ lemma prod_pow_diagramWeight_eq (ρ : Φ → ℕ → NNReal) :
     ∏ τ : Φ, ∏ i ∈ range (rankAt n τ), ρ τ i ^ diagramWeight (rankAt n') κ (τ, i) =
       (∏ τ : Φ, (∏ i ∈ range (rankAt n τ), ρ τ i) ^ schurDetExp n n' κ τ) *
         ∏ τ : Φ, ∏ h : Fin (rankAt n τ), (∏ i ∈ range h, ρ τ i) ^ κ τ h := by
+  classical
   rw [← prod_mul_distrib]
   refine prod_congr rfl fun τ _ ↦ ?_
   -- Separate the columns of full height from those of smaller height.
@@ -302,34 +326,17 @@ lemma weylNormSq_schur_le (z : ∀ τ : Φ, Matrix (n' τ) (n τ) ℂ) :
   -- Write `zᴴ z = U D Uᴴ` with `U` unitary and `D` diagonal with entries `d ≥ 0`; the `ρ τ i` are
   -- these eigenvalues, sorted. On tensors a column of height `h` contributes at most
   -- `ρ τ 0 ⋯ ρ τ (h - 1)`.
-  have h_herm (τ : Φ) : ((z τ)ᴴ * z τ).IsHermitian := (z τ).isHermitian_conjTranspose_mul_self
-  let d (τ : Φ) (a : n τ) : NNReal :=
-    ⟨(h_herm τ).eigenvalues a, (z τ).eigenvalues_conjTranspose_mul_self_nonneg a⟩
-  have hd (τ : Φ) (a : n τ) : d τ a = (h_herm τ).eigenvalues a := rfl
-  have h_enum (τ : Φ) : ∃ ρ : ℕ → NNReal,
-      ∑ i ∈ range #(univ : Finset (n τ)), ρ i = ∑ a : n τ, d τ a ∧
-        ∀ A ⊆ (univ : Finset (n τ)), ∏ a ∈ A, d τ a ≤ ∏ i ∈ range #A, ρ i :=
-    exists_enum_prod_le (d τ) univ
-  choose ρ h_sum h_prod using h_enum
-  refine ⟨ρ, fun τ ↦ ?_, fun ξ ↦ ?_⟩
-  · have h_trace : ∑ a, (d τ a : ℝ) = ∑ a, ∑ b, ‖z τ a b‖ ^ 2 := by
-      simpa [← ofReal_inj, hd, conj_mul'] using
-        (h_herm τ).trace_eq_sum_eigenvalues.symm.trans sum_comm
-    exact le_of_le_of_eq (mod_cast (h_sum τ).le) h_trace
-  let D (τ : Φ) : Matrix (n τ) (n τ) ℂ := diagonal fun a : n τ ↦ (d τ a : ℂ)
-  let U (τ : Φ) : unitaryGroup (n τ) ℂ := (h_herm τ).eigenvectorUnitary
-  have h_spec (τ : Φ) : (U τ : Matrix (n τ) (n τ) ℂ) *
-      (D τ * star (U τ : Matrix (n τ) (n τ) ℂ)) = (z τ)ᴴ * z τ := by
-    simpa [mul_assoc, U, D, hd, Function.comp_def] using (h_herm τ).spectral_theorem.symm
+  choose d ρ U h_spec h_sum h_prod using
+    fun τ ↦ exists_sorted_eigenvalues_conjTranspose_mul_self (z τ)
+  refine ⟨ρ, fun τ ↦ (h_sum τ).le, fun ξ ↦ ?_⟩
   let c : NNReal := ∏ τ : Φ, (∏ a : n τ, d τ a) ^ schurDetExp n n' κ τ
   let N : NNReal := ∏ τ : Φ, ∏ h : Fin (rankAt n τ), (∏ i ∈ range h, ρ τ i) ^ κ τ h
   have h_bound : (weylNormSq (schur κ z *ᵥ ξ) : ℂ) ≤ c * (N * weylNormSq ξ) :=
-    weylNormSq_schur_le_of_unitary_diag hF z d ρ U h_spec
-      (fun τ A ↦ h_prod τ A (subset_univ A)) ξ
+    weylNormSq_schur_le_of_unitary_diag hF z d ρ U h_spec h_prod ξ
   have h_le : c * N ≤
       ∏ τ : Φ, ∏ i ∈ range (rankAt n τ), ρ τ i ^ diagramWeight (rankAt n') κ (τ, i) := by
     rw [prod_pow_diagramWeight_eq hF]
-    exact mul_le_mul' (prod_le_prod fun τ _ ↦ pow_le_pow_left' (h_prod τ univ subset_rfl) _) le_rfl
+    exact mul_le_mul' (prod_le_prod fun τ _ ↦ pow_le_pow_left' (h_prod τ univ) _) le_rfl
   calc weylNormSq (schur κ z *ᵥ ξ)
     _ ≤ c * (N * weylNormSq ξ) := mod_cast h_bound
     _ ≤ _ := by
@@ -367,12 +374,8 @@ lemma weylRep_map {κ : T → ℕ → ℕ} {e : T → ℤ} (f : R →+* S) (g : 
   rw [Matrix.map_smul' (hf := map_mul f), schur_map .refl]
   refine congrArg (· • _) ?_
   change ((∏ τ, (GeneralLinearGroup.map f (g τ)).det ^ e τ : Sˣ) : S) =
-    ((Units.map f.toMonoidHom (∏ τ, (g τ).det ^ e τ) : Sˣ) : S)
-  refine congrArg Units.val ?_
-  rw [map_prod]
-  refine Finset.prod_congr rfl fun τ _ ↦ ?_
-  rw [map_zpow]
-  exact congrArg (· ^ e τ) (Units.ext (f.map_det (g τ).val).symm)
+    ((Units.map f (∏ τ, (g τ).det ^ e τ) : Sˣ) : S)
+  simp only [GeneralLinearGroup.map_det, map_prod, map_zpow]
 
 /-- Integrality: if every g_τ is an invertible matrix over the subring A (with inverse over A,
 `New.intGL`), then every entry of `New.weylRep` κ e g lies in A. -/
@@ -419,11 +422,7 @@ lemma gramForm_conjWeylRep {κ : T → ℕ → ℕ} {e : T → ℤ} (x : T → U
       conjWeylRep κ e x ζ = (∏ τ, (g τ).det ^ e τ) • schur κ g *ᵥ ζ := by
     change (((∏ τ, (GeneralLinearGroup.map conj (x τ).val).det ^ e τ : ℂˣ) : ℂ) •
         schur κ g) *ᵥ ζ = _
-    rw [smul_mulVec]
-    refine congrArg (· • _) ?_
-    rw [← Units.coeHom_apply, map_prod]
-    refine Finset.prod_congr rfl fun τ _ ↦ ?_
-    rw [Units.coeHom_apply, Units.val_zpow_eq_zpow_val]
+    simp only [smul_mulVec, Units.coe_prod, Units.val_zpow_eq_zpow_val]
     rfl
   -- The determinant factor has absolute value one.
   have h_factor : (∏ τ, (g τ).det ^ e τ) * ∏ τ, conj (g τ).det ^ e τ = 1 := by

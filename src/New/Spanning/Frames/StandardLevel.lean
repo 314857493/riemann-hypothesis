@@ -392,6 +392,72 @@ lemma IntegralPlace.topEichler_mem_unitaryLevel_one (hT : IsUnimodular P.integer
   rw [h_last]
   exact h_int
 
+/-- Chart parametrising points of the top-floor quadric through `z` in the basis `B`. -/
+private noncomputable def IntegralPlace.topFloorChart (B : HyperbolicBasis ι T m)
+    (p : (A × (FloorPairs 𝔰.top m ⊕ ι ⊕ FloorPairs 𝔰.top m → A)) × skewAdjoint A) :
+    𝔰.BesselIndex → A :=
+  B.floorBasis 𝔰.top *ᵥ
+    flatChart (hyperbolicGram (FloorPairs 𝔰.top m) 1)
+      (P.skewUnitMul (T.splitGram (𝔰.besselFrame 𝔰.top) (𝔰.besselFrame 𝔰.top))) p
+
+/-- The top-floor Eichler map attached to the quadric chart `P.topFloorChart B`. -/
+private noncomputable def IntegralPlace.topFloorEichler {u : 𝔰.BesselIndex → A}
+    (hu_dual : star u ᵥ* T.splitGram = Pi.single (𝔰.besselFrame 𝔰.top) 1)
+    (hu_last : u (𝔰.besselFrame 𝔰.top) = 0) (B : HyperbolicBasis ι T m)
+    (p : (A × (FloorPairs 𝔰.top m ⊕ ι ⊕ FloorPairs 𝔰.top m → A)) × skewAdjoint A) : T.G :=
+  topEichler hu_dual hu_last (P.topFloorChart B p)
+
+/-- The `z`-coordinate of `P.topFloorChart B ((t, w), a)` is `t` when `B.basisMatrix (inr ())` is
+the standard basis vector at `inl 1`. -/
+private lemma IntegralPlace.topFloorChart_apply_z {B : HyperbolicBasis ι T m}
+    (hB_last : B.basisMatrix (inr ()) = Pi.single (inl 1) 1) (t : A) (w) (a : skewAdjoint A) :
+    P.topFloorChart B ((t, w), a) 𝔰.z = t := by
+  simp [topFloorChart, Matrix.mul_apply, mulVec, dotProduct, HyperbolicBasis.floorBasis,
+    inclMatrix, flatChart, Matrix.one_apply, hB_last]
+
+/-- When the first chart coordinate `t` is a unit, `orbitPoint 𝔰.top` sends
+`P.topFloorEichler hu_dual hu_last B ((t, w), a)` back to `P.topFloorChart B ((t, w), a)`. -/
+private lemma IntegralPlace.orbitPoint_topFloorEichler {u : 𝔰.BesselIndex → A}
+    (hu_dual : star u ᵥ* T.splitGram = Pi.single (𝔰.besselFrame 𝔰.top) 1)
+    (hu_last : u (𝔰.besselFrame 𝔰.top) = 0) {B : HyperbolicBasis ι T m}
+    (hB_last : B.basisMatrix (inr ()) = Pi.single (inl 1) 1) (t : A) (w) (a : skewAdjoint A)
+    (ht : IsUnit t) :
+    orbitPoint 𝔰.top (P.topFloorEichler hu_dual hu_last B ((t, w), a)) =
+      P.topFloorChart B ((t, w), a) := by
+  have hJ : (hyperbolicGram (FloorPairs 𝔰.top m) (1 : Matrix ι ι A))ᴴ =
+      hyperbolicGram (FloorPairs 𝔰.top m) 1 := by
+    simp [conjTranspose_hyperbolicGram]
+  refine orbitPoint_topEichler hu_dual hu_last ?_
+    (by simpa [P.topFloorChart_apply_z hB_last])
+  rw [topFloorChart, star_mulVec_dotProduct, mulVec_mulVec, mulVec_mulVec, B.gram_floorBasis,
+    form_flatChart hJ ht]
+  simp
+
+/-- Integral chart parameters whose first coordinate is a unit of `P.integers` map under
+`P.topFloorEichler` into the group of integral isometries `unitaryLevel P.integers 1 T.splitGram`.
+-/
+private lemma IntegralPlace.topFloorEichler_mapsTo_unitaryLevel
+    (hT : IsUnimodular P.integers T.splitGram)
+    {u : 𝔰.BesselIndex → A} (hu : u ∈ intVectors P.integers 𝔰.BesselIndex)
+    (hu_dual : star u ᵥ* T.splitGram = Pi.single (𝔰.besselFrame 𝔰.top) 1)
+    (hu_last : u (𝔰.besselFrame 𝔰.top) = 0) {B : HyperbolicBasis ι T m}
+    (hB : IsIntMatrix P.integers B.basisMatrix)
+    (hB_last : B.basisMatrix (inr ()) = Pi.single (inl 1) 1) :
+    (intUnits ×ˢ SetLike.coe (intVectors P.integers _)) ×ˢ
+        {a : skewAdjoint A | a.val ∈ P.integers} ⊆
+      P.topFloorEichler hu_dual hu_last B ⁻¹' unitaryLevel P.integers 1 T.splitGram := by
+  rintro ⟨⟨_, w⟩, a⟩ ⟨⟨⟨ht, t, ht_inv, rfl⟩, hw⟩, ha⟩
+  have hJ : IsIntMatrix P.integers (hyperbolicGram (FloorPairs 𝔰.top m) (1 : Matrix ι ι A)) := by
+    simp [IsIntMatrix, Matrix.one_apply, ite_mem]
+  obtain ⟨-, h_skew, -⟩ := data_normalised (A := A)
+  have hβ : (P.skewUnitMul (T.splitGram (𝔰.besselFrame 𝔰.top) (𝔰.besselFrame 𝔰.top)) : A) ∈
+      P.integers :=
+    mul_mem h_skew (hT.isIntMatrix _ _)
+  have φ_int : P.topFloorChart B ((t, w), a) ∈ intVectors P.integers 𝔰.BesselIndex :=
+    (isIntMatrix_floorBasis hB _).mulVec (flatChart_mem_intVectors hJ hβ ha ht ht_inv hw)
+  exact topEichler_mem_unitaryLevel_one hT hu hu_dual hu_last φ_int ht_inv
+    (P.topFloorChart_apply_z hB_last t w a)
+
 /-- Let the form be unimodular, let `u` be an integral isotropic vector dual to the last frame
 vector z, and let `B` be an integral hyperbolic basis in which the z-coordinate is the coefficient
 at the second vector of the first pair. Then there is a measure `θ` on the group of the top floor
@@ -411,36 +477,10 @@ lemma IntegralPlace.exists_measure_floorGroup_top (hT : IsUnimodular P.integers 
       volume P.intUnits ≤ θ (unitaryLevel P.integers 1 T.splitGram) := by
   -- `θ` is the image of the chart measure under the Eichler maps `Φ p` attached to the points
   -- `φ p` of the quadric through z
-  let J : Matrix (FloorPairs 𝔰.top m ⊕ ι ⊕ FloorPairs 𝔰.top m)
-      (FloorPairs 𝔰.top m ⊕ ι ⊕ FloorPairs 𝔰.top m) A := hyperbolicGram (FloorPairs 𝔰.top m) 1
-  let β : skewAdjoint A :=
-    P.skewUnitMul (T.splitGram (𝔰.besselFrame 𝔰.top) (𝔰.besselFrame 𝔰.top))
-  let φ (p : (A × (FloorPairs 𝔰.top m ⊕ ι ⊕ FloorPairs 𝔰.top m → A)) × skewAdjoint A) :
-      𝔰.BesselIndex → A := B.floorBasis 𝔰.top *ᵥ flatChart J β p
-  let Φ (p : (A × (FloorPairs 𝔰.top m ⊕ ι ⊕ FloorPairs 𝔰.top m → A)) × skewAdjoint A) : T.G :=
-    topEichler hu_dual hu_last (φ p)
-  have φ_last (t : A) (w) (a : skewAdjoint A) : φ ((t, w), a) 𝔰.z = t := by
-    simp [φ, Matrix.mul_apply, mulVec, dotProduct, HyperbolicBasis.floorBasis, inclMatrix,
-      flatChart, Matrix.one_apply, hB_last]
-  have Φ_meas : Measurable Φ := (measurable_topEichler hu_dual hu_last).comp (by fun_prop)
-  have Φ_orbit (t : A) (w) (a : skewAdjoint A) (ht : IsUnit t) :
-      orbitPoint 𝔰.top (Φ ((t, w), a)) = φ ((t, w), a) := by
-    have hJ : Jᴴ = J := by
-      simp [J, conjTranspose_hyperbolicGram]
-    refine orbitPoint_topEichler hu_dual hu_last ?_ (by simpa [φ_last])
-    rw [star_mulVec_dotProduct, mulVec_mulVec, mulVec_mulVec, B.gram_floorBasis,
-      form_flatChart hJ ht]
-    simp [β]
-  -- integral parameters whose first coordinate is a unit of `integers` give integral isometries
-  have Φ_box : (intUnits ×ˢ SetLike.coe (intVectors P.integers _)) ×ˢ
-      {a : skewAdjoint A | a.val ∈ P.integers} ⊆ Φ ⁻¹' unitaryLevel P.integers 1 T.splitGram := by
-    rintro ⟨⟨_, w⟩, a⟩ ⟨⟨⟨ht, t, ht_inv, rfl⟩, hw⟩, ha⟩
-    have hJ : IsIntMatrix P.integers J := by simp [J, IsIntMatrix, Matrix.one_apply, ite_mem]
-    obtain ⟨-, h_skew, -⟩ := data_normalised (A := A)
-    have hβ : (β : A) ∈ P.integers := mul_mem h_skew (hT.isIntMatrix _ _)
-    have φ_int : φ ((t, w), a) ∈ intVectors P.integers 𝔰.BesselIndex :=
-      (isIntMatrix_floorBasis hB _).mulVec (flatChart_mem_intVectors hJ hβ ha ht ht_inv hw)
-    exact topEichler_mem_unitaryLevel_one hT hu hu_dual hu_last φ_int ht_inv (φ_last t w a)
+  let φ := P.topFloorChart B
+  let Φ := P.topFloorEichler hu_dual hu_last B
+  have φ_meas : Measurable φ := by unfold φ topFloorChart; fun_prop
+  have Φ_meas : Measurable Φ := (measurable_topEichler hu_dual hu_last).comp φ_meas
   refine ⟨(volume.prod P.skewMeasure).map Φ, inferInstance, ?_, ?_, ?_⟩
   · refine (ae_map_iff Φ_meas.aemeasurable measurableSet_floorGroup).2 (.of_forall fun p ↦ ?_)
     exact topEichler_mem_floorGroup hu_dual hu_last fun i hi ↦ B.floorBasis_mulVec_eq_zero _ hi
@@ -450,8 +490,9 @@ lemma IntegralPlace.exists_measure_floorGroup_top (hT : IsUnimodular P.integers 
     -- the first coordinate is almost always a unit
     refine map_congr ?_
     filter_upwards [quasiMeasurePreserving_fst.ae (quasiMeasurePreserving_fst.ae ae_isUnit)]
-      with ⟨⟨t, w⟩, a⟩ ht using Φ_orbit t w a ht
-  · grw [← le_map_apply Φ_meas.aemeasurable, ← Φ_box]
+      with ⟨⟨t, w⟩, a⟩ ht using P.orbitPoint_topFloorEichler hu_dual hu_last hB_last t w a ht
+  · grw [← le_map_apply Φ_meas.aemeasurable,
+      ← P.topFloorEichler_mapsTo_unitaryLevel hT hu hu_dual hu_last hB hB_last]
     simp [volume_eq_prod, isOpen_isCompact_volume_intVectors, data_normalised]
 
 

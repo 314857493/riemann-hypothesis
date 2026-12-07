@@ -186,11 +186,10 @@ theorem frameGram_diag_mul {x : T.G} {b : Fin 𝔰.n}
     T.frameGram (x * y : T.G) b b = T.frameGram y b b ∧
       T.frameGram (y * x : T.G) b b = T.frameGram y b b := by
   -- The entry pairs the orbit points of the factors, and both `x` and `x⁻¹` fix the frame vector.
-  have h_one : orbitPoint b (1 : T.G) = Pi.single (𝔰.besselFrame b) 1 :=
-    orbitPoint_eq_iff.2 (one_mulVec _)
   have h_fix {g : T.G} (hg : g ∈ partialUnitriangularGroup (b + 1) ⊓ floorGroup b) :
       orbitPoint b g = orbitPoint b (1 : T.G) := by
-    exact ((mem_partialUnitriangularGroup_succ_iff (b := b) (s := g) hg.2).1 hg.1).trans h_one.symm
+    exact ((mem_partialUnitriangularGroup_succ_iff (b := b) (s := g) hg.2).1 hg.1).trans
+      orbitPoint_one.symm
   have entry (g k : T.G) := frameGram_eq_form_orbitPoint (σ := g) (τ := k) (b := b)
   constructor
   · have hxy := entry x y⁻¹
@@ -598,6 +597,37 @@ lemma PlaceData.integrable_and_integral_succ_eq_mul_floorForm {W : T.G → Eucli
       _ = t * F.floorForm b p q W χ := by
         simp only [h_fubini, formTerm, floorForm, formIntegrand]
 
+/-- At a unit `c : Aˣ`, the floor-`(a + 1)` form with `(p, q)` updated to `c` at `a` factors as
+`F.headDensity a p q` times the cell modulus `P.modulus c ^ (𝔰.k + 1 + 2 * (𝔰.ϱ - (a + 1)))`
+times the integral of `F.partialCorrelationProduct (a + 1)` at `weylElem a p * floorWeyl a c`. -/
+private lemma Gauge.floorForm_succ_update_unit {W : T.G → EuclideanSpace ℂ I} (Γ : Gauge F)
+    (hk : F.IsCut W) (a : Fin 𝔰.ϱ) (c : Aˣ) :
+    F.floorForm (a + 1) (update p a c) (update q a c) W 1 =
+      (F.headDensity a p q * P.modulus (c : A) ^ (𝔰.k + 1 + 2 * (𝔰.ϱ - (a + 1)))).toReal *
+        ∫ z : T.G × T.G, F.partialCorrelationProduct (a + 1) W z.1 (weylRatio a p q)
+          (weylElem a p * floorWeyl a (c : A)) z.2
+          ∂F.groupMeasure.prod
+            ((heisenbergMeasure a ∗ₘ F.floorMeasure a) ∗ₘ F.partialGroupMeasure 0 a) := by
+  -- The Weyl element of floor `a + 1` is `weylElem a p * floorWeyl a c`, the twist `weylRatio` is
+  -- unchanged, and the new factor of `headDensity` gives the cell density.
+  have h_density : F.headDensity (a + 1) (update p a c) (update q a c) =
+      F.headDensity a p q * P.modulus (c : A) ^ (𝔰.k + 1 + 2 * (𝔰.ϱ - (a + 1))) := by
+    simp [headDensity, ← sq, LT.lt.ne, ← rpow_two, -rpow_ofNat, field, prod_range,
+      Fin.prod_univ_castSucc]
+  have h_weyl : (weylElem (a + 1) (update p a c) : T.G) = weylElem a p * floorWeyl a (c : A) := by
+    simp [weylElem_succ, (commute_weylElem _).eq]
+  have h_ratio : (weylRatio (a + 1) (update p a c) (update q a c) : T.G) = weylRatio a p q := by
+    simp [weylRatio, weylElem_succ, mul_assoc]
+  have h_form : F.floorForm (a + 1) (update p a c) (update q a c) W 1 =
+      (F.headDensity (a + 1) (update p a c) (update q a c)).toReal *
+        ∫ z : T.G × T.G, F.partialCorrelationProduct (a + 1) W z.1 (weylRatio a p q)
+          (weylElem a p * floorWeyl a (c : A)) z.2
+          ∂F.groupMeasure.prod (F.partialGroupMeasure 0 (a + 1)) := by
+    simp only [floorForm, ← h_weyl, ← h_ratio, ← partialCorrelationProduct_eq Γ hk]
+  have h_stack : F.partialGroupMeasure 0 (a + 1) =
+      (heisenbergMeasure a ∗ₘ F.floorMeasure a) ∗ₘ F.partialGroupMeasure 0 a := descConv_succ a
+  simp only [h_form, h_density, h_stack]
+
 /-- Descent. Let the place datum F have a gauge, let W be a cut Bessel function, `p q : ℕ → Aˣ`
 sequences of units and a < ϱ. Let the majorant `F.formMajorant a p q W` have a finite integral
 against 𝖬 = `F.groupMeasure`, and let φ be a measurable function on A with |φ| ≤ 1. Then
@@ -626,29 +656,11 @@ theorem Gauge.integral_weight_mul_floorForm_succ {W : T.G → EuclideanSpace ℂ
     (P.measurable_modulus.pow_const _)
   · rintro _ ⟨c, rfl⟩
     simp [Ne.lt_top]
-  · -- At a unit `c` the integrand is the one of `integrable_and_integral_succ_eq_mul_floorForm`:
-    -- the Weyl element of floor `a + 1` is `weylElem a p * floorWeyl a c`, the twist `weylRatio` is
-    -- unchanged, `floorWeyl a c` has Gram entry `c`, and the new factor of `headDensity` gives the
-    -- density `ρ c`.
+  · -- At a unit `c`, `floorForm_succ_update_unit` factors the integrand and `floorWeyl a c` has
+    -- Gram entry `c`.
     rintro _ ⟨c, rfl⟩
-    have h_density : F.headDensity (a + 1) (update p a c) (update q a c) =
-        F.headDensity a p q * P.modulus (c : A) ^ (𝔰.k + 1 + 2 * (𝔰.ϱ - (a + 1))) := by
-      simp [headDensity, ← sq, LT.lt.ne, ← rpow_two, -rpow_ofNat, field, prod_range,
-        Fin.prod_univ_castSucc]
-    have h_weyl : (weylElem (a + 1) (update p a c) : T.G) = weylElem a p * floorWeyl a (c : A) := by
-      simp [weylElem_succ, (commute_weylElem _).eq]
-    have h_ratio : (weylRatio (a + 1) (update p a c) (update q a c) : T.G) = weylRatio a p q := by
-      simp [weylRatio, weylElem_succ, mul_assoc]
-    have h_form : F.floorForm (a + 1) (update p a c) (update q a c) W 1 =
-        (F.headDensity (a + 1) (update p a c) (update q a c)).toReal *
-          ∫ z : T.G × T.G, F.partialCorrelationProduct (a + 1) W z.1 (weylRatio a p q)
-            (weylElem a p * floorWeyl a (c : A)) z.2
-            ∂F.groupMeasure.prod (F.partialGroupMeasure 0 (a + 1)) := by
-      simp only [floorForm, ← h_weyl, ← h_ratio, ← partialCorrelationProduct_eq Γ hk]
-    have h_stack : F.partialGroupMeasure 0 (a + 1) =
-        (heisenbergMeasure a ∗ₘ F.floorMeasure a) ∗ₘ F.partialGroupMeasure 0 a := descConv_succ a
-    simp only [Fin.val_castSucc, unitOrOne_val, h_form, h_density, h_stack, frameGram_floorWeyl,
-      Complex.real_smul]
+    simp only [Fin.val_castSucc, unitOrOne_val, Γ.floorForm_succ_update_unit hk a c,
+      frameGram_floorWeyl, Complex.real_smul]
     ring
 
 /-- Descent for a character: the case φ(c) = ψ(ηc) of

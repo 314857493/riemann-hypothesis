@@ -214,6 +214,7 @@ abbrev localTerms : ℕ∞ := T.placesTerm + T.firstPrimeTerm
 /-- The number `β_T`: the global term of the datum `T` plus all its local terms. -/
 def β : ℕ∞ := T.globalTerm + T.localTerms
 
+/-- For a Selmer datum `T`, the number `T.β = T.globalTerm + T.localTerms` is finite. -/
 lemma β_ne_top : T.β ≠ ⊤ := WithTop.add_ne_top.2 ⟨T.congruenceTerm_ne_top, T.localTerms_ne_top⟩
 
 /-- Invertibility of `T.ζ - 1` in the coefficient ring: since `T.ζ^2 - 1` is a unit,
@@ -262,7 +263,6 @@ lemma length_localCocycles_le_finrank_mul (a : O) (w : placesDividing E ℓ) :
     length O (localCocycles T.ρ T.localRelations (placeOver w.val) (QuotSpan a)) ≤
       finrank O (T.Z w) * length O (QuotSpan a) := by
   have : Module.Finite O (T.Z w) := T.finite_Z w
-  have : Nonempty n := T.nonempty
   refine (length_mono ?_).trans (length_obeying_relationsOn_le (Z := T.Z w))
   -- A local cocycle that obeys `T.localRelations` obeys the relations that hold on `Z_w`.
   rintro _ ⟨z, hz, rfl⟩
@@ -658,10 +658,12 @@ open IsDiscreteValuationRing Module Matrix.Module Submodule
 
 variable {O n : Type} [CommRing O] [Fintype n] [DecidableEq n]
 
+omit [DecidableEq n] in
 /-- Over a discrete valuation ring `O`, the `ε`-torsion of `(O / a) ^ n` has length at most
 `#n · v(ε)`, for the valuation `v` of `O`. -/
 lemma length_torsionBy_pi_quot_le [DVR O] (a ε : O) :
-    length O (torsionBy O (n → QuotSpan a) ε) ≤ Fintype.card n * addVal O ε :=
+    length O (torsionBy O (n → QuotSpan a) ε) ≤ Fintype.card n * addVal O ε := by
+  classical
   calc _ ≤ length O (LinearMap.ker ((ε • 1 : Matrix n n O) • 1 : Module.End O (n → QuotSpan a))) :=
         length_mono fun b hb ↦ by simpa using hb
     _ ≤ addVal O (ε • 1 : Matrix n n O).det := length_ker_le_addVal_det _ a

@@ -136,8 +136,11 @@ lemma coordMatrix_mul_fromBlocks_eq_fromCols (c : Matrix n b (𝔸 E)) (z : Matr
       (D.iAdelic * g.adeleMatrix + D.kAdelic * (cᴴ * stdForm E s * g.adeleMatrix))
     · simp [kAdelic, iAdelic, Space.ratMap, fromCols_map, fromCols_mul_fromBlocks,
         Matrix.mul_assoc, add_comm]
-    · simp [p, G.adeleMatrix, G.ofMatrix, radicalElement, Splitting.levi, ↓mul_fromCols,
-        Matrix.mul_assoc, Matrix.add_mul, Matrix.sub_mul]
+    · conv_rhs =>
+        rw [G.adeleMatrix_mul, mul_fromCols, Matrix.mul_assoc, D.actsOnFrame_levi,
+          ← Matrix.mul_assoc, D.actsOnFrame_radicalElement, Matrix.mul_one, Matrix.mul_assoc,
+          D.levi_mul_iAdelic, ← Matrix.mul_assoc, D.radicalElement_mul_iAdelic, Matrix.add_mul,
+          Matrix.mul_assoc]
   rw [coordMatrix, Matrix.mul_assoc, h_image, ← Matrix.mul_assoc]
   simp [G.adeleMatrix]
 

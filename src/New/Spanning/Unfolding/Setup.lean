@@ -168,6 +168,9 @@ attribute [scoped simp] N_prime levelPrime_prime_and_ne
 lemma thousand_mul_le_k (S : Filling E 𝔰) : 1000 * (2 * 𝔰.ϱ + 2) ≤ 𝔰.k :=
   Nat.le_trans (Nat.mul_le_mul_left 1000 (Nat.le_self_pow (by decide : 9 ≠ 0) _)) S.pow_le_k
 
+/-- 0 < k. -/
+lemma k_pos (S : Filling E 𝔰) : 0 < 𝔰.k := by grind [S.thousand_mul_le_k]
+
 /-- With n = ϱ + 1: 10¹⁰ n⁴ ≤ n⁶, 3 n⁶ + 12 ≤ n⁷ and n⁷ ≤ k. -/
 lemma pow_chain (S : Filling E 𝔰) :
     10 ^ 10 * 𝔰.n ^ 4 ≤ 𝔰.n ^ 6 ∧ 3 * 𝔰.n ^ 6 + 12 ≤ 𝔰.n ^ 7 ∧ 𝔰.n ^ 7 ≤ 𝔰.k := by
@@ -586,6 +589,11 @@ lemma ratToInf_apply (γ : S.G E) (v : InfinitePlace E) (i j : 𝔰.BesselIndex)
   -- The adelic image of γ has the components `Φ v γ` at infinity, by definition.
   S.adelicToInf_apply (S.ratToAdelic γ) v i j
 
+/-- The images of a rational matrix at the infinite places determine it. -/
+lemma ratToInf_injective : Function.Injective S.ratToInf := fun u ↦ by
+  simp [funext_iff, ← SetLike.coe_eq_coe, GeneralLinearGroup.ext_iff,
+    (RingHom.injective _).eq_iff]
+
 /-- The finite adelic image of a rational γ is its matrix conjugated by `latticeBasis` into the
 lattice basis. -/
 lemma coe_ratToFin (γ : S.G E) :
@@ -669,9 +677,8 @@ lemma exists_cutoff_classUnipotent :
   intro Γ
   have h_disc : DiscreteTopology Γ := S.discreteTopology_map_ratToInf K
   -- An entry of `u` is determined by its image under an embedding, so `K` maps injectively.
-  have h_inj : Function.Injective (S.ratToInf.domRestrict (S.classUnipotent c)) := fun u ↦ by
-    simp [funext_iff, ← SetLike.coe_eq_coe, GeneralLinearGroup.ext_iff,
-      (RingHom.injective _).eq_iff]
+  have h_inj : Function.Injective (S.ratToInf.domRestrict (S.classUnipotent c)) :=
+    S.ratToInf_injective.comp Subtype.val_injective
   -- Take a cutoff `β` of `Γ` for the counting measure; `K` maps bijectively onto `Γ`.
   obtain ⟨β, hβ_meas, hβ_int⟩ := (hasCutoff_count (Γ := Γ)).out
   refine ⟨β, hβ_meas, fun y ↦ ?_, h_disc, hβ_meas, hβ_int⟩

@@ -256,6 +256,63 @@ lemma hasNoSmallRelations_of_rapid_decrease {N : ℕ} {κ : ℕ → ℕ}
     _ ≤ y i / (N + 1) ^ 2 :=
       Nat.div_le_div_right (single_le_sum (f := fun h ↦ κ h + 1) (by simp) (by grind))
 
+/-- The triangular evaluation matrix `y (⟨τ, i⟩, j) = v i` for `j ≤ i` and `0` otherwise. -/
+private abbrev triangularEvalPoint {Φ : Type} {N : ℕ} (v : Fin N → k)
+    (x : (Σ _ : Φ, Fin N) × ℕ) : k :=
+  if x.2 ≤ x.1.2 then v x.1.2 else 0
+
+/-- The rapidly decreasing column multiplicities `(N + 1) ^ (4 * (N - h))` shifted by `d τ` in
+height `1`. -/
+private abbrev shiftedRapidWeight {Φ : Type} (N : ℕ) (d : Φ → ℕ) (τ : Φ) (h : ℕ) : ℕ :=
+  (N + 1) ^ (4 * (N - h)) + if h = 1 then d τ else 0
+
+/-- Evaluate a polynomial `F` along the continuous matrix family `z` at `triangularEvalPoint v`. -/
+private def nablaEvalMap {N : ℕ} {Φ : Type} (z : C(X, Φ → GL (Fin N) k))
+    (v : Fin N → k) (F : MatrixPoly (Σ _ : Φ, Fin N) k) : C(X, k) :=
+  ⟨fun γ ↦ (rowSubst (fun τ ↦ (z γ τ).val) F).eval (triangularEvalPoint v), by
+    simp only [rowSubst, map_aeval, algebraMap_eq, map_sum, smul_eval, eval_X, coe_eval₂Hom,
+      eval₂_eq]
+    fun_prop⟩
+
+/-- The `k`-subspace of `C(X, k)` spanned by the evaluations `nablaEvalMap z v F` of semi-invariant
+polynomials `F` of weights `shiftedRapidWeight N d`. -/
+private abbrev nablaEvalSpan {N : ℕ} {Φ : Type} [Fintype Φ] (z : C(X, Φ → GL (Fin N) k))
+    (v : Fin N → k) : Submodule k C(X, k) :=
+  span k {nablaEvalMap z v F |
+    (d) (F ∈ nabla k Sigma.fst (diagramWeight (fun _ ↦ N + 1) (shiftedRapidWeight N d)))}
+
+omit [CompactSpace X] in
+/-- The left-order multipliers of `nablaEvalSpan z v` contain the first-column coordinate functions,
+and therefore separate the fibres of `z` when `z` has entries in `L` and `v` is linearly
+independent over `L`. -/
+private lemma eq_of_forall_mem_leftOrder_eq {l N : ℕ} {Φ : Type} [Fact l.Prime] [Algebra ℚ_[l] k]
+    [Fintype Φ] (z : C(X, Φ → GL (Fin N) k)) (L : IntermediateField ℚ_[l] k)
+    (hL : ∀ (γ : X) (τ : Φ) (i j : Fin N), z γ τ i j ∈ L)
+    {v : Fin N → k} (hv : LinearIndependent L v) {γ δ : X}
+    (h : ∀ u ∈ (nablaEvalSpan z v).leftOrder, u δ = u γ) : z δ = z γ := by
+  let : DecidableEq Φ := Classical.decEq Φ
+  -- Multiplying by a variable of the first column raises `d τ` by one.
+  have h_mul (τ : Φ) (a : Fin N) :
+      nablaEvalMap z v (.X (⟨τ, a⟩, 0)) ∈ (nablaEvalSpan z v).leftOrder := by
+    refine mem_leftOrder_iff.2 (mem_div_iff_forall_mul_mem.1 ?_)
+    refine mapsTo_span (f := .mulLeft ..) ?_
+    rintro _ ⟨d, F, hF, rfl⟩
+    refine ⟨d + Pi.single τ 1, minor k ![⟨τ, a⟩] * F, ?_, ext (by simp [nablaEvalMap, minor])⟩
+    -- the minor adds one box in column `τ` of height one, which is `κ (d + Pi.single τ 1)`
+    have h_weight : diagramWeight (fun _ ↦ N + 1) (shiftedRapidWeight N (d + Pi.single τ 1)) =
+        (∑ i ∈ range 1, Finsupp.single ((![⟨τ, a⟩] 0 : Σ _ : Φ, Fin N).fst, i) 1) +
+          diagramWeight (fun _ ↦ N + 1) (shiftedRapidWeight N d) := by
+      ext ⟨σ, i⟩
+      simp [diagramWeight_apply, shiftedRapidWeight, Pi.single_apply, sum_add_distrib]
+      grind [a.isLt]
+    rw [h_weight]
+    exact SetLike.mul_mem_graded (minor_mem_nabla (Fin.forall_fin_one.2 rfl)) hF
+  -- That multiplier is `∑ b, z γ τ a b * v b` at `γ`, and `v` is independent over `L`.
+  ext τ a b
+  have h_sum_L : ∑ b, (⟨_, hL δ τ a b⟩ : L) • v b = ∑ b, (⟨_, hL γ τ a b⟩ : L) • v b := by
+    simpa [nablaEvalMap, rowSubst, triangularEvalPoint, Algebra.smul_def] using h _ (h_mul τ a)
+  exact Subtype.mk.inj (linearIndependent_iffₛ.mp hv _ _ h_sum_L b)
+
 /-- Let `k` be an ultrametric normed field over `ℚ_[l]`, `X` compact, `z` a continuous family over
 a finite set `Φ` of invertible `N × N` matrices with entries in an intermediate field `L`, and
 `v : Fin N → k` linearly independent over `L`. Put `y (⟨τ, i⟩, j) = v i` for `j ≤ i` and `0`
@@ -264,7 +321,7 @@ continuous `φ : X → k` factoring through `z` lies in the uniform closure (`Ne
 the evaluations `γ ↦ (rowSubst (z γ) F).eval y` for semi-invariant polynomials
 `F ∈ nabla k Sigma.fst (diagramWeight (fun _ ↦ N + 1) (κ d))`. -/
 private lemma mem_uniformClosure_nablaEval {l N : ℕ} {Φ : Type} [Fact l.Prime] [Algebra ℚ_[l] k]
-    [Fintype Φ] [DecidableEq Φ] (z : C(X, Φ → GL (Fin N) k)) (L : IntermediateField ℚ_[l] k)
+    [Fintype Φ] (z : C(X, Φ → GL (Fin N) k)) (L : IntermediateField ℚ_[l] k)
     (hL : ∀ (γ : X) (τ : Φ) (i j : Fin N), z γ τ i j ∈ L) {φ : X → k} (hφ : Continuous φ)
     (h_factors : φ.FactorsThrough z) {v : Fin N → k} (hv : LinearIndependent L v) :
     φ ∈ uniformClosure
@@ -274,54 +331,28 @@ private lemma mem_uniformClosure_nablaEval {l N : ℕ} {Φ : Type} [Fact l.Prime
             (fun τ h ↦ (N + 1) ^ (4 * (N - h)) + if h = 1 then d τ else 0)) ∧
         ψ = fun γ : X ↦ (rowSubst (fun τ ↦ (z γ τ).val) F).eval
           (fun x ↦ if x.2 ≤ x.1.2 then v x.1.2 else 0)} := by
-  -- Evaluate semi-invariant polynomials `F` at `z γ * y` for the fixed triangular `y`. The
-  -- functions so obtained from the weights `κ d` span a space `S`. The first-column entries
-  -- multiply `S` into itself and determine `z γ`, so the ultrametric Stone–Weierstrass theorem
+  -- Evaluate semi-invariant polynomials `F` at `z γ * y` for the fixed triangular `y`. By
+  -- `eq_of_forall_mem_leftOrder_eq` the multipliers of `nablaEvalSpan z v` determine `z γ`, so the
+  -- ultrametric Stone–Weierstrass theorem
   -- `ContinuousMap.exists_mem_norm_sub_le_of_eq_on_multiplier_fibers` applies.
-  let y (x : (Σ _ : Φ, Fin N) × ℕ) : k := if x.2 ≤ x.1.2 then v x.1.2 else 0
-  let κ (d : Φ → ℕ) (τ : Φ) (h : ℕ) : ℕ := (N + 1) ^ (4 * (N - h)) + if h = 1 then d τ else 0
-  let E (F : MatrixPoly (Σ _ : Φ, Fin N) k) : C(X, k) :=
-    ⟨fun γ ↦ (rowSubst (fun τ ↦ (z γ τ).val) F).eval y, by
-      simp only [rowSubst, map_aeval, algebraMap_eq, map_sum, smul_eval, eval_X, coe_eval₂Hom,
-        eval₂_eq]
-      fun_prop⟩
-  let S : Submodule k C(X, k) :=
-    span k {E F | (d) (F ∈ nabla k Sigma.fst (diagramWeight (fun _ ↦ N + 1) (κ d)))}
-  -- Multiplying by a variable of the first column raises `d τ` by one.
-  have h_mul (τ : Φ) (a : Fin N) : E (.X (⟨τ, a⟩, 0)) ∈ S.leftOrder := by
-    refine mem_leftOrder_iff.2 (mem_div_iff_forall_mul_mem.1 ?_)
-    refine mapsTo_span (f := .mulLeft ..) ?_
-    rintro _ ⟨d, F, hF, rfl⟩
-    refine ⟨d + Pi.single τ 1, minor k ![⟨τ, a⟩] * F, ?_, ext (by simp [E, minor])⟩
-    -- the minor adds one box in column `τ` of height one, which is `κ (d + Pi.single τ 1)`
-    have h_weight : diagramWeight (fun _ ↦ N + 1) (κ (d + Pi.single τ 1)) =
-        (∑ i ∈ range 1, Finsupp.single ((![⟨τ, a⟩] 0 : Σ _ : Φ, Fin N).fst, i) 1) +
-          diagramWeight (fun _ ↦ N + 1) (κ d) := by
-      ext ⟨σ, i⟩
-      simp [diagramWeight_apply, κ, Pi.single_apply, sum_add_distrib]
-      grind [a.isLt]
-    rw [h_weight]
-    exact SetLike.mul_mem_graded (minor_mem_nabla (Fin.forall_fin_one.2 rfl)) hF
-  -- That multiplier is `∑ b, z γ τ a b * v b` at `γ`, and `v` is independent over `L`.
-  have z_eq (γ δ : X) (h : ∀ u ∈ S.leftOrder, u δ = u γ) : z δ = z γ := by
-    ext τ a b
-    -- the multiplier of `h_mul τ a` takes the value `∑ b, z γ τ a b * v b` at `γ`
-    have h_sum_L : ∑ b, (⟨_, hL δ τ a b⟩ : L) • v b = ∑ b, (⟨_, hL γ τ a b⟩ : L) • v b := by
-      simpa [E, rowSubst, y, Algebra.smul_def] using h _ (h_mul τ a)
-    exact Subtype.mk.inj (linearIndependent_iffₛ.mp hv _ _ h_sum_L b)
   -- The product `w` of leading minors does not vanish at `y`. Translating it by `(z γ)⁻¹` and
-  -- scaling gives an element of `S` equal to `φ` on the fibre of `z` through `γ`.
-  let w : MatrixPoly (Σ _ : Φ, Fin N) k :=
-    ∏ τ, tableauPoly (N := N + 1) (k := κ 0 τ) k (Sigma.mk τ) fun h _ ↦ Fin.castLE h.is_le
-  have w_ne : w.eval y ≠ 0 := by
-    simp [w, y, tableauPoly, prod_eq_zero_iff, BlockTriangular, hv.ne_zero,
+  -- scaling gives an element of `nablaEvalSpan z v` equal to `φ` on the fibre of `z` through `γ`.
+  let w : MatrixPoly (Σ _ : Φ, Fin N) k := ∏ τ, tableauPoly (N := N + 1)
+    (k := shiftedRapidWeight N 0 τ) k (Sigma.mk τ) fun h _ ↦ Fin.castLE h.is_le
+  have w_ne : w.eval (triangularEvalPoint v) ≠ 0 := by
+    simp [w, triangularEvalPoint, tableauPoly, prod_eq_zero_iff, BlockTriangular, hv.ne_zero,
       det_of_isLowerTriangular, minor, RingHom.map_det]
-  have h_local (γ : X) : ∃ b ∈ S, ∀ δ : X, (∀ u ∈ S.leftOrder, u δ = u γ) → φ δ = b δ := by
-    refine ⟨E ((φ γ / w.eval y) • rowSubst (fun τ ↦ (z γ τ).val⁻¹) w), subset_span
+  have h_local (γ : X) :
+      ∃ b ∈ nablaEvalSpan z v, ∀ δ : X, (∀ u ∈ (nablaEvalSpan z v).leftOrder, u δ = u γ) →
+        φ δ = b δ := by
+    refine ⟨nablaEvalMap z v ((φ γ / w.eval (triangularEvalPoint v)) •
+      rowSubst (fun τ ↦ (z γ τ).val⁻¹) w), subset_span
       ⟨0, _, smul_mem _ _ (rowSubst_mem_nabla _ prod_tableauPoly_mem_nabla), rfl⟩, fun δ h ↦ ?_⟩
-    simp [E, z_eq γ δ h, h_factors (z_eq γ δ h), rowSubst_rowSubst, w_ne]
+    have hz : z δ = z γ := eq_of_forall_mem_leftOrder_eq z L hL hv h
+    simp [nablaEvalMap, hz, h_factors hz, rowSubst_rowSubst, w_ne]
   refine mem_uniformClosure.2 fun ε hε ↦ ?_
-  obtain ⟨g, hg, h_near⟩ := exists_mem_norm_sub_le_of_eq_on_multiplier_fibers S ⟨φ, hφ⟩ h_local hε
+  obtain ⟨g, hg, h_near⟩ :=
+    exists_mem_norm_sub_le_of_eq_on_multiplier_fibers (nablaEvalSpan z v) ⟨φ, hφ⟩ h_local hε
   refine ⟨g, mapsTo_span (f := coeFnLinearMap k) ?_ hg, (norm_le _ hε.le).mp h_near⟩
   rintro _ ⟨d, F, hF, rfl⟩
   exact ⟨d, F, hF, rfl⟩

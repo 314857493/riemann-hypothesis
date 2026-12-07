@@ -8,6 +8,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
+import TauCeti.Algebra.Polynomial.Star
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
 public import TauCeti.LinearAlgebra.Charpoly.CoprimeFactor
 import TauCeti.LinearAlgebra.Matrix.Polynomial
@@ -110,11 +111,7 @@ variable {R S n m : Type*} [CommRing R] [CommRing S] [Fintype n] [DecidableEq n]
 `star x` of the polynomial obtained from `q` by applying the star of `R` to its coefficients. -/
 lemma star_aeval {A : Type*} [StarRing R] [Semiring A] [StarRing A] [Algebra R A] [StarModule R A]
     (x : A) (q : R[X]) : star (aeval x q) = aeval (star x) (q.map (starRingEnd R)) := by
-  induction q using Polynomial.induction_on' with
-  | add p q hp hq => simp [hp, hq]
-  | monomial i a =>
-    simp only [Polynomial.map_monomial, aeval_monomial, ← Algebra.smul_def, star_smul, star_pow,
-      starRingEnd_apply]
+  exact Polynomial.star_aeval q x
 
 /-- Applying the ring map `ψ` to the entries of `z(Y)` gives the value at the matrix `Y.map ψ` of
 the polynomial `z.map ψ`. -/
