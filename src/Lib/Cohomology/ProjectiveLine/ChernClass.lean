@@ -143,6 +143,8 @@ lemma compatibleRootsOfUnity_ofAdd_one :
     (compatibleRootsOfUnity (A := A) (ℓ := ℓ)).val (Multiplicative.ofAdd 1) = 1 :=
   compatibleRootsOfUnity.property.left
 
+/-- Ensures that `compatibleRootsOfUnity` at `1 / ℓ` is a primitive `ℓ`-th root of
+unity over `A`. -/
 lemma isRoot_cyclotomic_compatibleRootsOfUnity :
     (cyclotomic ℓ A).IsRoot
       ((compatibleRootsOfUnity (A := A) (ℓ := ℓ)).val (Multiplicative.ofAdd (1 / ℓ))) :=
