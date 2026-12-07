@@ -121,6 +121,8 @@ lemma idelesUnitOff_empty : idelesUnitOff ∅ = (Ô K).units := by
     rw [h_eq, map_inv₀, inv_le_one₀ ((Valuation.pos_iff _).2 h_ne)] at h_le
     exact le_antisymm (h w) h_le
 
+/-- Openness of `idelesUnitOff S` (from `isOpen_sIntegralUnits`), used in
+`continuous_ideleAbs`, `eventually_artinAt_eq_one`, and `isClosed_range_artinMap`. -/
 lemma isOpen_idelesUnitOff : (idelesUnitOff S).IsOpen := by
   -- It contains the open subgroup `idelesUnitOff ∅`, the units of `Ô K`.
   have h_le : idelesUnitOff ∅ ≤ idelesUnitOff S := biInf_mono fun v _ ↦ Set.notMem_empty v
