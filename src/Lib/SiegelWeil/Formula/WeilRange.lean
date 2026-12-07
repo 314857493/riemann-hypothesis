@@ -321,6 +321,55 @@ lemma lagrangian_isometrySplitting_comp_eq (L : Lagrangian S) {γ δ : U S.J} {y
   exact forall_colSpan_dot_eq_zero_iff.2 h_dot
 
 open Pointwise in
+/-- Counting Lagrangians on the fibres of the torus exponents `t : Lagrangian S → p → ℕ`. Given
+compact sets `N`, `Ω` and `K` such that each Lagrangian `L` is carried by `δ L` from `P` (`lag_eq`),
+with `(ν L, κ L) ∈ Ω`, `b L + dyadicDiag (t L) * ν L * (dyadicDiag (t L))ᴴ ∈ N`, and
+`P.radicalElement 0 (b L) * P.levi (dyadicDiag (t L), 1) * S.ratEmbed (δ L)⁻¹ ∈ K`, there exist
+`C ≠ ∞` and `F : ℕ` bounding the cardinality of each fibre `t ⁻¹' {x}` by
+`C * (2 ^ Core.numInfPlaces E) ^ (∑ i, ∑ j, (x i + x j : ℤ).toNat) * F`. -/
+private lemma exists_lagrangian_fibre_encard_le
+    {N : Set (Matrix p p (𝔸 E))} {Ω : Set (Matrix p p (𝔸 E) × G E s)} {K : Set (G E s)}
+    (hN : IsCompact N) (hΩ : IsCompact Ω) (hK : IsCompact K)
+    {t : Lagrangian S → p → ℕ} {δ : Lagrangian S → U S.J} {b : Lagrangian S → Matrix p p E}
+    {ν : Lagrangian S → Matrix p p (𝔸 E)} {κ : Lagrangian S → G E s}
+    (hκ : ∀ L, (ν L, κ L) ∈ Ω)
+    (b_mem : ∀ L, (b L).map toAdele + (dyadicDiag fun i ↦ (t L i : ℤ)).val * ν L *
+      (dyadicDiag fun i ↦ (t L i : ℤ)).valᴴ ∈ N)
+    (h_inK : ∀ L,
+      P.radicalElement 0 ((b L).map toAdele) * P.levi (dyadicDiag fun i ↦ (t L i : ℤ), 1) *
+        S.ratEmbed (δ L)⁻¹ ∈ K)
+    (lag_eq : ∀ L, CompleteSplitting.lagrangian ((isometrySplitting (δ L)).comp P) = L) :
+    ∃ (C : ℝ≥0∞) (F : ℕ), C ≠ ∞ ∧ ∀ x : p → ℕ,
+      ((t ⁻¹' {x}).encard : ℝ≥0∞) ≤
+        C * .ofReal ((2 ^ Core.numInfPlaces E) ^ ∑ i : p, ∑ j : p, (x i + x j : ℤ).toNat) * F := by
+  -- Bounds on rational points of `K⁻¹ * K` and on rational hermitian matrices in a scaled compact
+  -- set.
+  obtain ⟨F, hF⟩ : ∃ F : ℕ, (S.ratEmbed ⁻¹' (K⁻¹ * K)).encard = F :=
+    (tendsto_cofinite_cocompact_iff.1 (tendsto_coe_cofinite_of_isDiscrete S.ratEmbed_injective
+      ⟨S.discreteTopology_Gamma⟩) _ (hK.inv.mul hK)).exists_encard_eq_coe
+  obtain ⟨C, hC, herm_le⟩ := encard_hermitian_le <|
+    ((isCompact_closedBall_prod_integral (E := E)).matrix.prod (hN.prod hΩ)).image_of_continuous
+    fun (a, u, v, _) ↦ a * (u + uᴴ) * aᴴ - (v + vᴴ)
+  let diagT (L : Lagrangian S) : GL p (𝔸 E) := dyadicDiag fun i ↦ t L i
+  let InK (L : Lagrangian S) (ρ : U S.J) : Prop :=
+    P.radicalElement 0 ((b L).map toAdele) * P.levi (diagT L, 1) * S.ratEmbed ρ⁻¹ ∈ K
+  -- Counting: on a fibre of `t`, `InK L` depends only on `b L + (b L)ᴴ`, so `L` is determined by
+  -- that hermitian matrix and the rational point `epsilon (InK L) * (δ L)⁻¹` of `K⁻¹ * K`.
+  refine ⟨C, F, hC, fun x ↦ ?_⟩
+  refine (mul_le_mul_left (herm_le fun i ↦ x i) F).trans' ?_
+  rw_mod_cast [← hF, ← encard_prod]
+  refine encard_le_encard_of_injOn
+    (f := fun L ↦ (b L + (b L)ᴴ, Classical.epsilon (InK L) * (δ L)⁻¹))
+    (fun L hL ↦ ⟨⟨by simp [add_comm], ?_⟩, ?_⟩) fun L hL M hM ↦ ?_
+  · refine ⟨(_, _, _), ⟨dyadicDiag_inv_mem x, b_mem L, hκ L⟩, ?_⟩
+    ext <;> simp [hL.symm, ← map_inv, add_sub_add_comm, mul_add, twoAtInfinity, field,
+      dyadicDiag, _root_.zpow_add]
+  · exact ⟨_, inv_mem_inv.2 (Classical.epsilon_spec (p := InK L) ⟨_, h_inK L⟩), _, h_inK L,
+      by simp [diagT, mul_assoc]⟩
+  · simp +contextual [InK, diagT, radicalElement, ← Matrix.map_add, hL.trans hM.symm,
+      ← (lag_eq L).congr (lag_eq M)]
+
+open Pointwise in
 /-- Let `P` be a complete splitting of `S` into `p` hyperbolic planes and let `T` have rank greater
 than `2 p`. There is a summable function `c` on the Lagrangians `L` of `S` such that, for every
 `x : p → ℕ`, the operator norm of `Lagrangian.zeroTerm T L` composed with `normalisedTorus T P x` is
@@ -363,15 +412,8 @@ lemma exists_summable_zeroTerm_bound (hm : 2 * Fintype.card p < Fintype.card m) 
   let K : Set (G E s) :=
     P.radicalElement 0 '' N * (fun q ↦ (P.levi (dyadicDiag d, 1))⁻¹ * q.2) '' Ω
   have hK : IsCompact K := (hN.image_of_continuous _).mul (hΩ.image_of_continuous _)
-  -- Three uniform bounds: on the operators attached to points of `K`, on rational points of
-  -- `K⁻¹ * K`, and on rational hermitian matrices in a scaled compact set.
+  -- A uniform bound on the operators attached to points of `K`.
   obtain ⟨R, hR⟩ := exists_zeroTerm_normalisedTorus_le T P P P.kCoord (by simp) hK
-  obtain ⟨F, hF⟩ : ∃ F : ℕ, (S.ratEmbed ⁻¹' (K⁻¹ * K)).encard = F :=
-    (tendsto_cofinite_cocompact_iff.1 (tendsto_coe_cofinite_of_isDiscrete S.ratEmbed_injective
-      ⟨S.discreteTopology_Gamma⟩) _ (hK.inv.mul hK)).exists_encard_eq_coe
-  obtain ⟨C, hC, herm_le⟩ := encard_hermitian_le <|
-    ((isCompact_closedBall_prod_integral (E := E)).matrix.prod (hN.prod hΩ)).image_of_continuous
-    fun (a, u, v, _) ↦ a * (u + uᴴ) * aᴴ - (v + vᴴ)
   -- Restate `hy` with matrices over `E`.
   replace hy (L : Lagrangian S) :
       (γ L).val.val * P.k = (δ L).val.val * (P.k * (y L).val) := by
@@ -379,34 +421,18 @@ lemma exists_summable_zeroTerm_bound (hm : 2 * Fintype.card p < Fintype.card m) 
       inv_mul_eq_iff_eq_mul_of_invertible,
       (map_injective (toAdele (E := E)).injective).eq_iff, Matrix.mul_assoc,
       ↓ ← Matrix.map_mul] using hy L
-  -- The unipotent of a rational `b L` moves `P.levi (dyadicDiag (t L), 1) * (δ L)⁻¹` into `K`;
-  -- `InK L ρ` says this with `ρ` for `δ L`.
+  -- The unipotent of a rational `b L` moves `P.levi (dyadicDiag (t L), 1) * (δ L)⁻¹` into `K`.
   let diagT (L : Lagrangian S) : GL p (𝔸 E) := dyadicDiag fun i ↦ t L i
   choose b b_mem using fun L ↦ hN_cover ((diagT L).val * ν L * (diagT L).valᴴ)
-  let InK (L : Lagrangian S) (ρ : U S.J) : Prop :=
-    P.radicalElement 0 ((b L).map toAdele) * P.levi (diagT L, 1) * S.ratEmbed ρ⁻¹ ∈ K
-  have h_inK (L : Lagrangian S) : InK L (δ L) :=
+  have h_inK (L : Lagrangian S) :
+      P.radicalElement 0 ((b L).map toAdele) * P.levi (diagT L, 1) * S.ratEmbed (δ L)⁻¹ ∈ K :=
     ⟨_, ⟨_, b_mem L, rfl⟩, _, ⟨_, hκ L, rfl⟩, by simp [diagT, ← inl_apply, -coe_diagGL,
       ↓ ← radicalElement_zero_mul, dyadicDiag, mul_assoc, _root_.zpow_add, ↓ ← Pi.mul_def]⟩
   have lag_eq (L : Lagrangian S) :
       CompleteSplitting.lagrangian ((isometrySplitting (δ L)).comp P) = L :=
     lagrangian_isometrySplitting_comp_eq P L (hγ L) (hy L)
-  -- Counting: on a fibre of `t`, `InK L` depends only on `b L + (b L)ᴴ`, so `L` is determined by
-  -- that hermitian matrix and the rational point `epsilon (InK L) * (δ L)⁻¹` of `K⁻¹ * K`.
-  have fibre_le (x : p → ℕ) : ((t ⁻¹' {x}).encard : ℝ≥0∞) ≤
-      C * .ofReal ((2 ^ Core.numInfPlaces E) ^ ∑ i : p, ∑ j : p, (x i + x j : ℤ).toNat) * F := by
-    refine (mul_le_mul_left (herm_le fun i ↦ x i) F).trans' ?_
-    rw_mod_cast [← hF, ← encard_prod]
-    refine encard_le_encard_of_injOn
-      (f := fun L ↦ (b L + (b L)ᴴ, Classical.epsilon (InK L) * (δ L)⁻¹))
-      (fun L hL ↦ ⟨⟨by simp [add_comm], ?_⟩, ?_⟩) fun L hL M hM ↦ ?_
-    · refine ⟨(_, _, _), ⟨dyadicDiag_inv_mem x, b_mem L, hκ L⟩, ?_⟩
-      ext <;> simp [diagT, hL.symm, ← map_inv, add_sub_add_comm, mul_add, twoAtInfinity, field,
-        dyadicDiag, _root_.zpow_add]
-    · exact ⟨_, inv_mem_inv.2 (Classical.epsilon_spec ⟨_, h_inK L⟩), _, h_inK L,
-        by simp [mul_assoc]⟩
-    · simp +contextual [InK, diagT, radicalElement, ← Matrix.map_add, hL.trans hM.symm,
-        ← (lag_eq L).congr (lag_eq M)]
+  obtain ⟨C, F, hC, fibre_le⟩ :=
+    exists_lagrangian_fibre_encard_le P hN hΩ hK hκ b_mem h_inK lag_eq
   let bound (L : Lagrangian S) : ℝ≥0∞ :=
     R / ((2 ^ Core.numInfPlaces E) ^ ∑ i : p, t L i) ^ card m
   have h_finite : ∑' L : Lagrangian S, bound L < ∞ :=
