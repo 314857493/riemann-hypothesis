@@ -906,7 +906,7 @@ def productDatum {a : Type}
 
 /-- `FixesColsOff e A` holds iff every column of `A` outside the range of `e` agrees with the
 corresponding column of the identity matrix. -/
-private lemma fixesColsOff_iff {R r N : Type} [CommRing R] [Fintype r] [DecidableEq r]
+private lemma fixesColsOff_iff {R r N : Type} [CommRing R] [Fintype r]
     [Fintype N] [DecidableEq N] {e : r ↪ N} {A : Matrix N N R} :
     FixesColsOff e A ↔ ∀ a b : N, b ∉ Set.range e → A a b = (1 : Matrix N N R) a b := by
   let P : Matrix N N R := 1 - inclMatrix R e * (inclMatrix R e)ᵀ

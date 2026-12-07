@@ -183,6 +183,47 @@ lemma ratToInf_weylElem_mul {σ : S.G E} {p : ℕ → Eˣ} (v : InfinitePlace E)
       weylElem 𝔰.ϱ (fun i : ℕ ↦ unitOrOne (S.frameScaleSq v i * Φ v (p i))) * S.ratToInf σ v := by
   rw [map_mul, Pi.mul_apply, ratToInf_weylElem]
 
+/-- Extending `y - 1` by zero off `T` lifts a local unitary matrix `y` to a finite adelic element
+of `S.GFin`. -/
+private lemma unitsMapNonUnital_mem_GFin
+    (φ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (LocProd T) →ₙ+*
+      Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E))
+    (hφ : ∀ (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (LocProd T)) (i j : 𝔰.BesselIndex),
+      φ M i j = adeleOfLocal T (M i j))
+    (y : U (S.latticeMiddle (LocProd T)).splitGram) :
+    unitsMapNonUnital φ y ∈ S.GFin := by
+  let J : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E) := (S.latticeMiddle (𝔸f E)).splitGram
+  have h_left (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (LocProd T)) :
+      φ (J.map (evalPlaces T) * M) = J * φ M := by
+    ext i j : 1
+    simp only [hφ, Matrix.mul_apply, _root_.map_sum, Matrix.map_apply,
+      adeleOfLocal_evalPlaces_mul]
+  have h_right (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (LocProd T)) :
+      φ (M * J.map (evalPlaces T)) = φ M * J := by
+    ext i j : 1
+    simp only [hφ, Matrix.mul_apply, _root_.map_sum, Matrix.map_apply, mul_comm (M _ _),
+      mul_comm (adeleOfLocal T _), adeleOfLocal_evalPlaces_mul]
+  have h_star (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (LocProd T)) : φ Mᴴ = (φ M)ᴴ := by
+    ext i j : 1
+    simp only [hφ, conjTranspose_apply, adeleOfLocal_star]
+  -- For `y = 1 + z` the condition on `y` reads `zᴴ J z + zᴴ J + J z = 0`; apply `φ` to it.
+  obtain ⟨z, hz⟩ : ∃ z : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (LocProd T), 1 + z = y.val.val :=
+    add_left_surjective 1 y.val.val
+  have hy : (1 + z)ᴴ * J.map (evalPlaces T) * (1 + z) = J.map (evalPlaces T) := by
+    rw [hz, S.map_splitGram_latticeMiddle (evalPlaces T)]
+    exact mem_unitaryGroupOf_iff.1 y.prop
+  have h_zero : zᴴ * (J.map (evalPlaces T) * z) + zᴴ * J.map (evalPlaces T) +
+      J.map (evalPlaces T) * z = 0 := by
+    rw [conjTranspose_add, conjTranspose_one] at hy
+    linear_combination (norm := noncomm_ring) hy
+  have h_map : (φ z)ᴴ * (J * φ z) + (φ z)ᴴ * J + J * φ z = 0 := by
+    rw [← h_star, ← h_left, ← h_right, ← map_mul, ← map_add, ← map_add, h_zero, map_zero]
+  have hfy : (unitsMapNonUnital φ y).val = 1 + φ z := by simp [← hz]
+  rw [mem_unitaryGroupOf_iff]
+  change (unitsMapNonUnital φ y).valᴴ * J * (unitsMapNonUnital φ y).val = J
+  rw [hfy, conjTranspose_add, conjTranspose_one]
+  linear_combination (norm := noncomm_ring) h_map
+
 /-- Every element `y` of the unitary group over the completions at `T` is the projection of a finite
 adelic element `x` that is integral off `T`. Moreover, `x` lies in the unipotent group
 `New.Shape.Form.besselU` if `y` does. It lies in `New.Shape.Form.besselH` if `y` does. -/
@@ -198,44 +239,11 @@ theorem exists_isIntegralOff_toPlaces_eq (y : U (S.latticeMiddle (LocProd T)).sp
       map_mul' := by simp
       map_zero' := by simp
       map_add' := Matrix.map_add _ (map_add _) }
-  have hφ (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (LocProd T)) (i j : 𝔰.BesselIndex) :
-      φ M i j = adeleOfLocal T (M i j) := rfl
   let f : GL 𝔰.BesselIndex (LocProd T) →* GL 𝔰.BesselIndex (𝔸f E) := unitsMapNonUnital φ
   have hf (g : GL 𝔰.BesselIndex (LocProd T)) (i j : 𝔰.BesselIndex) :
       (f g).val i j = (1 : Matrix _ _ (𝔸f E)) i j +
         adeleOfLocal T (g.val i j - (1 : Matrix _ _ (LocProd T)) i j) := rfl
-  have h_unitary : f y ∈ S.GFin := by
-    let J : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E) := (S.latticeMiddle (𝔸f E)).splitGram
-    have h_left (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (LocProd T)) :
-        φ (J.map (evalPlaces T) * M) = J * φ M := by
-      ext i j : 1
-      simp only [hφ, Matrix.mul_apply, _root_.map_sum, Matrix.map_apply,
-        adeleOfLocal_evalPlaces_mul]
-    have h_right (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (LocProd T)) :
-        φ (M * J.map (evalPlaces T)) = φ M * J := by
-      ext i j : 1
-      simp only [hφ, Matrix.mul_apply, _root_.map_sum, Matrix.map_apply, mul_comm (M _ _),
-        mul_comm (adeleOfLocal T _), adeleOfLocal_evalPlaces_mul]
-    have h_star (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (LocProd T)) : φ Mᴴ = (φ M)ᴴ := by
-      ext i j : 1
-      simp only [hφ, conjTranspose_apply, adeleOfLocal_star]
-    -- For `y = 1 + z` the condition on `y` reads `zᴴ J z + zᴴ J + J z = 0`; apply `φ` to it.
-    obtain ⟨z, hz⟩ : ∃ z : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (LocProd T), 1 + z = y.val.val :=
-      add_left_surjective 1 y.val.val
-    have hy : (1 + z)ᴴ * J.map (evalPlaces T) * (1 + z) = J.map (evalPlaces T) := by
-      rw [hz, S.map_splitGram_latticeMiddle (evalPlaces T)]
-      exact mem_unitaryGroupOf_iff.1 y.prop
-    have h_zero : zᴴ * (J.map (evalPlaces T) * z) + zᴴ * J.map (evalPlaces T) +
-        J.map (evalPlaces T) * z = 0 := by
-      rw [conjTranspose_add, conjTranspose_one] at hy
-      linear_combination (norm := noncomm_ring) hy
-    have h_map : (φ z)ᴴ * (J * φ z) + (φ z)ᴴ * J + J * φ z = 0 := by
-      rw [← h_star, ← h_left, ← h_right, ← map_mul, ← map_add, ← map_add, h_zero, map_zero]
-    have hfy : (f y).val = 1 + φ z := by simp [f, ← hz]
-    rw [mem_unitaryGroupOf_iff]
-    change (f y).valᴴ * J * (f y).val = J
-    rw [hfy, conjTranspose_add, conjTranspose_one]
-    linear_combination (norm := noncomm_ring) h_map
+  have h_unitary : f y ∈ S.GFin := unitsMapNonUnital_mem_GFin φ (fun _ _ _ ↦ rfl) y
   have h_int (g : GL 𝔰.BesselIndex (LocProd T)) : IsIntMatrix (integralOff T) (f g).val :=
     IsIntMatrix.one.add fun _ _ ↦ adeleOfLocal_mem_integralOff T _
   refine ⟨⟨f y, h_unitary⟩, ?_, mem_intGL.2 ⟨h_int y, h_int y⁻¹⟩, ?_⟩
