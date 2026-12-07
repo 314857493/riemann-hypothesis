@@ -165,6 +165,19 @@ lemma volÔ_eq : (volÔ E : ℝ) = ((rootDiscr E / 2) ^ Core.numInfPlaces E)⁻�
     simp [abs_discr_eq_rootDiscr_pow, (rootDiscr_pos E).le]
   simp [volÔ, Int.norm_eq_abs, h_places, h_sqrt, div_pow]
 
+/-- For an infinite place `v` of a CM field `E`, the real embedding of the place
+`equivInfinitePlace E v` of `maximalRealSubfield E` maps `a` to `(Φ v (a : E)).re`. -/
+private lemma embedding_of_isReal_equivInfinitePlace_eq {E : Type*} [Field E] [CMType E]
+    (v : InfinitePlace E) (a : maximalRealSubfield E) :
+    embedding_of_isReal (isReal (equivInfinitePlace E v)) a = (Φ v (a : E)).re := by
+  let φ : maximalRealSubfield E →+* ℂ := (Φ v).comp (algebraMap (maximalRealSubfield E) E)
+  have h_below : equivInfinitePlace E v = .mk φ := by
+    simp [φ, ← comap_mk, mk_Φ]
+  have h_emb : (equivInfinitePlace E v).embedding = φ := by
+    rw [h_below, embedding_mk_eq_of_isReal (complexEmbedding_isReal φ)]
+  change embedding_of_isReal (isReal (equivInfinitePlace E v)) a = (φ a).re
+  rw [← h_emb, ← embedding_of_isReal_apply (isReal (equivInfinitePlace E v)), Complex.ofReal_re]
+
 open scoped Classical in
 /-- Let `E` be a CM field with a chosen complex embedding `Φ v` at each infinite place `v`. There is
 a measure-preserving real-linear isomorphism from the Minkowski space of the maximal real subfield
@@ -189,14 +202,7 @@ lemma exists_mixedEquiv_maximalRealSubfield {E : Type*} [Field E] [CMType E] :
           {w : InfinitePlace (maximalRealSubfield E) // w.IsReal} → ℝ) :=
       ⟨measurable_fst, by simp [volume]⟩
     exact ((volume_measurePreserving_piCongrLeft _ σ).symm _).comp h_fst
-  · -- the restriction `φ` of `Φ v` is real, so it is the embedding of the place `σ v` below `v`
-    let φ : maximalRealSubfield E →+* ℂ := (Φ v).comp (algebraMap (maximalRealSubfield E) E)
-    have h_below : (σ v : InfinitePlace (maximalRealSubfield E)) = .mk φ := by
-      simp [φ, σ, ← comap_mk, mk_Φ]
-    have h_emb : (σ v : InfinitePlace (maximalRealSubfield E)).embedding = φ := by
-      rw [h_below, embedding_mk_eq_of_isReal (complexEmbedding_isReal φ)]
-    change embedding_of_isReal (σ v).prop a = (φ a).re
-    rw [← h_emb, ← embedding_of_isReal_apply (σ v).prop, Complex.ofReal_re]
+  · exact embedding_of_isReal_equivInfinitePlace_eq v a
 
 end New
 
