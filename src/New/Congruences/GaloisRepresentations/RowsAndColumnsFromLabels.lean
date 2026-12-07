@@ -622,8 +622,7 @@ lemma IsRepOfType.isMainSummandLike (hc : IsLiftSetting O c ϑ) {R : GalRep ℓ 
   obtain ⟨e, y, hy⟩ := hc.exists_isCommonRootPower (ℓ := ℓ) h_primitive_or_one h_tamePart
   let w : FinPlace D.E := O.chosenPlace i
   obtain ⟨A, hA⟩ : ∃ A : ClosurePlace, IsPlaceOver A w := ⟨_, w.isPlaceOver_placeOver⟩
-  have hwℓ : w ∉ placesDividing D.E ℓ :=
-    fun hw ↦ hl ((w.natCast_prime_mem_iff_eq hli).mp hw)
+  have hwℓ : w ∉ placesDividing D.E ℓ := w.natCast_prime_notMem_of_ne hli hl
   have hwM : w ∈ placesAboveM D := ⟨l, hli⟩
   have h_val : A.valuation ℓ = 1 := hA.valuation_natCast_eq_one_iff.2 hwℓ
   -- `τ ξ` is an eigenvalue of `R s`

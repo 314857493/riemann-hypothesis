@@ -371,6 +371,11 @@ protected lemma natCast_prime_mem_iff_eq {q : ℕ} [hq : Fact q.Prime] :
     (q : 𝓞 F) ∈ w.asIdeal ↔ p = q :=
   (w.natCast_mem_iff_dvd hw).trans (Nat.prime_dvd_prime_iff_eq hp.out hq.out)
 
+/-- A finite place containing a rational prime `p` does not contain a rational prime `q ≠ p`. -/
+protected lemma natCast_prime_notMem_of_ne {q : ℕ} [Fact q.Prime] (hpq : p ≠ q) :
+    (q : 𝓞 F) ∉ w.asIdeal :=
+  fun hq ↦ hpq ((w.natCast_prime_mem_iff_eq hw).mp hq)
+
 /-- If the finite place `w` lies above the prime `p`, its absolute norm `w.q` is `p ^ f`, where
 `f = w.asIdeal.inertiaDeg ℤ` is the residue degree of `w`. -/
 lemma q_eq_pow_inertiaDeg : w.q = p ^ w.asIdeal.inertiaDeg ℤ := by
