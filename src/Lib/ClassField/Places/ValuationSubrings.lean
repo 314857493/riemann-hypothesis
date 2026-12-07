@@ -237,6 +237,14 @@ lemma smul [SMulCommClass Γ K Ω] (g : Γ) : IsPlaceOver (g • A) v :=
 
 end IsPlaceOver
 
+/-- A valuation ring lies over `v` exactly when it restricts to the valuation ring of `v`. -/
+theorem isPlaceOver_iff_comap_eq [NumberField K] :
+    IsPlaceOver A v ↔ A.comap (algebraMap K Ω) = (v.valuation K).valuationSubring := by
+  have restrict_eq : (A.valuation.comap (algebraMap K Ω)).valuationSubring =
+      A.comap (algebraMap K Ω) := SetLike.ext fun x ↦ A.valuation_le_one_iff _
+  rw [← restrict_eq, ← isEquiv_iff_valuationSubring]
+  exact ⟨fun h ↦ h.isEquiv, fun h x ↦ h.lt_one_iff_lt_one.trans (v.valuation_lt_one_iff_mem x)⟩
+
 /-- The chosen place `placeOver v` of `New.Ω`, the algebraic closure of `ℚ`, lies over `v`. -/
 lemma FinPlace.isPlaceOver_placeOver [NumberField K] [Algebra K New.Ω] (v : FinPlace K) :
     IsPlaceOver (placeOver v) v := by
@@ -244,10 +252,8 @@ lemma FinPlace.isPlaceOver_placeOver [NumberField K] [Algebra K New.Ω] (v : Fin
   suffices h_ex : ∃ A : ClosurePlace, IsPlaceOver A v from
     isPlaceOver_placeOver_of_exists v h_ex
   obtain ⟨A, hA⟩ := (v.valuation K).valuationSubring.exists_comap_eq (algebraMap K New.Ω)
-  -- The restricted valuation has the same strict unit ball as the valuation at `v`.
-  have h_equiv : (A.valuation.comap (algebraMap K New.Ω)).IsEquiv (v.valuation K) :=
-    (isEquiv_iff_valuationSubring _ _).mpr (by simpa [SetLike.ext_iff] using hA)
-  exact ⟨A, fun x ↦ h_equiv.lt_one_iff_lt_one.trans (v.valuation_lt_one_iff_mem x)⟩
+  -- The extension restricts to the valuation ring of `v`, hence has its strict unit ball on `K`.
+  exact ⟨A, isPlaceOver_iff_comap_eq.mpr hA⟩
 
 section RatPlace
 
@@ -373,9 +379,8 @@ hypothesis `h : IsPlaceOver A v`) and so does `A'`, then `g • A = A'` for some
 `Γ` is a profinite Galois group of `Ω / K` (`G : IsProGalois Γ K Ω`). -/
 lemma IsPlaceOver.exists_smul (hA' : IsPlaceOver A' v) : ∃ g : Γ, g • A = A' := by
   apply ValuationSubring.exists_smul_eq_of_comap_eq_of_surjective (toAlgAut_surjective Γ)
-  -- Both valuation subrings restrict to the valuation of `v` on `K`.
-  refine SetLike.ext fun x ↦ ?_
-  simpa using h.isEquiv.trans hA'.isEquiv.symm x 1
+  -- Both valuation subrings restrict to the valuation ring of `v` on `K`.
+  exact (isPlaceOver_iff_comap_eq.mp h).trans (isPlaceOver_iff_comap_eq.mp hA').symm
 
 end New
 
