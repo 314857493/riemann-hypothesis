@@ -401,18 +401,22 @@ private lemma IsLastColumn.mem_baseLattice_of_smul_eq_sub {V : Space E n s}
 
 /-- Separation of last columns, for `E` with a primitive root of unity of order `5040`. Let
 `y ≠ y'` be the last columns of `γ` and `γ'`, and let `(x ⊕ 1)⁻¹ γ (k ⊕ 1)` and
-`(x ⊕ 1)⁻¹ γ' (k' ⊕ 1)` have finite part of level `a ≠ 0`. If `|a| ≥ R ≥ 0` at all infinite
+`(x ⊕ 1)⁻¹ γ' (k' ⊕ 1)` have finite part of level `a`. If `|a| ≥ R ≥ 0` at all infinite
 places, the distance of `y` and `y'` at the point `x ⊕ 1` is at least `R` times the first minimum
 of `V` at `x`: the least length of a nonzero lattice vector there, cut off at `1`. -/
 lemma IsLastColumn.le_norm_archCoords_sub {V : Space E n s}
     {γ γ' : G E (s ⊕ᵥ (1 : Unit → ℤˣ))} {y y' : n ⊕ Unit → E}
     (hγ : V.IsLastColumn γ y) (hγ' : V.IsLastColumn γ' y') (h_ne : y ≠ y')
-    {a : NumberField.RingOfIntegers E} (ha : a ≠ 0) {x k k' : G E s}
+    {a : NumberField.RingOfIntegers E} {x k k' : G E s}
     (hk : ((inlLine E s x)⁻¹ * γ * inlLine E s k).2 ∈ principalLevel (n ⊕ Unit) a)
     (hk' : ((inlLine E s x)⁻¹ * γ' * inlLine E s k').2 ∈ principalLevel (n ⊕ Unit) a) {R : ℝ}
     (hR_nonneg : 0 ≤ R) (hR_le : ∀ w : NumberField.InfinitePlace E, R ≤ ‖Φ w (a : E)‖) :
     R * (V.move x).firstMinimum ≤
       ‖(V.sumOneAt x).archCoords (y - y')‖ := by
+  by_cases ha : a = 0
+  · obtain ⟨w⟩ : Nonempty (NumberField.InfinitePlace E) := inferInstance
+    have hR_zero : R = 0 := le_antisymm (by simpa [ha] using hR_le w) hR_nonneg
+    simp [hR_zero]
   set Zx := V.sumOneAt x
   obtain ⟨w, hw⟩ : ∃ w : n ⊕ Unit → E, a.val • w = y - y' :=
     MulAction.surjective₀ (a.ext.mt ha) (y - y')
@@ -858,7 +862,7 @@ lemma New.Exchange.norm_poincare_period_sub_le {E n : Type} {s : n → ℤˣ} [F
         (QuotientGroup.eq.2 ((hy γ).inv_mul_mem_range hγ'))))
     rw [← map_sub]
     exact h_sep.trans
-      ((hy γ).le_norm_archCoords_sub (hy γ') y_ne ha (hk γ) (hk γ') hR_nonneg hR_le)
+      ((hy γ).le_norm_archCoords_sub (hy γ') y_ne (hk γ) (hk γ') hR_nonneg hR_le)
   have norm_base_le : ‖col base‖ ≤ d := ((hy 1).norm_archCoords_one_le x).trans hd
   obtain ⟨summable, tsum_le⟩ : Summable (fun γ : Elem {base}ᶜ ↦ (d / ‖col γ‖) ^ A) ∧
       ∑' γ : Elem {base}ᶜ, (d / ‖col γ‖) ^ A ≤ 10 / d :=
