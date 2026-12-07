@@ -527,7 +527,7 @@ inner coordinates and both blocks be pairwise disjoint. If the rows of J at the 
 the place, multiplies square norms from the box of R with ρ to the box of R' with ρ' by at most
 (c / |ξ|) per inner coordinate (c = `kernelBound`, |·| = `modulus`), times M, M' and the volume of R
 (resp. R') raised to the number of coordinates outside the inner ones and `blk` (resp. `blk'`). -/
-theorem IsSolvedIn.fourierSqNormLe [DecidableEq ι] [DecidableEq κ] (h' : IsSolvedIn blk' ρ' R' M')
+theorem IsSolvedIn.fourierSqNormLe [DecidableEq κ] (h' : IsSolvedIn blk' ρ' R' M')
     (h : IsSolvedIn blk ρ R M) (hR' : MeasurableSet R')
     (h_inj : Function.Injective (inner ⊕ᵥ (blk' ⊕ᵥ blk))) {J : Matrix κ κ A}
     (h_orth : ∀ (i : ι ⊕ B') (k : κ),
@@ -535,6 +535,7 @@ theorem IsSolvedIn.fourierSqNormLe [DecidableEq ι] [DecidableEq κ] (h' : IsSol
     FourierSqNormLe J ξ ρ' ρ (coordinateBox κ R') (coordinateBox κ R)
       (volume R' ^ (card κ - card ι - card B') * M' * (volume R ^ (card κ - card ι - card B) * M) *
         (P.kernelBound / P.modulus ξ) ^ card ι) := by
+  classical
   -- Build compatible block charts for `ρ'` and `ρ` sharing the inner coordinates and locate `blk'`.
   have h_inj' : Function.Injective (inner ⊕ᵥ blk') := by
     simpa [Sum.elim_comp_map] using
