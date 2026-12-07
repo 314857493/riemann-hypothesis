@@ -420,6 +420,74 @@ lemma isConeSeriesMultiple_pow_mul_alternant (l : HCParam ε) {κ : n → ℤ}
   ⟨(alternant ε κ).coeff, coeff_mul_apply_left _ _, coeff_alternant_self ε hκ,
     fun γ hγ ↦ ⟨κ, hγ, by simp [rootCone]⟩⟩
 
+/-- The cleared orbital numerator `(-l).rootProd Ne ^ (4 n²) * alternant ε' (numeratorExponent l)`
+for signs `ε'`. -/
+private noncomputable abbrev orbitalNumerator (l : HCParam ε) (ε' : n → ℤˣ) : ℂ[n → ℤ] :=
+  (-l).rootProd Ne ^ (4 * card n ^ 2) * alternant ε' (numeratorExponent l)
+
+/-- The highest exponent `numeratorExponent l + (4 n²) • (-l).lowerCount Ne` of
+`orbitalNumerator l ε`. -/
+private abbrev orbitalTop (l : HCParam ε) : n → ℤ :=
+  numeratorExponent l + (4 * card n ^ 2) • (-l).lowerCount Ne
+
+/-- Given `IsOrbitalLaurent l ((-l).rootProd Ne ^ (4 n² + 1)) P` for a parameter `l` of gap
+`500 n³ + 10 n⁵`, if every nonzero exponent of `P` and of `orbitalNumerator l ε` has a `K`-Weyl
+conjugate of level at most that of `orbitalTop l`, then `P = c • orbitalNumerator l ε` for a
+complex scalar `c` with `‖c‖ = l.formalDegree * l.compactForm.lowestKType.kTypeNormSq`. -/
+private lemma exists_smul_eq_orbitalNumerator [Nonempty n] {l : HCParam ε}
+    (hg : l.HasLargeGap (10 * card n ^ 5)) {P : ℂ[n → ℤ]}
+    (hP : IsOrbitalLaurent l ((-l).rootProd Ne ^ (4 * card n ^ 2 + 1)) P)
+    (P_low : ∀ γ : n → ℤ, P.coeff γ ≠ 0 → ∃ w : Perm n, ε ∘ w = ε ∧
+      (-l).compactForm.lowerCount Eq ⬝ᵥ γ ∘ w ≤
+        (-l).compactForm.lowerCount Eq ⬝ᵥ orbitalTop l)
+    (numerator_low : ∀ γ : n → ℤ, (orbitalNumerator l ε).coeff γ ≠ 0 →
+      ∃ w : Perm n, ε ∘ w = ε ∧
+        (-l).compactForm.lowerCount Eq ⬝ᵥ γ ∘ w ≤
+          (-l).compactForm.lowerCount Eq ⬝ᵥ orbitalTop l) :
+    ∃ c : ℂ, ‖c‖ = l.formalDegree * l.compactForm.lowestKType.kTypeNormSq ∧
+      P = c • orbitalNumerator l ε := by
+  have hgap : l.HasGap (500 * card n ^ 3 + 10 * card n ^ 5 : ℕ) := hg
+  let o : n → ℤ := (-l).compactForm.lowerCount Eq
+  let Λ : HCParam (1 : n → ℤˣ) := l.compactForm.lowestKType
+  obtain ⟨σ, norm_σ, orbital⟩ : ∃ σ : ℂ, ‖σ‖ = 1 ∧ ∀ x : n → Circle,
+      (signMatrix ε * diagTorus ε x).IsAccretive →
+        σ * ∫ g : USign ε, l.dsCoeff (g⁻¹ * diagTorus ε x * g :) = Λ.kTypeNormSq *
+          Λ.kTypeChar (diagTorusK x) - offOrbitIntegral l (signMatrix ε * diagTorus ε x) :=
+    orbital_eq_char_sub_offOrbitIntegral hgap
+  have σ_ne : σ ≠ 0 := norm_ne_zero_iff.mp (norm_σ.trans_ne one_ne_zero)
+  let noncompactSign : ℂ := (-1) ^ #(oppositePairs ε)
+  have D_eq : (-l).rootProd Ne = noncompactSign • l.rootProd Ne := prod_noncompact_neg hgap
+  let scalar : ℂ := l.formalDegree * Λ.kTypeNormSq * noncompactSign / σ
+  have o_anti (i j : n) (lt : l j < l i) : o i < o j := lowerCount_neg_compactForm_lt l lt
+  -- By `orbital` and Weyl's formula for `U(n)`, on the accretive part of the torus
+  -- `P - scalar • orbitalNumerator l 1` is a multiple of `offOrbitIntegral`; with
+  -- `level_add_lt_of_coeff_ne_zero` this excludes exponents of level at most `orbitalTop l`.
+  have off_orbit (x : n → Circle) (hx : (signMatrix ε * diagTorus ε x).IsAccretive) :
+      torusEval x (P - scalar • orbitalNumerator l 1) =
+        torusEval x (-(l.formalDegree * noncompactSign / σ) •
+            (l.compactForm.rootProd Eq * (-l).rootProd Ne ^ (4 * card n ^ 2))) *
+          offOrbitIntegral l (signMatrix ε * diagTorus ε x) := by
+    have integral_eq : ∫ g : USign ε, l.dsCoeff (g⁻¹ * diagTorus ε x * g :) =
+        (Λ.kTypeNormSq * Λ.kTypeChar (diagTorusK x) -
+          offOrbitIntegral l (signMatrix ε * diagTorus ε x)) / σ :=
+      eq_div_of_mul_eq σ_ne ((mul_comm _ _).trans (orbital x hx))
+    simp only [orbitalNumerator, scalar, Λ, map_sub, map_smul, map_mul, map_pow, hP.torusEval_eq,
+      integral_eq, ← torusEval_rootProd_mul_kTypeChar hgap, ← prod_compact_mul_prod_noncompact l,
+      pow_succ, D_eq, smul_eq_mul]
+    ring
+  have vanish (γ : n → ℤ) (hγ : o ⬝ᵥ γ ≤ o ⬝ᵥ orbitalTop l) :
+      (P - scalar • orbitalNumerator l 1).coeff γ = 0 :=
+    coeff_eq_zero_of_low_level hgap off_orbit o_anti γ fun β hβ ↦
+      hγ.trans_lt (level_add_lt_of_coeff_ne_zero hgap Eq (paramAddRho l) (right_ne_zero_of_mul hβ))
+  refine ⟨scalar, ?_, ?_⟩
+  · simp [scalar, Λ, noncompactSign, abs_of_pos, formalDegree_pos hg, norm_σ]
+  · refine eq_smul_of_coeff_eq_of_level_le hP.antisymm
+      (isWeylAntisymm_pow_mul_alternant hgap.injective (numeratorExponent l) (4 * card n ^ 2))
+      P_low numerator_low fun γ hγ ↦ ?_
+    have numerator_one : (orbitalNumerator l 1).coeff γ = (orbitalNumerator l ε).coeff γ :=
+      coeff_pow_mul_alternant_one_of_level_le hgap γ hγ
+    simpa [numerator_one, sub_eq_zero] using vanish γ hγ
+
 /-- Let the Harish-Chandra parameter `l` for the signs `ε` have gap `500 n³ + 10 n⁵`
 (`HasLargeGap (10 * n ^ 5)`), let `D = (-l).rootProd Ne` be the product of the negative noncompact
 roots, and let `N = 4 n²`. Then `l.formalDegree` times the squared norm `kTypeNormSq` of the lowest
@@ -439,74 +507,35 @@ lemma formalDegree_mul_kTypeNormSq_and_isOrbitalLaurent [Nonempty n] {l : HCPara
       ((-l).rootProd Ne ^ (4 * card n ^ 2) * alternant ε (numeratorExponent l)) := by
   -- Let `Θ x` be `l.formalDegree` times the orbital integral of `l.dsCoeff` at `x`. By
   -- `exists_laurent_orbital_integral`, `P = l.rootProd Eq * D ^ (N + 1) * Θ` is a Laurent
-  -- polynomial. It equals `scalar • numerator ε` for `numerator ε = D ^ N * alternant ε κ`: by
-  -- `orbital_eq_char_sub_offOrbitIntegral` and `coeff_eq_zero_of_low_level` the difference has no
-  -- exponent of low level, but each of its exponents has a Weyl conjugate of low level. The
-  -- coefficients at `top = κ + N • δ` give `scalar = 1`.
+  -- polynomial. Every nonzero exponent of `P` and of `orbitalNumerator l ε` has a Weyl conjugate of
+  -- level at most `orbitalTop l`, so `exists_smul_eq_orbitalNumerator` gives
+  -- `P = c • orbitalNumerator l ε`, and the coefficients at `orbitalTop l` give `c = 1`.
   have hgap : l.HasGap (500 * card n ^ 3 + 10 * card n ^ 5 : ℕ) := hg
-  -- The level of `γ` is `o ⬝ᵥ γ`, where `o i` is the number of entries of `l` above `l i`.
-  let o : n → ℤ := (-l).compactForm.lowerCount Eq
-  let κ : n → ℤ := numeratorExponent l
-  have two_κ (a : n) : l a + card n - 1 = 2 * κ a := two_mul_numeratorExponent hgap a
-  let N : ℕ := 4 * card n ^ 2
-  let D : ℂ[n → ℤ] := (-l).rootProd Ne
-  obtain ⟨P, hP⟩ : ∃ P, IsOrbitalLaurent l (D ^ (N + 1)) P := exists_laurent_orbital_integral l hg
-  let Λ : HCParam (1 : n → ℤˣ) := l.compactForm.lowestKType
-  obtain ⟨σ, norm_σ, orbital⟩ : ∃ σ : ℂ, ‖σ‖ = 1 ∧ ∀ x : n → Circle,
-      (signMatrix ε * diagTorus ε x).IsAccretive →
-        σ * ∫ g : USign ε, l.dsCoeff (g⁻¹ * diagTorus ε x * g :) = Λ.kTypeNormSq *
-          Λ.kTypeChar (diagTorusK x) - offOrbitIntegral l (signMatrix ε * diagTorus ε x) :=
-    orbital_eq_char_sub_offOrbitIntegral hgap
-  have σ_ne : σ ≠ 0 := norm_ne_zero_iff.mp (norm_σ.trans_ne one_ne_zero)
-  let δ : n → ℤ := (-l).lowerCount Ne
-  let noncompactSign : ℂ := (-1) ^ #(oppositePairs ε)
-  have D_eq : D = noncompactSign • l.rootProd Ne := prod_noncompact_neg hgap
-  let scalar : ℂ := l.formalDegree * Λ.kTypeNormSq * noncompactSign / σ
-  let numerator (ε' : n → ℤˣ) : ℂ[n → ℤ] := D ^ N * alternant ε' κ
-  let top : n → ℤ := κ + N • δ
-  have o_anti (i j : n) (lt : l j < l i) : o i < o j := lowerCount_neg_compactForm_lt l lt
-  have top_mono (i j : n) (lt : l j < l i) : top j < top i :=
+  have two_κ (a : n) : l a + card n - 1 = 2 * numeratorExponent l a :=
+    two_mul_numeratorExponent hgap a
+  obtain ⟨P, hP⟩ : ∃ P, IsOrbitalLaurent l ((-l).rootProd Ne ^ (4 * card n ^ 2 + 1)) P :=
+    exists_laurent_orbital_integral l hg
+  have o_anti (i j : n) (lt : l j < l i) :
+      (-l).compactForm.lowerCount Eq i < (-l).compactForm.lowerCount Eq j :=
+    lowerCount_neg_compactForm_lt l lt
+  have top_mono (i j : n) (lt : l j < l i) : orbitalTop l j < orbitalTop l i :=
     add_smul_lowerCount_lt hgap two_κ i j lt
-  have top_eq : l.lowestKType + l.lowerCount Eq + (N + 1) • δ = top := by
-    rw [show l.lowestKType + l.lowerCount Eq = κ - δ from lowestKType_add_lowerCount_eq ε l,
-      succ_nsmul',
-      ← add_assoc, sub_add_cancel]
-  obtain ⟨P_top, P_low⟩ : P.coeff top = 1 ∧
-      ∀ γ : n → ℤ, P.coeff γ ≠ 0 → ∃ w : Perm n, ε ∘ w = ε ∧ o ⬝ᵥ γ ∘ w ≤ o ⬝ᵥ top :=
+  have top_eq :
+      l.lowestKType + l.lowerCount Eq + (4 * card n ^ 2 + 1) • (-l).lowerCount Ne =
+        orbitalTop l := by
+    rw [show l.lowestKType + l.lowerCount Eq = numeratorExponent l - (-l).lowerCount Ne from
+        lowestKType_add_lowerCount_eq ε l,
+      succ_nsmul', ← add_assoc, sub_add_cancel]
+  obtain ⟨P_top, P_low⟩ :=
     coeff_top_of_isConeSeriesMultiple hgap.injective o_anti top_mono hP.isConeSeriesMultiple top_eq
-  have κ_inj : κ.Injective := fun i j _ ↦ hgap.injective (by grind [two_κ i, two_κ j])
-  obtain ⟨numerator_top, numerator_low⟩ : (numerator ε).coeff top = 1 ∧
-      ∀ γ : n → ℤ, (numerator ε).coeff γ ≠ 0 → ∃ w : Perm n, ε ∘ w = ε ∧ o ⬝ᵥ γ ∘ w ≤ o ⬝ᵥ top :=
+  have κ_inj : (numeratorExponent l).Injective :=
+    fun i j _ ↦ hgap.injective (by grind [two_κ i, two_κ j])
+  obtain ⟨numerator_top, numerator_low⟩ :=
     coeff_top_of_isConeSeriesMultiple hgap.injective o_anti top_mono
-      (isConeSeriesMultiple_pow_mul_alternant l κ_inj N) rfl
-  -- By `orbital` and Weyl's formula for `U(n)`, on the accretive part of the torus
-  -- `P - scalar • numerator 1` is a multiple of `offOrbitIntegral`; with the bound
-  -- `level_add_lt_of_coeff_ne_zero` this excludes exponents of level at most that of `top`.
-  have off_orbit (x : n → Circle) (hx : (signMatrix ε * diagTorus ε x).IsAccretive) :
-      torusEval x (P - scalar • numerator 1) =
-        torusEval x (-(l.formalDegree * noncompactSign / σ) • (l.compactForm.rootProd Eq * D ^ N)) *
-          offOrbitIntegral l (signMatrix ε * diagTorus ε x) := by
-    have integral_eq : ∫ g : USign ε, l.dsCoeff (g⁻¹ * diagTorus ε x * g :) =
-        (Λ.kTypeNormSq * Λ.kTypeChar (diagTorusK x) -
-          offOrbitIntegral l (signMatrix ε * diagTorus ε x)) / σ :=
-      eq_div_of_mul_eq σ_ne ((mul_comm _ _).trans (orbital x hx))
-    simp only [numerator, scalar, κ, Λ, map_sub, map_smul, map_mul, map_pow, hP.torusEval_eq,
-      integral_eq, ← torusEval_rootProd_mul_kTypeChar hgap, ← prod_compact_mul_prod_noncompact l,
-      pow_succ, D_eq, smul_eq_mul]
-    ring
-  have vanish (γ : n → ℤ) (hγ : o ⬝ᵥ γ ≤ o ⬝ᵥ top) : (P - scalar • numerator 1).coeff γ = 0 :=
-    coeff_eq_zero_of_low_level hgap off_orbit o_anti γ fun β hβ ↦
-      hγ.trans_lt (level_add_lt_of_coeff_ne_zero hgap Eq (paramAddRho l) (right_ne_zero_of_mul hβ))
-  have P_eq : P = scalar • numerator ε := by
-    refine eq_smul_of_coeff_eq_of_level_le hP.antisymm
-      (isWeylAntisymm_pow_mul_alternant hgap.injective κ N) P_low numerator_low fun γ hγ ↦ ?_
-    have numerator_one : (numerator 1).coeff γ = (numerator ε).coeff γ :=
-      coeff_pow_mul_alternant_one_of_level_le hgap γ hγ
-    simpa [numerator_one, sub_eq_zero] using vanish γ hγ
-  have scalar_eq : scalar = 1 := by simpa [P_eq, numerator_top] using P_top
-  have norm_eq : ‖scalar‖ = l.formalDegree * Λ.kTypeNormSq := by
-    simp [scalar, noncompactSign, abs_of_pos, formalDegree_pos hg, norm_σ]
-  exact ⟨by rw [← norm_eq, scalar_eq, norm_one], by rwa [P_eq, scalar_eq, one_smul] at hP⟩
+      (isConeSeriesMultiple_pow_mul_alternant l κ_inj (4 * card n ^ 2)) rfl
+  obtain ⟨c, hc_norm, P_eq⟩ := exists_smul_eq_orbitalNumerator hg hP P_low numerator_low
+  have hc_one : c = 1 := by simpa [P_eq, numerator_top] using P_top
+  exact ⟨by rw [← hc_norm, hc_one, norm_one], by rwa [P_eq, hc_one, one_smul] at hP⟩
 
 /-- **Harish-Chandra's formal degree formula**, for a parameter `l` of gap `500 n³ + 10 n⁵`: the
 formal degree of the discrete series, for the compact dual measure, is the value
