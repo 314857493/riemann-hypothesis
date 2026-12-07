@@ -257,9 +257,11 @@ lemma gaugeLe_pow_collisionExponent_smul (hp_small : D.IsSmallNonsplit p) :
       collisionSum_le fun h_coll ↦ (mem_positivePartnerExponents.1 h_coll.1).1
     rw [collisionExponent]
     grw [h_sum, pow_one, ← Nat.le_ceil]
-  have h_gauge := (hΨ.gaugeLe_restrictedChain_collisionSum hQ hv hp_small).zpow_smul
-    (D.collisionExponent p)
-  simpa [map_smul] using h_gauge.rpow_mono (r' := D.loss p - D.gain p) (by push_cast; linarith)
+  have h_gauge :
+      GaugeLe 1 (p ^ (D.m * D.collisionSum p ∅ + D.loss p - D.gain p - D.collisionExponent p))
+        ((p : ℂ) ^ D.collisionExponent p • restrictedChain ϑ Ψ v) :=
+    (hΨ.gaugeLe_restrictedChain_collisionSum hQ hv hp_small).zpow_smul (D.collisionExponent p)
+  simpa [map_smul] using h_gauge.rpow_mono (r' := D.loss p - D.gain p) (by linarith)
 
 omit hΨ hQ hv in
 /-- For a marked set `Λ` of primes above `p` and each lift `j < D.m`, the transfer and low-column
