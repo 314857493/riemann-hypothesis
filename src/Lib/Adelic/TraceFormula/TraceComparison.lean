@@ -382,6 +382,40 @@ lemma map_embFin_centralizer_eq {s' : n → ℤˣ} (W : Space E n s') {y : GL n 
   (V.map_embFin_centralizer_le W hy hy' h_conj).antisymm
     (W.map_embFin_centralizer_le V hy' hy fun a ha ↦ (h_conj a ha).symm)
 
+/-- Transferring a cutoff for the centraliser of `y` in `W₀` (cut with `W₀.Γf`) to the centraliser
+of its conjugate in `V`, given a space `W` whose finite frame conjugates the centraliser of `y` as
+`W₀` does and a rational isometry `b` from `W` to `V` whose action becomes conjugation by `g` under
+`ratEmbed`. -/
+private lemma isCutoff_centralizer_of_ratEmbed_conj {s₀ : n → ℤˣ} (W₀ : Space E n s₀)
+    (W : Space E n s) {y : GL n E} (hy₀ : y ∈ U W₀.J) (hy : y ∈ U W.J)
+    (same_conj : ∀ a : GL n E, Commute y a →
+      W₀.xFin⁻¹ * toFinGL a * W₀.xFin = W.xFin⁻¹ * toFinGL a * W.xFin)
+    {b : GL n E} {g : G E s} (hb : (b : Matrix n n E)ᴴ * V.J * b = W.J)
+    (emb_conj : ∀ a : U W.J, V.ratEmbed (U.conj b hb a) = g * W.ratEmbed a * g⁻¹)
+    {β : Gf E n → ℝ≥0∞}
+    (hβ : IsCutoff (Measure.count : Measure ↥(W₀.Γf ⊓ (centralizer {⟨y, hy₀⟩}).map W₀.embFin)) β) :
+    IsCutoff (Measure.count : Measure ((centralizer {U.conj b hb ⟨y, hy⟩}).map V.ratEmbed))
+      fun x : G E s ↦ β (g⁻¹ * x).2 := by
+  set conj : U W.J ≃* U V.J := U.conj b hb
+  let γ : U V.J := conj ⟨y, hy⟩
+  have centralizer_eq : W₀.Γf ⊓ (centralizer {⟨y, hy₀⟩}).map W₀.embFin =
+      (centralizer {γ}).map (W.embFin.comp conj.symm) := by
+    rw [inf_eq_right.2 (map_le_range _ _), W₀.map_embFin_centralizer_eq W hy₀ hy same_conj,
+      ← Subgroup.map_map, MulEquiv.map_centralizer, Set.image_singleton]
+    simp [γ]
+  have hβ_meas : Measurable β := hβ.1
+  refine ⟨by fun_prop, fun x ↦ ?_⟩
+  have emb_eq (a : U V.J) : V.ratEmbed a = g * W.ratEmbed (conj.symm a) * g⁻¹ := by
+    rw [← emb_conj, MulEquiv.apply_symm_apply]
+  rw [← hβ.2 (g⁻¹ * x).2, centralizer_eq, lintegral_count, lintegral_count]
+  calc _ = ∑' a : centralizer {γ}, β (g⁻¹ * (V.ratEmbed a * x)).2 :=
+        tsum_image (fun t : G E s ↦ β (g⁻¹ * (t * x)).2) V.ratEmbed_injective.injOn
+    _ = ∑' a : centralizer {γ}, β (W.embFin (conj.symm a) * (g⁻¹ * x).2) := by
+        simp [embFin, mul_assoc, emb_eq]
+    _ = ∑' t : (centralizer {γ}).map (W.embFin.comp conj.symm), β (t • (g⁻¹ * x).2) :=
+        (tsum_image (fun t : Gf E n ↦ β (t * (g⁻¹ * x).2))
+          (W.fact_embFin_injective.out.comp conj.symm.injective).injOn).symm
+
 /-- Let `E` contain the 5040th roots of unity. Let `y` be an elliptic isometry of a positive form
 with orthonormal finite frame `u` (`HasSignType 1 1 y {1} u`), and let `z w` list the roots of its
 characteristic polynomial at the place `w`. There is a number `c`, the finite orbital integral of
@@ -410,7 +444,7 @@ theorem exists_classIntegral_eq (hB : 13 * card n ^ 3 ≤ B)
   -- The constant is the finite orbital integral in the definite space `W₀` with frame `u`.
   obtain ⟨W₀, rfl, hy₀, -⟩ := exists_ratEmbed_eq_diagTorus (s := 1) (σ := 1) hu hz
   -- The centraliser is cut with `W₀.Γf`, which contains it, so that it is seen to be discrete.
-  obtain ⟨β, _, hβ⟩ : ∃ β : Gf E n → ℝ≥0∞, IsCutoff
+  obtain ⟨β, hβ⟩ : ∃ β : Gf E n → ℝ≥0∞, IsCutoff
       (Measure.count : Measure ↥(W₀.Γf ⊓ (centralizer {⟨y, hy₀⟩}).map W₀.embFin)) β :=
     (hasCutoff_count _).out
   refine ⟨∫ v, (β v).toReal • φ.val (v⁻¹ * W₀.embFin ⟨y, hy₀⟩ * v),
@@ -427,25 +461,10 @@ theorem exists_classIntegral_eq (hB : 13 * card n ^ 3 ≤ B)
   -- By `same_conj`, `y` and its centraliser have the same finite images for `W₀` and for `W`.
   have embf_eq : W₀.embFin ⟨y, hy₀⟩ = W.embFin ⟨y, hy⟩ := by
     simp [Gf.val_ext_iff, coe_embFin, same_conj]
-  have centralizer_eq : W₀.Γf ⊓ (centralizer {⟨y, hy₀⟩}).map W₀.embFin =
-      (centralizer {γ}).map (W.embFin.comp conj.symm) := by
-    rw [inf_eq_right.2 (map_le_range _ _), W₀.map_embFin_centralizer_eq W hy₀ hy same_conj,
-      ← Subgroup.map_map, MulEquiv.map_centralizer, Set.image_singleton]
-    simp [γ]
   -- So `β` of the finite part of `g⁻¹ x` is a cutoff for the centraliser of `γ` in `V`.
   have cutoff : IsCutoff (Measure.count : Measure ((centralizer {γ}).map V.ratEmbed))
-      fun x : G E s ↦ β (g⁻¹ * x).2 := by
-    refine ⟨by fun_prop, fun x ↦ ?_⟩
-    have emb_eq (a : U V.J) : V.ratEmbed a = g * W.ratEmbed (conj.symm a) * g⁻¹ := by
-      rw [← emb_conj, MulEquiv.apply_symm_apply]
-    rw [← hβ (g⁻¹ * x).2, centralizer_eq, lintegral_count, lintegral_count]
-    calc _ = ∑' a : centralizer {γ}, β (g⁻¹ * (V.ratEmbed a * x)).2 :=
-          tsum_image (fun t : G E s ↦ β (g⁻¹ * (t * x)).2) V.ratEmbed_injective.injOn
-      _ = ∑' a : centralizer {γ}, β (W.embFin (conj.symm a) * (g⁻¹ * x).2) := by
-          simp [embFin, mul_assoc, emb_eq]
-      _ = ∑' t : (centralizer {γ}).map (W.embFin.comp conj.symm), β (t • (g⁻¹ * x).2) :=
-          (tsum_image (fun t : Gf E n ↦ β (t * (g⁻¹ * x).2))
-            (W.fact_embFin_injective.out.comp conj.symm.injective).injOn).symm
+      fun x : G E s ↦ β (g⁻¹ * x).2 :=
+    V.isCutoff_centralizer_of_ratEmbed_conj W₀ W hy₀ hy same_conj hb emb_conj hβ
   have h_poly : γ.val.val.charpoly = y.val.charpoly := by simp [γ, conj]
   have h_irr : Irreducible γ.val.val.charpoly := by
     simpa only [h_poly] using hy_irr
