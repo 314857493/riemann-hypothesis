@@ -682,6 +682,35 @@ private lemma exists_finset_tsum_enorm_indicator_le {E n : Type} [Field E] [CMTy
   · push Not at h
     simp [Set.indicator_of_notMem, h]
 
+/-- If `e` is an idempotent kernel on `GInf E s` and `α` reproduces `e` under left convolution
+(`∫ t, α t * e (t⁻¹ * y) = e y`), then `star (∫ z, e z * star (α (y * z))) = e y`. -/
+private lemma star_integral_mul_star_eq_of_reproducing {E n : Type} [Field E] [CMType E]
+    [Fintype n] [DecidableEq n] {s : n → ℤˣ} {e : GInf E s → ℂ} (he : IsIdempotentKernel e)
+    {α : CompactlySupportedContinuousMap (GInf E s) ℂ}
+    (hα : ∀ y : GInf E s, ∫ t : GInf E s, α t * e (t⁻¹ * y) = e y) (y : GInf E s) :
+    starRingEnd ℂ (∫ z : GInf E s, e z * starRingEnd ℂ (α (y * z))) = e y := by
+  rw [← integral_conj, ← hα y,
+    ← integral_mul_left_eq_self (fun t ↦ α t * e (t⁻¹ * y)) y]
+  simp [mul_comm, he.apply_inv]
+
+/-- If `c u = star (α (x.1 * u.1)) * Set.indicator K 1 (x.2 * u.2)` where `α` reproduces the
+idempotent kernel `e`, then `star (realConv e c u) = e (x * u).1 * Set.indicator K 1 (x * u).2`
+for every `u : G E s`. -/
+private lemma star_realConv_eq_mul_indicator {E n : Type} [Field E] [CMType E] [Fintype n]
+    [DecidableEq n] {s : n → ℤˣ} {e : GInf E s → ℂ} (he : IsIdempotentKernel e)
+    {α : CompactlySupportedContinuousMap (GInf E s) ℂ}
+    (hα : ∀ y : GInf E s, ∫ t : GInf E s, α t * e (t⁻¹ * y) = e y)
+    (x : G E s) (K : Subgroup (Gf E n)) {c : G E s → ℂ}
+    (hc : ∀ u : G E s, c u = starRingEnd ℂ (α (x.1 * u.1)) * Set.indicator K 1 (x.2 * u.2))
+    (u : G E s) :
+    starRingEnd ℂ (realConv e c u) = e (x * u).1 * Set.indicator K 1 (x * u).2 := by
+  by_cases hy : (x * u).2 ∈ K
+  · simp only [Prod.snd_mul] at hy
+    simpa [realConv, hc, Set.indicator, mul_assoc, hy] using
+      star_integral_mul_star_eq_of_reproducing he hα (x * u).1
+  · simp only [Prod.snd_mul] at hy
+    simp [realConv, hc, Set.indicator, hy]
+
 /-- Projecting a compactly supported bump that reproduces `e` gives the level kernel as a form.
 This construction uses properness of the rational action to bound the number of nonzero terms. -/
 theorem exists_kernel_form_of_bump {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
@@ -716,19 +745,11 @@ theorem exists_kernel_form_of_bump {E n : Type} [Field E] [CMType E] [Fintype n]
     hbound
   refine ⟨k, fun g ↦ ?_⟩
   rw [congrFun hk g, Complex.conj_tsum]
-  apply tsum_congr
-  intro γ
   -- After integrating over the real group, the bump reproduces the kernel term by term.
-  let y := x * γ * g
-  have hconv : starRingEnd ℂ (∫ z : GInf E s, e z * starRingEnd ℂ (α (y.1 * z))) = e y.1 := by
-    rw [← integral_conj, ← hα y.1,
-      ← integral_mul_left_eq_self (fun t ↦ α t * e (t⁻¹ * y.1)) y.1]
-    simp [mul_comm, he.apply_inv]
-  by_cases hy : y.2 ∈ K
-  · simp [y, mul_assoc] at hy
-    simpa [realConv, hc, y, Set.indicator, mul_assoc, hy] using hconv
-  · simp [realConv, hc, Set.indicator, mul_assoc, y] at hy ⊢
-    simp [hy]
+  exact tsum_congr fun γ ↦ by
+    have h_shift : realConv e (fun u ↦ c (γ.val * u)) g = realConv e c (γ.val * g) := by
+      simp [realConv, mul_assoc]
+    simpa [h_shift, mul_assoc] using star_realConv_eq_mul_indicator he hα x K hc (γ.val * g)
 
 end New.Space
 
