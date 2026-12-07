@@ -80,6 +80,8 @@ membership in `quadInt d`, d is assumed to be a prime ≡ 7 mod 8 (`New.PrimeSev
 
 namespace New
 
+/-- Complex conjugation identity for `quadGen d`, used in `one_sub_eq_quadGen_or_conj`
+(`GoodReduction.lean`), `LogTheta.lean`, and `multiplier_quadGen_mul` (`ThetaSections.lean`). -/
 lemma conj_quadGen {d : ℕ} : starRingEnd ℂ (quadGen d) = 1 - quadGen d := by
   simp [quadGen, map_ofNat]
   ring
