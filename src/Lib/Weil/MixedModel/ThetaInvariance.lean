@@ -331,18 +331,19 @@ lemma levi_mulVec_lAdelic_mulVec_conjTranspose_mulVec (x : p → 𝔸 E) :
     (D.levi (a, g₀)).adeleMatrix *ᵥ D.lAdelic *ᵥ a.valᴴ *ᵥ x = D.lAdelic *ᵥ x := by
   simp [levi_mul_lAdelic, ← Matrix.mul_assoc, Matrix.mul_assoc D.lAdelic, ← conjTranspose_mul]
 
-/-- For the Levi element `D.levi (a, g₀)` attached to `a ∈ GL_p(𝔸)` and `g₀` in the group of `V₀`,
-one has ev ω(`D.levi (a, g₀)`) = χ_𝔸(det a)⁻¹ ω(g₀) ev. Here ev is the zero term
-`New.Space.Splitting.zeroTerm`, and `χ_𝔸 = υ |·|^(-1/2)`. -/
-lemma zeroTerm_omega_levi (f : 𝒮 V) :
-    D.zeroTerm (V.ω (D.levi (a, g₀)) f) = (chiAdelic a.det)⁻¹ • V₀.ω g₀ (D.zeroTerm f) := by
-  -- The scalar `c` of `exists_zeroTerm_omega_eq_smul` is found from `integral_dataInner_slice`
-  -- for `u = ω(k) vacElem`, `k` adapted, and `v = ω(g) u`: the pair `(v, v)` gives
-  -- `‖c‖ ^ 2 = |det a|`, the pair `(u, v)` gives its phase.
-  set g : G E s := D.levi (a, g₀) with hg
-  obtain ⟨c, hc⟩ : ∃ c : ℂ, ∀ f : 𝒮 V, D.zeroTerm (V.ω g f) = c • V₀.ω g₀ (D.zeroTerm f) :=
-    D.exists_zeroTerm_omega_eq_smul g₀ (by simp [hg, levi_mul_iAdelic]) a (D.actsOnFrame_levi a g₀)
-  obtain ⟨g₁, h_sign, hg₁⟩ := exists_hyperbolic_levi_multiplier_nonneg a
+/-- If `D.zeroTerm (V.ω (D.levi (a, g₀)) f) = c • V₀.ω g₀ (D.zeroTerm f)` for all `f` and `g₁`
+realises the Levi action of `a` on the hyperbolic space, then `‖c‖ ^ 2 = ideleAbs a.det` and
+`c * J * star (weilMultiplier g₁) = I` for some reals `I > 0` and `J ≥ 0`. -/
+private lemma exists_norm_sq_and_phase_of_zeroTerm_omega_levi {c : ℂ}
+    (hc : ∀ f : 𝒮 V, D.zeroTerm (V.ω (D.levi (a, g₀)) f) = c • V₀.ω g₀ (D.zeroTerm f))
+    {g₁ : G E (hyperbolicSigns p)}
+    (hg₁ : g₁.adeleMatrix = (hyperbolicSpace E p).x⁻¹.val *
+      fromBlocks (a⁻¹.val)ᴴ 0 0 a.val * (hyperbolicSpace E p).x.val) :
+    ∃ I J : ℝ, 0 < I ∧ 0 ≤ J ∧ ‖c‖ ^ 2 = ideleAbs a.det ∧
+      c * J * star (weilMultiplier g₁) = I := by
+  -- Evaluate `integral_dataInner_slice` on `u = ω(k) vacElem` (`k` adapted) and `v = ω(g) u`:
+  -- the pair `(v, v)` gives `‖c‖ ^ 2 = |det a|`, and `(u, v)` gives the phase relation.
+  set g : G E s := D.levi (a, g₀)
   obtain ⟨k, h_adapted, e, hs, h_frame⟩ := D.exists_isAdapted_and_frame_eq 1
   let u : 𝒮 V := V.ω k V.vacElem
   let v : 𝒮 V := V.ω g u
@@ -395,8 +396,22 @@ lemma zeroTerm_omega_levi (f : 𝒮 V) :
     simpa [field, hw, weilMultiplier_ne_zero g₁, weilMultiplier_ne_zero g₀] using h_uv
   have h_abs : ‖c‖ ^ 2 = ideleAbs a.det := by
     simpa [field, mul_conj, hw, normSq_eq_norm_sq, -ofReal_pow] using h_vv
-  rw [hc, eq_inv_chiAdelic_of_norm_sq_of_phase a hI (integral_nonneg fun x ↦ by positivity) h_abs
-    h_phase h_sign]
+  exact ⟨I, J, hI, integral_nonneg fun x ↦ by positivity, h_abs, h_phase⟩
+
+/-- For the Levi element `D.levi (a, g₀)` attached to `a ∈ GL_p(𝔸)` and `g₀` in the group of `V₀`,
+one has ev ω(`D.levi (a, g₀)`) = χ_𝔸(det a)⁻¹ ω(g₀) ev. Here ev is the zero term
+`New.Space.Splitting.zeroTerm`, and `χ_𝔸 = υ |·|^(-1/2)`. -/
+lemma zeroTerm_omega_levi (f : 𝒮 V) :
+    D.zeroTerm (V.ω (D.levi (a, g₀)) f) = (chiAdelic a.det)⁻¹ • V₀.ω g₀ (D.zeroTerm f) := by
+  -- The scalar `c` of `exists_zeroTerm_omega_eq_smul` is determined by its modulus and phase
+  -- against an adapted translate of the vacuum, giving `c = (chiAdelic a.det)⁻¹`.
+  obtain ⟨c, hc⟩ : ∃ c : ℂ,
+      ∀ f : 𝒮 V, D.zeroTerm (V.ω (D.levi (a, g₀)) f) = c • V₀.ω g₀ (D.zeroTerm f) :=
+    D.exists_zeroTerm_omega_eq_smul g₀ (by simp [levi_mul_iAdelic]) a (D.actsOnFrame_levi a g₀)
+  obtain ⟨g₁, h_sign, hg₁⟩ := exists_hyperbolic_levi_multiplier_nonneg a
+  obtain ⟨I, J, hI, hJ, h_abs, h_phase⟩ :=
+    exists_norm_sq_and_phase_of_zeroTerm_omega_levi D g₀ a hc hg₁
+  rw [hc, eq_inv_chiAdelic_of_norm_sq_of_phase a hI hJ h_abs h_phase h_sign]
 
 /-- The Levi element with parts `a` (on the isotropic frame) and `g₀` (on `V₀`) acts on the slices
 `x ↦ D.slice x f` by the substitution `x ↦ aᴴ x`, the operator `ω(g₀)` on the values and the
