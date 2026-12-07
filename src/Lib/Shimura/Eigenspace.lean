@@ -479,12 +479,16 @@ open scoped NumberField
 
 attribute [local instance] Model.smooth Model.proper Model.projective
 
+variable {E : Type} [Field E] [CMBase E] {a d₀ : ℕ} [HasQuadSubfield d₀ E] {𝔑 : 𝓞 E} {ν : ℕ}
+  {R : Subalgebra (𝓞 E) E} (X : Model (Fin a) d₀ 𝔑 ν R) {ℓ : ℕ}
+include X
+
 /-- The smooth proper base of the model is charted over every noetherian base algebra. -/
-@[local instance] private theorem modelBaseIsCharted {E : Type} [Field E] [CMBase E]
-    {a d₀ : ℕ} [HasQuadSubfield d₀ E] {𝔑 : 𝓞 E} {ν : ℕ} {R : Subalgebra (𝓞 E) E}
-    (X : Model (Fin a) d₀ 𝔑 ν R) {k : Type} [CommRing k] [IsNoetherianRing k]
+@[local instance] private theorem modelBaseIsCharted {k : Type} [CommRing k] [IsNoetherianRing k]
     [Algebra (CommRingCat.of R) k] : IsCharted X.base k :=
   ⟨(hasAtlas_algPointsOf X.dimension).exists_isCharting⟩
+
+namespace New.Variety.Model
 
 /-- Let `X` be a Kuga–Sato tower over `R` with base `Z`, at a neat level (`hN`), with `R` mapping
 into `A` (`hR`). Let `T n` act on `V^n(Z)`, `n ≤ 2 * X.dimension`. Assume (`hT_word`) that for each
@@ -494,9 +498,7 @@ the algebraic closure of `ℚ_[ℓ]` compatibly with `A`. If the combination of 
 vectors of Hodge–Tate weight `h` (`hc_kill`), then for every `b` in the Hecke algebra the product
 `b * c(τ)` is `h`-null (`New.Variety.IsNullHecke`: its Lefschetz sums in weight `h` vanish). Here
 `c(τ) = ∑ L, ε⁻¹ (c L) • τ_L` is the same combination of the Hecke elements. -/
-lemma New.Variety.Model.isNullHecke_mul_of_kills_weight {E : Type} [Field E] [CMBase E] {a d₀ : ℕ}
-    [HasQuadSubfield d₀ E] {𝔑 : 𝓞 E} {ν : ℕ} {R : Subalgebra (𝓞 E) E}
-    (X : Model (Fin a) d₀ 𝔑 ν R) {ℓ : ℕ} [NeZero a] (hN : IsNeat (Fin a) 𝔑) [ThePrime ℓ]
+lemma isNullHecke_mul_of_kills_weight [NeZero a] (hN : IsNeat (Fin a) 𝔑) [ThePrime ℓ]
     [Algebra E Ω] {A : ClosurePlace} [place : PadicPlaceEmbedding E A ℓ]
     (hR : ∀ x : CommRingCat.of R, algebraMap (CommRingCat.of R) Ω x ∈ A) (ε : ℂ ≃+* PadicAlgCl ℓ)
     (hε : ∀ y : E, ε (algebraMap E ℂ y) = place.e (algebraMap E Ω y))
@@ -568,10 +570,8 @@ representation of the decomposition group of `A` (`New.Variety.IsEigenQuotient`)
 member of `J` is a weight `h ≥ 0` in which `θ` occurs. For local data at `A` and embeddings `γ`
 corresponding to `algebraMap E ℂ` in `New.GaloisRep.JumpsRelAt`, each member of `J` occurs as a
 Hodge–Tate jump of `r` at `γ`. -/
-lemma New.Variety.Model.jumpsRelAt_of_isEigenQuotient {E : Type} [Field E] [CMBase E] {a d₀ : ℕ}
-    [HasQuadSubfield d₀ E] {𝔑 : 𝓞 E} {ν : ℕ} {R : Subalgebra (𝓞 E) E}
-    (X : Model (Fin a) d₀ 𝔑 ν R) {ℓ : ℕ} [NeZero a] (hN : IsNeat (Fin a) 𝔑) [ThePrime ℓ]
-    [Algebra E Ω] [PadicIso ℓ] (θ : SafePlace 𝔑 → ℕ → ℂ) (J : Multiset ℤ)
+lemma jumpsRelAt_of_isEigenQuotient [NeZero a] (hN : IsNeat (Fin a) 𝔑) [ThePrime ℓ] [Algebra E Ω]
+    [PadicIso ℓ] (θ : SafePlace 𝔑 → ℕ → ℂ) (J : Multiset ℤ)
     (hJ_nonneg : ∀ u ∈ J, 0 ≤ u)
     (hJ_occurs : ∀ h : ℕ, (h : ℤ) ∈ J → OccursInWeight a ν θ h) {A : ClosurePlace}
     (hR : ∀ x : CommRingCat.of R, algebraMap (CommRingCat.of R) Ω x ∈ A)
@@ -618,14 +618,11 @@ lemma New.Variety.Model.jumpsRelAt_of_isEigenQuotient {E : Type} [Field E] [CMBa
     X.isNullHecke_mul_of_kills_weight hN hR ε hε T
       (fun n L _ hb ↦ (hT n).eventually_cosetSum_mul_prod ℂ L hb) hc_kill b
 
-namespace New.Variety.Model
-
 section EichlerShimura
 
-variable {E : Type} [Field E] [CMBase E] {a d₀ : ℕ} [HasQuadSubfield d₀ E] {𝔑 : 𝓞 E} {ν : ℕ}
-  {R : Subalgebra (𝓞 E) E} (X : Model (Fin a) d₀ 𝔑 ν R) {ℓ : ℕ} [ThePrime ℓ] [Algebra E Ω]
-  (M : Submonoid (𝓞 E)) [IsLocalization M R] [PadicIso ℓ] (θ : SafePlace 𝔑 → ℕ → ℂ)
-  {w : SafePlace 𝔑} {A : ClosurePlace} (hA : IsPlaceOver A w.val.val)
+variable [ThePrime ℓ] [Algebra E Ω] (M : Submonoid (𝓞 E)) [IsLocalization M R] [PadicIso ℓ]
+  (θ : SafePlace 𝔑 → ℕ → ℂ) {w : SafePlace 𝔑} {A : ClosurePlace}
+  (hA : IsPlaceOver A w.val.val)
   (hR : ∀ x : CommRingCat.of R, algebraMap (CommRingCat.of R) Ω x ∈ A)
   {l : SafePlace 𝔑 → Finset (nonZeroDivisors (𝓞 E) × GUPlus E (Fin a))}
   (hl : ∀ (w : SafePlace 𝔑) (U : Submodule (ResField w.val.val) (Fin a → ResField w.val.val)),
@@ -749,8 +746,6 @@ lemma isKilledBy_heckePoly_of_isEigenQuotient
 
 end EichlerShimura
 
-end New.Variety.Model
-
 open scoped Classical in
 /-- The Galois representation cut out of the cohomology of the model `X` by the system `θ` of Hecke
 eigenvalues. Let `R` be `𝓞 E` localized at `M`, prime to every safe place, and `J` a multiset
@@ -760,10 +755,8 @@ then satisfies `IsSphericalAbove` at each safe place `w`: `ρ` is unramified or 
 `w`, and the Hecke polynomial of `θ` at `w` kills geometric Frobenius. If the place above `ℓ`
 induced by `ιℓ` and `algebraMap E ℂ` is safe, the Hodge–Tate jumps at this embedding include every
 member of `J`. -/
-lemma New.Variety.Model.exists_galois_rep {E : Type} [Field E] [CMBase E] {a d₀ : ℕ}
-    [HasQuadSubfield d₀ E] {𝔑 : 𝓞 E} {ν : ℕ} {R : Subalgebra (𝓞 E) E}
-    (X : Model (Fin a) d₀ 𝔑 ν R) {ℓ : ℕ} [NeZero a] (hN : IsNeat (Fin a) 𝔑) [ThePrime ℓ]
-    [Algebra E Ω] (M : Submonoid (𝓞 E))
+lemma exists_galois_rep [NeZero a] (hN : IsNeat (Fin a) 𝔑) [ThePrime ℓ] [Algebra E Ω]
+    (M : Submonoid (𝓞 E))
     (hM : ∀ w : FinPlace E, IsSafe 𝔑 w → M ≤ w.asIdeal.primeCompl) [IsLocalization M R]
     [PadicIso ℓ] (θ : SafePlace 𝔑 → ℕ → ℂ) (J : Multiset ℤ) (hJ_nonneg : ∀ u ∈ J, 0 ≤ u)
     (hJ_occurs : ∀ h : ℕ, (h : ℤ) ∈ J → OccursInWeight a ν θ h) :
@@ -837,5 +830,7 @@ lemma New.Variety.Model.exists_galois_rep {E : Type} [Field E] [CMBase E] {a d�
     rw [galoisAction_eq_one_of_inertia hR (by simpa
       [ValuationSubring.valuation_eq_one_iff]) ht_val hs]
     simp
+
+end New.Variety.Model
 
 end GaloisRep
