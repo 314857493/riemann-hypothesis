@@ -311,12 +311,13 @@ Dirichlet series of `nonprimeVonMangoldt` at `1 + -4⁻¹ = 3 / 4`. If no prime 
 is nonzero with `‖logDeriv (entireL χ) (1 + z)‖ ≤ X`, then Newman's maximum-modulus bound forces
 `e ^ (X / 4) / e ^ 2 / φ(q) ≤ 3 * U`. -/
 private lemma New.rexp_div_totient_le_of_no_prime {q : ℕ} [NeZero q] {X U C : ℝ}
-    (hX : 0 < X) (hX200 : 200 ≤ X) (hWU : X ^ 2 ≤ U)
+    (hX200 : 200 ≤ X) (hWU : X ^ 2 ≤ U)
     (hC : HasSum (fun n ↦ ‖term nonprimeVonMangoldt (1 + -4⁻¹) n‖) C) (hXC : C ≤ X)
     (h_disc : ∀ {z : ℂ}, ‖z‖ ≤ X⁻¹ → ∀ χ : DirichletCharacter ℂ q,
       entireL χ (1 + z) ≠ 0 ∧ ‖logDeriv (entireL χ) (1 + z)‖ ≤ X)
     (h_none : ∀ p : ℕ, p.Prime → (p : ZMod q) = 1 → Real.log p ∉ Set.Icc U (U + X ^ 2)) :
     rexp (4⁻¹ * X) / rexp 2 / q.totient ≤ 3 * U := by
+  have hX : 0 < X := lt_of_lt_of_le (by norm_num) hX200
   let a (n : ℕ) : ℂ := residueClass (1 : ZMod q) n
   let F (z : ℂ) : ℂ :=
     (1 - z * ∑ χ : DirichletCharacter ℂ q, logDeriv (entireL χ) (1 + z)) / q.totient
@@ -365,7 +366,7 @@ theorem New.exists_prime_modEq_one_log_mem (M A : ℕ) [NeZero M] :
   have hq_cast : (q : ℝ) ≤ X ^ (2 * A) := by simpa [q] using hq
   by_contra h_none
   have h_le : rexp (4⁻¹ * X) / rexp 2 / q.totient ≤ 3 * U :=
-    rexp_div_totient_le_of_no_prime hX hX200 hWU hC hXC
+    rexp_div_totient_le_of_no_prime hX200 hWU hC hXC
       (fun hz χ ↦ h_free k χ (1 + _) hq (by simpa))
       (fun p hp h_class hn ↦ h_none ⟨p, hp, h_class, hn⟩)
   have h_large : 3 * U < rexp (4⁻¹ * X) / rexp 2 / q.totient := by
