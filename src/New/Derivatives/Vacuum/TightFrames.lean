@@ -812,11 +812,10 @@ lemma sum_pullForm_resolutionLinearForm_apply {M : ℕ} (hw : IsTightFrame w m M
     sumPullForm C m (resolutionLinearForm (b / P.areaScale) w) u v = star u ⬝ᵥ v := by
   have hM : M ≠ 0 := fun h_zero ↦ (area_pos C.periodPair).ne' (by simp [h_area, h_zero])
   -- Multiply the frame identity at `(τ, σ)` by `conj (u (τ, k)) * v (σ, k) / M` and sum.
-  calc (∑ i : I × n,
-      pullForm (resolutionLinearForm (b / P.areaScale) w i) (m i.1 • C.hermitianForm)) u v
+  calc _
     _ = ∑ k : n, ∑ j : I,
         pullForm (resolutionLinearForm (b / P.areaScale) w (j, k)) (m j • C.hermitianForm) u v := by
-      simp only [_root_.sum_apply, sum_prod_type_right]
+      simp only [sumPullForm, _root_.sum_apply, sum_prod_type_right]
     _ = ∑ k, ∑ σ, ∑ τ, conj (u (τ, k)) * v (σ, k) / M *
         ∑ j, m j * (Φ τ (w j) * conj (Φ σ (w j))) := by
       refine sum_congr rfl fun k _ ↦ ?_
