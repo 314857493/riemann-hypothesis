@@ -297,6 +297,41 @@ lemma exists_monoidHom_asIdeal_eq_heckeCoeff (S : Set (FinPlace K)) :
     obtain ⟨w, rfl⟩ : ∃ w : FinPlace K, w.asIdeal = p := ⟨ofPrime hp, rfl⟩
     grw [map_mul, norm_mul, hJ, mul_one, hχ_prime, hψ.norm_heckeCoeff_le]
 
+omit [PlaceEmbedding K] hψ in
+open Real HeightOneSpectrum FractionalIdeal Set in
+/-- Given the divisor-fibre decomposition `ht` of `f x * ψ x` in terms of `χ` and translates `t I`,
+and the support condition `h_supp` ensuring `f x ≠ 0` forces `x` to be integral, the Mellin
+integrand `f x * ψ x * |x| ^ s` equals the sum over integral ideals `I` of
+`χ I * N(I) ^ (-s) * W.indicator 1 (t I * x)`. -/
+private lemma mul_finIdeleAbs_rpow_eq_tsum_ideal {S : Set (FinPlace K)} {f : (𝔸f K)ˣ → ℂ}
+    {W : Set (𝔸f K)ˣ} {χ : Ideal (𝓞 K) → ℂ} {t : Ideal (𝓞 K) → (𝔸f K)ˣ}
+    (h_supp : ∀ x : (𝔸f K)ˣ, f x ≠ 0 →
+      (∀ w : FinPlace K, w ∉ S → v (x.val w) ≤ 1) ∧ ∀ w : FinPlace K, w ∈ S → v (x.val w) = 1)
+    (ht : ∀ (I : Ideal (𝓞 K)) (x : (𝔸f K)ˣ),
+      (if (ideleDivisor x).val = I then f x * ψ x else 0) = χ I * W.indicator 1 (t I * x))
+    (s : ℝ) (x : (𝔸f K)ˣ) :
+    f x * ψ x * (finIdeleAbs x ^ s : ℝ) =
+      ∑' I : Ideal (𝓞 K), χ I * (I.absNorm : ℂ) ^ (-(s : ℂ)) * W.indicator 1 (t I * x) := by
+  -- On the whole fibre of divisor `I`, the module contributes the single factor `N(I) ^ (-s)`.
+  have h_part (I : Ideal (𝓞 K)) :
+      (if (ideleDivisor x).val = I then f x * ψ x * (finIdeleAbs x ^ s : ℝ) else 0) =
+        χ I * (I.absNorm : ℂ) ^ (-(s : ℂ)) * W.indicator 1 (t I * x) := by
+    rw [mul_right_comm (χ I), ← ht I x]
+    by_cases hI : (ideleDivisor x).val = I
+    · simp only [hI, ↓reduceIte, ofReal_finIdeleAbs_rpow_of_divisor_eq hI]
+    · simp [hI]
+  -- Where `f x ≠ 0`, the divisor `ideleDivisor x` is integral, so the integrand is the sum of its
+  -- parts.
+  rw [← tsum_congr h_part]
+  by_cases hf : f x = 0
+  · simp [hf]
+  obtain ⟨hx_integral, hx_unit⟩ := h_supp x hf
+  have hx : x.val ∈ Ô K := mem_Ô.mpr fun w ↦
+    if hw : w ∈ S then (hx_unit w hw).le else hx_integral w hw
+  obtain ⟨I, hI⟩ := FractionalIdeal.le_one_iff_exists_coeIdeal.mp
+    ((ideleDivisor_le_one_iff x).mpr hx)
+  simp [← hI, coeIdeal_inj]
+
 open Real HeightOneSpectrum UniqueFactorizationMonoid FractionalIdeal Set in
 /-- Tate's zeta integral over the finite ideles. Let `ψ` be the finite part of a Hecke character of
 type `n`, `μ` a Haar measure on the finite ideles, and `V ∋ 1` open. Let `f` be supported on the
@@ -342,26 +377,9 @@ lemma integral_mul_finIdeleAbs_rpow_eq_eulerProd_mul
   intro s hs
   let Z (x : (𝔸f K)ˣ) : ℂ := f x * ψ x * (finIdeleAbs x ^ s : ℝ)
   change Integrable Z μ ∧ ∫ x, Z x ∂μ = eulerProd (heckeCoeff ψ S) s * μ.real W
-  -- On the whole fibre of divisor `I`, the module contributes the single factor `N(I) ^ (-s)`.
-  have h_part (I : Ideal (𝓞 K)) (x : (𝔸f K)ˣ) :
-      (if (ideleDivisor x).val = I then Z x else 0) =
-        χ I * (I.absNorm : ℂ) ^ (-(s : ℂ)) * W.indicator 1 (t I * x) := by
-    rw [mul_right_comm (χ I), ← ht I x]
-    by_cases hI : (ideleDivisor x).val = I
-    · simp only [hI, ↓reduceIte, Z, ofReal_finIdeleAbs_rpow_of_divisor_eq hI]
-    · simp [hI]
-  -- Where `f x ≠ 0`, the divisor `ideleDivisor x` is integral, so `Z` is the sum of its parts.
   have h_Z (x : (𝔸f K)ˣ) :
-      Z x = ∑' I : Ideal (𝓞 K), χ I * I.absNorm ^ (-s : ℂ) * W.indicator 1 (t I * x) := by
-    rw [← tsum_congr fun I ↦ h_part I x]
-    by_cases hf : f x = 0
-    · simp [Z, hf]
-    obtain ⟨hx_integral, hx_unit⟩ := h_supp x hf
-    have hx : x.val ∈ Ô K := mem_Ô.mpr fun w ↦
-      if hw : w ∈ S then (hx_unit w hw).le else hx_integral w hw
-    obtain ⟨I, hI⟩ := FractionalIdeal.le_one_iff_exists_coeIdeal.mp
-      ((ideleDivisor_le_one_iff x).mpr hx)
-    simp [← hI, coeIdeal_inj]
+      Z x = ∑' I : Ideal (𝓞 K), χ I * I.absNorm ^ (-s : ℂ) * W.indicator 1 (t I * x) :=
+    mul_finIdeleAbs_rpow_eq_tsum_ideal h_supp ht s x
   -- Integrate term by term; the coefficients `χ I * N I ^ (-s)` sum to the Euler product.
   have h_value : ∫ x, Z x ∂μ = eulerProd (heckeCoeff ψ S) s * μ.real W := by
     simp only [h_Z]
