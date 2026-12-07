@@ -695,6 +695,52 @@ private lemma baseChange_mem_nsmulRange_and_eq_zero_of_eq_zero {T : AlgCat ℤ_[
   | add x y hx hy =>
     exact ⟨by simpa using add_mem hx.1 hy.1, fun l hl ↦ by simp [hx.2 l hl, hy.2 l hl]⟩
 
+omit [TopologicalSpace G] [CompactSpace G] in
+/-- An image `q.toLinearMap.baseChange Amax v` is invariant under `Δ` iff `q.toLinearMap.baseChange`
+annihilates `tensorAction Amax (OverGp.toGp g) (mulLeft ℤ_[p] (w g)) v - v` for every `g : Δ`. -/
+private lemma baseChange_mem_fixedPeriods_iff {T : AlgCat ℤ_[p]} (q : ℤ_[p][G] →ₐ[ℤ_[p]] T)
+    {v : Amax ⊗[ℤ_[p]] ℤ_[p][G]} :
+    q.toLinearMap.baseChange Amax v ∈
+        fixedPeriods (actionRep ℤ_[p] T (q.toMonoidHom.comp w)) Amax ⊤ ↔
+      ∀ g : Δ, q.toLinearMap.baseChange Amax
+        (tensorAction Amax (OverGp.toGp g) (mulLeft ℤ_[p] (w g)) v - v) = 0 :=
+  forall_congr' fun g ↦ (tensorAction_periodTensorMap (g := mulLeft ℤ_[p] (w g))
+    (by simp) (OverGp.toGp g) v).congr_left.trans sub_mem_ker_iff.symm
+
+omit [TopologicalSpace G] [CompactSpace G] in
+/-- An element `z` of `Amax ⊗[ℤ_[p]] T` that is approximated modulo every `p ^ k` by images under
+`q` of elements invariant in `Amax ⊗[ℤ_[p]] T' k` is itself `Δ`-invariant, provided the kernel of
+`π k` maps into `p ^ k (Amax ⊗[ℤ_[p]] T)` under `q`. -/
+private lemma mem_fixedPeriods_of_forall_approx {T : AlgCat.{0} ℤ_[p]} [Free ℤ_[p] T]
+    [Module.Finite ℤ_[p] T]
+    (q : ℤ_[p][G] →ₐ[ℤ_[p]] T) {T' : ℕ → AlgCat.{0} ℤ_[p]}
+    (π : ∀ k : ℕ, ℤ_[p][G] →ₐ[ℤ_[p]] T' k)
+    (hker : ∀ {k : ℕ} {v : Amax ⊗[ℤ_[p]] ℤ_[p][G]},
+      (π k).toLinearMap.baseChange Amax v = 0 →
+        q.toLinearMap.baseChange Amax v ∈ nsmulRange (p ^ k) (Amax ⊗[ℤ_[p]] T))
+    (z : Amax ⊗[ℤ_[p]] T)
+    (hz : ∀ k : ℕ, ∃ v : Amax ⊗[ℤ_[p]] ℤ_[p][G],
+      (π k).toLinearMap.baseChange Amax v ∈
+        fixedPeriods (actionRep ℤ_[p] (T' k) ((π k).toMonoidHom.comp w)) Amax ⊤ ∧
+      q.toLinearMap.baseChange Amax v - z ∈ nsmulRange (p ^ k) (Amax ⊗[ℤ_[p]] T)) :
+    z ∈ fixedPeriods (actionRep ℤ_[p] T (q.toMonoidHom.comp w)) Amax ⊤ := by
+  have := HasUniqueDiv.of_isTorsionFree.{0, 0} Amax
+  let Q : Amax ⊗[ℤ_[p]] ℤ_[p][G] →ₗ[Amax] Amax ⊗[ℤ_[p]] T := q.toLinearMap.baseChange Amax
+  refine fun g ↦ eq_of_sub_eq_zero (eq_zero_of_forall_mem_nsmulRange fun k ↦ ?_)
+  obtain ⟨v, hv, hvz⟩ := hz k
+  let σ := tensorAction Amax (OverGp.toGp g) (actionRep ℤ_[p] T (q.toMonoidHom.comp w) g)
+  have h₁ : σ (Q v) - Q v ∈ nsmulRange (p ^ k) _ := by
+    -- `σ` is the action on `Amax ⊗ T` written through `q`.
+    rw [show σ (Q v) = Q (tensorAction Amax (OverGp.toGp g) (mulLeft ℤ_[p] (w g)) v) from
+      tensorAction_periodTensorMap (g := mulLeft ℤ_[p] (w g)) (by simp) .., ← map_sub]
+    exact hker ((baseChange_mem_fixedPeriods_iff w (π k)).mp hv g)
+  -- `σ z - z = (σ (Q v) - Q v) - σ (Q v - z) + (Q v - z)`
+  have h_tel : σ z - z = (σ (Q v) - Q v) - σ (Q v - z) + (Q v - z) := by
+    rw [map_sub]
+    abel
+  rw [h_tel]
+  exact add_mem (sub_mem h₁ (nsmulRange.map_mem σ hvz)) hvz
+
 /-- Let `G` be a compact group, `Δ` a group with a homomorphism `j : Δ → G_p` of open image
 (`OverGp Δ p`), `w : Δ → ℤ_p[G]` multiplicative, and `R : G → GL_m(ℚ̄_p)` continuous with trace form
 non-degenerate on the span of the matrices `R(g)`. Let `X η` be finite families of continuous
@@ -767,8 +813,7 @@ lemma isCrystalline_of_trace_limit [IsTopologicalGroup G]
   -- Invariance of `Q' k v`, read in `A ⊗ ℤ_p[G]`.
   have hinv {k : ℕ} {v : A ⊗[ℤ_[p]] ℤ_[p][G]} : Q' k v ∈ D (π k) ↔
       ∀ g : Δ, Q' k (tensorAction A (OverGp.toGp g) (mulLeft ℤ_[p] (w g)) v - v) = 0 :=
-    forall_congr' fun g ↦ (tensorAction_periodTensorMap (g := mulLeft ℤ_[p] (w g))
-      (by simp) (OverGp.toGp g) v).congr_left.trans sub_mem_ker_iff.symm
+    baseChange_mem_fixedPeriods_iff w (π k)
   -- The uniform period: `δ ⊗ 1` is in the `A`-span of the `v` with `Q' k v` invariant.
   have hspan (k : ℕ) : δ ⊗ₜ 1 ∈ span A (Q' k ⁻¹' D (π k)) := by
     rw [span_preimage_eq (f := Q' k) (D _).nonempty
@@ -776,21 +821,8 @@ lemma isCrystalline_of_trace_limit [IsTopologicalGroup G]
     exact (hδ (finBasis ℤ_[p] (T' k)) ((hT' k).isCrystallineUpTo fun s ↦ hX_crys _ s.snd)).left _
   -- An element that is invariant modulo every `p ^ k` is invariant.
   have hclosed (z : A ⊗[ℤ_[p]] T)
-      (hz : ∀ k : ℕ, ∃ v, Q' k v ∈ D (π k) ∧ Q v - z ∈ nsmulRange (p ^ k) _) : z ∈ D q := by
-    refine fun g ↦ eq_of_sub_eq_zero (eq_zero_of_forall_mem_nsmulRange fun k ↦ ?_)
-    obtain ⟨v, hv, hvz⟩ := hz k
-    let σ := tensorAction A (OverGp.toGp g) (actionRep ℤ_[p] T (q.toMonoidHom.comp w) g)
-    have h₁ : σ (Q v) - Q v ∈ nsmulRange (p ^ k) _ := by
-      -- `σ` is the action on `A ⊗ T` written through `q`.
-      rw [show σ (Q v) = Q (tensorAction A (OverGp.toGp g) (mulLeft ℤ_[p] (w g)) v) from
-        tensorAction_periodTensorMap (g := mulLeft ℤ_[p] (w g)) (by simp) .., ← map_sub]
-      exact (hker (hinv.mp hv g)).left
-    -- `σ z - z = (σ (Q v) - Q v) - σ (Q v - z) + (Q v - z)`
-    have h_tel : σ z - z = (σ (Q v) - Q v) - σ (Q v - z) + (Q v - z) := by
-      rw [map_sub]
-      abel
-    rw [h_tel]
-    exact add_mem (sub_mem h₁ (nsmulRange.map_mem σ hvz)) hvz
+      (hz : ∀ k : ℕ, ∃ v, Q' k v ∈ D (π k) ∧ Q v - z ∈ nsmulRange (p ^ k) _) : z ∈ D q :=
+    mem_fixedPeriods_of_forall_approx w q π (fun hv ↦ (hker hv).left) z hz
   -- `D q` is saturated because `A ⊗ T` is torsion free.
   have hsat (k : ℕ) (v : A ⊗[ℤ_[p]] T) (hv : p ^ k • v ∈ D q) : v ∈ D q :=
     fun g ↦ by simpa [NeZero.ne, -nsmul_eq_mul] using hv g
