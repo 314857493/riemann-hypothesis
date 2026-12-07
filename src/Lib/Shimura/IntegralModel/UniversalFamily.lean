@@ -319,17 +319,15 @@ private lemma New.ThetaObject.TorusModel.val_residue_translation_eq_zero_of_pull
         (translation (a.uniformisation.expMap b)).left) = 0 := by
   have hv (z : W) : c • v z = a.uniformisation.expMap z := by
     simp [hv_eq, ← cast_smul_eq_nsmul ℂ, hc0, ← map_nsmul]
-  -- the translate of the reduction of `expMap 0 = 0` by `expMap b` is `[c]` of that of `v b`
-  have h_point : (specMap (residue O) ≫ (a.uniformisation.expMap 0).left) ≫
-        (translation (a.uniformisation.expMap b)).left =
-      (specMap (residue O) ≫ (v b).left) ≫ (c • 𝟙 y.groupScheme).left := by
+  -- the translate of `expMap 0 = 0` by `expMap b` is `[c]` of `v b`
+  have h_point : (a.uniformisation.expMap 0).left ≫ (translation (a.uniformisation.expMap b)).left =
+      (v b).left ≫ (c • 𝟙 y.groupScheme).left := by
     simp [hv, ← Over.comp_left, comp_add, comp_nsmul]
-  -- `β` reduces to `0` in the residue field
-  have h_smul_zero :
-      (β • ω).val i (CommRingCat.of (ResidueField O)) (specMap (residue O) ≫ (v b).left) = 0 := by
-    simp [H0_smul, (residue_eq_zero_iff β).mpr hβ]
-  rw [h_point, ← h_smul_zero, ← h_eq]
-  simp [nsmulPullSections]
+  -- evaluate `nsmulPullSections w = β • ω` at the reduction of `v b`; `β` reduces to `0`
+  rw [Category.assoc, h_point, ← Category.assoc]
+  simpa [nsmulPullSections, H0_smul, (residue_eq_zero_iff β).mpr hβ] using
+    congrArg (fun s : (y.lineBundle.pull (c • 𝟙 y.groupScheme).left).H0 O ↦
+      s.val i (CommRingCat.of (ResidueField O)) (specMap (residue O) ≫ (v b).left)) h_eq
 
 /-- If `w` has theta function `γ • f` with `γ ≠ 0` and `β ∈ O` maps to `γ⁻¹` in `ℂ`, then the
 pull-back of `β • w` along multiplication `[c]` equals `1 • ω`. -/
