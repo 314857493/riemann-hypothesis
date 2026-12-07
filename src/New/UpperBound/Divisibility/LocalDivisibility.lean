@@ -107,9 +107,8 @@ lemma rpow_mono {r r' : ℝ} {φ : AlgForm (E := E) n κ e} (hφ : GaugeLe d (p 
 the values of two forms at `g`, taken at `g * d` (`New.GaugeLe`), are at most `c`, then the same
 holds for the sum of the two forms. -/
 lemma add {c : ℝ} {φ ψ : AlgForm (E := E) n κ e} (hφ : GaugeLe d c φ) (hψ : GaugeLe d c ψ) :
-    GaugeLe d c (φ + ψ) := fun g ↦ by
-  simpa [weylGauge, Matrix.mulVec_add] using
-    (IsUltrametricDist.norm_add_le_max _ _).trans (max_le (hφ g) (hψ g))
+    GaugeLe d c (φ + ψ) := fun g ↦
+  (weylGauge_add_le_max _ _ _).trans (max_le (hφ g) (hψ g))
 
 /-- Let `c` bound, for a fixed adelic point `d` and every `g`, the `p`-adic gauge of the value `φ g`
 at `g * d` (`New.GaugeLe`). Then the values of `a • φ` are bounded in the same sense by `c` times

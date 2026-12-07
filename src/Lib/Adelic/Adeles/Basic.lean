@@ -1027,6 +1027,13 @@ omit [NumberField K] in
 lemma FinPlace.mem_comap {w : FinPlace L} {x : 𝓞 K} :
     x ∈ (comap f w).asIdeal ↔ RingOfIntegers.mapRingHom f x ∈ w.asIdeal := .rfl
 
+omit [NumberField K] in
+/-- A natural number lies in a finite place `w` of `L` if and only if it lies in the place of `K`
+below `w`. -/
+lemma FinPlace.natCast_mem_iff_mem_below [Algebra K L] {w : FinPlace L} {n : ℕ} :
+    (n : 𝓞 L) ∈ w.asIdeal ↔ (n : 𝓞 K) ∈ (w.below K).asIdeal := by
+  simp
+
 /-- The induced map on finite adeles is the unique continuous extension of `f`. -/
 lemma adeleMap_eq_of_continuous [NumberField L] (φ : 𝔸f K → 𝔸f L)
     (hφ : Continuous φ := by fun_prop) (hf : ∀ x : K, φ x = (f x : 𝔸f L) := by simp) :

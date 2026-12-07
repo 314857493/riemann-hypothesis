@@ -41,6 +41,28 @@ namespace New.Variety
 open NumberField InfinitePlace FractionalIdeal Algebra Ideal Nat ThetaNull AddSubgroup QuadField
   Quotient
 
+/-- For an alternating bimultiplicative pairing `e` on an abelian group and a maximal isotropic
+chain `M`, an element `x` lies in `M` if and only if `e x y = 1` for every `y ∈ M`. -/
+private lemma mem_maxChain_iff_forall_pairing_eq_one {V G : Type*} [AddCommGroup V] [CommGroup G]
+    {e : V → V → G}
+    (h_sub_div : ∀ x y z : V, e (x - y) z = e x z / e y z ∧ e z (x - y) = e z x / e z y)
+    (h_alt : ∀ x : V, e x x = 1) {M : Set V}
+    (h_max : IsMaxChain (fun x y : V ↦ e x y = 1) M) (x : V) :
+    x ∈ M ↔ ∀ y ∈ M, e x y = 1 := by
+  refine ⟨fun hx y hy ↦ ?_, fun hx ↦ ?_⟩
+  · -- A chain gives `e x y = 1` or `e y x = 1`; expanding `e (x - y) (x - y) = 1` links the two.
+    by_cases hxy : x = y
+    · exact hxy ▸ h_alt x
+    · rcases h_max.isChain hx hy hxy with h | h
+      · exact h
+      · have h0 := h_alt (x - y)
+        rw [(h_sub_div x y (x - y)).1, (h_sub_div x y x).2, (h_sub_div x y y).2,
+          h_alt x, h_alt y, h, _root_.div_one, _root_.div_one, one_div] at h0
+        exact inv_eq_one.mp h0
+  · -- An `x` that pairs trivially with `M` can be added to the chain, so lies in it already.
+    exact (h_max.2 (h_max.isChain.insert fun y hy _ ↦ .inl (hx y hy))
+      (M.subset_insert x)).ge (M.mem_insert x)
+
 /-- Existence of Lagrangians. For an alternating bimultiplicative pairing `e` on an abelian
 group, every isotropic set lies in a subgroup equal to its own annihilator. -/
 lemma exists_lagrangian {V G : Type*} [AddCommGroup V] [CommGroup G] (e : V → V → G)
@@ -49,20 +71,8 @@ lemma exists_lagrangian {V G : Type*} [AddCommGroup V] [CommGroup G] (e : V → 
     ∃ Λ : AddSubgroup V, S ⊆ Λ ∧ ∀ x : V, x ∈ Λ ↔ ∀ y ∈ Λ, e x y = 1 := by
   -- Take a maximal isotropic set `M` containing `S` (Zorn); it is its own annihilator.
   obtain ⟨M, h_max, hSM⟩ := hS.exists_maxChain
-  have mem_iff (x : V) : x ∈ M ↔ ∀ y ∈ M, e x y = 1 := by
-    refine ⟨fun hx y hy ↦ ?_, fun hx ↦ ?_⟩
-    · -- A chain gives `e x y = 1` or `e y x = 1`; expanding `e (x - y) (x - y) = 1` links the two.
-      by_cases hxy : x = y
-      · exact hxy ▸ h_alt x
-      · rcases h_max.isChain hx hy hxy with h | h
-        · exact h
-        · have h0 := h_alt (x - y)
-          rw [(h_sub_div x y (x - y)).1, (h_sub_div x y x).2, (h_sub_div x y y).2,
-            h_alt x, h_alt y, h, _root_.div_one, _root_.div_one, one_div] at h0
-          exact inv_eq_one.mp h0
-    · -- An `x` that pairs trivially with `M` can be added to the chain, so lies in it already.
-      exact (h_max.2 (h_max.isChain.insert fun y hy _ ↦ .inl (hx y hy))
-        (M.subset_insert x)).ge (M.mem_insert x)
+  have mem_iff (x : V) : x ∈ M ↔ ∀ y ∈ M, e x y = 1 :=
+    mem_maxChain_iff_forall_pairing_eq_one h_sub_div h_alt h_max x
   -- An annihilator is closed under subtraction, since `e` is multiplicative.
   have h_sub : ∀ x ∈ M, ∀ y ∈ M, x + -y ∈ M := fun x hx y hy ↦ (mem_iff _).mpr fun z hz ↦ by
     rw [← sub_eq_add_neg, (h_sub_div x y z).1, (mem_iff x).mp hx z hz, (mem_iff y).mp hy z hz,

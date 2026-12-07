@@ -159,6 +159,11 @@ lemma weylGauge_smul (c : ℂ) : weylGauge κ e g (c • ξ) = ‖ιₚ c‖ * w
   have h_comp : ιₚ ∘ (c • ξ) = ιₚ c • (ιₚ ∘ ξ) := funext fun i ↦ map_mul ιₚ c (ξ i)
   simp [weylGauge, h_comp, mulVec_smul, norm_smul]
 
+/-- The gauge satisfies the ultrametric inequality. -/
+lemma weylGauge_add_le_max (ξ η : WeylIndex n κ → ℂ) :
+    weylGauge κ e g (ξ + η) ≤ max (weylGauge κ e g ξ) (weylGauge κ e g η) := by
+  simpa [weylGauge, mulVec_add] using norm_add_le_max _ _
+
 /-- At a point `k` that is integral above `p`, a vector has gauge at most one if and only if all
 its coordinates have absolute value at most one under `ι`. -/
 lemma weylGauge_le_one_iff (ξ : WeylIndex n κ → ℂ) (hk : k ∈ integralAbove n p) :
@@ -187,8 +192,7 @@ noncomputable def integralFormsAt (S : Submodule ℂ (AlgForm n κ e)) (d : Gf E
     Submodule embValRing (AlgForm (E := E) n κ e) :=
   S.restrictScalars embValRing ⊓
     { carrier := Set.ofPred (GaugeLe d 1)
-      add_mem' {φ ψ} hφ hψ g := by
-        simpa [weylGauge, mulVec_add] using (norm_add_le_max _ _).trans (max_le (hφ g) (hψ g))
+      add_mem' {φ ψ} hφ hψ g := (weylGauge_add_le_max _ _ _).trans (max_le (hφ g) (hψ g))
       zero_mem' := by simp [GaugeLe, weylGauge]
       smul_mem' a φ hφ g := (weylGauge_smul (g * d) a).trans_le
         ((mul_le_of_le_one_left (norm_nonneg _) a.property).trans (hφ g)) }
@@ -900,12 +904,6 @@ open NumberField HasFiniteType Nat
 variable {E V : Type} [Field E] [CMType E] [Fintype V] [DecidableEq V] {p : ℕ} [Fact p.Prime]
   {κ : InfinitePlace E → ℕ → ℕ} {G : Type*} [Group G] [TopologicalSpace G] {Γ K : Subgroup G}
   [HasFiniteType Γ K] {B : ℝ} {f : G → WeylIndex V κ → ℂ}
-
-/-- The gauge satisfies the ultrametric inequality. -/
-lemma weylGauge_add_le_max (g : Gf E V) {e : InfinitePlace E → ℤ} [PadicPlace p]
-    (ξ η : WeylIndex V κ → ℂ) :
-    weylGauge κ e g (ξ + η) ≤ max (weylGauge κ e g ξ) (weylGauge κ e g η) := by
-  simpa [weylGauge, Matrix.mulVec_add] using IsUltrametricDist.norm_add_le_max _ _
 
 /-- If every `c • f x` has gauge at most one at `g` and `A` is divisible by the orders of all
 stabilisers `classAut Γ K x`, then `A * c` times the class sum of `f` has gauge at most one at

@@ -273,13 +273,7 @@ lemma exists_isEigenform_of_hasHeckePolyAt [HasEnoughRootsOfUnity E 5040] {n M :
     (h_poly : ∀ (w : FinPlace E) (hw : w.IsSplit), w ∉ S → maxCompactAt n w ≤ H →
       ∃ P : Polynomial ℂ, HasHeckePolyAt f w hw P) :
     ∃ P : FinPlace E → Polynomial ℂ, IsEigenform f P := by
-  have h_exists (w : FinPlace E) : ∃ P : Polynomial ℂ,
-      ∀ hw : w.IsSplit, w ∉ S → maxCompactAt n w ≤ H → HasHeckePolyAt f w hw P := by
-    by_cases hw : w.IsSplit ∧ w ∉ S ∧ maxCompactAt n w ≤ H
-    · obtain ⟨h_split, h_off, h_max⟩ := hw
-      exact (h_poly w h_split h_off h_max).imp fun P hP _ _ _ ↦ hP
-    · exact ⟨0, fun h_split h_off h_max ↦ absurd ⟨h_split, h_off, h_max⟩ hw⟩
-  choose P hP using h_exists
+  choose! P hP using h_poly
   have h_eventually : ∀ᶠ w : FinPlace E in cofinite,
       w.q.Prime → ∃ hw : star w ≠ w, HasHeckePolyAt f w hw (P w) := by
     filter_upwards [eventually_maxCompactAt_le hH, hS] with w h_max h_off h_prime

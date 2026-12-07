@@ -574,6 +574,57 @@ lemma ratTriangle_eq_sum {u : S.G E} (hu : u ∈ besselU) (y : InfinitePlace E �
   rw [ratTriangle, h_entry, Pi.mul_apply]
   field
 
+/-- The action of `S.classUnipotent c` on the frame, embedded into the group of upper
+unitriangular matrices over `InfinitePlace E → ℂ` via `RingHom.pi Φ`. -/
+private noncomputable def classUnipotentFrameHom (c : S.Classes) :
+    S.classUnipotent c →* unitriangular (n := Fin (𝔰.ϱ + 1)) id (InfinitePlace E → ℂ) :=
+  let frameHom :
+      S.classUnipotent c →* Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) (InfinitePlace E → ℂ) :=
+    { toFun u := (frameMatrix u.val).map (RingHom.pi Φ)
+      map_one' := by simp [frameMatrix, submatrix_one, besselFrame_injective]
+      map_mul' u u' := by rw [Subgroup.coe_mul, frameMatrix_mul u'.property.left, Matrix.map_mul] }
+  frameHom.toHomUnits.codRestrict (unitriangular id _) fun u a b hba ↦ by
+    simp [frameHom, frameMatrix_unitriangular u.property.left a b hba, Matrix.one_apply,
+      apply_ite (RingHom.pi Φ)]
+
+/-- An element `u` of `S.classUnipotent c` lies in the kernel of `classUnipotentFrameHom c` iff it
+lies in the frame fixer `S.classUnipotent₀ c`. -/
+private lemma classUnipotentFrameHom_eq_one_iff (c : S.Classes) (u : S.classUnipotent c) :
+    classUnipotentFrameHom c u = 1 ↔ u.val ∈ S.classUnipotent₀ c := by
+  have h_frame : u.val ∈ S.classUnipotent₀ c ↔ frameMatrix u.val = 1 :=
+    ⟨fun h ↦ (mem_besselU0_iff.1 h.right).right,
+      fun h ↦ ⟨u.property, mem_besselU0_iff.2 ⟨u.property.left, h⟩⟩⟩
+  rw [h_frame, Subtype.ext_iff, Units.ext_iff]
+  change (frameMatrix u.val).map (RingHom.pi Φ) = 1 ↔ _
+  rw [← (map_injective (RingHom.pi Φ : E →+* (InfinitePlace E → ℂ)).injective).eq_iff]
+  simp
+
+/-- The triangular matrix `S.ratTriangle z` viewed as an element of the upper unitriangular group
+`unitriangular (n := Fin (𝔰.ϱ + 1)) id (InfinitePlace E → ℂ)`. -/
+private noncomputable def ratTriangleUnitriangular (S : Filling E 𝔰)
+    (z : InfinitePlace E → 𝔰.G₁) : unitriangular (n := Fin (𝔰.ϱ + 1)) id (InfinitePlace E → ℂ) :=
+  have h_triangle (a b : Fin (𝔰.ϱ + 1)) (hba : b ≤ a) :
+      of (S.ratTriangle z) a b =
+        (1 : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) (InfinitePlace E → ℂ)) a b := by
+    ext v
+    simp [ratTriangle_eq_one_apply_of_le z hba v, Matrix.one_apply, ite_apply]
+  have h_det : (of (S.ratTriangle z)).det = 1 :=
+    det_eq_one_of_unitriangular (lev := id) h_triangle
+  ⟨.mk'' (of (S.ratTriangle z)) (by simp [h_det]), h_triangle⟩
+
+/-- Left translation of `y` by `u ∈ S.classUnipotent c` corresponds to right multiplication of
+`ratTriangleUnitriangular S y` by `(classUnipotentFrameHom c u)⁻¹`. -/
+private lemma ratTriangleUnitriangular_mul_inv (c : S.Classes) (y : InfinitePlace E → 𝔰.G₁)
+    (u : S.classUnipotent c) :
+    ratTriangleUnitriangular S y * (classUnipotentFrameHom c u)⁻¹ =
+      ratTriangleUnitriangular S (S.ratToInf u * y) := by
+  have h_sum : of (S.ratTriangle y) =
+      of (S.ratTriangle (S.ratToInf u * y)) * (frameMatrix u.val).map (RingHom.pi Φ) := by
+    ext a b v
+    simpa [Matrix.mul_apply] using ratTriangle_eq_sum u.property.left y a b v
+  rw [mul_inv_eq_iff_eq_mul]
+  exact Subtype.ext (Units.ext h_sum)
+
 /-- Let `S` be filling data over `E`, where `E` contains a primitive 5040th root of unity, and let
 `D` be a set of representatives modulo `S.M 𝓞_E` as in `New.Filling.IsResidueDomain`. For each class
 `c` in `S.Classes` and each point `y`, the `u` in `S.classUnipotent c` with `S.ratToInf u * y`
@@ -582,44 +633,20 @@ theorem IsResidueDomain.exists_mul_mem_reducedPoints_iff_rightCoset [HasEnoughRo
     (hD : S.IsResidueDomain D) (c : S.Classes) (y : InfinitePlace E → 𝔰.G₁) :
     ∃ u₀ : S.classUnipotent c, ∀ u : S.classUnipotent c,
       S.ratToInf u * y ∈ S.reducedPoints D ↔ (u * u₀⁻¹).val ∈ S.classUnipotent₀ c := by
-  -- Work in the group `G` of unitriangular matrices over the ring of tuples. It contains the
+  -- Work in the group of unitriangular matrices over the ring of tuples. It contains the
   -- triangular matrices `triangle z` and the action `θ u` of `u` on the frame, and
   -- `triangle (u y) = triangle y * θ u⁻¹`.
   let φ : E →+* (InfinitePlace E → ℂ) := RingHom.pi Φ
-  let G : Subgroup (GL (Fin (𝔰.ϱ + 1)) (InfinitePlace E → ℂ)) := unitriangular id _
-  let frameHom :
-      S.classUnipotent c →* Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) (InfinitePlace E → ℂ) :=
-    { toFun u := (frameMatrix u.val).map φ
-      map_one' := by simp [frameMatrix, submatrix_one, besselFrame_injective]
-      map_mul' u u' := by rw [Subgroup.coe_mul, frameMatrix_mul u'.property.left, Matrix.map_mul] }
-  let θ : S.classUnipotent c →* G := frameHom.toHomUnits.codRestrict G fun u a b hba ↦ by
-    simp [frameHom, frameMatrix_unitriangular u.property.left a b hba, Matrix.one_apply,
-      apply_ite φ]
+  let θ := classUnipotentFrameHom c
   have hθ (u : S.classUnipotent c) : (θ u).val.val = (frameMatrix u.val).map φ := rfl
   -- The kernel of `θ` is the fixer of the frame.
-  have h_ker (u : S.classUnipotent c) : θ u = 1 ↔ u.val ∈ S.classUnipotent₀ c := by
-    have h_frame : u.val ∈ S.classUnipotent₀ c ↔ frameMatrix u.val = 1 :=
-      ⟨fun h ↦ (mem_besselU0_iff.1 h.right).right,
-        fun h ↦ ⟨u.property, mem_besselU0_iff.2 ⟨u.property.left, h⟩⟩⟩
-    rw [h_frame, Subtype.ext_iff, Units.ext_iff, hθ, ← (map_injective φ.injective).eq_iff]
-    simp
-  have h_triangle (z : InfinitePlace E → 𝔰.G₁) (a b : Fin (𝔰.ϱ + 1)) (hba : b ≤ a) :
-      of (S.ratTriangle z) a b =
-        (1 : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) (InfinitePlace E → ℂ)) a b := by
-    ext v
-    simp [ratTriangle_eq_one_apply_of_le z hba v, Matrix.one_apply, ite_apply]
-  have h_det (z : InfinitePlace E → 𝔰.G₁) : (of (S.ratTriangle z)).det = 1 :=
-    det_eq_one_of_unitriangular (lev := id) (h_triangle z)
-  let triangle (z : InfinitePlace E → 𝔰.G₁) : G :=
-    ⟨.mk'' (of (S.ratTriangle z)) (by simp [h_det z]), h_triangle z⟩
+  have h_ker (u : S.classUnipotent c) : θ u = 1 ↔ u.val ∈ S.classUnipotent₀ c :=
+    classUnipotentFrameHom_eq_one_iff c u
+  let triangle := ratTriangleUnitriangular S
   have h_move (u : S.classUnipotent c) : triangle y * θ u⁻¹ =
       triangle (S.ratToInf u * y) := by
-    have h_sum : of (S.ratTriangle y) =
-        of (S.ratTriangle (S.ratToInf u * y)) * (frameMatrix u.val).map φ := by
-      ext a b v
-      simpa [φ, Matrix.mul_apply] using ratTriangle_eq_sum u.property.left y a b v
-    rw [map_inv, mul_inv_eq_iff_eq_mul]
-    exact Subtype.ext (Units.ext h_sum)
+    rw [map_inv]
+    exact ratTriangleUnitriangular_mul_inv c y u
   have hφ (x : 𝓞 E) : φ (S.M * (x : E)) = fun v : InfinitePlace E ↦ Φ v (S.M * (x : E)) := rfl
   have h_elementary : ∀ a b : Fin (𝔰.ϱ + 1), a < b → ∀ l ∈ S.levelMultiples,
       ∃ γ : θ.range, (γ : GL (Fin (𝔰.ϱ + 1)) (InfinitePlace E → ℂ)).val = 1 + single a b l := by

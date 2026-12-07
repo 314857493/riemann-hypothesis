@@ -904,6 +904,72 @@ def productDatum {a : Type}
     if FixesColsOff (r := D.RowIndex) (.trans .inl .inl) x.toCols₂ then
       invariantTraceChar ϑ j Λ x.toCols₁ else 0
 
+/-- `FixesColsOff e A` holds iff every column of `A` outside the range of `e` agrees with the
+corresponding column of the identity matrix. -/
+private lemma fixesColsOff_iff {R r N : Type} [CommRing R] [Fintype r]
+    [Fintype N] [DecidableEq N] {e : r ↪ N} {A : Matrix N N R} :
+    FixesColsOff e A ↔ ∀ a b : N, b ∉ Set.range e → A a b = (1 : Matrix N N R) a b := by
+  let P : Matrix N N R := 1 - inclMatrix R e * (inclMatrix R e)ᵀ
+  have hP (a b : N) : P a b = if b ∈ Set.range e then 0 else (1 : Matrix N N R) a b := by
+    change (1 : Matrix N N R) a b - ∑ r' : r, inclMatrix R e a r' * inclMatrix R e b r' = _
+    by_cases hb : b ∈ Set.range e
+    · obtain ⟨r₀, rfl⟩ := hb
+      have h_sum : ∑ r' : r, inclMatrix R e a r' * inclMatrix R e (e r₀) r' =
+          (1 : Matrix N N R) a (e r₀) := by
+        rw [Finset.sum_eq_single r₀]
+        · simp [inclMatrix, Matrix.one_apply]
+        · intro r' _ hr'
+          simp [inclMatrix, Matrix.one_apply, e.injective.ne hr'.symm]
+        · simp
+      simp [h_sum]
+    · have h_zero (r' : r) : inclMatrix R e b r' = 0 := by
+        simp [inclMatrix, show b ≠ e r' from fun h ↦ hb ⟨r', h.symm⟩]
+      simp [hb, h_zero]
+  change A * P = P ↔ _
+  simp only [← Matrix.ext_iff, Matrix.mul_apply, hP, mul_ite, mul_zero, Matrix.one_apply]
+  constructor
+  · intro h a b hb
+    simpa [hb] using h a b
+  · intro h a b
+    by_cases hb : b ∈ Set.range e
+    · simp [hb]
+    · simpa [hb] using h a b hb
+
+/-- Regrouping the point `(h', g, 1, 1, h♭)` of `U(E^{3m} ⊕ W')` along `(regroupEquiv j).symm`
+yields the block-diagonal point `(g, 1, (1, h♭, h'))` of `U(W_j ⊕ (E^j)⁻ ⊕ W^add)`. -/
+private lemma reindex_regroupEquiv_symm_sum_enlargedPoint (i : ChoiceIndex j)
+    (g : New.G D.E (D.signsW j)) (h' : Gf D.E D.CarrierIndex)
+    (h_sign : ((1 : D.CarrierIndex → ℤˣ) ⊕ᵥ (padSigns j ⊕ᵥ 1)) ∘ regroupEquiv j =
+      D.signsW j ⊕ᵥ (-1 ⊕ᵥ 1)) :
+    G.reindex (regroupEquiv j).symm h_sign (.sum ((1, h'), enlargedPoint j i g)) =
+      .sum (g, .sum (1, (1, U.blockSumOne (1, U.blockSumOne (i.rowChoice.classRep, h'))))) := by
+  apply G.ext_adeleMatrix
+  have h_blk : G.adeleMatrix (s := (1 : AddedIndex j → ℤˣ))
+        (1, U.blockSumOne (1, U.blockSumOne (i.rowChoice.classRep, h'))) =
+      (1 : Matrix (Fin (2 * D.m + (D.m - j))) _ (𝔸 D.E)).fromBlocks 0 0
+        ((G.adeleMatrix (s := (1 : D.FlatIndex → ℤˣ)) (1, i.rowChoice.classRep)).fromBlocks 0 0
+          (G.adeleMatrix (s := (1 : D.CarrierIndex → ℤˣ)) (1, h'))) := by
+    refine Matrix.ext fun a b ↦ Prod.ext (funext fun w ↦ ?_) ?_
+    · rcases a with a | a | a <;> rcases b with b | b | b
+      all_goals simp [G.adeleMatrix_fst, Matrix.one_apply]
+      split_ifs <;> rfl
+    · rcases a with a | a | a <;> rcases b with b | b | b
+      all_goals first
+        | rfl
+        | (simp [G.adeleMatrix_snd, U.blockSumOne, U.sum, Matrix.one_apply]
+           split_ifs <;> rfl)
+  simp only [G.adeleMatrix_reindex, G.adeleMatrix_sum, G.adeleMatrix_one, h_blk]
+  refine Matrix.ext fun a b ↦ ?_
+  rcases a with a | a | a | a | a <;> rcases b with b | b | b | b | b
+  all_goals first
+    | rfl
+    | (change (1 : Matrix (PadIndex j) (PadIndex j) (𝔸 D.E)) (inl a) (inl b) =
+        (1 : Matrix (Fin j) (Fin j) (𝔸 D.E)) a b
+       simp only [Matrix.one_apply, inl.injEq])
+    | (change (1 : Matrix (PadIndex j) (PadIndex j) (𝔸 D.E)) (inr a) (inr b) =
+        (1 : Matrix (Fin (2 * D.m + (D.m - j))) (Fin (2 * D.m + (D.m - j))) (𝔸 D.E)) a b
+       simp only [Matrix.one_apply, inr.injEq])
+
 -- Keeps definitional checks from unfolding `Finset.univ`.
 seal Finset.univ in
 /-- Let `D` be admissible data, `ϑ` a twist, `j` a lift index, `W_j = D.spaceW j`, and `V″` the
@@ -963,48 +1029,7 @@ lemma stdClassSum_thirdExchangeKernel_productDatum {a : Type}
     congr! 2
     simp only [addedDatum, invariantTraceChar, ← ite_and, regroupEquiv]
     congr 1
-    have h_fixes (A : Matrix (FirstFactorIndex j) (FirstFactorIndex j)
-        (D.twistModulus ϑ 2).ResidueRing) :
-        FixesColsOff (r := D.RowIndex) (.trans .inl .inl) A ↔
-          ∀ a (b : FirstFactorIndex j), (∀ r : D.RowIndex, b ≠ inl (inl r)) →
-            A a b = (1 : Matrix _ _ _) a b := by
-      let P : Matrix (FirstFactorIndex j) (FirstFactorIndex j) (D.twistModulus ϑ 2).ResidueRing :=
-        1 - inclMatrix (D.twistModulus ϑ 2).ResidueRing
-              (Function.Embedding.inl.trans Function.Embedding.inl) *
-            (inclMatrix (D.twistModulus ϑ 2).ResidueRing
-              (Function.Embedding.inl.trans Function.Embedding.inl))ᵀ
-      have h_rhs (a b : FirstFactorIndex j) :
-          P a b = if ∀ r : D.RowIndex, b ≠ inl (inl r) then (1 : Matrix _ _ _) a b else 0 := by
-        change (1 : Matrix (FirstFactorIndex j) (FirstFactorIndex j) _) a b -
-            ∑ r' : D.RowIndex,
-              inclMatrix (D.twistModulus ϑ 2).ResidueRing
-                (Function.Embedding.inl.trans Function.Embedding.inl) a r' *
-              inclMatrix (D.twistModulus ϑ 2).ResidueRing
-                (Function.Embedding.inl.trans Function.Embedding.inl) b r' = _
-        rcases b with (r | p) | f
-        · simp only [inclMatrix, Matrix.submatrix_apply, Matrix.one_apply, id_eq,
-            Embedding.trans_apply, Embedding.inl_apply, inl.injEq, mul_ite, mul_one, mul_zero,
-            Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, sub_self, ne_eq]
-          exact (ite_eq_right fun h' ↦ False.elim (h' r rfl)).symm
-        · simp only [inclMatrix, Matrix.submatrix_apply, Matrix.one_apply, id_eq,
-            Embedding.trans_apply, Embedding.inl_apply, inl.injEq, reduceCtorEq, ↓reduceIte,
-            mul_zero, Finset.sum_const_zero, sub_zero, ne_eq, not_false_eq_true, implies_true]
-        · simp only [inclMatrix, Matrix.submatrix_apply, Matrix.one_apply, id_eq,
-            Embedding.trans_apply, Embedding.inl_apply, reduceCtorEq, ↓reduceIte, mul_zero,
-            Finset.sum_const_zero, sub_zero, ne_eq, not_false_eq_true, implies_true]
-      change A * P = P ↔ _
-      simp only [← Matrix.ext_iff, Matrix.mul_apply, h_rhs, mul_ite, mul_zero, Matrix.one_apply]
-      constructor
-      · intro h a b hb
-        have h_ab := h a b
-        simp only [eq_true hb, ↓reduceIte, mul_one, Finset.sum_ite_eq', Finset.mem_univ] at h_ab
-        exact h_ab
-      · intro h a b
-        by_cases hb : ∀ r : D.RowIndex, b ≠ inl (inl r)
-        · simp only [eq_true hb, ↓reduceIte, mul_one, Finset.sum_ite_eq', Finset.mem_univ]
-          exact h a b hb
-        · simp only [eq_false hb, ↓reduceIte, Finset.sum_const_zero]
-    rw [h_fixes]
+    rw [fixesColsOff_iff]
     apply propext
     constructor
     · intro h
@@ -1014,7 +1039,7 @@ lemma stdClassSum_thirdExchangeKernel_productDatum {a : Type}
         · exact h a (inl (inr (inr b))) (by simp)
         · exact h a (inr b) (by simp)
     · rintro ⟨h1, h2⟩ a ((r | (p | p)) | f) hne
-      · exact absurd rfl (hne r)
+      · exact absurd ⟨r, rfl⟩ hne
       · exact congrFun (congrFun h1 a) p
       · exact congrFun (congrFun h2 a) (inl p)
       · exact congrFun (congrFun h2 a) (inr f)
@@ -1023,32 +1048,7 @@ lemma stdClassSum_thirdExchangeKernel_productDatum {a : Type}
     simpa [signOrder, Prod.map_comp_map, ← comp_assoc] using!
       renameRowsCols_stackedDetProd_eq_sum j _ inl (inr ∘ inr)
   · -- the points, entry by entry
-    apply G.ext_adeleMatrix
-    have h_blk : G.adeleMatrix (s := (1 : AddedIndex j → ℤˣ))
-          (1, U.blockSumOne (1, U.blockSumOne (i.rowChoice.classRep, h'))) =
-        (1 : Matrix (Fin (2 * D.m + (D.m - j))) _ (𝔸 D.E)).fromBlocks 0 0
-          ((G.adeleMatrix (s := (1 : D.FlatIndex → ℤˣ)) (1, i.rowChoice.classRep)).fromBlocks 0 0
-            (G.adeleMatrix (s := (1 : D.CarrierIndex → ℤˣ)) (1, h'))) := by
-      refine Matrix.ext fun a b ↦ Prod.ext (funext fun w ↦ ?_) ?_
-      · rcases a with a | a | a <;> rcases b with b | b | b
-        all_goals simp [G.adeleMatrix_fst, Matrix.one_apply]
-        split_ifs <;> rfl
-      · rcases a with a | a | a <;> rcases b with b | b | b
-        all_goals first
-          | rfl
-          | (simp [G.adeleMatrix_snd, U.blockSumOne, U.sum, Matrix.one_apply]
-             split_ifs <;> rfl)
-    simp only [G.adeleMatrix_reindex, G.adeleMatrix_sum, G.adeleMatrix_one, h_blk]
-    refine Matrix.ext fun a b ↦ ?_
-    rcases a with a | a | a | a | a <;> rcases b with b | b | b | b | b
-    all_goals first
-      | rfl
-      | (change (1 : Matrix (PadIndex j) (PadIndex j) (𝔸 D.E)) (inl a) (inl b) =
-          (1 : Matrix (Fin j) (Fin j) (𝔸 D.E)) a b
-         simp only [Matrix.one_apply, inl.injEq])
-      | (change (1 : Matrix (PadIndex j) (PadIndex j) (𝔸 D.E)) (inr a) (inr b) =
-          (1 : Matrix (Fin (2 * D.m + (D.m - j))) (Fin (2 * D.m + (D.m - j))) (𝔸 D.E)) a b
-         simp only [Matrix.one_apply, inr.injEq])
+    exact reindex_regroupEquiv_symm_sum_enlargedPoint j i g h' h_sign
 
 -- Keeps definitional checks from unfolding `Finset.prod` and `Finset.univ`.
 seal Finset.prod Finset.univ in

@@ -199,11 +199,8 @@ theorem exists_unit_mem_stableProducts (a : Fin 𝔰.ϱ) {z : T.G} (y : T.G)
       volume (F.stableProducts a x y) ≤ P.modulus c := by
   obtain ⟨c, hc⟩ : ∃ c : Aˣ, F.stableProducts a x y = {t : A | c⁻¹.val * t ∈ integers} :=
     exists_stableProducts_eq_unit_mul_integers a x y
-  obtain ⟨u, hu, v, _, hux, -⟩ : ∃ u ∈ besselU, ∃ v ∈ besselU,
-      u * x ∈ unitaryLevel integers 1 T.splitGram ∧ (u * x)⁻¹ * (v * z) ∈ F.congruenceSubgroup :=
-    exists_mem_congruenceSubgroup_of_inner_ne_zero Z h_inner
-  have h_near : F.IsNear (a + 1) x := ⟨u, mem_partialUnitriangularGroup_of_mem_besselU hu,
-    boxSet_eq.ge hux⟩
+  have h_near : F.IsNear (a + 1) x :=
+    (isCut_besselVector Z).isNear_of_ne_zero fun hx ↦ h_inner (by rw [hx, inner_zero_left])
   have hc_mem : c.val ∈ F.stableProducts a x y := hc.ge (by simp)
   have h_volume : volume (F.stableProducts a x y) = P.modulus c := by
     rw [hc, volume_setOf_mul_mem, modulus_inv, inv_inv]
@@ -222,8 +219,7 @@ theorem exists_mem_boxSet_hasMatrixSize_of_inner_ne_zero {Γ : Gauge F}
       u * x ∈ F.boxSet ∧ v * y ∈ F.boxSet ∧
       -- (b)
       Γ.HasMatrixSize 2 (F.levelUnit⁻¹.val • ((v * y).val.val - (u * x).val.val)) := by
-  obtain ⟨u, hu, v, hv, hux, h_close⟩ : ∃ u ∈ besselU, ∃ v ∈ besselU,
-      u * x ∈ unitaryLevel integers 1 T.splitGram ∧ (u * x)⁻¹ * (v * y) ∈ F.congruenceSubgroup :=
+  obtain ⟨u, hu, v, hv, hux, h_close⟩ :=
     exists_mem_congruenceSubgroup_of_inner_ne_zero Z h_inner
   -- `(v y - u x) / g = u x · ((u x)⁻¹ v y - 1) / g` is a product of integral matrices.
   have h_int : IsIntMatrix integers (F.levelUnit⁻¹.val • ((v * y).val.val - (u * x).val.val)) := by
@@ -450,10 +446,7 @@ theorem mem_positions_of_formMajorant_ne_zero {p q : ℕ → Aˣ}
       ∃ σ ∈ floorGroup j, ⟪Z.besselVector (σ * y), Z.besselVector (1 * (σ * (y * x)))⟫_ℂ ≠ 0 :=
     exists_ne_zero_of_pivotL1Norm_ne_zero (left_ne_zero_of_mul hy)
   rw [one_mul] at h_pair
-  obtain ⟨u, hu, v, hv, -, h_lev⟩ :
-      ∃ u ∈ besselU, ∃ v ∈ besselU,
-        u * (σ * y) ∈ unitaryLevel integers 1 T.splitGram ∧
-        (u * (σ * y))⁻¹ * (v * (σ * (y * x))) ∈ F.congruenceSubgroup :=
+  obtain ⟨u, hu, v, hv, -, h_lev⟩ :=
     exists_mem_congruenceSubgroup_of_inner_ne_zero Z h_pair
   have h_positions (z : T.G) : z ∈ F.positions ↔
       ∃ a : T.G, (∃ s : T.G, ∃ w ∈ besselU, s⁻¹ * w * s = a) ∧ ∃ k ∈ F.congruenceSubgroup,

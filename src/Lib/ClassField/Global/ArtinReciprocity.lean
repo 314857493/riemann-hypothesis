@@ -489,6 +489,32 @@ private noncomputable def QZChar.coprimeOrderSubgroup (g : Γ) (n l : ℕ) : Add
   (Submodule.torsion' ℤ QZ primeToL).toAddSubgroup.comap
     (.mk' (fun χ : QZChar Γ ↦ n • χ.val g) (by simp))
 
+/-- The subgroup of reciprocity characters `χ ∈ reciprocityChars K` for which `n • χ g` has order
+prime to `l`. -/
+private noncomputable abbrev reciprocityCoprimeOrderSubgroup (g : Γ) (n l : ℕ) :
+    AddSubgroup (reciprocityChars (Γ := Γ) K) :=
+  (QZChar.coprimeOrderSubgroup g n l).addSubgroupOf (reciprocityChars K)
+
+/-- For a place `v` of `K`, a Frobenius element `σ` at `v`, a prime `l`, and `n ≠ 0`, the subgroup
+`reciprocityCoprimeOrderSubgroup σ n l` has infinite index (`index = 0`) in
+`reciprocityChars K`. -/
+private lemma index_coprimeOrderSubgroup_addSubgroupOf_reciprocityChars
+    {v : FinPlace K} {σ : Γ} (hσ : IsFrob (placeOver v) v.q σ)
+    {n l : ℕ} (hn : n ≠ 0) (hl : l.Prime) :
+    (reciprocityCoprimeOrderSubgroup (K := K) σ n l).index = 0 := by
+  by_contra h0
+  obtain ⟨χ, hχ, h_ne⟩ :=
+    exists_reciprocity_character v.isPlaceOver_placeOver hσ hl (mul_ne_zero hn h0)
+  have hχ_mem : χ ∈ reciprocityChars K := AddSubgroup.mem_iInf.mpr hχ
+  -- A multiple of `χ` by the index lies in the subgroup, which contradicts Artin's lemma.
+  obtain ⟨⟨a, ha⟩, h_zero⟩ :=
+    (reciprocityCoprimeOrderSubgroup (K := K) σ n l).nsmul_index_mem ⟨χ, hχ_mem⟩
+  have h_zero' :
+      a • (n * (reciprocityCoprimeOrderSubgroup (K := K) σ n l).index) • χ.val σ = 0 := by
+    rw [mul_smul]
+    exact h_zero
+  exact h_ne a ha h_zero'
+
 /-- Given local symbols `s v` that are trivial outside finitely many places, there is a single
 character satisfying reciprocity such that, at each `v` and each prime `l ∣ orderOf (s v)`,
 `orderOf (s v) • χ (σ v)` has order divisible by `l`. -/
@@ -505,22 +531,13 @@ private lemma exists_reciprocity_character_for_local_orders
   have mem_G (χ : QZChar Γ) : χ ∈ G ↔ ∀ y : Kˣ, abelianLift χ (artinMap Γ (principalIdele y)) = 1 :=
     AddSubgroup.mem_iInf
   let H (i : Σ _ : FinPlace K, ℕ) : AddSubgroup G :=
-    (QZChar.coprimeOrderSubgroup (σ i.fst) (n i.fst) i.snd).addSubgroupOf G
+    reciprocityCoprimeOrderSubgroup (σ i.fst) (n i.fst) i.snd
   have mem_H (v : FinPlace K) (l : ℕ) (χ : G) :
       χ ∈ H ⟨v, l⟩ ↔ ∃ a : ℕ, l.Coprime a ∧ a • n v • ((χ : QZChar Γ) : Γ → QZ) (σ v) = 0 :=
     ⟨fun ⟨a, ha⟩ ↦ ⟨a.val, a.prop, ha⟩, fun ⟨a, ha, h0⟩ ↦ ⟨⟨a, ha⟩, h0⟩⟩
   -- By Artin's lemma these subgroups have infinite index.
-  have h_index (v : FinPlace K) (l : ℕ) (hl : l.Prime) : (H ⟨v, l⟩).index = 0 := by
-    by_contra h0
-    obtain ⟨χ, hχ, h_ne⟩ :=
-      exists_reciprocity_character v.isPlaceOver_placeOver (hσ v) hl (mul_ne_zero (hn v) h0)
-    -- A multiple of `χ` by the index lies in `H ⟨v, l⟩`, which contradicts Artin's lemma.
-    obtain ⟨a, ha, h_zero⟩ :=
-      (mem_H v l _).mp ((H ⟨v, l⟩).nsmul_index_mem (⟨χ, (mem_G χ).mpr hχ⟩ : G))
-    have h_zero' : a • (n v * (H ⟨v, l⟩).index) • χ.val (σ v) = 0 := by
-      rw [mul_smul]
-      exact h_zero
-    exact h_ne a ha h_zero'
+  have h_index (v : FinPlace K) (l : ℕ) (hl : l.Prime) : (H ⟨v, l⟩).index = 0 :=
+    index_coprimeOrderSubgroup_addSubgroupOf_reciprocityChars (hσ v) (hn v) hl
   -- Finitely many subgroups of infinite index do not cover `G`.
   obtain ⟨χ, hχ⟩ : ∃ χ : G, ∀ (v : FinPlace K) (l : ℕ), l.Prime → l ∣ n v → χ ∉ H ⟨v, l⟩ := by
     by_contra! h_cover

@@ -244,9 +244,7 @@ lemma heckeSplit_comp_baseChangeGf (hu : u.IsSplit) (hw : (u.below E).IsSplit)
   -- It is onto since `E_w → E'_u` is, and the preimage of `localIntGL n u` is `localIntGL n w`.
   let φ : GL n (LocField (u.below E)) →* GL n (LocField u) := GeneralLinearGroup.map (locMap _ rfl)
   have h_right_inv := indicator_basicDoubleCoset_mul (A := ℂ) (n := n) (w := u) j
-  have h_finite : HasFiniteCosets (localIntGL n (u.below E))
-      ((basicDoubleCoset n (u.below E) j).indicator (1 : GL n (LocField (u.below E)) → ℂ)) := by
-    simp
+  have h_finite := (isHeckeFunction_basicDoubleCoset (A := ℂ) (n := n) (w := u.below E) j).1
   have h_preimage (g : GL n (LocField (u.below E))) :
     φ g ∈ localIntGL n u ↔ g ∈ localIntGL n (u.below E) :=
     map_locMap_mem_intGL_iff rfl

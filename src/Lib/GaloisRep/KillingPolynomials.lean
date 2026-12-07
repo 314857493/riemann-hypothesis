@@ -207,6 +207,51 @@ private lemma inv_apply_eq_zero_and_diag_eq_of_aeval_eq_zero {c : N → Fin n} {
   exact ⟨h_ab.resolve_right hα,
     mul_right_cancel₀ hα (by linear_combination h_diag a hab - h_diag b rfl)⟩
 
+/-- The matrix `diagonal (X ∘ c) * x` over `MvPolynomial (Fin n) k` obtained by scaling row `a` of
+`x` by the variable `X (c a)`. -/
+private noncomputable abbrev diagonalXMul (c : N → Fin n) (x : Matrix N N k) :
+    Matrix N N (MvPolynomial (Fin n) k) :=
+  diagonal (X ∘ c) * x.map MvPolynomial.C
+
+/-- In its own variable and the `X i` together, the characteristic polynomial of
+`diagonalXMul c x` has total degree at most `card N`. -/
+private lemma totalDegree_charpoly_diagonalXMul_le (c : N → Fin n) (x : Matrix N N k) :
+    ((optionEquivLeft k (Fin n)).symm (diagonalXMul c x).charpoly).totalDegree ≤ card N := by
+  -- In the Leibniz formula each of the `card N` factors has total degree at most one.
+  suffices h : MvPolynomial.totalDegree (∑ σ : Equiv.Perm N, Equiv.Perm.sign σ • ∏ i : N,
+      ((if σ i = i then MvPolynomial.X none else 0) -
+        MvPolynomial.X (some (c (σ i))) * MvPolynomial.C (x (σ i) i))) ≤ card N by
+    simpa [charpoly, det_apply, diagonalXMul, charmatrix, diagonal_apply, apply_ite] using h
+  grw (transparency := .default) [totalDegree_finsetSum, totalDegree_smul_le,
+    totalDegree_finsetProd, totalDegree_sub, totalDegree_mul]
+  simp [ite_apply, apply_ite]
+
+/-- If `p` and `q` are nonzero polynomials over `MvPolynomial (Fin n) k` whose product has total
+degree in all variables (polynomial variable plus `X i`) at most its degree in the polynomial
+variable, then every monomial `α` appearing in `p.coeff 0` has degree `∑ i, α i ≤ p.natDegree`. -/
+private lemma sum_le_natDegree_of_totalDegree_mul_le {p q : (MvPolynomial (Fin n) k)[X]}
+    (hp : p ≠ 0) (hq : q ≠ 0)
+    (h_total : ((optionEquivLeft k (Fin n)).symm (p * q)).totalDegree ≤ (p * q).natDegree)
+    {α : Fin n →₀ ℕ} (hα : (p.coeff 0).coeff α ≠ 0) :
+    ∑ i, α i ≤ p.natDegree := by
+  set Φ : (MvPolynomial (Fin n) k)[X] ≃ₐ[k] MvPolynomial (Option (Fin n)) k :=
+    (optionEquivLeft k (Fin n)).symm with hΦ
+  have hp_ne : Φ p ≠ 0 := by aesop
+  have hq_ne : Φ q ≠ 0 := by aesop
+  -- Total degrees add, that of `α` is at most that of `p`, and that of `q` is at least
+  -- `q.natDegree`; so `α` has degree at most `p.natDegree`.
+  have hα_p : ∑ i, α i ≤ (Φ p).totalDegree := calc
+    ∑ i, α i ≤ (p.coeff 0).totalDegree := by
+      simpa [α.sum_fintype] using le_totalDegree (mem_support_iff.mpr hα)
+    _ ≤ (Φ p).totalDegree := by
+      simpa [hΦ] using totalDegree_coeff_optionEquivLeft_le (p := Φ p) (i := 0)
+  have hq_le : q.natDegree ≤ (Φ q).totalDegree := by
+    simpa [hΦ, ← natDegree_optionEquivLeft] using degreeOf_le_totalDegree (Φ q) none
+  have h_add : (Φ p).totalDegree + (Φ q).totalDegree ≤ p.natDegree + q.natDegree := by
+    rw [← totalDegree_mul_of_isDomain hp_ne hq_ne, ← map_mul]
+    grw [h_total, natDegree_mul_le]
+  lia
+
 namespace HasNoSmallRelations
 
 variable {c : N → Fin n} (he : HasNoSmallRelations e) (hc : Surjective c) {x : GL N k}
@@ -229,45 +274,22 @@ lemma inv_scalar_on_blocks (hm_le : m ≤ n + 1)
   -- characteristic polynomial of the resulting matrix `y` has degree `< m` and kills `y`.
   -- Its constant term is divisible by every `X i`, which forces the degree `n` and the monomial
   -- `∏ i, X i`; the coefficient of this monomial in `p(y) x⁻¹ = 0` gives the entries of `x⁻¹`.
-  let y : Matrix N N (MvPolynomial (Fin n) k) :=
-    diagonal (X ∘ c) * (x : Matrix N N k).map MvPolynomial.C
+  let y : Matrix N N (MvPolynomial (Fin n) k) := diagonalXMul c x.val
   obtain ⟨p, q, hq, _, hp_root⟩ :=
     exists_factor_charpoly y (powMinor_diagonal_X_mul_eq_zero he hm_le h_vanish)
   -- As `det y ≠ 0`, the constant term of `p` contains a monomial `α`.
-  have h_det : y.det ≠ 0 := by simpa [y, prod_eq_zero_iff] using (x.map _).det_ne_zero
-  obtain ⟨hp_const, _⟩ : p.coeff 0 ≠ 0 ∧ q.coeff 0 ≠ 0 := by
+  have h_det : y.det ≠ 0 := by simpa [y, diagonalXMul, prod_eq_zero_iff] using (x.map _).det_ne_zero
+  obtain ⟨hp_const, hq_const⟩ : p.coeff 0 ≠ 0 ∧ q.coeff 0 ≠ 0 := by
     simpa [det_eq_sign_charpoly_coeff, hq] using h_det
   obtain ⟨α, hα⟩ := ne_zero_iff.mp hp_const
   -- In its own variable and the `X i` together, `y.charpoly` has total degree at most `card N`,
-  -- its degree in its own variable.
-  have h_total : ((optionEquivLeft k (Fin n)).symm y.charpoly).totalDegree ≤ card N := by
-    -- In the Leibniz formula each of the `card N` factors has total degree at most one.
-    suffices h : MvPolynomial.totalDegree (∑ σ : Equiv.Perm N, Equiv.Perm.sign σ • ∏ i : N,
-        ((if σ i = i then MvPolynomial.X none else 0) -
-          MvPolynomial.X (some (c (σ i))) *
-            MvPolynomial.C ((x : Matrix N N k) (σ i) i))) ≤ card N by
-      simpa [charpoly, det_apply, y, charmatrix, diagonal_apply, apply_ite] using h
-    grw (transparency := .default) [totalDegree_finsetSum, totalDegree_smul_le,
-      totalDegree_finsetProd, totalDegree_sub, totalDegree_mul]
-    simp [ite_apply, apply_ite]
-  set Φ : (MvPolynomial (Fin n) k)[X] ≃ₐ[k] MvPolynomial (Option (Fin n)) k :=
-    (optionEquivLeft k (Fin n)).symm with hΦ
-  have hp_ne : Φ p ≠ 0 := by aesop
-  have hq_ne : Φ q ≠ 0 := by aesop
-  -- Total degrees add, that of `α` is at most that of `p`, and that of `q` is at least
-  -- `q.natDegree`; so `α` has degree at most `p.natDegree`.
-  have hα_p : ∑ i, α i ≤ (Φ p).totalDegree := calc
-    ∑ i, α i ≤ (p.coeff 0).totalDegree := by
-      simpa [α.sum_fintype] using le_totalDegree (mem_support_iff.mpr hα)
-    _ ≤ (Φ p).totalDegree := by
-      simpa [hΦ] using totalDegree_coeff_optionEquivLeft_le (p := Φ p) (i := 0)
-  have hq_le : q.natDegree ≤ (Φ q).totalDegree := by
-    simpa [hΦ, ← natDegree_optionEquivLeft] using degreeOf_le_totalDegree (Φ q) none
-  have hα_le : ∑ i, α i ≤ p.natDegree := by
-    have h_add : (Φ p).totalDegree + (Φ q).totalDegree ≤ p.natDegree + q.natDegree := by
-      rw [← totalDegree_mul_of_isDomain hp_ne hq_ne, ← map_mul, ← hq]
-      grw [h_total, ← y.charpoly_natDegree_eq_dim, hq, natDegree_mul_le]
-    lia
+  -- its degree in its own variable; so `α` has degree at most `p.natDegree`.
+  have h_total : ((optionEquivLeft k (Fin n)).symm (p * q)).totalDegree ≤ (p * q).natDegree := by
+    rw [← hq, y.charpoly_natDegree_eq_dim]
+    exact totalDegree_charpoly_diagonalXMul_le c x.val
+  have hα_le : ∑ i, α i ≤ p.natDegree :=
+    sum_le_natDegree_of_totalDegree_mul_le (by rintro rfl; simp at hp_const)
+      (by rintro rfl; simp at hq_const) h_total hα
   -- Write `0 = p(y) = y * (r(y) * y + p₁) + p₀` with `r = p.divX.divX`. Row `a` of `y` is
   -- divisible by `X (c a)`, so `p₀` is, and every variable occurs in `α`.
   have hp_split : p = Polynomial.X * (p.divX.divX * Polynomial.X + Polynomial.C (p.divX.coeff 0)) +
@@ -277,7 +299,7 @@ lemma inv_scalar_on_blocks (hm_le : m ≤ n + 1)
     -- If `α` missed the variable `X (c a)`, only `p₀` would contribute to the coefficient of `α`.
     have h_coeff : ((p.aeval y) a a).coeff α = 0 := by simp [hp_root]
     rw [hp_split] at h_coeff
-    simpa [y, algebraMap, comp_def, mul_assoc, coeff_X_mul', hα_zero] using h_coeff
+    simpa [y, diagonalXMul, algebraMap, comp_def, mul_assoc, coeff_X_mul', hα_zero] using h_coeff
   -- Now `n ≤ ∑ i, α i ≤ p.natDegree < m ≤ n + 1`, so each variable occurs once.
   have h_card : n ≤ ∑ i, α i := by simpa using sum_mono hα_pos
   have hα_one : ⇑α = 1 := by

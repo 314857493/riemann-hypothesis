@@ -163,12 +163,10 @@ private lemma New.IsStep.exists_eq_principalIdele_mul_adeleNorm {E E' L : Type} 
       artinMap_map_adeleNorm hf.symm 1 (fun _ ↦ rfl) fun _ ↦ rfl
     have hf_ker : New.QZChar.abelianLift χ ↑(f.restrictScalars E) = 1 := by
       rwa [← hf_norm, abelianLift_artinMap_eq_one_iff]
-    obtain ⟨χ_ker, -⟩ : QZChar.ker χ = fixingSubgroup Gal(Ω/E) (Set.range (algebraMap E' Ω)) ∧
-        (QZChar.ker χ).index = Module.finrank E E' :=
-      eq_fixingSubgroup_of_isProGalois (J := hχ)
-    obtain ⟨ψ_ker, -⟩ : QZChar.ker ψ = fixingSubgroup Gal(Ω/K) (Set.range (algebraMap L Ω)) ∧
-        (QZChar.ker ψ).index = Module.finrank K L :=
-      eq_fixingSubgroup_of_isProGalois (J := hψ)
+    have χ_ker : QZChar.ker χ = fixingSubgroup Gal(Ω/E) (Set.range (algebraMap E' Ω)) :=
+      (eq_fixingSubgroup_of_isProGalois (J := hχ)).1
+    have ψ_ker : QZChar.ker ψ = fixingSubgroup Gal(Ω/K) (Set.range (algebraMap L Ω)) :=
+      (eq_fixingSubgroup_of_isProGalois (J := hψ)).1
     have hf_E' (t : E') : f (algebraMap E' Ω t) = algebraMap E' Ω t :=
       χ_ker.le hf_ker ⟨algebraMap E' Ω t, Set.mem_range_self t⟩
     let f' : L →ₐ[E'] Ω := ⟨f.toRingHom.comp (algebraMap L Ω), hf_E'⟩

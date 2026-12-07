@@ -430,8 +430,7 @@ theorem isCut_besselVector : F.IsCut Z.besselVector := by
     ext c
     simp [IntermediateGroup.besselVector, extendedBesselChar_besselU_mul hu, mul_assoc]
   have h_supp {x : T.G} (hx : Z.besselVector x ≠ 0) : ∃ u ∈ T.besselU, u * x ∈ F.boxSet := by
-    obtain ⟨u, hu, -, -, hux, -⟩ : ∃ u ∈ T.besselU, ∃ v ∈ T.besselU,
-        u * x ∈ unitaryLevel integers 1 T.splitGram ∧ (u * x)⁻¹ * (v * x) ∈ F.congruenceSubgroup :=
+    obtain ⟨u, hu, -, -, hux, -⟩ :=
       exists_mem_congruenceSubgroup_of_inner_ne_zero Z (inner_self_ne_zero.2 hx)
     exact ⟨u, hu, boxSet_eq.ge hux⟩
   exact { toIsBoundedMeasurable := ⟨h_meas, _,
@@ -584,8 +583,7 @@ private lemma enorm_sq_inner_besselVector_mul_le_indicator {x u : T.G} (hu : u �
   · simp [hy]
   -- The pairing vanishes outside `besselCoset (u * x)`: the integral point `u * x` normalises K(g).
   have h_supp : y ∈ besselCoset (F := F) (u * x) := by
-    obtain ⟨v, hv, w, hw, -, h_close⟩ : ∃ v ∈ besselU, ∃ w ∈ besselU,
-        v * x ∈ unitaryLevel integers 1 T.splitGram ∧ (v * x)⁻¹ * (w * y) ∈ F.congruenceSubgroup :=
+    obtain ⟨v, hv, w, hw, -, h_close⟩ :=
       exists_mem_congruenceSubgroup_of_inner_ne_zero Z hy
     refine ⟨u * v⁻¹ * w, mul_mem (mul_mem hu (inv_mem hv)) hw, ?_⟩
     simpa [mul_assoc] using conj_mem_unitaryLevel (boxSet_eq.le hux) h_close

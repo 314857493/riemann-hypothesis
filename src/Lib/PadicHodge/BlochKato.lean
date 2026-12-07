@@ -121,9 +121,7 @@ lemma apply_mul [Free ℤ_[p] T] (hc : c ∈ crysCocycles ρ) :
   -- `x ↦ 1 ⊗ x` is injective, so it suffices to check the identity in `Bmax ⊗ T`, where it reads
   -- `g h y - y = (g y - y) + g (h y - y)`.
   have h_faithful : FaithfulSMul ℤ_[p] (Bmax (p := p)) :=
-    (faithfulSMul_iff_algebraMap_injective ℤ_[p] Bmax).mpr <| by
-      rw [IsScalarTower.algebraMap_eq ℤ_[p] ℚ_[p] Bmax]
-      exact (algebraMap ℚ_[p] Bmax).injective.comp (IsFractionRing.injective ℤ_[p] ℚ_[p])
+    FaithfulSMul.of_field_isFractionRing ℤ_[p] Bmax ℚ_[p] Bmax
   refine Flat.tensorProduct_mk_injective ℤ_[p] _ Bmax ?_
   calc (1 : Bmax) ⊗ₜ[ℤ_[p]] c (g * h)
       = tensorAction Bmax (toGp (g * h)) (ρ (g * h)) y - y := hy (g * h)
@@ -700,6 +698,14 @@ lemma exists_padicInt_eq_pow_smul_of_frobEnd_eq {ι : Type} [Fintype ι] [Decida
     ← map_mul, map_pow, map_natCast]
   exact IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] Bmax _
 
+variable (Γ) in
+omit [Free ℤ_[p] T] [Module.Finite ℤ_[p] T] in
+/-- The map from functions `Γ → T` to functions `Γ → ι → Bmax` reading each value in the
+coordinates of a basis `ε` of `T`. -/
+abbrev coordIncl {ι : Type} [Fintype ι] (ε : Basis ι ℤ_[p] T) :
+    (Γ → T) →ₗ[ℤ_[p]] Γ → ι → Bmax :=
+  ((Algebra.linearMap ℤ_[p] Bmax).compLeft ι ∘ₗ ε.equivFun.toLinearMap).compLeft Γ
+
 omit [Free ℤ_[p] T] [Module.Finite ℤ_[p] T] in
 /-- The side of the coboundaries in the rank count of `New.Period.crysCocycles.finrank_eq`. In the
 coordinates of a basis `ε` of `T`, let `D y = (g ↦ g y - y)` be the coboundary map on vectors over
@@ -707,8 +713,7 @@ coordinates of a basis `ε` of `T`, let `D y = (g ↦ g y - y)` be the coboundar
 coboundary `D y` comes from a function `Γ → T` form a module of rank `rk Z_f(T) + rk ker D`. -/
 lemma rank_comap_coboundary_eq {ι : Type} [Fintype ι] [DecidableEq ι] (ε : Basis ι ℤ_[p] T) :
     let D : (ι → Bmax) →ₗ[ℤ_[p]] Γ → ι → Bmax := coboundaryMap (coordAction (B := Bmax) ρ ε)
-    let incl : (Γ → T) →ₗ[ℤ_[p]] Γ → ι → Bmax :=
-      ((Algebra.linearMap ℤ_[p] Bmax).compLeft ι ∘ₗ ε.equivFun.toLinearMap).compLeft Γ
+    let incl := coordIncl Γ ε
     Module.rank ℤ_[p] (incl.range.comap D) =
       Module.rank ℤ_[p] (crysCocycles ρ) + Module.rank ℤ_[p] D.ker := by
   intro D incl
@@ -718,9 +723,8 @@ lemma rank_comap_coboundary_eq {ι : Type} [Fintype ι] [DecidableEq ι] (ε : B
     simp [crysCocycles, D, incl, reindex_equiv (ε.baseChange _).equivFun, ↓← equivFun_tensorAction,
       (ε.baseChange _).ext_elem_iff, eq_comm, Algebra.smul_def, funext_iff]
   have h_inj_incl : Function.Injective incl := by
-    have h_inj_Bmax : Injective (algebraMap ℤ_[p] (Bmax (p := p))) := by
-      rw [IsScalarTower.algebraMap_eq ℤ_[p] ℚ_[p] Bmax]
-      exact (algebraMap ℚ_[p] Bmax).injective.comp (IsFractionRing.injective ℤ_[p] ℚ_[p])
+    have h_inj_Bmax : Injective (algebraMap ℤ_[p] (Bmax (p := p))) :=
+      algebraMap_injective_of_field_isFractionRing ℤ_[p] Bmax ℚ_[p] Bmax
     intro f₁ f₂ h_eq
     funext g
     exact ε.ext_elem fun i ↦ h_inj_Bmax (congrFun (congrFun h_eq g) i)
@@ -895,8 +899,7 @@ lemma rank_comap_coboundary_eq_rank_comap_frob_sub_prod {ι : Type} [Fintype ι]
     (hN : ∀ (g : Γ) (y : ι → BdR), N (coordAction ρ ε g y) = toGp g • N y)
     (hP : ∀ b : ι → BdR, (∃ x : ι → BdRPlus, N ((↑) ∘ x) = b) ↔ ∀ i : ι, b i ∈ hodgeFil (-k i)) :
     let D : (ι → Bmax) →ₗ[ℤ_[p]] Γ → ι → Bmax := coboundaryMap (coordAction (B := Bmax) ρ ε)
-    let incl : (Γ → T) →ₗ[ℤ_[p]] Γ → ι → Bmax :=
-      ((Algebra.linearMap ℤ_[p] Bmax).compLeft ι ∘ₗ ε.equivFun.toLinearMap).compLeft Γ
+    let incl := coordIncl Γ ε
     Module.rank ℤ_[p] (incl.range.comap D) =
       Module.rank ℤ_[p] (frobSubProdPreimage Γ N D.ker) := by
   intro D incl
@@ -982,8 +985,7 @@ lemma crysCocycles.finrank_eq (h : IsPotentiallyCrystalline ρ) {J : Multiset �
   -- is invariant and the Hodge coordinates of `y` lie over `localFieldOf Γ` modulo `P`.
   -- They have the same rank, with rk A = rk Z_f + rk ker D and rk B = rk ker D + n d⁻ + d.
   let D : (ι → Bmax) →ₗ[ℤ_[p]] Γ → ι → Bmax := coboundaryMap (coordAction (B := Bmax) ρ ε)
-  let incl : (Γ → T) →ₗ[ℤ_[p]] Γ → ι → Bmax :=
-    ((Algebra.linearMap ℤ_[p] Bmax).compLeft ι ∘ₗ ε.equivFun.toLinearMap).compLeft Γ
+  let incl := coordIncl Γ ε
   let A : Submodule ℤ_[p] (ι → Bmax) := incl.range.comap D
   let B := frobSubProdPreimage Γ N D.ker
   have h_rank_AB : Module.rank ℤ_[p] A = Module.rank ℤ_[p] B :=
@@ -1063,26 +1065,20 @@ private lemma coe_pow_mul_add_eq_smul {g : Gp p} {t : ℤ_[p]} {n : ℕ} {x : Ai
     {r : ℚ_[p]} (hr : (r : Bmax) = p ^ n * y - x)
     (hy : algebraMap ℤ_[p] Bmax t + y = g • y) :
     ↑(p ^ n * t) + x = g • x := by
-  refine (algebraMap.coe_inj ..).1 (injective_BPlus_Bmax ?_)
+  have h_inj : Function.Injective (algebraMap Ainf Bmax) := by
+    rw [IsScalarTower.algebraMap_eq Ainf BPlus Bmax]
+    exact injective_BPlus_Bmax.comp (FaithfulSMul.algebraMap_injective Ainf BPlus)
+  apply h_inj
   have h_r_fixed : g • (p ^ n * y - x : Bmax) = p ^ n * y - x := by
     rw [← hr, smul_algebraMap]
   have hp_fix : g • ((p : Bmax) ^ n) = (p : Bmax) ^ n := by
     rw [← map_natCast (algebraMap ℚ_[p] Bmax), ← map_pow, smul_algebraMap]
   rw [smul_sub, smul_mul', hp_fix, ← hy, mul_add] at h_r_fixed
   have h_eq : p ^ n * algebraMap ℤ_[p] Bmax t + (x : Bmax) = g • (x : Bmax) := by
-    rw [add_sub_right_comm, add_comm] at h_r_fixed
-    exact eq_of_sub_eq_zero (by
-      rw [← sub_eq_zero] at h_r_fixed
-      convert h_r_fixed using 1
-      abel)
-  change algebraMap BPlus Bmax (algebraMap Ainf BPlus (↑(p ^ n * t) + x)) =
-    algebraMap BPlus Bmax (algebraMap Ainf BPlus (g • x))
-  have h_sx : algebraMap Ainf Bmax (g • x) = g • algebraMap Ainf Bmax x :=
-    (smul_algebraMap_eq_algebraMap_smul g x).symm
-  rw [← IsScalarTower.algebraMap_apply Ainf BPlus Bmax,
-    ← IsScalarTower.algebraMap_apply Ainf BPlus Bmax, _root_.map_add,
-    ← IsScalarTower.algebraMap_apply ℤ_[p] Ainf Bmax, map_mul, map_pow, map_natCast, h_sx]
-  exact h_eq
+    linear_combination (norm := abel) h_r_fixed
+  rw [_root_.map_add, ← IsScalarTower.algebraMap_apply ℤ_[p] Ainf Bmax, map_mul, map_pow,
+    map_natCast]
+  exact h_eq.trans (smul_algebraMap_eq_algebraMap_smul g x)
 
 /-- If `y : Bmax` satisfies `algebraMap ℤ_[p] Bmax (c g) + y = toGp g • y` for all `g : Γ`, then
 `c s = 0` for every `s : Γ` whose image `toGp s` lies in inertia (`IsWeilPair (toGp s) 0`). -/
