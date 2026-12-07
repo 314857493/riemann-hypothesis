@@ -102,6 +102,37 @@ private lemma integral_trace_inv_one_add_smul_mul_sub_eq (hPX : ‖P * X‖ ≤ 
   norm_num
   ring
 
+/-- Algebraic decomposition of the trace integrand in `norm_trace_inv_one_add_smul_mul_sub_le`:
+for orthogonal projections `P`, `Q` with `tr ([P, Q] Y) = 0` and inverses `W` of `1 + s X` and `V`
+of `1 + s P X`, rewrites `tr (V P X) - tr (Q W X) + s tr (Y ^ 2) / 2` as four traces in terms of
+`A = [P, X]`, `D = Q - P`, `Z = W - 1`, and `N = Z (A Z + A) + A Z`. -/
+private lemma trace_resolvent_sub_eq (hP : IsStarProjection P) (hQ : IsStarProjection Q)
+    (h_comm : (⁅P, Q⁆ * Y).trace = 0) {s : ℝ} {W V : Matrix n n ℂ}
+    (hW_mul : (1 + s • X) * W = 1) (hW_mul' : W * (1 + s • X) = 1)
+    (hV_mul : (1 + s • (P * X)) * V = 1) (hV_mul' : V * (1 + s • (P * X)) = 1) :
+    let A : Matrix n n ℂ := ⁅P, X⁆
+    let D : Matrix n n ℂ := Q - P
+    let Z : Matrix n n ℂ := W - 1
+    let N : Matrix n n ℂ := Z * (A * Z + A) + A * Z
+    (V * (P * X)).trace - (Q * (W * X)).trace + s * (2⁻¹ * (Y * Y).trace) =
+      trace ((P * D + Q * D - D) * (A - Y + Z * A - s • (N + A) * X)) -
+        trace (s • (P * A) * ((N + A) * (V - 1) + N)) -
+        trace ((D - P * D - P * D) * D * (X + Z * X)) -
+        trace ((s / 2) • (A - Y) * (A + Y)) := by
+  intro A D Z N
+  -- The identity uses `W (1 + s X) = 1`, `V (1 + s P X) = 1`, `P ^ 2 = P`, `Q ^ 2 = Q`,
+  -- `tr ([P, Q] Y) = 0` and `tr (M M') = tr (M' M)`.
+  linear_combination (norm := (
+    simp +zetaDelta only [hP, hQ, trace_mul_comm P, trace_mul_comm V, trace_mul_comm Y (_ * _),
+      trace_mul_comm X (P * X), mul_sub, sub_mul, mul_add, add_mul, mul_assoc, one_mul, mul_one,
+      lie_def, IsStarProjection.isIdempotentElem, IsIdempotentElem.eq,
+      IsIdempotentElem.mul_self_mul, trace_sub, trace_add, trace_smul, smul_add,
+      Algebra.smul_mul_assoc, Algebra.mul_smul_comm, real_smul, ofReal_div, ofReal_ofNat]
+    ring_nf))
+    h_comm + congr(($hV_mul' * P * W * X * P +
+      V * P * (A * ($hW_mul' * P * (1 - W) + W * P * $hW_mul) - $hW_mul * X * P) +
+      (1 - P) * $hV_mul * P * X - ⁅P, D⁆ * ($hW_mul' * P * W - W * P * $hW_mul) * X).trace)
+
 /-- Pointwise bound on the trace integrand in `exists_det_compress_eq_exp_logOneAdd`: for orthogonal
 projections `P`, `Q`, `‖X‖ ≤ δ ≤ 1 / 2`, `tr ([P, Q] Y) = 0`, `‖[P, X] - Y‖ ≤ δ c`, `‖Y‖ ≤ c`,
 `‖Q - P‖ ≤ c`, and `s ∈ [0, 1]`, we have
@@ -132,31 +163,9 @@ private lemma norm_trace_inv_one_add_smul_mul_sub_le (hP : IsStarProjection P)
     inv_one_add_mul_one_add (hsPX.trans_lt (by linarith))
   have hV : ‖(1 + s • (P * X))⁻¹ - 1‖ ≤ 2 * δ :=
     (norm_inv_one_add_sub_one_le (hsPX.trans hδ)).trans (by linarith)
-  set W : Matrix n n ℂ := (1 + s • X)⁻¹
-  set V : Matrix n n ℂ := (1 + s • (P * X))⁻¹
-  set A : Matrix n n ℂ := ⁅P, X⁆
-  set D : Matrix n n ℂ := Q - P
-  let Z : Matrix n n ℂ := W - 1
-  let N : Matrix n n ℂ := Z * (A * Z + A) + A * Z
   -- Rewrite the integrand as four traces, each of a product with one factor of size `δ` and two
-  -- of size `c`. The identity uses `W (1 + s X) = 1`, `V (1 + s P X) = 1`, `P ^ 2 = P`,
-  -- `Q ^ 2 = Q`, `tr ([P, Q] Y) = 0` and `tr (M M') = tr (M' M)`.
-  have h_split : (V * (P * X)).trace - (Q * (W * X)).trace + s * (2⁻¹ * (Y * Y).trace) =
-      trace ((P * D + Q * D - D) * (A - Y + Z * A - s • (N + A) * X)) -
-        trace (s • (P * A) * ((N + A) * (V - 1) + N)) -
-        trace ((D - P * D - P * D) * D * (X + Z * X)) -
-        trace ((s / 2) • (A - Y) * (A + Y)) := by
-    linear_combination (norm := (
-      simp +zetaDelta only [hP, hQ, trace_mul_comm P, trace_mul_comm V, trace_mul_comm Y (_ * _),
-        trace_mul_comm X (P * X), mul_sub, sub_mul, mul_add, add_mul, mul_assoc, one_mul, mul_one,
-        lie_def, IsStarProjection.isIdempotentElem, IsIdempotentElem.eq,
-        IsIdempotentElem.mul_self_mul, trace_sub, trace_add, trace_smul, smul_add,
-        Algebra.smul_mul_assoc, Algebra.mul_smul_comm, real_smul, ofReal_div, ofReal_ofNat]
-      ring_nf))
-      h_comm + congr(($hV_mul' * P * W * X * P +
-        V * P * (A * ($hW_mul' * P * (1 - W) + W * P * $hW_mul) - $hW_mul * X * P) +
-        (1 - P) * $hV_mul * P * X - ⁅P, D⁆ * ($hW_mul' * P * W - W * P * $hW_mul) * X).trace)
-  rw [h_split]
+  -- of size `c`, then bound each trace.
+  rw [trace_resolvent_sub_eq hP hQ h_comm hW_mul hW_mul' hV_mul hV_mul']
   apply le_trans
   · apply_rules (transparency := .reducible) (maxDepth := 99)
       [norm_smul_le_of_le_one s (hρ := hs_mem), norm_smul_le_of_le_one (s / 2) (hρ := hs_half),
