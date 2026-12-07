@@ -363,8 +363,16 @@ private noncomputable abbrev bigCellTerm (σ : S.G E) (t : Eˣ)
     (i : (Fin 𝔰.ϱ → S.entrySet) × (S.ratMiddle E).besselU × (S.ratMiddle E).besselU) : S.G E :=
   i.2.1.val * (weylElem 𝔰.ϱ (padTuple (fun a : Fin 𝔰.ϱ ↦ (i.1 a).val) t) * σ) * i.2.2.val⁻¹
 
+open Classical in
+/-- The cut amplitude `S.amplitude .cut c c'` restricted to the terms in
+`S.termsOfLink Λ ∩ S.termsOver c s c'`. -/
+private noncomputable abbrev linkOverAmplitude (c c' : S.Classes) (s : S.ResidueGL)
+    (Λ : Submodule E (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex → E)) :
+    S.G E → EuclideanSpace ℂ (S.BesselCoord × S.BesselCoord) :=
+  (S.termsOfLink Λ ∩ S.termsOver c s c').indicator (S.amplitude .cut c c')
+
 /-- Every contributing term in `S.termsOfLink Λ ∩ S.termsOver c s c'` is a `bigCellTerm σ t`, so
-the indicator of `S.amplitude .cut c c'` precomposed with `bigCellTerm σ t` has sum
+`linkOverAmplitude c c' s Λ ∘ bigCellTerm σ t` has sum
 `S.amplitudeSum .cut (S.termsOfLink Λ) c s c'`. -/
 private lemma hasSum_amplitude_bigCell [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible]
     {c c' : S.Classes} {s : S.ResidueGL} {Λ : Submodule E (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex → E)}
@@ -372,12 +380,9 @@ private lemma hasSum_amplitude_bigCell [HasEnoughRootsOfUnity E 5040] [S.IsAdmis
     (h_link : Λ = link (weylElem 𝔰.ϱ 1 * σ))
     (h_minors : ∀ γ ∈ S.termsOver c s c', ∀ l : Fin 𝔰.n,
       leadingMinor (S.frameProducts γ) l.castSucc ≠ 0) :
-    HasSum ((S.termsOfLink Λ ∩ S.termsOver c s c').indicator (S.amplitude .cut c c') ∘
-        bigCellTerm σ t)
+    HasSum (linkOverAmplitude c c' s Λ ∘ bigCellTerm σ t)
       (S.amplitudeSum .cut (S.termsOfLink Λ) c s c') := by
   classical
-  let a : S.G E → EuclideanSpace ℂ (S.BesselCoord × S.BesselCoord) :=
-    (S.termsOfLink Λ ∩ S.termsOver c s c').indicator (S.amplitude .cut c c')
   -- Every contributing term is a value of `bigCellTerm σ t`: it lies in the big cell, and the link
   -- fixes `σ`.
   have hδ_onto (γ : S.G E) (hγ : γ ∈ S.termsOfLink Λ ∩ S.termsOver c s c')
@@ -389,13 +394,14 @@ private lemma hasSum_amplitude_bigCell [HasEnoughRootsOfUnity E 5040] [S.IsAdmis
     obtain ⟨hp, -⟩ := head_and_last_mem_entrySet (t := t) hσ ht hu hu' hγ_over h_amp
     refine ⟨(fun a ↦ ⟨p a, hp a⟩, ⟨u, hu⟩⁻¹, ⟨u', hu'⟩⁻¹), ?_⟩
     simp [bigCellTerm, ← weylElem_padTuple]
-  have h_zero (γ : S.G E) (hγ : γ ∉ range (bigCellTerm σ t)) : a γ = 0 :=
+  have h_zero (γ : S.G E) (hγ : γ ∉ range (bigCellTerm σ t)) :
+      linkOverAmplitude c c' s Λ γ = 0 :=
     indicator_apply_eq_zero.2 fun h ↦ not_not.1 (mt (hδ_onto γ h) hγ)
   rw [Injective.hasSum_iff (g := bigCellTerm σ t) (injective_bigCellTerm hσ t) h_zero]
   exact hasSum_subtype_iff_indicator.1 (summable_amplitude _ c s c').hasSum
 
-/-- For each `ϱ`-tuple `p` in `S.entrySet`, summing the indicator of `S.amplitude .cut c c'` over
-the unipotent fibre `(u, u')` of `bigCellTerm σ t` gives `S.cosetAmplitude` at
+/-- For each `ϱ`-tuple `p` in `S.entrySet`, summing `linkOverAmplitude c c' s Λ ∘ bigCellTerm σ t`
+over the unipotent fibre `(u, u')` gives `S.cosetAmplitude` at
 `weylElem 𝔰.ϱ (padTuple p t) * σ`. -/
 private lemma tsum_amplitude_bigCell_eq_cosetAmplitude
     {c c' : S.Classes} {s : S.ResidueGL} {Λ : Submodule E (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex → E)}
@@ -403,15 +409,15 @@ private lemma tsum_amplitude_bigCell_eq_cosetAmplitude
     (hθ_norm : S.frameProducts σ 𝔰.top 𝔰.top * star (S.frameProducts σ 𝔰.top 𝔰.top) - S.N ^ 2 ≠ 0)
     (h_link : Λ = link (weylElem 𝔰.ϱ 1 * σ)) (p : Fin 𝔰.ϱ → S.entrySet) :
     ∑' q : (S.ratMiddle E).besselU × (S.ratMiddle E).besselU,
-      ((S.termsOfLink Λ ∩ S.termsOver c s c').indicator (S.amplitude .cut c c') ∘
-        bigCellTerm σ t) (p, q) =
+      (linkOverAmplitude c c' s Λ ∘ bigCellTerm σ t) (p, q) =
       S.cosetAmplitude .cut c s c'
         (weylElem 𝔰.ϱ (padTuple (fun a : Fin 𝔰.ϱ ↦ (p a).val) t) * σ) := by
   classical
   refine tsum_congr fun ⟨u, u'⟩ ↦ ?_
   have h_mem : bigCellTerm σ t (p, u, u') ∈ S.termsOfLink Λ :=
     mem_termsOfLink_bigCell hσ hθ_norm h_link _ u.prop u'.prop
-  simp only [bigCellTerm, Function.comp_apply, indicator, mem_inter_iff, h_mem, true_and]
+  simp only [linkOverAmplitude, bigCellTerm, Function.comp_apply, indicator, mem_inter_iff, h_mem,
+    true_and]
 
 /-- A sum of amplitudes is a finite sum of orbit sums over 𝖴 × 𝖴, with 𝖴 = `besselU`. Let `S`
 satisfy the standing hypotheses `New.Filling.IsAdmissible`, and let the elements of the finite set
@@ -458,8 +464,8 @@ lemma exists_amplitudeSum_eq_sum_cosetAmplitude [HasEnoughRootsOfUnity E 5040] [
   have hθ_ne : θ ≠ 0 := fun h_zero ↦ by
     simpa [h_zero, (sq_nonneg _).not_gt] using hθ_gt Classical.ofNonempty
   let t : Eˣ := Units.mk0 θ hθ_ne
-  have h_sum : HasSum ((S.termsOfLink Λ ∩ S.termsOver c s c').indicator (S.amplitude .cut c c') ∘
-      bigCellTerm σ t) (S.amplitudeSum .cut (S.termsOfLink Λ) c s c') :=
+  have h_sum : HasSum (linkOverAmplitude c c' s Λ ∘ bigCellTerm σ t)
+      (S.amplitudeSum .cut (S.termsOfLink Λ) c s c') :=
     hasSum_amplitude_bigCell hσ rfl h_link h_minors
   obtain ⟨h_head₀, ht⟩ := head_and_last_mem_entrySet (t := t) hσ rfl hu₀ hu₀' hγ₀ h_amp₀
   have h_off : S.IsIntegralOff T (S.translateByClassReps c c' σ) :=
