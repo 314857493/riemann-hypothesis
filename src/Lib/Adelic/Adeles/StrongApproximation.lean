@@ -179,6 +179,8 @@ lemma isOfFinOrder_ψf (x : 𝔸f E) : IsOfFinOrder (ψf E x : ℂ) := by
   refine isOfFinOrder_iff_pow_eq_one.2 ⟨N, hN.bot_lt, ?_⟩
   rw [← Circle.coe_pow, ← map_nsmul_eq_pow, nsmul_eq_mul, ψf_eq_one_of_mem h_mem, Circle.coe_one]
 
+/-- Continuity holds because `ψf E` is a group character trivial on the open subring
+`Ô E`. -/
 @[fun_prop]
 lemma continuous_ψf : Continuous (ψf E) := by
   -- a character that is trivial on the open subring `Ô E` is continuous at zero
