@@ -432,71 +432,6 @@ private lemma map_fromPreimage_natural {U : Ideal R → Subfunctor Y} (hU : IsZe
     _ = TestCohomology.map Λ (fromPreimage (U b) u ≫ homOfLe (hU.antitone hab)) n x := rfl
     _ = _ := TestCohomology.map_comp ..
 
-/-- Injective descent step for `IsTestCohomEquiv.of_connected`: a class on `U a` killed by
-pull-back along `u` and vanishing on every `U b` with `a < b` is zero, either because pull-back is
-already bijective at `a` or because an idempotent splits `U a` into two strictly smaller pieces. -/
-private lemma eq_zero_of_map_fromPreimage_eq_zero_of_later {U : Ideal R → Subfunctor Y}
-    (hU : IsZeroLocusFamily U) (u : X ⟶ Y)
-    (h_dense : ∀ e : R, IsIdempotentElem e →
-      IsCohomDense (locConstCoeff Λ) ((U (span {e}) ⊔ U (span {1 - e})).whisker testIncl))
-    (h_conn : ∀ a : Ideal R, a ≠ ⊤ → (∀ e : R, IsIdempotentElem e → e ∈ a ∨ 1 - e ∈ a) →
-      IsTestCohomEquiv Λ (fromPreimage (U a) u))
-    (n : ℕ) (a : Ideal R)
-    (x : H (freeAb.obj (testIncl ⋙ (U a).toFunctor)) (locConstCoeff Λ) n)
-    (hx : TestCohomology.map Λ (fromPreimage (U a) u) n x = 0)
-    (h_later : ∀ (b : Ideal R) (hab : a < b),
-      TestCohomology.map Λ (homOfLe (hU.antitone hab.le)) n x = 0) : x = 0 := by
-  obtain h_bij | ⟨e, he_idem, he_notMem, he'_notMem⟩ :=
-    bijective_map_fromPreimage_or_exists_isIdempotentElem hU u h_conn a n
-  · exact (map_eq_zero_iff (TestCohomology.map Λ (fromPreimage (U a) u) n) h_bij.injective).mp hx
-  · -- `x` dies on both pieces, whose ideals are strictly larger than `a`; the preimage of
-    -- `U a` along `𝟙 Y` is `U a` itself
-    have h_lt_e : a < a ⊔ span {e} := by simpa using he_notMem
-    have h_lt_e' : a < a ⊔ span {1 - e} := by simpa using he'_notMem
-    have h_restrict_zero :
-        (TestCohomology.map Λ (homOfLe (hU.antitone h_lt_e.le)) n x,
-          TestCohomology.map Λ (homOfLe (hU.antitone h_lt_e'.le)) n x) = 0 :=
-      Prod.ext (h_later _ h_lt_e) (h_later _ h_lt_e')
-    exact (map_eq_zero_iff _
-      (bijective_prod_map_sup_span_of_isCohomDense hU (h_dense e he_idem) (𝟙 Y) a n).injective
-      (x := x)).mp h_restrict_zero
-
-/-- Surjective descent step for `IsTestCohomEquiv.of_connected`: a class on `u⁻¹(U a)` whose
-restriction to `u⁻¹(U b)` lifts from `U b` for every `a < b` itself lifts from `U a`, by gluing
-lifts across the two pieces cut out by an idempotent splitting `a`. -/
-private lemma exists_lift_fromPreimage_of_later {U : Ideal R → Subfunctor Y}
-    (hU : IsZeroLocusFamily U) (u : X ⟶ Y)
-    (h_dense : ∀ e : R, IsIdempotentElem e →
-      IsCohomDense (locConstCoeff Λ) ((U (span {e}) ⊔ U (span {1 - e})).whisker testIncl))
-    (h_conn : ∀ a : Ideal R, a ≠ ⊤ → (∀ e : R, IsIdempotentElem e → e ∈ a ∨ 1 - e ∈ a) →
-      IsTestCohomEquiv Λ (fromPreimage (U a) u))
-    (n : ℕ) (a : Ideal R)
-    (y : H (freeAb.obj (testIncl ⋙ ((U a).preimage u).toFunctor)) (locConstCoeff Λ) n)
-    (h_later : ∀ (b : Ideal R) (hab : a < b),
-      ∃ x : H (freeAb.obj (testIncl ⋙ (U b).toFunctor)) (locConstCoeff Λ) n,
-        TestCohomology.map Λ (fromPreimage (U b) u) n x =
-          TestCohomology.map Λ (homOfLe (hU.antitone_preimage u hab.le)) n y) :
-    ∃ x : H (freeAb.obj (testIncl ⋙ (U a).toFunctor)) (locConstCoeff Λ) n,
-      TestCohomology.map Λ (fromPreimage (U a) u) n x = y := by
-  obtain h_bij | ⟨e, he_idem, he_notMem, he'_notMem⟩ :=
-    bijective_map_fromPreimage_or_exists_isIdempotentElem hU u h_conn a n
-  · exact h_bij.surjective y
-  · -- Lift the restrictions of `y` to the two pieces, glue the lifts on `U a`, and compare the
-    -- image of the glued class with `y` on the pieces.
-    have h_lt_e : a < a ⊔ span {e} := by simpa using he_notMem
-    have h_lt_e' : a < a ⊔ span {1 - e} := by simpa using he'_notMem
-    obtain ⟨x₁, hx₁⟩ := h_later _ h_lt_e
-    obtain ⟨x₂, hx₂⟩ := h_later _ h_lt_e'
-    obtain ⟨x, hx⟩ :=
-      (bijective_prod_map_sup_span_of_isCohomDense hU (h_dense e he_idem) (𝟙 Y) a n).surjective
-        (x₁, x₂)
-    obtain ⟨rfl, rfl⟩ := Prod.mk.inj hx
-    refine ⟨x,
-      (bijective_prod_map_sup_span_of_isCohomDense hU (h_dense e he_idem) u a n).injective ?_⟩
-    exact Prod.ext
-      ((map_fromPreimage_natural hU u n le_sup_left x).trans hx₁)
-      ((map_fromPreimage_natural hU u n le_sup_left x).trans hx₂)
-
 /-- Local-to-global principle. Let `X`, `Y` have continuous cohomology with coefficients `Λ`
 (`IsCohomContinuous`), and let the `U a ⊆ Y`, `a` an ideal of `R`, be zero loci
 (`IsZeroLocusFamily`). Assume that for every idempotent `e`, `U (e) ⊔ U (1 - e)` is dense for
@@ -512,25 +447,61 @@ lemma IsTestCohomEquiv.of_connected (hX : IsCohomContinuous Λ X)
       IsTestCohomEquiv Λ (fromPreimage (U a) u)) :
     IsTestCohomEquiv Λ u := by
   -- By Zorn's lemma, using continuity along chains, it is enough to prove bijectivity over `U a`
-  -- from bijectivity over all `U b`, `a < b`. First replace `Y` by `U ⊥`, which is all of `Y`.
+  -- from bijectivity over all `U b`, `a < b`. If `a` is not connected, an idempotent `e` splits
+  -- `U a` into `U (a + (e))` and `U (a + (1 - e))`.
+  -- First replace `Y` by `U ⊥`, which is all of `Y`.
   have h_bot : IsCohomDense (locConstCoeff Λ) ((U ⊥).whisker testIncl) :=
     .of_top_le fun A y _ ↦ hU.mem_bot
   refine h_bot.isCohomEquiv_of_fromPreimage fun n ↦ ?_
-  -- For directed `c`, the vertex is `sSup c`: continuity makes cohomology over it the colimit.
+  -- `G a = Hⁿ(U a)` and `K a = Hⁿ(u⁻¹(U a))`, with restriction maps, and `π a : G a → K a` is the
+  -- pull-back along `u`; the goal is that `π ⊥` is bijective.
+  let G : Ideal R ⥤ AddCommGrpCat := TestCohomology.antitoneFamily hU.antitone Λ n
+  let K : Ideal R ⥤ AddCommGrpCat := TestCohomology.antitoneFamily (hU.antitone_preimage u) Λ n
+  let π (a : Ideal R) : G.obj a →+ K.obj a := TestCohomology.map Λ (fromPreimage (U a) u) n
+  change Bijective (π ⊥)
+  have h_nat {a b : Ideal R} (f : a ⟶ b) (x : G.obj a) : K.map f (π a x) = π b (G.map f x) :=
+    map_fromPreimage_natural hU u n f.le x
+  -- For directed `c`, the vertex is `sSup c`: `U (sSup c)` contains the intersection of the
+  -- `U a`, so continuity makes the cohomology over it the colimit.
   have h_colim {c : Set (Ideal R)} [IsDirectedOrder c] [Nonempty c] :
       ∃ t : Limits.Cocone (Subtype.mono_coe fun a : Ideal R ↦ a ∈ c).functor,
-        IsFilteredColimit ((TestCohomology.antitoneFamily hU.antitone Λ n).mapCocone t) ∧
-        IsFilteredColimit
-          ((TestCohomology.antitoneFamily (hU.antitone_preimage u) Λ n).mapCocone t) :=
+        IsFilteredColimit (G.mapCocone t) ∧ IsFilteredColimit (K.mapCocone t) :=
     ⟨sSupCocone c,
       hU.isFilteredColimit_antitoneFamily_preimage hY (𝟙 Y) n,
       hU.isFilteredColimit_antitoneFamily_preimage hX u n⟩
-  exact ⟨injective_of_isFilteredColimit_of_map_eq_zero
-      (fun f x ↦ map_fromPreimage_natural hU u n f.le x) h_colim
-      (eq_zero_of_map_fromPreimage_eq_zero_of_later hU u h_dense h_conn n) ⊥,
-    surjective_of_isFilteredColimit_of_exists_lift
-      (fun f x ↦ map_fromPreimage_natural hU u n f.le x) h_colim
-      (exists_lift_fromPreimage_of_later hU u h_dense h_conn n) ⊥⟩
+  constructor
+  · refine injective_of_isFilteredColimit_of_map_eq_zero h_nat h_colim (fun a x hx h_later ↦ ?_) ⊥
+    obtain h_bij | ⟨e, he_idem, he_notMem, he'_notMem⟩ :=
+      bijective_map_fromPreimage_or_exists_isIdempotentElem hU u h_conn a n
+    · exact (map_eq_zero_iff (π a) h_bij.injective).mp hx
+    · -- `x` dies on both pieces, whose ideals are strictly larger than `a`; the preimage of
+      -- `U a` along `𝟙 Y` is `U a` itself
+      have h_lt_e : a < a ⊔ span {e} := by simpa using he_notMem
+      have h_lt_e' : a < a ⊔ span {1 - e} := by simpa using he'_notMem
+      have h_restrict_zero : (G.map h_lt_e.le.hom x, G.map h_lt_e'.le.hom x) = 0 :=
+        Prod.ext (h_later _ h_lt_e) (h_later _ h_lt_e')
+      exact (map_eq_zero_iff _
+        (bijective_prod_map_sup_span_of_isCohomDense hU (h_dense e he_idem) (𝟙 Y) a n).injective
+        (x := x)).mp h_restrict_zero
+  · refine surjective_of_isFilteredColimit_of_exists_lift h_nat h_colim (fun a y h_later ↦ ?_) ⊥
+    obtain h_bij | ⟨e, he_idem, he_notMem, he'_notMem⟩ :=
+      bijective_map_fromPreimage_or_exists_isIdempotentElem hU u h_conn a n
+    · exact h_bij.surjective y
+    · -- Lift the restrictions of `y` to the two pieces, glue the lifts on `U a`, and compare the
+      -- image of the glued class with `y` on the pieces.
+      have h_lt_e : a < a ⊔ span {e} := by simpa using he_notMem
+      have h_lt_e' : a < a ⊔ span {1 - e} := by simpa using he'_notMem
+      obtain ⟨x₁, hx₁⟩ : ∃ x₁ : G.obj (a ⊔ span {e}), π _ x₁ = K.map h_lt_e.le.hom y :=
+        h_later _ h_lt_e
+      obtain ⟨x₂, hx₂⟩ : ∃ x₂ : G.obj (a ⊔ span {1 - e}), π _ x₂ = K.map h_lt_e'.le.hom y :=
+        h_later _ h_lt_e'
+      obtain ⟨x, hx⟩ : ∃ x : G.obj a, (G.map h_lt_e.le.hom x, G.map h_lt_e'.le.hom x) = (x₁, x₂) :=
+        (bijective_prod_map_sup_span_of_isCohomDense hU (h_dense e he_idem) (𝟙 Y) a n).surjective
+          (x₁, x₂)
+      obtain ⟨rfl, rfl⟩ := Prod.mk.inj hx
+      refine ⟨x,
+        (bijective_prod_map_sup_span_of_isCohomDense hU (h_dense e he_idem) u a n).injective ?_⟩
+      exact Prod.ext ((h_nat le_sup_left.hom x).trans hx₁) ((h_nat le_sup_left.hom x).trans hx₂)
 
 end New.Variety
 
