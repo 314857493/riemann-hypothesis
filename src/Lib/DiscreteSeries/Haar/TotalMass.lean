@@ -373,6 +373,8 @@ instance : ProperSpace (U J) where
   isCompact_closedBall x r :=
     isClosedEmbedding_U.isCompact_preimage (isCompact_closedBall (x : Matrix n n ℂ) r)
 
+/-- Compactness of closed operator-norm balls in `U J`, used in `UnipotentHaarMeasure.lean`
+(`isCompact_homogeneousBall`, `exists_tube`) and `exists_smear_dsCoeffSmooth_eq`. -/
 theorem New.isCompact_U_norm_le (T : ℝ) : IsCompact {y : U J | ‖(y : Matrix n n ℂ)‖ ≤ T} := by
   simpa [Set.preimage] using
     isClosedEmbedding_U.isCompact_preimage (isCompact_closedBall (0 : Matrix n n ℂ) T)
