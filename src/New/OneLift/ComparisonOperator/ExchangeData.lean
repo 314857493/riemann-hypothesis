@@ -161,6 +161,8 @@ the factor Q, the product of the places of the character). -/
 abbrev untwistedModulus : ℕ → Modulus D.E := fun c : ℕ ↦
   placesPowModulus D.chosenPlace (fun i j ↦ D.isConjApart_chosenPlace.star_ne i j) c
 
+/-- Identifies `(D.untwistedModulus c).ideal` with `span {D.piM ^ c}`, used in
+`gridModulus_one_ideal` (`PathData.lean`) and `GluingMaps.lean`. -/
 lemma ideal_untwistedModulus_eq_span {c : ℕ} :
     (D.untwistedModulus c).ideal = span {D.piM ^ c} := by
   rw [← span_singleton_pow, span_piM]
