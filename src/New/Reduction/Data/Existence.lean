@@ -62,8 +62,9 @@ open Finset Real Filter NumberField ClassGroup NeZero QuadField
 
 /-- Reduction of unit labels is compatible with identifying equal moduli. -/
 private lemma unitsMap_congr_val {q q' m m' : ℕ} (hq : q = q') (hm : m = m')
-    (d : m ∣ q) (d' : m' ∣ q') (a : (ZMod q)ˣ) :
-    (ZMod.unitsMap d' (Units.mapEquiv (ZMod.ringEquivCongr hq).toMulEquiv a) : ZMod m') =
+    (d : m ∣ q) (a : (ZMod q)ˣ) :
+    (ZMod.unitsMap (hq ▸ hm ▸ d)
+      (Units.mapEquiv (ZMod.ringEquivCongr hq).toMulEquiv a) : ZMod m') =
       ZMod.ringEquivCongr hm (ZMod.unitsMap d a : ZMod m) := by
   subst q'
   subst m'
@@ -96,7 +97,7 @@ lemma Parameters.exists_isSparse (P : Parameters) {s n L : ℕ} {W : ℝ} (hn : 
     obtain ⟨a, ha, rfl⟩ := Finset.mem_map.1 hσ
     apply Units.ext
     have h := unitsMap_congr_val hq.symm (rfl : P.q₀ = P.q₀)
-      (P.q₀.dvd_mul_right (towerDeg s)) (Q.q₀_dvd_q₁ s) (P.placeMulEquiv s (e.symm a))
+      (P.q₀.dvd_mul_right (towerDeg s)) (P.placeMulEquiv s (e.symm a))
     change (ZMod.unitsMap (Q.q₀_dvd_q₁ s) (e (e.symm a)) : ZMod Q.q₀) = _ at h
     rw [e.apply_symm_apply, h_class a ha, ZMod.ringEquivCongr_refl_apply] at h
     exact h.symm
@@ -113,7 +114,7 @@ lemma Parameters.exists_isSparse (P : Parameters) {s n L : ℕ} {W : ℝ} (hn : 
     have h_label (ν : P.Φ s) :
         (ZMod.unitsMap d' (e ν) : ZMod (ordCompl[p] (Q.q₁ s))) =
           ZMod.ringEquivCongr hm (P.placeClass d ν : ZMod (ordCompl[p] (P.q₁ s))) :=
-      unitsMap_congr_val hq.symm hm d d' (P.placeMulEquiv s ν)
+      unitsMap_congr_val hq.symm hm d (P.placeMulEquiv s ν)
     have h_return {ν : P.Φ s} {k : ℕ} {δ : ℤˣ}
         (h : (P.placeClass d (ν / σ) : ZMod (ordCompl[p] (P.q₁ s))) = (δ : ℤ) * p ^ k) :
         (ZMod.unitsMap d' (e ν) : ZMod (ordCompl[p] (Q.q₁ s))) =
