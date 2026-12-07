@@ -344,13 +344,11 @@ variable {R : Type} [CommRing R]
 such a ring (`PreValuationRing`): of two germs, one divides the other at almost all indices. -/
 lemma preValuationRing_hyperfilter_germ [PreValuationRing R] :
     PreValuationRing ((hyperfilter ℕ).Germ R) := by
-  let γ : (ℕ → R) →+* (hyperfilter ℕ).Germ R := coeRingHom _
-  have hγ : Surjective γ := exists_rep
-  refine ⟨hγ.forall₂.mpr fun a b ↦ ?_⟩
+  refine ⟨fun a b ↦ Germ.inductionOn₂ a b fun a b ↦ ?_⟩
   choose c hc using fun n ↦ cond (a n) (b n)
   have h_ae : (∀ᶠ n in hyperfilter ℕ, a n * c n = b n) ∨ ∀ᶠ n in hyperfilter ℕ, b n * c n = a n :=
     Ultrafilter.eventually_or.mp (Filter.Eventually.of_forall hc)
-  exact ⟨γ c, h_ae.imp sound sound⟩
+  exact ⟨(c : (hyperfilter ℕ).Germ R), h_ae.imp sound sound⟩
 
 /-- In an ultrapower along the hyperfilter on `ℕ`, every system `x j - a * x (j + 1) = c j` is
 solvable (`shiftDiff`), for a natural number `a`. -/
@@ -412,9 +410,8 @@ private lemma not_dvd_one_hyperfilter_germ_of_isLocalHom {B U : Type*} [CommRing
   -- An inverse in the ultrapower gives an inverse in `U` at some index, and `f` is local.
   subst hφ
   intro h_dvd
-  let γ : (ℕ → U) →+* (hyperfilter ℕ).Germ U := coeRingHom _
-  have hγ : Surjective γ := exists_rep
-  obtain ⟨w, hw⟩ := hγ.exists.mp h_dvd
+  obtain ⟨w, hw⟩ := h_dvd
+  obtain ⟨w, rfl⟩ := exists_rep w
   obtain ⟨n, hn⟩ := (coe_eq.mp hw).exists
   have h_unit : IsUnit (f (algebraMap B (Localization.AtPrime m) z)) := isUnit_of_dvd_one ⟨w n, hn⟩
   exact (AtPrime.isUnit_to_map_iff (Localization.AtPrime m) m z).mp
@@ -434,9 +431,8 @@ private lemma isSMulRegular_hyperfilter_germ_of_isSMulRegular {B K : Type*} [Com
     map_nonZeroDivisors_le m.primeCompl L ⟨p, hp_mem, rfl⟩
   have hp_unit : IsUnit (p : K) := by
     simpa using (map_units (FractionRing L) ⟨_, hp_nzd⟩).map (algebraMap _ K)
-  let γ : (ℕ → U) →+* (hyperfilter ℕ).Germ U := coeRingHom _
-  have hγ : Surjective γ := exists_rep
-  refine hγ.forall₂.mpr fun a b hab ↦ sound ((coe_eq.mp hab).mono fun n hn ↦ ?_)
+  refine fun {a b} ↦ Germ.inductionOn₂ a b fun a b hab ↦ ?_
+  refine sound ((coe_eq.mp hab).mono fun n hn ↦ ?_)
   -- In `K`, cancel the unit `p`.
   exact Subtype.ext (hp_unit.mul_left_cancel (by simpa using congrArg Subtype.val hn))
 
