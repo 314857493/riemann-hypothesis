@@ -146,6 +146,27 @@ lemma New.HasHeckePolyAt.coeff_pred_mem {ℓ : ℕ} {E : Type} {a : ℕ} {M : Ty
   rw [coeff_heckePoly, map_mul]
   exact mul_mem (by simp [-Int.cast_mul]) (c_mem _)
 
+/-- The scaled integral Newton polynomial expressing the `(d - k)`-th coefficient of the
+characteristic polynomial of a `d × d` matrix as a polynomial in the traces of its powers. -/
+private noncomputable def charpolyCoeffNewtonPoly (K : Type*) [Field K] (k : ℕ) :
+    MvPolynomial ℕ K :=
+  MvPolynomial.C (((-1 : K) ^ k * (k ! : K))⁻¹) * TauCeti.integralNewtonPolynomial k 1
+
+/-- Over a field of characteristic zero, evaluating `charpolyCoeffNewtonPoly K (card n - i)` at
+the traces of the powers of an `n × n` matrix `A` gives `A.charpoly.coeff i` for `i ≤ card n`. -/
+private lemma eval_charpolyCoeffNewtonPoly_trace_pow {K : Type*} [Field K] [CharZero K]
+    {n : Type*} [Fintype n] [DecidableEq n] (A : Matrix n n K) {i : ℕ} (hi : i ≤ Fintype.card n) :
+    (charpolyCoeffNewtonPoly K (Fintype.card n - i)).eval (fun m : ℕ ↦ (A ^ m).trace) =
+      A.charpoly.coeff i := by
+  have h_coeff : A.charpolyRev.coeff (Fintype.card n - i) = A.charpoly.coeff i :=
+    A.coeff_charpolyRev_card_sub hi
+  have h_scale : ((-1 : K) ^ (Fintype.card n - i) * ((Fintype.card n - i)! : K)) ≠ 0 :=
+    mul_ne_zero (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero))
+      (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _))
+  rw [charpolyCoeffNewtonPoly, map_mul, MvPolynomial.eval_C,
+    A.eval_integralNewtonPolynomial_trace_pow, h_coeff, ← mul_assoc, inv_mul_cancel₀ h_scale,
+    one_mul]
+
 /-- Let the continuous `r i` have characteristic polynomials `Q i` at most Frobenius elements. Let
 the monoid `N` of an approximation (`New.IsApproximatingMonoid`: on it the first component is the
 uniform limit of the combinations, with coefficients `t`, of the others) contain the pairs formed
@@ -195,8 +216,7 @@ lemma New.GaloisRep.exists_attached_of_isApproximatingMonoid {ℓ : ℕ} {E : Ty
   -- the traces of the powers. Add `d p i`: for each `r i` the sum is `0` at most Frobenius
   -- elements, and for `R` and `P` it is the difference to bound.
   refine ⟨R, ⟨R_cont, R_nondeg, .id, fun η hη ↦ ?_⟩, R_mem⟩
-  let B (i : ℕ) : MvPolynomial ℕ (PadicAlgCl ℓ) :=
-    .C (((-1) ^ (a - i) * (a - i)!)⁻¹) * TauCeti.integralNewtonPolynomial (a - i) 1
+  let B (i : ℕ) : MvPolynomial ℕ (PadicAlgCl ℓ) := charpolyCoeffNewtonPoly _ (a - i)
   have tends (i : ℕ) : TendstoUniformly
       (fun (ε : Set.Ioi (0 : ℝ)) (p : FrobeniusDatum E) ↦
         ∑ j : Fin (s ε), t ε j * (B i).eval (fun m : ℕ ↦ (r ⟨ε, j⟩ (p.frob ^ m)).val.trace) +
@@ -213,16 +233,7 @@ lemma New.GaloisRep.exists_attached_of_isApproximatingMonoid {ℓ : ℕ} {E : Ty
   · -- Newton's identities give the coefficient `i` from the traces of the powers.
     have eval_B (G : GalRep ℓ E (Fin a)) :
         (B i).eval (fun m : ℕ ↦ ((G p.frob).val ^ m).trace) = (G p.frob).val.charpoly.coeff i := by
-      let A := (G p.frob).val
-      have h_coeff : A.charpolyRev.coeff (a - i) = A.charpoly.coeff i := by
-        simpa using A.coeff_charpolyRev_card_sub (by simpa using hi)
-      have h_scale : ((-1 : PadicAlgCl ℓ) ^ (a - i) * ((a - i)! : PadicAlgCl ℓ)) ≠ 0 :=
-        mul_ne_zero (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero))
-          (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _))
-      change (B i).eval (fun m : ℕ ↦ (A ^ m).trace) = A.charpoly.coeff i
-      dsimp only [B]
-      rw [map_mul, MvPolynomial.eval_C, A.eval_integralNewtonPolynomial_trace_pow, h_coeff,
-        ← mul_assoc, inv_mul_cancel₀ h_scale, one_mul]
+      simpa [B] using eval_charpolyCoeffNewtonPoly_trace_pow (G p.frob).val (by simpa using hi)
     simpa [eval_B, h_char, h_pair, sub_eq_add_neg] using (close i (mem_Iic.2 hi) p).le
   · simp [hi, hη.le, coeff_eq_zero_of_natDegree_lt, h_monic.natDegree_eq]
 

@@ -116,6 +116,28 @@ private lemma exists_intCast_eq_of_frobenius_eq {k : Type*} [Field k] [CharP k p
     {x : k} (hx : frobenius k p x = x) : ∃ n : ℤ, n = x :=
   (mem_bot_iff_intCast p k).1 ((Subfield.mem_bot_iff_pow_eq_self _ p).2 hx)
 
+/-- In a field of characteristic `p`, let `e` satisfy `frobenius k p e = 1 - e` with
+`2 * e - 1 ≠ 0`. Then every element `z` fixed by the square of Frobenius is of the form
+`m + n * e` for integers `m, n`, with `frobenius k p z = m + n * (1 - e)`. -/
+private lemma exists_intCast_add_mul_eq_of_frobenius_sq {k : Type*} [Field k] [CharP k p]
+    {e z : k} (he : frobenius k p e = 1 - e) (hδ_ne : 2 * e - 1 ≠ 0)
+    (hz : frobenius k p (frobenius k p z) = z) :
+    ∃ m n : ℤ, (m : k) + n * e = z ∧ (m : k) + n * (1 - e) = frobenius k p z := by
+  -- Frobenius negates both `z - z ^ p` and `2 e - 1`, so it fixes their quotient `n`.
+  have hδ_frob : frobenius k p (2 * e - 1) = -(2 * e - 1) := by
+    rw [map_sub, map_mul, map_one, he, map_ofNat]
+    ring
+  obtain ⟨n, hn⟩ : ∃ n : ℤ, n = (z - frobenius k p z) / (2 * e - 1) :=
+    exists_intCast_eq_of_frobenius_eq
+      (by rw [map_div₀, map_sub, hz, hδ_frob, div_neg, ← neg_div, neg_sub])
+  rw [eq_div_iff hδ_ne] at hn
+  -- Frobenius sends `z - n e` to `z ^ p - n (1 - e)`, and `z - z ^ p = n (2 e - 1)`.
+  obtain ⟨m, hm⟩ : ∃ m : ℤ, m = z - n * e := exists_intCast_eq_of_frobenius_eq <| by
+    rw [map_sub, map_mul, map_intCast, he]
+    linear_combination hn
+  -- Frobenius sends `z` to `z - n (2 e - 1)`, which is `m + n (1 - e)`.
+  exact ⟨m, n, by linear_combination hm, by linear_combination hm - hn⟩
+
 variable (d : ℕ) [PrimeSevenModEight d]
 
 /-- The element `I * √d` lies in `quadInt d`. -/
@@ -139,21 +161,8 @@ private lemma QuadField.exists_map_eq_and_map_star_eq_pow_of_inert {k : Type*} [
   have hδ_ne : 2 * φ (betaK d) - 1 ≠ 0 := fun h_zero ↦ by
     simpa [h_inert, h_zero, map_ofNat, Nat.sub_ne_zero_of_lt hp.out.one_lt]
       using chiK_eq_pow_of_sq_eq_neg hp_ne_two (map_sqrtNegDInt_sq φ)
-  -- Frobenius negates both `z - z ^ p` and `2 e - 1`, so it fixes their quotient `n`.
-  have hδ_frob : frobenius k p (2 * φ (betaK d) - 1) = -(2 * φ (betaK d) - 1) := by
-    rw [map_sub, map_mul, map_one, he, map_ofNat]
-    ring
-  obtain ⟨n, hn⟩ : ∃ n : ℤ, n = (z - frobenius k p z) / (2 * φ (betaK d) - 1) :=
-    exists_intCast_eq_of_frobenius_eq
-      (by rw [map_div₀, map_sub, hz, hδ_frob, div_neg, ← neg_div, neg_sub])
-  rw [eq_div_iff hδ_ne] at hn
-  -- Frobenius sends `z - n e` to `z ^ p - n (1 - e)`, and `z - z ^ p = n (2 e - 1)`.
-  obtain ⟨m, hm⟩ : ∃ m : ℤ, m = z - n * φ (betaK d) := exists_intCast_eq_of_frobenius_eq <| by
-    rw [map_sub, map_mul, map_intCast, he]
-    linear_combination hn
-  -- Frobenius sends `z` to `z - n (2 e - 1)`, which is `m + n (1 - e)`, the image of `star a`.
-  have h_frob_z : frobenius k p z = m + n * (1 - φ (betaK d)) := by linear_combination hn - hm
-  exact ⟨m + n * betaK d, by simp [hm], by simp [h_frob_z, star_add, star_mul']⟩
+  obtain ⟨m, n, hm, h_frob_z⟩ := exists_intCast_add_mul_eq_of_frobenius_sq he hδ_ne hz
+  exact ⟨m + n * betaK d, by simp [hm], by simp [← h_frob_z, star_add, star_mul']⟩
 
 /-- Let `p` be a prime, `d` a prime congruent to 7 modulo 8, and let `φ` map the integers of
 `K = ℚ(√-d)` to a field of characteristic `p`. An element `z` with `z ^ q_p = z`, where

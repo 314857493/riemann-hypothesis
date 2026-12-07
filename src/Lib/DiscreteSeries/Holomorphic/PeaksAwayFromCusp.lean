@@ -406,8 +406,8 @@ private lemma exists_transvection_of_isotropic {V : Space E n s} {g : G E s} {y 
 /-- For a CM field `E`, finite index type `n`, signs `s : n → ℤˣ`, hermitian space
 `V : Space E n s`, and `g : G E s`, a short nonzero vector `y` of `(V.move g).baseLattice` yields
 a real transvection fixing `h ↦ F (g * (h, 1))` when `F : G E s → ℂ` is left invariant under the
-rational points `V.Γ` and right invariant under `principalLevel n p`. Specifically, if `A` and `A'`
-are positive with `(√(A * A'))⁻¹ ≤ 1`, `p : 𝓞 E` satisfies `star p = -p` and
+rational points `V.Γ` and right invariant under `principalLevel n p`. Specifically, if `A` is
+positive, `(√(A * A'))⁻¹ ≤ 1`, `p : 𝓞 E` satisfies `star p = -p` and
 `(Φ w p.val).im ∈ (0, A']` for the embedding `Φ w` at every infinite place `w` of `E`, and
 `‖(V.move g).archCoords y‖ < (√(A * A'))⁻¹`, then there exist `t : GInf E s`, purely imaginary
 scalars `a : InfinitePlace E → ℂ`, and vectors `v : InfinitePlace E → n → ℂ` isotropic for
@@ -416,7 +416,7 @@ scalars `a : InfinitePlace E → ℂ`, and vectors `v : InfinitePlace E → n �
 `1 - a w • vecMulVec (v w) (star (v w)) * signMatrix s`, and `F (g * (t * h, 1)) = F (g * (h, 1))`
 for all `h : GInf E s`. -/
 private lemma exists_transvection_of_short_baseLattice {V : Space E n s} {F : G E s → ℂ}
-    {g : G E s} {A A' : ℝ} {p : 𝓞 E} {y : n → E} (hA : 0 < A) (hA' : 0 < A')
+    {g : G E s} {A A' : ℝ} {p : 𝓞 E} {y : n → E} (hA : 0 < A)
     (le_one : (√(A * A'))⁻¹ ≤ 1) (hp : star p = -p)
     (hp_im : ∀ w : InfinitePlace E, (Φ w p.val).im ∈ Set.Ioc 0 A')
     (h_rat : ∀ γ ∈ V.Γ, ∀ x : G E s, F (γ * x) = F x)
@@ -458,6 +458,8 @@ private lemma exists_transvection_of_short_baseLattice {V : Space E n s} {F : G 
     simpa [ne_iff, (hp_im w).1, sq_pos_iff, sum_pos_iff_of_nonneg]
       using eq_zero_of_vecAtPoint_fst_eq_zero.mt hy₀
   have size_sum : A * ∑ w, (Φ w p.val).im * ∑ i, ‖(Y i).1 w‖ ^ 2 ≤ 1 := by
+    let w : InfinitePlace E := Classical.choice inferInstance
+    have hA' : 0 < A' := (hp_im w).1.trans_le (hp_im w).2
     grw [(hp_im _).2, ← mul_sum, short]
     simp [field]
   exact ⟨t.1, fun w ↦ Φ w p.val, fun w i ↦ (Y i).1 w,
@@ -494,7 +496,7 @@ theorem New.Rows.IsPeak.le_firstMinimum {E n : Type} [Field E] [CMType E] [Finty
   refine le_firstMinimum_iff.2 ⟨le_one, fun y hy hy₀ ↦ ?_⟩
   by_contra! short
   obtain ⟨_, _, _, re_eq, iso_inf, size_pos, size_sum, t_eq, t_fix⟩ :=
-    exists_transvection_of_short_baseLattice (by linarith) (by linarith) le_one hp hp_im h_rat
+    exists_transvection_of_short_baseLattice (by linarith) le_one hp hp_im h_rat
       h_level hy hy₀ short
   have schwarz : ‖F g‖ ≤ C * exp (2 + -(2 * π)) := by
     simpa [Prod.mk_one_one] using norm_le_of_transvection_invariant ho h_gap h_wt hA (h_hol g)

@@ -982,10 +982,6 @@ lemma hasGoodReduction_one :
   -- is 1 unless the function is zero; a product of nonzero entire functions is nonzero.
   -- `@` names the theta functions, which are implicit arguments of `LatticeForm.sizes`.
   rintro B C _ _ @⟨_, f, -, hf, -⟩ @⟨_, f', -, hf', -⟩
-  -- A nonzero entire function has theta norm `1`.
-  have h_norm_one : ∀ (B : LatticeForm x.periodLattice) (f : V → ℂ), Differentiable ℂ f →
-      f ≠ 0 → B.thetaNorm 1 f = 1 :=
-    fun B _ hf hf_ne ↦ thetaNorm_one_eq_one x B hf hf_ne
   -- The three sup norms are `0` or `1`.
   rw [← sizeAt_mul]
   change (B + C).thetaNorm 1 (f * f') = B.thetaNorm 1 f * C.thetaNorm 1 f'
@@ -995,8 +991,8 @@ lemma hasGoodReduction_one :
   · simp [hf'_zero, thetaNorm_zero]
   have h_prod_ne : f * f' ≠ 0 := fun h_prod ↦
     hf'_zero (eq_zero_of_differentiable_of_mul_eq_zero hf hf' h_prod hf_zero)
-  rw [h_norm_one (B + C) (f * f') (hf.mul hf') h_prod_ne, h_norm_one B f hf hf_zero,
-    h_norm_one C f' hf' hf'_zero, mul_one]
+  rw [thetaNorm_one_eq_one x (B + C) (hf.mul hf') h_prod_ne, thetaNorm_one_eq_one x B hf hf_zero,
+    thetaNorm_one_eq_one x C hf' hf'_zero, mul_one]
 
 /-- For a valuation `v` on `ℂ`, every theta coordinate `θ_i` has the theta norm of `θ_0`. The theta
 norm of f is the supremum, over torsion points a, of the size v(exp(-B(a, a)/2)·f(a)). -/
@@ -1065,11 +1061,13 @@ lemma thetaCoord_vector_ne_zero (z : V) : (x.thetaCoord · z) ≠ 0 := by
   -- Some theta function of degree `D.paddedNorm` does not vanish at `z`; by `formSpan_eq_normBall`
   -- it lies in the span of degree-`D.paddedNorm` monomials in `x.thetaCoord`, contradiction.
   intro h_zero
+  have hθ := x.thetaCoord_mem_thetaSpace 0
+  have hθ_ne := x.thetaCoord_ne_zero 0
   obtain ⟨f, hf, hfz⟩ :=
-    x.isAppellHumbert_periodLattice.exists_mem_thetaSpace_nsmul_apply_ne_zero z D.paddedNorm
-      x.hasGoodReduction_one.one_lt
+    x.isAppellHumbert_periodLattice.exists_mem_thetaSpace_nsmul_apply_ne_zero_of_ne_zero
+      hθ hθ_ne z D.paddedNorm x.hasGoodReduction_one.one_lt
   obtain ⟨c, f₀, h_ball, rfl, -⟩ := (x.hasGoodReduction_one.pow 1).exists_eq_smul_normBall
-    (pow (x.thetaCoord_mem_thetaSpace 0) (D.paddedNorm ^ 1)) (by simp [thetaCoord_ne_zero])
+    (pow hθ (D.paddedNorm ^ 1)) (by simp [hθ_ne])
     (g := f) (by simpa using hf)
   rw [← x.formSpan_eq_normBall 1 x.hasGoodReduction_one] at h_ball
   set ev := mapHom (Pi.evalAlgHom (1 : Valuation ℂ NNReal).valuationSubring (fun _ : V ↦ ℂ) z)

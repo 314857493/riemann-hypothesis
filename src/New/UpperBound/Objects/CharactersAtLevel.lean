@@ -125,10 +125,7 @@ theorem tensorChainLift_eq_zero_of_ramified
       (D.liftKernel ϑ i).ω (1, scalarFin (D.X (i + 1)) (D.scalingGenerator w)) else 1) m t = t)
     {φ : D.SourceForm} (hφ : φ ∈ D.ramifiedSourceForms) :
     TensorChain.lift (fun i : ℕ ↦ (D.liftKernel ϑ i).lift) φ.val m t = 0 := by
-  obtain ⟨ψ, hψ⟩ : ∃ ψ : D.SourceForm, φ.val =
-      ψ.val - algFormRep D.columnCount (D.lastEntry 0) (scalarFin (D.X 0) (D.scalingGenerator w))
-        ψ.val :=
-    D.exists_eq_sub_scalingGenerator w hφ
+  obtain ⟨ψ, hψ⟩ := D.exists_eq_sub_scalingGenerator w hφ
   rw [hψ]
   exact D.tensorChainLift_sub_scaling_eq_zero ϑ w hl t (D.isScalingAt_scalingGenerator w) h_fix ψ
 

@@ -446,6 +446,68 @@ lemma hasFlatBaseChange_freeAb_tiltPointsSum_pointOrTorus (c : PadicTest) :
   hasFlatBaseChange_freeAb_tiltPointsSum _ _ fun b ↦
     perfectRing_tensorLeft_tilt c _ (perfectRing_pointOrTorus b)
 
+/-- The coefficient functor `Y ↦ (c^♭ ⊗ Y) ⊗ N` on `O^♭`-modules. -/
+private abbrev tensorCoeffOnMod (c : PadicTest) (N : ModuleCat OFlat) :
+    AbFunctor (ModuleCat OFlat) :=
+  tensorWith (S := OFlat) OFlat (tilt c) ⋙ moduleCoeff (tensorRight N)
+
+/-- The section of `moduleCoeff (tensorCoeff N)` attached to `x : tensorCoeffOnMod c N Y` by
+linear maps `f b` from `Y` to the rings `A b`. -/
+private def sectionOfMaps (c : PadicTest) {Y : ModuleCat OFlat}
+    (A : ULift.{1} Bool → CommAlg OFlat)
+    (f : ∀ b, Y ⟶ asModules (𝟭 (CommAlg OFlat)) (A b)) (x : tensorCoeffOnMod c N Y) :
+    freeAb (tiltPointsSum A (tensorLeft (tilt c))) ⟶ tilt ⋙ moduleCoeff (tensorCoeff N) :=
+  freeAb.desc (fun _ t ↦
+      (moduleCoeff (tensorCoeff N)).map t.snd.down ((tensorCoeffOnMod c N).map (f t.fst) x))
+    (by solve_by_elim [(moduleCoeff (tensorCoeff N)).map_comp_apply])
+
+/-- Pulling `sectionOfMaps c _ (fun b ↦ pairProj b.down) x` back along `gluing` gives
+`sectionOfMaps c pointOrTorus glueLinear x`. -/
+private lemma gluing_comp_sectionOfMaps (c : PadicTest)
+    (x : tensorCoeffOnMod c N (ModuleCat.of OFlat (monoidAlg ℚ≥0 × monoidAlg ℚ≥0))) :
+    gluing (tensorLeft (tilt c)) ≫
+        sectionOfMaps c (fun _ ↦ monoidAlg ℚ≥0) (fun b ↦ pairProj b.down) x =
+      sectionOfMaps c pointOrTorus glueLinear x := by
+  let G : AbFunctor (CommAlg OFlat) := moduleCoeff (tensorCoeff N)
+  let ψc : CommAlg OFlat ⥤ CommAlg OFlat := tensorLeft (tilt c)
+  let L : CommAlg OFlat ⥤ ModuleCat OFlat := asModules (𝟭 (CommAlg OFlat))
+  let U : AbFunctor (ModuleCat OFlat) := tensorCoeffOnMod c N
+  -- `G (ψc b)` and `U (L b)` are the same module `(c^♭ ⊗ b) ⊗ N`, with the same maps.
+  have h_GU {b b' : CommAlg OFlat} (g : b ⟶ b') : G.map (ψc.map g) = U.map (L.map g) := rfl
+  apply freeAb.hom_ext
+  rintro A ⟨b, ⟨t⟩⟩
+  have h_disc (b : ULift.{1} Bool) (s : ψc (monoidAlg ℚ≥0) ⟶ tilt A) :
+      (sectionOfMaps c _ (fun b ↦ pairProj b.down) x).app A (ofDisc b s) =
+        G.map s (U.map (pairProj b.down) x) :=
+    freeAb.desc_of (Y := twoDiscs ψc) _ _ A ⟨b, ⟨s⟩⟩
+  have h_glue (b : ULift.{1} Bool) (s : ψc (pointOrTorus b) ⟶ tilt A) :
+      (sectionOfMaps c pointOrTorus glueLinear x).app A (FreeAddCommGroup.of ⟨b, ⟨s⟩⟩) =
+        G.map s (U.map (glueLinear b) x) :=
+    freeAb.desc_of (Y := tiltPointsSum pointOrTorus ψc) _ _ A ⟨b, ⟨s⟩⟩
+  rcases b with ⟨_ | _⟩
+  · let t' : ψc (CommAlgCat.of OFlat OFlat) ⟶ tilt A := t
+    change (sectionOfMaps c _ (fun b ↦ pairProj b.down) x).app A
+        ((gluing ψc).app A (ofPoint t')) =
+      (sectionOfMaps c pointOrTorus glueLinear x).app A (ofPoint t')
+    rw [gluing_ofPoint, h_disc, ofPoint, h_glue ⟨false⟩ t', G.map_comp, h_GU]
+    change G.map t' (U.map (L.map (evalZero (CommAlgCat.of OFlat OFlat)))
+        (U.map (pairProj false) x)) =
+      G.map t' (U.map (pairProj false ≫ L.map (evalZero (CommAlgCat.of OFlat OFlat))) x)
+    rw [U.map_comp]
+    rfl
+  · let t' : ψc (monoidAlg ℚ) ⟶ tilt A := t
+    change (sectionOfMaps c _ (fun b ↦ pairProj b.down) x).app A
+        ((gluing ψc).app A (ofTorus t')) =
+      (sectionOfMaps c pointOrTorus glueLinear x).app A (ofTorus t')
+    rw [gluing_ofTorus, map_sub, h_disc, h_disc, ofTorus, h_glue ⟨true⟩ t',
+      G.map_comp, G.map_comp, h_GU, h_GU]
+    change G.map t' (U.map (L.map (discToTorus (-coeHom))) (U.map (pairProj false) x)) -
+        G.map t' (U.map (L.map (discToTorus coeHom)) (U.map (pairProj true) x)) =
+      G.map t' (U.map (pairProj false ≫ L.map (discToTorus (-coeHom)) -
+        pairProj true ≫ L.map (discToTorus coeHom)) x)
+    rw [U.map_sub, U.map_comp, U.map_comp]
+    exact (map_sub (G.map t').hom _ _).symm
+
 /-- Let `G` be the coefficient functor `b ↦ b ⊗ N` on `O^♭`-algebras, and assume it is acyclic on
 perfect algebras: for every perfect `O^♭`-algebra b, the functor S ↦ Hom(b, S^♭) on p-adic tests has
 cohomology `G(b)` in degree 0 with coefficients S ↦ G(S^♭). Then for every p-adic test `c`, the
@@ -463,19 +525,13 @@ lemma isCohomEquiv_tensorCoeff_gluing (c : PadicTest)
   let G : AbFunctor (CommAlg OFlat) := moduleCoeff (tensorCoeff N)
   let ψc : CommAlg OFlat ⥤ CommAlg OFlat := tensorLeft (tilt c)
   let L : CommAlg OFlat ⥤ ModuleCat OFlat := asModules (𝟭 (CommAlg OFlat))
-  let U : AbFunctor (ModuleCat OFlat) :=
-    tensorWith (S := OFlat) OFlat (tilt c) ⋙ moduleCoeff (tensorRight N)
-  -- The section of `G` attached to `x : U Y` by linear maps `f b` from `Y` to the rings `A b`.
-  let sectionOfMaps {Y : ModuleCat OFlat} (A : ULift.{1} Bool → CommAlg OFlat)
-      (f : ∀ b, Y ⟶ L (A b)) (x : U Y) : freeAb (tiltPointsSum A ψc) ⟶ tilt ⋙ G :=
-    freeAb.desc (fun _ t ↦ G.map t.snd.down (U.map (f t.fst) x))
-      (by solve_by_elim [G.map_comp_apply])
+  let U : AbFunctor (ModuleCat OFlat) := tensorCoeffOnMod c N
   -- In degree `0`: `U` keeps finite products, so `U Y` is the product of the
   -- `U (A b) = G (ψc (A b))`, and these are the sections of the parts.
   have h_sections {Y : ModuleCat OFlat} (A : ULift.{1} Bool → CommAlg OFlat)
       (hA : ∀ b, PerfectRing (A b) p) (f : ∀ b, Y ⟶ L (A b))
       (hf : Bijective fun x ↦ (f ⟨false⟩ x, f ⟨true⟩ x)) :
-      Bijective (mk₀ ∘ sectionOfMaps A f) := by
+      Bijective (mk₀ ∘ sectionOfMaps (N := N) c A f) := by
     have h_perf (b : ULift.{1} Bool) : PerfectRing (ψc (A b)) p :=
       perfectRing_tensorLeft_tilt c (A b) (hA b)
     have h_zero (b : ULift.{1} Bool) :
@@ -493,50 +549,14 @@ lemma isCohomEquiv_tensorCoeff_gluing (c : PadicTest)
   have h_perf_discs (_ : ULift.{1} Bool) : PerfectRing (monoidAlg ℚ≥0) p :=
     perfectRing_monoidAlg_nnrat
   rintro (_ | n)
-  · -- In degree `0`, pulling the section `sectionOfMaps _ (fun b ↦ pairProj b.down) x` back along
-    -- `gluing` gives `sectionOfMaps pointOrTorus glueLinear x`.
+  · -- In degree `0`, pulling the section `sectionOfMaps c _ (fun b ↦ pairProj b.down) x` back
+    -- along `gluing` gives `sectionOfMaps c pointOrTorus glueLinear x`.
     have h_pullback :
         ⇑(H.map (tilt ⋙ G) (gluing ψc) 0) ∘ mk₀ ∘
-            sectionOfMaps (fun _ ↦ monoidAlg ℚ≥0) (fun b ↦ pairProj b.down) =
-          mk₀ ∘ sectionOfMaps pointOrTorus glueLinear := by
-      -- `G (ψc b)` and `U (L b)` are the same module `(c^♭ ⊗ b) ⊗ N`, with the same maps.
-      have h_GU {b b' : CommAlg OFlat} (g : b ⟶ b') : G.map (ψc.map g) = U.map (L.map g) := rfl
+            sectionOfMaps c (fun _ ↦ monoidAlg ℚ≥0) (fun b ↦ pairProj b.down) =
+          mk₀ ∘ sectionOfMaps c pointOrTorus glueLinear := by
       ext x
-      simp [H.map]
-      congr
-      apply freeAb.hom_ext
-      rintro A ⟨b, ⟨t⟩⟩
-      have h_disc (b : ULift.{1} Bool) (s : ψc (monoidAlg ℚ≥0) ⟶ tilt A) :
-          (sectionOfMaps _ (fun b ↦ pairProj b.down) x).app A (ofDisc b s) =
-            G.map s (U.map (pairProj b.down) x) :=
-        freeAb.desc_of (Y := twoDiscs ψc) _ _ A ⟨b, ⟨s⟩⟩
-      have h_glue (b : ULift.{1} Bool) (s : ψc (pointOrTorus b) ⟶ tilt A) :
-          (sectionOfMaps pointOrTorus glueLinear x).app A (FreeAddCommGroup.of ⟨b, ⟨s⟩⟩) =
-            G.map s (U.map (glueLinear b) x) :=
-        freeAb.desc_of (Y := tiltPointsSum pointOrTorus ψc) _ _ A ⟨b, ⟨s⟩⟩
-      rcases b with ⟨_ | _⟩
-      · let t' : ψc (CommAlgCat.of OFlat OFlat) ⟶ tilt A := t
-        change (sectionOfMaps _ (fun b ↦ pairProj b.down) x).app A
-          ((gluing ψc).app A (ofPoint t')) =
-          (sectionOfMaps pointOrTorus glueLinear x).app A (ofPoint t')
-        rw [gluing_ofPoint, h_disc, ofPoint, h_glue ⟨false⟩ t', G.map_comp, h_GU]
-        change G.map t' (U.map (L.map (evalZero (CommAlgCat.of OFlat OFlat)))
-            (U.map (pairProj false) x)) =
-          G.map t' (U.map (pairProj false ≫ L.map (evalZero (CommAlgCat.of OFlat OFlat))) x)
-        rw [U.map_comp]
-        rfl
-      · let t' : ψc (monoidAlg ℚ) ⟶ tilt A := t
-        change (sectionOfMaps _ (fun b ↦ pairProj b.down) x).app A
-          ((gluing ψc).app A (ofTorus t')) =
-          (sectionOfMaps pointOrTorus glueLinear x).app A (ofTorus t')
-        rw [gluing_ofTorus, map_sub, h_disc, h_disc, ofTorus, h_glue ⟨true⟩ t',
-          G.map_comp, G.map_comp, h_GU, h_GU]
-        change G.map t' (U.map (L.map (discToTorus (-coeHom))) (U.map (pairProj false) x)) -
-            G.map t' (U.map (L.map (discToTorus coeHom)) (U.map (pairProj true) x)) =
-          G.map t' (U.map (pairProj false ≫ L.map (discToTorus (-coeHom)) -
-            pairProj true ≫ L.map (discToTorus coeHom)) x)
-        rw [U.map_sub, U.map_comp, U.map_comp]
-        exact (map_sub (G.map t').hom _ _).symm
+      simpa [H.map] using congrArg mk₀ (gluing_comp_sectionOfMaps c x)
     refine ((h_sections _ h_perf_discs (fun b ↦ pairProj b.down) bijective_id).of_comp_iff _).1 ?_
     rw [h_pullback]
     exact h_sections pointOrTorus perfectRing_pointOrTorus glueLinear bijective_glueLinear

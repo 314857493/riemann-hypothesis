@@ -241,6 +241,18 @@ section Cyclotomic
 variable {q : ℕ} [P : Fact q.Prime] (hq : Fact (2 < q))
 include P hq
 
+/-- For an odd prime `q` and a character `ξ` cutting out the `q`-th roots of unity over `ℚ`, the
+local Artin symbol of `q` at any place `v` of `ℚ` is killed by `ξ`, because `q` is the norm of
+`ζ - 1` from the cyclotomic field `ℚ(μ_q)`. -/
+private lemma abelianLift_artinAt_prime_eq_one {ξ : QZChar Gal(Ω/ℚ)} (hξ : ker ξ = cycloGalGroup q)
+    (v : FinPlace ℚ) (h0 : (q : ℚ) ≠ 0) :
+    abelianLift ξ (artinAt Gal(Ω/ℚ) v (ideleAt v (principalIdele (.mk0 q h0)))) = 1 := by
+  obtain ⟨z, hz⟩ : ∃ z : fixedFieldOf (K := ℚ) (Ω := Ω) (ker ξ), norm ℚ z = q := by
+    rw [hξ]
+    exact ⟨_,
+      norm_zeta_sub_one_of_prime_ne_two _ (cyclotomic.irreducible_rat P.out.pos) hq.out.ne'⟩
+  exact abelianLift_artinAt_eq_one_of_mem_closure (subset_closure ⟨z, congrArg _ hz⟩)
+
 /-- For an odd prime `q`, the character cutting out the `q`-th roots of unity over `ℚ`
 kills the global Artin symbol of a rational number exactly when the number is positive. -/
 private lemma artin_reciprocity_cyclotomic_rat :
@@ -287,11 +299,7 @@ private lemma artin_reciprocity_cyclotomic_rat :
     rw [h_two w (.mk0 _ h0) hp_unit]
     obtain rfl | hw := eq_or_ne w v
     · -- `q` is the norm of `ζ - 1` from the field cut out by `ξ`, so its symbol vanishes.
-      obtain ⟨z, hz⟩ : ∃ z : fixedFieldOf (K := ℚ) (Ω := Ω) (ker ξ), norm ℚ z = w.q := by
-        rw [hξ]
-        exact ⟨_,
-          norm_zeta_sub_one_of_prime_ne_two _ (cyclotomic.irreducible_rat hp.pos) hq.out.ne'⟩
-      simpa using abelianLift_artinAt_eq_one_of_mem_closure (subset_closure ⟨z, congrArg _ hz⟩)
+      simpa [Floc] using abelianLift_artinAt_prime_eq_one hq hξ w h0
     · -- For `p ≠ q` the symbol at `v` is `ξ` of a Frobenius at `p`, that at `w` its inverse.
       have h_cyc : (w.q : ℤ) = (cyclotomicCharMod Ω v.q (σ w)).val := by
         simp [(hσ w).cyclotomicCharMod_eq (hq_val' w hw)]

@@ -217,6 +217,7 @@ lemma schur_squarePart_mulVec :
   simp (disch := omega) only [weylEval, nablaBasis, tableauPoly, minor, map_prod, RingHom.map_det,
     RingHom.mapMatrix_apply, Matrix.map, of_apply, eval_X, Function.comp_apply, h_agree]
 
+omit [DecidableEq Φ] in
 /-- Two linear maps `L`, `L'` into a free module over a domain are equal if they agree on the
 evaluation vectors `weylEval n κ y`. It is enough to take the arrays `y` whose entries lie in an
 infinite set `s` and at which `detPow R n d`, the product of the powers `d τ` of the determinants
@@ -226,6 +227,7 @@ lemma ext_weylEval [IsDomain R] {M : Type*} [AddCommGroup M] [Module R M] [Modul
     (h_agree : ∀ y : (Σ τ : Φ, n τ) × ℕ → R, (∀ p : (Σ τ : Φ, n τ) × ℕ, y p ∈ s) →
       eval y (detPow R n d) ≠ 0 → L (weylEval n κ y) = L' (weylEval n κ y))
     (hs_infinite : s.Infinite) : L = L' := by
+  classical
   -- As `M` is free, it suffices to compare `ℓ (L eᵢ)` and `ℓ (L' eᵢ)` for linear forms `ℓ`.
   ext i
   refine eval_apply_injective R (LinearMap.ext fun ℓ ↦ ?_)
@@ -323,6 +325,7 @@ lemma diagramWeight_eq_succ_add (τ : Φ) (i : ℕ) :
       diagramWeight N κ (τ, i + 1) + if i + 1 < N τ then κ τ (i + 1) else 0 := by
   grind [diagramWeight_apply, =_ Ico_add_one_left_eq_Ioo, sum_eq_sum_Ico_succ_bot, Ico_eq_empty]
 
+omit [DecidableEq Φ] in
 /-- The kernel `weylKernel n κ y` is the polynomial f(yᵀx) in x, with f the product of leading
 minors; here y is the permutation array of `e` (entry 1 at row (τ,a), column `e τ a`, else 0). If
 `g τ a b = 0` whenever `e τ a < e τ b`, substituting x ↦ g x in the kernel (`rowSubst g`) scales it
@@ -331,6 +334,7 @@ lemma rowSubst_weylKernel_permArray (hg_tri : ∀ τ : Φ, (g τ)ᵀ.BlockTriang
     rowSubst g (weylKernel n κ (permArray fun (τ : Φ) (i : n τ) ↦ (e τ i : ℕ))) =
       (∏ τ : Φ, ∏ a : n τ, g τ a a ^ diagramWeight (rankAt n) κ (τ, e τ a)) •
         weylKernel n κ (permArray fun (τ : Φ) (i : n τ) ↦ (e τ i : ℕ)) := by
+  classical
   -- Substituting `g` multiplies the array on the right by the triangular array `t` of the entries
   -- of `g` in the numbering `e`; by `weylKernel_borelMul` this scales the kernel by a monomial in
   -- the diagonal entries. In the product defining `t` the condition selects at most one factor.

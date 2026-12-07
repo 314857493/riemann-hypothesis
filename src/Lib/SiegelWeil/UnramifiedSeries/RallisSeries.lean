@@ -197,7 +197,9 @@ lemma hasSum_integral_mul_rallisSeries {Z : Type*} [MeasurableSpace Z]
     ((summable_norm_vacuumCoeff h_rank b A).mul_right _).of_nonneg_of_le
       (fun q ↦ integral_nonneg fun z ↦ norm_nonneg _) h_le
   have h_series (z : Z) : ∑' q, term q z = f z * rallisSeries (card m) b A y (j z) := by
-    simp [term, rallisSeries, ← tsum_mul_left, mul_left_comm]
+    simp only [rallisSeries, term]
+    rw [← tsum_mul_left]
+    exact tsum_congr fun _ ↦ mul_left_comm ..
   have : Countable (Gf E n ⧸ localLevel n A) := countable_quotient_localLevel A
   simpa only [h_series, term, integral_const_mul] using
     hasSum_integral_of_summable_integral_norm h_int h_summable

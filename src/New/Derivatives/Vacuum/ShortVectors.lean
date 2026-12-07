@@ -189,13 +189,6 @@ lemma exists_cyclotomic_different_factor {R : Type*} [CommRing R] [IsDomain R] [
       (by linear_combination (q.eval ζ * ζ) * hV_eq + (M : R) * h_deriv_N)⟩
   exact ⟨r, M, hM_le, hN_eq, hM_primes, V, hV_dvd_M, hV_eq⟩
 
-/-- Every prime factor of `q₁ = P.q₁ s` divides `n = (d + 1) / 4`, so `q₁ ∣ n ^ q₁`. -/
-private lemma q₁_dvd_pow_q₁ : P.q₁ s ∣ ((P.d + 1) / 4) ^ P.q₁ s := by
-  have hn : (P.d + 1) / 4 ≠ 0 := by grind [P.sixty_four_lt_d]
-  refine (Nat.dvd_pow_self_iff (NeZero.ne _) hn).2 fun p hp ↦ ?_
-  obtain ⟨h_prime, h_dvd, -⟩ := Nat.mem_primeFactors.1 hp
-  exact h_prime.mem_primeFactors (P.dvd_d_add_one_div_four_of_dvd_q₁ h_prime h_dvd) hn
-
 /-- Since `n = (d + 1) / 4` is nilpotent modulo `q₁`, the quadratic polynomial `n y² + y + 1` has
 a root `z < q₁` modulo `q₁`. -/
 private lemma exists_quad_congr_mod_q₁ :
@@ -203,7 +196,7 @@ private lemma exists_quad_congr_mod_q₁ :
   set N : ℕ := P.q₁ s
   set n : ℕ := (P.d + 1) / 4
   have hn : IsNilpotent (n : ZMod N) :=
-    ⟨N, by rw [← Nat.cast_pow, (ZMod.natCast_eq_zero_iff _ N).2 q₁_dvd_pow_q₁]⟩
+    ⟨N, by rw [← Nat.cast_pow, (ZMod.natCast_eq_zero_iff _ N).2 (P.q₁_dvd_pow_q₁ s)]⟩
   -- The map `y ↦ n * y ^ 2 + y` on `ZMod N` is injective because `1 + n * (a + b)` is a unit.
   have h_inj : Function.Injective fun y : ZMod N ↦ (n : ZMod N) * y ^ 2 + y := by
     intro a b hab
@@ -282,7 +275,7 @@ private lemma q₁_dvd_betaKInE_pow_mul {z e : ℕ}
   have h_pow : (N : 𝓞 (P.E s)) ∣ a ^ N * t := by
     dsimp only [a]
     rw [mul_pow, ← Nat.cast_pow, mul_assoc]
-    exact dvd_mul_of_dvd_left (Nat.cast_dvd_cast q₁_dvd_pow_q₁) _
+    exact dvd_mul_of_dvd_left (Nat.cast_dvd_cast (P.q₁_dvd_pow_q₁ s)) _
   rw [← dvd_sub_left h_pow, ← sub_mul]
   exact h_prod.trans (mul_dvd_mul_right (sub_dvd_pow_sub_pow (P.betaKInE s) a N) t)
 

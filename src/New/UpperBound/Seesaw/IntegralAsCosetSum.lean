@@ -4,8 +4,7 @@ import Mathlib.Dynamics.Ergodic.Action.Regular
 import Mathlib.Topology.Algebra.ProperAction.Torsor
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.UniformSpace.Uniformizable
-import TauCeti.GroupTheory.GroupAction.Orbit.Weight
-import TauCeti.GroupTheory.Index.DvdPow
+import TauCeti.Topology.Algebra.Group.CoverMultiplicity
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
@@ -23,8 +22,8 @@ and a finite `T ⊆ H ⧸ J`:
   representative `r` with `t ∈ r • T` (zero if infinite).
 * `New.Seesaw.exists_finset_coverMultiplicity_dvd_pow`: for `H = New.Gf E ι`, levels `J ≤ A` and a
   compact `D` on which the `q ^ n`-th powers of conjugates of `J` fall into `A`, a `T` stable under
-  `S ⊓ A` whose multiplicities divide powers of `q` at the points of `T` and at the points with a
-  given property that forces their `S`-orbit to meet `D`.
+  `S ⊓ A`. Its multiplicities are nonzero and divide powers of `q` on `T` and wherever the given
+  property forces an `S`-orbit to meet `D`.
 * `New.Grading.exists_integral_eq_sum_over_cut`: if the periods of a function over the Bessel
   subgroup factor over `T` and the multiplicities are non-zero on its support, its integral over the
   quotient of the adelic group `New.G E ε` by the rational points of `New.Grading.besselGroup` is a
@@ -86,23 +85,6 @@ lemma coverMultiplicity_smul (p : S) (t : H ⧸ J) :
   rw [coverMultiplicity_eq_orbitWeight, coverMultiplicity_eq_orbitWeight]
   exact Subgroup.orbitWeight_smul p
 
-/-- Let `C ⊆ H ⧸ J` meet each `S`-orbit in at most one point, and let `T` be the union of the
-translates of `C` under `S ⊓ A`. At a point `t` of `C`, the number `coverMultiplicity S A T t` of
-classes of `r ∈ S` modulo `S ⊓ A` with `r⁻¹ • t ∈ T` is the index of `Z ⊓ A` in the stabiliser `Z`
-of `t` in `S`. -/
-lemma coverMultiplicity_eq_index_stabilizer {C : Set (H ⧸ J)} (hC : InjOn (orbit S) C)
-    (hT : ∀ t : H ⧸ J, t ∈ T ↔ ∃ p : S, ↑p ∈ A ∧ p⁻¹ • t ∈ C) {t : H ⧸ J} (ht : t ∈ C) :
-    coverMultiplicity S A T t = ((A.subgroupOf S).subgroupOf (stabilizer S t)).index := by
-  rw [coverMultiplicity_eq_orbitWeight]
-  apply Subgroup.orbitWeight_eq_relIndex
-  · exact ⟨t, (hT t).2 ⟨1, one_mem _, by simpa using ht⟩, mem_orbit_self t⟩
-  · -- A point of `T` in the orbit of `t` is a translate of the unique representative `t`.
-    rintro y ⟨hy, hy_orbit⟩
-    obtain ⟨p, hp, hpy⟩ := (hT y).1 hy
-    have h_rep : p⁻¹ • y = t := hC hpy ht
-      ((orbit_smul p⁻¹ y).trans (orbit_eq_iff.2 hy_orbit))
-    exact ⟨⟨p, hp⟩, by rw [← h_rep]; exact smul_inv_smul p y⟩
-
 /-- A union of `n ≥ 1` left cosets of a measurable subgroup `J` has measure `n * μ J` for any left
 invariant measure `μ`. -/
 lemma measure_union_cosets [MeasurableSpace H] [MeasurableMul H] {μ : Measure H}
@@ -123,35 +105,6 @@ section Levels
 
 variable {E ι : Type*} [Field E] [CMType E] [Fintype ι] [DecidableEq ι]
 
-/-- Let `S`, `A` and `J ≤ A` be subgroups of the finite adelic unitary group `Gf E ι` with `A` a
-level, and suppose `(x * u * x⁻¹) ^ q ^ n ∈ A` for all `u ∈ J`. Then the index of `Z ⊓ A` in the
-stabiliser `Z` in `S` of the coset `x J` divides a power of `q`. -/
-lemma exists_index_stabilizer_dvd_pow {S A J : Subgroup (Gf E ι)} [hA : IsLevel A] (hJA : J ≤ A)
-    {x : Gf E ι} {q n : ℕ} (hx : ∀ u ∈ J, (x * u * x⁻¹) ^ q ^ n ∈ A) :
-    ∃ j : ℕ, ((A.subgroupOf S).subgroupOf (stabilizer S (x : Gf E ι ⧸ J))).index ∣ q ^ j := by
-  set Z : Subgroup S := stabilizer S (x : Gf E ι ⧸ J)
-  have h_conj {z : S} (hz : z ∈ Z) : x⁻¹ * z * x ∈ J := by
-    have h_coset : (x : Gf E ι ⧸ J) = (z * x : Gf E ι) := (mem_stabilizer_iff.1 hz).symm
-    rw [mul_assoc]
-    exact QuotientGroup.eq.1 h_coset
-  -- The index is finite: `Z` lies in the compact group `A' = x A x⁻¹` and `A` is open.
-  have h_finite : ((A.subgroupOf S).subgroupOf Z).FiniteIndex := by
-    set A' : Subgroup (Gf E ι) := MulAut.conj x • A
-    have hZ_le : Z ≤ A'.subgroupOf S := by
-      intro z hz
-      rw [mem_subgroupOf, Subgroup.mem_pointwise_smul_iff_inv_smul_mem, MulAut.smul_def,
-        ← map_inv, MulAut.conj_apply, inv_inv]
-      exact hJA (h_conj hz)
-    have hA'_compact : IsCompact (A' : Set (Gf E ι)) := hA.isCompact.smul (ConjAct.toConjAct x)
-    have h_relIndex : (A.subgroupOf S).relIndex (A'.subgroupOf S) ≠ 0 :=
-      relIndex_comap_ne_zero S.subtype (hA'_compact.relIndex_ne_zero hA.isOpen)
-    exact ⟨fun h_zero ↦ h_relIndex (relIndex_eq_zero_of_le_right hZ_le h_zero)⟩
-  refine Subgroup.exists_index_dvd_pow_of_forall_exists_pow_pow_mem _ fun ⟨z, hz⟩ ↦ ⟨n, ?_⟩
-  have h_pow : (z : Gf E ι) ^ q ^ n ∈ A := by
-    have h := hx _ (h_conj hz)
-    rwa [← mul_assoc, ← mul_assoc, mul_inv_cancel, one_mul, mul_inv_cancel_right] at h
-  exact h_pow
-
 /-- Let `S` and `J ≤ A ≤ B` be subgroups of the finite adelic unitary group `Gf E ι` with `J` and
 `A` levels, and `q` a natural number. Let `D` be compact, such that each `x ∈ D` lies in `B` and has
 an `n` with `(x * u * x⁻¹) ^ q ^ n ∈ A` for all `u ∈ J`. Let `W` be a property of points that forces
@@ -159,7 +112,7 @@ their `S`-orbit to meet `D`: if `W x` then `r * x ∈ D` for some `r ∈ S`. The
 cosets of `J` (a "cut") has three properties: (a) it is stable under `S ⊓ A`; (b) every `x` with
 `x J ∈ T` lies in `B`; (c) whenever `x J ∈ T` or `W x`, the multiplicity
 `coverMultiplicity S A T x`, the number of classes of `r ∈ S` modulo `S ⊓ A` with `r⁻¹ x J ∈ T`,
-divides a power of `q`. -/
+is nonzero and divides a power of `q`. -/
 lemma exists_finset_coverMultiplicity_dvd_pow {S A J : Subgroup (Gf E ι)} [hA : IsLevel A]
     [hJ : IsLevel J]
     (hJA : J ≤ A) {D : Set (Gf E ι)} {q : ℕ} {B : Subgroup (Gf E ι)} (hD_compact : IsCompact D)
@@ -169,47 +122,17 @@ lemma exists_finset_coverMultiplicity_dvd_pow {S A J : Subgroup (Gf E ι)} [hA :
     ∃ T : Finset (Gf E ι ⧸ J),
       (∀ p : S, ↑p ∈ A → ∀ t : Gf E ι ⧸ J, t ∈ T ↔ p • t ∈ T) ∧
       (∀ ⦃x : Gf E ι⦄, ↑x ∈ T → x ∈ B) ∧
-      ∀ x : Gf E ι, ↑x ∈ T ∨ W x → ∃ j : ℕ, coverMultiplicity S A T x ∣ q ^ j := by
-  -- Let `C` be a set of representatives of the `S`-orbits that meet the image of `D` modulo `J`,
-  -- and `T` its saturation under `S ⊓ A`. At a coset `x J` in `C` the multiplicity is the index of
-  -- `Z ⊓ A` in its stabiliser `Z` in `S`, and `hD_mem_pow` makes it divide a power of `q`.
-  let _ : MulAction S (Gf E ι ⧸ J) := inferInstance
-  let _ : SMul S (Gf E ι ⧸ J) := SemigroupAction.toSMul
-  let _ : HSMul S (Gf E ι ⧸ J) (Gf E ι ⧸ J) := instHSMul
-  obtain ⟨C, hC, h_reps⟩ : ∃ C ⊆ mk (s := J) '' D, BijOn (orbit S) C (orbit S '' (mk '' D)) :=
-    exists_subset_bijOn (mk '' D) (orbit S)
-  -- `T` is finite: it lies in the image of the compact set `A * D` modulo the open subgroup `J`.
-  obtain ⟨T, mem_T⟩ := Finite.exists_finset
-    (s := {t : Gf E ι ⧸ J | ∃ p : S, ↑p ∈ A ∧ p⁻¹ • t ∈ C})
-    (((hA.isCompact.mul hD_compact).finite_image_mk ⟨J, hJ.isOpen⟩).subset
-      fun t ⟨p, hp, hpt⟩ ↦
-        let ⟨d, hd, hd_eq⟩ := hC hpt
-        ⟨p * d, mul_mem_mul hp hd, eq_inv_smul_iff.1 hd_eq⟩)
-  refine ⟨T, fun p hp t ↦ ?_, fun x hx ↦ ?_, fun y hy ↦ ?_⟩
-  · -- Substitute `r ↦ p * r` in the description of `T`.
-    rw [mem_T, mem_T]
-    refine (Equiv.mulLeft p).exists_congr fun r ↦ ?_
-    change ↑r ∈ A ∧ r⁻¹ • t ∈ C ↔ ↑(p * r) ∈ A ∧ (p * r)⁻¹ • p • t ∈ C
-    rw [coe_mul, mul_mem_cancel_left hp, mul_inv_rev, mul_smul, inv_smul_smul]
-  · -- Here `x ∈ r * d * J` with `r ∈ A ≤ B`, `d ∈ D ⊆ B` and `J ≤ B`.
-    obtain ⟨r, hr, hrx⟩ : ∃ r : S, ↑r ∈ A ∧ r⁻¹ • (x : Gf E ι ⧸ J) ∈ C := (mem_T x).1 hx
-    obtain ⟨d, hd, hd_eq⟩ : ∃ d ∈ D, (d : Gf E ι ⧸ J) = ((r : Gf E ι)⁻¹ * x : Gf E ι) := hC hrx
-    have h_mem : d⁻¹ * ((r : Gf E ι)⁻¹ * x) ∈ B := hAB (hJA (QuotientGroup.eq.1 hd_eq))
-    exact (mul_mem_cancel_left (inv_mem (hAB hr))).1
-      ((mul_mem_cancel_left (inv_mem (hD_mem_pow d hd).1)).1 h_mem)
-  · -- In both cases `y` lies in the `S`-orbit of some `t ∈ C`.
-    obtain ⟨t, ht, h_orbit⟩ : ∃ t ∈ C, orbit S t = orbit S (y : Gf E ι ⧸ J) := by
-      rcases hy with hy | hy
-      · obtain ⟨r, -, hr⟩ : ∃ r : S, ↑r ∈ A ∧ r⁻¹ • (y : Gf E ι ⧸ J) ∈ C := (mem_T y).1 hy
-        exact ⟨r⁻¹ • y, hr, orbit_smul r⁻¹ _⟩
-      · obtain ⟨r, hr, hry⟩ : ∃ r ∈ S, r * y ∈ D := hW_orbit y hy
-        exact h_reps.surjOn
-          ⟨↑(r * y), mem_image_of_mem _ hry, orbit_smul (⟨r, hr⟩ : S) (y : Gf E ι ⧸ J)⟩
-    obtain ⟨r, hr⟩ : ∃ r : S, r • t = y := orbit_eq_iff.1 h_orbit.symm
-    obtain ⟨x, hx, rfl⟩ : ∃ x ∈ D, (x : Gf E ι ⧸ J) = t := hC ht
-    rw [← hr, coverMultiplicity_smul, coverMultiplicity_eq_index_stabilizer T h_reps.injOn mem_T ht]
-    obtain ⟨n, hn⟩ : ∃ n : ℕ, ∀ u ∈ J, (x * u * x⁻¹) ^ q ^ n ∈ A := (hD_mem_pow x hx).2
-    exact exists_index_stabilizer_dvd_pow hJA hn
+      ∀ x : Gf E ι, ↑x ∈ T ∨ W x →
+        coverMultiplicity S A T x ≠ 0 ∧ ∃ j : ℕ, coverMultiplicity S A T x ∣ q ^ j := by
+  -- The exponent supplied for `x` works for each `u ∈ J`.
+  obtain ⟨T, hT, hB, hmult⟩ := S.exists_finset_coverMultiplicity_dvd_pow_of_le
+    hA.isCompact hJ.isOpen hJA hAB hD_compact (fun x hx ↦ (hD_mem_pow x hx).1)
+    (fun x hx u hu ↦ ((hD_mem_pow x hx).2).imp fun _ hn ↦ hn u hu) hW_orbit
+  have stable (p : S) (hp : ↑p ∈ A) (t : Gf E ι ⧸ J) : t ∈ T → p • t ∈ T :=
+    hT (p : Gf E ι) ⟨p.property, hp⟩ t
+  refine ⟨T, fun p hp t ↦ ⟨stable p hp t, fun ht ↦ ?_⟩, fun _ hx ↦ hB _ hx, fun x hx ↦ ?_⟩
+  · simpa using stable p⁻¹ (A.inv_mem hp) _ ht
+  · simpa only [coverMultiplicity_eq_orbitWeight, Subgroup.coverMultiplicity_def] using hmult x hx
 
 /-- Let `A` and `J` be levels in the finite adelic unitary group `Gf E ι`, let `η` be a left
 invariant measure on the subgroup `S` giving `S ⊓ A` mass one, and let the finite set `T` of cosets
@@ -360,7 +283,7 @@ lemma integral_withDensity_mul_eq_mul {𝕜 : Type*} [RCLike 𝕜] {α : GInf E 
     integral_withDensity_eq_integral_smul hψ]
 
 omit [Fintype X] in
-/-- Given a level `A`, a left-invariant s-finite measure `η` on `Y.besselFin` giving
+/-- Given a level `A`, a left-invariant measure `η` on `Y.besselFin` giving
 `Y.besselFin ⊓ A` mass one, a measurable cutoff `β` on `G E ε` with unit `Y.besselGroup`-orbit
 integrals, a level `J`, and a finite cut `T ⊆ Gf E ι ⧸ J` stable under `Y.besselFin ⊓ A`, the
 product weight `w g = α g.1 * ψ g.2` built from `α g = ∫⁻ u, β (g, u) ∂η` and
@@ -368,7 +291,7 @@ product weight `w g = α g.1 * ψ g.2` built from `α g = ∫⁻ u, β (g, u) �
 `U = {g | coverMultiplicity Y.besselFin A T g.2 ≠ 0}`), and its integral over each
 `Y.besselGroup`-orbit equals `U.indicator 1`. -/
 private lemma orbit_weight_properties (A : Subgroup (Gf E ι)) [IsLevel A]
-    {η : Measure Y.besselFin} [SFinite η] [IsMulLeftInvariant η]
+    {η : Measure Y.besselFin} [IsMulLeftInvariant η]
     (hη : η (A.subgroupOf Y.besselFin) = 1) {β : G E ε → ENNReal} (hβ_meas : Measurable β)
     (hβ : ∀ g : G E ε, ∫⁻ r : Y.besselGroup, β (r * g) ∂haar = 1)
     {J : Subgroup (Gf E ι)} [hJ : IsLevel J] {T : Finset (Gf E ι ⧸ J)}
@@ -381,6 +304,13 @@ private lemma orbit_weight_properties (A : Subgroup (Gf E ι)) [IsLevel A]
     Measurable α ∧ (Measurable fun g : Gf E ι ↦ ψ g) ∧ Measurable w ∧ MeasurableSet U ∧
       ∀ t : G E ε, ∫⁻ r : Y.besselGroup, w (r * t) ∂haar = U.indicator 1 t := by
   intro α ψ w U
+  have hA_open : IsOpen (A.subgroupOf Y.besselFin : Set Y.besselFin) :=
+    IsLevel.isOpen.preimage_val
+  have : IsHaarMeasure η :=
+    isHaarMeasure_of_isCompact_nonempty_interior η (A.subgroupOf Y.besselFin : Set Y.besselFin)
+      (IsLevel.isCompact (K := A)).preimage_val
+      ⟨1, hA_open.interior_eq.ge (A.subgroupOf Y.besselFin).one_mem⟩
+      (by rw [hη]; exact one_ne_zero) (by rw [hη]; exact ENNReal.one_ne_top)
   have hα_meas : Measurable α :=
     (hβ_meas.comp (measurable_fst.prodMk (measurable_subtypeVal.comp measurable_snd))
       ).lintegral_prod_right'
@@ -404,7 +334,7 @@ private lemma orbit_weight_properties (A : Subgroup (Gf E ι)) [IsLevel A]
     _ = _ := lintegral_indicator_inv_coverMultiplicity hη hT_stable t.2
 
 /-- Given a grading `Y` of the hermitian space `V`, a level `A` in `Gf E ι`, a left-invariant
-s-finite measure `η` on `Y.besselFin` giving `Y.besselFin ⊓ A` mass one, a measurable cutoff `β` on
+measure `η` on `Y.besselFin` giving `Y.besselFin ⊓ A` mass one, a measurable cutoff `β` on
 `G E ε` whose integral over every `Y.besselGroup`-orbit for the Haar measure `haar` is one, and a
 function `a` on `GInf E ε`, let `α g = ∫⁻ u, β (g, u) ∂η`. For any level `J`, finite cut
 `T ⊆ Gf E ι ⧸ J` stable under `Y.besselFin ⊓ A`, continuous `Y.ratBessel`-left-invariant integrable
@@ -414,7 +344,7 @@ function `f` on `G E ε`, and function `b` on `Gf E ι ⧸ J` such that
 `T`, equals `stdLevelIndex J * (a t.1 * b t.2)`, the quotient integral of `f` over `G E ε` modulo
 `Y.ratBessel` equals `(∫ g, a g ∂volume.withDensity α) * ∑ t ∈ T, (m t)⁻¹ * b t`. -/
 private lemma integral_eq_sum_over_cut_of_cutoff (A : Subgroup (Gf E ι)) [IsLevel A]
-    (a : GInf E ε → ℂ) {η : Measure Y.besselFin} [SFinite η] [IsMulLeftInvariant η]
+    (a : GInf E ε → ℂ) {η : Measure Y.besselFin} [IsMulLeftInvariant η]
     (hη : η (A.subgroupOf Y.besselFin) = 1) {β : G E ε → ENNReal} (hβ_meas : Measurable β)
     (hβ : ∀ g : G E ε, ∫⁻ r : Y.besselGroup, β (r * g) ∂haar = 1)
     {J : Subgroup (Gf E ι)} [hJ : IsLevel J] {T : Finset (Gf E ι ⧸ J)} {f : G E ε → ℂ}

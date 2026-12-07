@@ -28,6 +28,7 @@ import Mathlib.RingTheory.LocalProperties.Reduced
 import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.Algebra.Homology.ShortComplex.FunctorCategory
+import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.Topology.LocallyConstant.CompactSupport
 public import Lib.General.Algebra.AbsIntegrallyClosed
@@ -736,22 +737,6 @@ def mapₗ (F : AbFunctor C) [CoeffAction R F] (α : M ⟶ N) (n : ℕ) : H N F 
 lemma mapExactFunctor_restrictAlong_id : x.mapExactFunctor (restrictAlong (𝟭 C)) = x :=
   x.id_mapExactFunctor
 
-/-- Restriction to a category of tests commutes with push-forward of coefficients. -/
-private lemma restrict_push (φ : C' ⥤ C) (γ : F ⟶ G) (x : H N F n) :
-    (push N γ n x).mapExactFunctor (restrictAlong φ) =
-      push (φ ⋙ N) (whiskerLeft φ γ) n (x.mapExactFunctor (restrictAlong φ)) :=
-  (mapExactFunctor_comp _ x (mk₀ γ) (add_zero n)).trans
-    (congrArg (fun y ↦ (x.mapExactFunctor (restrictAlong φ)).comp y (add_zero n))
-      (mapExactFunctor_mk₀ (restrictAlong φ) γ))
-
-/-- Restriction to a category of tests commutes with pull-back in the source. -/
-private lemma restrict_map (φ : C' ⥤ C) (α : M ⟶ N) (x : H N F n) :
-    (H.map F α n x).mapExactFunctor (restrictAlong φ) =
-      H.map (φ ⋙ F) (whiskerLeft φ α) n (x.mapExactFunctor (restrictAlong φ)) :=
-  (mapExactFunctor_comp _ (mk₀ α) x (zero_add n)).trans
-    (congrArg (fun y ↦ y.comp (x.mapExactFunctor (restrictAlong φ)) (zero_add n))
-      (mapExactFunctor_mk₀ (restrictAlong φ) α))
-
 end H
 
 /-- An isomorphism `α : M ⟶ N` induces bijections `Ext^n(N,F) → Ext^n(M,F)` in every degree. -/
@@ -766,6 +751,14 @@ private lemma Comparison.pull_apply (x : H N F n) :
     c.pull a n x = H.map F' a n (push (c.functor ⋙ N) c.coeffHom n
       (x.mapExactFunctor (restrictAlong c.functor))) := rfl
 
+/-- The comparison on test categories acts on Ext by restricting, pushing the coefficients
+forward, and pulling the source back. -/
+private lemma Comparison.pull_eq_extComparison :
+    c.pull a n = Functor.extComparison c.functor c.coeffHom a n := by
+  ext x
+  rw [Functor.extComparison_apply]
+  rfl
+
 /-- If `γ : F ⟶ G` and `γ' : F' ⟶ G'` intertwine the coefficient maps of two comparisons with the
 same functor `c.functor`, then the comparison maps commute with push-forward along `γ` and `γ'`. The
 target of `α` is `c.functor ⋙ N`, written through the comparison `⟨c.functor, β⟩`. -/
@@ -773,9 +766,9 @@ lemma Comparison.pull_push (β : c.functor ⋙ G ⟶ G') (γ : F ⟶ G) (γ' : F
     (h : whiskerLeft c.functor γ ≫ β = c.coeffHom ≫ γ')
     (α : N' ⟶ { functor := c.functor, coeffHom := β : Comparison G G' }.functor ⋙ N) (x : H N F n) :
     pull ⟨c.functor, β⟩ α n (push N γ n x) = push N' γ' n (c.pull α n x) := by
-  -- after unfolding, both sides push along `whiskerLeft c.functor γ ≫ β = c.coeffHom ≫ γ'`
-  simp only [Comparison.pull_apply]
-  rw [H.restrict_push c.functor, ← H.push_comp, h, H.push_comp, H.map_push]
+  -- Both sides push along `whiskerLeft c.functor γ ≫ β = c.coeffHom ≫ γ'`.
+  simp only [Comparison.pull_eq_extComparison]
+  exact Functor.extComparison_comp_mk₀ c.functor h α x
 
 @[simp]
 lemma Comparison.id_pull : (id F).pull α = H.map F α := by
@@ -815,14 +808,9 @@ lemma pull_whiskerRight {φ ψ : C' ⥤ C} (η : φ ⟶ ψ) (β : ψ ⋙ F ⟶ F
     (α : N' ⟶ { functor := φ, coeffHom := whiskerRight η F ≫ β : Comparison F F' }.functor ⋙ N) :
     pull ⟨φ, whiskerRight η F ≫ β⟩ α n = pull ⟨ψ, β⟩ (α ≫ whiskerRight η N) n := by
   ext x
-  let Φ : AbFunctor C ⥤ AbFunctor C' := restrictAlong φ
-  let Ψ : AbFunctor C ⥤ AbFunctor C' := restrictAlong ψ
-  -- `η` induces a map of restriction functors; push its naturality by `β` and pull it by `α`.
-  have h_nat : push (φ ⋙ N) (whiskerRight η F) n (x.mapExactFunctor Φ) =
-      H.map (ψ ⋙ F) (whiskerRight η N) n (x.mapExactFunctor Ψ) :=
-    mapExactFunctor_naturality ((whiskeringLeft C' C Ab).map η) x
-  simp only [Comparison.pull_apply]
-  rw [H.push_comp, h_nat, H.map_comp, ← H.map_push]
+  -- `η` induces a map of restriction functors. Push its naturality by `β` and pull it by `α`.
+  simp only [Comparison.pull_eq_extComparison]
+  exact Functor.extComparison_whiskerRight_comp η β α x
 
 /-! ### Squares and composites of comparisons -/
 
@@ -832,9 +820,9 @@ back by `c` along `a` and then along `a'` is pulling it back along `α` and then
 lemma map_pull_eq_pull_map {a' : M' ⟶ N'} {a : N' ⟶ c.functor ⋙ N} {α : M ⟶ N}
     {b : M' ⟶ c.functor ⋙ M} (h_comm : a' ≫ a = b ≫ whiskerLeft c.functor α) (n : ℕ) (x : H N F n) :
     H.map F' a' n (c.pull a n x) = c.pull b n (H.map F α n x) := by
-  -- both sides precompose the restricted and pushed class with one side of the square
-  simp only [Comparison.pull_apply]
-  rw [H.restrict_map c.functor, ← H.map_push, ← H.map_comp, ← H.map_comp, h_comm]
+  -- Both sides precompose the restricted and pushed class with one side of the square.
+  simp only [Comparison.pull_eq_extComparison]
+  exact Functor.mk₀_comp_extComparison c.functor c.coeffHom h_comm x
 
 /-- Comparison maps compose. Applying the comparison map of c along a and then that of c' along α'
 gives the comparison map of the composite `New.Variety.Comparison.trans` c c', taken along
@@ -843,9 +831,8 @@ lemma pull_trans {α' : N'' ⟶ c'.functor ⋙ N'} (x : H N F n) :
     c'.pull α' n (c.pull a n x) = (c.trans c').pull (α' ≫ whiskerLeft c'.functor a) n x := by
   -- Restriction commutes with pull-back and push-forward. The two successive
   -- restrictions then agree with restriction along the composite functor.
-  simp only [Comparison.pull_apply, Comparison.trans, H.restrict_map, H.restrict_push,
-    H.map_comp, H.push_comp, H.map_push, mapExactFunctor_mapExactFunctor]
-  rfl
+  simp only [Comparison.pull_eq_extComparison]
+  exact Functor.extComparison_extComparison c.functor c'.functor c.coeffHom c'.coeffHom a α' x
 
 end Comparison
 

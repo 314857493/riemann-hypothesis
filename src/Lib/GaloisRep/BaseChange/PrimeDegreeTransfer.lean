@@ -792,7 +792,7 @@ private lemma exists_eigenvector_of_isTransferLevel [hμ : IsStep (E := E) E' μ
   -- (`g_eq`), non-zero, with `T' i g = Θ i • g` for every `i` (`g_eig`).
   obtain ⟨Θ, g, v, Θ_twist, Θ_gen, g_eq, g_ne, g_eig⟩ :=
     exists_eigenvector_of_trace_identity (A' := T') h_fam.heckeFamily_mem h_fam.commute_restrict
-      h_fam'.commute_restrict gen gen' (.inl j₀) (.inl j₀) (Sum.elim θ ev) Y_stable h_trace_ne z_ne
+      h_fam'.commute_restrict gen gen' (.inl j₀) (.inl j₀) (Sum.elim θ ev) h_trace_ne z_ne
       base_mem Q_trace Q_stable
   have g_eig' (i : J ⊕ X' × ℕ) : B' i g.val = Θ i • g.val := congrArg Subtype.val (g_eig i)
   have fixed_of_level (x : levelSpace π' 𝓛) :

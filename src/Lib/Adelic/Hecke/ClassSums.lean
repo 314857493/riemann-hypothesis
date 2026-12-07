@@ -260,6 +260,36 @@ variable [IsTopologicalGroup G]
 
 /-! ### Change of level -/
 
+omit [AddCommGroup W] [Module ℚ W] [TopologicalSpace G] [IsTopologicalGroup G] in
+/-- Under `TauCeti.doubleCosetQuotientEquivOrbitRelQuotient`, the reciprocal orbit-stabiliser
+cardinality of `mk Γ U g` is `(Nat.card (classAut Γ U g) : ℚ)⁻¹`. -/
+private lemma inv_cardStabilizerOnOrbit_doubleCoset_mk (Γ U : Subgroup G) (g : G) :
+    (TauCeti.cardStabilizerOnOrbit
+        (TauCeti.doubleCosetQuotientEquivOrbitRelQuotient Γ U (mk Γ U g)) : ℚ)⁻¹ =
+      (Nat.card (classAut Γ U g) : ℚ)⁻¹ := by
+  simp only [TauCeti.cardStabilizerOnOrbit_doubleCosetQuotientEquivOrbitRelQuotient_mk,
+    TauCeti.natCard_mackeySubgroup_inv_subgroupOf]
+  rw [show classAut Γ U g = TauCeti.mackeySubgroup g U Γ from Subgroup.ext (by simp)]
+
+omit [TopologicalSpace G] [IsTopologicalGroup G] in
+/-- Summing `(cardStabilizerOnOrbit q)⁻¹ • value (π q)` over the `L`-orbits on `G ⧸ Γ` groups by
+the natural projection `π` to `K`-orbits (`L ≤ K`), multiplying each coarse orbit weight by
+`L.relIndex K`. -/
+private lemma finsum_inv_cardStabilizerOnOrbit_smul {L : Subgroup G} (hLK : L ≤ K)
+    [L.IsFiniteRelIndex K] [Finite (MulAction.orbitRel.Quotient L (G ⧸ Γ))]
+    (value : MulAction.orbitRel.Quotient K (G ⧸ Γ) → W) :
+    ∑ᶠ q : MulAction.orbitRel.Quotient L (G ⧸ Γ),
+        (TauCeti.cardStabilizerOnOrbit q : ℚ)⁻¹ •
+          value (Setoid.map_of_le (TauCeti.MulAction.orbitRel_le_of_subgroup_le hLK) q) =
+      ∑ᶠ p : MulAction.orbitRel.Quotient K (G ⧸ Γ),
+        ((L.relIndex K : ℚ) * (TauCeti.cardStabilizerOnOrbit p : ℚ)⁻¹) • value p := by
+  let π := Setoid.map_of_le (TauCeti.MulAction.orbitRel_le_of_subgroup_le (X := G ⧸ Γ) hLK)
+  rw [← TauCeti.finsum_fiberwise π _ (Set.toFinite _)]
+  refine finsum_congr fun p ↦ ?_
+  rw [← TauCeti.finsum_mem_inv_cardStabilizerOnOrbit_preimage hLK p,
+    ← finsum_set_coe_eq_finsum_mem, finsum_smul]
+  exact finsum_congr fun q ↦ congrArg (_ • value ·) q.property
+
 /-- Change of level and of variable in a class sum, for `(Γ, K)` and `(Γ, K')` of finite type. Let
 `L = a⁻¹ K' a ≤ K`, and let `F g` be the value of `f` at the representative of the class
 `Γ (g a) K`. Then the class sum `∑ F g / #(Γ ∩ g K' g⁻¹)` over `Γ \ G / K'` is the index `[K : L]`
@@ -277,42 +307,31 @@ lemma classSum_eq_relIndex_smul [H : HasFiniteType Γ K] [J : HasFiniteType Γ K
   let fineEquiv := (quotientConjRight Γ K' a).trans (orbitEquiv L₀)
   let π := Setoid.map_of_le (TauCeti.MulAction.orbitRel_le_of_subgroup_le (X := G ⧸ Γ) hLK)
   let value (p : MulAction.orbitRel.Quotient K (G ⧸ Γ)) := f ((orbitEquiv K).symm p).out
-  let weight {U : Subgroup G} (p : MulAction.orbitRel.Quotient U (G ⧸ Γ)) : ℚ :=
-    (TauCeti.cardStabilizerOnOrbit p : ℚ)⁻¹
   have : L₀.IsFiniteRelIndex K := by
     rw [← hL]
     exact ⟨H.isCompact.relIndex_ne_zero (J.isOpen.preimage (continuous_conj a))⟩
   have : Finite (MulAction.orbitRel.Quotient L₀ (G ⧸ Γ)) := Finite.of_equiv _ fineEquiv
-  have weight_mk (U : Subgroup G) (g : G) :
-      weight (orbitEquiv U (mk Γ U g)) = (Nat.card (classAut Γ U g) : ℚ)⁻¹ := by
-    simp only [weight, orbitEquiv,
-      TauCeti.cardStabilizerOnOrbit_doubleCosetQuotientEquivOrbitRelQuotient_mk,
-      TauCeti.natCard_mackeySubgroup_inv_subgroupOf]
-    rw [show classAut Γ U g = TauCeti.mackeySubgroup g U Γ from Subgroup.ext (by simp)]
   have translate_aut (g : G) : classAut Γ L₀ (g * a) = classAut Γ K' g :=
     Subgroup.ext (by simp [mem_classAut, ← hL, conj_apply, mul_assoc])
-  calc classSum Γ K' F = ∑ᶠ q, weight q • value (π q) := by
+  calc classSum Γ K' F =
+        ∑ᶠ q, (TauCeti.cardStabilizerOnOrbit q : ℚ)⁻¹ • value (π q) := by
         rw [classSum, ← finsum_comp_equiv fineEquiv]
         refine finsum_congr fun q ↦ ?_
         have hq : fineEquiv q = orbitEquiv L₀ (mk Γ L₀ (q.out * a)) := by
           conv_lhs => rw [← out_eq' q]
           simp only [fineEquiv, Equiv.trans_apply, quotientConjRight_apply_mk, L₀]
-        rw [hq, weight_mk, translate_aut]
+        rw [hq, inv_cardStabilizerOnOrbit_doubleCoset_mk, translate_aut]
         simp [value, orbitEquiv, π, TauCeti.doubleCosetQuotientEquivOrbitRelQuotient_mk,
           TauCeti.Setoid.map_of_le_mk, ← hfF]
-    _ = ∑ᶠ p, ((L₀.relIndex K : ℚ) * weight p) • value p := by
+    _ = ∑ᶠ p, ((L₀.relIndex K : ℚ) * (TauCeti.cardStabilizerOnOrbit p : ℚ)⁻¹) • value p :=
         -- The weights above each coarse orbit sum to its weight times the index.
-        rw [← TauCeti.finsum_fiberwise π _ (Set.toFinite _)]
-        refine finsum_congr fun p ↦ ?_
-        rw [← TauCeti.finsum_mem_inv_cardStabilizerOnOrbit_preimage hLK p,
-          ← finsum_set_coe_eq_finsum_mem, finsum_smul]
-        exact finsum_congr fun q ↦ by rw [show π q = p from q.property]
+        finsum_inv_cardStabilizerOnOrbit_smul hLK value
     _ = (L₀.relIndex K : ℚ) • classSum Γ K f := by
         rw [classSum, smul_finsum, ← finsum_comp_equiv (orbitEquiv K)]
         refine finsum_congr fun p ↦ ?_
-        have hp := weight_mk K p.out
+        have hp := inv_cardStabilizerOnOrbit_doubleCoset_mk Γ K p.out
         rw [out_eq'] at hp
-        simp [hp, value, mul_smul]
+        simp [hp, value, orbitEquiv, mul_smul]
 
 /-- For `K' ≤ K` with `(Γ, K)` and `(Γ, K')` of finite type, the class sum of `1` at level `K'` is
 `[K : K']` times that at level `K`. -/

@@ -669,6 +669,10 @@ section FixedTwist
 variable (ϑ : D.TameChar)
 variable {s : D.RowIndex → ℤˣ}
 
+/-- The number of `(r + t) × r` matrices modulo `π_M Q = D.twistModulus ϑ 1`, with rows `D.Y 1` and
+columns `D.RowIndex`; Rallis' formula divides by it. -/
+abbrev matrixCount : ℕ := card (D.Y 1 × D.RowIndex → (D.twistModulus ϑ 1).ResidueRing)
+
 /-- The term of a coset `γ` in Rallis' formula for two forms `y'`, `y` of principal level on a space
 `V` of rank `r`, such as `W_j`. It is `mc(γ)⟨y', R(γ)y⟩` (`New.SiegelWeil.cosetTerm`), with the
 vacuum coefficient `mc` (the matrix coefficient of the vacuum vector of the Weil representation) for
@@ -680,8 +684,7 @@ abbrev rallisTerm (j : ℕ) (V : Space D.E D.RowIndex s)
     (y' y : D.principalForms V)
     (γ : Gf D.E D.RowIndex ⧸ localLevel D.RowIndex (D.twistModulus ϑ 1).places.conjClosureᶜ) : ℂ :=
   cosetTerm (card (D.Y 1)) (D.descentPair ϑ j).charV (D.twistModulus ϑ 1).places.conjClosureᶜ y'.val
-    y.val γ /
-    card (D.Y 1 × D.RowIndex → (D.twistModulus ϑ 1).ResidueRing)
+    y.val γ / D.matrixCount ϑ
 
 /-- The series `∑_γ mc(γ) γ` of Rallis' formula for the `j`-th lift with the tame character `ϑ`, on
 functions on the adelic points of a unitary group of rank `r` with signs `s`. It is
@@ -928,13 +931,11 @@ theorem exists_hasSum_rallisTerm_inner_singleLift (j : D.LiftIndex) :
       D.ofAlgForm_singleLift ϑ x, D.ofAlgForm_singleLift ϑ y]
     rfl
   have h_mass : stdLevelIndex O.levelGroup * O.blockMass =
-      O.gramFactor / card (D.Y 1 × D.RowIndex → (D.twistModulus ϑ 1).ResidueRing) :=
-        O.stdLevelIndex_mul_blockMass
+      O.gramFactor / D.matrixCount ϑ := O.stdLevelIndex_mul_blockMass
   rw [h_inner]
   refine (h_gram.mul_left _).congr_fun fun γ ↦ ?_
   calc C * dim * O.gramFactor * D.rallisTerm ϑ j (D.spaceW j) x y γ
-      = C * dim * (O.gramFactor / card (D.Y 1 × D.RowIndex → (D.twistModulus ϑ 1).ResidueRing)) *
-        term γ := by
+      = C * dim * (O.gramFactor / D.matrixCount ϑ) * term γ := by
         rw [rallisTerm]
         ring
     _ = stdLevelIndex O.levelGroup * dim * (C * O.blockMass * term γ) := by
@@ -953,8 +954,7 @@ theorem exists_adjoint_singleLift_comp_eq (j : D.LiftIndex) :
   refine ⟨A * (D.descentPair .one j).chosenFactor, mul_ne_zero hA (chosenFactor_ne_zero _),
     fun ϑ ↦ LinearMap.ext fun y ↦ ext_inner_left ℂ fun x ↦ ?_⟩
   rw [LinearMap.comp_apply, LinearMap.adjoint_inner_right, LinearMap.smul_apply, inner_smul_right]
-  have h_factor : (D.descentPair ϑ j).gramFactor /
-      card (D.Y 1 × D.RowIndex → (D.twistModulus ϑ 1).ResidueRing) =
+  have h_factor : (D.descentPair ϑ j).gramFactor / D.matrixCount ϑ =
       (D.descentPair .one j).chosenFactor * (D.descentPair ϑ j).twistFactor := by
     rw [chosenFactor_descentPair D .one ϑ j]
     exact (D.descentPair ϑ j).gramFactor_div_card

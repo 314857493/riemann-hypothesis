@@ -79,7 +79,7 @@ lemma mem_raises_neg_divisibilityBound (D : Data P) (hp_nonsplit : chiK P.d p �
     φ ∈ (D.liftKernel ϑ j).raises 1 1 (p ^ (-D.divisibilityBound p j ∅)) := by
   have h_exponent : D.divisibilityBound p j ∅ =
       predictedDivisibility P.d p (P.partner D.towerExp p) D.columnCount (D.n (j + 1)) -
-        D.f * D.n (j + 1) ^ 3 * (1 + logb p (max (boxes D.columnCount (D.n (j + 1))) 1 : ℕ)) := by
+        divisibilityLoss p D.f (D.n (j + 1)) (boxes D.columnCount (D.n (j + 1))) := by
     simp [divisibilityBound, eraseHeightOne_empty]
   simp_rw [h_exponent, ← card_X]
   exact mem_raises_predictedDivisibility hp_nonsplit norm_star_piMBar_le_one hφ
@@ -1015,7 +1015,7 @@ theorem IsWeakChainDatum.gaugeLe_scaledHeckeOperator_pow (H : IsWeakChainDatum �
     | zero => rfl
     | succ j ih =>
       rw [pow_succ', mul_apply_eq_comp, ← (ht j x hx).2.1, ← ih]
-      simp [chain, compUpTo]
+      rfl
   have h_comb : restrictedChain ϑ Ψ ((Y ^ D.m) v) =
       D.restrictToY (chainCombination ϑ Ψ (fun x j ↦ t j (D.translateDatum x j)) D.m v) := by
     simp +contextual [restrictedChain, Finsupp.sum, h_chain]

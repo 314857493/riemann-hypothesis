@@ -301,6 +301,47 @@ lemma exists_norm_schrodingerOp_le_of_isShortPair {S : Space E n s} {T : Space E
     h_short k |t| _ Z Λ Λ₀ (abs_nonneg t) h_ball rfl h_iso h_inv h_mean v hv
   rwa [_root_.sub_apply, h_zero, sub_zero, ← ContinuousLinearMap.comp_apply, ← hΛ] at h_bound
 
+/-- The norm of a Fock-space vector `v` with finite `k`-th moment is bounded by
+`(fockMoment k v).toReal`. -/
+private lemma norm_le_fockMoment_toReal {ι : Type*} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ}
+    {k : ℕ} {v : fockSpace ε} (hv : fockMoment k v ≠ ⊤) :
+    ‖v‖ ≤ (fockMoment k v).toReal := by
+  rw [← toReal_eNorm, ← fockMoment_zero]
+  refine toReal_mono hv (lintegral_mono fun y ↦ ?_)
+  gcongr <;> simp
+
+/-- Combining a large-`H` decay bound with the trivial operator-norm bound for `H ≤ 2`: given
+continuous linear maps `J : fockSpace ε →L[ℂ] F` and `L : F →L[ℂ] ℂ`, `C ≥ 0`, `ρ ≥ 1`, `H > 0`,
+and a vector `v` with finite `k`-th moment, if `2 < H` implies
+`‖L (J v)‖ ≤ C * ‖L‖ * |Z * ρ * (2 / H)| ^ k * (fockMoment k v).toReal`, then
+`‖L (J v)‖ ≤ (C * |Z| ^ k + ‖J‖) * ‖L‖ * (ρ * (2 / H)) ^ k * (fockMoment k v).toReal` for all
+`H > 0`. -/
+private lemma norm_apply_le_of_large_bound {ι : Type*} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ}
+    {F : Type*} [SeminormedAddCommGroup F] [NormedSpace ℂ F] (J : fockSpace ε →L[ℂ] F)
+    (L : F →L[ℂ] ℂ) {k : ℕ} {C Z ρ H : ℝ} (hC : 0 ≤ C) (hρ : 1 ≤ ρ) (hH : 0 < H)
+    {v : fockSpace ε} (hv : fockMoment k v ≠ ⊤)
+    (h_large : 2 < H →
+      ‖L (J v)‖ ≤ C * ‖L‖ * |Z * ρ * (2 / H)| ^ k * (fockMoment k v).toReal) :
+    ‖L (J v)‖ ≤ (C * |Z| ^ k + ‖J‖) * ‖L‖ * (ρ * (2 / H)) ^ k * (fockMoment k v).toReal := by
+  rcases lt_or_ge 2 H with hH_large | hH_small
+  · calc ‖L (J v)‖
+      _ ≤ C * ‖L‖ * |Z * ρ * (2 / H)| ^ k * (fockMoment k v).toReal := h_large hH_large
+      _ = C * |Z| ^ k * ‖L‖ * (ρ * (2 / H)) ^ k * (fockMoment k v).toReal := by
+        rw [mul_assoc Z, abs_mul, abs_of_nonneg (a := ρ * (2 / H)) (by positivity)]
+        ring
+      _ ≤ _ := by
+        gcongr
+        exact le_add_of_nonneg_right (norm_nonneg J)
+  · have h_moment : ‖v‖ ≤ (fockMoment k v).toReal := norm_le_fockMoment_toReal hv
+    have h_one : 1 ≤ (ρ * (2 / H)) ^ k :=
+      one_le_pow₀ (one_le_mul_of_one_le_of_one_le hρ ((one_le_div hH).2 hH_small))
+    calc ‖L (J v)‖
+      _ ≤ ‖J‖ * ‖L‖ * 1 * ‖v‖ := by
+        grw [L.le_opNorm, J.le_opNorm, mul_one, mul_comm ‖J‖ ‖L‖, mul_assoc]
+      _ ≤ _ := by
+        gcongr
+        exact le_add_of_nonneg_left (by positivity)
+
 /-- Decay estimate. Let `Ψ` be Schwartz–Bruhat above a set `P` of finite places disjoint from its
 conjugate, and let `f₀` lie in the finite part of 𝒮(Hom(S,T)), the span of the finite Heisenberg
 translates of the vacuum. Then there is C, independent of `v`, `g`, `h`, `ℓ`, `ρ`, `H`, with the
@@ -323,7 +364,7 @@ lemma exists_norm_pairWeil_schrodingerOp_mul_pow_le {S : Space E n s} {T : Space
         H ^ N ≤ C * (fockMoment (N + A) v).toReal * ρ ^ (N + 2 * A) := by
   -- For `H > 2` the short pair gains the factor `|Z ρ (2 / H)| ^ (N + A)` over the norm of `L`. For
   -- `H ≤ 2` the norm of `L` suffices.
-  obtain ⟨C, _, h_pair⟩ := exists_norm_schrodingerOp_le_of_isShortPair a b hP Ψ hf₀ (N + A) p q
+  obtain ⟨C, hC, h_pair⟩ := exists_norm_schrodingerOp_le_of_isShortPair a b hP Ψ hf₀ (N + A) p q
   -- `J v = v ⊗ Ψ ⊗ f₀`.
   let J : fockSpace (realSigns E (homSigns s s')) →L[ℂ] 𝒮 (S.hom T) :=
     (integrated (S.hom T)).flip (schrodingerOp (S.hom T) P Ψ f₀)
@@ -334,29 +375,10 @@ lemma exists_norm_pairWeil_schrodingerOp_mul_pow_le {S : Space E n s} {T : Space
   have hL : ‖L‖ ≤ |Y| * (ρ * H) ^ A :=
     L.opNorm_le_bound (by positivity) fun f ↦
       (h_growth f).trans (by grw [le_abs_self Y, mul_right_comm])
-  have h_gain : ‖L (J v)‖ ≤ C' * ‖L‖ * (ρ * (2 / H)) ^ (N + A) * m := by
-    rcases lt_or_ge 2 H with hH_large | hH_small
-    · obtain ⟨d, c, x, y, h_dc⟩ := h_short hH_large
-      calc ‖L (J v)‖
-        _ ≤ C * ‖L‖ * |Z * ρ * (2 / H)| ^ (N + A) * m := h_pair g h ℓ d c x y _ h_dc v hv
-        _ = C * |Z| ^ (N + A) * ‖L‖ * (ρ * (2 / H)) ^ (N + A) * m := by
-          rw [mul_assoc Z, abs_mul, abs_of_nonneg (a := ρ * (2 / H)) (by positivity)]
-          ring
-        _ ≤ _ := by
-          gcongr
-          exact le_add_of_nonneg_right (norm_nonneg J)
-    · have h_moment : ‖v‖ ≤ m := by
-        rw [← toReal_eNorm, ← fockMoment_zero]
-        refine toReal_mono hv (lintegral_mono fun y ↦ ?_)
-        gcongr <;> simp
-      have h_one : 1 ≤ (ρ * (2 / H)) ^ (N + A) :=
-        one_le_pow₀ (one_le_mul_of_one_le_of_one_le hρ ((one_le_div hH).2 hH_small))
-      calc ‖L (J v)‖
-        _ ≤ ‖J‖ * ‖L‖ * 1 * ‖v‖ := by
-          grw [L.le_opNorm, J.le_opNorm, mul_one, mul_comm ‖J‖ ‖L‖, mul_assoc]
-        _ ≤ _ := by
-          gcongr
-          exact le_add_of_nonneg_left (by positivity)
+  have h_gain : ‖L (J v)‖ ≤ C' * ‖L‖ * (ρ * (2 / H)) ^ (N + A) * m :=
+    norm_apply_le_of_large_bound J L hC hρ hH hv fun hH_large ↦ by
+      obtain ⟨d, c, x, y, h_dc⟩ := h_short hH_large
+      exact h_pair g h ℓ d c x y _ h_dc v hv
   calc ‖L (J v)‖ * H ^ N
     _ ≤ C' * (|Y| * (ρ * H) ^ A) * (ρ * (2 / H)) ^ (N + A) * m * H ^ N := by grw [h_gain, hL]
     _ = C' * |Y| * 2 ^ (N + A) * m * ρ ^ (N + 2 * A) := by

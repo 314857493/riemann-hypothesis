@@ -265,6 +265,49 @@ private lemma isBijective_restrict_restrictScalars_iff {A : ClosurePlace} {p : �
     _ ↔ ∀ n, Subsingleton (H (relFreeAb (offClosedFiber X)) (locConstAlong (𝟭 _)) n) :=
       relFreeAb.isCohomEquiv_iff_subsingleton_rel _
 
+/-- The restriction comparison from locally constant `ZMod ℓ`-cohomology on test rings over `A`
+to test rings over `Ω`. -/
+private noncomputable abbrev restrictScalarsComparison (A : ClosurePlace) [InvertsPrime A ℓ] :=
+  Comparison.restrict (TestOver.restrictScalars A Ω) (locConstAlong (A := A) (ℓ := ℓ) (𝟭 _))
+
+/-- The compared theory on test rings over `A` with locally constant `ZMod ℓ`-coefficients and no
+comparison maps; the line formula holds because `A ⊆ Ω` embeds in `ℂ_[ℓ]`. -/
+private noncomputable abbrev emptyComparedTheory (A : ClosurePlace) [InvertsPrime A ℓ] :
+    ComparedTheory (𝟭 (TestOver A)) :=
+  -- The algebra `Ω → ℂ_[ℓ]` and `FaithfulSMul A ℂ_[ℓ]` serve as instances for the line formula.
+  let _ : Algebra Ω ℂ_[ℓ] :=
+    ((algebraMap (PadicAlgCl ℓ) ℂ_[ℓ]).comp Classical.ofNonempty).toAlgebra
+  have _ : FaithfulSMul A ℂ_[ℓ] := A.faithfulSMul
+  have h_line : (Theory.locallyConstant (A := A)).HasLineFormula := hasLineFormula_locallyConstant A
+  ⟨Theory.locallyConstant, Empty, nofun, h_line, h_line⟩
+
+/-- With no comparison maps, `(emptyComparedTheory A).IsFiniteLerayHirsch N` holds if and only if
+`N` has trivial locally constant `ZMod ℓ`-cohomology in every degree. -/
+private lemma isFiniteLerayHirsch_emptyComparedTheory_iff {A : ClosurePlace} [InvertsPrime A ℓ]
+    (N : AbFunctor (TestOver A)) :
+    (∀ n, Subsingleton (H N (locConstAlong (A := A) (ℓ := ℓ) (𝟭 _)) n)) ↔
+      (emptyComparedTheory (ℓ := ℓ) A).IsFiniteLerayHirsch N := by
+  constructor
+  · -- The total cohomology is then trivial, so the empty direct sum maps bijectively onto it.
+    intro _
+    exact ⟨Unique.bijective (B := TotalH N (locConstAlong _)), .of_subsingleton⟩
+  · -- The empty direct sum maps onto the total cohomology, so it and each degree are trivial.
+    rintro ⟨h_bij, -⟩ n
+    have h_total : Subsingleton (TotalH N (locConstAlong (𝟭 _))) := h_bij.surjective.subsingleton
+    exact (DirectSum.of_injective n).subsingleton
+
+/-- On the point `TestOver.ofSelf A`, restricting locally constant `ZMod ℓ`-cohomology from test
+rings over `A` to test rings over `Ω` is bijective: both `A` and `Ω` are domains, so both sides
+are the constants `ZMod ℓ`. -/
+private lemma isBijective_restrict_restrictScalars_ofSelf {A : ClosurePlace} [InvertsPrime A ℓ] :
+    (restrictScalarsComparison (ℓ := ℓ) A).IsBijective
+      (freeAbMap (𝟙 ((restrictScalarsComparison (ℓ := ℓ) A).functor ⋙
+        reprBy (TestOver.ofSelf A)))) := by
+  refine (restrictScalarsComparison (ℓ := ℓ) A).isBijective_of_repr ⟨⟨structureMap⟩⟩
+    (fun c ↦ ((pointMap_ofSelf_bijective _).of_comp_iff' _).1 (pointMap_ofSelf_bijective c)) ?_
+  exact ((bijective_const_of_isDomain (B := .of A)).of_comp_iff _).1
+    (bijective_const_of_isDomain (B := .of Ω))
+
 /-- Let `A` be a `ClosurePlace` over `R` with `A.valuation p < 1` and `ℓ` a unit in `A`. If a
 functor `X : CommAlg R ⥤ Type 1` admits a charting subfunctor (`IsCharting`), then restricting `X`
 from test rings over `A` to test rings over `Ω` induces an isomorphism in locally constant
@@ -273,45 +316,25 @@ private lemma isBijective_restrict_restrictScalars_of_isCharting
     {A : ClosurePlace} [InvertsPrime A ℓ] {p : ℕ} [Fact p.Prime] (hp : A.valuation p < 1)
     [Algebra R A] {X : CommAlg R ⥤ Type 1}
     (hX : ∃ V : Subfunctor X, IsCharting V) :
-    (Comparison.restrict (TestOver.restrictScalars A Ω)
-      (locConstAlong (A := A) (ℓ := ℓ) (𝟭 _))).IsBijective
+    (restrictScalarsComparison (ℓ := ℓ) A).IsBijective
       (𝟙 ((TestOver.restrictScalars A Ω) ⋙ freeAb ((ι _ ⋙ restrictAlg R A) ⋙ X))) := by
-  -- Compare the cohomology of tests over `A` with that of tests over `Ω` (the comparison `κ`). The
-  -- functors on which `κ` is bijective form a class to which
+  -- Compare the cohomology of tests over `A` with that of tests over `Ω`. The functors on which
+  -- `restrictScalarsComparison A` is bijective form a class to which
   -- `ComparedTheory.mem_of_isClosedClass_of_isCharting` applies; it contains the point, hence `X`.
-  -- `algebra_Ω` and `h_faithful` serve as instances (for the line formula).
-  -- The line formula holds because `A ⊆ Ω` embeds in `ℂ_[ℓ]`.
-  let algebra_Ω : Algebra Ω ℂ_[ℓ] :=
-    ((algebraMap (PadicAlgCl ℓ) ℂ_[ℓ]).comp Classical.ofNonempty).toAlgebra
-  have h_faithful : FaithfulSMul A ℂ_[ℓ] := A.faithfulSMul
-  have h_line : (Theory.locallyConstant (A := A)).HasLineFormula := hasLineFormula_locallyConstant A
-  -- With no comparison maps, `D.IsFiniteLerayHirsch N` says that `N` has no cohomology: the map
-  -- from the empty direct sum to the cohomology is bijective.
-  let D : ComparedTheory (𝟭 (TestOver A)) := ⟨Theory.locallyConstant, Empty, nofun, h_line, h_line⟩
-  have h_acyclic (N : AbFunctor (TestOver A)) :
-      (∀ n, Subsingleton (H N (locConstAlong (𝟭 _)) n)) ↔ D.IsFiniteLerayHirsch N := by
-    constructor
-    · -- The total cohomology is then trivial, so the empty direct sum maps bijectively onto it.
-      intro _
-      exact ⟨Unique.bijective (B := TotalH N (locConstAlong _)), .of_subsingleton⟩
-    · -- The empty direct sum maps onto the total cohomology, so it and each degree are trivial.
-      rintro ⟨h_bij, -⟩ n
-      have h_total : Subsingleton (TotalH N (locConstAlong (𝟭 _))) := h_bij.surjective.subsingleton
-      exact (DirectSum.of_injective n).subsingleton
-  let κ := Comparison.restrict (TestOver.restrictScalars A Ω) (locConstAlong (𝟭 _))
   have h_iff {F : TestOver A ⥤ Type 1} :
-      κ.IsBijective (𝟙 (κ.functor ⋙ freeAb F)) ↔ D.IsFiniteLerayHirsch
-        (relFreeAb (offClosedFiber F)) :=
-    (isBijective_restrict_restrictScalars_iff hp).trans (h_acyclic _)
-  -- The point: both `A` and `Ω` are domains, so both sides are the constants `ZMod ℓ`.
-  have h_pt : κ.IsBijective (freeAbMap (𝟙 (κ.functor ⋙ reprBy (TestOver.ofSelf A)))) := by
-    refine κ.isBijective_of_repr ⟨⟨structureMap⟩⟩
-      (fun c ↦ ((pointMap_ofSelf_bijective _).of_comp_iff' _).1 (pointMap_ofSelf_bijective c)) ?_
-    exact ((bijective_const_of_isDomain (B := .of A)).of_comp_iff _).1
-      (bijective_const_of_isDomain (B := .of Ω))
-  have h_cl : IsClosedClass fun N ↦ κ.IsBijective (𝟙 (κ.functor ⋙ N)) :=
-    (κ.devissage (𝟭 _) (𝟙 _)).isClosedClass
-  refine D.mem_of_isClosedClass_of_isCharting h_cl h_iff hX ?_
+      (restrictScalarsComparison (ℓ := ℓ) A).IsBijective
+          (𝟙 ((restrictScalarsComparison (ℓ := ℓ) A).functor ⋙ freeAb F)) ↔
+        (emptyComparedTheory (ℓ := ℓ) A).IsFiniteLerayHirsch (relFreeAb (offClosedFiber F)) :=
+    (isBijective_restrict_restrictScalars_iff hp).trans
+      (isFiniteLerayHirsch_emptyComparedTheory_iff _)
+  have h_pt : (restrictScalarsComparison (ℓ := ℓ) A).IsBijective
+      (freeAbMap (𝟙 ((restrictScalarsComparison (ℓ := ℓ) A).functor ⋙
+        reprBy (TestOver.ofSelf A)))) :=
+    isBijective_restrict_restrictScalars_ofSelf
+  have h_cl : IsClosedClass fun N ↦ (restrictScalarsComparison (ℓ := ℓ) A).IsBijective
+      (𝟙 ((restrictScalarsComparison (ℓ := ℓ) A).functor ⋙ N)) :=
+    ((restrictScalarsComparison (ℓ := ℓ) A).devissage (𝟭 _) (𝟙 _)).isClosedClass
+  refine (emptyComparedTheory (ℓ := ℓ) A).mem_of_isClosedClass_of_isCharting h_cl h_iff hX ?_
   -- `freeAb` maps the identity to the identity.
   rwa [freeAbMap, freeAb.map_id] at h_pt
 

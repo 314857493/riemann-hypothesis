@@ -344,13 +344,11 @@ variable {R : Type} [CommRing R]
 such a ring (`PreValuationRing`): of two germs, one divides the other at almost all indices. -/
 lemma preValuationRing_hyperfilter_germ [PreValuationRing R] :
     PreValuationRing ((hyperfilter ℕ).Germ R) := by
-  let γ : (ℕ → R) →+* (hyperfilter ℕ).Germ R := coeRingHom _
-  have hγ : Surjective γ := exists_rep
-  refine ⟨hγ.forall₂.mpr fun a b ↦ ?_⟩
+  refine ⟨fun a b ↦ Germ.inductionOn₂ a b fun a b ↦ ?_⟩
   choose c hc using fun n ↦ cond (a n) (b n)
   have h_ae : (∀ᶠ n in hyperfilter ℕ, a n * c n = b n) ∨ ∀ᶠ n in hyperfilter ℕ, b n * c n = a n :=
     Ultrafilter.eventually_or.mp (Filter.Eventually.of_forall hc)
-  exact ⟨γ c, h_ae.imp sound sound⟩
+  exact ⟨(c : (hyperfilter ℕ).Germ R), h_ae.imp sound sound⟩
 
 /-- In an ultrapower along the hyperfilter on `ℕ`, every system `x j - a * x (j + 1) = c j` is
 solvable (`shiftDiff`), for a natural number `a`. -/
@@ -400,6 +398,44 @@ private lemma isCell_principalCompletion {G : Type} [CommRing G] [PreValuationRi
       toIsAbsIntegrallyClosed := hG_aic.of_surjective hπ
       p_ne_zero := by simpa using h_reg.ne one_ne_zero }
 
+/-- If `f : Localization.AtPrime m →+* U` is a local ring homomorphism and `φ` is the constant-germ
+composite `(coeRingHom ↑(hyperfilter ℕ)).comp (.pi fun _ ↦ f.comp (algebraMap B _))`, then for
+every `z ∈ m` the image `φ z` does not divide `1` in `(hyperfilter ℕ).Germ U`. -/
+private lemma not_dvd_one_hyperfilter_germ_of_isLocalHom {B U : Type*} [CommRing B] [CommRing U]
+    {m : Ideal B} [m.IsPrime] {f : Localization.AtPrime m →+* U} [IsLocalHom f]
+    {φ : B →+* (hyperfilter ℕ).Germ U}
+    (hφ : φ = (coeRingHom (↑(hyperfilter ℕ))).comp (.pi fun _ : ℕ ↦ f.comp (algebraMap B _)))
+    {z : B} (hz : z ∈ m) :
+    ¬(φ z ∣ 1) := by
+  -- An inverse in the ultrapower gives an inverse in `U` at some index, and `f` is local.
+  subst hφ
+  intro h_dvd
+  obtain ⟨w, hw⟩ := h_dvd
+  obtain ⟨w, rfl⟩ := exists_rep w
+  obtain ⟨n, hn⟩ := (coe_eq.mp hw).exists
+  have h_unit : IsUnit (f (algebraMap B (Localization.AtPrime m) z)) := isUnit_of_dvd_one ⟨w n, hn⟩
+  exact (AtPrime.isUnit_to_map_iff (Localization.AtPrime m) m z).mp
+    (IsLocalHom.map_nonunit _ h_unit) hz
+
+/-- If `p` is regular on `B` and `U` is a valuation subring of a field `K` receiving
+`FractionRing (Localization.AtPrime m)`, then `p` is regular on `(hyperfilter ℕ).Germ U`. -/
+private lemma isSMulRegular_hyperfilter_germ_of_isSMulRegular {B K : Type*} [CommRing B] [Field K]
+    (m : Ideal B) [m.IsPrime] [Algebra (FractionRing (Localization.AtPrime m)) K]
+    (U : ValuationSubring K) (hp_reg : IsSMulRegular B p) :
+    IsSMulRegular ((hyperfilter ℕ).Germ U) p := by
+  -- `p` is regular in `B`, so also in `Localization.AtPrime m`; hence it is a unit in `K`.
+  let L := Localization.AtPrime m
+  have hp_mem : (p : B) ∈ nonZeroDivisors B := mem_nonZeroDivisors_iff_left.mpr fun x hx ↦
+    hp_reg.right_eq_zero_of_smul (by simpa using hx)
+  have hp_nzd : algebraMap B L p ∈ nonZeroDivisors L :=
+    map_nonZeroDivisors_le m.primeCompl L ⟨p, hp_mem, rfl⟩
+  have hp_unit : IsUnit (p : K) := by
+    simpa using (map_units (FractionRing L) ⟨_, hp_nzd⟩).map (algebraMap _ K)
+  refine fun {a b} ↦ Germ.inductionOn₂ a b fun a b hab ↦ ?_
+  refine sound ((coe_eq.mp hab).mono fun n hn ↦ ?_)
+  -- In `K`, cancel the unit `p`.
+  exact Subtype.ext (hp_unit.mul_left_cancel (by simpa using congrArg Subtype.val hn))
+
 /-- If B is p-torsion-free and m is a prime ideal of B containing p, there are a cell W
 (`New.Variety.IsCell`) and a ring map B → W sending every element of m to a non-unit. -/
 lemma exists_cell_over {B : Type} [CommRing.{0} B] {m : Ideal B} (hm_prime : IsPrime m)
@@ -419,14 +455,8 @@ lemma exists_cell_over {B : Type} [CommRing.{0} B] {m : Ideal B} (hm_prime : IsP
   let γ : (ℕ → U) →+* G := coeRingHom _
   have hγ : Surjective γ := exists_rep
   let φ : B →+* G := γ.comp (.pi fun _ ↦ .comp (.codRestrict _ U.toSubring hU) (algebraMap B L))
-  -- An inverse of `φ z` in `G` gives an inverse in `U` at some index, and `L → U` is local.
-  have hφ (z : B) (hz : z ∈ m) : ¬φ z ∣ 1 := by
-    intro h_dvd
-    obtain ⟨w, hw⟩ := hγ.exists.mp h_dvd
-    obtain ⟨n, hn⟩ := (coe_eq.mp hw).exists
-    have h_unit : IsUnit ((algebraMap L K).codRestrict U.toSubring hU (algebraMap B L z)) :=
-      isUnit_of_dvd_one ⟨w n, hn⟩
-    exact (AtPrime.isUnit_to_map_iff L m z).mp (hU_local.map_nonunit _ h_unit) hz
+  have hφ (z : B) (hz : z ∈ m) : ¬φ z ∣ 1 :=
+    not_dvd_one_hyperfilter_germ_of_isLocalHom (φ := φ) rfl hz
   have hG_val : PreValuationRing G := preValuationRing_hyperfilter_germ
   have h_precomplete : IsPrecomplete (span {(p : G)}) G := by
     simpa using isPrecomplete_of_shiftDiff_surjective (surjective_shiftDiff_hyperfilter_germ p)
@@ -434,17 +464,7 @@ lemma exists_cell_over {B : Type} [CommRing.{0} B] {m : Ideal B} (hm_prime : IsP
   let W : Type := PrincipalCompletion G p
   let π : G →+* W := algebraMap G W
   have hπ : Surjective π := AdicCompletion.of_surjective_iff.mpr h_precomplete
-  -- `p` is regular in `B`, so also in `L`; hence it is a unit in `FractionRing L` and in `K`.
-  have hp_mem : (p : B) ∈ nonZeroDivisors B := mem_nonZeroDivisors_iff_left.mpr fun x hx ↦
-    hp_reg.right_eq_zero_of_smul (by simpa using hx)
-  have hp_nzd : algebraMap B L p ∈ nonZeroDivisors L :=
-    map_nonZeroDivisors_le m.primeCompl L ⟨p, hp_mem, rfl⟩
-  have hp_unit : IsUnit (p : K) := by
-    simpa using (map_units (FractionRing L) ⟨_, hp_nzd⟩).map (algebraMap _ K)
-  have hG_reg : IsSMulRegular G p := by
-    refine hγ.forall₂.mpr fun a b hab ↦ sound ((coe_eq.mp hab).mono fun n hn ↦ ?_)
-    -- In `K`, cancel the unit `p`.
-    exact Subtype.ext (hp_unit.mul_left_cancel (by simpa using congrArg Subtype.val hn))
+  have hG_reg : IsSMulRegular G p := isSMulRegular_hyperfilter_germ_of_isSMulRegular m U hp_reg
   -- `U` is absolutely integrally closed as `K` is; so are `ℕ → U` and its quotients
   have h_test : IsTest (ℕ → U) := IsTest.pi fun _ ↦ isTest_of_preValuationRing
   have h_cell : IsCell p W :=

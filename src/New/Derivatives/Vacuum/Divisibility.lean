@@ -30,8 +30,8 @@ homogeneous integral polynomials.
 * `New.Parameters.exists_hasNormalForm_jetSeries`: at a non-split prime the Taylor series of
   standard data of level one has the normal form.
 * `New.Parameters.norm_jet_minorProd_jetSeries_le`: so its derivatives along products of minors have
-  the predicted divisibility up to a loss of `card (P.Φ s) * N ^ 3 * (1 + Real.logb p (max (boxes κ
-  N) 1))`, where `N = card n'`.
+  the predicted divisibility up to a loss of `divisibilityLoss p (card (P.Φ s)) N (boxes κ N)`,
+  where `N = card n'`.
 * `New.Parameters.norm_schurJet_jetSeries_le_of_charges`: the bound with removed columns and charges
   for the derivatives along the entries of the Schur matrices.
 -/
@@ -251,7 +251,7 @@ theorem norm_jet_minorProd_jetSeries_le
         ((((stdSpace (E P s) n).hom (stdSpace (E P s) n')).jetSeries
           (c * P.jetScale s) f).map ιₚ)‖ ≤
       p ^ (-(predictedDivisibility P.d p (P.partner s p) κ N -
-        card (P.Φ s) * N ^ 3 * (1 + Real.logb p (max (boxes κ N) 1 : ℕ))) : ℝ) := by
+        divisibilityLoss p (card (P.Φ s)) N (boxes κ N)) : ℝ) := by
   obtain ⟨ϖ, l, hϖ, h_form⟩ := exists_hasNormalForm_jetSeries hp_nonsplit hf hc
   exact P.norm_jet_minorProd_le_of_hasNormalForm s hp_nonsplit hϖ h_form i' y
 
@@ -287,7 +287,7 @@ theorem norm_schurJet_jetSeries_le_of_charges
       p ^ (fillingCharge chargeExp i' -
         (predictedDivisibility P.d p (P.partner s p) (eraseHeightOne κ erasedPlaces) N +
           gammaPrime P.d p * (B - boxes (eraseHeightOne κ erasedPlaces) N) -
-          card (P.Φ s) * N ^ 3 * (1 + Real.logb p (max B 1 : ℕ))) : ℝ) := by
+          divisibilityLoss p (card (P.Φ s)) N B) : ℝ) := by
   -- Bound the Schur entry by a derivative along a product of minors, then use the normal form.
   obtain ⟨ϖ, l, hϖ, h_form⟩ := exists_hasNormalForm_jetSeries hp_nonsplit hf hc
   set F : MvPowerSeries (P.Φ s × n' × n) ℂ :=

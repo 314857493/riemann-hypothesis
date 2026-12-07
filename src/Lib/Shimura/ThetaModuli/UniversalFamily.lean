@@ -352,7 +352,7 @@ private lemma exists_isNonvanishingIndex_of_hasPeakCharts {S : Scheme}
 point produces a point `t : Spec (.of K) ⟶ C.scheme.left` over an algebraically closed field `K` to
 which `z` specialises, such that `C.coordBundle` cuts out a closed subset with ranks `thetaRanks`
 and has peak charts at `t`. -/
-private lemma exists_residuePoint_isCutOutAt_and_hasPeakCharts [IsLocallyNoetherian C.scheme.left]
+private lemma exists_residuePoint_isCutOutAt_and_hasPeakCharts
     (hR_good : IsGoodOver D R) (h_dense : IsDenseFamily fun i : κ ↦ C.complexPoint (j i))
     (h_base : ∀ (b : B) (c : 𝓞 E),
       (Spec.preimage (C.complexPoint b ≫ C.toIntegers)).hom c = Φ v₀ c.val)
@@ -471,16 +471,12 @@ lemma point_eq_of_isLevelIso (hR_good : IsGoodOver D R) {x x' : FamilyParameter 
   obtain ⟨C'⟩ : Nonempty (ThetaClosure R ![x, x']) := inferInstance
   obtain ⟨X, hX⟩ := C'.exists_hasThetaFibres (j := id) M hR_good C'.isSeparatingFamily.right
   choose m _ using hX
-  have h_eq : C'.point 0 = C'.point 1 := by
-    -- `h_pt`: by the level isomorphism, the models `m 0` and `m 1` give the same point of the
-    -- fibre power.
-    have h_pt : pointOf _ _ = pointOf _ _ :=
-      (ThetaFamily.IsPointOf.eq_iff (𝔪 := 1) ⟨m 0, rfl⟩ ⟨m 1, rfl⟩).mpr
-        ⟨z, levelGU_inf_one.ge h_iso.mem_level, h_iso.reflection_eq, h_iso.sub_mem_lattice⟩
-    -- The two points are the images in the base of one point of the fibre power.
-    have h_base : C'.complexPoint 0 = C'.complexPoint 1 := by
-      simpa only [pointOf_hom] using h_pt =≫ Over.hom _
-    exact OverMorphism.ext h_base
+  -- The level isomorphism identifies the base points of the two torus models.
+  have h_eq : C'.point 0 = C'.point 1 := OverMorphism.ext <|
+    ((m 0).eq_and_comp_toFamily_eq_of_mem_levelGU (m 1)
+      (a := x.fst.ballPoint 0 (x.snd, 0)) (b := x'.fst.ballPoint 0 (x'.snd, 0))
+      (𝔪 := ⟨D.level, mem_nonZeroDivisors_iff_ne_zero.mpr D.level_ne_zero⟩) (z := z)
+      h_iso.mem_level h_iso.mem_level h_iso.reflection_eq nofun).1
   -- `C` and `C'` have the same factors, and the points of `C` are determined by their projections
   have h_proj (ω : D.levelTorsion) : C.point x ≫ C.proj ω = C.point x' ≫ C.proj ω := by
     simpa using h_eq =≫ C'.proj ω

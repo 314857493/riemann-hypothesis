@@ -226,7 +226,7 @@ private lemma pairingBoundConst_factor_le [S.IsAdmissible] (v : NumberField.Infi
   have hb : 1 ≤ S.b := S.one_le_b
   have h_const : 0 < 𝔰.openCellConst := 𝔰.openCellConst_pos
   have h_radius : 0 < S.frameBoxRadius := pow_pos b_pos _
-  obtain ⟨k₀, hk₀⟩ : ∃ k₀ : ℕ, 𝔰.k = k₀ + 1 := ⟨𝔰.k - 1, by grind [S.pow_le_k]⟩
+  obtain ⟨k₀, hk₀⟩ := Nat.exists_eq_add_one.2 S.k_pos
   obtain ⟨h_lower, h_upper, h_local⟩ := prod_frameScaleSq_bounds (S := S) v
   set s : ℝ := ∏ a : Fin 𝔰.n, S.frameScaleSq v a
   have hs : 0 < s := lt_of_lt_of_le (by positivity) h_lower
@@ -299,7 +299,7 @@ lemma two_pow_mul_pairCountScale_mul_le :
     mod_cast Int.one_le_abs (NumberField.discr_ne_zero E)
   have h_rd : 1 ≤ rd := TauCeti.NumberField.one_le_rootDiscr E
   have hf : (1 : ℝ) ≤ f := Nat.one_le_cast.2 NeZero.one_le
-  have hk : (1 : ℝ) ≤ 𝔰.k := Nat.one_le_cast.2 (by grind [S.pow_le_k])
+  have hk : (1 : ℝ) ≤ 𝔰.k := Nat.one_le_cast.2 S.k_pos
   have hN : (0 : ℝ) < S.N := Nat.cast_pos.2 S.N_prime.pos
   have hM : (1 : ℝ) ≤ S.M := Nat.one_le_cast.2 (one_le_two.trans two_le_M)
   have h_two : 2 ≤ x := by

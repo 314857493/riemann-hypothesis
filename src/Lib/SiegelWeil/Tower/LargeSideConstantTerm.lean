@@ -98,12 +98,13 @@ split tame character `𝔠`, the standard function `stdRowDatum σ 𝔠.semiloca
 with entries in the ring `O` of local integers. Then `f` is fixed by the integral finite points `k`
 of `U(V)` in the Weil representation twisted by `rankTwist 𝔠.character⁻¹ n` and any character
 `c`. -/
-theorem pairWeil_stdRowDatum_eq_self [Fintype b] [DecidableEq b]
+theorem pairWeil_stdRowDatum_eq_self [Fintype b]
     {c : AutChar E} {v : PairFock E s t}
     {z : Matrix b n (LocProd 𝔠.ramifiedPlaces)} {k : Gf E r} {f : 𝒮 (W.hom V)} (σ : b ⊕ r ≃ n)
     (hz : IsIntMatrix O z) (hk : k ∈ stdLevel E r)
     (hf : localDatum W V v (stdRowDatum σ 𝔠.semilocalChar z) 𝔠.readsAt = f) :
     pairWeil W V (rankTwist 𝔠.character⁻¹ n) c (1, (k : G E t)) f = f := by
+  classical
   -- The point `k` translates the standard function by `atPlaces _ k⁻¹` and multiplies it by a
   -- character value. The translation multiplies the function by the inverse of that value.
   subst hf
@@ -407,7 +408,7 @@ lemma integral_stdKernelForm (σ : b ⊕ r ≃ n) (y : Matrix b n (LocProd 𝔠.
 at `α α₀`, where `α₀ = scaleIdele E`, is `l β * γ` times the finite factor `lineFinFactor` shifted
 by the uniformiser `ϖ` times the kernel of `(W, V)` on the real line term at `α∞` of `k v`. Here `l`
 does not depend on the character, and `|γ| ^ 2 = (∏ q_w)⁻¹`. -/
-theorem exists_lineValue_eq [Fintype b] [DecidableEq b]
+theorem exists_lineValue_eq [Fintype b]
     (σ' : b ⊕ r' ≃ n') (σ : b ⊕ r ≃ n) (μ : InfinitePlace E → ℤ) :
     ∃ l : Bool → ℂˣ, ∀ 𝔠 : SplitTameChar E μ, ∃ γ : ℂ,
       ‖γ‖ ^ 2 = (∏ w : 𝔠.ramifiedPlaces, (w.val.q : ℝ))⁻¹ ∧
@@ -756,7 +757,7 @@ theorem exists_planeConstantTerm_eq_integral (A : W'.Splitting W Unit) (X : V'.S
         h_unfold (rankTwist 𝔠.character⁻¹ n') (rankTwist 𝔠.character⁻¹ n') (planeDatum 𝔠 A σ' v y)
           (A.levi (.scalar Unit u, g)) h_zero h_int
 
-variable [Fintype b] [DecidableEq b]
+variable [Fintype b]
 
 /-- Let `E` be a CM field, let `W`, `V`, `W'`, `V'` be hermitian spaces with frames indexed by `n`,
 `r`, `n'`, `r'` and signs `s`, `t`, `s'`, `t'`, let `A` and `X` split a plane off `W'` and `V'`, and

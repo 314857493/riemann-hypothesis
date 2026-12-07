@@ -777,6 +777,32 @@ variable {E : Type*} [Field E] [CMType E]
   {μ : AutChar E} {e : NumberField.InfinitePlace E → ℤ}
   {ψ : (w : FinPlace E) → MulChar (ResField w) ℂ}
 
+/-- The multiplicative homomorphism on `unitary (𝔸 E)` obtained from `μ` by permuting the
+archimedean monomial of weight `e` by `p` and applying `σ` to the remaining quotient. -/
+private noncomputable def conjHom (μ : AutChar E) (e : NumberField.InfinitePlace E → ℤ)
+    (σ : ℂ ≃+* ℂ) (p : NumberField.InfinitePlace E ≃ NumberField.InfinitePlace E) :
+    unitary (𝔸 E) →* ℂ where
+  toFun u := (∏ v, (u : 𝔸 E).fst (p v) ^ e v) * σ (μ.val u / ∏ v, (u : 𝔸 E).fst v ^ e v)
+  map_one' := by simp
+  map_mul' x y := by
+    simp only [Submonoid.coe_mul, Prod.fst_mul, Pi.mul_apply, mul_zpow, Finset.prod_mul_distrib,
+      map_mul, Circle.coe_mul, map_div₀]
+    ring
+
+/-- When `σ ∘ Φ v = Φ (p v)` for every infinite place `v`, `conjHom μ e σ p` is trivial on
+`rationalU1`. -/
+private lemma rationalU1_le_ker_conjHom (μ : AutChar E) (e : NumberField.InfinitePlace E → ℤ)
+    {σ : ℂ ≃+* ℂ} {p : NumberField.InfinitePlace E ≃ NumberField.InfinitePlace E}
+    (hσp : ∀ (v : NumberField.InfinitePlace E) (x : E), σ (Φ v x) = Φ (p v) x) :
+    rationalU1 ≤ (conjHom μ e σ p).ker := by
+  -- On a rational point `μ` is `1` and `σ` permutes the embeddings, so the two monomials cancel.
+  intro u hu
+  obtain ⟨y, hy⟩ := exists_unitary_of_mem_rationalU1 hu
+  have hμ_u : μ.val u = 1 := μ.property u hu
+  have h_arch (v : NumberField.InfinitePlace E) : (u : 𝔸 E).fst v = Φ v (y : E) := by
+    simp [← hy]
+  simp [conjHom, hμ_u, h_arch, hσp, norm_map_unitary _ y, ← norm_ne_zero_iff]
+
 /-- Let μ have weight e and tame part ψ, and let σ be an automorphism of ℂ that permutes the
 embeddings of the CM type through a permutation p of the infinite places: σ ∘ Φ_v = Φ_{p(v)}.
 Then some character ν has weight e ∘ p⁻¹ and tame part w ↦ σ ∘ ψ_w, and ν(u) = σ(μ(u)) for every
@@ -790,23 +816,7 @@ lemma exists_conj (h : μ.HasWeight e ψ) {σ : ℂ ≃+* ℂ}
       -- (b) where the archimedean part is 1, the values are those of μ moved by σ
       ∀ u : unitary (𝔸 E), (u : 𝔸 E).fst = 1 → ν.val u = σ (μ.val u) := by
   -- Permute the archimedean monomial by p and apply σ to the rest of μ.
-  let χ : unitary (𝔸 E) →* ℂ :=
-    { toFun u := (∏ v, (u : 𝔸 E).fst (p v) ^ e v) * σ (μ.val u / ∏ v, (u : 𝔸 E).fst v ^ e v)
-      map_one' := by simp
-      map_mul' x y := by
-        simp [mul_zpow, Finset.prod_mul_distrib]
-        ring }
-  have hχ (u : unitary (𝔸 E)) :
-      χ u = (∏ v, (u : 𝔸 E).fst (p v) ^ e v) * σ (μ.val u / ∏ v, (u : 𝔸 E).fst v ^ e v) :=
-    rfl
-  -- On a rational point μ is 1 and σ permutes the embeddings, so the two monomials cancel.
-  have h_rat : rationalU1 ≤ χ.ker := by
-    intro u hu
-    obtain ⟨y, hy⟩ := exists_unitary_of_mem_rationalU1 hu
-    have hμ_u : μ.val u = 1 := μ.property u hu
-    have h_arch (v : NumberField.InfinitePlace E) : (u : 𝔸 E).fst v = Φ v (y : E) := by
-      simp [← hy]
-    simp [hχ, hμ_u, h_arch, hσp, norm_map_unitary _ y, ← norm_ne_zero_iff]
+  let χ : unitary (𝔸 E) →* ℂ := conjHom μ e σ p
   have h_level : ∀ w : FinPlace E, w ∉ h.finite_ramification.toFinset →
       (ψ w).ringHomComp (σ : ℂ →+* ℂ) = 1 := by
     simp +contextual
@@ -816,10 +826,12 @@ lemma exists_conj (h : μ.HasWeight e ψ) {σ : ℂ ≃+* ℂ}
       χ u = (∏ v : NumberField.InfinitePlace E, (u : 𝔸 E).fst v ^ (e ∘ p.symm) v) *
         ∏ᶠ w : FinPlace E, (ψ w).ringHomComp (σ : ℂ →+* ℂ) (reduceAt w ⟨(u : 𝔸 E).snd, hu⟩) := by
     intro u hu
-    rw [hχ, ← p.symm.prod_comp]
+    simp only [χ, conjHom, MonoidHom.coe_mk, OneHom.coe_mk]
+    rw [← p.symm.prod_comp]
     simp [h.apply_eq u hu, ← norm_ne_zero_iff, MulEquivClass.map_finprod]
-  obtain ⟨ν, hν, hνχ⟩ := exists_hasWeight (e := e ∘ p.symm) χ h_rat h_level h_formula
-  exact ⟨ν, hν, fun u hu ↦ by simp [hνχ, hχ, hu]⟩
+  obtain ⟨ν, hν, hνχ⟩ :=
+    exists_hasWeight (e := e ∘ p.symm) χ (rationalU1_le_ker_conjHom μ e hσp) h_level h_formula
+  exact ⟨ν, hν, fun u hu ↦ by simp [hνχ, χ, conjHom, hu]⟩
 
 end New.AutChar.HasWeight
 

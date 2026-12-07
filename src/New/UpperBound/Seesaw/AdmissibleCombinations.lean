@@ -526,16 +526,13 @@ private lemma star_stringFrame_apply (i b : Fin s) :
     Complex.ofReal_add, Complex.ofReal_inv, of_apply, star_add, apply_ite star, star_div₀,
     star_intCast, Complex.star_def, Complex.conj_ofReal, star_zero, star_inv₀]
 
-/-- On a string of `s` vectors `e_b`, take the form that pairs `e_b` and `e_{s - 1 - b}` to `1`, or
-to `-N` if they are equal, with `N` a positive integer. Let `σ = stringSign s` be `-1` at the first
-`⌊(s + 1) / 2⌋` indices and `1` at the others. The frame `stringFrame s N` has column `b` equal to
-`(σ b • e_b + e_{s - 1 - b}) / √2`, or to `e_b / √N` if `b = s - 1 - b`. Its Gram matrix is the
-diagonal matrix `New.signMatrix σ` of the signs `σ b`. -/
-lemma gram_stringFrame_eq_signMatrix {s N : ℕ} (hN : 0 < N) :
-    (stringFrame s N)ᴴ *
-        (of fun a b : Fin s ↦ if a = b.rev then (if a = b then -(N : ℂ) else 1) else 0) *
-        stringFrame s N =
-      signMatrix (stringSign s) := by
+/-- Entrywise Gram pairing of columns `a` and `b` of `stringFrame s N` for the string form pairing
+`e_i` and `e_{i.rev}` to `1` (or `-N` when `i = i.rev`): it equals `stringSign s a` when `a = b`
+and `0` otherwise. -/
+private lemma sum_stringFrame_mul_rev {s N : ℕ} (hN : 0 < N) (a b : Fin s) :
+    ∑ i : Fin s, stringFrame s N i a *
+        ((if i = i.rev then -(N : ℂ) else 1) * stringFrame s N i.rev b) =
+      if a = b then (stringSign s a : ℂ) else 0 := by
   -- Away from the middle, columns `a` and `a.rev` span a hyperbolic plane, are orthogonal as their
   -- signs are opposite, and have norms `± 1`; the middle column has norm `-N / N = -1`.
   let σ (b : Fin s) : ℂ := stringSign s b
@@ -554,13 +551,6 @@ lemma gram_stringFrame_eq_signMatrix {s N : ℕ} (hN : 0 < N) :
   have h_col (b i : Fin s) : stringFrame s N i b =
       (if i = b then σ b * t else 0) + if i = b.rev then revCoeff b else 0 :=
     stringFrame_apply N i b
-  ext a b
-  suffices h_entry : ∑ i : Fin s, stringFrame s N i a *
-      ((if i = i.rev then -(N : ℂ) else 1) * stringFrame s N i.rev b) = if a = b then σ a else 0 by
-    rw [Matrix.mul_assoc]
-    simpa only [← Fin.rev_eq_iff, Matrix.mul_apply, conjTranspose_apply, star_stringFrame_apply,
-      of_apply, ite_mul, neg_mul, one_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ,
-      ↓reduceIte, mul_ite, mul_neg, signMatrix, diagonal_apply] using h_entry
   simp only [h_col a, add_mul, Finset.sum_add_distrib, ite_mul, zero_mul,
     Fintype.sum_ite_eq', Fin.rev_rev]
   by_cases hab : a = b
@@ -579,6 +569,22 @@ lemma gram_stringFrame_eq_signMatrix {s N : ℕ} (hN : 0 < N) :
       have hrr : a.rev ≠ b.rev := fun h ↦ hab (Fin.rev_inj.mp h)
       simp only [h_col, hab, har, hrb, hrr, ↓reduceIte, ite_self, add_zero, mul_zero]
 
+/-- On a string of `s` vectors `e_b`, take the form that pairs `e_b` and `e_{s - 1 - b}` to `1`, or
+to `-N` if they are equal, with `N` a positive integer. Let `σ = stringSign s` be `-1` at the first
+`⌊(s + 1) / 2⌋` indices and `1` at the others. The frame `stringFrame s N` has column `b` equal to
+`(σ b • e_b + e_{s - 1 - b}) / √2`, or to `e_b / √N` if `b = s - 1 - b`. Its Gram matrix is the
+diagonal matrix `New.signMatrix σ` of the signs `σ b`. -/
+lemma gram_stringFrame_eq_signMatrix {s N : ℕ} (hN : 0 < N) :
+    (stringFrame s N)ᴴ *
+        (of fun a b : Fin s ↦ if a = b.rev then (if a = b then -(N : ℂ) else 1) else 0) *
+        stringFrame s N =
+      signMatrix (stringSign s) := by
+  ext a b
+  rw [Matrix.mul_assoc]
+  simpa only [← Fin.rev_eq_iff, Matrix.mul_apply, conjTranspose_apply, star_stringFrame_apply,
+    of_apply, ite_mul, neg_mul, one_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ,
+    ↓reduceIte, mul_ite, mul_neg, signMatrix, diagonal_apply] using sum_stringFrame_mul_rev hN a b
+
 /-- The signed reversal acts on each column of the unit frame by its string sign. -/
 private lemma signedReversal_mul_stringFrame_one :
     (of fun i j : Fin s ↦ if i = j.rev then (if i = j then -(1 : ℂ) else 1) else 0) *
@@ -587,13 +593,10 @@ private lemma signedReversal_mul_stringFrame_one :
   rw [signMatrix, Matrix.mul_diagonal]
   simp only [Matrix.mul_apply, of_apply, ← Fin.rev_eq_iff, ite_mul, zero_mul,
     Finset.sum_ite_eq, Finset.mem_univ, ite_true]
-  have h_mid (h : b = b.rev) : (b : ℕ) < (s + 1) / 2 := by
-    rw [Fin.ext_iff, Fin.val_rev] at h
-    omega
   by_cases hi : i = b
   · subst i
     by_cases hb : b = b.rev
-    · simp [stringSign, h_mid hb, ← hb]
+    · simp [stringSign_mid b hb, ← hb]
     · simp [stringFrame, hb, Ne.symm hb, div_eq_mul_inv]
       rw [mul_right_comm]
       simp [← Int.cast_mul]

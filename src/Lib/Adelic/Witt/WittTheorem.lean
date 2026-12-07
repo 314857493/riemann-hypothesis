@@ -116,17 +116,22 @@ open Matrix Finset
 variable {R n k : Type _} [Field R] [Fintype n] [DecidableEq n] [Fintype k] [DecidableEq k]
 variable {X Y : Matrix n k R}
 
+omit [DecidableEq n] in
 /-- A matrix `X` over a field whose map `x ↦ X *ᵥ x` has trivial kernel has a left inverse. -/
 lemma HasLeftInv.of_ker_le_bot (h_ker : X.mulVecLin.ker ≤ ⊥) : HasLeftInv X := by
+  classical
   obtain ⟨g, hg⟩ := X.toLin'.exists_leftInverse_of_injective (le_bot_iff.1 h_ker)
   refine ⟨g.toMatrix', toLin'.injective ?_⟩
   rw [toLin'_mul, toLin'_toMatrix', hg, toLin'_one]
 
+omit [DecidableEq n] in
 /-- A nonzero vector over a field, read as a matrix with one column, has a left inverse. -/
 lemma HasLeftInv.of_ne_zero {x : n → R} (h_ne : x ≠ 0) : HasLeftInv (replicateCol Unit x) := by
+  classical
   obtain ⟨i, hi⟩ : ∃ i : n, x i ≠ 0 := Function.ne_iff.1 h_ne
   exact ⟨single () i (x i)⁻¹, by aesop⟩
 
+omit [DecidableEq n] in
 /-- A subspace `L` of `n → R` has a basis written as the columns of an `n × d` matrix `x`, where `d`
 is the dimension of `L`: `x` has a left inverse and its column space is `L`. -/
 lemma Filling.exists_hasLeftInv_colSpan_eq (L : Submodule R (n → R)) :
@@ -403,10 +408,12 @@ lemma witt_Ô_of_orthonormal [HasEnoughRootsOfUnity E 5040] {X Y : Matrix n k (�
     ⟨h_int, Zᴴ, fun i j ↦ star_mem_Ô (h_int j i), h_gram⟩
   exact witt_Ô (h_prim hX_int hX_gram) (h_prim hY_int hY_gram) (hX_gram.trans hY_gram.symm)
 
+omit [DecidableEq k] in
 /-- Integral columns of a finite adelic unitary matrix extend to an integral unitary matrix. -/
 lemma exists_stdLevel_eq_columns [HasEnoughRootsOfUnity E 5040] (g : Gf E n) (f : k ↪ n)
     (h : ∀ i j, g.val.val i (f j) ∈ Ô E) :
     ∃ d ∈ stdLevel E n, ∀ i j, d.val.val i (f j) = g.val.val i (f j) := by
+  classical
   let X := inclMatrix (𝔸f E) f
   have hX : Xᴴ * (1 : Matrix n n (𝔸f E)) * X = 1 := by
     simp [X, inclMatrix, Matrix.mul_apply, ← Matrix.ext_iff, Matrix.one_apply]

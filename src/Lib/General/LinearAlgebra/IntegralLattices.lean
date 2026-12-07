@@ -841,16 +841,20 @@ omit [Fintype n] in
 lemma single_mem_intVectors (j : n) : Pi.single j 1 ∈ intVectors R n :=
   fun i ↦ by by_cases hij : i = j <;> simp [hij]
 
+omit [DecidableEq n] in
 /-- Each column of `M` lies in the column lattice of `M`. -/
-lemma col_mem_colLattice (j : n) : M.col j ∈ colLattice R M :=
-  ⟨Pi.single j 1, single_mem_intVectors j, by simp⟩
+lemma col_mem_colLattice (j : n) : M.col j ∈ colLattice R M := by
+  classical
+  exact ⟨Pi.single j 1, single_mem_intVectors j, by simp⟩
 
+omit [DecidableEq n] in
 /-- The column lattice is the span of the columns over the subring. -/
 lemma colLattice_eq_span : colLattice R M = Submodule.span R (Set.range M.col) := by
   classical
   exact le_antisymm (colLattice_le fun j ↦ Submodule.subset_span ⟨j, rfl⟩)
     (Submodule.span_le.2 (Set.range_subset_iff.2 col_mem_colLattice))
 
+omit [DecidableEq n] in
 /-- If the lattice of the columns of `C` lies in that of the columns of `B`, then `C = B U` for
 some matrix `U` with entries in `R`. -/
 lemma exists_isIntMatrix_mul_eq {l : Type*} [Fintype l] {B : Matrix m n A} {C : Matrix m l A}
@@ -861,6 +865,18 @@ lemma exists_isIntMatrix_mul_eq {l : Type*} [Fintype l] {B : Matrix m n A} {C : 
   obtain ⟨U, hU⟩ := Matrix.exists_mul_map_eq_of_span_le h_le
   exact ⟨U.map R.subtype, fun i j ↦ (U i j).property, hU⟩
 
+omit [DecidableEq n] in
+/-- If `B` is block upper triangular for a linear order `wt`, `i` is the only index of its weight,
+and `v` vanishes at every index of strictly higher weight, then `(B *ᵥ v) i = B i i * v i`. -/
+private lemma mulVec_apply_of_blockTriangular {α : Type*} [LinearOrder α] {wt : n → α}
+    {B : Matrix n n A} (hB : B.BlockTriangular wt) {i : n} (hi : ∀ j, wt j = wt i → j = i)
+    {v : n → A} (hv : ∀ j, wt i < wt j → v j = 0) :
+    (B *ᵥ v) i = B i i * v i := by
+  refine Finset.sum_eq_single i (fun j _ hj ↦ ?_) (by simp)
+  obtain h_lt | h_gt := lt_or_gt_of_ne (mt (hi j) hj)
+  · exact mul_eq_zero_of_left (hB h_lt) _
+  · exact mul_eq_zero_of_right _ (hv j h_gt)
+
 /-- If `i` is the only index of its weight in a block upper triangular basis `b`, its diagonal
 entry `c = b i i` is a unit. The `i`-th coordinates of column lattice vectors which vanish in
 higher weights are exactly the multiples of `c` by elements of the subring `R`. -/
@@ -870,15 +886,12 @@ lemma exists_unit_leadingCoord_colLattice {α : Type*} [LinearOrder α] {wt : n 
       (∃ v ∈ colLattice R b.val, (∀ j, wt i < wt j → v j = 0) ∧ v i = t) ↔
         c⁻¹.val * t ∈ R := by
   have h_col (j : n) (hj : wt i < wt j) : b.val j i = 0 := hb hj
+  have h_inv : b⁻¹.val.BlockTriangular wt := by
+    simpa using blockTriangular_inv_of_blockTriangular hb
   -- On the filtered lattice the inverse basis reads this coordinate from its diagonal.
   have h_row (v : n → A) (hv : ∀ j, wt i < wt j → v j = 0) :
-      (b⁻¹.val *ᵥ v) i = b⁻¹.val i i * v i := by
-    have h_inv : b⁻¹.val.BlockTriangular wt := by
-      simpa using blockTriangular_inv_of_blockTriangular hb
-    refine Finset.sum_eq_single i (fun j _ hj ↦ ?_) (by simp)
-    obtain h_lt | h_gt := lt_or_gt_of_ne (mt (hi j) hj)
-    · exact mul_eq_zero_of_left (h_inv h_lt) _
-    · exact mul_eq_zero_of_right _ (hv j h_gt)
+      (b⁻¹.val *ᵥ v) i = b⁻¹.val i i * v i :=
+    mulVec_apply_of_blockTriangular h_inv hi hv
   have h_unit : b.val i i * b⁻¹.val i i = 1 := by
     have h_one : (b⁻¹.val * b.val) i i = b⁻¹.val i i * b.val i i := h_row (b.val.col i) h_col
     rw [mul_comm, ← h_one, Units.inv_mul, one_apply_eq]

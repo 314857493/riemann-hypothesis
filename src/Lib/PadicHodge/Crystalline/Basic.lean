@@ -468,6 +468,16 @@ noncomputable def Bmax.pUnit : Bmaxˣ := (BPlus.isUnit_p.map (algebraMap BPlus B
 /-- The canonical element `Bmax.pUnit` in `Bmax` coerces to the prime `p`. -/
 lemma Bmax.coe_pUnit : (Bmax.pUnit : Bmax) = p := by simp [Bmax.pUnit]
 
+/-- If `frobEnd τ = p * τ` in `Amax`, then `(ofAdd n, g) : FrobGal` acts on `τ` as
+`p ^ n • (g • τ)`. -/
+private lemma frobGal_smul_eq_pow_nsmul {τ : Amax} (h_phi : frobEnd τ = p * τ)
+    (n : ℕ) (g : Gp p) :
+    ((ofAdd n, g) : FrobGal) • τ = p ^ n • (g • τ) := by
+  -- `φ` commutes with `g` and with multiplication by `p`, so `φ ^ n (g τ) = p ^ n • g τ`.
+  have h_frob_smul : frobEnd (g • τ) = p • (g • τ) := by simp [← smul_frobEnd, h_phi]
+  rw [FrobGal.smul_def, ← smul_iterate_apply]
+  exact Commute.iterate_eq_of_map_eq (map_nsmul frobEnd p) n h_frob_smul
+
 /-- There is a unit `u` of `Bmax` on which the action of `(ofAdd n, g)` (`φ ^ n ∘ g`) equals
 multiplication by `p ^ n * cyclotomicGp g`, with `p` the unit `Bmax.pUnit`. -/
 lemma exists_tPeriod_unit :
@@ -485,11 +495,8 @@ lemma exists_tPeriod_unit :
     rw [map_mul, map_natCast, ← IsScalarTower.algebraMap_apply, ← Bmax.coe_pUnit]
     exact h_mu_unit.mul Bmax.pUnit.isUnit
   refine ⟨u, fun n g ↦ ?_⟩
-  -- `φ` commutes with `g` and with multiplication by `p`, so `φ ^ n (g τ) = p ^ n • g τ`
-  have h_frob_smul : frobEnd (g • τ) = p • (g • τ) := by simp [← smul_frobEnd, h_phi]
-  have h_iter : ((ofAdd n, g) : FrobGal) • τ = (fun a : Amax ↦ p • a)^[n] (g • τ) := by
-    rw [FrobGal.smul_def]
-    exact Commute.iterate_eq_of_map_eq (map_nsmul frobEnd p) n h_frob_smul
+  have h_iter : ((ofAdd n, g) : FrobGal) • τ = p ^ n • (g • τ) :=
+    frobGal_smul_eq_pow_nsmul h_phi n g
   ext
   -- By `hu`, `h_iter` and `h_gal`, both sides are products of `τ`, `p ^ n` and `χ(g)` in `Bmax`.
   suffices h_ring : (p : Bmax) ^ n * (algebraMap ℤ_[p] Bmax (cyclotomicGp g : ℤ_[p]) *

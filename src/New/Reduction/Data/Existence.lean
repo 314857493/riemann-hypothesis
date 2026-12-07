@@ -62,8 +62,9 @@ open Finset Real Filter NumberField ClassGroup NeZero QuadField
 
 /-- Reduction of unit labels is compatible with identifying equal moduli. -/
 private lemma unitsMap_congr_val {q q' m m' : ℕ} (hq : q = q') (hm : m = m')
-    (d : m ∣ q) (d' : m' ∣ q') (a : (ZMod q)ˣ) :
-    (ZMod.unitsMap d' (Units.mapEquiv (ZMod.ringEquivCongr hq).toMulEquiv a) : ZMod m') =
+    (d : m ∣ q) (a : (ZMod q)ˣ) :
+    (ZMod.unitsMap (hq ▸ hm ▸ d)
+      (Units.mapEquiv (ZMod.ringEquivCongr hq).toMulEquiv a) : ZMod m') =
       ZMod.ringEquivCongr hm (ZMod.unitsMap d a : ZMod m) := by
   subst q'
   subst m'
@@ -96,7 +97,7 @@ lemma Parameters.exists_isSparse (P : Parameters) {s n L : ℕ} {W : ℝ} (hn : 
     obtain ⟨a, ha, rfl⟩ := Finset.mem_map.1 hσ
     apply Units.ext
     have h := unitsMap_congr_val hq.symm (rfl : P.q₀ = P.q₀)
-      (P.q₀.dvd_mul_right (towerDeg s)) (Q.q₀_dvd_q₁ s) (P.placeMulEquiv s (e.symm a))
+      (P.q₀.dvd_mul_right (towerDeg s)) (P.placeMulEquiv s (e.symm a))
     change (ZMod.unitsMap (Q.q₀_dvd_q₁ s) (e (e.symm a)) : ZMod Q.q₀) = _ at h
     rw [e.apply_symm_apply, h_class a ha, ZMod.ringEquivCongr_refl_apply] at h
     exact h.symm
@@ -113,7 +114,7 @@ lemma Parameters.exists_isSparse (P : Parameters) {s n L : ℕ} {W : ℝ} (hn : 
     have h_label (ν : P.Φ s) :
         (ZMod.unitsMap d' (e ν) : ZMod (ordCompl[p] (Q.q₁ s))) =
           ZMod.ringEquivCongr hm (P.placeClass d ν : ZMod (ordCompl[p] (P.q₁ s))) :=
-      unitsMap_congr_val hq.symm hm d d' (P.placeMulEquiv s ν)
+      unitsMap_congr_val hq.symm hm d (P.placeMulEquiv s ν)
     have h_return {ν : P.Φ s} {k : ℕ} {δ : ℤˣ}
         (h : (P.placeClass d (ν / σ) : ZMod (ordCompl[p] (P.q₁ s))) = (δ : ℤ) * p ^ k) :
         (ZMod.unitsMap d' (e ν) : ZMod (ordCompl[p] (Q.q₁ s))) =
@@ -469,6 +470,11 @@ structure Parameters.IsLargeScale (P : Parameters) (n : ℕ) (y W : ℝ) : Prop 
   /-- Room for a set of Behrend's type. -/
   pow_le : (5184 * y) ^ n ≤ W
 
+/-- For `y > 0`, the powers `x ^ y` of the integers `x` tend to infinity. -/
+lemma tendsto_natCast_rpow_atTop {y : ℝ} (hy : 0 < y) :
+    Tendsto (fun x : ℕ ↦ (x : ℝ) ^ y) atTop atTop :=
+  (tendsto_rpow_atTop hy).comp tendsto_natCast_atTop_atTop
+
 /-- For `0 < ε < 1 / 100` there is an `n` such that `W = x ^ (ε / 6)` is a large scale for
 `y = log x` with exponent `n` at every large integer `x`: `0 < n`, `100 (6 log W + 1) ≤ y`,
 `99 q₀ d y ≤ n log W`, and `W` is at least `2 · 10⁶ y`, `(5184 y) ^ n`, `n + 1`,
@@ -480,8 +486,7 @@ lemma Parameters.exists_eventually_isLargeScale (P : Parameters) {ε : ℝ} (hε
   have hε_six : 0 < ε / 6 := by positivity
   obtain ⟨n, hn, hn_pos⟩ : ∃ n : ℕ, 99 * P.q₀ * P.d < n * (ε / 6) ∧ 0 < n := by
     simpa [div_lt_iff₀ hε_six] using exists_nat_gt (99 * P.q₀ * P.d / (ε / 6) ⊔ 0)
-  have hW : Tendsto (fun x : ℕ ↦ (x : ℝ) ^ (ε / 6)) atTop atTop :=
-    (tendsto_rpow_atTop hε_six).comp tendsto_natCast_atTop_atTop
+  have hW := tendsto_natCast_rpow_atTop hε_six
   have h_pow_le (c : ℝ) (j : ℕ) : ∀ᶠ x : ℕ in atTop, c * log x ^ j ≤ (x : ℝ) ^ (ε / 6) := by
     filter_upwards [tendsto_natCast_atTop_atTop.eventually
       ((isLittleO_log_rpow_rpow_atTop j hε_six).const_mul_left c).eventuallyLE] with x hx
@@ -748,8 +753,7 @@ theorem eventually_exists_data (P : Parameters) {ε : ℝ} (hε : 0 < ε) (hε_l
       (x : ℝ) ^ (ε / 6) - 1 ≤ D.logX₁ ∧
       D.logB ∈ Set.Icc ((x : ℝ) ^ ε) ((x : ℝ) ^ ε + 1) := by
   obtain ⟨n, h_scale⟩ := P.exists_eventually_isLargeScale hε hε_lt
-  have hW : Tendsto (fun x : ℕ ↦ (x : ℝ) ^ (ε / 6)) atTop atTop :=
-    (tendsto_rpow_atTop (by positivity)).comp tendsto_natCast_atTop_atTop
+  have hW := tendsto_natCast_rpow_atTop (show 0 < ε / 6 by positivity)
   filter_upwards [h_scale, hW.eventually (exists_prime_modEq_one_log_mem (P.q₀ * P.d) (n + 7))]
     with x hx h_window
   -- admissible data exist, and they are the fields of the data `D`

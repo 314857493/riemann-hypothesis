@@ -163,6 +163,8 @@ theorem swap_indexSign : T.swap.indexSign = -T.indexSign := by
 
 end FockDualPair
 
+section
+
 variable [Fintype C] [DecidableEq C] [DecidableEq R] [Fintype R] (T : FockDualPair ε ε' ι)
   (l : HCParam ε) (l' : HCParam ε') (Φ : MvPolynomial ι ℂ)
 
@@ -212,7 +214,7 @@ def oscRowsUnit (a b : R) : Module.End ℂ (MvPolynomial ι ℂ) :=
       ∑ c : C, glOp T.indexSign (T.varEquiv (a, c)) (T.varEquiv (b, c)) +
     if a = b then ↑T.rowShift else 0
 
-omit [Fintype R] in
+omit [DecidableEq C] [Fintype R] in
 /-- The sums over the columns `x` of the operators `glOp` between the variables `(a, x)` and
 `(b, x)` satisfy the commutation rule of the matrix units `E a b` of `gl R`. Here `T.varEquiv` names
 the variables, `T.indexSign` gives their signs, and `glOp η i j` raises in `i` after lowering in
@@ -240,7 +242,7 @@ theorem _root_.New.ite_units_eq_mul_ite_units_eq {A : Type*} [Ring A] (σ s t u 
     rcases Int.units_eq_one_or t with rfl | rfl <;> rcases Int.units_eq_one_or u with rfl | rfl <;>
     simp
 
-omit [Fintype R] in
+omit [DecidableEq C] [Fintype R] in
 /-- The operators `oscRowsUnit a b`, by which the matrix units of `gl R` act on the rows, satisfy
 the commutation rule `[E a b, E c d] = δ_bc E a d - δ_ad E c b`. -/
 theorem oscRowsUnit_commutator (a b c d : R) :
@@ -274,10 +276,17 @@ theorem _root_.New.single_mul_single_sub_single_mul_single (a b c d : R) (x y : 
   by_cases hbc : b = c <;> by_cases had : a = d <;>
     simp [hbc, had, Ne.symm, mul_comm y x]
 
+end FockDualPair
+
+end
+
+namespace FockDualPair
+
 /-- The oscillator action of `gl R` on the rows of the variables `varEquiv (r, c)`: the linear
 map that sends the matrix unit `E a b` to `oscRowsUnit a b`. For `σ = -1` its noncompact part
 changes sign. -/
-def oscRows : GlModule R (MvPolynomial ι ℂ) where
+def oscRows [Fintype C] [DecidableEq C] [DecidableEq R] [Fintype R] (T : FockDualPair ε ε' ι) :
+    GlModule R (MvPolynomial ι ℂ) where
   ρ := liftLinear ℂ fun a b : R ↦ LinearMap.id.smulRight (T.oscRowsUnit a b)
   map_bracket X Y := by
     -- Both sides are additive in `X` and in `Y`, so it suffices to treat multiples of matrix units.
@@ -299,6 +308,9 @@ def oscRows : GlModule R (MvPolynomial ι ℂ) where
         rw [single_mul_single_sub_single_mul_single, map_sub, apply_ite (liftLinear ℂ _),
           apply_ite (liftLinear ℂ _)]
         simpa using h_commutator.symm
+
+variable [Fintype C] [DecidableEq C] [DecidableEq R] [Fintype R] (T : FockDualPair ε ε' ι)
+  (l : HCParam ε) (l' : HCParam ε') (Φ : MvPolynomial ι ℂ)
 
 theorem oscRows_E (a b : R) : T.oscRows.E a b = T.oscRowsUnit a b := by
   simp [oscRows, E]
@@ -323,7 +335,7 @@ theorem fockLaplacian_apply_eq_neg_sum_pderiv {a b : R} (hab : ε a ≠ ε b)
     simpa [pairSign, Int.units_ne_iff_eq_neg.1 hab] using ha
   simp [glOp, raiseOp, lowerOp, ha, hb]
 
-omit [Fintype R] in
+omit [DecidableEq C] [Fintype R] in
 /-- For rows `x` and `z` of the same sign, the matrix unit `E x z` of the row action and the
 Laplacian `fockLaplacian a b` satisfy the commutation rule of the matrix units:
 `[E x z, fockLaplacian a b] = δ_za fockLaplacian x b - δ_bx fockLaplacian a z`. -/
@@ -424,6 +436,9 @@ theorem swap_oscRows_E (a b : C) :
   by_cases hab : ε' a = ε' b <;> simp [hab]
 
 end FockDualPair
+
+variable [Fintype C] [DecidableEq C] [DecidableEq R] [Fintype R] (T : FockDualPair ε ε' ι)
+  (l : HCParam ε) (l' : HCParam ε') (Φ : MvPolynomial ι ℂ)
 
 export FockDualPair (vacuumWeight oscRowsUnit oscRows oscRows_E fockLaplacian polarization
   IsMatchedPair IsTermwiseHarmonic swap_oscRows_E)
@@ -621,6 +636,44 @@ theorem eq_zero_of_mem_perpInDegree {N : Submodule ℂ (MvPolynomial ι ℂ)} {j
     {P : MvPolynomial ι ℂ} (hP : P ∈ perpInDegree j N) (hN : P ∈ N) : P = 0 := by
   exact inner_self_eq_zero.1 (hP.1 P ⟨hP.2, hN⟩)
 
+omit [Fintype R] [Fintype C] [DecidableEq R] [DecidableEq C] in
+/-- For rows `a` and `b` of opposite sign (`ε a ≠ ε b`), the pair `(b, c)` has opposite variable
+sign to `(a, c)` for every column `c`. -/
+private lemma varSign_eq_neg_of_sign_ne {a b : R} (hab : ε a ≠ ε b) (c : C) :
+    T.varSign (b, c) = -T.varSign (a, c) := by
+  simp [pairSign, units_ne_iff_eq_neg.1 hab.symm]
+
+omit [Fintype R] [DecidableEq R] [DecidableEq C] in
+/-- For rows `a` and `b` of opposite sign (`ε a ≠ ε b`), `T.fockLaplacian a b` lowers polynomial
+degree by `2`: if `P ∈ polyDegreeLE j`, then `T.fockLaplacian a b P ∈ polyDegreeLE (j - 2)`. -/
+private lemma fockLaplacian_mem_polyDegreeLE {a b : R} {j : ℤ} {P : MvPolynomial ι ℂ}
+    (hP : P ∈ polyDegreeLE j) (hab : ε a ≠ ε b) :
+    T.fockLaplacian a b P ∈ polyDegreeLE (j - 2) := by
+  rw [fockLaplacian, LinearMap.sum_apply]
+  refine sum_mem fun c hc ↦ glOp_mem_polyDegreeLE hP ?_
+  have := varSign_eq_neg_of_sign_ne (T := T) hab c
+  grind [Units.val_neg, Units.val_one]
+
+omit [Fintype R] [Fintype C] [DecidableEq R] [DecidableEq C] in
+/-- For rows `a` and `b` of opposite sign (`ε a ≠ ε b`) and a column `c` with
+`T.varSign (a, c) = -1`, `glOp T.indexSign (T.varEquiv (a, c)) (T.varEquiv (b, c))` is the negative
+adjoint of `glOp T.indexSign (T.varEquiv (b, c)) (T.varEquiv (a, c))`. -/
+private lemma inner_glOp_eq_neg_inner_glOp_swap {a b : R} {c : C} (hab : ε a ≠ ε b)
+    (hc : T.varSign (a, c) = -1) (P Q : MvPolynomial ι ℂ) :
+    ⟪Q, glOp T.indexSign (T.varEquiv (a, c)) (T.varEquiv (b, c)) P⟫_ℂ =
+      -⟪glOp T.indexSign (T.varEquiv (b, c)) (T.varEquiv (a, c)) Q, P⟫_ℂ := by
+  -- Here the two operators are `-∂ ∂` and `X * X`, and `X` is adjoint to `∂`.
+  simp [glOp, varSign_eq_neg_of_sign_ne (T := T) hab c, hc, raiseOp, lowerOp]
+
+/-- For rows `a` and `b` of opposite sign (`ε a ≠ ε b`), if `T.oscRows.E b a Q ∈ G`, then
+`∑ c : C, glOp T.indexSign (T.varEquiv (b, c)) (T.varEquiv (a, c)) Q ∈ G`. -/
+private lemma sum_glOp_mem_of_oscRows_E_mem {a b : R} {G : Submodule ℂ (MvPolynomial ι ℂ)}
+    {Q : MvPolynomial ι ℂ} (hab : ε a ≠ ε b) (hQ : T.oscRows.E b a Q ∈ G) :
+    ∑ c : C, glOp T.indexSign (T.varEquiv (b, c)) (T.varEquiv (a, c)) Q ∈ G := by
+  rw [← smul_mem_iff G (s := (T.globalSign : ℂ)) (by simp)]
+  simpa [oscRows_E, oscRowsUnit, Ne.symm hab, ne_of_apply_ne ε hab.symm,
+    -FockDualPair.indexSign] using hQ
+
 /-- The inductive step in Fischer's argument. Let `G` contain all polynomials of degree
 less than `j`, let `P` have degree at most `j` and be orthogonal to the part of `G` of degree at
 most `j`, and let `ε a ≠ ε b`. Let `Q = fockLaplacian a b P`, the sum of the `-∂_ac ∂_bc P` over
@@ -638,27 +691,21 @@ theorem fockLaplacian_eq_zero {a : R} {G : Submodule ℂ (MvPolynomial ι ℂ)} 
       Q = ∑ c with T.varSign (a, c) = -1,
         glOp T.indexSign (T.varEquiv (a, c)) (T.varEquiv (b, c)) P :=
     hQ.trans (LinearMap.sum_apply ..)
-  have h_sign (c : C) : T.varSign (b, c) = -T.varSign (a, c) := by
-    simp [pairSign, (units_ne_iff_eq_neg.1 hab.symm)]
-  have hQ_deg : Q ∈ polyDegreeLE (j - 2) := by
-    rw [hQ_sum]
-    exact sum_mem fun c hc ↦ glOp_mem_polyDegreeLE hP_deg (by grind [Units.val_neg, Units.val_one])
+  have hQ_deg : Q ∈ polyDegreeLE (j - 2) :=
+    hQ ▸ fockLaplacian_mem_polyDegreeLE (T := T) hP_deg hab
   have hA_deg (c : C) : A c ∈ polyDegreeLE j :=
     glOp_mem_polyDegreeLE hQ_deg (by grind [units_natAbs])
   -- The sum lies in `G`, since `Q ∈ G` by its degree and `E b a Q = σ • ∑ c, A c`.
-  have hA_sum : ∑ c, A c ∈ G := by
-    rw [← smul_mem_iff G (s := (T.globalSign : ℂ)) (by simp)]
-    simpa [A, oscRows_E, oscRowsUnit, Ne.symm hab, ne_of_apply_ne ε hab.symm,
-      -FockDualPair.indexSign]
-      using hG (ih (j - 2) (by lia) hQ_deg)
+  have hA_sum : ∑ c, A c ∈ G :=
+    sum_glOp_mem_of_oscRows_E_mem (T := T) hab (hG (ih (j - 2) (by lia) hQ_deg))
   have h_term (c : C) :
       (if T.varSign (a, c) = -1 then ⟪Q, glOp T.indexSign (T.varEquiv (a, c)) (T.varEquiv (b, c))
         P⟫_ℂ
         else 0) = -⟪A c, P⟫_ℂ := by
     split_ifs with hc
-    · -- Here the two operators are `-∂ ∂` and `X * X`, and `X` is adjoint to `∂`.
-      simp [A, glOp, h_sign, hc, raiseOp, lowerOp]
+    · exact inner_glOp_eq_neg_inner_glOp_swap (T := T) hab hc P Q
     · -- Here `A c` is `-∂ ∂ Q`, of degree at most `j - 4`, so it lies in `G`.
+      have h_sign := varSign_eq_neg_of_sign_ne (T := T) hab c
       have hA_low : A c ∈ polyDegreeLE (j - 4) := glOp_mem_polyDegreeLE hQ_deg
         (by grind [Units.val_neg, Units.val_one, units_eq_one_or (T.varSign (a, c))])
       rw [hP_perp _ ⟨hA_deg c, ih _ (by lia) hA_low⟩, neg_zero]

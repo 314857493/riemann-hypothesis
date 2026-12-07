@@ -516,14 +516,17 @@ lemma factor_reduction {𝔫 : Modulus E} (h_le : 𝔫.ideal ≤ 𝔪.ideal) :
 
 end
 
-variable {E : Type _} [Field E] [CMType E] {n : Type _} [Fintype n] [DecidableEq n] (𝔪 : Modulus E)
-  (Ψ : (n → 𝔪.ResidueRing) → ℂ) (x : Ô E) [WeilData E]
+section
+
+variable {E : Type _} [Field E] [CMType E] {n : Type _} [Fintype n] (𝔪 : Modulus E)
+  (Ψ : (n → 𝔪.ResidueRing) → ℂ)
 
 open scoped Classical in
 /-- The lift of any function Ψ on (O_E/𝔪)^n to finite adelic vectors is Schwartz–Bruhat on the
 places dividing 𝔪: it depends only on the components at these places, it is locally constant, and
 those components stay in a compact set on its support. -/
-instance isSchwartzBruhat_liftFn : IsSchwartzBruhat 𝔪.places (𝔪.liftFn Ψ) where
+@[instance]
+theorem isSchwartzBruhat_liftFn : IsSchwartzBruhat 𝔪.places (𝔪.liftFn Ψ) where
   idem_smul := by simp [← mul_assoc, idem_mul_self, mem_Ô, liftFn_apply]
   locally_constant := by
     -- `Ψ` is a combination of point masses, and these lift to coset functions.
@@ -539,6 +542,11 @@ instance isSchwartzBruhat_liftFn : IsSchwartzBruhat 𝔪.places (𝔪.liftFn Ψ)
     refine ⟨C, hC_compact, fun x hx ↦ hC_mem x ?_⟩
     obtain ⟨hx_int, -⟩ := by simpa [liftFn_apply] using hx
     simp [mem_integralBox, hx_int]
+
+end
+
+variable {E : Type _} [Field E] [CMType E] {n : Type _} [Fintype n] [DecidableEq n] (𝔪 : Modulus E)
+  (Ψ : (n → 𝔪.ResidueRing) → ℂ) (x : Ô E) [WeilData E]
 
 /-- For a modulus `𝔪` (a nonzero ideal of O_E prime to its conjugate), `𝔪.liftFn Ψ` reads a function
 `Ψ` of vectors modulo `𝔪` on finite adelic vectors `x`: it keeps the components of `x` at the primes
