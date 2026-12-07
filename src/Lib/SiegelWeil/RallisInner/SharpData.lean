@@ -387,6 +387,37 @@ lemma IsSharp.partialIntegral_eq (hF : IsSharp b S₀ F J c) [b.HasWeight γ' ψ
   simp_rw [hF.indicator_weilMatrixCoeff_mul_petersson γ v hJ y' u]
   rw [Measure.volume_eq_prod, ← hF.integral_ite_eq_mass, mul_comm, ← integral_prod_mul]
 
+/-- The integrand `g ↦ weilMatrixCoeff b φ φ g * S.petersson y' (rightRegular ℂ (G E s) ℂ g y)`
+of the Rallis inner product formula. -/
+private noncomputable abbrev matrixCoeffPetersson (b : AutChar E) (φ : 𝒮 (S.hom T))
+    (y' y : G E s → ℂ) (g : G E s) : ℂ :=
+  weilMatrixCoeff b φ φ g * S.petersson y' (rightRegular ℂ (G E s) ℂ g y)
+
+/-- Pairing `φ = integrated (S.hom T) v F` with the dual datum of `R \ S₀` in the inner product
+formula shows that `partialIntegral (R \ S₀) (matrixCoeffPetersson b φ y' y) = 0` whenever the
+theta lift of `y` by `φ` vanishes. -/
+private lemma partialIntegral_sdiff_eq_zero_of_lift_eq_zero (hF : IsSharp b S₀ F J c)
+    (v : PairFock E s t) (hy : y ∈ S.rapidFunctions) (h_rank : 2 * card n < card m)
+    (h_lift : lift (pairThetaKer S T a b) (integrated (S.hom T) v F) y = 0)
+    {y' : G E s → ℂ} (hy' : y' ∈ S.rapidFunctions) (R : Finset (FinPlace E)) :
+    partialIntegral ((R : Set (FinPlace E)) \ S₀)
+      (matrixCoeffPetersson b (integrated (S.hom T) v F) y' y) = 0 := by
+  classical
+  set φ : 𝒮 (S.hom T) := integrated (S.hom T) v F
+  obtain ⟨f', hf'⟩ : ∃ f' : 𝒮 (S.hom T), ∀ g : G E s, weilMatrixCoeff b φ f' g =
+      if g.2 ∈ localLevel n ((R : Set (FinPlace E)) \ S₀) then weilMatrixCoeff b φ φ g else 0 :=
+    exists_dualDatum b h_rank.le (hF.vacuum_off _ v disjoint_sdiff_right)
+      R.finite_toSet.sdiff
+  obtain ⟨-, h_eq⟩ := inner_product_formula h_rank a b (hF.clean v) hy hy' f'
+  have h_vanish : ∫ g, weilMatrixCoeff b φ f' g * S.petersson y' (rightRegular ℂ (G E s) ℂ g y) =
+      0 := by
+    simpa [φ, h_lift, petersson, measureReal_univ_ne_zero] using h_eq.symm
+  have h_meas : MeasurableSet {g : G E s | g.2 ∈ localLevel n ((R : Set (FinPlace E)) \ S₀)} :=
+    ((isOpen_coe_localLevel _).preimage continuous_snd).measurableSet
+  rw [partialIntegral, ← integral_indicator h_meas]
+  simpa only [matrixCoeffPetersson, hf', Set.indicator_apply, Set.mem_ofPred_eq, ite_zero_mul]
+    using h_vanish
+
 /-- Let `card m > 2 * card n`, `F` sharp for `J` off `S₀`, `y` rapidly decreasing, automorphic and
 fixed by `J`, with zero theta lift by `v ⊗ F`. For every rapidly decreasing automorphic `y'`, the
 integral over the real points `x` of `⟨v, Ω(x) v⟩ ⟨y', R(x) y⟩` is zero, where
@@ -404,22 +435,10 @@ lemma integral_eq_zero_of_lift_eq_zero (hF : IsSharp b S₀ F J c) [b.HasWeight 
   -- By the inner product formula with the dual datum of `R \ S₀`, the integral over the points
   -- integral at `R \ S₀` vanishes for every finite `R`; let `R` exhaust the places.
   set φ : 𝒮 (S.hom T) := integrated (S.hom T) v F
-  let Φ (g : G E s) : ℂ := weilMatrixCoeff b φ φ g * S.petersson y' (rightRegular ℂ (G E s) ℂ g y)
-  have h_formula (f' : 𝒮 (S.hom T)) := inner_product_formula h_rank a b (hF.clean v) hy hy' f'
-  obtain ⟨h_int, -⟩ := h_formula φ
-  have h_zero (R : Finset (FinPlace E)) : partialIntegral ((R : Set (FinPlace E)) \ S₀) Φ = 0 := by
-    obtain ⟨f', hf'⟩ : ∃ f' : 𝒮 (S.hom T), ∀ g : G E s, weilMatrixCoeff b φ f' g =
-        if g.2 ∈ localLevel n ((R : Set (FinPlace E)) \ S₀) then weilMatrixCoeff b φ φ g else 0 :=
-      exists_dualDatum b h_rank.le (hF.vacuum_off _ v disjoint_sdiff_right)
-      R.finite_toSet.sdiff
-    obtain ⟨-, h_eq⟩ := h_formula f'
-    have h_vanish : ∫ g, weilMatrixCoeff b φ f' g * S.petersson y' (rightRegular ℂ (G E s) ℂ g y) =
-        0 := by
-      simpa [φ, h_lift, petersson, measureReal_univ_ne_zero] using h_eq.symm
-    have h_meas : MeasurableSet {g : G E s | g.2 ∈ localLevel n ((R : Set (FinPlace E)) \ S₀)} :=
-      ((isOpen_coe_localLevel _).preimage continuous_snd).measurableSet
-    rw [partialIntegral, ← integral_indicator h_meas]
-    simpa only [Φ, hf', Set.indicator_apply, Set.mem_ofPred_eq, ite_zero_mul] using h_vanish
+  let Φ : G E s → ℂ := matrixCoeffPetersson b φ y' y
+  obtain ⟨h_int, -⟩ := inner_product_formula h_rank a b (hF.clean v) hy hy' φ
+  have h_zero (R : Finset (FinPlace E)) : partialIntegral ((R : Set (FinPlace E)) \ S₀) Φ = 0 :=
+    partialIntegral_sdiff_eq_zero_of_lift_eq_zero hF v hy h_rank h_lift hy' R
   have h_lim : partialIntegral S₀ᶜ Φ = 0 :=
     tendsto_nhds_unique (tendsto_partialIntegral S₀ h_int) (by simp [h_zero])
   have h_sharp := hF.partialIntegral_eq γ v hJ y' 1

@@ -103,8 +103,8 @@ lemma modKernelStdSpace_embFin_mul {a b : AutChar E} {e e' : InfinitePlace E →
   let T : Space E N 1 := stdSpace E N
   let x : GInf E (1 : L → ℤˣ) := (S.ratEmbed γ⁻¹).1
   let y : GInf E (1 : N → ℤˣ) := (T.ratEmbed γ'⁻¹).1
-  have hx : S.ratEmbed γ⁻¹ * (1, S.embFin γ * g) = (x, g) := by ext1 <;> simp [x, embFin]
-  have hy : T.ratEmbed γ'⁻¹ * (1, T.embFin γ' * h) = (y, h) := by ext1 <;> simp [y, embFin]
+  have hx : S.ratEmbed γ⁻¹ * (1, S.embFin γ * g) = (x, g) := S.ratEmbed_inv_mul_embFin γ g
+  have hy : T.ratEmbed γ'⁻¹ * (1, T.embFin γ' * h) = (y, h) := T.ratEmbed_inv_mul_embFin γ' h
   have h_inv (f : 𝒮 (S.hom T)) : pairTheta S T a b f ((x, g), y, h) =
       pairTheta S T a b f ((1, S.embFin γ * g), 1, T.embFin γ' * h) := by
     rw [← hx, ← hy]
