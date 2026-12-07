@@ -475,6 +475,8 @@ lemma lCoord_mul_lAdelic : D.lCoord * D.lAdelic = 1 :=
 lemma lCoord_mul_iAdelic : D.lCoord * D.iAdelic = 0 :=
   D.symm.kCoord_mul_iAdelic
 
+/-- Orthogonality of the `V₀`-coordinate projection `D.iCoord` against the isotropic
+frame `D.kAdelic`, part of the duality relations for the Witt decomposition. -/
 lemma iCoord_mul_kAdelic : D.iCoord * D.kAdelic = 0 := by
   simpa [iCoord, kAdelic, iAdelic, ratMap, Matrix.mul_assoc, D.gram_ik] using
     congrArg (fun M ↦ stdForm E s₀ * (V₀.x.valᴴ * M)) (V.gram_at_point_eq_map D.i D.k)
@@ -482,6 +484,8 @@ lemma iCoord_mul_kAdelic : D.iCoord * D.kAdelic = 0 := by
 lemma iCoord_mul_lAdelic : D.iCoord * D.lAdelic = 0 :=
   D.symm.iCoord_mul_kAdelic
 
+/-- Normalization of the `V₀`-coordinate projection `D.iCoord` on the `V₀`-embedding
+`D.iAdelic`, completing the Witt-decomposition duality relations. -/
 lemma iCoord_mul_iAdelic : D.iCoord * D.iAdelic = 1 := by
   have h := V.gram_at_point_eq_map D.i D.i
   rw [D.gram_ii] at h
