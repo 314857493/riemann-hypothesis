@@ -142,6 +142,8 @@ lemma mem_idelesUnitOff :
     a ∈ idelesUnitOff S ↔ ∀ v : FinPlace K, v ∉ S → Valued.v (a.val v) = 1 := by
   simp [idelesUnitOff, ← val_inj, ideleAt]
 
+/-- Monotonicity of `idelesUnitOff` in the excluded finite-place set, used in
+`ExistenceTheorem.lean`, `SelmerRelations.lean`, and `AuxiliaryPrimes.lean`. -/
 lemma idelesUnitOff_mono {T : Set (FinPlace K)} (h_sub : S ⊆ T) :
     idelesUnitOff S ≤ idelesUnitOff T :=
   biInf_mono fun _ hv ↦ Set.notMem_subset h_sub hv
