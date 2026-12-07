@@ -398,6 +398,40 @@ private lemma bijective_map_fromPreimage_or_exists_isIdempotentElem {U : Ideal R
     by_contra h_not
     exact h_no_split ⟨e, he, not_or.mp h_not⟩
 
+/-- The canonical cocone over a set `c` of ideals with vertex `sSup c`. -/
+private def sSupCocone (c : Set (Ideal R)) :
+    Limits.Cocone (Subtype.mono_coe fun a : Ideal R ↦ a ∈ c).functor :=
+  ⟨sSup c, { app a := homOfLE (le_sSup a.property) }⟩
+
+/-- For a zero-locus family `U`, a map `p : Z ⟶ Y` from a functor `Z` with continuous cohomology,
+and a nonempty directed set `c` of ideals, the cohomology of the preimages `p⁻¹(U a)` has the
+cohomology of `p⁻¹(U (sSup c))` as its filtered colimit along `sSupCocone c`. -/
+private lemma IsZeroLocusFamily.isFilteredColimit_antitoneFamily_preimage
+    {U : Ideal R → Subfunctor Y} (hU : IsZeroLocusFamily U) {Z : PointFunctor}
+    (hZ : IsCohomContinuous Λ Z) (p : Z ⟶ Y) (n : ℕ) {c : Set (Ideal R)} [IsDirectedOrder c]
+    [Nonempty c] :
+    IsFilteredColimit
+      ((TestCohomology.antitoneFamily (hU.antitone_preimage p) Λ n).mapCocone (sSupCocone c)) := by
+  refine hZ.isFilteredColimit_antitoneFamily (hU.antitone_preimage p)
+    (fun a ↦ (hU.isRelAffine a).preimage p) fun {A z} hz ↦ ?_
+  simpa [sSupCocone, hU.mem_sSup_iff] using hz
+
+/-- Pull-back along `u : X ⟶ Y` on the cohomology of a zero-locus family `U` is natural with
+respect to restriction along inclusions of ideals `a ≤ b`. -/
+private lemma map_fromPreimage_natural {U : Ideal R → Subfunctor Y} (hU : IsZeroLocusFamily U)
+    (u : X ⟶ Y) (n : ℕ) {a b : Ideal R} (hab : a ≤ b)
+    (x : H (freeAb.obj (testIncl ⋙ (U a).toFunctor)) (locConstCoeff Λ) n) :
+    TestCohomology.map Λ (homOfLe (hU.antitone_preimage u hab)) n
+        (TestCohomology.map Λ (fromPreimage (U a) u) n x) =
+      TestCohomology.map Λ (fromPreimage (U b) u) n
+        (TestCohomology.map Λ (homOfLe (hU.antitone hab)) n x) :=
+  -- both sides are the pull-back along the composite `u⁻¹(U b) → U a`
+  calc _ = TestCohomology.map Λ
+        (homOfLe (hU.antitone_preimage u hab) ≫ fromPreimage (U a) u) n x :=
+      (TestCohomology.map_comp ..).symm
+    _ = TestCohomology.map Λ (fromPreimage (U b) u ≫ homOfLe (hU.antitone hab)) n x := rfl
+    _ = _ := TestCohomology.map_comp ..
+
 /-- Local-to-global principle. Let `X`, `Y` have continuous cohomology with coefficients `Λ`
 (`IsCohomContinuous`), and let the `U a ⊆ Y`, `a` an ideal of `R`, be zero loci
 (`IsZeroLocusFamily`). Assume that for every idempotent `e`, `U (e) ⊔ U (1 - e)` is dense for
@@ -426,26 +460,15 @@ lemma IsTestCohomEquiv.of_connected (hX : IsCohomContinuous Λ X)
   let π (a : Ideal R) : G.obj a →+ K.obj a := TestCohomology.map Λ (fromPreimage (U a) u) n
   change Bijective (π ⊥)
   have h_nat {a b : Ideal R} (f : a ⟶ b) (x : G.obj a) : K.map f (π a x) = π b (G.map f x) :=
-    -- both sides are the pull-back along the composite `u⁻¹(U b) → U a`
-    calc K.map f (π a x)
-      _ = TestCohomology.map Λ
-            (homOfLe (hU.antitone_preimage u f.le) ≫ fromPreimage (U a) u) n x :=
-        (TestCohomology.map_comp ..).symm
-      _ = TestCohomology.map Λ (fromPreimage (U b) u ≫ homOfLe (hU.antitone f.le)) n x := rfl
-      _ = π b (G.map f x) := TestCohomology.map_comp ..
+    map_fromPreimage_natural hU u n f.le x
   -- For directed `c`, the vertex is `sSup c`: `U (sSup c)` contains the intersection of the
   -- `U a`, so continuity makes the cohomology over it the colimit.
-  have h_colim : ∀ {c : Set (Ideal R)} [IsDirectedOrder c] [Nonempty c],
+  have h_colim {c : Set (Ideal R)} [IsDirectedOrder c] [Nonempty c] :
       ∃ t : Limits.Cocone (Subtype.mono_coe fun a : Ideal R ↦ a ∈ c).functor,
-        IsFilteredColimit (G.mapCocone t) ∧ IsFilteredColimit (K.mapCocone t) := by
-    intro c _ _
-    have h_inter {A : CommRingCat} {y : Y.obj A} (hy : ∀ j : c, y ∈ (U j).obj A) :
-        y ∈ (U (sSup c)).obj A := by
-      simpa [hU.mem_sSup_iff] using hy
-    exact ⟨⟨sSup c, { app a := homOfLE (le_sSup a.property) }⟩,
-      hY.isFilteredColimit_antitoneFamily hU.antitone hU.isRelAffine h_inter,
-      hX.isFilteredColimit_antitoneFamily (hU.antitone_preimage u)
-        (fun a ↦ (hU.isRelAffine a).preimage u) h_inter⟩
+        IsFilteredColimit (G.mapCocone t) ∧ IsFilteredColimit (K.mapCocone t) :=
+    ⟨sSupCocone c,
+      hU.isFilteredColimit_antitoneFamily_preimage hY (𝟙 Y) n,
+      hU.isFilteredColimit_antitoneFamily_preimage hX u n⟩
   constructor
   · refine injective_of_isFilteredColimit_of_map_eq_zero h_nat h_colim (fun a x hx h_later ↦ ?_) ⊥
     obtain h_bij | ⟨e, he_idem, he_notMem, he'_notMem⟩ :=

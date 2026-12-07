@@ -96,16 +96,12 @@ end ShiftByT
 of unity: `c₀ ^ 4 = 1`. Here `T_t` is the twisted translation of degree `1` by `t`, so
 `c₀ = exp(−π |t|² / (2A)) σ(t)`, where `A` is the area of `Λ`. -/
 lemma twistedTranslate_t_sigma_zero_pow_four : C.twistedTranslate 1 C.t C.σ 0 ^ 4 = 1 := by
-  -- Compare the translation formulas at z = t / 2, where θ(z) is nonzero.
+  -- Compare the translation formulas at z = −t / 2, so z and z + t are opposite points.
   set c₀ : ℂ := C.twistedTranslate 1 C.t C.σ 0
-  let z : ℂ := C.t / 2
-  have hz : z ∉ C.Λ := fun h ↦ C.t_notMem (by simpa only [z, add_halves] using add_mem h h)
-  have hzt : z + C.t ∉ C.Λ := fun h ↦ C.t_notMem <| by
-    have ht : C.t = z + C.t + (z + C.t) - (C.t + C.t) := by
-      simp only [z]
-      ring
-    rw [ht]
-    exact sub_mem (add_mem h h) C.two_t_mem
+  let z : ℂ := -(C.t / 2)
+  have hhalf : C.t / 2 ∉ C.Λ := fun h ↦ C.t_notMem (by simpa only [add_halves] using add_mem h h)
+  have hz : z ∉ C.Λ := by simpa only [z, neg_mem_iff] using hhalf
+  have hzt : z + C.t ∉ C.Λ := by simpa only [z, neg_add_eq_sub, sub_half] using hhalf
   have hztt : z + C.t + C.t ∉ C.Λ := by rwa [add_assoc, add_mem_cancel_right C.two_t_mem]
   set e : ℂ := exp (C.hermitianForm C.t z + C.hermitianForm C.t C.t / 2)
   have hσ : C.σ (z + C.t) = e * (c₀ * C.θ z) := C.sigma_add_t z
