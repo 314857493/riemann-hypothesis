@@ -553,6 +553,8 @@ lemma commute_upOperator {T : Module.End ℂ π}
     (hT : ∀ g : GL (n ⊕ Unit) (LocProd P), Commute T (π.ρ g)) : Commute T (upOperator π) :=
   (hT _).mul_right (Commute.sum_right _ _ _ fun _ _ ↦ (hT _).smul_right _)
 
+/-- Centrality of integral unit scalars with `upOperator π` (via `commute_upOperator`),
+used in `upOperator_mem_ramified` to show `Up` preserves ramified vectors. -/
 lemma scalar_commute_upOperator (x : (O (F := LocProd P))ˣ) :
     Commute (π.ρ (inclGL (scalar (n ⊕ Unit) x))) (upOperator π) :=
   commute_upOperator fun g ↦ by
