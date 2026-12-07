@@ -40,6 +40,61 @@ open scoped NNReal ENNReal NNRat
 
 variable {ℓ : ℕ} [ThePrime ℓ]
 
+/-- As a real number, the prime `ℓ` is greater than `1`. -/
+private lemma one_lt_prime_cast (ℓ : ℕ) [ThePrime ℓ] : (1 : ℝ) < (ℓ : ℝ) :=
+  Nat.one_lt_cast.mpr (Fact.out : ℓ.Prime).one_lt
+
+/-- The additive valuation on `PadicAlgCl ℓ` induced by the norm with base `ℓ`. -/
+private abbrev normAddVal (ℓ : ℕ) [ThePrime ℓ] : AddValuation (PadicAlgCl ℓ) (WithTop ℝ) :=
+  AddValuation.ofNorm (R := PadicAlgCl ℓ) (ℓ : ℝ) (one_lt_prime_cast ℓ)
+
+/-- `intQpBar ℓ` agrees with the valuation subring of `normAddVal ℓ`. -/
+private def intQpBarEquivValuationSubring (ℓ : ℕ) [ThePrime ℓ] :
+    intQpBar ℓ ≃+* (normAddVal ℓ).toValuation.valuationSubring :=
+  have hmem : ∀ z : PadicAlgCl ℓ,
+      z ∈ (normAddVal ℓ).toValuation.valuationSubring ↔ ‖z‖ ≤ 1 := fun z ↦ by
+    rw [(normAddVal ℓ).mem_toValuation_valuationSubring_iff, ← WithTop.coe_zero,
+      AddValuation.coe_le_ofNorm_iff (one_lt_prime_cast ℓ), neg_zero, Real.rpow_zero]
+  { toFun := fun z ↦ ⟨z.val, (hmem z.val).2 z.prop⟩
+    invFun := fun z ↦ ⟨z.val, (hmem z.val).1 z.prop⟩
+    left_inv := fun _ ↦ rfl
+    right_inv := fun _ ↦ rfl
+    map_mul' := fun _ _ ↦ rfl
+    map_add' := fun _ _ ↦ rfl }
+
+/-- The order-preserving additive map `ℝ≥0∞ →+ WithTop ℝ` sending `⊤` to `⊤` and finite values to
+their real coercions. -/
+private def ennrealToWithTop : ℝ≥0∞ →+ WithTop ℝ where
+  toFun a := if a = ⊤ then ⊤ else (a.toReal : ℝ)
+  map_zero' := by simp
+  map_add' a b := by
+    cases a with
+    | top => simp
+    | coe a =>
+      cases b with
+      | top => simp
+      | coe b => simp [← ENNReal.coe_add, ← WithTop.coe_add]
+
+/-- `ennrealToWithTop` preserves and reflects the order: `ennrealToWithTop a ≤ ennrealToWithTop b`
+if and only if `a ≤ b`. -/
+private lemma ennrealToWithTop_le_iff {a b : ℝ≥0∞} :
+    ennrealToWithTop a ≤ ennrealToWithTop b ↔ a ≤ b := by
+  cases a with
+  | top => cases b <;> simp [ennrealToWithTop]
+  | coe a => cases b <;> simp [ennrealToWithTop]
+
+/-- On elements of `PadicAlgCl ℓ` with `‖z‖ ≤ 1`, `normAddVal ℓ z` agrees with
+`ennrealToWithTop (ellVal z)`. -/
+private lemma normAddVal_eq_ennrealToWithTop_ellVal {z : PadicAlgCl ℓ} (hz : ‖z‖ ≤ 1) :
+    normAddVal ℓ z = ennrealToWithTop (ellVal z) := by
+  by_cases h0 : ‖z‖ = 0
+  · simp [normAddVal, ellVal, h0, ennrealToWithTop,
+      (AddValuation.ofNorm_eq_top_iff (one_lt_prime_cast ℓ)).2 h0]
+  · have hnn : 0 ≤ -Real.logb ℓ ‖z‖ :=
+      neg_nonneg.2 (Real.logb_nonpos (one_lt_prime_cast ℓ) (norm_nonneg z) hz)
+    rw [AddValuation.ofNorm_of_norm_ne_zero (one_lt_prime_cast ℓ) h0]
+    simp [ellVal, ennrealToWithTop, h0, ENNReal.toReal_ofReal hnn]
+
 /-- Let a natural number s₀, a rational ρ > 0, β ≥ 0 and ε > 0 be given. There is an h₀
 with the following property. Let P i be finitely many polynomials over ℤ̄_ℓ = intQpBar ℓ in one
 set of at most s₀ variables, and x i points whose coordinates have valuation at least ρ, with
@@ -57,46 +112,16 @@ theorem exists_rootsOfUnity_ellVal_eval_le_add (s₀ : ℕ) {ρ : ℚ≥0} (hρ 
         (∀ j : σ, ellVal (ζ j - 1).val ≤ (ρ : ℝ≥0)) ∧
         ∀ i : ι, ellVal (MvPolynomial.eval (fun j : σ ↦ ζ j - 1) (P i)).val ≤
           ellVal (MvPolynomial.eval (x i) (P i)).val + ε := by
-  have hℓ : (1 : ℝ) < (ℓ : ℝ) := Nat.one_lt_cast.mpr (Fact.out : ℓ.Prime).one_lt
-  let V := AddValuation.ofNorm (R := PadicAlgCl ℓ) (ℓ : ℝ) hℓ
-  have hmem : ∀ z : PadicAlgCl ℓ, z ∈ V.toValuation.valuationSubring ↔ ‖z‖ ≤ 1 := fun z ↦ by
-    rw [V.mem_toValuation_valuationSubring_iff, ← WithTop.coe_zero,
-      AddValuation.coe_le_ofNorm_iff hℓ, neg_zero, Real.rpow_zero]
-  let e : intQpBar ℓ ≃+* V.toValuation.valuationSubring :=
-    { toFun := fun z ↦ ⟨z.val, (hmem z.val).2 z.prop⟩
-      invFun := fun z ↦ ⟨z.val, (hmem z.val).1 z.prop⟩
-      left_inv := fun _ ↦ rfl
-      right_inv := fun _ ↦ rfl
-      map_mul' := fun _ _ ↦ rfl
-      map_add' := fun _ _ ↦ rfl }
-  let toW : ℝ≥0∞ →+ WithTop ℝ :=
-    { toFun := fun a ↦ if a = ⊤ then ⊤ else (a.toReal : ℝ)
-      map_zero' := by simp
-      map_add' := fun a b ↦ by
-        cases a with
-        | top => simp
-        | coe a =>
-          cases b with
-          | top => simp
-          | coe b => simp [← ENNReal.coe_add, ← WithTop.coe_add] }
-  have htoW_coe : ∀ r : ℝ≥0, toW (r : ℝ≥0∞) = (r : ℝ) := fun r ↦ by simp [toW]
-  have htoW_rat : toW ((ρ : ℝ≥0) : ℝ≥0∞) = (ρ : ℝ) := by rw [htoW_coe]; norm_cast
-  have htoW_le : ∀ {a b : ℝ≥0∞}, toW a ≤ toW b ↔ a ≤ b := fun {a b} ↦ by
-    cases a with
-    | top => cases b <;> simp [toW]
-    | coe a => cases b <;> simp [toW]
-  have hV_eq : ∀ {z : PadicAlgCl ℓ}, ‖z‖ ≤ 1 → V z = toW (ellVal z) := fun {z} hz ↦ by
-    by_cases h0 : ‖z‖ = 0
-    · simp [V, ellVal, h0, toW, (AddValuation.ofNorm_eq_top_iff hℓ).2 h0]
-    · have hnn : 0 ≤ -Real.logb ℓ ‖z‖ :=
-        neg_nonneg.2 (Real.logb_nonpos hℓ (norm_nonneg z) hz)
-      rw [AddValuation.ofNorm_of_norm_ne_zero hℓ h0]
-      simp [ellVal, toW, h0, ENNReal.toReal_ofReal hnn]
+  let e : intQpBar ℓ ≃+* (normAddVal ℓ).toValuation.valuationSubring :=
+    intQpBarEquivValuationSubring ℓ
+  have htoW_coe (r : ℝ≥0) : ennrealToWithTop (r : ℝ≥0∞) = (r : ℝ) := by simp [ennrealToWithTop]
+  have htoW_rat : ennrealToWithTop ((ρ : ℝ≥0) : ℝ≥0∞) = (ρ : ℝ) := by
+    rw [htoW_coe]; norm_cast
   obtain ⟨h₀, hmain⟩ := TauCeti.exists_rootsOfUnity_ofNorm_eval_le_add (p := ℓ) s₀ hρ β hε
   refine ⟨h₀, fun σ ι _ _ P x hσ hx hP ↦ ?_⟩
-  have heval : ∀ (i : ι) (y : σ → intQpBar ℓ),
+  have heval (i : ι) (y : σ → intQpBar ℓ) :
       (MvPolynomial.eval (fun j ↦ e (y j)) (MvPolynomial.map e.toRingHom (P i)) : PadicAlgCl ℓ) =
-        (MvPolynomial.eval y (P i) : PadicAlgCl ℓ) := fun i y ↦ by
+        (MvPolynomial.eval y (P i) : PadicAlgCl ℓ) := by
     have h1 : MvPolynomial.eval (fun j ↦ e (y j)) (MvPolynomial.map e.toRingHom (P i)) =
         e (MvPolynomial.eval y (P i)) := by
       rw [MvPolynomial.eval_map]
@@ -105,28 +130,33 @@ theorem exists_rootsOfUnity_ellVal_eval_le_add (s₀ : ℕ) {ρ : ℚ≥0} (hρ 
   obtain ⟨ζ', hpow', hval', heach'⟩ := hmain σ ι
     (fun i ↦ MvPolynomial.map e.toRingHom (P i)) (fun i j ↦ e (x i j)) hσ
     (fun i j ↦ by
-      change ((ρ : ℝ) : WithTop ℝ) ≤ V (x i j).val
-      rw [hV_eq (x i j).prop, ← htoW_rat]
-      exact htoW_le.2 (hx i j))
+      change ((ρ : ℝ) : WithTop ℝ) ≤ normAddVal ℓ (x i j).val
+      rw [normAddVal_eq_ennrealToWithTop_ellVal (x i j).prop, ← htoW_rat]
+      exact ennrealToWithTop_le_iff.2 (hx i j))
     (by
-      calc ∑ i, V (MvPolynomial.eval (fun j ↦ e (x i j))
+      calc ∑ i, normAddVal ℓ (MvPolynomial.eval (fun j ↦ e (x i j))
               (MvPolynomial.map e.toRingHom (P i)) : PadicAlgCl ℓ)
-          = ∑ i, toW (ellVal (MvPolynomial.eval (x i) (P i)).val) :=
-            Finset.sum_congr rfl fun i _ ↦ by rw [heval, hV_eq (MvPolynomial.eval (x i) (P i)).prop]
-        _ = toW (∑ i, ellVal (MvPolynomial.eval (x i) (P i)).val) := (map_sum toW _ _).symm
-        _ ≤ toW (β : ℝ≥0∞) := htoW_le.2 hP
+          = ∑ i, ennrealToWithTop (ellVal (MvPolynomial.eval (x i) (P i)).val) :=
+            Finset.sum_congr rfl fun i _ ↦ by
+              rw [heval, normAddVal_eq_ennrealToWithTop_ellVal (MvPolynomial.eval (x i) (P i)).prop]
+        _ = ennrealToWithTop (∑ i, ellVal (MvPolynomial.eval (x i) (P i)).val) :=
+            (map_sum ennrealToWithTop _ _).symm
+        _ ≤ ennrealToWithTop (β : ℝ≥0∞) := ennrealToWithTop_le_iff.2 hP
         _ = (β : ℝ) := htoW_coe β)
   refine ⟨fun j ↦ e.symm (ζ' j), fun j ↦ ?_, fun j ↦ ?_, fun i ↦ ?_⟩
   · exact e.injective (by simp [hpow' j])
-  · have hval : V (e.symm (ζ' j) - 1).val ≤ (ρ : ℝ) := hval' j
-    rw [hV_eq (e.symm (ζ' j) - 1).prop, ← htoW_rat] at hval
-    exact htoW_le.1 hval
+  · have hval : normAddVal ℓ (e.symm (ζ' j) - 1).val ≤ (ρ : ℝ) := hval' j
+    rw [normAddVal_eq_ennrealToWithTop_ellVal (e.symm (ζ' j) - 1).prop, ← htoW_rat] at hval
+    exact ennrealToWithTop_le_iff.1 hval
   · have hstep := heach' i
     have h1 : (fun j ↦ ζ' j - 1) = fun j ↦ e (e.symm (ζ' j) - 1) := by
       ext j; simp
-    rw [h1, heval, heval, hV_eq (MvPolynomial.eval (fun j ↦ e.symm (ζ' j) - 1) (P i)).prop,
-      hV_eq (MvPolynomial.eval (x i) (P i)).prop, ← htoW_coe ε, ← map_add toW] at hstep
-    exact htoW_le.1 hstep
+    rw [h1, heval, heval,
+      normAddVal_eq_ennrealToWithTop_ellVal (MvPolynomial.eval (fun j ↦ e.symm (ζ' j) - 1)
+        (P i)).prop,
+      normAddVal_eq_ennrealToWithTop_ellVal (MvPolynomial.eval (x i) (P i)).prop,
+      ← htoW_coe ε, ← map_add ennrealToWithTop] at hstep
+    exact ennrealToWithTop_le_iff.1 hstep
 
 end New.Selmer
 
