@@ -252,10 +252,8 @@ lemma tsum_discriminant_inv_le_of_out_eq [HasEnoughRootsOfUnity E 5040] {c : S.C
   let P : (𝔰.κ → 𝔸f E) →ₗ[Ô E] 𝔰.κ → 𝔸f E := (finAdeleMatrix H).mulVecLin.restrictScalars (Ô E)
   have hH : Hᴴ * H = 1 := by simpa [H,
     star_eq_conjTranspose] using mem_unitaryGroupOf_iff.1 η⁻¹.property
-  have h_inv : finAdeleMatrix Hᴴ * finAdeleMatrix H = 1 := by
-    simpa only [Matrix.map_mul, Matrix.map_one, map_zero, map_one] using congrArg finAdeleMatrix hH
   have hP : Function.Injective P :=
-    HasLeftInv.injective_mulVec (X := finAdeleMatrix H) ⟨_, h_inv⟩
+    Matrix.mulVec_injective_of_isUnit ((η⁻¹ : GL 𝔰.κ E).isUnit.map (algebraMap E (𝔸f E)).mapMatrix)
   have h_map (L : S.BoundedDiscSublattice r (S.classLatticeX₀ c)) :
       (IsLatticeOfRank r (L.val.map P) ∧ L.val.map P ≤ unimodularLattice u ∧
         discriminant r (L.val.map P) ≤ S.discriminantBound) ∧
