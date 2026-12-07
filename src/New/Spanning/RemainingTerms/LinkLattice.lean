@@ -399,7 +399,7 @@ private lemma IsOrthogonalLift.exists_quotientBasis_and_hasIntegralLifts
         (S.classCoord c * finAdeleMatrix u.toCols₁ * a.val) B q ∧
       IsPrimitiveMatrix (Ô E) (classOf c q u.toCols₂ * e.val) ∧
       HasIntegralLifts c γ (finAdeleMatrix v * e.val) := by
-  obtain ⟨r, y, ⟨l, hl⟩, hy_orth, h_card⟩ : ∃ (r : ℕ) (y : Matrix 𝔰.BesselIndex (Fin r) E),
+  obtain ⟨r, y, hy, hy_orth, h_card⟩ : ∃ (r : ℕ) (y : Matrix 𝔰.BesselIndex (Fin r) E),
       HasLeftInv (fromCols u.toCols₁ y) ∧ u.toCols₁ᴴ * S.ratGram * fromCols u.toCols₁ y = 0 ∧
         card 𝔰.BesselIndex = card (IndexNotBelow j ⊕ Fin r) + card (IndexNotBelow j) :=
     hu.exists_basis_orthogonal
@@ -407,9 +407,8 @@ private lemma IsOrthogonalLift.exists_quotientBasis_and_hasIntegralLifts
     S.classCoord c * finAdeleMatrix u.toCols₁
   let y' : Matrix 𝔰.BesselIndex (Fin r) (𝔸f E) := S.classCoord c * finAdeleMatrix y
   have hy_inv : HasLeftInv (fromCols ι₀ y') := by
-    refine ⟨finAdeleMatrix l * (classBasis c).val, ?_⟩
     rw [← mul_fromCols, ← fromCols_map]
-    simp [classCoord, ← Matrix.map_mul, hl, Matrix.mul_assoc]
+    exact HasLeftInv.mul ⟨_, (classBasis c).val_inv⟩ (hy.map (algebraMap E (𝔸f E)))
   have hy'_orth : ι₀ᴴ * (S.latticeMiddle (𝔸f E)).splitGram * fromCols ι₀ y' = 0 := by
     rw [← mul_fromCols, ← fromCols_map, classCoord_gram, hy_orth]
     simp
@@ -423,14 +422,10 @@ private lemma IsOrthogonalLift.exists_quotientBasis_and_hasIntegralLifts
         finAdeleMatrix (linkMatrix γ * u) * w' = finAdeleMatrix v :=
     hu.exists_mul_classOf_eq_and_linkMatrix_mul_eq hq
   have h_inv : HasLeftInv (classOf c q u.toCols₂) := by
-    obtain ⟨l', hl'⟩ := hv
-    have h_coord : finAdeleMatrix (linkMatrix γ) * (classBasis c).val *
-        (S.classCoord c * finAdeleMatrix u) = finAdeleMatrix (linkMatrix γ * u) := by
-      simp [classCoord, Matrix.mul_assoc]
-    refine ⟨finAdeleMatrix l' * (finAdeleMatrix (linkMatrix γ) * (classBasis c).val * B), ?_⟩
-    rw [Matrix.mul_assoc, Matrix.mul_assoc _ B, h_rep, ← Matrix.mul_assoc _ _ w', h_coord,
-      h_image, ← Matrix.map_mul, hl']
-    simp
+    apply HasLeftInv.of_mul (Y := finAdeleMatrix (linkMatrix γ) * (classBasis c).val * B)
+    rw [Matrix.mul_assoc, Matrix.mul_assoc, h_rep, ← Matrix.mul_assoc _ _ w']
+    simpa [classCoord, Matrix.mul_assoc, ← h_image, Matrix.map_mul] using
+      hv.map (algebraMap E (𝔸f E))
   obtain ⟨e, -, h_prim⟩ : ∃ e : GL τ (𝔸f E),
       preimageLattice (Ô E) (classOf c q u.toCols₂) = colLattice (Ô E) e.val ∧
         IsPrimitiveMatrix (Ô E) (classOf c q u.toCols₂ * e.val) :=
