@@ -886,12 +886,13 @@ lemma _root_.New.Period.mem_hodgeFil_of_mul_eq_hodgeMatrix {B : Matrix ι ι BdR
   refine sum_mem fun m _ ↦ hodgeFil_anti (hk m) ?_
   simp [mem_hodgeFil, ← map_inv, field, ← map_mul, hodgeMatrix]
 
+omit [Fintype ι] [DecidableEq ι] in
 /-- If all Frobenius twists of `B` have entries in `hodgeFil (-m)`, then `(E τ) ^ m B` lies over
 `BPlus`. -/
 lemma exists_map_eq_pow_smul (c : Chart) (B : Matrix ι ι Bmax) (m : ℕ)
     (hB : ∀ (n : ℕ) (i l : ι),
       algebraMap Bmax BdR (((.ofAdd n, 1) : FrobGal) • B i l) ∈ hodgeFil (-m)) :
-    ∃ C : Matrix ι ι BPlus, matrixIncl C = (c.E * tau) ^ m • B := by
+    ∃ C : Matrix ι ι BPlus, C.map (algebraMap BPlus Bmax) = (c.E * tau) ^ m • B := by
   choose C hC using
     fun i l ↦ pow_smul_mem_range_BPlus (B i l) m c.associated_E_mul_tau_mu.dvd' fun n ↦ hB n i l
   exact ⟨of C, ext hC⟩
