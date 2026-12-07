@@ -462,7 +462,7 @@ off-block-diagonal commutator bounds for `P = coordProj p`, then the principal m
 `p` equals `exp (tr (P logOneAdd X) + ‖[P, X]‖² / 4 + r)` with
 `‖r‖ ≤ 200000 ‖X‖ (‖[P, X]‖² + ‖[P, κ]‖²)`. -/
 private lemma exists_principalMinor_conj_eq_exp_of_compl (g : USign ε) {y : Matrix n n ℂ}
-    (hX_half : ‖(g : Matrix n n ℂ) - 1‖ ≤ 2⁻¹) (hX_four : 4 * ‖(g : Matrix n n ℂ) - 1‖ ≤ 2⁻¹)
+    (hX_four : 4 * ‖(g : Matrix n n ℂ) - 1‖ ≤ 2⁻¹)
     (hy_near : ‖y - 1‖ ≤ 4 * ‖(g : Matrix n n ℂ) - 1‖)
     (h_det : cexp (logOneAdd (y - 1)).trace = cexp (logOneAdd ((g : Matrix n n ℂ) - 1)).trace)
     (p : n → Prop) [DecidablePred p]
@@ -494,6 +494,7 @@ private lemma exists_principalMinor_conj_eq_exp_of_compl (g : USign ε) {y : Mat
       (1 + (1 - P) * (x - 1)).det = principalMinor x (¬p ·) := by
     simp [P, det_apply, sub_mul]
     grind
+  have hX_half : ‖X‖ ≤ 2⁻¹ := by linarith
   -- The complementary minor of `g`.
   obtain ⟨x, hx_eq, hx⟩ := exists_det_compress_eq_exp_logOneAdd (Y := -A) hP_compl hP_compl
     hX_half le_rfl (by simp) (by simp [A, mul_sub, sub_mul, mul_nonneg]) (norm_neg A).le (by simp)
@@ -552,7 +553,7 @@ lemma exists_principalMinor_eq_exp (hl : l.HasGap h) (g : USign ε)
       det_one_add_eq_exp_trace_logOneAdd hX_half]
   refine ⟨y, dsCoeff_eq_flenstedJensen_shift hl g (hg.trans (by norm_num)), fun p _ hp κ ↦ ?_⟩
   obtain ⟨hA_off_le, h_lie⟩ := norm_offDiag_le_and_norm_lie_sub_le (g : Matrix n n ℂ) hX_half p hp
-  exact exists_principalMinor_conj_eq_exp_of_compl g hX_half hX_four hy_near h_det p
+  exact exists_principalMinor_conj_eq_exp_of_compl g hX_four hy_near h_det p
     (principalMinor_one_sub_lowerMask_mul_mul hl X g _ (by tauto)) hA_off_le h_lie κ
 
 end New.DiscreteSeries

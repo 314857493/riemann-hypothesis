@@ -180,11 +180,12 @@ lemma enorm_psi_mul (x : A) (z : ℂ) : ‖P.ψ x * z‖ₑ = ‖z‖ₑ := by
 
 /-- Plancherel's inequality in the second of two variables: the partial Fourier transform multiplies
 square norms by at most (c / |ξ|)^(card ι), where c = `kernelBound` and |·| = `modulus`. -/
-lemma lintegral_lintegral_fourier_le [DecidableEq ι] {Y : Type} [MeasurableSpace Y] {μ : Measure Y}
+lemma lintegral_lintegral_fourier_le {Y : Type} [MeasurableSpace Y] {μ : Measure Y}
     [SFinite μ] (ξ : Aˣ) {g : Y × (ι → A) → ℂ} (hg_meas : Measurable g)
     (hg_int : Integrable g (μ.prod volume)) :
     ∫⁻ w' : ι → A, ∫⁻ y : Y, ‖∫ w : ι → A, P.ψ (ξ * star w' ⬝ᵥ w) * g (y, w)‖ₑ ^ 2 ∂μ ≤
       (P.kernelBound / P.modulus ξ) ^ card ι * ∫⁻ q : Y × (ι → A), ‖g q‖ₑ ^ 2 ∂μ.prod volume := by
+  classical
   have h_meas : Measurable fun q : (ι → A) × Y ↦
       ‖∫ w : ι → A, P.ψ (ξ * star q.1 ⬝ᵥ w) * g (q.2, w)‖ₑ ^ 2 :=
     (StronglyMeasurable.integral_prod_right
@@ -198,7 +199,7 @@ lemma lintegral_lintegral_fourier_le [DecidableEq ι] {Y : Type} [MeasurableSpac
 most M to V, and let f(y, w, z) vanish unless z lies in V. The partial Fourier transform in w of the
 integral of f over z has square norm at most (c / |ξ|)^(card ι) M times that of f. Here ψ is the
 character of the place, c = `kernelBound` and |·| = `modulus`. -/
-lemma lintegral_lintegral_fourier_integral_kernel_le [DecidableEq ι] {Y Z : Type}
+lemma lintegral_lintegral_fourier_integral_kernel_le {Y Z : Type}
     [MeasurableSpace Y] [MeasurableSpace Z] {μ : Measure Y} [SFinite μ]
     {ζ : Kernel (Y × (ι → A)) Z} [IsSFiniteKernel ζ] {V : Set Z} {M : ℝ≥0∞} (ξ : Aˣ)
     {f : (Y × (ι → A)) × Z → ℂ} (hf_meas : Measurable f)
@@ -209,6 +210,7 @@ lemma lintegral_lintegral_fourier_integral_kernel_le [DecidableEq ι] {Y Z : Typ
         ‖∫ w : ι → A, P.ψ (ξ * star w' ⬝ᵥ w) * ∫ z : Z, f ((y, w), z) ∂ζ (y, w)‖ₑ ^ 2 ∂μ ≤
       (P.kernelBound / P.modulus ξ) ^ card ι *
         (M * ∫⁻ p : (Y × (ι → A)) × Z, ‖f p‖ₑ ^ 2 ∂(μ.prod volume) ⊗ₘ ζ) := by
+  classical
   grw [lintegral_lintegral_fourier_le ξ
       hf_meas.stronglyMeasurable.integral_kernel_prod_right'.measurable
       (integrable_integral_kernel hf_meas hf_int),
