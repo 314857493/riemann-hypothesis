@@ -108,7 +108,7 @@ private lemma eq_coboundary_on_decompGroup_of_notMem
   exact Z1.eq_zero_on_decompGroup z hA h_frob hz_inertia hφ g hg
 
 /-- The local cocycles in `L v` on the decomposition group of `A v`. -/
-private noncomputable abbrev localZ1
+noncomputable abbrev localZ1
     (L : ∀ v : FinPlace K, Submodule R (decompGroup Gal(Ω/K) (A v) → M))
     (v : FinPlace K) : Submodule R (decompGroup Gal(Ω/K) (A v) → M) :=
   L v ⊓ Z1 (M.restrictTo (decompGroup Gal(Ω/K) (A v))).ρ
@@ -195,7 +195,7 @@ theorem card_mul_pow_le (hu : ∀ g ∈ inertiaAbove (S : Set (FinPlace K))ᶜ, 
     (hk : M.HasFewCocycles (PlaceAboveLevel N) I k) (hT : ∀ v ∈ S, ↑N ∈ v.asIdeal) :
     Nat.card (selmerZ1 M S A L (range s.v)) * Nat.card M ^ (#S + card (InfinitePlace K)) ≤
       Nat.card M ^ k *
-        ∏ v ∈ S, Nat.card ↥(L v ⊓ Z1 (M.restrictTo (decompGroup Gal(Ω/K) (A v))).ρ) := by
+        ∏ v ∈ S, Nat.card (localZ1 L v) := by
   -- Let `T` be the primes dividing `N`. A Selmer cocycle `y` with a vector `a w` for each place `w`
   -- in `T` or at infinity is sent by `F` to local data of `y - coboundaryMap M.ρ (a v)`, `v ∈ T`.
   -- The kernel of `F` embeds in the trivialised cocycles, and the quotient by it in the target of
@@ -493,7 +493,7 @@ lemma card_relations_ge {m : ℕ} [NeZero m] [Finite M]
     Nat.card (selmerZ1 M S A L ∅) * Nat.card M ^ (#S + card (InfinitePlace K)) ≤
       Nat.card {n : ι → M →+ QZ | ∀ x ∈ selmerZ1 M S A L (range s.v), ∑ i : ι, n i (x (γ i)) = 0} *
         Nat.card M *
-        ∏ v ∈ S, Nat.card ↥(L v ⊓ Z1 (M.restrictTo (decompGroup Gal(Ω/K) (A v))).ρ) := by
+        ∏ v ∈ S, Nat.card (localZ1 L v) := by
   -- The relations form the annihilator of `Z` under the pairing `(x, n) ↦ ∑ i, n i (x (γ i))`,
   -- whose left kernel contains `selmerZ1 M S A L ∅`. Counting the annihilator gives `perp`, and
   -- `card_mul_pow_le` bounds `#Z` because there are few trivialised cocycles.
@@ -502,7 +502,7 @@ lemma card_relations_ge {m : ℕ} [NeZero m] [Finite M]
   set Z : AddSubgroup (Gal(Ω/K) → M) := (selmerZ1 M S A L (range s.v)).toAddSubgroup
   set ann : ℕ :=
     Nat.card {n : ι → M →+ QZ | ∀ x ∈ selmerZ1 M S A L (range s.v), ∑ i, n i (x (γ i)) = 0}
-  set loc : ℕ := ∏ v ∈ S, Nat.card ↥(L v ⊓ Z1 (M.restrictTo (decompGroup Gal(Ω/K) (A v))).ρ)
+  set loc : ℕ := ∏ v ∈ S, Nat.card (localZ1 L v)
   have ker_ge : Nat.card (selmerZ1 M S A L ∅) ≤ Nat.card ↥(pair.ker ⊓ Z) := by
     have ker_finite : (↑(pair.ker ⊓ Z) : Set (Gal(Ω/K) → M)).Finite :=
       (finite_unramified_cocycles M (S.finite_toSet.union (finite_range s.v))).subset

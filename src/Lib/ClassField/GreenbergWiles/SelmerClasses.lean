@@ -228,7 +228,7 @@ coboundary factors. The extra ramification is allowed at the places in `P`. -/
 private theorem card_mul_pow_le_of_cocycle_bound {P : Set (FinPlace K)} {Y : ℕ}
     (h_cocycles :
       Nat.card (selmerZ1 M S A L P) * Nat.card M ^ (#S + Fintype.card (InfinitePlace K)) ≤
-        Y * ∏ v ∈ S, Nat.card ↥(L v ⊓ Z1 (M.restrictTo (decompGroup Gal(Ω/K) (A v))).ρ)) :
+        Y * ∏ v ∈ S, Nat.card (selmerZ1.localZ1 L v)) :
     Nat.card (selmerH1 M S A L P) * Nat.card M ^ (Fintype.card (InfinitePlace K) + 1) *
         ∏ v ∈ S, Nat.card (M.restrictTo (decompGroup Gal(Ω/K) (A v))).ρ.invariants ≤
       Y * Nat.card M.ρ.invariants * ∏ v ∈ S, Nat.card (classCondition M (L v)) := by

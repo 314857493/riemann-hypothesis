@@ -459,8 +459,7 @@ lemma card_torsionBy_cocycles_mul_pow_le (hm : ℓ ∣ m)
     LinearMap.ext fun a ↦ Subtype.ext (LinearMap.congr_fun hg (a : M))
   -- The numbers of Selmer cocycles of `M[ℓ]` and of its allowed local cocycles at `v`.
   let sel : ℕ := Nat.card (selmerZ1 _ D.localPrimes D.place (D.allowedTorsion ℓ) (Set.range s'.v))
-  let loc (v : FinPlace K) : ℕ := Nat.card ↥(D.allowedTorsion ℓ v ⊓
-    Z1 ((M.torsion ℓ).restrictTo (decompGroup Gal(Ω/K) (D.place v))).ρ)
+  let loc (v : FinPlace K) : ℕ := Nat.card (selmerZ1.localZ1 (D.allowedTorsion ℓ) v)
   have h_selmer : sel * ℓ ^ (#D.localPrimes + card (InfinitePlace K)) ≤
       ℓ ^ (card ι + 3) * ∏ v ∈ D.localPrimes, loc v := by
     simpa only [h_card] using selmerZ1.card_mul_pow_le (fun g hg ↦ triv (D.unramified g hg))
