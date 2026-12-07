@@ -286,6 +286,8 @@ instance isVacuum_realVac : (realHeisenberg ε).IsVacuum (normalizedVolume ι) r
       twisted_conv := fun y x ↦ by
         simpa only [heisenbergDatum_apply_eq_beta] using h.integral_mul_apply y x }
 
+/-- For signs `ε` and `y : ι → ℂ`, `holomorphicCoord ε y` preserves both the sup norm
+and every coordinate norm. -/
 @[simp]
 lemma norm_holomorphicCoord (y : ι → ℂ) : ‖holomorphicCoord ε y‖ = ‖y‖ ∧ ∀ i : ι,
   ‖holomorphicCoord ε y i‖ = ‖y i‖ := by

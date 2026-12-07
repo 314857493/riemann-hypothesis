@@ -20,6 +20,7 @@ public import Lib.General.Groups.CharacterTheory
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Basic
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Mackey
 import TauCeti.LinearAlgebra.Charpoly.Quotient
+import TauCeti.LinearAlgebra.Quotient.Lift
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Adjunction
 
 /-!
@@ -542,18 +543,6 @@ open Module Submodule.Quotient StableSubspace Free LinearMap Fintype QuotientAdd
 
 variable {k V W : Type*} [Field k] [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
 
-/-- Any maps `B → A` and `W ⧸ B → V ⧸ A` are induced by one map `W → V` that takes `B` into `A`. -/
-lemma exists_restrict_eq_and_mapQ_eq {A : Submodule k V} {B : Submodule k W} (α : B →ₗ[k] A)
-    (β : W ⧸ B →ₗ[k] V ⧸ A) :
-    ∃ (y : W →ₗ[k] V) (hy : ∀ w ∈ B, y w ∈ A), y.restrict hy = α ∧ B.mapQ A y hy = β := by
-  -- Extend `α` to `c : W → A`, lift `β` to `r : W ⧸ B → V`, and add.
-  obtain ⟨c, rfl⟩ : ∃ g : W →ₗ[k] A, g ∘ₗ B.subtype = α := α.exists_extend
-  obtain ⟨r, rfl⟩ := projective_lifting_property _ β A.mkQ_surjective
-  refine ⟨A.subtype ∘ₗ c + r ∘ₗ B.mkQ, fun w hw ↦ by simp [(mk_eq_zero _).mpr hw], ?_, ?_⟩
-  all_goals
-    ext w
-    simp [(mk_eq_zero _).mpr]
-
 variable [Finite k] [Module.Finite k V] [Module.Finite k W]
   (F H : Hall k) (a : End k V) (b : End k W)
 
@@ -696,7 +685,7 @@ lemma blockAverage_mul :
     .mk' (fun (⟨y, hy⟩, _) ↦ (y.restrict fun w hw ↦ hy hw, B.mapQ A y fun w hw ↦ hy hw))
       (by clear * -; aesop)
   have induced_surj : Function.Surjective induced := fun ⟨α, β⟩ ↦
-    have ⟨y, hy, hα, hβ⟩ := exists_restrict_eq_and_mapQ_eq α β
+    have ⟨y, hy, hα, hβ⟩ := Submodule.exists_restrict_eq_and_mapQ_eq α β
     ⟨(⟨y, hy⟩, 0), Prod.ext hα hβ⟩
   refine (congrArg finMean (funext fun _ ↦ ?_)).trans (finMean_comp_surjective _ induced_surj _)
   -- The shear is bijective, so it identifies the maps on `U` and on the quotient by `U` with those

@@ -193,6 +193,27 @@ private lemma weighted_shift_expand (x y : B.thetaSpace χ) (z : V) (q : ℂ) :
     refine Finset.sum_congr rfl fun s _ ↦ ?_
     exact (mul_mul_div_mul_eq_inv_mul_of_mul_mul_eq_one (he_mul s) _ _ _ _).symm
 
+/-- For a nonzero theta function `y` and a point `z` where some theta function `x` does not vanish,
+some weighted translate `(c (-s.out) • hB.thetaShiftEnd (-s.out)) y` does not vanish at `z`. -/
+private lemma exists_weighted_shift_eval_ne_zero [IsDomain O] [IsFractionRing O ℂ]
+    {x y : B.thetaSpace χ} {z : V} (hx : x.val z ≠ 0) (hy : y ≠ 0) :
+    ∃ s : B.dualLattice ⧸ B.latticeInDual,
+      ((c (-s.out) • hB.thetaShiftEnd (-s.out)) y).val z ≠ 0 := by
+  by_contra! h_none
+  -- All values vanish, so the right side of `weighted_shift_expand` is `0`; the left is not.
+  have h_rhs : (Nat.card (B.dualLattice ⧸ B.latticeInDual) : O) • (x.val z / 1) • y.val = 0 := by
+    rw [hB.weighted_shift_expand he_mul x y z 1]
+    simp only [h_none, zero_div, zero_smul, smul_zero, Finset.sum_const_zero]
+  -- Flatness of the fraction field makes the function space torsion-free over `O`.
+  have : Flat O ℂ := IsLocalization.flat ℂ (nonZeroDivisors O)
+  have h_card : (Nat.card (B.dualLattice ⧸ B.latticeInDual) : O) ≠ 0 := by
+    refine ne_zero_of_map (f := algebraMap O ℂ) ?_
+    rw [map_natCast]
+    exact Nat.cast_ne_zero.mpr Nat.card_pos.ne'
+  rw [div_one] at h_rhs
+  exact smul_ne_zero h_card (smul_ne_zero hx (show y.val ≠ 0 from fun h ↦ hy (Subtype.ext h)))
+    h_rhs
+
 /-- For a nonzero finite family `u` of theta functions and a point `z` where some theta function `x`
 does not vanish, one weighted translate `(c (-s.out) • hB.thetaShiftEnd (-s.out)) (u j)` is nonzero
 at `z` and its value at `z` divides all other translate values at `z` over the valuation ring
@@ -209,23 +230,8 @@ private lemma exists_max_weighted_shift_eval [IsDomain O] [ValuationRing O] [IsF
   let G : Type := B.dualLattice ⧸ B.latticeInDual
   let A (s : G) : End ℂ (B.thetaSpace χ) := c (-s.out) • hB.thetaShiftEnd (-s.out)
   have h_some : ∃ p : ι × G, (A p.snd (u p.fst)).val z ≠ 0 := by
-    by_contra! h_none
-    -- All values vanish, so the right side of `weighted_shift_expand` is `0`; the left is not.
-    have h_all_zero : ∀ (j' : ι) (s' : G),
-        ((c (-s'.out) • hB.thetaShiftEnd (-s'.out)) (u j')).val z = 0 :=
-      fun j' s' ↦ h_none (j', s')
-    have h_rhs : (Nat.card G : O) • (x.val z / 1) • (u k).val = 0 := by
-      rw [hB.weighted_shift_expand he_mul x (u k) z 1]
-      simp only [h_all_zero, zero_div, zero_smul, smul_zero, Finset.sum_const_zero]
-    -- Flatness of the fraction field makes the function space torsion-free over `O`.
-    have : Flat O ℂ := IsLocalization.flat ℂ (nonZeroDivisors O)
-    have h_card : (Nat.card G : O) ≠ 0 := by
-      refine ne_zero_of_map (f := algebraMap O ℂ) ?_
-      rw [map_natCast]
-      exact Nat.cast_ne_zero.mpr Nat.card_pos.ne'
-    rw [div_one] at h_rhs
-    exact smul_ne_zero h_card (smul_ne_zero hx (show (u k).val ≠ 0 from
-      fun h ↦ hu (Subtype.ext h))) h_rhs
+    obtain ⟨s, hs⟩ := exists_weighted_shift_eval_ne_zero he_mul hx hu
+    exact ⟨(k, s), hs⟩
   obtain ⟨⟨j, s⟩, h_ne, h_div⟩ := exists_ne_zero_forall_div_mem_range O h_some
   exact ⟨j, s, h_ne, fun j' s' ↦ h_div (j', s')⟩
 

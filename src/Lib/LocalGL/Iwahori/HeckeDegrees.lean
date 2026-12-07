@@ -318,6 +318,9 @@ lemma mul_mem_partialCosets_iff :
   · simpa using h_mul_mul_mem (g * k) 1 k⁻¹ (inv_mem hk) (one_mem _) h
   · simpa using h_mul_mul_mem g 1 k hk (one_mem _) h
 
+/-- Since `partialCosets m j ⊆ basicDoubleCoset (Fin N) w j`, its indicator inherits
+finite cosets from `isHeckeFunction_basicDoubleCoset`, enabling `heckeFun_mem_levelSpace`
+and `heckeFun_comp`. -/
 lemma hasFiniteCosets_partialCosets :
     HasFiniteCosets (A := ℂ) (localIntGL (Fin N) w) ((partialCosets m j).indicator 1) := by
   have h_sub : partialCosets m j ⊆ basicDoubleCoset (Fin N) w j := Set.sep_subset _ _

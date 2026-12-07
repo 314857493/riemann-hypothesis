@@ -220,6 +220,8 @@ instance : IsQuadraticExtension ℚ (QuadField d) := ⟨finrank_eq_two d⟩
 
 instance : IsCMField (QuadField d) := .ofCMExtension ℚ _
 
+/-- The star operation on `QuadField d` coincides with complex conjugation under the
+embedding into `ℂ`. -/
 @[simp]
 lemma coe_star_eq_conj (y : QuadField d) : ((star y : QuadField d) : ℂ) = starRingEnd ℂ (y : ℂ) :=
   map_star_complex (QuadField d).val y

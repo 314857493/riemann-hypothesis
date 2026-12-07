@@ -356,10 +356,14 @@ double coset, K = GL_n(O_w). -/
 def basicCosetRep : GL n (LocField w) :=
   (exists_mem_basicDoubleCoset_residueKer_eq U).choose
 
+/-- First defining property of the chosen representative `basicCosetRep U` used to
+enumerate `basicDoubleCoset n w j` by subspaces `U` of `k_w^n`. -/
 lemma basicCosetRep_mem_basicDoubleCoset :
     basicCosetRep U ∈ basicDoubleCoset n w (finrank (ResField w) U) :=
   (exists_mem_basicDoubleCoset_residueKer_eq U).choose_spec.left
 
+/-- Second defining property of `basicCosetRep U`: its reduction kernel realizes `U`,
+pairing subspaces with the cosets `K g` in the double coset. -/
 lemma residueKer_basicCosetRep : residueKer (basicCosetRep U).val = U :=
   (exists_mem_basicDoubleCoset_residueKer_eq U).choose_spec.right
 

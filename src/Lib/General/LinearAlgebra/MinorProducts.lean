@@ -224,6 +224,8 @@ lemma weightMinors_diagonal_mul (hx : x.det ≠ 0) (hd : ∀ i : n, d i ≠ 0) :
 @[simp]
 theorem weightMinors_one : weightMinors w 1 = 1 := by simp [weightMinors]
 
+/-- Shows that `weightMinors w` restricted to the diagonal torus is the character of
+weight `w`. -/
 @[simp]
 theorem weightMinors_diagonal (hd : ∀ i : n, d i ≠ 0) :
     weightMinors w (diagonal d) = ∏ i : n, d i ^ w i := by

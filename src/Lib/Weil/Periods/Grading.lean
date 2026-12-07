@@ -608,6 +608,9 @@ lemma continuous_besselProj : Continuous Y.besselProj := by
   simp only [G.continuous_iff, Function.comp_def, adeleMatrix_besselProj]
   fun_prop
 
+/-- Exhibits `Y.besselProj` as a splitting of `Y.inclX : U(X) → Y.besselGroup` (together
+with `mem_unipotent_iff_besselProj_eq_one`, identifying `U(X)` with
+`Y.besselGroup / Y.unipotent`). -/
 lemma besselProj_inclX (a : G E (1 : X → ℤˣ)) :
     Y.besselProj ⟨Y.inclX a, Y.inclX_mem_besselGroup a⟩ = a :=
   (stdSpace E X).isEmbedding_ratCoordMatrix.injective <| by

@@ -326,6 +326,9 @@ lemma expand_pow_cyclotomic {p N : ℕ} (hp : p.Prime) (hpN : p ∣ N) (k : ℕ)
     rw [pow_succ', expand_mul, ih, cyclotomic_expand_eq_cyclotomic hp (hpN.mul_right _)]
     ring_nf
 
+/-- Substitution identity `cyclotomic q₁ = (cyclotomic q₀)(X ^ towerDeg s)` for
+`q₁ = q₀ * towerDeg s`, proved by factoring `towerDeg s` into powers of `2` and `3`
+dividing `q₀`. -/
 lemma expand_towerDeg_cyclotomic :
     expand ℂ (towerDeg s) (cyclotomic P.q₀ ℂ) = cyclotomic (P.q₁ s) ℂ := by
   -- `towerDeg s` is a power of 3 times a power of 2, and both primes divide `q₀`.

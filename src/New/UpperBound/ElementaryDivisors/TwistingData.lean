@@ -206,6 +206,8 @@ abbrev deepForms (k n r d : ℕ) : Submodule R (Exponents N k n → R) :=
 omit [NeZero N] in
 lemma one_lt_P : (1 : ℝ) < T.P := mod_cast Nat.one_lt_ofNat.trans_le T.five_le_P
 
+/-- Requires `N ≠ 0` so that the residue field cardinality `q = P ^ N` strictly
+exceeds `1`. -/
 lemma one_lt_q : (1 : ℝ) < T.q := by simpa using one_lt_pow₀ T.one_lt_P (NeZero.ne N)
 
 omit [NeZero N] in
@@ -353,6 +355,7 @@ lemma letterRep_map : (T.map φ).letterRep n g = (T.letterRep n g).map φ := by
   simp only [letterRep_apply, map_kroneckerPi, ← symPowMatrix_map]
   rfl
 
+/-- Index-shift identity in `ZMod N` used to simplify Frobenius-cycle exponent sums. -/
 @[simp]
 lemma one_add_val_sub_one_sub : 1 + (s - 1 - i).val = if s = i then N else (s - i).val := by
   zify

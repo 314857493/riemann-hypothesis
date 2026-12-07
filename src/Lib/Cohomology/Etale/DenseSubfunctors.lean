@@ -25,7 +25,8 @@ partitions along idempotents are dense. Locally constant coefficients on test ri
 
 ## Main definitions and results
 
-* `New.Variety.mayer_vietoris_shortExact`: 0 → ℤ[U ∩ V] → ℤ[U] ⊕ ℤ[V] → ℤ[U ∪ V] → 0 is short exact.
+* `Subfunctor.shortExact_mayerVietorisShortComplex`: the sequence
+  0 → ℤ[U ∩ V] → ℤ[U] ⊕ ℤ[V] → ℤ[U ∪ V] → 0 is short exact.
 * `New.Variety.IsCohomDense.isCohomEquiv`: the inclusion of a dense subfunctor is an equivalence.
 * `New.Variety.IsClosedClass.freeAb_iSup`: if a closed class contains ℤ[V] for all V in a set of
   subfunctors closed under intersection, it contains ℤ[-] of their finite unions (Mayer–Vietoris).
@@ -66,19 +67,6 @@ variable {C : Type _} [Category C] {F} {Y E : C ⥤ Type 1} {U V : Subfunctor Y}
 monomorphism. -/
 lemma mono_of_app_injective (h : ∀ A : C, Function.Injective (g A)) : Mono g := by
   simpa [g.mono_iff_mono_app, mono_iff_injective] using h
-
-/-- Mayer–Vietoris: for subfunctors U, V of Y, the sequence 0 → ℤ[U∩V] → ℤ[U] ⊕ ℤ[V] → ℤ[U∪V] →
-0, with maps x ↦ (x,−x) and (x,y) ↦ x+y, is short exact. -/
-lemma mayer_vietoris_shortExact :
-    ∃ w : biprod.lift (freeAb.map ((U ⊓ V).homOfLe inf_le_left))
-          (-freeAb.map (homOfLe inf_le_right)) ≫
-        biprod.desc (freeAb.map (homOfLe le_sup_left)) (freeAb.map (homOfLe le_sup_right)) = 0,
-      ShortExact
-        ⟨biprod.lift (freeAb.map ((U ⊓ V).homOfLe inf_le_left))
-            (-freeAb.map (homOfLe inf_le_right)),
-          biprod.desc (freeAb.map (homOfLe le_sup_left)) (freeAb.map (homOfLe le_sup_right)),
-          w⟩ :=
-  ⟨(U.mayerVietorisShortComplex V).zero, U.shortExact_mayerVietorisShortComplex V⟩
 
 /-- A monomorphism g : E → Y with image U is an equivalence for F exactly when the inclusion
 U → Y is one. -/
@@ -413,8 +401,9 @@ lemma _root_.CategoryTheory.HasPartitions.isCohomDense_partition (hF : HasPartit
     bijective_map_prod_map_of_idempotent e he π_kill π_surj π_ker ρ_kill ρ_surj ρ_ker
   -- Mayer–Vietoris: `0 → freeAb[U ∩ V] → freeAb[U] ⊕ freeAb[V] → freeAb[U ∪ V] → 0` for the two
   -- pieces `U`, `V`.
-  obtain ⟨_, h_mv⟩ :=
-    mayer_vietoris_shortExact (U := elemKillingMaps e) (V := elemKillingMaps (1 - e))
+  have h_mv := (elemKillingMaps e).shortExact_mayerVietorisShortComplex (elemKillingMaps (1 - e))
+  change ShortComplex.ShortExact ⟨biprod.lift (freeAb.map _) (-freeAb.map _),
+    biprod.desc (freeAb.map _) (freeAb.map _), _⟩ at h_mv
   -- Degree zero: test a section on the union by its values at `π` and `ρ`.
   let ev (w : freeAb.obj (elemKillingMaps e ⊔ elemKillingMaps (1 - e)).toFunctor ⟶ F) :
       F.obj B × F.obj E :=

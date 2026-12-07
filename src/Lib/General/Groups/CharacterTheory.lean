@@ -192,6 +192,8 @@ lemma IsChar.mul (hχ : IsChar χ) (hψ : IsChar ψ) : IsChar (χ * ψ) := by
   obtain ⟨W, rfl⟩ := hψ
   exact ⟨CategoryTheory.MonoidalCategory.tensorObj V W, FDRep.char_tensor V W⟩
 
+/-- Every group homomorphism `l : G →* ℂ` is the character of a one-dimensional
+representation of `G`. -/
 lemma isChar_monoidHom (l : G →* ℂ) : IsChar l :=
   -- the one-dimensional representation in which `g` acts as multiplication by `l g`
   ⟨.of (.comp MonoidHom.smulOneHom l), funext fun g ↦ Algebra.trace_self_apply (l g)⟩
@@ -217,6 +219,7 @@ lemma IsChar.add (hχ : IsChar χ) (hψ : IsChar ψ) : IsChar (χ + ψ) := by
   obtain ⟨W, rfl⟩ := hψ
   exact ⟨.of (.prod V.ρ W.ρ), funext fun g ↦ trace_prodMap' (V.ρ g) (W.ρ g)⟩
 
+/-- Any `ℕ`-linear combination of characters of `G` is itself a character. -/
 lemma isChar_of_mem_virtualChars (hf : f ∈ virtualChars ℕ G) : IsChar f := by
   -- The characters form an additive submonoid, which is therefore its own `ℕ`-span.
   let M : AddSubmonoid (G → ℂ) := ⟨⟨{χ : G → ℂ | IsChar χ}, IsChar.add⟩, isChar_zero⟩

@@ -541,6 +541,7 @@ section
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] (e : n ≃ m) (h : s ∘ e.symm = t)
   (g : G E s)
 
+/-- The negated-form isomorphism `G.neg` preserves the underlying adelic matrix. -/
 @[simp]
 lemma G.adeleMatrix_neg : (neg g).adeleMatrix = g.adeleMatrix := by ext <;> rfl
 

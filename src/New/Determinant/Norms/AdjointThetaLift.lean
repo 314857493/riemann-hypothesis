@@ -564,6 +564,8 @@ def DescentPair.gramFactor : ℂ :=
   stdLevelIndex O.levelGroup * Nat.card (O.TwistGL r) *
     (∏ w : O.TwistIndex, (O.twistPlace w).q : ℕ) ^ (O.rankDiff * card r) / Nat.card (O.ChosenGL r)
 
+/-- Rewrites the index of the level on `V` times `O.blockMass` as `O.gramFactor` over
+the `n × r` residue matrix cardinality, so the inner product gives `rallisTerm`. -/
 lemma DescentPair.stdLevelIndex_mul_blockMass : stdLevelIndex O.levelGroup * O.blockMass =
     O.gramFactor / card (n × r → (O.levelModulus 1).ResidueRing) := by
   rw [blockMass, gramFactor]
