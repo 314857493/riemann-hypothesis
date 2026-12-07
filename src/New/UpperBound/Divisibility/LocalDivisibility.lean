@@ -409,9 +409,7 @@ lemma IsChainDatum.gaugeLe_compositeLift_of_isFullMark (hΨ : IsChainDatum ϑ Ψ
       (p : embValRing) ^ D.collisionExponent p • D.integralSourceForms) :
     GaugeLe 1 (p ^ (2 * D.loss p - D.gain p)) (compositeLift ϑ Ψ φ) := by
   have h_loss : 0 ≤ D.loss p := le_trans (by positivity) (D.le_loss p)
-  obtain ⟨Ψ', hΨ', h_eq⟩ : ∃ Ψ' : D.Translations →₀ ℂ, IsWeakChainDatum ϑ Ψ' ∧
-      ∀ φ : D.SourceForm, compositeLift ϑ Ψ φ = restrictedChain ϑ Ψ' φ :=
-    hΨ.exists_isWeakChainDatum_compositeLift_eq
+  obtain ⟨Ψ', hΨ', h_eq⟩ := hΨ.exists_isWeakChainDatum_compositeLift_eq
   obtain ⟨u, hu, v, hv, rfl⟩ : ∃ u ∈ D.integralSourceForms, ∃ v ∈ D.integralSourceForms,
       ((Λ.attach.toList.map hΛ.scaledHeckeOperator).prod ^ D.m) u +
         (p : ℂ) ^ D.collisionExponent p • v = φ := by
