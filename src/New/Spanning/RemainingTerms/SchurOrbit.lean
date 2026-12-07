@@ -782,6 +782,42 @@ lemma tsum_schurWeight_ratToInf_mul {i : ℕ} {u : S.G E} (hu : u ∈ S.classUni
   conv_lhs => rw [← h_image, tsum_image (S.schurWeight c' · _ _) (by simp)]
   simp [schurWeight, volumeRatio, frameVolume_mul_left, ratToInf_mem_besselU0 hu.2]
 
+/-- The upper bound `isotropicRowsIndex ^ k * tailScale * ∏ v, kernelBound j γ v` on the averaged
+orbit sum of `schurWeight` over a fundamental domain of the column lattice. -/
+private noncomputable def schurOrbitBound (c c' : S.Classes) (j : Fin (𝔰.ϱ + 2)) (γ : S.G E) :
+    ℝ≥0∞ :=
+  .ofReal (S.isotropicRowsIndex j (S.translateByClassReps c c' γ) ^ 𝔰.k) *
+    (.ofReal S.tailScale * ∏ v, .ofReal (S.kernelBound j γ v))
+
+/-- Averaging the orbit sum of `schurWeight` over Eichler shifts with parameter in a fundamental
+domain `D` of the column lattice (with `volume D ≥ 1`) is at most
+`volume D * schurOrbitBound c c' j γ`. -/
+private lemma lintegral_tsum_schurWeight_le [S.IsAdmissible] [HasPrimitiveRoot5040 E]
+    (h_over : γ ∈ S.termsOver c s c') (h_rank : S.HasCellRank j γ)
+    {D : Set (NumberField.InfinitePlace E → Fin (min 𝔰.ϱ j) → 𝔰.κ → ℂ)}
+    (hD : MeasureTheory.IsAddFundamentalDomain (S.columnLattice (Fin (min 𝔰.ϱ j)) c) D)
+    (hD_vol : 1 ≤ volume D)
+    {u : NumberField.InfinitePlace E → 𝔰.G₁} (hu : ∀ v, u v ∈ besselU0)
+    {y : NumberField.InfinitePlace E → 𝔰.G₁} (hy : y ∈ S.boxedPoints) :
+    ∫⁻ x in D,
+        ∑' p : doubleCoset γ (S.classUnipotent₀ c) (S.classUnipotent₀ c'),
+          S.schurWeight c' p (min 𝔰.ϱ j) (u * S.eichlerShift j x * y) ≤
+      volume D * schurOrbitBound c c' j γ := by
+  -- Instance search finds this only when it is asked directly.
+  have : Measure.IsAddHaarMeasure
+      (volume : Measure (NumberField.InfinitePlace E → Fin (min 𝔰.ϱ j) → 𝔰.κ → ℂ)) := inferInstance
+  refine le_trans ?_ (le_mul_of_one_le_left' hD_vol)
+  rw [schurOrbitBound, lintegral_tsum fun _ ↦ Measurable.aemeasurable (by fun_prop)]
+  refine tsum_orbit_le_of_isLatticeTranslate h_over h_rank
+    (fun p ↦ ∫⁻ x in D, S.schurWeight c' p _ (u * S.eichlerShift j x * y)) _
+    fun B hB p₀ hp₀ l hl ↦ ?_
+  obtain ⟨φ, hφ_meas, hφ_int, hφ_le⟩ := exists_tsum_schurWeight_le hB hp₀ hl hu h_over h_rank hy
+  have h_unfold : ∫⁻ x in D, ∑' w : S.columnLattice (Fin (min 𝔰.ϱ j)) c, φ (w +ᵥ x) =
+      ∫⁻ x, φ x := by
+    rw [hD.lintegral_eq_tsum'' φ, lintegral_tsum fun _ ↦ Measurable.aemeasurable (by fun_prop)]
+  grw [← lintegral_tsum fun _ ↦ Measurable.aemeasurable (by fun_prop), lintegral_mono hφ_le,
+    lintegral_const_mul' _ _ ofReal_ne_top, h_unfold, hφ_int]
+
 /-- **From the lattice to an integral.** Let `γ` have cell rank `j ≥ 1` (`HasCellRank`) and lie in
 `termsOver c s c'`.
 
@@ -811,28 +847,14 @@ lemma tsum_schurIntegral_le [S.IsAdmissible] [HasPrimitiveRoot5040 E]
     S.exists_isAddFundamentalDomain_columnLattice (Fin (min 𝔰.ϱ j)) c
   set d : ℕ := min 𝔰.ϱ j * 𝔰.k * numInfPlaces E with hd
   set orbit : Set (S.G E) := doubleCoset γ (S.classUnipotent₀ c) (S.classUnipotent₀ c')
-  set index : ℕ := S.isotropicRowsIndex j (S.translateByClassReps c c' γ)
-  -- Instance search finds this only when it is asked directly.
-  have : Measure.IsAddHaarMeasure
-      (volume : Measure (NumberField.InfinitePlace E → Fin (min 𝔰.ϱ j) → 𝔰.κ → ℂ)) := inferInstance
+  set index : ℕ := S.isotropicRowsIndex j (S.translateByClassReps c c' γ) with h_index
   let F (y : NumberField.InfinitePlace E → 𝔰.G₁) : ℝ≥0∞ :=
     ∑' p : orbit, S.schurWeight c' p (min 𝔰.ϱ j) y
-  set C : ℝ≥0∞ :=
-    .ofReal (index ^ 𝔰.k) * (.ofReal S.tailScale * ∏ v, .ofReal (S.kernelBound j γ v)) with hC
+  let C : ℝ≥0∞ := schurOrbitBound c c' j γ
   have h_mean (u : NumberField.InfinitePlace E → 𝔰.G₁) (hu : ∀ v, u v ∈ besselU0)
       (y : NumberField.InfinitePlace E → 𝔰.G₁) (hy : y ∈ S.boxedPoints) :
-      ∫⁻ x in D, F (u * S.eichlerShift j x * y) ≤ volume D * C := by
-    refine le_trans ?_ (le_mul_of_one_le_left' hD_vol)
-    rw [hC, lintegral_tsum fun _ ↦ Measurable.aemeasurable (by fun_prop)]
-    refine tsum_orbit_le_of_isLatticeTranslate h_over h_rank
-      (fun p ↦ ∫⁻ x in D, S.schurWeight c' p _ (u * S.eichlerShift j x * y)) _
-      fun B hB p₀ hp₀ l hl ↦ ?_
-    obtain ⟨φ, hφ_meas, hφ_int, hφ_le⟩ := exists_tsum_schurWeight_le hB hp₀ hl hu h_over h_rank hy
-    have h_unfold : ∫⁻ x in D, ∑' w : S.columnLattice (Fin (min 𝔰.ϱ j)) c, φ (w +ᵥ x) =
-        ∫⁻ x, φ x := by
-      rw [hD.lintegral_eq_tsum'' φ, lintegral_tsum fun _ ↦ Measurable.aemeasurable (by fun_prop)]
-    grw [← lintegral_tsum fun _ ↦ Measurable.aemeasurable (by fun_prop), lintegral_mono hφ_le,
-      lintegral_const_mul' _ _ ofReal_ne_top, h_unfold, hφ_int]
+      ∫⁻ x in D, F (u * S.eichlerShift j x * y) ≤ volume D * C :=
+    lintegral_tsum_schurWeight_le h_over h_rank hD hD_vol hu hy
   have h_inv (u : S.G E) (hu : u ∈ S.classUnipotent₀ c) (y : NumberField.InfinitePlace E → 𝔰.G₁) :
       F (S.ratToInf u * y) = F y := tsum_schurWeight_ratToInf_mul hu y
   have h_pos : volume D ≠ 0 := (zero_lt_one.trans_le hD_vol).ne'
@@ -846,7 +868,9 @@ lemma tsum_schurIntegral_le [S.IsAdmissible] [HasPrimitiveRoot5040 E]
     _ ≤ .ofReal (index ^ 𝔰.k * (S.tailScale * (S.tailScale *
           (S.b ^ 13 / S.M ^ 2) ^ d * (√(S.minorNorm j γ))⁻¹ ^ 𝔰.k)) *
           (S.unipotentCovolume * card S.BesselCoord)) := by
-      grw [hC, ← ofReal_prod_of_nonneg fun v _ ↦ kernelBound_nonneg hb.le v,
+      dsimp only [C]
+      grw [schurOrbitBound, ← h_index,
+        ← ofReal_prod_of_nonneg fun v _ ↦ kernelBound_nonneg hb.le v,
         prod_kernelBound_le h_over h_rank hj, ← ofReal_natCast]
       simp (disch := positivity) only [← ofReal_mul, ← hd, le_refl]
     _ = _ := by
