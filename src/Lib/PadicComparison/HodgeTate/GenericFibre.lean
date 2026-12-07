@@ -196,8 +196,9 @@ lemma existsUnique_lift_thickening :
 def uniqueLift : PadicAlgCl p →ₐ[ℤ_[p]] c.Thickening :=
   c.existsUnique_lift_thickening.exists.choose
 
-/-- Splitting property of the canonical lift `c.uniqueLift` along `c.thickeningProj`, used in
-`uniqueLift_comp_eq_uniqueLift_twist`, `eq_uniqueLift`, `mapThickening_uniqueLift`, and `proj`. -/
+/-- Lifting property of `c.uniqueLift` for `c.genericStructureMap` along `c.thickeningProj`,
+used in `uniqueLift_comp_eq_uniqueLift_twist`, `eq_uniqueLift`, `mapThickening_uniqueLift`, and
+`proj`. -/
 lemma thickeningProj_uniqueLift (z : PadicAlgCl p) :
     c.thickeningProj (c.uniqueLift z) = c.genericStructureMap z :=
   c.existsUnique_lift_thickening.exists.choose_spec z
