@@ -40,18 +40,21 @@ open scoped NNReal ENNReal NNRat
 
 variable {ℓ : ℕ} [ThePrime ℓ]
 
+/-- As a real number, the prime `ℓ` is greater than `1`. -/
+private lemma one_lt_prime_cast (ℓ : ℕ) [ThePrime ℓ] : (1 : ℝ) < (ℓ : ℝ) :=
+  Nat.one_lt_cast.mpr (Fact.out : ℓ.Prime).one_lt
+
 /-- The additive valuation on `PadicAlgCl ℓ` induced by the norm with base `ℓ`. -/
 private abbrev normAddVal (ℓ : ℕ) [ThePrime ℓ] : AddValuation (PadicAlgCl ℓ) (WithTop ℝ) :=
-  AddValuation.ofNorm (R := PadicAlgCl ℓ) (ℓ : ℝ) (Nat.one_lt_cast.mpr (Fact.out : ℓ.Prime).one_lt)
+  AddValuation.ofNorm (R := PadicAlgCl ℓ) (ℓ : ℝ) (one_lt_prime_cast ℓ)
 
 /-- `intQpBar ℓ` agrees with the valuation subring of `normAddVal ℓ`. -/
 private def intQpBarEquivValuationSubring (ℓ : ℕ) [ThePrime ℓ] :
     intQpBar ℓ ≃+* (normAddVal ℓ).toValuation.valuationSubring :=
-  have hℓ : (1 : ℝ) < (ℓ : ℝ) := Nat.one_lt_cast.mpr (Fact.out : ℓ.Prime).one_lt
   have hmem : ∀ z : PadicAlgCl ℓ,
       z ∈ (normAddVal ℓ).toValuation.valuationSubring ↔ ‖z‖ ≤ 1 := fun z ↦ by
     rw [(normAddVal ℓ).mem_toValuation_valuationSubring_iff, ← WithTop.coe_zero,
-      AddValuation.coe_le_ofNorm_iff hℓ, neg_zero, Real.rpow_zero]
+      AddValuation.coe_le_ofNorm_iff (one_lt_prime_cast ℓ), neg_zero, Real.rpow_zero]
   { toFun := fun z ↦ ⟨z.val, (hmem z.val).2 z.prop⟩
     invFun := fun z ↦ ⟨z.val, (hmem z.val).1 z.prop⟩
     left_inv := fun _ ↦ rfl
@@ -84,12 +87,12 @@ private lemma ennrealToWithTop_le_iff {a b : ℝ≥0∞} :
 `ennrealToWithTop (ellVal z)`. -/
 private lemma normAddVal_eq_ennrealToWithTop_ellVal {z : PadicAlgCl ℓ} (hz : ‖z‖ ≤ 1) :
     normAddVal ℓ z = ennrealToWithTop (ellVal z) := by
-  have hℓ : (1 : ℝ) < (ℓ : ℝ) := Nat.one_lt_cast.mpr (Fact.out : ℓ.Prime).one_lt
   by_cases h0 : ‖z‖ = 0
-  · simp [normAddVal, ellVal, h0, ennrealToWithTop, (AddValuation.ofNorm_eq_top_iff hℓ).2 h0]
+  · simp [normAddVal, ellVal, h0, ennrealToWithTop,
+      (AddValuation.ofNorm_eq_top_iff (one_lt_prime_cast ℓ)).2 h0]
   · have hnn : 0 ≤ -Real.logb ℓ ‖z‖ :=
-      neg_nonneg.2 (Real.logb_nonpos hℓ (norm_nonneg z) hz)
-    rw [AddValuation.ofNorm_of_norm_ne_zero hℓ h0]
+      neg_nonneg.2 (Real.logb_nonpos (one_lt_prime_cast ℓ) (norm_nonneg z) hz)
+    rw [AddValuation.ofNorm_of_norm_ne_zero (one_lt_prime_cast ℓ) h0]
     simp [ellVal, ennrealToWithTop, h0, ENNReal.toReal_ofReal hnn]
 
 /-- Let a natural number s₀, a rational ρ > 0, β ≥ 0 and ε > 0 be given. There is an h₀
