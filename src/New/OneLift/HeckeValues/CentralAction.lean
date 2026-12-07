@@ -196,14 +196,18 @@ lemma normalizedCentralOp_inv_mem_integralForms {ℓ : ℕ} [Fact ℓ.Prime] (j 
         (weylGauge_mul_of_mem_integralAbove (hk := hk) ..).symm
     _ ≤ 1 := hΞ (g * k)
 
+section Classes
+
+variable (h_aut : ∀ g : Gf D.E Unit, classAut stdRatPoints Y.chosenLevel g = ⊥)
+  {s : StdClasses Y.chosenLevel → Gf D.E Unit}
+  (hs : ∀ c : StdClasses Y.chosenLevel,
+    DoubleCoset.mk (stdSpace D.E Unit).Γf Y.chosenLevel (s c) = c)
+include h_aut hs
+
 /-- If all stabilisers `classAut` of `U(1)` at `Y.chosenLevel` are trivial and `s c` represents each
 class `c` modulo `Γf` and `Y.chosenLevel`, then summing the twisted central translates
 `Y.normalizedCentralOp (s c)⁻¹` of `Y.kernelForm g` recovers `Y.trivialLift`. -/
 private lemma sum_normalizedCentralOp_inv_kernelForm
-    (h_aut : ∀ g : Gf D.E Unit, classAut stdRatPoints Y.chosenLevel g = ⊥)
-    {s : StdClasses Y.chosenLevel → Gf D.E Unit}
-    (hs : ∀ c : StdClasses Y.chosenLevel,
-      DoubleCoset.mk (stdSpace D.E Unit).Γf Y.chosenLevel (s c) = c)
     (g : Gf D.E Unit) :
     ∑ c : StdClasses Y.chosenLevel, Y.normalizedCentralOp (s c)⁻¹ (Y.kernelForm g) =
       Y.trivialLift := by
@@ -226,10 +230,6 @@ and that level. If `y` is orthogonal to `Y.trivialLift`, then the descent
 `Y.descentPair.normalizedDescent` from `U(n)` to `U(1)`, the adjoint of the lift, kills
 `∑ c, T (s c) y`. -/
 lemma sum_normalizedCentralOp_mem_ker_normalizedDescent
-    (h_aut : ∀ g : Gf D.E Unit, classAut stdRatPoints Y.chosenLevel g = ⊥)
-    {s : StdClasses Y.chosenLevel → Gf D.E Unit}
-    (hs : ∀ c : StdClasses Y.chosenLevel,
-      DoubleCoset.mk (stdSpace D.E Unit).Γf Y.chosenLevel (s c) = c)
     {y : Y.descentPair.FormV} (hy : y ∈ (ℂ ∙ Y.trivialLift)ᗮ) :
     ∑ c : StdClasses Y.chosenLevel, Y.normalizedCentralOp (s c) y ∈
       Y.descentPair.normalizedDescent.ker := by
@@ -256,10 +256,6 @@ all such `w` for `Z` the kernel of the descent `normalizedDescent` to `U(1)`. Th
 `∑ c, T (s c)⁻¹ Ξ` is orthogonal to them for `Z` the orthogonal complement of the line
 `ℂ ∙ Y.trivialLift`. -/
 lemma isOrthogonalToFalseLifts_sum_normalizedCentralOp_inv
-    (h_aut : ∀ g : Gf D.E Unit, classAut stdRatPoints Y.chosenLevel g = ⊥)
-    {s : StdClasses Y.chosenLevel → Gf D.E Unit}
-    (hs : ∀ c : StdClasses Y.chosenLevel,
-      DoubleCoset.mk (stdSpace D.E Unit).Γf Y.chosenLevel (s c) = c)
     {e : MonoidAlgebra ℂ (Y.descentPair.ChosenGL Unit)} {Ξ : Y.descentPair.FormV}
     (hΞ : Y.descentPair.IsOrthogonalToFalseLifts e Y.descentPair.normalizedDescent.ker Ξ) :
     Y.descentPair.IsOrthogonalToFalseLifts e (ℂ ∙ Y.trivialLift)ᗮ
@@ -277,6 +273,8 @@ lemma isOrthogonalToFalseLifts_sum_normalizedCentralOp_inv
     hΞ w hw hS _ ⟨sum_mem fun c _ ↦ h_mem (s c),
       Y.sum_normalizedCentralOp_mem_ker_normalizedDescent h_aut hs hy_orth⟩
   simpa [inner_sum, inner_normalizedCentralOp, ← sum_inner] using h_zero
+
+end Classes
 
 end LValueData
 
