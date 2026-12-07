@@ -113,13 +113,11 @@ private noncomputable abbrev New.Fock.decayConst {ι : Type} [Fintype ι] [Decid
   (4 * (A + n) * ((‖(σ : Matrix ι ι ℂ)‖ / ‖toLp 2 y‖) ^ 2 / exp 1)) ^ n
 
 /-- Undoing the dilation `c = √(n / A + 1)` multiplies the `L²`-norm squared of `v` by
-`c ^ (2 (d + |ι|)) ≤ e ^ n` whenever `d + |ι| ≤ A`. -/
+`c ^ (2 (d + |ι|)) ≤ e ^ n` whenever `d + |ι| ≤ A` and `A ≠ 0`. -/
 private lemma New.Fock.integral_dilateNormSq_le {ι : Type} [Fintype ι] [DecidableEq ι]
-    [Nonempty ι] {ε : ι → ℤˣ} (v : fockSpace ε) {d A n : ℕ} (hA : d + card ι ≤ A) :
+    {ε : ι → ℤˣ} (v : fockSpace ε) {d A n : ℕ} (hA : d + card ι ≤ A) (A_ne : A ≠ 0) :
     ∫ x, dilateNormSq v d A n x ∂normalizedVolume ι ≤
       exp n * ∫ x, ‖v x‖ ^ 2 ∂normalizedVolume ι := by
-  have A_ne : A ≠ 0 :=
-    (card_pos.trans_le ((Nat.le_add_left (card ι) d).trans hA)).ne'
   have exponent_le : ((card ι + d : ℕ) : ℝ) * (n / A) ≤ n := by
     grw [add_comm, hA]
     simp [field]
@@ -133,18 +131,16 @@ private lemma New.Fock.integral_dilateNormSq_le {ι : Type} [Fintype ι] [Decida
           finrank_real_of_complex, pow_right_comm _ d]
     _ ≤ _ := by grw [← mul_assoc, ← pow_add, c_pow]
 
-/-- Pointwise decay for a homogeneous Fock vector `v = polyVector ε P` of degree `d`: as `x` and
-`σ x + y` cannot both be small, the product `‖v x‖ ‖v (σ x + y)‖` is bounded by
+/-- Pointwise decay for a homogeneous Fock vector `v = polyVector ε P` of degree `d` and `A ≠ 0`:
+as `x` and `σ x + y` cannot both be small, the product `‖v x‖ ‖v (σ x + y)‖` is bounded by
 `decayConst σ y A n / 2 * (dilateNormSq v d A n x + dilateNormSq v d A n (σ • x + y))`. -/
 private lemma New.Fock.norm_mul_norm_mulVec_add_le_dilateNormSq {ι : Type} [Fintype ι]
     [DecidableEq ι] [Nonempty ι] {ε : ι → ℤˣ} {P : MvPolynomial ι ℂ} {v : fockSpace ε}
     {y : ι → ℂ} (σ : USign (n := ι) ε) (hv : v = polyVector ε P) {d A n : ℕ}
-    (hP : ∀ (c : ℝ) (x : ι → ℂ), eval (c • x) P = c ^ d * eval x P) (hA : d + card ι ≤ A)
+    (hP : ∀ (c : ℝ) (x : ι → ℂ), eval (c • x) P = c ^ d * eval x P) (A_ne : A ≠ 0)
     (hy : 0 < ‖toLp 2 y‖) (x : ι → ℂ) :
     ‖v x‖ * ‖v ((σ : Matrix ι ι ℂ).mulVec x + y)‖ ≤
       decayConst σ y A n / 2 * (dilateNormSq v d A n x + dilateNormSq v d A n (σ • x + y)) := by
-  have A_ne : A ≠ 0 :=
-    (card_pos.trans_le ((Nat.le_add_left (card ι) d).trans hA)).ne'
   let v_scaled : fockSpace ε := (dilateScale A n : ℂ) ^ d • v
   -- Homogeneity of `P`, and `1 - c⁻² = n / (n + A)`.
   have norm_v (z : ι → ℂ) :
@@ -192,6 +188,7 @@ theorem New.Fock.norm_fockInner_realHeisenbergOp_le {ι : Type} [Fintype ι] [De
   -- takes a Gaussian factor out of `v`, which is small at `x` or at `σ x + y`; the rest is bounded
   -- by `2ab ≤ a² + b²`, which does the work of the Cauchy–Schwarz inequality as `a²` and `b²` have
   -- the same integral. The dilation costs the factor `c^(2(d + |ι|)) ≤ eⁿ`.
+  have A_ne : A ≠ 0 := (card_pos.trans_le ((Nat.le_add_left (card ι) d).trans hA)).ne'
   let G : (ι → ℂ) → ℝ := dilateNormSq v d A n
   let K : ℝ := decayConst σ y A n
   have G_int : Integrable G (normalizedVolume ι) :=
@@ -200,11 +197,11 @@ theorem New.Fock.norm_fockInner_realHeisenbergOp_le {ι : Type} [Fintype ι] [De
     ((realAction ε).measurePreserving σ).add_right _ y
   -- Undoing the dilation gives `c^(2d)` from the scaled vector and the Jacobian `c^(2|ι|)`.
   have G_le : ∫ x, G x ∂normalizedVolume ι ≤ exp n * ∫ x, ‖v x‖ ^ 2 ∂normalizedVolume ι :=
-    integral_dilateNormSq_le v hA
+    integral_dilateNormSq_le v hA A_ne
   -- As `x` and `σ x + y` are not both small, the two denominators multiply to at least `K⁻¹`.
   have pointwise (x : ι → ℂ) :
       ‖v x‖ * ‖v ((σ : Matrix ι ι ℂ).mulVec x + y)‖ ≤ K / 2 * (G x + G (σ • x + y)) :=
-    norm_mul_norm_mulVec_add_le_dilateNormSq σ hv hP hA hy x
+    norm_mul_norm_mulVec_add_le_dilateNormSq σ hv hP A_ne hy x
   -- By the reproducing property of the vacuum, the integrand below has the norm just bounded.
   have integrand_le (x : ι → ℂ) :
       ‖v x * fockInner (realHeisenbergOp (-y) v)
