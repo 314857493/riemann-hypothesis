@@ -175,6 +175,24 @@ lemma jet_jetSeries_pairWeil_vacuumDatum {P : Parameters} {D : Data P} {d : ℕ}
     rfl
   simp [ω, V, h_kernel, jet_jetSeries_of_isHomogeneous _ hQ, mul_assoc, mul_left_comm s]
 
+/-- For homogeneous `Q` of degree `d`, the normalised kernel
+`modKernelScale L N D d * modKernelStdSpace ...` equals
+`(D.M ^ 2) ^ (2 * numInfPlaces D.E * card (N × L))` times the jet along `Q` of the Taylor series at
+scale `D.M ^ 2 * P.d * P.jetScale D.towerExp` of `pairWeil` applied to the scaled vacuum datum. -/
+private lemma modKernelScale_mul_modKernelStdSpace_eq {P : Parameters} {D : Data P} {d : ℕ}
+    {a b : AutChar D.E} {𝔪 : Modulus D.E} {Ψ : Matrix N L 𝔪.ResidueRing → ℂ}
+    {Q : MvPolynomial (InfinitePlace D.E × N × L) ℂ} (hQ : Q.IsHomogeneous d) (g : Gf D.E L)
+    (h : Gf D.E N) :
+    modKernelScale L N D d * modKernelStdSpace (stdSpace D.E L) a b 𝔪 Ψ Q (1, g) h =
+      (D.M ^ 2 : ℂ) ^ (2 * Core.numInfPlaces D.E * card (N × L)) *
+        jetPairing Q (((stdSpace D.E L).hom (stdSpace D.E N)).jetSeries
+          (D.M ^ 2 * P.d * P.jetScale D.towerExp)
+          (pairWeil (stdSpace D.E L) (stdSpace D.E N) a b ((1, g), 1, h)
+            (P.vacuumScale D.towerExp ^ card (N × L) •
+              (vacuumDatum (stdSpace D.E L) (stdSpace D.E N) 𝔪 Ψ).val))) := by
+  rw [jet_jetSeries_pairWeil_vacuumDatum hQ, modKernelScale]
+  ring
+
 /-- Let the automorphic characters `a`, `b` of `U(1)` have exponents `ea`, `eb` at the infinite
 places and residue characters `ψ`, `ψ'`, let `𝔪` contain `q * D.M ^ 2`, let the values of `Ψ` be
 integral at all primes coprime to `q`, and let `Q` be homogeneous of degree `d`. Let `p` be a prime
@@ -205,8 +223,8 @@ lemma norm_modKernelScale_mul_modKernelStdSpace_le_one {P : Parameters} {D : Dat
   -- Since `f` is standard of level `δ`, the scale of its series is `star δ * P.d * jetScale`.
   have jet_eq : jetPairing Q (V.jetSeries (star (δ : ℂ) * P.d * P.jetScale D.towerExp) (ω f)) =
       modKernelScale L N D d * modKernelStdSpace (stdSpace D.E L) a b 𝔪 Ψ Q (1, g) h := by
-    simp only [f, ω, V, smul_smul, jet_jetSeries_pairWeil_vacuumDatum hQ]
-    simp [modKernelScale, δ, denomExp]
+    rw [modKernelScale_mul_modKernelStdSpace_eq hQ g h]
+    simp only [f, ω, V, δ, denomExp, map_smul, smul_eq_mul, Nat.cast_pow, star_pow, star_natCast]
   rw [← jet_eq, ← hQ₀]
   exact norm_jet_jetSeries_le_one (by simp [δ, ne]) (pairWeil_mem_standardData ha hb h_std hg hh) _
 
@@ -327,9 +345,8 @@ lemma norm_modKernelScale_mul_modKernelStdSpace_le {a b : AutChar D.E}
   let ω : 𝒮 V →L[ℂ] 𝒮 V := pairWeil (stdSpace D.E L) (stdSpace D.E N) a b ((1, g), 1, h)
   let J : ℂ := jetPairing Q (V.jetSeries (D.M ^ 2 * P.d * P.jetScale D.towerExp) (ω f₀))
   have jet_eq : modKernelScale L N D d * modKernelStdSpace (stdSpace D.E L) a b 𝔪 Ψ Q (1, g) h =
-      (D.M ^ 2) ^ denomExp * J := by
-    simp only [J, V, ω, f₀, jet_jetSeries_pairWeil_vacuumDatum hQ]
-    simp [modKernelScale, denomExp, mul_assoc]
+      (D.M ^ 2) ^ denomExp * J :=
+    modKernelScale_mul_modKernelStdSpace_eq hQ g h
   have hB₀ : 0 ≤ B := (norm_nonneg _).trans (hB 0 (by simp))
   -- The coefficients of `f₀` have total size at most `card (N × L → 𝔪.ResidueRing) * A`; the free
   -- exponent is taken to be `0`, and `ha`, `hb` enter as instance arguments.
