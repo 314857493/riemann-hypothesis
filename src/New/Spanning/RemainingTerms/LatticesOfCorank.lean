@@ -4,6 +4,7 @@ import Mathlib.CategoryTheory.Shift.Basic
 import Mathlib.RingTheory.PicardGroup
 public import Lib.General.LinearAlgebra.PartnerAlgebra
 public import New.Spanning.RemainingTerms.Data
+import New.Spanning.Unfolding.CutoffIntegral
 import Lib.Adelic.Reduction.DefiniteClassSums
 import New.Spanning.RemainingTerms.FramesOverLattice
 import New.Spanning.Unfolding.Climbing
@@ -296,14 +297,6 @@ lemma exists_mk_out_eq_embFin_mul [S.IsAdmissible] (u : Gf E 𝔰.κ) (φ : S.La
   exact (QuotientGroup.mk_mul_of_mem φ.out hg_stab).trans φ.out_eq
 
 /-! ### Forms and sublattices -/
-
-/-- The generalised index of `S.piN` is `N ^ f`, where `N = π π̄` and `f` is the number of
-infinite places of `E`. -/
-lemma genIndex_piN_eq_pow [HasEnoughRootsOfUnity E 5040] (S : Filling E 𝔰) :
-    genIndex S.piN.val = S.N ^ numInfPlaces E := by
-  have h_sq : genIndex S.piN.val ^ 2 = (S.N ^ numInfPlaces E) ^ 2 := by
-    rw [← genIndex_natCast, ← S.piN_mul_star, map_mul, genIndex_star, sq]
-  exact (pow_left_inj₀ (genIndex_pos _).le (by positivity) two_ne_zero).1 h_sq
 
 /-- A vector lies in `d Ô ^ ι` if and only if its multiple by `d⁻¹` is integral. -/
 lemma mem_smul_intVectors_iff {ι : Type} {d : (𝔸f E)ˣ} {v : ι → 𝔸f E} :
