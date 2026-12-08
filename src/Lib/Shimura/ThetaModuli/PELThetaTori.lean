@@ -378,6 +378,12 @@ transported through the period map. -/
 def PeriodMap.intAction : 𝓞 E →+* V →L[ℂ] V :=
   x.isPeriodMap.complexMul.comp (cmEmbedding.comp (algebraMap (𝓞 E) E))
 
+/-- Multiplication by `β₁ = |T|β − ⌊|T|/2⌋` (`New.PEL.rescaledBeta`) sends `u` to
+`β (|T| • u) - ⌊|T|/2⌋ • u`. -/
+lemma PeriodMap.intAction_rescaledBeta (u : V) : x.intAction D.rescaledBeta u =
+    x.intAction D.β (Nat.card D.dualTorsion • u) - (Nat.card D.dualTorsion / 2) • u := by
+  simp [PEL.rescaledBeta]
+
 variable (D g ℓ V) in
 /-- A theta torus is a polarised period map in which ℓ is a reflection and multiplication by c̄ is
 adjoint to multiplication by c for B. Also, some isomorphism V ≅ `New.Variety.BallFibre` makes each
@@ -538,10 +544,8 @@ lemma intAction_rescaledBeta_mem_latticeOver (h_le : S ≤ D.dualTorsion) (hu : 
   have h_β : x.intAction D.β (Nat.card D.dualTorsion • u) ∈ x.periodLattice :=
     x.intAction_mem_periodLattice D.β _
       (x.card_nsmul_mem_periodLattice (x.latticeOver_mono h_le hu))
-  have h_eq : x.intAction D.rescaledBeta u =
-      x.intAction D.β (Nat.card D.dualTorsion • u) - (Nat.card D.dualTorsion / 2) • u := by
-        simp [rescaledBeta]
-  simpa only [h_eq] using _root_.sub_mem (x.latticeOver_mono bot_le h_β) (nsmul_mem hu _)
+  simpa only [x.intAction_rescaledBeta u] using
+    _root_.sub_mem (x.latticeOver_mono bot_le h_β) (nsmul_mem hu _)
 
 /-- e(β₁u, w) + e(u, β₁w) = e(u, w) for the Riemann form e of B, where β₁ is `D.rescaledBeta`. -/
 lemma riemannForm_intAction_rescaledBeta (u w : V) :
@@ -647,9 +651,6 @@ lemma riemannPhase_rescaledBeta_eq (hu : u ∈ x.latticeOver D.dualTorsion)
       (x.automorphyForm.riemannForm u (x.periodPoint z - x.periodPoint y)) = 1 :=
     Real.fourierChar_eq_one_iff.mpr <|
       x.dualLattice_periodLattice.ge hu _ (x.sub_mem_periodLattice_iff.mpr hzy)
-  have h_rescaled : x.intAction D.rescaledBeta u =
-      x.intAction D.β (Nat.card D.dualTorsion • u) - (Nat.card D.dualTorsion / 2) • u := by
-    simp [rescaledBeta]
   -- Express `e(β₁ u, y)` as `e(z, ⌊#T / 2⌋ • u)` plus the two integer-valued terms above.
   have h_form : x.automorphyForm.riemannForm (x.intAction D.rescaledBeta u) (x.periodPoint y) =
       -x.automorphyForm.riemannForm (x.periodPoint y)
@@ -657,7 +658,8 @@ lemma riemannPhase_rescaledBeta_eq (hu : u ∈ x.latticeOver D.dualTorsion)
         x.automorphyForm.riemannForm (x.periodPoint z) ((Nat.card D.dualTorsion / 2) • u) +
         (Nat.card D.dualTorsion / 2) •
           x.automorphyForm.riemannForm u (x.periodPoint z - x.periodPoint y) := by
-    simp [h_rescaled, riemannForm_swap (x.periodPoint y), riemannForm_swap u (x.periodPoint z)]
+    simp [x.intAction_rescaledBeta u, riemannForm_swap (x.periodPoint y),
+      riemannForm_swap u (x.periodPoint z)]
   simp only [RealComplexForm.riemannPhase, h_form, map_add_eq_mul, map_neg_eq_inv,
     map_nsmul_eq_pow, h_beta, h_zy, inv_one, one_pow, one_mul, mul_one]
 
