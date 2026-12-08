@@ -102,6 +102,7 @@ lemma mem_bicommutant_iff {y : BPlus} :
   forall₂_congr fun _ _ ↦ LinearMap.ext_iff
 
 variable {c} in
+/-- The image of an element of `c.S` in `BPlus` lies in `c.bicommutant`. -/
 @[simp]
 lemma ainfToBPlus_mem_bicommutant (s : c.S) : ainfToBPlus s ∈ c.bicommutant :=
   c.bicommutant.algebraMap_mem' s
@@ -214,6 +215,7 @@ lemma extendToBPlus_ainfToBPlus (a : Ainf) :
     c.extendToBPlus f (ainfToBPlus a) = ainfToBPlus (f a) :=
   (c.exists_extendToBPlus f).choose_spec.left a
 
+/-- The extension `c.extendToBPlus f` preserves `amaxImage`, the image of `Amax` in `BPlus`. -/
 lemma extendToBPlus_mem_amaxImage :
     ∀ y ∈ amaxImage, c.extendToBPlus f y ∈ amaxImage :=
   (c.exists_extendToBPlus f).choose_spec.right
