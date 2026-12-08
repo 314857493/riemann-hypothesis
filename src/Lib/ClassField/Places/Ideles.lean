@@ -192,6 +192,8 @@ lemma idelesUnitOff_mono {T : Set (FinPlace K)} (h_sub : S ⊆ T) :
     idelesUnitOff S ≤ idelesUnitOff T :=
   biInf_mono fun _ hv ↦ Set.notMem_subset h_sub hv
 
+/-- Compactness of everywhere-unit ideles `idelesUnitOff ∅`, used in
+`isClosed_range_artinMap`, `ContinuationAtOne.lean`, and `ArtinMap.lean`. -/
 lemma isCompact_idelesUnitOff_empty : IsCompact (idelesUnitOff (K := K) ∅ : Set (𝔸f K)ˣ) := by
   rw [idelesUnitOff_empty]
   exact (Ô K).units_isCompact isCompact_Ô
