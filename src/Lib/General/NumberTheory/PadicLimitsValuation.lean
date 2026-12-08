@@ -273,8 +273,9 @@ lemma exp_neg_mul_log_le_norm_of_ellVal_le (h : ellVal x ≤ c) :
         simp [rpow_def_of_pos, NeZero.pos, mul_comm]
     _ ≤ ‖x‖ := ellVal_le_iff.1 h
 
-/-- The truncated valuation compares norms in reverse order after capping the norm of `y` at one.
-When `‖y‖ ≥ 1` its valuation is zero, so the comparison asks whether `‖x‖ ≥ 1` as well. -/
+/-- For `x`, `y` in ℚ̄_ℓ, `ellVal x ≤ ellVal y` holds if and only if `min ‖y‖ 1 ≤ ‖x‖`: the
+truncated valuation compares norms in reverse order after capping `‖y‖` at one (so when `‖y‖ ≥ 1`
+its valuation is zero and the comparison asks whether `1 ≤ ‖x‖`). -/
 lemma ellVal_le_ellVal_iff : ellVal x ≤ ellVal y ↔ min ‖y‖ 1 ≤ ‖x‖ := by
   obtain hy | hy := le_total ‖y‖ 1
   · simpa [min_eq_left hy] using (ellVal_le_add_iff (x := x) (c := 0) hy)
@@ -290,7 +291,9 @@ lemma Selmer.dvd_iff_ellVal_le {x y : intQpBar ℓ} : x ∣ y ↔ ellVal x.val �
 lemma ellVal_le_ellVal (h_le : ‖y‖ ≤ ‖x‖) : ellVal x ≤ ellVal y :=
   ellVal_le_ellVal_iff.2 ((min_le_left _ _).trans h_le)
 
-/-- For nonzero factors, truncate the sum of their signed valuations at zero. -/
+/-- For nonzero `x` and `y` in ℚ̄_ℓ, `ellVal (x * y)` equals
+`ENNReal.ofReal (-logb ℓ ‖x‖ + -logb ℓ ‖y‖)`, truncating the sum of their signed valuations at
+zero. -/
 private lemma ellVal_mul_of_ne_zero (hx : x ≠ 0) (hy : y ≠ 0) :
     ellVal (x * y) = ENNReal.ofReal (-logb ℓ ‖x‖ + -logb ℓ ‖y‖) := by
   have hx_norm : ‖x‖ ≠ 0 := norm_ne_zero_iff.mpr hx
