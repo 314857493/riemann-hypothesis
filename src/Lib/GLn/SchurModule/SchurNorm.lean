@@ -259,11 +259,12 @@ omit [∀ τ, Fintype (n' τ)] [∀ τ, DecidableEq (n' τ)] hF in
 /-- Conjugating the Weyl Gram form of `schur κ g` by `schur κ (fun τ ↦ star (U τ))` conjugates
 each matrix `g τ` to `U τ * (g τ * star (U τ))`. -/
 private lemma dotProduct_weylGram_schur_conj
-    (U g : ∀ τ : Φ, Matrix (n τ) (n τ) ℂ) (ξ : WeylIndexFamily n κ → ℂ) :
-    star (schur κ (fun τ ↦ star (U τ)) *ᵥ ξ) ⬝ᵥ
-        (weylGramOver * schur κ g) *ᵥ (schur κ (fun τ ↦ star (U τ)) *ᵥ ξ) =
+    (U g : ∀ τ : Φ, Matrix (n τ) (n τ) ℂ) {ξ η : WeylIndexFamily n κ → ℂ}
+    (hη : η = schur κ (fun τ ↦ star (U τ)) *ᵥ ξ) :
+    star η ⬝ᵥ (weylGramOver * schur κ g) *ᵥ η =
       star ξ ⬝ᵥ (weylGramOver * schur κ fun τ ↦ U τ * (g τ * star (U τ))) *ᵥ ξ := by
   -- By `schur_conjTranspose_weylGram_schur`, conjugation by `schur κ U` passes inside `schur κ`.
+  subst hη
   simp [star_mulVec_dotProduct, schur_conjTranspose_weylGram_schur, mul_assoc,
     ← star_eq_conjTranspose (star _)]
 
@@ -299,14 +300,14 @@ private lemma weylNormSq_schur_le_of_unitary_diag
     simp [c, h_det_single]
   let η : WeylIndexFamily n κ → ℂ := schur κ (fun τ ↦ star (U τ : Matrix (n τ) (n τ) ℂ)) *ᵥ ξ
   have h_norm : (weylNormSq η : ℂ) = weylNormSq ξ := by
-    simpa [η, coe_weylNormSq] using
-      dotProduct_weylGram_schur_conj (κ := κ) (fun τ ↦ (U τ : Matrix (n τ) (n τ) ℂ)) (fun _ ↦ 1) ξ
+    simpa [coe_weylNormSq] using dotProduct_weylGram_schur_conj (κ := κ)
+      (fun τ ↦ (U τ : Matrix (n τ) (n τ) ℂ)) (fun _ ↦ 1) (η := η) rfl
   let N : NNReal := ∏ τ : Φ, ∏ h : Fin (rankAt n τ), (∏ i ∈ range h, ρ τ i) ^ κ τ h
   -- Pass from `ξ` and `zᴴ z` to `η` and the diagonal `D`.
   calc (weylNormSq (schur κ z *ᵥ ξ) : ℂ)
     _ = c * star η ⬝ᵥ (weylGramOver * schur κ D) *ᵥ η := by
-      rw [dotProduct_weylGram_schur_conj (κ := κ) (fun τ ↦ (U τ : Matrix (n τ) (n τ) ℂ)) D ξ,
-        ← h_det]
+      rw [dotProduct_weylGram_schur_conj (κ := κ)
+        (fun τ ↦ (U τ : Matrix (n τ) (n τ) ℂ)) D (η := η) rfl, ← h_det]
       simp [D, h_spec, coe_weylNormSq, star_mulVec_dotProduct,
         schur_conjTranspose_weylGram_schur hF, smul_mulVec]
     _ ≤ c * (N * weylNormSq ξ) := by
