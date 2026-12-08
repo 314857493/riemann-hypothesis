@@ -505,6 +505,28 @@ lemma New.SiegelWeil.lCoord_mul_levi_dyadicDiag {n₁ : Type} [Fintype n₁] [De
   -- Entry `ι` of the row identity for `P`.
   simpa [dyadicDiag, ← map_inv, lCoord, kAdelic, hk] using! congrFun₂ h_row ι _
 
+/-- If `B : β → ENNReal` is measurable with finite integral for `μ`, and `f : C(α × β, ENNReal)`
+is bounded by a finite constant `M` and vanishes at `(a₀, h)` for every `h`, then
+`a ↦ ∫⁻ h, B h * f (a, h) ∂μ` tends to `0` as `a → a₀`. -/
+private lemma tendsto_lintegral_mul_continuousMap_zero
+    {α β : Type*} [TopologicalSpace α] [FirstCountableTopology α]
+    [TopologicalSpace β] [MeasurableSpace β] [OpensMeasurableSpace β]
+    {μ : Measure β} {B : β → ENNReal} (hB_meas : Measurable B) (hB_fin : ∫⁻ h, B h ∂μ ≠ ⊤)
+    {f : C(α × β, ENNReal)} {M : ENNReal} (hM : M ≠ ⊤) (hf_le : ∀ p, f p ≤ M)
+    {a₀ : α} (hf_zero : ∀ h, f (a₀, h) = 0) :
+    Tendsto (fun a : α ↦ ∫⁻ h, B h * f (a, h) ∂μ) (nhds a₀) (nhds 0) := by
+  let Φ (a : α) (h : β) : ENNReal := B h * f (a, h)
+  have h_integrable : ∫⁻ h : β, B h * M ∂μ ≠ ⊤ :=
+    (lintegral_mul_const _ hB_meas).trans_ne (by finiteness)
+  have h_meas (a : α) : Measurable (Φ a) :=
+    hB_meas.mul (f.continuous.comp (continuous_const.prodMk continuous_id)).measurable
+  have h_bound (a : α) (h : β) : Φ a h ≤ B h * M := mul_right_mono (hf_le _)
+  have h_pointwise : ∀ᵐ h ∂μ, Tendsto (Φ · h) (nhds a₀) (nhds (Φ a₀ h)) :=
+    (ae_lt_top hB_meas hB_fin).mono fun _ _ ↦
+      Continuous.tendsto (by fun_prop (disch := order)) a₀
+  simpa [Φ, hf_zero] using tendsto_lintegral_filter_of_dominated_convergence _
+    (.of_forall h_meas) (.of_forall fun a ↦ .of_forall (h_bound a)) h_integrable h_pointwise
+
 /-- Let `P` be a complete splitting of `S` into `p` planes, let the rank of `T` exceed `2 p`, and
 let `D₁` split off the isotropic line spanned by the column `ι` of `P.k`, with complement `S₁`. As
 `x ι → ∞`, uniformly for `f` in a compact set `C`, the integral over `[U(T)]` of the difference
@@ -542,19 +564,9 @@ lemma New.SiegelWeil.tendsto_integral_theta_zeroTerm_sub
   have modulus_zero (h : G E t) : modulus (0, h) = 0 := by simp [modulus, translate, sSup_image]
   -- By dominated convergence the integral of `B * modulus` tends to `0` with the scalar `a`.
   have h_lim : Tendsto (fun a : 𝔸f E × (NumberField.InfinitePlace E → ℂ) ↦
-      ∫⁻ h : G E t, B h * modulus (a.swap, h) ∂T.quotMeasure) (nhds 0) (nhds 0) := by
-    let Φ (a : 𝔸f E × (NumberField.InfinitePlace E → ℂ)) (h : G E t) : ENNReal :=
-      B h * modulus (a.swap, h)
-    have h_integrable : ∫⁻ h : G E t, B h * .ofReal (R + R) ∂T.quotMeasure ≠ ⊤ :=
-      (lintegral_mul_const _ hB_meas).trans_ne (by finiteness)
-    have h_meas (a : 𝔸f E × (NumberField.InfinitePlace E → ℂ)) : Measurable (Φ a) := by fun_prop
-    have h_bound (a : 𝔸f E × (NumberField.InfinitePlace E → ℂ)) (h : G E t) :
-        Φ a h ≤ B h * .ofReal (R + R) := mul_right_mono (modulus_le _)
-    have h_pointwise : ∀ᵐ h ∂T.quotMeasure, Tendsto (Φ · h) (nhds 0) (nhds (Φ 0 h)) :=
-      (ae_lt_top hB_meas hB_fin).mono fun _ _ ↦
-        Continuous.tendsto (by fun_prop (disch := order)) 0
-    simpa [Φ, modulus_zero] using tendsto_lintegral_filter_of_dominated_convergence _
-      (.of_forall h_meas) (.of_forall fun a ↦ .of_forall (h_bound a)) h_integrable h_pointwise
+      ∫⁻ h : G E t, B h * modulus (a.swap, h) ∂T.quotMeasure) (nhds 0) (nhds 0) :=
+    (tendsto_lintegral_mul_continuousMap_zero hB_meas hB_fin ENNReal.ofReal_ne_top modulus_le
+      modulus_zero).comp (Continuous.tendsto continuous_swap 0)
   refine tendsto_zero_iff_eNorm_tendsto_zero.mpr (ENNReal.tendsto_nhds_zero.mpr fun ε hε ↦ ?_)
   -- The scalar that is `M` at the finite places and `M / 2 ^ j` at infinity is small for a
   -- suitable integer `M` and large `j`.
