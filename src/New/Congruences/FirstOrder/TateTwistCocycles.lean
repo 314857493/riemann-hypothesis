@@ -292,6 +292,24 @@ private lemma pow_smul_apply_eq_of_isPrimeTriangle (h_tri : IsPrimeTriangle ν w
   have h_step : ℓ ^ h • (z + z ∘ conjGal) (τ j) = 0 := h_tri.pow_smul_eq_zero O j _ h_even h_prev'
   simpa [← Nat.cast_smul_eq_nsmul O, eq_neg_iff_add_eq_zero] using h_step
 
+/-- A cocycle `z` in `(O/ℓ^ν)(-e)` that is unramified off `ℓ`, the places `w j` of a prime
+triangle, and their conjugates, and vanishes at every tame generator `τ j` and its conjugate
+inverse `(conjGal (τ j))⁻¹`, is unramified off `ℓ`. -/
+private lemma mem_selmerModule_of_tame_pair_eq_zero
+    (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h c)
+    {z : Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)}
+    (hz_sel : z ∈ selmerModule (tateTwist ℓ E O e)
+      (placesDividing E ℓ ∪ Set.conjClosure (Set.range w)) ∅ (QuotSpan (ℓ ^ ν : ↑O)))
+    (hz_tame : ∀ j : J, z (τ j) = 0 ∧ z (conjGal (τ j))⁻¹ = 0) :
+    z ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ) ∅ (QuotSpan (ℓ ^ ν : ↑O)) := by
+  have h_tame : ∀ k : J × Bool, z (withConjInv τ k) = 0 := by
+    rintro ⟨j, copy⟩
+    obtain ⟨h_τ, h_τ'⟩ : z (τ j) = 0 ∧ z (conjGal (τ j))⁻¹ = 0 := hz_tame j
+    cases copy
+    exacts [h_τ', h_τ]
+  exact h_tri.isTameGeneratorFamily.mem_selmerModule_of_tame_eq_zero hz_sel h_tame .rfl
+    fun _ _ ↦ tateTwist_eq_one_of_cyclotomicChar_eq_one
+
 /-- Let `w j`, `τ j`, `φ j`, `ty j` form a triangle of primes for `g₀` up to `ℓ ^ h`, and let `S`
 be a submodule of cocycles in `(O/ℓ^ν)(-e)` unramified off `ℓ`, the `w j` and their conjugates,
 vanishing on `shaLocalSet ℓ E e` and at every `τ j` and `(conjGal (τ j))⁻¹`. Assume that for
@@ -313,15 +331,9 @@ private lemma relLength_torsionBy_le_length_shaOdd_of_tame_eq_zero
     relLength S (Submodule.torsionBy O (Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)) (ℓ ^ h)) ≤
       length O (shaOdd ℓ E O e ν) := by
   -- The cocycles in `S` kill the tame generators, so they are unramified off `ℓ`.
-  have hS_tame z (hz : z ∈ S) : ∀ k : J × Bool, z (withConjInv τ k) = 0 := by
-    rintro ⟨j, copy⟩
-    obtain ⟨h_τ, h_τ'⟩ : z (τ j) = 0 ∧ z (conjGal (τ j))⁻¹ = 0 := (hS_van z hz).1 j
-    cases copy
-    exacts [h_τ', h_τ]
   have hS_unr z (hz : z ∈ S) : z ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ) ∅
       (QuotSpan (ℓ ^ ν : ↑O)) :=
-    h_tri.isTameGeneratorFamily.mem_selmerModule_of_tame_eq_zero (hS_sel z hz) (hS_tame z hz) .rfl
-      fun _ _ ↦ tateTwist_eq_one_of_cyclotomicChar_eq_one
+    mem_selmerModule_of_tame_pair_eq_zero h_tri (hS_sel z hz) (hS_van z hz).1
   by_cases he : e.val = 0
   · -- For `e = 0` there is no sign condition, and `S ≤ shaOdd`.
     rw [← relLength_bot]
