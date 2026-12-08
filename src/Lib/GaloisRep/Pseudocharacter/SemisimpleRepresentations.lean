@@ -154,6 +154,8 @@ lemma trace_of_idempotent [CharZero k] (hp : IsIdempotentElem p) :
 attribute [local ext] ext_linearMap
 
 omit [Module.Finite k B] in
+/-- Preserves idempotence of block unit `piMatrixUnit i` under algebra maps, used in
+`New.exists_retract_of_trace_map_piMatrixUnit_eq_one` (`CuspidalTypes.lean`). -/
 lemma isIdempotentElem_map_piMatrixUnit (f : PiMatrix k d →ₐ[k] B) (i : Fin m) :
     IsIdempotentElem (f (piMatrixUnit i)) :=
   IsIdempotentElem.map (by simp [IsIdempotentElem, ← Pi.single_mul]) f
