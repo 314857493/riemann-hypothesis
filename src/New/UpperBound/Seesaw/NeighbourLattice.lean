@@ -314,6 +314,8 @@ lemma star_one_add_neighbourScale_mul (hπ : IsSplitSquarefree P (N : E) π) :
 lemma normNegOne_mem : (normNegOne (E := E) : 𝔸f E) ∈ Ô E :=
   SetLike.coe_mem _
 
+/-- Integrality of the axis vector `neighbourAxis X X'' P i` in `Ô E`, used in
+`isNeighbourVector_col_neighbourMatrix` and `exists_add_neighbourTranslation_mem_iff`. -/
 lemma neighbourAxis_mem (i : PairIndex X X'') : neighbourAxis X X'' P i ∈ Ô E := by
   rcases i with (i | i) | (i | i) <;>
     simp [neighbourAxis, zero_mem, one_mem, star_mem_Ô, mul_mem, idem_mem_Ô]
