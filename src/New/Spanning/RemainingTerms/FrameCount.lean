@@ -107,9 +107,6 @@ lemma col_eq_zero_of_norm_lt_one {n : Type} {l : Matrix 𝔰.κ n E}
     l.col i = 0 := by
   -- The hermitian norm of column `i` is an algebraic integer whose conjugates all have absolute
   -- value below `1`, so it is `0`; and the form is definite on `X₀`.
-  let w : 𝔰.κ ⊕ Unit → E := l.col i ⊕ᵥ 0
-  have h_form : star w ⬝ᵥ S.ratMiddle E *ᵥ w = (lᴴ * l) i i := by
-    simp [w, dotProduct, mulVec, middleGram, Matrix.one_apply, Matrix.mul_apply]
   have h_int : IsIntegral ℤ ((lᴴ * l) i i) := by
     simpa [← algebraMap_mem_Ô, Matrix.mul_apply] using
       isIntMatrix_conjTranspose_mul_of_classCoordX₀ hl_int hl_int i i
@@ -117,10 +114,7 @@ lemma col_eq_zero_of_norm_lt_one {n : Type} {l : Matrix 𝔰.κ n E}
     calc _ = ‖∑ k, star (Φ v (l k i)) * Φ v (l k i)‖ := by simp [Matrix.mul_apply]
       _ ≤ ∑ k, ‖star (Φ v (l k i)) * Φ v (l k i)‖ := norm_sum_le _ _
       _ < 1 := by simpa [← sq] using h_short v
-  have hw : w = 0 :=
-    S.eq_zero_of_ratMiddle_form_eq_zero w rfl
-      (h_form.trans (eq_zero_of_forall_norm_lt_one h_int h_small))
-  exact funext fun a ↦ congrFun hw (.inl a)
+  exact eq_zero_of_star_dotProduct_self (eq_zero_of_forall_norm_lt_one h_int h_small)
 
 /-- Let `S` satisfy the standing hypotheses `S.IsAdmissible` on the level and the sizes. Let `u` and
 `u'` be in `U⁰_c = S.classUnipotent₀ c`, the rational unipotent elements of level `S.M` for the
