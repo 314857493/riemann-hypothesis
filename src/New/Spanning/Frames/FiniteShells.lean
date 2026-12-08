@@ -556,14 +556,7 @@ theorem enorm_floorForm_le {F : PlaceData ι T (m + 1)} [h : IsLargeLatticeData 
   by_cases! h_ne : ∀ x : T.G, F.formMajorant j p q Z.besselVector x = 0
   · grw [PlaceData.enorm_floorForm_le, h_major]
     simp [h_ne]
-  obtain ⟨α, hα_mem, hα_star, hp_head, hq_head, hg_size, h_close, h_Lambda_pow⟩ :
-      ∃ (α : Aˣ) (hα_mem : α.val ∈ integers) (hα_star : star α.val = α.val),
-        let Γ : Gauge F := h.gauge α hα_mem hα_star
-        Γ.IsHead j p ∧ Γ.IsHead j q ∧ (j ≠ 0 → F.levelUnit⁻¹.val ∈ Γ.ofSize 1) ∧
-        (∀ i : ℕ, i < j → (p i)⁻¹.val - (q i)⁻¹.val ∈ Γ.ofSize 1) ∧
-        ∀ E : ℕ, 4 * E ≤ K → Γ.loss ^ E ≤
-          (2 / P.modulus F.levelUnit) ^ K * ENNReal.ofReal
-            (finHeadWeight K j p * finHeadWeight K j q) :=
+  obtain ⟨α, hα_mem, hα_star, hp_head, hq_head, hg_size, h_close, h_loss_pow⟩ :=
     exists_gauge_of_formMajorant_ne_zero Z hj K p q h_ne
   set Γ : Gauge F := h.gauge α hα_mem hα_star
   obtain ⟨e, h_gain, h_pow⟩ :=
@@ -586,7 +579,7 @@ theorem enorm_floorForm_le {F : PlaceData ι T (m + 1)} [h : IsLargeLatticeData 
     _ = Z.massRatio * (s ^ t * d ^ 6 * Γ.loss ^ E) := by ring
     _ ≤ Z.massRatio * (s ^ t * d ^ 6 * (2 / P.modulus F.levelUnit) ^ K *
           ENNReal.ofReal (finHeadWeight K j p * finHeadWeight K j q)) := by
-        grw [h_Lambda_pow E hE, ← mul_assoc (s ^ t * d ^ 6)]
+        grw [h_loss_pow E hE, ← mul_assoc (s ^ t * d ^ 6)]
 
 /-- Let `Q` be at most the index of every proper ideal of finite index of the ring of integers `R`.
 A unit `c` of `A` with `c ∈ R` and `c⁻¹ ∉ R` has modulus at most `Q⁻¹`: it generates a proper ideal
