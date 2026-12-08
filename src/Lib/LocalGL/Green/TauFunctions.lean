@@ -291,6 +291,8 @@ lemma thetaChar_charName (χ : MulChar k ℂ) (y : k) :
 
 variable {T}
 
+/-- Shows `(charName T χ).val` has order dividing `M` when `χ ^ M = 1`, used in
+`isLiftSetting_descentPair` and `hyperplaneSum_mul_e₀`. -/
 lemma charName_pow_eq_one {χ : MulChar k ℂ} {M : ℕ} (hχ : χ ^ M = 1) :
     (charName T χ).val ^ M = (1 : k) := by
   simp [← val_pow_eq_pow_val, ← map_pow, hχ]
