@@ -381,6 +381,7 @@ lemma coe_principalRep_apply (g : D.chosenGL) (y : D.principalForms V) :
 def liftGroupAlgebra (x : ℂ[D.chosenGL]) : ℂ[Gf D.E D.RowIndex] :=
   mapDomain (fun g ↦ (liftResidue g).val) x
 
+/-- Lifting elements of the finite group algebra via `D.liftGroupAlgebra` is additive. -/
 lemma liftGroupAlgebra_add (x x' : ℂ[D.chosenGL]) :
     D.liftGroupAlgebra (x + x') = D.liftGroupAlgebra x + D.liftGroupAlgebra x' := mapDomain_add ..
 
