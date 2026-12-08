@@ -206,6 +206,8 @@ lemma shapiroH2_injective : Injective (M.shapiroH2 U) := by
 
 /-! ### Corestriction and restriction of classes in `H²` -/
 
+/-- Summing the constant function `m` over the cosets `Γ ⧸ U` multiplies `m` by the index
+`U.index`. -/
 lemma index_smul_eq_sum_const (m : M.V) : U.index • m = M.sum U fun _ : Γ ⧸ U.toSubgroup ↦ m := by
   simp [sum, card_eq_nat_card, Subgroup.index_eq_card]
 
