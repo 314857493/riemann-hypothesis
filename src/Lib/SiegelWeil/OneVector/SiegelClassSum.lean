@@ -415,6 +415,7 @@ private lemma integrable_and_integral_eq_tsum_fourierCoeffTwist [WeilData E] [De
       mixedValue (stdSpace E κ) (hyperbolicSplitting E Unit) (replicateCol Unit x)
           (fourierCoeffTwist f α z) =
         Ψ x * stdAddChar E ((2⁻¹ : E) * (realAdele z * (star x ⬝ᵥ x - α))))
+    (h_twist_cont : Continuous (fourierCoeffTwist f α))
     (h_twist_int : IntegrableOn (fourierCoeffTwist f α) (Ω ×ˢ selfAdjointCodifferent E 1)
       (volume.prod volume)) :
     Integrable P (volume.prod volume) ∧
@@ -442,7 +443,8 @@ private lemma integrable_and_integral_eq_tsum_fourierCoeffTwist [WeilData E] [De
         (lagrangian (shearSplitting 0)).zeroTerm (stdSpace E κ) (fourierCoeffTwist f α z) :=
       funext fun z ↦ by simpa only [s.map_zero, zero_vadd] using h_term 0 z
     rw [P_eq]
-    exact Continuous.aestronglyMeasurable (by fun_prop [realAdele])
+    exact (((lagrangian (shearSplitting 0)).zeroTerm (stdSpace E κ)).continuous.comp
+      h_twist_cont).aestronglyMeasurable
   exact integrable_and_integral_eq_tsum_of_fundamentalDomain h_fund s.toEquiv
     (T := fun β ↦ ((lagrangian (shearSplitting β)).zeroTerm (stdSpace E κ)).restrictScalars ℝ)
     (by simpa only [ContinuousLinearMap.norm_restrictScalars] using h_summable)
@@ -491,14 +493,15 @@ lemma New.SiegelWeil.siegel_weil_fourierCoeff [WeilData E] [DecidableEq κ] (h_c
     simp [fourierCoeffTwist, D, homSlice_radicalElement, mul_sub, mixedValue, Circle.smul_def,
       trace, map_sub_eq_div, div_eq_inv_mul]
     ring
+  have h_twist_cont : Continuous (fourierCoeffTwist f α) := by fun_prop [realAdele]
   have h_twist_int : IntegrableOn (fourierCoeffTwist f α) (Ω ×ˢ selfAdjointCodifferent E 1) μ := by
     refine IntegrableOn.mono_set ?_ (Set.prod_mono subset_closure subset_rfl)
-    exact (Continuous.continuousOn (by fun_prop [realAdele])).integrableOn_compact
+    exact h_twist_cont.continuousOn.integrableOn_compact
       (h_bdd.isCompact_closure.prod (isCompact_selfAdjointCodifferent E isUnit_one))
   obtain ⟨h_summable, hSW⟩ := siegel_weil_one_vector (E := E) h_card
   -- Unfold the integral of `P` over `R`.
   obtain ⟨P_int, P_unfold⟩ := integrable_and_integral_eq_tsum_fourierCoeffTwist f hP ι_inj
-    realAdele_add h_fund h_summable h_twist h_twist_int
+    realAdele_add h_fund h_summable h_twist h_twist_cont h_twist_int
   -- By orthogonality only the rational vectors of norm `α` survive the integral over `z`.
   let g : 𝒮 ((hyperbolicSpace E Unit).hom (stdSpace E κ)) :=
     (√√|discr E| : ℂ) • ∫ z in Ω ×ˢ selfAdjointCodifferent E 1, fourierCoeffTwist f α z ∂μ
