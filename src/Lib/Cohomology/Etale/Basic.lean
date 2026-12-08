@@ -723,6 +723,7 @@ map. -/
 def mapₗ (F : AbFunctor C) [CoeffAction R F] (α : M ⟶ N) (n : ℕ) : H N F n →ₗ[R] H M F n :=
   { map F α n with map_smul' r := map_push α (CoeffAction.act r : End F).asHom }
 
+/-- Mapping an `Ext` class along `restrictAlong (𝟭 C)` leaves it unchanged. -/
 lemma mapExactFunctor_restrictAlong_id : x.mapExactFunctor (restrictAlong (𝟭 C)) = x :=
   x.id_mapExactFunctor
 
@@ -759,6 +760,7 @@ lemma Comparison.pull_push (β : c.functor ⋙ G ⟶ G') (γ : F ⟶ G) (γ' : F
   simp only [Comparison.pull_eq_extComparison]
   exact Functor.extComparison_comp_mk₀ c.functor h α x
 
+/-- Pulling back along the identity comparison `Comparison.id F` equals `H.map F α`. -/
 @[simp]
 lemma Comparison.id_pull : (id F).pull α = H.map F α := by
   ext n x
