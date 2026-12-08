@@ -354,9 +354,11 @@ noncomputable def smallPart (m : ℕ) :
       (DiagTensor.mk 1 1))
     wittOfMaxIdeal
 
+/-- The second projection of `FrobGroup.inr g` in `ℤ × Γ` is `g`. -/
 @[simp]
 lemma FrobGroup.snd_inr (g : GroupOverGp.G) : snd (FrobGroup.inr g) = g := rfl
 
+/-- The second projection of the Frobenius element `φ` in `ℤ × Γ` is `1`. -/
 @[simp]
 lemma FrobGroup.snd_phi : snd φ = 1 := rfl
 
