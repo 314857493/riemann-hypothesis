@@ -1,5 +1,7 @@
 module
 
+import TauCeti.NumberTheory.ArithmeticFunction.Moebius
+import TauCeti.NumberTheory.DirichletCharacter.ArithmeticFunction
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Mollifier
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Complex.Hadamard
@@ -100,8 +102,8 @@ lemma quadraticTwistGaussianThetaTailIntegral_eq_add (hc : ∀ n : ℕ, ‖c n�
   simp_rw [TauCeti.quadraticTwistGaussianThetaTailIntegral_def, add_div]
   exact integral_add
     (TauCeti.integrableOn_norm_gaussianThetaSeries_div (fun n ↦ hc n) (inv_pos.2 hT))
-    (TauCeti.integrableOn_norm_gaussianThetaSeries_div (fun n ↦ norm_mul_moebius_le_one hc n)
-      (inv_pos.2 hT))
+    (TauCeti.integrableOn_norm_gaussianThetaSeries_div
+      (fun n ↦ (ArithmeticFunction.norm_mul_moebius_le n (c n)).trans (hc n)) (inv_pos.2 hT))
 
 lemma integral_norm_gaussianThetaSeries_div_nonneg {r : ℝ} (hr : 0 ≤ r) :
     0 ≤ ∫ u : ℝ in Ioi r, ‖gaussianThetaSeries j c u‖ / u :=
@@ -124,7 +126,8 @@ lemma mollifier_differentiableOn_and_bounded (hc : ∀ n : ℕ, ‖c n‖ ≤ 1)
     by_cases h_cut : u ∈ Ioi T⁻¹
     · calc ‖f u‖ ≤ 3 * rexp (-u) / u := by
             simpa only [f, indicator_of_mem h_cut] using
-              TauCeti.norm_gaussianTheta_le (fun n ↦ norm_mul_moebius_le_one hc n) hu
+              TauCeti.norm_gaussianTheta_le
+                (fun n ↦ (ArithmeticFunction.norm_mul_moebius_le n (c n)).trans (hc n)) hu
         _ ≤ 3 * rexp (-u) / T⁻¹ := by gcongr; exact h_cut.out.le
         _ = 3 * T * rexp (-u) := by field
     · simpa [f, h_cut] using by positivity
@@ -190,7 +193,7 @@ lemma norm_mul_mollifier_sub_le (hT : 0 < T) (hz : z.re = 2) :
       exact DirichletCharacter.LSeries.mul_mu_eq_one χ hz_one
     have h_factorial : j.val.factorial = 1 := by fin_cases j <;> rfl
     have h_bound := TauCeti.norm_integral_gaussianDirichletTheta_sub j.val
-      (fun n _ ↦ norm_mul_moebius_le_one hχ n) (inv_pos.2 hT).le hz
+      (fun n _ ↦ χ.norm_mul_moebius_le_one n) (inv_pos.2 hT).le hz
     rw [mollifier_eq_gaussianMollifier hT, DirichletCharacter.gaussianMollifier_def,
       div_eq_mul_inv, mul_comm (gaussianMellin j z)]
     rw [eq_inv_of_mul_eq_one_right h_inv, ← gaussianMellin_eq (zero_lt_one.trans hz_one),
@@ -635,7 +638,8 @@ lemma sum_quadraticTwistGaussianThetaTailIntegral_le (j : Fin 2) {δ : ℝ} (hδ
   -- The coefficients of `θ_{μc}` are those of `θ_c` with `α` replaced by `α μ`.
   simp_rw [quadraticTwistGaussianThetaTailIntegral_eq_add (norm_mul_jacobiSym_le_one hα _) hT,
     mul_right_comm (α _), sum_add_distrib, add_mul]
-  exact add_le_add (hC T hT α hα) (hC T hT _ (norm_mul_moebius_le_one hα))
+  exact add_le_add (hC T hT α hα)
+    (hC T hT _ fun n ↦ (ArithmeticFunction.norm_mul_moebius_le n (α n)).trans (hα n))
 
 /-- The twist `χ.legendreTwist d` of a character `χ` mod `M` by the Legendre symbol of a prime `d`
 is the product of `χ` and the Legendre character mod `d`, both changed to the level `M * d`. -/
