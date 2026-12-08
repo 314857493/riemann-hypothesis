@@ -383,6 +383,71 @@ lemma New.integrable_and_integral_eq_tsum_of_fundamentalDomain {A X Y I : Type*}
   refine ⟨h_int, ?_⟩
   simp [hD.integral_eq_tsum'' P h_int, ← e.tsum_eq, hPF, (T _).integral_comp_comm hF]
 
+/-- The unipotent twist `stdAddChar (-z α / 2) • ω(n(z)) f` used to isolate the `α`-th Fourier
+coefficient in `New.SiegelWeil.siegel_weil_fourierCoeff`. -/
+private noncomputable abbrev fourierCoeffTwist [WeilData E] [DecidableEq κ]
+    (f : 𝒮 ((hyperbolicSpace E Unit).hom (stdSpace E κ))) (α : E)
+    (z : (InfinitePlace E → ℝ) × selfAdjoint (𝔸f E)) :
+    𝒮 ((hyperbolicSpace E Unit).hom (stdSpace E κ)) :=
+  (stdAddChar E ((2⁻¹ : E) * (realAdele z * α)))⁻¹ •
+    splitWeil (hyperbolicSpace E Unit) (stdSpace E κ)
+      ((hyperbolicSplitting E Unit).radicalElement 0 (realAdele z • 1), 1) f
+
+/-- Unfolding the Fourier integral `P z = ∫ Ψ(x) ψ(z (x* x - α) / 2) dx` over a fundamental domain
+`Ω ×ˢ selfAdjointCodifferent E 1` of `E⁺` in its adeles shows that `P` is integrable and expresses
+`∫ P` as the sum over `β ∈ E⁺` of the zero terms along `shearSplitting β` of the integral of
+`fourierCoeffTwist f α`. -/
+private lemma integrable_and_integral_eq_tsum_fourierCoeffTwist [WeilData E] [DecidableEq κ]
+    (f : 𝒮 ((hyperbolicSpace E Unit).hom (stdSpace E κ))) {Ψ : (κ → 𝔸 E) → ℂ} {α : E}
+    {P : (InfinitePlace E → ℝ) × selfAdjoint (𝔸f E) → ℂ}
+    (hP : ∀ z : (InfinitePlace E → ℝ) × selfAdjoint (𝔸f E), P z =
+      ∫ x : κ → 𝔸 E, Ψ x * stdAddChar E ((2⁻¹ : E) * (realAdele z * (star x ⬝ᵥ x - α))))
+    {ι : maximalRealSubfield E →+ (InfinitePlace E → ℝ) × selfAdjoint (𝔸f E)}
+    {Ω : Set (InfinitePlace E → ℝ)} (ι_inj : Injective ι)
+    (realAdele_add : ∀ (a : maximalRealSubfield E)
+      (z : (InfinitePlace E → ℝ) × selfAdjoint (𝔸f E)),
+      realAdele (ι a + z) = toAdele (a : E) + realAdele z)
+    (h_fund : IsAddFundamentalDomain ι.range (Ω ×ˢ selfAdjointCodifferent E 1)
+      (volume.prod volume))
+    (h_summable : Summable fun β : maximalRealSubfield E ↦
+      ‖(lagrangian (shearSplitting β)).zeroTerm (stdSpace E κ)‖)
+    (h_twist : ∀ (z : (InfinitePlace E → ℝ) × selfAdjoint (𝔸f E)) (x : κ → 𝔸 E),
+      mixedValue (stdSpace E κ) (hyperbolicSplitting E Unit) (replicateCol Unit x)
+          (fourierCoeffTwist f α z) =
+        Ψ x * stdAddChar E ((2⁻¹ : E) * (realAdele z * (star x ⬝ᵥ x - α))))
+    (h_twist_int : IntegrableOn (fourierCoeffTwist f α) (Ω ×ˢ selfAdjointCodifferent E 1)
+      (volume.prod volume)) :
+    Integrable P (volume.prod volume) ∧
+      ∫ z, P z ∂(volume.prod volume) =
+        ∑' β : maximalRealSubfield E, (lagrangian (shearSplitting β)).zeroTerm (stdSpace E κ)
+          (∫ z in Ω ×ˢ selfAdjointCodifferent E 1,
+            fourierCoeffTwist f α z ∂(volume.prod volume)) := by
+  let R : Subfield E := maximalRealSubfield E
+  set μ : Measure ((InfinitePlace E → ℝ) × selfAdjoint (𝔸f E)) := volume.prod volume
+  let s : R ≃+ ι.range := ι.ofInjective ι_inj
+  have : Countable ι.range := s.surjective.countable
+  -- The zero term of `fourierCoeffTwist f α z` along the line of `β` is `P (β + z)`, as
+  -- `stdAddChar(βα/2) = 1`.
+  have h_term (β : R) (z : (InfinitePlace E → ℝ) × selfAdjoint (𝔸f E)) :
+      P (s β +ᵥ z) =
+        (lagrangian (shearSplitting β)).zeroTerm (stdSpace E κ) (fourierCoeffTwist f α z) := by
+    have h_shift : realAdele (s β +ᵥ z) = toAdele (β : E) + realAdele z := realAdele_add β z
+    rw [hP, zeroTerm_shearSplitting (h_twist z), h_shift]
+    congr with x
+    simp [mul_sub, ← map_mul, ← mul_assoc, div_eq_inv_mul, add_mul, mul_add, map_sub_eq_div,
+      map_add_eq_mul]
+    ring
+  have P_meas : AEStronglyMeasurable P μ := by
+    have P_eq : P = fun z ↦
+        (lagrangian (shearSplitting 0)).zeroTerm (stdSpace E κ) (fourierCoeffTwist f α z) :=
+      funext fun z ↦ by simpa only [s.map_zero, zero_vadd] using h_term 0 z
+    rw [P_eq]
+    exact Continuous.aestronglyMeasurable (by fun_prop [realAdele])
+  exact integrable_and_integral_eq_tsum_of_fundamentalDomain h_fund s.toEquiv
+    (T := fun β ↦ ((lagrangian (shearSplitting β)).zeroTerm (stdSpace E κ)).restrictScalars ℝ)
+    (by simpa only [ContinuousLinearMap.norm_restrictScalars] using h_summable)
+    h_twist_int P_meas h_term
+
 open scoped Classical in
 /-- **The Fourier coefficient at `α` of the Siegel–Weil formula for one vector.** Let `κ` have at
 least 3 elements. Let `Ψ` be the Schrödinger function of a datum `f` on `Hom` from the hyperbolic
@@ -417,52 +482,26 @@ lemma New.SiegelWeil.siegel_weil_fourierCoeff [WeilData E] [DecidableEq κ] (h_c
   obtain ⟨ι, Ω, ι_inj, realAdele_add, h_bdd, h_fund, h_orth⟩ :=
     exists_isAddFundamentalDomain_realAdele E
   set μ : Measure ((InfinitePlace E → ℝ) × selfAdjoint (𝔸f E)) := volume.prod volume
-  let s : R ≃+ ι.range := ι.ofInjective ι_inj
-  have : Countable ι.range := s.surjective.countable
-  -- `twist z = stdAddChar(-zα/2) ω(n(z)) f` multiplies the Schrödinger function by
+  -- `fourierCoeffTwist f α z = stdAddChar(-zα/2) ω(n(z)) f` multiplies the Schrödinger function by
   -- `stdAddChar(z(x*x - α)/2)`.
-  let twist (z : (InfinitePlace E → ℝ) × selfAdjoint (𝔸f E)) :
-      𝒮 ((hyperbolicSpace E Unit).hom (stdSpace E κ)) :=
-    (stdAddChar E ((2⁻¹ : E) * (realAdele z * α)))⁻¹ •
-      splitWeil (hyperbolicSpace E Unit) (stdSpace E κ) (D.radicalElement 0 (realAdele z • 1), 1) f
   have h_twist (z : (InfinitePlace E → ℝ) × selfAdjoint (𝔸f E)) (x : κ → 𝔸 E) :
-      mixedValue (stdSpace E κ) D (replicateCol Unit x) (twist z) =
+      mixedValue (stdSpace E κ) D (replicateCol Unit x) (fourierCoeffTwist f α z) =
         Ψ x * stdAddChar E ((2⁻¹ : E) * (realAdele z * (star x ⬝ᵥ x - α))) := by
     rw [← hf]
-    simp [twist, homSlice_radicalElement, mul_sub, mixedValue, Circle.smul_def, trace,
-      map_sub_eq_div,
-      div_eq_inv_mul]
+    simp [fourierCoeffTwist, D, homSlice_radicalElement, mul_sub, mixedValue, Circle.smul_def,
+      trace, map_sub_eq_div, div_eq_inv_mul]
     ring
-  -- The zero term of `twist z` along the line of `β` is `P (β + z)`, as `stdAddChar(βα/2) = 1`.
-  have h_term (β : R) (z : (InfinitePlace E → ℝ) × selfAdjoint (𝔸f E)) :
-      P (s β +ᵥ z) = (lagrangian (shearSplitting β)).zeroTerm (stdSpace E κ) (twist z) := by
-    have h_shift : realAdele (s β +ᵥ z) = toAdele (β : E) + realAdele z := realAdele_add β z
-    rw [hP, zeroTerm_shearSplitting (h_twist z), h_shift]
-    congr with x
-    simp [mul_sub, ← map_mul, ← mul_assoc, div_eq_inv_mul, add_mul, mul_add, map_sub_eq_div,
-      map_add_eq_mul]
-    ring
-  have h_twist_int : IntegrableOn twist (Ω ×ˢ selfAdjointCodifferent E 1) μ := by
+  have h_twist_int : IntegrableOn (fourierCoeffTwist f α) (Ω ×ˢ selfAdjointCodifferent E 1) μ := by
     refine IntegrableOn.mono_set ?_ (Set.prod_mono subset_closure subset_rfl)
     exact (Continuous.continuousOn (by fun_prop [realAdele])).integrableOn_compact
       (h_bdd.isCompact_closure.prod (isCompact_selfAdjointCodifferent E isUnit_one))
   obtain ⟨h_summable, hSW⟩ := siegel_weil_one_vector (E := E) h_card
   -- Unfold the integral of `P` over `R`.
-  have P_meas : AEStronglyMeasurable P μ := by
-    have P_eq : P = fun z ↦ (lagrangian (shearSplitting 0)).zeroTerm (stdSpace E κ) (twist z) :=
-      funext fun z ↦ by simpa only [s.map_zero, zero_vadd] using h_term 0 z
-    rw [P_eq]
-    exact Continuous.aestronglyMeasurable (by fun_prop [realAdele])
-  obtain ⟨P_int, P_unfold⟩ : Integrable P μ ∧ ∫ z, P z ∂μ =
-      ∑' β : R, (lagrangian (shearSplitting β)).zeroTerm (stdSpace E κ)
-        (∫ z in Ω ×ˢ selfAdjointCodifferent E 1, twist z ∂μ) :=
-    integrable_and_integral_eq_tsum_of_fundamentalDomain h_fund s.toEquiv
-      (T := fun β ↦ ((lagrangian (shearSplitting β)).zeroTerm (stdSpace E κ)).restrictScalars ℝ)
-      (by simpa only [ContinuousLinearMap.norm_restrictScalars] using h_summable)
-      h_twist_int P_meas h_term
+  obtain ⟨P_int, P_unfold⟩ := integrable_and_integral_eq_tsum_fourierCoeffTwist f hP ι_inj
+    realAdele_add h_fund h_summable h_twist h_twist_int
   -- By orthogonality only the rational vectors of norm `α` survive the integral over `z`.
   let g : 𝒮 ((hyperbolicSpace E Unit).hom (stdSpace E κ)) :=
-    (√√|discr E| : ℂ) • ∫ z in Ω ×ˢ selfAdjointCodifferent E 1, twist z ∂μ
+    (√√|discr E| : ℂ) • ∫ z in Ω ×ˢ selfAdjointCodifferent E 1, fourierCoeffTwist f α z ∂μ
   have hg (ξ : κ → E) (h : G E (1 : κ → ℤˣ)) :
       mixedValue (stdSpace E κ) D (replicateCol Unit (1 *ᵥ toAdele ∘ ξ))
         (splitWeil (hyperbolicSpace E Unit) (stdSpace E κ) (1, h) g) = σ h ξ := by
@@ -485,7 +524,7 @@ lemma New.SiegelWeil.siegel_weil_fourierCoeff [WeilData E] [DecidableEq κ] (h_c
   have h_zero : mixedValue (stdSpace E κ) D 0 g = 0 := by
     simpa [σ, hα_ne.symm, mk_one_one] using hg 0 1
   have zero_terms : ∑' β : R, (lagrangian (shearSplitting β)).zeroTerm (stdSpace E κ) g =
-      √√|discr E| * ∫ z, P z ∂μ := by simp [g, P_unfold, tsum_mul_left, R]
+      √√|discr E| * ∫ z, P z ∂μ := by simp [g, μ, P_unfold, tsum_mul_left, R]
   simp only [(hasSum_σ _).tsum_eq]
   refine ⟨P_int, fun h ↦ (hasSum_σ h).summable, fun γ hγ h ↦ ?_, ?_⟩
   · exact (pairThetaKer (hyperbolicSpace E Unit) (stdSpace E κ) _ 1).swap.theta_rat_mul γ hγ h
