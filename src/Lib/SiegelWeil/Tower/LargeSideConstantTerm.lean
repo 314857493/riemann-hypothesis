@@ -7,7 +7,6 @@ public import Lib.SiegelWeil.Tower.FiniteTateIntegral
 public import Lib.SiegelWeil.Tower.LineGaussSums
 import Lib.ClassField.HeckeCharacter.TameModulus
 import Lib.DiscreteSeries.Haar.TotalMass
-import Lib.Shimura.Uniformisation.HolomorphicFamilies
 
 /-!
 # Removing a plane: the constant term on the side of the large space
@@ -78,7 +77,7 @@ variable {E : Type} [Field E] [CMType E] {μ : InfinitePlace E → ℤ} {𝔠 : 
   [Fintype r] [DecidableEq r] [Fintype r'] [DecidableEq r'] {s : n → ℤˣ} {s' : n' → ℤˣ}
 variable {t : r → ℤˣ} {t' : r' → ℤˣ} {W : Space E n s} {W' : Space E n' s'} {V : Space E r t}
   {V' : Space E r' t'} {b : Type} {ν : AutChar E}
-  (A : W'.Splitting W Unit) (X : V'.Splitting V Unit) [IsBaseAdapted A]
+  (A : W'.Splitting W Unit) (X : V'.Splitting V Unit)
 
 /-- Adding `card b` hyperbolic planes to `W` multiplies the twisted character
 `rankTwist ν n = ν * upsilonU1 ^ (card n / 2)` by `upsilonU1 ^ card b`. -/
@@ -99,12 +98,13 @@ split tame character `𝔠`, the standard function `stdRowDatum σ 𝔠.semiloca
 with entries in the ring `O` of local integers. Then `f` is fixed by the integral finite points `k`
 of `U(V)` in the Weil representation twisted by `rankTwist 𝔠.character⁻¹ n` and any character
 `c`. -/
-theorem pairWeil_stdRowDatum_eq_self [Fintype b] [DecidableEq b]
+theorem pairWeil_stdRowDatum_eq_self [Fintype b]
     {c : AutChar E} {v : PairFock E s t}
     {z : Matrix b n (LocProd 𝔠.ramifiedPlaces)} {k : Gf E r} {f : 𝒮 (W.hom V)} (σ : b ⊕ r ≃ n)
     (hz : IsIntMatrix O z) (hk : k ∈ stdLevel E r)
     (hf : localDatum W V v (stdRowDatum σ 𝔠.semilocalChar z) 𝔠.readsAt = f) :
     pairWeil W V (rankTwist 𝔠.character⁻¹ n) c (1, (k : G E t)) f = f := by
+  classical
   -- The point `k` translates the standard function by `atPlaces _ k⁻¹` and multiplies it by a
   -- character value. The translation multiplies the function by the inverse of that value.
   subst hf
@@ -127,20 +127,22 @@ theorem pairWeil_stdRowDatum_eq_self [Fintype b] [DecidableEq b]
   congr with x
   simpa [atPlaces, Gf.subtype_eq_val, Gf.coe_inv, ← map_inv] using h_translate x
 
+section PlaneDatum
+
+variable [IsBaseAdapted A] (σ' : b ⊕ r' ≃ n') (v : PairFock E s' t')
+  (y : Matrix b n (LocProd 𝔠.ramifiedPlaces))
+
 variable (𝔠) in
 /-- The datum of the pair `(W', V')` with `v` at the real places and, at the places
 `𝔠.ramifiedPlaces`, the standard datum of `y` composed with the projection to `W`. -/
-abbrev planeDatum (σ' : b ⊕ r' ≃ n') (v : PairFock E s' t')
-    (y : Matrix b n (LocProd 𝔠.ramifiedPlaces)) :
-    𝒮 (W'.hom V') :=
+abbrev planeDatum : 𝒮 (W'.hom V') :=
   localDatum W' V' v (stdRowDatum σ' 𝔠.semilocalChar (y * (adaptedFrame 𝔠.readsAt A).dualI))
     𝔠.readsAt
 
 variable (𝔠 V') in
 /-- The constant term along `A`, at the point `(u, g)` of the Levi subgroup, of the theta integral
 of `(W', V')` on `planeDatum 𝔠 A σ' v y`. -/
-abbrev planeConstantTerm (σ' : b ⊕ r' ≃ n') (v : PairFock E s' t')
-    (y : Matrix b n (LocProd 𝔠.ramifiedPlaces)) (u : (𝔸 E)ˣ) (g : G E s) : ℂ :=
+abbrev planeConstantTerm (u : (𝔸 E)ˣ) (g : G E s) : ℂ :=
   ∫ q : Matrix n Unit (𝔸 E) × Matrix Unit Unit (𝔸 E),
     thetaLarge W' V' 𝔠 v (stdRowDatum σ' 𝔠.semilocalChar (y * (adaptedFrame 𝔠.readsAt A).dualI))
     (lineRadical A q * A.levi (Matrix.GeneralLinearGroup.scalar Unit u, g)) ∂radicalMeasure
@@ -148,8 +150,7 @@ abbrev planeConstantTerm (σ' : b ⊕ r' ≃ n') (v : PairFock E s' t')
 /-- For every matrix `y` the datum `planeDatum 𝔠 A σ' v y` (`v` at the real places, the standard
 datum of `y` composed with the projection to `W` at the places `𝔠.ramifiedPlaces`) has zero source
 term at `0` along the splitting `A` of the plane of `W'`. -/
-theorem homSlice_zero_planeDatum (σ' : b ⊕ r' ≃ n') (v : PairFock E s' t')
-    (y : Matrix b n (LocProd 𝔠.ramifiedPlaces)) : A.homSlice V' 0 (planeDatum 𝔠 A σ' v y) = 0 := by
+theorem homSlice_zero_planeDatum : A.homSlice V' 0 (planeDatum 𝔠 A σ' v y) = 0 := by
   set N : IntegralFrame (LocProd 𝔠.ramifiedPlaces) n' n Unit := adaptedFrame 𝔠.readsAt A
   -- The function is 0 at every `w` with `w * N.K = 0`: on its support the rows of `y * N.dualI` and
   -- `w` form a left invertible matrix, which cannot kill `N.K`.
@@ -167,7 +168,9 @@ theorem homSlice_zero_planeDatum (σ' : b ⊕ r' ≃ n') (v : PairFock E s' t')
       stdRowDatum σ' 𝔠.semilocalChar (y * N.dualI) w = N.stdDatum 0 w := by
     simp [h_zero w hw, IntegralFrame.stdDatum]
   simpa [localDatum, ← Pi.zero_def] using 𝔠.readsAt.homSlice_localDatum A V' (G := 0)
-    (stdRowDatum_mem σ' 𝔠.semilocalChar) 0 v fun w hw ↦ h_std w (by simpa using hw)
+    (stdRowDatum_mem σ' 𝔠.semilocalChar) 0 v fun w hw ↦ h_std w hw
+
+end PlaneDatum
 
 /-- Let `A` and `X` be base-adapted splittings of a plane off `W'` and `V'`, let `v` be a Schwartz
 vector (all Fock moments finite), let `y` be a matrix over the completions at the places
@@ -178,7 +181,7 @@ vector (all Fock moments finite), let `y` be a matrix over the completions at th
 `stdRowDatum σ 𝔠.semilocalChar y` at `𝔠.ramifiedPlaces` and the vacuum elsewhere is integrable. The
 measure is the quotient measure on `[U(V)]` times Haar measure on the cone (the maximal compact
 subgroup of `U(V')` times the real ideles). -/
-theorem integrable_theta_cone [IsBaseAdapted X]
+theorem integrable_theta_cone [IsBaseAdapted A] [IsBaseAdapted X]
     (σ : b ⊕ r ≃ n) (ψ : AutChar E) (β : Bool) {x : ℝ} (hx : 0 < x)
     {v : PairFock E s' t'} (hv : IsSchwartzVector v) (y : Matrix b n (LocProd 𝔠.ramifiedPlaces))
       (g : G E s) :
@@ -189,7 +192,7 @@ theorem integrable_theta_cone [IsBaseAdapted X]
   -- The kernel is bounded on `[U(V)]` by a moment of the real datum.
   let kernel (h : G E t) (w : PairFock E s t) : ℂ :=
     pairTheta W V ψ ψ (localDatum W V w (stdRowDatum σ 𝔠.semilocalChar y) 𝔠.readsAt) (g, h)
-  obtain ⟨Q, D, hD, h_decay⟩ : ∃ (Q : ℕ) (D : ℝ), 0 ≤ D ∧ ∀ (h : G E t) (w : PairFock E s t),
+  obtain ⟨Q, D, _, h_decay⟩ : ∃ (Q : ℕ) (D : ℝ), 0 ≤ D ∧ ∀ (h : G E t) (w : PairFock E s t),
       Fock.fockMoment Q w ≠ ⊤ → ‖kernel h w‖ ≤ D * (Fock.fockMoment Q w).toReal := by
     have h_std : stdRowDatum σ 𝔠.semilocalChar y ∈ schwartzBruhat {x | HasLeftInv x.transpose} :=
       stdRowDatum_mem σ 𝔠.semilocalChar (s := y)
@@ -229,7 +232,6 @@ def lineValue (f : 𝒮 (W'.hom V')) (g : G E s) (β : Bool) (α : 𝔸 E) (h : 
   pairTheta W V (rankTwist ν⁻¹ n) (rankTwist ν⁻¹ n)
     (lineTerm A X β α (pairWeil W' V' (rankTwist ν⁻¹ n') (rankTwist ν⁻¹ n') (1, k) f)) (g, h)
 
-omit [IsBaseAdapted A] in
 /-- Let `rk W = card n` be even, and `u = 1` or `rk V = card n`. The Levi points `(u, g)` of `U(W')`
 and `(a, h)` of `U(V')` move the line by `a u`. Move `f` by these points and `k`, take its line term
 at `ξ` (`lineTerm A X β ξ`, a datum of `(W, V)`) and multiply the theta value of this term by the
@@ -277,25 +279,17 @@ theorem theta_lineTerm_levi (hn : 2 ∣ card n) {u : (𝔸 E)ˣ} (hu : u = 1 ∨
     simp [circleChar_inv_apply, field]
   rw [h_move, ← mul_assoc, h_factor, mul_right_comm]
 
-omit [IsBaseAdapted A] in
-/-- Poisson's formula on the line. Let `E` be a CM field with Weil data, let `A` and `X` split a
-hyperbolic plane off `W'` and `V'`, and let `rk W = card n` be even. Let
-`lineValue ν A X f g β α h k` be the theta kernel of `(W, V)` at `(g, h)` on the line term at `α` of
-`k f`, with characters `ν⁻¹` twisted as in `rankTwist`, in the model `β`. If `lineValue` vanishes at
-`0` for both `β`, then for every idele `a` the sum over `ξ ∈ Eˣ` of the `β = true` value at `ξ a`,
-times `|a|`, equals the sum over `ξ ∈ Eˣ` of the `β = false` value at `ξ ā⁻¹`. -/
-theorem tsum_lineValue_poisson (hn : 2 ∣ card n) {f : 𝒮 (W'.hom V')} {g : G E s} {h : G E t}
-    {k : maxCompact E t'} (h_zero : ∀ β : Bool, lineValue ν A X f g β 0 h k = 0) (a : (𝔸 E)ˣ) :
-    (∑' ξ : Eˣ, lineValue ν A X f g true (toAdele ξ.val * a) h k) * ideleAbs a =
-      ∑' ξ : Eˣ, lineValue ν A X f g false (toAdele ξ.val * poissonVariable E false a) h k := by
+/-- Poisson's formula on the line over all `ξ ∈ E`. Let `E` be a CM field with Weil data, let `A`
+and `X` split a hyperbolic plane off `W'` and `V'`, and let `rk W = card n` be even. For a
+character `ν`, a Schwartz function `f` on `W'.hom V'`, points `g`, `h`, `k` of `U(W)`, `U(V)` and
+the maximal compact subgroup of `U(V')`, and an idele `a`, the sum over `ξ ∈ E` of `lineValue` in
+the `β = true` model at `ξ a`, times `|a|`, equals the sum over `ξ ∈ E` of `lineValue` in the
+`β = false` model at `ξ ā⁻¹`. -/
+private lemma tsum_lineValue_poisson_all (hn : 2 ∣ card n) {f : 𝒮 (W'.hom V')} {g : G E s}
+    {h : G E t} {k : maxCompact E t'} (a : (𝔸 E)ˣ) :
+    (∑' ξ : E, lineValue ν A X f g true (toAdele ξ * a) h k) * ideleAbs a =
+      ∑' ξ : E, lineValue ν A X f g false (toAdele ξ * poissonVariable E false a) h k := by
   let e : ℤ := card r - card n / 2
-  -- The sums over `Eˣ` are sums over `E`.
-  have h_units (β : Bool) :
-      ∑' ξ : Eˣ, lineValue ν A X f g β (toAdele ξ.val * poissonVariable E β a) h k =
-        ∑' ξ : E, lineValue ν A X f g β (toAdele ξ * poissonVariable E β a) h k :=
-    Units.val_injective.tsum_eq
-      (f := fun ξ : E ↦ lineValue ν A X f g β (toAdele ξ * poissonVariable E β a) h k)
-      fun ξ hξ ↦ Ne.isUnit fun hξ_zero ↦ hξ (by simp [hξ_zero, h_zero])
   -- Apply `tsum_lineTerm` to the translate of `f` by the Levi point of `a`.
   have h_poisson :
       ν.baseChange.val a * (∑' ξ : E, lineValue ν A X f g true
@@ -317,10 +311,31 @@ theorem tsum_lineValue_poisson (hn : 2 ∣ card n) {f : 𝒮 (W'.hom V')} {g : G
       _ = _ := by rw [tsum_lineTerm A X false]; exact h_levi false
   have h_ne : (ν.baseChange.val a : ℂ) * (ideleAbs a ^ (e : ℝ) : ℝ) ≠ 0 :=
     mul_ne_zero (Circle.coe_ne_zero _) (ofReal_ne_zero.2 (rpow_pos_of_pos ideleAbs_pos _).ne')
-  rw [← h_units, ← h_units, rpow_add_one ideleAbs_pos.ne', add_zero, ofReal_mul,
-    poissonVariable_true] at h_poisson
+  rw [rpow_add_one ideleAbs_pos.ne', add_zero, ofReal_mul, poissonVariable_true] at h_poisson
   -- Cancel the common factor `ν̃(a) |a| ^ e`.
   exact mul_left_cancel₀ h_ne (by linear_combination h_poisson)
+
+/-- Poisson's formula on the line. Let `E` be a CM field with Weil data, let `A` and `X` split a
+hyperbolic plane off `W'` and `V'`, and let `rk W = card n` be even. Let
+`lineValue ν A X f g β α h k` be the theta kernel of `(W, V)` at `(g, h)` on the line term at `α` of
+`k f`, with characters `ν⁻¹` twisted as in `rankTwist`, in the model `β`. If `lineValue` vanishes at
+`0` for both `β`, then for every idele `a` the sum over `ξ ∈ Eˣ` of the `β = true` value at `ξ a`,
+times `|a|`, equals the sum over `ξ ∈ Eˣ` of the `β = false` value at `ξ ā⁻¹`. -/
+theorem tsum_lineValue_poisson (hn : 2 ∣ card n) {f : 𝒮 (W'.hom V')} {g : G E s} {h : G E t}
+    {k : maxCompact E t'} (h_zero : ∀ β : Bool, lineValue ν A X f g β 0 h k = 0) (a : (𝔸 E)ˣ) :
+    (∑' ξ : Eˣ, lineValue ν A X f g true (toAdele ξ.val * a) h k) * ideleAbs a =
+      ∑' ξ : Eˣ, lineValue ν A X f g false (toAdele ξ.val * poissonVariable E false a) h k := by
+  -- The sums over `Eˣ` are sums over `E`.
+  have h_units (β : Bool) :
+      ∑' ξ : Eˣ, lineValue ν A X f g β (toAdele ξ.val * poissonVariable E β a) h k =
+        ∑' ξ : E, lineValue ν A X f g β (toAdele ξ * poissonVariable E β a) h k :=
+    Units.val_injective.tsum_eq
+      (f := fun ξ : E ↦ lineValue ν A X f g β (toAdele ξ * poissonVariable E β a) h k)
+      fun ξ hξ ↦ Ne.isUnit fun hξ_zero ↦ hξ (by simp [hξ_zero, h_zero])
+  have h_true := h_units true
+  rw [poissonVariable_true] at h_true
+  rw [h_true, h_units false]
+  exact tsum_lineValue_poisson_all A X hn a
 
 variable (ν) in
 /-- The integrand of Tate's integral `𝒵(x)` at `p = ((a, h), k)`, for an idele `a`, a point `h` of
@@ -332,7 +347,6 @@ def zetaIntegrand (f : 𝒮 (W'.hom V')) (g : G E s) (u : (𝔸 E)ˣ) (x : ℝ)
     (∑' ξ : Eˣ, lineValue ν A X f g true (toAdele ξ.val * (p.1.1 * u : (𝔸 E)ˣ)) p.1.2 p.2) *
     (ideleAbs (p.1.1 * u) ^ x : ℝ)
 
-omit [IsBaseAdapted A] in
 /-- Let `rk W` be even and suppose that `lineValue` vanishes at `0` on both sides. Then Tate's
 integrand at `x` (for `β = true`) or `1 - x` (for `β = false`) is the sum over `ξ : Eˣ` of
 `ν̃(z) |z| ^ x` times `lineValue` on the side `β` at `z`, where `z` is `ξ` times the value at
@@ -364,7 +378,7 @@ theorem zetaIntegrand_eq_tsum (hn : 2 ∣ card n) {f : 𝒮 (W'.hom V')} {g : G 
     ring
   · simp [poissonVariable_true]
 
-variable [IsBaseAdapted X]
+variable [IsBaseAdapted A] [IsBaseAdapted X]
 
 variable (W V 𝔠) in
 /-- The theta kernel of `(W, V)` at `(g, h)` on the standard datum of `y`, as a linear form in the
@@ -394,7 +408,7 @@ lemma integral_stdKernelForm (σ : b ⊕ r ≃ n) (y : Matrix b n (LocProd 𝔠.
 at `α α₀`, where `α₀ = scaleIdele E`, is `l β * γ` times the finite factor `lineFinFactor` shifted
 by the uniformiser `ϖ` times the kernel of `(W, V)` on the real line term at `α∞` of `k v`. Here `l`
 does not depend on the character, and `|γ| ^ 2 = (∏ q_w)⁻¹`. -/
-theorem exists_lineValue_eq [Fintype b] [DecidableEq b]
+theorem exists_lineValue_eq [Fintype b]
     (σ' : b ⊕ r' ≃ n') (σ : b ⊕ r ≃ n) (μ : InfinitePlace E → ℤ) :
     ∃ l : Bool → ℂˣ, ∀ 𝔠 : SplitTameChar E μ, ∃ γ : ℂ,
       ‖γ‖ ^ 2 = (∏ w : 𝔠.ramifiedPlaces, (w.val.q : ℝ))⁻¹ ∧
@@ -502,22 +516,24 @@ theorem integral_coneKernel (hv : IsSchwartzVector v) {x : ℝ} (hx : 0 < x) :
   exact integral_congr_ae (.of_forall fun h ↦ (stdKernelForm 𝔠 W V σ y g h).integral_comp_comm
     (integrable_coneIntegrand A X μ β hx hv).1)
 
-/-- For a Schwartz vector the integral of the cone kernel is continuous in the exponent `x` on every
-interval `[1, x₁]`. -/
-theorem continuousOn_integral_coneKernel (hv : IsSchwartzVector v) {x₁ : ℝ} (hx₁ : 1 ≤ x₁) :
-    ContinuousOn
+/-- For a Schwartz vector the integral of the cone kernel is real-analytic in the positive
+exponent `x`. -/
+theorem analyticOnNhd_integral_coneKernel (hv : IsSchwartzVector v) :
+    AnalyticOnNhd ℝ
       (fun x : ℝ ↦ ∫ p : G E t × maxCompact E t' × (InfinitePlace E → ℂ)ˣ,
         coneKernel 𝔠 A X σ v y g β x p ∂V.quotMeasure.prod (haar.prod haar))
-      (Icc 1 x₁) := by
-  -- In `x` the integral is a Mellin transform that converges at both ends of the interval.
+      (Ioi 0) := by
+  -- The positive exponents `x / 2` and `x + 1` bracket `x`.
   have h_int {x : ℝ} (hx : 0 < x) :
       Integrable (coneKernel 𝔠 A X σ v y g β x) (V.quotMeasure.prod (haar.prod haar)) :=
     integrable_coneKernel A X y g β hv hx
   simp only [funext (coneKernel_eq A X y g β _)] at h_int ⊢
-  obtain ⟨-, h_cont, -⟩ := analyticOnNhd_integral_mul_rpow (fun _ ↦ ideleAbs_pos)
+  intro x hx
+  have hx_pos : 0 < x := hx
+  obtain ⟨-, -, h_an⟩ := analyticOnNhd_integral_mul_rpow (fun _ ↦ ideleAbs_pos)
     (continuous_ideleAbs_realIdele.measurable.comp measurable_snd.snd)
-    (h_int one_pos).hasFiniteIntegral (h_int (one_pos.trans_le hx₁))
-  exact h_cont
+    (h_int (half_pos hx_pos)).hasFiniteIntegral (h_int (add_pos hx_pos one_pos))
+  exact h_an x ⟨half_lt_self hx_pos, lt_add_one x⟩
 
 end
 section
@@ -629,7 +645,7 @@ theorem integral_zetaIntegrand_of_one_le
         (κ β * 𝔠.character.baseChange.val K * (ideleAbs K ^ x : ℝ) *
           (𝔠.character.L 𝔠.ramifiedPlaces x * ρ.real (idelesUnitOff (K := E) ∅))) := by
   intro K
-  -- Both sides, `tate` and `rhs`, are continuous on `[1, x + 1]` and agree on `(1, x + 1]`.
+  -- The identity on `(1, ∞)` extends by continuity to its closure `[1, ∞)`.
   let tate : ℝ → ℂ := fun x ↦
     ∫ p, zetaIntegrand 𝔠.character A X f g u (cond β x (1 - x)) p ∂zetaMeasure V t'
   let rhs (x : ℝ) : ℂ :=
@@ -638,21 +654,40 @@ theorem integral_zetaIntegrand_of_one_le
         (𝔠.character.L 𝔠.ramifiedPlaces x * ρ.real (idelesUnitOff (K := E) ∅)))
   have h_pow : Continuous fun x : ℝ ↦ ((ideleAbs K ^ x : ℝ) : ℂ) :=
     continuous_ofReal.comp (continuous_const_rpow ideleAbs_pos.ne')
-  have h_L : ContinuousOn (𝔠.character.L 𝔠.ramifiedPlaces) (Icc 1 (x + 1)) :=
-    (continuousOn_L 𝔠).mono Icc_subset_Ici_self
-  have h_right : ContinuousOn rhs (Icc 1 (x + 1)) :=
-    (continuousOn_integral_coneKernel A X y g β hv (by linarith)).mul
+  have h_L : ContinuousOn (𝔠.character.L 𝔠.ramifiedPlaces) (Ici 1) := continuousOn_L 𝔠
+  have h_right : ContinuousOn rhs (Ici 1) :=
+    ((analyticOnNhd_integral_coneKernel A X y g β hv).continuousOn.mono
+      (Ici_subset_Ioi.2 zero_lt_one)).mul
       ((continuous_const.mul h_pow).continuousOn.mul (h_L.mul_const _))
   have h_left : Continuous tate :=
     h_cont.comp (by cases β <;> simp only [Bool.cond_false, Bool.cond_true] <;> fun_prop)
-  have h_eq : EqOn tate rhs (Ioc 1 (x + 1)) := fun x' hx' ↦
-    (integral_zetaIntegrand_of_one_lt A X h_factor hc hn hv u hρ hx'.1).2
-  exact h_eq.of_subset_closure h_left.continuousOn h_right Ioc_subset_Icc_self
-    (closure_Ioc (by linarith)).ge ⟨hx, by linarith⟩
+  have h_eq : EqOn tate rhs (Ioi 1) := fun x' hx' ↦
+    (integral_zetaIntegrand_of_one_lt A X h_factor hc hn hv u hρ hx').2
+  exact h_eq.of_subset_closure h_left.continuousOn h_right Ioi_subset_Ici_self
+    (closure_Ioi 1).ge hx
 
 end
 
 /-! ### Analytic continuation and the constant term -/
+
+/-- If a Mellin transform `x ↦ ∫ p, T p * (N p ^ x : ℝ) ∂μ` with measurable `N > 0` converges
+absolutely at `x` and at `1 - x` for every `x > 1`, then it converges absolutely at every real `x`
+and is analytic on the whole real line. -/
+private lemma analyticOnNhd_integral_mul_rpow_univ {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {T : α → ℂ} {N : α → ℝ} (hN_pos : ∀ p : α, 0 < N p) (hN_meas : Measurable N)
+    (h_right : ∀ x : ℝ, 1 < x → Integrable (fun p : α ↦ T p * (N p ^ x : ℝ)) μ)
+    (h_left : ∀ x : ℝ, 1 < x → Integrable (fun p : α ↦ T p * (N p ^ (1 - x) : ℝ)) μ) :
+    (∀ x : ℝ, Integrable (fun p : α ↦ T p * (N p ^ x : ℝ)) μ) ∧
+      AnalyticOnNhd ℝ (fun x : ℝ ↦ ∫ p : α, T p * (N p ^ x : ℝ) ∂μ) univ := by
+  -- A Mellin transform that converges at both ends `1 - R` and `R` of a strip converges and is
+  -- analytic inside it, and `x` lies inside the strip for `R = |x| + 2`.
+  have h_strip (x : ℝ) : Integrable (fun p : α ↦ T p * (N p ^ x : ℝ)) μ ∧
+      AnalyticAt ℝ (fun z : ℝ ↦ ∫ p : α, T p * (N p ^ z : ℝ) ∂μ) x := by
+    obtain ⟨hR, h_mem⟩ : 1 < |x| + 2 ∧ x ∈ Ioo (1 - (|x| + 2)) (|x| + 2) := by grind
+    obtain ⟨h_integrable, -, h_analytic⟩ := analyticOnNhd_integral_mul_rpow hN_pos hN_meas
+      (h_left _ hR).hasFiniteIntegral (h_right _ hR)
+    exact ⟨h_integrable x (Ioo_subset_Icc_self h_mem), h_analytic x h_mem⟩
+  exact ⟨fun x ↦ (h_strip x).1, fun x _ ↦ (h_strip x).2⟩
 
 /-- Let `A` and `X` split a hyperbolic plane off `W'` and `V'`, let `f` be a datum on `Hom(W', V')`,
 `g` a point of `U(W)`, `u` an idele and `ν` a character of `[U(1)]`. Tate's integral `𝒵(x)` is the
@@ -675,15 +710,7 @@ theorem analyticOnNhd_integral_zetaIntegrand (A : W'.Splitting W Unit) (X : V'.S
     funext p
     simp [T, N, zetaIntegrand]
   simp only [h_mellin] at h_right h_left ⊢
-  -- A Mellin transform that converges at both ends `1 - R` and `R` of a strip converges and is
-  -- analytic inside it, and `x` lies inside the strip for `R = |x| + 2`.
-  have h_strip (x : ℝ) : Integrable (fun p ↦ T p * (N p ^ x : ℝ)) (zetaMeasure V t') ∧
-      AnalyticAt ℝ (fun z : ℝ ↦ ∫ p, T p * (N p ^ z : ℝ) ∂zetaMeasure V t') x := by
-    obtain ⟨hR, h_mem⟩ : 1 < |x| + 2 ∧ x ∈ Ioo (1 - (|x| + 2)) (|x| + 2) := by grind
-    obtain ⟨h_integrable, -, h_analytic⟩ := analyticOnNhd_integral_mul_rpow (fun _ ↦ ideleAbs_pos)
-      (by fun_prop : Measurable N) (h_left _ hR).hasFiniteIntegral (h_right _ hR)
-    exact ⟨h_integrable x (Ioo_subset_Icc_self h_mem), h_analytic x h_mem⟩
-  exact ⟨fun x ↦ (h_strip x).1, fun x _ ↦ (h_strip x).2⟩
+  exact analyticOnNhd_integral_mul_rpow_univ (fun _ ↦ ideleAbs_pos) (by fun_prop) h_right h_left
 
 /-- Unfolding. Let the adapted splittings `A` and `X` split a hyperbolic plane off `W'` and `V'`,
 let `rk W = card n` be even and `e = rk V - rk W / 2`. There is a constant `c ≠ 0`, independent of
@@ -703,7 +730,6 @@ theorem exists_planeConstantTerm_eq_integral (A : W'.Splitting W Unit) (X : V'.S
       Integrable Θ (zetaMeasure V t') →
         planeConstantTerm 𝔠 V' A σ' v y u g =
           c * ∫ p : ((𝔸 E)ˣ × G E t) × maxCompact E t', Θ p ∂zetaMeasure V t' := by
-  classical
   obtain ⟨c, hc, h_unfold⟩ := exists_unfold_constant_term A X
   refine ⟨c, hc, ?_⟩
   intro μ 𝔠 v hv y g u hu Θ h_int
@@ -731,7 +757,61 @@ theorem exists_planeConstantTerm_eq_integral (A : W'.Splitting W Unit) (X : V'.S
         h_unfold (rankTwist 𝔠.character⁻¹ n') (rankTwist 𝔠.character⁻¹ n') (planeDatum 𝔠 A σ' v y)
           (A.levi (.scalar Unit u, g)) h_zero h_int
 
-variable [Fintype b] [DecidableEq b]
+/-- For any datum `f` whose line values factor with constant `κ : Bool → ℂ`
+(`LineValueFactors 𝔠 A X σ v y g f κ`) and a uniformizer shift `c` with
+`|finIdeleIncl c⁻¹| = Q` where `Q = ∏ w ∈ 𝔠.ramifiedPlaces, q_w`, Tate's integral
+`𝒵₀(x) = ∫ zetaIntegrand ...` is integrable for every `x : ℝ`, analytic on `ℝ`, and for `x ≥ 1`
+evaluates on side `β` at `cond β x (1 - x)` to
+`κ β * ρ(𝒪̂ˣ) * √Q * ν_E(shiftIdele c) * |α₀| ^ x * ∏ w, q_w ^ (x - 1/2) * L^S(x, ν)` times
+`thetaLarge` of the cone integral of `v`. -/
+private lemma integral_zetaIntegrand_analytic_and_eq
+    {σ : b ⊕ r ≃ n} {v : PairFock E s' t'} {y : Matrix b n (LocProd 𝔠.ramifiedPlaces)}
+    {g : G E s} {f : 𝒮 (W'.hom V')} {κ : Bool → ℂ} {c : (𝔸f E)ˣ}
+    (h_factor : LineValueFactors 𝔠 A X σ v y g f κ)
+    (hc_abs : ideleAbs (finIdeleIncl c⁻¹) = ∏ w : 𝔠.ramifiedPlaces, (w.val.q : ℝ))
+    (hc : ∀ a : 𝔸f E, lineFinFactor 𝔠 ϖ.val a = lineFinFactor 𝔠 1 (a * c))
+    (hn : 2 ∣ card n) (hv : IsSchwartzVector v) (u : (𝔸 E)ˣ)
+    {ρ : Measure (𝔸f E)ˣ} [IsHaarMeasure ρ]
+    (hρ : ∀ β : Bool,
+      MeasurePreserving ((poissonVariable E β).trans (ideleParts E)) haar (haar.prod ρ)) :
+    (∀ x : ℝ, Integrable (zetaIntegrand 𝔠.character A X f g u x) (zetaMeasure V t')) ∧
+    AnalyticOnNhd ℝ (fun x ↦
+      ∫ p, zetaIntegrand 𝔠.character A X f g u x p ∂zetaMeasure V t') univ ∧
+    ∀ (β : Bool) (x : ℝ), 1 ≤ x →
+      ∫ p, zetaIntegrand 𝔠.character A X f g u (cond β x (1 - x)) p ∂zetaMeasure V t' =
+        κ β * ρ.real (idelesUnitOff (K := E) ∅) *
+          √(∏ w : 𝔠.ramifiedPlaces, (w.val.q : ℝ)) *
+          𝔠.character.baseChange.val (shiftIdele c) *
+          (ideleAbs (scaleIdele E) ^ x *
+            ∏ w : 𝔠.ramifiedPlaces, (w.val.q : ℝ) ^ (x - 1 / 2) : ℝ) *
+          𝔠.character.L 𝔠.ramifiedPlaces x *
+          thetaLarge W V 𝔠 (∫ p : maxCompact E t' × (InfinitePlace E → ℂ)ˣ,
+            coneIntegrand A X μ β x v p ∂haar.prod haar)
+            (stdRowDatum σ 𝔠.semilocalChar y) g := by
+  let Q : ℝ := ∏ w : 𝔠.ramifiedPlaces, (w.val.q : ℝ)
+  have hQ : 0 < Q := by dsimp only [Q]; rw [← hc_abs]; exact ideleAbs_pos
+  have h_conv (β : Bool) (x : ℝ) (hx : 1 < x) :
+      Integrable (zetaIntegrand 𝔠.character A X f g u (cond β x (1 - x))) (zetaMeasure V t') :=
+    (integral_zetaIntegrand_of_one_lt A X h_factor hc hn hv u (hρ β) hx).1
+  obtain ⟨h_int, h_analytic⟩ :=
+    analyticOnNhd_integral_zetaIntegrand A X (h_conv true) (h_conv false)
+  refine ⟨h_int, h_analytic, fun β x hx ↦ ?_⟩
+  have h_value :=
+    integral_zetaIntegrand_of_one_le A X h_factor hc hn hv u (hρ β)
+      (continuousOn_univ.1 h_analytic.continuousOn) hx
+  have h_abs : ideleAbs (shiftIdele c) ^ x =
+      √Q * (ideleAbs (scaleIdele E) ^ x *
+        ∏ w : 𝔠.ramifiedPlaces, (w.val.q : ℝ) ^ (x - 1 / 2)) := by
+    have hK : ideleAbs (shiftIdele c) = Q * ideleAbs (scaleIdele E) := by
+      rw [map_mul, show ideleAbs (finIdeleIncl c⁻¹) = Q from hc_abs]
+    rw [hK, mul_rpow hQ.le ideleAbs_pos.le, finsetProd_rpow _ _ fun w _ ↦ by simp, sqrt_eq_rpow,
+      rpow_sub hQ]
+    field
+  rw [h_value, integral_coneKernel A X y g β hv (one_pos.trans_le hx), h_abs]
+  push_cast
+  ring
+
+variable [Fintype b]
 
 /-- Let `E` be a CM field, let `W`, `V`, `W'`, `V'` be hermitian spaces with frames indexed by `n`,
 `r`, `n'`, `r'` and signs `s`, `t`, `s'`, `t'`, let `A` and `X` split a plane off `W'` and `V'`, and
@@ -769,47 +849,31 @@ theorem exists_zetaIntegral (σ' : b ⊕ r' ≃ n') (σ : b ⊕ r ≃ n) (hn : 2
   -- sum over `Eˣ` unfolds to a product; by continuity the value is the same at `x = 1`.
   obtain ⟨cUnfold, h_cUnfold, h_unfold⟩ := exists_planeConstantTerm_eq_integral A X σ' hn
   obtain ⟨lineConst, h_lineConst⟩ := exists_lineValue_eq A X σ' σ μ
-  choose ρ hρ_haar hρ using exists_haar_ideleParts E
-  let vol (β : Bool) : ℝ := (ρ β).real (idelesUnitOff (K := E) ∅)
-  have h_vol (β : Bool) : 0 < vol β := measureReal_idelesUnitOff_empty_pos (ρ β)
-  refine ⟨fun β ↦ |cUnfold| * ‖(lineConst β).val‖ * vol β, fun β ↦ ?_, fun 𝔠 ↦ ?_⟩
-  · exact mul_pos (mul_pos (abs_pos.2 h_cUnfold) (norm_pos_iff.2 (lineConst β).ne_zero)) (h_vol β)
+  obtain ⟨ρ, hρ_haar, hρ⟩ := exists_haar_ideleParts E
+  let vol : ℝ := ρ.real (idelesUnitOff (K := E) ∅)
+  have h_vol : 0 < vol := measureReal_idelesUnitOff_empty_pos ρ
+  refine ⟨fun β ↦ |cUnfold| * ‖(lineConst β).val‖ * vol, fun β ↦ ?_, fun 𝔠 ↦ ?_⟩
+  · exact mul_pos (mul_pos (abs_pos.2 h_cUnfold) (norm_pos_iff.2 (lineConst β).ne_zero)) h_vol
   obtain ⟨γ, hγ, hγ_factor⟩ := h_lineConst 𝔠
   obtain ⟨c, hc_abs, hc⟩ := exists_lineFinFactor_uniformizer_eq 𝔠
   let K : (𝔸 E)ˣ := shiftIdele c
   let Q : ℝ := ∏ w : 𝔠.ramifiedPlaces, (w.val.q : ℝ)
   have hQ : 0 < Q := Finset.prod_pos fun w _ ↦ by simp [FinPlace.q_bounds]
   -- The Gauss sum `γ` has modulus `Q ^ (-1/2)`, and `|K| = Q |α₀|`.
-  refine ⟨fun β ↦ cUnfold * lineConst β * vol β * (γ * √Q) * 𝔠.character.baseChange.val K, fun β ↦
+  refine ⟨fun β ↦ cUnfold * lineConst β * vol * (γ * √Q) * 𝔠.character.baseChange.val K, fun β ↦
     ?_,
     fun v hv y hy u g hu ↦ ?_⟩
   · have h_norm : ‖γ‖ * √Q = 1 := by
       rw [← sqrt_sq (norm_nonneg γ), hγ, ← sqrt_mul (by positivity), inv_mul_cancel₀ hQ.ne',
         Real.sqrt_one]
-    simp [abs_of_pos (h_vol β), abs_of_nonneg (sqrt_nonneg Q), h_norm, Circle.norm_coe]
-  have h_factor : LineValueFactors 𝔠 A X σ v y g (planeDatum 𝔠 A σ' v y)
-      fun β ↦ lineConst β * γ := hγ_factor v y hy g
-  let f : 𝒮 (W'.hom V') := planeDatum 𝔠 A σ' v y
-  have h_conv (β : Bool) (x : ℝ) (hx : 1 < x) :
-      Integrable (zetaIntegrand 𝔠.character A X f g u (cond β x (1 - x))) (zetaMeasure V t') :=
-    (integral_zetaIntegrand_of_one_lt A X h_factor hc hn hv u (hρ β) hx).1
-  obtain ⟨h_int, h_analytic⟩ :=
-    analyticOnNhd_integral_zetaIntegrand A X (h_conv true) (h_conv false)
-  refine ⟨fun x ↦ cUnfold * ∫ p, zetaIntegrand 𝔠.character A X f g u x p ∂zetaMeasure V t',
+    simp [abs_of_pos h_vol, abs_of_nonneg (sqrt_nonneg Q), h_norm, Circle.norm_coe]
+  obtain ⟨h_int, h_analytic, h_eq⟩ :=
+    integral_zetaIntegrand_analytic_and_eq A X (hγ_factor v y hy g) hc_abs hc hn hv u hρ
+  refine ⟨fun x ↦ cUnfold *
+      ∫ p, zetaIntegrand 𝔠.character A X (planeDatum 𝔠 A σ' v y) g u x p ∂zetaMeasure V t',
     analyticOnNhd_const.mul h_analytic, h_unfold 𝔠 hv y g hu (h_int _), fun β x hx ↦ ?_⟩
-  have h_value :=
-    integral_zetaIntegrand_of_one_le A X h_factor hc hn hv u (hρ β)
-      (continuousOn_univ.1 h_analytic.continuousOn) hx
-  have h_abs : ideleAbs K ^ x =
-      √Q * (ideleAbs (scaleIdele E) ^ x * ∏ w : 𝔠.ramifiedPlaces, (w.val.q : ℝ) ^ (x - 1 / 2)) := by
-    have hK : ideleAbs K = Q * ideleAbs (scaleIdele E) := by
-      rw [map_mul, show ideleAbs (finIdeleIncl c⁻¹) = Q from hc_abs]
-    rw [hK, mul_rpow hQ.le ideleAbs_pos.le, finsetProd_rpow _ _ fun w _ ↦ by simp, sqrt_eq_rpow,
-      rpow_sub hQ]
-    field
   beta_reduce
-  rw [h_value, integral_coneKernel A X y g β hv (one_pos.trans_le hx), h_abs]
-  push_cast
+  rw [h_eq β x hx]
   ring
 
 /-- Let `rk W = card n` be even, `e = rk V - rk W / 2`, and let `e + 1` be `z + 1` (for `β = true`)

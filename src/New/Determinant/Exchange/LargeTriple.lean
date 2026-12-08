@@ -136,8 +136,11 @@ lemma coordMatrix_mul_fromBlocks_eq_fromCols (c : Matrix n b (𝔸 E)) (z : Matr
       (D.iAdelic * g.adeleMatrix + D.kAdelic * (cᴴ * stdForm E s * g.adeleMatrix))
     · simp [kAdelic, iAdelic, Space.ratMap, fromCols_map, fromCols_mul_fromBlocks,
         Matrix.mul_assoc, add_comm]
-    · simp [p, G.adeleMatrix, G.ofMatrix, radicalElement, Splitting.levi, ↓mul_fromCols,
-        Matrix.mul_assoc, Matrix.add_mul, Matrix.sub_mul]
+    · conv_rhs =>
+        rw [G.adeleMatrix_mul, mul_fromCols, Matrix.mul_assoc, D.actsOnFrame_levi,
+          ← Matrix.mul_assoc, D.actsOnFrame_radicalElement, Matrix.mul_one, Matrix.mul_assoc,
+          D.levi_mul_iAdelic, ← Matrix.mul_assoc, D.radicalElement_mul_iAdelic, Matrix.add_mul,
+          Matrix.mul_assoc]
   rw [coordMatrix, Matrix.mul_assoc, h_image, ← Matrix.mul_assoc]
   simp [G.adeleMatrix]
 
@@ -345,9 +348,8 @@ vector)), with θ the theta distribution, ϱ the Heisenberg translation and ω t
 with the two given characters. With characters α, αβ it is a product of two factors. The first is
 `New.Exchange.thetaOnRealData` for (W₁, V') with characters α, β at f, c, (g, u), φ. The second is
 the theta kernel `New.pairTheta` of (W₁, W₁) with characters α, α at (g, l), for the datum v ⊗ F. -/
-lemma thetaOnRealData_boxProd_eq_mul {E n b : Type} {s : n → ℤˣ} {t' : b → ℤˣ}
-    [Field E] [CMType E] [WeilData E] [Fintype n] [DecidableEq n] [Fintype b] [DecidableEq b]
-    {W₁ : Space E n s} (V' : Space E b t') (α β : AutChar E) (f : 𝒮 (W₁.hom V')) (F : 𝒮 (W₁.hom W₁))
+lemma thetaOnRealData_boxProd_eq_mul {t' : b → ℤˣ} {W₁ : Space E n s} (V' : Space E b t')
+    (α β : AutChar E) (f : 𝒮 (W₁.hom V')) (F : 𝒮 (W₁.hom W₁))
     (c : Matrix b n (𝔸 E)) (g : G E s) (u : G E t') (φ : PairFock E s t') (v : PairFock E s s)
     (l : G E s) :
     thetaOnRealData W₁ (V'.sum W₁) α (α * β) (boxProd (homSigns_sum_target signs_comp_refl) f F)
@@ -509,22 +511,19 @@ lemma exists_blockSumOne_mul_mem_stdLevel {Y : GL b (𝔸 E)} {k : GL b (𝔸f E
   let Yk : Gf E b := ⟨Y.map (RingHom.snd (NumberField.InfinitePlace E → ℂ) (𝔸f E)) * k, hY⟩
   let w : Gf E b × Gf E n := (y.2⁻¹ * Yk, y'.2⁻¹)
   let Z : Matrix (b ⊕ n) b (𝔸f E) := fun j i ↦ (u⁻¹ * U.blockSumOne w).val.val j (Sum.inl i)
-  let Z₀ : Matrix (b ⊕ n) b (𝔸f E) := fromRows 1 0
   have hZ_int : IsIntMatrix (Ô E) Z := by
     simpa [Z, w, Yk, G.sum, U.sum, blockGL, IsIntMatrix, ← fromCols_fromRows_eq_fromBlocks,
       Matrix.mul_assoc, fromRows_map, fromCols_mul_fromRows] using h_int.mul hk.isIntMatrix
-  have hZ_orth : Zᴴ * (1 : Matrix (b ⊕ n) (b ⊕ n) (𝔸f E)) * Z = 1 :=
-    (congrArg toBlocks₁₁ (mem_unitaryGroupOf_iff.1 (u⁻¹ * U.blockSumOne w).prop)).trans
-        (by simp [← fromBlocks_one])
-  have hZ₀_int : IsIntMatrix (Ô E) Z₀ := by simp [Z₀, IsIntMatrix, ite_mem, Matrix.one_apply]
-  have hZ₀_orth : Z₀ᴴ * (1 : Matrix (b ⊕ n) (b ⊕ n) (𝔸f E)) * Z₀ = 1 := by
-    simp [Z₀, conjTranspose_fromRows_eq_fromCols_conjTranspose, fromCols_mul_fromRows]
-  obtain ⟨g₀, hg₀, h_cols⟩ : ∃ g₀ ∈ stdLevel E (b ⊕ n), g₀.val.val * Z = Z₀ :=
-    witt_Ô_of_orthonormal hZ_orth hZ₀_orth hZ_int hZ₀_int
-  obtain ⟨w', hw'⟩ : ∃ w' : Gf E n, U.blockSumOne (1, w') = g₀ * (u⁻¹ * U.blockSumOne w) :=
+  obtain ⟨d, hd, hd_cols⟩ := exists_stdLevel_eq_columns (u⁻¹ * U.blockSumOne w)
+    (Function.Embedding.inl : b ↪ b ⊕ n) hZ_int
+  have h_cols : ((d⁻¹ * (u⁻¹ * U.blockSumOne w)).val.val).toCols₁ = fromRows 1 0 := by
+    change d⁻¹.val.val * Z = _
+    rw [show Z = d.val.val.toCols₁ from Matrix.ext fun i j ↦ (hd_cols i j).symm]
+    exact (congrArg toCols₁ d.val.inv_val).trans (by ext (i | i) j : 1 <;> simp [Matrix.one_apply])
+  obtain ⟨w', hw'⟩ : ∃ w' : Gf E n, U.blockSumOne (1, w') = d⁻¹ * (u⁻¹ * U.blockSumOne w) :=
     (New.U.mem_range_sum_right fromBlocks_one isUnit_one).mpr h_cols
   refine ⟨(1, w') / w, ?_⟩
-  rwa [map_div, hw', ← mul_assoc, mul_div_cancel_right, inv_mul_cancel_right]
+  simpa [map_div, hw', ← mul_assoc] using (inv_mem hd)
 
 open scoped Classical in
 /-- Let `x` in `GL_b(𝔸_f)` have integral entries. The vector of `𝒮(Hom(W₁, V' ⊕ W₁))` given at the
@@ -835,6 +834,69 @@ lemma adeleMatrix_inv_sum_mul_mul_fromRows (y : G E t') (y' : G E s) (k : G E (t
       k⁻¹.adeleMatrix * fromRows (y⁻¹.adeleMatrix * Y) (0 : Matrix n b (𝔸 E)) := by
   simp [← map_inv, Matrix.mul_assoc, fromBlocks_mul_fromRows]
 
+/-- For the pair `(W₁, V')`, the theta functional `thetaOnRealData` for the character `𝔠` and for
+its inverse differ by the factor `𝔠.character (det y) ^ 2`. -/
+private lemma thetaOnRealData_twist_of_character (y : G E t') (β : AutChar E)
+    (f : 𝒮 (W₁.hom V')) (c : Matrix b n (𝔸 E)) (g : G E s) (φ : PairFock E s t') :
+    thetaOnRealData W₁ V' (rankTwist 𝔠.character n) β f c (g, y) φ =
+      (𝔠.character.val y.det : ℂ) ^ 2 *
+        thetaOnRealData W₁ V' (rankTwist 𝔠.character⁻¹ n) β f c (g, y) φ := by
+  simp [thetaOnRealData, rankTwist, pairWeil, sq, mul_assoc]
+
+open scoped Classical in
+/-- When `U.blockSumOne (u₁, u₂) * u ∈ stdLevel`, the finite part of the translate
+`G.sum k' * (gInf, u)` drops out of `D.thetaTerm (V'.sum W₁)` on `stdRowDatum`, leaving the pure
+real translate `w = ((G.sum (δ₁, δ₂)).1 * gInf, 1)` with finite matrix part `fromRows x.val 0`. -/
+private lemma thetaTerm_stdRowDatum_translate_eq {σ' : b ⊕ b ⊕ n ≃ m}
+    (v : PairFock E r (t' ⊕ᵥ s)) {ε : ℂ}
+    (h_lFrame : IsIntMatrix O (adaptedFrame 𝔠.readsAt D).dualL)
+    (h_std : stdRowDatum σ' 𝔠.semilocalChar (adaptedFrame 𝔠.readsAt D).dualL =
+      (adaptedFrame 𝔠.readsAt D).stdDatum fun x :
+        Matrix (b ⊕ n) (b ⊕ n) (LocProd 𝔠.ramifiedPlaces) ↦
+        ε * invOnUnits 𝔠.semilocalChar x.det)
+    (c : Matrix n b (𝔸 E)) (z : Matrix b b (𝔸 E)) (g : G E s) (Y : GL b (𝔸 E))
+    (δ₁ : G E t') (δ₂ : G E s) (u₁ : Gf E b) (u₂ : Gf E n)
+    (gInf : GInf E (t' ⊕ᵥ s)) (u : Gf E (b ⊕ n))
+    (hu₀ : U.blockSumOne (u₁, u₂) * u ∈ stdLevel E (b ⊕ n))
+    (y : G E t') (y' : G E s)
+    {p : G E r} (hp : p = D.radicalElement c z * D.levi (scaleIdele E • V'.x * Y, g))
+    {k' : G E t' × G E s} (hk' : k' = ((δ₁.1, u₁), (δ₂.1, u₂)))
+    {w : G E (t' ⊕ᵥ s)} (hw : w = ((G.sum (δ₁, δ₂)).1 * gInf, 1))
+    {x : GL b (𝔸f E)}
+    (hx : x = y.2⁻¹ * Y.map (RingHom.snd (NumberField.InfinitePlace E → ℂ) (𝔸f E))) :
+    let q : GL b (𝔸 E) := scaleIdele E • V'.x * Y
+    let γ : AutChar E := rankTwist 𝔠.character⁻¹ m
+    D.thetaTerm (V'.sum W₁) γ γ
+        (localDatum X (V'.sum W₁) v (stdRowDatum σ' 𝔠.semilocalChar
+          (adaptedFrame 𝔠.readsAt D).dualL) 𝔠.readsAt)
+        p (fromRows 1 0)
+        (G.sum (y, y') * (G.sum k' * (gInf, u))) =
+      stdAddChar E (toAdele 2⁻¹ * (z * V'.J.map toAdele).trace) *
+        (((γ.spaceChar (card (b ⊕ n))).val q.det : ℂ)⁻¹ * √(ideleAbs q.det) ^ card (b ⊕ n) *
+          ((if IsIntMatrix (Ô E) x.val then (vacuumFactor (isAdapted_homSource D (V'.sum W₁))).val
+              else 0) *
+            thetaOnRealData W₁ (V'.sum W₁) (rankTwist 𝔠.character⁻¹ n) γ
+              (namedVector W₁ (V'.sum W₁)
+                (fun y₂ : Matrix (b ⊕ n) n (LocProd 𝔠.ramifiedPlaces) ↦ if IsIntMatrix O y₂ then
+                  ε * invOnUnits 𝔠.semilocalChar
+                    (fromCols ((fromRows x.val 0).map (evalPlaces 𝔠.ramifiedPlaces)) y₂).det
+                  else 0) 𝔠.readsAt)
+              (fromRows V'.x.inv 0 * cᴴ * stdForm E s) (g, G.sum (y, y') * w)
+              (realSlice D (V'.sum W₁)
+                ((G.sum (y, y') * w)⁻¹.adeleMatrix * fromRows (m₂ := n) Y.val 0) v))) := by
+  intro q γ
+  have h_translate : G.sum (y, y') * (G.sum k' * (gInf, u)) =
+      G.sum (y, y') * w * (1, U.blockSumOne (u₁, u₂) * u) := by
+    simp [hw, hk', G.sum]
+  have h_fin_large : ((G.sum (y, y') * w)⁻¹.adeleMatrix *
+      fromRows Y.val (0 : Matrix n b (𝔸 E))).map Prod.snd = fromRows x.val 0 := by
+    rw [map_snd_adeleMatrix_inv_mul]
+    simp [hw, G.sum, U.sum, hx, blockGL, fromRows_map, fromBlocks_mul_fromRows]
+  have h_int_iff : IsIntMatrix (Ô E) (fromRows x.val (0 : Matrix n b (𝔸f E))) ↔
+      IsIntMatrix (Ô E) x.val := by simp [IsIntMatrix]
+  rw [hp, h_translate, thetaTerm_stdRowDatum_mul_of_mem_stdLevel X D _ 𝔠 σ' h_lFrame hu₀,
+    thetaTerm_stdRowDatum_eq X D V' 𝔠 v h_std c z g Y _ h_fin_large, h_int_iff]
+
 open scoped Classical in
 /-- Let `D` split `X` as `W₁`, of even rank `n`, plus a hyperbolic space, let `lFrame` be the
 L-block of the dual frame at the ramified places of `𝔠`, and let
@@ -901,21 +963,31 @@ lemma exists_integral_thetaTerm_eq_of_periods {σ' : b ⊕ b ⊕ n ≃ m} {v : P
   let x : GL b (𝔸f E) := y.2⁻¹ * Y.map (RingHom.snd (NumberField.InfinitePlace E → ℂ) (𝔸f E))
   -- The standard datum is fixed by `stdLevel`, so the finite part of the translate drops out.
   let w : G E (t' ⊕ᵥ s) := ((G.sum (δ₁, δ₂)).1 * gInf, 1)
-  have h_translate (y' : G E s) : G.sum (y, y') * (G.sum k' * (gInf, u)) =
-      G.sum (y, y') * w * (1, U.blockSumOne (u₁, u₂) * u) := by
-    simp [w, k', G.sum]
+  have h_row (y' : G E s) :
+      D.thetaTerm (V'.sum W₁) (rankTwist 𝔠.character⁻¹ m) (rankTwist 𝔠.character⁻¹ m)
+          (localDatum X (V'.sum W₁) v (stdRowDatum σ' 𝔠.semilocalChar lFrame) 𝔠.readsAt)
+          p (fromRows 1 0) (G.sum (y, y') * (G.sum k' * (gInf, u))) =
+        stdAddChar E (toAdele 2⁻¹ * (z * V'.J.map toAdele).trace) *
+          ((((rankTwist 𝔠.character⁻¹ m).spaceChar (card (b ⊕ n))).val
+              (scaleIdele E • V'.x * Y).det : ℂ)⁻¹ *
+            √(ideleAbs (scaleIdele E • V'.x * Y).det) ^ card (b ⊕ n) *
+            ((if IsIntMatrix (Ô E) x.val then (vacuumFactor (isAdapted_homSource D (V'.sum W₁))).val
+                else 0) *
+              thetaOnRealData W₁ (V'.sum W₁) (rankTwist 𝔠.character⁻¹ n) (rankTwist 𝔠.character⁻¹ m)
+                (namedVector W₁ (V'.sum W₁)
+                  (fun y₂ : Matrix (b ⊕ n) n (LocProd 𝔠.ramifiedPlaces) ↦ if IsIntMatrix O y₂ then
+                    ε * invOnUnits 𝔠.semilocalChar
+                      (fromCols ((fromRows x.val 0).map (evalPlaces 𝔠.ramifiedPlaces)) y₂).det
+                    else 0) 𝔠.readsAt)
+                (fromRows V'.x.inv 0 * cᴴ * stdForm E s) (g, G.sum (y, y') * w)
+                (realSlice D (V'.sum W₁)
+                  ((G.sum (y, y') * w)⁻¹.adeleMatrix * fromRows (m₂ := n) Y.val 0) v))) :=
+    thetaTerm_stdRowDatum_translate_eq X D V' 𝔠 v h_lFrame h_std c z g Y
+      δ₁ δ₂ u₁ u₂ gInf u hu₀ y y' (p := p) rfl (k' := k') rfl (w := w) rfl (x := x) rfl
   have h_fin_small : (y⁻¹.adeleMatrix * Y.val).map Prod.snd = x.val :=
     map_snd_adeleMatrix_inv_mul y Y.val
-  have h_fin_large (y' : G E s) : ((G.sum (y, y') * w)⁻¹.adeleMatrix *
-      fromRows Y.val (0 : Matrix n b (𝔸 E))).map Prod.snd = fromRows x.val 0 := by
-    rw [map_snd_adeleMatrix_inv_mul]
-    simp [w, G.sum, U.sum, x, blockGL, fromRows_map, fromBlocks_mul_fromRows]
-  have h_int_iff : IsIntMatrix (Ô E) (fromRows x.val (0 : Matrix n b (𝔸f E))) ↔
-      IsIntMatrix (Ô E) x.val := by simp [IsIntMatrix]
-  simp_rw [h_translate, thetaTerm_stdRowDatum_mul_of_mem_stdLevel X D _ 𝔠 σ' h_lFrame hu₀, p,
-    lFrame,
-    fun y' : G E s ↦ thetaTerm_stdRowDatum_eq X D V' 𝔠 v h_std c z g Y _ (h_fin_large y'),
-    thetaTerm_stdColDatum_eq X D V' 𝔠 v' c z g Y y h_fin_small, h_int_iff, integral_const_mul]
+  simp_rw [h_row, p, lFrame,
+    thetaTerm_stdColDatum_eq X D V' 𝔠 v' c z g Y y h_fin_small, integral_const_mul]
   -- Both terms vanish unless `x` is integral, and then `det x` is a unit.
   split_ifs with hx
   on_goal 2 => ring
@@ -945,12 +1017,7 @@ lemma exists_integral_thetaTerm_eq_of_periods {σ' : b ⊕ b ⊕ n ≃ m} {v : P
       invOnUnits 𝔠.semilocalChar (evalPlaces 𝔠.ramifiedPlaces (star x.det)) :=
     eq_of_div_eq_one (𝔠.invOnUnits_mul_finPart_div_star_eq_one det_unit)
   -- the two functionals of `(W₁, V')` differ by the factor `ν (det y) ^ 2`
-  have h_twist (β : AutChar E) (f : 𝒮 (W₁.hom V')) (c' : Matrix b n (𝔸 E)) (φ : PairFock E s t') :
-      thetaOnRealData W₁ V' (rankTwist 𝔠.character n) β f c' (g, y) φ =
-        (𝔠.character.val y.det : ℂ) ^ 2 * thetaOnRealData W₁ V' (rankTwist 𝔠.character⁻¹ n) β f c'
-          (g, y) φ := by
-    simp [thetaOnRealData, rankTwist, pairWeil, sq, mul_assoc]
-  rw [abs_inf, det_inf, ← cut_star, h_twist]
+  rw [abs_inf, det_inf, ← cut_star, thetaOnRealData_twist_of_character]
   simp [HeckeChar.finPart, rankTwist, AutChar.spaceChar, AutChar.baseChange_toUnits, det_y, κ₀, hN,
     B, G.adeleMatrix, Matrix.mul_assoc]
   field (disch := simp)
@@ -1052,7 +1119,7 @@ lemma exists_centreCoeff_eq_mul_of_isPeriodIdentity {σ' : b ⊕ b ⊕ n ≃ m}
     simpa [ρ', apply_ite Complex.re] using ite_nonneg (hρ₀ g.1) le_rfl
   have hρ'_ne : ∀ᶠ g : G E (t' ⊕ᵥ s) in nhds 1, (ρ' g).re ≠ 0 := by
     refine (hρ_ne_near_one.prod_nhds (isOpen_stdLevel.mem_nhds (one_mem _))).mono
-      fun g ⟨hg_inf, hg_fin⟩ ↦ ?_
+      fun g ⟨_, _⟩ ↦ ?_
     unfold ρ'
     rwa [ite_eq_left ⟨1, by rwa [map_one, one_mul]⟩]
   -- `R ≠ 0` is the constant of unfolding in stages for `ρ'`
@@ -1092,7 +1159,7 @@ lemma exists_centreCoeff_eq_mul_of_isPeriodIdentity {σ' : b ⊕ b ⊕ n ≃ m}
   · -- Outside the real class both coefficients vanish: for the large side either by the support
     -- of the slices or, when `t' = -1`, by the signs (`centreCoeff_eq_zero_of_not_representedBy`).
     rw [zero_small T h_real, mul_zero]
-    obtain h_supp | ⟨ht', ⟨i, hi⟩, h_neg⟩ := h_vanish_or_signs
+    obtain h_supp | ⟨ht', ⟨i, hi⟩, _⟩ := h_vanish_or_signs
     · exact zero_large T h_real h_supp
     refine centreCoeff_eq_zero_of_not_representedBy (.inr i) (fun τ ↦ ?_) hi (by simp [ht'])
       (rankTwist_eq_mul_of_splitting D) h_unit (by rwa [← ht']) int_large
@@ -1184,7 +1251,7 @@ lemma rowColExchangeIdentity_of_periods [IsBaseAdapted D₁] {σ' : b ⊕ b ⊕ 
       t' = -1 ∧ (∃ i : n, s i = 1) ∧ 2 * negCount s ≤ card n) :
     RowColExchangeIdentity X (V'.sum W₁) V' μ σ' v v' fun 𝔠 : SplitTameChar E μ ↦
       ‖period 𝔠‖ ^ 2 / lValueProdInt 𝔠 (card n / 2) := by
-  obtain ⟨K, hK, h_identity⟩ :=
+  obtain ⟨K, _, h_identity⟩ :=
     exists_thetaLarge_eq_smul_of_isPeriodIdentity X D D₁ V' (μ := μ) (σ' := σ') hn hρ₀
       hρ_ne_near_one hv hv'
       h_vanish_or_signs

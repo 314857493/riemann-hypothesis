@@ -59,15 +59,17 @@ noncomputable section
 
 namespace New.Variety.ThetaNull
 
+variable {E : Type} [Field E] [CMBase E] {D : PEL E} {R : Subalgebra (𝓞 E) E}
+
+variable (D R) in
 /-- The datum `D` is good at every closed point of `Spec R`: for each maximal ideal `m` of the
 `𝓞 E`-subalgebra `R` of `E`, the datum `D` is good at the contraction of `m` to `𝓞 E`. -/
-def IsGoodOver {E : Type} [Field E] [CMBase E] (D : PEL E) (R : Subalgebra (𝓞 E) E) : Prop :=
+def IsGoodOver : Prop :=
   ∀ m : Ideal R, m.IsMaximal → D.IsGoodAt (m.comap (algebraMap (𝓞 E) R))
 
 /-- If the maximal ideals of the `𝓞 E`-subalgebra `R` of `E` lie over good primes, then `β̄ - β`
 and the order of `D.dualTorsion` are units of `R`. -/
-lemma isUnit_star_sub_and_card_of_isGoodOver {E : Type} [Field E] [CMBase E] {D : PEL E}
-    {R : Subalgebra (𝓞 E) E} (hR_good : IsGoodOver D R) :
+lemma isUnit_star_sub_and_card_of_isGoodOver (hR_good : IsGoodOver D R) :
     IsUnit (algebraMap (𝓞 E) R (star D.β - D.β)) ∧ IsUnit (Nat.card D.dualTorsion : R) := by
   -- Otherwise the product lies in a maximal ideal `m`, whose contraction `w` to `𝓞 E` is good.
   refine IsUnit.mul_iff.mp (by_contra fun h_nonunit ↦ ?_)
@@ -85,21 +87,57 @@ lemma isUnit_star_sub_and_card_of_isGoodOver {E : Type} [Field E] [CMBase E] {D 
 `D.levelTorsion` that indexes the level points, cover the point `t` in the pattern of the largest
 theta constants: for each `s` there is `o` such that `t` lands in the chart `k` of `c l` whenever
 `l + k` is `o`, `-o` or `s - o`. -/
-def HasPeakCharts {E : Type} [Field E] [CMBase E] {D : PEL E} {S : Scheme} {A : CommRingCat}
+def HasPeakCharts {S : Scheme} {A : CommRingCat}
     (c : D.levelTorsion → LineBundle S D.dualTorsion) (t : Spec A ⟶ S) : Prop :=
   ∀ s : D.dualTorsion, ∃ o : D.dualTorsion, ∀ l k : D.dualTorsion,
     l + k ∈ [o, -o, s - o] → LandsIn t ((c ⟨l, D.dualTorsion_le_levelTorsion l.property⟩).opens k)
+
+/-- Along an arc `α` from the spectrum of a valuation ring of `ℂ` into `S`, if a linear system `L`
+has homogeneous coordinates `f : ι → ℂ` at the generic point of `α`, then choosing a chart `i`
+containing `α` yields integral coordinates `p : ι → v.valuationSubring` with `f i ≠ 0`,
+`(p j : ℂ) = f j / f i`, `IsIntegralCoords f p`, and residues giving homogeneous coordinates of the
+closed point of `α`. -/
+private lemma exists_integral_coords_at_closedPoint {ι : Type} {v : Valuation ℂ NNReal}
+    {S : Scheme} {α : Spec (.of v.valuationSubring) ⟶ S} {L : LineBundle S ι}
+    (hL : L.IsLinearSystem) {f : ι → ℂ}
+    (hf : L.IsHomogeneousCoords (specMap v.valuationSubring.subtype ≫ α) f) :
+    ∃ (i : ι) (p : ι → v.valuationSubring), f i ≠ 0 ∧ (∀ j, (p j : ℂ) = f j / f i) ∧
+      IsIntegralCoords f p ∧
+      L.IsHomogeneousCoords (specMap (residue v.valuationSubring) ≫ α)
+        fun j ↦ residue v.valuationSubring (p j) := by
+  obtain ⟨i, hi⟩ := L.exists_landsIn α
+  let p (j : ι) : v.valuationSubring := L.transition i j (.of _) α
+  have hp_one : p i = 1 := L.transition_self _ _ _ hi
+  -- the complex point of the arc lands in the chart `i`, so its coordinate `i` is a unit
+  have h_ne : f i ≠ 0 := ((hf i).left.mp (hi.comp _)).ne_zero
+  have hp (j : ι) : (p j : ℂ) = f j / f i := by
+    -- `p j`, seen in `ℂ`, is the transition function at the complex point of the arc
+    have h_value :
+        L.transition i j (.of ℂ) (specMap v.valuationSubring.subtype ≫ α) = (p j : ℂ) :=
+      hL.isRegularOn_transition i j (CommRingCat.ofHom v.valuationSubring.subtype) α hi
+    simp [← h_value, (hf i).right j h_ne.isUnit, div_eq_mul_inv]
+  have h_red :
+      L.IsHomogeneousCoords (specMap (residue v.valuationSubring) ≫ α)
+        fun j ↦ residue v.valuationSubring (p j) :=
+    -- at the closed point the transition functions are the residues of `p`
+    (hL.isHomogeneousCoords_transition hi).map hL
+      (show IsUnit (p i) by simp [hp_one]) (CommRingCat.ofHom (residue v.valuationSubring))
+  have hp_integral : IsIntegralCoords f p := ⟨f i, hp, i, by simp [hp_one]⟩
+  exact ⟨i, p, h_ne, hp, hp_integral, h_red⟩
+
+section GoodReductionArc
+
+variable {V : Type} [FinComplexSpace V] {g : GL D.Index (𝔸f E)} {ℓ : Matrix D.Index D.Index ℂ}
+  (x : ThetaTorus D g ℓ V) {v : Valuation ℂ NNReal}
 
 /-- The peak pattern at the closed point of an arc. Let `x` have good reduction for `v`, with
 `v (#T) = 1`. Let `p ω` be the theta coordinates of the level point `ω` of `x`, taken at its lift
 `x.torsionLift ω` to `V`, divided by the nonzero coordinate `i ω`, and let their residues be
 homogeneous coordinates, for `c ω`, of the closed point of `α`. Then the charts of the `c ω` cover
 that point in the pattern of the largest theta constants (`New.Variety.ThetaNull.HasPeakCharts`). -/
-private lemma hasPeakCharts_of_hasGoodReduction {E V : Type} [Field E] [CMBase E]
-    [FinComplexSpace V] {D : PEL E} {g : GL D.Index (𝔸f E)} {ℓ : Matrix D.Index D.Index ℂ}
-    (x : ThetaTorus D g ℓ V) {v : Valuation ℂ NNReal}
+private lemma hasPeakCharts_of_hasGoodReduction
     (h_good : HasGoodReduction x.automorphyForm x.multiplier v D.paddedNorm)
-      (hvT : v (Nat.card D.dualTorsion) = 1) {S : Scheme}
+    (hvT : v (Nat.card D.dualTorsion) = 1) {S : Scheme}
     {α : Spec (.of v.valuationSubring) ⟶ S} {c : D.levelTorsion → LineBundle S D.dualTorsion}
     (i : D.levelTorsion → D.dualTorsion) (p : D.levelTorsion → D.dualTorsion → v.valuationSubring)
     (h_ne : ∀ ω : D.levelTorsion, x.thetaCoord (i ω) (x.torsionLift ω) ≠ 0)
@@ -140,9 +178,8 @@ generic point of `α` for `c ω`. Then at the closed point of `α` the bundles `
 coordinates there, with ranks `thetaRanks`. Also, their charts cover that point in the pattern of
 the largest theta constants (`New.Variety.ThetaNull.HasPeakCharts`): for each `s` some `o` puts it
 in chart `k` of `c l` whenever `l + k` is `o`, `-o` or `s - o`. -/
-lemma exists_isCutOutAt_and_hasPeakCharts {E V : Type} [Field E] [CMBase E] [FinComplexSpace V]
-    {D : PEL E} {g : GL D.Index (𝔸f E)} {ℓ : Matrix D.Index D.Index ℂ} (x : ThetaTorus D g ℓ V)
-    {v : Valuation ℂ NNReal} {ρ : 𝓞 E →+* v.valuationSubring} (hρ : ∀ c : 𝓞 E, ρ c = Φ v₀ c.val)
+lemma exists_isCutOutAt_and_hasPeakCharts {ρ : 𝓞 E →+* v.valuationSubring}
+    (hρ : ∀ c : 𝓞 E, ρ c = Φ v₀ c.val)
     (h_goodAt : D.IsGoodAt (comap ρ (maximalIdeal v.valuationSubring))) {S : Scheme}
     {α : Spec (.of v.valuationSubring) ⟶ S} {c : D.levelTorsion → LineBundle S D.dualTorsion}
     (hc : ∀ ω : D.levelTorsion, (c ω).IsLinearSystem)
@@ -155,28 +192,8 @@ lemma exists_isCutOutAt_and_hasPeakCharts {E V : Type} [Field E] [CMBase E] [Fin
   -- Over the local ring each level point lies in one chart `i ω`. Its transition functions `p ω`
   -- are integral coordinates of the theta vector and reduce to coordinates of the closed point.
   obtain ⟨h_good, hvT⟩ := x.hasGoodReduction_and_val_card_eq_one hρ h_goodAt
-  choose i hi using fun ω : D.levelTorsion ↦ (c ω).exists_landsIn α
-  let p (ω : D.levelTorsion) (j : D.dualTorsion) : v.valuationSubring :=
-    (c ω).transition (i ω) j (.of _) α
-  -- the complex point of the arc lands in the chart `i ω`, so its coordinate `i ω` is a unit
-  have h_ne (ω : D.levelTorsion) : x.thetaCoord (i ω) (x.torsionLift ω) ≠ 0 :=
-    ((hx ω (i ω)).left.mp ((hi ω).comp _)).ne_zero
-  have hp (ω : D.levelTorsion) (j : D.dualTorsion) :
-      (p ω j : ℂ) = x.thetaCoord j (x.torsionLift ω) / x.thetaCoord (i ω) (x.torsionLift ω) := by
-    -- `p ω j`, seen in `ℂ`, is the transition function at the complex point of the arc
-    have h_value :
-        (c ω).transition (i ω) j (.of ℂ) (specMap v.valuationSubring.subtype ≫ α) = (p ω j : ℂ) :=
-      (hc ω).isRegularOn_transition (i ω) j (CommRingCat.ofHom v.valuationSubring.subtype) α (hi ω)
-    simp [← h_value, (hx ω (i ω)).right j (h_ne ω).isUnit, div_eq_mul_inv]
-  have h_red (ω : D.levelTorsion) :
-      (c ω).IsHomogeneousCoords (specMap (residue v.valuationSubring) ≫ α)
-        fun j ↦ residue v.valuationSubring (p ω j) := by
-    -- at the closed point the transition functions are the residues of `p ω`
-    have h_value (j : D.dualTorsion) : residue v.valuationSubring (p ω j) =
-        (c ω).transition (i ω) j (.of _) (specMap (residue v.valuationSubring) ≫ α) :=
-      ((hc ω).isRegularOn_transition (i ω) j (CommRingCat.ofHom (residue _)) α (hi ω)).symm
-    rw [funext h_value]
-    exact (hc ω).isHomogeneousCoords_transition ((hi ω).comp _)
+  choose i p h_ne hp hp_integral h_red using
+    fun ω : D.levelTorsion ↦ exists_integral_coords_at_closedPoint (hc ω) (hx ω)
   -- Any theta vector is made integral by dividing by a coordinate `m z` of largest valuation.
   have h_max (z : V) : ∃ m : D.dualTorsion, ∀ t : D.dualTorsion,
     v (x.thetaCoord t z) ≤ v (x.thetaCoord m z) :=
@@ -189,15 +206,14 @@ lemma exists_isCutOutAt_and_hasPeakCharts {E V : Type} [Field E] [CMBase E] [Fin
     ⟨x.thetaCoord j z / x.thetaCoord (m z) z, by simp [div_le_one_of_le₀, hm]⟩
   have hq (z : V) : IsIntegralCoords (fun t : D.dualTorsion ↦ x.thetaCoord t z) (q z) :=
     ⟨x.thetaCoord (m z) z, fun j ↦ rfl, m z, by simp [q, hm_ne]⟩
-  have hp_integral (ω : D.levelTorsion) :
-      IsIntegralCoords (fun t : D.dualTorsion ↦ x.thetaCoord t (x.torsionLift ω)) (p ω) :=
-    ⟨x.thetaCoord (i ω) (x.torsionLift ω), hp ω, i ω, by simp [hp, h_ne]⟩
   exact ⟨⟨_, x.isCutOutAt_reduction residue_surjective h_good hq hp_integral h_red⟩,
     hasPeakCharts_of_hasGoodReduction x h_good hvT i p h_ne hp h_red⟩
-variable {E : Type} [Field E] [CMBase E] {D : PEL E} {R : Subalgebra (𝓞 E) E}
 
+end GoodReductionArc
+
+variable (D) in
 /-- A parameter is an analytic family together with a point of the space containing its domain. -/
-abbrev FamilyParameter (D : PEL E) : Type := AnalyticFamily D × BallBase D.Index
+abbrev FamilyParameter : Type := AnalyticFamily D × BallBase D.Index
 
 /-- The theta torus of the family `a.1` at the point `a.2`. -/
 abbrev FamilyParameter.torus (a : FamilyParameter D) :
@@ -209,20 +225,21 @@ abbrev FamilyParameter.levelCoords (a : FamilyParameter D) (ω : D.levelTorsion)
     (j : D.dualTorsion) : ℂ :=
   a.torus.thetaCoord j (a.torus.torsionLift ω)
 
+variable (R) in
 /-- For a parameter `a` and a level point `ω`, some complex point `t` of projective space over `R`
 lies over the complex point `specOver R ℂ` of `Spec R` and has the theta coordinates of `ω` at `a`
 as homogeneous coordinates for the hyperplane bundle. -/
-lemma exists_isHomogeneousCoords_levelCoords (R : Subalgebra (𝓞 E) E) (ω : D.levelTorsion)
-    (a : FamilyParameter D) :
+lemma exists_isHomogeneousCoords_levelCoords (ω : D.levelTorsion) (a : FamilyParameter D) :
     ∃ t : Spec (.of ℂ) ⟶ ProjSpace D.dualTorsion ⨯ Spec (.of R), t ≫ prod.snd = (specOver R ℂ).hom ∧
       ((hyperplaneBundle D.dualTorsion).pull prod.fst).IsHomogeneousCoords t (a.levelCoords ω) := by
   obtain ⟨j, hj⟩ : ∃ j : D.dualTorsion, a.levelCoords ω j ≠ 0 :=
     Function.ne_iff.mp (a.torus.thetaCoord_vector_ne_zero _)
   exact exists_isHomogeneousCoords (specOver R ℂ).hom hj.isUnit
 
+variable (R) in
 /-- The complex point of projective space over `R` whose homogeneous coordinates are the theta
 coordinates of the level point `ω` at the parameter `a`. -/
-def levelPoint (R : Subalgebra (𝓞 E) E) (ω : D.levelTorsion) (a : FamilyParameter D) :
+def levelPoint (ω : D.levelTorsion) (a : FamilyParameter D) :
     specOver R ℂ ⟶ Over.mk (prod.snd : ProjSpace D.dualTorsion ⨯ Spec (.of R) ⟶ Spec (.of R)) :=
   homMk (exists_isHomogeneousCoords_levelCoords R ω a).choose
     (exists_isHomogeneousCoords_levelCoords R ω a).choose_spec.1
@@ -234,10 +251,10 @@ lemma isHomogeneousCoords_levelPoint (ω : D.levelTorsion) (a : FamilyParameter 
       (a.levelCoords ω) :=
   (exists_isHomogeneousCoords_levelCoords R ω a).choose_spec.2
 
+variable (R) in
 /-- The reduced closure, in a product of projective spaces over `R` indexed by the level torsion,
 of the theta coordinates of the level points at the parameters `y b`. -/
-abbrev ThetaClosure [Fintype D.levelTorsion] (R : Subalgebra (𝓞 E) E) {B : Type}
-    (y : B → FamilyParameter D) : Type 1 :=
+abbrev ThetaClosure [Fintype D.levelTorsion] {B : Type} (y : B → FamilyParameter D) : Type 1 :=
   ReducedClosure fun (ω : D.levelTorsion) (b : B) ↦ levelPoint R ω (y b)
 
 namespace ThetaClosure
@@ -256,6 +273,8 @@ abbrev complexPoint (b : B) : Spec (.of ℂ) ⟶ C.scheme.left := (C.point b).le
 /-- The structure map of the closure to `Spec (𝓞 E)`. -/
 abbrev toIntegers : C.scheme.left ⟶ Spec (.of (𝓞 E)) := C.scheme.hom ≫ specMap (algebraMap (𝓞 E) R)
 
+/-- Shows `C.coordBundle ω` is a linear system, used in
+`exists_residuePoint_isCutOutAt_and_hasPeakCharts` and `exists_hasThetaFibres`. -/
 lemma isLinearSystem_coordBundle (ω : D.levelTorsion) : (C.coordBundle ω).IsLinearSystem :=
   (isLinearSystem_hyperplaneBundle.pull _).pull _
 
@@ -313,6 +332,54 @@ of the fibre on the torus at `y b` whose theta coordinates are those of the toru
 def HasThetaFibres (X : ThetaFamily D C.scheme.left C.toIntegers) : Prop :=
   ∀ b : B, X.IsModelledOn (C.complexPoint b) (y b).torus
 
+omit [Fintype D.levelTorsion] in
+/-- If a point `z` of a scheme `S` specialises to the image of a field-valued point `t` where the
+bundles `c` have peak charts (`HasPeakCharts`), then for every `s : D.dualTorsion` there is
+`o : D.dualTorsion` such that `o`, `-o`, and `s - o` are nonvanishing indices for `c` at `z`. -/
+private lemma exists_isNonvanishingIndex_of_hasPeakCharts {S : Scheme}
+    {c : D.levelTorsion → LineBundle S D.dualTorsion} {K : Type} [Field K]
+    {t : Spec (.of K) ⟶ S} {z : S} (h_spec : z ⤳ t (closedPoint K))
+    (h_peak : HasPeakCharts c t) (s : D.dualTorsion) :
+    ∃ o : D.dualTorsion, IsNonvanishingIndex c z o ∧ IsNonvanishingIndex c z (-o) ∧
+      IsNonvanishingIndex c z (s - o) := by
+  -- A chart is open, so it holds `z` once it holds the closed point of the arc.
+  obtain ⟨o, ho⟩ := h_peak s
+  have h_index (a : D.dualTorsion) (ha : a ∈ [o, -o, s - o]) : IsNonvanishingIndex c z a :=
+    fun l k hk ↦ h_spec.mem_open (LineBundle.opens ..).isOpen
+      (landsIn_iff_mem.mp (ho l k (hk.symm ▸ ha)))
+  exact ⟨o, h_index o (.head _), h_index (-o) (.tail _ (.head _)),
+    h_index (s - o) (.tail _ (.tail _ (.head _)))⟩
+
+/-- For each point `z` of the reduced closure `C`, good reduction along an arc from a dense complex
+point produces a point `t : Spec (.of K) ⟶ C.scheme.left` over an algebraically closed field `K` to
+which `z` specialises, such that `C.coordBundle` cuts out a closed subset with ranks `thetaRanks`
+and has peak charts at `t`. -/
+private lemma exists_residuePoint_isCutOutAt_and_hasPeakCharts
+    (hR_good : IsGoodOver D R) (h_dense : IsDenseFamily fun i : κ ↦ C.complexPoint (j i))
+    (h_base : ∀ (b : B) (c : 𝓞 E),
+      (Spec.preimage (C.complexPoint b ≫ C.toIntegers)).hom c = Φ v₀ c.val)
+    (z : C.scheme.left) :
+    ∃ (K : Type) (_ : Field K) (_ : IsAlgClosed K) (t : Spec (.of K) ⟶ C.scheme.left),
+      z ⤳ t (closedPoint K) ∧
+      (∃ Z, IsCutOutAt D.paddedNorm D.exponentBound (thetaRanks D.dualTorsion D.paddedNorm)
+        C.coordBundle t Z) ∧
+      HasPeakCharts C.coordBundle t := by
+  obtain ⟨i, v, α, hα, h_spec, h_good⟩ := C.exists_arc_isGoodAt hR_good h_dense z
+  let t : Spec (.of (ResidueField v.valuationSubring)) ⟶ C.scheme.left :=
+    specMap (residue v.valuationSubring) ≫ α
+  have h_red :
+      (∃ Z, IsCutOutAt D.paddedNorm D.exponentBound (thetaRanks D.dualTorsion D.paddedNorm)
+        C.coordBundle t Z) ∧
+        HasPeakCharts C.coordBundle t := by
+    refine exists_isCutOutAt_and_hasPeakCharts (y (j i)).torus ?_ h_good
+      C.isLinearSystem_coordBundle ?_
+    · simpa [← hα] using h_base (j i)
+    · simpa only [hα] using C.isHomogeneousCoords_complexPoint (j i)
+  have h_closed : z ⤳ t (closedPoint (ResidueField v.valuationSubring)) := by
+    rwa [← comap_closedPoint (residue _)] at h_spec
+  exact ⟨ResidueField v.valuationSubring, inferInstance, inferInstance, t, h_closed, h_red.left,
+    h_red.right⟩
+
 /-- Let `R` be a noetherian `𝓞 E`-subalgebra of the CM field `E`, the localisation of `𝓞 E` at `M`,
 with the PEL data `D` good at its maximal ideals. Let `C` be the reduced closure, in a product over
 the level torsion of projective spaces over `R`, of the theta coordinates of the level points at the
@@ -323,8 +390,8 @@ coordinates. -/
 lemma exists_hasThetaFibres (M : Submonoid (𝓞 E)) [IsLocalization M R] (hR_good : IsGoodOver D R)
     (h_dense : IsDenseFamily fun i : κ ↦ C.complexPoint (j i)) :
     ∃ X : ThetaFamily D C.scheme.left C.toIntegers, C.HasThetaFibres X := by
-  -- Apply `exists_thetaFamily_of_points`, using good reduction along the arcs `α z`, whose closed
-  -- points are `t z`.
+  -- Apply `exists_thetaFamily_of_points`, using good reduction along an arc to a residue point
+  -- `t z` for each `z`.
   have h_noeth : IsLocallyNoetherian C.scheme.left :=
     LocallyOfFiniteType.isLocallyNoetherian C.scheme.hom
   have h_base (b : B) (c : 𝓞 E) :
@@ -332,35 +399,16 @@ lemma exists_hasThetaFibres (M : Submonoid (𝓞 E)) [IsLocalization M R] (hR_go
     -- after unfolding, both sides are the embedding of `𝓞 E` in `ℂ` through `R`
     simp [complexPoint, toIntegers]
     rfl
-  choose i v α hα h_spec h_good using C.exists_arc_isGoodAt hR_good h_dense
-  let t (z : C.scheme.left) : Spec (.of (ResidueField (v z).valuationSubring)) ⟶ C.scheme.left :=
-    specMap (residue (v z).valuationSubring) ≫ α z
-  have h_red (z : C.scheme.left) :
-      (∃ Z, IsCutOutAt D.paddedNorm D.exponentBound (thetaRanks D.dualTorsion D.paddedNorm)
-        C.coordBundle (t z) Z) ∧
-        HasPeakCharts C.coordBundle (t z) := by
-    refine exists_isCutOutAt_and_hasPeakCharts (y (j (i z))).torus ?_ (h_good z)
-      C.isLinearSystem_coordBundle ?_
-    · simpa [← hα z] using h_base (j (i z))
-    · simpa only [hα z] using C.isHomogeneousCoords_complexPoint (j (i z))
-  have h_closed (z : C.scheme.left) :
-      z ⤳ t z (closedPoint (ResidueField (v z).valuationSubring)) := by
-    have h_spec_z : z ⤳ α z (closedPoint (v z).valuationSubring) := h_spec z
-    rwa [← comap_closedPoint (residue _)] at h_spec_z
+  have h_res := C.exists_residuePoint_isCutOutAt_and_hasPeakCharts hR_good h_dense h_base
   obtain ⟨hβ_unit, hT_unit⟩ := isUnit_star_sub_and_card_of_isGoodOver hR_good
   refine exists_thetaFamily_of_points j h_dense
-    (IsPreimmersion.of_isLocalization M).instMonoScheme h_base C.isLinearSystem_coordBundle
-    C.isProjEmbedding_pi_coordBundle C.isHomogeneousCoords_complexPoint hβ_unit hT_unit
-    (fun z ↦ ⟨_, inferInstance, inferInstance, t z, h_closed z, (h_red z).left⟩) fun z s ↦ ?_
-  -- A chart is open, so it holds `z` once it holds the closed point of the arc.
-  obtain ⟨o, ho⟩ : ∃ o : D.dualTorsion, ∀ l k : D.dualTorsion, l + k ∈ [o, -o, s - o] →
-      LandsIn (t z) ((C.coordBundle ⟨l, D.dualTorsion_le_levelTorsion l.property⟩).opens k) :=
-    (h_red z).right s
-  have h_index (a : D.dualTorsion) (ha : a ∈ [o, -o, s - o]) :
-    IsNonvanishingIndex C.coordBundle z a :=
-    fun l k hk ↦ (h_closed z).mem_open (LineBundle.opens ..).isOpen
-      (landsIn_iff_mem.mp (ho l k (by rwa [hk])))
-  exact ⟨o, h_index o (by simp), h_index (-o) (by simp), h_index (s - o) (by simp)⟩
+    (IsPreimmersion.of_isLocalization M).instMonoScheme h_base
+    C.isLinearSystem_coordBundle C.isProjEmbedding_pi_coordBundle
+    C.isHomogeneousCoords_complexPoint hβ_unit hT_unit (fun z ↦ ?_) fun z s ↦ ?_
+  · obtain ⟨K, _, _, t, h_closed, h_cut, -⟩ := h_res z
+    exact ⟨K, inferInstance, inferInstance, t, h_closed, h_cut⟩
+  · obtain ⟨_, _, _, _, h_closed, -, h_peak⟩ := h_res z
+    exact exists_isNonvanishingIndex_of_hasPeakCharts h_closed h_peak s
 
 end AnyParameters
 
@@ -380,7 +428,7 @@ lemma holomorphicAt_complexPoint {F : AnalyticFamily D} ⦃b : BallBase D.Index�
       (hu ..).comp₂ analyticAt_id (F.analyticAt _ hb (toRealVectors (ratLift F.frame ω.val)))
   refine .of_isHomogeneousCoords C.isProjEmbedding_pi_coordBundle h_analytic
     (hu_ne.mono fun b' h_unit ↦ ?_) fun _ ↦ Over.w _
-  exact .pi (w := (·)) fun ω ↦ (C.isHomogeneousCoords_complexPoint (F, b') ω).smul h_unit
+  exact .pi fun ω ↦ (C.isHomogeneousCoords_complexPoint (F, b') ω).smul h_unit
 
 /-- Let `m a` be a model of the fibre of `X` at the parameter `a` on the theta torus at `a`, whose
 theta functions `(m a).θ` are those of the torus (`hθ`). Then for a point `b` of the domain of an
@@ -425,16 +473,12 @@ lemma point_eq_of_isLevelIso (hR_good : IsGoodOver D R) {x x' : FamilyParameter 
   obtain ⟨C'⟩ : Nonempty (ThetaClosure R ![x, x']) := inferInstance
   obtain ⟨X, hX⟩ := C'.exists_hasThetaFibres (j := id) M hR_good C'.isSeparatingFamily.right
   choose m _ using hX
-  have h_eq : C'.point 0 = C'.point 1 := by
-    -- `h_pt`: by the level isomorphism, the models `m 0` and `m 1` give the same point of the
-    -- fibre power.
-    have h_pt : pointOf _ _ = pointOf _ _ :=
-      (ThetaFamily.IsPointOf.eq_iff (𝔪 := 1) ⟨m 0, rfl⟩ ⟨m 1, rfl⟩).mpr
-        ⟨z, levelGU_inf_one.ge h_iso.mem_level, h_iso.reflection_eq, h_iso.sub_mem_lattice⟩
-    -- The two points are the images in the base of one point of the fibre power.
-    have h_base : C'.complexPoint 0 = C'.complexPoint 1 := by
-      simpa only [pointOf_hom] using h_pt =≫ Over.hom _
-    exact OverMorphism.ext h_base
+  -- The level isomorphism identifies the base points of the two torus models.
+  have h_eq : C'.point 0 = C'.point 1 := OverMorphism.ext <|
+    ((m 0).eq_and_comp_toFamily_eq_of_mem_levelGU (m 1)
+      (a := x.fst.ballPoint 0 (x.snd, 0)) (b := x'.fst.ballPoint 0 (x'.snd, 0))
+      (𝔪 := ⟨D.level, mem_nonZeroDivisors_iff_ne_zero.mpr D.level_ne_zero⟩) (z := z)
+      h_iso.mem_level h_iso.mem_level h_iso.reflection_eq nofun).1
   -- `C` and `C'` have the same factors, and the points of `C` are determined by their projections
   have h_proj (ω : D.levelTorsion) : C.point x ≫ C.proj ω = C.point x' ≫ C.proj ω := by
     simpa using h_eq =≫ C'.proj ω
@@ -458,12 +502,12 @@ lemma exists_finite_isDenseFamily (hR_good : IsGoodOver D R) :
     D.level_ne_zero
   choose b hb h_generic using fun i : ι ↦ exists_generic_member C.scheme.hom (f i).domain.isOpen
     (f i).isConnected C.holomorphicAt_complexPoint
-  refine ⟨ι, hι, fun i ↦ (f i, b i), fun i ↦ ⟨hb i, h_generic i⟩, fun p ↦ ?_⟩
-  refine C.isSeparatingFamily.right.induction_on p isClosed_closure fun x ↦ ?_
+  refine ⟨ι, hι, fun i ↦ (f i, b i), fun i ↦ ⟨hb i, h_generic i⟩,
+    C.isSeparatingFamily.right.of_specializes fun x ↦ ?_⟩
   obtain ⟨i, a, ha, z, h_iso⟩ := h_rep (x.fst.ballPoint 0 (x.snd, 0))
   have h_pt : C.point x = C.point (f i, a.1) :=
     C.point_eq_of_isLevelIso M hR_good (z := z) ⟨h_iso.mem_level, h_iso.reflection_eq, nofun⟩
-  simpa [h_pt] using closure_mono (by simp) (h_generic i _ ha.1).mem_closure
+  exact ⟨i, h_pt.symm ▸ h_generic i _ ha.1⟩
 
 /-- Let `X` have the theta tori as fibres and `a` be a generic parameter. Let `α` be an arc whose
 generic point is the complex point at `a` and whose closed point lies over a prime good for `D`.

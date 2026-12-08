@@ -3,6 +3,9 @@ module
 public import Mathlib.Algebra.Module.LinearMap.Polynomial
 public import Mathlib.RingTheory.MvPolynomial.IrreducibleQuadratic
 public import Mathlib.RingTheory.MvPowerSeries.Derivative
+import TauCeti.Algebra.MvPolynomial.PDeriv
+public import TauCeti.RingTheory.MvPolynomial.JetPairing.Basic
+import TauCeti.RingTheory.MvPolynomial.JetPairing.LinearSubstitution
 public import Lib.Speed
 
 /-!
@@ -22,8 +25,8 @@ elements, so it acts on the Weyl module, and the Gram matrix is the coefficient 
 
 ## Main definitions and results
 
-* `New.jet`, `New.fockPairing`: the pairing `P(∂) F` at `0`, with power series and with polynomials;
-  `New.fockPairing_linSubst` computes adjoints of linear substitutions.
+* `MvPolynomial.jetPairing`, `New.fockPairing`: the pairing `P(∂) F` at `0`, on power series and on
+  polynomials. `New.fockPairing_linSubst` computes adjoints of linear substitutions.
 * `New.nabla`, `New.nablaFamily`: the semi-invariants under upper triangular matrices acting on
   columns.
 * `New.tableauPoly`, `New.IsTableauBasis`, `New.nablaBasis`: products of minors, and a chosen basis
@@ -90,16 +93,11 @@ abbrev Tableau (N : ℕ) (k : ℕ → ℕ) : Type := ∀ h : Fin N, Fin (k h) �
 
 variable {m} {h N : ℕ} {k : ℕ → ℕ}
 
-/-- The bilinear pairing of a polynomial P with a formal power series F giving P(∂)F(0), the sum
-over exponents d of d! times both d-th coefficients. -/
-def jet : MvPolynomial σ R →ₗ[R] MvPowerSeries σ R →ₗ[R] R :=
-  (basisMonomials σ R).constr ℕ fun d ↦ (d.prod fun _ j ↦ j !) • MvPowerSeries.coeff d
-
 /-- The bilinear form on polynomials ⟨P,Q⟩ = P(∂)Q(0), for which monomials are orthogonal and
 ⟨x^d,x^d⟩ = d!. -/
 @[local simp]
 def fockPairing : LinearMap.BilinForm R (MvPolynomial σ R) :=
-  (jet R).compl₂ (coeToMvPowerSeries.algHom R).toLinearMap
+  jetPairing.compl₂ (coeToMvPowerSeries.algHom R).toLinearMap
 
 /-- For an h-tuple I of rows, the polynomial determinant of the h×h matrix of variables in rows
 I and the first h columns. -/
@@ -204,7 +202,7 @@ abbrev WeylIndexFamily : Type := ∀ τ : Φ, BasisTableau (n τ) (rankAt n τ) 
 
 /-- The type of families of chosen standard fillings over the places, in the case where the row
 type is the same finite type n at every place. -/
-abbrev WeylIndex (n : Type) [Fintype n] [DecidableEq n] (κ : Φ → ℕ → ℕ) :
+abbrev WeylIndex (n : Type) [Fintype n] (κ : Φ → ℕ → ℕ) :
     Type := WeylIndexFamily (fun _ : Φ ↦ n) κ
 
 /-- The module of Borel semi-invariant polynomials in rows (τ,a), coloured by τ, whose weight is
@@ -260,6 +258,14 @@ def rowSubst (z : (τ : Φ) → Matrix (n' τ) (n τ) R) :
     MatrixPoly (Σ τ : Φ, n' τ) R →ₐ[R] MatrixPoly (Σ τ : Φ, n τ) R :=
   aeval fun x ↦ ∑ a : n x.fst.fst, z x.fst.fst x.fst.snd a • X (⟨x.fst.fst, a⟩, x.snd)
 
+omit [Fintype Φ] [DecidableEq Φ] [∀ τ : Φ, DecidableEq (n τ)] [∀ τ : Φ, Fintype (n' τ)]
+  [∀ τ : Φ, DecidableEq (n' τ)] in
+/-- Row substitution by `z` sends the variable at row `(τ, b)` and column `k` to the combination
+`Σ_a z_τ(b,a) y_{(τ,a),k}` of the variables in the same block and column. -/
+lemma rowSubst_X (z : (τ : Φ) → Matrix (n' τ) (n τ) R) (τ : Φ) (b : n' τ) (k : ℕ) :
+    rowSubst z (X (⟨τ, b⟩, k)) = ∑ a : n τ, z τ b a • X (⟨τ, a⟩, k) := by
+  simp [rowSubst]
+
 /-- For maps e_τ from rows to natural numbers, the array over R whose entry at row (τ,a), column
 i is 1 if e_τ(a)=i and 0 otherwise. -/
 def permArray (e : ∀ τ : Φ, n τ → ℕ) (x : ((τ : Φ) × n τ) × ℕ) : R :=
@@ -280,43 +286,15 @@ abbrev GL.evalMatrix (z : ∀ τ : Φ, Matrix (n τ) (n τ) R) :
   MvPolynomial.eval (R := R) fun x : Σ τ : Φ, n τ × n τ ↦ z x.fst x.snd.fst x.snd.snd
 
 omit [Fintype Φ] [DecidableEq Φ] [∀ τ : Φ, Fintype (n τ)] [∀ τ : Φ, DecidableEq (n τ)] in
+/-- Evaluating the entries of the generic matrix at `τ` by `evalMatrix z` gives the matrix `z τ`. -/
 @[simp]
 lemma GL.genericMatrixAt_map_evalMatrix (z : ∀ τ : Φ, Matrix (n τ) (n τ) R) (τ : Φ) :
     (genericMatrixAt R n τ).map (evalMatrix z) = z τ := by
   ext a b
   simp [genericMatrixAt]
 
-/-- For a polynomial `f` and a power series `F`, the pairing `jet R f F`, that is `f(∂) F (0)`, is
-the sum of `f.coeff d * d! * F.coeff d` over the monomials `d` of `f`, where `d!` is the product of
-the factorials of the exponents. -/
-@[local simp↓ low]
-lemma jet_eq_sum :
-    jet R f F = ∑ d ∈ f.support, f.coeff d * (d.prod fun (_k : σ) (j : ℕ) ↦ ↑j !) * F.coeff d := by
-  simp [jet, Basis.constr_apply]
-  -- Both sides are the same sum; the factors of each term are in a different order.
-  ac_rfl
-
-/-- The pairing of the monomial `a * X ^ α` with the power series `F` is `a * α! * F.coeff α`,
-where `α!` is the product of the factorials of the exponents. -/
-lemma jet_monomial :
-    jet R (monomial α a) F = a * (α.prod fun (_k : σ) (j : ℕ) ↦ ↑j !) * F.coeff α := by
-  classical
-  aesop
-
-/-- For the pairing `jet R f F = f(∂) F (0)` of a polynomial with a power series, multiplication of
-`f` by `X i` is adjoint to the derivative of `F` in `X i`. -/
-@[local simp↓]
-lemma jet_mul_X : jet R (f * X i) F = jet R f (F.pderiv i) := by
-  -- The monomials of `f * X i` are those of `f` shifted by `X i`; compare term by term.
-  rw [jet_eq_sum, jet_eq_sum, support_mul_X, sum_map]
-  refine sum_congr rfl fun x _ ↦ ?_
-  -- At the exponent `x + single i 1`: `(x i + 1)! = (x i + 1) * (x i)!` matches the derivative.
-  rw [addRightEmbedding_apply, coeff_mul_X, F.coeff_pderiv,
-    ← mul_prod_erase' (x + Finsupp.single i 1) i _ (by simp), ← mul_prod_erase' x i _ (by simp),
-    Finsupp.erase_add, Finsupp.erase_single, add_zero, Finsupp.add_apply, Finsupp.single_eq_same,
-    factorial_succ]
-  push_cast
-  ring
+attribute [local simp↓ low] jetPairing_eq_sum
+attribute [local simp↓] jetPairing_mul_X
 
 /-- The Fock pairing `⟨a * X ^ α, g⟩` is `α! * a * g.coeff α`, where `α!` is the product of the
 factorials of the exponents. -/
@@ -411,36 +389,22 @@ variable [Fintype m] (z : Matrix m σ R) {R' : Type _} [CommRing R'] [Fintype σ
 those indexed by m sending X_b to ∑_t z_{tb} X_t. -/
 def linSubst : MvPolynomial σ R →ₐ[R] MvPolynomial m R := aeval fun s ↦ ∑ t : m, z t s • X t
 
-/-- The chain rule for a linear substitution: the derivative of `p(zᵀx)` in `x_i` is
-`Σ_a z_{ia} (∂p/∂x_a)(zᵀx)`. -/
-lemma pderiv_linSubst {σ m R : Type} [CommRing R] [Fintype m] (z : Matrix m σ R) [Fintype σ]
-    (p : MvPolynomial σ R) (i : m) :
-    (linSubst z p).pderiv i = ∑ a : σ, z i a • linSubst z (p.pderiv a) := by
-  classical
-  -- By induction from the variables; the step for `p * X j` is the Leibniz rule.
-  induction p using MvPolynomial.induction_on with
-  | C r => simp [linSubst]
-  | add p q hp hq => simp [hp, hq, sum_add_distrib]
-  | mul_X p j hp =>
-    have h_X : linSubst z (X j) = ∑ t : m, z t j • X t := by simp [linSubst]
-    simp [Derivation.leibniz, hp, h_X, Finset.mul_sum, sum_add_distrib, Pi.single_apply,
-      apply_ite, mul_comm, add_comm]
+omit [Fintype σ] [DecidableEq σ] in
+/-- `linSubst A` substitutes for each variable the linear form of the matching row of `Aᵀ`. -/
+lemma linSubst_eq_bind₁ (A : Matrix m σ R) : linSubst A = aeval Aᵀ.toMvPolynomial := by
+  ext s : 1
+  simp [linSubst, Matrix.toMvPolynomial, smul_eq_C_mul, C_mul_X_eq_monomial]
 
 /-- For an `m × σ` matrix `z` over the commutative ring `R`, the substitutions by `z` and by `zᵀ`
 (`New.linSubst`) are adjoint for the Fock form `⟨p, q⟩ = p(∂) q (0)`. -/
 lemma fockPairing_linSubst {σ m R : Type} [CommRing R] [Fintype m] (z : Matrix m σ R) [Fintype σ]
     (f : MvPolynomial m R) (g : MvPolynomial σ R) :
     fockPairing R f (linSubst z g) = fockPairing R (linSubst zᵀ f) g := by
-  classical
-  -- A factor `X i` of `f` moves across the Fock form as `pderiv i` (`fockPairing_mul_X`), and
-  -- both sides then agree by the chain rule; for constants only the constant terms matter.
-  induction f using MvPolynomial.induction_on generalizing g with
-  | C c => simp [linSubst, fockPairing_C, -fockPairing]
-  | add p q hp hq => simp [hp, hq, -fockPairing]
-  | mul_X p i hp =>
-    have h_subst : linSubst zᵀ (p * X i) = ∑ a : σ, z i a • (linSubst zᵀ p * X a) := by
-      simp [linSubst, univ.mul_sum]
-    simp [fockPairing_mul_X, pderiv_linSubst, h_subst, hp, -fockPairing]
+  rw [linSubst_eq_bind₁, linSubst_eq_bind₁]
+  change jetPairing f (coeToMvPowerSeries.algHom R (aeval zᵀ.toMvPolynomial g)) = _
+  rw [comp_aeval_apply]
+  simpa only [MvPowerSeries.subst_coe] using!
+    jetPairing_subst_toMvPolynomial f zᵀ (g : MvPowerSeries σ R)
 
 variable {n} (a : ℕ) (ψ : R →+* R') (A B : Matrix σ σ R)
 
@@ -448,30 +412,30 @@ variable (σ) in
 /-- The exponents of the monomials of degree `a` in variables indexed by `σ`. -/
 abbrev Monomials : Type := ↥((univ : Finset σ).finsuppAntidiag a)
 
-omit [DecidableEq σ] in
-/-- `linSubst A` substitutes for each variable the linear form of the matching row of `Aᵀ`. -/
-lemma linSubst_eq_bind₁ : linSubst A = aeval Aᵀ.toMvPolynomial := by
-  ext s : 1
-  simp [linSubst, Matrix.toMvPolynomial, smul_eq_C_mul, C_mul_X_eq_monomial]
-
+/-- Linear substitution by the identity matrix leaves a polynomial unchanged. -/
 @[simp]
 lemma linSubst_one : linSubst 1 f = f := by
   simp [linSubst_eq_bind₁, aeval_X_left_apply]
 
 omit [DecidableEq σ] in
+/-- Linear substitution by a product `A * B` is the composition of substitutions by `B` and `A`. -/
 lemma linSubst_mul : linSubst (A * B) f = linSubst A (linSubst B f) := by
   simp [linSubst_eq_bind₁, comp_aeval_apply, ← toMvPolynomial_mul]
 
 omit [DecidableEq σ] in
+/-- Linear substitution commutes with mapping coefficients along a ring homomorphism `ψ`. -/
 lemma map_linSubst :
     MvPolynomial.map ψ (linSubst A f) = linSubst (A.map ψ) (MvPolynomial.map ψ f) := by
   simp [linSubst, ← C_mul', aeval_def, eval₂_map, MvPolynomial.algebraMap_eq, hom_eval₂, map_comp_C]
 
 variable {a f} {S : Type _} [Fintype S] [DecidableEq S] (α : Monomials σ a)
 
+/-- The exponent of a monomial of degree `a` has degree `a`. -/
 lemma Monomials.degree_eq : α.val.degree = a := by
   simpa [degree_eq_sum] using (mem_finsuppAntidiag.mp α.property).left
 
+/-- Applying `linSubst A` to a degree-`a` monomial produces a homogeneous polynomial of degree
+`a`. -/
 lemma Monomials.isHomogeneous_linSubst : (linSubst A (monomial α 1)).IsHomogeneous a := by
   rw [linSubst_eq_bind₁]
   simpa only [one_mul] using
@@ -512,6 +476,7 @@ x^β in the variables (b,s). -/
 def polyOfCoeffs : ((S → Monomials σ a) → R) →ₗ[R] MvPolynomial (σ × S) R :=
   ∑ β : S → Monomials σ a, monomial (R := R) (exponentOf β) ∘ₗ LinearMap.proj β
 
+/-- Taking the `a`-th symmetric power matrix commutes with mapping entries along `ψ`. -/
 lemma symPowMatrix_map : symPowMatrix a (A.map ψ) = (symPowMatrix a A).map ψ := by
   simp [symPowMatrix, ← coeff_map, map_linSubst, ← ext_iff]
 
@@ -632,6 +597,7 @@ lemma rowSubst_rowSubst (z' : (τ : Φ) → Matrix (n'' τ) (n' τ) R)
   simp [comp_aeval_apply, mul_smul, sum_smul, sum_comm (γ := n _), rowSubst, smul_sum,
     Matrix.mul_apply]
 
+/-- Row substitution by the family of identity matrices leaves a matrix polynomial unchanged. -/
 @[simp]
 lemma rowSubst_one [∀ τ : Φ, DecidableEq (n τ)] (f : MatrixPoly (Sigma n) R) :
     rowSubst (fun τ : Φ ↦ (1 : Matrix (n τ) (n τ) R)) f = f := by
@@ -641,7 +607,7 @@ lemma rowSubst_one [∀ τ : Φ, DecidableEq (n τ)] (f : MatrixPoly (Sigma n) R
 `p.coeff d * d! * q.coeff d`, where `d!` is the product of the factorials of the exponents. -/
 lemma fockPairing_eq_sum : fockPairing R p q =
     ∑ d ∈ p.support, p.coeff d * (d.prod fun (_k : σ) (j : ℕ) ↦ (j.factorial : R)) * q.coeff d := by
-  simp [fockPairing, jet_eq_sum]
+  simp [fockPairing, jetPairing_eq_sum]
 
 /-- The Fock pairing is symmetric. -/
 lemma fockPairing_comm : fockPairing R p q = fockPairing R q p := by
@@ -650,12 +616,6 @@ lemma fockPairing_comm : fockPairing R p q = fockPairing R q p := by
   rw [fockPairing_eq_sum, fockPairing_eq_sum]
   exact sum_congr_of_eq_on_inter (by simp +contextual) (by simp +contextual) fun d _ _ ↦ by ring
 
-lemma map_jet (F : MvPowerSeries σ R) :
-    φ (jet R p F) = jet S (MvPolynomial.map φ p) (MvPowerSeries.map φ F) := by
-  induction p using MvPolynomial.induction_on' with
-  | monomial d a => simp [jet_monomial, map_finsuppProd]
-  | add p₁ p₂ h₁ h₂ => simp [h₁, h₂]
-
 /-- The Fock pairing commutes with a change of coefficients along a ring homomorphism `φ`. -/
 lemma map_fockPairing :
     φ (fockPairing R p q) = fockPairing S (MvPolynomial.map φ p) (MvPolynomial.map φ q) := by
@@ -663,33 +623,44 @@ lemma map_fockPairing :
   have h_coe : MvPowerSeries.map φ (q : MvPowerSeries σ R) = MvPolynomial.map φ q := by
     ext d
     simp [coeff_map]
-  simp [fockPairing, map_jet, h_coe]
+  simp [fockPairing, map_jetPairing, h_coe]
+
+/-- For a commutative ring `R`, index type `Φ`, finite row types `n τ` and `n' τ`, a family `z` of
+`n' τ × n τ` matrices over `R`, a polynomial `Q` in the rows `n' τ`, an index `τ` in `Φ`, a row
+`a` of `n τ`, and a column `k`, the partial derivative of `rowSubst z Q` with respect to
+`(⟨τ, a⟩, k)` is `∑ b : n' τ, z τ b a • rowSubst z (Q.pderiv (⟨τ, b⟩, k))`. -/
+private lemma pderiv_rowSubst (Q : MatrixPoly ((τ : Φ) × n' τ) R) (τ : Φ) (a : n τ) (k : ℕ) :
+    (rowSubst z Q).pderiv (⟨τ, a⟩, k) =
+      ∑ b : n' τ, z τ b a • rowSubst z (Q.pderiv (⟨τ, b⟩, k)) := by
+  classical
+  -- By induction on `Q` (Leibniz rule).
+  induction Q using MvPolynomial.induction_on with
+  | C r => simp [rowSubst]
+  | add Q₁ Q₂ h₁ h₂ => simp [h₁, h₂, sum_add_distrib, smul_add]
+  | mul_X Q j h_Q =>
+    -- The Leibniz rule for `rowSubst z Q * rowSubst z (X j)`; the derivative of `rowSubst z (X j)`
+    -- is an entry of `z`.
+    obtain ⟨⟨τ', b'⟩, k'⟩ := j
+    -- Both sides are `z τ b' a • rowSubst z Q` if `τ' = τ` and `k' = k`, and `0` otherwise;
+    -- `aesop` matches the dependent pairs.
+    suffices h : (rowSubst z Q * ∑ x : n τ',
+          if (τ' = τ ∧ x ≍ a) ∧ k' = k then z τ' b' x • 1 else 0) =
+        ∑ x : n' τ, if (τ' = τ ∧ b' ≍ x) ∧ k' = k then z τ x a • rowSubst z Q else 0 by
+      simpa [h_Q, mul_sum (ι := n' _), apply_ite, sum_add_distrib, Pi.single_apply, smul_add,
+        rowSubst_X] using h
+    aesop (add simp ite_and)
 
 /-- The adjoint of substitution by `z` for the Fock pairing is substitution by the transposes. -/
-lemma fockPairing_rowSubst [∀ τ : Φ, DecidableEq (n τ)] (p : MatrixPoly ((τ : Φ) × n' τ) R) :
+lemma fockPairing_rowSubst (p : MatrixPoly ((τ : Φ) × n' τ) R) :
     ∀ q : MvPolynomial (((τ : Φ) × n τ) × ℕ) R,
       fockPairing R (rowSubst z p) q = fockPairing R p (rowSubst (fun τ : Φ ↦ (z τ)ᵀ) q) := by
   classical
   set w : MatrixPoly ((τ : Φ) × n τ) R →ₐ[R] MatrixPoly ((τ : Φ) × n' τ) R :=
     rowSubst fun τ ↦ (z τ)ᵀ
-  -- The chain rule for the transposed substitution `w`, by induction on `q` (Leibniz rule).
+  -- The chain rule for the transposed substitution `w`.
   have h_chain (q : MatrixPoly ((τ : Φ) × n τ) R) (τ : Φ) (b : n' τ) (k : ℕ) :
-      (w q).pderiv (⟨τ, b⟩, k) = ∑ a : n τ, z τ b a • w (q.pderiv (⟨τ, a⟩, k)) := by
-    induction q using MvPolynomial.induction_on with
-    | C a => simp [w, rowSubst]
-    | add q₁ q₂ h₁ h₂ => simp [h₁, h₂, sum_add_distrib, smul_add]
-    | mul_X q j h_q =>
-      -- The Leibniz rule for `w q * w (X j)`; the derivative of `w (X j)` is an entry of `z`.
-      obtain ⟨⟨τ', a'⟩, k'⟩ := j
-      have h_X : w (X (⟨τ', a'⟩, k')) = ∑ d : n' τ', z τ' d a' • X (⟨τ', d⟩, k') := by
-        simp [w, rowSubst]
-      -- Both sides are `z τ b a' • w q` if `τ' = τ` and `k' = k`, and `0` otherwise; `aesop`
-      -- matches the dependent pairs.
-      suffices h : (w q * ∑ x : n' τ', if (τ' = τ ∧ x ≍ b) ∧ k' = k then z τ' x a' • 1 else 0) =
-          ∑ x : n τ, if (τ' = τ ∧ a' ≍ x) ∧ k' = k then z τ b x • w q else 0 by
-        simpa [h_q, mul_sum (ι := n _), apply_ite, sum_add_distrib, Pi.single_apply, smul_add, h_X]
-          using h
-      aesop (add simp ite_and)
+      (w q).pderiv (⟨τ, b⟩, k) = ∑ a : n τ, z τ b a • w (q.pderiv (⟨τ, a⟩, k)) :=
+    pderiv_rowSubst (z := fun τ ↦ (z τ)ᵀ) q τ b k
   -- Induction on `p`: multiplication by a variable is adjoint to the partial derivative.
   induction p using MvPolynomial.induction_on with
   | C a => simp [w, fockPairing_C, rowSubst]
@@ -698,9 +669,7 @@ lemma fockPairing_rowSubst [∀ τ : Φ, DecidableEq (n τ)] (p : MatrixPoly ((�
     intro q
     obtain ⟨⟨τ, b⟩, k⟩ := j
     -- `rowSubst z (X j)` is a combination of variables, each of which moves across as `pderiv`.
-    have h_X : rowSubst z (X (⟨τ, b⟩, k)) = ∑ a : n τ, z τ b a • X (⟨τ, a⟩, k) := by
-      simp [rowSubst]
-    simp [fockPairing_mul_X, h_chain, h_X, mul_sum, h_p]
+    simp [fockPairing_mul_X, h_chain, rowSubst_X, mul_sum, h_p]
 
 variable [Fintype Φ] {N : Φ → ℕ} {κ κ' : Φ → ℕ → ℕ} {p}
 
@@ -727,6 +696,7 @@ lemma diagramWeight_apply (τ : Φ) (i : ℕ) : diagramWeight N κ (τ, i) = (Io
     simp [Finsupp.single_apply, diagramWeight, smul_sum, ite_and]
   rw [h_eval, ← sum_filter, show (range (N τ)).filter (fun h ↦ i < h) = Ioo i (N τ) by grind]
 
+/-- The weight `diagramWeight N κ` is additive in the column multiplicities `κ`. -/
 lemma diagramWeight_add : diagramWeight N (κ + κ') = diagramWeight N κ + diagramWeight N κ' := by
   simp [diagramWeight, smul_sum, sum_add_distrib]
 
@@ -737,19 +707,24 @@ private lemma map_minor {h : ℕ} (I : Fin h → m) :
   ext a b
   simp
 
+/-- A ring homomorphism `φ` maps the basis polynomial `nablaBasis R n κ i` to
+`nablaBasis S n κ i`. -/
 @[simp]
 lemma map_nablaBasis (i : WeylIndexFamily n κ) :
     MvPolynomial.map φ (nablaBasis R n κ i) = nablaBasis S n κ i := by
   simp [nablaBasis, tableauPoly, map_minor]
 
+/-- A ring homomorphism `φ` maps the polynomial `highestPoly R κ N` to `highestPoly S κ N`. -/
 @[simp]
 lemma map_highestPoly : MvPolynomial.map φ (highestPoly R κ N) = highestPoly S κ N := by
   simp [highestPoly, tableauPoly, map_minor]
 
+/-- A ring homomorphism `φ` maps the determinant power `detPow R n e` to `detPow S n e`. -/
 @[simp]
 lemma map_detPow (e : Φ → ℕ) : MvPolynomial.map φ (detPow R n e) = detPow S n e := by
   simp [detPow, map_minor]
 
+/-- The determinant power for the zero exponent family is `1`. -/
 @[simp]
 lemma detPow_zero : detPow R n 0 = 1 := by simp [detPow]
 
