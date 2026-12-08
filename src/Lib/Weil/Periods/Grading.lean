@@ -603,6 +603,7 @@ lemma adeleMatrix_besselProj (r : Y.besselGroup) :
       (V.ratCoordMatrix r).submatrix (Y.indexEquiv ∘ Sum.inl) (Y.indexEquiv ∘ Sum.inl) := by
   simp [besselProj, G.adeleMatrix]
 
+/-- The projection `Y.besselProj` from the Bessel group to `U(X)` is continuous. -/
 @[fun_prop]
 lemma continuous_besselProj : Continuous Y.besselProj := by
   simp only [G.continuous_iff, Function.comp_def, adeleMatrix_besselProj]
@@ -817,6 +818,7 @@ def DiscreteSeries.frameEquiv : U J ≃ₜ* USign ε :=
 `New.DiscreteSeries.SignFrame J ε`, so that pᴴJp = diag(ε). -/
 def HCParam.dsCoeffInFrame (l : HCParam ε) (g : U J) : ℂ := l.dsCoeff (frameEquiv g)
 
+/-- The framed discrete-series matrix coefficient `l.dsCoeffInFrame` on `U J` is continuous. -/
 @[fun_prop]
 theorem continuous_dsCoeffInFrame : Continuous l.dsCoeffInFrame := by
   fun_prop [HCParam.dsCoeffInFrame]
@@ -874,6 +876,8 @@ def degreePart (d : ℤ) : Matrix ι ι (𝔸 E) →+ Matrix ι ι (𝔸 E) wher
     by_cases h : Y.gradeOf b = Y.gradeOf a + d <;> simp [h]
 
 omit [Fintype X] in
+/-- The `(b, a)` entry of `Y.degreePart d A` is `A b a` when `Y.gradeOf b = Y.gradeOf a + d`,
+and `0` otherwise. -/
 lemma degreePart_apply (d : ℤ) (A : Matrix ι ι (𝔸 E)) (b a : ι) :
     Y.degreePart d A b a = if Y.gradeOf b = Y.gradeOf a + d then A b a else 0 := rfl
 
@@ -886,6 +890,7 @@ lemma degreePart_eq_zero {d d' : ℤ} {A : Matrix ι ι (𝔸 E)}
   exact fun _ ↦ hA b a (by omega)
 
 omit [Fintype X] in
+/-- For `d ≠ 0`, the degree-`d` part of the identity matrix `1` is zero. -/
 lemma degreePart_one {d : ℤ} (hd : d ≠ 0) : Y.degreePart d 1 = 0 := by
   refine Matrix.ext fun b a ↦ ?_
   rw [degreePart_apply, Matrix.zero_apply, ite_eq_right_iff]
