@@ -435,6 +435,36 @@ lemma _root_.CategoryTheory.HasPartitions.isCohomDense_partition (hF : HasPartit
     exact (isCohomEquiv_quotient_of_acyclic h_mv (hF.eq_zero_of_zero_ring h_inter_zero)
       _).injective.subsingleton
 
+/-- If `U` is Zariski-locally everything at `y ∈ Y.obj A` and `η : ι ⟶ κ` satisfies
+`IsComparableRing (η A)`, then `elemKillingMaps 1 ⊔ U.preimage (pointMap y)` is dense for `F`. -/
+private lemma isCohomDense_elemKillingMaps_one_sup (hF : HasPartitions ι F)
+    {κ : C ⥤ CommRingCat} (η : ι ⟶ κ) {A : C} (h_compare : IsComparableRing (η A))
+    {Y : C ⥤ Type 1} {U : Subfunctor Y} (y : Y.obj A)
+    (hU : ∀ m : Ideal (κ.obj A), m.IsMaximal →
+      ∃ g ∉ m, ∀ (B : C) (f : A ⟶ B), IsUnit (κ.map f g) → Y.map f y ∈ U B) :
+    IsCohomDense F (elemKillingMaps (1 : κ.obj A) ⊔ U.preimage (pointMap y)) := by
+  let U_y : Subfunctor (reprBy A) := U.preimage (pointMap y)
+  -- The `a` in the ring `κ.obj A` such that `U_y` together with the maps that kill `a` is dense
+  -- form an ideal, since density passes to intersections and larger subfunctors.
+  have h_zero_top : ⊤ ≤ elemKillingMaps (0 : κ.obj A) ⊔ U_y := by aesop
+  let I : Ideal (κ.obj A) :=
+    .ofLinearComb {a | IsCohomDense F (elemKillingMaps a ⊔ U_y)} ⟨0, of_top_le h_zero_top⟩
+      fun a₁ ha₁ a₂ ha₂ c₁ c₂ ↦ (ha₁.inf ha₂).mono fun _ _ ↦ by simp +contextual [or_imp]
+  -- No maximal ideal `m` contains `I`: take `g ∉ m` whose inversion puts `y` into `U`, and an
+  -- idempotent `e` whose image lies outside `m` and is divisible by `g`; that image is in `I`.
+  have hI : I = ⊤ := by
+    refine ne_top_iff_exists_maximal.not_right.mpr fun ⟨m, hm, hIm⟩ ↦ ?_
+    obtain ⟨g, hg, hgU⟩ := hU m hm
+    obtain ⟨e, he_notMem, he, hg_dvd⟩ := exists_dvd_idempotent_of_notMem h_compare hm hg
+    refine he_notMem (hIm ((hF.isCohomDense_partition e he).mono ?_))
+    rintro B f (hf | hf)
+    · -- `f` kills `e` in `ι`, so it kills `η e` in `κ`
+      exact .inl (by simpa using congrArg (η.app B) hf : κ.map f.down (η A e) = 0)
+    · -- If `f` kills `1 - e` then it sends `e` to `1`, so it inverts `g`.
+      refine .inr (hgU B f.down (isUnit_of_dvd_unit (map_dvd _ hg_dvd) ?_))
+      simp [← η.naturality_apply, ← (sub_mem_ker_iff _).mp hf]
+  exact (eq_top_iff_one I).mp hI
+
 /-- Zariski descent. Let `F` satisfy `CategoryTheory.HasPartitions` for the rings `ι`: idempotents
 of ι(A) cut A into two pieces, and F of A is the product of F over the pieces. Let `η : ι ⟶ κ` be a
 map of ring-valued functors such that (a) each `η.app A` is injective (has trivial kernel) and (b)
@@ -449,29 +479,9 @@ lemma _root_.CategoryTheory.HasPartitions.hasZariskiDescent (hF : HasPartitions 
     (h_compare : ∀ A : C, IsComparableRing (η A)) :
     HasZariskiDescent κ F := by
   intro Y U hU A y
-  let U_y : Subfunctor (reprBy A) := U.preimage (pointMap y)
-  -- The `a` in the ring `κ.obj A` such that `U_y` together with the maps that kill `a` is dense
-  -- form an ideal, since density passes to intersections and larger subfunctors.
-  have h_zero_top : ⊤ ≤ elemKillingMaps (0 : κ.obj A) ⊔ U_y := by aesop
-  let I : Ideal (κ.obj A) :=
-    .ofLinearComb {a | IsCohomDense F (elemKillingMaps a ⊔ U_y)} ⟨0, of_top_le h_zero_top⟩
-      fun a₁ ha₁ a₂ ha₂ c₁ c₂ ↦ (ha₁.inf ha₂).mono fun _ _ ↦ by simp +contextual [or_imp]
-  -- No maximal ideal `m` contains `I`: take `g ∉ m` whose inversion puts `y` into `U`, and an
-  -- idempotent `e` whose image lies outside `m` and is divisible by `g`; that image is in `I`.
-  have hI : I = ⊤ := by
-    refine ne_top_iff_exists_maximal.not_right.mpr fun ⟨m, hm, hIm⟩ ↦ ?_
-    obtain ⟨g, hg, hgU⟩ : ∃ g ∉ m, ∀ (B : C) (f : A ⟶ B), IsUnit (κ.map f g) → Y.map f y ∈ U B :=
-      hU A y m hm
-    obtain ⟨e, he_notMem, he, hg_dvd⟩ := exists_dvd_idempotent_of_notMem (h_compare A) hm hg
-    refine he_notMem (hIm ((hF.isCohomDense_partition e he).mono ?_))
-    rintro B f (hf | hf)
-    · -- `f` kills `e` in `ι`, so it kills `η e` in `κ`
-      exact .inl (by simpa using congrArg (η.app B) hf : κ.map f.down (η A e) = 0)
-    · -- If `f` kills `1 - e` then it sends `e` to `1`, so it inverts `g`.
-      refine .inr (hgU B f.down (isUnit_of_dvd_unit (map_dvd _ hg_dvd) ?_))
-      simp [← η.naturality_apply, ← (sub_mem_ker_iff _).mp hf]
   -- So `elemKillingMaps 1 ⊔ U_y` is dense, and it remains to see that `U_y` is dense in it.
-  have h_one : IsCohomDense F (elemKillingMaps 1 ⊔ U_y) := (eq_top_iff_one I).mp hI
+  have h_one : IsCohomDense F (elemKillingMaps (1 : κ.obj A) ⊔ U.preimage (pointMap y)) :=
+    isCohomDense_elemKillingMaps_one_sup hF η (h_compare A) y (hU A y)
   refine isCohomEquiv (h_one.trans ?_)
   rintro B ⟨f, hf | hf⟩
   · -- If `f` kills `1`, all rings under `B` are zero and both cohomology groups vanish.
