@@ -300,7 +300,8 @@ namespace IsAppellHumbert
 
 /-- As `Re B` is symmetric, `B u v - B v u` is purely imaginary, equal to `2πi E(u, v)`. -/
 lemma sub_eq_riemannForm : B u v - B v u = 2 * π * I * B.riemannForm u v := by
-  simpa only [show hB.toAppellHumbertData.form = B from rfl, hB.toAppellHumbertData_riemannForm] using
+  simpa only [show hB.toAppellHumbertData.form = B from rfl,
+    hB.toAppellHumbertData_riemannForm] using
     hB.toAppellHumbertData.form_sub_form v u
 
 /-- Twisted translation for `hB.toAppellHumbertData` equals `B.thetaShift`. -/
@@ -319,7 +320,8 @@ lemma thetaShift_thetaShift (u v : V) :
       exp (π * I * B.riemannForm u v) • B.thetaShift (u + v) f := by
   have hs : B.riemannForm v u = -B.riemannForm u v := riemannForm_swap _ _
   simpa only [hB.toAppellHumbertData_twistedTranslate, hB.toAppellHumbertData_riemannForm, hs,
-    ofReal_neg, mul_neg, neg_neg] using hB.toAppellHumbertData.twistedTranslate_twistedTranslate u v f
+    ofReal_neg, mul_neg, neg_neg] using
+    hB.toAppellHumbertData.twistedTranslate_twistedTranslate u v f
 
 /-- The sum of the forms and the product of the multipliers of two Appell–Humbert data are again
 Appell–Humbert data. -/
