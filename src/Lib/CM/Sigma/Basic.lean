@@ -121,6 +121,7 @@ lemma sigmaSign_neg (w : ℂ) : sigmaSign L (-w) = sigmaSign L w := by
   classical
   simp [sigmaSign, neg_div]
 
+/-- The hermitian form `L.hermitianForm l z` evaluates to `(π / L.area) * (z * conj l)`. -/
 @[simp] lemma hermitianForm_apply (l z : ℂ) :
     L.hermitianForm l z = Real.pi / L.area * (z * conj l) := by
   simp [hermitianForm, field]
@@ -278,6 +279,8 @@ where `℘` has its poles. -/
 def _root_.PeriodPair.weierstrassPMulSq (L : PeriodPair) (f : ℂ → ℂ) (z : ℂ) : ℂ :=
   if z ∈ L.lattice then deriv f z ^ 2 else ℘[L] z * f z ^ 2
 
+/-- At a lattice point `z ∈ L.lattice`, `L.weierstrassPMulSq f z` takes the value
+`(deriv f z) ^ 2`. -/
 lemma _root_.PeriodPair.weierstrassPMulSq_of_mem {z : ℂ} (hz : z ∈ L.lattice) :
     L.weierstrassPMulSq f z = deriv f z ^ 2 :=
   ite_eq_left hz
@@ -483,6 +486,7 @@ lemma exists_odd_mem_thetaSpace_deriv_eq_one :
 def _root_.PeriodPair.σ (L : PeriodPair) : ℂ → ℂ :=
   (exists_odd_mem_thetaSpace_deriv_eq_one (L := L)).choose
 
+/-- The sigma function `L.σ` lies in the theta space for `L.hermitianForm` and `sigmaSign L`. -/
 lemma sigma_mem_thetaSpace : L.σ ∈ L.hermitianForm.thetaSpace (sigmaSign L) :=
   exists_odd_mem_thetaSpace_deriv_eq_one.choose_spec.1
 
@@ -492,17 +496,21 @@ lemma sigma_add_of_mem_lattice {l : ℂ} (hl : l ∈ L.lattice) (z : ℂ) :
     L.σ (z + l) = sigmaSign L l * exp (L.hermitianForm l z + L.hermitianForm l l / 2) * L.σ z :=
   sigma_mem_thetaSpace.2 l hl z
 
+/-- The sigma function `L.σ` is entire. -/
 @[fun_prop]
 lemma differentiable_sigma : Differentiable ℂ L.σ := sigma_mem_thetaSpace.1
 
+/-- The sigma function `L.σ` is odd: `L.σ (-z) = -L.σ z`. -/
 @[simp]
 lemma sigma_neg (z : ℂ) : L.σ (-z) = -L.σ z := by
   obtain ⟨-, h_odd, -⟩ := (exists_odd_mem_thetaSpace_deriv_eq_one (L := L)).choose_spec
   exact h_odd z
 
+/-- The sigma function `L.σ` vanishes at `0`. -/
 @[simp] lemma sigma_apply_zero : L.σ 0 = 0 :=
   Function.Odd.map_zero sigma_neg
 
+/-- The derivative of the sigma function `L.σ` at `0` is `1`. -/
 @[simp] lemma deriv_sigma_zero : deriv L.σ 0 = 1 := by
   obtain ⟨-, -, h_deriv⟩ := (exists_odd_mem_thetaSpace_deriv_eq_one (L := L)).choose_spec
   exact h_deriv
@@ -595,11 +603,13 @@ lemma PeriodPair.exists_weierstrassP_eq_of_cubic (L : PeriodPair) (x y : ℂ)
   · exact ⟨z, hz, h_wp, h_pos⟩
   · exact ⟨-z, by simpa, by simpa, by simp [h_neg]⟩
 
+/-- The Weierstrass `℘`-function of `L` is analytic at every point outside `L.lattice`. -/
 @[fun_prop]
 lemma New.analyticAt_weierstrassP (L : PeriodPair) {z : ℂ} (hz : z ∉ L.lattice) :
     AnalyticAt ℂ ℘[L] z :=
   L.analyticOnNhd_weierstrassP z hz
 
+/-- The derivative `℘'` of the Weierstrass `℘`-function of `L` is analytic outside `L.lattice`. -/
 @[fun_prop]
 lemma New.analyticAt_derivWeierstrassP (L : PeriodPair) {z : ℂ} (hz : z ∉ L.lattice) :
     AnalyticAt ℂ ℘'[L] z :=
@@ -798,6 +808,7 @@ lemma g₂_pow_three_sub_g₃_sq_eq_discriminant {L : PeriodPair} {a : ℂ} {τ 
           rw [UpperHalfPlane.weierstrassCurve_Δ_periodPair]
           ring
 
+/-- The Weierstrass discriminant `g₂ L ^ 3 - 27 * g₃ L ^ 2` of a period pair `L` is non-zero. -/
 lemma weierstrass_disc_ne_zero (L : PeriodPair) : g₂ L ^ 3 - 27 * g₃ L ^ 2 ≠ 0 :=
   L.weierstrassCurve_Δ ▸ L.weierstrassCurve_Δ_ne_zero
 
