@@ -128,6 +128,8 @@ lemma IsSharp.isOpen_level (hF : IsSharp b S₀ F J c) : IsOpen (J : Set (Gf E n
       (ite_eq_right (mt And.left h_not))
   exact J.isOpen_of_mem_nhds (mem_nhds_iff.2 ⟨U, h_sub, h_open, h_one⟩)
 
+/-- Nonvanishing of the mass `c` for `IsSharp b S₀ F J c`, used in
+`integral_eq_zero_of_lift_eq_zero`. -/
 lemma IsSharp.mass_ne_zero (hF : IsSharp b S₀ F J c) : c ≠ 0 := by
   simp [← hF.mass_eq, hF.self_ne_zero, isCompact_stdLevel.relIndex_ne_zero hF.isOpen_level]
 
