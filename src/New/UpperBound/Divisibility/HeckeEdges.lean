@@ -119,6 +119,8 @@ def blockScaling (q : n ≃ Fin k) (p r : ℕ) [Fact p.Prime] : GL n E :=
 
 variable {p r : ℕ} [Fact p.Prime] {l : FinPlace E}
 
+/-- Matrix entry formula for `blockScaling E q p r`, used in
+`blockScaling_mem_basicDoubleCoset` and `conj_blockScaling_entries_mem_iff`. -/
 lemma coe_blockScaling (q : n ≃ Fin k) :
     (blockScaling E q p r).val = diagonal fun i : n ↦ if q i < r then (p : E) else 1 := by
   simp [blockScaling, apply_ite Units.val]
