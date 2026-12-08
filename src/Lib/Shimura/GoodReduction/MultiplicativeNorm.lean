@@ -1088,7 +1088,8 @@ lemma New.ThetaTori.ThetaTorus.hasGoodReduction_and_val_card_eq_one {E : Type} [
     (x.automorphyForm + x.automorphyForm.pullForm (Complex.I • 1))
   have hp_ndvd : ¬p ∣ Nat.card D.dualTorsion := fun h_dvd ↦ hT (mem_of_dvd _ h_dvd.natCast hp_mem)
   have h_dual_H : ∀ a ∈ H.dualLattice, Nat.card D.dualTorsion • a ∈ x.periodLattice := fun a ha ↦
-    h_tor a (by grind [RealComplexForm.dualLattice, x.riemannForm_smul_add_pullForm])
+    h_tor a (by
+      simpa only [RealComplexForm.dualLattice, H, x.riemannForm_smul_add_pullForm] using ha)
   have h_herm : IsHermitianAction x.periodLattice H x.intAction D.β :=
     x.isHermitianAction_smul_add_pullForm
   refine hasMultiplicativeNorm_of_expanding h_herm hp_ndvd h_dual_H hp hvp ?_

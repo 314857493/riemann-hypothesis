@@ -98,9 +98,11 @@ killed by χ and by its symmetrisation. -/
 noncomputable abbrev stepKer : Subgroup Gal(Ω/E) :=
   ker (symmetrize χ) ⊓ ker χ
 
+/-- The subgroup `stepKer χ = Gal(Ω/L) ∩ ker χ` is open in `Gal(Ω/E)`. -/
 lemma isOpen_stepKer : (stepKer χ).IsOpen :=
   (isOpen_ker (symmetrize χ)).inter (isOpen_ker χ)
 
+/-- The subgroup `stepKer χ` is contained in the fixing subgroup of `stepField χ`. -/
 lemma stepKer_le_fixingSubgroup :
     stepKer χ ≤ (stepField χ).fixingSubgroup :=
   fun s hs x ↦ x.prop ⟨s, (mem_inf.1 hs).1⟩
