@@ -89,6 +89,8 @@ lemma dvd_differentIdeal_of_mem_sq {P : Ideal (𝓞 L)} {p : ℕ} [Fact p.Prime]
 /-- The number of infinite places of the number field `K`. -/
 noncomputable abbrev Core.numInfPlaces : ℕ := card (InfinitePlace K)
 
+/-- Expresses `[K : ℚ]` as `2 * Core.numInfPlaces K` for totally complex `K`, used in
+`New.genIndex_natCast`, `minkowski_second_theorem`, and `abs_discr_eq_rootDiscr_pow`. -/
 lemma finrank_eq_two_mul_card_infinitePlace [IsTotallyComplex K] :
     finrank ℚ K = 2 * Core.numInfPlaces K := by simp [← sum_mult_eq, mul_comm]
 
