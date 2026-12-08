@@ -766,7 +766,7 @@ lemma exists_isPrimeTriangle (t : ℕ) {N y h : ℕ} {γ : Gal(Ω/E)} [NeZero N]
   -- order of `J` choose a Kummer map and then a place, with `i` as test element. The test points
   -- have trivial cyclotomic character, and with `γ⁻¹` they detect the cocycles unramified off `ℓ`.
   obtain ⟨testPoints, h_ker, h_card, h_detect⟩ :=
-    exists_detecting_points_mem_ker hE ℓ hγ_gen.inv
+    exists_detecting_points_mem_ker hE ℓ (MonoidHom.IsGeneratorModKer.inv_iff.mpr hγ_gen)
   have hty : t + 2 ≤ y := by grind [NeZero.pos N]
   have h_card_bound : testPoints.card ≤ y ^ 20 ∨ h = 0 := hy.imp_left (h_card y (by omega))
   -- `4` divides `cyc γ ^ e - 1`, which divides `ℓ ^ h`; so `4 (cyc γ ^ e - 1) ^ 2` divides
