@@ -569,6 +569,88 @@ private lemma New.exists_isAppellHumbert_of_analyticAt {V : Type} [FinComplexSpa
     rw [σ_double, hL l hl, C_zero, mul_one]
   exact ⟨σ, B, σ_ne, σ_an, σ_add, isAppellHumbert_of_double_eq σ_ne σ_double_mem σ_add hB_symm⟩
 
+/-- Change of chart from `J y` to `J x` for a line bundle `N` at a complex point `y`. -/
+private abbrev New.chartTransition {A : Over (AlgebraicGeometry.Spec (CommRingCat.of ℂ))}
+    {ι : Type} (N : LineBundle A.left ι) (J : ComplexPoint A → ι) (x y : ComplexPoint A) : ℂ :=
+  N.transition (J y) (J x) (.of ℂ) y.1
+
+/-- Given a line bundle `N` embedding a complex group scheme `A` whose Picard class satisfies the
+parallelogram law, a holomorphic homomorphism `e : V →+ ComplexPoint A`, and a choice of charts
+`J x` of `N` at each point `x`, trivialising the parallelogram bundle on `A × A` produces a
+nowhere-vanishing factor `C` with `C 0 0 = 1` whose ratio against the transition functions
+`New.chartTransition N J` is analytic at every `(a, b) : V × V`. -/
+private lemma New.exists_analyticAt_parallelogram_of_parallelogramLaw
+    {A : Over (AlgebraicGeometry.Spec (CommRingCat.of ℂ))} [AddObj A] {ι V : Type} [Finite ι]
+    [FinComplexSpace V] {e : V →+ ComplexPoint A}
+    (h_hol : ∀ z : V, HolomorphicAt (fun x : V ↦ (e x).1) z)
+    {N : LineBundle A.left ι} (hN : IsProjEmbedding (ι := ι) N A.hom)
+    (h_par : N.picClass.ParallelogramLaw)
+    {J : ComplexPoint A → ι} (hJ : ∀ x : ComplexPoint A, LandsIn x.1 (N.opens (J x))) :
+    ∃ C : ComplexPoint A → ComplexPoint A → ℂ,
+      C 0 0 = 1 ∧ (∀ x y : ComplexPoint A, C x y ≠ 0) ∧
+      ∀ a b : V, AnalyticAt ℂ (fun ((x, y) : V × V) ↦
+        C (e x) (e y) * chartTransition N J (e (a - b)) (e (x - y)) *
+          chartTransition N J (e (a + b)) (e (x + y)) /
+          (chartTransition N J (e a) (e x) * chartTransition N J (e b) (e y)) ^ 2) (a, b) := by
+  -- `X = (p^* N ⊗ s^* N)² ⊗ ((p + s)^* N ⊗ (p - s)^* N)⁻¹` for the two projections `p`, `s`; by the
+  -- parallelogram law it has a frame `w`, a section without zero.
+  let p := fst A A
+  let s := snd A A
+  let X := (((N.pull p.1).mul (N.pull s.1)).pow 2).mul
+    ((N.pull (p + s).1).mul (N.pull (p - s).1)).inv
+  obtain ⟨w, hw⟩ : ∃ w, X.IsFrame w := picClass_eq_iff.1 (by simpa using! (h_par p s).symm)
+  have hp_comp (x y : ComplexPoint A) : (lift x y).1 ≫ p.1 = x.1 := by rw [← comp_left, lift_fst]
+  have hs_comp (x y : ComplexPoint A) : (lift x y).1 ≫ s.1 = y.1 := by rw [← comp_left, lift_snd]
+  have hadd_comp (x y : ComplexPoint A) : (lift x y).1 ≫ (p + s).1 = (x + y).1 := by
+    rw [← comp_left, AddMonObj.comp_add, lift_fst, lift_snd]
+  have hsub_comp (x y : ComplexPoint A) : (lift x y).1 ≫ (p - s).1 = (x - y).1 := by
+    rw [← comp_left, AddGrpObj.comp_sub, lift_fst, lift_snd]
+  have h_in {x y : ComplexPoint A} :
+      LandsIn (lift x y).1 (X.opens (fun _ ↦ (J x, J y), J (x + y), J (x - y))) :=
+    landsIn_inf.2 ⟨(landsIn_iInf _).2 fun _ ↦ landsIn_inf.2
+      ⟨landsIn_preimage.2 (hp_comp x y ▸ hJ x), landsIn_preimage.2 (hs_comp x y ▸ hJ y)⟩,
+      landsIn_inf.2 ⟨landsIn_preimage.2 (hadd_comp x y ▸ hJ (x + y)),
+        landsIn_preimage.2 (hsub_comp x y ▸ hJ (x - y))⟩⟩
+  let Φ := chartTransition N J
+  -- `C x y` is the value of the frame at `(x, y)`; in the fixed charts at `(a, b)` it is analytic.
+  choose C hC using fun x y : ComplexPoint A ↦ hw.2 _ _ _ (h_in (x := x) (y := y))
+  have h_inv {u v : ComplexPoint A} (hv : LandsIn v.1 (N.opens (J u))) :
+      N.transition (J u) (J v) (.of ℂ) v.1 = (Φ u v)⁻¹ :=
+    eq_inv_of_mul_eq_one_right
+      ((N.transition_trans (J v) (J u) (J v) (.of ℂ) v.1 (hJ v) hv (hJ v)).trans
+        (N.transition_self (J v) (.of ℂ) v.1 (hJ v)))
+  refine ⟨fun x y ↦ C x y / C 0 0, div_self (C 0 0).ne_zero,
+    fun x y ↦ div_ne_zero (C x y).ne_zero (C 0 0).ne_zero, fun a b ↦ ?_⟩
+  have h_pair : HolomorphicAt (fun u : V × V ↦ (lift (e u.1) (e u.2)).1) (a, b) :=
+    ((h_hol _).comp analyticAt_fst).lift hN ((h_hol _).comp analyticAt_snd)
+  obtain ⟨h_near, h_an⟩ := h_pair (hw.1.1 _) h_in
+  refine (h_an.div_const (c := C 0 0)).congr (h_near.mono fun z hz ↦ ?_)
+  refine (congrArg (· / (C 0 0 : ℂ)) (hw.1.2 _ _ _ _ hz h_in)).trans ?_
+  -- the change of charts for `X` is the stated quotient of the changes of charts `Φ` for `N`
+  have hz1 : LandsIn (e z.1).1 (N.opens (J (e a))) :=
+    hp_comp _ _ ▸ landsIn_preimage.1 (landsIn_inf.1 ((landsIn_iInf _).1 (landsIn_inf.1 hz).1 0)).1
+  have hz2 : LandsIn (e z.2).1 (N.opens (J (e b))) :=
+    hs_comp _ _ ▸ landsIn_preimage.1 (landsIn_inf.1 ((landsIn_iInf _).1 (landsIn_inf.1 hz).1 0)).2
+  simp only [X, mul_transition, pow, pi_transition, Fin.prod_univ_two]
+  change (((N.transition (J (e a)) (J (e z.1)) (.of ℂ) ((lift (e z.1) (e z.2)).1 ≫ p.1) *
+      N.transition (J (e b)) (J (e z.2)) (.of ℂ) ((lift (e z.1) (e z.2)).1 ≫ s.1)) *
+      (N.transition (J (e a)) (J (e z.1)) (.of ℂ) ((lift (e z.1) (e z.2)).1 ≫ p.1) *
+      N.transition (J (e b)) (J (e z.2)) (.of ℂ) ((lift (e z.1) (e z.2)).1 ≫ s.1)) *
+      (N.transition (J (e z.1 + e z.2)) (J (e a + e b)) (.of ℂ)
+        ((lift (e z.1) (e z.2)).1 ≫ (p + s).1) *
+      N.transition (J (e z.1 - e z.2)) (J (e a - e b)) (.of ℂ)
+        ((lift (e z.1) (e z.2)).1 ≫ (p - s).1))) *
+      w (fun _ ↦ (J (e z.1), J (e z.2)), J (e z.1 + e z.2), J (e z.1 - e z.2)) (.of ℂ)
+        (lift (e z.1) (e z.2)).1) / C 0 0 = _
+  rw [hp_comp, hs_comp, hadd_comp, hsub_comp, h_inv hz1, h_inv hz2, ← hC]
+  change (((Φ (e a) (e z.1))⁻¹ * (Φ (e b) (e z.2))⁻¹) *
+      ((Φ (e a) (e z.1))⁻¹ * (Φ (e b) (e z.2))⁻¹) *
+      (Φ (e a + e b) (e z.1 + e z.2) * Φ (e a - e b) (e z.1 - e z.2)) *
+      (C (e z.1) (e z.2) : ℂ)) / C 0 0 = _
+  rw [← map_add e a b, ← map_add e z.1 z.2, ← map_sub e a b, ← map_sub e z.1 z.2]
+  simp only [div_eq_mul_inv]
+  ring
+
 /-- The existence half of the Appell–Humbert theorem. Let e : V → A(ℂ) be a uniformisation with
 kernel L, and N a linear system that embeds A, whose class satisfies the parallelogram law
 `New.Pic.ParallelogramLaw`. Then there are Appell–Humbert data (L, B, χ) with positive Riemann form
@@ -592,32 +674,13 @@ lemma New.Uniformisation.appell_humbert {A : Over (AlgebraicGeometry.Spec (CommR
   dsimp at h_imm ⊢
   replace hL : ∀ l ∈ L, e l = 0 := fun l ↦ (hL l).1
   have h_hol (z : V) : HolomorphicAt (fun x : V ↦ (e x).1) z := (h_imm z).1
-  -- `X = (p^* N ⊗ s^* N)² ⊗ ((p + s)^* N ⊗ (p - s)^* N)⁻¹` for the two projections `p`, `s`; by the
-  -- parallelogram law it has a frame `w`, a section without zero.
-  let p := fst A A
-  let s := snd A A
-  let X := (((N.pull p.1).mul (N.pull s.1)).pow 2).mul
-    ((N.pull (p + s).1).mul (N.pull (p - s).1)).inv
-  obtain ⟨w, hw⟩ : ∃ w, X.IsFrame w := picClass_eq_iff.1 (by simpa using! (h_par p s).symm)
   -- A chart `J x` of `N` at each point; `Φ x y` changes from the chart at `y` to the chart at `x`.
   have h_cover (x : ComplexPoint A) : ∃ i : ι, LandsIn x.1 (N.opens i) := N.exists_landsIn x.1
   choose J hJ using h_cover
   have h_lifts {x : ComplexPoint A} :
       N.IsHomogeneousCoords x.1 fun j ↦ N.transition (J x) j (.of ℂ) x.1 :=
     hN.isLinearSystem.isHomogeneousCoords_transition (hJ x)
-  have hp_comp (x y : ComplexPoint A) : (lift x y).1 ≫ p.1 = x.1 := by rw [← comp_left, lift_fst]
-  have hs_comp (x y : ComplexPoint A) : (lift x y).1 ≫ s.1 = y.1 := by rw [← comp_left, lift_snd]
-  have hadd_comp (x y : ComplexPoint A) : (lift x y).1 ≫ (p + s).1 = (x + y).1 := by
-    rw [← comp_left, AddMonObj.comp_add, lift_fst, lift_snd]
-  have hsub_comp (x y : ComplexPoint A) : (lift x y).1 ≫ (p - s).1 = (x - y).1 := by
-    rw [← comp_left, AddGrpObj.comp_sub, lift_fst, lift_snd]
-  have h_in {x y : ComplexPoint A} :
-      LandsIn (lift x y).1 (X.opens (fun _ ↦ (J x, J y), J (x + y), J (x - y))) :=
-    landsIn_inf.2 ⟨(landsIn_iInf _).2 fun _ ↦ landsIn_inf.2
-      ⟨landsIn_preimage.2 (hp_comp x y ▸ hJ x), landsIn_preimage.2 (hs_comp x y ▸ hJ y)⟩,
-      landsIn_inf.2 ⟨landsIn_preimage.2 (hadd_comp x y ▸ hJ (x + y)),
-        landsIn_preimage.2 (hsub_comp x y ▸ hJ (x - y))⟩⟩
-  let Φ (x y : ComplexPoint A) : ℂ := N.transition (J y) (J x) (.of ℂ) y.1
+  let Φ := chartTransition N J
   have Φ_self (x : ComplexPoint A) : Φ x x = 1 := N.transition_self _ _ _ (hJ _)
   have Φ_ne (z : V) : ∀ᶠ w : V in nhds z, Φ (e z) (e w) ≠ 0 :=
     (h_hol z (isRegularOn_ofSection 0) (hJ _)).1.mono (by simp [Φ, h_lifts _])
@@ -625,51 +688,13 @@ lemma New.Uniformisation.appell_humbert {A : Over (AlgebraicGeometry.Spec (CommR
       AnalyticAt ℂ (fun w : V ↦ N.transition (J (e w)) j (.of ℂ) (e w).1 / Φ (e z) (e w)) z :=
     (h_hol z (hN.isLinearSystem.isRegularOn_transition ..) (hJ _)).2.congr
       ((Φ_ne z).mono fun _ h ↦ ((h_lifts _).2 j h.isUnit).trans
-        (by dsimp only [Φ]; rw [Ring.inverse_eq_inv', div_eq_mul_inv]))
-  -- `C x y` is the value of the frame at `(x, y)`; in the fixed charts at `(a, b)` it is analytic.
-  choose C hC using fun x y : ComplexPoint A ↦ hw.2 _ _ _ (h_in (x := x) (y := y))
-  have h_inv {u v : ComplexPoint A} (hv : LandsIn v.1 (N.opens (J u))) :
-      N.transition (J u) (J v) (.of ℂ) v.1 = (Φ u v)⁻¹ :=
-    eq_inv_of_mul_eq_one_right
-      ((N.transition_trans (J v) (J u) (J v) (.of ℂ) v.1 (hJ v) hv (hJ v)).trans
-        (N.transition_self (J v) (.of ℂ) v.1 (hJ v)))
-  have C_an (a b : V) : AnalyticAt ℂ (fun (x, y) ↦
-      C (e x) (e y) / C 0 0 * Φ (e (a - b)) (e (x - y)) * Φ (e (a + b)) (e (x + y)) /
-        (Φ (e a) (e x) * Φ (e b) (e y)) ^ 2) (a, b) := by
-    have h_pair : HolomorphicAt (fun u : V × V ↦ (lift (e u.1) (e u.2)).1) (a, b) :=
-      ((h_hol _).comp analyticAt_fst).lift hN ((h_hol _).comp analyticAt_snd)
-    obtain ⟨h_near, h_an⟩ := h_pair (hw.1.1 _) h_in
-    refine (h_an.div_const (c := C 0 0)).congr (h_near.mono fun z hz ↦ ?_)
-    refine (congrArg (· / (C 0 0 : ℂ)) (hw.1.2 _ _ _ _ hz h_in)).trans ?_
-    -- the change of charts for `X` is the stated quotient of the changes of charts `Φ` for `N`
-    have hz1 : LandsIn (e z.1).1 (N.opens (J (e a))) :=
-      hp_comp _ _ ▸ landsIn_preimage.1 (landsIn_inf.1 ((landsIn_iInf _).1 (landsIn_inf.1 hz).1 0)).1
-    have hz2 : LandsIn (e z.2).1 (N.opens (J (e b))) :=
-      hs_comp _ _ ▸ landsIn_preimage.1 (landsIn_inf.1 ((landsIn_iInf _).1 (landsIn_inf.1 hz).1 0)).2
-    simp only [X, mul_transition, pow, pi_transition, Fin.prod_univ_two]
-    change (((N.transition (J (e a)) (J (e z.1)) (.of ℂ) ((lift (e z.1) (e z.2)).1 ≫ p.1) *
-        N.transition (J (e b)) (J (e z.2)) (.of ℂ) ((lift (e z.1) (e z.2)).1 ≫ s.1)) *
-        (N.transition (J (e a)) (J (e z.1)) (.of ℂ) ((lift (e z.1) (e z.2)).1 ≫ p.1) *
-        N.transition (J (e b)) (J (e z.2)) (.of ℂ) ((lift (e z.1) (e z.2)).1 ≫ s.1)) *
-        (N.transition (J (e z.1 + e z.2)) (J (e a + e b)) (.of ℂ)
-          ((lift (e z.1) (e z.2)).1 ≫ (p + s).1) *
-        N.transition (J (e z.1 - e z.2)) (J (e a - e b)) (.of ℂ)
-          ((lift (e z.1) (e z.2)).1 ≫ (p - s).1))) *
-        w (fun _ ↦ (J (e z.1), J (e z.2)), J (e z.1 + e z.2), J (e z.1 - e z.2)) (.of ℂ)
-          (lift (e z.1) (e z.2)).1) / C 0 0 = _
-    rw [hp_comp, hs_comp, hadd_comp, hsub_comp, h_inv hz1, h_inv hz2, ← hC]
-    change (((Φ (e a) (e z.1))⁻¹ * (Φ (e b) (e z.2))⁻¹) *
-        ((Φ (e a) (e z.1))⁻¹ * (Φ (e b) (e z.2))⁻¹) *
-        (Φ (e a + e b) (e z.1 + e z.2) * Φ (e a - e b) (e z.1 - e z.2)) *
-        (C (e z.1) (e z.2) : ℂ)) / C 0 0 = _
-    rw [← map_add e a b, ← map_add e z.1 z.2, ← map_sub e a b, ← map_sub e z.1 z.2]
-    simp only [div_eq_mul_inv]
-    ring
+        (by dsimp only [Φ, chartTransition]; rw [Ring.inverse_eq_inv', div_eq_mul_inv]))
+  -- A normalised frame of the parallelogram bundle on `A × A` gives an analytic factor `C`.
+  obtain ⟨C, C_zero, C_ne, C_an⟩ :=
+    exists_analyticAt_parallelogram_of_parallelogramLaw h_hol hN h_par hJ
   -- This gives a trivialisation `σ` whose factor of automorphy comes from Appell–Humbert data.
   obtain ⟨σ, B, σ_ne, σ_an, σ_add, h_data⟩ :=
-    exists_isAppellHumbert_of_analyticAt (C := fun x y ↦ C x y / C 0 0) hL Φ_self Φ_ne
-      (h_coord (J (e 0))) (div_self (C 0 0).ne_zero)
-      (fun x y ↦ div_ne_zero (C x y).ne_zero (C 0 0).ne_zero) C_an
+    exists_isAppellHumbert_of_analyticAt hL Φ_self Φ_ne (h_coord (J (e 0))) C_zero C_ne C_an
   let χ (l : V) : ℂ := σ l / σ 0 / exp (B l l / 2)
   let θ (z : V) : ι → ℂ := σ z • fun j ↦ N.transition (J (e z)) j (.of ℂ) (e z).1
   have θ_mem (j : ι) : (θ · j) ∈ RealComplexForm.thetaSpace (L := L) χ B := by
