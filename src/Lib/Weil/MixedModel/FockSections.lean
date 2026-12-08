@@ -127,10 +127,11 @@ lemma MixedModel.exists_fockMoment_slice_le (N M : ℕ) :
           fockMoment N (realHeisenbergOp (W *ᵥ y) (vacVector : fockSpace ε)) := by
         conv_lhs => rw [← h_span y, slice_realHeisenbergOp, slice_vac, map_smul]
         simp [fockMoment_smul, mul_assoc, ← ofReal_norm, Heisenberg.norm_eq_one]
-      _ ≤ _ := by
-        grw [h_gauss, fockMoment_realHeisenbergOp_le, one_add_enorm_mulVec_le A,
-          one_add_enorm_mulVec_le W]
-        simp only [C, mul_pow, pow_add, mul_assoc, mul_comm, mul_left_comm, le_refl]
+      _ ≤ .ofReal (.exp (M ^ 2)) * ((1 + ‖A‖ₑ) * (1 + ‖y‖ₑ)) ^ M *
+          (((1 + ‖W‖ₑ) * (1 + ‖y‖ₑ)) ^ N * fockMoment N (vacVector : fockSpace ε)) := by
+        grw [h_gauss, fockMoment_realHeisenbergOp_le, one_add_enorm_mulVec_le A y,
+          one_add_enorm_mulVec_le W y]
+      _ = _ := by simp only [C, mul_pow, pow_add, mul_assoc, mul_comm, mul_left_comm]
   refine ⟨C, ?_, fun a v ↦ ?_⟩
   · simp [C, isSchwartzVector_vacVector N, mul_eq_top]
   · -- Integrate `h_transl` against `v`, with the finite non-zero weight moved to the right.
