@@ -7,6 +7,7 @@ import Mathlib.Topology.Algebra.Ring.Compact
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
+import TauCeti.Analysis.Matrix.DeterminantBound.L2OpNorm
 import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.LinearAlgebra.End.CyclicNorm
 import TauCeti.NumberTheory.ModularForms.ThetaLift.RamifiedCodimension
@@ -237,7 +238,7 @@ lemma weylNormSq_det_smul_weylRep_mulVec_weylEval_le [Nonempty n] {R B : ℝ} {M
       _ ≤ R ^ 6 := by grw [hn_le, ← pow_add]
   -- `|det Y| ≤ ‖Y‖ ^ n ≤ (n² R) ^ n ≤ (R ^ 3) ^ n`.
   have det_le (τ : InfinitePlace E) : ‖(Y τ).val.det‖ ^ 2 ≤ (R ^ 6) ^ card n := by
-    grw [norm_det_le_norm_pow, l2_opNorm_le_of_apply (hY τ), ← sq, hn_le]
+    grw [Matrix.norm_det_le_l2_opNorm_pow, l2_opNorm_le_of_apply (hY τ), ← sq, hn_le]
     exact le_of_eq (by ring)
   have h_dets : ‖∏ τ, (Y τ).val.det‖ ^ 2 ≤ (R ^ 6) ^ (card n * card (InfinitePlace E)) := by
     simpa [← pow_mul, ← prod_pow, mul_assoc] using
