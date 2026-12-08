@@ -377,24 +377,32 @@ lemma tsum_classTerm (h : G E ε') (r : Y.besselGroup) :
   simp [classTerm, tsum_mul_left,
     (tsum_univ _).trans (Y.hasSum_constTerm_out (Y' := Y') (d := 0) (by simp)).tsum_eq]
 
+omit hW in
+/-- A class `w` outside `Y.agreeingTranslates Y'` does not survive for the weights `d = 0`:
+if `w.out` survived, some rational `δ ∈ V'.Γ` would move it into `Y.agreeingClasses Y' 0`. -/
+private lemma not_survives_of_notMem_agreeingTranslates
+    {w : ratMatrices E ι' ι ⧸ Y.nonnegMaps 0} (hw : w ∉ Y.agreeingTranslates Y') :
+    ¬Y.Survives Y' 0 w.out := by
+  intro survives
+  obtain ⟨δ, δ_rat, agrees⟩ : ∃ δ ∈ V'.Γ,
+      Y.AgreesWithStringMap Y' (V'.ratCoordMatrix δ * (w.out : Matrix ι' ι (𝔸 E))) :=
+    Y.exists_agreesWithStringMap Y' w.out w.out.property survives
+  let δ₀ : V'.ratParabolic 0 := ⟨δ, δ_rat, nofun⟩
+  have δ₀_smul : ((1 : Y.ratBessel), δ₀) • w ∈ Y.agreeingClasses Y' 0 :=
+    (agreesWithStringMap_out_smul Y' (by simp) (1, δ₀) w).2 (by
+      rw [show (((1 : Y.ratBessel), δ₀)⁻¹.1 : G E ε) = 1 from inv_one, map_one, Matrix.mul_one]
+      exact agrees)
+  exact hw ⟨δ₀, δ₀_smul⟩
+
 /-- Take the weights `d = 0` and `W` equivariant. Only the classes in `Y.agreeingTranslates Y'`, the
 rational translates of the classes that agree with `T = Y.stringMap Y'`, contribute: the integrals
 of their terms `classTerm α Φ W w h` add up to the period of `W` against the theta kernel. -/
 lemma tsum_agreeingTranslates (h : G E ε') :
     ∑' w : Y.agreeingTranslates Y', ∫ r : Y.besselGroup, classTerm α Φ W w.1 h r ∂Y.besselMeasure =
       ∫ r : Y.besselGroup, W r * θ (V.hom V') (twistedPairWeil α (r.1, h) Φ) ∂Y.besselMeasure := by
-  have h_killed : ∀ w ∈ univ \ Y.agreeingTranslates Y', ¬Y.Survives Y' 0 w.out := by
-    -- If `w` survives, some rational `δ` makes `δ w` agree with `T`.
-    rintro w ⟨-, hw⟩ survives
-    obtain ⟨δ, δ_rat, agrees⟩ : ∃ δ ∈ V'.Γ,
-        Y.AgreesWithStringMap Y' (V'.ratCoordMatrix δ * (w.out : Matrix ι' ι (𝔸 E))) :=
-      Y.exists_agreesWithStringMap Y' w.out w.out.property survives
-    let δ₀ : V'.ratParabolic 0 := ⟨δ, δ_rat, nofun⟩
-    have δ₀_smul : ((1 : Y.ratBessel), δ₀) • w ∈ Y.agreeingClasses Y' 0 :=
-      (agreesWithStringMap_out_smul Y' (by simp) (1, δ₀) w).2 (by
-        rw [show (((1 : Y.ratBessel), δ₀)⁻¹.1 : G E ε) = 1 from inv_one, map_one, Matrix.mul_one]
-        exact agrees)
-    exact hw ⟨δ₀, δ₀_smul⟩
+  -- If `w` survives, some rational `δ` makes `δ w` agree with `T`.
+  have h_killed : ∀ w ∈ univ \ Y.agreeingTranslates Y', ¬Y.Survives Y' 0 w.out :=
+    fun _ hw ↦ not_survives_of_notMem_agreeingTranslates Y' hw.2
   have h_stable : ∀ w ∈ univ \ Y.agreeingTranslates Y', ∀ γ : Y.ratBessel,
       (γ, (1 : V'.ratParabolic 0)) • w ∈ univ \ Y.agreeingTranslates Y' := by
     -- If `(γ, δ) • w` agrees with `T`, so does `(1, δ) • w`: apply `(γ⁻¹, 1)`.
