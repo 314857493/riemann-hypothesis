@@ -540,6 +540,13 @@ vector in the Euclidean space `ℂ^n`. -/
 def coordsAt (a : n → E) : EuclideanSpace ℂ n :=
   .toLp 2 fun i : n ↦ (V.vecAtPoint a i).1 w
 
+/-- At `w` the hermitian form is the signed sum of coordinate products. -/
+lemma form_coordsAt (a b : n → E) :
+    Φ w (star a ⬝ᵥ V.J *ᵥ b) =
+      star ⇑(V.coordsAt w a) ⬝ᵥ signMatrix s *ᵥ ⇑(V.coordsAt w b) := by
+  rw [← toAdele_apply_fst, ← stdForm_vecAtPoint]
+  exact stdForm_dotProduct_fst _ _ w
+
 /-- The length of `a` at one infinite place, in the coordinates of `V`, is at most its length
 `‖V.archCoords a‖` over all infinite places. -/
 lemma norm_coordsAt_le (a : n → E) : ‖V.coordsAt w a‖ ≤ ‖V.archCoords a‖ := by
@@ -553,15 +560,10 @@ the value of the hermitian form `V.J` on `a` and `b` has absolute value at most 
 lengths of `a` and `b` at `w`. -/
 lemma norm_form_le (a b : n → E) :
     ‖Φ w (star a ⬝ᵥ V.J *ᵥ b)‖ ≤ ‖V.coordsAt w a‖ * ‖V.coordsAt w b‖ := by
-  -- At `w` the value is `∑ ± star (a i) * b i` in coordinates.
-  have h_place : Φ w (star a ⬝ᵥ V.J *ᵥ b) =
-      ∑ i : n, star (V.coordsAt w a i) * (((s i : ℤ) : ℂ) * V.coordsAt w b i) := by
-    rw [← toAdele_apply_fst, ← stdForm_vecAtPoint]
-    simp [dotProduct, stdForm, mulVec_diagonal, fst_sum, coordsAt]
-  calc ‖Φ w (star a ⬝ᵥ V.J *ᵥ b)‖
+  calc
     _ ≤ ∑ i : n, ‖V.coordsAt w a i‖ * ‖V.coordsAt w b i‖ := by
-      rw [h_place]
-      exact norm_sum_le_of_le _ fun i _ ↦ by simp [abs_unit_intCast]
+      rw [V.form_coordsAt, dotProduct]
+      exact norm_sum_le_of_le _ fun i _ ↦ by simp [signMatrix, mulVec_diagonal, abs_unit_intCast]
     _ ≤ ‖V.coordsAt w a‖ * ‖V.coordsAt w b‖ := by
       rw [norm_eq, norm_eq]
       exact Real.sum_mul_le_sqrt_mul_sqrt _ _ _
@@ -597,8 +599,7 @@ lemma eq_zero_of_isotropic_of_definite {s : n → ℤˣ} {V : Space E n s}
   let w : NumberField.InfinitePlace E := Classical.ofNonempty
   let v : n → ℂ := fun j : n ↦ (V.vecAtPoint ξ j).1 w
   have h_form : star v ⬝ᵥ signMatrix s *ᵥ v = 0 := by
-    rw [← stdForm_dotProduct_fst, V.stdForm_vecAtPoint, h_iso]
-    simp
+    exact (V.form_coordsAt w ξ ξ).symm.trans (by rw [h_iso, map_zero])
   have h_sign : signMatrix s *ᵥ v = ((s i : ℤ) : ℂ) • v := by
     ext j
     simp [signMatrix, mulVec_diagonal, h_definite j i]

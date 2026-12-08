@@ -319,8 +319,8 @@ lemma New.Parameters.exists_intCast_eq_norm_archCoords_sq {P : Parameters} {s : 
       (c : P.K) = Algebra.trace P.K (P.E s) h := exists_coe_eq_trace_of_isIntegral h_int
   have h_trace : ((c : P.K) : ℂ) = (‖W.archCoords γ‖ ^ 2 : ℝ) := by
     have h_place (w : P.Φ s) : Φ w h = ∑ i : n, (‖(W.vecAtPoint γ i).1 w‖ ^ 2 : ℝ) := by
-      rw [← toAdele_apply_fst, ← W.stdForm_vecAtPoint]
-      simp [dotProduct, stdForm, Matrix.mulVec_diagonal, Prod.fst_sum, Complex.conj_mul']
+      rw [show Φ w h = _ from W.form_coordsAt w γ γ]
+      simp [dotProduct, signMatrix, Space.coordsAt, Complex.conj_mul']
     rw [hc, coe_trace_eq_sum, EuclideanSpace.norm_sq_eq, sum_prod_type]
     simp [h_place, archCoords]
   obtain ⟨m, hm⟩ := exists_eq_intCast_of_mem_quadInt_of_conj_eq ⟨c, h_trace⟩ (Complex.conj_ofReal _)
