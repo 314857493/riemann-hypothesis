@@ -625,6 +625,22 @@ private lemma exists_isUnit_mul_frobenius_smul_eq [Free ℤ_[p] T] [Module.Finit
   · rw [smul_add, smul_mul', smul_sub, smul_one, smul_baseScalar]
     linear_combination (1 - baseScalar (p := p) a) * hx
 
+/-- Iterating the Frobenius-twisted equation `baseScalar a * frobGen • y = y` along any element
+`m : FrobGal`: since `m` fixes `baseScalar a` and commutes with `frobGen`, one has
+`baseScalar a ^ k * (frobGen ^ k * m) • y = m • y` for every `k : ℕ`. -/
+private lemma baseScalar_pow_mul_frobGen_pow_mul_smul {a : T} {y : Ainf ⊗[ℤ_[p]] T}
+    (y_eq : baseScalar a * frobGen • y = y) (k : ℕ) (m : FrobGal) :
+    baseScalar a ^ k * (frobGen ^ k * m) • y = m • y := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    have φ_comm : frobGen ^ (k + 1) * m = frobGen ^ k * m * frobGen := by
+      simp [frobGen, pow_succ, Prod.mul_def, mul_right_comm]
+    calc _ = baseScalar a ^ k * (frobGen ^ k * m) • (baseScalar a * frobGen • y) := by
+          rw [φ_comm, mul_smul (frobGen ^ k * m), smul_mul', smul_baseScalar, pow_succ,
+            mul_assoc]
+      _ = m • y := by rw [y_eq, ih]
+
 /-- A case of Lang's theorem for `GL₁`. Let `T` be a finite free `ℤ_p`-algebra and `a ∈ T` with
 `1 - a` nilpotent modulo `p`. Then `A_inf ⊗ T` has a unit `y` whose line `T y` is kept by `φ` and
 `G_p`, with `φ ^ k s • y = y` and `s • y = a ^ k y` for every Weil pair `(s, k)`, that is, whenever
@@ -647,22 +663,11 @@ lemma exists_unramified_period [Free ℤ_[p] T] [Module.Finite ℤ_[p] T] (a : T
   -- coordinates.
   obtain ⟨y, hy, y_eq⟩ : ∃ y : Ainf ⊗[ℤ_[p]] T, IsUnit y ∧ baseScalar a * frobGen • y = y :=
     exists_isUnit_mul_frobenius_smul_eq a h_nilp
-  -- every `m` fixes `baseScalar a` and commutes with `frobGen`, so `m • y` solves the same
-  -- equation; iterate it
-  have smul_y_eq (k : ℕ) (m : FrobGal) : baseScalar a ^ k * (frobGen ^ k * m) • y = m • y := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      have φ_comm : frobGen ^ (k + 1) * m = frobGen ^ k * m * frobGen := by
-        simp [frobGen, pow_succ, Prod.mul_def, mul_right_comm]
-      calc _ = baseScalar a ^ k * (frobGen ^ k * m) • (baseScalar a * frobGen • y) := by
-            rw [φ_comm, mul_smul (frobGen ^ k * m), smul_mul', smul_baseScalar, pow_succ,
-              mul_assoc]
-        _ = m • y := by rw [y_eq, ih]
   have stable (m : FrobGal) : ∃ o : T, m • y = 1 ⊗ₜ o * y := by
     obtain ⟨z, hz⟩ : y ∣ m • y := hy.dvd
     have z_fixed : frobGen • z = z := by
-      simpa [mul_smul, hz, y_eq, hy.mul_right_inj, ← mul_assoc] using smul_y_eq 1 m
+      simpa [mul_smul, hz, y_eq, hy.mul_right_inj, ← mul_assoc] using
+        baseScalar_pow_mul_frobGen_pow_mul_smul y_eq 1 m
     obtain ⟨o, ho⟩ := exists_one_tmul_eq_of_frobenius_smul_eq z_fixed
     exact ⟨o, by rw [hz, ho, mul_comm]⟩
   refine ⟨y, hy, stable, fun s k hs ↦ ?_⟩
@@ -678,7 +683,7 @@ lemma exists_unramified_period [Free ℤ_[p] T] [Module.Finite ℤ_[p] T] (a : T
   -- `φ ^ k * (1, s) = (ofAdd k, s)` fixes `y`, so `s • y = α ^ k * y`
   have h_mul : frobGen ^ k * ((1, s) : FrobGal) = (ofAdd k, s) := by simp [frobGen, ← ofAdd_nsmul]
   change ((1, s) : FrobGal) • y = _
-  rw [← smul_y_eq k (1, s), h_mul, weil_fix]
+  rw [← baseScalar_pow_mul_frobGen_pow_mul_smul y_eq k (1, s), h_mul, weil_fix]
 
 /-- If `‖1 - b‖ < 1` and `f ≠ 0`, then `b ∈ ℚ̄_p` has an `f`-th root `a` with `‖1 - a‖ < 1`. -/
 lemma exists_root_near_one {b : PadicAlgCl p} {f : ℕ} (hf : f ≠ 0) (hb : ‖1 - b‖ < 1) :
