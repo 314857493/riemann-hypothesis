@@ -458,34 +458,24 @@ private lemma New.analyticAt_parallelogram_div {V : Type*} [NormedAddCommGroup V
         (Φ (a - b) (x - y) * Φ (a + b) (x + y)) by ring,
     mul_div_mul_right _ _ (mul_ne_zero hsub hadd), div_div]
 
-/-- Let `e : V → G` be additive and zero on the lattice `L`. Let `Φ x x = 1`, with `Φ (e z) ∘ e` not
-zero near `z` and `(Φ (e 0) / Φ (e z)) ∘ e` analytic at `z`. Let `C` have no zero, with `C 0 0 = 1`,
-and let `C (e x) (e y)`, times `Φ` at `x - y` and `x + y` over `Φ²` at `x` and `y`, be analytic at
-each `(a, b)`. Then some `σ` without zero, with `σ * Φ (e z) ∘ e` analytic at `z`, has a factor
-of automorphy given by Appell–Humbert data. -/
-private lemma New.exists_isAppellHumbert_of_analyticAt {V : Type} [FinComplexSpace V]
+/-- Let `e : V → G` be additive and zero on the lattice `L`. Let `Φ x x = 1`, with `Φ (e z) ∘ e`
+nonzero near `z`. Let `C` have no zero, and let `C (e x) (e y)`, times `Φ` at `x - y` and `x + y`
+over `Φ²` at `x` and `y`, be analytic at each `(a, b)`. If `σ` has no zero, `σ * Φ (e z) ∘ e` is
+analytic at each `z`, and `σ (2z) = σ z ^ 4 * (exp (q z z) * C (e z) (e z))` for a continuous
+bilinear form `q`, then for every `l ∈ L`, `w ↦ σ (l + w) / σ w` has constant logarithmic
+derivative. -/
+private lemma New.exists_const_logDeriv_of_double_eq {V : Type} [FinComplexSpace V]
     {L : Submodule ℤ V} [IsFullRankLattice L] {G : Type*} [AddGroup G] {e : V →+ G}
     (hL : ∀ l ∈ L, e l = 0) {Φ C : G → G → ℂ} (Φ_self : ∀ x : G, Φ x x = 1)
-    (Φ_ne : ∀ z : V, ∀ᶠ w : V in nhds z, Φ (e z) (e w) ≠ 0)
-    (Φ_an : ∀ z : V, AnalyticAt ℂ (fun w : V ↦ Φ (e 0) (e w) / Φ (e z) (e w)) z)
-    (C_zero : C 0 0 = 1) (C_ne : ∀ x y : G, C x y ≠ 0)
+    (Φ_ne : ∀ z : V, ∀ᶠ w : V in nhds z, Φ (e z) (e w) ≠ 0) (C_ne : ∀ x y : G, C x y ≠ 0)
     (C_an : ∀ a b : V, AnalyticAt ℂ (fun ((x, y) : V × V) ↦
       C (e x) (e y) * Φ (e (a - b)) (e (x - y)) * Φ (e (a + b)) (e (x + y)) /
-        (Φ (e a) (e x) * Φ (e b) (e y)) ^ 2) (a, b)) :
-    ∃ (σ : V → ℂ) (B : RealComplexForm V),
-      (∀ z : V, σ z ≠ 0) ∧
-      (∀ z : V, AnalyticAt ℂ (fun w : V ↦ σ w * Φ (e z) (e w)) z) ∧
-      (∀ l ∈ L, ∀ z : V, σ (z + l) = σ z * exp (B l z) * σ l / σ 0) ∧
-      IsAppellHumbert (L := L) B fun l : V ↦ σ l / σ 0 / exp (B l l / 2) := by
-  -- The diagonal of `C_an` gives `σ`, a solution of the doubling equation.
-  obtain ⟨σ, q, σ_ne, σ_an, σ_double⟩ : ∃ (σ : V → ℂ) (q : V →L[ℂ] V →L[ℂ] ℂ),
-      (∀ z : V, σ z ≠ 0) ∧ (∀ z : V, AnalyticAt ℂ (fun w : V ↦ σ w * Φ (e z) (e w)) z) ∧
-      ∀ z : V, σ (z + z) = σ z ^ 4 * (exp (q z z) * C (e z) (e z)) := by
-    refine exists_analyticAt_mul_double_eq (Φ := fun z w : V ↦ Φ (e z) (e w)) (Φ_self _) Φ_ne Φ_an
-      (by simp [C_zero]) (fun _ ↦ C_ne _ _) fun a ↦ ?_
-    refine ((C_an a a).comp₂ analyticAt_id analyticAt_id).congr (.of_forall fun x ↦ ?_)
-    simp only [id, sub_self, Φ_self]
-    ring
+        (Φ (e a) (e x) * Φ (e b) (e y)) ^ 2) (a, b))
+    {σ : V → ℂ} {q : V →L[ℂ] V →L[ℂ] ℂ} (σ_ne : ∀ z : V, σ z ≠ 0)
+    (σ_an : ∀ z : V, AnalyticAt ℂ (fun w : V ↦ σ w * Φ (e z) (e w)) z)
+    (σ_double : ∀ z : V, σ (z + z) = σ z ^ 4 * (exp (q z z) * C (e z) (e z))) :
+    ∀ l : L, ∃ a : V →L[ℂ] ℂ, ∀ z : V,
+      HasFDerivAt (fun w : V ↦ σ (l + w) / σ w) ((σ (l + z) / σ z) • a) z := by
   -- `W` compares `C` with the trivialisation given by `σ`; it is entire and has no zero.
   let W : V × V → ℂ := fun (x, y) ↦ (σ x * σ y) ^ 2 * C (e x) (e y) / σ (x - y) / σ (x + y)
   have W_ne (u : V × V) : W u ≠ 0 :=
@@ -523,25 +513,56 @@ private lemma New.exists_isAppellHumbert_of_analyticAt {V : Type} [FinComplexSpa
     refine exists_linear_logDeriv_of_periodic (L := L) W_ne W_an fun x y l hl ↦ ?_
     rw [h_ratio x (y + l), h_ratio x y]
     simp only [map_add, map_sub, hL l hl, add_zero]
+  intro l
+  obtain ⟨l, hl⟩ := l
+  -- The factors `Φ` cancel in the quotient, so it is analytic.
+  have h_an : AnalyticAt ℂ (fun w : V ↦ σ (l + w) / σ w) 0 :=
+    (((σ_an (l + 0)).comp (analyticAt_const.add analyticAt_id)).div (σ_an 0)
+      (by rw [Φ_self, mul_one]; exact σ_ne 0)).congr
+      ((Φ_ne 0).mono fun w hw ↦ by
+        dsimp only [Function.comp_def, Pi.div_apply]
+        rw [map_add e l 0, map_add e l w, hL l hl, zero_add, zero_add]
+        exact mul_div_mul_right _ _ hw)
+  refine exists_const_logDeriv (l := l) W_ne hT (fun z ↦ div_ne_zero (σ_ne _) (σ_ne _))
+    h_an.differentiableAt fun x y ↦ ?_
+  dsimp only [W]
+  rw [add_assoc l x y, add_sub_assoc l x y, map_add e l x, hL l hl, zero_add]
+  have := σ_ne x; have := σ_ne (x + y); have := σ_ne (x - y)
+  have := σ_ne (l + (x + y)); have := σ_ne (l + (x - y))
+  field_simp
+
+/-- Let `e : V → G` be additive and zero on the lattice `L`. Let `Φ x x = 1`, with `Φ (e z) ∘ e` not
+zero near `z` and `(Φ (e 0) / Φ (e z)) ∘ e` analytic at `z`. Let `C` have no zero, with `C 0 0 = 1`,
+and let `C (e x) (e y)`, times `Φ` at `x - y` and `x + y` over `Φ²` at `x` and `y`, be analytic at
+each `(a, b)`. Then some `σ` without zero, with `σ * Φ (e z) ∘ e` analytic at `z`, has a factor
+of automorphy given by Appell–Humbert data. -/
+private lemma New.exists_isAppellHumbert_of_analyticAt {V : Type} [FinComplexSpace V]
+    {L : Submodule ℤ V} [IsFullRankLattice L] {G : Type*} [AddGroup G] {e : V →+ G}
+    (hL : ∀ l ∈ L, e l = 0) {Φ C : G → G → ℂ} (Φ_self : ∀ x : G, Φ x x = 1)
+    (Φ_ne : ∀ z : V, ∀ᶠ w : V in nhds z, Φ (e z) (e w) ≠ 0)
+    (Φ_an : ∀ z : V, AnalyticAt ℂ (fun w : V ↦ Φ (e 0) (e w) / Φ (e z) (e w)) z)
+    (C_zero : C 0 0 = 1) (C_ne : ∀ x y : G, C x y ≠ 0)
+    (C_an : ∀ a b : V, AnalyticAt ℂ (fun ((x, y) : V × V) ↦
+      C (e x) (e y) * Φ (e (a - b)) (e (x - y)) * Φ (e (a + b)) (e (x + y)) /
+        (Φ (e a) (e x) * Φ (e b) (e y)) ^ 2) (a, b)) :
+    ∃ (σ : V → ℂ) (B : RealComplexForm V),
+      (∀ z : V, σ z ≠ 0) ∧
+      (∀ z : V, AnalyticAt ℂ (fun w : V ↦ σ w * Φ (e z) (e w)) z) ∧
+      (∀ l ∈ L, ∀ z : V, σ (z + l) = σ z * exp (B l z) * σ l / σ 0) ∧
+      IsAppellHumbert (L := L) B fun l : V ↦ σ l / σ 0 / exp (B l l / 2) := by
+  -- The diagonal of `C_an` gives `σ`, a solution of the doubling equation.
+  obtain ⟨σ, q, σ_ne, σ_an, σ_double⟩ : ∃ (σ : V → ℂ) (q : V →L[ℂ] V →L[ℂ] ℂ),
+      (∀ z : V, σ z ≠ 0) ∧ (∀ z : V, AnalyticAt ℂ (fun w : V ↦ σ w * Φ (e z) (e w)) z) ∧
+      ∀ z : V, σ (z + z) = σ z ^ 4 * (exp (q z z) * C (e z) (e z)) := by
+    refine exists_analyticAt_mul_double_eq (Φ := fun z w : V ↦ Φ (e z) (e w)) (Φ_self _) Φ_ne Φ_an
+      (by simp [C_zero]) (fun _ ↦ C_ne _ _) fun a ↦ ?_
+    refine ((C_an a a).comp₂ analyticAt_id analyticAt_id).congr (.of_forall fun x ↦ ?_)
+    simp only [id, sub_self, Φ_self]
+    ring
   -- The factor of automorphy `σ (l + ·) / σ` has constant logarithmic derivative.
   have h_log (l : L) : ∃ a : V →L[ℂ] ℂ, ∀ z : V,
-      HasFDerivAt (fun w : V ↦ σ (l + w) / σ w) ((σ (l + z) / σ z) • a) z := by
-    obtain ⟨l, hl⟩ := l
-    -- The factors `Φ` cancel in the quotient, so it is analytic.
-    have h_an : AnalyticAt ℂ (fun w : V ↦ σ (l + w) / σ w) 0 :=
-      (((σ_an (l + 0)).comp (analyticAt_const.add analyticAt_id)).div (σ_an 0)
-        (by rw [Φ_self, mul_one]; exact σ_ne 0)).congr
-        ((Φ_ne 0).mono fun w hw ↦ by
-          dsimp only [Function.comp_def, Pi.div_apply]
-          rw [map_add e l 0, map_add e l w, hL l hl, zero_add, zero_add]
-          exact mul_div_mul_right _ _ hw)
-    refine exists_const_logDeriv (l := l) W_ne hT (fun z ↦ div_ne_zero (σ_ne _) (σ_ne _))
-      h_an.differentiableAt fun x y ↦ ?_
-    dsimp only [W]
-    rw [add_assoc l x y, add_sub_assoc l x y, map_add e l x, hL l hl, zero_add]
-    have := σ_ne x; have := σ_ne (x + y); have := σ_ne (x - y)
-    have := σ_ne (l + (x + y)); have := σ_ne (l + (x - y))
-    field_simp
+      HasFDerivAt (fun w : V ↦ σ (l + w) / σ w) ((σ (l + z) / σ z) • a) z :=
+    exists_const_logDeriv_of_double_eq hL Φ_self Φ_ne C_ne C_an σ_ne σ_an σ_double l
   obtain ⟨B, σ_add, hB_symm⟩ :=
     TauCeti.exists_factor_of_automorphy (L := L) σ_ne h_log
   have σ_double_mem (l : V) (hl : l ∈ L) : σ (l + l) = σ l ^ 4 * exp (q l l) := by

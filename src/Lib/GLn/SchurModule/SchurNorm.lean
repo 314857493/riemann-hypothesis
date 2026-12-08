@@ -255,6 +255,19 @@ lemma prod_pow_diagramWeight_eq (ρ : Φ → ℕ → NNReal) :
   simp only [mem_range, mem_Ioo]
   omega
 
+omit [∀ τ, Fintype (n' τ)] [∀ τ, DecidableEq (n' τ)] hF in
+/-- Conjugating the Weyl Gram form of `schur κ g` by `schur κ (fun τ ↦ star (U τ))` conjugates
+each matrix `g τ` to `U τ * (g τ * star (U τ))`. -/
+private lemma dotProduct_weylGram_schur_conj
+    (U g : ∀ τ : Φ, Matrix (n τ) (n τ) ℂ) {ξ η : WeylIndexFamily n κ → ℂ}
+    (hη : η = schur κ (fun τ ↦ star (U τ)) *ᵥ ξ) :
+    star η ⬝ᵥ (weylGramOver * schur κ g) *ᵥ η =
+      star ξ ⬝ᵥ (weylGramOver * schur κ fun τ ↦ U τ * (g τ * star (U τ))) *ᵥ ξ := by
+  -- By `schur_conjTranspose_weylGram_schur`, conjugation by `schur κ U` passes inside `schur κ`.
+  subst hη
+  simp [star_mulVec_dotProduct, schur_conjTranspose_weylGram_schur, mul_assoc,
+    ← star_eq_conjTranspose (star _)]
+
 /-- Let `Φ` be a finite type, `n` and `n'` families of finite index types, and `κ` a weight with
 `FitsRanks n n' κ`: at each `τ`, `#(n τ) ≤ #(n' τ)` and `κ τ h = 0` for `#(n τ) < h < #(n' τ)`.
 Let `z τ` be complex `n' τ × n τ` matrices, `d τ a ≥ 0` and `ρ τ i ≥ 0` numbers with
@@ -285,23 +298,18 @@ private lemma weylNormSq_schur_le_of_unitary_diag
       mem_unitaryGroup_iff.1 (U τ).2, det_one, mul_one, det_diagonal]
   have h_det : ∏ τ : Φ, ((z τ)ᴴ * z τ).det ^ schurDetExp n n' κ τ = c := by
     simp [c, h_det_single]
-  -- By `schur_conjTranspose_weylGram_schur`, conjugation by `schur κ U` passes inside `schur κ`.
-  let G : Matrix (WeylIndexFamily n κ) (WeylIndexFamily n κ) ℂ := weylGramOver
   let η : WeylIndexFamily n κ → ℂ := schur κ (fun τ ↦ star (U τ : Matrix (n τ) (n τ) ℂ)) *ᵥ ξ
-  have h_form (g : ∀ τ : Φ, Matrix (n τ) (n τ) ℂ) : star η ⬝ᵥ (G * schur κ g) *ᵥ η =
-      star ξ ⬝ᵥ (G * schur κ fun τ ↦
-        (U τ : Matrix (n τ) (n τ) ℂ) * (g τ * star (U τ : Matrix (n τ) (n τ) ℂ))) *ᵥ ξ := by
-    simp [η, G, star_mulVec_dotProduct, schur_conjTranspose_weylGram_schur, mul_assoc,
-      ← star_eq_conjTranspose (star _)]
   have h_norm : (weylNormSq η : ℂ) = weylNormSq ξ := by
-    simpa [G, coe_weylNormSq] using h_form fun _ ↦ 1
+    simpa [coe_weylNormSq] using dotProduct_weylGram_schur_conj (κ := κ)
+      (fun τ ↦ (U τ : Matrix (n τ) (n τ) ℂ)) (fun _ ↦ 1) (η := η) rfl
   let N : NNReal := ∏ τ : Φ, ∏ h : Fin (rankAt n τ), (∏ i ∈ range h, ρ τ i) ^ κ τ h
   -- Pass from `ξ` and `zᴴ z` to `η` and the diagonal `D`.
   calc (weylNormSq (schur κ z *ᵥ ξ) : ℂ)
-    _ = c * star η ⬝ᵥ (G * schur κ D) *ᵥ η := by
-      rw [h_form D, ← h_det]
+    _ = c * star η ⬝ᵥ (weylGramOver * schur κ D) *ᵥ η := by
+      rw [dotProduct_weylGram_schur_conj (κ := κ)
+        (fun τ ↦ (U τ : Matrix (n τ) (n τ) ℂ)) D (η := η) rfl, ← h_det]
       simp [D, h_spec, coe_weylNormSq, star_mulVec_dotProduct,
-        schur_conjTranspose_weylGram_schur hF, smul_mulVec, G]
+        schur_conjTranspose_weylGram_schur hF, smul_mulVec]
     _ ≤ c * (N * weylNormSq ξ) := by
       rw [← h_norm]
       exact mul_le_mul_of_nonneg_left (dotProduct_weylGram_schur_diagonal_le d ρ h_prod η)

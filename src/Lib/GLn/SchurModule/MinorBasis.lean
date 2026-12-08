@@ -359,6 +359,60 @@ private lemma columnOrder_lt_of_forall_add_ite_eq {γ n : ℕ →₀ ℕ} {i : �
   have h_lt_succ : γ (i + 1) < n (i + 1) := by lia
   exact columnOrder_lt_of_eq_above (i + 1) n (fun a ha ↦ (h_off a (by lia) (by lia)).symm) h_lt_succ
 
+/-- The exponent obtained from `γ` by adding `γ i` at column `i + 1` and `γ (i + 1)` at column
+`i`. -/
+private abbrev shiftExponent (i : ℕ) (γ : ℕ →₀ ℕ) : ℕ →₀ ℕ :=
+  single (i + 1) (γ i) + (single i (γ (i + 1)) + γ)
+
+/-- The substitution on variables `X j` mapping `X i` to `T * X (i + 1) * X i`, `X (i + 1)` to
+`X i * X (i + 1)`, and leaving all other `X j` fixed, with coefficients in `A[s][T]`. -/
+private abbrev shiftVar (A : Type*) [CommSemiring A] (i j : ℕ) :
+    MvPolynomial ℕ (Polynomial (Polynomial A)) :=
+  (C Polynomial.X * X (i + 1)) ^ single i 1 j * X i ^ single (i + 1) 1 j * X j
+
+/-- Evaluating `p : MvPolynomial ℕ A` through a homomorphism `θ : A →+* A[s][T]` whose constant
+term in `T` is `Polynomial.C`, while substituting `shiftVar A i` for the variables, extracts
+`p.coeff γ` as the `s ^ 0 * T ^ γ i` coefficient at `shiftExponent i γ`, where
+`γ = columnOrder.degree p`. -/
+private lemma coeff_eval₂_eq_coeff_degree {A : Type*} [CommSemiring A]
+    (θ : A →+* Polynomial (Polynomial A)) (hθ : ∀ a : A, (θ a).coeff 0 = .C a)
+    (p : MvPolynomial ℕ A) (i : ℕ) :
+    let γ : ℕ →₀ ℕ := columnOrder.degree p
+    (((eval₂ (C.comp θ) (shiftVar A i) p).coeff (shiftExponent i γ)).coeff (γ i)).coeff 0 =
+      p.coeff γ := by
+  classical
+  intro γ
+  -- Expand `p` and apply the substitution term by term; only the term of `γ` contributes.
+  have h_expand :
+      (eval₂ (C.comp θ) (shiftVar A i) p).coeff (shiftExponent i γ) =
+        ∑ n ∈ p.support,
+          θ (p.coeff n) *
+            (.X ^ n i *
+              (X (i + 1) ^ n i * (X i ^ n (i + 1) * monomial n 1) :
+                MvPolynomial ℕ (Polynomial (Polynomial A))).coeff (shiftExponent i γ)) := by
+    rw [eval₂_eq]
+    simp [prod_mul_distrib, -pow_ite, prod_pow_eq_pow_sum, ↓if_mem_support,
+      single_apply, mul_pow, ← map_pow, mul_assoc, ← pow_mul, ← map_prod, -C_pow]
+  rw [h_expand, Polynomial.finsetSum_coeff, Polynomial.finsetSum_coeff, Finset.sum_eq_single γ]
+  · simp [hθ, X_pow_eq_monomial, Polynomial.coeff_mul_X_pow']
+  · -- Another exponent `n` reaching `shiftExponent i γ` with `n i ≤ γ i` has `n i < γ i`, hence
+    -- `γ (i + 1) < n (i + 1)` and equal entries beyond: it exceeds the leading exponent `γ`.
+    intro n hn hne
+    have h_not_lt : ¬ γ ≺[columnOrder] n := fun h_lt ↦
+      MvPolynomial.mem_support_iff.mp hn (coeff_eq_zero_of_lt h_lt)
+    -- The term of `n` is nonzero only if `n` reaches `shiftExponent i γ` with `n i ≤ γ i`.
+    suffices h_vanish : (∀ a : ℕ,
+        (if i + 1 = a then n i else 0) + ((if i = a then n (i + 1) else 0) + n a) =
+          (if i + 1 = a then γ i else 0) + ((if i = a then γ (i + 1) else 0) + γ a)) →
+        n i ≤ γ i → ((θ (p.coeff n)).coeff (γ i - n i)).coeff 0 = 0 by
+      simpa [X_pow_eq_monomial, Polynomial.coeff_mul_X_pow', Finsupp.ext_iff,
+        apply_ite AddMonoidAlgebra.coeff, DFunLike.ite_apply, single_apply, ite_apply] using
+        h_vanish
+    intro h_shape h_le
+    exact absurd (columnOrder_lt_of_forall_add_ite_eq h_shape h_le hne) h_not_lt
+  · intro hγ
+    simp [MvPolynomial.notMem_support_iff.mp hγ]
+
 variable {Φ m : Type} [DecidableEq m] {R : Type} [CommRing R]
   {c : m → Φ} {x : m} {l : Φ × ℕ →₀ ℕ} {f : MatrixPoly m R}
 
@@ -397,16 +451,14 @@ lemma degree_rowExpansion_mem_interlacing (hf : f ∈ nabla R c l) :
       rw [map_mul, Polynomial.mul_coeff_zero, hp, h_X, map_mul]
   -- `Ψ` does the same in row `x`, at `v = 0` and `v' = X i * X (i + 1)`.
   let Ψ : MatrixPoly m R →ₐ[R] MvPolynomial ℕ P :=
-    (aevalTower ((mapAlgHom θ).comp
-        (algHom R (MatrixPoly {a // a ≠ x} R) (MvPolynomial ℕ (MatrixPoly {a // a ≠ x} R)))) fun j ↦
-        (C Polynomial.X * X (i + 1)) ^ single i 1 j * X i ^ single (i + 1) 1 j * X j).comp
+    (aevalTower ((algHom R P (MvPolynomial ℕ P)).comp θ) (shiftVar _ i)).comp
       (rowExpansion x).toAlgHom
   -- `b` is the identity matrix but for the block `!![s, -1; 0, T]`.
   let b : Φ × ℕ × ℕ → MvPolynomial ℕ P := fun (τ, j, k) ↦
     single j (C (.C .X ^ single (c x, i) 1 (τ, j) * .X ^ single (c x, i + 1) 1 (τ, j))) k -
       single (c x, i) (single (j + 1) 1 k) (τ, j)
   -- `Ψ` sends `X_x ^ γ` to `T ^ γ i` times the monomial of exponent `δ`.
-  let δ : ℕ →₀ ℕ := single (i + 1) (γ i) + (single i (γ (i + 1)) + γ)
+  let δ : ℕ →₀ ℕ := shiftExponent i γ
   -- Left side: the substitution factors through `scale : T ↦ s T`. An entry of `y b` (`y = Ψ ∘ X`)
   -- is `scale` of the entry of `y` plus the value at `T = 0` of the entry of `y b - y`.
   let scale : P →ₐ[R] P :=
@@ -422,8 +474,7 @@ lemma degree_rowExpansion_mem_interlacing (hf : f ∈ nabla R c l) :
       · simp [borelMul, b, mul_sub, sum_sub_distrib, single_apply, ite_and]
       · simp [borelMul, b, mul_sub, sum_sub_distrib, single_apply, ite_and, hj]
     -- The values of `Ψ` on the variables of the row `x` and of another row `y`.
-    have hΨx (j : ℕ) : Ψ (X (x, j)) =
-        (C Polynomial.X * X (i + 1)) ^ single i 1 j * X i ^ single (i + 1) 1 j * X j := by
+    have hΨx (j : ℕ) : Ψ (X (x, j)) = shiftVar _ i j := by
       simp [Ψ, rowExpansion]
     have hΨy (y : m) (hy : y ≠ x) (j : ℕ) : Ψ (X (y, j)) = C (θ (X (⟨y, hy⟩, j))) := by
       simp [Ψ, rowExpansion, hy, algHom]
@@ -431,12 +482,12 @@ lemma degree_rowExpansion_mem_interlacing (hf : f ∈ nabla R c l) :
     by_cases hy : y = x
     · -- Row `x`: casework on the column `j` against `i` and `i + 1`; each case is a ring identity.
       by_cases hj : j = i
-      · simp [h_mul, hΨx, scale, P, hy, hj]
+      · simp [h_mul, hΨx, shiftVar, scale, P, hy, hj]
         ring
       by_cases hj' : j = i + 1
-      · simp [h_mul, hΨx, scale, P, hy, hj']
+      · simp [h_mul, hΨx, shiftVar, scale, P, hy, hj']
         ring
-      · simp [h_mul, hΨx, scale, P, hy, Ne.symm hj, Ne.symm hj']
+      · simp [h_mul, hΨx, shiftVar, scale, P, hy, Ne.symm hj, Ne.symm hj']
     · -- Another row: the entries are constants `C p`, so this is an identity in `P`. Casework on
       -- `(c y, j)` against `(c x, i)` and `(c x, i + 1)`.
       simp only [aeval_X, AlgHom.comp_apply, mapAlgHom_apply, Pi.add_apply, Pi.sub_apply,
@@ -466,37 +517,9 @@ lemma degree_rowExpansion_mem_interlacing (hf : f ∈ nabla R c l) :
     -- rewriting `C (a ^ n)` as `C a ^ n`.
     simp [b, prod_mul_distrib, -pow_ite, -Prod.mk.injEq, prod_pow_eq_pow_sum, ↓if_mem_support, prod,
       single_apply, mul_pow, ← pow_mul, -C_pow]
-  have h_top : (((Ψ f).coeff δ).coeff (γ i)).coeff 0 = (rowExpansion x f).coeff γ := by
-    -- Expand `f` along row `x` and apply `Ψ` term by term; only the term of `γ` contributes.
-    have h_expand : (Ψ f).coeff δ = ∑ n ∈ (rowExpansion x f).support,
-        θ ((rowExpansion x f).coeff n) *
-          (.X ^ n i * (X (i + 1) ^ n i * (X i ^ n (i + 1) * monomial n 1) : MvPolynomial ℕ P).coeff
-            δ) := by
-      rw [AlgHom.comp_apply]
-      change (eval₂ _ _ ((rowExpansion x).toAlgHom f) : MvPolynomial ℕ P).coeff δ = _
-      rw [eval₂_eq]
-      -- Flags as in `h_weight`; `-map_aeval` keeps `θ` applied to the coefficients.
-      simp [prod_mul_distrib, -pow_ite, prod_pow_eq_pow_sum, -map_aeval, ↓if_mem_support,
-        algHom, single_apply, mul_pow, ← map_pow, mul_assoc, ← pow_mul, ← map_prod, -C_pow]
-    rw [h_expand, Polynomial.finsetSum_coeff, Polynomial.finsetSum_coeff, Finset.sum_eq_single γ]
-    · simp [P, δ, hθ, X_pow_eq_monomial, Polynomial.coeff_mul_X_pow']
-    · -- Another exponent `n` reaching `δ` with `n i ≤ γ i` has `n i < γ i`, hence
-      -- `γ (i + 1) < n (i + 1)` and equal entries beyond: it exceeds the leading exponent `γ`.
-      intro n hn hne
-      have h_not_lt : ¬ γ ≺[columnOrder] n := fun h_lt ↦
-        MvPolynomial.mem_support_iff.mp hn (coeff_eq_zero_of_lt h_lt)
-      -- The term of `n` is nonzero only if `n` reaches `δ` with `n i ≤ γ i`.
-      suffices h_vanish : (∀ a : ℕ,
-          (if i + 1 = a then n i else 0) + ((if i = a then n (i + 1) else 0) + n a) =
-            (if i + 1 = a then γ i else 0) + ((if i = a then γ (i + 1) else 0) + γ a)) →
-          n i ≤ γ i → ((θ ((rowExpansion x f).coeff n)).coeff (γ i - n i)).coeff 0 = 0 by
-        simpa [P, δ, X_pow_eq_monomial, Polynomial.coeff_mul_X_pow', Finsupp.ext_iff,
-          apply_ite AddMonoidAlgebra.coeff, DFunLike.ite_apply, single_apply, ite_apply] using
-          h_vanish
-      intro h_shape h_le
-      exact absurd (columnOrder_lt_of_forall_add_ite_eq h_shape h_le hne) h_not_lt
-    · intro hγ
-      exact absurd (MvPolynomial.mem_support_iff.mpr hG) hγ
+  -- Expand `f` along row `x` and apply `Ψ` term by term; only the term of `γ` contributes.
+  have h_top : (((Ψ f).coeff δ).coeff (γ i)).coeff 0 = (rowExpansion x f).coeff γ :=
+    coeff_eval₂_eq_coeff_degree θ.toRingHom hθ (rowExpansion x f) i
   -- By semi-invariance the coefficient in `h_left` is the one in `h_top`, so `G = 0`.
   apply hG
   rw [← h_top, ← h_left, mem_nabla.mp hf (MvPolynomial ℕ P) b (Ψ ∘ X), h_weight, ← aeval_unique]

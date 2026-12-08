@@ -80,6 +80,23 @@ lemma exists_norm_le_of_isCompact {K : Set (G E s × G E t)} (hK : IsCompact K) 
   ContRepresentation.exists_norm_le_of_isCompact (π := .ofMonoidHom Θ.ω)
     (fun _ ↦ Θ.continuous.comp₂ continuous_id continuous_const) hK
 
+/-- The matrix whose columns are the coordinates at the infinite place `w` of the lattice vectors of
+`W` of archimedean length below `1`. -/
+private abbrev shortLatticeMatrix (W : Space E n' t) (w : InfinitePlace E) :
+    Matrix n' {ξ ∈ W.baseLattice | ‖W.archCoords ξ‖ < 1} ℂ :=
+  fun i ξ ↦ W.archCoords ξ (w, i)
+
+/-- The lattice vectors of `W` of archimedean length below `1` are mutually orthogonal for the
+hermitian form, so their coordinate matrix `shortLatticeMatrix W w` at each infinite place `w` is
+totally isotropic. -/
+private lemma shortLatticeMatrix_isotropic (W : Space E n' t) (w : InfinitePlace E) :
+    (shortLatticeMatrix W w)ᴴ * (signMatrix t * shortLatticeMatrix W w) = 0 := by
+  ext ⟨ξ, hξ, hξ_short⟩ ⟨η, hη, hη_short⟩
+  refine (stdForm_dotProduct_fst (W.vecAtPoint ξ) (W.vecAtPoint η) w).symm.trans ?_
+  rw [stdForm_vecAtPoint,
+    form_eq_zero_of_norm_mul_lt_one hξ hη (by grw [hη_short.le, mul_one, hξ_short])]
+  simp
+
 /-- There is an archimedean unitary element `y` of operator norm at most `2` at each place such
 that moving from `g` to `g (y, 1)⁻¹` doubles the coordinates of every lattice vector of length
 below `1` at `g`. These vectors span a totally isotropic subspace, so a single dilation works for
@@ -91,17 +108,14 @@ private lemma exists_short_vector_dilation (V : Space E n' t) (g : G E t) :
   let W : Space E n' t := V.move g
   -- The lattice vectors of length below `1` are orthogonal to one another, so they span an
   -- isotropic space.
-  let A (w : InfinitePlace E) : Matrix n' {ξ ∈ W.baseLattice | ‖W.archCoords ξ‖ < 1} ℂ :=
-    fun i ξ ↦ W.archCoords ξ (w, i)
-  have h_iso (w : InfinitePlace E) : (A w)ᴴ * (signMatrix t * A w) = 0 := by
-    ext ⟨ξ, hξ, hξ_short⟩ ⟨η, hη, hη_short⟩
-    refine (stdForm_dotProduct_fst (W.vecAtPoint ξ) (W.vecAtPoint η) w).symm.trans ?_
-    rw [stdForm_vecAtPoint,
-      form_eq_zero_of_norm_mul_lt_one hξ hη (by grw [hη_short.le, mul_one, hξ_short])]
-    simp
+  have h_iso (w : InfinitePlace E) :
+      (shortLatticeMatrix W w)ᴴ * (signMatrix t * shortLatticeMatrix W w) = 0 :=
+    shortLatticeMatrix_isotropic W w
   -- `y w` is within distance `1` of `1` and is a dilation along this space by the factor `2`.
   have h_dilation (w : InfinitePlace E) : ∃ z : USign t,
-      dist (z : Matrix n' n' ℂ) 1 ≤ 1 ∧ ((z : GL n' ℂ) : Matrix n' n' ℂ) * A w = (2 : ℂ) • A w := by
+      dist (z : Matrix n' n' ℂ) 1 ≤ 1 ∧
+        ((z : GL n' ℂ) : Matrix n' n' ℂ) * shortLatticeMatrix W w =
+          (2 : ℂ) • shortLatticeMatrix W w := by
     obtain ⟨z, hz_near, hz_dil, -⟩ := exists_conj_mem_dilationGroup (h_iso w) 1 one_pos
     exact ⟨z, hz_near, by simpa [one_add_one_eq_two] using hz_dil⟩
   choose y y_near y_dil using h_dilation
@@ -115,7 +129,7 @@ private lemma exists_short_vector_dilation (V : Space E n' t) (g : G E t) :
   ext ⟨w, i⟩
   calc W'.archCoords ξ (w, i) = evalInf w ((adeleMatrix ((y, 1) : G E t) *ᵥ W.vecAtPoint ξ) i) :=
       congrArg (fun v : n' → 𝔸 E ↦ evalInf w (v i)) h_vec
-    _ = (((y w : GL n' ℂ) : Matrix n' n' ℂ) * A w) i ⟨ξ, hξ, hξ_short⟩ :=
+    _ = (((y w : GL n' ℂ) : Matrix n' n' ℂ) * shortLatticeMatrix W w) i ⟨ξ, hξ, hξ_short⟩ :=
       (evalInf w).map_mulVec _ _ i
     _ = ((2 : ℂ) • W.archCoords ξ) (w, i) := by
       rw [y_dil]
