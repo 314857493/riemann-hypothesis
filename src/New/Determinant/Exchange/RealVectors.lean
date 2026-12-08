@@ -145,11 +145,7 @@ private lemma realSlice_symm_zero_eq_of_slice_eq (D : X.Splitting W₁ b) [IsBas
       realCoord ((adelicSum E 1).equiv y) = y.1 := by
     funext p
     change ((WeilData.scaleIdele E).val.1 p.1 * y.1 p) / (WeilData.scaleIdele E).val.1 p.1 = y.1 p
-    have hne : (WeilData.scaleIdele E).val.1 p.1 ≠ 0 := fun h0 ↦ by
-      have h1 := congrFun (congrArg Prod.fst (WeilData.scaleIdele E).mul_inv) p.1
-      simp only [Prod.fst_mul, Pi.mul_apply, h0, zero_mul, Prod.fst_one, Pi.one_apply,
-        zero_ne_one] at h1
-    exact mul_div_cancel_left₀ _ hne
+    exact mul_div_cancel_left₀ _ (Units.ne_zero _)
   rw [(adelicSum E 1).integral_eq_integral_prod, (adelicSum E 1).integral_eq_integral_prod]
   have h_lhs (y : (InfinitePlace E × a × b → ℂ) × (a × b → 𝔸f E)) :
       (W₁.hom V').integrated (𝓜.slice (realCoord ((adelicSum E 1).equiv y)) Λ)
