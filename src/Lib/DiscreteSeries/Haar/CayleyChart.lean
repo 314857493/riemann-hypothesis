@@ -700,7 +700,7 @@ private noncomputable abbrev rotatedCayleyInv (c : U J) (Φ : V → U J) (p : V)
 /-- At a point `p` where `c * Φ p + 1` is invertible and `Φ` is differentiable into `U J`,
 the Jacobian `|(e.symm ∘ₗ skewCoords ∘ₗ logDerivU Φ p).det|` factors as the Jacobian of
 `rotatedCayleyInv c Φ` times `cayleyDensity J (rotatedCayleyInv c Φ p)`. -/
-private lemma abs_det_logDerivU_eq_mul_cayleyDensity [FiniteDimensional ℝ V]
+private lemma abs_det_logDerivU_eq_mul_cayleyDensity
     (e : V ≃ₗ[ℝ] Matrix n n ℝ) {c : U J} {Φ : V → U J} {p : V}
     (hΦ_diff : DifferentiableAtU Φ p)
     (h_unit : IsUnit ((c : Matrix n n ℂ) * (Φ p : Matrix n n ℂ) + 1))
