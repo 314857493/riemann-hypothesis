@@ -839,6 +839,8 @@ lemma Ainf.isAdicComplete_span_pair (ha : ¬IsUnit a) (hc : ¬IsUnit c) :
   exact @PreTilt.isAdicComplete_span_pair_of_not_isUnit p _ ℂ_[p] _ _ hp_nonunit hcomplete
     (Nat.cast_ne_zero.mpr (Fact.out : Nat.Prime p).ne_zero) a c ha hc
 
+/-- Adic completeness of `Ainf` for nonunit principal ideals `span {a}`, used in
+`exists_chart_of_pow_mul_eq_neg`, `dvd_smul_sub_of_fixesLambda`, and `isUnit_geom_sum`. -/
 lemma Ainf.isAdicComplete_span_singleton (h : ¬IsUnit a) : IsAdicComplete (span {a}) Ainf := by
   simpa using isAdicComplete_span_pair h h
 
