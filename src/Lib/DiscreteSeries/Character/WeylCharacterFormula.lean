@@ -881,6 +881,22 @@ representation of highest weight `Λ = λ - ρ`, where `ρ` is half the sum of t
 section WeylDimension
 
 open Complex Nat New Orbital AddCircle HCParam
+
+/-- The exponent `κ` of the numerator in Weyl's character formula for the compact form of `l`. It
+is `paramAddRho l` plus the vector that counts, at `i`, the entries of `l` above `l i`. -/
+def New.Orbital.numeratorExponent {n : Type _} [Fintype n] {ε : n → ℤˣ} (l : HCParam ε) : n → ℤ :=
+  paramAddRho l + (-l).compactForm.lowerCount Eq
+
+/-- The exponent of Weyl's numerator is `(l + n - 1) / 2`. -/
+lemma New.Orbital.two_mul_numeratorExponent {n : Type _} [Fintype n] {ε : n → ℤˣ}
+    {h : ℕ} {l : HCParam ε} (hgap : l.HasGap h) (a : n) :
+    l a + Fintype.card n - 1 = 2 * numeratorExponent l a := by
+  classical
+  have count := card_lt_add_card_gt_add_one hgap.injective a
+  have h_two := two_mul_paramAddRho hgap a
+  simp [numeratorExponent, lowerCount, twoRho] at h_two ⊢
+  lia
+
 /-- For an injective `l` with all signs `1`, the numbers `δ i = l.lowerCount Eq i` of the `j` with
 `l j < l i` run through `0, …, n - 1`, so their Vandermonde product, taken in the order of `l`, is
 `∏_{i < n} i !`. -/
@@ -976,11 +992,9 @@ lemma New.weyl_dimension_formula {n : Type} [Fintype n] [DecidableEq n] {l : HCP
     vandermondeProd_mul_kTypeNormSq_inv h_gap.injective h_gap.isKDominant_lowestKType
   -- `Λ + δ` differs from `l / 2` by the constant `(n - 1) / 2`.
   have h_shift (i : n) : (2 * (Λ + δ) i + 1 : ℂ) = l i + Fintype.card n := by
-    have h_two : 2 * Λ i = l i - (#{j | l j < l i} - #{j | l i < l j}) := by
-      simpa [twoRho] using two_mul_lowestKType h_gap i
     norm_cast
-    rw [Pi.add_apply, show δ i = #{j | l j < l i} by simp [δ, lowerCount],
-      ← card_lt_add_card_gt_add_one h_gap.injective i]
+    have h := two_mul_numeratorExponent h_gap i
+    simp [Λ, δ, lowestKType, numeratorExponent, lowerCount, twoRho] at h ⊢
     omega
   -- `δ` is a permutation of `0, …, n - 1`, so its Vandermonde product is `∏ i !`.
   rw [weylDimensionPoly, eq_div_iff (by positivity), ← ofReal_inj, mul_comm]

@@ -673,15 +673,13 @@ lemma integrable_fiberPairing_vectorOfLastEntry (p q : ℕ → Aˣ) [h : P.IsLar
       (P.normFiberMeasure 𝔰.κ (lastEntrySphereIndex π t)) := by
   -- On the sphere the pairing agrees with a continuous function of compact support.
   let μ : Measure (𝔰.κ → A) := P.normFiberMeasure 𝔰.κ (lastEntrySphereIndex π t)
-  have : IsFiniteMeasureOnCompacts μ :=
-    (isDisintegration_normFiberMeasure F.two_le_card).isFiniteMeasureOnCompacts _
   have h_emb : Topology.IsClosedEmbedding (vectorOfLastEntry π t : (𝔰.κ → A) → 𝔰.BesselIndex → A) :=
     isClosedEmbedding_vectorOfLastEntry
   obtain ⟨Φ, Φ_supp, Φ_unif, -, Φ_eq⟩ := exists_step_function_eqOn_fiberPairing Z p q
   have Φ_cont : Continuous Φ := (isLocallyConstant_of_eventually_add Φ_unif).continuous
   have Φ_int : Integrable (Φ ∘ vectorOfLastEntry π t) μ :=
-    (Φ_cont.comp h_emb.continuous).integrable_of_hasCompactSupport
-      (Φ_supp.comp_isClosedEmbedding h_emb)
+    (isDisintegration_normFiberMeasure F.two_le_card).integrable_of_hasCompactSupport
+      (Φ_cont.comp h_emb.continuous) (Φ_supp.comp_isClosedEmbedding h_emb) _
   exact Φ_int.congr ((ae_vectorOfLastEntry_mem_lastVectorQuadric hN F.two_le_card _).mono fun _ ↦
     Φ_eq _)
 

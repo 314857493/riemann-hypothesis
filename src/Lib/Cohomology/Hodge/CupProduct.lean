@@ -95,21 +95,23 @@ instance : (abTensor F).Additive := ⟨abTensor_hom_ext fun _ _ _ ↦ tmul_add .
 
 instance : (abTensor.flip F).Additive := ⟨abTensor_hom_ext fun _ _ _ ↦ add_tmul ..⟩
 
-instance [HasFlatValues F] : IsExactFunctor (abTensor F) := by
-  -- Exactness is tested object by object, where it is the flatness of `F.obj c`.
-  have h_exact (S : ShortComplex (AbFunctor C)) (hS : S.Exact) : (S.map (abTensor F)).Exact :=
-    (exact_of_app fun c ↦ (HasFlatValues.flat c).lTensor_exact _
-      (exact_of_shortComplex_exact (hS.map ((evaluation ..).obj c)))).2
-  obtain ⟨_, _⟩ := ((abTensor F).exact_tfae.out 2 4 :).mp h_exact
+/-- An additive functor between functor categories that sends exact short complexes to exact
+short complexes is an exact functor. -/
+lemma IsExactFunctor.of_map_exact (Ξ : AbFunctor C ⥤ AbFunctor C') [Ξ.Additive]
+    (h_exact : ∀ S : ShortComplex (AbFunctor C), S.Exact → (S.map Ξ).Exact) :
+    IsExactFunctor Ξ := by
+  obtain ⟨_, _⟩ := (Ξ.exact_tfae.out 2 4 :).mp h_exact
   exact ⟨⟩
 
-instance [HasFlatValues F] : IsExactFunctor (abTensor.flip F) := by
+instance [HasFlatValues F] : IsExactFunctor (abTensor F) :=
+  -- Exactness is tested object by object, where it is the flatness of `F.obj c`.
+  .of_map_exact _ fun _ hS ↦ (exact_of_app fun c ↦ (HasFlatValues.flat c).lTensor_exact _
+    (exact_of_shortComplex_exact (hS.map ((evaluation ..).obj c)))).2
+
+instance [HasFlatValues F] : IsExactFunctor (abTensor.flip F) :=
   -- The same argument, with the flat factor on the right.
-  have h_exact (S : ShortComplex (AbFunctor C)) (hS : S.Exact) : (S.map (abTensor.flip F)).Exact :=
-    (exact_of_app fun c ↦ (HasFlatValues.flat c).rTensor_exact _
-      (exact_of_shortComplex_exact (hS.map ((evaluation ..).obj c)))).2
-  obtain ⟨_, _⟩ := ((abTensor.flip F).exact_tfae.out 2 4 :).mp h_exact
-  exact ⟨⟩
+  .of_map_exact _ fun _ hS ↦ (exact_of_app fun c ↦ (HasFlatValues.flat c).rTensor_exact _
+    (exact_of_shortComplex_exact (hS.map ((evaluation ..).obj c)))).2
 
 /-! ### Total cohomology and the Yoneda product -/
 
@@ -293,6 +295,13 @@ lemma of_comp_homClass (x : H M N n) :
     comp (DirectSum.of (H M N) n x) (homClass f) = DirectSum.of (H M F) n (push M f n x) := by
   simp [push]
 
+/-- A commutative square `x ≫ β = α ≫ y` of classes in `Ext^n` gives the same square of their
+classes in the total Ext groups. -/
+lemma toTotalH_comp_homClass_eq {x : H M N n} {y : H F G n} {α : M ⟶ F} {β : N ⟶ G}
+    (h : x.comp (mk₀ β) (add_zero n) = (mk₀ α).comp y (zero_add n)) :
+    comp x.toTotalH (homClass β) = pullbackAlong α y.toTotalH := by
+  rw [comp_of (h := add_zero n), comp_of (h := zero_add n), h]
+
 @[simp]
 lemma comp_id : comp x (homClass (𝟙 N)) = x := by
   induction x using DirectSum.induction_on with
@@ -323,8 +332,8 @@ lemma naturality (η : Φ ⟶ Ψ) (x : TotalH N F) :
   induction x using DirectSum.induction_on with
   | zero => simp only [_root_.map_zero, AddMonoidHom.zero_apply]
   | of n x =>
-    rw [map_of, map_of, of_comp_homClass, pullbackAlong_of]
-    exact congrArg toTotalH (mapExactFunctor_naturality η x)
+    rw [map_of, map_of]
+    exact toTotalH_comp_homClass_eq (mapExactFunctor_naturality η x)
   | add x y hx hy => simp only [_root_.map_add, AddMonoidHom.add_apply, hx, hy]
 
 /-- The action of a scalar `r` of `R` on the coefficients `F` (`CoeffAction R F` gives each `r` an

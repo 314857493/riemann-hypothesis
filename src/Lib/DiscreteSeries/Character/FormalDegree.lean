@@ -326,25 +326,10 @@ lemma lowerCount_neg_compactForm_lt (l : HCParam ε) {i j : n} (h_lt : l j < l i
     (ssubset_iff_of_subset (by grind)).2 ⟨i, by simpa using h_lt, by simp⟩
   simpa [lowerCount] using card_lt_card h_ssubset
 
-/-- The exponent `κ` of the numerator in Weyl's character formula for the compact form of `l`. It
-is `paramAddRho l` plus the vector that counts, at `i`, the entries of `l` above `l i`. -/
-def numeratorExponent (l : HCParam ε) : n → ℤ :=
-  paramAddRho l + (-l).compactForm.lowerCount Eq
-
 section HasGap
 
 variable {h : ℕ} {l : HCParam ε} (hgap : l.HasGap h)
 include hgap
-
-omit [DecidableEq n] in
-/-- The exponent of Weyl's numerator is `(l + n - 1) / 2`. -/
-lemma two_mul_numeratorExponent (a : n) :
-    l a + card n - 1 = 2 * numeratorExponent l a := by
-  have count : (#{b : n | l b < l a} : ℤ) + #{b : n | l a < l b} + 1 = card n :=
-    mod_cast card_lt_add_card_gt_add_one hgap.injective a
-  have h_two := two_mul_paramAddRho hgap a
-  simp [numeratorExponent, lowerCount, twoRho] at h_two ⊢
-  lia
 
 /-- Weyl's character formula for the compact form of `l`: the Weyl denominator times the character
 of the lowest `K`-type is the full alternant of `numeratorExponent l`. -/
