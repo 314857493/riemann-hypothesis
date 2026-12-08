@@ -277,6 +277,8 @@ coordinate projection onto the indices satisfying `p`. -/
 def coordProj (p : n → Prop) [DecidablePred p] : Matrix n n ℂ :=
   diagonal fun i : n ↦ if p i then 1 else 0
 
+/-- Shows the coordinate mask `coordProj p` is a star-projection, used in
+`MinorExpansion.lean` to analyze off-diagonal block compressions. -/
 lemma isStarProjection_coordProj (p : n → Prop) [DecidablePred p] :
     IsStarProjection (coordProj p) := by
   simp [isStarProjection_iff', coordProj, star_eq_conjTranspose, Pi.star_def, ← ite_and, apply_ite]

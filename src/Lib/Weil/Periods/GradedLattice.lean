@@ -74,6 +74,8 @@ lemma HasDegreeGe.sub_degreeZeroPart {A : Matrix ι' ι R} (hA : HasDegreeGe w' 
     HasDegreeGe w' w 1 (A - degreeZeroPart w' w A) := by
   grind [HasDegreeGe, degreeZeroPart_apply, Matrix.sub_apply]
 
+/-- Identity law for `degreeZeroPart w w`, used in `isUnimodular_degreeZeroPart` and
+`exists_mem_unipotent_lattice_iff` to show `degreeZeroPart` preserves inverses. -/
 lemma degreeZeroPart_one [DecidableEq ι] : degreeZeroPart w w (1 : Matrix ι ι R) = 1 := by
   ext i k
   grind [degreeZeroPart_apply, Matrix.one_apply_ne]
