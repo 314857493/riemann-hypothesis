@@ -129,6 +129,9 @@ section Height
 
 variable {n : Type} [Fintype n] [DecidableEq n] {s : n → ℤˣ} {A : Matrix n n ℂ}
 
+/-- Preserves `A ≠ 0` under left multiplication by `z : USign s`, used in
+`abs_log_norm_inv_mul_sub_le`, `log_norm_inv_mul_of_mem_dilationGroup`, and
+`IsCuspKernel.integral_mul_eq_zero`. -/
 theorem coe_uSign_mul_ne_zero (hA : A ≠ 0) (z : USign s) : (z : Matrix n n ℂ) * A ≠ 0 :=
   mt (z : GL n ℂ).mul_right_eq_zero.1 hA
 
