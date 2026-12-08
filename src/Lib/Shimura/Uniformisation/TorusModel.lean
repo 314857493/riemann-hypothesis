@@ -845,38 +845,19 @@ private lemma exists_continuousLinearMap_of_isPeriodMap {n : Type} [Fintype n] [
           F_r.map_add, F_r.map_smul, F_r.map_smul, hF_r, hF_r, hF_I w] }
   exact ⟨F, hF_r⟩
 
-/-- Let `x`, `x'` be objects over `O` with torus models `m`, `m'` on the polarised period maps `Y`
-(frame `g`, matrix `ℓ`) and `Y'` (frame `g'`, matrix `ℓ'`). Let `z ∈ GL_n(E)` satisfy `z ℓ z⁻¹ = ℓ'`
-(conjugation through `Φ v₀`), and let `k = g'⁻¹ z g` have entries in `Ô E` (the integral finite
-adeles of `E`) with `IsScalarFrame k⁻¹ μ`, i.e. `μ > 0` and `μ (k⁻¹)ᴴ k⁻¹ = ε·1` for a unit `ε` of
-`Ẑ`. Then some `ψ : x.groupScheme ⟶ x'.groupScheme` is an `𝓞 E`-linear isogeny from `x` to `x'` of
-multiplier `μ`, acting by `k` on torsion and by `z` on periods. -/
-lemma exists_isIsogenyOfMatrix (z : GL D.Index E) (hz : ratConj z ℓ = ℓ')
-    (m : x.TorusModel Y) (m' : x'.TorusModel Y') {k : GL D.Index (𝔸f E)} {μ : ℕ}
-    (hk : g'⁻¹ * toFinGL z * g = k) (hk_int : ∀ i j : D.Index, k i j ∈ Ô E)
-    (hμ : IsScalarFrame k⁻¹ μ) :
-    ∃ ψ : x.groupScheme ⟶ x'.groupScheme, IsIsogenyOfMatrix m m' z k μ ψ := by
-  -- `z` defines a complex linear map `F` of the universal covers that respects the lattices and
-  -- multiplies the type of the theta functions by `μ`; `exists_hom_of_hasThetaCoords` makes it a
-  -- homomorphism `ψ`.
-  subst hk
+/-- If `F : V →L[ℂ] V'` intertwines the period maps `Y` and `Y'` via `z ∈ GL_n(E)`, maps the
+lattice of `m` into that of `m'`, and `(g'⁻¹ z g)⁻¹` is a scalar frame of multiplier `μ`, then
+the pullback of `m'.θ` along `F` (adjusted by an exponential factor) gives theta coordinates of
+`x'.lineBundle` along `m'.uniformisation.expMap ∘ F` of type `(μ • Y.automorphyForm, m.χ ^ μ)`. -/
+private lemma exists_hasThetaCoords_of_isScalarFrame (m : x.TorusModel Y) (m' : x'.TorusModel Y')
+    {z : GL D.Index E} {μ : ℕ} {F : V →L[ℂ] V'}
+    (hF_Q : ∀ w : RealVectors E D.Index, F (Y.realEquiv w) = Y'.realEquiv (realVecAction z w))
+    (h_lat : ∀ l ∈ m.uniformisation.lattice, F l ∈ m'.uniformisation.lattice)
+    (hμ : IsScalarFrame (g'⁻¹ * toFinGL z * g)⁻¹ μ) :
+    ∃ θ₀ : V → D.dualTorsion → ℂ, HasThetaCoords m.uniformisation.lattice
+      (atGeneric (m'.uniformisation.expMap.comp F.toAddMonoidHom)) x'.lineBundle
+      (μ • Y.automorphyForm) (m.χ ^ μ) θ₀ := by
   have hQ : Function.Surjective Y.realEquiv := Y.realEquiv.surjective
-  -- `F` is complex linear because `z` carries `ℓ` to `ℓ'`.
-  obtain ⟨F, hF_Q⟩ := exists_continuousLinearMap_of_isPeriodMap Y.isPeriodMap Y'.isPeriodMap
-    ((z.map _).mul_inv_eq_iff_eq_mul.mp hz)
-  -- `F` maps lattice to lattice because `g'⁻¹ z g` is integral.
-  have h_lat : ∀ l ∈ m.uniformisation.lattice, F l ∈ m'.uniformisation.lattice := by
-    intro l hl
-    rw [m.lattice_eq, mem_classLattice] at hl
-    obtain ⟨y, hy, rfl⟩ := hl
-    have hP : toRealVectors y ∈ frameLattice g := by
-      rw [frameLattice, Submodule.mem_toAddSubgroup, mem_classLattice]
-      exact ⟨y, hy, rfl⟩
-    have hPz := realVecAction_mem_frameLattice hk_int hP
-    rw [frameLattice, Submodule.mem_toAddSubgroup, mem_classLattice] at hPz
-    obtain ⟨y', hy', hy'_eq⟩ := hPz
-    rw [m'.lattice_eq, mem_classLattice]
-    exact ⟨y', hy', by rw [hF_Q, ← hy'_eq]; rfl⟩
   -- `z` pulls the form `Y'.formMatrix` back to `μ • Y.formMatrix`, by positivity and `hμ`
   -- (`conjTranspose_mul_mul_eq_smul`).
   have h_riem :
@@ -919,16 +900,52 @@ lemma exists_isIsogenyOfMatrix (z : GL D.Index E) (hz : ratConj z ℓ = ℓ')
     rwa [LineBundle.pull_id] at h
   -- Corrected by an exponential factor, they are theta coordinates of `x'.lineBundle` of type
   -- `(μ • Y.automorphyForm, m.χ ^ μ)`.
+  have h_AH : IsAppellHumbert (L := m.uniformisation.lattice) (μ • Y.automorphyForm) (m.χ ^ μ) :=
+    m.hasThetaCoords.isAppellHumbert.nsmul μ
+  exact ⟨_, h_pull.isLinearSystem, h_AH,
+    fun i ↦ h_pull.isAppellHumbert.exp_mul_mem_thetaSpace h_AH h_riem h_char
+      (h_pull.mem_thetaSpace i),
+    fun w ↦ (m'.hasThetaCoords.hasFieldCoords (F w)).smul (by simp)⟩
+
+/-- Let `x`, `x'` be objects over `O` with torus models `m`, `m'` on the polarised period maps `Y`
+(frame `g`, matrix `ℓ`) and `Y'` (frame `g'`, matrix `ℓ'`). Let `z ∈ GL_n(E)` satisfy `z ℓ z⁻¹ = ℓ'`
+(conjugation through `Φ v₀`), and let `k = g'⁻¹ z g` have entries in `Ô E` (the integral finite
+adeles of `E`) with `IsScalarFrame k⁻¹ μ`, i.e. `μ > 0` and `μ (k⁻¹)ᴴ k⁻¹ = ε·1` for a unit `ε` of
+`Ẑ`. Then some `ψ : x.groupScheme ⟶ x'.groupScheme` is an `𝓞 E`-linear isogeny from `x` to `x'` of
+multiplier `μ`, acting by `k` on torsion and by `z` on periods. -/
+lemma exists_isIsogenyOfMatrix (z : GL D.Index E) (hz : ratConj z ℓ = ℓ')
+    (m : x.TorusModel Y) (m' : x'.TorusModel Y') {k : GL D.Index (𝔸f E)} {μ : ℕ}
+    (hk : g'⁻¹ * toFinGL z * g = k) (hk_int : ∀ i j : D.Index, k i j ∈ Ô E)
+    (hμ : IsScalarFrame k⁻¹ μ) :
+    ∃ ψ : x.groupScheme ⟶ x'.groupScheme, IsIsogenyOfMatrix m m' z k μ ψ := by
+  -- `z` defines a complex linear map `F` of the universal covers that respects the lattices and
+  -- multiplies the type of the theta functions by `μ`; `exists_hom_of_hasThetaCoords` makes it a
+  -- homomorphism `ψ`.
+  subst hk
+  have hQ : Function.Surjective Y.realEquiv := Y.realEquiv.surjective
+  -- `F` is complex linear because `z` carries `ℓ` to `ℓ'`.
+  obtain ⟨F, hF_Q⟩ := exists_continuousLinearMap_of_isPeriodMap Y.isPeriodMap Y'.isPeriodMap
+    ((z.map _).mul_inv_eq_iff_eq_mul.mp hz)
+  -- `F` maps lattice to lattice because `g'⁻¹ z g` is integral.
+  have h_lat : ∀ l ∈ m.uniformisation.lattice, F l ∈ m'.uniformisation.lattice := by
+    intro l hl
+    rw [m.lattice_eq, mem_classLattice] at hl
+    obtain ⟨y, hy, rfl⟩ := hl
+    have hP : toRealVectors y ∈ frameLattice g := by
+      rw [frameLattice, Submodule.mem_toAddSubgroup, mem_classLattice]
+      exact ⟨y, hy, rfl⟩
+    have hPz := realVecAction_mem_frameLattice hk_int hP
+    rw [frameLattice, Submodule.mem_toAddSubgroup, mem_classLattice] at hPz
+    obtain ⟨y', hy', hy'_eq⟩ := hPz
+    rw [m'.lattice_eq, mem_classLattice]
+    exact ⟨y', hy', by rw [hF_Q, ← hy'_eq]; rfl⟩
+  -- Pulled back along `F` and corrected by an exponential factor, the theta coordinates of `x'`
+  -- give theta coordinates of `x'.lineBundle` of type `(μ • Y.automorphyForm, m.χ ^ μ)`.
   obtain ⟨θ₀, h_coords⟩ : ∃ θ₀ : V → D.dualTorsion → ℂ, HasThetaCoords m.uniformisation.lattice
       (atGeneric (m'.uniformisation.expMap.comp F.toAddMonoidHom)) x'.lineBundle
         (μ • Y.automorphyForm) (m.χ ^ μ)
       θ₀ :=
-    have h_AH : IsAppellHumbert (L := m.uniformisation.lattice) (μ • Y.automorphyForm) (m.χ ^ μ) :=
-      m.hasThetaCoords.isAppellHumbert.nsmul μ
-    ⟨_, h_pull.isLinearSystem, h_AH,
-      fun i ↦ h_pull.isAppellHumbert.exp_mul_mem_thetaSpace h_AH h_riem h_char
-        (h_pull.mem_thetaSpace i),
-      fun w ↦ (m'.hasThetaCoords.hasFieldCoords (F w)).smul (by simp)⟩
+    exists_hasThetaCoords_of_isScalarFrame m m' hF_Q h_lat hμ
   -- `F` sends the lattice of `m` into that of `m'`, which the uniformisation of `x'` kills.
   have h_kill : ∀ l ∈ m.uniformisation.lattice, m'.uniformisation.expMap (F l) = 0 :=
     fun l hl ↦ (m'.uniformisation.eq_zero_iff (F l)).mp (h_lat l hl)
