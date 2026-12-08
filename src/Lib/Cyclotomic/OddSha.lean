@@ -402,6 +402,13 @@ private lemma apply_eq_zero_of_toAlgAut_eq_conj {E : Type} [Field E] [NumberFiel
     rw [ite_eq_right he]
     exact ⟨h_mem, h_cyc_one⟩
 
+/-- A single summand `(cyclotomicPowDirichlet l e ψ u).val • x (b u g) ()` in `charComponent`. -/
+private noncomputable abbrev charComponentTerm {N n : ℕ} [NeZero N] {E O : Type} [Field E]
+    [Algebra E Ω] [CommRing O] (l : ℕ) [ThePrime l] [PadicIntegerRing O l] (e : ℕ)
+    (b : Gal(Ω/ℚ) → Gal(Ω/ℚ) → Gal(Ω/E)) (x : Gal(Ω/E) → Unit → QuotSpan (l ^ n : O))
+    (ψ : DirichletCharacter O N) (u g : Gal(Ω/ℚ)) : QuotSpan (l ^ n : O) :=
+  (cyclotomicPowDirichlet l e ψ u).val • x (b u g) ()
+
 /-- The `ψ`-component of a cocycle `x : Gal(Ω/E) → Unit → QuotSpan (l ^ n : O)`, built from
 coset representatives `σ : (ZMod N)ˣ → Gal(Ω/ℚ)` and commutator lifts
 `b : Gal(Ω/ℚ) → Gal(Ω/ℚ) → Gal(Ω/E)`. -/
@@ -410,15 +417,13 @@ private noncomputable abbrev charComponent {N n : ℕ} [NeZero N] {E O : Type} [
     (σ : (ZMod N)ˣ → Gal(Ω/ℚ)) (b : Gal(Ω/ℚ) → Gal(Ω/ℚ) → Gal(Ω/E))
     (x : Gal(Ω/E) → Unit → QuotSpan (l ^ n : O)) (ψ : DirichletCharacter O N) :
     Gal(Ω/ℚ) → QuotSpan (l ^ n : O) :=
-  ∑ t : (ZMod N)ˣ, fun g : Gal(Ω/ℚ) ↦
-    (cyclotomicPowDirichlet l e ψ (σ t)).val • x (b (σ t) g) ()
+  ∑ t : (ZMod N)ˣ, charComponentTerm l e b x ψ (σ t)
 
 open scoped Matrix.Module in
 /-- Coset invariance of the summands in `charComponent`: if `x` is a cocycle for
 `tateTwist l E O e`, `b u k : Gal(Ω/E)` lifts `conj u (conj cmConj k * k⁻¹)` and is additive for
 `x`, and `w / v ∈ cycloGalGroup N` lifts to `Gal(Ω/E)`, then
-`(cyclotomicPowDirichlet l e ψ w).val • x (b w k) ()` equals
-`(cyclotomicPowDirichlet l e ψ v).val • x (b v k) ()`. -/
+`charComponentTerm l e b x ψ w k = charComponentTerm l e b x ψ v k`. -/
 private lemma charComponent_term_eq_of_div_mem_cycloGalGroup {N l e n : ℕ} [NeZero N] [ThePrime l]
     {E O : Type} [Field E] [NumberField E] [Algebra E Ω] [CommRing O] [PadicIntegerRing O l]
     {b : Gal(Ω/ℚ) → Gal(Ω/ℚ) → Gal(Ω/E)}
@@ -433,16 +438,16 @@ private lemma charComponent_term_eq_of_div_mem_cycloGalGroup {N l e n : ℕ} [Ne
       ∃ w : Gal(Ω/E), MulSemiringAction.toAlgAut Gal(Ω/E) ℚ Ω w = g)
     (ψ : DirichletCharacter O N) {v w : Gal(Ω/ℚ)} (k : Gal(Ω/ℚ))
     (hw : w / v ∈ cycloGalGroup N) :
-    (cyclotomicPowDirichlet l e ψ w).val • x (b w k) () =
-      (cyclotomicPowDirichlet l e ψ v).val • x (b v k) () := by
+    charComponentTerm l e b x ψ w k = charComponentTerm l e b x ψ v k := by
   let ι : Gal(Ω/E) →* Gal(Ω/ℚ) := MulSemiringAction.toAlgAut Gal(Ω/E) ℚ Ω
   change ∀ u g, ι (b u g) = conj u (conj cmConj g * g⁻¹) at hb
   obtain ⟨u, rfl⟩ : ∃ a : Gal(Ω/E), ι a * v = w := (h_lift _ hw).imp fun _ ↦ mul_eq_of_eq_div
   have hu : cyclotomicCharMod Ω N (ι u) = 1 := by simpa using hw
+  -- With `charComponentTerm` unfolded; `h_add` relates `x (b (ι u * v) k)` to `x (b v k)`.
   have h_eq : x (b v k) = x (u⁻¹ * b (ι u * v) k) - x u⁻¹ :=
     h_add v k u⁻¹ (u⁻¹ * b (ι u * v) k)
       (show ι (b v k * u⁻¹) = ι (u⁻¹ * b (ι u * v) k) by simp [hb, mul_assoc])
-  simp [cyclotomicPowDirichlet, h_eq, h_cocycle,
+  simp [charComponentTerm, cyclotomicPowDirichlet, h_eq, h_cocycle,
     show cyclotomicChar Ω l = (cyclotomicChar Ω l).comp ι from rfl, hu, tateTwist, cyclotomicInv,
     mul_assoc, smul_smul, mul_pow, mul_comm, mul_left_comm]
 
@@ -495,8 +500,8 @@ lemma New.exists_character_components {N : ℕ} [NeZero N] {E : Type} [Field E] 
   have h_add (u g : Gal(Ω/ℚ)) (k w : Gal(Ω/E)) (hw : ι (b u g * k) = ι w := by simp [*]) :
       x (b u g) = x w - x k := by
     simp [h_cocycle, h_cyc, hb, ← hι.injective hw, tateTwist, cyclotomicInv]
-  let T (ψ : DirichletCharacter O N) (u g : Gal(Ω/ℚ)) : QuotSpan ((l : O) ^ n) :=
-    (cyclotomicPowDirichlet l e ψ u).val • x (b u g) ()
+  let T (ψ : DirichletCharacter O N) (u g : Gal(Ω/ℚ)) : QuotSpan (l ^ n : O) :=
+    charComponentTerm l e b x ψ u g
   let z (ψ : DirichletCharacter O N) : Gal(Ω/ℚ) → QuotSpan (l ^ n : O) :=
     charComponent l e σ b x ψ
   have hz (ψ : DirichletCharacter O N) : z ψ ∈ component l e ψ n := by
@@ -514,18 +519,18 @@ lemma New.exists_character_components {N : ℕ} [NeZero N] {E : Type} [Field E] 
       have h_shift : ∑ t, T ψ (σ t * g) k = ∑ t, T ψ (σ t) k := by
         refine sum_equiv (.mulRight (cyclotomicCharMod Ω N g)) _ _ fun t ↦ h_coset (σ t * g) ?_
         simp [σ, hS]
-      simp [z, charComponent, T, mul_left_comm, ← h_shift,
+      simp [z, charComponent, T, charComponentTerm, mul_left_comm, ← h_shift,
         fun u ↦ h_add u g (b (u * g) k) (b u (g * k)), smul_sub, smul_sum, smul_smul]
     rintro g (rfl | ⟨hg, h_local⟩)
     -- For `g = cmConj` the commutator is trivial.
-    · simp [z, charComponent, h_add _ cmConj 1 1]
+    · simp [z, charComponent, charComponentTerm, h_add _ cmConj 1 1]
     -- Otherwise `x` vanishes at the lift `w u` of every conjugate of `g`.
     have h_lift_conj (u : Gal(Ω/ℚ)) : ∃ w : Gal(Ω/E), ι w = conj u g := h_lift _ (by simpa)
     choose w hw using h_lift_conj
     have h_zero (u : Gal(Ω/ℚ)) : x (w u) = 0 :=
       apply_eq_zero_of_toAlgAut_eq_conj he h_above h_unram h_local u (hw u)
     -- `b u g * w u = w (u * cmConj)`, so `x (b u g) = 0` for all `u`.
-    simp [z, charComponent, h_zero, fun t ↦ h_add t g (w t) (w (t * cmConj))]
+    simp [z, charComponent, charComponentTerm, h_zero, fun t ↦ h_add t g (w t) (w (t * cmConj))]
   refine ⟨hz, fun h_odd : ∀ ψ, cyclotomicPowDirichlet l e ψ cmConj = -1 → z ψ = 0 ↦ ?_⟩
   have hc_inv : cmConj⁻¹ = cmConj := inv_eq_of_mul_eq_one_left isComplexConj_cmConj.mul_self
   -- The odd components vanish and the even ones are invariant under conjugation by `cmConj`.
@@ -542,8 +547,8 @@ lemma New.exists_character_components {N : ℕ} [NeZero N] {E : Type} [Field E] 
   have h_sum (h : Gal(Ω/E)) : ∑ ψ : DirichletCharacter O N, z ψ (ι h) =
       ((φ N : ℕ) : QuotSpan (l ^ n : O)) * x (conjGal h) () -
         ((φ N : ℕ) : QuotSpan (l ^ n : O)) * x h () := by
-    simp [cast_smul_eq_nsmul, z, charComponent, σ, hS, cyclotomicPowDirichlet, ← sum_smul,
-      ← mul_sum, sum_comm, fun g ↦ h_add 1 (ι g) g (conjGal g), smul_sub]
+    simp [cast_smul_eq_nsmul, z, charComponent, charComponentTerm, σ, hS, cyclotomicPowDirichlet,
+      ← sum_smul, ← mul_sum, sum_comm, fun g ↦ h_add 1 (ι g) g (conjGal g), smul_sub]
   exact four_mul_totient_smul_eq_zero_of_sum_eq (h_minus he) h_sum h_even
 
 /-- The size of the integer in `New.exists_length_shaOdd_le`. Let `y = N + t + 3` and let
