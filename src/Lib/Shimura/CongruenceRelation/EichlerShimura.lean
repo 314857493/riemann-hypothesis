@@ -217,6 +217,25 @@ private lemma ellAdicPull_specialFibre_sum_eq [Algebra R A] {I : Type} [Fintype 
     rw [Functor.whiskerLeft_comp, Functor.whiskerLeft_comp, freeAb.map_comp, freeAb.map_comp]
   rw [hFi, ← comp, ← comp, ellAdicPull_frobEnd, one_apply_eq_self]
 
+omit [Fact p.Prime] in
+/-- If `g` is a Frobenius for `p ^ f` at the valuation ring `A`, and `ω : A →+* k` kills the
+maximal ideal of `A`, then `ω a = ω (frobInvPow hg m a) ^ p ^ (m * f)` for all `a : A`. -/
+private lemma map_frobInvPow_pow {k : Type*} [CommRing k] {g : Γ} (hg : IsFrob A (p ^ f) g)
+    (ω : A →+* k) (hω : ∀ x : A, A.valuation (x : Ω) < 1 → ω x = 0) (m : ℕ) (a : A) :
+    ω a = ω (frobInvPow hg m a) ^ p ^ (m * f) := by
+  have h_act : g ^ m • (frobInvPow hg m a : Ω) = (a : Ω) := by
+    change g ^ m • (g⁻¹ ^ m • (a : Ω)) = (a : Ω)
+    rw [← mul_smul, inv_pow, mul_inv_cancel, one_smul]
+  have h_val : A.valuation ((a : Ω) - (frobInvPow hg m a : Ω) ^ (p ^ f) ^ m) < 1 := by
+    have h' := (hg.pow m).right (frobInvPow hg m a) (A.valuation_le_one (frobInvPow hg m a))
+    rwa [h_act] at h'
+  have h_zero : ω (a - frobInvPow hg m a ^ (p ^ f) ^ m) = 0 := hω _ <| by
+    change A.valuation ((a : Ω) - ((frobInvPow hg m a ^ (p ^ f) ^ m : A) : Ω)) < 1
+    rw [Subring.coe_pow]
+    exact h_val
+  rw [map_sub, map_pow, sub_eq_zero, ← pow_mul'] at h_zero
+  exact h_zero
+
 omit [SMulCommClass Γ R Ω] [IsCharted Y R] in
 /-- On the special fibre `U₀ = specialFibre W` over `A` (with the `R`-algebra structure
 `valRingAlgebra hR`), suppose `g ∈ Γ` is a Frobenius for `p ^ f` at `A`, and the morphisms
@@ -254,19 +273,8 @@ private lemma isCohomDense_relationLocus {g : Γ}
   -- at `z = (w, ω)`, with `w` the `W`-component `z.val.val.fst`:
   -- `ω a = ω (σ i a) ^ p ^ (e i * f)`, as `g` is a Frobenius
   let ω : of A ⟶ of k := baseRingMap s₀ z.val
-  have h_frob (i : I) (a : A) : ω a = ω (σ i a) ^ p ^ (e i * f) := by
-    have h_act : g ^ e i • (σ i a : Ω) = (a : Ω) := by
-      change g ^ e i • (g⁻¹ ^ e i • (a : Ω)) = (a : Ω)
-      rw [← mul_smul, inv_pow, mul_inv_cancel, one_smul]
-    have h_val : A.valuation ((a : Ω) - (σ i a : Ω) ^ (p ^ f) ^ e i) < 1 := by
-      have h' := (hg.pow (e i)).right (σ i a) (A.valuation_le_one (σ i a))
-      rwa [h_act] at h'
-    have h_zero : ω (a - σ i a ^ (p ^ f) ^ e i) = 0 := z.property _ <| by
-      change A.valuation ((a : Ω) - ((σ i a ^ (p ^ f) ^ e i : A) : Ω)) < 1
-      rw [Subring.coe_pow]
-      exact h_val
-    rw [map_sub, map_pow, sub_eq_zero, ← pow_mul'] at h_zero
-    exact h_zero
+  have h_frob (i : I) (a : A) : ω a = ω (σ i a) ^ p ^ (e i * f) :=
+    map_frobInvPow_pow hg ω.hom (fun x hx ↦ z.property x hx) (e i) a
   -- so `F i z = (Frob (u i w), ω)`, and these points cancel by the congruence relation
   have hk_char : CharP k p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr (h_char _ z)
   have h_fst (i : I) : ((F i).app (of k) z).val.fst =
