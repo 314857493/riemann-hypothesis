@@ -138,6 +138,8 @@ lemma valued_chosenIdele (w : FinPlace D.E) :
     Valued.v (D.chosenIdele.val w) = .exp (-multiplicity w.asIdeal (span {D.piM})) :=
   Modulus.valued_generator _ w
 
+/-- Shows `D.chosenIdele` is `1` away from `D.IsChosen`, used in `GoodDatum.lean`
+(`chosenRatio_apply_of_N_mem` and `v_piM_eq_one_of_N_mem`). -/
 lemma chosenIdele_apply_of_not_isChosen (hw : ¬D.IsChosen w) : D.chosenIdele.val w = 1 := by
   have h_not_le : ¬span {D.piM} ≤ w.asIdeal := by rwa [span_singleton_le_iff_mem]
   exact (Modulus.generator_spec _).right.left w h_not_le

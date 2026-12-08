@@ -399,6 +399,8 @@ lemma weight_eq_of_coeff_leviTensor_ne_zero {k : ℕ} {O : Type} [CommRing O] (�
   obtain rfl : ∑ l : Fin d, single (j l, i l) 1 = α := by simp_all [leviTensor_apply]
   simp [weight]
 
+/-- Every entry of the `d`-th tensor power `leviTensor O τ d` of the generic block matrix is
+homogeneous of degree `d`. -/
 lemma isHomogeneous_leviTensor {k : ℕ} {O : Type} [CommRing O] (τ : Fin k → ℕ) {d : ℕ}
     (i j : Fin d → Fin k) : (leviTensor O τ d i j).IsHomogeneous d := by
   simpa [leviTensor_apply] using isHomogeneous_monomial _ (by simp)
@@ -661,6 +663,8 @@ noncomputable def largeWeightRep (ρ : Fin k → ℤ) (t : ℤ) :
   map_add' := by simp [LinearMap.ext_iff, restrict_apply]
   map_smul' := by simp [LinearMap.ext_iff, restrict_apply]
 
+/-- As a vector in `(Fin d → Fin k) → O`, the action `largeWeightRep τ ι hW ρ t c v` multiplies
+`v.val` on the left by `schurMap O τ d c`. -/
 lemma coe_largeWeightRep_apply (ρ : Fin k → ℤ) (t : ℤ) (c : Monomials (Fin k × Fin k) d → O)
     (v : largeWeightSubmodule O τ ρ t d) :
     (largeWeightRep τ ι hW ρ t c v : (Fin d → Fin k) → O) = schurMap O τ d c *ᵥ v.val :=
@@ -703,6 +707,8 @@ tensor power `(O ^ k)^{⊗ d}` minus its trace on `U₊ = largeWeightSubmodule O
 noncomputable def averagePart : Dual O (MvPolynomial (Fin k × Fin k) O) :=
   traceLinearMap (Fin d → Fin k) O O ∘ₗ dualOperator τ η d - largeWeightTrace τ ι hW ρ t η
 
+/-- `averagePart τ ι hW ρ t η ψ` is the trace of `dualOperator τ η d ψ` minus
+`largeWeightTrace τ ι hW ρ t η ψ`. -/
 lemma averagePart_apply (ψ : MvPolynomial (Fin k × Fin k) O) :
     averagePart τ ι hW ρ t η ψ = (dualOperator τ η d ψ).trace - largeWeightTrace τ ι hW ρ t η ψ :=
   rfl

@@ -279,6 +279,8 @@ lemma besselCutoff_eq_one {R t : ℝ} (hR : 0 < R) (ht : t ≤ R / 2) : besselCu
   have h_le : 2 * t / R ≤ 1 := (div_le_one hR).2 (by linarith)
   rw [besselCutoff, min_eq_left (by linarith), max_eq_right zero_le_one]
 
+/-- Shows `besselCutoff R t = 0` for `R ≤ t`, used in `inCut_of_besselCut_ne_zero` to
+bound `besselLength y` on the support of `besselCut`. -/
 lemma besselCutoff_eq_zero {R t : ℝ} (hR : 0 < R) (ht : R ≤ t) : besselCutoff R t = 0 := by
   have h_ge : 2 ≤ 2 * t / R := (le_div_iff₀ hR).2 (by linarith)
   exact max_eq_left (min_le_of_right_le (by linarith))

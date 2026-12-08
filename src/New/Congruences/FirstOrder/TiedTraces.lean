@@ -301,6 +301,8 @@ def IsGalRepTwist (N : Isotypic V κ → GalRep ℓ E n) (a : Gal(Ω/E) →* Ell
     (N x g).val = algebraMap EllAdicIntegers (PadicAlgCl ℓ) (a g) • (x.galRep g).val
 
 omit [Nonempty n] [V.IsStd] [WeilData E] in
+/-- Unfolds the twisted Galois action `(N x g).val` as `a g • (x.galRep g).val`, used in
+`charpoly_coeff_mem_heckeAlgebra` and `tameTrace_smul_eq_aevalHecke`. -/
 lemma IsGalRepTwist.coe_apply (hN : IsGalRepTwist N a) (x : Isotypic V κ) (g : Gal(Ω/E)) :
     (N x g).val = algebraMap EllAdicIntegers (PadicAlgCl ℓ) (a g) • (x.galRep g).val :=
   hN x g
