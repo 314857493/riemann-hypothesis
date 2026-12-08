@@ -309,6 +309,24 @@ private lemma exists_addMonoidHom_isExpLimit [CompactSpace G] (ψ_zero : ψ 0 = 
     (isExp_unique (hf v)).trans (isExp_unique h).symm
   exact ⟨.mk' f fun v w ↦ isExp_eq (isExp_add (hf v) (hf w)), hf, isExp_eq⟩
 
+/-- By the inverse function theorem, if `φ` is continuous at `0` with `φ 0 = 0` and local left
+inverse `ψ`, and `e : V → G` satisfies `e 0 = 0`, `ψ ∘ φ ∘ e = e` near `0`, and `φ ∘ e` is
+analytic at `0` with derivative `1`, then `e` maps neighbourhoods of `0` onto neighbourhoods of
+`0`. -/
+private lemma nhds_zero_le_map_of_hasFDerivAt_chart (h0 : φ 0 = 0)
+    (h_left : ∀ᶠ x : G in 𝓝 0, ψ (φ x) = x) (hφ_cont : ContinuousAt φ 0)
+    (e : V → G) (he0 : e 0 = 0) (e_chart : ∀ᶠ v : V in 𝓝 0, ψ (φ (e v)) = e v)
+    (e_analytic : AnalyticAt ℂ (φ ∘ e) 0) (e_deriv : HasFDerivAt (φ ∘ e) (.id ℂ V) 0) :
+    𝓝 (0 : G) ≤ map e (𝓝 0) := by
+  have map_φe : map (φ ∘ e) (𝓝 0) = 𝓝 0 := by
+    simpa [he0, h0] using
+      e_analytic.hasStrictFDerivAt.map_nhds_eq_of_surj (by simp [e_deriv.fderiv])
+  calc
+    𝓝 (0 : G) ≤ map ψ (𝓝 0) :=
+      le_map_of_right_inverse h_left (by simpa only [h0] using hφ_cont.tendsto)
+    _ = map (ψ ∘ φ ∘ e) (𝓝 0) := by rw [← Filter.map_map, map_φe]
+    _ = map e (𝓝 0) := map_congr e_chart
+
 /-- The exponential map. Let `G` be a compact commutative topological group and `φ : G → V` a chart
 at `0`: `φ 0 = 0`, and `φ`, `ψ` are inverse to each other near `0`, with `φ` continuous near `0` and
 `ψ` at `0`. Let addition be analytic in the chart. Then some homomorphism `e : V → G` has (a) a
@@ -367,14 +385,9 @@ lemma exists_lie_exponential [IsTopologicalAddGroup G] [CompactSpace G] (h0 : φ
   have e_analytic : AnalyticAt ℂ (φ ∘ e) 0 :=
     analyticAt_chart_comp_of_hasFDerivAt h0 h_add e e_chart e_deriv
   -- By the inverse function theorem, `e` maps neighbourhoods of `0` onto neighbourhoods of `0`.
-  have e_open : 𝓝 (0 : G) ≤ map e (𝓝 0) := by
-    have map_φe : map (φ ∘ e) (𝓝 0) = 𝓝 0 := by
-      simpa [h0] using e_analytic.hasStrictFDerivAt.map_nhds_eq_of_surj (by simp [e_deriv.fderiv])
-    calc
-      𝓝 (0 : G) ≤ map ψ (𝓝 0) :=
-        le_map_of_right_inverse h_left (by simpa only [h0] using hφ_cont.self_of_nhds.tendsto)
-      _ = map (ψ ∘ φ ∘ e) (𝓝 0) := by rw [← Filter.map_map, map_φe]
-      _ = map e (𝓝 0) := map_congr e_chart
+  have e_open : 𝓝 (0 : G) ≤ map e (𝓝 0) :=
+    nhds_zero_le_map_of_hasFDerivAt_chart h0 h_left hφ_cont.self_of_nhds e (map_zero e) e_chart
+      e_analytic e_deriv
   -- As `φ ∘ e` has an injective derivative, `0` is an isolated zero of `e`.
   have isolated : ∀ᶠ v : V in 𝓝[≠] 0, e v ≠ 0 :=
     (e_deriv.eventually_ne ⟨1, AntilipschitzWith.id⟩).mono fun _ ↦ ne_of_apply_ne φ
