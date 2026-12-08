@@ -146,7 +146,9 @@ lemma Modulus.mem_places_of_ideal_eq_prod {𝔪 : Modulus E}
     (h𝔪 : 𝔪.ideal = ∏ i : ι, (u i).asIdeal) (i : ι) : u i ∈ 𝔪.places :=
   h𝔪.trans_le (prod_places_le_iff.2 ⟨i, rfl⟩)
 
-/-- Residues at the distinct prime factors determine a class modulo their product. -/
+/-- If the ideal of `𝔪` is the product of the distinct primes `u i`, then two elements of
+`𝔪.ResidueRing` are equal if and only if their reductions along `modulusResidue` agree at every
+`u i`. -/
 lemma Modulus.eq_iff_modulusResidue_eq {𝔪 : Modulus E} (hu : u.Injective)
     (h𝔪 : 𝔪.ideal = ∏ i : ι, (u i).asIdeal) {x y : 𝔪.ResidueRing} :
     x = y ↔ ∀ i, modulusResidue 𝔪 (mem_places_of_ideal_eq_prod h𝔪 i) x =
