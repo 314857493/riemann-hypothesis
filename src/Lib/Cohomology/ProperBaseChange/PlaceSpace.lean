@@ -559,6 +559,22 @@ lemma isProperOver_placeSpace {Z : CommRingCat ⥤ Type 1} {D P : CommRingCat} {
   intro a
   exact (ValuationSubring.mem_comapResidue_iff.mp a.property).2
 
+omit [M : q.IsMaximal] in
+/-- If a point `x` of `placeSpace z` in a local ring `R` kills both an ideal `q` and a prime ideal
+`q'` of the absolutely flat ring `P`, then `q ≤ q'`. -/
+private lemma le_of_mem_killingPlaces {q' : Ideal P} (hq' : q'.IsPrime) {x : placeSpace z ⟨R⟩}
+    (hq : x ∈ (killingPlaces z q).obj ⟨R⟩) (h_kill : x ∈ (killingPlaces z q').obj ⟨R⟩) :
+    q ≤ q' := by
+  -- For `t ∈ q` with `y * t * t = t`, either `t ∈ q'` or `1 - y * t ∈ q'`. In the second case `x`
+  -- kills `y * t` and `1 - y * t`, so `1` would have the value `0`.
+  intro t ht
+  obtain ⟨y, hy : y * t * t = t⟩ := z.absolutely_flat t
+  have h_prod : (1 - y * t) * t ∈ q' := by simp [sub_mul, hy]
+  refine (hq'.mem_or_mem h_prod).resolve_left fun hmem ↦ ?_
+  have h_one : ((1 : P), (0 : R)) ∈ placeGraph x := by
+    simpa using add_mem (hq _ (q.mul_mem_left y ht)) (h_kill _ hmem)
+  exact one_ne_zero (placeGraph_unique (one_mem _) h_one)
+
 /-- Let `q` be a maximal ideal of `P` and `x` a point of the space of places in a local ring `R`
 that kills `q`. There are a valuation ring `V` of `κ(q)` over `D` and a map `φ : V → R` such that
 `V` is the subring of `κ(q)` on which `x` is finite, and `x` is the class of
@@ -573,18 +589,9 @@ private lemma exists_valuationSubring_eq_finiteValueSubring {x : placeSpace z �
   obtain ⟨⟨⟨q', hq'⟩, V, hV⟩, φ, φ_local : IsLocalHom φ, hx⟩ := exists_isLocalHom_eq_projHom_comp x
   have h_kill : x ∈ (killingPlaces z q').obj (of R) := by
     simpa [hx V hV le_rfl] using projHom_mem_killingPlaces ⟨⟨q', hq'⟩, V, hV⟩ _
-  -- The place lies over `q`: for `t ∈ q` with `y * t * t = t`, either `t ∈ q'` or `1 - y * t ∈ q'`.
-  -- In the second case `x` kills `y * t` and `1 - y * t`, so `1` would have the value `0`.
-  have h_le : q ≤ q' := by
-    intro t ht
-    obtain ⟨y, hy : y * t * t = t⟩ := z.absolutely_flat t
-    have h_prod : (1 - y * t) * t ∈ q' := by simp [sub_mul, hy]
-    refine (hq'.mem_or_mem h_prod).resolve_left fun hmem ↦ ?_
-    have h_one : ((1 : P), (0 : R)) ∈ placeGraph x := by
-      simpa using add_mem (hq _ (q.mul_mem_left y ht)) (h_kill _ hmem)
-    exact one_ne_zero (placeGraph_unique (one_mem _) h_one)
-  -- `q'` is `q`, as `q` is maximal, and `x` is the class of `projHom ≫ φ`
-  obtain rfl : q = q' := M.eq_of_le hq'.ne_top h_le
+  -- `q'` is `q`, as `q` is maximal.
+  obtain rfl : q = q' := M.eq_of_le hq'.ne_top (le_of_mem_killingPlaces hq' hq h_kill)
+  -- `x` is the class of `projHom ≫ φ`.
   obtain rfl := hx V hV le_rfl
   -- the ring where the place is finite is the valuation ring `V`
   refine ⟨V, hV, φ, Subring.ext (q.algebraMap_residueField_surjective.forall.mpr fun t ↦ ?_), hx⟩
