@@ -3,6 +3,7 @@ module
 import Mathlib.Topology.LocallyConstant.Algebra
 public import Lib.Weil.Construction.FiniteMultiplier
 import Lib.General.Measure.HaarNormalisation
+import TauCeti.Topology.Algebra.AddChar
 
 /-!
 # Schwartz–Bruhat functions on a set of places and the Schrödinger model there
@@ -428,10 +429,8 @@ def localInner (Ψ Ψ' : (n → 𝔸f E) → ℂ) : ℂ :=
 variable {S}
 
 lemma isLocallyConstant_selfDualAddChar [WeilData E] : IsLocallyConstant (selfDualAddChar E) := by
-  -- `selfDualAddChar E` is invariant under translation by the elements of `Ô E`, a neighbourhood of
-  -- `0`.
-  refine isLocallyConstant_of_eventually_add ((isOpen_Ô.eventually_mem (zero_mem _)).mono ?_)
-  simp_all [map_add_eq_mul, selfDualAddChar_eq_one_of_mem]
+  exact AddChar.isLocallyConstant_of_setOf_eq_one_mem_nhds_zero
+    ((isOpen_Ô.eventually_mem (zero_mem _)).mono fun _ ↦ selfDualAddChar_eq_one_of_mem)
 
 include hS in
 /-- For `S` disjoint from its conjugate (hypothesis `hS`), the idempotents of `S` and of `S̄` have
