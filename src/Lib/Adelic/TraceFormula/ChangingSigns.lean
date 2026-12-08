@@ -75,6 +75,32 @@ def HasSignType (ε : InfinitePlace E → n → ℤˣ) (ν : ℚ) (y : GL n E) (
       (β.map (Φ w) * (interpolate univ (numberedRoots (Φ w) y.val.charpoly)
         fun i : n ↦ (ε w i : ℂ)).aeval (y.val.map (Φ w))).PosDef
 
+/-- Given `B, g : Matrix n n ℂ`, an invertible matrix `k` with `k * diagonal x = g * k` and
+`kᴴ * B * k = diagonal d`, and signs `t : n → ℤˣ` with `0 < d i * t i` for every `i`, rescaling
+the columns of `k` by `t i / c i` (where `d i * t i = star (c i) * c i`) produces an invertible
+matrix `k'` with `k'ᴴ * B * k' = signMatrix t` and `k'⁻¹ * g * k' = diagonal x`. -/
+private lemma exists_gram_eq_signMatrix_and_conj_diagonal {B g : Matrix n n ℂ} {x d : n → ℂ}
+    {k : GL n ℂ} (hk : k.val * diagonal x = g * k) (hd : k.valᴴ * B * k = diagonal d)
+    {t : n → ℤˣ} (ht : ∀ i : n, 0 < d i * t i) :
+    ∃ k' : GL n ℂ, k'.valᴴ * B * k' = signMatrix t ∧ k'⁻¹.val * g * k' = diagonal x := by
+  -- rescale the eigenvectors by `t / c`, where `d t = c̄ c`
+  have h_sq (i : n) : ∃ c : ℂ, d i * t i = star c * c :=
+    CStarAlgebra.nonneg_iff_eq_star_mul_self.1 (ht i).le
+  choose c hc using h_sq
+  have hc_ne (i : n) : c i ≠ 0 := fun h_zero ↦ by simpa [hc, h_zero] using ht i
+  let s : GL n ℂ := diagGL fun i ↦ .mk0 (t i / c i) (by simp [hc_ne])
+  refine ⟨k * s, gram_mul_of_gram_eq hd ?_, ?_⟩
+  · -- entrywise `t / c̄ * (d * t / c) = t / c̄ * (c̄ * c / c) = t`
+    simp only [coe_diagGL, Units.val_mk0, diagonal_conjTranspose, diagonal_mul_diagonal,
+      Pi.star_apply, star_div₀, star_intCast, Complex.star_def, ← mul_div_assoc, mul_assoc,
+      hc, signMatrix, diagonal_eq_diagonal_iff, s]
+    intro i
+    field [hc_ne]
+  · -- Rescaling the eigenbasis by a diagonal matrix preserves the eigenvalues.
+    rw [mul_assoc, (k * s).inv_mul_eq_iff_eq_mul]
+    simp only [Units.val_mul, ← mul_assoc g, ← hk, mul_assoc]
+    exact congrArg (k.val * ·) (Matrix.commute_diagonal _ _).eq
+
 section EllipticSimilitude
 
 variable {ν : ℚ} {β : Matrix n n E} (h : IsEllipticSimilitude ν y β)
@@ -116,26 +142,8 @@ lemma exists_eigenbasis_diag_form (w : InfinitePlace E) (σ : Perm n) :
   let d : n → ℂ := (k.valᴴ * B * k).diag
   have hd : k.valᴴ * B * k = diagonal d :=
     (isDiag_conjTranspose_mul_mul_of_mul_eq_mul_diagonal h_map hk.symm hne).diagonal_diag.symm
-  refine ⟨k, d, hd, posDef_mul_aeval_iff hk.symm hd, fun t ht ↦ ?_⟩
-  · -- rescale the eigenvectors by `t / c`, where `d t = c̄ c`
-    have h_sq (i : n) : ∃ c : ℂ, d i * t i = star c * c :=
-      CStarAlgebra.nonneg_iff_eq_star_mul_self.1 (ht i).le
-    choose c hc using h_sq
-    have hc_ne (i : n) : c i ≠ 0 := fun h_zero ↦ by simpa [hc, h_zero] using ht i
-    let s : GL n ℂ := diagGL fun i ↦ .mk0 (t i / c i) (by simp [hc_ne])
-    refine ⟨k * s, gram_mul_of_gram_eq hd ?_, ?_⟩
-    · -- entrywise `t / c̄ * (d * t / c) = t / c̄ * (c̄ * c / c) = t`
-      simp only [coe_diagGL, Units.val_mk0, diagonal_conjTranspose, diagonal_mul_diagonal,
-        Pi.star_apply, star_div₀, star_intCast, Complex.star_def, ← mul_div_assoc, mul_assoc,
-        hc, signMatrix, diagonal_eq_diagonal_iff, s]
-      intro i
-      field [hc_ne]
-    · simp only [_root_.mul_inv_rev, ← map_inv, Units.val_mul, coe_diagGL, Pi.inv_apply,
-        Units.val_inv_eq_inv_val, Units.val_mk0, inv_div, coe_units_inv, mul_assoc,
-        ← mul_assoc g, ← hk, diagonal_mul_diagonal, inv_mul_cancel_left_of_invertible,
-        diagonal_eq_diagonal_iff, s]
-      intro i
-      field [hc_ne]
+  exact ⟨k, d, hd, posDef_mul_aeval_iff hk.symm hd,
+    fun _ ht ↦ exists_gram_eq_signMatrix_and_conj_diagonal hk hd ht⟩
 
 /-- Let y be an elliptic similitude of β with multiplier ν, w an infinite place, and r_i the
 numbered roots of its characteristic polynomial at w. If η_i δ(r_i) > 0 for a polynomial δ and

@@ -360,6 +360,29 @@ private lemma TwistPolynomials.exists_isSmallTwist_pow {s₀ N h₀ m : ℕ} {r 
 
 end
 
+/-- The polynomial obtained from `P` by substituting `(1 + X u) ^ j - 1` for each variable `X u`. -/
+private noncomputable def shiftPowPoly {σ : Type} (P : MvPolynomial σ (intQpBar ℓ)) (j : ℕ) :
+    MvPolynomial σ (intQpBar ℓ) :=
+  aeval (fun u : σ ↦ ((1 + X u) ^ j - 1 : MvPolynomial σ (intQpBar ℓ))) P
+
+/-- Evaluating `shiftPowPoly P j` at `y` equals evaluating `P` at `(1 + y u) ^ j - 1`. -/
+private lemma eval_shiftPowPoly {σ : Type} (P : MvPolynomial σ (intQpBar ℓ)) (j : ℕ)
+    (y : σ → intQpBar ℓ) :
+    eval y (shiftPowPoly P j) = eval (fun u : σ ↦ (1 + y u) ^ j - 1) P := by
+  change aeval y (shiftPowPoly P j) = aeval _ P
+  rw [shiftPowPoly, MvPolynomial.comp_aeval_apply]
+  simp
+
+/-- For `1 ≤ j ≤ m` and a point `x` with coordinate valuations at least `r`, there is a preimage
+`x'` with valuations at least `r / m` at which `shiftPowPoly P j` agrees with `P` at `x`. -/
+private lemma exists_preimage_eval_shiftPowPoly {σ : Type} {m j : ℕ} {r : ℚ≥0}
+    (P : MvPolynomial σ (intQpBar ℓ)) (hj : j ∈ Set.Icc 1 m) {x : σ → intQpBar ℓ}
+    (hx : ∀ u : σ, (r : ℝ≥0) ≤ ellVal (x u).val) :
+    ∃ x' : σ → intQpBar ℓ,
+      (∀ u : σ, (↑(r / m) : ℝ≥0) ≤ ellVal (x' u).val) ∧ eval x' (shiftPowPoly P j) = eval x P := by
+  choose x' hx'_pow hx'_val using fun u : σ ↦ exists_one_add_pow_eq hj (hx u)
+  exact ⟨x', hx'_val, by simp only [eval_shiftPowPoly, hx'_pow]⟩
+
 /-- Let natural numbers `s₀` and `m ≥ 1`, a rational `r > 0`, finitely many finite bounds `β i` and
 `ε > 0` be given, and write `v` for the valuation `ellVal` on the ring `intQpBar ℓ` of integers of
 `PadicAlgCl ℓ`. There is an `h₀` with the following property. If the `P i` are integral polynomials
@@ -387,22 +410,11 @@ lemma exists_rootsOfUnity_ellVal_eval_le (s₀ : ℕ) {m : ℕ} (hm : 1 ≤ m) {
   obtain ⟨h₀, h_roots⟩ :=
     exists_rootsOfUnity_ellVal_eval_le_add (ℓ := ℓ) s₀ (show 0 < r / m by positivity) B hε
   refine ⟨h₀, fun σ _ P x h_card hx hP ↦ ?_⟩
-  let Ppow (p : ι × Set.Icc 1 m) : MvPolynomial σ (intQpBar ℓ) :=
-    aeval (fun u : σ ↦ ((1 + X u) ^ (p.2 : ℕ) - 1 : MvPolynomial σ (intQpBar ℓ))) (P p.1)
-  have eval_Ppow (p : ι × Set.Icc 1 m) (y : σ → intQpBar ℓ) :
-      eval y (Ppow p) = eval (fun u : σ ↦ (1 + y u) ^ (p.2 : ℕ) - 1) (P p.1) := by
-    change aeval y (Ppow p) = aeval _ (P p.1)
-    dsimp only [Ppow]
-    rw [MvPolynomial.comp_aeval_apply]
-    simp
-  have h_point : ∀ (p : ι × Set.Icc 1 m) (u : σ), ∃ x' : intQpBar ℓ,
-      (1 + x') ^ (p.2 : ℕ) - 1 = x p.1 u ∧ (↑(r / m) : ℝ≥0) ≤ ellVal x'.val :=
-    fun p u ↦ exists_one_add_pow_eq p.2.property (hx p.1 u)
-  choose x' hx'_pow hx'_val using h_point
-  have h_eq (p : ι × Set.Icc 1 m) : eval (x' p) (Ppow p) = eval (x p.1) (P p.1) := by
-    simp only [eval_Ppow, hx'_pow]
+  let Ppow (p : ι × Set.Icc 1 m) : MvPolynomial σ (intQpBar ℓ) := shiftPowPoly (P p.1) (p.2 : ℕ)
+  choose x' hx'_val h_eq using fun p : ι × Set.Icc 1 m ↦
+    exists_preimage_eval_shiftPowPoly (P p.1) p.2.property (hx p.1)
   have h_sum : ∑ p : ι × Set.Icc 1 m, ellVal (eval (x' p) (Ppow p)).val ≤ B := by
-    simpa only [hB, h_eq] using sum_le_sum fun p _ ↦ hP p.1
+    simpa only [Ppow, hB, h_eq] using sum_le_sum fun p _ ↦ hP p.1
   obtain ⟨ζ, hζ, hζ_far, hζ_val⟩ : ∃ ζ : σ → intQpBar ℓ,
       (∀ u : σ, ζ u ^ ℓ ^ h₀ = 1) ∧
       (∀ u : σ, ellVal (ζ u - 1).val ≤ (↑(r / m) : ℝ≥0)) ∧
@@ -410,7 +422,7 @@ lemma exists_rootsOfUnity_ellVal_eval_le (s₀ : ℕ) {m : ℕ} (hm : 1 ≤ m) {
         ellVal (eval (x' p) (Ppow p)).val + ε :=
     h_roots σ (ι × Set.Icc 1 m) Ppow x' h_card hx'_val h_sum
   refine ⟨ζ, hζ, hζ_far, fun i j hj ↦ ?_⟩
-  simpa only [h_eq, eval_Ppow, add_sub_cancel] using hζ_val (i, ⟨j, hj⟩)
+  simpa only [Ppow, h_eq, eval_shiftPowPoly, add_sub_cancel] using hζ_val (i, ⟨j, hj⟩)
 
 /-- For finitely many Selmer data `T i` (on lattices `O ^ n i`, indexed by `ι`) and Stickelberger
 systems `Y k` (indexed by `κ`) over a CM number field `E` inside the algebraic closure `Ω` of `ℚ`

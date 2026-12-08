@@ -434,6 +434,92 @@ private lemma exists_isTranslationLift_top_of_dualLattice :
         (⊤ : Submodule O (N.H0 O)) ≤ (⊤ : Submodule O (N.H0 O)).comap Φ :=
   fun a ha ↦ (h_tors_lift a ha).right.imp fun _ hΦ ↦ ⟨hΦ, le_top⟩
 
+omit [Finite ι] [IsPosRiemann B] in
+/-- Sections `r j` of `N` whose values at `u.expMap z` are `γ * f z j / θ z i` and which do not
+all vanish on any dual-lattice orbit have no common zero at any field-valued point of `Γ` over `A`,
+under the Picard-class relation `h_cls` of `exists_section_of_hasThetaCoords`. -/
+private lemma exists_section_ne_zero_of_picClass_eq (π : A' ⟶ A) [IsAdditive π] {f : V → κ → ℂ}
+    {ν : A'.left ⟶ A'.left} {m : ℕ} (hm : n ^ 2 = m) (h_lift : ∀ z : V, s' z ≫ π = u.expMap z)
+    (hπ : ∀ z : V, atGeneric u.expMap z = atGeneric s' z ≫ π.left)
+    (hf : HasThetaCoords u.lattice (atGeneric s') M B χ f) (hν_def : (n • 𝟙 A').left = ν)
+    (h_cls :
+      (((N.pull π.left).pull ν).mul (M.pow m)).picClass =
+        ((M.pull ν).mul ((N.pull π.left).pow m)).picClass)
+    {Γ : Scheme} {p : Γ ⟶ A'.left} {P : V → (Spec (.of ℂ) ⟶ Γ)}
+    (hP : ∀ z, P z ≫ p = atGeneric s' z) (hΓ : IsSeparatingFamily P)
+    {γ : ℂ} {r : κ → N.H0 O}
+    (hr : ∀ (j : κ) (i : ι) (z : V), θ z i ≠ 0 →
+      (r j).val i (CommRingCat.of ℂ) (atGeneric u.expMap z) = γ * f z j / θ z i)
+    (h_orbit : ∀ (K : Type) [Field K] (t : Spec (CommRingCat.of K) ⟶ A.left),
+      ∃ a ∈ B.dualLattice, ∃ (j : κ) (k : ι),
+        (r j).val k ⟨K⟩ (t ≫ (translation (u.expMap a)).left) ≠ 0)
+    (i : ι) (K : Type) [Field K] (ζ : Spec (.of K) ⟶ Γ)
+    (hi : LandsIn (ζ ≫ p ≫ π.left) (N.opens i)) :
+    ∃ j : κ, (r j).val i (.of K) (ζ ≫ p ≫ π.left) ≠ 0 := by
+  have hν (z : V) : atGeneric s' ((n : V →L[ℂ] V) z) = atGeneric s' z ≫ ν := by
+    simp [atGeneric, ← hν_def, comp_nsmul, ← comp_left]
+  -- `n` is a unit of the domain `O`, so `m = n ^ 2` is not `0`
+  have hm0 : m ≠ 0 := hm.symm.trans_ne (pow_ne_zero 2 fun h0 ↦ by simp [h0] at hn)
+  -- `w` is a frame of the quotient of the two bundles in `h_cls`: an isomorphism between them.
+  obtain ⟨w, hw⟩ := picClass_eq_iff.mp h_cls
+  -- Both sides of `h_cls` have theta coordinates along `s'`, so `w` at `s' z` is a constant `c`
+  -- times their quotient `f (n • z) θ(z) ^ m / (θ (n • z) f(z) ^ m)` (`hw_val`).
+  have hθ := h.pull 1 hπ fun _ ↦ id
+  have hn_mem (l) (hl : l ∈ u.lattice) : (n : V →L[ℂ] V) l ∈ u.lattice := by
+    simpa only [ContinuousLinearMap.natCast_apply, nsmul_eq_mul] using nsmul_mem hl n
+  obtain ⟨-, -, c, hw_val⟩ :=
+    ((hθ.pull _ hν hn_mem).mul (hf.pow _)).riemannForm_eq_of_isFrame
+      ((hf.pull _ hν hn_mem).mul (hθ.pow _)) hw (hf.holomorphicAt hM)
+      fun l hl ↦ atGeneric_add_of_map_eq_zero s' (hs' l hl)
+  -- If all `r j` vanish at `ζ`, they vanish on its orbit, which `h_orbit` forbids.
+  by_contra h_zero
+  obtain ⟨z₀, hz₀, j, a, h_ne⟩ := h_orbit K (ζ ≫ p ≫ π.left)
+  refine h_ne ?_
+  wlog ha : LandsIn ((ζ ≫ p ≫ π.left) ≫ (translation (u.expMap z₀)).left) (N.opens a)
+  · exact LineBundle.H0.val_eq_zero_of_not_landsIn (r j) a _ _ ha
+  -- `T` is the translation by `s' z₀`; `T ≫ ν = ν` because `n • z₀` lies in the lattice.
+  obtain ⟨h_tors, -⟩ := h_tors_lift z₀ hz₀
+  let T : A'.left ⟶ A'.left := (translation (s' z₀)).left
+  have hTν : T ≫ ν = ν := by
+    simp [T, ← hν_def, ← comp_nsmul _, ← map_nsmul, hs' _ h_tors, ← comp_left, comp_nsmul]
+  have hT (x : V) : atGeneric s' x ≫ T = atGeneric s' (x + z₀) := by
+    simp [T, atGeneric, ← comp_left, comp_add]
+  have hTπ : π.left ≫ (translation (u.expMap z₀)).left = T ≫ π.left := by
+    simp [T, h_lift, ← comp_left, comp_add, add_comp]
+  let Q := M.mul (N.pull π.left)
+  obtain ⟨⟨b, b₁, b', i'⟩, hb⟩ := (M.mul ((M.pull T).mul (Q.pull ν))).exists_landsIn (ζ ≫ p)
+  have hr_reg (j : κ) := (LineBundle.H0.isSection_val (r j)).left
+  have hw_unit (x) := hw.isUnit_apply x (.of K)
+  obtain ⟨h_lin, h_ah, h_mem, h_lifts⟩ := hf
+  have hM_reg (i j : κ) : (M.transition i j).IsRegularOn (M.opens i) :=
+    h_lin.isRegularOn_transition i j
+  -- At `s' z` the function `φ b i j` is `(f j / f b) ^ m` times a factor that depends only on
+  -- `n • z` modulo the lattice; this factor is invariant under `T`. This gives `key` at the
+  -- points `P z`, hence on `Γ`.
+  let φ (b : κ) (i : ι) (j : κ) : PointFn A'.left :=
+    w ((i', fun _ ↦ b), b', fun _ ↦ i) * ((r j).val i ^ m).pull π.left
+  simp [IsFrame, IsSection, IsRegularOn, pow, landsIn_iInf] at hw
+  simp only [IsRegularOn] at hr_reg hM_reg
+  simp only [pow, mul_opens, pull_opens, pi_opens, inv_opens, landsIn_inf, landsIn_preimage,
+    assoc, landsIn_iInf, isUnit_iff_ne_zero] at hw_unit
+  simp only [IsHomogeneousCoords, isUnit_iff_ne_zero, ne_eq, Ring.inverse_eq_inv'] at h_lifts
+  push Not at h_zero
+  simp only [assoc, hTπ] at ha
+  simp only [mul_opens, pull_opens, landsIn_inf, landsIn_preimage, assoc, Q] at hb
+  have key : (φ b i b * (M.transition b₁ j ^ m).pull T).pull p _ ζ =
+      (φ b₁ a j).pull (p ≫ T) _ ζ := by
+    -- Both sides are regular on the open `U` of `Γ` and agree at the `P z` in it; `ζ` is in `U`.
+    refine hΓ.pointFn_ext
+      (U := p ⁻¹ᵁ (Q.opens (b, i) ⊓ T ⁻¹ᵁ Q.opens (b₁, a) ⊓ ν ⁻¹ᵁ Q.opens (b', i'))) ?_ ?_ ?_ _ ζ
+      (by simp [Q, hi, ha, hb])
+    · simp +contextual [Q, φ, hw, hr_reg, hM_reg, IsRegularOn]
+    · simp +contextual [Q, φ, hw, hr_reg, hTν, reassoc_of% hTν, IsRegularOn]
+    · simp +contextual [Q, φ, hw_val, hr, ← assoc, hP, hT, ← hν, h.hasFieldCoords .., h_lifts,
+        ← hπ, h.apply_add, (h_mem _).2, h_tors, h_ah.ne_zero,
+        mul_pow, div_pow, field]
+  -- At `ζ` the left side vanishes, and the right side is a unit times a power of `r j`.
+  simpa [φ, hw_unit, h_zero, ha, hb, hi, hm0, hTπ, hTν, reassoc_of% hTν] using key
+
 /-- Assume the standing hypotheses from the section head (`h`, `IsPosRiemann B`, unit `n` with
 `h_tors_lift`, `s'` killing `u.lattice`, and the projective embedding `hM`). Let `π : A' ⟶ A` be a
 homomorphism sending `s' z` to `u.expMap z`. Let the theta coordinates `f` of `M` along `s'` have
@@ -458,13 +544,7 @@ lemma exists_section_of_hasThetaCoords (π : A' ⟶ A) [IsAdditive π] {f : V �
   -- The coordinates `f` of `M`, scaled by `γ`, are sections `r j` of `N`. If they have no common
   -- zero, they define a linear system on `A` that agrees with `M` on the points of the
   -- uniformisation, hence a map `e`. Common zeros are excluded on the closure `Γ` of the `s' z`.
-  have hν (z : V) : atGeneric s' ((n : V →L[ℂ] V) z) = atGeneric s' z ≫ ν := by
-    simp [atGeneric, ← hν_def, comp_nsmul, ← comp_left]
   have hπ (z : V) : atGeneric u.expMap z = atGeneric s' z ≫ π.left := by simp [atGeneric, ← h_lift]
-  -- `n` is a unit of the domain `O`, so `m = n ^ 2` is not `0`
-  have hm0 : m ≠ 0 := hm.symm.trans_ne (pow_ne_zero 2 fun h0 ↦ by simp [h0] at hn)
-  -- `w` is a frame of the quotient of the two bundles in `h_cls`: an isomorphism between them.
-  obtain ⟨w, hw⟩ := picClass_eq_iff.mp h_cls
   obtain ⟨Γ, p, P, _, hP, hΓ⟩ : ∃ (Γ : Scheme) (p : Γ ⟶ A'.left) (P : V → (Spec (.of ℂ) ⟶ Γ)),
       IsClosedImmersion p ∧ (∀ z, P z ≫ p = atGeneric s' z) ∧ IsSeparatingFamily P :=
     exists_reduced_closure _
@@ -482,66 +562,11 @@ lemma exists_section_of_hasThetaCoords (π : A' ⟶ A) [IsAdditive π] {f : V �
     exists_sections_of_translation_stable (N := ⊤) u h hn (fun a ha ↦ (h_tors_lift a ha).left)
       (exists_isTranslationLift_top_of_dualLattice u h_tors_lift) (by simp) hf.mem_thetaSpace
       i₀ hf_ne
-  -- Both sides of `h_cls` have theta coordinates along `s'`, so `w` at `s' z` is a constant `c`
-  -- times their quotient `f (n • z) θ(z) ^ m / (θ (n • z) f(z) ^ m)` (`hw_val`).
-  have hθ := h.pull 1 hπ fun _ ↦ id
-  have hn_mem (l) (hl : l ∈ u.lattice) : (n : V →L[ℂ] V) l ∈ u.lattice := by
-    simpa only [ContinuousLinearMap.natCast_apply, nsmul_eq_mul] using nsmul_mem hl n
-  obtain ⟨-, -, c, hw_val⟩ :=
-    ((hθ.pull _ hν hn_mem).mul (hf.pow _)).riemannForm_eq_of_isFrame
-      ((hf.pull _ hν hn_mem).mul (hθ.pow _)) hw (hf.holomorphicAt hM)
-      fun l hl ↦ atGeneric_add_of_map_eq_zero s' (hs' l hl)
   have h_nonzero (i : ι) (K : Type) [Field K] (ζ : Spec (.of K) ⟶ Γ)
       (hi : LandsIn (ζ ≫ p ≫ π.left) (N.opens i)) :
-      ∃ j : κ, (r j : N.H0 O).val i (.of K) (ζ ≫ p ≫ π.left) ≠ 0 := by
-    -- If all `r j` vanish at `ζ`, they vanish on its orbit, which `h_orbit` forbids.
-    by_contra h_zero
-    obtain ⟨z₀, hz₀, j, a, h_ne⟩ := h_orbit K (ζ ≫ p ≫ π.left)
-    refine h_ne ?_
-    wlog ha : LandsIn ((ζ ≫ p ≫ π.left) ≫ (translation (u.expMap z₀)).left) (N.opens a)
-    · exact LineBundle.H0.val_eq_zero_of_not_landsIn (r j : N.H0 O) a _ _ ha
-    -- `T` is the translation by `s' z₀`; `T ≫ ν = ν` because `n • z₀` lies in the lattice.
-    obtain ⟨h_tors, -⟩ := h_tors_lift z₀ hz₀
-    let T : A'.left ⟶ A'.left := (translation (s' z₀)).left
-    have hTν : T ≫ ν = ν := by
-      simp [T, ← hν_def, ← comp_nsmul _, ← map_nsmul, hs' _ h_tors, ← comp_left, comp_nsmul]
-    have hT (x : V) : atGeneric s' x ≫ T = atGeneric s' (x + z₀) := by
-      simp [T, atGeneric, ← comp_left, comp_add]
-    have hTπ : π.left ≫ (translation (u.expMap z₀)).left = T ≫ π.left := by
-      simp [T, h_lift, ← comp_left, comp_add, add_comp]
-    let Q := M.mul (N.pull π.left)
-    obtain ⟨⟨b, b₁, b', i'⟩, hb⟩ := (M.mul ((M.pull T).mul (Q.pull ν))).exists_landsIn (ζ ≫ p)
-    have hr_reg (j : κ) := (LineBundle.H0.isSection_val (r j : N.H0 O)).left
-    have hw_unit (x) := hw.isUnit_apply x (.of K)
-    obtain ⟨h_lin, h_ah, h_mem, h_lifts⟩ := hf
-    have hM_reg (i j : κ) : (M.transition i j).IsRegularOn (M.opens i) :=
-      h_lin.isRegularOn_transition i j
-    -- At `s' z` the function `φ b i j` is `(f j / f b) ^ m` times a factor that depends only on
-    -- `n • z` modulo the lattice; this factor is invariant under `T`. This gives `key` at the
-    -- points `P z`, hence on `Γ`.
-    let φ (b : κ) (i : ι) (j : κ) : PointFn A'.left :=
-      w ((i', fun _ ↦ b), b', fun _ ↦ i) * ((r j : N.H0 O).val i ^ m).pull π.left
-    simp [IsFrame, IsSection, IsRegularOn, pow, landsIn_iInf] at hw
-    simp only [IsRegularOn] at hr_reg hM_reg
-    simp only [pow, mul_opens, pull_opens, pi_opens, inv_opens, landsIn_inf, landsIn_preimage,
-      assoc, landsIn_iInf, isUnit_iff_ne_zero] at hw_unit
-    simp only [IsHomogeneousCoords, isUnit_iff_ne_zero, ne_eq, Ring.inverse_eq_inv'] at h_lifts
-    push Not at h_zero
-    simp only [assoc, hTπ] at ha
-    simp only [mul_opens, pull_opens, landsIn_inf, landsIn_preimage, assoc, Q] at hb
-    have key : (φ b i b * (M.transition b₁ j ^ m).pull T).pull p _ ζ =
-        (φ b₁ a j).pull (p ≫ T) _ ζ := by
-      -- Both sides are regular on the open `U` of `Γ` and agree at the `P z` in it; `ζ` is in `U`.
-      refine hΓ.pointFn_ext
-        (U := p ⁻¹ᵁ (Q.opens (b, i) ⊓ T ⁻¹ᵁ Q.opens (b₁, a) ⊓ ν ⁻¹ᵁ Q.opens (b', i'))) ?_ ?_ ?_ _ ζ
-        (by simp [Q, hi, ha, hb])
-      · simp +contextual [Q, φ, hw, hr_reg, hM_reg, IsRegularOn]
-      · simp +contextual [Q, φ, hw, hr_reg, hTν, reassoc_of% hTν, IsRegularOn]
-      · simp +contextual [Q, φ, hw_val, hr, ← assoc, hP, hT, ← hν, h.hasFieldCoords .., h_lifts,
-          ← hπ, (h.mem_thetaSpace _).2, (h_mem _).2, h_tors, h_ah.ne_zero,
-          mul_pow, div_pow, field]
-    -- At `ζ` the left side vanishes, and the right side is a unit times a power of `r j`.
-    simpa [φ, hw_unit, h_zero, ha, hb, hi, hm0, hTπ, hTν, reassoc_of% hTν] using key
+      ∃ j : κ, (r j : N.H0 O).val i (.of K) (ζ ≫ p ≫ π.left) ≠ 0 :=
+    exists_section_ne_zero_of_picClass_eq u h hs' hn h_tors_lift hM π hm h_lift hπ hf hν_def h_cls
+      hP hΓ (r := fun j ↦ (r j : N.H0 O)) hr h_orbit i K ζ hi
   -- The `r j` give a map `W` to projective space that pulls the hyperplane class back to `N`.
   obtain ⟨W, hW_cls, hW⟩ :=
     exists_picClass_eq_pull_hyperplane (p ≫ π.left)

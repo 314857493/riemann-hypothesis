@@ -610,6 +610,44 @@ lemma exists_jump_bound : ∃ a : ℕ, ∀ k : ℤ, jump ρ γ k ≠ 0 → -a �
 
 variable [Algebra.IsAlgebraic ℤ_[p] R] [Module ℤ_[p] T] [IsScalarTower ℤ_[p] R T] [Free R T]
 
+omit [Module.Finite R T] [Algebra.IsAlgebraic ℤ_[p] R] [Module ℤ_[p] T]
+  [IsScalarTower ℤ_[p] R T] [Free R T] in
+/-- For a pairing `b : T' ≃ₗ[R] (T →ₗ[R] R)` with `b (σ g x) (ρ g y) = χ(g)^c • b x y`, if `P`
+is a Hodge–Tate frame of weights `k` for `ρ g` in a basis `v` of `T`, then in the dual basis
+`w = v.dualBasis.map b.symm` of `T'`, the rows of `Pᵀ` transform with weights `-c - k i`. -/
+private lemma transpose_mul_toMatrix_dualBasis_of_isHodgeTateFrame [Fintype ι] [DecidableEq ι]
+    [Module R T'] {σ : Representation R Γ T'} (v : Basis ι R T) (b : T' ≃ₗ[R] T →ₗ[R] R)
+    {c : ℤ} {g : Γ} (h_equiv : ∀ (x : T') (y : T), b (σ g x) (ρ g y) = (χ g ^ c).val • b x y)
+    {P : Matrix ι ι ℂ_[p]} {k : ι → ℤ}
+    (hg : IsHodgeTateFrame (((ρ g).toMatrix v v).map γ) P k (toGp g)) (i l : ι) :
+    let w : Basis ι R T' := v.dualBasis.map b.symm
+    (Pᵀ * ((σ g).toMatrix w w).map γ) i l = (χ g ^ (-(-c - k i))).val • toGp g • Pᵀ i l := by
+  intro w
+  -- `M` is the transpose of the matrix of `σ g`, and inverts that of `ρ g` up to `χ(g) ^ c`.
+  set M := toMatrix₂ w v (b.toLinearMap ∘ₗ σ g) with hM
+  have h_transpose : (σ g).toMatrix w w = Mᵀ := by
+    ext m j
+    simp [hM, w, toMatrix_apply]
+  have h_mul : M * (ρ g).toMatrix v v = (χ g ^ c).val • 1 := by
+    ext m j
+    simp [hM, ← toMatrix₂_compl₂, h_equiv, w, Matrix.one_apply, Finsupp.single_apply, eq_comm]
+  -- Apply `M` to the frame relation for the column `i` of `P`.
+  have h_paired : ((cyclotomicGp (toGp g) ^ (-k i) : ℤ_[p]ˣ) : ℤ_[p]) •
+        (M.map γ *ᵥ P.col i) l =
+      (χ g ^ c).val • toGp g • P l i := by
+    rw [← Pi.smul_apply, ← Matrix.mulVec_smul, ← hg i, mulVec_mulVec, ← Matrix.map_mul, h_mul]
+    simp [mulVec_apply_eq_sum, Matrix.one_apply, apply_ite]
+  have h_entry : (Pᵀ * ((σ g).toMatrix w w).map γ) i l = (M.map γ *ᵥ P.col i) l := by
+    rw [h_transpose, transpose_map, ← transpose_mul]
+    rfl
+  calc (Pᵀ * ((σ g).toMatrix w w).map γ) i l
+      = (χ g ^ k i).val • (χ g ^ (-k i)).val • (M.map γ *ᵥ P.col i) l := by
+        simp [h_entry, smul_smul]
+    _ = (χ g ^ k i).val • (χ g ^ c).val • toGp g • P l i :=
+        congrArg ((χ g ^ k i).val • ·) h_paired
+    _ = (χ g ^ (-(-c - k i))).val • toGp g • Pᵀ i l := by
+        simp [smul_smul, sub_eq_add_neg, _root_.zpow_add, mul_comm]
+
 /-- Let R be algebraic over Z_p, `toGp` have open image, and T be finite free and potentially
 crystalline (`hρ`). Let b: T' → Hom_R(T,R) be bijective with b(gx,gy) = χ(g)^c b(x,y). Then the
 jump u of T' at γ has the multiplicity of the jump −u−c of T. This is the rule for Hodge–Tate
@@ -625,32 +663,9 @@ lemma jump_eq_of_pairing [Module R T'] {σ : Representation R Γ T'} (hρ : IsPo
   -- In the basis `w` of `T'` dual to `v`, the rows of `Pᵀ` are forms of weights `-c - k i`.
   have h_rows : ∀ᶠ g : Γ in nearOne Γ, ∀ i l : Free.ChooseBasisIndex R T,
       (P.valᵀ * ((σ g).toMatrix w w).map γ) i l =
-        (χ g ^ (-(-c - k i))).val • toGp g • P.valᵀ i l := by
-    filter_upwards [h_frame] with g hg i l
-    -- `M` is the transpose of the matrix of `σ g`, and inverts that of `ρ g` up to `χ(g) ^ c`.
-    set M := toMatrix₂ w v (b.toLinearMap ∘ₗ σ g) with hM
-    have h_transpose : (σ g).toMatrix w w = Mᵀ := by
-      ext m j
-      simp [hM, w, toMatrix_apply]
-    have h_mul : M * (ρ g).toMatrix v v = (χ g ^ c).val • 1 := by
-      ext m j
-      simp [hM, ← toMatrix₂_compl₂, h_equiv, w, Matrix.one_apply, Finsupp.single_apply, eq_comm]
-    -- Apply `M` to the frame relation for the column `i` of `P`.
-    have h_paired : ((cyclotomicGp (toGp g) ^ (-k i) : ℤ_[p]ˣ) : ℤ_[p]) •
-          (M.map γ *ᵥ P.val.col i) l =
-        (χ g ^ c).val • toGp g • P.val l i := by
-      rw [← Pi.smul_apply, ← Matrix.mulVec_smul, ← hg i, mulVec_mulVec, ← Matrix.map_mul, h_mul]
-      simp [mulVec_apply_eq_sum, Matrix.one_apply, apply_ite]
-    have h_entry : (P.valᵀ * ((σ g).toMatrix w w).map γ) i l = (M.map γ *ᵥ P.val.col i) l := by
-      rw [h_transpose, transpose_map, ← transpose_mul]
-      rfl
-    calc (P.valᵀ * ((σ g).toMatrix w w).map γ) i l
-        = (χ g ^ k i).val • (χ g ^ (-k i)).val • (M.map γ *ᵥ P.val.col i) l := by
-          simp [h_entry, smul_smul]
-      _ = (χ g ^ k i).val • (χ g ^ c).val • toGp g • P.val l i :=
-          congrArg ((χ g ^ k i).val • ·) h_paired
-      _ = (χ g ^ (-(-c - k i))).val • toGp g • P.valᵀ i l := by
-          simp [smul_smul, sub_eq_add_neg, _root_.zpow_add, mul_comm]
+        (χ g ^ (-(-c - k i))).val • toGp g • P.valᵀ i l :=
+    h_frame.mono fun g hg i l ↦
+      transpose_mul_toMatrix_dualBasis_of_isHodgeTateFrame v b (h_equiv g) hg i l
   have h_dual : HasJumps σ γ (univ.val.map fun i ↦ -c - k i) :=
     (hasJumps_of_rows w (unitOfInvertible P.valᵀ) _ h_rows).left
   -- Count the `i` with `u = -c - k i`, that is `-u - c = k i`.

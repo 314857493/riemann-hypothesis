@@ -1244,6 +1244,23 @@ private lemma bijective_pullₗ_toCrysBaseChange [IsDomain S] [IsDiscreteValuati
       (Bmax ⊗[Amax] H N (moduleCoeff (asModules (crysBaseChange ⋙ ι _))) m) := h_fin m
   exact hs_rank.ge.trans_lt (linearIndependent_one_tmul (S := Bmax) h_indep).lt_aleph0_of_finite
 
+/-- For a charting subfunctor `V` and an isomorphism `i` identifying the two divided-power
+reductions, the comparison map induced by the counit of `crysBaseChangeAdj` is bijective on
+cohomology with `B_max`-coefficients. -/
+private lemma coeffCompBijective_counitCoeff_toCrysPoints [Module.Flat S Amax]
+    (hi_iso : IsIso i) (hV : IsCharting V) :
+    CoeffCompBijective (counitCoeff crysBaseChangeAdj crysThickening (ι _))
+      (freeAbMap (toCrysPoints V i)) (tensorWith Bmax Bmax) := by
+  have h_toCrysPoints : 𝟙 _ ≫ toCrysPoints V i =
+      whiskerRight testToPdReduction _ ≫ crysThickening.whiskerLeft (whiskerRight i _) := by
+    rw [Category.id_comp, toCrysPoints, whiskerRight_comp]
+    rfl
+  refine coeffCompBijective_counitCoeff crysBaseChangeAdj crysThickening (ι _)
+    (tensorWith Bmax Bmax) _
+    (((Comparison.restrict ..).isBijective_congr h_toCrysPoints (.of_isIso _) (.of_isIso _)).2 ?_)
+  exact hV.2 _ ((isClosedClass (.restrict ..) testToPdReduction).comap (restrictAlong _))
+    fun b ↦ hasCrysComparison_chart _ b.etale
+
 /-- Let S be a p-torsion-free p-complete discrete valuation ring with uniformiser p, and 𝔡(D) the
 ideal of x with n! ∣ xⁿ for all n. On p-torsion-free p-complete A_max-algebras D, let `i` be an
 isomorphism of R-algebras from D/𝔡(D), reduced along O_C → A_max/𝔡(A_max), to D viewed over S and
@@ -1277,20 +1294,12 @@ lemma span_range_crysComparison_pull_eq_top (hi_iso : IsIso i) [IsDomain S]
   let adj : L ⊣ CrysTest.restrictScalars S := crysBaseChangeAdj
   -- Flat base change and the crystalline comparison hold on charts, hence on `V`.
   have hN : HasFlatBaseChange N := hasFlatBaseChange_freeAb_pdReduction_of_isCharting V hV
-  obtain ⟨-, h_charts⟩ := hV
   -- The comparison: `H^n(N, Bmax ⊗ L D)` is the period cohomology of `V` on `p`-adic tests.
   -- By `adj` one may pass from `S`-algebras to `Amax`-algebras, where it holds on charts.
   have h_cmp :
       CoeffCompBijective (counitCoeff adj crysThickening (ι _)) (freeAbMap (toCrysPoints V i))
-        (tensorWith Bmax Bmax) := by
-    have h_toCrysPoints : 𝟙 _ ≫ toCrysPoints V i =
-        whiskerRight testToPdReduction _ ≫ crysThickening.whiskerLeft (whiskerRight i _) := by
-      rw [Category.id_comp, toCrysPoints, whiskerRight_comp]
-      rfl
-    refine coeffCompBijective_counitCoeff adj crysThickening (ι _) (tensorWith Bmax Bmax) _
-      (((Comparison.restrict ..).isBijective_congr h_toCrysPoints (.of_isIso _) (.of_isIso _)).2 ?_)
-    exact h_charts _ ((isClosedClass (.restrict ..) testToPdReduction).comap (restrictAlong _))
-      fun b ↦ hasCrysComparison_chart _ b.etale
+        (tensorWith Bmax Bmax) :=
+    coeffCompBijective_counitCoeff_toCrysPoints V i hi_iso hV
   -- `θ n` goes from `Bmax ⊗ H'`, where `H'` has the completed coefficients `L D`, to the period
   -- cohomology: flat base change, then the comparison.
   let θ (n : ℕ) :

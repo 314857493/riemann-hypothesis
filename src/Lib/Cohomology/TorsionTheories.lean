@@ -252,6 +252,37 @@ variable {C C' : Type 1} [Category C] [Category C']
 
 /-! ### A sieve cut out by a map to an acyclic object -/
 
+/-- For a full and faithful functor `φ : C' ⥤ C`, `q : φ A ⟶ b`, and a sieve `R` on `A`
+containing every morphism whose image under `φ` factors through `q`, the natural transformation
+`φ ⋙ reprBy b ⟶ R.toFunctor` sending `g : b ⟶ φ d` to `φ.preimage (q ≫ g)`. -/
+private noncomputable abbrev quotientSieveHom {A : C'} {R : Subfunctor (reprBy A)} [φ.Full]
+    [φ.Faithful] {b : C} (q : φ A ⟶ b)
+    (h_mem : ∀ {d : C'} (f : A ⟶ d) (g : b ⟶ φ.obj d), q ≫ g = φ.map f → ⟨f⟩ ∈ R d) :
+    φ ⋙ reprBy b ⟶ R.toFunctor where
+  app d := ↾fun g ↦ ⟨_, h_mem _ g.down (φ.map_preimage _).symm⟩
+  naturality d d' f := by
+    ext x
+    apply Subtype.ext
+    apply ULift.down_injective
+    change φ.preimage (q ≫ (x.down ≫ φ.map f)) =
+      φ.preimage (q ≫ x.down) ≫ f
+    rw [← Category.assoc, Functor.preimage_comp, Functor.preimage_map]
+
+/-- When every morphism in `R` factors uniquely through `q` after applying `φ`, `quotientSieveHom`
+induces a cohomology equivalence `freeAb.map (quotientSieveHom φ q h_mem)` for `φ ⋙ F`. -/
+private lemma isCohomEquiv_quotientSieveHom {A : C'} {R : Subfunctor (reprBy A)} [φ.Full]
+    [φ.Faithful] {b : C} (q : φ A ⟶ b)
+    (h_factor : ∀ {d : C'} (f : A ⟶ d), ⟨f⟩ ∈ R d → ∃! g : b ⟶ φ.obj d, q ≫ g = φ.map f)
+    (h_mem : ∀ {d : C'} (f : A ⟶ d) (g : b ⟶ φ.obj d), q ≫ g = φ.map f → ⟨f⟩ ∈ R d) :
+    IsCohomEquiv (φ ⋙ F) (freeAb.map (quotientSieveHom φ q h_mem)) :=
+  -- `quotientSieveHom` sends `g : b ⟶ φ.obj d` to `f` exactly when `q ≫ g = φ.map f`
+  .of_bijective fun d ↦ (bijective_iff_existsUnique _).mpr fun f ↦
+    (Equiv.ulift.existsUnique_congr fun g ↦ by
+      refine ⟨fun h ↦ ?_, fun h ↦ Subtype.ext (congrArg ULift.up ?_)⟩
+      · subst h
+        exact (φ.map_preimage _).symm
+      · exact (congrArg φ.preimage h).trans (φ.preimage_map _)).mpr (h_factor _ f.property)
+
 /-- Let `φ : C' ⥤ C` be full and faithful, `q : φ A ⟶ b`, and `R` a sieve on `A` such that a map `f`
 out of `A` lies in `R` exactly when `φ f` factors through `q`, and then it factors uniquely. Let `b`
 be acyclic for `F` along `φ` (`New.Variety.IsAcyclicAt`: with coefficients `φ ⋙ F`, `Hom (b, φ –)`
@@ -271,23 +302,9 @@ lemma surjective_restrict_of_quotient_sieve {A : C'} {R : Subfunctor (reprBy A)}
         ∀ n : ℕ, Subsingleton (H (freeAb (φ ⋙ reprBy b)) (φ ⋙ F) (n + 1)) :=
     isBijective_reprBy_iff.mp h_acyclic
   -- composing with `q` identifies the maps out of `b` with the sieve `R`
-  let v : φ ⋙ reprBy b ⟶ R.toFunctor :=
-    { app d := ↾fun g ↦ ⟨_, h_mem _ g.down (φ.map_preimage _).symm⟩
-      naturality d d' f := by
-        ext x
-        apply Subtype.ext
-        apply ULift.down_injective
-        change φ.preimage (q ≫ (x.down ≫ φ.map f)) =
-          φ.preimage (q ≫ x.down) ≫ f
-        rw [← Category.assoc, Functor.preimage_comp, Functor.preimage_map] }
-  have hv_equiv : IsCohomEquiv (φ ⋙ F) (freeAb.map v) := by
-    -- `v` sends `g : b ⟶ φ.obj d` to `f` exactly when `q ≫ g = φ.map f`
-    exact .of_bijective fun d ↦ (bijective_iff_existsUnique _).mpr fun f ↦
-      (Equiv.ulift.existsUnique_congr fun g ↦ by
-        refine ⟨fun h ↦ ?_, fun h ↦ Subtype.ext (congrArg ULift.up ?_)⟩
-        · subst h
-          exact (φ.map_preimage _).symm
-        · exact (congrArg φ.preimage h).trans (φ.preimage_map _)).mpr (h_factor _ f.property)
+  let v : φ ⋙ reprBy b ⟶ R.toFunctor := quotientSieveHom φ q h_mem
+  have hv_equiv : IsCohomEquiv (φ ⋙ F) (freeAb.map v) :=
+    isCohomEquiv_quotientSieveHom φ q h_factor h_mem
   -- it suffices to be onto after pulling back along `v`
   refine (Surjective.of_comp_iff' (hv_equiv n) _).mp ?_
   cases n with

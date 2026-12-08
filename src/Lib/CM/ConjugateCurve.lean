@@ -490,6 +490,19 @@ lemma one_lt_norm_quadGen : 1 < ‖quadGen d‖ := by
     norm_num [quadGen, div_pow, Complex.sq_norm, Complex.normSq_apply]
   nlinarith [norm_nonneg (quadGen d)]
 
+omit [PrimeSevenModEight d] in
+/-- If a power series `q ∈ ℂ⟦X⟧` with constant term `1` satisfies `q - 1 = X ^ n * W` (`X ∤ W`)
+and `rescale ω (q - 1) = q ^ N - 1`, then comparing coefficients of `X ^ n` gives `ω ^ n = N`. -/
+private lemma pow_eq_of_rescale_sub_one_eq_pow_sub_one {q W : ℂ⟦X⟧} {ω : ℂ} {n N : ℕ}
+    (hq : constantCoeff q = 1) (hW : ¬X ∣ W) (h_fac : q - 1 = X ^ n * W)
+    (h_rescale : rescale ω (q - 1) = q ^ N - 1) : ω ^ n = N := by
+  have h_series : rescale ω (X ^ n * W) = X ^ n * (W * ∑ i ∈ Finset.range N, q ^ i) := by
+    rw [← mul_assoc, ← h_fac, mul_geom_sum, h_rescale]
+  have h_coeff : ω ^ n * constantCoeff W = constantCoeff W * N := by
+    simpa [coeff_X_pow_mul', hq] using
+      (coeff_rescale ..).symm.trans (congrArg (coeff n) h_series)
+  exact mul_right_cancel₀ (mt X_dvd_iff.2 hW) (h_coeff.trans (mul_comm _ _))
+
 namespace CMLattice
 
 /-- Let `d` be a prime `≡ 7 (mod 8)` and `σ` an automorphism of `ℂ` over `ℚ(√-d)`. Let `C`, `D` be
@@ -516,15 +529,9 @@ lemma thetaQuotient_eq_one (hD : D.a₁ = σ C.a₁) : thetaQuotient C σ D = 1 
       simpa [hω_mem] using ⟨D.mul_mem_of_quadInt hω_mem, by simp [← h_norm]⟩
     simpa [hω_mem] using rescale_thetaQuotient_of_conj_isogeny σ hD hD hN hω_ne h_isog
   -- The coefficients of `X ^ n` are `ω ^ n * W 0` and `W 0 * N`, as `q` has constant term 1.
-  have h_pow : ω ^ n = ω * star ω := by
-    have h_series : rescale ω (X ^ n * W) =
-        X ^ n * (W * ∑ i ∈ Finset.range N, thetaQuotient C σ D ^ i) := by
-      rw [← mul_assoc, ← h_fac, mul_geom_sum, h_rescale]
-    have h_coeff : ω ^ n * constantCoeff W = constantCoeff W * N := by
-      simpa [coeff_X_pow_mul', thetaQuotient] using
-        (coeff_rescale ..).symm.trans (congrArg (coeff n) h_series)
-    rw [h_norm]
-    exact mul_right_cancel₀ (mt X_dvd_iff.2 hW) (h_coeff.trans (mul_comm _ _))
+  have h_pow : ω ^ n = ω * star ω :=
+    (pow_eq_of_rescale_sub_one_eq_pow_sub_one (by simp [thetaQuotient]) hW h_fac h_rescale).trans
+      h_norm.symm
   obtain rfl : n = 2 := by
     have h_moduli : ‖ω‖ ^ n = ‖ω‖ ^ 2 := by rw [← norm_pow, h_pow, norm_mul, norm_star, sq]
     exact pow_right_injective₀ (by positivity) hω_norm.ne' h_moduli

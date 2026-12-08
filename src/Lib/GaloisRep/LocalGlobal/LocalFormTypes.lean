@@ -142,6 +142,8 @@ variable (V κ) in
 lemma Space.isUnitary_formTranslation : IsUnitary (V.formTranslation κ) (V.invariantForm κ) :=
   (V.exists_isUnitary_formTranslation κ).choose_spec
 
+/-- Unitarity of the local representation `localFormRep V κ hw` for `V.invariantForm κ`,
+used in `IwahoriCompatibility.lean`, `LabelCompatibility.lean`, and `HeckeStrings.lean`. -/
 lemma isUnitary_localFormRep : IsUnitary (localFormRep V κ hw).ρ (V.invariantForm κ) := by
   obtain ⟨h_pos, h_inv⟩ := V.isUnitary_formTranslation κ
   exact ⟨h_pos, fun a ↦ h_inv (embedAtSplit hw a)⟩

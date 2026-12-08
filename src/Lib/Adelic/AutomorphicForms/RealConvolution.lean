@@ -623,7 +623,8 @@ theorem New.Space.exists_form_eq_tsum_of_fixesLeft (he : IsIdempotentKernel e)
   have h_termwise (g : G E s) : ∑' i, realConv e (W i) g = realConv e (fun x ↦ ∑' i, W i x) g :=
     tsum_realConv_eq he.integrable he.continuous.measurable hW_meas hM h_le g
   simp only [h_termwise]
-  exact exists_form_eq_realConv K ⟨by fun_prop, M.toReal, h_bounded⟩ h_invariant h_level he
+  exact exists_form_eq_realConv K
+    ⟨(Measurable.tsum hW_meas).stronglyMeasurable, M.toReal, h_bounded⟩ h_invariant h_level he
 
 /-- **Poincaré series.** Let the sum of countably many measurable `W i`, with `∑ i, ‖W i‖` bounded,
 be the sum over `V.Γ` of the left translates of one function `c` that is right invariant under the

@@ -568,6 +568,20 @@ lemma mul_sum_deductionTerm_le [Fact p.Prime] [Fact d.Prime] (marked : Finset Φ
 noncomputable abbrev divisibilityLoss (p f N B : ℕ) : ℝ :=
   f * N ^ 3 * (1 + Real.logb p (max B 1 : ℕ))
 
+/-- The divisibility bound for a set `ev` of places and `f` infinite places: the predicted
+divisibility of the diagrams `κ` without their columns of height one at the places of `ev`, plus
+`γ_p = gammaPrime d p` for each removed box, less `divisibilityLoss p f N B`. Here `B` is the number
+of boxes of `κ` in columns of height below `N`, before the removal. -/
+noncomputable abbrev erasedDivisibilityBound [Fact d.Prime] (ev : Finset Φ) (f : ℕ) : ℝ :=
+  predictedDivisibility d p pr (eraseHeightOne κ ev) N +
+    gammaPrime d p * (boxes κ N - boxes (eraseHeightOne κ ev) N) -
+    divisibilityLoss p f N (boxes κ N)
+
+@[simp] lemma erasedDivisibilityBound_empty [Fact d.Prime] (f : ℕ) :
+    erasedDivisibilityBound d p pr κ N ∅ f =
+      predictedDivisibility d p pr κ N - divisibilityLoss p f N (boxes κ N) := by
+  simp [erasedDivisibilityBound, eraseHeightOne_empty]
+
 end Predicted
 
 namespace Parameters
@@ -677,13 +691,11 @@ theorem norm_jet_minorProd_le_of_charges (marked : Finset (P.Φ s)) (w : P.Φ s 
         w τ 1 b ≠ 0 ∨ w (P.partner s p e τ) h b ≠ 0)
     (i' : WeylIndex n' κ) (y : P.Φ s → n → ℕ → valRingCp p) :
     let N : ℕ := card n'
-    let B : ℕ := boxes κ N
     ‖jetPairing (minorProd i' fun (τ : P.Φ s) (a : n) (k : ℕ) ↦ (y τ a k : ℂ_[p])) F‖ ≤
       p ^ (fillingCharge w i' -
-        (predictedDivisibility P.d p (P.partner s p) (eraseHeightOne κ marked) N +
-          gammaPrime P.d p * (B - boxes (eraseHeightOne κ marked) N) -
-          divisibilityLoss p (card (P.Φ s)) N B) : ℝ) := by
-  intro N B
+        erasedDivisibilityBound P.d p (P.partner s p) κ N marked (card (P.Φ s)) : ℝ) := by
+  intro N
+  set B : ℕ := boxes κ N
   -- Heights that do not occur may carry any charge.
   let w' (τ : P.Φ s) (h : ℕ) (b : n') : ℕ := if κ τ h = 0 then 1 else w τ h b
   have hw' (e : ℕ) (he : e ∈ partnerExponents P.d p) :
@@ -720,7 +732,7 @@ theorem norm_jet_minorProd_le_of_hasNormalForm (i' : WeylIndex n' κ)
       p ^ (-(predictedDivisibility P.d p (P.partner s p) κ N -
         divisibilityLoss p (card (P.Φ s)) N (boxes κ N)) : ℝ) := by
   -- With no marked places and all charges equal to one, no column is removed.
-  simpa [eraseHeightOne_empty, fillingCharge_zero] using
+  simpa [erasedDivisibilityBound_empty, fillingCharge_zero] using
     P.norm_jet_minorProd_le_of_charges s hp hϖ hF ∅ 0 (by simp) i' y
 
 end Parameters

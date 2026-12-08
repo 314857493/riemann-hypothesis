@@ -4,6 +4,7 @@ import Mathlib.CategoryTheory.Shift.Basic
 import Mathlib.RingTheory.PicardGroup
 public import Lib.General.LinearAlgebra.PartnerAlgebra
 public import New.Spanning.RemainingTerms.Data
+import New.Spanning.Unfolding.CutoffIntegral
 import Lib.Adelic.Reduction.DefiniteClassSums
 import New.Spanning.RemainingTerms.FramesOverLattice
 import New.Spanning.Unfolding.Climbing
@@ -251,10 +252,8 @@ lemma tsum_discriminant_inv_le_of_out_eq [HasEnoughRootsOfUnity E 5040] {c : S.C
   let P : (𝔰.κ → 𝔸f E) →ₗ[Ô E] 𝔰.κ → 𝔸f E := (finAdeleMatrix H).mulVecLin.restrictScalars (Ô E)
   have hH : Hᴴ * H = 1 := by simpa [H,
     star_eq_conjTranspose] using mem_unitaryGroupOf_iff.1 η⁻¹.property
-  have h_inv : finAdeleMatrix Hᴴ * finAdeleMatrix H = 1 := by
-    simpa only [Matrix.map_mul, Matrix.map_one, map_zero, map_one] using congrArg finAdeleMatrix hH
   have hP : Function.Injective P :=
-    HasLeftInv.injective_mulVec (X := finAdeleMatrix H) ⟨_, h_inv⟩
+    Matrix.mulVec_injective_of_isUnit ((η⁻¹ : GL 𝔰.κ E).isUnit.map (algebraMap E (𝔸f E)).mapMatrix)
   have h_map (L : S.BoundedDiscSublattice r (S.classLatticeX₀ c)) :
       (IsLatticeOfRank r (L.val.map P) ∧ L.val.map P ≤ unimodularLattice u ∧
         discriminant r (L.val.map P) ≤ S.discriminantBound) ∧
@@ -296,14 +295,6 @@ lemma exists_mk_out_eq_embFin_mul [S.IsAdmissible] (u : Gf E 𝔰.κ) (φ : S.La
   exact (QuotientGroup.mk_mul_of_mem φ.out hg_stab).trans φ.out_eq
 
 /-! ### Forms and sublattices -/
-
-/-- The generalised index of `S.piN` is `N ^ f`, where `N = π π̄` and `f` is the number of
-infinite places of `E`. -/
-lemma genIndex_piN_eq_pow [HasEnoughRootsOfUnity E 5040] (S : Filling E 𝔰) :
-    genIndex S.piN.val = S.N ^ numInfPlaces E := by
-  have h_sq : genIndex S.piN.val ^ 2 = (S.N ^ numInfPlaces E) ^ 2 := by
-    rw [← genIndex_natCast, ← S.piN_mul_star, map_mul, genIndex_star, sq]
-  exact (pow_left_inj₀ (genIndex_pos _).le (by positivity) two_ne_zero).1 h_sq
 
 /-- A vector lies in `d Ô ^ ι` if and only if its multiple by `d⁻¹` is integral. -/
 lemma mem_smul_intVectors_iff {ι : Type} {d : (𝔸f E)ˣ} {v : ι → 𝔸f E} :
@@ -381,7 +372,7 @@ lemma encard_le_of_vecMul_mem_smul {α π : Type} [Fintype π] {r l : ℕ} {B : 
   have h_class (C : Set α) (hC : C ⊆ B)
       (h_rows : ∀ a ∈ C, ∀ b ∈ C, W a - W b ∈ colLattice (Ô E) A.valᵀ) :
       C.encard ≤ ENNReal.ofReal (genIndex d.val ^ l) := by
-    refine (encard_le_of_colouring (fun a (_ : Unit) ↦ rest a) (submoduleIndex_smul_ne_zero hd)
+    refine (encard_le_of_coloring (fun a (_ : Unit) ↦ rest a) (submoduleIndex_smul_ne_zero hd)
       (fun a ha _ ↦ h_rest_int a (hC ha)) (x := 1) fun D hD _ _ h_rest ↦ ?_).trans_eq ?_
     · have h_single : D.encard ≤ 1 := Set.encard_le_one_iff.2 fun a b ha hb ↦
         h_unique a (hC (hD ha)) b (hC (hD hb)) (h_rows a (hD ha) b (hD hb)) (h_rest a ha b hb ())
@@ -389,7 +380,7 @@ lemma encard_le_of_vecMul_mem_smul {α π : Type} [Fintype π] {r l : ℕ} {B : 
     · rw [submoduleIndex_smul_intVectors hd, card_unit, pow_one, mul_one, Fintype.card_fin]
   have h_finite : submoduleIndex (colLattice (Ô E) A.valᵀ) (intVectors (Ô E) (Fin r)) ≠ 0 :=
     mod_cast h_index.trans_ne hA_pos.ne'
-  refine (encard_le_of_colouring (fun a (_ : Unit) ↦ W a) h_finite (fun a ha _ ↦ hW_int a ha)
+  refine (encard_le_of_coloring (fun a (_ : Unit) ↦ W a) h_finite (fun a ha _ ↦ hW_int a ha)
     fun C hC _ _ h_rows ↦ h_class C hC fun a ha b hb ↦ h_rows a ha b hb ()).trans_eq ?_
   rw [h_index, card_unit, pow_one, ofReal_mul hA_pos.le]
 

@@ -532,6 +532,19 @@ lemma big_cell_column_eq {τ y y' : T.G} (hσ : σ ∈ floorGroup 𝔰.ϱ) (hτ 
   simp only [z, Sum.elim_inr, mem_besselU.1 hy' (inl a) (inl b) hba.le,
     Matrix.one_apply_ne (fun he ↦ hba.ne' (Sum.inl.inj he)), mul_zero]
 
+/-- A unipotent element `y ∈ 𝖴` whose columns at every `e*_b` (`b < ϱ`) equal the corresponding
+standard basis vectors is `1`. -/
+private lemma eq_one_of_mem_besselU_of_col_eStar {y : T.G} (hy : y ∈ T.besselU)
+    (h_col : ∀ (b : Fin 𝔰.ϱ) (i : 𝔰.BesselIndex),
+      y.val i (eStar b) = if i = eStar b then 1 else 0) : y = 1 := by
+  -- Multiplication by these columns of the identity selects the columns at `eStar`.
+  refine eq_one_of_mem_besselU_of_fix (B := (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A).submatrix
+    (Equiv.refl _) eStar) hy ?_ ?_
+  · rw [mul_submatrix_one]
+    exact Matrix.ext fun i b ↦ (h_col b i).trans Matrix.one_apply.symm
+  · ext a b
+    simp [Matrix.toRows₂, Matrix.submatrix, Matrix.one_apply, eStar]
+
 /-- The factors of the normal form on the big cell are unique: if `u⁻¹ w_p σ u' = v⁻¹ w_q τ v'` with
 `u`, `u'`, `v`, `v'` in the unipotent group `𝖴` and `σ`, `τ` fixing all hyperbolic pairs (`w_p`
 exchanges `e_a` and `e*_a` up to the scalars `p a`), then `p` and `q` agree below `ϱ`, `σ = τ`,
@@ -550,20 +563,8 @@ theorem big_cell_factors_unique {τ : T.G} (hσ : σ ∈ floorGroup 𝔰.ϱ) (h�
   have h_col (b : Fin 𝔰.ϱ) :
       (∀ i : 𝔰.BesselIndex, y.val i (eStar b) = if i = eStar b then 1 else 0) ∧ p b = q b :=
     big_cell_column_eq hσ hτ hu hu' h_eq b
-  -- `y` fixes every `e*_b`, the columns of `B`, so `y = 1`
-  let B : Matrix 𝔰.BesselIndex (Fin 𝔰.ϱ) A := fromRows 0 (fromRows 0 1)
-  have h_fix : (y : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) * B = B := by
-    refine Matrix.ext fun i b ↦ ?_
-    rw [Matrix.mul_apply, Fintype.sum_sum_type, Fintype.sum_sum_type]
-    simp only [B, fromRows_apply_inl, fromRows_apply_inr, Matrix.zero_apply, Matrix.one_apply,
-      mul_zero, Finset.sum_const_zero, zero_add, mul_ite, mul_one, Finset.sum_ite_eq',
-      Finset.mem_univ, ↓reduceIte]
-    change y.val i (eStar b) = _
-    rw [(h_col b).1 i]
-    rcases i with a | m | a <;>
-      simp only [fromRows_apply_inl, fromRows_apply_inr, Matrix.zero_apply, Matrix.one_apply,
-        eStar, reduceCtorEq, Sum.inr.injEq, ↓reduceIte]
-  obtain rfl : y = 1 := eq_one_of_mem_besselU_of_fix hu h_fix rfl
+  -- `y` fixes every `e*_b`, so `y = 1`
+  obtain rfl : y = 1 := eq_one_of_mem_besselU_of_col_eStar hu fun b ↦ (h_col b).1
   -- then `w_p = w_q`, and `y' = σ⁻¹ τ` is unipotent and fixes the hyperbolic planes, so `y' = 1`
   have h_weyl : (weylElem 𝔰.ϱ p : T.G) = weylElem 𝔰.ϱ q :=
     weylElem_eq_of_agree fun a ha ↦ (h_col ⟨a, ha⟩).2

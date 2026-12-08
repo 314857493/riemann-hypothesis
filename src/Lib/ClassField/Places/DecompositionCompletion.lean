@@ -386,6 +386,24 @@ lemma exists_comap_intQpBar_eq (h_val_lt_one : A p < 1) :
   exact ⟨ι.comp (toRingHom Gal(Ω/ℚ) Ω g⁻¹),
     (ValuationSubring.pointwise_smul_eq_comap g _).symm.trans hg⟩
 
+/-- For a continuous embedding `algebraMap (LocField v) (PadicAlgCl p)`, its image is a closed
+subfield of `ℚ̄_p`, hence contains `ℚ_p` and forms an `IntermediateField ℚ_[p] (PadicAlgCl p)`. -/
+private noncomputable def locFieldIntermediateField
+    (h_cont : Continuous (algebraMap (LocField v) (PadicAlgCl p))) :
+    IntermediateField ℚ_[p] (PadicAlgCl p) :=
+  -- The image of `LocField v` is a line over `LocField v`, so it is closed; a closed subfield
+  -- contains `ℚ_p` (`padic_mem_topologicalClosure`).
+  have : ContinuousSMul (LocField v) (PadicAlgCl p) :=
+    continuousSMul_of_algebraMap _ _ h_cont
+  have h_image_closed :
+      IsClosed (SetLike.coe (Algebra.linearMap (LocField v) (PadicAlgCl p)).range) :=
+    Submodule.isClosed_of_finiteDimensional _
+  have h_padic_mem (x : ℚ_[p]) :
+      algebraMap ℚ_[p] (PadicAlgCl p) x ∈ (algebraMap (LocField v) (PadicAlgCl p)).fieldRange :=
+    h_image_closed.closure_subset
+      (padic_mem_topologicalClosure (algebraMap (LocField v) (PadicAlgCl p)).fieldRange x)
+  (algebraMap (LocField v) (PadicAlgCl p)).fieldRange.toIntermediateField h_padic_mem
+
 /-- Let `Ω` be `New.Ω`, the algebraic closure of `ℚ`, let `Γ` be the Galois group of `Ω` over the
 number field `K`, and let `A` be a place of `Ω`. Suppose the completion `LocField v` embeds
 continuously in `ℚ̄_p` (the algebra instance `a`), and the integers of `ℚ̄_p` pull back to
@@ -397,22 +415,10 @@ lemma nonempty_isCompletionEmb_of_isPadicAt (h_at : IsPadicAt v p A j) :
   -- The decomposition group acts through the open embedding `J` into the Galois group of `ℚ_p`. Its
   -- fixed field is local (`Period.isLocalGalois_of_isOpenEmbedding`); it remains to identify it
   -- with `LocField v`.
-  have h_smul_cont : ContinuousSMul (LocField v) (PadicAlgCl p) :=
-    continuousSMul_of_algebraMap _ _ h_at.continuous
   obtain ⟨J, ⟨-, hJ_equivariant : ∀ (g : decompGroup Γ A) (x : Ω), J g (j x) = j ((g : Γ) • x)⟩,
       hJ_open, hJ_range⟩ := exists_inducesPlace K Γ h_at.comap_eq
   let action : MulSemiringAction (decompGroup Γ A) (PadicAlgCl p) := compHom (PadicAlgCl p) J
-  -- The image `C` of `LocField v` is a line over `LocField v`, so it is closed; a closed subfield
-  -- contains `ℚ_p` (`padic_mem_topologicalClosure`).
-  have h_image_closed :
-      IsClosed (SetLike.coe (Algebra.linearMap (LocField v) (PadicAlgCl p)).range) :=
-    Submodule.isClosed_of_finiteDimensional _
-  have h_padic_mem (x : ℚ_[p]) :
-      algebraMap ℚ_[p] (PadicAlgCl p) x ∈ (algebraMap (LocField v) (PadicAlgCl p)).fieldRange :=
-    h_image_closed.closure_subset
-      (padic_mem_topologicalClosure (algebraMap (LocField v) (PadicAlgCl p)).fieldRange x)
-  let C : IntermediateField ℚ_[p] (PadicAlgCl p) :=
-    (algebraMap (LocField v) (PadicAlgCl p)).fieldRange.toIntermediateField h_padic_mem
+  let C : IntermediateField ℚ_[p] (PadicAlgCl p) := locFieldIntermediateField h_at.continuous
   -- `PadicAlgCl p` is Galois over `ℚ_p`, so over the intermediate field `C`, a copy of
   -- `LocField v`.
   have h_galois : IsGalois (LocField v) (PadicAlgCl p) :=

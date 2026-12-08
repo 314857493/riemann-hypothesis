@@ -486,16 +486,11 @@ lemma sum_phiInvToBdR_coord₀_mul_sub_mem_of_mem_valueField {ι : Type*} [Finty
   simpa [coeff, value, sub_eq_neg_add] using
     sum_phiInvToBdR_map_mul_mem_of_mem_valueField k.coord₀ value coeff h_value h_sum
 
-/-- Let `g` and `t 0, …, t (m - 1)` be elements of the Galois monoid of the chart, that is, elements
-(0, γ) of ℤ × Γ with γ in the subgroup Γ', each acting through γ. Let `x` be an element of `𝒦_a`
-(the subfield of `B_dR` generated over the fixed field of Γ' by `S_B` and φ^{-a} S) that lies in
-Fil⁰ = B_dR^+. Suppose that for every `s` in `S`, `φ^a E` divides `g (∑ l, t l s) - ∑ l, t l s` in
-A_inf; then `g (∑ l, t l x) - ∑ l, t l x` lies in Fil¹ = t B_dR^+. -/
-lemma smul_sub_mem_hodgeFil_of_valueField {m : ℕ} (t : Fin m → k.galMonoid)
-    (hx : x ∈ valueField a) (hx_int : x ∈ hodgeFil 0)
-    (hg : ∀ s : k.S,
-      (k.frobE a : Ainf) ∣ g • ∑ l : Fin m, t l • (s : Ainf) - ∑ l : Fin m, t l • (s : Ainf)) :
-    g • ∑ l : Fin m, t l • x - ∑ l : Fin m, t l • x ∈ hodgeFil 1 := by
+/-- Any `x ∈ valueField a` lying in `Fil⁰ = B_dR^+` admits `e : ℕ` and `s : k.S` such that
+`p ^ e • x - φ^{-a} s ∈ Fil¹ = t B_dR^+`. -/
+private lemma exists_pow_smul_sub_phiInvToBdR_mem_hodgeFil {x : BdR} (hx : x ∈ valueField a)
+    (hx_int : x ∈ hodgeFil 0) :
+    ∃ (e : ℕ) (s : k.S), p ^ e • x - phiInvToBdR a s ∈ hodgeFil 1 := by
   -- By density, `p ^ e * x ≡ r` modulo `hodgeFil 1` for some `e` and some `r` in `Ainf`.
   obtain ⟨y, hy⟩ : ∃ y : BdRPlus, algebraMap BdRPlus BdR y = x := by
     simpa using mem_hodgeFil.mp hx_int
@@ -509,10 +504,22 @@ lemma smul_sub_mem_hodgeFil_of_valueField {m : ℕ} (t : Fin m → k.galMonoid)
       hodgeFil 1 := by
     simpa [phiInvToBdR, ← hy, sub_eq_add_neg, IsScalarTower.algebraMap_apply Ainf BdRPlus BdR] using
       algebraMap_mem_hodgeFil_iff_xi_pow_dvd.mpr hr
-  have approx : p ^ e • x - phiInvToBdR a s ∈ hodgeFil 1 := by
-    simpa [← sub_eq_add_neg] using sum_phiInvToBdR_map_mul_mem_of_mem_valueField k.coord₀
-      ![p ^ e • x, -1]
-      ![1, φ ^ a • r] (Fin.forall_fin_two.mpr ⟨nsmul_mem hx (p ^ e), neg_mem (one_mem _)⟩) h_rel
+  refine ⟨e, s, ?_⟩
+  simpa [← sub_eq_add_neg] using sum_phiInvToBdR_map_mul_mem_of_mem_valueField k.coord₀
+    ![p ^ e • x, -1]
+    ![1, φ ^ a • r] (Fin.forall_fin_two.mpr ⟨nsmul_mem hx (p ^ e), neg_mem (one_mem _)⟩) h_rel
+
+/-- Let `g` and `t 0, …, t (m - 1)` be elements of the Galois monoid of the chart, that is, elements
+(0, γ) of ℤ × Γ with γ in the subgroup Γ', each acting through γ. Let `x` be an element of `𝒦_a`
+(the subfield of `B_dR` generated over the fixed field of Γ' by `S_B` and φ^{-a} S) that lies in
+Fil⁰ = B_dR^+. Suppose that for every `s` in `S`, `φ^a E` divides `g (∑ l, t l s) - ∑ l, t l s` in
+A_inf; then `g (∑ l, t l x) - ∑ l, t l x` lies in Fil¹ = t B_dR^+. -/
+lemma smul_sub_mem_hodgeFil_of_valueField {m : ℕ} (t : Fin m → k.galMonoid)
+    (hx : x ∈ valueField a) (hx_int : x ∈ hodgeFil 0)
+    (hg : ∀ s : k.S,
+      (k.frobE a : Ainf) ∣ g • ∑ l : Fin m, t l • (s : Ainf) - ∑ l : Fin m, t l • (s : Ainf)) :
+    g • ∑ l : Fin m, t l • x - ∑ l : Fin m, t l • x ∈ hodgeFil 1 := by
+  obtain ⟨e, s, approx⟩ := exists_pow_smul_sub_phiInvToBdR_mem_hodgeFil hx hx_int
   -- By `hg` the claim holds for `φ^{-a} s`, hence for `p ^ e • x`; `p` is prime to `k.frobE a`.
   refine (mul_mem_hodgeFil_iff_of_not_frobE_dvd (not_frobE_dvd_p a) e).mp ?_
   have h_fix_s :

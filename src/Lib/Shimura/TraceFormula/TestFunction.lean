@@ -385,6 +385,44 @@ private lemma asAlgebraHom_mem_levelSpace_of_mem_levelSpace
     π.asAlgebraHom f.val x ∈ levelSpace π (levelGU (Fin a) 𝔑) :=
   f.property.2 hx
 
+/-- For a test vector `φ` of level `𝔑`, every `g` whose image under `conjAtSplit w₀` lies in
+`levelGU (Fin a) 𝔑` belongs to `J` and satisfies `χ ⟨g, _⟩ = 1`. -/
+private lemma IsTestVector.apply_eq_one_of_mem_levelGU {w₀ w₁ : SplitFinPlace E}
+    {J : Subgroup (GL (Fin a) (LocField w₀.val))} {χ : J →* ℂ}
+    {π : Representation ℂ (GL (Fin a) (𝔸f E)) W} {φ : W}
+    (hφ_lev : φ ∈ levelSpace π (levelGU (Fin a) 𝔑)) (hφ_test : IsTestVector 𝔑 π φ w₀ w₁ χ)
+    (g : GL (Fin a) (LocField w₀.val)) (hg : conjAtSplit w₀ g ∈ levelGU (Fin a) 𝔑) :
+    ∃ h : g ∈ J, χ ⟨g, h⟩ = 1 := by
+  refine ⟨hφ_test.level_le hg, smul_left_injective ℂ hφ_test.ne_zero ?_⟩
+  -- both `χ ⟨g, _⟩ • φ` and `1 • φ` are the image of `φ` under `conjAtSplit w₀ g`
+  exact (mem_levelSpace.mp hφ_test.isEigenvector ⟨g, _⟩).symm.trans
+    (mem_levelSpace.mp hφ_lev ⟨_, hg⟩)
+
+/-- If a nonzero `levelGU`-fixed and `proIwahori`-fixed vector `φ` is fixed by `d`, and `b₁`
+commutes with `d`, maps `levelGU`-fixed vectors into `proIwahori`-fixed vectors, and kills no
+nonzero `proIwahori`-fixed vector, then every power `(b₁ * d) ^ m` sends `φ` to a nonzero
+`proIwahori`-fixed vector. -/
+private lemma apply_pow_mem_proIwahori_and_ne_zero {w₁ : SplitFinPlace E}
+    {π : Representation ℂ (GL (Fin a) (𝔸f E)) W} {φ : W}
+    (hφ_lev : φ ∈ levelSpace π (levelGU (Fin a) 𝔑))
+    (hφ_pro : φ ∈ levelSpace (π.comp (conjAtSplit w₁)) proIwahori) (hφ_ne : φ ≠ 0)
+    {b₁ d : heckeAlgebra (Fin a) ℂ 𝔑} (h_comm : Commute d b₁)
+    (hdφ : π.asAlgebraHom d.val φ = φ)
+    (hb₁_type : b₁.val ∈ fixedToEigen (levelGU (Fin a) 𝔑) (conjAtSplit w₁) proIwahori)
+    (hb₁_ne : ∀ x : W, x ∈ levelSpace (π.comp (conjAtSplit w₁)) proIwahori →
+      x ≠ 0 → π.asAlgebraHom b₁.val x ≠ 0) (m : ℕ) :
+    π.asAlgebraHom ((b₁ * d) ^ m).val φ ∈ levelSpace (π.comp (conjAtSplit w₁)) proIwahori ∧
+      π.asAlgebraHom ((b₁ * d) ^ m).val φ ≠ 0 := by
+  induction m with
+  | zero => simpa [hφ_ne] using hφ_pro
+  | succ m ih =>
+    -- `d` commutes past the power and fixes `φ`.
+    have h_succ : π.asAlgebraHom ((b₁ * d) ^ (m + 1)).val φ =
+        π.asAlgebraHom b₁ (π.asAlgebraHom ((b₁ * d) ^ m).val φ) := by
+      simp [pow_succ', ((h_comm.mul_right rfl).pow_right m).right_comm, hdφ]
+    rw [h_succ]
+    exact ⟨hb₁_type (asAlgebraHom_mem_levelSpace_of_mem_levelSpace _ hφ_lev), hb₁_ne _ ih.1 ih.2⟩
+
 /-- The test function. Let `π` be a representation of `GL_a(𝔸f E)` on `W`, and let `φ` be a test
 vector of level `𝔑` (nonzero, of cuspidal type `(J, χ)` at `w₀` and spherical at `w₁`). Suppose `φ`
 is fixed by a Hecke element `c` supported on unitary similitudes whose component at `w₁` is `1`.
@@ -406,14 +444,9 @@ theorem exists_test_function {w₀ w₁ : SplitFinPlace E}
   -- Take `b = b₁ b₀`, where `b₀` averages against `χ` over `J` at `w₀` and `b₁` is the element
   -- of `exists_iwahori_hecke_element` at `w₁`.
   -- `χ` is trivial on the level, because the level fixes `φ ≠ 0`.
-  have hχ (g : GL (Fin a) (LocField w₀.val)) (hg : conjAtSplit w₀ g ∈ levelGU (Fin a) 𝔑) :
-      ∃ h : g ∈ J, χ ⟨g, h⟩ = 1 := by
-    refine ⟨hφ_test.level_le hg, smul_left_injective ℂ hφ_test.ne_zero ?_⟩
-    -- both `χ ⟨g, _⟩ • φ` and `1 • φ` are the image of `φ` under `conjAtSplit w₀ g`
-    exact (mem_levelSpace.mp hφ_test.isEigenvector ⟨g, _⟩).symm.trans
-      (mem_levelSpace.mp hφ_lev ⟨_, hg⟩)
-  obtain ⟨b₀, hb₀_supp, hb₀_type, hb₀⟩ := exists_local_hecke_element π hφ_test.le_localIntGL χ hχ
-    hφ_test.notMem_star_fst 1 Commute.one_right (by simp)
+  obtain ⟨b₀, hb₀_supp, hb₀_type, hb₀⟩ := exists_local_hecke_element π hφ_test.le_localIntGL χ
+    (hφ_test.apply_eq_one_of_mem_levelGU hφ_lev) hφ_test.notMem_star_fst 1 Commute.one_right
+    (by simp)
   obtain ⟨b₁, hb₁_type, hb₁_ne, hb₁⟩ :=
     exists_iwahori_hecke_element π hφ_test.notMem_star_snd hφ_test.level_le_proIwahori
   -- `w₁` is neither `w₀` nor its conjugate, so the terms of `b₀ c` are trivial at `w₁`.
@@ -426,26 +459,18 @@ theorem exists_test_function {w₀ w₁ : SplitFinPlace E}
     spanOn.mul hb₀_supp hc (forall_mem_range.mpr fun j g hg ↦ Subgroup.mul_mem _ (h_term_mem j) hg)
   obtain ⟨h_comm_val, h_supp⟩ := hb₁ _ hb₀c
   have h_comm : Commute (b₀ * c) b₁ := Subtype.ext h_comm_val
-  have hb₀φ : π.asAlgebraHom b₀ φ = φ := by
-    simpa using hb₀ 1 φ (by simpa using hφ_test.isEigenvector)
-  -- By induction every power of `b₁ b₀ c` sends `φ` to a nonzero `proIwahori`-fixed vector.
-  have h_vec (m : ℕ) :
-      π.asAlgebraHom ((b₁ * (b₀ * c)) ^ m).val φ ∈
-          levelSpace (π.comp (conjAtSplit w₁)) proIwahori ∧
-        π.asAlgebraHom ((b₁ * (b₀ * c)) ^ m).val φ ≠ 0 := by
-    induction m with
-    | zero => simpa [hφ_test.ne_zero] using fun g hg ↦ hφ_test.fixed ⟨g, hg.1⟩
-    | succ m ih =>
-      -- `b₀ c` commutes past the power and fixes `φ`.
-      have h_succ : π.asAlgebraHom ((b₁ * (b₀ * c)) ^ (m + 1)).val φ =
-          π.asAlgebraHom b₁ (π.asAlgebraHom ((b₁ * (b₀ * c)) ^ m).val φ) := by
-        simp [pow_succ', ((h_comm.mul_right rfl).pow_right m).right_comm, hcφ, hb₀φ]
-      rw [h_succ]
-      exact ⟨hb₁_type (asAlgebraHom_mem_levelSpace_of_mem_levelSpace _ hφ_lev), hb₁_ne _ ih.1 ih.2⟩
+  have hb₀cφ : π.asAlgebraHom (b₀ * c).val φ = φ := by
+    have hb₀φ : π.asAlgebraHom b₀ φ = φ := by
+      simpa using hb₀ 1 φ (by simpa using hφ_test.isEigenvector)
+    simp [hcφ, hb₀φ]
+  have hφ_pro : φ ∈ levelSpace (π.comp (conjAtSplit w₁)) proIwahori :=
+    mem_levelSpace.mpr fun g ↦ hφ_test.fixed ⟨g.val, g.property.1⟩
   refine ⟨b₁ * b₀, fun m ↦ ?_⟩
   rw [mul_assoc]
-  refine ⟨(h_vec m).right, isRegularHecke_pow_succ_of_strictlyDominantAt hφ_test.notMem_star_snd
-    hφ_test.level_le_proIwahori h_supp m, ?_⟩
+  refine ⟨(apply_pow_mem_proIwahori_and_ne_zero hφ_lev hφ_pro hφ_test.ne_zero h_comm hb₀cφ
+      hb₁_type hb₁_ne m).right,
+    isRegularHecke_pow_succ_of_strictlyDominantAt hφ_test.notMem_star_snd
+      hφ_test.level_le_proIwahori h_supp m, ?_⟩
   -- The power begins with `b₀`, which produces `χ`-eigenvectors.
   intro V _ _ ρ x hx
   have h_begin : (b₁ * (b₀ * c)) ^ (m + 1) = b₀ * (c * (b₁ * (b₁ * (b₀ * c)) ^ m)) := by

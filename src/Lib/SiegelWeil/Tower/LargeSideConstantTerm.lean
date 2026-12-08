@@ -757,6 +757,60 @@ theorem exists_planeConstantTerm_eq_integral (A : W'.Splitting W Unit) (X : V'.S
         h_unfold (rankTwist 𝔠.character⁻¹ n') (rankTwist 𝔠.character⁻¹ n') (planeDatum 𝔠 A σ' v y)
           (A.levi (.scalar Unit u, g)) h_zero h_int
 
+/-- For any datum `f` whose line values factor with constant `κ : Bool → ℂ`
+(`LineValueFactors 𝔠 A X σ v y g f κ`) and a uniformizer shift `c` with
+`|finIdeleIncl c⁻¹| = Q` where `Q = ∏ w ∈ 𝔠.ramifiedPlaces, q_w`, Tate's integral
+`𝒵₀(x) = ∫ zetaIntegrand ...` is integrable for every `x : ℝ`, analytic on `ℝ`, and for `x ≥ 1`
+evaluates on side `β` at `cond β x (1 - x)` to
+`κ β * ρ(𝒪̂ˣ) * √Q * ν_E(shiftIdele c) * |α₀| ^ x * ∏ w, q_w ^ (x - 1/2) * L^S(x, ν)` times
+`thetaLarge` of the cone integral of `v`. -/
+private lemma integral_zetaIntegrand_analytic_and_eq
+    {σ : b ⊕ r ≃ n} {v : PairFock E s' t'} {y : Matrix b n (LocProd 𝔠.ramifiedPlaces)}
+    {g : G E s} {f : 𝒮 (W'.hom V')} {κ : Bool → ℂ} {c : (𝔸f E)ˣ}
+    (h_factor : LineValueFactors 𝔠 A X σ v y g f κ)
+    (hc_abs : ideleAbs (finIdeleIncl c⁻¹) = ∏ w : 𝔠.ramifiedPlaces, (w.val.q : ℝ))
+    (hc : ∀ a : 𝔸f E, lineFinFactor 𝔠 ϖ.val a = lineFinFactor 𝔠 1 (a * c))
+    (hn : 2 ∣ card n) (hv : IsSchwartzVector v) (u : (𝔸 E)ˣ)
+    {ρ : Measure (𝔸f E)ˣ} [IsHaarMeasure ρ]
+    (hρ : ∀ β : Bool,
+      MeasurePreserving ((poissonVariable E β).trans (ideleParts E)) haar (haar.prod ρ)) :
+    (∀ x : ℝ, Integrable (zetaIntegrand 𝔠.character A X f g u x) (zetaMeasure V t')) ∧
+    AnalyticOnNhd ℝ (fun x ↦
+      ∫ p, zetaIntegrand 𝔠.character A X f g u x p ∂zetaMeasure V t') univ ∧
+    ∀ (β : Bool) (x : ℝ), 1 ≤ x →
+      ∫ p, zetaIntegrand 𝔠.character A X f g u (cond β x (1 - x)) p ∂zetaMeasure V t' =
+        κ β * ρ.real (idelesUnitOff (K := E) ∅) *
+          √(∏ w : 𝔠.ramifiedPlaces, (w.val.q : ℝ)) *
+          𝔠.character.baseChange.val (shiftIdele c) *
+          (ideleAbs (scaleIdele E) ^ x *
+            ∏ w : 𝔠.ramifiedPlaces, (w.val.q : ℝ) ^ (x - 1 / 2) : ℝ) *
+          𝔠.character.L 𝔠.ramifiedPlaces x *
+          thetaLarge W V 𝔠 (∫ p : maxCompact E t' × (InfinitePlace E → ℂ)ˣ,
+            coneIntegrand A X μ β x v p ∂haar.prod haar)
+            (stdRowDatum σ 𝔠.semilocalChar y) g := by
+  let Q : ℝ := ∏ w : 𝔠.ramifiedPlaces, (w.val.q : ℝ)
+  have hQ : 0 < Q := by dsimp only [Q]; rw [← hc_abs]; exact ideleAbs_pos
+  have h_conv (β : Bool) (x : ℝ) (hx : 1 < x) :
+      Integrable (zetaIntegrand 𝔠.character A X f g u (cond β x (1 - x))) (zetaMeasure V t') :=
+    (integral_zetaIntegrand_of_one_lt A X h_factor hc hn hv u (hρ β) hx).1
+  obtain ⟨h_int, h_analytic⟩ :=
+    analyticOnNhd_integral_zetaIntegrand A X (h_conv true) (h_conv false)
+  refine ⟨h_int, h_analytic, fun β x hx ↦ ?_⟩
+  have h_value :=
+    integral_zetaIntegrand_of_one_le A X h_factor hc hn hv u (hρ β)
+      (continuousOn_univ.1 h_analytic.continuousOn) hx
+  have h_abs : ideleAbs (shiftIdele c) ^ x =
+      √Q * (ideleAbs (scaleIdele E) ^ x *
+        ∏ w : 𝔠.ramifiedPlaces, (w.val.q : ℝ) ^ (x - 1 / 2)) := by
+    have hK : ideleAbs (shiftIdele c) = Q * ideleAbs (scaleIdele E) := by
+      rw [map_mul, show ideleAbs (finIdeleIncl c⁻¹) = Q from hc_abs]
+    rw [hK, mul_rpow hQ.le ideleAbs_pos.le, finsetProd_rpow _ _ fun w _ ↦ by simp, sqrt_eq_rpow,
+      rpow_sub hQ]
+    field
+  rw [h_value, integral_coneKernel A X y g β hv (one_pos.trans_le hx), h_abs]
+  push_cast
+  ring
+
 variable [Fintype b]
 
 /-- Let `E` be a CM field, let `W`, `V`, `W'`, `V'` be hermitian spaces with frames indexed by `n`,
@@ -813,29 +867,13 @@ theorem exists_zetaIntegral (σ' : b ⊕ r' ≃ n') (σ : b ⊕ r ≃ n) (hn : 2
       rw [← sqrt_sq (norm_nonneg γ), hγ, ← sqrt_mul (by positivity), inv_mul_cancel₀ hQ.ne',
         Real.sqrt_one]
     simp [abs_of_pos h_vol, abs_of_nonneg (sqrt_nonneg Q), h_norm, Circle.norm_coe]
-  have h_factor : LineValueFactors 𝔠 A X σ v y g (planeDatum 𝔠 A σ' v y)
-      fun β ↦ lineConst β * γ := hγ_factor v y hy g
-  let f : 𝒮 (W'.hom V') := planeDatum 𝔠 A σ' v y
-  have h_conv (β : Bool) (x : ℝ) (hx : 1 < x) :
-      Integrable (zetaIntegrand 𝔠.character A X f g u (cond β x (1 - x))) (zetaMeasure V t') :=
-    (integral_zetaIntegrand_of_one_lt A X h_factor hc hn hv u (hρ β) hx).1
-  obtain ⟨h_int, h_analytic⟩ :=
-    analyticOnNhd_integral_zetaIntegrand A X (h_conv true) (h_conv false)
-  refine ⟨fun x ↦ cUnfold * ∫ p, zetaIntegrand 𝔠.character A X f g u x p ∂zetaMeasure V t',
+  obtain ⟨h_int, h_analytic, h_eq⟩ :=
+    integral_zetaIntegrand_analytic_and_eq A X (hγ_factor v y hy g) hc_abs hc hn hv u hρ
+  refine ⟨fun x ↦ cUnfold *
+      ∫ p, zetaIntegrand 𝔠.character A X (planeDatum 𝔠 A σ' v y) g u x p ∂zetaMeasure V t',
     analyticOnNhd_const.mul h_analytic, h_unfold 𝔠 hv y g hu (h_int _), fun β x hx ↦ ?_⟩
-  have h_value :=
-    integral_zetaIntegrand_of_one_le A X h_factor hc hn hv u (hρ β)
-      (continuousOn_univ.1 h_analytic.continuousOn) hx
-  have h_abs : ideleAbs K ^ x =
-      √Q * (ideleAbs (scaleIdele E) ^ x * ∏ w : 𝔠.ramifiedPlaces, (w.val.q : ℝ) ^ (x - 1 / 2)) := by
-    have hK : ideleAbs K = Q * ideleAbs (scaleIdele E) := by
-      rw [map_mul, show ideleAbs (finIdeleIncl c⁻¹) = Q from hc_abs]
-    rw [hK, mul_rpow hQ.le ideleAbs_pos.le, finsetProd_rpow _ _ fun w _ ↦ by simp, sqrt_eq_rpow,
-      rpow_sub hQ]
-    field
   beta_reduce
-  rw [h_value, integral_coneKernel A X y g β hv (one_pos.trans_le hx), h_abs]
-  push_cast
+  rw [h_eq β x hx]
   ring
 
 /-- Let `rk W = card n` be even, `e = rk V - rk W / 2`, and let `e + 1` be `z + 1` (for `β = true`)

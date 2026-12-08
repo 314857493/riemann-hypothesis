@@ -80,7 +80,7 @@ lemma mem_raises_neg_divisibilityBound (D : Data P) (hp_nonsplit : chiK P.d p �
   have h_exponent : D.divisibilityBound p j ∅ =
       predictedDivisibility P.d p (P.partner D.towerExp p) D.columnCount (D.n (j + 1)) -
         divisibilityLoss p D.f (D.n (j + 1)) (boxes D.columnCount (D.n (j + 1))) := by
-    simp [divisibilityBound, eraseHeightOne_empty]
+    simp [divisibilityBound, erasedDivisibilityBound_empty]
   simp_rw [h_exponent, ← card_X]
   exact mem_raises_predictedDivisibility hp_nonsplit norm_star_piMBar_le_one hφ
 
@@ -882,6 +882,14 @@ lemma IsMarked.ω_heckeSplit_mem_raises (hΛ : D.IsMarked Λ) (ϑ : D.TameChar) 
     simp [k, ρ, Kernel.omega_omega, h_single]
   simpa [hu_mem, h_join] using h_raises u.out hu_mem
 
+/-- For any `c : ℂ` with `‖ιₚ c‖ ≤ 1`, exponents `a b : ℕ`, and `β : ℝ`, multiplying `p ^ β` by
+the `p`-adic norm of `c * (p ^ a / p ^ b)` gives at most `p ^ ((b : ℝ) - a + β)`. -/
+private lemma norm_mul_pow_div_pow_mul_rpow_le {c : ℂ} (hc : ‖ιₚ c‖ ≤ 1) (a b : ℕ) (β : ℝ) :
+    ‖ιₚ (c * ((p : ℂ) ^ a / (p : ℂ) ^ b))‖ * (p : ℝ) ^ β ≤ (p : ℝ) ^ ((b : ℝ) - a + β) := by
+  have hs : ‖ιₚ ((p : ℂ) ^ a / (p : ℂ) ^ b)‖ = (p : ℝ) ^ ((b : ℝ) - a) := by
+    simp [rpow_sub, NeZero.pos, norm_p_eq_inv, div_eq_mul_inv, mul_comm]
+  grw [map_mul, norm_mul, hc, one_mul, hs, ← rpow_add (mod_cast hp.out.pos)]
+
 open scoped Classical in
 /-- Let `ϑ` be a twist and `Ψ` a weak chain datum for `ϑ`: the coefficients, on tuples `x = (x_j)`
 of finite adelic matrices, of a jointly invariant sum of the tensors `⊗_j D.translateDatum x j`. Let
@@ -979,11 +987,9 @@ lemma IsWeakChainDatum.exists_lift_eq_chain_scaledHeckeOperator (H : IsWeakChain
           simpa [hl, h_one] using ⟨i, hi, hu⟩
         · simpa [h_ne] using hg l'
       have h_scalar (i : ℕ) :
-          ‖ιₚ (c i * s)‖ * p ^ β ≤ p ^ (D.transferExponent p - heckeScalingExponent l.val + β) := by
-        have hs : ‖ιₚ s‖ = p ^ (D.transferExponent p - heckeScalingExponent l.val : ℝ) := by
-          simp [s, rpow_sub, NeZero.pos, norm_p_eq_inv, div_eq_mul_inv, mul_comm]
-        have hc_norm : ‖ιₚ (c i)‖ ≤ 1 := hc hj i
-        grw [map_mul, norm_mul, hc_norm, one_mul, hs, ← rpow_add (mod_cast hp.out.pos)]
+          ‖ιₚ (c i * s)‖ * p ^ β ≤ p ^ (D.transferExponent p - heckeScalingExponent l.val + β) :=
+        norm_mul_pow_div_pow_mul_rpow_le (hc hj i) (heckeScalingExponent l.val)
+          (D.transferExponent p) β
       simp only [List.map_cons, List.sum_cons, mul_apply_eq_comp, LinearMap.sum_apply,
         LinearMap.smul_apply, map_sum, map_smul]
       refine sum_mem fun i hi ↦ smul_mem_raises _ (h_coset i (mem_Iic.1 hi)) ?_

@@ -579,6 +579,8 @@ abbrev BallFibre : Type _ := (ℂ × BallBase n) × ({v : InfinitePlace E // v �
 variable {E n} {V V' : Type} [FinComplexSpace V] [FinComplexSpace V']
   {ℓ : Matrix n n ℂ} {Q : RealVectors E n ≃L[ℝ] V}
 
+/-- Splits complex scalar multiplication into real and imaginary parts, used in
+`IsPeriodMap.ratConj_eq`, `ModelExists.lean`, and `TorusModel.lean`. -/
 lemma smul_eq_re_smul_add_im_smul (a : ℂ) (z : V) : a • z = a.re • z + a.im • Complex.I • z := by
   match_scalars
   simp

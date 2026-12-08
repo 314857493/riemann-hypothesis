@@ -246,6 +246,56 @@ lemma cube_add_one_le_tailScale {E : Type} [Field E] [CMType E] {𝔰 : Shape} (
     _ ≤ S.b ^ 4 := by grw [← two_mul, hb, ← pow_succ']
     _ ≤ S.tailScale := pow_le_tailScale (le_mul_of_le_of_one_le (by lia) NeZero.one_le)
 
+/-- Weight assigned to a near pair `q` at corank `l` when bounding the sum of products of term
+sizes against budget `B`: `(B / (τ ^ (l + 2) * pairCountScale)) * pairDiscriminant(q) ^ (-k)`. -/
+private noncomputable abbrev corankPairWeight {E : Type} [Field E] [CMType E] {𝔰 : Shape}
+    (S : Filling E 𝔰) (B : ℝ) (l : ℕ) (c c' : S.Classes)
+    (q : S.G E × S.G E) : ℝ≥0∞ :=
+  .ofReal (B / (S.tailScale ^ (l + 2) * S.pairCountScale)) *
+    .ofReal (S.pairDiscriminant c c' q.1 q.2 ^ 𝔰.k)⁻¹
+
+/-- A single agreeing near pair `q` over `(c, c')` satisfying the gain hypothesis for `(η, D)` has
+term-size product bounded by the sum over coranks `l ≤ n³` of the indicator of
+`S.boundedDiscNearPairs l c c'` times `corankPairWeight S B l c c' q`. -/
+private lemma ofReal_termSize_mul_le_sum_corankPairWeight {E : Type} [Field E] [CMType E]
+    {𝔰 : Shape} {S : Filling E 𝔰} [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible]
+    {c c' : S.Classes} {q : S.G E × S.G E}
+    (hq_near : S.IsNearPairOverAgreeingBlock c c' q) {B η D : ℝ} (hη : 0 < η)
+    (h_sq : (S.pairDiscriminant c c' q.1 q.2 * η) ^ 2 ≤
+      S.levelGauge (S.cellRank q.1) c c' q.1 * S.levelGauge (S.cellRank q.2) c c' q.2)
+    (hD : S.cellRankSecondMoment (S.cellRank q.1) ≤ D)
+    (hD' : S.cellRankSecondMoment (S.cellRank q.2) ≤ D)
+    (h_budget : S.tailScale ^ (𝔰.k - finrank E (commonLink q.1 q.2) + 6) * D / η ^ 𝔰.k ≤ B) :
+    ENNReal.ofReal (S.termSize c c' q.1 * S.termSize c c' q.2) ≤
+      ∑ l ∈ range (𝔰.n ^ 3 + 1),
+        (S.boundedDiscNearPairs l c c').indicator (corankPairWeight S B l c c') q := by
+  set l : ℕ := 𝔰.k - finrank E (commonLink q.1 q.2)
+  have hl : l ≤ 𝔰.n ^ 3 := hq_near.corank_le_and_pairDiscriminant_le.left
+  calc
+    _ ≤ corankPairWeight S B l c c' q := hq_near.ofReal_termSize_mul_le hη h_sq hD hD' h_budget
+    _ = (S.boundedDiscNearPairs l c c').indicator (corankPairWeight S B l c c') q :=
+      (Set.indicator_of_mem hq_near.mem_boundedDiscNearPairs _).symm
+    _ ≤ _ := single_le_sum (f := fun l ↦
+      (S.boundedDiscNearPairs l c c').indicator (corankPairWeight S B l c c') q)
+      (fun _ _ ↦ zero_le) (mem_range_succ_iff.2 hl)
+
+/-- For any corank `l ≤ n³` and `B ≥ 0`, summing `corankPairWeight S B l c c' q` over all classes
+`c, c'` and all bounded-discriminant near pairs at corank `l` yields at most `ENNReal.ofReal B`. -/
+private lemma sum_corankPairWeight_le {E : Type} [Field E] [CMType E] {𝔰 : Shape}
+    (S : Filling E 𝔰) [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible] {B : ℝ} (hB : 0 ≤ B)
+    {l : ℕ} (hl : l ≤ 𝔰.n ^ 3) :
+    ∑ c : S.Classes, ∑ c' : S.Classes,
+        ∑' q : S.boundedDiscNearPairs l c c', corankPairWeight S B l c c' q ≤
+      .ofReal B := by
+  have hτ : 0 < S.tailScale := zero_lt_one.trans_le one_le_tailScale
+  have h_pairCountScale_pos : 0 < S.pairCountScale := pairCountScale_pos
+  simp only [corankPairWeight, ENNReal.tsum_mul_left, ← mul_sum]
+  calc
+    _ ≤ ENNReal.ofReal (B / (S.tailScale ^ (l + 2) * S.pairCountScale)) *
+        .ofReal (S.tailScale ^ (l + 2) * S.pairCountScale) := by
+      grw [sum_pairDiscriminant_inv_le hl]
+    _ = .ofReal B := by rw [← ofReal_mul (by positivity), div_mul_cancel₀ _ (by positivity)]
+
 /-- Let `S` be data of the filling theorem that satisfy the standing hypotheses `S.IsAdmissible`.
 For all classes `c`, `c'` let `P c c'` be a set of near pairs over `c`, `c'`. Suppose that for each
 pair, with a common lattice of corank `l` and discriminant `d`, there are `η > 0` and `D` such that
@@ -267,45 +317,29 @@ lemma sum_termSize_mul_le {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Fi
         (S.termSize c c' (q : S.G E × S.G E).1 * S.termSize c c' (q : S.G E × S.G E).2) ≤
       .ofReal (S.tailScale * B) := by
   -- Sort the pairs by the corank `l ≤ n³`. By the count each value of `l` contributes at most `B`.
-  have hτ : 0 < S.tailScale := zero_lt_one.trans_le one_le_tailScale
-  have h_pairCountScale_pos : 0 < S.pairCountScale := pairCountScale_pos
-  let weight (l : ℕ) (c c' : S.Classes) (q : S.G E × S.G E) : ℝ≥0∞ :=
-    .ofReal (B / (S.tailScale ^ (l + 2) * S.pairCountScale)) *
-      .ofReal (S.pairDiscriminant c c' q.1 q.2 ^ 𝔰.k)⁻¹
   have h_pair (c c' : S.Classes) (q : S.G E × S.G E) (hq : q ∈ P c c') :
       ENNReal.ofReal (S.termSize c c' q.1 * S.termSize c c' q.2) ≤
-        ∑ l ∈ range (𝔰.n ^ 3 + 1), (S.boundedDiscNearPairs l c c').indicator (weight l c c') q := by
+        ∑ l ∈ range (𝔰.n ^ 3 + 1),
+          (S.boundedDiscNearPairs l c c').indicator (corankPairWeight S B l c c') q := by
     obtain ⟨η, D, hη, h_sq, hD, hD', h_budget⟩ := h_gain c c' q.1 q.2 hq
-    have hq_near : S.IsNearPairOverAgreeingBlock c c' (q.1, q.2) := h_nearPair c c' q hq
-    set l : ℕ := 𝔰.k - finrank E (commonLink q.1 q.2)
-    have hl : l ≤ 𝔰.n ^ 3 := hq_near.corank_le_and_pairDiscriminant_le.left
-    calc
-      _ ≤ weight l c c' q := hq_near.ofReal_termSize_mul_le hη h_sq hD hD' h_budget
-      _ = (S.boundedDiscNearPairs l c c').indicator (weight l c c') q :=
-        (Set.indicator_of_mem hq_near.mem_boundedDiscNearPairs _).symm
-      _ ≤ _ := single_le_sum (f := fun l ↦
-        (S.boundedDiscNearPairs l c c').indicator (weight l c c') q)
-        (fun _ _ ↦ zero_le) (mem_range_succ_iff.2 hl)
+    exact ofReal_termSize_mul_le_sum_corankPairWeight (h_nearPair c c' q hq) hη h_sq hD hD' h_budget
   have h_corank (l : ℕ) (hl : l ∈ range (𝔰.n ^ 3 + 1)) :
-      ∑ c, ∑ c', ∑' q : S.boundedDiscNearPairs l c c', weight l c c' q ≤ .ofReal B := by
-    simp only [weight, ENNReal.tsum_mul_left, ← mul_sum]
-    calc
-      _ ≤ ENNReal.ofReal (B / (S.tailScale ^ (l + 2) * S.pairCountScale)) *
-          .ofReal (S.tailScale ^ (l + 2) * S.pairCountScale) := by
-        grw [sum_pairDiscriminant_inv_le (mem_range_succ_iff.1 hl)]
-      _ = .ofReal B := by rw [← ofReal_mul (by positivity), div_mul_cancel₀ _ (by positivity)]
+      ∑ c, ∑ c', ∑' q : S.boundedDiscNearPairs l c c', corankPairWeight S B l c c' q ≤
+        .ofReal B := by
+    exact sum_corankPairWeight_le S hB (mem_range_succ_iff.1 hl)
   calc
     _ ≤ ∑ c, ∑ c', ∑ l ∈ range (𝔰.n ^ 3 + 1),
-        ∑' q : S.boundedDiscNearPairs l c c', weight l c c' q := by
+        ∑' q : S.boundedDiscNearPairs l c c', corankPairWeight S B l c c' q := by
       gcongr with c _ c' _
       -- Bound each pair by its weights, then extend the sum from `P c c'` to all pairs.
       simp only [_root_.tsum_subtype]
       rw [← Summable.tsum_finsetSum fun _ _ ↦ CompleteLattice.summable]
       refine (tsum_le_tsum fun q : P c c' ↦ h_pair c c' q q.property).trans ?_
       exact tsum_comp_le_tsum_of_injective Subtype.val_injective fun q ↦
-        ∑ l ∈ range (𝔰.n ^ 3 + 1), (S.boundedDiscNearPairs l c c').indicator (weight l c c') q
+        ∑ l ∈ range (𝔰.n ^ 3 + 1),
+          (S.boundedDiscNearPairs l c c').indicator (corankPairWeight S B l c c') q
     _ = ∑ l ∈ range (𝔰.n ^ 3 + 1), ∑ c, ∑ c',
-        ∑' q : S.boundedDiscNearPairs l c c', weight l c c' q := by
+        ∑' q : S.boundedDiscNearPairs l c c', corankPairWeight S B l c c' q := by
           simp only [sum_comm (t := range _)]
     _ ≤ ∑ _l ∈ range (𝔰.n ^ 3 + 1), .ofReal B := sum_le_sum h_corank
     _ = .ofReal ((𝔰.n ^ 3 + 1 : ℕ) * B) := by
@@ -701,7 +735,7 @@ lemma enorm_amplitudeSum_sq_le {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S
     · exact fun p ↦ enorm_amplitudeSum_mul_le (hT.inter_piece p.val.1) (hT.inter_piece p.val.2)
         (Set.inter_subset_left.trans h_sub) (Set.inter_subset_left.trans h_sub)
   calc
-    _ ≤ (∑' κ, part κ) ^ 2 := by grw [enorm_amplitudeSum_le_tsum_fibre S.piece]
+    _ ≤ (∑' κ, part κ) ^ 2 := by grw [enorm_amplitudeSum_le_tsum_fiber S.piece]
     _ = ∑' p : Piece E 𝔰 × Piece E 𝔰, product p := by
       simp_rw [product, sq, ← ENNReal.tsum_mul_right, ← ENNReal.tsum_mul_left, ← tsum_prod]
     _ = ∑' p : diagonal, product p + ∑' p : ↥diagonalᶜ, product p :=

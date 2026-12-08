@@ -148,8 +148,7 @@ lemma areMatched_stdRowDatum_stdColDatum (hs : IsIntMatrix O s) :
     obtain ⟨k_int, -⟩ := mem_intGL.1 hk
     have A_int : IsIntMatrix O A := by simp_all [A, IsIntMatrix, reindex_equiv e, mem_intGL]
     have y_int : IsIntMatrix O (firstCols e k) := fun i j ↦ k_int i _
-    have k_det : IsIntegralUnit k.val.det :=
-      (isPrimitiveMatrix_iff_int_and_unit_det.1 ((isPrimitiveMatrix_iff_mem_intGL k).2 hk)).2
+    have k_det : IsIntegralUnit k.val.det := isIntegralUnit_det_of_mem_intGL hk
     calc stdRowDatum e χ s (invLastRows e k)
       _ = invOnUnits χ A.det := by simp [stdRowDatum, stdColDatum, A, A_int]
       _ = χ k.val.det * invOnUnits χ (A.det * k.val.det) := invOnUnits_eq_mul_of_unit k_det
@@ -199,6 +198,50 @@ section ShearInvariance
 
 open MeasureTheory New SemilocalField
 
+/-- The shear `y ↦ y + u * (r * t * (s * y))` parametrized by an integral matrix `t`. -/
+private abbrev New.Exchange.intShear {F b n : Type} [V : SemilocalField F] [Fintype b]
+    [Fintype n] (s : Matrix b n F) (u : Matrix n Unit F) (r : Matrix Unit n F)
+    (t : (V.O.toAddSubgroup.matrix : AddSubgroup (Matrix n b F))) (y : Matrix n b F) :
+    Matrix n b F :=
+  y + u * (r * t.val * (s * y))
+
+/-- The average of `Φ : Matrix n b F → ℂ` over the integral shears `intShear s u r t`. -/
+private noncomputable abbrev New.Exchange.shearMean {F b n : Type} [V : SemilocalField F]
+    [Fintype b] [Fintype n] [CompactSpace (V.O.toAddSubgroup.matrix : AddSubgroup (Matrix n b F))]
+    (s : Matrix b n F) (u : Matrix n Unit F) (r : Matrix Unit n F)
+    (Φ : Matrix n b F → ℂ) (y : Matrix n b F) : ℂ :=
+  ⨍ t : (V.O.toAddSubgroup.matrix : AddSubgroup (Matrix n b F)),
+    Φ (intShear s u r t y) ∂.addHaar
+
+/-- Averaging a function `Φ ∈ M` over the integral shears `intShear s u r t` leaves a
+shear-invariant linear map `Λ` unchanged when `s * u = 0` and `M ≤ schwartzBruhat U`. -/
+private lemma New.Exchange.map_shearMean_eq {F b n : Type} [V : SemilocalField F] [Fintype b]
+    [Fintype n] [CompactSpace (V.O.toAddSubgroup.matrix : AddSubgroup (Matrix n b F))]
+    {N : Type*} [AddCommGroup N] [Module ℂ N]
+    {M : Submodule ℂ (Matrix n b F → ℂ)} {U : Set (Matrix n b F)}
+    {s : Matrix b n F} {u : Matrix n Unit F} {r : Matrix Unit n F}
+    (hsu : s * u = 0) {Λ : (Matrix n b F → ℂ) →ₗ[ℂ] N} (hM : M ≤ schwartzBruhat U)
+    (hΛ : ∀ Ψ ∈ M, ∀ z : Matrix Unit b F,
+      Λ (fun y : Matrix n b F ↦ Ψ (y + u * (z * (s * y)))) = Λ Ψ)
+    {Φ : Matrix n b F → ℂ} (hΦ : Φ ∈ M) :
+    Λ (shearMean s u r Φ) = Λ Φ := by
+  let S : AddSubgroup (Matrix n b F) := V.O.toAddSubgroup.matrix
+  have h_loc : IsLocallyConstant fun (t : S) (y : Matrix n b F) ↦ Φ (intShear s u r t y) :=
+    schwartzBruhat.isLocallyConstant_curry (hM hΦ) (intShear s u r) (fun t ↦ intShear s u r (-t))
+      fun t y ↦ by simp [intShear, s.mul_add, ← s.mul_assoc, hsu]
+  have h_int (y : Matrix n b F) :
+      Integrable (fun t : S ↦ Φ (intShear s u r t y)) (.addHaar : Measure S) :=
+    (h_loc.comp (· y)).continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
+  have h_diff :
+      shearMean s u r Φ - Φ = fun y ↦ ⨍ t : S, (Φ (intShear s u r t y) - Φ y) ∂.addHaar := by
+    simp [funext_iff, shearMean, S, average,
+      integral_sub (h_int _).to_average (integrable_const _)]
+  -- The mean of a locally constant family in the kernel of `Λ` lies in this kernel.
+  have h_ker (t : S) : (fun y ↦ Φ (intShear s u r t y)) - Φ ∈ LinearMap.ker Λ := by
+    simp [intShear, hΛ Φ hΦ]
+  rw [← sub_eq_zero, ← map_sub, h_diff]
+  exact integral_mem_of_isLocallyConstant _ (h_loc.comp (· - Φ)) h_ker
+
 /-- Let `F` be a semilocal field with integer ring `O`, and `χ` a multiplicative character of `F`.
 Let `s` be a `b × n` matrix over `O`, and `u` a column and `r` a row with `s u = 0` and `r u = 0`.
 `stdColDatum χ s` sends an integral `y` with `det (s y)` a unit of `O` to `χ⁻¹ (det (s y))`, and
@@ -216,46 +259,34 @@ lemma New.Exchange.map_shear_stdColDatum_eq {F b n : Type} [V : SemilocalField F
     (h_std : stdColDatum χ s ∈ M)
     (h_shear : (fun y : Matrix n b F ↦ stdColDatum χ s (y + u * (r * y))) ∈ M) :
     Λ (fun y : Matrix n b F ↦ stdColDatum χ s (y + u * (r * y))) = Λ (stdColDatum χ s) := by
-  -- Average over the shears `τ t`, for `t` an integral matrix. This does not change `Λ`, and the
-  -- two functions have the same average.
+  -- Average over the shears `intShear s u r t`, for `t` an integral matrix. This does not change
+  -- `Λ`, and the two functions have the same average.
   let Ψ (y : Matrix n b F) : ℂ := stdColDatum χ s (y + u * (r * y))
   let S : AddSubgroup (Matrix n b F) := V.O.toAddSubgroup.matrix
   have : CompactSpace S := isCompact_iff_compactSpace.1 isCompact_O.matrix
-  let τ (t : S) (y : Matrix n b F) : Matrix n b F := y + u * (r * t.val * (s * y))
-  let mean (Φ : Matrix n b F → ℂ) (y : Matrix n b F) : ℂ := ⨍ t, Φ (τ t y) ∂.addHaar
-  have h_mean {Φ : Matrix n b F → ℂ} (hΦ : Φ ∈ M) : Λ (mean Φ) = Λ Φ := by
-    have h_loc : IsLocallyConstant fun (t : S) (y : Matrix n b F) ↦ Φ (τ t y) :=
-      schwartzBruhat.isLocallyConstant_curry (hM hΦ) τ (fun t ↦ τ (-t))
-        fun t y ↦ by simp [τ, s.mul_add, ← s.mul_assoc, hsu]
-    have h_int (y : Matrix n b F) : Integrable (fun t ↦ Φ (τ t y)) (.addHaar : Measure S) :=
-      (h_loc.comp (· y)).continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
-    have h_diff : mean Φ - Φ = fun y ↦ ⨍ t, (Φ (τ t y) - Φ y) ∂.addHaar := by
-      simp [funext_iff, mean, average, integral_sub (h_int _).to_average (integrable_const _)]
-    -- The mean of a locally constant family in the kernel of `Λ` lies in this kernel.
-    have h_ker (t : S) : (fun y ↦ Φ (τ t y)) - Φ ∈ LinearMap.ker Λ := by simp [τ, hΛ Φ hΦ]
-    rw [← sub_eq_zero, ← map_sub, h_diff]
-    exact integral_mem_of_isLocallyConstant _ (h_loc.comp (· - Φ)) h_ker
-  suffices h_eq : mean Ψ = mean (stdColDatum χ s) by
-    calc Λ Ψ = Λ (mean Ψ) := (h_mean h_shear).symm
-      _ = Λ (mean (stdColDatum χ s)) := by rw [h_eq]
-      _ = Λ (stdColDatum χ s) := h_mean h_std
+  suffices h_eq : shearMean s u r Ψ = shearMean s u r (stdColDatum χ s) by
+    calc Λ Ψ = Λ (shearMean s u r Ψ) := (map_shearMean_eq hsu hM hΛ h_shear).symm
+      _ = Λ (shearMean s u r (stdColDatum χ s)) := by rw [h_eq]
+      _ = Λ (stdColDatum χ s) := map_shearMean_eq hsu hM hΛ h_std
   funext y
   by_cases hy : ∃ ρ : Matrix Unit b F, stdColDatum χ s (y + u * ρ) ≠ 0
-  · -- Here `s * y` has an integral left inverse `g`, and the shear of `τ t y` is `τ (t + t₀) y` for
-    -- the integral matrix `t₀ = (y + u * ρ) * g`.
+  · -- Here `s * y` has an integral left inverse `g`, and the shear of `intShear s u r t y` is
+    -- `intShear s u r (t + t₀) y` for the integral matrix `t₀ = (y + u * ρ) * g`.
     obtain ⟨ρ, hρ⟩ := hy
     obtain ⟨h_int, -, g, hg, hgy : g * (s * (y + u * ρ)) = 1⟩ :=
       isIntMatrix_of_stdColDatum_ne_zero hs hρ
     let t₀ : S := ⟨(y + u * ρ) * g, h_int.mul hg⟩
     have hsy : g * (s * y) = 1 := by simpa [s.mul_add, ← s.mul_assoc, hsu] using hgy
-    have h_shift (t : S) : Ψ (τ t y) = stdColDatum χ s (τ (t + t₀) y) := by
-      simp [Ψ, τ, t₀, Matrix.mul_assoc _ g, ← Matrix.mul_assoc _ u, hsy, hru, add_assoc,
+    have h_shift (t : S) :
+        Ψ (intShear s u r t y) = stdColDatum χ s (intShear s u r (t + t₀) y) := by
+      simp [Ψ, intShear, t₀, Matrix.mul_assoc _ g, ← Matrix.mul_assoc _ u, hsy, hru, add_assoc,
         Matrix.mul_assoc, Matrix.mul_add, Matrix.add_mul]
-    simp [mean, h_shift, average, integral_add_right_eq_self fun t ↦ stdColDatum χ s (τ t y)]
+    simp [shearMean, S, h_shift, average,
+      integral_add_right_eq_self fun t : S ↦ stdColDatum χ s (intShear s u r t y)]
   · -- Otherwise both integrands vanish.
     have h_zero (ρ : Matrix Unit b F) : stdColDatum χ s (y + u * ρ) = 0 :=
       not_not.1 (not_exists.1 hy ρ)
-    simp [mean, Ψ, τ, h_zero, add_assoc, ← Matrix.mul_add]
+    simp [shearMean, Ψ, intShear, h_zero, add_assoc, ← Matrix.mul_add]
 
 end ShearInvariance
 

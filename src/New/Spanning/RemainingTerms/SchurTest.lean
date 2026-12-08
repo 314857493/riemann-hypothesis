@@ -222,6 +222,54 @@ lemma lintegral_eq_lintegral_orbit
   rw [← (measurePreserving_pi_orbitMeasure 𝔰.besselHaar₀).lintegral_comp hf,
     lintegral_prod _ (by fun_prop)]
 
+/-- Inclusion of a tuple of elements of `besselU0` at the infinite places into
+`NumberField.InfinitePlace E → 𝔰.G₁`. -/
+private abbrev besselU0Incl (u : NumberField.InfinitePlace E → (𝔰.middleGram (1 : ℂ)).besselU0) :
+    NumberField.InfinitePlace E → 𝔰.G₁ :=
+  fun v ↦ u v
+
+/-- Orbit-wise averaging bound for `lintegral_boxCutoff_le_of_average`: on a single `besselU0`-orbit
+through `a`, a measurable `S.classUnipotent₀ c`-invariant function `F` whose average over `x ∈ B`
+under translations `u * s x * a` is at most `m B * C` has `p`-weighted orbit integral at most `C`
+times the orbit integral of `p`, for any measurable orbit cutoff `p` for `S.classUnipotent₀ c`. -/
+private lemma lintegral_orbit_cutoff_mul_le_of_average {X : Type*} [MeasurableSpace X]
+    (c : S.Classes) (m : Measure X)
+    {s : X → NumberField.InfinitePlace E → 𝔰.G₁} (s_meas : Measurable s)
+    (hs : ∀ (x : X) (v : NumberField.InfinitePlace E), s x v ∈ besselU0)
+    {p F : (NumberField.InfinitePlace E → 𝔰.G₁) → ENNReal} (p_meas : Measurable p)
+    (p_sum : ∀ y : NumberField.InfinitePlace E → 𝔰.G₁,
+      ∑' k : (S.classUnipotent₀ c).subgroupOf (S.classUnipotent c), p (S.ratToInf k * y) = 1)
+    (F_meas : Measurable F)
+    (hF : ∀ u ∈ S.classUnipotent₀ c, ∀ y : NumberField.InfinitePlace E → 𝔰.G₁,
+      F (S.ratToInf u * y) = F y)
+    {B : Set X} (h_pos : m B ≠ 0) (h_finite : m B ≠ ⊤) {C : ENNReal}
+    (a : NumberField.InfinitePlace E → 𝔰.G₁)
+    (h_bound : ∀ u : NumberField.InfinitePlace E → 𝔰.G₁,
+      (∀ v : NumberField.InfinitePlace E, u v ∈ besselU0) →
+      ∫⁻ x in B, F (u * s x * a) ∂m ≤ m B * C) :
+    ∫⁻ u : NumberField.InfinitePlace E → (𝔰.middleGram (1 : ℂ)).besselU0,
+        p (besselU0Incl u * a) * F (besselU0Incl u * a) ∂Measure.pi (fun _ ↦ 𝔰.besselHaar₀) ≤
+      ∫⁻ u : NumberField.InfinitePlace E → (𝔰.middleGram (1 : ℂ)).besselU0,
+        C * p (besselU0Incl u * a) ∂Measure.pi (fun _ ↦ 𝔰.besselHaar₀) := by
+  let Γ : Subgroup (S.classUnipotent c) := (S.classUnipotent₀ c).subgroupOf (S.classUnipotent c)
+  let G : Type := NumberField.InfinitePlace E → (𝔰.middleGram (1 : ℂ)).besselU0
+  let i : Γ →* G :=
+    MonoidHom.mk' (fun k v ↦ ⟨S.ratToInf ((k : S.classUnipotent c) : S.G E) v,
+        ratToInf_mem_besselU0 (Subgroup.mem_inf.1 (mem_subgroupOf.1 k.property)).2 v⟩)
+      fun k k' ↦ funext fun v ↦ Subtype.ext <| congrFun (S.ratToInf.map_mul _ _) v
+  have ι_mul (k : Γ) (u : G) : besselU0Incl (i k * u) = S.ratToInf k * besselU0Incl u := rfl
+  -- The inclusion into the full group recovers the rational image at infinity.
+  have i_injective : Function.Injective i := fun k l h ↦
+    Subtype.ext <| Subtype.ext <| S.ratToInf_injective (congrArg besselU0Incl h)
+  refine lintegral_cutoff_mul_le_of_average (.pi fun _ ↦ 𝔰.besselHaar₀) i i_injective
+    (t := fun x v ↦ ⟨s x v, hs x v⟩)
+    (by fun_prop) (by fun_prop) ?_ ?_ m (by fun_prop) h_pos h_finite ?_
+  · intro u
+    simpa only [ι_mul, mul_assoc] using p_sum (besselU0Incl u * a)
+  · intro k u
+    rw [ι_mul, mul_assoc, hF _ (mem_subgroupOf.1 k.property)]
+  · exact fun u ↦ h_bound (besselU0Incl u) (fun v ↦ (u v).property)
+
 /-- **Integration in stages.** Let `S` be data of the filling theorem over the CM field `E`, which
 contains a primitive root of unity of order `5040`, and let `S` be admissible. Let `F` be measurable
 and left invariant under `S.classUnipotent₀ c`, the rational unipotent elements of the class `c`
@@ -248,61 +296,49 @@ lemma lintegral_boxCutoff_le_of_average [HasEnoughRootsOfUnity E 5040] {X : Type
   -- `S.boxedPoints` the Bessel norms and all factors of the boxed cutoff are constant, except the
   -- cutoff `p` for `S.classUnipotent₀ c`. The `p`-weighted integral of `F` does not change when
   -- `u ∈ G` is replaced by `u * s x` in `F`: average over `x ∈ B`.
-  let Γ : Subgroup (S.classUnipotent c) := (S.classUnipotent₀ c).subgroupOf (S.classUnipotent c)
-  let ω : (NumberField.InfinitePlace E → 𝔰.G₁) → ENNReal := S.reducedIndicator
+  set ω : (NumberField.InfinitePlace E → 𝔰.G₁) → ENNReal := S.reducedIndicator
   obtain ⟨p, h_cutoff, p_meas, p_sum⟩ : ∃ p : (NumberField.InfinitePlace E → 𝔰.G₁) → ENNReal,
       S.classCutoff c = p * ω ∧ Measurable p ∧
-        ∀ y : NumberField.InfinitePlace E → 𝔰.G₁, ∑' k : Γ, p (S.ratToInf k * y) = 1 :=
+        ∀ y : NumberField.InfinitePlace E → 𝔰.G₁,
+          ∑' k : (S.classUnipotent₀ c).subgroupOf (S.classUnipotent c),
+            p (S.ratToInf k * y) = 1 :=
     S.exists_classCutoff_eq_mul c
   let G : Type := NumberField.InfinitePlace E → (𝔰.middleGram (1 : ℂ)).besselU0
   let ν : Measure G := .pi fun _ ↦ 𝔰.besselHaar₀
-  let i : Γ →* G :=
-    MonoidHom.mk' (fun k v ↦ ⟨S.ratToInf ((k : S.classUnipotent c) : S.G E) v,
-        ratToInf_mem_besselU0 (Subgroup.mem_inf.1 (mem_subgroupOf.1 k.property)).2 v⟩)
-      fun k k' ↦ funext fun v ↦ Subtype.ext <| congrFun (S.ratToInf.map_mul _ _) v
-  let ι (u : G) : NumberField.InfinitePlace E → 𝔰.G₁ := fun v ↦ u v
-  have ι_mul (k : Γ) (u : G) : ι (i k * u) = S.ratToInf k * ι u := rfl
-  -- The inclusion into the full group recovers the rational image at infinity.
-  have i_injective : Function.Injective i := fun k l h ↦
-    Subtype.ext <| Subtype.ext <| S.ratToInf_injective (congrArg ι h)
-  -- The `p`-weighted integral over an orbit is bounded by averaging over the translations `s x`.
-  have h_orbit (a : NumberField.InfinitePlace E → 𝔰.G₁) (ha : a ∈ S.boxedPoints) :
-      ∫⁻ u, p (ι u * a) * F (ι u * a) ∂ν ≤ ∫⁻ u, C * p (ι u * a) ∂ν := by
-    refine lintegral_cutoff_mul_le_of_average ν i i_injective
-      (t := fun x v ↦ ⟨s x v, hs x v⟩)
-      (by fun_prop) (by fun_prop) ?_ ?_ m (by fun_prop) h_pos h_finite ?_
-    · simp only [ι_mul, mul_assoc, p_sum, implies_true]
-    · intro k u
-      rw [ι_mul, mul_assoc, hF _ (mem_subgroupOf.1 k.property)]
-    · exact fun u ↦ h_bound (ι u) (fun v ↦ (u v).property) a ha
   -- Write both integrals as integrals of orbit integrals and compare orbit by orbit.
   grw [← lintegral_classCutoff_mul_sq_le c]
   rw [← lintegral_const_mul C (by fun_prop), lintegral_eq_lintegral_orbit (by fun_prop),
     lintegral_eq_lintegral_orbit (by fun_prop)]
   gcongr 1 with a
-  change ∫⁻ u, S.boxCutoff c (ι u * a) * S.besselCutNormSq (ι u * a) * F (ι u * a) ∂ν ≤
-    ∫⁻ u, C * (S.classCutoff c (ι u * a) * S.besselCutNormSq (ι u * a)) ∂ν
+  change ∫⁻ u, S.boxCutoff c (besselU0Incl u * a) * S.besselCutNormSq (besselU0Incl u * a) *
+      F (besselU0Incl u * a) ∂ν ≤
+    ∫⁻ u, C * (S.classCutoff c (besselU0Incl u * a) * S.besselCutNormSq (besselU0Incl u * a)) ∂ν
   -- On the orbit of `a` only the factor `p` of `S.classCutoff c` varies, and `S.boxedPoints` is
   -- `G`-stable.
   have hω : S.IsBoxPartitionOfUnity c ω := isBoxPartitionOfUnity_reducedIndicator c
-  have cutoff_orbit (u : G) : S.classCutoff c (ι u * a) = p (ι u * a) * ω a := by
+  have cutoff_orbit (u : G) :
+      S.classCutoff c (besselU0Incl u * a) = p (besselU0Incl u * a) * ω a := by
     rw [h_cutoff, Pi.mul_apply,
-      hω.besselFixer_invariant (ι u) a fun v ↦ mem_besselFixer_of_mem_besselU0 (u v).property]
-  have norm_orbit (u : G) : S.besselCutNormSq (ι u * a) = S.besselCutNormSq a := by
+      hω.besselFixer_invariant (besselU0Incl u) a
+        fun v ↦ mem_besselFixer_of_mem_besselU0 (u v).property]
+  have norm_orbit (u : G) : S.besselCutNormSq (besselU0Incl u * a) = S.besselCutNormSq a := by
     refine Finset.prod_congr rfl fun v _ ↦ ?_
     rw [Pi.mul_apply, enorm_besselSystem_cut_mul v (Subgroup.mem_inf.1 (u v).property).1]
-  have box_orbit (u : G) : ι u * a ∈ S.boxedPoints ↔ a ∈ S.boxedPoints :=
+  have box_orbit (u : G) : besselU0Incl u * a ∈ S.boxedPoints ↔ a ∈ S.boxedPoints :=
     mul_mem_boxedPoints_iff fun v ↦ (u v).property
   by_cases ha : a ∈ S.boxedPoints
-  · -- Pull the constant `K` out of both orbit integrals; `h_orbit` remains.
+  · -- Pull the constant `K` out of both orbit integrals; the `p`-weighted orbit integral of `F`
+    -- is bounded by averaging over the translations `s x`.
     let K : ENNReal := ω a * S.besselCutNormSq a
     calc
-      _ = (∫⁻ u, p (ι u * a) * F (ι u * a) ∂ν) * K := by
+      _ = (∫⁻ u, p (besselU0Incl u * a) * F (besselU0Incl u * a) ∂ν) * K := by
         rw [← lintegral_mul_const K (by fun_prop)]
         simp only [boxCutoff, Set.indicator_of_mem ((box_orbit _).2 ha), cutoff_orbit, norm_orbit,
           K]
         exact lintegral_congr fun u ↦ by ring
-      _ ≤ (∫⁻ u, C * p (ι u * a) ∂ν) * K := by grw [h_orbit a ha]
+      _ ≤ (∫⁻ u, C * p (besselU0Incl u * a) ∂ν) * K := by
+        grw [lintegral_orbit_cutoff_mul_le_of_average c m s_meas hs p_meas p_sum F_meas hF
+          h_pos h_finite a fun u hu ↦ h_bound u hu a ha]
       _ = _ := by
         rw [← lintegral_mul_const K (by fun_prop)]
         simp only [cutoff_orbit, norm_orbit, mul_assoc, K]

@@ -233,6 +233,17 @@ lemma Gauge.isCompact_hasMatrixSize {j : ℕ} (Γ : Gauge F) :
   (Matrix.unitaryGroupOf.isClosedEmbedding_val H.isUnit).isCompact_preimage
     (Γ.isCompact_ofSize _).matrix
 
+/-- The elements of the unitary group whose matrix entries have size `60 * 𝔰.n ^ 2` for the gauge
+`Γ`. The integrands of the orbital integrals at heads for `Γ` vanish off this set
+(`Gauge.hasMatrixSize_of_ne_zero`). -/
+abbrev Gauge.orbitalSupport : Set T.G :=
+  {y : T.G | Γ.HasMatrixSize (60 * 𝔰.n ^ 2) (y : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A)}
+
+/-- The set `Γ.orbitalSupport`, off which the integrands of the orbital integrals at heads for `Γ`
+vanish, is compact. -/
+lemma Gauge.isCompact_orbitalSupport : IsCompact Γ.orbitalSupport :=
+  Γ.isCompact_hasMatrixSize
+
 /-- A cut Bessel function `W` vanishes off the points near at `j`, for every `j`: if `W x ≠ 0`, then
 `u x` lies in the box `F.boxSet` for some `u` in `partialUnitriangularGroup j`. -/
 theorem PlaceData.IsCut.isNear_of_ne_zero (hk : F.IsCut W) (h : W x ≠ 0) : F.IsNear j x := by
@@ -275,8 +286,7 @@ where n = `𝔰.n` = ϱ + 1: the unipotent factors that move the two points into
 the minors of the head. -/
 theorem Gauge.hasMatrixSize_of_ne_zero {p : ℕ → Aˣ} {W : T.G → EuclideanSpace ℂ I} {x : T.G}
     (Γ : Gauge F) (hW : F.IsCut W) {y : T.G} (hp : Γ.IsHead 𝔰.ϱ p) (hx_top : x ∈ floorGroup 𝔰.ϱ)
-    (hy : W y ≠ 0) (hy' : W ((weylElem 𝔰.ϱ p * x)⁻¹ * y) ≠ 0) :
-    Γ.HasMatrixSize (60 * 𝔰.n ^ 2) (y : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) := by
+    (hy : W y ≠ 0) (hy' : W ((weylElem 𝔰.ϱ p * x)⁻¹ * y) ≠ 0) : y ∈ Γ.orbitalSupport := by
   obtain ⟨u, hu, hu_box⟩ : ∃ u ∈ T.besselU, u * y ∈ F.boxSet := hW.exists_mul_mem_box hy
   -- The factor `x⁻¹` lies in `floorGroup 𝔰.ϱ`, so it does not affect nearness at the floor `𝔰.ϱ`.
   have h_near_mul : F.IsNear 𝔰.ϱ (x⁻¹ * ((weylElem 𝔰.ϱ p)⁻¹ * y)) := by
@@ -312,7 +322,7 @@ theorem Gauge.inner_besselOrbitalIntegral {p q : ℕ → Aˣ} {W : T.G → Eucli
   -- 60 n².
   have h_integrable {r : ℕ → Aˣ} (hr : Γ.IsHead 𝔰.ϱ r) (i : I × I) : Integrable (f r i) μ := by
     have h_support : HasCompactSupport (f r i) := by
-      refine .intro (Γ.isCompact_hasMatrixSize (j := 60 * 𝔰.n ^ 2)) fun y hy ↦ ?_
+      refine .intro Γ.isCompact_orbitalSupport fun y hy ↦ ?_
       by_contra h_ne
       obtain ⟨h_left, h_right⟩ :
           W y i.1 ≠ 0 ∧ conj (W ((weylElem 𝔰.ϱ r * x)⁻¹ * y) i.2) ≠ 0 := mul_ne_zero_iff.1 h_ne

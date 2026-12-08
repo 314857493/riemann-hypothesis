@@ -346,19 +346,22 @@ lemma exists_gram_mul_eq_gram_degreeZeroPart [Fintype X]
   rw [gram_mul, ← h_gram, hn, h_gram, degreeZeroPart_mul hbJ_deg hb_deg,
     degreeZeroPart_mul hb_deg.conjTranspose hJ_deg, degreeZeroPart_conjTranspose, hJ_part]
 
-/-- Iwasawa decomposition for the flag of the grades of the grading `Y` of `V`, over a CM field with
-a primitive root of unity of order 5040: for every point `x` of the finite adelic unitary group
-there is a `u` such that `(1, u)`, the adelic element that is `1` at the infinite places, lies in
-`Y.unipotent` (its matrix in rational coordinates, minus `1`, raises grades) and the lattice
-`V.lattice (u * x)` of the point `u * x` is graded, that is, contains the part in each grade of each
-of its vectors. -/
-lemma exists_isGraded [Fintype X] [HasEnoughRootsOfUnity E 5040] (x : Gf E ι) :
-    ∃ u : Gf E ι, ((1, u) : G E ε) ∈ Y.unipotent ∧ Y.IsGraded (V.lattice (u * x)) := by
-  -- The lattice has a basis `b * n` with the Gram matrix of the part `d` of degree `0` of `b`. So
-  -- `v = b * n * d⁻¹` is a unipotent isometry, and `v⁻¹` carries the lattice to the span of `d`.
-  obtain ⟨b, hb_int, hb_deg, hb_inv_deg⟩ := Y.exists_basis_hasDegreeGe (V.xFin * x.val)
-  obtain ⟨n, hn_int, hn_deg, hn⟩ :=
-    Y.exists_gram_mul_eq_gram_degreeZeroPart hb_int hb_deg hb_inv_deg
+/-- Given a lattice basis `b` of `V.lattice x` not lowering grades and `n ∈ GL(Ô)` with `n - 1`
+raising grades such that `b * n` has the same Gram matrix as the degree-`0` part `d` of `b`, the
+unipotent isometry `v = b * n * d⁻¹` gives `g : Gf E ι` with `(1, g) ∈ Y.unipotent` whose inverse
+carries `V.lattice x` to the vectors mapped into `Ô^ι` by the degree-`0` part of `b⁻¹`. -/
+private lemma exists_mem_unipotent_lattice_iff {x : Gf E ι} {b n : GL ι (𝔸f E)}
+    (hb_int : (V.xFin * x.val)⁻¹ * b ∈ intGL ι (Ô E))
+    (hb_deg : HasDegreeGe Y.gradeOf Y.gradeOf 0 b.val)
+    (hb_inv_deg : HasDegreeGe Y.gradeOf Y.gradeOf 0 b⁻¹.val) (hn_int : n ∈ intGL ι (Ô E))
+    (hn_deg : HasDegreeGe Y.gradeOf Y.gradeOf 1 (n.val - 1))
+    (hn : (b.val * n.val)ᴴ * V.J.map (algebraMap E (𝔸f E)) * (b.val * n.val) =
+      (degreeZeroPart Y.gradeOf Y.gradeOf b.val)ᴴ * V.J.map (algebraMap E (𝔸f E)) *
+        degreeZeroPart Y.gradeOf Y.gradeOf b.val) :
+    ∃ g : Gf E ι, ((1, g) : G E ε) ∈ Y.unipotent ∧
+      ∀ y : ι → 𝔸f E,
+        y ∈ V.lattice (g⁻¹ * x) ↔
+          degreeZeroPart Y.gradeOf Y.gradeOf b⁻¹.val *ᵥ y ∈ intVectors (Ô E) ι := by
   set w : ι → ℤ := Y.gradeOf
   set J : Matrix ι ι (𝔸f E) := V.J.map (algebraMap E (𝔸f E))
   set d : Matrix ι ι (𝔸f E) := degreeZeroPart w w b.val
@@ -374,18 +377,31 @@ lemma exists_isGraded [Fintype X] [HasEnoughRootsOfUnity E 5040] (x : Gf E ι) :
     refine ⟨U.of isUnit_one (V.xFin⁻¹.val * v * V.xFin.val) ?_, ?_⟩
     · rw [gram_mul, gram_mul, gram_inv_of_gram_eq V.gram_xFin, hv_gram, V.gram_xFin]
     · simp [Space.ratCoordMatrixFin, mul_assoc]
-  have hg_mem : ((1, g) : G E ε) ∈ Y.unipotent :=
-    Y.mem_unipotent_one_snd_iff.2 (hg ▸ hv_deg)
-  have h_lattice (y : ι → 𝔸f E) : y ∈ V.lattice (g⁻¹ * x) ↔ d' *ᵥ y ∈ intVectors (Ô E) ι := by
-    rw [← Space.mulVec_mem_lattice_mul (g := g), mul_inv_cancel_left, hg,
-      ← mulVec_mem_intVectors_iff (mul_mem hb_int hn_int)]
-    simp [Space.mem_lattice, v, intVectors, mul_assoc]
+  refine ⟨g, Y.mem_unipotent_one_snd_iff.2 (hg ▸ hv_deg), fun y ↦ ?_⟩
+  rw [← Space.mulVec_mem_lattice_mul (g := g), mul_inv_cancel_left, hg,
+    ← mulVec_mem_intVectors_iff (mul_mem hb_int hn_int)]
+  simp [Space.mem_lattice, v, d', intVectors, mul_assoc]
+
+/-- Iwasawa decomposition for the flag of the grades of the grading `Y` of `V`, over a CM field with
+a primitive root of unity of order 5040: for every point `x` of the finite adelic unitary group
+there is a `u` such that `(1, u)`, the adelic element that is `1` at the infinite places, lies in
+`Y.unipotent` (its matrix in rational coordinates, minus `1`, raises grades) and the lattice
+`V.lattice (u * x)` of the point `u * x` is graded, that is, contains the part in each grade of each
+of its vectors. -/
+lemma exists_isGraded [Fintype X] [HasEnoughRootsOfUnity E 5040] (x : Gf E ι) :
+    ∃ u : Gf E ι, ((1, u) : G E ε) ∈ Y.unipotent ∧ Y.IsGraded (V.lattice (u * x)) := by
+  -- The lattice has a basis `b * n` with the Gram matrix of the part `d` of degree `0` of `b`. So
+  -- `v = b * n * d⁻¹` is a unipotent isometry, and `v⁻¹` carries the lattice to the span of `d`.
+  obtain ⟨b, hb_int, hb_deg, hb_inv_deg⟩ := Y.exists_basis_hasDegreeGe (V.xFin * x.val)
+  obtain ⟨n, hn_int, hn_deg, hn⟩ :=
+    Y.exists_gram_mul_eq_gram_degreeZeroPart hb_int hb_deg hb_inv_deg
+  obtain ⟨g, hg_mem, h_lattice⟩ :=
+    Y.exists_mem_unipotent_lattice_iff hb_int hb_deg hb_inv_deg hn_int hn_deg hn
   refine ⟨g⁻¹, by simpa using inv_mem hg_mem, fun e y hy ↦ ?_⟩
   rw [h_lattice] at hy ⊢
   rw [Y.degreeZeroPart_mulVec_gradeProj]
   intro i
-  simpa [gradeProj, mulVec_diagonal, ite_mem, d', w] using
-    fun (_ : Y.gradeOf i = e) ↦ hy i
+  simpa [gradeProj, mulVec_diagonal, ite_mem] using fun (_ : Y.gradeOf i = e) ↦ hy i
 
 end Grading
 

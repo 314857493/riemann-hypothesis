@@ -236,6 +236,8 @@ over `i < j`, the number of cosets in `K t K / K`. -/
   rw [heckeFun_iwahoriDoubleCoset_eq_card_smul hr_mem h_unique hx, h_card,
     Fintype.card_eq_nat_card, Complex.ofReal_natCast]
 
+/-- Identifies `(normAbsChar x).val` with the local field norm `‖x.val‖`, used in
+`IwahoriEigenforms.lean` and `IwahoriCompatibility.lean`. -/
 lemma coe_normAbsChar_locField (x : (LocField w)ˣ) : (normAbsChar x).val = ‖x.val‖ := by
   simp [normAbsChar, norm_locField_eq_q_zpow, ← card_ResField,
     show Nat.card 𝓀[LocField w] = Nat.card (ResField w) from rfl]
@@ -427,6 +429,39 @@ lemma inv_mul_mem_partialCosets_iff (hϖ : v ϖ.val = exp (-1)) (r : Fin N)
   · rintro ⟨⟨h_rows, h_inv, h_det⟩, h_zero⟩
     exact ⟨fun a b ↦ ⟨h_rows a b, fun h ↦ h.symm ▸ h_zero b⟩, h_inv, h_det⟩
 
+/-- The diagonal projection onto the first `m` coordinates of `Fin N` over `LocField w`. -/
+private abbrev firstCoordsProj (w : FinPlace E) (N m : ℕ) :
+    Matrix (Fin N) (Fin N) (LocField w) :=
+  diagonal fun i : Fin N ↦ if i.val < m then 1 else 0
+
+/-- A vector `u` over the residue field lies in the residue kernel of the diagonal projection
+`firstCoordsProj w N m` onto the first `m` coordinates iff `u i = 0` for all `i < m`. -/
+private lemma mem_residueKer_firstCoordsProj (u : Fin N → ResField w) :
+    u ∈ residueKer (firstCoordsProj w N m) ↔ ∀ i : Fin N, i.val < m → u i = 0 := by
+  have hz_map : (firstCoordsProj w N m).map residueOrZero =
+      diagonal fun i : Fin N ↦ if i.val < m then 1 else 0 := by
+    ext a b
+    rw [Matrix.map_apply]
+    dsimp only [firstCoordsProj]
+    by_cases hab : a = b
+    · subst hab
+      rw [diagonal_apply_eq, diagonal_apply_eq]
+      split_ifs
+      · exact (residueOrZero_coe 1).trans (IsLocalRing.residue _).map_one
+      · exact (residueOrZero_coe 0).trans (IsLocalRing.residue _).map_zero
+    · rw [diagonal_apply_ne _ hab, diagonal_apply_ne _ hab]
+      exact (residueOrZero_coe 0).trans (IsLocalRing.residue _).map_zero
+  rw [LinearMap.mem_ker, mulVecLin_apply, hz_map, funext_iff]
+  refine ⟨fun h i hi ↦ ?_, fun h i ↦ ?_⟩
+  · have hi' := h i
+    rw [mulVec_diagonal, Pi.zero_apply] at hi'
+    simp only [hi, ↓reduceIte, one_mul] at hi'
+    exact hi'
+  · rw [mulVec_diagonal, Pi.zero_apply]
+    split_ifs with hi
+    · rw [one_mul, h i hi]
+    · exact zero_mul _
+
 /-- Let `g` lie in `basicDoubleCoset (Fin N) w j`. The lattice of `g` contains the first `m` basis
 vectors iff the rows that kill `g` modulo the maximal ideal vanish at the indices below `m`. -/
 lemma mem_partialCosets_iff_residueKer (hg : g ∈ basicDoubleCoset (Fin N) w j) :
@@ -434,12 +469,12 @@ lemma mem_partialCosets_iff_residueKer (hg : g ∈ basicDoubleCoset (Fin N) w j)
       ∀ u ∈ residueKer (transposeGL g).val, ∀ i : Fin N, i.val < m → u i = 0 := by
   -- For integral `z`, `z * (gᵀ)⁻¹` is integral iff the kernel of `gᵀ` modulo the maximal ideal lies
   -- in that of `z`; take for `z` the projection to the first `m` coordinates.
-  let z : Matrix (Fin N) (Fin N) (LocField w) := diagonal fun i ↦ if i.val < m then 1 else 0
+  let z : Matrix (Fin N) (Fin N) (LocField w) := firstCoordsProj w N m
   have h_integral_iff : (∀ a b : Fin N, v ((z * (transposeGL g)⁻¹.val) a b) ≤ 1) ↔
       (∀ a b : Fin N, v (z a b) ≤ 1) ∧ residueKer (transposeGL g).val ≤ residueKer z :=
     v_mul_inv_le_one_iff (transposeGL_mem_basicDoubleCoset.mpr hg)
   have hz : ∀ a b : Fin N, v (z a b) ≤ 1 := fun a b ↦ by
-    dsimp only [z]
+    dsimp only [z, firstCoordsProj]
     by_cases hab : a = b
     · subst hab
       rw [diagonal_apply_eq]
@@ -449,7 +484,7 @@ lemma mem_partialCosets_iff_residueKer (hg : g ∈ basicDoubleCoset (Fin N) w j)
   have h_lhs :
       g ∈ partialCosets m j ↔ ∀ a b : Fin N, v ((z * (transposeGL g)⁻¹.val) a b) ≤ 1 := by
     refine ⟨fun h a b ↦ ?_, fun h ↦ ⟨hg, fun b a hb ↦ ?_⟩⟩
-    · dsimp only [z]
+    · dsimp only [z, firstCoordsProj]
       rw [diagonal_mul]
       split_ifs with ha
       · rw [one_mul]
@@ -457,33 +492,12 @@ lemma mem_partialCosets_iff_residueKer (hg : g ∈ basicDoubleCoset (Fin N) w j)
       · rw [zero_mul, map_zero]
         exact _root_.zero_le
     · have hba := h b a
-      dsimp only [z] at hba
+      dsimp only [z, firstCoordsProj] at hba
       rw [diagonal_mul] at hba
       simp only [hb, ↓reduceIte, one_mul] at hba
       exact hba
-  have h_rhs (u : Fin N → ResField w) : u ∈ residueKer z ↔ ∀ i : Fin N, i.val < m → u i = 0 := by
-    have hz_map : z.map residueOrZero = diagonal fun i : Fin N ↦ if i.val < m then 1 else 0 := by
-      ext a b
-      rw [Matrix.map_apply]
-      dsimp only [z]
-      by_cases hab : a = b
-      · subst hab
-        rw [diagonal_apply_eq, diagonal_apply_eq]
-        split_ifs
-        · exact (residueOrZero_coe 1).trans (IsLocalRing.residue _).map_one
-        · exact (residueOrZero_coe 0).trans (IsLocalRing.residue _).map_zero
-      · rw [diagonal_apply_ne _ hab, diagonal_apply_ne _ hab]
-        exact (residueOrZero_coe 0).trans (IsLocalRing.residue _).map_zero
-    rw [LinearMap.mem_ker, mulVecLin_apply, hz_map, funext_iff]
-    refine ⟨fun h i hi ↦ ?_, fun h i ↦ ?_⟩
-    · have hi' := h i
-      rw [mulVec_diagonal, Pi.zero_apply] at hi'
-      simp only [hi, ↓reduceIte, one_mul] at hi'
-      exact hi'
-    · rw [mulVec_diagonal, Pi.zero_apply]
-      split_ifs with hi
-      · rw [one_mul, h i hi]
-      · exact zero_mul _
+  have h_rhs (u : Fin N → ResField w) : u ∈ residueKer z ↔ ∀ i : Fin N, i.val < m → u i = 0 :=
+    mem_residueKer_firstCoordsProj u
   rw [h_lhs, h_integral_iff, and_iff_right hz]
   exact ⟨fun h u hu ↦ (h_rhs u).mp (h hu), fun h u hu ↦ (h_rhs u).mpr (h u hu)⟩
 

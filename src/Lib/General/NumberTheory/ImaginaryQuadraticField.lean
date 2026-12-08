@@ -82,6 +82,8 @@ variable {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N) (d : ℕ) [Fact d.
 d ≡ 3 mod 4 it is the character χ_K of K = ℚ(√−d). -/
 def chiK : DirichletCharacter ℤ d := quadraticChar (ZMod d)
 
+/-- On a natural number `n`, `chiK d n` equals the Legendre symbol `legendreSym d n`; used to
+express `chiK` via quadratic reciprocity. -/
 lemma chiK_eq_legendreSym (n : ℕ) : chiK d n = legendreSym d n := by simp [chiK, legendreSym]
 
 /-- The entire function equal to L(s, χ) if χ is not principal, and to the continuation of
@@ -129,6 +131,8 @@ lemma sqrtNegD_sq : sqrtNegD d ^ 2 = -d := by
   ext
   simp [mul_pow, ← ofReal_pow]
 
+/-- The complex number `i√d` is integral over `ℚ`; used to give `QuadField d` its `NumberField`
+instance, degree, and power basis. -/
 lemma isIntegral_I_mul_sqrt : IsIntegral ℚ (I * (√d : ℂ)) :=
   .of_pow two_pos (by simp [isIntegral_natCast, mul_pow, ← ofReal_pow])
 
@@ -261,6 +265,7 @@ def betaK : 𝓞 (QuadField d) where
     simp
     grind [sqrtNegD_sq]
 
+/-- The underlying element of `betaK d` in `QuadField d` is `(1 + sqrtNegD d) / 2`. -/
 @[simp]
 lemma coe_betaK : (betaK d : QuadField d) = (1 + sqrtNegD d) / 2 := rfl
 
@@ -357,9 +362,13 @@ variable (hw : (p : 𝓞 F) ∈ w.asIdeal)
 
 include hw
 
+/-- If the finite place `w` contains the prime `p`, its residue field `𝓞 F ⧸ w.asIdeal` has
+characteristic `p`; used for `natCast_mem_iff_dvd` and the Frobenius computations below. -/
 lemma charP_quotient : CharP (𝓞 F ⧸ w.asIdeal) p :=
   (CharP.charP_iff_prime_eq_zero hp.out).2 (eq_zero_iff_mem.2 hw)
 
+/-- A finite place `w` containing the prime `p` contains a natural number `n` if and only if
+`p ∣ n`; used to identify primes lying in a given place above `p`. -/
 protected lemma natCast_mem_iff_dvd {n : ℕ} :
     (n : 𝓞 F) ∈ w.asIdeal ↔ p ∣ n := by
   rw [← (w.charP_quotient hw).cast_eq_zero_iff, ← map_natCast (Ideal.Quotient.mk _),
@@ -370,6 +379,11 @@ protected lemma natCast_mem_iff_dvd {n : ℕ} :
 protected lemma natCast_prime_mem_iff_eq {q : ℕ} [hq : Fact q.Prime] :
     (q : 𝓞 F) ∈ w.asIdeal ↔ p = q :=
   (w.natCast_mem_iff_dvd hw).trans (Nat.prime_dvd_prime_iff_eq hp.out hq.out)
+
+/-- A finite place containing a rational prime `p` does not contain a rational prime `q ≠ p`. -/
+protected lemma natCast_prime_notMem_of_ne {q : ℕ} [Fact q.Prime] (hpq : p ≠ q) :
+    (q : 𝓞 F) ∉ w.asIdeal :=
+  fun hq ↦ hpq ((w.natCast_prime_mem_iff_eq hw).mp hq)
 
 /-- If the finite place `w` lies above the prime `p`, its absolute norm `w.q` is `p ^ f`, where
 `f = w.asIdeal.inertiaDeg ℤ` is the residue degree of `w`. -/
@@ -406,13 +420,14 @@ lemma exists_q_eq_pow :
 
 end OverPrime
 
-/-- If `(a) = w`, then `w` is the only finite place that contains `a`. -/
+/-- If `span {a} = w.asIdeal`, then a finite place `u` contains `a` if and only if `u = w`. -/
 lemma mem_asIdeal_iff_of_span_eq {a : 𝓞 F} (h_span : span {a} = w.asIdeal) (u : FinPlace F) :
     a ∈ u.asIdeal ↔ u = w := by
   rw [← dvd_span_singleton, h_span, prime_dvd_prime_iff_eq u.prime w.prime,
     IsDedekindDomain.HeightOneSpectrum.ext_iff]
 
-/-- If `(a) = w w'`, then the finite places that contain `a` are `w` and `w'`. -/
+/-- If `span {a} = w.asIdeal * w'.asIdeal`, then a finite place `u` contains `a` if and only if
+`u = w` or `u = w'`. -/
 lemma mem_asIdeal_iff_of_span_eq_mul {w' : FinPlace F} {a : 𝓞 F}
     (h_span : span {a} = w.asIdeal * w'.asIdeal) (u : FinPlace F) :
     a ∈ u.asIdeal ↔ u = w ∨ u = w' := by
@@ -453,10 +468,11 @@ lemma chiK_eq_pow_of_sq_eq_neg (hp_ne_two : p ≠ 2) {x : R} (hx : x ^ 2 = -d) :
   rw [hp_half, pow_mul, hx, chiK_eq_legendreSym, ← h_recip]
   simpa using congr_arg (castHom (dvd_refl p) R) (eq_pow p (-(d : ℤ)))
 
-/-- For a prime `d ≡ 7 mod 8`, an odd prime `p` and a ring map `φ` from the integers of `ℚ(√-d)`
-to a ring of characteristic `p`, the `n`-th power of Frobenius sends `φ (betaK d)` to the `x` with
-`2 x - 1 = (p / d) ^ n φ (√-d)`. Here `betaK d = (1 + √-d) / 2`,
-`sqrtNegDInt d = √-d = 2 * betaK d - 1` and `chiK d p` is the Legendre symbol `(p / d)`. -/
+/-- For a prime `d ≡ 7 mod 8`, an odd prime `p`, a ring map `φ` from the integers of `ℚ(√-d)`
+to a ring `R` of characteristic `p`, and `x : R`, one has `x = φ (betaK d) ^ p ^ n` if and only if
+`2 * x - 1 = chiK d p ^ n * φ (sqrtNegDInt d)` — that is, the `n`-th power of Frobenius sends
+`φ (betaK d)` to the element `x` satisfying this relation. Here `betaK d = (1 + √-d) / 2`,
+`sqrtNegDInt d = √-d = 2 * betaK d - 1`, and `chiK d p` is the Legendre symbol `(p / d)`. -/
 lemma eq_map_betaK_pow_iff (hp_ne_two : p ≠ 2) (φ : 𝓞 (QuadField d) →+* R) (n : ℕ) (x : R) :
     x = φ (betaK d) ^ p ^ n ↔ 2 * x - 1 = chiK d p ^ n * φ (sqrtNegDInt d) := by
   -- Frobenius multiplies the square root `φ (sqrtNegDInt d)` of `-d` by `chiK d p`.

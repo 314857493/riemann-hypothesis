@@ -513,6 +513,28 @@ open Period WittVector Selmer NeZero Function PadicComplex QuotientGroup
 
 variable {p : ℕ} [hp : ThePrime p]
 
+/-- If `g : Gp p` fixes every `N`-th root of unity in `PadicAlgCl p` and
+`(g ϖ / ϖ) ^ N = 1`, then `g ^ N` fixes `ϖ`. For nonzero `ϖ`, each application of `g`
+multiplies `ϖ` by the `g`-invariant root of unity `g ϖ / ϖ`. -/
+private lemma pow_apply_eq_self_of_fixes_roots {N : ℕ} {g : Gp p} {ϖ : PadicAlgCl p}
+    (h_quot : (g ϖ / ϖ) ^ N = 1)
+    (hg : ∀ ζ : PadicAlgCl p, ζ ^ N = 1 → g ζ = ζ) : (g ^ N) ϖ = ϖ := by
+  by_cases ϖ_eq : ϖ = 0
+  · simp [ϖ_eq]
+  · have hpow : ∀ n, (g ^ n) ϖ = (g ϖ / ϖ) ^ n * ϖ := Nat.rec (by simp) fun n ih ↦ by
+      rw [pow_succ', AlgEquiv.mul_apply, ih, map_mul, map_pow, hg _ h_quot,
+        pow_succ, mul_assoc, div_mul_cancel₀ _ ϖ_eq]
+    rw [hpow, h_quot, one_mul]
+
+/-- Every `g : Gp p` raises each `(p ^ f - 1)`-th root of unity `ζ` in `PadicAlgCl p` to some power
+`p ^ n`, and `p ^ f ≡ 1` modulo `p ^ f - 1`, so `g ^ f` fixes `ζ`. -/
+private lemma pow_apply_eq_self_of_pow_sub_one {f : ℕ+} (hN : ¬p ∣ p ^ f.val - 1) (g : Gp p)
+    {ζ : PadicAlgCl p} (hζ : ζ ^ (p ^ f.val - 1) = 1) : (g ^ f.val) ζ = ζ := by
+  obtain ⟨n, hn⟩ := exists_apply_eq_pow hN hζ g
+  have hpow : ∀ j, (g ^ j) ζ = ζ ^ (p ^ j) ^ n := Nat.rec (by simp) fun j ih ↦ by
+    rw [pow_succ, AlgEquiv.mul_apply, hn, map_pow, ih, ← pow_mul, pow_succ, mul_pow]
+  rw [hpow, pow_eq_pow_of_modEq ((Nat.modEq_sub one_le).pow n) hζ, one_pow, pow_one]
+
 /-- Let `f` be a positive integer prime to `p`, let `e` divide `p ^ f - 1`, and let `ϖ ^ e = p` in
 `ℚ̄_p`. The elements of `Gp p = Gal(ℚ̄_p/ℚ_p)` that fix `ϖ` and the image of the Witt vectors
 `W(𝔽_{p^f})` in `A_inf` (`FixesLambda f`) form an open normal subgroup of index prime to `p`. -/
@@ -542,17 +564,11 @@ lemma exists_normal_fixer_index_coprime {e : ℕ} {f : ℕ+} (hf : ¬p ∣ f)
       simpa [← g.eq_symm_apply, (mem_U.mp hn).2, ϖ_ne] using
         mem_V.mp hn.1 _ (quot_pow g.symm)⟩⟩
   -- An element of `V` multiplies `ϖ` by the root of unity `g ϖ / ϖ`, which it fixes.
-  have pow_mem_U {g : Gp p} (hg : g ∈ V) : g ^ N ∈ U := by
-    have hpow : ∀ n, (g ^ n) ϖ = (g ϖ / ϖ) ^ n * ϖ := Nat.rec (by simp) fun n ih ↦ by
-      rw [pow_succ', AlgEquiv.mul_apply, ih, map_mul, map_pow, mem_V.mp hg _ (quot_pow g),
-        pow_succ, mul_assoc, div_mul_cancel₀ _ ϖ_ne]
-    exact mem_U.mpr ⟨pow_mem hg N, by rw [hpow, quot_pow, one_mul]⟩
+  have pow_mem_U {g : Gp p} (hg : g ∈ V) : g ^ N ∈ U :=
+    mem_U.mpr ⟨pow_mem hg N, pow_apply_eq_self_of_fixes_roots (quot_pow g) (mem_V.mp hg)⟩
   -- Every `g` raises a root of unity `ζ` to some power `p ^ n`, and `p ^ f ≡ 1`, so `g ^ f ∈ V`.
-  have pow_mem_V (g : Gp p) : g ^ f.val ∈ V := mem_V.mpr fun ζ hζ ↦ by
-    obtain ⟨n, hn⟩ := exists_apply_eq_pow hN hζ g
-    have hpow : ∀ j, (g ^ j) ζ = ζ ^ (p ^ j) ^ n := Nat.rec (by simp) fun j ih ↦ by
-      rw [pow_succ, AlgEquiv.mul_apply, hn, map_pow, ih, ← pow_mul, pow_succ, mul_pow]
-    rw [hpow, pow_eq_pow_of_modEq ((Nat.modEq_sub one_le).pow n) hζ, one_pow, pow_one]
+  have pow_mem_V (g : Gp p) : g ^ f.val ∈ V :=
+    mem_V.mpr fun _ hζ ↦ pow_apply_eq_self_of_pow_sub_one hN g hζ
   -- `f * N` kills the finite group `G_p / U`, whose order then divides a power of `f * N`.
   have h_pgroup : IsPGroup (f * N) (Gp p ⧸ U.toSubgroup) := fun x ↦ ⟨1, by
     obtain ⟨g, rfl⟩ := mk_surjective x

@@ -145,6 +145,27 @@ lemma measurePreserving_half_add :
   simp only [h_half]
   exact complexPlace.measurePreserving_split.comp (measurePreserving_skewOfLevel.prod (.id _))
 
+/-- Disintegration along the flat charts `Place.flatChart T (skewOfLevel t)` of the quadrics
+`h(v, v) = t`: integrating `2⁻¹ * K (Place.flatChart T (skewOfLevel t) p)` over `t` and `p` recovers
+the Lebesgue integral `∫⁻ v, K v`. -/
+private lemma lintegral_flatChart_eq_lintegral {ι : Type} [Fintype ι] {T : Matrix ι ι ℂ}
+    (hT : Tᴴ = T) {K : (Fin 2 ⊕ ι → ℂ) → ENNReal} (hK : Measurable K) :
+    ∫⁻ t in Set.univ, ∫⁻ p, 2⁻¹ * K (Place.flatChart T (skewOfLevel t) p)
+        ∂volume.prod complexPlace.skewMeasure =
+      ∫⁻ v, K v := by
+  have h_inner : Measurable fun β ↦ ∫⁻ v, K v ∂Place.quadricMeasure T β := by
+    simp (disch := fun_prop) only [lintegral_map]
+    fun_prop
+  calc ∫⁻ t in Set.univ, ∫⁻ p, 2⁻¹ * K (Place.flatChart T (skewOfLevel t) p)
+          ∂volume.prod complexPlace.skewMeasure
+      = ∫⁻ t, ∫⁻ v, K v ∂Place.quadricMeasure T (skewOfLevel t) ∂(2 : ENNReal)⁻¹ • volume := by
+        simp (disch := first | fun_prop | finiteness) only [restrict_univ,
+          lintegral_const_mul', lintegral_map, lintegral_smul_measure, smul_eq_mul]
+    _ = ∫⁻ β, ∫⁻ v, K v ∂Place.quadricMeasure T β ∂complexPlace.skewMeasure :=
+        measurePreserving_skewOfLevel.lintegral_comp h_inner
+    _ = ∫⁻ v, K v :=
+        ((Place.isDisintegration_quadricMeasure hT).lintegral_eq (K ·.2) (by fun_prop)).symm
+
 /-- Let `h` be the orthogonal sum of a hyperbolic plane and a hermitian form `T` (its Gram matrix is
 `planeSumGram T`). Half the measure `quadricMeasure` of the quadric `h(v, v) = t₀`, which is indexed
 by `skewOfLevel t₀ = i t₀ / 2`, is at most the fibre measure `dv / dh(v, v)` (`LeFibreMeasure`)
@@ -168,18 +189,8 @@ lemma leFiberMeasure_quadricMeasure {ι : Type} [Fintype ι] {T : Matrix ι ι �
     exact ⟨fun _ ↦ by fun_prop, fun _ ↦ continuous_const⟩
   have h_integral (K : (Fin 2 ⊕ ι → ℂ) → ENNReal) (hK : Measurable K) :
       ∫⁻ t in Set.univ, ∫⁻ p, 2⁻¹ * K (ψ t p) ∂volume.prod complexPlace.skewMeasure =
-        ∫⁻ v, K v := by
-    have h_inner : Measurable fun β ↦ ∫⁻ v, K v ∂Place.quadricMeasure T β := by
-      simp (disch := fun_prop) only [lintegral_map]
-      fun_prop
-    calc ∫⁻ t in Set.univ, ∫⁻ p, 2⁻¹ * K (ψ t p) ∂volume.prod complexPlace.skewMeasure
-        = ∫⁻ t, ∫⁻ v, K v ∂Place.quadricMeasure T (skewOfLevel t) ∂(2 : ENNReal)⁻¹ • volume := by
-          simp (disch := first | fun_prop | finiteness) only [ψ, restrict_univ,
-            lintegral_const_mul', lintegral_map, lintegral_smul_measure, smul_eq_mul]
-      _ = ∫⁻ β, ∫⁻ v, K v ∂Place.quadricMeasure T β ∂complexPlace.skewMeasure :=
-          measurePreserving_skewOfLevel.lintegral_comp h_inner
-      _ = ∫⁻ v, K v :=
-          ((Place.isDisintegration_quadricMeasure hT).lintegral_eq (K ·.2) (by fun_prop)).symm
+        ∫⁻ v, K v :=
+    lintegral_flatChart_eq_lintegral hT hK
   have h_meas : Measurable ψ.uncurry := by fun_prop
   have h_form_ae (t : ℝ) : ∀ᵐ p ∂volume.prod complexPlace.skewMeasure,
       (2 : ENNReal)⁻¹ ≠ 0 → (star (ψ t p) ⬝ᵥ planeSumGram T *ᵥ ψ t p).re = t :=

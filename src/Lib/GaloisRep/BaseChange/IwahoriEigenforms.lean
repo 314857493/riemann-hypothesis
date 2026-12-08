@@ -876,11 +876,10 @@ lemma exists_baseChange_isIwahoriEigen
       apply hf_ne
       rw [← Submodule.mem_bot ℂ, ← h0, Submodule.mem_inf, mem_heckeGenEigenspace]
       refine ⟨⟨hf_level, fun a ↦ ?_⟩, hfW⟩
-      rw [Module.End.mem_maxGenEigenspace]
       have hNa : localNorm E u ∘ a.val ∈ dominantTorus := (h_dom _ a.val).mpr a.prop
-      refine ⟨1, ?_⟩
-      simp only [pow_one, LinearMap.sub_apply, LinearMap.smul_apply, one_apply_eq_self,
-        Function.comp_apply, id_eq, sub_eq_zero,
+      apply Module.End.eigenspace_le_maxGenEigenspace
+      rw [Module.End.mem_eigenspace_iff]
+      simp only [Function.comp_apply, id_eq,
         heckeFun_iwahoriDoubleCoset_eq_iwahoriDegree_smul hNa hf_level, hf_eigen _ hNa, mul_smul]
       simp [iwahoriDegree]
     · exact (mem_heckeGenEigenspace.mp (Submodule.mem_inf.mp hx).1).2 _

@@ -200,8 +200,7 @@ lemma heckeSplit_star (j : ℕ) (hv : v ∈ sphericalAt π w) :
       ∀ g : GL n (LocField (star w)), ofSplitPlace hw.star g = ofSplitPlace hw (φ g) :=
     splitStarMap_surjective_and_eq hw
   have h_right_inv := indicator_basicDoubleCoset_mul_inv (A := A) (n := n) (w := w) j
-  have h_finite : HasFiniteCosets (localIntGL n (star w))
-    ((basicDoubleCoset n (star w) j).indicator (1 : GL n (LocField (star w)) → A)) := by simp
+  have h_finite := (isHeckeFunction_basicDoubleCoset (A := A) (n := n) (w := star w) j).1
   -- The conditions defining `basicDoubleCoset` are stable under the conjugate transpose.
   have h_fun (g : GL n (LocField (star w))) :
       (basicDoubleCoset n (star w) j).indicator (1 : GL n (LocField (star w)) → A) g =

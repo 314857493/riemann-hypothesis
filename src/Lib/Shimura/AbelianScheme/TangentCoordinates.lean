@@ -191,6 +191,24 @@ private lemma IsSqZeroExt.existsUnique_lift_of_etale (hψ : IsSqZeroExt ψ) {R :
   exact hom_ext (RingHom.ext fun a ↦ AlgHom.congr_fun h_eq a)
 
 open MvPolynomial RingHom in
+/-- Let `V` be an affine open of `X` over an affine open `U` of `S` with a ring map
+`g : MvPolynomial (Fin d) Γ(S, U) →+* Γ(X, V)` extending `f.appLE U V hVU` (`hg`). A point
+`ρ : Γ(X, V) ⟶ C` of `V` lies over `σ : Γ(S, U) ⟶ C` and has coordinates `l` under `g ∘ .X` if and
+only if `ρ.hom.comp g = eval₂Hom σ.hom l`. -/
+private lemma comp_eq_eval₂Hom_iff {d : ℕ} {U : S.Opens} (hU : IsAffineOpen U)
+    {V : X.Opens} (hV : IsAffineOpen V) (hVU : V ≤ f ⁻¹ᵁ U)
+    {g : MvPolynomial (Fin d) Γ(S, U) →+* Γ(X, V)}
+    (hg : g.comp MvPolynomial.C = (f.appLE U V hVU).hom) {C : CommRingCat} (ρ : Γ(X, V) ⟶ C)
+    (σ : Γ(S, U) ⟶ C) (l : Fin d → C) :
+    (map ρ ≫ hV.fromSpec) ≫ f = map σ ≫ hU.fromSpec ∧
+        (PointFn.ofSection · C (map ρ ≫ hV.fromSpec)) ∘ g ∘ .X = l ↔
+      ρ.hom.comp g = eval₂Hom σ.hom l := by
+  -- `map_comp` is left out: it would undo the folding of `Spec.map` by `← map_comp_assoc`.
+  simp [-map_comp, map_inj, hg, ← hU.SpecMap_appLE_fromSpec _ hV hVU, ← map_comp_assoc,
+    cancel_mono, CommRingCat.hom_ext_iff, comp_assoc, MvPolynomial.ringHom_ext'_iff,
+    _root_.funext_iff]
+
+open MvPolynomial RingHom in
 /-- If an affine open `V` of `X` over an affine open `U` of `S` has its ring map factored through
 an étale homomorphism `g` from the polynomial ring in `d` variables over `Γ(S, U)`, then the images
 `g (.X i)` of the variables form an étale chart for `f` on `V`. -/
@@ -200,35 +218,27 @@ private lemma isEtaleChart_of_etale_mvPolynomial {d : ℕ} {U : S.Opens} (hU : I
     (hg : g.comp MvPolynomial.C = (f.appLE U V hVU).hom) (h_etale : g.Etale) :
     IsEtaleChart f V (g ∘ .X) := by
   intro C C' ψ hψ t y l hy hyt hl
-  -- A point `ρ` of `V` lies over `σ` and has coordinates `l` iff `ρ ∘ g` is evaluation at `(σ, l)`.
-  have h_point_iff {C : CommRingCat} (ρ : Γ(X, V) ⟶ C) (σ : Γ(S, U) ⟶ C) (l : Fin d → C) :
-      (map ρ ≫ hV.fromSpec) ≫ f = map σ ≫ hU.fromSpec ∧
-          (PointFn.ofSection · C (map ρ ≫ hV.fromSpec)) ∘ g ∘ .X = l ↔
-        ρ.hom.comp g = eval₂Hom σ.hom l := by
-    -- `map_comp` is left out: it would undo the folding of `Spec.map` by `← map_comp_assoc`.
-    simp [-map_comp, map_inj, hg, ← hU.SpecMap_appLE_fromSpec _ hV hVU, ← map_comp_assoc,
-      cancel_mono, CommRingCat.hom_ext_iff, comp_assoc, MvPolynomial.ringHom_ext'_iff,
-      _root_.funext_iff]
   -- Write `t` and `y` as ring maps `σ : Γ(S, U) ⟶ C` and `ξ : Γ(X, V) ⟶ C'`.
   obtain ⟨σ, rfl⟩ : ∃ σ : Γ(S, U) ⟶ C, map σ ≫ hU.fromSpec = t := by
     rw [← landsIn_opensRange, hU.opensRange_fromSpec]
     exact hψ.landsIn_of_comp (by simpa [← hyt] using landsIn_preimage.mp (hy.mono hVU))
   obtain ⟨ξ, rfl⟩ := landsIn_opensRange.mp (by rwa [hV.opensRange_fromSpec])
   have hξ : ξ.hom.comp g = eval₂Hom (σ ≫ ψ).hom (ψ ∘ l) :=
-    (h_point_iff ξ (σ ≫ ψ) (ψ ∘ l)).1 ⟨by simp [hyt], hl.symm⟩
+    (comp_eq_eval₂Hom_iff hU hV hVU hg ξ (σ ≫ ψ) (ψ ∘ l)).1 ⟨by simp [hyt], hl.symm⟩
   have hξ_comp : ξ.hom.comp g = ψ.hom.comp (eval₂Hom σ.hom l) :=
     hξ.trans (comp_eval₂Hom σ.hom l ψ.hom).symm
   obtain ⟨ρ, ⟨h_lift, hρ_alg⟩, h_unique⟩ :=
     hψ.existsUnique_lift_of_etale h_etale (eval₂Hom σ.hom l) ξ hξ_comp
   obtain rfl := h_lift.symm
-  obtain ⟨hρ_over, hρ_coord⟩ := (h_point_iff ρ σ l).2 hρ_alg
+  obtain ⟨hρ_over, hρ_coord⟩ := (comp_eq_eval₂Hom_iff hU hV hVU hg ρ σ l).2 hρ_alg
   refine ⟨homMk _ hρ_over, ⟨by simp, hρ_coord⟩,
     fun ⟨y', _, hy'_over⟩ ⟨hy'_red, hy'_coord⟩ ↦ ?_⟩
   -- Any scheme-theoretic lift on the chart gives an algebraic lift through `ψ`.
   obtain ⟨ρ', rfl⟩ := landsIn_opensRange.mp
     (hψ.landsIn_of_comp (landsIn_opensRange.mpr ⟨ρ ≫ ψ, hy'_red.symm⟩) :
       LandsIn y' hV.fromSpec.opensRange)
-  have h_alg : ρ'.hom.comp g = eval₂Hom σ.hom l := (h_point_iff ρ' σ l).1 ⟨hy'_over, hy'_coord⟩
+  have h_alg : ρ'.hom.comp g = eval₂Hom σ.hom l :=
+    (comp_eq_eval₂Hom_iff hU hV hVU hg ρ' σ l).1 ⟨hy'_over, hy'_coord⟩
   have h_red : ρ' ≫ ψ = ρ ≫ ψ := by
     simpa [-map_comp, ← map_comp_assoc, cancel_mono, map_inj] using hy'_red
   obtain rfl : ρ' = ρ := h_unique ρ' ⟨h_red, h_alg⟩

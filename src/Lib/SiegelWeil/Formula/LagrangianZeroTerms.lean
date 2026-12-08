@@ -115,6 +115,8 @@ abbrev Lagrangian : Type :=
 
 variable {S p} (D₁ : S.Splitting S₁ r) {A : Matrix n r E}
 
+/-- Identifies the zero-slice `D₁.homSlice T 0` with `(D₁.homSource T).zeroTerm`, used in
+`zeroTerm_shearSplitting` (`SiegelClassSum.lean`). -/
 lemma homSlice_zero : D₁.homSlice T 0 = (D₁.homSource T).zeroTerm := by
   ext
   simp [homSlice]

@@ -281,13 +281,10 @@ theorem norm_schurJet_jetSeries_le_of_charges
       IsChargeExponent (P.partner s p e) erasedPlaces chargeExp)
     (i' : WeylIndex n' κ) (i : WeylIndex n κ) :
     let N : ℕ := card n'
-    let B : ℕ := boxes κ N
     ‖ιₚ (schurJet κ (((stdSpace (E P s) n).hom (stdSpace (E P s) n')).jetSeries
         (c * P.jetScale s) f) i' i)‖ ≤
       p ^ (fillingCharge chargeExp i' -
-        (predictedDivisibility P.d p (P.partner s p) (eraseHeightOne κ erasedPlaces) N +
-          gammaPrime P.d p * (B - boxes (eraseHeightOne κ erasedPlaces) N) -
-          divisibilityLoss p (card (P.Φ s)) N B) : ℝ) := by
+        erasedDivisibilityBound P.d p (P.partner s p) κ N erasedPlaces (card (P.Φ s)) : ℝ) := by
   -- Bound the Schur entry by a derivative along a product of minors, then use the normal form.
   obtain ⟨ϖ, l, hϖ, h_form⟩ := exists_hasNormalForm_jetSeries hp_nonsplit hf hc
   set F : MvPowerSeries (P.Φ s × n' × n) ℂ :=

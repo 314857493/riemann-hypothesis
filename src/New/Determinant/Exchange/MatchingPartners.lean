@@ -588,8 +588,7 @@ lemma isLocallyConstant_comp_transpose (hχ : TameLocalChar χ) (hΦΨ : AreMatc
   have hG : IsLocallyConstant G := (hΨ.comp_continuous (by fun_prop)).div
     (hχ.isLocallyConstant_invOnUnits.comp_continuous Units.continuous_val.matrix_det)
   have hΦG {k : GL n F} (hk : k ∈ intGL n O) : Φ (invLastRows e k) = G k := by
-    have h_unit := (isPrimitiveMatrix_iff_int_and_unit_det.1
-      ((isPrimitiveMatrix_iff_mem_intGL k).2 hk)).2
+    have h_unit := isIntegralUnit_det_of_mem_intGL hk
     simp [G, invOnUnits, ite_eq_left h_unit, hΦΨ.apply_eq k hk, mul_comm]
   -- The preimage of `s` is an open set less the closed set `C` of primitive matrices at which
   -- the value lies outside `s`.

@@ -443,6 +443,31 @@ lemma baseChange_linearFrob (h' : IsPotentiallyCrystalline ρ') (f : T →ₗ[�
 lemma commute_coeffEnd_linearFrob (a : R) : Commute (coeffEnd R T a) (linearFrob ρ s m) :=
   ext (baseChange_linearFrob h hs h _ (by simp))
 
+/-- Let `ρ`, `ρ'` be potentially crystalline (`h`, `h'`) and let `(toGp s, m)` be a Weil pair
+(`hs`). Let `f : T → T'` be `ℤ_[p]`-linear and semilinear along `φ : R → R'` (`hφ`), and let
+`f ∘ ρ g = ρ' g ∘ f` for all `g` near `1` and for `g = s` (`hf`). Then for every polynomial `Q`
+over `R`, the base change of `f` to `Bmax` intertwines `Q(β)` on `Bmax ⊗ T` with `φ(Q)(β')` on
+`Bmax ⊗ T'`. Here `β` and `β'` are `linearFrob ρ s m` and `linearFrob ρ' s m`, and the coefficients
+act through `coeffEnd`. -/
+private lemma baseChange_eval₂_linearFrob (h' : IsPotentiallyCrystalline ρ')
+    (f : T →ₗ[ℤ_[p]] T') {φ : R →+* R'} (hφ : ∀ (a : R) (x : T), f (a • x) = φ a • f x)
+    (hf : ∀ᶠ g : Γ in nearOne Γ ⊔ pure s, ∀ x : T, f (ρ g x) = ρ' g (f x)) (Q : R[X])
+    (x : Bmax ⊗[ℤ_[p]] T) :
+    f.baseChange Bmax (eval₂ (coeffEnd R T) (linearFrob ρ s m) Q x) =
+      eval₂ (coeffEnd R' T') (linearFrob ρ' s m) (Q.map φ) (f.baseChange Bmax x) := by
+  have h_frob (y : Bmax ⊗[ℤ_[p]] T) :
+      f.baseChange Bmax (linearFrob ρ s m y) = linearFrob ρ' s m (f.baseChange Bmax y) :=
+    baseChange_linearFrob h hs h' f hf y
+  have h_coef (a : R) (y : Bmax ⊗[ℤ_[p]] T) :
+      f.baseChange Bmax (coeffEnd R T a y) = coeffEnd R' T' (φ a) (f.baseChange Bmax y) := by
+    induction y with
+    | tmul r z => simp [hφ]
+    | add y y' hy hy' => simp [hy, hy']
+  induction Q using recOnHorner generalizing x with
+  | M0 => simp
+  | MC Q a _ _ ih => simp [ih, h_coef]
+  | MX Q _ ih => simp [ih, h_frob]
+
 /-- Let `ρ` be potentially crystalline (`h`), `(toGp s, m)` a Weil pair (`hs`), and let `σ` be the
 twist of `ρ` by the power `-d` of the cyclotomic character `χ = cyclotomicGp ∘ toGp` (`hσ`). Then
 the operator `β_{s,m} = linearFrob σ s m` of `σ` equals `p ^ (m d)` times that of `ρ`. -/
@@ -488,21 +513,8 @@ lemma IsKilledBy.of_jointly_injective (h_le : nearOne Γ ⊔ pure s ≤ F)
   -- Each `1 ⊗ f i` intertwines `Q(β)` on `T'` with `φ(Q)(β)` on `S i`.
   have h_comm (i : κ) (Q : R'[X]) (x : Bmax ⊗[ℤ_[p]] T') :
       (f i).baseChange Bmax (eval₂ (coeffEnd R' T') (linearFrob ρ' s m) Q x) =
-        eval₂ (coeffEnd R (S i)) (linearFrob (τ i) s m) (Q.map φ) ((f i).baseChange Bmax x) := by
-    have h_frob (y : Bmax ⊗[ℤ_[p]] T') :
-        (f i).baseChange Bmax (linearFrob ρ' s m y) =
-          linearFrob (τ i) s m ((f i).baseChange Bmax y) :=
-      baseChange_linearFrob h_pcr hs (h_pot i) (f i) (h_le (hf i)) y
-    have h_coef (a : R') (y : Bmax ⊗[ℤ_[p]] T') :
-        (f i).baseChange Bmax (coeffEnd R' T' a y) =
-          coeffEnd R (S i) (φ a) ((f i).baseChange Bmax y) := by
-      induction y with
-      | tmul r z => simp [hφ]
-      | add y y' hy hy' => simp [hy, hy']
-    induction Q using recOnHorner generalizing x with
-    | M0 => simp
-    | MC Q a _ _ ih => simp [ih, h_coef]
-    | MX Q _ ih => simp [ih, h_frob]
+        eval₂ (coeffEnd R (S i)) (linearFrob (τ i) s m) (Q.map φ) ((f i).baseChange Bmax x) :=
+    baseChange_eval₂_linearFrob h_pcr hs (h_pot i) (f i) (hφ i) (h_le (hf i)) Q x
   -- The `1 ⊗ f i` are jointly injective, and `P(β) = 0` on each `S i`.
   obtain ⟨Ψ, hΨ⟩ := exists_leftInverse_baseChange f hi
   refine ⟨h_pcr, ext fun x ↦ hΨ.injective ?_⟩

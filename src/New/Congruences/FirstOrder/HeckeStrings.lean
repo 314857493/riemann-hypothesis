@@ -488,6 +488,22 @@ lemma orthogonal_mem_invtSubmodule_heckePolyOnForms {P : Parameters} {D : Data P
   rw [inner_eq_zero_symm, h_adj, inner_eq_zero_symm]
   exact (mem_orthogonal Z y).1 hy _ (hZ_stable (star w) (star_injective.ne hw) hS' (star X) hz)
 
+/-- Every form `y : O.FormV`, viewed as a smooth form on the definite space `stdSpace D.E n`, is
+fixed by `stdLevel D.E n ⊓ Gf.trivialOn n S` whenever `(S : Set (FinPlace D.E)) = O.places`. -/
+private lemma toSmoothForm_mem_levelSpace {P : Parameters} {D : Data P} {r n : Type}
+    [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n] {O : DescentPair D.E r n}
+    {S : Finset (FinPlace D.E)} (hS : (S : Set (FinPlace D.E)) = O.places) (y : O.FormV) :
+    toSmoothForm y ∈ levelSpace ((stdSpace D.E n).formTranslation (O.columnCount, O.detExp))
+      (stdLevel D.E n ⊓ Gf.trivialOn n S) := by
+  -- An integral point `g` that is trivial at `S` lies in the level, so it fixes `y`.
+  refine mem_levelSpace.2 fun ⟨g, hg⟩ ↦ ?_
+  have h_level : g ∈ levelOf O.placeAt ⊥ := inf_trivialOn_le_levelOf (by rwa [hS] at hg)
+  have h_alg := y.algFormRep_eq_self_of_mem h_level
+  change (stdSpace D.E n).formTranslation (O.columnCount, O.detExp) g (toSmoothForm y) =
+    (1 : ℂ) • toSmoothForm y
+  rw [one_smul]
+  exact Subtype.ext (congrArg Subtype.val h_alg)
+
 /-- Let `O` be a descent pair over the CM field E = `D.E` of admissible data `D`, and `Z`, `N`
 subspaces of `O.FormV`, the forms of the level and weight of `O` on its definite space
 V = `stdSpace D.E n`. Let `Z` be stable under the Hecke polynomial operators `O.heckePolyOnForms`,
@@ -511,14 +527,8 @@ lemma le_of_isotypic_mem {P : Parameters} {D : Data P} {r n : Type} [Fintype r] 
   let τ : Representation ℂ _ ((stdSpace D.E n).forms (O.columnCount, O.detExp)) :=
     (stdSpace D.E n).formTranslation (O.columnCount, O.detExp)
   have h_sph : Z' ≤ levelSpace τ (stdLevel D.E n ⊓ Gf.trivialOn n S) := by
-    -- An integral point `g` that is trivial at `S` lies in the level, so it fixes every form.
     rintro _ ⟨y, -, rfl⟩
-    refine mem_levelSpace.2 fun ⟨g, hg⟩ ↦ ?_
-    have h_level : g ∈ levelOf O.placeAt ⊥ := inf_trivialOn_le_levelOf (by rwa [hS] at hg)
-    have h_alg := y.algFormRep_eq_self_of_mem h_level
-    change τ g (toSmoothForm y) = (1 : ℂ) • toSmoothForm y
-    rw [one_smul]
-    exact Subtype.ext (congrArg Subtype.val h_alg)
+    exact toSmoothForm_mem_levelSpace hS y
   have h_stable (w : FinPlace D.E) (hw : star w ≠ w) (h_out : w ∉ S) (h_out' : star w ∉ S)
       (i : ℕ) : ∀ f ∈ Z', heckeSplit τ (w := w) hw i f ∈ Z' := by
     rintro _ ⟨y, hy, rfl⟩

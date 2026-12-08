@@ -7,7 +7,7 @@ public import Lib.ClassField.GreenbergWiles.SplitPrimeReciprocity
 import Lib.Adelic.Adeles.StrongApproximation
 import Lib.ClassField.Global.Chebotarev
 import Lib.ClassField.GreenbergWiles.CocycleCounts
-import Lib.ClassField.GreenbergWiles.SelmerRelations
+public import Lib.ClassField.GreenbergWiles.SelmerRelations
 
 /-!
 # Relations modulo ℓ
@@ -342,8 +342,7 @@ that vanishes on the kernel of `κ` is determined by one value. -/
 lemma card_allowedTorsion_le (h_allowed : ∀ v : FinPlace K,
       D.allowed v = .pi {g : decompGroup Gal(Ω/K) (D.place v) | ↑ℓ ∈ v.asIdeal → κ g = 1} ⊥)
     (v : FinPlace K) :
-    Nat.card ↥(D.allowedTorsion ℓ v ⊓
-      Z1 ((M.torsion ℓ).restrictTo (decompGroup Gal(Ω/K) (D.place v))).ρ) ≤
+    Nat.card (selmerZ1.localZ1 (D.allowedTorsion ℓ) v) ≤
       if ↑ℓ ∉ v.asIdeal then 1 else Nat.card (M.torsion ℓ) := by
   let G : Subgroup Gal(Ω/K) := decompGroup Gal(Ω/K) (D.place v)
   have h_zero {z : G → M.torsion ℓ} (hz : z ∈ D.allowedTorsion ℓ v) (g : G)
@@ -459,8 +458,7 @@ lemma card_torsionBy_cocycles_mul_pow_le (hm : ℓ ∣ m)
     LinearMap.ext fun a ↦ Subtype.ext (LinearMap.congr_fun hg (a : M))
   -- The numbers of Selmer cocycles of `M[ℓ]` and of its allowed local cocycles at `v`.
   let sel : ℕ := Nat.card (selmerZ1 _ D.localPrimes D.place (D.allowedTorsion ℓ) (Set.range s'.v))
-  let loc (v : FinPlace K) : ℕ := Nat.card ↥(D.allowedTorsion ℓ v ⊓
-    Z1 ((M.torsion ℓ).restrictTo (decompGroup Gal(Ω/K) (D.place v))).ρ)
+  let loc (v : FinPlace K) : ℕ := Nat.card (selmerZ1.localZ1 (D.allowedTorsion ℓ) v)
   have h_selmer : sel * ℓ ^ (#D.localPrimes + card (InfinitePlace K)) ≤
       ℓ ^ (card ι + 3) * ∏ v ∈ D.localPrimes, loc v := by
     simpa only [h_card] using selmerZ1.card_mul_pow_le (fun g hg ↦ triv (D.unramified g hg))

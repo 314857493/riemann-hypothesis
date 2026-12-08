@@ -195,6 +195,70 @@ private lemma IsLocalSymbol.restrict {U W₁ W₂ : Subfunctor X} (hW : W₁ ≤
   rw [relFreeAb.map_comp_map]
   exact h_symb
 
+/-- Pull back a local-symbol description along a morphism `χ : U.coordRing ⟶ B` matching a point
+`p` of `U.locus`. -/
+private lemma IsLocalSymbol.of_pointMap_eq {U : EtaleChart (d + d) (X ⊗ X)}
+    {ξ : HodgeH (relFreeAb ((offDiagonal X).preimage U.locus.ι)) d}
+    {f : Fin d → U.coordRing} {m : k}
+    (hξ : IsLocalSymbol ξ ⟨U.point, U.point_mem_locus⟩
+      (fun C (p : U.locus.toFunctor.obj C) ↦ p.val.fst = p.val.snd) f m)
+    {B : CommAlg k} {p : (X ⊗ X).obj B} {χ : U.coordRing ⟶ B}
+    (hp : (pointMap U.point).app B ⟨χ⟩ = p) :
+    IsLocalSymbol ξ ⟨p, ⟨χ⟩, hp⟩
+      (fun C (q : U.locus.toFunctor.obj C) ↦ q.val.fst = q.val.snd) (χ ∘ f) m := by
+  subst hp
+  exact hξ.map χ
+
+/-- On an étale chart `c` of `X ⊗ X` whose locus lies inside an étale chart `U` carrying a
+degree-`d` local symbol for the coordinate differences cutting out the diagonal, Hodge cohomology
+of `c.locus` relative to `offDiagonal X` is subsingleton in every degree `m < d`. -/
+private lemma subsingleton_hodgeH_offDiagonal_of_isLocalSymbol
+    (U c : EtaleChart (d + d) (X ⊗ X)) (hc : c.locus ≤ U.locus)
+    {ξ : HodgeH (relFreeAb ((offDiagonal X).preimage U.locus.ι)) d}
+    (hξ : IsLocalSymbol ξ ⟨U.point, U.point_mem_locus⟩
+      (fun C (p : U.locus.toFunctor.obj C) ↦ p.val.fst = p.val.snd)
+      (U.coordinate ∘ Fin.castAdd d - U.coordinate ∘ Fin.natAdd d) 1)
+    {m : ℕ} (hm : m < d) :
+    Subsingleton (HodgeH (relFreeAb ((offDiagonal X).preimage c.locus.ι)) m) := by
+  -- Such a chart `c`, with the coordinates of `U`, has differences that cut out the diagonal.
+  obtain ⟨⟨χ : U.coordRing ⟶ c.coordRing⟩, hχ⟩ := hc c.coordRing c.point_mem_locus
+  have h_diff : χ ∘ (U.coordinate ∘ Fin.castAdd d - U.coordinate ∘ Fin.natAdd d) =
+      (χ ∘ U.coordinate) ∘ Fin.castAdd d - (χ ∘ U.coordinate) ∘ Fin.natAdd d :=
+    funext fun j ↦ map_sub χ.hom _ _
+  obtain ⟨h_cut_c, -, -⟩ := hξ.of_pointMap_eq hχ
+  rw [h_diff] at h_cut_c
+  exact (U.restrict hχ c.injective c.isOpenSubfunctor).subsingleton_hodgeH_offDiagonal h_cut_c hm
+
+/-- Two degree-`d` relative Hodge classes on étale charts `U` and `W` of `X ⊗ X` that are each a
+local symbol of multiplicity `1` at the chart point for the coordinate differences cutting out the
+diagonal agree after restriction to the overlap `U.locus ⊓ W.locus`. -/
+private lemma restrict_eq_of_isLocalSymbol_diagonal [IsSeparatedFunctor X]
+    (U W : EtaleChart (d + d) (X ⊗ X))
+    {ξU : HodgeH (relFreeAb ((offDiagonal X).preimage U.locus.ι)) d}
+    {ξW : HodgeH (relFreeAb ((offDiagonal X).preimage W.locus.ι)) d}
+    (hU : IsLocalSymbol ξU ⟨U.point, U.point_mem_locus⟩
+      (fun C (p : U.locus.toFunctor.obj C) ↦ p.val.fst = p.val.snd)
+      (U.coordinate ∘ Fin.castAdd d - U.coordinate ∘ Fin.natAdd d) 1)
+    (hW : IsLocalSymbol ξW ⟨W.point, W.point_mem_locus⟩
+      (fun C (p : W.locus.toFunctor.obj C) ↦ p.val.fst = p.val.snd)
+      (W.coordinate ∘ Fin.castAdd d - W.coordinate ∘ Fin.natAdd d) 1) :
+    ξU.map (relFreeAb.restrict (offDiagonal X) inf_le_left) =
+      ξW.map (relFreeAb.restrict (offDiagonal X) inf_le_right) := by
+  -- The overlap is a chart `c`; restricting `ξU` and `ξW` to the overlap gives two local
+  -- symbols at `c.point`, which agree there (`EtaleChart.symbolClass_eq_of_cutsOutLocus`).
+  obtain ⟨c, hc⟩ := U.exists_locus_eq_inf W
+  have hc_mem := hc.le c.coordRing c.point_mem_locus
+  obtain ⟨⟨χ⟩, hχ⟩ := hc_mem.1
+  obtain ⟨⟨χ'⟩, hχ'⟩ := hc_mem.2
+  let diag (C : CommAlg k) (p : (X ⊗ X).obj C) := p.fst = p.snd
+  obtain ⟨h_cut_i, _, h_eq_i⟩ := (hU.of_pointMap_eq hχ).restrict (P := diag) inf_le_left hc_mem
+  obtain ⟨h_cut_j, _, h_eq_j⟩ := (hW.of_pointMap_eq hχ').restrict (P := diag) inf_le_right hc_mem
+  -- A class on the overlap is determined by its value at `c.point`.
+  exact (c.isCohomEquiv_relFreeAb_map_pointMap (offDiagonal X) hc d).injective <|
+    h_eq_i.trans <|
+      (congrArg ((1 : k) • ·) (c.symbolClass_eq_of_cutsOutLocus h_cut_i h_cut_j)).trans
+        h_eq_j.symm
+
 /-- Let `X` be a separated functor (`IsSeparatedFunctor X`) on algebras over a field `k`, and let
 `V : Fin r → EtaleChart (d + d) (X ⊗ X)` be finitely many étale charts of `X ⊗ X` such that every
 field-valued diagonal point `(z, z)` lies in some `(V i).locus`. Given degree-`d` relative Hodge
@@ -214,38 +278,21 @@ private lemma exists_glued_hodgeH_of_isLocalSymbol [IsSeparatedFunctor X] {r : �
         ((V i).coordinate ∘ Fin.castAdd d - (V i).coordinate ∘ Fin.natAdd d) 1) :
     ∃ δ : HodgeH (relFreeAb (offDiagonal X)) d,
       ∀ i : Fin r, δ.map (relFreeAb.map (V i).locus.ι le_rfl) = ξ i := by
-  -- The symbols of the `f i` agree on overlaps and lower cohomology vanishes, so
+  -- The symbols agree on overlaps and lower cohomology vanishes, so
   -- `relFreeAb.exists_glued_class` glues them to a class on `X ⊗ X`.
-  let f (i : Fin r) : Fin d → (V i).coordRing :=
-    (V i).coordinate ∘ Fin.castAdd d - (V i).coordinate ∘ Fin.natAdd d
-  -- by `hξ`, the same description of `ξ i` holds at every point of `V i`
-  have h_local {i : Fin r} {B : CommAlg k} {p : (X ⊗ X).obj B} {χ : (V i).coordRing ⟶ B}
-      (hp : (pointMap (V i).point).app B ⟨χ⟩ = p) :
-      IsLocalSymbol (ξ i) ⟨p, ⟨χ⟩, hp⟩
-        (fun C (q : (V i).locus.toFunctor.obj C) ↦ q.val.fst = q.val.snd) (χ ∘ f i) 1 := by
-    subst hp
-    exact (hξ i).map χ
   refine relFreeAb.exists_glued_class ((offDiagonal X).whisker HodgeTest.sqZeroExt)
     {W | ∃ i, ∃ c : EtaleChart (d + d) (X ⊗ X),
       c.locus.whisker HodgeTest.sqZeroExt = W ∧ c.locus ≤ (V i).locus}
     ?_ ?_ (fun i ↦ (V i).locus.whisker HodgeTest.sqZeroExt) (fun i ↦ ⟨i, V i, rfl, le_rfl⟩) ?_ ξ
-    fun i j ↦ ?_
+    fun i j ↦ restrict_eq_of_isLocalSymbol_diagonal (V i) (V j) (hξ i) (hξ j)
   · -- the charts inside some `V i` are closed under intersection
     rintro _ ⟨i, c, rfl, hc⟩ _ ⟨_, b, rfl, -⟩
     obtain ⟨c', hc'⟩ := c.exists_locus_eq_inf b
     refine ⟨i, c', ?_, hc'.trans_le (inf_le_left.trans hc)⟩
     rw [hc']
     rfl
-  · -- such a chart `c`, with the coordinates of `V i`, has differences that cut out the diagonal
-    rintro _ ⟨i, c, rfl, hc⟩ m hm
-    obtain ⟨⟨χ : (V i).coordRing ⟶ c.coordRing⟩, hχ⟩ := hc c.coordRing c.point_mem_locus
-    have h_diff : χ ∘ f i =
-        (χ ∘ (V i).coordinate) ∘ Fin.castAdd d - (χ ∘ (V i).coordinate) ∘ Fin.natAdd d :=
-      funext fun j ↦ map_sub χ.hom _ _
-    obtain ⟨h_cut_c, -, -⟩ := h_local hχ
-    rw [h_diff] at h_cut_c
-    exact ((V i).restrict hχ c.injective c.isOpenSubfunctor).subsingleton_hodgeH_offDiagonal
-      h_cut_c hm
+  · rintro _ ⟨i, c, rfl, hc⟩ m hm
+    exact subsingleton_hodgeH_offDiagonal_of_isLocalSymbol (V i) c hc (hξ i) hm
   · -- the `V i` and the complement of the diagonal are open and cover all field points
     refine hasZariskiDescent_hodgeCoeff (isZariskiLocallyTop_of_open_cover fun K hK ⟨z, w⟩ ↦ ?_)
     obtain rfl | h_ne := eq_or_ne z w
@@ -253,20 +300,6 @@ private lemma exists_glued_hodgeH_of_isLocalSymbol [IsSeparatedFunctor X] {r : �
       exact ⟨(V i).locus, (V i).isOpenSubfunctor, hi, le_sup_of_le_left (le_sSup ⟨i, rfl⟩)⟩
     · exact ⟨offDiagonal X, isOpenSubfunctor_offDiagonal, mem_offDiagonal_of_ne hK h_ne,
       le_sup_right⟩
-  · -- the overlap is a chart `c`; restricting `ξ i` and `ξ j` to the overlap gives two local
-    -- symbols at `c.point`, which agree there (`EtaleChart.symbolClass_eq_of_cutsOutLocus`)
-    obtain ⟨c, hc⟩ := (V i).exists_locus_eq_inf (V j)
-    have hc_mem := hc.le c.coordRing c.point_mem_locus
-    obtain ⟨⟨χ⟩, hχ⟩ := hc_mem.1
-    obtain ⟨⟨χ'⟩, hχ'⟩ := hc_mem.2
-    let diag (C : CommAlg k) (p : (X ⊗ X).obj C) := p.fst = p.snd
-    obtain ⟨h_cut_i, _, h_eq_i⟩ := (h_local hχ).restrict (P := diag) inf_le_left hc_mem
-    obtain ⟨h_cut_j, _, h_eq_j⟩ := (h_local hχ').restrict (P := diag) inf_le_right hc_mem
-    -- a class on the overlap is determined by its value at `c.point`
-    exact (c.isCohomEquiv_relFreeAb_map_pointMap (offDiagonal X) hc d).injective <|
-      h_eq_i.trans <|
-        (congrArg ((1 : k) • ·) (c.symbolClass_eq_of_cutsOutLocus h_cut_i h_cut_j)).trans
-          h_eq_j.symm
 
 /-- Let `X` be separated (`IsSeparatedFunctor`; here it makes `offDiagonal X` open), and let `V i`
 be finitely many étale charts of `X ⊗ X` with `d + d` coordinates, such that every diagonal point

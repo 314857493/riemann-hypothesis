@@ -357,6 +357,33 @@ private lemma IsFillingData.pow_mul_groupMeasure_le_of_relIndex_eq (h : S.IsFill
       rw [hK, ← Subgroup.relIndex_mul_measure_inf unitaryLevel_open_compact.right Z.isOpen,
         inf_of_le_left Z.prop.right]
 
+/-- Let `F` be a filling datum at `T`, `K = unitaryLevel P.integers 1 _` the integral unitary group
+over the completions at `T`, and `Z` an intermediate group. If `B ≥ 2` bounds the reciprocal volume
+of the non-units of `P.integers` and `t + 1 + 𝔰.n + 2 * 10 ^ 9 * 𝔰.n ^ 4 ≤ 𝔰.k`, then
+`F.massIntegral Z ≤ vol(Z) vol(K(g)) (vol(Z) + B⁻¹ ^ (t + 1) vol(K))`. -/
+private lemma IsFillingData.massIntegral_le_mul_add_groupMeasure (h : S.IsFillingData T F)
+    (Z : F.IntermediateGroup) {B : ℝ≥0∞} {t : ℕ} (hB_two : 2 ≤ B)
+    (h_vol : volume (P.integers \ P.intUnits : Set (LocProd T)) ≤ B⁻¹)
+    (ht_le : t + 1 + 𝔰.n + 2 * 10 ^ 9 * 𝔰.n ^ 4 ≤ 𝔰.k) :
+    F.massIntegral Z ≤ F.groupMeasure Z * F.groupMeasure F.congruenceSubgroup *
+      (F.groupMeasure Z + B⁻¹ ^ (t + 1) *
+        F.groupMeasure (unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram)) := by
+  have h_K : 2⁻¹ ^ 𝔰.n ≤
+      F.groupMeasure (unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram) :=
+    h.inv_two_pow_le_groupMeasure ⟨hB_two, h_vol⟩
+  have h_modulus (c : (LocProd T)ˣ) (hc : c.val ∈ integers) (hc_inv : c⁻¹.val ∉ integers) :
+      P.modulus c ≤ B⁻¹ := (IsLargeLatticeData.modulus_le_volume_nonunits c hc hc_inv).trans h_vol
+  have h_half : B⁻¹ ^ 𝔰.n ≤ 2⁻¹ ^ 𝔰.n := by gcongr
+  calc F.massIntegral Z
+    _ ≤ F.groupMeasure Z * F.groupMeasure F.congruenceSubgroup *
+          (F.groupMeasure Z + B⁻¹ ^ (t + 1 + 𝔰.n)) :=
+      h.massIntegral_le_main_add_error Z hB_two h_modulus ht_le
+    _ ≤ F.groupMeasure Z * F.groupMeasure F.congruenceSubgroup *
+          (F.groupMeasure Z + B⁻¹ ^ (t + 1) *
+            F.groupMeasure
+              (unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram)) := by
+      grw [pow_add B⁻¹ (t + 1), h_half, h_K]
+
 /-- Let `S` be an admissible filling with base `b = S.b`, and `F` a filling datum at `T`, where
 every place of `T` is a chosen place or the conjugate of one. Let `K = unitaryLevel P.integers 1 _`
 be the integral unitary group over the completions at `T` and `K(g) = F.congruenceSubgroup` its
@@ -380,7 +407,7 @@ theorem IsFillingData.massIntegral_mul_le_of_relIndex_eq (h : S.IsFillingData T 
   -- that of `K` from below.
   set μ : Measure (U (S.latticeMiddle (LocProd T)).splitGram) := F.groupMeasure
   set K : Subgroup (U (S.latticeMiddle (LocProd T)).splitGram) :=
-    unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram with hK
+    unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram
   -- With `B = b ^ 9` the non-units have volume at most `B⁻¹`; the gain is `B ^ t`, `6 k ≤ 9 t`.
   set B : ℝ≥0∞ := ENNReal.ofReal (S.b ^ 9)
   obtain ⟨hB_two, h_vol⟩ : 2 ≤ B ∧ volume (P.integers \ P.intUnits : Set (LocProd T)) ≤ B⁻¹ :=
@@ -391,18 +418,8 @@ theorem IsFillingData.massIntegral_mul_le_of_relIndex_eq (h : S.IsFillingData T 
     S.exists_exponent_le_k
   have h_rare : B ^ (t + 1) * μ Z ≤ μ K :=
     h.pow_mul_groupMeasure_le_of_relIndex_eq Z h_index ht_lt
-  have h_K : 2⁻¹ ^ 𝔰.n ≤ μ K := by
-    rw [hK]
-    exact h.inv_two_pow_le_groupMeasure ⟨hB_two, h_vol⟩
-  have h_upper : F.massIntegral Z ≤ μ Z * μ F.congruenceSubgroup * (μ Z + B⁻¹ ^ (t + 1) * μ K) := by
-    have h_modulus (c : (LocProd T)ˣ) (hc : c.val ∈ integers) (hc_inv : c⁻¹.val ∉ integers) :
-        P.modulus c ≤ B⁻¹ := (IsLargeLatticeData.modulus_le_volume_nonunits c hc hc_inv).trans h_vol
-    have h_half : B⁻¹ ^ 𝔰.n ≤ 2⁻¹ ^ 𝔰.n := by gcongr
-    calc F.massIntegral Z
-      _ ≤ μ Z * μ F.congruenceSubgroup * (μ Z + B⁻¹ ^ (t + 1 + 𝔰.n)) :=
-        h.massIntegral_le_main_add_error Z hB_two h_modulus ht_le
-      _ ≤ μ Z * μ F.congruenceSubgroup * (μ Z + B⁻¹ ^ (t + 1) * μ K) := by
-        grw [pow_add B⁻¹ (t + 1), h_half, h_K]
+  have h_upper : F.massIntegral Z ≤ μ Z * μ F.congruenceSubgroup * (μ Z + B⁻¹ ^ (t + 1) * μ K) :=
+    h.massIntegral_le_mul_add_groupMeasure Z hB_two h_vol ht_le
   have h_lower : μ K ^ 2 * μ F.congruenceSubgroup ≤ F.massIntegral K := by
     have hK_mem : K ∈ Set.Icc F.congruenceSubgroup K := ⟨unitaryLevel_le_unitaryLevel_one, le_rfl⟩
     -- The left side is the part of the outer integral over `K(g)`.

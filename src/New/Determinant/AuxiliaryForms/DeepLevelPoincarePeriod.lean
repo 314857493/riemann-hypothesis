@@ -366,40 +366,64 @@ lemma IsLastColumn.inv_mul_mem_range {V : Space E n s}
     (adeleMatrix_sum _).trans (by simp)
   exact Subtype.ext (Units.ext h_blocks)
 
+/-- The space `V ⊕ ⟨1⟩` moved to the point `x ⊕ 1`, where the last columns are measured. -/
+noncomputable abbrev sumOneAt (V : Space E n s) (x : G E s) :
+    Space E (n ⊕ Unit) (s ⊕ᵥ (1 : Unit → ℤˣ)) :=
+  (V.sum (signedSpace (n := Unit) E 1)).move (inlLine E s x)
+
+/-- Let `y` and `y'` be the last columns of `γ` and `γ'`, and let `(x ⊕ 1)⁻¹ γ (k ⊕ 1)` and
+`(x ⊕ 1)⁻¹ γ' (k' ⊕ 1)` have finite part of level `a ≠ 0`. Then every vector `w` with
+`a • w = y - y'` lies in the lattice of `V ⊕ ⟨1⟩` at the point `x ⊕ 1`: in the coordinates there,
+both columns are congruent to the last basis vector mod `a`. -/
+private lemma IsLastColumn.mem_baseLattice_of_smul_eq_sub {V : Space E n s}
+    {γ γ' : G E (s ⊕ᵥ (1 : Unit → ℤˣ))} {y y' : n ⊕ Unit → E}
+    (hγ : V.IsLastColumn γ y) (hγ' : V.IsLastColumn γ' y')
+    {a : NumberField.RingOfIntegers E} (ha : a ≠ 0) {x k k' : G E s}
+    (hk : ((inlLine E s x)⁻¹ * γ * inlLine E s k).2 ∈ principalLevel (n ⊕ Unit) a)
+    (hk' : ((inlLine E s x)⁻¹ * γ' * inlLine E s k').2 ∈ principalLevel (n ⊕ Unit) a)
+    {w : n ⊕ Unit → E} (hw : a.val • w = y - y') :
+    w ∈ (V.sumOneAt x).baseLattice := by
+  set Zx := V.sumOneAt x
+  intro i
+  obtain ⟨t, t_mem, ht⟩ := hk.2 i (.inr ())
+  obtain ⟨t', t'_mem, ht'⟩ := hk'.2 i (.inr ())
+  convert sub_mem t_mem t'_mem
+  apply (isUnit_algebraMap_finAdele ha).mul_left_cancel
+  have h_entry : (Zx.vecAtPoint (a.val • w) i).2 = (Zx.vecAtPoint (y - y') i).2 := by rw [hw]
+  -- the left side is `a * (vecAtPoint w i)`, the right one the difference of the two entries
+  have h_left : (Zx.vecAtPoint (a.val • w) i).2 =
+      algebraMap (NumberField.RingOfIntegers E) (𝔸f E) a * (Zx.vecAtPoint w i).2 := by
+    simp [↓map_smulₛₗ, IsScalarTower.algebraMap_apply (NumberField.RingOfIntegers E) E (𝔸f E)]
+  have h_right : (Zx.vecAtPoint (y - y') i).2 =
+      algebraMap (NumberField.RingOfIntegers E) (𝔸f E) a * (t - t') := by
+    simp [Zx, hγ k, hγ' k', mul_sub, ← ht, ← ht', -adeleMatrix_mul]
+  exact h_left.symm.trans (h_entry.trans h_right)
+
 /-- Separation of last columns, for `E` with a primitive root of unity of order `5040`. Let
 `y ≠ y'` be the last columns of `γ` and `γ'`, and let `(x ⊕ 1)⁻¹ γ (k ⊕ 1)` and
-`(x ⊕ 1)⁻¹ γ' (k' ⊕ 1)` have finite part of level `a ≠ 0`. If `|a| ≥ R ≥ 0` at all infinite
+`(x ⊕ 1)⁻¹ γ' (k' ⊕ 1)` have finite part of level `a`. If `|a| ≥ R ≥ 0` at all infinite
 places, the distance of `y` and `y'` at the point `x ⊕ 1` is at least `R` times the first minimum
 of `V` at `x`: the least length of a nonzero lattice vector there, cut off at `1`. -/
 lemma IsLastColumn.le_norm_archCoords_sub {V : Space E n s}
     {γ γ' : G E (s ⊕ᵥ (1 : Unit → ℤˣ))} {y y' : n ⊕ Unit → E}
     (hγ : V.IsLastColumn γ y) (hγ' : V.IsLastColumn γ' y') (h_ne : y ≠ y')
-    {a : NumberField.RingOfIntegers E} (ha : a ≠ 0) {x k k' : G E s}
+    {a : NumberField.RingOfIntegers E} {x k k' : G E s}
     (hk : ((inlLine E s x)⁻¹ * γ * inlLine E s k).2 ∈ principalLevel (n ⊕ Unit) a)
     (hk' : ((inlLine E s x)⁻¹ * γ' * inlLine E s k').2 ∈ principalLevel (n ⊕ Unit) a) {R : ℝ}
     (hR_nonneg : 0 ≤ R) (hR_le : ∀ w : NumberField.InfinitePlace E, R ≤ ‖Φ w (a : E)‖) :
     R * (V.move x).firstMinimum ≤
-      ‖((V.sum (signedSpace (n := Unit) E 1)).move (inlLine E s x)).archCoords (y - y')‖ := by
-  set Zx := (V.sum (signedSpace (n := Unit) E 1)).move (inlLine E s x)
+      ‖(V.sumOneAt x).archCoords (y - y')‖ := by
+  by_cases ha : a = 0
+  · obtain ⟨w⟩ : Nonempty (NumberField.InfinitePlace E) := inferInstance
+    have hR_zero : R = 0 := le_antisymm (by simpa [ha] using hR_le w) hR_nonneg
+    simp [hR_zero]
+  set Zx := V.sumOneAt x
   obtain ⟨w, hw⟩ : ∃ w : n ⊕ Unit → E, a.val • w = y - y' :=
     MulAction.surjective₀ (a.ext.mt ha) (y - y')
   have w_ne : w ≠ 0 := fun h_zero ↦ h_ne (sub_eq_zero.1 (by simp [← hw, h_zero]))
   -- both columns are congruent to the last basis vector mod `a`, so `w` is a lattice vector
-  have w_mem : w ∈ Zx.baseLattice := by
-    intro i
-    obtain ⟨t, t_mem, ht⟩ := hk.2 i (.inr ())
-    obtain ⟨t', t'_mem, ht'⟩ := hk'.2 i (.inr ())
-    convert sub_mem t_mem t'_mem
-    apply (isUnit_algebraMap_finAdele ha).mul_left_cancel
-    have h_entry : (Zx.vecAtPoint (a.val • w) i).2 = (Zx.vecAtPoint (y - y') i).2 := by rw [hw]
-    -- the left side is `a * (vecAtPoint w i)`, the right one the difference of the two entries
-    have h_left : (Zx.vecAtPoint (a.val • w) i).2 =
-        algebraMap (NumberField.RingOfIntegers E) (𝔸f E) a * (Zx.vecAtPoint w i).2 := by
-      simp [↓map_smulₛₗ, IsScalarTower.algebraMap_apply (NumberField.RingOfIntegers E) E (𝔸f E)]
-    have h_right : (Zx.vecAtPoint (y - y') i).2 =
-        algebraMap (NumberField.RingOfIntegers E) (𝔸f E) a * (t - t') := by
-      simp [Zx, hγ k, hγ' k', mul_sub, ← ht, ← ht', -adeleMatrix_mul]
-    exact h_left.symm.trans (h_entry.trans h_right)
+  have w_mem : w ∈ Zx.baseLattice :=
+    IsLastColumn.mem_baseLattice_of_smul_eq_sub hγ hγ' ha hk hk' hw
   -- the definite summand `⟨1⟩` has no short vector, so it does not lower the first minimum
   have firstMinimum_le_sum : (V.move x).firstMinimum ≤ Zx.firstMinimum := by
     change _ ≤ ((V.sum (signedSpace (n := Unit) E 1)).move (G.sum (x, 1))).firstMinimum
@@ -432,7 +456,7 @@ infinite places of `E`. -/
 lemma New.Space.IsLastColumn.norm_archCoords_one_le [HasEnoughRootsOfUnity E 5040]
     {V : Space E n s} {y : n ⊕ Unit → E}
     (hy : V.IsLastColumn 1 y) (x : G E s) :
-    ‖((V.sum (signedSpace (n := Unit) E 1)).move (inlLine E s x)).archCoords y‖ ≤
+    ‖(V.sumOneAt x).archCoords y‖ ≤
       Core.numInfPlaces E := by
   have sqrt_le : √(Core.numInfPlaces E : ℝ) ≤ Core.numInfPlaces E := by
     simp [Real.sqrt_le_self_iff, NeZero.one_le]
@@ -442,11 +466,11 @@ lemma New.Space.IsLastColumn.norm_archCoords_one_le [HasEnoughRootsOfUnity E 504
 times the product of the local operator norms of `(x ⊕ 1)⁻¹ γ (k ⊕ 1)`, for every `k`. -/
 lemma New.Space.IsLastColumn.norm_archCoords_le [HasEnoughRootsOfUnity E 5040] {V : Space E n s}
     {γ : G E (s ⊕ᵥ (1 : Unit → ℤˣ))} {y : n ⊕ Unit → E} (hy : V.IsLastColumn γ y) (x k : G E s) :
-    ‖((V.sum (signedSpace (n := Unit) E 1)).move (inlLine E s x)).archCoords y‖ ≤
+    ‖(V.sumOneAt x).archCoords y‖ ≤
       (∏ w : NumberField.InfinitePlace E,
         ‖(((inlLine E s x)⁻¹ * γ * inlLine E s k).1 w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖) *
         Core.numInfPlaces E := by
-  set Zx := (V.sum (signedSpace (n := Unit) E 1)).move (inlLine E s x)
+  set Zx := V.sumOneAt x
   set g := (inlLine E s x)⁻¹ * γ * inlLine E s k
   obtain ⟨y₀, hy₀⟩ := V.exists_isLastColumn 1
   -- `g` maps the last column of `1` to that of `γ`
@@ -650,8 +674,8 @@ private lemma New.Exchange.integral_norm_poincareKernel_mul_le {E n : Type} {s :
         ‖poincareKernel (translatedCoeff l α ω) (principalLevel (n ⊕ Unit) a)
             ((inlLine E s x)⁻¹ * γ * inlLine E s h) * F h‖ ≤
       volume.real (principalLevel n a : Set (Gf E n)) * sliceConst A α ω * S *
-        (d / ‖((V.sum (signedSpace (n := Unit) E 1)).move (inlLine E s x)).archCoords y‖) ^ A := by
-  let col := ((V.sum (signedSpace (n := Unit) E 1)).move (inlLine E s x)).archCoords y
+        (d / ‖(V.sumOneAt x).archCoords y‖) ^ A := by
+  let col := (V.sumOneAt x).archCoords y
   let kernel (h : G E s) : ℂ :=
     poincareKernel (translatedCoeff l α ω) (principalLevel (n ⊕ Unit) a)
       ((inlLine E s x)⁻¹ * γ * inlLine E s h)
@@ -660,7 +684,7 @@ private lemma New.Exchange.integral_norm_poincareKernel_mul_le {E n : Type} {s :
     have h1 := congr_fun (hy 1 γ) (.inr ())
     simp [h0] at h1
   have col_pos : 0 < ‖col‖ :=
-    ((V.sum (signedSpace (n := Unit) E 1)).move (inlLine E s x)).norm_archCoords_pos hy_ne
+    (V.sumOneAt x).norm_archCoords_pos hy_ne
   have norm_transl_ge (h : G E s) :
       ‖col‖ / d ≤
         ∏ w, ‖(((inlLine E s x)⁻¹ * γ * inlLine E s h).1 w :
@@ -838,7 +862,7 @@ lemma New.Exchange.norm_poincare_period_sub_le {E n : Type} {s : n → ℤˣ} [F
         (QuotientGroup.eq.2 ((hy γ).inv_mul_mem_range hγ'))))
     rw [← map_sub]
     exact h_sep.trans
-      ((hy γ).le_norm_archCoords_sub (hy γ') y_ne ha (hk γ) (hk γ') hR_nonneg hR_le)
+      ((hy γ).le_norm_archCoords_sub (hy γ') y_ne (hk γ) (hk γ') hR_nonneg hR_le)
   have norm_base_le : ‖col base‖ ≤ d := ((hy 1).norm_archCoords_one_le x).trans hd
   obtain ⟨summable, tsum_le⟩ : Summable (fun γ : Elem {base}ᶜ ↦ (d / ‖col γ‖) ^ A) ∧
       ∑' γ : Elem {base}ᶜ, (d / ‖col γ‖) ^ A ≤ 10 / d :=

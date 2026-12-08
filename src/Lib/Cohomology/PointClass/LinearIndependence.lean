@@ -550,6 +550,41 @@ lemma isSeparatedFunctor_of_injective [CommRing k] {W X : CommAlg k ⥤ Type 1}
     simpa only [← (hj _).eq_iff, j.naturality_apply] using
       hX.exists_ideal A (j.app A y) (j.app A y')⟩
 
+/-- Let `proj : W ⟶ ℙⁿ` and let `C` be an étale chart of `W` whose coordinates are the affine
+ratios `v i.succ` (with `v 0 = 1`) of `proj` on `C.point`. If every point of `W` over
+`Q = projSpace.affinePoint 0 q` lies in `C`, then the fibre of `proj` over `Q` is a finite reduced
+coincidence set (`IsCoincidenceSet (constMap Q) proj t`). -/
+private lemma exists_isCoincidenceSet_of_etaleChart [Field k] [IsAlgClosed k]
+    {W : CommAlg k ⥤ Type 1} (proj : W ⟶ projSpace k n) (C : EtaleChart n W) (q : Fin n → k)
+    {v : Fin (n + 1) → C.coordRing} (hv₀ : v 0 = 1) (hC : C.coordinate = v ∘ Fin.succ)
+    {h_span : Ideal.span (Set.range v) = ⊤}
+    (h_proj : proj.app C.coordRing C.point = projSpace.mk v h_span)
+    (h_over : ∀ {A : CommAlg k} {y : W.obj A},
+      proj.app A y = (projSpace k n).map structureMap (projSpace.affinePoint 0 q) →
+        y ∈ C.locus.obj A) :
+    ∃ t : Finset (W.obj (of k k)),
+      IsCoincidenceSet (constMap (projSpace.affinePoint 0 q)) proj t := by
+  refine exists_isCoincidenceSet _ _ (fun y hy ↦ ?_) ![C] fun _ _ _ hy ↦ ⟨0, h_over hy⟩
+  obtain ⟨⟨ψ : C.coordRing ⟶ _⟩, ⟨⟩⟩ : y ∈ C.locus.obj (of k (DualNumber k)) := h_over hy
+  have hy' : projSpace.mk (ψ ∘ v) (span_eq_top_of_isUnit 0 (by simp [hv₀])) =
+      (projSpace k n).map structureMap (projSpace.affinePoint 0 q) := by
+    have hnat := (proj.naturality_apply ψ C.point).symm.trans hy
+    rw [h_proj] at hnat
+    exact hnat
+  have hψ : (ψ ≫ SqZeroExt.fst) ≫ structureMap = ψ := by
+    refine C.lift_unique (π := SqZeroExt.fst) fst_surjective_and_kerIdeal_sq_eq_bot (by rfl)
+      fun i ↦ ?_
+    have h_coord : ψ (v i.succ) = algebraMap k _ (q i) := by
+      simpa [hv₀, hC] using mk_eq_mk_iff_cross_mul (v := ψ ∘ v).mp hy' i.succ 0
+    simp [hC, h_coord]
+  let A := of k (DualNumber k)
+  let σ : A ⟶ A := SqZeroExt.fst ≫ structureMap
+  let α := pointMap C.point
+  have h_comp : ψ ≫ σ = ψ := (Category.assoc ψ SqZeroExt.fst structureMap).symm.trans hψ
+  have h_nat := α.naturality_apply σ (⟨ψ⟩ : (reprBy C.coordRing).obj A)
+  change α.app A ⟨ψ ≫ σ⟩ = _ at h_nat
+  exact (congrArg (fun f : C.coordRing ⟶ A ↦ α.app A ⟨f⟩) h_comp).symm.trans h_nat
+
 variable (L) in
 /-- Let `k` be algebraically closed of characteristic zero with an embedding in Q̄_p, and let `Y` be
 a scheme over Spec `R`, embedded in projective space by `L` and having an atlas of étale charts of
@@ -613,22 +648,8 @@ lemma exists_map_separating_class {p : ℕ} [Field k] [EmbeddedInQpBar p k] [IsA
   let proj : O.toFunctor ⟶ projSpace k n :=
     O.ι ≫ Γ.ι ≫ SemiCartesianMonoidalCategory.snd (algPointsOf k R Y) (projSpace k n)
   obtain ⟨t, ht⟩ :
-      ∃ t : Finset (O.toFunctor.obj (of k k)), IsCoincidenceSet (constMap Q) proj t := by
-    refine exists_isCoincidenceSet _ _ (fun y hy ↦ ?_) ![C] fun _ _ _ hy ↦ ⟨0, h_over hy⟩
-    obtain ⟨⟨ψ : U.coordRing ⟶ _⟩, ⟨⟩⟩ : y ∈ C.locus.obj (of k (DualNumber k)) := h_over hy
-    have hψ : (ψ ≫ SqZeroExt.fst) ≫ structureMap = ψ := by
-      refine U.lift_unique (π := SqZeroExt.fst) fst_surjective_and_kerIdeal_sq_eq_bot (by rfl)
-        fun i ↦ ?_
-      have h_coord : ψ (evalForms Λ w i.succ) = algebraMap k _ (q i) := by
-        simpa [hw₁, hU] using mk_eq_mk_iff_cross_mul (v := ψ ∘ _).mp hy i.succ 0
-      simp [hU, h_coord]
-    let A := of k (DualNumber k)
-    let σ : A ⟶ A := SqZeroExt.fst ≫ structureMap
-    let α := pointMap C.point
-    have h_comp : ψ ≫ σ = ψ := (Category.assoc ψ SqZeroExt.fst structureMap).symm.trans hψ
-    have h_nat := α.naturality_apply σ (⟨ψ⟩ : (reprBy C.coordRing).obj A)
-    change α.app A ⟨ψ ≫ σ⟩ = _ at h_nat
-    exact (congrArg (fun f : U.coordRing ⟶ A ↦ α.app A ⟨f⟩) h_comp).symm.trans h_nat
+      ∃ t : Finset (O.toFunctor.obj (of k k)), IsCoincidenceSet (constMap Q) proj t :=
+    exists_isCoincidenceSet_of_etaleChart proj C q hw₁ hU rfl h_over
   have h_sep : IsSeparatedFunctor O.toFunctor := isSeparatedFunctor_of_injective j hj
   -- Pull-back along `proj` is injective, by the Noether normalisation `Λ`.
   have h_inj :

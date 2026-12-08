@@ -373,7 +373,7 @@ vector `besselFrame l` of floor `l` added; `q` is its set of indices. If the ima
 `g ↦ g E` is at most the fibre measure of the Gram map over the Gram matrix of `E` (`LeGramFiber`),
 then the same holds for `E'` and the image of the product of `m` and `θ_l / 2` under
 `(g, σ) ↦ g σ⁻¹ E'`. -/
-lemma RealPlaceSizes.leGramFibre_mconv_floorMeasure (l : Fin 𝔰.n)
+lemma RealPlaceSizes.leGramFiber_mconv_floorMeasure (l : Fin 𝔰.n)
     {m : Measure 𝔰.G₁} [SFinite m] {q : 𝔰.BesselIndex → Prop} [DecidablePred q]
     (hq : ∀ i : 𝔰.BesselIndex, q i ↔ floorOf i < l ∨ i = 𝔰.besselFrame l)
     (hm : LeGramFiber 𝔰.J₁
@@ -416,7 +416,7 @@ place datum `complexData` at `ℂ`, the measure `partialGroupMeasure 0 l` is the
 `a` and `θ_a` the measure of floor `a`. Its image under `g ↦ g⁻¹ (e_0, e*_0, …, e_(l-1), e*_(l-1))`,
 divided by `2 ^ (2 l)`, is at most the fibre measure of the Gram map on the tuples with the Gram
 matrix of the first `l` hyperbolic pairs. -/
-lemma RealPlaceSizes.leGramFibre_partialGroupMeasure {l : ℕ}
+lemma RealPlaceSizes.leGramFiber_partialGroupMeasure {l : ℕ}
     (hl : l ≤ 𝔰.ϱ) :
     LeGramFiber 𝔰.J₁
       (inclMatrix ℂ (Subtype.val : {i : 𝔰.BesselIndex // floorOf i < l} → 𝔰.BesselIndex))
@@ -445,7 +445,7 @@ lemma RealPlaceSizes.leGramFibre_partialGroupMeasure {l : ℕ}
           (Subtype.val : {i : 𝔰.BesselIndex // floorOf i < a ∨ i = .inl a} → 𝔰.BesselIndex))
         (((2⁻¹ : ℝ≥0∞) ^ (2 * a.val) • (hF.complexData.partialGroupMeasure 0 a).inv) ∗ₘ
           ((2⁻¹ : ℝ≥0∞) • (hF.complexData.floorMeasure a).inv)) :=
-      hF.leGramFibre_mconv_floorMeasure a.castSucc (by simp) (ih a.isLt.le)
+      hF.leGramFiber_mconv_floorMeasure a.castSucc (by simp) (ih a.isLt.le)
     rw [h_split]
     refine h_frame.insert (j := eStar a) (by simp) h_index ?_ ?_
     · have h_zero : (𝔰.J₁ (eStar a) (eStar a)).re = 0 := by simp
@@ -474,7 +474,7 @@ lemma RealPlaceSizes.inv_groupMeasure_le :
     (hF.complexData.partialGroupMeasure 0 𝔰.ϱ).inv) ∗ₘ
     ((2⁻¹ : ℝ≥0∞) • (hF.complexData.floorMeasure 𝔰.ϱ).inv)
   have h_tuple : LeGramFiber 𝔰.J₁ (inclMatrix ℂ (e ∘ inl)) m :=
-    hF.leGramFibre_mconv_floorMeasure 𝔰.top h_index (hF.leGramFibre_partialGroupMeasure le_rfl)
+    hF.leGramFiber_mconv_floorMeasure 𝔰.top h_index (hF.leGramFiber_partialGroupMeasure le_rfl)
   calc hF.complexData.groupMeasure.inv
       = (hF.complexData.partialGroupMeasure 0 𝔰.ϱ).inv ∗ₘ (hF.complexData.floorMeasure 𝔰.ϱ).inv ∗ₘ
           volume.map embedH := by simp [descConv_succ, inv_mconv, mconv_assoc]
@@ -983,6 +983,23 @@ lemma RealPlaceSizes.exists_rank_le_and_fixed_of_mulVec_eq_zero
     rintro g (rfl | rfl)
     exacts [hN _ hx, hN _ hxy]
 
+/-- For `t > 0` and any set `W` of vectors whose image under `w ↦ star u ⬝ᵥ w` contains the closed
+disc of radius `√t / 2`, the set of scalars `c` such that `star (c • u) ⬝ᵥ w` lies in
+`hF.complexData.productDifferences` for every `w ∈ W` has area at most `36 / t`: testing `c` on a
+vector `w ∈ W` with `star u ⬝ᵥ w = √t / 2` forces `‖c‖ ≤ 2 / √t`. -/
+private lemma RealPlaceSizes.volume_le_of_closedBall_subset
+    {W : Set (hF.complexData.FreeIndex → ℂ)} {u : hF.complexData.FreeIndex → ℂ} {t : ℝ} (ht : 0 < t)
+    (h_disc : closedBall 0 (√t / 2) ⊆ (fun w ↦ star u ⬝ᵥ w) '' W) :
+    volume {c : ℂ | ∀ w ∈ W, star (c • u) ⬝ᵥ w ∈ hF.complexData.productDifferences} ≤
+      (ENNReal.ofReal (t / 36))⁻¹ := by
+  refine volume_le_of_subset_closedBall ht fun c hc ↦ ?_
+  -- Test `c` on a vector `w ∈ W` whose product with `u` is `√t / 2`.
+  obtain ⟨w, hw, hw_eq⟩ : ∃ w ∈ W, star u ⬝ᵥ w = √t / 2 := h_disc (by simp [abs_of_nonneg])
+  have h_test : ‖c‖ * (√t / 2) ≤ 1 := by
+    simpa [hw_eq, abs_of_nonneg] using hF.norm_le_of_mem_productDifferences (hc w hw)
+  rw [mem_closedBall_zero_iff, le_div_iff₀ (sqrt_pos.2 ht)]
+  linarith
+
 /-- Let `L ≥ ρ`, and let `S` be the size in which size `j` means modulus at most `L ^ j`. Let
 `W = commonVectors x y v` be the set of the `w` with `v w = 0` and `|x⁻¹ w|² + |(x y)⁻¹ w|² < 1`.
 Then some measurable `φ` is a common bound for `W` with constant `L²`: `φ u` bounds the inverse area
@@ -1036,14 +1053,7 @@ lemma RealPlaceSizes.exists_isCommonBound (hρ : ρ ≤ L)
     · exact inv_volume_le_of_closedBall_subset h_pos (h_disc u h_pos)
   · obtain h_zero | h_pos : 0 = q u ∨ 0 < q u := (norm_nonneg _).eq_or_lt
     · simp [← h_zero]
-    refine volume_le_of_subset_closedBall h_pos fun c hc ↦ ?_
-    -- Test `c` on a common vector `w` whose product with `u` is `√(q u) / 2`.
-    obtain ⟨w, hw, hw_eq⟩ : ∃ w ∈ hF.complexData.commonVectors x y v, star u ⬝ᵥ w = √(q u) / 2 :=
-      h_disc u h_pos (by simp [abs_of_nonneg])
-    have h_test : ‖c‖ * (√(q u) / 2) ≤ 1 := by
-      simpa [hw_eq, abs_of_nonneg] using hF.norm_le_of_mem_productDifferences (hc w hw)
-    rw [mem_closedBall_zero_iff, le_div_iff₀ (sqrt_pos.2 h_pos)]
-    linarith
+    · exact hF.volume_le_of_closedBall_subset h_pos (h_disc u h_pos)
 
 /-- A vector of `𝔰.BesselIndex → ℂ` with entries of modulus at most `R` has squared Euclidean length
 at most `r R²`, where `r` is the rank. -/

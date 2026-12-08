@@ -103,6 +103,35 @@ end BaseChange
 variable {C : Type _} [Category C] {ℓ : ℕ} {R : CommRingCat} {A : Type} [CommRing A]
   [Algebra R A] [InvertsPrime A ℓ] {g : C ⥤ TestOver A} (D : ComparedTheory g)
 
+/-- If `B[1/a]` is standard étale over `MvPolynomial (Fin d) A`, then for every `f : B`, the unit
+locus `testUnitLocus (a * f)` lies in `P`. -/
+private lemma ComparedTheory.mem_testUnitLocus_mul_of_isStandardEtale [PreValuationRing A]
+    {P : TestOver A ⥤ Ab → Prop} (hP : IsClosedClass P)
+    (h_iff : ∀ {X : TestOver A ⥤ Type 1},
+      P (freeAb X) ↔ D.IsFiniteLerayHirsch (relFreeAb (offClosedFiber X)))
+    (h_pt : P (freeAb (reprBy (TestOver.ofSelf A))))
+    {B : CommAlgCat A} {a : B} {d : ℕ}
+    [Algebra (MvPolynomial (Fin d) A) (Away a)]
+    [IsScalarTower A (MvPolynomial (Fin d) A) (Away a)]
+    (h_etale : IsStandardEtale (MvPolynomial (Fin d) A) (Away a)) (f : B) :
+    P (freeAb (testUnitLocus (a * f)).toFunctor) := by
+  -- `B[1/(a * f)]` is again standard étale over `S = MvPolynomial (Fin d) A`, so it is
+  -- `(S[X]/E.f)[1/E.g]` for a standard étale pair `E`, and `S[X]` is again a polynomial ring.
+  obtain ⟨⟨E⟩⟩ :
+      IsStandardEtale (MvPolynomial (Fin d) A) (Away (algebraMap B (Away a) f)) :=
+    .of_isLocalizationAway (algebraMap B (Away a) f)
+  have h_std : P (freeAb (testUnitLocus (AdjoinRoot.mk E.f E.g)).toFunctor) :=
+    h_iff.2 (D.isFiniteLerayHirsch_standard_etale
+      (h_iff.1 (hP.freeAb_of_bijective _ pointMap_ofSelf_bijective h_pt)) _
+      (MvPolynomial.finSuccEquiv A d))
+  -- Both unit loci are represented by localisations, and these are isomorphic over `A`.
+  let iso := CommAlgCat.isoMk ((E.equivRing.trans E.equivAwayAdjoinRoot).restrictScalars A)
+  let e : (testUnitLocus (AdjoinRoot.mk E.f E.g)).toFunctor ⟶
+      (testUnitLocus (a * f)).toFunctor :=
+    (testUnitLocus.nonempty_iso_away _).some.inv ≫ (ι _).whiskerLeft (reprMap iso.hom) ≫
+      (testUnitLocus.nonempty_iso_away _ _).some.hom
+  exact (hP.iff_of_isIso (freeAb.map e)).1 h_std
+
 /-- Let `A` be a valuation ring (`PreValuationRing`) in which `ℓ` is a unit, `D` a compared theory
 along a functor `g` from a category `C` to tests over `A`, and `P` a closed class of functors on
 tests over `A` that contains `ℤ[Hom(A, -)]`, holds at `ℤ[Y]` whenever it holds at `ℤ[U]` for a
@@ -129,24 +158,8 @@ private lemma ComparedTheory.mem_testSpec_of_smooth [PreValuationRing A]
   obtain ⟨s, hs⟩ :
       ∃ s : Finset (PrimeSpectrum B), ⋃ x ∈ s, (basicOpen (a x) : Set (PrimeSpectrum B)) = ⊤ :=
     CompactSpace.elim_nhds_subcover _ fun x ↦ isOpen_basicOpen.mem_nhds (ha x)
-  -- Every `B[1/(a x * f)]` is again standard étale over `S`, so it is `(S[X]/E.f)[1/E.g]` for a
-  -- standard étale pair `E`, and `S[X]` is again a polynomial ring over `A`.
   have h_piece (x : PrimeSpectrum B) (f : B) : P (freeAb (testUnitLocus (a x * f)).toFunctor) := by
-    have h_etale_x : IsStandardEtale (MvPolynomial (Fin (d x)) A) (Away (a x)) := h_etale x
-    obtain ⟨⟨E⟩⟩ :
-        IsStandardEtale (MvPolynomial (Fin (d x)) A) (Away (algebraMap B (Away (a x)) f)) :=
-      .of_isLocalizationAway (algebraMap B (Away (a x)) f)
-    have h_std : P (freeAb (testUnitLocus (AdjoinRoot.mk E.f E.g)).toFunctor) :=
-      h_iff.2 (D.isFiniteLerayHirsch_standard_etale
-        (h_iff.1 (hP.freeAb_of_bijective _ pointMap_ofSelf_bijective h_pt)) _
-        (MvPolynomial.finSuccEquiv A (d x)))
-    -- Both unit loci are represented by localisations, and these are isomorphic over `A`.
-    let iso := CommAlgCat.isoMk ((E.equivRing.trans E.equivAwayAdjoinRoot).restrictScalars A)
-    let e : (testUnitLocus (AdjoinRoot.mk E.f E.g)).toFunctor ⟶
-        (testUnitLocus (a x * f)).toFunctor :=
-      (testUnitLocus.nonempty_iso_away _).some.inv ≫ (ι _).whiskerLeft (reprMap iso.hom) ≫
-        (testUnitLocus.nonempty_iso_away _ _).some.hom
-    exact (hP.iff_of_isIso (freeAb.map e)).1 h_std
+    exact D.mem_testUnitLocus_mul_of_isStandardEtale hP h_iff h_pt (h_etale x) f
   refine of_cover (⨆ x : s, testUnitLocus (a x)) (fun t φ m hm ↦ ?_) ?_
   · -- The prime of `B` below `m` misses `a x` for some `x ∈ s`.
     obtain ⟨x, hx, h_unit⟩ := iUnion₂_eq_univ_iff.1 hs (comap φ.down.hom'.toRingHom ⟨m, hm.isPrime⟩)

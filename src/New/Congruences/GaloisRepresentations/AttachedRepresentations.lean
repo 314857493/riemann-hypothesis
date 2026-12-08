@@ -272,8 +272,7 @@ lemma exists_chosen_notMem_placesDividing :
   obtain ⟨i, hi⟩ : ∃ i : Fin 2, D.levelPrime i ≠ ℓ := D.levelPrime_injective.exists_ne ℓ
   obtain ⟨w, hw, hwi⟩ : D.ChosenPlace i := D.chosenEquiv i 1
   -- A place above both primes would have a residue field of two characteristics.
-  have h_off : w ∉ placesDividing D.E ℓ :=
-    fun hℓ ↦ hi ((w.natCast_prime_mem_iff_eq hwi).mp hℓ)
+  have h_off : w ∉ placesDividing D.E ℓ := w.natCast_prime_notMem_of_ne hwi hi
   exact ⟨w, i, hw, ⟨⟨i, hwi⟩, h_off⟩, D.q_eq_levelPrime hwi⟩
 
 variable {D ℓ} {R : AbsGal D →* GL n (PadicAlgCl ℓ)} {u : AbsGal D →* Matrix n n O}

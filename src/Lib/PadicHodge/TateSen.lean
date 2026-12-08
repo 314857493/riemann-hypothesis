@@ -279,36 +279,43 @@ lemma smul_tUnit_zpow (g : Gp p) (k : ℤ) :
   cases k <;>
     simp [smul_tPeriod, mul_pow, mul_comm, ← IsScalarTower.algebraMap_apply, tUnit, smul_def']
 
+/-- If `g` in `G_p` fixes `a ∈ B_dR`, moves `x` by an element of the B_dR⁺-submodule `S`, and
+`x - a = u tⁿ` does not lie in `S` (with `u ∈ B_dR⁺ˣ`), then `χ(g)ⁿ g • θ(u) = θ(u)`. -/
+private lemma twist_smul_thetaBdR_eq_of_notMem {S : Submodule BdRPlus BdR} {g : Gp p}
+    {x a : BdR} {n : ℤ} {u : BdRPlusˣ} (ha_fix : g • a = a) (hx : g • x - x ∈ S)
+    (ha : x - a ∉ S) (hu : x - a = u • (tPeriod : BdR) ^ n) :
+    (cyclotomicGp g ^ n).val • g • thetaBdR u = thetaBdR u := by
+  have h_smul_tPeriod_zpow :
+      ((g • tPeriod : BdRPlus) : BdR) ^ n = (cyclotomicGp g ^ n).val • ↑tPeriod ^ n := by
+    simpa [tUnit] using smul_tUnit_zpow g n
+  -- As `g x - x = (χ(g)ⁿ g u - u) tⁿ` is in `S` and `u tⁿ` is not, the bracket is no unit.
+  have h_nonunit : ¬ IsUnit ((cyclotomicGp g ^ n).val • g • u.val - u) := by
+    intro h_unit
+    apply ha
+    rw [hu]
+    refine S.smul_mem u ((S.smul_mem_iff_of_isUnit h_unit).mp ?_)
+    have h_diff : g • x - x =
+        ((cyclotomicGp g ^ n).val • g • u.val - u) • (tPeriod : BdR) ^ n := by
+      simp [h_smul_tPeriod_zpow, ha_fix, ← sub_smul, smul_distrib_smul,
+        smul_algebra_smul_comm, eq_add_of_sub_eq hu, ← smul_assoc, Units.smul_def]
+    simpa only [h_diff] using hx
+  simpa [sub_eq_zero, smul_def'] using h_nonunit
+
 /-- Let `x ∈ B_dR` have `j(g) • x - x` in the B_dR⁺-submodule `S` of B_dR for every `g` in `Γ`,
 and let `a` in the fixed field `K = localFieldOf Γ` have `x - a ∉ S`. Then `x - a` is a unit of
 B_dR⁺ whose residue lies in `K`. -/
 private lemma exists_unit_eq_sub_of_notMem {S : Submodule BdRPlus BdR}
     (hx : ∀ g : Γ, toGp g • x - x ∈ S) {a : localFieldOf Γ} (ha : x - a.val ∉ S) :
     ∃ u : BdRPlusˣ, x - a.val = u.val ∧ ∃ b ∈ localFieldOf Γ, thetaBdR u = .coe' b := by
-  have h_smul_tPeriod_zpow (g : Gp p) (k : ℤ) :
-      ((g • tPeriod : BdRPlus) : BdR) ^ k = (cyclotomicGp g ^ k).val • ↑tPeriod ^ k := by
-    simpa [tUnit] using smul_tUnit_zpow g k
   have ha_fix : ∀ g : Γ, toGp g • (a.val : BdR) = a.val := by
     simpa using (mem_localFieldOf (Γ := Γ)).mp a.property
   -- `BdRPlus` is a discrete valuation ring with uniformiser `t = tPeriod`: `x - a = u tⁿ`.
   obtain ⟨n, u, hu⟩ : ∃ (n : ℤ) (u : BdRPlusˣ), x - a.val = u • (tPeriod : BdR) ^ n :=
     exists_units_eq_smul_zpow_of_irreducible prime_tPeriod.irreducible
       (S.zero_mem.ne_of_notMem ha).symm
-  -- As `g x - x = (χ(g)ⁿ g u - u) tⁿ` is in `S` and `u tⁿ` is not, the bracket is no unit.
-  have h_nonunit (g : Γ) :
-      ¬ IsUnit ((cyclotomicGp (toGp g) ^ n).val • toGp g • u.val - u) := by
-    intro h_unit
-    apply ha
-    rw [hu]
-    refine S.smul_mem u ((S.smul_mem_iff_of_isUnit h_unit).mp ?_)
-    have h_diff : toGp g • x - x =
-        ((cyclotomicGp (toGp g) ^ n).val • toGp g • u.val - u) • (tPeriod : BdR) ^ n := by
-      simp [h_smul_tPeriod_zpow, ha_fix, ← sub_smul, smul_distrib_smul,
-        smul_algebra_smul_comm, eq_add_of_sub_eq hu, ← smul_assoc, Units.smul_def]
-    simpa only [h_diff] using hx g
   have h_res (g : Γ) :
-      (cyclotomicGp (toGp g) ^ n).val • toGp g • thetaBdR u = thetaBdR u := by
-    simpa [sub_eq_zero, smul_def'] using h_nonunit g
+      (cyclotomicGp (toGp g) ^ n).val • toGp g • thetaBdR u = thetaBdR u :=
+    twist_smul_thetaBdR_eq_of_notMem (ha_fix g) (hx g) ha hu
   -- Tate: the residue of `u` is not zero, so `n = 0`. Ax: it then lies in the fixed field.
   obtain rfl : n = 0 := by
     by_contra hn

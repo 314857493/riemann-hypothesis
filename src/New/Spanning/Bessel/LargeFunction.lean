@@ -490,20 +490,12 @@ private lemma sub_one_eq_conj_of_frameEquiv_eq {g₁ : 𝔰.G₁} {g : USign ε}
     (g₁ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) - 1 =
       (x.val * p.matrix).val * ((g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) - 1) *
         (x.val * p.matrix)⁻¹.val := by
-  rw [← hg₁]
-  change _ = (x.val * p.matrix).val *
-      (p.matrix⁻¹.val * (x⁻¹.val.val * g₁.val.val * x.val.val) * p.matrix.val - 1) *
-      (x.val * p.matrix)⁻¹.val
-  rw [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one, Units.mul_inv]
-  have h_u : (x.val * p.matrix) * (p.matrix⁻¹ * (x⁻¹.val * g₁.val * x.val) * p.matrix) *
+  have h_conj : (x.val * p.matrix) * (p.matrix⁻¹ * (x⁻¹.val * g₁.val * x.val) * p.matrix) *
       (x.val * p.matrix)⁻¹ = g₁.val := by
     rw [_root_.mul_inv_rev, Subgroup.coe_inv]
     simp only [mul_assoc, mul_inv_cancel_left, mul_inv_cancel, mul_one]
-  have h_l : (x.val * p.matrix).val *
-      (p.matrix⁻¹.val * (x⁻¹.val.val * g₁.val.val * x.val.val) * p.matrix.val) *
-      (x.val * p.matrix)⁻¹.val = g₁.val.val := by
-    simpa only [Units.val_mul] using congrArg Units.val h_u
-  rw [h_l]
+  rw [← hg₁, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one, Units.mul_inv]
+  exact congrArg (fun z ↦ Units.val z - 1) h_conj.symm
 
 /-- Let `x` be in `G₁` and `p.matrix` the unitary matrix of `UnitarySignFrame`, with
 `p.matrixᴴ J₁ p.matrix = diag(ε)`. Suppose `x * p.matrix` takes the columns of `v` to `frameCols`,

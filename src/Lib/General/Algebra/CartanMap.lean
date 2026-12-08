@@ -577,6 +577,68 @@ lemma apply_diagonalPermModule_eq_of_affine [Fact l.Prime] (h_mul : IsMultiplica
   exact apply_restrictAlong_eq_of_inv_mul_mem h_mul h_higman P hP_pow h_st
     ((B.permModule (Δ := Perm V) V).restrictTo H) hα hβ
 
+omit [IsTopologicalGroup G] [CompactSpace G] in
+variable (U) in
+/-- The finite quotient `(G ⧸ U) ⧸ S` for an open normal subgroup `U` of `G` and a subgroup `S` of
+`G ⧸ U`. -/
+private abbrev quotBySubgroup (S : Subgroup (G ⧸ (U : Subgroup G))) : Type :=
+  (G ⧸ (U : Subgroup G)) ⧸ S
+
+omit [CompactSpace G] in
+variable (φ) in
+/-- The value of `φ` on the diagonal permutation module `A.diagonalPermModule U S Y` for a finite
+`quotBySubgroup U S`-set `Y`. -/
+private abbrev applyDiagonalPermModule [Fact l.Prime]
+    {A : DiscreteModule R G} (hA : A.FiniteKilledFixedInj l U z 1)
+    {S : Subgroup (G ⧸ (U : Subgroup G))} [S.Normal] {j : ℕ}
+    (hz_mem : (z : G ⧸ (U : Subgroup G)) ^ l ^ j ∈ S)
+    (Y : Type) [Finite Y] [MulAction (quotBySubgroup U S) Y] : ℚ≥0 :=
+  φ (A.diagonalPermModule U S Y) (hA.diagonalPermModule hz_mem Y)
+
+open scoped Classical in
+/-- Let `φ` be a function of the modules that are finite, killed by the prime `l` and fixed by
+`U`, with `ρ z - 1` injective, that is multiplicative in short exact sequences and `1` on the
+modules with Higman's property relative to `U`. Let `S` be normal in `G ⧸ U` of order prime to `l`
+containing the image of `z ^ l ^ j`, let `Δ = quotBySubgroup U S`, and let `V` be the hyperplane of
+functions `Δ → ZMod l` of sum zero with action `hyperplaneAction 0`. For any subgroup `K` of `Δ`
+and any such `G`-module `A`, `applyDiagonalPermModule φ hA hz_mem (V × Δ ⧸ K) = 1`. -/
+private lemma apply_diagonalPermModule_hyperplane_prod_eq_one [Fact l.Prime]
+    (h_mul : IsMultiplicative φ)
+    (h_higman : ∀ {B : DiscreteModule R G} (hB : B.FiniteKilledFixedInj l U z 1),
+      B.IsHigmanProjective U → φ B hB = 1)
+    {S : Subgroup (G ⧸ (U : Subgroup G))} [S.Normal] {j : ℕ}
+    (hz_mem : (z : G ⧸ (U : Subgroup G)) ^ l ^ j ∈ S) (hS_card : ¬l ∣ Nat.card S)
+    {A : DiscreteModule R G} (hA : A.FiniteKilledFixedInj l U z 1)
+    (K : Subgroup (quotBySubgroup U S)) :
+    let V : AddSubgroup (quotBySubgroup U S → ZMod l) :=
+      (sumValuesHom (quotBySubgroup U S) (ZMod l)).ker
+    let : MulAction (quotBySubgroup U S) V := hyperplaneAction 0
+    applyDiagonalPermModule φ hA hz_mem (V × quotBySubgroup U S ⧸ K) = 1 := by
+  intro V _
+  -- `C e`: the functions `V → Δ ⧸ K → A`, where `V` is read as the hyperplane through `e`
+  let B : DiscreteModule R G := A.diagonalPermModule U S (quotBySubgroup U S ⧸ K)
+  have hB : B.FiniteKilledFixedInj l U z 1 :=
+    hA.diagonalPermModule hz_mem (quotBySubgroup U S ⧸ K)
+  let C (e : quotBySubgroup U S → ZMod l) : DiscreteModule R G :=
+    letI : MulAction (quotBySubgroup U S) V := hyperplaneAction e; B.diagonalPermModule U S V
+  have hC (e : quotBySubgroup U S → ZMod l) : (C e).FiniteKilledFixedInj l U z 1 :=
+    letI : MulAction (quotBySubgroup U S) V := hyperplaneAction e; hB.diagonalPermModule hz_mem V
+  let e₁ : quotBySubgroup U S → ZMod l := Pi.single 1 1
+  have hC_higman : (C e₁).IsHigmanProjective U :=
+    letI : MulAction (quotBySubgroup U S) V := hyperplaneAction e₁
+    isHigmanProjective_diagonalPermModule hB.nsmul_eq_zero hS_card (fun y : V ↦ e₁ 1 + y.val 1)
+      fun y ↦ (sum_hyperplaneAction_toPerm_apply_one e₁ y).trans (by simp [e₁])
+  have hV_killed (x : V) : l • x = 0 := by simp [Subtype.ext_iff, funext_iff, ZMod.natCast_self]
+  -- curry, then pass from the hyperplane through `0` to the one through `e₁`
+  calc applyDiagonalPermModule φ hA hz_mem (V × quotBySubgroup U S ⧸ K)
+      = φ (C 0) (hC 0) :=
+        apply_eq_of_equiv h_mul h_higman
+          (.mk (.curry R A V (quotBySubgroup U S ⧸ K)) fun _ ↦ rfl)
+    _ = φ (C e₁) (hC e₁) :=
+        apply_diagonalPermModule_eq_of_affine h_mul h_higman hV_killed
+          (hyperplaneAction_toPerm_sub 0) (hyperplaneAction_toPerm_sub e₁) B (hC 0) (hC e₁)
+    _ = 1 := h_higman (hC e₁) hC_higman
+
 end Multiplicative
 
 variable (R) in
@@ -603,38 +665,18 @@ lemma IsMultiplicative.eq_one_of_eq_one_on_isHigmanProjective (l : ℕ) [Fact l.
   -- functions on the product of `Δ ⧸ K` with the hyperplane of sum `1`, which have Higman's
   -- property.
   obtain ⟨S, j, hS, hz_mem, hS_card⟩ := exists_normal_pow_mem_not_dvd_card l U hz_central
-  let Δ : Type := (G ⧸ (U : Subgroup G)) ⧸ S
+  let Δ : Type := quotBySubgroup U S
   let V : AddSubgroup (Δ → ZMod l) := (sumValuesHom Δ (ZMod l)).ker
   let : MulAction Δ V := hyperplaneAction 0
-  let f (Y : Type) [Finite Y] [MulAction Δ Y] : ℚ≥0 :=
-    φ (A.diagonalPermModule U S Y) (hA.diagonalPermModule hz_mem Y)
+  let f (Y : Type) [Finite Y] [MulAction Δ Y] : ℚ≥0 := applyDiagonalPermModule φ hA hz_mem Y
   have h_empty (Y : Type) [Finite Y] [MulAction Δ Y] (hY : IsEmpty Y) : f Y = 1 :=
     h_higman _ ⟨0, by simp [funext_iff]⟩
   have h_orbit (Y : Type) [Finite Y] [MulAction Δ Y] (y : Y) :
       f Y = f (orbitCompl Δ y) * f (Δ ⧸ stabilizer Δ y) := by
     obtain ⟨ι, π, h_exact⟩ := A.exists_isShortExact_permModule (mk' S) y
     exact h_mul (h_exact.restrictAlong _) (hA.diagonalPermModule hz_mem Y)
-  have h_prod (K : Subgroup Δ) : f (V × Δ ⧸ K) = 1 := by
-    -- `C e`: the functions `V → Δ ⧸ K → A`, where `V` is read as the hyperplane through `e`
-    let B : DiscreteModule R G := A.diagonalPermModule U S (Δ ⧸ K)
-    have hB : B.FiniteKilledFixedInj l U z 1 := hA.diagonalPermModule hz_mem (Δ ⧸ K)
-    let C (e : Δ → ZMod l) : DiscreteModule R G :=
-      letI : MulAction Δ V := hyperplaneAction e; B.diagonalPermModule U S V
-    have hC (e : Δ → ZMod l) : (C e).FiniteKilledFixedInj l U z 1 :=
-      letI : MulAction Δ V := hyperplaneAction e; hB.diagonalPermModule hz_mem V
-    let e₁ : Δ → ZMod l := Pi.single 1 1
-    have hC_higman : (C e₁).IsHigmanProjective U :=
-      letI : MulAction Δ V := hyperplaneAction e₁
-      isHigmanProjective_diagonalPermModule hB.nsmul_eq_zero hS_card (fun y : V ↦ e₁ 1 + y.val 1)
-        fun y ↦ (sum_hyperplaneAction_toPerm_apply_one e₁ y).trans (by simp [e₁])
-    have hV_killed (x : V) : l • x = 0 := by simp [Subtype.ext_iff, funext_iff, ZMod.natCast_self]
-    -- curry, then pass from the hyperplane through `0` to the one through `e₁`
-    calc f (V × Δ ⧸ K) = φ (C 0) (hC 0) :=
-        apply_eq_of_equiv h_mul h_higman (.mk (.curry R A V (Δ ⧸ K)) fun _ ↦ rfl)
-      _ = φ (C e₁) (hC e₁) :=
-        apply_diagonalPermModule_eq_of_affine h_mul h_higman hV_killed
-          (hyperplaneAction_toPerm_sub 0) (hyperplaneAction_toPerm_sub e₁) B (hC 0) (hC e₁)
-      _ = 1 := h_higman (hC e₁) hC_higman
+  have h_prod (K : Subgroup Δ) : f (V × Δ ⧸ K) = 1 :=
+    apply_diagonalPermModule_hyperplane_prod_eq_one h_mul h_higman hz_mem hS_card hA K
   -- `A` is the module of functions on the point `Δ ⧸ ⊤`
   have h_point : φ A hA = f (Δ ⧸ (⊤ : Subgroup Δ)) := by
     have : Subsingleton (Δ ⧸ (⊤ : Subgroup Δ)) := subsingleton_quotient_top

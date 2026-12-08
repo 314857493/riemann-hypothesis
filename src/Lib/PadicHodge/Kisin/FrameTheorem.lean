@@ -320,8 +320,8 @@ private lemma frobE_pow_smul_apply_comb (F : Frame L) (μ : L.Functional) (m : �
         basisValues μ ⬝ᵥ (frobPowToBdR m).mapMatrix
           ((k.E.val ^ (a + a) • F.Q.map ainfToBPlus).map (↑)) *ᵥ t • 1 := by
     rw [F.smul_comb_eq_latticeVec, F.U_mul_Z]
-  rw [Matrix.map_mul, F.isPeriodMatrixOf.map_eq_smul, ← ha, map_mul, ← mulVec_mulVec,
-    dotProduct_mulVec] at h_cmp
+  rw [Matrix.map_mul, ← matrixIncl_apply, F.isPeriodMatrixOf.map_eq_smul, ← ha, map_mul,
+    ← mulVec_mulVec, dotProduct_mulVec] at h_cmp
   apply (((isUnit_smul_of_dvd_mu 1 ⟨_, F.isPeriodMatrixOf.E_mul_tau_mul.symm⟩).pow a).map
     (frobPowToBdR m)).mul_left_cancel
   -- The normalisation unfolds the maps and the coordinates; `ring_nf` then closes the goal.

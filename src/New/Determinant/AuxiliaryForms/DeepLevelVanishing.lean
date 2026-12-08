@@ -723,6 +723,94 @@ lemma norm_gridLevelGen (w : NumberField.InfinitePlace D.E) :
     simpa [sq] using congrArg (fun a : NumberField.RingOfIntegers D.E ↦ ‖Φ w a‖) D.piM_mul_star
   simp [← h_sq]
 
+section GridLevelForms
+
+open MeasureTheory ComplexConjugate Matrix U
+
+/-- The scale `β = √D.M ^ ⌈D.x⌉₊` used in the deep-level vanishing criterion on `Y₀`. -/
+private noncomputable abbrev deepLevelScale : ℝ := √D.M ^ ⌈D.x⌉₊
+
+/-- The exponent `N = 20 (rank(Y₀ ⊕ ⟨1⟩) + rank(Y₀))²` in the pairing lower bound on `Y₀`. -/
+private noncomputable abbrev deepLevelExponent : ℕ :=
+  20 * (Fintype.card (D.Y 0 ⊕ Unit) + Fintype.card (D.Y 0)) ^ 2
+
+private lemma monotone_sqrt_M_pow : Monotone fun k : ℕ ↦ √D.M ^ k :=
+  pow_right_mono₀ D.le_of_hasLogBound
+
+private lemma abs_gridParam_zero_le (z : Bool) (w : D.Φ) (x : D.GridIndex z 0 0) :
+    |D.gridParam z 0 0 0 w x| ≤ ⌈20 * D.b⌉₊ :=
+  D.abs_gridParam_le (z := z) w bot_le bot_le x
+
+-- These bounds for `deepLevelScale` and for the two ranks are found as instances by
+-- `D.le_of_hasLogBound` and its versions for natural numbers, which compare quantities by their
+-- logarithmic bounds.
+private local instance : D.HasLogLower D.deepLevelScale (3 * (20 * D.logB / 2)) :=
+  D.hasLogLower_of_le (G := √D.M ^ 3) (D.monotone_sqrt_M_pow D.nat_le_of_hasLogBound)
+
+private local instance : D.HasLogUpper (Fintype.card (D.Y 0)) (5 * D.logX + 3) :=
+  D.hasLogUpper_of_le_of_nonneg (F := D.r) (by simp [D.card_rowIndex]) (Nat.cast_nonneg _)
+
+private local instance : D.HasLogUpper (Fintype.card (D.Y 0 ⊕ Unit)) (max (5 * D.logX + 3) 0 + 1) :=
+  D.hasLogUpper_of_le_of_nonneg (F := D.r + 1) (by simp [D.card_rowIndex]) (Nat.cast_nonneg _)
+
+/-- The deep-level size bounds `Exchange.HasDeepLevelSizes` for `Y₀` with gap parameter `D.r ^ 4`,
+entry bound `⌈20 * D.b⌉₊`, exponent `D.deepLevelExponent`, and scale `D.deepLevelScale`. -/
+private lemma hasDeepLevelSizes_gridLevelForms :
+    Exchange.HasDeepLevelSizes D (D.Y 0) (D.r ^ 4) ⌈20 * D.b⌉₊ D.deepLevelExponent
+      D.deepLevelScale (D.deepLevelScale ^ (20 * D.r ^ 4 * (D.f + 1))) :=
+  { rank_sq_lt := D.nat_lt_of_hasLogBound
+    exponent_lt := D.nat_lt_of_hasLogBound
+    dim_le := D.nat_le_of_hasLogBound
+    cuspConst_sq_le := by rw [cuspConst]; exact D.le_of_hasLogBound
+    rank_pow_le := D.le_of_hasLogBound
+    places_le := D.le_of_hasLogBound
+    pow_le := le_rfl
+    pow_le_norm_gridLevelGen := fun w ↦ by
+      rw [D.norm_gridLevelGen w, ← pow_mul, ← pow_mul]
+      exact D.monotone_sqrt_M_pow D.nat_le_of_hasLogBound }
+
+/-- At an infinite place `w`, given steepness of `D.paramW w` and `D.gridParam true 0 0 0 w`,
+there is a point `ω` in `USign (D.signsY 0 ⊕ᵥ 1)` of norm squared at most `D.deepLevelScale` at
+which the pairing of the matrix coefficients for `D.paramW w` and `-D.gridParam true 0 0 0 w` is
+bounded below by the unit-ball volume divided by `D.deepLevelScale ^ D.deepLevelExponent`. -/
+private lemma exists_volume_le_mul_norm_integral_dsCoeff_gridParam
+    {e : D.InitIndex 0 ⊕ Fin (2 * D.ϱ + 2) ≃ D.Y 0}
+    {e' : D.InitIndex 0 ⊕ Fin (2 * D.ϱ + 2 + 1) ≃ D.GridIndex true 0 0} {w : D.Φ}
+    (h_steep : DiscreteSeries.IsSteep (ε := D.signsY 0) (D.paramW w) (D.liftWeight 0 w) e)
+    (h_steep' : DiscreteSeries.IsSteep (D.gridParam true 0 0 0 w) (D.liftWeight 0 w) e') :
+    ∃ ω : USign (D.signsY 0 ⊕ᵥ (1 : Unit → ℤˣ)),
+      ‖(ω : Matrix (D.Y 0 ⊕ Unit) (D.Y 0 ⊕ Unit) ℂ)‖ ^ 2 ≤ D.deepLevelScale ∧
+      volume.real {r : USign (D.signsY 0) | ‖(r : Matrix (D.Y 0) (D.Y 0) ℂ) - 1‖ ≤ 1} ≤
+        D.deepLevelScale ^ D.deepLevelExponent *
+          ‖∫ r : USign (D.signsY 0), HCParam.dsCoeff (ε := D.signsY 0) (D.paramW w) r *
+            conj ((toHCParam (D.signsY 0 ⊕ᵥ (1 : Unit → ℤˣ))
+              (-D.gridParam true 0 0 0 w)).dsCoeff
+              (ω⁻¹ * inl (D.signsY 0) 1 r * ω :
+                USign (D.signsY 0 ⊕ᵥ (1 : Unit → ℤˣ))))‖ := by
+  -- `gridSigns_true_zero` writes the signs of `Ỹ^0_0` as those of `Y₀` followed by `1`; along this
+  -- equality the facts on `D.gridParam true 0 0 0 w` are facts on `l'`.
+  let l' : HCParam (Sum.elim (D.signsY 0) (1 : Unit → ℤˣ)) := D.gridParam true 0 0 0 w
+  obtain ⟨_, h_gap'⟩ : DiscreteSeries.IsSteep l' (D.liftWeight 0 w) e' ∧ l'.HasGap D.gap :=
+    D.gridSigns_true_zero ▸ ⟨h_steep', D.hasGap_gridParam w true 0 0 0⟩
+  have h_steep_neg : DiscreteSeries.IsSteep (-(-l')) (D.liftWeight 0 w) e' := by rwa [neg_neg]
+  have h_card_bound : (Fintype.card (D.Y 0 ⊕ Unit) : ℝ) ^ 4 *
+      (6 * D.liftWeight 0 w) ^ (2 * (2 * D.ϱ + 2) + 2) ≤ D.deepLevelScale := by
+    grw [show (Fintype.card (D.Y 0 ⊕ Unit) : ℝ) ≤ √D.M from D.le_of_hasLogBound,
+      show (6 * D.liftWeight 0 w : ℝ) ≤ √D.M from D.le_of_hasLogBound, ← pow_add]
+    exact D.monotone_sqrt_M_pow D.nat_le_of_hasLogBound
+  have h_log : 10 ^ 30 * (((Fintype.card (D.Y 0 ⊕ Unit) : ℝ) + Fintype.card (D.Y 0)) ^ 2 *
+      Real.log D.deepLevelScale) ^ 3 ≤ (D.r ^ 7 : ℕ) := by
+    rw [Real.log_pow]
+    exact D.le_of_hasLogBound
+  have h_even : Even (2 * D.ϱ + 2) := by grind
+  exact h_steep.exists_volume_le_mul_norm_integral_dsCoeff h_even h_steep_neg
+    (hB := D.le_of_hasLogBound)
+    (hl := (D.hasGap_signsY_paramW w).mono D.nat_le_of_hasLogBound)
+    (hl' := h_gap'.neg.mono D.nat_le_of_hasLogBound)
+    (hL := D.abs_gridParam_zero_le false w)
+    (hL' := fun x ↦ (abs_neg _).trans_le (D.abs_gridParam_zero_le true w x))
+    (hβ := D.le_of_hasLogBound) (hn := D.le_of_hasLogBound) h_card_bound h_log
+
 /-- There is a real point `g` of `GInf D.E (D.gridSigns true 0 0 0)`, the archimedean unitary group
 on the index type `D.Y 0 ⊕ Unit`, the index type of `Ỹ^0_0 = Y₀ ⊕ ⟨1⟩`, with the following property.
 Let `y` lie in `D.principalForms`, so it is a form on `Y₀ = D.spaceY 0` of type `D.paramW` and level
@@ -747,60 +835,16 @@ lemma exists_eq_zero_of_orthogonal_gridLevelForms :
   obtain ⟨e', h_steep'⟩ : ∃ e' : D.InitIndex 0 ⊕ Fin (2 * D.ϱ + 2 + 1) ≃ D.GridIndex true 0 0,
       ∀ w : D.Φ, DiscreteSeries.IsSteep (D.gridParam true 0 0 0 w) (D.liftWeight 0 w) e' :=
     D.exists_isSteep true
-  have h_mono : Monotone fun k : ℕ ↦ √D.M ^ k := pow_right_mono₀ D.le_of_hasLogBound
-  have abs_param_le (z : Bool) (w : D.Φ) (x : D.GridIndex z 0 0) :
-      |D.gridParam z 0 0 0 w x| ≤ ⌈20 * D.b⌉₊ :=
-    D.abs_gridParam_le (z := z) w bot_le bot_le x
-  -- These bounds for `β` and for the two ranks are found as instances by `D.le_of_hasLogBound` and
-  -- its versions for natural numbers, which compare quantities by their logarithmic bounds.
-  have β_lb : D.HasLogLower (√D.M ^ ⌈D.x⌉₊) (3 * (20 * D.logB / 2)) :=
-    D.hasLogLower_of_le (G := √D.M ^ 3) (h_mono D.nat_le_of_hasLogBound)
-  have rank_ub : D.HasLogUpper (Fintype.card (D.Y 0)) (5 * D.logX + 3) :=
-    D.hasLogUpper_of_le_of_nonneg (F := D.r) (by simp [D.card_rowIndex]) (Nat.cast_nonneg _)
-  have rank_ub' : D.HasLogUpper (Fintype.card (D.Y 0 ⊕ Unit)) (max (5 * D.logX + 3) 0 + 1) :=
-    D.hasLogUpper_of_le_of_nonneg (F := D.r + 1) (by simp [D.card_rowIndex]) (Nat.cast_nonneg _)
-  let β : ℝ := √D.M ^ ⌈D.x⌉₊
-  let A : ℕ := D.r ^ 4
-  let N : ℕ := 20 * (Fintype.card (D.Y 0 ⊕ Unit) + Fintype.card (D.Y 0)) ^ 2
-  have h_sizes : Exchange.HasDeepLevelSizes D (D.Y 0) A ⌈20 * D.b⌉₊ N β
-      (β ^ (20 * A * (D.f + 1))) :=
-    { rank_sq_lt := D.nat_lt_of_hasLogBound
-      exponent_lt := D.nat_lt_of_hasLogBound
-      dim_le := D.nat_le_of_hasLogBound
-      cuspConst_sq_le := by rw [cuspConst]; exact D.le_of_hasLogBound
-      rank_pow_le := D.le_of_hasLogBound
-      places_le := D.le_of_hasLogBound
-      pow_le := le_rfl
-      pow_le_norm_gridLevelGen := fun w ↦ by
-        rw [D.norm_gridLevelGen w, ← pow_mul, ← pow_mul]
-        exact h_mono D.nat_le_of_hasLogBound }
-  refine Exchange.exists_forall_eq_zero_of_petersson_restrict_eq_zero (D.Y 0) A β
+  have h_sizes := D.hasDeepLevelSizes_gridLevelForms
+  exact Exchange.exists_forall_eq_zero_of_petersson_restrict_eq_zero (D.Y 0) (D.r ^ 4)
+    D.deepLevelScale
     (h_gap := fun w ↦ (D.hasGap_signsY_paramW w).mono D.nat_le_of_hasLogBound)
     (h_gap' := fun w ↦ (D.hasGap_gridParam w true 0 0 0).neg.mono D.nat_le_of_hasLogBound)
-    (h_entry := abs_param_le false) h_sizes.rank_sq_lt h_sizes.exponent_lt h_sizes.dim_le
+    (h_entry := D.abs_gridParam_zero_le false) h_sizes.rank_sq_lt h_sizes.exponent_lt h_sizes.dim_le
       h_sizes.cuspConst_sq_le
-    h_sizes.rank_pow_le h_sizes.places_le h_sizes.pow_le h_sizes.pow_le_norm_gridLevelGen fun w ↦ ?_
-  -- `gridSigns_true_zero` writes the signs of `Ỹ^0_0` as those of `Y₀` followed by `1`; along this
-  -- equality the facts on `D.gridParam true 0 0 0 w` are facts on `l'`.
-  let l' : HCParam (Sum.elim (D.signsY 0) (1 : Unit → ℤˣ)) := D.gridParam true 0 0 0 w
-  obtain ⟨_, h_gap'⟩ : DiscreteSeries.IsSteep l' (D.liftWeight 0 w) e' ∧ l'.HasGap D.gap :=
-    D.gridSigns_true_zero ▸ ⟨h_steep' w, D.hasGap_gridParam w true 0 0 0⟩
-  have h_steep_neg : DiscreteSeries.IsSteep (-(-l')) (D.liftWeight 0 w) e' := by rwa [neg_neg]
-  have h_card_bound : (Fintype.card (D.Y 0 ⊕ Unit) : ℝ) ^ 4 *
-      (6 * D.liftWeight 0 w) ^ (2 * (2 * D.ϱ + 2) + 2) ≤ β := by
-    grw [show (Fintype.card (D.Y 0 ⊕ Unit) : ℝ) ≤ √D.M from D.le_of_hasLogBound,
-      show (6 * D.liftWeight 0 w : ℝ) ≤ √D.M from D.le_of_hasLogBound, ← pow_add]
-    exact h_mono D.nat_le_of_hasLogBound
-  have h_log : 10 ^ 30 * (((Fintype.card (D.Y 0 ⊕ Unit) : ℝ) + Fintype.card (D.Y 0)) ^ 2 *
-      Real.log β) ^ 3 ≤ (D.r ^ 7 : ℕ) := by
-    rw [Real.log_pow]
-    exact D.le_of_hasLogBound
-  have h_even : Even (2 * D.ϱ + 2) := by grind
-  exact (h_steep w).exists_volume_le_mul_norm_integral_dsCoeff h_even h_steep_neg
-    (hB := D.le_of_hasLogBound)
-    (hl := (D.hasGap_signsY_paramW w).mono D.nat_le_of_hasLogBound)
-    (hl' := h_gap'.neg.mono D.nat_le_of_hasLogBound)
-    (hL := abs_param_le false w) (hL' := fun x ↦ (abs_neg _).trans_le (abs_param_le true w x))
-    (hβ := D.le_of_hasLogBound) (hn := D.le_of_hasLogBound) h_card_bound h_log
+    h_sizes.rank_pow_le h_sizes.places_le h_sizes.pow_le h_sizes.pow_le_norm_gridLevelGen fun w ↦
+      D.exists_volume_le_mul_norm_integral_dsCoeff_gridParam (h_steep w) (h_steep' w)
+
+end GridLevelForms
 
 end New.Data

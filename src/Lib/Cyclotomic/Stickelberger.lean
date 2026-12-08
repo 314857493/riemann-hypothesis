@@ -145,6 +145,39 @@ lemma mk_centrePrime_eq_one_of_pow_eq_one (hB : B.valuation p < 1) {x : 𝓞 Ω}
   refine sub_eq_zero.mp (eq_zero_of_pow_eq_zero (n := p) ?_)
   rw [sub_pow_char, ← map_pow, hx, map_one, one_pow, sub_self]
 
+/-- The Gauss sum of a nontrivial multiplicative character `χ'` of `𝔽_p` and an additive character
+`ψ'` has positive order at a place `B` of `Ω` above `p`: `ψ' ≡ 1` at `B`, so the sum is
+`≡ ∑ x, χ' x = 0`. -/
+private lemma ordRat_gaussSum_pos (hB : B.valuation p < 1) {χ' : MulChar (ZMod p) (𝓞 Ω)}
+    {ψ' : AddChar (ZMod p) (𝓞 Ω)} {u : DiscreteUnits Ω} (hu : u.toMul.val = gaussSum χ' ψ')
+    (hχ' : χ' ≠ 1) : 0 < ordRat ℚ B u := by
+  obtain ⟨v, hv, -, -⟩ := exists_isPlaceOver_prime hB
+  have h_cen : gaussSum χ' ψ' - gaussSum χ' 1 ∈ centerPrime Ω B := by
+    simp [gaussSum, mk_centrePrime_eq_one_of_pow_eq_one hB, ← Submodule.Quotient.mk_eq_zero]
+  rw [gaussSum_one_right hχ', sub_zero, mem_centerPrime] at h_cen
+  rw [lt_iff_le_and_ne, ne_comm, Ne, hv.ordRat_nonneg_iff, hv.ordRat_eq_zero_iff, hu]
+  exact ⟨algebraMap_ringOfIntegers_mem B (gaussSum χ' ψ'), h_cen.ne⟩
+
+/-- For a primitive additive character `ψ` and any multiplicative character `χ'` of `𝔽_p`, the
+order of the Gauss sum `gaussSum χ' ψ` at a place `B` above `p` lies in `[0, 1)`. -/
+private lemma ordRat_gaussSum_mem_Ico (hB : B.valuation p < 1) {χ' : MulChar (ZMod p) (𝓞 Ω)}
+    {ψ : AddChar (ZMod p) (𝓞 Ω)} {u : DiscreteUnits Ω} (hu : u.toMul.val = gaussSum χ' ψ)
+    (hψ : ψ.IsPrimitive) : ordRat ℚ B u ∈ Set.Ico 0 1 := by
+  obtain ⟨v, hv, -, ord_p⟩ := exists_isPlaceOver_prime hB
+  by_cases hχ' : χ' = 1
+  · -- Here `u = -1`.
+    have hψ_ne : ψ ≠ 1 := by simpa using hψ one_ne_zero
+    have ord_zero : ordRat ℚ B u = 0 :=
+      hv.ordRat_eq_zero_iff.mpr (by simp [hu, hχ', gaussSum_one_left hψ_ne])
+    simp [ord_zero]
+  · -- `p / u` is the Gauss sum of `χ'⁻¹` and `ψ⁻¹`, of positive order, and `ord p = 1`.
+    have h_mul : ((gaussSum χ' ψ * gaussSum χ'⁻¹ ψ⁻¹ : 𝓞 Ω) : Ω) = p := by
+      simp [gaussSum_mul_gaussSum_eq_card hχ' hψ]
+    have h_quot : 0 < ordRat ℚ B (.ofNeZero p out - u) :=
+      ordRat_gaussSum_pos hB (ψ' := ψ⁻¹) (by simpa [field, ← hu] using h_mul.symm)
+        (inv_ne_one.mpr hχ')
+    exact ⟨(ordRat_gaussSum_pos hB hu hχ').le, by simpa [ord_p] using h_quot⟩
+
 /-- A weak form of Stickelberger's theorem for `𝔽_p`. Let `B` be a place of `Ω` above `p`, `ψ` a
 primitive additive character of `ZMod p`, `r` prime to `p`, `t ↦ χ t` a primitive (so injective)
 additive map from `ZMod r` to the multiplicative characters of `ZMod p`, and `g t` the Gauss sum of
@@ -157,8 +190,8 @@ lemma stickelberger (hB : B.valuation p < 1) {ψ : AddChar (ZMod p) (𝓞 Ω)}
     (hg : ∀ t : ZMod r, (g t).toMul.val = gaussSum (χ t) ψ) (hψ : ψ.IsPrimitive)
     (hχ : χ.IsPrimitive) (h_cop : p.Coprime r) :
     ∃ S : ZMod r →+ QZ, (⇑S).Injective ∧ ∀ t : ZMod r, (S t).fracRep = ordRat ℚ B (g t) := by
-  -- `v` is the place of `ℚ` below `B`, and `p` has order one at `B`
-  obtain ⟨v, hv, -, ord_p⟩ := exists_isPlaceOver_prime hB
+  -- `v` is the place of `ℚ` below `B`.
+  obtain ⟨v, hv, -, -⟩ := exists_isPlaceOver_prime hB
   obtain ⟨K, hK⟩ := exists_galUnitsRep_gaussSum_eq g hg
   -- Inertia fixes the `r`-th roots of unity, so it multiplies `g t` by the character `K σ t` and
   -- fixes `g (a + b) / (g a * g b)`, whose order is therefore an integer.
@@ -175,36 +208,15 @@ lemma stickelberger (hB : B.valuation p < 1) {ψ : AddChar (ZMod p) (𝓞 Ω)}
     rw [← map_add, ← map_add]
     exact eq_iff_sub_mem.mpr (AddSubgroup.mem_zmultiples_iff.mpr ⟨n, by simp [← hn]⟩)
   let S : ZMod r →+ QZ := mk' (fun t ↦ QZ.mk (ordRat ℚ B (g t))) S_add
-  -- The Gauss sum of `χ' ≠ 1` has positive order: `ψ' ≡ 1` at `B`, so it is `≡ ∑ x, χ' x = 0`.
-  have ord_pos (u : DiscreteUnits Ω) {χ' : MulChar (ZMod p) (𝓞 Ω)} {ψ' : AddChar (ZMod p) (𝓞 Ω)}
-      (hu : u.toMul.val = gaussSum χ' ψ') (hχ' : χ' ≠ 1) : 0 < ordRat ℚ B u := by
-    have h_cen : gaussSum χ' ψ' - gaussSum χ' 1 ∈ centerPrime Ω B := by
-      simp [gaussSum, mk_centrePrime_eq_one_of_pow_eq_one hB, ← Submodule.Quotient.mk_eq_zero]
-    rw [gaussSum_one_right hχ', sub_zero, mem_centerPrime] at h_cen
-    rw [lt_iff_le_and_ne, ne_comm, Ne, hv.ordRat_nonneg_iff, hv.ordRat_eq_zero_iff, hu]
-    exact ⟨algebraMap_ringOfIntegers_mem B (gaussSum χ' ψ'), h_cen.ne⟩
   -- The order of `g t` lies in `[0, 1)`, so it is the representative of its class `S t`.
-  have lift_S (t : ZMod r) : (S t).fracRep = ordRat ℚ B (g t) := by
-    refine (toIcoMod_eq_self _).mpr ?_
-    rw [zero_add]
-    by_cases ht : χ t = 1
-    · -- Here `g t = -1`.
-      have hψ_ne : ψ ≠ 1 := by simpa using hψ one_ne_zero
-      have ord_zero : ordRat ℚ B (g t) = 0 :=
-        hv.ordRat_eq_zero_iff.mpr (by simp [hg, ht, gaussSum_one_left hψ_ne])
-      simp [ord_zero]
-    · -- `p / g t` is the Gauss sum of `(χ t)⁻¹` and `ψ⁻¹`, of positive order, and `ord p = 1`.
-      have h_mul : ((gaussSum (χ t) ψ * gaussSum (χ t)⁻¹ ψ⁻¹ : 𝓞 Ω) : Ω) = p := by
-        simp [gaussSum_mul_gaussSum_eq_card ht hψ]
-      have h_quot : 0 < ordRat ℚ B (.ofNeZero p out - g t) :=
-        ord_pos _ (ψ' := ψ⁻¹) (by simpa [field, ← hg] using h_mul.symm) (inv_ne_one.mpr ht)
-      exact ⟨(ord_pos _ (hg t) ht).le, by simpa [ord_p] using h_quot⟩
+  have lift_S (t : ZMod r) : (S t).fracRep = ordRat ℚ B (g t) :=
+    (toIcoMod_eq_self _).mpr (by simpa using ordRat_gaussSum_mem_Ico hB (hg t) hψ)
   -- If `S t = 0` the order of `g t` is `0`, which forces `χ t = 1`, that is `t = 0`.
   refine ⟨S, (injective_iff_map_eq_zero S).mpr fun t ht ↦ ?_, lift_S⟩
   have ord_zero : ordRat ℚ B (g t) = 0 := by
     rw [← lift_S, ht, ← map_zero QZ.mk, fracRep_mk, fract_zero]
   by_contra ht_ne
-  exact (ord_pos (g t) (hg t) (mt (hχ.zmod_char_eq_one_iff r t).mp ht_ne)).ne' ord_zero
+  exact (ordRat_gaussSum_pos hB (hg t) (mt (hχ.zmod_char_eq_one_iff r t).mp ht_ne)).ne' ord_zero
 
 /-- The distribution relation up to roots of unity. Let `Ω` be the algebraic closure of `ℚ`, let `B`
 be a place of `Ω` above `p`, and let `J : ℚ/ℤ → Ωˣ` (written additively) satisfy the following on

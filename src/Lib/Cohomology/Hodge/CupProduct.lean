@@ -304,6 +304,8 @@ lemma comp_id : comp x (homClass (𝟙 N)) = x := by
 lemma pullbackAlong_eq_map : pullbackAlong f = DirectSum.map (H.map G f) := by
   aesop (add simp comp_of)
 
+/-- Identity law for `pullbackAlong` on `TotalH`, used in `ChernClass.lean`
+(`tateAction_comm`, `comp_etaAt_basePt`, `map_etaAt_onElements`) and `ConstantLineFormula.lean`. -/
 lemma pullbackAlong_id : pullbackAlong (𝟙 M) x = x := by
   ext
   simp [pullbackAlong_eq_map]

@@ -176,6 +176,8 @@ variable {R B S T Z}
 lemma smul_quot_eq_zero_of_dvd (h_dvd : a ∣ p) (b : QuotSpan a) : p • b = 0 := by
   simp [Algebra.smul_def, (Ideal.Quotient.eq_zero_iff_dvd a p).2 h_dvd]
 
+/-- Annihilation of `QuotSpan a` by `ℓ ^ M` as a `ℕ`-module, used in
+`Pairing.modPairing_rho` (`CrystallineDuality.lean`) and `DerivativeCocycles.lean`. -/
 lemma Selmer.nsmul_quot_eq_zero {ℓ M : ℕ} (h_dvd : a ∣ (ℓ : O) ^ M) :
     ∀ x : QuotSpan a, ℓ ^ M • x = 0 :=
   mod_cast smul_quot_eq_zero_of_dvd h_dvd
@@ -238,6 +240,8 @@ lemma relLength_le_of_mapsTo (h_maps : ∀ x ∈ S, f x ∈ S') (h_back : ∀ x 
       length_le_of_injective (mapQ K (T'.submoduleOf S') (f.restrict h_maps) le_rfl)
         (by simp [K, ← ker_eq_bot, ker_mapQ])
 
+/-- Monotonicity of `relLength S T` (covariant in `S`, contravariant in `T`), used in
+`TateTwistCocycles.lean`, `TraceRelations.lean`, and `CupOrthogonalityBounds.lean`. -/
 lemma relLength_mono {S' T' : Submodule A M} (hS : S ≤ S') (hT : T' ≤ T) :
     relLength S T ≤ relLength S' T' :=
   relLength_le_of_mapsTo .id (fun _ hx ↦ hS hx) fun _ _ hx ↦ hT hx

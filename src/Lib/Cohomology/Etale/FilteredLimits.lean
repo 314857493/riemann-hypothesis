@@ -140,6 +140,12 @@ lemma isFilteredColimit_iff_bijective {X : J ⥤ Ab.{2}} {c : Cocone X} :
   · -- surjectivity: both sides say that every element of `c.pt` comes from some stage
     simp only [Surjective, h_surj.exists, Sigma.exists, colimit.ι_desc_apply]
 
+/-- Send `N` on arrows of sets to the functor `t ↦ Extⁿ(N(t), F)` on arrows of set-valued
+functors, applying `N` to `t` pointwise. -/
+private abbrev arrowCohomology (F : AbFunctor C) (n : ℕ) :
+    (Arrow (Type 1) ⥤ Ab.{1})ᵒᵖ ⥤ (Arrow (C ⥤ Type 1))ᵒᵖ ⥤ Ab.{2} :=
+  (toArrowFunctor ⋙ whiskeringLeft C (Arrow (Type 1)) Ab.{1}).flip.op ⋙ cohomologyFunctor F n
+
 /-- For a category `C`, an abelian-group-valued coefficient functor `F : AbFunctor C`, a filtered
 small category `J`, a diagram `A : Jᵒᵖ ⥤ Arrow (C ⥤ Type 1)`, and an object
 `t₀ : Arrow (C ⥤ Type 1)`, let `η` be a natural transformation from the colimit functor
@@ -152,20 +158,10 @@ private lemma bijectiveUpTo_of_shortExact {A : Jᵒᵖ ⥤ Arrow (C ⥤ Type 1)}
     (η : ((whiskeringLeft J (Arrow (C ⥤ Type 1))ᵒᵖ Ab.{2}).obj A.rightOp ⋙ colim) ⟶
       (evaluation (Arrow (C ⥤ Type 1))ᵒᵖ Ab.{2}).obj ⟨t₀⟩)
     {S : ShortComplex (Arrow (Type 1) ⥤ Ab.{1})} {r : ℕ} (hS : S.ShortExact) :
-    BijectiveUpTo
-        (fun n : ℕ ↦
-          ⇑(η.app (((toArrowFunctor ⋙ whiskeringLeft C (Arrow (Type 1)) Ab.{1}).flip.op ⋙
-            cohomologyFunctor F n).obj ⟨S.X₂⟩))) r →
-      BijectiveUpTo
-        (fun n : ℕ ↦
-          ⇑(η.app (((toArrowFunctor ⋙ whiskeringLeft C (Arrow (Type 1)) Ab.{1}).flip.op ⋙
-            cohomologyFunctor F n).obj ⟨S.X₁⟩))) (r - 1) →
-      BijectiveUpTo
-        (fun n : ℕ ↦
-          ⇑(η.app (((toArrowFunctor ⋙ whiskeringLeft C (Arrow (Type 1)) Ab.{1}).flip.op ⋙
-            cohomologyFunctor F n).obj ⟨S.X₃⟩))) r := by
-  let k (n : ℕ) : (Arrow (Type 1) ⥤ Ab.{1})ᵒᵖ ⥤ (Arrow (C ⥤ Type 1))ᵒᵖ ⥤ Ab.{2} :=
-    (toArrowFunctor ⋙ whiskeringLeft C (Arrow (Type 1)) Ab.{1}).flip.op ⋙ cohomologyFunctor F n
+    let k := arrowCohomology F
+    let φ (N : Arrow (Type 1) ⥤ Ab.{1}) (n : ℕ) := ⇑(η.app ((k n).obj ⟨N⟩))
+    BijectiveUpTo (φ S.X₂) r → BijectiveUpTo (φ S.X₁) (r - 1) → BijectiveUpTo (φ S.X₃) r := by
+  intro k φ
   let G : ((Arrow (C ⥤ Type 1))ᵒᵖ ⥤ Ab.{2}) ⥤ Ab.{2} :=
     (whiskeringLeft J (Arrow (C ⥤ Type 1))ᵒᵖ Ab.{2}).obj A.rightOp ⋙ colim
   -- filtered colimits of groups are exact
@@ -233,8 +229,7 @@ lemma ContinuousUpTo.of_cech {A : Jᵒᵖ ⥤ Arrow (C ⥤ Type 1)} (a : Cone A)
   -- p the vertex, both N ↦ colim_j Extⁿ(N(p_j), F) and N ↦ Extⁿ(N(p), F) are δ-functors, so
   -- `cech_descent_step` applies to the canonical map `η` between them, for the universal arrow
   -- `leftToRight` (which read on p is p itself).
-  let k (n : ℕ) : (Arrow (Type 1) ⥤ Ab.{1})ᵒᵖ ⥤ (Arrow (C ⥤ Type 1))ᵒᵖ ⥤ Ab.{2} :=
-    (toArrowFunctor ⋙ whiskeringLeft C (Arrow (Type 1)) Ab.{1}).flip.op ⋙ cohomologyFunctor F n
+  let k := arrowCohomology F
   -- `G X` is the colimit of `X` over the system, and `η` maps it to the value at the vertex
   let G : ((Arrow (C ⥤ Type 1))ᵒᵖ ⥤ Ab.{2}) ⥤ Ab.{2} :=
     (whiskeringLeft J (Arrow (C ⥤ Type 1))ᵒᵖ Ab.{2}).obj A.rightOp ⋙ colim
@@ -966,6 +961,30 @@ private lemma reprMap_envelope_eq_post_comp {J : Type} [SmallCategory J] [IsConn
   simp only [← reprFunctor.map_comp_assoc, ← op_comp, Category.assoc, ι_post,
     ← θ.naturality, Functor.id_map]
 
+/-- The first projection `cech.proj f k 0` from the `k`-th Čech fibre power of a relatively affine
+morphism `f` is again relatively affine. -/
+private lemma isRelAffine_cech_proj {X Z : CommRingCat ⥤ Type 1} {f : X ⟶ Z}
+    (hf : IsRelAffine f) (k : ℕ) :
+    IsRelAffine (cech.proj f k 0) := by
+  induction k with
+  | zero => exact .of_isIso ..
+  | succ k hk => exact (hk.comp hf).baseChange isPullback_cech.flip
+
+/-- The `m`-th Čech fibre-power functor preserves a cone `a` in `Arrow (CommRingCat ⥤ Type 1)`
+whenever its left and right projections are limit cones. -/
+private noncomputable def isLimit_cechFunctor_mapCone {J : Type} [SmallCategory J]
+    {F : Jᵒᵖ ⥤ Arrow (CommRingCat ⥤ Type 1)} (a : Cone F) (m : ℕ)
+    (hL : IsLimit (Arrow.leftFunc.mapCone a)) (hR : IsLimit (Arrow.rightFunc.mapCone a)) :
+    IsLimit ((cechFunctor m).mapCone a) := by
+  -- fibre powers commute with limits, pointwise
+  letI : (cech (D := Arrow (Type 1)) Arrow.leftToRight m).IsCorepresentable :=
+    isCorepresentable_cech m
+  refine evaluationJointlyReflectsLimits _ fun A ↦ ?_
+  let v : (CommRingCat ⥤ Type 1) ⥤ Type 1 := (evaluation _ (Type 1)).obj A
+  exact isLimitOfPreserves (cech (D := Arrow (Type 1)) Arrow.leftToRight m)
+    (fstSndJointlyReflectLimit (c := v.mapArrow.mapCone a)
+      (isLimitOfPreserves v hL) (isLimitOfPreserves v hR))
+
 /-- Let `q : h_T → Y` be relatively affine: its pull-back along every point h_A → Y is
 representable. Suppose the image of `q` on test rings is cohomologically dense in `Y` for the
 coefficient functor of locally constant functions Spec A → Λ (`HasCohomDenseImage`). Then, for every
@@ -1026,19 +1045,10 @@ lemma IsCohomContinuous.of_hasCohomDenseImage {T : CommRingCat} {q : reprBy T �
             naturality _ _ f := (D.map f).w.trans (Category.comp_id _).symm }
       refine ih (D := Over.lift _ toY) (c := raiseCone ((cechFunctor m).mapCone a)) ?_ fun j ↦ ?_
       · -- fibre powers commute with limits, pointwise
-        letI : (cech (D := Arrow (Type 1)) Arrow.leftToRight m).IsCorepresentable :=
-          isCorepresentable_cech m
-        refine evaluationJointlyReflectsLimits _ fun A ↦ ?_
-        let v : (CommRingCat ⥤ Type 1) ⥤ Type 1 := (evaluation _ (Type 1)).obj A
-        exact isLimitOfPreserves (cech (D := Arrow (Type 1)) Arrow.leftToRight m)
-          (fstSndJointlyReflectLimit (c := v.mapArrow.mapCone a)
-          (isLimitOfPreserves (uliftCoyoneda ⋙ v) (isColimit _).op) (isLimitOfPreserves v hc))
+        exact isLimit_cechFunctor_mapCone a m
+          (isLimitOfPreserves uliftCoyoneda (isColimit _).op) hc
       · -- the projections of the fibre powers are affine, by induction on `m`
-        have h_pr (k : ℕ) : IsRelAffine (cech.proj (p.app j) k 0) := by
-          induction k with
-          | zero => exact .of_isIso ..
-          | succ k hk => exact (hk.comp (hp j)).baseChange isPullback_cech.flip
-        exact (h_pr m).comp ((hp j).comp (hD j))
+        exact (isRelAffine_cech_proj (hp j) m).comp ((hp j).comp (hD j))
 
 end New.Variety
 

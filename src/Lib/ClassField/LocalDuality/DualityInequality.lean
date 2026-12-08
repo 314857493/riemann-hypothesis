@@ -128,6 +128,27 @@ private lemma restrict_mem_pairingAnnihilator_of_holdsCorestrictions {U : OpenSu
       isClassOfInvariant_classOfInvariant.left).mp h_index)
   exact (hs.trans h_shapiro_β).symm.trans h_res
 
+/-- If a 1-cocycle `F` in `M.funModule U` agrees with `z : Z1 M.ρ` on `U` at the trivial coset,
+then `U.index • z` differs from the corestriction `(M.sum U).mapZ1 F` by a coboundary. -/
+private lemma exists_index_smul_eq_sum_sub_coboundary (U : OpenSubgroup Γ) {z : Z1 M.ρ}
+    {F : Z1 (M.funModule (U : Subgroup Γ)).ρ}
+    (h_sh : ∀ u : (U : Subgroup Γ), F.val u ⟦1⟧ = z.val u) :
+    ∃ m : M.V, U.index • z = (M.sum (U : Subgroup Γ)).mapZ1 F - M.coboundary m := by
+  -- On `U`, at the trivial coset, `F` agrees with `z`; so `F` minus the constant lift of `z` is a
+  -- coboundary, by Shapiro's lemma.
+  have h_diff (u : (U : Subgroup Γ)) : (F - (M.const _).mapZ1 z).val u ⟦1⟧ = M.ρ u 0 - 0 := by
+    simpa [sub_eq_zero, DiscreteModule.const] using h_sh u
+  obtain ⟨n, hn⟩ : ∃ n : (M.funModule U).V, ∀ g : Γ,
+      (F - (M.const _).mapZ1 z).val g = (M.funModule (U : Subgroup Γ)).ρ g n - n :=
+    shapiro_H1 U _ 0 h_diff
+  refine ⟨M.sum _ n, ?_⟩
+  ext g
+  -- Sum the equation `hn g` over the cosets.
+  have h_const : M.sum (U : Subgroup Γ) (M.const (U : Subgroup Γ) (z.val g)) =
+      M.sum (U : Subgroup Γ) fun _ ↦ z.val g := rfl
+  simpa [index_smul_eq_sum_const, ← (sum ..).isIntertwining, h_const] using
+    congrArg (fun f ↦ M.sum _ (F.val g - f)) (hn g)
+
 /-- Let `k` be local, `i · [Γ : U]` act as the identity on `M`, `b : M × N → Ωˣ` an equivariant
 pairing, and let `X`, `Y` contain the coboundaries and corestrictions of `X'`, `Y'`. If `X'`
 contains the cup product annihilator of `Y'` over `U`, then `X` contains that of `Y`. -/
@@ -155,22 +176,10 @@ lemma DiscreteModule.HoldsCorestrictions.pairingAnnihilator_le {U : OpenSubgroup
     h_ann (restrict_mem_pairingAnnihilator_of_holdsCorestrictions hY h_equivariant hz)
   -- A corestriction of it lies in `X`, and differs from `U.index • z` by a coboundary.
   obtain ⟨F, sh_F, hF : (M.sum U).mapZ1 F ∈ X⟩ := hX.exists_corestriction z' h_res_mem
-  -- On `U`, at the trivial coset, `F` agrees with `z`; so `F` minus the constant lift of `z` is a
-  -- coboundary, by Shapiro's lemma.
   have h_sh (u : (U : Subgroup Γ)) : F.val u ⟦1⟧ = z.val u :=
     congrFun (congrArg Subtype.val sh_F) u
-  have h_diff (u : (U : Subgroup Γ)) : (F - (M.const _).mapZ1 z).val u ⟦1⟧ = M.ρ u 0 - 0 := by
-    simpa [sub_eq_zero, DiscreteModule.const] using h_sh u
-  obtain ⟨n, hn⟩ : ∃ n : (M.funModule U).V, ∀ g : Γ,
-      (F - (M.const _).mapZ1 z).val g = (M.funModule (U : Subgroup Γ)).ρ g n - n :=
-    shapiro_H1 U _ 0 h_diff
-  have h_index : U.index • z = (M.sum _).mapZ1 F - M.coboundary (M.sum _ n) := by
-    ext g
-    -- Sum the equation `hn g` over the cosets.
-    have h_const : M.sum (U : Subgroup Γ) (M.const (U : Subgroup Γ) (z.val g)) =
-        M.sum (U : Subgroup Γ) fun _ ↦ z.val g := rfl
-    simpa [index_smul_eq_sum_const, ← (sum ..).isIntertwining, h_const] using
-      congrArg (fun f ↦ M.sum _ (F.val g - f)) (hn g)
+  obtain ⟨m, h_index⟩ : ∃ m : M.V, U.index • z = (M.sum _).mapZ1 F - M.coboundary m :=
+    exists_index_smul_eq_sum_sub_coboundary U h_sh
   -- Multiplication by `i` inverts multiplication by `U.index`.
   have h_inv' : z = i • U.index • z := Subtype.ext (funext fun g ↦ (h_inv _).symm)
   rw [h_inv', h_index]

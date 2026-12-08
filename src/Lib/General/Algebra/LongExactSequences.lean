@@ -486,6 +486,8 @@ def kerComplex : ShortComplex (AbFunctor C) where
     ext A ⟨x, hx⟩
     exact hx
 
+/-- Short exactness of `kerComplex α` for an objectwise surjection `α`, used in
+`cohomology_eq_zero_of_locallyZero`, `isCohomEquiv_of_locallyZero`, and `shortExact_kummerSeq`. -/
 lemma kerComplex_shortExact {α : M ⟶ G} (hα : ∀ c : C, Surjective (α c)) :
     (kerComplex α).ShortExact :=
   (shortExact_of_app (by simp) (by simp [Exact]) hα).2

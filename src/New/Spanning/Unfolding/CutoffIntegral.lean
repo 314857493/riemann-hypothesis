@@ -240,6 +240,15 @@ lemma besselU_mul_apply_eq_add {𝔰 : Shape} (x u : (𝔰.middleGram (1 : ℂ))
   · simpa [h_col] using h_unitary
   · simpa [h_col, Matrix.one_apply] using h_unitary
 
+/-- The generalised index of `S.piN` is `N ^ f`, where `N = π π̄` and `f` is the number of
+infinite places of `E`. -/
+lemma genIndex_piN_eq_pow {E : Type} [Field E] [CMType E] {𝔰 : Shape}
+    [HasEnoughRootsOfUnity E 5040] (S : Filling E 𝔰) :
+    genIndex S.piN.val = S.N ^ numInfPlaces E := by
+  have h_sq : genIndex S.piN.val ^ 2 = (S.N ^ numInfPlaces E) ^ 2 := by
+    rw [← genIndex_natCast, ← S.piN_mul_star, map_mul, genIndex_star, sq]
+  exact (pow_left_inj₀ (genIndex_pos _).le (by positivity) two_ne_zero).1 h_sq
+
 /-- Let `S` be a filling over a CM field `E` containing a primitive 5040th root of unity. The basis
 matrix `classBasis c` of the lattice of the class `c` differs from the identity only in its middle
 block `M`, and the generalised index (`genIndex`, the inverse Haar modulus) of `det M` is
@@ -258,12 +267,7 @@ lemma exists_classBasis_eq_fromBlocks {E : Type} [Field E] [CMType E] [HasEnough
   have h_unitary : genIndex c.out.val.val.det = 1 := by
     simpa only [GeneralLinearGroup.val_det_apply, Gf.finIdeleAbs_det c.out, inv_one] using
       genIndex_eq_inv_finIdeleAbs c.out.val.det
-  -- Apply the index to π π̄ = N and take the positive square root.
-  have h_norm : genIndex (S.piN : 𝔸f E) = S.N ^ numInfPlaces E := by
-    have h_sq : genIndex (S.piN * star S.piN.val : 𝔸f E) = genIndex (S.N : 𝔸f E) :=
-      congrArg genIndex S.piN_mul_star
-    simpa [genIndex_natCast, ← sq, (genIndex_pos S.piN).le] using h_sq
-  simp [h_unitary, h_norm]
+  simp [h_unitary, S.genIndex_piN_eq_pow]
 
 /-- Let `E` contain a primitive 5040th root of unity and let `S` be admissible. Let `γ` lie in
 `S.classUnipotent c`, the rational unipotent elements that the representative of the class `c`

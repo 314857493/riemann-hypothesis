@@ -434,6 +434,8 @@ end Eichler
 def intUnits : Set A := {u ∈ P.integers | ∃ v : Aˣ, v⁻¹.val ∈ integers ∧ v = u}
 
 omit [IsHermitianUnit T.splitGram] in
+/-- Measurability of the congruence subgroup `unitaryLevel integers g T.splitGram`, used in
+`ascConv_mconv_unfolding`, `BesselVector.lean`, and `FiniteShells.lean`. -/
 lemma measurableSet_unitaryLevel {g : Aˣ} :
     MeasurableSet (unitaryLevel integers g T.splitGram : Set T.G) :=
   unitaryLevel_open_compact.1.measurableSet
