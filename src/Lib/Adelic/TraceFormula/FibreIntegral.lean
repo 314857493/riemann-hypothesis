@@ -225,7 +225,7 @@ on `C`: a linear form on the test functions on `G` that is invariant under conju
 depends only on the restriction to `C`. If the integral of `Ψ (·, y)` over `Γ` vanishes for each
 `y ∈ X`, then `I f = 0` for every image `f` of `Ψ`: a test function whose value at `g y g⁻¹`, for
 `g ∈ Γ` and `y ∈ X`, is the integral of `Ψ` over the orbit of `(g, y)`. -/
-theorem IsInvariantDistribution.eq_zero_of_isImage [T2Space Γ]
+theorem IsInvariantDistribution.eq_zero_of_isImage
     {I : TestFunction G →ₗ[ℂ] ℂ} (hI : IsInvariantDistribution j C I) (hX : IsSlice j H C X)
     (μ : Measure Γ) [μ.IsHaarMeasure] {ν : Measure H} [ν.IsHaarMeasure]
     {Ψ : TestFunction (Γ × G)} (hΨ : ∀ y ∈ X, ∫ g : Γ, Ψ.val (g, y) ∂μ = 0)

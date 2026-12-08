@@ -421,7 +421,7 @@ lemma AddMonoidHom.card_pow_succ_eq_card_mul_card_range_mul_card_ker {ι A B H :
 /-- The `Δ`-equivariant maps from `fixedSUnits N U × ℤ` to `W` that kill the torsion subgroup. -/
 private abbrev New.IsLargeLevel.torsionFreeIntertwiningMaps {G K : Type} [Group G]
     [TopologicalSpace G] [Field K] [EmbeddedNumberField K] [MulSemiringAction G Ω]
-    [IsProGalois G K Ω] {V : Type} [AddCommGroup V] (N : ℕ) [NeZero N] (U : OpenNormalSubgroup G)
+    [IsProGalois G K Ω] {V : Type} [AddCommGroup V] (N : ℕ) (U : OpenNormalSubgroup G)
     (W : Representation ℤ (G ⧸ U.toOpenSubgroup.toSubgroup) V) : Type :=
   {x : (fixedSUnitsProdRep N U).IntertwiningMap W //
     torsion ℤ (fixedSUnits N U × ℤ) ≤ LinearMap.ker x.1}
@@ -430,7 +430,7 @@ private abbrev New.IsLargeLevel.torsionFreeIntertwiningMaps {G K : Type} [Group 
 of `symbolIntertwiningMap W hW β₀`, by power-residue reciprocity. -/
 private noncomputable def New.IsLargeLevel.SplitPlaces.evalTameGeneratorsHom {G K R ι : Type}
     [Group G] [TopologicalSpace G] [Field K] [EmbeddedNumberField K] [MulSemiringAction G Ω]
-    [IsProGalois G K Ω] [CommRing R] {l N : ℕ} [Fact l.Prime] [NeZero N] {V : DiscreteModule R G}
+    [IsProGalois G K Ω] [CommRing R] {l N : ℕ} [Fact l.Prime] {V : DiscreteModule R G}
     {I : Set G} {U : OpenNormalSubgroup G} (_s : SplitPlaces l N I U ι) [Fintype ι]
     (W : Representation ℤ (G ⧸ U.toOpenSubgroup.toSubgroup) V)
     (hW : ∀ g : G, ⇑(V.ρ g) = W g)
@@ -453,7 +453,7 @@ projection `p : ker r → range d`: `#trivializedCocycles = #H₀ * #(range d) *
 `H₀` is `torsionFreeIntertwiningMaps N U W`. -/
 private lemma New.IsLargeLevel.SplitPlaces.card_trivializedCocycles_eq_mul_card_range
     {G K R ι : Type} [Group G] [TopologicalSpace G] [Field K] [EmbeddedNumberField K]
-    [MulSemiringAction G Ω] [IsProGalois G K Ω] [CommRing R] {l N : ℕ} [Fact l.Prime] [NeZero N]
+    [MulSemiringAction G Ω] [IsProGalois G K Ω] [CommRing R] {l N : ℕ} [Fact l.Prime]
     {V : DiscreteModule R G} [Finite V] {I : Set G} {U : OpenNormalSubgroup G}
     (s : SplitPlaces l N I U ι) [Fintype ι] [Module.Finite ℤ (fixedSUnits N U)]
     (h_triv : V.TrivialOn U.toOpenSubgroup.toSubgroup)
