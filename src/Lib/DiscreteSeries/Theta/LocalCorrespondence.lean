@@ -878,15 +878,12 @@ theorem exists_bump_integratedRep_eq (hp : OscillatorPair T π π') [Nonempty R]
     exact ⟨α, (h_smear α).symm.trans h_fix⟩
   · -- If `Q` is highest of a weight outside `Λ + cone`, then `π(e_λ)` kills its derivatives.
     intro ν Q hQ hν Y
-    have h_zero : proj (T.oscRows Y Q) = 0 := hp.integratedRep_oscRows_eq_zero hΦ hQ hν Y
-    exact ⟨0, by simp [h_zero]⟩
+    exact proj.ker_le_comap (hp.integratedRep_oscRows_eq_zero hΦ hQ hν Y)
   · -- By parts, the compact lowering operators of `l` are killed by `π(e_λ)`.
     intro a b hab hl P
-    have h_zero : proj (T.oscRows.E b a P) = 0 := h_lower a b hab hl P
-    exact ⟨0, by simp [h_zero]⟩
+    exact proj.ker_le_comap (h_lower a b hab hl P)
   · -- By parts, `E a a - Λ a` is killed by `π(e_λ)`.
     intro a P
-    have h_zero : proj (T.oscRows.E a a P - (l.lowestKType a : ℂ) • P) = 0 := h_diag a P
-    exact ⟨0, by simp [h_zero]⟩
+    exact proj.ker_le_comap (h_diag a P)
 
 end New.OscillatorPair
