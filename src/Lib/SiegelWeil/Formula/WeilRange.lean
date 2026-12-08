@@ -7,6 +7,7 @@ import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Order.Interval.Finset.Box
 import Mathlib.Topology.Sheaves.Presheaf
 import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 import TauCeti.Topology.Instances.Matrix
 public import Lib.SiegelWeil.Formula.LagrangianZeroTerms
 import Lib.Adelic.Unitary.RationalPoints
@@ -137,6 +138,52 @@ lemma exists_compact_parabolic_normal_form :
     simp [hδ, ← (adeleMatrix _).mul_assoc, Matrix.mul_assoc, actsOnFrame_levi,
       actsOnFrame_radicalElement]
 
+/-- The basis dual to `Y` for `S.J` projected off the column set `I`. -/
+private noncomputable abbrev projectedDual (S : Space E n s) (Y : GL n E) (I : Finset n) :
+    Matrix n n E :=
+  (formDual S.isUnit_J.unit Y).val * projectionOff E I
+
+/-- The Gram matrix of `projectedDual S Y I` for the hermitian form `S.J`. -/
+private noncomputable abbrev projectedGram (S : Space E n s) (Y : GL n E) (I : Finset n) :
+    Matrix n n E :=
+  (projectedDual S Y I)ᴴ * S.J * projectedDual S Y I
+
+/-- An `n × p` matrix `R` whose projection off `I` is left invertible and which is isotropic for
+the hermitian matrix `A`. -/
+private abbrev IsProjectedFrame (I : Finset n) (A : Matrix n n E) (R : Matrix n p E) : Prop :=
+  HasLeftInv (projectionOff E I * R) ∧ Rᴴ * A * R = 0
+
+include P in
+/-- Let the columns of the rational basis `Y` indexed by `I` span an isotropic subspace for `S.J`,
+let `W` be the basis dual to `Y` for `S.J` (`formDual`) and `D = projectionOff E I`. Then some
+`n × p` matrix `R` satisfies `IsProjectedFrame I (projectedGram S Y I) R`, i.e. `D R` is left
+invertible and `R` is isotropic for the Gram matrix of `W D`. -/
+private lemma exists_hasLeftInv_projectionOff_mul_isotropic {Y : GL n E} {I : Finset n}
+    (h_isotropic : ∀ i ∈ I, ∀ j ∈ I, (Y.valᴴ * S.isUnit_J.unit.val * Y.val) i j = 0) :
+    ∃ R : Matrix n p E, IsProjectedFrame I (projectedGram S Y I) R := by
+  let W : GL n E := formDual S.isUnit_J.unit Y
+  let D : Matrix n n E := projectionOff E I
+  -- The columns `Y i` with `i ∈ I` span an isotropic subspace, so are orthogonal to a Lagrangian
+  -- `γ k`, which is then fixed by `W D W⁻¹`.
+  let A : Matrix n I E := Y.val.submatrix id ((↑) : I → n)
+  have hA_inv : HasLeftInv A :=
+    ⟨_, (congrArg (submatrix · _ _) Y.inv_val).trans (submatrix_one _ (by simp))⟩
+  have hA_isotropic : Aᴴ * S.J * A = 0 := funext₂ fun i j ↦ h_isotropic i i.property j j.property
+  obtain ⟨γ, hγ⟩ := exists_isometry_orthogonal P hA_inv hA_isotropic
+  let γk : Matrix n p E := γ.val.val * P.k
+  have fix : W.val * (D * (⅟W.val * γk)) = γk := by
+    suffices h : D * (⅟W.val * γk) = ⅟W.val * γk by rw [h, Matrix.mul_invOf_cancel_left]
+    ext i j
+    simp only [D, projectionOff, diagonal_mul, ite_mul, zero_mul, one_mul, ite_eq_right_iff]
+    exact fun hi ↦ (congrFun₂ hγ ⟨i, hi⟩ j).symm
+  -- So `R = W⁻¹ γ k` serves.
+  have left_inv : HasLeftInv (D * (⅟W.val * γk)) :=
+    ⟨(γ.val.val * P.l)ᴴ * S.J * W.val, by
+      rw [Matrix.mul_assoc, fix, U.gram_invariant, P.gram_lk]⟩
+  have isotropic : γkᴴ * S.J * γk = 0 := by rw [U.gram_invariant, P.gram_kk]
+  rw [← fix, ← W.val.mul_assoc, gram_mul] at isotropic
+  exact ⟨_, left_inv, isotropic⟩
+
 /-- Siegel sets for a hermitian space `S` with complete splitting `P`: there is a compact `Ω` such
 that every adelic point `g` of the unitary group is a rational point (embedded by `S.ratEmbed`)
 times the Levi element of `dyadicDiag x`, the diagonal matrix with entries `2 ^ x i` at infinity and
@@ -153,63 +200,39 @@ lemma exists_siegel_set :
   obtain ⟨F, C, Cf, hF, hC, -, mahler⟩ :=
     exists_isBoundedDualBasis ((toFinite {stdForm E s}).preimage
       Units.val_injective.injOn).isCompact
-  -- For each `I` and `A`, fix once and for all an `R` with `projectionOff E I * R` left invertible
-  -- and `Rᴴ A R = 0`, if there is one (`hr` has its existence as a hypothesis).
+  -- For each `I` and `A`, fix once and for all an `R` satisfying `IsProjectedFrame I A R`, if
+  -- there is one (`hr` has its existence as a hypothesis).
   choose! r hr using fun (I : Finset n) (A : Matrix n n E)
-    (h : ∃ R : Matrix n p E, HasLeftInv (projectionOff E I * R) ∧ Rᴴ * A * R = 0) ↦ h
+    (h : ∃ R : Matrix n p E, IsProjectedFrame I A R) ↦ h
   let entries (i : p) : Set (𝔸 E) := ⋃ G ∈ F, ⋃ (I : Finset n), ⋃ (j : p),
     (fun q : (Matrix p p (𝔸 E) × _) × Matrix n n (𝔸 E) ↦
       (P.kCoord * q.1.2.adeleMatrix * q.2 * (r I G).map toAdele) i j) '' (Ω ×ˢ C)
   -- A rational `a` with `2 ^ (-e) * a` in the compact set `entries i` and `e < c i` is zero.
-  have h_compact (i : p) : IsCompact (entries i) :=
+  choose c hc using fun i : p ↦ exists_eq_zero_of_zpow_mul_mem (B := entries i) <|
     hF.isCompact_biUnion fun G _ ↦ isCompact_iUnion fun I ↦ isCompact_iUnion fun j ↦
       (hΩ.prod hC).image_of_continuous _
-  have h_threshold : ∀ i : p, ∃ c : ℤ, ∀ e < c, ∀ {a : E},
-      (twoAtInfinity E ^ (-e)).val * a ∈ entries i → a = 0 := fun i ↦
-    exists_eq_zero_of_zpow_mul_mem (h_compact i)
-  choose c hc using h_threshold
   refine ⟨_, ((isCompact_closedBall_prod_integral (E := E)).matrix.prod hΩ).image_of_continuous
     fun (a, b, κ) ↦ P.radicalElement 0 (a * b * aᴴ) * ((P.levi (dyadicDiag (-c), 1))⁻¹ * κ),
     fun g ↦ ?_⟩
   obtain ⟨Y, I, hY⟩ := mahler S.isUnit_J.unit _ (S.move g).gram_point
   let W : GL n E := formDual S.isUnit_J.unit Y
-  let D : Matrix n n E := projectionOff E I
-  have mem_F : (W.val * D)ᴴ * S.J * (W.val * D) ∈ F := hY.gram_mem
-  have mem_C : (S.move g).x⁻¹.val * (W.val * D).map toAdele ∈ C := hY.frame_mem
-  -- The columns `Y i` with `i ∈ I` span an isotropic subspace, so are orthogonal to a Lagrangian
-  -- `γ k`, which is then fixed by `W D W⁻¹`.
-  let A : Matrix n I E := Y.val.submatrix id ((↑) : I → n)
-  have hA_inv : HasLeftInv A :=
-    ⟨_, (congrArg (submatrix · _ _) Y.inv_val).trans (submatrix_one _ (by simp))⟩
-  have hA_isotropic : Aᴴ * S.J * A = 0 := funext₂ fun i j ↦ hY.isotropic i i.property j j.property
-  obtain ⟨γ, hγ⟩ := exists_isometry_orthogonal P hA_inv hA_isotropic
-  let γk : Matrix n p E := γ.val.val * P.k
-  have fix : W.val * (D * (⅟W.val * γk)) = γk := by
-    suffices h : D * (⅟W.val * γk) = ⅟W.val * γk by rw [h, Matrix.mul_invOf_cancel_left]
-    ext i j
-    simp only [D, projectionOff, diagonal_mul, ite_mul, zero_mul, one_mul, ite_eq_right_iff]
-    exact fun hi ↦ (congrFun₂ hγ ⟨i, hi⟩ j).symm
-  -- So `W⁻¹ γ k` has the property asked of `r`; hence so does the value `R` of `r`, and by Witt's
-  -- theorem `W D R = a k` for a rational isometry `a`.
-  have left_inv : HasLeftInv (D * (⅟W.val * γk)) :=
-    ⟨(γ.val.val * P.l)ᴴ * S.J * W.val, by
-      rw [Matrix.mul_assoc, fix, U.gram_invariant, P.gram_lk]⟩
-  have isotropic : γkᴴ * S.J * γk = 0 := by rw [U.gram_invariant, P.gram_kk]
-  rw [← fix, ← W.val.mul_assoc, gram_mul] at isotropic
-  obtain ⟨⟨L, hL⟩, R_iso⟩ := hr I _ ⟨_, left_inv, isotropic⟩
-  let R : Matrix n p E := r I ((W.val * D)ᴴ * S.J * (W.val * D))
-  have frame_left_inv : L * W.val⁻¹ * (W.val * D * R) = 1 := by
-    simpa [R, D, Matrix.mul_assoc] using hL
-  have frame_gram : P.kᴴ * S.J * P.k = (W.val * D * R)ᴴ * S.J * (W.val * D * R) :=
+  have mem_F : projectedGram S Y I ∈ F := hY.gram_mem
+  have mem_C : (S.move g).x⁻¹.val * (projectedDual S Y I).map toAdele ∈ C := hY.frame_mem
+  -- The columns `Y i` with `i ∈ I` span an isotropic subspace, so `W⁻¹ γ k` has the property asked
+  -- of `r` for a rational isometry `γ` (`exists_hasLeftInv_projectionOff_mul_isotropic`); hence so
+  -- does the value `R` of `r`, and by Witt's theorem `W D R = a k` for a rational isometry `a`.
+  obtain ⟨⟨L, hL⟩, R_iso⟩ :=
+    hr I _ (exists_hasLeftInv_projectionOff_mul_isotropic P hY.isotropic)
+  let R : Matrix n p E := r I (projectedGram S Y I)
+  have frame_left_inv : L * W.val⁻¹ * (projectedDual S Y I * R) = 1 := by
+    simpa [R, W, Matrix.mul_assoc] using hL
+  have frame_gram :
+      P.kᴴ * S.J * P.k = (projectedDual S Y I * R)ᴴ * S.J * (projectedDual S Y I * R) :=
     P.gram_kk.trans ((gram_mul ..).trans R_iso).symm
   obtain ⟨a, ha⟩ := S.witt ⟨_, P.gram_lk⟩ ⟨L * W.val⁻¹, frame_left_inv⟩ frame_gram
-  obtain ⟨δ, x, y, ν, hκ, hy⟩ :
-      ∃ (δ : U S.J) (x : p → ℤ) (y : GL p E) (ν : Matrix p p (𝔸 E)),
-        (ν, P.levi (dyadicDiag x, 1) * (P.radicalElement 0 ν)⁻¹ * S.ratEmbed δ⁻¹ * g) ∈ Ω ∧
-          P.ActsOnFrame (S.ratEmbed (δ⁻¹ * a)) (y.map toAdele).val :=
-    normal g a
+  obtain ⟨δ, x, y, ν, hκ, hy⟩ := normal g a
   -- In standard coordinates `δ⁻¹` carries the frame `W D R = a k` to `k y`.
-  have h_act : (S.ratEmbed δ)⁻¹.adeleMatrix * (S.x⁻¹.val * (W.val * D * R).map toAdele) =
+  have h_act : (S.ratEmbed δ)⁻¹.adeleMatrix * (S.x⁻¹.val * (projectedDual S Y I * R).map toAdele) =
       P.kAdelic * y.val.map toAdele := by
     simpa [← ha, kAdelic, adeleMatrix_ratEmbed, Matrix.map_mul, map_inv, Matrix.mul_assoc] using hy
   -- The entries `2 ^ x i * y i j` lie in the compact set that defines `c i`, and row `i` of `y` is
@@ -230,6 +253,7 @@ lemma exists_siegel_set :
   simp [← inl_apply, ← ht, dyadicDiag, mul_assoc, _root_.zpow_add, ↓ ← Pi.mul_def,
     -coe_units_inv]
 
+omit [DecidableEq p] in
 /-- Let `exps : ι → p → ℕ` give a vector of exponents for each index, let `d ≠ 0` and `C ≠ ∞`, and
 suppose that, for every vector `x`, at most `C * (2 ^ d) ^ (∑ i, ∑ j, (x i + x j)) * N` indices have
 exponents `x`. Then the sum over the indices `L` of `A / ((2 ^ d) ^ ∑ i, exps L i) ^ k` is finite
@@ -255,8 +279,8 @@ lemma tsum_div_two_pow_lt_top {ι : Type*} {exps : ι → p → ℕ} {d k N : �
       exact tsum_congr fun x ↦ by rw [tsum_congr fun L ↦ by rw [L.prop], tsum_set_const]
     _ ≤ ∑' x : p → ℕ, C * N * A * ∏ i : p, ratio ^ x i := by
       grw [fibre_le, tsum_congr summand_eq]
-    _ ≤ C * N * A * ∏ _i : p, ∑' a : ℕ, ratio ^ a := by
-      grw [ENNReal.tsum_mul_left, tsum_prod_le_prod_tsum]
+    _ = C * N * A * ∏ _i : p, ∑' a : ℕ, ratio ^ a := by
+      rw [ENNReal.tsum_mul_left, ENNReal.prod_tsum]
     _ < ∞ := by
       simp [ratio, mul_lt_top_iff, hC.lt_top, div_lt_one, pow_lt_one_iff, pow_lt_pow_right₀, hk, hd]
 
@@ -285,8 +309,9 @@ lemma lagrangian_isometrySplitting_comp_eq (L : Lagrangian S) {γ δ : U S.J} {y
   rintro _ ⟨v, rfl⟩
   have h_zero : L.chosenSplitting.kᴴ * S.J * (δ.val.val * P.k) = 0 := by
     -- Cancel the invertible `y` in `γ k = δ k y`.
-    rw [← Matrix.mul_one (_ * (δ.val.val * P.k)), ← y.mul_inv, ← Matrix.mul_assoc,
-      Matrix.mul_assoc _ _ y.val, Matrix.mul_assoc δ.val.val, ← h_frame, h_orth, Matrix.zero_mul]
+    apply Matrix.mul_left_injective_of_inv y.val y⁻¹.val y.mul_inv
+    change _ * y.val = 0 * y.val
+    rw [Matrix.zero_mul, Matrix.mul_assoc, Matrix.mul_assoc δ.val.val, ← h_frame, h_orth]
   have h_dot : L.chosenSplitting.kᴴ *ᵥ S.J *ᵥ
       ((isometrySplitting δ).comp P).k.mulVecLin v = 0 := by
     simpa [Splitting.comp, isometrySplitting, Matrix.mul_assoc]
@@ -294,6 +319,61 @@ lemma lagrangian_isometrySplitting_comp_eq (L : Lagrangian S) {γ δ : U S.J} {y
   refine (L.property _).2 ?_
   rw [← congrArg Subtype.val L.lagrangian_chosenSplitting]
   exact forall_colSpan_dot_eq_zero_iff.2 h_dot
+
+omit [WeilData E] in
+/-- The dyadic torus element with exponents given by a natural-number vector `x : p → ℕ`. -/
+private noncomputable abbrev natDyadicDiag (E : Type) [Field E] [CMType E] (x : p → ℕ) :
+    GL p (𝔸 E) :=
+  dyadicDiag fun i ↦ (x i : ℤ)
+
+open Pointwise in
+/-- Counting Lagrangians on the fibres of the torus exponents `t : Lagrangian S → p → ℕ`. Given
+compact sets `N`, `Ω` and `K` such that each Lagrangian `L` is carried by `δ L` from `P` (`lag_eq`),
+with `(ν L, κ L) ∈ Ω`, `b L + natDyadicDiag E (t L) * ν L * (natDyadicDiag E (t L))ᴴ ∈ N`, and
+`P.radicalElement 0 (b L) * P.levi (natDyadicDiag E (t L), 1) * S.ratEmbed (δ L)⁻¹ ∈ K`, there
+exist `C ≠ ∞` and `F : ℕ` bounding the cardinality of each fibre `t ⁻¹' {x}` by
+`C * (2 ^ Core.numInfPlaces E) ^ (∑ i, ∑ j, (x i + x j : ℤ).toNat) * F`. -/
+private lemma exists_lagrangian_fibre_encard_le
+    {N : Set (Matrix p p (𝔸 E))} {Ω : Set (Matrix p p (𝔸 E) × G E s)} {K : Set (G E s)}
+    (hN : IsCompact N) (hΩ : IsCompact Ω) (hK : IsCompact K)
+    {t : Lagrangian S → p → ℕ} {δ : Lagrangian S → U S.J} {b : Lagrangian S → Matrix p p E}
+    {ν : Lagrangian S → Matrix p p (𝔸 E)} {κ : Lagrangian S → G E s}
+    (hκ : ∀ L, (ν L, κ L) ∈ Ω)
+    (b_mem : ∀ L, (b L).map toAdele +
+      (natDyadicDiag E (t L)).val * ν L * (natDyadicDiag E (t L)).valᴴ ∈ N)
+    (h_inK : ∀ L,
+      P.radicalElement 0 ((b L).map toAdele) * P.levi (natDyadicDiag E (t L), 1) *
+        S.ratEmbed (δ L)⁻¹ ∈ K)
+    (lag_eq : ∀ L, CompleteSplitting.lagrangian ((isometrySplitting (δ L)).comp P) = L) :
+    ∃ (C : ℝ≥0∞) (F : ℕ), C ≠ ∞ ∧ ∀ x : p → ℕ,
+      ((t ⁻¹' {x}).encard : ℝ≥0∞) ≤
+        C * .ofReal ((2 ^ Core.numInfPlaces E) ^ ∑ i : p, ∑ j : p, (x i + x j : ℤ).toNat) * F := by
+  -- Bounds on rational points of `K⁻¹ * K` and on rational hermitian matrices in a scaled compact
+  -- set.
+  obtain ⟨F, hF⟩ : ∃ F : ℕ, (S.ratEmbed ⁻¹' (K⁻¹ * K)).encard = F :=
+    (tendsto_cofinite_cocompact_iff.1 (tendsto_coe_cofinite_of_isDiscrete S.ratEmbed_injective
+      ⟨S.discreteTopology_Gamma⟩) _ (hK.inv.mul hK)).exists_encard_eq_coe
+  obtain ⟨C, hC, herm_le⟩ := encard_hermitian_le <|
+    ((isCompact_closedBall_prod_integral (E := E)).matrix.prod (hN.prod hΩ)).image_of_continuous
+    fun (a, u, v, _) ↦ a * (u + uᴴ) * aᴴ - (v + vᴴ)
+  let InK (L : Lagrangian S) (ρ : U S.J) : Prop :=
+    P.radicalElement 0 ((b L).map toAdele) * P.levi (natDyadicDiag E (t L), 1) *
+      S.ratEmbed ρ⁻¹ ∈ K
+  -- Counting: on a fibre of `t`, `InK L` depends only on `b L + (b L)ᴴ`, so `L` is determined by
+  -- that hermitian matrix and the rational point `epsilon (InK L) * (δ L)⁻¹` of `K⁻¹ * K`.
+  refine ⟨C, F, hC, fun x ↦ ?_⟩
+  refine (mul_le_mul_left (herm_le fun i ↦ x i) F).trans' ?_
+  rw_mod_cast [← hF, ← encard_prod]
+  refine encard_le_encard_of_injOn
+    (f := fun L ↦ (b L + (b L)ᴴ, Classical.epsilon (InK L) * (δ L)⁻¹))
+    (fun L hL ↦ ⟨⟨by simp [add_comm], ?_⟩, ?_⟩) fun L hL M hM ↦ ?_
+  · refine ⟨(_, _, _), ⟨dyadicDiag_inv_mem x, b_mem L, hκ L⟩, ?_⟩
+    ext <;> simp [hL.symm, ← map_inv, add_sub_add_comm, mul_add, twoAtInfinity, field,
+      natDyadicDiag, dyadicDiag, _root_.zpow_add]
+  · exact ⟨_, inv_mem_inv.2 (Classical.epsilon_spec (p := InK L) ⟨_, h_inK L⟩), _, h_inK L,
+      by simp [mul_assoc]⟩
+  · simp +contextual [InK, radicalElement, ← Matrix.map_add, hL.trans hM.symm,
+      ← (lag_eq L).congr (lag_eq M)]
 
 open Pointwise in
 /-- Let `P` be a complete splitting of `S` into `p` hyperbolic planes and let `T` have rank greater
@@ -314,7 +394,8 @@ lemma exists_summable_zeroTerm_bound (hm : 2 * Fintype.card p < Fintype.card m) 
   -- `f = Core.numInfPlaces E`, while only `O(2 ^ (2 f ∑ t i * card p))` Lagrangians have a given
   -- `t`; the geometric series converges as `2 * card p < card m`.
   obtain ⟨Ω, hΩ, normal⟩ := exists_compact_parabolic_normal_form P
-  obtain ⟨N, hN, hN_cover⟩ := IsCovolOneLattice.exists_compact_cover (ratMatrices E p p)
+  obtain ⟨N, hN, hN_cover⟩ :=
+    IsCovolOneLattice.exists_compact_cover_of_range (ratMatrices E p p) rfl
   -- The columns of `γ L * k` are orthogonal to `L`.
   choose γ hγ using fun L : Lagrangian S ↦
     exists_isometry_orthogonal P ⟨_, gram_lk _⟩ L.chosenSplitting.gram_kk
@@ -337,15 +418,8 @@ lemma exists_summable_zeroTerm_bound (hm : 2 * Fintype.card p < Fintype.card m) 
   let K : Set (G E s) :=
     P.radicalElement 0 '' N * (fun q ↦ (P.levi (dyadicDiag d, 1))⁻¹ * q.2) '' Ω
   have hK : IsCompact K := (hN.image_of_continuous _).mul (hΩ.image_of_continuous _)
-  -- Three uniform bounds: on the operators attached to points of `K`, on rational points of
-  -- `K⁻¹ * K`, and on rational hermitian matrices in a scaled compact set.
+  -- A uniform bound on the operators attached to points of `K`.
   obtain ⟨R, hR⟩ := exists_zeroTerm_normalisedTorus_le T P P P.kCoord (by simp) hK
-  obtain ⟨F, hF⟩ : ∃ F : ℕ, (S.ratEmbed ⁻¹' (K⁻¹ * K)).encard = F :=
-    (tendsto_cofinite_cocompact_iff.1 (tendsto_coe_cofinite_of_isDiscrete S.ratEmbed_injective
-      ⟨S.discreteTopology_Gamma⟩) _ (hK.inv.mul hK)).exists_encard_eq_coe
-  obtain ⟨C, hC, herm_le⟩ := encard_hermitian_le <|
-    ((isCompact_closedBall_prod_integral (E := E)).matrix.prod (hN.prod hΩ)).image_of_continuous
-    fun (a, u, v, _) ↦ a * (u + uᴴ) * aᴴ - (v + vᴴ)
   -- Restate `hy` with matrices over `E`.
   replace hy (L : Lagrangian S) :
       (γ L).val.val * P.k = (δ L).val.val * (P.k * (y L).val) := by
@@ -353,36 +427,18 @@ lemma exists_summable_zeroTerm_bound (hm : 2 * Fintype.card p < Fintype.card m) 
       inv_mul_eq_iff_eq_mul_of_invertible,
       (map_injective (toAdele (E := E)).injective).eq_iff, Matrix.mul_assoc,
       ↓ ← Matrix.map_mul] using hy L
-  -- The unipotent of a rational `b L` moves `P.levi (dyadicDiag (t L), 1) * (δ L)⁻¹` into `K`;
-  -- `InK L ρ` says this with `ρ` for `δ L`.
-  let diagT (L : Lagrangian S) : GL p (𝔸 E) := dyadicDiag fun i ↦ t L i
-  choose b b_mem using fun L ↦ show ∃ a : Matrix p p E,
-      a.map toAdele + (diagT L).val * ν L * (diagT L).valᴴ ∈ N by
-    simpa [ratMatrices] using hN_cover ((diagT L).val * ν L * (diagT L).valᴴ)
-  let InK (L : Lagrangian S) (ρ : U S.J) : Prop :=
-    P.radicalElement 0 ((b L).map toAdele) * P.levi (diagT L, 1) * S.ratEmbed ρ⁻¹ ∈ K
-  have h_inK (L : Lagrangian S) : InK L (δ L) :=
+  -- The unipotent of a rational `b L` moves `P.levi (dyadicDiag (t L), 1) * (δ L)⁻¹` into `K`.
+  let diagT (L : Lagrangian S) : GL p (𝔸 E) := natDyadicDiag E (t L)
+  choose b b_mem using fun L ↦ hN_cover ((diagT L).val * ν L * (diagT L).valᴴ)
+  have h_inK (L : Lagrangian S) :
+      P.radicalElement 0 ((b L).map toAdele) * P.levi (diagT L, 1) * S.ratEmbed (δ L)⁻¹ ∈ K :=
     ⟨_, ⟨_, b_mem L, rfl⟩, _, ⟨_, hκ L, rfl⟩, by simp [diagT, ← inl_apply, -coe_diagGL,
       ↓ ← radicalElement_zero_mul, dyadicDiag, mul_assoc, _root_.zpow_add, ↓ ← Pi.mul_def]⟩
   have lag_eq (L : Lagrangian S) :
       CompleteSplitting.lagrangian ((isometrySplitting (δ L)).comp P) = L :=
     lagrangian_isometrySplitting_comp_eq P L (hγ L) (hy L)
-  -- Counting: on a fibre of `t`, `InK L` depends only on `b L + (b L)ᴴ`, so `L` is determined by
-  -- that hermitian matrix and the rational point `epsilon (InK L) * (δ L)⁻¹` of `K⁻¹ * K`.
-  have fibre_le (x : p → ℕ) : ((t ⁻¹' {x}).encard : ℝ≥0∞) ≤
-      C * .ofReal ((2 ^ Core.numInfPlaces E) ^ ∑ i : p, ∑ j : p, (x i + x j : ℤ).toNat) * F := by
-    refine (mul_le_mul_left (herm_le fun i ↦ x i) F).trans' ?_
-    rw_mod_cast [← hF, ← encard_prod]
-    refine encard_le_encard_of_injOn
-      (f := fun L ↦ (b L + (b L)ᴴ, Classical.epsilon (InK L) * (δ L)⁻¹))
-      (fun L hL ↦ ⟨⟨by simp [add_comm], ?_⟩, ?_⟩) fun L hL M hM ↦ ?_
-    · refine ⟨(_, _, _), ⟨dyadicDiag_inv_mem x, b_mem L, hκ L⟩, ?_⟩
-      ext <;> simp [diagT, hL.symm, ← map_inv, add_sub_add_comm, mul_add, twoAtInfinity, field,
-        dyadicDiag, _root_.zpow_add]
-    · exact ⟨_, inv_mem_inv.2 (Classical.epsilon_spec ⟨_, h_inK L⟩), _, h_inK L,
-        by simp [mul_assoc]⟩
-    · simp +contextual [InK, diagT, radicalElement, ← Matrix.map_add, hL.trans hM.symm,
-        ← (lag_eq L).congr (lag_eq M)]
+  obtain ⟨C, F, hC, fibre_le⟩ :=
+    exists_lagrangian_fibre_encard_le P hN hΩ hK hκ b_mem h_inK lag_eq
   let bound (L : Lagrangian S) : ℝ≥0∞ :=
     R / ((2 ^ Core.numInfPlaces E) ^ ∑ i : p, t L i) ^ card m
   have h_finite : ∑' L : Lagrangian S, bound L < ∞ :=
@@ -449,6 +505,28 @@ lemma New.SiegelWeil.lCoord_mul_levi_dyadicDiag {n₁ : Type} [Fintype n₁] [De
   -- Entry `ι` of the row identity for `P`.
   simpa [dyadicDiag, ← map_inv, lCoord, kAdelic, hk] using! congrFun₂ h_row ι _
 
+/-- If `B : β → ENNReal` is measurable with finite integral for `μ`, and `f : C(α × β, ENNReal)`
+is bounded by a finite constant `M` and vanishes at `(a₀, h)` for every `h`, then
+`a ↦ ∫⁻ h, B h * f (a, h) ∂μ` tends to `0` as `a → a₀`. -/
+private lemma tendsto_lintegral_mul_continuousMap_zero
+    {α β : Type*} [TopologicalSpace α] [FirstCountableTopology α]
+    [TopologicalSpace β] [MeasurableSpace β] [OpensMeasurableSpace β]
+    {μ : Measure β} {B : β → ENNReal} (hB_meas : Measurable B) (hB_fin : ∫⁻ h, B h ∂μ ≠ ⊤)
+    {f : C(α × β, ENNReal)} {M : ENNReal} (hM : M ≠ ⊤) (hf_le : ∀ p, f p ≤ M)
+    {a₀ : α} (hf_zero : ∀ h, f (a₀, h) = 0) :
+    Tendsto (fun a : α ↦ ∫⁻ h, B h * f (a, h) ∂μ) (nhds a₀) (nhds 0) := by
+  let Φ (a : α) (h : β) : ENNReal := B h * f (a, h)
+  have h_integrable : ∫⁻ h : β, B h * M ∂μ ≠ ⊤ :=
+    (lintegral_mul_const _ hB_meas).trans_ne (by finiteness)
+  have h_meas (a : α) : Measurable (Φ a) :=
+    hB_meas.mul (f.continuous.comp (continuous_const.prodMk continuous_id)).measurable
+  have h_bound (a : α) (h : β) : Φ a h ≤ B h * M := mul_right_mono (hf_le _)
+  have h_pointwise : ∀ᵐ h ∂μ, Tendsto (Φ · h) (nhds a₀) (nhds (Φ a₀ h)) :=
+    (ae_lt_top hB_meas hB_fin).mono fun _ _ ↦
+      Continuous.tendsto (by fun_prop (disch := order)) a₀
+  simpa [Φ, hf_zero] using tendsto_lintegral_filter_of_dominated_convergence _
+    (.of_forall h_meas) (.of_forall fun a ↦ .of_forall (h_bound a)) h_integrable h_pointwise
+
 /-- Let `P` be a complete splitting of `S` into `p` planes, let the rank of `T` exceed `2 p`, and
 let `D₁` split off the isotropic line spanned by the column `ι` of `P.k`, with complement `S₁`. As
 `x ι → ∞`, uniformly for `f` in a compact set `C`, the integral over `[U(T)]` of the difference
@@ -470,13 +548,7 @@ lemma New.SiegelWeil.tendsto_integral_theta_zeroTerm_sub
   -- translations shrink by `2 ^ x ι` at infinity, and `theta_normalisedTorus_le` bounds the error
   -- by `B h` times the modulus of continuity of the translates on `C`.
   -- `B h` bounds the normalised theta function at `h`, uniformly in the torus element.
-  obtain ⟨B, hB_meas, hB_fin, h_theta⟩ :
-      ∃ B : G E t → ENNReal,
-        Measurable B ∧
-        ∫⁻ (h : G E t), B h ∂T.quotMeasure ≠ ⊤ ∧
-        ∀ (h : G E t) (x : p → ℕ) (f : 𝒮 (S.hom T)),
-          ‖(S.hom T).θ (splitWeil S T (1, h) (normalisedTorus T P x f))‖ₑ ≤ B h * ‖f‖ₑ :=
-    theta_normalisedTorus_le T P hm
+  obtain ⟨B, hB_meas, hB_fin, h_theta⟩ := theta_normalisedTorus_le T P hm
   obtain ⟨R, hR⟩ : ∃ R : ℝ, ∀ f ∈ C, ‖f‖ ≤ R := hC.isBounded.exists_norm_le
   obtain ⟨Ω, hΩ, h_cover⟩ := IsCovolOneLattice.exists_compact_cover (ratVectors E (m × Unit))
   let translate (h : G E t) (y : m × Unit → 𝔸 E) (f : 𝒮 (S.hom T)) : 𝒮 (S.hom T) :=
@@ -492,25 +564,13 @@ lemma New.SiegelWeil.tendsto_integral_theta_zeroTerm_sub
   have modulus_zero (h : G E t) : modulus (0, h) = 0 := by simp [modulus, translate, sSup_image]
   -- By dominated convergence the integral of `B * modulus` tends to `0` with the scalar `a`.
   have h_lim : Tendsto (fun a : 𝔸f E × (NumberField.InfinitePlace E → ℂ) ↦
-      ∫⁻ h : G E t, B h * modulus (a.swap, h) ∂T.quotMeasure) (nhds 0) (nhds 0) := by
-    let Φ (a : 𝔸f E × (NumberField.InfinitePlace E → ℂ)) (h : G E t) : ENNReal :=
-      B h * modulus (a.swap, h)
-    have h_integrable : ∫⁻ h : G E t, B h * .ofReal (R + R) ∂T.quotMeasure ≠ ⊤ :=
-      (lintegral_mul_const _ hB_meas).trans_ne (by finiteness)
-    have h_meas (a : 𝔸f E × (NumberField.InfinitePlace E → ℂ)) : Measurable (Φ a) := by fun_prop
-    have h_bound (a : 𝔸f E × (NumberField.InfinitePlace E → ℂ)) (h : G E t) :
-        Φ a h ≤ B h * .ofReal (R + R) := mul_right_mono (modulus_le _)
-    have h_pointwise : ∀ᵐ h ∂T.quotMeasure, Tendsto (Φ · h) (nhds 0) (nhds (Φ 0 h)) :=
-      (ae_lt_top hB_meas hB_fin).mono fun _ _ ↦
-        Continuous.tendsto (by fun_prop (disch := order)) 0
-    simpa [Φ, modulus_zero] using tendsto_lintegral_filter_of_dominated_convergence _
-      (.of_forall h_meas) (.of_forall fun a ↦ .of_forall (h_bound a)) h_integrable h_pointwise
+      ∫⁻ h : G E t, B h * modulus (a.swap, h) ∂T.quotMeasure) (nhds 0) (nhds 0) :=
+    (tendsto_lintegral_mul_continuousMap_zero hB_meas hB_fin ENNReal.ofReal_ne_top modulus_le
+      modulus_zero).comp (Continuous.tendsto continuous_swap 0)
   refine tendsto_zero_iff_eNorm_tendsto_zero.mpr (ENNReal.tendsto_nhds_zero.mpr fun ε hε ↦ ?_)
   -- The scalar that is `M` at the finite places and `M / 2 ^ j` at infinity is small for a
   -- suitable integer `M` and large `j`.
-  obtain ⟨M, hM, h_small⟩ : ∃ M : ℕ, M ≠ 0 ∧
-      ∀ a ∈ Ô E, ∀ᶠ z : NumberField.InfinitePlace E → ℂ in nhds 0,
-        ∫⁻ h : G E t, B h * modulus (Prod.swap (M * a, z), h) ∂T.quotMeasure ≤ ε :=
+  obtain ⟨M, hM, h_small⟩ :=
     mem_nhds_zero_finAdele_iff.mp (h_lim.eventually_le_const hε).curry_nhds
   let z (j : ℕ) : NumberField.InfinitePlace E → ℂ := (1 / 2 : ℝ) ^ j • ↑M
   have hz : Tendsto z atTop (nhds 0) := (summable_geometric_two.smul_const _).tendsto_atTop_zero
@@ -529,8 +589,7 @@ lemma New.SiegelWeil.tendsto_integral_theta_zeroTerm_sub
   refine (convex_closedEBall ..).integral_mem isClosed_closedEBall (.of_forall fun q ↦ ?_)
     (isContPeriodic_along_k ..).integrable_out
   -- Write `q = M b` and move `b` into `Ω` by a rational `c`; the integrand is periodic.
-  obtain ⟨b, hb⟩ : ∃ b : m × Unit → 𝔸 E, toAdele (M : E) • b = q.out :=
-    ((Nat.cast_ne_zero (R := E).mpr hM).isUnit.map toAdele).smul_bijective.2 q.out
+  obtain ⟨b, hb⟩ := ((Nat.cast_ne_zero (R := E).mpr hM).isUnit.map toAdele).smul_bijective.2 q.out
   obtain ⟨c, hc, hcb⟩ : ∃ γ ∈ ratVectors E (m × Unit), γ + b ∈ Ω := h_cover b
   let y : m × Unit → 𝔸 E := star (twoAtInfinity E ^ x ι)⁻¹.val • (M • c + q.out)
   have hy : (Prod.swap (M * 1, z (x ι)) : 𝔸 E) • (c + b) = y := by
@@ -552,6 +611,19 @@ lemma New.SiegelWeil.tendsto_integral_theta_zeroTerm_sub
     _ ≤ B h * ‖translate h y f - f‖ₑ := h_theta h x _
     _ ≤ B h * modulus (Prod.swap (M * 1, z (x ι)), h) := mul_right_mono h_mem
 
+omit [WeilData E] in
+/-- Extend the coordinate map of the Lagrangian to a left inverse of its frame `P.k` that
+annihilates a given vector outside the Lagrangian. -/
+private lemma exists_leftInv_k_mulVec_eq_zero {v : n → E} (hv : v ∉ P.lagrangian.val) :
+    ∃ Y : Matrix p n E, Y * P.k = 1 ∧ Y *ᵥ v = 0 := by
+  obtain ⟨φ, hφ, hvφ⟩ :=
+    ((P.lᴴ * S.J).toLin'.domRestrict P.lagrangian.val).exists_extend_of_notMem hv 0
+  have hY (w : n → E) (hw : w ∈ P.lagrangian.val) :
+      φ.toMatrix' *ᵥ w = (P.lᴴ * S.J) *ᵥ w := by
+    simpa using LinearMap.congr_fun hφ ⟨w, hw⟩
+  refine ⟨φ.toMatrix', ext_iff_mulVec.mpr fun u ↦ ?_, by simpa using hvφ⟩
+  simpa [← Matrix.mul_assoc] using hY _ ⟨u, rfl⟩
+
 /-- Let `T` have nonzero rank, and let the Lagrangian `L` of `S` not contain the column `ι` of
 `P.k`, where `P` is a complete splitting `S = l E ^ p ⊕ k E ^ p` with isotropic frame `P.k`. Then
 the zero term along `L` of `normalisedTorus T P x f` tends to `0` as `x ι → ∞`, uniformly for `f` in
@@ -563,17 +635,9 @@ lemma New.SiegelWeil.tendsto_zeroTerm_of_notMem (hm : card m ≠ 0) {L : Lagrang
     (h_norm_le : ∀ f ∈ C, ‖f‖ ≤ R) :
     Tendsto (fun z : (p → ℕ) × C ↦ Lagrangian.zeroTerm T L (normalisedTorus T P z.1 z.2))
       (atTop.comap fun z : (p → ℕ) × C ↦ z.1 ι) (nhds 0) := by
-  -- Write `L = k' E^r` and extend `l'* J` from `L` to a rational `Y` that kills column `ι` of `k`.
-  obtain ⟨⟨r, P'⟩, rfl⟩ : { P : (r : ℕ) × CompleteSplitting S (Fin r) // P.snd.lagrangian = L } :=
-    L.completeSplitting
-  obtain ⟨Y, hY, hYι⟩ : ∃ Y : Matrix (Fin r) n E,
-      (∀ v ∈ P'.lagrangian.val, Y *ᵥ v = (P'.lᴴ * S.J) *ᵥ v) ∧ Y *ᵥ P.k.col ι = 0 := by
-    obtain ⟨φ, hφ, hφι⟩ :=
-      ((P'.lᴴ * S.J).toLin'.domRestrict P'.lagrangian.val).exists_extend_of_notMem hL_notMem 0
-    exact ⟨LinearMap.toMatrix' φ, fun v hv ↦ by simpa using LinearMap.congr_fun hφ ⟨v, hv⟩,
-      by simpa using hφι⟩
-  have hYk : Y * P'.k = 1 :=
-    ext_iff_mulVec.mpr fun v ↦ by simpa [← Matrix.mul_assoc] using hY _ ⟨v, rfl⟩
+  -- Take a left inverse of the frame of `L` that kills column `ι` of `P.k`.
+  obtain ⟨⟨r, P'⟩, rfl⟩ := L.completeSplitting
+  obtain ⟨Y, hYk, hYι⟩ := exists_leftInv_k_mulVec_eq_zero P' hL_notMem
   have h_left_inv : Y.map (toAdele : E → 𝔸 E) * (S.x : Matrix n n (𝔸 E)) * kAdelic P' = 1 := by
     simp [kAdelic, ← Matrix.mul_assoc, ← Matrix.map_mul, hYk]
   obtain ⟨c, hc⟩ := exists_zeroTerm_normalisedTorus_le T P P' (Y.map toAdele * S.x.val) h_left_inv
@@ -643,36 +707,23 @@ lemma New.SiegelWeil.bddAbove_norm_sub_tsum_norm_zeroTerm {ℓ : 𝒮 (S.hom T) 
     exact (Finite.pi' h_ev).subset
       fun x ⟨v, hv, h_gt⟩ ι h_le ↦ h_gt.not_ge (h_le (x, ⟨v, hv⟩) rfl)
   let a (x : p → ℕ) : G E s := P.levi (dyadicDiag (x ·), 1)
-  obtain ⟨B, hB₀, hB⟩ :
-      ∃ B > (0 : ℝ),
-        ∀ z ∈ (fun g : G E s ↦ ℓ (splitWeil S T (g, 1) f)) '' Set.image2 (· * ·) (a '' bad) Ω,
-        ‖z‖ ≤ B :=
-    (((h_fin.image a).isCompact.mul hΩ).image (by fun_prop)).isBounded.exists_pos_norm_le
+  obtain ⟨B, hB₀, hB⟩ := (((h_fin.image a).isCompact.mul hΩ).image
+    (f := fun g : G E s ↦ ℓ (splitWeil S T (g, 1) f)) (by fun_prop)).isBounded.exists_pos_norm_le
   refine ⟨B, forall_mem_range.mpr fun g ↦ sub_le_iff_le_add'.mpr ?_⟩
   obtain ⟨γ, x, κ, hκ, rfl⟩ := h_siegel g
-  -- `ℓ` does not see `γ`, which moves the zero term along each `L` to that along `σ L`.
-  obtain ⟨σ, hσ⟩ :
-      ∃ σ : Lagrangian S ≃ { L : Lagrangian S // colSpan (isometrySplitting γ).k ≤ L },
-        ∀ (L : Lagrangian S) (f : 𝒮 (S.hom T)),
-        Lagrangian.zeroTerm T (σ L) f = Lagrangian.zeroTerm T L (Splitting.zeroTerm f) :=
-    exists_lagrangian_equiv_containing T (isometrySplitting γ)
   rw [mul_assoc, ← Prod.mk_one_mul_mk_one, ← rep_apply_apply, h_inv]
   by_cases hx : x ∈ bad
   · exact le_add_of_nonneg_of_le (by positivity)
       (hB _ (mem_image_of_mem _ (mul_mem_mul (mem_image_of_mem a hx) hκ)))
-  have h_small : ‖ℓ (normalisedTorus T P x ((vacSize κ)⁻¹ • splitWeil S T (κ, 1) f))‖ ≤ 1 :=
-    not_lt.1 fun h_gt ↦ hx ⟨_, mem_image_of_mem _ hκ, h_gt⟩
-  -- Keep only the term of `σ P.lagrangian`; the torus scales it by the factor that normalises
-  -- `normalisedTorus`.
-  let v : 𝒮 (S.hom T) := splitWeil S T ((S.ratEmbed γ, 1) * (a x * κ, 1)) (vacElem (S.hom T))
-  have h_term :
-      ‖ℓ (splitWeil S T (a x * κ, 1) f)‖ ≤ ‖Lagrangian.zeroTerm T (σ P.lagrangian).val v‖ := by
-    simpa [v, a, vacSize, hσ, zeroTerm_isometrySplitting, normalisedTorus,
-      norm_zeroTerm_parabolic_mul (actsOnFrame_levi ..), rep_apply_apply, field,
-      div_le_iff₀ (norm_zeroTerm_vacElem_pos ..), mul_assoc, ideleAbs_det_dyadicDiag_natCast,
-      Real.sqrt_sq_eq_abs] using h_small
-  exact (h_term.trans ((h_summable v).le_tsum _ fun L _ ↦ norm_nonneg _)).trans
-    (le_add_of_nonneg_right hB₀.le)
+  -- Keep only the term of the shifted Lagrangian; the torus scales it by the factor that
+  -- normalises `normalisedTorus`.
+  refine (le_trans ?_ ((h_summable _).le_tsum
+    (SiegelWeil.CompleteSplitting.lagrangian ((isometrySplitting γ).comp P))
+    fun _ _ ↦ norm_nonneg _)).trans (le_add_of_nonneg_right hB₀.le)
+  simpa [a, vacSize, zeroTerm_lagrangian_isometrySplitting_comp, normalisedTorus,
+    norm_zeroTerm_parabolic_mul (actsOnFrame_levi ..), rep_apply_apply, field,
+    div_le_iff₀ (norm_zeroTerm_vacElem_pos ..), mul_assoc, ideleAbs_det_dyadicDiag_natCast,
+    Real.sqrt_sq_eq_abs] using not_lt.1 fun h_gt ↦ hx ⟨_, mem_image_of_mem _ hκ, h_gt⟩
 
 /-- Let `D₁` split off the isotropic line spanned by the column `ι` of `P.k`. The Lagrangians of the
 complement `S₁` correspond to the Lagrangians of `S` through that line, and the zero term along the
@@ -753,7 +804,7 @@ lemma New.SiegelWeil.integrable_theta_splitWeil (P : SiegelWeil.CompleteSplittin
     (hm : 2 * card p < card m) (f : 𝒮 (S.hom T)) :
     Integrable (fun h : G E t ↦ θ (S.hom T) (splitWeil S T (1, h) f)) T.quotMeasure := by
   -- It is dominated by `N h * ‖f‖ₑ`: this is `theta_normalisedTorus_le` at `x = 0`.
-  obtain ⟨N, mN, hN, h_theta⟩ := theta_normalisedTorus_le T P hm
+  obtain ⟨N, mN, _, h_theta⟩ := theta_normalisedTorus_le T P hm
   refine ⟨by fun_prop, ?_⟩
   calc ∫⁻ h, ‖θ _ (splitWeil S T (1, h) f)‖ₑ ∂T.quotMeasure ≤ ∫⁻ h, N h * ‖f‖ₑ ∂T.quotMeasure :=
       lintegral_mono fun h ↦ by simpa [normalisedTorus_zero, -theta_apply] using h_theta h 0 f

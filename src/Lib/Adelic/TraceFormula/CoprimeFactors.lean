@@ -6,12 +6,13 @@ import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.LocallyConstant.Algebra
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import Mathlib.Topology.Separation.CompletelyRegular
-import TauCeti.LinearAlgebra.Trace.Idempotent
+import TauCeti.Algebra.Polynomial.AlgebraMap
+import TauCeti.LinearAlgebra.Charpoly.CoprimeFactor
+import TauCeti.Algebra.Ring.Idempotent.Pair
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.Adelic.TraceFormula.FibreIntegral
 public import Lib.LocalGL.Iwahori.ParahoricStructure
-import Lib.General.LinearAlgebra.Eigenvalues
 import Lib.General.LinearAlgebra.MatrixPolynomials
 
 /-!
@@ -77,6 +78,8 @@ def blockDiagonalGroup : Subgroup (GL n k) where
   mul_mem' ha hb := Commute.mul_left ha hb
   inv_mem' ha := Commute.units_inv_left ha
 
+/-- An invertible matrix `h` lies in the block diagonal group `blockDiagonalGroup ε` of the matrix
+`ε` if and only if `h` commutes with `ε`, that is, `h ε = ε h`. -/
 lemma mem_blockDiagonalGroup {h : GL n k} : h ∈ blockDiagonalGroup ε ↔ h.1 * ε = ε * h.1 := Iff.rfl
 
 /-- The radical of the idempotent `ε` consists of the `u` for which `u - 1` is an upper right
@@ -104,8 +107,7 @@ lemma conj_mem_range_radicalHom (hε : IsIdempotentElem ε) {h u : GL n k}
 lemma diagonal_blocks_mul_radical (hε : IsIdempotentElem ε) {h u : GL n k}
     (hh : h ∈ blockDiagonalGroup ε) (hu : u ∈ (radicalHom hε).range) :
     ε * (h * u).val * ε + (1 - ε) * (h * u).val * (1 - ε) = h.val := by
-  obtain ⟨h_left, h_right⟩ : ε * (u.val - 1) = u.val - 1 ∧ (u.val - 1) * ε = 0 :=
-    (mem_range_radicalHom hε).1 hu
+  obtain ⟨h_left, h_right⟩ := mem_upperBlocks_iff.mp ((mem_range_radicalHom hε).1 hu)
   have h_comm : h.val * ε = ε * h.val := mem_blockDiagonalGroup.1 hh
   have h_fix : u.val * ε = ε := by linear_combination (norm := noncomm_ring) h_right
   have h_first : ε * (h.val * u.val) * ε = h.val * ε := by
@@ -134,7 +136,8 @@ lemma mem_intGL_of_mul_radical (hε : IsIdempotentElem ε) (hε_int : ε ∈ O.m
 noncomputable def iwasawaSet (hε : IsIdempotentElem ε) (O : Subring k) : Set (GL n k) :=
   (intGL n O : Set (GL n k)) * ((radicalHom hε).range : Set (GL n k))
 
-/-- The set `GL_n(O) N` is invariant under right translation by the radical `N`. -/
+/-- Let `N` be the radical of the idempotent `ε`, `O` a subring of `k`, and `g`, `m` invertible
+matrices with `m ∈ N`. Then `g m` lies in the set `GL_n(O) N` if and only if `g` does. -/
 lemma mul_radical_mem_iwasawaSet_iff (hε : IsIdempotentElem ε) {g m : GL n k}
     (hm : m ∈ (radicalHom hε).range) : g * m ∈ iwasawaSet hε O ↔ g ∈ iwasawaSet hε O := by
   constructor
@@ -163,7 +166,7 @@ the radical conjugates `ε` to `e`. -/
 lemma semiconjBy_radicalHom_sub (hε : IsIdempotentElem ε) {e : Matrix n n k}
     (h_range : ε * e = e) (h_fix : e * ε = ε) :
     SemiconjBy (radicalHom hε (ofAdd (ε - e))).val ε e := by
-  have h_mem : ε - e ∈ upperBlocks ε :=
+  have h_mem : ε - e ∈ upperBlocks ε := mem_upperBlocks_iff.mpr
     ⟨by rw [mul_sub, hε.eq, h_range], by rw [sub_mul, hε.eq, h_fix, sub_self]⟩
   have h_idem : e * e = e := by rw [← h_range, mul_assoc, ← mul_assoc e, h_fix, ← mul_assoc, hε.eq]
   rw [SemiconjBy, coe_radicalHom_mul_idempotent, coe_radicalHom_of_mem hε h_mem, mul_add, mul_sub,
@@ -174,13 +177,13 @@ lemma semiconjBy_radicalHom_sub (hε : IsIdempotentElem ε) {e : Matrix n n k}
 `1 + (ε - e)`. -/
 lemma radicalHom_sub_eq (hε : IsIdempotentElem ε) {u : GL n k} (hu : u ∈ (radicalHom hε).range)
     {e : Matrix n n k} (he : SemiconjBy u.val ε e) : radicalHom hε (ofAdd (ε - e)) = u := by
-  obtain ⟨h_left, h_right⟩ : ε * (u.val - 1) = u.val - 1 ∧ (u.val - 1) * ε = 0 :=
-    (mem_range_radicalHom hε).1 hu
+  have h_mem : u.val - 1 ∈ upperBlocks ε := (mem_range_radicalHom hε).1 hu
+  obtain ⟨h_left, h_right⟩ := mem_upperBlocks_iff.mp h_mem
   have h_fix : u.val * ε = ε := by linear_combination (norm := noncomm_ring) h_right
-  have h_sq : (u.1 - 1) * (u.1 - 1) = 0 := mul_eq_zero_of_mem_upperBlocks ⟨h_left, h_right⟩ h_left
+  have h_sq : (u.1 - 1) * (u.1 - 1) = 0 := mul_eq_zero_of_mem_upperBlocks h_mem h_left
   have h_sub : ε - e = u.val - 1 := u.isUnit.mul_right_cancel <| by
     linear_combination (norm := noncomm_ring) he.eq - h_fix + h_left - h_sq
-  exact Units.ext (by rw [h_sub, coe_radicalHom_of_mem hε ⟨h_left, h_right⟩, add_sub_cancel])
+  exact Units.ext (by rw [h_sub, coe_radicalHom_of_mem hε h_mem, add_sub_cancel])
 
 end Levi
 
@@ -204,9 +207,11 @@ lemma columnSpace_eq_smul (g u : GL n k) (h_eq : a * u.val = g.val * b) :
   · rintro ⟨M', ⟨N, rfl⟩, rfl⟩
     exact ⟨u.val * N, by simp [← mul_assoc, h_eq]⟩
 
+omit [DecidableEq n] in
 /-- An idempotent fixes the columns of every matrix with the same image. -/
 lemma mul_eq_of_columnSpace_eq (ha : IsIdempotentElem a) (h_col : columnSpace b = columnSpace a) :
     a * b = b := by
+  let : DecidableEq n := Classical.decEq n
   obtain ⟨M, hM⟩ : ∃ M : Matrix n n k, a * M = b := h_col.subset ⟨1, mul_one b⟩
   rw [← hM, ← mul_assoc, ha.eq]
 
@@ -217,7 +222,7 @@ lemma columnSpace_coordProjector_map (T : Finset n) (σ : Equiv.Perm n) :
   have h_comm : coordProjector (T.map σ.toEmbedding) * (permGL (R := k) σ).val =
       (permGL (R := k) σ).val * coordProjector T := by
     ext i j
-    obtain rfl | hij := eq_or_ne (σ.symm i) j <;>
+    obtain rfl | _ := eq_or_ne (σ.symm i) j <;>
       simp [coordProjector, permMatrixHom, PEquiv.toMatrix_apply, Equiv.Perm.inv_def, *]
   exact columnSpace_eq_smul (permGL σ) (permGL σ) h_comm
 
@@ -227,15 +232,16 @@ section Projector
 
 variable {n F : Type} [Fintype n] [DecidableEq n] [Field F]
 
-/-- In characteristic zero an element of the radical of `ε` is conjugate to its square, by the
-matrix `1 + ε`, which is `2` on the image of `ε` and `1` on its kernel. -/
-lemma isConj_mul_self_of_mem_range_radicalHom [CharZero F] {ε : Matrix n n F}
+/-- Over a field where `2 ≠ 0`, an element of the radical of `ε` is conjugate to its square by
+`1 + ε`, which is `2` on the image of `ε` and `1` on its kernel. -/
+lemma isConj_mul_self_of_mem_range_radicalHom [NeZero (2 : F)] {ε : Matrix n n F}
     (hε : IsIdempotentElem ε) {m : GL n F} (hm : m ∈ (radicalHom hε).range) : IsConj m (m * m) := by
   have h_inv : (1 + ε) * (1 - (2⁻¹ : F) • ε) = 1 := by
-    simp [mul_sub, add_mul, hε.eq, ← two_smul F, smul_smul]
-  obtain ⟨h_left, h_right⟩ : ε * (m.val - 1) = m.val - 1 ∧ (m.val - 1) * ε = 0 :=
-    (mem_range_radicalHom hε).1 hm
-  have h_sq : (m.1 - 1) * (m.1 - 1) = 0 := mul_eq_zero_of_mem_upperBlocks ⟨h_left, h_right⟩ h_left
+    simp [mul_sub, add_mul, hε.eq, ← two_smul F, smul_smul,
+      inv_mul_cancel₀ (NeZero.ne (2 : F))]
+  have h_mem : m.val - 1 ∈ upperBlocks ε := (mem_range_radicalHom hε).1 hm
+  obtain ⟨h_left, h_right⟩ := mem_upperBlocks_iff.mp h_mem
+  have h_sq : (m.1 - 1) * (m.1 - 1) = 0 := mul_eq_zero_of_mem_upperBlocks h_mem h_left
   -- With `m = 1 + z`, both sides equal `1 + ε + 2 z`.
   have h_semiconj : (1 + ε) * m.val = m.val * m.val * (1 + ε) := by
     linear_combination (norm := noncomm_ring) h_left - h_sq - (m.val + 1) * h_right
@@ -277,6 +283,7 @@ lemma exists_columnSpace_eq_smul_coordProjector {O : Subring F} (hO : IsValuatio
     _ = (a * permGL σ) • columnSpace (coordProjector T) := by
         rw [columnSpace_coordProjector_map, mul_smul]
 
+/-- The rank of a coordinate projector matrix indexed by `T` equals the cardinality of `T`. -/
 lemma rank_coordProjector (T : Finset n) : (coordProjector T : Matrix n n F).rank = T.card := by
   classical
   simp [coordProjector, rank_diagonal]
@@ -319,53 +326,13 @@ lemma exists_mul_mem_iwasawaSet {O : Subring F} (hO : IsValuationPair O) (T : Fi
   obtain ⟨u, hu, hu_semiconj⟩ := exists_mem_iwasawaSet_semiconjBy hO h_idem h_rank
   exact ⟨g⁻¹ * u, h_semiconj.units_inv_symm_left.mul_left hu_semiconj, by simpa using hu⟩
 
-/-- Over an algebraically closed field the trace of `p(y)` is the sum of `p` over the roots of the
-characteristic polynomial of `y`, with multiplicity. -/
-lemma trace_aeval_eq_sum_roots [IsAlgClosed F] (y : Matrix n n F) (p : F[X]) :
-    (aeval y p).trace = (y.charpoly.roots.map p.eval).sum := by
-  induction p using Polynomial.induction_on' with
-  | add p q hp hq => simp [hp, hq, Multiset.sum_map_add]
-  | monomial m c =>
-    simp [aeval_monomial, ← Algebra.smul_def, trace_pow_eq_sum_roots, Multiset.sum_map_mul_left]
-
 variable {A B u v : F[X]} {y : Matrix n n F}
 
 /-- If `u A + v B = 1` and `y` has characteristic polynomial `A B`, then `(v B)(y)` is
 idempotent (it is the projection onto the kernel of `A(y)` along the kernel of `B(y)`). -/
 lemma isIdempotentElem_aeval_of_charpoly_eq (huv : u * A + v * B = 1) (hy : y.charpoly = A * B) :
-    IsIdempotentElem (aeval y (v * B)) := by
-  have h_poly : v * B * (v * B) = v * B - u * v * y.charpoly := by
-    linear_combination (v * B) * huv + u * v * hy
-  simp only [IsIdempotentElem, ← map_mul, h_poly]
-  simp [aeval_self_charpoly]
-
-/-- If `u A + v B = 1` and `y` has characteristic polynomial `A B`, then the projection `(v B)(y)`
-onto the kernel of `A(y)` has trace `deg A`. -/
-lemma trace_aeval_eq_natDegree (huv : u * A + v * B = 1) (hy : y.charpoly = A * B) :
-    (aeval y (v * B)).trace = A.natDegree := by
-  -- Over an algebraic closure, `v B` is `1` at the roots of `A` and `0` at the roots of `B`.
-  let f : F →+* AlgebraicClosure F := algebraMap F (AlgebraicClosure F)
-  have hAB : A.map f * B.map f ≠ 0 := by simpa [hy] using (y.charpoly_monic.map f).ne_zero
-  have hA (x : AlgebraicClosure F) (hx : x ∈ (A.map f).roots) : ((v * B).map f).eval x = 1 := by
-    simp [eq_sub_of_add_eq' huv, (isRoot_of_mem_roots hx).eq_zero, -eval_map_algebraMap]
-  have hB (x : AlgebraicClosure F) (hx : x ∈ (B.map f).roots) : ((v * B).map f).eval x = 0 := by
-    simp [(isRoot_of_mem_roots hx).eq_zero]
-  apply f.injective
-  calc f (aeval y (v * B)).trace
-      = ((A.map f * B.map f).roots.map ((v * B).map f).eval).sum := by
-        rw [AddMonoidHom.map_trace, map_aeval_matrix, trace_aeval_eq_sum_roots, charpoly_map, hy,
-          Polynomial.map_mul (p := A)]
-    _ = ((A.map f).roots.map fun _ ↦ 1).sum + ((B.map f).roots.map fun _ ↦ 0).sum := by
-        rw [roots_mul hAB, Multiset.map_add, Multiset.sum_add, Multiset.map_congr rfl hA,
-          Multiset.map_congr rfl hB]
-    _ = f A.natDegree := by simp [IsAlgClosed.card_roots_eq_natDegree, natDegree_map]
-
-/-- In characteristic zero, if `u A + v B = 1` and `y` has characteristic polynomial `A B`, then the
-projection `(v B)(y)` onto the kernel of `A(y)` has rank `deg A`. -/
-lemma rank_aeval_eq_natDegree [CharZero F] (huv : u * A + v * B = 1) (hy : y.charpoly = A * B) :
-    (aeval y (v * B)).rank = A.natDegree := by
-  rw [← Nat.cast_inj (R := F), ← IsIdempotentElem.trace_eq_rank
-    (isIdempotentElem_aeval_of_charpoly_eq huv hy), trace_aeval_eq_natDegree huv hy]
+    IsIdempotentElem (aeval y (v * B)) :=
+  Polynomial.isIdempotentElem_aeval_mul_of_add_eq_one huv (hy ▸ aeval_self_charpoly y)
 
 /-- If `A B` is a characteristic polynomial and neither factor is a unit, some proper non-empty set
 of coordinates has `deg A` elements. -/
@@ -387,7 +354,7 @@ end Projector
 
 section Topology
 
-variable {n F : Type} [Fintype n] [DecidableEq n]
+variable {n F : Type*} [Fintype n] [DecidableEq n]
 
 /-- Over a Hausdorff topological ring the matrices with a given characteristic polynomial form a
 closed set. -/
@@ -396,35 +363,34 @@ lemma isClosed_setOf_charpoly_eq [CommRing F] [TopologicalSpace F] [IsTopologica
   simp only [AddMonoidAlgebra.ext_iff, Finsupp.ext_iff, Set.ofPred_forall]
   exact isClosed_iInter fun i ↦ isClosed_eq (Matrix.continuous_charpoly_coeff i) continuous_const
 
-variable [NormedField F]
-
 open scoped Matrix.Norms.Operator in
-/-- Over a complete normed field `GL_n` is open in the space of matrices. -/
-lemma isOpenEmbedding_coe_generalLinearGroup [CompleteSpace F] :
+/-- Over a complete normed ring `GL_n` is open in the space of matrices. -/
+lemma isOpenEmbedding_coe_generalLinearGroup [NormedRing F] [CompleteSpace F] :
     IsOpenEmbedding fun g : GL n F ↦ g.val := by
   -- `Units.isOpenEmbedding_val` asks for completeness in the uniform structure of the norm.
   let _ : UniformSpace (Matrix n n F) := PseudoMetricSpace.toUniformSpace
   have : CompleteSpace (Matrix n n F) := Pi.complete _
   exact Units.isOpenEmbedding_val
 
-/-- Over a complete normed field, let the idempotent matrices `e y` tend to the idempotent `e₀`
-along a filter, and let `O` be a neighbourhood of `1` in `GL_n(F)`. Then eventually `e y` is
+/-- Over a complete normed ring, let the idempotent matrices `e y` tend to the idempotent `e₀`
+along a filter `l`, and let `O` be a neighbourhood of `1` in `GL_n(F)`. Then eventually `e y` is
 `g e₀ g⁻¹` for some `g ∈ O`. -/
-lemma eventually_exists_semiconjBy_of_isIdempotentElem [CompleteSpace F] {Y : Type} {l : Filter Y}
-    {e : Y → Matrix n n F} {e₀ : Matrix n n F} (h_lim : Tendsto e l (𝓝 e₀))
+lemma eventually_exists_semiconjBy_of_isIdempotentElem [NormedRing F] [CompleteSpace F] {Y : Type*}
+    {l : Filter Y} {e : Y → Matrix n n F} {e₀ : Matrix n n F} (h_lim : Tendsto e l (𝓝 e₀))
     (h_idem₀ : IsIdempotentElem e₀) (h_idem : ∀ᶠ y : Y in l, IsIdempotentElem (e y))
     {O : Set (GL n F)} (hO : O ∈ 𝓝 (1 : GL n F)) :
     ∀ᶠ y : Y in l, ∃ g ∈ O, SemiconjBy g.val e₀ (e y) := by
-  -- The matrix `e e₀ + (1 - e) (1 - e₀)` intertwines `e₀` and `e`, and tends to `1` as `e → e₀`.
-  have h_tendsto : Tendsto (fun y : Y ↦ e y * e₀ + (1 - e y) * (1 - e₀)) l (𝓝 (1 : GL n F).1) := by
-    simpa [h_idem₀.eq, h_idem₀.one_sub.eq] using
-      (h_lim.mul_const e₀).add ((h_lim.const_sub 1).mul_const (1 - e₀))
+  -- The intertwiner tends to `1`, so it eventually belongs to the prescribed neighbourhood.
+  have h_cont : Continuous (fun q ↦ TauCeti.intertwiner e₀ q) := by
+    simp only [TauCeti.intertwiner_def]
+    fun_prop
+  have h_tendsto : Tendsto (fun y : Y ↦ TauCeti.intertwiner e₀ (e y)) l (𝓝 (1 : GL n F).1) := by
+    simpa only [Function.comp_def, h_idem₀.intertwiner_self, Units.val_one] using
+      (h_cont.tendsto e₀).comp h_lim
   filter_upwards [h_idem, h_tendsto.eventually
     (isOpenEmbedding_coe_generalLinearGroup.image_mem_nhds.2 hO)] with y hy ⟨g, hg, hg_val⟩
   refine ⟨g, hg, ?_⟩
-  calc g.val * e₀ = e y * e₀ := by
-        simp [hg_val, add_mul, mul_assoc, h_idem₀.eq, h_idem₀.one_sub_mul_self]
-    _ = e y * g.val := by simp [hg_val, mul_add, ← mul_assoc, hy.eq, hy.mul_one_sub_self]
+  simpa only [SemiconjBy, hg_val] using h_idem₀.intertwiner_mul hy
 
 end Topology
 
@@ -440,6 +406,7 @@ homomorphism. -/
 noncomputable def atSplitContinuous : GL n (LocField w) →ₜ* Gf E n :=
   ⟨ofSplitPlace hw, continuous_ofSplitPlace hw⟩
 
+/-- Evaluates `atSplitContinuous hw g` as `ofSplitPlace hw g` by definition. -/
 lemma atSplitContinuous_apply (g : GL n (LocField w)) :
   atSplitContinuous hw g = ofSplitPlace hw g := rfl
 
@@ -496,6 +463,8 @@ lemma conj_mem_blockLocus_iff {P p : (LocField w)[X]} {ε : Matrix n n (LocField
   · simp [mem_charpolyLocus, atPlace_ofSplitPlace, charpoly_units_conj']
   · rw [SemiconjBy, ← (semiconjBy_aeval_atPlace_conj hw g x p).eq, Units.mul_right_inj, eq_comm]
 
+/-- Shows that evaluating a polynomial `p` at `(y.atPlace w).val` is continuous
+in `y : Gf E n`. -/
 lemma continuous_aeval_atPlace (p : (LocField w)[X]) :
     Continuous fun y : Gf E n ↦ aeval (y.atPlace w).val p :=
   p.continuous_aeval.comp (Units.continuous_val.comp (Gf.continuous_atPlace w))
@@ -513,9 +482,7 @@ lemma isSlice_blockLocus (huv : u * A + v * B = 1) {T : Finset n} (hT : T.card =
     (Units.continuous_val.comp (Gf.continuous_atPlace w))
   mem_iff x := by
     refine ⟨fun hx ↦ ?_, fun ⟨g, hg⟩ ↦ ((conj_mem_blockLocus_iff hw).1 hg).1⟩
-    obtain ⟨g, -, hg⟩ := exists_mem_iwasawaSet_semiconjBy
-      (isValuationPair_valuationSubring (LocInt w)) (isIdempotentElem_aeval_of_charpoly_eq huv hx)
-      (hT.trans (rank_aeval_eq_natDegree huv hx).symm)
+    obtain ⟨g, hg⟩ := Matrix.exists_semiconjBy_diagonal_aeval_mul hx huv hT
     exact ⟨g, (conj_mem_blockLocus_iff hw).2 ⟨hx, hg⟩⟩
   conj_mem_iff y hy g := by
     rw [atSplitContinuous_apply, conj_mem_blockLocus_iff, hy.2, and_iff_right hy.1,
@@ -809,8 +776,7 @@ theorem eq_zero_of_coprime_factors (hAB : IsCoprime A B) (hA : ¬IsUnit A) (hB :
       (by simpa only [hΨ y hy.2] using integrable_prodMk_left Ψ Measure.haar y)
   -- Step 2: `I` kills the image of `Ψ`.
   have h_zero : I ((vol : ℂ) • ψ) = 0 :=
-    hI.eq_zero_of_isImage h_slice (isOpen_localIntGL w) (isCompact_localIntGL w) Measure.haar
-      h_integral h_image
+    hI.eq_zero_of_isImage h_slice Measure.haar h_integral h_image
   rw [map_smul, hI.map_compactMean] at h_zero
   simpa [h_vol] using h_zero
 

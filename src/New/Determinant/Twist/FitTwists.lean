@@ -11,7 +11,7 @@ Consider a pair `(ν, z)`, a tame character `ϑ` with set of places `Q` and a si
 default `1`). For these, `New.Data.CriticalPair.ratio` is the quotient
 `|L(z, (ν ϑ^s)⁻¹)| / |L(z, ν⁻¹)|`, as a complex number. The remaining definitions record what the
 congruence arguments need to know about a family of twists `θ ι`. The family has one twist for each
-prime `ℓ` and isomorphism `ι : ℂ ≃ ℚ̄_ℓ` (`New.PrimePadicIso`).
+prime `ℓ` and isomorphism `ι : ℂ ≃ ℚ̄_ℓ` (`TauCeti.PrimePadicIso`).
 
 For a fixed lift index, the denominator budget is a sum over primes, not embeddings. The
 bound at a prime must work for every embedding above it, even though the chosen twists and
@@ -39,7 +39,7 @@ Notions from other files:
   z ≤ c(v) ≤ 4 `D.b` at every infinite place v and tame part ψ supported on the chosen places.
 * `New.Data.Twist`, `New.Data.MFoldTwist`: A tame character whose tame part ψ_w (for an m-fold
   twist: each ψ_wⁿ, 1 ≤ n ≤ m) is non-trivial at every place w of its finite set Q.
-* `New.HeightLe`: A bound for the height of a family of complex numbers indexed by the ι.
+* `TauCeti.PrimePadicIso.HeightLe`: A bound for the height of a family of complex numbers over ι.
 
 ## Relation to the literature
 
@@ -118,10 +118,14 @@ noncomputable abbrev goodLift (ϑ : D.TameChar) (j : ℕ) :
     D.goodForms (D.spaceW j) →ₗ[ℂ] (D.descentPair ϑ j).FormV :=
   D.singleLift ϑ j ∘ₗ (D.goodForms (D.spaceW j)).subtype
 
+namespace CriticalPair
+
+variable {D}
+
 /-- A pair `p = (ν, z)` is ramified if the tame part `ψ` of `ν`, a character `ψ_w` of the residue
 field at each finite place `w` of `E`, is nontrivial exactly at the chosen places, those dividing
 the integer `D.piM` of norm `p₀ p₁` of the imaginary quadratic field `K`. -/
-def CriticalPair.IsRamified {D : Data P} (p : D.CriticalPair) : Prop :=
+def IsRamified (p : D.CriticalPair) : Prop :=
   ∀ w : FinPlace D.E, p.tamePart w ≠ 1 ↔ D.IsChosen w
 
 /-- The pair `p = (ν, z)`, with `ν` of weight `-c`, is a main pair for `j`: the type
@@ -130,7 +134,7 @@ part of `ν` is `D.chiMLocal ^ j`, and `w_j + r - t ≤ c ≤ w_j` at every infi
 `m = D.m` is the number of lifts, `r = D.r` the rank of the spaces `W_j` and `t = D.t = 5 r`;
 `D.chiMLocal` is the fixed family of residue characters that is trivial off the chosen places, and
 `w_j = D.liftWeight j` is minus the weight of the character of the `j`-th lift. -/
-structure CriticalPair.IsMainPair {D : Data P} (p : D.CriticalPair) (j : ℕ) : Prop where
+structure IsMainPair (p : D.CriticalPair) (j : ℕ) : Prop where
   /-- The type `RankOneIndex z` has `2 z` elements, and `2 ≤ z`. -/
   hasLiftRank : p.HasLiftRank (RankOneIndex p.z)
   /-- The point satisfies `m < z ≤ r`. -/
@@ -148,12 +152,14 @@ structure CriticalPair.IsMainPair {D : Data P} (p : D.CriticalPair) (j : ℕ) : 
 main pair for `j`, so in particular `1 ≤ j ≤ m` and the tame part is `ω ^ j` for the fixed family
 `ω = D.chiMLocal` of residue characters, trivial off the chosen places and of order above `8 m` at
 them, then `p` is ramified: its tame part is nontrivial exactly at the chosen places. -/
-lemma CriticalPair.IsMainPair.isRamified {D : Data P} {p : D.CriticalPair} {j : ℕ}
+lemma IsMainPair.isRamified {p : D.CriticalPair} {j : ℕ}
     (hp : p.IsMainPair j) :
     p.IsRamified := by
   obtain ⟨hj_pos, hj_le⟩ : 1 ≤ j ∧ j ≤ D.m := hp.j_mem
-  rw [CriticalPair.IsRamified, hp.tamePart_eq]
+  rw [IsRamified, hp.tamePart_eq]
   exact D.chiMLocal_zpow_ne_one_iff_isChosen j (by omega) (by omega)
+
+end CriticalPair
 
 /-- The bound `denominatorBudget = f a log³ b / (m k)` for the sum over all primes of the
 logarithmic denominator bounds. The numerator is `D.errorUnit`, with `f` the number of infinite
@@ -229,7 +235,7 @@ structure HasSmallRatios (θ : PrimePadicIso → D.MFoldTwist) : Prop where
   /-- For a ramified pair, the inverse ratios of L-values at the `j`-th powers of the twists
   (`s = 1`) or at their inverses (`s = -1`) form a family of height at most `D.x₁`. -/
   height_le (j : D.LiftIndex) (p : D.CriticalPair) (s : ℤˣ) (hp : p.IsRamified) :
-    HeightLe (D.x₁) fun ι : PrimePadicIso ↦ (p.ratio ((θ ι).powTwist j) s)⁻¹
+    HeightLe (fun ι : PrimePadicIso ↦ (p.ratio ((θ ι).powTwist j) s)⁻¹) D.x₁
 
 /-- A family of `m`-fold twists `θ ι`, one for each prime `ℓ` and `ι : ℂ ≃ ℚ̄_ℓ`, is regular if it
 has small ratios (`HasSmallRatios`) and, for `1 ≤ j ≤ m`, the `j`-th powers `(θ ι).powTwist j`
