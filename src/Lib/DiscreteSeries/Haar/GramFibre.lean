@@ -148,6 +148,8 @@ theorem leGramFiber_haar :
 /-! ### Choosing vectors in turn -/
 
 omit [DecidableEq ι] [DecidableEq n] in
+/-- The sum of squared norms of the entries of a complex matrix `Y` equals the real part of
+`trace (Yᴴ * Y)`. -/
 theorem sum_norm_sq_eq_re_trace (Y : Matrix ι n ℂ) :
     ∑ a : ι, ∑ b : n, ‖Y a b‖ ^ 2 = (Yᴴ * Y).trace.re := by
   simp [trace, Matrix.mul_apply, Finset.sum_comm (s := (Finset.univ : Finset ι)), conj_mul',
@@ -176,6 +178,8 @@ theorem measurePreserving_mul_add_mul {D : Matrix ι n₁ ℂ} {R : Matrix ι n�
   · simp [sum_norm_sq_eq_re_trace, h_gram]
 
 omit [Fintype n] in
+/-- The real Gram coordinates `gramCoords J Y` equal `t` if and only if the Hermitian Gram matrix
+`Yᴴ * J * Y` equals `hermOfReal t`. -/
 theorem gramCoords_eq_iff {Y : Matrix ι n ℂ} {t : Matrix n n ℝ} :
     gramCoords J Y = t ↔ Yᴴ * J * Y = hermOfReal t := by
   refine ⟨fun h ↦ by rw [← h, hermOfReal_gramCoords IsHermitianInvolution.isHermitian], fun h ↦ ?_⟩
