@@ -873,6 +873,8 @@ lemma Uniformisation.atGeneric_add_of_mem (l : V) (hl : l ∈ u.lattice) (z : V)
     atGeneric u.expMap (z + l) = atGeneric u.expMap z :=
   atGeneric_add_of_map_eq_zero u.expMap ((u.eq_zero_iff l).mp hl) z
 
+/-- Holomorphicity of `atGeneric u.expMap` at every `z : V`, used in
+`exists_thetaEval_eq_smul_thetaShift` (`ArcExtension.lean`). -/
 lemma Uniformisation.holomorphicAt (z : V) : HolomorphicAt (atGeneric u.expMap) z :=
   (u.immersive z).1
 
