@@ -231,11 +231,15 @@ lemma entireTheta_translate_finiteImage (V : Space E n ε)
 /-! ### The product formula -/
 
 omit [Fintype n] [DecidableEq n] in
+/-- Scalar multiplication by `c : E` acts on the archimedean embedding `realImage` coordinatewise
+via the complex embedding `Φ p.1 c`. -/
 lemma realImage_smul_apply (c : E) (p : InfinitePlace E × n) :
     realImage (c • γ) p = Φ p.1 c * realImage γ p := by
   simp [realImage, realCoord, fieldEq]
 
 omit [Fintype n] [DecidableEq n] in
+/-- Scalar multiplication by `c : E` acts on the finite adelic embedding `finiteImage`
+coordinatewise via `algebraMap E (𝔸f E) c`. -/
 lemma finiteImage_smul_apply (c : E) (j : n) :
     finiteImage (c • γ) j = algebraMap E (𝔸f E) c * finiteImage γ j := by
   simp [finiteImage, mul_left_comm]
