@@ -348,21 +348,13 @@ private lemma IsRootQuotient.of_add_smul_mul (h : IsRootQuotient γ ((u + v) •
   -- multiply the relation for `(u + v) • (z * w)` by `e = u`, and by `e = v`
   have hr_part {e : R} {f₀ : R[X]} (he : e * (u + v) = e) (he_star : star e = e)
       (h_part : e • (z * w) = e • f₀) : IsRootQuotient γ (e • f₀) x := by
-    rw [← h_part]
-    have h_e := congrArg (fun M : Matrix n n R ↦ e • M) h
-    change x * (aeval γ.val.val (e • (z * w)))ᴴ = aeval γ.val.val (e • (z * w))
-    rw [smul_eq_C_mul, map_mul, aeval_C, Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul,
-      conjTranspose_smul, he_star]
-    have h_lhs : e • (x * (aeval γ.val.val ((u + v) • (z * w)))ᴴ) =
-        x * (e • (aeval γ.val.val (z * w))ᴴ) := by
-      rw [smul_eq_C_mul, map_mul, aeval_C, Algebra.algebraMap_eq_smul_one, smul_mul_assoc,
-        one_mul, conjTranspose_smul, star_add, hu_star, hv_star, mul_smul_comm, smul_smul, he,
-        mul_smul_comm]
-    have h_rhs : e • aeval γ.val.val ((u + v) • (z * w)) = e • aeval γ.val.val (z * w) := by
-      rw [smul_eq_C_mul, map_mul, aeval_C, Algebra.algebraMap_eq_smul_one, smul_mul_assoc,
-        one_mul, smul_smul, he]
-    rw [h_lhs, h_rhs] at h_e
-    exact h_e
+    have h_proj : e • f₀ = e • ((u + v) • (z * w)) := by
+      rw [← h_part, smul_smul, he]
+    rw [h_proj]
+    change x * (aeval γ.val.val (e • ((u + v) • (z * w))))ᴴ =
+      aeval γ.val.val (e • ((u + v) • (z * w)))
+    simpa only [map_smul, conjTranspose_smul, he_star, mul_smul_comm] using
+      congrArg (fun M : Matrix n n R ↦ e • M) h
   have hu_sum : u * (u + v) = u := by rw [mul_add, hu_idem, huv, add_zero]
   have hv_sum : v * (u + v) = v := by rw [mul_add, mul_comm v u, huv, hv_idem, zero_add]
   exact ⟨hr_part hu_sum hu_star huzw, hr_part hv_sum hv_star hvzw⟩
