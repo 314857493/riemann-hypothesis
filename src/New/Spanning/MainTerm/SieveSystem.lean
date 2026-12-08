@@ -50,6 +50,7 @@ def headWeight (R : ℝ) (K i : ℕ) (p : ℕ → ℂˣ) : ℝ :=
     let δ : ℂ := ∏ a ∈ range (l + 1), (p a : ℂ)
     if ‖δ‖ ≤ R then max 1 ‖δ‖⁻¹ ^ K else 0
 
+/-- The weight `headWeight R K i p` of a head `p` is nonnegative. -/
 lemma headWeight_nonneg (R : ℝ) (K i : ℕ) (p : ℕ → ℂˣ) : 0 ≤ headWeight R K i p :=
   prod_nonneg fun _ _ ↦ ite_nonneg (by positivity) le_rfl
 
