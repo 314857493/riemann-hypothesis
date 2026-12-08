@@ -256,6 +256,12 @@ private lemma exists_invTransposeGL_inv_mem_doubleCoset (g : GL n F) :
   let ⟨k, hk, h⟩ := exists_invTransposeGL_inv_eq (isValuationPair_valuationSubring O) g
   ⟨invTransposeGL k, (invTransposeGL_mem_intGL k).2 hk, k, hk, h⟩
 
+/-- Inversion followed by a scalar homomorphism preserves spherical Hecke functions. -/
+lemma IsHeckeFunction.dual (hf : IsHeckeFunction (intGL n O.toSubring) f) (σ : A →+* A) :
+    IsHeckeFunction (intGL n O.toSubring) (fun g ↦ σ (f g⁻¹)) := by
+  have h := hf.toTauCeti.dual σ invTransposeGL exists_invTransposeGL_inv_mem_doubleCoset
+  exact ⟨h.finite_support, fun g k hk ↦ ⟨h.mul_right g hk, h.mul_left g hk⟩⟩
+
 /-- The adjoint of `f` is `g ↦ σ (f g⁻¹)`. Let `O` be a valuation subring of a field `F` and
 `K = GL n O` in `GL n F`. Let `π`, `π'` be representations of `GL n F` over a commutative semiring
 `A` on `W`, `W'`. For `f : GL n F → A`, `heckeFun π K f` is the operator `∑ f g • π g` over
@@ -272,9 +278,9 @@ lemma IsHeckeFunction.heckeFun_adjoint (hf : IsHeckeFunction (intGL n O.toSubrin
     letI K : Subgroup (GL n F) := intGL n O.toSubring
     IsHeckeFunction K (fun g : GL n F ↦ σ (f g⁻¹)) ∧
       B (heckeFun π K f v) v' = B v (heckeFun π' K (fun g : GL n F ↦ σ (f g⁻¹)) v') := by
-  have hdual := hf.toTauCeti.dual σ invTransposeGL exists_invTransposeGL_inv_mem_doubleCoset
-  refine ⟨⟨hdual.finite_support, fun g k hk ↦ ⟨hdual.mul_right g hk, hdual.mul_left g hk⟩⟩, ?_⟩
-  rw [heckeFun_eq_heckeOp hf.1, heckeFun_eq_heckeOp hdual.finite_support]
+  have hdual := hf.dual σ
+  refine ⟨hdual, ?_⟩
+  rw [heckeFun_eq_heckeOp hf.1, heckeFun_eq_heckeOp hdual.1]
   exact hf.toTauCeti.heckeOp_adjoint invTransposeGL exists_invTransposeGL_inv_mem_doubleCoset B
     (fun k hk ↦ by simpa using hv ⟨k, hk⟩) (fun k hk ↦ by simpa using hv' ⟨k, hk⟩) hB
 
