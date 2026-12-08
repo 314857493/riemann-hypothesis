@@ -5,6 +5,7 @@ import Mathlib.RingTheory.PiTensorProduct
 public import Lib.GaloisRep.BaseChange.Defs
 import Lib.GaloisRep.Hilbert90.TameActions
 import Lib.General.LinearAlgebra.MatrixPolynomials
+import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
 import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Ideles.Hilbert90
 import TauCeti.RingTheory.Hilbert90.Unitary
@@ -160,7 +161,7 @@ private lemma exists_adjoinRoot_involution_commute {m : O}
     have h_char : Yᴴ.charpoly = Y.charpoly.map (starRingEnd O) := by
       change (Yᵀ.map (starRingEnd O)).charpoly = _
       rw [charpoly_map, charpoly_transpose]
-    have h_dvd := charpoly_dvd_charpoly_aeval_comp (Y := Y) (X * (-w) ^ k)
+    have h_dvd := Y.charpoly_dvd_charpoly_aeval_comp (X * (-w) ^ k)
     rwa [h_val, h_char] at h_dvd
   obtain ⟨ρ, hρ⟩ := exists_adjoinRoot_map_comp (starRingEnd O) (X * (-w) ^ k) hQ_dvd
   have hw : mk Q w * (1 + AdjoinRoot.of Q m * root Q) = 1 := by
