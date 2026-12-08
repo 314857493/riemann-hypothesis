@@ -1,7 +1,9 @@
 module
 
+import Mathlib.Topology.Sheaves.Presheaf
 public import Lib.Weil.Construction.ProductsAndTransport
 public import Lib.Weil.Construction.VacuumProjections
+import Lib.General.Measure.HaarNormalisation
 
 /-!
 # Data named by Schwartz–Bruhat functions: Heisenberg laws, transport, Weil action
@@ -125,16 +127,6 @@ lemma schrodingerOp_projOn (f : 𝒮 V) :
 lemma smul_schrodingerOp (c : ℂ) (f : 𝒮 V) :
   c • V.schrodingerOp S Ψ f = V.schrodingerOp S (c • Ψ) f := by simp
 
-omit [Fintype n] [DecidableEq n] in
-/-- The translation vector `finVec (idem U.conjClosure • y)` vanishes at every place of `T` and of
-its conjugate when `U ∪ Ū` is disjoint from `T`: there the idempotent of `U ∪ Ū` is `0`. -/
-private lemma finVec_idem_smul_snd_eq_zero_of_disjoint {U T : Set (FinPlace E)}
-    (hUT : Disjoint U.conjClosure T) (y : n → 𝔸f E) :
-    ∀ i : n, ∀ w ∈ T.conjClosure, (finVec (idem U.conjClosure • y) i).2 w = 0 := by
-  intro i w hw
-  have hw_not : w ∉ U.conjClosure := by grind [star_star]
-  simp [finVec, idem_of_notMem hw_not]
-
 /-- If the set T of finite places is disjoint from S ∪ S̄, then Ψ ⊗ vac, named at S, with
 vac = `V.vacElem` the vacuum vector of 𝒮(V), is fixed by the projection P^T. -/
 lemma projOn_schrodingerOp_vacElem {T : Set (FinPlace E)} (hT : Disjoint S.conjClosure T) :
@@ -144,7 +136,9 @@ lemma projOn_schrodingerOp_vacElem {T : Set (FinPlace E)} (hT : Disjoint S.conjC
   have h_comm (y : n → 𝔸f E) (f : 𝒮 V) :
       V.projOn T (V.ϱ (finVec (idem S.conjClosure • y)) f) =
         V.ϱ (finVec (idem S.conjClosure • y)) (V.projOn T f) :=
-    V.projOn_rho (finVec_idem_smul_snd_eq_zero_of_disjoint hT y) f
+    V.projOn_rho (fun i w hw ↦ by
+      have hw_not := Set.disjoint_right.1 hT.conjClosure_right hw
+      simp [finVec, idem_of_notMem hw_not]) f
   simp [schrodingerOp, h_comm, heisenbergCombination, Finsupp.sum]
 
 /-- For g ∈ GL_n(𝔸_f), take `localInner S` (∫ conj(Ψ) Ψ′ over the finite adelic vectors integral off
@@ -347,10 +341,6 @@ variable {E : Type*} [Field E] [CMType E] [WeilData E]
   {S : Set (FinPlace E)} {Ψ : (n₁ → 𝔸f E) → ℂ} {Ψ' : (n₂ → 𝔸f E) → ℂ}
   {e : n₁ ⊕ n₂ ≃ n} (hs : s ∘ e = s₁ ⊕ᵥ s₂)
 
-omit [Fintype n] [DecidableEq n] in
-@[simp]
-lemma finVec_zero : finVec (0 : n → 𝔸f E) = 0 := by simp [funext_iff, finVec]
-
 /-- Names are transported by a change of coordinates `D`. Let `S` and `S'` be disjoint from their
 conjugates. Let the finite part `D.finEquiv` carry parts at `S'` to parts at `S`, and parts at
 `S'.conjClosure` to parts at `S.conjClosure` (the sets with their conjugates). For `Ψ`
@@ -451,6 +441,39 @@ variable {E : Type*} [Field E] [CMType E] [WeilData E]
   {s : n → ℤˣ} {S : Set (FinPlace E)} (hS : S.IsConjDisjoint) (V : Space E n s)
   {Ψ : (n → 𝔸f E) → ℂ} [hΨ : IsSchwartzBruhat (n := n) S Ψ]
 
+/-- For disjoint sets `S`, `T` of finite places whose union is disjoint from its conjugate, the
+Schrödinger operator above `S ∪ T` of the product of translates of the box indicators above `S` and
+`T` factors as the composite of the two Schrödinger operators. -/
+private lemma schrodingerOp_union_schrodingerAct_boxIndicator {T : Set (FinPlace E)}
+    (h_half : (S ∪ T).IsConjDisjoint) (h_disj : Disjoint S T) (z y : n → 𝔸f E) (f : 𝒮 V) :
+    V.schrodingerOp (S ∪ T)
+        (schrodingerAct S z (boxIndicator n S) * schrodingerAct T y (boxIndicator n T)) f =
+      V.schrodingerOp S (schrodingerAct S z (boxIndicator n S))
+        (V.schrodingerOp T (schrodingerAct T y (boxIndicator n T)) f) := by
+  obtain ⟨hS, hT⟩ : S.IsConjDisjoint ∧ T.IsConjDisjoint := by simp_all [Set.IsConjDisjoint]
+  -- The product is the box function of `S ∪ T` translated by the part of `y` above `T ∪ T̄` and
+  -- then by that of `z` above `S ∪ S̄`; the sets `S`, `S̄`, `T`, `T̄` are pairwise disjoint.
+  have h_prod :
+      schrodingerAct S z (boxIndicator n S) * schrodingerAct T y (boxIndicator n T) =
+        schrodingerAct (S ∪ T) (idem S.conjClosure • z)
+          (schrodingerAct (S ∪ T) (idem T.conjClosure • y) (boxIndicator n (S ∪ T))) := by
+    ext x
+    simp_all [schrodingerAct, ← ite_and, Set.disjoint_left]
+    -- One goal for the box and one for each of the two phases.
+    congr! 3 <;> simp [mem_integralBox, idem_mul_mem_Ô, DFunLike.ext_iff, idem_apply] <;> grind
+  -- The translation by the part of `y` vanishes above `S ∪ S̄`, so it commutes with `projOn S`.
+  have h_off : ∀ i, ∀ w ∈ S.conjClosure, (finVec (idem T.conjClosure • y) i).2 w = 0 := by
+    simp_all [Set.disjoint_left, finVec, idem_apply]
+    grind [star_star]
+  have h_idem (U : Set (FinPlace E)) (hU : U ⊆ S ∪ T) :
+      idem (S ∪ T).conjClosure * idem U.conjClosure = idem U.conjClosure := by
+    have h_subset : U.conjClosure ⊆ (S ∪ T).conjClosure :=
+      Set.union_subset_union hU (Set.preimage_mono hU)
+    rw [idem_mul_idem, Set.inter_eq_right.2 h_subset]
+  rw [h_prod, ← rho_schrodingerOp h_half, schrodingerOp_schrodingerAct_boxIndicator h_half,
+    schrodingerOp_schrodingerAct_boxIndicator hT, schrodingerOp_schrodingerAct_boxIndicator hS]
+  simp [projOn_union, projOn_rho _ h_off, smul_smul, h_idem]
+
 /-- Let S, T be disjoint sets of finite places with S ∪ T disjoint from its conjugate, let Ψ be
 Schwartz–Bruhat above S and Ψ′ above T, and let f ∈ 𝒮(V). Then `V.schrodingerOp (S ∪ T) (Ψ * Ψ')`
 f = `V.schrodingerOp S Ψ` (`V.schrodingerOp T Ψ'` f). Here `schrodingerOp S Ψ` is the operator Ψ⊗ on
@@ -465,42 +488,37 @@ lemma schrodingerOp_union {Ψ' : (n → 𝔸f E) → ℂ} {T : Set (FinPlace E)}
   obtain ⟨c, rfl⟩ := mem_range_schrodingerCombination hS hΨ
   obtain ⟨c', rfl⟩ := mem_range_schrodingerCombination hT hΨ'
   -- Both sides are bilinear in the coefficients, so it suffices to take one translate of each box.
-  have h_term (z y : n → 𝔸f E) :
-      V.schrodingerOp (S ∪ T)
-          (schrodingerAct S z (boxIndicator n S) * schrodingerAct T y (boxIndicator n T)) f =
-        V.schrodingerOp S (schrodingerAct S z (boxIndicator n S))
-          (V.schrodingerOp T (schrodingerAct T y (boxIndicator n T)) f) := by
-    -- The product is the box function of `S ∪ T` translated by the part of `y` above `T ∪ T̄` and
-    -- then by that of `z` above `S ∪ S̄`; the sets `S`, `S̄`, `T`, `T̄` are pairwise disjoint.
-    have h_prod :
-        schrodingerAct S z (boxIndicator n S) * schrodingerAct T y (boxIndicator n T) =
-          schrodingerAct (S ∪ T) (idem S.conjClosure • z)
-            (schrodingerAct (S ∪ T) (idem T.conjClosure • y) (boxIndicator n (S ∪ T))) := by
-      ext x
-      simp_all [schrodingerAct, ← ite_and, Set.disjoint_left, Finsupp.sum.eq_1]
-      -- One goal for the box and one for each of the two phases.
-      congr! 3 <;> simp [mem_integralBox, idem_mul_mem_Ô, DFunLike.ext_iff, idem_apply] <;> grind
-    -- The translation by the part of `y` vanishes above `S ∪ S̄`, so it commutes with `projOn S`.
-    have h_off : ∀ i, ∀ w ∈ S.conjClosure, (finVec (idem T.conjClosure • y) i).2 w = 0 := by
-      simp_all [Set.disjoint_left, finVec, Finsupp.sum.eq_1, idem_apply]
-      grind [star_star]
-    have h_idem (U : Set (FinPlace E)) (hU : U ⊆ S ∪ T) :
-        idem (S ∪ T).conjClosure * idem U.conjClosure = idem U.conjClosure := by
-      simp [DFunLike.ext_iff, idem_apply]
-      grind
-    rw [h_prod, ← rho_schrodingerOp h_half, schrodingerOp_schrodingerAct_boxIndicator h_half,
-      schrodingerOp_schrodingerAct_boxIndicator hT, schrodingerOp_schrodingerAct_boxIndicator hS]
-    simp [projOn_union, projOn_rho _ h_off, smul_smul, h_idem]
-  simp [sum_mul, mul_sum, Finsupp.sum.eq_1, h_term]
+  simp [sum_mul, mul_sum, Finsupp.sum.eq_1,
+    V.schrodingerOp_union_schrodingerAct_boxIndicator h_half h_disj]
 
-omit [WeilData E] in
-/-- The finite parts of the entries of `g.adeleMatrix` are the entries of the finite component
-`g.snd`. -/
-private lemma map_snd_adeleMatrix (g : G E s) :
-    g.adeleMatrix.map (fun a : 𝔸 E ↦ a.2) = ((↑g.snd : GL n (𝔸f E)) : Matrix n n (𝔸f E)) :=
-  Matrix.ext fun _ _ ↦ rfl
+/-- The linear map sending a function `Φ : (n → 𝔸f E) → ℂ` to
+`V.ω g (V.schrodingerOp S (fun x ↦ Φ (g.snd *ᵥ x)) f)`. -/
+private noncomputable abbrev omegaSchrodingerMap (S : Set (FinPlace E)) (g : G E s) (f : 𝒮 V) :
+    ((n → 𝔸f E) → ℂ) →ₗ[ℂ] 𝒮 V :=
+  (V.ω g ∘L .apply ℂ _ f).toLinearMap ∘ₗ V.schrodingerOp S ∘ₗ
+    .funLeft ℂ ℂ ((↑g.snd : GL n (𝔸f E)) : Matrix n n (𝔸f E)).mulVec
 
 include hS
+/-- The linear map `V.omegaSchrodingerMap S g f` intertwines `schrodingerAct S y` on
+`boxIndicator n S` with `V.ϱ (finVec (idem S.conjClosure • y))`. -/
+private lemma omegaSchrodingerMap_schrodingerAct_boxIndicator (g : G E s) (f : 𝒮 V)
+    (y : n → 𝔸f E) :
+    V.omegaSchrodingerMap S g f (schrodingerAct S y (boxIndicator n S)) =
+      V.ϱ (finVec (idem S.conjClosure • y)) (V.omegaSchrodingerMap S g f (boxIndicator n S)) := by
+  classical
+  let M : Matrix n n (𝔸f E) := (↑g.snd : GL n (𝔸f E))
+  obtain ⟨y, rfl⟩ : ∃ z : n → 𝔸f E, M *ᵥ z = y := mulVec_surjective_of_invertible M y
+  -- The translation by the image of `y` is `g.adeleMatrix` applied to the translation by `y`.
+  have h_vec : finVec (idem S.conjClosure • (M *ᵥ y)) =
+      g.adeleMatrix *ᵥ finVec (idem S.conjClosure • y) := by
+    rw [mulVec_finVec]
+    change _ = finVec (M *ᵥ (idem S.conjClosure • y))
+    rw [mulVec_smul]
+  change _ = V.ϱ _ (V.ω g (V.schrodingerOp S (fun x ↦ boxIndicator n S (M *ᵥ x)) f))
+  rw [h_vec, ← omega_rho, rho_schrodingerOp hS]
+  simp [omegaSchrodingerMap, M, schrodingerAct, LinearMap.pi, LinearMap.funLeft,
+    Function.comp_def, Matrix.mulVec_add]
+
 /-- Let S be disjoint from its conjugate, Ψ be Schwartz–Bruhat above S, g ∈ `G E s` with finite
 component g_f = `g.snd`, and f ∈ 𝒮(V), and write Φ⊗ = `V.schrodingerOp S Φ` for the operator ∑ c_y
 ϱ(αy₊) P^S (`heisenbergCombination`) whose matching function `schrodingerCombination S c` is Φ. Let
@@ -515,18 +533,10 @@ lemma omega_schrodingerOp (g : G E s) (f : 𝒮 V) :
   intro u
   -- The linear map `T Φ = ω g (Φ (g ·) ⊗ f)` sends the box function to `u`, and it turns the
   -- action `schrodingerAct` on functions into `ϱ`.
-  let M : Matrix n n (𝔸f E) := (↑g.snd : GL n (𝔸f E))
-  let T : ((n → 𝔸f E) → ℂ) →ₗ[ℂ] 𝒮 V :=
-    (V.ω g ∘L .apply ℂ _ f).toLinearMap ∘ₗ V.schrodingerOp S ∘ₗ .funLeft ℂ ℂ M.mulVec
+  let T : ((n → 𝔸f E) → ℂ) →ₗ[ℂ] 𝒮 V := V.omegaSchrodingerMap S g f
   have T_schrodingerAct (y : n → 𝔸f E) :
-      T (schrodingerAct S y (boxIndicator n S)) = V.ϱ (finVec (idem S.conjClosure • y)) u := by
-    obtain ⟨y, rfl⟩ : ∃ z : n → 𝔸f E, M *ᵥ z = y := mulVec_surjective_of_invertible M y
-    -- The translation by the image of `y` is `g.adeleMatrix` applied to the translation by `y`.
-    have h_vec : finVec (idem S.conjClosure • (M *ᵥ y)) =
-        g.adeleMatrix *ᵥ finVec (idem S.conjClosure • y) := by
-      rw [mulVec_finVec, map_snd_adeleMatrix, mulVec_smul]
-    rw [h_vec, ← omega_rho, rho_schrodingerOp hS]
-    simp [T, M, schrodingerAct, LinearMap.pi, LinearMap.funLeft, Function.comp_def, mulVec_add]
+      T (schrodingerAct S y (boxIndicator n S)) = V.ϱ (finVec (idem S.conjClosure • y)) u :=
+    V.omegaSchrodingerMap_schrodingerAct_boxIndicator hS g f y
   -- Integral translations, corrected by `semichar`, fix the box function, so their mean fixes `u`.
   have h_fix_all : ∀ y ∈ stdLattice E n, V.finHeisenbergOp (idem S.conjClosure • y) u = u := by
     intro y hy
@@ -542,7 +552,8 @@ lemma omega_schrodingerOp (g : G E s) (f : 𝒮 V) :
         Ψ (((↑(g.snd⁻¹) : GL n (𝔸f E)) : Matrix n n (𝔸f E)) *ᵥ x) :=
     mem_range_schrodingerCombination hS (hΨ.comp_mulVec g.snd⁻¹)
   calc
-    _ = T (fun x ↦ Ψ (↑g.snd⁻¹ *ᵥ x)) := by simp [T, M, LinearMap.funLeft, Function.comp_def]
+    _ = T (fun x ↦ Ψ (↑g.snd⁻¹ *ᵥ x)) := by
+      simp [T, omegaSchrodingerMap, LinearMap.funLeft, Function.comp_def]
     _ = _ := by
       rw [← hc]
       simp [T_schrodingerAct, h_fixed, schrodingerOp_schrodingerAct_boxIndicator hS, Finsupp.sum]

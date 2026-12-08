@@ -1,12 +1,18 @@
 module
 
-public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.LinearAlgebra.Lagrange
-public import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
-public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Norm
+import Mathlib.Algebra.Order.Star.Rat
+import Mathlib.Analysis.Matrix.Order
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Norm
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryCongruence
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
 public import Lib.General.NumberTheory.ImaginaryQuadraticField
 public import Lib.Shimura.Uniformisation.AdelicFrames
 public import Lib.Weil.Unramified.HeckeGL
+public import Lib.Adelic.Adeles.IdeleModulus
+public import Lib.Cohomology.Etale.Basic
+import Lib.Adelic.Adeles.StrongApproximation
 
 /-!
 # Hecke elements in group rings, marked triples, local terms and neat levels
@@ -100,9 +106,18 @@ def fixedToEigen {H : Type*} [Group H] (ι : H →* G) (J : Subgroup H := K.coma
       ∀ ⦃W : Type⦄ [AddCommGroup.{0} W] [Module k W] ⦃π : Representation k G W⦄ ⦃v : W⦄,
         v ∈ levelSpace π K →
         π.asAlgebraHom a v ∈ levelSpace (π.comp ι) J χ}
-  add_mem' := by simp_all
-  zero_mem' := by simp_all
-  smul_mem' := by simp_all [smul_smul, mul_comm]
+  add_mem' ha hb := by
+    intro W _ _ π v hv
+    rw [map_add, LinearMap.add_apply]
+    exact add_mem (ha hv) (hb hv)
+  zero_mem' := by
+    intro W _ _ π v _
+    rw [map_zero, LinearMap.zero_apply]
+    exact zero_mem _
+  smul_mem' c a ha := by
+    intro W _ _ π v hv
+    rw [map_smul, LinearMap.smul_apply]
+    exact Submodule.smul_mem _ c (ha hv)
 
 variable {K} {D D' D'' : Set G}
 
@@ -130,7 +145,7 @@ lemma spanOn.exists_mem_of_cosetFn_ne_zero (ha : a ∈ spanOn k D) {q : G ⧸ K}
     obtain ⟨d, hd, rfl⟩ := hx
     simp [hq d hd]
   | zero => simp
-  | add x y hx_mem hy_mem hx hy => simp_all
+  | add x y hx_mem _ hx _ => simp_all
   | smul r x hx_mem hx => simp_all
 
 /-- If `a` is supported on `D`, `b` on `D'`, and `D * D' ⊆ D''`, then `a * b` is supported on
@@ -218,11 +233,15 @@ variable {E : Type} [Field.{0} E] [CMBase E] {n : Type} [Fintype.{0} n] [Decidab
   [CommRing k] (𝔑 : 𝓞 E)
 
 omit [DecidableEq n] in
+/-- A finite type embeds in ℂ. -/
+lemma nonempty_embedding_complex : Nonempty (n ↪ ℂ) :=
+  (Cardinal.le_def n ℂ).mp (mk_le_aleph0.trans (aleph0_le_mk ℂ))
+
 /-- A chosen injection `n ↪ ℂ` that lists the roots of `t(P)` when these, counted with
 multiplicity, are `|n|` distinct numbers (`roots_map_eq_map_numberedRoots`). Otherwise it is an
 arbitrary injection. -/
 def numberedRoots (t : E →+* ℂ) (P : E[X]) : n ↪ ℂ :=
-  have : Nonempty (n ↪ ℂ) := (Cardinal.le_def n ℂ).mp (mk_le_aleph0.trans (aleph0_le_mk ℂ))
+  have : Nonempty (n ↪ ℂ) := nonempty_embedding_complex
   Classical.epsilon fun r : n ↪ ℂ ↦ (P.map t).roots = Finset.univ.val.map r
 
 omit [CMBase E] [DecidableEq n] in
@@ -232,10 +251,39 @@ lemma roots_map_eq_map_numberedRoots {t : E →+* ℂ} {P : E[X]}
     (P.map t).roots = Finset.univ.val.map (numberedRoots t P : n ↪ ℂ) :=
   Classical.epsilon_spec h_exists
 
+section
+
+open Equiv Matrix Polynomial Finset Lagrange IsAlgClosed Function
+
+variable {E n : Type} [Field E] [Fintype n] [DecidableEq n] {y : GL n E}
+
+/-- For y in GL_n(E) with separable characteristic polynomial P and an embedding t of E into ℂ,
+the numbering `New.Variety.numberedRoots` lists the complex roots of t(P), each once. -/
+lemma roots_eq_map_numberedRoots (h_sep : y.val.charpoly.Separable) (t : E →+* ℂ) :
+    (y.val.charpoly.map t).roots = (univ : Finset n).val.map (numberedRoots t y.val.charpoly) := by
+  -- A separable polynomial of degree `card n` has `card n` distinct complex roots, so they can be
+  -- numbered by `n`, and `roots_map_eq_map_numberedRoots` applies.
+  obtain ⟨r, hr⟩ : ∃ r : n ↪ ℂ,
+      univ.map r = ⟨(y.val.charpoly.map t).roots, nodup_roots h_sep.map⟩ :=
+    Embedding.exists_of_card_eq_finset (by simp [card_roots_eq_natDegree])
+  exact roots_map_eq_map_numberedRoots ⟨r, (congrArg Finset.val hr).symm⟩
+
+/-- If the characteristic polynomial of y is separable, then each numbered root of its image under t
+is a root of the characteristic polynomial of the image of y under t. -/
+lemma isRoot_numberedRoots (h_sep : y.val.charpoly.Separable) (t : E →+* ℂ) (i : n) :
+    (y.map t).val.charpoly.IsRoot (numberedRoots t y.val.charpoly i) :=
+  isRoot_of_mem_roots (by simp [roots_eq_map_numberedRoots h_sep, charpoly_map])
+
+lemma eval_interpolate_univ_node (r : n ↪ ℂ) (f : n → ℂ) (i : n) :
+    (interpolate univ r f).eval (r i) = f i :=
+  eval_interpolate_at_node _ r.injective.injOn (mem_univ i)
+
+end
+
 open scoped Classical in
 /-- The matrix that describes the signature at `v₀`, written as a polynomial in `Φ v₀ (y)`. The
 proposition `ε` chooses the case. In the marked case (`ε` holds) it is `markedReflection y i`. In
-the definite case (`ε` fails) it is the identity. See `eigenReflection_eq_ite`. -/
+the definite case (`ε` fails) it is the identity. -/
 def eigenReflection (ε : Prop) (y : GL n E) (i : n) : Matrix n n ℂ :=
   aeval (y.val.map (Φ v₀))
     (if ε then
@@ -370,9 +418,13 @@ left K-invariant. -/
 def heckeAlgebra : Subalgebra k (MonoidAlgebra k (GL n (𝔸f E))) :=
   (spanOn k (GUPlus E n) ⊓
     fixedToEigen (levelGU n 𝔑) (MonoidHom.id (GL n (𝔸f E))) (levelGU n 𝔑)).toSubalgebra
-    ⟨Submodule.subset_span ⟨1, by simp, rfl⟩, by simp [fixedToEigen]⟩ fun a b ha hb ↦
+    ⟨Submodule.subset_span ⟨1, by simp, rfl⟩, fun _ _ _ π v hv ↦ by
+      rw [map_one, one_apply_eq_self]
+      exact hv⟩ fun a b ha hb ↦
       -- `GUPlus E n` is closed under products, and `a * b` acts as `b` followed by `a`
-      ⟨spanOn.mul ha.1 hb.1 fun _ hg _ ↦ mul_mem hg, by simp_all [fixedToEigen, -mem_levelSpace]⟩
+      ⟨spanOn.mul ha.1 hb.1 fun _ hg _ ↦ mul_mem hg, fun _ _ _ π v hv ↦ by
+        rw [map_mul, mul_apply_eq_comp]
+        exact ha.2 (hb.2 hv)⟩
 
 end
 
@@ -387,7 +439,8 @@ cosets of the principal level subgroup K. -/
 abbrev heckeCosetFn {E : Type} [Field.{0} E] [NumberField E] [IsCMField E] {𝔑 : 𝓞 E}
     (f : heckeAlgebra n ℂ 𝔑) : GL n (𝔸f E) ⧸ levelGU n 𝔑 →₀ ℂ := cosetFn (levelGU n 𝔑) f.val
 
-open scoped Classical in
+open scoped Classical
+
 /-- The term of a `GL n E`-orbit of triples, read at a chosen representative `(q, y, μ)` of the
 orbit and a chosen representative `x` of the coset `q`. It is `f(x⁻¹ y⁻¹ x K) * ω(charpoly y, μ)`
 if `x` is a signed frame for `eigenReflection ε y μ`, and `0` otherwise. So `ε = True` gives
@@ -407,7 +460,6 @@ def IsRegularHecke {E : Type} [Field.{0} E] [NumberField E] [IsCMField E] {𝔑 
   ∀ ⦃y : GL n E⦄ ⦃x : GL n (𝔸f E)⦄,
     heckeCosetFn f (invAutInFrame y x) ≠ 0 → y.val.charpoly.Separable
 
-open scoped Classical in
 /-- For μ : ℂ, the eigenline of the root r at the embedding t : E →+* ℂ lies in the Lie algebra: if
 t = Φ v₀, then r = μ; if t is the other embedding above v₀, then r ≠ μ̄; if t lies above a place
 v ≠ v₀, then t = Φ v. -/
@@ -419,7 +471,6 @@ def IsLieRoot (r : ℂ) : Prop :=
 
 /-! ### The local term -/
 
-open scoped Classical in
 /-- For an embedding `σ : E →+* ℂ`, the roots `r` of σ(P), as polynomials: `r X` if the eigenline of
 `r` lies in the Lie algebra, the constant `r` otherwise. It is `r X` exactly in these cases:
 * σ = Φ v₀: only `r = μ`;
@@ -465,10 +516,10 @@ variable {E : Type} [Field.{0} E] [NumberField E] [IsCMField E]
 
 /-- A CM field that contains a primitive `5040`-th root of unity has degree at least `3` over `ℚ`,
 hence at least two infinite places. -/
-instance [h : HasPrimitiveRoot5040 E] : Nontrivial (InfinitePlace E) := by
+instance [HasEnoughRootsOfUnity E 5040] : Nontrivial (InfinitePlace E) := by
   -- A primitive root of unity of order `5040` makes the degree of `E` at least `3`, and the
   -- degree is twice the number of infinite places.
-  obtain ⟨ζ, hζ⟩ := h.exists_primitive_root
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot E 5040
   have h_deg : 3 ≤ Module.finrank ℚ E :=
     (show 3 ≤ Nat.totient 5040 * Nat.totient 1 by decide +kernel).trans
       (totient_mul_totient_le_finrank _ 1 rfl .one hζ)
@@ -505,7 +556,7 @@ norm `finIdeleAbs a`, then `x` is a frame for the positive scalar form `c • 1`
 lemma isScalarFrame_of_gram_eq (a : (𝔸f ℚ)ˣ) (h_gram : xᴴ * x.val = finAdeleIncl ℚ E a • 1)
     {c : ℚ} (hc : (c : ℝ) = finIdeleAbs a) :
     IsScalarFrame x c := by
-  obtain ⟨c', hc', h_frame⟩ := exists_isScalarFrame_of_gram_eq a h_gram
+  obtain ⟨c', hc', _⟩ := exists_isScalarFrame_of_gram_eq a h_gram
   rwa [show c = c' by exact_mod_cast hc.trans hc'.symm]
 
 /-! ### Frames and their multipliers -/
@@ -531,14 +582,17 @@ end
 
 variable {E : Type} [Field.{0} E] [Ψ : CMBase E] {n : Type} [Fintype.{0} n] [DecidableEq n]
   {x : GL n (𝔸f E)} {ℓ : Matrix n n ℂ} {y : GL n E} {β : Matrix n n E} {x' : GL n (𝔸f E)}
-  {ℓ' : Matrix n n ℂ} {β' : Matrix n n E} {𝔑 : 𝓞 E} [Nonempty n] {c : ℚ} {ι : Type*} [Fintype ι]
+  {ℓ' : Matrix n n ℂ} {β' : Matrix n n E} {𝔑 : 𝓞 E} {c : ℚ} {ι : Type*} [Fintype ι]
 
-omit [Nonempty n] in
 /-- A point `g` of the finite adelic unitary group `Gf E n` (so `gᴴ g = 1`) is a signed frame for
 the identity form, with `ℓ = 1` at the base place. -/
 lemma isSignedFrameFor_one (g : Gf E n) : IsSignedFrameFor g.val 1 1 :=
   ⟨⟨1, by simpa [star_eq_conjTranspose] using mem_unitaryGroupOf_iff.1 g.property⟩,
       by simp [PosDef.one]⟩
+
+section
+
+variable [Nonempty n]
 
 /-- If `x` is a similitude whose inverse has integral entries (`x ∈ GUPlus E n`) and `x` is a frame
 for the scalar form `c • 1`, then the rational number `c` is an integer. -/
@@ -580,6 +634,27 @@ lemma levelGU.isScalarFrame_inv_one (h : x ∈ levelGU n 𝔑) : IsScalarFrame x
 
 /-! ### Uniqueness of the form, and automorphisms -/
 
+/-- For a CM field `E` with a chosen base place (`CMBase E`), if a finite adele `u` of `ℚ`
+satisfies `finAdeleIncl ℚ E u * algebraMap E (𝔸f E) a = algebraMap E (𝔸f E) a'` for elements `a`
+and `a'` of `E` with `a ≠ 0`, then `u` is rational (`u = algebraMap ℚ (𝔸f ℚ) s` for some
+`s : ℚ`). -/
+private lemma exists_eq_algebraMap_of_finAdeleIncl_mul_eq {u : 𝔸f ℚ} {a a' : E} (ha : a ≠ 0)
+    (h : finAdeleIncl ℚ E u * algebraMap E (𝔸f E) a = algebraMap E (𝔸f E) a') :
+    ∃ s : ℚ, u = algebraMap ℚ (𝔸f ℚ) s := by
+  -- One coordinate of `a` in a basis of `E / ℚ` is not zero; comparing that coordinate of both
+  -- sides gives `u` as a quotient of two rationals.
+  let b : Basis (Free.ChooseBasisIndex ℤ (𝓞 E)) ℚ E := integralBasis E
+  obtain ⟨k, hk⟩ : ∃ k : Free.ChooseBasisIndex ℤ (𝓞 E), b.repr a k ≠ 0 := by
+    simpa [b.ext_elem_iff] using ha
+  have h_coord :
+      (adeleBasis b).repr (finAdeleIncl ℚ E u * algebraMap E (𝔸f E) a) k =
+        (adeleBasis b).repr (algebraMap E (𝔸f E) a') k := by
+    rw [h]
+  -- In coordinates over `ℚ` this says `u * b.repr a k = b.repr a' k`.
+  simp [← smul_toAlgebra, adeleBasis_repr_algebraMap] at h_coord
+  use (b.repr a k)⁻¹ • b.repr a' k
+  simpa [algebraMap_eq_smul_one, ← eq_inv_smul_iff₀ hk, mul_smul] using h_coord
+
 /-- A frame determines its form: let `x` in GL_n of the finite adeles of the CM field `E` be a frame
 for both `β` and `β'` (`IsFrameFor`: xᴴβx = ε • 1 and xᴴβ'x = δ • 1 for units ε and δ of Ẑ). If
 both forms are positive definite at the infinite place `w` (mapped to `ℂ` by the chosen embedding
@@ -595,20 +670,11 @@ lemma IsFrameFor.unique (w : InfinitePlace E) (h : IsFrameFor β x) (h' : IsFram
   have h_adelic :
       finAdeleIncl ℚ E u • β.map (algebraMap E (𝔸f E)) = β'.map (algebraMap E (𝔸f E)) := by
     simp [← gram_inv_of_gram_eq hβ, ← gram_inv_of_gram_eq hβ', mul_smul]
-  -- The trace of `β` is not zero, so one of its coordinates in a basis of `E / ℚ` is not zero;
-  -- comparing that coordinate of the traces gives `u` as a quotient of two rationals.
-  obtain ⟨s, hs⟩ : ∃ s : ℚ, ((u : Ô ℚ) : 𝔸f ℚ) = algebraMap ℚ (𝔸f ℚ) s := by
-    let b : Basis (Free.ChooseBasisIndex ℤ (𝓞 E)) ℚ E := integralBasis E
-    obtain ⟨k, hk⟩ : ∃ k : Free.ChooseBasisIndex ℤ (𝓞 E), b.repr β.trace k ≠ 0 := by
-      simpa [← map_trace, b.ext_elem_iff] using hpos.trace_pos.ne'
-    have h_coord :
-        (adeleBasis b).repr (trace (finAdeleIncl ℚ E u • β.map (algebraMap E (𝔸f E)))) k =
-          (adeleBasis b).repr (trace (β'.map (algebraMap E (𝔸f E)))) k := by
-      rw [h_adelic]
-    -- In coordinates over `ℚ` this says `u * b.repr β.trace k = b.repr β'.trace k`.
-    use (b.repr β.trace k)⁻¹ • b.repr β'.trace k
-    simpa [← adeleCombination_repr b, adeleBasis, algebraMap_eq_smul_one, ← map_trace,
-      ← smul_toAlgebra, ← eq_inv_smul_iff₀ hk, mul_smul] using h_coord
+  -- The trace of `β` is not zero, so comparing traces gives `u` as a rational `s`.
+  obtain ⟨s, hs⟩ : ∃ s : ℚ, ((u : Ô ℚ) : 𝔸f ℚ) = algebraMap ℚ (𝔸f ℚ) s :=
+    exists_eq_algebraMap_of_finAdeleIncl_mul_eq (a := β.trace) (a' := β'.trace)
+      (by simpa [← map_trace] using hpos.trace_pos.ne')
+      (by simpa [← map_trace] using congrArg trace h_adelic)
   -- So multiplying by `u` over the adeles is multiplying by `s` over `E`, and `β' = s • β`.
   have h_smul (A : Matrix n n E) :
       ((s : E) • A).map (algebraMap E (𝔸f E)) =
@@ -667,9 +733,9 @@ lemma IsSignedFrameFor.similitude_and_root_norm (h : IsSignedFrameFor x ℓ β)
   have h_comm : y.val.map (Φ w) * J = J * y.val.map (Φ w) :=
     (y.map (Φ w)).mul_inv_eq_iff_eq_mul.1 hJ_fixed
   obtain ⟨u, hu_ne, hu⟩ : ∃ u : n → ℂ, u ≠ 0 ∧ r • u = y.val.map (Φ w) *ᵥ u := by
-    simpa [← charpoly_map, eval_charpoly, ← exists_mulVec_eq_zero_iff, sub_mulVec,
-      sub_eq_zero] using
-      Polynomial.isRoot_of_mem_roots hr
+    have hroot : (y.val.charpoly.map (Φ w)).IsRoot r := Polynomial.isRoot_of_mem_roots hr
+    rw [← charpoly_map, ← charpoly_toLin', ← End.hasEigenvalue_iff_isRoot_charpoly] at hroot
+    exact hroot.exists_hasEigenvector.imp fun u hu ↦ ⟨hu.2, hu.apply_eq_smul.symm⟩
   -- Pair `h_form` with `u` and `J u`: the left side is `r * star r` times the positive number
   -- `q = uᴴ (Φ w β * J) u` by `h_comm` and `hu`, and the right side is `c * q`.
   have hq_ne : star u ⬝ᵥ (β.map (Φ w) * J) *ᵥ u ≠ 0 := (h_pos.dotProduct_mulVec_pos hu_ne).ne'
@@ -684,8 +750,10 @@ lemma IsSignedFrameFor.similitude_and_root_norm (h : IsSignedFrameFor x ℓ β)
     _ = c * (star u ⬝ᵥ (β.map (Φ w) * J) *ᵥ u) := by
         simp [map_smul', ← dotProduct_mulVec, smul_mulVec]
 
+end
+
 variable {E : Type} [Field.{0} E] [NumberField E] {x : GL n (𝔸f E)} {y : GL n E} in
-omit [Nonempty n] Ψ in
+omit Ψ in
 /-- If `x⁻¹ y x` is congruent to `1` modulo the ideal `J` of `Ô E`, and `J` meets `𝓞 E` inside the
 ideal `I`, then the trace of `y - 1` is an algebraic integer `t` that lies in `I`. -/
 private lemma exists_eq_trace_sub_one_mem_of_mem_congruenceGL {I : Ideal (𝓞 E)} {J : Ideal (Ô E)}
@@ -704,7 +772,6 @@ private lemma exists_eq_trace_sub_one_mem_of_mem_congruenceGL {I : Ideal (𝓞 E
   obtain ⟨⟨a, ha_int⟩, ha_mem, ⟨⟩⟩ := h_mem
   exact ⟨⟨(y.val - 1).trace, algebraMap_mem_Ô.1 ha_int⟩, rfl, hJI ha_mem⟩
 
-omit [Nonempty n] in
 /-- If every complex eigenvalue `r` of `y` at the infinite place `v` has `r * star r = 1`, then the
 image of the trace of `y - 1` under `Φ v` has modulus at most `2 * card n`. -/
 private lemma norm_trace_sub_one_le_of_mul_star_eq_one (v : InfinitePlace E)
@@ -723,21 +790,6 @@ variable {E : Type} [Field.{0} E] [NumberField E] [IsCMField E] {x : GL n (𝔸f
   {β : Matrix n n E}
 
 omit Ψ in
-/-- An algebraic integer `t` of `E` whose images under all the embeddings `Φ v` have modulus at
-most `B` has norm at most `B ^ [E : ℚ]` in absolute value. -/
-private lemma abs_norm_le_pow_finrank_of_forall_norm_le {E : Type} [Field.{0} E] [CMType E]
-    {t : 𝓞 E} {B : ℝ} (h_le : ∀ v : InfinitePlace E, ‖Φ v (t : E)‖ ≤ B) :
-    |(Algebra.norm ℤ t : ℝ)| ≤ B ^ finrank ℚ E := by
-  -- `|N t| = ∏ v, ‖Φ v t‖ ^ 2`, and `[E : ℚ]` is twice the number of places `v`.
-  rw [← Rat.cast_intCast, Algebra.coe_norm_int, abs_norm_eq_prod_norm_sq]
-  calc ∏ v : InfinitePlace E, ‖Φ v (t : E)‖ ^ 2
-      ≤ ∏ _v : InfinitePlace E, B ^ 2 := by
-        gcongr with v
-        exact h_le v
-    _ = B ^ finrank ℚ E := by
-        simp [finrank_eq_two_mul_card_infinitePlace, pow_mul]
-
-omit [Nonempty n] Ψ in
 /-- Let `x⁻¹ y x` be congruent to `1` modulo the ideal `J` of `Ô E`, where `J` meets `𝓞 E` inside an
 ideal `I` of norm above `(2 * card n) ^ [E : ℚ]`. If the images of the trace of `y - 1` under all
 the embeddings `Φ v` have modulus at most `2 * card n`, then the trace of `y` is `card n`. -/
@@ -750,16 +802,16 @@ private lemma trace_eq_card_of_mem_congruenceGL {E : Type} [Field.{0} E] [CMType
     y.val.trace = card n := by
   obtain ⟨t, ht_eq, ht_mem⟩ : ∃ t : 𝓞 E, (t : E) = (y.val - 1).trace ∧ t ∈ I :=
     exists_eq_trace_sub_one_mem_of_mem_congruenceGL h_cong hJI
-  have h_norm_lt : |Algebra.norm ℤ t| < absNorm I := by
-    rify at h_large ⊢
-    rw [← ht_eq] at h_conj_le
-    exact (abs_norm_le_pow_finrank_of_forall_norm_le h_conj_le).trans_lt h_large
-  -- The norm of `t` is a multiple of `absNorm I` and smaller in absolute value, hence `0`.
-  have h_zero : t = 0 := Algebra.norm_eq_zero_iff.1
-    (Int.eq_zero_of_abs_lt_dvd (absNorm_dvd_norm_of_mem ht_mem) h_norm_lt)
+  -- A nonzero `t ∈ I` gives `absNorm I ≤ (2 * card n) ^ [E : ℚ]`, contradicting `h_large`.
+  have h_zero : t = 0 := by
+    by_contra ht
+    have hle := NumberField.RingOfIntegers.absNorm_le_pow_of_mem ht_mem ht fun σ ↦ by
+      simpa only [← ht_eq, PlaceEmbedding.norm_mk_eq] using h_conj_le (.mk σ)
+    rify at h_large
+    exact h_large.not_ge hle
   simpa [h_zero, sub_eq_zero] using ht_eq.symm
 
-omit [Nonempty n] Ψ in
+omit Ψ in
 /-- Let `β` be positive definite at the infinite place `w`. If `y` preserves `β` (`yᴴ β y = β`) and
 the trace of `y` is `card n`, then `y = 1`: the positive definite form `A ↦ tr (β⁻¹ Aᴴ β A)` at
 `w` takes the value `n - n - n + n = 0` at `A = y - 1`. -/
@@ -777,6 +829,7 @@ private lemma eq_one_of_conjTranspose_mul_mul_eq_of_trace_eq {E : Type} [Field.{
 
 end
 
+variable [Nonempty n] in
 /-- Let `(x, ℓ, β)` be a signed frame, let `y ∈ GL_n(E)` fix `ℓ` under `ratConj`, and let
 `(x⁻¹ y x)⁻¹` be a frame for the identity form (so `y` is an automorphism of the object given by
 `x`). If `x⁻¹ y x` is congruent to `1` modulo an ideal `J` of `Ô E`, and `J` meets `𝓞 E`
@@ -813,18 +866,16 @@ def IsNeat : Prop :=
   ∀ {x : GL n (𝔸f E)} {ℓ : Matrix n n ℂ} {y : GL n E}, IsSignedFrame x ℓ →
     x⁻¹ * toFinGL y * x ∈ levelGU n 𝔑 → ratConj y ℓ = ℓ → y = 1
 
-omit [Nonempty n] in
 lemma IsNeat.ne_zero (h_neat : IsNeat n 𝔑) : 𝔑 ≠ 0 :=
   h_neat.1
 
-omit [Nonempty n] in
 /-- On a neat level automorphisms are trivial: if `x` is a signed frame with `ℓ`, and `y ∈ GL_n(E)`
 has `x⁻¹ y x` in `levelGU n 𝔑` and fixes `ℓ` under `ratConj`, then `y = 1`. -/
-lemma IsNeat.eq_one_of_mem_levelGU (h_neat : IsNeat n 𝔑) {x : GL n (𝔸f E)}
-    {ℓ : Matrix n n ℂ} {y : GL n E} (hx : IsSignedFrame x ℓ)
+lemma IsNeat.eq_one_of_mem_levelGU (h_neat : IsNeat n 𝔑) (hx : IsSignedFrame x ℓ)
     (h_level : x⁻¹ * toFinGL y * x ∈ levelGU n 𝔑) (hℓ : ratConj y ℓ = ℓ) : y = 1 :=
   h_neat.2 hx h_level hℓ
 
+variable [Nonempty n] in
 /-- Let `E` have a base place (`CMBase`, so at least two infinite places) and let `n` be nonempty.
 For all but finitely many finite places `w` of `E`, every nonzero `𝔑 : 𝓞 E` that lies in `w` is a
 neat level (`IsNeat n 𝔑`). -/
@@ -851,7 +902,7 @@ lemma eventually_isNeat :
   exact hx.eq_one_of_congr_large_norm J (levelGU.isScalarFrame_inv_one h_level) h_cong hℓ hw_large
     hJI
 
-omit [Nonempty n] Ψ
+omit Ψ
 
 /-- Freeness for the definite space `stdSpace E n`: let `E` be a CM field with at least two infinite
 places, and let the `w i` be distinct finite places whose norms have product above
@@ -865,23 +916,11 @@ lemma eq_one_of_reduceAt_eq_one {E : Type} [Field.{0} E] [CMType E] {w : ι → 
     (hk : g⁻¹ * (stdSpace E n).embFin γ * g ∈ stdLevel E n)
     (h_red : ∀ i : ι, stdLevel.reduceAt (w i) ⟨g⁻¹ * (stdSpace E n).embFin γ * g, hk⟩ = 1) :
     γ = 1 := by
-  -- The number `tr (γ - 1) = tr (g⁻¹ γ g - 1)` lies in the product of the `w i`, and its conjugates
-  -- have modulus at most `2 * card n`. Comparing norms shows that it is `0`, and then
-  -- `tr (γ - 1)ᴴ (γ - 1) = 0`.
+  -- The trace `tr (γ - 1) = tr (g⁻¹ γ g - 1)` lies in the product of the `w i`; apply Tau Ceti's
+  -- unitary congruence lemma to conclude `γ = 1`.
   let y : GL n E := γ
-  have h_isom : y.valᴴ * (1 : Matrix n n E) * y.val = 1 := mem_unitaryGroupOf_iff.1 γ.property
-  have h_conj_le (v : InfinitePlace E) : ‖Φ v (y.val - 1).trace‖ ≤ 2 * card n := by
-    -- The image of `y` under `Φ v` is unitary, so its entries have modulus at most `1`.
-    have h_unitary : y.val.map (Φ v) ∈ unitaryGroup n ℂ := by
-      simpa [mem_unitaryGroup_iff', star_eq_conjTranspose,
-        ← conjTranspose_map (Φ v) (map_star_complex (Φ v))] using
-        congrArg (fun A : Matrix n n E ↦ A.map (Φ v)) h_isom
-    have h_entry (i : n) : ‖Φ v (y.val i i) - 1‖ ≤ 1 + 1 :=
-      norm_sub_le_of_le (entry_norm_bound_of_unitary h_unitary i i) norm_one.le
-    calc ‖Φ v (y.val - 1).trace‖
-      _ = ‖∑ i : n, (Φ v (y.val i i) - 1)‖ := by simp [Matrix.trace]
-      _ ≤ ∑ _i : n, (1 + 1 : ℝ) := norm_sum_le_of_le _ fun i _ ↦ h_entry i
-      _ = 2 * card n := by simp [two_mul]
+  have h_isom : y.valᴴ * y.val = 1 := by
+    simpa [star_eq_conjTranspose] using mem_unitaryGroupOf_iff.1 γ.property
   -- The kernel `J` of reduction at all the `w i` meets `𝓞 E` in the product of the `w i`.
   let J : Ideal (Ô E) := ⨅ i : ι, ker (reduceAt (w i))
   have h_cong : g.val⁻¹ * toFinGL y * g.val ∈
@@ -895,11 +934,9 @@ lemma eq_one_of_reduceAt_eq_one {E : Type} [Field.{0} E] [CMType E] {w : ι → 
     exact Submodule.mem_map_of_mem h_entry_mem
   have h_under : under (𝓞 E) J ≤ ∏ i : ι, (w i).asIdeal := by
     simp [J, IsConcreteLE.le_iff, mem_prod_finPlace_iff hw]
-  have h_trace : y.val.trace = card n :=
-    trace_eq_card_of_mem_congruenceGL h_cong h_under (by rwa [map_prod]) h_conj_le
-  obtain ⟨v⟩ : Nonempty (InfinitePlace E) := inferInstance
-  have h_pos : ((1 : Matrix n n E).map (Φ v)).PosDef := by simpa using PosDef.one
-  exact Subtype.ext (eq_one_of_conjTranspose_mul_mul_eq_of_trace_eq v h_pos h_isom h_trace)
+  obtain ⟨t, ht_eq, ht_mem⟩ := exists_eq_trace_sub_one_mem_of_mem_congruenceGL h_cong h_under
+  exact Subtype.ext (Units.ext (NumberField.IsCMField.eq_one_of_trace_sub_one_mem h_isom
+    (by rwa [map_prod]) ht_mem ht_eq))
 
 /-- Let `E` be a CM field with at least two infinite places. Let the `w i` be distinct finite places
 whose norms have product above `(2 * card n) ^ [E : ℚ]`. Let `K` be a subgroup of the finite adelic

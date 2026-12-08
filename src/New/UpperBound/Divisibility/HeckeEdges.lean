@@ -1,7 +1,11 @@
 module
 
+import Mathlib.Algebra.Order.Star.Int
+import Mathlib.Data.Rat.Cast.OfScientific
 public import New.UpperBound.Divisibility.MarkedPrimes
 public import New.UpperBound.ElementaryDivisors.ElementaryDivisorTheorem
+import Lib.GLn.SchurModule.SchurNorm
+import New.UpperBound.ElementaryDivisors.DefectCount
 
 /-!
 # Elementary divisor bound for the scaled Hecke operator via edges
@@ -115,10 +119,15 @@ def blockScaling (q : n ≃ Fin k) (p r : ℕ) [Fact p.Prime] : GL n E :=
 
 variable {p r : ℕ} [Fact p.Prime] {l : FinPlace E}
 
+/-- Matrix entry formula for `blockScaling E q p r`, used in
+`blockScaling_mem_basicDoubleCoset` and `conj_blockScaling_entries_mem_iff`. -/
 lemma coe_blockScaling (q : n ≃ Fin k) :
     (blockScaling E q p r).val = diagonal fun i : n ↦ if q i < r then (p : E) else 1 := by
   simp [blockScaling, apply_ite Units.val]
 
+/-- Shows `(blockScaling E q p r)⁻¹` is diagonal with `p⁻¹` where `q i < r` and `1` elsewhere,
+used in `conj_blockScaling_entries_mem_iff` and
+`conj_mem_localIntGL_of_transposeGL_mem_parahoric`. -/
 lemma coe_blockScaling_inv (q : n ≃ Fin k) :
     (blockScaling E q p r)⁻¹.val = diagonal fun i : n ↦ if q i < r then (p : E)⁻¹ else 1 := by
   simp [blockScaling, ← map_inv, apply_ite Units.val, apply_ite Inv.inv]
@@ -149,6 +158,36 @@ lemma mem_parahoric_twoBlock_iff {W : Type} [CommRing W] [IsLocalRing W] {β : G
   rw [h_blocks, and_imp, IsLocalRing.residue_eq_zero_iff]
 
 /-- Let `p` be a uniformizer at `l`, with valuation ring `W`, and let `d = diag(p, …, p, 1, …, 1)`
+have `r` entries `p`. For `x` in `GL_k(W)`, every entry of `d⁻¹ x d` lies in `W` if and only if
+`x` is parahoric for the blocks of sizes `r` and `k - r`. -/
+private lemma conj_blockScaling_entries_mem_iff (q : n ≃ Fin k) (hp : l.valuation E p = exp (-1))
+    (x : GL (Fin k) (valuationRingAt l)) :
+    (∀ i j : n, ((blockScaling E q p r)⁻¹ * latticeGL q l x * blockScaling E q p r) i j ∈
+        (valuationRingAt l).toSubring) ↔
+      x ∈ parahoric (valuationRingAt l) (twoBlock k r) := by
+  set d : GL n E := blockScaling E q p r
+  -- Conjugation divides one off-diagonal block by `p`, multiplies the other by `p` and fixes
+  -- the diagonal blocks.
+  rw [mem_parahoric_twoBlock_iff]
+  refine q.forall₂_congr q fun {i j} ↦ ?_
+  have h_entry : l.valuation E ((d⁻¹ * latticeGL q l x * d) i j) =
+      (if q i < r then exp 1 else 1) * l.valuation E (x (q i) (q j)) *
+        if q j < r then exp (-1) else 1 := by
+    -- `-coe_units_inv`: the inverse stays that of a unit, so that `coe_blockScaling_inv` applies
+    simp [d, -coe_units_inv, coe_blockScaling, coe_blockScaling_inv, latticeGL_apply, hp,
+      apply_ite (l.valuation E)]
+  change l.valuation E _ ≤ 1 ↔ _
+  rw [h_entry, Valuation.mem_maximalIdeal_iff]
+  have h_int : l.valuation E (x (q i) (q j)) ≤ 1 := (x (q i) (q j)).property
+  split_ifs with hi hj hj
+  · simpa [mul_right_comm, ← exp_add, hj.not_ge] using h_int
+  · -- the block that is divided by `p`
+    rw [mul_one, ← le_inv_mul_iff₀ exp_pos, ← WithZero.exp_neg, ← lt_mul_exp_iff_le (by simp)]
+    simp [hi, not_lt.1 hj, ← exp_add]
+  · simpa [hi] using mul_le_one' h_int (exp_le_exp.2 (by norm_num : (-1 : ℤ) ≤ 0))
+  · simpa [hi] using h_int
+
+/-- Let `p` be a uniformizer at `l`, with valuation ring `W`, and let `d = diag(p, …, p, 1, …, 1)`
 have `r` entries `p`. For `β` in `GL_k(W)`, the conjugate `d⁻¹ β d` is integral at `l`, together
 with its inverse, exactly if `β` is parahoric for the blocks of sizes `r` and `k - r`, that is, if
 its entries at `(i, j)` with `i < r ≤ j` lie in the maximal ideal of `W`. -/
@@ -157,31 +196,10 @@ lemma conj_blockScaling_mem_localIntGL_iff (q : n ≃ Fin k) (hp : l.valuation E
     localGL l ((blockScaling E q p r)⁻¹ * latticeGL q l β * blockScaling E q p r) ∈ localIntGL n l ↔
       β ∈ parahoric (valuationRingAt l) (twoBlock k r) := by
   set d : GL n E := blockScaling E q p r
-  have h_entries (x : GL (Fin k) (valuationRingAt l)) :
-      (∀ i j : n, (d⁻¹ * latticeGL q l x * d) i j ∈ (valuationRingAt l).toSubring) ↔
-        x ∈ parahoric (valuationRingAt l) (twoBlock k r) := by
-    -- Conjugation divides one off-diagonal block by `p`, multiplies the other by `p` and fixes
-    -- the diagonal blocks.
-    rw [mem_parahoric_twoBlock_iff]
-    refine q.forall₂_congr q fun {i j} ↦ ?_
-    have h_entry : l.valuation E ((d⁻¹ * latticeGL q l x * d) i j) =
-        (if q i < r then exp 1 else 1) * l.valuation E (x (q i) (q j)) *
-          if q j < r then exp (-1) else 1 := by
-      -- `-coe_units_inv`: the inverse stays that of a unit, so that `coe_blockScaling_inv` applies
-      simp [d, -coe_units_inv, coe_blockScaling, coe_blockScaling_inv, latticeGL_apply, hp,
-        apply_ite (l.valuation E)]
-    change l.valuation E _ ≤ 1 ↔ _
-    rw [h_entry, Valuation.mem_maximalIdeal_iff]
-    have h_int : l.valuation E (x (q i) (q j)) ≤ 1 := (x (q i) (q j)).property
-    split_ifs with hi hj hj
-    · simpa [mul_right_comm, ← exp_add, hj.not_ge] using h_int
-    · -- the block that is divided by `p`
-      rw [mul_one, ← le_inv_mul_iff₀ exp_pos, ← WithZero.exp_neg, ← lt_mul_exp_iff_le (by simp)]
-      simp [hi, not_lt.1 hj, ← exp_add]
-    · simpa [hi] using mul_le_one' h_int (exp_le_exp.2 (by norm_num : (-1 : ℤ) ≤ 0))
-    · simpa [hi] using h_int
   have h_inv : (d⁻¹ * latticeGL q l β * d)⁻¹ = d⁻¹ * latticeGL q l β⁻¹ * d := by simp [mul_assoc]
-  rw [localGL_mem_localIntGL_iff, mem_intGL, h_inv, h_entries, h_entries, inv_mem_iff, and_self]
+  rw [localGL_mem_localIntGL_iff, mem_intGL, h_inv,
+    conj_blockScaling_entries_mem_iff q hp, conj_blockScaling_entries_mem_iff q hp, inv_mem_iff,
+    and_self]
 
 /-- Let `p` be a uniformizer at `l` and let `d = diag(p, …, p, 1, …, 1)` have `r` entries `p`. If
 `gᵀ g'ᵀ⁻¹` is parahoric for the blocks of sizes `r` and `k - r`, then `d g⁻¹ g' d⁻¹` is integral
@@ -396,27 +414,25 @@ lemma localGL_rationalPart_mem_localIntGL (e : ClassEdges K l k r) {v : FinPlace
   exact mul_mem (mul_mem (C.rep_mem_integralAbove x v hpv)
     (inv_mem (atPlace_mem_localIntGL_of_isLevel _ v))) (inv_mem (C.rep_mem_integralAbove _ v hpv))
 
-/-- Let `p` be a uniformizer at the split place `l`, let the level `K` be maximal at `l`, and let
-the rational points act freely on the cosets of `K`. An edge is a pair `(x, b)` of a class `x` at
-level `K`, its terminus, and a coset `b` of the parahoric subgroup. Its origin is the representative
-of `x` moved at `l` to `β d`, with `β = b.out` and `d = diag(p, …, p, 1, …, 1)`. The data
-`C : HeckeEdges k p r K hl` give the class `C.origin e` of the origin and the matrix
-`g = C.originBasisChange e` in `GL_k` over the valuation ring of `l` for which the rational point
-moving the representative of that class to the origin is `β d g⁻¹`. Then an edge `e` is determined
-by `C.origin e` and by the parahoric coset of the transpose of `g`. -/
-lemma eq_of_origin_eq_of_mem_parahoric (hp : l.valuation E p = exp (-1)) (hK : maxCompactAt n l ≤ K)
-    (h_free : ∀ g : Gf E n, classAut stdRatPoints K g = ⊥) (e e' : ClassEdges K l k r)
-    (h_origin : C.origin e = C.origin e')
+/-- For two edges `(x, b)` and `(x', b')` with the same origin whose basis-change transposes lie in
+the same parahoric coset, the rational quotient
+`η = C.rationalPart (x, b) * (C.rationalPart (x', b'))⁻¹` factors as
+`latticeGL q l b.out * (d * g * d⁻¹) * latticeGL q l b'.out⁻¹` and moves `C.rep x'` to `C.rep x`
+modulo `K`. -/
+private lemma rationalPart_quotient_mem_level (hp : l.valuation E p = exp (-1))
+    (hK : maxCompactAt n l ≤ K) (x x' : StdClasses K)
+    (b b' : GL (Fin k) (valuationRingAt l) ⧸ parahoric (valuationRingAt l) (twoBlock k r))
+    (h_origin : C.origin (x, b) = C.origin (x', b'))
     (h_basisChange :
-      transposeGL (C.originBasisChange e) * (transposeGL (C.originBasisChange e'))⁻¹ ∈
-        parahoric (valuationRingAt l) (twoBlock k r)) : e = e' := by
-  -- The quotient `η` of the two rational parts takes the representative of one terminus to that of
-  -- the other modulo `K`. So the termini agree and `η = 1` by freeness; then the cosets agree.
-  obtain ⟨⟨x, b⟩, ⟨x', b'⟩⟩ := e, e'
-  let q : n ≃ Fin k := C.numbering
-  let d : GL n E := blockScaling E q p r
-  let g : GL n E := latticeGL q l ((C.originBasisChange (x, b))⁻¹ * C.originBasisChange (x', b'))
-  let η : U (stdSpace E n).J := C.rationalPart (x, b) * (C.rationalPart (x', b'))⁻¹
+      transposeGL (C.originBasisChange (x, b)) * (transposeGL (C.originBasisChange (x', b')))⁻¹ ∈
+        parahoric (valuationRingAt l) (twoBlock k r)) :
+    let q : n ≃ Fin k := C.numbering
+    let d : GL n E := blockScaling E q p r
+    let g : GL n E := latticeGL q l ((C.originBasisChange (x, b))⁻¹ * C.originBasisChange (x', b'))
+    let η : U (stdSpace E n).J := C.rationalPart (x, b) * (C.rationalPart (x', b'))⁻¹
+    η.val = latticeGL q l b.out * (d * g * d⁻¹) * latticeGL q l b'.out⁻¹ ∧
+      (C.rep x)⁻¹ * (stdSpace E n).embFin η * C.rep x' ∈ K := by
+  intro q d g η
   let u : K := (C.levelPart (x', b'))⁻¹ * C.levelPart (x, b)
   have hη : η.val = latticeGL q l b.out * (d * g * d⁻¹) * latticeGL q l b'.out⁻¹ := by
     simp [η, d, g, q, C.rationalPart_eq, mul_assoc]
@@ -437,8 +453,29 @@ lemma eq_of_origin_eq_of_mem_parahoric (hp : l.valuation E p = exp (-1)) (hK : m
     have h_rep (z : StdClasses K) := C.rep_mem_integralAbove z l (natCast_mem_of_valuation_eq hp)
     simpa [y, atPlace_embFin] using mul_mem (mul_mem (mul_mem (inv_mem (h_rep x)) hη_l) (h_rep x'))
       (atPlace_mem_localIntGL_of_isLevel u l)
-  have h_level : y ∈ K := (mul_mem_cancel_right u.property).1
-    (hK ⟨(mem_stdLevel_iff_of_supportedOn h_support).2 (by simpa using h_int), h_support⟩)
+  exact ⟨hη, (mul_mem_cancel_right u.property).1
+    (hK ⟨(mem_stdLevel_iff_of_supportedOn h_support).2 (by simpa using h_int), h_support⟩)⟩
+
+/-- Let `p` be a uniformizer at the split place `l`, let the level `K` be maximal at `l`, and let
+the rational points act freely on the cosets of `K`. An edge is a pair `(x, b)` of a class `x` at
+level `K`, its terminus, and a coset `b` of the parahoric subgroup. Its origin is the representative
+of `x` moved at `l` to `β d`, with `β = b.out` and `d = diag(p, …, p, 1, …, 1)`. The data
+`C : HeckeEdges k p r K hl` give the class `C.origin e` of the origin and the matrix
+`g = C.originBasisChange e` in `GL_k` over the valuation ring of `l` for which the rational point
+moving the representative of that class to the origin is `β d g⁻¹`. Then an edge `e` is determined
+by `C.origin e` and by the parahoric coset of the transpose of `g`. -/
+lemma eq_of_origin_eq_of_mem_parahoric (hp : l.valuation E p = exp (-1)) (hK : maxCompactAt n l ≤ K)
+    (h_free : ∀ g : Gf E n, classAut stdRatPoints K g = ⊥) (e e' : ClassEdges K l k r)
+    (h_origin : C.origin e = C.origin e')
+    (h_basisChange :
+      transposeGL (C.originBasisChange e) * (transposeGL (C.originBasisChange e'))⁻¹ ∈
+        parahoric (valuationRingAt l) (twoBlock k r)) : e = e' := by
+  -- The quotient `η` of the two rational parts takes the representative of one terminus to that of
+  -- the other modulo `K`. So the termini agree and `η = 1` by freeness; then the cosets agree.
+  obtain ⟨⟨x, b⟩, ⟨x', b'⟩⟩ := e, e'
+  have h_mem := C.rationalPart_quotient_mem_level hp hK x x' b b' h_origin h_basisChange
+  extract_lets q d g η at h_mem
+  obtain ⟨hη, h_level⟩ := h_mem
   have h_stabilizer (γ : U (stdSpace E n).J)
       (hγ : (C.rep x')⁻¹ * (stdSpace E n).embFin γ * C.rep x' ∈ K) : γ = 1 :=
     (map_eq_one_iff _ Fact.out).1 ((h_free (C.rep x')).le ⟨⟨γ, rfl⟩, hγ⟩)
@@ -580,7 +617,8 @@ lemma kroneckerPi_symPowMatrix_eq_letterRep [NeZero N] (T : FrobeniusCycle N (va
       (T.letterRep a g * T.depthPower k a r * T.letterRep a β).map O.subtype := by
   -- Symmetric powers and tensor products are multiplicative.
   simp only [smul_transpose_map_eq_letterMatrix T hTp q _ _ (hι _) hγ, symPowMatrix_map,
-    kroneckerPi_map, letterRep_apply, depthPower, diagonal_pow_depth, ← kroneckerPi_mul, ← map_mul]
+    ← map_kroneckerPi, letterRep_apply, depthPower, diagonal_pow_depth,
+    ← kroneckerPi_mul, ← map_mul]
 
 end Variables
 
@@ -603,7 +641,7 @@ lemma exists_schur_eq_symPowMatrix {P : Parameters} {D : Data P} (q : D.X 0 ≃ 
     -- by the definition of the weight `D.columnCount`, given the value `hb` of `b`
     grind only [columnCount]
   exact exists_equiv_schur_one_row_eq_symPowMatrix q.symm
-    (D.nat_le_of_hasLogBound.trans_eq h_card.symm) h_row
+    ((D.nat_le_of_hasLogBound (by scale_grind D)).trans_eq h_card.symm) h_row
 
 /-- Let `q` number the `D.k` coordinates `D.X 0`, and let `t` number a set `Q` of a-places among the
 infinite places `D.Φ` of `D.E`. At an a-place the weight `D.columnCount` is one row of length
@@ -645,7 +683,43 @@ lemma exists_weylIndex_equiv {P : Parameters} {D : Data P} {N : ℕ} [NeZero N] 
   rw [schur_apply_eq_prod .refl, schur_apply_eq_prod .refl,
     ← Fintype.prod_subtype_mul_prod_subtype Q, ← t.prod_comp, ← mul_assoc, ← prod_pow,
     ← prod_mul_distrib, mul_comm]
-  simp only [hψ, kroneckerPi, of_apply, hJ_fst, hJ_snd]
+  simp only [hψ, kroneckerPi_apply, hJ_fst, hJ_snd]
+
+/-- Let `S` be a set of infinite places of `E = D.E`. A place `τ` has a chosen complex embedding
+`Φ τ`, and with `ιₚ : ℂ → ℂ_p` it induces a prime `inducedPlace τ` above `p`. Let `γ` be an
+invertible matrix over `E` that lies in `GL(O_v)` for the conjugate `v` of each prime induced by an
+a-place (`D.aPlaces`) in `S`. Then at each infinite place `τ` in `S`, the Schur matrix of `γ`
+embedded by `Φ τ ∘ conj`, for the weight `D.columnCount τ`, is the Schur matrix of an invertible
+matrix over `embValRing`, mapped into `ℂ`. -/
+private lemma exists_schur_eq_map_at {P : Parameters} {D : Data P} {p : ℕ} [Fact p.Prime]
+    [PadicPlace p] {S : D.Φ → Prop} {γ : GL (D.X 0) D.E}
+    (hγ : ∀ τ ∈ D.aPlaces, S τ →
+      localGL (star (inducedPlace τ)) γ ∈ localIntGL (D.X 0) (star (inducedPlace τ)))
+    (τ : Subtype S) :
+    ∃ m : GL (D.X 0) embValRing,
+      schur (fun _ : Unit ↦ D.columnCount τ) (fun _ ↦ γ.val.map ((Φ τ.val).comp conj)) =
+        schur (fun _ : Unit ↦ D.columnCount τ) fun _ ↦ m.val.map embValRing.subtype := by
+  by_cases hτ : τ.val ∈ D.aPlaces
+  · -- The embedding `Φ τ ∘ conj` maps the valuation ring of its prime `v` into `embValRing`.
+    let v : FinPlace D.E := placeOfEmb (weightEmbedding ιₚ τ.val)
+    have h_star : star (inducedPlace τ.val) = v := (placeOfEmb_comp_star _).symm
+    obtain ⟨m, hm⟩ : γ ∈ intGL (D.X 0) (valuationRingAt v).toSubring := by
+      rw [← localGL_mem_localIntGL_iff, ← h_star]
+      exact hγ τ hτ τ.property
+    let ι : valuationRingAt v →+* embValRing :=
+      ((Φ τ.val).comp conj).restrict _ _ fun _ ↦ (isEquiv_placeOfEmb _).le_one_iff_le_one.2
+    refine ⟨GeneralLinearGroup.map ι m, ?_⟩
+    rw [← hm]
+    rfl
+  · -- In degree `0` the Schur matrix does not depend on its argument: take the scalar `0`.
+    let q : D.X 0 ≃ Fin D.k := Fintype.equivFinOfCardEq (by simp [D.card_X 0, Data.n])
+    obtain ⟨ψ, hψ⟩ := exists_schur_eq_symPowMatrix q (ite_eq_right hτ)
+    have h_const (z : Matrix (D.X 0) (D.X 0) ℂ)
+      (i j : WeylIndex (D.X 0) fun _ : Unit ↦ D.columnCount τ) :
+        schur (fun _ : Unit ↦ D.columnCount τ) (fun _ ↦ z) i j = symPowMatrix 0 0 (ψ j)
+          (ψ i) := by
+      simpa using hψ 0 z i j
+    exact ⟨1, Matrix.ext fun i j ↦ (h_const _ i j).trans (h_const _ i j).symm⟩
 
 /-- Let `S` be a set of infinite places of `E = D.E`. A place `τ` has a chosen complex embedding
 `Φ τ`, and with `ιₚ : ℂ → ℂ_p` it induces a prime `inducedPlace τ` above `p`. Let `γ` be an
@@ -663,28 +737,8 @@ lemma exists_schur_eq_map {P : Parameters} {D : Data P} {p : ℕ} [Fact p.Prime]
         m.val.map embValRing.subtype := by
   have h_place (τ : Subtype S) : ∃ m : GL (D.X 0) embValRing,
       schur (fun _ : Unit ↦ D.columnCount τ) (fun _ ↦ γ.val.map ((Φ τ.val).comp conj)) =
-        schur (fun _ : Unit ↦ D.columnCount τ) fun _ ↦ m.val.map embValRing.subtype := by
-    by_cases hτ : τ.val ∈ D.aPlaces
-    · -- The embedding `Φ τ ∘ conj` maps the valuation ring of its prime `v` into `embValRing`.
-      let v : FinPlace D.E := placeOfEmb (weightEmbedding ιₚ τ.val)
-      have h_star : star (inducedPlace τ.val) = v := (placeOfEmb_comp_star _).symm
-      obtain ⟨m, hm⟩ : γ ∈ intGL (D.X 0) (valuationRingAt v).toSubring := by
-        rw [← localGL_mem_localIntGL_iff, ← h_star]
-        exact hγ τ hτ τ.property
-      let ι : valuationRingAt v →+* embValRing :=
-        ((Φ τ.val).comp conj).restrict _ _ fun _ ↦ (isEquiv_placeOfEmb _).le_one_iff_le_one.2
-      refine ⟨GeneralLinearGroup.map ι m, ?_⟩
-      rw [← hm]
-      rfl
-    · -- In degree `0` the Schur matrix does not depend on its argument: take the scalar `0`.
-      have q : D.X 0 ≃ Fin D.k := Fintype.equivFinOfCardEq (by simp [D.card_X 0, Data.n])
-      obtain ⟨ψ, hψ⟩ := exists_schur_eq_symPowMatrix q (ite_eq_right hτ)
-      have h_const (z : Matrix (D.X 0) (D.X 0) ℂ)
-        (i j : WeylIndex (D.X 0) fun _ : Unit ↦ D.columnCount τ) :
-          schur (fun _ : Unit ↦ D.columnCount τ) (fun _ ↦ z) i j = symPowMatrix 0 0 (ψ j)
-            (ψ i) := by
-        simpa using hψ 0 z i j
-      exact ⟨1, Matrix.ext fun i j ↦ (h_const _ i j).trans (h_const _ i j).symm⟩
+        schur (fun _ : Unit ↦ D.columnCount τ) fun _ ↦ m.val.map embValRing.subtype :=
+    exists_schur_eq_map_at hγ τ
   choose m hm using h_place
   obtain ⟨M, hM⟩ : IsUnit (schur (fun τ : Subtype S ↦ D.columnCount τ) fun τ ↦ (m τ).val) := by
     simpa [weylRep] using (Group.isUnit m).map (weylRep (fun τ : Subtype S ↦ D.columnCount τ) 0)
@@ -706,20 +760,21 @@ lemma weightRep_column_apply (γ : U (stdSpace D.E (D.X 0)).J)
       schur D.columnCount (fun τ : D.Φ ↦ (γ : GL (D.X 0) D.E).val.map ((Φ τ).comp conj)) *ᵥ v := by
   simp [stdSpace_weightRep_apply, weylRep, lastEntry]
 
+variable {ρ : StdClasses (D.levelX 0) → Gf D.E (D.X 0)}
+  (hρ : ∀ x : StdClasses (D.levelX 0), DoubleCoset.mk stdRatPoints (D.levelX 0) (ρ x) = x)
+
+include hρ
+
 /-- The source form with given values in `embValRing`, the `p`-integral complex numbers, at the
 representatives `ρ x` of the classes. -/
-def sourceFormOfValues {ρ : StdClasses (D.levelX 0) → Gf D.E (D.X 0)}
-    (hρ : ∀ x : StdClasses (D.levelX 0),
-      DoubleCoset.mk stdRatPoints (D.levelX 0) (ρ x) = x) :
+def sourceFormOfValues :
     (StdClasses (D.levelX 0) → WeylIndex (D.X 0) D.columnCount → embValRing) →ₗ[embValRing]
       D.SourceForm :=
   (freeLevelEquiv _ _ 1 D.classAut_levelX_zero_eq_bot hρ).symm.toLinearMap.restrictScalars _ ∘ₗ
     ((Algebra.linearMap embValRing ℂ).compLeft _).compLeft _
 
 /-- The source form with values `F` takes the value `F x` at the representative of the class `x`. -/
-lemma sourceFormOfValues_apply_rep {ρ : StdClasses (D.levelX 0) → Gf D.E (D.X 0)}
-    (hρ : ∀ x : StdClasses (D.levelX 0),
-      DoubleCoset.mk stdRatPoints (D.levelX 0) (ρ x) = x)
+lemma sourceFormOfValues_apply_rep
     (F : StdClasses (D.levelX 0) → WeylIndex (D.X 0) D.columnCount → embValRing)
     (x : StdClasses (D.levelX 0)) :
     (sourceFormOfValues hρ F).val.val (ρ x) = fun i : WeylIndex (D.X 0) D.columnCount ↦
@@ -730,33 +785,127 @@ lemma sourceFormOfValues_apply_rep {ρ : StdClasses (D.levelX 0) → Gf D.E (D.X
 level. The map `sourceFormOfValues hρ` sends a family of vectors over `embValRing` to the source
 form with these values at the `ρ x`. If every `ρ x` is integral at the primes above `p`, then its
 range is the module of integral source forms. -/
-lemma range_sourceFormOfValues {ρ : StdClasses (D.levelX 0) → Gf D.E (D.X 0)}
-    (hρ : ∀ x : StdClasses (D.levelX 0),
-      DoubleCoset.mk stdRatPoints (D.levelX 0) (ρ x) = x)
+lemma range_sourceFormOfValues
     (hρ_int : ∀ x : StdClasses (D.levelX 0), ρ x ∈ integralAbove (D.X 0) p) :
     (sourceFormOfValues hρ).range = D.integralSourceForms := by
   have h_mem (φ : D.SourceForm) : φ ∈ D.integralSourceForms ↔
       ∀ g : Gf D.E (D.X 0), weylGauge D.columnCount (D.lastEntry 0) g (φ.val.val g) ≤ 1 := by
     change φ.val ∈ D.SourceForm ∧ GaugeLe 1 1 φ.val ↔ _
     simp [GaugeLe]
+  have h_rep (φ : D.SourceForm) : φ ∈ D.integralSourceForms ↔
+      ∀ x i, ‖ιₚ (φ.val.val (ρ x) i)‖ ≤ 1 :=
+    (h_mem φ).trans
+      (weylGauge_le_one_iff_forall_rep (fun k ↦ by simp) hρ hρ_int φ)
   refine le_antisymm ?_ fun φ hφ ↦ ?_
-  · -- The gauge of a source form at `η * ρ x * u` equals its gauge at `ρ x`.
-    rintro _ ⟨F, rfl⟩
-    refine (h_mem _).2 fun g ↦ ?_
-    obtain ⟨x, η, u, rfl⟩ := exists_eq_map_mul_rep_mul _ _ hρ g
-    rw [levelSpace_smoothFormRep_apply (sourceFormOfValues hρ F).property, MonoidHom.one_apply,
-      one_smul,
-      weylGauge_mul_of_mem_integralAbove _ (stdLevel_le_localLevel (IsLevel.le u.property)),
-        weylGauge_embFin,
-      weylGauge_le_one_iff _ (hρ_int x), sourceFormOfValues_apply_rep]
-    exact fun i ↦ (F x i).property
+  · rintro _ ⟨F, rfl⟩
+    exact (h_rep _).2 fun x i ↦ by
+      rw [sourceFormOfValues_apply_rep]
+      exact (F x i).property
   · let F (x : StdClasses (D.levelX 0)) (i : WeylIndex (D.X 0) D.columnCount) : embValRing :=
-      ⟨φ.val.val (ρ x) i, (weylGauge_le_one_iff _ (hρ_int x)).1 ((h_mem φ).1 hφ (ρ x)) i⟩
+      ⟨φ.val.val (ρ x) i, (h_rep φ).1 hφ x i⟩
     exact ⟨F, levelSpace_ext_doubleCosets hρ (sourceFormOfValues_apply_rep hρ F)⟩
 
 end Columns
 
 /-! ### The bound for the scaled Hecke operator -/
+
+/-- Given Hecke edges `C` at `l` and a Frobenius cycle `T` matching the a-places `Q` above `l` and
+`star l`, there exist a splitting `J` of the weight space and `EdgeCoordinates` `𝓔` on the classes
+with the same origins as `C` whose per-edge matrix coefficients match `p ^ heckeScalingExponent l`
+times the Schur matrices of the rational parts of `C`. -/
+private lemma exists_edgeCoordinates {P : Parameters} {p : ℕ} {D : Data P} [Fact p.Prime]
+    [PadicPlace p] {l : FinPlace D.E} {hl : l.IsSplit} {N r : ℕ} {Q : D.Φ → Prop} [NeZero N]
+    [DecidablePred Q] (T : FrobeniusCycle N (valuationRingAt l) embValRing) (hTp : T.p = p)
+    (t : ZMod N ≃ Subtype Q)
+    (hQ : ∀ σ : D.Φ, Q σ ↔ σ ∈ D.aPlaces ∧ (inducedPlace σ = l ∨ inducedPlace σ = star l))
+    (hι : ∀ (i : ZMod N) (x : valuationRingAt l),
+      T.embedding i x = (if T.isEven i then Φ (t i).val else (Φ (t i)).comp conj) x)
+    (h_exponent : heckeScalingExponent l = D.a * #{i : ZMod N | T.isEven i})
+    (C : HeckeEdges D.k p r (D.levelX 0) hl) (hp_val : l.valuation D.E p = exp (-1))
+    (hK : maxCompactAt (D.X 0) l ≤ D.levelX 0) :
+    ∃ (J : WeylIndex (D.X 0) D.columnCount ≃
+        Exponents N D.k D.a × WeylIndex (D.X 0) fun τ : {τ : D.Φ // ¬Q τ} ↦ D.columnCount τ)
+      (𝓔 : EdgeCoordinates (valuationRingAt l) embValRing D.k r (StdClasses (D.levelX 0))
+        (WeylIndex (D.X 0) fun τ : {τ : D.Φ // ¬Q τ} ↦ D.columnCount τ)),
+      C.origin = 𝓔.origin ∧
+      ∀ (x : StdClasses (D.levelX 0)) (b : ParahoricCosets (valuationRingAt l) D.k r)
+        (i j : WeylIndex (D.X 0) D.columnCount),
+        (p : ℂ) ^ heckeScalingExponent l *
+            schur D.columnCount (fun τ ↦ (C.rationalPart (x, b)).val.val.map ((Φ τ).comp conj))
+              i j =
+          𝓔.transition (x, b) (J i).2 (J j).2 *
+            (T.letterRep D.a (𝓔.originBasisChange (x, b)) * T.depthPower D.k D.a r *
+              T.letterRep D.a (𝓔.terminusBasisChange b)) (J j).1 (J i).1 := by
+  have h_aPlace (i : ZMod N) : (t i).val ∈ D.aPlaces := ((hQ (t i)).1 (t i).property).1
+  let H : Type := WeylIndex (D.X 0) fun τ : {τ : D.Φ // ¬Q τ} ↦ D.columnCount τ
+  obtain ⟨J, hJ⟩ := exists_weylIndex_equiv C.numbering t h_aPlace
+  -- The integral matrices `m e` by which the rational parts of the edges act outside `Q`.
+  have h_off (e : ClassEdges (D.levelX 0) l D.k r) :
+      ∃ m : GL H embValRing,
+        schur (fun τ : {τ : D.Φ // ¬Q τ} ↦ D.columnCount τ)
+          (fun τ ↦ (C.rationalPart e).val.val.map ((Φ τ.val).comp conj)) =
+            m.val.map embValRing.subtype := by
+    refine exists_schur_eq_map fun τ hτ hτQ ↦ ?_
+    obtain ⟨_, h_ne_star⟩ : inducedPlace τ ≠ l ∧ inducedPlace τ ≠ star l := by
+      simpa [hQ, hτ] using hτQ
+    exact C.localGL_rationalPart_mem_localIntGL e (by simpa using D.p_mem_inducedPlace τ)
+      (star_involutive.eq_iff.not.2 h_ne_star) (by rwa [star_star])
+  choose m hm using h_off
+  let 𝓔 : EdgeCoordinates (valuationRingAt l) embValRing D.k r (StdClasses (D.levelX 0)) H :=
+    { origin := C.origin
+      originBasisChange := C.originBasisChange
+      terminusBasisChange b := b.out⁻¹
+      transition := m
+      mk_terminusBasisChange_inv b := by rw [inv_inv, QuotientGroup.out_eq']
+      eq_of_origin_eq := C.eq_of_origin_eq_of_mem_parahoric hp_val hK
+        D.classAut_levelX_zero_eq_bot }
+  refine ⟨J, 𝓔, rfl, fun x b i j ↦ ?_⟩
+  rw [h_exponent, pow_mul', ← prod_const, prod_filter, hJ, hm,
+    kroneckerPi_symPowMatrix_eq_letterRep T hTp C.numbering D.a (fun i : ZMod N ↦ Φ (t i).val) hι
+      (C.rationalPart_inv x b)]
+  -- it remains to unfold the fields of `𝓔`
+  rfl
+
+/-- If the scaled Schur matrix of each Hecke edge agrees with the matrix coefficient of `𝓔` under
+the weight-space splitting `J`, then `sourceFormOfValues C.mk_rep` intertwines the edge Hecke
+operator of `𝓔` with the scaled Hecke operator at `l`. -/
+private lemma scaledHeckeOperator_comp_sourceFormOfValues {P : Parameters} {p : ℕ} {D : Data P}
+    [Fact p.Prime] [PadicPlace p] {Λ : Finset (FinPlace D.E)} {l : FinPlace D.E} {N : ℕ}
+    {H : Type} [NeZero N] [Fintype H] [DecidableEq H]
+    [Fintype (ParahoricCosets (valuationRingAt l) D.k (D.ceilLogLifts p))]
+    (hΛ : D.IsMarked Λ) (hlΛ : l ∈ Λ) (T : FrobeniusCycle N (valuationRingAt l) embValRing)
+    (hr : D.ceilLogLifts p < D.k)
+    (C : HeckeEdges D.k p (D.ceilLogLifts p) (D.levelX 0) (hΛ.isSplit hlΛ))
+    (J : WeylIndex (D.X 0) D.columnCount ≃ Exponents N D.k D.a × H)
+    (𝓔 : EdgeCoordinates (valuationRingAt l) embValRing D.k (D.ceilLogLifts p)
+      (StdClasses (D.levelX 0)) H)
+    (h_origin : C.origin = 𝓔.origin)
+    (h_edge : ∀ (x : StdClasses (D.levelX 0))
+        (b : ParahoricCosets (valuationRingAt l) D.k (D.ceilLogLifts p))
+        (i j : WeylIndex (D.X 0) D.columnCount),
+      (p : ℂ) ^ heckeScalingExponent l *
+          schur D.columnCount (fun τ ↦ (C.rationalPart (x, b)).val.val.map ((Φ τ).comp conj))
+            i j =
+        𝓔.transition (x, b) (J i).2 (J j).2 *
+          (T.letterRep D.a (𝓔.originBasisChange (x, b)) *
+            T.depthPower D.k D.a (D.ceilLogLifts p) *
+            T.letterRep D.a (𝓔.terminusBasisChange b)) (J j).1 (J i).1) :
+    hΛ.scaledHeckeOperator ⟨l, hlΛ⟩ ∘ₗ sourceFormOfValues C.mk_rep =
+      sourceFormOfValues C.mk_rep ∘ₗ T.edgeHeckeOperator D.a J 𝓔 := by
+  -- At the representative of `x` both operators are sums over the edges into `x`.
+  refine LinearMap.ext fun F ↦ levelSpace_ext_doubleCosets C.mk_rep fun x ↦ ?_
+  change (p : ℂ) ^ heckeScalingExponent l •
+      (heckeSplit (algFormRep D.columnCount (D.lastEntry 0)) (hΛ.isSplit hlΛ) (D.ceilLogLifts p)
+        (sourceFormOfValues C.mk_rep F).val).val (C.rep x) =
+    (sourceFormOfValues C.mk_rep (T.edgeHeckeOperator D.a J 𝓔 F)).val.val (C.rep x)
+  rw [C.heckeSplit_apply_rep (hΛ.valuation_natCast_eq_exp_neg_one hlΛ) hr
+      (hΛ.maxCompactAt_le_levelX hlΛ) (sourceFormOfValues C.mk_rep F).property,
+    sourceFormOfValues_apply_rep, edgeHeckeOperator_apply]
+  -- In each coordinate, `h_edge` identifies the two matrix coefficients of every edge.
+  ext i
+  push_cast
+  simp only [sourceFormOfValues_apply_rep, weightRep_column_apply, Pi.smul_apply, smul_eq_mul,
+    Finset.sum_apply, mulVec, dotProduct, mul_sum, ← mul_assoc, h_edge, h_origin]
 
 /-- Let `Λ` be a marked set of primes above `p` and `l ∈ Λ`. Let `T` be a Frobenius cycle on the
 valuation ring `W` of `l`: ring maps `T.embedding i` to `embValRing` for `i` modulo `N`, alternately
@@ -793,72 +942,20 @@ lemma isOntoUpToColength_scaledHeckeOperator_of_frobeniusCycle {P : Parameters} 
   set r : ℕ := D.ceilLogLifts p
   have hr : r < D.k := by linarith [h_size.block_pos, h_size.two_mul_block_le]
   have hl : l.IsSplit := hΛ.isSplit hlΛ
-  have hp_val : l.valuation D.E p = exp (-1) := hΛ.valuation_natCast_eq_exp_neg_one hlΛ
-  have hK : maxCompactAt (D.X 0) l ≤ D.levelX 0 := hΛ.maxCompactAt_le_levelX hlΛ
   have := T.finite_residueField
-  have : Fintype (ParahoricCosets (valuationRingAt l) D.k r) := .ofFinite _
-  -- The edges, the splitting `J` of the weight space, and the integral matrices `m e` by which the
-  -- rational parts of the edges act outside `Q`.
-  have q : D.X 0 ≃ Fin D.k := Fintype.equivFinOfCardEq (by simp [D.card_X 0, Data.n])
+  let : Fintype (ParahoricCosets (valuationRingAt l) D.k r) := .ofFinite _
+  let q : D.X 0 ≃ Fin D.k := Fintype.equivFinOfCardEq (by simp [D.card_X 0, Data.n])
   obtain ⟨C⟩ : Nonempty (HeckeEdges D.k p r (D.levelX 0) hl) :=
     nonempty_heckeEdges r (D.levelX 0) hl q (hΛ.natCast_mem_asIdeal hlΛ)
-  have h_aPlace (i : ZMod N) : (t i).val ∈ D.aPlaces := ((hQ (t i)).1 (t i).property).1
-  let H : Type := WeylIndex (D.X 0) fun τ : {τ : D.Φ // ¬Q τ} ↦ D.columnCount τ
-  obtain ⟨J, hJ⟩ := exists_weylIndex_equiv C.numbering t h_aPlace
-  have h_off (e : ClassEdges (D.levelX 0) l D.k r) :
-      ∃ m : GL H embValRing,
-        schur (fun τ : {τ : D.Φ // ¬Q τ} ↦ D.columnCount τ)
-          (fun τ ↦ (C.rationalPart e).val.val.map ((Φ τ.val).comp conj)) =
-            m.val.map embValRing.subtype := by
-    refine exists_schur_eq_map fun τ hτ hτQ ↦ ?_
-    obtain ⟨h_ne, h_ne_star⟩ : inducedPlace τ ≠ l ∧ inducedPlace τ ≠ star l := by
-      simpa [hQ, hτ] using hτQ
-    exact C.localGL_rationalPart_mem_localIntGL e (by simpa using D.p_mem_inducedPlace τ)
-      (star_involutive.eq_iff.not.2 h_ne_star) (by rwa [star_star])
-  choose m hm using h_off
-  let 𝓔 : EdgeCoordinates (valuationRingAt l) embValRing D.k r (StdClasses (D.levelX 0)) H :=
-    { origin := C.origin
-      originBasisChange := C.originBasisChange
-      terminusBasisChange b := b.out⁻¹
-      transition := m
-      mk_terminusBasisChange_inv b := by rw [inv_inv, QuotientGroup.out_eq']
-      eq_of_origin_eq := C.eq_of_origin_eq_of_mem_parahoric hp_val hK
-        D.classAut_levelX_zero_eq_bot }
-  let f : (StdClasses (D.levelX 0) → WeylIndex (D.X 0) D.columnCount → embValRing)
-      →ₗ[embValRing] D.SourceForm := sourceFormOfValues C.mk_rep
-  -- The matrix of a rational part on the weight space, times `p ^ heckeScalingExponent l`, is the
-  -- term of its edge in the edge Hecke operator.
-  have h_edge (x : StdClasses (D.levelX 0)) (b : ParahoricCosets (valuationRingAt l) D.k r)
-      (i j : WeylIndex (D.X 0) D.columnCount) :
-      (p : ℂ) ^ heckeScalingExponent l *
-          schur D.columnCount (fun τ ↦ (C.rationalPart (x, b)).val.val.map ((Φ τ).comp conj)) i j =
-        𝓔.transition (x, b) (J i).2 (J j).2 *
-          (T.letterRep D.a (𝓔.originBasisChange (x, b)) * T.depthPower D.k D.a r *
-            T.letterRep D.a (𝓔.terminusBasisChange b)) (J j).1 (J i).1 := by
-    rw [h_exponent, pow_mul', ← prod_const, prod_filter, hJ, hm,
-      kroneckerPi_symPowMatrix_eq_letterRep T hTp C.numbering D.a (fun i : ZMod N ↦ Φ (t i).val) hι
-        (C.rationalPart_inv x b)]
-    -- it remains to unfold the fields of `𝓔`
-    rfl
-  -- At the representative of `x` both operators are sums over the edges into `x`.
-  have h_lift : hΛ.scaledHeckeOperator ⟨l, hlΛ⟩ ∘ₗ f = f ∘ₗ T.edgeHeckeOperator D.a J 𝓔 := by
-    refine LinearMap.ext fun F ↦ levelSpace_ext_doubleCosets C.mk_rep fun x ↦ ?_
-    change (p : ℂ) ^ heckeScalingExponent l •
-        (heckeSplit (algFormRep D.columnCount (D.lastEntry 0)) hl r (f F).val).val (C.rep x) =
-      (f (T.edgeHeckeOperator D.a J 𝓔 F)).val.val (C.rep x)
-    have h_origin : C.origin = 𝓔.origin := rfl
-    rw [C.heckeSplit_apply_rep hp_val hr hK (f F).property, sourceFormOfValues_apply_rep,
-      edgeHeckeOperator_apply]
-    -- In each coordinate, `h_edge` identifies the two matrix coefficients of every edge.
-    ext i
-    push_cast
-    simp only [f, sourceFormOfValues_apply_rep, weightRep_column_apply, Pi.smul_apply, smul_eq_mul,
-      Finset.sum_apply, mulVec, dotProduct, mul_sum, ← mul_assoc, h_edge, h_origin]
+  obtain ⟨J, 𝓔, h_origin, h_edge⟩ := exists_edgeCoordinates T hTp t hQ hι h_exponent C
+    (hΛ.valuation_natCast_eq_exp_neg_one hlΛ) (hΛ.maxCompactAt_le_levelX hlΛ)
+  have h_lift :=
+    scaledHeckeOperator_comp_sourceFormOfValues hΛ hlΛ T hr C J 𝓔 h_origin h_edge
   have h_dim : (Module.finrank ℂ D.SourceForm : ℝ) =
       Nat.card (StdClasses (D.levelX 0)) * Nat.card (WeylIndex (D.X 0) D.columnCount) := by
     simp [finrank_levelSpace_smoothFormRep D.classAut_levelX_zero_eq_bot]
   rw [h_dim, ← range_sourceFormOfValues C.mk_rep C.rep_mem_integralAbove]
-  exact T.elementary_divisors hp_nonunit h_size J 𝓔 f h_lift j₀
+  exact T.elementary_divisors hp_nonunit h_size J 𝓔 (sourceFormOfValues C.mk_rep) h_lift j₀
 
 end New.Columns
 

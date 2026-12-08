@@ -1,7 +1,21 @@
 module
 
+import Mathlib.Algebra.Order.Star.Int
+import Mathlib.Algebra.Order.Star.Real
+import Mathlib.Analysis.InnerProductSpace.Trace
+import Mathlib.RingTheory.Coalgebra.CoassocSimps
+import TauCeti.Analysis.Normed.Ring.Ultra
+import TauCeti.NumberTheory.NumberField.Countable
 public import New.Spanning.SecondMoment.FewTranslates
-public import New.Spanning.Unfolding.MomentBounds
+public import Lib.General.Groups.CharacterTheory
+public import Lib.Shimura.ComplexTheta.AppellHumbertData
+public import New.Spanning.Frames.FixedLines
+public import New.Spanning.RemainingTerms.Size
+import New.Spanning.Frames.FiniteDepth
+import New.Spanning.Frames.FiniteShells
+import New.Spanning.MainTerm.GlobalToLocal
+import New.Spanning.Unfolding.MomentBounds
+import New.Spanning.Unfolding.SquareExpansion
 
 /-!
 # The second moments of the operators `P* s P`, and good forms
@@ -72,15 +86,6 @@ attribute [local instance low] Fintype.ofFinite
 variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Filling E 𝔰} [ok : S.IsAdmissible]
   {V : Type} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
 
-/-- In a unitary representation `ρ` of a finite group, a central idempotent `z` of the group algebra
-(an idempotent whose coefficients form a class function) acts as an orthogonal projection. -/
-lemma _root_.New.IsCentralProj.isSymmetricProjection {H : Type} [Group H] [Fintype H]
-    {ρ : Representation ℂ H V} (hρ : ∀ (s : H) (x y : V), ⟪ρ s x, ρ s y⟫_ℂ = ⟪x, y⟫_ℂ)
-    {z : MonoidAlgebra ℂ H} (hz : IsCentralProj z) :
-    (ρ.asAlgebraHom z).IsSymmetricProjection :=
-  have h_idem : IsIdempotentElem z := hz.1
-  ⟨h_idem.map ρ.asAlgebraHom, hz.self_adjoint ρ 1 (innerₛₗ ℂ) hρ⟩
-
 open scoped Classical in
 variable (S) in
 /-- Let `Ḡ = S.ResidueGL` be the product of the general linear groups over the residue fields at the
@@ -125,6 +130,19 @@ lemma hasAmplitudeBlocks_smul_of_inner_eq {c : ℝ} (hc : 0 < c)
   push_cast
   field [ofReal_ne_zero.2 hc.ne']
 
+open scoped Classical in
+omit ok in
+private lemma hilbertSchmidtNorm_sq_of_entries
+    {L : Module.End ℂ (EuclideanSpace ℂ (S.Classes × S.BesselCoord))}
+    {A : S.Classes → S.ResidueGL → S.Classes → EuclideanSpace ℂ (S.BesselCoord × S.BesselCoord)}
+    {s : S.ResidueGL} (h : ∀ x y : S.Classes × S.BesselCoord,
+      ⟪L (.single y 1), .single x 1⟫_ℂ = A x.1 s y.1 (x.2, y.2) / S.unipotentCovolume) :
+    hilbertSchmidtNorm L ^ 2 = secondMoment (S := S) A {s} := by
+  rw [hilbertSchmidtNorm_sq_eq_sum_entries (basisFun _ ℂ) (basisFun _ ℂ)]
+  simp only [basisFun_apply, h]
+  simp [secondMoment, sum_filter, norm_sq_eq, sum_prod_type, sum_div, div_pow,
+    sum_comm (α := S.Classes) (γ := S.BesselCoord)]
+
 omit ok in
 /-- Let `S` be filling data (`Filling`) for a unitary group `G` over the CM field `E`, and let
 `Ḡ = S.ResidueGL` be the product of the general linear groups over the residue fields at the chosen
@@ -142,15 +160,9 @@ lemma HasAmplitudeBlocks.hilbertSchmidtNorm_sq_eq_secondMoment (hP : S.HasAmplit
     (s : S.ResidueGL) :
     hilbertSchmidtNorm (P.adjoint ∘ₗ ρ s ∘ₗ P) ^ 2 =
       secondMoment (S.amplitudeSum .full .univ) {s} := by
-  classical
-  have h_entry (x y : S.Classes × S.BesselCoord) :
-      ⟪(P.adjoint ∘ₗ ρ s ∘ₗ P) (.single y 1), .single x 1⟫_ℂ =
-        S.amplitudeSum .full .univ x.1 s y.1 (x.2, y.2) / S.unipotentCovolume := by
-    simpa [LinearMap.adjoint_inner_left] using hP s x y
-  rw [hilbertSchmidtNorm_sq_eq_sum_entries (basisFun _ ℂ) (basisFun _ ℂ)]
-  simp only [basisFun_apply, h_entry]
-  simp [secondMoment, sum_filter, norm_sq_eq, sum_prod_type, sum_div, div_pow,
-    sum_comm (α := S.Classes) (γ := S.BesselCoord)]
+  apply hilbertSchmidtNorm_sq_of_entries
+  intro x y
+  simpa [LinearMap.adjoint_inner_left] using hP s x y
 
 open scoped Classical in
 variable (S) in
@@ -185,7 +197,7 @@ the Bessel subgroup `besselS`. Let `γ` be a rational element of that subgroup o
 Suppose `W(γ y) = M W(y)` for all points `y` of `G` at the infinite places, where
 `W = S.besselFn .full` is the vector of Bessel functions. Then the value of `r_ψ(s) φ` at the class
 `c` is the entrywise conjugate of `M` applied to the value of `φ` at `c'`. -/
-lemma besselTranslate_apply [HasPrimitiveRoot5040 E] {γ : S.G E} {c c' : S.Classes}
+lemma besselTranslate_apply [HasEnoughRootsOfUnity E 5040] {γ : S.G E} {c c' : S.Classes}
     {s : S.ResidueGL} (hγ : γ ∈ besselS) (hγ_over : γ ∈ S.termsOver c s c')
     {M : Matrix S.BesselCoord S.BesselCoord ℂ}
     (hM : ∀ y : NumberField.InfinitePlace E → 𝔰.G₁,
@@ -198,7 +210,7 @@ lemma besselTranslate_apply [HasPrimitiveRoot5040 E] {γ : S.G E} {c c' : S.Clas
 
 /-- For admissible filling data `S` over a CM field `E` with a primitive `5040`-th root of unity,
 the operator `r_ψ(1) = besselTranslate 1` is the identity. -/
-lemma besselTranslate_one [HasPrimitiveRoot5040 E] : S.besselTranslate 1 = 1 := by
+lemma besselTranslate_one [HasEnoughRootsOfUnity E 5040] : S.besselTranslate 1 = 1 := by
   ext φ ⟨c, i⟩
   have h_over : (1 : S.G E) ∈ S.termsOver c 1 c := (S.classUnipotent c).one_mem.2
   rw [besselTranslate_apply (one_mem _) h_over (M := 1) (by simp)]
@@ -208,7 +220,7 @@ lemma besselTranslate_one [HasPrimitiveRoot5040 E] : S.besselTranslate 1 = 1 := 
 a primitive `5040`-th root of unity, and let `Ḡ = S.ResidueGL` be the product of the general linear
 groups over the residue fields at the chosen places above the two level primes `p₀`, `p₁`. Then
 `r_ψ(s t) = r_ψ(s) r_ψ(t)` for `s` and `t` in `R̄₀`. -/
-lemma besselTranslate_mul [HasPrimitiveRoot5040 E] {s t : S.ResidueGL}
+lemma besselTranslate_mul [HasEnoughRootsOfUnity E 5040] {s t : S.ResidueGL}
     (hs : s ∈ S.reducedImage besselS) (ht : t ∈ S.reducedImage besselS) :
     S.besselTranslate (s * t) = S.besselTranslate s * S.besselTranslate t := by
   -- If `γ` lies over `(c, s, c')` and `δ` over `(c', t, c'')`, then `γ δ` is over `(c, s t, c'')`.
@@ -219,7 +231,7 @@ lemma besselTranslate_mul [HasPrimitiveRoot5040 E] {s t : S.ResidueGL}
   obtain ⟨N, -, hN⟩ := exists_unitary_besselFn_mul (side := .full) hδ
   have hMN (y : NumberField.InfinitePlace E → 𝔰.G₁) :
       S.besselFn .full (S.ratToInf (γ * δ) * y) = (M * N) *ᵥ S.besselFn .full y := by
-    rw [map_mul, mul_assoc, hM, hN, mulVec_mulVec]
+    rw [S.ratToInf.map_mul, mul_assoc, hM, hN, mulVec_mulVec]
   have h_matrix : S.besselTranslate (s * t) φ (c, i) =
       ∑ k : S.BesselCoord, star ((M * N) i k) * φ (c'', k) :=
     besselTranslate_apply (mul_mem hγ hδ) (termsOver.mul hγ_over hδ_over) hMN φ i
@@ -232,7 +244,7 @@ lemma besselTranslate_mul [HasPrimitiveRoot5040 E] {s t : S.ResidueGL}
 a primitive `5040`-th root of unity, and let `Ḡ = S.ResidueGL` be the product of the general linear
 groups over the residue fields at the chosen places above the two level primes `p₀`, `p₁`. Then
 `r_ψ(t s) = r_ψ(t) r_ψ(s)` for `t` in `R̄₀` and every `s` in `Ḡ`. -/
-lemma besselTranslate_mul_left [HasPrimitiveRoot5040 E] {t : S.ResidueGL}
+lemma besselTranslate_mul_left [HasEnoughRootsOfUnity E 5040] {t : S.ResidueGL}
     (ht : t ∈ S.reducedImage besselS) (s : S.ResidueGL) :
     S.besselTranslate (t * s) = S.besselTranslate t * S.besselTranslate s := by
   by_cases hs : s ∈ S.reducedImage besselS
@@ -243,7 +255,7 @@ lemma besselTranslate_mul_left [HasPrimitiveRoot5040 E] {t : S.ResidueGL}
 /-- Let `S` be admissible filling data over a CM field `E` with a primitive `5040`-th root of unity.
 The adjoint of `r_ψ(s) = besselTranslate s` is `r_ψ(s⁻¹)`. So, by `besselTranslate_mul` and
 `besselTranslate_one`, `r_ψ` is a unitary representation of the image of the Bessel subgroup. -/
-lemma adjoint_besselTranslate [HasPrimitiveRoot5040 E] (s : S.ResidueGL) :
+lemma adjoint_besselTranslate [HasEnoughRootsOfUnity E 5040] (s : S.ResidueGL) :
     (S.besselTranslate s).adjoint = S.besselTranslate s⁻¹ := by
   classical
   rw [besselTranslate, besselTranslate, ← toEuclideanLin_conjTranspose_eq_adjoint]
@@ -257,7 +269,7 @@ a primitive `5040`-th root of unity, and let `Ḡ = S.ResidueGL` be the product 
 groups over the residue fields at the chosen places above the two level primes `p₀`, `p₁`. For `t`
 in `R̄₀` the operator `r_ψ(t)` is unitary, so composing an operator `A` of the source on the left
 with it does not change the Hilbert–Schmidt norm. -/
-lemma hilbertSchmidtNorm_besselTranslate_comp [HasPrimitiveRoot5040 E] {t : S.ResidueGL}
+lemma hilbertSchmidtNorm_besselTranslate_comp [HasEnoughRootsOfUnity E 5040] {t : S.ResidueGL}
     (ht : t ∈ S.reducedImage besselS)
     (A : EuclideanSpace ℂ (S.Classes × S.BesselCoord) →ₗ[ℂ]
       EuclideanSpace ℂ (S.Classes × S.BesselCoord)) :
@@ -265,18 +277,17 @@ lemma hilbertSchmidtNorm_besselTranslate_comp [HasPrimitiveRoot5040 E] {t : S.Re
   have h_adjoint : (S.besselTranslate t).adjoint * S.besselTranslate t = 1 := by
     rw [adjoint_besselTranslate, ← besselTranslate_mul (inv_mem ht) ht, inv_mul_cancel,
       besselTranslate_one]
-  have h_norm (x : EuclideanSpace ℂ (S.Classes × S.BesselCoord)) :
-      ‖S.besselTranslate t x‖ = ‖x‖ := by
-    rw [norm_eq_sqrt_re_inner (𝕜 := ℂ), ← LinearMap.adjoint_inner_right, ← mul_apply_eq_comp,
-      h_adjoint, one_apply_eq_self, ← norm_eq_sqrt_re_inner]
-  exact le_antisymm (hilbertSchmidtNorm_le_of_norm_le fun x ↦ (h_norm (A x)).le)
-    (hilbertSchmidtNorm_le_of_norm_le fun x ↦ (h_norm (A x)).ge)
+  have h_inner (x y : EuclideanSpace ℂ (S.Classes × S.BesselCoord)) :
+      ⟪S.besselTranslate t x, S.besselTranslate t y⟫_ℂ = ⟪x, y⟫_ℂ := by
+    rw [← LinearMap.adjoint_inner_right, ← mul_apply_eq_comp, h_adjoint, one_apply_eq_self]
+  exact LinearMap.frobenius_linearIsometry_comp
+    ((S.besselTranslate t).isometryOfInner h_inner) A
 
 /-- Let `S` be admissible filling data over a CM field `E` with a primitive `5040`-th root of unity.
 The trace of `r_ψ(s) = besselTranslate s` is a sum over classes `c` and Bessel coordinates `i`. Each
 summand is the `(i, i)` entry of the full amplitude sum `amplitudeSum` of the terms in the Bessel
 subgroup `besselS` over the block `(c, s⁻¹, c)`, divided by `unipotentCovolume`. -/
-lemma trace_besselTranslate [HasPrimitiveRoot5040 E] (s : S.ResidueGL) :
+lemma trace_besselTranslate [HasEnoughRootsOfUnity E 5040] (s : S.ResidueGL) :
     LinearMap.trace ℂ (EuclideanSpace ℂ (S.Classes × S.BesselCoord)) (S.besselTranslate s) =
       ∑ y : S.Classes × S.BesselCoord,
         S.amplitudeSum .full (S.ratMiddle E).besselS y.1 s⁻¹ y.1 (y.2, y.2) /
@@ -299,7 +310,7 @@ reduction `s`, of an integral of `W(y) ⊗ W(γ⁻¹ y)^*` against cutoffs (`h_c
 summed only over the `γ` in the Bessel subgroup `besselS` (block unitriangular elements times
 `U(X₀)`), and let `R̄₀` be the image of that subgroup in `Ḡ`. Then `P_(s t) = P_s r_ψ(t)` for `t` in
 `R̄₀`. -/
-lemma HasAmplitudeBlocks.adjoint_comp_rep_mul_right [HasPrimitiveRoot5040 E]
+lemma HasAmplitudeBlocks.adjoint_comp_rep_mul_right [HasEnoughRootsOfUnity E 5040]
     (hP : S.HasAmplitudeBlocks ρ P) (s : S.ResidueGL) {t : S.ResidueGL}
       (ht : t ∈ S.reducedImage besselS) :
     P.adjoint ∘ₗ ρ (s * t) ∘ₗ P = (P.adjoint ∘ₗ ρ s ∘ₗ P) ∘ₗ S.besselTranslate t := by
@@ -349,7 +360,7 @@ of `W(y) ⊗ W(γ⁻¹ y)^*` against cutoffs (`h_c` represents the class `c`). L
 `r_ψ(s) = S.besselTranslate s` be the operator on the source with the same blocks, but summed only
 over the `γ` in the Bessel subgroup `besselS` (block unitriangular elements times `U(X₀)`), and let
 `R̄₀` be the image of that subgroup in `Ḡ`. Then `ρ(t) P = P r_ψ(t)` for `t` in `R̄₀`. -/
-lemma HasAmplitudeBlocks.rep_comp_eq_comp_besselTranslate [HasPrimitiveRoot5040 E]
+lemma HasAmplitudeBlocks.rep_comp_eq_comp_besselTranslate [HasEnoughRootsOfUnity E 5040]
     (hP : S.HasAmplitudeBlocks ρ P)
     (hρ : ∀ (s : S.ResidueGL) (x y : V), ⟪ρ s x, ρ s y⟫_ℂ = ⟪x, y⟫_ℂ) {t : S.ResidueGL}
     (ht : t ∈ S.reducedImage besselS) :
@@ -384,7 +395,7 @@ reduction `s`, of an integral of `W(y) ⊗ W(γ⁻¹ y)^*` against cutoffs (`h_c
 summed only over the `γ` in the Bessel subgroup `besselS` (block unitriangular elements times
 `U(X₀)`), and let `R̄₀` be the image of that subgroup in `Ḡ`. Then `P_(t s) = r_ψ(t) P_s` for `t` in
 `R̄₀`. -/
-lemma HasAmplitudeBlocks.adjoint_comp_rep_mul_left [HasPrimitiveRoot5040 E]
+lemma HasAmplitudeBlocks.adjoint_comp_rep_mul_left [HasEnoughRootsOfUnity E 5040]
     (hP : S.HasAmplitudeBlocks ρ P)
     (hρ : ∀ (s : S.ResidueGL) (x y : V), ⟪ρ s x, ρ s y⟫_ℂ = ⟪x, y⟫_ℂ) (s : S.ResidueGL)
     {t : S.ResidueGL} (ht : t ∈ S.reducedImage besselS) :
@@ -406,29 +417,17 @@ source is the Euclidean space with coordinates `(c, i)`. Suppose `HasAmplitudeBl
 (`h_c` represents the class `c`). Then the squared Hilbert–Schmidt norm of `P_s - r_ψ(s)` is the
 second moment `∑ ‖A'(c, s, c')‖² / ν²` over pairs of classes, where `A'` is summed over the `γ`
 outside the Bessel subgroup and `‖·‖` is the Euclidean norm of the entries. -/
-lemma HasAmplitudeBlocks.hilbertSchmidtNorm_sub_besselTranslate_sq [HasPrimitiveRoot5040 E]
+lemma HasAmplitudeBlocks.hilbertSchmidtNorm_sub_besselTranslate_sq [HasEnoughRootsOfUnity E 5040]
     (hP : S.HasAmplitudeBlocks ρ P) (s : S.ResidueGL) :
     hilbertSchmidtNorm (P.adjoint ∘ₗ ρ s ∘ₗ P - S.besselTranslate s) ^ 2 =
       secondMoment (S.amplitudeSum .full (S.ratMiddle E).besselSᶜ) {s} := by
   classical
-  have h_entry (x y : S.Classes × S.BesselCoord) :
-      ⟪(P.adjoint ∘ₗ ρ s ∘ₗ P - S.besselTranslate s) (.single y 1), .single x 1⟫_ℂ =
-        S.amplitudeSum .full (S.ratMiddle E).besselSᶜ x.1 s y.1 (x.2, y.2) /
-          S.unipotentCovolume := by
-    rw [LinearMap.sub_apply, inner_sub_left, LinearMap.comp_apply, LinearMap.adjoint_inner_left,
-      LinearMap.comp_apply, hP s x y, amplitudeSum_eq_inter_compl_add_inter Set.univ
-        (S.ratMiddle E).besselS]
-    simp [besselTranslate, inner_single_right, add_div, Set.univ_inter]
-  calc hilbertSchmidtNorm (P.adjoint ∘ₗ ρ s ∘ₗ P - S.besselTranslate s) ^ 2
-    _ = ∑ x : S.Classes × S.BesselCoord, ∑ y : S.Classes × S.BesselCoord,
-        ‖S.amplitudeSum .full (S.ratMiddle E).besselSᶜ x.1 s y.1 (x.2, y.2) / S.unipotentCovolume‖ ^
-          2 :=
-      by
-        simp only [hilbertSchmidtNorm_sq_eq_sum_entries (basisFun _ ℂ) (basisFun _ ℂ),
-          basisFun_apply, h_entry]
-    _ = secondMoment (S.amplitudeSum .full (S.ratMiddle E).besselSᶜ) {s} := by
-      simp [secondMoment, sum_filter, norm_sq_eq, sum_prod_type, sum_div, div_pow,
-        sum_comm (α := S.Classes) (γ := S.BesselCoord)]
+  apply hilbertSchmidtNorm_sq_of_entries
+  intro x y
+  rw [LinearMap.sub_apply, inner_sub_left, LinearMap.comp_apply, LinearMap.adjoint_inner_left,
+    LinearMap.comp_apply, hP s x y, amplitudeSum_eq_inter_compl_add_inter Set.univ
+      (S.ratMiddle E).besselS]
+  simp [besselTranslate, inner_single_right, add_div, Set.univ_inter]
 
 open scoped Classical in
 /-- **Second moment near the Bessel subgroup.** Let `S` be admissible filling data for a unitary
@@ -448,8 +447,8 @@ over the `γ` in the Bessel subgroup `besselS` (block unitriangular elements tim
 norm, the sum being over the `s` that coincide with an element of `R̄₀` above the prime `p_(i+1)`
 other than `p_i`. Here `b = S.b ≥ 1000` is the size parameter of `S`, and
 `𝒟_id = S.identitySecondMoment` is `#R̄₀` times the dimension of the source. -/
-theorem HasAmplitudeBlocks.sum_hilbertSchmidtNorm_sub_besselTranslate_sq_le [HasPrimitiveRoot5040 E]
-    (hP : S.HasAmplitudeBlocks ρ P) (i : Fin 2) :
+theorem HasAmplitudeBlocks.sum_hilbertSchmidtNorm_sub_besselTranslate_sq_le
+    [HasEnoughRootsOfUnity E 5040] (hP : S.HasAmplitudeBlocks ρ P) (i : Fin 2) :
     ∑ s : S.ResidueGL with ∃ t ∈ S.reducedImage besselS, s (i + 1) = t (i + 1),
       hilbertSchmidtNorm (P.adjoint ∘ₗ ρ s ∘ₗ P - S.besselTranslate s) ^ 2 ≤
       (S.b ^ 12)⁻¹ * S.identitySecondMoment := by
@@ -470,6 +469,23 @@ lemma le_sourceDim_div_of_card_nsmul_le {y : ℝ}
     ← div_eq_inv_mul] at h_le
   exact le_of_mul_le_mul_left h_le (Nat.cast_pos.2 Nat.card_pos)
 
+/-- Suppose `HasAmplitudeBlocks`. For `s` in `S.reducedImage besselS` we have
+`P* ρ(s) P - r_ψ(s) = (P* P - 1) r_ψ(s)` with `r_ψ(s) = S.besselTranslate s`, so this operator has
+the Hilbert–Schmidt norm of `P* P - 1`. -/
+private lemma HasAmplitudeBlocks.hilbertSchmidtNorm_sub_one_eq [HasEnoughRootsOfUnity E 5040]
+    (hP : S.HasAmplitudeBlocks ρ P) {s : S.ResidueGL} (hs : s ∈ S.reducedImage besselS) :
+    hilbertSchmidtNorm (P.adjoint ∘ₗ P - 1) =
+      hilbertSchmidtNorm (P.adjoint ∘ₗ ρ s ∘ₗ P - S.besselTranslate s) := by
+  have h_right : P.adjoint ∘ₗ ρ s ∘ₗ P = (P.adjoint ∘ₗ P) ∘ₗ S.besselTranslate s := by
+    simpa [End.one_eq_id] using hP.adjoint_comp_rep_mul_right 1 hs
+  calc hilbertSchmidtNorm (P.adjoint ∘ₗ P - 1)
+    _ = hilbertSchmidtNorm (S.besselTranslate s⁻¹ ∘ₗ (P.adjoint ∘ₗ P - 1).adjoint) := by
+      rw [hilbertSchmidtNorm_besselTranslate_comp (inv_mem hs), hilbertSchmidtNorm_adjoint]
+    _ = hilbertSchmidtNorm ((P.adjoint ∘ₗ P - 1) ∘ₗ S.besselTranslate s) := by
+      rw [← adjoint_besselTranslate, ← LinearMap.adjoint_comp, hilbertSchmidtNorm_adjoint]
+    _ = hilbertSchmidtNorm (P.adjoint ∘ₗ ρ s ∘ₗ P - S.besselTranslate s) := by
+      rw [h_right, LinearMap.sub_comp, End.one_eq_id, LinearMap.id_comp]
+
 /-- **Near isometry.** Let `S` be admissible filling data for a unitary group `G` over the CM field
 `E`, which contains a primitive `5040`-th root of unity, and let `Ḡ = S.ResidueGL` be the product of
 the general linear groups over the residue fields at the chosen places above the two level primes
@@ -482,23 +498,15 @@ linear map from the source to `V`. Suppose `HasAmplitudeBlocks`: the block `(c, 
 reduction `s`, of an integral of `W(y) ⊗ W(γ⁻¹ y)^*` against cutoffs (`h_c` represents the class
 `c`). Then `‖P* P - 1‖² ≤ b⁻¹² D_X` in Hilbert–Schmidt norm, where `D_X = S.sourceDim` is the
 dimension of the source and `b = S.b ≥ 1000` is the size parameter of `S`. -/
-theorem HasAmplitudeBlocks.hilbertSchmidtNorm_sub_one_sq_le [HasPrimitiveRoot5040 E]
+theorem HasAmplitudeBlocks.hilbertSchmidtNorm_sub_one_sq_le [HasEnoughRootsOfUnity E 5040]
     (hP : S.HasAmplitudeBlocks ρ P) :
     hilbertSchmidtNorm (P.adjoint ∘ₗ P - 1) ^ 2 ≤ S.sourceDim / S.b ^ 12 := by
   classical
   -- For `s ∈ R̄₀` we have `P_s - r_ψ(s) = (P* P - 1) r_ψ(s)`, which has the norm of `P* P - 1`.
-  set D : End ℂ (EuclideanSpace ℂ (S.Classes × S.BesselCoord)) := P.adjoint ∘ₗ P - 1 with hD
+  set D : End ℂ (EuclideanSpace ℂ (S.Classes × S.BesselCoord)) := P.adjoint ∘ₗ P - 1
   have h_eq (s : S.ResidueGL) (hs : s ∈ S.reducedImage besselS) :
-      hilbertSchmidtNorm D = hilbertSchmidtNorm (P.adjoint ∘ₗ ρ s ∘ₗ P - S.besselTranslate s) := by
-    have h_right : P.adjoint ∘ₗ ρ s ∘ₗ P = (P.adjoint ∘ₗ P) ∘ₗ S.besselTranslate s := by
-      simpa [End.one_eq_id] using hP.adjoint_comp_rep_mul_right 1 hs
-    calc hilbertSchmidtNorm D
-      _ = hilbertSchmidtNorm (S.besselTranslate s⁻¹ ∘ₗ D.adjoint) := by
-        rw [hilbertSchmidtNorm_besselTranslate_comp (inv_mem hs), hilbertSchmidtNorm_adjoint]
-      _ = hilbertSchmidtNorm (D ∘ₗ S.besselTranslate s) := by
-        rw [← adjoint_besselTranslate, ← LinearMap.adjoint_comp, hilbertSchmidtNorm_adjoint]
-      _ = hilbertSchmidtNorm (P.adjoint ∘ₗ ρ s ∘ₗ P - S.besselTranslate s) := by
-        rw [h_right, hD, LinearMap.sub_comp, End.one_eq_id, LinearMap.id_comp]
+      hilbertSchmidtNorm D = hilbertSchmidtNorm (P.adjoint ∘ₗ ρ s ∘ₗ P - S.besselTranslate s) :=
+    hP.hilbertSchmidtNorm_sub_one_eq hs
   refine le_sourceDim_div_of_card_nsmul_le ?_
   calc #{s : S.ResidueGL | s ∈ S.reducedImage besselS} • hilbertSchmidtNorm D ^ 2
     _ ≤ ∑ s with s ∈ S.reducedImage besselS,
@@ -530,7 +538,7 @@ a linear map from the source to `V`. Suppose `HasAmplitudeBlocks`: the block `(c
 reduction `s`, of an integral of `W(y) ⊗ W(γ⁻¹ y)^*` against cutoffs (`h_c` represents the class
 `c`). Then `‖P* P‖² ≤ 2 D_X` in Hilbert–Schmidt norm, where `D_X = S.sourceDim` is the dimension of
 the source. -/
-lemma HasAmplitudeBlocks.hilbertSchmidtNorm_adjoint_comp_sq_le [HasPrimitiveRoot5040 E]
+lemma HasAmplitudeBlocks.hilbertSchmidtNorm_adjoint_comp_sq_le [HasEnoughRootsOfUnity E 5040]
     (hP : S.HasAmplitudeBlocks ρ P) :
     hilbertSchmidtNorm (P.adjoint ∘ₗ P) ^ 2 ≤ 2 * S.sourceDim := by
   -- `‖P* P‖ ≤ ‖P* P - 1‖ + ‖1‖ ≤ (1/3 + 1) ‖1‖`
@@ -538,8 +546,9 @@ lemma HasAmplitudeBlocks.hilbertSchmidtNorm_adjoint_comp_sq_le [HasPrimitiveRoot
   set one : End ℂ (EuclideanSpace ℂ (S.Classes × S.BesselCoord)) := 1
   have h_triangle : hilbertSchmidtNorm (P.adjoint ∘ₗ P) ≤ hilbertSchmidtNorm (P.adjoint ∘ₗ P - one)
     + hilbertSchmidtNorm one := by
-    simpa [hilbertSchmidtNorm] using norm_add_le (hilbertSchmidtVector (P.adjoint ∘ₗ P - one))
-      (hilbertSchmidtVector one)
+    simpa only [hilbertSchmidtNorm, sub_add_cancel] using
+      map_add_le_add (TauCeti.UnitarilyInvariantSeminorm.frobenius ℂ _ _)
+        (P.adjoint ∘ₗ P - one) one
   have h_near : hilbertSchmidtNorm (P.adjoint ∘ₗ P - one) ≤ hilbertSchmidtNorm one / 3 := by
     refine le_of_pow_le_pow_left₀ (n := 2) (by decide)
       (div_nonneg (hilbertSchmidtNorm_nonneg _) zero_le_three) ?_
@@ -586,7 +595,6 @@ theorem HasAmplitudeBlocks.sum_hilbertSchmidtNorm_sq_le [WeilData E] (hP : S.Has
 -- Keeps definitional checks from unfolding the finite sums.
 seal Finset.univ in
 open scoped Classical in
-omit ok in
 /-- **The remainder.** Let `S` be admissible filling data (`Filling`, `IsAdmissible`) for a unitary
 group `G` over the CM field `E`, which contains a primitive `5040`-th root of unity, and let
 `Ḡ = S.ResidueGL` be the product of the general linear groups over the residue fields at the chosen
@@ -606,8 +614,8 @@ central idempotent `x = ∑ x(t) t` of `ℂ[G_i]` (an idempotent whose coefficie
 function; it is then self-adjoint) we have `‖∑ x(t) (P_t - r_ψ(t))‖² ≤ b⁻¹² D_X` in Hilbert–Schmidt
 norm, the sum being over `t` in `G_i`. Here `b = S.b ≥ 1000` is the size parameter of `S` and
 `D_X = S.sourceDim` is the dimension of the source. -/
-lemma HasAmplitudeBlocks.hilbertSchmidtNorm_sum_smul_sub_besselTranslate_sq_le [S.IsAdmissible]
-    [HasPrimitiveRoot5040 E] {ρ : Representation ℂ S.ResidueGL V}
+lemma HasAmplitudeBlocks.hilbertSchmidtNorm_sum_smul_sub_besselTranslate_sq_le
+    [HasEnoughRootsOfUnity E 5040] {ρ : Representation ℂ S.ResidueGL V}
     {P : EuclideanSpace ℂ (S.Classes × S.BesselCoord) →ₗ[ℂ] V} (hP : S.HasAmplitudeBlocks ρ P)
     (hρ : ∀ (s : S.ResidueGL) (v v' : V), ⟪ρ s v, ρ s v'⟫_ℂ = ⟪v, v'⟫_ℂ) (i : Fin 2)
     {x : MonoidAlgebra ℂ (∀ w : S.chosenPlaces i, GL 𝔰.BesselIndex (ResField w.val))}
@@ -643,7 +651,7 @@ lemma HasAmplitudeBlocks.hilbertSchmidtNorm_sum_smul_sub_besselTranslate_sq_le [
         hilbertSchmidtVector (S.besselTranslate s ∘ₗ ∑ t : G i, x.coeff t • P' (φ t)) := by
       simp only [f, h_mem, ite_true, h_left hs, ← End.mul_eq_comp, mul_sum, mul_smul_comm, map_sum,
         map_smul]
-    rw [h_sum, ← hilbertSchmidtNorm, hilbertSchmidtNorm_besselTranslate_comp hs]
+    rw [h_sum, norm_hilbertSchmidtVector, hilbertSchmidtNorm_besselTranslate_comp hs]
   have h_conv : ∑ s : S.ResidueGL, ‖∑ t : G i, x.coeff t • f (s * φ t)‖ ^ 2 ≤
       ∑ s : S.ResidueGL, ‖f s‖ ^ 2 := by
     calc ∑ s : S.ResidueGL, ‖∑ t : G i, x.coeff t • f (s * φ t)‖ ^ 2
@@ -661,7 +669,7 @@ lemma HasAmplitudeBlocks.hilbertSchmidtNorm_sum_smul_sub_besselTranslate_sq_le [
     _ ≤ ∑ s : S.ResidueGL, ‖∑ t : G i, x.coeff t • f (s * φ t)‖ ^ 2 := by grw [← subset_univ]
     _ ≤ ∑ s : S.ResidueGL, ‖f s‖ ^ 2 := h_conv
     _ = ∑ s : S.ResidueGL with s ∈ Ω, hilbertSchmidtNorm (P' s) ^ 2 := by
-      simp [f, sum_filter, apply_ite (‖·‖), ite_pow, hilbertSchmidtNorm]
+      simp [f, sum_filter, apply_ite (‖·‖), ite_pow, norm_hilbertSchmidtVector]
     _ ≤ (S.b ^ 12)⁻¹ * S.identitySecondMoment :=
       hP.sum_hilbertSchmidtNorm_sub_besselTranslate_sq_le i
 
@@ -676,8 +684,7 @@ open scoped Classical
 
 open scoped BigOperators
 
-variable {E : Type} [Field E] [CMType E] [WeilData E] {𝔰 : Shape}
-  (S : Filling E 𝔰) [ok : S.IsAdmissible]
+variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} (S : Filling E 𝔰)
 
 /-- For a finite group `G` and a central idempotent `x` of the complex group algebra
 `MonoidAlgebra ℂ G` (`IsCentralProj x`), `∑ s, ‖x.coeff s‖² = (x.coeff 1).re`. -/
@@ -690,8 +697,6 @@ lemma sum_norm_sq_coeff_of_isCentralProj {G : Type*} [Group G] [Fintype G] {x : 
   simpa [h_inv, x.coeff_mul_apply_left, Complex.sq_norm, Finsupp.sum_fintype, mul_conj] using
     congr_arg (fun y ↦ (y.coeff 1).re) hx.1
 
-omit ok in
-omit [WeilData E] in
 /-- Let `S` be filling data over a CM field `E`. Let `γ` be in the Bessel
 subgroup and `k = translateByClassReps c c γ`, that is `h_c⁻¹ γ h_c` for the representative `h_c` of
 the class `c`. If `k` lies in the stabilizer `latticeStabilizer` of the lattice and reduces to `1`
@@ -705,7 +710,7 @@ lemma mem_besselU_of_reduction_eq_one {c : S.Classes} {γ : S.G E} {j : Fin 2}
   -- Write `γ = u δ` with `u` unipotent and `δ` in `U(X₀)`; then `k = u' y` with `y = h_c⁻¹ δ h_c`
   -- and `u'` unipotent. It remains to see that `δ = 1`.
   obtain ⟨u, hu, δ, rfl⟩ : ∃ u ∈ besselU, ∃ g : U 1, γ = u * toBesselH 𝔰 (S.N : E) g :=
-    exists_besselU_mul_toBesselH hγ S.isUnit_natCast_N
+    exists_besselU_mul_toBesselH hγ
   let y : Gf E 𝔰.κ := c.out⁻¹ * stdEmbFin δ * c.out
   have hy : k * (S.inclHFin y)⁻¹ ∈ besselU := by
     simpa [y, hk, translateByClassReps, ratToFin_toBesselH, mul_assoc] using
@@ -741,7 +746,6 @@ finite group `S.ResidueGL`. -/
 noncomputable def reducedCharMean (s : S.ResidueGL) : ℂ := 𝔼 g : S.ResidueGL,
   S.reducedChar (g * s * g⁻¹)
 
-omit ok [WeilData E] in
 /-- The mean `ψ_U^♮` of `ψ_U` over conjugates is a class function. -/
 lemma reducedCharMean_conj (g s : S.ResidueGL) :
     S.reducedCharMean (g * s * g⁻¹) = S.reducedCharMean s :=
@@ -752,7 +756,8 @@ lemma reducedCharMean_conj (g s : S.ResidueGL) :
 translation of the source by `s` twisted by the Bessel character, is `D_X ψ_U(s)`. Here
 `D_X = S.sourceDim` and `ψ_U = S.reducedChar` is the character of the integral unipotent group, read
 on reductions and extended by `0` off its image. -/
-lemma trace_besselTranslate_eq_mul_reducedChar {j : Fin 2} {s : S.ResidueGL} (hs : s j = 1) :
+lemma trace_besselTranslate_eq_mul_reducedChar [WeilData E] [S.IsAdmissible] {j : Fin 2}
+    {s : S.ResidueGL} (hs : s j = 1) :
     LinearMap.trace ℂ (EuclideanSpace ℂ (S.Classes × S.BesselCoord)) (S.besselTranslate s) =
       S.sourceDim * S.reducedChar s := by
   rw [trace_besselTranslate, reducedChar]
@@ -771,7 +776,6 @@ lemma trace_besselTranslate_eq_mul_reducedChar {j : Fin 2} {s : S.ResidueGL} (hs
         S.mem_besselU_of_reduction_eq_one (j := j) hγ hk (by simp [hk_red, hs]), by simp [hk_red]⟩⟩
     simp [amplitudeSum, tsum_empty]
 
-omit ok [WeilData E] in
 /-- Let `S` be filling data for a unitary group `G` over the CM field `E`, with level primes `p₀`,
 `p₁`, and let `Ḡ = S.ResidueGL` be the product of the general linear groups over the residue fields
 at the chosen places above them. Let `M = p₀ p₁`, and let `T` be a finite conjugation-stable set of
@@ -818,7 +822,6 @@ lemma extendedBesselChar_toPlaces_eq_reducedChar {T : Finset (FinPlace E)} [T.St
         div_mem (mem_latticeStabilizer_iff.mp l.prop).2 (unitaryLevel_le_unitaryLevel_one hul)
     exact h ⟨⟨k, hk_int⟩, hk_unip hu, (hF.reduction_eq_iff ⟨k, hk_int⟩ l).mpr hul⟩
 
-omit [WeilData E] in
 /-- Let `S` be admissible filling data for a unitary group `G` over the CM field `E`, and let
 `Ḡ = S.ResidueGL` be the product of the general linear groups over the residue fields at the chosen
 places above the two level primes `p₀`, `p₁`. Let `M = p₀ p₁`, and let `T` be a finite
@@ -835,8 +838,8 @@ off `𝖴 K(M)`. Then for `l` in the stabilizer of the lattice, `∫_K χ_M(y l 
 the mean of `ψ_U` over conjugates. Here `ψ_U = S.reducedChar` is the character
 `u ↦ ψ_f(-σ(u) / (M ϖ))` of the integral points of `𝖴`, read on their reductions in `Ḡ` and extended
 by `0`. -/
-lemma integral_extendedBesselChar_conj_eq {T : Finset (FinPlace E)} [T.StarStable]
-    [Fact (S.ideleM⁻¹.val ∈ integralOff T)] [hInt : IntegralPlace (LocProd T)]
+lemma integral_extendedBesselChar_conj_eq [ok : S.IsAdmissible] {T : Finset (FinPlace E)}
+    [T.StarStable] [Fact (S.ideleM⁻¹.val ∈ integralOff T)] [hInt : IntegralPlace (LocProd T)]
     {F : PlaceData (Fin (𝔰.k - (6 * 𝔰.ϱ + 13))) (S.latticeMiddle (LocProd T)) (𝔰.ϱ + 1 + 2 * 𝔰.ϱ +
       5)}
     (hF : S.IsFillingData T F) (l : S.latticeStabilizer) :
@@ -880,7 +883,65 @@ lemma integral_extendedBesselChar_conj_eq {T : Finset (FinPlace E)} [T.StarStabl
         rw [setIntegral_congr_fun measurableSet_unitaryLevel h_const, setIntegral_const,
           mul_smul_comm]
 
-omit [WeilData E] ok in
+/-- The `ℝ≥0∞` lintegral bound underlying `sum_sq_norm_integral_extendedBesselChar_conjugate_le`:
+integrating `|a|²` over the disjoint cosets `σ(s) K(M)` and bounding by `F.massIntegral K` gives
+`(∑ ‖a (σ s)‖ₑ ^ 2) * μ(K(M)) ≤ 2 * μ(K) ^ 2 * μ(K(M))`. -/
+private lemma sum_enorm_sq_integral_extendedBesselChar_mul_le {T : Finset (FinPlace E)}
+    [T.StarStable] [Fact (S.ideleM⁻¹.val ∈ integralOff T)] (hT : T ⊆ S.chosenPlacesAndConj)
+    [hInt : IntegralPlace (LocProd T)]
+    {F : PlaceData (Fin (𝔰.k - (6 * 𝔰.ϱ + 13))) (S.latticeMiddle (LocProd T)) (𝔰.ϱ + 1 + 2 * 𝔰.ϱ +
+      5)}
+    (hF : S.IsFillingData T F) {ι : Type*} [Fintype ι] {σ : ι → S.latticeStabilizer}
+    (hσ : Function.Injective fun s : ι ↦ S.reduction (σ s)) :
+    (∑ s : ι,
+        ‖∫ y : (S.latticeMiddle (LocProd T)).G
+            in unitaryLevel hInt.integers 1 (S.latticeMiddle (LocProd T)).splitGram,
+          extendedBesselChar F.levelUnit (y * S.toPlaces T (σ s) * y⁻¹) ∂F.groupMeasure‖ₑ ^ 2) *
+        F.groupMeasure F.congruenceSubgroup ≤
+      2 * F.groupMeasure (unitaryLevel hInt.integers 1 (S.latticeMiddle (LocProd T)).splitGram) ^ 2
+        * F.groupMeasure F.congruenceSubgroup := by
+  set K : Subgroup (U (S.latticeMiddle (LocProd T)).splitGram) :=
+    unitaryLevel hInt.integers 1 (S.latticeMiddle (LocProd T)).splitGram
+  let a (z : (S.latticeMiddle (LocProd T)).G) : ℂ := ∫ y in K,
+    extendedBesselChar F.levelUnit (y * z * y⁻¹) ∂F.groupMeasure
+  -- `a` is constant on the cosets `C s = σ(s) K(M)`: `K` normalises `K(M)`, and `χ_M` is right
+  -- invariant under `K(M)`.
+  let C (s : ι) : Set (U (S.latticeMiddle (LocProd T)).splitGram) :=
+    ((S.toPlaces T (σ s))⁻¹ * ·) ⁻¹' F.congruenceSubgroup
+  have hC_meas (s : ι) : MeasurableSet (C s) := measurable_const_mul _ measurableSet_unitaryLevel
+  have ha_const (s : ι) : ∀ z ∈ C s, a z = a (S.toPlaces T (σ s)) := fun z hz ↦
+    setIntegral_congr_fun measurableSet_unitaryLevel fun y hy ↦ by
+      simpa only [mul_assoc, inv_mul_cancel_left, mul_inv_cancel_left] using
+        extendedBesselChar_mul_of_mem_unitaryLevel (y := y * S.toPlaces T (σ s) * y⁻¹)
+          (conj_mem_unitaryLevel hy hz)
+  -- The cosets are disjoint, since the `σ s` have different reductions.
+  have hC_disj : Pairwise (Function.onFun Disjoint C) := by
+    intro s t hst
+    refine Set.disjoint_left.mpr fun z hs ht ↦ hst <| hσ <| (hF.reduction_eq_iff _ _).2 ?_
+    have h := mul_mem hs.out (inv_mem ht.out)
+    rwa [mul_inv_rev, inv_inv, mul_assoc, mul_inv_cancel_left] at h
+  -- The integral of `|a|²` over these cosets is at most `massIntegral K = ∫ |a|²`; bound this by
+  -- `IsLargeLatticeData.massIntegral_le_main_add_error` with `Q = 2`, and by
+  -- `2⁻¹ ^ n ≤ groupMeasure(K)`.
+  have h_coset (s : ι) : ∫⁻ z in C s, ‖a z‖ₑ ^ 2 ∂F.groupMeasure =
+      ‖a (S.toPlaces T (σ s))‖ₑ ^ 2 * F.groupMeasure F.congruenceSubgroup := by
+    rw [setLIntegral_congr_fun (hC_meas s) fun z hz ↦ by rw [ha_const s z hz]]
+    rw [setLIntegral_const, measure_preimage_mul]
+  have h_rank : 𝔰.n + 2 * 10 ^ 9 * 𝔰.n ^ 4 ≤ 𝔰.k := by
+    obtain ⟨_, _, _⟩ := S.pow_chain
+    linarith [Nat.le_self_pow (n := 4) (by norm_num) 𝔰.n]
+  calc (∑ s : ι, ‖a (S.toPlaces T (σ s))‖ₑ ^ 2) * F.groupMeasure F.congruenceSubgroup
+      = ∑' s : ι, ∫⁻ z in C s, ‖a z‖ₑ ^ 2 ∂F.groupMeasure := by
+        simp only [h_coset, sum_mul, tsum_fintype]
+    _ = ∫⁻ z in ⋃ s, C s, ‖a z‖ₑ ^ 2 ∂F.groupMeasure := (lintegral_iUnion hC_meas hC_disj _).symm
+    _ ≤ F.massIntegral K := setLIntegral_le_lintegral ..
+    _ ≤ F.groupMeasure K * F.groupMeasure F.congruenceSubgroup * (F.groupMeasure K + 2⁻¹ ^ 𝔰.n) :=
+        hF.massIntegral_le_main_add_error ⟨_, unitaryLevel_le_unitaryLevel_one, le_rfl⟩ le_rfl
+          IsLargeLatticeData.modulus_le_half h_rank
+    _ ≤ 2 * F.groupMeasure K ^ 2 * F.groupMeasure F.congruenceSubgroup := by
+        grw [hF.inv_two_pow_le_groupMeasure (volume_integers_diff_intUnits_le hT)]
+        exact le_of_eq (by ring)
+
 /-- Let `S` be admissible filling data for a unitary group `G` over the CM field `E`, which carries
 Weil data, and let `Ḡ = S.ResidueGL` be the product of the general linear groups over the residue
 fields at the chosen places above the two level primes `p₀`, `p₁`. Let `M = p₀ p₁`, and let `T` be a
@@ -909,60 +970,15 @@ lemma sum_sq_norm_integral_extendedBesselChar_conjugate_le {T : Finset (FinPlace
           extendedBesselChar F.levelUnit (y * S.toPlaces T (σ s) * y⁻¹) ∂F.groupMeasure‖ ^ 2 ≤
       2 * F.groupMeasure.real
         (unitaryLevel hInt.integers 1 (S.latticeMiddle (LocProd T)).splitGram) ^ 2 := by
-  set K : Subgroup (U (S.latticeMiddle (LocProd T)).splitGram) :=
-    unitaryLevel hInt.integers 1 (S.latticeMiddle (LocProd T)).splitGram
-  let a (z : (S.latticeMiddle (LocProd T)).G) : ℂ := ∫ y in K,
-    extendedBesselChar F.levelUnit (y * z * y⁻¹) ∂F.groupMeasure
-  -- `a` is constant on the cosets `C s = σ(s) K(M)`: `K` normalises `K(M)`, and `χ_M` is right
-  -- invariant under `K(M)`.
-  let C (s : ι) : Set (U (S.latticeMiddle (LocProd T)).splitGram) :=
-    ((S.toPlaces T (σ s))⁻¹ * ·) ⁻¹' F.congruenceSubgroup
-  have hC_meas (s : ι) : MeasurableSet (C s) := measurable_const_mul _ measurableSet_unitaryLevel
-  have ha_const (s : ι) : ∀ z ∈ C s, a z = a (S.toPlaces T (σ s)) := fun z hz ↦
-    setIntegral_congr_fun measurableSet_unitaryLevel fun y hy ↦ by
-      simpa only [mul_assoc, inv_mul_cancel_left, mul_inv_cancel_left] using
-        extendedBesselChar_mul_of_mem_unitaryLevel (y := y * S.toPlaces T (σ s) * y⁻¹)
-          (conj_mem_unitaryLevel hy hz)
-  -- The cosets are disjoint, since the `σ s` have different reductions.
-  have hC_disj : Pairwise (Function.onFun Disjoint C) := by
-    intro s t hst
-    refine Set.disjoint_left.mpr fun z hs ht ↦ hst <| hσ <| (hF.reduction_eq_iff _ _).2 ?_
-    have h := mul_mem hs.out (inv_mem ht.out)
-    rwa [mul_inv_rev, inv_inv, mul_assoc, mul_inv_cancel_left] at h
-  -- The integral of `|a|²` over these cosets is at most `massIntegral K = ∫ |a|²`; bound this by
-  -- `IsLargeLatticeData.massIntegral_le_main_add_error` with `Q = 2`, and by
-  -- `2⁻¹ ^ n ≤ groupMeasure(K)`.
-  have h_lintegral :
-      (∑ s : ι, ‖a (S.toPlaces T (σ s))‖ₑ ^ 2) * F.groupMeasure F.congruenceSubgroup ≤
-        2 * F.groupMeasure K ^ 2 * F.groupMeasure F.congruenceSubgroup := by
-    have h_coset (s : ι) : ∫⁻ z in C s, ‖a z‖ₑ ^ 2 ∂F.groupMeasure =
-        ‖a (S.toPlaces T (σ s))‖ₑ ^ 2 * F.groupMeasure F.congruenceSubgroup := by
-      rw [setLIntegral_congr_fun (hC_meas s) fun z hz ↦ by rw [ha_const s z hz]]
-      rw [setLIntegral_const, measure_preimage_mul]
-    have h_rank : 𝔰.n + 2 * 10 ^ 9 * 𝔰.n ^ 4 ≤ 𝔰.k := by
-      obtain ⟨h₁, h₂, h₃⟩ := S.pow_chain
-      linarith [Nat.le_self_pow (n := 4) (by norm_num) 𝔰.n]
-    calc (∑ s : ι, ‖a (S.toPlaces T (σ s))‖ₑ ^ 2) * F.groupMeasure F.congruenceSubgroup
-        = ∑' s : ι, ∫⁻ z in C s, ‖a z‖ₑ ^ 2 ∂F.groupMeasure := by
-          simp only [h_coset, sum_mul, tsum_fintype]
-      _ = ∫⁻ z in ⋃ s, C s, ‖a z‖ₑ ^ 2 ∂F.groupMeasure := (lintegral_iUnion hC_meas hC_disj _).symm
-      _ ≤ F.massIntegral K := setLIntegral_le_lintegral ..
-      _ ≤ F.groupMeasure K * F.groupMeasure F.congruenceSubgroup * (F.groupMeasure K + 2⁻¹ ^ 𝔰.n) :=
-          hF.massIntegral_le_main_add_error ⟨_, unitaryLevel_le_unitaryLevel_one, le_rfl⟩ le_rfl
-            IsLargeLatticeData.modulus_le_half h_rank
-      _ ≤ 2 * F.groupMeasure K ^ 2 * F.groupMeasure F.congruenceSubgroup := by
-          grw [hF.inv_two_pow_le_groupMeasure (volume_integers_diff_intUnits_le hT)]
-          exact le_of_eq (by ring)
   -- Pass to real numbers and cancel `groupMeasure(K(M)) > 0`.
   have h_pos : 0 < F.groupMeasure.real F.congruenceSubgroup :=
     toReal_pos ((unitaryLevel_open_compact.1 (g := F.levelUnit)).measure_ne_zero _ (by simp))
       (hF.groupMeasure_ne_top unitaryLevel_le_unitaryLevel_one)
   refine le_of_mul_le_mul_right ?_ h_pos
   simpa [toReal_sum, Measure.real] using
-    toReal_mono (by simp [mul_eq_top, K, hF.groupMeasure_ne_top unitaryLevel_le_unitaryLevel_one])
-      h_lintegral
+    toReal_mono (by simp [mul_eq_top, hF.groupMeasure_ne_top unitaryLevel_le_unitaryLevel_one])
+      (S.sum_enorm_sq_integral_extendedBesselChar_mul_le hT hF hσ)
 
-omit ok [WeilData E] in
 /-- Let `S` be filling data over the CM field `E`, with level primes `p₀`, `p₁` and, for each `p_i`,
 a chosen set `S.chosenPlaces i` of places of norm `p_i`, such that the chosen places and their
 conjugates have product `M = p₀ p₁`. If a finite set `T` of finite places contains all of these,
@@ -982,7 +998,6 @@ lemma inv_ideleM_mem_integralOff {T : Finset (FinPlace E)}
     · rw [reduceAboveM_true, RingHom.comp_apply, starRingEnd_apply, (h_vanish i w).2]
   exact (mem_integralOff T).2 (idem_mul_mem_Ô.1 (by rwa [mul_comm]))
 
-omit ok in
 /-- **The induced character.** Let `S` be admissible filling data for a unitary group `G` over the
 CM field `E`, which carries Weil data, and let `Ḡ = S.ResidueGL` be the product of the general
 linear groups over the residue fields at the chosen places above the two level primes `p₀`, `p₁`.
@@ -990,7 +1005,7 @@ Let `ψ_U = S.reducedChar` be the additive character (`unipotentChar`) of the in
 unitriangular elements of `G`, read on their reductions in `Ḡ` and extended by `0`, and let
 `ψ_U^♮(s) = S.reducedCharMean s` be its mean over the conjugates of `s`. Then `∑ |ψ_U^♮(s)|² ≤ 2`,
 the sum being over all `s` in `Ḡ`. -/
-theorem sum_norm_reducedCharMean_sq_le [ok : S.IsAdmissible] :
+theorem sum_norm_reducedCharMean_sq_le [WeilData E] [ok : S.IsAdmissible] :
     ∑ s : S.ResidueGL, ‖S.reducedCharMean s‖ ^ 2 ≤ 2 := by
   -- Work at the set `T` of the chosen places and their conjugates, with a lift `σ s` of each `s`.
   choose σ hσ using ok.reduction_surjective
@@ -1032,7 +1047,7 @@ whose blocks are the complex conjugates of the normalised amplitude sums of the 
 the Bessel subgroup `besselS`. Let `x` be a central idempotent of the group algebra of the factor of
 `Ḡ` above `p_i`, made of matrices indexed by the basis `𝔰.BesselIndex` of the hermitian space, with
 `Re x(1) ≤ b⁻⁸ / 2`. Then the trace of `r_ψ(x) = ∑ x(s) r_ψ(s)` has real part at most `b⁻⁴ D_X`. -/
-lemma re_sum_coeff_mul_trace_besselTranslate_le {i : Fin 2}
+lemma re_sum_coeff_mul_trace_besselTranslate_le [WeilData E] [S.IsAdmissible] {i : Fin 2}
     {x : MonoidAlgebra ℂ (∀ w : S.chosenPlaces i, GL 𝔰.BesselIndex (ResField w.val))}
     (hx : IsCentralProj x) (hx_small : (x.coeff 1).re ≤ (S.b ^ 8)⁻¹ / 2) :
     (∑ s : ∀ w : S.chosenPlaces i, GL 𝔰.BesselIndex (ResField w.val), x.coeff s *
@@ -1132,7 +1147,7 @@ lemma HasAmplitudeBlocks.hilbertSchmidtNorm_asAlgebraHom_comp_sq_le [WeilData E]
     have h_sum : P.adjoint ∘ₗ e ∘ₗ P =
         ∑ t, x.coeff t • (P.adjoint ∘ₗ ρ (Pi.mulSingle i t) ∘ₗ P) := by
       ext1 v
-      simp [he_def, asAlgebraHom_eq_sum]
+      simp [he_def, Representation.asAlgebraHom_eq_sum]
     rw [← ofReal_re (_ ^ 2), hilbertSchmidtNorm_sq_eq_trace, h_proj, h_sum, ← add_re, hP']
     simp [mul_sub]
   have h_bessel :
@@ -1149,8 +1164,8 @@ lemma HasAmplitudeBlocks.hilbertSchmidtNorm_asAlgebraHom_comp_sq_le [WeilData E]
     refine le_of_pow_le_pow_left₀ (n := 2) (by decide) (by positivity) ?_
     calc
       _ = S.sourceDim * hilbertSchmidtNorm P' ^ 2 := by
-        rw [mul_pow, ← hilbertSchmidtNorm_one_sq_eq_sourceDim, hilbertSchmidtNorm,
-          hilbertSchmidtNorm]
+        rw [mul_pow, norm_hilbertSchmidtVector, norm_hilbertSchmidtVector,
+          hilbertSchmidtNorm_one_sq_eq_sourceDim]
       _ ≤ S.sourceDim * (S.sourceDim / S.b ^ 12) := by
         grw [hP.hilbertSchmidtNorm_sum_smul_sub_besselTranslate_sq_le hρ i hx]
       _ ≤ S.sourceDim * (S.sourceDim / S.b ^ 8) := by gcongr <;> linarith

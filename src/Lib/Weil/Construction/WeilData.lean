@@ -1,8 +1,14 @@
 module
 
-public import Lib.Adelic.Unitary.GramMatrix
+public import Mathlib.Algebra.AffineMonoid.Basic
+public import Mathlib.RingTheory.DedekindDomain.Different
 public import Lib.ClassField.HeckeCharacter.Basic
 public import Lib.Weil.Construction.HeisenbergModel
+public import Lib.Adelic.Adeles.AdditiveCharacter
+public import Lib.Adelic.Unitary.Defs
+import Lib.Adelic.Adeles.StrongApproximation
+import Lib.Adelic.Unitary.GramMatrix
+import Lib.Base
 
 /-!
 # Splitting characters, Weil data, and the adelic Heisenberg cocycle and vacuum
@@ -70,11 +76,11 @@ class SplittingChar where
   /-- Complex conjugation inverts υ: υ(x̄) = υ(x)⁻¹. -/
   υ_star (x : (𝔸 E)ˣ) : υ.val (star x) = (υ.val x)⁻¹
 
-/-- Weil data on E, which contains a primitive 5040th root of unity (`New.HasPrimitiveRoot5040`;
+/-- Weil data on E, which contains a primitive 5040th root of unity (`HasEnoughRootsOfUnity E 5040`;
 then E/E⁺ is unramified at the finite places): ȷ = −ȷ̄ in E with Im τȷ > 0 and (1 − ȷ⁻¹)/2 integral,
 a finite idele α making Ô self-dual for the pairing (z, u) ↦ ψ_f(ȷαᾱzu) of finite adeles z, u, and a
 splitting character υ equal to −1 at uniformisers of places w = w̄. -/
-class WeilData extends HasPrimitiveRoot5040 E, SplittingChar E where
+class WeilData extends HasEnoughRootsOfUnity E 5040, SplittingChar E where
   /-- The element ȷ of E. -/
   j : E
   /-- ȷ is purely imaginary: its conjugate is −ȷ. -/

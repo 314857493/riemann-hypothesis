@@ -1,10 +1,11 @@
 module
 
-public import Mathlib.Algebra.Order.Sub.Prod
-public import Mathlib.Algebra.Polynomial.Bivariate
-public import Mathlib.Data.Finsupp.Pointwise
-public import Mathlib.Order.Grade
+import Mathlib.Algebra.Order.Sub.Prod
+import Mathlib.Algebra.Polynomial.Bivariate
+import Mathlib.Data.Finsupp.Pointwise
+import Mathlib.Order.Grade
 public import Lib.GLn.SchurModule.Basic
+public import TauCeti.RingTheory.MvPolynomial.HasLeadingTerm
 
 /-!
 # A basis of minor products for Borel semi-invariants over any ring, by induction on rows
@@ -17,9 +18,9 @@ and a leading-term analysis describes the leading term of a semi-invariant.
 
 ## Main definitions and results
 
-* `New.GL.HasLeadingTerm F γ G`: `F` is `G` times the monomial of exponent `γ` plus smaller terms;
+* Leading terms are Tau Ceti's `MonomialOrder.HasLeadingTerm` for `New.GL.columnOrder`;
   `New.GL.rowExpansion x` expands in row `x`.
-* `New.GL.columnWeight`, `New.GL.ColouredTableau`, `New.GL.minorProduct`: the weight of a family of
+* `New.GL.columnWeight`, `New.GL.ColoredTableau`, `New.GL.minorProduct`: the weight of a family of
   coloured columns, its fillings by rows, and the product of the minors of a filling.
 * `New.GL.interlacing l`: the exponents `γ` with `γ i ≤ l i - l (i + 1)` (truncated subtraction).
   For antitone `l`, these are the `γ ≤ l` such that `l - γ` interlaces `l`.
@@ -67,8 +68,7 @@ open MvPolynomial Finset MonomialOrder Finsupp Matrix Fin
 
 namespace New.GL
 
-variable {Φ J m R ι : Type} [DecidableEq m] [CommRing R]
-  {F : ι → MvPolynomial ℕ R} {δ : ι → ℕ →₀ ℕ} {G : ι → R} {t : Finset ι} {γ : ℕ →₀ ℕ} {a : R}
+variable {Φ J m R : Type} [DecidableEq m] [CommRing R] {γ : ℕ →₀ ℕ}
 
 /-! ### Leading terms -/
 
@@ -82,71 +82,18 @@ lemma columnOrder_lt_of_eq_above {γ : ℕ →₀ ℕ} (i : ℕ) (δ : ℕ →�
     (h_lt : γ i < δ i) : γ ≺[columnOrder] δ :=
   ⟨OrderDual.toDual i, h_eq, h_lt⟩
 
-/-- No monomial of F exceeds x^γ in the order `New.GL.columnOrder`, and the coefficient of x^γ in F
-is G (G = 0 is allowed). -/
-abbrev HasLeadingTerm (F : MvPolynomial ℕ R) (γ : ℕ →₀ ℕ) (G : R) : Prop :=
-  columnOrder.degree F ≼[columnOrder] γ ∧ F.coeff γ = G
-
-/-- If `F` has leading term `a * x ^ γ`, then no monomial of `F` exceeds `x ^ γ`. -/
-lemma HasLeadingTerm.degree_le {F : MvPolynomial ℕ R} (hF : HasLeadingTerm F γ a) :
-    columnOrder.degree F ≼[columnOrder] γ :=
-  hF.1
-
-lemma HasLeadingTerm.coeff_eq {F : MvPolynomial ℕ R} (hF : HasLeadingTerm F γ a) :
-    F.coeff γ = a :=
-  hF.2
-
-/-- Leading terms multiply: if `F` has leading term `a * x ^ γ` and `F'` has leading term
-`a' * x ^ γ'`, then `F * F'` has leading term `(a * a') * x ^ (γ + γ')`. -/
-lemma HasLeadingTerm.mul {F F' : MvPolynomial ℕ R} {γ' : ℕ →₀ ℕ} {a' : R}
-    (hF : HasLeadingTerm F γ a) (hF' : HasLeadingTerm F' γ' a') :
-    HasLeadingTerm (F * F') (γ + γ') (a * a') := by
-  constructor
-  · grw [degree_mul_le, map_add, map_add, hF.degree_le, hF'.degree_le]
-  · rw [coeff_mul_of_add_of_degree_le hF.degree_le hF'.degree_le, hF.coeff_eq, hF'.coeff_eq]
-
-lemma HasLeadingTerm.of_monomial : HasLeadingTerm (monomial γ a) γ a :=
-  ⟨degree_monomial_le a, by simp⟩
-
-/-- Leading terms of finite products: if each `F i` has leading term `G i * x ^ δ i`, then the
-product of the `F i` over `t` has leading term `(∏ G i) * x ^ (∑ δ i)`. -/
-lemma HasLeadingTerm.prod (h_lead : ∀ i : ι, HasLeadingTerm (F i) (δ i) (G i)) :
-    HasLeadingTerm (∏ i ∈ t, F i) (∑ i ∈ t, δ i) (∏ i ∈ t, G i) := by
-  induction t using Finset.cons_induction with
-  | empty => simpa using of_monomial (γ := 0) (a := (1 : R))
-  | cons i t hi ih => simpa only [Finset.prod_cons, Finset.sum_cons] using (h_lead i).mul ih
-
-/-- Let each `F i` have leading term `G i * x ^ δ i`. If `δ j` exceeds every other exponent `δ i`
-with `i ∈ t`, then the sum of the `F i` over `t` has leading term `G j * x ^ δ j`. The index `j`
-may lie outside `t` when `G j = 0`. -/
-lemma HasLeadingTerm.sum (h_lead : ∀ i : ι, HasLeadingTerm (F i) (δ i) (G i)) (j : ι)
-    (h_lt : ∀ i ∈ t, i ≠ j → δ i ≺[columnOrder] δ j) (h_notMem : j ∉ t → G j = 0) :
-    HasLeadingTerm (∑ i ∈ t, F i) (δ j) (G j) := by
-  -- Every summand has degree at most `δ j`; all but the `j`-th have degree below `δ j`.
-  have h_below (i : ι) (hi : i ∈ t) (hij : i ≠ j) :
-      columnOrder.degree (F i) ≺[columnOrder] δ j :=
-    (h_lead i).degree_le.trans_lt (h_lt i hi hij)
-  have h_le (i : ι) (hi : i ∈ t) : columnOrder.degree (F i) ≼[columnOrder] δ j := by
-    rcases eq_or_ne i j with rfl | hij
-    · exact (h_lead i).degree_le
-    · exact (h_below i hi hij).le
-  have h_coeff : (F j).coeff (δ j) = G j := (h_lead j).coeff_eq
-  have h_single : ∑ i ∈ t, (F i).coeff (δ j) = (F j).coeff (δ j) :=
-    Finset.sum_eq_single j (fun i hi hij ↦ coeff_eq_zero_of_lt (h_below i hi hij))
-      fun hj ↦ h_coeff.trans (h_notMem hj)
-  refine ⟨degree_sum_le.trans (Finset.sup_le h_le), ?_⟩
-  rw [coeff_sum, h_single, h_coeff]
-
 /-- If each `u j` has leading term `b j` times the variable `x j` (exponent `single j 1`),
 then the product of the powers `u j ^ n j` has leading term `∏ b j ^ n j` times the monomial of
 exponent `n`. -/
 lemma HasLeadingTerm.finsuppProd_pow {u : ℕ → MvPolynomial ℕ R} {b : ℕ → R}
-    (hu_lead : ∀ j : ℕ, HasLeadingTerm (u j) (Finsupp.single j 1) (b j)) (n : ℕ →₀ ℕ) :
-    HasLeadingTerm (n.prod fun j e : ℕ ↦ u j ^ e) n (n.prod fun j e : ℕ ↦ b j ^ e) := by
-  have h_pow (j : ℕ) : HasLeadingTerm (u j ^ n j) (Finsupp.single j (n j)) (b j ^ n j) := by
-    simpa using HasLeadingTerm.prod (t := range (n j)) fun _ ↦ hu_lead j
+    (hu_lead : ∀ j : ℕ, columnOrder.HasLeadingTerm (u j) (Finsupp.single j 1) (b j)) (n : ℕ →₀ ℕ) :
+    columnOrder.HasLeadingTerm (n.prod fun j e : ℕ ↦ u j ^ e) n (n.prod fun j e : ℕ ↦ b j ^ e) := by
+  have h_pow (j : ℕ) :
+      columnOrder.HasLeadingTerm (u j ^ n j) (Finsupp.single j (n j)) (b j ^ n j) := by
+    simpa using HasLeadingTerm.prod (s := range (n j)) fun _ _ ↦ hu_lead j
   have h_sum_single : ∑ j ∈ n.support, Finsupp.single j (n j) = n := n.sum_single
-  simpa only [Finsupp.prod, h_sum_single] using HasLeadingTerm.prod (t := n.support) h_pow
+  simpa only [Finsupp.prod, h_sum_single] using
+    HasLeadingTerm.prod (s := n.support) fun j _ ↦ h_pow j
 
 variable [Fintype J] {c : m → Φ} {τ : J → Φ} {h : J → ℕ} {x : m} (l : ℕ →₀ ℕ)
 
@@ -163,6 +110,7 @@ def rowExpansion (x : m) : MatrixPoly m R ≃ₐ[R] MvPolynomial ℕ (MatrixPoly
 antitone `l` these are the `γ ≤ l` such that `μ = l - γ` interlaces `l`: `l (i + 1) ≤ μ i ≤ l i`. -/
 def interlacing : Finset (ℕ →₀ ℕ) := Icc 0 (l - l.comapDomain Nat.succ (by simp))
 
+/-- Membership in `interlacing l` is characterized by `γ i ≤ l i - l (i + 1)` for all `i`. -/
 lemma mem_interlacing_iff {γ : ℕ →₀ ℕ} : γ ∈ interlacing l ↔ ∀ i : ℕ, γ i ≤ l i - l (i + 1) := by
   simp [interlacing, Finsupp.le_def]
 
@@ -172,10 +120,10 @@ def columnWeight (τ : J → Φ) (h : J → ℕ) : Φ × ℕ →₀ ℕ :=
   ∑ j : J, ∑ i ∈ range (h j), Finsupp.single ((τ j : Φ), i) 1
 
 /-- The type of assignments giving each column j an h_j-tuple of rows, all of colour τ_j. -/
-abbrev ColouredTableau (c : m → Φ) (τ : J → Φ) (h : J → ℕ) : Type :=
+abbrev ColoredTableau (c : m → Φ) (τ : J → Φ) (h : J → ℕ) : Type :=
   ∀ j : J, Fin (h j) → {a // c a = τ j}
 
-variable (S : Type) [CommRing S] (I : ColouredTableau c τ h)
+variable (S : Type) [CommRing S] (I : ColoredTableau c τ h)
 
 /-- For a coloured column filling I, the polynomial over S that is the product over columns j of
 the minor with rows I_j on the first h_j columns. -/
@@ -206,7 +154,7 @@ lemma minorProduct_mem_nabla : minorProduct R I ∈ nabla R c (columnWeight τ h
 minor, where `X k` is the variable of row `x` in column `k`. -/
 lemma hasLeadingTerm_rowExpansion_minor_border {k e : ℕ} (I : Fin k → {a : m // a ≠ x})
     (he_le_one : e ≤ 1) :
-    HasLeadingTerm
+    columnOrder.HasLeadingTerm
       (rowExpansion x (minor S fun s : Fin (k + e) ↦ if hs : s < k then (I ⟨s, hs⟩).val else x))
       (Finsupp.single k e) (minor S I) := by
   interval_cases e
@@ -215,7 +163,7 @@ lemma hasLeadingTerm_rowExpansion_minor_border {k e : ℕ} (I : Fin k → {a : m
         if hs : s < k then (I ⟨s, hs⟩).val else x) = monomial (Finsupp.single k 0) (minor S I) := by
       simp [rowExpansion, (I _).prop, monomial_eq, minor, det_apply']
     rw [h_const]
-    exact .of_monomial
+    exact hasLeadingTerm_monomial _ _
   · -- Expand along the last row: column `s` contributes a cofactor times `X (x, s)`.
     let cofactor (s : Fin (k + 1)) : MatrixPoly {a // a ≠ x} S :=
       (-1) ^ (k + s.val) * det (of fun a t ↦ X (I a, (s.succAbove t).val))
@@ -232,8 +180,8 @@ lemma hasLeadingTerm_rowExpansion_minor_border {k e : ℕ} (I : Fin k → {a : m
         mul_assoc, det_apply']
     have h_last : cofactor (last k) = minor S I := by simp [cofactor, minor]
     rw [h_expand, ← h_last]
-    exact .sum (δ := fun s : Fin (k + 1) ↦ Finsupp.single s.val 1) (G := cofactor)
-      (fun s ↦ .of_monomial) (last k) (fun s _ ↦ h_lt s) (absurd (mem_univ (last k)))
+    exact .sum (γ := fun s : Fin (k + 1) ↦ Finsupp.single s.val 1) (a := cofactor)
+      (fun s ↦ hasLeadingTerm_monomial _ _) (last k) (fun s _ ↦ h_lt s) (absurd (mem_univ (last k)))
 
 /-- Bordering. Let `γ` lie in `interlacing` of the weight `l` of the columns at the colour of the
 row `x`, that is `γ i ≤ l i - l (i + 1)` for all `i`, so `γ` is the amount by which `l` is lowered
@@ -248,10 +196,10 @@ lemma exists_bordering (h : J → ℕ) (hγ : γ ∈ interlacing ((columnWeight 
       -- (a)
       columnWeight τ h = γ.mapDomain (fun i : ℕ ↦ (c x, i)) + columnWeight τ k ∧
       -- every filling `I` of heights `k` that avoids `x` has a lift `K` of heights `h` such that
-      ∀ I : ColouredTableau (c ∘ ((↑) : {a : m // a ≠ x} → m)) τ k, ∃ K : ColouredTableau c τ h,
+      ∀ I : ColoredTableau (c ∘ ((↑) : {a : m // a ≠ x} → m)) τ k, ∃ K : ColoredTableau c τ h,
         -- (b)
         (∀ (R : Type) [CommRing R],
-          HasLeadingTerm (rowExpansion x (minorProduct R K)) γ (minorProduct R I)) ∧
+          columnOrder.HasLeadingTerm (rowExpansion x (minorProduct R K)) γ (minorProduct R I)) ∧
         -- (c)
         ∀ y : m → ℂ,
           ∏ j : J, ∏ s : Fin (h j), y (K j s) =
@@ -411,6 +359,60 @@ private lemma columnOrder_lt_of_forall_add_ite_eq {γ n : ℕ →₀ ℕ} {i : �
   have h_lt_succ : γ (i + 1) < n (i + 1) := by lia
   exact columnOrder_lt_of_eq_above (i + 1) n (fun a ha ↦ (h_off a (by lia) (by lia)).symm) h_lt_succ
 
+/-- The exponent obtained from `γ` by adding `γ i` at column `i + 1` and `γ (i + 1)` at column
+`i`. -/
+private abbrev shiftExponent (i : ℕ) (γ : ℕ →₀ ℕ) : ℕ →₀ ℕ :=
+  single (i + 1) (γ i) + (single i (γ (i + 1)) + γ)
+
+/-- The substitution on variables `X j` mapping `X i` to `T * X (i + 1) * X i`, `X (i + 1)` to
+`X i * X (i + 1)`, and leaving all other `X j` fixed, with coefficients in `A[s][T]`. -/
+private abbrev shiftVar (A : Type*) [CommSemiring A] (i j : ℕ) :
+    MvPolynomial ℕ (Polynomial (Polynomial A)) :=
+  (C Polynomial.X * X (i + 1)) ^ single i 1 j * X i ^ single (i + 1) 1 j * X j
+
+/-- Evaluating `p : MvPolynomial ℕ A` through a homomorphism `θ : A →+* A[s][T]` whose constant
+term in `T` is `Polynomial.C`, while substituting `shiftVar A i` for the variables, extracts
+`p.coeff γ` as the `s ^ 0 * T ^ γ i` coefficient at `shiftExponent i γ`, where
+`γ = columnOrder.degree p`. -/
+private lemma coeff_eval₂_eq_coeff_degree {A : Type*} [CommSemiring A]
+    (θ : A →+* Polynomial (Polynomial A)) (hθ : ∀ a : A, (θ a).coeff 0 = .C a)
+    (p : MvPolynomial ℕ A) (i : ℕ) :
+    let γ : ℕ →₀ ℕ := columnOrder.degree p
+    (((eval₂ (C.comp θ) (shiftVar A i) p).coeff (shiftExponent i γ)).coeff (γ i)).coeff 0 =
+      p.coeff γ := by
+  classical
+  intro γ
+  -- Expand `p` and apply the substitution term by term; only the term of `γ` contributes.
+  have h_expand :
+      (eval₂ (C.comp θ) (shiftVar A i) p).coeff (shiftExponent i γ) =
+        ∑ n ∈ p.support,
+          θ (p.coeff n) *
+            (.X ^ n i *
+              (X (i + 1) ^ n i * (X i ^ n (i + 1) * monomial n 1) :
+                MvPolynomial ℕ (Polynomial (Polynomial A))).coeff (shiftExponent i γ)) := by
+    rw [eval₂_eq]
+    simp [prod_mul_distrib, -pow_ite, prod_pow_eq_pow_sum, ↓if_mem_support,
+      single_apply, mul_pow, ← map_pow, mul_assoc, ← pow_mul, ← map_prod, -C_pow]
+  rw [h_expand, Polynomial.finsetSum_coeff, Polynomial.finsetSum_coeff, Finset.sum_eq_single γ]
+  · simp [hθ, X_pow_eq_monomial, Polynomial.coeff_mul_X_pow']
+  · -- Another exponent `n` reaching `shiftExponent i γ` with `n i ≤ γ i` has `n i < γ i`, hence
+    -- `γ (i + 1) < n (i + 1)` and equal entries beyond: it exceeds the leading exponent `γ`.
+    intro n hn hne
+    have h_not_lt : ¬ γ ≺[columnOrder] n := fun h_lt ↦
+      MvPolynomial.mem_support_iff.mp hn (coeff_eq_zero_of_lt h_lt)
+    -- The term of `n` is nonzero only if `n` reaches `shiftExponent i γ` with `n i ≤ γ i`.
+    suffices h_vanish : (∀ a : ℕ,
+        (if i + 1 = a then n i else 0) + ((if i = a then n (i + 1) else 0) + n a) =
+          (if i + 1 = a then γ i else 0) + ((if i = a then γ (i + 1) else 0) + γ a)) →
+        n i ≤ γ i → ((θ (p.coeff n)).coeff (γ i - n i)).coeff 0 = 0 by
+      simpa [X_pow_eq_monomial, Polynomial.coeff_mul_X_pow', Finsupp.ext_iff,
+        apply_ite AddMonoidAlgebra.coeff, DFunLike.ite_apply, single_apply, ite_apply] using
+        h_vanish
+    intro h_shape h_le
+    exact absurd (columnOrder_lt_of_forall_add_ite_eq h_shape h_le hne) h_not_lt
+  · intro hγ
+    simp [MvPolynomial.notMem_support_iff.mp hγ]
+
 variable {Φ m : Type} [DecidableEq m] {R : Type} [CommRing R]
   {c : m → Φ} {x : m} {l : Φ × ℕ →₀ ℕ} {f : MatrixPoly m R}
 
@@ -449,16 +451,14 @@ lemma degree_rowExpansion_mem_interlacing (hf : f ∈ nabla R c l) :
       rw [map_mul, Polynomial.mul_coeff_zero, hp, h_X, map_mul]
   -- `Ψ` does the same in row `x`, at `v = 0` and `v' = X i * X (i + 1)`.
   let Ψ : MatrixPoly m R →ₐ[R] MvPolynomial ℕ P :=
-    (aevalTower ((mapAlgHom θ).comp
-        (algHom R (MatrixPoly {a // a ≠ x} R) (MvPolynomial ℕ (MatrixPoly {a // a ≠ x} R)))) fun j ↦
-        (C Polynomial.X * X (i + 1)) ^ single i 1 j * X i ^ single (i + 1) 1 j * X j).comp
+    (aevalTower ((algHom R P (MvPolynomial ℕ P)).comp θ) (shiftVar _ i)).comp
       (rowExpansion x).toAlgHom
   -- `b` is the identity matrix but for the block `!![s, -1; 0, T]`.
   let b : Φ × ℕ × ℕ → MvPolynomial ℕ P := fun (τ, j, k) ↦
     single j (C (.C .X ^ single (c x, i) 1 (τ, j) * .X ^ single (c x, i + 1) 1 (τ, j))) k -
       single (c x, i) (single (j + 1) 1 k) (τ, j)
   -- `Ψ` sends `X_x ^ γ` to `T ^ γ i` times the monomial of exponent `δ`.
-  let δ : ℕ →₀ ℕ := single (i + 1) (γ i) + (single i (γ (i + 1)) + γ)
+  let δ : ℕ →₀ ℕ := shiftExponent i γ
   -- Left side: the substitution factors through `scale : T ↦ s T`. An entry of `y b` (`y = Ψ ∘ X`)
   -- is `scale` of the entry of `y` plus the value at `T = 0` of the entry of `y b - y`.
   let scale : P →ₐ[R] P :=
@@ -474,8 +474,7 @@ lemma degree_rowExpansion_mem_interlacing (hf : f ∈ nabla R c l) :
       · simp [borelMul, b, mul_sub, sum_sub_distrib, single_apply, ite_and]
       · simp [borelMul, b, mul_sub, sum_sub_distrib, single_apply, ite_and, hj]
     -- The values of `Ψ` on the variables of the row `x` and of another row `y`.
-    have hΨx (j : ℕ) : Ψ (X (x, j)) =
-        (C Polynomial.X * X (i + 1)) ^ single i 1 j * X i ^ single (i + 1) 1 j * X j := by
+    have hΨx (j : ℕ) : Ψ (X (x, j)) = shiftVar _ i j := by
       simp [Ψ, rowExpansion]
     have hΨy (y : m) (hy : y ≠ x) (j : ℕ) : Ψ (X (y, j)) = C (θ (X (⟨y, hy⟩, j))) := by
       simp [Ψ, rowExpansion, hy, algHom]
@@ -483,12 +482,12 @@ lemma degree_rowExpansion_mem_interlacing (hf : f ∈ nabla R c l) :
     by_cases hy : y = x
     · -- Row `x`: casework on the column `j` against `i` and `i + 1`; each case is a ring identity.
       by_cases hj : j = i
-      · simp [h_mul, hΨx, scale, P, hy, hj]
+      · simp [h_mul, hΨx, shiftVar, scale, P, hy, hj]
         ring
       by_cases hj' : j = i + 1
-      · simp [h_mul, hΨx, scale, P, hy, hj']
+      · simp [h_mul, hΨx, shiftVar, scale, P, hy, hj']
         ring
-      · simp [h_mul, hΨx, scale, P, hy, Ne.symm hj, Ne.symm hj']
+      · simp [h_mul, hΨx, shiftVar, scale, P, hy, Ne.symm hj, Ne.symm hj']
     · -- Another row: the entries are constants `C p`, so this is an identity in `P`. Casework on
       -- `(c y, j)` against `(c x, i)` and `(c x, i + 1)`.
       simp only [aeval_X, AlgHom.comp_apply, mapAlgHom_apply, Pi.add_apply, Pi.sub_apply,
@@ -518,42 +517,56 @@ lemma degree_rowExpansion_mem_interlacing (hf : f ∈ nabla R c l) :
     -- rewriting `C (a ^ n)` as `C a ^ n`.
     simp [b, prod_mul_distrib, -pow_ite, -Prod.mk.injEq, prod_pow_eq_pow_sum, ↓if_mem_support, prod,
       single_apply, mul_pow, ← pow_mul, -C_pow]
-  have h_top : (((Ψ f).coeff δ).coeff (γ i)).coeff 0 = (rowExpansion x f).coeff γ := by
-    -- Expand `f` along row `x` and apply `Ψ` term by term; only the term of `γ` contributes.
-    have h_expand : (Ψ f).coeff δ = ∑ n ∈ (rowExpansion x f).support,
-        θ ((rowExpansion x f).coeff n) *
-          (.X ^ n i * (X (i + 1) ^ n i * (X i ^ n (i + 1) * monomial n 1) : MvPolynomial ℕ P).coeff
-            δ) := by
-      rw [AlgHom.comp_apply]
-      change (eval₂ _ _ ((rowExpansion x).toAlgHom f) : MvPolynomial ℕ P).coeff δ = _
-      rw [eval₂_eq]
-      -- Flags as in `h_weight`; `-map_aeval` keeps `θ` applied to the coefficients.
-      simp [prod_mul_distrib, -pow_ite, prod_pow_eq_pow_sum, -map_aeval, ↓if_mem_support,
-        algHom, single_apply, mul_pow, ← map_pow, mul_assoc, ← pow_mul, ← map_prod, -C_pow]
-    rw [h_expand, Polynomial.finsetSum_coeff, Polynomial.finsetSum_coeff, Finset.sum_eq_single γ]
-    · simp [P, δ, hθ, X_pow_eq_monomial, Polynomial.coeff_mul_X_pow']
-    · -- Another exponent `n` reaching `δ` with `n i ≤ γ i` has `n i < γ i`, hence
-      -- `γ (i + 1) < n (i + 1)` and equal entries beyond: it exceeds the leading exponent `γ`.
-      intro n hn hne
-      have h_not_lt : ¬ γ ≺[columnOrder] n := fun h_lt ↦
-        MvPolynomial.mem_support_iff.mp hn (coeff_eq_zero_of_lt h_lt)
-      -- The term of `n` is nonzero only if `n` reaches `δ` with `n i ≤ γ i`.
-      suffices h_vanish : (∀ a : ℕ,
-          (if i + 1 = a then n i else 0) + ((if i = a then n (i + 1) else 0) + n a) =
-            (if i + 1 = a then γ i else 0) + ((if i = a then γ (i + 1) else 0) + γ a)) →
-          n i ≤ γ i → ((θ ((rowExpansion x f).coeff n)).coeff (γ i - n i)).coeff 0 = 0 by
-        simpa [P, δ, X_pow_eq_monomial, Polynomial.coeff_mul_X_pow', Finsupp.ext_iff,
-          apply_ite AddMonoidAlgebra.coeff, DFunLike.ite_apply, single_apply, ite_apply] using
-          h_vanish
-      intro h_shape h_le
-      exact absurd (columnOrder_lt_of_forall_add_ite_eq h_shape h_le hne) h_not_lt
-    · intro hγ
-      exact absurd (MvPolynomial.mem_support_iff.mpr hG) hγ
+  -- Expand `f` along row `x` and apply `Ψ` term by term; only the term of `γ` contributes.
+  have h_top : (((Ψ f).coeff δ).coeff (γ i)).coeff 0 = (rowExpansion x f).coeff γ :=
+    coeff_eval₂_eq_coeff_degree θ.toRingHom hθ (rowExpansion x f) i
   -- By semi-invariance the coefficient in `h_left` is the one in `h_top`, so `G = 0`.
   apply hG
   rw [← h_top, ← h_left, mem_nabla.mp hf (MvPolynomial ℕ P) b (Ψ ∘ X), h_weight, ← aeval_unique]
   -- `← map_pow` gathers powers inside `C`, which `C_pow` would undo.
   simp [P, Polynomial.coeff_X_pow_mul', ← map_pow, mul_assoc, -C_pow]
+
+omit [DecidableEq m] [CommRing R] in
+/-- For an upper triangular matrix `β`, the `(x, j)` entry of `y β` (viewed as a polynomial in the
+variables of row `x`) has leading term `β (c x, j, j) * X j` for `columnOrder`. -/
+private lemma hasLeadingTerm_borelMul_row {A : Type} [CommRing A] (β : Φ × ℕ × ℕ → A) (j : ℕ) :
+    columnOrder.HasLeadingTerm (borelMul c (C ∘ β) (fun p : m × ℕ ↦ X p.2) (x, j))
+      (single j 1) (β (c x, j, j)) := by
+  -- The `(x, j)` entry is the sum of the `X i * C (β (c x, i, j))` over `i ≤ j`.
+  have h_term (i : ℕ) :
+      columnOrder.HasLeadingTerm (X i * C (β (c x, i, j))) (single i 1) (β (c x, i, j)) := by
+    rw [X, C_apply, monomial_mul_monomial, add_zero, one_mul]
+    exact hasLeadingTerm_monomial _ _
+  have h_lt : ∀ i ∈ range (j + 1), i ≠ j → single i 1 ≺[columnOrder] single j 1 := by
+    grind [columnOrder_lt_of_eq_above j]
+  simpa only [borelMul, Function.comp_apply] using
+    HasLeadingTerm.sum (s := range (j + 1)) h_term j h_lt (absurd (self_mem_range_succ j))
+
+/-- Expanding `f` along row `x` and substituting polynomials `u j` with leading term `a j * X j`
+(for `columnOrder`) yields a polynomial whose leading term at `γ = degree (rowExpansion x f)` is
+`ρ ((rowExpansion x f).coeff γ) * ∏ j, a j ^ γ j`. -/
+private lemma hasLeadingTerm_aevalTower_rowExpansion {A : Type} [CommRing A] [Algebra R A]
+    (ρ : MatrixPoly {a // a ≠ x} R →ₐ[R] A) {u : ℕ → MvPolynomial ℕ A} {a : ℕ → A}
+    (hu : ∀ j : ℕ, columnOrder.HasLeadingTerm (u j) (single j 1) (a j)) :
+    columnOrder.HasLeadingTerm
+      (aevalTower ((algHom R A (MvPolynomial ℕ A)).comp ρ) u (rowExpansion x f))
+      (columnOrder.degree (rowExpansion x f))
+      (ρ ((rowExpansion x f).coeff (columnOrder.degree (rowExpansion x f))) *
+        (columnOrder.degree (rowExpansion x f)).prod fun j e ↦ a j ^ e) := by
+  set γ : ℕ →₀ ℕ := columnOrder.degree (rowExpansion x f)
+  -- By the definitions of `aevalTower` and `eval₂`, the substitution is a sum over the exponents
+  -- of `f` in row `x`, in which the term of `γ` leads.
+  have h_eval : aevalTower ((algHom R A (MvPolynomial ℕ A)).comp ρ) u (rowExpansion x f) =
+      ∑ n ∈ (rowExpansion x f).support,
+        C (ρ ((rowExpansion x f).coeff n)) * n.prod fun j e ↦ u j ^ e :=
+    rfl
+  rw [h_eval]
+  refine HasLeadingTerm.sum (γ := fun n ↦ n)
+    (a := fun n ↦ ρ ((rowExpansion x f).coeff n) * n.prod fun j e ↦ a j ^ e) (fun n ↦ ?_) γ
+    (fun n hn hne ↦ ?_) fun hγ ↦ ?_
+  · simpa using (hasLeadingTerm_monomial 0 _).mul (HasLeadingTerm.finsuppProd_pow hu n)
+  · exact lt_of_le_of_ne (columnOrder.le_degree hn) (columnOrder.toSyn.injective.ne hne)
+  · simp [MvPolynomial.notMem_support_iff.mp hγ]
 
 /-- Let `γ` be the leading exponent of `f` in the variables of the row `x` (for `columnOrder`, the
 lexicographic order that compares exponents at the highest column first), and let `f` be a Borel
@@ -574,33 +587,12 @@ lemma HasLeadingTerm.leadingCoeff_mem_nabla
   -- `ρ` substitutes `y β` in the rows other than `x`; `u j` is the entry `(x, j)` of `y β`.
   let ρ : MatrixPoly {a // a ≠ x} R →ₐ[R] A := aeval (borelMul (c ∘ (↑)) β X)
   let u (j : ℕ) : MvPolynomial ℕ A := borelMul c (C ∘ β) (fun p ↦ X p.2) (x, j)
-  have hu_lead (j : ℕ) : HasLeadingTerm (u j) (single j 1) (β (c x, j, j)) := by
-    -- `u j` is the sum of the `X i * C (β (c x, i, j))` over `i ≤ j`.
-    have h_term (i : ℕ) :
-        HasLeadingTerm (X i * C (β (c x, i, j))) (single i 1) (β (c x, i, j)) := by
-      rw [X, C_apply, monomial_mul_monomial, add_zero, one_mul]
-      exact of_monomial
-    have h_lt : ∀ i ∈ range (j + 1), i ≠ j → single i 1 ≺[columnOrder] single j 1 := by
-      grind [columnOrder_lt_of_eq_above j]
-    simpa only [u, borelMul, Function.comp_apply] using
-      sum (t := range (j + 1)) h_term j h_lt (absurd (self_mem_range_succ j))
-  -- `subst` substitutes `y β` in `f` and expands along row `x`; by the definitions of
-  -- `aevalTower` and `eval₂`, `subst f` is a sum over the exponents of `f` in row `x`.
+  -- `subst` substitutes `y β` in `f` and expands along row `x`; the term of `γ` leads.
   let subst : MatrixPoly m R →ₐ[R] MvPolynomial ℕ A :=
     (aevalTower ((algHom R A (MvPolynomial ℕ A)).comp ρ) u).comp (rowExpansion x).toAlgHom
-  have h_eval : subst f = ∑ n ∈ (rowExpansion x f).support,
-      C (ρ ((rowExpansion x f).coeff n)) * n.prod fun j e ↦ u j ^ e :=
-    rfl
-  -- In this sum the term of `γ` leads.
-  have h_lead : HasLeadingTerm (subst f) γ
-      (ρ ((rowExpansion x f).coeff γ) * γ.prod fun j e ↦ β (c x, j, j) ^ e) := by
-    rw [h_eval]
-    refine sum (δ := fun n ↦ n)
-      (G := fun n ↦ ρ ((rowExpansion x f).coeff n) * n.prod _) (fun n ↦ ?_) γ
-      (fun n hn hne ↦ ?_) fun hγ ↦ ?_
-    · simpa using mul (of_monomial (γ := 0)) (finsuppProd_pow hu_lead n)
-    · exact lt_of_le_of_ne (columnOrder.le_degree hn) (columnOrder.toSyn.injective.ne hne)
-    · simp [MvPolynomial.notMem_support_iff.mp hγ]
+  have h_lead : columnOrder.HasLeadingTerm (subst f) γ
+      (ρ ((rowExpansion x f).coeff γ) * γ.prod fun j e ↦ β (c x, j, j) ^ e) :=
+    hasLeadingTerm_aevalTower_rowExpansion ρ (hasLeadingTerm_borelMul_row β)
   -- The semi-invariance of `f`, with both sides expanded along row `x`; `W` is the weight factor.
   let Ψ : MatrixPoly m R →ₐ[R] MvPolynomial ℕ A :=
     (mapAlgHom (aeval X)).comp (rowExpansion x).toAlgHom
@@ -651,11 +643,11 @@ open MvPolynomial Finset MonomialOrder Submodule Finsupp Nat
 namespace New.GL
 
 /-- A standard family of fillings `I` for rows coloured by `c` and columns `j` of colour `τ j` and
-height `h j`: each `I i` (a `ColouredTableau`) gives column `j` an `h j`-tuple of rows of colour
+height `h j`: each `I i` (a `ColoredTableau`) gives column `j` an `h j`-tuple of rows of colour
 `τ j`; `minorProduct R (I i)` is the product of the minors on these rows and the first `h j`
 columns. -/
 structure IsStdMinorFamily {Φ J m ι : Type} [Fintype m] [Fintype J] [Fintype ι]
-    {c : m → Φ} {τ : J → Φ} {h : J → ℕ} (I : ι → ColouredTableau c τ h) : Prop where
+    {c : m → Φ} {τ : J → Φ} {h : J → ℕ} (I : ι → ColoredTableau c τ h) : Prop where
   /-- Over every commutative ring the products of minors are linearly independent. -/
   linearIndependent (R : Type) [CommRing R] :
     LinearIndependent R fun i : ι ↦ minorProduct R (I i)
@@ -676,29 +668,29 @@ variable {Φ m R : Type} [DecidableEq m] [CommRing R] {y : m}
 
 /-- If `p i` has leading term `q i` times the monomial of exponent `γ` in the row `y` for every `i`,
 then a combination of the `p i` has as leading term the same combination of the `q i`, times that
-monomial. Here `HasLeadingTerm F γ G` says that no exponent of `F` exceeds `γ` for `columnOrder`
-(lexicographic, comparing exponents at the highest column first) and that the coefficient of the
-monomial of exponent `γ` is `G`; `rowExpansion y` writes a polynomial as one in the variables of the
-row `y` over the polynomials in the other rows. -/
+monomial. Here `columnOrder.HasLeadingTerm F γ G` says that no exponent of `F` exceeds `γ` for
+`columnOrder` (lexicographic, comparing exponents at the highest column first) and that the
+coefficient of the monomial of exponent `γ` is `G`; `rowExpansion y` writes a polynomial as one in
+the variables of the row `y` over the polynomials in the other rows. -/
 lemma HasLeadingTerm.rowExpansion_combination {ι : Type} {γ : ℕ →₀ ℕ} {p : ι → MatrixPoly m R}
     {q : ι → MatrixPoly {a : m // a ≠ y} R}
-    (h_lead : ∀ i : ι, HasLeadingTerm (rowExpansion y (p i)) γ (q i)) (a : ι →₀ R) :
-    HasLeadingTerm (rowExpansion y (a.sum fun (i : ι) (r : R) ↦ r • p i)) γ
+    (h_lead : ∀ i : ι, columnOrder.HasLeadingTerm (rowExpansion y (p i)) γ (q i)) (a : ι →₀ R) :
+    columnOrder.HasLeadingTerm (rowExpansion y (a.sum fun (i : ι) (r : R) ↦ r • p i)) γ
       (a.sum fun (i : ι) (r : R) ↦ r • q i) := by
   have h_above (i : ι) (δ : ℕ →₀ ℕ) (hδ : γ ≺[columnOrder] δ) :
       (rowExpansion y (p i)).coeff δ = 0 :=
     coeff_eq_zero_of_lt ((h_lead i).degree_le.trans_lt hδ)
-  refine ⟨?_, ?_⟩
+  refine .mk ?_ ?_
   · -- No exponent above `γ` occurs in any `p i`, hence none in the combination.
     simp +contextual [Finsupp.sum, degree_le_iff, not_imp_comm, h_above]
   · simp [Finsupp.sum, fun i ↦ (h_lead i).coeff_eq]
 
-/-- Polynomials `p γ i` with leading terms `q γ i` times the monomial of exponent `γ` in the row
-`y` (`HasLeadingTerm`), for distinct exponents `γ` from a finite set `Γ`, are linearly independent
-if for each exponent `γ` the coefficients `q γ i` are. -/
+/-- Polynomials `p γ i` with leading terms `q γ i` times the monomial of exponent `γ` in the row `y`
+(`columnOrder.HasLeadingTerm`), for distinct exponents `γ` from a finite set `Γ`, are linearly
+independent if for each exponent `γ` the coefficients `q γ i` are. -/
 lemma linearIndependent_of_hasLeadingTerm {Γ : Finset (ℕ →₀ ℕ)} {ι : Γ → Type}
     {p : ∀ γ : Γ, ι γ → MatrixPoly m R} {q : ∀ γ : Γ, ι γ → MatrixPoly {a : m // a ≠ y} R}
-    (h_lead : ∀ (γ : Γ) (i : ι γ), HasLeadingTerm (rowExpansion y (p γ i)) γ (q γ i))
+    (h_lead : ∀ (γ : Γ) (i : ι γ), columnOrder.HasLeadingTerm (rowExpansion y (p γ i)) γ (q γ i))
     (h_indep : ∀ γ : Γ, LinearIndependent R (q γ)) :
     LinearIndependent R fun i : Σ γ : Γ, ι γ ↦ p i.fst i.snd := by
   -- In a relation `a ≠ 0` take the largest `γ` that occurs. The coefficient of that monomial is a
@@ -709,10 +701,10 @@ lemma linearIndependent_of_hasLeadingTerm {Γ : Finset (ℕ →₀ ℕ)} {ι : �
     a.splitSupport.exists_max_image (fun δ ↦ columnOrder.toSyn δ.val) h_nonempty
   have h_lt : ∀ δ ∈ a.splitSupport, δ ≠ γ → δ.val ≺[columnOrder] γ.val := fun δ hδ h_ne ↦
     lt_of_le_of_ne (hγ_max δ hδ) fun h_eq ↦ h_ne (Subtype.ext (columnOrder.toSyn.injective h_eq))
-  have h_top : HasLeadingTerm
+  have h_top : columnOrder.HasLeadingTerm
       (∑ δ ∈ a.splitSupport, rowExpansion y ((a.split δ).sum fun i r ↦ r • p δ i))
       γ ((a.split γ).sum fun i r ↦ r • q γ i) :=
-    .sum (fun δ ↦ .rowExpansion_combination (h_lead δ) (a.split δ)) γ h_lt (absurd hγ)
+    .sum (fun δ ↦ HasLeadingTerm.rowExpansion_combination (h_lead δ) (a.split δ)) γ h_lt (absurd hγ)
   have h_rel : (a.split γ).sum (fun i r ↦ r • q γ i) = 0 := by
     rw [linearCombination_apply, sigma_sum] at ha
     simp [← h_top.coeff_eq, ← map_sum, ha]
@@ -731,7 +723,7 @@ lemma nabla_le_span_of_hasLeadingTerm {c : m → Φ} {l : Φ × ℕ →₀ ℕ}
       l = γ.val.mapDomain (fun k : ℕ ↦ (c y, k)) + l' γ)
     (h_mem : ∀ (γ : interlacing (l.curry (c y))) (i : ι γ), p γ i ∈ nabla R c l)
     (h_lead : ∀ (γ : interlacing (l.curry (c y))) (i : ι γ),
-      HasLeadingTerm (rowExpansion y (p γ i)) γ (q γ i))
+      columnOrder.HasLeadingTerm (rowExpansion y (p γ i)) γ (q γ i))
     (h_span : ∀ γ : interlacing (l.curry (c y)),
       nabla R (fun a : {a : m // a ≠ y} ↦ c a) (l' γ) ≤ span R (Set.range (q γ))) :
     nabla R c l ≤
@@ -760,9 +752,10 @@ lemma nabla_le_span_of_hasLeadingTerm {c : m → Φ} {l : Φ × ℕ →₀ ℕ}
         ⟨a.mapDomain (Sigma.mk γ), sum_mapDomain_index_inj sigma_mk_injective⟩
     have hg_mem : g ∈ nabla R c l := sum_mem fun i _ ↦ smul_mem _ _ (h_mem γ i)
     have hg_lead :
-        HasLeadingTerm (rowExpansion y g) γ (columnOrder.leadingCoeff (rowExpansion y f)) := by
+        columnOrder.HasLeadingTerm (rowExpansion y g) γ
+          (columnOrder.leadingCoeff (rowExpansion y f)) := by
       rw [← ha]
-      exact .rowExpansion_combination (h_lead γ) a
+      exact HasLeadingTerm.rowExpansion_combination (h_lead γ) a
     -- So `f - g` has a smaller leading exponent or is zero.
     have h_le : columnOrder.degree (rowExpansion y (f - g)) ≼[columnOrder] γ.val := by
       rw [map_sub]
@@ -792,12 +785,12 @@ lemma antitone_columnWeight_curry {Φ J : Type} [Fintype J] (τ : J → Φ) (h :
   gcongr
 
 /-- Rows `m` are coloured by `c`; column `j : J` has colour `τ j` and height `h j`, and a
-`ColouredTableau c τ h` gives it an `h j`-tuple of rows of colour `τ j`. With no rows there is a
+`ColoredTableau c τ h` gives it an `h j`-tuple of rows of colour `τ j`. With no rows there is a
 standard family (`IsStdMinorFamily`) of these: the one empty filling if all heights are zero, and
 the empty family otherwise. -/
 lemma exists_isStdMinorFamily_of_isEmpty {Φ J m : Type} [Fintype m] [IsEmpty m] [Fintype J]
     (c : m → Φ) (τ : J → Φ) (h : J → ℕ) :
-    ∃ (ι : Type) (_ : Fintype ι) (I : ι → ColouredTableau c τ h), IsStdMinorFamily I := by
+    ∃ (ι : Type) (_ : Fintype ι) (I : ι → ColoredTableau c τ h), IsStdMinorFamily I := by
   -- Polynomials are constants, and an enumeration `Fin N ≃ m` forces `N = 0`.
   rcases eq_or_ne h 0 with rfl | h_ne
   · refine ⟨Unit, inferInstance, nofun, ⟨?indep, ?span, ?character⟩⟩
@@ -838,7 +831,7 @@ stated for products of minors with coloured rows; the index type is not identifi
 semistandard tableaux. -/
 lemma exists_isStdMinorFamily {Φ J m : Type} [Fintype m] [Fintype J] (c : m → Φ)
     (τ : J → Φ) (h : J → ℕ) :
-    ∃ (ι : Type) (_ : Fintype ι) (I : ι → ColouredTableau c τ h), IsStdMinorFamily I := by
+    ∃ (ι : Type) (_ : Fintype ι) (I : ι → ColoredTableau c τ h), IsStdMinorFamily I := by
   classical
   -- Induction on the number of rows. Fix a row `y` and expand polynomials in its variables. For
   -- each exponent `γ` interlacing the weight, take the family for the other rows and the weight
@@ -857,7 +850,7 @@ lemma exists_isStdMinorFamily {Φ J m : Type} [Fintype m] [Fintype J] (c : m →
     h_card.subst (Finite.card_subtype_lt (x := y) (not_not_intro rfl))
   have h_family : ∀ γ : interlacing ((columnWeight τ h).curry (c y)),
       ∃ (ι : Type) (_ : Fintype ι)
-        (I : ι → ColouredTableau (c ∘ (↑) : {a : m // a ≠ y} → Φ) τ (k γ)), IsStdMinorFamily I :=
+        (I : ι → ColoredTableau (c ∘ (↑) : {a : m // a ≠ y} → Φ) τ (k γ)), IsStdMinorFamily I :=
     fun γ ↦ ih _ h_fewer (c ∘ (↑) : {a : m // a ≠ y} → Φ) (k γ) rfl
   choose ι hι_fintype I hI using h_family
   refine ⟨Sigma ι, inferInstance, fun i ↦ lift i.fst (I i.fst i.snd), fun R _ ↦ ?_,

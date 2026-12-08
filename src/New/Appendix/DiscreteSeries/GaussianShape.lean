@@ -1,7 +1,14 @@
 module
 
-public import Lib.DiscreteSeries.FlenstedJensen.SquareIntegrability
-public import New.Appendix.DiscreteSeries.MinorExpansion
+import Mathlib.Algebra.Order.Star.Real
+import Mathlib.RingTheory.PiTensorProduct
+import Mathlib.Topology.Separation.CompletelyRegular
+public import Lib.General.LinearAlgebra.MatricesNearIdentity
+import Lib.DiscreteSeries.FlenstedJensen.PsiKTypes
+import Lib.DiscreteSeries.FlenstedJensen.SquareIntegrability
+import Lib.DiscreteSeries.Holomorphic.HighestVectorExtension
+import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
+import New.Appendix.DiscreteSeries.MinorExpansion
 
 /-!
 # The Gaussian shape of the coefficient
@@ -44,11 +51,14 @@ section Dimension
 
 open Norms.L2Operator
 
+variable [Nonempty n] (hl : l.HasLargeGap A) (hL : ∀ i : n, |l i| ≤ L)
+include hl hL
+
 /-- Let the parameter `l = 2λ` have gap `500 n ^ 3 + A` (the entries of `λ` are distinct, and those
 with different signs `ε` are this far apart) and `|l i| ≤ L`. Then the mean `μ.kTypeNormSq` over
 `K = maxCompactU ε` of the squared modulus of the highest weight coefficient `weightMinors μ`, for
 `μ = l.lowestKType`, is at least `1 / (4 (2000 (n + L + 1) ^ 6) ^ (2 n ^ 2))`. -/
-lemma one_le_pow_mul_kTypeNormSq [Nonempty n] (hl : l.HasLargeGap A) (hL : ∀ i : n, |l i| ≤ L) :
+lemma one_le_pow_mul_kTypeNormSq :
     1 ≤ (2000 * (card n + L + 1) ^ 6) ^ (2 * card n ^ 2) * (4 * l.lowestKType.kTypeNormSq) := by
   -- Compare volume and integral on `K`, which has mass one: all of `K` lies in the unit ball for
   -- the operator norm (opened in this section), and `l.dsCoeff k = weightMinors μ k` there.
@@ -68,8 +78,7 @@ lemma one_le_pow_mul_kTypeNormSq [Nonempty n] (hl : l.HasLargeGap A) (hL : ∀ i
 the squared modulus of the highest weight coefficient `weightMinors μ`, for `μ = l.lowestKType`, is
 at least `exp (-5000 T)`. The inverse of `μ.kTypeNormSq` plays the part of the dimension of the
 lowest `K`-type, so this takes the place of the bound from Weyl's dimension formula. -/
-lemma exp_neg_le_kTypeNormSq [Nonempty n] (hl : l.HasLargeGap A) (hL : ∀ i : n, |l i| ≤ L)
-    (hT : 1 ≤ T) (hT_card : card n ^ 2 ≤ T)
+lemma exp_neg_le_kTypeNormSq (hT : 1 ≤ T) (hT_card : card n ^ 2 ≤ T)
     (hT_log : card n ^ 2 * Real.log (card n + L + 1) ≤ T) :
     Real.exp (-(5000 * T)) ≤ l.lowestKType.kTypeNormSq := by
   have h_pos : 0 < l.lowestKType.kTypeNormSq := kTypeNormSq_pos l.lowestKType
@@ -93,6 +102,7 @@ noncomputable abbrev gapWeightedNormSq (w : n → ℤ) (X : Matrix n n ℂ) : �
   ∑ i : n, ∑ j : n, |w i - w j| * ‖X i j‖ ^ 2
 
 omit [DecidableEq n] in
+/-- The quadratic form `Q_w (X) = gapWeightedNormSq w X` is nonnegative. -/
 lemma gapWeightedNormSq_nonneg (w : n → ℤ) (X : Matrix n n ℂ) : 0 ≤ gapWeightedNormSq w X := by
   positivity
 
@@ -108,7 +118,7 @@ lemma sum_norm_lie_coordProj_sq (hw : ∀ i : n, a ≤ w i ∧ w i ≤ b) (X : M
   have h_entry (t : ℤ) (i j : n) :
       ‖⁅coordProj (t ≤ w ·), X⁆ i j‖ ^ 2 = if t ≤ w i ↔ t ≤ w j then 0 else ‖X i j‖ ^ 2 := by
     simp [norm_lie_coordProj_apply, ite_pow]
-  simp only [frobenius_norm_sq_eq_sum, h_entry, (Ioc a b).sum_comm]
+  simp only [frobenius_norm_sq_eq_sum_norm_sq, h_entry, (Ioc a b).sum_comm]
   exact sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ by simp [sum_ite, ← h_card]
 
 /-- If the entries of `w` lie in `[a, b]`, the projections `coordProj (t ≤ w ·)` to the coordinates
@@ -163,9 +173,6 @@ lemma norm_trace_paramAddRho_sub_trace_lowestKType_le (l : HCParam ε) (Z : Matr
 is the sum of the compact roots (`ε i = ε j`) positive for `l`. -/
 lemma gapWeightedNormSq_neg_paramAddRho_le (l : HCParam ε) (k : maxCompactU ε) :
     gapWeightedNormSq (-paramAddRho l) k ≤ gapWeightedNormSq l.lowestKType k + 2 * card n ^ 2 := by
-  have h_norm : ‖(k : Matrix n n ℂ)‖ ^ 2 = card n := by
-    rw [← ofReal_inj, ← trace_star_mul_self_eq_norm_sq, maxCompactU_conjTranspose_mul_self,
-      trace_one, ofReal_natCast]
   have h_diff (i j : n) : |(-paramAddRho l) i - (-paramAddRho l) j| ≤
       |l.lowestKType i - l.lowestKType j| + 2 * card n := by
     simp only [Pi.neg_apply, lowestKType]
@@ -176,8 +183,77 @@ lemma gapWeightedNormSq_neg_paramAddRho_le (l : HCParam ε) (k : maxCompactU ε)
         sum_le_sum fun i _ ↦ sum_le_sum fun j _ ↦
           mul_le_mul_of_nonneg_right (mod_cast h_diff i j) (sq_nonneg _)
     _ = gapWeightedNormSq l.lowestKType k + 2 * card n * ‖(k : Matrix n n ℂ)‖ ^ 2 := by
-        simp [gapWeightedNormSq, frobenius_norm_sq_eq_sum, add_mul, mul_sum, sum_add_distrib]
-    _ = gapWeightedNormSq l.lowestKType k + 2 * card n ^ 2 := by rw [h_norm, mul_assoc, ← sq]
+        simp [gapWeightedNormSq, frobenius_norm_sq_eq_sum_norm_sq, add_mul, mul_sum,
+          sum_add_distrib]
+    _ = gapWeightedNormSq l.lowestKType k + 2 * card n ^ 2 := by
+        rw [frobenius_norm_sq_of_mem_unitaryGroup (k : Matrix n n ℂ)
+          (U_one_mem_unitaryGroup ⟨_, k.property⟩), mul_assoc, ← sq]
+
+/-- Multiplying exponential formulas for the principal minors of `(k : Matrix n n ℂ)ᴴ * y * k` over
+the level sets `{i | t ≤ -paramAddRho l i}` for `t ∈ Ioc (-M) M` expresses
+`weightMinors (-paramAddRho l) ((k : Matrix n n ℂ)ᴴ * y * k)` as the exponential of
+`gapWeightedNormSq (-paramAddRho l) X / 4 - tr (l.lowestKType * Z)` minus the combined remainder. -/
+private lemma weightMinors_neg_paramAddRho_eq_cexp {y X Z : Matrix n n ℂ} {k : maxCompactU ε}
+    {M : ℤ} (h_range : ∀ i : n, -M ≤ (-paramAddRho l) i ∧ (-paramAddRho l) i ≤ M)
+    {r : ℤ → ℂ} (h_det : ((k : Matrix n n ℂ)ᴴ * y * (k : Matrix n n ℂ)).det = cexp Z.trace)
+    (hr_eq : ∀ t : ℤ, principalMinor ((k : Matrix n n ℂ)ᴴ * y * (k : Matrix n n ℂ))
+      (t ≤ (-paramAddRho l) ·) = cexp ((coordProj (t ≤ (-paramAddRho l) ·) * Z).trace +
+        ‖⁅coordProj (t ≤ (-paramAddRho l) ·), X⁆‖ ^ 2 / 4 + r t)) :
+    weightMinors (-paramAddRho l) ((k : Matrix n n ℂ)ᴴ * y * k) =
+      cexp ((gapWeightedNormSq (-paramAddRho l) X / 4 : ℝ) -
+        (intDiagonal l.lowestKType * Z).trace -
+        ((intDiagonal (paramAddRho l) * Z).trace - (intDiagonal l.lowestKType * Z).trace -
+          ∑ t ∈ Ioc (-M) M, r t)) := by
+  set w : n → ℤ := -paramAddRho l
+  have h_sq : (∑ t ∈ Ioc (-M) M, (‖⁅coordProj (t ≤ w ·), X⁆‖ : ℂ) ^ 2 / 4 : ℂ) =
+      ((gapWeightedNormSq w X / 4 : ℝ) : ℂ) := by
+    rw [← sum_norm_lie_coordProj_sq h_range X]
+    push_cast
+    rw [sum_div]
+  have h_prod : ∏ t ∈ Ioc (-M) M,
+      principalMinor ((k : Matrix n n ℂ)ᴴ * y * (k : Matrix n n ℂ)) (t ≤ w ·) =
+        cexp ((intDiagonal w * Z).trace + M * Z.trace + (gapWeightedNormSq w X / 4 : ℝ) +
+          ∑ t ∈ Ioc (-M) M, r t) := by
+    rw [prod_congr rfl fun t _ ↦ hr_eq t, ← exp_sum, sum_add_distrib, sum_add_distrib, h_sq,
+      sum_trace_coordProj_mul h_range, Int.cast_neg, neg_mul, sub_neg_eq_add]
+  have h_neg : (intDiagonal w * Z).trace = -(intDiagonal (paramAddRho l) * Z).trace := by
+    simp [w, trace]
+  rw [weightMinors_eq_det_zpow_mul_prod (h_det.trans_ne (exp_ne_zero _)) _ _ h_range, h_det,
+    h_prod, ← exp_intCast_mul, ← exp_add, Int.cast_neg, h_neg]
+  exact congrArg cexp (by ring)
+
+/-- Let `λ^ρ = paramAddRho l`, `μ = l.lowestKType`, and `Q_w = gapWeightedNormSq w`. If the entries
+of `-λ^ρ` lie in `[-M, M]`, `‖X‖ ≤ δ`, `‖Z‖ ≤ 2 * δ`, and each `r t` satisfies `hr_le`, then the
+remainder `(intDiagonal λ^ρ * Z).trace - (intDiagonal μ * Z).trace - ∑ t ∈ Ioc (-M) M, r t` has
+norm at most `10 ^ 6 * δ * (Q_{-λ^ρ} X / 4 + Q_μ k + card n ^ 2)`. -/
+private lemma norm_weightMinors_remainder_le {X Z : Matrix n n ℂ} {k : maxCompactU ε}
+    {M : ℤ} (h_range : ∀ i : n, -M ≤ (-paramAddRho l) i ∧ (-paramAddRho l) i ≤ M)
+    {r : ℤ → ℂ} (hX : ‖X‖ ≤ δ) (hZ : ‖Z‖ ≤ 2 * δ)
+    (hr_le : ∀ t : ℤ, ‖r t‖ ≤ 200000 * ‖X‖ * (‖⁅coordProj (t ≤ (-paramAddRho l) ·), X⁆‖ ^ 2 +
+      ‖⁅coordProj (t ≤ (-paramAddRho l) ·), (k : Matrix n n ℂ)⁆‖ ^ 2)) :
+    ‖(intDiagonal (paramAddRho l) * Z).trace - (intDiagonal l.lowestKType * Z).trace -
+        ∑ t ∈ Ioc (-M) M, r t‖ ≤
+      10 ^ 6 * δ * (gapWeightedNormSq (-paramAddRho l) X / 4 +
+        gapWeightedNormSq l.lowestKType k + card n ^ 2) := by
+  set w : n → ℤ := -paramAddRho l
+  have hδ_nonneg : 0 ≤ δ := (norm_nonneg _).trans hX
+  have h_sum : ‖∑ t ∈ Ioc (-M) M, r t‖ ≤
+      200000 * ‖X‖ * (gapWeightedNormSq w X + gapWeightedNormSq w k) := by
+    refine (norm_sum_le_of_le _ fun t _ ↦ hr_le t).trans_eq ?_
+    simp only [← mul_sum, sum_add_distrib, sum_norm_lie_coordProj_sq h_range]
+  have h_k : gapWeightedNormSq w k ≤ gapWeightedNormSq l.lowestKType k + 2 * card n ^ 2 :=
+    gapWeightedNormSq_neg_paramAddRho_le l k
+  calc ‖(intDiagonal (paramAddRho l) * Z).trace - (intDiagonal l.lowestKType * Z).trace -
+        ∑ t ∈ Ioc (-M) M, r t‖
+      ≤ ‖(intDiagonal (paramAddRho l) * Z).trace - (intDiagonal l.lowestKType * Z).trace‖ +
+          ‖∑ t ∈ Ioc (-M) M, r t‖ := norm_sub_le _ _
+    _ ≤ card n ^ 2 * (2 * δ) + 200000 * δ *
+          (gapWeightedNormSq w X + (gapWeightedNormSq l.lowestKType k + 2 * card n ^ 2)) := by
+        grw [norm_trace_paramAddRho_sub_trace_lowestKType_le, hZ, h_sum, hX, h_k]
+    _ ≤ 10 ^ 6 * δ *
+          (gapWeightedNormSq w X / 4 + gapWeightedNormSq l.lowestKType k + card n ^ 2) := by
+        nlinarith [gapWeightedNormSq_nonneg l.lowestKType k, sq_nonneg (card n : ℝ),
+          gapWeightedNormSq_nonneg w X]
 
 /-- Let `l = 2λ` be a parameter of gap `h` and let `g` in `USign ε` satisfy
 `‖g - 1‖ ≤ δ ≤ 10 ^ (-12)` (Frobenius norm). Put `λ^ρ = paramAddRho l`, `μ = l.lowestKType`,
@@ -194,7 +270,6 @@ lemma exists_weightMinors_neg_paramAddRho_eq_cexp (hl : l.HasGap h) (g : USign �
             (intDiagonal l.lowestKType * logOneAdd ((g : Matrix n n ℂ) - 1)).trace - r) ∧
         ‖r‖ ≤ 10 ^ 6 * δ * (gapWeightedNormSq (-paramAddRho l) ((g : Matrix n n ℂ) - 1) / 4 +
           gapWeightedNormSq l.lowestKType k + card n ^ 2) := by
-  have hδ_nonneg : 0 ≤ δ := (norm_nonneg _).trans hg
   have hg_half : ‖(g : Matrix n n ℂ) - 1‖ ≤ 2⁻¹ := by linarith
   obtain ⟨y, h_coeff, h_minor⟩ := exists_principalMinor_eq_exp hl g (by linarith)
   set X : Matrix n n ℂ := (g : Matrix n n ℂ) - 1
@@ -210,46 +285,21 @@ lemma exists_weightMinors_neg_paramAddRho_eq_cexp (hl : l.HasGap h) (g : USign �
     simpa [principalMinor_of_forall, coordProj, lie_def, -det_mul] using (h_minor ⊤ · k)
   have hy : y.det ≠ 0 := fun h_zero ↦
     (h_det 1).trans_ne (exp_ne_zero _) (by simp [h_zero])
+  let M : ℤ := ∑ j : n, |w j|
+  have h_range : ∀ i : n, -M ≤ w i ∧ w i ≤ M := neg_sum_abs_le_and_le_sum_abs w
   refine ⟨y, h_coeff, hy, fun k ↦ ?_⟩
   -- Multiply the formulas for one minor over the sets `{i | t ≤ w i}`.
   choose r hr_eq hr_le using fun t : ℤ ↦ h_minor (t ≤ w ·) (h_order t) k
-  let M : ℤ := ∑ j : n, |w j|
-  have h_range : ∀ i : n, -M ≤ w i ∧ w i ≤ M := neg_sum_abs_le_and_le_sum_abs w
-  refine ⟨(intDiagonal (paramAddRho l) * Z).trace - (intDiagonal l.lowestKType * Z).trace -
-    ∑ t ∈ Ioc (-M) M, r t, ?_, ?_⟩
-  · have h_sq : (∑ t ∈ Ioc (-M) M, (‖⁅coordProj (t ≤ w ·), X⁆‖ : ℂ) ^ 2 / 4 : ℂ) =
-        ((gapWeightedNormSq w X / 4 : ℝ) : ℂ) := by
-      rw [← sum_norm_lie_coordProj_sq h_range X]
-      push_cast
-      rw [sum_div]
-    have h_prod : ∏ t ∈ Ioc (-M) M,
-        principalMinor ((k : Matrix n n ℂ)ᴴ * y * (k : Matrix n n ℂ)) (t ≤ w ·) =
-          cexp ((intDiagonal w * Z).trace + M * Z.trace + (gapWeightedNormSq w X / 4 : ℝ) +
-            ∑ t ∈ Ioc (-M) M, r t) := by
-      rw [prod_congr rfl fun t _ ↦ hr_eq t, ← exp_sum, sum_add_distrib, sum_add_distrib, h_sq,
-        sum_trace_coordProj_mul h_range, Int.cast_neg, neg_mul, sub_neg_eq_add]
-    have h_neg : (intDiagonal w * Z).trace = -(intDiagonal (paramAddRho l) * Z).trace := by
-      simp [w, trace]
-    rw [weightMinors_eq_det_zpow_mul_prod ((h_det k).trans_ne (exp_ne_zero _)) _ _ h_range, h_det,
-      h_prod, ← exp_intCast_mul, ← exp_add, Int.cast_neg, h_neg]
-    exact congrArg cexp (by ring)
-  · have h_sum : ‖∑ t ∈ Ioc (-M) M, r t‖ ≤
-        200000 * ‖X‖ * (gapWeightedNormSq w X + gapWeightedNormSq w k) := by
-      refine (norm_sum_le_of_le _ fun t _ ↦ hr_le t).trans_eq ?_
-      simp only [← mul_sum, sum_add_distrib, sum_norm_lie_coordProj_sq h_range]
-    have h_k : gapWeightedNormSq w k ≤ gapWeightedNormSq l.lowestKType k + 2 * card n ^ 2 :=
-      gapWeightedNormSq_neg_paramAddRho_le l k
-    calc ‖(intDiagonal (paramAddRho l) * Z).trace - (intDiagonal l.lowestKType * Z).trace -
-          ∑ t ∈ Ioc (-M) M, r t‖
-        ≤ ‖(intDiagonal (paramAddRho l) * Z).trace - (intDiagonal l.lowestKType * Z).trace‖ +
-            ‖∑ t ∈ Ioc (-M) M, r t‖ := norm_sub_le _ _
-      _ ≤ card n ^ 2 * (2 * δ) + 200000 * δ *
-            (gapWeightedNormSq w X + (gapWeightedNormSq l.lowestKType k + 2 * card n ^ 2)) := by
-          grw [norm_trace_paramAddRho_sub_trace_lowestKType_le, hZ_le, h_sum, hg, h_k]
-      _ ≤ 10 ^ 6 * δ *
-            (gapWeightedNormSq w X / 4 + gapWeightedNormSq l.lowestKType k + card n ^ 2) := by
-          nlinarith [gapWeightedNormSq_nonneg l.lowestKType k, sq_nonneg (card n : ℝ),
-            gapWeightedNormSq_nonneg w X]
+  exact ⟨(intDiagonal (paramAddRho l) * Z).trace - (intDiagonal l.lowestKType * Z).trace -
+      ∑ t ∈ Ioc (-M) M, r t,
+    weightMinors_neg_paramAddRho_eq_cexp h_range (h_det k) hr_eq,
+    norm_weightMinors_remainder_le h_range hg hZ_le hr_le⟩
+
+/-- The squared modulus `k ↦ ‖weightMinors μ k‖ ^ 2` is integrable on the compact group
+`maxCompactU ε`. -/
+private lemma integrable_norm_weightMinors_sq (μ : n → ℤ) :
+    Integrable (fun k : maxCompactU ε ↦ ‖weightMinors μ k‖ ^ 2) (haarK ε) :=
+  integrable_of_compactSpace (by fun_prop (disch := simp [GeneralLinearGroup.det_ne_zero]))
 
 /-- Let `y` be invertible. Flensted-Jensen's integral `l.flenstedJensen g y` at the identity matrix
 `g = 1` is the mean over `k ∈ K = maxCompactU ε` of `|weightMinors μ k| ^ 2 / weightMinors
@@ -279,7 +329,7 @@ lemma flenstedJensen_div_exp_sub {y : Matrix n n ℂ} {θ : ℂ} {r : maxCompact
     field_simp
   have h_sq : Integrable (fun k : maxCompactU ε ↦
       ((‖weightMinors l.lowestKType k‖ ^ 2 : ℝ) * Real.exp (-q) : ℂ)) (haarK ε) :=
-    integrable_of_compactSpace (by fun_prop (disch := simp [GeneralLinearGroup.det_ne_zero]))
+    ((integrable_norm_weightMinors_sq l.lowestKType).ofReal).mul_const _
   have h_int : ∫ k : maxCompactU ε,
       (‖weightMinors l.lowestKType k‖ ^ 2 * Real.exp (-q) : ℝ) * (cexp (r k) - 1) ∂haarK ε =
         (∫ k : maxCompactU ε, F k ∂haarK ε) / cexp θ -
@@ -290,14 +340,14 @@ lemma flenstedJensen_div_exp_sub {y : Matrix n n ℂ} {θ : ℂ} {r : maxCompact
   rw [h_int, h_def, sub_div,
     mul_div_cancel_left₀ _ (ofReal_ne_zero.2 (kTypeNormSq_pos l.lowestKType).ne'), div_right_comm]
 
-/-- Let `δ T ≤ 10 ^ (-12)`, `T ≥ 1`, `0 ≤ N ≤ T`, `0 ≤ m ≤ exp (-Q / 2)` and
-`|r| ≤ 10 ^ 6 δ (q + Q + N)`, with `δ`, `q`, `Q` nonnegative. Then `m exp (-q) |exp r - 1|` is at
+/-- Let `δ T ≤ 10 ^ (-12)`, `T ≥ 1`, `N ≤ T`, `0 ≤ m ≤ exp (-Q / 2)` and
+`|r| ≤ 10 ^ 6 δ (q + Q + N)`, with `δ` and `q` nonnegative. Then `m exp (-q) |exp r - 1|` is at
 most `exp (-q) m / 10 + exp (-5100 T)`: either `r` is small, or `m exp (-q)` is. -/
 lemma mul_norm_exp_sub_one_le {m Q N : ℝ} {r : ℂ} (hT : 1 ≤ T) (hδ_nonneg : 0 ≤ δ)
-    (hδT : δ * T ≤ 1e-12) (hq : 0 ≤ q) (hQ : 0 ≤ Q) (hN_nonneg : 0 ≤ N) (hN : N ≤ T)
+    (hδT : δ * T ≤ 1e-12) (hq : 0 ≤ q) (hN : N ≤ T)
     (hm_nonneg : 0 ≤ m) (hm : m ≤ Real.exp (-(Q / 2))) (hr : ‖r‖ ≤ 10 ^ 6 * δ * (q + Q + N)) :
     m * Real.exp (-q) * ‖cexp r - 1‖ ≤ Real.exp (-q) / 10 * m + Real.exp (-(5100 * T)) := by
-  set s : ℝ := q + Q + N with hs
+  set s : ℝ := q + Q + N
   rcases le_total s (50000 * T) with h_small | h_large
   · have hr_small : ‖r‖ ≤ 1 / 20 := by linarith [mul_le_mul_of_nonneg_left h_small hδ_nonneg]
     calc m * Real.exp (-q) * ‖cexp r - 1‖ ≤ m * Real.exp (-q) * (2 * (1 / 20)) := by
@@ -305,7 +355,7 @@ lemma mul_norm_exp_sub_one_le {m Q N : ℝ} {r : ℂ} (hT : 1 ≤ T) (hδ_nonneg
       _ ≤ _ := by linarith [Real.exp_nonneg (-(5100 * T))]
   · have hδ_le : δ ≤ 1e-12 := (le_mul_of_one_le_right hδ_nonneg hT).trans hδT
     have hr_quarter : ‖r‖ ≤ s / 4 := by
-      linarith [mul_le_mul_of_nonneg_right hδ_le (show 0 ≤ s by positivity)]
+      linarith [mul_le_mul_of_nonneg_right hδ_le (show 0 ≤ s by linarith)]
     have h_exp : ‖cexp r - 1‖ ≤ Real.exp ‖r‖ - 1 := by
       simpa using r.norm_exp_sub_sum_le_exp_norm_sub_sum 1
     calc m * Real.exp (-q) * ‖cexp r - 1‖
@@ -315,6 +365,42 @@ lemma mul_norm_exp_sub_one_le {m Q N : ℝ} {r : ℂ} (hT : 1 ≤ T) (hδ_nonneg
           rw [← Real.exp_add, ← Real.exp_add, Real.exp_le_exp]
           linarith
       _ ≤ Real.exp (-q) / 10 * m + Real.exp (-(5100 * T)) := le_add_of_nonneg_left (by positivity)
+
+/-- For any `q ≥ 0` and any remainder function `r : maxCompactU ε → ℂ` satisfying
+`‖r k‖ ≤ 10 ^ 6 * δ * (q + gapWeightedNormSq l.lowestKType k + card n ^ 2)`, integrating
+`mul_norm_exp_sub_one_le` over `maxCompactU ε` and dividing by `l.lowestKType.kTypeNormSq` gives
+at most `exp (-q) / 10 + exp (-100 * T)`. -/
+private lemma norm_integral_weightMinors_div_kTypeNormSq_le [Nonempty n] (hl : l.HasLargeGap A)
+    (hL : ∀ i : n, |l i| ≤ L) (hT : 1 ≤ T) (hT_card : card n ^ 2 ≤ T)
+    (hT_log : card n ^ 2 * Real.log (card n + L + 1) ≤ T) (hδ_nonneg : 0 ≤ δ)
+    (hδT : δ * T ≤ 1e-12) (hq_nonneg : 0 ≤ q) {r : maxCompactU ε → ℂ}
+    (hr_le : ∀ k : maxCompactU ε,
+      ‖r k‖ ≤ 10 ^ 6 * δ * (q + gapWeightedNormSq l.lowestKType k + card n ^ 2)) :
+    ‖(∫ k : maxCompactU ε,
+        (‖weightMinors l.lowestKType k‖ ^ 2 * Real.exp (-q) : ℝ) * (cexp (r k) - 1) ∂haarK ε) /
+      l.lowestKType.kTypeNormSq‖ ≤ Real.exp (-q) / 10 + Real.exp (-100 * T) := by
+  -- The integrand is small where `r k` is not.
+  have h_point (k : maxCompactU ε) :
+      ‖(‖weightMinors l.lowestKType k‖ ^ 2 * Real.exp (-q) : ℝ) * (cexp (r k) - 1)‖ ≤
+        Real.exp (-q) / 10 * ‖weightMinors l.lowestKType k‖ ^ 2 + Real.exp (-(5100 * T)) := by
+    rw [norm_mul, Complex.norm_of_nonneg (by positivity)]
+    exact mul_norm_exp_sub_one_le hT hδ_nonneg hδT hq_nonneg hT_card (sq_nonneg _)
+      (norm_weightMinors_sq_le_exp l.lowestKType k) (hr_le k)
+  -- Integrate this bound, and use the lower bound for `l.lowestKType.kTypeNormSq`.
+  have h_sq : Integrable (fun k : maxCompactU ε ↦
+      Real.exp (-q) / 10 * ‖weightMinors l.lowestKType k‖ ^ 2) (haarK ε) :=
+    (integrable_norm_weightMinors_sq l.lowestKType).const_mul _
+  have h_pos : 0 < l.lowestKType.kTypeNormSq := kTypeNormSq_pos l.lowestKType
+  rw [norm_div, Complex.norm_of_nonneg h_pos.le, div_le_iff₀ h_pos]
+  calc _ ≤ ∫ k : maxCompactU ε, Real.exp (-q) / 10 * ‖weightMinors l.lowestKType k‖ ^ 2 +
+          Real.exp (-(5100 * T)) ∂haarK ε :=
+        norm_integral_le_of_norm_le (h_sq.fun_add (integrable_const _)) (.of_forall h_point)
+    _ = Real.exp (-q) / 10 * l.lowestKType.kTypeNormSq +
+          Real.exp (-100 * T) * Real.exp (-(5000 * T)) := by
+        rw [← Real.exp_add, show -100 * T + -(5000 * T) = -(5100 * T) by ring]
+        simp [integral_add h_sq (integrable_const _), integral_const_mul]
+    _ ≤ (Real.exp (-q) / 10 + Real.exp (-100 * T)) * l.lowestKType.kTypeNormSq := by
+        grw [exp_neg_le_kTypeNormSq hl hL hT hT_card hT_log, add_mul]
 
 /-- **Gaussian shape.** Let the parameter `l = 2λ` have gap `500 n ^ 3 + A` and `|l i| ≤ L`, let `T`
 be at least `1`, `n ^ 2` and `n ^ 2 log (n + L + 1)`, and let `δ T ≤ 10 ^ (-12)`. For `g` in the
@@ -332,8 +418,8 @@ lemma exists_norm_dsCoeff_div_cexp_sub_le [Nonempty n] (hl : l.HasLargeGap A)
   -- `λ^ρ = paramAddRho l`.
   have hδ_nonneg : 0 ≤ δ := (norm_nonneg _).trans hg
   have hδ_le : δ ≤ 1e-12 := (le_mul_of_one_le_right hδ_nonneg hT).trans hδT
-  set Z : Matrix n n ℂ := logOneAdd ((g : Matrix n n ℂ) - 1)
-  set q : ℝ := gapWeightedNormSq (-paramAddRho l) ((g : Matrix n n ℂ) - 1) / 4 with hq
+  let Z : Matrix n n ℂ := logOneAdd ((g : Matrix n n ℂ) - 1)
+  let q : ℝ := gapWeightedNormSq (-paramAddRho l) ((g : Matrix n n ℂ) - 1) / 4
   have hq_nonneg : 0 ≤ q := by positivity
   refine ⟨Real.exp (-q), ⟨Real.exp_nonneg _, Real.exp_le_one_iff.2 (by linarith)⟩, ?_⟩
   -- Step 1: a mean over `K`, at a matrix `y` whose products of minors are known.
@@ -344,28 +430,9 @@ lemma exists_norm_dsCoeff_div_cexp_sub_le [Nonempty n] (hl : l.HasLargeGap A)
           (‖weightMinors l.lowestKType k‖ ^ 2 * Real.exp (-q) : ℝ) * (cexp (r k) - 1) ∂haarK ε) /
         l.lowestKType.kTypeNormSq := by
     rw [h_dsCoeff_eq, flenstedJensen_div_exp_sub hy hr_eq]
-  -- Step 2: the integrand is small where `r k` is not.
-  have h_point (k : maxCompactU ε) :
-      ‖(‖weightMinors l.lowestKType k‖ ^ 2 * Real.exp (-q) : ℝ) * (cexp (r k) - 1)‖ ≤
-        Real.exp (-q) / 10 * ‖weightMinors l.lowestKType k‖ ^ 2 + Real.exp (-(5100 * T)) := by
-    rw [norm_mul, Complex.norm_of_nonneg (by positivity)]
-    exact mul_norm_exp_sub_one_le hT hδ_nonneg hδT hq_nonneg (gapWeightedNormSq_nonneg _ _)
-      (sq_nonneg _) hT_card (sq_nonneg _) (norm_weightMinors_sq_le_exp l.lowestKType k)
-      (hr_le k)
-  -- Integrate this bound, and use the lower bound for `l.lowestKType.kTypeNormSq`.
-  have h_sq : Integrable (fun k : maxCompactU ε ↦
-      Real.exp (-q) / 10 * ‖weightMinors l.lowestKType k‖ ^ 2) (haarK ε) :=
-    integrable_of_compactSpace (by fun_prop (disch := simp [GeneralLinearGroup.det_ne_zero]))
-  have h_pos : 0 < l.lowestKType.kTypeNormSq := kTypeNormSq_pos l.lowestKType
-  rw [h_mean, norm_div, Complex.norm_of_nonneg h_pos.le, div_le_iff₀ h_pos]
-  calc _ ≤ ∫ k : maxCompactU ε, Real.exp (-q) / 10 * ‖weightMinors l.lowestKType k‖ ^ 2 +
-          Real.exp (-(5100 * T)) ∂haarK ε :=
-        norm_integral_le_of_norm_le (h_sq.fun_add (integrable_const _)) (.of_forall h_point)
-    _ = Real.exp (-q) / 10 * l.lowestKType.kTypeNormSq +
-          Real.exp (-100 * T) * Real.exp (-(5000 * T)) := by
-        rw [← Real.exp_add, show -100 * T + -(5000 * T) = -(5100 * T) by ring]
-        simp [integral_add h_sq (integrable_const _), integral_const_mul]
-    _ ≤ (Real.exp (-q) / 10 + Real.exp (-100 * T)) * l.lowestKType.kTypeNormSq := by
-        grw [exp_neg_le_kTypeNormSq hl hL hT hT_card hT_log, add_mul]
+  -- Step 2: integrate the pointwise bound on the remainder and divide by `kTypeNormSq`.
+  rw [h_mean]
+  exact norm_integral_weightMinors_div_kTypeNormSq_le hl hL hT hT_card hT_log hδ_nonneg hδT
+    hq_nonneg hr_le
 
 end New.DiscreteSeries

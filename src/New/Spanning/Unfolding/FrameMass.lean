@@ -1,7 +1,9 @@
 module
 
-public import Lib.SiegelWeil.OneVector.SiegelClassSum
+import Mathlib.Algebra.Order.Star.Int
+import Mathlib.Data.Rat.Cast.OfScientific
 public import New.Spanning.Bessel.FillingData
+import Lib.SiegelWeil.OneVector.SiegelClassSum
 
 /-!
 # Masses of spheres and of frames
@@ -72,20 +74,10 @@ lemma abs_sum_log_mass_ratio_sub_le :
     |∑ i ∈ Ico D.k D.r, (log (mass D.E (i + 1)) - log (mass D.E i) -
       D.f * ((i + 1 / 2) * log D.rootDisc + log i.factorial - (i + 1) * log (2 * π)))| ≤
       log (1 + D.b⁻¹ ^ 9) - 2 * (D.f * (2 / D.N)) := by
-  have h_places : 8 * D.f ≤ 2 ^ D.ϱ := D.nat_le_of_hasLogBound
-  have h_rank : 4 * D.ϱ + 12 ≤ D.k := D.nat_le_of_hasLogBound
-  have h_bound (i : ℕ) (hi : i ∈ Ico D.k D.r) :
-      |log (mass D.E (i + 1)) - log (mass D.E i) -
-        D.f * ((i + 1 / 2) * log D.rootDisc + log i.factorial - (i + 1) * log (2 * π))| ≤
-          2 / 2 ^ D.ϱ :=
-    abs_log_mass_ratio_sub_le D.E i D.ϱ h_places (h_rank.trans (mem_Ico.mp hi).1)
-  calc |∑ i ∈ Ico D.k D.r, (log (mass D.E (i + 1)) - log (mass D.E i) -
-        D.f * ((i + 1 / 2) * log D.rootDisc + log i.factorial - (i + 1) * log (2 * π)))|
-      ≤ ∑ i ∈ Ico D.k D.r, |log (mass D.E (i + 1)) - log (mass D.E i) -
-        D.f * ((i + 1 / 2) * log D.rootDisc + log i.factorial - (i + 1) * log (2 * π))| :=
-        abs_sum_le_sum_abs _ _
-    _ ≤ ∑ _i ∈ Ico D.k D.r, (2 / 2 ^ D.ϱ : ℝ) := sum_le_sum h_bound
-    _ ≤ log (1 + D.b⁻¹ ^ 9) - 2 * (D.f * (2 / D.N)) := D.sum_two_div_two_pow_le_log_sub
+  refine (abs_sum_le_sum_abs _ _).trans <|
+    (sum_le_sum fun i hi ↦ abs_log_mass_ratio_sub_le D.E i D.ϱ D.nat_le_of_hasLogBound
+      (le_trans D.nat_le_of_hasLogBound (mem_Ico.mp hi).1)).trans
+      D.sum_two_div_two_pow_le_log_sub
 
 /-- At every infinite place `v`, the generator `ϖ` of the different of `E` has `2 ≤ |ϖ|_v ≤ b`,
 where `b` is the weight of the data. -/
@@ -104,11 +96,14 @@ def unitSphereMass (l : ℕ) (v : D.Φ) : ℝ :=
 def frameMass (v : D.Φ) : ℝ :=
   D.N ^ D.k * ∏ i ∈ Ico D.k D.r, D.unitSphereMass (i + 1) v
 
+/-- The sphere mass `sph_l = D.unitSphereMass l v` is positive for every `l` and infinite place
+`v`. -/
 lemma unitSphereMass_pos (l : ℕ) (v : D.Φ) : 0 < D.unitSphereMass l v := by
   have hϖ : 0 < v (P.deltaE D.towerExp).val := InfinitePlace.pos_iff.mpr D.filling.deltaE_ne_zero
   unfold unitSphereMass
   positivity
 
+/-- The frame mass `fr_v = D.frameMass v` is positive at every infinite place `v`. -/
 lemma frameMass_pos (v : D.Φ) : 0 < D.frameMass v :=
   mul_pos (pow_pos (mod_cast D.N_prime.pos) _) (prod_pos fun _ _ ↦ D.unitSphereMass_pos _ v)
 
@@ -127,28 +122,15 @@ lemma cast_card_Ico_k_r : ((Ico D.k D.r).card : ℝ) = 2 * D.ϱ + 1 := by
 lemma log_prod_unitSphereMass (i : ℕ) :
     log (∏ v : D.Φ, D.unitSphereMass (i + 1) v) =
       -(D.f * ((i + 1 / 2) * log D.rootDisc + log i.factorial - (i + 1) * log (2 * π))) := by
-  have h_different : ∏ v : D.Φ, v (P.deltaE D.towerExp).val ^ ((i + 1 : ℕ) - 1 / 2 : ℝ) =
-      (D.rootDisc ^ D.f) ^ ((i + 1 : ℕ) - 1 / 2 : ℝ) := by
-    rw [Real.finsetProd_rpow _ _ fun v _ ↦ apply_nonneg v _, P.prod_deltaE_eq_rootDiscr_pow]
   have rd_pos : 0 < D.rootDisc := rootDiscr_pos D.E
-  have h_prod : ∏ v : D.Φ, D.unitSphereMass (i + 1) v = ((2 * π) ^ (i + 1)) ^ D.f /
-      ((D.rootDisc ^ D.f) ^ ((i + 1 : ℕ) - 1 / 2 : ℝ) * i.factorial ^ D.f) := by
-    simp only [unitSphereMass, prod_div_distrib, prod_mul_distrib, h_different, prod_const,
-      card_univ, Nat.add_sub_cancel]
-  simp (disch := positivity) only [h_prod, log_div, log_mul, log_rpow, log_pow]
-  push_cast
+  simp only [unitSphereMass, prod_div_distrib, prod_mul_distrib, prod_const, card_univ,
+    Nat.add_sub_cancel]
+  rw [Real.finsetProd_rpow _ _ fun v _ ↦ apply_nonneg v _, P.prod_deltaE_eq_rootDiscr_pow]
+  simp (disch := positivity) only [log_div, log_mul, log_rpow, log_pow, Nat.cast_add, Nat.cast_one]
   ring
 
-/-- The product of the sphere masses `sph_{i+1}` over the infinite places is `mass_i / mass_{i+1}`
-up to a factor close to one: the logarithms differ by at most `2 / 2 ^ ϱ` for `i ≥ k`. -/
-lemma abs_log_prod_unitSphereMass_sub_le {i : ℕ} (hi : D.k ≤ i) :
-    |log (∏ v : D.Φ, D.unitSphereMass (i + 1) v) - (log (mass D.E i) - log (mass D.E (i + 1)))| ≤
-      2 / 2 ^ D.ϱ := by
-  have h_places : 8 * D.f ≤ 2 ^ D.ϱ := D.nat_le_of_hasLogBound
-  have h_rank : 4 * D.ϱ + 12 ≤ D.k := D.nat_le_of_hasLogBound
-  rw [log_prod_unitSphereMass, ← neg_sub (log (mass D.E (i + 1))), neg_sub_neg]
-  exact abs_log_mass_ratio_sub_le D.E i D.ϱ h_places (h_rank.trans hi)
-
+/-- The product of the sphere masses `sph_l = D.unitSphereMass l v` over all infinite places `v`
+is positive. -/
 lemma prod_unitSphereMass_pos (l : ℕ) : 0 < ∏ v : D.Φ, D.unitSphereMass l v :=
   prod_pos fun v _ ↦ D.unitSphereMass_pos l v
 
@@ -166,37 +148,46 @@ lemma prod_frameMass_eq_mul_prod :
   simp only [frameMass, prod_mul_distrib, prod_const, card_univ]
   rw [prod_comm]
 
+/-- Taking logarithms telescopes the mass ratios `mass_i / mass_{i+1}` against the sphere masses
+`sph_{i+1}` over `k ≤ i < r`, bounding `log mass_r - log mass_k + log (∏_i ∏_v sph_{i+1,v})` above
+by `log (1 + b⁻⁹) - 2 f (2 / N)`. -/
+private lemma log_mass_sub_add_log_prod_unitSphereMass_le :
+    log (mass D.E D.r) - log (mass D.E D.k) +
+        log (∏ i ∈ Ico D.k D.r, ∏ v : D.Φ, D.unitSphereMass (i + 1) v) ≤
+      log (1 + D.b⁻¹ ^ 9) - 2 * (D.f * (2 / D.N)) := by
+  rw [log_prod fun i _ ↦ (D.prod_unitSphereMass_pos (i + 1)).ne',
+    ← sum_Ico_sub (fun i : ℕ ↦ log (mass D.E i)) D.k_le_r, ← sum_add_distrib]
+  simpa [log_prod_unitSphereMass, sub_eq_add_neg] using
+    le_of_abs_le D.abs_sum_log_mass_ratio_sub_le
+
+/-- The product of the sphere masses `sph_{k+1}, …, sph_r` over all infinite places satisfies
+`(∏_{k ≤ i < r} ∏_v sph_{i+1,v}) · mass_r · (N^k / (N^k - 1))^(2f) ≤ (1 + b⁻⁹) · mass_k`. -/
+private lemma prod_unitSphereMass_mul_mass_le :
+    (∏ i ∈ Ico D.k D.r, ∏ v : D.Φ, D.unitSphereMass (i + 1) v) * mass D.E D.r *
+        (D.N ^ D.k / (D.N ^ D.k - 1)) ^ (2 * D.f) ≤
+      (1 + D.b⁻¹ ^ 9) * mass D.E D.k := by
+  -- Take logarithms and combine the telescoping mass-ratio bound with the `N^k / (N^k - 1)` bound.
+  have sphereProd_pos : 0 < ∏ i ∈ Ico D.k D.r, ∏ v : D.Φ, D.unitSphereMass (i + 1) v :=
+    D.prod_prod_unitSphereMass_pos
+  have mass_k_pos : 0 < mass D.E D.k := mass_pos D.E D.k
+  have mass_r_pos : 0 < mass D.E D.r := mass_pos D.E D.r
+  have ratio_pos : (0 : ℝ) < D.N ^ D.k / (D.N ^ D.k - 1) := div_pos
+    (mod_cast pow_pos D.N_prime.pos _)
+    (sub_pos.mpr (one_lt_pow₀ (mod_cast D.N_prime.one_lt) D.k_pos.ne'))
+  have h_ratio : D.f * log (D.N ^ D.k / (D.N ^ D.k - 1)) ≤ D.f * (2 / D.N) :=
+    mul_le_mul_of_nonneg_left D.log_pow_div_pow_sub_one_le D.f.cast_nonneg
+  rw [← log_le_log_iff (by positivity) (by positivity)]
+  simp (disch := positivity) only [log_mul, log_pow, Nat.cast_mul, Nat.cast_ofNat]
+  linarith [D.log_mass_sub_add_log_prod_unitSphereMass_le, h_ratio]
+
 /-- The product of the `fr_v = N ^ k sph_{k+1} ⋯ sph_r` over the `f` infinite places is at most
 `(1 + b⁻⁹) (1 - N ^ (-k)) ^ (2 f) N ^ (k f) mass_k / mass_r`. The statement has `mass_r` and the
 factor `(1 - N ^ (-k)) ^ (2 f)` moved to the left side. -/
 lemma prod_frameMass_mul_le :
     (∏ v : D.Φ, D.frameMass v) * mass D.E D.r * (D.N ^ D.k / (D.N ^ D.k - 1)) ^ (2 * D.f) ≤
       (1 + D.b⁻¹ ^ 9) * ((D.N ^ D.k) ^ D.f * mass D.E D.k) := by
-  -- Take logarithms: the product of the `sph_{i+1}` is `mass_i / mass_{i+1}` up to a small error,
-  -- and these ratios telescope.
-  let sphereProd : ℝ := ∏ i ∈ Ico D.k D.r, ∏ v : D.Φ, D.unitSphereMass (i + 1) v
-  have sphereProd_pos : 0 < sphereProd := D.prod_prod_unitSphereMass_pos
-  have mass_k_pos : 0 < mass D.E D.k := mass_pos D.E D.k
-  have mass_r_pos : 0 < mass D.E D.r := mass_pos D.E D.r
-  have ratio_pos : (0 : ℝ) < D.N ^ D.k / (D.N ^ D.k - 1) := div_pos
-    (mod_cast pow_pos D.N_prime.pos _)
-    (sub_pos.mpr (one_lt_pow₀ (mod_cast D.N_prime.one_lt) D.k_pos.ne'))
-  have log_sphereProd_add_le : log (mass D.E D.r) - log (mass D.E D.k) + log sphereProd ≤
-      log (1 + D.b⁻¹ ^ 9) - 2 * (D.f * (2 / D.N)) := by
-    rw [log_prod fun i _ ↦ (D.prod_unitSphereMass_pos (i + 1)).ne',
-      ← sum_Ico_sub (fun i : ℕ ↦ log (mass D.E i)) D.k_le_r, ← sum_add_distrib]
-    refine (sum_le_sum fun i hi ↦ ?_).trans D.sum_two_div_two_pow_le_log_sub
-    linarith only [le_of_abs_le (D.abs_log_prod_unitSphereMass_sub_le (mem_Ico.mp hi).1)]
-  have h_ratio : D.f * log (D.N ^ D.k / (D.N ^ D.k - 1)) ≤ D.f * (2 / D.N) :=
-    mul_le_mul_of_nonneg_left D.log_pow_div_pow_sub_one_le D.f.cast_nonneg
-  have sphereProd_mul_mass_le :
-      sphereProd * mass D.E D.r * (D.N ^ D.k / (D.N ^ D.k - 1)) ^ (2 * D.f) ≤
-        (1 + D.b⁻¹ ^ 9) * mass D.E D.k := by
-    rw [← log_le_log_iff (by positivity) (by positivity)]
-    simp (disch := positivity) only [log_mul, log_pow, Nat.cast_mul, Nat.cast_ofNat]
-    linarith
   rw [D.prod_frameMass_eq_mul_prod]
-  linear_combination ((D.N : ℝ) ^ D.k) ^ D.f * sphereProd_mul_mass_le
+  linear_combination ((D.N : ℝ) ^ D.k) ^ D.f * D.prod_unitSphereMass_mul_mass_le
 
 /-- For the ranks `k` and `r = k + 2 ϱ + 1` of the data, the sum of the integers `i` with
 `k ≤ i < r` is `(2 ϱ + 1) (k + ϱ)`, where `ϱ` is the number of hyperbolic planes. -/
@@ -217,15 +208,9 @@ lemma log_prod_frameMass :
   have N_pos : (0 : ℝ) < D.N := mod_cast D.N_prime.pos
   rw [prod_frameMass_eq_mul_prod, log_mul (by positivity) D.prod_prod_unitSphereMass_pos.ne',
     log_prod fun i _ ↦ (D.prod_unitSphereMass_pos (i + 1)).ne', log_pow, log_pow]
-  simp only [log_prod_unitSphereMass, sum_neg_distrib, ← mul_sum]
-  have h_sum : ∑ i ∈ Ico D.k D.r,
-      ((i + 1 / 2) * log D.rootDisc + log i.factorial - (i + 1) * log (2 * π)) =
-        ∑ i ∈ Ico D.k D.r, log i.factorial + (2 * D.ϱ + 1) *
-          ((D.k + D.ϱ + 1 / 2) * log D.rootDisc - (D.k + D.ϱ + 1) * log (2 * π)) := by
-    simp only [sum_sub_distrib, sum_add_distrib, ← sum_mul, sum_const, nsmul_eq_mul,
-      sum_Ico_k_r_cast, cast_card_Ico_k_r]
-    ring
-  rw [h_sum, log_mul two_ne_zero pi_ne_zero]
+  simp only [log_prod_unitSphereMass, sum_neg_distrib, ← mul_sum, sum_sub_distrib, sum_add_distrib,
+    ← sum_mul, sum_const, nsmul_eq_mul, sum_Ico_k_r_cast, cast_card_Ico_k_r,
+    log_mul two_ne_zero pi_ne_zero]
   ring
 
 /-- The logarithm of `c_G = vol U(k) (2 π ^ k / (k - 1)!) / vol U(r)`, the constant of the open

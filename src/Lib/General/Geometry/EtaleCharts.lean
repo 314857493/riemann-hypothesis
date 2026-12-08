@@ -1,12 +1,14 @@
 module
 
-public import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
-public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import Mathlib.RingTheory.RingHom.Etale
-public import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
-public import Mathlib.RingTheory.TotallySplit
-public import Mathlib.Tactic.Polynomial.Basic
-public import Lib.Cohomology.Etale.DenseSubfunctors
+public import Mathlib.CategoryTheory.Monoidal.Cartesian.FunctorCategory
+public import Mathlib.Order.CompletePartialOrder
+import Mathlib.RingTheory.Henselian
+import Mathlib.RingTheory.SimpleRing.Principal
+import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
+import Mathlib.RingTheory.TotallySplit
+public import Lib.Cohomology.Etale.BijectiveComparisons
+import Lib.Cohomology.Etale.DenseSubfunctors
 
 /-!
 # Functors of points on algebras: open subfunctors, étale charts, atlases, charted schemes
@@ -111,7 +113,10 @@ abbrev structureMap : of k k ⟶ A := ofHom (Algebra.ofId k A)
 field K. -/
 def fieldLocus : Subfunctor X where
   obj _ := {x | ∀ (K : CommAlg k) φ, IsField K.carrier → P K (X.map φ x)}
-  map := by grind [=_ X.map_comp_apply]
+  map := by
+    intro A B f x hx K φ hK
+    rw [← X.map_comp_apply]
+    exact hx K (f ≫ φ) hK
 
 /-- A point `x` of `X(K)` comes from `s` if it is the image of some `k`-point `z` in `s` under the
 structure map `k → K`. -/
@@ -195,6 +200,8 @@ section Properties
 variable {k : Type} [CommRing k] {d : ℕ} {X Y : CommAlg k ⥤ Type 1} {V W : Subfunctor X}
   {A B : CommAlg k} (I : Ideal A)
 
+/-- A point `x` of `X` over `B` lies in the locus of the chart `a` if and only if
+`x = X.map φ a.point` for some `φ : a.coordRing ⟶ B`. -/
 lemma EtaleChart.mem_locus_iff (a : EtaleChart d X) {x : X.obj B} :
     x ∈ a.locus B ↔ ∃ φ : a.coordRing ⟶ B, X.map φ a.point = x :=
   ULift.exists
@@ -206,28 +213,39 @@ lemma EtaleChart.eq_comp_of_map_point_eq (a : EtaleChart d X) (φ : A ⟶ B) {ψ
     {χ : a.coordRing ⟶ B} (h_map : X.map χ a.point = X.map φ (X.map ψ a.point)) : χ = ψ ≫ φ :=
   a.injective B (by simp [h_map])
 
+/-- If some coordinate `v i` is a unit in `A`, the coordinate ideal spans the whole ring. -/
 lemma projSpace.span_eq_top_of_isUnit {v : Fin d → A} (i : Fin d) (hi : IsUnit (v i)) :
     span (Set.range v) = ⊤ :=
   eq_top_of_isUnit_mem _ (subset_span (mem_range_self i)) hi
 
 /-! ### Properties of open subfunctors and of points -/
 
+/-- The image of an ideal in a field generates the unit ideal exactly when the map does not kill
+the entire ideal. -/
+lemma map_eq_top_iff_not_le_ker_of_isField {K : CommAlg k} (φ : A ⟶ K) (hK : IsField K) :
+    I.map φ.hom = ⊤ ↔ ¬ I ≤ ker φ.hom := by
+  let : Field K := hK.toField
+  rw [← isAtom_top.ne_bot_iff_eq le_top, Ne, I.map_eq_bot_iff_le_ker]
+
 /-- The image of the ideal `I` of `A` under `φ : A ⟶ B` generates the unit ideal of `B` exactly when
 no map from `B` to a field kills it. -/
 lemma map_eq_top_iff_forall_isField (φ : A ⟶ B) :
     I.map φ.hom = ⊤ ↔ ∀ (K : CommAlg k) (ψ : B ⟶ K), IsField K → ¬I ≤ ker (φ ≫ ψ).hom := by
   constructor
-  · intro h_top K ψ hK h_le
-    have : Nontrivial K := hK.nontrivial
-    have h_bot : (I.map φ.hom).map ψ.hom = ⊥ := by
-      simpa [← map_eq_bot_iff_le_ker, ← map_mapₐ] using h_le
-    simp [h_top, Ideal.map_top] at h_bot
+  · intro h_top K ψ hK
+    exact (map_eq_top_iff_not_le_ker_of_isField I (φ ≫ ψ) hK).1
+      (by simp [← map_mapₐ, h_top, Ideal.map_top])
   · -- A proper ideal lies in a maximal ideal `m`, and dies in the residue field.
     intro h_fields
     by_contra h_ne
     obtain ⟨m, hm, h_le⟩ := exists_le_maximal _ h_ne
     refine h_fields (CommAlgCat.of k (B ⧸ m)) (ofHom (mkₐ k m)) (Quotient.field m).toIsField ?_
     simpa [← map_eq_bot_iff_le_ker, ← map_mapₐ] using! map_mk_eq_bot_of_le h_le
+
+/-- An ideal is the unit ideal exactly when no map to a field kills it. -/
+lemma eq_top_iff_forall_isField :
+    I = ⊤ ↔ ∀ (K : CommAlg k) (ψ : A ⟶ K), IsField K → ¬I ≤ ker ψ.hom := by
+  simpa using map_eq_top_iff_forall_isField I (𝟙 A)
 
 /-- If `V` is open, a point lies in `V` as soon as all its values in fields do. Here
 `fieldLocus V` is the subfunctor of points whose values in fields lie in `V`. -/
@@ -237,10 +255,10 @@ lemma IsOpenSubfunctor.fieldLocus_le (hV : IsOpenSubfunctor V) :
   obtain ⟨I, hI⟩ : ∃ I : Ideal A, ∀ (B : CommAlg k) (φ : A ⟶ B),
       X.map φ x ∈ V B ↔ I.map φ.hom = ⊤ := hV A x
   -- `I` generates the unit ideal in every field over `A`, so it is the unit ideal.
-  have h_top : I.map (𝟙 A : A ⟶ A).hom = ⊤ :=
-    (map_eq_top_iff_forall_isField I _).2 fun K ψ hK ↦ by
-      simpa using (map_eq_top_iff_forall_isField I ψ).1 ((hI K ψ).1 (hx K ψ hK)) K (𝟙 K) hK
-  simpa using (hI A (𝟙 A)).2 h_top
+  have h_top : I = ⊤ :=
+    (eq_top_iff_forall_isField I).2 fun K ψ hK ↦ by
+      simpa using (map_eq_top_iff_not_le_ker_of_isField I ψ hK).1 ((hI K ψ).1 (hx K ψ hK))
+  simpa [h_top] using hI A (𝟙 A)
 
 /-- If the image of `x ∈ X(A)` under a map `φ` to a field `B` lies in the open subfunctor `V` of
 `X`, there is an `f ∈ A`, non-zero in `B`, such that `x` maps into `V` wherever `f` becomes a
@@ -252,8 +270,7 @@ lemma IsOpenSubfunctor.exists_basicOpen (φ : A ⟶ B) (hV : IsOpenSubfunctor V)
       X.map ψ x ∈ V B' ↔ I.map ψ.hom = ⊤ := hV A x
   -- `I` generates the unit ideal in the field `B`, so some `f ∈ I` does not vanish there.
   have h_top : I.map φ.hom = ⊤ := (hI B φ).1 hx
-  have h_not_le : ¬I ≤ ker φ.hom := by
-    simpa using (map_eq_top_iff_forall_isField I φ).1 h_top B (𝟙 B) hB
+  have h_not_le : ¬I ≤ ker φ.hom := (map_eq_top_iff_not_le_ker_of_isField I φ hB).1 h_top
   obtain ⟨f, hf, hf_ne⟩ : ∃ f ∈ I, φ f ≠ 0 := IsConcreteLE.not_le_iff_exists.1 h_not_le
   -- Where `f` is a unit, so is the ideal generated by the image of `I`.
   refine ⟨f, hf_ne, fun B' ψ hψ ↦ (hI B' ψ).2 ?_⟩
@@ -296,6 +313,7 @@ lemma IsOpenSubfunctor.inf (hV : IsOpenSubfunctor V) (hW : IsOpenSubfunctor W) :
   -- A product of ideals is the unit ideal iff both factors are.
   exact ⟨I * J, fun B φ ↦ by simp [hI, hJ, Ideal.map_mul, ← one_eq_top]⟩
 
+/-- The preimage of an open subfunctor under a natural transformation is open. -/
 lemma IsOpenSubfunctor.preimage (hV : IsOpenSubfunctor V) (u : Y ⟶ X) :
     IsOpenSubfunctor (V.preimage u) := by
   intro A y
@@ -325,7 +343,6 @@ lemma map_map_structureMap (φ : A ⟶ B) (z : X.obj (of k k)) :
 subfunctor of points none of whose values in fields comes from `s`, is open. -/
 lemma isOpenSubfunctor_offPoints [IsSeparatedFunctor X] {s : Set (X.obj (of k k))} [Finite s] :
     IsOpenSubfunctor (offPoints s) := by
-  classical
   refine isOpenSubfunctor_fieldLocus fun A x ↦ ?_
   -- Separatedness: for each `k`-point `z`, an ideal `J z` cuts out the locus where `x` equals `z`.
   choose J hJ using fun z : X.obj (of k k) ↦
@@ -338,6 +355,8 @@ lemma isOpenSubfunctor_offPoints [IsSeparatedFunctor X] {s : Set (X.obj (of k k)
     _ ↔ ∃ z ∈ s.toFinite.toFinset, J z ≤ ker φ.hom := by simp [ComesFromPoints, ← hJ]
     _ ↔ s.toFinite.toFinset.inf J ≤ ker φ.hom := (ker_isPrime φ.hom).inf_le'.symm
 
+/-- Openness of the complement of the diagonal for separated functors, used in
+`DiagonalClass.lean` and `offPoints_whisker_le_preimage_scaledGraph` (`FixedPointFormula.lean`). -/
 lemma isOpenSubfunctor_offDiagonal [IsSeparatedFunctor X] : IsOpenSubfunctor (offDiagonal X) :=
   isOpenSubfunctor_fieldLocus fun A ⟨x, y⟩ ↦
     (IsSeparatedFunctor.exists_ideal A x y).imp fun _ hJ K φ _ ↦ (hJ K φ).not
@@ -434,6 +453,8 @@ lemma CommAlg.exists_toAway_comp_iff (g : A) (φ : A ⟶ B) :
   · -- The factorization is the lift of `φ` to the localization.
     exact fun h_unit ↦ ⟨ofHom (liftAlgHom _ h_unit), by aesop⟩
 
+/-- Shows the distinguished point `a.point` lies in `a.locus a.coordRing`, used in
+`DiagonalClass.lean` (`EtaleChart.isCohomEquiv_relFreeAb_map_pointMap`). -/
 lemma EtaleChart.point_mem_locus : a.point ∈ a.locus a.coordRing :=
   a.mem_locus_iff.2 ⟨𝟙 a.coordRing, X.map_id_apply a.coordRing a.point⟩
 
@@ -569,7 +590,7 @@ lemma etale_polyEval_of_existsUnique_lift [FiniteType k R]
     ⟨Quot.mk_surjective, show RingHom.ker (Ideal.Quotient.mk I) ^ 2 = ⊥ by rw [mk_ker, hI]⟩
   have h_var (i : Fin d) : mkₐ k I (algebraMap (MvPolynomial (Fin d) k) B (X i)) = ζ (x i) := by
     simpa [RingHom.algebraMap_toAlgebra] using (ζ.commutes (X i)).symm
-  obtain ⟨s, ⟨hs, hsx⟩, h_uniq⟩ : ∃! s : R ⟶ CommAlgCat.of k B,
+  obtain ⟨s, ⟨hs, _⟩, h_uniq⟩ : ∃! s : R ⟶ CommAlgCat.of k B,
       s ≫ ofHom (mkₐ k I) = ofHom (ζ.restrictScalars k) ∧
         ∀ i : Fin d, s (x i) = algebraMap (MvPolynomial (Fin d) k) B (X i) :=
     h_lift _ h_sq _ _ h_var
@@ -985,6 +1006,37 @@ lemma IsClosedClass.freeAb_iSup_locus [IsSeparatedFunctor X] {P : CommAlg k ⥤ 
     exact (b.exists_locus_eq_inf c).imp fun e he ↦ ⟨he, p, inf_le_left.trans hb⟩
   exact hP.freeAb_iSup S h_class h_inf h_mem
 
+open Classical in
+/-- The coordinates of an étale chart `c`, shifted by `1` on the indices in `S`. -/
+private noncomputable abbrev shiftedCoord (c : EtaleChart d X) (S : Set (Fin d)) (j : Fin d) :
+    c.coordRing :=
+  c.coordinate j + if j ∈ S then 1 else 0
+
+open Classical in
+/-- The étale chart obtained from `c` by shifting the coordinates in `S` by `1` and localising at
+the product of all shifted coordinates. -/
+private noncomputable abbrev shiftedChart (c : EtaleChart d X) (S : Set (Fin d)) :
+    EtaleChart d X :=
+  away { c with coordinate := shiftedCoord c S, etale := c.etale_polyEval_coordinate_add_ite S }
+    (∏ j, shiftedCoord c S j)
+
+/-- Every field-valued point `y` in the locus of an étale chart `c` lies in the locus of
+`shiftedChart c S` for some subset `S` of coordinates (namely those vanishing at `y`). -/
+private lemma exists_shiftedChart_mem_locus (c : EtaleChart d X) {K : CommAlg k} (hK : IsField K)
+    {y : X.obj K} (hy : y ∈ c.locus K) :
+    ∃ S : Set (Fin d), y ∈ (shiftedChart c S).locus K := by
+  classical
+  -- At a field point `φ` of a chart, shift exactly the coordinates that vanish there.
+  obtain ⟨φ, rfl⟩ := c.mem_locus_iff.1 hy
+  let S : Set (Fin d) := {j | φ (c.coordinate j) = 0}
+  let : Field K := hK.toField
+  have h_ne (j : Fin d) : φ (shiftedCoord c S j) ≠ 0 := by
+    by_cases hj : φ (c.coordinate j) = 0 <;> simp [shiftedCoord, S, hj]
+  have h_prod : IsUnit (φ (∏ j, shiftedCoord c S j)) := by
+    rw [map_prod, isUnit_iff_ne_zero, Finset.prod_ne_zero_iff]
+    exact fun j _ ↦ h_ne j
+  exact ⟨S, (mem_locus_away _ _ φ).2 h_prod⟩
+
 /-- Let `k` be Noetherian and let `X` be a functor on commutative `k`-algebras with an atlas of
 dimension `d` (`HasAtlas d X`): `X` is separated and has finitely many charts, each with exactly `d`
 étale coordinates, that together contain every field-valued point. Then some subfunctor `V` of `X`
@@ -999,27 +1051,17 @@ lemma HasAtlas.exists_isCharting (hX : HasAtlas d X) : ∃ V : Subfunctor X, IsC
   -- resulting charts have unit coordinates and still cover all field points. The subfunctor is
   -- their union.
   obtain ⟨n, a, h_cover⟩ := hX.exists_finite_charts
-  let x (i : Fin n) (S : Set (Fin d)) (j : Fin d) : (a i).coordRing :=
-    (a i).coordinate j + if j ∈ S then 1 else 0
-  have h_etale (i : Fin n) (S : Set (Fin d)) : (polyEval (k := k) (x i S)).Etale :=
-    (a i).etale_polyEval_coordinate_add_ite S
-  let u (p : Fin n × Set (Fin d)) : EtaleChart d X :=
-    away { a p.1 with coordinate := x p.1 p.2, etale := h_etale p.1 p.2 } (∏ j, x p.1 p.2 j)
+  let u (p : Fin n × Set (Fin d)) : EtaleChart d X := shiftedChart (a p.1) p.2
   have hu_unit (p : Fin n × Set (Fin d)) (j : Fin d) : IsUnit ((u p).coordinate j) := by
-    change IsUnit (algebraMap _ (Localization.Away (∏ j, x p.1 p.2 j)) (x p.1 p.2 j))
+    change IsUnit (algebraMap _ (Localization.Away (∏ j, shiftedCoord (a p.1) p.2 j))
+      (shiftedCoord (a p.1) p.2 j))
     exact isUnit_of_dvd_unit (map_dvd _ (Finset.dvd_prod_of_mem _ (Finset.mem_univ j)))
       (algebraMap_isUnit _)
   have hu_cover (K : CommAlg k) (hK : IsField K) (y : X.obj K) :
       ∃ p : Fin n × Set (Fin d), y ∈ (u p).locus K := by
-    -- At a field point `φ` of a chart, shift exactly the coordinates that vanish there.
     obtain ⟨i, hi⟩ := h_cover K hK y
-    obtain ⟨φ, rfl⟩ := (a i).mem_locus_iff.1 hi
-    let S : Set (Fin d) := {j | φ ((a i).coordinate j) = 0}
-    let : Field K := hK.toField
-    have h_ne (j : Fin d) : φ (x i S j) ≠ 0 := by
-      by_cases hj : φ ((a i).coordinate j) = 0 <;> simp [x, S, hj]
-    have h_prod : IsUnit (φ (∏ j, x i S j)) := by simp [Finset.prod_ne_zero_iff, h_ne]
-    exact ⟨(i, S), (mem_locus_away _ _ φ).2 h_prod⟩
+    obtain ⟨S, hS⟩ := exists_shiftedChart_mem_locus (a i) hK hi
+    exact ⟨(i, S), hS⟩
   refine ⟨⨆ p, (u p).locus, ?_, fun P hP h_unit ↦ hP.freeAb_iSup_locus h_unit u hu_unit⟩
   exact isZariskiLocallyTop_of_open_cover (Θ := 𝟭 _) fun K hK y ↦
     have ⟨p, hp⟩ := hu_cover K hK y

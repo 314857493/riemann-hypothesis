@@ -1,7 +1,10 @@
 module
 
 public import Lib.Weil.DualPair.ShortIsotropicVectors
-public import Lib.Weil.DualPair.ThetaLiftConvergence
+import Lib.Adelic.Reduction.DefiniteClassSums
+import Lib.Base
+import Lib.Weil.DualPair.ThetaLiftConvergence
+import Lib.Weil.DualPair.WeilAction
 
 /-!
 # Rapid decay of theta kernels of unitary dual pairs under support conditions
@@ -106,22 +109,22 @@ structure IsShortPair (g : G E s) (h : G E s') (ℓ : 𝒮 (S.hom T) →L[ℂ] �
 
 variable {E : Type} [Field E] [CMType E] {n n' p q : Type} [Fintype n] [DecidableEq n] [Fintype n']
   [DecidableEq n'] {s : n → ℤˣ} {s' : n' → ℤˣ} {R : Type*} [CommRing R] [Nontrivial R]
-  [Fintype p] [WeilData E] [Fintype q]
+  [Fintype p] [Fintype q]
 
 section ShortPair
 
 variable {S : Space E n s} {T : Space E n' s'} {g : G E s} {h : G E s'} {d : Matrix n' p E}
   {c : Matrix n q E}
 
-omit [WeilData E] [Fintype q] in
+omit [Fintype q] in
 /-- The coordinates at `g` of a column of `c` form the column of `Space.coordMatrix`. -/
 lemma Space.move_vecAtPoint_col (j : q) :
     (S.move g).vecAtPoint (c.col j) = (S.coordMatrix g c).col j :=
   S.vecAtPoint_move g (c.col j)
 
-omit [WeilData E] in
-/-- The adelic points of the span of the columns of `c` are the vectors `g c' w`, where `c'` is the
-matrix of coordinates of `c` at `g` (`Space.coordMatrix`) and `w` is an adelic vector. -/
+/-- An adelic vector `u` lies in the adelic points of the span of the columns of `c` if and only if
+it has the form `g c' w` for some adelic vector `w`, where `c'` is the matrix of coordinates of `c`
+at `g` (`Space.coordMatrix`). -/
 lemma Space.mem_adelicPoints_span_col_iff (g : G E s) (u : n → 𝔸 E) :
     u ∈ S.adelicPoints (Submodule.span E (Set.range c.col)) ↔
       ∃ w : q → 𝔸 E, g.adeleMatrix *ᵥ S.coordMatrix g c *ᵥ w = u := by
@@ -136,7 +139,7 @@ lemma Space.mem_adelicPoints_span_col_iff (g : G E s) (u : n → 𝔸 E) :
     simp [h_col, mulVec, dotProduct, mul_comm]
   simp only [mem_adelicPoints_span_range_iff, h_sum]
 
-omit [WeilData E] [Fintype p] [Fintype q] in
+omit [Fintype p] [Fintype q] in
 /-- At the point `(g, h)` the maps `dᵢ ⟨cⱼ, ·⟩` have the coordinates `d'ᵢ c'ⱼᴴ ε`, where `d'` and
 `c'` are the coordinates of `d` at `h` and of `c` at `g`, and `ε` is the standard form. -/
 lemma coordMatrix_rankOneMaps :
@@ -158,7 +161,7 @@ lemma coordMatrix_rankOneMaps :
     ← mul_kronecker_mul, ← transpose_mul, ← transpose_mul, Prod.fst_inv, inv_inv, h_source]
   rfl
 
-omit [WeilData E] [Fintype p] [Fintype q] in
+omit [Fintype p] [Fintype q] in
 /-- If the columns `dᵢ` and `cⱼ` are vectors of lengths at most `x` and `y` in the lattices at `h`
 and `g`, then the map `dᵢ ⟨cⱼ, ·⟩` has length at most `x y` and lies in the lattice of Hom(S, T) at
 `(g, h)`. -/
@@ -198,27 +201,21 @@ lemma col_rankOneMaps_mem_latticeBall {i : p} {j : q} {x y : ℝ}
       rfl
     _ ≤ (x * y) ^ 2 := by grw [hd_le, hc_le, mul_pow]
 
-omit [WeilData E] in
 /-- If the columns of `d`, or those of `c`, span an isotropic subspace, then the maps `dᵢ ⟨cⱼ, ·⟩`
 span an isotropic subspace of Hom(S, T). -/
 lemma isotropic_span_rankOneMaps (h_iso : dᴴ * T.J * d = 0 ∨ cᴴ * S.J * c = 0) :
     ∀ γ ∈ Submodule.span E (Set.range (S.rankOneMaps d c).col),
     ∀ η ∈ Submodule.span E (Set.range (S.rankOneMaps d c).col),
       star γ ⬝ᵥ (S.hom T).J *ᵥ η = 0 := by
-  have h_source : (cᴴ * S.J)ᵀᴴ * S.J⁻¹ᵀ * (cᴴ * S.J)ᵀ = (cᴴ * S.J * c)ᴴᵀ := by
-    rw [conjTranspose_transpose_eq_transpose_conjTranspose, ← transpose_mul, ← transpose_mul,
-      ← Matrix.mul_assoc, conjTranspose_mul (cᴴ * S.J),
-      mul_nonsing_inv_cancel_right _ _ ((isUnit_iff_isUnit_det _).1 S.isUnit_J)]
-  have h_gram : (S.rankOneMaps d c)ᴴ * (S.hom T).J * S.rankOneMaps d c = 0 := by
-    rw [hom_J, conjTranspose_kronecker, ← mul_kronecker_mul, ← mul_kronecker_mul, h_source]
-    rcases h_iso with h_zero | h_zero <;> simp [h_zero]
-  rw [← range_mulVecLin]
-  rintro _ ⟨γ, rfl⟩ _ ⟨η, rfl⟩
-  simp only [mulVecLin_apply, star_mulVec_dotProduct, mulVec_mulVec, ← Matrix.mul_assoc, h_gram,
-    zero_mulVec, dotProduct_zero]
+  simp only [← range_mulVecLin, LinearMap.mem_range, forall_exists_index,
+    forall_apply_eq_imp_iff, mulVecLin_apply, star_mulVec_dotProduct, mulVec_mulVec,
+    ← Matrix.mul_assoc, hom_J, conjTranspose_kronecker, ← mul_kronecker_mul, ← transpose_mul,
+    ← conjTranspose_mul, conjTranspose_transpose_eq_transpose_conjTranspose,
+    mul_nonsing_inv_cancel_right _ _ ((isUnit_iff_isUnit_det _).1 S.isUnit_J)]
+  rcases h_iso with h | h <;> simp [h]
 
-omit [WeilData E] in
-/-- If `d` is invertible, the maps `dᵢ ⟨cⱼ, ·⟩` span the space of all maps `z cᴴ S.J`. -/
+/-- If `d` is invertible, a vector `γ` lies in the span of the rank-one maps `dᵢ ⟨cⱼ, ·⟩` if and
+only if it is `z cᴴ S.J` (as a vector) for some matrix `z`. -/
 lemma mem_span_rankOneMaps_iff {d : Matrix n' n' E} (hd : IsUnit d) {c : Matrix n q E}
     (γ : n' × n → E) :
     γ ∈ Submodule.span E (Set.range (S.rankOneMaps d c).col) ↔
@@ -232,6 +229,7 @@ lemma mem_span_rankOneMaps_iff {d : Matrix n' n' E} (hd : IsUnit d) {c : Matrix 
     use matrixToVec (d⁻¹.val * z)
     simp [kronecker_mulVec_eq_matrixToVec, ← Matrix.mul_assoc]
 
+variable [WeilData E] in
 /-- For a short pair `d`, `c`, the functional `ℓ` is invariant under the Heisenberg operators of the
 span of the maps `dᵢ ⟨cⱼ, ·⟩`. -/
 lemma IsShortPair.invariant_span {ℓ : 𝒮 (S.hom T) →L[ℂ] ℂ} {Ψ : (n' × n → 𝔸f E) → ℂ} {x y t : ℝ}
@@ -244,6 +242,8 @@ lemma IsShortPair.invariant_span {ℓ : 𝒮 (S.hom T) →L[ℂ] ℂ} {Ψ : (n' 
   exact h_pair.invariant (d * vecToMatrix ξ) f
 
 end ShortPair
+
+variable [WeilData E]
 
 /-- Let `E` be a CM field with Weil data, `a`, `b` automorphic characters, `Ψ` Schwartz–Bruhat above
 a set `P` of finite places disjoint from its conjugate, `f₀` in the finite part of the data space of
@@ -303,6 +303,47 @@ lemma exists_norm_schrodingerOp_le_of_isShortPair {S : Space E n s} {T : Space E
     h_short k |t| _ Z Λ Λ₀ (abs_nonneg t) h_ball rfl h_iso h_inv h_mean v hv
   rwa [_root_.sub_apply, h_zero, sub_zero, ← ContinuousLinearMap.comp_apply, ← hΛ] at h_bound
 
+/-- The norm of a Fock-space vector `v` with finite `k`-th moment is bounded by
+`(fockMoment k v).toReal`. -/
+private lemma norm_le_fockMoment_toReal {ι : Type*} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ}
+    {k : ℕ} {v : fockSpace ε} (hv : fockMoment k v ≠ ⊤) :
+    ‖v‖ ≤ (fockMoment k v).toReal := by
+  rw [← toReal_eNorm, ← fockMoment_zero]
+  refine toReal_mono hv (lintegral_mono fun y ↦ ?_)
+  gcongr <;> simp
+
+/-- Combining a large-`H` decay bound with the trivial operator-norm bound for `H ≤ 2`: given
+continuous linear maps `J : fockSpace ε →L[ℂ] F` and `L : F →L[ℂ] ℂ`, `C ≥ 0`, `ρ ≥ 1`, `H > 0`,
+and a vector `v` with finite `k`-th moment, if `2 < H` implies
+`‖L (J v)‖ ≤ C * ‖L‖ * |Z * ρ * (2 / H)| ^ k * (fockMoment k v).toReal`, then
+`‖L (J v)‖ ≤ (C * |Z| ^ k + ‖J‖) * ‖L‖ * (ρ * (2 / H)) ^ k * (fockMoment k v).toReal` for all
+`H > 0`. -/
+private lemma norm_apply_le_of_large_bound {ι : Type*} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ}
+    {F : Type*} [SeminormedAddCommGroup F] [NormedSpace ℂ F] (J : fockSpace ε →L[ℂ] F)
+    (L : F →L[ℂ] ℂ) {k : ℕ} {C Z ρ H : ℝ} (hC : 0 ≤ C) (hρ : 1 ≤ ρ) (hH : 0 < H)
+    {v : fockSpace ε} (hv : fockMoment k v ≠ ⊤)
+    (h_large : 2 < H →
+      ‖L (J v)‖ ≤ C * ‖L‖ * |Z * ρ * (2 / H)| ^ k * (fockMoment k v).toReal) :
+    ‖L (J v)‖ ≤ (C * |Z| ^ k + ‖J‖) * ‖L‖ * (ρ * (2 / H)) ^ k * (fockMoment k v).toReal := by
+  rcases lt_or_ge 2 H with hH_large | hH_small
+  · calc ‖L (J v)‖
+      _ ≤ C * ‖L‖ * |Z * ρ * (2 / H)| ^ k * (fockMoment k v).toReal := h_large hH_large
+      _ = C * |Z| ^ k * ‖L‖ * (ρ * (2 / H)) ^ k * (fockMoment k v).toReal := by
+        rw [mul_assoc Z, abs_mul, abs_of_nonneg (a := ρ * (2 / H)) (by positivity)]
+        ring
+      _ ≤ _ := by
+        gcongr
+        exact le_add_of_nonneg_right (norm_nonneg J)
+  · have h_moment : ‖v‖ ≤ (fockMoment k v).toReal := norm_le_fockMoment_toReal hv
+    have h_one : 1 ≤ (ρ * (2 / H)) ^ k :=
+      one_le_pow₀ (one_le_mul_of_one_le_of_one_le hρ ((one_le_div hH).2 hH_small))
+    calc ‖L (J v)‖
+      _ ≤ ‖J‖ * ‖L‖ * 1 * ‖v‖ := by
+        grw [L.le_opNorm, J.le_opNorm, mul_one, mul_comm ‖J‖ ‖L‖, mul_assoc]
+      _ ≤ _ := by
+        gcongr
+        exact le_add_of_nonneg_left (by positivity)
+
 /-- Decay estimate. Let `Ψ` be Schwartz–Bruhat above a set `P` of finite places disjoint from its
 conjugate, and let `f₀` lie in the finite part of 𝒮(Hom(S,T)), the span of the finite Heisenberg
 translates of the vacuum. Then there is C, independent of `v`, `g`, `h`, `ℓ`, `ρ`, `H`, with the
@@ -336,33 +377,37 @@ lemma exists_norm_pairWeil_schrodingerOp_mul_pow_le {S : Space E n s} {T : Space
   have hL : ‖L‖ ≤ |Y| * (ρ * H) ^ A :=
     L.opNorm_le_bound (by positivity) fun f ↦
       (h_growth f).trans (by grw [le_abs_self Y, mul_right_comm])
-  have h_gain : ‖L (J v)‖ ≤ C' * ‖L‖ * (ρ * (2 / H)) ^ (N + A) * m := by
-    rcases lt_or_ge 2 H with hH_large | hH_small
-    · obtain ⟨d, c, x, y, h_dc⟩ := h_short hH_large
-      calc ‖L (J v)‖
-        _ ≤ C * ‖L‖ * |Z * ρ * (2 / H)| ^ (N + A) * m := h_pair g h ℓ d c x y _ h_dc v hv
-        _ = C * |Z| ^ (N + A) * ‖L‖ * (ρ * (2 / H)) ^ (N + A) * m := by
-          rw [mul_assoc Z, abs_mul, abs_of_nonneg (a := ρ * (2 / H)) (by positivity)]
-          ring
-        _ ≤ _ := by
-          gcongr
-          exact le_add_of_nonneg_right (norm_nonneg J)
-    · have h_moment : ‖v‖ ≤ m := by
-        rw [← toReal_eNorm, ← fockMoment_zero]
-        refine toReal_mono hv (lintegral_mono fun y ↦ ?_)
-        gcongr <;> simp
-      have h_one : 1 ≤ (ρ * (2 / H)) ^ (N + A) :=
-        one_le_pow₀ (one_le_mul_of_one_le_of_one_le hρ ((one_le_div hH).2 hH_small))
-      calc ‖L (J v)‖
-        _ ≤ ‖J‖ * ‖L‖ * 1 * ‖v‖ := by
-          grw [L.le_opNorm, J.le_opNorm, mul_one, mul_comm ‖J‖ ‖L‖, mul_assoc]
-        _ ≤ _ := by
-          gcongr
-          exact le_add_of_nonneg_left (by positivity)
+  have h_gain : ‖L (J v)‖ ≤ C' * ‖L‖ * (ρ * (2 / H)) ^ (N + A) * m :=
+    norm_apply_le_of_large_bound J L hC hρ hH hv fun hH_large ↦ by
+      obtain ⟨d, c, x, y, h_dc⟩ := h_short hH_large
+      exact h_pair g h ℓ d c x y _ h_dc v hv
   calc ‖L (J v)‖ * H ^ N
     _ ≤ C' * (|Y| * (ρ * H) ^ A) * (ρ * (2 / H)) ^ (N + A) * m * H ^ N := by grw [h_gain, hL]
     _ = C' * |Y| * 2 ^ (N + A) * m * ρ ^ (N + 2 * A) := by
       simp [mul_pow, div_pow, pow_add, two_mul, field]
+
+/-- For the datum `v ⊗ Ψ ⊗ vac`, suppose the Fock vector `v` has finite moment of order `A`.
+When the functional grows at most as `Y * ‖f‖ * H ^ A` and admits a short pair with length product
+at most `2 Z / H` for `H > 2`, its value on the translated datum is bounded uniformly in `H`.
+The bound depends on `v` through its moment. This is
+`exists_norm_pairWeil_schrodingerOp_mul_pow_le` at `N = 0` and `ρ = 1`. -/
+lemma exists_norm_pairWeil_schrodingerVacuum_le {S : Space E n s} {T : Space E n' s'}
+    (a b : AutChar E) {P : Set (FinPlace E)} (hP : Set.IsConjDisjoint P)
+    {Ψ : (n' × n → 𝔸f E) → ℂ} [IsSchwartzBruhat P Ψ]
+    (A : ℕ) (Y Z : ℝ) {v : fockSpace (realSigns E (homSigns s s'))}
+    (hv : fockMoment A v ≠ ⊤) :
+    ∃ K : ℝ, ∀ (g : G E s) (h : G E s') (ℓ : 𝒮 (S.hom T) →L[ℂ] ℂ) (H : ℝ),
+      0 < H →
+      (∀ f : 𝒮 (S.hom T), ‖ℓ (pairWeil S T a b (g, h) f)‖ ≤ Y * ‖f‖ * H ^ A) →
+      (2 < H → ∃ (d : Matrix n' p E) (c : Matrix n q E) (x y : ℝ),
+        IsShortPair g h ℓ Ψ d c x y (Z * (2 / H))) →
+      ‖ℓ (pairWeil S T a b (g, h)
+        (integrated (S.hom T) v (schrodingerOp (S.hom T) P Ψ (vacElem (S.hom T)))))‖ ≤ K := by
+  obtain ⟨C, h_decay⟩ := exists_norm_pairWeil_schrodingerOp_mul_pow_le (p := p) (q := q)
+    (S := S) (T := T) (Ψ := Ψ) a b hP vacElem_mem_finitePart 0 A Y Z
+  refine ⟨C * (fockMoment A v).toReal, fun g h ℓ H hH h_growth h_short ↦ ?_⟩
+  simpa using h_decay v g h ℓ 1 H (by simpa using hv) le_rfl hH
+    (by simpa using h_growth) (by simpa using h_short)
 
 /-- The adelic coordinate matrix of a rational basis at `g`, as an invertible matrix. -/
 private noncomputable def basisCoordMatrix (S : Space E n s) (g : G E s) (c : GL n E) :
@@ -456,6 +501,29 @@ lemma pairTheta_decay_of_injective (S : Space E n s) (T : Space E n' s') (a b : 
 
 end KernelDecay
 
+section OrthogonalSumHeight
+
+open Space
+
+variable {E n n' : Type*} [Field E] [CMType E] [Fintype n] [DecidableEq n]
+  [Fintype n'] [DecidableEq n'] {s : n → ℤˣ} {s' : n' → ℤˣ}
+  {S : Space E n s} {T : Space E n' s'}
+
+/-- The height on an orthogonal sum is the larger of the two heights. -/
+lemma Space.height_sum (g : G E s) (h : G E s') :
+    (S.sum T).height (G.sum (g, h)) = max (S.height g) (T.height h) := by
+  rw [height, Rows.firstMinimum_sum]
+  exact antitoneOn_inv_pos.map_min (S.move g).firstMinimum_pos (T.move h).firstMinimum_pos
+
+/-- Adding a definite summand leaves the height of the first summand unchanged. -/
+lemma Space.height_sum_of_definite_right (h_definite : ∀ i j : n', s' i = s' j)
+    (g : G E s) (h : G E s') :
+    (S.sum T).height (G.sum (g, h)) = S.height g := by
+  simp only [height, Rows.firstMinimum_sum, firstMinimum_move_eq_one h_definite,
+    inf_eq_left.mpr (firstMinimum_le_one (V := S.move g))]
+
+end OrthogonalSumHeight
+
 section ModularDataDecay
 
 open Rows NumberField Function Matrix Fock Space IsLocalRing
@@ -478,9 +546,8 @@ lemma Rows.modulusResidue_reduction {w : FinPlace E} (h : w ∈ 𝔪.places) (x 
 end
 
 variable {E n n' : Type} [Field E] [CMType E] {𝔪 : Modulus E} [Fintype n] [DecidableEq n]
-  [Fintype n'] [DecidableEq n'] {s : n → ℤˣ} {s' : n' → ℤˣ} (S : Space E n s) (T : Space E n' s')
+  [Fintype n']
 
-omit [DecidableEq n'] in
 /-- Suppose Ψ(y) ≠ 0 forces the matrix of entries of y arranged by e to have a left inverse
 modulo 𝔪. Then wherever the adelic lift of Ψ is nonzero, the matrix so arranged is primitive
 over O_w at each w dividing 𝔪. -/
@@ -488,34 +555,27 @@ lemma Rows.isPrimitiveMatrix_of_liftFn_ne_zero {ι : Type*} {Ψ : (ι → 𝔪.R
     (e : Matrix n' n ι) (h_inv : ∀ y : ι → 𝔪.ResidueRing, Ψ y ≠ 0 → HasLeftInv (e.map y))
     ⦃w : FinPlace E⦄ ⦃x : ι → 𝔸f E⦄ (hw : w ∈ 𝔪.places) (h_ne : 𝔪.liftFn Ψ x ≠ 0) :
     IsPrimitiveMatrix (LocInt w).toSubring ((e.map x).map (evalAt w)) := by
-  -- Reduce a left inverse `L` modulo `𝔪` to the residue field at `w` and lift it to the local ring:
-  -- the lift times the matrix is invertible, since it is `1` in the residue field.
+  -- Reduce the left inverse modulo `𝔪` to the residue field at `w`, then lift it to the local ring.
   obtain ⟨h_int, hΨ⟩ :
       ∃ h : ∀ i : ι, idem 𝔪.places * x i ∈ Ô E, Ψ (fun i ↦ 𝔪.reduction ⟨_, h i⟩) ≠ 0 := by
     simpa only [Modulus.liftFn_apply, dite_ne_right_iff] using h_ne
-  obtain ⟨L, hL⟩ := h_inv _ hΨ
   let r : 𝔪.ResidueRing →+* ResidueField (LocInt w) := modulusResidue 𝔪 hw
-  let L' : Matrix n n' (LocInt w) := L.map (surjInv residue_surjective ∘ r)
   let Y : Matrix n' n (LocInt w) := e.map fun i ↦ ⟨_, mem_Ô.1 (h_int i) w⟩
-  have hL' : L'.map (residue _) = L.map r := Matrix.ext fun _ _ ↦ surjInv_eq ..
   have hY : Y.map (residue _) = (e.map fun i ↦ 𝔪.reduction ⟨_, h_int i⟩).map r :=
     Matrix.ext fun _ _ ↦ (modulusResidue_reduction 𝔪 hw ⟨_, h_int _⟩).symm
-  have h_unit : IsUnit (L' * Y) := isUnit_of_mapMatrix (residue _) <| by
-    rw [RingHom.mapMatrix_apply, Matrix.map_mul, hL', hY, ← Matrix.map_mul, hL]
-    simp
-  obtain ⟨U, hU⟩ : ∃ U : Matrix n n (LocInt w), U * (L' * Y) = 1 := h_unit.exists_left_inv
+  obtain ⟨L, hL⟩ : HasLeftInv Y := by
+    apply (hasLeftInv_map_iff_of_surjective (residue _) residue_surjective).1
+    rw [hY]
+    exact (h_inv _ hΨ).map r
   -- The idempotent `idem 𝔪.places` in the entries of `Y` is `1` at `w`.
   have hY_coe : Y.map (LocInt w).subtype = (e.map x).map (evalAt w) := by
     ext
     simp [Y, hw]
-  refine ⟨fun _ _ ↦ idem_mul_mem_Ô.1 (h_int _) w hw, (U * L').map (LocInt w).subtype,
+  refine ⟨fun _ _ ↦ idem_mul_mem_Ô.1 (h_int _) w hw, L.map (LocInt w).subtype,
     by simp [IsIntMatrix], ?_⟩
-  rw [← hY_coe, ← Matrix.map_mul, Matrix.mul_assoc, hU, Matrix.map_one _ (map_zero _) (map_one _)]
+  rw [← hY_coe, ← Matrix.map_mul, hL, Matrix.map_one _ (map_zero _) (map_one _)]
 
-/-- The height on the orthogonal sum of `S` and `T` is at most the product of the heights. -/
-lemma Space.height_sum_le (g : G E s) (h : G E s') :
-    (S.sum T).height (G.sum (g, h)) ≤ S.height g * T.height h := by
-  simp [height, field, firstMinimum_pos, inf_le_firstMinimum_sum.trans']
+variable [DecidableEq n'] {s : n → ℤˣ} {s' : n' → ℤˣ} (S : Space E n s) (T : Space E n' s')
 
 variable [WeilData E]
 
@@ -548,10 +608,8 @@ lemma pairTheta_modDatum_decay (a b : AutChar E) {Ψ : Matrix n' n 𝔪.ResidueR
   -- invertible, so `pairTheta_decay_of_injective` applies.
   obtain ⟨w, hw⟩ := h_ne
   have h_inj (y : n' × n → 𝔸f E) (hy : 𝔪.liftFn (Ψ ∘ vecToMatrix) y ≠ 0) :
-      HasLeftInv ((vecToMatrix y).map (evalAt w)) := by
-    obtain ⟨-, L, -, hL⟩ :=
-      isPrimitiveMatrix_of_liftFn_ne_zero (of Prod.mk) (fun _ hx ↦ hΨ hx) hw hy
-    exact ⟨L, hL⟩
+      HasLeftInv ((vecToMatrix y).map (evalAt w)) :=
+    (isPrimitiveMatrix_of_liftFn_ne_zero (of Prod.mk) (fun _ hx ↦ hΨ hx) hw hy).hasLeftInv
   obtain ⟨B, N, C, h_decay⟩ := pairTheta_decay_of_injective S T a b (evalAt w)
     𝔪.isConjDisjoint_places (𝔪.isSchwartzBruhat_liftFn (Ψ ∘ vecToMatrix)) h_inj M
   exact ⟨B, N, C, fun v h g hv ↦ h_decay v g h hv⟩
@@ -575,10 +633,9 @@ lemma pairTheta_modDatum_decay_of_rightInv (a b : AutChar E) {Ψ : Matrix n' n �
   -- invertible, so `pairTheta_decay_of_onto` applies.
   obtain ⟨w, hw⟩ := h_ne
   have h_onto (y : n' × n → 𝔸f E) (hy : 𝔪.liftFn (Ψ ∘ vecToMatrix) y ≠ 0) :
-      HasLeftInv ((vecToMatrix y).map (evalAt w))ᵀ := by
-    obtain ⟨-, L, -, hL⟩ := isPrimitiveMatrix_of_liftFn_ne_zero
-      (of fun (j : n) (i : n') ↦ (i, j)) (fun _ hx ↦ hΨ hx) hw hy
-    exact ⟨L, hL⟩
+      HasLeftInv ((vecToMatrix y).map (evalAt w))ᵀ :=
+    (isPrimitiveMatrix_of_liftFn_ne_zero (of fun (j : n) (i : n') ↦ (i, j))
+      (fun _ hx ↦ hΨ hx) hw hy).hasLeftInv
   exact pairTheta_decay_of_onto S T a b (evalAt w) 𝔪.isConjDisjoint_places
     (𝔪.isSchwartzBruhat_liftFn (Ψ ∘ vecToMatrix)) h_onto M
 

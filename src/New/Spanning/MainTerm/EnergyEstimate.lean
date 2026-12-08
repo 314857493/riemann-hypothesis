@@ -1,7 +1,14 @@
 module
 
-public import New.Spanning.MainTerm.FiniteSieveSystem
+import Mathlib.Algebra.Order.Star.Int
+import Mathlib.Algebra.Order.Star.Real
+import Mathlib.Algebra.Ring.IsFormallyReal
+import Mathlib.MeasureTheory.Integral.Pi
 public import New.Spanning.RemainingTerms.Size
+public import New.Spanning.MainTerm.SiegelTopBound
+public import New.Spanning.Unfolding.Climbing
+import New.Spanning.MainTerm.FiniteSieveSystem
+import New.Spanning.MainTerm.GlobalToLocal
 
 /-!
 # Main-term bound for the second moment over open reductions fixing given vectors
@@ -49,6 +56,7 @@ Theorie der quadratischen Formen, 1935.
 section MainTermEstimate
 
 open MeasureTheory Real Finset Matrix Filter Fintype RingHom Complex
+open Units (unitOrOne)
 
 namespace New.Filling
 
@@ -171,8 +179,6 @@ lemma prod_poissonConst_eq {kPred : ℕ} (hk : 𝔰.k = kPred + 1) :
   rw [pow_mul √𝔰.openCellConst, sq_sqrt 𝔰.openCellConst_pos.le]
   field [prod_eq_zero_iff, h_scale]
 
--- Keeps definitional checks from unfolding the finite sums.
-seal Finset.sum Finset.prod Finset.univ in
 /-- The error is measured against the identity second moment. Let `f` be the number of infinite
 places, `n = 𝔰.n = ϱ + 1` the number of frame vectors, `k = 𝔰.k` and `dim` the number of Bessel
 coordinates. The left side has three factors: the constant `scaledSiegelConst` of Siegel's step; the
@@ -193,11 +199,10 @@ lemma scaledSiegelConst_mul_decayConst_le [S.IsAdmissible] :
   have hM : (1 : ℝ) ≤ S.M := mod_cast one_le_two.trans two_le_M
   have hN : (1 : ℝ) ≤ S.N := mod_cast S.N_prime.pos
   obtain ⟨s, hs, hs_sq⟩ : ∃ s : ℝ, 1 ≤ s ∧ NumberField.rootDiscr E = s ^ 2 :=
-    ⟨√(NumberField.rootDiscr E), Real.one_le_sqrt.2 (one_le_rootDiscr E),
+    ⟨√(NumberField.rootDiscr E),
+      Real.one_le_sqrt.2 (TauCeti.NumberField.one_le_rootDiscr E),
       (sq_sqrt (rootDiscr_pos E).le).symm⟩
-  obtain ⟨K, hK⟩ : ∃ K : ℕ, 𝔰.k = 𝔰.n ^ 7 + K := exists_add_of_le (by
-    grw [← S.pow_le_k, Nat.pow_le_pow_right 𝔰.ϱ.succ_pos (by norm_num : 7 ≤ 9)]
-    lia)
+  obtain ⟨K, hK⟩ : ∃ K : ℕ, 𝔰.k = 𝔰.n ^ 7 + K := exists_add_of_le S.pow_chain.2.2
   -- `Q ^ f` is the product of the `|κ_v|` and `x` the base of the decay at one place. The power
   -- `S.M ^ D` is an explicit factor of `A`, and its square is a factor of `B`.
   let Q : ℝ := S.M * s ^ 2 / (2 * π)
@@ -222,11 +227,8 @@ lemma scaledSiegelConst_mul_decayConst_le [S.IsAdmissible] :
     ring
   have h_right : card S.BesselCoord * S.identitySecondMoment * S.unipotentCovolume ^ 2 =
       c * B ^ Core.numInfPlaces E := by
-    have h_sum : ∑ a ∈ range 𝔰.ϱ, (a + (𝔰.k + 1) + a) = 𝔰.ϱ * (𝔰.k + 𝔰.ϱ) := by
-      induction 𝔰.ϱ with
-      | zero => simp
-      | succ n ih => grind [sum_range_succ]
-    simp only [identitySecondMoment, sourceDim, unipotentCovolume, h_sum, h_disc, h_vol,
+    simp only [identitySecondMoment, sourceDim, unipotentCovolume, sum_unipotent_row_exponents,
+      Nat.add_comm 𝔰.ϱ 𝔰.k, h_disc, h_vol,
       Nat.cast_mul, B, c, D, mul_pow, div_pow, div_div_eq_mul_div]
     ring
   -- At one place, `A` is `B` times factors that do not depend on `k`.
@@ -260,6 +262,91 @@ lemma scaledSiegelConst_mul_decayConst_le [S.IsAdmissible] :
   rw [h_left, h_right, pow_mul, mul_left_comm, ← mul_pow, h_place, mul_comm B]
   gcongr
 
+/-- Reserve `6 * 𝔰.k * places` powers of `b` for the sieve denominator at `places` places. Any
+exponent `e` within the remaining admissibility budget gives a scaled identity second moment at
+most the main second moment divided by the reserved power of `b`. -/
+lemma pow_mul_identitySecondMoment_le_of_add_le [S.IsAdmissible] {e places : ℕ}
+    (h_budget : e + 6 * 𝔰.k * places ≤ 11 * (𝔰.k * Core.numInfPlaces E)) :
+    S.b ^ e * S.identitySecondMoment ≤
+      (S.b ^ (6 * 𝔰.k))⁻¹ ^ places * S.mainSecondMoment := by
+  have hb : 1 ≤ S.b := S.one_le_b
+  have h_id : 0 ≤ S.identitySecondMoment := identitySecondMoment_nonneg
+  rw [inv_pow, le_inv_mul_iff₀ (by positivity)]
+  calc _ = S.b ^ (e + 6 * 𝔰.k * places) * S.identitySecondMoment := by ring
+    _ ≤ S.b ^ (11 * (𝔰.k * Core.numInfPlaces E)) * S.identitySecondMoment :=
+      mul_le_mul_of_nonneg_right (pow_le_pow_right₀ hb h_budget) h_id
+    _ ≤ S.mainSecondMoment := IsAdmissible.mul_identitySecondMoment_le
+
+/-- The quotient of the product of the Poisson summation constants by the squared normalising
+constant. -/
+private noncomputable def poissonWeight (S : Filling E 𝔰) : ℝ :=
+  volÔ E ^ 𝔰.n * (Fintype.card S.BesselCoord / S.frameScaleProd) ^ 2 /
+    𝔰.openCellConst ^ Core.numInfPlaces E
+
+/-- The main second moment times `unipotentCovolume²`, divided by `b ^ (6 * 𝔰.k * numSieved)`. -/
+private noncomputable def sievedSecondMoment (S : Filling E 𝔰) (numSieved : ℕ) : ℝ :=
+  (S.b ^ (6 * 𝔰.k))⁻¹ ^ numSieved * S.mainSecondMoment * S.unipotentCovolume ^ 2
+
+/-- Let `S` be admissible and `numSieved` at most the number `f` of infinite places. The error
+term of the sieve, `b ^ (2403 𝔰.n⁹ f) * decayConst` times `scaledSiegelConst * poissonWeight`, is
+at most `b⁻¹⁰` times `sievedSecondMoment numSieved`. -/
+private lemma scaledSiegelConst_mul_error_le [S.IsAdmissible] {numSieved : ℕ}
+    (h_numSieved : numSieved ≤ Core.numInfPlaces E) (hb : 1 ≤ S.b)
+    (h_id : 0 ≤ S.identitySecondMoment) :
+    S.scaledSiegelConst * S.poissonWeight *
+        (S.b ^ (2403 * 𝔰.n ^ 9 * Core.numInfPlaces E) * S.decayConst) ≤
+      S.b⁻¹ ^ 10 * S.sievedSecondMoment numSieved := by
+  -- The extra ten powers pay for the explicit factor `b⁻¹⁰` in the error bound.
+  let e : ℕ := 2403 * 𝔰.n ^ 9 * Core.numInfPlaces E + 𝔰.n ^ 9 * Core.numInfPlaces E +
+    2 * 𝔰.k * Core.numInfPlaces E + 10
+  have h_exp : e + 6 * 𝔰.k * numSieved ≤ 11 * (𝔰.k * Core.numInfPlaces E) := by
+    have h_rank : 512000 * 𝔰.n ^ 9 ≤ 𝔰.k := S.pow_le_k.trans_eq' (by ring)
+    dsimp [e]
+    linarith [Nat.mul_le_mul_right (Core.numInfPlaces E) h_rank,
+      Nat.mul_le_mul_left 𝔰.k h_numSieved,
+      show 0 < 𝔰.n ^ 9 * Core.numInfPlaces E from
+        Nat.mul_pos (by positivity) Fintype.card_pos]
+  calc
+    _ = S.b ^ (2403 * 𝔰.n ^ 9 * Core.numInfPlaces E) *
+        (S.scaledSiegelConst * S.poissonWeight * S.decayConst) := by ring
+    _ ≤ S.b ^ (2403 * 𝔰.n ^ 9 * Core.numInfPlaces E) * (S.b ^ (𝔰.n ^ 9 * Core.numInfPlaces E) *
+        (S.b ^ (2 * 𝔰.k * Core.numInfPlaces E) * S.identitySecondMoment *
+          S.unipotentCovolume ^ 2)) := by
+      unfold poissonWeight
+      grw [scaledSiegelConst_mul_decayConst_le, IsAdmissible.card_besselCoord_le]
+    _ = S.b⁻¹ ^ 10 * (S.b ^ e * S.identitySecondMoment * S.unipotentCovolume ^ 2) := by
+      simp only [e, pow_add, inv_pow]
+      field_simp
+    _ ≤ S.b⁻¹ ^ 10 * S.sievedSecondMoment numSieved := by
+      unfold sievedSecondMoment
+      grw [pow_mul_identitySecondMoment_le_of_add_le h_exp]
+
+/-- Let `S` be admissible and `numSieved : ℕ`. The main mass term of the sieve,
+`(∏ v, (1 + b⁻¹⁰) / deg v) * ((1 + b⁻⁶) / b ^ (6 𝔰.k * numSieved))` times
+`scaledSiegelConst * poissonWeight`, is at most
+`(1 + b⁻⁹) * (1 + b⁻⁹) * (1 + b⁻⁶)` times `sievedSecondMoment numSieved`. -/
+private lemma scaledSiegelConst_mul_mass_le [S.IsAdmissible] (numSieved : ℕ) (hb : 1 ≤ S.b)
+    (h_main : 0 ≤ S.mainSecondMoment) :
+    S.scaledSiegelConst * S.poissonWeight *
+        ((∏ v : NumberField.InfinitePlace E, (1 + S.b⁻¹ ^ 10) / (S.besselSystem v).deg) *
+          ((1 + S.b⁻¹ ^ 6) / (S.b ^ (6 * 𝔰.k)) ^ numSieved)) ≤
+      (1 + S.b⁻¹ ^ 9) * (1 + S.b⁻¹ ^ 9) * (1 + S.b⁻¹ ^ 6) * S.sievedSecondMoment numSieved := by
+  have h_deg : 0 < S.besselDegree := S.besselDegree_pos
+  have h_cell : 0 < 𝔰.openCellConst := 𝔰.openCellConst_pos
+  have h_const : S.scaledSiegelConst * S.poissonWeight ≤
+      (1 + S.b⁻¹ ^ 9) * S.mainSecondMoment * S.besselDegree * S.unipotentCovolume ^ 2 := by
+    have h_scale : 0 < S.frameScaleProd :=
+      prod_pos fun v _ ↦ prod_pos fun a _ ↦ pow_pos (S.frameScaleSq_pos v a) _
+    unfold poissonWeight
+    grw [IsAdmissible.scaledSiegelConst_le]
+    refine le_of_eq ?_
+    field_simp [volÔ_ne_zero (E := E)]
+  grw [prod_div_distrib, prod_const, card_univ, ← besselDegree, h_const,
+    one_add_inv_pow_ten_pow_le]
+  refine le_of_eq ?_
+  simp only [sievedSecondMoment, inv_pow (S.b ^ (6 * 𝔰.k))]
+  field_simp
+
 /-- Let `S` be admissible with size parameter `b`, `kPred = 𝔰.k - 1`, and let the number `numSieved`
 of places at which vectors are fixed be at most `f`, the number of infinite places. The theorem
 `sieve` bounds a sum of last entry densities over pairs of heads by `(∏ i, poissonConst i) * ((∏ v,
@@ -285,66 +372,40 @@ lemma sieve_constant_le [S.IsAdmissible] {kPred numSieved : ℕ} (hk : 𝔰.k = 
   have hb : 1 ≤ S.b := S.one_le_b
   have h_main : 0 ≤ S.mainSecondMoment := mainSecondMoment_nonneg
   have h_id : 0 ≤ S.identitySecondMoment := identitySecondMoment_nonneg
-  have h_deg : 0 < S.besselDegree := S.besselDegree_pos
-  have h_cell : 0 < 𝔰.openCellConst := 𝔰.openCellConst_pos
   rw [prod_poissonConst_eq hk]
   set f : ℕ := Core.numInfPlaces E
   set r : ℝ := S.normalizingConst kPred
-  set w : ℝ := volÔ E ^ 𝔰.n * (card S.BesselCoord / S.frameScaleProd) ^ 2 / 𝔰.openCellConst ^ f
-  set y : ℝ := (S.b ^ (6 * 𝔰.k))⁻¹ ^ numSieved * S.mainSecondMoment * S.unipotentCovolume ^ 2
   -- The masses: the constants make up the main second moment.
-  have h_const : S.scaledSiegelConst * w ≤
-      (1 + S.b⁻¹ ^ 9) * S.mainSecondMoment * S.besselDegree * S.unipotentCovolume ^ 2 := by
-    have h_scale : 0 < S.frameScaleProd :=
-      prod_pos fun v _ ↦ prod_pos fun a _ ↦ pow_pos (S.frameScaleSq_pos v a) _
-    grw [IsAdmissible.scaledSiegelConst_le]
-    refine le_of_eq ?_
-    simp only [w, f]
-    field_simp [volÔ_ne_zero (E := E)]
-  have h_mass : S.scaledSiegelConst * w * ((∏ v, (1 + S.b⁻¹ ^ 10) / (S.besselSystem v).deg) *
-      ((1 + S.b⁻¹ ^ 6) / (S.b ^ (6 * 𝔰.k)) ^ numSieved)) ≤
-        (1 + S.b⁻¹ ^ 9) * (1 + S.b⁻¹ ^ 9) * (1 + S.b⁻¹ ^ 6) * y := by
-    grw [prod_div_distrib, prod_const, card_univ, ← besselDegree, h_const,
-      one_add_inv_pow_ten_pow_le]
-    refine le_of_eq ?_
-    simp only [y, inv_pow (S.b ^ (6 * 𝔰.k))]
-    field_simp
+  have h_mass : S.scaledSiegelConst * S.poissonWeight *
+      ((∏ v, (1 + S.b⁻¹ ^ 10) / (S.besselSystem v).deg) *
+        ((1 + S.b⁻¹ ^ 6) / (S.b ^ (6 * 𝔰.k)) ^ numSieved)) ≤
+      (1 + S.b⁻¹ ^ 9) * (1 + S.b⁻¹ ^ 9) * (1 + S.b⁻¹ ^ 6) * S.sievedSecondMoment numSieved :=
+    scaledSiegelConst_mul_mass_le numSieved hb h_main
   -- The errors: they are at most `b ^ (O(n⁹ f))` times `dim` times the identity second moment,
   -- which is at most `b ^ (-11 𝔰.k f)` times the main second moment.
-  have h_error : S.scaledSiegelConst * w * (S.b ^ (2403 * 𝔰.n ^ 9 * f) * S.decayConst) ≤
-      S.b⁻¹ ^ 10 * y := by
-    have h_exp : 2403 * 𝔰.n ^ 9 * f + 𝔰.n ^ 9 * f + 2 * 𝔰.k * f + (10 + 6 * 𝔰.k * numSieved) ≤
-        11 * (𝔰.k * f) := by
-      have h_rank : 512000 * 𝔰.n ^ 9 ≤ 𝔰.k := S.pow_le_k.trans_eq' (by ring)
-      linarith [Nat.mul_le_mul_right f h_rank, Nat.mul_le_mul_left 𝔰.k h_numSieved,
-        show 0 < 𝔰.n ^ 9 * f from Nat.mul_pos (by positivity) Fintype.card_pos]
-    calc
-      _ = S.b ^ (2403 * 𝔰.n ^ 9 * f) * (S.scaledSiegelConst * w * S.decayConst) := by ring
-      _ ≤ S.b ^ (2403 * 𝔰.n ^ 9 * f) * (S.b ^ (𝔰.n ^ 9 * f) *
-          (S.b ^ (2 * 𝔰.k * f) * S.identitySecondMoment * S.unipotentCovolume ^ 2)) := by
-        grw [scaledSiegelConst_mul_decayConst_le, IsAdmissible.card_besselCoord_le]
-      _ = S.b ^ (2403 * 𝔰.n ^ 9 * f + 𝔰.n ^ 9 * f + 2 * 𝔰.k * f + (10 + 6 * 𝔰.k * numSieved)) *
-          S.identitySecondMoment *
-          (S.b⁻¹ ^ 10 * (S.b ^ (6 * 𝔰.k))⁻¹ ^ numSieved * S.unipotentCovolume ^ 2) := by
-        simp only [pow_add, inv_pow, ← pow_mul]
-        field_simp
-      _ ≤ S.mainSecondMoment *
-          (S.b⁻¹ ^ 10 * (S.b ^ (6 * 𝔰.k))⁻¹ ^ numSieved * S.unipotentCovolume ^ 2) := by
-        grw [h_exp, IsAdmissible.mul_identitySecondMoment_le]
-      _ = _ := by ring
+  have h_error : S.scaledSiegelConst * S.poissonWeight *
+      (S.b ^ (2403 * 𝔰.n ^ 9 * f) * S.decayConst) ≤
+      S.b⁻¹ ^ 10 * S.sievedSecondMoment numSieved :=
+    scaledSiegelConst_mul_error_le h_numSieved hb h_id
+  have h_mom_nonneg : 0 ≤ S.sievedSecondMoment numSieved := by unfold sievedSecondMoment; positivity
   calc
     _ = r ^ 2 * ((1 + S.b⁻¹ ^ 6) *
-        (S.scaledSiegelConst * w * ((∏ v, (1 + S.b⁻¹ ^ 10) / (S.besselSystem v).deg) *
+        (S.scaledSiegelConst * S.poissonWeight * ((∏ v, (1 + S.b⁻¹ ^ 10) / (S.besselSystem v).deg) *
           ((1 + S.b⁻¹ ^ 6) / (S.b ^ (6 * 𝔰.k)) ^ numSieved)) +
-        S.scaledSiegelConst * w * (S.b ^ (2403 * 𝔰.n ^ 9 * f) * S.decayConst))) := by ring
+        S.scaledSiegelConst * S.poissonWeight * (S.b ^ (2403 * 𝔰.n ^ 9 * f) * S.decayConst))) := by
+      unfold poissonWeight
+      ring
     _ ≤ r ^ 2 * ((1 + S.b⁻¹ ^ 6) *
-        ((1 + S.b⁻¹ ^ 9) * (1 + S.b⁻¹ ^ 9) * (1 + S.b⁻¹ ^ 6) + S.b⁻¹ ^ 10) * y) := by
+        ((1 + S.b⁻¹ ^ 9) * (1 + S.b⁻¹ ^ 9) * (1 + S.b⁻¹ ^ 6) + S.b⁻¹ ^ 10) *
+        S.sievedSecondMoment numSieved) := by
       grw [h_mass, h_error]
       exact le_of_eq (by ring)
-    _ ≤ r ^ 2 * ((1 + S.b⁻¹ ^ 4) * y) := by
+    _ ≤ r ^ 2 * ((1 + S.b⁻¹ ^ 4) * S.sievedSecondMoment numSieved) := by
       grw [one_add_pow_six_mul_add_pow_ten_le_one_add_pow_four (by positivity)
         (by simpa using inv_anti₀ (by simp) S.thousand_le_b)]
-    _ = _ := by ring
+    _ = _ := by
+      unfold sievedSecondMoment
+      ring
 
 /-- The square of the normalising constant is positive. -/
 lemma normalizingConst_sq_pos (kPred : ℕ) :
@@ -368,7 +429,7 @@ product is `S.normalizingConst kPred`, with `kPred = 𝔰.k - 1`, times the squa
 N²))^(𝔰.k - 1). By the product formula the powers of `p` cancel; the constant collects
 √`openCellConst`, the powers of the squared scales and the numbers of indices. -/
 lemma gramScalar_mul_headDensity
-    [S.IsAdmissible] {T : Finset (FinPlace E)} [T.StarStable] {P : Floors.IntegralPlace (LocProd T)}
+    {T : Finset (FinPlace E)} [T.StarStable] {P : Floors.IntegralPlace (LocProd T)}
     {G : Floors.PlaceData (Fin (𝔰.k - (6 * 𝔰.ϱ + 13))) (S.latticeMiddle (LocProd T))
       (𝔰.ϱ + 1 + 2 * 𝔰.ϱ + 5)} {kPred : ℕ} (hk : 𝔰.k = kPred + 1)
     {T₀ : Finset Eˣ} (hT₀ : ∀ x ∈ T₀, x.val ∈ ratIntegralOff T ∧ x⁻¹.val ∈ ratIntegralOff T)
@@ -403,7 +464,7 @@ lemma gramScalar_mul_headDensity
       Fin.val_castSucc, Fin.val_succ, Fin.val_last, Fin.val_zero, mul_zero, add_zero]
   rw [h_sqrt, h_const]
   simp [x, frameScaleSq.eq_1 S _ 𝔰.ϱ, div_pow, div_mul_eq_mul_div, div_sub_one, -one_div, hk,
-    mul_add, unitOrOne, mul_pow, abs_of_pos, pow_add, padTuple, prod_pow, prod_range, h_scale,
+    mul_add, mul_pow, abs_of_pos, pow_add, padTuple, prod_pow, prod_range, h_scale,
     Floors.PlaceData.headDensity, h_product,
     Finset.prod_comm (t := (univ : Finset (Fin 𝔰.ϱ))), prod_eq_zero_iff, field,
     Nat.Prime.ne_zero, prod_mul_distrib]
@@ -446,7 +507,7 @@ lemma prod_bandLimit_eq_gram {T₀ : Finset Eˣ} {σ : S.G E} {t : Eˣ}
           (normalizedOrbitalIntegral (S.ratToInf σ v) ((S.besselSystem v).besselFn .cut)
             (x v q)) := by
     have h_last : realFrameGram (S.ratToInf σ v) 𝔰.top 𝔰.top = x v p 𝔰.ϱ := by
-      simp [h_tail, x, frameScaleSq, padTuple, unitOrOne, S.N_prime.ne_zero]
+      simp [h_tail, x, frameScaleSq, padTuple, S.N_prime.ne_zero]
     have h_same : x v q 𝔰.ϱ = x v p 𝔰.ϱ := by simp [x, padTuple]
     exact (S.besselSystem v).hasLocalBounds.right (S.ratToInf σ v)
       (hσ.ratToInf_mem_agreeWithOneOn v) (x v p) (x v q) h_last h_same
@@ -549,6 +610,11 @@ lemma IsFillingData.mul_sum_norm_sum_cosetAmplitude_sq_le [S.IsAdmissible] {T : 
   rw [sum_subtype (p := fun j : ι ↦ t j = t i) (F := inferInstance) _ (by simp)]
   simpa only [Subtype.prop (p := (t · = t i))] using h_top i
 
+section LinkSecondMoment
+
+variable [S.IsAdmissible] (Sg : Finset (S.chosenPlaces 0))
+  (D : ∀ w : S.chosenPlaces 0, S.FrameVector w)
+
 /-- Let `S` be an admissible filling of shape `𝔰` over a CM field `E` with Weil data, with size
 parameter `b = S.b`, and `Sg` a set of chosen places above the first level prime p₀
 (`S.chosenPlaces 0`). Take finitely many distinct classes `(c i, S.reduction (n i), c' i, σ i)`
@@ -560,8 +626,7 @@ amplitudes of the cut Bessel function at `u γ u'⁻¹` over the rational unipot
 this element lies over `(c, s, c')`. These sums, added over the heads with entries in `T₀`, have
 total square norm at most `(1 + b⁻⁴) b^(-6 𝔰.k |Sg|)` times
 `mainSecondMoment = sourceDim² / (besselDegree * mass)` times `unipotentCovolume²`. -/
-lemma sum_norm_sum_cosetAmplitude_sq_le [S.IsAdmissible] (Sg : Finset (S.chosenPlaces 0))
-    (D : ∀ w : S.chosenPlaces 0, S.FrameVector w) {ι : Type} [Fintype ι] {c c' : ι → S.Classes}
+lemma sum_norm_sum_cosetAmplitude_sq_le {ι : Type} [Fintype ι] {c c' : ι → S.Classes}
     {σ : ι → S.G E} {n : ι → S.latticeStabilizer} {t : ι → Eˣ}
     (h_inj : (fun i : ι ↦ (c i, c' i, S.reduction (n i), σ i)).Injective)
     (hσ : ∀ i : ι, σ i ∈ Shape.Form.floorGroup 𝔰.ϱ)
@@ -582,7 +647,7 @@ lemma sum_norm_sum_cosetAmplitude_sq_le [S.IsAdmissible] (Sg : Finset (S.chosenP
   classical
   -- Siegel's step bounds the sum by the top densities, `sieve` bounds these, and
   -- `sieve_constant_le` evaluates the constant.
-  obtain ⟨kPred, hk⟩ : ∃ kPred : ℕ, 𝔰.k = kPred + 1 := ⟨𝔰.k - 1, by grind [S.thousand_mul_le_k]⟩
+  obtain ⟨kPred, hk⟩ := Nat.exists_eq_add_one.2 S.k_pos
   -- at `T`: a filling datum `G`, and a group `Y` that contains the components of the `n i` and
   -- whose normalised forms are a system for the sieve, with the density at the last entry as top
   -- form
@@ -630,8 +695,7 @@ size parameter of `S`, `𝔰.k` is the rank of X₀, `mass` is the mass of the g
 Hermitian lattice of rank `𝔰.r`, and `unipotentCovolume` is an explicit number which, if `E`
 contains a primitive 5040th root of unity, is the integral of the cutoff `S.classCutoff c` over the
 real unipotent group, for every class `c` (`lintegral_classCutoff_eq_unipotentCovolume`). -/
-theorem linkSecondMoment_isOpenElement_le [S.IsAdmissible] (Sg : Finset (S.chosenPlaces 0))
-    (D : ∀ w : S.chosenPlaces 0, S.FrameVector w) :
+theorem linkSecondMoment_isOpenElement_le :
     linkSecondMoment {γ : S.G E | S.termDisc γ ≠ 0}
       {s : S.ResidueGL | s ∈ S.fixer Sg D ∧ S.IsOpenElement s} ≤
       .ofReal ((1 + (S.b ^ 4)⁻¹) * (S.b ^ (6 * 𝔰.k))⁻¹ ^ #Sg * S.mainSecondMoment *
@@ -682,6 +746,8 @@ theorem linkSecondMoment_isOpenElement_le [S.IsAdmissible] (Sg : Finset (S.chose
   simp only [ENNReal.ofReal_sum_of_nonneg fun j _ ↦ sq_nonneg ‖classSum j‖,
     ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
   exact (F.sum_coe_sort _).symm
+
+end LinkSecondMoment
 
 end New.Filling
 

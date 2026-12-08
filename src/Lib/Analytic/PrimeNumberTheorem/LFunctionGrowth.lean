@@ -1,11 +1,12 @@
 module
 
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Bounds
-import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
-import TauCeti.NumberTheory.LSeries.RiemannZeta.Bounds
-public import Mathlib.Analysis.Complex.Hadamard
-public import Mathlib.Analysis.Complex.HalfPlane
-public import Lib.Analytic.EntireLFunction
+import Mathlib.Algebra.Order.Star.Real
+import Mathlib.Analysis.Complex.Hadamard
+import Mathlib.Analysis.Complex.HalfPlane
+import Mathlib.Order.CompletePartialOrder
+public import Lib.General.NumberTheory.ImaginaryQuadraticField
+import Lib.Analytic.EntireLFunction
 
 /-!
 # Growth of Dirichlet L-functions near the line `re s = 1`
@@ -37,26 +38,6 @@ open scoped Classical
 namespace New
 
 variable {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N) {s : ℂ} {l : ℝ}
-
-omit [NeZero N] in
-/-- If `re s ≥ 1 + 1 / A` with `A > 0`, then `|L(s, χ)| ≤ 1 + A`, since the Dirichlet series of
-`χ` is dominated by `ζ(re s)`. -/
-lemma norm_LSeries_char_le {A : ℝ} (hA : 0 < A) (hs : 1 + 1 / A ≤ s.re) :
-    ‖LSeries (fun n : ℕ ↦ χ n) s‖ ≤ 1 + A := by
-  have hs_one : 1 < s.re := by linarith [one_div_pos.2 hA]
-  have h_sum : HasSum (fun n : ℕ ↦ 1 / (n : ℝ) ^ s.re) (riemannZeta s.re).re := by
-    simpa only [Real.rpow_neg (Nat.cast_nonneg _), one_div] using
-      TauCeti.hasSum_nat_rpow_neg_riemannZeta_re hs_one
-  have term_le (n : ℕ) : ‖LSeries.term (χ ·) s n‖ ≤ 1 / (n : ℝ) ^ s.re := by
-    rw [LSeries.norm_term_eq]
-    split_ifs
-    · positivity
-    · exact div_le_div_of_nonneg_right (χ.norm_le_one _) (by positivity)
-  calc
-    _ ≤ (riemannZeta s.re).re := tsum_of_norm_bounded h_sum term_le
-    _ ≤ 1 + 1 / (s.re - 1) :=
-      (TauCeti.riemannZeta_re_lt_one_add_one_div_sub_one (zero_lt_one.trans hs_one) hs_one.ne').le
-    _ ≤ 1 + A := by linarith [(one_div_le hA (sub_pos.2 hs_one)).1 (by linarith)]
 
 /-- `𝖿_χ(s)` is `L(s, χ)`, times `(s - 1) / s` if `χ` is principal. The entire function `entireL χ`
 has the factor `s - 1` in that case; dividing by `s` keeps the size of `L(s, χ)` for large `|s|`. -/
@@ -94,48 +75,58 @@ lemma norm_sub_ite_le {p : Prop} [Decidable p] (hs : 1 / 2 ≤ s.re) :
     linarith
   · simp
 
+/-- For `re z ≥ 1 / 2`, the factor `‖z - 1‖ / ‖z‖` times the bound
+`‖z - 1‖⁻¹ + 1 + ‖z‖ / re z` is at most `8 ‖z‖`. -/
+private lemma norm_sub_one_div_mul_le {z : ℂ} (hz : 1 / 2 ≤ z.re) (hz_pos : 0 < z.re) :
+    ‖z - 1‖ / ‖z‖ * (‖z - 1‖⁻¹ + 1 + ‖z‖ / z.re) ≤ 8 * ‖z‖ := by
+  rcases eq_or_ne z 1 with rfl | hz1
+  · simp
+  have hz_norm : 1 / 2 ≤ ‖z‖ := hz.trans (re_le_norm z)
+  have h_sub : ‖z - 1‖ ≤ ‖z‖ := by simpa using norm_sub_ite_le (p := True) hz
+  have hz1_pos : 0 < ‖z - 1‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hz1)
+  have h1_le : 1 / ‖z‖ ≤ 4 * ‖z‖ := by
+    rw [div_le_iff₀ (by linarith)]
+    nlinarith
+  have h2_le : ‖z - 1‖ / ‖z‖ ≤ 2 * ‖z‖ := by
+    rw [div_le_iff₀ (by linarith)]
+    nlinarith
+  have h3_le : ‖z - 1‖ / z.re ≤ 2 * ‖z‖ := by
+    rw [div_le_iff₀ hz_pos]
+    nlinarith
+  calc
+    ‖z - 1‖ / ‖z‖ * (‖z - 1‖⁻¹ + 1 + ‖z‖ / z.re)
+        = 1 / ‖z‖ + ‖z - 1‖ / ‖z‖ + ‖z - 1‖ / z.re := by
+      field_simp [hz1_pos.ne', (show (0 : ℝ) < ‖z‖ by linarith).ne', hz_pos.ne']
+    _ ≤ 8 * ‖z‖ := by linarith
+
+/-- Away from the pole at `1`, `|𝖿_χ(z)| ≤ 8 N |z|` on `re z ≥ 1 / 2`, where `𝖿_χ` (`regularL χ`)
+is `L(z, χ)`, times `(z - 1) / z` if `χ` is principal. -/
+private lemma norm_regularL_le_linear_of_ne_one {z : ℂ} (hz : 1 / 2 ≤ z.re) (hz1 : z ≠ 1) :
+    ‖regularL χ z‖ ≤ 8 * N * ‖z‖ := by
+  have hz_pos : 0 < z.re := by linarith
+  by_cases hχ : χ = 1
+  · have h_eq : regularL χ z = (z - 1) / z * χ.LFunction z := by
+      simp [regularL, entireL, hχ, LFunctionTrivChar₁, Function.update_of_ne hz1]
+      ring
+    have h_inv := norm_sub_one_div_mul_le hz hz_pos
+    calc
+      ‖regularL χ z‖ = ‖z - 1‖ / ‖z‖ * ‖χ.LFunction z‖ := by rw [h_eq, norm_mul, norm_div]
+      _ ≤ ‖z - 1‖ / ‖z‖ * (N * (‖z - 1‖⁻¹ + 1 + ‖z‖ / z.re)) := by
+        gcongr
+        exact χ.norm_LFunction_le hz_pos (.inl hz1)
+      _ = N * (‖z - 1‖ / ‖z‖ * (‖z - 1‖⁻¹ + 1 + ‖z‖ / z.re)) := by ring
+      _ ≤ N * (8 * ‖z‖) := by gcongr
+      _ = 8 * N * ‖z‖ := by ring
+  · have h_eq : regularL χ z = χ.LFunction z := by simp [regularL, entireL, hχ]
+    calc
+      ‖regularL χ z‖ = ‖χ.LFunction z‖ := by rw [h_eq]
+      _ ≤ N * ‖z‖ / z.re := χ.norm_LFunction_le_level_mul_norm_div_re hχ hz_pos
+      _ ≤ N * ‖z‖ / (1 / 2) := by gcongr
+      _ ≤ 8 * N * ‖z‖ := by nlinarith [norm_nonneg z]
+
 /-- Linear growth bound: `|𝖿_χ(s)| ≤ 8 N |s|` in `re s ≥ 1 / 2`, where `𝖿_χ` (`regularL χ`) is
 `L(s, χ)`, times `(s - 1) / s` if `χ` is principal, and `N` is the modulus of `χ`. -/
 lemma norm_regularL_le_linear (hs : 1 / 2 ≤ s.re) : ‖regularL χ s‖ ≤ 8 * N * ‖s‖ := by
-  have bound_ne {z : ℂ} (hz : 1 / 2 ≤ z.re) (hz1 : z ≠ 1) :
-      ‖regularL χ z‖ ≤ 8 * N * ‖z‖ := by
-    have hz_pos : 0 < z.re := by linarith
-    have hz_norm : 1 / 2 ≤ ‖z‖ := hz.trans (re_le_norm z)
-    by_cases hχ : χ = 1
-    · have h_eq : regularL χ z = (z - 1) / z * χ.LFunction z := by
-        simp [regularL, entireL, hχ, LFunctionTrivChar₁, Function.update_of_ne hz1]
-        ring
-      have h_sub : ‖z - 1‖ ≤ ‖z‖ := by simpa using norm_sub_ite_le (p := True) hz
-      have h_inv : ‖z - 1‖ / ‖z‖ * (‖z - 1‖⁻¹ + 1 + ‖z‖ / z.re) ≤ 8 * ‖z‖ := by
-        have hz1_pos : 0 < ‖z - 1‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hz1)
-        have h1_le : 1 / ‖z‖ ≤ 4 * ‖z‖ := by
-          rw [div_le_iff₀ (by linarith)]
-          nlinarith
-        have h2_le : ‖z - 1‖ / ‖z‖ ≤ 2 * ‖z‖ := by
-          rw [div_le_iff₀ (by linarith)]
-          nlinarith
-        have h3_le : ‖z - 1‖ / z.re ≤ 2 * ‖z‖ := by
-          rw [div_le_iff₀ hz_pos]
-          nlinarith
-        calc
-          ‖z - 1‖ / ‖z‖ * (‖z - 1‖⁻¹ + 1 + ‖z‖ / z.re)
-              = 1 / ‖z‖ + ‖z - 1‖ / ‖z‖ + ‖z - 1‖ / z.re := by
-            field_simp [hz1_pos.ne', (show (0 : ℝ) < ‖z‖ by linarith).ne', hz_pos.ne']
-          _ ≤ 8 * ‖z‖ := by linarith
-      calc
-        ‖regularL χ z‖ = ‖z - 1‖ / ‖z‖ * ‖χ.LFunction z‖ := by rw [h_eq, norm_mul, norm_div]
-        _ ≤ ‖z - 1‖ / ‖z‖ * (N * (‖z - 1‖⁻¹ + 1 + ‖z‖ / z.re)) := by
-          gcongr
-          exact χ.norm_LFunction_le hz_pos (.inl hz1)
-        _ = N * (‖z - 1‖ / ‖z‖ * (‖z - 1‖⁻¹ + 1 + ‖z‖ / z.re)) := by ring
-        _ ≤ N * (8 * ‖z‖) := by gcongr
-        _ = 8 * N * ‖z‖ := by ring
-    · have h_eq : regularL χ z = χ.LFunction z := by simp [regularL, entireL, hχ]
-      calc
-        ‖regularL χ z‖ = ‖χ.LFunction z‖ := by rw [h_eq]
-        _ ≤ N * ‖z‖ / z.re := χ.norm_LFunction_le_level_mul_norm_div_re hχ hz_pos
-        _ ≤ N * ‖z‖ / (1 / 2) := by gcongr
-        _ ≤ 8 * N * ‖z‖ := by nlinarith [norm_nonneg z]
   -- Extend the estimate from the punctured open half-plane by continuity.
   have hs_closure : s ∈ closure ({z : ℂ | 1 / 2 < z.re} ∩ {1}ᶜ) :=
     closure_minimal
@@ -143,7 +134,7 @@ lemma norm_regularL_le_linear (hs : 1 / 2 ≤ s.re) : ‖regularL χ s‖ ≤ 8 
       isClosed_closure (by simpa only [closure_setOfPred_lt_re, Set.mem_ofPred_eq] using hs)
   exact ContinuousWithinAt.closure_le (g := fun z : ℂ ↦ 8 * N * ‖z‖) hs_closure
     (differentiableAt_regularL χ (by linarith)).continuousAt.norm.continuousWithinAt
-    (by fun_prop) (fun z hz ↦ bound_ne (le_of_lt hz.1) hz.2)
+    (by fun_prop) (fun z hz ↦ norm_regularL_le_linear_of_ne_one χ (le_of_lt hz.1) hz.2)
 
 /-- For `l ≥ 1` and `re s > 1`, at distance at least `1 / l` from `1` if `χ` is principal, we have
 `|L(s, χ)| ≤ 2 l |𝖿_χ(s)|`, where `𝖿_χ` (`regularL χ`) is `L(s, χ)`, times `(s - 1) / s` if `χ` is
@@ -162,6 +153,66 @@ lemma norm_LSeries_le_mul_norm_regularL (hs : 1 < s.re) (hl : 1 ≤ l)
     _ ≤ ‖LSeries (χ ·) s‖ / ‖s‖ * (2 * l * ‖s - if χ = 1 then 1 else 0‖) := by gcongr
     _ = 2 * l * ‖regularL χ s‖ := by simp [regularL_eq χ hs]; ring
 
+/-- For `l ≥ 10¹⁰`, modulus `N ≤ e^l`, and `|s| ≤ 3 e^l`, the damped function
+`z ↦ regularL χ z / (z - (s - 2))` satisfies `|regularL χ z / (z - (s - 2))| ≤ (e^l)³` whenever
+`re z ≥ 1 / 2` and `|z - (s - 2)| ≥ 1`. -/
+private lemma norm_regularL_div_le_exp_cube (hl : 10 ^ 10 ≤ l) (hN : N ≤ rexp l)
+    (h_norm : ‖s‖ ≤ 3 * rexp l) {z : ℂ} (hz_re : 1 / 2 ≤ z.re)
+    (h_denom : 1 ≤ ‖z - (s - 2)‖) : ‖regularL χ z / (z - (s - 2))‖ ≤ rexp l ^ 3 := by
+  have exp_ge : l + 1 ≤ rexp l := add_one_le_exp l
+  have hz_norm : ‖z‖ ≤ 4 * rexp l * ‖z - (s - 2)‖ := by
+    have h_exp : 3 ≤ rexp l := by linarith only [hl, exp_ge]
+    have h_center : ‖s - 2‖ ≤ 3 * rexp l + 2 := by
+      calc
+        ‖s - 2‖ ≤ ‖s‖ + ‖(2 : ℂ)‖ := norm_sub_le s 2
+        _ ≤ 3 * rexp l + 2 := by
+            simpa only [Complex.norm_two] using add_le_add_left h_norm ‖(2 : ℂ)‖
+    calc
+      ‖z‖ ≤ ‖z - (s - 2)‖ + ‖s - 2‖ := norm_le_norm_sub_add z (s - 2)
+      _ ≤ ‖z - (s - 2)‖ + (3 * rexp l + 2) := add_le_add_right h_center _
+      _ ≤ ‖z - (s - 2)‖ + (3 * rexp l + 2) * ‖z - (s - 2)‖ := by
+        exact add_le_add_right
+            (le_mul_of_one_le_right (show 0 ≤ 3 * rexp l + 2 by positivity) h_denom) _
+      _ = (3 * rexp l + 3) * ‖z - (s - 2)‖ := by ring
+      _ ≤ 4 * rexp l * ‖z - (s - 2)‖ :=
+        mul_le_mul_of_nonneg_right (by linarith only [h_exp]) (norm_nonneg _)
+  rw [norm_div, div_le_iff₀ (by linarith)]
+  calc
+    ‖regularL χ z‖ ≤ 8 * N * ‖z‖ := norm_regularL_le_linear χ hz_re
+    _ ≤ 8 * rexp l * (4 * rexp l * ‖z - (s - 2)‖) := by gcongr
+    _ = 32 * rexp l ^ 2 * ‖z - (s - 2)‖ := by ring
+    _ ≤ rexp l ^ 3 * ‖z - (s - 2)‖ := by
+      gcongr
+      nlinarith [sq_nonneg (rexp l), mul_le_mul exp_ge exp_ge]
+
+/-- For `l > 0`, `re z ≥ 1 + 1 / l`, and `|z - (s - 2)| ≥ 1`, we have
+`|regularL χ z / (z - (s - 2))| ≤ 1 + l`. -/
+private lemma norm_regularL_div_le_one_add (hl : 0 < l) {z : ℂ} (hz_re : 1 + 1 / l ≤ z.re)
+    (h_denom : 1 ≤ ‖z - (s - 2)‖) : ‖regularL χ z / (z - (s - 2))‖ ≤ 1 + l := by
+  have h1_lt : 1 < z.re := by linarith [show 0 < 1 / l by positivity]
+  have hz_norm : 0 < ‖z‖ := by linarith [re_le_norm z]
+  calc
+    ‖regularL χ z / (z - (s - 2))‖ ≤ ‖regularL χ z‖ :=
+      (norm_div _ _).trans_le (div_le_self (norm_nonneg _) h_denom)
+    _ ≤ ‖LSeries (χ ·) z‖ / ‖z‖ * ‖z‖ := by
+      rw [regularL_eq χ h1_lt, norm_mul, norm_div]
+      gcongr
+      exact norm_sub_ite_le (by linarith)
+    _ = ‖LSeries (χ ·) z‖ := div_mul_cancel₀ _ hz_norm.ne'
+    _ ≤ 1 + l := χ.norm_LSeries_le_one_add hl hz_re
+
+/-- On a vertical strip `a < re z < b` with `0 < a < b` on whose closure `|z - (s - 2)| ≥ 1`,
+`z ↦ regularL χ z / (z - (s - 2))` is differentiable on the strip and continuous on its closure. -/
+private lemma diffContOnCl_regularL_div {a b : ℝ} (hab : a < b) (ha_pos : 0 < a)
+    (h_denom : ∀ z : ℂ, a ≤ z.re → 1 ≤ ‖z - (s - 2)‖) :
+    DiffContOnCl ℂ (fun z : ℂ ↦ regularL χ z / (z - (s - 2))) (verticalStrip a b) := by
+  refine DifferentiableOn.diffContOnCl fun z hz ↦ ?_
+  rw [verticalStrip, closure_preimage_re, closure_Ioo hab.ne] at hz
+  obtain ⟨hz_left, -⟩ : a ≤ z.re ∧ z.re ≤ b := hz
+  have hz_pos : 0 < z.re := ha_pos.trans_le hz_left
+  have h_ne : z - (s - 2) ≠ 0 := norm_pos_iff.1 (one_pos.trans_le (h_denom z hz_left))
+  exact ((differentiableAt_regularL χ hz_pos).fun_div (by fun_prop) h_ne).differentiableWithinAt
+
 /-- If `l ≥ 10¹⁰` and the modulus `N` is at most `e^l`, then `|𝖿_χ(s)| ≤ l²` for
 `re s ≥ 1 - 1 / l` and `|s| ≤ 3 e^l`. Here `𝖿_χ` (`regularL χ`) is `L(s, χ)`, times
 `(s - 1) / s` if `χ` is principal. -/
@@ -173,44 +224,16 @@ lemma norm_regularL_le_sq (hl : 10 ^ 10 ≤ l) (hN : N ≤ rexp l) (h_re : 1 - 1
   -- has modulus at least `1` on the strip and is `2` at `s`.
   have inv_pos : 0 < 1 / l := by positivity
   have inv_le : 1 / l ≤ 1 / 6 := one_div_le_one_div_of_le (by norm_num) (by linarith)
-  have exp_ge : l + 1 ≤ rexp l := add_one_le_exp l
   set a : ℝ := s.re + 2 * (1 / l) - 1 / 3 with ha
   let g (z : ℂ) : ℂ := regularL χ z / (z - (s - 2))
   have denom_ge (z : ℂ) (hz : a ≤ z.re) : 1 ≤ ‖z - (s - 2)‖ :=
     le_trans (by simp; linarith) (re_le_norm _)
-  have g_le_exp_cube (z : ℂ) (hz : a ≤ z.re) : ‖g z‖ ≤ rexp l ^ 3 := by
-    have h_denom : 1 ≤ ‖z - (s - 2)‖ := denom_ge z hz
-    have hz_norm : ‖z‖ ≤ 4 * rexp l * ‖z - (s - 2)‖ := by
-      nlinarith [norm_le_norm_sub_add z (s - 2), norm_sub_le s 2, Complex.norm_two]
-    rw [norm_div, div_le_iff₀ (by linarith)]
-    calc
-      ‖regularL χ z‖ ≤ 8 * N * ‖z‖ := norm_regularL_le_linear χ (by linarith)
-      _ ≤ 8 * rexp l * (4 * rexp l * ‖z - (s - 2)‖) := by gcongr
-      _ = 32 * rexp l ^ 2 * ‖z - (s - 2)‖ := by ring
-      _ ≤ rexp l ^ 3 * ‖z - (s - 2)‖ := by
-        gcongr
-        nlinarith [sq_nonneg (rexp l), mul_le_mul exp_ge exp_ge]
-  have right_edge (z : ℂ) (hz : z.re = a + 1 / 3) : ‖g z‖ ≤ 1 + l := by
-    have hz_norm : 0 < ‖z‖ := by linarith [re_le_norm z]
-    calc
-      ‖g z‖ ≤ ‖regularL χ z‖ :=
-        (norm_div _ _).trans_le (div_le_self (norm_nonneg _) (denom_ge z (by linarith)))
-      _ ≤ ‖LSeries (χ ·) z‖ / ‖z‖ * ‖z‖ := by
-        rw [regularL_eq χ (by linarith), norm_mul, norm_div]
-        gcongr
-        exact norm_sub_ite_le (by linarith)
-      _ = ‖LSeries (χ ·) z‖ := div_mul_cancel₀ _ hz_norm.ne'
-      _ ≤ 1 + l := by
-        have h_re_right : 1 + 1 / l ≤ z.re := by linarith
-        exact norm_LSeries_char_le χ (by linarith) h_re_right
-  have g_diff : DiffContOnCl ℂ g (verticalStrip a (a + 1 / 3)) := by
-    refine DifferentiableOn.diffContOnCl fun z hz ↦ ?_
-    rw [verticalStrip, closure_preimage_re, closure_Ioo (by linarith)] at hz
-    obtain ⟨hz_left, -⟩ : a ≤ z.re ∧ z.re ≤ a + 1 / 3 := hz
-    have hz_pos : 0 < z.re := by linarith
-    have h_denom : z - (s - 2) ≠ 0 := norm_pos_iff.1 (one_pos.trans_le (denom_ge z hz_left))
-    exact ((differentiableAt_regularL χ hz_pos).fun_div (by fun_prop)
-      h_denom).differentiableWithinAt
+  have g_le_exp_cube (z : ℂ) (hz : a ≤ z.re) : ‖g z‖ ≤ rexp l ^ 3 :=
+    norm_regularL_div_le_exp_cube χ hl hN h_norm (by linarith) (denom_ge z hz)
+  have right_edge (z : ℂ) (hz : z.re = a + 1 / 3) : ‖g z‖ ≤ 1 + l :=
+    norm_regularL_div_le_one_add χ (by linarith) (by linarith) (denom_ge z (by linarith))
+  have g_diff : DiffContOnCl ℂ g (verticalStrip a (a + 1 / 3)) :=
+    diffContOnCl_regularL_div χ (by linarith) (by linarith) denom_ge
   have weight : (s.re - a) / (a + 1 / 3 - a) = 1 - 6 / l := by rw [ha]; ring
   have three_lines : ‖g s‖ ≤ (rexp l ^ 3) ^ (1 - (1 - 6 / l)) * (1 + l) ^ (1 - 6 / l) := by
     have hs_strip : s ∈ verticalClosedStrip a (a + 1 / 3) := ⟨by linarith, by linarith⟩

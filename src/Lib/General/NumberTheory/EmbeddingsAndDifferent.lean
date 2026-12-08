@@ -1,8 +1,15 @@
 module
 
 public import Mathlib.Algebra.AffineMonoid.Basic
-public import Mathlib.RingTheory.Ideal.Int
+public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
+public import Mathlib.RingTheory.DedekindDomain.Different
+import Mathlib.NumberTheory.NumberField.Discriminant.Different
+import Mathlib.RingTheory.Ideal.Int
+import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
+public import TauCeti.NumberTheory.NumberField.Discriminant.RootDiscr
+import TauCeti.RingTheory.Norm.Quadratic
 public import Lib.Adelic.Adeles.AdditiveCharacter
+import TauCeti.NumberTheory.NumberField.CMField.Different
 
 /-!
 # Embeddings, differents and the maximal real subfield of a CM field
@@ -24,7 +31,7 @@ trace, the norm, the different and the discriminant.
   `New.norm_maximalRealSubfield_eq_mul_star`: E⁺ is the fixed field of conjugation, and the trace
   and norm from `E` to E⁺ are `x + x̄` and `x x̄`.
 * `New.differentIdeal_eq_top`, `New.abs_discr_eq_discr_maximalRealSubfield_sq`: under
-  `New.HasPrimitiveRoot5040` the relative different is trivial and |disc E| = (disc E⁺)².
+  `HasEnoughRootsOfUnity E 5040` the relative different is trivial and |disc E| = (disc E⁺)².
 * `New.volÔ_eq`: the mass `New.volÔ` of the integral finite adeles in terms of the root
   discriminant.
 * `New.exists_mixedEquiv_maximalRealSubfield`: the Minkowski space of E⁺ as real functions on the
@@ -82,19 +89,14 @@ lemma dvd_differentIdeal_of_mem_sq {P : Ideal (𝓞 L)} {p : ℕ} [Fact p.Prime]
 /-- The number of infinite places of the number field `K`. -/
 noncomputable abbrev Core.numInfPlaces : ℕ := card (InfinitePlace K)
 
+/-- Expresses `[K : ℚ]` as `2 * Core.numInfPlaces K` for totally complex `K`, used in
+`New.genIndex_natCast`, `minkowski_second_theorem`, and `abs_discr_eq_rootDiscr_pow`. -/
 lemma finrank_eq_two_mul_card_infinitePlace [IsTotallyComplex K] :
     finrank ℚ K = 2 * Core.numInfPlaces K := by simp [← sum_mult_eq, mul_comm]
 
-/-- The root discriminant of a number field is at least `1`. -/
-lemma one_le_rootDiscr : 1 ≤ rootDiscr K := by
-  have h_one : (1 : ℝ) ≤ |(discr K : ℝ)| := mod_cast Int.one_le_abs (discr_ne_zero K)
-  rw [rootDiscr_def, Int.cast_abs]
-  exact one_le_rpow h_one (by positivity)
-
-/-- The root discriminant `|disc K| ^ (1 / [K : ℚ])` of a totally complex field is positive. -/
-lemma rootDiscr_pos : 0 < rootDiscr K := by
-  rw [rootDiscr_def]
-  exact rpow_pos_of_pos (by simp [discr_ne_zero]) _
+/-- The root discriminant `|disc K| ^ (1 / [K : ℚ])` of a number field is positive. -/
+lemma rootDiscr_pos : 0 < rootDiscr K :=
+  zero_lt_one.trans_le (TauCeti.NumberField.one_le_rootDiscr K)
 
 /-- For a totally complex number field `K` with `r` infinite places and root discriminant `rd`,
 the absolute discriminant is `(rd ^ r) ^ 2`. -/
@@ -119,90 +121,41 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 lemma mem_maximalRealSubfield_iff_star_eq {x : E} : x ∈ maximalRealSubfield E ↔ star x = x :=
   (complexConj_eq_self_iff E x).symm
 
-open scoped Classical in
-/-- The automorphisms of a CM field over its maximal real subfield are the identity and complex
-conjugation. -/
-lemma pair_complexConj_eq_univ :
-    ({1, complexConj E} : Finset (E ≃ₐ[maximalRealSubfield E] E)) = univ :=
-  eq_univ_of_card _ <| by rw [card_pair (complexConj_ne_one E).symm, ← Nat.card_eq_fintype_card,
-    IsGalois.card_aut_eq_finrank, IsQuadraticExtension.finrank_eq_two]
-
-lemma complexConj_apply_eq_star (x : E) : complexConj E x = star x := rfl
-
 /-- The trace from a CM field `E` to its maximal real subfield is `x + x̄`. -/
 lemma trace_maximalRealSubfield_eq_add_star (x : E) :
-    (trace (maximalRealSubfield E) E x : E) = x + star x := by
-  classical
-  refine (trace_eq_sum_automorphisms (K := maximalRealSubfield E) x).trans ?_
-  rw [← pair_complexConj_eq_univ, sum_pair (complexConj_ne_one E).symm, AlgEquiv.one_apply,
-    complexConj_apply_eq_star]
+    (trace (maximalRealSubfield E) E x : E) = x + star x :=
+  IsQuadraticExtension.algebraMap_trace_eq_add _ E (complexConj_ne_one E) x
 
 /-- The norm from a CM field `E` to its maximal real subfield is `x * x̄`. -/
 lemma norm_maximalRealSubfield_eq_mul_star (x : E) :
-    (Algebra.norm (maximalRealSubfield E) x : E) = x * star x := by
-  classical
-  refine (norm_eq_prod_automorphisms (maximalRealSubfield E) x).trans ?_
-  rw [← pair_complexConj_eq_univ, prod_pair (complexConj_ne_one E).symm, AlgEquiv.one_apply,
-    complexConj_apply_eq_star]
-
-/-- If `x` lies in the trace dual of the integers of the CM field `E` over those of its maximal
-real subfield, then `(y - ȳ) * x` is an algebraic integer for every integer `y` of `E`. -/
-lemma isIntegral_sub_star_mul_of_mem_traceDual (y : 𝓞 E) {x : E}
-    (hx : x ∈ traceDual (𝓞 (maximalRealSubfield E)) (maximalRealSubfield E)
-      (1 : Submodule (𝓞 E) E)) :
-    IsIntegral ℤ ((y - star y : 𝓞 E) * x) := by
-  have h_trace (u : 𝓞 E) : IsIntegral ℤ (trace (maximalRealSubfield E) E (x * u) : E) :=
-    isIntegral_trans (A := 𝓞 (maximalRealSubfield E)) _
-      (mem_traceDual_iff_isIntegral.1 hx u (mem_one.2 ⟨u, rfl⟩)).algebraMap
-  have h_eq : (y - star y : 𝓞 E) * x = trace (maximalRealSubfield E) E (x * y) -
-      (star y : 𝓞 E) * trace (maximalRealSubfield E) E (x * (1 : 𝓞 E)) := by
-    have h_star : ((star y : 𝓞 E) : E) = star (y : E) := by simp
-    simp only [trace_maximalRealSubfield_eq_add_star, star_mul', h_star, map_sub, map_one, mul_one]
-    ring
-  rw [h_eq]
-  exact (h_trace y).sub ((star y).isIntegral_coe.mul (h_trace 1))
+    (Algebra.norm (maximalRealSubfield E) x : E) = x * star x :=
+  algebraMap_norm_eq_mul_complexConj x
 
 /-- Let the integers of the CM field `E` contain `i` with `i² = -1`, `ī = -i` and `β` with
 `β + β̄ = 1`. Then `E` has trivial different over its maximal real subfield, so it is unramified at
 all finite places. -/
 lemma differentIdeal_eq_top_of_add_star_eq_one {i β : 𝓞 E} (hi_sq : i * i = -1)
     (hi_star : star i = -i) (hβ : β + star β = 1) :
-    differentIdeal (𝓞 (maximalRealSubfield E)) (𝓞 E) = ⊤ := by
-  -- For `y = i β` the number `y - ȳ = i` is a unit. It lies in the different, the inverse of the
-  -- trace dual, because it multiplies the trace dual into the integers.
-  have h_sub : i * β - star (i * β) = i := by
-    rw [star_mul', hi_star]
-    linear_combination i * hβ
-  have hi_mem : (i : E) ∈
-      IsLocalization.coeSubmodule E (differentIdeal (𝓞 (maximalRealSubfield E)) (𝓞 E)) := by
-    rw [coeSubmodule_differentIdeal _ (maximalRealSubfield E), mem_div_iff_forall_mul_mem]
-    intro x hx
-    have h_int : IsIntegral ℤ (i * x) := by
-      simpa only [h_sub] using isIntegral_sub_star_mul_of_mem_traceDual (i * β) hx
-    exact mem_one.2 ⟨⟨i * x, h_int⟩, rfl⟩
-  obtain ⟨j, hj_mem, hj_eq⟩ := (IsLocalization.mem_coeSubmodule E _).1 hi_mem
-  obtain rfl : j = i := RingOfIntegers.coe_injective hj_eq
-  exact Ideal.eq_top_of_isUnit_mem _ hj_mem (.of_mul_eq_one (-j) (by simp [hi_sq]))
+    differentIdeal (𝓞 (maximalRealSubfield E)) (𝓞 E) = ⊤ :=
+  NumberField.IsCMField.differentIdeal_eq_top_of_add_ringOfIntegersComplexConj_eq_one
+    (.of_mul_eq_one (-i) (by simp [hi_sq])) hi_star hβ
 
 /-- A CM field that contains a primitive root of unity of order `5040` has trivial different over
 its maximal real subfield. -/
 @[simp]
-lemma differentIdeal_eq_top [HasPrimitiveRoot5040 E] :
+lemma differentIdeal_eq_top [HasEnoughRootsOfUnity E 5040] :
     differentIdeal (𝓞 (maximalRealSubfield E)) (𝓞 E) = ⊤ := by
   -- the field contains `i` with `i² = -1`, `ī = -i` and `ω` of trace `1` over the real subfield
   obtain ⟨i, ω, hi_sq, hi_star, hω, -⟩ :=
-    HasPrimitiveRoot5040.exists_mul_self_eq_neg_one_and_mul_star_eq_two (E := E)
+    HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one_and_mul_star_eq_two (E := E)
   exact differentIdeal_eq_top_of_add_star_eq_one hi_sq hi_star hω
 
 /-- If the CM field `E` contains a primitive root of unity of order `5040`, its discriminant is, up
 to sign, the square of that of its maximal real subfield. -/
-lemma abs_discr_eq_discr_maximalRealSubfield_sq [HasPrimitiveRoot5040 E] :
-    |NumberField.discr E| = NumberField.discr (maximalRealSubfield E) ^ 2 := by
-  -- the tower formula for discriminants, with trivial relative different and degree two
-  rw [Int.abs_eq_natAbs, natAbs_discr_eq_absNorm_differentIdeal_mul_natAbs_discr_pow
-    (maximalRealSubfield E) (𝓞 (maximalRealSubfield E)) E (𝓞 E), differentIdeal_eq_top,
-    IsQuadraticExtension.finrank_eq_two]
-  simp
+lemma abs_discr_eq_discr_maximalRealSubfield_sq [HasEnoughRootsOfUnity E 5040] :
+    |NumberField.discr E| = NumberField.discr (maximalRealSubfield E) ^ 2 :=
+  NumberField.IsCMField.abs_discr_eq_discr_maximalRealSubfield_sq_of_differentIdeal_eq_top
+    differentIdeal_eq_top
 
 /-- The mass `volÔ E = 2 ^ r₂ / √|disc E|` of the integral finite adeles of a CM field `E` is
 `(rd / 2) ^ (-r)`, with `rd` the root discriminant of `E` and `r` the number of its infinite
@@ -213,6 +166,19 @@ lemma volÔ_eq : (volÔ E : ℝ) = ((rootDiscr E / 2) ^ Core.numInfPlaces E)⁻�
   have h_sqrt : √|(NumberField.discr E : ℝ)| = rootDiscr E ^ Core.numInfPlaces E := by
     simp [abs_discr_eq_rootDiscr_pow, (rootDiscr_pos E).le]
   simp [volÔ, Int.norm_eq_abs, h_places, h_sqrt, div_pow]
+
+/-- For an infinite place `v` of a CM field `E`, the real embedding of the place
+`equivInfinitePlace E v` of `maximalRealSubfield E` maps `a` to `(Φ v (a : E)).re`. -/
+private lemma embedding_of_isReal_equivInfinitePlace_eq {E : Type*} [Field E] [CMType E]
+    (v : InfinitePlace E) (a : maximalRealSubfield E) :
+    embedding_of_isReal (isReal (equivInfinitePlace E v)) a = (Φ v (a : E)).re := by
+  let φ : maximalRealSubfield E →+* ℂ := (Φ v).comp (algebraMap (maximalRealSubfield E) E)
+  have h_below : equivInfinitePlace E v = .mk φ := by
+    simp [φ, ← comap_mk, mk_Φ]
+  have h_emb : (equivInfinitePlace E v).embedding = φ := by
+    rw [h_below, embedding_mk_eq_of_isReal (complexEmbedding_isReal φ)]
+  change embedding_of_isReal (isReal (equivInfinitePlace E v)) a = (φ a).re
+  rw [← h_emb, ← embedding_of_isReal_apply (isReal (equivInfinitePlace E v)), Complex.ofReal_re]
 
 open scoped Classical in
 /-- Let `E` be a CM field with a chosen complex embedding `Φ v` at each infinite place `v`. There is
@@ -238,14 +204,7 @@ lemma exists_mixedEquiv_maximalRealSubfield {E : Type*} [Field E] [CMType E] :
           {w : InfinitePlace (maximalRealSubfield E) // w.IsReal} → ℝ) :=
       ⟨measurable_fst, by simp [volume]⟩
     exact ((volume_measurePreserving_piCongrLeft _ σ).symm _).comp h_fst
-  · -- the restriction `φ` of `Φ v` is real, so it is the embedding of the place `σ v` below `v`
-    let φ : maximalRealSubfield E →+* ℂ := (Φ v).comp (algebraMap (maximalRealSubfield E) E)
-    have h_below : (σ v : InfinitePlace (maximalRealSubfield E)) = .mk φ := by
-      simp [φ, σ, ← comap_mk, mk_Φ]
-    have h_emb : (σ v : InfinitePlace (maximalRealSubfield E)).embedding = φ := by
-      rw [h_below, embedding_mk_eq_of_isReal (complexEmbedding_isReal φ)]
-    change embedding_of_isReal (σ v).prop a = (φ a).re
-    rw [← h_emb, ← embedding_of_isReal_apply (σ v).prop, Complex.ofReal_re]
+  · exact embedding_of_isReal_equivInfinitePlace_eq v a
 
 end New
 
@@ -259,16 +218,18 @@ open NumberField Polynomial ComplexEmbedding InfinitePlace Finset IsTotallyCompl
 
 namespace New.Variety
 
-@[simp, grind]
-lemma conjugate_ne_self {E : Type*} [Field E] [IsTotallyComplex E] (σ : E →+* ℂ) :
+variable {E : Type*} [Field E]
+
+@[simp, grind .]
+lemma conjugate_ne_self [IsTotallyComplex E] (σ : E →+* ℂ) :
     conjugate σ ≠ σ :=
   complexEmbedding_not_isReal _
 
 /-- For a totally complex number field `E`, a product over all complex embeddings is a product over
 the infinite places `v` of the factors at the embedding `Φ v` chosen at `v` and at its conjugate. -/
 @[to_additive]
-lemma prod_embeddings_eq_prod_pairs {E : Type*} [Field E] [IsTotallyComplex E] [NumberField E]
-    [PlaceEmbedding E] {M : Type*} [CommMonoid M] (F : (E →+* ℂ) → M) :
+lemma prod_embeddings_eq_prod_pairs [IsTotallyComplex E] [NumberField E] [PlaceEmbedding E]
+    {M : Type*} [CommMonoid M] (F : (E →+* ℂ) → M) :
     ∏ σ : E →+* ℂ, F σ = ∏ v : InfinitePlace E, F (Φ v) * F (conjugate (Φ v)) := by
   -- Group the embeddings by places: above `v` lie exactly `Φ v` and its conjugate, which differ.
   rw [← prod_fiberwise _ mk F]
@@ -277,7 +238,7 @@ lemma prod_embeddings_eq_prod_pairs {E : Type*} [Field E] [IsTotallyComplex E] [
 
 /-- For a polynomial `P` over a totally complex field, the roots of `P` under the conjugate of an
 embedding `σ` are the complex conjugates of its roots under `σ`, with multiplicity. -/
-lemma roots_map_conjugate {E : Type*} [Field E] (P : E[X]) (σ : E →+* ℂ) :
+lemma roots_map_conjugate (P : E[X]) (σ : E →+* ℂ) :
     (P.map (conjugate σ)).roots = (P.map σ).roots.map star := by
   -- Conjugating the coefficients of a split polynomial conjugates its roots.
   have h_conj : conjugate σ = (starRingEnd ℂ).comp σ := RingHom.ext (conjugate_coe_eq σ)

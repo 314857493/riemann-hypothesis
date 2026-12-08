@@ -1,8 +1,21 @@
 module
 
-public import Lib.DiscreteSeries.Bruhat.ComplexPlace
-public import Lib.SiegelWeil.Formula.LagrangianZeroTerms
+import Mathlib.Algebra.Order.Star.Real
+import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.RingTheory.Etale.Weakly
+import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
+import Mathlib.RingTheory.TotallySplit
+import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Instances.Matrix
 public import Lib.Weil.Periods.DescentVanishing
+public import Lib.Weil.DualPair.KernelDecay
+public import Lib.Weil.Unramified.HeckeTransfer
+import Lib.Adelic.Reduction.DefiniteClassSums
+import Lib.Adelic.Unitary.RationalPoints
+import Lib.DiscreteSeries.Bruhat.ComplexPlace
+import Lib.PadicComparison.Descent.TestCategory
+import Lib.SiegelWeil.Formula.LagrangianZeroTerms
+import Lib.Weil.DualPair.FiniteAction
 
 /-!
 # Vanishing of theta descents from W to W plus hyperbolic planes
@@ -55,12 +68,11 @@ namespace New.SiegelWeil
 
 open Matrix MeasureTheory WeilData Exchange Space Splitting Finset Fintype Real G Fock
 
-variable {E r n m p : Type} [Field E] [CMType E] [WeilData E] [Fintype r] [DecidableEq r]
+variable {E r n m p : Type} [Field E] [CMType E] [Fintype r] [DecidableEq r]
   [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] [Fintype p] [DecidableEq p] {s : r → ℤˣ}
   {t : m → ℤˣ} {W : Space E r s} {W' : Space E m t} {V : Space E n 1} {a : AutChar E}
   {Y : G E (1 : n → ℤˣ) → ℂ}
 
-omit [WeilData E] in
 /-- Small roots: let `F` be a bounded function on the adelic unitary group of signs `t`, of rank
 `card m`, that is spherical at the split place `w` of norm `q`. If the Hecke polynomial at `w`,
 taken at a point `X` with `q ^ (card m + 1) * |X| ≤ 1`, kills `F`, then `F` is zero. -/
@@ -97,6 +109,8 @@ lemma eq_zero_of_heckePolyOp_eq_zero {F : G E t → ℂ} {w : FinPlace E} {X : �
   exact funext fun g ↦ norm_le_zero_iff.1 (maximum_principle hF_bdd (heckePolyCoeff X)
     (fun g U ↦ g / cosetRep ⊥ * cosetRep U) h_weight h_isolate g)
 
+variable [WeilData E]
+
 /-- The descent of a function `Y` on `U(T)(𝔸)` to `U(S)(𝔸)` by the datum `φ` is the integral of `Y`
 against the theta kernel of `φ` over the adelic quotient of `U(T)`. -/
 lemma lift_pairThetaKer_swap_apply {s' : n → ℤˣ} (S : Space E r s) (T : Space E n s')
@@ -112,10 +126,8 @@ namely the zero term of `φ` along the isotropic frame. -/
 lemma projOn_homSlice_zero (D : W'.Splitting W p) [IsBaseAdapted D] {S : Set (FinPlace E)}
     {φ : 𝒮 (W'.hom V)} (hφ : ((W'.hom V).projOn S) φ = φ) :
     projOn (W.hom V) S (D.homSlice V 0 φ) = D.homSlice V 0 φ := by
-  have h_coord : finCoord (0 : n × p → 𝔸 E) = 0 := by simp [finCoord, funext_iff]
-  simpa [hφ, slice_zero, homSlice, boxIndicator, h_coord] using
-    ((isAdapted_homSource D V).omega_projOn_adelic_of_isMixedLaw isMixedLaw_slice 0 φ
-      (S := S)).symm
+  simpa [hφ, slice_zero, homSlice, boxIndicator] using
+    ((isAdapted_homSource D V).omega_projOn_of_isMixedLaw isMixedLaw_slice 0 φ (S := S)).symm
 
 /-- Let `D` split `W'` into `W` and `card p` hyperbolic planes, with adelic frames that are
 orthonormal at the infinite and integral at the finite places (`IsBaseAdapted`). Suppose that the
@@ -215,6 +227,47 @@ lemma exists_col_k_mem_latticeBall (D : W'.Splitting W Unit) (g : G E t) :
   · rwa [norm_archCoords_move_ratEmbed_mul_mulVec]
 
 open IsDualFamily in
+omit [WeilData E] in
+/-- A vector `γ : n × m → E` lies in the `E`-span of the columns of `(D.homSource V).k` if and only
+if it has the form `matrixToVec (z * (D.kᴴ * W'.J))` for some `z : Matrix n Unit E`. -/
+private lemma mem_span_homSource_k_iff (D : W'.Splitting W Unit) (γ : n × m → E) :
+    γ ∈ Submodule.span E (Set.range (D.homSource V).k.col) ↔
+      ∃ z : Matrix n Unit E, matrixToVec (z * (D.kᴴ * W'.J)) = γ :=
+  mem_span_rankOneMaps_iff (isUnit_nonsing_inv_iff.2 V.isUnit_J) γ
+
+open IsDualFamily in
+omit [WeilData E] in
+/-- For any invertible `d : Matrix n n E`, the rank-one maps `W'.rankOneMaps d D.k` span the same
+`E`-subspace of `n × m → E` as the columns of the isotropic frame `(D.homSource V).k`. -/
+private lemma span_rankOneMaps_eq_span_homSource_k (D : W'.Splitting W Unit) {d : Matrix n n E}
+    (hd : IsUnit d) :
+    Submodule.span E (Set.range (W'.rankOneMaps d D.k).col) =
+      Submodule.span E (Set.range (D.homSource V).k.col) :=
+  Submodule.ext fun γ ↦ (mem_span_rankOneMaps_iff hd γ).trans (mem_span_homSource_k_iff D γ).symm
+
+open IsDualFamily in
+/-- For a splitting `D` of one hyperbolic plane off `W'`, the translate `x ↦ (θ - θ₀) (ϱ x φ)` is
+continuous on the adelic points of the isotropic frame of `D.homSource V` and periodic under its
+rational points. -/
+private lemma isContPeriodic_theta_sub_zeroTerm_homSource (D : W'.Splitting W Unit)
+    (φ : 𝒮 (W'.hom V)) :
+    IsContPeriodic ((W'.hom V).ratPoints (Submodule.span E (Set.range (D.homSource V).k.col)))
+      fun x : (W'.hom V).adelicPoints (Submodule.span E (Set.range (D.homSource V).k.col)) ↦
+        (θ (W'.hom V) - θ (W.hom V) ∘L (D.homSource V).zeroTerm) (ϱ (W'.hom V) x φ) := by
+  let D' : (W'.hom V).Splitting (W.hom V) (n × Unit) := D.homSource V
+  let L : Submodule E (n × m → E) := .span E (.range D'.k.col)
+  have h_inv : ∀ γ ∈ L, ∀ f : 𝒮 (W'.hom V),
+      (θ (W'.hom V) - θ (W.hom V) ∘L D'.zeroTerm) (ϱ (W'.hom V) ((W'.hom V).vecAtPoint γ) f) =
+        (θ (W'.hom V) - θ (W.hom V) ∘L D'.zeroTerm) f := by
+    intro γ hγ f
+    obtain ⟨z, rfl⟩ := (mem_span_homSource_k_iff D γ).1 hγ
+    rw [vecAtPoint_hom, ← Matrix.mul_assoc]
+    exact theta_sub_zeroTerm_rho_ratMap D z f
+  have h_iso : ∀ γ ∈ L, ∀ η ∈ L, star γ ⬝ᵥ (W'.hom V).J *ᵥ η = 0 :=
+    isotropic_span_rankOneMaps (.inr D.gram_kk)
+  exact isContPeriodic_ratPoints h_iso h_inv φ
+
+open IsDualFamily in
 /-- Let `D` split one hyperbolic plane off `W'`, with isotropic vector `k`, and let the columns `dⱼ`
 of `d` be a basis of `V`. Let `θ₀` be the zero term of the theta functional `θ` along the isotropic
 frame of `D.homSource V`, the splitting of `Hom(W', V)` induced by `D`, and let `ϱ` be the action by
@@ -226,27 +279,14 @@ lemma subspaceMean_theta_sub_zeroTerm_eq_zero (D : W'.Splitting W Unit) {d : Mat
       (fun u : n × m → 𝔸 E ↦
         (θ (W'.hom V) - θ (W.hom V) ∘L (D.homSource V).zeroTerm) (ϱ (W'.hom V) u φ)) = 0 := by
   -- The span is that of the isotropic frame of `D.homSource V`; `θ₀` is the mean of `θ` along it.
-  let D' : (W'.hom V).Splitting (W.hom V) (n × Unit) := D.homSource V
-  let L : Submodule E (n × m → E) := .span E (.range D'.k.col)
-  have h_frame : L = .span E (.range (W'.rankOneMaps V.J⁻¹ D.k).col) := rfl
-  have h_mem (γ : n × m → E) :
-      γ ∈ L ↔ ∃ z : Matrix n Unit E, matrixToVec (z * (D.kᴴ * W'.J)) = γ := by
-    rw [h_frame]
-    exact mem_span_rankOneMaps_iff (isUnit_nonsing_inv_iff.2 V.isUnit_J) γ
-  have h_span : Submodule.span E (Set.range (W'.rankOneMaps d D.k).col) = L :=
-    Submodule.ext fun γ ↦ (mem_span_rankOneMaps_iff hd γ).trans (h_mem γ).symm
+  rw [span_rankOneMaps_eq_span_homSource_k D hd,
+    subspaceMean_span_range _ _ (isContPeriodic_theta_sub_zeroTerm_homSource D φ)]
+  set D' : (W'.hom V).Splitting (W.hom V) (n × Unit) := D.homSource V
   have h_sum (b : n × Unit → 𝔸 E) :
-      ∑ i : n × Unit, b i • (W'.hom V).vecAtPoint (D'.k.col i) = D'.kAdelic *ᵥ b := by
-    have h_col (i : n × Unit) : (W'.hom V).vecAtPoint (D'.k.col i) = D'.kAdelic.col i := rfl
-    ext1 j
-    simp [h_col, mulVec, dotProduct, mul_comm]
-  have h_inv : ∀ γ ∈ L, ∀ f : 𝒮 (W'.hom V),
-      (θ (W'.hom V) - θ (W.hom V) ∘L D'.zeroTerm) (ϱ (W'.hom V) ((W'.hom V).vecAtPoint γ) f) =
-        (θ (W'.hom V) - θ (W.hom V) ∘L D'.zeroTerm) f := by
-    intro γ hγ f
-    obtain ⟨z, rfl⟩ := (h_mem γ).1 hγ
-    rw [vecAtPoint_hom, ← Matrix.mul_assoc]
-    exact theta_sub_zeroTerm_rho_ratMap D z f
+      ∑ i, b i • (W'.hom V).vecAtPoint (D'.k.col i) = D'.kAdelic *ᵥ b := by
+    have h_col (i) : (W'.hom V).vecAtPoint (D'.k.col i) = D'.kAdelic.col i := rfl
+    simp only [h_col, ← vecMul_transpose]
+    exact (vecMul_eq_sum b _).symm
   have h_int : Integrable (fun b : (n × Unit → 𝔸 E) ⧸ New.ratVectors E (n × Unit) ↦
       φ (D'.kAdelic *ᵥ b.out)) (Measure.addHaarMeasure ⊤) := by
     simpa using (D'.isContPeriodic_along_k φ 0).integrable_out
@@ -254,9 +294,6 @@ lemma subspaceMean_theta_sub_zeroTerm_eq_zero (D : W'.Splitting W Unit) {d : Mat
       (θ (W'.hom V) - θ (W.hom V) ∘L D'.zeroTerm) (ϱ (W'.hom V) (D'.kAdelic *ᵥ b) φ) =
         φ (D'.kAdelic *ᵥ b) - D'.zeroTerm φ 0 := by
     simp [zeroTerm_rho_kAdelic, theta_apply]
-  have h_iso : ∀ γ ∈ L, ∀ η ∈ L, star γ ⬝ᵥ (W'.hom V).J *ᵥ η = 0 := by
-    simpa only [h_frame] using isotropic_span_rankOneMaps (.inr D.gram_kk)
-  rw [h_span, subspaceMean_span_range _ _ (isContPeriodic_ratPoints h_iso h_inv φ)]
   simp only [h_sum, h_term]
   rw [quotMean, integral_sub h_int (integrable_const _), zeroTerm_apply]
   simp [quotMean]
@@ -275,49 +312,43 @@ lemma exists_norm_theta_sub_zeroTerm_le (D : W'.Splitting W Unit) (χ : AutChar 
       ‖(θ (W'.hom V) - θ (W.hom V) ∘L (D.homSource V).zeroTerm) (pairWeil W' V χ 1 (γ * g, h)
         (integrated (W'.hom V) (polyVector (realSigns E (homSigns t 1)) P)
           (schrodingerOp (W'.hom V) A Ψ (vacElem (W'.hom V)))))‖ ≤ K := by
-  -- The functional `ℓ = θ - θ₀` grows like a power of the height of `g`. Where that height exceeds
-  -- two, `D.k` is short after a rational translation, and the decay cancels the growth. The
-  -- estimate `exists_norm_pairWeil_schrodingerOp_mul_pow_le` treats small and large heights
-  -- together.
+  -- Where the height of `g` exceeds two, `D.k` is short after a rational translation.
+  -- In `exists_norm_pairWeil_schrodingerVacuum_le`, the decay from this short frame cancels
+  -- the growth of the functional `ℓ = θ - θ₀`.
   let ℓ : 𝒮 (W'.hom V) →L[ℂ] ℂ := θ (W'.hom V) - θ (W.hom V) ∘L (D.homSource V).zeroTerm
   let v : fockSpace (realSigns E (homSigns t 1)) := polyVector (realSigns E (homSigns t 1)) P
   obtain ⟨C, i, h_growth⟩ := (pairThetaKer W' V χ 1).swap.moderate_growth
   obtain ⟨c, h_basis⟩ := V.exists_short_basis_matrix
-  obtain ⟨C', h_decay⟩ := exists_norm_pairWeil_schrodingerOp_mul_pow_le (S := W') (T := V) (p := n)
-    (q := Unit) χ 1
-    hA (Ψ := Ψ) vacElem_mem_finitePart 0 i (C + C) c
-  refine ⟨C' * (fockMoment i v).toReal, fun g ↦ ?_⟩
+  obtain ⟨K, h_bound⟩ := exists_norm_pairWeil_schrodingerVacuum_le (S := W') (T := V)
+    (p := n) (q := Unit) χ 1 hA (Ψ := Ψ) i (C + C) c (fockMoment_polyVector_ne_top _ P)
+  refine ⟨K, fun g ↦ ?_⟩
   obtain ⟨γ, h_frame⟩ := exists_col_k_mem_latticeBall D g
   refine ⟨W'.ratEmbed γ, ⟨γ, rfl⟩, fun h ↦ ?_⟩
   set g' : G E t := W'.ratEmbed γ * g
-  -- `γ` is rational, so the kernel at `g' = γ g` is the kernel at `g`.
-  have h_growth' (φ : 𝒮 (W'.hom V)) : ‖θ (W'.hom V) (pairWeil W' V χ 1 (g', h) φ)‖ ≤
-      C * ‖φ‖ * (V.height h * W'.height g) ^ i :=
-    (congrArg norm ((pairThetaKer W' V χ 1).theta_rat_mul _ ⟨γ, rfl⟩ g)).trans_le (h_growth h g φ)
+  -- The definite target has height one, and the theta kernel is invariant under rational
+  -- translation of `g`.
+  have h_height : V.height h = 1 := V.height_eq_one_of_definite (by simp) h
+  have h_growth' (φ : 𝒮 (W'.hom V)) :
+      ‖θ (W'.hom V) (pairWeil W' V χ 1 (g', h) φ)‖ ≤ C * ‖φ‖ * W'.height g ^ i := by
+    rw [congrArg norm ((pairThetaKer W' V χ 1).theta_rat_mul _ ⟨γ, rfl⟩ g)]
+    simpa [h_height] using h_growth h g φ
   have h_norm (φ : 𝒮 (W'.hom V)) :
-      ‖ℓ (pairWeil W' V χ 1 (g', h) φ)‖ ≤ (C + C) * ‖φ‖ * (V.height h * W'.height g) ^ i := by
+      ‖ℓ (pairWeil W' V χ 1 (g', h) φ)‖ ≤ (C + C) * ‖φ‖ * W'.height g ^ i := by
     refine norm_theta_sub_zeroTerm_le D fun b ↦ ?_
     grw [rho_pairWeil, norm_sub_le, h_growth', h_growth']
     simp [add_mul, Heisenberg.Rep.norm_map]
   -- `d` is a basis of `V` in the lattice at `h`, of bounded lengths.
   obtain ⟨d, hd⟩ := h_basis h
-  have h_pair (h_high : 2 < W'.height g) : IsShortPair g' h ℓ Ψ d.val D.k (c * V.height h)
-      (2 / W'.height g) (c * V.height h * (2 / W'.height g)) :=
-    { short_target := hd
+  have h_pair (h_high : 2 < W'.height g) : IsShortPair g' h ℓ Ψ d.val D.k c
+      (2 / W'.height g) (c * (2 / W'.height g)) :=
+    { short_target := by simpa [h_height] using hd
       short_source := h_frame h_high
       mul_le := le_rfl
       isotropic := .inr D.gram_kk
       invariant := theta_sub_zeroTerm_rho_ratMap D
       ne_zero_or_mean_eq_zero := .inr (subspaceMean_theta_sub_zeroTerm_eq_zero D d.isUnit) }
-  have h_est : ‖ℓ (pairWeil W' V χ 1 (g', h)
-        (integrated (W'.hom V) v (schrodingerOp (W'.hom V) A Ψ (vacElem (W'.hom V)))))‖ * W'.height
-          g ^ 0 ≤
-      C' * (fockMoment (0 + i) v).toReal * V.height h ^ (0 + 2 * i) :=
-    h_decay v g' h ℓ (V.height h) (W'.height g) (fockMoment_polyVector_ne_top _ P)
-      (one_le_height ..) (W'.height_pos g) h_norm fun h_high ↦ ⟨_, _, _, _, h_pair h_high⟩
-  -- The height on the definite space `V` is one.
-  have h_height : V.height h = 1 := by rw [height, firstMinimum_move_eq_one (by simp), inv_one]
-  simpa only [h_height, pow_zero, one_pow, mul_one, zero_add] using h_est
+  exact h_bound g' h ℓ (W'.height g) (W'.height_pos g) h_norm fun h_high ↦
+    ⟨_, _, _, _, h_pair h_high⟩
 
 /-- Let `D` be an adapted splitting of `W'` into `W` and one hyperbolic plane, and let `A` be a set
 of finite places disjoint from its conjugate. If the descents of the automorphic function `Y` to

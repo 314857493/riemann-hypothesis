@@ -1,7 +1,13 @@
 module
 
+import Mathlib.Analysis.CStarAlgebra.CStarMatrix
+import Mathlib.NumberTheory.MulChar.Lemmas
+import Mathlib.Topology.Algebra.Group.Matrix
+public import Lib.LocalGL.Green.TauFunctions
 public import Lib.Weil.Periods.DescentVanishing
 public import New.UpperBound.Objects.AuxiliaryPair
+import Lib.Adelic.AutomorphicForms.AutomorphicAsAlgebraic
+import Lib.ClassField.HeckeCharacter.TameModulus
 
 /-!
 # The bottom of the tower: from the block datum to all data
@@ -60,23 +66,26 @@ open Matrix NumberField Finset IsLocalRing Valued Space stdLevel Gf SiegelWeil F
 
 section Blocks
 
-variable {R R' r n : Type} [CommRing R] [CommRing R'] [Fintype r] [DecidableEq n] (ι : r ↪ n)
+variable {R R' r n : Type} [CommRing R] [CommRing R'] [DecidableEq n] (ι : r ↪ n)
 
-omit [Fintype r] in
 /-- The rows `ι` of the matrix `inclMatrix R ι = (1, 0)ᵀ` form the identity matrix. -/
 lemma submatrix_inclMatrix [DecidableEq r] [Fintype n] : (inclMatrix R ι).submatrix ι id = 1 := by
   rw [← inclMatrix_transpose_mul, inclMatrix_transpose_mul_self]
 
-omit [Fintype r] in
+/-- Evaluation of `inclMatrix R ι a b` is zero when the row index `a` is outside `range ι`. -/
 lemma inclMatrix_apply_of_notMem_range {a : n} (ha : a ∉ Set.range ι) (b : r) :
     inclMatrix R ι a b = 0 :=
   one_apply_ne fun h : a = ι b ↦ ha ⟨b, h.symm⟩
 
+variable [Fintype r]
+
 /-- The vector `inclMatrix R ι *ᵥ μ = (μ, 0)` has the entry `μ b` at the index `ι b`. -/
-lemma inclMatrix_mulVec_apply_embedding [DecidableEq r] (μ : r → R) (b : r) :
+lemma inclMatrix_mulVec_apply_embedding (μ : r → R) (b : r) :
     (inclMatrix R ι *ᵥ μ) (ι b) = μ b := by
+  let : DecidableEq r := Classical.decEq r
   simp [inclMatrix, mulVec, dotProduct, Matrix.one_apply]
 
+/-- Matrix-vector product with `inclMatrix` vanishes on indices outside the range of `ι`. -/
 lemma inclMatrix_mulVec_apply_of_notMem_range (μ : r → R) {a : n} (ha : a ∉ Set.range ι) :
     (inclMatrix R ι *ᵥ μ) a = 0 := by
   simp [mulVec, dotProduct, inclMatrix_apply_of_notMem_range ι ha]
@@ -93,8 +102,9 @@ def completeColumns (u : Matrix n r R) : Matrix n n R :=
   1 + (u - inclMatrix R ι) * (inclMatrix R ι)ᵀ
 
 /-- The columns `ι` of `(u' 0; u'' 1)` are the columns of `u`. -/
-lemma completeColumns_mul_inclMatrix [DecidableEq r] [Fintype n] (u : Matrix n r R) :
+lemma completeColumns_mul_inclMatrix [Fintype n] (u : Matrix n r R) :
     completeColumns ι u * inclMatrix R ι = u := by
+  let : DecidableEq r := Classical.decEq r
   simp [completeColumns, Matrix.add_mul, Matrix.mul_assoc]
 
 /-- The determinant of `completeColumns ι u = (u' 0; u'' 1)` is that of `u' = u.submatrix ι id`, the
@@ -106,12 +116,14 @@ lemma det_completeColumns [DecidableEq r] [Fintype n] (u : Matrix n r R) :
 
 /-- The upper right block of `completeColumns ι u = (u' 0; u'' 1)` is zero: its entry at row `ι a`
 and column `b` outside the range of `ι` is `0`. -/
-lemma completeColumns_apply_of_notMem [DecidableEq r]
+lemma completeColumns_apply_of_notMem
     (u : Matrix n r R) (a : r) {b : n} (hb : b ∉ Set.range ι) :
     completeColumns ι u (ι a) b = 0 := by
+  let : DecidableEq r := Classical.decEq r
   have h_ne (c : r) : ι c ≠ b := fun h ↦ hb ⟨c, h⟩
   simp [completeColumns, inclMatrix, Matrix.mul_apply, Matrix.one_apply, h_ne]
 
+/-- Completing matrix columns commutes with scalar ring homomorphisms `f`. -/
 lemma map_completeColumns (f : R →+* R') (u : Matrix n r R) :
     (completeColumns ι u).map f = completeColumns ι (u.map f) := by
   ext a b
@@ -120,6 +132,7 @@ lemma map_completeColumns (f : R →+* R') (u : Matrix n r R) :
 variable [Fintype n]
 
 omit [Fintype r] in
+/-- Row-vector multiplication by `inclMatrix` restricts the vector to the indices `ι`. -/
 lemma vecMul_inclMatrix (l : n → R) : l ᵥ* inclMatrix R ι = l ∘ ι := by
   ext b
   simp [inclMatrix, vecMul, dotProduct, Matrix.one_apply]
@@ -128,6 +141,8 @@ lemma vecMul_inclMatrix (l : n → R) : l ᵥ* inclMatrix R ι = l ∘ ι := by
 the entries of `l` indexed by `ι` and `λ'` has the other entries. -/
 def rowShear (v : r → R) (l : n → R) : Matrix n n R := 1 + vecMulVec (inclMatrix R ι *ᵥ v) l
 
+/-- When `l ᵥ* x = 0`, left-multiplying `x` by `rowShear ι v l` leaves `x`
+unchanged. -/
 lemma rowShear_mul_eq_self_of_vecMul_eq_zero {v : r → R} {l : n → R} {x : Matrix n r R}
     (hlx : l ᵥ* x = 0) :
     rowShear ι v l * x = x := by
@@ -164,15 +179,19 @@ lemma det_rowShear [DecidableEq r] (v : r → R) (l : n → R) :
     vecMul_inclMatrix]
 
 omit [Fintype n] in
+/-- Applying a ring homomorphism `f` entrywise to `rowShear ι v l` gives
+`rowShear ι (f ∘ v) (f ∘ l)`. -/
 lemma map_rowShear (f : R →+* R') (v : r → R) (l : n → R) :
     (rowShear ι v l).map f = rowShear ι (f ∘ v) (f ∘ l) := by
   ext a b
-  simp [rowShear, inclMatrix, mulVec, dotProduct, vecMulVec_apply, Matrix.one_apply, apply_ite f]
+  simp [rowShear, RingHom.map_mulVec, map_inclMatrix,
+      vecMulVec_apply, Matrix.one_apply, apply_ite f]
 
 /-- If `tᵀ e = e sᵀ` for `e = inclMatrix R ι = (1, 0)ᵀ`, the first block of `t` is `s`. -/
-lemma submatrix_eq_of_transpose_mul_inclMatrix [DecidableEq r]
+lemma submatrix_eq_of_transpose_mul_inclMatrix
     {ι : r ↪ n} {t : Matrix n n R} {s : Matrix r r R}
     (hts : tᵀ * inclMatrix R ι = inclMatrix R ι * sᵀ) : t.submatrix ι ι = s := by
+  let : DecidableEq r := Classical.decEq r
   have h_block : (tᵀ * inclMatrix R ι).submatrix ι id = sᵀ := by
     simp [hts, ← inclMatrix_transpose_mul, ← Matrix.mul_assoc]
   exact transpose_injective (by simpa [mul_inclMatrix] using h_block)
@@ -190,19 +209,8 @@ section Hyperplane
 
 variable {k r : Type} [Field k] [Fintype r] [DecidableEq r]
 
-/-- The group of the invertible matrices `1 + v λ`, for a given row `λ = l` and all columns `v`. -/
-def hyperplaneGroup (l : r → k) : Subgroup (GL r k) where
-  carrier := {s : GL r k | ∃ v : r → k, s.val = 1 + vecMulVec v l}
-  one_mem' := ⟨0, by simp⟩
-  mul_mem' := by
-    rintro s t ⟨v, hv⟩ ⟨v', hv'⟩
-    refine ⟨v + s.val *ᵥ v', ?_⟩
-    rw [Units.val_mul, hv', mul_add, mul_one, mul_vecMulVec, add_vecMulVec, ← add_assoc, ← hv]
-  inv_mem' := by
-    rintro s ⟨v, hv⟩
-    refine ⟨-(s⁻¹.val *ᵥ v), ?_⟩
-    rw [neg_vecMulVec, ← mul_vecMulVec, eq_add_neg_iff_add_eq, ← s.inv_mul, hv, mul_add, mul_one]
-
+/-- An element `s : GL r k` lies in `hyperplaneGroup l` if and only if
+`(s : Matrix r r k)` has the form `1 + vecMulVec v l` for some `v`. -/
 lemma mem_hyperplaneGroup {l : r → k} {s : GL r k} :
     s ∈ hyperplaneGroup l ↔ ∃ v : r → k, (s : Matrix r r k) = 1 + vecMulVec v l := .rfl
 
@@ -250,8 +258,9 @@ lemma asAlgebraHom_hyperplaneSum [Finite k] {V : Type*} [AddCommGroup V] [Module
     σ.asAlgebraHom (hyperplaneSum χ l) y =
       ∑ s : hyperplaneGroup l, χ⁻¹ ((s : GL r k) : Matrix r r k).det • σ (s : GL r k) y := by
   classical
-  have : Fintype (GL r k) := .ofFinite _
-  calc _ = ∑ s : GL r k, (hyperplaneSum χ l).coeff s • σ s y := by simp [asAlgebraHom_eq_sum]
+  let : Fintype (GL r k) := .ofFinite _
+  calc _ = ∑ s : GL r k, (hyperplaneSum χ l).coeff s • σ s y := by
+        simp [Representation.asAlgebraHom_eq_sum]
     _ = ∑ s : GL r k with s ∈ hyperplaneGroup l, χ⁻¹ (s : Matrix r r k).det • σ s y := by
       simp [coeff_hyperplaneSum_eq_ite, sum_filter]
     _ = _ := sum_subtype _ (fun s ↦ mem_filter_univ s) _
@@ -308,11 +317,13 @@ lemma exists_isAnnihilatingRow_of_max {μ : n → LocField w} (hμ : μ ᵥ* x =
   · have h_small : v (l a).val < 1 := by simpa [l, div_lt_one₀ h_pos] using h_lt h_not a ha
     rw [← residueOrZero_coe, residueOrZero_eq_zero.2 h_small.ne]
 
+omit [DecidableEq n] in
 /-- If the block `x'` of the rows `ι` of `x` is singular, then `x` has an annihilating row: an
 integral row `l` with `l x = 0`, nonzero modulo `w` on `ι`, and zero modulo `w` outside `ι` unless
 `chosen` holds. -/
 lemma exists_isAnnihilatingRow_of_det_eq_zero (h_det : (x.submatrix ι id).det = 0) :
     ∃ l : n → LocInt w, IsAnnihilatingRow ι chosen x l := by
+  let : DecidableEq n := Classical.decEq n
   -- Take the row `(λ, 0)` with `λ ≠ 0` and `λ x' = 0`, and an entry of `λ` of largest modulus.
   obtain ⟨lam, h_ne, h_ann⟩ : ∃ lam : r → LocField w, lam ≠ 0 ∧ lam ᵥ* x.submatrix ι id = 0 :=
     exists_vecMul_eq_zero_iff.2 h_det
@@ -329,6 +340,7 @@ lemma exists_isAnnihilatingRow_of_det_eq_zero (h_det : (x.submatrix ι id).det =
   · simpa only [μ_apply] using (Valuation.pos_iff _).1 h_pos
   · grind
 
+omit [DecidableEq n] in
 /-- Let the block `x'` of the rows `ι` of `x` be invertible, and let `x x'⁻¹` have, in a row `a`
 outside `ι`, an entry of valuation `v ≥ 1` at `w`, and `v > 1` unless `chosen` holds. Then `x` has
 an annihilating row: an integral row `l` with `l x = 0`, nonzero modulo `w` on `ι`, and zero modulo
@@ -337,6 +349,7 @@ lemma exists_isAnnihilatingRow_of_one_le (h_unit : IsUnit (x.submatrix ι id).de
     (ha : a ∉ Set.range ι) {b₀ : r} (h_ge : 1 ≤ v ((x * (x.submatrix ι id)⁻¹) a b₀))
     (h_gt : ¬chosen → 1 < v ((x * (x.submatrix ι id)⁻¹) a b₀)) :
     ∃ l : n → LocInt w, IsAnnihilatingRow ι chosen x l := by
+  let : DecidableEq n := Classical.decEq n
   -- The row `a` of the matrix `(x'' x'⁻¹, -1)` annihilates `x`, and it has an entry of largest
   -- modulus in the first block.
   let y : Matrix n r (LocField w) := x * (x.submatrix ι id)⁻¹
@@ -359,6 +372,7 @@ lemma exists_isAnnihilatingRow_of_one_le (h_unit : IsUnit (x.submatrix ι id).de
   · grind
   · simpa only [μ_apply] using (μ_le c hc).trans_lt (h_gt h_not)
 
+omit [DecidableEq n] in
 /-- **Points without an integral block ratio.** If `x` has no integral block ratio, there is an
 integral row `(λ, λ')` with `λ x' + λ' x'' = 0`, `λ ≢ 0` modulo `w`, and `λ' ≡ 0` modulo `w` unless
 `chosen` holds. -/
@@ -380,51 +394,21 @@ lemma exists_isAnnihilatingRow_of_not_hasIntegralBlockRatio
 
 end Covered
 
-open scoped Classical in
-/-- Let `U 0 ≥ U 1 ≥ …` be subgroups, so that two cosets `x + U i` are nested or disjoint. A
-function that is constant on finitely many such cosets `x + U (i x)`, `x ∈ F`, and vanishes off
-their union lies in every subspace `P` that contains their indicators. -/
-lemma mem_of_nested_cosets {X : Type*} [AddCommGroup X] {U : ℕ → AddSubgroup X} (hU : Antitone U)
-    (i : X → ℕ) (P : Submodule ℂ (X → ℂ)) (F : Finset X)
-    (h_mem : ∀ x ∈ F, (fun y : X ↦ if y - x ∈ U (i x) then (1 : ℂ) else 0) ∈ P) {Ψ : X → ℂ}
-    (h_const : ∀ x ∈ F, ∀ y : X, y - x ∈ U (i x) → Ψ y = Ψ x)
-    (h_supp : ∀ y : X, Ψ y ≠ 0 → ∃ x ∈ F, y - x ∈ U (i x)) : Ψ ∈ P := by
-  -- Remove a largest coset `a + U (i a)`; each of the others lies in it or is disjoint from it.
-  induction F using Finset.induction_on_min_value i generalizing Ψ with
-  | empty =>
-    obtain rfl : Ψ = 0 := funext fun y ↦ by simpa using h_supp y
-    exact P.zero_mem
-  | insert a F _ h_min ih =>
-    let C (y : X) : ℂ := if y - a ∈ U (i a) then 1 else 0
-    have h_rest : Ψ - Ψ a • C ∈ P := by
-      refine ih (fun x hx ↦ h_mem x (mem_insert_of_mem hx)) (fun x hx y hy ↦ ?_) fun y hy ↦ ?_
-      · have h_diff : y - x ∈ U (i a) := hU (h_min x hx) hy
-        have h_iff : y - a ∈ U (i a) ↔ x - a ∈ U (i a) := by
-          rw [← sub_add_sub_cancel y x a, add_mem_cancel_left h_diff]
-        have hC_eq : C y = C x := if_congr h_iff rfl rfl
-        simp [hC_eq, h_const x (mem_insert_of_mem hx) y hy]
-      · have h_out : y - a ∉ U (i a) := fun h_in ↦ by
-          simp [C, h_in, h_const a (mem_insert_self a F) y h_in] at hy
-        have h_ne : Ψ y ≠ 0 := by simpa [C, h_out] using hy
-        obtain ⟨x, hx, hxy⟩ : ∃ x ∈ insert a F, y - x ∈ U (i x) := h_supp y h_ne
-        have hxa : x ≠ a := fun h_eq ↦ h_out (by rwa [h_eq] at hxy)
-        exact ⟨x, mem_of_mem_insert_of_ne hx hxa, hxy⟩
-    rw [← sub_add_cancel Ψ (Ψ a • C)]
-    exact P.add_mem h_rest (P.smul_mem (Ψ a) (h_mem a (mem_insert_self a F)))
-
-/-- Let a vector `f` have finitely many translates under a group `J`. There is a vector `f₁`, the
-mean of these translates, that is invariant under `J` and such that `L f₁ = c` for every linear form
-`L` with the constant value `c` on the translates. -/
-lemma exists_fixed_forall_linearMap_eq_of_finite {J V : Type*} [Group J] [AddCommGroup V]
-    [Module ℂ V] (ρ : Representation ℂ J V) {f : V} (h_fin : (Set.range fun h : J ↦ ρ h f).Finite) :
+/-- Let a vector `f` in a module over a field `k` of characteristic zero have finitely many
+translates under a group `J`. There is a vector `f₁`, the mean of these translates, that is
+invariant under `J` and such that `L f₁ = c` for every `k`-linear form `L` with the constant value
+`c` on the translates. -/
+lemma exists_fixed_forall_linearMap_eq_of_finite {k J V : Type*} [Field k] [CharZero k] [Group J]
+    [AddCommMonoid V] [Module k V] (ρ : Representation k J V) {f : V}
+    (h_fin : (Set.range fun h : J ↦ ρ h f).Finite) :
     ∃ f₁ : V, (∀ h : J, ρ h f₁ = f₁) ∧
-      ∀ (L : V →ₗ[ℂ] ℂ) (c : ℂ), (∀ h : J, L (ρ h f) = c) → L f₁ = c := by
+      ∀ (L : V →ₗ[k] k) (c : k), (∀ h : J, L (ρ h f) = c) → L f₁ = c := by
   let T : Finset V := h_fin.toFinset
   have mem_T {u : V} : u ∈ T ↔ ∃ h : J, ρ h f = u := h_fin.mem_toFinset
-  have h_card : (#T : ℂ) ≠ 0 := mod_cast card_ne_zero.2 ⟨ρ 1 f, mem_T.2 ⟨1, rfl⟩⟩
+  have h_card : (#T : k) ≠ 0 := mod_cast card_ne_zero.2 ⟨ρ 1 f, mem_T.2 ⟨1, rfl⟩⟩
   have h_maps (g : J) : ∀ u ∈ T, ρ g u ∈ T := by
-    simpa [mem_T] using fun k : J ↦ ⟨g * k, by simp⟩
-  refine ⟨(#T : ℂ)⁻¹ • ∑ u ∈ T, u, fun h ↦ ?_, fun L c hL ↦ ?_⟩
+    simpa [mem_T] using fun j : J ↦ ⟨g * j, by simp⟩
+  refine ⟨(#T : k)⁻¹ • ∑ u ∈ T, u, fun h ↦ ?_, fun L c hL ↦ ?_⟩
   · -- `ρ h` permutes the translates, with inverse `ρ h⁻¹`.
     have h_perm : ∑ u ∈ T, ρ h u = ∑ u ∈ T, u :=
       sum_nbij' (ρ h) (ρ h⁻¹) (h_maps h) (h_maps h⁻¹) (by simp) (by simp) (by simp)
@@ -441,32 +425,18 @@ variable (E) in
 they tend to `0` at every finite place, like the powers of a uniformiser at one place. -/
 def factorialIdele (i : ℕ) : (𝔸f E)ˣ := (isUnit_natCast_finAdele (E := E) i.factorial_ne_zero).unit
 
-variable (E) in
-lemma val_factorialIdele (i : ℕ) : (factorialIdele E i : 𝔸f E) = i.factorial := rfl
-
 variable (m S) in
 /-- The finite adelic vectors `x` that are `≡ 0` modulo `i!` at the places of `S`, that is, such
 that `(i!)⁻¹ x` lies in `integralBox m S`, the vectors integral at these places. -/
 def factorialBox (i : ℕ) : AddSubgroup (m → 𝔸f E) :=
-  (integralBox m S).comap (smulAddHom (𝔸f E) (m → 𝔸f E) (factorialIdele E i)⁻¹.val)
+  scaledIntegralBox m S (factorialIdele E i)
 
 /-- A vector `x` is `≡ 0` modulo `i!` at `S` if and only if `(i!)⁻¹ x` lies in `integralBox m S`,
 the group of the vectors that are integral at every place of `S`. -/
 lemma mem_factorialBox {i : ℕ} {x : m → 𝔸f E} :
     x ∈ factorialBox m S i ↔ (factorialIdele E i)⁻¹.val • x ∈ integralBox m S := .rfl
 
-/-- A vector is `≡ 0` modulo `i!` at `S` if and only if its part at `S` is `i!` times an element of
-`stdLattice E m`, the vectors that are integral at every finite place; `idem S` is the adele that is
-`1` at the places of `S` and `0` elsewhere. -/
-lemma mem_factorialBox_iff_exists {i : ℕ} {x : m → 𝔸f E} :
-    x ∈ factorialBox m S i ↔ ∃ y ∈ stdLattice E m, idem S • x = (i.factorial : 𝔸f E) • y := by
-  let t : (𝔸f E)ˣ := factorialIdele E i
-  have h_def : x ∈ factorialBox m S i ↔ idem S • t⁻¹.val • x ∈ stdLattice E m := mem_factorialBox
-  rw [h_def, ← val_factorialIdele, smul_comm]
-  refine ⟨fun h_mem ↦ ⟨t⁻¹.val • idem S • x, h_mem, by simp [smul_smul, t]⟩, ?_⟩
-  rintro ⟨y, hy, h_eq⟩
-  rwa [h_eq, smul_smul, t.inv_mul, one_smul]
-
+/-- The set `factorialBox m S i` is open in `m → 𝔸f E`. -/
 lemma isOpen_factorialBox [Fintype m] (i : ℕ) : IsOpen (factorialBox m S i : Set (m → 𝔸f E)) :=
   (isOpen_integralBox (S := S)).preimage (continuous_const_smul (factorialIdele E i)⁻¹.val)
 
@@ -491,70 +461,29 @@ lemma isLocallyConstant_cosetIndicator_factorialIdele [Fintype m] (i : ℕ) :
     rw [← sub_add_sub_cancel y q' q, add_mem_cancel_right hq']
   simp only [cosetIndicator_factorialIdele, h_iff]
 
-/-- For `i ≤ j`, a vector that is `≡ 0` modulo `j!` at the places of `S` is `≡ 0` modulo `i!`. -/
-lemma antitone_factorialBox : Antitone (factorialBox m S) := by
-  intro i j hij x hx
-  obtain ⟨y, hy, h_eq⟩ := mem_factorialBox_iff_exists.1 hx
-  obtain ⟨c, hc⟩ : i.factorial ∣ j.factorial := Nat.factorial_dvd_factorial hij
-  refine mem_factorialBox_iff_exists.2 ⟨c • y, nsmul_mem hy c, ?_⟩
-  rw [h_eq, hc, Nat.cast_mul, mul_smul, Nat.cast_smul_eq_nsmul _ c]
-
 end SmallCosets
 
 namespace IsSchwartzBruhat
 
-variable {E m : Type} [Field E] [CMType E] [Fintype m] [DecidableEq m]
-  {S : Set (FinPlace E)} (Ψ : (m → 𝔸f E) → ℂ) [hΨ : IsSchwartzBruhat S Ψ]
+variable {E m : Type} [Field E] [CMType E]
 
 /-- Let `Ψ` be a Schwartz–Bruhat function of the components at `S`. For large `i` it is constant on
 the class `x + factorialBox m S i` of `x` modulo `i!` at the places of `S`. -/
-lemma eventually_const (x : m → 𝔸f E) :
-    ∀ᶠ i : ℕ in atTop, ∀ y : m → 𝔸f E, y - x ∈ factorialBox m S i → Ψ y = Ψ x := by
-  -- A multiple `N Ô^m` of the standard lattice lies in the neighbourhood of `0` on which
-  -- `Ψ(· + idem S • x)` is constant, and `N ∣ i!` for `i ≥ N`.
-  have h_nhds : {u : m → 𝔸f E | Ψ (u + idem S • x) = Ψ (0 + idem S • x)} ∈ nhds 0 :=
-    (hΨ.comp_add (idem S • x)).locally_constant.eventually_eq 0
-  obtain ⟨N, hN, h_small⟩ : ∃ N : ℕ, N ≠ 0 ∧ ∀ u ∈ (stdLattice E m : Set (m → 𝔸f E)),
-      Ψ ((N : 𝔸f E) • u + idem S • x) = Ψ (0 + idem S • x) :=
-    exists_natCast_smul_mem_of_isCompact E stdLattice.isCompact_stdLattice h_nhds
-  filter_upwards [eventually_ge_atTop N] with i hi y hy
-  obtain ⟨u, hu, h_eq⟩ : ∃ u ∈ stdLattice E m, idem S • (y - x) = (i.factorial : 𝔸f E) • u :=
-    mem_factorialBox_iff_exists.1 hy
-  obtain ⟨c, hc⟩ : N ∣ i.factorial := Nat.dvd_factorial (Nat.pos_of_ne_zero hN) hi
-  have h_sum : (N : 𝔸f E) • c • u + idem S • x = idem S • y := by
-    rw [← Nat.cast_smul_eq_nsmul (𝔸f E), ← mul_smul, ← Nat.cast_mul, ← hc, ← h_eq, ← smul_add,
-      sub_add_cancel]
-  calc Ψ y = Ψ ((N : 𝔸f E) • c • u + idem S • x) := by rw [h_sum, hΨ.idem_smul]
-    _ = Ψ (0 + idem S • x) := h_small (c • u) (nsmul_mem hu c)
-    _ = Ψ x := by rw [zero_add, hΨ.idem_smul]
+lemma eventually_const {S : Set (FinPlace E)}
+    (Ψ : (m → 𝔸f E) → ℂ) [hΨ : IsSchwartzBruhat S Ψ] (x : m → 𝔸f E) :
+    ∀ᶠ i : ℕ in atTop, ∀ y : m → 𝔸f E, y - x ∈ factorialBox m S i → Ψ y = Ψ x :=
+  eventually_eq_on_factorial_coset (S := S) (Ψ := Ψ) x
+
+variable [Fintype m] {S : Set (FinPlace E)}
+  (Ψ : (m → 𝔸f E) → ℂ) [hΨ : IsSchwartzBruhat S Ψ]
 
 /-- Let `P` be a subspace of functions. If for each point `x` the indicator of the class of `x`
 modulo the idele `i!` at the places of `S` lies in `P` for large `i`, then `P` contains every
 Schwartz–Bruhat function `Ψ` of the components at `S`. -/
 lemma mem_of_eventually_coset (P : Submodule ℂ ((m → 𝔸f E) → ℂ))
     (h_small : ∀ x : m → 𝔸f E, ∀ᶠ i : ℕ in atTop, cosetIndicator S (factorialIdele E i) x ∈ P) :
-    Ψ ∈ P := by
-  have h_level (x : m → 𝔸f E) : ∃ i : ℕ, cosetIndicator S (factorialIdele E i) x ∈ P ∧
-      ∀ y : m → 𝔸f E, y - x ∈ factorialBox m S i → Ψ y = Ψ x :=
-    ((h_small x).and (eventually_const Ψ x)).exists
-  choose i h_mem h_const using h_level
-  -- Finitely many of the classes of `x` modulo `(i x)!` cover the support of `Ψ`.
-  obtain ⟨C, hC, h_supp⟩ :
-      ∃ C : Set (m → 𝔸f E), IsCompact C ∧ ∀ y : m → 𝔸f E, Ψ y ≠ 0 → idem S • y ∈ C :=
-    hΨ.compact_support
-  let U (x : m → 𝔸f E) : Set (m → 𝔸f E) := {y | y - x ∈ factorialBox m S (i x)}
-  obtain ⟨F, hF⟩ : ∃ F : Finset (m → 𝔸f E), C ⊆ ⋃ x ∈ F, U x :=
-    hC.elim_finite_subcover U (fun x ↦ (isOpen_factorialBox (i x)).preimage
-      (continuous_sub_right x))
-      fun y _ ↦ Set.mem_iUnion.2 ⟨y, by simp [U]⟩
-  simp only [cosetIndicator_factorialIdele] at h_mem
-  refine mem_of_nested_cosets antitone_factorialBox i P F (fun x _ ↦ h_mem x) (fun x _ ↦ h_const x)
-    fun y hy ↦ ?_
-  obtain ⟨x, hx, hxy⟩ : ∃ x ∈ F, idem S • y ∈ U x := by simpa using hF (h_supp y hy)
-  -- `y` and `idem S • y` have the same components at `S`.
-  have h_idem : y - idem S • y ∈ factorialBox m S (i x) :=
-    mem_factorialBox_iff_exists.2 ⟨0, zero_mem _, by simp [smul_sub, smul_smul, idem_mul_self]⟩
-  exact ⟨x, hx, by simpa using add_mem h_idem hxy⟩
+    Ψ ∈ P :=
+  mem_of_factorial_cosets_on_support P hΨ.compact_support (eventually_const Ψ) fun x _ ↦ h_small x
 
 end IsSchwartzBruhat
 
@@ -566,6 +495,7 @@ variable {E r n : Type} [Field E] [CMType E]
 def matrixAt (w : FinPlace E) (x : n × r → 𝔸f E) : Matrix n r (LocField w) :=
   (vecToMatrix x).map (evalAt w)
 
+/-- Evaluating `matrixAt w x` at row `a` and column `b` equals `x (a, b) w`. -/
 lemma matrixAt_apply (w : FinPlace E) (x : n × r → 𝔸f E) (a : n) (b : r) :
     matrixAt w x a b = x (a, b) w := rfl
 
@@ -598,6 +528,8 @@ def leftMul : Representation (𝔸f E) (Gf E n) (n × r → 𝔸f E) where
   map_mul' h k := LinearMap.ext fun x ↦ congrArg matrixToVec
     (Matrix.mul_assoc (h : Matrix n n (𝔸f E)) (k : Matrix n n (𝔸f E)) (vecToMatrix x))
 
+/-- `leftMul E r n h x` is `matrixToVec` of the matrix product
+`h * vecToMatrix x`. -/
 lemma leftMul_apply (h : Gf E n) (x : n × r → 𝔸f E) :
     leftMul E r n h x = matrixToVec ((h : Matrix n n (𝔸f E)) * vecToMatrix x) := rfl
 
@@ -605,7 +537,8 @@ lemma leftMul_apply (h : Gf E n) (x : n × r → 𝔸f E) :
 lemma matrixAt_leftMul (w : FinPlace E) (h : Gf E n) (x : n × r → 𝔸f E) :
     matrixAt w (leftMul E r n h x) = (h.atPlace w).val * matrixAt w x := Matrix.map_mul
 
-/-- An element `k` of the maximal level preserves the matrices that are integral at `S`. -/
+/-- For an element `k` of the maximal level and a matrix `x`, `k x` (left multiplication) is
+integral at `S` if and only if `x` is. -/
 lemma leftMul_mem_integralBox_iff {S : Set (FinPlace E)} (k : stdLevel E n) {x : n × r → 𝔸f E} :
     leftMul E r n k x ∈ integralBox (n × r) S ↔ x ∈ integralBox (n × r) S := by
   have h_le (k : stdLevel E n) {x : n × r → 𝔸f E} (hx : x ∈ integralBox (n × r) S) :
@@ -722,22 +655,14 @@ lemma residueBlockDatum_mul (τ : descentResidueLevel O.toLevelPlaces O.incl)
     (X : ∀ j : O.ChosenIndex ⊕ O.TwistIndex, Matrix n r (ResField (O.placeAt j))) :
     (O.residueBlockDatum fun j : O.ChosenIndex ⊕ O.TwistIndex ↦ (τ.val j).val * X j) =
       star (O.residueLevelChar τ) * O.residueBlockDatum X := by
-  classical
-  -- At a chosen place `τ` fixes `(1, 0)ᵀ`. At a place of `Q` the upper block of `τ X` is `s X'`,
-  -- where `s` is the first diagonal block of `τ`.
-  have h_chosen (i : O.ChosenIndex) : (τ.val (.inl i)).val * X (.inl i) = inclMatrix _ O.incl ↔
-      X (.inl i) = inclMatrix _ O.incl := by
-    have h_fix : (τ.val (.inl i)).val * inclMatrix _ O.incl = inclMatrix _ O.incl :=
-      mem_stabilizer_col_iff.1 (τ.prop (.inl i) trivial)
-    conv_lhs => rw [← h_fix]
-    exact Matrix.mul_right_inj_of_invertible _
-  have h_twist (i : O.TwistIndex) : ((τ.val (.inr i)).val * X (.inr i)).submatrix O.incl id =
-      (τ.val (.inr i)).val.submatrix O.incl O.incl * (X (.inr i)).submatrix O.incl id :=
-    submatrix_mul_of_mem_rangeParabolic _ (τ.prop (.inr i) trivial)
-  have h_char : O.residueLevelChar τ = ∏ i : O.TwistIndex, (O.tamePart (O.placeAt (.inr i)))⁻¹
-      ((τ.val (.inr i)).val.submatrix O.incl O.incl).det := rfl
-  simp only [residueBlockDatum, h_chosen, h_twist, h_char, star_prod, MulChar.star_apply', inv_inv,
-    det_mul, map_mul, prod_mul_distrib, mul_ite, mul_zero]
+  have h_char : O.residueLevelChar τ⁻¹ = star (O.residueLevelChar τ) := by
+    rw [map_inv]
+    exact RCLike.inv_eq_conj <|
+      (O.residueLevelChar.isOfFinOrder (isOfFinOrder_of_finite τ)).norm_eq_one
+  -- Take the right action to be trivial and the left level element to be `τ⁻¹`.
+  simpa [h_char, -Sum.elim_inl, -Sum.elim_inr] using
+    O.residueBlockDatum_inv_mul_mul (j := τ⁻¹) (k := 1) (k' := (τ⁻¹).val)
+      (fun _ ↦ by simp [-Sum.elim_inl]) (fun _ ↦ rfl) X
 
 section
 
@@ -826,6 +751,32 @@ lemma translatedBlockFn_leftMul (A : Gf E r) (h : O.levelGroup) (x : n × r → 
   rw [residueDatum_of_eq_map _ Z hZ, residueDatum_of_eq_map _ _ h_mul, funext h_red, h_char]
   exact residueBlockDatum_mul τ₀ _
 
+/-- Let `u j` be integral `n × r` matrices at the places of `O` that reduce to `(1, 0)ᵀ` at the
+chosen places and whose completions `completeColumns O.incl (u j) = (u' 0; u'' 1)` are
+invertible. Then some element of the level group of `O` has these completions as its components
+at the places of `O`. -/
+private lemma exists_mem_levelGroup_atPlace_eq_completeColumns
+    {u : ∀ j : O.ChosenIndex ⊕ O.TwistIndex, Matrix n r (LocInt (O.placeAt j))}
+    (h_chosen : ∀ i : O.ChosenIndex, (u (.inl i)).map (residue _) = inclMatrix _ O.incl)
+    (h_unit : ∀ j : O.ChosenIndex ⊕ O.TwistIndex, IsUnit (completeColumns O.incl (u j)).det) :
+    ∃ h : stdLevel E n, h.val ∈ O.levelGroup ∧ ∀ j : O.ChosenIndex ⊕ O.TwistIndex,
+      h.val.atPlace (O.placeAt j) = GeneralLinearGroup.map (LocInt (O.placeAt j)).subtype
+        (.mk'' (completeColumns O.incl (u j)) (h_unit j)) := by
+  obtain ⟨h, h_at⟩ : ∃ h : stdLevel E n, ∀ j : O.ChosenIndex ⊕ O.TwistIndex,
+      h.val.atPlace (O.placeAt j) = GeneralLinearGroup.map (LocInt (O.placeAt j)).subtype
+        (.mk'' (completeColumns O.incl (u j)) (h_unit j)) :=
+    exists_stdLevel_atPlace_eq _
+  have h_red (j) :
+      (stdLevel.reduceAt (O.placeAt j) h).val =
+        completeColumns O.incl ((u j).map (residue _)) := by
+    rw [reduceAt_eq_of_atPlace (h_at j)]
+    exact map_completeColumns O.incl (residue _) (u j)
+  -- The columns `O.incl` of `(u' 0; u'' 1)` are those of `u`, and its upper right block is `0`.
+  refine ⟨h, mem_levelGroup_of_reduceAt (fun i ↦ ?_) fun i a b hb ↦ ?_, h_at⟩
+  · rw [h_red, h_chosen]
+    exact completeColumns_mul_inclMatrix O.incl _
+  · rw [h_red, completeColumns_apply_of_notMem _ _ a hb]
+
 /-- If the block datum of `O`, translated on the right by `A` (`translatedBlockFn`), is nonzero at
 the finite adelic `n × r` matrix `x`, then at the places of `O` the matrix `x` equals `h ι A⁻¹` for
 some `h` in the level group of `O`. Here `ι` is the inclusion matrix of `O.incl`, and
@@ -857,21 +808,9 @@ lemma exists_leftMul_eq_of_translatedBlockFn_ne_zero {A : Gf E r} {x : n × r �
     obtain i | i := j
     · simp only [h_chosen i, submatrix_inclMatrix, det_one, isUnit_one]
     · exact MulChar.apply_ne_zero_iff.1 (h_twist i (mem_univ i))
-  -- An element `h` with the components `(u' 0; u'' 1)` lies in the level group and carries
-  -- `(1, 0)ᵀ` to `u j` at each place of `O`.
-  obtain ⟨h, h_at⟩ : ∃ h : stdLevel E n, ∀ j : O.ChosenIndex ⊕ O.TwistIndex,
-      h.val.atPlace (O.placeAt j) = GeneralLinearGroup.map (LocInt (O.placeAt j)).subtype
-        (.mk'' (completeColumns O.incl (u j)) (h_unit j)) :=
-    exists_stdLevel_atPlace_eq _
-  have h_red (j) :
-      (stdLevel.reduceAt (O.placeAt j) h).val = completeColumns O.incl ((u j).map (residue _)) := by
-    rw [reduceAt_eq_of_atPlace (h_at j)]
-    exact map_completeColumns O.incl (residue _) (u j)
-  have h_mem : h.val ∈ O.levelGroup := by
-    refine mem_levelGroup_of_reduceAt (fun i ↦ ?_) fun i a b hb ↦ ?_
-    · rw [h_red, h_chosen]
-      exact completeColumns_mul_inclMatrix O.incl _
-    · rw [h_red, completeColumns_apply_of_notMem _ _ a hb]
+  -- Some `h` in the level group has the components `(u' 0; u'' 1)`, so it carries `(1, 0)ᵀ` to
+  -- `u j` at each place of `O`.
+  obtain ⟨h, h_mem, h_at⟩ := exists_mem_levelGroup_atPlace_eq_completeColumns h_chosen h_unit
   refine ⟨⟨h, h_mem⟩, idem_smul_eq_of_matrixAt_eq fun j ↦ ?_⟩
   have h_comp : (h.val.atPlace (O.placeAt j)).val =
       completeColumns O.incl (matrixAt (O.placeAt j) x * (A.atPlace (O.placeAt j)).val) := by
@@ -988,6 +927,47 @@ lemma translatedBlockFn_eq_one_of_hasIntegralBlockRatio {A : Gf E r} {z : n × r
   rw [translatedBlockFn, residueDatum_of_eq_map _ u hu, residueBlockDatum, ite_eq_left h_chosen]
   exact prod_eq_one fun i _ ↦ by rw [h_res_top, det_one, map_one]
 
+/-- The residue-field family equal to `diag (s (.inl i), 1)` at each chosen place and `1` at each
+twist place. -/
+private def chosenFirstBlock
+    (s : ∀ j : O.ChosenIndex ⊕ O.TwistIndex, GL r (ResField (O.placeAt j))) :
+    ∀ j : O.ChosenIndex ⊕ O.TwistIndex, GL n (ResField (O.placeAt j)) :=
+  firstBlockHom O.toLevelPlaces O.incl fun i ↦ s (.inl i)
+
+/-- At a twist place `i`, `(O.chosenFirstBlock s)⁻¹ * τ` agrees with `τ`. -/
+private lemma inv_chosenFirstBlock_mul_inr
+    (τ : ∀ j : O.ChosenIndex ⊕ O.TwistIndex, GL n (ResField (O.placeAt j)))
+    (s : ∀ j : O.ChosenIndex ⊕ O.TwistIndex, GL r (ResField (O.placeAt j)))
+    (i : O.TwistIndex) :
+    ((O.chosenFirstBlock s)⁻¹ * τ) (.inr i) = τ (.inr i) := by
+  rw [Pi.mul_apply, Pi.inv_apply, show O.chosenFirstBlock s (.inr i) = 1 from rfl,
+    inv_one, one_mul]
+
+/-- If a residue-field family `τ` acts on the image of `O.incl` at each chosen place as `s (.inl i)`
+and its transpose acts at each twist place as `(s (.inr i))ᵀ`, then `(O.chosenFirstBlock s)⁻¹ * τ`
+lies in `descentResidueLevel O.toLevelPlaces O.incl`. -/
+private lemma inv_chosenFirstBlock_mul_mem_descentResidueLevel
+    (τ : ∀ j : O.ChosenIndex ⊕ O.TwistIndex, GL n (ResField (O.placeAt j)))
+    (s : ∀ j : O.ChosenIndex ⊕ O.TwistIndex, GL r (ResField (O.placeAt j)))
+    (h_upper : ∀ i : O.ChosenIndex, (τ (.inl i)).val *
+      inclMatrix (ResField (O.placeAt (.inl i))) O.incl =
+        inclMatrix (ResField (O.placeAt (.inl i))) O.incl * (s (.inl i)).val)
+    (h_lower : ∀ i : O.TwistIndex, (τ (.inr i)).valᵀ *
+      inclMatrix (ResField (O.placeAt (.inr i))) O.incl =
+        inclMatrix (ResField (O.placeAt (.inr i))) O.incl * (s (.inr i)).valᵀ) :
+    (O.chosenFirstBlock s)⁻¹ * τ ∈ descentResidueLevel O.toLevelPlaces O.incl := by
+  rintro (i | i) -
+  · -- At a chosen place both `τ` and `O.chosenFirstBlock s` send `(1, 0)ᵀ` to its product with `s`.
+    let e : Matrix n r (ResField (O.placeAt (.inl i))) := inclMatrix _ O.incl
+    have h_eq : (τ (.inl i)).val * e = (O.chosenFirstBlock s (.inl i)).val * e :=
+      (h_upper i).trans (extendGL_mul_inclMatrix O.incl (s (.inl i))).symm
+    have h_fix : (O.chosenFirstBlock s (.inl i))⁻¹.val * (τ (.inl i)).val * e = e := by
+      rw [Matrix.mul_assoc, h_eq, ← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
+    exact mem_stabilizer_col_iff.2 h_fix
+  · rw [O.inv_chosenFirstBlock_mul_inr τ s i]
+    exact (mem_rangeParabolic_iff O.incl).2 fun a b hb ↦
+      apply_eq_zero_of_transpose_mul_inclMatrix (h_lower i) a hb
+
 /-- Let `π` be a representation of `Gf E n`, the unitary group in `n` variables over the finite
 adeles, and `y` a vector on which the group `O.levelGroup` acts by `O.levelChar`. Let `k` be in the
 maximal level `stdLevel E n`, and let its reductions `τ_w` at the places of `O` be block triangular
@@ -1011,22 +991,9 @@ lemma smul_chosenGLRep_eq_apply_of_triangular {V : Type*} [AddCommGroup V] [Modu
   -- places and `1` at `Q`. Then `σ⁻¹ * τ` lies in the level, so for the lift `k₀` of `σ` the
   -- element `k₀⁻¹ * k` acts on `y` by the level character.
   let τ : ∀ j, GL n (ResField (O.placeAt j)) := reduceFamily O.placeAt k
-  let σ : ∀ j, GL n (ResField (O.placeAt j)) :=
-    firstBlockHom O.toLevelPlaces O.incl fun i ↦ s (.inl i)
-  have h_twist (i : O.TwistIndex) : (σ⁻¹ * τ) (.inr i) = τ (.inr i) := by
-    rw [Pi.mul_apply, Pi.inv_apply, show σ (.inr i) = 1 from rfl, inv_one, one_mul]
-  have h_level : σ⁻¹ * τ ∈ descentResidueLevel O.toLevelPlaces O.incl := by
-    rintro (i | i) -
-    · -- At a chosen place both `τ` and `σ` send `(1, 0)ᵀ` to its product with `s`.
-      let e : Matrix n r (ResField (O.placeAt (.inl i))) := inclMatrix _ O.incl
-      have h_eq : (τ (.inl i)).val * e = (σ (.inl i)).val * e :=
-        (h_upper i).trans (extendGL_mul_inclMatrix O.incl (s (.inl i))).symm
-      have h_fix : (σ (.inl i))⁻¹.val * (τ (.inl i)).val * e = e := by
-        rw [Matrix.mul_assoc, h_eq, ← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
-      exact mem_stabilizer_col_iff.2 h_fix
-    · rw [h_twist]
-      exact (mem_rangeParabolic_iff O.incl).2 fun a b hb ↦
-        apply_eq_zero_of_transpose_mul_inclMatrix (h_lower i) a hb
+  let σ : ∀ j, GL n (ResField (O.placeAt j)) := O.chosenFirstBlock s
+  have h_level : σ⁻¹ * τ ∈ descentResidueLevel O.toLevelPlaces O.incl :=
+    O.inv_chosenFirstBlock_mul_mem_descentResidueLevel τ s h_upper h_lower
   let k₀ : stdLevel E n := liftResidue σ
   let c : ℂ := ∏ i : O.TwistIndex, (O.tamePart (O.placeAt (.inr i)))⁻¹ (s (.inr i)).val.det
   have h_char : O.residueLevelChar ⟨σ⁻¹ * τ, h_level⟩ = c := by
@@ -1035,7 +1002,7 @@ lemma smul_chosenGLRep_eq_apply_of_triangular {V : Type*} [AddCommGroup V] [Modu
       submatrix_eq_of_transpose_mul_inclMatrix (h_lower i)
     change (O.tamePart (O.placeAt (.inr i)))⁻¹
       (((σ⁻¹ * τ) (.inr i)).val.submatrix O.incl O.incl).det = _
-    rw [h_twist, h_first]
+    rw [O.inv_chosenFirstBlock_mul_inr τ s i, h_first]
   have h_act : π (k₀⁻¹ * k).val y = O.residueLevelChar ⟨σ⁻¹ * τ, h_level⟩ • y.val :=
     levelSpace_levelOf_apply y.prop _ _ (by simp [k₀, τ, reduceFamily_liftResidue])
   -- The factors at the chosen places cancel the scalar `d` in the definition of `chosenGLRep`.
@@ -1088,11 +1055,6 @@ def BlockDescentVanishes (y : O.FormV) : Prop :=
     (integrated (O.W.hom (stdSpace E n)) (polyVector (realSigns E (homSigns O.signs 1)) P)
       O.blockDatum.val) (star (algFormCoeff 1 u y.val)) = 0
 
-omit [WeilData E] [DecidableEq n] in
-/-- No place of the descent pair `O` is the conjugate of itself or of another place of `O`. -/
-lemma isConjDisjoint_places : O.places.IsConjDisjoint := by
-  grind [O.apart.star_ne]
-
 /-- Let `O` be a descent pair with spaces `W` and `V`, and `O.FormV` the forms on `V` of weight
 `(O.columnCount, O.detExp)` and of the level of `O`. For a linear functional `u` on the values of
 these forms, a polynomial `P` and an adelic point `g` of `U(W)`, let
@@ -1121,9 +1083,8 @@ lemma descentPairing_translate (u : (WeylIndex n O.columnCount → ℂ) →ₗ[�
   have h_datum : K.ω ((1, k.val), 1) (integrated _ v (schrodingerOp _ O.places Ψ vac)) =
       integrated _ v (schrodingerOp _ O.places (fun x ↦ Ψ (leftMul E r n k.val⁻¹ x)) vac) := by
     change pairWeil O.W (stdSpace E n) O.charW 1 ((1, 1), 1, k.val) _ = _
-    rw [pairWeil_integrated_fin, pairWeil_schrodingerOp_of_mem isConjDisjoint_places (one_mem _)
-      k.prop,
-      h_vac]
+    rw [pairWeil_integrated_fin, pairWeil_schrodingerOp_of_mem O.isConjDisjoint_places
+      (one_mem _) k.prop, h_vac]
     simp [leftMul_apply]
   rw [descentPairing_apply, descentPairing_apply, h_form, ← h_datum,
     ← K.lift_equivariant (isAutomorphic_star_algFormCoeff u y), mul_one]
@@ -1167,7 +1128,7 @@ lemma exists_pairWeil_blockDatum_eq_smul {A : Gf E r} (hA : A ∈ supportedOn r 
   -- The multiple is a character value at `det A` times a power of the idele norm of `det A`.
   refine ⟨(((1 : AutChar E).spaceChar (Fintype.card n)).val (detOn O.places A.val) : ℂ)⁻¹ *
     √(ideleAbs (detOn O.places A.val)) ^ Fintype.card n, by simp, ?_⟩
-  rw [blockDatum_val, pairWeil_schrodingerOp_of_mem_supportedOn isConjDisjoint_places hA
+  rw [blockDatum_val, pairWeil_schrodingerOp_of_mem_supportedOn O.isConjDisjoint_places hA
     (one_mem _)]
   unfold translatedBlockFn
   simp
@@ -1471,7 +1432,7 @@ theorem descentsVanish_of_hyperplaneSumsAnnihilate {y : O.FormV}
     DescentsVanish O.W (stdSpace E n) O.charW O.places.conjClosureᶜ
       (star (algFormCoeff 1 u y.val)) := by
   -- It suffices to treat the data `v_P ⊗ Ψ ⊗ vac`, and then the small classes around each `z`.
-  refine .of_schrodingerOp isConjDisjoint_places (isAutomorphic_star_algFormCoeff u y)
+  refine .of_schrodingerOp O.isConjDisjoint_places (isAutomorphic_star_algFormCoeff u y)
     fun P Ψ hΨ ↦ funext fun g ↦ ?_
   suffices h_small : ∀ z : n × r → 𝔸f E, ∀ᶠ i : ℕ in atTop,
       descentPairing u P g (cosetIndicator O.places (factorialIdele E i) z) y = 0 by

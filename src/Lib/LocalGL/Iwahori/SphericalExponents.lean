@@ -1,6 +1,12 @@
 module
 
-public import Lib.LocalGL.Iwahori.HeckeDegrees
+public import Lib.Adelic.Adeles.Basic
+public import Lib.LocalGL.Iwahori.ParahoricStructure
+import Lib.General.LinearAlgebra.HermiteForm
+import Lib.LocalGL.Iwahori.HeckeDegrees
+import Lib.LocalGL.Iwahori.QuadraticRelation
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
+import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
 
 /-!
 # Exponents that survive on spherical vectors, and a Hecke operator on parahoric eigenvectors
@@ -74,34 +80,30 @@ units. -/
 lemma exists_v_entry_eq_one_of_mem_intGL {k : GL (Fin N) F} (hk : k ∈ intGL (Fin N) 𝒪[F])
     (m : Fin N) :
     ∃ r : Fin N, v (k⁻¹ m r) = 1 ∧ v (k r m) = 1 := by
-  -- The diagonal entry `∑ r, k⁻¹ m r * k r m` of `k⁻¹ * k` is 1, so not all of its terms, products
-  -- of two integral elements, lie in the maximal ideal; one outside it has unit factors.
-  by_contra h
-  have h_term_lt (r : Fin N) : v (k⁻¹ m r * k r m) < 1 := by
-    grind [mem_intGL, mul_lt_of_lt_of_le_one, v.mem_integer_iff]
-  have h_lt : v (∑ r, k⁻¹ m r * k r m) < 1 := v.map_sum_lt' one_pos fun r _ ↦ h_term_lt r
-  have h_sum : ∑ r, k⁻¹ m r * k r m = 1 := by rw [← Matrix.mul_apply, k.inv_mul, Matrix.one_apply_eq]
-  rw [h_sum, map_one] at h_lt
-  exact lt_irrefl 1 h_lt
+  obtain ⟨k₀, rfl⟩ := hk
+  obtain ⟨r, hr₁, hr₂⟩ := Matrix.GeneralLinearGroup.exists_isUnit_inv_apply_and_apply k₀ m
+  exact ⟨r, by rw [← map_inv]; exact (Valuation.integer.integers v).valuation_unit hr₁.unit,
+    (Valuation.integer.integers v).valuation_unit hr₂.unit⟩
 
 open scoped Classical in
-/-- Let `q` be the order of `𝓀[F]`, let indices run over `0, …, N−1`, and let `j(c)` be the last
-non-zero coordinate of `c`. The sum of `a (j(c))` over the `c ∈ 𝓀[F]^N` that are non-zero on `I`
+/-- Let `κ` be a finite type with a distinguished zero and cardinality `q`. Let `j(c)` be the last
+nonzero coordinate of a vector `c : Fin N → κ`. The sum of `a (j(c))` over vectors nonzero on `I`
 with `j(c) ≥ m` equals `∑ q^{j+1} (1 − 1/q)^{|I ∪ {j}|} a j` over the `j ≥ m` that bound `I` from
 above. -/
-lemma sum_by_last_nonzero_coord [CompactSpace 𝒪[F]] (a : Fin N → ℂ) (I : Finset (Fin N)) :
-    letI q : ℂ := Nat.card 𝓀[F]
-    ∑ c : Fin N → 𝓀[F] with ∀ s ∈ I, c s ≠ 0, ∑ j ≥ m with c j ≠ 0 ∧ ∀ r > j, c r = 0, a j =
+lemma sum_by_last_nonzero_coord {κ K : Type*} [Fintype κ] [Zero κ] [Field K] [CharZero K]
+    (a : Fin N → K) (I : Finset (Fin N)) :
+    letI q : K := Nat.card κ
+    ∑ c : Fin N → κ with ∀ s ∈ I, c s ≠ 0, ∑ j ≥ m with c j ≠ 0 ∧ ∀ r > j, c r = 0, a j =
       ∑ j : Fin N with m ≤ j ∧ I ⊆ Iic j,
         q ^ N * ((1 - q⁻¹) ^ #(insert j I) / q ^ #(Ioi j)) * a j := by
   -- Sum first over `j`. The vectors `c` with last non-zero coordinate `j` and non-zero on `I` form
   -- the box `∏ r, allowed j r` if `j` bounds `I`, and there are none otherwise.
-  set q : ℂ := ↑(Nat.card 𝓀[F])
-  let allowed (j r : Fin N) : Finset 𝓀[F] := {a | (r ∈ insert j I → a ≠ 0) ∧ (r ∈ Ioi j → a = 0)}
+  set q : K := ↑(Nat.card κ)
+  let allowed (j r : Fin N) : Finset κ := {a | (r ∈ insert j I → a ≠ 0) ∧ (r ∈ Ioi j → a = 0)}
   refine (sum_comm' (s' := fun j ↦ Fintype.piFinset (allowed j)) (by grind)).trans
     (sum_congr rfl fun j hj ↦ ?_)
   -- a coordinate has `q - 1` values on `insert j I`, one value after `j`, and `q` values elsewhere
-  have card_allowed (r : Fin N) : (#(allowed j r) : ℂ) =
+  have card_allowed (r : Fin N) : (#(allowed j r) : K) =
       q * ((if r ∈ insert j I then 1 - q⁻¹ else 1) / if r ∈ Ioi j then q else 1) := by
     split_ifs with h_insert h_Ioi h_Ioi
     · grind
@@ -132,15 +134,15 @@ private def residueCol (m : Fin N) (p : blockParahoric (F := F) (N := N) (min m)
 `m` of the reduction of `k * p`. -/
 private lemma reduceParahoric_mulVec_residueCol (k p : blockParahoric (F := F) (N := N) (min m)) :
     reduceParahoric m k *ᵥ residueCol m p = residueCol m (k * p) := by
-  ext i
-  simp [residueCol, map_mul, mulVec, dotProduct, Matrix.mul_apply]
+  simp only [residueCol, map_mul, Units.val_mul, col_mul_eq_mulVec_col]
 
 /-- Let `x` be fixed by the `p ∈ blockParahoric (min m)` with column `m` in `𝔭` off the diagonal.
 Then `ρ u x` depends only on column `m` of `u` modulo `𝔭`. -/
-private lemma apply_eq_of_residueCol_eq
-    (hx : ∀ p ∈ blockParahoric (min m), (∀ r ≠ m, v (p r m) < 1) → ρ p x = x)
-    {u t : blockParahoric (F := F) (N := N) (min m)} (h_eq : residueCol m u = residueCol m t) :
-    ρ u x = ρ t x := by
+private lemma factorsThrough_residueCol
+    (hx : ∀ p ∈ blockParahoric (min m), (∀ r ≠ m, v (p r m) < 1) → ρ p x = x) :
+    Function.FactorsThrough (fun p : blockParahoric (F := F) (N := N) (min m) ↦ ρ p x)
+      (residueCol m) := by
+  intro u t h_eq
   -- `t⁻¹ * u` has column `m` congruent to that of `1`, so it fixes `x`.
   have h_col_eq : residueCol m (t⁻¹ * u) = residueCol m 1 := by
     rw [← reduceParahoric_mulVec_residueCol, h_eq, reduceParahoric_mulVec_residueCol,
@@ -160,7 +162,7 @@ private lemma colVector_residueCol
     (hx : ∀ p ∈ blockParahoric (min m), (∀ r ≠ m, v (p r m) < 1) → ρ p x = x)
     (p : blockParahoric (F := F) (N := N) (min m)) :
     colVector m x (residueCol m p) = ρ p x :=
-  Function.FactorsThrough.extend_apply (fun _ _ h_eq ↦ apply_eq_of_residueCol_eq hx h_eq) _ p
+  (factorsThrough_residueCol hx).extend_apply 0 p
 
 private lemma colVector_eq_zero_of_not_exists {c : Fin N → 𝓀[F]}
     (hc : ¬∃ p : blockParahoric (F := F) (N := N) (min m), residueCol m p = c) :
@@ -195,7 +197,6 @@ private lemma map_colVector_eq_sum
     (hφ : ∀ k ∈ blockParahoric (min N), ∀ z : ρ, φ (ρ k z) = φ z) (c : Fin N → 𝓀[F]) :
     φ (colVector m x c) =
       ∑ j ≥ m with c j ≠ 0 ∧ ∀ r > j, c r = 0, φ (ρ (permGL (swap m j)) x) := by
-  classical
   by_cases! h_vanish : ∀ r ≥ m, c r = 0
   · -- Column `m` of `p ∈ blockParahoric (min m)` has a unit entry in a row `r ≥ m`: take `r`
     -- with `p⁻¹ m r` and `p r m` units; `r < m` is excluded as `p⁻¹ ∈ blockParahoric (min m)`.
@@ -287,7 +288,6 @@ lemma exists_compactMean_and_swap_eq_sum [IsSmoothRep ρ.ρ]
     simpa only [Y, map_sum, map_colVector_eq_sum hx hφ] using sum_by_last_nonzero_coord _ I
   refine ⟨Y ∅, Y {m}, mem_levelSpace.mpr fun k ↦ ?_, ?_, fun i hi ↦ ?_⟩
   · -- the group of level `update (min m) m N` lies in `P` and fixes `Y {m}`
-    have hk := k.property
     have hk_mem : k.val ∈ blockParahoric (min m) := by grind
     have h_row (r : Fin N) (hr : r ≠ m) : reduceParahoric m ⟨k.val, hk_mem⟩ m r = 0 := by
       have h_val : v (k.val m r) < 1 := by grind
@@ -388,58 +388,25 @@ lemma parahoricEigenspace_mem_invtSubmodule {ϖ : (LocField w)ˣ} (hϖ : v ϖ.va
     let t : GL (Fin N) (LocField w) := diagGL (mulSingle 0 ϖ)
     parahoricEigenspace ρ (min 1) (χ ∘ fun k : GL (Fin N) (LocField w) ↦ k 0 0) ∈
       (heckeCoset ρ.ρ proIwahori t).invtSubmodule := by
-  -- Up to a scalar, `heckeCoset ρ.ρ proIwahori t y` is the mean of `ρ t y` over `proIwahori`. This
-  -- is also the mean over the stabiliser `S` of `y` in the parahoric subgroup
-  -- `blockParahoric (min 1)`, and we compute the action of the parahoric subgroup on that mean.
   intro t y ⟨hy_fixed, (hy : ∀ k ∈ blockParahoric (min 1), ρ k y = χ (k 0 0) • y)⟩
-  have h_fix : ∀ u ∈ proIwahori, ρ u y = y := fun u hu ↦ by simpa using hy_fixed ⟨u, hu⟩
-  set P : Subgroup (GL (Fin N) (LocField w)) := blockParahoric (min 1)
-  have h_le : proIwahori ≤ P := proIwahori_le_blockParahoric (by omega)
-  let Stab : Subgroup (GL (Fin N) (LocField w)) := (MulAction.stabilizer _ y).comap ρ.ρ.toHomUnits
-  let S : Subgroup (GL (Fin N) (LocField w)) := P ⊓ Stab
-  -- the stabiliser of `y` is open, so closed, and the parahoric subgroup is compact
-  have hS_compact : CompactSpace S :=
-    isCompact_iff_compactSpace.mp <| isCompact_residuePreimage.inter_right <|
-      isClosed_of_isOpen Stab (isOpen_of_mem_nhds Stab (IsSmoothRep.eventually_fixed y))
-  -- the parahoric subgroup acts on `y` by scalars, so it conjugates `proIwahori` into `S`
-  have h_conj (k g : GL (Fin N) (LocField w)) (hk : k ∈ P) (hg : g ∈ proIwahori) :
-      k⁻¹ * g * k ∈ S := by
-    have h_eq : ρ g (ρ k y) = ρ k y := by simp [hy k hk, h_fix g hg]
-    have h_stab : ρ (k⁻¹ * g * k) y = y := by simp [h_eq]
-    exact ⟨P.mul_mem (P.mul_mem (P.inv_mem hk) (h_le hg)) hk, h_stab⟩
-  -- if the first row of `m` is cleared, then `t⁻¹ * m * t` is again parahoric, with the same
-  -- first entry; so both act on `y` by the same scalar
-  have h_comm (m : GL (Fin N) (LocField w)) (hm : m ∈ P) (h_row : ∀ j ≠ 0, m 0 j = 0) :
-      ρ m (ρ t y) = ρ t (ρ m y) := by
-    have h_conj_mem : t⁻¹ * m * t ∈ P := conj_diagGL_mulSingle_zero_mem_blockParahoric hϖ hm h_row
-    have h_entry : (t⁻¹ * m * t) 0 0 = m 0 0 := by simp [t, ← map_inv, mul_comm]
-    calc ρ m (ρ t y) = ρ t (ρ (t⁻¹ * m * t) y) := by simp
-      _ = ρ t (ρ m y) := by rw [hy _ h_conj_mem, hy _ hm, h_entry]
-  have h_apply_mean (k : GL (Fin N) (LocField w)) (hk : k ∈ P) :
-      ρ k (compactMean ρ.ρ S (ρ t y)) = compactMean ρ.ρ proIwahori (ρ t (ρ k y)) :=
-    calc _ = compactMean ρ.ρ proIwahori (ρ k (compactMean ρ.ρ S (ρ t y))) := by
-          -- the vector is fixed by `proIwahori`, since `k⁻¹ * g * k ∈ S` for `g ∈ proIwahori`
-          refine (compactMean_eq_self _ fun g ↦ ?_).symm
-          simpa [Representation.inv_apply_eq_iff] using
-            apply_compactMean (ρ := ρ.ρ) (h_conj k g hk g.prop) (ρ t y)
-      _ = compactMean ρ.ρ proIwahori (ρ t (ρ k y)) := by
-          -- for `g ∈ S`, clear the first row of `k * g` by a `u ∈ proIwahori` and move it past `t`
-          refine map_compactMean_of_const (compactMean ρ.ρ proIwahori ∘ₗ ρ.ρ k)
-            fun g ⟨hg, (hgy : ρ g y = y)⟩ ↦ ?_
-          obtain ⟨u, hu, h_row⟩ := exists_clear_first_row (mul_mem hk hg)
-          have h_move : ρ (u * (k * g)) (ρ t y) = ρ t (ρ (u * (k * g)) y) :=
-            h_comm _ (mul_mem (h_le hu) (mul_mem hk hg)) h_row
-          simpa [hu, hgy, hy k hk, h_fix u hu] using congrArg (compactMean ρ.ρ proIwahori) h_move
-  have h_avg : compactMean ρ.ρ S (ρ t y) = compactMean ρ.ρ proIwahori (ρ t y) := by
-    simpa using h_apply_mean 1 (one_mem _)
-  -- so a parahoric `k` multiplies the mean over `proIwahori` by `χ (k 0 0)`
-  have h_eigen (k : GL (Fin N) (LocField w)) (hk : k ∈ P) :
-      ρ k (compactMean ρ.ρ proIwahori (ρ t y)) =
-        χ (k 0 0) • compactMean ρ.ρ proIwahori (ρ t y) := by
-    simpa [h_avg, hy k hk] using h_apply_mean k hk
+  have hI₁ : TauCeti.HasUnitProOrder ℂ (proIwahori (F := LocField w) (n := Fin N)) :=
+    TauCeti.hasUnitProOrder_of_algebra ℂ
+  have havg : compactMean ρ.ρ proIwahori (ρ t y) = ρ.ρ.uOperator proIwahori hI₁ t y := by
+    rw [compactMean_eq_smoothAverage, Representation.uOperator_apply]
+  have hclear (m : GL (Fin N) (LocField w)) (hm : m ∈ blockParahoric (min 1)) :
+      ∃ u ∈ proIwahori, t⁻¹ * (u * m) * t ∈ blockParahoric (min 1) ∧
+        χ ((t⁻¹ * (u * m) * t :) 0 0) = χ ((u * m :) 0 0) := by
+    obtain ⟨u, hu, h_row⟩ := exists_clear_first_row hm
+    exact ⟨u, hu, conj_diagGL_mulSingle_zero_mem_blockParahoric hϖ
+      (mul_mem (proIwahori_le_blockParahoric (by omega) hu) hm) h_row,
+      by simp [t, ← map_inv, mul_comm]⟩
   -- `proIwahori` fixes the mean, and the Hecke operator is `w.q ^ (N - 1)` times it
   rw [Submodule.mem_comap, (heckeCoset_mulSingle_zero_eq (ρ := ρ.ρ) hϖ hy_fixed).right]
-  exact Submodule.smul_mem _ _ ⟨compactMean_mem_levelSpace _, h_eigen⟩
+  exact Submodule.smul_mem _ _ ⟨compactMean_mem_levelSpace _, fun k hk ↦ by
+    simpa [havg, t] using
+      Representation.apply_uOperator_of_forall_exists_conj_mem ρ.ρ proIwahori hI₁
+      (proIwahori_le_blockParahoric (by omega)) (TauCeti.hasUnitProOrder_of_algebra ℂ)
+      (fun g ↦ by simpa using hy_fixed g) hy hclear hk⟩
 
 end New.Patching
 
@@ -456,12 +423,13 @@ section SphericalExponent
 
 open WithZero Valued Finset Equiv Pi Function
 
+variable {F : Type*} [Field F] [Valued F ℤᵐ⁰] {N : ℕ} {ϖ : Fˣ}
+
 /-- Let `p` lie in the parahoric subgroup `blockParahoric (min m)`, with column `m` in `𝔭` off the
 diagonal, and let `b = diag (1, …, ϖ⁻¹, …, 1)` with `ϖ⁻¹` at `m`, for a uniformiser `ϖ`. Then
 `b⁻¹ p b` lies in the parahoric subgroup `blockParahoric (update (min m) m N)`, whose row `m` lies
 in `𝔭` off the diagonal. -/
-lemma New.conj_diagGL_mulSingle_mem_blockParahoric {F : Type*} [Field F] [Valued F ℤᵐ⁰]
-    {N : ℕ} {m : Fin N} {ϖ : Fˣ} (hϖ : v ϖ.val = exp (-1))
+lemma New.conj_diagGL_mulSingle_mem_blockParahoric {m : Fin N} (hϖ : v ϖ.val = exp (-1))
     {p : GL (Fin N) F} (hp : p ∈ blockParahoric (min (m : ℕ)))
     (hp_col : ∀ r ≠ m, v (p r m) < 1) :
     (diagGL (mulSingle m ϖ⁻¹))⁻¹ * p * diagGL (mulSingle m ϖ⁻¹) ∈
@@ -480,13 +448,14 @@ lemma New.conj_diagGL_mulSingle_mem_blockParahoric {F : Type*} [Field F] [Valued
     lia
   simpa using (conj_monomial_mem_blockParahoric d 1 ⊤ ⟨hp_level, fun _ ↦ trivial⟩ h_log_le).left
 
+variable [CompactSpace 𝒪[F]] {ρ : Rep ℂ (GL (Fin N) F)} [New.IsSmoothRep ρ.ρ]
+  {θ : Fin N → Fˣ →* ℂˣ} {l : ρ →ₗ[ℂ] ℂ}
+
 /-- For an exponent `l` of character `torusChar θ`, a vector `z` fixed by the parahoric subgroup
 `blockParahoric (update (min m) m N)` and `b = diag (1, …, ϖ⁻¹, …, 1)` with `ϖ⁻¹` at `m`, one has
 `l ((m i) b z) = θ_i(ϖ)⁻¹ q ^ (N - 1 - i) l ((m i) z)`. Here `(m i)` is the permutation matrix
 `permGL (Equiv.swap m i)` and `q` is the order of the residue field. -/
-lemma New.IsExponent.apply_swap_diagGL_mulSingle {F : Type*} [Field F] [Valued F ℤᵐ⁰]
-    [CompactSpace 𝒪[F]] {N : ℕ} {ρ : Rep ℂ (GL (Fin N) F)} [IsSmoothRep ρ.ρ] {ϖ : Fˣ}
-    {θ : Fin N → Fˣ →* ℂˣ} {l : ρ →ₗ[ℂ] ℂ} (hl : IsExponent ρ (torusChar θ) l)
+lemma New.IsExponent.apply_swap_diagGL_mulSingle (hl : IsExponent ρ (torusChar θ) l)
     (hϖ : v ϖ.val = exp (-1)) {m : Fin N} {z : ρ}
     (hz : z ∈ levelSpace ρ.ρ (blockParahoric (update (min (m : ℕ)) m N))) (i : Fin N) :
     l (ρ (permGL (Equiv.swap m i)) (ρ (diagGL (mulSingle m ϖ⁻¹)) z)) =
@@ -506,14 +475,73 @@ lemma New.IsExponent.apply_swap_diagGL_mulSingle {F : Type*} [Field F] [Valued F
   rw [← mul_apply_eq_comp, ← map_mul, h_prod, ← h_char]
   exact hl.apply_monomial_translate hϖ hz And.left σ h_val_le
 
+/-- Single descent step for `New.IsExponent.eq_zero_of_apply_permGL_swap_eq_zero`: if `l x ≠ 0`
+while `l ((m i) x) = 0` for all `i > j` with `m ≤ j`, and the descent property holds at level `j`
+(`ih`), then `θ_j(ϖ) = q · θ_m(ϖ)` where `q = Nat.card 𝓀[F]`. -/
+private lemma New.IsExponent.char_eq_card_mul_of_apply_permGL_swap_eq_zero
+    (hl : IsExponent ρ (torusChar θ) l) (hϖ : v ϖ.val = exp (-1))
+    (h_invariant : ∀ k ∈ blockParahoric (min N), ∀ z : ρ, l (ρ k z) = l z) {m j : Fin N}
+    (h_mean_eq_zero : ∀ y : ρ, l (compactMean ρ.ρ (blockParahoric (min m)) y) = 0)
+    (hmj : m ≤ j) {x : ρ}
+    (hx : ∀ p ∈ blockParahoric (min m), (∀ r ≠ m, v (p r m) < 1) → ρ p x = x)
+    (h_swap : ∀ i : Fin N, j.succ ≤ i.castSucc → l (ρ (permGL (Equiv.swap m i)) x) = 0)
+    (ih : ∀ y : ρ, (∀ p ∈ blockParahoric (min m), (∀ r ≠ m, v (p r m) < 1) → ρ p y = y) →
+      (∀ i : Fin N, j.castSucc ≤ i.castSucc → l (ρ (permGL (Equiv.swap m i)) y) = 0) → l y = 0)
+    (h_ne : l x ≠ 0) (hq_lt : 1 < Nat.card 𝓀[F]) :
+    (θ j ϖ).val = (Nat.card 𝓀[F] : ℂ) * (θ m ϖ).val := by
+  -- Put `a i = (q - 1) q ^ i l_i x`. There are an average over `P` on which `l` is
+  -- `∑_{i ≥ m} a i`, and a vector `z` fixed by the `p ∈ P` with row `m` in `𝔭` off the diagonal,
+  -- with `l_i z = a i + (1 - 1 / q) ∑_{i' > i} a i'` for `i ≥ m`.
+  set q : ℂ := ↑(Nat.card 𝓀[F]) with hq
+  let a (i : Fin N) : ℂ := q ^ N * ((1 - q⁻¹) / q ^ i.rev.val) * l (ρ (permGL (Equiv.swap m i)) x)
+  obtain ⟨y, z, hz, hy_sum, hz_sum⟩ :
+      ∃ y : ρ, ∃ z ∈ levelSpace ρ.ρ (blockParahoric (update (min m) m N)),
+        l (compactMean ρ.ρ (blockParahoric (min m)) y) = ∑ i ≥ m, a i ∧
+        ∀ i ≥ m, l (ρ (permGL (Equiv.swap m i)) z) = (1 - q⁻¹) * ∑ i' > i, a i' + a i :=
+    exists_compactMean_and_swap_eq_sum hx h_invariant
+  have hq_zero : q ≠ 0 := Nat.cast_ne_zero.mpr hq_lt.ne_bot
+  have hq_one : q - 1 ≠ 0 := by simpa [hq, sub_eq_zero] using hq_lt.ne'
+  let b : GL (Fin N) F := diagGL (mulSingle m ϖ⁻¹)
+  have h_shift (i : Fin N) : l (ρ (permGL (Equiv.swap m i)) (ρ b z)) =
+      (θ i ϖ).val⁻¹ * q ^ i.rev.val * l (ρ (permGL (Equiv.swap m i)) z) :=
+    hl.apply_swap_diagGL_mulSingle hϖ hz i
+  let x' : ρ := (θ j ϖ).val • ρ b z - q ^ N • (1 - q⁻¹) • x
+  -- Conjugation by `b⁻¹` carries the group fixing `x` into the group fixing `z`.
+  have hx' (p : GL (Fin N) F) (hp : p ∈ blockParahoric (min m))
+      (hp_col : ∀ r ≠ m, v (p r m) < 1) : ρ p x' = x' := by
+    simpa [x', b, hx p hp hp_col, Representation.inv_apply_eq_iff] using
+      hz ⟨b⁻¹ * p * b, New.conj_diagGL_mulSingle_mem_blockParahoric hϖ hp hp_col⟩
+  -- For `i ≥ j` the terms beyond `i` vanish; the two parts of `l_i x'` cancel if `i = j` and are
+  -- both zero if `i > j`.
+  have h_swap' (i : Fin N) (hi : j.castSucc ≤ i.castSucc) :
+      l (ρ (permGL (Equiv.swap m i)) x') = 0 := by
+    have h_beyond : ∑ i' > i, a i' = 0 :=
+      sum_eq_zero fun i' hi' ↦ by simp [a, h_swap i' (by grind)]
+    have hz_i : l (ρ (permGL (Equiv.swap m i)) z) = a i := by
+      rw [hz_sum i (hmj.trans hi), h_beyond, mul_zero, zero_add]
+    obtain rfl | h_lt : j = i ∨ j < i := j.eq_or_lt_of_le hi
+    · simp [x', h_shift, hz_i, a, field]
+    · simp [x', h_shift, hz_i, a, h_swap i h_lt]
+  have hx'_zero :
+      (θ j ϖ).val * l (ρ (permGL (Equiv.swap m m)) (ρ b z)) = q ^ N * ((1 - q⁻¹) * l x) := by
+    simpa [x', sub_eq_zero, ← Perm.one_def] using ih x' hx' h_swap'
+  -- By `h_mean_eq_zero` the terms beyond `m` add up to `-a m`, so `l z = a m / q`.
+  have hz_m : l (ρ (permGL (Equiv.swap m m)) z) = a m / q := by
+    rw [h_mean_eq_zero y, ← sum_Ioi_add_eq_sum_Ici, eq_comm, add_eq_zero_iff_eq_neg] at hy_sum
+    rw [hz_sum m le_rfl, hy_sum]
+    ring
+  -- Both sides of `hx'_zero` are now multiples of `q ^ N * (1 - 1 / q) * l x ≠ 0`.
+  rw [h_shift, hz_m] at hx'_zero
+  simp only [a, swap_self, ← Perm.one_def, map_one, one_apply_eq_self] at hx'_zero
+  field_simp at hx'_zero
+  grind
+
 /-- The descent step, for an exponent `(torusChar θ, l)` with `‖θ_i(ϖ)‖` non-increasing in `i`. Let
 `l` be Iwahori-invariant and vanish on the averages over the parahoric `P = blockParahoric (min m)`,
 and let `x` be fixed by the `p ∈ P` whose column `m` lies in `𝔭` off the diagonal. Write `(m i)` for
 the permutation matrix `permGL (Equiv.swap m i)`. If `l ((m i) x) = 0` for all `i ≥ j` (where
 `j : Fin (N + 1)`, so that `j = N` asks nothing), then `l x = 0`. -/
-lemma New.IsExponent.eq_zero_of_apply_permGL_swap_eq_zero {F : Type*} [Field F] [Valued F ℤᵐ⁰]
-    [CompactSpace 𝒪[F]] {N : ℕ} {ρ : Rep ℂ (GL (Fin N) F)} [IsSmoothRep ρ.ρ] {ϖ : Fˣ}
-    {θ : Fin N → Fˣ →* ℂˣ} {l : ρ →ₗ[ℂ] ℂ} (hl : IsExponent ρ (torusChar θ) l)
+lemma New.IsExponent.eq_zero_of_apply_permGL_swap_eq_zero (hl : IsExponent ρ (torusChar θ) l)
     (hϖ : v ϖ.val = exp (-1)) (hθ_anti : Antitone fun i : Fin N ↦ ‖(θ i ϖ).val‖)
     (h_invariant : ∀ k ∈ blockParahoric (min N), ∀ z : ρ, l (ρ k z) = l z) {m : Fin N}
     (h_mean_eq_zero : ∀ y : ρ, l (compactMean ρ.ρ (blockParahoric (min m)) y) = 0)
@@ -529,55 +557,35 @@ lemma New.IsExponent.eq_zero_of_apply_permGL_swap_eq_zero {F : Type*} [Field F] 
     by_contra h_ne
     have hmj : m ≤ j :=
       le_of_not_gt fun h_lt ↦ h_ne (by simpa [← Perm.one_def] using h_swap m (by grind))
-    -- Put `a i = (q - 1) q ^ i l_i x`. There are an average over `P` on which `l` is
-    -- `∑_{i ≥ m} a i`, and a vector `z` fixed by the `p ∈ P` with row `m` in `𝔭` off the diagonal,
-    -- with `l_i z = a i + (1 - 1 / q) ∑_{i' > i} a i'` for `i ≥ m`.
-    set q : ℂ := ↑(Nat.card 𝓀[F]) with hq
-    let a (i : Fin N) : ℂ := q ^ N * ((1 - q⁻¹) / q ^ i.rev.val) * l (ρ (permGL (Equiv.swap m i)) x)
-    obtain ⟨y, z, hz, hy_sum, hz_sum⟩ :
-        ∃ y : ρ, ∃ z ∈ levelSpace ρ.ρ (blockParahoric (update (min m) m N)),
-          l (compactMean ρ.ρ (blockParahoric (min m)) y) = ∑ i ≥ m, a i ∧
-          ∀ i ≥ m, l (ρ (permGL (Equiv.swap m i)) z) = (1 - q⁻¹) * ∑ i' > i, a i' + a i :=
-      exists_compactMean_and_swap_eq_sum hx h_invariant
     have hq_lt : 1 < Nat.card 𝓀[F] := Finite.one_lt_card
-    have hq_zero : q ≠ 0 := Nat.cast_ne_zero.mpr hq_lt.ne_bot
-    have hq_one : q - 1 ≠ 0 := by simpa [hq, sub_eq_zero] using hq_lt.ne'
-    let b : GL (Fin N) F := diagGL (mulSingle m ϖ⁻¹)
-    have h_shift (i : Fin N) : l (ρ (permGL (Equiv.swap m i)) (ρ b z)) =
-        (θ i ϖ).val⁻¹ * q ^ i.rev.val * l (ρ (permGL (Equiv.swap m i)) z) :=
-      hl.apply_swap_diagGL_mulSingle hϖ hz i
-    let x' : ρ := (θ j ϖ).val • ρ b z - q ^ N • (1 - q⁻¹) • x
-    -- Conjugation by `b⁻¹` carries the group fixing `x` into the group fixing `z`.
-    have hx' (p : GL (Fin N) F) (hp : p ∈ blockParahoric (min m))
-        (hp_col : ∀ r ≠ m, v (p r m) < 1) : ρ p x' = x' := by
-      simpa [x', b, hx p hp hp_col, Representation.inv_apply_eq_iff] using
-        hz ⟨b⁻¹ * p * b, New.conj_diagGL_mulSingle_mem_blockParahoric hϖ hp hp_col⟩
-    -- For `i ≥ j` the terms beyond `i` vanish; the two parts of `l_i x'` cancel if `i = j` and are
-    -- both zero if `i > j`.
-    have h_swap' (i : Fin N) (hi : j.castSucc ≤ i.castSucc) :
-        l (ρ (permGL (Equiv.swap m i)) x') = 0 := by
-      have h_beyond : ∑ i' > i, a i' = 0 :=
-        sum_eq_zero fun i' hi' ↦ by simp [a, h_swap i' (by grind)]
-      have hz_i : l (ρ (permGL (Equiv.swap m i)) z) = a i := by
-        rw [hz_sum i (hmj.trans hi), h_beyond, mul_zero, zero_add]
-      obtain rfl | h_lt : j = i ∨ j < i := j.eq_or_lt_of_le hi
-      · simp [x', h_shift, hz_i, a, field]
-      · simp [x', h_shift, hz_i, a, h_swap i h_lt]
-    have hx'_zero :
-        (θ j ϖ).val * l (ρ (permGL (Equiv.swap m m)) (ρ b z)) = q ^ N * ((1 - q⁻¹) * l x) := by
-      simpa [x', sub_eq_zero, ← Perm.one_def] using ih x' hx' h_swap'
-    -- By `h_mean_eq_zero` the terms beyond `m` add up to `-a m`, so `l z = a m / q`.
-    have hz_m : l (ρ (permGL (Equiv.swap m m)) z) = a m / q := by
-      rw [h_mean_eq_zero y, ← sum_Ioi_add_eq_sum_Ici, eq_comm, add_eq_zero_iff_eq_neg] at hy_sum
-      rw [hz_sum m le_rfl, hy_sum]
-      ring
-    -- Both sides of `hx'_zero` are now multiples of `q ^ N * (1 - 1 / q) * l x ≠ 0`.
-    have h_root : θ j ϖ = q * θ m ϖ := by
-      rw [h_shift, hz_m] at hx'_zero
-      simp only [a, swap_self, ← Perm.one_def, map_one, one_apply_eq_self] at hx'_zero
-      field_simp at hx'_zero
-      grind
-    simpa [h_root, hq, hq_lt.not_ge] using hθ_anti hmj
+    -- Applying `ih` to the shifted vector built from `x` forces `θ_j(ϖ) = q θ_m(ϖ)`.
+    have h_root : (θ j ϖ).val = (Nat.card 𝓀[F] : ℂ) * (θ m ϖ).val :=
+      hl.char_eq_card_mul_of_apply_permGL_swap_eq_zero hϖ h_invariant h_mean_eq_zero hmj
+        hx h_swap ih h_ne hq_lt
+    simpa [h_root, hq_lt.not_ge] using hθ_anti hmj
+
+/-- An exponent `l` with character `torusChar θ` where every `θ i` is trivial on units of `𝒪[F]`
+is invariant under the Iwahori subgroup `blockParahoric (min N)`. -/
+private lemma New.IsExponent.apply_blockParahoric_eq (hl : IsExponent ρ (torusChar θ) l)
+    (hθ_unit : ∀ y : Fˣ, v y.val = 1 → ∀ i : Fin N, (θ i y).val = 1)
+    {k : GL (Fin N) F} (hk : k ∈ blockParahoric (min N)) (z : ρ) :
+    l (ρ k z) = l z := by
+  -- An Iwahori element is a diagonal matrix of units times a pro-`p` Iwahori element, and `θ` is
+  -- trivial on units.
+  have hk_int : k ∈ intGL (Fin N) 𝒪[F] := (mem_blockParahoric.mp hk).left
+  have h_val_diag (i : Fin N) : v (k i i) = 1 := by
+    grind [exists_v_entry_eq_one_of_mem_intGL hk_int i, inv_mem hk, one_pos]
+  have h_diag_ne (i : Fin N) : k i i ≠ 0 := fun h_zero ↦ by simpa [h_zero] using h_val_diag i
+  let d (i : Fin N) : Fˣ := (Units.mk0 (k i i) (h_diag_ne i))⁻¹
+  have h_dk_mem : diagGL d * k ∈ proIwahori := by
+    simp_all [d, mem_intGL_iff_det, mem_proIwahori_iff_blockParahoric, mem_blockParahoric]
+  -- `θ` is trivial on the unit entries of `d`, so `diagGL d` does not change the values of `l`
+  have h_char_d : (torusChar θ d : ℂ) = 1 := by
+    simp [d, torusChar, monoidHomMulEquiv, hθ_unit, h_val_diag, normAbsChar]
+  calc l (ρ k z) = l (ρ (diagGL d) (ρ k z)) := by
+        rw [hl.apply_diagGL_unit (by simp [d, h_val_diag]), h_char_d, one_mul]
+    _ = l (ρ (diagGL d * k) z) := by rw [map_mul, mul_apply_eq_comp]
+    _ = l z := hl.apply_proIwahori _ h_dk_mem z
 
 /-- Let `l` be an exponent of the smooth representation `ρ` with character `torusChar θ`. That is,
 `l` is `proIwahori`-invariant and `l (ρ t x) = ∏ i, θ i (t i) |t i| ^ (N - 1 - i) · l x` for
@@ -589,32 +597,15 @@ exponent of unramified characters.
 This is a form, in terms of exponents, of one direction of the description of spherical
 representations of `GL_N` in the Langlands–Zelevinsky classification: a nonzero sorted unramified
 exponent forces a spherical vector. -/
-lemma New.IsExponent.eq_zero_of_eq_zero_on_spherical {F : Type*} [Field F] [Valued F ℤᵐ⁰]
-    [CompactSpace 𝒪[F]] {N : ℕ} {ρ : Rep ℂ (GL (Fin N) F)} [IsSmoothRep ρ.ρ] {ϖ : Fˣ}
-    {θ : Fin N → Fˣ →* ℂˣ} {l : ρ →ₗ[ℂ] ℂ} {x : ρ} (hϖ : v ϖ.val = exp (-1))
+lemma New.IsExponent.eq_zero_of_eq_zero_on_spherical {x : ρ} (hϖ : v ϖ.val = exp (-1))
     (hl : IsExponent ρ (torusChar θ) l)
     (hθ_unit : ∀ y : Fˣ, v y.val = 1 → ∀ i : Fin N, (θ i y).val = 1)
     (hθ_anti : Antitone fun i : Fin N ↦ ‖(θ i ϖ).val‖)
     (h_sph : ∀ y ∈ levelSpace ρ.ρ (intGL (Fin N) 𝒪[F]), l y = 0) :
     l x = 0 := by
-  -- `l` is invariant under the Iwahori group `blockParahoric (min N)`: an element of it is a
-  -- diagonal matrix of units times a pro-`p` Iwahori element, and `θ` is trivial on units.
   have h_invariant (k : GL (Fin N) F) (hk : k ∈ blockParahoric (min N)) (z : ρ) :
-      l (ρ k z) = l z := by
-    have hk_int : k ∈ intGL (Fin N) 𝒪[F] := (mem_blockParahoric.mp hk).left
-    have h_val_diag (i : Fin N) : v (k i i) = 1 := by
-      grind [exists_v_entry_eq_one_of_mem_intGL hk_int i, inv_mem hk, one_pos]
-    have h_diag_ne (i : Fin N) : k i i ≠ 0 := fun h_zero ↦ by simpa [h_zero] using h_val_diag i
-    let d (i : Fin N) : Fˣ := (Units.mk0 (k i i) (h_diag_ne i))⁻¹
-    have h_dk_mem : diagGL d * k ∈ proIwahori := by
-      simp_all [d, mem_intGL_iff_det, mem_proIwahori_iff_blockParahoric, mem_blockParahoric]
-    -- `θ` is trivial on the unit entries of `d`, so `diagGL d` does not change the values of `l`
-    have h_char_d : (torusChar θ d : ℂ) = 1 := by
-      simp [d, torusChar, monoidHomMulEquiv, hθ_unit, h_val_diag, normAbsChar]
-    calc l (ρ k z) = l (ρ (diagGL d) (ρ k z)) := by
-          rw [hl.apply_diagGL_unit (by simp [d, h_val_diag]), h_char_d, one_mul]
-      _ = l (ρ (diagGL d * k) z) := by rw [map_mul, mul_apply_eq_comp]
-      _ = l z := hl.apply_proIwahori _ h_dk_mem z
+      l (ρ k z) = l z :=
+    hl.apply_blockParahoric_eq hθ_unit hk z
   -- By induction on `m`, `l` vanishes on the averages over each parahoric `blockParahoric (min m)`.
   have h_mean_eq_zero (m : Fin (N + 1)) (y : ρ) :
       l (compactMean ρ.ρ (blockParahoric (min m)) y) = 0 := by

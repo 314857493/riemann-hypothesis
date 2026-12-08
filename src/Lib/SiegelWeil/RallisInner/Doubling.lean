@@ -1,7 +1,19 @@
 module
 
-public import Lib.SiegelWeil.Formula.WeilRange
+import Mathlib.Dynamics.Ergodic.Action.Regular
+import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
+import Mathlib.RingTheory.PicardGroup
+import TauCeti.LinearAlgebra.Matrix.Range
+import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Instances.Matrix
 public import Lib.SiegelWeil.UnramifiedSeries.VacuumCoefficients
+public import Lib.SiegelWeil.Formula.LagrangianZeroTerms
+public import Lib.Weil.DualPair.FiniteAction
+public import Lib.Weil.DualPair.ShortIsotropicVectors
+public import Lib.Weil.DualPair.ThetaLiftConvergence
+public import Lib.Weil.DualPair.WeilAction
+import Lib.DiscreteSeries.Haar.TotalMass
+import Lib.SiegelWeil.Formula.WeilRange
 
 /-!
 # Doubling: clean data, the doubling identity and the inner product formula
@@ -61,7 +73,7 @@ variable {E n m : Type} [Field E] [CMType E] [WeilData E] [Fintype n] [Decidable
 
 /-- A chosen number `c` of modulus one with `θ (c • conj f) = conj (θ f)` for all data `f` on
 `Hom(S, T)`, where `conj f = negSource.map f` is the transport of `f` to `Hom(S⁻, T)`; see
-`norm_negSourceFactor` and `theta_negSourceFactor_smul`. -/
+`exists_theta_negSource` and `theta_negSourceFactor_smul`. -/
 def negSourceFactor (S : Space E n s) (T : Space E m t) : ℂ := (exists_theta_negSource S T).choose
 
 /-- The theta functional of `S⁻, T` at the transport of `f`, multiplied by `negSourceFactor S T`,
@@ -82,23 +94,10 @@ def doubleDatum : 𝒮 (S.hom T) →L⋆[ℂ] 𝒮 (S.hom T) →L[ℂ] 𝒮 ((S.
 Lagrangian is the graph `{(δ y, -y)}`; the dual frame spans `{(δ y, y)}`. Here `k` is the isotropic
 frame, `l` the dual frame (`lᴴ J k = 1`), and the anisotropic part `i` is empty. -/
 @[simp]
-def graphSplitting (S : Space E n s) (δ : U S.J) : CompleteSplitting (S.sum S.neg) n where
-  k := fromRows δ (-1)
-  l := fromRows (δ : Matrix n n E) 1 * (2⁻¹ : E) • S.J⁻¹
-  i := 0
-  gram_kk := by
-    simp [conjTranspose_fromRows_eq_fromCols_conjTranspose, fromCols_mul_fromBlocks,
-      fromCols_mul_fromRows, ← U.form_mul_inv_eq, mul_assoc]
-  gram_ll := by
-    simp [conjTranspose_fromRows_eq_fromCols_conjTranspose, fromCols_mul_fromBlocks,
-      fromCols_mul_fromRows, ← U.form_mul_inv_eq, S.isHermitian_J.inv.eq, mul_assoc]
-  gram_lk := by
-    simp [conjTranspose_fromRows_eq_fromCols_conjTranspose, fromCols_mul_fromBlocks,
-      fromCols_mul_fromRows, ← U.form_mul_inv_eq, S.isHermitian_J.inv.eq, ← two_smul E, mul_assoc]
-  gram_ii := by ext ⟨⟩
-  gram_ik := by simp
-  gram_il := by simp
-  card_eq := by simp [two_mul]
+def graphSplitting (S : Space E n s) (δ : U S.J) : CompleteSplitting (S.sum S.neg) n :=
+  Space.Splitting.ofDualFrames (fromRows δ (-1)) (fromRows (δ : Matrix n n E) 1 * (2⁻¹ : E) • S.J⁻¹)
+    (by simp [conjTranspose_fromRows_eq_fromCols_conjTranspose, fromCols_mul_fromBlocks,
+      fromCols_mul_fromRows, ← U.form_mul_inv_eq, S.isHermitian_J.inv.eq, ← two_smul E, mul_assoc])
 
 /-- The term `ρ(g) ⟨y', g y⟩` of a coset `γ` of the finite points integral at `A`. Here
 `g = cosetRep γ` is the representative of `γ` supported above `A` and its conjugate,
@@ -391,12 +390,17 @@ lemma zeroTerm_graphSplitting_doubleDatum (b : AutChar E) (f f' : 𝒮 (S.hom T)
   rw [zeroTerm_graphSplitting b, weilMatrixCoeff, ← dataInner_pairWeil _ _ 1 b (g'⁻¹, 1)]
   simp [← mul_apply_eq_comp, ← map_mul, mk_one_one]
 
+section DoublingBounds
+
+variable (h_rank : 2 * card n < card m)
+include h_rank
+
 /-- Doubling. Let `T` have rank `m`, `S` rank `n`, with `2 n < m`, and let the datum `f` be clean
 (`IsClean`: only graphs of isometries have nonzero terms). The integral over `[U(T)]` of the theta
 kernel of `f` at `g` times the conjugate kernel of any datum `f'` at `g'` is the volume of `[U(T)]`
 times the sum over the rational points `γ` of `U(S)` of `⟨f', ω(g'⁻¹ γ g) f⟩`. -/
-theorem integral_conj_theta_mul_theta (h_rank : 2 * card n < card m) (a b : AutChar E)
-    {f : 𝒮 (S.hom T)} (hf : IsClean f) (f' : 𝒮 (S.hom T)) (g g' : G E s) :
+theorem integral_conj_theta_mul_theta (a b : AutChar E) {f : 𝒮 (S.hom T)} (hf : IsClean f)
+    (f' : 𝒮 (S.hom T)) (g g' : G E s) :
     ∫ x : G E t, conj (θ (S.hom T) (pairWeil S T a b (g', x) f')) *
         θ (S.hom T) (pairWeil S T a b (g, x) f) ∂T.quotMeasure =
       T.quotMeasure.real Set.univ * ∑' γ : S.Γ, weilMatrixCoeff b f f' (g'⁻¹ * (γ * g)) := by
@@ -415,12 +419,13 @@ theorem integral_conj_theta_mul_theta (h_rank : 2 * card n < card m) (a b : AutC
         rw [← graphSplitting_lagrangian_injective.tsum_eq h_support, ← e.tsum_eq]
         exact congrArg _ (tsum_congr (zeroTerm_graphSplitting_doubleDatum b f f' g g'))
 
-open ContinuousLinearMap in
+open ContinuousLinearMap
+
 /-- Let the rank of `T` exceed twice that of `S`. There is a finite constant `C` such that, with
 absolute values inside, both sides of the doubling identity (the integral of the product of two
 theta kernels over `[U(T)]` and the sum of matrix coefficients over the rational points of `U(S)`)
 are at most `C ‖ω(g') f'‖ ‖ω(g) f‖`. -/
-lemma exists_doubling_bound (h_rank : 2 * card n < card m) : ∃ C : ENNReal, C ≠ ⊤ ∧
+lemma exists_doubling_bound : ∃ C : ENNReal, C ≠ ⊤ ∧
     ∀ (a b : AutChar E) (f f' : 𝒮 (S.hom T)) (g g' : G E s),
       ∫⁻ x : G E t, ‖conj (θ (S.hom T) (pairWeil S T a b (g', x) f')) *
           θ (S.hom T) (pairWeil S T a b (g, x) f)‖ₑ ∂T.quotMeasure ≤
@@ -429,7 +434,7 @@ lemma exists_doubling_bound (h_rank : 2 * card n < card m) : ∃ C : ENNReal, C 
         C * (‖pairWeil S T 1 b (g', 1) f'‖ₑ * ‖pairWeil S T 1 b (g, 1) f‖ₑ) := by
   -- The theta kernel of `S ⊕ S⁻, T` at a datum `d` is at most `N x * ‖d‖` with `N` integrable, and
   -- the sum `Z` of the norms of the terms of the graphs is finite by the Siegel–Weil theorem.
-  obtain ⟨N, hN_meas, hN_int, hN⟩ := theta_normalisedTorus_le T (graphSplitting S 1) h_rank
+  obtain ⟨N, hN_meas, _, hN⟩ := theta_normalisedTorus_le T (graphSplitting S 1) h_rank
   have h_kernel (x : G E t) (d : 𝒮 ((S.sum S.neg).hom T)) :
       ‖θ ((S.sum S.neg).hom T) (splitWeil (S.sum S.neg) T (1, x) d)‖ₑ ≤ N x * ‖d‖ₑ := by
     simpa [-theta_apply] using hN x 0 d
@@ -455,13 +460,12 @@ lemma exists_doubling_bound (h_rank : 2 * card n < card m) : ∃ C : ENNReal, C 
           exact congrArg eNorm (zeroTerm_graphSplitting_doubleDatum b f f' g g' δ).symm
       _ ≤ _ := by grw [hd, mul_assoc, ← le_add_self]
 
-open ContinuousLinearMap in
 /-- Let the rank of `T` exceed twice that of `S`. For any data `f`, `f'`, both sides of the doubling
 identity, with absolute values inside (the integral over `[U(T)]` and the sum over the rational
 points of `U(S)`), are at most a finite constant times a common power of the heights `S.height`
 of `g` and `g'`. -/
-lemma exists_doubling_le_height (h_rank : 2 * card n < card m) (a b : AutChar E)
-    (f f' : 𝒮 (S.hom T)) : ∃ (l : ℕ) (C : ENNReal), C ≠ ⊤ ∧ ∀ g g' : G E s,
+lemma exists_doubling_le_height (a b : AutChar E) (f f' : 𝒮 (S.hom T)) :
+    ∃ (l : ℕ) (C : ENNReal), C ≠ ⊤ ∧ ∀ g g' : G E s,
       ∫⁻ x : G E t, ‖conj (θ (S.hom T) (pairWeil S T a b (g', x) f')) *
           θ (S.hom T) (pairWeil S T a b (g, x) f)‖ₑ ∂T.quotMeasure ≤
         C * (.ofReal (S.height g' ^ l) * .ofReal (S.height g ^ l)) ∧
@@ -469,7 +473,7 @@ lemma exists_doubling_le_height (h_rank : 2 * card n < card m) (a b : AutChar E)
         C * (.ofReal (S.height g' ^ l) * .ofReal (S.height g ^ l)) := by
   -- Both sides are invariant under rational points, so `g` may be replaced by a point `η g * g` at
   -- which `ω` grows at most like a power of the height.
-  obtain ⟨C, hC, h_bound⟩ := exists_doubling_bound (S := S) (T := T) h_rank
+  obtain ⟨C, _, h_bound⟩ := exists_doubling_bound (S := S) (T := T) h_rank
   obtain ⟨l, hl⟩ : ∃ l : ℕ, ∀ g : G E s, ∃ γ ∈ S.Γ,
       ‖pairWeil S T 1 b (γ * g, 1)‖ ≤ 2 ^ l * S.height g ^ l :=
     ((pairThetaKer S T 1 b).swap.eventually_exists_norm_omega_le_mul_height_pow 1).exists
@@ -492,6 +496,8 @@ lemma exists_doubling_le_height (h_rank : 2 * card n < card m) (a b : AutChar E)
   grw [h_norm, h_norm, mul_mul_mul_comm, ← mul_assoc C] at h_moved
   exact h_moved
 
+end DoublingBounds
+
 omit [WeilData E] in
 /-- Unfolding: `((g', g), γ) ↦ (g', g'⁻¹ * (γ * g))` carries the measure of
 `[U(S)] × [U(S)] × Γ` (counting measure on the rational points `Γ`) to that of
@@ -500,9 +506,8 @@ lemma measurePreserving_quotMeasure_unfold (S : Space E n s) :
     MeasurePreserving (fun p : (G E s × G E s) × S.Γ ↦ (p.1.1, p.1.1⁻¹ * (p.2 * p.1.2)))
       ((S.quotMeasure.prod S.quotMeasure).prod .count) (S.quotMeasure.prod volume) :=
   -- Reassociate, map `(g, γ)` to `γ * g`, then translate the second component by `g'⁻¹`.
-  (measurePreserving_prod_inv_mul S.quotMeasure volume).comp <|
-    ((MeasurePreserving.id S.quotMeasure).prod measurePreserving_orbitMeasure).comp
-      (measurePreserving_prodAssoc S.quotMeasure S.quotMeasure Measure.count)
+  (measurePreserving_prod_inv_mul S.quotMeasure volume).comp
+    (measurePreserving_prod_orbitMeasure (ν := Measure.count (α := S.Γ)) S.quotMeasure)
 
 omit [WeilData E] in
 /-- If `‖y g‖ * height g ^ l ≤ B` and `‖y' g‖ * height g ^ l ≤ B'` for all `g`, then a constant `C`
@@ -517,7 +522,57 @@ lemma enorm_mul_height_pow_le {y y' : G E s → ℂ} {l : ℕ} {B B' : ℝ}
         ring
     _ ≤ C * (.ofReal B' * .ofReal B) := by grw [hB, hB']
 
-open ContinuousLinearMap Continuous in
+open Continuous in
+/-- For `2 n < m`, rapid-decay automorphic functions `y`, `y'` on `U(S)`, and Schwartz data
+`f`, `f'` on `S.hom T`, both the unfolded matrix-coefficient integrand `Φ` on
+`[U(S)] × U(S)(𝔸)` and the triple theta-kernel integrand on `([U(S)] × [U(S)]) × [U(T)]` are
+integrable, and `Φ (g', g'⁻¹ * (γ * g))` unfolds to
+`conj (y' g') * y g * weilMatrixCoeff b f f' (g'⁻¹ * (γ * g))` for every `γ ∈ S.Γ`. -/
+private lemma integrable_doubling_integrands (h_rank : 2 * card n < card m) (a b : AutChar E)
+    (f f' : 𝒮 (S.hom T)) {y y' : G E s → ℂ} (hy : y ∈ S.rapidFunctions)
+    (hy' : y' ∈ S.rapidFunctions) :
+    let Θ (g g' : G E s) (x : G E t) : ℂ :=
+      conj (θ (S.hom T) (pairWeil S T a b (g', x) f')) * θ (S.hom T) (pairWeil S T a b (g, x) f)
+    let Φ (p : G E s × G E s) : ℂ := weilMatrixCoeff b f f' p.2 * (conj (y' p.1) * y (p.1 * p.2))
+    Integrable Φ (S.quotMeasure.prod volume) ∧
+    Integrable (Function.uncurry fun (p : G E s × G E s) (x : G E t) ↦
+        conj (y' p.1) * y p.2 * Θ p.2 p.1 x)
+      ((S.quotMeasure.prod S.quotMeasure).prod T.quotMeasure) ∧
+    ∀ (g g' : G E s) (γ : S.Γ), Φ (g', g'⁻¹ * (γ * g)) =
+      conj (y' g') * y g * weilMatrixCoeff b f f' (g'⁻¹ * (γ * g)) := by
+  intro Θ Φ
+  obtain ⟨hy_aut, hy_rapid⟩ := hy
+  obtain ⟨hy'_aut, hy'_rapid⟩ := hy'
+  have hy_cont : Continuous y := hy_aut.continuous
+  have hy'_cont : Continuous y' := hy'_aut.continuous
+  -- Convergence: the decay of `y` and `y'` beats the powers of the heights.
+  obtain ⟨l, C, _, h_bound⟩ := exists_doubling_le_height h_rank a b f f'
+  obtain ⟨B, hB⟩ : ∃ B : ℝ, ∀ g : G E s, ‖y g‖ * S.height g ^ l ≤ B := hy_rapid l
+  obtain ⟨B', hB'⟩ : ∃ B' : ℝ, ∀ g : G E s, ‖y' g‖ * S.height g ^ l ≤ B' := hy'_rapid l
+  have h_finite : ∫⁻ _ : G E s × G E s, C * (.ofReal B' * .ofReal B)
+      ∂S.quotMeasure.prod S.quotMeasure < ⊤ := lintegral_const_lt_top (by finiteness)
+  have hΦ_unfold (g g' : G E s) (γ : S.Γ) : Φ (g', g'⁻¹ * (γ * g)) =
+      conj (y' g') * y g * weilMatrixCoeff b f f' (g'⁻¹ * (γ * g)) := by
+    simp only [Φ, mul_inv_cancel_left, hy_aut.rat_mul γ γ.property]
+    exact mul_comm ..
+  refine ⟨?_, ?_, hΦ_unfold⟩
+  · -- Unfolding turns the double integral of the sum over `S.Γ` into the integral of `Φ`.
+    refine ⟨aestronglyMeasurable (by fun_prop), h_finite.trans_le' ?_⟩
+    grw [← (measurePreserving_quotMeasure_unfold S).lintegral_comp (by fun_prop), lintegral_prod_le]
+    gcongr with p
+    calc ∫⁻ γ : S.Γ, ‖Φ (p.1, p.1⁻¹ * (γ * p.2))‖ₑ ∂.count
+        = ‖y' p.1‖ₑ * ‖y p.2‖ₑ * ∑' γ : S.Γ, ‖weilMatrixCoeff b f f' (p.1⁻¹ * (γ * p.2))‖ₑ := by
+          simp [lintegral_count, hΦ_unfold, eNorm_mul, ENNReal.tsum_mul_left]
+      _ ≤ _ := by grw [(h_bound p.2 p.1).2, enorm_mul_height_pow_le hB hB']
+  · refine ⟨by fun_prop, h_finite.trans_le' ?_⟩
+    grw [lintegral_prod_le]
+    gcongr with p
+    calc ∫⁻ x, ‖conj (y' p.1) * y p.2 * Θ p.2 p.1 x‖ₑ ∂T.quotMeasure
+        = ‖y' p.1‖ₑ * ‖y p.2‖ₑ * ∫⁻ x, ‖Θ p.2 p.1 x‖ₑ ∂T.quotMeasure := by
+          simp [eNorm_mul, lintegral_const_mul', ENNReal.mul_eq_top]
+      _ ≤ _ := by grw [(h_bound p.2 p.1).1, enorm_mul_height_pow_le hB hB']
+
+open Continuous in
 /-- The inner product formula before the choice of a sharp datum. Let `2 n < m` for the ranks of
 `S`, `T`, let `f` be clean (`IsClean`) and `f'` any datum (by default `f`); `a`, `b` are the
 characters that twist the Weil representation `ω`. For automorphic `y`, `y'` of rapid decay
@@ -535,43 +590,11 @@ theorem inner_product_formula (h_rank : 2 * card n < card m) (a b : AutChar E)
       T.quotMeasure.real Set.univ * ∫ g : G E s, k g := by
   -- Integrate the doubling identity against `conj (y' g') * y g` over `[U(S)] × [U(S)]`; the sum
   -- over the rational points unfolds one of the two integrals.
-  let Θ (g g' : G E s) (x : G E t) : ℂ :=
-    conj (θ (S.hom T) (pairWeil S T a b (g', x) f')) * θ (S.hom T) (pairWeil S T a b (g, x) f)
-  let Φ (p : G E s × G E s) : ℂ := weilMatrixCoeff b f f' p.2 * (conj (y' p.1) * y (p.1 * p.2))
-  obtain ⟨hy_aut, hy_rapid⟩ := hy
-  obtain ⟨hy'_aut, hy'_rapid⟩ := hy'
-  have hy_cont : Continuous y := hy_aut.continuous
-  have hy'_cont : Continuous y' := hy'_aut.continuous
-  -- Convergence: the decay of `y` and `y'` beats the powers of the heights.
-  obtain ⟨l, C, hC, h_bound⟩ := exists_doubling_le_height h_rank a b f f'
-  obtain ⟨B, hB⟩ : ∃ B : ℝ, ∀ g : G E s, ‖y g‖ * S.height g ^ l ≤ B := hy_rapid l
-  obtain ⟨B', hB'⟩ : ∃ B' : ℝ, ∀ g : G E s, ‖y' g‖ * S.height g ^ l ≤ B' := hy'_rapid l
-  have h_finite : ∫⁻ _ : G E s × G E s, C * (.ofReal B' * .ofReal B)
-      ∂S.quotMeasure.prod S.quotMeasure < ⊤ := lintegral_const_lt_top (by finiteness)
+  have h_int := integrable_doubling_integrands h_rank a b f f' hy hy'
+  extract_lets Θ Φ at h_int
+  obtain ⟨hΦ, h_swap, hΦ_unfold⟩ := h_int
   -- Unfolding turns the double integral of the sum over `S.Γ` into the integral of `Φ`.
   have h_unfold := measurePreserving_quotMeasure_unfold S
-  have hΦ_unfold (g g' : G E s) (γ : S.Γ) : Φ (g', g'⁻¹ * (γ * g)) =
-      conj (y' g') * y g * weilMatrixCoeff b f f' (g'⁻¹ * (γ * g)) := by
-    simp only [Φ, mul_inv_cancel_left, hy_aut.rat_mul γ γ.property]
-    exact mul_comm ..
-  have hΦ : Integrable Φ (S.quotMeasure.prod volume) := by
-    refine ⟨aestronglyMeasurable (by fun_prop), h_finite.trans_le' ?_⟩
-    grw [← h_unfold.lintegral_comp (by fun_prop), lintegral_prod_le]
-    gcongr with p
-    calc ∫⁻ γ : S.Γ, ‖Φ (p.1, p.1⁻¹ * (γ * p.2))‖ₑ ∂.count
-        = ‖y' p.1‖ₑ * ‖y p.2‖ₑ * ∑' γ : S.Γ, ‖weilMatrixCoeff b f f' (p.1⁻¹ * (γ * p.2))‖ₑ := by
-          simp [lintegral_count, hΦ_unfold, eNorm_mul, ENNReal.tsum_mul_left]
-      _ ≤ _ := by grw [(h_bound p.2 p.1).2, enorm_mul_height_pow_le hB hB']
-  have h_swap : Integrable
-      (Function.uncurry fun (p : G E s × G E s) x ↦ conj (y' p.1) * y p.2 * Θ p.2 p.1 x)
-      ((S.quotMeasure.prod S.quotMeasure).prod T.quotMeasure) := by
-    refine ⟨by fun_prop, h_finite.trans_le' ?_⟩
-    grw [lintegral_prod_le]
-    gcongr with p
-    calc ∫⁻ x, ‖conj (y' p.1) * y p.2 * Θ p.2 p.1 x‖ₑ ∂T.quotMeasure
-        = ‖y' p.1‖ₑ * ‖y p.2‖ₑ * ∫⁻ x, ‖Θ p.2 p.1 x‖ₑ ∂T.quotMeasure := by
-          simp [eNorm_mul, lintegral_const_mul', ENNReal.mul_eq_top]
-      _ ≤ _ := by grw [(h_bound p.2 p.1).1, enorm_mul_height_pow_le hB hB']
   have h_fubini (g : G E s) : weilMatrixCoeff b f f' g *
       S.petersson y' (rightRegular ℂ (G E s) ℂ g y) = ∫ g', Φ (g', g) ∂S.quotMeasure := by
     simp [Space.petersson, Φ, integral_const_mul]
@@ -607,7 +630,7 @@ lemma weilMatrixCoeff_mul {A : Set (FinPlace E)} (b : AutChar E) {f : 𝒮 (S.ho
   -- a multiple of `u`.
   set u : 𝒮 (S.hom T) := pairWeil S T 1 b (g, 1) f with hu
   have hu_vac : projOn (S.hom T) A u = u :=
-    projOn_pairWeil hf (g, 1) fun w hw ↦ onHom_atPlace_mem (hg w hw) (by simp)
+    projOn_pairWeil hf (g, 1) (onHom_mem_localLevel hg (one_mem _))
   have h_char : pairChar (s' := t) 1 b ((γ : G E s), 1) = (b.val (detFin 1 γ) : ℂ)⁻¹ := by
     -- The determinant of a finite point does not depend on the signs.
     have h_det : detFin 1 γ = detFin s γ := by ext <;> simp
@@ -629,12 +652,14 @@ lemma weilMatrixCoeff_mul {A : Set (FinPlace E)} (b : AutChar E) {f : 𝒮 (S.ho
 
 /-! ### An integral isotropic frame -/
 
+omit [DecidableEq m] in
 /-- If `2 n ≤ m` for the cardinalities of `n` and `m`, there is an `m × n` matrix `x` over the
 integral adeles `Ô E` with `xᴴ x = 0` (an integral isotropic frame), some `n` of whose rows form the
 identity matrix. -/
 lemma exists_integral_isotropic_frame (h_rank : 2 * card n ≤ card m) :
     ∃ x : Matrix m n (𝔸f E), (∀ (i : m) (j : n), x i j ∈ Ô E) ∧ xᴴ * x = 0 ∧
       ∃ u : n ↪ m, ∀ i : n, x (u i) = Pi.single i 1 := by
+  classical
   -- Pick `2 n` distinct rows; column `j` of `x` has `1` in row `ι (inl j)` and the integral element
   -- `ε = normNegOne` of norm `-1` in row `ι (inr j)`.
   obtain ⟨ι⟩ : Nonempty (n ⊕ n ↪ m) := Function.Embedding.nonempty_of_card_le (by grind [card_sum])
@@ -645,8 +670,8 @@ lemma exists_integral_isotropic_frame (h_rank : 2 * card n ≤ card m) :
   · -- Distinct columns have disjoint supports, and a column has norm `1 + ε̄ ε = 0`.
     refine Matrix.ext fun (j k : n) ↦ ?_
     have h_entry : ((of col)ᵀᴴ * (of col)ᵀ) j k = if j = k then 1 + star ε * ε else 0 := by
-      by_cases h_eq : j = k <;> simp [col, Function.swap, Matrix.mul_apply, apply_ite star, Pi.single_apply,
-        mul_add, add_mul, Finset.sum_add_distrib, h_eq, eq_comm (a := k)]
+      by_cases h_eq : j = k <;> simp [col, Function.swap, Matrix.mul_apply, apply_ite star,
+        Pi.single_apply, mul_add, add_mul, Finset.sum_add_distrib, h_eq, eq_comm (a := k)]
     exact h_entry.trans (by simp [ε, star_normNegOne_mul_self])
   · simp [col, Function.swap, funext_iff, eq_comm, Pi.single_apply]
 

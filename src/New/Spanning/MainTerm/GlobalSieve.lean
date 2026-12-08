@@ -1,8 +1,16 @@
 module
 
-public import New.Spanning.MainTerm.Frequencies
-public import New.Spanning.RemainingTerms.Box
+import Mathlib.Algebra.Order.Star.Int
+import Mathlib.Algebra.Order.Star.Real
+import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
+import TauCeti.NumberTheory.NumberField.Countable
+import TauCeti.NumberTheory.NumberField.Discriminant.Archimedean
+public import TauCeti.NumberTheory.NumberField.FrequencySum
 public import New.Spanning.Unfolding.BesselLevelStructure
+public import Lib.Adelic.Adeles.SemilocalProducts
+import Lib.Cohomology.Etale.Basic
+import New.Spanning.RemainingTerms.Box
 
 /-!
 # One-sided Poisson summation, sums over frequencies, and the sieve over all places
@@ -32,8 +40,8 @@ Notions from other files:
 * `New.Filling.IsAdmissible`: the standing hypotheses on `S`, among them `1 ≤ |S.realM v| ≤ b ^ 23`
   and `N ≤ b ^ (60 n)`.
 * `New.ψf E`, written `ψ_f`: the character of the finite adeles with `ψ_f(x) = exp (2πi Tr a)` for
-  any `a ∈ E` with `x - a` integral. `New.stdAddChar E` is the standard character of the adeles, and
-  `New.Filling.selfDualChar` is `x ↦ ψ_f(-x / ϖ)`.
+  any `a ∈ E` with `x - a` integral. For totally complex `E`, `New.stdAddChar E` is the standard
+  character of the adeles. `New.Filling.selfDualChar` is `x ↦ ψ_f(-x / ϖ)`.
 * `New.LocProd T`: the product of the completions at `T`, with integers `New.SemilocalField.O`;
   `New.evalPlaces T` and `New.ratToPlaces T` map the finite adeles and `E` to it.
 * `New.integralOff T`, `New.Filling.ratIntegralOff T`: the finite adeles and the elements of `E`
@@ -62,24 +70,21 @@ namespace New.Filling
 
 open NumberField ENNReal Finset Fintype MeasureTheory Measure Real AddSubgroup Matrix ComplexOrder
   SemilocalField Complex
+open Units (unitOrOne)
 
 /-- The character `S.selfDualChar` is `x ↦ ψ_f(-x / ϖ)`, where `ψ_f = ψf E` is the standard
 character of the finite adeles and `ϖ = S.deltaE` generates the different of `E`. -/
 lemma selfDualChar_apply {E : Type} [Field E] [CMType E] {𝔰 : Shape} (S : Filling E 𝔰)
     (x : 𝔸f E) : S.selfDualChar x = ψf E (algebraMap E (𝔸f E) (-(S.deltaE : E)⁻¹) * x) := rfl
 
-variable {E : Type} [Field E] [CMType E] [WeilData E] {𝔰 : Shape} (S : Filling E 𝔰)
-  (T : Finset (FinPlace E)) [T.StarStable]
+variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} (S : Filling E 𝔰)
+  (T : Finset (FinPlace E))
 
 /-- The character `S.selfDualChar` of the finite adeles, `x ↦ ψ_f(-x / ϖ)`, read on the product of
 the completions at `T` through extension by zero (`adeleOfLocal`). Here `ψ_f = ψf E` is the standard
 character of the finite adeles, and `ϖ = S.deltaE` generates the different of `E`. -/
 noncomputable def charOnPlaces : AddChar (LocProd T) ℂ :=
   S.selfDualChar.compAddMonoidHom (adeleOfLocal T)
-
-section
-
-omit [WeilData E] [T.StarStable]
 
 /-- At a finite adele that is integral off `T`, the character `S.selfDualChar` depends only on the
 components at `T`: it equals `S.charOnPlaces T` there. -/
@@ -89,6 +94,7 @@ lemma charOnPlaces_evalPlaces {x : 𝔸f E} (hx : x ∈ integralOff T) :
   rw [charOnPlaces, AddChar.compAddMonoidHom_apply, ← S.selfDualChar.map_sub_eq_div]
   exact S.selfDualChar_eq_one_of_mem _ ((sub_adeleOfLocal_mem_iff T).2 hx)
 
+/-- The sieve character evaluated over the designated places is continuous. -/
 lemma continuous_charOnPlaces : Continuous (S.charOnPlaces T) :=
   continuous_ψf.subtypeVal.comp ((continuous_adeleOfLocal T).const_mul _)
 
@@ -97,6 +103,8 @@ the characters `wave c = exp (c - conj c)` at the infinite places and of `S.char
 noncomputable def globalChar (x : (InfinitePlace E → ℂ) × LocProd T) : ℂ :=
   (∏ v : InfinitePlace E, wave (x.1 v)) * S.charOnPlaces T x.2
 
+/-- The character `S.globalChar T` of the product of the infinite places
+and the completions at `T` is continuous. -/
 lemma continuous_globalChar : Continuous (S.globalChar T) :=
   .mul (by fun_prop [wave]) ((S.continuous_charOnPlaces T).comp continuous_snd)
 
@@ -113,25 +121,28 @@ noncomputable def ratPoint (l : InfinitePlace E → ℂ) (t : E) : (InfinitePlac
 
 /-- For `y` integral off `T`, the norm of the denominator ideal `{a ∈ 𝓞 E | a y ∈ 𝓞 E}` is at most
 the index `[O : O ∩ y⁻¹ O]`, where `O` is the ring of integers of the completions at `T`. -/
-lemma absNorm_denominator_le {y : E} (hy : y ∈ ratIntegralOff T) :
-    Ideal.absNorm (denominator y) ≤ denomIndex O (ratToPlaces T y) := by
+lemma absNorm_denIdeal_le {y : E} (hy : y ∈ ratIntegralOff T) :
+    Ideal.absNorm (Algebra.denIdeal (R := 𝓞 E) E y) ≤ denomIndex O (ratToPlaces T y) := by
   -- The denominator of `y` is the preimage of the local one under `𝓞 E → O`.
   let f : 𝓞 E →+ LocProd T := ((ratToPlaces T).comp (algebraMap (𝓞 E) E)).toAddMonoidHom
   let D : AddSubgroup (LocProd T) := O.toAddSubgroup.comap (.mulLeft (ratToPlaces T y))
   have h_integral (a : 𝓞 E) : algebraMap E (𝔸f E) (algebraMap (𝓞 E) E a) ∈ Ô E :=
     algebraMap_mem_Ô.2 a.isIntegral_coe
-  have h_comap : (denominator y).toAddSubgroup = D.comap f := by
+  have h_comap : (Algebra.denIdeal (R := 𝓞 E) E y).toAddSubgroup = D.comap f := by
     ext a
     have h_off : algebraMap E (𝔸f E) (algebraMap (𝓞 E) E a * y) ∈ integralOff T := by
       simpa only [map_mul] using mul_mem ((mem_Ô_iff T).1 (h_integral a)).right hy
-    rw [Submodule.mem_toAddSubgroup, mem_denominator, ← algebraMap_mem_Ô, mem_Ô_iff T,
+    have h_mem : a ∈ Algebra.denIdeal (R := 𝓞 E) E y ↔
+        IsIntegral ℤ (algebraMap (𝓞 E) E a * y) := by
+      simp [IsIntegralClosure.isIntegral_iff (A := 𝓞 E), eq_comm]
+    rw [Submodule.mem_toAddSubgroup, h_mem, ← algebraMap_mem_Ô, mem_Ô_iff T,
       and_iff_left h_off]
     simp [D, f, mul_comm]
   have h_range : f.range ≤ O.toAddSubgroup := by
     rintro _ ⟨a, rfl⟩
     exact ((mem_Ô_iff T).1 (h_integral a)).left
   calc
-    _ = (denominator y).toAddSubgroup.index := Ideal.absNorm_eq_natCard _
+    _ = (Algebra.denIdeal (R := 𝓞 E) E y).toAddSubgroup.index := Ideal.absNorm_eq_natCard _
     _ = D.relIndex f.range := by rw [h_comap, index_comap]
     _ ≤ _ := relIndex_le_of_le_right h_range (denomIndex_ne_zero T _)
 
@@ -148,7 +159,7 @@ lemma frequency_term_le {B : ℝ} (k : ℕ) {c : InfinitePlace E → ℂ} {x : I
         (√(genIndex (ratToPlaces T y)) ^ k / denomIndex O (ratToPlaces T y) ^ 3) ≤
       (∏ v : InfinitePlace E, |x v| ^ k * B ^ 6) *
         ((∏ v : InfinitePlace E, (max 1 ‖Φ v y‖)⁻¹ ^ 6) *
-          (Ideal.absNorm (denominator y) : ℝ)⁻¹ ^ 3) := by
+          (Ideal.absNorm (Algebra.denIdeal (R := 𝓞 E) E y) : ℝ)⁻¹ ^ 3) := by
   have h_inf (v : InfinitePlace E) : dampedPower k ‖c v * Φ v y‖⁻¹ * ‖Φ v y‖ ^ k ≤
       |x v| ^ k * B ^ 6 * (max 1 ‖Φ v y‖)⁻¹ ^ 6 := by
     have h_min : min 1 (‖c v‖⁻¹ * ‖Φ v y‖⁻¹) ≤ B * (max 1 ‖Φ v y‖)⁻¹ := by
@@ -160,11 +171,12 @@ lemma frequency_term_le {B : ℝ} (k : ℕ) {c : InfinitePlace E → ℂ} {x : I
     rw [dampedPower, norm_mul, mul_inv, mul_right_comm, h_cancel, mul_assoc, ← mul_pow]
     gcongr
     exact h_lower v
-  set d : ℝ := (Ideal.absNorm (denominator y) : ℝ)
+  set d : ℝ := (Ideal.absNorm (Algebra.denIdeal (R := 𝓞 E) E y) : ℝ)
   have h_one_le : 1 ≤ d := by
-    simpa [d, Nat.one_le_iff_ne_zero, Ideal.absNorm_eq_zero_iff] using denominator_ne_bot y
+    simpa [d, Nat.one_le_iff_ne_zero, Ideal.absNorm_eq_zero_iff] using
+      Algebra.denIdeal_ne_bot E (nonZeroDivisors (𝓞 E)) y
   have h_finite : ((denomIndex O (ratToPlaces T y) : ℝ) ^ 3)⁻¹ ≤ d⁻¹ ^ 3 := by
-    grw [← absNorm_denominator_le T hyT, inv_pow]
+    grw [← absNorm_denIdeal_le T hyT, inv_pow]
   unfold dampedPower at h_inf ⊢
   calc
     _ ≤ (∏ v, ‖c v * Φ v y‖⁻¹ ^ k * min 1 ‖c v * Φ v y‖⁻¹ ^ 6) *
@@ -191,10 +203,14 @@ theorem sum_frequencies_le (B : ℝ) (k : ℕ) (X : Finset E) (c : InfinitePlace
     norm_num
   calc
     _ ≤ ∑ y ∈ X, (∏ v, |x v| ^ k * B ^ 6) *
-        ((∏ v, (max 1 ‖Φ v y‖)⁻¹ ^ 6) * (Ideal.absNorm (denominator y) : ℝ)⁻¹ ^ 3) :=
+        ((∏ v, (max 1 ‖Φ v y‖)⁻¹ ^ 6) *
+          (Ideal.absNorm (Algebra.denIdeal (R := 𝓞 E) E y) : ℝ)⁻¹ ^ 3) :=
       sum_le_sum fun y hy ↦ frequency_term_le T k hB h_lower h_upper (hX₀ y hy) (hXT y hy)
     _ ≤ (∏ v, |x v| ^ k * B ^ 6) * (64 * 38 * Real.exp 4) ^ numInfPlaces E := by
-      grw [← mul_sum, sum_height_inv_cube_le]
+      have h_norm (v : InfinitePlace E) (y : E) : ‖Φ v y‖ = v y := by
+        rw [← InfinitePlace.apply, mk_Φ]
+      simp_rw [h_norm]
+      grw [← mul_sum, sum_prod_inv_max_one_pow_six_mul_inv_absNorm_denIdeal_pow_three_le]
     _ ≤ ∏ v, |x v| ^ k * B ^ 6 * S.b ^ 3 := by
       grw [h_const, prod_mul_distrib (g := fun _ ↦ S.b ^ 3), prod_const, card_univ]
     _ = _ := prod_congr rfl fun v _ ↦ by ring
@@ -223,11 +239,9 @@ lemma measurePreserving_scale_evalPlaces {r : InfinitePlace E → ℝ}
   simpa [volume_eq_prod, ← prod_restrict, prod_smul_left, prod_smul_right, div_eq_mul_inv,
     mul_smul] using h_inf.prod h_fin
 
-end
-
-/-- The standard character of the adeles at `x` is `exp (-2πi ∑ v, 2 Re x_v)`, with `x_v = x.1 v`
-the components at the infinite places, times the standard character `ψf E` of the finite adeles at
-the finite part `x.2`. -/
+/-- On `New.𝔸 E`, `stdAddChar E x` is `exp (-2πi ∑ v, 2 Re x_v)` times `ψf E x.2`, where
+`x_v = x.1 v` is the complex coordinate at the infinite place `v`. For totally complex `E`, this is
+the standard additive character of the adeles. -/
 lemma coe_stdAddChar_apply {E : Type*} [Field E] [NumberField E] (x : 𝔸 E) :
     (New.stdAddChar E x : ℂ) = fourierChar (-∑ v : InfinitePlace E, 2 * (x.1 v).re) * ψf E x.2 :=
   Circle.coe_mul _ _
@@ -237,7 +251,6 @@ lemma wave_two_pi_I_mul (w : ℂ) : wave (2 * π * .I * w) = fourierChar (2 * w.
   have h_im : (2 * π * .I * w : ℂ).im = 2 * π * w.re := by simp
   rw [wave, sub_conj, h_im, fourierChar_apply, mul_left_comm (2 * π)]
 
-omit [WeilData E] [T.StarStable] in
 /-- Let `ϖ = S.deltaE` be the generator of the different of `E` in the filling data `S`. For `y ∈ E`
 and an adele `z`, both integral off `T`, the standard adelic character at `-y z / ϖ` is the product
 of the characters `wave c = exp (c - conj c)` at the infinite places and of `S.charOnPlaces T`, the
@@ -265,7 +278,6 @@ lemma stdAddChar_div_deltaE {y : E} (hy : y ∈ ratIntegralOff T) {z : 𝔸 E}
     simp [div_eq_mul_inv, mul_assoc, mul_left_comm]
   rw [coe_stdAddChar_apply, h_inf, h_fin, map_mul (evalPlaces T), ratToPlaces, RingHom.comp_apply]
 
-omit [WeilData E] [T.StarStable] in
 /-- Let `G` be a function on the adeles that is invariant under the integral finite adeles that
 vanish at `T`, written `a - adeleOfLocal T (evalPlaces T a)` (`a ∈ Ô E` integral, with its
 components at `T` removed). If the Fourier transform of `G` at `y / ϖ` is not zero, then `y` is
@@ -282,7 +294,7 @@ lemma mem_ratIntegralOff_of_transform_ne_zero {G : 𝔸 E → ℂ}
   suffices (New.stdAddChar E (toAdele (y / S.deltaE) * -a') : ℂ) = 1 by
     rw [← this, selfDualChar_apply]
     simp [New.stdAddChar, a', adeleOfLocal_evalPlaces, div_eq_mul_inv]
-    exact congrArg _ (by ring)
+    exact congrArg _ (by ring_nf)
   refine (mul_eq_right₀ hy).1 (Eq.symm ?_)
   rw [← integral_const_mul, ← integral_add_left_eq_self _ a']
   congr with z
@@ -299,10 +311,8 @@ section ExtendToAdeles
 
 variable {r : InfinitePlace E → ℝ} {F : (InfinitePlace E → ℂ) × LocProd T → ℝ}
 
-section
-
-omit [WeilData E] [T.StarStable]
-
+/-- On an adele `z` whose finite part is integral off `T`,
+`extendToAdeles T r F` is `F` at `(r · z_∞, evalPlaces T z_f)`. -/
 lemma extendToAdeles_of_mem {z : 𝔸 E} (hz : z.2 ∈ integralOff T) :
     extendToAdeles T r F z = F (fun v : InfinitePlace E ↦ r v * z.1 v, evalPlaces T z.2) := by
   simp [extendToAdeles, hz]
@@ -393,11 +403,88 @@ lemma integral_stdAddChar_mul_extendToAdeles (hr : ∀ v : InfinitePlace E, 0 < 
       ((hψ_cont.aestronglyMeasurable.mul hF.ofReal.aestronglyMeasurable).smul_measure _)
     _ = c • ∫ x, ψ x * F x := by rw [integral_smul_measure, toReal_ofReal (by positivity)]
 
-end
-
 end ExtendToAdeles
 
-omit [WeilData E] [T.StarStable] in
+/-- If `g` is supported on `P`, equals `c * h` on `P` with `0 ≤ c` and `0 ≤ h`, and satisfies
+`h y ≤ b y * M` for `y ≠ 0` with `0 ≤ M`, where finite sums of `b` over nonzero elements of `P`
+are at most `ε`, then `∑ y ∈ Y, g y ≤ c * (ε * M + h 0)` for every finite set `Y`. -/
+private lemma sum_le_mul_add_of_support {α : Type*} [Zero α]
+    {P : α → Prop} [DecidablePred P] {g h b : α → ℝ} {c ε M : ℝ}
+    (hc : 0 ≤ c) (hM : 0 ≤ M) (hh : ∀ y : α, 0 ≤ h y)
+    (h_supp : ∀ y : α, g y ≠ 0 → P y) (h_eq : ∀ y : α, P y → g y = c * h y)
+    (h_le : ∀ y : α, y ≠ 0 → h y ≤ b y * M)
+    (h_sum : ∀ X : Finset α, (∀ y ∈ X, y ≠ 0) → (∀ y ∈ X, P y) → ∑ y ∈ X, b y ≤ ε)
+    (Y : Finset α) :
+    ∑ y ∈ Y, g y ≤ c * (ε * M + h 0) := by
+  classical
+  let X : Finset α := {y ∈ Y | P y}.erase 0
+  have h_freq : ∑ y ∈ X, b y ≤ ε := h_sum X (fun y hy ↦ ne_of_mem_erase hy)
+    fun y hy ↦ (mem_filter.1 (mem_of_mem_erase hy)).2
+  calc ∑ y ∈ Y, g y
+    _ = ∑ y ∈ Y with P y, c * h y := by
+      rw [← sum_filter_of_ne fun y _ ↦ h_supp y]
+      exact sum_congr rfl fun y hy ↦ h_eq y (mem_filter.1 hy).2
+    _ ≤ ∑ y ∈ insert 0 X, c * h y := by
+      gcongr
+      · intro y _ _
+        exact mul_nonneg hc (hh y)
+      · exact insert_erase_subset 0 _
+    _ = c * h 0 + ∑ y ∈ X, c * h y := sum_insert (notMem_erase 0 _)
+    _ ≤ c * h 0 + ∑ y ∈ X, c * (b y * M) := by
+      gcongr with y hy
+      exact h_le y (ne_of_mem_erase hy)
+    _ ≤ _ := by grw [← mul_sum, ← sum_mul, h_freq, mul_add, add_comm]
+
+/-- Let `T` be a finite set of finite places of the CM field `E`, let `S : Filling E 𝔰` for a
+shape `𝔰`, and let `r v > 0` at every infinite place `v` of `E`. Let `ε` bound the sums of `β`
+over finite sets of nonzero `T`-integers `y` at the points
+`ratPoint T (fun v ↦ 2 * π * .I / Φ v S.deltaE / r v) y`. Let `F ≥ 0` be integrable with Fourier
+transform against `S.globalChar T` at each unit `ξ` of modulus at most `β ξ * M`, where `0 ≤ M`.
+Then for every finite set `Y ⊆ E`, the sum over `y ∈ Y` of the norms of the adelic Fourier
+transform of `extendToAdeles T r F` at `y` is at most `volÔ E / (∏ v, r v ^ 2)` times
+`ε * M + ∫ F`, with `volÔ E` the volume of the integral finite adeles. -/
+private lemma sum_norm_integral_stdAddChar_mul_extendToAdeles_le {r : InfinitePlace E → ℝ}
+    (hr : ∀ v : InfinitePlace E, 0 < r v) {β : (InfinitePlace E → ℂ) × LocProd T → ℝ} {ε M : ℝ}
+    (hβ : ∀ X : Finset E, (∀ y ∈ X, y ≠ 0) → (∀ y ∈ X, y ∈ ratIntegralOff T) →
+      ∑ y ∈ X, β (ratPoint T (fun v : InfinitePlace E ↦ 2 * π * .I / Φ v S.deltaE / r v) y) ≤ ε)
+    {F : (InfinitePlace E → ℂ) × LocProd T → ℝ} (hF : Integrable F) (hF_nonneg : 0 ≤ F)
+    (hM_nonneg : 0 ≤ M)
+    (hF_hat : ∀ ξ : (InfinitePlace E → ℂ) × LocProd T, IsUnit ξ →
+      ‖∫ x : (InfinitePlace E → ℂ) × LocProd T, S.globalChar T (ξ * x) * F x‖ ≤ β ξ * M)
+    (Y : Finset E) :
+    ∑ y ∈ Y, ‖∫ z : 𝔸 E, New.stdAddChar E (toAdele y * -z) * (extendToAdeles T r F z : ℂ)‖ ≤
+      volÔ E / (∏ v : InfinitePlace E, r v ^ 2) *
+        (ε * M + ∫ x : (InfinitePlace E → ℂ) × LocProd T, F x) := by
+  classical
+  -- The transform `FG y` of `G = extendToAdeles T r F` at `y / ϖ` is zero unless `y` is a
+  -- `T`-integer, and then it is `c` times the transform `FF y` of `F` at the matching frequency
+  -- `f y`.
+  set c : ℝ := volÔ E / ∏ v, r v ^ 2
+  let G : 𝔸 E → ℝ := extendToAdeles T r F
+  let f : E → (InfinitePlace E → ℂ) × LocProd T := ratPoint T fun v ↦
+    2 * π * .I / Φ v S.deltaE / r v
+  let FG (y : E) : ℂ := ∫ z, New.stdAddChar E (toAdele (y / S.deltaE) * -z) * (G z : ℂ)
+  let FF (y : E) : ℂ := ∫ x, S.globalChar T (f y * x) * F x
+  have h_supp (y : E) (hy : ‖FG y‖ ≠ 0) : y ∈ ratIntegralOff T :=
+    S.mem_ratIntegralOff_of_transform_ne_zero T
+      (fun a ha z ↦ congrArg Complex.ofReal (extendToAdeles_sub_adeleOfLocal_add T ha z))
+        (norm_ne_zero_iff.1 hy)
+  have h_norm (y : E) (hy : y ∈ ratIntegralOff T) : ‖FG y‖ = c * ‖FF y‖ := by
+    rw [show FG y = c • FF y from S.integral_stdAddChar_mul_extendToAdeles T hr hF hy rfl,
+      norm_smul,
+      Real.norm_of_nonneg (by positivity)]
+  have h_zero : ‖FF 0‖ = ∫ x, F x := by
+    simp [FF, f, ratPoint, globalChar, wave, integral_complex_ofReal, integral_nonneg hF_nonneg]
+  have h_unit {y : E} (hy : y ≠ 0) : IsUnit (f y) := by
+    simp [f, ratPoint, Prod.isUnit_iff, Pi.isUnit_iff, IsUnit.map, ne_of_gt, hr, hy]
+  have h_bound (Y : Finset E) : ∑ y ∈ Y, ‖FG y‖ ≤ c * (ε * M + ∫ x, F x) := by
+    rw [← h_zero]
+    exact sum_le_mul_add_of_support (by positivity) hM_nonneg (fun _ ↦ norm_nonneg _)
+      h_supp h_norm (fun y hy ↦ hF_hat (f y) (h_unit hy)) hβ Y
+  -- The frequencies are reindexed by `y ↦ y / ϖ`.
+  simpa [FG, S.deltaE_ne_zero] using
+    h_bound (Y.map (Equiv.mulRight₀ _ S.deltaE_ne_zero).toEmbedding)
+
 /-- One-sided Poisson summation over the infinite places and a finite set `T` of finite places. Let
 the elements of `V` be integral off `T`, read as points (`ratPoint`) scaled by `r > 0` at infinity.
 Let `F ≥ 0` be integrable and lower semicontinuous at these points. Let its Fourier transform at
@@ -419,49 +506,8 @@ lemma sum_ratPoint_le_mul_add_integral_of_fourier_le {r : InfinitePlace E → �
     ∑ t ∈ V, F (ratPoint T (fun v : InfinitePlace E ↦ (r v : ℂ)) (t : E)) ≤
       volÔ E / (∏ v : InfinitePlace E, r v ^ 2) *
         (ε * M + ∫ x : (InfinitePlace E → ℂ) × LocProd T, F x) := by
-  classical
-  -- Apply Poisson summation on the adeles to the extension `G` of `F`. Its transform `FG y` at
-  -- `y / ϖ` is zero unless `y` is a `T`-integer, and then it is `c` times the transform `FF y` of
-  -- `F` at the matching frequency `f y`.
-  set c : ℝ := volÔ E / ∏ v, r v ^ 2
+  -- Apply Poisson summation on the adeles to the extension `G` of `F`.
   let G : 𝔸 E → ℝ := extendToAdeles T r F
-  let f : E → (InfinitePlace E → ℂ) × LocProd T := ratPoint T fun v ↦
-    2 * π * .I / Φ v S.deltaE / r v
-  let FG (y : E) : ℂ := ∫ z, New.stdAddChar E (toAdele (y / S.deltaE) * -z) * (G z : ℂ)
-  let FF (y : E) : ℂ := ∫ x, S.globalChar T (f y * x) * F x
-  have h_supp (y : E) (hy : ‖FG y‖ ≠ 0) : y ∈ ratIntegralOff T :=
-    S.mem_ratIntegralOff_of_transform_ne_zero T
-      (fun a ha z ↦ congrArg Complex.ofReal (extendToAdeles_sub_adeleOfLocal_add T ha z))
-        (norm_ne_zero_iff.1 hy)
-  have h_norm (y : E) (hy : y ∈ ratIntegralOff T) : ‖FG y‖ = c * ‖FF y‖ := by
-    rw [show FG y = c • FF y from S.integral_stdAddChar_mul_extendToAdeles T hr hF hy rfl,
-      norm_smul,
-      Real.norm_of_nonneg (by positivity)]
-  have h_zero : ‖FF 0‖ = ∫ x, F x := by
-    simp [FF, f, ratPoint, globalChar, wave, integral_complex_ofReal, integral_nonneg hF_nonneg]
-  have h_unit {y : E} (hy : y ≠ 0) : IsUnit (f y) := by
-    simp [f, ratPoint, Prod.isUnit_iff, Pi.isUnit_iff, IsUnit.map, ne_of_gt, hr, hy]
-  have h_bound (Y : Finset E) : ∑ y ∈ Y, ‖FG y‖ ≤ c * (ε * M + ∫ x, F x) := by
-    let X : Finset E := {y ∈ Y | y ∈ ratIntegralOff T}.erase 0
-    have h_freq : ∑ y ∈ X, β (f y) ≤ ε := hβ X (fun y hy ↦ ne_of_mem_erase hy)
-      fun y hy ↦ (mem_filter.1 (mem_of_mem_erase hy)).2
-    calc
-      _ = ∑ y ∈ Y with y ∈ ratIntegralOff T, c * ‖FF y‖ := by
-        rw [← sum_filter_of_ne fun y _ ↦ h_supp y]
-        exact sum_congr rfl fun y hy ↦ h_norm y (mem_filter.1 hy).2
-      _ ≤ ∑ y ∈ insert 0 X, c * ‖FF y‖ := by
-        gcongr
-        exact insert_erase_subset 0 _
-      _ = c * (∫ x, F x) + ∑ y ∈ X, c * ‖FF y‖ := by rw [sum_insert (notMem_erase 0 _), h_zero]
-      _ ≤ c * (∫ x, F x) + ∑ y ∈ X, c * (β (f y) * M) := by
-        gcongr with y hy
-        exact hF_hat (f y) (h_unit (ne_of_mem_erase hy))
-      _ ≤ _ := by grw [← mul_sum, ← sum_mul, h_freq, mul_add, add_comm]
-  -- The frequencies are reindexed by `y ↦ y / ϖ`.
-  have h_all (Y : Finset E) :
-      ∑ y ∈ Y, ‖∫ z, New.stdAddChar E (toAdele y * -z) * (G z : ℂ)‖ ≤ c * (ε * M + ∫ x, F x) := by
-    simpa [FG, S.deltaE_ne_zero] using
-      h_bound (Y.map (Equiv.mulRight₀ _ S.deltaE_ne_zero).toEmbedding)
   let ι : Eˣ ↪ ratAdeles E :=
     ⟨fun t ↦ ⟨toAdele (t : E), t, rfl⟩, fun t ↦ by simp [toAdele, Units.val_inj]⟩
   calc
@@ -470,7 +516,8 @@ lemma sum_ratPoint_le_mul_add_integral_of_fourier_le {r : InfinitePlace E → �
       exact sum_congr rfl fun t ht ↦ (extendToAdeles_toAdele T (hV t ht)).symm
     _ ≤ _ := IsDualFamily.sum_le_of_fourier (integrable_extendToAdeles T hr hF)
       (Set.indicator_nonneg fun z _ ↦ hF_nonneg _) (V.map ι) (forall_mem_map.2 fun t ht ↦
-        lowerSemicontinuousAt_extendToAdeles T (hV t ht) (hF_lsc t ht)) h_all
+        lowerSemicontinuousAt_extendToAdeles T (hV t ht) (hF_lsc t ht))
+      (S.sum_norm_integral_stdAddChar_mul_extendToAdeles_le T hr hβ hF hF_nonneg hM_nonneg hF_hat)
 
 /-- A head is a sequence of entries on which the forms of the sieve are evaluated. Here each entry
 is a unit at every infinite place together with a unit of the product of the completions at `T`. -/
@@ -523,7 +570,6 @@ divided by the Jacobian of the scaling at the infinite places. -/
 noncomputable def poissonConst (a : ℕ) : ℝ :=
   volÔ E / ∏ v : InfinitePlace E, S.frameScaleSq v a ^ 2
 
-omit [WeilData E] in
 lemma poissonConst_nonneg (a : ℕ) : 0 ≤ S.poissonConst a :=
   div_nonneg (by positivity) (by positivity)
 
@@ -546,8 +592,6 @@ section OneEntryFewer
 
 variable {A : Finset Eˣ} {n : ℕ} {J : ℕ → GlobalHead T → GlobalHead T → ℂ} {massBound ε : ℝ}
   {Λ : ℕ → GlobalHead T → ℝ} {β : (InfinitePlace E → ℂ) × LocProd T → ℝ}
-
-omit [WeilData E] [T.StarStable]
 
 /-- At the point `scaledEntry T i t` (the unit `t` as entry `i`, scaled at each infinite place `v`
 by `frameScaleSq v i` and read at `T`), the entry density `entryDensity T A J i` is the sum of
@@ -667,7 +711,7 @@ lemma re_le_of_last_entries_ne [S.IsAdmissible]
     -- The frequency `ξ'` of the sieve system at these two heads is `ξ`.
     extract_lets ξ' at h_raw
     have hξ : ξ' = ξ := by
-      simp [ξ', ξ, scaledHead, scaledEntry, ratPoint, padTuple, unitOrOne, y, field, funext_iff,
+      simp [ξ', ξ, scaledHead, scaledEntry, ratPoint, padTuple, y, field, funext_iff,
         IsUnit.map, (S.frameScaleSq_pos _ i).ne', ↓map_sub, ↓map_mul, ↓map_units_inv]
       intro v
       field [Nat.Prime.ne_zero]
@@ -755,10 +799,6 @@ lemma densitySum_le [S.IsAdmissible]
 
 end OneEntryFewer
 
-section
-
-omit [WeilData E]
-
 /-- Under the standing hypotheses `IsAdmissible`, each scale
 `frameScaleSq v a = κ_v ^ (2 (ϱ - a)) / N`, where κ_v is the real number `realM v`, is at most
 `|realM v| ^ (2 ϱ) / N`. -/
@@ -774,14 +814,8 @@ discriminant of `E`, and `f` is the number of infinite places. -/
 lemma prod_abs_realM : ∏ v : InfinitePlace E, |S.realM v| =
     (S.M * rootDiscr E / (2 * π)) ^ numInfPlaces E := by
   -- The square of `∏ ‖Φ v ϖ‖` is the norm of the different, that is `|discr E| = rd ^ (2 f)`.
-  have h_absNorm : Ideal.absNorm (Ideal.span {S.deltaE}) = (discr E).natAbs := by
-    rw [← S.span_deltaE, absNorm_differentIdeal E]
-  have h_norm : |(Algebra.norm ℚ S.deltaE.val : ℝ)| = |(discr E : ℝ)| := by
-    simpa [← Algebra.coe_norm_int] using congrArg (Nat.cast : ℕ → ℝ) h_absNorm
-  have h_varpi : ∏ v : InfinitePlace E, v S.deltaE.val = rootDiscr E ^ numInfPlaces E := by
-    rw [← sq_eq_sq₀ (by positivity) (pow_pos (rootDiscr_pos E) _).le,
-      ← abs_discr_eq_rootDiscr_pow, ← h_norm]
-    simpa [prod_pow] using InfinitePlace.prod_eq_abs_norm S.deltaE.val
+  have h_varpi : ∏ v : InfinitePlace E, v S.deltaE.val = rootDiscr E ^ numInfPlaces E :=
+    TauCeti.NumberField.prod_different_generator_eq_rootDiscr_pow S.span_deltaE
   simp only [abs_realM_eq, ← InfinitePlace.apply, mk_Φ, Finset.prod_div_distrib,
     prod_mul_distrib, prod_const, card_univ, h_varpi, div_pow, mul_pow]
 
@@ -793,12 +827,12 @@ noncomputable def decayConst : ℝ :=
   ∏ v : InfinitePlace E,
     𝔰.scaledVolumeRatio * (|S.realM v| ^ (2 * 𝔰.ϱ + 1) / (S.M * S.N)) ^ (𝔰.k - 𝔰.n ^ 7)
 
+/-- Nonnegativity of `S.decayConst`, used in `sieve` to apply the `BoundsDecay` estimate. -/
 lemma decayConst_nonneg : 0 ≤ S.decayConst := by
   have ratio_pos : 0 < 𝔰.scaledVolumeRatio := by simp [Shape.scaledVolumeRatio, pi_pos]
   unfold decayConst
   positivity
 
-omit [T.StarStable] in
 /-- Let `κ_v = S.realM v` be the real number `M Φ v ϖ / (2πi)`, with `ϖ` the generator of the
 different. Let `S` satisfy the standing hypotheses (`IsAdmissible`), among them
 `1 ≤ |κ_v| ≤ b ^ 23`. For a frequency `ξ`, with components `ξ.1 v` at the infinite places `v` and
@@ -848,22 +882,19 @@ lemma boundsDecay_prod [S.IsAdmissible] :
   simp only [decayConst, abs_x, prod_mul_distrib, prod_const, card_univ]
   exact le_of_eq (by ring)
 
-end
-
 /-- The product of the first `j` entries of a head `p` with entries in `A`. -/
 noncomputable def headProduct {A : Finset Eˣ} {i : ℕ} (p : Fin i → A) (j : ℕ) : E :=
   ∏ a ∈ range j, (padTuple (fun l : Fin i ↦ (p l : Eˣ)) 1 a : Eˣ)
 
-omit [CMType E] [WeilData E] in
+omit [CMType E] in
 lemma headProduct_ne_zero {A : Finset Eˣ} {i : ℕ} (p : Fin i → A) (j : ℕ) : headProduct p j ≠ 0 :=
   prod_ne_zero_iff.2 fun _ _ ↦ Units.ne_zero _
 
-omit [WeilData E] [T.StarStable] in
 lemma headProduct_mem_ratIntegralOff {A : Finset Eˣ} (hA : ∀ t ∈ A, (t : E) ∈ ratIntegralOff T)
     {i : ℕ} (p : Fin i → A) (j : ℕ) : headProduct p j ∈ ratIntegralOff T := by
   simp [headProduct, hA, padTuple, prod_mem, apply_dite, -Subring.mem_comap]
 
-omit [CMType E] [WeilData E] in
+omit [CMType E] in
 /-- A head `p : Fin i → A` (a tuple of `i` units from `A`) is determined by the products
 `headProduct p (j + 1)` of its first `j + 1` entries, for `j < i`. -/
 lemma headProduct_injective {A : Finset Eˣ} {i : ℕ} :
@@ -878,7 +909,6 @@ lemma headProduct_injective {A : Finset Eˣ} {i : ℕ} :
       headProduct q (j + 1) / headProduct q j := by rw [h_all (j + 1) j.isLt, h_all j j.isLt.le]
   simpa [headProduct, prod_range_succ, padTuple, prod_eq_zero_iff, Units.val_inj] using h_quot
 
-omit [WeilData E] [T.StarStable] in
 /-- The product formula for the weights. Let `δ ≠ 0` be integral off `T`, and let `r` bound
 `‖Φ v δ‖` and `‖c v‖⁻¹` at all infinite places. Then the product of the numbers
 `max 1 ‖c v * Φ v δ‖⁻¹` and of the square root of the index `[O : δ O]` at `T` is at most `r ^ f`,
@@ -893,10 +923,6 @@ lemma prod_max_inv_norm_mul_sqrt_genIndex_le {δ : E} (hδ₀ : δ ≠ 0) (hδT 
       inv_mul_cancel_right₀ (by simpa using hδ₀)]
     exact max_le (hδ v) (hc v)
   grw [sqrt_genIndex_le_prod_norm T hδ₀ hδT, ← prod_mul_distrib, h_place, prod_const, card_univ]
-
-section
-
-omit [WeilData E]
 
 /-- Let `S` satisfy the standing hypotheses (`IsAdmissible`), among them `1 ≤ |κ_v|` and
 `N ≤ b ^ (60 n)` for the prime `N = S.N`, the size parameter `b = S.b` and `n = ϱ + 1`. For `j ≤ ϱ`,
@@ -920,13 +946,11 @@ noncomputable def globalWeight (i : ℕ) (p : GlobalHead T) : ℝ :=
   (∏ v : InfinitePlace E, headWeight (S.b ^ (60 * 𝔰.n ^ 2)) (𝔰.n ^ 6) i ((·.1 v) ∘ p)) *
     finHeadWeight (𝔰.n ^ 6) i ((·.2) ∘ p)
 
-omit [T.StarStable] in
 lemma globalWeight_nonneg (i : ℕ) (p : GlobalHead T) : 0 ≤ S.globalWeight T i p := by
   unfold globalWeight headWeight finHeadWeight
   positivity
 
 open scoped Classical in
-omit [T.StarStable] in
 /-- Let `S` satisfy the standing hypotheses (`IsAdmissible`), with size parameter `b = S.b` and
 `n = ϱ + 1`. The head `scaledHead T p 1` has first entries `p` and later entries `1`. The entry `a`
 is scaled at the infinite place `v` by `frameScaleSq v a = κ_v ^ (2 (ϱ - a)) / N`, where
@@ -948,16 +972,15 @@ lemma globalWeight_scaledHead {A : Finset Eˣ} {i : ℕ} (p : Fin i → A) :
   have h_inf (j : Fin i) (v : InfinitePlace E) :
       ∏ a ∈ range (j + 1), ((S.scaledHead T p 1 a).1 v : ℂ) =
         c j v * Φ v (headProduct p (j + 1)) := by
-    simp [c, headProduct, scaledHead, scaledEntry, ratPoint, unitOrOne,
+    simp [c, headProduct, scaledHead, scaledEntry, ratPoint,
       (S.frameScaleSq_pos _ _).ne', prod_mul_distrib]
   have h_fin (j : Fin i) : ∏ a ∈ range (j + 1), ((S.scaledHead T p 1 a).2 : LocProd T) =
       ratToPlaces T (headProduct p (j + 1)) := by
-    simp [headProduct, scaledHead, scaledEntry, ratPoint, unitOrOne, IsUnit.map]
+    simp [headProduct, scaledHead, scaledEntry, ratPoint, IsUnit.map]
   simp only [globalWeight, headWeight, finHeadWeight, prod_range (n := i), Function.comp_apply,
     h_inf, h_fin]
   rw [Finset.prod_comm, ← prod_mul_distrib]
 
-omit [T.StarStable] in
 /-- Let `S` satisfy the standing hypotheses (`IsAdmissible`), and let `p` be a head of length
 `i ≤ ϱ` with entries in a finite set `A` of numbers integral off `T`. Suppose the weight
 (`globalWeight`) of `scaledHead T p 1`, the head with first entries `p` and later entries `1` read
@@ -986,7 +1009,6 @@ lemma isIntegral_headProduct_and_norm_le [S.IsAdmissible] {A : Finset Eˣ}
         grw [h_small, S.inv_norm_prod_frameScaleSq_le v (j.isLt.trans_le hi)]
       _ = _ := by ring
 
-omit [T.StarStable] in
 /-- The largest weight. Let `S` satisfy the standing hypotheses (`IsAdmissible`), and let `p` be a
 tuple of length `i ≤ ϱ` with entries integral off `T`. The head `scaledHead T p 1` has first entries
 `p` and later entries `1`, with the entry `a` scaled at the infinite place `v` by
@@ -1026,7 +1048,6 @@ lemma globalWeight_scaledHead_le [S.IsAdmissible] {A : Finset Eˣ}
       rw [prod_const, card_univ, Fintype.card_fin]
       ring
 
-omit [T.StarStable] in
 /-- The sum of the weights of the heads of length `i ≤ ϱ` with entries in a finite set `A` of
 numbers integral off `T` is at most `b ^ (130 n⁹ f)`: the number of heads whose products are small
 integers, times the largest weight. Here `b = S.b` is the size parameter of the admissible filling
@@ -1040,7 +1061,7 @@ lemma sum_globalWeight_le [S.IsAdmissible] {A : Finset Eˣ}
   have h_card : (#P : ℝ) ≤ (1 + 2 * S.b ^ (120 * 𝔰.n ^ 2)) ^ (i * numInfPlaces E * 2) := by
     rw [← ofReal_le_ofReal_iff (by positivity), ENNReal.ofReal_natCast]
     simpa using encard_le_of_isIntegral_norm_le (A := (P : Set (Fin i → A)))
-      (fun p (j : Fin i) ↦ headProduct p (j + 1)) (by positivity)
+      (fun p (j : Fin i) ↦ headProduct p (j + 1))
       (fun p hp ↦ S.isIntegral_headProduct_and_norm_le T hA hi (mem_filter.1 hp).2)
       headProduct_injective.injOn
   have h_base : 1 + 2 * S.b ^ (120 * 𝔰.n ^ 2) ≤ S.b ^ (120 * 𝔰.n ^ 2 + 1) := by
@@ -1084,7 +1105,6 @@ lemma one_le_pow_mul_prod_poissonConst [S.IsAdmissible] {i : ℕ} (hi : i ≤ �
       grw [volÔ_eq, scale_le, half_le_self (by bound), S.rootDiscr_le_b]
       exacts [(S.frameScaleSq_pos _ _).le, prod_pos fun v _ ↦ pow_pos (S.frameScaleSq_pos v _) 2]
 
-omit [T.StarStable] in
 /-- Let `S` satisfy the standing hypotheses `IsAdmissible`. Let `b = S.b`, `ϱ = 𝔰.ϱ`, `n = ϱ + 1`,
 and let `f` be the number of infinite places. Let `A` be a finite set of units of `E` integral off
 `T`, and let `i ≤ ϱ`. Sum, over heads `p` of length `i` with entries in `A`, the weight
@@ -1109,9 +1129,6 @@ lemma sq_sum_globalWeight_le [S.IsAdmissible] {A : Finset Eˣ}
       exact Finset.sum_nonneg fun p _ ↦ S.globalWeight_nonneg T i _
     _ ≤ _ := by grw [← mul_assoc, ← pow_mul, ← pow_add, h_exp]
 
-end
-
-omit [WeilData E] [T.StarStable] in
 /-- The sieve. Let `b = S.b`, `M = S.M` and `N = S.N` be the size parameter, the level and the prime
 of the admissible filling data `S`, let `k`, `ϱ`, `n = ϱ + 1` be the parameters of its shape `𝔰`,
 and let `f` be the number of infinite places. Let `U ⊆ A`, and let `1 / M` and `t`, `1 / t` for
@@ -1173,7 +1190,7 @@ theorem sieve [S.IsAdmissible] {A : Finset Eˣ}
       (·.1 v) ∘ S.scaledHead T p t = x v p t := rfl
   have hy (p : Fin 𝔰.ϱ → A) (t : Eˣ) : (·.2) ∘ S.scaledHead T p t = y p t := by
     ext
-    simp [y, scaledHead, scaledEntry, ratPoint, unitOrOne, IsUnit.map]
+    simp [y, scaledHead, scaledEntry, ratPoint, IsUnit.map]
   have len_le : 2 * (𝔰.ϱ + 1 : ℕ) ≤ S.b ^ (𝔰.n ^ 9 * numInfPlaces E) := by
     have h_nat : 2 * (𝔰.ϱ + 1) ≤ 𝔰.k := by linarith [S.thousand_mul_le_k]
     calc

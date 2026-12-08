@@ -1,8 +1,16 @@
 module
 
-public import Lib.General.LinearAlgebra.MatrixPolynomials
-public import Lib.PadicHodge.Crystalline.HodgeTateJumps
-public import Lib.PadicHodge.Crystalline.Regularity
+public import Aesop.BuiltinRules
+import Mathlib.Topology.Algebra.Valued.LocallyCompact
+import Mathlib.Topology.Connected.Separation
+import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+public import Lib.ClassField.Places.DecompositionCompletion
+public import Lib.PadicHodge.Crystalline.Basic
+import Lib.ClassField.Places.DecompositionCyclotomic
+import Lib.General.LinearAlgebra.MatrixPolynomials
+import Lib.PadicHodge.Crystalline.HodgeTateForms
+import Lib.PadicHodge.Crystalline.HodgeTateJumps
+import Lib.PadicHodge.Crystalline.Regularity
 
 /-!
 # Local conditions on ℓ-adic Galois representations and their passage to retracts
@@ -187,14 +195,14 @@ lemma isFrob_iff {q : ℕ} {s : decompGroup Gal(Ω/E) A} :
   -- The Frobenius congruence is a closed condition on `x`: the integers are open and the open
   -- unit ball is closed. So it passes from the dense image of `e` to all of `PadicAlgCl ℓ`.
   let g : Gp ℓ := Period.OverGp.toGp s
-  have h_closed : IsClosed {x : PadicAlgCl ℓ | ‖x‖₊ ≤ 1 → g • x - x ^ q ∈ Metric.ball 0 1} :=
-    isClosed_imp (Valued.isOpen_integer (PadicAlgCl ℓ))
-      ((IsUltrametricDist.isClosed_ball (0 : PadicAlgCl ℓ) 1).preimage (by fun_prop))
+  have h_closed : IsClosed {x : PadicAlgCl ℓ | ‖x‖₊ ≤ 1 → g • x - x ^ q ∈ Metric.ball 0 1} := by
+    simpa [Metric.mem_closedBall, dist_zero_right, ← NNReal.coe_le_coe] using
+      isClosed_frobenius_congruence (F := PadicAlgCl ℓ) (continuous_const_smul g) q
   -- Both valuations are read off from the norm of `PadicAlgCl ℓ`; `Metric.mem_ball` stays folded,
   -- as the closedness argument above is stated with the open unit ball.
   calc IsFrob (intQpBar ℓ) q g
       ↔ ∀ x : PadicAlgCl ℓ, ‖x‖₊ ≤ 1 → g • x - x ^ q ∈ Metric.ball 0 1 := by
-        simp [IsFrob, isLocalGalois_padic.mem_decompGroup, ← mem_ball_zero_iff, -Metric.mem_ball]
+        simp [isFrob_intQpBar_iff, ← mem_ball_zero_iff, -Metric.mem_ball, ← NNReal.coe_le_coe]
     _ ↔ ∀ x : Ω, ‖e x‖₊ ≤ 1 → g (e x) - e x ^ q ∈ Metric.ball 0 1 :=
         ⟨fun h_all x ↦ h_all (e x), isClosed_property (denseRange_emb_padicAlgCl e) h_closed⟩
     _ ↔ IsFrob ((intQpBar ℓ).comap e) q s.val := by
@@ -236,7 +244,7 @@ section LocalTransfer
 open Matrix Topology New.Period
 
 /-- If `P' * P = 1`, then `P *ᵥ x = 0` only for `x = 0`. -/
-private lemma Matrix.eq_zero_of_mulVec_eq_zero_of_mul_eq_one {R m m' : Type*} [CommRing R]
+private lemma Matrix.eq_zero_of_mulVec_eq_zero_of_mul_eq_one {R m m' : Type*} [Semiring R]
     [Fintype m] [DecidableEq m] [Fintype m'] {P : Matrix m' m R} {P' : Matrix m m' R}
     (hP : P' * P = 1) {x : m → R} (hx : P *ᵥ x = 0) : x = 0 := by
   rw [← one_mulVec x, ← hP, ← mulVec_mulVec, hx, mulVec_zero]
@@ -282,11 +290,14 @@ private noncomputable def decompComap (hφ : ∀ (g : Gal(Ω/E')) (x : Ω), φ g
     decompGroup Gal(Ω/E') (A.comap c.toRingHom) →* decompGroup Gal(Ω/E) A :=
   φ.restrict fun g hg ↦ (apply_mem_decompGroup_iff c hφ g).mpr hg
 
+section Comap
+
+variable (L : PadicPlaceEmbedding E A ℓ) (hφ : ∀ (g : Gal(Ω/E')) (x : Ω), φ g (c x) = c (g x))
+
 /-- Let `L` be a local datum at `A`, with embedding `e` and map `j` of decomposition groups, and
 `φ` conjugation by `c`. Then `e ∘ c` induces `A.comap c`, with map `j ∘ decompComap c hφ` of
 decomposition groups. -/
-private lemma PadicPlaceEmbedding.inducesPlace_comp (L : PadicPlaceEmbedding E A ℓ)
-    (hφ : ∀ (g : Gal(Ω/E')) (x : Ω), φ g (c x) = c (g x)) :
+private lemma PadicPlaceEmbedding.inducesPlace_comp :
     InducesPlace E' (A.comap c.toRingHom) (L.e.comp c.toRingHom)
       (L.toGp.comp (decompComap c hφ)) := by
   -- `e ∘ c` induces `A.comap c` with some map `j'`; `j'` and `j ∘ decompComap c hφ` agree on the
@@ -305,16 +316,14 @@ private lemma PadicPlaceEmbedding.inducesPlace_comp (L : PadicPlaceEmbedding E A
 
 /-- The map `j ∘ decompComap c hφ` of decomposition groups that goes with the embedding `e ∘ c`
 (`L` has embedding `e` and map `j`) is an open embedding. -/
-private lemma PadicPlaceEmbedding.isOpenEmbedding_comp
-    (L : PadicPlaceEmbedding E A ℓ) (hφ : ∀ (g : Gal(Ω/E')) (x : Ω), φ g (c x) = c (g x)) :
+private lemma PadicPlaceEmbedding.isOpenEmbedding_comp :
     IsOpenEmbedding (L.toGp.comp (decompComap c hφ)) := by
   obtain ⟨-, h_open, -⟩ := L.inducesPlace_comp c hφ
   exact h_open
 
 /-- The local datum at `A.comap c` given by a local datum `L` at `A` (embedding `e`, map `j`) and
 conjugation `φ` by `c`: the embedding `e ∘ c` and the map `j ∘ decompComap c hφ`. -/
-private noncomputable abbrev PadicPlaceEmbedding.comap (L : PadicPlaceEmbedding E A ℓ)
-    (hφ : ∀ (g : Gal(Ω/E')) (x : Ω), φ g (c x) = c (g x)) :
+private noncomputable abbrev PadicPlaceEmbedding.comap :
     PadicPlaceEmbedding E' (A.comap c.toRingHom) ℓ :=
   { toGp := L.toGp.comp (decompComap c hφ),
     isOpen_range := ⟨(L.isOpenEmbedding_comp c hφ).isOpen_range⟩,
@@ -323,12 +332,13 @@ private noncomputable abbrev PadicPlaceEmbedding.comap (L : PadicPlaceEmbedding 
 
 /-- The map `decompComap c hφ` carries the filter of elements near `1` (along `L.comap c hφ`) to
 that along `L`. -/
-private lemma PadicPlaceEmbedding.map_nearOne_comap (L : PadicPlaceEmbedding E A ℓ)
-    (hφ : ∀ (g : Gal(Ω/E')) (x : Ω), φ g (c x) = c (g x)) :
+private lemma PadicPlaceEmbedding.map_nearOne_comap :
     (nearOne (decompGroup Gal(Ω/E') (A.comap c.toRingHom)) (𝒥 := (L.comap c hφ).toOverGp)).map
         (decompComap c hφ) = nearOne (decompGroup Gal(Ω/E) A) := by
   obtain ⟨-, h_open, -⟩ := L.inducesPlace
   exact map_nearOne (decompComap c hφ) h_open.injective _
+
+end Comap
 
 /-- Let `r' g * P = P * r (φ g)` for `g` in `S`. Then multiplication by `P` carries
 `decompRep (r ∘ φ) B` to `decompRep r' B` at the elements of `S` in the decomposition group of

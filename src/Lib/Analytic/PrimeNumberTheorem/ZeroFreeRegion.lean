@@ -1,6 +1,11 @@
 module
 
+import Mathlib.Algebra.Order.Star.Int
+import Mathlib.Algebra.Order.Star.Real
+import Mathlib.NumberTheory.LSeries.Nonvanishing
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.Bounds
 public import Lib.Analytic.PrimeNumberTheorem.LFunctionGrowth
+import Lib.Analytic.EntireLFunction
 
 /-!
 # A zero-free region for Dirichlet L-functions
@@ -40,12 +45,58 @@ lemma eventually_le_norm_regularL (χ : DirichletCharacter ℂ N) :
   filter_upwards [eventually_le_nhds (half_pos h_pos), eventually_closedBall_subset h_near]
     with r hr h_ball s hs using hr.trans (h_ball (mem_closedBall_iff_norm.2 hs))
 
+omit [NeZero N] in
+/-- Doubling the imaginary part of a complex number `s` at most doubles its norm:
+`‖s + s.im * I‖ ≤ 2 * ‖s‖`. -/
+private lemma norm_add_im_mul_I_le (s : ℂ) : ‖s + s.im * I‖ ≤ 2 * ‖s‖ := by
+  have h_im : ‖s.im * I‖ ≤ ‖s‖ := by simpa using abs_im_le_norm s
+  linarith [norm_add_le s (s.im * I)]
+
+omit [NeZero N] in
+/-- Doubling the imaginary part of `s` cannot move it closer to `1`:
+`‖s - 1‖ ≤ ‖s + s.im * I - 1‖`. -/
+private lemma norm_sub_one_le_norm_add_im_mul_I (s : ℂ) : ‖s - 1‖ ≤ ‖s + s.im * I - 1‖ := by
+  have h_sq : ‖s + s.im * I - 1‖ ^ 2 = ‖s - 1‖ ^ 2 + 3 * s.im ^ 2 := by
+    have re_eq : (s + s.im * I).re = s.re := by simp
+    have im_eq : (s + s.im * I).im = 2 * s.im := by simp [two_mul]
+    simp only [Complex.sq_norm, normSq_apply, sub_re, sub_im, re_eq, im_eq, one_im]
+    ring
+  exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1 (by linarith [sq_nonneg s.im])
+
+omit [NeZero N] in
+/-- The 3-4-1 inequality for a Dirichlet character `χ` at a complex point `s` with `re s > 1`:
+`1 ≤ ‖L(re s, 1)‖ ^ 3 * ‖L(s, χ)‖ ^ 4 * ‖L(s + i im s, χ²)‖`. -/
+private lemma one_le_norm_LSeries_three_four_one (χ : DirichletCharacter ℂ N) {s : ℂ}
+    (hs : 1 < s.re) :
+    1 ≤ ‖LSeries ((1 : DirichletCharacter ℂ N) ·) s.re‖ ^ 3 * ‖LSeries (χ ·) s‖ ^ 4 *
+      ‖LSeries ((χ ^ 2) ·) (s + s.im * I)‖ := by
+  have at_re : (1 : ℂ) + (s.re - 1 : ℝ) = s.re := by simp
+  have at_s : s.re + I * s.im = s := by rw [mul_comm, re_add_im]
+  have at_s₂ : s.re + 2 * I * s.im = s + s.im * I := by linear_combination at_s
+  simpa only [at_re, at_s, at_s₂, norm_mul, norm_pow] using
+    χ.norm_LSeries_product_ge_one (by linarith : 0 < s.re - 1) s.im
+
+omit [NeZero N] in
+/-- For `0 < η ≤ 1` and `1 + η ≤ re s`, the principal Dirichlet L-series at `re s` satisfies
+`‖L(re s, 1)‖ ≤ 2 / η`. -/
+private lemma norm_LSeries_one_le_two_div {s : ℂ} {η : ℝ} (hη : 0 < η) (hη_le : η ≤ 1)
+    (h_re : 1 + η ≤ s.re) :
+    ‖LSeries ((1 : DirichletCharacter ℂ N) ·) s.re‖ ≤ 2 / η := calc
+  _ ≤ 1 + 1 / η :=
+    DirichletCharacter.norm_LSeries_le_one_add 1 (one_div_pos.2 hη) (by simpa using h_re)
+  _ ≤ 1 / η + 1 / η := by linarith [one_le_one_div hη hη_le]
+  _ = 2 / η := by ring
+
+section ZeroFreeBounds
+
+variable (χ : DirichletCharacter ℂ N) {s : ℂ} {l : ℝ} (hl : 10 ^ 10 ≤ l) (hN : N ≤ rexp l)
+include hl hN
+
 /-- A lower bound from the 3-4-1 inequality. Let `l ≥ 10¹⁰`, `N ≤ e^l` and `0 < η ≤ 1`, and write
 `𝖿_χ` for `regularL χ`, that is `L(s, χ)`, times `(s - 1) / s` if `χ` is principal. Then
 `η³ ≤ 256 l⁷ |𝖿_χ(s)|⁴` for `re s ≥ 1 + η` and `|s| ≤ 3 e^l / 2`, if `χ²` is not principal or
 `|s - 1| ≥ 1 / l`. -/
-lemma pow_three_le_mul_norm_regularL_pow (χ : DirichletCharacter ℂ N) {s : ℂ} {l : ℝ}
-    (hl : 10 ^ 10 ≤ l) (hN : N ≤ rexp l) {η : ℝ} (hη : 0 < η) (hη_le : η ≤ 1)
+lemma pow_three_le_mul_norm_regularL_pow {η : ℝ} (hη : 0 < η) (hη_le : η ≤ 1)
     (h_far : χ ^ 2 = 1 → 1 / l ≤ ‖s - 1‖) (h_re : 1 + η ≤ s.re)
     (h_norm : ‖s‖ ≤ 3 / 2 * rexp l) :
     η ^ 3 ≤ 256 * l ^ 7 * ‖regularL χ s‖ ^ 4 := by
@@ -53,26 +104,13 @@ lemma pow_three_le_mul_norm_regularL_pow (χ : DirichletCharacter ℂ N) {s : �
   -- the three points are `re s`, `s` and `s₂ = re s + 2 i im s`
   let s₂ : ℂ := s + s.im * I
   have re_s₂ : s₂.re = s.re := by simp [s₂]
-  have norm_s₂ : ‖s₂‖ ≤ 3 * rexp l := by
-    have h_im : ‖s.im * I‖ ≤ ‖s‖ := by simpa using abs_im_le_norm s
-    linarith [norm_add_le s (s.im * I)]
-  have dist_s₂ : ‖s - 1‖ ≤ ‖s₂ - 1‖ := by
-    have h_sq : ‖s₂ - 1‖ ^ 2 = ‖s - 1‖ ^ 2 + 3 * s.im ^ 2 := by
-      have im_s₂ : s₂.im = 2 * s.im := by simp [s₂, two_mul]
-      simp only [Complex.sq_norm, normSq_apply, sub_re, sub_im, re_s₂, im_s₂, one_im]
-      ring
-    exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1 (by linarith [sq_nonneg s.im])
+  have norm_s₂ : ‖s₂‖ ≤ 3 * rexp l := (norm_add_im_mul_I_le s).trans (by linarith)
+  have dist_s₂ : ‖s - 1‖ ≤ ‖s₂ - 1‖ := norm_sub_one_le_norm_add_im_mul_I s
   have product : 1 ≤ ‖LSeries ((1 : DirichletCharacter ℂ N) ·) s.re‖ ^ 3 * ‖LSeries (χ ·) s‖ ^ 4 *
-      ‖LSeries ((χ ^ 2) ·) s₂‖ := by
-    have at_re : (1 : ℂ) + (s.re - 1 : ℝ) = s.re := by simp
-    have at_s : s.re + I * s.im = s := by rw [mul_comm, re_add_im]
-    have at_s₂ : s.re + 2 * I * s.im = s₂ := by linear_combination at_s
-    simpa only [at_re, at_s, at_s₂, norm_mul, norm_pow] using
-      χ.norm_LSeries_product_ge_one (by linarith : 0 < s.re - 1) s.im
-  have trivial_char_le : ‖LSeries ((1 : DirichletCharacter ℂ N) ·) s.re‖ ≤ 2 / η := calc
-    _ ≤ 1 + 1 / η := norm_LSeries_char_le 1 (one_div_pos.2 hη) (by simpa using h_re)
-    _ ≤ 1 / η + 1 / η := by linarith [one_le_one_div hη hη_le]
-    _ = 2 / η := by ring
+      ‖LSeries ((χ ^ 2) ·) s₂‖ :=
+    one_le_norm_LSeries_three_four_one χ (by linarith)
+  have trivial_char_le : ‖LSeries ((1 : DirichletCharacter ℂ N) ·) s.re‖ ≤ 2 / η :=
+    norm_LSeries_one_le_two_div (N := N) hη hη_le h_re
   have char_le : ‖LSeries (χ ·) s‖ ≤ 2 * l * ‖regularL χ s‖ :=
     norm_LSeries_le_mul_norm_regularL χ (by linarith) hl_one fun hχ ↦ h_far (by simp [hχ])
   have sq_char_le : ‖LSeries ((χ ^ 2) ·) s₂‖ ≤ 2 * l * l ^ 2 := by
@@ -87,8 +125,7 @@ lemma pow_three_le_mul_norm_regularL_pow (χ : DirichletCharacter ℂ N) {s : �
 /-- Let `l ≥ 10¹⁰` and `N ≤ e^l`; if `χ²` is principal, let `|𝖿_χ| ≥ 1 / l` within `1 / l` of `1`,
 where `𝖿_χ = regularL χ` is `L(s, χ)`, times `(s - 1) / s` if `χ` is principal.
 Then `|𝖿_χ(s)| ≥ 12 / l²²` for `re s ≥ 1 + l⁻²⁵` and `|s| ≤ 3 e^l / 2`. -/
-lemma div_pow_le_norm_regularL (χ : DirichletCharacter ℂ N) {s : ℂ} {l : ℝ}
-    (hl : 10 ^ 10 ≤ l) (hN : N ≤ rexp l)
+lemma div_pow_le_norm_regularL
     (h_near : χ ^ 2 = 1 → ∀ z : ℂ, ‖z - 1‖ ≤ 1 / l → 1 / l ≤ ‖regularL χ z‖)
     (h_re : 1 + 1 / l ^ 25 ≤ s.re) (h_norm : ‖s‖ ≤ 3 / 2 * rexp l) :
     12 / l ^ 22 ≤ ‖regularL χ s‖ := by
@@ -109,14 +146,15 @@ lemma div_pow_le_norm_regularL (χ : DirichletCharacter ℂ N) {s : ℂ} {l : �
       _ = 1 / l := by field
       _ ≤ ‖regularL χ s‖ := h_near hχ s h_close.le
 
-/-- Let `l ≥ 10¹⁰` and `N ≤ e^l`; if `χ²` is principal, let `|𝖿_χ| ≥ 1 / l` within `1 / l` of `1`,
-where `𝖿_χ = regularL χ` is `L(s, χ)`, times `(s - 1) / s` if `χ` is principal.
-Then `𝖿_χ(s) ≠ 0` and `|𝖿_χ'(s) / 𝖿_χ(s)| ≤ l²⁵` for `re s ≥ 1 - l⁻²⁵` and `|s| ≤ e^l`. -/
-lemma norm_logDeriv_regularL_le (χ : DirichletCharacter ℂ N) {s : ℂ} {l : ℝ}
-    (hl : 10 ^ 10 ≤ l) (hN : N ≤ rexp l)
-    (h_near : χ ^ 2 = 1 → ∀ z : ℂ, ‖z - 1‖ ≤ 1 / l → 1 / l ≤ ‖regularL χ z‖)
-    (h_re : 1 - 1 / l ^ 25 ≤ s.re) (h_norm : ‖s‖ ≤ rexp l) :
-    regularL χ s ≠ 0 ∧ ‖logDeriv (regularL χ) s‖ ≤ l ^ 25 := by
+variable (h_near : χ ^ 2 = 1 → ∀ z : ℂ, ‖z - 1‖ ≤ 1 / l → 1 / l ≤ ‖regularL χ z‖)
+  (h_re : 1 - 1 / l ^ 25 ≤ s.re) (h_norm : ‖s‖ ≤ rexp l)
+include h_near h_re h_norm
+
+/-- Let `χ` be a Dirichlet character modulo `N`, `l ≥ 10¹⁰` and `N ≤ e^l`; if `χ²` is principal, let
+`|𝖿_χ| ≥ 1 / l` within `1 / l` of `1`, where `𝖿_χ = regularL χ`. Then `|𝖿_χ(s)| ≥ 8 / l²²` and
+`|𝖿_χ'(s)| ≤ 2 l³` for `re s ≥ 1 - l⁻²⁵` and `|s| ≤ e^l`. -/
+private lemma le_norm_regularL_and_norm_deriv_le :
+    8 / l ^ 22 ≤ ‖regularL χ s‖ ∧ ‖deriv (regularL χ) s‖ ≤ 2 * l ^ 3 := by
   -- Compare `s` with `v = s + 2 η`, `η = l⁻²⁵`: between them `𝖿_χ` changes by at most
   -- `2 l³ · 2 η = 4 / l²²`, and `|𝖿_χ(v)| ≥ 12 / l²²`.
   have exp_ge : l + 1 ≤ rexp l := add_one_le_exp l
@@ -151,9 +189,18 @@ lemma norm_logDeriv_regularL_le (χ : DirichletCharacter ℂ N) {s : ℂ} {l : �
   have large_s : 8 / l ^ 22 ≤ ‖regularL χ s‖ := calc
     _ = 12 / l ^ 22 - 4 / l ^ 22 := by ring
     _ ≤ ‖regularL χ s‖ := by linarith [norm_sub_norm_le (regularL χ v) (regularL χ s)]
+  exact ⟨large_s, deriv_le s hs_mem⟩
+
+/-- Let `l ≥ 10¹⁰` and `N ≤ e^l`; if `χ²` is principal, let `|𝖿_χ| ≥ 1 / l` within `1 / l` of `1`,
+where `𝖿_χ = regularL χ` is `L(s, χ)`, times `(s - 1) / s` if `χ` is principal.
+Then `𝖿_χ(s) ≠ 0` and `|𝖿_χ'(s) / 𝖿_χ(s)| ≤ l²⁵` for `re s ≥ 1 - l⁻²⁵` and `|s| ≤ e^l`. -/
+lemma norm_logDeriv_regularL_le :
+    regularL χ s ≠ 0 ∧ ‖logDeriv (regularL χ) s‖ ≤ l ^ 25 := by
+  obtain ⟨large_s, deriv_s⟩ : 8 / l ^ 22 ≤ ‖regularL χ s‖ ∧ ‖deriv (regularL χ) s‖ ≤ 2 * l ^ 3 :=
+    le_norm_regularL_and_norm_deriv_le χ hl hN h_near h_re h_norm
   refine ⟨norm_pos_iff.1 (lt_of_lt_of_le (by positivity) large_s), ?_⟩
   calc ‖logDeriv (regularL χ) s‖ ≤ 2 * l ^ 3 / (8 / l ^ 22) := by
-        grw [logDeriv_apply, norm_div, deriv_le s hs_mem, ← large_s]
+        grw [logDeriv_apply, norm_div, deriv_s, ← large_s]
     _ = l ^ 25 / 4 := by field
     _ ≤ l ^ 25 := div_le_self (by positivity) (by norm_num)
 
@@ -163,10 +210,7 @@ assume `|regularL χ z| ≥ 1 / l` whenever `|z - 1| ≤ 1 / l`, where `regularL
 `|s| ≤ e^l`, the entire function `entireL χ` (equal to `L(s, χ)`, or to the continuation of
 `(s - 1) L(s, χ)` if `χ` is principal) does not vanish at `s`, and its logarithmic derivative there
 has norm at most `2 l²⁵`. -/
-lemma norm_logDeriv_entireL_le (χ : DirichletCharacter ℂ N) {s : ℂ} {l : ℝ}
-    (hl : 10 ^ 10 ≤ l) (hN : N ≤ rexp l)
-    (h_near : χ ^ 2 = 1 → ∀ z : ℂ, ‖z - 1‖ ≤ 1 / l → 1 / l ≤ ‖regularL χ z‖)
-    (h_re : 1 - 1 / l ^ 25 ≤ s.re) (h_norm : ‖s‖ ≤ rexp l) :
+lemma norm_logDeriv_entireL_le :
     entireL χ s ≠ 0 ∧ ‖logDeriv (entireL χ) s‖ ≤ 2 * l ^ 25 := by
   have two_le : 2 ≤ l ^ 25 := by
     linarith [le_self_pow₀ (by linarith : 1 ≤ l) (by norm_num : 25 ≠ 0)]
@@ -192,6 +236,8 @@ lemma norm_logDeriv_entireL_le (χ : DirichletCharacter ℂ N) {s : ℂ} {l : �
   refine ⟨h_entire, ?_⟩
   rw [h_split]
   linarith [norm_add_le (logDeriv (regularL χ) s) (logDeriv u s)]
+
+end ZeroFreeBounds
 
 /-- **Zero-free region** for a fixed character: for all large `l`, on `re s ≥ 1 - l⁻²⁵`,
 `|s| ≤ e^l` the function `entireL χ` (`L(s, χ)` with the pole removed) does not vanish and its

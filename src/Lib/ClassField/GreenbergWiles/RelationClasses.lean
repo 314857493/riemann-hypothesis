@@ -62,7 +62,7 @@ theorem exists_card_classes_le {ℓ r : ℕ} [Fact ℓ.Prime] [IsTotallyComplex 
     exact Nat.card_unique
   have h := selmerH1.mul_pow_le_of_le D.localPrimes
     (card_B1_mul_card_invariants M.continuous_orbit)
-    (fun v _ ↦ card_B1_mul_card_invariants (M.restrictTo _).continuous_orbit) Nat.card_pos
+    (fun v _ ↦ card_B1_mul_card_invariants (M.restrictTo _).continuous_orbit)
     h_cocycles
   rw [h_inv, mul_one] at h
   refine Nat.le_of_mul_le_mul_left ?_ (Nat.card_pos (α := M))

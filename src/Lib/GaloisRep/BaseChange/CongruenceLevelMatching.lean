@@ -1,8 +1,13 @@
 module
 
-public import Mathlib.RingTheory.Polynomial.IsIntegral
+import Mathlib.RingTheory.Polynomial.IsIntegral
+import Mathlib.RingTheory.Valuation.Integral
 public import Lib.GaloisRep.BaseChange.CommutingHeckeFamilies
-public import Lib.ClassField.Local.ArtinMap
+import Lib.ClassField.Local.ArtinMap
+import Lib.GaloisRep.Hilbert90.TameActions
+import Lib.GaloisRep.Hilbert90.UnitaryGroups
+import Lib.General.LinearAlgebra.Eigenvalues
+import Lib.General.LinearAlgebra.MatrixPolynomials
 
 /-!
 # Matching unit pairs at congruence levels and at unramified places of a step
@@ -40,6 +45,8 @@ Known; see `Lib.GaloisRep.BaseChange.PrimeDegreeTransfer` for sources.
 -/
 
 @[expose] public section
+
+open IsDedekindDomain (FiniteAdeleRing)
 
 /-!
 ## Matching pairs at a congruence level over a profinite ring
@@ -258,7 +265,6 @@ lemma New.exists_isNormRoot_and_mem_of_mem {O R n : Type} [CommRing O] [CommRing
     ∃ z : Polynomial R, IsNormRoot n σ p (algebraMap O R u) D g.val.val.charpoly z ∧
       ∀ γ a : U (1 : Matrix n n R), γ.val.val.charpoly = g.val.val.charpoly →
         IsRootQuotient γ (algebraMap O R u • z) a.val → γ ∈ L → a ∈ L := by
-  classical
   set ι : O →+* R := algebraMap O R
   have hι : ∀ x : O, ι (star x) = star (ι x) := algebraMap_star_comm
   -- `q r` is `r` read in the coordinate `v • (X - 1)`
@@ -316,6 +322,127 @@ lemma New.exists_isNormRoot_and_mem_of_mem {O R n : Type} [CommRing O] [CommRing
     conjTranspose_add, conjTranspose_one, conjTranspose_smul, hm_star, mul_add, mul_one,
     mul_smul_comm, algebraMap_smul, smul_add, add_assoc, add_sub_cancel_left]
 
+/-- Let `ι = algebraMap O R`, `m = u * M`, `ι m * v = ι u` and `ι u * v = v`. These relations
+determine `ι u` and `v` from `ι m`, so a ring endomorphism of `R` that fixes `ι m` fixes `ι u` and
+`v`. -/
+private lemma New.apply_eq_self_of_mul_eq {O R : Type} [CommRing O] [CommRing R] [Algebra O R]
+    {u M m : O} {v : R} (hm_eq : u * M = m) (hmv : algebraMap O R m * v = algebraMap O R u)
+    (huv : algebraMap O R u * v = v) {φ : R →+* R}
+    (hφ : φ (algebraMap O R m) = algebraMap O R m) :
+    φ (algebraMap O R u) = algebraMap O R u ∧ φ v = v := by
+  set ι : O →+* R := algebraMap O R
+  have hu : ι u * ι u = ι u := by linear_combination (1 - ι u) * hmv + ι m * huv
+  have hum : ι u * ι m = ι m := by rw [← hm_eq, map_mul, ← mul_assoc, hu]
+  have h_unique {a b : R} (hmb : ι m * b = a) (hab : a * b = b) (ham : a * ι m = ι m) :
+      a = ι u ∧ b = v := by
+    have ha : a = ι u := by linear_combination (ι u - 1) * hmb - b * hum + (1 - a) * hmv + v * ham
+    exact ⟨ha, by linear_combination (b + v) * ha - hab - b * hmv + v * hmb + huv⟩
+  apply h_unique
+  · rw [← hmv, map_mul φ, hφ]
+  · rw [← map_mul φ, huv]
+  · rw [← hφ, ← map_mul φ, hum]
+
+/-- If `σ` commutes with `star` and fixes the self-adjoint idempotent `e`, then the endomorphism
+`New.U.cutAt` at `e` commutes with applying `σ` to the entries. -/
+private lemma New.U.cutAt_mapEnd {R n : Type} [CommRing R] [StarRing R] [Fintype n]
+    [DecidableEq n] {σ : R →+* R} (hσ : ∀ x : R, σ (star x) = star (σ x)) {e : R}
+    (he : IsIdempotentElem e) (he_star : star e = e) (hσe : σ e = e)
+    (δ : U (1 : Matrix n n R)) :
+    cutAt he he_star (mapEnd hσ δ) = mapEnd hσ (cutAt he he_star δ) :=
+  Subtype.ext (Units.ext (by
+    change e • δ.val.val.map σ + (1 - e) • 1 = (e • δ.val.val + (1 - e) • 1).map σ
+    rw [← RingHom.mapMatrix_apply σ (e • δ.val.val + (1 - e) • 1), map_add,
+      RingHom.mapMatrix_apply, RingHom.mapMatrix_apply, map_smul' (hf := map_mul σ),
+      map_smul' (hf := map_mul σ), ← RingHom.mapMatrix_apply σ 1, map_one, map_sub,
+      map_one, hσe]))
+
+/-- Let `ι = algebraMap O R` be injective, with `ι m * v = ι u` for the self-adjoint idempotent
+`ι u`. A unitary `s` over `R` with `v • (s - 1) = ι Y` for some `Y` over `O` has the lift
+`1 + m • Y`: a unitary matrix over `O` whose image over `R` is the `u`-part `cutAt s` of `s`. -/
+private lemma New.exists_eq_one_add_smul_and_map_eq_cutAt {O R n : Type} [CommRing O]
+    [CommRing R] [Algebra O R] [StarRing O] [StarRing R] [StarModule O R] [Fintype n]
+    [DecidableEq n] (h_inj : (⇑(algebraMap O R)).Injective) {u m : O} {v : R}
+    (hmv : algebraMap O R m * v = algebraMap O R u)
+    (hu : IsIdempotentElem (algebraMap O R u))
+    (hu_star : star (algebraMap O R u) = algebraMap O R u)
+    {s : U (1 : Matrix n n R)} {Y : Matrix n n O}
+    (hY : Y.map (algebraMap O R) = v • (s.val.val - 1)) :
+    ∃ S : U (1 : Matrix n n O), S.val.val = 1 + m • Y ∧
+      map (algebraMap O R) algebraMap_star_comm (one_map_ringHom (algebraMap O R)) S =
+        cutAt hu hu_star s := by
+  refine mem_range_map algebraMap_star_comm h_inj isUnit_one _ ?_
+  simp [hY, hmv, Matrix.map_add, map_smul', smul_smul, cutAt, cutGL]
+  module
+
+/-- Part (a) of `New.cocyclesSplit_and_isMatchingPair_of_congruence`. Let `O` be profinite and
+integrally closed in `R`, let `τ` be tame on `O` at the levels `0` and `m = u * M` (`star m = m`),
+commute with `star`, and fix some `c` with `c - star c` a unit, and let `ι = algebraMap O R` carry
+`τ` to `σ`. Let `L` be the `σ`-stable group of unitary `g` over `R` with `v • (g - 1)` over `O`,
+where `m * v = u` and `u * v = v`. Then the cocycles in `L` split on the support of `u`: the lift
+`1 + m • Y` over `O` of such a cocycle has twisted norm `1`, so it is a coboundary by Hilbert 90 at
+level `m`. -/
+lemma New.cocyclesSplit_of_congruence {O R n : Type} [CommRing O] [CommRing R]
+    [Algebra O R] [StarRing O] {τ : O →+* O} {p : ℕ} {m c : O} (u : O) (hO : IsProfiniteRing O)
+    (hτ_tame : IsTameAtLevel τ p 0) (hc : τ c = c) (h_unit : IsUnit (c - star c))
+    (hm_star : star m = m) (hm_tame : IsTameAtLevel τ p m) (hτ : ∀ x : O, τ (star x) = star (τ x))
+    [Fintype n] [DecidableEq n] [StarRing R] (h_starModule : StarModule O R)
+    (h_closed : IsIntegrallyClosedIn O R) {σ : R →+* R} (hσ : ∀ (x : R), σ (star x) = star (σ x))
+    {v : R} {M : O} {L : Subgroup (U (1 : Matrix n n R))} (hm_eq : u * M = m)
+    (hιτ : ∀ x : O, algebraMap O R (τ x) = σ (algebraMap O R x))
+    (hmv : algebraMap O R m * v = algebraMap O R u) (huv : algebraMap O R u * v = v)
+    (hL : ∀ g : U (1 : Matrix n n R),
+      g ∈ L ↔ ∃ Y : Matrix n n O, Matrix.map Y (algebraMap O R) = v • (g.val.val - 1)) :
+    CocyclesSplit p (algebraMap O R u) L (mapEnd hσ) := by
+  set ι : O →+* R := algebraMap O R
+  have hι : ∀ x : O, ι (star x) = star (ι x) := algebraMap_star_comm
+  have h_inj : (⇑ι).Injective := h_closed.algebraMap_injective
+  have hu : ι u * ι u = ι u := by linear_combination (1 - ι u) * hmv + ι m * huv
+  have hum : ι u * ι m = ι m := by rw [← hm_eq, map_mul, ← mul_assoc, hu]
+  have hu_star : star (ι u) = ι u :=
+    (apply_eq_self_of_mul_eq hm_eq hmv huv (φ := starRingEnd R)
+      (by rw [starRingEnd_apply, ← hι, hm_star])).1
+  have hσu : σ (ι u) = ι u :=
+    (apply_eq_self_of_mul_eq hm_eq hmv huv (by rw [← hιτ, hm_tame.apply_eq_self])).1
+  let e : U (1 : Matrix n n O) →* U (1 : Matrix n n R) := map ι hι (one_map_ringHom ι)
+  choose Y hY using fun s ↦ (hL s).mp
+  choose S hS hS_cut using fun s hs ↦
+    exists_eq_one_add_smul_and_map_eq_cutAt h_inj hmv hu hu_star (hY s hs)
+  intro s hs hN
+  -- The lift of `s` has norm `1` too, so it is a coboundary of some `t ≡ 1` mod `m`.
+  -- `e` and `cutAt` commute with the twists, so `e` carries the norm of `S s` to that of `s`.
+  have h_e_comm (δ : U (1 : Matrix n n O)) : e (mapEnd hτ δ) = mapEnd hσ (e δ) :=
+    Subtype.ext (Units.ext (Matrix.ext fun _ _ ↦ hιτ _))
+  have h_norm : e (twistedNorm (mapEnd hτ) p (S s hs)) = e 1 := by
+    rw [map_twistedNorm (σ := mapEnd hσ) e h_e_comm, hS_cut,
+      ← map_twistedNorm (cutAt hu hu_star) (U.cutAt_mapEnd hσ hu hu_star hσu), hN, map_one,
+      map_one]
+  obtain ⟨t, W, ht : S s hs * mapEnd hτ t = t, hW : t.val.val = 1 + m • W⟩ :=
+    unitary_hilbert90_at_level hO hτ_tame hc h_unit hτ (S s hs) hm_star hm_tame (hS s hs)
+      (map_injective h_inj (congrArg (fun x : U (1 : Matrix n n R) ↦ x.val.val) h_norm))
+  have h_et_mem : e t ∈ L := (hL (e t)).mpr ⟨u • W, by
+    change (u • W).map ι = v • ((t.val.val).map ι - 1)
+    rw [map_smul' (hf := map_mul ι), hW, ← RingHom.mapMatrix_apply ι (1 + m • W), map_add,
+      map_one, RingHom.mapMatrix_apply, map_smul' (hf := map_mul ι), add_sub_cancel_left,
+      smul_smul, mul_comm v, hmv]⟩
+  have h_et_off : (1 - ι u) • (e t).val.val = (1 - ι u) • 1 := by
+    change (1 - ι u) • (t.val.val).map ι = (1 - ι u) • 1
+    rw [hW, ← RingHom.mapMatrix_apply, map_add, map_one, RingHom.mapMatrix_apply,
+      map_smul' (hf := map_mul ι), smul_add, smul_smul, sub_mul, one_mul, hum, sub_self,
+      zero_smul, add_zero]
+  refine ⟨e t, h_et_mem, h_et_off, ?_⟩
+  -- On the `u`-part, `t⁻¹ * s * τ t = 1` is `e` applied to `t⁻¹ * S * τ t = 1`.
+  have h_cut_u : ι u • (cutAt hu hu_star s).val.val = ι u • s.val.val := by
+    change ι u • (ι u • s.val.val + (1 - ι u) • 1) = ι u • s.val.val
+    rw [smul_add, smul_smul, smul_smul, hu, mul_sub, mul_one, hu, sub_self, zero_smul, add_zero]
+  have h_cob : ι u • (e (t⁻¹ * (S s hs * mapEnd hτ t))).val.val = ι u • 1 := by
+    rw [ht, inv_mul_cancel, map_one]
+    rfl
+  rw [map_mul, map_mul, map_inv, hS_cut, h_e_comm, Subgroup.coe_mul, Subgroup.coe_mul,
+    Units.val_mul, Units.val_mul, ← mul_smul_comm, ← smul_mul_assoc, h_cut_u,
+    smul_mul_assoc, mul_smul_comm, ← Units.val_mul, ← Units.val_mul,
+    ← Subgroup.coe_mul, ← Subgroup.coe_mul, ← mul_assoc] at h_cob
+  exact h_cob
+
 /-- Let `O` be profinite and integrally closed in `R`. Let `τ`, with `τ ^ p = 1`, be tame on `O` at
 the levels `0` and `m = u * M` (`star m = m`), commute with `star`, and fix some `c` with
 `c - star c` a unit. `ι = algebraMap O R` carries `τ` to a `σ` that commutes with `star`;
@@ -349,76 +476,22 @@ lemma New.cocyclesSplit_and_isMatchingPair_of_congruence {O R n : Type} [CommRin
   -- the first is Hilbert 90 at level `m`, the second uses the root that
   -- `New.exists_isNormRoot_and_mem_of_mem` gives.
   set ι : O →+* R := algebraMap O R
-  have hι : ∀ x : O, ι (star x) = star (ι x) := algebraMap_star_comm
   have h_inj : (⇑ι).Injective := h_closed.algebraMap_injective
   -- `ι u` is an idempotent with `ι u * ι m = ι m`. The relations with `ι m` determine `ι u` and
   -- `v`, so `star` and `σ`, which fix `ι m`, fix them too.
   have hu : ι u * ι u = ι u := by linear_combination (1 - ι u) * hmv + ι m * huv
   have hum : ι u * ι m = ι m := by rw [← hm_eq, map_mul, ← mul_assoc, hu]
-  have h_unique {a b : R} (hmb : ι m * b = a) (hab : a * b = b) (ham : a * ι m = ι m) :
-      a = ι u ∧ b = v := by
-    have ha : a = ι u := by linear_combination (ι u - 1) * hmb - b * hum + (1 - a) * hmv + v * ham
-    exact ⟨ha, by linear_combination (b + v) * ha - hab - b * hmv + v * hmb + huv⟩
-  have h_fixed (φ : R →+* R) (hφ : φ (ι m) = ι m) : φ (ι u) = ι u ∧ φ v = v := by
-    apply h_unique
-    · rw [← hmv, map_mul φ, hφ]
-    · rw [← map_mul φ, huv]
-    · rw [← hφ, ← map_mul φ, hum]
   obtain ⟨hu_star, hv_star⟩ : star (ι u) = ι u ∧ star v = v :=
-    h_fixed (starRingEnd R) (by rw [starRingEnd_apply, ← hι, hm_star])
-  obtain ⟨hσu, hσv⟩ := h_fixed σ (by rw [← hιτ, hm_tame.apply_eq_self])
-  let e : U (1 : Matrix n n O) →* U (1 : Matrix n n R) := map ι hι (one_map_ringHom ι)
+    apply_eq_self_of_mul_eq hm_eq hmv huv (φ := starRingEnd R)
+      (by rw [starRingEnd_apply, ← algebraMap_star_comm, hm_star])
+  obtain ⟨-, hσv⟩ := apply_eq_self_of_mul_eq hm_eq hmv huv (by rw [← hιτ, hm_tame.apply_eq_self])
   choose Y hY using fun s ↦ (hL s).mp
-  have h_lift (s : U (1 : Matrix n n R)) (hs : s ∈ L) :
-      ∃ S : U (1 : Matrix n n O), S.val.val = 1 + m • Y s hs ∧ e S = cutAt hu hu_star s := by
-    refine mem_range_map hι h_inj isUnit_one _ ?_
-    simp [hY, hmv, Matrix.map_add, map_smul', smul_smul, cutAt, cutGL]
-    module
-  choose S hS hS_cut using h_lift
+  choose S hS _ using fun s hs ↦
+    exists_eq_one_add_smul_and_map_eq_cutAt h_inj hmv hu hu_star (hY s hs)
   have h_norm_mem {δ : U (1 : Matrix n n R)} : δ ∈ L → twistedNorm (mapEnd hσ) p δ ∈ L :=
     twistedNorm_mem (mapEnd hσ) p hL_tw
-  refine ⟨fun s hs hN ↦ ?_, ?_, ?_⟩
-  · -- the lift of `s` has norm `1` too, so it is a coboundary of some `t ≡ 1` mod `m`
-    -- `e` and `cutAt` commute with the twists, so `e` carries the norm of `S s` to that of `s`.
-    have h_e_comm (δ : U (1 : Matrix n n O)) : e (mapEnd hτ δ) = mapEnd hσ (e δ) :=
-      Subtype.ext (Units.ext (Matrix.ext fun _ _ ↦ hιτ _))
-    have h_cut_comm (δ : U (1 : Matrix n n R)) :
-        cutAt hu hu_star (mapEnd hσ δ) = mapEnd hσ (cutAt hu hu_star δ) :=
-      Subtype.ext (Units.ext (by
-        change ι u • δ.val.val.map σ + (1 - ι u) • 1 = (ι u • δ.val.val + (1 - ι u) • 1).map σ
-        rw [← RingHom.mapMatrix_apply σ (ι u • δ.val.val + (1 - ι u) • 1), map_add,
-          RingHom.mapMatrix_apply, RingHom.mapMatrix_apply, map_smul' (hf := map_mul σ),
-          map_smul' (hf := map_mul σ), ← RingHom.mapMatrix_apply σ 1, map_one, map_sub,
-          map_one, hσu]))
-    have h_norm : e (twistedNorm (mapEnd hτ) p (S s hs)) = e 1 := by
-      rw [map_twistedNorm (σ := mapEnd hσ) e h_e_comm, hS_cut,
-        ← map_twistedNorm (cutAt hu hu_star) h_cut_comm, hN, map_one, map_one]
-    obtain ⟨t, W, ht : S s hs * mapEnd hτ t = t, hW : t.val.val = 1 + m • W⟩ :=
-      unitary_hilbert90_at_level hO hτ_tame hc h_unit hτ (S s hs) hm_star hm_tame (hS s hs)
-        (map_injective h_inj (congrArg (fun x : U (1 : Matrix n n R) ↦ x.val.val) h_norm))
-    have h_et_mem : e t ∈ L := (hL (e t)).mpr ⟨u • W, by
-      change (u • W).map ι = v • ((t.val.val).map ι - 1)
-      rw [map_smul' (hf := map_mul ι), hW, ← RingHom.mapMatrix_apply ι (1 + m • W), map_add,
-        map_one, RingHom.mapMatrix_apply, map_smul' (hf := map_mul ι), add_sub_cancel_left,
-        smul_smul, mul_comm v, hmv]⟩
-    have h_et_off : (1 - ι u) • (e t).val.val = (1 - ι u) • 1 := by
-      change (1 - ι u) • (t.val.val).map ι = (1 - ι u) • 1
-      rw [hW, ← RingHom.mapMatrix_apply, map_add, map_one, RingHom.mapMatrix_apply,
-        map_smul' (hf := map_mul ι), smul_add, smul_smul, sub_mul, one_mul, hum, sub_self,
-        zero_smul, add_zero]
-    refine ⟨e t, h_et_mem, h_et_off, ?_⟩
-    -- On the `u`-part, `t⁻¹ * s * τ t = 1` is `e` applied to `t⁻¹ * S * τ t = 1`.
-    have h_cut_u : ι u • (cutAt hu hu_star s).val.val = ι u • s.val.val := by
-      change ι u • (ι u • s.val.val + (1 - ι u) • 1) = ι u • s.val.val
-      rw [smul_add, smul_smul, smul_smul, hu, mul_sub, mul_one, hu, sub_self, zero_smul, add_zero]
-    have h_cob : ι u • (e (t⁻¹ * (S s hs * mapEnd hτ t))).val.val = ι u • 1 := by
-      rw [ht, inv_mul_cancel, map_one]
-      rfl
-    rw [map_mul, map_mul, map_inv, hS_cut, h_e_comm, Subgroup.coe_mul, Subgroup.coe_mul,
-      Units.val_mul, Units.val_mul, ← mul_smul_comm, ← smul_mul_assoc, h_cut_u,
-      smul_mul_assoc, mul_smul_comm, ← Units.val_mul, ← Units.val_mul,
-      ← Subgroup.coe_mul, ← Subgroup.coe_mul, ← mul_assoc] at h_cob
-    exact h_cob
+  refine ⟨cocyclesSplit_of_congruence u hO hτ_tame hc h_unit hm_star hm_tame hτ h_starModule
+    h_closed hσ hm_eq hιτ hmv huv hL, ?_, ?_⟩
   · -- the indicator of `L` is invariant under twisted conjugation by `L`
     simp +contextual [mul_mem_cancel_left, mul_mem_cancel_right, hL_tw, indicator]
   -- The polynomial is that of some `g`, which lies in `L` by the supports.
@@ -592,6 +665,13 @@ lemma eventually_mem_kerCompNorm_of_apply_localNorm_eq_one {A : Set (FinPlace E'
       simpa [adeleOneOn, hu, ideleAt] using congrArg (fun z : 𝔸f E' ↦ z u) h_eq
     simp [hd_one]
 
+/-- Let `A` be a set of unramified places. For `x` near `0`, the norm of a unit idele congruent to
+`1` modulo `adeleOneOn A x` is killed by `μ`. -/
+lemma eventually_mem_kerCompNorm {A : Set (FinPlace E')} (hA : ∀ u ∈ A, IsStepUnramifiedPlace μ u) :
+    ∀ᶠ x : 𝔸f E' in nhds (0 : 𝔸f E'), ∀ y ∈ Ô E', ∀ d ∈ idelesUnitOff ∅,
+      d.val - adeleOneOn A x * y = 1 → d ∈ kerCompNorm E' μ :=
+  eventually_mem_kerCompNorm_of_apply_localNorm_eq_one fun u hu ↦ (hA u hu).apply_localNorm_eq_one
+
 /-- Let the open subgroup `H` contain the integral points that are trivial on `S`, and let no place
 of `A` lie above `S`. For `x` near `0`, an integral point `g` over `E` whose matrix over `E'` is
 congruent to `1` modulo `adeleOneOn A x` lies in `H`. -/
@@ -641,8 +721,8 @@ lemma mem_localLevel_congruenceLevel {m : Ô E'} {k : 𝔸f E'} (hmk : m * k = 1
       ∀ i j : n, idem (placesAbove E' S) * k * (g.val.val - 1) i j ∈ Ô E' := by
   -- The congruence makes `g` integral (multiply by `m`), and the entries of `g⁻¹` at `u` are
   -- conjugate to those of `g` at `star u`.
-  simp only [mem_congruenceLevel, mem_localLevel, mul_assoc, idem_mul_mem_Ô, finAdele_mul_apply,
-    ← atPlace_sub_one_apply, forall_and, mem_intGL]
+  simp only [mem_congruenceLevel, mem_localLevel, mul_assoc, idem_mul_mem_Ô,
+    FiniteAdeleRing.mul_apply, ← atPlace_sub_one_apply, forall_and, mem_intGL]
   -- What is left is integrality of `g` and `g⁻¹` and the congruence, at each place above `S`. The
   -- congruence implies the rest; it matches the right side up to the order of the quantifiers.
   have h_swap : (∀ u ∈ placesAbove E' S, ∀ i j : n, k u * ((g.atPlace u).val - 1) i j ∈ LocInt u) ↔
@@ -652,7 +732,7 @@ lemma mem_localLevel_congruenceLevel {m : Ô E'} {k : 𝔸f E'} (hmk : m * k = 1
   have h_int (u : FinPlace E') (hu : u ∈ placesAbove E' S) (i j : n) :
       (g.atPlace u).val i j ∈ LocInt u := by
     have hm_int : (m : 𝔸f E') u ∈ LocInt u := mem_Ô.1 m.prop u
-    simpa [← mul_assoc, ← finAdele_mul_apply, hmk, sub_eq_add_neg, add_mem_cancel_right,
+    simpa [← mul_assoc, ← FiniteAdeleRing.mul_apply, hmk, sub_eq_add_neg, add_mem_cancel_right,
       Matrix.one_apply, ite_mem] using mul_mem hm_int (h_cong u hu i j)
   refine ⟨h_int, fun u hu i j ↦ ?_⟩
   have h_int_star : (g.atPlace (star u)).val j i ∈ LocInt (star u) :=
@@ -826,6 +906,25 @@ lemma comap_localLevel_congruenceLevel_le {H : Subgroup (Gf E n)} {m : Ô E'} {k
     rw [smul_smul, hmk, one_smul, sub_sub_self]
   exact h_mem_of_congr Y hY_int g hg_int h_eq
 
+/-- If the place `u` of `E'` divides the integer `C`, then for every integral adele `e` and every
+natural number `N`, the valuation at `u` of `e u * (N * C)` is less than `1`. -/
+private lemma valuation_mul_natCast_mul_lt_one (e : Ô E') (N : ℕ) {C : ℕ} {u : FinPlace E'}
+    (hCu : (C : 𝓞 E') ∈ u.asIdeal) :
+    v (e.val u) * (v (N : LocField u) * v (C : LocField u)) < 1 := by
+  have hC_lt : v (C : LocField u) < 1 := by
+    have h1 : v ((algebraMap (𝓞 E') (Ô E') (C : 𝓞 E')).val u) < 1 :=
+      reduceAt_eq_zero.1
+        ((reduceAt_algebraMap u (C : 𝓞 E')).trans (algebraMap_ResField_eq_zero.2 hCu))
+    rw [coe_algebraMap_Ô] at h1
+    change v (evalAt u (algebraMap E' (𝔸f E') ((C : 𝓞 E') : E'))) < 1 at h1
+    rwa [RingOfIntegers.coe_eq_algebraMap, map_natCast, map_natCast, map_natCast] at h1
+  have hN_le : v (N : LocField u) ≤ 1 := by
+    have h1 : v (evalAt u ((N : Ô E') : 𝔸f E')) ≤ 1 := mem_Ô.1 (N : Ô E').prop u
+    rwa [SubringClass.coe_natCast, map_natCast] at h1
+  calc v (e.val u) * (v (N : LocField u) * v (C : LocField u))
+    _ ≤ 1 * (1 * v (C : LocField u)) := mul_le_mul' (mem_Ô.1 e.prop u) (mul_le_mul' hN_le le_rfl)
+    _ < 1 := by rwa [one_mul, one_mul]
+
 include hσ hμ
 
 /-- For a step `E' / E` and `σ ≠ 1` there is an integer `C ≠ 0` with the following property. Let
@@ -863,26 +962,15 @@ lemma exists_isTameAtLevel_intAdeleMap :
     simpa [hi_pos.ne'] using h_pow.injective.ne (a₁ := ⟨i, hi_lt⟩) (a₂ := ⟨0, finrank_pos⟩)
   have hi_mem : σ ^ i ∈ (P.under (𝓞 E')).inertia Gal(E'/E) := by
     intro y
-    -- The image of `(σ ^ i) • y - y` in the integral adeles is `(σ ^ i) ȳ - ȳ` for the image `ȳ`
-    -- of `y`, which is in `P`.
-    have h_pow_val (k : ℕ) (a : Ô E') :
-        ((intAdeleMap σ ^ k) a).val = (adeleMap (σ : E' →+* E') ^ k) a.val := by
-      induction k with
-      | zero => rfl
-      | succ k ih =>
-        rw [pow_succ', pow_succ']
-        exact congrArg (adeleMap (σ : E' →+* E')) ih
-    have h_smul : ((σ ^ i • y : 𝓞 E') : E') = (σ ^ i) (y : E') := rfl
-    have h_map : algebraMap (𝓞 E') (Ô E') ((σ ^ i) • y - y) =
-        (intAdeleMap σ ^ i) (algebraMap (𝓞 E') (Ô E') y) - algebraMap (𝓞 E') (Ô E') y := by
+    -- The diagonal embedding into the integral adeles commutes with the Galois action.
+    have h_map : algebraMap (𝓞 E') (Ô E') ((σ ^ i) • y) =
+        (intAdeleMap σ ^ i) (algebraMap (𝓞 E') (Ô E') y) := by
       apply Subtype.ext
-      rw [AddSubgroupClass.coe_sub, h_pow_val, adeleMap_gal_pow, coe_algebraMap_Ô,
-        coe_algebraMap_Ô, RingOfIntegers.coe_eq_algebraMap ((σ ^ i) • y - y), map_sub,
-        ← RingOfIntegers.coe_eq_algebraMap ((σ ^ i) • y),
-        ← RingOfIntegers.coe_eq_algebraMap y, h_smul, map_sub,
-        adeleMap_algebraMap ((σ ^ i : Gal(E'/E)) : E' →+* E') (y : E')]
+      rw [RingHom.coe_pow, intAdeleMap_iterate, adeleMap_gal_pow, coe_algebraMap_Ô,
+        coe_algebraMap_Ô, adeleMap_algebraMap]
       rfl
-    exact mem_comap.2 (mem_of_eq_of_mem h_map (hP _))
+    apply mem_comap.2
+    simpa only [map_sub, h_map] using hP (algebraMap (𝓞 E') (Ô E') y)
   have h_inertia : ∀ g : Gal(E'/E), g ∈ (P.under (𝓞 E')).inertia Gal(E'/E) :=
     (bijective_pow_of_ne_one_of_prime_finrank hi_ne).surjective.forall.2 fun j ↦ pow_mem hi_mem j
   -- So `u` contains `σ • x - x` and its norm `C`; in particular `u` is a place.
@@ -898,6 +986,54 @@ lemma exists_isTameAtLevel_intAdeleMap :
   rw [← map_under_Ô hC (I := RingHom.ker (reduceAt u)) ((h_ker _).2 hC_mem)] at hm_red
   exact map_le_of_le_comap (fun a ha ↦ (h_ker a).1 ha) hm_red
 
+omit hσ hμ in
+/-- For a set `S` of finite places of `E`, if `x` is fixed by `star`, then
+`adeleOneOn (placesAbove E' S) x` is fixed by `star`. -/
+private lemma star_adeleOneOn_placesAbove {S : Set (FinPlace E)} {x : 𝔸f E'} (hx : star x = x) :
+    star (adeleOneOn (placesAbove E' S) x) = adeleOneOn (placesAbove E' S) x := by
+  have hA_star : star ⁻¹' placesAbove E' S = placesAbove E' S :=
+    Set.ext fun _ ↦ by rw [Set.mem_preimage]; exact star_mem_placesAbove
+  rw [adeleOneOn, star_add, star_mul', star_sub, star_one, star_idem, hA_star, hx]
+
+omit hσ hμ in
+/-- For a set `S` of finite places of `E`, if `x` is fixed by `adeleMap σ`, then
+`adeleOneOn (placesAbove E' S) x` is fixed by `adeleMap σ`. -/
+private lemma adeleMap_adeleOneOn_placesAbove {S : Set (FinPlace E)} {x : 𝔸f E'}
+    (hx : adeleMap (σ : E' →+* E') x = x) :
+    adeleMap (σ : E' →+* E') (adeleOneOn (placesAbove E' S) x) =
+      adeleOneOn (placesAbove E' S) x := by
+  rw [adeleOneOn, map_add, map_mul, map_sub, map_one, adeleMap_idem_placesAbove, hx]
+
+omit hσ hμ in
+/-- If `m : Ô E'` agrees with `adeleOneOn A (N * C)` where every place in `A` is unramified for
+`μ`, and `σ` is tame at every fixed integral level vanishing modulo all totally ramified places
+dividing `C`, then `σ` is tame at `e * m` for every fixed `e : Ô E'`. -/
+private lemma isTameAtLevel_mul_adeleOneOn {A : Set (FinPlace E')} {N C : ℕ} {m : Ô E'}
+    (hA_unram : ∀ u ∈ A, IsStepUnramifiedPlace μ u)
+    (h_tame : ∀ m' : Ô E', intAdeleMap σ m' = m' →
+      (∀ u : FinPlace E', (C : 𝓞 E') ∈ u.asIdeal →
+        (∀ g : Gal(E'/E), g ∈ u.asIdeal.inertia Gal(E'/E)) → reduceAt u m' = 0) →
+      IsTameAtLevel (intAdeleMap σ) (finrank E E') m')
+    (hm : adeleOneOn A (N * C) = m) (hm_fixed : intAdeleMap σ m = m)
+    {e : Ô E'} (he_fixed : intAdeleMap σ e = e) :
+    IsTameAtLevel (intAdeleMap σ) (finrank E E') (e * m) := by
+  -- A totally ramified place is off `A`, so `m = N * C` there, which vanishes modulo a place
+  -- dividing `C`.
+  have hem_fixed : intAdeleMap σ (e * m) = e * m := Subtype.ext <| by
+    change adeleMap (σ : E' →+* E') (e.val * m.val) = e.val * m.val
+    rw [map_mul, show adeleMap (σ : E' →+* E') e.val = e.val from congrArg Subtype.val he_fixed,
+      show adeleMap (σ : E' →+* E') m.val = m.val from congrArg Subtype.val hm_fixed]
+  refine h_tame (e * m) hem_fixed fun u hCu h_inertia ↦ ?_
+  have huA : u ∉ A := fun hu ↦
+    (hA_unram u hu).exists_notMem_inertia.elim fun τ hτ ↦ hτ (h_inertia τ)
+  rw [reduceAt_eq_zero, MulMemClass.coe_mul, FiniteAdeleRing.mul_apply, map_mul]
+  have hm_u : m.val u = (N : LocField u) * (C : LocField u) := by
+    rw [← hm, adeleOneOn]
+    change evalAt u ((N : 𝔸f E') * C) + idem A u * evalAt u (1 - (N : 𝔸f E') * C) = _
+    rw [idem_of_notMem huA, zero_mul, add_zero, map_mul, map_natCast, map_natCast]
+  rw [hm_u, map_mul]
+  exact valuation_mul_natCast_mul_lt_one e N hCu
+
 /-- Let `E'/E` be a step with character `μ` (`IsStep`): `E` contains a primitive 5040th root of
 unity, and `E'` is a CM field Galois over `E` of prime degree. Let `σ ≠ 1` in `Gal(E'/E)` and let
 `H` be an open subgroup of the finite adelic unitary group over `E`. Then some family `K` of
@@ -909,7 +1045,7 @@ lemma exists_isBaseChangeLevel {H : Subgroup (Gf E n)} (hH : H.IsOpen) :
   -- be the places of `E'` above the good places and their conjugates, and `m` the integral adele
   -- that is `1` on `A` and a sufficiently divisible integer `N * C` off `A`. Take for `K u` the
   -- principal congruence subgroup of level `m`.
-  obtain ⟨C, hC, h_tame⟩ := exists_isTameAtLevel_intAdeleMap hσ
+  obtain ⟨C, _, h_tame⟩ := exists_isTameAtLevel_intAdeleMap hσ
   -- `S₀` avoids the places at which `H` is maximal (`hS₀_good`), and `H` contains the integral
   -- points that are trivial on `S₀` (`hS₀_le`).
   obtain ⟨S₀, hS₀_good, hS₀_le⟩ := exists_inf_trivialOn_le hH
@@ -921,8 +1057,8 @@ lemma exists_isBaseChangeLevel {H : Subgroup (Gf E n)} (hH : H.IsOpen) :
     · exact fun hS₀ ↦ h_notMem (.inl hS₀)
     · exact fun hS₀ ↦ h_notMem (.inr (by simpa using hS₀))
   -- Both congruence conditions hold at `x = N * C` for a suitable `N ≠ 0`.
-  obtain ⟨N, hN, h_small⟩ := mem_nhds_zero_finAdele_iff.1
-    ((eventually_mem_kerCompNorm_of_apply_localNorm_eq_one fun u hu ↦ (hA_unram u hu).apply_localNorm_eq_one).and
+  obtain ⟨N, _, h_small⟩ := mem_nhds_zero_finAdele_iff.1
+    ((eventually_mem_kerCompNorm hA_unram).and
       (eventually_mem_of_baseChangeGf_congr hH hS₀_le hA_off))
   obtain ⟨h_idele, h_group⟩ := h_small C (by simp)
   let m : Ô E' := N * C + ⟨idem A, idem_mem_Ô A⟩ * (1 - N * C)
@@ -938,49 +1074,18 @@ lemma exists_isBaseChangeLevel {H : Subgroup (Gf E n)} (hH : H.IsOpen) :
       congrArg (algebraMap E' (𝔸f E')) (mul_inv_cancel₀ h_ne)
   have hm_star : star m = m := Subtype.ext <| by
     change star (m : 𝔸f E') = (m : 𝔸f E')
-    rw [← hm, adeleOneOn, star_add, star_mul', star_mul', star_sub, star_one, star_mul',
-      star_natCast, star_natCast, star_idem]
-    have hA_star : star ⁻¹' A = A :=
-      Set.ext fun _ ↦ by rw [Set.mem_preimage]; exact star_mem_placesAbove
-    rw [hA_star]
-  have hk_fixed : adeleMap (σ : E' →+* E') k = k := by
-    dsimp only [k, adeleOneOn]
-    rw [map_add, map_mul, map_sub, map_one, adeleMap_idem_placesAbove,
-      adeleMap_algebraMap, map_inv₀, map_mul, map_natCast, map_natCast]
+    rw [← hm]
+    exact star_adeleOneOn_placesAbove (by rw [star_mul', star_natCast, star_natCast])
+  have hk_fixed : adeleMap (σ : E' →+* E') k = k :=
+    adeleMap_adeleOneOn_placesAbove
+      (by rw [adeleMap_algebraMap, map_inv₀, map_mul, map_natCast, map_natCast])
   have hm_fixed : intAdeleMap σ m = m := Subtype.ext <| by
     change adeleMap (σ : E' →+* E') (m : 𝔸f E') = (m : 𝔸f E')
-    rw [← hm, adeleOneOn, map_add, map_mul, map_mul, map_sub, map_one, map_mul, map_natCast,
-      map_natCast, adeleMap_idem_placesAbove]
-  -- `σ` is tame at `e * m` for every fixed `e`: a totally ramified place is off `A`, so `m = N * C`
-  -- there, which vanishes modulo a place dividing `C`.
+    rw [← hm]
+    exact adeleMap_adeleOneOn_placesAbove (by rw [map_mul, map_natCast, map_natCast])
   have h_tame_m (e : Ô E') (he_fixed : intAdeleMap σ e = e) :
-      IsTameAtLevel (intAdeleMap σ) (finrank E E') (e * m) := by
-    have hem_fixed : intAdeleMap σ (e * m) = e * m := Subtype.ext <| by
-      change adeleMap (σ : E' →+* E') (e.val * m.val) = e.val * m.val
-      rw [map_mul, show adeleMap (σ : E' →+* E') e.val = e.val from congrArg Subtype.val he_fixed,
-        show adeleMap (σ : E' →+* E') m.val = m.val from congrArg Subtype.val hm_fixed]
-    refine h_tame (e * m) hem_fixed fun u hCu h_inertia ↦ ?_
-    have huA : u ∉ A := fun hu ↦
-      (hA_unram u hu).exists_notMem_inertia.elim fun τ hτ ↦ hτ (h_inertia τ)
-    rw [reduceAt_eq_zero, MulMemClass.coe_mul, finAdele_mul_apply, map_mul]
-    have hm_u : m.val u = (N : LocField u) * (C : LocField u) := by
-      rw [← hm, adeleOneOn]
-      change evalAt u ((N : 𝔸f E') * C) + idem A u * evalAt u (1 - (N : 𝔸f E') * C) = _
-      rw [idem_of_notMem huA, zero_mul, add_zero, map_mul, map_natCast, map_natCast]
-    have hC_lt : v (C : LocField u) < 1 := by
-      have h1 : v ((algebraMap (𝓞 E') (Ô E') (C : 𝓞 E')).val u) < 1 :=
-        reduceAt_eq_zero.1
-          ((reduceAt_algebraMap u (C : 𝓞 E')).trans (algebraMap_ResField_eq_zero.2 hCu))
-      rw [coe_algebraMap_Ô] at h1
-      change v (evalAt u (algebraMap E' (𝔸f E') ((C : 𝓞 E') : E'))) < 1 at h1
-      rwa [RingOfIntegers.coe_eq_algebraMap, map_natCast, map_natCast, map_natCast] at h1
-    have hN_le : v (N : LocField u) ≤ 1 := by
-      have h1 : v (evalAt u ((N : Ô E') : 𝔸f E')) ≤ 1 := mem_Ô.1 (N : Ô E').prop u
-      rwa [SubringClass.coe_natCast, map_natCast] at h1
-    rw [hm_u, map_mul]
-    calc v (e.val u) * (v (N : LocField u) * v (C : LocField u))
-      _ ≤ 1 * (1 * v (C : LocField u)) := mul_le_mul' (mem_Ô.1 e.prop u) (mul_le_mul' hN_le le_rfl)
-      _ < 1 := by rwa [one_mul, one_mul]
+      IsTameAtLevel (intAdeleMap σ) (finrank E E') (e * m) :=
+    isTameAtLevel_mul_adeleOneOn hA_unram h_tame hm hm_fixed he_fixed
   refine ⟨congruenceLevel n k,
     { le_localIntGL := fun u g hg ↦ (mem_congruenceLevel.1 hg).left
       isMatchingLevel := isMatchingLevel_congruenceLevel hmk hm_star hk_fixed h_tame_m h_idele

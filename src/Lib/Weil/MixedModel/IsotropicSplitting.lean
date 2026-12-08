@@ -1,7 +1,12 @@
 module
 
-public import Lib.General.LinearAlgebra.Eigenvalues
 public import Lib.Weil.Construction.AdelicRepresentation
+public import Lib.Adelic.Unitary.GramMatrix
+import Lib.Adelic.Adeles.StrongApproximation
+import Lib.Adelic.Unitary.RationalPoints
+public import Lib.Adelic.Unitary.WeakApproximation -- shake: keep (needed public by an exposed definition)
+import Lib.General.LinearAlgebra.Eigenvalues
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.SiegelParabolic
 
 /-!
 # Hyperbolic space and splittings of a hermitian space along isotropic subspaces
@@ -59,7 +64,7 @@ namespace New
 
 open NumberField Matrix stdLattice Prod Weil
 
-variable (E : Type _) [Field E] [CMType E] [WeilData E] {n : Type _} [DecidableEq n]
+variable (E : Type _) [Field E] [CMType E] {n : Type _} [DecidableEq n]
   (p : Type _) [Fintype p] [DecidableEq p] {m q : Type _} [DecidableEq q] [Fintype m]
 
 /-- The sign function on two copies of p that is +1 on the first copy and −1 on the second. -/
@@ -71,7 +76,7 @@ coordinates. The frame is `(1/√2) (1, −1; 1, 1)` at every infinite place and
 the finite places, with `c` the integral unit `New.Weil.normNegOne` (`c̄ c = −1`) and
 `ϵ = stdLattice.traceOneAdele` (`ϵ + ϵ̄ = 1`). -/
 @[simps J]
-noncomputable def hyperbolicSpace : Space E (p ⊕ p) (hyperbolicSigns p) :=
+noncomputable def hyperbolicSpace [WeilData E] : Space E (p ⊕ p) (hyperbolicSigns p) :=
   -- The identities at the finite places use `star c * c = -1` and `ϵ + star ϵ = 1`, for the chosen
   -- integral adeles `c` of norm `-1` and `ϵ` of trace `1`.
   let c := normNegOne.val.val
@@ -111,6 +116,7 @@ noncomputable def hyperbolicSpace : Space E (p ⊕ p) (hyperbolicSigns p) :=
 
 variable {E p}
 
+/-- Precomposing a family of signs `t` with the identity equivalence of `m` gives `t`. -/
 lemma signs_comp_refl {m : Sort*} {t : m → ℤˣ} : t ∘ Equiv.refl m = t := rfl
 
 /-- An adelic matrix `M` is orthonormal at infinity and integral: `M_wᴴ M_w = 1` at every infinite
@@ -122,7 +128,8 @@ def Exchange.IsOrthoIntegral {E : Type _} [Field E] [NumberField E] (M : Matrix 
   ∀ (i : m) (k : n), (M i k).2 ∈ Ô E
 
 /-- The adelic frame `x` of hyperbolic space is orthonormal at infinity and integral. -/
-lemma Exchange.isOrthoIntegral_hyperbolicSpace_x : IsOrthoIntegral (hyperbolicSpace E p).x.val := by
+lemma Exchange.isOrthoIntegral_hyperbolicSpace_x [WeilData E] :
+    IsOrthoIntegral (hyperbolicSpace E p).x.val := by
   -- The entries are integral; at the infinite places the diagonal entries of
   -- `(1/√2)² (2 · 1)` are `2⁻¹ + 2⁻¹ = 1`.
   have h_half : (2⁻¹ : ℂ) + 2⁻¹ = 1 := by norm_num
@@ -133,7 +140,7 @@ lemma Exchange.isOrthoIntegral_hyperbolicSpace_x : IsOrthoIntegral (hyperbolicSp
 
 /-- The inverse `x⁻¹` of the adelic frame of hyperbolic space is orthonormal at infinity and
 integral. -/
-lemma Exchange.isOrthoIntegral_hyperbolicSpace_x_inv :
+lemma Exchange.isOrthoIntegral_hyperbolicSpace_x_inv [WeilData E] :
     IsOrthoIntegral (hyperbolicSpace E p).x⁻¹.val := by
   have h_half : (2⁻¹ : ℂ) + 2⁻¹ = 1 := by norm_num
   refine ⟨fun w ↦ ?_, ?_⟩
@@ -148,27 +155,25 @@ form with signs `+1` on the first `p` and `−1` on the last `p` coordinates. Bo
 `x⁻¹` are orthonormal at infinity and integral: at each infinite place `w` the complex matrix `M_w`
 of components satisfies `M_wᴴ M_w = 1` (unitary for the standard definite form), and every entry has
 finite part in `Ô E`. -/
-lemma Exchange.isOrthoIntegral_hyperbolicSpace :
+lemma Exchange.isOrthoIntegral_hyperbolicSpace [WeilData E] :
     IsOrthoIntegral (hyperbolicSpace E p).x.val ∧ IsOrthoIntegral (hyperbolicSpace E p).x⁻¹.val :=
   ⟨isOrthoIntegral_hyperbolicSpace_x, isOrthoIntegral_hyperbolicSpace_x_inv⟩
 
 namespace Exchange.IsOrthoIntegral
 
-omit [WeilData E] in
+/-- The diagonal Gram matrix `stdForm E s` is orthonormal at infinity and
+integral (`IsOrthoIntegral`). -/
 lemma of_stdForm [Fintype n] (s : n → ℤˣ) : IsOrthoIntegral (stdForm E s) := by
   simp [stdForm, apply_ite, ← Int.cast_mul, diagonal_apply]
 
-omit [WeilData E] in
+/-- The identity matrix over the adeles is orthonormal at infinity and
+integral (`IsOrthoIntegral`). -/
 lemma one [Fintype n] :
     IsOrthoIntegral (1 : Matrix n n (𝔸 E)) := by aesop (add simp Matrix.one_apply)
 
 variable {A : Matrix m n (𝔸 E)} (hA : IsOrthoIntegral A)
 
 include hA
-
-section
-
-omit [WeilData E]
 
 /-- The first half of `IsOrthoIntegral A`: `A_wᴴ A_w = 1` at each infinite place `w`, where `A_w` is
 the complex matrix `A.map (evalInf w)`. -/
@@ -199,22 +204,25 @@ lemma block_diag {B : Matrix p q (𝔸 E)} (hB : IsOrthoIntegral B) :
   · -- Each entry is an entry of `A`, an entry of `B`, or zero.
     simp [Sum.forall, hA.snd_mem_Ô, hB.snd_mem_Ô]
 
+omit [Fintype p] in
+/-- Selecting distinct columns preserves orthonormality at the infinite places and integrality
+at the finite places. -/
+lemma submatrix_cols (e : p → n) (he : e.Injective := by simp [Function.Injective]) :
+    IsOrthoIntegral (A.submatrix id e) := by
+  refine ⟨fun w ↦ ?_, fun i j ↦ hA.snd_mem_Ô i (e j)⟩
+  rw [← submatrix_map, conjTranspose_submatrix, ← submatrix_mul _ _ e id e Function.bijective_id,
+    hA.conjTranspose_map_mul_map w, submatrix_one e he]
+
+omit [DecidableEq p] in
 /-- If `B = A.submatrix id e * C`, that is, the matrix of the columns `e j` of `A` times `C`, where
 `e` is injective, and `A` and `C` are orthonormal at infinity and integral, then so is `B`. When
 `he` is not given, `simp` proves that `e` is injective. -/
 lemma of_eq_submatrix_mul {C : Matrix p q (𝔸 E)} (e : p → n) (hC : IsOrthoIntegral C)
     {B : Matrix m q (𝔸 E)} (h_eq : B = A.submatrix id e * C)
     (he : e.Injective := by simp [Function.Injective]) : IsOrthoIntegral B := by
-  -- Selecting distinct columns of `A` keeps them orthonormal and integral: at `w` the Gram matrix
-  -- of the chosen columns is the `(e, e)` block of that of `A`, which is `1` as `e` is injective.
-  have h_cols : IsOrthoIntegral (A.submatrix id e) := by
-    refine ⟨fun w ↦ ?_, fun i j ↦ hA.snd_mem_Ô i (e j)⟩
-    rw [← submatrix_map, conjTranspose_submatrix, ← submatrix_mul _ _ e id e Function.bijective_id,
-      hA.conjTranspose_map_mul_map w, submatrix_one e he]
-  subst h_eq
-  exact h_cols.mul hC
-
-end
+  classical
+  rw [h_eq]
+  exact (hA.submatrix_cols e he).mul hC
 
 end Exchange.IsOrthoIntegral
 
@@ -230,20 +238,21 @@ open NumberField Matrix WeilData Exchange Fintype G Function
 
 section
 
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n n₁ : Type*} [Fintype n]
-  [DecidableEq n] {s : n → ℤˣ} (g : G E s)
+variable {E : Type*} [Field E] [NumberField E] {n n₁ : Type*} [Fintype n] [DecidableEq n]
+  {s : n → ℤˣ}
+
+/-- The standard form `S = stdForm E s` is its own inverse: `S (S a) = a`. -/
+@[simp]
+lemma stdForm_mul_stdForm_mul (a : Matrix n n₁ (𝔸 E)) : stdForm E s * (stdForm E s * a) = a := by
+  simp [← Matrix.mul_assoc]
+
+variable [IsCMField E] (g : G E s)
 
 /-- An element `g` of the adelic unitary group preserves the standard form: `gᴴ S g = S`, with
 `S = stdForm E s`. -/
 lemma G.conjTranspose_adeleMatrix_mul_stdForm_mul_adeleMatrix :
     g.adeleMatrixᴴ * stdForm E s * g.adeleMatrix = stdForm E s :=
   mem_unitaryGroupOf_iff.1 g.toUnitary.prop
-
-omit [IsCMField E] in
-/-- The standard form `S = stdForm E s` is its own inverse: `S (S a) = a`. -/
-@[simp]
-lemma stdForm_mul_stdForm_mul (a : Matrix n n₁ (𝔸 E)) : stdForm E s * (stdForm E s * a) = a := by
-  simp [← Matrix.mul_assoc]
 
 /-- The inverse of `g` has the matrix `S gᴴ S`, with `S = stdForm E s`. -/
 lemma G.adeleMatrix_inv : g⁻¹.adeleMatrix = stdForm E s * g.adeleMatrixᴴ * stdForm E s :=
@@ -267,13 +276,6 @@ lemma Space.gram_at_point_eq_map {a b : Type*} (A : Matrix n a E) (B : Matrix n 
     (V.x⁻¹.val * A.map toAdele)ᴴ * stdForm E s * (V.x⁻¹.val * B.map toAdele) =
       (Aᴴ * V.J * B).map toAdele := by
   simp [map_J, Matrix.mul_assoc]
-
-/-- A Gram matrix `Aᴴ J B` of `V`, mapped to the adeles, in the right-bracketed form of a product
-of the mapped factors. -/
-private lemma Space.map_conjTranspose_mul_map_J_mul_map {a b : Type*} (A : Matrix n a E)
-    (B : Matrix n b E) :
-    Aᴴ.map toAdele * (V.J.map toAdele * B.map toAdele) = (Aᴴ * V.J * B).map toAdele := by
-  simp [Matrix.mul_assoc]
 
 variable [WeilData E] {n₀ p q : Type*} [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p]
   {s₀ : n₀ → ℤˣ} (V₀ : Space E n₀ s₀)
@@ -303,6 +305,23 @@ structure Space.Splitting (p : Type*) [Fintype p] [DecidableEq p] where
   gram_il : iᴴ * V.J * l = 0
   /-- The rank of V is the rank of V₀ plus twice the number of columns of k. -/
   protected card_eq : card n = card n₀ + 2 * card p
+
+/-- On a space indexed by two copies of `p`, dual isotropic frames give a splitting over the
+zero space. The empty frame and its Gram identities are then forced. -/
+@[simps] def Space.Splitting.ofDualFrames {t : p ⊕ p → ℤˣ} {W : Space E (p ⊕ p) t}
+    (k l : Matrix (p ⊕ p) p E)
+    (h : kᴴ * W.J * k = 0 ∧ lᴴ * W.J * l = 0 ∧ lᴴ * W.J * k = 1) :
+    W.Splitting (stdSpace E Empty) p where
+  k := k
+  l := l
+  i := 0
+  gram_kk := h.1
+  gram_ll := h.2.1
+  gram_lk := h.2.2
+  gram_ii := Subsingleton.elim ..
+  gram_ik := by simp
+  gram_il := by simp
+  card_eq := by simp [two_mul]
 
 variable (p) in
 /-- The orthogonal sum of hyperbolic space of rank 2p and V₀. -/
@@ -337,11 +356,14 @@ open NumberField Matrix WeilData Exchange Fintype G Function
 
 variable {E : Type*} [Field E] [CMType E] {n n₁ : Type*} [Fintype n] [DecidableEq n] {s : n → ℤˣ}
   [Fintype n₁] [DecidableEq n₁] {s₁ : n₁ → ℤˣ} {g : G E s} {V₁ : Space E n₁ s₁} {V : Space E n s}
-  [WeilData E] {n₀ p q : Type*} [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p]
-  {s₀ : n₀ → ℤˣ} {V₀ : Space E n₀ s₀} (D : V.Splitting V₀ p) {a : Matrix p p (𝔸 E)}
-  (c : Matrix n₀ p (𝔸 E)) (b : Matrix p p (𝔸 E))
+  {n₀ p q : Type*} [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p]
+  {s₀ : n₀ → ℤˣ} {V₀ : Space E n₀ s₀}
 
 namespace Space.Splitting
+
+section
+
+variable (D : V.Splitting V₀ p) {a : Matrix p p (𝔸 E)}
 
 /-! ### Adelic frames and dual coordinates -/
 
@@ -357,13 +379,12 @@ def lAdelic : Matrix n p (𝔸 E) := V.x⁻¹.val * D.l.map toAdele
 the embedding i in standard coordinates. -/
 def iAdelic : Matrix n n₀ (𝔸 E) := V.ratMap V₀ D.i
 
-section
-
-omit [WeilData E]
-
+/-- For a splitting `D`, the Gram pairing `D.kᴴ * V.J * D.l` equals `1`. -/
 lemma gram_kl : D.kᴴ * V.J * D.l = 1 := by
   rw [V.conjTranspose_mul_J_mul_swap, D.gram_lk, conjTranspose_one]
 
+/-- For a splitting `D`, the Gram pairing `D.kᴴ * V.J * D.i` between `k`
+and `i` vanishes. -/
 lemma gram_ki : D.kᴴ * V.J * D.i = 0 := by
   rw [V.conjTranspose_mul_J_mul_swap, D.gram_ik, conjTranspose_zero]
 
@@ -381,12 +402,35 @@ def symm : V.Splitting V₀ p where
   gram_il := D.gram_ik
   card_eq := D.card_eq
 
+/-- For a splitting `D`, the Gram pairing `D.lᴴ * V.J * D.i` between `l`
+and `i` vanishes. -/
 lemma gram_li : D.lᴴ * V.J * D.i = 0 := by
   rw [V.conjTranspose_mul_J_mul_swap, D.gram_il, conjTranspose_zero]
 
-end
-
 attribute [simp high] gram_kk gram_ll gram_lk gram_kl gram_ii gram_ik gram_il gram_ki gram_li
+
+/-- View `D` as a `TauCeti.IsotropicSplitting` over `E`. -/
+private def toTauCeti : TauCeti.IsotropicSplitting V.J V₀.J p where
+  k := D.k
+  l := D.l
+  ι := D.i
+  isHermitian := V.isHermitian_J
+  isUnit_core := V₀.isUnit_J
+  gram_kk := D.gram_kk
+  gram_ll := D.gram_ll
+  gram_lk := D.gram_lk
+  gram_ιι := D.gram_ii
+  gram_ιk := D.gram_ik
+  gram_ιl := D.gram_il
+  card_eq := D.card_eq
+
+/-- The two isotropic frames and the middle space resolve the identity in rational coordinates.
+The coordinates on the middle space use the inverse of its Gram matrix. -/
+lemma sum_rat_frame_mul_coord_eq_one :
+    D.k * (D.lᴴ * V.J) + D.i * (V₀.J⁻¹ * D.iᴴ * V.J) + D.l * (D.kᴴ * V.J) = 1 := by
+  simpa only [TauCeti.IsotropicSplitting.kCoord_def, TauCeti.IsotropicSplitting.ιCoord_def,
+    TauCeti.IsotropicSplitting.lCoord_def, toTauCeti] using
+    D.toTauCeti.k_mul_kCoord_add_ι_mul_ιCoord_add_l_mul_lCoord
 
 /-- For a splitting, the adelic `p × n` matrix `lAdelicᴴ ε`, with `ε = stdForm E s`; it sends
 `lAdelic a + iAdelic w + kAdelic b` to `b`. -/
@@ -406,48 +450,49 @@ def lCoord : Matrix p n (𝔸 E) := D.kAdelicᴴ * stdForm E s
 -- For `iCoord`, the frame `x₀` of `V₀` and the standard form `ε₀` of `V₀` stand on the left;
 -- then `x₀ᴴ J₀ x₀ = ε₀` and `ε₀ ε₀ = 1`.
 
-section
-
-omit [WeilData E]
-
+/-- The coordinate matrix `kCoord` times the adelic frame `kAdelic` is the identity. -/
 lemma kCoord_mul_kAdelic : D.kCoord * D.kAdelic = 1 := by
   simpa [kCoord, lAdelic, kAdelic, D.gram_lk] using V.gram_at_point_eq_map D.l D.k
 
+/-- The coordinate matrix `kCoord` times the adelic frame `lAdelic` is zero. -/
 lemma kCoord_mul_lAdelic : D.kCoord * D.lAdelic = 0 := by
   simpa [kCoord, lAdelic, D.gram_ll] using V.gram_at_point_eq_map D.l D.l
 
+/-- The coordinate matrix `kCoord` times the adelic embedding `iAdelic` is zero. -/
 lemma kCoord_mul_iAdelic : D.kCoord * D.iAdelic = 0 := by
   rw [kCoord, lAdelic, iAdelic, ratMap, ← Matrix.mul_assoc, V.gram_at_point_eq_map, D.gram_li]
   simp
 
-lemma lCoord_mul_kAdelic : D.lCoord * D.kAdelic = 0 := by
-  simpa [lCoord, kAdelic, D.gram_kk] using V.gram_at_point_eq_map D.k D.k
+/-- The coordinate matrix `lCoord` times the adelic frame `kAdelic` is zero. -/
+lemma lCoord_mul_kAdelic : D.lCoord * D.kAdelic = 0 :=
+  D.symm.kCoord_mul_lAdelic
 
-lemma lCoord_mul_lAdelic : D.lCoord * D.lAdelic = 1 := by
-  simpa [lCoord, kAdelic, lAdelic, D.gram_kl] using V.gram_at_point_eq_map D.k D.l
+/-- The coordinate matrix `lCoord` times the adelic frame `lAdelic` is the identity. -/
+lemma lCoord_mul_lAdelic : D.lCoord * D.lAdelic = 1 :=
+  D.symm.kCoord_mul_kAdelic
 
-lemma lCoord_mul_iAdelic : D.lCoord * D.iAdelic = 0 := by
-  rw [lCoord, kAdelic, iAdelic, ratMap, ← Matrix.mul_assoc, V.gram_at_point_eq_map, D.gram_ki]
-  simp
+/-- The coordinate matrix `lCoord` times the adelic embedding `iAdelic` is zero. -/
+lemma lCoord_mul_iAdelic : D.lCoord * D.iAdelic = 0 :=
+  D.symm.kCoord_mul_iAdelic
 
+/-- Orthogonality of the `V₀`-coordinate projection `D.iCoord` against the isotropic
+frame `D.kAdelic`, part of the duality relations for the Witt decomposition. -/
 lemma iCoord_mul_kAdelic : D.iCoord * D.kAdelic = 0 := by
-  simp [iCoord, kAdelic, iAdelic, ratMap, ← V.gram_point, conjTranspose_nonsing_inv,
-    Matrix.mul_assoc, V.map_conjTranspose_mul_map_J_mul_map]
+  simpa [iCoord, kAdelic, iAdelic, ratMap, Matrix.mul_assoc, D.gram_ik] using
+    congrArg (fun M ↦ stdForm E s₀ * (V₀.x.valᴴ * M)) (V.gram_at_point_eq_map D.i D.k)
 
-lemma iCoord_mul_lAdelic : D.iCoord * D.lAdelic = 0 := by
-  simp [iCoord, lAdelic, iAdelic, ratMap, ← V.gram_point, conjTranspose_nonsing_inv,
-    Matrix.mul_assoc, V.map_conjTranspose_mul_map_J_mul_map]
+lemma iCoord_mul_lAdelic : D.iCoord * D.lAdelic = 0 :=
+  D.symm.iCoord_mul_kAdelic
 
+/-- Normalization of the `V₀`-coordinate projection `D.iCoord` on the `V₀`-embedding
+`D.iAdelic`, completing the Witt-decomposition duality relations. -/
 lemma iCoord_mul_iAdelic : D.iCoord * D.iAdelic = 1 := by
-  have h_point₀ : V₀.x.valᴴ * (V₀.J.map toAdele * V₀.x.val) = stdForm E s₀ := by
+  have h := V.gram_at_point_eq_map D.i D.i
+  rw [D.gram_ii] at h
+  have h₀ : V₀.x.valᴴ * (V₀.J.map toAdele * V₀.x.val) = stdForm E s₀ := by
     rw [← Matrix.mul_assoc, V₀.gram_point]
-  suffices h : stdForm E s₀ * (V₀.x.valᴴ * (D.iᴴ.map toAdele *
-      (V.J.map toAdele * (D.i.map toAdele * V₀.x.val)))) = 1 by
-    simpa [iCoord, iAdelic, ratMap, ← V.gram_point, conjTranspose_nonsing_inv, Matrix.mul_assoc]
-      using h
-  rw [← Matrix.mul_assoc (V.J.map toAdele), ← Matrix.mul_assoc (D.iᴴ.map toAdele),
-    V.map_conjTranspose_mul_map_J_mul_map]
-  simp [h_point₀]
+  simpa [iCoord, iAdelic, ratMap, Matrix.mul_assoc, h₀] using
+    congrArg (fun M ↦ stdForm E s₀ * (V₀.x.valᴴ * (M * V₀.x.val))) h
 
 /-- For a splitting, the three coordinate matrices along k, l and V₀ are dual to the adelic frames
 k, l, ι: each times its own frame is the identity, and times either other frame is zero. -/
@@ -460,16 +505,17 @@ lemma coord_mul_frame :
     ⟨D.lCoord_mul_kAdelic, D.lCoord_mul_lAdelic, D.lCoord_mul_iAdelic⟩,
     D.iCoord_mul_kAdelic, D.iCoord_mul_lAdelic, D.iCoord_mul_iAdelic⟩
 
+/-- The adjoint of `kCoord` is `ε * lAdelic`, with `ε = stdForm E s`. -/
 lemma conjTranspose_kCoord : D.kCoordᴴ = stdForm E s * D.lAdelic := by simp [kCoord]
 
+/-- The adjoint of `lCoord` is `ε * kAdelic`, with `ε = stdForm E s`. -/
 lemma conjTranspose_lCoord : D.lCoordᴴ = stdForm E s * D.kAdelic := by simp [lCoord]
 
+/-- The adjoint of `iCoord` is `ε * iAdelic * ε₀`, with `ε = stdForm E s` and
+`ε₀ = stdForm E s₀`. -/
 lemma conjTranspose_iCoord : D.iCoordᴴ = stdForm E s * D.iAdelic * stdForm E s₀ := by
   simp [iCoord, Matrix.mul_assoc]
 
-end
-
-omit [WeilData E] in
 /-- The adjoints of the three coordinate matrices, written through the adelic frames and the
 standard forms. -/
 @[local simp]
@@ -485,44 +531,57 @@ lemma conjTranspose_coord :
 
 section
 
-omit [WeilData E]
+variable {m : Type*}
 
-lemma kCoord_mul_kAdelic_mul {m : Type*} (X : Matrix p m (𝔸 E)) :
+/-- The coordinate matrix `kCoord` sends `kAdelic * X` to `X`. -/
+lemma kCoord_mul_kAdelic_mul (X : Matrix p m (𝔸 E)) :
     D.kCoord * (D.kAdelic * X) = X := by simp [← Matrix.mul_assoc, D.kCoord_mul_kAdelic]
 
-lemma iCoord_mul_kAdelic_mul {m : Type*} (X : Matrix p m (𝔸 E)) :
+/-- The coordinate matrix `iCoord` sends `kAdelic * X` to zero. -/
+lemma iCoord_mul_kAdelic_mul (X : Matrix p m (𝔸 E)) :
     D.iCoord * (D.kAdelic * X) = 0 := by simp [← Matrix.mul_assoc, D.iCoord_mul_kAdelic]
 
-lemma lCoord_mul_kAdelic_mul {m : Type*} (X : Matrix p m (𝔸 E)) :
+/-- The coordinate matrix `lCoord` sends `kAdelic * X` to zero. -/
+lemma lCoord_mul_kAdelic_mul (X : Matrix p m (𝔸 E)) :
     D.lCoord * (D.kAdelic * X) = 0 := by simp [← Matrix.mul_assoc, D.lCoord_mul_kAdelic]
 
-lemma kCoord_mul_lAdelic_mul {m : Type*} (X : Matrix p m (𝔸 E)) :
+/-- The coordinate matrix `kCoord` sends `lAdelic * X` to zero. -/
+lemma kCoord_mul_lAdelic_mul (X : Matrix p m (𝔸 E)) :
     D.kCoord * (D.lAdelic * X) = 0 := by simp [← Matrix.mul_assoc, D.kCoord_mul_lAdelic]
 
-lemma iCoord_mul_lAdelic_mul {m : Type*} (X : Matrix p m (𝔸 E)) :
+/-- The coordinate matrix `iCoord` sends `lAdelic * X` to zero. -/
+lemma iCoord_mul_lAdelic_mul (X : Matrix p m (𝔸 E)) :
     D.iCoord * (D.lAdelic * X) = 0 := by simp [← Matrix.mul_assoc, D.iCoord_mul_lAdelic]
 
-lemma lCoord_mul_lAdelic_mul {m : Type*} (X : Matrix p m (𝔸 E)) :
+/-- The coordinate matrix `lCoord` sends `lAdelic * X` to `X`. -/
+lemma lCoord_mul_lAdelic_mul (X : Matrix p m (𝔸 E)) :
     D.lCoord * (D.lAdelic * X) = X := by simp [← Matrix.mul_assoc, D.lCoord_mul_lAdelic]
 
-lemma kCoord_mul_iAdelic_mul {m : Type*} (X : Matrix n₀ m (𝔸 E)) :
+/-- The coordinate matrix `kCoord` sends `iAdelic * X` to zero. -/
+lemma kCoord_mul_iAdelic_mul (X : Matrix n₀ m (𝔸 E)) :
     D.kCoord * (D.iAdelic * X) = 0 := by simp [← Matrix.mul_assoc, D.kCoord_mul_iAdelic]
 
-lemma iCoord_mul_iAdelic_mul {m : Type*} (X : Matrix n₀ m (𝔸 E)) :
+/-- The coordinate matrix `iCoord` sends `iAdelic * X` to `X`. -/
+lemma iCoord_mul_iAdelic_mul (X : Matrix n₀ m (𝔸 E)) :
     D.iCoord * (D.iAdelic * X) = X := by simp [← Matrix.mul_assoc, D.iCoord_mul_iAdelic]
 
-lemma lCoord_mul_iAdelic_mul {m : Type*} (X : Matrix n₀ m (𝔸 E)) :
+/-- The coordinate matrix `lCoord` sends `iAdelic * X` to zero. -/
+lemma lCoord_mul_iAdelic_mul (X : Matrix n₀ m (𝔸 E)) :
     D.lCoord * (D.iAdelic * X) = 0 := by simp [← Matrix.mul_assoc, D.lCoord_mul_iAdelic]
 
 -- The pairings of the frames with the standard form are coordinate matrices.
 
+/-- Pairing with `kAdelic` under the standard form is the `l`-coordinate matrix. -/
+lemma conjTranspose_kAdelic_mul_stdForm_mul (X : Matrix n m (𝔸 E)) :
+    D.kAdelicᴴ * (stdForm E s * X) = D.lCoord * X := by rw [lCoord, Matrix.mul_assoc]
+
 /-- Pairing with `lAdelic` under the standard form is the `k`-coordinate matrix. -/
-lemma conjTranspose_lAdelic_mul_stdForm_mul {m : Type*} (X : Matrix n m (𝔸 E)) :
+lemma conjTranspose_lAdelic_mul_stdForm_mul (X : Matrix n m (𝔸 E)) :
     D.lAdelicᴴ * (stdForm E s * X) = D.kCoord * X := by rw [kCoord, Matrix.mul_assoc]
 
 /-- Pairing with `iAdelic` under the standard form is the `V₀`-coordinate matrix followed by the
 standard form of `V₀`. -/
-lemma conjTranspose_iAdelic_mul_stdForm_mul {m : Type*} (X : Matrix n m (𝔸 E)) :
+lemma conjTranspose_iAdelic_mul_stdForm_mul (X : Matrix n m (𝔸 E)) :
     D.iAdelicᴴ * (stdForm E s * X) = stdForm E s₀ * (D.iCoord * X) := by
   simp [iCoord, ← Matrix.mul_assoc, stdForm_mul_self]
 
@@ -532,7 +591,7 @@ a combination of the columns of one frame gives its coefficients. The last group
 pairing with `kAdelic` or `lAdelic` under the standard form is a coordinate matrix, and the pairing
 with `iAdelic` is the `V₀` coordinate matrix followed by the standard form of `V₀`. -/
 @[simp]
-lemma coord_mul_frame_mul {m : Type*} :
+lemma coord_mul_frame_mul :
     (∀ X : Matrix p m (𝔸 E),
       D.kCoord * (D.kAdelic * X) = X ∧
       D.iCoord * (D.kAdelic * X) = 0 ∧
@@ -551,8 +610,10 @@ lemma coord_mul_frame_mul {m : Type*} :
   ⟨fun X ↦ ⟨D.kCoord_mul_kAdelic_mul X, D.iCoord_mul_kAdelic_mul X, D.lCoord_mul_kAdelic_mul X,
       D.kCoord_mul_lAdelic_mul X, D.iCoord_mul_lAdelic_mul X, D.lCoord_mul_lAdelic_mul X⟩,
     fun X ↦ ⟨D.kCoord_mul_iAdelic_mul X, D.iCoord_mul_iAdelic_mul X, D.lCoord_mul_iAdelic_mul X⟩,
-    fun X ↦ ⟨by rw [lCoord, Matrix.mul_assoc], D.conjTranspose_lAdelic_mul_stdForm_mul X,
+    fun X ↦ ⟨D.conjTranspose_kAdelic_mul_stdForm_mul X, D.conjTranspose_lAdelic_mul_stdForm_mul X,
       D.conjTranspose_iAdelic_mul_stdForm_mul X⟩⟩
+
+end
 
 /-- The frames and coordinate matrices of a splitting resolve the identity, so every adelic vector
 is the sum of its components along `kAdelic`, `iAdelic` and `lAdelic`. -/
@@ -575,20 +636,28 @@ coordinates. -/
 abbrev ActsOnFrame (g : G E s) (c : Matrix p p (𝔸 E)) : Prop :=
   g.adeleMatrix * D.kAdelic = D.kAdelic * c
 
+/-- If a group element acts on the frame by an invertible matrix, its inverse acts by the
+inverse matrix. -/
+lemma ActsOnFrame.inv {a : GL p (𝔸 E)} (hk : D.ActsOnFrame g a.val) :
+    D.ActsOnFrame g⁻¹ a⁻¹.val := by
+  calc g⁻¹.adeleMatrix * D.kAdelic
+      = g⁻¹.adeleMatrix * (D.kAdelic * a.val) * a⁻¹.val := by simp [Matrix.mul_assoc]
+    _ = D.kAdelic * a⁻¹.val := by
+      rw [← hk, ← Matrix.mul_assoc, ← G.adeleMatrix_mul, inv_mul_cancel,
+        G.adeleMatrix_one, Matrix.one_mul]
+
+/-- Taking adjoints of the action on the frame gives the action of the inverse on its dual
+coordinate. -/
+lemma lCoord_mul_inv_adeleMatrix (hk : D.ActsOnFrame g a) :
+    D.lCoord * g⁻¹.adeleMatrix = aᴴ * D.lCoord := by
+  simpa [lCoord, adeleMatrix_inv, Matrix.mul_assoc] using
+    congrArg (fun M ↦ Mᴴ * stdForm E s) hk
+
 /-- If an element `g` of `G E s` acts on the adelic frame `kAdelic` by an invertible `a`
 (`g k = k a`), then `g` multiplies the `l`-coordinate by `a⁻ᴴ`: `lCoord g = a⁻ᴴ lCoord`. -/
 lemma lCoord_mul_adeleMatrix {a : GL p (𝔸 E)} (hk : D.ActsOnFrame g a.val) :
     D.lCoord * g.adeleMatrix = a⁻¹.valᴴ * D.lCoord := by
-  -- As `g k = k a`, the frame `k` is `g k a⁻¹`; take the adjoint and use that `g` preserves the
-  -- standard form.
-  have h_k : D.kAdelic = g.adeleMatrix * D.kAdelic * a⁻¹.val := by simp [hk]
-  calc D.lCoord * g.adeleMatrix
-    _ = (g.adeleMatrix * D.kAdelic * a⁻¹.val)ᴴ * stdForm E s * g.adeleMatrix := by
-      rw [← h_k, lCoord]
-    _ = a⁻¹.valᴴ * D.kAdelicᴴ * (g.adeleMatrixᴴ * stdForm E s * g.adeleMatrix) := by
-      simp only [conjTranspose_mul, Matrix.mul_assoc]
-    _ = a⁻¹.valᴴ * D.lCoord := by
-      rw [g.conjTranspose_adeleMatrix_mul_stdForm_mul_adeleMatrix, lCoord, Matrix.mul_assoc]
+  simpa only [inv_inv] using D.lCoord_mul_inv_adeleMatrix (ActsOnFrame.inv D hk)
 
 /-- If an element `g` of `G E s` acts on the adelic frame `kAdelic` by a matrix `a`
 (`g k = k a`), then `a` is invertible. -/
@@ -598,8 +667,6 @@ lemma ActsOnFrame.isUnit (hk : D.ActsOnFrame g a) : IsUnit a := by
     rw [Matrix.mul_assoc, ← hk, Matrix.mul_assoc]
     simp [adeleMatrix, coord_mul_frame]
   exact .of_mul_eq_one_right _ h_left_inv
-
-end
 
 /-! ### The Levi subgroup, and composition of splittings -/
 
@@ -622,29 +689,31 @@ def levi : GL p (𝔸 E) × G E s₀ →* G E s :=
       simp only [G.adeleMatrix_mul, adeleMatrix_ofMatrix]
       simp [Matrix.mul_assoc, conjTranspose_nonsing_inv, Matrix.mul_add, Matrix.add_mul]
 
-section
-
-omit [WeilData E]
+/-- The adelic matrix of a Levi element acts on the three blocks `k`, `ι`, and `l` by
+`a`, `g₀`, and `(a⁻¹)ᴴ`, respectively. -/
+lemma adeleMatrix_levi (a : GL p (𝔸 E)) (g₀ : G E s₀) :
+    (D.levi (a, g₀)).adeleMatrix =
+      D.kAdelic * a.val * D.kCoord + D.iAdelic * g₀.adeleMatrix * D.iCoord +
+        D.lAdelic * a⁻¹.valᴴ * D.lCoord := by
+  simp only [levi, MonoidHom.mk'_apply, adeleMatrix_ofMatrix]
 
 /-- The Levi element of `(a, g)` sends the adelic frame `l` to `l (a⁻¹)ᴴ`. -/
 lemma levi_mul_lAdelic (a : GL p (𝔸 E)) (g : G E s₀) :
     (D.levi (a, g)).adeleMatrix * D.lAdelic = D.lAdelic * a⁻¹.valᴴ := by
-  -- Unfold the Levi element to its matrix first, so that `simp` does not rewrite inside `levi`.
-  simp only [levi, MonoidHom.mk'_apply, adeleMatrix_ofMatrix]
+  -- Rewrite to the block form first, so that `simp` does not rewrite inside `levi`.
+  rw [D.adeleMatrix_levi]
   simp [Matrix.mul_assoc, Matrix.add_mul]
 
 /-- The Levi element of `(a, g)` sends the embedded copy `ι` of `V₀` to `ι g`. -/
 lemma levi_mul_iAdelic (a : GL p (𝔸 E)) (g : G E s₀) :
     (D.levi (a, g)).adeleMatrix * D.iAdelic = D.iAdelic * g.adeleMatrix := by
-  simp only [levi, MonoidHom.mk'_apply, adeleMatrix_ofMatrix]
+  rw [D.adeleMatrix_levi]
   simp [Matrix.mul_assoc, Matrix.add_mul]
 
 /-- The Levi element of `(a, g)` acts on the adelic frame `k` by `a`. -/
 lemma actsOnFrame_levi (a : GL p (𝔸 E)) (g : G E s₀) : D.ActsOnFrame (D.levi (a, g)) a.val := by
-  simp only [ActsOnFrame, levi, MonoidHom.mk'_apply, adeleMatrix_ofMatrix]
+  rw [ActsOnFrame, D.adeleMatrix_levi]
   simp [Matrix.mul_assoc, Matrix.add_mul]
-
-end
 
 /-- Composition of splittings. From a splitting `D` of `V` over `V₀` with frames of `p` columns and
 a splitting `D'` of `V₀` over `V₁` with frames of `q` columns, the splitting of `V` over `V₁` with
@@ -657,6 +726,13 @@ def comp [Fintype q] [DecidableEq q] (D' : V₀.Splitting V₁ q) : V.Splitting 
     simp +arith [D.card_eq, D'.card_eq, ← Matrix.mul_assoc,
       conjTranspose_fromCols_eq_fromRows_conjTranspose] <;>
     simp [Matrix.mul_assoc]
+
+end
+
+attribute [local simp] conjTranspose_coord levi
+
+variable [WeilData E] (D : V.Splitting V₀ p) {a : Matrix p p (𝔸 E)} (c : Matrix n₀ p (𝔸 E))
+  (b : Matrix p p (𝔸 E))
 
 /-- The three frames `l`, `k`, `i` of a splitting, side by side in one matrix `M`, have the Gram
 matrix of the orthogonal sum of hyperbolic space of rank `2 p` and `V₀`. -/
@@ -783,8 +859,6 @@ private lemma eq_of_mul_kAdelic_of_mul_iAdelic_of_mul_lAdelic {M N : Matrix n n 
   rw [← M.mul_one, ← N.mul_one, ← D.sum_frame_mul_coord_eq_one]
   simp only [Matrix.mul_add, ← Matrix.mul_assoc, h_k, h_i, h_l]
 
--- Keeps definitional checks from unfolding the finite sums.
-seal Finset.sum in
 /-- Levi decomposition of the stabiliser of `range k`. Let `g` in `G` act on the adelic frame `k` by
 an adelic `p × p` matrix `a`, that is `g k = k a`. Then `g = radicalElement c b * levi (t, g₀)` for
 some parameters `c`, `b`, where `t` in `GL_p(𝔸)` has matrix `a` and `g₀` in `G(V₀)` has as matrix
@@ -868,22 +942,16 @@ lemma exists_eq_radicalElement_iff :
 `y = l a + ι w + k b`, so `a = lCoord y`, `w = iCoord y`, `b = kCoord y`. Then
 `T x (ϱ y f) = β (2 x + a) b • ϱ w (T (x + a) f)`, with `β` the bicharacter of
 `adelicHeisenberg E 1`: the `l`-part translates `x`, the `k`-part multiplies by a character, and the
-`V₀`-part acts on the values. Here `𝒮 V` is the space of the Schrödinger model of `V`, and `V.ϱ y`
-is the operator on it of the adelic vector `y`. In the code `2 x + a` is written `x + (x + a)`. -/
+`V₀`-part acts on the values. Here `𝒮 V` is the Banach space `New.𝒮 V` of the Weil representation
+of `V` (integrable functions `c` on `𝔸^n` with `c(x) = ∫ c(y)β(y,x)e(x−y) dy`, not a Schrödinger
+model), and `V.ϱ y` is the operator on it of the adelic vector `y`. In the code `2 x + a` is written
+`x + (x + a)`. -/
 abbrev IsMixedLaw (T : (p → 𝔸 E) → 𝒮 V →L[ℂ] 𝒮 V₀) : Prop :=
   ∀ (x : p → 𝔸 E) (y : n → 𝔸 E) (f : 𝒮 V),
     T x (V.ϱ y f) =
       -- `x + (x + a)` is the sum of the old and the new argument of `T`, where `a = D.lCoord *ᵥ y`
       (adelicHeisenberg E 1).β (x + (x + D.lCoord *ᵥ y)) (D.kCoord *ᵥ y) •
         V₀.ϱ (D.iCoord *ᵥ y) (T (x + D.lCoord *ᵥ y) f)
-
-variable {D} in
-/-- If the family `T` obeys the law of a mixed model, then translating by a vector `l c` along the
-isotropic frame `l` of the splitting shifts the argument of `T` by `c`. -/
-lemma IsMixedLaw.apply_rho_lAdelic_mulVec {T : (p → 𝔸 E) → 𝒮 V →L[ℂ] 𝒮 V₀} (hT : D.IsMixedLaw T)
-    (x c : p → 𝔸 E) (f : 𝒮 V) : T x (V.ϱ (D.lAdelic *ᵥ c) f) = T (x + c) f := by
-  -- The `k`- and `V₀`-coordinates of `l c` vanish and its `l`-coordinate is `c`.
-  simp [hT x, mulVec_mulVec]
 
 variable (g : G E s) (t : GL p (𝔸 E))
 
@@ -932,7 +1000,7 @@ lemma exists_isAdapted_and_frame_eq :
     rw [gram_mul, gram_frameAt]
     simp [← stdForm_sum, ← (hyperbolicSpace E p).gram_point, fromBlocks_conjTranspose,
       fromBlocks_multiply, fromBlocks_map]
-  have σ : n ≃ (p ⊕ p) ⊕ n₀ := equivOfCardEq (by simp +arith [D.card_eq])
+  let σ : n ≃ (p ⊕ p) ⊕ n₀ := equivOfCardEq (by simp +arith [D.card_eq])
   let w : InfinitePlace E := Classical.ofNonempty
   have h_gram_w : (m.map (evalInf w))ᴴ * signMatrix s * m.map (evalInf w) =
       signMatrix (hyperbolicSigns p ⊕ᵥ s₀) := by
@@ -964,8 +1032,6 @@ lemma exists_isAdapted_and_frame_eq :
 
 /-! ### Rational elements -/
 
--- Keeps definitional checks from unfolding the finite sums.
-seal Finset.sum in
 omit [WeilData E] in
 /-- The Levi element of a rational matrix `a` in `GL_p(E)` and a rational point `g₀` of `V₀` is a
 rational point of `V`. -/
@@ -1011,17 +1077,16 @@ lemma exists_isCompact_rat_mul_radicalElement_mem (D : V.Splitting V₀ p) :
           D.radicalElement y z ∈ V.Γ ∧ D.radicalElement y z * D.radicalElement c b ∈ K := by
   -- Move first `c`, then `b`, into a compact set by rational matrices; `D.radicalElement y z` lies
   -- in `V.Γ` when `V₀.x * y` and `z` are rational.
-  obtain ⟨C, hC, h_coverC⟩ : ∃ C : Set (Matrix n₀ p (𝔸 E)), IsCompact C ∧
-      ∀ x : Matrix n₀ p (𝔸 E), ∃ γ ∈ ratMatrices E n₀ p, γ + x ∈ C :=
-    IsCovolOneLattice.exists_compact_cover (ratMatrices E n₀ p)
+  obtain ⟨C, hC, h_coverC⟩ :=
+    IsCovolOneLattice.exists_compact_cover_of_range (ratMatrices E n₀ p) rfl
   obtain ⟨B, hB, h_coverB⟩ : ∃ B : Set (Matrix p p (𝔸 E)), IsCompact B ∧
       ∀ x : Matrix p p (𝔸 E), ∃ γ ∈ ratMatrices E p p, γ + x ∈ B :=
     IsCovolOneLattice.exists_compact_cover (ratMatrices E p p)
   let φ (x : Matrix n₀ p (𝔸 E) × Matrix p p (𝔸 E)) : G E s :=
     D.radicalElement (V₀.x⁻¹.val * x.fst) x.snd
   refine ⟨φ '' C ×ˢ B, (hC.prod hB).image (by fun_prop), fun c b ↦ ?_⟩
-  obtain ⟨γ, ⟨y₀, hy₀⟩, h_memC⟩ : ∃ γ ∈ ratMatrices E n₀ p, γ + V₀.x.val * c ∈ C := h_coverC _
-  obtain rfl : y₀.map toAdele = γ := hy₀
+  obtain ⟨y₀, h_memC⟩ : ∃ a : Matrix n₀ p E, a.map toAdele + V₀.x.val * c ∈ C :=
+    h_coverC _
   let y : Matrix n₀ p (𝔸 E) := V₀.x⁻¹.val * y₀.map toAdele
   obtain ⟨z, hz, h_memB⟩ : ∃ z ∈ ratMatrices E p p,
       z + (toAdele (j : E) • yᴴ * stdForm E s₀ * c + b) ∈ B := h_coverB _
@@ -1055,55 +1120,6 @@ open Matrix Polynomial
 
 variable {E p : Type*} [Field E] [CMType E] [Fintype p]
 
-/-- The standard hermitian form `xᴴ x` over the CM field `E` is anisotropic. -/
-lemma eq_zero_of_star_dotProduct_self {x : p → E} (hx : star x ⬝ᵥ x = 0) : x = 0 := by
-  -- Any complex embedding `φ` turns the conjugation of `E` into complex conjugation.
-  obtain ⟨φ⟩ : Nonempty (E →+* ℂ) := inferInstance
-  have h_image : star (φ ∘ x) ⬝ᵥ (φ ∘ x) = 0 := by
-    simpa [dotProduct, map_star_complex] using congrArg φ hx
-  open ComplexOrder in
-  exact φ.injective.comp_left (by simpa using dotProduct_star_self_eq_zero.1 h_image)
-
-/-- Let `a`, `c` be square matrices over the CM field `E` with `aᴴ c + cᴴ a = 0` and with no common
-kernel. Then `a + t c` is invertible for some purely imaginary scalar `t`. -/
-lemma exists_skew_isUnit_add_smul [WeilData E] [DecidableEq p] {a c : Matrix p p E}
-    (h_iso : aᴴ * c + cᴴ * a = 0) (h_ker : ∀ v : p → E, a *ᵥ v = 0 → c *ᵥ v = 0 → v = 0) :
-    ∃ t : E, star t = -t ∧ IsUnit (a + t • c) := by
-  -- The polynomial `det (a + X c)` does not vanish at `1`, so it has finitely many roots.
-  -- Indeed `(a + c)ᴴ (a + c) = aᴴ a + cᴴ c` is definite: `(a + c) v = 0` gives `a v = c v = 0`.
-  have h_gram : (a + c)ᴴ * (a + c) = aᴴ * a + cᴴ * c :=
-    calc (a + c)ᴴ * (a + c)
-      _ = aᴴ * a + cᴴ * c + (aᴴ * c + cᴴ * a) := by
-        rw [conjTranspose_add]
-        noncomm_ring
-      _ = aᴴ * a + cᴴ * c := by rw [h_iso, add_zero]
-  have h_one : (a + c).det ≠ 0 := by
-    rw [Ne, ← exists_mulVec_eq_zero_iff]
-    rintro ⟨v, hv_ne, hv⟩
-    have h_form (m : Matrix p p E) : star (m *ᵥ v) ⬝ᵥ m *ᵥ v = star v ⬝ᵥ (mᴴ * m) *ᵥ v := by
-      rw [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec]
-    let u : p ⊕ p → E := Sum.elim (a *ᵥ v) (c *ᵥ v)
-    have h_zero : u = 0 := eq_zero_of_star_dotProduct_self <|
-      calc star u ⬝ᵥ u
-        _ = star (a *ᵥ v) ⬝ᵥ a *ᵥ v + star (c *ᵥ v) ⬝ᵥ c *ᵥ v := by simp [u, dotProduct]
-        _ = star ((a + c) *ᵥ v) ⬝ᵥ (a + c) *ᵥ v := by
-          simp only [h_form, h_gram, add_mulVec (aᴴ * a), dotProduct_add]
-        _ = 0 := by rw [hv, dotProduct_zero]
-    exact hv_ne (h_ker v (congrArg (· ∘ Sum.inl) h_zero) (congrArg (· ∘ Sum.inr) h_zero))
-  let P : E[X] := (a.map C + (X : E[X]) • c.map C).det
-  have h_eval (t : E) : P.eval t = (a + t • c).det := by
-    rw [← coe_evalRingHom, RingHom.map_det]
-    exact congrArg det (Matrix.ext fun i j ↦ by simp [mul_comm t])
-  have h_ne : P ≠ 0 := fun h_zero ↦ h_one (by simpa [h_zero] using (h_eval 1).symm)
-  -- The multiples of `j` by natural numbers are infinitely many purely imaginary scalars.
-  have h_inf : (Set.range fun m : ℕ ↦ (m : E) * WeilData.j).Infinite :=
-    Set.infinite_range_of_injective
-      ((mul_left_injective₀ WeilData.j_ne_zero).comp Nat.cast_injective)
-  obtain ⟨t, ⟨m, rfl⟩, h_root⟩ : ∃ t ∈ Set.range fun m : ℕ ↦ (m : E) * WeilData.j, ¬P.IsRoot t :=
-    h_inf.exists_notMem_finite (finite_setOfPred_isRoot h_ne)
-  have h_det : (a + ((m : E) * WeilData.j) • c).det ≠ 0 := by rwa [← h_eval]
-  exact ⟨m * WeilData.j, by simp [WeilData.star_j], (isUnit_iff_isUnit_det _).2 h_det.isUnit⟩
-
 namespace Space.Splitting
 
 variable [DecidableEq p] {n : Type*} [Fintype n] [DecidableEq n] {s : n → ℤˣ}
@@ -1125,85 +1141,19 @@ def siegelParabolic : Subgroup (U V.J) where
       _ = γ⁻¹.val.val * (γ.val.val * D.k) * a⁻¹.val := by simp [ha, Matrix.mul_assoc]
       _ = D.k * a⁻¹.val := by simp
 
-/-- For a skew-hermitian matrix `b`, the translation `k ↦ k`, `l ↦ l + k b` of the frames of `D` is
-given by an element of the parabolic subgroup of `D`. -/
-lemma exists_mem_siegelParabolic_mul_l_eq {b : Matrix p p E} (hb : bᴴ = -b) :
-    ∃ u ∈ D.siegelParabolic, u.val.val * D.k = D.k ∧ u.val.val * D.l = D.l + D.k * b := by
-  have h_kk (X : Matrix p n E) : D.kᴴ * (V.J * (D.k * X)) = 0 := by simp [← Matrix.mul_assoc]
-  have h_form : (1 + D.k * b * (D.kᴴ * V.J))ᴴ * V.J * (1 + D.k * b * (D.kᴴ * V.J)) = V.J := by
-    simp [Matrix.add_mul, Matrix.mul_add, Matrix.mul_assoc, V.conjTranspose_J, hb, h_kk]
-  let u : U V.J := U.of V.isUnit_J _ h_form
-  have hu (X : Matrix n p E) : u.val.val * X = X + D.k * b * (D.kᴴ * V.J * X) := by
-    simp [u, Matrix.add_mul, Matrix.mul_assoc]
-  have h_k : u.val.val * D.k = D.k := by rw [hu, D.gram_kk, Matrix.mul_zero, add_zero]
-  exact ⟨u, ⟨1, by simpa using h_k⟩, h_k, by rw [hu, D.gram_kl, Matrix.mul_one]⟩
-
-variable {D} {g : U V.J} {a c : Matrix p p E}
-
-/-- If `g k = k a + l c` for a unitary `g`, then `aᴴ c + cᴴ a = 0`, as `g k` is isotropic. -/
-lemma conjTranspose_mul_add_eq_zero (hg : g.val.val * D.k = D.k * a + D.l * c) :
-    aᴴ * c + cᴴ * a = 0 := by
-  have h_gram (X Y : Matrix n p E) (x y : Matrix p p E) :
-      (X * x)ᴴ * V.J * (Y * y) = xᴴ * (Xᴴ * V.J * Y) * y := by simp [Matrix.mul_assoc]
-  calc aᴴ * c + cᴴ * a
-    _ = (D.k * a + D.l * c)ᴴ * V.J * (D.k * a + D.l * c) := by
-      simp [Matrix.add_mul, Matrix.mul_add, h_gram, add_comm, -conjTranspose_mul]
-    _ = 0 := by rw [← hg, U.gram_invariant, D.gram_kk]
-
-/-- The big cell: if `g k = k a + l c` with `a` invertible, then some element of the opposite
-parabolic subgroup moves `g` into the parabolic subgroup of `D`. -/
-lemma exists_mul_mem_siegelParabolic (hg : g.val.val * D.k = D.k * a + D.l * c) (ha : IsUnit a) :
-    ∃ v ∈ D.symm.siegelParabolic, v * g ∈ D.siegelParabolic := by
-  -- Take the translation `l ↦ l`, `k ↦ k - l c a⁻¹`.
-  obtain ⟨a, rfl⟩ := ha
-  obtain ⟨v, hv, hv_l, hv_k⟩ := D.symm.exists_mem_siegelParabolic_mul_l_eq (b := -(c * a⁻¹.val)) (by
-    rw [show (-(c * a⁻¹.val))ᴴ = -(a⁻¹.valᴴ * (cᴴ * a) * a⁻¹.val) by simp [Matrix.mul_assoc]]
-    simp [eq_neg_of_add_eq_zero_right (conjTranspose_mul_add_eq_zero hg),
-      ← Matrix.mul_assoc, ← conjTranspose_mul])
-  refine ⟨v, hv, a, ?_⟩
-  rw [Subgroup.coe_mul, Units.val_mul, Matrix.mul_assoc, hg, Matrix.mul_add, ← Matrix.mul_assoc,
-    ← Matrix.mul_assoc, show v.val.val * D.k = _ from hv_k, show v.val.val * D.l = _ from hv_l]
-  simp [symm, Matrix.add_mul, Matrix.mul_assoc]
-
-variable (D)
-
-/-- In a splitting without middle part every vector is the sum of its components along the frames
-`k` and `l`. -/
-lemma k_mul_add_l_mul_eq_one : D.k * (D.lᴴ * V.J) + D.l * (D.kᴴ * V.J) = 1 := by
-  have h_card : Fintype.card n = Fintype.card (p ⊕ p) := by simp [D.card_eq, two_mul]
-  rw [← fromCols_mul_fromRows, mul_eq_one_comm_of_card_eq _ _ _ h_card, fromRows_mul_fromCols,
-    D.gram_lk, D.gram_ll, D.gram_kk, D.gram_kl, fromBlocks_one]
-
 /-- Let `D` be a splitting of `V` without middle part. The stabilizers of the spans of the two
 isotropic frames `D.k` and `D.l` generate the rational unitary group of `V`. -/
 lemma siegelParabolic_sup_symm_eq_top [WeilData E] :
     D.siegelParabolic ⊔ D.symm.siegelParabolic = ⊤ := by
-  -- Write `g k = k a + l c`. A translation `u : l ↦ l + t k` turns `a` into `a + t c`, which is
-  -- invertible for a suitable `t`; then `u g` lies in the big cell.
-  refine eq_top_iff.2 fun g _ ↦ ?_
-  obtain ⟨a, c, hg⟩ : ∃ a c : Matrix p p E, g.val.val * D.k = D.k * a + D.l * c := by
-    refine ⟨D.lᴴ * V.J * (g.val.val * D.k), D.kᴴ * V.J * (g.val.val * D.k), ?_⟩
-    rw [← Matrix.mul_assoc D.k, ← Matrix.mul_assoc D.l, ← Matrix.add_mul, k_mul_add_l_mul_eq_one,
-      Matrix.one_mul]
-  have h_ker (v : p → E) (hav : a *ᵥ v = 0) (hcv : c *ᵥ v = 0) : v = 0 :=
-    calc v
-      _ = ((g.val.val * D.l)ᴴ * V.J) *ᵥ (g.val.val * D.k) *ᵥ v := by
-        rw [mulVec_mulVec, U.gram_invariant, D.gram_lk, one_mulVec]
-      _ = 0 := by simp [hg, add_mulVec, ← mulVec_mulVec, hav, hcv]
-  obtain ⟨t, ht, h_unit⟩ : ∃ t : E, star t = -t ∧ IsUnit (a + t • c) :=
-    exists_skew_isUnit_add_smul (conjTranspose_mul_add_eq_zero hg) h_ker
-  obtain ⟨u, hu, hu_k, hu_l⟩ : ∃ u ∈ D.siegelParabolic,
-      u.val.val * D.k = D.k ∧ u.val.val * D.l = D.l + D.k * (t • 1) :=
-    D.exists_mem_siegelParabolic_mul_l_eq (by simp [ht])
-  have h_ug : (u * g).val.val * D.k = D.k * (a + t • c) + D.l * c := by
-    rw [Subgroup.coe_mul, Units.val_mul, Matrix.mul_assoc, hg, Matrix.mul_add,
-      ← Matrix.mul_assoc, ← Matrix.mul_assoc, hu_k, hu_l]
-    simp [Matrix.add_mul, Matrix.mul_add, add_assoc, add_comm (D.l * c)]
-  obtain ⟨v, hv, h_vug⟩ : ∃ v ∈ D.symm.siegelParabolic, v * (u * g) ∈ D.siegelParabolic :=
-    exists_mul_mem_siegelParabolic h_ug h_unit
-  rw [← mul_mem_cancel_left (Subgroup.mem_sup_left hu),
-    ← mul_mem_cancel_left (Subgroup.mem_sup_right hv)]
-  exact Subgroup.mem_sup_left h_vug
+  have h₁ : D.siegelParabolic = D.toTauCeti.parabolic :=
+    Subgroup.ext fun _ ↦ D.toTauCeti.mem_parabolic_iff.symm
+  have h₂ : D.symm.siegelParabolic = D.toTauCeti.swap.parabolic :=
+    Subgroup.ext fun _ ↦ by
+      rw [TauCeti.IsotropicSplitting.mem_parabolic_iff, TauCeti.IsotropicSplitting.swap_k]
+      rfl
+  rw [h₁, h₂]
+  exact D.toTauCeti.parabolic_sup_swap_parabolic_eq_top
+    (j := Units.mk0 WeilData.j WeilData.j_ne_zero) WeilData.star_j
 
 end Space.Splitting
 

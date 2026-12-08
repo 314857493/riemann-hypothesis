@@ -1,6 +1,19 @@
 module
 
-public import Lib.Adelic.Reduction.DefiniteClassSums
+import Mathlib.Algebra.Order.Star.Real
+import Mathlib.Algebra.Ring.IsFormallyReal
+import Mathlib.Dynamics.Ergodic.Action.Regular
+import Mathlib.RingTheory.Etale.Weakly
+import Mathlib.RingTheory.PiTensorProduct
+import Mathlib.RingTheory.TotallySplit
+import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Instances.Matrix
+public import Lib.Adelic.Reduction.FiniteVolume
+public import Lib.Adelic.Reduction.FirstMinimumShortBases
+public import Lib.DiscreteSeries.FlenstedJensen.Defs
+public import Lib.General.Measure.IdempotentKernel
+import Lib.Adelic.Adeles.StrongApproximation
+import Lib.Adelic.Reduction.DefiniteClassSums
 
 /-!
 # Automorphic forms on adelic unitary groups, the Petersson product and rapid decay
@@ -113,6 +126,7 @@ structure IsAutomorphic where
   /-- `F` has a level: it is right invariant under an open subgroup of the finite points. -/
   exists_level : ∃ K : OpenSubgroup (Gf E n), HasLevel F K
 
+/-- A constant function on `G` is automorphic. -/
 lemma isAutomorphic_const (c : ℂ) : V.IsAutomorphic fun _ : G E s ↦ c where
   continuous := continuous_const
   rat_mul _ _ _ := rfl
@@ -148,13 +162,14 @@ lemma IsAutomorphic.map₂ (hF : V.IsAutomorphic F) (hF' : V.IsAutomorphic F') (
       -- the intersection of the two levels is a level
       exists_level := ⟨K ⊓ L, fun k hk g ↦ by simp only [hK k hk.1 g, hL k hk.2 g]⟩ }
 
+/-- The complex conjugate of an automorphic function is automorphic. -/
 lemma IsAutomorphic.conj (hF : V.IsAutomorphic F) : V.IsAutomorphic (star F) :=
   hF.map₂ hF fun _ z ↦ star z
 
 /-- A right translate g ↦ F(ga) of an automorphic function F by a point a of G is automorphic. -/
 lemma IsAutomorphic.comp_mul_right (hF : V.IsAutomorphic F) (a : G E s) :
     V.IsAutomorphic fun g : G E s ↦ F (g * a) := by
-  obtain ⟨h_cont, h_rat, K, hK⟩ := hF
+  obtain ⟨_, h_rat, K, hK⟩ := hF
   -- the translate by `a` has the level `K` conjugated by `a.2`
   let conjLevel : OpenSubgroup (Gf E n) :=
     K.comap (MulAut.conj a.2).symm (.mul_const (by fun_prop) _)
@@ -169,20 +184,21 @@ lemma IsAutomorphic.comp_mul_right (hF : V.IsAutomorphic F) (a : G E s) :
 lemma IsAutomorphic.eq_zero_of_petersson_self (h : V.IsAutomorphic F)
     (hF : MemLp F 2 V.quotMeasure) (h_pet : V.petersson F F = 0) :
     F = 0 := by
-  -- `∫ ‖F‖ ^ 2 = 0`, so `F` vanishes almost everywhere on the quotient
+  -- The invariant nonnegative function `‖F‖ ^ 2` has integral zero on the quotient.
   have h_int : ∫ g, ‖F g‖ ^ 2 ∂V.quotMeasure = 0 := by
     simpa [RCLike.conj_mul, ← Complex.ofReal_pow, integral_complex_ofReal, petersson] using h_pet
-  have h_ae : ∀ᵐ g ∂V.quotMeasure, F g = 0 := by
-    simpa [Filter.EventuallyEq] using
-      (integral_eq_zero_iff_of_nonneg (fun g ↦ sq_nonneg _) hF.norm.integrable_sq).1 h_int
-  -- the zero set of `F` is stable under `V.Γ`, hence dense; and `F` is continuous
-  have h_dense : Dense {g | F g = 0} :=
-    dense_of_ae_orbitMeasure (fun (γ : V.Γ) g hg ↦ (h.rat_mul γ γ.property g).trans hg) h_ae
+  have h_dense : Dense {g | F g = 0} := by
+    simpa using dense_eq_zero_of_integral_orbitMeasure_eq_zero (ρ := fun g ↦ ‖F g‖ ^ 2)
+      (fun g ↦ sq_nonneg _) (fun (γ : V.Γ) g ↦ congrArg (fun z : ℂ ↦ ‖z‖ ^ 2)
+        (h.rat_mul γ γ.property g))
+      hF.norm.integrable_sq h_int
   exact h.continuous.ext_on h_dense continuous_zero fun _ hg ↦ hg
 
+/-- Any automorphic form in `V.IsForm e F` is bounded and measurable. -/
 lemma IsForm.isBoundedMeasurable (hF : V.IsForm e F) : IsBoundedMeasurable F :=
   .of_continuous hF.bounded hF.continuous
 
+/-- Any automorphic form of type `e` belongs to `L²(V.quotMeasure)`. -/
 lemma IsForm.memLp (hF : V.IsForm e F) : MemLp F 2 V.quotMeasure :=
   hF.isBoundedMeasurable.memLp_top.mono_exponent le_top
 
@@ -198,6 +214,7 @@ lemma IsForm.comp_mul_right (hF : V.IsForm e F) (a : Gf E n) :
 
 variable (V e)
 
+/-- The zero function on `G E s` is an automorphic form of type `e` for `V`. -/
 lemma isForm_zero : V.IsForm e 0 where
   toIsAutomorphic := V.isAutomorphic_const 0
   bounded := ⟨0, by simp⟩
@@ -234,6 +251,7 @@ def Form : Type :=
 instance : CoeFun (V.Form e) fun _ : V.Form e ↦ G E s → ℂ := ⟨(·.val)⟩
 
 variable {V e} in
+/-- Every element `F` of `V.Form e` satisfies the automorphic-form predicate `V.IsForm e F`. -/
 lemma Form.isForm (F : V.Form e) : V.IsForm e F := F.property
 
 /-- The linear map that sends a form of type e to its class in L²(Γ\G), taken for the measure
@@ -303,6 +321,7 @@ variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
 theorem one_le_height (g : G E s) : 1 ≤ V.height g :=
   (one_le_inv₀ (V.move g).firstMinimum_pos).mpr firstMinimum_le_one
 
+/-- The height `V.height g` is strictly positive at every point `g : G E s`. -/
 @[simp]
 theorem height_pos (g : G E s) : 0 < V.height g := one_pos.trans_le (one_le_height g)
 
@@ -341,12 +360,18 @@ theorem exists_mul_height_pow_le (hK : IsCompact K) (C : ℝ) :
 
 /-! ### Rapidly decaying functions -/
 
-theorem IsRapid.bounded (hF : V.IsRapid F) : ∃ C : ℝ, ∀ g : G E s, ‖F g‖ ≤ C := by
+namespace IsRapid
+
+variable (hF : V.IsRapid F)
+include hF
+
+/-- A rapidly decaying function on `G E s` is bounded in norm. -/
+theorem bounded : ∃ C : ℝ, ∀ g : G E s, ‖F g‖ ≤ C := by
   simpa using hF 0
 
 /-- The product of a function M of moderate growth (|M| ≤ C·ht^b for some C and b) and a function F
 of rapid decay (|F|·ht^B bounded for every B) has rapid decay. Here ht is the height of V. -/
-lemma IsRapid.mul (hF : V.IsRapid F) (hM : V.IsModerate M) : V.IsRapid (M * F) := by
+lemma mul (hM : V.IsModerate M) : V.IsRapid (M * F) := by
   intro B
   obtain ⟨C, b, hC⟩ := hM
   obtain ⟨D, hD⟩ := hF (b + B)
@@ -360,11 +385,11 @@ lemma IsRapid.mul (hF : V.IsRapid F) (hM : V.IsModerate M) : V.IsRapid (M * F) :
 
 /-- If F has rapid decay (|F|·ht^B is bounded for every B), then so has its right translate
 g ↦ F(gx) by any point x of G. -/
-theorem IsRapid.comp_mul_right (hF : V.IsRapid F) {x : G E s} :
+theorem comp_mul_right {x : G E s} :
     V.IsRapid fun g : G E s ↦ F (g * x) := by
   intro B
   obtain ⟨D, hD⟩ := hF B
-  obtain ⟨C, hC_one, hC⟩ := V.exists_height_le_mul (isCompact_singleton (x := x⁻¹))
+  obtain ⟨C, _, hC⟩ := V.exists_height_le_mul (isCompact_singleton (x := x⁻¹))
   refine ⟨C ^ B * D, fun g ↦ ?_⟩
   -- `(g * x)⁻¹ * g = x⁻¹`, so the heights of `g` and `g * x` are comparable.
   have h_ht : V.height g ≤ C * V.height (g * x) := hC 1 (g * x) g (by simp)
@@ -376,13 +401,13 @@ theorem IsRapid.comp_mul_right (hF : V.IsRapid F) {x : G E s} :
 
 /-- A continuous function of rapid decay is integrable for the measure `New.Space.quotMeasure` of
 Γ\G. -/
-theorem IsRapid.integrable (hF : V.IsRapid F) (h_cont : Continuous F) :
+theorem integrable (h_cont : Continuous F) :
     MeasureTheory.Integrable F V.quotMeasure :=
   (IsBoundedMeasurable.of_continuous hF.bounded h_cont).memLp_top.integrable le_top
 
 /-- A linear combination aF + bF' of two functions of rapid decay (|F|·ht^B bounded for every B,
 with ht the height of V) has rapid decay. -/
-theorem IsRapid.smul_add_smul {F' : G E s → ℂ} (hF : V.IsRapid F) (hF' : V.IsRapid F')
+theorem smul_add_smul {F' : G E s → ℂ} (hF' : V.IsRapid F')
     (a b : ℂ) : V.IsRapid (a • F + b • F') := by
   intro B
   obtain ⟨C, hC⟩ := hF B
@@ -394,6 +419,8 @@ theorem IsRapid.smul_add_smul {F' : G E s → ℂ} (hF : V.IsRapid F) (hF' : V.I
         ≤ ‖a‖ * (‖F g‖ * V.height g ^ B) + ‖b‖ * (‖F' g‖ * V.height g ^ B) := by
       grw [norm_add_le, norm_smul, norm_smul, add_mul, mul_assoc, mul_assoc]
     _ ≤ ‖a‖ * C + ‖b‖ * C' := by grw [hC, hC']
+
+end IsRapid
 
 /-- The automorphic functions of rapid decay for `V`, as a subrepresentation of the functions on G
 under right translation by G_f. -/

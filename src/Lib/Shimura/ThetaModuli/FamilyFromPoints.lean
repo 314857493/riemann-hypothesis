@@ -1,9 +1,15 @@
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
-public import Lib.General.Geometry.SerreTheorem
+import Mathlib.Algebra.Category.Grp.EquivalenceGroupAddGroup
+import Mathlib.AlgebraicGeometry.Modules.Sheaf
+import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
+import Mathlib.CategoryTheory.EffectiveEpi.Comp
+import TauCeti.AlgebraicGeometry.Group.Smooth
 public import Lib.Shimura.ThetaNormality.RiemannRelation
 public import Lib.Shimura.Uniformisation.TorusModel
+public import Lib.Adelic.Hecke.ClassSums
+import Lib.General.Geometry.SerreTheorem
+import Lib.Shimura.AbelianScheme.Pairings
 
 /-!
 # Linear systems and theta families from dense complex points carrying theta tori
@@ -63,20 +69,21 @@ def New.Variety.ThetaNull.IsLocalCombination {Z : Scheme} {J X : Type} (Q : Type
   ∀ (j : J) (s : Z), ∃ U : Z.Opens, s ∈ U ∧ ∃ (e : Q → J) (c : PointFn Z), IsRegularOn c U ∧
     ∀ a : X, LandsIn (ξ a) U → c (CommRingCat.of ℂ) (ξ a) * ∑ q : Q, m a (e q) = w a j
 
-/-- Let the points `ξ a` separate `Z`, with homogeneous coordinates `m a` for the linear system
-`M`. If each of the families `w` and `m` is a local combination of the other, then the `w a` are
-homogeneous coordinates of the `ξ a` for a linear system `N` in the class of `M`. -/
-lemma New.Variety.ThetaNull.exists_isLinearSystem {Z : Scheme} {J X : Type} {Q : Type*}
-    [Fintype J] [Fintype Q] {M : LineBundle Z J} {ξ : X → (Spec (CommRingCat.of ℂ) ⟶ Z)}
-    {m w : X → J → ℂ} (hξ : IsSeparatingFamily ξ) (hM : M.IsLinearSystem)
-    (hm : ∀ a : X, M.IsHomogeneousCoords (ξ a) (m a))
-    (h_wm : IsLocalCombination Q ξ w m) (h_mw : IsLocalCombination Q ξ m w) :
-    ∃ N : LineBundle Z J,
-      N.IsLinearSystem ∧ (∀ a : X, N.IsHomogeneousCoords (ξ a) (w a)) ∧
-        N.picClass = M.picClass := by
-  -- Each `w · j` defines a section `σ j` of `M` on a finer cover. By `h_mw` these sections have
-  -- no common zero, so they are the coordinates of a map `f` to projective space, and the
-  -- pull-back of the hyperplane bundle along `f` is the required linear system.
+/-- Let `Z` be a scheme, `ξ a` (`a : X`) complex points separating `Z`, and `m a` homogeneous
+coordinates of `ξ a` for a linear system `M : LineBundle Z J`. If `w` is a local combination of
+`m` indexed by `Q`, then there is a line bundle `L` on `Z` indexed by `J × (J → Z)` in the
+Picard class of `M`, with global sections `σ j` (`j : J`), such that whenever `ξ a` lands in
+chart `k` of `L`, `m a k.fst ≠ 0` and `σ j k (ξ a) = w a j / m a k.fst`. -/
+private lemma New.Variety.ThetaNull.exists_sections_of_isLocalCombination
+    {Z : Scheme} {J X : Type} {Q : Type*} [Fintype J] [Fintype Q] {M : LineBundle Z J}
+    {ξ : X → (Spec (CommRingCat.of ℂ) ⟶ Z)} {m w : X → J → ℂ} (hξ : IsSeparatingFamily ξ)
+    (hM : M.IsLinearSystem) (hm : ∀ a : X, M.IsHomogeneousCoords (ξ a) (m a))
+    (h_wm : IsLocalCombination Q ξ w m) :
+    ∃ (L : LineBundle Z (J × (J → Z))) (σ : J → (J × (J → Z)) → PointFn Z),
+      L.picClass = M.picClass ∧ (∀ j : J, L.IsSection (σ j)) ∧
+      (∀ (k : J × (J → Z)) (a : X), LandsIn (ξ a) (L.opens k) → m a k.fst ≠ 0) ∧
+      ∀ (j : J) (k : J × (J → Z)) (a : X), LandsIn (ξ a) (L.opens k) →
+        σ j k (CommRingCat.of ℂ) (ξ a) = w a j / m a k.fst := by
   choose U hU e c hc h_sum using h_wm
   have h_cover (j : J) : ⨆ s : Z, U j s = ⊤ := top_unique fun s _ ↦
     TopologicalSpace.Opens.mem_iSup.mpr ⟨s, hU j s⟩
@@ -116,6 +123,24 @@ lemma New.Variety.ThetaNull.exists_isLinearSystem {Z : Scheme} {J X : Type} {Q :
       simp [L_transition, M_transition, σ_val, m_ne, ha_i, ha_k, field]
     exact hξ.pointFn_ext ((σ_reg j i).mono inf_le_left)
       (((L.regular i k).mul (σ_reg j k)).mono (by simp)) h_agree A t (landsIn_inf.mpr ⟨hi, hk⟩)
+  exact ⟨L, σ, by simp [L], σ_section, m_ne, σ_val⟩
+
+/-- Let the points `ξ a` separate `Z`, with homogeneous coordinates `m a` for the linear system
+`M`. If each of the families `w` and `m` is a local combination of the other, then the `w a` are
+homogeneous coordinates of the `ξ a` for a linear system `N` in the class of `M`. -/
+lemma New.Variety.ThetaNull.exists_isLinearSystem {Z : Scheme} {J X : Type} {Q : Type*}
+    [Fintype J] [Fintype Q] {M : LineBundle Z J} {ξ : X → (Spec (CommRingCat.of ℂ) ⟶ Z)}
+    {m w : X → J → ℂ} (hξ : IsSeparatingFamily ξ) (hM : M.IsLinearSystem)
+    (hm : ∀ a : X, M.IsHomogeneousCoords (ξ a) (m a))
+    (h_wm : IsLocalCombination Q ξ w m) (h_mw : IsLocalCombination Q ξ m w) :
+    ∃ N : LineBundle Z J,
+      N.IsLinearSystem ∧ (∀ a : X, N.IsHomogeneousCoords (ξ a) (w a)) ∧
+        N.picClass = M.picClass := by
+  -- Each `w · j` defines a section `σ j` of `M` on a finer cover. By `h_mw` these sections have
+  -- no common zero, so they are the coordinates of a map `f` to projective space, and the
+  -- pull-back of the hyperplane bundle along `f` is the required linear system.
+  obtain ⟨L, σ, hL_pic, σ_section, m_ne, σ_val⟩ :=
+    exists_sections_of_isLocalCombination hξ hM hm h_wm
   -- No common zero: near a point of `L.opens k`, the function `1` is a combination of the `σ j k`.
   have σ_ne (k : J × (J → Z)) (K : Type) [Field K] (t : Spec (CommRingCat.of K) ⟶ Z)
       (ht : LandsIn t (L.opens k)) : ∃ j : J, σ j k (CommRingCat.of K) t ≠ 0 := by
@@ -123,7 +148,7 @@ lemma New.Variety.ThetaNull.exists_isLinearSystem {Z : Scheme} {J X : Type} {Q :
     have h_reg : (c' * ∑ q : Q, σ (e' q) k).IsRegularOn (L.opens k ⊓ V) := by
       intro A B φ u hu
       obtain ⟨hu_L, hu_V⟩ := landsIn_inf.mp hu
-      simp [hc' φ u hu_V, σ_reg _ k φ u hu_L]
+      simp [hc' φ u hu_V, (σ_section _).1 k φ u hu_L]
     -- At `ξ a` the combination is `(c' * ∑ q, w a (e' q)) / m a k.fst`, and `h_sum'` says that the
     -- numerator is `m a k.fst`.
     have h_agree (a : X) (ha : LandsIn (ξ a) (L.opens k ⊓ V)) :
@@ -141,7 +166,7 @@ lemma New.Variety.ThetaNull.exists_isLinearSystem {Z : Scheme} {J X : Type} {Q :
           ((ProjSpace.hyperplaneBundle J).pull f).IsHomogeneousCoords t fun j : J ↦ σ j k A t :=
     L.exists_picClass_eq_pull_hyperplane (𝟙 Z) σ_section fun k K _ t ↦ σ_ne k K (t ≫ 𝟙 Z)
   refine ⟨_, ProjSpace.isLinearSystem_hyperplaneBundle.pull f, fun a ↦ ?_,
-    by simpa [L] using h_class.symm⟩
+    h_class.symm.trans hL_pic⟩
   -- In a chart `k` containing `ξ a` the vector `w a / m a k.fst` gives coordinates; scale it by
   -- the unit `m a k.fst`.
   obtain ⟨k, hk⟩ := L.exists_landsIn (ξ a)
@@ -169,53 +194,23 @@ open CategoryTheory AlgebraicGeometry Limits MonoidalCategory CartesianMonoidalC
 
 attribute [local instance low] Fintype.ofFinite
 
-variable {V ι κ : Type} [FinComplexSpace V] {S : Scheme} [IsReduced S] [IsLocallyNoetherian S]
-  [Finite ι] {η : κ → (Spec (CommRingCat.of ℂ) ⟶ S)}
-
-omit [Finite ι] in
-/-- Homogeneous coordinates for a product of line bundles: if for each factor `l : K` the values
-`θ k (w l)`, `k : ι`, are homogeneous coordinates of `t` for `M l`, then the products
-`∏ l, θ (μ l) (w l)`, indexed by `μ : K → ι`, are homogeneous coordinates of `t` for the product
-bundle `LineBundle.pi M`. Here `V` is any type. -/
-lemma LineBundle.IsHomogeneousCoords.pi {K : Type} {X : Scheme} {t : Spec (CommRingCat.of ℂ) ⟶ X}
-    {V : Sort*} [Fintype K] {M : K → LineBundle X ι} {θ : ι → V → ℂ} {w : K → V}
-    (h : ∀ l : K, (M l).IsHomogeneousCoords t fun k : ι ↦ θ k (w l)) :
-    (LineBundle.pi M).IsHomogeneousCoords t fun μ : K → ι ↦ ∏ l : K, θ (μ l) (w l) := by
-  simp_all [IsHomogeneousCoords, landsIn_iInf, Finset.prod_ne_zero_iff, Finset.prod_mul_distrib]
+variable {V ι κ : Type} [FinComplexSpace V] {S : Scheme} {η : κ → (Spec (CommRingCat.of ℂ) ⟶ S)}
 
 open HasRingHomProperty MorphismProperty Hom in
-omit [IsReduced S] in
-/-- A flat proper commutative group scheme A over a locally noetherian S is smooth if every point of
-S specialises to the image of a point over an algebraically closed field along which the fibre of A
-is reduced. -/
-lemma smooth_of_allSpecializeTo_isReduced {A : Over S} [AddObj A] [Flat A.hom] [IsProper A.hom]
-    (h_reduced : AllSpecializeTo S fun t ↦ AlgebraicGeometry.IsReduced (Limits.pullback A.hom t)) :
-    Smooth A.hom := by
-  -- The smooth locus is open, so it suffices that every y specialises to a point x in it.
-  let π : A.left ⟶ S := A.hom
-  refine smoothLocus_eq_top_iff.mp (top_unique fun y _ ↦ ?_)
-  obtain ⟨k, _, _, t, h_spec : π y ⤳ t (closedPoint k), h_red⟩ : ∃ (k : Type) (_ : Field k)
-    (_ : IsAlgClosed k) (t : Spec (CommRingCat.of k) ⟶ S), π y ⤳ t (closedPoint k) ∧
-    AlgebraicGeometry.IsReduced (Limits.pullback A.hom t) := h_reduced (π y)
-  obtain ⟨x, hyx, hx⟩ : ∃ x : A.left, y ⤳ x ∧ π x = t (closedPoint k) :=
-    π.isClosedMap.specializingMap h_spec
-  refine hyx.mem_open π.smoothLocus.is_open' ?_
-  -- The fibre along t is a reduced group over an algebraically closed field: its smooth locus is
-  -- dense, hence non-empty, and translations spread smoothness to the whole group.
-  have h_geom : Smooth (pullback.snd π t) := by
-    have h_dense : Dense ((pullback.snd π t).smoothLocus : Set ↥(Limits.pullback π t)) :=
-      (pullback.snd π t).dense_smoothLocus_of_perfectField
-    -- The fibre is non-empty: it contains a point over `x`.
-    have h_nonempty : Nonempty (pullback.snd π t).smoothLocus :=
-      (h_dense.nonempty_iff.mpr (Pullback.exists_preimage_pullback x _ hx).nonempty).to_subtype
-    refine (pullbackAddObj t).property_of_isOpenImmersion _ (Opens.ι _) h_nonempty ?_
-    simp [π, ← smoothLocus_eq_top_iff, ← preimage_smoothLocus_eq]
+/-- If a flat locally finitely presented morphism `π : X ⟶ S` has a smooth fibre over a
+field-valued point `t : Spec k ⟶ S`, then every point `x : X` lying over `t (closedPoint k)`
+belongs to the smooth locus of `π`. -/
+private lemma mem_smoothLocus_of_smooth_pullback {X : Scheme}
+    (π : X ⟶ S) [Flat π] [LocallyOfFinitePresentation π] {x : X} {k : Type} [Field k]
+    {t : Spec (CommRingCat.of k) ⟶ S} (hx : π x = t (closedPoint k))
+    (h_geom : Smooth (pullback.snd π t)) :
+    x ∈ π.smoothLocus := by
   obtain ⟨U, hU, htU⟩ : ∃ V : S.Opens, IsAffineOpen V ∧ LandsIn t V := exists_isAffineOpen_landsIn t
   have hxU : π x ∈ U := by
     simpa only [hx] using landsIn_iff_mem.mp htU
-  obtain ⟨W, hW, hxW, hWU⟩ : ∃ W : A.left.Opens, IsAffineOpen W ∧ x ∈ W ∧ W ≤ π ⁻¹ᵁ U :=
+  obtain ⟨W, hW, hxW, hWU⟩ : ∃ W : X.Opens, IsAffineOpen W ∧ x ∈ W ∧ W ≤ π ⁻¹ᵁ U :=
     exists_isAffineOpen_mem_and_subset (π.mem_preimage.mpr hxU)
-  -- Smoothness descends from k to the residue field of the image of t.
+  -- Smoothness descends from `k` to the residue field of the image of `t`.
   have h_fibre : Smooth ((hW.fromSpec ≫ π).fiberToSpecResidueField (t (closedPoint k))) := by
     -- `id (closedPoint k)`: in this form the surjectivity instance below is found.
     refine of_isPullback_of_descendsAlong (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact)
@@ -223,18 +218,18 @@ lemma smooth_of_allSpecializeTo_isReduced {A : Over S} [AddObj A] [Flat A.hom] [
         (.paste_vert (.of_hasPullback ..) (.of_hasPullback _ t)) (id (closedPoint k))).flip ?_ ?_
     · and_intros <;> infer_instance
     · exact of_isPullback (.of_hasPullback ..) (comp_mem _ _ _ inferInstance h_geom)
-  -- Fibre criterion: Γ(U) → Γ(W) is flat, finitely presented, and has a smooth fibre through x.
-  let : Algebra Γ(S, U) Γ(A.left, W) := (π.appLE U W hWU).hom'.toAlgebra
-  have : Module.Flat Γ(S, U) Γ(A.left, W) := π.flat_appLE hU hW hWU
-  have : Algebra.FinitePresentation Γ(S, U) Γ(A.left, W) := π.finitePresentation_appLE hU hW hWU
-  let 𝔮 : Ideal Γ(A.left, W) := (hW.primeIdealOf ⟨x, hxW⟩).asIdeal
+  -- Fibre criterion: `Γ(U) → Γ(W)` is flat, finitely presented, and has a smooth fibre through `x`.
+  let : Algebra Γ(S, U) Γ(X, W) := (π.appLE U W hWU).hom'.toAlgebra
+  have : Module.Flat Γ(S, U) Γ(X, W) := π.flat_appLE hU hW hWU
+  have : Algebra.FinitePresentation Γ(S, U) Γ(X, W) := π.finitePresentation_appLE hU hW hWU
+  let 𝔮 : Ideal Γ(X, W) := (hW.primeIdealOf ⟨x, hxW⟩).asIdeal
   let 𝔭 : Ideal Γ(S, U) := 𝔮.under Γ(S, U)
-  suffices Algebra.FormallySmooth 𝔭.ResidueField (𝔭.Fiber Γ(A.left, W)) from
+  suffices Algebra.FormallySmooth 𝔭.ResidueField (𝔭.Fiber Γ(X, W)) from
     (formallySmooth_stalkMap_iff U hU W hW hWU hxW).mpr (.of_formallySmooth_fiber 𝔭 𝔮)
-  -- Restate the fibre through Spec Γ(W) → Spec Γ(U), at the prime under the prime of x.
+  -- Restate the fibre through `Spec Γ(W) → Spec Γ(U)`, at the prime under the prime of `x`.
   have h_point :
       hU.fromSpec (Spec.map (π.appLE U W hWU) (hW.primeIdealOf ⟨x, hxW⟩)) = t (closedPoint k) := by
-    -- `primeIdealOf` is a point of the prime spectrum, which is the carrier of `Spec Γ(A.left, W)`
+    -- `primeIdealOf` is a point of the prime spectrum, which is the carrier of `Spec Γ(X, W)`
     -- only after unfolding, so `Hom.comp_apply` is used as an equation.
     refine (Hom.comp_apply ..).symm.trans ?_
     rw [hU.SpecMap_appLE_fromSpec _ hW]
@@ -242,22 +237,89 @@ lemma smooth_of_allSpecializeTo_isReduced {A : Over S} [AddObj A] [Flat A.hom] [
     rw [hW.fromSpec_primeIdealOf, hx]
   rw [← h_point, ← hU.SpecMap_appLE_fromSpec π hW hWU] at h_fibre
   -- The ring-theoretic fibre at that prime is isomorphic to it, so it is smooth.
-  have h_alg_smooth : Algebra.Smooth 𝔭.ResidueField (𝔭.Fiber Γ(A.left, W)) :=
+  have h_alg_smooth : Algebra.Smooth 𝔭.ResidueField (𝔭.Fiber Γ(X, W)) :=
     RingHom.smooth_algebraMap.mp (Spec_iff.mp (of_isPullback
       (.paste_horiz (.of_horiz_isIso ⟨(fiberToSpecResidueFieldIso ..).inv.w⟩)
         (isPullback_fiberToSpecResidueField_of_isPullback (.of_horiz_isIso_mono ⟨id_comp _⟩)
           (Spec.map (π.appLE U W hWU) _))) h_fibre))
   exact h_alg_smooth.formallySmooth
 
+/-- A flat proper commutative group scheme A over a locally noetherian S is smooth if every point of
+S specialises to the image of a point over an algebraically closed field along which the fibre of A
+is reduced. -/
+lemma smooth_of_allSpecializeTo_isReduced [IsLocallyNoetherian S] {A : Over S} [AddObj A]
+    [Flat A.hom] [IsProper A.hom]
+    (h_reduced : AllSpecializeTo S fun t ↦ AlgebraicGeometry.IsReduced (Limits.pullback A.hom t)) :
+    Smooth A.hom := by
+  -- The smooth locus is open, so it suffices that every `y` specialises to a point `x` in it.
+  let π : A.left ⟶ S := A.hom
+  refine Hom.smoothLocus_eq_top_iff.mp (top_unique fun y _ ↦ ?_)
+  obtain ⟨k, _, _, t, h_spec : π y ⤳ t (closedPoint k), h_red⟩ : ∃ (k : Type) (_ : Field k)
+    (_ : IsAlgClosed k) (t : Spec (CommRingCat.of k) ⟶ S), π y ⤳ t (closedPoint k) ∧
+    AlgebraicGeometry.IsReduced (Limits.pullback A.hom t) := h_reduced (π y)
+  obtain ⟨x, hyx, hx⟩ : ∃ x : A.left, y ⤳ x ∧ π x = t (closedPoint k) :=
+    π.isClosedMap.specializingMap h_spec
+  refine hyx.mem_open π.smoothLocus.is_open' ?_
+  -- The fibre is a reduced group scheme over an algebraically closed field.
+  have h_geom : Smooth (pullback.snd π t) := by
+    let G := Over.mk (pullback.snd π t)
+    let : AddObj G := pullbackAddObj t
+    -- Write the group law multiplicatively on the same functor of points.
+    let : GrpObj G := GrpObj.ofRepresentableBy G (yonedaAddGrpObj G ⋙ AddGrpCat.toGrp)
+      (yonedaAddGrpObjRepresentableBy G)
+    exact TauCeti.AlgebraicGeometry.smooth_of_grpObj_of_isAlgClosed_of_isReduced _
+  exact mem_smoothLocus_of_smooth_pullback π hx h_geom
+
+/-- Given morphisms `m : A ⊗ A ⟶ A`, `o : 𝟙_ (Over S) ⟶ A`, and `neg : A ⟶ A` extending the
+addition, zero, and negation of a complex vector space `V` on separating families of points `e i`
+of `A` and `A ⊗ A`, assemble the commutative group object structure `AddObj A`. -/
+@[instance_reducible]
+private noncomputable def addObjOfSeparatingFamily [IsLocallyNoetherian S] {A : Over S}
+    {e : ∀ i : κ, V → (Over.mk (η i) ⟶ A)} (j : ι → κ) (hη : IsDenseFamily fun i : ι ↦ η (j i))
+    (he_sep : ∀ i : κ, IsSeparatingFamily fun v : V ↦ (lift (e i v) (𝟙 (Over.mk (η i)))).left)
+    (h_sep : IsSeparatingFamily fun s : κ × V ↦ (e s.1 s.2).left) [Flat A.hom] [IsProper A.hom]
+    (h_pairs : IsSeparatingFamily fun z : (κ × V) × V ↦
+      (lift (e z.1.1 z.2) (e z.1.1 z.1.2)).left)
+    (m : A ⊗ A ⟶ A) (o : 𝟙_ (Over S) ⟶ A) (neg : A ⟶ A)
+    (hm : ∀ (i : κ) (y z : V), e i (y + z) = lift (e i y) (e i z) ≫ m)
+    (ho : ∀ i : κ, toUnit (Over.mk (η i)) ≫ o = e i 0)
+    (hneg : ∀ (i : κ) (z : V), e i z ≫ neg = e i (-z)) : AddObj A :=
+  have h_red : IsReduced A.left := And.left h_sep
+  have h_flat : Flat (A ⊗ A).hom := Flat.comp (pullback.fst ..) _
+  have h_triples : IsSeparatingFamily fun z : ((κ × V) × V) × V ↦
+      (lift (e z.1.1.1 z.2) (lift (e z.1.1.1 z.1.2) (e z.1.1.1 z.1.1.2))).left :=
+    h_pairs.prod (y := fun s : (κ × V) × V ↦ lift (e s.1.1 s.2) (e s.1.1 s.1.2))
+      (e := fun s : (κ × V) × V ↦ e s.1.1) hη h_red fun s : (κ × V) × V ↦ (he_sep s.1.1).right
+  have h_left : (λ_ A).inv = lift (toUnit A) (𝟙 A) := by
+    apply hom_ext
+    · simp only [leftUnitor_inv_fst, lift_fst]
+    · simp only [leftUnitor_inv_snd, lift_snd]
+  have h_right : (ρ_ A).inv = lift (𝟙 A) (toUnit A) := by
+    apply hom_ext
+    · simp only [rightUnitor_inv_fst, lift_fst]
+    · simp only [rightUnitor_inv_snd, lift_snd]
+  let _ : AddGrpObj A :=
+    { zero := o
+      add := m
+      neg := neg
+      zero_add := (λ_ A).inv_comp_eq_id.1 (h_sep.hom_ext (by simp [← hm, ho, ← assoc, h_left]))
+      add_zero := (ρ_ A).inv_comp_eq_id.1 (h_sep.hom_ext (by simp [← hm, ho, ← assoc, h_right]))
+      add_assoc :=
+        (α_ A A A).inv_comp_eq.1 (h_triples.hom_ext (by simp [← hm, ← assoc, add_assoc]))
+      left_neg := h_sep.hom_ext (by simp [← hm, ho, hneg, ← assoc])
+      right_neg := h_sep.hom_ext (by simp [← hm, ho, hneg, ← assoc]) }
+  { add_comm := h_pairs.hom_ext (by simp +zetaDelta [← hm, ← assoc, AddMonObj.add, add_comm]) }
+
 /-- Group and module laws by density. Let `V` be a finite-dimensional complex space, `O` a
-commutative ring and `S` reduced and locally noetherian with complex points `η i`, the finite
-subfamily `η ∘ j` being dense. Let `A` be flat and proper over `S` with a reduced geometric fibre at
+commutative ring and `S` locally noetherian with complex points `η i` and a dense subfamily
+`η ∘ j`. Let `A` be flat and proper over `S` with a reduced geometric fibre at
 a specialisation of every point, and let maps `e i : V → A(η i)` be such that all points `e i z`
 separate `A` and, for each `i`, the `e i v` separate the fibre of `A` over `η i`. If the addition,
 the zero and the action `F i` of `O` on `V` extend to morphisms `m`, `o` and `f c` of `A`, then `A`
 is an abelian scheme with an `O`-module structure, each `e i` is additive, and
 `c • e i z = e i (F i c z)`. -/
-lemma exists_isAbelianScheme (j : ι → κ) (hη : IsDenseFamily fun i : ι ↦ η (j i)) {O : Type}
+lemma exists_isAbelianScheme [IsLocallyNoetherian S] (j : ι → κ)
+    (hη : IsDenseFamily fun i : ι ↦ η (j i)) {O : Type}
     [CommRing O] {A : Over S} {e : ∀ i : κ, V → (Over.mk (η i) ⟶ A)}
     (he_sep : ∀ i : κ, IsSeparatingFamily fun v : V ↦ (lift (e i v) (𝟙 (Over.mk (η i)))).left)
     (h_sep : IsSeparatingFamily fun s : κ × V ↦ (e s.1 s.2).left) [Flat A.hom] [IsProper A.hom]
@@ -277,25 +339,8 @@ lemma exists_isAbelianScheme (j : ι → κ) (hη : IsDenseFamily fun i : ι ↦
       (lift (e z.1.1 z.2) (e z.1.1 z.1.2)).left :=
     h_sep.prod (y := fun s : κ × V ↦ e s.1 s.2) (e := fun s : κ × V ↦ e s.1) hη h_red
       fun s : κ × V ↦ (he_sep s.1).right
-  have h_flat : Flat (A ⊗ A).hom := Flat.comp (pullback.fst ..) _
-  have h_triples : IsSeparatingFamily fun z : ((κ × V) × V) × V ↦
-      (lift (e z.1.1.1 z.2) (lift (e z.1.1.1 z.1.2) (e z.1.1.1 z.1.1.2))).left :=
-    h_pairs.prod (y := fun s : (κ × V) × V ↦ lift (e s.1.1 s.2) (e s.1.1 s.1.2))
-      (e := fun s : (κ × V) × V ↦ e s.1.1) hη h_red fun s : (κ × V) × V ↦ (he_sep s.1.1).right
-  have h_left : (λ_ A).inv = lift (toUnit A) (𝟙 A) := by aesop
-  have h_right : (ρ_ A).inv = lift (𝟙 A) (toUnit A) := by aesop
-  let _ : AddGrpObj A :=
-    { zero := o
-      add := m
-      neg := f (-1)
-      zero_add := (λ_ A).inv_comp_eq_id.1 (h_sep.hom_ext (by simp [← hm, ho, ← assoc, h_left]))
-      add_zero := (ρ_ A).inv_comp_eq_id.1 (h_sep.hom_ext (by simp [← hm, ho, ← assoc, h_right]))
-      add_assoc :=
-        (α_ A A A).inv_comp_eq.1 (h_triples.hom_ext (by simp [← hm, ← assoc, add_assoc]))
-      left_neg := h_sep.hom_ext (by simp [← hm, ho, hf, ← assoc])
-      right_neg := h_sep.hom_ext (by simp [← hm, ho, hf, ← assoc]) }
-  let _ : AddObj A :=
-    { add_comm := h_pairs.hom_ext (by simp +zetaDelta [← hm, ← assoc, AddMonObj.add, add_comm]) }
+  let _ : AddObj A := addObjOfSeparatingFamily j hη he_sep h_sep h_pairs m o (f (-1)) hm ho
+    fun i z ↦ by simpa using hf (-1) i z
   have h_add (T : Over S) (x y : T ⟶ A) : x + y = lift x y ≫ m := rfl
   -- The endomorphisms f c are additive and depend on c as a ring action.
   have hf_hom (c : O) : IsAdditive (f c) :=
@@ -458,9 +503,16 @@ lemma isRiemannTuple_paddingTuple {a : Fin (D.paddedNorm - 3) → 𝓞 E} {d : �
   simp [IsRiemannTuple, ← ha, paddingTuple]
   ring
 
+/-- Specialization of `isRiemannTuple_paddingTuple` at `(1, 0)`, used in
+`Variety.exists_add_and_intAction` and `Variety.hasClassLaws_picClass`. -/
 lemma isRiemannTuple_paddingTuple_one_zero :
     IsRiemannTuple (paddingTuple (1 : Fin (D.paddedNorm - 3) → 𝓞 E) 0) D :=
   isRiemannTuple_paddingTuple (by simp [D.three_le_paddedNorm])
+
+/-- The first two pairs of a padding tuple are `(1, 0)`. -/
+lemma paddingTuple_inl (a : Fin (D.paddedNorm - 3) → 𝓞 E) (d : 𝓞 E) (l : Bool) :
+    paddingTuple a d (Sum.inl l) = (1, 0) := by
+  simp [paddingTuple]
 
 /-- Let `A` over `S` be a commutative group scheme with an action of `𝓞 E`, and `c` a class in
 `Pic A.left` satisfying Riemann's relation: for all `d` and `a : Fin (D.paddedNorm - 3) → 𝓞 E` with
@@ -527,6 +579,56 @@ variable {S : Scheme} {η : κ → (Spec (CommRingCat.of ℂ) ⟶ S)} {R : CommR
   {g : κ → GL D.Index (𝔸f E)} {ℓ : κ → Matrix D.Index D.Index ℂ}
   {x : ∀ k : κ, ThetaTorus D (g k) (ℓ k) V} {c : D.levelTorsion → LineBundle S D.dualTorsion}
 
+section ThetaSystems
+
+variable (hc : ∀ ω : D.levelTorsion, (c ω).IsLinearSystem)
+  (hx : ∀ (i : κ) (ω : D.levelTorsion),
+    (c ω).IsHomogeneousCoords (η i) fun k : D.dualTorsion ↦
+      (x i).thetaCoord k ((x i).torsionLift ω))
+  (h_index : ∀ (t : S) (s : D.dualTorsion), ∃ a : D.dualTorsion,
+    IsNonvanishingIndex c t a ∧ IsNonvanishingIndex c t (-a) ∧ IsNonvanishingIndex c t (s - a))
+
+include hc hx h_index
+
+omit hc hx h_index in
+/-- The product line bundle `c l ⊗ c 0` over `S` used to express the bicharacter at `l` as a
+transition function. -/
+private noncomputable abbrev bicharacterBundle
+    (c : D.levelTorsion → LineBundle S D.dualTorsion) (l : D.dualTorsion) :
+    LineBundle S (D.dualTorsion × D.dualTorsion) :=
+  (c ⟨l, D.dualTorsion_le_levelTorsion l.property⟩).mul (c 0)
+
+omit h_index in
+/-- For any `l m a : D.dualTorsion`, the transition function of `bicharacterBundle c l` from
+`(-a - l, m - a)` to `(m - a - l, -a)` is regular on the chart `(-a - l, m - a)` and evaluates at
+every `η i` landing in that chart to the bicharacter of `x i` at the torsion lift of `l`, evaluated
+at `m`. -/
+private lemma isRegularOn_bicharacter_transition (l m a : D.dualTorsion) :
+    let M := bicharacterBundle c l
+    let r : PointFn S := M.transition (-a - l, m - a) (m - a - l, -a)
+    IsRegularOn r (M.opens (-a - l, m - a)) ∧
+      ∀ i : κ, LandsIn (η i) (M.opens (-a - l, m - a)) →
+        r (CommRingCat.of ℂ) (η i) =
+          (x i).bicharacter (torsionLift_mem_latticeOver (x i).toPeriodMap l) m := by
+  -- Write `X k l` for the coordinate `k` of `c l`. The function is
+  -- `X (m - a - l) l * X (-a) 0 / (X (-a - l) l * X (m - a) 0)`: by `thetaCoord_add_torsionLift`
+  -- at `z = 0` the theta constants cancel.
+  intro M r
+  have hM : M.IsLinearSystem := (hc _).mul (hc 0)
+  refine ⟨hM.isRegularOn_transition _ _, fun i hi ↦ ?_⟩
+  -- At `z = 0`, the shift by the lift of `l` turns the index `k` into `l + k`.
+  have h_shift (k : D.dualTorsion) : (x i).thetaCoord k ((x i).torsionLift l) =
+      ((x i).automorphyForm ((x i).torsionLift l) 0 +
+          (x i).automorphyForm ((x i).torsionLift l) ((x i).torsionLift l) / 2).exp *
+        ((x i).multiplier ((x i).torsionLift l) *
+          (x i).bicharacter (torsionLift_mem_latticeOver (x i).toPeriodMap l) k *
+          (x i).thetaCoord (l + k) 0) := by
+    simpa only [zero_add] using (x i).thetaCoord_add_torsionLift l k 0
+  -- By `hx` the transition is a ratio of theta constants; `h_shift` leaves the bicharacter.
+  revert hi
+  simp +contextual [r, M, bicharacterBundle, hx .., sub_eq_add_neg, field, h_shift,
+    AddChar.map_add_eq_mul]
+
 /-- Suppose `c` attaches to each class `ω` in `D.levelTorsion` a linear system on `S` with charts
 indexed by `D.dualTorsion`, whose homogeneous coordinates at each `η i` are the theta coordinates of
 `x i` at the torsion lift of `ω`, and that for each point `t` and each `s : D.dualTorsion` some `a`
@@ -536,12 +638,6 @@ functions near each point. A point `t` of `S` with values in a local ring lands 
 regular functions `r l m`, whose value at each `η i` in `W` is the bicharacter of `x i` at the
 torsion lift of `l`, evaluated at `m`. -/
 lemma Variety.exists_isRegularOn_bicharacter
-    (hc : ∀ ω : D.levelTorsion, (c ω).IsLinearSystem)
-    (hx : ∀ (i : κ) (ω : D.levelTorsion),
-      (c ω).IsHomogeneousCoords (η i) fun k : D.dualTorsion ↦
-        (x i).thetaCoord k ((x i).torsionLift ω))
-    (h_index : ∀ (t : S) (s : D.dualTorsion), ∃ a : D.dualTorsion,
-      IsNonvanishingIndex c t a ∧ IsNonvanishingIndex c t (-a) ∧ IsNonvanishingIndex c t (s - a))
     {B : Type} [CommRing B] [IsLocalRing B] (t : Spec (CommRingCat.of B) ⟶ S) :
     ∃ (W : S.Opens) (r : D.dualTorsion → D.dualTorsion → PointFn S), LandsIn t W ∧
       (∀ l m : D.dualTorsion, IsRegularOn (r l m) W) ∧
@@ -552,42 +648,19 @@ lemma Variety.exists_isRegularOn_bicharacter
   choose o _ho ho_neg ho_sub using h_index (t (closedPoint B))
   let W : S.Opens :=
     ⨅ (l : D.dualTorsion) (m : D.dualTorsion),
-      ((c ⟨l, D.dualTorsion_le_levelTorsion l.property⟩).mul (c 0)).opens (-o m - l, m - o m)
+      (bicharacterBundle c l).opens (-o m - l, m - o m)
   have hW : LandsIn t W := (landsIn_iInf _).2 fun l ↦ (landsIn_iInf _).2 fun m ↦
     landsIn_iff_mem.2 ⟨ho_neg m l _ (by simp), ho_sub m 0 _ (by simp)⟩
-  -- Write `X k l` for the coordinate `k` of `c l` and `o` for `o m`. The function is
-  -- `X (m - o - l) l * X (-o) 0 / (X (-o - l) l * X (m - o) 0)`: by `thetaCoord_add_torsionLift`
-  -- at `z = 0` the theta constants cancel.
   have h_cocycle (l m : D.dualTorsion) : ∃ r : PointFn S, IsRegularOn r W ∧ ∀ i : κ,
     LandsIn (η i) W →
       r (CommRingCat.of ℂ) (η i) =
         (x i).bicharacter (torsionLift_mem_latticeOver (x i).toPeriodMap l) m := by
-    -- The product bundle of `c l` and `c 0`, and the chart of it that contains `W`.
-    let M : LineBundle S (D.dualTorsion × D.dualTorsion) :=
-      (c ⟨l, D.dualTorsion_le_levelTorsion l.property⟩).mul (c 0)
-    have hW_le : W ≤ M.opens (-o m - l, m - o m) := (iInf_le _ l).trans (iInf_le _ m)
-    have hM : M.IsLinearSystem := (hc _).mul (hc 0)
-    refine ⟨M.transition (-o m - l, m - o m) (m - o m - l, -o m),
-      (hM.isRegularOn_transition _ _).mono hW_le, fun i hi ↦ ?_⟩
-    -- At `z = 0`, the shift by the lift of `l` turns the index `k` into `l + k`.
-    have h_shift (k : D.dualTorsion) : (x i).thetaCoord k ((x i).torsionLift l) =
-        ((x i).automorphyForm ((x i).torsionLift l) 0 +
-            (x i).automorphyForm ((x i).torsionLift l) ((x i).torsionLift l) / 2).exp *
-          ((x i).multiplier ((x i).torsionLift l) *
-            (x i).bicharacter (torsionLift_mem_latticeOver (x i).toPeriodMap l) k *
-            (x i).thetaCoord (l + k) 0) := by
-      simpa only [zero_add] using (x i).thetaCoord_add_torsionLift l k 0
-    -- By `hx` the transition is a ratio of theta constants; `h_shift` leaves the bicharacter.
-    have hi_chart : LandsIn (η i) (M.opens (-o m - l, m - o m)) := hi.mono hW_le
-    revert hi_chart
-    simp +contextual [M, hx .., sub_eq_add_neg, field, h_shift, AddChar.map_add_eq_mul]
+    have hW_le : W ≤ (bicharacterBundle c l).opens (-o m - l, m - o m) :=
+      (iInf_le _ l).trans (iInf_le _ m)
+    obtain ⟨hr_reg, hr_val⟩ := isRegularOn_bicharacter_transition hc hx l m (o m)
+    exact ⟨_, hr_reg.mono hW_le, fun i hi ↦ hr_val i (hi.mono hW_le)⟩
   choose r hr hr_val using h_cocycle
   exact ⟨W, r, hW, hr, hr_val⟩
-
-variable {V κ : Type} [FinComplexSpace V] {E : Type} [Field E] [CMBase E] {D : PEL E} {S : Scheme}
-  {η : κ → (Spec (CommRingCat.of ℂ) ⟶ S)} {R : CommRingCat} {g : κ → GL D.Index (𝔸f E)}
-  {ℓ : κ → Matrix D.Index D.Index ℂ} {x : ∀ k : κ, ThetaTorus D (g k) (ℓ k) V}
-  {c : D.levelTorsion → LineBundle S D.dualTorsion}
 
 /-- Riemann's relation has regular coefficients near every point `t` of `S`. Let `c` have
 nonvanishing indices, let `#D.dualTorsion` be a unit in `R`, and let `p`, `q` be Riemann tuples (`q`
@@ -596,12 +669,6 @@ with the following property at each `η i` near `t`. The theta product of `x i` 
 coordinates `θ_{μ l}(a_l z + b_l y)`) for the pairs `doubledCoeffs p q` (the `(0, b)` of `q`, then
 `p`) is `r` times the sum over `s` of those for `doubledCoeffs q p` at `μ' s`. -/
 lemma Variety.exists_isRegularOn_riemann_coefficient
-    (hc : ∀ ω : D.levelTorsion, (c ω).IsLinearSystem)
-    (hx : ∀ (i : κ) (ω : D.levelTorsion),
-      (c ω).IsHomogeneousCoords (η i) fun k : D.dualTorsion ↦
-        (x i).thetaCoord k ((x i).torsionLift ω))
-    (h_index : ∀ (t : S) (s : D.dualTorsion), ∃ a : D.dualTorsion,
-      IsNonvanishingIndex c t a ∧ IsNonvanishingIndex c t (-a) ∧ IsNonvanishingIndex c t (s - a))
     {K : Type} [Fintype K] {p q : Bool ⊕ K → 𝓞 E × 𝓞 E} (π : S ⟶ Spec R)
     (hT : IsUnit (Nat.card D.dualTorsion : R)) (hp : IsRiemannTuple p D) (hq : IsRiemannTuple q D)
     (hq_inl : ∀ l : Bool, q (Sum.inl l) = (1, 0)) (μ : (Bool ⊕ K) ⊕ Bool ⊕ K → D.dualTorsion)
@@ -639,17 +706,65 @@ lemma Variety.exists_isRegularOn_riemann_coefficient
   simp [r, M, ofSection_eq, hx .., h_unit, τ, ν, μ', hq_inl, mul_assoc, ← h_riemann,
     mul_left_comm ((x i).thetaCoord o 0)⁻¹, thetaProduct, doubledCoeffs]
 
+omit hc hx h_index in
+/-- The tuple of theta products for `doubledCoeffs a b` attached to the pair `s = ((i, y), z)`. -/
+private noncomputable abbrev riemannThetaCoords {K : Type} [Fintype K]
+    (x : ∀ k : κ, ThetaTorus D (g k) (ℓ k) V) (a b : Bool ⊕ K → 𝓞 E × 𝓞 E)
+    (s : (κ × V) × V) (μ : (Bool ⊕ K) ⊕ Bool ⊕ K → D.dualTorsion) : ℂ :=
+  (x s.1.1).thetaProduct (doubledCoeffs a b) μ s.1.2 s.2
+
+/-- Let `c` give theta systems on `S` with nonvanishing indices, `#D.dualTorsion` be a unit in `R`,
+and `p`, `q` be Riemann tuples starting with `(1, 0)`. Given a linear system `N` on `A` over `S`
+with theta coordinates at `e i z`, separating pairs `(e i z, e i y)` on `A ⊗ A`, and morphisms
+`ψ l : A ⊗ A ⟶ A` extending `doubledCoeffs q p` on the tori `x i`, Riemann's relation produces a
+linear system `M` on `A ⊗ A` with homogeneous coordinates `riemannThetaCoords x p q s` and the same
+Picard class as `pi fun l ↦ N.pull (ψ l).left`. -/
+private lemma exists_isLinearSystem_of_riemann_relation
+    {K : Type} [Fintype K] {p q : Bool ⊕ K → 𝓞 E × 𝓞 E} (π : S ⟶ Spec R)
+    (hT : IsUnit (Nat.card D.dualTorsion : R)) (hp : IsRiemannTuple p D) (hq : IsRiemannTuple q D)
+    (hp_inl : ∀ l : Bool, p (Sum.inl l) = (1, 0)) (hq_inl : ∀ l : Bool, q (Sum.inl l) = (1, 0))
+    {A : Over S} {N : LineBundle A.left D.dualTorsion} (hN : N.IsLinearSystem)
+    {e : ∀ i : κ, V → (Over.mk (η i) ⟶ A)}
+    (he_coords : ∀ (i : κ) (z : V),
+      N.IsHomogeneousCoords (e i z).left fun k : D.dualTorsion ↦ (x i).thetaCoord k z)
+    (he_pairs : IsSeparatingFamily fun s : (κ × V) × V ↦
+      (lift (e s.1.1 s.2) (e s.1.1 s.1.2)).left)
+    {ψ : (Bool ⊕ K) ⊕ Bool ⊕ K → (A ⊗ A ⟶ A)}
+    (hψ : ∀ (l : (Bool ⊕ K) ⊕ Bool ⊕ K) (i : κ) (y z : V), lift (e i z) (e i y) ≫ ψ l =
+      e i ((x i).intAction (doubledCoeffs q p l).1 z +
+        (x i).intAction (doubledCoeffs q p l).2 y)) :
+    ∃ M : LineBundle (A ⊗ A).left ((Bool ⊕ K) ⊕ Bool ⊕ K → D.dualTorsion), IsLinearSystem M ∧
+      (∀ s : (κ × V) × V,
+        M.IsHomogeneousCoords (lift (e s.1.1 s.2) (e s.1.1 s.1.2)).left
+          (riemannThetaCoords x p q s)) ∧
+      M.picClass = (pi fun l ↦ N.pull (ψ l).left).picClass := by
+  have hψ_coords (s : (κ × V) × V) (l : (Bool ⊕ K) ⊕ Bool ⊕ K) :
+      (N.pull (ψ l).left).IsHomogeneousCoords (lift (e s.1.1 s.2) (e s.1.1 s.1.2)).left
+        fun k : D.dualTorsion ↦ (x s.1.1).thetaCoord k
+          ((x s.1.1).intAction (doubledCoeffs q p l).1 s.2 +
+            (x s.1.1).intAction (doubledCoeffs q p l).2 s.1.2) := by
+    rw [IsHomogeneousCoords.pull_iff, ← comp_left, hψ]
+    exact he_coords s.1.1 _
+  have h_local {a b : Bool ⊕ K → 𝓞 E × 𝓞 E} (ha : IsRiemannTuple a D) (hb : IsRiemannTuple b D)
+      (hb_inl : ∀ l, b (Sum.inl l) = (1, 0)) : IsLocalCombination D.dualTorsion
+        (fun s : (κ × V) × V ↦ (lift (e s.1.1 s.2) (e s.1.1 s.1.2)).left)
+        (riemannThetaCoords x a b) (riemannThetaCoords x b a) := by
+    intro μ t
+    obtain ⟨U, hU, μ', r, hr, h_sum⟩ :=
+      exists_isRegularOn_riemann_coefficient hc hx h_index π hT ha hb hb_inl μ ((A ⊗ A).hom t)
+    refine ⟨_, hU, μ', _, hr.pull (A ⊗ A).hom, fun s hs ↦ ?_⟩
+    have h_base : (lift (e s.1.1 s.2) (e s.1.1 s.1.2)).left ≫ (A ⊗ A).hom = η s.1.1 := Over.w _
+    rw [landsIn_preimage, h_base] at hs
+    -- `↓`: `Over.w` must rewrite before `simp` unfolds the point `lift`.
+    simpa [riemannThetaCoords, ↓Over.w] using h_sum s.1.1 s.1.2 s.2 hs
+  exact exists_isLinearSystem he_pairs (.pi fun l ↦ hN.pull _)
+    (fun s ↦ .pi (hψ_coords s)) (h_local hp hq hq_inl) (h_local hq hp hp_inl)
+
 /-- Maps of a projective scheme extend along Riemann's relation: if for each pair `(a, b)` of
 `doubledCoeffs q p` the map `(z, y) ↦ a z + b y` of the tori extends to `ψ l : A ⊗ A ⟶ A`, then the
 maps for `doubledCoeffs p q` extend to morphisms `G l`, and the pull-backs of `N` along the `G l`
 and along the `ψ l` have products of the same class. -/
 lemma Variety.exists_maps_of_riemann_relation
-    (hc : ∀ ω : D.levelTorsion, (c ω).IsLinearSystem)
-    (hx : ∀ (i : κ) (ω : D.levelTorsion),
-      (c ω).IsHomogeneousCoords (η i) fun k : D.dualTorsion ↦
-        (x i).thetaCoord k ((x i).torsionLift ω))
-    (h_index : ∀ (t : S) (s : D.dualTorsion), ∃ a : D.dualTorsion,
-      IsNonvanishingIndex c t a ∧ IsNonvanishingIndex c t (-a) ∧ IsNonvanishingIndex c t (s - a))
     {K : Type} [Fintype K] {p q : Bool ⊕ K → 𝓞 E × 𝓞 E} (π : S ⟶ Spec R)
     (hT : IsUnit (Nat.card D.dualTorsion : R)) (hp : IsRiemannTuple p D) (hq : IsRiemannTuple q D)
     (hp_inl : ∀ l : Bool, p (Sum.inl l) = (1, 0)) (hq_inl : ∀ l : Bool, q (Sum.inl l) = (1, 0))
@@ -670,49 +785,30 @@ lemma Variety.exists_maps_of_riemann_relation
         (pi fun l : (Bool ⊕ K) ⊕ Bool ⊕ K ↦ N.pull (ψ l).left).picClass := by
   have h_proper : IsProper A.hom := hN.isProper
   let comb (i : κ) (a : 𝓞 E × 𝓞 E) (z y : V) : V := (x i).intAction a.1 z + (x i).intAction a.2 y
-  have hψ_coords (s : (κ × V) × V) (l : (Bool ⊕ K) ⊕ Bool ⊕ K) :
-      (N.pull (ψ l).left).IsHomogeneousCoords (lift (e s.1.1 s.2) (e s.1.1 s.1.2)).left
-        fun k : D.dualTorsion ↦ (x s.1.1).thetaCoord k
-          (comb s.1.1 (doubledCoeffs q p l) s.2 s.1.2) := by
-    rw [IsHomogeneousCoords.pull_iff, ← comp_left, hψ]
-    exact he_coords s.1.1 _
   -- Each side is locally a regular combination of the other, so the side of `G` gives a linear
   -- system `M` as well.
-  let w (a b : Bool ⊕ K → 𝓞 E × 𝓞 E) (s : (κ × V) × V) (μ : (Bool ⊕ K) ⊕ Bool ⊕ K → D.dualTorsion) :
-    ℂ :=
-    (x s.1.1).thetaProduct (doubledCoeffs a b) μ s.1.2 s.2
-  have h_local {a b : Bool ⊕ K → 𝓞 E × 𝓞 E} (ha : IsRiemannTuple a D) (hb : IsRiemannTuple b D)
-      (hb_inl : ∀ l, b (Sum.inl l) = (1, 0)) : IsLocalCombination D.dualTorsion
-        (fun s : (κ × V) × V ↦ (lift (e s.1.1 s.2) (e s.1.1 s.1.2)).left) (w a b) (w b a) := by
-    intro μ t
-    obtain ⟨U, hU, μ', r, hr, h_sum⟩ :=
-      exists_isRegularOn_riemann_coefficient hc hx h_index π hT ha hb hb_inl μ ((A ⊗ A).hom t)
-    refine ⟨_, hU, μ', _, hr.pull (A ⊗ A).hom, fun s hs ↦ ?_⟩
-    have h_base : (lift (e s.1.1 s.2) (e s.1.1 s.1.2)).left ≫ (A ⊗ A).hom = η s.1.1 := Over.w _
-    rw [landsIn_preimage, h_base] at hs
-    -- `↓`: `Over.w` must rewrite before `simp` unfolds the point `lift`.
-    simpa [w, ↓Over.w] using h_sum s.1.1 s.1.2 s.2 hs
   obtain ⟨M, hM, hM_coords, hM_class⟩ :
       ∃ M : LineBundle (A ⊗ A).left ((Bool ⊕ K) ⊕ Bool ⊕ K → D.dualTorsion), IsLinearSystem M ∧
       (∀ s : (κ × V) × V,
-        M.IsHomogeneousCoords (lift (e s.1.1 s.2) (e s.1.1 s.1.2)).left (w p q s)) ∧
+        M.IsHomogeneousCoords (lift (e s.1.1 s.2) (e s.1.1 s.1.2)).left
+          (riemannThetaCoords x p q s)) ∧
       M.picClass = (pi fun l ↦ N.pull (ψ l).left).picClass :=
-    exists_isLinearSystem he_pairs (.pi fun l ↦ hN.isLinearSystem.pull _)
-      (fun s ↦ .pi (hψ_coords s)) (h_local hp hq hq_inl) (h_local hq hp hp_inl)
+    exists_isLinearSystem_of_riemann_relation hc hx h_index π hT hp hq hp_inl hq_inl
+      hN.isLinearSystem he_coords he_pairs hψ
   -- `M` defines a map `G` into a power of `A`, which is embedded by the Segre product of `N`.
   obtain ⟨G, hG, hG_pull⟩ := he_pairs.exists_map_of_coords
     (p := fun s ↦ Pi.lift fun l ↦ e s.1.1 (comb s.1.1 (doubledCoeffs p q l) s.2 s.1.2))
     hM (isProjEmbedding_pi (Pi.π _) (fun _ ↦ hN) (Pi.hom_ext _ _)) hM_coords
-    fun s ↦ .pi fun l ↦ by simpa [← comp_left, IsHomogeneousCoords.pull_iff] using he_coords _ _
+    fun s ↦ by
+      let z (l : (Bool ⊕ K) ⊕ Bool ⊕ K) := comb s.1.1 (doubledCoeffs p q l) s.2 s.1.2
+      refine IsHomogeneousCoords.pi (A := .of ℂ)
+        (v := fun l k ↦ (x s.1.1).thetaCoord k (z l)) fun l ↦ ?_
+      simpa [← comp_left, IsHomogeneousCoords.pull_iff] using he_coords s.1.1 (z l)
   refine ⟨fun l ↦ G ≫ Pi.π _ l, fun l i y z ↦ ?_, ?_⟩
   · rw [← assoc, hG ((i, y), z), Pi.lift_comp_π]
   · rw [← hM_class, ← hG_pull]
     simp [← pull_comp, pull_pi]
 
-/-- The first two pairs of a padding tuple are `(1, 0)`. -/
-lemma paddingTuple_inl (a : Fin (D.paddedNorm - 3) → 𝓞 E) (d : 𝓞 E) (l : Bool) :
-    paddingTuple a d (Sum.inl l) = (1, 0) := by
-  simp [paddingTuple]
 /-- The addition of `V` and the action of `𝓞 E` on the tori `x i` extend to `A`. Assume the linear
 systems `c ω` have the theta values of `x i` at the torsion lifts as coordinates at `η i`, that
 nonvanishing indices exist at every point of `S`, and that `#D.dualTorsion` is a unit in `R`. Let
@@ -722,12 +818,6 @@ extend to a section `o` of `A`. Then there are a morphism `add : A ⊗ A ⟶ A` 
 to `add` applied to `(e i y, e i z)`, and for each `d : 𝓞 E` an endomorphism `f` of `A` with
 `e i z ≫ f = e i ((x i).intAction d z)`, where `intAction d` is the action of `d` on the torus. -/
 lemma Variety.exists_add_and_intAction
-    (hc : ∀ ω : D.levelTorsion, (c ω).IsLinearSystem)
-    (hx : ∀ (i : κ) (ω : D.levelTorsion),
-      (c ω).IsHomogeneousCoords (η i) fun k : D.dualTorsion ↦
-        (x i).thetaCoord k ((x i).torsionLift ω))
-    (h_index : ∀ (t : S) (s : D.dualTorsion), ∃ a : D.dualTorsion,
-      IsNonvanishingIndex c t a ∧ IsNonvanishingIndex c t (-a) ∧ IsNonvanishingIndex c t (s - a))
     (π : S ⟶ Spec R) (hT : IsUnit (Nat.card D.dualTorsion : R)) {A : Over S}
       {N : LineBundle A.left D.dualTorsion}
     (hN : N.IsProjEmbedding A.hom) {e : ∀ i : κ, V → (Over.mk (η i) ⟶ A)}
@@ -780,12 +870,6 @@ maps from `V` to the points of `A` over `η i` that respect the action (`he_smul
 coordinates are the theta functions of `x i` and whose pairs separate `A ⊗ A`. Then the class of `N`
 satisfies `D.HasClassLaws`: the parallelogram law and the two pairing laws for `β`. -/
 lemma Variety.hasClassLaws_picClass
-    (hc : ∀ ω : D.levelTorsion, (c ω).IsLinearSystem)
-    (hx : ∀ (i : κ) (ω : D.levelTorsion),
-      (c ω).IsHomogeneousCoords (η i) fun k : D.dualTorsion ↦
-        (x i).thetaCoord k ((x i).torsionLift ω))
-    (h_index : ∀ (t : S) (s : D.dualTorsion), ∃ a : D.dualTorsion,
-      IsNonvanishingIndex c t a ∧ IsNonvanishingIndex c t (-a) ∧ IsNonvanishingIndex c t (s - a))
     (π : S ⟶ Spec R) (hT : IsUnit (Nat.card D.dualTorsion : R)) {A : Over S} [AddObj A]
     [ModuleObj (𝓞 E) A] {N : LineBundle A.left D.dualTorsion} (hN : N.IsProjEmbedding A.hom)
     {e : ∀ i : κ, V →+ (Over.mk (η i) ⟶ A)}
@@ -809,15 +893,28 @@ lemma Variety.hasClassLaws_picClass
     (fun l ↦ ψ (doubledCoeffs (paddingTuple 1 0) (paddingTuple a d) l)) fun l ↦ hψ _
   have hGψ (l) : G l = ψ (doubledCoeffs (paddingTuple a d) (paddingTuple 1 0) l) :=
     he_pairs.hom_ext (by simp [hG, hψ])
-  -- Pull the identity of classes back along the point `(y, z)` of `A ⊗ A`.
-  let cl (u : T ⟶ A) : Pic T.left := N.picClass.atPoint u
-  have h_sum : ∑ l, cl (lift y z ≫ ψ (doubledCoeffs (paddingTuple a d) (paddingTuple 1 0) l)) =
-      ∑ l, cl (lift y z ≫ ψ (doubledCoeffs (paddingTuple 1 0) (paddingTuple a d) l)) := by
-    simpa [-lift_left, ← pull_comp, cl, Pic.atPoint, hGψ] using
-      congrArg (Pic.pull (lift y z).left) hG_class
-  -- Term by term this is the required relation, with the same extra terms on both sides.
-  simp [cl, ψ, doubledCoeffs, paddingTuple, comp_add, ← sub_eq_add_neg] at h_sum
-  linear_combination (norm := abel) h_sum
+  -- Pull the identity of classes back along the point `(y, z)` of `A ⊗ A`, keeping the relation
+  -- in terms of `(q.1 • y + q.2 • z)` so cancellation runs over an abstract additive group.
+  have h_lift_ψ (q : 𝓞 E × 𝓞 E) : lift y z ≫ ψ q = q.1 • y + q.2 • z := by
+    simp [ψ, comp_add]
+  have h_pi {ι : Type} [Fintype ι] (g : ι → (A ⊗ A ⟶ A)) :
+      Pic.pull (lift y z).left (pi fun l : ι ↦ N.pull (g l).left).picClass =
+        ∑ l : ι, N.picClass.atPoint (lift y z ≫ g l) := by
+    simp [-lift_left, ← pull_comp, Pic.atPoint]
+  let f (q : 𝓞 E × 𝓞 E) : Pic T.left := N.picClass.atPoint (q.1 • y + q.2 • z)
+  have h_sum := congrArg (Pic.pull (lift y z).left) hG_class
+  rw [h_pi, h_pi] at h_sum
+  simp_rw [hGψ, h_lift_ψ] at h_sum
+  have h_cancel {G : Type 1} [AddCommGroup G] (g : 𝓞 E × 𝓞 E → G)
+      (h : ∑ l, g (doubledCoeffs (paddingTuple a d) (paddingTuple 1 0) l) =
+           ∑ l, g (doubledCoeffs (paddingTuple 1 0) (paddingTuple a d) l)) :
+      g (d, 1) + g (1, -star d) + ∑ l : Fin (D.paddedNorm - 3), g (a l, 0) + g (0, 0) =
+        g (0, 1) + g (0, -star d) + g (1, 0) + (D.paddedNorm - 3) • g (1, 0) := by
+    simp [doubledCoeffs, paddingTuple] at h
+    linear_combination (norm := abel) h
+  simpa only [f, one_smul, zero_smul, add_zero, zero_add, neg_smul, ← sub_eq_add_neg,
+    zero_sub] using
+    h_cancel f h_sum
 
 /-- The theta law on base changes to local rings. Assume the following: the linear systems `c ω` on
 `S` have, at the separating complex points `η i`, the theta coordinates of `x i` at lifts of `ω`;
@@ -827,12 +924,6 @@ torsion. Then for a base change `T` of `A` along `t : Spec B ⟶ S`, `B` local, 
 and `σ` on `D.dualTorsion` form a theta structure (`IsThetaStructure`) for the Lagrangian, with some
 characters `C s`. -/
 lemma Variety.exists_isThetaStructure
-    (hc : ∀ ω : D.levelTorsion, (c ω).IsLinearSystem)
-    (hx : ∀ (i : κ) (ω : D.levelTorsion),
-      (c ω).IsHomogeneousCoords (η i) fun k : D.dualTorsion ↦
-        (x i).thetaCoord k ((x i).torsionLift ω))
-    (h_index : ∀ (t : S) (s : D.dualTorsion), ∃ a : D.dualTorsion,
-      IsNonvanishingIndex c t a ∧ IsNonvanishingIndex c t (-a) ∧ IsNonvanishingIndex c t (s - a))
     (π : S ⟶ Spec R) (hT : IsUnit (Nat.card D.dualTorsion : R))
     (hη_sep : IsSeparatingFamily fun i : κ ↦ (toUnit (Over.mk (η i))).left)
     {A : Over S} [AddObj A] [ModuleObj (𝓞 E) A] {N : LineBundle A.left D.dualTorsion}
@@ -870,8 +961,9 @@ lemma Variety.exists_isThetaStructure
   · exact h_ext (hr s _) (hr m s) (by simp +contextual [hr_val, bicharacter_neg_eq_swap])
   · refine exists_isSectionLift_coordSection _ _ fun l m _ y hl hm ↦
       ⟨⟨(ε : ℤ) • l - s, ?_⟩, fun k ↦ ?_⟩
-    · simp [N.transition_self, landsIn_preimage.1 hl, ↓H0_smul, smul_smul, AddChar.val_isUnit,
-        IsUnit.map, -AddChar.coe_mk, coordSection]
+    · simp only [↓H0_smul, map_obj_left, coordSection, add_sub_cancel, smul_smul,
+        Int.units_coe_mul_self, one_smul, pull_transition, PointFn.pull, landsIn_preimage.1 hl,
+        N.transition_self, mul_one, AddChar.val_isUnit, IsUnit.map]
     -- The map `y ↦ ε y + σ s` of `T` is the base change of `(ε • 𝟙 A) ≫ tr`.
     let s' : D.levelTorsion := ⟨s, D.dualTorsion_le_levelTorsion s.property⟩
     let tr : A ⟶ A := translation (σ s')
@@ -908,6 +1000,8 @@ lemma Variety.exists_isThetaStructure
       (by simp +contextual [IsRegularOn, hr _ _ _]) (by simp [IsRegularOn])
       fun i hi ↦ by simpa [hr_val _ _ _ hi] using! (x i).sum_bicharacter_sq_eq_zero hs
 
+end ThetaSystems
+
 /-- Sections of `A` that restrict at each `η i` to `e i` of the lift of the level point are the
 function of an `𝓞 E`-linear map `ς`, when the `e i` respect the action of `𝓞 E` and vanish on the
 period lattices. -/
@@ -942,7 +1036,7 @@ noncomputable def Variety.fibrePointMap {E : Type} [Field E] {S : Scheme}
   ((isGroupBaseChange_counit (O := 𝓞 E) (A := A) η).pointEquiv (T := 𝟙_ _)).symm.toLinearMap
 
 /-- The point of the fibre given by `fibrePointMap A η u` is the pair of `u` and the point `η`. -/
-lemma Variety.fibrePointMap_left {E : Type} [Field E] [CMBase E] {S : Scheme}
+lemma Variety.fibrePointMap_left {E : Type} [Field E] {S : Scheme}
     {η : Spec (CommRingCat.of ℂ) ⟶ S} (A : Over S) [AddObj A] [ModuleObj (𝓞 E) A]
     (u : Over.mk η ⟶ A) :
     (fibrePointMap (E := E) A η u).left = (lift u (𝟙 (Over.mk η))).left :=
@@ -984,7 +1078,8 @@ lemma Variety.exists_uniformisation_pullback_of_isSeparatingFamily {E : Type} [F
 
 end LevelCoordinates
 
-omit [IsLocallyNoetherian S] in
+variable [IsReduced S] [Finite ι]
+
 /-- The signature condition for `A`: at every point `s` of `S` with values in a local ring there are
 coordinates of `A` at `0` in which `𝓞 E` acts on the Lie algebra by matrices `m` with the signature
 given by `β` and `b` (`HasSignature`). `Φ v₀` is the embedding of `E` into `ℂ` at the base place
@@ -1025,7 +1120,8 @@ coordinates at the complex points `η i` are the theta functions of the theta to
 is, under the further hypotheses of the statement, the base of a theta family whose object at each
 `η i` is modelled on `x i`. Here `S` is reduced and locally noetherian, `V` is a finite-dimensional
 complex space, and `Φ v₀` is the embedding of `E` into `ℂ` at the base place `v₀`. -/
-theorem Variety.exists_thetaFamily_of_points (j : ι → κ) (hη : IsDenseFamily fun i : ι ↦ η (j i))
+theorem Variety.exists_thetaFamily_of_points [IsLocallyNoetherian S] (j : ι → κ)
+    (hη : IsDenseFamily fun i : ι ↦ η (j i))
     {E : Type} [Field E] [CMBase E] {D : PEL E} {R : CommRingCat} {π : S ⟶ Spec R}
     {φ : 𝓞 E →+* R} (hφ : Mono (specMap φ))
     (hη_base : ∀ (i : κ) (d : 𝓞 E), (preimage (η i ≫ π ≫ specMap φ)).hom d = Φ v₀ d.val)
@@ -1103,9 +1199,8 @@ theorem Variety.exists_thetaFamily_of_points (j : ι → κ) (hη : IsDenseFamil
             eq_of_level_coords_eq t t' h_base h_coord := ?ext }, fun i ↦ ?model⟩
   case ext =>
     -- The lists agree, so do the pull-backs of the product of the `c l`.
-    have h_pi : pi (fun l : D.levelTorsion ↦ N.pull (t ≫ (ς l).left)) =
-        pi (fun l : D.levelTorsion ↦ N.pull (t' ≫ (ς l).left)) := congrArg pi (funext h_coord)
-    exact hπ.ext (by simpa [← hσ_pull, pull_pi] using h_pi) (hφ.right_cancellation _ _ h_base)
+    exact hπ.ext (by simpa [← hσ_pull, pull_pi] using congrArg pi (funext h_coord))
+      (hφ.right_cancellation _ _ h_base)
   case model =>
     refine ⟨⟨hη_base i, u i, _, _, hu_theta i, fun d w ↦ ?_, fun l ↦ ?_, hu_L i⟩, rfl⟩
     -- `using!`: the exponential map `u i` matches `fibrePointMap A (η i)` only up to unfolding.

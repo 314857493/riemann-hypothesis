@@ -1,7 +1,12 @@
 module
 
-public import Lib.DiscreteSeries.FlenstedJensen.RightDerivatives
+import Mathlib.RingTheory.PiTensorProduct
+import Mathlib.RingTheory.SimpleRing.Principal
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Inverse
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.KDominant
 public import Lib.General.LinearAlgebra.MinorProducts
+public import Lib.Adelic.QuotientMeasure.Basic -- shake: keep (needed public by an exposed definition)
+import Lib.DiscreteSeries.FlenstedJensen.RightDerivatives
 
 /-!
 # Maximal compact subgroup, block diagonal matrices and equivariance of minors
@@ -43,10 +48,12 @@ open Matrix MeasureTheory Measure DiscreteSeries NormedSpace Norms.L2Operator
 
 variable {n : Type} [Fintype n] [DecidableEq n] {ε : n → ℤˣ}
 
+/-- A matrix lies in `blockDiagAlg ε` iff it commutes with the signature matrix. -/
 theorem DiscreteSeries.mem_blockDiagAlg_iff_commute {x : Matrix n n ℂ} :
     x ∈ blockDiagAlg ε ↔ Commute (signMatrix ε) x := by
   simp [blockDiagAlg, Subalgebra.mem_centralizer_iff, commute_iff_eq]
 
+/-- Every diagonal matrix with entries in `ℂ` belongs to the block diagonal algebra. -/
 theorem DiscreteSeries.diagonal_mem_blockDiagAlg (d : n → ℂ) : diagonal d ∈ blockDiagAlg ε :=
   mem_blockDiagAlg_iff_commute.mpr (commute_diagonal _ d)
 
@@ -74,8 +81,9 @@ theorem mem_blockDiagAlg {x : Matrix n n ℂ} :
 @[simp]
 theorem mem_blockDiagAlg_one {x : Matrix n n ℂ} : x ∈ blockDiagAlg 1 := by simp
 
+/-- The block diagonal projection `blockDiagPart ε x` lies in `blockDiagAlg ε`. -/
 theorem blockDiagPart_mem (x : Matrix n n ℂ) : blockDiagPart ε x ∈ blockDiagAlg ε :=
-  mem_blockDiagAlg.mpr fun i j h_sign ↦ by simp [blockDiagPart, h_sign]
+  mem_blockDiagAlg.mpr fun _ _ h_sign ↦ by simp [blockDiagPart, h_sign]
 
 /-- The matrix inverse of an element `g` of `U(diag ε)` is `J * gᴴ * J`, where
 `J = signMatrix ε`. -/
@@ -112,6 +120,28 @@ theorem mem_maxCompactU {g : U (signMatrix ε)} :
       mem_blockDiagAlg_iff_commute]
   exact conjTranspose_mul_self_eq_one_iff_commute (signMatrix_mul_self ε)
       (mem_unitaryGroupOf_iff.mp g.property)
+
+/-- Given unitary matrices `g τ` on the blocks `{i | ε i = τ}`, there is an element `y` of `K` whose
+matrix is the block diagonal matrix of the `g τ`, reindexed by `n`. Its diagonal blocks are the
+`g τ`. -/
+lemma Orbital.exists_maxCompactU_of_blocks
+    (g : ∀ τ : ℤˣ, Matrix {i : n // ε i = τ} {i : n // ε i = τ} ℂ)
+    (h : ∀ τ : ℤˣ, (g τ)ᴴ * g τ = 1) :
+    ∃ y : maxCompactU ε,
+      (y : Matrix n n ℂ) = reindex (Equiv.sigmaFiberEquiv ε)
+        (Equiv.sigmaFiberEquiv ε) (blockDiagonal' g) ∧
+        (y : Matrix n n ℂ).toSquareBlock ε = g := by
+  let e : (Σ τ : ℤˣ, {i : n // ε i = τ}) ≃ n := Equiv.sigmaFiberEquiv ε
+  let y : Matrix n n ℂ := reindex e e (blockDiagonal' g)
+  have h_block : y ∈ blockDiagAlg ε :=
+    mem_blockDiagAlg.2 (by simp +contextual [y, e, Equiv.sigmaFiberEquiv, blockDiagonal'_apply_ne])
+  -- `y` is unitary and commutes with `signMatrix ε`, so it preserves the form
+  have h_unitary : yᴴ * y = 1 := by simp [y, ← blockDiagonal'_mul, h, ← Pi.one_def]
+  have h_form : yᴴ * signMatrix ε * y = signMatrix ε := by
+    rw [Commute.right_comm (h_block _ rfl), h_unitary, one_mul]
+  refine ⟨⟨U.of IsHermitianInvolution.isUnit y h_form, mem_maxCompactU.2 h_block⟩, rfl, ?_⟩
+  change (y.submatrix e e).blockDiag' = g
+  simp [y]
 
 /-- Let `Φ` have the complex derivative `D` at `1`, and let `φ` be a complex linear form. If for
 every `Y` in the Lie algebra `unitaryLie (signMatrix ε)` of `U(diag ε)` whose one-parameter group
@@ -163,8 +193,14 @@ deriving instance IsHaarMeasure, IsMulRightInvariant for haarK
 
 /-! ### Products with a block diagonal matrix -/
 
+section BlockDiagMul
+
+variable {x : Matrix n n ℂ} (hx : x ∈ blockDiagAlg ε)
+include hx
+
+/-- A block diagonal matrix `x`, an element of `blockDiagAlg ε`, is its own block diagonal part. -/
 @[simp]
-theorem blockDiagPart_of_mem {x : Matrix n n ℂ} (hx : x ∈ blockDiagAlg ε) :
+theorem blockDiagPart_of_mem :
     blockDiagPart ε x = x := by
   ext i j
   by_cases h_sign : ε i = ε j <;> simp [blockDiagPart, h_sign, mem_blockDiagAlg.mp hx i j]
@@ -172,7 +208,7 @@ theorem blockDiagPart_of_mem {x : Matrix n n ℂ} (hx : x ∈ blockDiagAlg ε) :
 /-- Taking the block diagonal part commutes with left multiplication by a block diagonal matrix
 `x`. -/
 @[simp]
-theorem blockDiagPart_mul_left {x : Matrix n n ℂ} (hx : x ∈ blockDiagAlg ε) (y : Matrix n n ℂ) :
+theorem blockDiagPart_mul_left (y : Matrix n n ℂ) :
     blockDiagPart ε (x * y) = x * blockDiagPart ε y := by
   -- `x` commutes with `signMatrix ε`, so it comes out of the formula `blockDiagPart_eq`
   have hx_comm : signMatrix ε * x = x * signMatrix ε := mem_blockDiagAlg_iff_commute.mp hx
@@ -182,17 +218,19 @@ theorem blockDiagPart_mul_left {x : Matrix n n ℂ} (hx : x ∈ blockDiagAlg ε)
 /-- Taking the block diagonal part commutes with right multiplication by a block diagonal matrix
 `x`. -/
 @[simp]
-theorem blockDiagPart_mul_right {x : Matrix n n ℂ} (hx : x ∈ blockDiagAlg ε) (y : Matrix n n ℂ) :
+theorem blockDiagPart_mul_right (y : Matrix n n ℂ) :
     blockDiagPart ε (y * x) = blockDiagPart ε y * x := by
   -- `x` commutes with `signMatrix ε`, so it comes out of the formula `blockDiagPart_eq`
   simp only [blockDiagPart_eq, Matrix.mul_assoc, (mem_blockDiagAlg_iff_commute.mp hx).eq,
     smul_mul_assoc, add_mul]
 
+/-- The inverse `x⁻¹` (`Matrix.inv`) of an element `x` of `blockDiagAlg ε` lies in
+`blockDiagAlg ε`. -/
 @[simp]
-theorem blockDiagAlg.inv_mem {x : Matrix n n ℂ} (hx : x ∈ blockDiagAlg ε) :
-    x⁻¹ ∈ blockDiagAlg ε := by
-  rw [mem_blockDiagAlg_iff_commute, ← x.zpow_neg_one]
-  exact Matrix.Commute.zpow_right (mem_blockDiagAlg_iff_commute.mp hx) (-1)
+theorem blockDiagAlg.inv_mem :
+    x⁻¹ ∈ blockDiagAlg ε := Matrix.nonsing_inv_mem hx
+
+end BlockDiagMul
 
 end MaximalCompact
 
@@ -246,11 +284,29 @@ theorem IsHolOfWeight.mul {Φ : Type} [Fintype Φ] {u v : Φ → n → ℤ} {F G
   obtain ⟨hG_an, hG_eq⟩ := hG' h b hb_borel hb_mem
   refine ⟨hF_an.mul hG_an, ?_⟩
   have h_char (τ : Φ) :
-      diagChar ((u + v) τ) (b τ) = diagChar (u τ) (b τ) * diagChar (v τ) (b τ) := by
-    simp [diagChar, zpow_add₀, (hb_borel τ).diag_ne_zero ho, prod_mul_distrib]
+      diagChar ((u + v) τ) (b τ) = diagChar (u τ) (b τ) * diagChar (v τ) (b τ) :=
+    diagChar_add _ _ ((hb_borel τ).diag_ne_zero ho)
   simp_rw [Pi.mul_apply, hF_eq, hG_eq, h_char, prod_mul_distrib]
   ring
 
+/-- For an invertible matrix, `weightMinors w x` agrees with Tau Ceti's `x.principalMinorProd w`. -/
+private lemma weightMinors_eq_principalMinorProd {x : Matrix n n ℂ} (hx : x.det ≠ 0) :
+    weightMinors w x = x.principalMinorProd w := by
+  let N : ℕ := univ.sup fun a ↦ (w a).natAbs
+  have h_minor (t : ℤ) : New.principalMinor x (t ≤ w ·) = x.principalMinor {a | t ≤ w a} := by
+    let e : {a : n // t ≤ w a} ≃ ({a | t ≤ w a} : Finset n) :=
+      Equiv.subtypeEquivRight fun a ↦ by simp
+    rw [New.principalMinor, toSquareBlockProp, toBlock, Matrix.principalMinor_def]
+    exact det_submatrix_equiv_self e (x.submatrix Subtype.val Subtype.val)
+  have h_bound (a : n) : -(N : ℤ) ≤ w a ∧ w a ≤ N := by
+    have ha : (w a).natAbs ≤ N := le_sup (f := fun a ↦ (w a).natAbs) (mem_univ a)
+    omega
+  -- The nonpositive levels contribute exactly N factors of the determinant.
+  rw [weightMinors_eq_det_zpow_mul_prod hx _ _ h_bound, principalMinorProd_def,
+    prod_div_distrib, ← prod_filter, Ioc_filter_le_of_le_right (Int.natCast_nonneg N), prod_const]
+  rw [Int.card_Ioc, sub_neg_eq_add, zero_add, Int.toNat_natCast, _root_.zpow_neg,
+    zpow_natCast, div_eq_mul_inv, mul_comm]
+  exact congrArg (· * (x.det ^ N)⁻¹) (prod_congr rfl fun t _ ↦ h_minor t)
 
 /-- Let `o` be injective and `w` dominant within each block of `ε` (`New.IsKDominant ε o w`:
 `w j ≤ w i` whenever `ε i = ε j` and `o i < o j`). Here `weightMinors w g` is the product over
@@ -262,31 +318,10 @@ theorem IsKDominant.weightMinors_mul_borel (ho : o.Injective) (hw : IsKDominant 
     {x b : Matrix n n ℂ} (hx : x.det ≠ 0) (hb : b ∈ blockDiagAlg ε)
     (hb_borel : IsBorelMatrix o b) :
     weightMinors w (x * b) = weightMinors w x * diagChar w b := by
-  -- `b` lies in `blockDiagAlg ε` and is triangular for `o`, so `b i j = 0` whenever `w i < w j`.
-  have h_block (i j : n) (hij : w i < w j) : b i j = 0 := by
-    by_cases h_sign : ε i = ε j
-    · rcases lt_trichotomy (o i) (o j) with h_lt | h_eq | h_gt
-      · exact absurd hij (hw i j h_sign h_lt).not_gt
-      · simp [ho h_eq] at hij
-      · exact hb_borel.left h_gt
-    · exact mem_blockDiagAlg.mp hb i j h_sign
-  -- The minors in `weightMinors w` are therefore multiplicative, and those of the triangular matrix
-  -- `b` are those of its diagonal part `d`. So `x * b` has the same minors as `d * x`, for which
-  -- `weightMinors_diagonal_mul` gives the character.
-  let d : Matrix n n ℂ := diagonal fun i : n ↦ b i i
-  have h_minor (t : ℤ) :
-      principalMinor (x * b) (t ≤ w ·) = principalMinor (d * x) (t ≤ w ·) := by
-    have h_zero (i j k : n) (_ : t ≤ w i) (hj : ¬t ≤ w j) (hk : t ≤ w k) :
-        x i j = 0 ∨ b j k = 0 := Or.inr (h_block j k (by omega))
-    have h_zero_diag (i j k : n) (hi : t ≤ w i) (hj : ¬t ≤ w j) (_ : t ≤ w k) :
-        d i j = 0 ∨ x j k = 0 := Or.inl (diagonal_apply_ne _ (by grind))
-    have h_det : principalMinor b (t ≤ w ·) = principalMinor d (t ≤ w ·) := by
-      simp [d, principalMinor, toSquareBlockProp, toBlock, submatrix_diagonal,
-        hb_borel.left.submatrix.det_eq_prod_diag _, ho]
-    rw [principalMinor_mul h_zero, principalMinor_mul h_zero_diag, h_det, mul_comm]
-  have h_diag : weightMinors w (x * b) = weightMinors w (d * x) := by
-    simp [weightMinors, h_minor, d, hb_borel.left.det_eq_prod_diag ho, mul_comm]
-  rw [h_diag, weightMinors_diagonal_mul hx (hb_borel.diag_ne_zero ho), mul_comm, diagChar]
+  rw [weightMinors_eq_principalMinorProd ((det_mul x b).trans_ne (mul_ne_zero hx hb_borel.2)),
+    weightMinors_eq_principalMinorProd hx]
+  exact TauCeti.IsKDominant.principalMinorProd_mul_right (TauCeti.isKDominant_iff.2 hw)
+    ho (mem_blockDiagAlg.mp hb) hb_borel.1 (hb_borel.diag_ne_zero ho) x
 
 /-- Let `o` be injective and `w` dominant within each block of `ε` for `o`, not `-o`
 (`New.IsKDominant ε o w`: `w j ≤ w i` whenever `ε i = ε j` and `o i < o j`). Left multiplication of
@@ -297,15 +332,24 @@ lemma IsKDominant.weightMinors_oppBorel_mul (ho : o.Injective) (hw : IsKDominant
     {x b : Matrix n n ℂ} (hx : x.det ≠ 0) (hb : b ∈ blockDiagAlg ε)
     (hb_borel : IsBorelMatrix (-o) b) :
     weightMinors w (b * x) = diagChar w b * weightMinors w x := by
-  -- Transpose: `bᵀ` lies in `blockDiagAlg ε` and is triangular for `o`, so
-  -- `IsKDominant.weightMinors_mul_borel` applies.
-  have hb_mem : bᵀ ∈ blockDiagAlg ε :=
-    mem_blockDiagAlg.mpr fun i j h_sign ↦ mem_blockDiagAlg.mp hb j i h_sign.symm
-  have hb_tri : IsBorelMatrix o bᵀ :=
-    ⟨fun i j hij ↦ hb_borel.left (neg_lt_neg hij), (det_transpose b).trans_ne hb_borel.right⟩
-  have h_mul : weightMinors w (xᵀ * bᵀ) = weightMinors w xᵀ * diagChar w bᵀ :=
-    hw.weightMinors_mul_borel ho ((det_transpose x).trans_ne hx) hb_mem hb_tri
-  simpa [← transpose_mul, weightMinors_transpose, diagChar, mul_comm] using h_mul
+  have hb_dual : b.BlockTriangular (OrderDual.toDual ∘ o) :=
+    fun i j hij ↦ hb_borel.1 (neg_lt_neg (OrderDual.toDual_lt_toDual.mp hij))
+  rw [weightMinors_eq_principalMinorProd ((det_mul b x).trans_ne (mul_ne_zero hb_borel.2 hx)),
+    weightMinors_eq_principalMinorProd hx]
+  exact TauCeti.IsKDominant.principalMinorProd_mul_left (TauCeti.isKDominant_iff.2 hw)
+    ho (mem_blockDiagAlg.mp hb) hb_dual (hb_borel.diag_ne_zero (neg_injective.comp ho)) x
+
+/-- For a weight that decreases weakly along the injective order `o`, multiplying by an invertible
+lower triangular `b'` on the left and an upper triangular `b` on the right multiplies
+`weightMinors v` (the product of the leading minors of size `i` along `o` to the powers
+`v i - v (i + 1)`, with `v (n + 1) = 0`) by the characters of the two diagonals. -/
+theorem IsKDominant.weightMinors_mul_mul_of_isBorelMatrix {v : n → ℤ} (ho : o.Injective)
+    (hv : IsKDominant 1 o v) {b' y b : Matrix n n ℂ} (hb' : IsBorelMatrix (-o) b')
+    (hy : y.det ≠ 0) (hb : IsBorelMatrix o b) :
+    weightMinors v (b' * y * b) = diagChar v b' * diagChar v b * weightMinors v y := by
+  rw [hv.weightMinors_mul_borel ho ((det_mul b' y).trans_ne (mul_ne_zero hb'.2 hy))
+      mem_blockDiagAlg_one hb,
+    hv.weightMinors_oppBorel_mul ho hy mem_blockDiagAlg_one hb', mul_right_comm]
 
 end MinorEquivariance
 

@@ -1,9 +1,16 @@
 module
 
+import Mathlib.Algebra.Order.Star.Int
+import Mathlib.AlgebraicGeometry.Morphisms.WeaklyEtale
+import Mathlib.AlgebraicGeometry.Sites.Fpqc
+import TauCeti.Algebra.CharP.Lemmas
 public import Lib.General.Geometry.GaloisCovers
-public import Lib.General.Geometry.SerreTheorem
 public import Lib.Shimura.HeckeTower.Model
 public import Lib.Shimura.Uniformisation.TorusModel
+public import Lib.Shimura.Uniformisation.BallModel
+import Lib.General.Geometry.SerreTheorem
+import Lib.Shimura.AbelianScheme.Pairings
+import Lib.Shimura.ArcExtension
 
 /-!
 # The universal family: models along arcs, rigid fibres and points of linear data
@@ -69,6 +76,99 @@ section ModelAlongArc
 open CategoryTheory AlgebraicGeometry New.ValuativeArc
 open scoped CategoryTheory.MonoidalCategory
 
+namespace New.ThetaObject.TorusModel
+variable {E : Type} [Field E] [CMBase E] {D : PEL E} {Z : Scheme}
+  {τ : Z ⟶ Spec (CommRingCat.of (NumberField.RingOfIntegers E))} {O : Type}
+  {X : ThetaFamily D Z τ} [CommRing O] [ValuativeArc O]
+  {y : ThetaObject X (Spec (CommRingCat.of O))} {x : ThetaObject X (Spec (CommRingCat.of ℂ))}
+
+/-- Restriction to the generic point is an `𝓞 E`-linear isomorphism from the sections of
+`y.groupScheme` over `O` to those of its generic fibre `x.groupScheme` over `ℂ`. -/
+private def genericPullSectionEquiv (h_pull : x.IsPullbackAlong (genericPt (O := O)) y) :
+    (𝟙_ (Over (Spec (CommRingCat.of O))) ⟶ y.groupScheme) ≃ₗ[NumberField.RingOfIntegers E]
+      (𝟙_ (Over (Spec (CommRingCat.of ℂ))) ⟶ x.groupScheme) :=
+  LinearEquiv.ofBijective h_pull.isGroupBaseChange.pullSection
+    (h_pull.isGroupBaseChange.pointEquiv.symm.bijective.comp bijective_restrict_genericPt)
+
+/-- For a section `s` of `y.groupScheme` over `O`, its restriction
+`genericPullSectionEquiv h_pull s` to the generic fibre `x.groupScheme`, followed by
+`h_pull.schemeMap`, equals `genericPt ≫ s`. -/
+private lemma genericPullSectionEquiv_comp (h_pull : x.IsPullbackAlong (genericPt (O := O)) y)
+    (s : 𝟙_ (Over (Spec (CommRingCat.of O))) ⟶ y.groupScheme) :
+    (genericPullSectionEquiv h_pull s).left ≫ h_pull.schemeMap.left = genericPt ≫ s.left :=
+  h_pull.isGroupBaseChange.pullSection_comp s
+
+variable {V : Type} [FinComplexSpace V] {g : GL D.Index (𝔸f E)} {ℓ : Matrix D.Index D.Index ℂ}
+
+/-- On complex points, transporting `expMap` along `(genericPullSectionEquiv h_pull)⁻¹` simply
+post-composes `atGeneric expMap` with `h_pull.schemeMap.left`. -/
+private lemma atGeneric_symm_comp_expMap {Y : ThetaTori.PeriodMap D g ℓ V} (m : x.TorusModel Y)
+    (h_pull : x.IsPullbackAlong (genericPt (O := O)) y) :
+    atGeneric ((genericPullSectionEquiv h_pull).symm.toAddMonoidHom.comp m.uniformisation.expMap) =
+      fun w : V ↦ atGeneric m.uniformisation.expMap w ≫ h_pull.schemeMap.left := by
+  funext w
+  have h_comp : (m.uniformisation.expMap w).left ≫ h_pull.schemeMap.left =
+      genericPt ≫ ((genericPullSectionEquiv h_pull).symm (m.uniformisation.expMap w)).left := by
+    simp [← genericPullSectionEquiv_comp h_pull]
+  exact h_comp.symm
+
+/-- Universal property of the transported exponential map on `y.groupScheme`: any homomorphism `γ`
+into sections of `y.groupScheme` that is holomorphic at `0` lifts to a continuous `ℂ`-linear map
+`W →L[ℂ] V`, by pulling back its homogeneous coordinates to the generic fibre `x`. -/
+private lemma exists_lift_of_isPullbackAlong {Y : ThetaTori.PeriodMap D g ℓ V} (m : x.TorusModel Y)
+    (h_pull : x.IsPullbackAlong (genericPt (O := O)) y) {W : Type} [FinComplexSpace W]
+    (γ : W →+ (𝟙_ (Over (Spec (CommRingCat.of O))) ⟶ y.groupScheme))
+    (hγ : HolomorphicAt (atGeneric γ) 0) :
+    ∃ F : W →L[ℂ] V, ∀ z : W,
+      (genericPullSectionEquiv h_pull).symm (m.uniformisation.expMap (F z)) = γ z := by
+  -- Analytic coordinates `q` of `γ` are also coordinates of its restriction to the generic fibre.
+  let j := genericPullSectionEquiv h_pull
+  obtain ⟨q, hq_analytic, hq_coords⟩ :=
+    hγ.exists_isHomogeneousCoords y.isProjEmbedding.isLinearSystem
+  have hq_coords_x : ∀ᶠ w : W in nhds 0,
+      x.lineBundle.IsHomogeneousCoords (atGeneric (j.toAddMonoidHom.comp γ) w) (q w) := by
+    filter_upwards [hq_coords] with w hw
+    rw [h_pull.lineBundle_eq_pull, LineBundle.IsHomogeneousCoords.pull_iff]
+    change y.lineBundle.IsHomogeneousCoords ((j (γ w)).left ≫ h_pull.schemeMap.left) (q w)
+    rwa [genericPullSectionEquiv_comp]
+  obtain ⟨F, hF⟩ : ∃ F : W →L[ℂ] V, ∀ z : W, m.uniformisation.expMap (F z) = j (γ z) :=
+    m.uniformisation.universal (j.toAddMonoidHom.comp γ)
+      (.of_isHomogeneousCoords x.isProjEmbedding hq_analytic hq_coords_x fun _ ↦ Over.w _)
+  exact ⟨F, fun z ↦ by simp [j, hF]⟩
+
+/-- Transporting `m.uniformisation` from the generic fibre `x.groupScheme` along
+`(genericPullSectionEquiv h_pull)⁻¹` gives a uniformisation of `y.groupScheme` over `O`. -/
+private def uniformisationOfIsPullbackAlong {Y : ThetaTori.PeriodMap D g ℓ V} (m : x.TorusModel Y)
+    (h_pull : x.IsPullbackAlong (genericPt (O := O)) y) : Uniformisation y.groupScheme V :=
+  { m.uniformisation with
+    expMap := (genericPullSectionEquiv h_pull).symm.toAddMonoidHom.comp m.uniformisation.expMap
+    surjective :=
+      (genericPullSectionEquiv h_pull).symm.surjective.comp m.uniformisation.surjective
+    eq_zero_iff := by simp [Uniformisation.eq_zero_iff]
+    immersive z := by
+      rw [atGeneric_symm_comp_expMap m h_pull]
+      exact m.uniformisation.isHolomorphicImmersionAt_of_isPullback
+        h_pull.isGroupBaseChange.isPullback z
+    universal := exists_lift_of_isPullbackAlong m h_pull }
+
+/-- The theta coordinates of `m` on the generic fibre `x.lineBundle` remain theta coordinates for
+`y.lineBundle` along the transported uniformisation, since `x.lineBundle` is the pull-back of
+`y.lineBundle` along `h_pull.schemeMap`. -/
+private lemma hasThetaCoords_of_isPullbackAlong {Y : ThetaTori.PeriodMap D g ℓ V}
+    (m : x.TorusModel Y) (h_pull : x.IsPullbackAlong (genericPt (O := O)) y) :
+    HasThetaCoords m.uniformisation.lattice
+      (atGeneric (uniformisationOfIsPullbackAlong m h_pull).expMap)
+      y.lineBundle Y.automorphyForm m.χ m.θ :=
+  { m.hasThetaCoords with
+    isLinearSystem := y.isProjEmbedding.isLinearSystem
+    hasFieldCoords := fun z ↦ by
+      dsimp only [uniformisationOfIsPullbackAlong]
+      rw [atGeneric_symm_comp_expMap m h_pull, ← LineBundle.IsHomogeneousCoords.pull_iff,
+        ← h_pull.lineBundle_eq_pull]
+      exact m.hasThetaCoords.hasFieldCoords z }
+
+end New.ThetaObject.TorusModel
+
 /-- Let `O` be a valuation ring with fraction field `ℂ`, `y` an object over `O` and `x` its
 pull-back `h_pull` to the generic point. A model `m` of `x` on the period map `Y` (an isomorphism
 `Y.realEquiv` of `(E ⊗ ℝ)ⁿ` with `V` and a Hermitian form `Y.automorphyForm`) gives a model `m'` of
@@ -84,73 +184,22 @@ lemma New.ThetaObject.TorusModel.exists_torusModel_of_isPullbackAlong {E V : Typ
     (h_pull : x.IsPullbackAlong (genericPt (O := O)) y) :
     ∃ m' : y.TorusModel Y, ∀ w : Variety.RealVectors E D.Index,
       genericPt ≫ (m'.π w).left = (m.π w).left ≫ h_pull.schemeMap.left := by
-  -- By the valuative criterion, restriction to the generic point is an isomorphism `j` from the
-  -- sections of `y.groupScheme` over `O` to those of `x.groupScheme` over `ℂ`. The uniformisation
-  -- of `x` is carried along `j⁻¹`; the lattice, the theta coordinates and the rest stay the same.
-  let j : (𝟙_ (Over (Spec (CommRingCat.of O))) ⟶ y.groupScheme) ≃ₗ[NumberField.RingOfIntegers E]
-      (𝟙_ (Over (Spec (CommRingCat.of ℂ))) ⟶ x.groupScheme) :=
-    LinearEquiv.ofBijective h_pull.isGroupBaseChange.pullSection
-      (h_pull.isGroupBaseChange.pointEquiv.symm.bijective.comp bijective_restrict_genericPt)
-  have hj (s : 𝟙_ (Over (Spec (CommRingCat.of O))) ⟶ y.groupScheme) :
-      (j s).left ≫ h_pull.schemeMap.left = genericPt ≫ s.left :=
-    h_pull.isGroupBaseChange.pullSection_comp s
-  let e : V →+ (𝟙_ (Over (Spec (CommRingCat.of O))) ⟶ y.groupScheme) :=
-    j.symm.toAddMonoidHom.comp m.uniformisation.expMap
-  -- on complex points, `e` is the old uniformisation followed by the map of `h_pull`
-  have h_atGeneric_e :
-      atGeneric e = fun w : V ↦ atGeneric m.uniformisation.expMap w ≫ h_pull.schemeMap.left := by
-    funext w
-    have h_comp : (m.uniformisation.expMap w).left ≫ h_pull.schemeMap.left =
-        genericPt ≫ (e w).left := by simp [← hj, e]
-    exact h_comp.symm
-  -- the universal property: restrict `γ` to the generic fibre and use that of `m.uniformisation`
-  have h_universal {W : Type} [FinComplexSpace W]
-      (γ : W →+ (𝟙_ (Over (Spec (CommRingCat.of O))) ⟶ y.groupScheme))
-      (hγ : HolomorphicAt (atGeneric γ) 0) : ∃ F : W →L[ℂ] V, ∀ z : W, e (F z) = γ z := by
-    -- analytic coordinates `q` of `γ` are also coordinates of its restriction to the generic fibre
-    obtain ⟨q, hq_analytic, hq_coords⟩ :=
-      hγ.exists_isHomogeneousCoords y.isProjEmbedding.isLinearSystem
-    have hq_coords_x : ∀ᶠ w : W in nhds 0,
-        x.lineBundle.IsHomogeneousCoords (atGeneric (j.toAddMonoidHom.comp γ) w) (q w) := by
-      filter_upwards [hq_coords] with w hw
-      rw [h_pull.lineBundle_eq_pull, LineBundle.IsHomogeneousCoords.pull_iff]
-      change y.lineBundle.IsHomogeneousCoords ((j (γ w)).left ≫ h_pull.schemeMap.left) (q w)
-      rwa [hj]
-    obtain ⟨F, hF⟩ : ∃ F : W →L[ℂ] V, ∀ z : W, m.uniformisation.expMap (F z) = j (γ z) :=
-      m.uniformisation.universal (j.toAddMonoidHom.comp γ)
-        (.of_isHomogeneousCoords x.isProjEmbedding hq_analytic hq_coords_x fun _ ↦ Over.w _)
-    exact ⟨F, fun z ↦ by simp [e, hF]⟩
-  let u : Uniformisation y.groupScheme V :=
-    { m.uniformisation with
-      expMap := e
-      surjective := j.symm.surjective.comp m.uniformisation.surjective
-      eq_zero_iff := by simp [e, Uniformisation.eq_zero_iff]
-      immersive z := by
-        rw [h_atGeneric_e]
-        exact m.uniformisation.isHolomorphicImmersionAt_of_isPullback
-          h_pull.isGroupBaseChange.isPullback z
-      universal := h_universal }
+  -- Transport `m.uniformisation` and `m.hasThetaCoords` from the generic fibre `x` to `y` along
+  -- the inverse of the restriction isomorphism `genericPullSectionEquiv h_pull`.
   have h_spec : x.IsPullbackAlong (specMap (algebraMap O ℂ)) y := by
     rwa [← ValuativeArc.genericPt_eq]
-  -- `x.lineBundle` is the pull-back of `y.lineBundle` along `h_pull.schemeMap`, so the theta
-  -- coordinates are unchanged
-  have h_theta : HasThetaCoords m.uniformisation.lattice (atGeneric e) y.lineBundle Y.automorphyForm
-    m.χ m.θ :=
-    { m.hasThetaCoords with
-      isLinearSystem := y.isProjEmbedding.isLinearSystem
-      hasFieldCoords := fun z ↦ by
-        rw [h_atGeneric_e, ← LineBundle.IsHomogeneousCoords.pull_iff, ← h_pull.lineBundle_eq_pull]
-        exact m.hasThetaCoords.hasFieldCoords z }
   refine ⟨{ m with
     baseHom_eq c := by simp [← m.baseHom_eq c, IsPullbackAlong.baseHom_eq_comp h_spec]
-    uniformisation := u
-    hasThetaCoords := h_theta
-    equivariant := by simp [u, e, m.equivariant]
-    level_eq l := ?_ }, fun w ↦ congrFun h_atGeneric_e (Y.realEquiv w)⟩
-  -- the level points of `x` are the pull-backs of those of `y`
-  have h_level : j (y.levelPoints l) = m.uniformisation.expMap (Y.torsionLift l) :=
+    uniformisation := uniformisationOfIsPullbackAlong m h_pull
+    hasThetaCoords := hasThetaCoords_of_isPullbackAlong m h_pull
+    equivariant := by simp [uniformisationOfIsPullbackAlong, m.equivariant]
+    level_eq l := ?_ },
+    fun w ↦ congrFun (atGeneric_symm_comp_expMap m h_pull) (Y.realEquiv w)⟩
+  -- The level points of `x` are the pull-backs of those of `y`.
+  have h_level : genericPullSectionEquiv h_pull (y.levelPoints l) =
+      m.uniformisation.expMap (Y.torsionLift l) :=
     (h_pull.levelPoints_eq_pullSection l).symm.trans (m.level_eq l)
-  exact j.eq_symm_apply.mpr h_level
+  exact (genericPullSectionEquiv h_pull).eq_symm_apply.mpr h_level
 
 end ModelAlongArc
 
@@ -173,15 +222,27 @@ variable {E O W : Type} [Field E] [CMBase E] [CommRing O] [ValuativeArc O] [FinC
   {B : Type} [CommRing B] {x : ThetaObject X (Spec (CommRingCat.of B))}
   {b : CommRingCat.of O ⟶ CommRingCat.of B}
 
+section
+
+variable (a : y.TorusModel Y) {c : ℕ} (hc0 : c ≠ 0)
+  (v : W → (𝟙_ (Over (Spec (CommRingCat.of O))) ⟶ y.groupScheme))
+  (hv_eq : ∀ z : W, v z = a.uniformisation.expMap ((c : ℂ)⁻¹ • z))
+include hc0 hv_eq
+
 /-- Let `v z = expMap (z / c)` for a model `a` and `c ≠ 0`. Then multiplication by `c` sends the
 complex point of `v z` to that of `expMap z`. -/
-private lemma atGeneric_comp_nsmul (a : y.TorusModel Y) {c : ℕ} (hc0 : c ≠ 0)
-    (v : W → (𝟙_ (Over (Spec (CommRingCat.of O))) ⟶ y.groupScheme))
-    (hv_eq : ∀ z : W, v z = a.uniformisation.expMap ((c : ℂ)⁻¹ • z)) (z : W) :
+private lemma atGeneric_comp_nsmul (z : W) :
     atGeneric v z ≫ (c • 𝟙 y.groupScheme).left = atGeneric a.uniformisation.expMap z := by
   have hv : c • v z = a.uniformisation.expMap z := by
     simp [hv_eq, ← cast_smul_eq_nsmul ℂ, hc0, ← map_nsmul]
   simp [atGeneric, ← hv, ← Over.comp_left, comp_nsmul]
+
+/-- Along the rescaled uniformisation `v z = expMap (z / c)`, the bundle `[c]^* N`
+has the same theta coordinates as `N` along `expMap`. -/
+private lemma New.ThetaObject.TorusModel.hasThetaCoords_pull_nsmul :
+    HasThetaCoords a.uniformisation.lattice (atGeneric v)
+      (y.lineBundle.pull (c • 𝟙 y.groupScheme).left) Y.automorphyForm a.χ a.θ :=
+  a.hasThetaCoords.pull 1 (fun z ↦ (atGeneric_comp_nsmul a hc0 v hv_eq z).symm) fun _ hl ↦ hl
 
 /-- Let `a` model `y` over `O` on a complex torus (uniformisation `expMap : W → y.groupScheme` with
 lattice `L`, theta coordinates `a.θ z i` indexed by `i : D.dualTorsion`), `c ≠ 0` and
@@ -189,9 +250,7 @@ lattice `L`, theta coordinates `a.θ z i` indexed by `i : D.dualTorsion`), `c �
 `L`-periodic is a theta function along `v`: `ω_i (v z) = f z / θ_i z` where `θ_i z ≠ 0`, for a theta
 function `f` for the Hermitian form `Y.automorphyForm` of the period map and the multiplier
 `a.χ`. -/
-lemma New.ThetaObject.TorusModel.exists_mem_thetaSpace_of_periodic (a : y.TorusModel Y) {c : ℕ}
-    (hc0 : c ≠ 0) (v : W → (𝟙_ (Over (Spec (CommRingCat.of O))) ⟶ y.groupScheme))
-    (hv_eq : ∀ z : W, v z = a.uniformisation.expMap ((c : ℂ)⁻¹ • z))
+lemma New.ThetaObject.TorusModel.exists_mem_thetaSpace_of_periodic
     (ω : (y.lineBundle.pull (c • 𝟙 y.groupScheme).left).H0 O)
     (h_per : ∀ l ∈ a.uniformisation.lattice, ∀ (z : W) (i : D.dualTorsion),
       ω.val i (CommRingCat.of ℂ) (atGeneric v (z + l)) =
@@ -199,10 +258,7 @@ lemma New.ThetaObject.TorusModel.exists_mem_thetaSpace_of_periodic (a : y.TorusM
     ∃ f ∈ Y.automorphyForm.thetaSpace (L := a.uniformisation.lattice) a.χ,
       ∀ (i : D.dualTorsion) (z : W), a.θ z i ≠ 0 →
       ω.val i (CommRingCat.of ℂ) (atGeneric v z) = f z / a.θ z i := by
-  -- Along `v` the bundle `[c]^* N` has the theta coordinates that `N` has along `expMap`.
-  have hθv : HasThetaCoords a.uniformisation.lattice (atGeneric v)
-      (y.lineBundle.pull (c • 𝟙 y.groupScheme).left) Y.automorphyForm a.χ a.θ :=
-    a.hasThetaCoords.pull 1 (fun z ↦ (atGeneric_comp_nsmul a hc0 v hv_eq z).symm) fun l hl ↦ hl
+  have hθv := a.hasThetaCoords_pull_nsmul hc0 v hv_eq
   have hv_hol (z : W) : HolomorphicAt (atGeneric v) z := by
     rw [funext hv_eq]
     exact (a.uniformisation.holomorphicAt _).comp (by fun_prop)
@@ -219,9 +275,7 @@ lemma New.ThetaObject.TorusModel.exists_mem_thetaSpace_of_periodic (a : y.TorusM
 given by `f` along `v`, that is, `ω_i (v z) = f z / θ_i z` where `θ_i z ≠ 0`. If a section `w` of
 `N` is given by `β • f` along `expMap`, for some `β` in `O`, then its pull-back along multiplication
 by `c` is `β • ω`: the two agree at the points `v z`, which are dense. -/
-lemma New.ThetaObject.TorusModel.pullSections_eq_smul_of_theta (a : y.TorusModel Y) {c : ℕ}
-    (hc0 : c ≠ 0) (v : W → (𝟙_ (Over (Spec (CommRingCat.of O))) ⟶ y.groupScheme))
-    (hv_eq : ∀ z : W, v z = a.uniformisation.expMap ((c : ℂ)⁻¹ • z))
+lemma New.ThetaObject.TorusModel.pullSections_eq_smul_of_theta
     (ω : (y.lineBundle.pull (c • 𝟙 y.groupScheme).left).H0 O)
     {f : W → ℂ} (hωf : ∀ (i : D.dualTorsion) (z : W), a.θ z i ≠ 0 →
       ω.val i (CommRingCat.of ℂ) (atGeneric v z) = f z / a.θ z i)
@@ -231,10 +285,7 @@ lemma New.ThetaObject.TorusModel.pullSections_eq_smul_of_theta (a : y.TorusModel
         algebraMap O ℂ β * f z / a.θ z i) :
     (pullSections (RingHom.id O) (by simp) rfl :
       y.lineBundle.H0 O →ₗ[O] (y.lineBundle.pull (c • 𝟙 y.groupScheme).left).H0 O) w = β • ω := by
-  -- Along `v` the bundle `[c]^* N` has the theta coordinates that `N` has along `expMap`.
-  have hθv : HasThetaCoords a.uniformisation.lattice (atGeneric v)
-      (y.lineBundle.pull (c • 𝟙 y.groupScheme).left) Y.automorphyForm a.χ a.θ :=
-    a.hasThetaCoords.pull 1 (fun z ↦ (atGeneric_comp_nsmul a hc0 v hv_eq z).symm) fun l hl ↦ hl
+  have hθv := a.hasThetaCoords_pull_nsmul hc0 v hv_eq
   have hv_surj : Function.Surjective v := by
     rw [funext hv_eq]
     exact a.uniformisation.surjective.comp (MulAction.surjective₀ (by simpa using hc0))
@@ -252,19 +303,59 @@ lemma New.ThetaObject.TorusModel.pullSections_eq_smul_of_theta (a : y.TorusModel
     _ = (β • ω).val i (CommRingCat.of ℂ) (atGeneric v z) := by
         simp [H0_smul, atGeneric, ValuativeArc.genericPt_eq]
 
+/-- Pull-back of sections of `y.lineBundle` along multiplication `[c]`. -/
+private noncomputable abbrev nsmulPullSections :
+    y.lineBundle.H0 O →ₗ[O] (y.lineBundle.pull (c • 𝟙 y.groupScheme).left).H0 O :=
+  pullSections (RingHom.id O) (by simp) rfl
+
+/-- If the pull-back of a section `w` along multiplication `[c]` equals `β • ω` with `β` a
+non-unit of `O`, then `w` vanishes modulo the maximal ideal on every translate of `expMap 0` by
+`expMap b`. -/
+private lemma New.ThetaObject.TorusModel.val_residue_translation_eq_zero_of_pullSections_eq_smul
+    (ω : (y.lineBundle.pull (c • 𝟙 y.groupScheme).left).H0 O) (w : y.lineBundle.H0 O) {β : O}
+    (hβ : ¬IsUnit β) (h_eq : nsmulPullSections w = β • ω) (b : W) (i : D.dualTorsion) :
+    w.val i (CommRingCat.of (ResidueField O))
+      ((specMap (residue O) ≫ (a.uniformisation.expMap 0).left) ≫
+        (translation (a.uniformisation.expMap b)).left) = 0 := by
+  have hv (z : W) : c • v z = a.uniformisation.expMap z := by
+    simp [hv_eq, ← cast_smul_eq_nsmul ℂ, hc0, ← map_nsmul]
+  -- the translate of `expMap 0 = 0` by `expMap b` is `[c]` of `v b`
+  have h_point : (a.uniformisation.expMap 0).left ≫ (translation (a.uniformisation.expMap b)).left =
+      (v b).left ≫ (c • 𝟙 y.groupScheme).left := by
+    simp [hv, ← Over.comp_left, comp_add, comp_nsmul]
+  -- `β` reduces to `0` in the residue field
+  have h_smul_zero :
+      (β • ω).val i (CommRingCat.of (ResidueField O)) (specMap (residue O) ≫ (v b).left) = 0 := by
+    simp [H0_smul, (residue_eq_zero_iff β).mpr hβ]
+  rw [Category.assoc, h_point, ← Category.assoc, ← h_smul_zero, ← h_eq]
+  simp [nsmulPullSections]
+
+/-- If `w` has theta function `γ • f` with `γ ≠ 0` and `β ∈ O` maps to `γ⁻¹` in `ℂ`, then the
+pull-back of `β • w` along multiplication `[c]` equals `1 • ω`. -/
+private lemma New.ThetaObject.TorusModel.pullSections_smul_eq_one_smul_of_inv
+    (ω : (y.lineBundle.pull (c • 𝟙 y.groupScheme).left).H0 O) {f : W → ℂ}
+    (hωf : ∀ (i : D.dualTorsion) (z : W), a.θ z i ≠ 0 →
+      ω.val i (CommRingCat.of ℂ) (atGeneric v z) = f z / a.θ z i)
+    (w : y.lineBundle.H0 O) {γ : ℂ} (hγ : γ ≠ 0) {β : O} (hβ : algebraMap O ℂ β = γ⁻¹)
+    (hw : ∀ (i : D.dualTorsion) (z : W), a.θ z i ≠ 0 →
+      w.val i (CommRingCat.of ℂ) (atGeneric a.uniformisation.expMap z) = γ * f z / a.θ z i) :
+    nsmulPullSections (β • w) = (1 : O) • ω := by
+  have hw_one (i : D.dualTorsion) (z : W) (hz : a.θ z i ≠ 0) :
+      (β • w).val i (.of ℂ) (atGeneric a.uniformisation.expMap z) =
+        algebraMap O ℂ 1 * f z / a.θ z i :=
+    calc _ = algebraMap O ℂ β * (γ * f z / a.θ z i) := by
+          simp [← hw i z hz, H0_smul, atGeneric, ValuativeArc.genericPt_eq]
+      _ = algebraMap O ℂ 1 * f z / a.θ z i := by
+          rw [hβ, map_one, one_mul, ← mul_div_assoc, inv_mul_cancel_left₀ hγ]
+  exact a.pullSections_eq_smul_of_theta hc0 v hv_eq ω hωf (β • w) 1 hw_one
+
 /-- Let `O` be a valuation ring with fraction field `ℂ` (`ValuativeArc`), and `a` a model of `y`
 over `O` on a complex torus (uniformisation `expMap` with lattice `L`, line bundle
 `N = y.lineBundle`). Let `c ≠ 0`, `v z = expMap (z / c)`, and `Λ` the pull-back of sections along
 multiplication `[c]`. A section `ω` of `[c]^* N` whose components `ω_i`, `i : D.dualTorsion`,
 evaluated at the generic ℂ-points `v z` are `L`-periodic in `z` lies in the image under `Λ` of the
 `O`-span of the coordinate sections of `N`. -/
-lemma New.ThetaObject.TorusModel.mem_map_span_of_periodic {E O W : Type} [Field E] [CMBase E]
-    [CommRing O] [ValuativeArc O] [FinComplexSpace W] {D : PEL E} {Z : Scheme}
-    {τ : Z ⟶ Spec (CommRingCat.of (NumberField.RingOfIntegers E))} {X : ThetaFamily D Z τ}
-    {y : ThetaObject X (Spec (CommRingCat.of O))} {g : GL D.Index (𝔸f E)}
-    {ℓ : Matrix D.Index D.Index ℂ} {Y : ThetaTori.PeriodMap D g ℓ W} (a : y.TorusModel Y) {c : ℕ}
-    (hc0 : c ≠ 0) (v : W → (𝟙_ (Over (Spec (CommRingCat.of O))) ⟶ y.groupScheme))
-    (hv_eq : ∀ z : W, v z = a.uniformisation.expMap ((c : ℂ)⁻¹ • z))
+lemma New.ThetaObject.TorusModel.mem_map_span_of_periodic
     (ω : (y.lineBundle.pull (c • 𝟙 y.groupScheme).left).H0 O)
     (h_per : ∀ l ∈ a.uniformisation.lattice, ∀ (z : W) (i : D.dualTorsion),
       ω.val i (CommRingCat.of ℂ) (atGeneric v (z + l)) =
@@ -277,10 +368,8 @@ lemma New.ThetaObject.TorusModel.mem_map_span_of_periodic {E O W : Type} [Field 
   -- `γ` or `γ⁻¹` is some `β` in `O`. If `γ = β`, then `Λ w = β • ω` by density, so `β` is no unit
   -- of `O`; if `γ⁻¹ = β`, then `Λ (β • w) = ω`. Either case is absurd.
   set Λ : y.lineBundle.H0 O →ₗ[O] (y.lineBundle.pull (c • 𝟙 y.groupScheme).left).H0 O :=
-    pullSections (RingHom.id O) (by simp) rfl
+    nsmulPullSections
   by_contra hω
-  have hv (z : W) : c • v z = a.uniformisation.expMap z := by
-    simp [hv_eq, ← cast_smul_eq_nsmul ℂ, hc0, ← map_nsmul]
   obtain ⟨f, hf, hωf⟩ : ∃ f ∈ Y.automorphyForm.thetaSpace (L := a.uniformisation.lattice) a.χ,
       ∀ (i : D.dualTorsion) (z : W), a.θ z i ≠ 0 → ω.val i (.of ℂ) (atGeneric v z) = f z / a.θ z
         i :=
@@ -312,28 +401,13 @@ lemma New.ThetaObject.TorusModel.mem_map_span_of_periodic {E O W : Type} [Field 
     have h_eq : Λ (w ()) = β • ω :=
       a.pullSections_eq_smul_of_theta hc0 v hv_eq ω hωf (w ()) β hw_β
     obtain ⟨b, -, _j, i, h_ne⟩ := h_orbit _ (specMap (residue O) ≫ (a.uniformisation.expMap 0).left)
-    refine h_ne ?_
-    -- the translate of the reduction of `expMap 0 = 0` by `expMap b` is `[c]` of that of `v b`
-    have h_point : (specMap (residue O) ≫ (a.uniformisation.expMap 0).left) ≫
-          (translation (a.uniformisation.expMap b)).left =
-        (specMap (residue O) ≫ (v b).left) ≫ (c • 𝟙 y.groupScheme).left := by
-      simp [hv, ← Over.comp_left, comp_add, comp_nsmul]
-    -- `β` reduces to `0` in the residue field
-    have h_smul_zero :
-        (β • ω).val i (CommRingCat.of (ResidueField O)) (specMap (residue O) ≫ (v b).left) = 0 := by
-      simp [H0_smul, (residue_eq_zero_iff β).mpr (h_nonunit (w ()) β h_eq)]
-    rw [h_point, ← h_smul_zero, ← h_eq]
-    simp [Λ]
+    exact h_ne (a.val_residue_translation_eq_zero_of_pullSections_eq_smul hc0 v hv_eq ω (w ())
+      (h_nonunit (w ()) β h_eq) h_eq b i)
   · -- `γ⁻¹ = β`: then `β • w` has theta function `1 • f`, so `1` would be no unit.
-    have hw_one (i : D.dualTorsion) (z : W) (hz : a.θ z i ≠ 0) :
-        (β • w () : y.lineBundle.H0 O).val i (.of ℂ) (atGeneric a.uniformisation.expMap z) =
-          algebraMap O ℂ 1 * f z / a.θ z i :=
-      calc _ = algebraMap O ℂ β * (γ * f z / a.θ z i) := by
-            simp [← hw () i z hz, H0_smul, atGeneric, ValuativeArc.genericPt_eq]
-        _ = algebraMap O ℂ 1 * f z / a.θ z i := by
-            rw [hβ, map_one, one_mul, ← mul_div_assoc, inv_mul_cancel_left₀ hγ]
     exact h_nonunit (β • w ()) 1
-      (a.pullSections_eq_smul_of_theta hc0 v hv_eq ω hωf (β • w ()) 1 hw_one) isUnit_one
+      (a.pullSections_smul_eq_one_smul_of_inv hc0 v hv_eq ω hωf (w ()) hγ hβ (hw ())) isUnit_one
+
+end
 
 /-- Let `a` model `y` over `O` on a complex torus, `c ≠ 0`, `F` an enumeration of the sections
 `z` with `c • z = 0`, and `M = [c]^* N` (`N = y.lineBundle`), which `h_transl` identifies with its
@@ -404,17 +478,41 @@ private lemma apply_mem_of_forall_apply_sectionLift_mem (hx : x.IsPullbackAlong 
   have h_le : span B (range (coordSection (X := x.groupScheme) (h_lin.pull hx.schemeMap.left))) ≤
       map Θ (comap T S) :=
     span_le.mpr (range_subset_iff.mpr h_coord_mem)
-  obtain ⟨t, ht, h_eq⟩ : Θ s ∈ map Θ (comap T S) := h_le (eq_top_iff'.mp h_span (Θ s))
+  obtain ⟨t, _, h_eq⟩ : Θ s ∈ map Θ (comap T S) := h_le (eq_top_iff'.mp h_span (Θ s))
   rwa [← hΘ.injective h_eq]
 
+/-- If `c ≠ 0`, `M = x.lineBundle.pull (c • 𝟙 x.groupScheme).left`, `Λ` is the pull-back of
+sections along `[c]`, `z : ι → (𝟙_ _ ⟶ x.groupScheme)` is a finite family of `c`-torsion sections,
+and `Λ w` equals the sum of the translates of `Λ σ` by `z i`, then
+`w = (Fintype.card ι : B) • σ`. -/
+private lemma eq_card_smul_of_pullSections_eq_sum_translation [IsLocalRing B] {ι : Type*}
+    [Fintype ι] {c : ℕ} (hc0 : c ≠ 0) {M : LineBundle x.groupScheme.left D.dualTorsion}
+    (hM : M = x.lineBundle.pull (c • 𝟙 x.groupScheme).left)
+    {Λ : x.lineBundle.H0 B →ₗ[B] M.H0 B} (hΛ : Λ = pullSections (.id B) (by simp) hM)
+    {z : ι → (𝟙_ (Over (Spec (CommRingCat.of B))) ⟶ x.groupScheme)} (hz : ∀ i, c • z i = 0)
+    (h_transl : ∀ i, M = M.pull (translation (z i)).left) {w σ : x.lineBundle.H0 B}
+    (hws : Λ w = (∑ i, pullSections (.id B) (by simp) (h_transl i)) (Λ σ)) :
+    w = (Fintype.card ι : B) • σ := by
+  subst hM hΛ
+  -- The pull-back along `[c]` is invariant under `c`-torsion translations, and injective because
+  -- `[c]` is an isogeny (finite, flat, surjective).
+  have h_isog : IsIsogeny (c • 𝟙 x.groupScheme) :=
+    mod_cast x.isIsogeny_smul_id (cast_ne_zero.mpr hc0)
+  have hΛ_lift : IsSectionLift _ x.lineBundle (c • 𝟙 x.groupScheme).left
+      (pullSections (.id B) (by simp) (refl (x.lineBundle.pull (c • 𝟙 x.groupScheme).left))) :=
+    isSectionLift_pullSections ..
+  refine hΛ_lift.injective (hws.trans ?_)
+  ext
+  simp [← comp_nsmul _, hz, ← Over.comp_left, comp_nsmul, H0_smul]
+
 /-- Let `y` over `O` be modelled by `a` on a complex torus, and let `x` over a local ring `B` be the
-pull-back of `y` along `b`, with global functions on `x.groupScheme` constant on fibres. Let `c ≠ 0`
-be a unit in `B`, and suppose that the coordinates of the pull-back to `x` of `N ^ (c ^ 2)` span its
-sections, where `N` is the line bundle of `y`. Then the coordinates of `x` span its sections over
-`B`. -/
+pull-back of `y` along `b`, with global functions on `x.groupScheme` constant on fibres. Let `c`
+be a natural number whose image in `B` is a unit. Suppose that the coordinates of the pull-back to
+`x` of `N ^ (c ^ 2)` span its sections, where `N` is the line bundle of `y`. Then the coordinates of
+`x` span its sections over `B`. -/
 lemma New.ThetaObject.TorusModel.span_coordSection_eq_top_of_isPullbackAlong
     (a : y.TorusModel Y) [IsLocalRing B] (hx : x.IsPullbackAlong (Spec.map b) y)
-    (h_cst : HasConstFunctions x.groupScheme.hom) {c : ℕ} (hc0 : c ≠ 0) (hc_unit : IsUnit (c : B))
+    (h_cst : HasConstFunctions x.groupScheme.hom) {c : ℕ} (hc_unit : IsUnit (c : B))
     (h_span : span B (range (coordSection (X := x.groupScheme)
       ((a.hasThetaCoords.pow (c ^ 2)).isLinearSystem.pull hx.schemeMap.left))) = ⊤) :
     span B (range (coordSection x.isProjEmbedding.isLinearSystem)) = ⊤ := by
@@ -432,6 +530,9 @@ lemma New.ThetaObject.TorusModel.span_coordSection_eq_top_of_isPullbackAlong
     simp [M, hx.lineBundle_eq_pull, ← pull_comp _, hx.isGroupBaseChange.nsmul_id_comp,
       ← Over.comp_left]
   let Q : (M y).H0 O →ₛₗ[b.hom] (M x).H0 B := pullSections _ hx.schemeMap.w hM_pull
+  have hc0 : c ≠ 0 := by
+    rintro rfl
+    simp at hc_unit
   -- Enumerate the `c`-torsion sections over `O` by `F`. The trace `trace j` is the sum of the
   -- translations by their images under a homomorphism `j`.
   let Tors : Type := {z : 𝟙_ (Over (Spec (CommRingCat.of O))) ⟶ y.groupScheme // c • z = 0}
@@ -468,16 +569,11 @@ lemma New.ThetaObject.TorusModel.span_coordSection_eq_top_of_isPullbackAlong
       (isSectionLift_pullSections _ hx.schemeMap.w hM_pull) _ (S x)
       (fun s ↦ mem_of_eq_of_mem (h_comm s) (hQS (h_trace s))) (Λ x σ)
   -- `Λ x σ` is invariant under `c`-torsion translations, and `Λ x` is injective because `[c]` is
-  -- an isogeny (finite, flat, surjective). Hence `w = c ^ (2 dim W) • σ`, a unit multiple of `σ`.
-  have h_isog : IsIsogeny (c • 𝟙 x.groupScheme) :=
-    mod_cast x.isIsogeny_smul_id (cast_ne_zero.mpr hc0)
-  have hΛ_lift : IsSectionLift (M x) x.lineBundle (c • 𝟙 x.groupScheme).left (Λ x) :=
-    isSectionLift_pullSections ..
+  -- an isogeny, so `w = c ^ (2 dim W) • σ`, a unit multiple of `σ`.
   have hwσ : w = (c : B) ^ (Module.finrank ℂ W * 2) • σ := by
-    refine hΛ_lift.injective (hws.trans ?_)
-    ext
-    simp [trace, Λ, ← comp_nsmul _, (F _).prop, h_card, ← Over.comp_left, comp_nsmul, ← map_nsmul,
-      H0_smul]
+    have h := eq_card_smul_of_pullSections_eq_sum_translation hc0 rfl rfl
+      (fun i ↦ by rw [← map_nsmul, (F i).prop, map_zero]) (h_transl _) hws
+    simpa [h_card] using h
   rwa [hwσ, SetLike.mem_coe, smul_mem_iff_of_isUnit _ (hc_unit.pow _)] at hw
 
 /-- Rigidity of geometric fibres: let `O` be a valuation ring with fraction field ℂ, and `a` a model
@@ -486,13 +582,10 @@ with the `𝓞 E`-action, level points and theta coordinates). The pull-back `x�
 `χ : O →+* k`, `k` algebraically closed, satisfies `HasSpanningCoords`: on its pull-backs to
 noetherian local rings, global functions are constant on fibres and the coordinates span the
 sections. A case of the spanning of the sections of an ample bundle by theta functions. -/
-lemma New.ThetaObject.TorusModel.hasSpanningCoords_of_specMap_comp_eq {E O W : Type} [Field E]
-    [CMBase E] [CommRing O] [ValuativeArc O] [FinComplexSpace W] {D : PEL E} {Z : Scheme}
-    {τ : Z ⟶ Spec (CommRingCat.of (NumberField.RingOfIntegers E))} {X : ThetaFamily D Z τ}
-    {y : ThetaObject X (Spec ⟨O⟩)} {g : GL D.Index (𝔸f E)} {ℓ : Matrix D.Index D.Index ℂ}
-    {Y : ThetaTori.PeriodMap D g ℓ W} (a : y.TorusModel Y) {k : Type}
-    [Field k] [IsAlgClosed k] (χ : O →+* k) {x₀ : ThetaObject X (Spec (CommRingCat.of k))}
-    (hχ : specMap χ ≫ y = x₀) : x₀.HasSpanningCoords := by
+lemma New.ThetaObject.TorusModel.hasSpanningCoords_of_specMap_comp_eq
+    (a : y.TorusModel Y) {k : Type} [Field k] [IsAlgClosed k] (χ : O →+* k)
+    {x₀ : ThetaObject X (Spec (CommRingCat.of k))} (hχ : specMap χ ≫ y = x₀) :
+    x₀.HasSpanningCoords := by
   -- Let `x` over `B` be a pull-back of the fibre `x₀` over `k`. Global functions on `x` are
   -- constant on fibres because `x₀` lives over a field. Take `c` large and non-zero in `k`; by
   -- Serre's theorem the coordinates of `N ^ (c ^ 2)` span on `x`, and the trace over the
@@ -503,20 +596,17 @@ lemma New.ThetaObject.TorusModel.hasSpanningCoords_of_specMap_comp_eq {E O W : T
     change Spec.map (CommRingCat.ofHom χ ≫ ϕ) ≫ y = x
     rwa [Spec.map_comp_assoc, hχ]
   have h_cst : HasConstFunctions x.groupScheme.hom :=
-    hasConstFunctions_of_isPullback hx₀.isGroupBaseChange.isPullback
+    hasConstFunctions_of_isPullback (Over.w (AddMonObj.zero (X := x₀.groupScheme)))
+      hx₀.isGroupBaseChange.isPullback
   -- Serre's theorem: for `n ≥ m` the monomials of degree `n` in the coordinates span `H⁰(N ^ n)`
   obtain ⟨m, h_serre⟩ :
       ∃ m : ℕ, ∀ n ≥ m, ∀ h : ((x₀.lineBundle.pull hx₀.schemeMap.left).pow n).IsLinearSystem,
         span B (range (coordSection (X := x.groupScheme) h)) = ⊤ :=
     (eventually_span_coordSection x.groupScheme x₀.isProjEmbedding
       hx₀.isGroupBaseChange.isPullback).exists_forall_of_atTop
-  -- `m + 1` and `m + 2` differ by `1`, so they are not both zero in `k`
-  obtain ⟨c, hmc, hc⟩ : ∃ c > m, (c : k) ≠ 0 := by
-    by_cases h_succ : ((m + 1 : ℕ) : k) = 0
-    · refine ⟨m + 2, by omega, fun h_two ↦ one_ne_zero (α := k) ?_⟩
-      push_cast at h_two h_succ
-      linear_combination h_two - h_succ
-    · exact ⟨m + 1, by omega, h_succ⟩
+  -- some prime `c > m` is not zero in `k`
+  obtain ⟨c, -, _, hc⟩ : ∃ c : ℕ, c.Prime ∧ m < c ∧ (c : k) ≠ 0 :=
+    TauCeti.exists_prime_lt_natCast_ne_zero k m
   -- the bundle `N ^ (c ^ 2)` of `y`, pulled back to `x`, is the one in Serre's theorem
   have h_pow_eq : (x₀.lineBundle.pull hx₀.schemeMap.left).pow (c ^ 2) =
       (y.lineBundle.pow (c ^ 2)).pull hx.schemeMap.left := by
@@ -527,7 +617,7 @@ lemma New.ThetaObject.TorusModel.hasSpanningCoords_of_specMap_comp_eq {E O W : T
     exact h_serre (c ^ 2) (by nlinarith)
   -- `c` is a unit in `k`, hence in `B`
   have hc_unit : IsUnit (c : B) := by simpa using hc.isUnit.map ϕ.hom
-  exact ⟨h_cst, a.span_coordSection_eq_top_of_isPullbackAlong hx h_cst hmc.ne_zero hc_unit
+  exact ⟨h_cst, a.span_coordSection_eq_top_of_isPullbackAlong hx h_cst hc_unit
     (h_span ((a.hasThetaCoords.pow (c ^ 2)).isLinearSystem.pull hx.schemeMap.left))⟩
 
 end RigidFibres
@@ -582,10 +672,6 @@ variable {D : PEL E} {R : Subalgebra (𝓞 E) E} {κ : Sort _} {ν : ℕ} [Finit
   {T Z : Scheme} {τ : Z ⟶ Spec (CommRingCat.of (𝓞 E))} {X : ThetaFamily D Z τ}
   {O : Type} [CommRing O] [ValuativeArc O] {U : UniversalFamily D R} {𝔪 : (𝓞 E)⁰}
   {y : ThetaObject X T} {Q : κ → (𝟙_ (Over T) ⟶ y.groupScheme)} {a : ModuliPoint E D.Index ν}
-
-/-- Finite products exist in `Over S`: a diagram indexed by the finite discrete category of κ has a
-limit. -/
-instance {S : Scheme} {F : Discrete κ ⥤ Over S} : HasLimit F := inferInstance
 
 /-! ### Fibre powers and the points of linear data -/
 
@@ -796,6 +882,109 @@ lemma ThetaObject.TorusModel.eq_and_comp_toFamily_eq_of_mem_levelGU
   exact ⟨hx, fun s hs ↦ by rw [← hp, ← comp_left_assoc, h_tors h𝔪 s hs],
     fun i ↦ by rw [← hp, ← comp_left_assoc, hπ, hP]⟩
 
+/-- A section of `x.groupScheme` over `Spec ℂ` is determined by its composition with
+`x.toFamily`. -/
+private lemma ThetaObject.section_comp_toFamily_injective
+    (x : ThetaObject X (Spec (CommRingCat.of ℂ))) :
+    Injective fun s : 𝟙_ (Over (Spec (CommRingCat.of ℂ))) ⟶ x.groupScheme ↦
+      s.left ≫ x.toFamily.left :=
+  (Over.forget _).map_injective.comp
+    (x.isGroupBaseChange.pointEquiv (T := 𝟙_ (Over (Spec (CommRingCat.of ℂ))))).injective
+
+/-- If `z` pulls the polarisation form of `Y'` back to that of `Y`, then the frame change
+`k = b.frame⁻¹ * toFinGL z * a.frame` lies in `GU E D.Index`. -/
+private lemma inv_frame_mul_toFinGL_mul_frame_mem_GU {V V' : Type} [FinComplexSpace V]
+    [FinComplexSpace V'] (Y : PeriodMap D a.frame a.reflection V)
+    (Y' : PeriodMap D b.frame b.reflection V') {z : GL D.Index E} {k : GL D.Index (𝔸f E)}
+    (hk : k = b.frame⁻¹ * toFinGL z * a.frame)
+    (hz_form : ∀ y w : RealVectors E D.Index,
+      polarisationForm D Y.formMatrix y w =
+        polarisationForm D (z.valᴴ * Y'.formMatrix * z) y w) :
+    k ∈ GU E D.Index := by
+  -- Equal forms have equal matrices, so `k` is a similitude: `a.frame` is a frame for
+  -- `Y.formMatrix = zᴴ Y'.formMatrix z`, and `b.frame` one for `Y'.formMatrix`.
+  have hβ : Y.formMatrix = z.valᴴ * Y'.formMatrix * z := eq_of_polarisationForm_eq hz_form
+  refine ⟨(1 : ℚ), one_pos, ?_⟩
+  have h_bx_k : b.frame * k = toFinGL z * a.frame := by simp [hk, mul_assoc]
+  rw [Rat.cast_one, ← Y'.isFrameFor.mul_iff, one_smul, h_bx_k, ← IsFrameFor.conj_iff, ← hβ]
+  exact Y.isFrameFor
+
+/-- If `k` intertwines the full torsion structures of two torus models `m` and `m'` of `x`, then
+`k` and its inverse send integral vectors to integral vectors, so `k ∈ intGL D.Index (Ô E)`. -/
+private lemma ThetaObject.TorusModel.mem_intGL_of_torsionPoint_eq
+    {x : ThetaObject X (Spec (CommRingCat.of ℂ))} {V V' : Type} [FinComplexSpace V]
+    [FinComplexSpace V'] {Y : PeriodMap D a.frame a.reflection V}
+    {Y' : PeriodMap D b.frame b.reflection V'} (m : TorusModel x Y) (m' : TorusModel x Y')
+    {k : GL D.Index (𝔸f E)}
+    (hz_tor : ∀ y : D.Index → 𝔸f E,
+      m.fullStructure.torsionPoint (torsionClass y) =
+        m'.fullStructure.torsionPoint (torsionClass (k.val *ᵥ y))) :
+    k ∈ intGL D.Index (Ô E) :=
+  mem_intGL.mpr
+    ⟨mem_Ô_of_torsionClass_mulVec_eq_zero fun y hy ↦
+      m'.fullStructure.injective (by simp [← hz_tor, hy]),
+    mem_Ô_of_torsionClass_mulVec_eq_zero fun y hy ↦
+      m.fullStructure.injective (by simp [hz_tor, hy])⟩
+
+/-- Let `X` be a PEL theta family over `Z` (with structure morphism `τ` over `Spec (𝓞 E)`) for PEL
+data `D` over a CM field `E`, let `a` and `b` be moduli points with `ν` marked vectors, let `𝔪` be a
+nonzero integer of `E`, and let `m : TorusModel x Y` and `m' : TorusModel x Y'` be torus models of
+the same complex object `x` of `X` for period maps `Y` (at `a.frame`, `a.reflection`, on `V`) and
+`Y'` (at `b.frame`, `b.reflection`, on `V'`). Suppose the two models give the same points of
+`X.total` on every nonzero `𝔪`-torsion class of `AdelicTorsion E D.Index` and on every marked vector
+`a.markedPoint i` and `b.markedPoint i` (`i : Fin ν`). Then there exists `z : GL D.Index E` such
+that `b.frame⁻¹ * toFinGL z * a.frame` lies in both `levelGU D.Index D.level` and
+`levelGU D.Index 𝔪`, `ratConj z a.reflection = b.reflection`, and
+`m'.π (realVecAction z (a.markedPoint i)) = m'.π (b.markedPoint i)` for every `i : Fin ν`. -/
+private lemma ThetaObject.TorusModel.exists_mem_levelGU_of_comp_toFamily_eq
+    {x : ThetaObject X (Spec (CommRingCat.of ℂ))} {V V' : Type} [FinComplexSpace V]
+    [FinComplexSpace V'] {Y : PeriodMap D a.frame a.reflection V}
+    {Y' : PeriodMap D b.frame b.reflection V'} (m : TorusModel x Y) (m' : TorusModel x Y')
+    (h_tor : ∀ s : AdelicTorsion E D.Index, (𝔪 : 𝓞 E) • s = 0 → s ≠ 0 →
+      (m.fullStructure.torsionPoint s).left ≫ x.toFamily.left =
+        (m'.fullStructure.torsionPoint s).left ≫ x.toFamily.left)
+    (hP : ∀ i : Fin ν,
+      (m.π (a.markedPoint i)).left ≫ x.toFamily.left =
+        (m'.π (b.markedPoint i)).left ≫ x.toFamily.left) :
+    ∃ z : GL D.Index E,
+      (b.frame⁻¹ * toFinGL z * a.frame ∈ levelGU D.Index D.level ∧
+        b.frame⁻¹ * toFinGL z * a.frame ∈ levelGU D.Index 𝔪) ∧
+      ratConj z a.reflection = b.reflection ∧
+      ∀ i : Fin ν, m'.π (realVecAction z (a.markedPoint i)) = m'.π (b.markedPoint i) := by
+  -- The level of `z` is read off from the action of `b.frame⁻¹ * toFinGL z * a.frame` on torsion
+  -- classes. The identity of the object is induced by a rational matrix `z`.
+  obtain ⟨z, hz_π, hz_form, hz⟩ :=
+    m.exists_matrix_of_hom m' (𝟙 x.groupScheme) (hψ := ⟨by simp⟩) one_ne_zero (by simp)
+  set k : GL D.Index (𝔸f E) := b.frame⁻¹ * toFinGL z * a.frame
+  have hz_tor (y : D.Index → 𝔸f E) :
+      m.fullStructure.torsionPoint (torsionClass y) =
+        m'.fullStructure.torsionPoint (torsionClass (k.val *ᵥ y)) := by
+    simpa [k] using m.torsionPoint_comp m' hz_π y
+  have h_sim : k ∈ GU E D.Index :=
+    inv_frame_mul_toFinGL_mul_frame_mem_GU Y Y' rfl fun y w ↦ by simpa using hz_form y w
+  have h_int : k ∈ intGL D.Index (Ô E) := m.mem_intGL_of_torsionPoint_eq m' hz_tor
+  -- If the two models agree on the 𝔞-torsion, k fixes every class killed by 𝔞, so it is
+  -- congruent to 1 modulo 𝔞.
+  have h_level {𝔞 : 𝓞 E} (h𝔞 : 𝔞 ≠ 0)
+      (h_ev : ∀ s : AdelicTorsion E D.Index, 𝔞 • s = 0 →
+        m.fullStructure.torsionPoint s = m'.fullStructure.torsionPoint s) :
+      k ∈ levelGU D.Index 𝔞 :=
+    mem_levelGU_of_torsionClass_mulVec_eq h𝔞 h_sim h_int fun y hy ↦
+      m'.fullStructure.injective ((hz_tor y).symm.trans (h_ev _ hy))
+  refine ⟨z, ⟨h_level D.level_ne_zero fun s hs ↦ ?_, h_level (by simp) fun s hs ↦ ?_⟩, hz,
+    fun i ↦ ?_⟩
+  -- On the 𝔑-torsion both models extend the level points of x.
+  · exact (m.fullStructure.levelPoints_eq ⟨s, hs⟩).symm.trans
+      (m'.fullStructure.levelPoints_eq ⟨s, hs⟩)
+  -- They agree on the 𝔪-torsion: at 0 trivially, elsewhere by `h_tor`.
+  · by_cases hs_zero : s = 0
+    · simp [hs_zero]
+    · exact x.section_comp_toFamily_injective (h_tor s hs hs_zero)
+  -- `m.π (a.markedPoint i)` is `m'.π (z (a.markedPoint i))` by `hz_π`, and has the image of
+  -- `m'.π (b.markedPoint i)` by `hP`.
+  · rw [← hz_π, Category.comp_id]
+    exact x.section_comp_toFamily_injective (hP i)
+
 /-- Let s and u be complex points of the fibre power of `X.total` that are the points of a and of b
 with their 𝔪-torsion (`New.ThetaFamily.IsPointOf`). Then s = u exactly when some z in GL_n(E) is an
 isomorphism from a to b at level K(𝔑) ∩ K(𝔪), where 𝔑 is the level of D. -/
@@ -805,10 +994,8 @@ lemma ThetaFamily.IsPointOf.eq_iff
     s = u ↔ ∃ z : GL D.Index E, a.IsLevelIso (levelGU D.Index D.level ⊓ levelGU D.Index 𝔪) z b := by
   classical
   -- Both directions translate between maps of modelled objects and rational matrices: a matrix z
-  -- comes from the identity map (`exists_matrix_of_hom`), and conversely z gives a map that lies
-  -- over the family (`eq_and_comp_toFamily_eq_of_mem_levelGU`).
-  -- The level of z is read off from the action of `b.frame⁻¹ * toFinGL z * a.frame` on torsion
-  -- classes.
+  -- comes from the identity map (`exists_mem_levelGU_of_comp_toFamily_eq`), and conversely z gives
+  -- a map that lies over the family (`eq_and_comp_toFamily_eq_of_mem_levelGU`).
   obtain @⟨x, V, hV, Y, m, rfl⟩ := hs
   obtain @⟨x', V', hV', Y', m', rfl⟩ := hu
   have h_lat (w : RealVectors E D.Index) :
@@ -832,55 +1019,7 @@ lemma ThetaFamily.IsPointOf.eq_iff
     simpa [h_lat, ← π.eq_1, fibrePower_ext_iff, isLevelIso_iff, sub_eq_zero] using h_iff
   constructor
   · rintro ⟨rfl, h_tor, hP⟩
-    -- A section of the object is determined by its image in the family.
-    have p_inj : Injective fun s : 𝟙_ (Over (Spec (CommRingCat.of ℂ))) ⟶ x.groupScheme ↦
-        s.left ≫ x.toFamily.left :=
-      (Over.forget _).map_injective.comp
-        (x.isGroupBaseChange.pointEquiv (T := 𝟙_ (Over (Spec (CommRingCat.of ℂ))))).injective
-    -- The identity of the object is induced by a rational matrix z.
-    obtain ⟨z, hz_π, hz_form, hz⟩ :=
-      m.exists_matrix_of_hom m' (𝟙 x.groupScheme) (hψ := ⟨by simp⟩) one_ne_zero (by simp)
-    set k : GL D.Index (𝔸f E) := b.frame⁻¹ * toFinGL z * a.frame
-    have hz_tor (y : D.Index → 𝔸f E) :
-        m.fullStructure.torsionPoint (torsionClass y) =
-          m'.fullStructure.torsionPoint (torsionClass (k.val *ᵥ y)) := by
-      simpa [k] using m.torsionPoint_comp m' hz_π y
-    -- Equal forms have equal matrices, so k is a similitude: `a.frame` is a frame for
-    -- `Y.formMatrix = zᴴ Y'.formMatrix z`, and `b.frame` one for `Y'.formMatrix`.
-    have hβ : Y.formMatrix = z.valᴴ * Y'.formMatrix * z :=
-      eq_of_polarisationForm_eq fun y w ↦ by simpa using hz_form y w
-    have h_sim : k ∈ GU E D.Index := by
-      refine ⟨(1 : ℚ), one_pos, ?_⟩
-      have h_bx_k : b.frame * k = toFinGL z * a.frame := by simp [k, mul_assoc]
-      rw [Rat.cast_one, ← Y'.isFrameFor.mul_iff, one_smul, h_bx_k, ← IsFrameFor.conj_iff, ← hβ]
-      exact Y.isFrameFor
-    -- `k` and its inverse send integral vectors to integral vectors, so they are integral.
-    have h_int : k ∈ intGL D.Index (Ô E) := mem_intGL.mpr
-      ⟨mem_Ô_of_torsionClass_mulVec_eq_zero fun y hy ↦
-        m'.fullStructure.injective (by simp [← hz_tor, hy]),
-      mem_Ô_of_torsionClass_mulVec_eq_zero fun y hy ↦
-        m.fullStructure.injective (by simp [hz_tor, hy])⟩
-    -- If the two models agree on the 𝔞-torsion, k fixes every class killed by 𝔞, so it is
-    -- congruent to 1 modulo 𝔞.
-    have h_level {𝔞 : 𝓞 E} (h𝔞 : 𝔞 ≠ 0)
-        (h_ev : ∀ s : AdelicTorsion E D.Index, 𝔞 • s = 0 →
-          m.fullStructure.torsionPoint s = m'.fullStructure.torsionPoint s) :
-        k ∈ levelGU D.Index 𝔞 :=
-      mem_levelGU_of_torsionClass_mulVec_eq h𝔞 h_sim h_int fun y hy ↦
-        m'.fullStructure.injective ((hz_tor y).symm.trans (h_ev _ hy))
-    refine ⟨z, ⟨h_level D.level_ne_zero fun s hs ↦ ?_, h_level (by simp) fun s hs ↦ ?_⟩, hz,
-      fun i ↦ ?_⟩
-    -- On the 𝔑-torsion both models extend the level points of x.
-    · exact (m.fullStructure.levelPoints_eq ⟨s, hs⟩).symm.trans
-        (m'.fullStructure.levelPoints_eq ⟨s, hs⟩)
-    -- They agree on the 𝔪-torsion: at 0 trivially, elsewhere by `h_tor`.
-    · by_cases hs_zero : s = 0
-      · simp [hs_zero]
-      · exact p_inj (h_tor s hs hs_zero)
-    -- `m.π (a.markedPoint i)` is `m'.π (z (a.markedPoint i))` by `hz_π`, and has the image of
-    -- `m'.π (b.markedPoint i)` by `hP`.
-    · rw [← hz_π, Category.comp_id]
-      exact p_inj (hP i)
+    exact m.exists_mem_levelGU_of_comp_toFamily_eq m' h_tor hP
   · rintro ⟨z, ⟨h𝔑, h𝔪⟩, hz, hP⟩
     obtain ⟨hx, h_tors, h_marked⟩ := m.eq_and_comp_toFamily_eq_of_mem_levelGU m' h𝔑 h𝔪 hz hP
     exact ⟨hx, fun s hs _ ↦ h_tors s hs, h_marked⟩
@@ -999,8 +1138,10 @@ lemma isDenseFamily_datumPoint (ν : ℕ) :
   -- The base points from `U.dense`, indexed by pairs `(f, p)`, are dense. A point `y` above the
   -- base point of `(f, p)` is a tuple of points of its fibre, each the image of a vector `P i`.
   have h_empty : IsEmpty (NonzeroTorsion (E := E) 1 D.Index) := ⟨by simp⟩
-  refine U.dense.of_fibres _ (s := (smoothOfRelativeDimension_fibrePower_one ν).smooth) fun ⟨f, p⟩ y
-    hy ↦ ?_
+  let projection := (U.family.fibrePower (NonzeroTorsion (E := E) 1 D.Index ⊕ Fin ν)).hom
+  have : Smooth projection := (smoothOfRelativeDimension_fibrePower_one ν).smooth
+  refine U.dense.of_fibres projection projection.isOpenMap ?_
+  rintro ⟨f, p⟩ y _
   obtain ⟨P, hP⟩ : ∃ P : Fin ν → BallFibre E D.Index, ∀ i : Fin ν,
       (U.model (f, p)).uniformisation.expMap (P i) =
         (ThetaObject.isGroupBaseChange _).pointEquiv.symm (homMk (y ≫ U.family.proj (.inr i))) :=

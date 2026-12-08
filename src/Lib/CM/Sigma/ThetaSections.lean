@@ -1,7 +1,16 @@
 module
 
+import Mathlib.Analysis.Calculus.Deriv.Inverse
+import Mathlib.RingTheory.Etale.Weakly
+import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
+import Mathlib.RingTheory.PiTensorProduct
+import Mathlib.RingTheory.TotallySplit
+import TauCeti.Analysis.Analytic.ExtractZeros
+import TauCeti.Analysis.SpecialFunctions.Elliptic.AdditionTheorem
 public import Lib.CM.Sigma.Basic
-public import Lib.General.NumberTheory.SUnitsAndClassNumber
+public import Lib.Shimura.ComplexTheta.DimensionFormula
+import Lib.General.Groups.CongruenceSubgroups
+import Lib.General.NumberTheory.SUnitsAndClassNumber
 
 /-!
 # Theta functions of a CM elliptic curve: Weierstrass equation and spanning monomials
@@ -55,9 +64,11 @@ for the sigma function used here and for sources.
 
 @[expose] public section
 
+open Complex ComplexConjugate
+
 section CurveTheta
 
-open Complex PeriodPair ComplexConjugate Set
+open PeriodPair Set
 
 namespace New.CMLattice
 
@@ -79,9 +90,11 @@ lemma theta_mem : C.θ ∈ C.sections 1 := by
     IsAppellHumbert.thetaShift_mem sigma_mem_thetaSpace _
   exact ⟨by fun_prop [θ], fun l hl z ↦ by simp [θ, twistedTranslate, h_shift.2 l hl, field]⟩
 
+/-- `C.θ` is differentiable. -/
 @[fun_prop]
 lemma differentiable_theta : Differentiable ℂ C.θ := C.theta_mem.1
 
+/-- `C.θ 0 = 1`. -/
 @[simp]
 lemma theta_zero : C.θ 0 = 1 := by simp [θ, thetaShift_apply, t_notMem]
 
@@ -203,14 +216,16 @@ lemma theta_sq (hz : z ∉ C.Λ) : C.θ z ^ 2 = (℘[C.periodPair] z - ℘[C.per
 /-- The invariant g₃ equals 4℘(t)³ − g₂℘(t): this is the equation ℘′² = 4℘³ − g₂℘ − g₃ at the
 point t, where ℘′ vanishes. -/
 lemma g₃_eq : C.g₃ = 4 * ℘[C.periodPair] C.t ^ 3 - C.g₂ * ℘[C.periodPair] C.t := by
-  have h_zero : ℘'[C.periodPair] C.t = 0 := by grind [derivWeierstrassP_eq_zero_iff, CMLattice]
-  linear_combination C.derivWeierstrassP_sq C.t C.t_notMem - ℘'[C.periodPair] C.t * h_zero
+  linear_combination C.derivWeierstrassP_sq C.t C.t_notMem -
+    ℘'[C.periodPair] C.t * C.derivWeierstrassP_t_eq_zero
 
 /-- Let `C` be a CM lattice: a lattice `Λ` with a point `t` of order two modulo `Λ`, scaled so that
 `℘''(t) = 2`, together with a square root `a₁` of `12 ℘(t)`. Then the discriminant g₂³ − 27g₃² of
 `Λ` equals a₁⁴ − 64. -/
 lemma disc_eq : C.g₂ ^ 3 - 27 * C.g₃ ^ 2 = C.a₁ ^ 4 - 64 := by grind [g₃_eq, a₁_sq, g₂_eq]
 
+/-- Lattice periodicity of `C.translatedX`, used in `monomialSection_mem` to verify
+lattice invariance of monomial sections. -/
 lemma translatedX_add_of_mem (z : ℂ) {l : ℂ} (hl : l ∈ C.Λ) :
     C.translatedX (z + l) = C.translatedX z := by
   rw [translatedX, translatedX, add_right_comm, C.weierstrassP_add_coe (z + C.t) ⟨l, hl⟩]
@@ -227,10 +242,15 @@ lemma deriv_translatedX (z : ℂ) :
     deriv C.translatedX z = 2 * C.translatedY z + C.a₁ * C.translatedX z := by
   simp [translatedX.eq_unfold, translatedY, deriv_comp_add_const, fieldEq]
 
+section OffShiftLattice
+
+variable (hz : z + C.t ∉ C.Λ)
+include hz
+
 /-- Let t be the point of order two of C and a₁ the chosen square root of 12℘(t). For z with z + t ∉
 Λ, the derivative of y at z is 1 + 3x(z)² − a₁y(z). Here x(z) = ℘(z + t) − ℘(t) is `translatedX` and
 y(z) = ½(℘′(z + t) − a₁x(z)) is `translatedY`. -/
-lemma deriv_translatedY_eq (hz : z + C.t ∉ C.Λ) :
+lemma deriv_translatedY_eq :
     deriv C.translatedY z = 1 + 3 * C.translatedX z ^ 2 - C.a₁ * C.translatedY z := by
   -- Differentiate y(z) = ½(℘′(z + t) − a₁x(z)) by ℘″ = 6℘² − g₂/2.
   have h_deriv : deriv C.translatedY z = (6 * ℘[C.periodPair] (z + C.t) ^ 2 - C.g₂ / 2 -
@@ -244,7 +264,7 @@ lemma deriv_translatedY_eq (hz : z + C.t ∉ C.Λ) :
 (normalised so that ℘''(t) = 2), and let `a₁` be the chosen square root of 12℘(t). Then the function
 `x(z) = ℘(z + t) - ℘(t)` satisfies the differential equation `x'² = x (4 x² + a₁² x + 4)` away from
 its poles `t + Λ`. -/
-lemma deriv_translatedX_sq (hz : z + C.t ∉ C.Λ) :
+lemma deriv_translatedX_sq :
     deriv C.translatedX z ^ 2 =
       C.translatedX z * (4 * C.translatedX z ^ 2 + C.a₁ ^ 2 * C.translatedX z + 4) := by
   -- Expand ℘′² = 4℘³ − g₂℘ − g₃ at the root ℘(t), where 12℘(t) = a₁² and 12℘(t)² − g₂ = 4.
@@ -256,7 +276,7 @@ lemma deriv_translatedX_sq (hz : z + C.t ∉ C.Λ) :
 two of `C` (normalised so that ℘''(t) = 2) and let `a₁` be the chosen square root of 12℘(t). If
 z + t ∉ Λ, then x(z) = ℘(z + t) − ℘(t) (`translatedX`) and y(z) = ½(℘′(z + t) − a₁x(z))
 (`translatedY`) satisfy the Weierstrass equation y(z)² + a₁x(z)y(z) = x(z)³ + x(z). -/
-lemma weierstrass_equation (hz : z + C.t ∉ C.Λ) :
+lemma weierstrass_equation :
     C.translatedY z ^ 2 + C.a₁ * C.translatedX z * C.translatedY z =
       C.translatedX z ^ 3 + C.translatedX z := by
   -- Substitute x′ = 2y + a₁x into the differential equation for x.
@@ -267,7 +287,7 @@ lemma weierstrass_equation (hz : z + C.t ∉ C.Λ) :
 
 /-- Addition formula: if z + t ∉ Λ, then θ(z + w)θ(z − w) = θ(z)²(θ(w)² − x(z)σ(w)²) for all complex
 w, where x(z) = ℘(z + t) − ℘(t) is `translatedX` and σ is the sigma function of Λ. -/
-lemma theta_add_mul_theta_sub (hz : z + C.t ∉ C.Λ) (w : ℂ) :
+lemma theta_add_mul_theta_sub (w : ℂ) :
     C.θ (z + w) * C.θ (z - w) = C.θ z ^ 2 * (C.θ w ^ 2 - C.translatedX z * C.σ w ^ 2) := by
   -- For `w ∉ Λ`, by `theta_sq`, this is the addition formula for `σ` at `z + t` and `w`.
   revert w
@@ -280,10 +300,14 @@ lemma theta_add_mul_theta_sub (hz : z + C.t ∉ C.Λ) (w : ℂ) :
   rw [add_right_comm z, sub_add_eq_add_sub, translatedX]
   linear_combination sigma_add_mul_sigma_sub hz hw
 
+end OffShiftLattice
+
+/-- `C.translatedX` is analytic at `0`. -/
 @[fun_prop]
 lemma analyticAt_translatedX_zero : AnalyticAt ℂ C.translatedX 0 := by
   fun_prop (disch := simp [t_notMem]) [translatedX]
 
+/-- `C.translatedY` is analytic at `0`. -/
 @[fun_prop]
 lemma analyticAt_translatedY_zero : AnalyticAt ℂ C.translatedY 0 := by
   fun_prop (disch := simp [t_notMem]) [translatedY]
@@ -300,36 +324,18 @@ lemma deriv_translatedY_zero : deriv C.translatedY 0 = 1 := by
 with `K σ(z)² = x(z) θ(z)²` for all `z ∉ Λ − t`, where `x(z) = ℘(z + t) − ℘(t)`. -/
 lemma exists_mul_sigma_sq_eq_translatedX_mul_theta_sq :
     ∃ K : ℂ, ∀ z : ℂ, z + C.t ∉ C.Λ → K * C.σ z ^ 2 = C.translatedX z * C.θ z ^ 2 := by
-  -- The elliptic function xθ²/σ² has at most double poles on Λ, so it is a℘ + K; as x(0) = 0 it has
-  -- no pole at 0, so a = 0. Without denominators: up to the constant c², xθ² is the translate by t
-  -- of P = (℘ − ℘(t))σ², and the theta functions of this type are spanned by ℘σ² and σ².
-  let P : ℂ → ℂ := C.weierstrassPMulSq C.σ - ℘[C.periodPair] C.t • C.σ ^ 2
-  let c : ℂ := C.twistedTranslate 1 C.t C.σ 0
-  have hc_ne : c ≠ 0 := by simp [c, thetaShift_apply, t_notMem]
-  have hP : P ∈ (2 • C.hermitianForm).thetaSpace (sigmaSign C.periodPair ^ 2) :=
-    thetaSpace_two_eq_span_sigma.ge
-      (Submodule.mem_span_pair.2 ⟨1, -℘[C.periodPair] C.t, by module⟩)
-  have h_dual : C.t ∈ (2 • C.hermitianForm).dualLattice := ThetaTori.mem_dualLattice_nsmul.2
-    (isAppellHumbert_hermitianForm.le_dualLattice (by simpa only [two_smul] using C.two_t_mem))
-  have h_translate {z : ℂ} (hz : z + C.t ∉ C.Λ) :
-      C.twistedTranslate 2 C.t P z = c ^ 2 * (C.translatedX z * C.θ z ^ 2) := by
-    have h_sq : C.twistedTranslate 2 C.t (C.σ ^ 2) z = (c * C.θ z) ^ 2 := by
-      rw [θ, mul_div_cancel₀ _ hc_ne, twistedTranslate, twistedTranslate, one_smul, thetaShift_pow,
-        Pi.pow_apply]
-    have h_value : P (z + C.t) = C.translatedX z * (C.σ ^ 2) (z + C.t) := by
-      simp [P, weierstrassPMulSq_of_notMem hz, translatedX, sub_mul]
-    rw [twistedTranslate, thetaShift_apply_apply] at h_sq ⊢
-    linear_combination C.translatedX z * h_sq + cexp (-((2 • C.hermitianForm) C.t z +
-      (2 • C.hermitianForm) C.t C.t / 2)) * h_value
-  obtain ⟨a, b, hab⟩ := Submodule.mem_span_pair.1
-    (thetaSpace_two_eq_span_sigma.le (IsAppellHumbert.thetaShift_mem_of_mem_dualLattice h_dual hP))
-  have ha : a = 0 := by
-    simpa [h_translate (z := 0) (by simpa using C.t_notMem),
-      weierstrassPMulSq_of_mem (zero_mem C.Λ), translatedX] using congrFun hab 0
-  refine ⟨b / c ^ 2, fun z hz ↦ ?_⟩
-  have h_value : b * C.σ z ^ 2 = c ^ 2 * (C.translatedX z * C.θ z ^ 2) := by
-    simpa [ha, h_translate hz] using congrFun hab z
-  rw [div_mul_eq_mul_div, h_value, mul_div_cancel_left₀ _ (pow_ne_zero 2 hc_ne)]
+  -- Evenness of θ makes the left side of the addition formula symmetric in its two arguments.
+  -- Fix one argument at −t/2, where σ is nonzero and the formula is valid.
+  let u := -(C.t / 2)
+  have half_notMem : C.t / 2 ∉ C.Λ := fun h ↦ C.t_notMem (by simpa using add_mem h h)
+  have hu : u + C.t ∉ C.Λ := by rwa [show u + C.t = C.t / 2 by dsimp [u]; ring]
+  have hσ : C.σ u ≠ 0 := fun h ↦ half_notMem (by simpa [u] using (sigma_eq_zero_iff.mp h))
+  refine ⟨C.translatedX u * C.θ u ^ 2 / C.σ u ^ 2, fun z hz ↦ ?_⟩
+  have hzu := C.theta_add_mul_theta_sub hz u
+  have huz := C.theta_add_mul_theta_sub hu z
+  rw [add_comm u z, ← neg_sub z u, C.theta_neg] at huz
+  field_simp [hσ]
+  linear_combination huz - hzu
 
 /-- The complement of t + Λ, the set on which x and y are holomorphic, is open. -/
 lemma isOpen_setOf_add_t_notMem : IsOpen {w : ℂ | w + C.t ∉ C.Λ} :=
@@ -365,16 +371,10 @@ lemma sigma_sq_eq_translatedX_mul_theta_sq {z : ℂ} (hz : z + C.t ∉ C.Λ) :
     simpa (disch := fun_prop) [show C.translatedX 0 = 0 by simp [translatedX]] using h_second
   linear_combination hK z hz - C.σ z ^ 2 / 2 * h_two
 
-/-- Let ℘ be the Weierstrass function of the lattice `Λ` of `C`, and let `t` be its point of order
-two modulo `Λ`, normalised so that ℘''(t) = 2. For `x(z) = ℘(z + t) - ℘(t)`, the identity
-`x(z) x(z + t) = 1` holds away from the zeros `Λ` and the poles `t + Λ` of `x`. -/
-lemma translatedX_mul_translatedX_add_t {z : ℂ} (hz : z ∉ C.Λ) (hzt : z + C.t ∉ C.Λ) :
-    C.translatedX z * C.translatedX (z + C.t) = 1 := by
-  -- Multiply θ² = x(z + t)σ² and σ² = x(z)θ².
-  have hθ : C.θ z ^ 2 = C.translatedX (z + C.t) * C.σ z ^ 2 := by
-    rw [C.theta_sq hz, translatedX, add_assoc, C.weierstrassP_add_coe z ⟨C.t + C.t, C.two_t_mem⟩]
-  refine mul_right_cancel₀ (pow_ne_zero 2 (mt C.theta_eq_zero_iff.1 hzt)) ?_
-  linear_combination -hθ - C.translatedX (z + C.t) * C.sigma_sq_eq_translatedX_mul_theta_sq hzt
+/-- The square of θ in terms of the translate of the curve coordinate x by t. -/
+lemma theta_sq_eq_translatedX_add_t_mul_sigma_sq {z : ℂ} (hz : z ∉ C.Λ) :
+    C.θ z ^ 2 = C.translatedX (z + C.t) * C.σ z ^ 2 := by
+  rw [C.theta_sq hz, translatedX, add_assoc, C.weierstrassP_add_coe z ⟨C.t + C.t, C.two_t_mem⟩]
 
 /-- Let t be the point of order two of C, a₁ the chosen square root of 12℘(t), σ the sigma function
 of Λ, and θ its normalised translate by t. For z with z + t ∉ Λ, the entire function
@@ -585,7 +585,7 @@ t + Λ.
 
 namespace New.CMLattice
 
-open Submodule Complex ComplexConjugate Function IsAppellHumbert
+open Submodule Function IsAppellHumbert
 
 variable {d : ℕ} (C : CMLattice d)
 
@@ -631,6 +631,7 @@ entire function equal to yθ³ off t + Λ. The factors θ, σ², G are sections 
 noncomputable def monomialSection (x : ℕ × ℕ × ℕ) : ℂ → ℂ :=
   C.θ ^ x.1 * ((C.σ ^ 2) ^ x.2.1 * C.translatedYThetaCube ^ x.2.2)
 
+/-- `C.monomialSection e` is differentiable. -/
 @[fun_prop]
 lemma differentiable_monomialSection (e : ℕ × ℕ × ℕ) : Differentiable ℂ (C.monomialSection e) := by
   fun_prop [monomialSection, translatedYThetaCube]
@@ -675,6 +676,18 @@ lemma sections_zero_le_const : C.sections 0 ≤ 1 := by
   intro f hf
   exact ⟨f 0, funext fun t ↦ by simpa using (apply_smul_of_nonpos hf 1 (by simp) t).symm⟩
 
+/-- A section `f` of degree one is its value at the origin times `C.θ`, the theta function
+normalized to have value one there. -/
+lemma eq_smul_theta_of_mem_sections_one {f : ℂ → ℂ} (hf : f ∈ C.sections 1) :
+    f = f 0 • C.θ := by
+  have hθ_ne : C.θ ≠ 0 := Function.ne_iff.2 ⟨0, by simp⟩
+  have h_rank : Module.finrank ℂ (C.sections 1) = 1 := IsAppellHumbert.finrank_thetaSpace_nsmul
+  have h_span : C.sections 1 = ℂ ∙ C.θ :=
+    eq_span_singleton_of_mem_of_finrank_eq_one h_rank C.theta_mem hθ_ne
+  obtain ⟨c, hc⟩ : ∃ c : ℂ, c • C.θ = f := mem_span_singleton.1 (h_span.le hf)
+  have hc_eval : c = f 0 := by simpa using congrFun hc 0
+  simpa only [← hc_eval] using hc.symm
+
 /-- For a ≠ 0, the zeros of z ↦ (T_uθ)(az) are simple, where T_u = `C.twistedTranslate 1 u` is the
 twisted translation by u. -/
 lemma deriv_twistedTranslate_theta_comp_mul_ne_zero (u : ℂ) {a z : ℂ} (ha : a ≠ 0)
@@ -697,19 +710,12 @@ lemma differentiable_ite_deriv_div_deriv {f g : ℂ → ℂ} (hf : Differentiabl
     Differentiable ℂ fun z : ℂ ↦ if g z = 0 then deriv f z / deriv g z else f z / g z := by
   intro z
   by_cases hz : g z = 0
-  · -- Divide both functions by `· - z` before taking the quotient.
-    have h_dslope {F : ℂ → ℂ} (hF : Differentiable ℂ F) : DifferentiableAt ℂ (dslope F z) z :=
-      differentiableOn_univ.1 ((differentiableOn_dslope Filter.univ_mem).2 hF.differentiableOn) z
-    have h_ne : dslope g z z ≠ 0 := by simpa using h_simple z hz
-    refine ((h_dslope hf).div (h_dslope hg) h_ne).congr_of_eventuallyEq ?_
-    filter_upwards [(h_dslope hg).continuousAt.eventually_ne h_ne] with w hw
-    obtain rfl | hwz := eq_or_ne w z
-    · simp [hz]
-    · have h_slope {F : ℂ → ℂ} (hF : F z = 0) : dslope F z w = F w / (w - z) := by
-        rw [dslope_of_ne _ hwz, slope_def_field, hF, sub_zero]
-      have hgw : g w ≠ 0 := fun h ↦ hw (by rw [h_slope hz, h, zero_div])
-      rw [ite_eq_right hgw, Pi.div_apply, h_slope hz, h_slope (h_zero z hz),
-        div_div_div_cancel_right₀ (sub_ne_zero.2 hwz)]
+  · -- Remove the simple zero at `z` via `differentiableAt_of_eventuallyEq_div`.
+    refine TauCeti.differentiableAt_of_eventuallyEq_div (c := deriv f z / deriv g z)
+      (hf.analyticAt z) (hg.analyticAt z) (h_zero z hz) hz ?_ (hg z).hasDerivAt (h_simple z hz)
+      (ite_eq_left hz)
+      (((hg z).hasDerivAt.eventually_ne (h_simple z hz)).mono fun _ hw ↦ ite_eq_right hw)
+    simpa [div_mul_cancel₀ _ (h_simple z hz)] using (hf z).hasDerivAt
   · refine ((hf z).div (hg z) hz).congr_of_eventuallyEq ?_
     filter_upwards [(hg z).continuousAt.eventually_ne hz] with w hw using ite_eq_right hw
 
@@ -795,9 +801,9 @@ lemma sections_le_span_monomialSection (m : ℕ) :
   | zero =>
     exact C.sections_zero_le_const.trans (one_le.2 (subset_span ⟨(0, 0, 0), by simp, by simp⟩))
   | one =>
-    rw [eq_span_singleton_of_mem_of_finrank_eq_one (S := C.sections 1) finrank_thetaSpace_nsmul
-      C.theta_mem (ne_iff.2 ⟨0, by simp⟩), span_singleton_le_iff_mem]
-    exact subset_span ⟨(1, 0, 0), by simp, by simp⟩
+    intro f hf
+    rw [C.eq_smul_theta_of_mem_sections_one hf]
+    exact smul_mem _ _ (subset_span ⟨(1, 0, 0), by simp, by simp⟩)
   | more m _ ih =>
     intro f hf
     -- The monomial `e₀` of degree `m + 2` without a factor `θ` does not vanish at `-t`.
@@ -821,6 +827,23 @@ lemma sections_le_span_monomialSection (m : ℕ) :
     exact add_mem (C.mul_theta_mem_span_monomialSection hq_span)
       (smul_mem _ c (subset_span ⟨e₀, ⟨by lia, e₀_deg⟩, rfl⟩))
 
+/-- If `l` and `δ * u` both lie in `C.Λ`, then the twisted translations of degree `1` by
+`conj δ * l` and by `u` commute on every function `f : ℂ → ℂ`, because the Riemann form
+`E(δ̄ l, u) = E(l, δ u)` is an integer. -/
+private lemma twistedTranslate_comm_of_mul_mem {δ u l : ℂ} (hl : l ∈ C.Λ) (hu : δ * u ∈ C.Λ)
+    (f : ℂ → ℂ) :
+    C.twistedTranslate 1 (conj δ * l) (C.twistedTranslate 1 u f) =
+      C.twistedTranslate 1 u (C.twistedTranslate 1 (conj δ * l) f) := by
+  obtain ⟨k, hk⟩ : ∃ k : ℤ, C.hermitianForm.riemannForm l (δ * u) = k :=
+    isAppellHumbert_hermitianForm.le_dualLattice hl (δ * u) hu
+  have h_int : (1 • C.hermitianForm).riemannForm (conj δ * l) u = k := by
+    simp [← hk, riemannForm_hermitianForm, mul_left_comm, mul_assoc, -hermitianForm_apply]
+  have h_phase : (1 • C.hermitianForm).riemannPhase (conj δ * l) u = 1 := by
+    rw [RealComplexForm.riemannPhase, h_int, coe_fourierChar_eq_exp, ofReal_intCast, mul_comm,
+      exp_int_mul_two_pi_mul_I]
+  rw [twistedTranslate, twistedTranslate, (C.isAppellHumbert_multiplier.nsmul 1).thetaShift_comm,
+    h_phase, one_smul]
+
 /-- Let d be a prime ≡ 7 mod 8, and let Λ be the lattice of `C`, of area A. Let δ be a complex
 number such that multiplication by δ̄ maps Λ into Λ with degree δδ̄ = N, and let u be a point with
 δu ∈ Λ. Then z ↦ (T_uθ)(δ̄z) is a section of degree N, that is, a theta function for Λ with
@@ -833,24 +856,13 @@ lemma twistedTranslate_comp_mem [PrimeSevenModEight d] {δ u : ℂ} {N : ℕ}
   -- with T_u because E(δ̄l, u) = E(l, δu) is an integer, E the Riemann form.
   refine C.mem_sections_iff_twistedTranslate.2 ⟨by fun_prop, fun l hl ↦ ?_⟩
   have hδl : conj δ * l ∈ C.Λ := h_isog.1 l hl
-  obtain ⟨k, hk⟩ : ∃ k : ℤ, C.hermitianForm.riemannForm l (δ * u) = k :=
-    isAppellHumbert_hermitianForm.le_dualLattice hl (δ * u) hu
-  have h_int : (1 • C.hermitianForm).riemannForm (conj δ * l) u = k := by
-    simp [← hk, riemannForm_hermitianForm, mul_left_comm, mul_assoc, -hermitianForm_apply]
-  have h_comm : C.twistedTranslate 1 (conj δ * l) (C.twistedTranslate 1 u C.θ) =
-      C.twistedTranslate 1 u (C.twistedTranslate 1 (conj δ * l) C.θ) := by
-    have h_phase : (1 • C.hermitianForm).riemannPhase (conj δ * l) u = 1 := by
-      rw [RealComplexForm.riemannPhase, h_int, coe_fourierChar_eq_exp, ofReal_intCast, mul_comm,
-        exp_int_mul_two_pi_mul_I]
-    rw [twistedTranslate, twistedTranslate, (C.isAppellHumbert_multiplier.nsmul 1).thetaShift_comm,
-      h_phase, one_smul]
   calc C.twistedTranslate N l (fun z : ℂ ↦ C.twistedTranslate 1 u C.θ (conj δ * z))
       = fun z : ℂ ↦
           C.twistedTranslate 1 (conj δ * l) (C.twistedTranslate 1 u C.θ) (conj δ * z) := by
         rw [← C.twistedTranslate_comp_isogeny h_isog, one_mul]
     _ = fun z : ℂ ↦ C.multiplier (conj δ * l) * C.twistedTranslate 1 u C.θ (conj δ * z) := by
-        simp only [h_comm, C.twistedTranslate_theta_of_mem hδl, map_smul, Pi.smul_apply,
-          smul_eq_mul]
+        simp only [C.twistedTranslate_comm_of_mul_mem hl hu C.θ,
+          C.twistedTranslate_theta_of_mem hδl, map_smul, Pi.smul_apply, smul_eq_mul]
     _ = C.multiplier l ^ N • fun z : ℂ ↦ C.twistedTranslate 1 u C.θ (conj δ * z) := by
         simp [funext_iff, C.multiplier_mul_of_isIsogeny h_isog hl]
 
@@ -877,6 +889,7 @@ namespace New.CMLattice
 
 variable {d : ℕ} (C : CMLattice d) {K : Type*} [Field K] (ι : ℂ →+* K)
 
+/-- `constantCoeff (taylorVia ι f) = ι (f 0)`. -/
 @[simp↓]
 lemma constantCoeff_taylorVia (f : ℂ → ℂ) : constantCoeff (taylorVia ι f) = ι (f 0) := by
   simp [taylorVia, ← coeff_zero_eq_constantCoeff_apply, taylorAtZero]
@@ -921,7 +934,8 @@ variable [CharZero K]
 lemma derivative_taylorVia_translatedX :
     d⁄dX (taylorVia ι C.translatedX) =
       2 * taylorVia ι C.translatedY + PowerSeries.C (ι C.a₁) * taylorVia ι C.translatedX := by
-  simp (disch := fun_prop) [funext C.deriv_translatedX, taylorVia, derivative_taylorVia, map_ofNat]
+  rw [derivative_taylorVia, funext C.deriv_translatedX]
+  simp (disch := fun_prop) [taylorVia, map_ofNat]
 
 /-- The Taylor series at `0` of `x = C.translatedX` and `y = C.translatedY`, moved to `K` along
 `ι`, satisfy `y' = 1 + 3 x² - a₁ y`. -/

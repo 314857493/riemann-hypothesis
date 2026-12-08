@@ -1,9 +1,19 @@
 module
 
-public import Lib.CM.ChowlaSelberg
-public import Lib.Shimura.Uniformisation.HolomorphicFamilies
-public import Lib.Weil.Construction.FourierInversion
+import Mathlib.Algebra.Ring.IsFormallyReal
+import TauCeti.NumberTheory.Cyclotomic.TightFrame.Basic
+import TauCeti.NumberTheory.Padics.Complex.Basic
+import TauCeti.RingTheory.MvPowerSeries.Rescale
 public import New.Derivatives.Field.WeilData
+public import Lib.CM.ConjugateCurve
+public import Lib.ClassField.Places.ValuationSubrings
+public import Lib.General.Algebra.IntegralPowerSeries
+public import Lib.Weil.Construction.ThetaDictionary
+import Lib.Adelic.Adeles.StrongApproximation
+public import Lib.CM.ChowlaSelberg -- shake: keep (needed public by an exposed definition)
+import Lib.CM.Integrality.TorsionValues
+import Lib.ClassField.HeckeCharacter.AlgebraicValues
+import Lib.Weil.Construction.FourierInversion
 
 /-!
 # Scale of theta Taylor series, tight frames, jet series along lines
@@ -98,10 +108,16 @@ lemma latticeModule_cmCurve :
     P.cmCurve.latticeModule = QuadField.scaledIdeal P.d (P.cmPeriod, 1) :=
   (QuadField.exists_cmLattice_latticeModule_eq_scaledIdeal (d := P.d) 1).choose_spec.choose_spec
 
+/-- The CM curve with period lattice `cmPeriod 𝓞_K` has area `‖cmPeriod‖ ^ 2 * √d / 2`. -/
+lemma cmCurve_area : P.cmCurve.area = ‖(P.cmPeriod : ℂ)‖ ^ 2 * √P.d / 2 := by
+  simp [QuadField.area_eq_of_eq_scaledIdeal latticeModule_cmCurve]
+
 /-- The number `u` chosen in the Chowla–Selberg formula `CMLattice.chowla_selberg` for
 `cmCurve`. See `norm_iota_chowlaSelbergUnit` and `area_mul_norm_chowlaSelbergUnit_sq`. -/
 def chowlaSelbergUnit : ℂ := P.cmCurve.chowla_selberg.choose
 
+/-- Shows `P.chowlaSelbergUnit` is a `p`-adic unit (`‖ιₚ ·‖ = 1`), used in
+`norm_iota_periodFactor` to compute the `p`-adic norm of the period factor. -/
 lemma norm_iota_chowlaSelbergUnit (p : ℕ) [Fact p.Prime] [PadicPlace p] :
     ‖ιₚ P.chowlaSelbergUnit‖ = 1 :=
   P.cmCurve.chowla_selberg.choose_spec.1 p
@@ -155,37 +171,6 @@ lemma IsTightFrame.mul_left {E I : Type} [Field E] [CMType E] [WeilData E] [Fint
 
 namespace Parameters
 
-/-- Let `φ : E →+* ℂ_[p]` be an embedding of the CM field `E = P.E s`, and let `adeleExtension φ` be
-its extension to the finite adeles. There is an element `y` of `𝔞₀⁻¹`, the inverse of the
-fractional ideal `𝔞₀` of the idele `α = P.α s`, such that the integral adele `α y` is a unit at the
-place of `φ`. -/
-lemma exists_norm_adeleExtension_alpha_mul_eq_one {P : Parameters} {s p : ℕ} [Fact p.Prime]
-    (φ : P.E s →+* ℂ_[p]) :
-    ∃ y : P.E s, (P.α s).val * y ∈ Ô (P.E s) ∧ ‖adeleExtension φ ((P.α s).val * y)‖ = 1 := by
-  -- `E` is dense in the finite adeles, so some `y` has `α y - 1 ∈ p Ô`.
-  let pInv : 𝔸f (P.E s) := ((p : P.E s)⁻¹ : P.E s)
-  have h_open : IsOpen {x : 𝔸f (P.E s) | pInv * ((P.α s).val * x - 1) ∈ Ô (P.E s)} :=
-    isOpen_Ô.preimage (by fun_prop)
-  obtain ⟨y, hy⟩ : ∃ y : P.E s, pInv * ((P.α s).val * y - 1) ∈ Ô (P.E s) :=
-    denseRange_algebraMap_finAdele.exists_mem_open h_open ⟨(P.α s)⁻¹.val, by simp⟩
-  have h_decomp : (P.α s).val * y = 1 + p * (pInv * ((P.α s).val * y - 1)) := by
-    rw [← mul_assoc, ← map_natCast (algebraMap (P.E s) (𝔸f (P.E s))), ← map_mul,
-      mul_inv_cancel₀ (NeZero.ne _), map_one, one_mul, add_sub_cancel]
-  have h_small : ‖adeleExtension φ (p * (pInv * ((P.α s).val * y - 1)))‖ < 1 :=
-    calc ‖adeleExtension φ (p * (pInv * ((P.α s).val * y - 1)))‖
-      _ = ‖(p : ℂ_[p])‖ * ‖adeleExtension φ (pInv * ((P.α s).val * y - 1))‖ := by
-        rw [map_mul, map_natCast, norm_mul]
-      _ ≤ ‖(p : ℂ_[p])‖ :=
-        mul_le_of_le_one_right (norm_nonneg _) (norm_adeleExtension_le_one φ hy)
-      _ < 1 := PadicComplex.norm_p_lt_one p
-  have h_int : (P.α s).val * y ∈ Ô (P.E s) := by
-    rw [h_decomp]
-    exact add_mem (one_mem _) (mul_mem (natCast_mem _ p) hy)
-  refine ⟨y, h_int, ?_⟩
-  -- In an ultrametric field, `‖1 + x‖ = 1` for `‖x‖ < 1`.
-  rw [h_decomp, map_add, map_one, IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm
-    (norm_one.trans_ne h_small.ne'), norm_one, max_eq_left h_small.le]
-
 variable {P : Parameters} {s p : ℕ} [Fact p.Prime] [ι : PadicPlace p]
 
 /-- The trace of `z` from `E` to `K`, as a complex number, is the sum of its images under the
@@ -219,6 +204,17 @@ lemma exists_coe_eq_trace_of_isIntegral {z : P.E s}
   exact Submodule.mem_one.1
     ((differentialIdeal_le_iff (K := P.K) (L := P.E s) h_bot).1 h_le ⟨z, h_mem, rfl⟩)
 
+/-- For finite adeles `x, y ∈ α Ô`, their hermitian product times the generator of the different
+lies in `Ô`. Indeed, writing `x = α u` and `y = α v` leaves the integral factor `u * star v`. -/
+lemma mul_star_mul_relDifferentGen_mem {x y : 𝔸f (P.E s)}
+    (hx : (P.α s)⁻¹.val * x ∈ Ô (P.E s)) (hy : (P.α s)⁻¹.val * y ∈ Ô (P.E s)) :
+    x * star y * (P.relDifferentGen s).val ∈ Ô (P.E s) := by
+  have h_gen : (P.α s).val * star (P.α s).val * (P.relDifferentGen s).val ∈ Ô (P.E s) :=
+    mem_Ô.2 fun w ↦ (v_alpha_mul_star_mul_relDifferentGen w).le
+  have h_star : star (P.α s).val * star (P.α s)⁻¹.val = 1 := by simp [← star_mul']
+  convert mul_mem h_gen (mul_mem hx (star_mem_Ô hy)) using 1
+  grind [star_mul', Units.mul_inv]
+
 /-- Let `x`, `y` in the CM field `E = P.E s` lie in `𝔞₀ = E ∩ α Ô`: the finite adeles
 `finiteImage id x = α⁻¹ x` and `finiteImage id y = α⁻¹ y`, with `α = P.α s`, lie in the ring `Ô E`
 of integral adeles. Then the hermitian product `∑ τ, Φ τ x * conj (Φ τ y)` lies in `quadInt d`, the
@@ -226,23 +222,10 @@ ring of integers of `K` inside `ℂ`. -/
 lemma sum_mul_conj_mem_quadInt {x y : P.E s} (hx : finiteImage id x ∈ Ô (P.E s))
     (hy : finiteImage id y ∈ Ô (P.E s)) :
     ∑ τ : InfinitePlace (P.E s), Φ τ x * conj (Φ τ y) ∈ quadInt P.d := by
-  -- The number `x ȳ P'(ζ)` is integral: it is `α ᾱ P'(ζ)`, a unit at every finite place, times
-  -- `α⁻¹ x` and the conjugate of `α⁻¹ y`.
-  have h_gen : (P.α s).val * star (P.α s).val * (P.relDifferentGen s).val ∈ Ô (P.E s) :=
-    mem_Ô.2 fun w ↦ (v_alpha_mul_star_mul_relDifferentGen w).le
-  have h_factor : algebraMap (P.E s) (𝔸f (P.E s)) (x * star y * (P.relDifferentGen s).val) =
-      (P.α s).val * star (P.α s).val * (P.relDifferentGen s).val *
-        (finiteImage id x * star (finiteImage id y)) := by
-    have h_one : (P.α s).val * (P.α s)⁻¹.val * (star (P.α s).val * star (P.α s)⁻¹.val) = 1 := by
-      simp [← star_mul']
-    have h_conj : star (algebraMap (P.E s) (𝔸f (P.E s)) y) =
-        algebraMap (P.E s) (𝔸f (P.E s)) (star y) := by simp
-    simp only [finiteImage_id_eq_inv_alpha_mul, map_mul, star_mul', h_conj]
-    linear_combination -(algebraMap (P.E s) (𝔸f (P.E s)) x *
-      algebraMap (P.E s) (𝔸f (P.E s)) (star y) * (P.relDifferentGen s).val) * h_one
   have h_int : IsIntegral ℤ (x * star y * (P.relDifferentGen s).val) := by
-    rw [← algebraMap_mem_Ô, h_factor]
-    exact mul_mem h_gen (mul_mem hx (star_mem_Ô hy))
+    rw [← algebraMap_mem_Ô]
+    simpa using mul_star_mul_relDifferentGen_mem (P := P) (s := s) (x := algebraMap _ _ x)
+      (y := algebraMap _ _ y) hx hy
   obtain ⟨c, hc⟩ := exists_coe_eq_trace_of_isIntegral h_int
   exact ⟨c, show ((c : P.K) : ℂ) = _ by simp [hc, coe_trace_eq_sum]⟩
 
@@ -292,39 +275,6 @@ lemma norm_iota_vacuumRoot (τ : P.Φ s) :
   rw [h_chi, ← inv_pow] at h_pow
   exact (pow_left_inj₀ (norm_nonneg _) (by positivity) Fintype.card_ne_zero).1 h_pow
 
-/-- At a `p`-adic place `ιₚ` of `ℂ` with valuation ring `embValRing`, the number `vacuumRoot`
-generates the module spanned by `τ(𝔞̄₀)⁻¹`, the set of the `τ ȳ` with `y` in `𝔞₀⁻¹`. -/
-lemma span_vacuumRoot_eq (τ : P.Φ s) :
-    Submodule.span embValRing {P.vacuumRoot s} =
-      Submodule.span embValRing
-        {conj (Φ τ y) | (y : P.E s) (_ : (P.α s).val * y ∈ Ô (P.E s))} := by
-  -- With `φ` the embedding `y ↦ ιₚ (τ ȳ)`, extended to the finite adeles, we have
-  -- `‖φ y‖ = ‖φ (α y)‖ ‖ιₚ vacuumRoot‖`. So each `τ ȳ` is an integral multiple of `vacuumRoot`,
-  -- and a unit multiple if `‖φ (α y)‖ = 1`.
-  let φ : P.E s →+* ℂ_[p] := weightEmbedding ιₚ τ
-  have h_alpha_ne : adeleExtension φ (P.α s).val ≠ 0 := ((P.α s).isUnit.map _).ne_zero
-  have h_root : P.vacuumRoot s ≠ 0 := fun h_zero ↦
-    h_alpha_ne (norm_eq_zero.1 (by simpa [h_zero, φ, eq_comm] using norm_iota_vacuumRoot τ))
-  have h_ratio (y : P.E s) : ‖ιₚ (conj (Φ τ y) / P.vacuumRoot s)‖ =
-      ‖adeleExtension φ ((P.α s).val * y)‖ := by
-    rw [map_div₀, norm_div, norm_iota_vacuumRoot τ, div_inv_eq_mul, mul_comm, map_mul, norm_mul,
-      adeleExtension_algebraMap]
-    congr 2
-    simp [φ, starRingEnd_apply y]
-  refine le_antisymm ?_ (Submodule.span_le.2 ?_)
-  · obtain ⟨y, h_int, h_one⟩ := exists_norm_adeleExtension_alpha_mul_eq_one φ
-    have h_unit : ‖ιₚ (conj (Φ τ y) / P.vacuumRoot s)‖ = 1 := (h_ratio y).trans h_one
-    have h_inv_norm_le : ‖ιₚ (P.vacuumRoot s / conj (Φ τ y))‖ ≤ 1 := by
-      rw [← inv_div, map_inv₀, norm_inv, h_unit, inv_one]
-    have h_ne : conj (Φ τ y) ≠ 0 := fun h_zero ↦ by simp [h_zero] at h_unit
-    rw [Submodule.span_singleton_le_iff_mem, ← div_mul_cancel₀ (P.vacuumRoot s) h_ne]
-    exact Submodule.smul_mem _ (⟨_, h_inv_norm_le⟩ : embValRing)
-      (Submodule.subset_span ⟨y, h_int, rfl⟩)
-  · rintro - ⟨y, hy, rfl⟩
-    have h_mem : conj (Φ τ y) / P.vacuumRoot s ∈ embValRing :=
-      (h_ratio y).trans_le (norm_adeleExtension_le_one φ hy)
-    exact Submodule.mem_span_singleton.2 ⟨⟨_, h_mem⟩, div_mul_cancel₀ (conj (Φ τ y)) h_root⟩
-
 /-- At a `p`-adic place `ιₚ` of `ℂ`, the absolute value of `periodFactor` equals that of
 `vacuumRoot`. It is the inverse of the absolute value of the idele `P.α s` of the Weil data at the
 place of `weightEmbedding ιₚ τ : y ↦ ιₚ (τ ȳ)`. -/
@@ -346,33 +296,18 @@ variable (P s) in
 /-- If the prime `p` does not divide `q₁ = P.q₁ s`, the order of the roots of unity that generate
 `E = P.E s` over `K`, then `periodFactor` is a unit at the `p`-adic place `ιₚ` of `ℂ`. -/
 lemma norm_iota_periodFactor_eq_one (hp : ¬p ∣ P.q₁ s) : ‖ιₚ (P.periodFactor s)‖ = 1 := by
-  -- With `τ = Φ 1`, the number `vacuumRoot` generates the module spanned by the `τ ȳ` with `y` in
-  -- `𝔞₀⁻¹`. As `q₁ 𝔞₀ ⊆ 𝓞 E ⊆ 𝔞₀`, the `τ ȳ` are integral, and one of them is the unit `q₁`.
-  have h_span : Submodule.span embValRing {P.vacuumRoot s} = Submodule.span embValRing
-      {conj (Φ (1 : P.Φ s) y) | (y : P.E s) (_ : (P.α s).val * y ∈ Ô (P.E s))} :=
-    span_vacuumRoot_eq (p := p) 1
-  have h_le : ‖ιₚ (P.vacuumRoot s)‖ ≤ 1 := by
-    have h_int : Submodule.span embValRing {P.vacuumRoot s} ≤ (1 : Submodule embValRing ℂ) := by
-      rw [h_span, Submodule.span_le]
-      rintro - ⟨y, hy, rfl⟩
-      have h_norm : ‖ιₚ (conj (Φ (1 : P.Φ s) y))‖ ≤ 1 := by
-        simpa [starRingEnd_apply y] using
-          norm_adeleExtension_le_one (weightEmbedding ιₚ 1) (mul_mem inv_alpha_mem hy)
-      exact Submodule.mem_one.2 ⟨⟨_, h_norm⟩, rfl⟩
-    obtain ⟨c, hc⟩ := Submodule.mem_one.1 (h_int (Submodule.mem_span_singleton_self _))
-    rw [← hc]
-    exact c.prop
-  obtain ⟨c, hc⟩ : ∃ c : embValRing, c • P.vacuumRoot s = P.q₁ s := by
-    rw [← Submodule.mem_span_singleton, h_span]
-    exact Submodule.subset_span ⟨P.q₁ s, by simpa [mul_comm] using q₁_mul_alpha_mem, by simp⟩
-  have h_norm_q₁ : ‖(P.q₁ s : ℂ_[p])‖ = 1 :=
+  let φ := weightEmbedding ιₚ (1 : P.Φ s)
+  have hq : ‖(P.q₁ s : ℂ_[p])‖ = 1 :=
     ((Nat.Prime.coprime_iff_not_dvd Fact.out).2 hp).norm_natCast_eq_one ℂ_[p]
-  have h_ge : 1 ≤ ‖ιₚ (P.vacuumRoot s)‖ :=
-    calc 1 = ‖ιₚ c‖ * ‖ιₚ (P.vacuumRoot s)‖ := by
-          rw [← norm_mul, ← map_mul, ← smul_eq_mul, ← Subring.smul_def, hc, map_natCast, h_norm_q₁]
-      _ ≤ ‖ιₚ (P.vacuumRoot s)‖ := mul_le_of_le_one_left (norm_nonneg _) c.prop
-  rw [periodFactor, map_div₀, norm_div, norm_iota_chowlaSelbergUnit, div_one]
-  exact h_le.antisymm h_ge
+  -- Both α⁻¹ and q₁ α are integral, and q₁ is a unit at this place.
+  have h_le : ‖adeleExtension φ (P.α s).val‖ ≤ 1 := by
+    simpa only [map_mul, map_natCast, norm_mul, hq, one_mul] using
+      norm_adeleExtension_le_one φ (q₁_mul_alpha_mem (P := P) (s := s))
+  have h_inv : ‖adeleExtension φ (P.α s).val‖⁻¹ ≤ 1 := by
+    simpa only [map_units_inv, norm_inv] using
+      norm_adeleExtension_le_one φ (inv_alpha_mem (P := P) (s := s))
+  rw [norm_iota_periodFactor (1 : P.Φ s)]
+  exact h_inv.antisymm ((one_le_inv₀ (norm_pos_iff.mpr ((P.α s).isUnit.map _).ne_zero)).2 h_le)
 
 /-- The integers of `P.E s` have integral finite image: for `a` in the ring of integers `𝓞 (P.E s)`,
 the finite adele `α⁻¹ a` (`finiteImage id a`) lies in `Ô (P.E s)`. -/
@@ -395,17 +330,12 @@ frame of length `q₁` with all multiplicities `1`. -/
 lemma isTightFrame_pow {z : P.E s} (hz : IsPrimitiveRoot z (P.q₁ s)) :
     IsTightFrame (fun i : Fin (P.q₁ s) ↦ z ^ i.val) 1 (P.q₁ s) := by
   refine ⟨fun i ↦ finiteImage_coe_mem (hz.toInteger ^ i.val), fun σ τ ↦ ?_⟩
-  have h_prim (v : P.Φ s) : IsPrimitiveRoot (Φ v z) (P.q₁ s) := hz.map_of_injective (Φ v).injective
-  have h_ne : Φ τ z ≠ 0 := (h_prim τ).ne_zero (NeZero.ne _)
-  have h_conj : conj (Φ τ z) = (Φ τ z)⁻¹ :=
-    (Complex.inv_eq_conj ((h_prim τ).norm'_eq_one (NeZero.ne _))).symm
-  simp only [Pi.one_apply, Nat.cast_one, one_mul, map_pow, h_conj, ← mul_pow, ← sum_range]
-  split_ifs with h_eq
-  · simp [h_eq, h_ne]
-  · have h_ne_one : Φ σ z * (Φ τ z)⁻¹ ≠ 1 := fun h_one ↦
-      h_eq (eq_of_phi_eq_of_isPrimitiveRoot hz ((mul_inv_eq_one₀ h_ne).1 h_one))
-    rw [geom_sum_eq h_ne_one]
-    simp [mul_pow, (h_prim σ).pow_eq_one, (h_prim τ).pow_eq_one]
+  let lift (v : P.Φ s) : P.E s →ₐ[P.K] ℂ := ⟨Φ v, P.phi_algebraMap s v⟩
+  have h_lift (v : P.Φ s) (x : P.E s) : lift v x = Φ v x := rfl
+  have h_eq : lift τ = lift σ ↔ σ = τ :=
+    ⟨fun h ↦ eq_of_phi_eq_of_isPrimitiveRoot hz (congrArg (· z) h.symm), fun h ↦ h ▸ rfl⟩
+  simpa [h_lift, h_eq, mul_comm] using
+    (hz.powerBasis P.K).sum_conj_mul_apply_gen_pow hz.pow_eq_one (lift τ) (lift σ)
 
 variable (P s) in
 /-- The powers `ζ ^ i`, `0 ≤ i < q₁`, each taken `k` times, form a tight frame (`IsTightFrame`) with
@@ -431,6 +361,7 @@ under the finite Heisenberg operators.
 
 namespace New.Space
 
+open MvPolynomial (jetPairing jetPairing_monomial)
 open MvPowerSeries MeasureTheory Fock NormedSpace Finset
 
 variable {E n : Type} [Field E] [CMType E] [WeilData E] [Fintype n] [DecidableEq n]
@@ -486,6 +417,16 @@ lemma iteratedDeriv_integral_exp_mul_realVac (f : 𝒮 V) (L : (InfinitePlace E 
 
 variable {f : 𝒮 V}
 
+/-- On a space with positive signs the polynomial jet is a Gaussian integral. -/
+lemma jet_jetSeries_eq_integral (f : 𝒮 V) (a : ℂ) (Q : MvPolynomial (InfinitePlace E × n) ℂ) :
+    jetPairing Q (V.jetSeries a f) = ∫ y : InfinitePlace E × n → ℂ,
+      MvPolynomial.eval (a • star y) Q * realVac y * f (realVec y)
+        ∂normalizedVolume (InfinitePlace E × n) := by
+  rw [jet_jetSeries_eq_theta, theta_integrated]
+  congr! 2 with y
+  rw [polyVector_apply, Q.as_sum]
+  simp [MvPolynomial.monomial_eq, ← MvPolynomial.C_mul', holomorphicCoord_eq, realSigns]
+
 /-- Let `V` be a hermitian space with all signs `1` and let `f` lie in `V.finitePart`, the span of
 the translates of the vacuum under the finite Heisenberg operators. Then the Taylor series at `0` of
 `t ↦ entireTheta f (a • t • v)` is obtained by substituting `v p * X` for the variable with index
@@ -519,27 +460,19 @@ lemma taylor_line_eq_subst_jetSeries (hf : f ∈ V.finitePart) (a : ℂ)
   let T : PowerSeries ℂ := (V.jetSeries a f).subst fun p ↦ linearSeries fun _ ↦ v p
   have h_jet : k.factorial * PowerSeries.coeff k T =
       ∫ w, L w ^ k * g w ∂normalizedVolume (InfinitePlace E × n) := calc
-    _ = jet ℂ (.X () ^ k) T := by
-      simp [MvPolynomial.X_pow_eq_monomial, jet_monomial, PowerSeries.coeff]
-    _ = jet ℂ ((∑ p, v p • .X p) ^ k) (V.jetSeries a f) :=
+    _ = jetPairing (.X () ^ k) T := by
+      simp [MvPolynomial.X_pow_eq_monomial, jetPairing_monomial, PowerSeries.coeff]
+    _ = jetPairing ((∑ p, v p • .X p) ^ k) (V.jetSeries a f) :=
       (jet_subst_linearSeries (.replicateCol Unit v) _ _).trans <|
-        congrArg (fun Q ↦ jet ℂ Q (V.jetSeries a f)) (by
+        congrArg (fun Q ↦ jetPairing Q (V.jetSeries a f)) (by
           simp only [linSubst, map_pow, MvPolynomial.aeval_X, Matrix.replicateCol_apply])
     _ = ∫ w, L w ^ k * g w ∂normalizedVolume (InfinitePlace E × n) := by
-      -- The jet along a polynomial `Q` is `∫ Q (a • conj w) * g w`.
-      rw [jet_jetSeries_eq_theta, theta_integrated]
+      rw [jet_jetSeries_eq_integral]
       congr 1; ext w
-      rw [polyVector_apply, mul_assoc]
-      congr 1
-      rw [hL, map_pow, map_pow]
-      congr 1
-      rw [map_sum, map_sum, mul_sum]
+      rw [mul_assoc, hL, map_pow, map_sum, mul_sum]
+      congr 2
       refine sum_congr rfl fun p _ ↦ ?_
-      simp only [MvPolynomial.smul_eq_C_mul, map_mul, MvPolynomial.aeval_C,
-        MvPolynomial.algebraMap_eq, MvPolynomial.aeval_X, MvPolynomial.eval_C,
-        MvPolynomial.eval_X, holomorphicCoord_eq, realSigns, Pi.one_apply, ↓reduceIte,
-        Pi.star_apply]
-      ring
+      simp [MvPolynomial.smul_eq_C_mul, mul_left_comm]
   rw [taylorAtZero, PowerSeries.coeff_mk, funext h_line, iteratedDeriv_integral_exp_mul_realVac,
     ← h_jet, mul_div_cancel_left₀ _ (Nat.cast_ne_zero.2 k.factorial_ne_zero)]
 
@@ -552,7 +485,7 @@ lemma eq_zero_of_jetSeries_eq_zero (hf : f ∈ V.finitePart) {a : ℂ} (ha : a �
   refine eq_zero_of_apply_realVec_eq_zero fun y ↦ ?_
   have h_taylor : taylorAtZero (fun t : ℂ ↦ entireTheta f (a • t • y)) = taylorAtZero 0 := by
     rw [taylor_line_eq_subst_jetSeries hf a y, h_jet,
-      ← coe_substAlgHom (hasSubst_of_constantCoeff_zero (by simp [linearSeries])), map_zero]
+      ← coe_substAlgHom (hasSubst_of_constantCoeff_zero (by simp)), map_zero]
     exact PowerSeries.ext fun k ↦ by simp [taylorAtZero]
   have h_line : (fun t : ℂ ↦ entireTheta f (a • t • y)) = 0 :=
     eq_of_taylorAtZero_eq (by fun_prop (disch := simp [hf])) differentiable_zero h_taylor
@@ -569,7 +502,7 @@ lemma _root_.New.taylorAtZero_prod_comp_mul {I : Type*} {G : I → ℂ → ℂ}
       ∏ i ∈ t, (taylorAtZero (G i)).subst (c i • (PowerSeries.X : PowerSeries ℂ)) := by
   induction t using cons_induction with
   | empty => simp
-  | cons j t hj ih =>
+  | cons j t _ ih =>
     simp (disch := fun_prop) [ih, taylorAtZero_comp_mul, PowerSeries.rescale_eq_subst]
 
 /-- Two power series over `ℂ` in finitely many variables are equal if their restrictions
@@ -579,7 +512,6 @@ lemma _root_.New.mvPowerSeries_eq_of_forall_line {σ : Type*} [Fintype σ] {S T 
       rename (fun _ : σ ↦ ()) (rescale v T)) : S = T := by
   -- The homogeneous component of degree `|α|`, evaluated at `v`, is a coefficient of the
   -- restriction to the line; a polynomial over `ℂ` is determined by its values.
-  classical
   ext α
   let deg : (σ →₀ ℕ) → Unit →₀ ℕ := Finsupp.mapDomain fun _ ↦ ()
   -- The exponents of the same total degree as `α`.
@@ -595,6 +527,8 @@ lemma _root_.New.mvPowerSeries_eq_of_forall_line {σ : Type*} [Fintype σ] {S T 
     MvPolynomial.funext fun v ↦ by rw [h_eval, h_eval, h_line]
   rw [← coeff_truncFinset_of_mem S hα, ← coeff_truncFinset_of_mem T hα, h_trunc]
 
+/-- Evaluates `entireTheta f 0` as `V.θ f`, used in `norm_gal_thetaProduct_le` and
+`IsResolutionProduct.theta_translate`. -/
 lemma entireTheta_zero {ε : n → ℤˣ} {V : Space E n ε} (f : 𝒮 V) : entireTheta f 0 = V.θ f := by
   rw [entireTheta, map_zero, ← theta_apply, realVac, star_zero, zero_dotProduct, neg_zero,
     zero_div, Complex.exp_zero, div_one]
@@ -614,9 +548,6 @@ lemma jetSeries_eq_prod_of_entireTheta_smul (hf : f ∈ V.finitePart) {I : Type*
   refine mvPowerSeries_eq_of_forall_line fun v ↦ ?_
   let line : MvPowerSeries (InfinitePlace E × n) ℂ →+* PowerSeries ℂ :=
     (rename fun _ ↦ ()).toRingHom.comp (rescale v)
-  have hv : HasSubst (v • (X : InfinitePlace E × n → MvPowerSeries _ ℂ)) :=
-    hasSubst_of_constantCoeff_zero fun p ↦ by
-      rw [Pi.smul_apply', constantCoeff_smul, constantCoeff_X, smul_zero]
   have hX : HasSubst ((X : Unit → PowerSeries ℂ) ∘ fun _ : InfinitePlace E × n ↦ ()) :=
     hasSubst_of_constantCoeff_zero fun _ ↦ constantCoeff_X _
   have hXv : HasSubst fun p : InfinitePlace E × n ↦ v p • (PowerSeries.X : PowerSeries ℂ) :=
@@ -624,11 +555,8 @@ lemma jetSeries_eq_prod_of_entireTheta_smul (hf : f ∈ V.finitePart) {I : Type*
       rw [constantCoeff_smul, PowerSeries.X, constantCoeff_X, smul_zero]
   have h_line (U : MvPowerSeries (InfinitePlace E × n) ℂ) :
       line U = U.subst fun p ↦ v p • (PowerSeries.X : PowerSeries ℂ) := by
-    rw [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, rename_eq_subst,
-      rescale_eq_subst, subst_comp_subst_apply hv hX]
-    congr 1; ext p
-    rw [Pi.smul_apply', subst_smul hX, subst_X hX]
-    rfl
+    rw [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, rename_eq_subst]
+    exact subst_rescale v U hX
   -- Restricting to the line turns the linear form `μ i` into `(μ i ⬝ᵥ v) • X`.
   have h_factor (i : I) : line ((taylorAtZero (G i)).subst (linearSeries (μ i))) =
       (taylorAtZero (G i)).subst ((μ i ⬝ᵥ v) • (PowerSeries.X : PowerSeries ℂ)) := by
@@ -745,12 +673,12 @@ structure IsResolutionProduct [Fintype I] (V : Space (P.E s) n ε) (C : CMLattic
       ∏ i : I × n, C.twistedTranslate (m i.1) (resolutionShift b w γ i) (f i)
         (resolutionLinearForm (b / P.areaScale) w i z)
 
-variable [Fintype I]
+variable [Fintype I] {C : CMLattice P.d} {b : ℂ} {w : I → P.E s} {m : I → ℕ} {f : I × n → ℂ → ℂ}
 
 /-- The theta value of the translate of a resolution product `F` by the finite image of a rational
 vector `γ` is the product of the values at `0` of the translated factors. -/
-lemma IsResolutionProduct.theta_translate {C : CMLattice P.d} {b : ℂ} {w : I → P.E s} {m : I → ℕ}
-    {f : I × n → ℂ → ℂ} {F : 𝒮 V} (hF : IsResolutionProduct V C b w m f F) (γ : n → P.E s) :
+lemma IsResolutionProduct.theta_translate {F : 𝒮 V} (hF : IsResolutionProduct V C b w m f F)
+    (γ : n → P.E s) :
     V.θ (V.ϱ (finVec (finiteImage γ)) F) =
       ∏ i : I × n, C.twistedTranslate (m i.1) (resolutionShift b w γ i) (f i) 0 := by
   simpa only [entireTheta_zero, map_zero] using hF.entireTheta_translate γ 0
@@ -764,8 +692,7 @@ conj (Φ τ (w j)) * z (τ, k)`. Here `C.twistedTranslate n l g` is `z ↦ exp (
 l + |l|² / 2) / C.area) * g (z + l)`. Then `V.jetSeries c F'`, the Taylor series at `0` of
 `z ↦ entireTheta F' (c • z)`, is the product of the Taylor series of these translated functions,
 each evaluated at the linear form `b / P.areaScale * c * ∑ τ, conj (Φ τ (w j)) * X (τ, k)`. -/
-lemma IsResolutionProduct.jetSeries_translate {C : CMLattice P.d} {b : ℂ} {w : I → P.E s}
-    {m : I → ℕ} {f : I × n → ℂ → ℂ} {F : 𝒮 V} [hV : V.IsStd]
+lemma IsResolutionProduct.jetSeries_translate {F : 𝒮 V} [hV : V.IsStd]
     (hF : IsResolutionProduct V C b w m f F) (γ : n → P.E s) (c : ℂ) :
     V.jetSeries c (V.ϱ (finVec (finiteImage γ)) F) =
       ∏ i : I × n, (taylorAtZero (C.twistedTranslate (m i.1) (resolutionShift b w γ i) (f i))).subst
@@ -796,10 +723,9 @@ and `σ` the sigma function of `C`, and `G = translatedYThetaCube` is the entire
 `C.translatedY * θ ^ 3` away from the poles of `C.translatedY`. Then the value of `F` at `finVec y`,
 the adelic vector with finite part `α y` and real part zero, is integral at the `p`-adic place
 `ιₚ : ℂ →+* ℂ_[p]`. -/
-lemma IsResolutionProduct.norm_iota_apply_le_one {C : CMLattice P.d} {b : ℂ} {w : I → P.E s}
-    {m : I → ℕ} {F : 𝒮 V} {x : I × n → ℕ × ℕ × ℕ} {δ : 𝓞 P.K} {N : ℕ}
-    (hF : IsResolutionProduct V C b w m (fun i : I × n ↦ C.monomialSection (x i)) F) (hN_ne : N ≠ 0)
-    (hN : δ * conj (δ : ℂ) = N) (hw : ∀ j : I, finiteImage w j ∈ Ô (P.E s))
+lemma IsResolutionProduct.norm_iota_apply_le_one {F : 𝒮 V} {x : I × n → ℕ × ℕ × ℕ} {δ : 𝓞 P.K}
+    {N : ℕ} (hF : IsResolutionProduct V C b w m (fun i : I × n ↦ C.monomialSection (x i)) F)
+    (hN_ne : N ≠ 0) (hN : δ * conj (δ : ℂ) = N) (hw : ∀ j : I, finiteImage w j ∈ Ô (P.E s))
     (hx : ∀ i : I × n, CMLattice.monomialDeg (x i) = m i.1) (hbδ_mem : b * conj (δ : ℂ) ∈ C.Λ)
     {p : ℕ} [Fact p.Prime] [PadicPlace p] (y : n → 𝔸f (P.E s)) : ‖ιₚ (F (finVec y))‖ ≤ 1 := by
   -- The value of `F` at `y` is the theta value of a translate, and `y` acts on `F` as the finite
@@ -828,7 +754,55 @@ lemma IsResolutionProduct.norm_iota_apply_le_one {C : CMLattice P.d} {b : ℂ} {
   rw [← hx]
   exact C.hasIntegralValues_monomialSection (x i) _ ⟨N * L, mul_ne_zero hN_ne hL, h_torsion⟩
 
-variable {C : CMLattice P.d} {b : ℂ} {w : I → P.E s} {m : I → ℕ} {f : I × n → ℂ → ℂ}
+/-- If the area of `C` is `|b|² M √d / 2`, with `d = P.d`, then `π / C.area` times
+`|b / P.areaScale|²` is `1 / M`. -/
+private lemma pi_div_area_mul_conj_eq_inv {M : ℕ} (hM : M ≠ 0)
+    (h_area : C.area = ‖b‖ ^ 2 * M * √P.d / 2) :
+    Real.pi / C.area * (b / P.areaScale * conj (b / P.areaScale)) = (M : ℂ)⁻¹ := by
+  have hb : b ≠ 0 := fun h_zero ↦ (area_pos C.periodPair).ne' (by simp [h_area, h_zero])
+  have h_as_sq : (P.areaScale : ℂ) * conj (P.areaScale : ℂ) = 2 * Real.pi / √(P.d : ℝ) := by
+    change (√(2 * Real.pi / √(P.d : ℝ)) : ℂ) * conj (√(2 * Real.pi / √(P.d : ℝ)) : ℂ) = _
+    rw [conj_ofReal, ← ofReal_mul, Real.mul_self_sqrt (by positivity), ofReal_div, ofReal_mul,
+      ofReal_ofNat]
+  rw [map_div₀, div_mul_div_comm, h_as_sq, h_area, mul_conj']
+  push_cast
+  have h_pi : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
+  have h_sqd : (√(P.d : ℝ) : ℂ) ≠ 0 :=
+    ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 (Nat.cast_pos.2 P.d_prime.pos))
+  have h_nb : (‖b‖ : ℂ) ≠ 0 := ofReal_ne_zero.2 (norm_ne_zero_iff.2 hb)
+  have h_M' : (M : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hM
+  field_simp
+
+omit [DecidableEq n] [Fintype I] in
+/-- For a single frame index `(j, k)` and lattice `C` of area `|b|² M √d / 2` (`M ≠ 0`), pulling
+back `m j • C.hermitianForm` along `resolutionLinearForm (b / P.areaScale) w (j, k)` expands as a
+double sum over infinite places weighted by `1 / M`. -/
+private lemma pullForm_resolutionLinearForm_apply {M : ℕ} (hM : M ≠ 0)
+    (h_area : C.area = ‖b‖ ^ 2 * M * √P.d / 2) (j : I) (k : n)
+    (u v : InfinitePlace (P.E s) × n → ℂ) :
+    pullForm (resolutionLinearForm (b / P.areaScale) w (j, k)) (m j • C.hermitianForm) u v =
+      ∑ σ, ∑ τ, conj (u (τ, k)) * v (σ, k) / M * (m j * (Φ τ (w j) * conj (Φ σ (w j)))) := by
+  have h_eval (z : InfinitePlace (P.E s) × n → ℂ) :
+      resolutionLinearForm (b / P.areaScale) w (j, k) z =
+        ∑ σ, b / P.areaScale * conj (Φ σ (w j)) * z (σ, k) := by
+    simp only [resolutionLinearForm, _root_.sum_apply, _root_.smul_apply,
+      ContinuousLinearMap.proj_apply, smul_eq_mul]
+  rw [pullForm_apply_apply, _root_.smul_apply, _root_.smul_apply, nsmul_eq_mul,
+    hermitianForm_apply, h_eval, h_eval, map_sum, sum_mul, mul_sum, mul_sum]
+  refine sum_congr rfl fun σ _ ↦ ?_
+  rw [mul_sum, mul_sum, mul_sum]
+  refine sum_congr rfl fun τ _ ↦ ?_
+  simp only [map_mul, starRingEnd_self_apply]
+  rw [div_eq_mul_inv _ (M : ℂ), ← pi_div_area_mul_conj_eq_inv hM h_area]
+  ring
+
+omit [DecidableEq n] in
+/-- The sum over `i` of the pull-backs (`pullForm`) of the forms `m i.1 • C.hermitianForm` along
+the linear forms `A i`. -/
+abbrev sumPullForm (C : CMLattice P.d) (m : I → ℕ)
+    (A : I × n → (InfinitePlace (P.E s) × n → ℂ) →L[ℂ] ℂ) :
+    RealComplexForm (InfinitePlace (P.E s) × n → ℂ) :=
+  ∑ i, pullForm (A i) (m i.1 • C.hermitianForm)
 
 omit [DecidableEq n] in
 /-- Let `w` be a tight frame of length `M` with multiplicities `m`: each `α⁻¹ * w j` is integral,
@@ -839,51 +813,17 @@ be `|b|² M √d / 2`, with `d = P.d`. The forms `m j • C.hermitianForm`, wher
 of the frame at scale `b / P.areaScale`, sum to the standard hermitian form. -/
 lemma sum_pullForm_resolutionLinearForm_apply {M : ℕ} (hw : IsTightFrame w m M)
     (h_area : C.area = ‖b‖ ^ 2 * M * √P.d / 2) (u v : InfinitePlace (P.E s) × n → ℂ) :
-    (∑ i : I × n, pullForm (resolutionLinearForm (b / P.areaScale) w i) (m i.1 • C.hermitianForm)) u
-      v =
-      star u ⬝ᵥ v := by
-  obtain ⟨hb, hM, hd⟩ : b ≠ 0 ∧ M ≠ 0 ∧ P.d ≠ 0 := by
-    simpa [h_area, and_assoc] using (area_pos C.periodPair).ne'
-  -- The area of `C` fixes the scale: the pull-back of `C.hermitianForm` carries the factor `1 / M`.
-  have h_as_sq : (P.areaScale : ℂ) * conj (P.areaScale : ℂ) = 2 * Real.pi / √(P.d : ℝ) := by
-    change (√(2 * Real.pi / √(P.d : ℝ)) : ℂ) * conj (√(2 * Real.pi / √(P.d : ℝ)) : ℂ) = _
-    rw [conj_ofReal, ← ofReal_mul, Real.mul_self_sqrt (by positivity), ofReal_div, ofReal_mul,
-      ofReal_ofNat]
-  have h_scale : Real.pi / C.area * (b / P.areaScale * conj (b / P.areaScale)) = (M : ℂ)⁻¹ := by
-    rw [map_div₀, div_mul_div_comm, h_as_sq, h_area, mul_conj']
-    push_cast
-    have h_pi : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
-    have h_sqd : (√(P.d : ℝ) : ℂ) ≠ 0 :=
-      ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 (Nat.cast_pos.2 (Nat.pos_of_ne_zero hd)))
-    have h_nb : (‖b‖ : ℂ) ≠ 0 := ofReal_ne_zero.2 (norm_ne_zero_iff.2 hb)
-    have h_M' : (M : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hM
-    field_simp
-  have h_term (j : I) (k : n) :
-      pullForm (resolutionLinearForm (b / P.areaScale) w (j, k)) (m j • C.hermitianForm) u v =
-        ∑ σ, ∑ τ, conj (u (τ, k)) * v (σ, k) / M * (m j * (Φ τ (w j) * conj (Φ σ (w j)))) := by
-    have h_eval (z : InfinitePlace (P.E s) × n → ℂ) :
-        resolutionLinearForm (b / P.areaScale) w (j, k) z =
-          ∑ σ, b / P.areaScale * conj (Φ σ (w j)) * z (σ, k) := by
-      simp only [resolutionLinearForm, _root_.sum_apply, _root_.smul_apply,
-        ContinuousLinearMap.proj_apply, smul_eq_mul]
-    rw [pullForm_apply_apply, _root_.smul_apply, _root_.smul_apply, nsmul_eq_mul,
-      hermitianForm_apply, h_eval, h_eval, map_sum, sum_mul, mul_sum, mul_sum]
-    refine sum_congr rfl fun σ _ ↦ ?_
-    rw [mul_sum, mul_sum, mul_sum]
-    refine sum_congr rfl fun τ _ ↦ ?_
-    simp only [map_mul, starRingEnd_self_apply]
-    rw [div_eq_mul_inv _ (M : ℂ), ← h_scale]
-    ring
+    sumPullForm C m (resolutionLinearForm (b / P.areaScale) w) u v = star u ⬝ᵥ v := by
+  have hM : M ≠ 0 := fun h_zero ↦ (area_pos C.periodPair).ne' (by simp [h_area, h_zero])
   -- Multiply the frame identity at `(τ, σ)` by `conj (u (τ, k)) * v (σ, k) / M` and sum.
-  calc (∑ i : I × n,
-      pullForm (resolutionLinearForm (b / P.areaScale) w i) (m i.1 • C.hermitianForm)) u v
+  calc _
     _ = ∑ k : n, ∑ j : I,
         pullForm (resolutionLinearForm (b / P.areaScale) w (j, k)) (m j • C.hermitianForm) u v := by
-      simp only [_root_.sum_apply, sum_prod_type_right]
+      simp only [sumPullForm, _root_.sum_apply, sum_prod_type_right]
     _ = ∑ k, ∑ σ, ∑ τ, conj (u (τ, k)) * v (σ, k) / M *
         ∑ j, m j * (Φ τ (w j) * conj (Φ σ (w j))) := by
       refine sum_congr rfl fun k _ ↦ ?_
-      simp_rw [h_term]
+      simp_rw [pullForm_resolutionLinearForm_apply hM h_area]
       rw [sum_comm]
       refine sum_congr rfl fun σ _ ↦ ?_
       rw [sum_comm]
@@ -893,6 +833,40 @@ lemma sum_pullForm_resolutionLinearForm_apply {M : ℕ} (hw : IsTightFrame w m M
       simp only [hw.sum_mul_conj, mul_ite, mul_zero, Fintype.sum_ite_eq',
         div_mul_cancel₀ _ ((Nat.cast_ne_zero (R := ℂ)).2 hM), dotProduct, sum_prod_type_right,
         Pi.star_apply, RCLike.star_def]
+
+omit [DecidableEq n] in
+/-- Let the linear forms `A i` take `u` to periods of `C`. Then the product of the multipliers
+`C.multiplier (A i u) ^ m i.1` is the canonical multiplier at `u` of the sum of the pull-backs
+(`pullForm`) of the forms `m i.1 • C.hermitianForm` along the `A i`. -/
+private lemma prod_multiplier_pow_eq_canonicalMultiplier
+    (A : I × n → (InfinitePlace (P.E s) × n → ℂ) →L[ℂ] ℂ)
+    {u : InfinitePlace (P.E s) × n → ℂ} (hu : ∀ i : I × n, A i u ∈ C.Λ) :
+    ∏ i : I × n, C.multiplier (A i u) ^ m i.1 =
+      ThetaTori.canonicalMultiplier (sumPullForm C m A) (conj (quadGen P.d) • 1) u := by
+  let B := sumPullForm C m A
+  have h_term (i : I × n) : C.multiplier (A i u) ^ m i.1 =
+      Complex.exp ((m i.1 : ℂ) * (Real.pi * Complex.I *
+        C.hermitianForm.riemannForm (conj (quadGen P.d) • A i u) (A i u))) := by
+    rw [C.multiplier_eq_canonicalMultiplier (hu i), ThetaTori.canonicalMultiplier,
+      ← Complex.exp_natCast_mul]
+    rfl
+  have h_riem : B.riemannForm ((conj (quadGen P.d) • (1 : _ →L[ℂ] _)) u) u =
+      ∑ i, (m i.1 : ℝ) *
+        C.hermitianForm.riemannForm (conj (quadGen P.d) • A i u) (A i u) := by
+    dsimp only [B]
+    rw [map_sum, LinearMap.sum_apply, LinearMap.sum_apply]
+    refine sum_congr rfl fun i _ ↦ ?_
+    rw [riemannForm_pullForm, RealComplexForm.riemannForm.map_nsmul,
+      LinearMap.smul_apply, LinearMap.smul_apply, nsmul_eq_mul,
+      _root_.smul_apply, one_apply_eq_self, map_smul]
+  rw [prod_congr rfl fun i _ ↦ h_term i, ← Complex.exp_sum]
+  change _ = ThetaTori.canonicalMultiplier B (conj (quadGen P.d) • 1) u
+  dsimp only [ThetaTori.canonicalMultiplier]
+  rw [h_riem]
+  congr 1
+  push_cast
+  rw [mul_sum]
+  refine sum_congr rfl fun i _ ↦ by ring
 
 omit [DecidableEq n] in
 /-- Let each `f i` be a section of degree `m i.1` of `C`: twisted translation
@@ -905,35 +879,13 @@ lemma normalizedShift_prod_comp_of_mem_lattice
       C.multiplier l ^ m i.1 • f i)
     (A : I × n → (InfinitePlace (P.E s) × n → ℂ) →L[ℂ] ℂ) {u : InfinitePlace (P.E s) × n → ℂ}
     (hu : ∀ i : I × n, A i u ∈ C.Λ) :
-    ThetaTori.normalizedShift (∑ i : I × n, pullForm (A i) (m i.1 • C.hermitianForm))
+    ThetaTori.normalizedShift (sumPullForm C m A)
       (conj (quadGen P.d) • 1) u (∏ i : I × n, f i ∘ A i) = ∏ i : I × n, f i ∘ A i := by
-  let B : RealComplexForm (InfinitePlace (P.E s) × n → ℂ) :=
-    ∑ i, pullForm (A i) (m i.1 • C.hermitianForm)
+  let B := sumPullForm C m A
   let χ : ℂ := ThetaTori.canonicalMultiplier B (conj (quadGen P.d) • 1) u
   -- The multipliers of the factors multiply to the canonical multiplier of `B`.
-  have hχ : ∏ i, C.multiplier (A i u) ^ m i.1 = χ := by
-    have h_term (i : I × n) : C.multiplier (A i u) ^ m i.1 =
-        Complex.exp ((m i.1 : ℂ) * (Real.pi * Complex.I *
-          C.hermitianForm.riemannForm (conj (quadGen P.d) • A i u) (A i u))) := by
-      rw [C.multiplier_eq_canonicalMultiplier (hu i), ThetaTori.canonicalMultiplier,
-        ← Complex.exp_natCast_mul]
-      rfl
-    have h_riem : B.riemannForm ((conj (quadGen P.d) • (1 : _ →L[ℂ] _)) u) u =
-        ∑ i, (m i.1 : ℝ) *
-          C.hermitianForm.riemannForm (conj (quadGen P.d) • A i u) (A i u) := by
-      dsimp only [B]
-      rw [map_sum, LinearMap.sum_apply, LinearMap.sum_apply]
-      refine sum_congr rfl fun i _ ↦ ?_
-      rw [riemannForm_pullForm, RealComplexForm.riemannForm.map_nsmul,
-        LinearMap.smul_apply, LinearMap.smul_apply, nsmul_eq_mul,
-        _root_.smul_apply, one_apply_eq_self, map_smul]
-    rw [prod_congr rfl fun i _ ↦ h_term i, ← Complex.exp_sum]
-    dsimp only [χ, ThetaTori.canonicalMultiplier]
-    rw [h_riem]
-    congr 1
-    push_cast
-    rw [mul_sum]
-    refine sum_congr rfl fun i _ ↦ by ring
+  have hχ : ∏ i, C.multiplier (A i u) ^ m i.1 = χ :=
+    prod_multiplier_pow_eq_canonicalMultiplier A hu
   have h_shift : B.thetaShift u (∏ i, f i ∘ A i) = χ • ∏ i, f i ∘ A i := by
     ext z
     rw [thetaShift_prod, Finset.prod_apply, Pi.smul_apply, smul_eq_mul, Finset.prod_apply, ← hχ,
@@ -945,6 +897,59 @@ lemma normalizedShift_prod_comp_of_mem_lattice
   rw [h_shift, inv_smul_smul₀ (show χ ≠ 0 from exp_ne_zero _)]
 
 end FrameProduct
+
+omit [Fintype n] [DecidableEq n] in
+/-- Let `b δ̄ ∈ C.Λ` for an integer `δ` of `K`, and let the `w j` lie in the lattice `E ∩ αÔ`
+(`finiteImage w j ∈ Ô`). Then the linear forms `resolutionLinearForm (b / P.areaScale) w i` take
+the real image of every vector of `δ̄ 𝔞₀ⁿ` to periods of `C`. -/
+private lemma resolutionLinearForm_realImage_smul_mem {I : Type} {w : I → P.E s}
+    (hw : ∀ j : I, finiteImage w j ∈ Ô (P.E s)) {C : CMLattice P.d} {b : ℂ} {δ : 𝓞 P.K}
+    (ha : b * conj (δ : ℂ) ∈ C.Λ) {γ : n → P.E s} (hγ : γ ∈ idealLattice (P.E s) n)
+    (i : I × n) :
+    resolutionLinearForm (b / P.areaScale) w i
+      (realImage (star (algebraMap P.K (P.E s) δ) • γ)) ∈ C.Λ := by
+  have h_image : realImage (star (algebraMap P.K (P.E s) δ) • γ) = conj (δ : ℂ) • realImage γ := by
+    funext v
+    rw [realImage_smul_apply, ← map_star_CM, P.phi_algebraMap, coe_star_eq_conj]
+    rfl
+  rw [h_image, map_smul, resolutionLinearForm_realImage, smul_eq_mul, mul_left_comm, ← mul_assoc]
+  exact mul_sum_mul_conj_mem_lattice ha (hγ i.2) (hw i.1)
+
+omit [DecidableEq n] in
+/-- If continuous linear forms `A i` pull back the weighted Hermitian forms
+`m i.1 • C.hermitianForm` to the standard Fock form and map the real image of every `γ ∈ L` into
+the CM lattice `C.Λ`, then `∏ i, C.monomialSection (x i) ∘ A i` (with `monomialDeg (x i) = m i.1`)
+is a theta function for `L`. -/
+private lemma isThetaFunction_prod_monomialSection {I : Type} [Fintype I] {m : I → ℕ}
+    {x : I × n → ℕ × ℕ × ℕ} (hx : ∀ i : I × n, CMLattice.monomialDeg (x i) = m i.1)
+    {C : CMLattice P.d} {L : AddSubgroup (n → P.E s)}
+    (A : I × n → (InfinitePlace (P.E s) × n → ℂ) →L[ℂ] ℂ)
+    (hB : ∀ u v : InfinitePlace (P.E s) × n → ℂ, sumPullForm C m A u v = star u ⬝ᵥ v)
+    (hA : ∀ γ ∈ L, ∀ i : I × n, A i (realImage γ) ∈ C.Λ) :
+    IsThetaFunction L (∏ i : I × n, C.monomialSection (x i) ∘ A i) := by
+  have h_shift (i : I × n) (l : ℂ) (hl : l ∈ C.Λ) :
+      C.twistedTranslate (m i.1) l (C.monomialSection (x i)) =
+        C.multiplier l ^ m i.1 • C.monomialSection (x i) := by
+    rw [← hx]
+    exact thetaShift_of_mem (C.monomialSection_mem (x i)) hl
+  have hS_diff : Differentiable ℂ (∏ i : I × n, C.monomialSection (x i) ∘ A i) := by
+    have hS : (∏ i : I × n, C.monomialSection (x i) ∘ A i) =
+        fun z ↦ ∏ i : I × n, C.monomialSection (x i) (A i z) := by
+      ext z
+      simp
+    rw [hS]
+    fun_prop
+  have h_form : fockForm (InfinitePlace (P.E s) × n) = sumPullForm C m A :=
+    ContinuousLinearMap.ext fun u ↦ ContinuousLinearMap.ext fun v ↦ (hB u v).symm
+  refine ⟨hS_diff, fun γ hγ ↦ ?_⟩
+  have h_traceOne (v : P.Φ s) : Φ v (WeilData.traceOne : P.E s) = quadGen P.d := by
+    rw [P.traceOne_eq_betaKInE]
+    exact P.phi_algebraMap s v _
+  rw [← normalizedShift_realImage (b := conj (quadGen P.d) • 1) (fun u x ↦ by
+    rw [h_traceOne, _root_.smul_apply, one_apply_eq_self, Pi.smul_apply, smul_eq_mul]),
+    h_form]
+  -- The forms `A i` take the real image of `L` to periods.
+  exact normalizedShift_prod_comp_of_mem_lattice h_shift A (hA γ hγ)
 
 /-- Let `V` be a standard space (signs `1`, point the identity). Let `δ δ̄ = N ≠ 0` for an integer
 `δ` of `K`, and let `w` be a tight frame of length `M` with multiplicities `m`. Let
@@ -979,51 +984,18 @@ lemma exists_isResolutionProduct_of_isTightFrame (V : Space (P.E s) n ε) [hV : 
   obtain rfl : ε = 1 := hV.signs_eq_one
   let A (i : I × n) : (InfinitePlace (P.E s) × n → ℂ) →L[ℂ] ℂ :=
     resolutionLinearForm (b / P.areaScale) w i
-  let B : RealComplexForm (InfinitePlace (P.E s) × n → ℂ) :=
-    ∑ i, pullForm (A i) (m i.1 • C.hermitianForm)
+  let B := sumPullForm C m A
   -- Isometry: the frame is tight of length `M`, and the area of `C` fixes the scale.
   have hB (u v : InfinitePlace (P.E s) × n → ℂ) : B u v = star u ⬝ᵥ v := by
     have h_norm : ‖(δ : ℂ)‖ ^ 2 = N := by exact_mod_cast (mul_conj' (δ : ℂ)).symm.trans hN
     refine sum_pullForm_resolutionLinearForm_apply hw ?_ u v
     rw [h_area, norm_mul, norm_conj, mul_pow, h_norm, mul_div_cancel_right₀ _ (mod_cast hN_ne)]
   let S : (InfinitePlace (P.E s) × n → ℂ) → ℂ := ∏ i, C.monomialSection (x i) ∘ A i
-  have h_shift (i : I × n) (l : ℂ) (hl : l ∈ C.Λ) :
-      C.twistedTranslate (m i.1) l (C.monomialSection (x i)) =
-        C.multiplier l ^ m i.1 • C.monomialSection (x i) := by
-    rw [← hx]
-    exact thetaShift_of_mem (C.monomialSection_mem (x i)) hl
-  have hS_diff : Differentiable ℂ S := by
-    have hS : S = fun z ↦ ∏ i, C.monomialSection (x i) (A i z) := by
-      ext z
-      simp [S]
-    rw [hS]
-    fun_prop
-  -- The forms `A i` take the real image of `δ̄ 𝔞₀ⁿ` to periods.
-  have h_period (γ : n → P.E s) (hγ : γ ∈ idealLattice (P.E s) n) (i : I × n) :
-      A i (realImage (star (algebraMap P.K (P.E s) δ) • γ)) ∈ C.Λ := by
-    have h_eq : A i (realImage (star (algebraMap P.K (P.E s) δ) • γ)) =
-        b * conj (δ : ℂ) * ∑ τ : InfinitePlace (P.E s), Φ τ (γ i.2) * conj (Φ τ (w i.1)) := by
-      rw [resolutionLinearForm_realImage, mul_assoc]
-      congr 1
-      rw [mul_sum]
-      refine sum_congr rfl fun τ _ ↦ ?_
-      rw [Pi.smul_apply, smul_eq_mul, map_mul, ← map_star_CM, P.phi_algebraMap s τ,
-        coe_star_eq_conj, mul_assoc]
-    rw [h_eq]
-    exact mul_sum_mul_conj_mem_lattice ha (hγ i.2) (hw.finiteImage_mem i.1)
   have hS_theta :
-      IsThetaFunction (star (algebraMap P.K (P.E s) δ) • idealLattice (P.E s) n) S := by
-    have h_form : fockForm (InfinitePlace (P.E s) × n) = B :=
-      ContinuousLinearMap.ext fun u ↦ ContinuousLinearMap.ext fun v ↦ (hB u v).symm
-    refine ⟨hS_diff, ?_⟩
-    rintro - ⟨γ, hγ, rfl⟩
-    have h_traceOne (v : P.Φ s) : Φ v (WeilData.traceOne : P.E s) = quadGen P.d := by
-      rw [P.traceOne_eq_betaKInE]
-      exact P.phi_algebraMap s v _
-    rw [← normalizedShift_realImage (b := conj (quadGen P.d) • 1) (fun u x ↦ by
-      rw [h_traceOne, _root_.smul_apply, one_apply_eq_self, Pi.smul_apply, smul_eq_mul]),
-      h_form]
-    exact normalizedShift_prod_comp_of_mem_lattice h_shift A (h_period γ hγ)
+      IsThetaFunction (star (algebraMap P.K (P.E s) δ) • idealLattice (P.E s) n) S :=
+    isThetaFunction_prod_monomialSection hx A hB <| by
+      rintro - ⟨γ, hγ, rfl⟩
+      exact resolutionLinearForm_realImage_smul_mem hw.finiteImage_mem ha hγ
   have hN_E : algebraMap P.K (P.E s) δ * star (algebraMap P.K (P.E s) δ) = N :=
     (Φ 1).injective <| by
       rw [map_mul, ← map_star_CM, P.phi_algebraMap s 1, P.phi_algebraMap s 1, coe_star_eq_conj,

@@ -1,7 +1,20 @@
 module
 
-public import Lib.GaloisRep.BaseChange.ShintaniLift
-public import Lib.GaloisRep.LocalGlobal.IwahoriCompatibility
+import Mathlib.Algebra.AffineMonoid.UniqueSums
+import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
+import Mathlib.Tactic.Linter.Style
+public import Lib.GaloisRep.LocalGlobal.LocalFormTypes
+public import Lib.GaloisRep.Main.AttachedRepresentations
+import Lib.ClassField.Global.ArtinMap
+import Lib.ClassField.Places.TameInertia
+import Lib.GaloisRep.BaseChange.ShintaniLift
+import Lib.GaloisRep.LocalGlobal.IwahoriCompatibility
+import Lib.GaloisRep.Main.OddRank
+import Lib.General.NumberTheory.FrobeniusOrbits
+import Lib.LocalGL.Green.LabelCharacters
+import Lib.LocalGL.Iwahori.SortedExponents
+import Lib.LocalGL.Shintani.LiftingGreenCharacters
+import Lib.PadicComparison.Descent.TestCategory
 
 /-!
 # Tame exponents of inertia and local-global compatibility for labelled forms
@@ -34,7 +47,7 @@ multiplicative character of an algebraically closed extension `K` of `k_w`.
 Notions from other files:
 * `New.IsPlaceOver A w`: the valuation subring `A` of `Ω` lies over `w`, that is, an integer of `E`
   is in the maximal ideal of `A` exactly when it lies in `w`.
-* `New.Cohomology.centrePrime Ω A`: the integers of `Ω` that lie in the maximal ideal of `A`.
+* `New.Cohomology.centerPrime Ω A`: the integers of `Ω` that lie in the maximal ideal of `A`.
 * `New.charName T χ`: the unit of `k_w` that names the character `χ` of `k_wˣ`; the map `χ ↦ x_χ` is
   an isomorphism from the character group of `k_wˣ` to `k_wˣ` that depends on `T`.
 * `New.GaloisRep.PolyKillsAt r A s Q`: the polynomial `Q` kills `r s` if `ℓ` is a unit at `A`, and
@@ -64,18 +77,18 @@ open NumberField Polynomial Cohomology Ideal Quotient IsAlgClosed IsLocalRing Ri
 variable {E : Type} [Field E] [EmbeddedNumberField E] (w : FinPlace E) (A : ClosurePlace)
   {K : Type} [Field K] [Algebra (ResField w) K] (T : MulChar K ℂ) (f : ℕ) (s : Gal(Ω/E)) (a : ℕ)
 
-/-- A ring homomorphism `g : 𝓞 E →+* R` to a field killing `w` factors through `ResField w`. -/
-lemma exists_resField_hom {R : Type*} [Field R] (g : 𝓞 E →+* R) (h_le_ker : w.asIdeal ≤ ker g) :
+/-- A ring map `g : 𝓞 E →+* R` to a commutative ring killing `w` factors through `ResField w`. -/
+lemma exists_resField_hom {R : Type*} [CommRing R] (g : 𝓞 E →+* R) (h_le_ker : w.asIdeal ≤ ker g) :
     ∃ j : ResField w →+* R, ∀ x : 𝓞 E, j (algebraMap (𝓞 E) (ResField w) x) = g x :=
   ⟨liftOfSurjective _ (algebraMap_ResField_surjective w)
     ⟨g, fun _ hx ↦ h_le_ker (algebraMap_ResField_eq_zero.1 hx)⟩, liftOfSurjective_comp_apply _ _ _⟩
 
 /-- Witness data for `New.GaloisRep.IsTameExponent`. -/
 structure IsTameWitness (φ : 𝓞 Ω →+* K) (π : E) (z : Ω) (t : 𝓞 Ω) : Prop where
-  centrePrime_le_ker : centrePrime Ω A ≤ ker φ
+  centrePrime_le_ker : centerPrime Ω A ≤ ker φ
   commutes (x : 𝓞 E) : φ (algebraMap (𝓞 E) (𝓞 Ω) x) =
     algebraMap (ResField w) K (algebraMap (𝓞 E) (ResField w) x)
-  isUniformiser : IsUniformiser A π
+  isUniformiser : IsUniformizer A π
   pow_eq : z ^ (w.q ^ f - 1) = algebraMap E Ω π
   coe_eq : (t : Ω) = s z / z
   map_eq : T (φ t) = Complex.exp (2 * Real.pi * Complex.I / (w.q ^ f - 1 : ℕ)) ^ a
@@ -117,10 +130,10 @@ lemma IsTameExponent.pow_apply_charName [IsFaithfulMulChar K T]
       (h_exp.isPlaceOver.valuation_sub_lt_one_iff_of_localArtin_eq hw.isUniformiser hu h_artin
         (by rw [← pow_mul', ← hk, hw.pow_eq])).1 (residue_eq_iff_valuation_sub_lt_one.1 hx.symm)
     rw [map_pow, ← div_pow, ← hw.coe_eq] at h_sym
-    have h_cong : t ^ k - algebraMap (𝓞 E) (𝓞 Ω) x ∈ centrePrime Ω A := mem_centrePrime.2 h_sym
+    have h_cong : t ^ k - algebraMap (𝓞 E) (𝓞 Ω) x ∈ centerPrime Ω A := mem_centerPrime.2 h_sym
     simpa [← hx, hw.commutes, sub_eq_zero] using hw.centrePrime_le_ker h_cong
   rw [← thetaChar_charName T χ, ← h_res]
-  exact (thetaChar_apply_pow T Finite.one_lt_card (algebraMap_pow_card_pred_eq_one _)
+  exact (thetaChar_apply_pow T (algebraMap_pow_card_pred_eq_one _)
     (Nat.sub_ne_zero_of_lt (Nat.one_lt_pow h_exp.level_ne_zero w.one_lt_q))
     (by rwa [card_ResField]) hw.map_eq).symm
 
@@ -140,15 +153,15 @@ lemma _root_.New.IsLabel.root_pow_eq_one {c : (ResField w)[X]} {r : ℕ} (h_labe
   exact ⟨h_pow r.factorial_ne_zero (dvd_factorial hP.natDegree_pos hd_le),
     P.natDegree, ⟨hP.natDegree_pos, hd_le⟩, h_pow hP.natDegree_pos.ne' dvd_rfl⟩
 
-/-- Extend `ResField w →+* K` to `𝓞 Ω →+* K` killing `centrePrime Ω A` when `K` is alg. closed. -/
+/-- Extend `ResField w →+* K` to `𝓞 Ω →+* K` killing `centerPrime Ω A` when `K` is alg. closed. -/
 private lemma exists_ringHom_centrePrime_le_ker [IsAlgClosed K] (hA : IsPlaceOver A w) :
-    ∃ ρ : 𝓞 Ω →+* K, centrePrime Ω A ≤ ker ρ ∧ ∀ x : 𝓞 E,
+    ∃ ρ : 𝓞 Ω →+* K, centerPrime Ω A ≤ ker ρ ∧ ∀ x : 𝓞 E,
       ρ (algebraMap (𝓞 E) (𝓞 Ω) x) =
         algebraMap (ResField w) K (algebraMap (𝓞 E) (ResField w) x) := by
-  have := hA.centrePrime_liesOver; let := Quotient.field w.asIdeal
+  have := hA.centerPrime_liesOver; let := Quotient.field w.asIdeal
   algebraize [(algebraMap (ResField w) K).comp
     (Ideal.Quotient.lift w.asIdeal (algebraMap (𝓞 E) (ResField w)) (by simp))]
-  let j : (𝓞 Ω ⧸ centrePrime Ω A) →ₐ[𝓞 E ⧸ w.asIdeal] K := IsAlgClosed.lift
+  let j : (𝓞 Ω ⧸ centerPrime Ω A) →ₐ[𝓞 E ⧸ w.asIdeal] K := IsAlgClosed.lift
   exact ⟨j.toRingHom.comp (Ideal.Quotient.mk _), fun _ ht ↦ by simp [eq_zero_iff_mem.2 ht],
     fun x ↦ j.commutes (Ideal.Quotient.mk w.asIdeal x)⟩
 
@@ -169,8 +182,8 @@ lemma exists_isTameExponent [IsFaithfulMulChar K T] (hA : IsPlaceOver A w) (f : 
   obtain ⟨ρ, hρ_cen, hρ_int⟩ := exists_ringHom_centrePrime_le_ker (K := K) hA
   obtain ⟨π, z, hπz⟩ := hA.exists_isPrimitiveRoot_tameGenerator_smul_div hN_val
   obtain ⟨hπ, hz, hζ⟩ := hπz
-  have hρζ : IsPrimitiveRoot (ρ hζ.toInteger) N := isRoot_cyclotomic_iff.1 <|
-    map_cyclotomic N ρ ▸ (isRoot_cyclotomic_iff.2 hζ.toInteger_isPrimitiveRoot).map ρ
+  have hρζ : IsPrimitiveRoot (ρ hζ.toInteger) N :=
+    hζ.toInteger_isPrimitiveRoot.map_of_neZero_natCast ρ
   obtain ⟨j, -, hj, hTj⟩ :
       ∃ j < N, j.Coprime N ∧ T (ρ hζ.toInteger) ^ j = Complex.exp (2 * Real.pi * Complex.I / N) :=
     (hρζ.map_of_injective IsFaithfulMulChar.injective).isPrimitiveRoot_iff.1
@@ -179,7 +192,7 @@ lemma exists_isTameExponent [IsFaithfulMulChar K T] (hA : IsPlaceOver A w) (f : 
   have tame_of_eq (s : inertiaGroup Gal(Ω/E) A) (a : ℕ)
       (hsa : ((hA.tameGenerator • z / z) ^ j) ^ a = s.val z / z) :
       IsTameExponent w A T f.factorial s a :=
-    ⟨hA, f.factorial_ne_zero, s.2, ρ, ⟨π, z, (hζ.toInteger ^ j) ^ a,
+    ⟨hA, f.factorial_ne_zero, s.property, ρ, ⟨π, z, (hζ.toInteger ^ j) ^ a,
       { centrePrime_le_ker := hρ_cen, commutes := hρ_int, isUniformiser := hπ,
         pow_eq := hz, coe_eq := hsa, map_eq := by simp only [map_pow, hTj, N] }⟩⟩
   refine ⟨⟨hA.tameGenerator ^ j, tame_of_eq _ 1 <|
@@ -202,18 +215,18 @@ private lemma IsTameExponent.of_unramified {L : Type} [Field L] [EmbeddedNumberF
   obtain ⟨ρ, hρ⟩ := h_exp.exists_witness
   obtain ⟨π, z, t, hw⟩ := hρ
   obtain ⟨i, hi⟩ := exists_resField_hom u (ρ.comp (algebraMap (𝓞 L) (𝓞 Ω))) <| by
-    rw [hAu.centrePrime_liesOver.over]; exact fun _ hx ↦ hw.centrePrime_le_ker hx
+    rw [hAu.centerPrime_liesOver.over]; exact fun _ hx ↦ hw.centrePrime_le_ker hx
   algebraize [i]
   refine ⟨i.toAlgebra, .of_algebraMap_eq fun y ↦ ?_,
     ⟨hAu, right_ne_zero_of_mul h_exp.level_ne_zero, h_exp.mem_inertiaGroup,
       ρ, ⟨algebraMap E L π, z, t,
         { centrePrime_le_ker := hw.centrePrime_le_ker, commutes := fun x ↦ (hi x).symm,
-          isUniformiser := by rw [hAu.isUniformiser_iff, ← (u.below E).valuation_liesOver L,
-            h_exp.isPlaceOver.isUniformiser_iff.1 hw.isUniformiser, h_ram, pow_one],
+          isUniformiser := by rw [hAu.isUniformizer_iff, ← (u.below E).valuation_liesOver L,
+            h_exp.isPlaceOver.isUniformizer_iff.1 hw.isUniformiser, h_ram, pow_one],
           pow_eq := by rw [← hq, ← pow_mul, hw.pow_eq, IsScalarTower.algebraMap_apply E L Ω],
           coe_eq := hw.coe_eq, map_eq := by rw [← hq, ← pow_mul, hw.map_eq] }⟩⟩⟩
   obtain ⟨x, rfl⟩ := algebraMap_ResField_surjective _ y
-  show algebraMap (ResField (u.below E)) K _ = i _
+  change algebraMap (ResField (u.below E)) K _ = i _
   rw [hj, hi, comp_apply, ← IsScalarTower.algebraMap_apply (𝓞 E) (𝓞 L), hw.commutes]
 
 end New.GaloisRep
@@ -225,7 +238,7 @@ section LabelCompatibility
 open NumberField Polynomial Ideal Finset Function Module Fin New QZChar
 
 /-- Mapping `y ↦ X - C (g y)` over the roots in `K` of `∏ i, (X - C (α i)) ^ e i`. -/
-private lemma prod_map_aroots_prod_X_sub_C_pow {ι k K L : Type*} [Fintype ι] [Field k] [Field K]
+lemma Polynomial.prod_map_aroots_prod_X_sub_C_pow {ι k K L : Type*} [Fintype ι] [Field k] [Field K]
     [Algebra k K] [CommRing L] (α : ι → k) (e : ι → ℕ) (g : K → L) :
     (((∏ i : ι, (X - C (α i)) ^ e i).aroots K).map fun y ↦ X - C (g y)).prod =
       ∏ i : ι, (X - C (g (algebraMap k K (α i)))) ^ e i := by
@@ -240,7 +253,7 @@ private lemma exists_inertStep {E : Type} [Field E] [EmbeddedNumberField E] [CMT
     (hp : p.Prime) :
     ∃ (μ : QZChar Gal(Ω/E)) (u : FinPlace (stepField μ)),
       (∃ η : (LocField w)ˣ →* Multiplicative QZ, GaloisRep.IsStepOfLocalChar A η p μ u) ∧
-      inertiaGroup Gal(Ω/E) A ≤ ker (symmetrise μ) ∧
+      inertiaGroup Gal(Ω/E) A ≤ ker (symmetrize μ) ∧
       u.asIdeal.ramificationIdx (𝓞 E) = 1 ∧ w.q ^ p = u.q := by
   have : Fact p.Prime := ⟨hp⟩
   let η : (LocField w)ˣ →* Multiplicative QZ :=
@@ -250,11 +263,11 @@ private lemma exists_inertStep {E : Type} [Field E] [EmbeddedNumberField E] [CMT
     (DFunLike.ne_iff.2 ⟨uniformizer w, by simp [η, map_eq_zero_iff]⟩)
     (fun x ↦ by simp [η, ← ofAdd_nsmul, ← map_nsmul, ZMod.natCast_self])
     (fun x hx ↦ by rw [map_pow, hη_unit x hx, one_pow])
-  have h_unram : inertiaGroup Gal(Ω/E) A ≤ ker (symmetrise μ) :=
-    (hA.artinAt_units_trivial_iff_inertiaGroup_le (symmetrise μ)).1
-      fun x hx ↦ (h_step.abelianLift_symmetrise_artinAt x).trans (hη_unit x hx)
+  have h_unram : inertiaGroup Gal(Ω/E) A ≤ ker (symmetrize μ) :=
+    (hA.artinAt_units_trivial_iff_inertiaGroup_le (symmetrize μ)).1
+      fun x hx ↦ (h_step.abelianLift_symmetrize_artinAt x).trans (hη_unit x hx)
   have h_ram : u.asIdeal.ramificationIdx (𝓞 E) = 1 :=
-    (hA.ramification_in_tower (ker (symmetrise μ)) h_step.isPlaceOver).2.1 h_unram
+    (hA.ramification_in_tower (ker (symmetrize μ)) h_step.isPlaceOver).2.1 h_unram
   refine ⟨μ, u, ⟨η, h_step⟩, ⟨h_unram, h_ram, ?_⟩⟩
   have h_below : u.below E = w := (h_step.below_eq_iff u).2 rfl
   have h_in : u.asIdeal.inertiaDeg (𝓞 E) = p := by
@@ -287,12 +300,9 @@ private lemma New.GaloisRep.Attached.isLabelledAt_one (hf : f ∈ (stdSpace E n)
   have h_act (g : GL n (LocField w)) : (ρ (reindexGL (Fintype.equivFin n) g) ⟨f, hf⟩).val =
       rightRegular ℂ (Gf E n) (WeylIndex n κ.1 → ℂ) (ofSplitPlace hw g) f := by
     simp [ρ, Patching.localFormRep, Patching.embedAtSplit]
-  let red := intGL.map (n := n) (IsLocalRing.residue (Valued.integer (LocField w)))
-  have h_red (k : intGL n (Valued.integer (LocField w))) : red k = reduceGL k := rfl
-  have h_fix : ∀ k, red k = 1 → ρ (reindexGL (Fintype.equivFin n) k.val) ⟨f, hf⟩ = ⟨f, hf⟩ :=
-    fun k hk ↦ Subtype.ext ((h_act k.val).trans (h_has.1 k (h_red k ▸ hk)))
-  have h_lift : ∀ g : GL n (ResField w), red (surjInv reduceGL_surjective g) = g :=
-    fun g ↦ (h_red _).trans (surjInv_eq reduceGL_surjective g)
+  have h_fix : ∀ k, reduceGL (w := w) k = 1 →
+      ρ (reindexGL (Fintype.equivFin n) k.val) ⟨f, hf⟩ = ⟨f, hf⟩ :=
+    fun k hk ↦ Subtype.ext ((h_act k.val).trans (h_has.1 k hk))
   have h_sum : ∑ᶠ g : GL n (ResField w),
       star ((∏ b, (detChar (append ψ χ b)).rankPart (append 1 t b)).evalGL g) •
         ρ (reindexGL (Fintype.equivFin n) (surjInv reduceGL_surjective g).val) ⟨f, hf⟩ ≠ 0 := by
@@ -302,15 +312,16 @@ private lemma New.GaloisRep.Attached.isLabelledAt_one (hf : f ∈ (stdSpace E n)
     exact h_has.2 (by simpa [h_act, prod_univ_add, labelChar_X_sub_C] using h1)
   obtain ⟨z, hz, ξ, h_z⟩ := exists_sorted_of_detChar (ρ := ρ) (x := ⟨f, hf⟩) (v_uniformizer w)
     isUnitary_localFormRep (Fintype.equivFin n) h_inj (m := append 1 t)
-    (by simpa [sum_univ_add] using h_deg) h_fix h_lift h_sum
+    (by simpa [sum_univ_add] using h_deg) h_fix (s := surjInv (reduceGL_surjective (w := w)))
+    (surjInv_eq (reduceGL_surjective (w := w))) h_sum
   obtain ⟨lab, h_eig, h_sorted, h_lab⟩ := h_z
   have hez : IsEigenform z.val P := he.of_mem_cyclicSpan hz h_eig.ne_zero
   obtain ⟨h_fin, h_jump, -⟩ := hr.local_global_of_eigencharacter h_eig hez h_sorted hA 1 1 0
-    (by simp [← mem_inertiaGroup_iff]) (by simp) (by simp)
+    (by simp [← mem_inertiaGroup_iff]) (by simp)
   refine ⟨h_fin, h_jump, fun σ a h_tame ↦ ?_⟩
   have hσ := h_tame.mem_inertiaGroup
   obtain ⟨x, hx, hxσ⟩ := hA.exists_localArtin_eq (inv_mem hσ) 0
-  have hx_unit : Valued.v x.val = 1 := by simpa using hx
+  have hx_unit : Valued.v x.val = 1 := hx
   rw [show (∏ i : Fin d, (X - C (charName T (ψ i)).val)) *
         ∏ l : Fin s, (X - C (charName T (χ l)).val) ^ t l =
       ∏ b : Fin (d + s), (X - C (charName T (append ψ χ b)).val) ^ append 1 t b by
@@ -318,7 +329,97 @@ private lemma New.GaloisRep.Attached.isLabelledAt_one (hf : f ∈ (stdSpace E n)
   simp_rw [h_tame.pow_apply_charName T hx_unit hxσ]
   rw [← prod_X_sub_C_eq_prod_pow_of_card_fiber h_lab.1 fun i ↦ congrArg ιℓ (h_lab.2 x hx_unit i)]
   exact (hr.local_global_of_eigencharacter h_eig hez h_sorted hA
-    ⟨σ, hσ.1⟩ x 0 (inv_mem hσ) hxσ hx).2.2
+    ⟨σ, hσ.1⟩ x 0 (inv_mem hσ) hxσ).2.2
+
+omit [ThePrime ℓ] [PadicIso ℓ] [Nonempty n] [CMType E] [Fintype n] [DecidableEq n] [WeilData E] in
+/-- Multiplying a Shintani lift `Lift ℕ F F'` by rank parts of determinant characters whose names
+match along `algebraMap (ResField w) k'` preserves the lift. -/
+private lemma lift_mul_prod_rankPart {k' : Type} [Field k'] [Finite k'] [Algebra (ResField w) k']
+    [Algebra k' K] [IsScalarTower (ResField w) k' K] {F : Hall (ResField w)} {F' : Hall k'}
+    (h : Lift ℕ F F') {η : Fin s → MulChar k' ℂ}
+    (hη : ∀ l, (charName T (η l) : k') = algebraMap (ResField w) k' (charName T (χ l))) :
+    Lift ℕ (F * ∏ l, (detChar (χ l)).rankPart (t l))
+      (F' * ∏ l, (detChar (η l)).rankPart (t l)) :=
+  h.mul (prod_hom_rel .one fun l _ _ h_rest ↦
+    .mul (.rankPart_of_hasCommonLift (lift_detChar T (hη l) (t l))) h_rest)
+
+omit [WeilData E] in
+/-- Given an inert prime-degree cyclic base change `μ` at `w` with residue-field embedding
+`ResField w → ResField u → K`, base-changing a form `f` with product label `(c, χ, t)` produces an
+eigenform `f'` over `stepField μ` with an attached representation `r'` descending to `r` and with
+product label `(c.map j, χ', t)` at `u`. -/
+private lemma New.GaloisRep.exists_baseChange_productLabel_of_inertStep {p : ℕ} (hp : p.Prime)
+    {μ : QZChar Gal(Ω/E)} {u : FinPlace (stepField μ)} {η : (LocField w)ˣ →* Multiplicative QZ}
+    (h_step : GaloisRep.IsStepOfLocalChar A η p μ u)
+    [Algebra (ResField w) (ResField u)] [Algebra (ResField u) K]
+    [IsScalarTower (ResField w) (ResField u) K]
+    (h_res : ∀ x : 𝓞 E,
+      algebraMap (ResField w) (ResField u) (algebraMap (𝓞 E) (ResField w) x) =
+        algebraMap (𝓞 (stepField μ)) (ResField u) (algebraMap (𝓞 E) _ x))
+    (h_res_rank : finrank (ResField w) (ResField u) = p)
+    (hf : f ∈ (stdSpace E n).forms κ) (he : IsEigenform f P) (hr : Attached P r)
+    (h_prod_label : HasProductLabel f hw T d c χ t) :
+    let j : ResField w →+* ResField u := algebraMap (ResField w) (ResField u)
+    let χ' : Fin s → MulChar (ResField u) ℂ :=
+      fun l ↦ (charName T).symm (Units.map j.toMonoidHom (charName T (χ l)))
+    ∃ (f' : Gf (stepField μ) n → WeylIndex n κ.baseChange.1 → ℂ)
+      (P' : FinPlace (stepField μ) → ℂ[X]) (r' : GalRep ℓ (stepField μ) n),
+      letI : IsStep (stepField μ) (ideleChar μ) := h_step.isStep
+      letI : WeilData (stepField μ) := h_step.nonempty_weilData.some
+      f' ∈ (stdSpace (stepField μ) n).forms κ.baseChange ∧
+      IsEigenform f' P' ∧ Attached P' r' ∧ DescendsAt μ r' r A ∧
+      HasProductLabel f' h_step.isSplit T d (c.map j) χ' t := by
+  obtain ⟨h_label, h_sep, h_deg, h_has⟩ := h_prod_label
+  obtain ⟨_⟩ := h_step.nonempty_weilData
+  have : IsStep (stepField μ) (ideleChar μ) := h_step.isStep
+  let j : ResField w →+* ResField u := algebraMap (ResField w) (ResField u)
+  let χ' (l : Fin s) : MulChar (ResField u) ℂ :=
+    (charName T).symm (Units.map j.toMonoidHom (charName T (χ l)))
+  have hχ' (l : Fin s) : (charName T (χ' l)).val = j (charName T (χ l)).val := by simp [χ']
+  obtain ⟨f', hf', P', he', h_bc, h_has'⟩ := exists_baseChange_hasLabel hw h_step.isSplit
+    h_step.below_eq_iff (fun _ ↦ by simp [h_step.abelianLift_artinAt]) h_res
+    (h_res_rank.trans h_step.finrank_eq.symm) hf
+    (isChar_of_mem_virtualChars
+      (lift_mul_prod_rankPart (K := K) (lift_labelChar_self T h_label)
+        fun _ ↦ rfl).evalGL_mem_virtualChars)
+    (lift_mul_prod_rankPart (K := K)
+      (shintani_lift_labelChar (by rwa [h_res_rank]) T h_label) hχ') h_has
+  obtain ⟨r', hr'⟩ := (sphericalCompat_std u hf' he').1
+  have h_sep' : (c.map j * ∏ l, (X - C (charName T (χ' l)).val)).Separable := by
+    simpa [hχ', Polynomial.map_prod] using h_sep.map (f := j)
+  exact ⟨f', P', r', hf', he', hr', h_bc.descendsAt hr' he' he hr A,
+    ⟨h_label.map _, h_sep', h_deg, h_has'⟩⟩
+
+omit [ThePrime ℓ] [PadicIso ℓ] [Nonempty n] [Fintype n] [DecidableEq n] [WeilData E] in
+/-- An inert prime-degree step at `w` with `w.q ^ p = u.q` induces a residue-field homomorphism
+`ResField w →+* ResField u` compatible with `𝓞 E` whose extension degree is `p`. -/
+private lemma New.GaloisRep.exists_resField_hom_of_inertStep {p : ℕ} {μ : QZChar Gal(Ω/E)}
+    {u : FinPlace (stepField μ)} {η : (LocField w)ˣ →* Multiplicative QZ}
+    (h_step : GaloisRep.IsStepOfLocalChar A η p μ u) (hq : w.q ^ p = u.q) :
+    ∃ j₀ : ResField w →+* ResField u,
+      (∀ x : 𝓞 E, j₀ (algebraMap (𝓞 E) (ResField w) x) =
+        algebraMap (𝓞 (stepField μ)) (ResField u) (algebraMap (𝓞 E) _ x)) ∧
+      letI : Algebra (ResField w) (ResField u) := j₀.toAlgebra
+      finrank (ResField w) (ResField u) = p := by
+  have h_below : u.below E = w := (h_step.below_eq_iff u).2 rfl
+  obtain ⟨j₀, h_res⟩ := GaloisRep.exists_resField_hom w
+    ((algebraMap (𝓞 (stepField μ)) (ResField u)).comp (algebraMap (𝓞 E) _))
+    fun _ hx ↦ algebraMap_ResField_eq_zero.2 (by rwa [← h_below] at hx)
+  algebraize [j₀]
+  refine ⟨j₀, h_res, Nat.pow_right_injective w.one_lt_q ?_⟩
+  change w.q ^ _ = w.q ^ p
+  rw [hq, ← card_ResField, ← card_ResField, ← natCard_eq_pow_finrank]
+
+omit [ThePrime ℓ] [PadicIso ℓ] [Nonempty n] [CMType E] [Fintype n] [DecidableEq n] [WeilData E] in
+/-- Mapping the product label polynomial `c * ∏ l, (X - C (charName T (χ l)).val) ^ t l` along
+`j : ResField w →+* k'` transports each character `χ l` along `j`. -/
+private lemma map_mul_prod_X_sub_C_charName {k' : Type} [Field k'] [Finite k']
+    [Algebra (ResField w) k'] [Algebra k' K] :
+    let j : ResField w →+* k' := algebraMap (ResField w) k'
+    c.map j * ∏ l : Fin s, (X - C (charName T ((charName T).symm
+        (Units.map j.toMonoidHom (charName T (χ l))))).val) ^ t l =
+      (c * ∏ l : Fin s, (X - C (charName T (χ l)).val) ^ t l).map j := by
+  simp [Polynomial.map_prod]
 
 /-- Level-`g` case (`g ≠ 0`) of `New.GaloisRep.Attached.isLabelledAt`. -/
 private lemma New.GaloisRep.Attached.isLabelledAt_of_root_pow_eq_one {g : ℕ}
@@ -333,56 +434,29 @@ private lemma New.GaloisRep.Attached.isLabelledAt_of_root_pow_eq_one {g : ℕ}
   | zero => exact absurd rfl hg
   | one => exact hr.isLabelledAt_one hf he hA h_prod_label (by simpa using h_roots)
   | prime_mul p g hp ih =>
-    obtain ⟨h_label, h_sep, h_deg, h_has⟩ := h_prod_label
     obtain ⟨μ, u, ⟨_, h_step⟩, h_inert⟩ := exists_inertStep hw hA hp
     obtain ⟨h_unram, h_ram, hq⟩ := h_inert
     obtain ⟨_⟩ := h_step.nonempty_weilData
-    have : IsStep (stepField μ) (ideleChar μ) := h_step.isStep
     have hAu : IsPlaceOver A u := h_step.isPlaceOver
     have h_below : u.below E = w := (h_step.below_eq_iff u).2 rfl
-    obtain ⟨j₀, h_res⟩ := GaloisRep.exists_resField_hom w
-      ((algebraMap (𝓞 (stepField μ)) (ResField u)).comp (algebraMap (𝓞 E) _))
-      fun _ hx ↦ algebraMap_ResField_eq_zero.2 (by rwa [← h_below] at hx)
+    obtain ⟨j₀, h_res, h_res_rank⟩ := New.GaloisRep.exists_resField_hom_of_inertStep h_step hq
     algebraize [j₀]
     let j : ResField w →+* ResField u := algebraMap (ResField w) (ResField u)
-    have h_res_rank : finrank (ResField w) (ResField u) = p := Nat.pow_right_injective w.one_lt_q <|
-      by show w.q ^ _ = w.q ^ p; rw [hq, ← card_ResField, ← card_ResField, ← natCard_eq_pow_finrank]
     -- Given any `ResField w`-embedding `ResField u → K`, Shintani base change descends to `E`.
     have descend [Algebra (ResField u) K] [IsScalarTower (ResField w) (ResField u) K] :
         (IsFiniteTypeAt r A ∧ HasJumpsAt r A (jumps κ (Fintype.card n))) ∧
         ∃ r' : GalRep ℓ (stepField μ) n, DescendsAt μ r' r A ∧
           IsLabelledAt A T g (PolyKillsAt r' A)
             ((c * ∏ l, (X - C (charName T (χ l)).val) ^ t l).map j) := by
-      let χ' (l : Fin s) : MulChar (ResField u) ℂ :=
-        (charName T).symm (Units.map j.toMonoidHom (charName T (χ l)))
-      have hχ' (l : Fin s) : (charName T (χ' l)).val = j (charName T (χ l)).val := by simp [χ']
-      have lift_prod {k' : Type} [Field k'] [Finite k'] [Algebra (ResField w) k'] [Algebra k' K]
-          [IsScalarTower (ResField w) k' K] {F : Hall (ResField w)} {F' : Hall k'} (h : Lift ℕ F F')
-          {η : Fin s → MulChar k' ℂ}
-          (hη : ∀ l, (charName T (η l) : k') = algebraMap (ResField w) k' (charName T (χ l))) :
-          Lift ℕ (F * ∏ l, (detChar (χ l)).rankPart (t l))
-            (F' * ∏ l, (detChar (η l)).rankPart (t l)) :=
-        h.mul (prod_hom_rel .one fun l _ _ h_rest ↦
-          .mul (.rankPart_of_hasCommonLift (lift_detChar T (hη l) (t l))) h_rest)
-      obtain ⟨f', hf', P', h_f'⟩ := exists_baseChange_hasLabel hw h_step.isSplit
-        h_step.below_eq_iff (fun _ ↦ by simp [h_step.abelianLift_artinAt]) h_res
-        (h_res_rank.trans h_step.finrank_eq.symm) hf
-        (isChar_of_mem_virtualChars
-          (lift_prod (lift_labelChar_self T h_label) fun _ ↦ rfl).evalGL_mem_virtualChars)
-        (lift_prod (shintani_lift_labelChar (by rwa [h_res_rank]) T h_label) hχ') h_has
-      obtain ⟨he', h_bc, h_has'⟩ := h_f'
-      obtain ⟨r', hr'⟩ := (sphericalCompat_std u hf' he').1
-      have h_sep' : (c.map j * ∏ l, (X - C (charName T (χ' l)).val)).Separable := by
-        simpa [hχ', Polynomial.map_prod] using h_sep.map (f := j)
-      obtain ⟨h_fin, h_jump, h_lab⟩ := ih hf' he' hr' hAu ⟨h_label.map _, h_sep', h_deg, h_has'⟩
+      obtain ⟨f', P', r', hf', he', hr', h_down, h_prod_label'⟩ :=
+        New.GaloisRep.exists_baseChange_productLabel_of_inertStep hp h_step h_res h_res_rank
+          hf he hr h_prod_label
+      obtain ⟨h_fin, h_jump, h_lab⟩ := ih hf' he' hr' hAu h_prod_label'
         (right_ne_zero_of_mul hg) fun x hx ↦ by
           rw [← hq, ← pow_mul]
           exact h_roots x ((c.aeval_map_algebraMap (ResField u) x).symm.trans hx)
-      have h_down : DescendsAt μ r' r A := h_bc.descendsAt hr' he' he hr A
       refine ⟨⟨h_down.isFiniteTypeAt h_fin, h_down.hasJumpsAt _ h_jump⟩, r', h_down, ?_⟩
-      rwa [show c.map j * ∏ l, (X - C (charName T (χ' l)).val) ^ t l =
-          (c * ∏ l, (X - C (charName T (χ l)).val) ^ t l).map j by
-            simp [hχ', Polynomial.map_prod]] at h_lab
+      rwa [map_mul_prod_X_sub_C_charName (T := T)] at h_lab
     obtain ⟨h_fin, h_jump⟩ : IsFiniteTypeAt r A ∧ HasJumpsAt r A (jumps κ (Fintype.card n)) := by
       let φ : ResField u →ₐ[ResField w] K := IsAlgClosed.lift
       algebraize [φ.toRingHom]

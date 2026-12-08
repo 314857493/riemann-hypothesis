@@ -1,11 +1,10 @@
 module
 
-public import Aesop.Frontend.Tactic
-public import Aesop.Main
-public import Mathlib.Algebra.Order.Star.Int
 public import Mathlib.FieldTheory.Galois.IsGaloisGroup
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.Topology.Algebra.Group.TopologicalAbelianization
+import Mathlib.Algebra.Order.Star.Int
+import Mathlib.RingTheory.SimpleRing.Principal
 public import Lib.ClassField.Places.GaloisDefs
 
 /-!
@@ -62,6 +61,69 @@ Cochains are functions `G → M` and `G × G → M` (inhomogeneous cochains).
 
 namespace New
 
+section CocycleRelations
+
+/-! ### Maps with the cocycle relation
+
+For a map `x : G → M` with `x(gk) = x(g) + a(g)x(k)`, the zero set of `x` is a subgroup when `a` is
+a monoid homomorphism (`New.cocycleKer`).
+-/
+
+section
+
+variable {G : Type*} {R : Type*} {M : Type*} [Group G] [AddCommGroup M] {a : G → R} {x : G → M}
+
+/-- For x : G → M with the cocycle relation c : x(gk) = x(g) + a(g)x(k), where a : G → R is a
+monoid homomorphism, the subgroup of the g with x(g) = 0. -/
+def cocycleKer [Monoid R] [DistribMulAction R M] (a : G →* R)
+    (c : ∀ g k : G, x (g * k) = x g + a g • x k) : Subgroup G :=
+  Subgroup.ofDiv (x ⁻¹' {0})
+    -- `x 1 = x 1 + x 1` gives `x 1 = 0`
+    ⟨1, by
+      change x 1 = 0
+      have h1 := c 1 1
+      rwa [mul_one, map_one, one_smul, left_eq_add] at h1⟩
+    -- `x g = x (g * k⁻¹) + a (g * k⁻¹) • x k`, with `x g = 0` and `x k = 0`
+    (fun g (hg : x g = 0) k (hk : x k = 0) ↦ by
+      change x (g * k⁻¹) = 0
+      have h := c (g * k⁻¹) k
+      rw [inv_mul_cancel_right, hg, hk, smul_zero, add_zero] at h
+      exact h.symm)
+
+variable [Ring R] [Module R M]
+
+/-- Sah's lemma. Let x : G → M satisfy the cocycle relation c : x(gk) = x(g) + a(g)x(k), with
+scalars a(g) in the ring R. If x vanishes at (γg)⁻¹(gγ), then (a(γ) − 1)x(g) = (a(g) − 1)x(γ). -/
+lemma sah (c : ∀ g k : G, x (g * k) = x g + a g • x k) (γ g : G)
+    (h_zero : x ((γ * g)⁻¹ * (g * γ)) = 0) : (a γ - 1) • x g = (a g - 1) • x γ := by
+  -- The hypothesis gives `x (g * γ) = x (γ * g)`; expand both sides by the cocycle rule.
+  have h_comm : x (g * γ) = x (γ * g) := by
+    rw [← mul_inv_cancel_left (γ * g) (g * γ), c, h_zero, smul_zero, add_zero]
+  have h_expand : x g + a g • x γ = x γ + a γ • x g := by
+    rw [← c g γ, ← c γ g, h_comm]
+  rw [sub_smul, sub_smul, one_smul, one_smul, sub_eq_sub_iff_add_eq_add]
+  simpa only [add_comm] using h_expand.symm
+
+end
+
+/-- If `a g` fixes the single value `x γ⁻¹` of a cocycle, then `x (γ * g * γ⁻¹) = a γ • x g`.
+The scalar maps only need to distribute over addition. -/
+lemma cocycle_conj_eq_smul {G R M : Type*} [Group G] [AddCancelCommMonoid M] [DistribSMul R M]
+    {a : G → R} {x : G → M} (c : ∀ g k : G, x (g * k) = x g + a g • x k) {g γ : G}
+    (h_fix : a g • x γ⁻¹ = x γ⁻¹) : x (γ * g * γ⁻¹) = a γ • x g := by
+  have h_sum : x (g * γ⁻¹) = x g + x γ⁻¹ := by rw [c, h_fix]
+  -- The affine map y ↦ x 1 + a 1 • y fixes each reading. Here it also fixes their sum.
+  have at_one (k : G) : x 1 + a 1 • x k = x k := by simpa only [one_mul] using (c 1 k).symm
+  have h_pair := at_one (g * γ⁻¹)
+  rw [h_sum, smul_add, ← add_assoc, at_one g] at h_pair
+  have fixed : a 1 • x γ⁻¹ = x γ⁻¹ := add_left_cancel h_pair
+  have base : x 1 = 0 := by simpa only [fixed, add_eq_right] using at_one γ⁻¹
+  -- Expanding the inverse pair now gives zero.
+  have cancel : x γ + a γ • x γ⁻¹ = 0 := (c γ γ⁻¹).symm.trans (by simpa using base)
+  rw [mul_assoc, c γ _, h_sum, smul_add, add_left_comm, cancel, add_zero]
+
+end CocycleRelations
+
 open Submodule DistribMulAction
 
 variable {R G M H N : Type*} [CommRing R] [Group G] [TopologicalSpace G] [AddCommGroup M]
@@ -91,6 +153,8 @@ abbrev coboundaryMap : M →ₗ[R] G → M := LinearMap.pi fun g ↦ ρ g - Line
 def B1 : Submodule R (Z1 ρ) := (LinearMap.range (coboundaryMap ρ)).comap (Z1 ρ).subtype
 
 variable {ρ} in
+/-- A 1-cocycle `z` is a 1-coboundary (`z ∈ B1 ρ`) if and only if there is `m : M`
+such that `ρ g m - m = z g` for all `g : G`. -/
 lemma mem_B1_iff {z : Z1 ρ} : z ∈ B1 ρ ↔ ∃ m : M, ∀ g : G, ρ g m - m = (z : G → M) g := by
   simp [B1, funext_iff]
 
@@ -152,7 +216,7 @@ def pairMapH2 (h : ∀ (g : H) (m : M), u (ρ (φ g) m) = ρ' g (u m) := by boun
       map_add' f f' := Subtype.ext (funext (by simp))
       map_smul' a f := Subtype.ext (funext (by simp)) }
     -- The coboundary of `c` goes to the coboundary of `u ∘ c ∘ φ`.
-    fun f ⟨c, hc, hf⟩ ↦ ⟨u ∘ c ∘ φ, by fun_prop, by simp_all⟩
+    fun f ⟨c, _, _⟩ ↦ ⟨u ∘ c ∘ φ, by fun_prop, by simp_all⟩
 
 /-! ### Representations given by a homomorphism -/
 
@@ -208,6 +272,8 @@ def QZ.fracRep (a : QZ) : ℚ := (a.equivIco 1 0 : ℚ)
 representatives in `[0, 1)`; it is `0` or `1`, as both representatives lie in `[0, 1)`. -/
 def QZ.carry (a b : QZ) : ℤ := ⌊fracRep a + fracRep b⌋
 
+/-- The canonical quotient projection `mk` maps the fractional representative
+`a.fracRep` back to `a`: `mk a.fracRep = a`. -/
 @[simp]
 lemma QZ.mk_fracRep (a : QZ) : mk a.fracRep = a := a.coe_equivIco
 
@@ -215,6 +281,8 @@ lemma QZ.mk_fracRep (a : QZ) : mk a.fracRep = a := a.coe_equivIco
 lemma QZ.fracRep_mk (r : ℚ) : fracRep (mk r) = fract r :=
   show toIcoMod (zero_lt_one' ℚ) 0 r = fract r from toIcoMod_zero_one r
 
+/-- The fractional representative of a sum in `QZ` is the fractional part of the sum of
+the representatives: `fracRep (a + b) = fract (fracRep a + fracRep b)`. -/
 lemma QZ.fracRep_add (a b : QZ) : fracRep (a + b) = fract (fracRep a + fracRep b) := by
   rw [← fracRep_mk, map_add, mk_fracRep, mk_fracRep]
 
@@ -270,7 +338,7 @@ def cyclicClass : QZChar G →+ ρ.invariants →+ H2 ρ :=
     (fun χ ↦
       AddMonoidHom.mk' (fun w ↦ ⟦⟨fun p ↦ (χ.1 p.1).carry (χ.1 p.2) • w, carry_smul_mem_Z2 ρ χ w⟩⟧)
         (fun w w' ↦ by aesop))
-    (fun ⟨χ, hχ_cont, hχ⟩ ⟨ψ, hψ_cont, hψ⟩ ↦ by
+    (fun ⟨χ, _, hχ⟩ ⟨ψ, _, hψ⟩ ↦ by
       -- the cocycle of `χ + ψ` minus those of `χ` and `ψ` is the coboundary of
       -- `g ↦ -carry (χ g) (ψ g) • w`
       refine AddMonoidHom.ext fun w ↦ (Submodule.Quotient.eq _).mpr
@@ -313,7 +381,7 @@ variable {Γ K Ω : Type*} [Group Γ] [Field K] [Field Ω] [Algebra K Ω] [MulSe
 /-- `π` is a uniformiser of `K` for `A`: an element `x` of `K` lies in the maximal ideal of `A`
 exactly when its valuation is at most that of `π`. Here `valuationVia K A x` is the valuation of
 `A` at the image of `x` in `Ω`. -/
-def IsUniformiser (π : K) : Prop :=
+def IsUniformizer (π : K) : Prop :=
   ∀ x : K, valuationVia K A x < 1 ↔ valuationVia K A x ≤ valuationVia K A π
 
 /-- For a subgroup `H` of `Γ`, the intermediate field of `Ω / K` of the elements fixed by `H`. -/
@@ -337,6 +405,11 @@ def QZChar.toHom : Γ →* Multiplicative QZ :=
 
 /-- The kernel of a continuous character `χ : Γ → ℚ/ℤ`, as a subgroup of `Γ`. -/
 abbrev QZChar.ker : Subgroup Γ := (toHom χ).ker
+
+/-- A point lies in the kernel of a continuous character into `ℚ/ℤ` exactly when the character
+vanishes there. -/
+lemma QZChar.mem_ker_iff_val_eq_zero (g : Γ) : g ∈ ker χ ↔ χ.val g = 0 :=
+  ofAdd_eq_one
 
 /-- `QZChar.toHom χ` sends `g` to `χ g`, written multiplicatively. -/
 lemma QZChar.toHom_apply (g : Γ) : toHom χ g = Multiplicative.ofAdd ((χ : Γ → QZ) g) := rfl
@@ -380,22 +453,22 @@ infinite). -/
 abbrev residueCard : ℕ := Nat.card (IsLocalRing.ResidueField (valRingBelow K A))
 
 /-- The order normalised on `K`: a chosen additive `f : Ωˣ → ℚ` with `n * f x = a` exactly when
-`x ^ n` and `π ^ a` have equal valuation, for every uniformiser `π` of `K` (`New.IsUniformiser`: an
+`x ^ n` and `π ^ a` have equal valuation, for every uniformiser `π` of `K` (`New.IsUniformizer`: an
 `x : K` lies in the maximal ideal of `A` exactly when its valuation is at most that of `π`);
 valuations are those of `A`, taken in `Ω`. It is unspecified if no such map exists; see
 `New.valuation_pow_eq_iff_mul_ordRat_eq_of_exists`. -/
 def ordRat : DiscreteUnits Ω →+ ℚ :=
   Classical.epsilon fun f : DiscreteUnits Ω →+ ℚ ↦
-    ∀ π : Kˣ, IsUniformiser A (π : K) → ∀ (x : DiscreteUnits Ω) (n : ℕ) (a : ℤ),
+    ∀ π : Kˣ, IsUniformizer A (π : K) → ∀ (x : DiscreteUnits Ω) (n : ℕ) (a : ℤ),
       A.valuation x.toMul ^ n = valuationVia K A π ^ a ↔ n * f x = a
 
 /-- The defining property of `New.ordRat` (`x ^ n` and `π ^ a` have equal valuation in `A` exactly
 when `n * ordRat K A x = a`, for each uniformiser `π`) holds as soon as some additive map has it. -/
 lemma valuation_pow_eq_iff_mul_ordRat_eq_of_exists
-    (h_exists : ∃ f : DiscreteUnits Ω →+ ℚ, ∀ π : Kˣ, IsUniformiser A (π : K) →
+    (h_exists : ∃ f : DiscreteUnits Ω →+ ℚ, ∀ π : Kˣ, IsUniformizer A (π : K) →
       ∀ (x : DiscreteUnits Ω) (n : ℕ) (a : ℤ),
         A.valuation x.toMul ^ n = valuationVia K A π ^ a ↔ n * f x = a)
-    (π : Kˣ) (hπ : IsUniformiser A (π : K)) (x : DiscreteUnits Ω) (n : ℕ) (a : ℤ) :
+    (π : Kˣ) (hπ : IsUniformizer A (π : K)) (x : DiscreteUnits Ω) (n : ℕ) (a : ℤ) :
     A.valuation x.toMul ^ n = valuationVia K A π ^ a ↔ n * ordRat K A x = a :=
   Classical.epsilon_spec h_exists π hπ x n a
 
@@ -604,8 +677,7 @@ abbrev quotient : DiscreteModule R Γ :=
 
 /-- For a `Γ`-stable submodule `W` of `A`, the inclusion and the quotient map form a short exact
 sequence `0 → W → A → A ⧸ W → 0` of discrete `Γ`-modules. -/
-lemma isShortExact_submodule (W : Submodule R A.V)
-    (hW_stable : ∀ g : Γ, W ≤ Submodule.comap (A.ρ g) W) :
+lemma isShortExact_submodule (hW_stable : ∀ g : Γ, W ≤ Submodule.comap (A.ρ g) W) :
     (A.submodule W hW_stable).IsShortExact (P := A.quotient W hW_stable)
       ⟨W.subtype, fun _ : Γ ↦ rfl⟩ ⟨W.mkQ, fun _ : Γ ↦ rfl⟩ :=
   ⟨W.injective_subtype, LinearMap.exact_subtype_mkQ W, W.mkQ_surjective⟩
@@ -676,10 +748,9 @@ lemma card_eq_mul_of_exact {A B C : Type*} [AddGroup A] [AddGroup B] [AddGroup C
     Nat.card W = Nat.card (comap f W) * Nat.card (map g W) := by
   -- The kernel of `g` on `W` is `W` met with the range of `f`, a copy of `comap f W`; its
   -- index in `W` is the order of the image.
-  have h_ker : Nat.card (comap f W) = Nat.card (g.ker.addSubgroupOf W) := by
-    rw [← card_map_of_injective hf, map_comap_eq, h_exact.addMonoidHom_ker_eq,
-      ← addSubgroupOf_map_subtype, card_subtype]
-  rw [h_ker, ← relIndex_ker, relIndex, card_mul_index]
+  have h_image : (comap f W).map f = g.ker ⊓ W := by
+    rw [map_comap_eq, h_exact.addMonoidHom_ker_eq]
+  rw [← card_map_of_injective hf, h_image, ← relIndex_ker, mul_comm, relIndex_mul_card]
 
 /-- In a short exact sequence `0 → M → N → P → 0` of discrete `Γ`-modules, given by `ι : M → N` and
 `π : N → P`, the number of elements of `N` is that of `M` times that of `P`. -/

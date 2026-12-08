@@ -1,6 +1,7 @@
 module
 
 public import Lib.PadicComparison.HodgeTate.Map
+import Lib.PadicHodge.PeriodRings.DeRhamPeriods
 
 /-!
 # Galois twists and the weight of the Hodge–Tate map
@@ -55,9 +56,13 @@ open CategoryTheory Period PadicTest MulSemiringAction AddCommGrpCat TotalH
 
 variable {p : ℕ} {k : Type} [Field k]
 
+namespace PadicTest
+
+variable [ThePrime p] (g : Gp p) (c : PadicTest)
+
 /-- The structure map `ℂ_p → R[1/p]` of the `g`-twist of a test `c` is `g` followed by the
 structure map of `c`. -/
-lemma PadicTest.genericStructureMap_twist [ThePrime p] (g : Gp p) (c : PadicTest) (z : ℂ_[p]) :
+lemma genericStructureMap_twist (z : ℂ_[p]) :
     (twist g c).genericStructureMap z = c.genericStructureMap (g • z) := by
   -- Ring maps out of the localization `ℂ_[p]` of `OC` at `p` are determined on `OC`.
   have h_eq : (twist g c).genericStructureMap =
@@ -69,11 +74,32 @@ lemma PadicTest.genericStructureMap_twist [ThePrime p] (g : Gp p) (c : PadicTest
 
 /-- The lift of the `g`-twist of a test `c` to its thickening is `g` followed by the lift for `c`:
 both lifts reduce to the structure map, and the lift is unique (`PadicTest.eq_uniqueLift`). -/
-lemma PadicTest.uniqueLift_comp_eq_uniqueLift_twist [ThePrime p] (g : Gp p) (c : PadicTest) :
+lemma uniqueLift_comp_eq_uniqueLift_twist :
     c.uniqueLift.comp (g.toAlgHom.restrictScalars ℤ_[p]) = (PadicTest.twist g c).uniqueLift := by
   refine (PadicTest.twist g c).eq_uniqueLift _ fun z ↦ ?_
   rw [c.genericStructureMap_twist, UniformSpace.Completion.algEquiv_smul_coe]
   exact c.thickeningProj_uniqueLift (g z)
+
+/-- The algebra map `A_inf → c.Thickening` sends `g • a` to the image of `a` in the thickening of
+the `g`-twist of `c`. -/
+lemma algebraMap_smul_eq_twist (a : Ainf) :
+    algebraMap Ainf c.Thickening (g • a) = algebraMap Ainf (twist g c).Thickening a := by
+  refine congrArg (algebraMap (WittVector p c.TiltRing) c.Thickening) ?_
+  ext : 1
+  exact (congrArg (PreTilt.map p c.structureMap) (pow_one _)).trans
+    (RingHom.congr_fun (PreTilt.map_comp p c.structureMap (toRingHom (Gp p) OC g)) _).symm
+
+end PadicTest
+
+/-- Multiplying `c.thickeningProj x` by the image of `χ : ℤ_[p]` via `ℂ_p → c.GenericRing` scales
+`mulMu c (c.thickeningProj x) = μ * x` by `algebraMap ℤ_[p] c.Thickening χ`. -/
+lemma thickeningOver.mulMu_algebraMap_mul_thickeningProj [EmbeddedInQpBar p k] (c : PadicTest)
+    (χ : ℤ_[p]) (x : c.Thickening) :
+    mulMu c (c.genericStructureMap (algebraMap ℤ_[p] (PadicAlgCl p) χ) * c.thickeningProj x) =
+      algebraMap ℤ_[p] c.Thickening χ * (algebraMap Ainf c.Thickening mu * x) := by
+  rw [← c.thickeningProj_padicInt χ]
+  exact (mulMu_proj_mul c _ (c.thickeningProj x)).trans
+    (congrArg (algebraMap ℤ_[p] c.Thickening χ * ·) (mulMu_thickeningProj c x))
 
 /-- For a `p`-adic test `c` with ring `R`, let `ι = mulMu` be the additive map from `K = R[1/p]` to
 `B = W(R♭)[1/p]/(ker θ)²` sending `θ(x)` to the class of `μx`, where `μ = [ε] − 1`. For `g ∈ G_p`,
@@ -88,36 +114,24 @@ lemma thickeningOver.mulMu_twist [EmbeddedInQpBar p k] (g : Gp p) (c : PadicTest
   -- twisted by `g`. So `μ` for `c` is `g⁻¹ • μ ≡ χ(g⁻¹) μ` for `c'`, modulo `μ²`, which is zero in
   -- `c'.Thickening`.
   let c' : PadicTest := PadicTest.twist g c
+  let χ : ℤ_[p] := (cyclotomicGp g⁻¹).val
   obtain ⟨x, rfl⟩ : ∃ x : c.Thickening, c.thickeningProj x = t := c.thickeningProj_surjective t
-  obtain ⟨a, ha⟩ : ∃ a : Ainf, g⁻¹ • mu - (cyclotomicGp g⁻¹ : ℤ_[p]) • mu = mu ^ 2 * a :=
+  obtain ⟨a, ha⟩ : ∃ a : Ainf, g⁻¹ • mu - χ • mu = mu ^ 2 * a :=
     Lift.mu_sq_dvd_smul_mu_sub g⁻¹
-  have h_tw (a : Ainf) :
-      algebraMap Ainf c.Thickening (g • a) = algebraMap Ainf c'.Thickening a := by
-    refine congrArg (algebraMap (WittVector p c.TiltRing) c.Thickening) ?_
-    ext : 1
-    exact (congrArg _ (pow_one _)).trans (tiltMap_comp ..).symm
-  have h_mu : mu = g • ((cyclotomicGp g⁻¹).val • mu + mu ^ 2 * a) :=
+  have h_mu : mu = g • (χ • mu + mu ^ 2 * a) :=
     inv_smul_eq_iff.mp (eq_add_of_sub_eq' ha)
-  have h_sq : algebraMap Ainf c'.Thickening mu ^ 2 = 0 :=
-    c'.ker_thickeningProj_sq.le (Ideal.pow_mem_pow c'.thetaGeneric_mu 2)
-  rw [mulMu_thickeningProj, h_mu, h_tw]
-  -- Lift the scalar to the thickening and move it out of `mulMu`.
-  let χ := (cyclotomicGp g⁻¹).val
-  let z := algebraMap ℤ_[p] (PadicAlgCl p) χ
-  let lift : c'.Thickening := c.uniqueLift z
-  have h_proj : c'.thickeningProj lift = c.genericStructureMap z :=
-    c.thickeningProj_uniqueLift z
-  let m : c'.Thickening := mulMu c' (c'.thickeningProj x)
-  have h_mu_scalar : mulMu c' (c.genericStructureMap z * c.thickeningProj x) =
-      lift * m :=
-    (congrArg (fun s : c'.GenericRing ↦ mulMu c' (s * c'.thickeningProj x)) h_proj.symm).trans
-      (mulMu_proj_mul c' lift (c'.thickeningProj x))
-  refine Eq.trans ?_ h_mu_scalar.symm
-  refine Eq.trans ?_ (congrArg (fun y : c'.Thickening ↦ lift * y)
-    (mulMu_thickeningProj c' x)).symm
-  have h_lift : lift = algebraMap ℤ_[p] c'.Thickening χ :=
-    c.uniqueLift.commutes χ
-  rw [h_lift]
+  have h_sq : algebraMap Ainf c'.Thickening mu ^ 2 = 0 := by
+    simpa only [pow_two] using
+      c'.mul_eq_zero_of_mem_ker_thickeningProj c'.thetaGeneric_mu c'.thetaGeneric_mu
+  have h_scalar :
+      c.genericStructureMap (algebraMap ℤ_[p] (PadicAlgCl p) χ) =
+        c'.genericStructureMap (algebraMap ℤ_[p] (PadicAlgCl p) χ) := by
+    rw [c.genericStructureMap_twist, UniformSpace.Completion.algEquiv_smul_coe,
+      IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] (PadicAlgCl p), g.commutes]
+  rw [mulMu_thickeningProj, h_mu, c.algebraMap_smul_eq_twist g, h_scalar]
+  let x' : c'.Thickening := x
+  refine Eq.trans ?_ (mulMu_algebraMap_mul_thickeningProj c' χ x').symm
+  change algebraMap Ainf c'.Thickening (χ • mu + mu ^ 2 * a) * x' = _
   simp [Algebra.smul_def, ← IsScalarTower.algebraMap_apply, h_sq]
   -- what remains is associativity, in rings that agree only up to unfolding the twist
   exact mul_assoc _ _ _
@@ -128,27 +142,28 @@ def twistGenericCoeff [ThePrime p] (g : Gp p) :
     PadicTest.twist g ⋙ genericCoeff ⟶ genericCoeff where
   app c := ofHom (AddMonoidHom.id (ULift c.GenericRing))
 
+namespace HodgeTatePair
+
+variable [EmbeddedInQpBar p k] (g : Gp p)
+
 /-- For `g` in the Galois group of `ℚ̄_p/ℚ_p`, the endofunctor of `New.Variety.HodgeTatePair`
 twisting the structure map of the underlying test by `g` and keeping all other data. -/
-def HodgeTatePair.galTwist [EmbeddedInQpBar p k] (g : Gp p) : HodgeTatePair ⥤ HodgeTatePair where
+def galTwist : HodgeTatePair ⥤ HodgeTatePair where
   obj X := ⟨PadicTest.twist g X.test, X.rank⟩
   map f := ⟨(PadicTest.twist g).map f.1, f.2⟩
 
 /-- The identity of the exterior algebra of K^n, K = R[1/p], as a natural map from
 `New.Variety.HodgeTatePair.formCoeff` to `New.Variety.HodgeTatePair.formCoeff` composed with the
 g-twist. -/
-def HodgeTatePair.twistForms [EmbeddedInQpBar p k] (g : Gp p) :
-    formCoeff ⟶ galTwist g ⋙ formCoeff where
+def twistForms : formCoeff ⟶ galTwist g ⋙ formCoeff where
   app X := ofHom (AddMonoidHom.id (ULift
     (ExteriorAlgebra X.test.GenericRing ((toHodgeTest.obj X).Index → X.test.GenericRing))))
 
--- Unsealed, the closing `rfl` unfolds `contraction` instead of comparing its arguments.
-seal contraction in
 /-- The class `contractionPow h` is compatible with the `g`-twist. Restrict it along the twist of
 pairs. Compose it with the identification `twistGenericCoeff g` of the coefficients. Then pull it
 back along the identification `twistForms g` of the exterior algebras. The result is the class
 `contractionPow h` itself. -/
-lemma HodgeTatePair.contractionPow_galTwist [EmbeddedInQpBar p k] (g : Gp p) (h : ℕ) :
+lemma contractionPow_galTwist (h : ℕ) :
     pullbackAlong (twistForms g)
         (comp (TotalH.map (restrictAlong (galTwist g)) (contractionPow h))
           (TotalH.homClass (toTest.whiskerLeft (twistGenericCoeff g)))) =
@@ -166,7 +181,10 @@ lemma HodgeTatePair.contractionPow_galTwist [EmbeddedInQpBar p k] (g : Gp p) (h 
     -- `contractionCocycle`, holds by definition.
     rw [contractionPow, map_comp_assoc, Cocycle.map_cohomClass_restrict,
       ← comp_assoc_of_sq (contractionCocycle.cohomClass_naturality ..), ih]
-    exact fun _ _ _ ↦ rfl
+    intro _ _ _
+    rfl
+
+end HodgeTatePair
 
 end GaloisTwist
 
@@ -177,6 +195,102 @@ section GaloisWeight
 open CategoryTheory Functor TotalH HodgeTatePair
 
 variable {p : ℕ} {k E : Type} [Field k] [EmbeddedInQpBar p k] {g : Gp p} [Field E] [Algebra E k]
+
+/-- The map of thickenings induced by a morphism `u` of `p`-adic tests agrees with that of its
+`g`-twist: both are induced by the map on Witt vectors of the tilts with `p` inverted, without
+using the structure maps. -/
+private lemma mapThickening_twist {c d : PadicTest (p := p)} (u : c ⟶ d) :
+    ∀ b : c.Thickening,
+      PadicTest.mapThickening u b = PadicTest.mapThickening ((PadicTest.twist g).map u) b := by
+  have h_can {c' d' : PadicTest} (u' : c' ⟶ d')
+      (y : Localization.Away (p : WittVector p c'.TiltRing)) :
+      PadicTest.mapThickening u' (Ideal.Quotient.mk _ y) =
+        Ideal.Quotient.mk (RingHom.ker d'.thetaGeneric ^ 2)
+          (IsLocalization.map (Localization.Away (p : WittVector p d'.TiltRing))
+            (WittVector.map (p := p) (PreTilt.map p u'.toRingHom : c'.TiltRing →+* d'.TiltRing))
+            (powers_le_comap_powers p _) y) :=
+    rfl
+  exact Ideal.Quotient.mk_surjective.forall.2 fun y ↦
+    (h_can u y).trans (h_can ((PadicTest.twist g).map u) y).symm
+
+/-- The pair algebra functor `pairAlg` viewed as taking values in `E`-algebras. -/
+private abbrev pairAlgE (k E : Type) [Field k] [EmbeddedInQpBar p k] [Field E] [Algebra E k] :
+    HodgeTatePair (p := p) (k := k) ⥤ CommAlg E :=
+  pairAlg ⋙ restrictAlg E k
+
+/-- When `g` fixes `E` and `t : k` maps to `χ(g⁻¹)`, any natural `E`-algebra map `S` from the
+square-zero extension functor to its `g`-twist that fixes the base ring and scales the module by
+`t` lifts via the identity on `thickeningOver` to a natural transformation `T` from `pairAlgE k E`
+to its `g`-twist. -/
+private lemma exists_pairAlg_galTwist_natTrans
+    (hg : ∀ z : E, g (algebraMap k (PadicAlgCl p) (algebraMap E k z)) =
+      algebraMap k (PadicAlgCl p) (algebraMap E k z))
+    {t : k}
+    (ht : algebraMap k (PadicAlgCl p) t = algebraMap ℤ_[p] (PadicAlgCl p) (cyclotomicGp g⁻¹).val)
+    {S : (toHodgeTest ⋙ (HodgeTest.baseComparison (k := k) (E := E)).functor) ⋙
+          HodgeTest.sqZeroExt ⟶
+        galTwist g ⋙ (toHodgeTest ⋙ (HodgeTest.baseComparison (k := k) (E := E)).functor) ⋙
+          HodgeTest.sqZeroExt}
+    (hS_fst : ∀ (X : HodgeTatePair)
+      (r : TrivSqZeroExt X.GenericRing (Fin X.rank → X.GenericRing)), (S X r).fst = r.fst)
+    (hS_snd : ∀ (X : HodgeTatePair)
+      (r : TrivSqZeroExt X.GenericRing (Fin X.rank → X.GenericRing)), (S X r).snd = t • r.snd) :
+    ∃ T : pairAlgE k E ⟶ galTwist g ⋙ pairAlgE k E,
+      ∀ (X : HodgeTatePair) (x : (pairAlgE k E).obj X), (T X x).val.snd = S X x.val.snd := by
+  -- The components of `T`: the identity on `thickeningOver` and `S` on the square-zero extension.
+  -- They are `E`-linear because `g` fixes `E`.
+  let T₀ (X : HodgeTatePair) : (pairAlgE k E).obj X ⟶ (galTwist g ⋙ pairAlgE k E).obj X :=
+    CommAlg.homOfRingHom
+      ((RingHom.prodMap (.id _) (S X).hom.toRingHom).restrict _ _ fun _ hx ↦
+        hx.trans (hS_fst X _).symm) fun z ↦
+        Subtype.ext (Prod.ext ((congrArg _ (hg z).symm).trans (DFunLike.congr_fun
+          (PadicTest.uniqueLift_comp_eq_uniqueLift_twist g X.test) _)) ((S X).hom.commutes' z))
+  have h_nat (X Y : HodgeTatePair) (f : X ⟶ Y) :
+      (pairAlgE k E).map f ≫ T₀ Y = T₀ X ≫ (galTwist g ⋙ pairAlgE k E).map f := by
+    -- The factor `t` from `hS_snd` is the factor `cyclotomicGp g⁻¹` by which the twist changes
+    -- `mulMu` (`thickeningOver.mulMu_twist`).
+    have h_scal (m : Fin X.rank → X.GenericRing) :
+        Y.test.genericStructureMap (algebraMap ℤ_[p] (PadicAlgCl p) (cyclotomicGp g⁻¹).val) *
+          (show Y.test.GenericRing from (f.snd m).1) = (f.snd (t • m)).1 := by
+      rw [← ht, ← algebraMap_smul X.GenericRing, map_smulₛₗ, RingHom.coe_coe, AlgHom.commutes]
+      rfl
+    -- first component: `mapThickening_twist`, `mulMu_twist` and `h_scal`; second: `S` is natural
+    ext z
+    refine Subtype.ext (Prod.ext ?_ (ConcreteCategory.congr_hom (S.naturality f) _))
+    have h_snd : (S X z.val.snd).snd = t • z.val.snd.snd := hS_snd X z.val.snd
+    exact congrArg₂ (fun b c : Y.test.Thickening ↦ b + c) (mapThickening_twist (g := g) f.1 _)
+      ((thickeningOver.mulMu_twist g Y.test _).trans
+        (congrArg _ ((h_scal _).trans (congrArg (fun m ↦ (f.snd m).1) h_snd.symm))))
+  exact ⟨⟨T₀, h_nat⟩, fun _ _ ↦ rfl⟩
+
+/-- Restricting the `g`-twisted class of `ξ` from `p`-adic tests to `HodgeTatePair` via
+`restrictToPairs` agrees with twisting `restrictToPairs ξ` along `T` and `twistGenericCoeff g`,
+whenever `T` agrees with `τ` on the base ring component of `pairAlg`. -/
+private lemma restrictToPairs_pull_galTwist {N : AbFunctor (CommAlg E)} {n : ℕ}
+    (τ : genericOver ⋙ restrictAlg E k ⟶ PadicTest.twist g ⋙ genericOver ⋙ restrictAlg E k)
+    (T : pairAlgE k E ⟶ galTwist g ⋙ pairAlgE k E)
+    (hT : ∀ (X : HodgeTatePair) (z : (pairAlgE k E).obj X),
+      (T X z).val.snd.fst = τ X.test z.val.snd.fst)
+    (ξ : H (genericOver ⋙ restrictAlg E k ⋙ N) genericCoeff n) :
+    let α : TotalH (pairAlgE k E ⋙ N) (galTwist g ⋙ pairAlgE k E ⋙ N) :=
+      homClass (whiskerRight T N)
+    let β : TotalH (galTwist g ⋙ scalarCoeff) scalarCoeff :=
+      homClass (toTest.whiskerLeft (twistGenericCoeff g))
+    restrictToPairs
+        ((Comparison.of (PadicTest.twist g) (twistGenericCoeff g)).pull (whiskerRight τ N) n ξ :
+          H (genericOver ⋙ restrictAlg E k ⋙ N) genericCoeff n) =
+      TotalH.comp α
+        (TotalH.comp (TotalH.map (restrictAlong (galTwist g)) (restrictToPairs ξ)) β) := by
+  intro α β
+  -- The classes live over `(restrictAlong F).obj G` on one side and `F ⋙ G` on the other,
+  -- which agree only up to unfolding, so `M` is given and the lemmas are applied by unification
+  refine .trans ?_ ((pullbackAlong_of _).symm.trans (congrArg _
+    ((of_comp_homClass (M := (restrictAlong (galTwist g)).obj _) _).symm.trans
+      (congrArg (TotalH.comp · β) (map_of ..).symm))))
+  simp [restrictToPairs, Comparison.pull, H.map, H.push, mapExactFunctor_mapExactFunctor,
+    mapExtAddHom, Abelian.Ext.mapExactFunctor_comp, Abelian.Ext.mapExactFunctor_mk₀]
+  congr 3 with : 2
+  exact (N.map_commSq ⟨by ext; apply hT⟩).w.symm
 
 /-- Let `g` in `Gal(ℚ̄_p/ℚ_p)` fix the subfield `E` of `k ⊆ ℚ̄_p`. Let `x` be a Hodge class of `N`
 over `E`, meaning a degree-`q` Ext class from `(A, M) ↦ N(A ⊕ M)` to `(A, M) ↦ ⋀_A M`. Let `ξ` be a
@@ -212,36 +326,15 @@ theorem hodgeTateMap_galois_twist
   let φ : HodgeTest k ⥤ HodgeTest E := (HodgeTest.baseComparison (k := k) (E := E)).functor
   let σ : toHodgeTest ⋙ φ ⟶ galTwist g ⋙ toHodgeTest ⋙ φ :=
     toHodgeTest.whiskerLeft (HodgeTest.scaleModule t φ) ≫ .mk fun X ↦ ⟨τ X.test, .id⟩
-  let B : HodgeTatePair ⥤ CommAlg E := (toHodgeTest ⋙ φ) ⋙ HodgeTest.sqZeroExt
-  let S : B ⟶ galTwist g ⋙ B := whiskerRight σ HodgeTest.sqZeroExt
-  -- The components of `T`: the identity on `thickeningOver` and `S` on the square-zero extension.
-  -- They are `E`-linear because `g` fixes `E`.
-  let A : HodgeTatePair ⥤ CommAlg E := pairAlg ⋙ restrictAlg E k
-  let T₀ (X : HodgeTatePair) : A.obj X ⟶ (galTwist g ⋙ A).obj X := CommAlg.homOfRingHom
-    ((RingHom.prodMap (.id _) (S X).hom.toRingHom).restrict _ _ (by tauto)) fun z ↦
-      Subtype.ext (Prod.ext ((congrArg _ (hg z).symm).trans (DFunLike.congr_fun
-        (PadicTest.uniqueLift_comp_eq_uniqueLift_twist g X.test) _)) ((S X).hom.commutes' z))
-  have h_nat (X Y : HodgeTatePair) (f : X ⟶ Y) :
-      A.map f ≫ T₀ Y = T₀ X ≫ (galTwist g ⋙ A).map f := by
-    -- The factor `t` from `HodgeTest.scaleModule` is the factor `cyclotomicGp g⁻¹` by which the
-    -- twist changes `mulMu` (`thickeningOver.mulMu_twist`).
-    have h_scal (m : Fin X.rank → X.GenericRing) :
-        Y.test.genericStructureMap (algebraMap ℤ_[p] (PadicAlgCl p) (cyclotomicGp g⁻¹).val) *
-          (show Y.test.GenericRing from (f.snd m).1) = (f.snd (t • m)).1 := by
-      rw [← ht, ← algebraMap_smul X.GenericRing, map_smulₛₗ, RingHom.coe_coe, AlgHom.commutes]
-      rfl
-    -- first component: `mulMu` and `h_scal`; second component: `S` is natural
-    ext z
-    refine Subtype.ext (Prod.ext ?_ (ConcreteCategory.congr_hom (S.naturality f) _))
-    exact congrArg (_ + ·) ((thickeningOver.mulMu_twist g Y.test _).trans (congrArg _ (h_scal _)))
-  -- Only the second component of `T` is used below.
-  obtain ⟨T, hT⟩ : ∃ T : A ⟶ galTwist g ⋙ A,
-      ∀ (X : HodgeTatePair) (x : A.obj X), (T X x).val.snd = S X x.val.snd :=
-    ⟨⟨T₀, h_nat⟩, fun _ _ ↦ rfl⟩
-  let y : H (A ⋙ N) (toHodgeTest ⋙ hodgeCoeff) q :=
+  let S : (toHodgeTest ⋙ φ) ⋙ HodgeTest.sqZeroExt ⟶
+      galTwist g ⋙ (toHodgeTest ⋙ φ) ⋙ HodgeTest.sqZeroExt :=
+    whiskerRight σ HodgeTest.sqZeroExt
+  obtain ⟨T, hT⟩ := exists_pairAlg_galTwist_natTrans hg ht (S := S) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
+  let y : H (pairAlgE k E ⋙ N) (toHodgeTest ⋙ hodgeCoeff) q :=
     (Comparison.restrict toHodgeTest _).pull (whiskerRight toSqZero (restrictAlg E k ⋙ N)) q
       x.baseChange
-  let α : TotalH (A ⋙ N) (galTwist g ⋙ A ⋙ N) := homClass (whiskerRight T N)
+  let α : TotalH (pairAlgE k E ⋙ N) (galTwist g ⋙ pairAlgE k E ⋙ N) :=
+    homClass (whiskerRight T N)
   let β : TotalH (galTwist g ⋙ scalarCoeff) scalarCoeff :=
     homClass (toTest.whiskerLeft (twistGenericCoeff g))
   let u : TotalH (galTwist g ⋙ formCoeff) scalarCoeff :=
@@ -260,14 +353,9 @@ theorem hodgeTateMap_galois_twist
   -- Here `restrictToPairs ξ = TotalH.comp y.toTotalH (contractionPow h)` by `hξ`.
   calc
     _ = TotalH.comp α
-        (TotalH.comp (TotalH.map (restrictAlong (galTwist g)) (restrictToPairs ξ)) β) := by
-      -- `erw`: after unfolding `restrictToPairs`, the classes live over `(restrictAlong F).obj G`
-      -- on one side and `F ⋙ G` on the other, which agree only up to unfolding
-      erw [map_of, of_comp_homClass, pullbackAlong_of]
-      simp [restrictToPairs, Comparison.pull, H.map, H.push, mapExactFunctor_mapExactFunctor,
-        mapExtAddHom, Abelian.Ext.mapExactFunctor_comp, Abelian.Ext.mapExactFunctor_mk₀]
-      congr 3 with : 2
-      exact (N.map_commSq ⟨by ext; apply congrArg TrivSqZeroExt.fst (hT ..)⟩).w.symm
+        (TotalH.comp (TotalH.map (restrictAlong (galTwist g)) (restrictToPairs ξ)) β) :=
+      restrictToPairs_pull_galTwist τ T (fun X z ↦
+        show (T X z).val.snd.fst = (S X z.val.snd).fst from congrArg TrivSqZeroExt.fst (hT X z)) ξ
     _ = TotalH.comp α (TotalH.comp (TotalH.map (restrictAlong (galTwist g)) y.toTotalH) u) := by
       rw [← hξ]
       exact congrArg _ (TotalH.map_comp_assoc ..)

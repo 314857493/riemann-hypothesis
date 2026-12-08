@@ -1,6 +1,12 @@
 module
 
-public import Lib.Adelic.Adeles.LocalFactors
+public import Lib.Adelic.Adeles.IdeleModulus
+public import Lib.Adelic.Unitary.ComponentsAndBlockSums
+public import Lib.Weil.Construction.WeilData
+import Lib.Adelic.Adeles.LocalFactors
+import Lib.Adelic.Adeles.StrongApproximation
+import Lib.General.LinearAlgebra.HermiteForm
+import Lib.General.Measure.HaarNormalisation
 
 /-!
 # Finite Heisenberg datum, its lattice vacuum and the finite multiplier
@@ -54,6 +60,39 @@ section GaussSumSign
 
 open Finset IsPrimitiveRoot
 
+/-- If `X` is a finite abelian group without `2`-torsion, `f (f x) = -x` and `F : X → ℂ` is
+invariant under `f` with values of finite order, then `(∑ x ∈ univ.erase 0, F x) / 4` is an
+algebraic integer, since off `0` the orbits of `f` have four points and `F` is constant on them. -/
+lemma New.isIntegral_sum_erase_div_four {X : Type*} [AddCommGroup X] [Fintype X] [DecidableEq X]
+    (h_tors : ∀ x : X, -x = x → x = 0) {f : X → X} (h_sq : ∀ x : X, f (f x) = -x)
+    {F : X → ℂ} (h_inv : ∀ x : X, F (f x) = F x) (h_order : ∀ x : X, IsOfFinOrder (F x)) :
+    IsIntegral ℤ ((∑ x ∈ univ.erase (0 : X), F x) / 4) := by
+  let orbit (x : X) : Finset X := {x, f x, -x, -f x}
+  rw [sum_div, ← sum_fiberwise_of_maps_to fun _ ↦ mem_image_of_mem orbit]
+  refine .sum _ (forall_mem_image.2 fun y hy ↦ ?_)
+  have hy_ne : y ≠ 0 := ne_of_mem_erase hy
+  -- The map `f` is odd and `orbit x` is the orbit `x`, `f x`, `f² x`, `f³ x` of `x` under `f`.
+  have h_odd (x : X) : f (-x) = -f x := by rw [← h_sq x, h_sq (f x)]
+  have orbit_map (x : X) : orbit (f x) = orbit x := by grind
+  have orbit_neg (x : X) : orbit (-x) = orbit x := by rw [← h_sq, orbit_map, orbit_map]
+  have f_zero : f 0 = 0 := h_tors _ (by rw [← h_odd, neg_zero])
+  have hfy_ne : f y ≠ 0 := fun h ↦ hy_ne (by simpa [h, f_zero] using h_sq y)
+  have fibre : {x ∈ univ.erase (0 : X) | orbit x = orbit y} = orbit y := by
+    refine Subset.antisymm (fun x hx ↦ ?_) fun x hx ↦ ?_
+    · simp [← (mem_filter.1 hx).2, orbit]
+    · simp only [orbit, mem_insert, mem_singleton] at hx
+      obtain rfl | rfl | rfl | rfl := hx <;> simp [hy_ne, hfy_ne, orbit_map, orbit_neg]
+  -- A coincidence among the four points would give `-y = y` or `-f y = f y`.
+  have h_card : (orbit y).card = 4 := by
+    have neg_ne : -y ≠ y := mt (h_tors y) hy_ne
+    have neg_map_ne : -f y ≠ f y := mt (h_tors (f y)) hfy_ne
+    exact card_eq_four.2 ⟨y, f y, -y, -f y, by grind⟩
+  have h_neg (x : X) : F (-x) = F x := by rw [← h_sq, h_inv, h_inv]
+  have h_const : ∀ x ∈ orbit y, F x = F y := by simp [orbit, h_inv, h_neg]
+  have fibre_sum : ∑ x ∈ orbit y, F x / 4 = F y := by
+    simp [← sum_div, sum_congr rfl h_const, h_card]
+  simpa only [fibre, fibre_sum] using isIntegral (.orderOf (F y)) (h_order y).orderOf_pos
+
 /-- Let `X` be a finite abelian group without `2`-torsion and `f : X → X` a map with
 `f (f x) = -x`, so that off `0` the orbits of `f` have four points. Let `F : X → ℂ` be invariant
 under `f`, with roots of unity as values, `F 0 = 1` and real sum. Let `r ≡ 1` modulo `4`. If
@@ -87,32 +126,7 @@ lemma New.eq_one_of_apply_apply_eq_neg {X : Type*} [AddCommGroup X] [Fintype X]
     push_cast [zsmul_eq_mul]
     linear_combination (-1 / 4 : ℂ) * h_eq
   -- Off zero the orbits have four elements and F is constant on them: z is a sum of values of F.
-  have integral : IsIntegral ℤ z := by
-    let orbit (x : X) : Finset X := {x, f x, -x, -f x}
-    rw [hz, sum_div, ← sum_fiberwise_of_maps_to fun _ ↦ mem_image_of_mem orbit]
-    refine .sum _ (forall_mem_image.2 fun y hy ↦ ?_)
-    have hy_ne : y ≠ 0 := ne_of_mem_erase hy
-    -- The map `f` is odd and `orbit x` is the orbit `x`, `f x`, `f² x`, `f³ x` of `x` under `f`.
-    have h_odd (x : X) : f (-x) = -f x := by rw [← h_sq x, h_sq (f x)]
-    have orbit_map (x : X) : orbit (f x) = orbit x := by grind
-    have orbit_neg (x : X) : orbit (-x) = orbit x := by rw [← h_sq, orbit_map, orbit_map]
-    have f_zero : f 0 = 0 := h_tors _ (by rw [← h_odd, neg_zero])
-    have hfy_ne : f y ≠ 0 := fun h ↦ hy_ne (by simpa [h, f_zero] using h_sq y)
-    have fibre : {x ∈ univ.erase (0 : X) | orbit x = orbit y} = orbit y := by
-      refine Subset.antisymm (fun x hx ↦ ?_) fun x hx ↦ ?_
-      · simp [← (mem_filter.1 hx).2, orbit]
-      · simp only [orbit, mem_insert, mem_singleton] at hx
-        obtain rfl | rfl | rfl | rfl := hx <;> simp [hy_ne, hfy_ne, orbit_map, orbit_neg]
-    -- A coincidence among the four points would give `-y = y` or `-f y = f y`.
-    have h_card : (orbit y).card = 4 := by
-      have neg_ne : -y ≠ y := mt (h_tors y) hy_ne
-      have neg_map_ne : -f y ≠ f y := mt (h_tors (f y)) hfy_ne
-      exact card_eq_four.2 ⟨y, f y, -y, -f y, by grind⟩
-    have h_neg (x : X) : F (-x) = F x := by rw [← h_sq, h_inv, h_inv]
-    have h_const : ∀ x ∈ orbit y, F x = F y := by simp [orbit, h_inv, h_neg]
-    have fibre_sum : ∑ x ∈ orbit y, F x / 4 = F y := by
-      simp [← sum_div, sum_congr rfl h_const, h_card]
-    simpa only [fibre, fibre_sum] using isIntegral (.orderOf (F y)) (h_order y).orderOf_pos
+  have integral : IsIntegral ℤ z := New.isIntegral_sum_erase_div_four h_tors h_sq h_inv h_order
   -- A rational algebraic integer is an integer.
   obtain ⟨k, hk⟩ : ∃ k : ℤ, k = r ^ b • z :=
     (integral.zsmul _).mem_range_ratCast_iff.1 ⟨_, rational.symm⟩
@@ -159,13 +173,16 @@ def traceOneAdele : 𝔸f E := (WeilData.traceOne : E)
 /-- The number ½, viewed as a finite adele of E. -/
 def half {E : Type*} [Field E] [NumberField E] : 𝔸f E := (2⁻¹ : E)
 
+/-- The value of the character `ψ₀ = selfDualAddChar E` at `z` is `ψf (j α ᾱ z)`. -/
 lemma selfDualAddChar_apply (z : 𝔸f E) : selfDualAddChar E z = ψf E
   (algebraMap E (𝔸f E) j * α.val * star α.val * z) :=
   rfl
 
+/-- The character `ψ₀ = selfDualAddChar E` has norm `1` at every finite adele `z`. -/
 @[simp]
 lemma norm_selfDualAddChar (z : 𝔸f E) : ‖selfDualAddChar E z‖ = 1 := norm_coe _
 
+/-- The character `ψ₀ = selfDualAddChar E` of the finite adeles is continuous. -/
 @[fun_prop]
 lemma continuous_selfDualAddChar : Continuous (selfDualAddChar E) :=
   continuous_ψf.subtypeVal.comp (continuous_const_mul _)
@@ -181,35 +198,35 @@ lemma selfDualAddChar_star (z : 𝔸f E) : selfDualAddChar E (star z) = selfDual
 `selfDualAddChar E (z * u)`. -/
 lemma forall_selfDualAddChar_mul_eq_one_iff (z : 𝔸f E) :
     (∀ u ∈ Ô E, selfDualAddChar E (z * u) = 1) ↔ z ∈ Ô E := by
-  -- The left side says that `d j α ᾱ z` is integral for all `d` in the different.
-  simp_rw [selfDualAddChar_apply, ← mul_assoc, coe_eq_one, mul_comm (_ * z),
-    forall_ψf_mul_eq_one_iff]
-  -- The different is generated in `Ô E` by an idele `t`, and `t j α ᾱ` is a unit at every place.
-  obtain ⟨-, -, -, t, -, h_val, h_gen⟩ :=
-    exists_reduction_and_idele_generator (I := differentIdeal ℤ (𝓞 E)) differentIdeal_ne_bot
+  -- Multiplication by a generator of the different identifies the trace dual with the integers.
+  obtain ⟨t, h_val, h_gen⟩ := exists_idele_generator_traceDual E
+  simp_rw [selfDualAddChar_apply, ← mul_assoc, coe_eq_one, mul_comm (_ * z)]
   refine (h_gen _).trans ?_
-  set c : 𝔸f E := algebraMap E (𝔸f E) j * α.val * star α.val
-  have h_dual (w : FinPlace E) : Valued.v (c w) =
-      WithZero.exp (multiplicity w.asIdeal (differentIdeal ℤ (𝓞 E)) : ℤ) := WeilData.self_dual w
-  -- At each place `w` the valuations of `t` and of `c = j α ᾱ` cancel.
+  -- The generator's valuation cancels that of the self-duality factor at each place.
+  set c : 𝔸f E := algebraMap E (𝔸f E) j * α.val * star α.val with hc
   have h_unit (w : FinPlace E) : Valued.v (t.val w) * Valued.v (c w) = 1 := by
-    rw [h_val, h_dual, ← WithZero.exp_add, neg_add_cancel, WithZero.exp_zero]
+    rw [h_val, hc, WeilData.self_dual, ← WithZero.exp_add, neg_add_cancel, WithZero.exp_zero]
   simp [mem_Ô, ← mul_assoc, h_unit]
 
+/-- The finite adele `c₀` is integral, that is, lies in `Ô E`. -/
 lemma traceOneAdele_mem : traceOneAdele ∈ Ô E := algebraMap_mem_Ô.mpr isIntegral_traceOne
 
+/-- The finite adele `c₀` satisfies `c₀ + c̄₀ = 1`. -/
 @[simp]
 lemma traceOneAdele_add_star : traceOneAdele + star traceOneAdele = (1 : 𝔸f E) := by
   simp [traceOneAdele, WeilData.traceOne, ← map_add, ← add_div]
 
 omit [WeilData E] in
+/-- Twice the finite adele `½` is `1`. -/
 lemma two_mul_half : 2 * half = (1 : 𝔸f E) := by norm_num [half, two_mul, ← map_add]
 
 omit [WeilData E] in
+/-- The finite adele `½` is fixed by the involution `star`. -/
 lemma star_half : star (half : 𝔸f E) = half := by simp [half]
 
 attribute [grind .] traceOneAdele_add_star two_mul_half star_half
 
+/-- The character `ψ₀ = selfDualAddChar E` is trivial on the integral finite adeles `Ô E`. -/
 lemma selfDualAddChar_eq_one_of_mem {o : 𝔸f E} (ho : o ∈ Ô E) : selfDualAddChar E o = 1 := by
   simpa using (forall_selfDualAddChar_mul_eq_one_iff o).2 ho 1 (one_mem _)
 
@@ -228,9 +245,12 @@ lemma selfDualAddChar_congr {a b o : 𝔸f E} (t : 𝔸f E) (ho : o ∈ Ô E)
 y = αx and is a sign on the lattice Ô^ι. -/
 def semichar (x : ι → 𝔸f E) : ℂ := selfDualAddChar E (traceOneAdele * half * star x ⬝ᵥ x)
 
+/-- For every finite adelic vector `x`, the number `semichar x` is of finite order, that is, a
+root of unity. -/
 lemma isOfFinOrder_semichar (x : ι → 𝔸f E) : IsOfFinOrder (semichar x) := by
   simpa only [semichar, selfDualAddChar_apply] using isOfFinOrder_ψf _
 
+/-- If `x* x = 0`, then `semichar x = 1`. -/
 lemma semichar_eq_one_of_dotProduct_self_eq_zero {x : ι → 𝔸f E} (hx : star x ⬝ᵥ x = 0) :
     semichar x = 1 := by simp [semichar, hx]
 
@@ -239,9 +259,11 @@ open scoped Classical in
 def finVac (x : ι → 𝔸f E) : ℂ :=
   if x ∈ stdLattice E ι then selfDualAddChar E (traceOneAdele * half * star x ⬝ᵥ x) else 0
 
+/-- On the lattice `Ô ^ ι`, the finite vacuum `finVac` is equal to `semichar`. -/
 lemma finVac_of_mem {x : ι → 𝔸f E} (hx : x ∈ stdLattice E ι) : finVac x = semichar x :=
   ite_eq_left hx
 
+/-- Off the lattice `Ô ^ ι`, the finite vacuum `finVac` is `0`. -/
 lemma finVac_of_notMem {x : ι → 𝔸f E} (hx : x ∉ stdLattice E ι) : finVac x = 0 := ite_eq_right hx
 
 variable (E ι)
@@ -280,19 +302,22 @@ variable {E ι : Type*} [Field E] [NumberField E]
 
 /-! ### The lattice and its measure -/
 
-open scoped Classical in
-lemma isOpen_stdLattice [Fintype ι] : (stdLattice E ι).IsOpen := isOpen_intVectors isOpen_Ô
-
-end
-
-variable {E ι : Type*} [Field E] [CMType E]
-
+/-- A finite adelic vector lies in the standard lattice `Ô ^ ι` if and only if each of its
+coordinates lies in `Ô`. -/
 lemma mem_stdLattice {x : ι → 𝔸f E} : x ∈ stdLattice E ι ↔ ∀ i : ι, x i ∈ Ô E := .rfl
 
+/-- The standard lattice `Ô ^ ι` is compact. -/
 lemma isCompact_stdLattice : IsCompact (stdLattice E ι).carrier :=
   isCompact_pi_infinite fun _ ↦ isCompact_Ô
 
+/-- The standard lattice `Ô ^ ι` is stable under multiplication by elements `r` of `Ô`. -/
+lemma smul_mem_stdLattice {x : ι → 𝔸f E} {r : 𝔸f E} (hr : r ∈ Ô E) (hx : x ∈ stdLattice E ι) :
+    r • x ∈ stdLattice E ι := fun i ↦ mul_mem hr (hx i)
+
 variable [Fintype ι]
+
+open scoped Classical in
+lemma isOpen_stdLattice : (stdLattice E ι).IsOpen := isOpen_intVectors isOpen_Ô
 
 variable (E) in
 /-- The Haar measure on n-tuples of finite adeles of E that gives the lattice Ô^n mass one. -/
@@ -300,21 +325,26 @@ noncomputable def _root_.New.latticeMeasure (n : Type*) [Fintype n] : Measure (n
   addHaarMeasure ⟨⟨stdLattice E n, isCompact_stdLattice⟩, by simp [isOpen_stdLattice.interior_eq]⟩
   deriving IsAddHaarMeasure
 
-/-- For a CM field E, the Haar measure `latticeMeasure` on ι-tuples of finite adeles of E, which is
-normalised so that Ô^ι has mass one, gives the standard lattice Ô^ι (`stdLattice E ι`) measure 1. -/
+/-- The Haar measure `latticeMeasure` on ι-tuples of finite adeles of E, which is normalised so
+that Ô^ι has mass one, gives the standard lattice Ô^ι (`stdLattice E ι`) measure 1. -/
 @[simp]
 lemma _root_.New.latticeMeasure_stdLattice : latticeMeasure E ι (stdLattice E ι) = 1 :=
   addHaarMeasure_self
+
+end
+
+variable {E ι : Type*} [Field E] [CMType E] [Fintype ι]
+
+/-- For `g` in the finite adelic unitary group `Gf E ι`, the subgroup `Λ ∩ g⁻¹ Λ` of the standard
+lattice `Λ = Ô^ι`: the lattice vectors `x` with `g x` in `Λ`. -/
+abbrev keptBy [DecidableEq ι] (g : Gf E ι) : AddSubgroup (stdLattice E ι) :=
+  ((stdLattice E ι).comap g.val.val.mulVecLin).addSubgroupOf (stdLattice E ι)
 
 /-- An element `g` of the finite unitary group `New.Gf` preserves the form `x* y`. -/
 @[simp]
 lemma star_mulVec_dotProduct_mulVec [DecidableEq ι] (g : Gf E ι) (x y : ι → 𝔸f E) :
     star (g.val.val *ᵥ x) ⬝ᵥ g.val.val *ᵥ y = star x ⬝ᵥ y := by
   simpa using U.form_mulVec_mulVec g x y
-
-omit [Fintype ι] in
-lemma smul_mem_stdLattice {x : ι → 𝔸f E} {r : 𝔸f E} (hr : r ∈ Ô E) (hx : x ∈ stdLattice E ι) :
-    r • x ∈ stdLattice E ι := fun i ↦ mul_mem hr (hx i)
 
 /-- For `y` and `z` in the lattice `Ô ^ ι`, the product `z* y` is integral. -/
 lemma star_dotProduct_mem {y z : ι → 𝔸f E} (hy : y ∈ stdLattice E ι) (hz : z ∈ stdLattice E ι) :
@@ -340,21 +370,26 @@ lemma semichar_add (x y : ι → 𝔸f E) :
   -- `traceOneAdele + star traceOneAdele = 1`.
   grind [star_half, star_dotProduct, star_neg, star_mul']
 
+/-- The trace-one correction in `semichar_add` is trivial on the standard lattice. -/
+lemma selfDualAddChar_traceOne_dotProduct_eq_one {x y : ι → 𝔸f E}
+    (hx : x ∈ stdLattice E ι) (hy : y ∈ stdLattice E ι) :
+    selfDualAddChar E (star traceOneAdele * star y ⬝ᵥ x) = 1 :=
+  selfDualAddChar_eq_one_of_mem
+    (mul_mem (star_mem_Ô traceOneAdele_mem) (star_dotProduct_mem hx hy))
+
 /-- For `y` in the lattice `New.stdLattice E ι` and any `x`,
 `finVac x * finVac y * β x y = finVac (x + y)`, where `β` is the bicharacter of
 `New.stdLattice.finHeisenberg`. -/
 lemma finVac_add {y : ι → 𝔸f E} (x : ι → 𝔸f E) (hy : y ∈ stdLattice E ι) :
     finVac x * finVac y * (finHeisenberg E ι).β x y = finVac (x + y) := by
   by_cases hx : x ∈ stdLattice E ι
-  · -- On the lattice the factor in `semichar_add` is `selfDualAddChar E` of an integral element,
-    -- hence `1`.
-    have h_one : selfDualAddChar E (star traceOneAdele * star y ⬝ᵥ x) = 1 :=
-      selfDualAddChar_eq_one_of_mem (mul_mem (star_mem_Ô traceOneAdele_mem)
-        (star_dotProduct_mem hx hy))
-    simp [finVac_of_mem, hx, hy, add_mem hx hy, semichar_add, h_one]
+  · simp [finVac_of_mem, hx, hy, add_mem hx hy, semichar_add,
+      selfDualAddChar_traceOne_dotProduct_eq_one hx hy]
   · have h_add : x + y ∉ stdLattice E ι := mt (add_mem_cancel_right hy).1 hx
     rw [finVac_of_notMem hx, finVac_of_notMem h_add, zero_mul, zero_mul]
 
+/-- Shows `semichar y` takes values `±1` on `stdLattice E ι`, used in `isVacuum_finVac`
+to verify the vacuum condition for `finVac`. -/
 lemma semichar_mul_self {y : ι → 𝔸f E} (hy : y ∈ stdLattice E ι) :
     semichar y * semichar y = 1 := by
   -- This is `finVac_add` for `-y` and `y`, as `β y y = 1`.
@@ -389,20 +424,46 @@ lemma _root_.New.integral_selfDualAddChar_stdLattice (x : ι → 𝔸f E) :
   simp [h_triv, real_def]
 
 open scoped Classical in
+/-- The finite vacuum function `finVac` is even. -/
+private lemma finVac_neg (x : ι → 𝔸f E) : finVac (-x) = finVac x := by
+  simp [finVac]
+
+/-- On the standard lattice, `finVac x` squares to `1`. -/
+private lemma finVac_mul_self {x : ι → 𝔸f E} (hx : x ∈ stdLattice E ι) :
+    finVac x * finVac x = 1 := by
+  rw [finVac_of_mem hx, semichar_mul_self hx]
+
+/-- For `z ∈ stdLattice E ι`, the integrand of the vacuum convolution identity for `finVac`
+simplifies to `(finVac (x - y) / β x y) * selfDualAddChar E (star x ⬝ᵥ z)`. -/
+private lemma finVac_mul_beta_mul_finVac_sub (y x : ι → 𝔸f E) {z : ι → 𝔸f E}
+    (hz : z ∈ stdLattice E ι) :
+    let H : Heisenberg (ι → 𝔸f E) := finHeisenberg E ι
+    finVac z * (H.β z y * (H.β (z + y) x * finVac (x - (z + y)))) =
+      finVac (x - y) / H.β x y * selfDualAddChar E (star x ⬝ᵥ z) := by
+  intro H
+  have h_shift : finVac (x - (z + y)) = finVac (x - y) * finVac z * H.β (x - y) (-z) := by
+    rw [← finVac_neg z, finVac_add (x - y) (neg_mem hz), ← sub_eq_add_neg, sub_sub, add_comm y z]
+  have β_sq : H.β z x ^ 2 = selfDualAddChar E (star x ⬝ᵥ z) := by
+    simp [H, finHeisenberg, sq, ← map_add_eq_mul, ← two_mul, ← mul_assoc, two_mul_half]
+  rw [h_shift, ← β_sq, H.add_left z y x, sub_eq_add_neg x y, add_left, beta_neg_right x z,
+    beta_neg_right (-y) z, beta_neg_right z y, div_eq_mul_inv,
+      inv_eq_of_mul_eq_one_right (beta_mul_beta x y)]
+  calc _ = finVac z * finVac z * (H.β z y * H.β y z) *
+        (finVac (x + -y) * H.β y x * H.β z x ^ 2) := by ring
+    _ = finVac (x + -y) * H.β y x * H.β z x ^ 2 := by simp [finVac_mul_self hz, beta_mul_beta]
+
+open scoped Classical in
 /-- The function `New.stdLattice.finVac` is a vacuum for the Heisenberg datum
 `New.stdLattice.finHeisenberg` with respect to the measure `New.latticeMeasure`. -/
 instance isVacuum_finVac : (finHeisenberg E ι).IsVacuum (latticeMeasure E ι) finVac := by
-  have even (x : ι → 𝔸f E) : finVac (-x) = finVac x := by simp [finVac]
   have cont : Continuous (finVac : (ι → 𝔸f E) → ℂ) :=
     IsClopen.continuous_indicator ⟨isCompact_stdLattice.isClosed, isOpen_stdLattice⟩ (by fun_prop)
-  have vac_sq (x : ι → 𝔸f E) (hx : x ∈ stdLattice E ι) : finVac x * finVac x = 1 := by
-    rw [finVac_of_mem hx, semichar_mul_self hx]
   -- `finVac` is real because its values are `0` and `±1`.
   have real (x : ι → 𝔸f E) : starRingEnd ℂ (finVac x) = finVac x := by
     by_cases hx : x ∈ stdLattice E ι
-    · obtain h | h := mul_self_eq_one_iff.1 (vac_sq x hx) <;> simp [h]
+    · obtain h | h := mul_self_eq_one_iff.1 (finVac_mul_self hx) <;> simp [h]
     · simp [finVac_of_notMem hx]
-  refine ⟨cont, by simp [finVac], even, real, fun y x ↦ ?_,
+  refine ⟨cont, by simp [finVac], finVac_neg, real, fun y x ↦ ?_,
     cont.integrable_of_hasCompactSupport (.intro isCompact_stdLattice fun x ↦ finVac_of_notMem)⟩
   -- On the lattice the integrand is a constant times the character
   -- `z ↦ selfDualAddChar E (star x ⬝ᵥ z)`: expand `finVac (x - y - z)` by `finVac_add`; the factors
@@ -410,24 +471,15 @@ instance isVacuum_finVac : (finHeisenberg E ι).IsVacuum (latticeMeasure E ι) f
   set H : Heisenberg (ι → 𝔸f E) := finHeisenberg E ι
   have integrand (z : ι → 𝔸f E) (hz : z ∈ stdLattice E ι) :
       finVac z * (H.β z y * (H.β (z + y) x * finVac (x - (z + y)))) =
-        finVac (x - y) / H.β x y * selfDualAddChar E (star x ⬝ᵥ z) := by
-    have h_shift : finVac (x - (z + y)) = finVac (x - y) * finVac z * H.β (x - y) (-z) := by
-      rw [← even z, finVac_add (x - y) (neg_mem hz), ← sub_eq_add_neg, sub_sub, add_comm y z]
-    have β_sq : H.β z x ^ 2 = selfDualAddChar E (star x ⬝ᵥ z) := by
-      simp [H, finHeisenberg, sq, ← map_add_eq_mul, ← two_mul, ← mul_assoc, two_mul_half]
-    rw [h_shift, ← β_sq, H.add_left z y x, sub_eq_add_neg x y, add_left, beta_neg_right x z,
-      beta_neg_right (-y) z, beta_neg_right z y, div_eq_mul_inv,
-        inv_eq_of_mul_eq_one_right (beta_mul_beta x y)]
-    calc _ = finVac z * finVac z * (H.β z y * H.β y z) *
-          (finVac (x + -y) * H.β y x * H.β z x ^ 2) := by ring
-      _ = finVac (x + -y) * H.β y x * H.β z x ^ 2 := by simp [vac_sq z hz, beta_mul_beta]
+        finVac (x - y) / H.β x y * selfDualAddChar E (star x ⬝ᵥ z) :=
+    finVac_mul_beta_mul_finVac_sub y x hz
   -- Off the lattice it vanishes, and the character integrates to `1` or `0` as `x` is in it or not.
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz ↦ by simp [finVac_of_notMem hz],
     setIntegral_congr_fun isOpen_stdLattice.measurableSet integrand, integral_const_mul,
     integral_selfDualAddChar_stdLattice x]
   -- For `x` in the lattice this is `finVac_add` for `-y` and `x`; otherwise both sides are `0`.
   split_ifs with hx
-  · rw [mul_one, ← neg_add_eq_sub, ← finVac_add (-y) hx, even, beta_neg_left,
+  · rw [mul_one, ← neg_add_eq_sub, ← finVac_add (-y) hx, finVac_neg, beta_neg_left,
       mul_div_cancel_right₀ _ (beta_ne_zero x y)]
   · simp [finVac_of_notMem hx]
 
@@ -467,38 +519,48 @@ entries in the subring this implies `u Λ = Λ ∩ g⁻¹ Λ`. -/
 def IsSaturating (S : Subring B) (g u : Bˣ) : Prop :=
   ↑u ∈ S ∧ g.val * u ∈ S ∧ ∃ l ∈ S, ∃ m ∈ S, ↑u⁻¹ = l + m * g
 
-lemma IsSaturating.inv_mul_mem (h : IsSaturating S g u) {x : B} (hx : x ∈ S)
+namespace IsSaturating
+
+/-- If `u` saturates `g` over `S` (`New.IsSaturating`), and `x` and `g x` lie in `S`, then
+`u⁻¹ x` lies in `S`. -/
+lemma inv_mul_mem (h : IsSaturating S g u) {x : B} (hx : x ∈ S)
     (hgx : g.val * x ∈ S) : u⁻¹.val * x ∈ S := by
   obtain ⟨-, -, l, hl, m, hm, hlm⟩ := h
   simpa [hlm, add_mul, mul_assoc] using add_mem (mul_mem hl hx) (mul_mem hm hgx)
 
 /-- A ring homomorphism `f` that maps the subring `S` into `S'` carries a unit `u` that saturates
 `g` over `S` (`New.IsSaturating`) to a unit that saturates `f g` over `S'`. -/
-lemma IsSaturating.map_of_le_comap (h : IsSaturating S g u) (f : B →+* B') {S' : Subring B'}
+lemma map_of_le_comap (h : IsSaturating S g u) (f : B →+* B') {S' : Subring B'}
     (h_le : S ≤ Subring.comap f S') : IsSaturating S' (g.map f) (u.map f) := by
   obtain ⟨hu, hgu, l, hl, m, hm, hlm⟩ := h
   exact ⟨h_le hu, by simpa using h_le hgu, f l, h_le hl, f m, h_le hm, by simp [hlm]⟩
 
 /-- If `u` saturates `g`, then `g u` saturates `g⁻¹`: for lattices, `g (Λ ∩ g⁻¹ Λ) = Λ ∩ g Λ`. -/
-lemma IsSaturating.inv (h : IsSaturating S g u) : IsSaturating S g⁻¹ (g * u) := by
+lemma inv (h : IsSaturating S g u) : IsSaturating S g⁻¹ (g * u) := by
   obtain ⟨hu, hgu, l, hl, m, hm, hlm⟩ := h
   exact ⟨hgu, by simpa using hu, m, hm, l, hl, by simp [hlm, add_mul, add_comm]⟩
 
 /-- If `u` saturates `g`, and `k`, `k'` and their inverses lie in `S`, then `k'⁻¹ u` saturates
 `k g k'`. -/
-lemma IsSaturating.mul_of_mem (h : IsSaturating S g u) {k k' : Bˣ} (hk : k.val ∈ S)
+lemma mul_of_mem (h : IsSaturating S g u) {k k' : Bˣ} (hk : k.val ∈ S)
     (hk_inv : k⁻¹.val ∈ S) (hk' : k'.val ∈ S) (hk'_inv : k'⁻¹.val ∈ S) :
     IsSaturating S (k * g * k') (k'⁻¹ * u) := by
   obtain ⟨hu, hgu, l, hl, m, hm, hlm⟩ := h
   exact ⟨mul_mem hk'_inv hu, by simpa [mul_assoc] using mul_mem hk hgu, l * k', mul_mem hl hk',
     m * k⁻¹, mul_mem hm hk_inv, by simp [hlm, add_mul, mul_assoc]⟩
 
-lemma IsSaturating.of_mem (hg : ↑g ∈ S) : IsSaturating S g 1 :=
+/-- If a unit `g` lies in the subring `S`, then `1` saturates `g` over `S`
+(`New.IsSaturating`). -/
+lemma of_mem (hg : ↑g ∈ S) : IsSaturating S g 1 :=
   ⟨one_mem S, by simpa using hg, 1, one_mem S, 0, zero_mem S, by simp⟩
 
-lemma IsSaturating.val_mem (h : IsSaturating S g u) : u.val ∈ S := h.1
+/-- If `u` saturates `g` over `S` (`New.IsSaturating`), then `u` lies in `S`. -/
+lemma val_mem (h : IsSaturating S g u) : u.val ∈ S := h.1
 
-lemma IsSaturating.mul_val_mem (h : IsSaturating S g u) : g.val * u.val ∈ S := h.2.1
+/-- If `u` saturates `g` over `S` (`New.IsSaturating`), then `g u` lies in `S`. -/
+lemma mul_val_mem (h : IsSaturating S g u) : g.val * u.val ∈ S := h.2.1
+
+end IsSaturating
 
 open MeasureTheory Matrix ComplexConjugate NumberField GeneralLinearGroup WeilData stdLattice Valued
   IsSaturating
@@ -506,6 +568,7 @@ open MeasureTheory Matrix ComplexConjugate NumberField GeneralLinearGroup WeilDa
 variable [Field E] [NumberField E] [Fintype ι] [DecidableEq ι] [Fintype κ]
   (g : GL ι (𝔸f E)) {u b b' k k' : GL ι (𝔸f E)} {w : FinPlace E}
 
+/-- A matrix lies in the subring `S.matrix` if and only if all its entries lie in `S`. -/
 @[local simp]
 lemma mem_subring_matrix_iff {x : Matrix ι ι B} : x ∈ S.matrix ↔ ∀ i j : ι, x i j ∈ S := .rfl
 
@@ -556,6 +619,12 @@ def denominatorIdele (x : (𝔸f E)ˣ) : (𝔸f E)ˣ where
   val_inv := by grind [idem_compl, idem_mul_self, Units.inv_mul]
   inv_val := by grind [idem_compl, idem_mul_self, Units.inv_mul]
 
+/-- The inverse of the denominator of `x` is `1` where `x` is integral and `x` elsewhere. -/
+lemma coe_inv_denominatorIdele (x : (𝔸f E)ˣ) :
+    (denominatorIdele x)⁻¹.val =
+      idem {w : FinPlace E | v (x.val w) ≤ 1} + idem {w : FinPlace E | v (x.val w) ≤ 1}ᶜ * x.val :=
+      rfl
+
 /-- The valuation of the denominator of `x` at `w` is the inverse of `max 1 |x_w|`. -/
 lemma v_denominatorIdele (x : (𝔸f E)ˣ) (w : FinPlace E) :
     v ((denominatorIdele x).val w) = (max 1 (v (x.val w)))⁻¹ := by
@@ -580,7 +649,7 @@ lemma isSaturating_diagGL (d : ι → (𝔸f E)ˣ) :
       mul_inv_le_one_of_le₀ (le_max_right _ _) zero_le
     simpa [v_denominatorIdele] using h_le
   · rw [← map_inv, coe_diagGL, coe_diagGL, diagonal_mul_diagonal, diagonal_add]
-    rfl
+    exact congrArg diagonal (funext fun i ↦ coe_inv_denominatorIdele (d i))
 
 /-! ### The chosen saturating matrix -/
 
@@ -613,7 +682,7 @@ def saturatingElem : Subtype (IsSaturating (Ô E).matrix g) :=
 /-- Let u be the matrix `New.saturatingElem` chosen for b, with uÔ^ι = Ô^ι ∩ b⁻¹Ô^ι. If y saturates
 the component of b at w over O_w (`New.IsSaturating`), then det u at w and det y have the same
 valuation. -/
-lemma IsSaturating.v_det_saturatingElem {b : GL ι (𝔸f E)} {w : FinPlace E} {y : GL ι (LocField w)}
+lemma IsSaturating.v_det_saturatingElem {y : GL ι (LocField w)}
     (h : IsSaturating (LocInt w).matrix (b.map (evalAt w)) y) :
     v ((saturatingElem b).val.val.det w) = v y.val.det := by
   simpa [← evalAt_apply, RingHom.map_det] using
@@ -660,11 +729,15 @@ lemma chiFin_congr {x y : (𝔸f E)ˣ} (h_val : ∀ w : FinPlace E, v (x.val w) 
 g, with uÔ^ι = Ô^ι ∩ g⁻¹Ô^ι. -/
 def glMultiplier : ℂ := chiFin (GeneralLinearGroup.det (saturatingElem g).val)
 
+/-- If `u` saturates `b` over the matrices with entries in `Ô E` (`New.IsSaturating`), then
+`Δ_f b = glMultiplier b` is `χ_f (det u)`, where `χ_f = chiFin`. -/
 lemma IsSaturating.glMultiplier_eq (h : IsSaturating (Ô E).matrix b u) :
     glMultiplier b = chiFin u.det := by
   refine chiFin_congr fun w ↦ ?_
   simpa [← evalAt_apply, RingHom.map_det] using (h.map_evalAt w).v_det_saturatingElem
 
+/-- For `k` in the integral subgroup `GL_ι(Ô)`, one has `χ_f (det k) = 1`, where
+`χ_f = chiFin`. -/
 lemma chiFin_det_eq_one_of_mem (hk : k ∈ intGL ι (Ô E)) : chiFin k.det = 1 := by
   refine (chiFin_congr fun w ↦ ?_).trans chiFin.map_one
   simpa [← evalAt_apply, RingHom.map_det] using (mem_intGL_iff_det.1 (mem_intGL_Ô.1 hk w)).2
@@ -905,18 +978,20 @@ lemma finMultiplier_eq_one_of_mem {k : Gf E ι} (hk : k ∈ stdLevel E ι) : fin
   have h_sat : IsSaturating (Ô E).matrix k.val 1 := .of_mem (mem_stdLevel.1 hk)
   simp [finMultiplier, h_sat.glMultiplier_eq]
 
+/-- The multiplier `Δ_f g = finMultiplier g` is nonzero for every `g` in the finite adelic
+unitary group `Gf E ι`. -/
 lemma finMultiplier_ne_zero (g : Gf E ι) : finMultiplier g ≠ 0 := (chiFin.toHomUnits _).ne_zero
 
 /-- Let E be a CM field with Weil data and g an element of the finite adelic unitary group (gᴴg = 1
 in GL_ι(𝔸_f)). Let Δ_f(g) = χ_f(det u), where u is the chosen matrix with uÔ^ι = Ô^ι ∩ g⁻¹Ô^ι,
 χ_f = υ|·|^(−1/2), and υ is the splitting character of the Weil data. Then |Δ_f(g)|² equals the
 index of Ô^ι ∩ g⁻¹Ô^ι in Ô^ι. -/
-lemma norm_finMultiplier_sq (g : Gf E ι) :
-    ‖finMultiplier g‖ ^ 2 =
-      ((stdLattice E ι).comap g.val.val.mulVecLin).relIndex (stdLattice E ι) :=
+lemma norm_finMultiplier_sq (g : Gf E ι) : ‖finMultiplier g‖ ^ 2 = (keptBy g).index :=
   norm_glMultiplier_sq g.val
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] in
+/-- For `g` in the finite adelic unitary group `Gf E ι`, the finite idele `det g` has idele norm
+`1`. -/
 lemma Gf.finIdeleAbs_det (g : Gf E ι) : finIdeleAbs g.val.det = 1 := by
   have h_det : (g.val.det : 𝔸f E) ∈ unitary (𝔸f E) := (U.det (by simp) g).prop
   -- The idele with finite part `det g` is `1` at the infinite places, so it is unitary too.

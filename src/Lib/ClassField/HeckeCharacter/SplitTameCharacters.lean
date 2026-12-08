@@ -2,6 +2,9 @@ module
 
 public import Lib.Adelic.Adeles.SemilocalProducts
 public import Lib.Weil.DualPair.Defs
+public import Lib.Adelic.Reduction.FiniteVolume
+public import Lib.ClassField.HeckeL.EulerProduct
+import Lib.Adelic.Unitary.CongruenceLevels
 
 /-!
 # Splitting character on U(1), characters tamely ramified at split places, theta integrals
@@ -61,9 +64,63 @@ variable {E : Type*} [Field E] [CMType E]
 
 /-! ### Base change at local units -/
 
+lemma WeilData.charUnramifiedAt_upsilon [SplittingChar E] (v : FinPlace E) :
+    CharUnramifiedAt υ.finPart v := by
+  simp_all [CharUnramifiedAt, HeckeChar.finPart, upsilon_eq_atUniformizer_zpow v]
+
+/-- Transports `μ.HasWeight` along an equality of weight functions `e = e'`, used in
+`hasWeight_upsilonU1_zpow`, `hasWeight_mul_upsilonU1`, and `ThreeExchanges.lean`. -/
 lemma AutChar.HasWeight.of_weight_eq (h : μ.HasWeight e ψ) {e' : InfinitePlace E → ℤ}
     (he : e = e') : μ.HasWeight e' ψ := by
   rwa [← he]
+
+section
+
+variable {K : Type*} [Field K] [NumberField K] [IsCMField K]
+
+/-- The conjugate quotient of a finite idele is integral exactly when the idele has equal
+valuations at every pair of conjugate places. -/
+lemma divStar_mem_Ô_iff (a : (𝔸f K)ˣ) :
+    (divStar a : 𝔸f K) ∈ Ô K ↔ ∀ u : FinPlace K, v (a.val u) = v (a.val (star u)) := by
+  have h_div : Unitary.toUnits (divStar a) = a / star a := Units.ext rfl
+  calc
+    _ ↔ Unitary.toUnits (divStar a) ∈ (Ô K).units :=
+      ⟨fun ha ↦ ⟨ha, star_mem_Ô ha⟩, And.left⟩
+    _ ↔ _ := by
+      rw [← idelesUnitOff_empty, h_div, div_mem_idelesUnitOff_iff]
+      simp
+
+/-- The conjugate quotient of an idele supported at `w` is integral if and only if its
+local element is a unit whenever `w` splits. At a conjugation-fixed place every local
+element of `(LocField w)ˣ` gives an integral quotient. -/
+lemma divStar_locIdele_mem_Ô_iff (w : FinPlace K) (x : (LocField w)ˣ) :
+    (divStar (locIdele w x) : 𝔸f K) ∈ Ô K ↔ (w.IsSplit → v x.val = 1) := by
+  classical
+  rw [divStar_mem_Ô_iff]
+  have h_val (y : (LocField w)ˣ) (u : FinPlace K) :
+      v ((locIdele w y).val u) = if u = w then v (y : LocField w) else 1 := by
+    by_cases hu : u = w
+    · subst u
+      simp
+    · simp [hu]
+  constructor
+  · intro h h_split
+    simpa [h_val, FinPlace.IsSplit, h_split] using h w
+  · intro hx u
+    -- If `w` is split, `v x = 1` and every value is `1`. Otherwise `w̄ = w`, so `star u = w`
+    -- exactly when `u = w`, and the two valuations cancel at `w`.
+    by_cases h_split : w.IsSplit
+    · simp [h_val, hx h_split]
+    · have h_star_w : star w = w := not_not.mp h_split
+      have h_star_iff : star u = w ↔ u = w := by rw [← h_star_w, star_inj, h_star_w]
+      simp only [h_val, h_star_iff]
+
+end
+
+namespace AutChar.HasWeight
+
+variable (hμ : μ.HasWeight e ψ)
+include hμ
 
 /-- Let `μ` be an automorphic character of `U(1)(𝔸)` for the CM field `E`, of weight `e` with tame
 part `ψ` (residue characters `ψ_w` with `μ u = ∏_v u_v^{e(v)} · ∏_w ψ_w(u mod w)` for `u` with
@@ -71,30 +128,15 @@ integral finite part), and suppose `ψ` is trivial at the conjugate place `w̄` 
 `x ∈ E_w^×` be viewed as an idele at `w`, with `x` a local unit if `w` is split (`w̄ ≠ w`). Then
 `x/x̄` has integral finite part, and the finite part of the base change `y ↦ μ(y/ȳ)` evaluated at
 the finite idele `x` equals `ψ_w` of the finite part of `x/x̄` reduced mod `w`. -/
-lemma AutChar.HasWeight.exists_baseChange_finPart_locIdele (hμ : μ.HasWeight e ψ)
-    (hψ : ψ (star w) = 1) (x : (LocField w)ˣ) (hx : w.IsSplit → v x.val = 1) :
+lemma exists_baseChange_finPart_locIdele (hψ : ψ (star w) = 1) (x : (LocField w)ˣ)
+    (hx : w.IsSplit → v x.val = 1) :
     ∃ h_int : (divStar (locFullIdele w x) : 𝔸 E).snd ∈ Ô E,
       μ.baseChange.finPart (locIdele w x) =
         ψ w (reduceAt w ⟨(divStar (locFullIdele w x) : 𝔸 E).snd, h_int⟩) := by
-  classical
   -- `x / x̄` has component `1` at infinity and at all finite places other than `w` and `w̄`.
-  have h_val (y : (LocField w)ˣ) (u : FinPlace E) :
-      v ((locFullIdele w y : 𝔸 E).snd u) = if u = w then v (y : LocField w) else 1 := by
-    aesop (add simp locFullIdele)
   -- It is integral: the valuations cancel if `w̄ = w`, and `x` is a unit otherwise.
-  have h_int : (divStar (locFullIdele w x) : 𝔸 E).snd ∈ Ô E := by
-    suffices h_le : ∀ u : FinPlace E,
-        (if star u = w then if u = w then 1 else (v (x : LocField w))⁻¹
-          else if u = w then v (x : LocField w) else 1) ≤ 1 by
-      simpa [mem_Ô, h_val, ← map_inv, coe_divStar] using h_le
-    -- If `w` is split, `v x = 1` and every value is `1`. Otherwise `w̄ = w`, so `star u = w`
-    -- exactly when `u = w`, and the two valuations cancel at `w`.
-    intro u
-    by_cases h_split : w.IsSplit
-    · simp [hx h_split]
-    · have h_star_w : star w = w := not_not.mp h_split
-      have h_star_iff : star u = w ↔ u = w := by rw [← h_star_w, star_inj, h_star_w]
-      by_cases hu_eq : u = w <;> simp [hu_eq, h_star_iff, h_star_w]
+  have h_int : (divStar (locFullIdele w x) : 𝔸 E).snd ∈ Ô E :=
+    (divStar_locIdele_mem_Ô_iff w x).2 hx
   -- In the product that gives `μ (x / x̄)`, only the factor at `w` is left.
   have h_inf : ∏ u : InfinitePlace E, (divStar (locFullIdele w x) : 𝔸 E).fst u ^ e u = 1 := by
     simp [locFullIdele, ← map_inv, coe_divStar]
@@ -111,8 +153,8 @@ lemma AutChar.HasWeight.exists_baseChange_finPart_locIdele (hμ : μ.HasWeight e
 /-- Let μ have weight e and tame part ψ, and let w be a finite place with w̄ ≠ w and ψ_{w̄}
 trivial. Then the base change y ↦ μ(y/ȳ), at a local unit x placed at w, equals ψ_w(x mod
 w). -/
-lemma AutChar.HasWeight.baseChange_finPart_locIdele (hμ : μ.HasWeight e ψ) (hw : w.IsSplit)
-    (hψ : ψ (star w) = 1) {x : (LocField w)ˣ} (hx : v x.val = 1) :
+lemma baseChange_finPart_locIdele (hw : w.IsSplit) (hψ : ψ (star w) = 1) {x : (LocField w)ˣ}
+    (hx : v x.val = 1) :
     μ.baseChange.finPart (locIdele w x) = ψ w (IsLocalRing.residue (LocInt w) ⟨x, hx.le⟩) := by
   obtain ⟨h_int, h_eq⟩ := hμ.exists_baseChange_finPart_locIdele hψ x fun _ ↦ hx
   -- As `w̄ ≠ w`, the component of `x / x̄` at `w` is `x`.
@@ -126,14 +168,15 @@ lemma AutChar.HasWeight.baseChange_finPart_locIdele (hμ : μ.HasWeight e ψ) (h
 trivial on elements of E. Suppose μ has weight e and tame part ψ, i.e. μ(u) = ∏_v u_v^{e(v)} · ∏_w
 ψ_w(u mod w) when u has integral finite part. If w is a finite place with w̄ = w and ψ_w trivial,
 then the base change y ↦ μ(y/ȳ) is trivial on E_w^×, viewed as finite ideles supported at w. -/
-lemma AutChar.HasWeight.baseChange_finPart_locIdele_eq_one (hμ : μ.HasWeight e ψ)
-    (hw : star w = w) (hψ : ψ w = 1) (x : (LocField w)ˣ) :
+lemma baseChange_finPart_locIdele_eq_one (hw : star w = w) (hψ : ψ w = 1) (x : (LocField w)ˣ) :
     μ.baseChange.finPart (locIdele w x) = 1 := by
   have hψ_star : ψ (star w) = 1 := by rwa [hw]
-  obtain ⟨h_int, h_eq⟩ :=
+  obtain ⟨_, h_eq⟩ :=
     hμ.exists_baseChange_finPart_locIdele hψ_star x fun h_split ↦ absurd hw h_split
   -- The value is that of the trivial character `ψ w` at the reduction of `x / x̄`, a unit.
   exact Units.ext (by simpa [hψ, MulChar.one_apply] using h_eq)
+
+end AutChar.HasWeight
 
 namespace WeilData
 
@@ -275,7 +318,7 @@ components at the conjugate places `star ⁻¹' A`. -/
 lemma ReadsAt.star (h_read : ReadsAt A π) : ReadsAt (star ⁻¹' A) (π.comp (starRingEnd (𝔸f E))) := by
   -- the new section is the conjugate of the old one; conjugation moves `idem A` to the
   -- idempotent of the conjugate places (`star_idem`)
-  obtain ⟨h_dis, h_mem, hπ, σ, hσ, h_sect⟩ := h_read
+  obtain ⟨_, _, hπ, σ, hσ, h_sect⟩ := h_read
   have h_dis_star : (Star.star ⁻¹' A).IsConjDisjoint := by grind
   refine ⟨h_dis_star, ?_, hπ.comp continuous_star, .comp (starRingEnd (𝔸f E)) σ, hσ.star, ?_⟩
   · -- `star x` is integral at `w` exactly when `x` is integral at `star w`
@@ -317,6 +360,8 @@ def thetaIntegral (g : G E s) : ℂ := ∫ h : G E s', pairTheta S T a b f (g, h
 
 omit [WeilData E]
 
+/-- Integrality of `evalPlaces P x` on `Ô E`, used in `character_apply_of_integral`,
+`pairWeil_stdRowDatum_eq_self`, and `namedVector_det_fromCols_eq_boxProd`. -/
 lemma evalPlaces_mem_O : ∀ x ∈ Ô E, evalPlaces P x ∈ O :=
   fun _ hx ↦ mem_O_locProd.mpr fun i ↦ mem_Ô.mp hx i
 
@@ -423,8 +468,8 @@ instance tameLocalChar (k := 0) : TameLocalChar
     constructor
     · -- Primitivity: if `a i ≠ 0`, solve `1 + a y = x` at `i` for a unit `x` with `ψ i x ≠ 1`.
       intro a ha
-      obtain ⟨i, hi⟩ := Function.ne_iff.1 ha
-      obtain ⟨x, hx⟩ := MulChar.ne_one_iff.1 ((𝔠.ne_one_iff i).2 i.property)
+      obtain ⟨i, _⟩ := Function.ne_iff.1 ha
+      obtain ⟨x, _⟩ := MulChar.ne_one_iff.1 ((𝔠.ne_one_iff i).2 i.property)
       exact ⟨(mulSingle i x - 1) / a, by
         simp_all [Finset.prod_eq_single i, inv_apply_eq_inv', apply_eq_zero_iff]⟩
     · -- On units this is `localChar_apply_of_isUnit`; a non-unit has residue `0` at some place, so
@@ -435,5 +480,66 @@ instance tameLocalChar (k := 0) : TameLocalChar
 end SplitTameChar
 
 end New.Exchange
+
+/-! ## Characters of given weight on determinants of integral unitary points -/
+
+namespace New.AutChar.HasWeight
+
+open Matrix Prod IsIntMatrix
+
+variable {E n : Type _} [Field E] [CMType E] [Fintype n] [DecidableEq n]
+  {μ : AutChar E} {e : NumberField.InfinitePlace E → ℤ}
+  {ψ : (w : FinPlace E) → MulChar (ResField w) ℂ} {s : n → ℤˣ}
+
+/-- Let `μ` have weight `e` and tame part `ψ` (`μ.HasWeight e ψ`, with `ψ u` a character of the
+residue field at `u`), and let `ψ` be trivial outside the distinct places `w i`. Then for `k` in the
+stabiliser `K₀ = stdLevel E n` of the standard lattice, `μ (det k) = ∏ i, ψ (w i) (det (k mod w
+i))`, where `detFin s k` is the determinant of `k` as a norm-one adele. -/
+lemma apply_det_eq_prod (h : μ.HasWeight e ψ) {ι : Type*} [Fintype ι] {w : ι → FinPlace E}
+    (hw : w.Injective) (hψ : ∀ u : FinPlace E, u ∉ Set.range w → ψ u = 1) (k : stdLevel E n) :
+    μ.val (detFin s k.val) = ∏ i : ι, ψ (w i) (stdLevel.reduceAt (w i) k).val.det := by
+  -- Reduction modulo a place is a ring homomorphism on `Ô E`, so it commutes with `det`.
+  have h_red (u : FinPlace E) (h_int : (G.adeleMatrix (s := s) (1, k.val)).det.snd ∈ Ô E) :
+      reduceAt u ⟨_, h_int⟩ = (stdLevel.reduceAt u k).val.det := by
+    -- `convert!` matches `RingHom.map_det` across the coercions between `Ô E`, `𝔸f E` and the
+    -- finite part of `(1, k)`; the remaining goal is the finite part of the determinant.
+    convert! RingHom.map_det ..
+    -- `simp` reduces both sides to the entries of `k`; they agree up to the coercion into `Ô E`.
+    simp [det_apply', snd_sum, snd_prod]
+    rfl
+  -- `μ (det k)` is the archimedean part, which is `1`, times the tame product, which is a product
+  -- over the places `w i` because `ψ` is trivial elsewhere.
+  have hψ_map : ∀ u : FinPlace E, u ∉ Finset.univ.map ⟨w, hw⟩ → ψ u = 1 := by simpa using hψ
+  have h_int : (detFin s k.val : 𝔸 E).snd ∈ Ô E := by simp [det_mem (mem_stdLevel.mp k.property)]
+  rw [h.apply_eq _ h_int, finprod_tame_eq_prod_reduceU1 (u := detFin s k.val) hψ_map h_int]
+  simp [reduceU1, -snd_det, h_red]
+
+/-- A character `μ` with trivial tame part (`μ.HasWeight e 1`) is trivial on the determinant
+`detFin s k` of every `k` in the stabiliser `stdLevel E n` of the standard lattice. -/
+lemma apply_det_eq_one (h : μ.HasWeight e 1) {k : Gf E n} (hk : k ∈ stdLevel E n) :
+    μ.val (detFin s k) = 1 := by
+  -- The archimedean part of `det (1, k)` is `1`, and the tame part is trivial at every place.
+  ext
+  -- `↓` turns the tame product into a product over `∅` before simp unfolds it; without it
+  -- `∏ᶠ w, 1 (reduceAt w (det k))` is left.
+  simp [h.apply_eq, det_mem (mem_stdLevel.mp hk), ↓finprod_tame_eq_prod_reduceU1 (S := ∅)]
+
+/-- Let `μ` have weight `e` and tame part `ψ`, trivial at the places of `A` and their conjugates.
+Then `μ` is trivial on `det k` for every integral point `k` supported on `A` and its conjugate. -/
+lemma apply_det_eq_one_of_supportedOn (h : μ.HasWeight e ψ) {A : Set (FinPlace E)}
+    (hψ : ∀ w ∈ A.conjClosure, ψ w = 1) {k : Gf E n} (hk : k ∈ stdLevel E n ⊓ Gf.supportedOn n A) :
+    μ.val (detFin s k) = 1 := by
+  -- `μ (det k)` is a product over the places where `ψ` is not trivial, and there `k` is `1`.
+  obtain ⟨k_int, k_supp⟩ := hk
+  let : Fintype {w : FinPlace E | ψ w ≠ 1} := h.finite_ramification.fintype
+  have h_red (w : FinPlace E) (hw : ψ w ≠ 1) : stdLevel.reduceAt w ⟨k, k_int⟩ = 1 := by
+    obtain ⟨h_not, h_star_not⟩ : w ∉ A ∧ star w ∉ A := not_or.1 fun h_mem ↦ hw (hψ w h_mem)
+    exact stdLevel.reduceAt_eq_one_of_atPlace (Gf.mem_supportedOn.1 k_supp w h_not h_star_not)
+  have h_prod : (μ.val (detFin s k) : ℂ) =
+      ∏ w : {w : FinPlace E | ψ w ≠ 1}, ψ w (stdLevel.reduceAt w.val ⟨k, k_int⟩).val.det :=
+    h.apply_det_eq_prod Subtype.val_injective (by simp) ⟨k, k_int⟩
+  exact Circle.ext (h_prod.trans (Finset.prod_eq_one fun w _ ↦ by simp [h_red w.val w.property]))
+
+end New.AutChar.HasWeight
 
 end

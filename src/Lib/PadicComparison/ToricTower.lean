@@ -1,9 +1,15 @@
 module
 
 public import Aesop.BuiltinRules
-public import Mathlib.Algebra.AddConstMap.Basic
 public import Mathlib.CategoryTheory.SingleObj
+public import Mathlib.CategoryTheory.Monoidal.Cartesian.FunctorCategory
+import Mathlib.Algebra.AddConstMap.Basic
+import Mathlib.Algebra.Category.Grp.Ulift
+import Mathlib.Algebra.Category.Grp.Zero
+import Mathlib.Algebra.Order.Star.Rat
 public import Lib.PadicComparison.Descent.AlmostDescent
+import Lib.PadicComparison.Descent.TestCovers
+public import TauCeti.Data.Nat.Factorial.Basic
 
 /-!
 # Wang sequence on C × Bℕ, lines, and root systems of units via periodic sequences
@@ -138,6 +144,36 @@ private def wangRetraction {X : Type 1} (t : X → X) : ℕ → X → FreeAddCom
   | 0, _ => 0
   | k + 1, x => wangRetraction t k (t x) - of (x, ⟨k⟩)
 
+/-- For a set `X` with maps `t : X → X` and `f : ℕ → X → X` satisfying `f 0 = id` and
+`f (k + 1) x = f k (t x)`, the free-abelian Wang sequence `0 → ℤ[X × ℕ] → ℤ[X × ℕ] → ℤ[X] → 0`
+with first map `(x, k) ↦ (t x, k) - (x, k + 1)` and second map `(x, k) ↦ f k x` is short exact. -/
+private lemma shortExact_wangSequence {X : Type 1} (t : X → X) (f : ℕ → X → X)
+    (hf0 : ∀ x, f 0 x = x) (hfs : ∀ k x, f (k + 1) x = f k (t x)) :
+    ∃ w, ShortExact
+      ⟨ofHom (map (Prod.map t id) - map (Prod.map id (ULift.map.{_, _, 1, 1} .succ))),
+        ofHom (map fun (x, ⟨k⟩) ↦ f k x), w⟩ := by
+  -- The retraction is `(x, k) ↦ wangRetraction t k x`; the section is `x ↦ (x, 0)`.
+  refine ⟨?_, Splitting.shortExact
+    { r := ofHom (lift fun (x, ⟨k⟩) ↦ wangRetraction t k x)
+      s := ofHom (map fun x ↦ (x, ⟨0⟩)), f_r := ?_, s_g := ?_, id := ?_ }⟩
+  · -- the composite of the two maps is zero
+    ext ⟨x, ⟨k⟩⟩
+    simp [hfs]
+  · -- the retraction is a left inverse of the first map
+    ext ⟨x, ⟨k⟩⟩
+    simp [wangRetraction]
+  · -- the section is a right inverse of the second map
+    ext x
+    simp [hf0]
+  · -- the retraction and the section split the middle term
+    ext ⟨x, ⟨k⟩⟩
+    induction k generalizing x with
+    | zero => simp [wangRetraction, hf0]
+    | succ k ih =>
+      -- The claim at `(x, k + 1)` is the claim at `(t x, k)`, rearranged.
+      simp [wangRetraction, hfs] at ih ⊢
+      linear_combination (norm := abel1) ih (t x)
+
 /-- The maps `(x, k) ↦ γ^k x` from `Y × ℕ` to `Y`, with `γ = shiftEnd Y 1`, are natural on
 C × Bℕ: a map `(f, j)` sends `(x, k)` to `(Y(f, 0) x, k + j)`, and `Y(f, j) ∘ γ^k` is
 `γ^(k + j) ∘ Y(f, 0)`. -/
@@ -170,31 +206,8 @@ lemma TimesBNat.shortExact_induced :
       w) := by
   -- With `t = shiftEnd Y 1` the maps are `(x, k) ↦ (t x, k) - (x, k + 1)` and `(x, k) ↦ tᵏ x`. The
   -- sequence splits at each object `A`.
-  have h_at (A : C) : ∃ w, ShortExact
-      ⟨ofHom (map (Prod.map ((shiftEnd Y 1).asHom.app A) id) -
-          map (Prod.map id (ULift.map.{_, _, 1, 1} .succ))),
-        ofHom (map fun (x, ⟨k⟩) ↦ (shiftEnd Y k).asHom.app A x), w⟩ := by
-    -- The retraction is `(x, k) ↦ wangRetraction t k x`; the section is `x ↦ (x, 0)`.
-    refine ⟨?_, Splitting.shortExact
-      { r := ofHom (lift fun (x, ⟨k⟩) ↦ wangRetraction ((shiftEnd Y 1).asHom.app A) k x)
-        s := ofHom (map fun x ↦ (x, ⟨0⟩)), f_r := ?_, s_g := ?_, id := ?_ }⟩
-    · -- the composite of the two maps is zero
-      ext ⟨x, ⟨k⟩⟩
-      simp [map_add_eq_mul]
-    · -- the retraction is a left inverse of the first map
-      ext ⟨x, ⟨k⟩⟩
-      simp [wangRetraction]
-    · -- the section is a right inverse of the second map
-      ext
-      simp
-    · -- the retraction and the section split the middle term
-      ext ⟨x, ⟨k⟩⟩
-      induction k generalizing x with
-      | zero => simp [wangRetraction]
-      | succ k ih =>
-        -- The claim at `(x, k + 1)` is the claim at `(t x, k)`, rearranged.
-        simp [wangRetraction, map_add_eq_mul] at ih ⊢
-        linear_combination (norm := abel1) ih ((shiftEnd Y 1).asHom.app A x)
+  have h_at (A : C) := shortExact_wangSequence ((shiftEnd Y 1).asHom.app A)
+    (fun k x ↦ (shiftEnd Y k).asHom.app A x) (fun _ ↦ by simp) (fun _ _ ↦ by simp [map_add_eq_mul])
   -- Exactness of functors is tested object by object.
   choose w h_short using h_at
   exact shortExact_of_app (fun A ↦ (h_short A.1).ab_injective_f)
@@ -216,10 +229,14 @@ def TimesBNat.wangPow : freeAb.obj ((fst C ⋙ incl C ⋙ Y) ⊗ natWithShift) �
   freeAb.map ⟨fun D ↦ ↾fun x ↦ (shiftEnd Y x.2.down).asHom.app D.1 x.1,
     fun _ _ f ↦ by exact shiftEnd_naturality Y f⟩
 
+/-- The two maps of the Wang sequence compose to zero, as `γ^k (γ x) = γ^(k + 1) x`. -/
+lemma TimesBNat.wangSub_comp_wangPow : wangSub Y ≫ wangPow Y = 0 :=
+  (shortExact_induced Y).fst
+
 /-- The Wang sequence ℤ[Y × ℕ] → ℤ[Y × ℕ] → ℤ[Y] (`wangSub`, then `wangPow`), a short complex of
 functors from C × Bℕ to abelian groups. -/
 abbrev TimesBNat.wangComplex : ShortComplex (TimesBNat C ⥤ AddCommGrpCat.{1}) :=
-  .mk (wangSub Y) (wangPow Y) (shortExact_induced Y).fst
+  .mk (wangSub Y) (wangPow Y) (wangSub_comp_wangPow Y)
 
 /-- For Y on C × Bℕ with endomorphism γ, the Wang sequence 0 → ℤ[Y × ℕ] → ℤ[Y × ℕ] → ℤ[Y] → 0 is
 short exact (`wangComplex`): the first map is `(x, k) ↦ (γ x, k) - (x, k + 1)`, the second
@@ -230,6 +247,94 @@ lemma TimesBNat.shortExact_wangComplex : (wangComplex Y).ShortExact :=
 /-- The map i is injective, every fixed point of g lies in its image, and z ↦ g(z) − z is onto. -/
 abbrev KoszulExact {A : Sort*} {B : Type*} [Sub B] (i : A → B) (g : B → B) : Prop :=
   Injective i ∧ fixedPoints g ⊆ Set.range i ∧ Surjective (g - id)
+
+namespace TimesBNat
+
+variable {Y} {ψ : C ⥤ C'} {E : C'}
+
+/-- For `e : ψ ⋙ reprBy E ≅ incl C ⋙ Y`, the projection `Y × ℕ → Y` composed with `e⁻¹` on
+`C × Bℕ`, giving a map `(Y × ℕ) ⟶ Hom(E, ψ ∘ fst −)`. -/
+private abbrev wangProj (e : ψ ⋙ reprBy E ≅ incl C ⋙ Y) :
+    (TimesBNat.fst C ⋙ incl C ⋙ Y) ⊗ natWithShift ⟶ TimesBNat.fst C ⋙ ψ ⋙ reprBy E :=
+  SemiCartesianMonoidalCategory.fst _ natWithShift ≫ (TimesBNat.fst C).whiskerLeft e.inv
+
+/-- If `ψ` is acyclic at `E` for `F'` (`IsAcyclicAt ψ F' E`), then pulling back along
+`TimesBNat.wangProj e : Y × ℕ ⟶ Hom(E, ψ ∘ fst −)` is bijective on cohomology. -/
+private lemma isBijective_wangProj (e : ψ ⋙ reprBy E ≅ incl C ⋙ Y) (hψ : IsAcyclicAt ψ F' E) :
+    (Comparison.restrict (TimesBNat.fst C ⋙ ψ) F').IsBijective
+      (freeAbMap (Y := reprBy E) (wangProj e)) := by
+  refine (hψ.precomp_of_bijective _ rfl fun D ↦ (e.app D).toEquiv.symm.bijective).trans
+    isLine_fst ?_
+  exact freeAb.hom_ext fun _ _ ↦ rfl
+
+/-- Under `z ↦ homOfValue … (wangProj e) z`, precomposition with `wangSub Y` (the map
+`(x, k) ↦ (γ x, k) - (x, k + 1)`) acts as `F'(g) - 1`. -/
+private lemma wangSub_comp_homOfValue_wangProj (e : ψ ⋙ reprBy E ≅ incl C ⋙ Y) {g : E ⟶ E}
+    (h_shift_square : CommSq (ψ.whiskerLeft (reprMap g)) e.hom e.hom (shiftEnd Y 1).asHom)
+    (z : F'.obj E) :
+    wangSub Y ≫ homOfValue (.restrict (TimesBNat.fst C ⋙ ψ) F') (wangProj e) z =
+      homOfValue (.restrict (TimesBNat.fst C ⋙ ψ) F') (wangProj e) (F'.map g z - z) := by
+  let r := homOfValue (.restrict (TimesBNat.fst C ⋙ ψ) F') (wangProj e)
+  have r_app (D : TimesBNat C) (x : (incl C ⋙ Y).obj D.1) (k : natWithShift.obj D) (w : F'.obj E) :
+      (r w).app D (.of (x, k)) = F'.map (e.inv.app D.1 x).down w := homOfValue_app ..
+  refine hom_ext fun D ⟨x, k⟩ ↦ ?_
+  -- the square `h_shift_square` at `x`: `e⁻¹ (t x) = g ≫ e⁻¹ x`, with `t = shiftEnd Y 1`
+  have h_square :
+      (e.inv.app D.1 ((shiftEnd Y 1).asHom.app D.1 x)).down = g ≫ (e.inv.app D.1 x).down :=
+    congrArg (fun α ↦ (α.app D.1 x).down) h_shift_square.vert_inv.w
+  calc (wangSub Y ≫ r z).app D (.of (x, k))
+      = (r z).app D (.of ((shiftEnd Y 1).asHom.app D.1 x, k)) -
+          (r z).app D (.of (x, k.map .succ)) :=
+        (congrArg ((r z).app D) (congrArg₂ HSub.hSub (freeAb.map_of _ _ _)
+          (freeAb.map_of _ _ _))).trans (map_sub ((r z).app D).hom _ _)
+    _ = (r (F'.map g z - z)).app D (.of (x, k)) := by
+        refine (congrArg₂ HSub.hSub (r_app D _ k z) (r_app D x (k.map .succ) z)).trans ?_
+        rw [r_app, h_square, map_sub, F'.map_comp_apply]
+
+/-- Pulling a section `y ∈ F'(ψ A)` back along `q : Y ⟶ Hom(A, −)` and then along
+`wangPow Y : ℤ[Y × ℕ] ⟶ ℤ[Y]` gives the section on `ℤ[Y × ℕ]` associated to `F'(i) y` via
+`wangProj e`. -/
+private lemma wangPow_comp_homOfValue {A : C} {q : Y ⟶ TimesBNat.fst C ⋙ reprBy A}
+    (e : ψ ⋙ reprBy E ≅ incl C ⋙ Y) {i : ψ.obj A ⟶ E}
+    (hq_eq_comp : ∀ (D : C) (f : (ψ ⋙ reprBy E).obj D),
+      ψ.map (q ((incl C).obj D) (e.hom D f)).down = i ≫ f.down)
+    (y : (ψ ⋙ F').obj A) :
+    wangPow Y ≫ homOfValue (.restrict _ (ψ ⋙ F')) q y =
+      homOfValue (.restrict (TimesBNat.fst C ⋙ ψ) F') (wangProj e) (F'.map i y) := by
+  refine hom_ext fun D ⟨x, k⟩ ↦ (homOfValue_app (c := .restrict ..) q y D _).trans ?_
+  let shift : (incl C).obj D.1 ⟶ D := (𝟙 D.1, k.down)
+  have h_shift : q.app D ((shiftEnd Y k.down).asHom.app D.1 x) = q.app ((incl C).obj D.1) x := by
+    change q.app D (Y.map shift x) = q.app ((incl C).obj D.1) x
+    simp [shift]
+  have h_comp : ψ.map (q.app ((incl C).obj D.1) x).down = i ≫ (e.inv.app D.1 x).down := by
+    simpa using hq_eq_comp D.1 (e.inv.app D.1 x)
+  have r_app : (homOfValue (.restrict (TimesBNat.fst C ⋙ ψ) F') (wangProj e) (F'.map i y)).app D
+      (.of (x, k)) = F'.map (e.inv.app D.1 x).down (F'.map i y) := homOfValue_app ..
+  change F'.map (ψ.map (q.app D ((shiftEnd Y k.down).asHom.app D.1 x)).down) y = _
+  calc
+    _ = F'.map (i ≫ (e.inv.app D.1 x).down) y := by rw [h_shift, h_comp]
+    _ = _ := (F'.map_comp_apply _ _ _).trans r_app.symm
+
+end TimesBNat
+
+/-- For a short exact sequence `0 → S.X₁ → S.X₂ → S.X₃ → 0` and coefficients `G`, if all higher
+cohomology of `S.X₁` vanishes, `H^{n+1}(S.X₂, G)` vanishes, and precomposition with `S.f` is
+surjective on `Hom(S.X₂, G) → Hom(S.X₁, G)`, then `H^{n+1}(S.X₃, G)` vanishes. -/
+private lemma subsingleton_H_succ_of_shortExact {D : Type 1} [Category D]
+    {S : ShortComplex (AbFunctor D)} (hS : S.ShortExact) (G : AbFunctor D)
+    (h_high₁ : ∀ m : ℕ, Subsingleton (H S.X₁ G (m + 1)))
+    (h_surj₀ : Surjective fun φ : S.X₂ ⟶ G ↦ S.f ≫ φ)
+    {n : ℕ} (h_high₂ : Subsingleton (H S.X₂ G (n + 1))) :
+    Subsingleton (H S.X₃ G (n + 1)) := by
+  have hf_surj : ∀ m : ℕ, Surjective (H.map G S.f m)
+    | 0, x => by
+      obtain ⟨φ, rfl⟩ : ∃ φ, mk₀ φ = x := (mk₀_bijective ..).surjective x
+      obtain ⟨ψ, rfl⟩ := h_surj₀ φ
+      exact ⟨mk₀ ψ, mk₀_comp_mk₀ _ _⟩
+    | m + 1, x => ⟨0, (h_high₁ m).elim _ x⟩
+  have hg_inj : Injective (H.map G S.g (n + 1)) :=
+    (contravariant hS _).f_injective_of_g_surjective fun m _ ↦ hf_surj m
+  exact ⟨fun _ _ ↦ hg_inj (h_high₂.elim _ _)⟩
 
 /-- Let `Y` be a set-valued functor on `C × Bℕ`, let `ψ : C ⥤ C'`, `A : C` and `E : C'`, and let
 `F'` be an abelian-group-valued functor on `C'`. Let `e` identify the restriction of `Y` to `C` with
@@ -253,52 +358,17 @@ lemma IsLine.of_acyclic {Y : TimesBNat C ⥤ Type 1} {ψ : C ⥤ C'} {A : C} {E 
   -- `h_koszul` gives the cohomology of `Y`.
   let S : ShortComplex (TimesBNat C ⥤ AddCommGrpCat.{1}) := wangComplex Y
   have hS : S.ShortExact := shortExact_wangComplex Y
-  -- `r z` is the section `(x, k) ↦ F'(e⁻¹ x) z` on `S.X₂` (`r_app`). By `isBijective_reprBy_iff`, a
+  -- `r z` is the section `(x, k) ↦ F'(e⁻¹ x) z` on `S.X₂`. By `isBijective_reprBy_iff`, a
   -- comparison from `reprBy E` is bijective iff this map is and the higher cohomology vanishes.
-  let u : (TimesBNat.fst C ⋙ incl C ⋙ Y) ⊗ natWithShift ⟶ TimesBNat.fst C ⋙ ψ ⋙ reprBy E :=
-    SemiCartesianMonoidalCategory.fst _ natWithShift ≫ (TimesBNat.fst C).whiskerLeft e.inv
   let r : F'.obj E →+ (S.X₂ ⟶ TimesBNat.fst C ⋙ ψ ⋙ F') :=
-    homOfValue (.restrict (TimesBNat.fst C ⋙ ψ) F') u
-  -- Restriction along `ψ` composed with the projection from `Y × ℕ`, which `e` makes bijective.
-  have h_restrict : (Comparison.restrict (TimesBNat.fst C ⋙ ψ) F').IsBijective
-      (freeAbMap (Y := reprBy E) u) := by
-    refine (hψ.precomp_of_bijective _ rfl fun D ↦ (e.app D).toEquiv.symm.bijective).trans
-      isLine_fst ?_
-    exact freeAb.hom_ext fun _ _ ↦ rfl
+    homOfValue (.restrict (TimesBNat.fst C ⋙ ψ) F') (wangProj e)
   obtain ⟨hr_bij, h_high⟩ :
       Bijective r ∧ ∀ n : ℕ, Subsingleton (H S.X₂ (TimesBNat.fst C ⋙ ψ ⋙ F') (n + 1)) :=
-    isBijective_reprBy_iff.mp h_restrict
-  have r_app (D : TimesBNat C) (x : (incl C ⋙ Y).obj D.1) (k : natWithShift.obj D) (z : F'.obj E) :
-      (r z).app D (.of (x, k)) = F'.map (e.inv.app D.1 x).down z := homOfValue_app ..
-  -- Under `r`, the map `S.f` acts as `F'.map g - 1` and pull-back from `reprBy A` as `F'.map i`.
-  have hf (z : F'.obj E) : S.f ≫ r z = r (F'.map g z - z) := by
-    refine hom_ext fun D ⟨x, k⟩ ↦ ?_
-    -- the square `h_shift_square` at `x`: `e⁻¹ (t x) = g ≫ e⁻¹ x`, with `t = shiftEnd Y 1`
-    have h_square :
-        (e.inv.app D.1 ((shiftEnd Y 1).asHom.app D.1 x)).down = g ≫ (e.inv.app D.1 x).down :=
-      congrArg (fun α ↦ (α.app D.1 x).down) h_shift_square.vert_inv.w
-    calc (S.f ≫ r z).app D (.of (x, k))
-        = (r z).app D (.of ((shiftEnd Y 1).asHom.app D.1 x, k)) -
-            (r z).app D (.of (x, k.map .succ)) :=
-          (congrArg ((r z).app D) (congrArg₂ HSub.hSub (freeAb.map_of _ _ _)
-            (freeAb.map_of _ _ _))).trans (map_sub ((r z).app D).hom _ _)
-      _ = (r (F'.map g z - z)).app D (.of (x, k)) := by
-          refine (congrArg₂ HSub.hSub (r_app D _ k z) (r_app D x (k.map .succ) z)).trans ?_
-          rw [r_app, h_square, map_sub, F'.map_comp_apply]
-  have hq (y : (ψ ⋙ F').obj A) : S.g ≫ homOfValue (.restrict _ (ψ ⋙ F')) q y = r (F'.map i y) := by
-    refine hom_ext fun D ⟨x, k⟩ ↦ (homOfValue_app (c := .restrict ..) q y D _).trans ?_
-    let shift : (incl C).obj D.1 ⟶ D := (𝟙 D.1, k.down)
-    have h_shift : q.app D ((shiftEnd Y k.down).asHom.app D.1 x) =
-        q.app ((incl C).obj D.1) x := by
-      change q.app D (Y.map shift x) = q.app ((incl C).obj D.1) x
-      simp [shift]
-    have h_comp : ψ.map (q.app ((incl C).obj D.1) x).down =
-        i ≫ (e.inv.app D.1 x).down := by
-      simpa using hq_eq_comp D.1 (e.inv.app D.1 x)
-    change F'.map (ψ.map (q.app D ((shiftEnd Y k.down).asHom.app D.1 x)).down) y = _
-    calc
-      _ = F'.map (i ≫ (e.inv.app D.1 x).down) y := by rw [h_shift, h_comp]
-      _ = _ := (F'.map_comp_apply _ _ _).trans (r_app D x k (F'.map i y)).symm
+    isBijective_reprBy_iff.mp (isBijective_wangProj e hψ)
+  have hf (z : F'.obj E) : S.f ≫ r z = r (F'.map g z - z) :=
+    wangSub_comp_homOfValue_wangProj e h_shift_square z
+  have hq (y : (ψ ⋙ F').obj A) : S.g ≫ homOfValue (.restrict _ (ψ ⋙ F')) q y = r (F'.map i y) :=
+    wangPow_comp_homOfValue e hq_eq_comp y
   obtain ⟨h_inj, h_ker, h_surj⟩ : Injective (F'.map i) ∧
       fixedPoints (F'.map g) ⊆ Set.range (F'.map i) ∧
       Surjective fun z : F'.obj E ↦ F'.map g z - z := h_koszul
@@ -312,16 +382,10 @@ lemma IsLine.of_acyclic {Y : TimesBNat C ⥤ Type 1} {ψ : C ⥤ C'} {A : C} {E 
     obtain ⟨y, rfl⟩ : z ∈ Set.range (F'.map i) := h_ker (sub_eq_zero.mp hz_fixed)
     exact ⟨y, hS.epi_g.left_cancellation _ _ ((hq y).trans hz)⟩
   · -- `S.f` is onto on cohomology in all degrees, so that of `Y` embeds in that of `S.X₂`.
-    have hf_surj : ∀ m : ℕ, Surjective (H.map (TimesBNat.fst C ⋙ ψ ⋙ F') S.f m)
-      | 0, x => by
-        -- a class of degree `0` is some `r (F'.map g z - z)`, the image of `r z`
-        obtain ⟨φ, rfl⟩ : ∃ φ, mk₀ φ = x := (mk₀_bijective ..).surjective x
-        obtain ⟨z, rfl⟩ : ∃ z : F'.obj E, r (F'.map g z - z) = φ := hr_bij.surjective.comp h_surj φ
-        exact ⟨mk₀ (r z), (mk₀_comp_mk₀ _ _).trans (congrArg mk₀ (hf z))⟩
-      | m + 1, x => ⟨0, (h_high m).elim _ x⟩
-    have hg_inj : Injective (H.map (TimesBNat.fst C ⋙ ψ ⋙ F') S.g (n + 1)) :=
-      (contravariant hS _).f_injective_of_g_surjective fun m _ ↦ hf_surj m
-    exact ⟨fun _ _ ↦ hg_inj ((h_high n).elim _ _)⟩
+    refine subsingleton_H_succ_of_shortExact hS _ h_high (fun φ ↦ ?_) (h_high n)
+    -- a class of degree `0` is some `r (F'.map g z - z)`, the image of `r z`
+    obtain ⟨z, rfl⟩ : ∃ z : F'.obj E, r (F'.map g z - z) = φ := hr_bij.surjective.comp h_surj φ
+    exact ⟨r z, hf z⟩
 
 end New.Variety
 
@@ -384,12 +448,12 @@ def compatibleRoots.atOne : compatibleRoots ⟶ TimesBNat.fst (CommAlg OC) ⋙ u
 variable {C : Type 1} [Category C] (F : AbFunctor C) (ψ : C ⥤ CommAlg OC)
 
 /-- Let ψ be a functor from C to O_C-algebras and y a point of ψ(A). This is the functor on C × Bℕ,
-the fibre product (`fibreProd`) of `compatibleRoots.atOne` along ψ with the point `pointMap y`,
+the fibre product (`fiberProd`) of `compatibleRoots.atOne` along ψ with the point `pointMap y`,
 sending B to the pairs of a character w : ℚ≥0 → ψ(B) and a map f : A → B with w(1) = ψ(f)(y). Such a
 w is a system of roots of the image of y. -/
 abbrev compatibleRootsAt {A : C} (y : (ψ ⋙ underlyingSet).obj A) :
     C × SingleObj (Multiplicative ℕ) ⥤ Type 1 :=
-  fibreProd ((ψ.prod (𝟭 (SingleObj (Multiplicative ℕ)))).whiskerLeft compatibleRoots.atOne)
+  fiberProd ((ψ.prod (𝟭 (SingleObj (Multiplicative ℕ)))).whiskerLeft compatibleRoots.atOne)
     ((TimesBNat.fst C).whiskerLeft (pointMap (Y := ψ ⋙ underlyingSet) (A := A) y))
 
 /-- For every object A and unit y of ψ(A), the root systems of y (`New.Variety.compatibleRootsAt`)
@@ -397,7 +461,7 @@ form a line over Hom(A, −). That is, the projection to Hom(A, −) is bijectiv
 coefficients F. -/
 abbrev CompatibleRootsAreLines : Prop :=
   ∀ (A : C) (y : (ψ ⋙ underlyingSet) A), IsUnit y.down →
-    IsLine F (Y := compatibleRootsAt ψ y) (fibreProd.snd ..)
+    IsLine F (Y := compatibleRootsAt ψ y) (fiberProd.snd ..)
 
 end RootSystems
 
@@ -444,15 +508,25 @@ open periodicSeq Multiplicative NeZero NNRat IsCell Submonoid Equiv MonoidalCate
 
 variable {R} {M : ModuleCat OFlat} {D E : Type*} [CommRing D] [IsDomain D] [CommRing E] [IsDomain E]
 
-/-- The factorial of a natural number is not zero. -/
-instance {n : ℕ} : NeZero n ! := ⟨factorial_ne_zero n⟩
-
 /-- A sequence `f` with a positive period `n` is periodic in the sense of `New.Variety.periodicSeq`:
 for `m ≥ n` the number `m !` is a multiple of `n`, hence a period. -/
 lemma periodicSeq.mem_of_periodic {f : ℕ → R} (n : ℕ) (hn_pos : 0 < n) (h_periodic : Periodic f n) :
     f ∈ periodicSeq R := by
   filter_upwards [mem_atTop n] with m hm
   simpa [Nat.div_mul_cancel (dvd_factorial hn_pos hm)] using h_periodic.nsmul (m ! / n)
+
+/-- If `(m : R) = 0` for a positive natural number `m`, then the sequence of partial sums
+`k ↦ ∑ i ∈ range k, f i` of a periodic sequence `f` in `R` is again periodic. -/
+private lemma periodicSeq.sum_range_mem {m : ℕ} (hm : 0 < m) (h_char : (m : R) = 0)
+    (f : periodicSeq R) : (fun k ↦ ∑ i ∈ range k, f.val i) ∈ periodicSeq R := by
+  obtain ⟨n, hn⟩ : ∃ n : ℕ, Periodic f.val n ! := f.prop.exists
+  -- a shift by the period `n !` adds a constant, so a shift by `m * n !` adds `m` times it,
+  -- which is `0` in `R`
+  let s (k : ℕ) : R := ∑ i ∈ range k, f.val i
+  have h_shift (k : ℕ) : s (k + n !) = s k + s n ! := by
+    simp_rw [s, add_comm k, sum_range_add, add_comm n !, hn _, add_comm]
+  refine mem_of_periodic (m * n !) (Nat.mul_pos hm (factorial_pos n)) fun k ↦ ?_
+  simpa [h_char] using map_add_nsmul (AddConstMap.mk s h_shift) k m
 
 /-- Let `R` be an `O^♭`-algebra, so of characteristic `p`. Let `γ` be the shift. The inclusion of
 the constants in the periodic sequences is injective, and its image contains the kernel of `γ - 1`.
@@ -464,20 +538,11 @@ lemma periodicSeq.koszulExact_shift :
       ((moduleCoeff (tensorCoeff M)).map (CommAlgCat.ofHom (shift R))) := by
   -- The partial sums `σ f` satisfy `(shift - 1) (σ f) = f` and `f = f 0 + σ ((shift - 1) f)`, so
   -- the sequence splits, and a split sequence stays exact after tensoring with `M`.
-  have h_sum (f : periodicSeq R) : (fun k ↦ ∑ i ∈ range k, f.val i) ∈ periodicSeq R := by
-    obtain ⟨n, hn⟩ : ∃ n : ℕ, Periodic f.val n ! := f.prop.exists
-    -- a shift by the period `n !` adds a constant, so a shift by `p * n !` adds `p` times it,
-    -- which is `0` in `R`
-    let s (k : ℕ) : R := ∑ i ∈ range k, f.val i
-    have h_shift (k : ℕ) : s (k + n !) = s k + s n ! := by
-      simp_rw [s, add_comm k, sum_range_add, add_comm n !, hn _, add_comm]
-    refine mem_of_periodic (p * n !) pos' fun k ↦ ?_
-    simpa [natCast_eq_zero_of_algebra_oFlat] using map_add_nsmul (AddConstMap.mk s h_shift) k p
   -- `ev₀` is the value at `0`, and `σ f` is the sequence of partial sums of `f`
   let ev₀ : periodicSeq R →ₗ[OFlat] R :=
     { toFun f := f.val 0, map_add' f g := by simp, map_smul' a f := by simp }
   let σ : periodicSeq R →ₗ[OFlat] periodicSeq R :=
-    { toFun f := ⟨_, h_sum f⟩
+    { toFun f := ⟨_, sum_range_mem pos' natCast_eq_zero_of_algebra_oFlat f⟩
       map_add' f g := Subtype.ext (funext fun k ↦ by simp [sum_add_distrib])
       map_smul' a f := Subtype.ext (funext fun k ↦ by simp [smul_sum]) }
   let S : ShortComplex (ModuleCat OFlat) :=
@@ -519,6 +584,39 @@ lemma periodicSeq.exists_eq_eval {ι : Sort*} [Finite ι] (ψ : periodicSeq R �
     simp [prod_eq_zero (mem_range.mpr (x.mod_lt pos')), (hN _).map_mod_nat]
   simpa [prod_eq_zero_iff, sub_eq_zero, hf] using congrArg ψ h_prod
 
+/-- For characters `ζ`, `r`, `u` of `ℚ≥0` into a domain `E` with `u 1 = r 1 ≠ 0` and `ζ a` a
+primitive root of unity of order the denominator of `a`, there exist exponents `a : ℕ → ℕ` such
+that `ζ (1 / n!) ^ (a n) * r (1 / n!) = u (1 / n!)`, uniquely modulo `n!`, and consequently
+`(ζ ^ a m * r) t = u t` for every `t` and all sufficiently large `m`. -/
+private lemma exists_kummerExp (ζ r u : Multiplicative ℚ≥0 →* E) (hr_ne : r (ofAdd 1) ≠ 0)
+    (hζ : ∀ a : Multiplicative ℚ≥0, IsPrimitiveRoot (ζ a) a.toAdd.den)
+    (hu : u (ofAdd 1) = r (ofAdd 1)) :
+    ∃ a : ℕ → ℕ,
+      (∀ n k : ℕ, ζ (ofAdd (n ! : ℚ≥0)⁻¹) ^ k * r (ofAdd (n ! : ℚ≥0)⁻¹) =
+          u (ofAdd (n ! : ℚ≥0)⁻¹) → a n = k % n !) ∧
+      ∀ t : Multiplicative ℚ≥0, ∀ᶠ m in atTop, (ζ ^ a m * r) t = u t := by
+  -- Write `q n = 1 / n !`. Both `u (q n)` and `r (q n)` are `n !`-th roots of `r 1`, so they differ
+  -- by a power `a n` of the primitive root `ζ (q n)`.
+  let q (n : ℕ) : Multiplicative ℚ≥0 := ofAdd (n ! : ℚ≥0)⁻¹
+  have h_one (n : ℕ) : ofAdd 1 = q n ^ n ! := by simp [q, ← ofAdd_nsmul]
+  have h_prim {n : ℕ} : IsPrimitiveRoot (ζ (q n)) n ! := by
+    simpa [q, NeZero.ne, den_inv_of_ne_zero] using hζ (q n)
+  have h_root (n : ℕ) : ∃ k ∈ range n !, ζ (q n) ^ k * r (q n) = u (q n) := by
+    have h_pow : u (q n) ^ n ! = r (q n) ^ n ! := by simpa [h_one n] using hu
+    rwa [← Polynomial.mem_nthRoots pos', h_prim.nthRoots_eq rfl, Multiset.mem_map] at h_pow
+  choose a ha_lt ha using h_root
+  refine ⟨a, fun n k hk ↦ ?_, fun t ↦ ?_⟩
+  · -- the exponent `a n` is unique modulo `n !`
+    have hr : r (q n) ≠ 0 :=
+      ne_zero_pow (factorial_ne_zero n) (by rwa [← map_pow, ← h_one n])
+    refine h_prim.pow_inj (mem_range.mp (ha_lt n)) (mod_lt k pos') (mul_right_cancel₀ hr ?_)
+    rw [← pow_eq_pow_mod k h_prim.pow_eq_one, ha, hk]
+  · -- `a m` works at every `t` that is a multiple of `1 / m !`, so at a given `t` for large `m`
+    filter_upwards [mem_atTop t.toAdd.den] with m hm
+    have h_pow : q m ^ (t.toAdd.num * (m ! / t.toAdd.den)) = t :=
+      toAdd.injective (by simp [q, field, dvd_factorial, hm])
+    rw [← h_pow, map_pow, map_pow, ← ha m, MonoidHom.mul_apply, MonoidHom.pow_apply]
+
 /-- The Kummer torsor. Let `ζ`, `r`, `u` be characters of `ℚ≥0` in a domain `E`, with `ζ a` a
 primitive root of unity of order the denominator of `a` and `u 1 = r 1 ≠ 0`. Let `D` be a ring
 without zero divisors, `f : R →+* D`, let `s : D → E` be any map, and let the periodic sequence
@@ -531,33 +629,14 @@ lemma periodicSeq.existsUnique_hom (f : R →+* D) (s : D → E) (ζ r u : Multi
     (hu : u (ofAdd 1) = r (ofAdd 1)) :
     ∃! ϕ : periodicSeq R →+* D,
       ϕ.comp (algebraMap R (periodicSeq R)) = f ∧ ∀ n : Multiplicative ℚ≥0, s (ϕ (x n)) = u n := by
-  -- Write `q n = 1 / n !`. Both `u (q n)` and `r (q n)` are `n !`-th roots of `r 1`, so they differ
-  -- by a power `a n` of the primitive root `ζ (q n)`. A periodic sequence `y` takes the same value
-  -- at `a n` for all large `n`, and `ϕ y` is `f` of that value.
+  -- A periodic sequence `y` takes the same value at the Kummer exponents `a n` for all large `n`,
+  -- and `ϕ y` is `f` of that value.
   let q (n : ℕ) : Multiplicative ℚ≥0 := ofAdd (n ! : ℚ≥0)⁻¹
-  have h_one (n : ℕ) : ofAdd 1 = q n ^ n ! := by simp [q, ← ofAdd_nsmul]
-  have h_prim {n : ℕ} : IsPrimitiveRoot (ζ (q n)) n ! := by
-    simpa [q, NeZero.ne, den_inv_of_ne_zero] using hζ (q n)
-  have h_root (n : ℕ) : ∃ k ∈ range n !, ζ (q n) ^ k * r (q n) = u (q n) := by
-    have h_pow : u (q n) ^ n ! = r (q n) ^ n ! := by simpa [h_one n] using hu
-    rwa [← Polynomial.mem_nthRoots pos', h_prim.nthRoots_eq rfl, Multiset.mem_map] at h_pow
-  choose a ha_lt ha using h_root
-  -- the exponent `a n` is unique modulo `n !`
-  have h_mod (n k : ℕ) (hk : ζ (q n) ^ k * r (q n) = u (q n)) : a n = k % n ! := by
-    have hr : r (q n) ≠ 0 :=
-      ne_zero_pow (factorial_ne_zero n) (by rwa [← map_pow, ← h_one n])
-    refine h_prim.pow_inj (mem_range.mp (ha_lt n)) (mod_lt k pos') (mul_right_cancel₀ hr ?_)
-    rw [← pow_eq_pow_mod k h_prim.pow_eq_one, ha, hk]
-  -- so a sequence `y` of period `(N y) !` has the same value at every such exponent `k`
+  obtain ⟨a, h_mod, h_large⟩ := exists_kummerExp ζ r u hr_ne hζ hu
+  -- a sequence `y` of period `(N y) !` has the same value at every such exponent `k`
   choose N hN using fun y : periodicSeq R ↦ y.prop.exists
   have h_val (y : periodicSeq R) (k : ℕ) (hk : ζ (q (N y)) ^ k * r (q (N y)) = u (q (N y))) :
       y.val (a (N y)) = y.val k := by rw [h_mod (N y) k hk, (hN y).map_mod_nat]
-  -- `a m` works at every `t` that is a multiple of `1 / m !`, so at a given `t` for large `m`
-  have h_large (t : Multiplicative ℚ≥0) : ∀ᶠ m in atTop, (ζ ^ a m * r) t = u t := by
-    filter_upwards [mem_atTop t.toAdd.den] with m hm
-    have h_pow : q m ^ (t.toAdd.num * (m ! / t.toAdd.den)) = t :=
-      toAdd.injective (by simp [q, field, dvd_factorial, hm])
-    rw [← h_pow, map_pow, map_pow, ← ha m, MonoidHom.mul_apply, MonoidHom.pow_apply]
   have h_lim (y : periodicSeq R) : (fun _ ↦ y.val (a (N y))) =ᶠ[atTop] fun m ↦ y.val (a m) :=
     (h_large (q (N y))).mono fun m h_m ↦ h_val y (a m) h_m
   -- the limit of `y (a m)` is a ring map in `y`
@@ -607,32 +686,36 @@ lemma injective_of_isCell {T : Type} [CommRing T] [IsCell p T] (g : OC →+* T) 
   rw [ha, zero_dvd_iff] at h_dvd
   exact pow_ne_zero n p_ne_zero h_dvd
 
+namespace PadicTest
+
 /-- The map of tests `c ⟶ D` whose tilt agrees on constant sequences with the `O^♭`-algebra map `ϕ`
 from the periodic sequences over the tilt of `c` to the tilt of `D`. -/
-private def PadicTest.baseOfHom {c D : PadicTest}
+private def baseOfHom {c D : PadicTest}
     (ϕ : periodicSeq c.TiltRing →ₐ[OFlat] D.TiltRing) : c ⟶ D :=
   tilt.preimage (X := c) (ofHom (ϕ.comp (toAlgHom OFlat c.TiltRing (periodicSeq c.TiltRing))))
 
 /-- The tilt of `PadicTest.baseOfHom ϕ` is `ϕ` on constant sequences. -/
-private lemma PadicTest.tiltMap_baseOfHom_apply {c D : PadicTest}
+private lemma preTiltMap_baseOfHom_apply {c D : PadicTest}
     (ϕ : periodicSeq c.TiltRing →ₐ[OFlat] D.TiltRing) (y : c.TiltRing) :
-    tiltMap (baseOfHom ϕ).toRingHom y = ϕ (algebraMap c.TiltRing (periodicSeq c.TiltRing) y) :=
+    PreTilt.map p (baseOfHom ϕ).toRingHom y =
+      ϕ (algebraMap c.TiltRing (periodicSeq c.TiltRing) y) :=
   ConcreteCategory.congr_hom (tilt.map_preimage _) y
 
 /-- `PadicTest.baseOfHom ϕ` is the map of tests `f` whose tilt agrees with `ϕ` on constant
 sequences. -/
-private lemma PadicTest.baseOfHom_eq_of_forall_algebraMap {c D : PadicTest}
+private lemma baseOfHom_eq_of_forall_algebraMap {c D : PadicTest}
     {ϕ : periodicSeq c.TiltRing →ₐ[OFlat] D.TiltRing} {f : c ⟶ D}
     (h_const :
-      ∀ y : c.TiltRing, ϕ (algebraMap c.TiltRing (periodicSeq c.TiltRing) y) = tiltMap f.1 y) :
+      ∀ y : c.TiltRing,
+        ϕ (algebraMap c.TiltRing (periodicSeq c.TiltRing) y) = PreTilt.map p f.1 y) :
     baseOfHom ϕ = f :=
   tilt.map_injective <| hom_ext <| AlgHom.ext fun y ↦
-    (tiltMap_baseOfHom_apply ϕ y).trans (h_const y)
+    (preTiltMap_baseOfHom_apply ϕ y).trans (h_const y)
 
 /-- A termwise relation between the untilts `♯` of two periodic sequences passes through `ϕ`: if
 `(w k)^♯ = t * (w' k)^♯` for every `k`, then `(ϕ w)^♯ = t' * (ϕ w')^♯`, where `t'` is the image of
 `t` under `PadicTest.baseOfHom ϕ`. -/
-private lemma PadicTest.untilt_map_eq_mul_of_forall {c D : PadicTest}
+private lemma untilt_map_eq_mul_of_forall {c D : PadicTest}
     (ϕ : periodicSeq c.TiltRing →ₐ[OFlat] D.TiltRing) (t : c.ProdRing)
     (w w' : periodicSeq c.TiltRing) (hw : ∀ k : ℕ, (w.val k).untilt = t * (w'.val k).untilt) :
     (ϕ w).untilt = (baseOfHom ϕ).toRingHom t * (ϕ w').untilt := by
@@ -640,87 +723,101 @@ private lemma PadicTest.untilt_map_eq_mul_of_forall {c D : PadicTest}
   -- (`exists_eq_eval`).
   funext j
   let ev_j : D.ProdRing →+* D.Cell j := Pi.evalRingHom D.Cell j
-  obtain ⟨k, hk⟩ := exists_eq_eval ((tiltMap ev_j).comp ϕ.toRingHom) ![w, w']
+  obtain ⟨k, hk⟩ := exists_eq_eval ((PreTilt.map p ev_j).comp ϕ.toRingHom) ![w, w']
   -- where `ϕ y` agrees on the cell with `ϕ` of the constant `y k`, its untilt is that of `y k`
   -- mapped by `baseOfHom ϕ`
   have h_at_k (y : periodicSeq c.TiltRing)
-      (hy : tiltMap ev_j (ϕ y) =
-        tiltMap ev_j (ϕ (algebraMap c.TiltRing (periodicSeq c.TiltRing) (y.val k)))) :
+      (hy : PreTilt.map p ev_j (ϕ y) =
+        PreTilt.map p ev_j (ϕ (algebraMap c.TiltRing (periodicSeq c.TiltRing) (y.val k)))) :
       (ϕ y).untilt j = (baseOfHom ϕ).toRingHom (y.val k).untilt j := by
-    simpa [ev_j, untilt_tiltMap, ← tiltMap_baseOfHom_apply] using congrArg untilt hy
+    simpa [ev_j, PreTilt.untilt_natural, ← preTiltMap_baseOfHom_apply] using congrArg untilt hy
   rw [Pi.mul_apply, h_at_k w (hk 0), h_at_k w' (hk 1), hw, map_mul, Pi.mul_apply]
 
-/-- Let `ζ` be the character `a ↦ (ε ^ a)^♯`, `r` a character of `ℚ≥0` with `r 1` a unit, and let
-the periodic sequences `x n` over the tilt of `c` have untilts `k ↦ ζ n ^ k * r n`. For a map of
-tests `f : c ⟶ D` and a character `u` in the ring of `D` with `u 1 = f (r 1)`, exactly one `ϕ`
-from the periodic sequences to the tilt of `D` has `baseOfHom ϕ = f` and `(ϕ (x n))^♯ = u n`. -/
-private lemma PadicTest.existsUnique_baseOfHom_eq_and_untilt_eq {c D : PadicTest}
-    (ζ r : Multiplicative ℚ≥0 →* c.ProdRing)
-    (hζ_def : ζ = c.structureMap.toMonoidHom.comp (untilt.comp epsPowNNRat))
-    (hr_unit : IsUnit (r (ofAdd 1)))
+/-- The character `a ↦ (ε ^ a)^♯` of `ℚ≥0` valued in the ring of a `p`-adic test `c`. -/
+private def epsChar (c : PadicTest) : Multiplicative ℚ≥0 →* c.ProdRing :=
+  c.structureMap.toMonoidHom.comp (untilt.comp epsPowNNRat)
+
+/-- The statement on one cell: let `r` be a character of `ℚ≥0` in `c.ProdRing` with `r 1` a unit,
+let the periodic sequences `x n` over the tilt of `c` have untilts `k ↦ c.epsChar n ^ k * r n`, and
+let `f : c ⟶ D` and the character `u` in the ring of `D` satisfy `u 1 = f (r 1)`. Then for each
+index `j` exactly one ring map `ϕ` from the periodic sequences over the tilt of `c` to the tilt of
+`D.Cell j` restricts on constants to the tilt of `f` followed by the projection, and has
+`(ϕ (x n))^♯ = u n j` for all `n`. -/
+private lemma existsUnique_cell_hom_untilt_eq {c D : PadicTest}
+    (r : Multiplicative ℚ≥0 →* c.ProdRing) (hr_unit : IsUnit (r (ofAdd 1)))
     (x : Multiplicative ℚ≥0 → periodicSeq c.TiltRing)
-    (hx : ∀ (n : Multiplicative ℚ≥0) (k : ℕ), ((x n).val k).untilt = ζ n ^ k * r n)
+    (hx : ∀ (n : Multiplicative ℚ≥0) (k : ℕ), ((x n).val k).untilt = c.epsChar n ^ k * r n)
+    (f : c ⟶ D) (u : Multiplicative ℚ≥0 →* D.ProdRing) (hu : u (ofAdd 1) = f.1 (r (ofAdd 1)))
+    (j : D.Index) :
+    ∃! ϕ : periodicSeq c.TiltRing →+* PreTilt (D.Cell j) p,
+      ϕ.comp (algebraMap c.TiltRing (periodicSeq c.TiltRing)) =
+          PreTilt.map p ((Pi.evalRingHom D.Cell j).comp f.toRingHom) ∧
+        ∀ n : Multiplicative ℚ≥0, (ϕ (x n)).untilt = u n j := by
+  -- This is `existsUnique_hom`; `c.epsChar` stays faithful as `OC` embeds in the cell.
+  let g : c.ProdRing →+* D.Cell j := (Pi.evalRingHom D.Cell j).comp f.toRingHom
+  let ζ_j : Multiplicative ℚ≥0 →* D.Cell j := g.toMonoidHom.comp c.epsChar
+  have h_inj : Injective (g.comp c.structureMap) := injective_of_isCell _
+  have hx_j (n : Multiplicative ℚ≥0) (k : ℕ) :
+      untilt (PreTilt.map p g ((x n).val k)) = (ζ_j ^ k * g.toMonoidHom.comp r) n := by
+    simp [ζ_j, hx]
+  have hζ_j (a : Multiplicative ℚ≥0) : IsPrimitiveRoot (ζ_j a) a.toAdd.den :=
+    (isPrimitiveRoot_untilt_epsPow (ofAdd (a.toAdd : ℚ))).map_of_injective h_inj
+  exact existsUnique_hom (PreTilt.map p g) untilt ζ_j (g.toMonoidHom.comp r)
+    ((Pi.evalRingHom D.Cell j).toMonoidHom.comp u) x hx_j (hr_unit.map g).ne_zero hζ_j
+    (congrFun hu j)
+
+/-- Let `r` be a character of `ℚ≥0` in `c.ProdRing` with `r 1` a unit, and let the periodic
+sequences `x n` over the tilt of `c` have untilts `k ↦ c.epsChar n ^ k * r n`. For a map of tests
+`f : c ⟶ D` and a character `u` in the ring of `D` with `u 1 = f (r 1)`, exactly one `ϕ` from the
+periodic sequences to the tilt of `D` has `baseOfHom ϕ = f` and `(ϕ (x n))^♯ = u n`. -/
+private lemma existsUnique_baseOfHom_eq_and_untilt_eq {c D : PadicTest}
+    (r : Multiplicative ℚ≥0 →* c.ProdRing) (hr_unit : IsUnit (r (ofAdd 1)))
+    (x : Multiplicative ℚ≥0 → periodicSeq c.TiltRing)
+    (hx : ∀ (n : Multiplicative ℚ≥0) (k : ℕ), ((x n).val k).untilt = c.epsChar n ^ k * r n)
     (f : c ⟶ D) (u : Multiplicative ℚ≥0 →* D.ProdRing) (hu : u (ofAdd 1) = f.1 (r (ofAdd 1))) :
     ∃! ϕ : periodicSeq c.TiltRing →ₐ[OFlat] D.TiltRing,
       baseOfHom ϕ = f ∧ ∀ n : Multiplicative ℚ≥0, (ϕ (x n)).untilt = u n := by
-  subst hζ_def
-  -- On one cell this is `existsUnique_hom`; `ζ` stays faithful as `OC` embeds in the cell.
-  have h_cell (j : D.Index) : ∃! ϕ : periodicSeq c.TiltRing →+* PreTilt (D.Cell j) p,
-      ϕ.comp (algebraMap c.TiltRing (periodicSeq c.TiltRing)) =
-          tiltMap ((Pi.evalRingHom D.Cell j).comp f.toRingHom) ∧
-        ∀ n : Multiplicative ℚ≥0, (ϕ (x n)).untilt = u n j := by
-    let g : c.ProdRing →+* D.Cell j := (Pi.evalRingHom D.Cell j).comp f.toRingHom
-    let ζ_j : Multiplicative ℚ≥0 →* D.Cell j :=
-      g.toMonoidHom.comp (c.structureMap.toMonoidHom.comp (untilt.comp epsPowNNRat))
-    have h_inj : Injective (g.comp c.structureMap) := injective_of_isCell _
-    have hx_j (n : Multiplicative ℚ≥0) (k : ℕ) :
-        untilt (tiltMap g ((x n).val k)) = (ζ_j ^ k * g.toMonoidHom.comp r) n := by
-      simp [ζ_j, hx]
-    have hζ_j (a : Multiplicative ℚ≥0) : IsPrimitiveRoot (ζ_j a) a.toAdd.den :=
-      (isPrimitiveRoot_untilt_epsPow (ofAdd (a.toAdd : ℚ))).map_of_injective h_inj
-    exact existsUnique_hom (tiltMap g) untilt ζ_j (g.toMonoidHom.comp r)
-      ((Pi.evalRingHom D.Cell j).toMonoidHom.comp u) x hx_j (hr_unit.map g).ne_zero hζ_j
-      (congrFun hu j)
-  -- The tilt of `D` is the product of the tilts of its cells.
-  choose ϕ hϕ h_unique using h_cell
+  -- On each cell this is `existsUnique_cell_hom_untilt_eq`; the tilt of `D` is the product of the
+  -- tilts of its cells.
+  choose ϕ hϕ h_unique using existsUnique_cell_hom_untilt_eq r hr_unit x hx f u hu
   let ψ : periodicSeq c.TiltRing →+* D.TiltRing := D.tiltPiEquiv.symm.toRingHom.comp (.pi ϕ)
   have hψ_cell (j : D.Index) (y : periodicSeq c.TiltRing) :
-      tiltMap (Pi.evalRingHom D.Cell j) (ψ y) = ϕ j y :=
+      PreTilt.map p (Pi.evalRingHom D.Cell j) (ψ y) = ϕ j y :=
     congrFun (D.tiltPiEquiv.right_inv fun j ↦ ϕ j y) j
   have hψ_const (y : c.TiltRing) :
-      ψ (algebraMap c.TiltRing (periodicSeq c.TiltRing) y) = tiltMap f.toRingHom y :=
+      ψ (algebraMap c.TiltRing (periodicSeq c.TiltRing) y) = PreTilt.map p f.toRingHom y :=
     D.tiltPiEquiv.symm_apply_eq.mpr
-      (funext fun j ↦ (RingHom.congr_fun (hϕ j).left y).trans (tiltMap_comp ..))
+      (funext fun j ↦
+        (RingHom.congr_fun (hϕ j).left y).trans (RingHom.congr_fun (PreTilt.map_comp ..) _))
   have hψ_commutes (a : OFlat) :
       ψ (algebraMap OFlat (periodicSeq c.TiltRing) a) = algebraMap OFlat D.TiltRing a :=
     (hψ_const (algebraMap OFlat c.TiltRing a)).trans ((tilt.map f).hom.commutes a)
   refine ⟨⟨ψ, hψ_commutes⟩, ⟨baseOfHom_eq_of_forall_algebraMap hψ_const, fun n ↦ ?_⟩, ?_⟩
   · funext j
     have h_cell_x : ((ϕ j) (x n)).untilt = u n j := (hϕ j).right n
-    rwa [← hψ_cell, untilt_tiltMap] at h_cell_x
+    rwa [← hψ_cell, PreTilt.untilt_natural] at h_cell_x
   · rintro ψ' ⟨rfl, hψ'⟩
     -- on constants, `ψ'` followed by the tilt of the projection to the cell `j` is the tilt of
     -- `baseOfHom ψ'` followed by that projection
     have h_const (j : D.Index) :
-        ((tiltMap (Pi.evalRingHom D.Cell j)).comp ψ'.toRingHom).comp
+        ((PreTilt.map p (Pi.evalRingHom D.Cell j)).comp ψ'.toRingHom).comp
             (algebraMap c.TiltRing (periodicSeq c.TiltRing)) =
-          tiltMap ((Pi.evalRingHom D.Cell j).comp (baseOfHom ψ').toRingHom) := by
+          PreTilt.map p ((Pi.evalRingHom D.Cell j).comp (baseOfHom ψ').toRingHom) := by
       ext y
-      simp [tiltMap_comp, ← tiltMap_baseOfHom_apply]
-    have h_eq (j : D.Index) : (tiltMap (Pi.evalRingHom D.Cell j)).comp ψ'.toRingHom = ϕ j :=
-      h_unique j _ ⟨h_const j, fun n ↦ (untilt_tiltMap ..).trans (congrFun (hψ' n) j)⟩
+      simp [PreTilt.map_comp, ← preTiltMap_baseOfHom_apply]
+    have h_eq (j : D.Index) : (PreTilt.map p (Pi.evalRingHom D.Cell j)).comp ψ'.toRingHom = ϕ j :=
+      h_unique j _ ⟨h_const j, fun n ↦ (PreTilt.untilt_natural ..).trans (congrFun (hψ' n) j)⟩
     exact AlgHom.ext fun y ↦
       D.tiltPiEquiv.eq_symm_apply.mpr (funext fun j ↦ RingHom.congr_fun (h_eq j) y)
 
-/-- Let `v` be a unit of the ring of the test `c`, and `ζ` the character `a ↦ (ε ^ a)^♯` of `ℚ≥0`
-in that ring. There are a root system `r` of `v` (a character of `ℚ≥0` with `r 1 = v`) and periodic
-sequences `x n` over the tilt of `c` whose untilts are `k ↦ ζ n ^ k * r n`. -/
-private lemma PadicTest.exists_rootSystem_periodicSeq (c : PadicTest) {v : c.ProdRing}
+/-- Let `v` be a unit of the ring of the test `c`. There are a root system `r` of `v` (a character
+of `ℚ≥0` with `r 1 = v`) and periodic sequences `x n` over the tilt of `c` whose untilts are
+`k ↦ c.epsChar n ^ k * r n`. -/
+private lemma exists_rootSystem_periodicSeq (c : PadicTest) {v : c.ProdRing}
     (hv : IsUnit v) :
     ∃ (r : Multiplicative ℚ≥0 →* c.ProdRing) (x : Multiplicative ℚ≥0 → periodicSeq c.TiltRing),
       r (ofAdd 1) = v ∧ ∀ (n : Multiplicative ℚ≥0) (k : ℕ),
-        ((x n).val k).untilt =
-          (c.structureMap.toMonoidHom.comp (untilt.comp epsPowNNRat)) n ^ k * r n := by
+        ((x n).val k).untilt = c.epsChar n ^ k * r n := by
   have h_untilt_surj : ∀ y : c.ProdRing, ∃ b : c.TiltRing, b.untilt = y :=
     untilt_surjective_of_isAbsIntegrallyClosed (R := c.ProdRing) (p := p)
   choose σ hσ using h_untilt_surj
@@ -734,87 +831,70 @@ private lemma PadicTest.exists_rootSystem_periodicSeq (c : PadicTest) {v : c.Pro
     have h_r : r (ofAdd 1) = ((Additive.toMul hv.unit : c.ProdRingˣ) : c.ProdRing) := by
       simp [r, hs]
     exact h_r.trans hv.unit_spec
-  -- `ζ n` is a root of unity of order dividing the denominator of `n`, a period of `x n`.
-  let ζ : Multiplicative ℚ≥0 →* c.ProdRing :=
-    c.structureMap.toMonoidHom.comp (untilt.comp epsPowNNRat)
-  have hζ (n : Multiplicative ℚ≥0) : ζ n ^ n.toAdd.den = 1 := by
+  -- `c.epsChar n` is a root of unity of order dividing the denominator of `n`, a period of `x n`.
+  have hζ (n : Multiplicative ℚ≥0) : c.epsChar n ^ n.toAdd.den = 1 := by
     -- `(ε ^ n)^♯` is a primitive root of unity of order the denominator of `n`
     have h_root : c.structureMap ((epsPow (ofAdd (n.toAdd : ℚ))).untilt ^ (n.toAdd : ℚ).den) =
         c.structureMap 1 :=
       congrArg c.structureMap (isPrimitiveRoot_untilt_epsPow (ofAdd (n.toAdd : ℚ))).pow_eq_one
-    simpa [ζ, NNRat.den_coe] using h_root
-  have h_periodic (n : Multiplicative ℚ≥0) : Periodic (fun k ↦ σ ((ζ ^ k * r) n)) n.toAdd.den := by
+    simpa [epsChar, NNRat.den_coe] using h_root
+  have h_periodic (n : Multiplicative ℚ≥0) :
+      Periodic (fun k ↦ σ ((c.epsChar ^ k * r) n)) n.toAdd.den := by
     simp [pow_add, hζ]
   let x (n : Multiplicative ℚ≥0) : periodicSeq c.TiltRing :=
-    ⟨fun k ↦ σ ((ζ ^ k * r) n), mem_of_periodic n.toAdd.den n.toAdd.den_pos (h_periodic n)⟩
+    ⟨fun k ↦ σ ((c.epsChar ^ k * r) n), mem_of_periodic n.toAdd.den n.toAdd.den_pos (h_periodic n)⟩
   exact ⟨r, x, h_r_one, fun n k ↦ hσ _⟩
 
-/-- Let the coefficients `B ↦ B^♭ ⊗ M` make `Hom(b, (-)^♭)` acyclic for every perfect `b`, and let
-`v` be a unit of the ring of a test `c`. The root systems of `v` (pairs of a character `u` of `ℚ≥0`
-and a map of tests `f : c ⟶ D` with `u 1 = f v`, the generator of `ℕ` multiplying `u` by
-`a ↦ (ε ^ a)^♯`) (a) have flat base change and (b) form a line over the functor represented by `c`:
-the projection `(u, f) ↦ f` identifies the cohomology of the functor represented by `c` with that
-of the homotopy quotient. -/
-lemma PadicTest.isLine_compatibleRoots
-    (h_acyclic : IsAcyclicOnPerfect (moduleCoeff (tensorCoeff M)))
-    (c : PadicTest) (v : (algFunctor ⋙ underlyingSet) c) (hv : IsUnit v.down) :
-    -- (a) the systems of roots of `v` have flat base change
-    HasFlatBaseChange (freeAb (TimesBNat.incl PadicTest ⋙ compatibleRootsAt algFunctor v)) ∧
-    -- (b) they form a line
-    IsLine (tilt ⋙ moduleCoeff (tensorCoeff M)) (Y := compatibleRootsAt algFunctor v)
-      (fibreProd.snd ..) := by
-  -- The functor of root systems of `v` is `Hom(periodicSeq c.TiltRing, (-)^♭)`: choose one system
-  -- `r`; the periodic sequences `x n` lifting `k ↦ (ζ ^ k * r) n` along the untilt give the
-  -- universal system. As `periodicSeq c.TiltRing` is perfect, both claims follow, `shift` acting as
-  -- multiplication by the character `ζ : a ↦ (ε ^ a)^♯`.
-  obtain ⟨r, x, hr_one, hx⟩ := exists_rootSystem_periodicSeq c hv
-  obtain rfl : (⟨r (ofAdd 1)⟩ : (algFunctor ⋙ underlyingSet).obj c) = v := congrArg ULift.up hr_one
-  have h_perfect : PerfectRing (periodicSeq c.TiltRing) p := perfectRing
-  let ζ : Multiplicative ℚ≥0 →* c.ProdRing :=
-    c.structureMap.toMonoidHom.comp (untilt.comp epsPowNNRat)
-  -- The maps `ϕ` from `periodicSeq c.TiltRing` to the tilt of `D`; on constants each restricts to
-  -- the map of tests `baseOfHom ϕ`.
-  let Hom (D : PadicTest) := periodicSeq c.TiltRing →ₐ[OFlat] D.TiltRing
-  -- So `n ↦ (ϕ (x n))^♯` is a character, a system of roots of the image of `v`.
-  let sys {D : PadicTest} (ϕ : Hom D) : Multiplicative ℚ≥0 →* D.ProdRing :=
-    { toFun := untilt ∘ ϕ ∘ x
-      map_one' := by
-        have h_x_one (k : ℕ) :
-            ((x 1).val k).untilt = 1 * ((1 : periodicSeq c.TiltRing).val k).untilt := by
-          simp [hx]
-        simpa using untilt_map_eq_mul_of_forall ϕ 1 (x 1) 1 h_x_one
-      map_mul' a b := by
-        have h_x_mul (k : ℕ) :
-            ((x (a * b)).val k).untilt = 1 * ((x a * x b).val k).untilt := by
-          rw [one_mul, Subalgebra.coe_mul, Pi.mul_apply, map_mul, hx, hx, hx, map_mul, map_mul, mul_pow,
-            mul_mul_mul_comm]
-        simpa using untilt_map_eq_mul_of_forall ϕ 1 (x (a * b)) (x a * x b) h_x_mul }
-  have h_sys_one {D : PadicTest} (ϕ : Hom D) : sys ϕ (ofAdd 1) = (baseOfHom ϕ).1 (r (ofAdd 1)) := by
-    -- `ζ 1 = 1`, so the sequence `x 1` lifts the constant `r 1`
-    have h_x_one (k : ℕ) : ((x (ofAdd 1)).val k).untilt =
-        r (ofAdd 1) * ((1 : periodicSeq c.TiltRing).val k).untilt := by
+/-- Given periodic sequences `x n` lifting `k ↦ c.epsChar n ^ k * r n`, an `OFlat`-algebra map
+`ϕ : periodicSeq c.TiltRing →ₐ[OFlat] D.TiltRing` induces the character `n ↦ (ϕ (x n))^♯` of `ℚ≥0`
+in `D.ProdRing`. -/
+private def rootSystemOfHom {c D : PadicTest} {r : Multiplicative ℚ≥0 →* c.ProdRing}
+    {x : Multiplicative ℚ≥0 → periodicSeq c.TiltRing}
+    (hx : ∀ (n : Multiplicative ℚ≥0) (k : ℕ), ((x n).val k).untilt = c.epsChar n ^ k * r n)
+    (ϕ : periodicSeq c.TiltRing →ₐ[OFlat] D.TiltRing) : Multiplicative ℚ≥0 →* D.ProdRing where
+  toFun := untilt ∘ ϕ ∘ x
+  map_one' := by
+    have h_x_one (k : ℕ) :
+        ((x 1).val k).untilt = 1 * ((1 : periodicSeq c.TiltRing).val k).untilt := by
       simp [hx]
-    change (ϕ (x (ofAdd 1))).untilt = _
-    simpa using untilt_map_eq_mul_of_forall ϕ (r (ofAdd 1)) (x (ofAdd 1)) 1 h_x_one
-  -- The shift multiplies each root `(ϕ (x n))^♯` by `(ε ^ n)^♯`, read in `D`.
-  have h_shift {D : PadicTest} (ϕ : Hom D) (n : Multiplicative ℚ≥0) :
-      (ϕ (shift _ (x n))).untilt = algebraMap OC D.ProdRing (untilt (epsPowNNRat n)) * sys ϕ n := by
-    have h_x_succ (k : ℕ) :
-        ((shift c.TiltRing (x n)).val k).untilt = ζ n * ((x n).val k).untilt := by
-      simp [hx, ζ, _root_.pow_succ', mul_assoc]
-    exact (untilt_map_eq_mul_of_forall ϕ (ζ n) (shift c.TiltRing (x n)) (x n) h_x_succ).trans
-      (congrArg (· * sys ϕ n) ((baseOfHom ϕ).commutes (untilt (epsPowNNRat n))))
+    simpa using untilt_map_eq_mul_of_forall ϕ 1 (x 1) 1 h_x_one
+  map_mul' a b := by
+    have h_x_mul (k : ℕ) :
+        ((x (a * b)).val k).untilt = 1 * ((x a * x b).val k).untilt := by
+      rw [one_mul, Subalgebra.coe_mul, Pi.mul_apply, map_mul, hx, hx, hx, map_mul, map_mul,
+        mul_pow, mul_mul_mul_comm]
+    simpa using untilt_map_eq_mul_of_forall ϕ 1 (x (a * b)) (x a * x b) h_x_mul
+
+/-- Given a root system `r` of a unit `r 1` of `c.ProdRing` and periodic sequences `x n` lifting
+`k ↦ c.epsChar n ^ k * r n`, sending `ϕ : periodicSeq c.TiltRing →ₐ[OFlat] D.TiltRing` to
+`(rootSystemOfHom hx ϕ, baseOfHom ϕ)` gives a natural isomorphism from
+`tilt ⋙ reprBy (.of _ (periodicSeq c.TiltRing))` to the functor of compatible root systems of
+`r 1`. -/
+private def compatibleRootsIso (c : PadicTest)
+    {r : Multiplicative ℚ≥0 →* c.ProdRing} (hv : IsUnit (r (ofAdd 1)))
+    {x : Multiplicative ℚ≥0 → periodicSeq c.TiltRing}
+    (hx : ∀ (n : Multiplicative ℚ≥0) (k : ℕ), ((x n).val k).untilt = c.epsChar n ^ k * r n) :
+    tilt ⋙ reprBy (.of _ (periodicSeq c.TiltRing)) ≅
+      TimesBNat.incl PadicTest ⋙ compatibleRootsAt algFunctor ⟨r (ofAdd 1)⟩ :=
+  let toFib (D : PadicTest) (ϕ : (tilt ⋙ reprBy (.of _ (periodicSeq c.TiltRing))).obj D) :
+      (TimesBNat.incl PadicTest ⋙ compatibleRootsAt algFunctor ⟨r (ofAdd 1)⟩).obj D :=
+    ⟨(⟨rootSystemOfHom hx ϕ.down.hom⟩, ⟨baseOfHom ϕ.down.hom⟩), congrArg ULift.up <| by
+      -- `c.epsChar 1 = 1`, so the sequence `x 1` lifts the constant `r 1`
+      let ϕ' : periodicSeq c.TiltRing →ₐ[OFlat] D.TiltRing := ϕ.down.hom
+      have h_x_one (k : ℕ) : ((x (ofAdd 1)).val k).untilt =
+          r (ofAdd 1) * ((1 : periodicSeq c.TiltRing).val k).untilt := by
+        simp [hx, epsChar]
+      change (ϕ' (x (ofAdd 1))).untilt = (baseOfHom ϕ').1 (r (ofAdd 1))
+      simpa using untilt_map_eq_mul_of_forall ϕ' (r (ofAdd 1)) (x (ofAdd 1)) 1 h_x_one⟩
   -- Universality: a map `f` of tests and a system `u` of roots of `f v` come from one `ϕ`.
   have h_univ {D : PadicTest} (f : c ⟶ D) (u : Multiplicative ℚ≥0 →* D.ProdRing)
-      (hu : u (ofAdd 1) = f.1 (r (ofAdd 1))) : ∃! ϕ : Hom D, baseOfHom ϕ = f ∧ sys ϕ = u := by
-    have h_sys_eq (ϕ : Hom D) : sys ϕ = u ↔ ∀ n, (ϕ (x n)).untilt = u n := MonoidHom.ext_iff
-    simpa only [h_sys_eq] using existsUnique_baseOfHom_eq_and_untilt_eq ζ r rfl hv x hx f u hu
-  -- So `ϕ ↦ (sys ϕ, baseOfHom ϕ)` is a bijection onto the pairs of the statement.
-  let Fib : PadicTest ⥤ Type 1 :=
-    TimesBNat.incl PadicTest ⋙ compatibleRootsAt algFunctor ⟨r (ofAdd 1)⟩
-  let toFib (D : PadicTest) (ϕ : (tilt ⋙ reprBy (.of _ (periodicSeq c.TiltRing))).obj D) :
-      Fib.obj D :=
-    ⟨(⟨sys ϕ.down.hom⟩, ⟨baseOfHom ϕ.down.hom⟩), congrArg ULift.up (h_sys_one ϕ.down.hom)⟩
+      (hu : u (ofAdd 1) = f.1 (r (ofAdd 1))) :
+      ∃! ϕ : periodicSeq c.TiltRing →ₐ[OFlat] D.TiltRing,
+        baseOfHom ϕ = f ∧ rootSystemOfHom hx ϕ = u := by
+    have h_sys_eq (ϕ : periodicSeq c.TiltRing →ₐ[OFlat] D.TiltRing) :
+        rootSystemOfHom hx ϕ = u ↔ ∀ n, (ϕ (x n)).untilt = u n := MonoidHom.ext_iff
+    simpa only [h_sys_eq] using existsUnique_baseOfHom_eq_and_untilt_eq r hv x hx f u hu
+  -- So `ϕ ↦ (rootSystemOfHom hx ϕ, baseOfHom ϕ)` is a bijection onto the pairs of the statement.
   have h_bij (D : PadicTest) : Bijective (toFib D) := by
     refine (bijective_iff_existsUnique _).2 fun ⟨⟨⟨u⟩, ⟨f⟩⟩, hu⟩ ↦ ?_
     obtain ⟨ϕ, ⟨rfl, rfl⟩, h_unique⟩ := h_univ f u (congrArg ULift.down hu)
@@ -822,19 +902,55 @@ lemma PadicTest.isLine_compatibleRoots
     -- `toFib D ψ = toFib D ⟨ofHom ϕ⟩` compares the maps of tests and the root systems
     have h_pair : (toFib D ψ).val = (toFib D ⟨ofHom ϕ⟩).val := congrArg Subtype.val hψ
     have h_base_eq : baseOfHom ψ.down.hom = baseOfHom ϕ := congrArg (ULift.down ∘ Prod.snd) h_pair
-    have h_sys_eq : sys ψ.down.hom = sys ϕ := congrArg (ULift.down ∘ Prod.fst) h_pair
+    have h_sys_eq : rootSystemOfHom hx ψ.down.hom = rootSystemOfHom hx ϕ :=
+      congrArg (ULift.down ∘ Prod.fst) h_pair
     rw [← h_unique ψ.down.hom ⟨h_base_eq, h_sys_eq⟩]
     rfl
-  -- The bijection is natural in the test `D`.
-  let e : tilt ⋙ reprBy (.of _ (periodicSeq c.TiltRing)) ≅ Fib :=
-    NatIso.ofComponents (fun D ↦ (Equiv.ofBijective _ (h_bij D)).toIso) fun f ↦ by
-      ext ⟨⟨ϕ⟩⟩
-      have h_sys_map : sys ((tilt.map f).hom.comp ϕ) = f.toRingHom.toMonoidHom.comp (sys ϕ) :=
-        MonoidHom.ext fun _ ↦ untilt_tiltMap f.toRingHom _
-      have h_base_map : baseOfHom ((tilt.map f).hom.comp ϕ) = baseOfHom ϕ ≫ f :=
-        baseOfHom_eq_of_forall_algebraMap fun y ↦
-          ((tiltMap_comp ..).trans (congrArg _ (tiltMap_baseOfHom_apply ϕ y))).symm
-      exact Subtype.ext (Prod.ext (congrArg ULift.up h_sys_map) (congrArg ULift.up h_base_map))
+  NatIso.ofComponents (fun D ↦ (Equiv.ofBijective (toFib D) (h_bij D)).toIso) fun f ↦ by
+    -- The bijection is natural in the test `D`.
+    ext ⟨⟨ϕ⟩⟩
+    have h_sys_map : rootSystemOfHom hx ((tilt.map f).hom.comp ϕ) =
+        f.toRingHom.toMonoidHom.comp (rootSystemOfHom hx ϕ) :=
+      MonoidHom.ext fun _ ↦ PreTilt.untilt_natural f.toRingHom _
+    have h_base_map : baseOfHom ((tilt.map f).hom.comp ϕ) = baseOfHom ϕ ≫ f :=
+      baseOfHom_eq_of_forall_algebraMap fun y ↦
+        ((RingHom.congr_fun (PreTilt.map_comp p f.toRingHom (baseOfHom ϕ).toRingHom) y).trans
+          (congrArg (PreTilt.map p f.toRingHom) (preTiltMap_baseOfHom_apply ϕ y))).symm
+    exact Subtype.ext (Prod.ext (congrArg ULift.up h_sys_map) (congrArg ULift.up h_base_map))
+
+/-- Let the coefficients `B ↦ B^♭ ⊗ M` make `Hom(b, (-)^♭)` acyclic for every perfect `b`, and let
+`v` be a unit of the ring of a test `c`. The root systems of `v` (pairs of a character `u` of `ℚ≥0`
+and a map of tests `f : c ⟶ D` with `u 1 = f v`, the generator of `ℕ` multiplying `u` by
+`a ↦ (ε ^ a)^♯`) (a) have flat base change and (b) form a line over the functor represented by `c`:
+the projection `(u, f) ↦ f` identifies the cohomology of the functor represented by `c` with that
+of the homotopy quotient. -/
+lemma isLine_compatibleRoots
+    (h_acyclic : IsAcyclicOnPerfect (moduleCoeff (tensorCoeff M)))
+    (c : PadicTest) (v : (algFunctor ⋙ underlyingSet) c) (hv : IsUnit v.down) :
+    -- (a) the systems of roots of `v` have flat base change
+    HasFlatBaseChange (freeAb (TimesBNat.incl PadicTest ⋙ compatibleRootsAt algFunctor v)) ∧
+    -- (b) they form a line
+    IsLine (tilt ⋙ moduleCoeff (tensorCoeff M)) (Y := compatibleRootsAt algFunctor v)
+      (fiberProd.snd ..) := by
+  -- The functor of root systems of `v` is `Hom(periodicSeq c.TiltRing, (-)^♭)`: choose one system
+  -- `r`; the periodic sequences `x n` lifting `k ↦ (c.epsChar ^ k * r) n` along the untilt give the
+  -- universal system. As `periodicSeq c.TiltRing` is perfect, both claims follow, `shift` acting as
+  -- multiplication by the character `c.epsChar : a ↦ (ε ^ a)^♯`.
+  obtain ⟨r, x, hr_one, hx⟩ := exists_rootSystem_periodicSeq c hv
+  obtain rfl : (⟨r (ofAdd 1)⟩ : (algFunctor ⋙ underlyingSet).obj c) = v := congrArg ULift.up hr_one
+  have h_perfect : PerfectRing (periodicSeq c.TiltRing) p := perfectRing
+  -- The shift multiplies each root `(ϕ (x n))^♯` by `(ε ^ n)^♯`, read in `D`.
+  have h_shift {D : PadicTest} (ϕ : periodicSeq c.TiltRing →ₐ[OFlat] D.TiltRing)
+      (n : Multiplicative ℚ≥0) :
+      (ϕ (shift _ (x n))).untilt =
+        algebraMap OC D.ProdRing (untilt (epsPowNNRat n)) * rootSystemOfHom hx ϕ n := by
+    have h_x_succ (k : ℕ) :
+        ((shift c.TiltRing (x n)).val k).untilt = c.epsChar n * ((x n).val k).untilt := by
+      simp [hx, _root_.pow_succ', mul_assoc]
+    exact (untilt_map_eq_mul_of_forall ϕ (c.epsChar n) (shift c.TiltRing (x n)) (x n)
+      h_x_succ).trans
+      (congrArg (· * rootSystemOfHom hx ϕ n) ((baseOfHom ϕ).commutes (untilt (epsPowNNRat n))))
+  let e := compatibleRootsIso c hv hx
   -- Flat base change: by `homTiltIso` the functor is that of points of an `OC`-algebra. The line:
   -- `IsLine.of_acyclic` asks for acyclicity, the actions of constants and shift, and
   -- `koszulExact_shift`.
@@ -843,6 +959,8 @@ lemma PadicTest.isLine_compatibleRoots
   -- The generator of `ℕ` multiplies a root system by `(ε ^ a)^♯`, as the shift does.
   ext D ⟨⟨ϕ⟩⟩
   exact Subtype.ext (Prod.ext (congrArg ULift.up (MonoidHom.ext (h_shift ϕ))) rfl)
+
+end PadicTest
 
 end KummerTorsor
 

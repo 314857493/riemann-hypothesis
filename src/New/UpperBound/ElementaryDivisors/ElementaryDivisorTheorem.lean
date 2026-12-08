@@ -1,10 +1,24 @@
 module
 
-public import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Algebra.Order.Star.Int
+import Mathlib.Algebra.Order.Star.Real
+import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.RingTheory.Coalgebra.IsFrobenius
+import Mathlib.RingTheory.Etale.Weakly
+import Mathlib.RingTheory.Henselian
+import Mathlib.RingTheory.HopfAlgebra.Basic
+import Mathlib.RingTheory.RegularLocalRing.Defs
+import Mathlib.RingTheory.SimpleRing.Principal
+import Mathlib.RingTheory.TotallySplit
+import Mathlib.Topology.Sheaves.Presheaf
+import Std.Tactic.BVDecide.Normalize.Bool
+import TauCeti.LinearAlgebra.Matrix.Colength
 public import New.Reduction.Lattices.Colength
-public import New.UpperBound.ElementaryDivisors.AveragingMap
-public import New.UpperBound.ElementaryDivisors.DefectCount
 public import New.UpperBound.ElementaryDivisors.Depth
+public import New.UpperBound.ElementaryDivisors.Edges
+import Lib.General.LinearAlgebra.HermiteForm
+import New.UpperBound.ElementaryDivisors.AveragingMap
+import New.UpperBound.ElementaryDivisors.DefectCount
 
 /-!
 # Elementary divisors of the edge Hecke operator
@@ -12,8 +26,7 @@ public import New.UpperBound.ElementaryDivisors.Depth
 The main result `New.FrobeniusCycle.elementary_divisors` bounds the mean exponent of the elementary
 divisors of an edge Hecke operator `A`, outside a small proportion of them, under the size
 conditions `New.FrobeniusCycle.IsLargeDegree`. Colengths in the sense of `New.ColengthDvd` take
-the place of lengths, because the ring of coefficients need not be discrete;
-`New.FrobeniusCycle.elementary_divisors_length` is the statement in lengths.
+the place of lengths, because the ring of coefficients need not be discrete.
 
 Let `w ^ 2 = p`, let `N` be the number of letters of the Frobenius cycle `T` and
 `c₀ = T.multinomialExponent k`. Write `M` for the integral functions on lattices, `M_all` for the
@@ -158,14 +171,68 @@ lemma smul_top_le_of_le_sup_smul_top {a u w : O} {G : Submodule O (E → O)}
   exact le_of_le_smul_of_le_jacobson (Module.Finite.fg_top.map _)
     (IsLocalRing.ringJacobson_eq_maximalIdeal _).ge (h_le.trans (sup_le_sup_left h_small G))
 
+omit [IsDomain O] [ValuationRing O] in
+/-- Let `B` be a near inverse of `A`: `A * B ≡ a` modulo `u`. If `A` maps the span of the images
+of `Q` and `B` into `G + u • O ^ E`, then `a • O ^ E` lies in `G + u • O ^ E`. -/
+lemma smul_top_le_sup_smul_top_of_map_le [Fintype X] [Fintype I] {Q B : Matrix (X × I) E O}
+    {A : Matrix E (X × I) O} {a u : O} {G : Submodule O (E → O)}
+    (h_near : ∀ i j : E, u ∣ (A * B - a • (1 : Matrix E E O)) i j)
+    (h_map : Submodule.map A.mulVecLin (Q.mulVecLin.range ⊔ B.mulVecLin.range) ≤ G ⊔ u • ⊤) :
+    a • (⊤ : Submodule O (E → O)) ≤ G ⊔ u • ⊤ := by
+  rintro _ ⟨η, -, rfl⟩
+  choose Y hY using h_near
+  have h_matrix : u • of Y = A * B - a • (1 : Matrix E E O) :=
+    Matrix.ext fun i j ↦ (hY i j).symm
+  have h_eq : a • η = A *ᵥ B *ᵥ η - u • of Y *ᵥ η := by
+    rw [mulVec_mulVec, ← smul_mulVec, ← sub_mulVec, h_matrix, sub_sub_cancel, smul_mulVec,
+      one_mulVec]
+  change a • η ∈ G ⊔ u • ⊤
+  rw [h_eq]
+  have h_image : A *ᵥ B *ᵥ η ∈ G ⊔ u • ⊤ :=
+    h_map (mem_map_of_mem (mem_sup_right (LinearMap.mem_range_self _ η)))
+  exact sub_mem h_image (mem_sup_right (smul_mem_pointwise_smul _ u ⊤ mem_top))
+
+/-- If `u` is a multiple of `a * w` with `w` in the maximal ideal, `B` is a near inverse of `A`
+modulo `u`, and `Q.mulVecLin.range ⊔ B.mulVecLin.range` is generated over `Q.mulVecLin.range` by
+the scaled columns `t j • U.val.col j` with `u ∣ t j` outside `J`, then `a • O ^ E` lies in the
+span of the image of `A * Q` and the columns `A *ᵥ U.val.col j` for `j ∈ J`. -/
+private lemma smul_top_le_range_mul_sup_span_image [Fintype X] [Fintype I]
+    [DecidableEq X] [DecidableEq I]
+    {Q B : Matrix (X × I) E O} {A : Matrix E (X × I) O} {U : GL (X × I) O} {t : X × I → O}
+    {a u w : O} (hw : w ∈ maximalIdeal O) (hu : a * w ∣ u)
+    (h_near : ∀ i j : E, u ∣ (A * B - a • (1 : Matrix E E O)) i j)
+    (h_span : Q.mulVecLin.range ⊔ B.mulVecLin.range =
+      Q.mulVecLin.range ⊔ span O (Set.range fun j : X × I ↦ t j • U.val.col j))
+    (J : Set (X × I)) (h_dvd : ∀ j : X × I, j ∉ J → u ∣ t j) :
+    a • (⊤ : Submodule O (E → O)) ≤
+      (A * Q).mulVecLin.range ⊔ span O ((fun j ↦ A *ᵥ U.val.col j) '' J) := by
+  set G : Submodule O (E → O) :=
+    (A * Q).mulVecLin.range ⊔ span O ((fun j ↦ A *ᵥ U.val.col j) '' J)
+  -- Apply `A` to the module spanned by the images of `Q` and `B`.
+  have h_map : Submodule.map A.mulVecLin (Q.mulVecLin.range ⊔ B.mulVecLin.range) ≤
+      G ⊔ u • ⊤ := by
+    rw [h_span, Submodule.map_sup, ← LinearMap.range_comp, ← mulVecLin_mul, map_span, sup_le_iff,
+      span_le]
+    refine ⟨le_sup_of_le_left le_sup_left, ?_⟩
+    rintro _ ⟨_, ⟨j, rfl⟩, rfl⟩
+    rw [SetLike.mem_coe, map_smul, mulVecLin_apply]
+    by_cases hj : j ∈ J
+    · exact mem_sup_left (smul_mem _ _ (mem_sup_right (subset_span ⟨j, hj, rfl⟩)))
+    · obtain ⟨v, hv : t j = u * v⟩ := h_dvd j hj
+      rw [hv, mul_smul]
+      exact mem_sup_right (smul_mem_pointwise_smul _ u ⊤ mem_top)
+  have h_mod : a • (⊤ : Submodule O (E → O)) ≤ G ⊔ u • ⊤ :=
+    smul_top_le_sup_smul_top_of_map_le h_near h_map
+  exact smul_top_le_of_le_sup_smul_top hw hu h_mod
+
 /-- Let `O` be a valuation domain. Let the matrix `Q` have the left inverse `R`, so that its columns
 are a basis of a direct summand of `O ^ (X × I)`, and let `B` be a near inverse of `A`: `A * B ≡ a`
 modulo `u`, where `u` is a multiple of `a` times a non-unit `w`. Let every vector `φ` in the images
 of `Q` and `B` have all its values `φ (x, ·)` in `C`, and let `h` reduce into `S` modulo the maximal
 ideal whenever `u • h ∈ C`. Then `a • O ^ E` lies in the span of the image of `A * Q` and of at most
 `#X * dim S - #E` further vectors. -/
-lemma exists_finset_card_le_smul_top_le_sup_span [Fintype X] [Fintype I] [DecidableEq X]
-    [DecidableEq I] {Q B : Matrix (X × I) E O} {R A : Matrix E (X × I) O}
+lemma exists_finset_card_le_smul_top_le_sup_span [Fintype X] [Fintype I]
+    {Q B : Matrix (X × I) E O} {R A : Matrix E (X × I) O}
     {a u w : O} {C : Submodule O (I → O)} {S : Submodule (ResidueField O) (I → ResidueField O)}
     (hR : R * Q = 1) (hw : w ∈ maximalIdeal O) (hu : a * w ∣ u)
     (h_near : ∀ i j : E, u ∣ (A * B - a • (1 : Matrix E E O)) i j)
@@ -184,52 +251,25 @@ lemma exists_finset_card_le_smul_top_le_sup_span [Fintype X] [Fintype I] [Decida
   have hJ {j : X × I} : j ∈ J ↔ t j ∣ u ∧ t j ≠ 0 := mem_filter_univ _
   have h_dvd (j : X × I) (hj : j ∉ J) : u ∣ t j := by
     grind [ValuationRing.dvd_total u (t j), dvd_zero]
-  refine ⟨J.image fun j ↦ A *ᵥ U.val.col j, ?_, ?_⟩
-  · -- The columns of `Q` and the exceptional columns of `U` reduce into `S`.
-    have h_reduce {φ : X × I → O} (hφ : u • φ ∈ valuedIn X C) (x : X) :
-        (fun i : I ↦ residue O (φ (x, i))) ∈ S :=
-      hS _ (mem_valuedIn.1 hφ x)
-    have hQ_col (j : E) : u • Q.col j ∈ valuedIn X C :=
-      smul_mem _ u (hQ ⟨Pi.single j 1, by simp⟩)
-    have hU_col (j : X × I) (hj : j ∈ J) : u • U.val.col j ∈ valuedIn X C := by
-      obtain ⟨⟨v, hv : u = t j * v⟩, -⟩ := hJ.1 hj
-      have h_mem : t j • U.val.col j ∈ valuedIn X C :=
-        (h_span.ge.trans (sup_le hQ hB)) (mem_sup_right (subset_span ⟨j, rfl⟩))
-      rw [hv, mul_comm, mul_smul]
-      exact smul_mem _ v h_mem
-    have h_count : Fintype.card E + #J ≤ Fintype.card X * finrank (ResidueField O) S :=
-      card_add_card_le_mul_finrank hR (fun j hj ↦ h_ker j (hJ.1 hj).right)
-        (fun j ↦ h_reduce (hQ_col j)) fun j hj ↦ h_reduce (hU_col j hj)
-    exact (Nat.add_le_add_left card_image_le _).trans h_count
-  · set G : Submodule O (E → O) :=
-      (A * Q).mulVecLin.range ⊔ span O (J.image fun j ↦ A *ᵥ U.val.col j : Finset (E → O))
-    -- Apply `A` to the module spanned by the images of `Q` and `B`.
-    have h_map : Submodule.map A.mulVecLin (Q.mulVecLin.range ⊔ B.mulVecLin.range) ≤
-        G ⊔ u • ⊤ := by
-      rw [h_span, Submodule.map_sup, ← LinearMap.range_comp, ← mulVecLin_mul, map_span, sup_le_iff,
-        span_le]
-      refine ⟨le_sup_of_le_left le_sup_left, ?_⟩
-      rintro _ ⟨_, ⟨j, rfl⟩, rfl⟩
-      rw [SetLike.mem_coe, map_smul, mulVecLin_apply]
-      by_cases hj : j ∈ J
-      · exact mem_sup_left (smul_mem _ _ (mem_sup_right (subset_span (mem_image_of_mem _ hj))))
-      · obtain ⟨v, hv : t j = u * v⟩ := h_dvd j hj
-        rw [hv, mul_smul]
-        exact mem_sup_right (smul_mem_pointwise_smul _ u ⊤ mem_top)
-    have h_mod : a • (⊤ : Submodule O (E → O)) ≤ G ⊔ u • ⊤ := by
-      rintro _ ⟨η, -, rfl⟩
-      choose Y hY using h_near
-      have h_matrix : u • of Y = A * B - a • (1 : Matrix E E O) :=
-        Matrix.ext fun i j ↦ (hY i j).symm
-      have h_eq : a • η = A *ᵥ B *ᵥ η - u • of Y *ᵥ η := by
-        rw [mulVec_mulVec, ← smul_mulVec, ← sub_mulVec, h_matrix, sub_sub_cancel, smul_mulVec,
-          one_mulVec]
-      change a • η ∈ G ⊔ u • ⊤
-      rw [h_eq]
-      have h_image : A *ᵥ B *ᵥ η ∈ G ⊔ u • ⊤ :=
-        h_map (mem_map_of_mem (mem_sup_right (LinearMap.mem_range_self _ η)))
-      exact sub_mem h_image (mem_sup_right (smul_mem_pointwise_smul _ u ⊤ mem_top))
-    exact smul_top_le_of_le_sup_smul_top hw hu h_mod
+  refine ⟨J.image fun j ↦ A *ᵥ U.val.col j, ?_, by
+    simpa only [Finset.coe_image] using
+      smul_top_le_range_mul_sup_span_image hw hu h_near h_span (J : Set (X × I)) h_dvd⟩
+  -- The columns of `Q` and the exceptional columns of `U` reduce into `S`.
+  have h_reduce {φ : X × I → O} (hφ : u • φ ∈ valuedIn X C) (x : X) :
+      (fun i : I ↦ residue O (φ (x, i))) ∈ S :=
+    hS _ (mem_valuedIn.1 hφ x)
+  have hQ_col (j : E) : u • Q.col j ∈ valuedIn X C :=
+    smul_mem _ u (hQ ⟨Pi.single j 1, by simp⟩)
+  have hU_col (j : X × I) (hj : j ∈ J) : u • U.val.col j ∈ valuedIn X C := by
+    obtain ⟨⟨v, hv : u = t j * v⟩, -⟩ := hJ.1 hj
+    have h_mem : t j • U.val.col j ∈ valuedIn X C :=
+      (h_span.ge.trans (sup_le hQ hB)) (mem_sup_right (subset_span ⟨j, rfl⟩))
+    rw [hv, mul_comm, mul_smul]
+    exact smul_mem _ v h_mem
+  have h_count : Fintype.card E + #J ≤ Fintype.card X * finrank (ResidueField O) S :=
+    card_add_card_le_mul_finrank hR (fun j hj ↦ h_ker j (hJ.1 hj).right)
+      (fun j ↦ h_reduce (hQ_col j)) fun j hj ↦ h_reduce (hU_col j hj)
+  exact (Nat.add_le_add_left card_image_le _).trans h_count
 
 /-- The colengths add along a product. If `a • O ^ E` lies in the span of the image of `A` and of a
 finite set `s`, then the colength of the image of `d' * A * d` plus `z • O ^ E` in `O ^ E` divides
@@ -237,21 +277,8 @@ finite set `s`, then the colength of the image of `d' * A * d` plus `z • O ^ E
 lemma colengthDvd_mul_mul_of_smul_top_le (d' A d : Matrix E E O) {a : O} {s : Finset (E → O)}
     (h_le : a • (⊤ : Submodule O (E → O)) ≤ A.mulVecLin.range ⊔ span O (s : Set (E → O))) (z : O) :
     ColengthDvd ⊤ ((d' * A * d).mulVecLin.range ⊔ z • ⊤)
-      (d'.det * (a ^ Fintype.card E * (d.det * z ^ #s))) := by
-  set G : Submodule O (E → O) := span O (s : Set (E → O))
-  have h_det (B : Matrix E E O) : ColengthDvd ⊤ B.mulVecLin.range B.det :=
-    .of_det_dvd dvd_rfl le_rfl
-  have h_middle : ColengthDvd ⊤ (A.mulVecLin.range ⊔ G) (a ^ Fintype.card E) := by
-    simpa only [mul_one] using (colengthDvd_top_smul_top a).trans (ColengthDvd.of_le (z := 1) h_le)
-  have h_origin : ColengthDvd (A.mulVecLin.range ⊔ G) ((A * d).mulVecLin.range ⊔ G) d.det :=
-    (h_det d).map A.mulVecLin (by simp [le_sup_of_le_right]) (by simp [LinearMap.range_comp])
-  have h_chain : ColengthDvd ⊤ ((A * d).mulVecLin.range ⊔ z • ⊤)
-      (a ^ Fintype.card E * (d.det * z ^ #s)) :=
-    h_middle.trans (h_origin.trans (colengthDvd_sup_span _ s z))
-  refine (h_det d').trans (h_chain.map d'.mulVecLin (by simp) ?_)
-  rw [Submodule.map_sup, ← LinearMap.range_comp, ← mulVecLin_mul, map_pointwise_smul,
-    Matrix.mul_assoc]
-  exact sup_le_sup_left (smul_mono_right z le_top) _
+      (d'.det * (a ^ Fintype.card E * (d.det * z ^ #s))) :=
+  Submodule.colengthDvd_iff.1 (A.colengthDvd_range_mul_mul_sup_smul_of_le_sup_span d d' h_le z)
 
 end LinearAlgebra
 
@@ -417,10 +444,9 @@ def congruencePrecision (k : ℕ) : ℕ := 5 * (N * T.multinomialExponent k)
 /-- For rank `k ≥ 2` one has `N c₀ ≥ 2`, where `N` is the number of letters and
 `c₀ = T.multinomialExponent k = k ^ 2 * (frobExp * N)` with `P = p ^ frobExp`. -/
 lemma two_le_mul_multinomialExponent (hk : 2 ≤ k) : 2 ≤ N * T.multinomialExponent k := by
-  have h_frobExp : 0 < T.frobExp := Nat.pos_of_ne_zero fun h ↦ by simpa [h] using T.five_le_P
   have hN : 0 < N := NeZero.pos N
   calc 2 ≤ k ^ 2 := hk.trans (Nat.le_self_pow two_ne_zero k)
-    _ ≤ k ^ 2 * (T.frobExp * N) := Nat.le_mul_of_pos_right _ (Nat.mul_pos h_frobExp hN)
+    _ ≤ k ^ 2 * (T.frobExp * N) := Nat.le_mul_of_pos_right _ (Nat.mul_pos T.frobExp_pos hN)
     _ ≤ N * T.multinomialExponent k := Nat.le_mul_of_pos_left _ hN
 
 omit [NeZero N] in
@@ -440,6 +466,8 @@ lemma multinomialExponent_le_mul_log (k : ℕ) :
     _ = 3 / 2 * k ^ 2 * Real.log T.q := by ring
 
 omit [NeZero N] in
+/-- Bounds the precision `c` in the final degree estimate (constant `15 / 2 = 5 * 3 / 2`
+from `congruencePrecision = 5 N * multinomialExponent` and `multinomialExponent_le_mul_log`). -/
 lemma congruencePrecision_le_mul_log (k : ℕ) :
     (T.congruencePrecision k : ℝ) ≤ 15 / 2 * k ^ 2 * N * Real.log T.q := by
   grw [congruencePrecision, Nat.cast_mul, Nat.cast_mul, T.multinomialExponent_le_mul_log k]
@@ -447,29 +475,29 @@ lemma congruencePrecision_le_mul_log (k : ℕ) :
 
 namespace IsLargeDegree
 
-variable {T : FrobeniusCycle N W O} {r : ℕ} {θ : ℝ}
+variable {T} {r : ℕ} {θ : ℝ} (h_large : T.IsLargeDegree k n r θ)
+include h_large
 
 omit [NeZero N] in
 /-- Large degree (`New.FrobeniusCycle.IsLargeDegree`) forces the rank `k ≥ 2 r` to be at least
 `2`. -/
-lemma two_le_rank (h_large : T.IsLargeDegree k n r θ) : 2 ≤ k := by
+lemma two_le_rank : 2 ≤ k := by
   linarith [h_large.block_pos, h_large.two_mul_block_le]
 
-lemma four_le_mul (h_large : T.IsLargeDegree k n r θ) : 4 ≤ N * k :=
+lemma four_le_mul : 4 ≤ N * k :=
   Nat.mul_le_mul T.two_le_card_letters h_large.two_le_rank
 
 omit [NeZero N] in
 /-- Dividing `N k log q` by the proportion `θ ∈ (0, 1]` of exceptional elementary divisors does not
 make it smaller; here `q = P ^ N` is the size of the residue field. -/
-lemma mul_log_le_div (h_large : T.IsLargeDegree k n r θ) :
-    N * k * Real.log T.q ≤ N * k * Real.log T.q / θ :=
+lemma mul_log_le_div : N * k * Real.log T.q ≤ N * k * Real.log T.q / θ :=
   le_div_self (by positivity) h_large.proportion_pos h_large.proportion_le_one
 
 /-- Let `T` be a Frobenius cycle: a prime `p`, a power `P = T.P` of `p` and `N` ring maps `W → O`
 (the letters), each the `P`-th power of the one before modulo `p`, where the residue field of `W`
 has `q = P ^ N` elements. Let the degree `n` be large: `0 < r ≤ k / 2`, `0 < θ ≤ 1`, `n ^ 4 ≤ q` and
 `(N k log q / θ) ^ 5 P ^ (3 r) ≤ n`. Then `(N k) ^ 5 ≤ n`, because `log q ≥ 1`. -/
-lemma mul_pow_le_degree (h_large : T.IsLargeDegree k n r θ) : (N * k) ^ 5 ≤ n := by
+lemma mul_pow_le_degree : (N * k) ^ 5 ≤ n := by
   have h_log : 1 ≤ Real.log T.q := by
     have h_five : (5 : ℝ) ≤ T.q := mod_cast T.five_le_P.trans (Nat.le_self_pow (NeZero.ne N) T.P)
     exact (Real.le_log_iff_exp_le (by linarith)).2 (by linarith [Real.exp_one_lt_three])
@@ -484,7 +512,7 @@ lemma mul_pow_le_degree (h_large : T.IsLargeDegree k n r θ) : (N * k) ^ 5 ≤ n
 
 /-- Under the size conditions `h_large`, `27 ≤ log T.q`: from `T.q ≥ n ^ 4` and
 `n ≥ (N k) ^ 5 ≥ 4 ^ 5` follows `log T.q ≥ 40 log 2 ≥ 27`. -/
-lemma twenty_seven_le_log_q (h_large : T.IsLargeDegree k n r θ) : 27 ≤ Real.log T.q := by
+lemma twenty_seven_le_log_q : 27 ≤ Real.log T.q := by
   have h_two : 2 ^ 40 ≤ T.q :=
     calc 2 ^ 40 = (4 ^ 5) ^ 4 := by norm_num
       _ ≤ ((N * k) ^ 5) ^ 4 := by grw [← h_large.four_le_mul]
@@ -498,7 +526,7 @@ lemma twenty_seven_le_log_q (h_large : T.IsLargeDegree k n r θ) : 27 ≤ Real.l
 has `q = P ^ N` elements. Let the degree `n` be large: `0 < r ≤ k / 2`, `0 < θ ≤ 1`, `n ^ 4 ≤ q` and
 `(N k log q / θ) ^ 5 P ^ (3 r) ≤ n`. For `2 ℓ = N` one has `N k (ℓ + 2) n + n + k < P ^ ℓ`, because
 `P ^ ℓ = √q ≥ n ^ 2` and `n ≥ (N k) ^ 2 + 2`. -/
-lemma mul_degree_add_lt_P_pow (h_large : T.IsLargeDegree k n r θ) {ℓ : ℕ} (hℓ : ℓ + ℓ = N) :
+lemma mul_degree_add_lt_P_pow {ℓ : ℕ} (hℓ : ℓ + ℓ = N) :
     N * k * (ℓ + 2) * n + n + k < T.P ^ ℓ := by
   have hN : 2 ≤ N := T.two_le_card_letters
   have hk : 2 ≤ k := h_large.two_le_rank
@@ -519,18 +547,17 @@ lemma mul_degree_add_lt_P_pow (h_large : T.IsLargeDegree k n r θ) {ℓ : ℕ} (
     _ ≤ T.P ^ ℓ := h_sqrt
 
 /-- A large degree `n` is greater than `1`, because `n ≥ (N k) ^ 5`. -/
-lemma one_lt_degree (h_large : T.IsLargeDegree k n r θ) : 1 < n :=
+lemma one_lt_degree : 1 < n :=
   h_large.mul_pow_le_degree.trans_lt' (one_lt_pow₀ (by linarith [h_large.four_le_mul]) (by simp))
 
 /-- A large degree `n` is less than the size `q` of the residue field, because `n ^ 4 ≤ q`. -/
-lemma degree_lt_q (h_large : T.IsLargeDegree k n r θ) : n < T.q :=
+lemma degree_lt_q : n < T.q :=
   (lt_self_pow₀ h_large.one_lt_degree (by norm_num)).trans_le h_large.degree_pow_le
 
 omit [NeZero N] in
 /-- Under the size conditions `h_large`, `(N k log T.q) ^ 5 T.P ^ (3 r) ≤ θ n`: clear the
 denominator in the degree condition `(N k log T.q / θ) ^ 5 T.P ^ (3 r) ≤ n` and use `θ ^ 5 ≤ θ`. -/
-lemma mul_log_pow_mul_le (h_large : T.IsLargeDegree k n r θ) :
-    (N * k * Real.log T.q) ^ 5 * T.P ^ (3 * r) ≤ θ * n := by
+lemma mul_log_pow_mul_le : (N * k * Real.log T.q) ^ 5 * T.P ^ (3 * r) ≤ θ * n := by
   have hθ : 0 < θ := h_large.proportion_pos
   calc (N * k * Real.log T.q) ^ 5 * T.P ^ (3 * r)
       = θ ^ 5 * ((N * k * Real.log T.q / θ) ^ 5 * T.P ^ (3 * r)) := by field_simp
@@ -542,7 +569,7 @@ lemma mul_log_pow_mul_le (h_large : T.IsLargeDegree k n r θ) :
 `(N k log q / θ) ^ 5 P ^ (3 r) ≤ n`. Then `8 N k c* P ^ (2 r) ≤ θ n`, where
 `c* = defectThreshold k c = 3 k c` for the precision
 `c = T.congruencePrecision k = 5 N k ^ 2 log_p q`, `p = T.p`. -/
-lemma mul_defectThreshold_le_mul_degree (h_large : T.IsLargeDegree k n r θ) :
+lemma mul_defectThreshold_le_mul_degree :
     8 * N * k * defectThreshold k (T.congruencePrecision k) * T.P ^ (2 * r) ≤ θ * n := by
   -- With `u = N k log q ≥ 27 N k` the left side is at most `180 N k ^ 3 u P ^ (2 r)`.
   set L : ℝ := Real.log T.q
@@ -576,8 +603,7 @@ lemma mul_defectThreshold_le_mul_degree (h_large : T.IsLargeDegree k n r θ) :
 `q = P ^ N`. Let the degree `n` be large: `0 < r ≤ k / 2`, `0 < θ ≤ 1`, `n ^ 4 ≤ q` and
 `(N k log q / θ) ^ 5 P ^ (3 r) ≤ n`. Then `c₀ P ^ (2 r) ≤ n`, where
 `c₀ = T.multinomialExponent k = k ^ 2 log_p q` for the prime `p = T.p` of which `P` is a power. -/
-lemma multinomialExponent_mul_le_degree (h_large : T.IsLargeDegree k n r θ) :
-    (T.multinomialExponent k : ℝ) * T.P ^ (2 * r) ≤ n := by
+lemma multinomialExponent_mul_le_degree : (T.multinomialExponent k : ℝ) * T.P ^ (2 * r) ≤ n := by
   have hN : 0 < N := NeZero.pos N
   have hk : 0 < k := lt_of_lt_of_le (by decide : 0 < 2) h_large.two_le_rank
   have h_coeff : T.multinomialExponent k ≤
@@ -596,7 +622,7 @@ lemma multinomialExponent_mul_le_degree (h_large : T.IsLargeDegree k n r θ) :
 `(N k log q / θ) ^ 5 P ^ (3 r) ≤ n`. Then `N c₀ ≤ c_div`, where
 `c₀ = T.multinomialExponent k = k ^ 2 log_p q` with `p = T.p`, and `c_div = T.divisorConstant k n
 r = N n (1 / P ^ (2 r) + r ^ 2 / (k P))`. -/
-lemma mul_multinomialExponent_le_divisorConstant (h_large : T.IsLargeDegree k n r θ) :
+lemma mul_multinomialExponent_le_divisorConstant :
     (N * T.multinomialExponent k : ℝ) ≤ T.divisorConstant k n r := by
   have hP : (1 : ℝ) ≤ T.P := T.one_lt_P.le
   have h_div : (T.multinomialExponent k : ℝ) ≤ n / (T.P : ℝ) ^ (2 * r) :=
@@ -885,7 +911,7 @@ pair of a point of `X` and a coset of the parahoric subgroup of `GL_k(W)` with b
 and the inclusion `T.edgeRestriction` of the integral functions on origins is `Q * d`, where `det d`
 divides `w ^ l` and `l` is at most `c_div = T.divisorConstant k n r` times the rank. -/
 lemma IsLargeDegree.exists_basis_det_dvd {r : ℕ} {θ : ℝ} (h_large : T.IsLargeDegree k n r θ)
-    (hp : ¬IsUnit (T.p : O)) {X E : Type*} [Fintype X] [DecidableEq X] [Fintype E] [DecidableEq E]
+    (hp : ¬IsUnit (T.p : O)) {X E : Type*} [Fintype X] [DecidableEq X] [Fintype E]
     {src : E → X} {g : E → GL (Fin k) W}
     (h_surj : Surjective fun e : E ↦ ((src e, ↑(g e)⁻¹) : X × ParahoricCosets W k r)) :
     ∃ (Q : Matrix (E × Exponents N k n) (X × Exponents N k n) O)
@@ -908,7 +934,7 @@ lemma IsLargeDegree.exists_basis_det_dvd {r : ℕ} {θ : ℝ} (h_large : T.IsLar
     Nat.le_floor <| by
       simpa only [Nat.cast_sum, Fintype.card_fun, ZMod.card, Nat.cast_pow, divisorConstant_map]
         using
-        (T.map (residue O)).sum_finrank_deepForms_le n h_large.block_pos h_large.two_mul_block_le x
+        (T.map (residue O)).sum_finrank_deepForms_le n h_large.two_mul_block_le x
   have h_range : Q.mulVecLin.range = T.originFunctions n r src g :=
     le_antisymm (Set.range_subset_iff.2 hQ)
       fun ψ hψ ↦ ⟨R *ᵥ ψ, T.mulVec_mulVec_eq_self_of_mem_originFunctions hR hQd hψ⟩
@@ -942,6 +968,13 @@ lemma IsEdgePairing.pairingMap_mul_nearInverse_one {H Ed ι : Type*} [Fintype H]
     _ = a * (R' * Q') j i := by rw [Matrix.mul_apply, Fintype.sum_prod_type (α₁ := H × Ed), mul_sum]
     _ = (a • (1 : Matrix ι ι O)) i j := by simp [hR', Matrix.one_apply, eq_comm]
 
+end ValuationRing
+
+section PairingColength
+
+variable {N k n : ℕ} {W O : Type} [NeZero N] [CommRing W] [IsLocalRing W] [CommRing O]
+  [IsDomain O] [ValuationRing O]
+
 /-- A near inverse. Let `T` be a Frobenius cycle with `N` letters and prime `p = w ^ 2`, `k` the
 rank, `n` the degree and `c₀ = T.multinomialExponent k`. The weights `b` pair forms, with
 `b * b' = p ^ (N c₀)` (`hb`). Let `M = T.allEdgesForms k n r` be the module of forms that lie in the
@@ -956,10 +989,9 @@ The map `Add = pairingMap u b Q'` sends a function on edges to its pairings with
 `u e` on `O ^ H` and by `b` on forms. The map `Inv = nearInverse u Av b' R'` applies `R'ᵀ` and then,
 at each edge, `(u e)⁻¹` on `O ^ H` and multiplication by `b'` followed by `Av` on forms. Then
 `Add * Inv ≡ p ^ (2 N c₀)` modulo `w ^ c`, entry by entry. -/
-lemma IsEdgeCondition.pow_dvd_mul_sub_smul_one {N k n : ℕ} {W O : Type} [NeZero N] [CommRing W]
-    [IsLocalRing W] [CommRing O] [IsDomain O] [ValuationRing O] {T : FrobeniusCycle N W O}
-    {H Ed ι : Type*} [Fintype H] [DecidableEq H]
-    [Fintype Ed] [DecidableEq Ed] [Fintype ι] [DecidableEq ι] {r c : ℕ} {θ : ℝ}
+lemma IsEdgeCondition.pow_dvd_mul_sub_smul_one {T : FrobeniusCycle N W O} {H Ed ι : Type*}
+    [Fintype H] [DecidableEq H] [Fintype Ed] [DecidableEq Ed] [Fintype ι] [DecidableEq ι]
+    {r c : ℕ} {θ : ℝ}
     {b b' : Exponents N k n → O} {C : Submodule O (Exponents N k n → O)}
     {S : Submodule (ResidueField O) (Exponents N k n → ResidueField O)}
     {Av : Matrix (Exponents N k n) (Exponents N k n) O} (hC : T.IsEdgeCondition r c θ b C S Av)
@@ -986,8 +1018,6 @@ lemma IsEdgeCondition.pow_dvd_mul_sub_smul_one {N k n : ℕ} {W O : Type} [NeZer
   rw [h_scalar, h_entry]
   exact dvd_sum fun x _ ↦ hC.pow_dvd_pairing_average (row x) (col x) (mem_valuedIn.1 h_col x)
 
-end ValuationRing
-
 /-- Few further generators for the image of a pairing matrix. Let `O` be a valuation domain of
 characteristic zero and `T` a Frobenius cycle with `N` letters for `W` and `O`, whose prime
 `p = w ^ 2`, `w = T.sqrtPrime`, is not a unit of `O`. Let `k ≥ 2` be the rank, `n` the degree and
@@ -1009,9 +1039,8 @@ characteristic zero and `T` a Frobenius cycle with `N` letters for `W` and `O`, 
 The matrix `pairingMap u b Q' * Q` pairs the columns of `Q` with those of `Q'`, by `u e` on `O ^ H`
 at the edge `e` and by `b` on forms. Then `p ^ (2 N c₀) O ^ (V × exponents)` lies in the span of its
 image and of at most `θ |V × exponents|` further vectors. -/
-lemma IsEdgeCondition.exists_finset_smul_top_le_range_sup_span {N k n : ℕ} {W O : Type} [NeZero N]
-    [CommRing W] [IsLocalRing W] [CommRing O] [IsDomain O] [ValuationRing O]
-    {T : FrobeniusCycle N W O} (hp : ¬IsUnit (T.p : O)) {r : ℕ} {θ : ℝ}
+lemma IsEdgeCondition.exists_finset_smul_top_le_range_sup_span {T : FrobeniusCycle N W O}
+    (hp : ¬IsUnit (T.p : O)) {r : ℕ} {θ : ℝ}
     (hk : 2 ≤ k) {b b' : Exponents N k n → O} {C : Submodule O (Exponents N k n → O)}
     {S : Submodule (ResidueField O) (Exponents N k n → ResidueField O)}
     {Av : Matrix (Exponents N k n) (Exponents N k n) O}
@@ -1077,8 +1106,7 @@ weights `b` pair forms, with `b * b' = p ^ (N c₀)` for `c₀ = T.multinomialEx
 followed by the pairing with the functions restricted to the dual edges. Then the image of `A` plus
 `p ^ m O ^ (V × exponents)` has colength dividing `p ^ l` (`New.ColengthDvd`) with `l` at most
 `3 c_div + θ m` times `|V × exponents|`, where `c_div = T.divisorConstant k n r`. -/
-lemma exists_colengthDvd_range_pairingMap_mul_edgeRestriction {N k n : ℕ} {W O : Type} [NeZero N]
-    [CommRing W] [IsLocalRing W] [CommRing O] [IsDomain O] [ValuationRing O] [CharZero O]
+lemma exists_colengthDvd_range_pairingMap_mul_edgeRestriction [CharZero O]
     (T : FrobeniusCycle N W O) (hp : ¬IsUnit (T.p : O)) {r : ℕ} {θ : ℝ}
     (h_large : T.IsLargeDegree k n r θ) {b b' : Exponents N k n → O} (hb : T.IsEdgePairing b b')
     {V H Ed : Type*} [Fintype V] [DecidableEq V] [Fintype H] [DecidableEq H] [Fintype Ed]
@@ -1142,6 +1170,8 @@ lemma exists_colengthDvd_range_pairingMap_mul_edgeRestriction {N k n : ℕ} {W O
         = d'ᵀ.det * d.det * (T.p : O) ^ (c₂ * Fintype.card (V × Exponents N k n) + m * #s) := by
           ring
       _ ∣ _ := mul_dvd_mul_right h_end_det_dvd _
+
+end PairingColength
 
 /-! ### The theorem -/
 

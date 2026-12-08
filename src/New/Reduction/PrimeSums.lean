@@ -1,6 +1,11 @@
 module
 
-public import New.Reduction.Data.Sizes
+import Mathlib.Data.Rat.Cast.OfScientific
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Bounds
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.JetSize
+public import New.Reduction.Data.AdmissibleData
+import New.Reduction.Data.LevelAndTwists
+import New.Reduction.Data.Sizes
 
 /-!
 # Prime sums: main amount, expected value and total remainder
@@ -8,7 +13,7 @@ public import New.Reduction.Data.Sizes
 For admissible data `D` this file defines the main amount (`D.mainAmount`), the expected value
 `s_main` (`D.mainPrimeSum`) and the total remainder `rem` (`D.totalRemainder`). It expresses the
 total remainder through the remainders `R_q` of prime sums (`totalRemainder_eq`) and bounds `s_fin`,
-`s_∞`, the direction amount and the main amount (`primeSum_le`, `jetSize_mem_Icc`,
+`s_∞`, the direction amount and the main amount (`primeSum_le`,
 `directionAmount_mem_Icc`, `le_mainAmount`). The modulus `q₀` is `P.q₀`.
 
 Notions from other files:
@@ -16,8 +21,8 @@ Notions from other files:
   otherwise; `Λ` is the von Mangoldt function and `chiK d` is the Legendre symbol `(·/d)`.
 * `primeRemainder d q z` is `R_q(z) = ∑_{n ≤ z} λ(n) (1 / n - 1 / z) - log z / φ(q) - c_q` with
   `λ = lambdaKResidueClass d q` and `c_q = (logDerivMean d q 1).re`. The function `logDerivMean d q`
-  is `(∑_ψ (L'/L(quadTwist ψ d) - L'/L(ψ)) - 1) / φ(q)`, summed over the Dirichlet characters `ψ`
-  modulo `q`, where `L = entireL` is the `L`-function made entire.
+  is `(∑_ψ (L'/L(ψ.legendreTwist d) - L'/L(ψ)) - 1) / φ(q)`, summed over the Dirichlet characters
+  `ψ` modulo `q`, where `L = entireL` is the `L`-function made entire.
 * `D.Φ` is the group of the `D.f` infinite places; `D.aPlaces` (`Φ_a`, the `a`-places) are those
   `≡ 1` modulo `q₀`, and `D.bPlaces` (`Φ_b`, the `b`-places) is a set of places `≡ -1` modulo `q₀`.
   The class of a place modulo `q₀` is its image under `P.placeClass`, and `-n τ` stands for
@@ -32,6 +37,8 @@ Notions from other files:
 noncomputable section
 
 open Real Finset
+
+open TauCeti.OneSidedBound (towerDeg)
 
 namespace New
 
@@ -80,7 +87,7 @@ def totalRemainder : ℝ := ∑ τ ∈ D.aPlaces, (D.primeSum D.a τ - D.mainPri
 `E = P.E towerExp`, and `q₁ = P.q₁ towerExp` is the order of the root of unity that generates `E`
 over `K`. -/
 lemma card_aPlaces : #D.aPlaces = towerDeg D.towerExp :=
-  card_placeClass_eq_one_eq_towerDeg (P.q₀.dvd_mul_right (towerDeg D.towerExp))
+  card_placeClass_eq_one_eq_towerDeg (P.q₀_dvd_q₁ _)
 
 /-- The number `f` of all places is the number of `a`-places times `φ(q₀)`. -/
 lemma f_eq_card_aPlaces_mul : D.f = #D.aPlaces * P.q₀.totient := by
@@ -92,7 +99,7 @@ only if `n ≡ 1` modulo `q₀`. -/
 lemma mem_aPlaces_iff_of_mul_mem_bPlaces {n : ℕ} {τ : D.Φ}
     (hτ : D.placeOfInt (-n) * τ ∈ D.bPlaces) :
     τ ∈ D.aPlaces ↔ (n : ZMod P.q₀) = 1 := by
-  have h_dvd : P.q₀ ∣ P.q₁ D.towerExp := P.q₀.dvd_mul_right (towerDeg D.towerExp)
+  have h_dvd : P.q₀ ∣ P.q₁ D.towerExp := P.q₀_dvd_q₁ D.towerExp
   have h_class : P.placeClass h_dvd (D.placeOfInt (-n)) * P.placeClass h_dvd τ = -1 :=
     (map_mul _ _ _).symm.trans (D.placeClass_of_mem_bPlaces _ hτ)
   calc τ ∈ D.aPlaces ↔ P.placeClass h_dvd τ = 1 := by rw [aPlaces, mem_filter_univ]
@@ -110,6 +117,16 @@ lemma card_filter_mem_bPlaces (n : ℕ) :
   · simpa [filter_eq_empty_iff] using
       fun τ hτa hτb ↦ hn ((D.mem_aPlaces_iff_of_mul_mem_bPlaces (τ := τ) hτb).1 hτa)
 
+private lemma sum_apply_weight (s : Finset D.Φ) (place : D.Φ → D.Φ) (g : ℝ → ℝ) :
+    ∑ τ ∈ s, g (D.weight (place τ)) =
+      #s * g (D.a / D.x₁) +
+        #{τ ∈ s | place τ ∈ D.bPlaces} * (g (D.a / D.x) - g (D.a / D.x₁)) := by
+  have h (σ : D.Φ) : g (D.weight σ) = g (D.a / D.x₁) +
+      if σ ∈ D.bPlaces then g (D.a / D.x) - g (D.a / D.x₁) else 0 := by
+    rw [cast_weight]
+    split_ifs <;> ring
+  simp only [h, sum_add_distrib, ← sum_filter, sum_const, nsmul_eq_mul]
+
 /-- The contribution of one integer `n` to the sum of the prime sums `D.primeSum D.a τ` over the
 places `τ ≡ 1` modulo `q₀` (the set `D.aPlaces`). So every `τ` gives the term of weight `a / x₁`,
 and if `n ≡ 1` modulo `q₀` there is one correction to the weight `a / x` for each place of
@@ -120,15 +137,8 @@ lemma sum_aPlaces_lambdaKResidueClass_mul_posPart (n : ℕ) :
       #D.aPlaces * (lambdaKResidueClass P.d 1 n * (D.a / n - D.a / D.x₁ : ℝ)⁺) +
         #D.bPlaces * (lambdaKResidueClass P.d P.q₀ n * (D.a / n - D.a / D.x : ℝ)⁺ -
           lambdaKResidueClass P.d P.q₀ n * (D.a / n - D.a / D.x₁ : ℝ)⁺) := by
-  have h_term (σ : D.Φ) : (D.a / n - D.weight σ : ℝ)⁺ = (D.a / n - D.a / D.x₁ : ℝ)⁺ +
-      if σ ∈ D.bPlaces then (D.a / n - D.a / D.x : ℝ)⁺ - (D.a / n - D.a / D.x₁ : ℝ)⁺ else 0 := by
-    rw [cast_weight]
-    split_ifs <;> ring
-  have h_sum : ∑ τ ∈ D.aPlaces, (D.a / n - D.weight (D.placeOfInt (-n) * τ) : ℝ)⁺ =
-      #D.aPlaces * (D.a / n - D.a / D.x₁ : ℝ)⁺ +
-        #{τ ∈ D.aPlaces | D.placeOfInt (-n) * τ ∈ D.bPlaces} *
-        ((D.a / n - D.a / D.x : ℝ)⁺ - (D.a / n - D.a / D.x₁ : ℝ)⁺) := by
-    simp only [h_term, sum_add_distrib, ← sum_filter, sum_const, nsmul_eq_mul]
+  have h_sum := D.sum_apply_weight D.aPlaces (fun τ ↦ D.placeOfInt (-n) * τ)
+    (fun w ↦ (D.a / n - w)⁺)
   rw [← mul_sum, h_sum, card_filter_mem_bPlaces, lambdaKResidueClass_eq_ite (q := P.q₀)]
   split_ifs <;> simp [mul_add, mul_sub, mul_left_comm]
 
@@ -155,11 +165,9 @@ holds since the weight `κ = D.weight` is `a / x` on the set `Φ_b = D.bPlaces` 
 `a / x₁` elsewhere. -/
 lemma sum_log_weight :
     ∑ τ : D.Φ, log (D.weight τ) = D.f * (log D.a - D.logX₁) - #D.bPlaces * (D.logX - D.logX₁) := by
-  have h_log (τ : D.Φ) :
-      log (D.weight τ) = log D.a - D.logX₁ - if τ ∈ D.bPlaces then D.logX - D.logX₁ else 0 := by
-    rw [cast_weight]
-    split_ifs <;> simp [log_div, (HasLogBound.pos D).ne']
-  simp [h_log, sum_sub_distrib, mul_sub, Finset.univ_inter]
+  rw [D.sum_apply_weight univ (fun τ ↦ τ) log]
+  simp [log_div, (HasLogBound.pos D).ne']
+  ring
 
 /-- Let `s_main = D.mainPrimeSum = a (log a - f⁻¹ ∑_τ log κ(τ) + c₁)`, the sum running over all `f`
 places with weights `κ = D.weight`. Then `#Φ_a s_main` equals
@@ -184,42 +192,26 @@ lemma totalRemainder_eq :
   rw [totalRemainder, sum_sub_distrib, sum_const, nsmul_eq_mul, sum_aPlaces_primeSum,
     card_aPlaces_mul_mainPrimeSum, add_sub_cancel_right]
 
-/-- For `0 ≤ y ≤ a = D.a`, `n ≥ 1` and a place `σ` (an element of `D.Φ`) of weight
-`κ(σ) = D.weight σ`, the term `Λ_K(n) (y / n - κ(σ))₊` is at most `2 y Λ(n) / n` for `n` up to the
-cut-off `x₁ = D.x₁`, and at most `0` for `n > x₁` because `κ(σ) ≥ a / x₁`. -/
-lemma lambdaKResidueClass_mul_posPart_le_ite {y : ℝ} (hy : 0 ≤ y) (hya : y ≤ D.a) (σ : D.Φ) {n : ℕ}
-    (hn : 0 < n) :
-    lambdaKResidueClass P.d 1 n * (y / n - D.weight σ : ℝ)⁺ ≤
-      if n ∈ Ioc 0 ⌊D.x₁⌋₊ then 2 * y * (ArithmeticFunction.vonMangoldt n / n) else 0 := by
-  split_ifs with h_mem
-  · have h_part : (y / n - D.weight σ : ℝ)⁺ ≤ y / n :=
-      sup_le (sub_le_self _ (Nat.cast_nonneg _)) (by positivity)
-    calc _ ≤ 2 * ArithmeticFunction.vonMangoldt n * (y / n) :=
-          mul_le_mul (lambdaKResidueClass_le_two_mul_vonMangoldt n) h_part (posPart_nonneg _)
-            (by positivity)
-      _ = 2 * y * (ArithmeticFunction.vonMangoldt n / n) := by ring
-  · have hxn : D.x₁ ≤ n := (Nat.lt_of_floor_lt (by simpa [hn] using h_mem)).le
-    have h_le : y / n ≤ D.weight σ :=
-      calc y / n ≤ D.a / D.x₁ := by gcongr
-        _ ≤ D.weight σ := (D.weight_mem_Icc σ).1
-    rw [posPart_eq_zero.2 (sub_nonpos.2 h_le), mul_zero]
+/-- Between orders `z ≤ y ≤ a`, the finite prime sum increases by at most `4 (y - z) log x₁`.
+The lower bound on each translated weight cuts off contributions above `x₁` at both orders. -/
+lemma primeSum_sub_primeSum_mem_Icc {z y : ℝ} (hzy : z ≤ y) (hya : y ≤ D.a) (τ : D.Φ) :
+    D.primeSum y τ - D.primeSum z τ ∈ Set.Icc 0 (4 * (y - z) * D.logX₁) := by
+  let w (n : ℕ) : ℝ := D.weight (D.placeOfInt (-(n : ℤ)) * τ)
+  have hcap (n : ℕ) : y ≤ D.x₁ * w n := by
+    rw [mul_comm]
+    exact hya.trans ((div_le_iff₀ (exp_pos _)).mp (D.weight_mem_Icc _).1)
+  have h_sum := TauCeti.sum_prime_weight_mul_max_sub_mem_Icc (a := lambdaKResidueClass P.d 1)
+    (N := D.a) (w := w) hzy (show 1 ≤ D.x₁ from D.le_of_hasLogBound)
+    (fun n _ ↦ ⟨lambdaKResidueClass_nonneg P.d 1 n, lambdaKResidueClass_le_two_mul_vonMangoldt n⟩)
+    (fun n _ ↦ Nat.cast_nonneg _) (fun n _ ↦ hcap n)
+  simpa only [primeSum, w, posPart_def, ← Icc_add_one_left_eq_Ioc, zero_add, log_exp] using h_sum
 
 /-- For `0 ≤ y ≤ a = D.a` and every place `τ` (an element of `D.Φ`) the prime sum `s_fin(y,
 τ) = ∑_{1 ≤ n ≤ a} Λ_K(n) (y / n - κ(-n τ))₊` is at most `4 y log x₁`, as only `n ≤ x₁` count. -/
 lemma primeSum_le {y : ℝ} (hy : 0 ≤ y) (hya : y ≤ D.a) (τ : D.Φ) :
     D.primeSum y τ ≤ 4 * y * D.logX₁ := by
-  have h_log : log ⌊D.x₁⌋₊ ≤ D.logX₁ :=
-    (log_le_iff_le_exp (mod_cast Nat.floor_pos.2 (D.le_of_hasLogBound : 1 ≤ D.x₁))).2
-      (Nat.floor_le (exp_nonneg _))
-  calc D.primeSum y τ
-      ≤ ∑ n ∈ Icc 1 D.a,
-          if n ∈ Ioc 0 ⌊D.x₁⌋₊ then 2 * y * (ArithmeticFunction.vonMangoldt n / n) else 0 :=
-        sum_le_sum fun n hn ↦ D.lambdaKResidueClass_mul_posPart_le_ite hy hya _ (mem_Icc.1 hn).1
-    _ ≤ ∑ n ∈ Ioc 0 ⌊D.x₁⌋₊, 2 * y * (ArithmeticFunction.vonMangoldt n / n) := by
-        rw [sum_ite_mem]
-        exact sum_le_sum_of_subset_of_nonneg inter_subset_right fun n _ _ ↦ by positivity
-    _ ≤ 2 * y * (2 * D.logX₁) := by grw [← mul_sum, sum_vonMangoldt_div_le, h_log]
-    _ = 4 * y * D.logX₁ := by ring
+  have h₀ : D.primeSum 0 τ = 0 := by simp [primeSum]
+  simpa only [h₀, sub_zero] using (D.primeSum_sub_primeSum_mem_Icc hy hya τ).2
 
 /-- For `0 ≤ y ≤ a` and every place `τ` the prime sum `D.primeSum y τ = ∑_{1 ≤ n ≤ a} Λ_K(n)
 (y / n - κ(-n τ))₊` lies between `0` and `y log b`. -/
@@ -231,59 +223,35 @@ lemma primeSum_mem_Icc {y : ℝ} (hy : 0 ≤ y) (hya : y ≤ D.a) (τ : D.Φ) :
   grw [D.primeSum_le hy hya, ← h_scale]
   linarith
 
-/-- For an integer `y ≤ a` the quantity `s_∞(y) = D.jetSize y = log y! + y log (M / Ω)` satisfies
-`20 y log b ≤ s_∞(y) ≤ 25 y log b`. Here `M = D.M = p₀ p₁` is the principal level, a product of two
-primes in `[b¹⁰, b¹¹]`, `Ω = P.bigOmega D.towerExp = exp (γ - Re L'/L(1, χ_K)) 2π / rd_E` with `γ`
-Euler's constant and `rd_E` the root discriminant of `E`, and `log b = D.logB`. -/
-lemma jetSize_mem_Icc {y : ℕ} (hya : y ≤ D.a) :
-    D.jetSize y ∈ Set.Icc (20 * y * D.logB) (25 * y * D.logB) := by
-  have h_fact : log y.factorial ≤ y * (2 * D.logB) := by
-    have ha : (D.a : ℝ) ≤ D.b ^ 2 := D.le_of_hasLogBound
-    calc log y.factorial ≤ log ((D.b ^ 2) ^ y) := by
-          gcongr
-          grw [Nat.factorial_le_pow, Nat.cast_pow, hya, ha]
-      _ = y * (2 * D.logB) := by simp
-  obtain ⟨h_log_lower, h_log_upper⟩ :
-      log (D.M / P.bigOmega D.towerExp) ∈ Set.Icc (20 * D.logB) (23 * D.logB) :=
-    D.log_M_div_bigOmega_mem_Icc
-  have h_lower : y * (20 * D.logB) ≤ y * log (D.M / P.bigOmega D.towerExp) := by gcongr
-  have h_upper : y * log (D.M / P.bigOmega D.towerExp) ≤ y * (23 * D.logB) := by gcongr
-  rw [jetSize]
-  constructor <;> linarith [log_natCast_nonneg y.factorial]
-
-/-- For a place `τ` of weight `y = D.weight τ`, the difference `s_∞(y) - s_fin(y, τ)` lies between
-`y log b` and `25 y log b`. -/
-lemma jetSize_sub_primeSum_mem_Icc (τ : D.Φ) :
-    D.jetSize (D.weight τ) - D.primeSum (D.weight τ) τ ∈
-      Set.Icc (D.weight τ * D.logB) (25 * D.weight τ * D.logB) := by
-  have hκa : (D.weight τ : ℝ) ≤ D.a := D.le_of_hasLogBound
-  obtain ⟨h_jet_lower, h_jet_upper⟩ : D.jetSize (D.weight τ) ∈
-      Set.Icc (20 * D.weight τ * D.logB) (25 * D.weight τ * D.logB) :=
-    D.jetSize_mem_Icc (mod_cast hκa)
-  obtain ⟨h_prime_lower, h_prime_upper⟩ :
-      D.primeSum (D.weight τ) τ ∈ Set.Icc 0 (D.weight τ * D.logB) :=
-    D.primeSum_mem_Icc (Nat.cast_nonneg _) hκa τ
-  constructor <;> linarith
-
 /-- The direction amount `D.directionAmount = ∑_τ (s_∞(κ(τ)) - s_fin(κ(τ), τ))`, summed over all `f`
 places with weights `κ`, lies between `b #Φ_a` and `25 f b log b`. -/
 lemma directionAmount_mem_Icc :
     D.directionAmount ∈ Set.Icc (D.b * #D.aPlaces) (25 * D.f * D.b * D.logB) := by
   have h_log : 0 ≤ D.logB := (HasLogBound.pos D).le
+  have h_prime (τ : D.Φ) :
+      D.primeSum (D.weight τ) τ ∈ Set.Icc 0 (D.weight τ * D.logB) :=
+    D.primeSum_mem_Icc (Nat.cast_nonneg _) D.le_of_hasLogBound τ
+  obtain ⟨h_lower, h_upper⟩ := D.log_M_div_bigOmega_mem_Icc
+  have h_gap : max 0 (log D.b) ≤ log (D.M / P.bigOmega D.towerExp) - D.logB := by
+    rw [b, log_exp]
+    exact max_le (by linarith) (by linarith)
   constructor
-  · -- On the `b`-places `κ = b`, and there are at least `#Φ_a / log b` of them.
-    calc D.b * #D.aPlaces ≤ D.b * (#D.bPlaces * D.logB) := by
-          grw [card_aPlaces, D.towerDeg_le_card_bPlaces_mul]
-      _ = ∑ τ ∈ D.bPlaces, D.weight τ * D.logB := by
-        simp +contextual [D.weight_eq, ← D.exp_logB, mul_left_comm]
-      _ ≤ ∑ τ : D.Φ, D.weight τ * D.logB := sum_le_univ_sum_of_nonneg fun τ ↦ by positivity
-      _ ≤ D.directionAmount := sum_le_sum fun τ _ ↦ (D.jetSize_sub_primeSum_mem_Icc τ).1
-  · calc D.directionAmount ≤ ∑ τ : D.Φ, 25 * D.weight τ * D.logB :=
-          sum_le_sum fun τ _ ↦ (D.jetSize_sub_primeSum_mem_Icc τ).2
-      _ ≤ ∑ _τ : D.Φ, 25 * D.b * D.logB := by
-          gcongr with τ
-          exact D.weight_le_b τ
-      _ = 25 * D.f * D.b * D.logB := by simp [mul_assoc, mul_left_comm]
+  · -- The places of weight `b` supply the lower bound.
+    have h_card : (#D.aPlaces : ℝ) ≤ #D.bPlaces * log D.b := by
+      rw [b, log_exp]
+      grw [card_aPlaces, D.towerDeg_le_card_bPlaces_mul]
+    simpa [Data.directionAmount, Data.jetSize, TauCeti.OneSidedBound.directionAmount_def,
+      TauCeti.OneSidedBound.jetSize_def] using
+        TauCeti.OneSidedBound.mul_le_directionAmount (s := Finset.univ) (t := D.bPlaces)
+          (κ := D.weight) (Finset.subset_univ _) (by positivity) h_gap
+          (fun τ hτ ↦ by simp [D.weight_eq, hτ, ← D.exp_logB]) h_card
+          (fun τ _ ↦ (h_prime τ).2)
+  · simpa [Data.directionAmount, Data.jetSize, TauCeti.OneSidedBound.directionAmount_def,
+      TauCeti.OneSidedBound.jetSize_def, b, mul_assoc, mul_left_comm] using
+        TauCeti.OneSidedBound.directionAmount_le (s := Finset.univ) (κ := D.weight)
+          (b := D.b) (c := log (D.M / P.bigOmega D.towerExp))
+          (by simpa [b] using h_log) (by simpa [b] using h_upper)
+          (fun τ _ ↦ D.weight_le_b τ) (fun τ _ ↦ (h_prime τ).1)
 
 /-- The main amount `m k ∑_τ (s_∞(κ(τ)) - s_fin(κ(τ), τ))` is at least `x⁴ f a`. Here
 `m ∈ [√x, 2 √x]` is the number of theta lifts, `k = r + 1 - m` is the rank of the source
