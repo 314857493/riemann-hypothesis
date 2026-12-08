@@ -309,13 +309,11 @@ lemma New.Parameters.exists_intCast_eq_norm_archCoords_sq {P : Parameters} {s : 
   -- in the ideal of `α ᾱ`, which is the inverse different of `E / K` (`relDifferentGen` generates
   -- the different). So the trace is an integer of `K`, and it is real.
   let h : P.E s := star γ ⬝ᵥ W.J.mulVec γ
-  have h_fin : (toAdele h).2 = ∑ i : n, star (W.vecAtPoint γ i).2 * (W.vecAtPoint γ i).2 := by
-    rw [← W.stdForm_vecAtPoint]
-    simp [dotProduct, stdForm, Matrix.mulVec_diagonal, Prod.snd_sum]
   have h_int : IsIntegral ℤ (h * (P.relDifferentGen s).val) := by
-    rw [← algebraMap_mem_Ô, map_mul, ← toAdele_apply_snd h, h_fin, Finset.sum_mul]
+    rw [← algebraMap_mem_Ô, map_mul, ← toAdele_apply_snd h, W.form_apply_snd γ γ, dotProduct,
+      Finset.sum_mul]
     refine sum_mem fun i _ ↦ ?_
-    rw [mul_comm (star _)]
+    rw [Pi.star_apply, mul_comm (star _)]
     exact mul_star_mul_relDifferentGen_mem (hγ i) (hγ i)
   obtain ⟨c, hc⟩ : ∃ c : NumberField.RingOfIntegers P.K,
       (c : P.K) = Algebra.trace P.K (P.E s) h := exists_coe_eq_trace_of_isIntegral h_int
