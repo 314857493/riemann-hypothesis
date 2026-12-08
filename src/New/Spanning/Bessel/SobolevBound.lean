@@ -198,11 +198,14 @@ def New.Shape.fixerBall (R : ℝ) :
   {ω | ‖(ω.2 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ R}
 
 variable {𝔰} in
+/-- A pair `ω` in `U(κ) × 𝖴⁰` lies in `𝔰.fixerBall R` if and only if the operator norm of its
+second component is at most `R`. -/
 lemma New.Shape.mem_fixerBall {R : ℝ}
     {ω : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) × (𝔰.middleGram (1 : ℂ)).besselU0} :
     ω ∈ 𝔰.fixerBall R ↔ ‖(ω.2 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ R :=
   Iff.rfl
 
+/-- The ball `𝔰.fixerBall R` is measurable. -/
 lemma New.Shape.measurableSet_fixerBall (R : ℝ) : MeasurableSet (𝔰.fixerBall R) :=
   measurableSet_le
     ((Units.continuous_val.comp
@@ -633,16 +636,20 @@ noncomputable def New.RealPlace.convolutionWeight (R : ℝ) (φ : 𝔰.G₁ → 
   | [] => φ
   | ((a, b), c, d) :: i => fun y ↦ convolutionWeight R φ i y * (y⁻¹.val a d * y.val c b / R ^ 2)
 
+/-- The convolution weight for the empty word is the starting function `φ`. -/
 lemma New.RealPlace.convolutionWeight_nil (R : ℝ) (φ : 𝔰.G₁ → ℂ) :
     convolutionWeight R φ [] = φ :=
   rfl
 
+/-- Prepending the letter `((a, b), c, d)` multiplies `convolutionWeight R φ i y` by
+`y⁻¹.val a d * y.val c b / R ^ 2`. -/
 lemma New.RealPlace.convolutionWeight_cons (R : ℝ) (φ : 𝔰.G₁ → ℂ)
     (a b c d : 𝔰.BesselIndex) (i : List 𝔰.ConvolutionDerivIndex) (y : 𝔰.G₁) :
     convolutionWeight R φ (((a, b), c, d) :: i) y =
       convolutionWeight R φ i y * (y⁻¹.val a d * y.val c b / R ^ 2) :=
   rfl
 
+/-- If `φ` is measurable, then `convolutionWeight R φ i` is measurable for every word `i`. -/
 lemma New.RealPlace.measurable_convolutionWeight (R : ℝ) {φ : 𝔰.G₁ → ℂ}
     (hφ : Measurable φ) (i : List 𝔰.ConvolutionDerivIndex) :
       Measurable (convolutionWeight R φ i) := by
