@@ -589,8 +589,9 @@ private lemma exists_valuationSubring_eq_finiteValueSubring {x : placeSpace z �
   obtain ⟨⟨⟨q', hq'⟩, V, hV⟩, φ, φ_local : IsLocalHom φ, hx⟩ := exists_isLocalHom_eq_projHom_comp x
   have h_kill : x ∈ (killingPlaces z q').obj (of R) := by
     simpa [hx V hV le_rfl] using projHom_mem_killingPlaces ⟨⟨q', hq'⟩, V, hV⟩ _
-  -- The place lies over `q`, since `q ≤ q'` and `q` is maximal.
+  -- `q'` is `q`, as `q` is maximal.
   obtain rfl : q = q' := M.eq_of_le hq'.ne_top (le_of_mem_killingPlaces hq' hq h_kill)
+  -- `x` is the class of `projHom ≫ φ`.
   obtain rfl := hx V hV le_rfl
   -- the ring where the place is finite is the valuation ring `V`
   refine ⟨V, hV, φ, Subring.ext (q.algebraMap_residueField_surjective.forall.mpr fun t ↦ ?_), hx⟩
