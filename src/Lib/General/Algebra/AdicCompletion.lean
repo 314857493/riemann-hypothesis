@@ -2,9 +2,11 @@ module
 
 import TauCeti.RingTheory.AdicCompletion.Pi
 public import Mathlib.RingTheory.SimpleRing.Principal
+public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.NumberTheory.Padics.Complex
 public import Mathlib.RingTheory.AdicCompletion.Algebra
 import Mathlib.RingTheory.AdicCompletion.LocalRing
+import TauCeti.RingTheory.Jacobson.Basic
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
 import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.HopfAlgebra.Basic
@@ -14,6 +16,8 @@ import Mathlib.RingTheory.TotallySplit
 import Mathlib.RingTheory.Valuation.Integral
 import Mathlib.Topology.Sheaves.Presheaf
 import TauCeti.NumberTheory.Padics.Complex.Basic
+import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
+import TauCeti.RingTheory.AdicCompletion.Finite
 public import Lib.Speed
 
 /-!
@@ -96,6 +100,10 @@ class PadicPlace (p : outParam ℕ) [Fact p.Prime] where
 
 export PadicPlace (ιₚ)
 
+/-- The conjugate of a p-adic place of ℂ: precompose its embedding with complex conjugation. -/
+abbrev PadicPlace.conj {l : ℕ} [Fact l.Prime] (j : PadicPlace l) : PadicPlace l :=
+  ⟨j.ιₚ.comp (starRingEnd ℂ)⟩
+
 /-- The valuation ring O_ι ⊂ ℂ of complex numbers whose image under ι : ℂ → ℂ_p has absolute
 value at most 1. -/
 noncomputable abbrev embValRing {p : ℕ} [Fact p.Prime] [ι : PadicPlace p] : ValuationSubring ℂ :=
@@ -108,6 +116,7 @@ noncomputable instance : PadicField ℂ_[p] p where
 
 noncomputable instance : PadicField (PadicAlgCl p) p where
 
+/-- The prime `p`, viewed in a `p`-adic field `F`, has norm `p⁻¹`. -/
 lemma norm_p_eq_inv : ‖(p : F)‖ = (↑p)⁻¹ := by
   simpa using norm_algebraMap' F (p : ℚ_[p])
 
@@ -116,12 +125,15 @@ Mathlib's `PadicComplexInt p`; here membership is the inequality `‖x‖ ≤ 1`
 noncomputable def valRingCp (p : ℕ) [Fact p.Prime] : Subring ℂ_[p] :=
   (NormedField.valuation (K := ℂ_[p])).integer
 
+/-- An element `x : ℂ_[p]` lies in `valRingCp p` if and only if its norm is at most 1. -/
 @[simp]
 lemma mem_valRingCp {x : ℂ_[p]} : x ∈ valRingCp p ↔ ‖x‖ ≤ 1 := Iff.rfl
 
+/-- The canonical algebra map from `valRingCp p` to `ℂ_[p]` is the identity inclusion. -/
 @[simp]
 lemma valRingCp.algebraMap_apply (x : valRingCp p) : algebraMap (valRingCp p) ℂ_[p] x = x := rfl
 
+/-- Divisibility `x ∣ y` in `valRingCp p` is equivalent to the norm inequality `‖y‖ ≤ ‖x‖`. -/
 lemma valRingCp.dvd_iff_norm_le {x y : valRingCp p} : x ∣ y ↔ ‖(y : ℂ_[p])‖ ≤ ‖(x : ℂ_[p])‖ :=
   (Valuation.integer.integers (NormedField.valuation (K := ℂ_[p]))).dvd_iff_le
 
@@ -176,10 +188,10 @@ lemma eq_of_forall_pow_dvd_sub (π : R) [IsHausdorff (span {π}) R]
 @[stacks 05GI "(1), for a ring complete for a principal ideal"]
 lemma isUnit_of_dvd_sub [IsAdicComplete (span {π}) R] (hy : IsUnit y) (h_dvd : π ∣ x - y) :
     IsUnit x := by
-  -- `x - y` lies in the Jacobson radical, so `(x - y) * y⁻¹ + 1 = x * y⁻¹` is a unit
-  have h_jac : x - y ∈ Ring.jacobson _ :=
+  -- The difference lies in the Jacobson radical, and adding such an element preserves units.
+  have h_jac : x - y ∈ Ring.jacobson R :=
     IsAdicComplete.le_jacobson (span {π}) (mem_span_singleton.2 h_dvd)
-  simpa [sub_mul] using Ring.mem_jacobson_iff.1 h_jac ↑hy.unit⁻¹
+  simpa using (TauCeti.Ring.isUnit_add_iff_of_mem_jacobson h_jac).2 hy
 
 omit [Fact p.Prime] in
 /-- An `S`-algebra that is `p`-adically complete as a ring is `p`-adically complete as an
@@ -192,6 +204,7 @@ lemma isAdicComplete_over_base [Algebra S R] (h_complete : IsAdicComplete (span 
 /-- The operator `(x_j) ↦ (x_j - π x_{j+1})` on sequences in an `R`-module `N`. -/
 def shiftDiff (π : R) (x : ℕ → N) (j : ℕ) : N := x j - π • x (j + 1)
 
+/-- Applying the shift difference operator yields `u j - π • u (j + 1)`. -/
 lemma shiftDiff_apply (π : R) (u : ℕ → N) (j : ℕ) : shiftDiff N π u j = u j - π • u (j + 1) := rfl
 
 /-- Let R be a commutative ring with elements x and y. Write `shiftDiff R π` for the operator
@@ -209,7 +222,7 @@ lemma isPrecomplete_of_shiftDiff_surjective (hx : (shiftDiff R x).Surjective)
     have h_mem : f (n + n) - f (n + n + 2) ∈ (span {x} ⊔ span {y}) ^ (n + n) := by
       simp [← span_insert, hf]
     simpa [span_singleton_pow, ← span_insert, mem_span_pair] using sup_pow_add_le_pow_sup_pow h_mem
-  choose u v huv using h_step
+  choose u v _ using h_step
   obtain ⟨U, hU⟩ : ∃ U : ℕ → R, shiftDiff R x U = u := hx u
   obtain ⟨V, hV⟩ : ∃ V : ℕ → R, shiftDiff R y V = v := hy v
   have h_const (n : ℕ) : f 0 - U 0 - V 0 = f (n + n) - U n * x ^ n - V n * y ^ n := by
@@ -226,6 +239,10 @@ lemma isPrecomplete_of_shiftDiff_surjective (hx : (shiftDiff R x).Surjective)
   have h_mem {a b : R} (ha : a ∈ ({x, y} : Set R)) : b * a ^ n ∈ span {x, y} ^ n :=
     mul_mem_left _ _ (pow_mem_pow (subset_span ha) n)
   exact add_mem (add_mem (hf (by simp)) (h_mem (by simp))) (h_mem (by simp))
+
+/-- The valuation −log_ℓ|x| in [0, ∞], normalised by v(ℓ) = 1; it is ∞ at 0, and 0 for |x| ≥ 1. -/
+def ellVal {ℓ : ℕ} [Fact ℓ.Prime] (x : PadicAlgCl ℓ) : ENNReal :=
+  if ‖x‖ = 0 then ⊤ else ENNReal.ofReal (-Real.logb ℓ ‖x‖)
 
 end New
 
@@ -306,6 +323,7 @@ abbrev actionOfHoms (h_one : f 1 = 1) (h_mul : ∀ a b : M, f (a * b) = f a * f 
   { MulSemiringAction.compHom B { toFun := f, map_one' := h_one, map_mul' := h_mul } with
     smul := fun m ↦ f m }
 
+/-- Each `m` fixes the image of a natural number: `m • (n : R) = n`. -/
 @[simp]
 lemma smul_natCast' (n : ℕ) : m • (n : R) = n := smul_algebraMap m n
 
@@ -385,6 +403,8 @@ lemma pow_dvd_iff {n : ℕ} {y : R} :
     (π : PrincipalCompletion R π) ^ n ∣ (y : PrincipalCompletion R π) ↔ π ^ n ∣ y := by
   simp [Quotient.eq_zero_iff_mem, span_singleton_pow, mem_span_singleton]
 
+/-- An element `x` of the `π`-adic completion of `R` that is divisible by every power
+`π ^ n` is zero. -/
 lemma eq_zero_of_forall_pow_dvd (h_dvd : ∀ n : ℕ, (π : AdicCompletion (span {π}) R) ^ n ∣ x) :
     x = 0 :=
   ext_evalₐ fun n ↦ by simpa using (pow_dvd_iff_evalₐ_eq_zero x n).1 (h_dvd n)
@@ -429,21 +449,7 @@ open Quot Ideal Submodule Finsupp AdicCompletion SModEq Function Module
 
 variable {S F M : Type*} [CommRing S] [AddCommGroup F] [Module S F] [AddCommGroup M] [Module S M]
   {C : Type*} [AddCommGroup C] [Module S C] (I : Ideal S) [IsAdicComplete I C] (β : F →ₗ[S] M)
-instance [IsPrecomplete I S] [Module.Finite S M] : IsPrecomplete I M := by
-  -- `M → Ŝ ⊗ M` is onto since `S → Ŝ` is, and `Ŝ ⊗ M` maps onto the completion of the finite `M`.
-  refine of_surjective_iff.mp fun x ↦ ?_
-  simpa using (ofTensorProduct_surjective_of_finite I M).comp
-    (TensorProduct.mk_surjective S M _ (of_surjective I S)) x
-
-/-- A module that embeds linearly in a product of copies of an `I`-adically separated module is
-`I`-adically separated. -/
-lemma isHausdorff_of_injective_pi [IsHausdorff I F] {ι : Type*} (f : M →ₗ[S] ι → F)
-    (hf : Function.Injective f) : IsHausdorff I M := by
-  -- If `x` and `y` agree in the completion of `M`, so do the coordinates of `f x` and `f y`.
-  refine of_injective_iff.mp fun x y hxy ↦ hf (funext fun i ↦ ?_)
-  have h_coord : of I F ((LinearMap.proj i ∘ₗ f) x) = of I F ((LinearMap.proj i ∘ₗ f) y) := by
-    rw [← map_of, ← map_of, hxy]
-  exact of_inj.mp h_coord
+instance [IsPrecomplete I S] [Module.Finite S M] : IsPrecomplete I M := IsPrecomplete.of_finite I M
 
 /-- Let C be I-adically complete, β: F → M have I-adically dense image, and g: F → C satisfy
 g(f) ∈ I^n C whenever β(f) ∈ I^{2n} M. Then g = G ∘ β for some S-linear G: M → C. -/
@@ -466,7 +472,7 @@ lemma exists_adic_extension (I : Ideal S) [IsAdicComplete I C] (β : F →ₗ[S]
       AdicCompletion I M := LinearMap.quotKerEquivOfSurjective _ hsurj
   let G : AdicCompletion I M →ₗ[AdicCompletion I S] AdicCompletion I C :=
     liftQ _ (AdicCompletion.map I g) hker ∘ₗ e.symm.toLinearMap
-  exact ⟨(ofLinearEquiv I C).symm.toLinearMap ∘ₗ G.restrictScalars S ∘ₗ of I M, fun f ↦ by
+  exact ⟨(ofLinearEquiv I C).symm.toLinearMap ∘ₗ G.restrictScalars S ∘ₗ of I M, fun _ ↦ by
     simp [G, e, ← map_of, LinearEquiv.symm_apply_eq]⟩
 
 /-- An element lies in `(a, b) M` if and only if it has the form `a • u + b • v`. -/
@@ -514,7 +520,31 @@ lemma eq_zero_or_exists_pow_smul_eq {p z : S}
     have h_zero : p • (y - z • c) = 0 := by rw [smul_sub, ← h_eq, hc, smul_comm, sub_self]
     obtain h | h := hp _ h_zero
     · exact .inl h
-    exact (ih c w hc).imp_right fun ⟨c', hc'⟩ ↦ ⟨c', by grind [sub_eq_zero, pow_succ', mul_smul]⟩
+    exact (ih c w hc).imp_right fun ⟨c', _⟩ ↦ ⟨c', by grind [sub_eq_zero, pow_succ', mul_smul]⟩
+
+/-- Let `I = (p, z)` be an ideal of `S`, with `z` regular on `M / p M` and `p` zero or regular on
+`M`. If a linear map `β : N →ₗ[S] M` satisfies `comap β (I • ⊤) ≤ I • ⊤`, then
+`comap β (I ^ (n + n) • ⊤) ≤ I ^ n • ⊤` for every `n : ℕ`. -/
+private lemma comap_pow_add_smul_le {N : Type*} [AddCommGroup N] [Module S N] {I : Ideal S}
+    {p z : S} (hI : I = Ideal.span {p, z}) (β : N →ₗ[S] M)
+    (hz : ∀ a b : M, z • a = p • b → ∃ c : M, a = p • c)
+    (hp : ∀ a : M, p • a = 0 → p = 0 ∨ a = 0) (h₁ : comap β (I • ⊤) ≤ I • ⊤) (n : ℕ) :
+    comap β (I ^ (n + n) • ⊤) ≤ I ^ n • ⊤ := by
+  -- Pass from `(p, z) M` to `(z ^ n, p) M`, then to `(p ^ n, z ^ n) M`, and compare with `I ^ n`.
+  have coef₁ : comap β (span {p, z} • ⊤) ≤ span {p, z} • ⊤ := hI ▸ h₁
+  have coef₂ : comap β (span {z ^ n, p} • ⊤) ≤ span {z ^ n, p} • ⊤ :=
+    comap_span_pow_smul_le β z coef₁ (by grind) n
+  -- The hypothesis of `comap_span_pow_smul_le` for the pair `z ^ n`, `p`, from `hp` and `hz`.
+  have regular : ∀ y w : M, z ^ n • w = p • y → p = 0 ∨ ∃ c : M, z ^ n • c = y :=
+    eq_zero_or_exists_pow_smul_eq hz hp n
+  have coef₃ : comap β (span {p ^ n, z ^ n} • ⊤) ≤ span {p ^ n, z ^ n} • ⊤ :=
+    comap_span_pow_smul_le β p coef₂ regular n
+  have le₁ : I ^ (n + n) ≤ span {p ^ n, z ^ n} := by
+    simp [hI, ← span_singleton_pow, sup_pow_add_le_pow_sup_pow, Ideal.span_insert]
+  have le₂ : span {p ^ n, z ^ n} ≤ I ^ n := by
+    simp [hI, ← span_singleton_pow, pow_right_mono, Ideal.span_insert]
+  intro f hf
+  exact smul_mono_left le₂ (coef₃ (smul_mono_left le₁ hf))
 
 /-- A topological basis of `M` over `S` for the `I`-adic topology: vectors `b i` whose finite
 combinations are dense, with linear forms `coord i` on `M` that read off the coefficients of a
@@ -546,7 +576,7 @@ lemma Lift.exists_adicBasis {I : Ideal S} {p z : S} (hI : I = Ideal.span {p, z})
   -- `M / I M`, and a combination in `I ^ (n + n) M` has coefficients in `I ^ n`, so the coordinates
   -- extend.
   let : Field (S ⧸ I) := Quotient.field I
-  obtain ⟨s, -, hts, h_span, h_indep⟩ := exists_linearIndepOn_extension ht le_top
+  obtain ⟨s, -, _, h_span, h_indep⟩ := exists_linearIndepOn_extension ht le_top
   let β : (s →₀ S) →ₗ[S] M := linearCombination S (↑)
   have dense : Surjective (mkQ (I • ⊤) ∘ₗ β) := ind fun y ↦ by
     -- A span over `S ⧸ I` is the span over `S`, as `S → S ⧸ I` is onto.
@@ -554,33 +584,17 @@ lemma Lift.exists_adicBasis {I : Ideal S} {p z : S} (hI : I = Ideal.span {p, z})
       (restrictScalars_span S _ mk_surjective _).le
         (h_span (Set.mem_image_of_mem _ (Set.mem_univ y)))
     simpa [mem_span_iff_linearCombination] using! h_mem
-  -- Coefficients of a combination in `(p, z) M`, then `(z ^ n, p) M`, then `(p ^ n, z ^ n) M`.
-  have coef₁ : comap β (span {p, z} • ⊤) ≤ span {p, z} • ⊤ := by
-    -- This is the linear independence of `s` modulo `I M`.
-    rw [← hI]
+  -- Linear independence of `s` modulo `I M` forces coefficients of a combination in `I M` into `I`.
+  have coef₁ : comap β (I • ⊤) ≤ I • ⊤ := by
     intro x hx
     have h_sum : ∑ i ∈ x.support, mkQ (I • ⊤ : Submodule S M) (x i • (i : M)) = 0 :=
       (map_sum (mkQ _) _ _).symm.trans (zero.2 hx)
     have h_coef : ∀ i : s, Ideal.Quotient.mk I (x i) = 0 :=
       linearIndependent_iff''.1 h_indep _ (x ·) (by simp_all) h_sum
     simpa [← submodule_top, ← submodule_smul, Quotient.eq_zero_iff_mem] using h_coef
-  have coef₂ (n : ℕ) : comap β (span {z ^ n, p} • ⊤) ≤ span {z ^ n, p} • ⊤ :=
-    comap_span_pow_smul_le β z coef₁ (by grind) n
-  -- The hypothesis of `comap_span_pow_smul_le` for the pair `z ^ n`, `p`, from `hp` and `hz`.
-  have regular (n : ℕ) : ∀ y w : M, z ^ n • w = p • y → p = 0 ∨ ∃ c : M, z ^ n • c = y :=
-    eq_zero_or_exists_pow_smul_eq hz hp n
-  have coef₃ (n : ℕ) : comap β (span {p ^ n, z ^ n} • ⊤) ≤ span {p ^ n, z ^ n} • ⊤ :=
-    comap_span_pow_smul_le β p (coef₂ n) (regular n) n
   have cont (i : s) (n : ℕ) :
-      comap β (I ^ (n + n) • ⊤) ≤ Submodule.comap (lapply i) (I ^ n • (⊤ : Submodule S S)) := by
-    intro f hf
-    have le₁ : I ^ (n + n) ≤ span {p ^ n, z ^ n} := by
-      simp [hI, ← span_singleton_pow, sup_pow_add_le_pow_sup_pow, Ideal.span_insert]
-    have le₂ : span {p ^ n, z ^ n} ≤ I ^ n := by
-      simp [hI, ← span_singleton_pow, pow_right_mono, Ideal.span_insert]
-    have hf_coef : f ∈ I ^ n • (⊤ : Submodule S (s →₀ S)) :=
-      smul_mono_left le₂ (coef₃ n (smul_mono_left le₁ hf))
-    exact smul_top_le_comap_smul_top _ _ hf_coef
+      comap β (I ^ (n + n) • ⊤) ≤ Submodule.comap (lapply i) (I ^ n • (⊤ : Submodule S S)) :=
+    fun _ hf ↦ smul_top_le_comap_smul_top _ _ (comap_pow_add_smul_le hI β hz hp coef₁ n hf)
   choose coord h_coord using fun i : s ↦ exists_adic_extension I β (lapply i) dense (cont i)
   exact ⟨⟨s, (↑), coord, dense, h_coord⟩, by simpa⟩
 
@@ -625,8 +639,8 @@ open Ideal Submodule
 abbrev nsmulRange (n : ℕ) (X : Type*) [AddCommGroup X] : AddSubgroup X :=
   (nsmulAddMonoidHom (α := X) n).range
 
-variable {X Y S : Type*} [AddCommGroup X] [AddCommGroup Y] [CommRing S] [Module S X] [Module S Y]
-  {p : ℕ}
+variable {X Y S : Type*} [AddCommGroup X] [AddCommGroup Y] [CommSemiring S] [Module S X]
+  [Module S Y] {p : ℕ}
 
 /-- A linear map carries the subgroup `n X` of multiples into `n Y`. -/
 lemma nsmulRange.map_mem (f : X →ₗ[S] Y) {n : ℕ} {x : X} :
@@ -634,8 +648,8 @@ lemma nsmulRange.map_mem (f : X →ₗ[S] Y) {n : ℕ} {x : X} :
   rintro ⟨a, rfl⟩
   exact ⟨f a, (map_nsmul f n a).symm⟩
 
-/-- For a module X over a commutative ring S and natural numbers p and k, the submodule (p)^k · X is
-the subgroup p^k X of multiples. -/
+/-- For a module X over a commutative semiring S and natural numbers p and k, the submodule
+(p)^k · X is the subgroup p^k X of multiples. -/
 lemma nsmulRange.mem_span_pow_smul_top_iff {k : ℕ} {x : X} :
     x ∈ Ideal.span {(p : S)} ^ k • (⊤ : Submodule S X) ↔ x ∈ nsmulRange (p ^ k) X := by
   simp [span_singleton_pow, span_smul_eq, mem_singleton_set_smul, ← Nat.cast_smul_eq_nsmul S,
@@ -715,7 +729,7 @@ end New.Lift.AdicBasis
 
 namespace New
 
-open IsHausdorff AdicCompletion Submodule
+open IsHausdorff Submodule
 
 variable {R R' N M : Type*} [CommRing R] [CommRing R'] [AddCommGroup N] [Module R N]
   [AddCommGroup M] [Module R' M] {π : R} {π' : R'}
@@ -734,21 +748,13 @@ instance [IsHausdorff (Ideal.span {π}) N] : Fact (shiftDiff N π).Injective := 
 
 /-- On a `π`-adically complete module, `(x_j) ↦ (x_j - π • x_{j+1})` is surjective. -/
 instance [IsAdicComplete (Ideal.span {π}) N] : Fact (shiftDiff N π).Surjective := by
-  refine ⟨fun y ↦ ?_⟩
-  -- `shiftDiff N π` is the linear map `f`, which is the identity modulo `π`; so `f` is onto after
-  -- `π`-adic completion.
-  let f : (ℕ → N) →ₗ[R] ℕ → N := 1 - π • .funLeft R N .succ
-  have hf : Function.Surjective (AdicCompletion.map (Ideal.span {π}) f) :=
-    map_surjective_of_mkQ_comp_surjective <|
-      Quot.ind fun z ↦ ⟨z, SModEq.sub_mem.mpr (by simp [f, smul_mem_smul])⟩
-  obtain ⟨w, hw⟩ := hf (of (Ideal.span {π}) (ℕ → N) y)
-  -- `N` is complete, so each coordinate of the preimage `w` comes from an element of `N`.
-  refine ⟨fun j ↦ (ofLinearEquiv (.span {π}) N).symm (pi _ _ w j), funext fun j ↦ ?_⟩
-  obtain ⟨x, rfl⟩ := mk_surjective _ _ w
-  apply of_injective (.span {π})
-  -- This is the `j`-th coordinate of `hw`, read in the completion of `N`.
-  -- `using!`: `pi` and `mk` are computed on representatives by definition
-  simpa [shiftDiff, f] using! congrArg (fun z ↦ pi (Ideal.span {π}) (fun _ : ℕ ↦ N) z j) hw
+  have h_complete : TauCeti.IsDerivedComplete (Ideal.span {π}) N :=
+    TauCeti.IsDerivedComplete.of_isAdicComplete
+  have h_shift : shiftDiff N π = ⇑(TauCeti.telescope N π) := by
+    funext x j
+    rw [shiftDiff_apply, TauCeti.telescope_apply]
+  rw [h_shift]
+  exact ⟨(h_complete.bijective (mem_span_singleton_self π)).surjective⟩
 
 /-- Successive approximation: let `New.shiftDiff`, the operator `(x_j) ↦ (x_j - π • x_{j+1})` on
 sequences, be surjective for `π` on `N` and injective for `π'` on `M`. Let `f : N → M` be additive

@@ -14,7 +14,9 @@ extension `E'/E` of CM fields.
 
 * `New.twistedNorm`: the twisted norm `δ · τ δ ⋯ τ^(p-1) δ` in a monoid. `New.twistedNorm_conj`
   shows that twisted conjugation of `δ` conjugates the norm. `New.twistedNorm_mem` and
-  `New.map_twistedNorm` show that it respects stable subgroups and equivariant maps.
+  `New.map_twistedNorm` show that it respects stable subgroups and equivariant maps, and
+  `New.twistedNorm_map_eq_prod` and `New.twistedNorm_diagGL` evaluate it on polynomials and
+  diagonal matrices.
 * `New.IsTameAtLevel`: the conditions on a ring endomorphism `σ` and a level `m` under which descent
   works.
 * `New.IsRootQuotient`, `New.IsNormRoot`: a polynomial `z`, depending only on the characteristic
@@ -54,6 +56,8 @@ first `p` iterates `τ^[i] δ`. Here `τ : M → M` is any map. -/
 @[local simp]
 def twistedNorm (τ : M → M) (p : ℕ) (δ : M) : M := ((List.range p).map fun i ↦ τ^[i] δ).prod
 
+/-- Step recurrence for `twistedNorm τ (p + 1) δ`, used in `twistedNorm_conj` to prove
+conjugation compatibility of `twistedNorm`. -/
 lemma twistedNorm_succ (τ : M → M) (p : ℕ) (δ : M) :
     twistedNorm τ (p + 1) δ = twistedNorm τ p δ * τ^[p] δ := by
   simp [twistedNorm, List.range_add]
@@ -73,7 +77,7 @@ such that, for each natural number `M ≠ 0`, `M` divides `x N - L` for all `N` 
 hyperfilter (a fixed ultrafilter on `ℕ` that contains the cofinite sets). For the topology given by
 the ideals `(M)`, existence of `L` is a form of compactness and uniqueness says that only `0` is
 divisible by every `M ≠ 0`. -/
-def IsProfiniteRing (R : Type*) [CommRing R] : Prop :=
+def IsProfiniteRing (R : Type*) [Ring R] : Prop :=
   ∀ x : ℕ → R, ∃! L : R, ∀ M ≠ (0 : ℕ), ∀ᶠ N : ℕ in Filter.hyperfilter ℕ, Nat.cast M ∣ x N - L
 
 /-- The endomorphism of the unitary group `{g : gᴴ g = 1}` over `R` given by applying entrywise a
@@ -122,6 +126,44 @@ lemma twistedNorm_succ' (δ : M) : twistedNorm τ (p + 1) δ = δ * τ (twistedN
   rw [h_tail, map_twistedNorm τ (fun x : M ↦ rfl) p δ]
 
 end TwistedNorm
+
+section TwistedNormEval
+
+open Matrix Polynomial GeneralLinearGroup Finset
+
+variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
+
+/-- The `i`-th power of `Polynomial.mapRingHom f` maps the coefficients by `f ^ i`. -/
+theorem _root_.Polynomial.mapRingHom_pow_apply {R : Type*} [Semiring R] (f : R →+* R) (i : ℕ)
+    (p : R[X]) : (mapRingHom f ^ i) p = p.map (f ^ i) :=
+  let F : (R →+* R) →* R[X] →+* R[X] :=
+    ⟨⟨mapRingHom, mapRingHom_id⟩, fun f g ↦ (mapRingHom_comp f g).symm⟩
+  DFunLike.congr_fun (map_pow F f i).symm p
+
+/-- The twisted norm `z · σ(z) ⋯ σ^(p-1)(z)` of a polynomial `z`, with `σ` acting on coefficients,
+is the product of the polynomials `z.map (σ ^ i)` for `i < p`. -/
+lemma twistedNorm_map_eq_prod {σ : R →+* R} (p : ℕ) (z : R[X]) :
+    twistedNorm (Polynomial.map σ) p z = ∏ i ∈ range p, z.map (σ ^ i) := by
+  rw [twistedNorm, ← List.prod_toFinset _ List.nodup_range, List.toFinset_range]
+  exact Finset.prod_congr rfl fun i _ ↦ Polynomial.mapRingHom_pow_apply σ i z
+
+/-- Let `δ = diagGL d` be the invertible diagonal matrix with unit entries `d i`. Its twisted norm
+`δ · σ(δ) ⋯ σ^(p-1)(δ)`, with `σ` acting on entries, is diagonal with entries
+`∏ l ∈ range p, (σ ^ l) (d i)`. -/
+@[simp]
+lemma twistedNorm_diagGL {σ : R →+* R} (d : n → Rˣ) (p : ℕ) :
+    ((twistedNorm (GeneralLinearGroup.map σ) p (diagGL d) : GL n R) : Matrix n n R) =
+      diagonal fun i : n ↦ ∏ l ∈ range p, (σ ^ l) (d i : R) := by
+  induction p with
+  | zero => simp [twistedNorm]
+  | succ p ih =>
+    have h_prod (a : R) : ∏ l ∈ range (p + 1), (σ ^ l) a = a * σ (∏ l ∈ range p, (σ ^ l) a) := by
+      simp [prod_range_succ', Function.iterate_succ_apply', mul_comm]
+    rw [twistedNorm_succ', Units.val_mul, GeneralLinearGroup.val_map_apply, ih, coe_diagGL,
+      diagonal_map (map_zero σ), diagonal_mul_diagonal]
+    simp only [h_prod]
+
+end TwistedNormEval
 
 /-!
 ## Matching pairs and split cocycles
@@ -192,10 +234,9 @@ section BaseChangePoints
 
 open Nat Function NumberField
 
-variable {E E' : Type*} [Field E] [NumberField E] [Field E'] [NumberField E']
-  [IsCMField E'] [Algebra E E'] {n : Type*} [Fintype n] [DecidableEq n] (σ : Gal(E'/E))
+variable {E E' : Type*} [Field E] [Field E']
+  [Algebra E E'] {n : Type*} [Fintype n] [DecidableEq n] (σ : Gal(E'/E))
 
-omit [NumberField E] [NumberField E'] [IsCMField E'] in
 /-- Moving a finite place `u` of `E'` by `σ ∈ Gal(E'/E)` does not change the place of `E`
 below it. -/
 @[simp]
@@ -205,7 +246,8 @@ lemma below_comap (u : FinPlace E') : (u.comap σ : FinPlace E').below E = u.bel
   change u.comap ((σ : E' →+* E').comp (algebraMap E E')) = u.comap (algebraMap E E')
   exact congrArg u.comap σ.toAlgHom.comp_algebraMap
 
-omit [IsCMField E'] in
+variable [NumberField E] [NumberField E']
+
 /-- In a Galois extension `E'/E` of prime degree `q = Module.finrank E E'`, the powers `σ ^ i`,
 `0 ≤ i < q`, of any `σ ≠ 1` are the elements of the Galois group, each once. -/
 lemma bijective_pow_of_ne_one_of_prime_finrank [IsGalois E E']
@@ -219,6 +261,8 @@ lemma bijective_pow_of_ne_one_of_prime_finrank [IsGalois E E']
   refine (Nat.bijective_iff_injective_and_card _).mpr ⟨fun i j h_pow_eq ↦ ?_, ?_⟩
   · exact Fin.ext (pow_injOn_Iio_orderOf (by simp [h_order]) (by simp [h_order]) h_pow_eq)
   · rw [h_card, Nat.card_fin]
+
+variable [IsCMField E']
 
 /-- The homomorphism from the finite adelic unitary group over E to the one over E' induced by
 the inclusion of finite adeles. -/
