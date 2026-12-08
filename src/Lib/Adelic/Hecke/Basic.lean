@@ -255,6 +255,8 @@ lemma map_heckeFun (L : W →ₗ[A] W') (h : HasFiniteCosets K f)
     {π' : Representation A G W'} (hL : ∀ g : G, L (π g v) = π' g (L v)) :
     L (heckeFun π K f v) = heckeFun π' K f (L v) := by simp [heckeFun_eq_sum_toFinset h, hL]
 
+/-- Antitonicity of `levelSpace π K` in the subgroup `K`, used in `cutInclusion`,
+`trace_eq_of_trace_cutLevel_eq`, and `New.GaloisRep.exists_eigenform_rank_one`. -/
 lemma levelSpace_anti (hK : K ≤ K') : levelSpace π K' ≤ levelSpace π K :=
   fun v hv k ↦ by simpa using hv ⟨k, hK k.property⟩
 
