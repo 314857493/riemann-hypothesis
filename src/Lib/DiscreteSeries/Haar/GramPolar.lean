@@ -263,6 +263,21 @@ theorem exists_mul_eq {Y : Matrix ι ι ℂ} (hY : gramCoords J Y ∈ V) :
     conjTranspose_mul_inv_mul_mul_mul_inv h_unit h_gram.symm
   exact ⟨U.of IsHermitianInvolution.isUnit _ h_mem, nonsing_inv_mul_cancel_right Z Y h_unit⟩
 
+/-- For a complex matrix `Y` whose Gram coordinates lie in `V`, writing `Y = γ σ(t)` with
+`γ ∈ U(J)` shows that `g Y + σ(t) = (g γ + 1) σ(t)` is invertible for Haar-almost every
+`g ∈ U(J)`. -/
+private lemma ae_isUnit_mul_add_of_mem {Y : Matrix ι ι ℂ} (hY : gramCoords J Y ∈ V) :
+    ∀ᵐ g : U J, IsUnit ((g : Matrix ι ι ℂ) * Y + σ (gramCoords J Y)) := by
+  obtain ⟨γ, hγ⟩ := hσ.exists_mul_eq hY
+  have h_translate : ∀ᵐ g : U J, IsUnit (((g * γ : U J) : Matrix ι ι ℂ) + 1) :=
+    (measurePreserving_mul_right volume γ).quasiMeasurePreserving.ae ae_isUnit_add_one
+  filter_upwards [h_translate] with g hg
+  have h_factor : (g : Matrix ι ι ℂ) * Y + σ (gramCoords J Y) =
+      (((g * γ : U J) : Matrix ι ι ℂ) + 1) * σ (gramCoords J Y) := by
+    simp [Matrix.add_mul, Matrix.mul_assoc, hγ]
+  rw [h_factor]
+  exact hg.mul (hσ.isUnit hY)
+
 /-- Let `J` be a hermitian involution (`Jᴴ = J`, `J² = 1`). Let `σ` be a section of the Gram map
 `gramCoords J` over the open set `V`: a differentiable map with invertible values, where
 `gramCoords J Y` is the real coordinates, in the sense of `hermOfReal`, of `Yᴴ J Y`. For
@@ -279,15 +294,8 @@ theorem ae_isUnit_add :
     ((measurable_id.add (hσ.measurable.comp h_gram)) Units.isOpen.measurableSet)
   have h_orbit (Y : Matrix ι ι ℂ) : ∀ᵐ g : U J, (g : Matrix ι ι ℂ) * Y ∈ B := by
     by_cases hY : gramCoords J Y ∈ V
-    · obtain ⟨γ, hγ⟩ := hσ.exists_mul_eq hY
-      have h_translate : ∀ᵐ g : U J, IsUnit (((g * γ : U J) : Matrix ι ι ℂ) + 1) :=
-        (measurePreserving_mul_right volume γ).quasiMeasurePreserving.ae ae_isUnit_add_one
-      filter_upwards [h_translate] with g hg _
-      have h_factor : (g : Matrix ι ι ℂ) * Y + σ (gramCoords J Y) =
-          (((g * γ : U J) : Matrix ι ι ℂ) + 1) * σ (gramCoords J Y) := by
-        simp [Matrix.add_mul, Matrix.mul_assoc, hγ]
-      rw [gramCoords_U_mul, h_factor]
-      exact hg.mul (hσ.isUnit hY)
+    · filter_upwards [ae_isUnit_mul_add_of_mem hσ hY] with g hg _
+      rwa [gramCoords_U_mul]
     · simp [B, gramCoords_U_mul, hY]
   have h_comm : ∀ᵐ g : U J, ∀ᵐ Y : Matrix ι ι ℂ, (g : Matrix ι ι ℂ) * Y ∈ B :=
     (ae_ae_comm (p := fun Y (g : U J) ↦ (g : Matrix ι ι ℂ) * Y ∈ B)
