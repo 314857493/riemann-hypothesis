@@ -2,6 +2,7 @@ module
 
 public import Aesop.BuiltinRules
 import Mathlib.FieldTheory.Galois.Profinite
+import TauCeti.LinearAlgebra.Basis.FixedBySemilinear
 public import Lib.PadicHodge.Crystalline.Basic
 import Lib.Adelic.Hecke.ClassSums
 import Lib.ClassField.GaloisCohomology.KummerCyclicClasses
@@ -100,7 +101,7 @@ lemma eventually_tensorAction_eq {x : ι → Bmax ⊗[ℤ_[p]] T}
         linearCombination Bmax x (toGp g • a) := by
   induction a using Finsupp.induction_linear with
   | zero => simp
-  | add a a' ha ha' => filter_upwards [ha, ha'] with g hg hg' using by simp_all
+  | add a a' ha ha' => filter_upwards [ha, ha'] with g _ _ using by simp_all
   | single i b => filter_upwards [hx i] with g hg using by simp_all [tensorAction_smul]
 
 @[simp]
@@ -136,7 +137,7 @@ open AlgebraTensorModule in
 /-- Let `f i : T' → S i` (`i : κ`, `κ` finite) be `ℤ_[p]`-linear maps that are jointly injective:
 only `0` is sent to `0` by all of them. Then the family of base changes `Bmax ⊗ T' → Bmax ⊗ S i`
 has a `Bmax`-linear left inverse. -/
-lemma exists_leftInverse_baseChange (f : ∀ i : κ, T' →ₗ[ℤ_[p]] S i)
+lemma exists_leftInverse_baseChange
     (h_inj : ∀ x : T', (∀ i : κ, f i x = 0) → x = 0) :
     ∃ Ψ : ((i : κ) → Bmax ⊗[ℤ_[p]] S i) →ₗ[Bmax] Bmax ⊗[ℤ_[p]] T',
       LeftInverse Ψ fun (x : Bmax ⊗[ℤ_[p]] T') (i : κ) ↦ (f i).baseChange Bmax x := by
@@ -161,6 +162,13 @@ section
 In this section `hF : nearOne Γ ≤ F`: every property that holds along `F` holds for all `g` with
 `toGp g` near `1`. -/
 
+/-- If the fraction `a / b` in `Bmax` is fixed along `F`, its denominator divides its numerator. -/
+private lemma dvd_of_fixed_ratio (hF : nearOne Γ ≤ F) {a b : Bmax} (hb : b ≠ 0)
+    (h : ∀ᶠ g : Γ in F, b * (toGp g • a) = (toGp g • b) * a) : b ∣ a := by
+  -- Multiplying by a power of `p` gives `b` times a Witt vector, and `p` is a unit in `Bmax`.
+  obtain ⟨f, n, c, hc⟩ := exists_witt_ratio hb (nhds_one_le_map_nearOne Γ (hF h))
+  exact ((BPlus.isUnit_p.pow n).map (algebraMap BPlus Bmax)).dvd_mul_left.mp (by simp [hc])
+
 /-- Part of Fontaine's regularity of `B = Bmax` (fixed fractions lie in `B`). Let
 `nearOne Γ ≤ F`, let `w : ι →₀ Bmax` and `b ≠ 0` in `Bmax`. If the fraction `w / b` is fixed
 along `F`, in the sense that `b • g w = (g b) • w` for `F`-almost all `g` (acting through
@@ -168,14 +176,8 @@ along `F`, in the sense that `b • g w = (g b) • w` for `F`-almost all `g` (a
 lemma fontaine_regularity (hF : nearOne Γ ≤ F) {b : Bmax} (w : ι →₀ Bmax) (hb : b ≠ 0)
     (h_ratio : ∀ᶠ g : Γ in F, b • toGp g • w = (toGp g • b) • w) :
     ∃ a : ι →₀ Bmax, w = b • a ∧ ∀ᶠ g : Γ in F, toGp g • a = a := by
-  -- Each coordinate `w i` is divisible by `b`: by `exists_witt_ratio`, `p ^ n * w i` is `b` times
-  -- a Witt vector over a finite field, and `p` is a unit of `Bmax`.
   have h_dvd (i : ι) : w i ∈ Set.range fun x : Bmax ↦ b * x := by
-    have h_coord : ∀ᶠ g : Γ in F, b * toGp g • w i = toGp g • b * w i :=
-      h_ratio.mono fun g hg ↦ DFunLike.congr_fun hg i
-    obtain ⟨f, n, c, hc⟩ := exists_witt_ratio hb (nhds_one_le_map_nearOne Γ (hF h_coord))
-    have h_dvd_mul : b ∣ algebraMap BPlus Bmax ((p : BPlus) ^ n) * w i := by simp [hc]
-    obtain ⟨q, hq⟩ : b ∣ w i := ((BPlus.isUnit_p.pow n).map _).dvd_mul_left.mp h_dvd_mul
+    obtain ⟨q, hq⟩ := dvd_of_fixed_ratio hF hb (h_ratio.mono fun g hg ↦ DFunLike.congr_fun hg i)
     exact ⟨q, hq.symm⟩
   obtain ⟨a, rfl⟩ : w ∈ Set.range (mapRange (fun x : Bmax ↦ b * x) (mul_zero b)) :=
     (range_mapRange _ (mul_zero b)).ge h_dvd
@@ -215,6 +217,15 @@ lemma le_of_fixed_mem_of_saturated {W W' : Submodule Bmax (ι →₀ Bmax)}
     (mul_eq_zero_iff_left hk).mp ((hv_coord i).symm.trans hi)
   exact ⟨u, ⟨u_mem, h_fixed u u_mem h_fix⟩, ⟨k, hu_k⟩, hu_supp⟩
 
+/-- The diagonal action `New.Period.tensorAction` on `Bmax ⊗[ℤ_[p]] T` as a `Bmax`-semilinear
+map over `MulSemiringAction.toRingHom (Gp p) Bmax (toGp g)`. -/
+noncomputable def tensorActionSemilinear (ρ : Representation R Γ T) (g : Γ) :
+    (Bmax ⊗[ℤ_[p]] T) →ₛₗ[MulSemiringAction.toRingHom (Gp p) Bmax (toGp g)]
+      (Bmax ⊗[ℤ_[p]] T) where
+  toFun := tensorAction Bmax (toGp g) (ρ g)
+  map_add' := map_add _
+  map_smul' b x := tensorAction_smul _ _ b x
+
 /-- Let `nearOne Γ ≤ F` (`nearOne Γ`: the filter of `g` with `toGp g` near `1`). If `ρ` is
 admissible along `F`, that is, the elements of `Bmax ⊗ T` fixed by `F`-almost all `g` span it over
 `Bmax`, then `Bmax ⊗ T` has a `Bmax`-basis of such fixed elements.
@@ -225,33 +236,16 @@ elements. -/
 lemma IsAdmissible.exists_basis (hF : nearOne Γ ≤ F) (h : IsAdmissible ρ F) :
     ∃ s : Set (fixedPeriods ρ Bmax F), ∃ v : Basis s Bmax (Bmax ⊗[ℤ_[p]] T), ∀ i : s,
       v i ∈ fixedPeriods ρ Bmax F := by
-  -- Take a maximal linearly independent family `s` of fixed elements. A fixed `y` outside `s` has
-  -- `b • y = ∑ w i • i` with `b ≠ 0`; applying `g` shows that `w / b` is fixed, and regularity
-  -- gives `w = b • a`, so `y = ∑ a i • i`.
-  obtain ⟨s, hs, h_max⟩ :=
-    exists_maximal_linearIndepOn Bmax fun y : fixedPeriods ρ Bmax F ↦ (y : Bmax ⊗[ℤ_[p]] T)
-  let x : s → Bmax ⊗[ℤ_[p]] T := fun i ↦ (i : fixedPeriods ρ Bmax F)
-  have hx (i : s) : x i ∈ fixedPeriods ρ Bmax F := (i : fixedPeriods ρ Bmax F).prop
-  have hx_indep : LinearIndependent Bmax x := hs
-  have h_span : ⊤ ≤ span Bmax (Set.range x) := by
-    rw [← h, span_le]
-    intro y hy
-    by_cases y_mem : ⟨y, hy⟩ ∈ s
-    · exact subset_span ⟨⟨⟨y, hy⟩, y_mem⟩, rfl⟩
-    obtain ⟨b, hb, hby_mem⟩ := h_max ⟨y, hy⟩ y_mem
-    obtain ⟨w, hw⟩ : ∃ w : s →₀ Bmax, linearCombination Bmax x w = b • y := by
-      rwa [Set.image_eq_range, ← range_linearCombination] at hby_mem
-    -- Apply `g` to `b • y = ∑ w i • i` and compare coefficients.
-    have h_coef : ∀ᶠ g : Γ in F, b • toGp g • w = (toGp g • b) • w := by
-      filter_upwards [hy, eventually_tensorAction_eq hx w] with g y_fix hg
-      -- Both sides have the same image under the injective map `linearCombination Bmax x`.
-      apply hx_indep
-      simp [hw, y_fix, smul_comm b, ← hg, tensorAction_smul]
-    obtain ⟨a, rfl, -⟩ := fontaine_regularity hF w hb h_coef
-    have h_comb : linearCombination Bmax x a = y := by simpa [hb] using hw
-    rw [SetLike.mem_coe, ← range_linearCombination]
-    exact ⟨a, h_comb⟩
-  exact ⟨s, Basis.mk hx_indep h_span, by simpa using hx⟩
+  have hfrac : ∀ ⦃b c : Bmax⦄, c ≠ 0 →
+      (∀ᶠ g : Γ in F, (toGp g • b) * c = b * (toGp g • c)) → c ∣ b :=
+    fun _ _ hc hbc ↦ dvd_of_fixed_ratio hF hc <|
+      hbc.mono fun _ hg ↦ (mul_comm _ _).trans (hg.trans (mul_comm _ _))
+  obtain ⟨s, b, hb⟩ := TauCeti.exists_basis_forall_eventually_apply_eq
+    (σ := tensorActionSemilinear ρ) hfrac h
+  let f : s → fixedPeriods ρ Bmax F := fun i ↦ ⟨b i, hb i⟩
+  have hf : Function.Injective f := fun i j hij ↦ b.injective (congrArg Subtype.val hij)
+  exact ⟨Set.range f, b.reindex (Equiv.ofInjective f hf),
+    fun i ↦ by rw [Basis.reindex_apply]; exact hb ((Equiv.ofInjective f hf).symm i)⟩
 
 /-- Let `F` be a filter on `Γ` with `nearOne Γ ≤ F`, where `nearOne Γ` is the pull-back along `toGp`
 of the neighbourhoods of `1` in Gal(Q̄_p/Q_p). Let finitely many representations `τ i` on `S i` be
@@ -269,10 +263,7 @@ lemma IsAdmissible.of_retraction (hF : nearOne Γ ≤ F) (hA : ∀ i : κ, IsAdm
   -- Coordinates in bases of fixed elements turn `pi Φ` into an equivariant injection `Θ` into a
   -- free module; its range is saturated because `pi Φ` has a retraction, so
   -- `le_of_fixed_mem_of_saturated` applies.
-  have h_bases (i : κ) : ∃ s : Set (fixedPeriods (τ i) Bmax F),
-      ∃ v : Basis s Bmax (Bmax ⊗[ℤ_[p]] S i), ∀ j : s, v j ∈ fixedPeriods (τ i) Bmax F :=
-    (hA i).exists_basis hF
-  choose s v hv using h_bases
+  choose s v hv using fun i ↦ (hA i).exists_basis hF
   let Θ : Bmax ⊗[ℤ_[p]] T' →ₗ[Bmax] (Σ i : κ, s i) →₀ Bmax :=
     (Pi.basis v).repr.toLinearMap ∘ₗ pi Φ
   have Θ_inj : Injective Θ := by simp [Θ, hΨ.injective]
@@ -281,28 +272,19 @@ lemma IsAdmissible.of_retraction (hF : nearOne Γ ≤ F) (hA : ∀ i : κ, IsAdm
     filter_upwards [eventually_all.mpr hΦ, eventually_all.mpr fun i ↦
       eventually_tensorAction_eq (hv i) ((v i).repr (Φ i x))] with g h_eq h_coef
     ext ⟨i, l⟩
-    have h_coef_l :
-        (v i).repr (tensorAction Bmax (toGp g) (τ i g)
-            (linearCombination Bmax (v i) ((v i).repr (Φ i x)))) l =
-          (v i).repr (linearCombination Bmax (v i) (toGp g • (v i).repr (Φ i x))) l :=
-      DFunLike.congr_fun (congrArg (v i).repr (h_coef i)) l
-    simpa [Θ, h_eq] using h_coef_l
-  -- The range of `Θ` is the kernel of a linear map, so it is saturated.
-  have h_sat : ∀ b ≠ (0 : Bmax), ∀ w : (Σ i : κ, s i) →₀ Bmax,
-      b • w ∈ Submodule.map Θ ⊤ → w ∈ Submodule.map Θ ⊤ := by
+    simpa [Θ, h_eq] using DFunLike.congr_fun (congrArg (v i).repr (h_coef i)) l
+  apply top_unique
+  apply (map_le_map_iff_of_injective Θ_inj ⊤ _).mp
+  apply le_of_fixed_mem_of_saturated hF
+  · -- The range is saturated because the retraction exhibits it as a kernel.
     simp_all [Θ, range_comp, range_eq_ker_of_leftInverse hΨ]
-  have h_stable : ∀ w ∈ Submodule.map Θ ⊤, ∀ᶠ g : Γ in F, toGp g • w ∈ Submodule.map Θ ⊤ := by
+  · -- The range is stable under `Γ` along `F`, since `Θ` is eventually equivariant.
     rintro _ ⟨y, -, rfl⟩
     filter_upwards [Θ_smul y] with g hg using ⟨_, trivial, hg⟩
-  have h_fixed : ∀ w ∈ Submodule.map Θ ⊤, (∀ᶠ g : Γ in F, toGp g • w = w) →
-      w ∈ Submodule.map Θ (span Bmax (fixedPeriods ρ' Bmax F)) := by
+  · -- A vector of the range fixed along `F` comes from a fixed vector, since `Θ` is injective.
     rintro _ ⟨y, -, rfl⟩ h_fix
-    have hy_fixed : y ∈ fixedPeriods ρ' Bmax F := by
-      filter_upwards [Θ_smul y, h_fix] with g hg hg_fix using Θ_inj (hg.trans hg_fix)
-    exact ⟨y, subset_span hy_fixed, rfl⟩
-  have h_le : Submodule.map Θ ⊤ ≤ Submodule.map Θ (span Bmax (fixedPeriods ρ' Bmax F)) :=
-    le_of_fixed_mem_of_saturated hF h_sat h_stable h_fixed
-  exact top_unique ((map_le_map_iff_of_injective Θ_inj ⊤ _).mp h_le)
+    refine ⟨y, subset_span ?_, rfl⟩
+    filter_upwards [Θ_smul y, h_fix] with g hg hg_fix using Θ_inj (hg.trans hg_fix)
 
 include hF hA hf hi in
 /-- Let `Γ` come with a homomorphism `j : Γ → Gp p` of open image (`OverGp`), and let every set in
@@ -393,34 +375,38 @@ lemma linearFrob_zero_apply (h : IsPotentiallyCrystalline ρ) (hs : IsWeilPair (
     linearFrob ρ s 0 d = tensorAction Bmax (toGp s) (ρ s) d :=
   (linearFrob_apply h hs hd).trans (tensorAction_gp_eq_tensorAction_frobGal ..).symm
 
-include h hs in
+/-- The period submodule `Dpcris ρ` is stable under the Galois action composed with any
+nonnegative power of Frobenius. Conjugation by the Galois element preserves the near-identity filter
+used to define the fixed periods. -/
+lemma tensorAction_mem_Dpcris (n : ℕ) (t : Γ) {d : Bmax ⊗[ℤ_[p]] T}
+    (hd : d ∈ Dpcris ρ) : tensorAction Bmax (ofAdd n, toGp t) (ρ t) d ∈ Dpcris ρ := by
+  have h_conj : Tendsto (fun g ↦ t⁻¹ * g * t) (nearOne Γ) (nearOne Γ) := by
+    simpa [nearOne, tendsto_comap_iff, comp_def] using
+      ((tendsto_comap (f := toGp) (x := nhds 1)).const_mul (toGp t)⁻¹).mul_const (toGp t)
+  filter_upwards [h_conj.eventually hd] with g hg
+  calc tensorAction Bmax (toGp g) (ρ g) (tensorAction Bmax (ofAdd n, toGp t) (ρ t) d)
+      = tensorAction Bmax (ofAdd n, toGp t) (ρ t)
+          (tensorAction Bmax (toGp (t⁻¹ * g * t)) (ρ (t⁻¹ * g * t)) d) := by
+        rw [tensorAction_gp_eq_tensorAction_frobGal, tensorAction_gp_eq_tensorAction_frobGal,
+          tensorAction_tensorAction, tensorAction_tensorAction]
+        simp [← map_mul, mul_assoc]
+    _ = tensorAction Bmax (ofAdd n, toGp t) (ρ t) d := congrArg _ hg
+
+section LinearFrobProps
+
+include h hs
+
 /-- Multiplicativity of the linear Frobenius: for `ρ` potentially crystalline (`h`) and Weil pairs
 `(toGp s, m)` (`hs`) and `(toGp t, k)` (`ht`), one has `β_{st, m+k} = β_{s,m} β_{t,k}`, where
 `β_{s,m}` is `linearFrob ρ s m`. -/
 lemma linearFrob_mul (ht : IsWeilPair (toGp t) k) :
     linearFrob ρ (s * t) (m + k) = linearFrob ρ s m * linearFrob ρ t k := by
-  -- Both sides are linear, so it suffices to compare them on `Dpcris ρ`, which spans, by
-  -- `linearFrob_apply`; for this the image of `d` under `t` must lie in `Dpcris ρ` again.
+  -- Both sides are linear, and the fixed periods span, so compare their actions there.
   refine ext_on h fun d hd ↦ ?_
-  -- Conjugation by `t` keeps elements near `1`, and the image of `d` under `t` is fixed by `g`
-  -- as soon as `d` is fixed by `t⁻¹ * g * t`.
-  have h_conj : Tendsto (fun g ↦ t⁻¹ * g * t) (nearOne Γ) (nearOne Γ) := by
-    simpa [nearOne, tendsto_comap_iff, comp_def] using
-      ((tendsto_comap (f := toGp) (x := nhds 1)).const_mul (toGp t)⁻¹).mul_const (toGp t)
-  have h_mem : tensorAction Bmax (ofAdd k, toGp t) (ρ t) d ∈ Dpcris ρ := by
-    filter_upwards [h_conj.eventually hd] with g hg
-    calc tensorAction Bmax (toGp g) (ρ g) (tensorAction Bmax (ofAdd k, toGp t) (ρ t) d)
-        = tensorAction Bmax (ofAdd k, toGp t) (ρ t)
-            (tensorAction Bmax (toGp (t⁻¹ * g * t)) (ρ (t⁻¹ * g * t)) d) := by
-          rw [tensorAction_gp_eq_tensorAction_frobGal, tensorAction_gp_eq_tensorAction_frobGal,
-            tensorAction_tensorAction, tensorAction_tensorAction]
-          simp [← map_mul, mul_assoc]
-      _ = tensorAction Bmax (ofAdd k, toGp t) (ρ t) d := congrArg _ hg
   rw [mul_apply_eq_comp, linearFrob_apply h (hs.mul ht) hd, linearFrob_apply h ht hd,
-    linearFrob_apply h hs h_mem, tensorAction_tensorAction]
+    linearFrob_apply h hs (tensorAction_mem_Dpcris k t hd), tensorAction_tensorAction]
   simp
 
-include h hs in
 /-- For `ρ` potentially crystalline (`h`) and `(toGp s, m)` a Weil pair (`hs`),
 `β_{s^n, n m} = β_{s,m}^n` for every natural number `n`, where `β_{s,m}` is `linearFrob ρ s m`. -/
 lemma linearFrob_pow (n : ℕ) : linearFrob ρ (s ^ n) (n * m) = linearFrob ρ s m ^ n := by
@@ -433,7 +419,6 @@ lemma linearFrob_pow (n : ℕ) : linearFrob ρ (s ^ n) (n * m) = linearFrob ρ s
     exact mem_of_mem_nhds (mem_comap'.mp hd) toGp.map_one
   | succ n ih => rw [pow_succ s n, add_one_mul, linearFrob_mul h (hs.pow n) hs, ih, pow_succ]
 
-include h hs in
 /-- Let `ρ`, `ρ'` be potentially crystalline (`h`, `h'`) and let `(toGp s, m)` be a Weil pair
 (`hs`), meaning `toGp s` acts on the residue field of Q̄_p's valuation ring as
 `x ↦ x ^ (1 / p ^ m)`. Here `linearFrob ρ s m` is the `Bmax`-linear endomorphism of `Bmax ⊗ T` that
@@ -448,22 +433,41 @@ lemma baseChange_linearFrob (h' : IsPotentiallyCrystalline ρ') (f : T →ₗ[�
   -- Both sides are linear in `x`, and on `Dpcris ρ`, which spans, `linearFrob` is given by
   -- `linearFrob_apply`.
   obtain ⟨hf_near, hf_s⟩ := eventually_sup.mp hf
-  rw [eventually_pure] at hf_s
-  induction eq_top_iff'.mp h x using span_induction with
-  | mem d hd =>
-    simp_all [fixedPeriods.periodTensorMap_mem hf_near, tensorAction_periodTensorMap hf_s,
-      baseChange_eq_periodTensorMap]
-  | zero => simp
-  | add y z _ _ hy hz => simp [hy, hz]
-  | smul a y _ hy => simp [hy]
+  refine LinearMap.congr_fun (ext_on h (f := f.baseChange Bmax ∘ₗ linearFrob ρ s m)
+    (g := linearFrob ρ' s m ∘ₗ f.baseChange Bmax) fun d _ ↦ ?_) x
+  simp_all [fixedPeriods.periodTensorMap_mem hf_near, tensorAction_periodTensorMap hf_s,
+    baseChange_eq_periodTensorMap]
 
-include h hs in
 /-- For `ρ` potentially crystalline (`h`) and `(toGp s, m)` a Weil pair (`hs`), the action of `a` in
 `R` on `Bmax ⊗ T` (`coeffEnd`) commutes with `linearFrob ρ s m`. -/
 lemma commute_coeffEnd_linearFrob (a : R) : Commute (coeffEnd R T a) (linearFrob ρ s m) :=
   ext (baseChange_linearFrob h hs h _ (by simp))
 
-include h hs in
+/-- Let `ρ`, `ρ'` be potentially crystalline (`h`, `h'`) and let `(toGp s, m)` be a Weil pair
+(`hs`). Let `f : T → T'` be `ℤ_[p]`-linear and semilinear along `φ : R → R'` (`hφ`), and let
+`f ∘ ρ g = ρ' g ∘ f` for all `g` near `1` and for `g = s` (`hf`). Then for every polynomial `Q`
+over `R`, the base change of `f` to `Bmax` intertwines `Q(β)` on `Bmax ⊗ T` with `φ(Q)(β')` on
+`Bmax ⊗ T'`. Here `β` and `β'` are `linearFrob ρ s m` and `linearFrob ρ' s m`, and the coefficients
+act through `coeffEnd`. -/
+private lemma baseChange_eval₂_linearFrob (h' : IsPotentiallyCrystalline ρ')
+    (f : T →ₗ[ℤ_[p]] T') {φ : R →+* R'} (hφ : ∀ (a : R) (x : T), f (a • x) = φ a • f x)
+    (hf : ∀ᶠ g : Γ in nearOne Γ ⊔ pure s, ∀ x : T, f (ρ g x) = ρ' g (f x)) (Q : R[X])
+    (x : Bmax ⊗[ℤ_[p]] T) :
+    f.baseChange Bmax (eval₂ (coeffEnd R T) (linearFrob ρ s m) Q x) =
+      eval₂ (coeffEnd R' T') (linearFrob ρ' s m) (Q.map φ) (f.baseChange Bmax x) := by
+  have h_frob (y : Bmax ⊗[ℤ_[p]] T) :
+      f.baseChange Bmax (linearFrob ρ s m y) = linearFrob ρ' s m (f.baseChange Bmax y) :=
+    baseChange_linearFrob h hs h' f hf y
+  have h_coef (a : R) (y : Bmax ⊗[ℤ_[p]] T) :
+      f.baseChange Bmax (coeffEnd R T a y) = coeffEnd R' T' (φ a) (f.baseChange Bmax y) := by
+    induction y with
+    | tmul r z => simp [hφ]
+    | add y y' hy hy' => simp [hy, hy']
+  induction Q using recOnHorner generalizing x with
+  | M0 => simp
+  | MC Q a _ _ ih => simp [ih, h_coef]
+  | MX Q _ ih => simp [ih, h_frob]
+
 /-- Let `ρ` be potentially crystalline (`h`), `(toGp s, m)` a Weil pair (`hs`), and let `σ` be the
 twist of `ρ` by the power `-d` of the cyclotomic character `χ = cyclotomicGp ∘ toGp` (`hσ`). Then
 the operator `β_{s,m} = linearFrob σ s m` of `σ` equals `p ^ (m d)` times that of `ρ`. -/
@@ -486,6 +490,8 @@ lemma linearFrob_twist_cyclotomicGp (d : ℕ)
   change linearFrob σ s m y = (p : Bmax) ^ (m * d) • linearFrob ρ s m y
   simpa [mul_smul, zpow_mul, pow_mul, Bmax.coe_pUnit, h, hs, hy] using h_beta
 
+end LinearFrobProps
+
 end
 
 include hs hf hi in
@@ -507,21 +513,8 @@ lemma IsKilledBy.of_jointly_injective (h_le : nearOne Γ ⊔ pure s ≤ F)
   -- Each `1 ⊗ f i` intertwines `Q(β)` on `T'` with `φ(Q)(β)` on `S i`.
   have h_comm (i : κ) (Q : R'[X]) (x : Bmax ⊗[ℤ_[p]] T') :
       (f i).baseChange Bmax (eval₂ (coeffEnd R' T') (linearFrob ρ' s m) Q x) =
-        eval₂ (coeffEnd R (S i)) (linearFrob (τ i) s m) (Q.map φ) ((f i).baseChange Bmax x) := by
-    have h_frob (y : Bmax ⊗[ℤ_[p]] T') :
-        (f i).baseChange Bmax (linearFrob ρ' s m y) =
-          linearFrob (τ i) s m ((f i).baseChange Bmax y) :=
-      baseChange_linearFrob h_pcr hs (h_pot i) (f i) (h_le (hf i)) y
-    have h_coef (a : R') (y : Bmax ⊗[ℤ_[p]] T') :
-        (f i).baseChange Bmax (coeffEnd R' T' a y) =
-          coeffEnd R (S i) (φ a) ((f i).baseChange Bmax y) := by
-      induction y with
-      | tmul r z => simp [hφ]
-      | add y y' hy hy' => simp [hy, hy']
-    induction Q using recOnHorner generalizing x with
-    | M0 => simp
-    | MC Q a _ _ ih => simp [ih, h_coef]
-    | MX Q _ ih => simp [ih, h_frob]
+        eval₂ (coeffEnd R (S i)) (linearFrob (τ i) s m) (Q.map φ) ((f i).baseChange Bmax x) :=
+    baseChange_eval₂_linearFrob h_pcr hs (h_pot i) (f i) (hφ i) (h_le (hf i)) Q x
   -- The `1 ⊗ f i` are jointly injective, and `P(β) = 0` on each `S i`.
   obtain ⟨Ψ, hΨ⟩ := exists_leftInverse_baseChange f hi
   refine ⟨h_pcr, ext fun x ↦ hΨ.injective ?_⟩
@@ -640,6 +633,54 @@ lemma linearFrob_baseChangePairing (hρ' : IsPotentiallyCrystalline ρ') :
 
 omit hB_equiv
 
+include v in
+/-- Let `toGp` have open image, let `b` identify `T''` equivariantly with `Hom_R(T, R(c))` where
+`R(c)` has the `c`-th power of the cyclotomic character, and suppose `e : ι → T` gives pairings on
+`Bmax ⊗ T''` admitting a retraction `Ψ` (`hΨ`) compatible with `R`-scalar action (`h_coef`), while
+`R(c)` is crystalline (`adm_char`). If `σ` is potentially crystalline (`v`) and `s` is in inertia
+(`(toGp s, 0)` a Weil pair), any polynomial `Q : R[X]` that kills `s` on `T` kills `s⁻¹` on
+`T''`. -/
+private lemma isKilledBy_inv_of_pairing
+    (b : T'' ≃ₗ[R] T →ₗ[R] R)
+    (h_equiv : ∀ (g : Γ) (x : T'') (y : T), b (σ g x) (ρ g y) = (χ g ^ c).val • b x y)
+    {ι : Type} (e : ι → T) {Ψ : (ι → Bmax ⊗[ℤ_[p]] R) →ₗ[Bmax] Bmax ⊗[ℤ_[p]] T''}
+    (hΨ : Function.LeftInverse Ψ
+      (LinearMap.pi fun l ↦ ((b.restrictScalars₁₂ ℤ_[p] ℤ_[p]).flip (e l)).baseChange Bmax))
+    (h_coef : ∀ (a : R) (y : T) (x : Bmax ⊗[ℤ_[p]] T''),
+      ((b.restrictScalars₁₂ ℤ_[p] ℤ_[p]).flip y).baseChange _ (coeffEnd R _ a x) =
+        baseChangePairing (b.restrictScalars₁₂ ℤ_[p] ℤ_[p]) x (1 ⊗ₜ (a • y)))
+    (adm_char : IsAdmissible (charRep R (χ ^ c)) (⊤ : Filter Γ))
+    {s : Γ} {Q : R[X]} (hs : IsWeilPair (toGp s) 0) (h_killed : IsKilledBy ρ s 0 Q) :
+    IsKilledBy σ s⁻¹ 0 Q := by
+  obtain ⟨hρ, h_killed⟩ := h_killed
+  let B : T'' →ₗ[ℤ_[p]] T →ₗ[ℤ_[p]] R := b.restrictScalars₁₂ ℤ_[p] ℤ_[p]
+  -- As the pairings with the `1 ⊗ e l` have the left inverse `Ψ`, they are jointly injective, so it
+  -- suffices to compare the pairings with the `1 ⊗ e l`.
+  refine ⟨v, ext fun x ↦ hΨ.injective (funext fun l ↦ ?_)⟩
+  -- On inertia `linearFrob` is `1` for `χ ^ c`, so `linearFrob σ t⁻¹ 0` is adjoint to
+  -- `linearFrob ρ t 0`.
+  have h_one : linearFrob σ 1 0 = 1 := by simpa using linearFrob_pow v hs 0
+  have h_adjoint (t : Γ) (ht : IsWeilPair (toGp t) 0) (x : Bmax ⊗[ℤ_[p]] T'')
+      (y : Bmax ⊗[ℤ_[p]] T) :
+      baseChangePairing B x (linearFrob ρ t 0 y) =
+        baseChangePairing B (linearFrob σ t⁻¹ 0 x) y := by
+    have h_pair : (baseChangePairing B).compl₁₂ (linearFrob σ t 0) (linearFrob ρ t 0) ∘ₗ
+          linearFrob σ t⁻¹ 0 =
+        (baseChangePairing B).compr₂ (linearFrob (charRep R (χ ^ c)) t 0) ∘ₗ
+          linearFrob σ t⁻¹ 0 := by
+      rw [linearFrob_baseChangePairing hρ ht v B (ρ' := charRep R (χ ^ c)) h_equiv
+        (adm_char.mono le_top)]
+    simp_all [DFunLike.ext_iff, ← mul_apply_eq_comp, ← linearFrob_mul,
+      IsCrystalline.linearFrob_eq_one adm_char, isWeilPair_zero_iff]
+  -- Move `Q(linearFrob σ s⁻¹ 0)` to the other side, where `Q` kills `(s, 0)`: `h_coef` moves the
+  -- coefficients of `Q`, `h_adjoint` the powers of `linearFrob`.
+  have h_pair_zero :
+      baseChangePairing B x (eval₂ (coeffEnd R T) (linearFrob ρ s 0) Q (1 ⊗ₜ e l)) = 0 := by
+    simp [h_killed]
+  simp only [isWeilPair_zero_iff] at hs h_adjoint
+  simpa [eval₂_eq_sum_range, ← linearFrob_pow, pow_mem, (commute_coeffEnd_linearFrob hρ ..).eq, *,
+    isWeilPair_zero_iff] using h_pair_zero
+
 include hF
 /-- Let `toGp` have open image and `nearOne Γ ≤ F`. Let `T` be finite free over `R` and admissible
 along `F`, meaning the elements of `Bmax ⊗ T` fixed by `toGp g ⊗ ρ g` for `F`-almost all `g` span
@@ -687,33 +728,8 @@ lemma IsAdmissible.of_pairing [Module.Finite R T] [Free.{0} R T]
         baseChangePairing_map B (h_equiv g) x (d i.fst i.snd) (smul_mul' (toGp g))
       rwa [hg] at h_map
     · simpa [← hd, LinearMap.pi, ↓h_coef] using hΨ (coeffEnd R _ 1 x)
-  have h_pcr : IsPotentiallyCrystalline σ := hσ.mono hF
-  refine ⟨hσ, fun s Q hs ⟨hρ, h_killed⟩ ↦ ⟨h_pcr, ?_⟩⟩
-  -- As the pairings with the `1 ⊗ v l` have the left inverse `Ψ`, they are jointly injective, so it
-  -- suffices to compare the pairings with the `1 ⊗ v l`.
-  refine ext fun x ↦ hΨ.injective (funext fun l ↦ ?_)
-  -- On inertia `linearFrob` is `1` for `χ ^ c`, so `linearFrob σ t⁻¹ 0` is adjoint to
-  -- `linearFrob ρ t 0`.
-  have h_one : linearFrob σ 1 0 = 1 := by simpa using linearFrob_pow h_pcr hs 0
-  have h_adjoint (t : Γ) (ht : IsWeilPair (toGp t) 0) (x : Bmax ⊗[ℤ_[p]] T'')
-      (y : Bmax ⊗[ℤ_[p]] T) :
-      baseChangePairing B x (linearFrob ρ t 0 y) =
-        baseChangePairing B (linearFrob σ t⁻¹ 0 x) y := by
-    have h_pair : (baseChangePairing B).compl₁₂ (linearFrob σ t 0) (linearFrob ρ t 0) ∘ₗ
-          linearFrob σ t⁻¹ 0 =
-        (baseChangePairing B).compr₂ (linearFrob (charRep R (χ ^ c)) t 0) ∘ₗ
-          linearFrob σ t⁻¹ 0 := by
-      rw [linearFrob_baseChangePairing hρ ht h_pcr B (ρ' := charRep R (χ ^ c)) h_equiv adm_char]
-    simp_all [DFunLike.ext_iff, ← mul_apply_eq_comp, ← linearFrob_mul,
-      IsCrystalline.linearFrob_eq_one adm_char, isWeilPair_zero_iff]
-  -- Move `Q(linearFrob σ s⁻¹ 0)` to the other side, where `Q` kills `(s, 0)`: `h_coef` moves the
-  -- coefficients of `Q`, `h_adjoint` the powers of `linearFrob`.
-  have h_pair_zero :
-      baseChangePairing B x (eval₂ (coeffEnd R T) (linearFrob ρ s 0) Q (1 ⊗ₜ v l)) = 0 := by
-    simp [h_killed]
-  simp only [isWeilPair_zero_iff] at hs h_adjoint
-  simpa [eval₂_eq_sum_range, ← linearFrob_pow, pow_mem, (commute_coeffEnd_linearFrob hρ ..).eq, *,
-    isWeilPair_zero_iff] using h_pair_zero
+  exact ⟨hσ, fun _ _ hs h_killed ↦
+    isKilledBy_inv_of_pairing c (hσ.mono hF) b h_equiv v hΨ h_coef adm_char hs h_killed⟩
 
 end New.Period
 
@@ -728,6 +744,40 @@ crystalline (`New.Period.IsPotentiallyCrystalline`) and `New.Period.linearFrob �
 section CrystallineDescent
 
 open Submodule Subgroup IsIntegral Module.End NonarchimedeanGroup
+
+/-- Let `U` be an open subgroup of `Gp p` containing the inertia group. Any element `s : Gp p` that
+fixes every element of `integralClosure ℚ_[p] Bmax` fixed by `U` belongs to `U`. The chart of `U`
+is unramified, and its constants are integral over `ℤ_[p]` and fixed by `U`. -/
+private lemma New.Period.mem_of_smul_eq_of_inertiaGroup_le {p : ℕ} [ThePrime p]
+    (U : OpenSubgroup (Gp p))
+    (hI : inertiaGroup (Gp p) (intQpBar p) ≤ U.toSubgroup) {s : Gp p}
+    (hs : ∀ x : MulAction.fixedPoints U.toSubgroup (integralClosure ℚ_[p] Bmax),
+      s • x.val = x.val) :
+    s ∈ U := by
+  -- The chart `c` of `U`: `U` fixes its constants `WittFq c.f` (`h_fix`), and `E = z + p` because
+  -- `U` contains inertia (`h_unram`).
+  obtain ⟨c, h_fix, -, h_unram, -⟩ := Lift.exists_kummerChart U.toSubgroup
+    (𝒥 := ⟨U.toSubgroup.subtype, ⟨by simpa using U.isOpen⟩⟩)
+  let L : Subalgebra ℚ_[p] Bmax := integralClosure ℚ_[p] Bmax
+  -- The constants are integral over `ℤ_[p]` and fixed by `U`, so `s` fixes them.
+  have h_const : Lift.FixesLambda c.f s := by
+    intro a
+    let a' : Ainf := algebraMap (Lift.WittFq c.f) Ainf a
+    let b : L := ⟨algebraMap Ainf Bmax a', (of_finite ℤ_[p] a).algebraMap.algebraMap.tower_top⟩
+    have hb_fix (u : U.toSubgroup) : u • b = b := by
+      have ha' : (u : Gp p) • a' = a' := (h_fix u).left a
+      have h_val : (u : Gp p) • algebraMap Ainf Bmax a' = algebraMap Ainf Bmax a' := by
+        rw [smul_algebraMap_eq_algebraMap_smul, ha']
+      exact Subtype.ext h_val
+    have hsb_val : s • algebraMap Ainf Bmax a' = algebraMap Ainf Bmax a' :=
+      congrArg Subtype.val (hs ⟨b, hb_fix⟩)
+    rw [smul_algebraMap_eq_algebraMap_smul] at hsb_val
+    simpa using injective_BPlus_Bmax hsb_val
+  -- As `U` contains inertia, `E = z + p`, so `θ z = -p` is fixed by `s`.
+  obtain ⟨hE : c.E = c.z + p, -, -⟩ := h_unram (hI.trans U.toSubgroup.range_subtype.ge)
+  have hz : s • theta c.z = theta c.z := by simp [← sub_eq_of_eq_add hE, c.theta_E]
+  -- What fixes the constants and `θ z` lies in `U`.
+  exact U.toSubgroup.range_subtype.le (c.chart_isChartOf s ⟨h_const, hz⟩)
 
 /-- Descent: let `ρ` be a potentially crystalline representation of `Γ`, where `toGp : Γ → Gp p` has
 open image. Suppose that for every `s` with `toGp s` in inertia (`IsWeilPair (toGp s) 0`),
@@ -746,22 +796,16 @@ lemma New.Period.IsPotentiallyCrystalline.isCrystalline_of_inertia_fixes {p : �
     IsCrystalline ρ := by
   -- A period `y` fixed near `1` is fixed by the preimage of the open subgroup `U` generated by
   -- inertia and a small open `V`. Galois descent from `U` over the field `L` of algebraic elements
-  -- of `Bmax` needs that whatever fixes the `U`-fixed part of `L` lies in `U`: the chart of `U` is
-  -- unramified, and its constants lie in that part.
+  -- of `Bmax` uses `mem_of_smul_eq_of_inertiaGroup_le`.
   refine eq_top_mono (span_le.mpr fun y hy ↦ ?_) h
   -- Every element of the open subgroup `V` is `toGp t` for some `t` that fixes `y`.
   obtain ⟨V, hV⟩ := is_nonarchimedean _ (nhds_one_le_map_nearOne Γ (Filter.image_mem_map hy))
-  have inertia_normal : (inertiaGroup (Gp p) (intQpBar p)).Normal := by
-    refine ⟨fun s hs g ↦ ?_⟩
-    have h_conj := hs.conj g
-    rwa [isLocalGalois_padic.mem_decompGroup g] at h_conj
+  have inertia_normal : (inertiaGroup (Gp p) (intQpBar p)).Normal :=
+    ⟨fun _ hs g ↦
+      conj_mem_inertiaGroup_of_mem_decompGroup (isLocalGalois_padic.mem_decompGroup g) hs⟩
   let U : OpenSubgroup (Gp p) :=
     ⟨inertiaGroup (Gp p) (intQpBar p) ⊔ V, isOpen_mono le_sup_right V.isOpen⟩
   have quotient_finite : Finite (Gp p ⧸ U.toSubgroup) := quotient_finite_of_isOpen _ U.isOpen
-  -- The chart `c` of `U`: the group `U` fixes its constants `WittFq c.f` and `θ z` (`h_fix`), and
-  -- `E = z + p` if `U` contains inertia (`h_unram`).
-  obtain ⟨c, h_fix, -, h_unram, -⟩ := Lift.exists_kummerChart U.toSubgroup
-    (𝒥 := ⟨U.toSubgroup.subtype, ⟨by simpa using U.isOpen⟩⟩)
   let L : Subalgebra ℚ_[p] Bmax := integralClosure ℚ_[p] Bmax
   let fieldL : Field L := (isField_of_isIntegral_of_isField' (Field.toIsField ℚ_[p])).toField
   refine span_subset_span L _ _
@@ -769,36 +813,17 @@ lemma New.Period.IsPotentiallyCrystalline.isCrystalline_of_inertia_fixes {p : �
       (fun g a x ↦ by
         rw [Representation.tprod_apply]
         exact tensorAction_smul (m := toGp g) (g := ρ g) (a : Bmax) x)
-      (fun g hg ↦ ?_) fun s hs ↦ ?_)
-  · -- Write `toGp g = i * toGp t` with `i` in inertia and `toGp t ∈ V`; both `t` and `g / t` fix
-    -- `y`.
-    obtain ⟨i, hi, v, hv, h_eq⟩ := mem_sup_of_normal_left.mp hg
-    obtain ⟨t, ht, rfl⟩ := hV hv
-    have h_weil : IsWeilPair (toGp (g / t)) 0 := by simpa [isWeilPair_zero_iff, ← h_eq]
-    have h_t : tensorAction Bmax (toGp t) (ρ t) y = y := ht
-    -- `g / t` lies in inertia, where `linearFrob ρ (g / t) 0 = 1` by `hI`.
-    have h_gt : tensorAction Bmax (toGp (g / t)) (ρ (g / t)) y = y := by
-      rw [← linearFrob_zero_apply h h_weil hy, hI _ h_weil, one_apply_eq_self]
-    change tensorAction Bmax (toGp g) (ρ g) y = y
-    rw [← div_mul_cancel g t, map_mul, map_mul, ← tensorAction_tensorAction, h_t, h_gt]
-  -- The constants are integral over `ℤ_[p]` and fixed by `U`, so `s` fixes them.
-  have h_const : Lift.FixesLambda c.f s := by
-    intro a
-    let a' : Ainf := algebraMap (Lift.WittFq c.f) Ainf a
-    let b : L := ⟨algebraMap Ainf Bmax a', (of_finite ℤ_[p] a).algebraMap.algebraMap.tower_top⟩
-    have hb_fix (u : U.toSubgroup) : u • b = b := by
-      have ha' : (u : Gp p) • a' = a' := (h_fix u).left a
-      have h_val : (u : Gp p) • algebraMap Ainf Bmax a' = algebraMap Ainf Bmax a' := by
-        rw [smul_algebraMap_eq_algebraMap_smul, ha']
-      exact Subtype.ext h_val
-    have hsb_val : s • algebraMap Ainf Bmax a' = algebraMap Ainf Bmax a' :=
-      congrArg Subtype.val (hs ⟨b, hb_fix⟩)
-    rw [smul_algebraMap_eq_algebraMap_smul] at hsb_val
-    simpa using injective_BPlus_Bmax hsb_val
-  -- As `U` contains inertia, `E = z + p`, so `θ z = -p` is fixed by `s`.
-  obtain ⟨hE : c.E = c.z + p, -, -⟩ := h_unram (le_sup_left.trans U.toSubgroup.range_subtype.ge)
-  have hz : s • theta c.z = theta c.z := by simp [← sub_eq_of_eq_add hE, c.theta_E]
-  -- What fixes the constants and `θ z` lies in `U`.
-  exact U.toSubgroup.range_subtype.le (c.chart_isChartOf s ⟨h_const, hz⟩)
+      (fun g hg ↦ ?_) fun _ hs ↦ mem_of_smul_eq_of_inertiaGroup_le U le_sup_left hs)
+  -- Write `toGp g = i * toGp t` with `i` in inertia and `toGp t ∈ V`; both `t` and `g / t` fix
+  -- `y`.
+  obtain ⟨i, _, v, hv, h_eq⟩ := mem_sup_of_normal_left.mp hg
+  obtain ⟨t, ht, rfl⟩ := hV hv
+  have h_weil : IsWeilPair (toGp (g / t)) 0 := by simpa [isWeilPair_zero_iff, ← h_eq]
+  have h_t : tensorAction Bmax (toGp t) (ρ t) y = y := ht
+  -- `g / t` lies in inertia, where `linearFrob ρ (g / t) 0 = 1` by `hI`.
+  have h_gt : tensorAction Bmax (toGp (g / t)) (ρ (g / t)) y = y := by
+    rw [← linearFrob_zero_apply h h_weil hy, hI _ h_weil, one_apply_eq_self]
+  change tensorAction Bmax (toGp g) (ρ g) y = y
+  rw [← div_mul_cancel g t, map_mul, map_mul, ← tensorAction_tensorAction, h_t, h_gt]
 
 end CrystallineDescent

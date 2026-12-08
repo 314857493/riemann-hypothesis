@@ -180,10 +180,10 @@ theorem sq_le_norm_det_blockDiagPart (g : USign ε) [Nonempty n] :
   -- stated once, so that the default `cfc_tac` does not search for it twice below
   have hz_nonneg : (0 : Matrix n n ℂ) ≤ z.val.val := by
     open ComplexOrder in exact hz.posSemidef.nonneg
-  obtain ⟨i, hi⟩ : ‖z.val.val‖ ∈ Set.range ev :=
+  obtain ⟨i, _⟩ : ‖z.val.val‖ ∈ Set.range ev :=
     h_spec.le (norm_mem_spectrum_of_nonneg _ hz_nonneg)
   -- `‖z⁻¹‖ = ‖z‖` lies in the spectrum of `z⁻¹`
-  obtain ⟨j, hj⟩ : ‖z.val.val‖⁻¹ ∈ Set.range ev := by
+  obtain ⟨j, _⟩ : ‖z.val.val‖⁻¹ ∈ Set.range ev := by
     rw [← h_spec, ← norm_inv z]
     exact spectrum.inv₀_mem
       (norm_mem_spectrum_of_nonneg _ (CFC.inv_nonneg_of_nonneg _ hz_nonneg))
@@ -197,7 +197,7 @@ theorem sq_le_norm_det_blockDiagPart (g : USign ε) [Nonempty n] :
     (‖z.val.val‖ / 2) ^ 2 ≤ ((‖z.val.val‖ + ‖z.val.val‖⁻¹) / 2) ^ 2 := by bound
     _ = ∏ x ∈ {i, j}, 2⁻¹ * |ev x + (ev x)⁻¹| := by
       -- if `i = j`, then `‖z‖ = ‖z‖⁻¹` and both sides are `1`
-      rcases eq_or_ne i j with rfl | h_ne <;> grind [Finset.prod_pair]
+      rcases eq_or_ne i j with rfl | _ <;> grind [Finset.prod_pair]
     _ ≤ ∏ x, 2⁻¹ * |ev x + (ev x)⁻¹| :=
       Finset.prod_le_prod_of_subset_of_one_le₀ (Finset.subset_univ _)
         (fun x _ ↦ zero_le_one.trans (h_factor x)) fun x _ _ ↦ h_factor x
@@ -457,6 +457,32 @@ theorem integral_mul_dsCoeff_translate (hg : l.HasLargeGap A) {w : USign ε → 
   -- cancel the constant `kTypeNormSq`
   simpa [mul_left_comm (w _), mul_assoc, integral_const_mul, ne_of_gt] using h_eq
 
+/-- Let `β` be a bump on `U(diag ε)` with `β(g) = b(g g*)² c_λ(g)` for a bump `b` at `0`, where
+`c_λ = l.dsCoeff` and `l` has gap 500n³+A. Then the smearing of `c_λ` by `β` is the multiple
+`∫ β(g⁻¹) c_λ(g) dg` of `c_λ`. -/
+private lemma smear_dsCoeffSmooth_eq_smul (hg : l.HasLargeGap A)
+    (b : ContDiffBump (0 : Matrix n n ℂ)) {β : Bumps ε}
+    (hβ : ∀ g : USign ε, β.val.val g = ↑(b (g * star g.val.val) ^ 2) * l.dsCoeff g) :
+    (smear l.dsCoeffSmooth.val) β =
+      ((∫ g : USign ε, β.val.val g⁻¹ * l.dsCoeff g) • l.dsCoeffSmooth).val := by
+  -- `g ↦ β g⁻¹` has the left `K`-type of `conj c_λ`, as `b (g⁻¹ g⁻¹*)` is left `K`-invariant in `g`
+  have h_type (g : USign ε) :
+      ∫ k : maxCompactU ε, conj (weightMinors l.lowestKType k) * β.1.1 (k.1⁻¹ * g)⁻¹ ∂haarK ε =
+        l.lowestKType.kTypeNormSq * β.val.val g⁻¹ := by
+    set c : ℂ := ↑(b (g⁻¹.val.val * star g⁻¹.val.val) ^ 2) with hc
+    have h_translate (k : maxCompactU ε) : β.1.1 (k.1⁻¹ * g)⁻¹ = c * l.dsCoeff ↑(g⁻¹ * k) := by
+      simp [hβ, hc, star, ← maxCompactU.coe_inv, mul_assoc]
+    have h_proj :
+        ∫ k : maxCompactU ε, conj (weightMinors l.lowestKType k) * l.dsCoeff ↑(g⁻¹ * k) ∂haarK ε =
+          l.lowestKType.kTypeNormSq * l.dsCoeff ↑g⁻¹ := by
+      simpa using integral_conj_weightMinors_lowestKType_mul_dsCoeff hg g⁻¹ 1
+    simp_rw [h_translate, mul_left_comm _ c]
+    rw [integral_const_mul, h_proj, hβ, mul_left_comm]
+  ext x
+  have hβ_int : Integrable fun g : USign ε ↦ β.val.val g⁻¹ := by
+    simpa using integrable_bump_inv_smul (E := ℂ) 1 β
+  simpa [mul_comm (dsCoeff ..)] using integral_mul_dsCoeff_translate hg hβ_int h_type x 1
+
 variable [Nonempty n]
 
 /-- Let the index type n be nonempty, and let l = 2λ have gap 500n³+A, where n is its cardinality.
@@ -483,25 +509,6 @@ theorem exists_smear_dsCoeffSmooth_eq (hg : l.HasLargeGap A) (f : l.DsModule) :
   obtain ⟨β, hβ⟩ : ∃ β : Bumps ε, ∀ g : USign ε,
       β.val.val g = ↑(b (g * star g.val.val) ^ 2) * l.dsCoeff g :=
     ⟨⟨⟨_, ⟨_, h_smooth⟩, funext fun g ↦ by simp [← hP_apply]⟩, h_supp⟩, fun _ ↦ rfl⟩
-  -- `g ↦ β g⁻¹` has the left `K`-type of `conj c_λ`, as `b (g⁻¹ g⁻¹*)` is left `K`-invariant in `g`
-  have h_type (g : USign ε) :
-      ∫ k : maxCompactU ε, conj (weightMinors l.lowestKType k) * β.1.1 (k.1⁻¹ * g)⁻¹ ∂haarK ε =
-        l.lowestKType.kTypeNormSq * β.val.val g⁻¹ := by
-    set c : ℂ := ↑(b (g⁻¹.val.val * star g⁻¹.val.val) ^ 2) with hc
-    have h_translate (k : maxCompactU ε) : β.1.1 (k.1⁻¹ * g)⁻¹ = c * l.dsCoeff ↑(g⁻¹ * k) := by
-      simp [hβ, hc, star, ← maxCompactU.coe_inv, mul_assoc]
-    have h_proj :
-        ∫ k : maxCompactU ε, conj (weightMinors l.lowestKType k) * l.dsCoeff ↑(g⁻¹ * k) ∂haarK ε =
-          l.lowestKType.kTypeNormSq * l.dsCoeff ↑g⁻¹ := by
-      simpa using integral_conj_weightMinors_lowestKType_mul_dsCoeff hg g⁻¹ 1
-    simp_rw [h_translate, mul_left_comm _ c]
-    rw [integral_const_mul, h_proj, hβ, mul_left_comm]
-  have h_smear : (smear l.dsCoeffSmooth.val) β =
-      ((∫ g : USign ε, β.val.val g⁻¹ * l.dsCoeff g) • l.dsCoeffSmooth).val := by
-    ext x
-    have hβ_int : Integrable fun g : USign ε ↦ β.val.val g⁻¹ := by
-      simpa using integrable_bump_inv_smul (E := ℂ) 1 β
-    simpa [mul_comm (dsCoeff ..)] using integral_mul_dsCoeff_translate hg hβ_int h_type x 1
   -- the factor is the integral of `b(…)² |c_λ(g)|² ≥ 0`, which is positive at `g = 1`
   have h_factor : ∫ g, β.val.val g⁻¹ * l.dsCoeff g ≠ 0 := by
     have h_pos : 0 < ∫ g : USign ε, ‖β.val.val g⁻¹ • l.dsCoeff g‖ :=
@@ -511,12 +518,16 @@ theorem exists_smear_dsCoeffSmooth_eq (hg : l.HasLargeGap A) (f : l.DsModule) :
     simpa [hβ, ↓dsCoeff_inv hg, ← ofReal_pow, ← ofReal_mul, mul_assoc, conj_mul',
       integral_complex_ofReal] using h_pos.ne'
   let S : Submodule ℂ (SmoothU ε ℂ) := (smear l.dsCoeffSmooth.val).range.submoduleOf (SmoothU ε ℂ)
-  have h_generator : l.dsCoeffSmooth ∈ S := (smul_mem_iff _ h_factor).1 ⟨β, h_smear⟩
+  have h_generator : l.dsCoeffSmooth ∈ S :=
+    (smul_mem_iff _ h_factor).1 ⟨β, smear_dsCoeffSmooth_eq_smul hg b hβ⟩
   refine mem_sInf.1 f.property S ⟨h_generator, ?_⟩
   rintro i j - v ⟨α, hα⟩
   exact ⟨_, rightDeriv_smear _ _ hα _⟩
 
 namespace HCParam.HasLargeGap
+
+variable (hg : l.HasLargeGap A)
+include hg
 
 /-! ### Decay, integrability and the product formula -/
 
@@ -524,7 +535,7 @@ namespace HCParam.HasLargeGap
 c ≤ 500n³+A, there is K with |f(g)| ≤ K(2/‖g‖)^c for all g in U(diag ε). Here c_λ is `dsCoeff`,
 U(𝔤)c_λ is the space of smooth functions on U(diag ε) generated by c_λ under right derivatives, and
 ‖g‖ is the norm of g as a complex matrix. -/
-theorem exists_decay_bound (hg : l.HasLargeGap A) (f : l.DsModule) (c : ℕ)
+theorem exists_decay_bound (f : l.DsModule) (c : ℕ)
     (hc : c ≤ gapThreshold n A) :
     ∃ K : ℝ, ∀ g : USign ε, ‖f.val.val g‖ ≤ K * (2 / ‖(g : Matrix n n ℂ)‖) ^ c := by
   -- `f g = ∫ α(y⁻¹) c_λ(g y) dy`, and `‖g‖ ≤ ‖g y‖ ‖y⁻¹‖` carries the decay of `c_λ` over to `f`
@@ -538,6 +549,7 @@ theorem exists_decay_bound (hg : l.HasLargeGap A) (f : l.DsModule) (c : ℕ)
   gcongr
   simpa [field] using norm_mul_le (g * y).val.val y⁻¹.val.val
 
+omit hg in
 /-- For `n ≥ 1` and a natural number `c > 8 n²`, the function `g ↦ (2 / ‖g‖) ^ c` is integrable on
 `U(diag ε)`, where `‖g‖` is the operator norm. -/
 theorem _root_.New.integrable_two_div_norm_pow {c : ℕ} (hc : 8 * Fintype.card n ^ 2 < c) :
@@ -546,7 +558,7 @@ theorem _root_.New.integrable_two_div_norm_pow {c : ℕ} (hc : 8 * Fintype.card 
 
 /-- For `λ` of gap `500 n³ + A`, `f` in `U(𝔤) c_λ` and a natural number `C ≤ A + 1`, the function
 `g ↦ f g * ‖g‖ ^ C` is integrable on `U(diag ε)`, where `‖g‖` is the operator norm. -/
-theorem integrable_mul_norm_pow (hg : l.HasLargeGap A) (f : l.DsModule) (C : ℕ) (hC : C ≤ A + 1) :
+theorem integrable_mul_norm_pow (f : l.DsModule) (C : ℕ) (hC : C ≤ A + 1) :
     Integrable fun g : USign ε ↦ f.val.val g * (‖(g : Matrix n n ℂ)‖ : ℂ) ^ C := by
   -- Decay of order `C + N` absorbs the weight `‖g‖ ^ C` and leaves order `N`, the least
   -- for which `integrable_two_div_norm_pow` gives integrability.
@@ -561,11 +573,11 @@ theorem integrable_mul_norm_pow (hg : l.HasLargeGap A) (f : l.DsModule) (C : ℕ
   simp [field, div_pow]
 
 /-- For `λ` of gap `500 n³ + A`, every function in `U(𝔤) c_λ` is integrable. -/
-theorem integrable (hg : l.HasLargeGap A) (f : l.DsModule) : Integrable f.val.val := by
+theorem integrable (f : l.DsModule) : Integrable f.val.val := by
   simpa using hg.integrable_mul_norm_pow f 0 (Nat.zero_le _)
 
 /-- For `λ` of gap `500 n³ + A`, every function in `U(𝔤) c_λ` is square integrable. -/
-theorem memLp (hg : l.HasLargeGap A) (f : l.DsModule) : MemLp f.val.val 2 := by
+theorem memLp (f : l.DsModule) : MemLp f.val.val 2 := by
   -- `f` is integrable and bounded (decay of order `0`), hence square integrable.
   obtain ⟨K, hK⟩ : ∃ K : ℝ, ∀ g : USign ε, ‖f.val.val g‖ ≤ K := by
     simpa using hg.exists_decay_bound f 0 (Nat.zero_le _)
@@ -576,7 +588,7 @@ theorem memLp (hg : l.HasLargeGap A) (f : l.DsModule) : MemLp f.val.val 2 := by
 `deg_λ` is positive; `deg_λ` is the reciprocal of the integral of `|c_λ|²` over `U(diag ε)` for the
 Haar measure `haarU`. -/
 @[simp]
-lemma _root_.New.formalDegree_pos (hg : l.HasLargeGap A) : 0 < l.formalDegree := by
+lemma _root_.New.formalDegree_pos : 0 < l.formalDegree := by
   -- the inverse is the integral of `|c_λ|²`, which is continuous, nonnegative and `1` at `1`
   exact inv_pos.2 (integral_pos_of_integrable_nonneg_ne_zero (x := 1) (by fun_prop)
     (hg.memLp l.dsGenerator).norm.integrable_sq (fun _ ↦ sq_nonneg _) (by simp))
@@ -585,7 +597,7 @@ lemma _root_.New.formalDegree_pos (hg : l.HasLargeGap A) : 0 < l.formalDegree :=
 `C ≤ A + 1` be a natural number. Then `g ↦ e_λ g * ‖g‖ ^ C` is integrable on the unitary group
 `U(diag ε)`. Here `e_λ = deg_λ · conj c_λ` is `New.HCParam.dsKernel` and `‖g‖` is the operator
 norm. -/
-theorem integrable_dsKernel_mul_norm_pow (hg : l.HasLargeGap A) (C : ℕ) (hC : C ≤ A + 1) :
+theorem integrable_dsKernel_mul_norm_pow (C : ℕ) (hC : C ≤ A + 1) :
     Integrable fun g : USign ε ↦ l.dsKernel g * (‖(g : Matrix n n ℂ)‖ : ℂ) ^ C := by
   -- `conj (l.dsCoeff g)` is `(-l).dsCoeff g`, the generator of the module for the parameter `-l`
   simpa [dsKernel, mul_assoc] using (integrable_mul_norm_pow hg.neg dsGenerator C hC).const_mul
@@ -594,7 +606,7 @@ theorem integrable_dsKernel_mul_norm_pow (hg : l.HasLargeGap A) (C : ℕ) (hC : 
 /-- Schur orthogonality: for n ≥ 1, `l = 2λ` a parameter for ε of gap 500n³+A, and x, a in U(diag
 ε), deg_λ ∫ c_λ(xya) conj(c_λ(y)) dy = c_λ(x)c_λ(a). Here c_λ is `dsCoeff`, dy is the Haar measure
 `volume` on U(diag ε), and deg_λ is the formal degree, the reciprocal of ∫ |c_λ|² dy. -/
-theorem _root_.New.dsCoeff_schur_orthogonality (hg : l.HasLargeGap A) (x a : USign ε) :
+theorem _root_.New.dsCoeff_schur_orthogonality (x a : USign ε) :
     l.formalDegree * ∫ y : USign ε, l.dsCoeff (x * y * a :) * conj (l.dsCoeff y) =
       l.dsCoeff x * l.dsCoeff a := by
   -- `integral_mul_dsCoeff_translate` for the weight `g ↦ c_λ(g⁻¹) = conj (c_λ(g))`
@@ -615,7 +627,7 @@ theorem _root_.New.dsCoeff_schur_orthogonality (hg : l.HasLargeGap A) (x a : USi
 /-! ### The model in `L²` -/
 
 /-- The linear map from U(𝔤)c_λ to L²(U(diag ε)) sending a function f to √(deg_λ)·f. -/
-def toL2 (hg : l.HasLargeGap A) : l.DsModule →ₗ[ℂ] USign ε →₂[volume] ℂ :=
+def toL2 : l.DsModule →ₗ[ℂ] USign ε →₂[volume] ℂ :=
   √l.formalDegree •
     IsLinearMap.mk' (R := ℂ) (fun f : l.DsModule ↦ (hg.memLp f).toLp) ⟨by tauto, by tauto⟩
 
@@ -623,7 +635,7 @@ def toL2 (hg : l.HasLargeGap A) : l.DsModule →ₗ[ℂ] USign ε →₂[volume]
 -- filled in only after the whole statement is elaborated, and until then every unification with
 -- `MemLp _ 2 ?μ` fails slowly. The instance given for `hw` is the one elaboration chose before, so
 -- the statement is the same term.
-omit [Nonempty n] in
+omit [Nonempty n] hg in
 /-- For square integrable functions `w` and `z` on `U(diag ε)`, the inner product in `L²` of `w`
 with the right translate of `z` by `x` is `∫ g, z (g * x) * conj (w g)`. -/
 theorem _root_.New.inner_toLp_rightRegularL2_toLp {w z : USign ε → ℂ}
@@ -634,7 +646,7 @@ theorem _root_.New.inner_toLp_rightRegularL2_toLp {w z : USign ε → ℂ}
 
 /-- The matrix coefficient of right translation by `x` between the images in `L²` of two functions
 `y`, `z` of `U(𝔤) c_λ` is the formal degree times `∫ g, z (g * x) * conj (y g)`. -/
-theorem inner_toL2_rightRegularL2 (hg : l.HasLargeGap A) (y z : l.DsModule) (x : USign ε) :
+theorem inner_toL2_rightRegularL2 (y z : l.DsModule) (x : USign ε) :
     ⟪hg.toL2 y, rightRegularL2 x (hg.toL2 z)⟫_ℂ =
       l.formalDegree * ∫ g : USign ε, z.val.val (g * x) * conj (y.val.val g) := by
   simp [toL2, inner_smul_left_eq_smul, inner_toLp_rightRegularL2_toLp, smul_smul, ← real_smul,
@@ -642,13 +654,13 @@ theorem inner_toL2_rightRegularL2 (hg : l.HasLargeGap A) (y z : l.DsModule) (x :
 
 /-- The orbit map `g ↦ R(g) c_λ` of the image of the generator in `L²` is continuous, where `R` is
 right translation. -/
-theorem continuous_rightRegularL2_toL2_dsGenerator (hg : l.HasLargeGap A) :
+theorem continuous_rightRegularL2_toL2_dsGenerator :
     Continuous fun g : USign ε ↦ rightRegularL2 g (hg.toL2 l.dsGenerator) :=
   isUnitaryRep_rightRegularL2.continuous _
 
 /-- The inner product of `w` in `L²` with the smearing of the orbit map `g ↦ R(g) c_λ` by a bump
 function `α` may be taken under the integral sign. -/
-theorem inner_smear_rightRegularL2_toL2_dsGenerator (hg : l.HasLargeGap A)
+theorem inner_smear_rightRegularL2_toL2_dsGenerator
     (w : USign ε →₂[volume] ℂ) (α : Bumps ε) (g : USign ε) :
     ⟪w, smear (fun x : USign ε ↦ rightRegularL2 x (hg.toL2 l.dsGenerator))
         hg.continuous_rightRegularL2_toL2_dsGenerator α g⟫_ℂ =
@@ -659,7 +671,7 @@ theorem inner_smear_rightRegularL2_toL2_dsGenerator (hg : l.HasLargeGap A)
 /-- If the function `y` of `U(𝔤) c_λ` is the smearing of `c_λ` by a bump function `α`, then its
 right translate by `g` in `L²` is `∫ x, α x⁻¹ • R(g x) c_λ`, the smearing by `α` of the orbit map
 of `c_λ`. -/
-theorem rightRegularL2_toL2_eq_smear (hg : l.HasLargeGap A) {y : l.DsModule} {α : Bumps ε}
+theorem rightRegularL2_toL2_eq_smear {y : l.DsModule} {α : Bumps ε}
     (hα : (smear l.dsCoeffSmooth.val) α = y.val) (g : USign ε) :
     rightRegularL2 g (hg.toL2 y) =
       smear (fun x : USign ε ↦ rightRegularL2 x (hg.toL2 l.dsGenerator))
@@ -672,15 +684,16 @@ theorem rightRegularL2_toL2_eq_smear (hg : l.HasLargeGap A) {y : l.DsModule} {α
         ∫ u : USign ε, α.val.val u⁻¹ * l.dsCoeff (x * g * u :) =
       ∫ u : USign ε, α.val.val u⁻¹ *
         ∫ x : USign ε, conj (toSimpleFunc w x) * l.dsCoeff (x * g * u :) := by
-    simpa using (integral_conv (· * g) (hw.inner_const 1) (integrable_bump_inv_smul 1 α)
+    simpa using (integral_conv (· * g) (hw.inner_const 1) (integrable_bump_inv_smul (E := ℂ) 1 α)
       (.of_continuous ⟨1, norm_dsCoeff_le_one hg⟩)).1
   rw [hg.inner_smear_rightRegularL2_toL2_dsGenerator, ← toLp_toSimpleFunc w]
-  simpa [toL2, inner_toLp_rightRegularL2_toLp, -map_mul, ← hα, mul_left_comm, mul_comm,
+  simpa [toL2, inner_toLp_rightRegularL2_toLp, -map_mul, ← hα,
+    mul_left_comm (α.val.val _) (↑√l.formalDegree), mul_comm (conj (toSimpleFunc w _)),
     inner_smul_right_eq_smul, mul_assoc, integral_const_mul, ne_of_gt] using h_swap
 
 /-- The action `dsAction` of `gl n` on `U(𝔤) c_λ` is the derivative, along `toL2`, of right
 translation on `L²`. -/
-theorem isDerivedAction_toL2 (hg : l.HasLargeGap A) :
+theorem isDerivedAction_toL2 :
     IsDerivedAction rightRegularL2 hg.toL2 l.dsAction := by
   -- `v` is a smearing of `c_λ` by some `β`, and `Y v` is the smearing by the derivative of `β`.
   intro Y v
@@ -695,7 +708,7 @@ function in `U(𝔤) c_λ`, the module generated by `c_λ` under right derivativ
 functions on `U(diag ε)`. Then `y` is its own matrix coefficient against the generator `c_λ`:
 `⟪c_λ, R(g) y⟫ = y g` for every `g ∈ U(diag ε)`. Here both functions are placed in `L²(U(diag ε))`
 by `toL2` (multiplication by `√deg_λ`), and `R` is right translation. -/
-theorem inner_toL2_dsGenerator_rightRegularL2 (hg : l.HasLargeGap A) (y : l.DsModule)
+theorem inner_toL2_dsGenerator_rightRegularL2 (y : l.DsModule)
     (g : USign ε) :
     ⟪hg.toL2 l.dsGenerator, rightRegularL2 g (hg.toL2 y)⟫_ℂ = y.val.val g := by
   -- For `y = c_λ` this is Schur orthogonality; a general `y` is a smearing of `c_λ`.
@@ -712,7 +725,7 @@ generated by `c_λ` under right derivatives, into `L²(U(diag ε))`. Then: the m
 is the derivative of the right regular representation along `toL2`; every `y` satisfies
 `⟪toL2 c_λ, R(g) toL2 y⟫ = y(g)`; and `⟪toL2 y, R(x) toL2 z⟫ = deg_λ · ∫ z(g x) · conj(y(g)) dg`
 over `U(diag ε)`, where `deg_λ` is the formal degree `formalDegree`. -/
-theorem isDerivedAction_toL2_and_inner_toL2 (hg : l.HasLargeGap A) :
+theorem isDerivedAction_toL2_and_inner_toL2 :
     IsDerivedAction rightRegularL2 hg.toL2 l.dsAction ∧
     (∀ (y : l.DsModule) (g : USign ε),
       ⟪hg.toL2 l.dsGenerator, rightRegularL2 g (hg.toL2 y)⟫_ℂ = y.val.val g) ∧
@@ -721,7 +734,7 @@ theorem isDerivedAction_toL2_and_inner_toL2 (hg : l.HasLargeGap A) :
   ⟨hg.isDerivedAction_toL2, hg.inner_toL2_dsGenerator_rightRegularL2, hg.inner_toL2_rightRegularL2⟩
 
 /-- The map `toL2` from `U(𝔤) c_λ` to `L²` is injective. -/
-theorem toL2_injective (hg : l.HasLargeGap A) : Function.Injective hg.toL2 := by
+theorem toL2_injective : Function.Injective hg.toL2 := by
   -- a function of `U(𝔤) c_λ` is a matrix coefficient of its image in `L²`
   intro y z h_eq
   ext g
@@ -729,18 +742,19 @@ theorem toL2_injective (hg : l.HasLargeGap A) : Function.Injective hg.toL2 := by
 
 section Instances
 
-variable [hg : l.HasLargeGap A]
+omit hg
+variable [hg' : l.HasLargeGap A]
 
 /-- The norm that `U(𝔤) c_λ` inherits from `L²` through `toL2`. -/
-instance : NormedAddCommGroup l.DsModule := .induced _ _ hg.toL2 hg.toL2_injective
+instance : NormedAddCommGroup l.DsModule := .induced _ _ hg'.toL2 hg'.toL2_injective
 
 /-- The inner product that `U(𝔤) c_λ` inherits from `L²` through `toL2`. -/
-instance : InnerProductSpace ℂ l.DsModule := .induced hg.toL2
+instance : InnerProductSpace ℂ l.DsModule := .induced hg'.toL2
 
 end Instances
 
 /-- The generator `c_λ` has norm `1` for the norm pulled back from `L²` by `toL2`. -/
-theorem norm_dsGenerator (hg : l.HasLargeGap A) : ‖l.dsGenerator‖ = 1 := by
+theorem norm_dsGenerator : ‖l.dsGenerator‖ = 1 := by
   -- the inner product of the generator with itself is its value at `1`, which is `1`
   have h_sq : (‖hg.toL2 l.dsGenerator‖ : ℂ) ^ 2 = 1 := by
     simpa using hg.inner_toL2_dsGenerator_rightRegularL2 l.dsGenerator 1
@@ -748,7 +762,7 @@ theorem norm_dsGenerator (hg : l.HasLargeGap A) : ‖l.dsGenerator‖ = 1 := by
 
 /-- Each value of a function in `U(𝔤) c_λ` is bounded by the norm of the function pulled back from
 `L²` by `toL2`. -/
-theorem norm_apply_le_norm (hg : l.HasLargeGap A) (y : l.DsModule) (g : USign ε) :
+theorem norm_apply_le_norm (y : l.DsModule) (g : USign ε) :
     ‖y.val.val g‖ ≤ ‖y‖ := by
   -- `y g` is a matrix coefficient against a unit vector, and `rightRegularL2` acts by isometries
   have h_norm : ‖hg.toL2 l.dsGenerator‖ = 1 := hg.norm_dsGenerator
@@ -761,7 +775,7 @@ theorem norm_apply_le_norm (hg : l.HasLargeGap A) (y : l.DsModule) (g : USign ε
 /-- The inner product that `U(𝔤) c_λ` inherits from `L²` is invariant under `𝔲(diag ε)`, and the
 Casimir operator Ω = ∑ E_ab E_ba of `gl n` is at least `l.casimirValue`, the scalar by which Ω acts
 on `c_λ`, on `U(𝔤) c_λ`. -/
-theorem isUnitaryCasimirGe (hg : l.HasLargeGap A) : IsUnitaryCasimirGe l l.dsAction := by
+theorem isUnitaryCasimirGe : IsUnitaryCasimirGe l l.dsAction := by
   refine ⟨hg.isDerivedAction_toL2.form_E_eq_sign_mul isUnitaryRep_rightRegularL2, ?_⟩
   -- the Casimir operator is central, so it acts on the whole module by its eigenvalue on `c_λ`
   simp [dsAction, casimirK_generatedModule casimir_dsCoeffSmooth, sq]
@@ -822,74 +836,105 @@ theorem conjTranspose_mul_signMatrix_mul_curve (g : USign ε) (t : ℝ) :
     module
   · simp [inverse_non_unit _ hu]
 
+/-- Let `n` be a nonempty finite type and `A` a complex `n × n` matrix with operator norm `‖A‖ < 1`.
+For `t ∈ [0, 1]`, the curve `γ s = 1 + s • A * (1 - ((s - 1) / 2) • A)⁻¹` (where the ring inverse of
+a non-unit is `0`) is differentiable at `t`, with `‖γ t‖ ≤ 3` and derivative `γ'` satisfying
+`‖γ'‖ ≤ 4 * ‖A‖`. -/
+private lemma exists_hasDerivAt_curve {A : Matrix n n ℂ} (hA : ‖A‖ < 1)
+    {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) :
+    let u (s : ℝ) : Matrix n n ℂ := 1 - ((s - 1) * 2⁻¹) • A
+    ∃ γ' : Matrix n n ℂ,
+      HasDerivAt (fun s ↦ 1 + s • A * (u s)⁻¹ʳ) γ' t ∧
+      ‖1 + t • A * (u t)⁻¹ʳ‖ ≤ 3 ∧ ‖γ'‖ ≤ 4 * ‖A‖ := by
+  intro u
+  rcases ht with ⟨ht₀, ht₁⟩
+  have small : ‖((t - 1) * 2⁻¹) • A‖ ≤ 2⁻¹ := by
+    grw [norm_smul, hA, norm_eq_abs]
+    grind
+  -- `u t` is a unit `w` with `‖w⁻¹‖ ≤ 2`, by the geometric series.
+  let w : (Matrix n n ℂ)ˣ := Units.oneSub _ (small.trans_lt two_inv_lt_one)
+  have hγ : 1 + t • A * (u t)⁻¹ʳ = 1 + t • (A * w⁻¹) := by simp [← inverse_unit, u, w]
+  have norm_inv_le : ‖w⁻¹.val‖ ≤ 2 := by
+    refine (tsum_geometric_le_of_norm_lt_one _ (small.trans_lt two_inv_lt_one)).trans ?_
+    grw [small]
+    bound
+  -- The derivative of `γ` at `t`, from that of the inverse at the unit `w`.
+  let γ' : Matrix n n ℂ := t • (2 : ℝ)⁻¹ • (A * (w⁻¹ * (A * w⁻¹))) + A * w⁻¹
+  have hγ' : HasDerivAt (fun s ↦ 1 + s • A * (u s)⁻¹ʳ) γ' t := by
+    have hw : u t = w.val := by simp [u, w]
+    have h_u : HasDerivAt u (-((2 : ℝ)⁻¹ • A)) t := by
+      simpa [u] using ((((hasDerivAt_id t).sub_const 1).mul_const 2⁻¹).smul_const A).const_sub 1
+    have h_inv : HasDerivAt (fun s ↦ (u s)⁻¹ʳ) ((2 : ℝ)⁻¹ • (w⁻¹.val * (A * w⁻¹.val))) t := by
+      simpa [Function.comp_def, mul_assoc] using
+        (hasFDerivAt_ringInverse (𝕜 := ℝ) w).comp_hasDerivAt_of_eq t h_u hw.symm
+    -- the product rule, then the derivative is rearranged into `γ'`
+    refine ((((hasDerivAt_id t).smul_const A).mul h_inv).const_add 1).congr_deriv ?_
+    rw [hw, inverse_unit, one_smul, id, smul_mul_assoc, mul_smul_comm, add_comm]
+  have norm_γ : ‖1 + t • A * (u t)⁻¹ʳ‖ ≤ 3 := by
+    grw [hγ, norm_add_le, norm_smul, norm_mul_le, norm_inv_le, hA, norm_of_nonneg ht₀, ht₁]
+    norm_num
+  have norm_γ' : ‖γ'‖ ≤ 4 * ‖A‖ := by
+    grw [norm_add_le, norm_smul, norm_smul, norm_mul_le, norm_mul_le, norm_mul_le, norm_inv_le,
+      norm_inv_le, norm_of_nonneg ht₀, ht₁]
+    norm_num
+    nlinarith [norm_nonneg A]
+  exact ⟨γ', hγ', norm_γ, norm_γ'⟩
+
+omit [Nonempty n] in
+/-- The curve `t ↦ 1 + t A (1 - ((t - 1) / 2) A)⁻¹` in `U(diag ε)` joining `1` to `g`,
+where `A = g - 1` and the inverse of a non-unit is `0`. -/
+private noncomputable def cayleyCurve (g : USign ε) (t : ℝ) : USign ε :=
+  let A : Matrix n n ℂ := g.val.val - 1
+  let u : Matrix n n ℂ := 1 - ((t - 1) * 2⁻¹) • A
+  of IsHermitianInvolution.isUnit (1 + t • A * u⁻¹ʳ) (conjTranspose_mul_signMatrix_mul_curve g t)
+
+section DsCoeffBounds
+
+variable [hg : l.HasLargeGap B] (hL : ∀ a : n, |l a| ≤ L)
+include hg hL
+
+/-- For `g ∈ U(diag ε)` with `‖g - 1‖ < 1` and `t ∈ [0, 1]`, the discrete-series coefficient
+`s ↦ l.dsCoeff (x * cayleyCurve g s)` is differentiable at `t` with derivative bounded by
+`100 * (card n + L + 1) ^ 5 * ‖g - 1‖`. -/
+private lemma exists_hasDerivAt_dsCoeff_cayleyCurve (x g : USign ε) (hA : ‖g.val.val - 1‖ < 1)
+    (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) :
+    ∃ D : ℂ, HasDerivAt (fun s ↦ l.dsCoeff (x * cayleyCurve g s :)) D t ∧
+      ‖D‖ ≤ 100 * (card n + L + 1) ^ 5 * ‖g.val.val - 1‖ := by
+  let A : Matrix n n ℂ := g.val.val - 1
+  obtain ⟨γ', hγ', norm_γ, norm_γ'⟩ :
+      ∃ γ' : Matrix n n ℂ, HasDerivAt (fun s ↦ (cayleyCurve g s).val.val) γ' t ∧
+        ‖(cayleyCurve g t).val.val‖ ≤ 3 ∧ ‖γ'‖ ≤ 4 * ‖A‖ :=
+    exists_hasDerivAt_curve hA ht
+  have hγ' : HasDerivAt (fun s ↦ (x * cayleyCurve g s).val.val) (x * γ') t := hγ'.const_mul x.1.1
+  have direction : x * γ' = (x * cayleyCurve g t).val * ((cayleyCurve g t)⁻¹.val.val * γ') := by
+    simp [mul_assoc]
+  refine ⟨_, hasDerivAt_curve l.dsCoeffSmooth (hγ'.congr_deriv direction), ?_⟩
+  calc _ ≤ (card n + 1) ^ 4 * (card n + L + 1) * ‖(cayleyCurve g t)⁻¹.val.val * γ'‖ :=
+         norm_rightDeriv_dsCoeffSmooth_le hL ..
+    _ ≤ (card n + L + 1) ^ 4 * (card n + L + 1) * (3 * (4 * ‖A‖)) := by
+      grw [norm_mul_le, U.norm_inv, norm_γ, norm_γ']
+      gcongr
+      simp
+    _ = 12 * (card n + L + 1) ^ 5 * ‖A‖ := by ring
+    _ ≤ 100 * (card n + L + 1) ^ 5 * ‖A‖ := by gcongr; norm_num
+
 /-- For l = 2λ a parameter of gap 500n³+B with all |l_a| ≤ L, and x, g in U(diag ε):
 |c_λ(xg) − c_λ(x)| ≤ 100(n+L+1)⁵‖g−1‖, in the operator norm. -/
-theorem norm_dsCoeff_sub_le [hg : l.HasLargeGap B] (hL : ∀ a : n, |l a| ≤ L) (x g : USign ε) :
+theorem norm_dsCoeff_sub_le (x g : USign ε) :
     ‖l.dsCoeff (x * g :) - l.dsCoeff x‖ ≤ 100 * (card n + L + 1) ^ 5 * ‖g.val.val - 1‖ := by
-  -- Join `1` to `g = 1 + A` by a curve `γ` in the group and bound the derivative along `x * γ t`.
-  let A : Matrix n n ℂ := g.val.val - 1
-  by_cases! hA : 1 ≤ ‖A‖
+  -- Join `1` to `g` by `cayleyCurve g` and apply the mean value inequality on `[0, 1]`.
+  by_cases! hA : 1 ≤ ‖g.val.val - 1‖
   · -- Far from `1` the trivial bound `2` suffices.
     grw [norm_sub_le, norm_dsCoeff_le_one hg, norm_dsCoeff_le_one hg, ← hA]
     exact mod_cast by lia
-  -- With `u t = 1 - ((t - 1) / 2) • A`, the curve is `1 + t • A * (u t)⁻¹` (the inverse of a
-  -- non-unit is `0`), which stays in the group.
-  let u (t : ℝ) : Matrix n n ℂ := 1 - ((t - 1) * 2⁻¹) • A
-  let γ (t : ℝ) : USign ε := of IsHermitianInvolution.isUnit (1 + t • A * (u t)⁻¹ʳ)
-    (conjTranspose_mul_signMatrix_mul_curve g t)
-  have deriv_le : ∀ t ∈ Set.Icc (0 : ℝ) 1, ∃ D : ℂ,
-      HasDerivAt (fun t ↦ l.dsCoeff (x * γ t :)) D t ∧ ‖D‖ ≤ 100 * (card n + L + 1) ^ 5 * ‖A‖ := by
-    rintro t ⟨ht₀, ht₁⟩
-    have small : ‖((t - 1) * 2⁻¹) • A‖ ≤ 2⁻¹ := by
-      grw [norm_smul, hA, norm_eq_abs]
-      grind
-    -- `u t` is a unit `w` with `‖w⁻¹‖ ≤ 2`, by the geometric series.
-    let w : (Matrix n n ℂ)ˣ := Units.oneSub _ (small.trans_lt two_inv_lt_one)
-    have hγ : (γ t).val.val = 1 + t • (A * w⁻¹) := by simp [γ, ← inverse_unit, u, w]
-    have norm_inv_le : ‖w⁻¹.val‖ ≤ 2 := by
-      refine (tsum_geometric_le_of_norm_lt_one _ (small.trans_lt two_inv_lt_one)).trans ?_
-      grw [small]
-      bound
-    -- The derivative of `γ` at `t`, from that of the inverse at the unit `w`.
-    let γ' : Matrix n n ℂ := t • (2 : ℝ)⁻¹ • (A * (w⁻¹ * (A * w⁻¹))) + A * w⁻¹
-    have hγ' : HasDerivAt (fun t ↦ (x * γ t).val.val) (x * γ') t := by
-      have hw : u t = w.val := by simp [u, w]
-      have h_u : HasDerivAt u (-((2 : ℝ)⁻¹ • A)) t := by
-        simpa [u] using ((((hasDerivAt_id t).sub_const 1).mul_const 2⁻¹).smul_const A).const_sub 1
-      have h_inv : HasDerivAt (fun s ↦ (u s)⁻¹ʳ) ((2 : ℝ)⁻¹ • (w⁻¹.val * (A * w⁻¹.val))) t := by
-        simpa [Function.comp_def, mul_assoc] using
-          (hasFDerivAt_ringInverse (𝕜 := ℝ) w).comp_hasDerivAt_of_eq t h_u hw.symm
-      -- the product rule, then the derivative is rearranged into `x * γ'`
-      refine
-        (((((hasDerivAt_id t).smul_const A).mul h_inv).const_add 1).const_mul x.1.1).congr_deriv ?_
-      rw [hw, inverse_unit, one_smul, id, smul_mul_assoc, mul_smul_comm, add_comm]
-    have norm_γ : ‖(γ t).val.val‖ ≤ 3 := by
-      grw [hγ, norm_add_le, norm_smul, norm_mul_le, norm_inv_le, hA, norm_of_nonneg ht₀, ht₁]
-      norm_num
-    have norm_γ' : ‖γ'‖ ≤ 4 * ‖A‖ := by
-      grw [norm_add_le, norm_smul, norm_smul, norm_mul_le, norm_mul_le, norm_mul_le, norm_inv_le,
-        norm_inv_le, norm_of_nonneg ht₀, ht₁]
-      norm_num
-      nlinarith [norm_nonneg A]
-    have direction : x * γ' = (x * γ t).val * ((γ t)⁻¹.val.val * γ') := by simp [mul_assoc]
-    refine ⟨_, hasDerivAt_curve l.dsCoeffSmooth (hγ'.congr_deriv direction), ?_⟩
-    calc _ ≤ (card n + 1) ^ 4 * (card n + L + 1) * ‖(γ t)⁻¹.val.val * γ'‖ :=
-           norm_rightDeriv_dsCoeffSmooth_le hL ..
-      _ ≤ (card n + L + 1) ^ 4 * (card n + L + 1) * (3 * (4 * ‖A‖)) := by
-        grw [norm_mul_le, U.norm_inv, norm_γ, norm_γ']
-        gcongr
-        simp
-      _ = 12 * (card n + L + 1) ^ 5 * ‖A‖ := by ring
-      _ ≤ 100 * (card n + L + 1) ^ 5 * ‖A‖ := by gcongr; norm_num
-  -- The mean value inequality on `[0, 1]`, with `γ 0 = 1` and `γ 1 = g`.
-  choose! D hD D_le using deriv_le
-  simpa [γ, u, A] using (convex_Icc 0 1).norm_image_sub_le_of_norm_hasDerivWithin_le
+  choose! D hD D_le using exists_hasDerivAt_dsCoeff_cayleyCurve hL x g hA
+  simpa [cayleyCurve] using (convex_Icc 0 1).norm_image_sub_le_of_norm_hasDerivWithin_le
     (fun t ht ↦ (hD t ht).hasDerivWithinAt) D_le zero_mem one_mem
 
 /-- Let `l` have gap 500n³+B, all |l_a| ≤ L, and β ≥ n + L + 1, where n = card n. If g in
 `New.USign ε` satisfies ‖g − 1‖ ≤ (200 β⁵)⁻¹ in the operator norm, then ‖c_λ(g)‖ ≥ 1/2. -/
-theorem half_le_norm_dsCoeff [hg : l.HasLargeGap B] (hL : ∀ a : n, |l a| ≤ L) {β : ℝ}
-    (hβ : card n + L + 1 ≤ β) {g : USign ε} (hg_near : ‖g.val.val - 1‖ ≤ (200 * β ^ 5)⁻¹) :
+theorem half_le_norm_dsCoeff {β : ℝ} (hβ : card n + L + 1 ≤ β) {g : USign ε}
+    (hg_near : ‖g.val.val - 1‖ ≤ (200 * β ^ 5)⁻¹) :
     2⁻¹ ≤ ‖l.dsCoeff g‖ := by
   have β_pos : 0 < β := lt_of_lt_of_le (by positivity) hβ
   -- `l.dsCoeff g` is within `1 / 2` of `l.dsCoeff 1 = 1`.
@@ -904,9 +949,8 @@ to `USign ε` and `ν` a right invariant measure on `S` for which `l.dsCoeff ∘
 integrable. For `r ≥ 1` the set of `s` with `‖j s‖ ≤ r` has measure at most
 `(2000 * ℓ ^ 6 * r ^ 2) ^ (2 * card n ^ 2)` times `∫ 4 * ‖l.dsCoeff (j s)‖ ^ 2`, where
 `ℓ = card n + L + 1`. -/
-theorem measure_ball_le_integral_dsCoeff [hg : l.HasLargeGap B] (hL : ∀ a : n, |l a| ≤ L)
-    {S : Type} [Group S] [MeasurableSpace S] [MeasurableMul S] (ν : Measure S)
-    [ν.IsMulRightInvariant] (j : S →* USign ε)
+theorem measure_ball_le_integral_dsCoeff {S : Type} [Group S] [MeasurableSpace S]
+    [MeasurableMul S] (ν : Measure S) [ν.IsMulRightInvariant] (j : S →* USign ε)
     (h_int : Integrable (fun s : S ↦ ‖l.dsCoeff (j s)‖ ^ 2) ν) (r : ℝ) (hr : r ≥ 1) :
     ν {s : S | ‖(j s).val.val‖ ≤ r} ≤
       ENNReal.ofReal ((2000 * (card n + L + 1) ^ 6 * r ^ 2) ^ (2 * card n ^ 2)) *
@@ -925,6 +969,20 @@ theorem measure_ball_le_integral_dsCoeff [hg : l.HasLargeGap B] (hL : ∀ a : n,
     gcongr <;> norm_num [add_nonneg, le_add_iff_nonneg_left]
   grw [← small_ball]
   simpa [δ] using measure_ball_le_covering ν j 1 (by bound) hr const_le
+
+end DsCoeffBounds
+
+/-- For a parameter of large gap with entries bounded by L, the volume of the operator-norm ball
+of radius R ≥ 1 is at most (2000 (n + L + 1)⁶ R²)^(2n²) times 4 divided by the formal degree. -/
+theorem volume_norm_ball_le_of_formalDegree [hg : l.HasLargeGap B] (hL : ∀ a : n, |l a| ≤ L)
+    (R : ℝ) (hR : 1 ≤ R) :
+    volume {g : USign ε | ‖(g : Matrix n n ℂ)‖ ≤ R} ≤
+      ENNReal.ofReal ((2000 * (card n + L + 1) ^ 6 * R ^ 2) ^ (2 * card n ^ 2)) *
+        ENNReal.ofReal (4 / l.formalDegree) := by
+  have h_mass : ∫ g : USign ε, 4 * ‖l.dsCoeff g‖ ^ 2 = 4 / l.formalDegree := by
+    simp [integral_const_mul, formalDegree, div_eq_mul_inv]
+  simpa only [MonoidHom.id_apply, h_mass] using measure_ball_le_integral_dsCoeff hL volume
+    (.id (USign ε)) (hg.memLp l.dsGenerator).norm.integrable_sq R hR
 
 /-- For a parameter `l` and a natural number `c > 8 n²`, the function
 `g ↦ deg_λ * (2 / ‖g‖) ^ c` is integrable on `U(diag ε)`, where `deg_λ = l.formalDegree`. -/
@@ -947,19 +1005,13 @@ theorem integral_formalDegree_mul_two_div_norm_pow_le [hg : l.HasLargeGap B]
   -- integrating by layers costs a factor `2`, because `c ≤ 2 * (c - 4 * card n ^ 2)`.
   have h_deg_pos : 0 < l.formalDegree := formalDegree_pos hg
   let K : ℝ := 2000 * (card n + L + 1) ^ 6
-  have h_mass : ∫ g : USign ε, 4 * ‖l.dsCoeff g‖ ^ 2 = 4 / l.formalDegree := by
-    simp [integral_const_mul, formalDegree, div_eq_mul_inv]
-  have h_ball (R : ℝ) (hR : R ≥ 1) : volume {g : USign ε | ‖(g : Matrix n n ℂ)‖ ≤ R} ≤
-      .ofReal ((K * R ^ 2) ^ (2 * card n ^ 2)) * .ofReal (4 / l.formalDegree) := by
-    simpa only [MonoidHom.id_apply, h_mass] using measure_ball_le_integral_dsCoeff hL volume
-      (.id (USign ε)) (hg.memLp l.dsGenerator).norm.integrable_sq R hR
   have h_factor : (c : ℝ) ≤ 2 * (c - (2 : ℕ) * (2 * card n ^ 2 : ℕ)) := by
     push_cast
     linarith [show 8 * (card n : ℝ) ^ 2 ≤ c from mod_cast hc.le]
   have h_layers : ∫ g : USign ε, ‖(g : Matrix n n ℂ)‖ ^ (-c : ℝ) ≤
       K ^ (2 * card n ^ 2) * 2 * (ENNReal.ofReal (4 / l.formalDegree)).toReal :=
     integral_rpow_neg_le_of_measure_sublevel_le (by fun_prop) (one_le_norm ·) (by positivity)
-      ENNReal.ofReal_ne_top h_ball (mod_cast by omega) h_factor
+      ENNReal.ofReal_ne_top (volume_norm_ball_le_of_formalDegree hL) (mod_cast by omega) h_factor
   calc ∫ g : USign ε, l.formalDegree * (2 / ‖(g : Matrix n n ℂ)‖) ^ c
       = l.formalDegree * 2 ^ c * ∫ g : USign ε, ‖(g : Matrix n n ℂ)‖ ^ (-c : ℝ) := by
         simp [div_eq_mul_inv, mul_pow, mul_assoc, integral_const_mul]

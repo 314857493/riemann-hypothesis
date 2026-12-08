@@ -1,7 +1,7 @@
 module
 
 import Mathlib.Data.Rat.Cast.OfScientific
-public import New.Congruences.GaloisRepresentations.SelmerHypotheses
+public import New.Congruences.GaloisRepresentations.LocalData
 public import New.Congruences.Selmer.AuxiliaryPrimes
 public import New.OneLift.HeckeValues.AlgebraicPartIntegrality
 public import New.OneLift.HeckeValues.PeriodAtOne
@@ -64,7 +64,8 @@ namespace New.Data.CriticalPair
 
 variable {P : Parameters} {D : Data P}
 
-open scoped Classical in
+open scoped Classical
+
 /-- The properties of a family `F` of values, one for each tame character, by which it interpolates
 ratios of twisted and untwisted `L`-values (`p.ratio`). The set `I` holds the exponents of the
 inverse Euler factors that a new place in the modulus contributes. At a twist the ratio occurs to
@@ -93,38 +94,40 @@ lemma tamePart_mul_tamePart_apply_eq_one_of_notMem (p : D.CriticalPair) (ϑ : D.
     ∀ w ∉ (D.twistModulus ϑ 2).places, (p.tamePart * ϑ.tamePart) w = 1 := by
   simp_all [places_twistModulus, p.tamePart_eq_one, ϑ.tamePart_eq_one]
 
-open scoped Classical in
-/-- For a critical pair `p = (ν, z)`, with `ν = p.character`, let `H` say that `n` has `2 z`
-elements and `z ≥ 2`. Let `ϑ` and `ϑ'` be the same tame character, with moduli `Q` and `Q ∪ {v}`.
-Then `integralAlgebraicPart H`, a fixed multiple of `L(z, (ν ϑ)⁻¹)` without the chosen places, the
-modulus and their conjugates, is multiplied by `(1 - a / q ^ z) * (1 - a⁻¹ / q ^ z)`, with `q` the
-norm of `v` and `a` the value of the base change `x ↦ (ν ϑ)(x / x̄)` at a uniformizer at `v`. -/
-lemma integralAlgebraicPart_insert {p : D.CriticalPair} {n : Type} [Fintype n] [DecidableEq n]
-    (H : p.HasLiftRank n) {ϑ ϑ' : D.TameChar} {v : FinPlace D.E}
-    (hv : v ∉ ϑ.Q) (hQ : ϑ'.Q = insert v ϑ.Q) (hχ : ϑ'.toAutChar = ϑ.toAutChar) :
-    integralAlgebraicPart H ϑ' = integralAlgebraicPart H ϑ * ∏ ε : ℤˣ,
-      (1 - (p.character * ϑ.toAutChar).baseChange.atUniformizer v ^ ε.val / v.q ^ p.z) := by
-  obtain ⟨A, -, hA⟩ : ∃ A ≠ (0 : ℂ), ∀ ϑ : D.TameChar, integralAlgebraicPart H ϑ =
-      A * (p.character * ϑ.toAutChar)⁻¹.L ({w : FinPlace D.E | D.IsChosen w} ∪ ϑ.Q) p.z :=
-    exists_integralAlgebraicPart_eq_mul_L H
+/-- For a critical pair `p` and a tame character `ϑ`, if neither `v` nor `star v` is a chosen place
+or lies in `ϑ.Q`, then the value of the base change of `p.character * ϑ.toAutChar` at a uniformizer
+at `star v` is the inverse of its value at a uniformizer at `v`. -/
+private lemma baseChange_atUniformizer_star_of_notMem (p : D.CriticalPair) (ϑ : D.TameChar)
+    {v : FinPlace D.E} (hv : v ∉ ϑ.Q) (hv_star : star v ∉ ϑ.Q)
+    (hv_chosen : ¬D.IsChosen v) (hv_star_chosen : ¬D.IsChosen (star v)) :
+    (p.character * ϑ.toAutChar).baseChange.atUniformizer (star v) =
+      ((p.character * ϑ.toAutChar).baseChange.atUniformizer v)⁻¹ := by
+  apply (p.hasWeight.mul ϑ.hasWeight).atUniformizer_star
+  · exact p.tamePart_mul_tamePart_apply_eq_one_of_notMem ϑ v
+      (by simp [places_twistModulus, hv, hv_chosen])
+  · exact p.tamePart_mul_tamePart_apply_eq_one_of_notMem ϑ (star v)
+      (by simp [places_twistModulus, hv_star, hv_star_chosen])
+
+/-- Adding a place `v` to the modulus `Q` of a tame character `ϑ` multiplies the partial `L`-value
+`L(z, (ν ϑ)⁻¹)` at `z = p.z ≥ 2` (omitting the chosen places, the modulus, and their conjugates) by
+`(1 - a / q ^ z) * (1 - a⁻¹ / q ^ z)`, where `q` is the norm of `v` and `a` is the value of the
+base change of `ν ϑ` at a uniformizer at `v`. -/
+private lemma L_inv_insert (p : D.CriticalPair) {ϑ ϑ' : D.TameChar} {v : FinPlace D.E}
+    (hv : v ∉ ϑ.Q) (hQ : ϑ'.Q = insert v ϑ.Q) (hz : 2 ≤ p.z) :
+    (p.character * ϑ.toAutChar)⁻¹.L ({w : FinPlace D.E | D.IsChosen w} ∪ ϑ'.Q) p.z =
+      (p.character * ϑ.toAutChar)⁻¹.L ({w : FinPlace D.E | D.IsChosen w} ∪ ϑ.Q) p.z *
+        ∏ ε : ℤˣ,
+          (1 - (p.character * ϑ.toAutChar).baseChange.atUniformizer v ^ ε.val / v.q ^ p.z) := by
   obtain ⟨hv_star', hv_chosen, hv_star_chosen⟩ :
       star v ∉ ϑ'.Q ∧ ¬D.IsChosen v ∧ ¬D.IsChosen (star v) := by
     -- `↓` rewrites `star v ∉ ϑ'.Q` before `hQ` changes the set.
     simp [IsChosen, D.normQ_mem_and_notMem_of_mem_Q ϑ', ↓ϑ'.star_notMem, hQ]
-  have at_star :
-      (p.character * ϑ.toAutChar).baseChange.atUniformizer (star v) =
-        ((p.character * ϑ.toAutChar).baseChange.atUniformizer v)⁻¹ := by
-    apply (p.hasWeight.mul ϑ.hasWeight).atUniformizer_star
-    · exact p.tamePart_mul_tamePart_apply_eq_one_of_notMem ϑ v
-        (by simp [places_twistModulus, hv, hv_chosen])
-    · have hv_star : star v ∉ ϑ.Q := fun h_mem ↦ hv_star' (by simp [hQ, h_mem])
-      exact p.tamePart_mul_tamePart_apply_eq_one_of_notMem ϑ (star v)
-        (by simp [places_twistModulus, hv_star, hv_star_chosen])
+  have hv_star : star v ∉ ϑ.Q := fun h_mem ↦ hv_star' (by simp [hQ, h_mem])
+  have at_star := p.baseChange_atUniformizer_star_of_notMem ϑ hv hv_star hv_chosen hv_star_chosen
   let φ := (p.character * ϑ.toAutChar)⁻¹.baseChange.finPart
   let S (Q : Finset (FinPlace D.E)) : Set (FinPlace D.E) :=
     ({w : FinPlace D.E | D.IsChosen w} ∪ ↑Q).conjClosure
-  simp_rw [hA, hχ, mul_assoc, AutChar.L]
-  congr 1
+  simp_rw [AutChar.L]
   -- Setting the coefficients at `{v, star v}` to zero multiplies the Euler product by the two
   -- inverse Euler factors.
   obtain ⟨-, -, h_erase⟩ := eulerProd_erase
@@ -140,7 +143,22 @@ lemma integralAlgebraicPart_insert {p : D.CriticalPair} {n : Type} [Fintype n] [
     simp_all [φ, S, HeckeChar.atUniformizer, heckeCoeff, cpow_neg, Ne.symm]
     grind
   rw [h_coeff, ← h_factors]
-  simpa [φ] using h_erase p.z (mod_cast H.2)
+  simpa [φ] using h_erase p.z (mod_cast hz)
+
+/-- For a critical pair `p = (ν, z)`, with `ν = p.character`, let `H` say that `n` has `2 z`
+elements and `z ≥ 2`. Let `ϑ` and `ϑ'` be the same tame character, with moduli `Q` and `Q ∪ {v}`.
+Then `integralAlgebraicPart H`, a fixed multiple of `L(z, (ν ϑ)⁻¹)` without the chosen places, the
+modulus and their conjugates, is multiplied by `(1 - a / q ^ z) * (1 - a⁻¹ / q ^ z)`, with `q` the
+norm of `v` and `a` the value of the base change `x ↦ (ν ϑ)(x / x̄)` at a uniformizer at `v`. -/
+lemma integralAlgebraicPart_insert {p : D.CriticalPair} {n : Type} [Fintype n] [DecidableEq n]
+    (H : p.HasLiftRank n) {ϑ ϑ' : D.TameChar} {v : FinPlace D.E}
+    (hv : v ∉ ϑ.Q) (hQ : ϑ'.Q = insert v ϑ.Q) (hχ : ϑ'.toAutChar = ϑ.toAutChar) :
+    integralAlgebraicPart H ϑ' = integralAlgebraicPart H ϑ * ∏ ε : ℤˣ,
+      (1 - (p.character * ϑ.toAutChar).baseChange.atUniformizer v ^ ε.val / v.q ^ p.z) := by
+  obtain ⟨A, -, hA⟩ : ∃ A ≠ (0 : ℂ), ∀ ϑ : D.TameChar, integralAlgebraicPart H ϑ =
+      A * (p.character * ϑ.toAutChar)⁻¹.L ({w : FinPlace D.E | D.IsChosen w} ∪ ϑ.Q) p.z :=
+    exists_integralAlgebraicPart_eq_mul_L H
+  rw [hA ϑ', hχ, hA ϑ, mul_assoc, L_inv_insert p hv hQ H.2]
 
 /-- For a critical pair `p = (ν, z)`, let `H` say that `n` has `2 z` elements and `z ≥ 2`. Then
 `integralAlgebraicPart H`, an integral multiple of the algebraic part of the twisted `L`-value at
@@ -202,7 +220,6 @@ lemma exists_mul_norm_sq_detPeriod_eq {p : D.CriticalPair} (h_ram : p.IsRamified
     simpa [places_twistModulus, inv_mul_cancel_comm] using norm_γ
   grind [norm_zero]
 
-open scoped Classical in
 /-- Let `p = (ν, z)` be a critical pair with `ν = p.character` of weight `-c`. Let `ϑ'` be the tame
 character `ϑ` (same `toAutChar` and `tamePart`) with modulus `Q ∪ {v}` instead of `Q`, where
 `v ∉ Q`. Let `υ = upsilonU1` be the restriction to the norm-one ideles of the fixed splitting Hecke
@@ -231,6 +248,30 @@ lemma detPeriod_mul_upsilonU1_insert {p : D.CriticalPair} {ϑ ϑ' : D.TameChar} 
   simpa [hχ, hψ] using
     detPeriod_insert (n := Fin 2) (h := hasWeight_mul_upsilonU1 p ϑ') h_off v h_notMem h_places
 
+/-- For a character `χ` of weight `-c` with tame part `ψ` and a scaling constant `N` from
+`IsModKernelScale`, the scaled determinant kernel `N * detKernel (Fin 2) χ c (D.twistModulus ϑ 2)
+(Pi.single 1 1) g` is integral away from `ϑ.normQ`. -/
+private lemma mul_detKernel_mem_integralAway {c : D.Φ → ℕ} {χ : AutChar D.E} {ψ}
+    (hχ : χ.HasWeight (-c ·) ψ) {ϑ : D.TameChar} {N : ℂ}
+    (ker_int : IsModKernelScale (Fin 2) (Fin 2) D (univ.sum c * 2) N) (g : Gf D.E (Fin 2)) :
+    N * detKernel (Fin 2) χ c (D.twistModulus ϑ 2) (Pi.single 1 1) g ∈
+      Seesaw.integralAway ϑ.normQ := by
+  -- The polynomial `∏ τ, det ^ c τ` of the kernel is homogeneous of degree `2 * ∑ c`.
+  have h_homog : (∏ τ, (variableMinor τ id id : MvPolynomial (D.Φ × Fin 2 × Fin 2) ℂ) ^ c τ)
+      |>.IsHomogeneous (univ.sum c * 2) := by
+    rw [isHomogeneous_iff_aeval_smul_X]
+    simp [variableMinor, det_apply', prod_pow_eq_pow_sum, prod_smul, ← smul_sum, smul_pow,
+      pow_mul, sq, mul_smul]
+  intro l _ hl j
+  -- Move `g` by a rational point until it is integral at `l`.
+  obtain ⟨r, hr, -⟩ := exists_mul_mem_integralAbove l g 1
+  rw [← detKernel_stdEmbFin_mul _ r g]
+  let _ : PadicPlace l := ⟨j⟩
+  refine ker_int.norm_le_one hχ hχ D.normQ_mul_M_pow_mem_modulus
+    (by simp [ite_mem, Pi.single_apply]) h_homog hl (by simp) hr
+    ⟨∏ τ, det (of (.X ⟨τ, ·, ·⟩)) ^ c τ, ?_⟩
+  simp [variableMinor, det_apply]
+
 /-- For a critical pair `p = (ν, z)` with `ν = p.character` of weight `-c` and `υ = upsilonU1`,
 there is `N ≠ 0` such that `F ϑ' = ‖D.chosenGroupOrder * N * Λ ϑ'‖ ^ 2` is an integral measure at
 the modulus of every tame character `ϑ`: on the characters `ϑ'` with `ϑ'.Q = ϑ.Q` it is a sum
@@ -251,12 +292,6 @@ lemma exists_isIntegralMeasure_norm_sq_detPeriod (p : D.CriticalPair) :
   have weight (ϑ : D.TameChar) :
       (p.character * ϑ.toAutChar * upsilonU1 ^ 1).HasWeight (-c ·) (p.tamePart * ϑ.tamePart) :=
     hasWeight_mul_upsilonU1 p ϑ
-  -- The polynomial `∏ τ, det ^ c τ` of the kernel is homogeneous of degree `2 * ∑ c`.
-  have h_homog : (∏ τ, (variableMinor τ id id : MvPolynomial (D.Φ × Fin 2 × Fin 2) ℂ) ^ c τ)
-      |>.IsHomogeneous (univ.sum c * 2) := by
-    rw [isHomogeneous_iff_aeval_smul_X]
-    simp [variableMinor, det_apply', prod_pow_eq_pow_sum, prod_smul, ← smul_sum, smul_pow, pow_mul,
-      sq, mul_smul]
   obtain ⟨N, hN, ker_int⟩ := exists_ne_zero_isModKernelScale (Fin 2) (Fin 2) D (univ.sum c * 2)
   refine ⟨N, hN, fun ϑ ↦ ?_⟩
   let g (x : StdClasses (stdLevel D.E (Fin 2)) × GL (Fin 2) (D.twistModulus ϑ 2).ResidueRing) :
@@ -272,19 +307,11 @@ lemma exists_isIntegralMeasure_norm_sq_detPeriod (p : D.CriticalPair) :
     D.chosenGroupOrder / Nat.card (classAut stdRatPoints (stdLevel _ (Fin 2)) x.1.out) *
       (N * θ (g x))
   have h_coeff : ∀ x, coeff x ∈ Seesaw.integralAway ϑ.normQ := by
-    refine fun x ↦ mul_mem ?_ fun l _ hl j ↦ ?_
-    · -- Minkowski's lemma: `chosenGroupOrder` over the order of the group is an integer.
-      exact Seesaw.div_mem_integralAway
-        ((D.card_classAut_dvd_chosenGroupOrder (by simpa using D.nat_le_of_hasLogBound) le_rfl
-          x.1.out).mul_right (_ ^ 0))
-    -- Move `g x` by a rational point until it is integral at `l`.
-    obtain ⟨r, hr, -⟩ := exists_mul_mem_integralAbove l (g x) 1
-    simp_rw [θ, ← detKernel_stdEmbFin_mul _ r (g x)]
-    let _ : PadicPlace l := ⟨j⟩
-    refine ker_int.norm_le_one (weight .one) (weight .one) D.normQ_mul_M_pow_mem_modulus
-      (by simp [ite_mem, Pi.single_apply]) h_homog hl (by simp) hr
-      ⟨∏ τ, det (of (.X ⟨τ, ·, ·⟩)) ^ c τ, ?_⟩
-    simp [variableMinor, det_apply]
+    refine fun x ↦ mul_mem ?_ (mul_detKernel_mem_integralAway (weight .one) ker_int (g x))
+    -- Minkowski's lemma: `chosenGroupOrder` over the order of the group is an integer.
+    exact Seesaw.div_mem_integralAway
+      ((D.card_classAut_dvd_chosenGroupOrder (by simpa using D.nat_le_of_hasLogBound) le_rfl
+        x.1.out).mul_right (_ ^ 0))
   have h_twist (μ : AutChar D.E) (x : Gf D.E (Fin 2)) :
       detKernel (Fin 2) (p.character * μ * upsilonU1 ^ 1) c (D.twistModulus ϑ 2) (Pi.single 1 1) x =
         μ.val (detFin 1 x) * θ x := by
@@ -308,7 +335,6 @@ lemma exists_isIntegralMeasure_norm_sq_detPeriod (p : D.CriticalPair) :
     division_def, ↓finsum_eq_sum_of_fintype]
   ac_rfl
 
-open scoped Classical in
 /-- Let `p = (ν, 1)` be a critical pair, that is, a character `ν` of U(1) with the point `1`, whose
 tame part is nontrivial exactly at the chosen places, those dividing `D.piM` (`IsRamified`). There
 is a function `F` of tame characters with the properties of `IsTwistMeasure {0, 1} 1`: it is nonzero
@@ -353,7 +379,7 @@ theorem exists_isTwistMeasure_of_z_eq_one {p : D.CriticalPair} (h_ram : p.IsRami
             (Exchange.lValueProd {w : FinPlace D.E | D.IsChosen w} p.character⁻¹ p.z *
               ∏ k ∈ Icc 1 p.z, (p.lowerPoint k).ratio ϑ.toTameChar 1 ^ 2) :=
         p.lValueProd_eq_mul_prod_ratio_sq 1 ϑ.toTameChar
-      obtain ⟨-, hC, h_one⟩ := Λ_twist 1
+      obtain ⟨-, _, h_one⟩ := Λ_twist 1
       obtain ⟨-, -, h_ϑ⟩ := Λ_twist ϑ
       -- With `z = 1` the product has one factor, the square of the ratio; divide by `C` after
       -- casting the identities for `ϑ` and `1` to `ℝ`.
@@ -458,7 +484,8 @@ lemma exists_tameChar_invAvatar_eq {I : Finset (FinPlace D.E)} (hI : IsAuxiliary
     simp [η', h, η_rat]
   have int_le : integralU1 I ≤ η'.ker := fun u ⟨hu, hu_red⟩ ↦
     η_int _ (idelesUnitOff_mono bot_le (idelesUnitOff_empty.ge ⟨hu, star_mem_Ô hu⟩))
-      fun w hw ↦ residue_eq_iff_valuation_sub_lt_one.1 (hu_red w hw.1)
+      fun w hw ↦
+        (residue_eq_iff_valuation_sub_lt_one (a := ⟨_, mem_Ô.1 hu w⟩) (b := 1)).1 (hu_red w hw.1)
   obtain ⟨μ, hμ⟩ := AutChar.exists_mem_tameChars
     (MonoidHom.comp ιℓ.symm (QuotientGroup.lift _ η' (sup_le rat_le int_le)))
   refine ⟨tameCharOfAuxiliary I hI μ⁻¹, rfl, MonoidHom.ext fun g ↦ ?_⟩

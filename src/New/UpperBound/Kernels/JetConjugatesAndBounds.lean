@@ -214,14 +214,19 @@ lemma New.Parameters.norm_multiplierRatio {P : Parameters} {s : ℕ} {n : Type} 
   rw [← pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero, ← norm_pow, multiplierRatio_sq]
   simp [upsilonU1_hasWeight.norm_map_eq_one, funext_iff, Circle.norm_coe]
 
+open TauCeti.OneSidedBound (towerDeg)
+
 namespace New.Parameters.IsJetConjugation
+
+variable {P : Parameters} {s : ℕ} {n : Type} [Fintype n] [DecidableEq n] {ε : n → ℤˣ}
+  {V : Space (E P s) n ε} {σ : Gal(ℂ/K P)} {t : ℂ} {b : 𝔸f (E P s)}
+  {L : 𝒮 V →ₛₗ[(σ : ℂ →+* ℂ)] 𝒮 V} (hL : IsJetConjugation V σ t b L)
+include hL
 
 /-- On a standard space `V` (all signs `+1`, the point the identity matrix), a map `L` that
 conjugates jets is injective on `V.finitePart`, the span of the finite translates of the vacuum. -/
-lemma eq_zero_of_map_eq_zero {P : Parameters} {s : ℕ} {n : Type} [Fintype n] [DecidableEq n]
-    {ε : n → ℤˣ} {V : Space (E P s) n ε} {σ : Gal(ℂ/K P)} {t : ℂ} {b : 𝔸f (E P s)}
-    {L : 𝒮 V →ₛₗ[(σ : ℂ →+* ℂ)] 𝒮 V} (hL : IsJetConjugation V σ t b L) [hV : V.IsStd] {f : 𝒮 V}
-    (hf : f ∈ V.finitePart) (h_zero : L f = 0) : f = 0 := by
+lemma eq_zero_of_map_eq_zero [hV : V.IsStd] {f : 𝒮 V} (hf : f ∈ V.finitePart)
+    (h_zero : L f = 0) : f = 0 := by
   -- The conjugates of the jets of `f` vanish, and the jets determine `f`.
   obtain rfl : ε = 1 := hV.signs_eq_one
   have h_series : V.jetSeries (P.jetScale s) f = 0 := MvPowerSeries.ext fun m ↦ by
@@ -235,10 +240,7 @@ scale `t`, scaling finite translations by the finite adele `b`. Let `f` lie in `
 span of the finite Heisenberg translates of the vacuum. Then `σ` takes the value of the theta
 function of `f` at `finVec x` to that of `L f` at `finVec (b • x)`. Here `finVec x` is the adelic
 vector with archimedean part zero and finite part `α x`, for the idele `α` of the Weil data. -/
-lemma map_apply_finVec {P : Parameters} {s : ℕ} {n : Type} [Fintype n] [DecidableEq n]
-    {ε : n → ℤˣ} {V : Space (E P s) n ε} {σ : Gal(ℂ/K P)} {t : ℂ} {b : 𝔸f (E P s)}
-    {L : 𝒮 V →ₛₗ[(σ : ℂ →+* ℂ)] 𝒮 V} (hL : IsJetConjugation V σ t b L) {f : 𝒮 V}
-    (hf : f ∈ V.finitePart) (x : n → 𝔸f (E P s)) :
+lemma map_apply_finVec {f : 𝒮 V} (hf : f ∈ V.finitePart) (x : n → 𝔸f (E P s)) :
     σ (f (finVec x)) = L f (finVec (b • x)) := by
   -- These values are the constant terms of the jets of `ϱ(x) f` and of `L (ϱ(x) f) = ϱ(b x) (L f)`.
   have h_jet : IsJetConjugate σ (placePerm s σ) (P.jetScale s) t (V.ϱ (finVec x) f)
@@ -256,10 +258,8 @@ There are a number `c ≠ 0` and a finite adele `u` with `u ū = 1` such that
 Schwartz–Bruhat above `R`. Here `ω(u)` is `V.ω` at the point with archimedean part `1` and finite
 part the scalar matrix `scalarFin n u`, `vacElem` is the vacuum, and `Ψ ⊗` is `V.schrodingerOp R Ψ`,
 the combination of finite translations attached to `Ψ`. -/
-theorem exists_map_schrodingerOp {P : Parameters} {s : ℕ} {n : Type} [Fintype n] [DecidableEq n]
-    {ε : n → ℤˣ} {V : Space (E P s) n ε} {σ : Gal(ℂ/K P)} {t : ℂ} {b : 𝔸f (E P s)}
-    {L : 𝒮 V →ₛₗ[(σ : ℂ →+* ℂ)] 𝒮 V} (hL : IsJetConjugation V σ t b L) [V.IsStd]
-    {R : Set (FinPlace (E P s))} (hR : R.IsConjDisjoint) :
+theorem exists_map_schrodingerOp [V.IsStd] {R : Set (FinPlace (E P s))}
+    (hR : R.IsConjDisjoint) :
     ∃ c ≠ (0 : ℂ), ∃ u : unitary (𝔸f (E P s)),
       L V.vacElem = c • V.ω (1, scalarFin n u) V.vacElem ∧
       ∀ Ψ : (n → 𝔸f (E P s)) → ℂ, IsSchwartzBruhat R Ψ →
@@ -268,9 +268,8 @@ theorem exists_map_schrodingerOp {P : Parameters} {s : ℕ} {n : Type} [Fintype 
   obtain ⟨c, u, h_vac, h_schrodinger⟩ := hL.scalesTranslations.exists_map_schrodingerOp hR
   refine ⟨c, fun hc ↦ ?_, u, h_vac, h_schrodinger⟩
   -- `L` is injective on the finite part, and the vacuum is a unit vector.
-  have h_zero : V.vacElem = 0 :=
+  exact V.vacElem_ne_zero <|
     hL.eq_zero_of_map_eq_zero vacElem_mem_finitePart (by rw [h_vac, hc, zero_smul])
-  simpa [h_zero] using V.dataInner_vacElem_vacElem
 
 end New.Parameters.IsJetConjugation
 
@@ -310,20 +309,18 @@ lemma New.Parameters.exists_intCast_eq_norm_archCoords_sq {P : Parameters} {s : 
   -- in the ideal of `α ᾱ`, which is the inverse different of `E / K` (`relDifferentGen` generates
   -- the different). So the trace is an integer of `K`, and it is real.
   let h : P.E s := star γ ⬝ᵥ W.J.mulVec γ
-  have h_fin : (toAdele h).2 = ∑ i : n, star (W.vecAtPoint γ i).2 * (W.vecAtPoint γ i).2 := by
-    rw [← W.stdForm_vecAtPoint]
-    simp [dotProduct, stdForm, Matrix.mulVec_diagonal, Prod.snd_sum]
   have h_int : IsIntegral ℤ (h * (P.relDifferentGen s).val) := by
-    rw [← algebraMap_mem_Ô, map_mul, ← toAdele_apply_snd h, h_fin, Finset.sum_mul]
+    rw [← algebraMap_mem_Ô, map_mul, ← toAdele_apply_snd h, W.form_apply_snd γ γ, dotProduct,
+      Finset.sum_mul]
     refine sum_mem fun i _ ↦ ?_
-    rw [mul_comm (star _)]
+    rw [Pi.star_apply, mul_comm (star _)]
     exact mul_star_mul_relDifferentGen_mem (hγ i) (hγ i)
   obtain ⟨c, hc⟩ : ∃ c : NumberField.RingOfIntegers P.K,
       (c : P.K) = Algebra.trace P.K (P.E s) h := exists_coe_eq_trace_of_isIntegral h_int
   have h_trace : ((c : P.K) : ℂ) = (‖W.archCoords γ‖ ^ 2 : ℝ) := by
     have h_place (w : P.Φ s) : Φ w h = ∑ i : n, (‖(W.vecAtPoint γ i).1 w‖ ^ 2 : ℝ) := by
-      rw [← toAdele_apply_fst, ← W.stdForm_vecAtPoint]
-      simp [dotProduct, stdForm, Matrix.mulVec_diagonal, Prod.fst_sum, Complex.conj_mul']
+      rw [show Φ w h = _ from W.form_coordsAt w γ γ]
+      simp [dotProduct, signMatrix, Space.coordsAt, Complex.conj_mul']
     rw [hc, coe_trace_eq_sum, EuclideanSpace.norm_sq_eq, sum_prod_type]
     simp [h_place, archCoords]
   obtain ⟨m, hm⟩ := exists_eq_intCast_of_mem_quadInt_of_conj_eq ⟨c, h_trace⟩ (Complex.conj_ofReal _)
@@ -371,6 +368,39 @@ lemma New.sqrt_mul_sq_add_le_of_le {d M δ : ℕ} (hδ : δ ≤ 2 * M) :
   ring_nf
   positivity
 
+/-- The rational vectors whose image in `W` has integral finite coordinates. -/
+private abbrev New.Parameters.integralSupport {P : Parameters} {s : ℕ} {n : Type} [Fintype n]
+    [DecidableEq n] (W : Space (E P s) n 1) : Set (n → P.E s) :=
+  {γ | ∀ i : n, finCoord (W.vecAtPoint γ) i ∈ Ô (P.E s)}
+
+/-- The Heisenberg translate by `y` of the Weil-moved vacuum `V.ω g V.vacElem`. -/
+private noncomputable abbrev New.Parameters.movedVacTranslate {P : Parameters} {s : ℕ} {n : Type}
+    [Fintype n] [DecidableEq n] (V : Space (E P s) n 1) (g : G (P.E s) (1 : n → ℤˣ))
+    (y : n → 𝔸 (P.E s)) : 𝒮 V :=
+  V.ϱ y (V.ω g V.vacElem)
+
+/-- For `f = movedVacTranslate V g y` and any `D : ℝ`, the matrix coefficient
+`‖V.dataInner f (V.ϱ (V.vecAtPoint γ) f)‖` vanishes outside `integralSupport (V.move g)` and is
+bounded on it by `exp (√P.d * D ^ 2) * exp ‖(V.move g).archCoords γ‖ ^ (-D)`. -/
+private lemma New.Parameters.norm_dataInner_rho_omega_vacElem_le {P : Parameters} {s : ℕ} {n : Type}
+    [Fintype n] [DecidableEq n] (V : Space (E P s) n 1) (g : G (P.E s) (1 : n → ℤˣ))
+    (y : n → 𝔸 (P.E s)) (D : ℝ) (γ : n → P.E s) :
+    ‖V.dataInner (movedVacTranslate V g y) (V.ϱ (V.vecAtPoint γ) (movedVacTranslate V g y))‖ ≤
+      extend val
+        (fun γ : integralSupport (V.move g) ↦
+          exp (√P.d * D ^ 2) * exp ‖(V.move g).archCoords γ‖ ^ (-D)) 0 γ := by
+  have h_move :
+      ‖V.dataInner (movedVacTranslate V g y) (V.ϱ (V.vecAtPoint γ) (movedVacTranslate V g y))‖ =
+        ‖vacuumFn ((V.move g).vecAtPoint γ)‖ := by
+    -- The right side is a coefficient of `ω g vacElem`; translation by `y` only gives a phase.
+    rw [vecAtPoint_move, ← V.dataInner_omega_vacElem_rho]
+    simp [movedVacTranslate, rho_swap _ _ y, Heisenberg.norm_eq_one]
+  by_cases hγ : γ ∈ integralSupport (V.move g)
+  · grw [h_move, extend_val_apply hγ, norm_vacuumFn_vecAtPoint_le,
+      exp_neg_pi_div_mul_sq_le (sqrt_pos.2 (Nat.cast_pos.2 (pos P.d))) _ D]
+  · rw [h_move, extend_val_apply' hγ, Pi.zero_apply, norm_le_zero_iff, vacuumFn]
+    exact mul_eq_zero_of_right _ (ite_eq_right hγ)
+
 /-- In a definite space, given by a hermitian matrix and a point, the values of the vacuum moved
 by the Weil operator `ω g` are bounded by `exp ((2 d + 6) (q₁ n + 1)²)`, uniformly in `g` and
 in the argument. Here `n` is the rank, `g` is a point of the adelic unitary group for the signs
@@ -383,7 +413,7 @@ lemma New.Parameters.norm_omega_vac_le {P : Parameters} {s : ℕ} {n : Type} [Fi
   -- are Gaussians supported on a lattice of rational vectors whose squared lengths are integers,
   -- so a packing bound estimates the series.
   let W : Space (E P s) n 1 := V.move g
-  let supp : Set (n → P.E s) := {γ | ∀ i : n, finCoord (W.vecAtPoint γ) i ∈ Ô (P.E s)}
+  let supp : Set (n → P.E s) := integralSupport W
   let dim : ℕ := Module.finrank ℝ (EuclideanSpace ℂ (P.Φ s × n))
   let D : ℝ := dim + 1
   have h_sep : Pairwise fun γ δ : supp ↦ 1 ≤ ‖W.archCoords γ - W.archCoords δ‖ :=
@@ -396,18 +426,10 @@ lemma New.Parameters.norm_omega_vac_le {P : Parameters} {s : ℕ} {n : Type} [Fi
       (by simpa [D, dim] using add_one_le_exp _)
   -- The value at `y` is `θ f`. The matrix coefficients of `f` have the moduli of values of the
   -- vacuum.
-  let f : 𝒮 V := V.ϱ y (V.ω g V.vacElem)
+  let f : 𝒮 V := movedVacTranslate V g y
   have h_coeff (γ : n → P.E s) : ‖V.dataInner f (V.ϱ (V.vecAtPoint γ) f)‖ ≤
-      extend val (fun γ : supp ↦ exp (√P.d * D ^ 2) * exp ‖W.archCoords γ‖ ^ (-D)) 0 γ := by
-    have h_move : ‖V.dataInner f (V.ϱ (V.vecAtPoint γ) f)‖ = ‖vacuumFn (W.vecAtPoint γ)‖ := by
-      -- The right side is a coefficient of `ω g vacElem`; translation by `y` only gives a phase.
-      rw [vecAtPoint_move, ← V.dataInner_omega_vacElem_rho]
-      simp [f, rho_swap _ _ y, Heisenberg.norm_eq_one]
-    by_cases hγ : γ ∈ supp
-    · grw [h_move, extend_val_apply hγ, norm_vacuumFn_vecAtPoint_le,
-        exp_neg_pi_div_mul_sq_le (sqrt_pos.2 (Nat.cast_pos.2 (pos P.d))) _ D]
-    · rw [h_move, extend_val_apply' hγ, Pi.zero_apply, norm_le_zero_iff, vacuumFn]
-      exact mul_eq_zero_of_right _ (ite_eq_right hγ)
+      extend val (fun γ : supp ↦ exp (√P.d * D ^ 2) * exp ‖W.archCoords γ‖ ^ (-D)) 0 γ :=
+    norm_dataInner_rho_omega_vacElem_le V g y D γ
   have h_series : HasSum (fun γ : n → P.E s ↦ V.dataInner f (V.ϱ (V.vecAtPoint γ) f))
       (V.θ f * starRingEnd ℂ (V.θ f)) := hasSum_dataInner ..
   have h_theta : ‖V.θ f‖ ^ 2 ≤ exp (√P.d * D ^ 2) * (exp 2 ^ dim * exp dim) :=
@@ -445,10 +467,8 @@ theorem norm_map_intVacuum_le {P : Parameters} {s : ℕ} {n : Type} [Fintype n] 
       exp (P.constantBound * (P.q₁ s * card n + 1) ^ 2) := by
   -- `L (intVacuum V)` is `a` times a unit vacuum. So `‖a‖²` is its squared norm, which its values
   -- at finite points bound, and the values of unit vacua are bounded by `norm_omega_vac_le`.
-  obtain ⟨c, u, h_vac⟩ : ∃ (c : ℂ) (u : unitary (𝔸f (E P s))),
-      L V.vacElem = c • V.ω (1, scalarFin n u) V.vacElem := by
-    obtain ⟨c, -, u, h_vac, -⟩ := hL.exists_map_schrodingerOp (R := ∅) disjoint_bot_left
-    exact ⟨c, u, h_vac⟩
+  obtain ⟨c, u, h_vac : L V.vacElem = c • V.ω (1, scalarFin n u) V.vacElem, -⟩ :=
+    hL.scalesTranslations.exists_map_schrodingerOp (R := ∅) disjoint_bot_left
   obtain rfl : ε = 1 := hV.signs_eq_one
   let a : ℂ := σ (P.vacuumScale s ^ card n) * c
   -- `C` is a summand of `P.constantBound`.
@@ -489,7 +509,7 @@ end ConjugatesOfJets
 ## Archimedean bounds for jets
 
 `New.Space.jetSeries V c f` is the Taylor series of the theta function of `f` at scale `c`.
-`New.jet ℂ Q` applies the differential operator `Q(∂)` at `0`.
+`jetPairing Q` applies the differential operator `Q(∂)` at `0`.
 -/
 
 namespace New
@@ -550,24 +570,19 @@ lemma norm_integral_normalizedVolume_le {ι : Type} [Fintype ι] {a C : ℝ}
   exact .of_integral_ne_zero ((integral_exp_neg_inv_mul_normalizedVolume ha).trans_ne
     (by positivity))
 
-/-- The vacuum `realVac y` has modulus `exp (-|y|² / 2)`. -/
-lemma norm_realVac {ι : Type} [Fintype ι] (y : ι → ℂ) :
-    ‖realVac y‖ = exp (-(∑ i : ι, ‖y i‖ ^ 2) / 2) := by
-  rw [realVac, star_dotProduct_self_eq_sum, Complex.norm_exp]
-  norm_cast
+namespace Parameters
 
 /-- A factor `c` in the scale of the Taylor series can be moved into the differential operator: the
-jet along `Q` at scale `c * a` is the jet along `Q (c z)` at scale `a`. Here the jet `jet ℂ Q G` of
-a power series `G` along a polynomial `Q` is `Q(∂) G` at `0`, and `V.jetSeries a F` is the Taylor
-series at scale `a` of the theta function of `F`, a vector of the space `𝒮 V` on which the Weil
-representation acts. -/
-lemma Parameters.jet_jetSeries_mul (V : Space (P.E s) (n' × n) (homSigns 1 1)) (c a : ℂ)
+jet along `Q` at scale `c * a` is the jet along `Q (c z)` at scale `a`. Here `jetPairing Q G` is the
+jet of the power series `G` along `Q`, namely `Q(∂) G` at `0`. The series `V.jetSeries a F` is the
+Taylor series at scale `a` of the theta function of `F`, a vector of the space `𝒮 V` on which the
+Weil representation acts. -/
+lemma jet_jetSeries_mul (V : Space (P.E s) (n' × n) (homSigns 1 1)) (c a : ℂ)
     (Q : MvPolynomial (P.Φ s × n' × n) ℂ) (F : 𝒮 V) :
-    jet ℂ Q (V.jetSeries (c * a) F) = jet ℂ (aeval (c • X) Q) (V.jetSeries a F) := by
+    jetPairing Q (V.jetSeries (c * a) F) = jetPairing (aeval (c • X) Q) (V.jetSeries a F) := by
   have h_scale : aeval (fun i ↦ (c * a) • X (R := ℂ) i) Q =
       aeval (fun i ↦ a • X i) (aeval (c • X (R := ℂ)) Q) := by
-    rw [Q.as_sum]
-    simp [monomial_eq, ← C_mul', mul_assoc]
+    simp [comp_aeval_apply, mul_smul]
   rw [jet_jetSeries_eq_theta, jet_jetSeries_eq_theta, h_scale]
 
 /-- Conjugates of jets as Gaussian integrals, on a space `V` whose signs `homSigns 1 1` are all
@@ -577,28 +592,62 @@ scale `t`, up to the permutation `placePerm s σ` that `σ` induces on the infin
 divided by `π` in each complex coordinate, of the values of `F'` at `realVec y` against the vacuum
 `realVac y = exp (-|y|² / 2)` and the polynomial `Q`, with conjugated coefficients and permuted
 places, evaluated at `t ȳ`. -/
-lemma Parameters.map_jet_eq_integral {V : Space (P.E s) (n' × n) (homSigns 1 1)} {σ : Gal(ℂ/P.K)}
+lemma map_jet_eq_integral {V : Space (P.E s) (n' × n) (homSigns 1 1)} {σ : Gal(ℂ/P.K)}
     {t : ℂ} {F F' : 𝒮 V} (h_conj : IsJetConjugate σ (placePerm s σ) (P.jetScale s) t F F')
     (Q : MvPolynomial (P.Φ s × n' × n) ℂ) :
-    σ (jet ℂ Q (V.jetSeries (P.jetScale s) F)) =
+    σ (jetPairing Q (V.jetSeries (P.jetScale s) F)) =
       ∫ y : P.Φ s × n' × n → ℂ,
         eval (t • star y) (rename (Prod.map (placePerm s σ) id) (Q.map (σ : ℂ →+* ℂ))) *
           realVac y * F' (realVec y) ∂normalizedVolume (P.Φ s × n' × n) := by
   set Q' := rename (Prod.map (placePerm s σ) id) (Q.map (σ : ℂ →+* ℂ))
   have h_rename : rename (Prod.map (placePerm s σ).symm id) Q' = Q.map (σ : ℂ →+* ℂ) := by
     simp [Q', Prod.map_comp_map]
-  have h_jet : σ (jet ℂ Q (V.jetSeries (P.jetScale s) F)) = jet ℂ Q' (V.jetSeries t F') :=
-    calc _ = jet ℂ (Q.map (σ : ℂ →+* ℂ))
+  have h_jet : σ (jetPairing Q (V.jetSeries (P.jetScale s) F)) = jetPairing Q' (V.jetSeries t F') :=
+    calc _ = jetPairing (Q.map (σ : ℂ →+* ℂ))
             ((V.jetSeries t F').rename (Prod.map (placePerm s σ).symm id)) := by
           rw [← h_conj]
-          exact map_jet (σ : ℂ →+* ℂ) _ _
-      _ = jet ℂ Q' (V.jetSeries t F') :=
+          exact map_jetPairing (σ : ℂ →+* ℂ) _ _
+      _ = jetPairing Q' (V.jetSeries t F') :=
           jet_rename ((placePerm s σ).symm.prodCongr 1).toEmbedding h_rename _
-  -- The jet is `θ` of an integrated operator, and the integrands agree monomial by monomial.
-  rw [h_jet, jet_jetSeries_eq_theta, theta_integrated]
-  congr! 2 with y
-  rw [polyVector_apply, Q'.as_sum]
-  simp [monomial_eq, ← C_mul', holomorphicCoord_eq, realSigns, pairSign]
+  exact h_jet.trans (jet_jetSeries_eq_integral (V := V) F' t Q')
+
+omit [DecidableEq n] [DecidableEq n'] in
+/-- For parameters `P`, level `s`, finite index types `n` and `n'`, an automorphism `σ` of `ℂ` over
+`P.K`, and complex numbers `c` and `t` with `‖σ c‖ ^ 2 / P.bigOmega s ≤ T` and
+`‖t‖ ^ 2 = (P.bigOmega s)⁻¹`, let `Q` be a polynomial in the variables `P.Φ s × n' × n` with
+`‖σ Q(z)‖ ≤ A * exp (w + L R)` whenever `∑ ‖σ z_i‖ ^ 2 ≤ T (2 L + 2) R`. Let `Q'` be obtained from
+`Q` by scaling the variables by `c`, conjugating the coefficients by `σ` and permuting the places by
+`placePerm s σ`. Then for every point `y`, the product of `Q'(t ȳ)` and the real vacuum `realVac y`
+has norm at most `A e^w exp (-|y|² / (2 L + 2))`. -/
+private lemma norm_eval_rename_map_aeval_mul_realVac_le (σ : Gal(ℂ/P.K)) {c t : ℂ}
+    {Q : MvPolynomial (P.Φ s × n' × n) ℂ} {L : ℕ} {w A T : ℝ}
+    (hT : ‖σ c‖ ^ 2 / P.bigOmega s ≤ T) (ht : ‖t‖ ^ 2 = (P.bigOmega s)⁻¹)
+    (hQ : HasConjugateGrowth σ Q T L w A) (y : P.Φ s × n' × n → ℂ) :
+    ‖eval (t • star y) (rename (Prod.map (placePerm s σ) id)
+        (MvPolynomial.map (σ : ℂ →+* ℂ) (aeval (c • X) Q))) * realVac y‖ ≤
+      A * exp w * exp (-(2 * L + 2 : ℝ)⁻¹ * ∑ i, ‖y i‖ ^ 2) := by
+  let Q' : MvPolynomial (P.Φ s × n' × n) ℂ :=
+    rename (Prod.map (placePerm s σ) id) (MvPolynomial.map (σ : ℂ →+* ℂ) (aeval (c • X) Q))
+  let e : P.Φ s × n' × n ≃ P.Φ s × n' × n := (placePerm s σ).prodCongr 1
+  let z : P.Φ s × n' × n → ℂ := c • σ.symm ∘ (t • star y) ∘ e
+  set N : ℝ := ∑ i, ‖y i‖ ^ 2
+  have h_eval : eval (t • star y) Q' = σ (eval z Q) := by
+    unfold Q'
+    rw [Q.as_sum]
+    simp [z, e, monomial_eq, ← C_mul']
+  have hz : ∑ i, ‖σ (z i)‖ ^ 2 ≤ T * (2 * L + 2) * (N / (2 * L + 2)) :=
+    calc ∑ i, ‖σ (z i)‖ ^ 2 = ‖σ c‖ ^ 2 / P.bigOmega s * ∑ i, ‖y (e i)‖ ^ 2 := by
+          simp [z, mul_sum, mul_pow, ht, div_eq_mul_inv, mul_assoc]
+      _ ≤ T * N := by grw [e.sum_comp fun i ↦ ‖y i‖ ^ 2, hT]
+      _ = T * (2 * L + 2) * (N / (2 * L + 2)) := by field
+  calc ‖eval (t • star y) Q' * realVac y‖
+    _ ≤ A * exp (w + L * (N / (2 * L + 2))) * exp (-N / 2) := by
+        rw [norm_mul]
+        grw [h_eval, hQ z _ hz, norm_realVac]
+    _ = A * exp w * exp (-(2 * L + 2 : ℝ)⁻¹ * N) := by
+        simp only [mul_assoc, ← exp_add]
+        congr 2
+        field
 
 /-- Cauchy's estimate for the jets of one finite translate `ϱ(x) ω(g) (intVacuum V)` of the integral
 vacuum `intVacuum V` of a standard space `V` (all signs `+1`, the point the identity matrix), at
@@ -606,11 +655,12 @@ scale `c * P.jetScale s`. If `‖σ c‖ ^ 2 / P.bigOmega s ≤ T` and
 `‖σ Q(z)‖ ≤ A * exp (w + L R)` whenever `∑ ‖σ z_i‖ ^ 2 ≤ T (2 L + 2) R`, then the conjugate by `σ`
 of the jet along `Q` has norm at most `exp (P.constantBound * (P.q₁ s * card (n' × n) + 1) ^ 2 +
 w) * (2 L + 2) ^ card (P.Φ s × n' × n)` times `A`. -/
-lemma Parameters.norm_jet_translate_le (V : Space (P.E s) (n' × n) (homSigns 1 1)) [V.IsStd]
+lemma norm_jet_translate_le (V : Space (P.E s) (n' × n) (homSigns 1 1)) [V.IsStd]
     (σ : Gal(ℂ/P.K)) {c : ℂ} {Q : MvPolynomial (P.Φ s × n' × n) ℂ} {L : ℕ} {w A T : ℝ}
     (hT : ‖σ c‖ ^ 2 / P.bigOmega s ≤ T) (hQ : HasConjugateGrowth σ Q T L w A)
     (x : n' × n → 𝔸f (P.E s)) (g : Gf (P.E s) (n' × n)) :
-    ‖σ (jet ℂ Q (V.jetSeries (c * P.jetScale s) (V.ϱ (finVec x) (V.ω (1, g) (intVacuum V)))))‖ ≤
+    ‖σ (jetPairing Q (V.jetSeries (c * P.jetScale s)
+      (V.ϱ (finVec x) (V.ω (1, g) (intVacuum V)))))‖ ≤
       exp (P.constantBound * (P.q₁ s * card (n' × n) + 1) ^ 2 + w) *
         (2 * L + 2) ^ card (P.Φ s × n' × n) * A := by
   -- The conjugate jet is a Gaussian integral of a conjugate of `Q` against a bounded function.
@@ -626,27 +676,16 @@ lemma Parameters.norm_jet_translate_le (V : Space (P.E s) (n' × n) (homSigns 1 
   -- the polynomial and the vacuum `exp (-|y|² / 2)` multiply to `exp (-R)`.
   have h_integrand (y : P.Φ s × n' × n → ℂ) :
       ‖eval (t • star y) Q' * realVac y * Λ F (realVec y)‖ ≤
-        A * exp (M + w) * exp (-(2 * L + 2 : ℝ)⁻¹ * ∑ i, ‖y i‖ ^ 2) := by
-    let e : P.Φ s × n' × n ≃ P.Φ s × n' × n := (placePerm s σ).prodCongr 1
-    let z : P.Φ s × n' × n → ℂ := c • σ.symm ∘ (t • star y) ∘ e
-    set N : ℝ := ∑ i, ‖y i‖ ^ 2
-    have h_eval : eval (t • star y) Q' = σ (eval z Q) := by
-      unfold Q'
-      rw [Q.as_sum]
-      simp [z, e, monomial_eq, ← C_mul']
-    have hz : ∑ i, ‖σ (z i)‖ ^ 2 ≤ T * (2 * L + 2) * (N / (2 * L + 2)) :=
-      calc ∑ i, ‖σ (z i)‖ ^ 2 = ‖σ c‖ ^ 2 / P.bigOmega s * ∑ i, ‖y (e i)‖ ^ 2 := by
-            simp [z, mul_sum, mul_pow, hΛ.norm_scale_sq, div_eq_mul_inv, mul_assoc]
-        _ ≤ T * N := by grw [e.sum_comp fun i ↦ ‖y i‖ ^ 2, hT]
-        _ = T * (2 * L + 2) * (N / (2 * L + 2)) := by field
+        A * exp (M + w) * exp (-(2 * L + 2 : ℝ)⁻¹ * ∑ i, ‖y i‖ ^ 2) :=
     calc ‖eval (t • star y) Q' * realVac y * Λ F (realVec y)‖
-      _ ≤ A * exp (w + L * (N / (2 * L + 2))) * exp (-N / 2) * exp M := by
-          grw [norm_mul₃_le, hΛ.norm_map_intVacuum_le x g, h_eval, hQ z _ hz, norm_realVac]
-      _ = A * exp (M + w) * exp (-(2 * L + 2 : ℝ)⁻¹ * N) := by
-          simp only [mul_assoc, ← exp_add]
-          congr 2
-          field
-  calc ‖σ (jet ℂ Q (V.jetSeries (c * P.jetScale s) F))‖
+      _ ≤ A * exp w * exp (-(2 * L + 2 : ℝ)⁻¹ * ∑ i, ‖y i‖ ^ 2) * exp M := by
+          rw [norm_mul]
+          grw [hΛ.norm_map_intVacuum_le x g,
+            P.norm_eval_rename_map_aeval_mul_realVac_le σ hT hΛ.norm_scale_sq hQ y]
+      _ = A * exp (M + w) * exp (-(2 * L + 2 : ℝ)⁻¹ * ∑ i, ‖y i‖ ^ 2) := by
+          rw [exp_add]
+          ring
+  calc ‖σ (jetPairing Q (V.jetSeries (c * P.jetScale s) F))‖
     _ = ‖∫ y : P.Φ s × n' × n → ℂ, eval (t • star y) Q' * realVac y * Λ F (realVec y)
           ∂normalizedVolume (P.Φ s × n' × n)‖ := by
         rw [P.jet_jetSeries_mul, P.map_jet_eq_integral (hΛ.isJetConjugate F hF)]
@@ -658,7 +697,7 @@ lemma Parameters.norm_jet_translate_le (V : Space (P.E s) (n' × n) (homSigns 1 
 finite combination of Heisenberg translates of the integral vacuum by finite adelic vectors `x`,
 with `∑ ‖σ (r x)‖ ≤ B` for every field automorphism `σ` of `ℂ`. The operator
 `V.finHeisenbergOp x` is `V.ϱ (finVec x)` times the root of unity `stdLattice.semichar x`. -/
-def Parameters.IsVacuumCombination {n : Type*} [Fintype n] [DecidableEq n] {ε : n → ℤˣ}
+def IsVacuumCombination {n : Type*} [Fintype n] [DecidableEq n] {ε : n → ℤˣ}
     (V : Space (P.E s) n ε) (B : ℝ) (f : 𝒮 V) : Prop :=
   ∃ r : (n → 𝔸f (P.E s)) →₀ ℂ, (∀ σ : ℂ ≃+* ℂ, ∑ x ∈ r.support, ‖σ (r x)‖ ≤ B) ∧
     f = ∑ x ∈ r.support, r x • V.finHeisenbergOp x (intVacuum V)
@@ -667,7 +706,7 @@ def Parameters.IsVacuumCombination {n : Type*} [Fintype n] [DecidableEq n] {ε :
 vacuum combination of size `B`. Admissible means that `r` has support in `A`, that each `d * r x` is
 integral at the primes not dividing `q`, and, since the argument `True` turns this condition on,
 that `∑ ‖σ (r x)‖ ≤ B` for every automorphism `σ` of `ℂ`. Only the last condition is kept. -/
-lemma Parameters.isVacuumCombination_of_isAdmissibleCombination {n : Type*} [Fintype n]
+lemma isVacuumCombination_of_isAdmissibleCombination {n : Type*} [Fintype n]
     [DecidableEq n] {ε : n → ℤˣ} {V : Space (P.E s) n ε} {A : Set (n → 𝔸f (P.E s))} {q d : ℕ}
     {B : ℝ} {f : 𝒮 V}
     (hf : IsAdmissibleCombination (fun x : n → 𝔸f (P.E s) ↦ V.finHeisenbergOp x (intVacuum V)) A q d
@@ -678,7 +717,7 @@ lemma Parameters.isVacuumCombination_of_isAdmissibleCombination {n : Type*} [Fin
 
 /-- A single Heisenberg translate `V.finHeisenbergOp x (intVacuum V)` of the integral vacuum is a
 vacuum combination with coefficient bound `1`. -/
-lemma Parameters.isVacuumCombination_finHeisenbergOp {n : Type*} [Fintype n] [DecidableEq n]
+lemma isVacuumCombination_finHeisenbergOp {n : Type*} [Fintype n] [DecidableEq n]
     {ε : n → ℤˣ} (V : Space (P.E s) n ε) (x : n → 𝔸f (P.E s)) :
     P.IsVacuumCombination V 1 (V.finHeisenbergOp x (intVacuum V)) :=
   ⟨.single x 1, by simp, by simp⟩
@@ -687,7 +726,7 @@ lemma Parameters.isVacuumCombination_finHeisenbergOp {n : Type*} [Fintype n] [De
 whose coefficients have total size `B`, for a growth rate `L` and an extra exponent `w`. It equals
 `B * exp (P.constantBound * (P.q₁ s * card (n' × n) + 1) ^ 2) * exp w` times
 `(2 L + 2) ^ card (P.Φ s × n' × n)`. -/
-noncomputable def Parameters.jetSizeBound (s : ℕ) (n n' : Type*) [Fintype n] [Fintype n'] (B : ℝ)
+noncomputable def jetSizeBound (s : ℕ) (n n' : Type*) [Fintype n] [Fintype n'] (B : ℝ)
     (L : ℕ) (w : ℝ) : ℝ :=
   B * exp (P.constantBound * (P.q₁ s * card (n' × n) + 1) ^ 2 +
     card (P.Φ s × n' × n) * log (2 * L + 2) + w)
@@ -695,7 +734,7 @@ noncomputable def Parameters.jetSizeBound (s : ℕ) (n n' : Type*) [Fintype n] [
 omit [DecidableEq n] [DecidableEq n'] in
 /-- The factor `P.jetSizeBound s n n' B L w` in closed form: it is `B * (exp (P.constantBound *
 (P.q₁ s * card (n' × n) + 1) ^ 2 + w) * (2 * L + 2) ^ card (P.Φ s × n' × n))`. -/
-lemma Parameters.jetSizeBound_eq (B : ℝ) (L : ℕ) (w : ℝ) :
+lemma jetSizeBound_eq (B : ℝ) (L : ℕ) (w : ℝ) :
     P.jetSizeBound s n n' B L w =
       B * (exp (P.constantBound * (P.q₁ s * card (n' × n) + 1) ^ 2 + w) *
         (2 * L + 2) ^ card (P.Φ s × n' × n)) := by
@@ -707,12 +746,49 @@ lemma Parameters.jetSizeBound_eq (B : ℝ) (L : ℕ) (w : ℝ) :
 `u` with integral finite part, `a u = ∏ u_v ^ ea v * ∏ ψ w (u mod w)`, over the infinite places `v`
 and the finite places `w`, and the same for `b` with `eb` and `ψ'`. Then the conjugates over `P.K`
 of the value `a(det h) b(det g)⁻¹` of `pairChar a b` at finite points `g` and `h` have norm one. -/
-lemma Parameters.norm_map_pairChar {ea eb : P.Φ s → ℤ} {a b : AutChar (P.E s)}
+lemma norm_map_pairChar {ea eb : P.Φ s → ℤ} {a b : AutChar (P.E s)}
     {ψ ψ' : (w : FinPlace (P.E s)) → MulChar (ResField w) ℂ}
     [AutChar.HasWeight a ea ψ] [AutChar.HasWeight b eb ψ']
     (σ : Gal(ℂ/P.K)) (g : Gf (P.E s) n) (h : Gf (P.E s) n') :
     ‖σ (pairChar a b (((1, g), (1, h)) : G (P.E s) 1 × G (P.E s) 1))‖ = 1 := by
   simp [pairChar_apply, AutChar.HasWeight.norm_map_eq_one, funext_iff]
+
+/-- Single-translate case of `norm_jet_le_of_isVacuumCombination`: for an automorphism `σ' ∈
+Gal(ℂ/P.K)`, finite points `g`, `h`, and a single finite Heisenberg translate of the integral
+vacuum on `V = (stdSpace (P.E s) n).hom (stdSpace (P.E s) n')`, the `σ'`-conjugate of its jet
+along `Q` at scale `c * P.jetScale s` has norm at most
+`exp (P.constantBound * (P.q₁ s * card (n' × n) + 1) ^ 2 + w) * (2 * L + 2) ^ card (P.Φ s × n' × n)
+* A`. -/
+private lemma norm_jet_pairWeil_finHeisenbergOp_le
+    {ea eb : P.Φ s → ℤ} (a b : AutChar (P.E s))
+    {ψ ψ' : (w : FinPlace (P.E s)) → MulChar (ResField w) ℂ}
+    [AutChar.HasWeight a ea ψ] [AutChar.HasWeight b eb ψ']
+    (σ' : Gal(ℂ/P.K)) {c : ℂ} (g : Gf (P.E s) n) (h : Gf (P.E s) n')
+    {Q : MvPolynomial (P.Φ s × n' × n) ℂ} {L : ℕ} {w A T : ℝ}
+    (hT' : ‖σ' c‖ ^ 2 / P.bigOmega s ≤ T) (hQ' : HasConjugateGrowth σ' Q T L w A) :
+    let V : Space (P.E s) (n' × n) (homSigns 1 1) := (stdSpace (P.E s) n).hom (stdSpace (P.E s) n')
+    let W : 𝒮 V →L[ℂ] 𝒮 V :=
+      pairWeil (stdSpace (P.E s) n) (stdSpace (P.E s) n') a b ((1, g), 1, h)
+    let C : ℝ := exp (P.constantBound * (P.q₁ s * card (n' × n) + 1) ^ 2 + w) *
+      (2 * L + 2) ^ card (P.Φ s × n' × n)
+    ∀ x : n' × n → 𝔸f (P.E s),
+      ‖σ' (jetPairing Q (V.jetSeries (c * P.jetScale s)
+        (W (V.finHeisenbergOp x (intVacuum V)))))‖ ≤ C * A := by
+  intro V W C x
+  -- `W` is a scalar times `ω` at a finite point `k`, and `ω(k)` moves past the translation.
+  -- The conjugates of the scalars have norm one.
+  let p : G (P.E s) (1 : n → ℤˣ) × G (P.E s) (1 : n' → ℤˣ) := ((1, g), 1, h)
+  let k : Gf (P.E s) (n' × n) := (G.onHom p).2
+  obtain ⟨ζ, hζ, h_fin⟩ := V.exists_isOfFinOrder_finHeisenbergOp_eq_smul_rho (k.val.val *ᵥ x)
+  have h_move : W (V.finHeisenbergOp x (intVacuum V)) =
+      (pairChar a b p * ζ) • V.ϱ (finVec (k.val.val *ᵥ x)) (V.ω (1, k) (intVacuum V)) := by
+    rw [pairWeil_apply, G.onHom_fin, omega_finHeisenbergOp, h_fin, mul_smul]
+    rfl
+  have h_unit : ‖σ' (pairChar a b p * ζ)‖ = 1 := by
+    rw [map_mul, norm_mul, P.norm_map_pairChar σ' g h, one_mul]
+    exact (MonoidHom.isOfFinOrder (σ' : ℂ →* ℂ) hζ).norm_eq_one
+  rw [h_move, map_smul, map_smul, smul_eq_mul, map_mul, norm_mul, h_unit, one_mul]
+  exact P.norm_jet_translate_le V σ' hT' hQ' _ k
 
 /-- Size of jets. Let `f = ∑ r x • (translate by x of the integral vacuum)` be a finite combination,
 on the space of maps between the standard hermitian spaces of ranks `n` and `n'` over `P.E s`, with
@@ -723,7 +799,7 @@ automorphic characters `a` and `b`, and take the Taylor series of its theta func
 `‖σ c‖ ^ 2 / P.bigOmega s ≤ T`, and `‖σ Q(z)‖ ≤ A * exp (w + L R)` whenever
 `∑ ‖σ z_i‖ ^ 2 ≤ T (2 L + 2) R`, then the conjugate by `σ` of the jet has norm at most
 `P.jetSizeBound s n n' B L w * A`. -/
-lemma Parameters.norm_jet_le_of_isVacuumCombination
+lemma norm_jet_le_of_isVacuumCombination
     {ea eb : P.Φ s → ℤ} {a b : AutChar (P.E s)}
     {ψ ψ' : (w : FinPlace (P.E s)) → MulChar (ResField w) ℂ}
     [AutChar.HasWeight a ea ψ] [hb : AutChar.HasWeight b eb ψ']
@@ -732,43 +808,31 @@ lemma Parameters.norm_jet_le_of_isVacuumCombination
     {σ : ℂ ≃+* ℂ} {c : ℂ} (g : Gf (P.E s) n) (h : Gf (P.E s) n')
     {Q : MvPolynomial (P.Φ s × n' × n) ℂ} {L : ℕ} {w A T : ℝ}
     (hA : 0 ≤ A) (hT : ‖σ c‖ ^ 2 / P.bigOmega s ≤ T) (hQ : HasConjugateGrowth σ Q T L w A) :
-    ‖σ (jet ℂ Q (jetSeries ((stdSpace (P.E s) n).hom (stdSpace (P.E s) n')) (c * P.jetScale s)
+    ‖σ (jetPairing Q (jetSeries ((stdSpace (P.E s) n).hom (stdSpace (P.E s) n')) (c * P.jetScale s)
         (pairWeil (stdSpace (P.E s) n) (stdSpace (P.E s) n') a b ((1, g), 1, h) f)))‖ ≤
       P.jetSizeBound s n n' B L w * A := by
   -- Expand `f` as a sum of translates of the integral vacuum and bound each one, replacing `σ` by
   -- an automorphism `σ'` over `P.K` that gives the same norms.
   obtain ⟨σ', hσ'⟩ := P.exists_algEquiv_norm_eq σ
   obtain ⟨r, h_size, rfl⟩ := hf
-  set V : Space (P.E s) (n' × n) (homSigns 1 1) := (stdSpace (P.E s) n).hom (stdSpace (P.E s) n')
-  set p : G (P.E s) (1 : n → ℤˣ) × G (P.E s) (1 : n' → ℤˣ) := ((1, g), 1, h) with hp
-  set W : 𝒮 V →L[ℂ] 𝒮 V := pairWeil (stdSpace (P.E s) n) (stdSpace (P.E s) n') a b p with hW
-  let C : ℝ := exp (P.constantBound * (P.q₁ s * card (n' × n) + 1) ^ 2 + w) *
-    (2 * L + 2) ^ card (P.Φ s × n' × n)
   have hT' : ‖σ' c‖ ^ 2 / P.bigOmega s ≤ T := by rwa [← hσ' c]
   have hQ' : HasConjugateGrowth σ' Q T L w A := by simpa only [HasConjugateGrowth, hσ'] using hQ
+  have h_single := P.norm_jet_pairWeil_finHeisenbergOp_le a b σ' g h hT' hQ'
+  extract_lets V W C at h_single
   let J (x : n' × n → 𝔸f (P.E s)) : ℂ :=
-    jet ℂ Q (V.jetSeries (c * P.jetScale s) (W (V.finHeisenbergOp x (intVacuum V))))
+    jetPairing Q (V.jetSeries (c * P.jetScale s) (W (V.finHeisenbergOp x (intVacuum V))))
   have h_term (x : n' × n → 𝔸f (P.E s)) : ‖σ (J x)‖ ≤ C * A := by
-    -- `W` is a scalar times `ω` at a finite point `k`, and `ω(k)` moves past the translation.
-    -- The conjugates of the scalars have norm one.
-    let k : Gf (P.E s) (n' × n) := (G.onHom p).2
-    obtain ⟨ζ, hζ, h_fin⟩ := V.exists_isOfFinOrder_finHeisenbergOp_eq_smul_rho (k.val.val *ᵥ x)
-    have h_move : W (V.finHeisenbergOp x (intVacuum V)) =
-        (pairChar a b p * ζ) • V.ϱ (finVec (k.val.val *ᵥ x)) (V.ω (1, k) (intVacuum V)) := by
-      rw [hW, pairWeil_apply, hp, G.onHom_fin, omega_finHeisenbergOp, h_fin, mul_smul]
-      rfl
-    have h_unit : ‖σ' (pairChar a b p * ζ)‖ = 1 := by
-      rw [map_mul, norm_mul, P.norm_map_pairChar σ' g h, one_mul]
-      exact (MonoidHom.isOfFinOrder (σ' : ℂ →* ℂ) hζ).norm_eq_one
-    dsimp only [J]
-    rw [hσ', h_move, map_smul, map_smul, smul_eq_mul, map_mul, norm_mul, h_unit, one_mul]
-    exact P.norm_jet_translate_le V σ' hT' hQ' _ k
+    rw [hσ']
+    exact h_single x
   calc _ = ‖∑ x ∈ r.support, σ (r x) * σ (J x)‖ := by
         simp only [J, map_sum, map_smul, smul_eq_mul, map_mul]
+        rfl
     _ ≤ ∑ x ∈ r.support, ‖σ (r x)‖ * (C * A) :=
         norm_sum_le_of_le _ fun x _ ↦ by grw [norm_mul, h_term]
     _ ≤ B * (C * A) := by grw [← sum_mul, h_size σ]
     _ = P.jetSizeBound s n n' B L w * A := by rw [jetSizeBound_eq, mul_assoc B]
+
+end Parameters
 
 /-- Let `L > 0`, `u` and `R` be real numbers, and let `(τ, i)` run over `Φ × I` for a finite type
 `Φ` and a finite set `I` of natural numbers. If the nonnegative numbers `ρ τ i` have sum at most
@@ -811,6 +875,7 @@ noncomputable def schurGrowthExponent (n n' : Type) [Fintype n] [Fintype n'] {Φ
       log (diagramWeight (rankAt fun _ : Φ ↦ n') κ (τ, i)).factorial +
       diagramWeight (rankAt fun _ : Φ ↦ n') κ (τ, i) * u)) / 2
 
+omit [DecidableEq n] [DecidableEq n'] in
 /-- Growth of the matrix coefficients `z ↦ y ⬝ᵥ schur κ z *ᵥ ξ` of the Schur matrix of a lift weight
 `κ`. If the conjugate by `σ` of the covector `y` has dual norm at most one for the Gram norm
 `√(weylNormSq ·)`, the conjugated values are at most that norm of the conjugate of `ξ` times
@@ -825,6 +890,7 @@ lemma Parameters.hasConjugateGrowth_schurCoeffPoly {κ : P.Φ s → ℕ → ℕ}
     (ξ : WeylIndex n κ → ℂ) (L : ℕ+) (u : ℝ) :
     HasConjugateGrowth σ (schurCoeffPoly y ξ) (exp u) L (schurGrowthExponent n n' κ L u)
       √(weylNormSq (σ ∘ ξ)) := by
+  classical
   intro z R hz
   have h_fits : FitsRanks (fun _ : P.Φ s ↦ n) (fun _ : P.Φ s ↦ n') κ := hκ.1
   set l : P.Φ s × ℕ →₀ ℕ := diagramWeight (rankAt fun _ : P.Φ s ↦ n') κ
