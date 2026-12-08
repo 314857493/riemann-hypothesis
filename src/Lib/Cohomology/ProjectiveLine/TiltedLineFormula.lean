@@ -46,7 +46,7 @@ Notions from other files:
   `New.Variety.IsLerayHirschBasis` says that it is bijective.
 * `New.Variety.H`: The group Ext^n(N,F) in the category of functors from C to abelian groups.
 * `New.Variety.projLine`: The projective line as a functor on rings: B goes to the set of points
-  (1 + uv : v) with u, v in B, that is, pairs (u, v) modulo `New.Variety.projLineSetoid`.
+  (1 + uv : v) with u, v in B, that is, pairs (u, v) modulo `TauCeti.projLineSetoid`.
 * `New.Variety.freeAb`: The functor sending a set-valued functor Y to ℤ[Y], whose value at A is the
   free abelian group on Y(A).
 
@@ -375,7 +375,8 @@ lemma isAffinelyCovered_projLinePow {J : Type} :
   · -- send the variables to the entries of pairs `(u, v)` chosen to represent the points `x i`
     let ψ : MvPolynomial (J ⊕ J) A →ₐ[A] c.obj :=
       MvPolynomial.aeval (Sum.elim (fun i ↦ (x i).down.out.1) fun i ↦ (x i).down.out.2)
-    have hψ (i : J) : ⟦(ψ (.X (.inl i)), ψ (.X (.inr i)))⟧ = (x i).down := by simp [ψ]
+    have hψ (i : J) : ⟦(ψ (.X (.inl i)), ψ (.X (.inr i)))⟧ = (x i).down := by
+      simpa [ψ] using! (x i).down.out_eq
     exact ⟨⟨ofHom ψ⟩, funext fun i ↦ ULift.down_injective (hψ i)⟩
 
 /-- If `A` is an absolutely integrally closed local ring in which the prime `ℓ` is invertible

@@ -237,6 +237,7 @@ noncomputable def genIndex : MulChar R ℝ :=
 lemma genIndex_eq_inv_distribHaarChar (a : Rˣ) :
     genIndex (a : R) = (distribHaarChar R a : ℝ)⁻¹ := by simp [genIndex]
 
+/-- The generalised index `genIndex (a : R)` of a unit `a : Rˣ` is positive. -/
 lemma genIndex_pos (a : Rˣ) : 0 < genIndex (a : R) := by simp [genIndex, distribHaarChar_pos]
 
 /-- Let `L` be a compact open additive subgroup of `R` and `u` a unit. The generalised index
@@ -354,6 +355,7 @@ variable {A : Type*} [CommRing A] {R : Subring A} {n : Type*} [Fintype n] [Decid
 
 /-! ### Integral matrices -/
 
+/-- The determinant of an integral matrix over `R` lies in `R`. -/
 lemma IsIntMatrix.det_mem {M : Matrix n n A} (hM : IsIntMatrix R M) : M.det ∈ R := by
   let N : Matrix n n R := fun i j ↦ ⟨M i j, hM i j⟩
   have h_det : N.det = M.det := R.subtype.map_det N

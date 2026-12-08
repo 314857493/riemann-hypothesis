@@ -163,7 +163,7 @@ def offAction :
       fun a y hy ↦ by
         obtain ⟨h_off, h_local⟩ := (mem_levelSpace_cutLevel_iff hw ρ hK hJ).1 hy
         change ρ.asAlgebraHom (mapDomain (offPlace hw) a) y ∈ levelSpace ρ (cutLevel K w J)
-        rw [asAlgebraHom_mapDomain, mem_levelSpace_cutLevel_iff hw ρ hK hJ]
+        rw [Representation.asAlgebraHom_mapDomain, mem_levelSpace_cutLevel_iff hw ρ hK hJ]
         exact ⟨a.property y h_off, map_mem_levelSpace_of_commute h_local
           fun x ↦ commute_localRep_offRep hw ρ x a⟩
 
@@ -176,7 +176,7 @@ def localAction :
       _ fun u y hy ↦ by
         obtain ⟨h_off, h_local⟩ := (mem_levelSpace_cutLevel_iff hw ρ hK hJ).1 hy
         change ρ.asAlgebraHom (mapDomain (ofSplitPlace hw) u) y ∈ levelSpace ρ (cutLevel K w J)
-        rw [asAlgebraHom_mapDomain, mem_levelSpace_cutLevel_iff hw ρ hK hJ]
+        rw [Representation.asAlgebraHom_mapDomain, mem_levelSpace_cutLevel_iff hw ρ hK hJ]
         exact ⟨map_mem_levelSpace_of_commute h_off fun k ↦ commute_offRep_localRep hw ρ k u,
           u.property y h_local⟩
 
@@ -186,14 +186,14 @@ lemma coe_offAction_apply
     (a : levelAlgebra (offRep hw ρ) K) (y : levelSpace ρ (cutLevel K w J)) :
     (offAction hw ρ hK hJ a y : M) = (offRep hw ρ).asAlgebraHom a y := by
   rw [offAction, AlgHom.comp_apply, coe_levelAction_apply]
-  exact LinearMap.congr_fun (asAlgebraHom_mapDomain ρ (offPlace hw) a) y
+  exact LinearMap.congr_fun (Representation.asAlgebraHom_mapDomain ρ (offPlace hw) a) y
 
 /-- On the vectors of the cut level, `localAction` of `u` is the action of `u` at `w`. -/
 lemma coe_localAction_apply
     (u : levelAlgebra (localRep hw ρ) J) (y : levelSpace ρ (cutLevel K w J)) :
     (localAction hw ρ hK hJ u y : M) = (localRep hw ρ).asAlgebraHom u y := by
   rw [localAction, AlgHom.comp_apply, coe_levelAction_apply]
-  exact LinearMap.congr_fun (asAlgebraHom_mapDomain ρ (ofSplitPlace hw) u) y
+  exact LinearMap.congr_fun (Representation.asAlgebraHom_mapDomain ρ (ofSplitPlace hw) u) y
 
 /-- On the vectors of the cut level, the operators from the parts off `w` commute with those from
 the component at `w`. -/
@@ -218,7 +218,9 @@ lemma coe_offAction_mul_localAction_apply
     _ = (localRep hw ρ).asAlgebraHom u ((offRep hw ρ).asAlgebraHom a y) := by
       rw [(commute_offAction_localAction hw ρ hK hJ a u).eq, mul_apply_eq_comp,
         coe_localAction_apply, coe_offAction_apply]
-    _ = _ := by rw [map_mul, mul_apply_eq_comp, asAlgebraHom_mapDomain, asAlgebraHom_mapDomain]
+    _ = _ := by
+      rw [map_mul, mul_apply_eq_comp, Representation.asAlgebraHom_mapDomain,
+        Representation.asAlgebraHom_mapDomain]
 
 end CutAction
 

@@ -1,6 +1,7 @@
 module
 
 public import Lib.General.NumberTheory.GaussValuation
+import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.PolynomialApproximation
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
@@ -40,13 +41,9 @@ open scoped NNReal ENNReal NNRat
 
 variable {ℓ : ℕ} [ThePrime ℓ]
 
-/-- As a real number, the prime `ℓ` is greater than `1`. -/
-private lemma one_lt_prime_cast (ℓ : ℕ) [ThePrime ℓ] : (1 : ℝ) < (ℓ : ℝ) :=
-  Nat.one_lt_cast.mpr (Fact.out : ℓ.Prime).one_lt
-
 /-- The additive valuation on `PadicAlgCl ℓ` induced by the norm with base `ℓ`. -/
 private abbrev normAddVal (ℓ : ℕ) [ThePrime ℓ] : AddValuation (PadicAlgCl ℓ) (WithTop ℝ) :=
-  AddValuation.ofNorm (R := PadicAlgCl ℓ) (ℓ : ℝ) (one_lt_prime_cast ℓ)
+  AddValuation.ofNorm (R := PadicAlgCl ℓ) (ℓ : ℝ) TauCeti.one_lt_natCast_p
 
 /-- `intQpBar ℓ` agrees with the valuation subring of `normAddVal ℓ`. -/
 private def intQpBarEquivValuationSubring (ℓ : ℕ) [ThePrime ℓ] :
@@ -55,7 +52,7 @@ private def intQpBarEquivValuationSubring (ℓ : ℕ) [ThePrime ℓ] :
     (t := (normAddVal ℓ).toValuation.valuationSubring.toSubring) (Subring.ext fun z ↦ by
       change ‖z‖ ≤ 1 ↔ z ∈ (normAddVal ℓ).toValuation.valuationSubring
       rw [(normAddVal ℓ).mem_toValuation_valuationSubring_iff, ← WithTop.coe_zero,
-        AddValuation.coe_le_ofNorm_iff (one_lt_prime_cast ℓ), neg_zero, Real.rpow_zero])
+        AddValuation.coe_le_ofNorm_iff TauCeti.one_lt_natCast_p, neg_zero, Real.rpow_zero])
 
 /-- The order-preserving additive map `ℝ≥0∞ →+ WithTop ℝ` sending `⊤` to `⊤` and finite values to
 their real coercions. -/
@@ -84,10 +81,10 @@ private lemma normAddVal_eq_ennrealToWithTop_ellVal {z : PadicAlgCl ℓ} (hz : �
     normAddVal ℓ z = ennrealToWithTop (ellVal z) := by
   by_cases h0 : ‖z‖ = 0
   · simp [normAddVal, ellVal, h0, ennrealToWithTop,
-      (AddValuation.ofNorm_eq_top_iff (one_lt_prime_cast ℓ)).2 h0]
+      (AddValuation.ofNorm_eq_top_iff TauCeti.one_lt_natCast_p).2 h0]
   · have hnn : 0 ≤ -Real.logb ℓ ‖z‖ :=
-      neg_nonneg.2 (Real.logb_nonpos (one_lt_prime_cast ℓ) (norm_nonneg z) hz)
-    rw [AddValuation.ofNorm_of_norm_ne_zero (one_lt_prime_cast ℓ) h0]
+      neg_nonneg.2 (Real.logb_nonpos TauCeti.one_lt_natCast_p (norm_nonneg z) hz)
+    rw [AddValuation.ofNorm_of_norm_ne_zero TauCeti.one_lt_natCast_p h0]
     simp [ellVal, ennrealToWithTop, h0, ENNReal.toReal_ofReal hnn]
 
 /-- Let a natural number s₀, a rational ρ > 0, β ≥ 0 and ε > 0 be given. There is an h₀

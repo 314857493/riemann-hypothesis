@@ -4,6 +4,7 @@ import Mathlib.Algebra.GroupWithZero.Submonoid.CancelMulZero
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Data.Rat.Cast.OfScientific
 import TauCeti.Algebra.Ring.GeomSum
+import TauCeti.NumberTheory.NumberField.Quadratic.MaximalRealSubfield
 public import New.Reduction.Data.AdmissibleData
 import Lib.General.NumberTheory.SUnitsAndClassNumber
 import New.Reduction.Data.Magnitudes
@@ -64,29 +65,15 @@ lemma IsTightFrame.sumElim {w : I → E} {w' : J → E} {m : I → ℕ} {m' : J 
 
 end Families
 
-/-- Let `d` be a prime with `d ≡ 7 mod 8`. An element of `K = ℚ(√-d)` fixed by complex conjugation
-is rational. -/
-lemma QuadField.exists_algebraMap_eq_of_star_eq {d : ℕ} [PrimeSevenModEight d] {a : QuadField d}
-    (ha : star a = a) : ∃ q : ℚ, algebraMap ℚ (QuadField d) q = a := by
-  let aReal : maximalRealSubfield (QuadField d) := ⟨a, mem_maximalRealSubfield_iff_star_eq.2 ha⟩
-  exact ⟨(CMExtension.equivMaximalRealSubfield ℚ (QuadField d)).symm aReal,
-    CMExtension.algebraMap_equivMaximalRealSubfield_symm_apply ℚ (QuadField d) aReal⟩
-
 /-- Let `d` be a prime with `d ≡ 7 mod 8`. If a complex number `z` lies in `quadInt d`, the ring of
 integers of `K = ℚ(√-d)` as a subring of `ℂ`, and is real, then `z` is a rational integer. -/
 lemma exists_eq_intCast_of_mem_quadInt_of_conj_eq {d : ℕ} [PrimeSevenModEight d] {z : ℂ}
     (hz : z ∈ quadInt d) (h_real : conj z = z) : ∃ n : ℤ, z = n := by
   obtain ⟨a, rfl⟩ : ∃ a : 𝓞 (QuadField d), ((a : QuadField d) : ℂ) = z := RingHom.mem_range.1 hz
-  have ha_real : star (a : QuadField d) = a :=
-    Subtype.ext ((QuadField.coe_star_eq_conj d a).trans h_real)
-  obtain ⟨q, hq⟩ : ∃ q : ℚ, algebraMap ℚ (QuadField d) q = a :=
-    QuadField.exists_algebraMap_eq_of_star_eq ha_real
-  have h_int : IsIntegral ℤ q := by
-    rw [← isIntegral_algebraMap_iff (B := QuadField d), hq]
-    exact a.isIntegral_coe
-  obtain ⟨n, rfl⟩ : ∃ n : ℤ, algebraMap ℤ ℚ n = q :=
-    IsIntegrallyClosed.algebraMap_eq_of_integral h_int
-  exact ⟨n, by simp [← hq]⟩
+  obtain ⟨n, hn⟩ :=
+    (RingOfIntegers.mem_range_algebraMap_iff_star_eq_of_isTotallyComplex
+      (algebraMap (QuadField d) ℂ) a).2 h_real
+  exact ⟨n, by simp [← hn]⟩
 
 namespace Parameters
 

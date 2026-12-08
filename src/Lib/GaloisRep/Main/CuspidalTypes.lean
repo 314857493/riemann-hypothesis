@@ -8,7 +8,7 @@ import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
-import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Cocharacter
 public import Lib.Shimura.HeckeTower.HeckeData
 public import Lib.GaloisRep.Main.LocalConditions
 public import Lib.GaloisRep.Pseudocharacter.SemisimpleRepresentations
@@ -599,7 +599,7 @@ end MultiplicityFreeSum
 
 section HodgeTateCocharacter
 
-open Finset Matrix LaurentPolynomial
+open LaurentPolynomial
 
 /-- Let `p` be a prime, `x i ∈ ℂ_p` and `κ i` integers. The absolute Galois group `G_p = Gp p` of
 `ℚ_p` (that is, Gal(Q̄_p/Q_p)) acts on `ℂ_p` by `g • ·`, and `χ = cyclotomicGp` is its p-adic
@@ -610,33 +610,16 @@ lemma New.Period.aeval_cocharacter_eq_zero {p : ℕ} [ThePrime p] {n : Type _} [
     (x : n → ℂ_[p]) (F : MvPolynomial n ℂ_[p])
     (h : ∀ᶠ g : Gp p in nhds 1, F.aeval (fun i : n ↦ (cyclotomicGp g ^ (-κ i)).val • g • x i) = 0) :
     F.aeval (fun i : n ↦ T (κ i) * C (x i)) = 0 := by
-  -- View `F` as the vector of its coefficients, indexed by its monomials `ν`. The vectors that
-  -- vanish at the twisted translates form a space `W` stable under the twisted Galois action, so
-  -- by `le_of_hodgeTate_stable` it suffices to treat vectors of pure weight.
-  simp only [F.aeval_def, F.eval₂_eq', ← F.support.sum_coe_sort, ← Algebra.smul_def] at h ⊢
-  obtain ⟨V, hV⟩ := NonarchimedeanGroup.is_nonarchimedean _ h
-  -- `u ν` is the weight of the monomial `ν`; `W` consists of the vectors that vanish at the
-  -- translates by all `g` in the open subgroup `V`, and `W'` of those that vanish at `T ^ κ * x`.
-  let u (ν : F.support) : ℤ := ∑ i, ν.val i * κ i
-  let W : Submodule ℂ_[p] (F.support → ℂ_[p]) := (of fun (ν : F.support) (g : V) ↦
-    ∏ i, ((cyclotomicGp g ^ (-κ i)).val • (g : Gp p) • x i) ^ ν.val i).vecMulLinear.ker
-  let W' : Submodule ℂ_[p] (F.support → ℂ_[p]) := (Fintype.linearCombination ℂ_[p]
-    fun ν : F.support ↦ ∏ i, (T (κ i) * C (x i)) ^ ν.val i).ker
-  refine le_of_hodgeTate_stable le_rfl u W W'
-    (fun a ha ↦ ?_) (fun v ν hv _ h_supp _ _ ↦ ?_) (funext fun g ↦ hV g.prop)
-  · -- Stability: for `k ∈ V`, apply `k` to the equation of `W` at `k⁻¹ * g`.
-    filter_upwards [V.mem_nhds_one] with k hk
-    refine LinearMap.mem_ker.mpr (funext fun g ↦ ?_)
-    simpa [u, mul_pow, smul_smul, smul_prod', dotProduct, _root_.zpow_mul', vecMul, smul_sum,
-      ← prod_zpow_eq_zpow_sum, mul_zpow, smul_pow, prod_smul, smul_comm k, prod_mul_distrib] using
-      congrArg (k • ·) (congrFun (LinearMap.mem_ker.mp ha) (⟨k, hk⟩⁻¹ * g))
-  · -- For `v` of pure weight `u ν`, the equation of `W'` is that of `W` at `1`, times `T (u ν)`.
-    have h_one : ∑ l, (v l : ℂ_[p]) * ∏ i, x i ^ (l : n →₀ ℕ) i = 0 := by
-      simpa [vecMul, dotProduct] using congrFun (LinearMap.mem_ker.mp hv) 1
-    calc ∑ l, (v l : ℂ_[p]) • ∏ i, (T (κ i) * C (x i)) ^ (l : n →₀ ℕ) i
-        = ∑ l, ((v l : ℂ_[p]) * ∏ i, x i ^ (l : n →₀ ℕ) i) • T (u ν) :=
-          sum_congr rfl fun l _ ↦ (h_supp l).elim
-            (fun hl ↦ by simp [← hl, u, T, C, -single_eq_C_mul_T]) (fun hl ↦ by simp [hl])
-      _ = 0 := by rw [← sum_smul, h_one, zero_smul]
+  -- Translate the cyclotomic twist into Tau Ceti's `PadicComplex.twist`.
+  have h_twist (k : ℤ) (g : Gp p) :
+      PadicComplex.twist k g.toRingEquiv = algebraMap ℤ_[p] ℂ_[p] (cyclotomicGp g ^ k).val := by
+    simp [PadicComplex.twist_def, IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] ℂ_[p],
+      cyclotomicGp, cyclotomicChar]
+  have h' : ∀ᶠ g : Gp p in nhds 1,
+      MvPolynomial.eval (fun i : n ↦ PadicComplex.twist (-κ i) g.toRingEquiv * g • x i) F = 0 :=
+    h.mono fun g hg ↦ by
+      simpa only [h_twist, ← Algebra.smul_def, MvPolynomial.aeval_eq_eval] using hg
+  simpa only [mul_comm (C _)] using
+    PadicComplex.aeval_C_mul_T_eq_zero_of_eventually_eval_twist_eq_zero h'
 
 end HodgeTateCocharacter

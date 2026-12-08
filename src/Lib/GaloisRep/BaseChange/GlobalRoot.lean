@@ -15,6 +15,7 @@ import Lib.ClassField.Global.NormTheorems
 import Lib.GaloisRep.Hilbert90.TameActions
 import Lib.GaloisRep.Hilbert90.UnitaryGroups
 import Lib.General.LinearAlgebra.MatrixPolynomials
+import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
 import Lib.General.NumberTheory.CMFields
 
 /-!
@@ -623,7 +624,7 @@ lemma New.IsRootQuotient.charpoly_dvd_pow {R n : Type} [CommRing R] [StarRing R]
     rw [map_sub, map_mul, aeval_X, ← U.conjTranspose_aeval hv, hN, sub_self]
   -- `charpoly γ` divides `(charpoly D(γ)).comp D`, and `charpoly 0 = X ^ Fintype.card n`
   have h_dvd : (γ : Matrix n n R).charpoly ∣ (aeval (γ : Matrix n n R) D).charpoly.comp D :=
-    charpoly_dvd_charpoly_aeval_comp D
+    (γ : Matrix n n R).charpoly_dvd_charpoly_aeval_comp D
   rwa [h_vanish, charpoly_zero, X_pow_comp] at h_dvd
 
 /-- Let the maps `θ i` detect equality of values at `γ`, and let `β` represent both the adjoint at

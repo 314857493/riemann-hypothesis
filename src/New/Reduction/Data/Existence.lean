@@ -6,6 +6,7 @@ import Mathlib.Algebra.Ring.IsFormallyReal
 import Mathlib.NumberTheory.NumberField.Discriminant.Different
 import Mathlib.NumberTheory.SumTwoSquares
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.PrincipalLevel
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Scales
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Sparsity
 public import New.Reduction.Data.AdmissibleData
 import Lib.Analytic.Primes
@@ -283,20 +284,6 @@ lemma log_floor_exp_mem_Icc {W : ℝ} (hW : 0 ≤ W) : log ⌊exp W⌋₊ ∈ Se
   -- `exp W ≤ ⌊exp W⌋ e`, since `exp W < ⌊exp W⌋ + 1 ≤ 2 ⌊exp W⌋` and `2 ≤ e`
   exact ⟨by nlinarith [Nat.lt_floor_add_one (exp W), add_one_le_exp 1], Nat.floor_le (exp_pos W).le⟩
 
-/-- The least multiple of `q` that exceeds `exp U` has logarithm in `[U, U + 1]` if `q ≤ exp U`. -/
-lemma exists_isLeast_dvd_and_exp_lt {q : ℕ} {U : ℝ} (hq : 0 < q) (h_le : q ≤ exp U) :
-    ∃ b : ℕ, IsLeast {b : ℕ | q ∣ b ∧ exp U < b} b ∧ log b ∈ Set.Icc U (U + 1) := by
-  have hq' : (0 : ℝ) < q := mod_cast hq
-  have h_lt_iff (c : ℕ) : exp U < (q * c : ℕ) ↔ ⌊exp U / q⌋₊ < c := by
-    rw [Nat.floor_lt (by positivity), div_lt_iff₀' hq', Nat.cast_mul]
-  have h_lt : exp U < (q * (⌊exp U / q⌋₊ + 1) : ℕ) := (h_lt_iff _).2 (Nat.lt_succ_self _)
-  refine ⟨_, ⟨⟨dvd_mul_right .., h_lt⟩, ?_⟩, (le_log_iff_exp_le (by positivity)).2 h_lt.le, ?_⟩
-  · rintro _ ⟨⟨c, rfl⟩, hc⟩
-    exact Nat.mul_le_mul_left q ((h_lt_iff c).1 hc)
-  · have h_floor : q * ⌊exp U / q⌋₊ ≤ exp U := (le_div_iff₀' hq').1 (Nat.floor_le (by positivity))
-    rw [log_le_iff_le_exp (by positivity), exp_add, Nat.cast_mul, Nat.cast_succ]
-    nlinarith [add_one_le_exp 1, exp_pos U]
-
 /-- `W ^ n exp W ≤ exp (W ^ 6)` if `n + 1 ≤ W`. -/
 lemma pow_mul_exp_le_exp_pow_six {n : ℕ} {W : ℝ} (hn : n + 1 ≤ W) :
     W ^ n * exp W ≤ exp (W ^ 6) := by
@@ -316,10 +303,10 @@ lemma exists_isLeast_dvd_log_log_mem_Icc {q n : ℕ} {W : ℝ} (hq : 0 < q)
       log (log b) ∈ Set.Icc (6 * log W) (6 * log W + 1) := by
   have hW : 1 ≤ W := by linarith [Nat.cast_nonneg (α := ℝ) n]
   have hW_pow : 1 ≤ W ^ 6 := one_le_pow₀ hW
-  have h_step_le : (q * ⌊exp W⌋₊ : ℕ) ≤ exp (W ^ 6) := by
-    grw [← pow_mul_exp_le_exp_pow_six hn, Nat.cast_mul, hq_le, Nat.floor_le (exp_pos W).le]
-  obtain ⟨b, hb, h_lower, h_upper⟩ := exists_isLeast_dvd_and_exp_lt
-    (mul_pos hq (Nat.floor_pos.2 (one_le_exp (by linarith)))) h_step_le
+  have h_step_le : (q : ℝ) * exp W ≤ exp (W ^ 6) :=
+    (mul_le_mul_of_nonneg_right hq_le (exp_pos W).le).trans (pow_mul_exp_le_exp_pow_six hn)
+  obtain ⟨b, _, _, hb, _, _, h_lower, h_upper⟩ :=
+    TauCeti.OneSidedBound.exists_rounded_scales (zero_le_one.trans hW) hq h_step_le
   have h_log_pow : log (W ^ 6) = 6 * log W := by simp
   refine ⟨b, hb, ⟨h_lower, h_upper⟩, h_log_pow.ge.trans (log_le_log (by linarith) h_lower), ?_⟩
   rw [← h_log_pow, log_le_iff_le_exp (by linarith), exp_add, exp_log (by linarith)]

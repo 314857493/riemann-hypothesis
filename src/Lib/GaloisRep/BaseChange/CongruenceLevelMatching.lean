@@ -8,6 +8,7 @@ import Lib.GaloisRep.Hilbert90.TameActions
 import Lib.GaloisRep.Hilbert90.UnitaryGroups
 import Lib.General.LinearAlgebra.Eigenvalues
 import Lib.General.LinearAlgebra.MatrixPolynomials
+import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
 
 /-!
 # Matching unit pairs at congruence levels and at unramified places of a step
@@ -86,7 +87,7 @@ lemma New.exists_det_one_add_smul_eq {O R k : Type} [CommRing O] [CommRing R] [A
   -- The characteristic polynomial of `-C` divides a power of `F`, so its coefficients are integral
   -- and come from `O`. Its reverse takes the value `det (1 + m • C)` at `m` and `1` at `0`.
   have h_dvd : (-C).charpoly ∣ (F ^ Fintype.card k).map (algebraMap O R) := by
-    simpa [hC] using charpoly_dvd_charpoly_aeval_comp (Y := -C) (F.map (algebraMap O R))
+    simpa [hC] using (-C).charpoly_dvd_charpoly_aeval_comp (F.map (algebraMap O R))
   have h_int : (-C).charpoly.reverse ∈ lifts (algebraMap O R) := by
     refine (reverse _).lifts_iff_coeff_lifts.mpr fun i ↦ h_closed.isIntegral_iff.mp ?_
     simpa [reverse] using isIntegral_coeff_of_dvd _ _ (hF.pow _) (charpoly_monic _) h_dvd _
@@ -115,7 +116,8 @@ lemma New.aeval_charpoly_dvd_of_smul_sub_one {O R n k : Type} [CommRing O] [Comm
     aeval B g.charpoly ∣ aeval (aeval (v • (B - 1)) (r.map ι)) ((aeval Y r).charpoly.map ι) := by
   -- `charpoly g` divides `(charpoly s(g)).comp s`; evaluate at `B` and read `s(g)` as `ι (r(Y))`.
   let s : R[X] := (r.map ι).comp (v • (X - 1))
-  have h_dvd : g.charpoly ∣ (aeval g s).charpoly.comp s := charpoly_dvd_charpoly_aeval_comp s
+  have h_dvd : g.charpoly ∣ (aeval g s).charpoly.comp s :=
+    g.charpoly_dvd_charpoly_aeval_comp s
   simpa [s, ← hY, ← map_aeval_matrix, charpoly_map, aeval_comp] using aeval_dvd B h_dvd
 
 /-- For a unitary `γ`, a hermitian `v` and `a` with `a * v * v = v`, the matrix `B = v • (γ - 1)`
