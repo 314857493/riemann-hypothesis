@@ -191,6 +191,35 @@ private lemma flatChart_hyperbolicGram_add_shift_mem_coordinateBox_iff
   exact forall_congr' fun j ↦ by
     simp [mul_add, add_mem_cancel_right (hu_e j)]
 
+/-- The `skewMeasure`-integral of the coordinate-box indicator along the flat chart of
+`hyperbolicGram σ T` at the quadric `β` and base point `p`. -/
+private noncomputable abbrev boxQuadricFibre (T : Matrix ν ν A) (u : Aˣ) (β : skewAdjoint A)
+    (p : A × (σ ⊕ ν ⊕ σ → A)) : ℝ≥0∞ :=
+  ∫⁻ a, (coordinateBox (Fin 2 ⊕ σ ⊕ ν ⊕ σ) {x : A | u.val * x ∈ P.integers}).indicator 1
+    (flatChart (hyperbolicGram σ T) β (p, a)) ∂P.skewMeasure
+
+omit [DecidableEq ν] in
+/-- Shifting the quadric `b` by a skew element `x` with `(c * star c)⁻¹ * x` integral leaves the
+`w₁`-integral of `boxQuadricFibre` unchanged, because the shift is absorbed by translating `w₁`
+by `quadricShift c r x`. -/
+private lemma lintegral_boxQuadricFibre_add_eq (T : Matrix ν ν A) (b x : skewAdjoint A) (u : Aˣ)
+    (t : Aˣ) (w' : ν ⊕ σ → A) {c : Aˣ} {r : σ → A} (hr : ∀ j : σ, r j ∈ P.integers)
+    (hrv : r ⬝ᵥ (fun j : σ ↦ w' (inr j)) = c.val)
+    (hc : ∀ a : A, (∀ j : σ, a * w' (inr j) ∈ P.integers) ↔ c.val * a ∈ P.integers)
+    (hx : ((c * star c)⁻¹ : Aˣ).val * x.val ∈ P.integers) :
+    ∫⁻ w₁ : σ → A, boxQuadricFibre T u b (↑t, w₁ ⊕ᵥ w') =
+      ∫⁻ w₁ : σ → A, boxQuadricFibre T u (b + x) (↑t, w₁ ⊕ᵥ w') := by
+  classical
+  let e : σ → A := quadricShift c r x
+  calc ∫⁻ w₁ : σ → A, boxQuadricFibre T u b (↑t, w₁ ⊕ᵥ w')
+      = ∫⁻ w₁ : σ → A, boxQuadricFibre T u (b + x) (↑t, (w₁ + e) ⊕ᵥ w') := by
+        refine lintegral_congr fun w₁ ↦ lintegral_congr fun a ↦ ?_
+        rw [indicator_apply, indicator_apply]
+        exact if_congr (flatChart_hyperbolicGram_add_shift_mem_coordinateBox_iff
+          b x u ↑t w₁ w' a hr hrv hc hx) rfl rfl
+    _ = _ := lintegral_add_right_eq_self
+        (fun w₁ : σ → A ↦ boxQuadricFibre T u (b + x) (↑t, w₁ ⊕ᵥ w')) e
+
 omit [DecidableEq ν] in
 /-- For a fixed unit `t` and a fixed vector `w'` whose paired block has a unit entry `w' (inr i₀)`,
 the `w₁`-integral of the coordinate-box fibre mass on a single quadric `b` is at most the
@@ -208,14 +237,12 @@ private lemma lintegral_quadricFibre_coordinateBox_le
   classical
   have hH : (hyperbolicGram σ T)ᴴ = hyperbolicGram σ T := by
     rw [conjTranspose_hyperbolicGram, hT]
-  set H : Matrix (σ ⊕ ν ⊕ σ) (σ ⊕ ν ⊕ σ) A := hyperbolicGram σ T
   let S : Set (Fin 2 ⊕ σ ⊕ ν ⊕ σ → A) := coordinateBox _ {x : A | u.val * x ∈ P.integers}
   have hS : MeasurableSet S := measurableSet_coordinateBox _ u
   let ind : (Fin 2 ⊕ σ ⊕ ν ⊕ σ → A) → ℝ≥0∞ := S.indicator 1
   have h_ind : Measurable ind := measurable_one.indicator hS
-  let F (β : skewAdjoint A) (p : A × (σ ⊕ ν ⊕ σ → A)) : ℝ≥0∞ :=
-    ∫⁻ a, ind (flatChart H β (p, a)) ∂P.skewMeasure
-  have hF : Measurable fun q : skewAdjoint A × A × (σ ⊕ ν ⊕ σ → A) ↦ F q.1 q.2 :=
+  have hF : Measurable fun q : skewAdjoint A × A × (σ ⊕ ν ⊕ σ → A) ↦
+      boxQuadricFibre T u q.1 q.2 :=
     (h_ind.comp (measurable_flatChart.comp (by fun_prop :
       Measurable fun z : (skewAdjoint A × A × (σ ⊕ ν ⊕ σ → A)) × skewAdjoint A ↦
         (z.1.1, (z.1.2, z.2))))).lintegral_prod_right'
@@ -236,38 +263,36 @@ private lemma lintegral_quadricFibre_coordinateBox_le
       rw [← Units.coe_star, star_inv, star_mul, star_star]
     rw [skewMeasure_setOf_mul_mem _ h_star]
     simp [modulus_inv, ← sq, ← rpow_natCast_mul]
-  have h_shift : ∀ x ∈ K, ∫⁻ w₁ : σ → A, F b (↑t, w₁ ⊕ᵥ w') =
-      ∫⁻ w₁ : σ → A, F (b + x) (↑t, w₁ ⊕ᵥ w') := fun x hx ↦ by
-    let e : σ → A := quadricShift c r x
-    calc ∫⁻ w₁ : σ → A, F b (↑t, w₁ ⊕ᵥ w')
-        = ∫⁻ w₁ : σ → A, F (b + x) (↑t, (w₁ + e) ⊕ᵥ w') := by
-          refine lintegral_congr fun w₁ ↦ lintegral_congr fun a ↦ ?_
-          change S.indicator 1 _ = S.indicator 1 _
-          rw [indicator_apply, indicator_apply]
-          exact if_congr (flatChart_hyperbolicGram_add_shift_mem_coordinateBox_iff
-            b x u ↑t w₁ w' a hr hrv hc hx) rfl rfl
-      _ = _ := lintegral_add_right_eq_self (fun w₁ : σ → A ↦ F (b + x) (↑t, w₁ ⊕ᵥ w')) e
+  have h_shift : ∀ x ∈ K, ∫⁻ w₁ : σ → A, boxQuadricFibre T u b (↑t, w₁ ⊕ᵥ w') =
+      ∫⁻ w₁ : σ → A, boxQuadricFibre T u (b + x) (↑t, w₁ ⊕ᵥ w') :=
+    fun x hx ↦ lintegral_boxQuadricFibre_add_eq T b x u t w' hr hrv hc hx
   have h_elim : Measurable fun w₁ : σ → A ↦ (w₁ ⊕ᵥ w' : σ ⊕ ν ⊕ σ → A) :=
     measurable_sumElim_pair.comp (measurable_id.prodMk measurable_const)
   have h_swap : AEMeasurable (uncurry fun (x : skewAdjoint A) (w₁ : σ → A) ↦
-      F (b + x) (↑t, w₁ ⊕ᵥ w')) (P.skewMeasure.prod volume) :=
+      boxQuadricFibre T u (b + x) (↑t, w₁ ⊕ᵥ w')) (P.skewMeasure.prod volume) :=
     (hF.comp ((measurable_const.add measurable_fst).prodMk
       (measurable_const.prodMk (h_elim.comp measurable_snd)))).aemeasurable
   -- Average over `x ∈ K`, relax to all skew elements, and relate to the `s`-integral.
-  calc ∫⁻ w₁ : σ → A, F b (↑t, w₁ ⊕ᵥ w')
-      = (P.modulus c)⁻¹ * ((∫⁻ w₁ : σ → A, F b (↑t, w₁ ⊕ᵥ w')) * P.skewMeasure K) := by
+  calc ∫⁻ w₁ : σ → A, boxQuadricFibre T u b (↑t, w₁ ⊕ᵥ w')
+      = (P.modulus c)⁻¹ *
+          ((∫⁻ w₁ : σ → A, boxQuadricFibre T u b (↑t, w₁ ⊕ᵥ w')) * P.skewMeasure K) := by
         rw [hK, mul_left_comm, ENNReal.inv_mul_cancel h_ne_zero h_ne_top, mul_one]
-    _ = (P.modulus c)⁻¹ * ∫⁻ x in K, (∫⁻ w₁ : σ → A, F (b + x) (↑t, w₁ ⊕ᵥ w')) ∂P.skewMeasure := by
+    _ = (P.modulus c)⁻¹ * ∫⁻ x in K,
+          (∫⁻ w₁ : σ → A, boxQuadricFibre T u (b + x) (↑t, w₁ ⊕ᵥ w')) ∂P.skewMeasure := by
         rw [← setLIntegral_const, setLIntegral_congr_fun hK_meas h_shift]
-    _ ≤ (P.modulus c)⁻¹ * ∫⁻ x, (∫⁻ w₁ : σ → A, F (b + x) (↑t, w₁ ⊕ᵥ w')) ∂P.skewMeasure := by
+    _ ≤ (P.modulus c)⁻¹ *
+          ∫⁻ x, (∫⁻ w₁ : σ → A, boxQuadricFibre T u (b + x) (↑t, w₁ ⊕ᵥ w')) ∂P.skewMeasure := by
         gcongr
         exact Measure.restrict_le_self
-    _ = (P.modulus c)⁻¹ * ∫⁻ w₁ : σ → A, ∫⁻ x, F (b + x) (↑t, w₁ ⊕ᵥ w') ∂P.skewMeasure := by
+    _ = (P.modulus c)⁻¹ *
+          ∫⁻ w₁ : σ → A, ∫⁻ x, boxQuadricFibre T u (b + x) (↑t, w₁ ⊕ᵥ w') ∂P.skewMeasure := by
         rw [lintegral_lintegral_swap h_swap]
-    _ = (P.modulus c)⁻¹ * ∫⁻ w₁ : σ → A, ∫⁻ β, F β (↑t, w₁ ⊕ᵥ w') ∂P.skewMeasure := by
+    _ = (P.modulus c)⁻¹ *
+          ∫⁻ w₁ : σ → A, ∫⁻ β, boxQuadricFibre T u β (↑t, w₁ ⊕ᵥ w') ∂P.skewMeasure := by
         congr 2 with w₁
-        exact lintegral_add_left_eq_self (fun β ↦ F β (↑t, w₁ ⊕ᵥ w')) b
-    _ = ∫⁻ w₁ : σ → A, (∫⁻ β, F β (↑t, w₁ ⊕ᵥ w') ∂P.skewMeasure) * (P.modulus c)⁻¹ := by
+        exact lintegral_add_left_eq_self (fun β ↦ boxQuadricFibre T u β (↑t, w₁ ⊕ᵥ w')) b
+    _ = ∫⁻ w₁ : σ → A,
+          (∫⁻ β, boxQuadricFibre T u β (↑t, w₁ ⊕ᵥ w') ∂P.skewMeasure) * (P.modulus c)⁻¹ := by
         rw [← lintegral_const_mul' _ _ (by simp)]
         simp only [mul_comm]
     _ = ∫⁻ w₁ : σ → A, ∫⁻ s : A, ind (![s, ↑t] ⊕ᵥ (w₁ ⊕ᵥ w')) * contentIndex i₀ v := by
