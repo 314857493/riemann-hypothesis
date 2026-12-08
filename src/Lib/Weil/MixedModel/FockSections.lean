@@ -91,6 +91,7 @@ structure MixedModel where
 
 variable {ε' ε p} (h : MixedModel ε' ε p)
 
+open Norms.Operator in
 /-- Rapid decay in a mixed model: for all `N`, `M` there is a finite `C` with
 `(1 + ‖a‖) ^ M * fockMoment N (slice a v) ≤ C * fockMoment (N + M) v` for all `a` and `v`. -/
 lemma MixedModel.exists_fockMoment_slice_le (N M : ℕ) :
@@ -101,10 +102,6 @@ lemma MixedModel.exists_fockMoment_slice_le (N M : ℕ) :
   -- `exp (-|a + A y|²)` times the translate of the small vacuum by `W y`. The Gaussian turns the
   -- weight `(1 + ‖a‖) ^ M` into a multiple of `(1 + ‖A y‖) ^ M`.
   obtain ⟨A, W, B, h_span⟩ := h.exists_decomp
-  obtain ⟨cA, hcA, hA⟩ : ∃ c : ℝ≥0∞, c ≠ ⊤ ∧ ∀ y : ι' → ℂ, 1 + ‖A *ᵥ y‖ₑ ≤ c * (1 + ‖y‖ₑ) :=
-    ⟨_, by simp, one_add_enorm_mulVec_le A⟩
-  obtain ⟨cW, hcW, hW⟩ : ∃ c : ℝ≥0∞, c ≠ ⊤ ∧ ∀ y : ι' → ℂ, 1 + ‖W *ᵥ y‖ₑ ≤ c * (1 + ‖y‖ₑ) :=
-    ⟨_, by simp, one_add_enorm_mulVec_le W⟩
   have h_gauss (a b : p → ℂ) :
       (1 + ‖a‖ₑ) ^ M * ‖(-(star (a + b) ⬝ᵥ (a + b))).exp‖ₑ ≤
         .ofReal (.exp (M ^ 2)) * (1 + ‖b‖ₑ) ^ M := by
@@ -120,7 +117,8 @@ lemma MixedModel.exists_fockMoment_slice_le (N M : ℕ) :
     simpa (disch := bound) [ENNReal.ofReal_add] using
       ofReal_le_ofReal (pow_mul_realVac_le M h_tri (by positivity) (by positivity))
   set C : ℝ≥0∞ :=
-    .ofReal (.exp (M ^ 2)) * cA ^ M * (cW ^ N * fockMoment N (vacVector : fockSpace ε))
+    .ofReal (.exp (M ^ 2)) * (1 + ‖A‖ₑ) ^ M *
+      ((1 + ‖W‖ₑ) ^ N * fockMoment N (vacVector : fockSpace ε))
   have h_transl (a : p → ℂ) (y : ι' → ℂ) :
       (1 + ‖a‖ₑ) ^ M * fockMoment N (h.slice a (realHeisenbergOp y vacVector)) ≤
         C * (1 + ‖y‖ₑ) ^ (N + M) := by
@@ -129,12 +127,13 @@ lemma MixedModel.exists_fockMoment_slice_le (N M : ℕ) :
           fockMoment N (realHeisenbergOp (W *ᵥ y) (vacVector : fockSpace ε)) := by
         conv_lhs => rw [← h_span y, slice_realHeisenbergOp, slice_vac, map_smul]
         simp [fockMoment_smul, mul_assoc, ← ofReal_norm, Heisenberg.norm_eq_one]
-      _ ≤ .ofReal (.exp (M ^ 2)) * (cA * (1 + ‖y‖ₑ)) ^ M *
-          ((cW * (1 + ‖y‖ₑ)) ^ N * fockMoment N (vacVector : fockSpace ε)) := by
-        grw [h_gauss, fockMoment_realHeisenbergOp_le, hA, hW]
+      _ ≤ .ofReal (.exp (M ^ 2)) * ((1 + ‖A‖ₑ) * (1 + ‖y‖ₑ)) ^ M *
+          (((1 + ‖W‖ₑ) * (1 + ‖y‖ₑ)) ^ N * fockMoment N (vacVector : fockSpace ε)) := by
+        grw [h_gauss, fockMoment_realHeisenbergOp_le, one_add_enorm_mulVec_le A y,
+          one_add_enorm_mulVec_le W y]
       _ = _ := by simp only [C, mul_pow, pow_add, mul_assoc, mul_comm, mul_left_comm]
   refine ⟨C, ?_, fun a v ↦ ?_⟩
-  · simp [C, isSchwartzVector_vacVector N, mul_eq_top, hcA, hcW]
+  · simp [C, isSchwartzVector_vacVector N, mul_eq_top]
   · -- Integrate `h_transl` against `v`, with the finite non-zero weight moved to the right.
     obtain ⟨h_ne_zero, h_ne_top⟩ : (1 + ‖a‖ₑ) ^ M ≠ 0 ∧ (1 + ‖a‖ₑ) ^ M ≠ ⊤ := by simp
     rw [mul_le_iff_le_inv h_ne_zero h_ne_top, ← mul_assoc, isVacuum_realVac.map_eq_integral]
