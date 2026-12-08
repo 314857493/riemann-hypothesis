@@ -99,31 +99,34 @@ private lemma norm_sub_one_div_mul_le {z : ℂ} (hz : 1 / 2 ≤ z.re) (hz_pos : 
       field_simp [hz1_pos.ne', (show (0 : ℝ) < ‖z‖ by linarith).ne', hz_pos.ne']
     _ ≤ 8 * ‖z‖ := by linarith
 
+/-- Away from the pole at `1`, `|𝖿_χ(z)| ≤ 8 N |z|` on `re z ≥ 1 / 2`, where `𝖿_χ` (`regularL χ`)
+is `L(z, χ)`, times `(z - 1) / z` if `χ` is principal. -/
+private lemma norm_regularL_le_linear_of_ne_one {z : ℂ} (hz : 1 / 2 ≤ z.re) (hz1 : z ≠ 1) :
+    ‖regularL χ z‖ ≤ 8 * N * ‖z‖ := by
+  have hz_pos : 0 < z.re := by linarith
+  by_cases hχ : χ = 1
+  · have h_eq : regularL χ z = (z - 1) / z * χ.LFunction z := by
+      simp [regularL, entireL, hχ, LFunctionTrivChar₁, Function.update_of_ne hz1]
+      ring
+    have h_inv := norm_sub_one_div_mul_le hz hz_pos
+    calc
+      ‖regularL χ z‖ = ‖z - 1‖ / ‖z‖ * ‖χ.LFunction z‖ := by rw [h_eq, norm_mul, norm_div]
+      _ ≤ ‖z - 1‖ / ‖z‖ * (N * (‖z - 1‖⁻¹ + 1 + ‖z‖ / z.re)) := by
+        gcongr
+        exact χ.norm_LFunction_le hz_pos (.inl hz1)
+      _ = N * (‖z - 1‖ / ‖z‖ * (‖z - 1‖⁻¹ + 1 + ‖z‖ / z.re)) := by ring
+      _ ≤ N * (8 * ‖z‖) := by gcongr
+      _ = 8 * N * ‖z‖ := by ring
+  · have h_eq : regularL χ z = χ.LFunction z := by simp [regularL, entireL, hχ]
+    calc
+      ‖regularL χ z‖ = ‖χ.LFunction z‖ := by rw [h_eq]
+      _ ≤ N * ‖z‖ / z.re := χ.norm_LFunction_le_level_mul_norm_div_re hχ hz_pos
+      _ ≤ N * ‖z‖ / (1 / 2) := by gcongr
+      _ ≤ 8 * N * ‖z‖ := by nlinarith [norm_nonneg z]
+
 /-- Linear growth bound: `|𝖿_χ(s)| ≤ 8 N |s|` in `re s ≥ 1 / 2`, where `𝖿_χ` (`regularL χ`) is
 `L(s, χ)`, times `(s - 1) / s` if `χ` is principal, and `N` is the modulus of `χ`. -/
 lemma norm_regularL_le_linear (hs : 1 / 2 ≤ s.re) : ‖regularL χ s‖ ≤ 8 * N * ‖s‖ := by
-  have bound_ne {z : ℂ} (hz : 1 / 2 ≤ z.re) (hz1 : z ≠ 1) :
-      ‖regularL χ z‖ ≤ 8 * N * ‖z‖ := by
-    have hz_pos : 0 < z.re := by linarith
-    by_cases hχ : χ = 1
-    · have h_eq : regularL χ z = (z - 1) / z * χ.LFunction z := by
-        simp [regularL, entireL, hχ, LFunctionTrivChar₁, Function.update_of_ne hz1]
-        ring
-      have h_inv := norm_sub_one_div_mul_le hz hz_pos
-      calc
-        ‖regularL χ z‖ = ‖z - 1‖ / ‖z‖ * ‖χ.LFunction z‖ := by rw [h_eq, norm_mul, norm_div]
-        _ ≤ ‖z - 1‖ / ‖z‖ * (N * (‖z - 1‖⁻¹ + 1 + ‖z‖ / z.re)) := by
-          gcongr
-          exact χ.norm_LFunction_le hz_pos (.inl hz1)
-        _ = N * (‖z - 1‖ / ‖z‖ * (‖z - 1‖⁻¹ + 1 + ‖z‖ / z.re)) := by ring
-        _ ≤ N * (8 * ‖z‖) := by gcongr
-        _ = 8 * N * ‖z‖ := by ring
-    · have h_eq : regularL χ z = χ.LFunction z := by simp [regularL, entireL, hχ]
-      calc
-        ‖regularL χ z‖ = ‖χ.LFunction z‖ := by rw [h_eq]
-        _ ≤ N * ‖z‖ / z.re := χ.norm_LFunction_le_level_mul_norm_div_re hχ hz_pos
-        _ ≤ N * ‖z‖ / (1 / 2) := by gcongr
-        _ ≤ 8 * N * ‖z‖ := by nlinarith [norm_nonneg z]
   -- Extend the estimate from the punctured open half-plane by continuity.
   have hs_closure : s ∈ closure ({z : ℂ | 1 / 2 < z.re} ∩ {1}ᶜ) :=
     closure_minimal
@@ -131,7 +134,7 @@ lemma norm_regularL_le_linear (hs : 1 / 2 ≤ s.re) : ‖regularL χ s‖ ≤ 8 
       isClosed_closure (by simpa only [closure_setOfPred_lt_re, Set.mem_ofPred_eq] using hs)
   exact ContinuousWithinAt.closure_le (g := fun z : ℂ ↦ 8 * N * ‖z‖) hs_closure
     (differentiableAt_regularL χ (by linarith)).continuousAt.norm.continuousWithinAt
-    (by fun_prop) (fun z hz ↦ bound_ne (le_of_lt hz.1) hz.2)
+    (by fun_prop) (fun z hz ↦ norm_regularL_le_linear_of_ne_one χ (le_of_lt hz.1) hz.2)
 
 /-- For `l ≥ 1` and `re s > 1`, at distance at least `1 / l` from `1` if `χ` is principal, we have
 `|L(s, χ)| ≤ 2 l |𝖿_χ(s)|`, where `𝖿_χ` (`regularL χ`) is `L(s, χ)`, times `(s - 1) / s` if `χ` is
