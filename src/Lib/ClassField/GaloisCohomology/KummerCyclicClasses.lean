@@ -176,11 +176,9 @@ lemma card_pairingAnnihilator_mul_card (e : QZ ≃+ C) (L : AddSubgroup A) :
   let β : L →+ B →+ C := b.comp L.subtype
   have h_index : β.flip.ker.index = b.ker.relIndex L :=
     dvd_antisymm (index_ker_flip_dvd e β) (index_ker_flip_dvd e β.flip)
-  have h_left : Nat.card ↥(b.ker ⊓ L) * b.ker.relIndex L = Nat.card L := by
-    simpa only [bot_inf_eq, relIndex_bot_left] using relIndex_inf_mul_relIndex ⊥ b.ker L
+  have h_left : b.ker.relIndex L * Nat.card ↥(b.ker ⊓ L) = Nat.card L := b.ker.relIndex_mul_card L
   rw [show pairingAnnihilator b L = β.flip.ker from β.flip.ker.copy_eq _ _, ← h_left,
-    ← β.flip.ker.card_mul_index, h_index]
-  ring
+    ← β.flip.ker.card_mul_index, h_index, Nat.mul_assoc]
 
 /-- For a biadditive pairing of finite abelian groups, let `X` and `W` be orthogonal subgroups.
 If their product of orders is largest among orthogonal pairs, each is the full annihilator of the
