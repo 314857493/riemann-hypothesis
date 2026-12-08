@@ -504,9 +504,10 @@ lemma exists_stackedDetProd_eq_sum_unitary (f : p ⊕ l ≃ b) (j : m ⊕ l ≃ 
 private abbrev frameCircleAction (j : m ⊕ l ≃ n) (e : p ⊕ a ≃ m)
     {ι : InfinitePlace E → Type} [∀ τ : InfinitePlace E, Fintype (ι τ)]
     (γ : InfinitePlace E → ℤ) (y : PairFock E (blockSigns j) (1 : a → ℤˣ)) (z : Circle) :
-    PairFock E (blockSigns j) 1 :=
+    PairFock E (blockSigns j) (1 : a → ℤˣ) :=
   (z⁻¹ : ℂ) ^ (card a * ∑ τ, card (ι τ)) •
-    realPairWeil γ 0 (posBlockEmb j (frameTorus E e z), fun _ ↦ diagTorus 1 (const a z⁻¹)) y
+    realPairWeil γ 0
+      (posBlockEmb j (frameTorus E e z), fun _ ↦ diagTorus (1 : a → ℤˣ) (const a z⁻¹)) y
 
 /-- The matching identity on unitary translates `k` of the standard frame `standardFrame e`, deduced
 from the circle-mean formula `hκ`. -/
