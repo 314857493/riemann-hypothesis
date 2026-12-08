@@ -235,13 +235,16 @@ theorem weightMinors_diagonal (hd : ∀ i : n, d i ≠ 0) :
 
 namespace IsBorelMatrix
 
+/-- The product of two invertible block-triangular matrices for `o` is again `IsBorelMatrix o`. -/
 theorem mul (hb : IsBorelMatrix o b) (hb' : IsBorelMatrix o b') :
     IsBorelMatrix o (b * b') := ⟨hb.1.mul hb'.1, by simp [hb.2, hb'.2]⟩
 
+/-- The inverse of an invertible block-triangular matrix for `o` is again `IsBorelMatrix o`. -/
 theorem inv (hb : IsBorelMatrix o b) : IsBorelMatrix o b⁻¹ := by
   let _ : Invertible b := b.invertibleOfIsUnitDet hb.2.isUnit
   exact ⟨blockTriangular_inv_of_blockTriangular hb.1, by simp [hb.2]⟩
 
+/-- For injective `o`, every diagonal entry of a matrix with `New.IsBorelMatrix o` is nonzero. -/
 theorem diag_ne_zero (ho : o.Injective) (hb : IsBorelMatrix o b) (i : n) :
     b i i ≠ 0 :=
   prod_ne_zero_iff.1 ((hb.1.det_eq_prod_diag ho).symm.trans_ne hb.2) i
@@ -252,6 +255,7 @@ theorem mul_apply_diag (ho : o.Injective) (hb : IsBorelMatrix o b)
     (hb' : IsBorelMatrix o b') (i : n) : (b * b') i i = b i i * b' i i :=
   Fintype.sum_eq_single i (by grind [IsBorelMatrix, BlockTriangular])
 
+/-- For injective `o`, the diagonal entries of `b⁻¹` are the inverses of those of `b`. -/
 theorem inv_apply_diag (ho : o.Injective) (hb : IsBorelMatrix o b) (i : n) :
     b⁻¹ i i = (b i i)⁻¹ := by
   -- Compare diagonal entries in `b⁻¹ * b = 1`.
