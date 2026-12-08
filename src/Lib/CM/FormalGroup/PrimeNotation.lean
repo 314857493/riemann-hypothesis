@@ -4,7 +4,6 @@ public import Aesop.BuiltinRules
 public import TauCeti.Analysis.Normed.Ring.Ultra
 public import Lib.General.Algebra.AdicCompletion
 public import Lib.General.NumberTheory.ImaginaryQuadraticField
-import TauCeti.Data.Nat.GCD
 import TauCeti.NumberTheory.ComplexMultiplication.NumbersAtPrime
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 import Lib.General.NumberTheory.PadicLimitsValuation
@@ -63,9 +62,9 @@ noncomputable def piPrime (d p : ℕ) : ℂ := if p = d then .I * √d else p
 /-- The prime norm `primeNorm d p` is a positive power of `p` (in fact `p` or `p ^ 2`). -/
 lemma exists_primeNorm_eq_pow (d p : ℕ) [Fact d.Prime] :
     ∃ e : ℕ, e ≠ 0 ∧ primeNorm d p = p ^ e := by
-  by_cases h : chiK d p = -1
-  · exact ⟨2, two_ne_zero, by simp [primeNorm, h]⟩
-  · exact ⟨1, one_ne_zero, by simp [primeNorm, h]⟩
+  simpa only [primeNorm, chiK_eq_legendreSym, TauCeti.ComplexMultiplication.primeNorm_def,
+    Nat.pos_iff_ne_zero] using
+    TauCeti.ComplexMultiplication.exists_primeNorm_eq_pow (d := d) (p := p)
 
 /-- The prime norm `primeNorm d p` is strictly greater than 1 for any prime `p`. -/
 lemma one_lt_primeNorm (d p : ℕ) [Fact d.Prime] [Fact p.Prime] : 1 < primeNorm d p := by
@@ -74,8 +73,8 @@ lemma one_lt_primeNorm (d p : ℕ) [Fact d.Prime] [Fact p.Prime] : 1 < primeNorm
 /-- For primes `d` and `p`, the prime `p` is coprime to `q_p - 1`, where `q_p = primeNorm d p`. -/
 lemma coprime_primeNorm_sub_one (d p : ℕ) [Fact d.Prime] [Fact p.Prime] :
     p.Coprime (primeNorm d p - 1) := by
-  obtain ⟨e, he, h_eq⟩ := exists_primeNorm_eq_pow d p
-  exact h_eq ▸ Nat.coprime_pow_sub_one (Fact.out : p.Prime).ne_zero he
+  simpa only [primeNorm, chiK_eq_legendreSym, TauCeti.ComplexMultiplication.primeNorm_def] using
+    TauCeti.ComplexMultiplication.coprime_primeNorm_sub_one (d := d) (Fact.out : p.Prime).ne_zero
 
 instance (d p : ℕ) [Fact d.Prime] [Fact p.Prime] : NeZero (primeNorm d p - 1) :=
   ⟨Nat.sub_ne_zero_of_lt (one_lt_primeNorm d p)⟩
