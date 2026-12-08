@@ -139,21 +139,10 @@ lemma integrated_moveBy_vacElem_eq_smul (T : Model H →L[ℂ] Model H)
     _ = T (heisenbergRep.integrated v u) := (map_integrated heisenbergRep T v u hT_heis).symm
     _ = starRingEnd ℂ (T vacElem 0) • T v := by rw [integrated_eq_smul, map_smul, h_overlap]
 
-/-- The cocycle relation: the product of the Weil operators of (gh)⁻¹, g and h, in this order, is
-the scalar c(g, h). -/
-lemma weilOp_inv_mul_weilOp_mul_weilOp : weilOp B (g * h)⁻¹ * weilOp B g * weilOp B h = c g h •
-  1 := by
-  have h_move (k : G) (y : W) :
-      weilOp B k * heisenbergOp y = heisenbergOp (k • y) * weilOp B k := by
-    ext1 v
-    simp [weilOp]
-  -- The product moves `ρ(y)` to `ρ((g * h)⁻¹ • g • h • y) = ρ(y)`, so by Schur's lemma it is a
-  -- scalar: the value at `0` of the image of the vacuum.
-  have h_commute (y : W) :
-      Commute (weilOp B (g * h)⁻¹ * weilOp B g * weilOp B h) (heisenbergOp y) := by
-    rw [commute_iff_eq, mul_assoc, h_move, ← mul_assoc, mul_assoc _ (weilOp B g), h_move,
-      ← mul_assoc, h_move, ← mul_smul g h, inv_smul_smul]
-    simp only [mul_assoc]
+/-- The value at `0` of `(weilOp B (g * h)⁻¹ * weilOp B g * weilOp B h) vacElem` is the cocycle
+scalar `c g h`. -/
+private lemma weilOp_inv_mul_weilOp_mul_weilOp_vacElem_zero :
+    (weilOp B (g * h)⁻¹ * weilOp B g * weilOp B h) vacElem 0 = c g h := by
   -- Write `P k w` for the operator `∫ w y • ρ (k • y)`. By `integrated_moveBy_integrated` the three
   -- integrals rearrange into the double integral that defines the cocycle `c g h`.
   let P (k : G) : Model H →L[ℂ] Model H →L[ℂ] Model H := (heisenbergRep.moveBy B k).integrated
@@ -172,20 +161,36 @@ lemma weilOp_inv_mul_weilOp_mul_weilOp : weilOp B (g * h)⁻¹ * weilOp B g * we
       ∫ x : W, ∫ y : W, e (h • x) * e ((g * h) • y) * H.β x y * e (x + y) ∂μ ∂μ := by
     rw [hP_apply]
     simp only [inv_inv, vacElem_apply, heisenbergOp_apply, beta_zero_right, one_mul, zero_sub,
-      h_inner,
-      mul_assoc, integral_const_mul]
-  have h_scalar : (weilOp B (g * h)⁻¹ * weilOp B g * weilOp B h) vacElem 0 = c g h := by
-    calc (weilOp B (g * h)⁻¹ * weilOp B g * weilOp B h) vacElem 0
-      _ = B.Δ g * B.Δ h * B.Δ (g * h)⁻¹ *
-            P (g * h)⁻¹ (P g (P h vacElem vacElem) vacElem) vacElem 0 := by
-        simp only [weilOp, P, mul_def, comp_apply, _root_.smul_apply, flip_apply,
-          map_smul, smul_apply]
-        ring
-      _ = B.Δ g * B.Δ h * B.Δ (g * h)⁻¹ *
-            P 1 vacElem (P h⁻¹ vacElem (P (g * h)⁻¹ vacElem vacElem)) 0 := by
-        rw [hP_comp g h, hP_comp, hP_comp, inv_mul_cancel, mul_inv_rev, inv_mul_cancel_right]
-      _ = c g h := by
-        rw [hP_one, smul_apply, vacElem_apply, he.apply_zero, mul_one, h_value, B.cocycle]
+      h_inner, mul_assoc, integral_const_mul]
+  calc (weilOp B (g * h)⁻¹ * weilOp B g * weilOp B h) vacElem 0
+    _ = B.Δ g * B.Δ h * B.Δ (g * h)⁻¹ *
+          P (g * h)⁻¹ (P g (P h vacElem vacElem) vacElem) vacElem 0 := by
+      simp only [weilOp, P, mul_def, comp_apply, _root_.smul_apply, flip_apply,
+        map_smul, smul_apply]
+      ring
+    _ = B.Δ g * B.Δ h * B.Δ (g * h)⁻¹ *
+          P 1 vacElem (P h⁻¹ vacElem (P (g * h)⁻¹ vacElem vacElem)) 0 := by
+      rw [hP_comp g h, hP_comp, hP_comp, inv_mul_cancel, mul_inv_rev, inv_mul_cancel_right]
+    _ = c g h := by
+      rw [hP_one, smul_apply, vacElem_apply, he.apply_zero, mul_one, h_value, B.cocycle]
+
+/-- The cocycle relation: the product of the Weil operators of (gh)⁻¹, g and h, in this order, is
+the scalar c(g, h). -/
+lemma weilOp_inv_mul_weilOp_mul_weilOp : weilOp B (g * h)⁻¹ * weilOp B g * weilOp B h = c g h •
+  1 := by
+  have h_move (k : G) (y : W) :
+      weilOp B k * heisenbergOp y = heisenbergOp (k • y) * weilOp B k := by
+    ext1 v
+    simp [weilOp]
+  -- The product moves `ρ(y)` to `ρ((g * h)⁻¹ • g • h • y) = ρ(y)`, so by Schur's lemma it is a
+  -- scalar: the value at `0` of the image of the vacuum.
+  have h_commute (y : W) :
+      Commute (weilOp B (g * h)⁻¹ * weilOp B g * weilOp B h) (heisenbergOp y) := by
+    rw [commute_iff_eq, mul_assoc, h_move, ← mul_assoc, mul_assoc _ (weilOp B g), h_move,
+      ← mul_assoc, h_move, ← mul_smul g h, inv_smul_smul]
+    simp only [mul_assoc]
+  have h_scalar : (weilOp B (g * h)⁻¹ * weilOp B g * weilOp B h) vacElem 0 = c g h :=
+    weilOp_inv_mul_weilOp_mul_weilOp_vacElem_zero B g h
   rw [eq_smul_one_of_commute _ h_commute, h_scalar]
 
 omit [μ.IsAddHaarMeasure] in
