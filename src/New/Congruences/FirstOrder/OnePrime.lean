@@ -651,6 +651,8 @@ def weightedSum (c : Γ →* Multiplicative (ZMod m)) : (ZMod m → ℤ) →+ R 
 lemma weightedSum_apply (c : Γ →* Multiplicative (ZMod m)) (f : ZMod m → ℤ) :
     weightedSum ρ c f = ∑ g : Γ, f (c g).toAdd • ρ g := rfl
 
+/-- Evaluates `weightedSum ρ c 1` as `∑ g : Γ, ρ g`, used in
+`map_sub_one_mul_weightedSum_valMinAbs` and `norm_mul_traceElement_tameGenerator_eq_zero`. -/
 lemma weightedSum_one (c : Γ →* Multiplicative (ZMod m)) : weightedSum ρ c 1 = ∑ g : Γ, ρ g := by
   simp [weightedSum_apply]
 
