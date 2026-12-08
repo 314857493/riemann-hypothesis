@@ -479,6 +479,46 @@ theorem min_sqrt_genIndex_pow_le {ξ η w : Aˣ} {L : ℝ≥0∞} (t : ℕ) (hw 
         (min 1 (ENNReal.ofReal √(genIndex η.val)) ^ 2) ^ 6 := by ring
     _ ≤ _ := by grw [h_sq, modulus_le_inv_denomIndex hw hξw, min_le_right, h_index]
 
+/-- Given a gauge `Γ = h.gauge α hα hα_star` adapted to the heads `p`, `q`, combine
+`exists_unit_formIntegrandL1Norm_sq_le` and `min_sqrt_genIndex_pow_le` to obtain a shell gain `e`
+bounding `F.formIntegrandL1Norm ^ 2` on `F.positions` with
+`min 1 e ^ (t + 12) ≤ √(genIndex ξ) ^ t * ((denomIndex integers ξ)⁻¹ * Γ.loss ^ (200 n²)) ^ 6`. -/
+private lemma exists_shell_gain_le {F : PlaceData ι T (m + 1)} (Z : F.IntermediateGroup)
+    [h : IsLargeLatticeData F] {j : ℕ} (t : ℕ) {p q : ℕ → Aˣ} {ξ : Aˣ} (hj : j ≤ 𝔰.ϱ) {α : Aˣ}
+    (hα : (α : A) ∈ integers) (hα_star : star (α : A) = (α : A)) {ω : T.G → ℂ}
+    (hp_head : (h.gauge α hα hα_star).IsHead j p)
+    (hg_size : j ≠ 0 → F.levelUnit⁻¹.val ∈ (h.gauge α hα hα_star).ofSize 1)
+    (h_close : ∀ i < j, (p i)⁻¹.val - (q i)⁻¹.val ∈ (h.gauge α hα hα_star).ofSize 1)
+    (hω :
+      (ω = fun x : T.G ↦ P.ψ (ξ * (T.frameGram x.val.val).diag ⟨j, Nat.lt_succ_of_le hj⟩)) ∨
+      ∃ i : ℕ, j = i + 1 ∧ ω = 1 ∧ ξ.val = F.levelUnit⁻¹.val * ((p i)⁻¹.val - (q i)⁻¹.val)) :
+    ∃ e : ℝ≥0∞,
+      (e < 1 → ∀ x ∈ F.positions,
+        F.formIntegrandL1Norm j p q Z.besselVector x ω ^ 2 ≤
+          (e ^ F.volumeExponent) ^ 2 *
+            (h.gauge α hα hα_star).weightedSquareProduct j p q Z.besselVector x) ∧
+      min 1 e ^ (t + 12) ≤
+        ENNReal.ofReal √(genIndex ξ.val) ^ t *
+          ((denomIndex integers ξ.val : ℝ≥0∞)⁻¹ *
+            (h.gauge α hα hα_star).loss ^ (200 * 𝔰.n ^ 2)) ^ 6 := by
+  let Γ : Gauge F := h.gauge α hα hα_star
+  let β : Aˣ := α ^ (200 * 𝔰.n ^ 2)
+  obtain ⟨η, w, hw, hξw, hξη, h_local, h_md⟩ :=
+    exists_unit_formIntegrandL1Norm_sq_le Z hj hα hα_star hp_head hg_size h_close hω
+  set e : ℝ≥0∞ := ENNReal.ofReal √(genIndex η.val) with he
+  -- `P.kernelBound = 1`, so `P.kernelBound / modulus η = e ^ 2`.
+  have h_gain (he_lt : e < 1) (x : T.G) (hx : x ∈ F.positions) :
+      F.formIntegrandL1Norm j p q Z.besselVector x ω ^ 2 ≤
+        (e ^ F.volumeExponent) ^ 2 * Γ.weightedSquareProduct j p q Z.besselVector x := by
+    have h_kernel : P.kernelBound = 1 := by simp [data_normalised]
+    have h_exp : F.volumeExponent ≤ card F.FreeIndex := tsub_le_self
+    grw [h_local x hx, h_kernel, one_div, inv_modulus_eq_sqrt_genIndex_sq, pow_right_comm, ← he,
+      pow_le_pow_right_of_le_one' he_lt.le h_exp]
+  have hβ_md : P.modulus β⁻¹.val ≤ Γ.loss ^ (200 * 𝔰.n ^ 2) := by
+    have h_one : β.val * β⁻¹.val ∈ integers := by simp
+    exact Γ.modulus_le (200 * 𝔰.n ^ 2) β⁻¹ h_one
+  exact ⟨e, h_gain, min_sqrt_genIndex_pow_le t hw hξw hξη (h_md.trans (by grw [hβ_md]))⟩
+
 /-- The bound for the form of floor `j ≤ 𝔰.ϱ`. Let `F` be a large lattice datum with level unit
 `g = F.levelUnit`, let `Z` be an integral group that contains the congruence subgroup
 K(g) = `F.congruenceSubgroup`, let `R` = `integers` be the ring of integers of `A`, let `p`, `q` be
@@ -504,8 +544,7 @@ theorem enorm_floorForm_le {F : PlaceData ι T (m + 1)} [h : IsLargeLatticeData 
           (2 / P.modulus F.levelUnit) ^ K *
           ENNReal.ofReal (finHeadWeight K j p * finHeadWeight K j q)) := by
   -- Apply `lintegral_shells_le` in the gauge of `exists_gauge_of_formMajorant_ne_zero`, with the
-  -- gain `e = √(genIndex η)` that the local theorems give for a suitable unit `η` dividing `ξ`;
-  -- then trade `min 1 e ^ 12` for `(denomIndex R ξ)⁻¹ ^ 6`.
+  -- gain `e` from `exists_shell_gain_le`.
   have h_major {x : T.G} :
       F.formIntegrandL1Norm j p q Z.besselVector x ω ≤ F.formMajorant j p q Z.besselVector x :=
     (isCut_besselVector Z).formIntegrandL1Norm_le_formMajorant (by bound)
@@ -522,30 +561,10 @@ theorem enorm_floorForm_le {F : PlaceData ι T (m + 1)} [h : IsLargeLatticeData 
             (finHeadWeight K j p * finHeadWeight K j q) :=
     exists_gauge_of_formMajorant_ne_zero Z hj K p q h_ne
   set Γ : Gauge F := h.gauge α hα_mem hα_star
-  let β : Aˣ := α ^ (200 * 𝔰.n ^ 2)
-  obtain ⟨η, w, hw, hξw, hξη, h_local, h_md⟩ :
-      ∃ η w : Aˣ, w.val ∈ integers ∧ ξ * w.val ∈ integers ∧ ξ * η⁻¹.val ∈ integers ∧
-        (∀ x ∈ F.positions, F.formIntegrandL1Norm j p q Z.besselVector x ω ^ 2 ≤
-          (P.kernelBound / P.modulus η) ^ card F.FreeIndex *
-            Γ.weightedSquareProduct j p q Z.besselVector x) ∧
-        min 1 (ENNReal.ofReal √(genIndex η.val)) ^ 2 ≤ P.modulus w * P.modulus β⁻¹.val :=
-    exists_unit_formIntegrandL1Norm_sq_le Z hj hα_mem hα_star hp_head hg_size h_close hω
-  set e : ℝ≥0∞ := ENNReal.ofReal √(genIndex η.val) with he
+  obtain ⟨e, h_gain, h_pow⟩ :=
+    exists_shell_gain_le Z t hj hα_mem hα_star hp_head hg_size h_close hω
   set s : ℝ≥0∞ := ENNReal.ofReal √(genIndex ξ.val)
   set d : ℝ≥0∞ := (denomIndex integers ξ.val : ℝ≥0∞)⁻¹
-  -- `P.kernelBound = 1`, so `P.kernelBound / modulus η = e ^ 2`.
-  have h_gain (he_lt : e < 1) (x : T.G) (hx : x ∈ F.positions) :
-      F.formIntegrandL1Norm j p q Z.besselVector x ω ^ 2 ≤
-        (e ^ F.volumeExponent) ^ 2 * Γ.weightedSquareProduct j p q Z.besselVector x := by
-    have h_kernel : P.kernelBound = 1 := by simp [data_normalised]
-    have h_exp : F.volumeExponent ≤ card F.FreeIndex := tsub_le_self
-    grw [h_local x hx, h_kernel, one_div, inv_modulus_eq_sqrt_genIndex_sq, pow_right_comm, ← he,
-      pow_le_pow_right_of_le_one' he_lt.le h_exp]
-  have hβ_md : P.modulus β⁻¹.val ≤ Γ.loss ^ (200 * 𝔰.n ^ 2) := by
-    have h_one : β.val * β⁻¹.val ∈ integers := by simp
-    exact Γ.modulus_le (200 * 𝔰.n ^ 2) β⁻¹ h_one
-  have h_pow : min 1 e ^ (t + 12) ≤ s ^ t * (d * Γ.loss ^ (200 * 𝔰.n ^ 2)) ^ 6 :=
-    min_sqrt_genIndex_pow_le t hw hξw hξη (h_md.trans (by grw [hβ_md]))
   -- The exponents of `Γ.loss` add up to at most `K / 4`.
   let E : ℕ := 200 * 𝔰.n ^ 2 * 6 + 10 ^ 9 * 𝔰.n ^ 4
   have hE : 4 * E ≤ K := by
