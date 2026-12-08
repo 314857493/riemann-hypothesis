@@ -388,22 +388,26 @@ private noncomputable abbrev blockResidueDatum {m : ℕ} (hq : q.HasEmptyRow (Fi
   (lValueData hq.hasLiftRank ϑ).descentPair.residueBlockDatum fun w ↦
     (T.map (Ideal.Quotient.factor h_le)).map (levelResidueAt w)
 
+/-- The level modulus `(lValueData hp.hasLiftRank ϑ).descentPair.levelModulus 2`, used to compare
+the point-form datum and the four block data. -/
+private noncomputable abbrev lValueLevelModulus {j : ℕ} (hp : p.IsMainPair j) (ϑ : D.Twist) :
+    Modulus D.E :=
+  (lValueData hp.hasLiftRank ϑ).descentPair.levelModulus 2
+
 open Ideal.Quotient LevelPlaces in
 /-- For a main pair `p` and flat pairs `q₂`, `q₃`, `q` on the last three blocks of
 `RankOneIndex p.z`, the datum `pointFormDatum` of the point form with `testColumn` and `twistRow`
-modulo `𝔪 = (lValueData hp.hasLiftRank ϑ).descentPair.levelModulus 2` factors as the product of
-the indicator of `x₀` on the `Fin 12` block and `blockResidueDatum` on the three remaining
-blocks. -/
+modulo `lValueLevelModulus hp ϑ` factors as the product of the indicator of `x₀` on the `Fin 12`
+block and `blockResidueDatum` on the three remaining blocks. -/
 private lemma pointFormDatum_testColumn_eq_mul (hq : q.HasEmptyRow (Fin (2 * p.z - 20)))
     (hq₂ : q₂.HasEmptyRow (Fin 4)) (hq₃ : q₃.HasEmptyRow (Fin 4)) {j : ℕ}
     (hp : p.IsMainPair j) (ϑ : D.Twist)
     (x₀ : Matrix (Fin 12) Unit ((lValueData hp.hasLiftRank ϑ).levelModulus 1 false).ResidueRing)
-    (h_first : ((lValueData hp.hasLiftRank ϑ).descentPair.levelModulus 2).ideal ≤
+    (h_first : (lValueLevelModulus hp ϑ).ideal ≤
       ((lValueData hp.hasLiftRank ϑ).levelModulus 1 false).ideal)
-    (h_untwisted : ((lValueData hp.hasLiftRank ϑ).descentPair.levelModulus 2).ideal ≤
+    (h_untwisted : (lValueLevelModulus hp ϑ).ideal ≤
       ((D.levelPlaces TameChar.one).levelModulus 2).ideal)
-    (T : Matrix (RankOneIndex p.z) Unit
-      ((lValueData hp.hasLiftRank ϑ).descentPair.levelModulus 2).ResidueRing) :
+    (T : Matrix (RankOneIndex p.z) Unit (lValueLevelModulus hp ϑ).ResidueRing) :
     pointFormDatum (O := (lValueData hp.hasLiftRank ϑ).descentPair) (testColumn hq hp ϑ x₀)
         (twistRow p.z) (fun i ↦ T.map (levelResidueAt i)) =
       Pi.single (M := fun _ ↦ ℂ) x₀ 1
@@ -413,13 +417,12 @@ private lemma pointFormDatum_testColumn_eq_mul (hq : q.HasEmptyRow (Fin (2 * p.z
         blockResidueDatum hq .one h_untwisted (T.submatrix .inr id) := by
   classical
   let X : LValueData D.E (RankOneIndex p.z) := lValueData hp.hasLiftRank ϑ
-  let 𝔪 : Modulus D.E := X.descentPair.levelModulus 2
   have h_not_chosen (i : (D.levelPlaces ϑ).TwistIndex) :
       ¬D.IsChosen ((D.levelPlaces ϑ).twistPlace i) :=
     (D.normQ_mem_and_notMem_of_mem_Q ϑ (.inl i.property)).2.1
   have : IsEmpty (D.levelPlaces TameChar.one).TwistIndex := ⟨nofun⟩
   obtain ⟨T, rfl⟩ : ∃ T' : Matrix (RankOneIndex p.z) Unit (NumberField.RingOfIntegers D.E),
-      T'.map (Ideal.Quotient.mk 𝔪.ideal) = T :=
+      T'.map (Ideal.Quotient.mk (lValueLevelModulus hp ϑ).ideal) = T :=
     mk_surjective.comp_left.comp_left T
   -- Both sides are the same product over the twist places under a condition, block by block.
   simp only [pointFormDatum, DescentPair.residueBlockDatum, blockResidueDatum, Pi.single_apply,
@@ -430,7 +433,7 @@ private lemma pointFormDatum_testColumn_eq_mul (hq : q.HasEmptyRow (Fin (2 * p.z
     rw [Modulus.matrix_eq_iff_map_modulusResidue_eq X.isConjApart_chosenPlace.injective
       X.ideal_levelModulus_one_false]
     have h_test_eq (i : (k : Fin 2) × D.ChosenPlace k) :
-        (T.map (Ideal.Quotient.mk 𝔪.ideal)).map
+        (T.map (Ideal.Quotient.mk (lValueLevelModulus hp ϑ).ideal)).map
             (levelResidueAt (S := X.toLevelPlaces) (.inl i)) =
           testColumn hq hp ϑ x₀ i ↔
           (((T.submatrix (.inl ∘ .inl) id).map (algebraMap _ (ResField (D.chosenPlace i))) =
@@ -453,11 +456,12 @@ private lemma pointFormDatum_testColumn_eq_mul (hq : q.HasEmptyRow (Fin (2 * p.z
         fun i ↦ ((h_test_eq i).1 (h i)).1.1⟩
     · exact (h_test_eq i).2 ⟨⟨h0 i, h2 i, h3 i⟩, h1 i⟩
   · refine Finset.prod_congr rfl fun i _ ↦ ?_
-    have h_tw : ((T.map (Ideal.Quotient.mk 𝔪.ideal)).map (levelResidueAt (.inr i))).submatrix
+    have h_tw : ((T.map (Ideal.Quotient.mk (lValueLevelModulus hp ϑ).ideal)).map
+          (levelResidueAt (.inr i))).submatrix
         (arbitraryIndexEmbedding.trans (.trans .inl (.trans .inr .inl))) id =
-        ((((T.map (Ideal.Quotient.mk 𝔪.ideal)).submatrix ((.inl ∘ .inr) ∘ .inl) id).map
-          (Ideal.Quotient.factor le_rfl)).map (levelResidueAt (.inr i))).submatrix
-          arbitraryIndexEmbedding id := by
+        ((((T.map (Ideal.Quotient.mk (lValueLevelModulus hp ϑ).ideal)).submatrix
+          ((.inl ∘ .inr) ∘ .inl) id).map (Ideal.Quotient.factor le_rfl)).map
+          (levelResidueAt (.inr i))).submatrix arbitraryIndexEmbedding id := by
       ext a b; rfl
     rw [h_tw]
     congr 1
@@ -506,11 +510,11 @@ theorem inner_pointForm_kernelForm (hq : q.HasEmptyRow (Fin (2 * p.z - 20)))
   intro X u
   have h_no_twist : IsEmpty (D.levelPlaces u).TwistIndex := ⟨nofun⟩
   -- Read the data of the four blocks modulo the same `𝔪`.
-  let 𝔪 : Modulus D.E := X.descentPair.levelModulus 2
+  let 𝔪 : Modulus D.E := lValueLevelModulus hp ϑ
   have h_first : 𝔪.ideal ≤ (X.levelModulus 1 false).ideal := by
-    simp [𝔪, New.LevelPlaces.levelModulus, placesPowModulus, sq, Ideal.mul_le_left.trans]
+    simp [𝔪, X, New.LevelPlaces.levelModulus, placesPowModulus, sq, Ideal.mul_le_left.trans]
   have h_untwisted : 𝔪.ideal ≤ ((D.levelPlaces u).levelModulus 2).ideal := by
-    simp +instances [𝔪, New.LevelPlaces.levelModulus, levelPlaces, X, ↓prod_of_isEmpty,
+    simp +instances [𝔪, New.LevelPlaces.levelModulus, levelPlaces, ↓prod_of_isEmpty,
       Ideal.mul_le_left.trans]
   -- The datum of the point form is the product of the data of the four blocks.
   have h_datum (T : Matrix (RankOneIndex p.z) Unit 𝔪.ResidueRing) :
