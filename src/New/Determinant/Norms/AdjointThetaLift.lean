@@ -528,9 +528,8 @@ lemma DescentPair.isSharpFn_blockFn [WeilData E] :
   fixes k hk := by
     obtain ⟨hk_int, hk_one⟩ : ∃ hk_int : k ∈ stdLevel E r,
         stdLevel.reduceFamily O.chosenPlace ⟨k, hk_int⟩ = 1 := mem_levelOf.1 hk
-    have h_law : O.pairThetaKernel.ω ((1, k), 1, 1) O.blockDatum.val = O.blockDatum.val := by
-      simpa [hk_one] using O.omega_blockDatum_eq_smul ⟨k, hk_int⟩ 1 1 (by simp [hk_one])
-    simpa [← blockDatum_eq_vacuumDatum, pairWeil_apply, Prod.mk_one_one] using h_law
+    simpa [← blockDatum_eq_vacuumDatum, pairWeil_apply, Prod.mk_one_one] using
+      O.omega_blockDatum_of_reduceFamily_eq_one ⟨k, hk_int⟩ hk_one
   exists_mul_eq := ⟨(inclMatrix (O.levelModulus 1).ResidueRing O.incl)ᵀ, fun x hx ↦ by
     simpa only [inclMatrix_transpose_mul] using
       O.exists_reductionGL_eq_submatrix_of_blockFn_ne_zero hx⟩
@@ -803,14 +802,11 @@ theorem coe_adjoint_singleLift {j : D.LiftIndex} (Ξ : (D.descentPair ϑ j).Form
   have h_level : HasLevel (O.normalizedDescent Ξ) (levelOf D.chosenPlace ⊥) := by
     rintro _ ⟨k, hk : stdLevel.reduceFamily O.chosenPlace k = 1, rfl⟩ g
     change O.normalizedDescent Ξ (g * (1, k.val)) = O.normalizedDescent Ξ g
-    have h_fin : pairWeil O.W (stdSpace D.E _) O.charW O.charV ((1, k.val), 1, 1)
-        O.blockDatum.val = O.blockDatum.val := by
-      simpa [hk] using O.omega_blockDatum_eq_smul k 1 1 (by simp [hk])
     have h_datum : O.pairThetaKernel.swap.ω ((1, 1), 1, k.val)
         (O.fockDatum (highestVector O.columnCount O.paramV)) =
         O.fockDatum (highestVector O.columnCount O.paramV) := by
       change pairWeil O.W (stdSpace D.E _) O.charW O.charV ((1, k.val), 1, 1) _ = _
-      rw [pairWeil_integrated_fin, h_fin]
+      rw [pairWeil_integrated_fin, O.omega_blockDatum_of_reduceFamily_eq_one k hk]
     simp only [normalizedDescent_eq_smul_star_lift_swap, Pi.smul_apply, Pi.star_apply]
     rw [O.pairThetaKernel.swap.lift_equivariant
       (isAutomorphic_algFormCoeff Ξ.val).conj _ (1, 1), h_datum]
