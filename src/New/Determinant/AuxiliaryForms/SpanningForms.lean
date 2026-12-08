@@ -654,6 +654,8 @@ def lastPathDelta :
 def lastPathConjDelta : D.GridForm false 0 D.m :=
   (D.lastPathToAlgForm false).symm (lastPathDelta ϑ x v).val
 
+/-- Right-inverse identity recovering `(lastPathDelta ϑ x v).val` under
+`D.lastPathToAlgForm false`, used in `fixedByOuterLevels_lastPathConjDelta`. -/
 lemma lastPathToAlgForm_lastPathConjDelta :
     D.lastPathToAlgForm false (lastPathConjDelta ϑ x v) = (lastPathDelta ϑ x v).val :=
   (D.lastPathToAlgForm false).apply_symm_apply _
