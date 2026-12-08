@@ -1,11 +1,9 @@
 module
 
 public import Mathlib.NumberTheory.Padics.RingHoms
-import Mathlib.NumberTheory.Padics.ProperSpace
 import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.RingTheory.ZMod.UnitsCyclic
 import Mathlib.Topology.Algebra.ClopenNhdofOne
-import Mathlib.Topology.Algebra.Module.Compact
 import Mathlib.Topology.Compactness.Paracompact
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
@@ -20,7 +18,7 @@ public import Lib.Speed
 This file collects auxiliary facts from topology and algebra. It characterises congruence modulo a
 principal ideal `(a)` by divisibility of the difference by `a`.
 
-## Main definitions and results
+## Main results
 
 * `New.exists_openNormalSubgroup_apply_eq`: a continuous map on a product of a compact
   topological group and a compact space is constant in the first variable on some open
