@@ -67,6 +67,8 @@ variable {E P σ τ m n k : Type} [Field E] [NumberField E] [IsCMField E] [Finty
 entry. -/
 abbrev finAdeleMatrix (M : Matrix m n E) : Matrix m n (𝔸f E) := M.map ((↑) : E → 𝔸f E)
 
+/-- Commutes `finAdeleMatrix` with conjugate transpose, used in `classCoord_gram`,
+`exists_isLift`, and `exists_conjTranspose_mul_eq_of_row_mem`. -/
 lemma finAdeleMatrix_conjTranspose (M : Matrix m n E) :
     finAdeleMatrix Mᴴ = (finAdeleMatrix M)ᴴ := by aesop
 
