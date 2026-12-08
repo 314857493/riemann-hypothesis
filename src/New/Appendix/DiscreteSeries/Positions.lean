@@ -112,6 +112,8 @@ lemma formAdjoint_sub (A A' : Matrix n m ℂ) :
     formAdjoint ε η (A - A') = formAdjoint ε η A - formAdjoint ε η A' := by
   simp only [formAdjoint, conjTranspose_sub, Matrix.mul_sub, Matrix.sub_mul]
 
+/-- Involution law for `formAdjoint`, used in `BesselIntegral.lean` and
+`constTerm_homHeisenbergOp_formAdjoint` (`ConstantTerm.lean`). -/
 lemma formAdjoint_formAdjoint (A : Matrix n m ℂ) : formAdjoint η ε (formAdjoint ε η A) = A := by
   simp [formAdjoint, conjTranspose_mul, IsHermitianInvolution.isHermitian.eq, Matrix.mul_assoc,
     signMatrix_mul_self, ← Matrix.mul_assoc (signMatrix ε) (signMatrix ε)]

@@ -109,6 +109,8 @@ lemma amplitudeSum_eq_inter_compl_add_inter [HasEnoughRootsOfUnity E 5040] [S.Is
   simp only [Pi.add_apply, amplitudeSum, tsum_congr_set_coe _ h_union]
   exact (summable_amplitude ..).tsum_union_of_disjoint (by grind) (summable_amplitude ..)
 
+/-- Nonnegativity of `secondMoment A Ω`, used in `secondMoment_fixer_univ_le` and
+`sum_secondMoment_le` (`MomentBounds.lean`). -/
 lemma secondMoment_nonneg {A : S.Classes → S.ResidueGL → S.Classes → V} {Ω : Set S.ResidueGL} :
     0 ≤ secondMoment A Ω := by
   unfold secondMoment

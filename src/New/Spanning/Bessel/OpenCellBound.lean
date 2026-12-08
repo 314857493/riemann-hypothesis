@@ -132,6 +132,8 @@ lemma gramDiscReal_div_two_le_and_isBoundedInCell {M P : ℝ} {Z' : 𝔰.FrameMa
   rw [gramDiscReal_eq_gramDisc, gramDiscReal_eq_gramDisc]
   exact ⟨h_disc', isBoundedInCell_of_matrix h_cell⟩
 
+/-- Expands `‖u‖ₑ ^ 2` coordinatewise on `EuclideanSpace ℂ I`, used in
+`sum_enorm_sq_integral_mul_star` and `OpenCellPairing.lean`. -/
 theorem euclidean_enorm_sq_eq_sum {I : Type*} [Fintype I] (u : EuclideanSpace ℂ I) :
     ‖u‖ₑ ^ 2 = ∑ i : I, ‖u i‖ₑ ^ 2 := by
   simp [eNorm_eq_nnNorm, u.nnNorm_eq, ← ENNReal.coe_pow]

@@ -513,6 +513,8 @@ def conjFrobGenericMatrix (h : GL (Fin k) W) (s : ZMod N) (d : ℕ) :
   (T.map C).letterConj h s
     (((T.map C).letterConj h⁻¹ (s - d) (of fun b c : Fin k ↦ X (s - d, b, c))).map (· ^ T.P ^ d))
 
+/-- Evaluates `T.conjFrobGenericMatrix` at `1` as `T.frobGenericMatrix`, used in
+`map_contractOtherCopies_one` and `contractOtherCopies_one_mem_restrictTotalDegree`. -/
 lemma conjFrobGenericMatrix_one :
     T.conjFrobGenericMatrix (1 : GL (Fin k) W) = T.frobGenericMatrix := by
   ext s d b c : 4

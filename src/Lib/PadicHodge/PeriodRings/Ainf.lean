@@ -761,8 +761,8 @@ lemma Ainf.exists_frobEnd_sub_xi_pow_mul_eq (n : ℕ) (x : Ainf) :
   have h_aic : IsAbsIntegrallyClosed OFlat := OFlat.isAbsIntegrallyClosed
   simpa only [frobEnd_eq_frobenius] using artin_schreier_witt (xi ^ n) x
 
-/-- Multiplication by a prime `q` can be cancelled against a power of `q` in the ideal
-`(q ^ (n + 1), d)` when `q` does not divide `d`. -/
+/-- In a domain, when `q` is prime and does not divide `d`, `q * x` lies in the ideal
+`(q ^ (n + 1), d)` if and only if `x` lies in `(q ^ n, d)`. -/
 lemma _root_.Prime.mul_mem_span_pair_pow_succ_iff {R : Type*} [CommRing R] [IsDomain R]
     {q d x : R} (hq : Prime q) (hd : ¬q ∣ d) (n : ℕ) :
     q * x ∈ Ideal.span {q ^ (n + 1), d} ↔ x ∈ Ideal.span {q ^ n, d} := by

@@ -728,6 +728,8 @@ end
 lemma eichlerVectors_unipotentOf (q : 𝔰.UnipotentParams) : eichlerVectors (unipotentOf q) = q.1ᴴ :=
   eichlerVectors_eq_of_coe_eq (coe_unipotentOf_eq_eichlerMatrix q)
 
+/-- Recovers the `eichlerScalars` block of `unipotentOf q`, used in
+`coe_eq_eichlerMatrix_of_mem_besselU0` and `besselHaar₀_homogeneousBall`. -/
 lemma eichlerScalars_unipotentOf (q : 𝔰.UnipotentParams) :
     eichlerScalars (unipotentOf q) = (2⁻¹ : ℂ) • (q.1 * q.1ᴴ) - skewOfReal q.2 :=
   eichlerScalars_eq_of_coe_eq (coe_unipotentOf_eq_eichlerMatrix q)

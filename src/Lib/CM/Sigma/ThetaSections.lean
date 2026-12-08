@@ -224,6 +224,8 @@ lemma g₃_eq : C.g₃ = 4 * ℘[C.periodPair] C.t ^ 3 - C.g₂ * ℘[C.periodPa
 `Λ` equals a₁⁴ − 64. -/
 lemma disc_eq : C.g₂ ^ 3 - 27 * C.g₃ ^ 2 = C.a₁ ^ 4 - 64 := by grind [g₃_eq, a₁_sq, g₂_eq]
 
+/-- Lattice periodicity of `C.translatedX`, used in `monomialSection_mem` to verify
+lattice invariance of monomial sections. -/
 lemma translatedX_add_of_mem (z : ℂ) {l : ℂ} (hl : l ∈ C.Λ) :
     C.translatedX (z + l) = C.translatedX z := by
   rw [translatedX, translatedX, add_right_comm, C.weierstrassP_add_coe (z + C.t) ⟨l, hl⟩]

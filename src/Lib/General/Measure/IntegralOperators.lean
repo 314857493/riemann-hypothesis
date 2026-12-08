@@ -75,7 +75,10 @@ open MeasureTheory Set Real Filter
 variable {S : Type*} [MeasurableSpace S] {ν : Measure S} {u : S → ℝ} {K A c : ℝ} {e d : ℕ}
   {V : ENNReal}
 
-/-- Express the sublevel-set bound in the form used by the layer-cake estimates. -/
+/-- If `ν {s | u s ≤ R} ≤ ENNReal.ofReal ((K * R ^ e) ^ d) * V` for all `R ≥ 1`, then for each
+`R ≥ 1` the sublevel-set measure is at most
+`ENNReal.ofReal (R ^ ((e * d : ℕ) : ℝ)) * (ENNReal.ofReal (K ^ d) * V)`, the form used by the
+layer-cake estimates. -/
 private lemma measure_sublevel_le_rpow
     (h_vol : ∀ R ≥ (1 : ℝ), ν {s : S | u s ≤ R} ≤ ENNReal.ofReal ((K * R ^ e) ^ d) * V)
     (R : ℝ) (hR : 1 ≤ R) :

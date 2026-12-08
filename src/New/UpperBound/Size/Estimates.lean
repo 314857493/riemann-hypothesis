@@ -266,6 +266,8 @@ def allowedLoss (p : ℕ) : ℝ :=
   if p ∈ D.smallNonsplitPrimes then 2 * D.loss p else if p = D.N then (2 * D.m * D.f * D.b : ℝ) else
     0
 
+/-- Nonnegativity of `D.allowedLoss p`, used in `indexLe_of_mem_image_normalizedPoincare`
+(`ShortAndEnough.lean`) and `exists_colengthDvd_gaugeLe_compositeLift`. -/
 lemma allowedLoss_nonneg (p : ℕ) : 0 ≤ D.allowedLoss p := by
   unfold allowedLoss loss
   positivity

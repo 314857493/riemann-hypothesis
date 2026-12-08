@@ -157,6 +157,8 @@ lemma torsionValue_eq (n : ℕ) (G : ℂ → ℂ) (u : ℂ) :
   simp only [torsionValue, thetaShift_apply, zero_add, neg_zero, add_zero, map_zero,
     ← exp_natCast_mul, ← h_exponent, mul_comm (G u)]
 
+/-- Power compatibility for `C.torsionValue`, used in `norm_torsionValue_sigma_sq_t`
+(`InseparableDegree.lean`) to pull out the square. -/
 lemma torsionValue_pow (k n : ℕ) (G : ℂ → ℂ) (u : ℂ) :
     C.torsionValue (k * n) (G ^ k) u = C.torsionValue n G u ^ k := by
   simp only [torsionValue_eq, Pi.pow_apply]
