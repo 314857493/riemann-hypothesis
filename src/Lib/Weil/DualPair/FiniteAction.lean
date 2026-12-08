@@ -396,6 +396,7 @@ end Sums
 
 /-! ### Negation of the source -/
 
+/-- The inverse of `normNegOne` equals `-star normNegOne` in `𝔸f E`. -/
 lemma normNegOne_inv : normNegOne⁻¹.val.val = -star (normNegOne.val.val : 𝔸f E) := rfl
 
 /-- The negation change of coordinates from Hom(S⁻,T) to Hom(S,T): x ↦ (1, u⁻¹)x, u the chosen
@@ -448,6 +449,7 @@ lemma conj_weilMultiplier_of_eq_neg {g : G E s} {t : n → ℤˣ} {g₁ : G E t}
   ring
 
 omit [WeilData E] in
+/-- The element `g.neg` of signs `-s`, with the same matrix as `g`, has the same determinant. -/
 @[simp]
 lemma G.det_neg : g.neg.det = g.det := by simp [Subtype.ext_iff]
 
