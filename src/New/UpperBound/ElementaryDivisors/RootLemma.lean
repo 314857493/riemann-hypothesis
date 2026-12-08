@@ -178,13 +178,6 @@ end Root
 
 variable {R : Type} {N k : ℕ} {W : Type} [CommRing R] [NeZero N] [CommRing W] [IsLocalRing W]
 
-private lemma FrobeniusCycle.twistedAction_toTauCeti (T : FrobeniusCycle N W R)
-    (g : GL (Fin k) W) : T.toTauCeti.twistedAction g = T.polyAction g :=
-  MvPolynomial.algHom_ext fun ⟨c, s⟩ ↦ by
-    rw [T.toTauCeti.twistedAction_X, T.polyAction_X]
-    refine Finset.sum_congr rfl fun b _ ↦ ?_
-    cases h : T.isEven s <;> simp [FrobeniusCycle.toTauCeti, h, smul_eq_C_mul, letterMatrix_apply]
-
 /-- The translate of a polynomial `f` by `g` in `GL_k(W)` has total degree at most that of `f`. -/
 lemma FrobeniusCycle.totalDegree_polyAction_le (T : FrobeniusCycle N W R) (g : GL (Fin k) W)
     (f : MvPolynomial (Fin k × ZMod N) R) : (T.polyAction g f).totalDegree ≤ f.totalDegree := by
@@ -243,26 +236,14 @@ lemma FrobeniusCycle.weight_defectWeight_nonpos_of_least {a a' : Fin k} {K : Typ
     (h_least : ∀ g ∈ rootSL W a a',
       T.polyAction g f ∈ gaussFiltration (adicFiltration T.sqrtPrime) height (weight height α))
     (hα : f.coeff α ≠ 0) : weight (T.defectWeight i a a') α ≤ 0 := by
-  have ha : a ≠ a' := by
-    rintro rfl
-    have := h_step 0
-    linarith
-  -- In characteristic `T.p`, `T.sqrtPrime = 0`, so the Gauss filtration gives a height bound.
   have w_zero : T.sqrtPrime = 0 := (pow_eq_zero_iff two_ne_zero).1
     (T.sqrtPrime_sq.trans (CharP.cast_eq_zero K _))
-  have h_res := T.toTauCeti.defect_nonpos_of_least i
-    (fun s ↦ by rw [T.toTauCeti.posIndex_eq_ite, T.toTauCeti.negIndex_eq_ite]; exact h_step s)
-    (fun g hg β hβ ↦ by
-      have hg' : g ∈ rootSL W a a' :=
-        ⟨(TauCeti.mem_rootSL_iff.mp hg).1, Units.ext (TauCeti.mem_rootSL_iff.mp hg).2⟩
-      have hmem := h_least g hg' β
-      rw [mem_adicFiltration_iff, w_zero, ← T.twistedAction_toTauCeti g] at hmem
-      by_contra h_lt
-      have hpos : 0 < ⌈weight height α - weight height β⌉₊ := Nat.ceil_pos.2 (by linarith)
-      rw [zero_pow hpos.ne', zero_dvd_iff] at hmem
-      exact hβ hmem)
-    hα
-  rw [T.toTauCeti.coe_defect, ← funext (T.defectWeight_eq_toTauCeti ha)] at h_res
-  exact h_res
+  -- At a least-weight term, positive defect would force its coefficient to be divisible by zero.
+  have hmem := T.mem_gaussFiltration_sub_defect_div_three i h_step h_least α
+  rw [mem_adicFiltration_iff, w_zero, T.weight_sub_defectWeight_div_three] at hmem
+  by_contra! hpos
+  have hceil : 0 < ⌈weight height α - (weight height α - weight (T.defectWeight i a a') α / 3)⌉₊ :=
+    Nat.ceil_pos.2 (by linarith)
+  exact hα (by simpa only [zero_pow hceil.ne', zero_dvd_iff] using hmem)
 
 end New

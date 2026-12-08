@@ -90,22 +90,11 @@ theorem exists_le_weight_of_mem_deepForms [CharP K T.p] {n r τ : ℕ}
           (T.deepIndicator r v / T.P ^ (if 2 * r ≤ v.1 then 2 * r else 1) : ℝ) := by
   classical
   -- The same cycle, read in Tau Ceti's form. Its cost theorem is the statement below.
-  let cycle : TauCeti.FrobeniusCycle W K N :=
-    { p := T.p
-      prime := T.prime
-      e := T.frobExp
-      five_le_pow := T.five_le_P
-      ι := T.embedding
-      isEven := T.isEven
-      isEven_add_one := T.isEven_succ
-      w := T.sqrtPrime
-      w_sq := T.sqrtPrime_sq
-      card_residueField := T.card_residueField
-      dvd_ι_add_one_sub_pow := T.frobenius_congr }
+  let cycle := T.toTauCeti
   -- `deepIndicator` is the boolean of Tau Ceti's `IsDeep`.
   have hInd (v : Fin k × ZMod N) :
       T.deepIndicator r v = if cycle.IsDeep r v then 1 else 0 := by
-    simp only [deepIndicator, TauCeti.FrobeniusCycle.isDeep_iff, cycle]
+    simp only [deepIndicator, TauCeti.FrobeniusCycle.isDeep_iff, cycle, toTauCeti]
     cases h_even : T.isEven v.2 <;> by_cases hr : r ≤ (v.1 : ℕ) <;> simp [hr]
   -- Exponents of degree `n` in each letter are Tau Ceti's exponents.
   let e : Exponents N k n ≃ TauCeti.FrobeniusCycle.Exponent N k n :=
@@ -143,24 +132,10 @@ theorem exists_le_weight_of_mem_deepForms [CharP K T.p] {n r τ : ℕ}
     funext γ
     have hγ : exponentOf (e.symm γ) = γ.val := congrArg Subtype.val (e.right_inv γ)
     simp only [← hγ, hcoeff, Function.comp_apply]
-  -- The two descriptions of the letter matrices agree, so the polynomial actions agree.
-  have hLetter (s : ZMod N) (g : GL (Fin k) W) :
-      cycle.letterMatrix s g = T.letterMatrix s g := by
-    cases hs : T.isEven s
-    · simp [cycle, hs, letterMatrix, TauCeti.FrobeniusCycle.letterMatrix_of_not_isEven]
-    · simp [cycle, hs, letterMatrix, TauCeti.FrobeniusCycle.letterMatrix_of_isEven]
-  have hAct (g : GL (Fin k) W) : T.polyAction g = cycle.twistedAction g := by
-    have hlin (M : Matrix (Fin k × ZMod N) (Fin k × ZMod N) K) :
-        linSubst M = TauCeti.polynomialAction M := by
-      ext i
-      simp [linSubst, TauCeti.polynomialAction_X, smul_eq_C_mul]
-    change linSubst (blockDiagonal fun s : ZMod N ↦ T.letterMatrix s g) = cycle.twistedAction g
-    rw [TauCeti.FrobeniusCycle.twistedAction_apply, hlin]
-    congr 1
-    exact congrArg blockDiagonal (funext fun s ↦ (hLetter s g).symm)
   have hvec (g : GL (Fin k) W) (H : Exponents N k n → K) (β : Exponents N k n) :
       (T.letterRep n g *ᵥ H) β = (cycle.letterRep n g *ᵥ (H ∘ e.symm)) (e β) := by
-    rw [← hcoeff (T.letterRep n g *ᵥ H) β, ← polyAction_polyOfCoeffs, hAct, hpoly,
+    rw [← hcoeff (T.letterRep n g *ᵥ H) β, ← polyAction_polyOfCoeffs,
+      ← T.twistedAction_toTauCeti g, hpoly,
       cycle.twistedAction_formToMvPolynomial]
     rw [show exponentOf β = (e β).val from (hcoe β).symm,
       TauCeti.FrobeniusCycle.coeff_formToMvPolynomial]
@@ -198,7 +173,7 @@ theorem exists_le_weight_of_mem_deepForms [CharP K T.p] {n r τ : ℕ}
   rw [Finsupp.weight_eq_sum, Finsupp.weight_eq_sum]
   refine Finset.sum_congr rfl fun v _ ↦ ?_
   have hpow : (cycle.P : ℝ) = (T.p : ℝ) ^ T.frobExp := by
-    simp [cycle, TauCeti.FrobeniusCycle.P_def]
+    simp [cycle, toTauCeti, TauCeti.FrobeniusCycle.P_def]
   rw [hInd v]
   by_cases hv : cycle.IsDeep r v <;> by_cases hb : 2 * r ≤ (v.1 : ℕ) <;>
     simp [hb, hpow, div_eq_mul_inv, Nat.cast_one, Nat.cast_zero, one_mul, zero_mul]

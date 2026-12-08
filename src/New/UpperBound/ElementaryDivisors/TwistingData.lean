@@ -1,7 +1,7 @@
 module
 
 import Mathlib.Algebra.Order.Star.Int
-public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Basic
+public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Forms
 public import Lib.GLn.SchurModule.Basic
 public import Lib.General.Groups.BesselGroups
 
@@ -286,6 +286,14 @@ end
 lemma polyAction_X (T : FrobeniusCycle N W R) {g : GL (Fin k) W} {x : Fin k × ZMod N} :
     T.polyAction g (X x) = ∑ b : Fin k, C (T.letterMatrix x.2 g b x.1) * X (b, x.2) := by
   simp [polyAction, linSubst, blockDiagonal, smul_eq_C_mul, sum_prod_type_right]
+
+/-- Viewing the same Frobenius cycle in Tau Ceti preserves its action on polynomials. -/
+lemma twistedAction_toTauCeti (T : FrobeniusCycle N W R)
+    (g : GL (Fin k) W) : T.toTauCeti.twistedAction g = T.polyAction g :=
+  MvPolynomial.algHom_ext fun ⟨c, s⟩ ↦ by
+    rw [T.toTauCeti.twistedAction_X, T.polyAction_X]
+    refine Finset.sum_congr rfl fun b _ ↦ ?_
+    cases h : T.isEven s <;> simp [FrobeniusCycle.toTauCeti, h, smul_eq_C_mul, letterMatrix_apply]
 
 /-- Fix a threshold `r`. The variable `(b, s)` is deep if `s` is even and `r ≤ b`, or `s` is odd and
 `b < r`; the number `T.deepIndicator r (b, s)` is `1` on deep variables and `0` on the others.

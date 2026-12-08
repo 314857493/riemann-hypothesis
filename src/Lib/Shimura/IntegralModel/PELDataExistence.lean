@@ -48,30 +48,20 @@ lemma exists_lagrangian {V G : Type*} [AddCommGroup V] [CommGroup G] (e : V → 
     (h_sub_div : ∀ x y z : V, e (x - y) z = e x z / e y z ∧ e z (x - y) = e z x / e z y)
     (h_alt : ∀ x : V, e x x = 1) (S : Set V) (hS : IsChain (fun x y : V ↦ e x y = 1) S) :
     ∃ Λ : AddSubgroup V, S ⊆ Λ ∧ ∀ x : V, x ∈ Λ ↔ ∀ y ∈ Λ, e x y = 1 := by
-  have h_add_left (x y z : V) : e (x + y) z = e x z * e y z := by
-    have h := (h_sub_div (x + y) y z).1
-    rw [add_sub_cancel_right, eq_div_iff_mul_eq'] at h
-    exact h.symm
-  have h_add_right (x y z : V) : e z (x + y) = e z x * e z y := by
-    have h := (h_sub_div (x + y) y z).2
-    rw [add_sub_cancel_right, eq_div_iff_mul_eq'] at h
-    exact h.symm
-  -- `e` is alternating, hence antisymmetric: `e x y = 1` implies `e y x = 1`.
-  have h_swap {x y : V} (h : e x y = 1) : e y x = 1 := by
-    have h₀ := h_alt (x + y)
-    rw [h_add_left, h_add_right, h_add_right, h_alt, h_alt, h] at h₀
-    simpa using h₀
-  -- Tau Ceti states the result for a biadditive pairing, here with values in `Additive G`.
-  let b : V →+ V →+ Additive G :=
-    .mk' (fun x ↦ .mk' (fun z ↦ .ofMul (e x z)) fun z w ↦ by simp [h_add_right])
-      fun x y ↦ by ext z; simp [h_add_left]
-  have hb (x y : V) : b x y = 0 ↔ e x y = 1 := ofMul_eq_zero
+  -- Bundle the transpose so that the right annihilator is the stated left annihilator.
+  let b : V →+ V →+ Additive G := AddMonoidHom.ofMapSub
+    (fun x ↦ AddMonoidHom.ofMapSub (fun y ↦ Additive.ofMul (e y x)) (fun y z ↦ (h_sub_div y z x).1))
+    (fun x y ↦ AddMonoidHom.ext fun z ↦ (h_sub_div x y z).2)
+  have hb (x y : V) : b x y = 0 ↔ e y x = 1 := ofMul_eq_zero
+  have diag (x : V) : b x x = 0 := (hb x x).2 (h_alt x)
+  have swap (x y : V) (h : b x y = 0) : b y x = 0 := by
+    simpa only [map_add, AddMonoidHom.add_apply, diag, h, add_zero, zero_add] using diag (x + y)
   obtain ⟨Λ, hSΛ, hΛ⟩ := b.exists_subset_addSubgroup_mem_iff_forall_apply_eq_zero
-    (fun x ↦ (hb x x).2 (h_alt x)) (s := S) fun x hx y hy ↦ (hb x y).2 <| by
+    diag (s := S) fun x hx y hy ↦ by
       obtain rfl | hxy := eq_or_ne x y
-      · exact h_alt x
-      · exact (hS hx hy hxy).elim id h_swap
-  exact ⟨Λ, hSΛ, fun x ↦ (hΛ x).trans <| forall₂_congr fun y _ ↦ (hb y x).trans ⟨h_swap, h_swap⟩⟩
+      · exact diag x
+      · exact (hS hx hy hxy).elim (fun h ↦ swap y x ((hb y x).2 h)) (hb x y).2
+  exact ⟨Λ, hSΛ, fun x ↦ (hΛ x).trans <| forall₂_congr fun y _ ↦ hb y x⟩
 
 open Filter Fin Finset in
 /-- For every integer `c` of the CM field `E`, all large enough natural numbers `r` admit a padding
