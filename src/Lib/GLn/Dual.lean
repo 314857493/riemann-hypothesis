@@ -118,6 +118,8 @@ noncomputable def columnComplement {N a b : ℕ} (hab : a + b = N) (I : Increasi
     simp [card_compl, card_image_of_injective _ I.property.injective, ← hab]
   ⟨(univ.image I.val)ᶜ.orderEmbOfFin h_card, OrderEmbedding.strictMono _⟩
 
+/-- Identifies the range of `columnComplement hab I` with the complement of `range I.val`,
+used in `columnComplement_injective` and `GL.exists_sign_minor_columnComplement`. -/
 lemma range_columnComplement {N a b : ℕ} (hab : a + b = N) (I : IncreasingMap N a) :
     Set.range (columnComplement hab I).val = (Set.range I.val)ᶜ := by
   simp [columnComplement]
