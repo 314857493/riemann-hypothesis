@@ -459,6 +459,8 @@ at the infinite places, integral at the finite places) and determinant of module
 def Core.unitBoxGL : Set (GL n (𝔸 E)) :=
   {A : GL n (𝔸 E) | A.val ∈ (Metric.closedBall 0 1 ×ˢ Ô E).matrix ∧ 1 ≤ ideleAbs A.det}
 
+/-- Compactness of `unitBoxGL E n`, used in `Space.lintegral_encard_ne_top` to bound
+integrals over `M * unitBoxGL E n`. -/
 lemma Core.isCompact_unitBoxGL : IsCompact (unitBoxGL E n) :=
   isCompact_setOf_le_ideleAbs_det isCompact_closedBall_prod_integral.matrix one_pos
 
