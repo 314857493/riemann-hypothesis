@@ -123,6 +123,8 @@ lemma coe_blockScaling (q : n ≃ Fin k) :
     (blockScaling E q p r).val = diagonal fun i : n ↦ if q i < r then (p : E) else 1 := by
   simp [blockScaling, apply_ite Units.val]
 
+/-- Matrix entry formula for `(blockScaling E q p r)⁻¹`, used in
+`conj_blockScaling_entries_mem_iff` and `conj_mem_localIntGL_of_transposeGL_mem_parahoric`. -/
 lemma coe_blockScaling_inv (q : n ≃ Fin k) :
     (blockScaling E q p r)⁻¹.val = diagonal fun i : n ↦ if q i < r then (p : E)⁻¹ else 1 := by
   simp [blockScaling, ← map_inv, apply_ite Units.val, apply_ite Inv.inv]
