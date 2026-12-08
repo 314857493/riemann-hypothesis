@@ -482,6 +482,15 @@ lemma IsDisintegration.isFiniteMeasureOnCompacts {l : skewAdjoint A → Measure 
         meas_le_lintegral₀ (by fun_prop) fun x hx ↦ by simp [hf_one hx]
     _ < ∞ := (hl.continuous_and_lt_top (by fun_prop) (hf_supp.comp_left Real.toNNReal_zero)).right b
 
+/-- A continuous function of compact support is integrable against each measure of a
+disintegration along the form with matrix T. -/
+lemma IsDisintegration.integrable_of_hasCompactSupport {E : Type*} [NormedAddCommGroup E]
+    {l : skewAdjoint A → Measure (ι → A)} (hl : IsDisintegration μ T l) {f : (ι → A) → E}
+    (hf : Continuous f) (h_supp : HasCompactSupport f) (b : skewAdjoint A) :
+    Integrable f (l b) :=
+  have : IsFiniteMeasureOnCompacts (l b) := hl.isFiniteMeasureOnCompacts b
+  hf.integrable_of_hasCompactSupport h_supp
+
 /-- Two disintegrations l, l' of the same measure μ along the form h(x, x) = x̄ᵀTx agree at every
 skew element b. Here `IsDisintegration` requires two things: that ∫ f dl_b be finite and continuous
 in b for continuous compactly supported f ≥ 0, and that ∫ f(h(x, x), x) dμ = ∬ f(δ⁻¹b, x) dl_b dν(b)
