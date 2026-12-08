@@ -468,6 +468,8 @@ lemma isRiemannTuple_paddingTuple {a : Fin (D.paddedNorm - 3) → 𝓞 E} {d : �
   simp [IsRiemannTuple, ← ha, paddingTuple]
   ring
 
+/-- Specialization of `isRiemannTuple_paddingTuple` at `(1, 0)`, used in
+`Variety.exists_add_and_intAction` and `Variety.hasClassLaws_picClass`. -/
 lemma isRiemannTuple_paddingTuple_one_zero :
     IsRiemannTuple (paddingTuple (1 : Fin (D.paddedNorm - 3) → 𝓞 E) 0) D :=
   isRiemannTuple_paddingTuple (by simp [D.three_le_paddedNorm])
