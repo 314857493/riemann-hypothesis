@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Algebra.Order.Star.Int
+public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Basic
 public import Lib.GLn.SchurModule.Basic
 public import Lib.General.Groups.BesselGroups
 
@@ -211,17 +212,18 @@ exceeds `1`. -/
 lemma one_lt_q : (1 : ℝ) < T.q := by simpa using one_lt_pow₀ T.one_lt_P (NeZero.ne N)
 
 omit [NeZero N] in
+/-- View `T` as a `TauCeti.FrobeniusCycle`. -/
+def toTauCeti (T : FrobeniusCycle N W R) : TauCeti.FrobeniusCycle W R N :=
+  ⟨T.p, T.prime, T.frobExp, T.five_le_P, T.embedding, T.isEven, T.isEven_succ,
+    T.sqrtPrime, T.sqrtPrime_sq, T.card_residueField, T.frobenius_congr⟩
+
+omit [NeZero N] in
 /-- For a Frobenius cycle `T` and natural `n`, the ring map of the letter `s + n` is the `P ^ n`-th
 power of that of the letter `s` modulo `p`. -/
 lemma frobenius_pow_congr (x : W) : (T.p : R) ∣ T.embedding (s + n) x - T.embedding s x ^ T.P ^
   n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    -- Raise the induction hypothesis to the power `P`, then take one step by `T.frobenius_congr`.
-    have h_pow : (T.p : R) ∣ T.embedding (s + n) x ^ T.P - (T.embedding s x ^ T.P ^ n) ^ T.P :=
-      ih.trans (sub_dvd_pow_sub_pow ..)
-    simpa [← add_assoc, pow_succ, pow_mul] using (T.frobenius_congr (s + n) x).add h_pow
+  simpa only [TauCeti.FrobeniusCycle.P_def, toTauCeti] using
+    T.toTauCeti.dvd_ι_add_natCast_sub_pow s x n
 
 variable {n r i a a' g x}
 
@@ -241,16 +243,8 @@ lemma finite_residueField (T : FrobeniusCycle N W R) : Finite (IsLocalRing.Resid
 `(p)`. -/
 lemma p_dvd_embedding_of_mem_maximalIdeal {y : W} (hy_mem : y ∈ maximalIdeal W) :
     (T.p : R) ∣ T.embedding s y := by
-  -- As `ι s y ≡ (ι s y) ^ q` modulo `p`, the prime `p` divides `ι s y * ι s (1 - y ^ (q - 1))`,
-  -- whose last factor is a unit.
-  have hq : 1 < T.q := mod_cast T.one_lt_q
-  have h_unit : IsUnit (1 - y ^ (T.q - 1)) :=
-    isUnit_one_sub_self_of_mem_nonunits _ (pow_mem_of_mem _ hy_mem _ (Nat.sub_pos_of_lt hq))
-  have h_factor : T.embedding s y * T.embedding s (1 - y ^ (T.q - 1)) = T.embedding s y -
-    T.embedding s y ^ T.q := by
-    simp [mul_sub, mul_pow_sub_one, T.prime.ne_zero]
-  rw [← (h_unit.map (T.embedding s)).dvd_mul_right, h_factor]
-  simpa [ZMod.natCast_self] using T.frobenius_pow_congr N s y
+  let _ := ‹NeZero N›
+  exact T.toTauCeti.dvd_ι_of_mem_maximalIdeal hy_mem s
 
 section
 
@@ -365,75 +359,16 @@ lemma one_add_val_sub_one_sub : 1 + (s - 1 - i).val = if s = i then N else (s - 
 
 /-! ### Bounds on the defect weights -/
 
-/-- For a Frobenius cycle `T`, let `P = T.P` be its prime power, which is at least `5`, and let
-`q = T.q = P ^ N`. For every letter `s` one has `5 P ^ s ≤ q`, where `s` is read in
-`{0, …, N - 1}`. -/
-lemma five_mul_P_pow_le_q : 5 * T.P ^ s.val ≤ T.q :=
-  calc 5 * T.P ^ s.val ≤ T.P ^ (s.val + 1) := by grw [pow_succ', T.five_le_P]
-    _ ≤ T.P ^ N := Nat.pow_le_pow_right (pow_pos T.prime.pos T.frobExp) s.val_lt
-
-lemma five_le_q : (5 : ℝ) ≤ T.q := mod_cast T.five_le_P.trans (Nat.le_self_pow (NeZero.ne N) T.P)
-
-/-- At the letter `s` write `u = T.rootVar a a' s` and `ū = T.rootVar a' a s`. For distinct rows,
-`u` has row `a'` at even letters and row `a` at odd letters, and `ū` has the opposite row.
-The defect of a monomial at the letter `i` along the root `(a, a')` is its weighted degree for the
-real weights `T.defectWeight i a a'`. These are `P ^ (1 + (s - 1 - i).val) / (q - 1)` at `u`,
-`-P ^ (s - i).val / (q - 1)` at `ū` and `0` at the other variables. The weight of `u` minus the
-weight of `ū` lies in `[0, 3 / 2]`. When the rows coincide, this difference is zero. -/
-lemma defectWeight_sub_mem_Icc (T : FrobeniusCycle N W R) {i : ZMod N} {a a' : Fin k} (s : ZMod N) :
-    T.defectWeight i a a' (T.rootVar a a' s) - T.defectWeight i a a' (T.rootVar a' a s) ∈
-      Set.Icc 0 (3 / 2) := by
-  obtain heq | h_ne := eq_or_ne (T.rootVar a a' s) (T.rootVar a' a s)
-  · norm_num [heq]
-  have q_sub_one_pos : (0 : ℝ) < T.q - 1 := sub_pos.2 T.one_lt_q
-  have h_diff :
-      T.defectWeight i a a' (T.rootVar a a' s) - T.defectWeight i a a' (T.rootVar a' a s) =
-        (T.P ^ (1 + (s - 1 - i).val) + T.P ^ (s - i).val) / (T.q - 1) := by
-    simp only [defectWeight, rootVar_snd, ite_true, ite_eq_right h_ne, ite_eq_right h_ne.symm]
-    ring
-  have h_first : (T.P : ℝ) ^ (1 + (s - 1 - i).val) ≤ T.q :=
-    mod_cast Nat.pow_le_pow_right (pow_pos T.prime.pos _) (by linarith [(s - 1 - i).val_lt])
-  have h_second : (5 * T.P ^ (s - i).val : ℝ) ≤ T.q := mod_cast T.five_mul_P_pow_le_q (s - i)
-  rw [h_diff]
-  exact ⟨by positivity, (div_le_iff₀ q_sub_one_pos).2 (by linarith [T.five_le_q])⟩
-
-/-- Let `P = T.P` be the prime power of the Frobenius cycle, which is at least `5`, and let
-`q = T.q = P ^ N`. As `s` runs over the letters, the exponent `1 + (s - 1 - i).val` runs over
-`1, …, N`, and the sum `P + P ^ 2 + ⋯ + P ^ N` is at most `2 (q - 1)`. -/
-lemma sum_P_pow_le (T : FrobeniusCycle N W R) (i : ZMod N) :
-    ∑ s : ZMod N, (T.P : ℝ) ^ (1 + (s - 1 - i).val) ≤ 2 * (T.q - 1) := by
-  -- With `S = 1 + P + ⋯ + P ^ (N - 1)` the sum is both `P S` and `S + (q - 1)`.
-  set S : ℝ := ∑ s : ZMod N, (T.P : ℝ) ^ (s - i).val with hS
-  have h_mul : ∑ s : ZMod N, (T.P : ℝ) ^ (1 + (s - 1 - i).val) = T.P * S := by
-    simp only [pow_add, pow_one, ← mul_sum]
-    exact congrArg _ ((Equiv.subRight 1).sum_comp fun s : ZMod N ↦ (T.P : ℝ) ^ (s - i).val)
-  have h_term (s : ZMod N) : (T.P : ℝ) ^ (1 + (s - 1 - i).val) =
-      T.P ^ (s - i).val + if s = i then (T.q - 1 : ℝ) else 0 := by
-    rw [one_add_val_sub_one_sub]
-    split_ifs with hs <;> simp [hs]
-  have h_add : ∑ s : ZMod N, (T.P : ℝ) ^ (1 + (s - 1 - i).val) = S + (T.q - 1) := by
-    simp only [h_term, sum_add_distrib, Fintype.sum_ite_eq', hS]
-  have hP : 5 * S ≤ T.P * S := mul_le_mul_of_nonneg_right (mod_cast T.five_le_P) (by positivity)
-  linarith [T.one_lt_q]
-
-/-- For a Frobenius cycle `T` of length `N` with prime power `P = T.P` and residue field size
-`q = T.q = P ^ N`, a letter `i`, rows `a` and `a'`, and a variable `x = (b, s)`, the defect weight
-`T.defectWeight i a a' x` has absolute value at most `P ^ (1 + (s - 1 - i).val) / (q - 1)`. -/
-private lemma abs_defectWeight_le :
-    |T.defectWeight i a a' x| ≤ T.P ^ (1 + (x.2 - 1 - i).val) / (T.q - 1) := by
-  have q_sub_one_pos : (0 : ℝ) < T.q - 1 := sub_pos.2 T.one_lt_q
-  have h_exp : (x.2 - i).val ≤ 1 + (x.2 - 1 - i).val := by
-    rw [one_add_val_sub_one_sub]
-    split_ifs
-    exacts [(ZMod.val_lt (x.2 - i)).le, le_rfl]
-  have h_pow_nonneg : 0 ≤ (T.P : ℝ) ^ (x.2 - i).val := by positivity
-  have h_pow_le : (T.P : ℝ) ^ (x.2 - i).val ≤ (T.P : ℝ) ^ (1 + (x.2 - 1 - i).val) :=
-    pow_le_pow_right₀ T.one_lt_P.le h_exp
-  -- The numerator is a difference of two numbers in `[0, P ^ (1 + (s - 1 - i))]`.
-  rw [defectWeight, abs_div, abs_of_pos q_sub_one_pos]
-  refine div_le_div_of_nonneg_right (abs_sub_le_iff.2 ⟨?_, ?_⟩) q_sub_one_pos.le
-  · split_ifs <;> linarith
-  · split_ifs <;> linarith
+/-- For distinct indices `a ≠ a'`, `T.defectWeight i a a'` agrees with Tau Ceti's
+`T.toTauCeti.defectWeight a a' i`. -/
+lemma defectWeight_eq_toTauCeti (T : FrobeniusCycle N W R) {i : ZMod N} {a a' : Fin k}
+    (ha : a ≠ a') (x : Fin k × ZMod N) :
+    T.defectWeight i a a' x = T.toTauCeti.defectWeight a a' i x := by
+  rw [T.toTauCeti.defectWeight_def, T.toTauCeti.posIndex_eq_ite, T.toTauCeti.negIndex_eq_ite,
+    T.toTauCeti.q_def, T.toTauCeti.P_def, defectWeight]
+  rcases x with ⟨b, s⟩
+  cases hs : T.isEven s <;> by_cases h1 : b = a' <;> by_cases h2 : b = a <;>
+    simp_all [toTauCeti, rootVar, neg_div]
 
 /-- The defect of an exponent vector `α` at the letter `i` along the root `(a, a')` is the sum of
 `α x * T.defectWeight i a a' x` over the variables `x = (b, s)`. If `α` has degree at most `d` in
@@ -441,22 +376,27 @@ each letter, then its defect has absolute value at most `2 d`. -/
 lemma abs_weight_defectWeight_le (T : FrobeniusCycle N W R) {i : ZMod N} {a a' : Fin k}
     {α : Fin k × ZMod N →₀ ℕ} {d : ℝ} (hα : ∀ s : ZMod N, ∑ b : Fin k, (α (b, s) : ℝ) ≤ d) :
     |α.weight (T.defectWeight i a a')| ≤ 2 * d := by
-  have q_sub_one_pos : (0 : ℝ) < T.q - 1 := sub_pos.2 T.one_lt_q
   have hd : 0 ≤ d := le_trans (by positivity) (hα i)
-  let bound (s : ZMod N) : ℝ := T.P ^ (1 + (s - 1 - i).val) / (T.q - 1)
-  have h_var (x : Fin k × ZMod N) : |T.defectWeight i a a' x| ≤ bound x.2 :=
-    T.abs_defectWeight_le
-  calc |α.weight (T.defectWeight i a a')|
-      ≤ ∑ x : Fin k × ZMod N, α x * |T.defectWeight i a a' x| := by
-        simpa [Finsupp.weight_eq_sum, abs_mul] using
-          abs_sum_le_sum_abs (fun x ↦ α x * T.defectWeight i a a' x) univ
-    _ ≤ ∑ x : Fin k × ZMod N, α x * bound x.2 := by grw [h_var]
-    _ = ∑ s : ZMod N, (∑ b : Fin k, (α (b, s) : ℝ)) * bound s := by
-        simp only [sum_prod_type_right, sum_mul]
-    _ ≤ ∑ s : ZMod N, d * bound s := by grw [hα]
-    _ = (∑ s : ZMod N, (T.P : ℝ) ^ (1 + (s - 1 - i).val)) / (T.q - 1) * d := by
-        rw [← mul_sum, Finset.sum_div, mul_comm]
-    _ ≤ 2 * d := mul_le_mul_of_nonneg_right ((div_le_iff₀ q_sub_one_pos).2 (T.sum_P_pow_le i)) hd
+  -- Degenerate case `a = a'`: the defect weight reduces to `1` at `(a, i)` and `0` elsewhere.
+  by_cases ha : a = a'
+  · subst ha
+    have hq : ((T.p : ℝ) ^ T.frobExp) ^ N - 1 ≠ 0 := by
+      simpa [Nat.cast_pow] using (sub_pos.2 T.one_lt_q).ne'
+    have h_eq (x : Fin k × ZMod N) : T.defectWeight i a a x = if x = (a, i) then 1 else 0 := by
+      rcases x with ⟨b, s⟩
+      rw [defectWeight, one_add_val_sub_one_sub]
+      by_cases hb : b = a <;> by_cases hs : s = i <;> simp [rootVar, hb, hs, div_self hq]
+    have h_le : (α (a, i) : ℝ) ≤ d :=
+      (single_le_sum (f := fun b ↦ (α (b, i) : ℝ)) (fun _ _ ↦ Nat.cast_nonneg _)
+        (mem_univ a)).trans (hα i)
+    simp only [Finsupp.weight_eq_sum, h_eq, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
+      mem_univ, ↓reduceIte, nsmul_eq_mul, Nat.abs_cast]
+    linarith
+  have hα' (s : ZMod N) : ∑ b : Fin k, α (b, s) ≤ ⌊d⌋₊ :=
+    Nat.le_floor (by simpa only [Nat.cast_sum] using hα s)
+  have h := T.toTauCeti.abs_defect_le a a' i hα'
+  rw [T.toTauCeti.coe_defect, ← funext (T.defectWeight_eq_toTauCeti ha)] at h
+  exact h.trans (mul_le_mul_of_nonneg_left (Nat.floor_le hd) (by positivity))
 
 end FrobeniusCycle
 
