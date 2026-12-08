@@ -1001,6 +1001,8 @@ lemma Ainf.isAdicComplete_span_pair (ha : ¬IsUnit a) (hc : ¬IsUnit c) :
   have h_theta : theta (↑p ^ n) = 0 := theta_eq_zero_iff_xi_dvd.mpr h_xi
   exact pow_ne_zero n (NeZero.ne (p : OC)) (by simpa using h_theta)
 
+/-- Adic completeness of `Ainf` for nonunit principal ideals `span {a}`, used in
+`exists_chart_of_pow_mul_eq_neg`, `dvd_smul_sub_of_fixesLambda`, and `isUnit_geom_sum`. -/
 lemma Ainf.isAdicComplete_span_singleton (h : ¬IsUnit a) : IsAdicComplete (span {a}) Ainf := by
   simpa using isAdicComplete_span_pair h h
 
