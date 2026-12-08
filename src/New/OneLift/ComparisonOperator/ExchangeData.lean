@@ -423,6 +423,8 @@ def kernelWeight : D.RowIndex → ℤ :=
   staircaseWeight D.SecondFactorIndex (D.signsW j) (untwistedDescentPair j).numbering
     (Pi.single (-1) ((untwistedDescentPair j).colsMinus τ)) (-(D.m / 2 - j))
 
+/-- Shows `kernelWeight j τ c` is the shift `j - D.m / 2` when `D.signsW j c = 1`, used in
+`conjHolomorphicWeight_eq_add_kernelWeight` and `isKDominant_kernelWeight`. -/
 lemma kernelWeight_of_eq_one {c : D.RowIndex} (hc : D.signsW j c = 1) :
     kernelWeight j τ c = j - D.m / 2 := by
   simp [kernelWeight, staircaseWeight_of_eq_one hc]
