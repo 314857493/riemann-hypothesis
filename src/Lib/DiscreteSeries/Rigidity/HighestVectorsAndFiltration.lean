@@ -952,6 +952,61 @@ variable {n : Type} [Fintype n] [DecidableEq n]
   {ρ : GlModule n M} [NormedAddCommGroup X] [NormedSpace ℂ X] [NormedAddCommGroup H]
   {ϖ : USign ε →* X →L[ℂ] X} {ι : M →ₗ[ℂ] X} {B : X →L⋆[ℂ] X →L[ℂ] ℂ} {A : ℕ}
 
+/-- Exponential decay factor in the barrier bound along `t ↦ expU (t • Y)`. -/
+private noncomputable abbrev expUDecay (Y : unitaryLie (signMatrix ε)) (t : ℝ) : ℝ :=
+  exp (-exp 1 * ((card n + 1) ^ 4 * ‖Y.val‖ + 1) * t)
+
+/-- Barrier bound on `f_v t = c (g * expU (t • Y)) v` along the filtration of a `K`-highest vector
+`x`: `f_v 0 = 0` and `f_v' = f_{Y v}` keep `‖f_v t‖` below the barrier for every `m`, proved by
+downward strong induction on the filtration degree `s`. -/
+private lemma HCParam.IsKHighest.norm_coeffMap_expU_le [InnerProductSpace ℂ H] {ρ : GlModule n H}
+    {ν : n → ℤ} {x : H} {D : ℝ} {gap : ℕ} [l.HasGap gap] (hx : l.IsKHighest ρ ν x)
+    (h_inv : IsUnitaryCasimirGe l ρ) {c : USign ε → H →ₗ[ℂ] ℂ} (h_coef : ρ.IsCoeffMap c)
+    (h_bdd : ∀ (g : USign ε) (v : H), ‖c g v‖ ≤ D * ‖v‖) {R : ℕ} (hR : ∀ i, |ν i|.toNat ≤ R)
+    (Y : unitaryLie (signMatrix ε)) {g : USign ε} (hg : ∀ s, ∀ v ∈ ρ.filtration ε x s, c g v = 0)
+    (m s : ℕ) :
+    ∀ v ∈ ρ.filtration ε x s, ∀ t ∈ Set.Icc (0 : ℝ) 1,
+      ‖c (g * expU (t • Y)) v‖ ≤
+        exp (m * -expUDecay Y t) * (exp (R + 1 + s) * (|D| * ‖v‖ + 1)) := by
+  let growth : ℝ := (card n + 1) ^ 4 * ‖Y.val‖
+  let decay (t : ℝ) : ℝ := expUDecay Y t
+  induction hk : m - s using Nat.strong_induction_on generalizing s with | _ k ih => ?_
+  intro v hv
+  obtain ⟨hYv_mem, hYv_le⟩ :=
+    hx.norm_apply_le_of_mem_filtration h_inv (fun i ↦ toNat_le.1 (hR i)) hv Y
+  refine image_norm_le_of_norm_deriv_right_lt_deriv_boundary
+    (HasDerivAt.continuousOn fun t _ ↦ h_coef g Y v t)
+    (fun t _ ↦ (h_coef g Y v t).hasDerivWithinAt)
+    (by simp only [zero_smul, expU_zero, mul_one, hg s v hv, norm_zero]; positivity)
+    (fun _ ↦ hasDerivAt_deriv_iff.2 (by fun_prop))
+    fun t ⟨ht_nonneg, ht_lt⟩ h_touch ↦ ?_
+  -- where `f_v` touches the barrier, `‖f_v t‖ ≤ D * ‖v‖` forces `R + 1 + s < m * decay t ≤ m`
+  have h_lt : R + 1 + s < m * decay t := by
+    have h_le := h_touch.ge
+    grw [h_bdd, le_abs_self D, lt_add_one (_ * _)] at h_le
+    simpa [← exp_add, field, decay, growth] using h_le
+  have hs : s < m := by
+    rify
+    nlinarith [show decay t ≤ 1 by
+        simp only [decay, neg_mul, exp_le_one_iff, Left.neg_nonpos_iff]; positivity]
+  -- `‖Y v‖ ≤ growth * (R + 1 + s) * ‖v‖`, and `R + 1 + s` is below `m * decay t`
+  have h_deriv_lt : |D| * ‖ρ Y v‖ + 1 < (growth + 1) * (m * decay t) * (|D| * ‖v‖ + 1) := by
+    have hYv1 : ‖ρ Y v‖ ≤ growth * (R + 1 + s) * ‖v‖ := by
+      simpa only [growth, mul_right_comm ((card n + 1 : ℝ) ^ 4)] using hYv_le
+    have : 0 ≤ growth := by positivity
+    grw [hYv1, ← h_lt, ← sub_nonneg]
+    ring_nf
+    positivity
+  -- as `s < m` the induction hypothesis bounds `f_v' = f_{Y v}` below the barrier's derivative
+  calc _ ≤ exp (m * -decay t) * (exp (R + 1 + (s + 1 : ℕ)) * (|D| * ‖ρ Y v‖ + 1)) :=
+        ih _ (by omega) (s + 1) rfl _ hYv_mem t
+          ⟨ht_nonneg, ht_lt.le⟩
+    _ < exp (m * -decay t) * (exp (R + 1 + (s + 1 : ℕ)) *
+        ((growth + 1) * (m * decay t) * (|D| * ‖v‖ + 1))) := by gcongr
+    _ = deriv (fun t ↦ exp (m * -decay t) * (exp (R + 1 + s) * (|D| * ‖v‖ + 1))) t := by
+        simp (disch := fun_prop) [decay, expUDecay, growth, exp_add]
+        ring
+
 /-- A coefficient map that vanishes at `1` on the filtration of a `K`-highest vector vanishes on
 that vector everywhere. Let `x` be `K`-highest of weight `ν` in a `gl n`-module whose inner product
 is invariant under `𝔲(ε)` and satisfies the Casimir lower bound for the parameter `l` of gap `gap`
@@ -973,48 +1028,12 @@ theorem HCParam.IsKHighest.coeffMap_eq_zero [InnerProductSpace ℂ H] {ρ : GlMo
       ∀ s, ∀ v ∈ ρ.filtration ε x s, c (g * expU Y) v = 0 by
     simpa using h_step Y₂ _ (h_step Y₁ 1 h_one) 0 x ρ.self_mem_filtration
   intro Y g hg
-  let growth : ℝ := (card n + 1) ^ 4 * ‖Y.val‖
-  let decay (t : ℝ) : ℝ := exp (-exp 1 * (growth + 1) * t)
   -- `f_v t = c (g * expU (t • Y)) v` has `f_v 0 = 0` and `f_v' = f_{Y v}`. For every `m` it stays
   -- below this barrier, by downward induction on `s`.
   have h_bound (m s : ℕ) : ∀ v ∈ ρ.filtration ε x s, ∀ t ∈ Set.Icc (0 : ℝ) 1,
-      ‖c (g * expU (t • Y)) v‖ ≤ exp (m * -decay t) * (exp (R + 1 + s) * (|D| * ‖v‖ + 1)) := by
-    induction hk : m - s using Nat.strong_induction_on generalizing s with | _ k ih => ?_
-    intro v hv
-    obtain ⟨hYv_mem, hYv_le⟩ :=
-      hx.norm_apply_le_of_mem_filtration h_inv (fun i ↦ toNat_le.1 (hR i)) hv Y
-    refine image_norm_le_of_norm_deriv_right_lt_deriv_boundary
-      (HasDerivAt.continuousOn fun t _ ↦ h_coef g Y v t)
-      (fun t _ ↦ (h_coef g Y v t).hasDerivWithinAt)
-      (by simp only [zero_smul, expU_zero, mul_one, hg s v hv, norm_zero]; positivity)
-      (fun _ ↦ hasDerivAt_deriv_iff.2 (by fun_prop))
-      fun t ⟨ht_nonneg, ht_lt⟩ h_touch ↦ ?_
-    -- where `f_v` touches the barrier, `‖f_v t‖ ≤ D * ‖v‖` forces `R + 1 + s < m * decay t ≤ m`
-    have h_lt : R + 1 + s < m * decay t := by
-      have h_le := h_touch.ge
-      grw [h_bdd, le_abs_self D, lt_add_one (_ * _)] at h_le
-      simpa [← exp_add, field] using h_le
-    have hs : s < m := by
-      rify
-      nlinarith [show decay t ≤ 1 by
-          simp only [decay, neg_mul, exp_le_one_iff, Left.neg_nonpos_iff]; positivity]
-    -- `‖Y v‖ ≤ growth * (R + 1 + s) * ‖v‖`, and `R + 1 + s` is below `m * decay t`
-    have h_deriv_lt : |D| * ‖ρ Y v‖ + 1 < (growth + 1) * (m * decay t) * (|D| * ‖v‖ + 1) := by
-      have hYv1 : ‖ρ Y v‖ ≤ growth * (R + 1 + s) * ‖v‖ := by
-        simpa only [growth, mul_right_comm ((card n + 1 : ℝ) ^ 4)] using hYv_le
-      have : 0 ≤ growth := by positivity
-      grw [hYv1, ← h_lt, ← sub_nonneg]
-      ring_nf
-      positivity
-    -- as `s < m` the induction hypothesis bounds `f_v' = f_{Y v}` below the barrier's derivative
-    calc _ ≤ exp (m * -decay t) * (exp (R + 1 + (s + 1 : ℕ)) * (|D| * ‖ρ Y v‖ + 1)) :=
-          ih _ (by omega) (s + 1) rfl _ hYv_mem t
-            ⟨ht_nonneg, ht_lt.le⟩
-      _ < exp (m * -decay t) * (exp (R + 1 + (s + 1 : ℕ)) *
-          ((growth + 1) * (m * decay t) * (|D| * ‖v‖ + 1))) := by gcongr
-      _ = deriv (fun t ↦ exp (m * -decay t) * (exp (R + 1 + s) * (|D| * ‖v‖ + 1))) t := by
-          simp (disch := fun_prop) [decay, exp_add]
-          ring
+      ‖c (g * expU (t • Y)) v‖ ≤
+        exp (m * -expUDecay Y t) * (exp (R + 1 + s) * (|D| * ‖v‖ + 1)) :=
+    HCParam.IsKHighest.norm_coeffMap_expU_le hx h_inv h_coef h_bdd hR Y hg m s
   -- at `t = 1` the barriers are summable in `m`, so the constant that they bound is `0`
   intro s v hv
   simpa using (summable_const_iff _).1 <|
