@@ -197,6 +197,139 @@ lemma selfDualAddChar_eq_one_of_dataInner_ne_zero {k : Type} [Fintype k] [Decida
     (mul_eq_right₀ h_ne).1 h
   simpa using congrArg (starRingEnd ℂ) h_conj
 
+omit [WeilData E] in
+open scoped Classical in
+/-- Column `u l` of the isotropic shear `1 + z x xᴴ` has `(r, u l)`-entry
+`(if r = u l then 1 else 0) + z * x r l` whenever row `u k` of `x` is the `k`-th standard basis
+vector. -/
+private lemma isotropicShear_apply_embed {z : 𝔸f E} (hz_star : star z = -z)
+    {x : Matrix m n (𝔸f E)} (hx_iso : xᴴ * x = 0) {u : n ↪ m}
+    (hu : ∀ i : n, x (u i) = Pi.single i 1) (l : n) (r : m) :
+    ((isotropicShear hz_star hx_iso : Gf E m) : Matrix m m (𝔸f E)) r (u l) =
+      (if r = u l then 1 else 0) + z * x r l := by
+  simp [coe_isotropicShear, Matrix.one_apply, Matrix.mul_apply, conjTranspose_apply, hu,
+    Pi.single_apply, apply_ite star]
+
+omit [WeilData E] in
+open scoped Classical in
+/-- The `m × n` matrix with `1` at the entries `(u k, k)` and `0` elsewhere. -/
+private abbrev frameMatrix (u : n ↪ m) : Matrix m n (𝔸f E) :=
+  of fun r k ↦ if r = u k then (1 : 𝔸f E) else 0
+
+omit [WeilData E] in
+open scoped Classical in
+/-- The frame vector of `u` cut to `A` and its conjugate. -/
+private abbrev frameVec (A : Set (FinPlace E)) (u : n ↪ m) : m × n → 𝔸f E :=
+  idem A.conjClosure • matrixToVec (frameMatrix u)
+
+omit [WeilData E] in
+open scoped Classical in
+/-- Pairing the frame vector `e = idem (A ∪ Ā) • F` (with `1` at `(u k, k)`) against the matrix
+`κ * single (u l) i a * h` cut to `A ∪ Ā`, where `κ = 1 + z x xᴴ` is an isotropic shear whose frame
+`x` has standard basis vectors in rows `u k`, yields `idem (A ∪ Ā) * ((1 + z) * a * h i l)`. -/
+private lemma star_frame_dotProduct_isotropicShear_single {A : Set (FinPlace E)} {z : 𝔸f E}
+    (hz_star : star z = -z) {x : Matrix m n (𝔸f E)} (hx_iso : xᴴ * x = 0) {u : n ↪ m}
+    (hu : ∀ i : n, x (u i) = Pi.single i 1) (l i : n) (a : 𝔸f E) (h : Matrix n n (𝔸f E)) :
+    star (frameVec A u) ⬝ᵥ
+      (idem A.conjClosure •
+        matrixToVec (((isotropicShear hz_star hx_iso : Gf E m) : Matrix m m (𝔸f E)) *
+          single (u l) i a * h)) =
+      idem A.conjClosure * ((1 + z) * a * h i l) := by
+  rw [frameVec, frameMatrix, star_smul, smul_dotProduct, dotProduct_smul, star_frame_dotProduct,
+    star_idem_conjClosure, smul_eq_mul, smul_eq_mul, ← mul_assoc, idem_mul_self]
+  congr 1
+  simp only [mul_single_mul_apply, isotropicShear_apply_embed hz_star hx_iso hu, hu,
+    Pi.single_apply, u.injective.eq_iff, add_mul, Finset.sum_add_distrib]
+  simp
+
+open scoped Classical in
+/-- If `w ∈ A ∪ Ā`, `μ ≠ 0` in `E_w`, `a * singleAdele w μ⁻¹ ∈ Ô E`, and
+`selfDualAddChar E (idem (A ∪ Ā) * ((1 + z) * (d * singleAdele w μ⁻¹) * a)) = 1` for every
+`d ∈ Ô E`, then `v (z w) * v (a w) ≤ v μ`: by self-duality of `Ô E`, `z * a * singleAdele w μ⁻¹`
+is integral. -/
+private lemma mul_valuation_le_of_forall_selfDualAddChar_eq_one {A : Set (FinPlace E)}
+    {w : FinPlace E} (hw : w ∈ A.conjClosure) {z a : 𝔸f E} {μ : LocField w} (hμ : μ ≠ 0)
+    (haσ : a * singleAdele w μ⁻¹ ∈ Ô E)
+    (h_char : ∀ d ∈ Ô E,
+      selfDualAddChar E (idem A.conjClosure * ((1 + z) * (d * singleAdele w μ⁻¹) * a)) = 1) :
+    v (z w) * v (a w) ≤ v μ := by
+  set σ : 𝔸f E := singleAdele w μ⁻¹
+  have hσ_idem : idem A.conjClosure * σ = σ := by
+    ext u'
+    by_cases hu' : u' = w
+    · subst hu'; simp [σ, hw]
+    · simp [σ, hu']
+  have h_mem : z * a * σ ∈ Ô E := by
+    refine (forall_selfDualAddChar_mul_eq_one_iff _).1 fun d hd ↦ ?_
+    have h_split := h_char d hd
+    rw [show idem A.conjClosure * ((1 + z) * (d * σ) * a) = d * (a * σ) + z * a * σ * d by
+      rw [show idem A.conjClosure * ((1 + z) * (d * σ) * a) =
+        (1 + z) * d * a * (idem A.conjClosure * σ) by ring, hσ_idem]
+      ring,
+      AddChar.map_add_eq_mul, selfDualAddChar_eq_one_of_mem (mul_mem hd haσ), one_mul] at h_split
+    exact h_split
+  have h_le := (mul_singleAdele_inv_mem_Ô hμ (z * a)).1 h_mem
+  rwa [FiniteAdeleRing.mul_apply, map_mul] at h_le
+
+open scoped Classical in
+/-- For a vacuum `f` above `A`, an integral isotropic frame `x` with standard basis rows `u k`,
+a skew adele `z` (`z̄ = -z`) giving the shear `κ = 1 + z x xᴴ`, a datum `f₀` fixed by
+`ϱ(idem (A ∪ Ā) • κ M)` for integral `M` with `⟨ϱ(frameVec A u) f₀, ω(g, 1) f⟩ ≠ 0`, and integral
+`σ`, `z * σ`, `d`, and row `i` of `g.2⁻¹` times `σ`, the character
+`ψ(idem (A ∪ Ā) * ((1 + z) * (d * σ) * (g.2⁻¹) i l))` is trivial. -/
+private lemma selfDualAddChar_isotropicShear_eq_one {A : Set (FinPlace E)} {f f₀ : 𝒮 (S.hom T)}
+    (hf : projOn (S.hom T) A f = f) {g : G E s} {z : 𝔸f E} (hz_star : star z = -z)
+    {x : Matrix m n (𝔸f E)} (hx_int : ∀ r k, x r k ∈ Ô E) (hx_iso : xᴴ * x = 0) {u : n ↪ m}
+    (hu : ∀ i : n, x (u i) = Pi.single i 1)
+    (h_ne' : (S.hom T).dataInner ((S.hom T).finHeisenbergOp (frameVec A u) f₀)
+      ((S.hom T).ω (onHom (g, (1 : G E t))) f) ≠ 0)
+    (hf₀ : ∀ (M : Matrix m n (𝔸f E)), matrixToVec M ∈ stdLattice E (m × n) →
+      (S.hom T).finHeisenbergOp
+        (idem A.conjClosure •
+          matrixToVec (((isotropicShear hz_star hx_iso : Gf E m) : Matrix m m (𝔸f E)) * M))
+        f₀ = f₀)
+    {i l : n} {σ d : 𝔸f E} (hσ_int : σ ∈ Ô E) (hzσ_int : z * σ ∈ Ô E)
+    (hhσ_int : ∀ k' : n, ((g.2⁻¹ : Gf E n) : Matrix n n (𝔸f E)) i k' * σ ∈ Ô E)
+    (hd : d ∈ Ô E) :
+    selfDualAddChar E
+      (idem A.conjClosure *
+        ((1 + z) * (d * σ) * ((g.2⁻¹ : Gf E n) : Matrix n n (𝔸f E)) i l)) = 1 := by
+  let D : Matrix m n (𝔸f E) := single (u l) i (d * σ)
+  let Y : m × n → 𝔸f E := idem A.conjClosure •
+    matrixToVec (((isotropicShear hz_star hx_iso : Gf E m) : Matrix m m (𝔸f E)) * D *
+      ((g.2⁻¹ : Gf E n) : Matrix n n (𝔸f E)))
+  have hY₀ : (S.hom T).finHeisenbergOp Y f₀ = f₀ := by
+    have h_lat :
+        matrixToVec (D * ((g.2⁻¹ : Gf E n) : Matrix n n (𝔸f E))) ∈ stdLattice E (m × n) := by
+      rw [mem_stdLattice]
+      rintro ⟨r, k'⟩
+      by_cases hr : r = u l
+      · subst hr
+        simpa [D, matrixToVec, Matrix.single_mul_apply_same, mul_assoc, mul_comm σ] using
+          mul_mem hd (hhσ_int k')
+      · simp [D, matrixToVec, Matrix.single_mul_apply_of_ne (h := hr)]
+    simpa only [Y, Matrix.mul_assoc] using hf₀ (D * ((g.2⁻¹ : Gf E n) : Matrix n n (𝔸f E))) h_lat
+  have hYu : (S.hom T).finHeisenbergOp Y ((S.hom T).ω (onHom (g, (1 : G E t))) f) =
+      (S.hom T).ω (onHom (g, (1 : G E t))) f := by
+    have h_lat :
+        matrixToVec (((isotropicShear hz_star hx_iso : Gf E m) : Matrix m m (𝔸f E)) * D) ∈
+          stdLattice E (m × n) := by
+      rw [mem_stdLattice]
+      rintro ⟨r, k'⟩
+      by_cases hk' : k' = i
+      · subst hk'
+        simp only [D, matrixToVec, mul_single_apply_same,
+          isotropicShear_apply_embed hz_star hx_iso hu, add_mul]
+        refine add_mem (mul_mem (by simp [ite_mem]) (mul_mem hd hσ_int)) ?_
+        rw [show z * x r l * (d * σ) = x r l * d * (z * σ) by ring]
+        exact mul_mem (mul_mem (hx_int r l) hd) hzσ_int
+      · simp [D, matrixToVec, mul_single_apply_of_ne (hbj := hk')]
+    simpa [Y, onHom_snd_mulVec_matrixToVec] using
+      finHeisenbergOp_omega_of_projOn hf (onHom (g, (1 : G E t))) h_lat
+  have h_one := selfDualAddChar_eq_one_of_dataInner_ne_zero hY₀ hYu h_ne'
+  rwa [star_frame_dotProduct_isotropicShear_single hz_star hx_iso hu l i (d * σ)
+    ((g.2⁻¹ : Gf E n) : Matrix n n (𝔸f E))] at h_one
+
 open scoped Classical in
 /-- The dual datum. Let `2 rk S ≤ rk T`, let `A` be a finite set of places and let `f` be a vacuum
 above `A` (fixed by `projOn A`). There is a datum `f'` whose matrix coefficient
@@ -228,12 +361,11 @@ theorem exists_dualDatum (b : AutChar E) (h_rank : 2 * card n ≤ card m) {f : �
     rw [map_smul, projOn_omega (S.hom T) hK_supp hf, smul_smul,
       mul_inv_cancel₀ (finMultiplier_ne_zero _), one_smul]
   -- the frame vector: the matrix with `1` at the places `(u k, k)`, cut to `A` and its conjugate
-  let F : Matrix m n (𝔸f E) := of fun r k ↦ if r = u k then 1 else 0
-  have hF_int : matrixToVec F ∈ stdLattice E (m × n) := by
+  have hF_int : matrixToVec (frameMatrix u) ∈ stdLattice E (m × n) := by
     rw [mem_stdLattice]
     rintro ⟨r, k⟩
-    simp [F, matrixToVec, ite_mem]
-  let e : m × n → 𝔸f E := idem A.conjClosure • matrixToVec F
+    simp [frameMatrix, matrixToVec, ite_mem]
+  let e : m × n → 𝔸f E := frameVec A u
   refine ⟨(S.hom T).finHeisenbergOp e f₀, fun g ↦ ?_⟩
   set w₀ : 𝒮 (S.hom T) := pairWeil S T 1 b (g, 1) f with hw₀
   split_ifs with hg
@@ -257,10 +389,13 @@ theorem exists_dualDatum (b : AutChar E) (h_rank : 2 * card n ≤ card m) {f : �
       apply h_ne
       change (S.hom T).dataInner _ (pairWeil S T 1 b (g, 1) f) = 0
       rw [pairWeil_apply, map_smul, h_zero, smul_zero]
-    have hP_act (X : Matrix m n (𝔸f E)) :
-        ((onHom (g, (1 : G E t))).2 : Matrix (m × n) (m × n) (𝔸f E)) *ᵥ matrixToVec X =
-          matrixToVec (X * ((g.2⁻¹ : Gf E n) : Matrix n n (𝔸f E))) := by
-      simp [onHom_snd_mulVec_matrixToVec]
+    have hf₀ (M : Matrix m n (𝔸f E)) (hM : matrixToVec M ∈ stdLattice E (m × n)) :
+        (S.hom T).finHeisenbergOp
+          (idem A.conjClosure • matrixToVec ((κ : Matrix m m (𝔸f E)) * M)) f₀ = f₀ := by
+      have := finHeisenbergOp_omega_of_projOn hf ((1, K) : G E (homSigns s t)) hM
+      rw [map_smul]
+      simp only [hK_act] at this
+      exact congrArg (finMultiplier K⁻¹ • ·) this
     refine mem_localLevel_of_inv fun w hw i k ↦ ?_
     set h : Matrix n n (𝔸f E) := ((g.2⁻¹ : Gf E n) : Matrix n n (𝔸f E))
     by_contra h_big
@@ -279,80 +414,19 @@ theorem exists_dualDatum (b : AutChar E) (h_rank : 2 * card n ≤ card m) {f : �
     have hμ_ne : μ ≠ 0 := (Valuation.ne_zero_iff _).1 (ne_of_gt (zero_lt_one.trans hμ_one))
     set σ : 𝔸f E := singleAdele w μ⁻¹
     have hσ (y : 𝔸f E) : y * σ ∈ Ô E ↔ v (y w) ≤ v μ := mul_singleAdele_inv_mem_Ô hμ_ne y
-    have hσ_idem : idem A.conjClosure * σ = σ := by
-      ext u'
-      by_cases hu' : u' = w
-      · subst hu'; simp [σ, hw]
-      · simp [σ, hu']
     -- the integrality of the vectors used below
     have hσ_int : σ ∈ Ô E := by simpa using (hσ 1).2 (by simpa using hμ_one.le)
     have hzσ_int : z * σ ∈ Ô E := (hσ z).2 (hμ ▸ le_max_left _ _)
     have hhσ_int (k' : n) : h i k' * σ ∈ Ô E := (hσ _).2 (hμ ▸ (hl k').trans (le_max_right _ _))
-    -- `κ` applied to the single entry `d σ` at `(u l, i)`
-    have hκ_entry (r : m) :
-        (κ : Matrix m m (𝔸f E)) r (u l) = (if r = u l then 1 else 0) + z * x r l := by
-      simp [κ, coe_isotropicShear, Matrix.one_apply, Matrix.mul_apply, conjTranspose_apply, hu,
-        Pi.single_apply, apply_ite star]
     -- For every integral `d`, the character of `ē ⬝ Y` is trivial, `Y = κ E_{u l, i}(d σ) h`.
     have h_char (d : 𝔸f E) (hd : d ∈ Ô E) :
-        selfDualAddChar E (idem A.conjClosure * ((1 + z) * (d * σ) * h i l)) = 1 := by
-      let D : Matrix m n (𝔸f E) := single (u l) i (d * σ)
-      let Y : m × n → 𝔸f E := idem A.conjClosure •
-        matrixToVec ((κ : Matrix m m (𝔸f E)) * D * h)
-      have hY₀ : (S.hom T).finHeisenbergOp Y f₀ = f₀ := by
-        have h_lat : matrixToVec (D * h) ∈ stdLattice E (m × n) := by
-          rw [mem_stdLattice]
-          rintro ⟨r, k'⟩
-          by_cases hr : r = u l
-          · subst hr
-            simpa [D, matrixToVec, Matrix.single_mul_apply_same, mul_assoc, mul_comm σ] using
-              mul_mem hd (hhσ_int k')
-          · simp [D, matrixToVec, Matrix.single_mul_apply_of_ne (h := hr)]
-        have := finHeisenbergOp_omega_of_projOn hf ((1, K) : G E (homSigns s t)) h_lat
-        rw [map_smul]
-        simp only [hK_act] at this
-        simp only [Y, Matrix.mul_assoc, this]
-        rfl
-      have hYu : (S.hom T).finHeisenbergOp Y ((S.hom T).ω (onHom (g, (1 : G E t))) f) =
-          (S.hom T).ω (onHom (g, (1 : G E t))) f := by
-        have h_lat : matrixToVec ((κ : Matrix m m (𝔸f E)) * D) ∈ stdLattice E (m × n) := by
-          rw [mem_stdLattice]
-          rintro ⟨r, k'⟩
-          by_cases hk' : k' = i
-          · subst hk'
-            simp only [D, matrixToVec, mul_single_apply_same, hκ_entry, add_mul]
-            refine add_mem (mul_mem (by simp [ite_mem]) (mul_mem hd hσ_int)) ?_
-            rw [show z * x r l * (d * σ) = x r l * d * (z * σ) by ring]
-            exact mul_mem (mul_mem (hx_int r l) hd) hzσ_int
-          · simp [D, matrixToVec, mul_single_apply_of_ne (hbj := hk')]
-        simpa [hP_act] using finHeisenbergOp_omega_of_projOn hf (onHom (g, (1 : G E t))) h_lat
-      have h_one := selfDualAddChar_eq_one_of_dataInner_ne_zero hY₀ hYu h_ne'
-      have h_dot : star e ⬝ᵥ Y = idem A.conjClosure * ((1 + z) * (d * σ) * h i l) := by
-        change star (idem A.conjClosure •
-            matrixToVec (of fun r k ↦ if r = u k then (1 : 𝔸f E) else 0)) ⬝ᵥ
-          (idem A.conjClosure •
-            matrixToVec ((κ : Matrix m m (𝔸f E)) * single (u l) i (d * σ) * h)) = _
-        rw [star_smul, smul_dotProduct, dotProduct_smul, star_frame_dotProduct,
-          star_idem_conjClosure, smul_eq_mul, smul_eq_mul, ← mul_assoc, idem_mul_self]
-        congr 1
-        simp only [mul_single_mul_apply, hκ_entry, hu, Pi.single_apply, u.injective.eq_iff,
-          add_mul, Finset.sum_add_distrib]
-        simp
-      rwa [h_dot] at h_one
-    -- so `z σ h i l` is integral, against the choice of `μ`
-    have h_mem : z * h i l * σ ∈ Ô E := by
-      refine (forall_selfDualAddChar_mul_eq_one_iff _).1 fun d hd ↦ ?_
-      have h_split := h_char d hd
-      rw [show idem A.conjClosure * ((1 + z) * (d * σ) * h i l) =
-          d * (h i l * σ) + z * h i l * σ * d by
-        rw [show idem A.conjClosure * ((1 + z) * (d * σ) * h i l) =
-          (1 + z) * d * h i l * (idem A.conjClosure * σ) by ring, hσ_idem]
-        ring,
-        AddChar.map_add_eq_mul, selfDualAddChar_eq_one_of_mem (mul_mem hd (hhσ_int l)), one_mul]
-        at h_split
-      exact h_split
-    have h_le := (hσ _).1 h_mem
-    rw [FiniteAdeleRing.mul_apply, map_mul, hμ] at h_le
+        selfDualAddChar E (idem A.conjClosure * ((1 + z) * (d * σ) * h i l)) = 1 :=
+      selfDualAddChar_isotropicShear_eq_one hf hz_star hx_int hx_iso hu h_ne' hf₀ hσ_int hzσ_int
+        hhσ_int hd
+    -- so `v (z w) * v (h i l w) ≤ v μ`, against the choice of `μ`
+    have h_le : v (z w) * v (h i l w) ≤ v μ :=
+      mul_valuation_le_of_forall_selfDualAddChar_eq_one hw hμ_ne (hhσ_int l) h_char
+    rw [hμ] at h_le
     exact (max_lt (lt_mul_of_one_lt_right (zero_lt_one.trans hz_w) h_il)
       (lt_mul_of_one_lt_left (zero_lt_one.trans h_il) hz_w)).not_ge h_le
 

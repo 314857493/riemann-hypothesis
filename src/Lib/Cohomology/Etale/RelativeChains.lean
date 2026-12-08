@@ -74,6 +74,8 @@ lemma relFreeAb.isCohomEquiv_iff_subsingleton_rel (U : Subfunctor V) :
 
 variable (v : V'' ⟶ V') (u : V' ⟶ V) (h : U'' ≤ U'.preimage v) (h' : U' ≤ U.preimage u)
 
+/-- Vanishing in `relFreeAb U` for elements of `U A`, used in
+`cohomology_eq_zero_of_locallyZero`, `map`, and `shortExact_triple`. -/
 lemma relFreeAb.mk_eq_zero {A : C} {x : V.obj A} (hx : x ∈ U A) : mk U x = 0 :=
   (eq_zero_iff _).2 ⟨of ⟨x, hx⟩, rfl⟩
 
@@ -406,15 +408,10 @@ private lemma longExactSeq_eq_zero_of_maps {L L' : LongExactSeq}
     {c : (n : ℕ) → L.C n →+ L'.C n} (h : L.Hom L' a b c) {d n : ℕ} (hn : n ≤ d)
     (ha : Function.Injective (a n)) (h_vanish : ∀ m < d, Subsingleton (L'.C m))
     {z : L.B n} (hb : b n z = 0) (hg : L.g n z = 0) : z = 0 := by
-  obtain ⟨w, rfl⟩ := (L.exact_f_g n z).1 hg
-  have hfw : L'.f n (a n w) = 0 := by rw [← h.comm_f n w, hb]
-  have haw : a n w = 0 := by
-    cases n with
-    | zero => exact (map_eq_zero_iff _ L'.injective_f).1 hfw
-    | succ m =>
-      obtain ⟨t, ht⟩ := (L'.exact_delta_f m _).1 hfw
-      rw [← ht, (h_vanish m hn).elim t 0, map_zero]
-  rw [(map_eq_zero_iff _ ha).1 haw, map_zero]
+  -- The preceding target group is trivial, so the preceding vertical map is surjective.
+  apply h.rotate.eq_zero_of_delta_eq_zero _ ha z hb hg
+  exact LongExactSeq.Hom.rotateMap_surjective c fun m hm y ↦
+    ⟨0, (h_vanish m ((hm.ge).trans hn)).elim _ y⟩
 
 /-- For the identity comparison, the ladder of long exact sequences has vertical maps `H.map F`. -/
 private lemma relFreeAb.pull_hom_contravariant_id {S S' : ShortComplex (AbFunctor C)}
@@ -478,6 +475,15 @@ private lemma relFreeAb.mayerVietoris_step {F : AbFunctor C} {d : ℕ}
     ((restrict_comp_restrict U _ _).trans (restrict_comp_restrict U _ _).symm)
     hom_ext h_exc h_inter_vanish
 
+/-- For a family `W : Fin (r + 1) → α` in a complete lattice, the supremum of the tail
+`W ∘ Fin.succ` joined with `W 0` equals `iSup W`. -/
+private lemma iSup_succ_sup_zero {α : Type*} [CompleteLattice α] {r : ℕ} (W : Fin (r + 1) → α) :
+    (⨆ i : Fin r, W i.succ) ⊔ W 0 = iSup W :=
+  le_antisymm
+    (sup_le (iSup_comp_le W succ) (le_iSup W 0))
+    (iSup_le (Fin.cases le_sup_right fun i ↦
+      (le_iSup (fun j : Fin r ↦ W j.succ) i).trans le_sup_left))
+
 /-- Gluing on the union of the `W i`. Let `S` be a set of subfunctors of `V`, closed under
 intersection, whose members `A` have `H^n(A, U ∩ A) = 0` for `n < d`, and let the `W i` lie in `S`.
 On the union `⨆ i, W i`: a class of degree `n ≤ d` that restricts to zero on every `W i` is zero;
@@ -507,10 +513,7 @@ lemma relFreeAb.eq_zero_and_exists_glued_of_iSup {F : AbFunctor C} {d : ℕ}
     have hW_inter : ∀ i : Fin r, W i.succ ⊓ W 0 ∈ S := fun i ↦ hS (hW i.succ) (hW 0)
     have inj_inter := (ih _ hW_inter 0 (by simp)).1
     obtain ⟨inj_old, y, hy⟩ := ih _ (fun i ↦ hW i.succ) _ fun i j ↦ hx i.succ j.succ
-    have hAB : A ⊔ W 0 = iSup W := le_antisymm
-      (sup_le (iSup_comp_le W succ) (le_iSup W 0))
-      (iSup_le (Fin.cases le_sup_right fun i ↦
-        (le_iSup (fun j : Fin r ↦ W j.succ) i).trans le_sup_left))
+    have hAB : A ⊔ W 0 = iSup W := iSup_succ_sup_zero W
     have hD : A ⊓ W 0 = D := iSup_min ..
     have h_inter_vanish : ∀ n < d, Subsingleton (H (relFreeAb (U.preimage D.ι)) F n) :=
       fun n hn ↦ subsingleton_of_forall_eq 0 fun z ↦

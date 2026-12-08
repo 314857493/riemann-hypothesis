@@ -1,7 +1,8 @@
 module
 
 public import TauCeti.Analysis.InnerProductSpace.ArrowTriangle.Basic
-public import New.UpperBound.Objects.RowChain
+public import Lib.General.Groups.BesselGroups
+public import Lib.General.LinearAlgebra.TensorChains
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block
 
@@ -71,23 +72,11 @@ private def blockFiberLast (j : ℕ) :
 
 variable (N T) [Fintype N] [Fintype T] [DecidableEq T] [DecidableEq N]
 
-/-- The group `parabolic (blockNumber j)` of invertible block upper triangular matrices with one
-diagonal block indexed by `N` and `j` diagonal blocks indexed by `T` has order
-`#GL N R * (#GL T R) ^ j * #R ^ k`, with `k` independent of the commutative ring `R`. -/
-lemma exists_card_parabolic_blockNumber_eq.{u} (j : ℕ) :
-    ∃ k : ℕ, ∀ (R : Type u) [CommRing R],
-      Nat.card (parabolic (R := R) (blockNumber (R := N) (T := T) j)) =
-        Nat.card (GL N R) * Nat.card (GL T R) ^ j * Nat.card R ^ k := by
-  suffices h_blocks : ∀ (R : Type u) [CommRing R],
-      (∏ a : Fin (j + 1), Nat.card (GL {i : BlockIndex N T j // blockNumber j i = a} R)) =
-        Nat.card (GL N R) * Nat.card (GL T R) ^ j by
-    let b := blockNumber (R := N) (T := T) j
-    refine ⟨Nat.card {p : BlockIndex N T j × BlockIndex N T j // b p.1 < b p.2}, fun R _ ↦ ?_⟩
-    have h_group : parabolic (R := R) b = TauCeti.blockTriangularGroup R b := by
-      ext g
-      exact TauCeti.mem_blockTriangularGroup_iff.symm
-    rw [h_group, TauCeti.natCard_blockTriangularGroup, h_blocks R]
-  intro R _
+/-- The product of the orders of the diagonal `GL` blocks of `blockNumber j` over a commutative
+ring `R` is `#GL N R * (#GL T R) ^ j`. -/
+private lemma prod_card_gl_blockNumber.{u} (R : Type u) [CommRing R] (j : ℕ) :
+    (∏ a : Fin (j + 1), Nat.card (GL {i : BlockIndex N T j // blockNumber j i = a} R)) =
+      Nat.card (GL N R) * Nat.card (GL T R) ^ j := by
   induction j with
   | zero =>
     rw [Fin.prod_univ_one, pow_zero, mul_one]
@@ -104,6 +93,20 @@ lemma exists_card_parabolic_blockNumber_eq.{u} (j : ℕ) :
           Nat.card (GL T R) :=
       Nat.card_congr (GeneralLinearGroup.reindex (R := R) (blockFiberLast (N := N) j)).toEquiv
     simp only [h_prev, h_last, ih, pow_succ, mul_assoc]
+
+/-- The group `parabolic (blockNumber j)` of invertible block upper triangular matrices with one
+diagonal block indexed by `N` and `j` diagonal blocks indexed by `T` has order
+`#GL N R * (#GL T R) ^ j * #R ^ k`, with `k` independent of the commutative ring `R`. -/
+lemma exists_card_parabolic_blockNumber_eq.{u} (j : ℕ) :
+    ∃ k : ℕ, ∀ (R : Type u) [CommRing R],
+      Nat.card (parabolic (R := R) (blockNumber (R := N) (T := T) j)) =
+        Nat.card (GL N R) * Nat.card (GL T R) ^ j * Nat.card R ^ k := by
+  let b := blockNumber (R := N) (T := T) j
+  refine ⟨Nat.card {p : BlockIndex N T j × BlockIndex N T j // b p.1 < b p.2}, fun R _ ↦ ?_⟩
+  have h_group : parabolic (R := R) b = TauCeti.blockTriangularGroup R b := by
+    ext g
+    exact TauCeti.mem_blockTriangularGroup_iff.symm
+  rw [h_group, TauCeti.natCard_blockTriangularGroup, prod_card_gl_blockNumber]
 
 end New
 

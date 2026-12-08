@@ -139,7 +139,7 @@ modulo ε. Then y is killed by the characteristic of k. Suppose further that the
 `x.baseHom : 𝓞 E →+* k[ε]` factors as some ψ : k → k[ε] after `x₀.baseHom`. Then y is also killed
 by (β* − b)·c, for every integer b and every c in 𝓞 E such that β − b and c both map to 0 under
 `x₀.baseHom`; here `D.β` is the integer β of `E` that the PEL datum `D` carries. -/
-lemma AgreeModEps.ringChar_smul_and_smul_eq_zero (hq : IsPullbackAlong (sqZeroReduction k k) x₀ x)
+lemma AgreeModEps.ringChar_smul_and_smul_eq_zero
     {T : Over (Spec (of (TrivSqZeroExt k k)))}
     {y : T ⟶ x.groupScheme} (h_agree : AgreeModEps hq hq T y 0) :
     ringChar k • y = 0 ∧
@@ -201,25 +201,16 @@ private lemma exists_agreeModEps_of_range_subset {C : CommRingCat}
   ext
   simp [pointEquiv, ← hl, hy_red]
 
-/-- Drinfeld's lifting lemma. Let `x`, `x'` deform `x₀` over `k[ε]`, and let `c` in `𝓞 E` kill all
-points of `x'.groupScheme` that vanish modulo `ε`. Then some homomorphism
-`F : x.groupScheme ⟶ x'.groupScheme` reduces to multiplication by `c`: composed with the inclusion
-`hq.schemeMap` of the reduction `x₀.groupScheme` into `x.groupScheme`, it is `c` times the
-inclusion `hq'.schemeMap`. Also `y ≫ F = c • y'` whenever `y` and `y'` agree modulo `ε`. -/
-lemma drinfeld_lift (hq : IsPullbackAlong (sqZeroReduction k k) x₀ x)
-    (hq' : IsPullbackAlong (sqZeroReduction k k) x₀ x') {c : 𝓞 E}
-    (hc : ∀ (T : Over (Spec (of (TrivSqZeroExt k k)))) (y : T ⟶ x'.groupScheme),
-      AgreeModEps hq' hq' T y 0 → c • y = 0) :
-    ∃ F : x.groupScheme ⟶ x'.groupScheme,
-      IsAdditive F ∧
-      hq.schemeMap ≫ F = c • hq'.schemeMap ∧
-      ∀ (T : Over (Spec (of (TrivSqZeroExt k k)))) (y' : T ⟶ x'.groupScheme)
-        (y : T ⟶ x.groupScheme),
-        AgreeModEps hq' hq T y' y → y ≫ F = c • y' := by
-  -- Descend multiplication by `c` along the relation `AgreeModEps`. The relation is additive, `c`
-  -- kills the points related to `0`, and it is locally total because points of a smooth scheme lift
-  -- along `ε`. Cover `x.groupScheme` by affine opens `j a`, each mapping into an étale chart of the
-  -- family.
+/-- The relation `AgreeModEps hq' hq` is locally total on `x.groupScheme`: there is an `fpqc`
+cover `R` of `x.groupScheme.left` such that every arrow `f` in `R` has a point of `x'.groupScheme`
+over `f ≫ x.groupScheme.hom` agreeing with `f` modulo `ε`. -/
+private lemma exists_fpqcCover_agreeModEps :
+    ∃ R : Presieve x.groupScheme.left,
+      R ∈ Scheme.fpqcPrecoverage x.groupScheme.left ∧
+      ∀ ⦃U : Scheme⦄ (f : U ⟶ x.groupScheme.left), R f →
+        ∃ y' : mk (f ≫ x.groupScheme.hom) ⟶ x'.groupScheme,
+          AgreeModEps hq' hq _ y' ((mk (f ≫ x.groupScheme.hom)).homMk f) := by
+  -- Cover `x.groupScheme` by affine opens `j a`, each mapping into an étale chart of the family.
   have h_chart : ∀ a : Y.total.left, ∃ (V : Y.total.left.Opens)
       (z : Fin (abelianDim E D.Index) → Γ(Y.total.left, V)), a ∈ V ∧ IsEtaleChart Y.total.hom V z :=
     fun a ↦ exists_isEtaleChart a Y.relative_dim
@@ -230,6 +221,30 @@ lemma drinfeld_lift (hq : IsPullbackAlong (sqZeroReduction k k) x₀ x)
     fun a ↦ exists_affine_mem_range_and_range_subset (x := a)
       (U := x.toFamily.left ⁻¹ᵁ V _) (hV_mem _)
   choose C j hj_open hj_mem hj_sub using h_affine
+  refine ⟨.ofArrows (fun a ↦ Spec (C a)) j, ?_, fun _ _ ⟨a⟩ ↦
+    exists_agreeModEps_of_range_subset hq hq' (j a) (hV _) (hj_sub a)⟩
+  -- each `j a` is an open immersion (`hj_open`) and `a` lies in its range (`hj_mem`)
+  exact zariskiPrecoverage_le_fpqcPrecoverage _
+    ((Scheme.ofArrows_mem_precoverage_iff _).mpr ⟨fun a ↦ ⟨a, hj_mem a⟩, hj_open⟩)
+
+/-- Drinfeld's lifting lemma. Let `x`, `x'` deform `x₀` over `k[ε]`, and let `c` in `𝓞 E` kill all
+points of `x'.groupScheme` that vanish modulo `ε`. Then some homomorphism
+`F : x.groupScheme ⟶ x'.groupScheme` reduces to multiplication by `c`: composed with the inclusion
+`hq.schemeMap` of the reduction `x₀.groupScheme` into `x.groupScheme`, it is `c` times the
+inclusion `hq'.schemeMap`. Also `y ≫ F = c • y'` whenever `y` and `y'` agree modulo `ε`. -/
+lemma drinfeld_lift {c : 𝓞 E}
+    (hc : ∀ (T : Over (Spec (of (TrivSqZeroExt k k)))) (y : T ⟶ x'.groupScheme),
+      AgreeModEps hq' hq' T y 0 → c • y = 0) :
+    ∃ F : x.groupScheme ⟶ x'.groupScheme,
+      IsAdditive F ∧
+      hq.schemeMap ≫ F = c • hq'.schemeMap ∧
+      ∀ (T : Over (Spec (of (TrivSqZeroExt k k)))) (y' : T ⟶ x'.groupScheme)
+        (y : T ⟶ x.groupScheme),
+        AgreeModEps hq' hq T y' y → y ≫ F = c • y' := by
+  -- Descend multiplication by `c` along the relation `AgreeModEps`. The relation is additive, `c`
+  -- kills the points related to `0`, and it is locally total on an `fpqc` cover
+  -- (`exists_fpqcCover_agreeModEps`).
+  obtain ⟨R, h_cover, h_lift⟩ := exists_fpqcCover_agreeModEps hq hq'
   have h_sub {T : Over (Spec (of (TrivSqZeroExt k k)))} {y₁' : T ⟶ x'.groupScheme}
       {y₁ : T ⟶ x.groupScheme} {y₂' : T ⟶ x'.groupScheme} {y₂ : T ⟶ x.groupScheme}
       (h₁ : AgreeModEps hq' hq T y₁' y₁) (h₂ : AgreeModEps hq' hq T y₂' y₂) :
@@ -239,19 +254,13 @@ lemma drinfeld_lift (hq : IsPullbackAlong (sqZeroReduction k k) x₀ x)
   have h_ker {T : Over (Spec (of (TrivSqZeroExt k k)))} (y' : T ⟶ x'.groupScheme)
       (h_agree : AgreeModEps hq' hq T y' 0) : y' ≫ (c • 𝟙 x'.groupScheme) = 0 := by
     simpa [comp_nsmul] using hc T y' (by simpa using h_agree)
-  -- `AgreeModEps` is stable under pull-back, and the affine opens `j a` cover `x.groupScheme`.
+  -- `AgreeModEps` is stable under pull-back.
   have h_nat {T' T : Over (Spec (of (TrivSqZeroExt k k)))} {y' : T ⟶ x'.groupScheme}
       {y : T ⟶ x.groupScheme} (g : T' ⟶ T) (h_agree : AgreeModEps hq' hq T y' y) :
       AgreeModEps hq' hq T' (g ≫ y') (g ≫ y) :=
     fun B b t ↦ h_agree B b (t ≫ g)
-  have h_cover : Presieve.ofArrows (fun a ↦ Spec (C a)) j ∈
-      Scheme.fpqcPrecoverage x.groupScheme.left :=
-    -- each `j a` is an open immersion (`hj_open`) and `a` lies in its range (`hj_mem`)
-    zariskiPrecoverage_le_fpqcPrecoverage _
-      ((Scheme.ofArrows_mem_precoverage_iff _).mpr ⟨fun a ↦ ⟨a, hj_mem a⟩, hj_open⟩)
-  obtain ⟨F, hF_add, hF⟩ := exists_hom_of_rel (c • 𝟙 _) (AgreeModEps hq' hq _) h_nat h_sub h_ker
-    (.ofArrows _ j) h_cover fun _ _ ⟨a⟩ ↦
-      exists_agreeModEps_of_range_subset hq hq' (j a) (hV _) (hj_sub a)
+  obtain ⟨F, hF_add, hF⟩ :=
+    exists_hom_of_rel (c • 𝟙 _) (AgreeModEps hq' hq _) h_nat h_sub h_ker R h_cover h_lift
   have h_val (T : Over (Spec (of (TrivSqZeroExt k k)))) (y' : T ⟶ x'.groupScheme)
       (y : T ⟶ x.groupScheme) (h_agree : AgreeModEps hq' hq T y' y) : y ≫ F = c • y' := by
     simpa using hF T y' y h_agree
@@ -743,12 +752,41 @@ private lemma eq_zero_of_forall_snd_logarithm_eq_zero [IsAlgClosed k] [Fact (rin
     simpa [↓ω_comp v_tiny d rfl, h_snd, θ, ↓ lift_def] using ω_red v_tiny
   simpa [y', ← smul_smul] using ω_ker (v_tiny.precomp d rfl ψ θ_red) h_log
 
+/-- The projection `(a, φ) ↦ (a.fst, fun l ↦ (φ l).fst)` from `k[ε] ⊕ Hom_k(M, k[ε])` to
+`k ⊕ Hom_k(M, k)` is a square-zero extension. -/
+private lemma isSqZeroExt_sqZeroMap_fstHom :
+    IsSqZeroExt (ofHom (sqZeroMap (M := M) (fstHom k k k))) :=
+  ⟨fun a ↦ ⟨sqZeroMap (ofId k k[ε]) a, by ext <;> simp⟩,
+    by simp +contextual [TrivSqZeroExt.ext_iff, DFunLike.ext_iff]⟩
+
+include hp in
+/-- If a `k[ε]`-point `y` of `placeTorsion x₀` vanishes at `ε = 0` (`hy`) and `Z` lifts `y` to
+`x.groupScheme` (`hZ`), then subtracting the pull-back of `Z` along `ε ↦ 0` gives another lift `Z'`
+of `y` that is infinitesimal for `sqZeroMap (fstHom k k k)`. -/
+private lemma exists_lift_isInfinitesimal_of_comp_fstHom_eq_zero
+    {y : placeTorsion x₀ k[ε]} (hy : specOver.map (fstHom k k k) ≫ y.val = 0)
+    (Z : Over.mk (specMap (sqZeroMap (ofId k k[ε]))) ⟶ x.groupScheme)
+    (hZ : toSqZeroSpec k[ε] ≫ Z = hp.isGroupBaseChange.pointEquiv y) :
+    ∃ Z' : Over.mk (specMap (sqZeroMap (ofId k k[ε]))) ⟶ x.groupScheme,
+      toSqZeroSpec k[ε] ≫ Z' = hp.isGroupBaseChange.pointEquiv y ∧
+      IsInfinitesimal (ofHom (sqZeroMap (M := M) (fstHom k k k))) Z' := by
+  let Z' := Z - sqZeroSpecMap ((ofId k k[ε]).comp (fstHom k k k)) ≫ Z
+  have hZ' : toSqZeroSpec _ ≫ Z' = hp.isGroupBaseChange.pointEquiv y := by
+    simp [Z', sqZeroSpecMap_point_lift hp, ← specOver.map_comp_assoc, hZ, hy, AddGrpObj.comp_sub]
+  have Z'_infinitesimal : IsInfinitesimal (ofHom (sqZeroMap (fstHom k k k))) Z' := by
+    simp [Z', IsInfinitesimal, OverMorphism.ext_iff, sqZeroSpecMap, AddGrpObj.comp_sub,
+      sub_eq_zero, ← map_comp_assoc, ← ofHom_comp]
+    congr
+    ext <;> simp
+  exact ⟨Z', hZ', Z'_infinitesimal⟩
+
 include hp in
 /-- **Tangent bound.** Let `M` be a `k`-vector space over an algebraically closed field `k`, let
 `x₀` be an object of the family `X` over `k`, and let `x` be an object over the square-zero
 extension `k ⊕ M*`, where `M*` is the dual of `M`. Assume: (a) `D` is good at `ker x₀.baseHom`
-(`PEL.IsGoodAt`, which via `ringChar_prime_and_exists_isCoprime_of_isGoodAt_ker` gives the
-generator, localizer and residue integer of `TangentBoundData`); `x₀` is rigid
+(`PEL.IsGoodAt`, which via `ringChar_prime_and_exists_isCoprime_of_isGoodAt_ker` gives `c ≠ 0`
+in this kernel, `t ≡ 1` modulo it with `t` times the kernel inside `(c)`, and an integer
+congruent to `D.β` modulo it); `x₀` is rigid
 (`New.ThetaObject.HasSpanningCoords`) and is the fibre of an object `w` over a valuation subring of
 `ℂ` that carries a `FullLevelStructure`; (b) `x` reduces to `x₀`, and `𝓞 E` maps to `k ⊕ M*` through
 `k`;
@@ -813,19 +851,13 @@ lemma _root_.New.Variety.finrank_tangent_le_card_index_sub_one [IsAlgClosed k]
   · -- Naturality: `sqZeroSpecMap φ ≫ Y y` is a lift of `placeTorsionMap φ y`.
     simp [f, ω_lift (placeTorsionMap φ y) _ (sqZeroSpecMap_point_lift hp φ (hY _)),
       ← ModuleObj.comp_smul, ω_comp (c_Y_infinitesimal y) (sqZeroSpecMap φ) rfl]
-  · -- Tangent vectors: as `y` is `0` at `ε = 0`, the point `Z'` below also lifts `y`. It vanishes
-    -- at `ε = 0`, so `ω (c • Z')` is `x₀.baseHom c = 0` times `ω Z'`.
-    let Z' := Y y.val - sqZeroSpecMap ((ofId k k[ε]).comp (fstHom k k k)) ≫ Y y.val
-    have hZ' : toSqZeroSpec _ ≫ Z' = hp.isGroupBaseChange.pointEquiv y := by
-      simp [Z', sqZeroSpecMap_point_lift hp, ← specOver.map_comp_assoc, hY, hy, AddGrpObj.comp_sub]
+  · -- Tangent vectors: as `y` is `0` at `ε = 0`, we get a lift `Z'` of `y` vanishing at `ε = 0`,
+    -- so `ω (c • Z')` is `x₀.baseHom c = 0` times `ω Z'`.
     have : IsSqZeroExt (ofHom (sqZeroMap (M := M) (fstHom k k k))) :=
-      ⟨fun a ↦ ⟨sqZeroMap (ofId k k[ε]) a, by ext <;> simp⟩,
-        by simp +contextual [TrivSqZeroExt.ext_iff, DFunLike.ext_iff]⟩
-    have Z'_infinitesimal : IsInfinitesimal (ofHom (sqZeroMap (fstHom k k k))) Z' := by
-      simp [Z', IsInfinitesimal, OverMorphism.ext_iff, sqZeroSpecMap, AddGrpObj.comp_sub,
-        sub_eq_zero, ← map_comp_assoc, ← ofHom_comp]
-      congr
-      ext <;> simp
+      isSqZeroExt_sqZeroMap_fstHom (k := k) (M := M)
+    obtain ⟨Z', (hZ' : toSqZeroSpec _ ≫ Z' = hp.isGroupBaseChange.pointEquiv y),
+        (Z'_infinitesimal : IsInfinitesimal (ofHom (sqZeroMap (fstHom k k k))) Z')⟩ :=
+      exists_lift_isInfinitesimal_of_comp_fstHom_eq_zero hp hy (Y y.val) (hY y.val)
     simp [f, (ω_lift y Z' hZ').trans (ω_smul Z'_infinitesimal c), hc]
   -- Let all `f C y` kill `l`; then `l = 0` by the last step.
   exact eq_zero_of_forall_snd_logarithm_eq_zero hp h_rig hρ hc hc_ne ht hct hb h_coprime h_level

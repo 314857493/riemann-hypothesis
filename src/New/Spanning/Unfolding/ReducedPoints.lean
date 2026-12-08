@@ -135,8 +135,8 @@ is `γ` in the group `𝖴_c(M)` of rational unipotent elements of level `M = S.
 properties. (a) `γ` fixes the frame `e₁, …, e_ϱ, z`, that is, it lies in `S.classUnipotent₀ c`, if
 the columns of `u` are orthogonal to the frame. (b) `γ` has the matrix
 `1 + M (x uᴴ J - (u + x (τ uᴴ J u - s)) xᴴ J)` for some `τ : E`. -/
-lemma exists_mem_classUnipotent_eq_one_add_smul [HasPrimitiveRoot5040 E] (c : S.Classes) {m : Type}
-    [Fintype m] (p : m → Fin 𝔰.ϱ) (u : Matrix 𝔰.BesselIndex m E) (s : Matrix m m E)
+lemma exists_mem_classUnipotent_eq_one_add_smul [HasEnoughRootsOfUnity E 5040] (c : S.Classes)
+    {m : Type} [Fintype m] (p : m → Fin 𝔰.ϱ) (u : Matrix 𝔰.BesselIndex m E) (s : Matrix m m E)
     {x : Matrix (Fin 𝔰.ϱ ⊕ 𝔰.MiddleIndex ⊕ Fin 𝔰.ϱ) m E}
     (hu_zero : ∀ (a : Fin 𝔰.ϱ) (b b' : m), a ≤ p b' → u (eStar a) b = 0) (h_skew : sᴴ = -s)
     (hu_int : IsIntMatrix (Ô E) (S.classCoord c * finAdeleMatrix u))
@@ -155,7 +155,7 @@ lemma exists_mem_classUnipotent_eq_one_add_smul [HasPrimitiveRoot5040 E] (c : S.
   -- The matrix is an Eichler map along the isotropic columns `x`; take `τ = S.M * τ₀` with an
   -- integer `τ₀` such that `τ₀ + star τ₀ = 1`.
   obtain ⟨-, τ₀, -, -, hτ₀, -⟩ :=
-    HasPrimitiveRoot5040.exists_mul_self_eq_neg_one_and_mul_star_eq_two (E := E)
+    HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one_and_mul_star_eq_two (E := E)
   -- the columns `e_{p b}` of `x` are orthogonal to `u`, to `x` and to the frame, and integral
   have hxu : xᴴ * S.ratGram * u = 0 := by
     ext b b'
@@ -209,7 +209,7 @@ over `Ô` by the columns of `classBasis c`, and let `s` be an integer of `E` wit
 some `γ` in `𝖴_c(M)` has, in `γ - 1` and outside the column `e*_a` (index `eStar a`), the row `M l`
 at `e_a` and zero rows at the other `e_b`. If `l = 0`, the only entry of these rows that can be
 nonzero is `M s` at `(e_a, e*_a)`. -/
-lemma exists_eichler_classUnipotent [HasPrimitiveRoot5040 E] (c : S.Classes) (a : Fin 𝔰.ϱ)
+lemma exists_eichler_classUnipotent [HasEnoughRootsOfUnity E 5040] (c : S.Classes) (a : Fin 𝔰.ϱ)
     {l : Fin 𝔰.ϱ ⊕ 𝔰.MiddleIndex ⊕ Fin 𝔰.ϱ → E}
     (hl_free : ∀ j : 𝔰.BesselIndex, ¬RealPlace.IsFreeEntry (a, j) → l j = 0)
     (hl_int :
@@ -308,7 +308,7 @@ lemma exists_integral_form_besselFrame (c : S.Classes) (b : Fin (𝔰.ϱ + 1)) :
 matrix `1 + Matrix.single a b (M x)` is `frameMatrix u` for some `u` in the congruence subgroup
 `𝖴_c(M) = S.classUnipotent c` of the class `c`. Here `frameMatrix u` is the matrix of `u` on the
 frame `e_1, …, e_ϱ, z`, and `M = S.M` is the level. -/
-lemma exists_classUnipotent_frameMatrix_eq [HasPrimitiveRoot5040 E] (c : S.Classes)
+lemma exists_classUnipotent_frameMatrix_eq [HasEnoughRootsOfUnity E 5040] (c : S.Classes)
     {a b : Fin (𝔰.ϱ + 1)} (hab : a < b) (x : 𝓞 E) :
     ∃ u : S.classUnipotent c, frameMatrix u.val = 1 + Matrix.single a b (S.M * (x : E)) := by
   -- Take the element whose row at `e_a` is `M x` times an integral form dual to `f_b`.
@@ -428,7 +428,7 @@ lemma tsum_le_relIndex_pow_mul [AddCommGroup β] (f : α → ι → β) {K K' : 
     simp [relIndex, index]
   · simpa [colour, eq_iff_sub_mem, mem_addSubgroupOf] using congrFun hab i
 
-variable [Field E] [NumberField E] [IsCMField E] [HasPrimitiveRoot5040 E] {c : (𝔸f E)ˣ}
+variable [Field E] [NumberField E] [IsCMField E] [HasEnoughRootsOfUnity E 5040] {c : (𝔸f E)ˣ}
 
 /-- The index of `c Ô^ι` in the lattice `intVectors (Ô E) ι = Ô^ι` of integral vectors of finite
 adeles is `[Ô : c Ô] ^ card ι` (`genIndex c = [Ô : c Ô]`), for a unit `c` of the finite adeles that
@@ -479,6 +479,37 @@ private lemma mul_apply_eq_add_of_unitriangular {R : Type*} [CommRing R] {n : �
   rw [Matrix.mul_one, Matrix.one_apply_ne hab.ne, sub_zero] at h_diff
   exact sub_eq_iff_eq_add.mp h_diff
 
+/-- An above-diagonal entry `(g : GL (Fin n) R) p.1 p.2` of a unitriangular matrix `g`. -/
+private abbrev unitriangularEntry {R : Type*} [CommRing R] {n : ℕ}
+    (g : unitriangular (id : Fin n → Fin n) R) (p : {p : Fin n × Fin n // p.1 < p.2}) : R :=
+  (g : GL (Fin n) R) p.val.1 p.val.2
+
+/-- The diagonal distance `p.2 - p.1` of an above-diagonal position `p`. -/
+private abbrev unitriangularDeg {n : ℕ} (p : {p : Fin n × Fin n // p.1 < p.2}) : ℕ :=
+  p.val.2.val - p.val.1.val
+
+/-- If a subgroup `Γ` of upper unitriangular matrices contains the elementary matrix
+`1 + single a b l` for every `a < b` and `l ∈ L`, then for every above-diagonal position `p` and
+every `l ∈ L` there is `γ ∈ Γ` with entry `l` at `p` and matching `1` at every other position
+`q ≠ p` of degree at most `unitriangularDeg p`. -/
+private lemma exists_elementary_unitriangularEntry {R : Type*} [CommRing R] {n : ℕ}
+    {Γ : Subgroup (unitriangular (id : Fin n → Fin n) R)} {L : AddSubmonoid R}
+    (h_onto : ∀ a b : Fin n, a < b → ∀ l ∈ L, ∃ γ : Γ,
+      ((γ : GL (Fin n) R) : Matrix (Fin n) (Fin n) R) = 1 + single a b l)
+    (p : {p : Fin n × Fin n // p.1 < p.2}) {l : R} (hl : l ∈ L) :
+    ∃ γ : Γ, unitriangularEntry γ.val p = l ∧
+      ∀ q ≠ p, unitriangularDeg q ≤ unitriangularDeg p →
+        unitriangularEntry γ.val q = unitriangularEntry 1 q := by
+  rcases p with ⟨⟨a, b⟩, hab⟩
+  obtain ⟨γ, hγ⟩ : ∃ γ : Γ,
+      ((γ : GL (Fin n) R) : Matrix (Fin n) (Fin n) R) = 1 + single a b l := h_onto a b hab l hl
+  refine ⟨γ, by simp [unitriangularEntry, hγ, one_apply_ne hab.ne], ?_⟩
+  rintro ⟨⟨a', b'⟩, hab'⟩ h_ne -
+  have h_position : ¬(a = a' ∧ b = b') := by
+    rintro ⟨rfl, rfl⟩
+    exact h_ne rfl
+  simp [unitriangularEntry, hγ, h_position]
+
 /-- Reduction of unitriangular matrices. Let `L` be an additive submonoid of the ring `R`, and let
 every element of `R` have exactly one translate by `L` in `D`. Let `Γ` be a group of upper
 unitriangular matrices whose entries above the diagonal lie in `L` and which contains the elementary
@@ -494,26 +525,17 @@ lemma existsUnique_mul_unitriangular_mem {R : Type*} [CommRing R] {n : ℕ}
     ∃! γ : Γ, ∀ a b : Fin n, a < b → (x * γ : GL (Fin n) R) a b ∈ D := by
   -- The entries above the diagonal are coordinates, graded by their distance from the diagonal,
   -- and `Γ` translates them one diagonal after the other.
-  let entry (g : unitriangular (id : Fin n → Fin n) R) (p : {p : Fin n × Fin n // p.1 < p.2}) : R :=
-    (g : GL (Fin n) R) p.val.1 p.val.2
-  let deg (p : {p : Fin n × Fin n // p.1 < p.2}) : ℕ := p.val.2.val - p.val.1.val
+  let entry := unitriangularEntry (R := R) (n := n)
+  let deg := unitriangularDeg (n := n)
   have entry_injective : entry.Injective := (unitriangularEquiv (id : Fin n → Fin n) R).injective
   have h_elementary : ∀ p : {p : Fin n × Fin n // p.1 < p.2}, ∀ l ∈ L,
-      ∃ γ : Γ, entry γ p = l ∧ ∀ q ≠ p, deg q ≤ deg p → entry γ q = entry 1 q := by
-    rintro ⟨⟨a, b⟩, hab⟩ l hl
-    obtain ⟨γ, hγ⟩ : ∃ γ : Γ,
-        ((γ : GL (Fin n) R) : Matrix (Fin n) (Fin n) R) = 1 + single a b l := h_onto a b hab l hl
-    refine ⟨γ, by simp [entry, hγ, one_apply_ne hab.ne], ?_⟩
-    rintro ⟨⟨a', b'⟩, hab'⟩ h_ne -
-    have h_position : ¬(a = a' ∧ b = b') := by
-      rintro ⟨rfl, rfl⟩
-      exact h_ne rfl
-    simp [entry, hγ, h_position]
+      ∃ γ : Γ, entry γ p = l ∧ ∀ q ≠ p, deg q ≤ deg p → entry γ q = entry 1 q :=
+    fun p _ hl ↦ exists_elementary_unitriangularEntry h_onto p hl
   have h_transl : ∀ (γ : Γ) (p : {p : Fin n × Fin n // p.1 < p.2}),
       (∀ q : {p : Fin n × Fin n // p.1 < p.2}, deg q < deg p → entry γ q = entry 1 q) →
         ∀ g : unitriangular (id : Fin n → Fin n) R, entry (g * γ) p = entry γ p + entry g p := by
     rintro γ ⟨⟨a, b⟩, hab⟩ h_low g
-    exact mul_apply_eq_add_of_unitriangular (a := a) (b := b) g γ hab fun l hal hlb ↦ by
+    exact mul_apply_eq_add_of_unitriangular (a := a) (b := b) g γ hab fun l _ hlb ↦ by
       have h_degree : b.val - l.val < b.val - a.val := by omega
       have h_entry : (γ : GL (Fin n) R) l b = (1 : Matrix (Fin n) (Fin n) R) l b :=
         h_low ⟨(l, b), hlb⟩ h_degree
@@ -552,52 +574,79 @@ lemma ratTriangle_eq_sum {u : S.G E} (hu : u ∈ besselU) (y : InfinitePlace E �
   rw [ratTriangle, h_entry, Pi.mul_apply]
   field
 
-/-- Let `S` be filling data over `E`, where `E` contains a primitive 5040th root of unity, and let
-`D` be a set of representatives modulo `S.M 𝓞_E` as in `New.Filling.IsResidueDomain`. For each class
-`c` in `S.Classes` and each point `y`, the `u` in `S.classUnipotent c` with `S.ratToInf u * y`
-reduced for `D` form exactly one right coset of `S.classUnipotent₀ c`. -/
-theorem IsResidueDomain.exists_mul_mem_reducedPoints_iff_rightCoset [HasPrimitiveRoot5040 E]
-    (hD : S.IsResidueDomain D) (c : S.Classes) (y : InfinitePlace E → 𝔰.G₁) :
-    ∃ u₀ : S.classUnipotent c, ∀ u : S.classUnipotent c,
-      S.ratToInf u * y ∈ S.reducedPoints D ↔ (u * u₀⁻¹).val ∈ S.classUnipotent₀ c := by
-  -- Work in the group `G` of unitriangular matrices over the ring of tuples. It contains the
-  -- triangular matrices `triangle z` and the action `θ u` of `u` on the frame, and
-  -- `triangle (u y) = triangle y * θ u⁻¹`.
-  let φ : E →+* (InfinitePlace E → ℂ) := RingHom.pi Φ
-  let G : Subgroup (GL (Fin (𝔰.ϱ + 1)) (InfinitePlace E → ℂ)) := unitriangular id _
+/-- The action of `S.classUnipotent c` on the frame, embedded into the group of upper
+unitriangular matrices over `InfinitePlace E → ℂ` via `RingHom.pi Φ`. -/
+private noncomputable def classUnipotentFrameHom (c : S.Classes) :
+    S.classUnipotent c →* unitriangular (n := Fin (𝔰.ϱ + 1)) id (InfinitePlace E → ℂ) :=
   let frameHom :
       S.classUnipotent c →* Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) (InfinitePlace E → ℂ) :=
-    { toFun u := (frameMatrix u.val).map φ
+    { toFun u := (frameMatrix u.val).map (RingHom.pi Φ)
       map_one' := by simp [frameMatrix, submatrix_one, besselFrame_injective]
       map_mul' u u' := by rw [Subgroup.coe_mul, frameMatrix_mul u'.property.left, Matrix.map_mul] }
-  let θ : S.classUnipotent c →* G := frameHom.toHomUnits.codRestrict G fun u a b hba ↦ by
+  frameHom.toHomUnits.codRestrict (unitriangular id _) fun u a b hba ↦ by
     simp [frameHom, frameMatrix_unitriangular u.property.left a b hba, Matrix.one_apply,
-      apply_ite φ]
-  have hθ (u : S.classUnipotent c) : (θ u).val.val = (frameMatrix u.val).map φ := rfl
-  -- The kernel of `θ` is the fixer of the frame.
-  have h_ker (u : S.classUnipotent c) : θ u = 1 ↔ u.val ∈ S.classUnipotent₀ c := by
-    have h_frame : u.val ∈ S.classUnipotent₀ c ↔ frameMatrix u.val = 1 :=
-      ⟨fun h ↦ (mem_besselU0_iff.1 h.right).right,
-        fun h ↦ ⟨u.property, mem_besselU0_iff.2 ⟨u.property.left, h⟩⟩⟩
-    rw [h_frame, Subtype.ext_iff, Units.ext_iff, hθ, ← (map_injective φ.injective).eq_iff]
-    simp
-  have h_triangle (z : InfinitePlace E → 𝔰.G₁) (a b : Fin (𝔰.ϱ + 1)) (hba : b ≤ a) :
+      apply_ite (RingHom.pi Φ)]
+
+/-- An element `u` of `S.classUnipotent c` lies in the kernel of `classUnipotentFrameHom c` iff it
+lies in the frame fixer `S.classUnipotent₀ c`. -/
+private lemma classUnipotentFrameHom_eq_one_iff (c : S.Classes) (u : S.classUnipotent c) :
+    classUnipotentFrameHom c u = 1 ↔ u.val ∈ S.classUnipotent₀ c := by
+  have h_frame : u.val ∈ S.classUnipotent₀ c ↔ frameMatrix u.val = 1 :=
+    ⟨fun h ↦ (mem_besselU0_iff.1 h.right).right,
+      fun h ↦ ⟨u.property, mem_besselU0_iff.2 ⟨u.property.left, h⟩⟩⟩
+  rw [h_frame, Subtype.ext_iff, Units.ext_iff]
+  change (frameMatrix u.val).map (RingHom.pi Φ) = 1 ↔ _
+  rw [← (map_injective (RingHom.pi Φ : E →+* (InfinitePlace E → ℂ)).injective).eq_iff]
+  simp
+
+/-- The triangular matrix `S.ratTriangle z` viewed as an element of the upper unitriangular group
+`unitriangular (n := Fin (𝔰.ϱ + 1)) id (InfinitePlace E → ℂ)`. -/
+private noncomputable def ratTriangleUnitriangular (S : Filling E 𝔰)
+    (z : InfinitePlace E → 𝔰.G₁) : unitriangular (n := Fin (𝔰.ϱ + 1)) id (InfinitePlace E → ℂ) :=
+  have h_triangle (a b : Fin (𝔰.ϱ + 1)) (hba : b ≤ a) :
       of (S.ratTriangle z) a b =
         (1 : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) (InfinitePlace E → ℂ)) a b := by
     ext v
     simp [ratTriangle_eq_one_apply_of_le z hba v, Matrix.one_apply, ite_apply]
-  have h_det (z : InfinitePlace E → 𝔰.G₁) : (of (S.ratTriangle z)).det = 1 :=
-    det_eq_one_of_unitriangular (lev := id) (h_triangle z)
-  let triangle (z : InfinitePlace E → 𝔰.G₁) : G :=
-    ⟨.mk'' (of (S.ratTriangle z)) (by simp [h_det z]), h_triangle z⟩
+  have h_det : (of (S.ratTriangle z)).det = 1 :=
+    det_eq_one_of_unitriangular (lev := id) h_triangle
+  ⟨.mk'' (of (S.ratTriangle z)) (by simp [h_det]), h_triangle⟩
+
+/-- Left translation of `y` by `u ∈ S.classUnipotent c` corresponds to right multiplication of
+`ratTriangleUnitriangular S y` by `(classUnipotentFrameHom c u)⁻¹`. -/
+private lemma ratTriangleUnitriangular_mul_inv (c : S.Classes) (y : InfinitePlace E → 𝔰.G₁)
+    (u : S.classUnipotent c) :
+    ratTriangleUnitriangular S y * (classUnipotentFrameHom c u)⁻¹ =
+      ratTriangleUnitriangular S (S.ratToInf u * y) := by
+  have h_sum : of (S.ratTriangle y) =
+      of (S.ratTriangle (S.ratToInf u * y)) * (frameMatrix u.val).map (RingHom.pi Φ) := by
+    ext a b v
+    simpa [Matrix.mul_apply] using ratTriangle_eq_sum u.property.left y a b v
+  rw [mul_inv_eq_iff_eq_mul]
+  exact Subtype.ext (Units.ext h_sum)
+
+/-- Let `S` be filling data over `E`, where `E` contains a primitive 5040th root of unity, and let
+`D` be a set of representatives modulo `S.M 𝓞_E` as in `New.Filling.IsResidueDomain`. For each class
+`c` in `S.Classes` and each point `y`, the `u` in `S.classUnipotent c` with `S.ratToInf u * y`
+reduced for `D` form exactly one right coset of `S.classUnipotent₀ c`. -/
+theorem IsResidueDomain.exists_mul_mem_reducedPoints_iff_rightCoset [HasEnoughRootsOfUnity E 5040]
+    (hD : S.IsResidueDomain D) (c : S.Classes) (y : InfinitePlace E → 𝔰.G₁) :
+    ∃ u₀ : S.classUnipotent c, ∀ u : S.classUnipotent c,
+      S.ratToInf u * y ∈ S.reducedPoints D ↔ (u * u₀⁻¹).val ∈ S.classUnipotent₀ c := by
+  -- Work in the group of unitriangular matrices over the ring of tuples. It contains the
+  -- triangular matrices `triangle z` and the action `θ u` of `u` on the frame, and
+  -- `triangle (u y) = triangle y * θ u⁻¹`.
+  let φ : E →+* (InfinitePlace E → ℂ) := RingHom.pi Φ
+  let θ := classUnipotentFrameHom c
+  have hθ (u : S.classUnipotent c) : (θ u).val.val = (frameMatrix u.val).map φ := rfl
+  -- The kernel of `θ` is the fixer of the frame.
+  have h_ker (u : S.classUnipotent c) : θ u = 1 ↔ u.val ∈ S.classUnipotent₀ c :=
+    classUnipotentFrameHom_eq_one_iff c u
+  let triangle := ratTriangleUnitriangular S
   have h_move (u : S.classUnipotent c) : triangle y * θ u⁻¹ =
       triangle (S.ratToInf u * y) := by
-    have h_sum : of (S.ratTriangle y) =
-        of (S.ratTriangle (S.ratToInf u * y)) * (frameMatrix u.val).map φ := by
-      ext a b v
-      simpa [φ, Matrix.mul_apply] using ratTriangle_eq_sum u.property.left y a b v
-    rw [map_inv, mul_inv_eq_iff_eq_mul]
-    exact Subtype.ext (Units.ext h_sum)
+    rw [map_inv]
+    exact ratTriangleUnitriangular_mul_inv c y u
   have hφ (x : 𝓞 E) : φ (S.M * (x : E)) = fun v : InfinitePlace E ↦ Φ v (S.M * (x : E)) := rfl
   have h_elementary : ∀ a b : Fin (𝔰.ϱ + 1), a < b → ∀ l ∈ S.levelMultiples,
       ∃ γ : θ.range, (γ : GL (Fin (𝔰.ϱ + 1)) (InfinitePlace E → ℂ)).val = 1 + single a b l := by
@@ -636,7 +685,7 @@ theorem IsResidueDomain.exists_mul_mem_reducedPoints_iff_rightCoset [HasPrimitiv
 5040th root of unity, and let `D` be a set of representatives modulo `S.M 𝓞_E` as in
 `New.Filling.IsResidueDomain`. For every class `c`, the indicator `ω` of the points reduced for `D`
 is a partition of unity in boxes. -/
-theorem IsResidueDomain.isBoxPartitionOfUnity [S.IsAdmissible] [HasPrimitiveRoot5040 E]
+theorem IsResidueDomain.isBoxPartitionOfUnity [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040]
     (hD : S.IsResidueDomain D) (c : S.Classes) :
     S.IsBoxPartitionOfUnity c ((S.reducedPoints D).indicator 1) where
   measurable := measurable_one.indicator hD.measurableSet_reducedPoints

@@ -1,8 +1,10 @@
 module
 
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
+public import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basic
 import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.RingTheory.SimpleRing.Principal
+import TauCeti.Algebra.Group.Pi.Lemmas
 public import Lib.Cohomology.Hodge.CupProduct
 public import Lib.General.Geometry.EtaleCharts
 
@@ -54,34 +56,21 @@ variable {T T' M M' : Type} [CommRing T] [CommRing T'] [AddCommGroup M] [AddComm
 
 /-! ### Semilinear maps on exterior algebras -/
 
-/-- A ring homomorphism out of an exterior algebra is determined by its values on scalars
-and on the degree-one generators. -/
-lemma exteriorRingHom_ext {S : Type*} [Semiring S] {f g : ExteriorAlgebra T M →+* S}
-    (h_scalar : ∀ r, f (algebraMap T _ r) = g (algebraMap T _ r))
-    (h_generator : ∀ v, f (ι T v) = g (ι T v)) : f = g := by
-  refine RingHom.ext fun x ↦ ?_
-  induction x using ExteriorAlgebra.induction <;> simp_all
-
 /-- For a ring map a: T → T' and an a-semilinear map m: M → M', the ring homomorphism ⋀_T M →
 ⋀_{T'} M' extending a and m. -/
 def exteriorMap : ExteriorAlgebra T M →+* ExteriorAlgebra T' M' :=
-  -- View the target as a `T`-algebra through `a`; then `ι ∘ m` is `T`-linear with squares zero.
-  letI := Algebra.compHom (ExteriorAlgebra T' M') a
-  (ExteriorAlgebra.lift T ⟨⟨(ι T' ∘ₛₗ m).toAddHom, (ι T' ∘ₛₗ m).map_smul'⟩, by simp⟩).toRingHom
+  ExteriorAlgebra.semilinearMap m
 
 /-- The map `exteriorMap m` sends the degree-one generator `ι x` to `ι (m x)`. -/
 @[simp]
-lemma exteriorMap_iota (x : M) : exteriorMap m (ι T x) = ι T' (m x) := by
-  simp [exteriorMap]
+lemma exteriorMap_iota (x : M) : exteriorMap m (ι T x) = ι T' (m x) :=
+  ExteriorAlgebra.semilinearMap_ι m x
 
 /-- The map `exteriorMap m` is semilinear over `a`: it sends `r • x` to `a r • exteriorMap m x`. -/
 @[simp]
 lemma exteriorMap_smul (r : T) (x : ExteriorAlgebra T M) :
-    exteriorMap m (r • x) = a r • exteriorMap m x := by
-  -- `exteriorMap m` is `T`-linear for the action of `T` on the target through `a`, and that
-  -- action of `r` is the action of `a r`.
-  let : Algebra T (ExteriorAlgebra T' M') := Algebra.compHom (ExteriorAlgebra T' M') a
-  exact map_smul (ExteriorAlgebra.lift T _) r x
+    exteriorMap m (r • x) = a r • exteriorMap m x :=
+  ExteriorAlgebra.semilinearMap_smul m r x
 
 /-- The map `exteriorMap m` sends the wedge `ιMulti v` of `d` vectors `v i` in `M` to the wedge of
 their images `m (v i)`. -/
@@ -166,15 +155,6 @@ def HodgeTest.sqZeroExt : HodgeTest k ⥤ CommAlg k where
             simp only [Algebra.algebraMap_eq_smul_one, fst_smul, snd_smul, fst_one, snd_one,
               _root_.map_smul, map_one, smul_zero, map_zero, fst_mk, snd_mk] }
 
-/-- Two algebra maps out of the exterior algebra ⋀_A A^ι of a pair (A, A^ι) are equal if they
-agree on scalars and on the degree-one generators. -/
-private lemma exteriorHom_ext {X : HodgeTest k} {Y : AlgCat k}
-    {f g : AlgCat.of k (ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg)) ⟶ Y}
-    (hT : ∀ r, f (algebraMap X.baseAlg _ r) = g (algebraMap X.baseAlg _ r))
-    (hM : ∀ v, f (ExteriorAlgebra.ι X.baseAlg v) = g (ExteriorAlgebra.ι X.baseAlg v)) : f = g := by
-  apply AlgCat.hom_ext
-  exact AlgHom.toRingHom_injective (exteriorRingHom_ext hT hM)
-
 /-- The functor sending a pair (A, M) to the exterior algebra ⋀_A M, as a k-algebra. -/
 def exteriorAlg : HodgeTest k ⥤ AlgCat k where
   obj X := AlgCat.of k (ExteriorAlgebra X.baseAlg (X.Index → X.baseAlg))
@@ -184,17 +164,21 @@ def exteriorAlg : HodgeTest k ⥤ AlgCat k where
         simpa only [algebraMap_smul, RingHom.coe_coe, AlgHom.commutes] using
           exteriorMap_smul f.2 (algebraMap k _ r) x
   map_id _ := by
-    apply exteriorHom_ext <;> intro x <;>
-      simp only [ConcreteCategory.hom_ofHom, Algebra.algebraMap_eq_smul_one, AlgHom.coe_mk',
-        exteriorMap_smul, exteriorMap_iota, RingHom.coe_coe, map_one, AlgCat.hom_id, AlgHom.coe_id,
-        id_eq]
-    all_goals rfl
+    apply AlgCat.hom_ext
+    exact AlgHom.toRingHom_injective ExteriorAlgebra.semilinearMap_id
   map_comp _ _ := by
-    apply exteriorHom_ext <;> intro x <;>
-      simp only [ConcreteCategory.hom_ofHom, Algebra.algebraMap_eq_smul_one, AlgHom.coe_mk',
-        exteriorMap_smul, exteriorMap_iota, RingHom.coe_coe, map_one, AlgCat.hom_comp,
-        AlgHom.coe_comp, Function.comp_apply]
-    all_goals rfl
+    apply AlgCat.hom_ext
+    exact AlgHom.toRingHom_injective <|
+      ExteriorAlgebra.ringHom_ext
+        (fun _ ↦ by
+          simp only [AlgCat.hom_comp, AlgHom.coe_comp, AlgHom.coe_toRingHom, AlgCat.hom_ofHom,
+            AlgHom.coe_mk', Function.comp_apply, exteriorMap,
+            ExteriorAlgebra.semilinearMap_algebraMap]
+          rfl)
+        (fun _ ↦ by
+          simp only [AlgCat.hom_comp, AlgHom.coe_comp, AlgHom.coe_toRingHom, AlgCat.hom_ofHom,
+            AlgHom.coe_mk', Function.comp_apply, exteriorMap, ExteriorAlgebra.semilinearMap_ι]
+          rfl)
 
 /-- The functor (A, M) ↦ ⋀_A M with values in abelian groups: the coefficient of Hodge
 cohomology. -/
@@ -240,8 +224,7 @@ standard basis vector of A^ι to the corresponding one of B^ι. -/
 private lemma HodgeTest.withIndex_map_snd_single (i : ι) :
     ((withIndex ι).map f).2 (single i 1) = single i 1 := by
   change f ∘ single i 1 = single i 1
-  exact (Pi.single_op (fun _ ↦ f) (fun _ ↦ map_zero f.hom) i 1).symm.trans
-    (congrArg (single i) (map_one f.hom))
+  rw [TauCeti.map_comp_single f.hom, map_one]
 
 /-- Let f : A → B be a map of k-algebras and x a form in ⋀_A A^ι. Under the map ⋀_A A^ι → ⋀_B B^ι
 induced by f, the coordinate at a set s of indices in the basis of wedge products of standard basis

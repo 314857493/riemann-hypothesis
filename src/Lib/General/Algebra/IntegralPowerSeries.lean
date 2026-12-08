@@ -5,7 +5,10 @@ public import Mathlib.RingTheory.PowerSeries.Exp
 public import Mathlib.RingTheory.MvPowerSeries.Rename
 import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 import Mathlib.Topology.Algebra.Valued.LocallyCompact
+import TauCeti.RingTheory.MvPolynomial.JetPairing.LinearSubstitution
+import TauCeti.RingTheory.MvPolynomial.LinearSubst
 import TauCeti.RingTheory.MvPowerSeries.Derivative
+import TauCeti.RingTheory.PowerSeries.Exp.Subst
 public import Lib.GLn.SchurModule.Basic
 public import Lib.General.Algebra.AdicCompletion
 
@@ -102,19 +105,32 @@ lemma mem_range_seriesToCp {f : ℂ_[p]⟦X⟧} :
       exact hf (d ())
     exact ⟨fun d ↦ ⟨f d, h_mem d⟩, rfl⟩
 
+/-- Commutes ring-homomorphism mapping with partial differentiation `pderiv i`, used in
+`derivative_seriesToCp`, `pderiv_mem_multiSeriesRing`, and `Couplings.lean`. -/
 lemma map_pderiv (Ψ : R →+* S) (i : σ) (f : MvPowerSeries σ R) :
-    MvPowerSeries.map Ψ (pderiv i f) = pderiv i (MvPowerSeries.map Ψ f) := by
-  ext
-  simp [coeff_pderiv]
+    MvPowerSeries.map Ψ (pderiv i f) = pderiv i (MvPowerSeries.map Ψ f) :=
+  (pderiv_map Ψ i f).symm
 
 @[simp]
 lemma isUnit_integer_iff_norm_eq_one {c : valRingCp p} : IsUnit c ↔ ‖(c : ℂ_[p])‖ = 1 :=
   Valued.integer.isUnit_iff_norm_eq_one
 
+/-- The constant coefficient of the linear power series `linearSeries c = ∑ i, c i • X i` is `0`. -/
 @[simp]
 lemma constantCoeff_linearSeries [Fintype σ] (c : σ → R) :
     MvPowerSeries.constantCoeff (linearSeries c) = 0 := by
   simp [linearSeries]
+
+/-- Mapping a substitution into a linear form agrees with first mapping the power series and
+then renaming its substitution into the corresponding linear form. -/
+lemma map_subst_linearSeries_eq_rename {ι κ : Type*} [Fintype ι] [Fintype κ]
+    (g : PowerSeries R) (f : R →+* S) {e : ι → κ} {c : κ → R} {d : ι → S}
+    (h : (linearSeries c).map f = rename e (linearSeries d)) :
+    (g.subst (linearSeries c)).map f = rename e ((g.map f).subst (linearSeries d)) := by
+  rw [PowerSeries.map_subst (.of_constantCoeff_zero (constantCoeff_linearSeries _)), h]
+  simp only [rename_eq_subst, PowerSeries.subst]
+  rw [subst_comp_subst_apply (PowerSeries.HasSubst.of_constantCoeff_zero
+    (constantCoeff_linearSeries _)).const (.X_comp _)]
 
 end New
 
@@ -146,10 +162,9 @@ lemma New.rescale_subst {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
 
 section JetChainRule
 
-open MvPolynomial (jetPairing jetPairing_eq_sum jetPairing_mul_X)
+open MvPolynomial (jetPairing)
 
-open MvPowerSeries Finset WithPiTopology
-
+open MvPowerSeries
 
 /-- Jets of a linear substitution. Let `M` be a matrix and substitute the linear forms
 `(M z)_i = ∑_k M_(i k) z_k` into the series `F`. The jet `P(∂) F(M z) (0)` equals the jet of `F`
@@ -158,30 +173,15 @@ lemma New.jet_subst_linearSeries {ι κ R : Type} [CommRing R] [Fintype ι] [Fin
     (M : Matrix ι κ R) (P : MvPolynomial κ R) :
     ∀ F : MvPowerSeries ι R,
       jetPairing P (subst (fun i : ι ↦ linearSeries (M i)) F) = jetPairing (linSubst M P) F := by
-  classical
-  have hM : HasSubst fun i : ι ↦ linearSeries (M i) :=
-    hasSubst_of_constantCoeff_zero fun i ↦ constantCoeff_linearSeries (M i)
-  induction P using MvPolynomial.induction_on with
-  | C c =>
-    intro F
-    have h_const : constantCoeff (subst (fun i : ι ↦ linearSeries (M i)) F) = constantCoeff F := by
-      rw [constantCoeff_subst hM, finsum_eq_single _ 0 fun d hd ↦ ?_]
-      · simp
-      obtain ⟨i, hi⟩ : ∃ i : ι, d i ≠ 0 := Finsupp.ne_iff.1 hd
-      simp [Finsupp.prod_fintype, prod_eq_zero (mem_univ i), hi]
-    simp [jetPairing_eq_sum, h_const]
-  | add P Q hP hQ => simp [hP, hQ]
-  | mul_X P k hP =>
-    intro F
-    -- A factor `X k` acts on the series as `∂_k`, and the chain rule moves the derivative inside.
-    have h_chain : pderiv k (subst (fun i : ι ↦ linearSeries (M i)) F) =
-        ∑ i : ι, M i k • subst (fun i : ι ↦ linearSeries (M i)) (pderiv i F) := by
-      rw [pderiv_subst hM]
-      simp [linearSeries, pderiv_X, Pi.single_apply]
-    have h_lin : linSubst M (P * .X k) = ∑ i : ι, M i k • (linSubst M P * .X i) := by
-      simp [linSubst, mul_sum]
-    simp only [h_lin, map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply,
-      jetPairing_mul_X, h_chain, hP]
+  have h_row : (fun i : ι ↦ (M.toMvPolynomial i : MvPowerSeries κ R)) =
+      fun i ↦ linearSeries (M i) := funext fun i ↦ by
+    rw [Matrix.toMvPolynomial_eq_sum_smul_X, ← MvPolynomial.coeToMvPowerSeries.ringHom_apply,
+      map_sum]
+    simp [linearSeries]
+  have h_lin : MvPolynomial.aeval M.transpose.toMvPolynomial = linSubst M :=
+    congrArg MvPolynomial.aeval (funext fun s ↦ M.transpose.toMvPolynomial_eq_sum_smul_X s)
+  intro F
+  simpa only [h_row, h_lin] using MvPolynomial.jetPairing_subst_toMvPolynomial P M F
 
 end JetChainRule
 
@@ -205,33 +205,15 @@ noncomputable abbrev expSubst {R : Type*} [CommRing R] [Algebra ℚ R] (a : MvPo
 term over a characteristic-zero field. -/
 lemma expSubst_add {R : Type*} [Field R] [CharZero R] (a : MvPowerSeries σ R)
     {b : MvPowerSeries σ R} (ha : a.constantCoeff = 0) (hb : b.constantCoeff = 0) :
-    expSubst (a + b) = expSubst a * expSubst b := by
-  -- The universal case in two variables: `exp (X 0 + X 1) = exp (X 0) * exp (X 1)`.
-  have h_univ : expSubst (.X 0 + .X 1 : MvPowerSeries (Fin 2) R) =
-      expSubst (.X 0) * expSubst (.X 1) := by
-    ext e
-    -- The coefficients agree: `(m + n).choose m / (m + n)! = 1 / m! * (1 / n!)`.
-    rw [coeff_subst_X_zero_add_X_one, coeff_subst_X_zero_subst_mul_X_one]
-    simp [cast_add_choose]
-    field [factorial_ne_zero]
-  -- Substituting `a` for `X 0` and `b` for `X 1` commutes with the exponential.
-  have hab : MvPowerSeries.HasSubst ![a, b] :=
-    MvPowerSeries.hasSubst_of_constantCoeff_zero (by simp [ha, hb])
-  have h_comm (F : MvPowerSeries (Fin 2) R) (hF : F.constantCoeff = 0) :
-      (expSubst F).subst ![a, b] = expSubst (F.subst ![a, b]) :=
-    -- `PowerSeries.subst` is `MvPowerSeries.subst` for a family indexed by `Unit`
-    MvPowerSeries.subst_comp_subst_apply (HasSubst.of_constantCoeff_zero hF).const hab _
-  simpa [MvPowerSeries.subst_add hab, MvPowerSeries.subst_mul hab, h_comm,
-    MvPowerSeries.subst_X hab] using congrArg (MvPowerSeries.subst ![a, b]) h_univ
+    expSubst (a + b) = expSubst a * expSubst b :=
+  subst_exp_add (.of_constantCoeff_zero ha) (.of_constantCoeff_zero hb)
 
 /-- The exponential of a finite sum of series without constant term is the product of their
 exponentials. -/
 lemma expSubst_sum {R I : Type*} [Field R] [CharZero R] {t : Finset I}
     {a : I → MvPowerSeries σ R} (h_const : ∀ i : I, (a i).constantCoeff = 0) :
-    expSubst (t.sum a) = ∏ i ∈ t, expSubst (a i) := by
-  induction t using Finset.cons_induction with
-  | empty => simp [subst_zero_eq_C_constantCoeff]
-  | cons i t hi ih => simp [expSubst_add _ (h_const i), h_const, ih]
+    expSubst (t.sum a) = ∏ i ∈ t, expSubst (a i) :=
+  TauCeti.subst_exp_sum fun i _ ↦ .of_constantCoeff_zero (h_const i)
 
 /-- The norm of a nonzero natural number `n` in `ℂ_[p]` is `p ^ (-v_p(n))`. -/
 lemma norm_natCast_eq_inv_pow_padicValNat {n : ℕ} (hn : n ≠ 0) :

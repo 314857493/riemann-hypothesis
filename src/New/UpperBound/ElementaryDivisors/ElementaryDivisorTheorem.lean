@@ -12,6 +12,7 @@ import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.Topology.Sheaves.Presheaf
 import Std.Tactic.BVDecide.Normalize.Bool
+import TauCeti.LinearAlgebra.Matrix.Colength
 public import New.Reduction.Lattices.Colength
 public import New.UpperBound.ElementaryDivisors.Depth
 public import New.UpperBound.ElementaryDivisors.Edges
@@ -191,14 +192,47 @@ lemma smul_top_le_sup_smul_top_of_map_le [Fintype X] [Fintype I] {Q B : Matrix (
     h_map (mem_map_of_mem (mem_sup_right (LinearMap.mem_range_self _ η)))
   exact sub_mem h_image (mem_sup_right (smul_mem_pointwise_smul _ u ⊤ mem_top))
 
+/-- If `u` is a multiple of `a * w` with `w` in the maximal ideal, `B` is a near inverse of `A`
+modulo `u`, and `Q.mulVecLin.range ⊔ B.mulVecLin.range` is generated over `Q.mulVecLin.range` by
+the scaled columns `t j • U.val.col j` with `u ∣ t j` outside `J`, then `a • O ^ E` lies in the
+span of the image of `A * Q` and the columns `A *ᵥ U.val.col j` for `j ∈ J`. -/
+private lemma smul_top_le_range_mul_sup_span_image [Fintype X] [Fintype I]
+    [DecidableEq X] [DecidableEq I]
+    {Q B : Matrix (X × I) E O} {A : Matrix E (X × I) O} {U : GL (X × I) O} {t : X × I → O}
+    {a u w : O} (hw : w ∈ maximalIdeal O) (hu : a * w ∣ u)
+    (h_near : ∀ i j : E, u ∣ (A * B - a • (1 : Matrix E E O)) i j)
+    (h_span : Q.mulVecLin.range ⊔ B.mulVecLin.range =
+      Q.mulVecLin.range ⊔ span O (Set.range fun j : X × I ↦ t j • U.val.col j))
+    (J : Set (X × I)) (h_dvd : ∀ j : X × I, j ∉ J → u ∣ t j) :
+    a • (⊤ : Submodule O (E → O)) ≤
+      (A * Q).mulVecLin.range ⊔ span O ((fun j ↦ A *ᵥ U.val.col j) '' J) := by
+  set G : Submodule O (E → O) :=
+    (A * Q).mulVecLin.range ⊔ span O ((fun j ↦ A *ᵥ U.val.col j) '' J)
+  -- Apply `A` to the module spanned by the images of `Q` and `B`.
+  have h_map : Submodule.map A.mulVecLin (Q.mulVecLin.range ⊔ B.mulVecLin.range) ≤
+      G ⊔ u • ⊤ := by
+    rw [h_span, Submodule.map_sup, ← LinearMap.range_comp, ← mulVecLin_mul, map_span, sup_le_iff,
+      span_le]
+    refine ⟨le_sup_of_le_left le_sup_left, ?_⟩
+    rintro _ ⟨_, ⟨j, rfl⟩, rfl⟩
+    rw [SetLike.mem_coe, map_smul, mulVecLin_apply]
+    by_cases hj : j ∈ J
+    · exact mem_sup_left (smul_mem _ _ (mem_sup_right (subset_span ⟨j, hj, rfl⟩)))
+    · obtain ⟨v, hv : t j = u * v⟩ := h_dvd j hj
+      rw [hv, mul_smul]
+      exact mem_sup_right (smul_mem_pointwise_smul _ u ⊤ mem_top)
+  have h_mod : a • (⊤ : Submodule O (E → O)) ≤ G ⊔ u • ⊤ :=
+    smul_top_le_sup_smul_top_of_map_le h_near h_map
+  exact smul_top_le_of_le_sup_smul_top hw hu h_mod
+
 /-- Let `O` be a valuation domain. Let the matrix `Q` have the left inverse `R`, so that its columns
 are a basis of a direct summand of `O ^ (X × I)`, and let `B` be a near inverse of `A`: `A * B ≡ a`
 modulo `u`, where `u` is a multiple of `a` times a non-unit `w`. Let every vector `φ` in the images
 of `Q` and `B` have all its values `φ (x, ·)` in `C`, and let `h` reduce into `S` modulo the maximal
 ideal whenever `u • h ∈ C`. Then `a • O ^ E` lies in the span of the image of `A * Q` and of at most
 `#X * dim S - #E` further vectors. -/
-lemma exists_finset_card_le_smul_top_le_sup_span [Fintype X] [Fintype I] [DecidableEq X]
-    [DecidableEq I] {Q B : Matrix (X × I) E O} {R A : Matrix E (X × I) O}
+lemma exists_finset_card_le_smul_top_le_sup_span [Fintype X] [Fintype I]
+    {Q B : Matrix (X × I) E O} {R A : Matrix E (X × I) O}
     {a u w : O} {C : Submodule O (I → O)} {S : Submodule (ResidueField O) (I → ResidueField O)}
     (hR : R * Q = 1) (hw : w ∈ maximalIdeal O) (hu : a * w ∣ u)
     (h_near : ∀ i j : E, u ∣ (A * B - a • (1 : Matrix E E O)) i j)
@@ -217,41 +251,25 @@ lemma exists_finset_card_le_smul_top_le_sup_span [Fintype X] [Fintype I] [Decida
   have hJ {j : X × I} : j ∈ J ↔ t j ∣ u ∧ t j ≠ 0 := mem_filter_univ _
   have h_dvd (j : X × I) (hj : j ∉ J) : u ∣ t j := by
     grind [ValuationRing.dvd_total u (t j), dvd_zero]
-  refine ⟨J.image fun j ↦ A *ᵥ U.val.col j, ?_, ?_⟩
-  · -- The columns of `Q` and the exceptional columns of `U` reduce into `S`.
-    have h_reduce {φ : X × I → O} (hφ : u • φ ∈ valuedIn X C) (x : X) :
-        (fun i : I ↦ residue O (φ (x, i))) ∈ S :=
-      hS _ (mem_valuedIn.1 hφ x)
-    have hQ_col (j : E) : u • Q.col j ∈ valuedIn X C :=
-      smul_mem _ u (hQ ⟨Pi.single j 1, by simp⟩)
-    have hU_col (j : X × I) (hj : j ∈ J) : u • U.val.col j ∈ valuedIn X C := by
-      obtain ⟨⟨v, hv : u = t j * v⟩, -⟩ := hJ.1 hj
-      have h_mem : t j • U.val.col j ∈ valuedIn X C :=
-        (h_span.ge.trans (sup_le hQ hB)) (mem_sup_right (subset_span ⟨j, rfl⟩))
-      rw [hv, mul_comm, mul_smul]
-      exact smul_mem _ v h_mem
-    have h_count : Fintype.card E + #J ≤ Fintype.card X * finrank (ResidueField O) S :=
-      card_add_card_le_mul_finrank hR (fun j hj ↦ h_ker j (hJ.1 hj).right)
-        (fun j ↦ h_reduce (hQ_col j)) fun j hj ↦ h_reduce (hU_col j hj)
-    exact (Nat.add_le_add_left card_image_le _).trans h_count
-  · set G : Submodule O (E → O) :=
-      (A * Q).mulVecLin.range ⊔ span O (J.image fun j ↦ A *ᵥ U.val.col j : Finset (E → O))
-    -- Apply `A` to the module spanned by the images of `Q` and `B`.
-    have h_map : Submodule.map A.mulVecLin (Q.mulVecLin.range ⊔ B.mulVecLin.range) ≤
-        G ⊔ u • ⊤ := by
-      rw [h_span, Submodule.map_sup, ← LinearMap.range_comp, ← mulVecLin_mul, map_span, sup_le_iff,
-        span_le]
-      refine ⟨le_sup_of_le_left le_sup_left, ?_⟩
-      rintro _ ⟨_, ⟨j, rfl⟩, rfl⟩
-      rw [SetLike.mem_coe, map_smul, mulVecLin_apply]
-      by_cases hj : j ∈ J
-      · exact mem_sup_left (smul_mem _ _ (mem_sup_right (subset_span (mem_image_of_mem _ hj))))
-      · obtain ⟨v, hv : t j = u * v⟩ := h_dvd j hj
-        rw [hv, mul_smul]
-        exact mem_sup_right (smul_mem_pointwise_smul _ u ⊤ mem_top)
-    have h_mod : a • (⊤ : Submodule O (E → O)) ≤ G ⊔ u • ⊤ :=
-      smul_top_le_sup_smul_top_of_map_le h_near h_map
-    exact smul_top_le_of_le_sup_smul_top hw hu h_mod
+  refine ⟨J.image fun j ↦ A *ᵥ U.val.col j, ?_, by
+    simpa only [Finset.coe_image] using
+      smul_top_le_range_mul_sup_span_image hw hu h_near h_span (J : Set (X × I)) h_dvd⟩
+  -- The columns of `Q` and the exceptional columns of `U` reduce into `S`.
+  have h_reduce {φ : X × I → O} (hφ : u • φ ∈ valuedIn X C) (x : X) :
+      (fun i : I ↦ residue O (φ (x, i))) ∈ S :=
+    hS _ (mem_valuedIn.1 hφ x)
+  have hQ_col (j : E) : u • Q.col j ∈ valuedIn X C :=
+    smul_mem _ u (hQ ⟨Pi.single j 1, by simp⟩)
+  have hU_col (j : X × I) (hj : j ∈ J) : u • U.val.col j ∈ valuedIn X C := by
+    obtain ⟨⟨v, hv : u = t j * v⟩, -⟩ := hJ.1 hj
+    have h_mem : t j • U.val.col j ∈ valuedIn X C :=
+      (h_span.ge.trans (sup_le hQ hB)) (mem_sup_right (subset_span ⟨j, rfl⟩))
+    rw [hv, mul_comm, mul_smul]
+    exact smul_mem _ v h_mem
+  have h_count : Fintype.card E + #J ≤ Fintype.card X * finrank (ResidueField O) S :=
+    card_add_card_le_mul_finrank hR (fun j hj ↦ h_ker j (hJ.1 hj).right)
+      (fun j ↦ h_reduce (hQ_col j)) fun j hj ↦ h_reduce (hU_col j hj)
+  exact (Nat.add_le_add_left card_image_le _).trans h_count
 
 /-- The colengths add along a product. If `a • O ^ E` lies in the span of the image of `A` and of a
 finite set `s`, then the colength of the image of `d' * A * d` plus `z • O ^ E` in `O ^ E` divides
@@ -259,21 +277,8 @@ finite set `s`, then the colength of the image of `d' * A * d` plus `z • O ^ E
 lemma colengthDvd_mul_mul_of_smul_top_le (d' A d : Matrix E E O) {a : O} {s : Finset (E → O)}
     (h_le : a • (⊤ : Submodule O (E → O)) ≤ A.mulVecLin.range ⊔ span O (s : Set (E → O))) (z : O) :
     ColengthDvd ⊤ ((d' * A * d).mulVecLin.range ⊔ z • ⊤)
-      (d'.det * (a ^ Fintype.card E * (d.det * z ^ #s))) := by
-  set G : Submodule O (E → O) := span O (s : Set (E → O))
-  have h_det (B : Matrix E E O) : ColengthDvd ⊤ B.mulVecLin.range B.det :=
-    .of_det_dvd dvd_rfl le_rfl
-  have h_middle : ColengthDvd ⊤ (A.mulVecLin.range ⊔ G) (a ^ Fintype.card E) :=
-    (colengthDvd_top_smul_top a).mono_right h_le
-  have h_origin : ColengthDvd (A.mulVecLin.range ⊔ G) ((A * d).mulVecLin.range ⊔ G) d.det :=
-    (h_det d).map A.mulVecLin (by simp [le_sup_of_le_right]) (by simp [LinearMap.range_comp])
-  have h_chain : ColengthDvd ⊤ ((A * d).mulVecLin.range ⊔ z • ⊤)
-      (a ^ Fintype.card E * (d.det * z ^ #s)) :=
-    h_middle.trans (h_origin.trans (colengthDvd_sup_span _ s z))
-  refine (h_det d').trans (h_chain.map d'.mulVecLin (by simp) ?_)
-  rw [Submodule.map_sup, ← LinearMap.range_comp, ← mulVecLin_mul, map_pointwise_smul,
-    Matrix.mul_assoc]
-  exact sup_le_sup_left (smul_mono_right z le_top) _
+      (d'.det * (a ^ Fintype.card E * (d.det * z ^ #s))) :=
+  Submodule.colengthDvd_iff.1 (A.colengthDvd_range_mul_mul_sup_smul_of_le_sup_span d d' h_le z)
 
 end LinearAlgebra
 
@@ -461,6 +466,8 @@ lemma multinomialExponent_le_mul_log (k : ℕ) :
     _ = 3 / 2 * k ^ 2 * Real.log T.q := by ring
 
 omit [NeZero N] in
+/-- Bounds the precision `c` in the final degree estimate (constant `15 / 2 = 5 * 3 / 2`
+from `congruencePrecision = 5 N * multinomialExponent` and `multinomialExponent_le_mul_log`). -/
 lemma congruencePrecision_le_mul_log (k : ℕ) :
     (T.congruencePrecision k : ℝ) ≤ 15 / 2 * k ^ 2 * N * Real.log T.q := by
   grw [congruencePrecision, Nat.cast_mul, Nat.cast_mul, T.multinomialExponent_le_mul_log k]
@@ -904,7 +911,7 @@ pair of a point of `X` and a coset of the parahoric subgroup of `GL_k(W)` with b
 and the inclusion `T.edgeRestriction` of the integral functions on origins is `Q * d`, where `det d`
 divides `w ^ l` and `l` is at most `c_div = T.divisorConstant k n r` times the rank. -/
 lemma IsLargeDegree.exists_basis_det_dvd {r : ℕ} {θ : ℝ} (h_large : T.IsLargeDegree k n r θ)
-    (hp : ¬IsUnit (T.p : O)) {X E : Type*} [Fintype X] [DecidableEq X] [Fintype E] [DecidableEq E]
+    (hp : ¬IsUnit (T.p : O)) {X E : Type*} [Fintype X] [DecidableEq X] [Fintype E]
     {src : E → X} {g : E → GL (Fin k) W}
     (h_surj : Surjective fun e : E ↦ ((src e, ↑(g e)⁻¹) : X × ParahoricCosets W k r)) :
     ∃ (Q : Matrix (E × Exponents N k n) (X × Exponents N k n) O)

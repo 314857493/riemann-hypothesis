@@ -585,14 +585,12 @@ lemma dualIndex_lt_of_actsOnFrame [IsBaseAdapted A] [IsBaseAdapted B] {h κ : G 
     dualIndex S T γ' < dualIndex S T γ := by
   -- Let `a` be the integral matrix of `κ⁻¹` on the frame. Then `x = γ' a₂₁` and `γ = γ' a₂₂`, so
   -- `γ⁻¹ x = a₂₂⁻¹ a₂₁`, and `det a₂₂` has no integral inverse.
-  obtain ⟨a, ha⟩ : fromBlocks α β 0 γ' ∣ fromBlocks τ 0 x γ := hhκ.isUnit.dvd
-  have hκa : (A.comp B).ActsOnFrame κ⁻¹ a := by
-    calc κ⁻¹.adeleMatrix * (A.comp B).kAdelic
-        = (h * κ)⁻¹.adeleMatrix * (h.adeleMatrix * (A.comp B).kAdelic) := by
-          simp [← Matrix.mul_assoc, ← adeleMatrix_mul]
-      _ = (A.comp B).kAdelic * a := by
-        rw [hh, ha, ← Matrix.mul_assoc (A.comp B).kAdelic, ← hhκ]
-        simp [← Matrix.mul_assoc, ← adeleMatrix_mul]
+  obtain ⟨a, ha, hκa⟩ : ∃ a, fromBlocks τ 0 x γ = fromBlocks α β 0 γ' * a ∧
+      (A.comp B).ActsOnFrame κ⁻¹ a := by
+    let u := hhκ.isUnit.unit
+    exact ⟨_, (u.mul_inv_cancel_left _).symm, by
+      simpa only [_root_.mul_inv_rev, inv_mul_cancel_right] using
+        (ActsOnFrame.inv _ (a := u) hhκ).mul hh⟩
   have ha_int : IsIntMatrix (closureIntegers S) a :=
     isIntMatrix_closureIntegers_of_actsOnFrame (k := κ⁻¹) (inv_mem hκ) hκa
   have ha₂₂ : IsIntMatrix (closureIntegers S) a.toBlocks₂₂ := fun i j ↦ ha_int (.inr i) (.inr j)
@@ -757,8 +755,7 @@ lemma isIntMatrix_of_shiftedMean_ne_zero (hK : HasLevel f (stdLevel E n ⊓ supp
   by_contra h_not
   have h_frame : (A.comp B).ActsOnFrame (A.lineShift B a * P.blockPoint)
       (fromBlocks P.lineScalar 0 (-(aᴴ * P.lineScalar)) P.γ) := by
-    simp [← (adeleMatrix _).mul_assoc, P.actsOnFrame_comp, Matrix.mul_assoc, actsOnFrame_lineShift,
-      fromBlocks_multiply]
+    simpa [fromBlocks_multiply] using (A.actsOnFrame_lineShift B a).mul P.actsOnFrame_comp
   obtain ⟨κ, α, β, γ', hκ, h_flag⟩ :=
     exists_mem_stdLevel_actsOnFrame_fromBlocks A B (A.lineShift B a * P.blockPoint)
   obtain ⟨Q, rfl, hQ⟩ :=

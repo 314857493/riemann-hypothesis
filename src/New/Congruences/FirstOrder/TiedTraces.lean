@@ -137,6 +137,8 @@ noncomputable def diamond : GL (Fin N) (ResField (Q.place j)) :=
 lemma transfer_indLine : (P.indLine (N := N)).transfer = P.indDet :=
   transfer_comp_firstEntry P.ind
 
+/-- Evaluates `P.indDet` on `P.diamond` as `.ofAdd 1`, used in `AuxiliaryPrimeTie.lean`
+and `TiedTraces.lean` when evaluating tied traces at the diamond operator. -/
 lemma indDet_diamond : P.indDet (P.diamond (N := N)) = .ofAdd 1 := by
   rw [MonoidHom.comp_apply, show Matrix.GeneralLinearGroup.det (P.diamond (N := N)) =
     residueUnit P.tameUnit.val from Units.ext (by simp [diamond, ← Units.coe_prod]), P.ind_tameUnit]
@@ -167,13 +169,14 @@ noncomputable def lineRep (j : J) :
     residueLineStabilizer (ResField (Q.place j)) (card n) →* D.integralEnd Q.place :=
   (D.placeRep Q j).comp (residueLineStabilizer (ResField (Q.place j)) (card n)).subtype
 
-omit [Nonempty n] in
+omit [Nonempty n] [DecidableEq J] in
 /-- If the auxiliary places `w j = Q.place j` are off the base level, the Hecke algebra commutes
 with `D.residueRep Q`, the action of `∏ GL_n(𝔽_{w j})` on the forms of principal level. -/
 lemma commute_heckeAction_residueRep (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (Q.place j))
     (s : D.heckeAlgebra Q.place)
       (g : ∀ j : J, GL (Fin (card n)) (ResField (Q.place j))) :
     Commute (heckeAction s) (D.residueRep Q g) := by
+  let : DecidableEq J := Classical.decEq J
   -- The elements that commute with `s` form a submonoid that contains each factor.
   suffices g ∈ (Submonoid.centralizer {heckeAction s}).comap (D.residueRep Q) by
     simpa [Submonoid.mem_centralizer_iff, commute_iff_eq] using this
@@ -298,6 +301,8 @@ def IsGalRepTwist (N : Isotypic V κ → GalRep ℓ E n) (a : Gal(Ω/E) →* Ell
     (N x g).val = algebraMap EllAdicIntegers (PadicAlgCl ℓ) (a g) • (x.galRep g).val
 
 omit [Nonempty n] [V.IsStd] [WeilData E] in
+/-- Unfolds the twisted Galois action `(N x g).val` as `a g • (x.galRep g).val`, used in
+`charpoly_coeff_mem_heckeAlgebra` and `tameTrace_smul_eq_aevalHecke`. -/
 lemma IsGalRepTwist.coe_apply (hN : IsGalRepTwist N a) (x : Isotypic V κ) (g : Gal(Ω/E)) :
     (N x g).val = algebraMap EllAdicIntegers (PadicAlgCl ℓ) (a g) • (x.galRep g).val :=
   hN x g
@@ -446,6 +451,62 @@ noncomputable def tiedIdeal (hN : IsGalRepTwist N a) (H : J → EllAdicIntegers[
 
 /-! ### One place: the dictionary between Galois elements and operators on forms -/
 
+variable {Q} in
+omit [Nonempty n] [DecidableEq J] [V.IsStd] [WeilData E] in
+/-- For a finite group `Γ` acting via `ρ` and a character `χ : Γ → Multiplicative (ZMod (ℓ ^ ν))`,
+the linear map sending `F : ZMod (ℓ ^ ν) → ℂ` to
+`∑ γ, (F (χ γ - shift) - root * F (χ γ)) • ρ γ y`. -/
+private noncomputable def shiftedOrbitMap {Γ : Type*} [Group Γ] [Fintype Γ]
+    (ρ : Γ →* D.integralEnd Q.place) (χ : Γ →* Multiplicative (ZMod (ℓ ^ ν)))
+    (shift : ZMod (ℓ ^ ν)) (root : ℂ) (y : D.formsOfLevel Q.place) :
+    (ZMod (ℓ ^ ν) → ℂ) →ₗ[ℂ] D.formsOfLevel Q.place :=
+  ∑ γ : Γ, LinearMap.smulRight (.proj ((χ γ).toAdd - shift) - root • .proj (χ γ).toAdd :
+    (ZMod (ℓ ^ ν) → ℂ) →ₗ[ℂ] ℂ) ((ρ γ).val y)
+
+variable {Q} in
+omit [Nonempty n] [Fintype J] [DecidableEq J] [V.IsStd] [WeilData E] in
+/-- Pointwise evaluation of `shiftedOrbitMap`. -/
+private lemma shiftedOrbitMap_apply {Γ : Type*} [Group Γ] [Fintype Γ]
+    (ρ : Γ →* D.integralEnd Q.place) (χ : Γ →* Multiplicative (ZMod (ℓ ^ ν)))
+    (shift : ZMod (ℓ ^ ν)) (root : ℂ) (y : D.formsOfLevel Q.place) (F : ZMod (ℓ ^ ν) → ℂ) :
+    shiftedOrbitMap ρ χ shift root y F =
+      ∑ γ : Γ, (F ((χ γ).toAdd - shift) - root * F (χ γ).toAdd) • (ρ γ).val y := by
+  simp [shiftedOrbitMap]
+
+variable {Q} in
+omit [Nonempty n] [Fintype J] [DecidableEq J] [V.IsStd] [WeilData E] in
+/-- If `ρ γ` lies in `D.localOperators Q j` for every `γ` and `y` lies in the isotypic component
+`x`, then every value `shiftedOrbitMap ρ χ shift root y F` stays in `x`. -/
+private lemma shiftedOrbitMap_mem_isotypic {j : J} {Γ : Type*} [Group Γ] [Fintype Γ]
+    {ρ : Γ →* D.integralEnd Q.place} (χ : Γ →* Multiplicative (ZMod (ℓ ^ ν)))
+    (shift : ZMod (ℓ ^ ν)) (root : ℂ) {x : D.Eigensystem Q.place}
+    {y : D.formsOfLevel Q.place} (hρ : ∀ γ : Γ, ρ γ ∈ D.localOperators Q j)
+    (hy : (y : V.forms κ) ∈ (x : Isotypic V κ).val) (F : ZMod (ℓ ^ ν) → ℂ) :
+    (shiftedOrbitMap ρ χ shift root y F : V.forms κ) ∈ (x : Isotypic V κ).val := by
+  have hρ_mem (γ : Γ) : ((ρ γ).val y : V.forms κ) ∈ (x : Isotypic V κ).val := by
+    obtain ⟨⟨A, hA_local⟩, hA⟩ := hρ γ
+    simpa [hA] using Isotypic.map_mem hA_local hy
+  simp [shiftedOrbitMap_apply, sum_mem, smul_mem, hρ_mem]
+
+variable {Q} in
+omit [Nonempty n] [Fintype J] [DecidableEq J] [V.IsStd] [WeilData E] in
+/-- On an additive character `ψ` of `ZMod (ℓ ^ ν)`, `shiftedOrbitMap ρ χ shift root y ψ` is a
+`ψ⁻¹ ∘ χ`-eigenvector for `ρ`, and vanishes whenever `ψ⁻¹ shift = root`. -/
+private lemma shiftedOrbitMap_apply_addChar {Γ : Type*} [Group Γ] [Fintype Γ]
+    (ρ : Γ →* D.integralEnd Q.place) (χ : Γ →* Multiplicative (ZMod (ℓ ^ ν)))
+    (shift : ZMod (ℓ ^ ν)) (root : ℂ) (y : D.formsOfLevel Q.place)
+    (ψ : AddChar (ZMod (ℓ ^ ν)) ℂ) :
+    (∀ γ : Γ, (ρ γ).val (shiftedOrbitMap ρ χ shift root y ψ) =
+        ψ⁻¹ (χ γ).toAdd • shiftedOrbitMap ρ χ shift root y ψ) ∧
+      (ψ⁻¹ shift = root → shiftedOrbitMap ρ χ shift root y ψ = 0) := by
+  refine ⟨fun γ ↦ ?_, fun hψ ↦ ?_⟩
+  · -- Shifting the summation index by `γ`: `T ψ` is an eigenvector with character `ψ⁻¹ ∘ χ`.
+    rw [shiftedOrbitMap_apply, map_sum, Finset.smul_sum]
+    refine sum_equiv (.mulLeft γ) _ _ fun δ ↦ ?_
+    simp [← ψ.map_add_eq_mul, smul_smul, mul_left_comm, mul_sub, add_sub]
+  · -- The weights of `T ψ` carry the factor `ψ (-shift) - root`.
+    simp [← hψ, shiftedOrbitMap_apply, sub_eq_neg_add, ψ.map_add_eq_mul]
+
 omit [Nonempty n] [DecidableEq J] [V.IsStd] [WeilData E] in
 /-- Let a finite group `Γ` act through `ρ` by operators supported at the place `Q.place j`, let
 `W = ∑ γ, weight (χ γ) • ρ γ` and `BW = B ∘ W`, and let `r`, `s` lie in the Hecke algebra. Suppose
@@ -466,37 +527,22 @@ lemma weightedSum_mul_heckeAction_eq_of_eigen {j : J} {r s : D.heckeAlgebra Q.pl
       ιℓ.symm (r.val x) • (z : V.forms κ) = ιℓ.symm (s.val x) • B z)
     (h_weight : ∀ x : ZMod (ℓ ^ ν), f (x - shift) - root * f x = weight x) :
     weightedSum ρ χ weight * heckeAction r = BW * heckeAction s := by
-  -- Test on a form `y` of one system `x`. For F : Z/ℓ^ν → ℂ let T F be the sum of the terms
-  -- (F (χ γ - shift) - root F (χ γ)) • ρ γ y; T f is the weighted sum applied to `y`. The claim is
-  -- linear in F, so it may be checked on characters ψ, where T ψ is an eigenvector or zero.
+  -- Test on a form `y` of one system `x`. For `F : Z/ℓ^ν → ℂ` let `T F` be the sum of the terms
+  -- `(F (χ γ - shift) - root F (χ γ)) • ρ γ y`; `T f` is the weighted sum applied to `y`. The
+  -- claim is linear in `F`, so it may be checked on characters `ψ`, where `T ψ` is an eigenvector
+  -- or zero.
   refine Subtype.ext (formEnd_ext fun x y hy ↦ Subtype.ext ?_)
-  let T : (ZMod (ℓ ^ ν) → ℂ) →ₗ[ℂ] D.formsOfLevel Q.place :=
-    ∑ γ : Γ, LinearMap.smulRight (.proj ((χ γ).toAdd - shift) - root • .proj (χ γ).toAdd :
-      (ZMod (ℓ ^ ν) → ℂ) →ₗ[ℂ] ℂ) ((ρ γ).val y)
-  have hT (F : ZMod (ℓ ^ ν) → ℂ) :
-      T F = ∑ γ : Γ, (F ((χ γ).toAdd - shift) - root * F (χ γ).toAdd) • (ρ γ).val y := by simp [T]
-  have hT_mem (F : ZMod (ℓ ^ ν) → ℂ) : (T F : V.forms κ) ∈ (x : Isotypic V κ).val := by
-    have hρ_mem (γ : Γ) : ((ρ γ).val y : V.forms κ) ∈ (x : Isotypic V κ).val := by
-      obtain ⟨⟨A, hA_local⟩, hA⟩ := hρ γ
-      simpa [hA] using Isotypic.map_mem hA_local hy
-    simp [hT, sum_mem, smul_mem, hρ_mem]
-  -- Shifting the summation index by γ: T ψ is an eigenvector with character ψ⁻¹ ∘ χ.
-  have hT_eigen (ψ : AddChar (ZMod (ℓ ^ ν)) ℂ) (γ : Γ) :
-      (ρ γ).val (T ψ) = ψ⁻¹ (χ γ).toAdd • T ψ := by
-    rw [hT, map_sum, Finset.smul_sum]
-    refine sum_equiv (.mulLeft γ) _ _ fun δ ↦ ?_
-    simp [← ψ.map_add_eq_mul, smul_smul, mul_left_comm, mul_sub, add_sub]
-  -- The weights of T ψ carry the factor ψ (-shift) - root.
-  have hT_zero (ψ : AddChar (ZMod (ℓ ^ ν)) ℂ) (hψ : ψ⁻¹ shift = root) : T ψ = 0 := by
-    simp [← hψ, hT, sub_eq_neg_add, ψ.map_add_eq_mul]
-  -- The characters are a basis of the functions on Z/ℓ^ν.
+  let T := shiftedOrbitMap ρ χ shift root y
+  -- The characters are a basis of the functions on `Z/ℓ^ν`.
   have key : ιℓ.symm (r.1 x) • (formsOfLevel Q.place).subtype ∘ₗ T = ιℓ.symm (s.1 x) • B ∘ₗ T := by
     refine (AddChar.complexBasis _).ext fun ψ ↦ ?_
+    obtain ⟨hT_eigen, hT_zero⟩ := shiftedOrbitMap_apply_addChar ρ χ shift root y ψ
     by_cases h₀ : T ψ = 0
     · simp [h₀]
-    · simpa using h_eigen x ψ⁻¹ _ (hT_mem ψ) (hT_eigen ψ) (mt (hT_zero ψ) h₀)
+    · simpa using h_eigen x ψ⁻¹ _ (shiftedOrbitMap_mem_isotypic χ shift root hρ hy ψ)
+        hT_eigen (mt hT_zero h₀)
   have hT_f : T f = (weightedSum ρ χ weight).val y := by
-    simp [hT, weightedSum, h_weight, Int.cast_smul_eq_zsmul]
+    simp [T, shiftedOrbitMap_apply, weightedSum, h_weight, Int.cast_smul_eq_zsmul]
   -- Both Hecke operators act on `y` by scalars.
   have h_scalar (t : D.heckeAlgebra Q.place) : (heckeAction t).val y = ιℓ.symm (t.val x) • y :=
     Subtype.ext (diagOp_apply t.val x hy)

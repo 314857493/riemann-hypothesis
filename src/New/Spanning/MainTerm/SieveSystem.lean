@@ -35,6 +35,7 @@ See `New.Spanning.MainTerm.GlobalSieve` for related work.
 noncomputable section
 
 open MeasureTheory Finset Function Matrix ComplexOrder
+open Units (unitOrOne)
 
 namespace New
 
@@ -140,6 +141,53 @@ lemma SieveSystem.norm_integral_mul_update_le (hi : i ≤ n) (p q : ℕ → U) {
   obtain ⟨-, -, h_unit⟩ := K.integrable_and_integral_update i p q ξ hi
   exact h_unit hξ
 
+/-- Fubini step for `SieveSystem.pi`: for a product of sieve systems, the twisted kernel at step
+`i + 1` is integrable, integrates to the product of the step-`i` forms at `ξ = 0`, and satisfies
+the product norm bound when `ξ` is a unit. -/
+private lemma SieveSystem.pi_integrable_and_integral_update [SFinite (volume : Measure C)]
+    {ι' : ℂˣ → ℂ} {Λ' : ℕ → (ℕ → ℂˣ) → ℝ} {J' : τ → ℕ → (ℕ → ℂˣ) → (ℕ → ℂˣ) → ℂ}
+    {B₀' : τ → ℝ} {γ : τ → ℂ → ℝ}
+    (h_factor : ∀ v : τ, SieveSystem unitOrOne ι' n (J' v) wave (B₀' v) Λ' (γ v))
+    (i : ℕ) (p q : ℕ → (τ → ℂˣ) × U) (ξ : (τ → ℂ) × C) (hi : i ≤ n) :
+    let f (x : (τ → ℂ) × C) : ℂ :=
+      ((∏ v : τ, wave ((ξ * x).1 v)) * ψ (ξ * x).2) *
+        ((∏ v : τ, J' v (i + 1) (headAt v (update p i (unitOrOne ∘ x.1, u x.2)))
+            (headAt v (update q i (unitOrOne ∘ x.1, u x.2)))) *
+          J (i + 1) (Prod.snd ∘ update p i (unitOrOne ∘ x.1, u x.2))
+            (Prod.snd ∘ update q i (unitOrOne ∘ x.1, u x.2)))
+    Integrable f ∧
+    (ξ = 0 → ∫ x, f x =
+      (∏ v : τ, J' v i (headAt v p) (headAt v q)) * J i (Prod.snd ∘ p) (Prod.snd ∘ q)) ∧
+    (IsUnit ξ → ‖∫ x, f x‖ ≤
+      ((∏ v : τ, γ v (ξ.1 v)) * β ξ.2) *
+        (((∏ v : τ, Λ' i (headAt v p)) * Λ i (Prod.snd ∘ p)) *
+          ((∏ v : τ, Λ' i (headAt v q)) * Λ i (Prod.snd ∘ q)))) := by
+  intro f
+  -- The integrands in the factor `v` and in `C`.
+  let g (v : τ) (z : ℂ) : ℂ := wave (ξ.1 v * z) *
+    J' v (i + 1) (update (headAt v p) i (unitOrOne z)) (update (headAt v q) i (unitOrOne z))
+  let gC (c : C) : ℂ := ψ (ξ.2 * c) *
+    J (i + 1) (update (Prod.snd ∘ p) i (u c)) (update (Prod.snd ∘ q) i (u c))
+  have hf : f = fun x : (τ → ℂ) × C ↦ (∏ v, g v (x.1 v)) * gC x.2 := by
+    ext x
+    simp [f, g, gC, headAt, comp_update, prod_mul_distrib, mul_mul_mul_comm]
+  have h_fubini : ∫ x, f x = (∏ v, ∫ z, g v z) * ∫ c, gC c := by
+    rw [hf, ← integral_fintype_prod_volume_eq_prod, ← integral_prod_mul, Measure.volume_eq_prod]
+  refine ⟨?_, fun hξ ↦ ?_, fun hξ ↦ ?_⟩
+  · rw [hf]
+    exact .mul_prod (.fintype_prod fun v ↦ (h_factor v).integrable_mul_update hi _ _ _)
+      (K.integrable_mul_update hi _ _ _)
+  · -- Both twists are `1` at `0`, and the recursion holds in each factor.
+    simp [h_fubini, g, gC, hξ, wave, K.psi_zero, (h_factor _).integral_update hi,
+      K.integral_update hi]
+  · rw [Prod.isUnit_iff, Pi.isUnit_iff] at hξ
+    obtain ⟨hξ_factor, hξ_C⟩ := hξ
+    rw [h_fubini]
+    refine (norm_prod_mul_le_prod_mul
+      (fun v ↦ (h_factor v).norm_integral_mul_update_le hi _ _ (hξ_factor v))
+      (K.norm_integral_mul_update_le hi _ _ hξ_C)).trans_eq ?_
+    simp [prod_mul_distrib, mul_mul_mul_comm]
+
 /-- A finite product of sieve systems is a sieve system.
 
 Let `K` be such a system on `C` (with s-finite volume), and for each `v` in the finite type `τ` take
@@ -163,32 +211,7 @@ lemma SieveSystem.pi [SFinite (volume : Measure C)] {ι' : ℂˣ → ℂ}
   -- `integrable_and_integral_update`, `norm_bot_le` and `norm_le_of_isUnit_sub`.
   constructor
   case psi_zero => simp [K.psi_zero, wave]
-  case integrable_and_integral_update =>
-    intro i p q ξ hi f
-    -- The integrands in the factor `v` and in `C`.
-    let g (v : τ) (z : ℂ) : ℂ := wave (ξ.1 v * z) *
-      J' v (i + 1) (update (headAt v p) i (unitOrOne z)) (update (headAt v q) i (unitOrOne z))
-    let gC (c : C) : ℂ := ψ (ξ.2 * c) *
-      J (i + 1) (update (Prod.snd ∘ p) i (u c)) (update (Prod.snd ∘ q) i (u c))
-    have hf : f = fun x : (τ → ℂ) × C ↦ (∏ v, g v (x.1 v)) * gC x.2 := by
-      ext x
-      simp [f, g, gC, headAt, comp_update, prod_mul_distrib, mul_mul_mul_comm]
-    have h_fubini : ∫ x, f x = (∏ v, ∫ z, g v z) * ∫ c, gC c := by
-      rw [hf, ← integral_fintype_prod_volume_eq_prod, ← integral_prod_mul, Measure.volume_eq_prod]
-    refine ⟨?_, fun hξ ↦ ?_, fun hξ ↦ ?_⟩
-    · rw [hf]
-      exact .mul_prod (.fintype_prod fun v ↦ (h_factor v).integrable_mul_update hi _ _ _)
-        (K.integrable_mul_update hi _ _ _)
-    · -- Both twists are `1` at `0`, and the recursion holds in each factor.
-      simp [h_fubini, g, gC, hξ, wave, K.psi_zero, (h_factor _).integral_update hi,
-        K.integral_update hi]
-    · rw [Prod.isUnit_iff, Pi.isUnit_iff] at hξ
-      obtain ⟨hξ_factor, hξ_C⟩ := hξ
-      rw [h_fubini]
-      refine (norm_prod_mul_le_prod_mul
-        (fun v ↦ (h_factor v).norm_integral_mul_update_le hi _ _ (hξ_factor v))
-        (K.norm_integral_mul_update_le hi _ _ hξ_C)).trans_eq ?_
-      simp [prod_mul_distrib, mul_mul_mul_comm]
+  case integrable_and_integral_update => exact K.pi_integrable_and_integral_update h_factor
   case posSemidef =>
     intro κ _ a t ha
     exact posSemidef_prod_mul (fun v ↦ (h_factor v).posSemidef _ (t.1 v) (by simp [headAt, ha]))

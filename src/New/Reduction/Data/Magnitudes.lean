@@ -202,7 +202,7 @@ at most `1000`. -/
 lemma scale_inequalities_small :
     64 ≤ P.constantBound ∧ 100 * P.constantBound ≤ log D.logB ∧ 100 * log D.logB ≤ D.logX ∧
       1000 * D.logX ≤ D.logX₁ ∧ 100 * D.logX₁ ≤ D.logB := by
-  obtain ⟨⟨h64, -, -, -⟩, hc, hL, hX, hX₁, -⟩ := D.scale_inequalities'
+  obtain ⟨⟨h64, -, -, -⟩, _, hL, _, _, -⟩ := D.scale_inequalities'
   exact ⟨h64, by linarith, hL, by linarith, by linarith⟩
 
 /-- `scale_grind D` proves an inequality between exponents of the data `D` that `scale_arith` does
@@ -285,6 +285,10 @@ instance : HasLogBound D u 1 0 := ⟨by cases u <;> simp⟩
 
 /-- The exponent of `exp c` is `c`, in both directions. -/
 instance : HasLogBound D u (Real.exp c) c := ⟨by cases u <;> simp⟩
+
+/-- A positive `F` has the exponent `log F`, in both directions. -/
+lemma hasLogBound_log (hF : 0 < F) : HasLogBound D u F (Real.log F) := by
+  simpa only [exp_log hF] using (inferInstance : HasLogBound D u (exp (Real.log F)) (Real.log F))
 
 variable [HasLogBound D u F l]
 
@@ -381,16 +385,12 @@ instance [D.HasLogUpper (|F| + 1) c] : HasLogBound D u ⌈F⌉₊ (if u then c e
   grind [HasLogBound, one_le_cast, ceil_lt_add_one, le_ceil, ceil_eq_zero]
 
 /-- `log b` has the exponent `log log b`, in both directions. -/
-instance : HasLogBound D u D.logB (Real.log D.logB) := by
-  have h_pos : 0 < D.logB := by scale_arith D
-  simpa only [exp_log h_pos] using
-    (inferInstance : HasLogBound D u (exp (Real.log D.logB)) (Real.log D.logB))
+instance : HasLogBound D u D.logB (Real.log D.logB) :=
+  D.hasLogBound_log (by scale_arith D)
 
 /-- `log x₁` has the exponent `log log x₁`, in both directions. -/
-instance : HasLogBound D u D.logX₁ (Real.log D.logX₁) := by
-  have h_pos : 0 < D.logX₁ := by scale_arith D
-  simpa only [exp_log h_pos] using
-    (inferInstance : HasLogBound D u (exp (Real.log D.logX₁)) (Real.log D.logX₁))
+instance : HasLogBound D u D.logX₁ (Real.log D.logX₁) :=
+  D.hasLogBound_log (by scale_arith D)
 
 /-- The exponent `s = D.towerExp`, which satisfies `2 ^ s = m ^ 22`, is at most `log x₁`, since
 `s ≤ 32 log x` and `1000 log x ≤ log x₁`. -/
@@ -664,7 +664,7 @@ lemma k_pos : 0 < D.k := by
   exact h_one
 
 /-- The ranks `n j = k + j (t + 1)` increase with `j`. -/
-lemma n_mono : Monotone D.n := fun i j hij ↦ by
+lemma n_mono : Monotone D.n := fun i j _ ↦ by
   simp only [n]
   gcongr
 

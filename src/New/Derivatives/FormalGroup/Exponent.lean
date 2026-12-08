@@ -49,9 +49,12 @@ Notions from other files:
 
 Earlier bounds for one curve at inert primes, which are not used: Bannai–Kobayashi, Algebraic theta
 functions and the p-adic interpolation of Eisenstein–Kronecker numbers (first arXiv version, Theorem
-4.1); Bannai–Kobayashi, Integral structures on p-adic Fourier theory; Bannai–Kobayashi–Yasuda, The
-radius of convergence of the p-adic sigma function; Fujiwara, On divisibilities of special values of
-real analytic Eisenstein series.
+4.1); Bannai–Kobayashi, Integral structures on p-adic Fourier theory, Ann. Inst. Fourier 66 (2016)
+521–550, Corollary 5.6 i) (p. 547) and Theorem 5.8 i) (p. 549), numbered alike in arXiv:0804.4338v3
+(pp. 24, 26); there the bound is `|c(n) / ϖ_p ^ n| ≤ p` for the Bernoulli–Hurwitz numbers `BH`,
+with `c(n) = (1 - p ^ n) (1 - b ^ (n + 2)) BH(n + 2) / (n + 2)`, not integrality of `θ(ϖ z)` up to
+an exponential; Bannai–Kobayashi–Yasuda, The radius of convergence of the p-adic sigma function;
+Fujiwara, On divisibilities of special values of real analytic Eisenstein series.
 -/
 
 @[expose] public section
@@ -64,6 +67,7 @@ namespace New
 `p + 1` if `p` is inert. -/
 def leastFlatDegree (d p : ℕ) : ℕ := if p = d then 2 else p + 1
 
+/-- The least flat degree `leastFlatDegree d p` is strictly positive. -/
 lemma leastFlatDegree_pos (d p : ℕ) : 0 < leastFlatDegree d p := by
   grind [leastFlatDegree]
 
@@ -76,7 +80,7 @@ lemma exists_congruencePart_eq_smul_X_pow_add {p : ℕ} [Fact p.Prime] {m i : �
       congruencePart m i (seriesToCp G) = (l : ℂ_[p]) • X ^ i + X ^ (i + m) * seriesToCp H := by
   refine ⟨coeff i G, mk fun k ↦ if i + m + k ≡ i [MOD m] then coeff (i + m + k) G else 0, ?_⟩
   ext n
-  simp only [congruencePart, coeff_mk, map_add, coeff_smul, coeff_X_pow, coeff_X_pow_mul',
+  simp only [coeff_congruencePart, coeff_mk, map_add, coeff_smul, coeff_X_pow, coeff_X_pow_mul',
     coeff_seriesToCp, smul_eq_mul, mul_ite, mul_one, mul_zero]
   by_cases h_large : i + m ≤ n
   · -- From the degree `i + m` on the part agrees with the shifted series.
@@ -209,8 +213,9 @@ noncomputable def negLogThetaPart : ℂ_[p]⟦X⟧ :=
 noncomputable def exponentSeries (ϖ : ℂ_[p]) : ℂ_[p]⟦X⟧ :=
   -(ϖ ^ (p + 1) / p)⁻¹ • rescale ϖ C.negLogThetaPart
 
+/-- The congruence part `C.negLogThetaPart` has constant coefficient `0`. -/
 lemma constantCoeff_negLogThetaPart : constantCoeff C.negLogThetaPart = (0 : ℂ_[p]) := by
-  rw [← coeff_zero_eq_constantCoeff_apply, negLogThetaPart, congruencePart, coeff_mk,
+  rw [← coeff_zero_eq_constantCoeff_apply, negLogThetaPart, coeff_congruencePart,
     coeff_zero_eq_constantCoeff_apply, constantCoeff_negLogTheta, ite_self]
 
 /-- Let `g = -log θ` and let `g^♭` be its part in the degrees `≡ p + 1` mod `q_p - 1`. The series
@@ -266,11 +271,16 @@ lemma exists_rescale_theta_eq_mul_expSubst {ϖ : ℂ_[p]} (hϖ0 : ϖ ≠ 0)
 
 /-! ## Step 2: the functional equation -/
 
+section
+
+variable {ϖ : ℂ_[p]} {Y : (valRingCp p)⟦X⟧} (hp : chiK d p ≠ 1)
+include hp
+
 /-- For a non-split prime `p` (`chiK d p ≠ 1`), taking the `(primeNorm d p - 1)`-congruence part
 of the Frobenius congruence for `C.negLogTheta` expresses
 `q_p • C.negLogThetaPart - rescale π_p C.negLogThetaPart` in terms of `C.formalParam ^ i₀` and an
 integral remainder divisible by `C.formalParam ^ (i₀ + (q_p - 1))`. -/
-private lemma exists_negLogThetaPart_frobenius_congruence (hp : chiK d p ≠ 1) :
+private lemma exists_negLogThetaPart_frobenius_congruence :
     ∃ (l : valRingCp p) (G' : (valRingCp p)⟦X⟧),
       (primeNorm d p : ℂ_[p]) • C.negLogThetaPart -
         rescale (ιₚ (piPrime d p)) C.negLogThetaPart =
@@ -299,11 +309,47 @@ private lemma exists_negLogThetaPart_frobenius_congruence (hp : chiK d p ≠ 1) 
   have h_c : q * coeff n C.negLogTheta - π ^ n * coeff n C.negLogTheta =
       π * coeff n (subst C.formalParam (seriesToCp G₀)) := by
     simpa only [map_sub, coeff_smul, coeff_rescale, smul_eq_mul] using congrArg (coeff n) h_frob
-  simp only [negLogThetaPart, congruencePart, map_sub, coeff_smul, coeff_rescale, coeff_mk,
+  simp only [negLogThetaPart, coeff_congruencePart, map_sub, coeff_smul, coeff_rescale,
     smul_eq_mul, mul_ite, mul_zero, h_mod]
   split_ifs
   · exact h_c
   · exact sub_zero _
+
+/-- For a prime `d ≡ 7` mod `8`, a lattice `C : CMLattice d`, a non-split prime `p`
+(`chiK d p ≠ 1`), a scalar `ϖ : ℂ_[p]` with `‖ϖ‖ ≤ p ^ (-ρ_p)`, and a series
+`Y : (valRingCp p)⟦X⟧` satisfying `rescale ϖ C.formalParam = ϖ • seriesToCp Y`, there exist
+`l : valRingCp p` and `R : (valRingCp p)⟦X⟧` such that
+`q_p • rescale ϖ C.negLogThetaPart - rescale (ιₚ π_p) (rescale ϖ C.negLogThetaPart)` equals
+`(ιₚ π_p * ϖ ^ i₀) • ((l : ℂ_[p]) • seriesToCp (Y ^ i₀) + ϖ ^ (q_p - 1) • seriesToCp R)`, where
+`π_p = piPrime d p` is mapped to `ℂ_[p]` by the embedding `ιₚ` fixed by `PadicPlace p`,
+`q_p = primeNorm d p`, `i₀ = leastFlatDegree d p`, `ρ_p = varpiValuation d p`, and `seriesToCp`
+is the inclusion from series over `valRingCp p` to `ℂ_[p]⟦X⟧`. -/
+private lemma exists_rescale_negLogThetaPart_frobenius_congruence
+    (hϖ : ‖ϖ‖ ≤ p ^ (-varpiValuation d p))
+    (hY : rescale ϖ C.formalParam = ϖ • seriesToCp Y) :
+    ∃ (l : valRingCp p) (R : (valRingCp p)⟦X⟧),
+      (primeNorm d p : ℂ_[p]) • rescale ϖ C.negLogThetaPart -
+        rescale (ιₚ (piPrime d p)) (rescale ϖ C.negLogThetaPart) =
+        (ιₚ (piPrime d p) * ϖ ^ leastFlatDegree d p) •
+          ((l : ℂ_[p]) • seriesToCp (Y ^ leastFlatDegree d p) +
+            ϖ ^ (primeNorm d p - 1) • seriesToCp R) := by
+  -- Rescale the `(q - 1)`-congruence part of the Frobenius congruence by `ϖ`.
+  set π : ℂ_[p] := ιₚ (piPrime d p)
+  set q : ℕ := primeNorm d p
+  set i : ℕ := leastFlatDegree d p
+  obtain ⟨l, G', h_part⟩ := C.exists_negLogThetaPart_frobenius_congruence hp
+  obtain ⟨V, hV⟩ := C.rescale_mem_range_seriesToCp hϖ
+    (C.mem_integralSeriesRing_iff_exists_subst_formalParam.2 ⟨G', rfl⟩)
+  refine ⟨l, Y ^ (i + (q - 1)) * V, ?_⟩
+  calc
+    _ = rescale ϖ ((q : ℂ_[p]) • C.negLogThetaPart - rescale π C.negLogThetaPart) := by
+      rw [map_sub, rescale_smul, rescale_rescale, rescale_rescale, mul_comm]
+    _ = π • ((l : ℂ_[p]) • (ϖ • seriesToCp Y) ^ i +
+          (ϖ • seriesToCp Y) ^ (i + (q - 1)) * seriesToCp V) := by
+      simp only [π, q, i, h_part, map_mul, map_add, map_pow, rescale_smul, hY, hV]
+    _ = _ := by
+      simp only [map_mul, map_pow, smul_pow, smul_mul_assoc]
+      module
 
 /-- The functional equation, modulo `π_p`, for the exponent `Ξ₁`. Let `p` be a prime that does not
 split in `ℚ(√-d)`. The numbers `π_p = piPrime d p`, `q_p = primeNorm d p`,
@@ -311,36 +357,22 @@ split in `ℚ(√-d)`. The numbers `π_p = piPrime d p`, `q_p = primeNorm d p`,
 `p = d`, and `p`, `p²`, `p + 1`, `1 / (p² - 1)` if `p` is inert. If `‖ϖ‖ = p ^ (-ρ_p)` and
 `T(ϖ z) = ϖ Y` with `Y ∈ 𝒪[[z]]`, then there is `λ ∈ 𝒪` with
 `(1 - π_p ^ n / q_p) [z ^ n] Ξ₁ ≡ λ [z ^ n] Y ^ i₀` modulo `π_p 𝒪` for all `n`. -/
-lemma exists_functional_equation_exponentSeries {ϖ : ℂ_[p]} {Y : (valRingCp p)⟦X⟧}
-    (hp : chiK d p ≠ 1) (hϖ : ‖ϖ‖ = p ^ (-varpiValuation d p))
+lemma exists_functional_equation_exponentSeries
+    (hϖ : ‖ϖ‖ = p ^ (-varpiValuation d p))
     (hY : rescale ϖ C.formalParam = ϖ • seriesToCp Y) :
     ∃ l : valRingCp p, ∀ n : ℕ,
       ‖(1 - ιₚ (piPrime d p) ^ n / primeNorm d p) * coeff n (C.exponentSeries ϖ) -
         (l * coeff n (Y ^ leastFlatDegree d p)).val‖ ≤ ‖ιₚ (piPrime d p)‖ := by
-  -- Combine the Frobenius congruence for `g` with `G ∈ 𝒪[[T]]`, take the `(q - 1)`-congruence
-  -- part, rescale by `ϖ`, and divide by `-q c_ϖ`. On the right a unit `u` appears, and the
-  -- remainder has the factor `ϖ ^ (q - 1)` of norm `‖π‖`.
+  -- Divide the `ϖ`-rescaled congruence from `exists_rescale_negLogThetaPart_frobenius_congruence`
+  -- by `-q c_ϖ`. On the right a unit `u` appears, and the remainder has the factor `ϖ ^ (q - 1)`
+  -- of norm `‖π‖`.
+  obtain ⟨l, R, h_scaled⟩ := C.exists_rescale_negLogThetaPart_frobenius_congruence hp hϖ.le hY
   set π : ℂ_[p] := ιₚ (piPrime d p)
   set q : ℕ := primeNorm d p
   set i : ℕ := leastFlatDegree d p
   have hq0 : (q : ℂ_[p]) ≠ 0 := Nat.cast_ne_zero.2 (one_lt_primeNorm d p).ne_bot
   have hϖ0 : ϖ ≠ 0 := ne_zero_of_norm_eq_rpow hϖ
   have hϖπ : ‖ϖ‖ ^ (q - 1) = ‖π‖ := by rw [hϖ, norm_piPrime_eq_rpow_pow]
-  obtain ⟨l, G', h_part⟩ := C.exists_negLogThetaPart_frobenius_congruence hp
-  obtain ⟨V, hV⟩ := C.rescale_mem_range_seriesToCp hϖ.le
-    (C.mem_integralSeriesRing_iff_exists_subst_formalParam.2 ⟨G', rfl⟩)
-  set R : (valRingCp p)⟦X⟧ := Y ^ (i + (q - 1)) * V
-  have h_scaled : (q : ℂ_[p]) • rescale ϖ C.negLogThetaPart -
-      rescale π (rescale ϖ C.negLogThetaPart) =
-      (π * ϖ ^ i) • ((l : ℂ_[p]) • seriesToCp (Y ^ i) + ϖ ^ (q - 1) • seriesToCp R) := calc
-    _ = rescale ϖ ((q : ℂ_[p]) • C.negLogThetaPart - rescale π C.negLogThetaPart) := by
-      rw [map_sub, rescale_smul, rescale_rescale, rescale_rescale, mul_comm]
-    _ = π • ((l : ℂ_[p]) • (ϖ • seriesToCp Y) ^ i +
-          (ϖ • seriesToCp Y) ^ (i + (q - 1)) * seriesToCp V) := by
-      simp only [π, q, i, h_part, map_mul, map_add, map_pow, rescale_smul, hY, hV]
-    _ = _ := by
-      simp only [R, map_mul, map_pow, smul_pow, smul_mul_assoc]
-      module
   let u : ℂ_[p] := -(π * ϖ ^ i / (q * (ϖ ^ (p + 1) / p)))
   have hu : ‖u‖ = 1 := (norm_neg _).trans (norm_piPrime_mul_pow_leastFlatDegree_div hp hϖ0 hϖπ)
   refine ⟨⟨u, hu.le⟩ * l, fun n ↦ ?_⟩
@@ -364,7 +396,7 @@ lemma exists_functional_equation_exponentSeries {ϖ : ℂ_[p]} {Y : (valRingCp p
 /-- Let `p` be non-split in `ℚ(√-d)`, that is, `chiK d p ≠ 1`, and `q_p = primeNorm d p`. For any
 `ϖ`, the exponent `Ξ₁ = C.exponentSeries ϖ` has no terms below the degree
 `i₀ = leastFlatDegree d p`, the least positive degree congruent to `p + 1` mod `q_p - 1`. -/
-lemma coeff_exponentSeries_eq_zero_of_lt {ϖ : ℂ_[p]} (hp : chiK d p ≠ 1) {n : ℕ}
+lemma coeff_exponentSeries_eq_zero_of_lt {n : ℕ}
     (hn : n < leastFlatDegree d p) :
     coeff n (C.exponentSeries ϖ) = 0 := by
   have h_degree_lt : leastFlatDegree d p < primeNorm d p - 1 := leastFlatDegree_lt hp
@@ -372,13 +404,13 @@ lemma coeff_exponentSeries_eq_zero_of_lt {ϖ : ℂ_[p]} (hp : chiK d p ≠ 1) {n
     have h_modEq : n ≡ leastFlatDegree d p [MOD primeNorm d p - 1] :=
       h.trans (add_one_modEq_leastFlatDegree hp)
     exact hn.ne (h_modEq.eq_of_lt_of_lt (hn.trans h_degree_lt) h_degree_lt)
-  simp [exponentSeries, negLogThetaPart, congruencePart, h_not]
+  simp [exponentSeries, negLogThetaPart, coeff_congruencePart, h_not]
 
 /-- Let `p` be non-split (`chiK d p ≠ 1`), `π_p = piPrime d p`, `q_p = primeNorm d p`, and let
 `a ∈ valRingCp p` satisfy `(1 - π_p ^ n / q_p) [z ^ n] Ξ₁ ≡ a` modulo `π_p` (through `ιₚ`) for the
 exponent `Ξ₁ = C.exponentSeries ϖ`. Then `[z ^ n] Ξ₁ ≡ a` if `n > 2`, where the factor is `≡ 1`, and
 if `n < leastFlatDegree d p`, where `Ξ₁` has no term of degree `n`. -/
-lemma norm_coeff_exponentSeries_sub_le {ϖ : ℂ_[p]} (hp : chiK d p ≠ 1) {n : ℕ}
+lemma norm_coeff_exponentSeries_sub_le {n : ℕ}
     (hn : n < leastFlatDegree d p ∨ 2 < n) {a : valRingCp p}
     (h_eq : ‖(1 - ιₚ (piPrime d p) ^ n / primeNorm d p) * coeff n (C.exponentSeries ϖ) - a.val‖ ≤
       ‖ιₚ (piPrime d p)‖) :
@@ -387,6 +419,8 @@ lemma norm_coeff_exponentSeries_sub_le {ϖ : ℂ_[p]} (hp : chiK d p ≠ 1) {n :
   · simpa only [C.coeff_exponentSeries_eq_zero_of_lt hp hn, mul_zero] using h_eq
   · exact norm_sub_le_of_norm_one_sub_mul_sub_le (norm_piPrime_lt_one d)
       (norm_piPrime_pow_div_le hp hn) a.property h_eq
+
+end
 
 omit C in
 /-- For a prime `d ≡ 7 mod 8`, the ramified prime `p = d` with `primeNorm d p = p`, and elements
@@ -455,6 +489,8 @@ noncomputable abbrev reducePiPrime (d : ℕ) [PrimeSevenModEight d] :
     valRingCp p →+* valRingCp p ⧸ Ideal.span {piPrimeInt d} :=
   Ideal.Quotient.mk (Ideal.span {piPrimeInt d})
 
+/-- Two elements of `valRingCp p` have the same reduction under `reducePiPrime d` if and only if
+`piPrimeInt d` divides their difference. -/
 lemma reducePiPrime_eq_iff {a b : valRingCp p} :
     reducePiPrime d a = reducePiPrime d b ↔ piPrimeInt d ∣ a - b := by
   rw [Ideal.Quotient.eq, Ideal.mem_span_singleton]
@@ -471,15 +507,23 @@ instance : CharP (valRingCp p ⧸ Ideal.span {(piPrimeInt d : valRingCp p)}) p :
     Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton]
   exact piPrimeInt_dvd_natCast d
 
+/-- Two power series over `valRingCp p` have the same image under `reducePiPrime d` if and only
+if `C (piPrimeInt d)` divides their difference. -/
 lemma map_reducePiPrime_eq_iff {F G : (valRingCp p)⟦X⟧} :
     F.map (reducePiPrime d) = G.map (reducePiPrime d) ↔ C (piPrimeInt d) ∣ F - G := by
   simp only [PowerSeries.ext_iff, coeff_map, reducePiPrime_eq_iff, C_dvd_iff_dvd_coeff, map_sub]
 
-open scoped Classical in
+section
+
+open scoped Classical
+
+variable {Y : (valRingCp p)⟦X⟧}
+  (hY : ∀ n : ℕ, piPrimeInt d ∣ coeff n Y - if ∃ j : ℕ, n = primeNorm d p ^ j then 1 else 0)
+include hY
+
 /-- Let `Y ≡ ∑_j z ^ q_p ^ j` modulo `π_p`, where `q_p = primeNorm d p` and `π_p = piPrimeInt d`.
 If the powers of `q_p` are the `p ^ i` with `i ∈ I`, then `Y` reduces to `∑_{i ∈ I} z ^ p ^ i`. -/
-lemma map_reducePiPrime_eq_primePowerSeries {Y : (valRingCp p)⟦X⟧}
-    (hY : ∀ n : ℕ, piPrimeInt d ∣ coeff n Y - if ∃ j : ℕ, n = primeNorm d p ^ j then 1 else 0)
+lemma map_reducePiPrime_eq_primePowerSeries
     {I : Set ℕ} (hI : ∀ n : ℕ, (∃ j : ℕ, n = primeNorm d p ^ j) ↔ ∃ i ∈ I, n = p ^ i) :
     Y.map (reducePiPrime d) = primePowerSeries (valRingCp p ⧸ Ideal.span {piPrimeInt d}) p I := by
   ext n
@@ -487,12 +531,10 @@ lemma map_reducePiPrime_eq_primePowerSeries {Y : (valRingCp p)⟦X⟧}
     apply_ite (reducePiPrime d), map_one, map_zero]
   exact if_congr (hI n) rfl rfl
 
-open scoped Classical in
 /-- Let `Y ≡ ∑_j z ^ q_p ^ j` modulo `π_p`, where `q_p = primeNorm d p` and `π_p = piPrimeInt d`.
 If `q_p = p ^ 2`, as for inert `p`, then `Y ^ p Y` is congruent to the product of
 `∑_{i odd} z ^ p ^ i` and `∑_{i even} z ^ p ^ i`. -/
-lemma C_dvd_pow_sub_primePowerSeries_odd_mul_even {Y : (valRingCp p)⟦X⟧}
-    (hY : ∀ n : ℕ, piPrimeInt d ∣ coeff n Y - if ∃ j : ℕ, n = primeNorm d p ^ j then 1 else 0)
+lemma C_dvd_pow_sub_primePowerSeries_odd_mul_even
     (hq : primeNorm d p = p ^ 2) :
     C (piPrimeInt d) ∣ Y ^ (p + 1) - primePowerSeries (valRingCp p) p {i : ℕ | Odd i} *
       primePowerSeries (valRingCp p) p {i : ℕ | Even i} := by
@@ -502,15 +544,15 @@ lemma C_dvd_pow_sub_primePowerSeries_odd_mul_even {Y : (valRingCp p)⟦X⟧}
   rw [← map_reducePiPrime_eq_iff, map_pow, map_reducePiPrime_eq_primePowerSeries hY h_powers,
     pow_succ, primePowerSeries_even_pow, map_mul, map_primePowerSeries, map_primePowerSeries]
 
-open scoped Classical in
 /-- Let `Y ≡ ∑_j z ^ q_p ^ j` modulo `π_p`, where `q_p = primeNorm d p` and `π_p = piPrimeInt d`.
 If `q_p = p`, as for `p = d`, then `Y ^ 2` is congruent to the square of `∑_i z ^ p ^ i`. -/
-lemma C_dvd_sq_sub_primePowerSeries_univ_sq {Y : (valRingCp p)⟦X⟧}
-    (hY : ∀ n : ℕ, piPrimeInt d ∣ coeff n Y - if ∃ j : ℕ, n = primeNorm d p ^ j then 1 else 0)
+lemma C_dvd_sq_sub_primePowerSeries_univ_sq
     (hq : primeNorm d p = p) :
     C (piPrimeInt d) ∣ Y ^ 2 - primePowerSeries (valRingCp p) p Set.univ ^ 2 := by
   rw [← map_reducePiPrime_eq_iff, map_pow, map_pow, map_primePowerSeries,
     map_reducePiPrime_eq_primePowerSeries (I := Set.univ) hY fun n ↦ by simp [hq]]
+
+end
 
 /-!
 ## Step 4: the unit
@@ -527,7 +569,7 @@ lemma CMLattice.norm_coeff_exponentSeries_eq_one {p : ℕ} [Fact p.Prime] {d : �
     (h_inert : chiK d p = -1) (hϖ0 : ϖ ≠ 0) :
     ‖coeff (p + 1) (C.exponentSeries ϖ)‖ = 1 := by
   have h_exponent : coeff (p + 1) (C.exponentSeries ϖ) = -(p * coeff (p + 1) C.negLogTheta) := by
-    rw [exponentSeries, coeff_smul, coeff_rescale, negLogThetaPart, congruencePart, coeff_mk,
+    rw [exponentSeries, coeff_smul, coeff_rescale, negLogThetaPart, coeff_congruencePart,
       ite_eq_left (Nat.ModEq.refl _), smul_eq_mul]
     field
   -- Up to its constant term, `x` is the second derivative of `g`.
@@ -543,6 +585,7 @@ lemma CMLattice.norm_coeff_exponentSeries_eq_one {p : ℕ} [Fact p.Prime] {d : �
       rw [h_exponent, norm_neg, norm_mul _ ((p + 1 : ℕ) : ℂ_[p]), h_unit, mul_one]
     _ = 1 := by rw [← h_deriv, C.norm_coeff_taylorVia_translatedX_eq_one h_inert]
 
+/-- An element of `valRingCp p` congruent modulo `piPrimeInt d` to a unit is itself a unit. -/
 lemma isUnit_of_piPrimeInt_dvd_sub {a b : valRingCp p} (ha : IsUnit a)
     (h_dvd : piPrimeInt d ∣ a - b) : IsUnit b := by
   have h_local : IsLocalHom (reducePiPrime (p := p) d) :=
@@ -587,7 +630,7 @@ lemma CMLattice.exists_eq_exponentSeries_dvd_sub_tsum_of_inert {ϖ : ℂ_[p]} {Y
         Ξ - ∑' x : {e : ℕ | Odd e} × ℕ, l • (X ^ p ^ (x.1 : ℕ) * X) ^ p ^ x.2 ∧
       IsUnit l := by
   have hp : chiK d p ≠ 1 := by simp [h_inert]
-  have hpd_ne : p ≠ d := fun hd ↦ by simp [chiK_eq_zero_of_ramified hd] at h_inert
+  have hpd_ne : p ≠ d := ne_of_chiK_eq_neg_one h_inert
   have hp_two_le : 2 ≤ p := (Fact.out : p.Prime).two_le
   have h_degree : leastFlatDegree d p = p + 1 := ite_eq_right hpd_ne
   obtain ⟨l, hl⟩ := C.exists_functional_equation_exponentSeries hp hϖ hTY

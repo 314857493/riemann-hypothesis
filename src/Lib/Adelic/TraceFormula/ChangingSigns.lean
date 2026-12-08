@@ -2,7 +2,8 @@ module
 
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
-import Mathlib.LinearAlgebra.Matrix.IsDiag
+import TauCeti.LinearAlgebra.Matrix.Charpoly.CayleyHamilton
+import TauCeti.LinearAlgebra.Matrix.Hermitian.Similitude
 import Mathlib.RingTheory.PicardGroup
 public import Lib.Shimura.HeckeTower.HeckeData
 import Lib.ClassField.Global.CMSplittingCharacters
@@ -74,6 +75,32 @@ def HasSignType (ε : InfinitePlace E → n → ℤˣ) (ν : ℚ) (y : GL n E) (
       (β.map (Φ w) * (interpolate univ (numberedRoots (Φ w) y.val.charpoly)
         fun i : n ↦ (ε w i : ℂ)).aeval (y.val.map (Φ w))).PosDef
 
+/-- Given `B, g : Matrix n n ℂ`, an invertible matrix `k` with `k * diagonal x = g * k` and
+`kᴴ * B * k = diagonal d`, and signs `t : n → ℤˣ` with `0 < d i * t i` for every `i`, rescaling
+the columns of `k` by `t i / c i` (where `d i * t i = star (c i) * c i`) produces an invertible
+matrix `k'` with `k'ᴴ * B * k' = signMatrix t` and `k'⁻¹ * g * k' = diagonal x`. -/
+private lemma exists_gram_eq_signMatrix_and_conj_diagonal {B g : Matrix n n ℂ} {x d : n → ℂ}
+    {k : GL n ℂ} (hk : k.val * diagonal x = g * k) (hd : k.valᴴ * B * k = diagonal d)
+    {t : n → ℤˣ} (ht : ∀ i : n, 0 < d i * t i) :
+    ∃ k' : GL n ℂ, k'.valᴴ * B * k' = signMatrix t ∧ k'⁻¹.val * g * k' = diagonal x := by
+  -- rescale the eigenvectors by `t / c`, where `d t = c̄ c`
+  have h_sq (i : n) : ∃ c : ℂ, d i * t i = star c * c :=
+    CStarAlgebra.nonneg_iff_eq_star_mul_self.1 (ht i).le
+  choose c hc using h_sq
+  have hc_ne (i : n) : c i ≠ 0 := fun h_zero ↦ by simpa [hc, h_zero] using ht i
+  let s : GL n ℂ := diagGL fun i ↦ .mk0 (t i / c i) (by simp [hc_ne])
+  refine ⟨k * s, gram_mul_of_gram_eq hd ?_, ?_⟩
+  · -- entrywise `t / c̄ * (d * t / c) = t / c̄ * (c̄ * c / c) = t`
+    simp only [coe_diagGL, Units.val_mk0, diagonal_conjTranspose, diagonal_mul_diagonal,
+      Pi.star_apply, star_div₀, star_intCast, Complex.star_def, ← mul_div_assoc, mul_assoc,
+      hc, signMatrix, diagonal_eq_diagonal_iff, s]
+    intro i
+    field [hc_ne]
+  · -- Rescaling the eigenbasis by a diagonal matrix preserves the eigenvalues.
+    rw [mul_assoc, (k * s).inv_mul_eq_iff_eq_mul]
+    simp only [Units.val_mul, ← mul_assoc g, ← hk, mul_assoc]
+    exact congrArg (k.val * ·) (Matrix.commute_diagonal _ _).eq
+
 section EllipticSimilitude
 
 variable {ν : ℚ} {β : Matrix n n E} (h : IsEllipticSimilitude ν y β)
@@ -106,57 +133,17 @@ lemma exists_eigenbasis_diag_form (w : InfinitePlace E) (σ : Perm n) :
   have hx_inj : x.Injective := (numberedRoots (Φ w) y.val.charpoly).injective.comp σ.injective
   -- In the eigenbasis `k` the similitude relation reads `x̄ i * G i j * x j = ν * G i j` for the
   -- Gram matrix `G`. As `x̄ i * x i = ν` and the roots are distinct, `G` is diagonal.
-  let G : Matrix n n ℂ := k.valᴴ * B * k
-  have h_gram : (diagonal x)ᴴ * G * diagonal x = (ν : ℂ) • G := by
-    have h_map : gᴴ * B * g = (ν : ℂ) • B := by
-      simp [g, B, ← map_conjTranspose_mul_mul, h.conjTranspose_mul_mul, map_smul']
-    rw [← gram_mul, hk, gram_mul, h_map, Matrix.mul_smul, Matrix.smul_mul]
-  have h_offDiag (i j : n) (hij : i ≠ j) : G i j = 0 := by
-    have h_entry : star (x i) * G i j * x j = ν * G i j := by
-      simpa [diagonal_conjTranspose] using congrFun₂ h_gram i j
-    have h_zero : ν * (x j - x i) * G i j = 0 := by
-      linear_combination x i * h_entry - G i j * x j * hx i
-    simpa [h.ne_zero, sub_eq_zero, hx_inj.ne hij.symm] using h_zero
-  obtain ⟨d, hd⟩ : ∃ d : n → ℂ, k.valᴴ * B * k = diagonal d :=
-    ⟨G.diag, (IsDiag.diagonal_diag h_offDiag).symm⟩
-  refine ⟨k, d, hd, fun q ↦ ?_, fun t ht ↦ ?_⟩
-  · -- conjugating by `k` turns `B q(g)` into `diagonal d * q(diagonal x)`
-    have h_conjugate : k.valᴴ * (B * aeval g q) * k = diagonal fun i ↦ d i * q.eval (x i) := by
-      rw [← mul_assoc, mul_assoc, ← aeval_semiconj hk q, ← mul_assoc, hd]
-      have h_diagonal : aeval (diagonal x) q = diagonal (aeval x q) :=
-        aeval_algHom_apply (diagonalAlgHom ℂ) x q
-      simp [h_diagonal]
-    rw [← k.isUnit.posDef_star_left_conjugate_iff, star_eq_conjTranspose, h_conjugate,
-      posDef_diagonal_iff]
-  · -- rescale the eigenvectors by `t / c`, where `d t = c̄ c`
-    have h_sq (i : n) : ∃ c : ℂ, d i * t i = star c * c :=
-      CStarAlgebra.nonneg_iff_eq_star_mul_self.1 (ht i).le
-    choose c hc using h_sq
-    have hc_ne (i : n) : c i ≠ 0 := fun h_zero ↦ by simpa [hc, h_zero] using ht i
-    let s : GL n ℂ := diagGL fun i ↦ .mk0 (t i / c i) (by simp [hc_ne])
-    refine ⟨k * s, gram_mul_of_gram_eq hd ?_, ?_⟩
-    · -- entrywise `t / c̄ * (d * t / c) = t / c̄ * (c̄ * c / c) = t`
-      simp only [coe_diagGL, Units.val_mk0, diagonal_conjTranspose, diagonal_mul_diagonal,
-        Pi.star_apply, star_div₀, star_intCast, Complex.star_def, ← mul_div_assoc, mul_assoc,
-        hc, signMatrix, diagonal_eq_diagonal_iff, s]
-      intro i
-      field [hc_ne]
-    · simp only [_root_.mul_inv_rev, ← map_inv, Units.val_mul, coe_diagGL, Pi.inv_apply,
-        Units.val_inv_eq_inv_val, Units.val_mk0, inv_div, coe_units_inv, mul_assoc,
-        ← mul_assoc g, ← hk, diagonal_mul_diagonal, inv_mul_cancel_left_of_invertible,
-        diagonal_eq_diagonal_iff, s]
-      intro i
-      field [hc_ne]
-
-/-- Let y be an elliptic similitude of β with multiplier ν and let c be a polynomial with
-y c(y) = ν. Then c(y) is the adjoint of y for β, that is, β c(y) = yᴴ β. -/
-lemma mul_aeval_eq_conjTranspose_mul {c : E[X]}
-    (h_mul : y.val * aeval y.val c = (ν : E) • (1 : Matrix n n E)) :
-    β * aeval y.val c = y.valᴴ * β := by
-  refine smul_right_injective (Matrix n n E) (Rat.cast_ne_zero.2 h.ne_zero : (ν : E) ≠ 0) ?_
-  calc (ν : E) • (β * aeval y.val c) = y.valᴴ * β * (y.val * aeval y.val c) := by
-        rw [← smul_mul, ← h.conjTranspose_mul_mul, mul_assoc]
-    _ = (ν : E) • (y.valᴴ * β) := by simp [h_mul]
+  have h_map : gᴴ * B * g = (ν : ℂ) • B := by
+    simp [g, B, ← map_conjTranspose_mul_mul, h.conjTranspose_mul_mul, map_smul']
+  have hne : Pairwise fun i j ↦ star (x i) * x j ≠ ν := fun i j hij heq ↦
+    hx_inj.ne hij <| mul_left_cancel₀
+      (right_ne_zero_of_mul ((hx i).trans_ne (Rat.cast_ne_zero.2 h.ne_zero)))
+      ((mul_comm _ _).trans ((hx i).trans heq.symm))
+  let d : n → ℂ := (k.valᴴ * B * k).diag
+  have hd : k.valᴴ * B * k = diagonal d :=
+    (isDiag_conjTranspose_mul_mul_of_mul_eq_mul_diagonal h_map hk.symm hne).diagonal_diag.symm
+  exact ⟨k, d, hd, posDef_mul_aeval_iff hk.symm hd,
+    fun _ ht ↦ exists_gram_eq_signMatrix_and_conj_diagonal hk hd ht⟩
 
 /-- Let y be an elliptic similitude of β with multiplier ν, w an infinite place, and r_i the
 numbered roots of its characteristic polynomial at w. If η_i δ(r_i) > 0 for a polynomial δ and
@@ -229,20 +216,6 @@ lemma eq_of_mk_lift_numberedRoots_eq [Fact (Irreducible y.val.charpoly)]
     obtain rfl : w' = w := by rw [← mk_Φ w', ← mk_conjugate_eq, h_emb, mk_Φ]
     exact absurd h_emb (IsTotallyComplex.complexEmbedding_not_isReal (Φ w'))
 
-/-- If the characteristic polynomial of y divides the difference of ḡ(c) g and δ, then
-ḡ(c(y)) g(y) = δ(y) over the finite adeles, by the Cayley–Hamilton theorem. Here ḡ has the
-conjugate coefficients of g. -/
-lemma aeval_conj_comp_mul_aeval_eq {c δ : E[X]} {g : (𝔸f E)[X]}
-    (hg : y.val.charpoly.map (algebraMap E (𝔸f E)) ∣
-      (g.map (starRingEnd (𝔸f E))).comp (c.map (algebraMap E (𝔸f E))) * g -
-        δ.map (algebraMap E (𝔸f E))) :
-    aeval (y.val.map (algebraMap E (𝔸f E)))
-        ((g.map (starRingEnd (𝔸f E))).comp (c.map (algebraMap E (𝔸f E)))) *
-        aeval (y.val.map (algebraMap E (𝔸f E))) g =
-      (aeval y.val δ).map (algebraMap E (𝔸f E)) := by
-  rw [map_aeval_matrix, ← sub_eq_zero, ← map_mul, ← map_sub]
-  exact aeval_eq_zero_of_dvd_aeval_eq_zero (by rwa [charpoly_map]) (aeval_self_charpoly _)
-
 /-- Let y be an elliptic similitude with multiplier ν₀ and characteristic polynomial P, and let η be
 signs of total product 1. There are polynomials δ, c over E and g over the finite adeles with four
 properties: δ is prime to P; δ has the signs η at the numbered roots of P; modulo P the product
@@ -276,7 +249,7 @@ lemma exists_coprime_sign_dvd_norm_sub {ν₀ : ℚ} {β : Matrix n n E}
   obtain ⟨δ, hδ⟩ : ∃ δ : E[X], AdjoinRoot.mk P δ = x.val := mk_surjective _
   obtain ⟨c, hc⟩ : ∃ c : E[X], AdjoinRoot.mk P c = star (root P) := mk_surjective _
   obtain ⟨g, hg⟩ : ∃ g : (𝔸f E)[X], aeval (algebraMap _ (𝔸f (AdjoinRoot P)) (root P)) g = ↑u⁻¹ :=
-    aeval_root_finAdele_surjective y.val.charpoly_monic _
+    aeval_root_finAdele_surjective _
   refine ⟨δ, c, g, ?_, fun w i ↦ ?_, fun ν h_circle ↦ ?_, ?_⟩
   · rw [hP.out.coprime_iff_not_dvd, ← mk_eq_zero, hδ]
     exact x.ne_zero
@@ -290,7 +263,7 @@ lemma exists_coprime_sign_dvd_norm_sub {ν₀ : ℚ} {β : Matrix n n E}
   · -- in the adeles of `L` the difference is `ū⁻¹ u⁻¹ - x = 0`
     have h_idele : star (u⁻¹) * u⁻¹ = principalIdele x := by
       rw [star_inv, ← mul_inv, mul_comm, inv_eq_of_mul_eq_one_left h_norm]
-    rw [← aeval_root_finAdele_eq_zero_iff y.val.charpoly_monic, map_sub, map_mul,
+    rw [← aeval_root_finAdele_eq_zero_iff, map_sub, map_mul,
       aeval_root_finAdele_map_conj_comp hc, aeval_root_finAdele_map, hg, hδ, sub_eq_zero]
     exact congrArg Units.val h_idele
 
@@ -306,20 +279,9 @@ lemma gram_aeval_eq_map_mul_aeval {ν : ℚ} {β : Matrix n n E}
     (aeval (y.val.map (algebraMap E (𝔸f E))) g)ᴴ * β.map (algebraMap E (𝔸f E)) *
         aeval (y.val.map (algebraMap E (𝔸f E))) g =
       (β * aeval y.val δ).map (algebraMap E (𝔸f E)) := by
-  let j : E →+* 𝔸f E := algebraMap E (𝔸f E)
-  let Y : Matrix n n (𝔸f E) := y.val.map j
-  -- by Cayley–Hamilton the congruences become equations at `y`
-  have h_mul : y.val * aeval y.val c = (ν : E) • (1 : Matrix n n E) := by
-    simpa [algebraMap_eq_smul_one] using aeval_eq_of_charpoly_dvd_sub hc
-  -- `c(y)` is the adjoint of `y`, hence `ḡ(c(y))` is that of `g(y)`
-  have h_adj : β.map j * aeval Y (c.map j) = Yᴴ * β.map j := by
-    rw [← map_aeval_matrix, ← Matrix.map_mul, mul_aeval_eq_conjTranspose_mul h h_mul,
-      Matrix.map_mul, conjTranspose_map j fun a : E ↦ by simp [j]]
-  calc (aeval Y g)ᴴ * β.map j * aeval Y g
-      = β.map j * (aeval Y ((g.map (starRingEnd (𝔸f E))).comp (c.map j)) * aeval Y g) := by
-        rw [← star_eq_conjTranspose, star_aeval, star_eq_conjTranspose, ← aeval_semiconj h_adj,
-          aeval_comp, mul_assoc]
-    _ = (β * aeval y.val δ).map j := by rw [aeval_conj_comp_mul_aeval_eq hg, Matrix.map_mul]
+  let : StarModule E (𝔸f E) := ⟨fun r x ↦ by simp [Algebra.smul_def, mul_comm]⟩
+  exact conjTranspose_aeval_mul_map_mul_aeval_eq_map_mul_aeval
+    (fun _ _ ↦ mul_left_cancel₀ (Rat.cast_ne_zero.2 h.ne_zero)) h.conjTranspose_mul_mul hc hg
 
 /-- For signs `η` of total product one and a polynomial `P` over `E` there is a polynomial `υ` over
 the finite adeles of `E` such that, for every `y` with characteristic polynomial `P`, the matrix
@@ -343,12 +305,9 @@ lemma exists_aeval_hasSignType_mul_iff (P : E[X]) {η : InfinitePlace E → n �
   obtain ⟨δ, c, g, h_coprime, h_sign, hc, hg⟩ := exists_coprime_sign_dvd_norm_sub hz hη
   refine ⟨g, fun y hy ↦ ?_⟩
   rw [← hy] at h_coprime h_sign hc hg
-  have h_unit : IsUnit (aeval y.val δ) := isUnit_aeval_iff_isCoprime.mpr h_coprime
-  obtain ⟨U, hU⟩ : IsUnit (aeval (y.val.map (algebraMap E (𝔸f E))) g) := by
-    -- `ḡ(c(y)) g(y) = δ(y)` is a unit
-    apply isUnit_of_mul_isUnit_right
-    rw [aeval_conj_comp_mul_aeval_eq hg]
-    exact h_unit.map (algebraMap E (𝔸f E)).mapMatrix
+  have h_unit : IsUnit (aeval y.val δ) := Matrix.isUnit_aeval_iff_isCoprime_charpoly.mpr h_coprime
+  obtain ⟨U, hU⟩ : IsUnit (aeval (y.val.map (algebraMap E (𝔸f E))) g) :=
+    isUnit_aeval_map_of_dvd h_unit hg
   -- compare the form `β` for `(y, U x)` with the form `β δ(y)` for `(y, x)`
   refine ⟨U, hU, fun ν ε F x ↦ (h_unit.unit.mulRight.exists_congr fun β ↦ ?_).symm⟩
   have h_ell : IsEllipticSimilitude ν y (β * aeval y.val δ) ↔ IsEllipticSimilitude ν y β :=

@@ -129,13 +129,8 @@ namespace Parameters
 open Space Fintype QuadField CMLattice
 
 section RationalTranslates
-variable {P : Parameters} {s : ℕ} {n : Type} {p : ℕ} [Fact p.Prime]
+variable {P : Parameters} {s : ℕ} {n : Type} {p : ℕ}
 
-lemma ne_zero_of_prime_coprime {k : ℕ} (hk : p.Coprime k) : k ≠ 0 := by
-  rintro rfl
-  simp [(Fact.out : p.Prime).ne_one] at hk
-
-omit [Fact p.Prime] in
 /-- Let `ν` be prime to `p` and `ν y` lie in the standard lattice `Ô E ^ n`, where `E = P.E s`. For
 every integer `δ` of `K` the vector `y` lies in `integralAfter δ` of the places above `p`, that is,
 the coordinates of `δ y` are integral at these places. -/
@@ -148,6 +143,12 @@ lemma mem_integralAfter_of_nsmul_mem {δ : 𝓞 P.K} {ν : ℕ} (hν : p.Coprime
   have h_int : ν • y ∈ integralAfter δ fun u : FinPlace (P.E s) ↦ ↑p ∈ u.asIdeal :=
     integralAfter.stdLattice_le hy
   simpa [h_unit] using h_int c u hu
+
+variable [Fact p.Prime]
+
+lemma ne_zero_of_prime_coprime {k : ℕ} (hk : p.Coprime k) : k ≠ 0 := by
+  rintro rfl
+  simp [(Fact.out : p.Prime).ne_one] at hk
 
 /-- If the `w i` lie in the lattice `𝔞₀` (their finite images are integral) and `ν` is prime to
 `p`, the finite images of the vectors `w i / ν` of `Eⁿ` are integral at all places above `p`. -/
@@ -462,45 +463,60 @@ lemma mem_thetaMultiples_of_jetSeries_eq_prod {δ : 𝓞 P.K} {N : ℕ} (hδ_ne 
   rw [PowerSeries.map_subst (hasSubst_linearSeries _),
     map_linearSeries_smul_dagger_resolutionVectors w b hk]
 
+variable (V) in
+/-- The submodule of Schwartz data whose `ιₚ`-mapped Taylor series at `δ̄ (areaScale / cmPeriod)`
+is divisible by the `N`-th power of the theta product for the resolution `w / (b k)` with
+multiplicities `k²`. -/
+private noncomputable abbrev resolutionThetaMultiples {I : Type} [Fintype I]
+    (w : I → P.E s) (b : ℕ) (δ : 𝓞 P.K) (N k : ℕ) : Submodule embValRing (𝒮 V) :=
+  thetaMultiples V (daggerForms (resolutionVectors w (b * k)))
+    (conj (δ : ℂ) * (P.areaScale / P.cmPeriod))
+    (P.cmCurve.thetaProd (daggerForms (resolutionVectors w (b * k))) (fun _ ↦ k * k) ^ N)
+
+/-- Given a vacuum expansion `h_exp` of `intVacuum V` along a tight frame `w` of length `b²`
+(with `p` coprime to `b`), a translate `V.ϱ (finVec z) F` by a point `z` with `δ z` integral
+above `p` (where `δ ≠ 0` has norm `N`) lies in `resolutionThetaMultiples V w b δ N k` for every
+nonzero multiple `k` of some `m` coprime to `p`. -/
+private lemma IsVacuumExpansion.exists_coprime_mem_thetaMultiples_rho
+    {b : ℕ} {I : Type} [Fintype I] {w : I → P.E s} {F : 𝒮 V} {J : Type} [Fintype J]
+    {y : J → n → 𝔸f (P.E s)} {a : J → embValRing}
+    (h_exp : IsVacuumExpansion p V b w F y a) {δ : 𝓞 P.K} {N : ℕ}
+    (hδ_ne : δ ≠ 0) (hN : δ * conj (δ : ℂ) = N) {z : n → 𝔸f (P.E s)}
+    (hz : z ∈ integralAfter δ fun u ↦ ↑p ∈ u.asIdeal) :
+    ∃ m : ℕ, p.Coprime m ∧ ∀ k : ℕ, k ≠ 0 → m ∣ k →
+      V.ϱ (finVec z) F ∈ resolutionThetaMultiples V w b δ N k := by
+  -- A translate of `F` by `z` with `δ z` integral above `p` is the translate by a rational `γ`
+  -- with `m δ γ` integral, so its series is a product of translates of `θ` by points that
+  -- `m b δ` takes to periods.
+  obtain ⟨γ, m, h_eq, hm, hγ⟩ : ∃ (γ : n → P.E s) (m : ℕ),
+      V.ϱ (finVec (finiteImage γ)) F = V.ϱ (finVec z) F ∧ p.Coprime m ∧
+      ∀ c : n, finiteImage id (m * (algebraMap P.K (P.E s) δ * γ c)) ∈ Ô (P.E s) :=
+    exists_rho_finiteImage_eq_and_coprime_mul_mem h_exp.mem_finitePart hz
+  refine ⟨m * b, hm.mul_right h_exp.coprime, fun k hk h_dvd ↦ ?_⟩
+  rw [← h_eq]
+  exact mem_thetaMultiples_of_jetSeries_eq_prod hδ_ne hN hk
+    (fun i ↦ mul_neg_sum_mul_conj_mem_cmCurve_lattice (hγ i.2)
+      (h_exp.isTightFrame.finiteImage_mem i.1) (ne_zero_of_prime_coprime h_exp.coprime) h_dvd)
+    (h_exp.jetSeries_eq_prod γ (conj δ))
+
 /-- Given a vacuum expansion `h_exp` of `intVacuum V` along a tight frame `w` of length `b²`
 (with `p` coprime to `b`), a generator `V.finHeisenbergOp x (intVacuum V)` of `standardData V δ`
-(where `δ ≠ 0` has norm `N` and `δ x` is integral above `p`) lies in `thetaMultiples` for the
-resolution `w / (b k)` for every nonzero multiple `k` of some `m` coprime to `p`. -/
+(where `δ ≠ 0` has norm `N` and `δ x` is integral above `p`) lies in
+`resolutionThetaMultiples V w b δ N k` for every nonzero multiple `k` of some `m` coprime to `p`.
+-/
 private lemma IsVacuumExpansion.exists_coprime_mem_thetaMultiples_finHeisenbergOp
     {b : ℕ} {I : Type} [Fintype I] {w : I → P.E s} {F : 𝒮 V} {J : Type} [Fintype J]
     {y : J → n → 𝔸f (P.E s)} {a : J → embValRing}
-    (h_exp : IsVacuumExpansion p V b w F y a) (hb : p.Coprime b)
-    (hw_int : ∀ i : I, finiteImage w i ∈ Ô (P.E s)) (hb_ne : b ≠ 0) {δ : 𝓞 P.K} {N : ℕ}
+    (h_exp : IsVacuumExpansion p V b w F y a) {δ : 𝓞 P.K} {N : ℕ}
     (hδ_ne : δ ≠ 0) (hN : δ * conj (δ : ℂ) = N) {x : n → 𝔸f (P.E s)}
     (hx : x ∈ integralAfter δ fun u ↦ ↑p ∈ u.asIdeal) :
     ∃ m : ℕ, p.Coprime m ∧ ∀ k : ℕ, k ≠ 0 → m ∣ k →
-      V.finHeisenbergOp x (intVacuum V) ∈
-        thetaMultiples V (daggerForms (resolutionVectors w (b * k)))
-          (conj (δ : ℂ) * (P.areaScale / P.cmPeriod))
-          (P.cmCurve.thetaProd
-            (daggerForms (resolutionVectors w (b * k))) (fun _ ↦ k * k) ^ N) := by
-  let μ (k : ℕ) : I × n → InfinitePlace (P.E s) × n → ℂ_[p] :=
-    daggerForms (resolutionVectors w (b * k))
-  let M (k : ℕ) : Submodule embValRing (𝒮 V) := thetaMultiples V (μ k)
-    (conj (δ : ℂ) * (P.areaScale / P.cmPeriod)) (P.cmCurve.thetaProd (μ k) (fun _ ↦ k * k) ^ N)
-  -- A translate of `F` by a point `z` with `δ z` integral above `p` is the translate by a rational
-  -- `γ` with `m δ γ` in the lattice, so its series is a product of translates of `θ` by points
-  -- that `m b δ` takes to periods. It lies in `M k` for the nonzero multiples `k` of `m b`.
-  have h_translate (z : n → 𝔸f (P.E s)) (hz : z ∈ integralAfter δ fun u ↦ ↑p ∈ u.asIdeal) :
-      ∃ m : ℕ, p.Coprime m ∧ ∀ k : ℕ, k ≠ 0 → m ∣ k → V.ϱ (finVec z) F ∈ M k := by
-    obtain ⟨γ, m, h_eq, hm, hγ⟩ : ∃ (γ : n → P.E s) (m : ℕ),
-        V.ϱ (finVec (finiteImage γ)) F = V.ϱ (finVec z) F ∧ p.Coprime m ∧
-        ∀ c : n, finiteImage id (m * (algebraMap P.K (P.E s) δ * γ c)) ∈ Ô (P.E s) :=
-      exists_rho_finiteImage_eq_and_coprime_mul_mem h_exp.mem_finitePart hz
-    refine ⟨m * b, hm.mul_right hb, fun k hk h_dvd ↦ ?_⟩
-    rw [← h_eq]
-    exact mem_thetaMultiples_of_jetSeries_eq_prod hδ_ne hN hk
-      (fun i ↦ mul_neg_sum_mul_conj_mem_cmCurve_lattice (hγ i.2) (hw_int i.1) hb_ne h_dvd)
-      (h_exp.jetSeries_eq_prod γ (conj δ))
+      V.finHeisenbergOp x (intVacuum V) ∈ resolutionThetaMultiples V w b δ N k := by
   -- A generator is a combination of the translates of `F` by the `x + y j`, and the `y j` are
-  -- integral above `p`. Take the product over `j` of the numbers given by `h_translate`.
-  choose m hm h_mem using fun j : J ↦ h_translate (x + y j)
-    (add_mem hx (mem_integralAfter_of_nsmul_mem hb (h_exp.nsmul_mem_stdLattice j)))
+  -- integral above `p`. Take the product over `j` of the numbers given by
+  -- `exists_coprime_mem_thetaMultiples_rho`.
+  choose m hm h_mem using fun j : J ↦ h_exp.exists_coprime_mem_thetaMultiples_rho hδ_ne hN
+    (add_mem hx (mem_integralAfter_of_nsmul_mem h_exp.coprime (h_exp.nsmul_mem_stdLattice j)))
   refine ⟨∏ j : J, m j, .prod_right fun j _ ↦ hm j, fun k hk h_dvd ↦ ?_⟩
   rw [h_exp.intVacuum_eq_sum, map_sum]
   refine sum_mem fun j _ ↦ ?_
@@ -508,8 +524,33 @@ private lemma IsVacuumExpansion.exists_coprime_mem_thetaMultiples_finHeisenbergO
       V.finHeisenbergOp x (V.ϱ (finVec (y j)) F) = c • V.ϱ (finVec (x + y j)) F :=
     exists_finHeisenbergOp_rho_eq_smul x (y j) F
   rw [(V.finHeisenbergOp x).map_smul_of_tower, hc]
-  exact (M k).smul_mem (a j) <| (M k).smul_mem c <|
-    h_mem j k hk ((Finset.dvd_prod_of_mem m (Finset.mem_univ j)).trans h_dvd)
+  exact (resolutionThetaMultiples V w b δ N k).smul_mem (a j) <|
+    (resolutionThetaMultiples V w b δ N k).smul_mem c <|
+      h_mem j k hk ((Finset.dvd_prod_of_mem m (Finset.mem_univ j)).trans h_dvd)
+
+/-- Given a vacuum expansion `h_exp` of `intVacuum V` along a tight frame `w` of length `b²`
+(with `p` coprime to `b`), any `f ∈ standardData V δ` (where `δ ≠ 0` has norm `N`) lies in
+`resolutionThetaMultiples V w b δ N k` for every nonzero multiple `k` of some `m` coprime to `p`.
+-/
+private lemma IsVacuumExpansion.exists_coprime_mem_thetaMultiples_standardData
+    {b : ℕ} {I : Type} [Fintype I] {w : I → P.E s} {F : 𝒮 V} {J : Type} [Fintype J]
+    {y : J → n → 𝔸f (P.E s)} {a : J → embValRing}
+    (h_exp : IsVacuumExpansion p V b w F y a) {δ : 𝓞 P.K} {N : ℕ}
+    (hδ_ne : δ ≠ 0) (hN : δ * conj (δ : ℂ) = N) {f : 𝒮 V} (hf : f ∈ standardData V δ) :
+    ∃ m : ℕ, p.Coprime m ∧ ∀ k : ℕ, k ≠ 0 → m ∣ k →
+      f ∈ resolutionThetaMultiples V w b δ N k := by
+  induction hf using Submodule.span_induction with
+  | mem _ hx =>
+    obtain ⟨x, hx, rfl⟩ := hx
+    exact h_exp.exists_coprime_mem_thetaMultiples_finHeisenbergOp hδ_ne hN hx
+  | zero => exact ⟨1, by simp, fun k _ _ ↦ zero_mem (resolutionThetaMultiples V w b δ N k)⟩
+  | add g g' _ _ hg hg' =>
+    rcases hg, hg' with ⟨⟨m, hm, hg⟩, ⟨m', hm', hg'⟩⟩
+    exact ⟨m * m', hm.mul_right hm', fun k hk h_dvd ↦ add_mem
+      (hg k hk (dvd_of_mul_right_dvd h_dvd)) (hg' k hk (dvd_of_mul_left_dvd h_dvd))⟩
+  | smul c g _ hg =>
+    exact hg.imp fun m ⟨hm, hg⟩ ↦
+      ⟨hm, fun k hk h_dvd ↦ (resolutionThetaMultiples V w b δ N k).smul_mem c (hg k hk h_dvd)⟩
 
 /-- Let `f` be standard data of level `δ ≠ 0` on a standard space `V`, that is, an integral
 combination of images of the integral vacuum under the finite Heisenberg operators of points that
@@ -533,26 +574,15 @@ lemma exists_jetSeries_map_eq_thetaProd_pow_mul [V.IsStd] {δ : 𝓞 P.K} {N : �
     exists_isVacuumExpansion p V
   have hb : p.Coprime b := h_exp.coprime
   have hw_int : ∀ i : I, finiteImage w i ∈ Ô (P.E s) := h_exp.isTightFrame.finiteImage_mem
-  -- `M k` consists of the vectors for which the claim holds with the resolution `w / (b k)`.
-  let μ (k : ℕ) : I × n → InfinitePlace (P.E s) × n → ℂ_[p] :=
-    daggerForms (resolutionVectors w (b * k))
-  let M (k : ℕ) : Submodule embValRing (𝒮 V) := thetaMultiples V (μ k)
-    (conj (δ : ℂ) * (P.areaScale / P.cmPeriod)) (P.cmCurve.thetaProd (μ k) (fun _ ↦ k * k) ^ N)
+  -- `resolutionThetaMultiples V w b δ N k` consists of the vectors for which the claim holds with
+  -- the resolution `w / (b k)`.
   have hb_ne : b ≠ 0 := ne_zero_of_prime_coprime hb
-  obtain ⟨m, hm, hf_mem⟩ : ∃ m : ℕ, p.Coprime m ∧ ∀ k : ℕ, k ≠ 0 → m ∣ k → f ∈ M k := by
-    induction hf using Submodule.span_induction with
-    | mem _ hx =>
-      obtain ⟨x, hx, rfl⟩ := hx
-      exact h_exp.exists_coprime_mem_thetaMultiples_finHeisenbergOp hb hw_int hb_ne hδ_ne hN hx
-    | zero => exact ⟨1, by simp, fun k _ _ ↦ zero_mem (M k)⟩
-    | add g g' _ _ hg hg' =>
-      rcases hg, hg' with ⟨⟨m, hm, hg⟩, ⟨m', hm', hg'⟩⟩
-      exact ⟨m * m', hm.mul_right hm', fun k hk h_dvd ↦ add_mem
-        (hg k hk (dvd_of_mul_right_dvd h_dvd)) (hg' k hk (dvd_of_mul_left_dvd h_dvd))⟩
-    | smul c g _ hg =>
-      exact hg.imp fun m ⟨hm, hg⟩ ↦ ⟨hm, fun k hk h_dvd ↦ (M k).smul_mem c (hg k hk h_dvd)⟩
+  obtain ⟨m, hm, hf_mem⟩ : ∃ m : ℕ, p.Coprime m ∧ ∀ k : ℕ, k ≠ 0 → m ∣ k →
+      f ∈ resolutionThetaMultiples V w b δ N k :=
+    h_exp.exists_coprime_mem_thetaMultiples_standardData hδ_ne hN hf
   have hm_ne : m ≠ 0 := ne_zero_of_prime_coprime hm
-  -- Membership of `f` in `M m` is the asserted factorization for the resolution `w / (b m)`.
+  -- Membership of `f` in `resolutionThetaMultiples V w b δ N m` is the asserted factorization for
+  -- the resolution `w / (b m)`.
   exact ⟨I × n, inferInstance, resolutionVectors w (b * m), fun _ ↦ m * m,
     h_exp.isTightFrame.isResolution hb_ne hm_ne,
     finiteImage_resolutionVectors_mem hw_int (hb.mul_right hm), hf_mem m hm_ne dvd_rfl⟩

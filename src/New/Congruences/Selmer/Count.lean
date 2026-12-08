@@ -54,11 +54,15 @@ variable {ℓ : ℕ} [ThePrime ℓ] {E : Type} [Field E] [EmbeddedNumberField E]
   {S₀ : Finset (FinPlace E)} {g₀ : Gal(Ω/E)} {O n ι : Type} [CommRing O] [PadicIntegerRing O ℓ]
   [Fintype n] [DecidableEq n] (T : SelmerDatum ℓ S₀ g₀ O n) {M N : ℕ} {a : O}
 
+/-- The `O / ℓ ^ M`-module structure on `O / a` induced by `a ∣ ℓ ^ M`. -/
+private abbrev quotSpanModule (ha : a ∣ ℓ ^ M) :
+    Module (QuotSpan (ℓ ^ M : O)) (QuotSpan a) :=
+  IsTorsionBy.module (smul_quot_eq_zero_of_dvd ha)
+
 /-- An element that acts trivially on `T / ℓ ^ M` fixes `T / a` for `a ∣ ℓ ^ M`. -/
 lemma smul_eq_self_of_reduceModPow_eq_one (ha : a ∣ ℓ ^ M) {g : Gal(Ω/E)}
     (hg : reduceModPow ℓ M T.ρ g = 1) (b : n → QuotSpan a) : T.ρ g • b = b := by
-  let : Module (QuotSpan (ℓ ^ M : O)) (QuotSpan a) :=
-    IsTorsionBy.module (smul_quot_eq_zero_of_dvd ha)
+  let := quotSpanModule ha
   change reduceModPow ℓ M T.ρ g • b = b
   rw [hg, one_smul]
 
@@ -66,8 +70,7 @@ lemma smul_eq_self_of_reduceModPow_eq_one (ha : a ∣ ℓ ^ M) {g : Gal(Ω/E)}
 factors through the action on `T / ℓ ^ M`. -/
 lemma isLocallyConstant_smul (ha : a ∣ ℓ ^ M) (b : n → QuotSpan a) :
     IsLocallyConstant fun g : Gal(Ω/E) ↦ T.ρ g • b := by
-  let : Module (QuotSpan (ℓ ^ M : O)) (QuotSpan a) :=
-    IsTorsionBy.module (smul_quot_eq_zero_of_dvd ha)
+  let := quotSpanModule ha
   change IsLocallyConstant fun g : Gal(Ω/E) ↦ reduceModPow ℓ M T.ρ g • b
   exact (T.isLocallyConstant M).comp fun B ↦ B • b
 
@@ -154,7 +157,7 @@ lemma coboundary_mem_selmerModule (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x)
     (b : n → QuotSpan a) :
     (fun g : Gal(Ω/E) ↦ T.ρ g • b - b) ∈
       selmerModule T.ρ T.places (T.localRelations ∪ tieRelations J x i) (QuotSpan a) := by
-  refine mem_selmerModule_iff.2 ⟨fun g h ↦ by simp [mul_smul, smul_sub],
+  refine mem_selmerModule_iff.2 ⟨fun g _ ↦ by simp [mul_smul, smul_sub],
     fun g hg ↦ by simp [T.unramified g hg], mem_obeying.2 ?_,
     (T.isLocallyConstant_smul ha b).sub (.const b)⟩
   rintro f (hf | hf)
@@ -200,7 +203,7 @@ lemma mem_selmerModule_erase (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x) (ha : a
     {R : Finset (FinPlace E)} {z : Gal(Ω/E) → n → QuotSpan a} (hz : z ∈ T.tiedSelmer R J x i a) :
     z ∈ selmerModule T.ρ (unionWithConj T.places (R.erase P₀))
       (T.classRelations ∪ tieRelations J x i) (QuotSpan a) := by
-  refine mem_selmerModule_of_eq_zero_on_inertiaAbove hz .rfl fun v hv ↦ ?_
+  refine mem_selmerModule_of_eq_zero_on_inertiaAbove hz .rfl fun v _ ↦ ?_
   obtain ⟨hvS, hv₀⟩ : v ∉ T.places ∧ (v = P₀ ∨ v = star P₀) := by
     grind only [unionWithConj, = mem_union, = mem_image, = mem_erase, = Set.mem_sdiff, = mem_coe]
   exact T.eq_zero_on_inertiaAbove_of_tame_pair (hp.isAuxPrimeDataAt P₀ hp.first_mem) ha hvS hv₀ hz

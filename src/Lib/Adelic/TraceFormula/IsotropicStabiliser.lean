@@ -5,7 +5,7 @@ import Mathlib.RingTheory.PiTensorProduct
 import TauCeti.LinearAlgebra.Matrix.Polynomial
 public import Lib.Adelic.Reduction.FirstMinimumShortBases
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Inverse
-import Lib.General.LinearAlgebra.MatrixPolynomials
+import TauCeti.LinearAlgebra.Matrix.Charpoly.InvariantSubmodule
 
 /-!
 # The stabiliser of an isotropic subspace
@@ -165,29 +165,40 @@ lemma orthogonal_mul {γ : U J} (hγ : γ ∈ spanStabilizer J X) :
     _ = rᴴ * (Xᴴ * (J * Y)) := by rw [hr]; simp [β, mul_assoc]
     _ = 0 := by rw [h.orthogonal, mul_zero]
 
-/-- In an isotropic frame `(J, X, Y)` (a nondegenerate hermitian `J`, the columns of `X` spanning
-an isotropic subspace `A` and those of `Y` its orthogonal `A^⊥`), let the isometry `γ` keep `A`
-and let the isometry `ν` lie in the unipotent radical of the stabiliser of `A`, that is, `(ν, 1)`
-is in the dilation group of `X`: `ν` fixes `A` and is the identity on `A^⊥` modulo `A`. Then
-`ν * γ` has the characteristic polynomial of `γ`. -/
-lemma charpoly_radical_mul {ν γ : U J}
+/-- In an isotropic frame `(J, X, Y)`, if `(ν, 1)` lies in the dilation group of `X` and `γ` keeps
+the span of `X`, then `N = ν - 1` kills `γ * X`, maps the whole space into `A^⊥` (`Xᴴ J N = 0`),
+and maps `γ * Y` into `A` (`Yᴴ J (N * (γ * Y)) = 0`). -/
+private lemma radical_sub_one_filtration {ν γ : U J}
     (hν : (ν, 1) ∈ dilationGroup X) (hγ : γ ∈ spanStabilizer J X) :
-    ((ν * γ : U J) : Matrix n n E).charpoly = (γ : Matrix n n E).charpoly := by
-  -- The matrix `N = ν - 1` maps the space into `A^⊥`, `A^⊥` into `A` and `A` to `0`. With the
-  -- projection `Y * e` on `A^⊥` and `P = 1 - Y * e`, add `N γ` to `γ` in two steps: first `N γ P`,
-  -- which maps into `A^⊥` and kills `A^⊥`, then `N γ Y e`, which maps into `A` and kills `A`.
+    ((ν : Matrix n n E) - 1) * (γ * X) = 0 ∧
+      Xᴴ * (J * ((ν : Matrix n n E) - 1)) = 0 ∧
+      Yᴴ * (J * (((ν : Matrix n n E) - 1) * (γ * Y))) = 0 := by
+  obtain ⟨r, hr⟩ : ∃ r : Matrix n n E, γ * X = X * r := mem_spanStabilizer.1 hγ
+  have h_fix : (ν : Matrix n n E) * X = X := mul_eq_self_of_mem_dilationGroup hν
+  have h_kills : ((ν : Matrix n n E) - 1) * (γ * X) = 0 := by
+    simp [hr, sub_mul, ← mul_assoc, h_fix]
+  have h_gram : Xᴴ * J * (ν : Matrix n n E) = Xᴴ * J := by
+    simpa only [h_fix, mul_one] using U.gram_invariant ν X (1 : Matrix n n E)
+  have h_into_perp : Xᴴ * (J * ((ν : Matrix n n E) - 1)) = 0 := by
+    simp [← mul_assoc, mul_sub, h_gram]
+  have h_perp_into : Yᴴ * (J * (((ν : Matrix n n E) - 1) * (γ * Y))) = 0 := by
+    rw [sub_mul, one_mul, mul_sub, mul_sub,
+      gram_mul_eq_of_mem_dilationGroup hν (h.orthogonal_mul hγ) h.orthogonal, sub_self]
+  exact ⟨h_kills, h_into_perp, h_perp_into⟩
+
+/-- In an isotropic frame `(J, X, Y)`, if an isometry `γ` keeps the span of `X` and a matrix `N`
+kills `γ * X`, maps the whole space into `A^⊥` (`Xᴴ J N = 0`), and maps `γ * Y` into `A`
+(`Yᴴ J (N * (γ * Y)) = 0`), then `γ + N * γ` has the same characteristic polynomial as `γ`. -/
+private lemma charpoly_add_mul_of_filtration {γ : U J} (hγ : γ ∈ spanStabilizer J X)
+    {N : Matrix n n E} (h_kills : N * (γ * X) = 0) (h_into_perp : Xᴴ * (J * N) = 0)
+    (h_perp_into : Yᴴ * (J * (N * (γ * Y))) = 0) :
+    ((γ : Matrix n n E) + N * γ).charpoly = (γ : Matrix n n E).charpoly := by
+  -- With the projection `Y * e` on `A^⊥` and `P = 1 - Y * e`, add `N γ` to `γ` in two steps: first
+  -- `N γ P`, which maps into `A^⊥` and kills `A^⊥`, then `N γ Y e`, which maps into `A` and kills
+  -- `A`.
   obtain ⟨e, he⟩ := h.exists_mul_mul_eq_of_orthogonal_left
   obtain ⟨c, hc⟩ := h.exists_mul_mul_eq_of_orthogonal_right
   obtain ⟨r, hr⟩ : ∃ r : Matrix n n E, γ * X = X * r := mem_spanStabilizer.1 hγ
-  set N : Matrix n n E := ν - 1 with hN
-  have h_fix : ν * X = X := mul_eq_self_of_mem_dilationGroup hν
-  have h_kills : N * (γ * X) = 0 := by simp [hN, hr, sub_mul, ← mul_assoc, h_fix]
-  have h_gram : Xᴴ * J * ν = Xᴴ * J := by
-    simpa only [h_fix, mul_one] using U.gram_invariant ν X (1 : Matrix n n E)
-  have h_into_perp : Xᴴ * (J * N) = 0 := by simp [hN, ← mul_assoc, mul_sub, h_gram]
-  have h_perp_into : Yᴴ * (J * (N * (γ * Y))) = 0 := by
-    rw [hN, sub_mul, one_mul, mul_sub, mul_sub,
-      gram_mul_eq_of_mem_dilationGroup hν (h.orthogonal_mul hγ) h.orthogonal, sub_self]
   set P : Matrix n n E := 1 - Y * e with hP
   have hP_perp {v : Matrix n n E} (hv : Xᴴ * (J * v) = 0) : P * v = 0 := by
     rw [hP, sub_mul, one_mul, mul_assoc, he v hv, sub_self]
@@ -197,20 +208,37 @@ lemma charpoly_radical_mul {ν γ : U J}
     have h_keeps : γ * Y = Y * (e * (γ * Y)) := (he _ (h.orthogonal_mul hγ)).symm
     have h_zero : e * (N * (γ * P)) * Y = 0 := by simp [mul_assoc, hP_perp h.orthogonal]
     exact charpoly_add_mul_of_mul_eq_zero h_keeps h_zero
-  -- The second step, from `δ` to `ν * γ`.
+  -- The second step, from `δ` to `γ + N * γ`.
   have h_second : (δ + X * (c * (N * (γ * Y)) * e)).charpoly = δ.charpoly := by
     have h_keeps : δ * X = X * r := by simp [hδ, add_mul, mul_assoc, hP_perp h.isotropic, hr]
     have h_zero : c * (N * (γ * Y)) * e * X = 0 := by
       simp only [mul_assoc, he X h.isotropic, h_kills, mul_zero]
     exact charpoly_add_mul_of_mul_eq_zero h_keeps h_zero
-  have h_sum : δ + X * (c * (N * (γ * Y)) * e) = (ν : Matrix n n E) * γ := by
+  have h_sum : δ + X * (c * (N * (γ * Y)) * e) = (γ : Matrix n n E) + N * γ := by
     have h_perp : Xᴴ * (J * (N * (γ * P))) = 0 := by
       rw [← mul_assoc J, ← mul_assoc, h_into_perp, zero_mul]
     have h_part : X * (c * (N * (γ * Y)) * e) = N * (γ * Y) * e := by
       rw [← mul_assoc X, hc _ h_perp_into]
-    rw [hδ, he _ h_perp, h_part, hN, hP]
+    rw [hδ, he _ h_perp, h_part, hP]
     noncomm_ring
-  rw [← h_first, ← h_second, h_sum, Subgroup.coe_mul, Units.val_mul]
+  rw [← h_first, ← h_second, h_sum]
+
+/-- In an isotropic frame `(J, X, Y)` (a nondegenerate hermitian `J`, the columns of `X` spanning
+an isotropic subspace `A` and those of `Y` its orthogonal `A^⊥`), let the isometry `γ` keep `A`
+and let the isometry `ν` lie in the unipotent radical of the stabiliser of `A`, that is, `(ν, 1)`
+is in the dilation group of `X`: `ν` fixes `A` and is the identity on `A^⊥` modulo `A`. Then
+`ν * γ` has the characteristic polynomial of `γ`. -/
+lemma charpoly_radical_mul {ν γ : U J}
+    (hν : (ν, 1) ∈ dilationGroup X) (hγ : γ ∈ spanStabilizer J X) :
+    ((ν * γ : U J) : Matrix n n E).charpoly = (γ : Matrix n n E).charpoly := by
+  -- The matrix `N = ν - 1` maps the space into `A^⊥`, `A^⊥` into `A` and `A` to `0`, so adding
+  -- `N * γ` to `γ` preserves the characteristic polynomial.
+  obtain ⟨h_kills, h_into_perp, h_perp_into⟩ := h.radical_sub_one_filtration hν hγ
+  have h_eq : ((ν * γ : U J) : Matrix n n E) =
+      (γ : Matrix n n E) + ((ν : Matrix n n E) - 1) * γ := by
+    rw [Subgroup.coe_mul, Units.val_mul, sub_mul, one_mul, add_sub_cancel]
+  rw [h_eq]
+  exact h.charpoly_add_mul_of_filtration hγ h_kills h_into_perp h_perp_into
 
 end IsIsotropicFrame
 
@@ -218,27 +246,7 @@ end
 
 section
 
-variable {E : Type*} [Field E]
-
-/-- An invertible matrix `γ` with `γ * X = X * r`, where `X ≠ 0` and `r` is singular, has a
-reducible characteristic polynomial. -/
-lemma not_irreducible_charpoly_of_mul_eq_mul {γ X r : Matrix n n E} (hγ : γ.det ≠ 0) (hX : X ≠ 0)
-    (h_keeps : γ * X = X * r) (hr : r.det = 0) : ¬Irreducible γ.charpoly := by
-  intro h_irred
-  -- The polynomial of `r`, taken at `γ`, kills `X`. So it has a common factor with the
-  -- polynomial of `γ`, hence equals it, and then `γ` is singular.
-  have h_kills : aeval γ r.charpoly * X = 0 := by
-    rw [← aeval_semiconj h_keeps.symm, aeval_self_charpoly, mul_zero]
-  have h_dvd : γ.charpoly ∣ r.charpoly := by
-    by_contra h_not_dvd
-    have h_unit : IsUnit (aeval γ r.charpoly) :=
-      isUnit_aeval_iff_isCoprime.2 (h_irred.coprime_iff_not_dvd.2 h_not_dvd)
-    exact hX (h_unit.mul_right_eq_zero.1 h_kills)
-  have h_eq : r.charpoly = γ.charpoly :=
-    eq_of_monic_of_dvd_of_natDegree_le γ.charpoly_monic r.charpoly_monic h_dvd (by simp)
-  exact hγ (by rw [det_eq_sign_charpoly_coeff, ← h_eq, ← det_eq_sign_charpoly_coeff, hr])
-
-variable [StarRing E] {J X Y : Matrix n n E}
+variable {E : Type*} [Field E] [StarRing E] {J X Y : Matrix n n E}
 
 namespace IsIsotropicFrame
 
@@ -246,23 +254,19 @@ variable (h : IsIsotropicFrame J X Y) (hX : X ≠ 0)
 
 include h hX
 
-/-- In an isotropic frame `(J, X, Y)`, the matrix `X ≠ 0` is singular, since its columns span an
-isotropic subspace for the nondegenerate form `J`. -/
-lemma det_eq_zero : X.det = 0 := by
-  by_contra h_ne
-  have h_unit : IsUnit Xᴴ := ((isUnit_iff_isUnit_det X).2 (Ne.isUnit h_ne)).star
-  have h_zero : J * X = 0 := h_unit.mul_right_eq_zero.1 h.isotropic
-  exact hX (h.isUnit.mul_right_eq_zero.1 h_zero)
-
 /-- In an isotropic frame `(J, X, Y)` with `X ≠ 0`, an isometry that keeps the isotropic subspace
 spanned by the columns of `X` has a reducible characteristic polynomial. -/
 lemma not_irreducible_charpoly {γ : U J} (hγ : γ ∈ spanStabilizer J X) :
     ¬Irreducible (γ : Matrix n n E).charpoly := by
-  obtain ⟨c, hc⟩ := h.exists_mul_mul_eq_of_orthogonal_right
-  have h_keeps : γ * X = X * (c * (γ * X)) := (hc _ (h.mem_spanStabilizer_iff.1 hγ)).symm
-  have h_singular : (c * (γ * X)).det = 0 := by simp [h.det_eq_zero hX]
-  exact not_irreducible_charpoly_of_mul_eq_mul (GeneralLinearGroup.det_ne_zero (γ : GL n E))
-    hX h_keeps h_singular
+  have : Nontrivial (Matrix n n E) := ⟨X, 0, hX⟩
+  obtain ⟨r, hr⟩ := hγ
+  refine Matrix.not_irreducible_charpoly_of_isotropic h.isUnit.ne_zero
+    (W := LinearMap.range X.mulVecLin)
+    (fun h0 ↦ hX (Matrix.toLin'.injective ((LinearMap.range_eq_bot.mp h0).trans (map_zero _).symm)))
+    (by
+      rintro _ ⟨x, rfl⟩ _ ⟨y, rfl⟩
+      simp [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, h.isotropic])
+    (by rintro _ ⟨x, rfl⟩; exact ⟨r *ᵥ x, by simp [mulVec_mulVec, hr]⟩)
 
 end IsIsotropicFrame
 

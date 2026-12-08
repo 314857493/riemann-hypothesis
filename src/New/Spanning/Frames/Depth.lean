@@ -68,7 +68,7 @@ lemma IsShortFrom.isStable {l : ℕ} {g' : T.G} {ω : 𝔰.BesselIndex → A} (h
 lemma isOpen_setOf_mem_stableProducts : IsOpen
   {((x, y), c) : (T.G × T.G) × A | c ∈ F.stableProducts a x y} := by
   refine isOpen_iff_eventually.2 ?_
-  rintro ⟨⟨x, y⟩, c⟩ ⟨w, ⟨h_orth, w', h_congr, h_close⟩, hc⟩
+  rintro ⟨⟨x, y⟩, c⟩ ⟨w, ⟨h_orth, w', h_congr, _⟩, hc⟩
   -- Keep both lifts and vary their `e*_a` coordinate; closeness is an open condition.
   obtain ⟨h_open_pairs, -, -⟩ := F.isOpen_closePairs_and_zero_mem_and_isCompact_closure
   have h_open : IsOpen {r : (T.G × T.G) × A | ((r.1.1⁻¹ : T.G) *ᵥ update w (eStar a) r.2,
@@ -233,7 +233,7 @@ lemma depthWeight_div_succ :
 element ξ of `partialUnitriangularGroup j`. -/
 @[simp] lemma depthWeight_mul_left (h : ξ ∈ partialUnitriangularGroup j) :
     F.depthWeight j (ξ * x) y = F.depthWeight j x y := by
-  refine prod_congr rfl fun a ha ↦ ?_
+  refine prod_congr rfl fun a _ ↦ ?_
   have h_succ : ξ ∈ partialUnitriangularGroup (a + 1) := by grind
   rw [depth_mul_left h_succ]
 
@@ -314,35 +314,6 @@ lemma mulVec_apply_inl_of_mem_floorGroup {l : ℕ} {g : T.G} {c : Fin 𝔰.ϱ} (
   conv_rhs => rw [← one_mulVec v]
   exact sum_congr rfl fun i _ ↦ congrArg (· * v i) (h_row i)
 
-/-- Change of variables along a section: for a unit c and a measurable Ψ, the integral of
-Ψ(c n⁻¹ e*_a) (`sectionPoint a c n`) over the n in the Heisenberg group of floor a
-(`heisenbergMeasure a`) is |c|^(-r) times the integral of Ψ for `sectionMeasure T a c`, where
-|c| = `modulus c` and r = k + 1 + 2 (ϱ - a - 1). -/
-private lemma lintegral_heisenbergMeasure_sectionPoint (c : Aˣ) {Ψ : (𝔰.BesselIndex → A) → ℝ≥0∞}
-    (hΨ : Measurable Ψ) :
-    ∫⁻ n, Ψ (sectionPoint a c.val n) ∂heisenbergMeasure (T := T) a =
-      modulus c⁻¹.val ^ (𝔰.k + 1 + 2 * (𝔰.ϱ - (a + 1))) * ∫⁻ z, Ψ z ∂sectionMeasure T a c := by
-  simp [sectionMeasure, lintegral_map hΨ (measurable_sectionPoint _), ← mul_assoc, ← mul_pow,
-    ENNReal.inv_mul_cancel]
-
-/-- Let φ be a common bound of the gauge for a set W of vectors (`F.IsCommonBound`) and c a unit.
-The integral of φ(z_X)^s over the points z of size 20 n of the section ⟨e_a, z⟩ = c is at most
-|c|^(-1/2) Λ^(10⁶ n²). Here z_X = `F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ z`, the section carries
-`sectionMeasure T a c`, s = `F.volumeExponent`, |c| = `modulus c`, Λ = `Γ.loss` and n = `𝔰.n`. -/
-private lemma lintegral_sectionMeasure_le_of_isCommonBound (c : Aˣ) {W : Set (F.FreeIndex → A)}
-    {φ : (F.FreeIndex → A) → ℝ≥0∞} (hφ : F.IsCommonBound Γ.toSize Γ.loss W φ) :
-    ∫⁻ z, (Γ.vecsOfSize (20 * 𝔰.n)).indicator
-        (fun z ↦ φ (F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ z) ^ F.volumeExponent) z
-        ∂sectionMeasure T a c ≤
-      modulus c⁻¹.val ^ (2⁻¹ : ℝ) * Γ.loss ^ (10 ^ 6 * (𝔰.n * 𝔰.n)) := by
-  have hφ_meas : Measurable φ := hφ.measurable
-  have h_exp : 20 * 𝔰.n + 3 + (99 * 𝔰.n * (20 * 𝔰.n + 7) + 99 * 𝔰.n * (20 * 𝔰.n + 5 + 1)) ≤
-      10 ^ 6 * (𝔰.n * 𝔰.n) := by
-    nlinarith
-  grw [lintegral_indicator measurableSet_vecsOfSize,
-    setLIntegral_sectionMeasure_le c (hφ.lintegral_le (20 * 𝔰.n + 5)), ← pow_add, ← pow_add,
-    pow_le_pow_right₀ Γ.one_le_loss h_exp]
-
 omit [TopologicalSpace A] [MeasureSpace A] [Place A] [IsHermitianUnit T.splitGram] in
 /-- Let `n` lie in `floorGroup a` and let the rows below `a` of `ν * O` kill `w`. Then
 `w_p n ν O w` is orthogonal to the frame vectors `e_b` with `b < a`, where `w_p` is the Weyl element
@@ -361,6 +332,52 @@ private lemma isOrthogonalBelow_weylElem_mul_mulVec {κ : Type} [Fintype κ] {n 
     simp only [mulVec_mulVec, Subgroup.coe_mul, Units.val_mul, Matrix.mul_assoc]
   rw [h_assoc, weylElem_mulVec_eStar (hb.trans a.val.lt_succ_self),
     mulVec_apply_inl_of_mem_floorGroup hn_floor hb, h_zero, mul_zero]
+
+/-- For any unit `c : Aˣ` and measurable `φ : (F.FreeIndex → A) → ℝ≥0∞` whose `F.volumeExponent`-th
+power has integral at most `Γ.loss ^ (99 * 𝔰.n * (20 * 𝔰.n + 5 + 1))` over
+`Γ.vecsOfSize (20 * 𝔰.n + 5)`, integrating the `Γ.vecsOfSize (20 * 𝔰.n)` indicator of
+`φ (F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ sectionPoint a c.val n) ^ F.volumeExponent` over
+`heisenbergMeasure a` gives at most `F.floorModulus a c⁻¹ * Γ.loss ^ (10 ^ 6 * (𝔰.n * 𝔰.n))`. -/
+private lemma lintegral_indicator_sectionPoint_pow_le {φ : (F.FreeIndex → A) → ℝ≥0∞} (c : Aˣ)
+    (hφ_meas : Measurable φ)
+    (hφ_int : ∫⁻ w : F.FreeIndex → A in Γ.vecsOfSize (20 * 𝔰.n + 5),
+      φ w ^ F.volumeExponent ≤ Γ.loss ^ (99 * 𝔰.n * (20 * 𝔰.n + 5 + 1))) :
+    ∫⁻ n : T.G, (Γ.vecsOfSize (20 * 𝔰.n)).indicator
+        (fun z ↦ φ (F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ z) ^ F.volumeExponent)
+        (sectionPoint a c.val n) ∂heisenbergMeasure a ≤
+      F.floorModulus a c⁻¹ * Γ.loss ^ (10 ^ 6 * (𝔰.n * 𝔰.n)) := by
+  have h_exp : 20 * 𝔰.n + 3 + (99 * 𝔰.n * (20 * 𝔰.n + 7) + 99 * 𝔰.n * (20 * 𝔰.n + 5 + 1)) ≤
+      10 ^ 6 * (𝔰.n * 𝔰.n) := by nlinarith
+  have h_bound : ∫⁻ n : T.G, (Γ.vecsOfSize (20 * 𝔰.n)).indicator
+        (fun z ↦ φ (F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ z) ^ F.volumeExponent)
+        (sectionPoint a c.val n) ∂heisenbergMeasure a ≤
+      1 * (F.floorModulus a c⁻¹ *
+        (Γ.loss ^ (20 * 𝔰.n + 3) *
+          (Γ.loss ^ (99 * 𝔰.n * (20 * 𝔰.n + 7)) * Γ.loss ^ (99 * 𝔰.n * (20 * 𝔰.n + 5 + 1))))) :=
+    Γ.lintegral_indicator_sectionPoint_le (a := a) (j := 20 * 𝔰.n) c
+      hφ_int (hφ_meas.pow_const _)
+  refine h_bound.trans ?_
+  rw [one_mul, ← pow_add, ← pow_add]
+  grw [pow_le_pow_right₀ Γ.one_le_loss h_exp]
+
+/-- For `n ∈ floorUnipotent a`, the inverse depth weight of length `a + 1` at
+`weylElem (a + 1) p * (n * ν * y)` splits off the inverse depth weight of length `a` at
+`weylElem a p * (ν * y)` times the near-at-`(a + 1)` indicator of
+`F.depth a _ x ^ F.volumeExponent`. -/
+private lemma invDepthWeight_succ_le_mul_indicator {y ν n : T.G} (hn : n ∈ floorUnipotent a) :
+    F.invDepthWeight (a + 1) x (weylElem (a + 1) p * (n * ν * y)) ≤
+      F.invDepthWeight a x (weylElem a p * (ν * y)) * {z : T.G | F.IsNear (a + 1) z}.indicator
+        (fun z : T.G ↦ F.depth a z x ^ F.volumeExponent) (weylElem (a + 1) p * (n * ν) * y) := by
+  rw [← mul_assoc]
+  set z : T.G := weylElem (a + 1) p * (n * ν) * y with hz
+  -- the weight of length `a` does not see the new Weyl and Heisenberg factors
+  have h_lower : F.invDepthWeight a x z = F.invDepthWeight a x (weylElem a p * (ν * y)) := by
+    simp [hz, weylElem_succ, weylElem_mul_left_comm, Subgroup.mem_inf.mp hn, mul_assoc]
+  rw [← h_lower]
+  obtain h_far | h_near := em' (F.IsNear (a + 1) z)
+  · simp [invDepthWeight, h_far]
+  · simp [invDepthWeight, h_near, h_near.anti a.val.le_succ, depthWeight_succ, ENNReal.mul_inv,
+      ENNReal.inv_pow]
 
 section FloorStep
 
@@ -386,7 +403,6 @@ lemma lintegral_depth_pow_section_le :
   obtain ⟨φ, hφ⟩ : ∃ φ : (F.FreeIndex → A) → ℝ≥0∞,
       F.IsCommonBound Γ.toSize Γ.loss (F.commonVectors y x forms) φ :=
         Γ.exists_commonBound y hy x hx forms
-  have hφ_meas : Measurable φ := hφ.measurable
   let c : Aˣ := star (p a)
   have h_depth (n : T.G) (hn : n ∈ floorUnipotent a) :
       F.depth a (weylElem (a + 1) p * (n * ν) * y) x ≤
@@ -398,7 +414,6 @@ lemma lintegral_depth_pow_section_le :
           a.is_lt.le))
   let Ψ : (𝔰.BesselIndex → A) → ℝ≥0∞ := (Γ.vecsOfSize (20 * 𝔰.n)).indicator fun z ↦
     φ (F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ z) ^ F.volumeExponent
-  have hΨ : Measurable Ψ := .indicator (by fun_prop) measurableSet_vecsOfSize
   have h_point (n : T.G) (hn : n ∈ floorUnipotent a) :
       {z : T.G | F.IsNear (a + 1) z}.indicator (fun z : T.G ↦ F.depth a z x ^ F.volumeExponent)
         (weylElem (a + 1) p * (n * ν) * y) ≤ Ψ (sectionPoint a c.val n) := by
@@ -407,15 +422,10 @@ lemma lintegral_depth_pow_section_le :
       sectionPoint_mem_vecsOfSize_of_isNear hp hy hn hν h_near
     simp only [Ψ, indicator_of_mem h_size]
     exact pow_le_pow_left' (h_depth n hn) _
-  have h_modulus : modulus c⁻¹.val = modulus (p a)⁻¹.val := by simp [c]
-  have h_section : ∫⁻ z, Ψ z ∂sectionMeasure T a c ≤
-      modulus (p a)⁻¹.val ^ (2⁻¹ : ℝ) * Γ.loss ^ (10 ^ 6 * (𝔰.n * 𝔰.n)) :=
-    h_modulus ▸ lintegral_sectionMeasure_le_of_isCommonBound Γ a c hφ
-  have h_heisenberg : ∫⁻ n, Ψ (sectionPoint a c.val n) ∂heisenbergMeasure (T := T) a =
-      modulus (p a)⁻¹.val ^ (𝔰.k + 1 + 2 * (𝔰.ϱ - (a + 1))) * ∫⁻ z, Ψ z ∂sectionMeasure T a c :=
-    h_modulus ▸ lintegral_heisenbergMeasure_sectionPoint a c hΨ
-  grw [lintegral_le_of_ae_imp ae_mem_floorUnipotent h_point, h_heisenberg, h_section, floorModulus,
-    mul_assoc]
+  have h_modulus : F.floorModulus a c⁻¹ = F.floorModulus a (p a)⁻¹ := by simp [floorModulus, c]
+  rw [← h_modulus]
+  exact (lintegral_le_of_ae_imp ae_mem_floorUnipotent h_point).trans
+    (Γ.lintegral_indicator_sectionPoint_pow_le a c hφ.measurable (hφ.lintegral_le (20 * 𝔰.n + 5)))
 
 /-- For z near at j, `F.invDepthWeight j x z` is the product over the floors l < j of the s-th
 powers, s = `F.volumeExponent`, of the depths of e_l at z and z x. Let the head p of length a + 1 be
@@ -431,17 +441,8 @@ lemma lintegral_invDepthWeight_succ_le :
   have h_split (n : T.G) (hn : n ∈ floorUnipotent a) :
       F.invDepthWeight (a + 1) x (weylElem (a + 1) p * (n * ν * y)) ≤
         F.invDepthWeight a x (weylElem a p * (ν * y)) * {z : T.G | F.IsNear (a + 1) z}.indicator
-          (fun z : T.G ↦ F.depth a z x ^ F.volumeExponent) (weylElem (a + 1) p * (n * ν) * y) := by
-    rw [← mul_assoc]
-    set z : T.G := weylElem (a + 1) p * (n * ν) * y with hz
-    -- the weight of length `a` does not see the new Weyl and Heisenberg factors
-    have h_lower : F.invDepthWeight a x z = F.invDepthWeight a x (weylElem a p * (ν * y)) := by
-      simp [hz, weylElem_succ, weylElem_mul_left_comm, Subgroup.mem_inf.mp hn, mul_assoc]
-    rw [← h_lower]
-    obtain h_far | h_near := em' (F.IsNear (a + 1) z)
-    · simp [invDepthWeight, h_far]
-    · simp [invDepthWeight, h_near, h_near.anti a.val.le_succ, depthWeight_succ, ENNReal.mul_inv,
-        ENNReal.inv_pow]
+          (fun z : T.G ↦ F.depth a z x ^ F.volumeExponent) (weylElem (a + 1) p * (n * ν) * y) :=
+    invDepthWeight_succ_le_mul_indicator a hn
   grw [lintegral_le_of_ae_imp ae_mem_floorUnipotent h_split, lintegral_const_mul _ (by fun_prop),
     Γ.lintegral_depth_pow_section_le a hp hx hy hν]
 
@@ -899,6 +900,22 @@ lemma hasMatrixSize_sub_one_of_forall_stableProducts
       (fun a ha ↦ (isBalanced_of_isNear h_near_y ha).inducedLengthLe) fun a _ ↦ h_dual a
   exact (h_differ.hasMatrixSize_sub_one F.star_levelUnit).mono
 
+/-- If `r` is an adapted head of length `j` (`Γ.IsHead`), `a < j`, and both `z` and
+`(weylElem j r)⁻¹ * z` are near at `j` (`F.IsNear`), then the dual basis vector `e*_a` has length
+at most `8 * 𝔰.ϱ + 7` at `z` (`Γ.LengthLeAt`). -/
+private lemma lengthLeAt_dual_of_isHead {z : T.G} {r : ℕ → Aˣ} (hr : Γ.IsHead j r)
+    (hz : F.IsNear j z) (h_near : F.IsNear j ((weylElem j r)⁻¹ * z)) (ha : a < j) :
+    Γ.LengthLeAt z (8 * 𝔰.ϱ + 7) (Pi.single (eStar a) 1) := by
+  obtain ⟨s, hs, h_box⟩ : ∃ s ∈ partialUnitriangularGroup j, s * z ∈ F.boxSet := hz
+  have h_col : s.val.val *ᵥ Pi.single (eStar a) 1 ∈ Γ.vecsOfSize (8 * 𝔰.ϱ + 1) :=
+    dual_mem_vecsOfSize Γ.hasMatrixSize_boxSet h_near ⟨hs, h_box⟩ hr ha
+  have h_eq : z⁻¹.val.val *ᵥ Pi.single (eStar a) 1 =
+      (s * z)⁻¹.val.val *ᵥ s.val.val *ᵥ Pi.single (eStar a) 1 := by
+    rw [mulVec_mulVec]
+    simp [mul_assoc]
+  rw [LengthLeAt, h_eq]
+  exact mem_vecsOfSize_mono ((Γ.hasMatrixSize_boxSet h_box).inv.mulVec h_col)
+
 /-- Let the heads p, q of length j be adapted (`Γ.IsHead`), and let the inverse of the
 level `F.levelUnit` have size 1 (`Γ.ofSize 1`). Let x, x y, w_p⁻¹ x and w_q⁻¹ x y be near at j
 (`F.IsNear`), where w_p = `weylElem j p` and w_q = `weylElem j q`. Then for a < j the set
@@ -911,18 +928,6 @@ lemma exists_unit_mem_stableProducts_of_isHead {q : ℕ → Aˣ} (hp : Γ.IsHead
     ∃ c : Aˣ, ↑c ∈ F.stableProducts a x y ∧ ↑c⁻¹ ∈ Γ.ofSize (10 * 𝔰.n) := by
   -- At `z = x` and `z = x y` the vector `z⁻¹ e*_a` has size `8 ϱ + 7`, so a small multiple of
   -- `e*_a` is short from both points.
-  have h_len {z : T.G} {r : ℕ → Aˣ} (hr : Γ.IsHead j r) (hz : F.IsNear j z)
-      (h_near : F.IsNear j ((weylElem j r)⁻¹ * z)) :
-      Γ.LengthLeAt z (8 * 𝔰.ϱ + 7) (Pi.single (eStar a) 1) := by
-    obtain ⟨s, hs, h_box⟩ : ∃ s ∈ partialUnitriangularGroup j, s * z ∈ F.boxSet := hz
-    have h_col : s.val.val *ᵥ Pi.single (eStar a) 1 ∈ Γ.vecsOfSize (8 * 𝔰.ϱ + 1) :=
-      dual_mem_vecsOfSize Γ.hasMatrixSize_boxSet h_near ⟨hs, h_box⟩ hr ha
-    have h_eq : z⁻¹.val.val *ᵥ Pi.single (eStar a) 1 =
-        (s * z)⁻¹.val.val *ᵥ s.val.val *ᵥ Pi.single (eStar a) 1 := by
-      rw [mulVec_mulVec]
-      simp [mul_assoc]
-    rw [LengthLeAt, h_eq]
-    exact mem_vecsOfSize_mono ((Γ.hasMatrixSize_boxSet h_box).inv.mulVec h_col)
   obtain ⟨c, hc_size, hc⟩ : ∃ c : Aˣ, ↑c⁻¹ ∈ Γ.ofSize (8 * 𝔰.ϱ + 7 + 2) ∧
       ∀ ω₁ ∈ Γ.vecsOfSize (8 * 𝔰.ϱ + 7), ∀ ω₂ ∈ Γ.vecsOfSize (8 * 𝔰.ϱ + 7),
         (c.val • ω₁, c.val • ω₂) ∈ F.closePairs :=
@@ -930,7 +935,8 @@ lemma exists_unit_mem_stableProducts_of_isHead {q : ℕ → Aˣ} (hp : Γ.IsHead
   let ω : 𝔰.BesselIndex → A := c.val • Pi.single (eStar a) 1
   have h_short : F.IsShortFrom x (x * y) ω := by
     simpa only [ω, IsShortFrom, mulVec_smul] using
-      hc _ (h_len hp hx h_near_x) _ (h_len hq hy h_near_y)
+      hc _ (Γ.lengthLeAt_dual_of_isHead hp hx h_near_x ha) _
+        (Γ.lengthLeAt_dual_of_isHead hq hy h_near_y ha)
   have h_orth : IsOrthogonalBelow a ω := fun b hb ↦ by
     have h_ne : b ≠ a := Fin.ne_of_lt hb
     simp [ω, h_ne]

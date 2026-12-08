@@ -44,8 +44,12 @@ namespace New.SiegelWeil
 
 open Matrix MeasureTheory Fintype Space Gf G WeilData NumberField Rows
 
-variable {E n m : Type} [Field E] [CMType E] [WeilData E] [Fintype n] [DecidableEq n] [Fintype m]
+variable {E n m : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] [Fintype m]
   {s : n → ℤˣ} {b : AutChar E} {A : Set (FinPlace E)} {y : G E s → ℂ}
+
+section
+
+variable [WeilData E]
 
 /-! ### Vacuum coefficients and coset representatives -/
 
@@ -70,30 +74,31 @@ of a vacuum (`New.SiegelWeil.weilMatrixCoeff_mul`). -/
 def vacuumCoeff (M : ℕ) (b : AutChar E) (g : Gf E n) : ℂ :=
   (b.val (detFin 1 g) * finMultiplier g ^ M)⁻¹
 
+end
+
 /-- For a coset `γ` of `localLevel n A`, the finite points integral at `A`, the component above
 `A` and its conjugate of a chosen element of `γ`. It represents `γ` (`mk_cosetRep`) and is
 supported on `A` and its conjugate. -/
 def cosetRep (γ : Gf E n ⧸ localLevel n A) : supportedOn n A :=
   ⟨componentOn n A γ.out, componentOn_mem_supportedOn⟩
 
-omit [WeilData E] in
+/-- The representative `cosetRep q` maps to `q` in `Gf E n ⧸ localLevel n A`. -/
 lemma mk_cosetRep (q : Gf E n ⧸ localLevel n A) :
     ((cosetRep q).val : Gf E n ⧸ localLevel n A) = q := by
   conv_rhs => rw [← q.out_eq']
   rw [QuotientGroup.eq, mem_localLevel]
   exact fun w hw ↦ by simp [cosetRep, atPlace_componentOn, hw]
 
-omit [WeilData E] in
+/-- The subgroup `localLevel n A` is open in `Gf E n`. -/
 lemma isOpen_coe_localLevel (A : Set (FinPlace E)) : IsOpen (localLevel n A : Set (Gf E n)) :=
   Subgroup.isOpen_mono stdLevel_le_localLevel isOpen_stdLevel
 
-omit [WeilData E] in
+/-- The quotient `Gf E n ⧸ localLevel n A` is countable. -/
 lemma countable_quotient_localLevel (A : Set (FinPlace E)) :
     Countable (Gf E n ⧸ localLevel n A) := by
   have := QuotientGroup.discreteTopology (isOpen_coe_localLevel (n := n) A)
   exact TopologicalSpace.separableSpace_iff_countable.1 inferInstance
 
-omit [WeilData E] in
 /-- For `A ⊆ B`, viewing the chosen representatives at `A` as cosets at `B` is injective:
 the natural quotient map sends each representative back to its original coset. -/
 lemma cosetRep_injective_of_subset {B : Set (FinPlace E)} (hAB : A ⊆ B) :
@@ -109,7 +114,6 @@ def IsUnramifiedOn (b : AutChar E) (n : Type) [Fintype n] [DecidableEq n]
     (A : Set (FinPlace E)) : Prop :=
   ∀ k ∈ stdLevel E n ⊓ supportedOn n A, b.val (detFin 1 k) = 1
 
-omit [WeilData E] in
 /-- If `b` has weight `γ` at the infinite places and a tame part `ψ` (the characters of the residue
 fields through which `b` acts on integral units) that is trivial at `A` and its conjugate, then
 `b ∘ det` is trivial on the integral finite points supported there. -/
@@ -117,6 +121,10 @@ lemma _root_.New.AutChar.HasWeight.isUnramifiedOn {γ : InfinitePlace E → ℤ}
     {ψ : ∀ w : FinPlace E, MulChar (ResField w) ℂ} (hb : b.HasWeight γ ψ)
     (hψ : ∀ w ∈ A.conjClosure, ψ w = 1) : IsUnramifiedOn b n A :=
   fun _k hk ↦ hb.apply_det_eq_one_of_supportedOn hψ hk
+
+section
+
+variable [WeilData E]
 
 section UnramifiedVacuum
 
@@ -163,7 +171,8 @@ is `0` where the terms are not summable. -/
 def rallisSeries (M : ℕ) (b : AutChar E) (A : Set (FinPlace E)) (y : G E s → ℂ) (g : G E s) : ℂ :=
   ∑' q : Gf E n ⧸ localLevel n A, vacuumCoeff M b (cosetRep q).val * y (g * (1, (cosetRep q).val))
 
-omit [WeilData E] in
+end
+
 /-- Two finite points supported on `A` and its conjugate lie in the same coset of the points
 integral at `A` exactly when they lie in the same coset of the integral points with such support. -/
 lemma mk_eq_mk_iff_of_supportedOn {u u' : Gf E n} (hu : u ∈ supportedOn n A)
@@ -172,12 +181,23 @@ lemma mk_eq_mk_iff_of_supportedOn {u u' : Gf E n} (hu : u ∈ supportedOn n A)
   rw [QuotientGroup.eq, Subgroup.mem_inf, and_iff_left (mul_mem (inv_mem hu) hu'),
     mem_stdLevel_iff_of_supportedOn (mul_mem (inv_mem hu) hu'), mem_localLevel]
 
-omit [WeilData E] in
 /-- The chosen representative of the coset of a point `u` supported on `A` and its conjugate differs
 from `u` on the right by an integral point with such support. -/
 lemma inv_mul_cosetRep_mem {u : Gf E n} (hu : u ∈ supportedOn n A) :
     u⁻¹ * (cosetRep (u : Gf E n ⧸ localLevel n A)).val ∈ stdLevel E n ⊓ supportedOn n A :=
   (mk_eq_mk_iff_of_supportedOn hu (cosetRep _).property).1 (mk_cosetRep _).symm
+
+section
+
+variable [WeilData E]
+
+/-- Let `b ∘ det` be unramified on `A`. The coefficient of the vacuum at the chosen representative
+of the coset of a point `u` supported on `A` and its conjugate is the coefficient at `u`. -/
+lemma vacuumCoeff_cosetRep_mk (hb : IsUnramifiedOn b n A) (M : ℕ) {u : Gf E n}
+    (hu : u ∈ supportedOn n A) :
+    vacuumCoeff M b (cosetRep (u : Gf E n ⧸ localLevel n A)).val = vacuumCoeff M b u := by
+  simpa only [one_mul, mul_inv_cancel_left] using
+    vacuumCoeff_mul_mul_of_mem hb M (one_mem _) (inv_mul_cosetRep_mem hu) u
 
 /-- The terms of `rallisSeries` do not depend on the representatives. Let `b ∘ det` be trivial on
 the integral points supported on `A` and its conjugate, and let `y` be fixed by these points. The
@@ -190,13 +210,10 @@ lemma vacuumCoeff_mul_apply_cosetRep (hb : IsUnramifiedOn b n A) (M : ℕ)
       vacuumCoeff M b u * y (g * (1, u)) := by
   -- The representative is `u * j` with `j` integral and supported on `A` and its conjugate.
   let j : Gf E n := u⁻¹ * (cosetRep (u : Gf E n ⧸ localLevel n A)).val
-  have hj : j ∈ stdLevel E n ⊓ supportedOn n A := inv_mul_cosetRep_mem hu
-  have h_coeff : vacuumCoeff M b (u * j) = vacuumCoeff M b u := by
-    simpa only [one_mul] using vacuumCoeff_mul_mul_of_mem hb M (one_mem _) hj u
   have h_assoc : g * (1, u * j) = g * (1, u) * (1, j) := by simp [mul_assoc]
   have h_rep : (cosetRep (u : Gf E n ⧸ localLevel n A)).val = u * j :=
     (mul_inv_cancel_left u _).symm
-  rw [h_rep, h_coeff, h_assoc, hy j hj]
+  rw [vacuumCoeff_cosetRep_mk hb M hu, h_rep, h_assoc, hy j (inv_mul_cosetRep_mem hu)]
 
 /-- The modulus of the coefficient of the vacuum at `g` is `‖finMultiplier g‖ ^ (-M)`; it does not
 depend on the character. -/
@@ -214,32 +231,31 @@ lemma finMultiplier_cosetRep_mk {u : Gf E n} (hu : u ∈ supportedOn n A) :
     finMultiplier_mul_mul_of_mem_stdLevel (one_mem _) h_int u
   rwa [one_mul, mul_inv_cancel_left] at h_mult
 
+end
+
 /-! ### Two sets of places with disjoint supports -/
 
 section Union
 
 variable {A₁ A₂ : Set (FinPlace E)}
+variable (h_disj : Disjoint A₁.conjClosure A₂)
+include h_disj
 
-omit [WeilData E] in
 /-- If `A₂` is disjoint from `A₁` and its conjugate, the points supported on `A₁` and its conjugate
 are trivial at `A₂`. -/
-lemma supportedOn_le_trivialOn_right (h_disj : Disjoint A₁.conjClosure A₂) :
-    supportedOn n A₁ ≤ trivialOn n A₂ :=
+lemma supportedOn_le_trivialOn_right : supportedOn n A₁ ≤ trivialOn n A₂ :=
   Gf.supportedOn_le_trivialOn_of_disjoint h_disj.conjClosure_right
 
-omit [WeilData E] in
 /-- If `A₂` is disjoint from `A₁` and its conjugate, the points supported on `A₂` and its conjugate
 are trivial at `A₁`. -/
-lemma supportedOn_le_trivialOn_left (h_disj : Disjoint A₁.conjClosure A₂) :
-    supportedOn n A₂ ≤ trivialOn n A₁ :=
+lemma supportedOn_le_trivialOn_left : supportedOn n A₂ ≤ trivialOn n A₁ :=
   Gf.supportedOn_le_trivialOn_of_disjoint h_disj.conjClosure_right.symm
 
-omit [WeilData E] in
 /-- Let `A₂` be disjoint from `A₁` and its conjugate, and let `u₁`, `u₂` be supported on `A₁`, `A₂`
 and their conjugates. Then `u₁ * u₂` represents the coset of `g` at `A₁ ∪ A₂` exactly when `u₁`
 represents it at `A₁` and `u₂` represents it at `A₂`. -/
-lemma mk_mul_eq_mk_iff (h_disj : Disjoint A₁.conjClosure A₂) {u₁ u₂ : Gf E n}
-    (hu₁ : u₁ ∈ supportedOn n A₁) (hu₂ : u₂ ∈ supportedOn n A₂) (g : Gf E n) :
+lemma mk_mul_eq_mk_iff {u₁ u₂ : Gf E n} (hu₁ : u₁ ∈ supportedOn n A₁)
+    (hu₂ : u₂ ∈ supportedOn n A₂) (g : Gf E n) :
     ((u₁ * u₂ : Gf E n) : Gf E n ⧸ localLevel n (A₁ ∪ A₂)) = g ↔
       (u₁ : Gf E n ⧸ localLevel n A₁) = g ∧ (u₂ : Gf E n ⧸ localLevel n A₂) = g := by
   have h_left : ∀ w ∈ A₁, u₂.atPlace w = 1 :=
@@ -253,11 +269,10 @@ lemma mk_mul_eq_mk_iff (h_disj : Disjoint A₁.conjClosure A₂) {u₁ u₂ : Gf
   simp +contextual only [QuotientGroup.eq, mem_localLevel, Set.mem_union, or_imp, forall_and,
     h_at₁, h_at₂]
 
-omit [WeilData E] in
 /-- Let `A₂` be disjoint from `A₁` and its conjugate. The cosets at `A₁ ∪ A₂` are the products of a
 coset at `A₁` and a coset at `A₂`. The inverse is the pair of natural quotient maps. -/
 @[simps]
-def localLevelUnionEquiv (h_disj : Disjoint A₁.conjClosure A₂) :
+def localLevelUnionEquiv :
     (Gf E n ⧸ localLevel n A₁) × (Gf E n ⧸ localLevel n A₂) ≃
       Gf E n ⧸ localLevel n (A₁ ∪ A₂) where
   toFun p := ↑((cosetRep p.1).val * (cosetRep p.2).val)
@@ -275,14 +290,16 @@ def localLevelUnionEquiv (h_disj : Disjoint A₁.conjClosure A₂) :
       exact (mk_mul_eq_mk_iff h_disj (cosetRep _).property (cosetRep _).property g).2
         ⟨mk_cosetRep _, mk_cosetRep _⟩
 
+variable [WeilData E]
+
 /-- For `M : ℕ` and a character `b`, `vacuumCoeff M b g = (b(det g) · finMultiplier g ^ M)⁻¹` is the
 factor by which a finite point `g` changes the matrix coefficient of a vacuum when `M` is the rank
 of the second hermitian space. If `A₂` is disjoint from `A₁` and its conjugate, then `vacuumCoeff M
 b (u₁ * u₂) = vacuumCoeff M b u₁ * vacuumCoeff M b u₂`. This holds whenever `u₁` is a finite point
 supported on `A₁` and its conjugate, and `u₂` is one supported on `A₂` and its conjugate; supported
 means having component `1` at every other place. -/
-lemma vacuumCoeff_mul_of_disjoint (h_disj : Disjoint A₁.conjClosure A₂) (M : ℕ) (b : AutChar E)
-    {u₁ u₂ : Gf E n} (hu₁ : u₁ ∈ supportedOn n A₁) (hu₂ : u₂ ∈ supportedOn n A₂) :
+lemma vacuumCoeff_mul_of_disjoint (M : ℕ) (b : AutChar E) {u₁ u₂ : Gf E n}
+    (hu₁ : u₁ ∈ supportedOn n A₁) (hu₂ : u₂ ∈ supportedOn n A₂) :
     vacuumCoeff M b (u₁ * u₂) = vacuumCoeff M b u₁ * vacuumCoeff M b u₂ :=
   vacuumCoeff_mul_of_atPlace M b
     (atPlace_eq_one_or hu₁ (supportedOn_le_trivialOn_left h_disj hu₂))

@@ -54,6 +54,7 @@ lemma New.det_mul_det_fromCols {R : Type*} [CommRing R] (e : L ≃ a ⊕ N)
     simp [Q]
   rw [← det_mul, h_blocks, det_submatrix_equiv_self, det_fromBlocks_zero₁₂]
 
+omit [DecidableEq N] in
 /-- Let `Z` be a matrix over a field with rows indexed by `L` and columns by `N`, and let `e`
 identify `L` with `a ⊕ N`. There are a matrix `Y` and a constant `γ` such that for all `X` the
 determinant of the square matrix `(X | Z)`, with columns ordered by `e`, is `γ * det (Y X)ᵀ`. -/
@@ -61,6 +62,7 @@ lemma New.exists_det_fromCols_eq_mul_det {K : Type*} [Field K]
     (e : L ≃ a ⊕ N) (Z : Matrix L N K) :
     ∃ (Y : Matrix a L K) (γ : K), ∀ X : Matrix L a K,
       ((fromCols X Z).submatrix id e).det = γ * (Y * X)ᵀ.det := by
+  classical
   -- Clear the first columns of `Zᵀ * V`, so the first row block of `Vᵀ` annihilates `Z`.
   let colsZ : N ↪ L := Function.Embedding.inr.trans e.symm.toEmbedding
   obtain ⟨V, -, hV⟩ : ∃ V ∈ intGL L (⊤ : Subring K),
@@ -96,6 +98,33 @@ def inFirstCols {A : Type} [CommRing A] {p : ℕ} :
   aeval (R := A) fun ((τ, a, b) : Φ × N × (Fin p ⊕ L)) ↦
     Sum.elim (fun i : Fin p ↦ X ⟨⟨τ, a⟩, i.val⟩) (fun l : L ↦ C (X (τ, a, l))) b
 
+omit [DecidableEq L] in
+/-- Under `twoSidedSubst c g`, the stacked matrix `(B * (g τ)ᵀ; x_τ)` (columns ordered by `e`)
+factors as `diag(1, c τ)ᵀ * A * ((g τ).submatrix e e)ᵀ`, where `A` is the stacked matrix `(B; x_τ)`
+with columns ordered by `e`. -/
+private lemma twoSidedSubst_stackedDet_eq_det_mul (e : a ⊕ N ≃ L) (c : Φ → Matrix N N ℂ)
+    (g : Φ → Matrix L L ℂ) (τ : Φ) (B : Matrix a L ℂ) :
+    let A : Matrix (a ⊕ N) (a ⊕ N) (MvPolynomial (Φ × N × L) ℂ) :=
+      ((B.map C).fromRows (of fun i j ↦ X (τ, i, j))).submatrix id e
+    twoSidedSubst c g (stackedDet τ (B * (g τ)ᵀ) e) =
+      (C.mapMatrix (fromBlocks 1 0 0 (c τ))ᵀ * (A * C.mapMatrix ((g τ).submatrix e e)ᵀ)).det := by
+  intro A
+  rw [stackedDet, AlgHom.map_det]
+  congr 1
+  ext (i | i) j : 2
+  · simp [A, Matrix.mul_apply, Matrix.one_apply, ← e.sum_comp]
+  · simp [A, Matrix.mul_apply, mul_sum, mul_add, mul_assoc, mul_comm (X _), ← e.sum_comp, ← C_mul']
+
+/-- Substituting `x_τ ↦ c_τᵀ x_τ g_τᵀ` in a single stacked determinant `det (B * g_τᵀ; x_τ)`
+multiplies `det (B; x_τ)` by `det c_τ * det g_τ`. -/
+private lemma twoSidedSubst_stackedDet (e : a ⊕ N ≃ L) (c : Φ → Matrix N N ℂ)
+    (g : Φ → Matrix L L ℂ) (τ : Φ) (B : Matrix a L ℂ) :
+    twoSidedSubst c g (stackedDet τ (B * (g τ)ᵀ) e) =
+      ((c τ).det * (g τ).det) • stackedDet τ B e := by
+  -- If `A` is the matrix on the right, the matrix on the left is `diag(1, c)ᵀ · A · gᵀ`.
+  simp only [twoSidedSubst_stackedDet_eq_det_mul, det_mul, ← RingHom.map_det]
+  simpa [stackedDet, ← C_mul', mul_assoc] using .inl (mul_comm _ _)
+
 section StackedDetProd
 
 variable (e : a ⊕ N ≃ L) [Fintype Φ] {ι : Φ → Type} [∀ τ : Φ, Fintype (ι τ)]
@@ -113,24 +142,7 @@ at `τ` multiplied by `det c_τ * det g_τ`. -/
 lemma twoSidedSubst_stackedDetProd (c : Φ → Matrix N N ℂ) (g : Φ → Matrix L L ℂ) :
     twoSidedSubst c g (stackedDetProd e fun (τ : Φ) (k : ι τ) ↦ M τ k * (g τ)ᵀ) =
       (∏ τ : Φ, ((c τ).det * (g τ).det) ^ Fintype.card (ι τ)) • stackedDetProd e M := by
-  -- It suffices to treat one factor. If `A` is its matrix on the right, the matrix on the left is
-  -- `diag(1, c)ᵀ · A · gᵀ`.
-  have h_factor (τ : Φ) (B : Matrix a L ℂ) :
-      twoSidedSubst c g (stackedDet τ (B * (g τ)ᵀ) e) =
-        ((c τ).det * (g τ).det) • stackedDet τ B e := by
-    let A : Matrix (a ⊕ N) (a ⊕ N) (MvPolynomial (Φ × N × L) ℂ) :=
-      ((B.map C).fromRows (of fun i j ↦ X (τ, i, j))).submatrix id e
-    have h_left : twoSidedSubst c g (stackedDet τ (B * (g τ)ᵀ) e) =
-        (C.mapMatrix (fromBlocks 1 0 0 (c τ))ᵀ * (A * C.mapMatrix ((g τ).submatrix e e)ᵀ)).det := by
-      rw [stackedDet, AlgHom.map_det]
-      congr 1
-      ext (i | i) j : 2
-      · simp [A, Matrix.mul_apply, Matrix.one_apply, ← e.sum_comp]
-      · simp [A, Matrix.mul_apply, mul_sum, mul_add, mul_assoc, mul_comm (X _), ← e.sum_comp,
-          ← C_mul']
-    simp only [h_left, det_mul, ← RingHom.map_det]
-    simpa [stackedDet, A, ← C_mul', mul_assoc] using .inl (mul_comm _ _)
-  simp only [stackedDetProd, map_prod, h_factor, prod_smul, prod_const, card_univ]
+  simp only [stackedDetProd, map_prod, twoSidedSubst_stackedDet, prod_smul, prod_const, card_univ]
 
 end StackedDetProd
 
@@ -147,7 +159,42 @@ def firstColsCoord {p : ℕ} [Fintype Φ] (κ : Φ → ℕ → ℕ) (F : MvPolyn
     fockPairing (MvPolynomial (Φ × N × L) ℂ) (inFirstCols F)
       (nablaBasis (MvPolynomial (Φ × N × L) ℂ) (fun _ : Φ ↦ N) κ l)
 
+omit [DecidableEq L] [DecidableEq N] in
+/-- Under `inFirstCols`, the substitution `(c, diag(1, g))` splits into `twoSidedSubst c g` on the
+coefficients and `rowSubst cᵀ` on the first `p` columns; taking the Fock pairing with `nablaBasis`
+passes to the adjoint `rowSubst c`, yielding the `l`-th Schur combination of `twoSidedSubst c g`
+applied to the basis pairings of `F'`. -/
+private lemma fockPairing_inFirstCols_twoSidedSubst {p : ℕ} [Fintype Φ]
+    (c : Φ → Matrix N N ℂ) (g : Φ → Matrix L L ℂ) [DecidableEq Φ]
+    (F' : MvPolynomial (Φ × N × (Fin p ⊕ L)) ℂ) (κ : Φ → ℕ → ℕ)
+    (l : WeylIndexFamily (fun _ : Φ ↦ N) κ) :
+    fockPairing (MvPolynomial (Φ × N × L) ℂ)
+        (inFirstCols (twoSidedSubst c (fun τ : Φ ↦ fromBlocks 1 0 0 (g τ)) F'))
+        (nablaBasis (MvPolynomial (Φ × N × L) ℂ) (fun _ : Φ ↦ N) κ l) =
+      ∑ l' : WeylIndexFamily (fun _ : Φ ↦ N) κ, schur κ c l l' • twoSidedSubst c g
+        (fockPairing (MvPolynomial (Φ × N × L) ℂ) (inFirstCols F')
+          (nablaBasis (MvPolynomial (Φ × N × L) ℂ) (fun _ : Φ ↦ N) κ l')) := by
+  classical
+  let R : Type := MvPolynomial (Φ × N × L) ℂ
+  let φ : R →+* R := twoSidedSubst c g
+  have h_split : (inFirstCols (p := p)).comp (twoSidedSubst c fun τ ↦ fromBlocks 1 0 0 (g τ)) =
+      ((rowSubst fun τ ↦ ((c τ).map C)ᵀ).restrictScalars ℂ).comp
+        ((mapAlgHom (twoSidedSubst c g)).comp inFirstCols) :=
+    algHom_ext <| by simp [inFirstCols, rowSubst, ← C_mul', Matrix.one_apply]
+  let v : WeylIndexFamily (fun _ : Φ ↦ N) κ → MatrixPoly ((_ : Φ) × N) R := nablaBasis R _ κ
+  -- `φ` passes through the pairing with a basis vector, since it fixes that vector.
+  have h_pass (l' : WeylIndexFamily (fun _ : Φ ↦ N) κ) (G : MatrixPoly ((_ : Φ) × N) R) :
+      twoSidedSubst c g (fockPairing R G (v l')) = fockPairing R (map φ G) (v l') := by
+    simpa [φ, v] using map_fockPairing φ G (v l')
+  have h_schur : rowSubst (fun τ ↦ (c τ).map C) (v l) = ∑ l', (C (schur κ c l l') : R) • v l' := by
+    simp [R, v, ← sum_schur_smul_nablaBasis, schur_map]
+  change fockPairing R (inFirstCols (twoSidedSubst c (fun τ ↦ fromBlocks 1 0 0 (g τ)) F')) (v l) =
+    ∑ l', schur κ c l l' • twoSidedSubst c g (fockPairing R (inFirstCols F') (v l'))
+  rw [← inFirstCols.comp_apply, h_split]
+  simp [φ, fockPairing_rowSubst, h_schur, h_pass, C_mul']
+
 omit [DecidableEq L] in
+omit [DecidableEq N] in
 /-- Let `F`, `F'` be polynomials in the entries of matrices `x_τ` with columns `Fin p ⊕ L`, and
 suppose that the substitution `x_τ ↦ c_τᵀ x_τ diag(1, g_τ)ᵀ` (`twoSidedSubst`) sends `F'` to
 `s • F`. Let `b_l` be the products of minors of weight `κ` in the first `p` columns (`nablaBasis`),
@@ -163,31 +210,10 @@ lemma twoSidedSubst_firstColsCoord {p : ℕ} [Fintype Φ] (c : Φ → Matrix N N
     twoSidedSubst c g
         (∑ l' : WeylIndexFamily (fun _ : Φ ↦ N) κ, schur κ c l l' • firstColsCoord κ F' l') =
       s • firstColsCoord κ F l := by
-  -- Take coordinates in `h_subst`. Under `inFirstCols` the substitution by `(c, diag(1, g))` splits
-  -- into `twoSidedSubst c g` on the coefficients and `rowSubst cᵀ` on the first columns; the
-  -- adjoint of the latter is `rowSubst c` (`fockPairing_rowSubst`), which acts on the basis by the
-  -- Schur matrix (`sum_schur_smul_nablaBasis`).
-  let R : Type := MvPolynomial (Φ × N × L) ℂ
-  let φ : R →+* R := twoSidedSubst c g
-  have h_split : (inFirstCols (p := p)).comp (twoSidedSubst c fun τ ↦ fromBlocks 1 0 0 (g τ)) =
-      ((rowSubst fun τ ↦ ((c τ).map C)ᵀ).restrictScalars ℂ).comp
-        ((mapAlgHom (twoSidedSubst c g)).comp inFirstCols) :=
-    algHom_ext <| by simp [inFirstCols, rowSubst, ← C_mul', Matrix.one_apply]
-  let v : WeylIndexFamily (fun _ : Φ ↦ N) κ → MatrixPoly ((_ : Φ) × N) R := nablaBasis R _ κ
-  -- `φ` passes through the pairing with a basis vector, since it fixes that vector.
-  have h_pass (l' : WeylIndexFamily (fun _ : Φ ↦ N) κ) (G : MatrixPoly ((_ : Φ) × N) R) :
-      twoSidedSubst c g (fockPairing R G (v l')) = fockPairing R (map φ G) (v l') := by
-    simpa [φ, v] using map_fockPairing φ G (v l')
-  have h_schur : rowSubst (fun τ ↦ (c τ).map C) (v l) = ∑ l', (C (schur κ c l l') : R) • v l' := by
-    simp [R, v, ← sum_schur_smul_nablaBasis, schur_map]
-  have h_adjoint : fockPairing R (inFirstCols (s • F)) (v l) =
-      ∑ l', schur κ c l l' • fockPairing R (map φ (inFirstCols F')) (v l') := by
-    rw [← h_subst, ← inFirstCols.comp_apply, h_split]
-    simp [φ, fockPairing_rowSubst, h_schur, C_mul']
   have h_smul : s • firstColsCoord κ F l = firstColsCoord κ (s • F) l := by
     simp [firstColsCoord, smul_comm s]
-  rw [h_smul, firstColsCoord, h_adjoint]
-  simp only [firstColsCoord, map_sum, map_smul, h_pass, smul_sum, smul_comm (schur ..), R, v]
+  rw [h_smul, ← h_subst, firstColsCoord, fockPairing_inFirstCols_twoSidedSubst]
+  simp only [firstColsCoord, map_sum, map_smul, smul_sum, smul_comm (schur ..)]
 
 end New.Rows
 

@@ -7,6 +7,7 @@ public import Mathlib.Algebra.Star.Subsemiring
 public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.RegularLocalRing.Defs
+public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import Mathlib.Topology.Algebra.Group.SubmonoidClosure
@@ -16,6 +17,7 @@ import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.NumberField.Global.Adeles.FiniteBaseChange
 import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
+import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.BorelSpace
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 import TauCeti.Topology.Algebra.Module.ModuleTopology
@@ -43,6 +45,8 @@ complex conjugation `star` is extended to places and finite adeles, and commutes
 * `New.isCompact_Ô`, `New.isOpen_Ô`: the integral adeles `New.Ô E` are compact and open.
 * `New.denseRange_algebraMap_Ô`, `New.denseRange_algebraMap_finAdele`: `𝓞 E` is dense in `Ô E` and
   `E` is dense in the finite adeles (strong approximation), which are a Polish space.
+* `New.bijective_quot_Ô`, `New.card_Ô_quot_span`: `𝓞 / J ≃ Ô / I` when `I` contracts to `J` and
+  `J` contains a nonzero integer; for `a ≠ 0`, `Ô / a Ô` has `N(a)` elements.
 * `New.adeleCombination`: for a basis `b` of `L / K`, the map `(a i) ↦ ∑ a i • b i` from `ι → 𝔸f K`
   to `𝔸f L`.
 * `New.isHomeomorph_adeleCombination`: this map is a homeomorphism.
@@ -70,9 +74,10 @@ noncomputable section
   fields). The diagonal embedding `New.toAdele` depends on the choice of embeddings
   `New.PlaceEmbedding`; `New.CMType` is a CM number field with such a choice.
 * For a CM field, `star` is complex conjugation on the integers and the places, and `New.conjLoc`
-  is the map that it induces between the completions at conjugate places;
-  `New.HasPrimitiveRoot5040` is the class of CM fields that contain a primitive root of unity of
-  order `5040`.
+  is the map that it induces between the completions at conjugate places. Lemmas such as
+  `HasEnoughRootsOfUnity.exists_isUnit_sub_star` are about CM fields `E` with
+  `HasEnoughRootsOfUnity E 5040`, that is, fields that contain a primitive root of unity of order
+  `5040`.
 -/
 
 section AdeleDefs
@@ -448,20 +453,30 @@ abbrev FinPlace.IsSplit (w : FinPlace E) : Prop := star w ≠ w
 @[simp]
 lemma mem_star_place {w : FinPlace E} {x : 𝓞 E} : x ∈ (star w).asIdeal ↔ star x ∈ w.asIdeal := .rfl
 
+/-- Conjugation acts trivially on the residue field of a self-conjugate place of prime norm. -/
+lemma FinPlace.sub_star_mem_of_prime_norm {w : FinPlace E} (hq : w.q.Prime) (hw : star w = w)
+    (y : 𝓞 E) : y - star y ∈ w.asIdeal := by
+  have : Fact w.q.Prime := ⟨hq⟩
+  obtain ⟨n, hn⟩ : ∃ n : ℤ, n • (1 : 𝓞 E ⧸ w.asIdeal) = Ideal.Quotient.mk w.asIdeal y :=
+    mem_zmultiples_of_prime_card (p := w.q) (Ideal.absNorm_eq_natCard _).symm one_ne_zero
+  have hy : y - n ∈ w.asIdeal := Ideal.Quotient.eq.1 (by simp [← hn])
+  have hstar : star (y - n) ∈ w.asIdeal := mem_star_place.1 (by rwa [hw])
+  simpa using w.asIdeal.sub_mem hy hstar
+
 variable {u w : FinPlace E} (h : star u = w)
 
-variable (E) in
-/-- The CM field `E` contains a primitive root of unity of order `7! = 5040`. Then the integers of
-`E` contain an element `i` with `i² = -1` and `ī = -i`
-(`New.HasPrimitiveRoot5040.exists_mul_self_eq_neg_one`), and an element `ω` with `ω + ω̄ = 1` and
-`ω ω̄ = 2` (`New.HasPrimitiveRoot5040.exists_add_star_eq_one_mul_star_eq_two`).
+/-!
+Let the CM field `E` contain a primitive root of unity of order `7! = 5040`, which Mathlib states
+as `HasEnoughRootsOfUnity E 5040` (Mathlib's class also asks that the roots of unity of order
+`5040` form a cyclic group, which holds in every field). Then the integers of `E` contain an
+element `i` with `i² = -1` and `ī = -i` (`HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one`),
+and an element `ω` with `ω + ω̄ = 1` and `ω ω̄ = 2`
+(`HasEnoughRootsOfUnity.exists_add_star_eq_one_mul_star_eq_two`).
 So `y = i ω` has `y - ȳ = i`, a unit
-(`New.HasPrimitiveRoot5040.exists_isUnit_sub_star`), and `E` is unramified at the finite places
+(`HasEnoughRootsOfUnity.exists_isUnit_sub_star`), and `E` is unramified at the finite places
 over its maximal real subfield `E⁺`. In the comments such a field `E` is called stably unramified.
-A place over `2` divides exactly one of `ω`, `ω̄`, so it is not fixed by conjugation. -/
-class HasPrimitiveRoot5040 [IsCMField E] : Prop where
-  /-- `E` contains a primitive root of unity of order `7! = 5040`. -/
-  exists_primitive_root : ∃ ζ : E, IsPrimitiveRoot ζ 5040
+A place over `2` divides exactly one of `ω`, `ω̄`, so it is not fixed by conjugation.
+-/
 
 /-- Complex conjugation `star` inverts the roots of unity in the ring of integers `𝓞 E` of a CM
 number field `E`. -/
@@ -473,19 +488,21 @@ lemma star_mul_self_of_isPrimitiveRoot {n : ℕ} {y : 𝓞 E} (hn : n ≠ 0)
   calc star y * y = (unitsComplexConj E u * u : (𝓞 E)ˣ) := rfl
     _ = 1 := by rw [h_conj, inv_mul_cancel, Units.val_one]
 
-/-- If the CM field `E` contains a primitive 5040-th root of unity, then its integers contain a
+omit [NumberField E] [IsCMField E] in
+/-- If the field `E` contains a primitive 5040-th root of unity, then its integers contain a
 primitive `n`-th root of unity for each divisor `n` of `5040`. -/
-lemma HasPrimitiveRoot5040.exists_isPrimitiveRoot_of_dvd [HasPrimitiveRoot5040 E] {n : ℕ}
-    (hn : n ∣ 5040) : ∃ y : 𝓞 E, IsPrimitiveRoot y n := by
-  obtain ⟨ζ, hζ⟩ : ∃ ζ : E, IsPrimitiveRoot ζ 5040 := exists_primitive_root
+lemma _root_.HasEnoughRootsOfUnity.exists_isPrimitiveRoot_of_dvd [HasEnoughRootsOfUnity E 5040]
+    {n : ℕ} (hn : n ∣ 5040) : ∃ y : 𝓞 E, IsPrimitiveRoot y n := by
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot E 5040
   obtain ⟨d, hd⟩ : ∃ d : ℕ, 5040 = d * n := exists_eq_mul_left_of_dvd hn
   exact ⟨hζ.toInteger ^ d, hζ.toInteger_isPrimitiveRoot.pow (by norm_num) hd⟩
 
 /-- If the CM field `E` contains a primitive 5040-th root of unity, then its integers contain a
 square root of `-1`, and conjugation negates it. -/
-lemma HasPrimitiveRoot5040.exists_mul_self_eq_neg_one [HasPrimitiveRoot5040 E] :
+lemma _root_.HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one [HasEnoughRootsOfUnity E 5040] :
     ∃ i : 𝓞 E, i * i = -1 ∧ star i = -i := by
-  obtain ⟨i, hi⟩ : ∃ i : 𝓞 E, IsPrimitiveRoot i 4 := exists_isPrimitiveRoot_of_dvd (by norm_num)
+  obtain ⟨i, hi⟩ : ∃ i : 𝓞 E, IsPrimitiveRoot i 4 :=
+    HasEnoughRootsOfUnity.exists_isPrimitiveRoot_of_dvd (by norm_num)
   have hi_sq : i ^ 2 = -1 := (hi.pow (by norm_num) rfl).eq_neg_one_of_two_right
   have h_inv : star i * i = 1 := star_mul_self_of_isPrimitiveRoot (by norm_num) hi
   exact ⟨i, by grind, by grind⟩
@@ -493,10 +510,12 @@ lemma HasPrimitiveRoot5040.exists_mul_self_eq_neg_one [HasPrimitiveRoot5040 E] :
 /-- If the CM field `E` contains a primitive 5040-th root of unity, then its integers contain an
 element of trace `1` and norm `2` over the maximal real subfield, that is, one of the numbers
 `(1 ± √-7) / 2`. -/
-lemma HasPrimitiveRoot5040.exists_add_star_eq_one_mul_star_eq_two [HasPrimitiveRoot5040 E] :
+lemma _root_.HasEnoughRootsOfUnity.exists_add_star_eq_one_mul_star_eq_two
+    [HasEnoughRootsOfUnity E 5040] :
     ∃ ω : 𝓞 E, ω + star ω = 1 ∧ ω * star ω = 2 := by
   -- `ω = -(η + η ^ 2 + η ^ 4)`, minus a Gaussian period of a primitive 7th root of unity `η`.
-  obtain ⟨η, hη⟩ : ∃ η : 𝓞 E, IsPrimitiveRoot η 7 := exists_isPrimitiveRoot_of_dvd (by norm_num)
+  obtain ⟨η, hη⟩ : ∃ η : 𝓞 E, IsPrimitiveRoot η 7 :=
+    HasEnoughRootsOfUnity.exists_isPrimitiveRoot_of_dvd (by norm_num)
   have h_pow : η ^ 7 = 1 := hη.pow_eq_one
   have h_sum : 1 + η + η ^ 2 + η ^ 3 + η ^ 4 + η ^ 5 + η ^ 6 = 0 := by
     simpa [Finset.sum_range_succ] using hη.geom_sum_eq_zero (by norm_num)
@@ -512,18 +531,22 @@ lemma HasPrimitiveRoot5040.exists_add_star_eq_one_mul_star_eq_two [HasPrimitiveR
 /-- If the CM field `E` contains a primitive 5040-th root of unity, then its ring of integers `𝓞 E`
 contains a square root `i` of `-1`, negated by complex conjugation `star`, and an element `ω` of
 trace `1` and norm `2` over the maximal real subfield of `E`. -/
-lemma HasPrimitiveRoot5040.exists_mul_self_eq_neg_one_and_mul_star_eq_two [HasPrimitiveRoot5040 E] :
+lemma _root_.HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one_and_mul_star_eq_two
+    [HasEnoughRootsOfUnity E 5040] :
     ∃ i ω : 𝓞 E, i * i = -1 ∧ star i = -i ∧ ω + star ω = 1 ∧ ω * star ω = 2 := by
-  obtain ⟨i, hi_sq, hi_star⟩ := exists_mul_self_eq_neg_one (E := E)
-  obtain ⟨ω, hω_trace, hω_norm⟩ := exists_add_star_eq_one_mul_star_eq_two (E := E)
+  obtain ⟨i, hi_sq, hi_star⟩ := HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one (E := E)
+  obtain ⟨ω, hω_trace, hω_norm⟩ :=
+    HasEnoughRootsOfUnity.exists_add_star_eq_one_mul_star_eq_two (E := E)
   exact ⟨i, ω, hi_sq, hi_star, hω_trace, hω_norm⟩
 
 /-- If the CM field `E` contains a primitive 5040-th root of unity, then some algebraic integer `y`
 of `E` differs from its complex conjugate `star y` by a unit. -/
-lemma HasPrimitiveRoot5040.exists_isUnit_sub_star [HasPrimitiveRoot5040 E] :
+lemma _root_.HasEnoughRootsOfUnity.exists_isUnit_sub_star [HasEnoughRootsOfUnity E 5040] :
     ∃ y : 𝓞 E, IsUnit (y - star y) := by
-  obtain ⟨i, hi_sq, hi_star⟩ : ∃ i : 𝓞 E, i * i = -1 ∧ star i = -i := exists_mul_self_eq_neg_one
-  obtain ⟨ω, hω_trace : ω + star ω = 1, -⟩ := exists_add_star_eq_one_mul_star_eq_two (E := E)
+  obtain ⟨i, hi_sq, hi_star⟩ : ∃ i : 𝓞 E, i * i = -1 ∧ star i = -i :=
+    HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one
+  obtain ⟨ω, hω_trace : ω + star ω = 1, -⟩ :=
+    HasEnoughRootsOfUnity.exists_add_star_eq_one_mul_star_eq_two (E := E)
   -- `i * ω - star (i * ω) = i * (ω + star ω) = i`, with inverse `-i`
   have h_sub : i * ω - star (i * ω) = i := by
     rw [star_mul', hi_star]
@@ -731,6 +754,54 @@ lemma exists_dvd_algebraMap_sub {a : 𝓞 E} (ha : a ≠ 0) (x : Ô E) :
     Ideal.mem_span_singleton] at hb
   refine ⟨b, ?_⟩
   rwa [← neg_sub x, dvd_neg]
+
+section IdealQuotients
+
+open Ideal Ideal.Quotient
+
+variable {a b : 𝓞 E}
+
+/-- For integers a ≠ 0 and b of E, a divides b in Ô if and only if it does so in 𝓞_E. -/
+lemma dvd_iff_Ô (ha_ne : a ≠ 0) :
+    algebraMap (𝓞 E) (Ô E) a ∣ algebraMap (𝓞 E) (Ô E) b ↔ a ∣ b := by
+  have hI : span ({a} : Set (𝓞 E)) ≠ ⊥ := span_singleton_eq_bot.not.mpr ha_ne
+  have h := FiniteAdeleRing.algebraMap_mem_completedIdeal_iff (K := E) hI (r := b)
+  simp only [FiniteAdeleRing.completedIdeal_def, map_span, Set.image_singleton,
+    mem_span_singleton] at h
+  exact h
+
+/-- If an ideal I of Ô contracts to the ideal J of 𝓞_E and J contains a nonzero element a, then
+𝓞_E/J → Ô/I is bijective. -/
+lemma bijective_quot_Ô (ha_ne : a ≠ 0) {I : Ideal (Ô E)} {J : Ideal (𝓞 E)}
+    (hJ : Ideal.comap (algebraMap (𝓞 E) (Ô E)) I = J) (ha : a ∈ J) :
+    Function.Bijective (quotientMap I (algebraMap (𝓞 E) (Ô E)) hJ.ge) := by
+  refine ⟨quotientMap_injective' hJ.le, Quot.ind fun x ↦ ?_⟩
+  -- Every `x ∈ Ô` is congruent to an integer `b` modulo `a`, hence modulo `I`.
+  obtain ⟨b, hb⟩ := exists_dvd_algebraMap_sub ha_ne x
+  exact ⟨b, SModEq.sub_mem.2 (mem_of_dvd _ hb (hJ.ge ha))⟩
+
+/-- An ideal I of Ô that contains a nonzero element a of 𝓞_E is generated by its contraction to
+𝓞_E. -/
+lemma map_under_Ô (ha_ne : a ≠ 0) {I : Ideal (Ô E)} (hI : algebraMap (𝓞 E) (Ô E) a ∈ I) :
+    (under (𝓞 E) I).map (algebraMap (𝓞 E) (Ô E)) = I := by
+  refine map_comap_le.antisymm fun x hx ↦ ?_
+  -- Write `x = b - (b - x)` with `b` an integer and `a ∣ b - x`; then `b ∈ I`, as `x, a ∈ I`.
+  obtain ⟨b, h_dvd⟩ := exists_dvd_algebraMap_sub ha_ne x
+  have hb : b ∈ under (𝓞 E) I := by simpa using add_mem (mem_of_dvd _ h_dvd hI) hx
+  simpa using Ideal.sub_mem _ (mem_map_of_mem _ hb) (mem_of_dvd _ h_dvd (mem_map_of_mem _ hI))
+
+/-- For a nonzero integer a of E, the quotient Ô/aÔ has N(a) elements, where N(a) is the absolute
+norm of (a). -/
+lemma card_Ô_quot_span (ha_ne : a ≠ 0) :
+    Nat.card (Ô E ⧸ span {algebraMap (𝓞 E) (Ô E) a}) = absNorm (span {a}) := by
+  have hI : span ({a} : Set (𝓞 E)) ≠ ⊥ := span_singleton_eq_bot.not.mpr ha_ne
+  rw [Ideal.absNorm_eq_natCard]
+  have e := FiniteAdeleRing.quotientEquivQuotientCompletedIdeal (K := E) hI
+  have h := Nat.card_congr e.toEquiv.symm
+  simp only [FiniteAdeleRing.completedIdeal_def, map_span, Set.image_singleton] at h
+  exact h
+
+end IdealQuotients
 
 /-- The number field `E` is dense in its ring `𝔸f E` of finite adeles (strong approximation). -/
 lemma denseRange_algebraMap_finAdele : DenseRange ((↑) : E → 𝔸f E) :=
@@ -956,6 +1027,19 @@ omit [NumberField K] in
 lemma FinPlace.mem_comap {w : FinPlace L} {x : 𝓞 K} :
     x ∈ (comap f w).asIdeal ↔ RingOfIntegers.mapRingHom f x ∈ w.asIdeal := .rfl
 
+omit [NumberField K] in
+/-- A natural number lies in a finite place `w` of `L` if and only if it lies in the place of `K`
+below `w`. -/
+lemma FinPlace.natCast_mem_iff_mem_below [Algebra K L] {w : FinPlace L} {n : ℕ} :
+    (n : 𝓞 L) ∈ w.asIdeal ↔ (n : 𝓞 K) ∈ (w.below K).asIdeal := by
+  simp
+
+/-- The induced map on finite adeles is the unique continuous extension of `f`. -/
+lemma adeleMap_eq_of_continuous [NumberField L] (φ : 𝔸f K → 𝔸f L)
+    (hφ : Continuous φ := by fun_prop) (hf : ∀ x : K, φ x = (f x : 𝔸f L) := by simp) :
+    ⇑(adeleMap f) = φ :=
+  funext <| denseRange_algebraMap_finAdele.eq fun x ↦ by simp [hf]
+
 /-- The maps of finite adeles induced by embeddings of number fields compose as the embeddings
 do. -/
 @[simp]
@@ -981,12 +1065,8 @@ noncomputable def galAdeleHom [NumberField L] [Algebra K L] : Gal(L/K) →* (�
 omit [NumberField K] in
 /-- For an embedding `f: K →+* L`, every finite place of `K` has a place of `L` above it. -/
 lemma FinPlace.comap_surjective : Function.Surjective (comap f) := by
-  -- Lying over: some prime `P` of `𝓞 L` lies over the given prime `p` of `𝓞 K`.
-  rintro ⟨p, p_prime, p_ne_bot⟩
   let : Algebra K L := f.toAlgebra
-  obtain ⟨P, P_prime, P_over⟩ := p.nonempty_primesOver (S := 𝓞 L)
-  exact ⟨⟨P, P_prime, Ideal.ne_bot_of_liesOver_of_ne_bot p_ne_bot P⟩,
-    IsDedekindDomain.HeightOneSpectrum.ext P_over.over.symm⟩
+  exact IsDedekindDomain.HeightOneSpectrum.under_surjective (𝓞 K) (𝓞 L)
 
 variable [NumberField L]
 
@@ -996,14 +1076,13 @@ of `K` (`u.below K` is the place below `u`) are conjugate: `v` is the preimage o
 element of the Galois group. -/
 lemma FinPlace.exists_gal_comap_eq [Algebra K L] [IsGalois K L] {u v : FinPlace L}
     (h_below : u.below K = v.below K) : ∃ g : Gal(L/K), u.comap g = v := by
+  have : Algebra.IsInvariant (𝓞 K) (𝓞 L) Gal(L/K) := IsGaloisGroup.isInvariant
   -- The Galois group is transitive on the primes above a given prime.
-  obtain ⟨σ, hσ⟩ : ∃ σ : Gal(L/K), u.asIdeal = σ • v.asIdeal :=
-    IsGaloisGroup.isInvariant.exists_smul_of_under_eq (𝓞 K) (𝓞 L) Gal(L/K) v.asIdeal u.asIdeal
-      (congr_arg IsDedekindDomain.HeightOneSpectrum.asIdeal h_below.symm)
-  use σ
-  ext x
-  rw [mem_comap, hσ]
-  exact Ideal.smul_mem_pointwise_smul_iff
+  obtain ⟨σ, rfl⟩ : v ∈ MulAction.orbit Gal(L/K) u :=
+    (IsDedekindDomain.HeightOneSpectrum.mem_orbit_iff_under_eq (A := 𝓞 K)).2 h_below.symm
+  refine ⟨σ⁻¹, IsDedekindDomain.HeightOneSpectrum.ext ?_⟩
+  rw [IsDedekindDomain.HeightOneSpectrum.asIdeal_smul_eq_comap]
+  rfl
 
 /-- A finite adele of `K` is integral if and only if its image in the finite adeles of `L` is. -/
 @[simp]
@@ -1082,12 +1161,10 @@ from families of finite adeles of `K` to the finite adeles of `L` is a homeomorp
 Known result: base change for the finite adeles of a number field. -/
 lemma isHomeomorph_adeleCombination : IsHomeomorph (adeleCombination b) := by
   -- Transport `𝔸f K ⊗[K] L ≃ₜ 𝔸f L` (`finiteAdeleBaseChangeEquiv`) to coordinates in `b`.
-  have h_incl : finAdeleIncl K L = finiteAdeleExtension (𝓞 K) K (𝓞 L) L :=
-    eq_finiteAdeleExtension_of_continuous (𝓞 K) K (𝓞 L) L
-      (continuous_adeleMap _) (adeleMap_algebraMap _)
   have h_lhs (a : ι → 𝔸f K) :
       adeleCombination b a = ∑ i, finiteAdeleExtension (𝓞 K) K (𝓞 L) L (a i) * b i := by
-    simp [Fintype.linearCombination_apply, smul_def, h_incl]
+    simp [Fintype.linearCombination_apply, smul_def,
+      adeleMap_eq_of_continuous (algebraMap K L) (finiteAdeleExtension (𝓞 K) K (𝓞 L) L)]
   let _ : TopologicalSpace (𝔸f K ⊗[K] L) := moduleTopology (𝔸f K) (𝔸f K ⊗[K] L)
   have : IsModuleTopology (𝔸f K) (𝔸f K ⊗[K] L) := ⟨rfl⟩
   let _ : Algebra (𝔸f K) (𝔸f L) := finiteAdeleExtensionAlgebra (𝓞 K) K (𝓞 L) L
@@ -1122,16 +1199,13 @@ lemma mem_range_finAdeleIncl_iff [IsGalois K L] {y : 𝔸f L} :
     apply Prod.ext
     · simp [a, adeleGaloisAction_fst]
     · rw [adeleGaloisAction_snd, finiteAdeleGaloisAction_apply]
-      exact (denseRange_algebraMap_finAdele.eq
-        (fun x ↦ by simp [finiteAdeleEquiv_algebraMap])
-        (continuous_finiteAdeleEquiv L L σ.toRingEquiv) (continuous_adeleMap _) y).trans (hy σ)
+      exact (congrFun (adeleMap_eq_of_continuous (σ : L →+* L)
+        (finiteAdeleEquiv L L σ.toRingEquiv)).symm y).trans (hy σ)
   -- Descend the full adele and take the finite component of its preimage.
   obtain ⟨b, hb⟩ := (mem_range_adeleExtension_iff K L (a := a)).2 h_fixed
   refine ⟨b.2, ?_⟩
-  -- Both continuous extensions agree on the dense image of K.
-  have h_extension : finAdeleIncl K L = finiteAdeleExtension (𝓞 K) K (𝓞 L) L :=
-    eq_finiteAdeleExtension_of_continuous (𝓞 K) K (𝓞 L) L (continuous_adeleMap _) (by simp)
-  rw [h_extension, ← adeleExtension_snd]
+  rw [finAdeleIncl, adeleMap_eq_of_continuous (algebraMap K L)
+    (finiteAdeleExtension (𝓞 K) K (𝓞 L) L), ← adeleExtension_snd]
   exact congrArg Prod.snd hb
 
 end New

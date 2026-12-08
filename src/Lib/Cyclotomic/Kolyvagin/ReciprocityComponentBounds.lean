@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.RingTheory.ZMod.Torsion
+import TauCeti.NumberTheory.Padics.PrimitiveRootModEq
 public import Lib.Cyclotomic.Stickelberger
 public import Lib.Cyclotomic.Voronoi
 import Lib.Adelic.Adeles.LocalFactors
@@ -180,54 +181,6 @@ lemma exists_inertia_cyclotomicPowDirichlet_eq {a : ℕ} (ha : l.Coprime a) (ha_
     mem_cycloGalGroup_of_mem_inertiaGroup hi hB_compl (N.ordProj_mul_ordCompl_eq_self l) fix_l_part
   exact ⟨i, hi, by simp [cyclotomicPowDirichlet, cyc_i, mem_ker.1 fix_N]⟩
 
-/-- A cocycle `x ∈ component l e ψ ν` vanishes at every `g` that fixes the `N m`-th roots of unity
-and lies in the inertia group of a place `A` of `Ω` prime to `l`, above the place `t` of `ℚ`. -/
-private lemma apply_eq_zero_of_mem_inertiaGroup_of_valuation_eq_one
-    {x : Gal(Ω/ℚ) → QuotSpan ((l : O) ^ ν)} (hx : x ∈ component l e ψ ν) {A : ClosurePlace}
-    {t : FinPlace ℚ} (hA : IsPlaceOver A t) (hA_l : A.valuation l = 1) {g : Gal(Ω/ℚ)}
-    (hg : g ∈ cycloGalGroup (N * m)) (hg_inertia : g ∈ inertiaGroup Gal(Ω/ℚ) A) : x g = 0 := by
-  have hg_N : g ∈ cycloGalGroup N := cyclotomicCharMod_eq_one_of_dvd ⟨_, rfl⟩ hg
-  have hg_off : g ∈ inertiaAbove (placesDividing ℚ l)ᶜ :=
-    ⟨t, hA.valuation_natCast_eq_one_iff.1 hA_l, A, hA, hg_inertia⟩
-  exact apply_eq_zero_of_mem_vanishingCocycles hx (.inr ⟨hg_N, .inl hg_off⟩)
-
-/-- Let `x ∈ component l e ψ ν` be killed by `m`, let `A` be a place of `Ω` above `l`, and let
-`a ≡ 1 mod N` be prime to `l`. Then `(a ^ e - 1) • x g = 0` for every `g` that fixes the `N m`-th
-roots of unity and lies in the decomposition group of `A`. -/
-private lemma pow_sub_one_smul_apply_eq_zero_of_mem_decompGroup {a : ℕ} (ha : l.Coprime a)
-    (ha_one : a ≡ 1 [MOD N]) {x : Gal(Ω/ℚ) → QuotSpan ((l : O) ^ ν)} (hx : x ∈ component l e ψ ν)
-    (hx_tors : ∀ g : Gal(Ω/ℚ), m • x g = 0) {A : ClosurePlace} (hA : A.valuation l < 1)
-    {g : Gal(Ω/ℚ)} (hg : g ∈ cycloGalGroup (N * m)) (hg_dec : g ∈ decompGroup Gal(Ω/ℚ) A) :
-    (a ^ e - 1 : O) • x g = 0 := by
-  -- Take `δ` in the inertia group of `A` with `cyc^e ψ (δ) = a ^ e`. The cocycle `x` vanishes on
-  -- the commutator of `δ⁻¹` and `g`, so Sah's lemma gives `(Υ δ - 1) • x g = ((Υ g)⁻¹ - 1) • x δ⁻¹`
-  -- for `Υ = cyc^e ψ`, and the right side is `0` because `g` acts trivially.
-  obtain ⟨δ, hδ_inertia, hδ⟩ := exists_inertia_cyclotomicPowDirichlet_eq (ψ := ψ) ha ha_one hA e
-  have hδ_dec : δ ∈ decompGroup Gal(Ω/ℚ) A := IsFrob.mem_decompGroup hδ_inertia
-  have h_comm_mem : (δ⁻¹ * g)⁻¹ * (g * δ⁻¹) ∈
-      ↑(cycloGalGroup N) ∩ (inertiaAbove (placesDividing ℚ l)ᶜ ∪ Selmer.shaLocalSet l ℚ 1) :=
-    ⟨by simp [mul_comm], .inr ⟨A, by simp_all [mul_comm, mul_mem]⟩⟩
-  have h_sah : (((cyclotomicPowDirichlet l e ψ)⁻¹ δ⁻¹).val - 1) • x g =
-      (((cyclotomicPowDirichlet l e ψ)⁻¹ g).val - 1) • x δ⁻¹ :=
-    sah (apply_mul_of_mem_vanishingCocycles hx) δ⁻¹ g
-      (apply_eq_zero_of_mem_vanishingCocycles hx (.inr h_comm_mem))
-  simpa [hδ, hx_tors, sub_smul, cyclotomicPowDirichlet_smul_eq_self hg] using h_sah
-
-/-- Let `x ∈ component l e ψ ν` be killed by `m`, let `φ` fix the `N m`-th roots of unity, and let
-`σ` act on them by `u ∈ (ℤ/N m)ˣ`. Then `x (σ⁻¹ φ σ) = (u ^ e ψ(u)) • x φ`. -/
-private lemma apply_conj_eq_smul_of_cyclotomicCharMod_eq {x : Gal(Ω/ℚ) → QuotSpan ((l : O) ^ ν)}
-    (hx : x ∈ component l e ψ ν) (hx_tors : ∀ g : Gal(Ω/ℚ), m • x g = 0) {φ σ : Gal(Ω/ℚ)}
-    (hφ : φ ∈ cycloGalGroup (N * m)) {u : (ZMod (N * m))ˣ}
-    (hσ : cyclotomicCharMod Ω (N * m) σ = u) :
-    x (σ⁻¹ * φ * σ⁻¹⁻¹) = (u.val.val ^ e * ψ u.val.val : O) • x φ := by
-  -- The cocycle rule gives `x (σ⁻¹ φ σ) = Υ⁻¹ (σ⁻¹) • x φ = Υ σ • x φ` for `Υ = cyc^e ψ`, as `φ`
-  -- acts trivially.
-  have h_fix : ((cyclotomicPowDirichlet l e ψ)⁻¹ φ).val • x σ⁻¹⁻¹ = x σ⁻¹⁻¹ := by
-    simp [cyclotomicPowDirichlet_smul_eq_self hφ (hx_tors _)]
-  have h_cyc : (cyclotomicCharMod Ω (N * m) σ).val = (u.val.val : ℕ) := by simp [hσ]
-  rw [cocycle_conj_eq_smul (apply_mul_of_mem_vanishingCocycles hx) h_fix]
-  simpa using cyclotomicPowDirichlet_smul h_cyc (hx_tors φ)
-
 /-- Let `s u ∈ Gal(Ω/ℚ)` act on the `N m`-th roots of unity by `u ∈ (ℤ/N m)ˣ`, and let the
 decomposition group of the place `B` fix them. If `w u` is a place of `ℚ(μ_{N m})` below
 `(s u)⁻¹ • B` for each `u`, then the places `w u` are pairwise distinct. -/
@@ -270,13 +223,42 @@ private lemma mem_range_of_valuation_lt_one {v : FinPlace ℚ}
   have h_over : IsPlaceOver ((s u)⁻¹ • B) t := by simpa [← hσ, smul_smul] using h_over_g
   exact ⟨u, (hw u).unique h_over⟩
 
+section ComponentCocycle
+
+variable {x : Gal(Ω/ℚ) → QuotSpan ((l : O) ^ ν)} (hx : x ∈ component l e ψ ν)
+include hx
+
+/-- A cocycle `x ∈ component l e ψ ν` vanishes at every `g` that fixes the `N m`-th roots of unity
+and lies in the inertia group of a place `A` of `Ω` prime to `l`, above the place `t` of `ℚ`. -/
+private lemma apply_eq_zero_of_mem_inertiaGroup_of_valuation_eq_one {A : ClosurePlace}
+    {t : FinPlace ℚ} (hA : IsPlaceOver A t) (hA_l : A.valuation l = 1) {g : Gal(Ω/ℚ)}
+    (hg : g ∈ cycloGalGroup (N * m)) (hg_inertia : g ∈ inertiaGroup Gal(Ω/ℚ) A) : x g = 0 := by
+  have hg_N : g ∈ cycloGalGroup N := cyclotomicCharMod_eq_one_of_dvd ⟨_, rfl⟩ hg
+  have hg_off : g ∈ inertiaAbove (placesDividing ℚ l)ᶜ :=
+    ⟨t, hA.valuation_natCast_eq_one_iff.1 hA_l, A, hA, hg_inertia⟩
+  exact apply_eq_zero_of_mem_vanishingCocycles hx (.inr ⟨hg_N, .inl hg_off⟩)
+
+variable (hx_tors : ∀ g : Gal(Ω/ℚ), m • x g = 0)
+include hx_tors
+
+/-- Let `x ∈ component l e ψ ν` be killed by `m`, let `φ` fix the `N m`-th roots of unity, and let
+`σ` act on them by `u ∈ (ℤ/N m)ˣ`. Then `x (σ⁻¹ φ σ) = (u ^ e ψ(u)) • x φ`. -/
+private lemma apply_conj_eq_smul_of_cyclotomicCharMod_eq {φ σ : Gal(Ω/ℚ)}
+    (hφ : φ ∈ cycloGalGroup (N * m)) {u : (ZMod (N * m))ˣ}
+    (hσ : cyclotomicCharMod Ω (N * m) σ = u) :
+    x (σ⁻¹ * φ * σ⁻¹⁻¹) = (u.val.val ^ e * ψ u.val.val : O) • x φ := by
+  -- The cocycle rule gives `x (σ⁻¹ φ σ) = Υ⁻¹ (σ⁻¹) • x φ = Υ σ • x φ` for `Υ = cyc^e ψ`, as `φ`
+  -- acts trivially.
+  have h_fix : ((cyclotomicPowDirichlet l e ψ)⁻¹ φ).val • x σ⁻¹⁻¹ = x σ⁻¹⁻¹ := by
+    simp [cyclotomicPowDirichlet_smul_eq_self hφ (hx_tors _)]
+  have h_cyc : (cyclotomicCharMod Ω (N * m) σ).val = (u.val.val : ℕ) := by simp [hσ]
+  rw [cocycle_conj_eq_smul (apply_mul_of_mem_vanishingCocycles hx) h_fix]
+  simpa using cyclotomicPowDirichlet_smul h_cyc (hx_tors φ)
+
 /-- A cocycle `x ∈ component l e ψ ν` killed by `m` satisfies `2 • x σ = 0` at every complex
 conjugation `σ` that fixes the `N m`-th roots of unity. -/
-private lemma two_smul_apply_eq_zero_of_isComplexConj
-    {x : Gal(Ω/ℚ) → QuotSpan ((l : O) ^ ν)}
-    (hx : x ∈ component l e ψ ν) (hx_tors : ∀ g : Gal(Ω/ℚ), m • x g = 0)
-    {σ : cycloGalGroup (N * m)} (hσ : IsComplexConj σ) :
-    (2 : O) • x σ = 0 := by
+private lemma two_smul_apply_eq_zero_of_isComplexConj {σ : cycloGalGroup (N * m)}
+    (hσ : IsComplexConj σ) : (2 : O) • x σ = 0 := by
   -- The cocycle rule evaluates `x (σ * (σ * σ)) = x σ` as `3 • x σ = x σ`, and the cocycle
   -- character acts trivially since `σ` fixes the roots of unity and `m` kills `x`.
   have hσ_sq : (σ : Gal(Ω/ℚ)) * σ = 1 := by simp [← Subgroup.coe_mul, hσ.mul_self]
@@ -286,28 +268,43 @@ private lemma two_smul_apply_eq_zero_of_isComplexConj
 
 /-- The `ℚ/ℤ`-valued character of `cycloGalGroup (N * m)` sending `g'` to `lam (d • x g')`, for a
 cocycle `x ∈ component l e ψ ν` killed by `m`, scalar `d : O`, and additive map `lam`. -/
-private def componentChar {x : Gal(Ω/ℚ) → QuotSpan ((l : O) ^ ν)}
-    (hx : x ∈ component l e ψ ν) (hx_tors : ∀ h : Gal(Ω/ℚ), m • x h = 0)
-    (d : O) (lam : QuotSpan ((l : O) ^ ν) →+ QZ) : QZChar (cycloGalGroup (N * m)) :=
+private def componentChar (d : O) (lam : QuotSpan ((l : O) ^ ν) →+ QZ) :
+    QZChar (cycloGalGroup (N * m)) :=
   have h_lc : IsLocallyConstant fun h : Gal(Ω/ℚ) ↦ lam (d • x h) :=
     (isLocallyConstant_of_mem_vanishingCocycles hx).comp fun z' ↦ lam (d • z')
   ⟨fun h ↦ lam (d • x h), h_lc.continuous.comp continuous_subtypeVal,
     fun h₁ h₂ ↦ by simp [apply_mul_of_mem_vanishingCocycles hx,
       cyclotomicPowDirichlet_smul_eq_self h₁.prop, hx_tors]⟩
 
-section ComponentArtin
-
 variable {a : ℕ} (ha : l.Coprime a) (ha_one : a ≡ 1 [MOD N])
 include ha ha_one
+
+/-- Let `x ∈ component l e ψ ν` be killed by `m`, let `A` be a place of `Ω` above `l`, and let
+`a ≡ 1 mod N` be prime to `l`. Then `(a ^ e - 1) • x g = 0` for every `g` that fixes the `N m`-th
+roots of unity and lies in the decomposition group of `A`. -/
+private lemma pow_sub_one_smul_apply_eq_zero_of_mem_decompGroup {A : ClosurePlace}
+    (hA : A.valuation l < 1) {g : Gal(Ω/ℚ)} (hg : g ∈ cycloGalGroup (N * m))
+    (hg_dec : g ∈ decompGroup Gal(Ω/ℚ) A) : (a ^ e - 1 : O) • x g = 0 := by
+  -- Take `δ` in the inertia group of `A` with `cyc^e ψ (δ) = a ^ e`. The cocycle `x` vanishes on
+  -- the commutator of `δ⁻¹` and `g`, so Sah's lemma gives `(Υ δ - 1) • x g = ((Υ g)⁻¹ - 1) • x δ⁻¹`
+  -- for `Υ = cyc^e ψ`, and the right side is `0` because `g` acts trivially.
+  obtain ⟨δ, hδ_inertia, hδ⟩ := exists_inertia_cyclotomicPowDirichlet_eq (ψ := ψ) ha ha_one hA e
+  have hδ_dec : δ ∈ decompGroup Gal(Ω/ℚ) A := IsFrob.mem_decompGroup hδ_inertia
+  have h_comm_mem : (δ⁻¹ * g)⁻¹ * (g * δ⁻¹) ∈
+      ↑(cycloGalGroup N) ∩ (inertiaAbove (placesDividing ℚ l)ᶜ ∪ Selmer.shaLocalSet l ℚ 1) :=
+    ⟨by simp [mul_comm], .inr ⟨A, by simp_all [mul_comm, mul_mem]⟩⟩
+  have h_sah : (((cyclotomicPowDirichlet l e ψ)⁻¹ δ⁻¹).val - 1) • x g =
+      (((cyclotomicPowDirichlet l e ψ)⁻¹ g).val - 1) • x δ⁻¹ :=
+    sah (apply_mul_of_mem_vanishingCocycles hx) δ⁻¹ g
+      (apply_eq_zero_of_mem_vanishingCocycles hx (.inr h_comm_mem))
+  simpa [hδ, hx_tors, sub_smul, cyclotomicPowDirichlet_smul_eq_self hg] using h_sah
 
 /-- For `d = 2 * (a ^ e - 1)` with `a ≡ 1 mod N` prime to `l`, the character
 `componentChar hx hx_tors d lam` is killed by `m`, kills complex conjugations (since `2 • x σ = 0`
 and `2 ∣ d`), kills the decomposition group above `l` (since `(a ^ e - 1) • x h = 0` there), and is
 unramified everywhere (off `l`, `x` vanishes on inertia over `ℚ(μ_N)`; above `l`, inertia lies in
 the decomposition group). -/
-private lemma componentChar_local_properties
-    {x : Gal(Ω/ℚ) → QuotSpan ((l : O) ^ ν)} (hx : x ∈ component l e ψ ν)
-    (hx_tors : ∀ h : Gal(Ω/ℚ), m • x h = 0) (lam : QuotSpan ((l : O) ^ ν) →+ QZ) :
+private lemma componentChar_local_properties (lam : QuotSpan ((l : O) ^ ν) →+ QZ) :
     let c := componentChar hx hx_tors (2 * (a ^ e - 1)) lam
     m • c = 0 ∧
     (∀ σ : cycloGalGroup (N * m), IsComplexConj σ → c.val σ = 0) ∧
@@ -327,7 +324,7 @@ private lemma componentChar_local_properties
       (hh : (h : Gal(Ω/ℚ)) ∈ decompGroup Gal(Ω/ℚ) A) :
       (componentChar hx hx_tors d lam).val h = 0 := by
     simp [componentChar, d, mul_smul,
-      pow_sub_one_smul_apply_eq_zero_of_mem_decompGroup ha ha_one hx hx_tors hA h.prop hh]
+      pow_sub_one_smul_apply_eq_zero_of_mem_decompGroup hx hx_tors ha ha_one hA h.prop hh]
   have h_unram {A : ClosurePlace} {t : FinPlace ℚ} (hA : IsPlaceOver A t)
       (h : cycloGalGroup (N * m)) (hh : h ∈ inertiaGroup (cycloGalGroup (N * m)) A) :
       (componentChar hx hx_tors d lam).val h = 0 := by
@@ -342,9 +339,7 @@ private lemma componentChar_local_properties
 over the Frobenius conjugates `(σ u)⁻¹ * φ * (σ u)⁻¹⁻¹`. -/
 private lemma sum_ord_smul_componentChar_frob_eq_zero {v : FinPlace ℚ} [Fact v.q.Prime]
     (over_v : ∀ A : ClosurePlace, A.valuation (v.q : Ω) < 1 → IsPlaceOver A v)
-    (hB : B.valuation (v.q : Ω) < 1) (hφ : IsFrob B v.q φ)
-    {x : Gal(Ω/ℚ) → QuotSpan ((l : O) ^ ν)} (hx : x ∈ component l e ψ ν)
-    (hq_one : v.q ≡ 1 [MOD N * m]) (hx_tors : ∀ h : Gal(Ω/ℚ), m • x h = 0)
+    (hB : B.valuation (v.q : Ω) < 1) (hφ : IsFrob B v.q φ) (hq_one : v.q ≡ 1 [MOD N * m])
     (y : (fixedFieldOf (cycloGalGroup (N * m)))ˣ)
     (h_away : ∀ A : ValuationSubring Ω, A.valuation (l : Ω) = 1 → A.valuation (v.q : Ω) = 1 →
       (∃ r : DiscreteUnits Ω,
@@ -366,7 +361,7 @@ private lemma sum_ord_smul_componentChar_frob_eq_zero {v : FinPlace ℚ} [Fact v
   let G : Subgroup Gal(Ω/ℚ) := cycloGalGroup (N * m)
   let c : QZChar G := componentChar hx hx_tors (2 * (a ^ e - 1)) lam
   obtain ⟨torsion, conj_zero, dec_zero, unramified⟩ :=
-    componentChar_local_properties ha ha_one hx hx_tors lam
+    componentChar_local_properties hx hx_tors ha ha_one lam
   have dec_B : decompGroup Gal(Ω/ℚ) B ≤ G := decompGroup_le_cycloGalGroup hB hq_one
   have conj_over (u : (ZMod (N * m))ˣ) : IsPlaceOver ((σ u)⁻¹ • B) v := (over_v B hB).smul (σ u)⁻¹
   -- The places `w u` are all the places of `fixedFieldOf G` above `v.q`.
@@ -393,6 +388,8 @@ private lemma sum_ord_smul_componentChar_frob_eq_zero {v : FinPlace ℚ} [Fact v
         (fun h' hh' ↦ show c.val h' = 0 by simp [c, componentChar, h_dec h' hh']) _)
   · exact .inl ((h_over.artinAt_trivial_iff_decompGroup_le c).2 (dec_zero _ h) _)
 
+end ComponentCocycle
+
 /-- Artin reciprocity over `K = ℚ(μ_{N m})` at a prime `q ≡ 1 mod N m`, with `φ` a Frobenius at `B`
 above `q`. The space `component l e ψ ν` consists of cocycles `Gal(Ω/ℚ) → O/l^ν` for `(cyc^e ψ)⁻¹`
 under local conditions, including vanishing at `cmConj` and on inertia over `ℚ(μ_N)` away from `l`.
@@ -400,7 +397,7 @@ Let `x` in it be killed by `m`, and let `a ≡ 1 mod N` be prime to `l`. Let `y 
 place prime to `l q`, a unit times the `m`-th power of an element fixed by inertia, unless `x` kills
 the decomposition group there. With `s u` acting on `μ_{N m}` by `u`, the orders `k u` of `s u • y`
 at `B`, weighted by `u ^ e ψ(u)`, sum to a scalar killing `2 (a ^ e - 1) x φ`. -/
-lemma artin_reciprocity_of_mem_component
+lemma artin_reciprocity_of_mem_component {a : ℕ} (ha : l.Coprime a) (ha_one : a ≡ 1 [MOD N])
     (hB : B.valuation q < 1) (hφ : IsFrob B q φ) {x : Gal(Ω/ℚ) → QuotSpan ((l : O) ^ ν)}
     (hx : x ∈ component l e ψ ν) (hq_one : q ≡ 1 [MOD N * m])
     (hx_tors : ∀ g : Gal(Ω/ℚ), m • x g = 0) {y : DiscreteUnits Ω}
@@ -442,8 +439,8 @@ lemma artin_reciprocity_of_mem_component
       -((w u).valuation F y).log
     simpa [split, ← (conj_over u).ordRat_smul (s u)] using (hw u).ordRat_ofBase (Γ := G) y
   have hφ_G : φ ∈ G := dec_B hφ.mem_decompGroup
-  have reciprocity := sum_ord_smul_componentChar_frob_eq_zero ha ha_one over_v hB hφ hx hq_one
-    hx_tors y h_away hs hw (fun u ↦ (split u).1) hφ_G lam
+  have reciprocity := sum_ord_smul_componentChar_frob_eq_zero hx hx_tors ha ha_one over_v hB hφ
+    hq_one y h_away hs hw (fun u ↦ (split u).1) hφ_G lam
   -- Each `x ((s u)⁻¹ * φ * s u)` is `(u ^ e * ψ u) • x φ`, so `reciprocity` is the claim.
   set d : O := 2 * (a ^ e - 1)
   have frob_val (u : (ZMod (N * m))ˣ) :
@@ -452,8 +449,6 @@ lemma artin_reciprocity_of_mem_component
   rw [← reciprocity]
   simp [sum_smul, componentChar, frob_val, smul_comm d, mul_smul, ← zsmul_eq_mul]
   rfl
-
-end ComponentArtin
 
 /-- Hilbert 90 for a cocycle read through `L : M →+ Ωˣ`. Let `κ` be a cocycle for `cyc^(e+1) ψ` with
 values in `M`, killed by `l`. Then on the Galois group over ℚ(μ_{N l}) the map `g ↦ L (κ g)` is a
@@ -651,6 +646,8 @@ lemma exists_isFrob_notMem (m : ℕ) [NeZero m] {U V : OpenSubgroup Gal(Ω/ℚ)}
     (h_frob.mem_ker_cyclotomicCharMod_iff (hA.valuation_natCast_eq_one_iff.2 hv)).1 hσ,
     A, σ, hA.valuation_q_lt_one, h_frob, not_or.1 hσ_not⟩
 
+/-- Constructs a `ClosurePlace` above any prime `r` via `IsAlgClosed.lift`, used in
+`exists_ne_zero_forall_isTrivialAbove` and `exists_detecting_points_component`. -/
 lemma exists_place_above (r : Primes) : ∃ A : ClosurePlace, A.valuation (r : Ω) < 1 :=
   have : Fact (r : ℕ).Prime := ⟨r.prop⟩
   ⟨_, valuation_comap_intQpBar_lt_one (IsAlgClosed.lift : Ω →ₐ[ℚ] PadicAlgCl r).toRingHom⟩
@@ -871,7 +868,7 @@ lemma nsmul_component_eq_zero (h_bound : IsStickelbergerBound N e X)
   -- At a Frobenius `σ` above `p ≡ 1 mod N l ^ ν`, Artin's law for a Jacobi sum shows that the
   -- Stickelberger sum kills `2 (a ^ e - 1) z σ`, hence `2 X² z σ = 0`. If `4 X² z ≠ 0`, Chebotarev
   -- gives such a `σ` with `2 X² z σ ≠ 0`.
-  by_contra h_ne
+  by_contra
   -- The character of `z` is `-1` at `cmConj`, so `not_cycloGalGroup_le_openCocycleKer` asks for
   -- `-2 • 2 X² z ≠ 0`.
   have h_conj_zero : ((2 * X * X) • z) cmConj = 0 := by
@@ -913,33 +910,17 @@ lemma isUnit_totient_mul (hl : N < l) : IsUnit (φ (N * l) : O) := by
       (not_dvd_of_pos_of_lt (NeZero.pos _) (N.totient_le.trans_lt hl))).mul
     (isUnit_natCast_of_not_dvd (ℓ := l) (not_dvd_of_pos_of_lt (by lia) (by lia)))
 
-/-- For `l > N` some `a ≡ 1 mod N` prime to `l` (a primitive root modulo `l`) makes `a ^ k - 1` a
-unit of `O` for all `0 < k < l - 1`. -/
-lemma exists_modEq_one_forall_isUnit_pow_sub_one (hl : N < l) :
-    ∃ a : ℕ, a ≡ 1 [MOD N] ∧ l.Coprime a ∧
-      ∀ k : ℕ, 0 < k → k < l - 1 → IsUnit (a ^ k - 1 : O) := by
-  obtain ⟨b, hb⟩ : ∃ b : ZMod l, IsPrimitiveRoot b (l - 1) :=
-    exists_isPrimitiveRoot (ZMod l) (l - 1)
-  -- `a` is `b` modulo `l` and `1` modulo `N`.
-  obtain ⟨a, hab, ha⟩ : {a : ℕ // a ≡ b.val [MOD l] ∧ a ≡ 1 [MOD N]} :=
-    chineseRemainder (N.coprime_of_lt_prime (NeZero.ne N) hl L.out) b.val 1
-  obtain rfl : (a : ZMod l) = b := by simpa [← natCast_eq_natCast_iff] using hab
-  have hl_one : 1 < l := L.out.one_lt
-  have hla : l.Coprime a := ((isUnit_iff_coprime a l).1 (hb.isUnit (by lia))).symm
-  refine ⟨a, ha, hla, fun k hk hkl ↦ ?_⟩
-  -- `a ^ k ≠ 1` modulo `l`, as `k` lies strictly between `0` and the order `l - 1` of `a`.
-  have h_unit : IsUnit (a ^ k - 1 : ℤ_[l]) :=
-    .of_map PadicInt.toZMod _ (by simpa [sub_eq_zero] using hb.pow_ne_one_of_pos_of_lt hk.ne' hkl)
-  simpa using h_unit.map (algebraMap ℤ_[l] O)
-
 /-- For `e ≠ 0` and `l > N + e + 3`, the numbers `a ^ e - 1` and `a ^ (e + 1) - 1` are units of `O`
 for some `a ≡ 1 mod N` prime to `l`. -/
 lemma exists_modEq_one_coprime_isUnit_pow_sub_one (he_ne_zero : e ≠ 0) (hl : N + e + 3 < l) :
     ∃ a : ℕ, a ≡ 1 [MOD N] ∧ l.Coprime a ∧
       IsUnit (a ^ e - 1 : O) ∧ IsUnit (a ^ (e + 1) - 1 : O) := by
-  obtain ⟨a, ha, hla, h_pow⟩ :=
-    exists_modEq_one_forall_isUnit_pow_sub_one (O := O) (show N < l by lia)
-  exact ⟨a, ha, hla, h_pow e (by lia) (by lia), h_pow (e + 1) e.succ_pos (by lia)⟩
+  -- Take for `a` a primitive root modulo `l` with `a ≡ 1 mod N`; then `a ^ k - 1` is a unit of `O`
+  -- unless `l - 1` divides `k`.
+  have hlN : l.Coprime N := N.coprime_of_lt_prime (NeZero.ne N) (by lia) L.out
+  obtain ⟨a, ha, hla, h_pow⟩ := hlN.exists_modEq_one_forall_isUnit_pow_sub_one (R := O)
+  exact ⟨a, ha, hla, h_pow e (not_dvd_of_pos_of_lt (by lia) (by lia)),
+    h_pow (e + 1) (not_dvd_of_pos_of_lt e.succ_pos (by lia))⟩
 
 omit [Fact l.Prime] in
 /-- Let `i` lie in the inertia group of a place `A` above a prime `r ≡ 1 mod N l`. Then `i` fixes
@@ -1005,7 +986,7 @@ lemma exists_ne_zero_forall_isTrivialAbove {m : ℕ}
   choose! σ _hσ_frob hσ using h_detect
   obtain ⟨x, hx, hx_zero, hx_ne⟩ := h_blind fun i ↦ σ T.toList[i]!
   -- Replace `x` by its last non-zero multiple `l ^ k • x`.
-  obtain ⟨k, hk, hk_succ⟩ : ∃ k : ℕ, l ^ k • x ≠ 0 ∧ l ^ (k + 1) • x = 0 :=
+  obtain ⟨k, hk, _⟩ : ∃ k : ℕ, l ^ k • x ≠ 0 ∧ l ^ (k + 1) • x = 0 :=
     exists_not_and_succ_of_not_zero_of_exists (p := fun k ↦ l ^ k • x = 0) (by simpa using hx_ne)
       ⟨ν, funext fun g ↦ nsmul_quot_eq_zero dvd_rfl (x g)⟩
   have h_tors : l • l ^ k • x = 0 := by rwa [← mul_nsmul]
@@ -1246,6 +1227,38 @@ private lemma nsmul_mem_vanishingCocycles_of_isTight {a m : ℕ} [NeZero a] (ha 
     calc l ^ (i + 1) • κ S σ = (l ^ (i + 1) • κ (insert r S)) ι := by rw [← h_eq, Pi.smul_apply]
       _ = 0 := apply_eq_zero_of_mem_inertiaGroup h_next hr hA hι
 
+/-- Suppose no `m` points detect the cocycles in `component l e ψ ν` (`m ≠ 0`), `cyc ^ e ψ` is odd,
+and `a ≡ 1 mod N` is prime to `l` with `2`, `φ (N l)`, `a ^ e - 1` units. Then for any finite set
+`Q` of primes, there exist a nonzero `l`-torsion cocycle `z` in `component l e ψ ν`, a prime
+`p ≡ 1 mod N l ^ m ∏ r ∈ Q, r` (hence `p ≡ 1 mod N l`), and a place `B` over `p` such that `{p}` is
+tight. -/
+private lemma exists_prime_isTight_singleton {a m : ℕ} (hm : m ≠ 0) (ha : a ≡ 1 [MOD N])
+    (hla : l.Coprime a) (hc : cyclotomicPowDirichlet l e ψ cmConj = -1)
+    (h_two : IsUnit (2 : O)) (h_totient : IsUnit (φ (N * l) : O)) (h_pow : IsUnit (a ^ e - 1 : O))
+    (h_blind : ∀ δ : Fin m → Gal(Ω/ℚ),
+      ∃ x ∈ component l e ψ ν, (∀ j : Fin m, x (δ j) = 0) ∧ x ≠ 0)
+    (Q : Finset Primes) :
+    ∃ (z : Gal(Ω/ℚ) → QuotSpan (l ^ ν : O)) (p : Primes) (B : ClosurePlace),
+      z ∈ component l e ψ ν ∧ z ≠ 0 ∧ l • z = 0 ∧ p ≡ 1 [MOD N * l ^ m * ∏ r ∈ Q, (r : ℕ)] ∧
+      p ≡ 1 [MOD N * l] ∧ B.valuation (p : Ω) < 1 ∧ IsTight l e ψ m (insert p ∅) := by
+  have h_level : N * l ∣ N * l ^ m := mul_dvd_mul_left N (dvd_pow_self l hm)
+  -- Choose `z ≠ 0` killed by `l`, and a prime `p ≡ 1` modulo `N l ^ m` and all of `Q` at which `z`
+  -- is not trivial.
+  obtain ⟨z, hz, hz_ne, hz_tors, -⟩ :=
+    exists_ne_zero_forall_isTrivialAbove h_blind (T := ∅) (by simp) bot_le
+  have h_prod_ne_zero : NeZero (∏ r ∈ Q, (r : ℕ)) := NeZero.of_pos (Q.prod_pos fun r _ ↦ r.prop.pos)
+  have hz_visible : ¬cycloGalGroup (N * l ^ m * ∏ r ∈ Q, (r : ℕ)) ≤ openCocycleKer hz :=
+    not_cycloGalGroup_le_openCocycleKer_of_ne_zero hc h_two hz hz_ne _
+  obtain ⟨p, hp : p ≡ 1 [MOD N * l ^ m * ∏ r ∈ Q, (r : ℕ)], B, τ, hB : B.valuation (p : Ω) < 1,
+      hτ : IsFrob B p τ, hzτ : z τ ≠ 0, -⟩ :=
+    exists_isFrob_notMem _ hz_visible hz_visible
+  have hp_split : p ≡ 1 [MOD N * l] := hp.of_dvd (h_level.mul_right _)
+  have h_tight_empty : IsTight l e ψ m ∅ := ⟨by simp, fun y hy _hy_tors ↦ hy⟩
+  have hp_tight : IsTight l e ψ m (insert p ∅) :=
+    h_tight_empty.insert ha hla h_two h_totient h_pow hp_split hz hz_tors (by simp)
+      fun h_triv ↦ hzτ (h_triv B hB τ hτ.mem_decompGroup)
+  exact ⟨z, p, B, hz, hz_ne, hz_tors, hp, hp_split, hB, hp_tight⟩
+
 /-- The Kolyvagin–Rubin bound, from the Euler system of Gauss sums. Let `X ≠ 0` satisfy
 `IsStickelbergerBound N e X`, a divisibility for each prime plus a congruence for the Stickelberger
 sums. Let `cyc ^ e ψ` be odd (value `-1` at `cmConj`), `e ≠ 0` and `l > N + e + 3`. Then there are
@@ -1273,28 +1286,14 @@ lemma exists_detecting_points_component (h_bound : IsStickelbergerBound N e X)
   obtain ⟨a, ha, hla, h_pow, h_pow_succ⟩ :=
     exists_modEq_one_coprime_isUnit_pow_sub_one (O := O) he_ne_zero hl
   have ha_ne_zero : NeZero a := ⟨ne_zero_of_coprime hla⟩
-  have h_level : N * l ∣ N * l ^ m := mul_dvd_mul_left N (dvd_pow_self l (NeZero.ne m))
   -- At `γ` the dual character has the value `a ^ (e + 1)`.
   obtain ⟨P, hP⟩ := exists_place_above ⟨l, L.out⟩
   obtain ⟨γ, -, hγ⟩ := exists_inertia_cyclotomicPowDirichlet_eq (ψ := ψ) hla ha hP (e + 1)
   have hγ_unit : IsUnit (cyclotomicPowDirichlet l (e + 1) ψ γ - 1 : O) := by rwa [hγ]
   obtain ⟨Q, hQ_mod, hQ_frob⟩ :=
     exists_finset_forall_exists_isFrob (ν := ν) hc h_two m (a * (N * l ^ m))
-  -- Choose `z ≠ 0` killed by `l`, and a prime `p ≡ 1` modulo `N l ^ m` and all of `Q` at which `z`
-  -- is not trivial.
-  obtain ⟨z, hz, hz_ne, hz_tors, -⟩ :=
-    exists_ne_zero_forall_isTrivialAbove h_blind (T := ∅) (by simp) bot_le
-  have h_prod_ne_zero : NeZero (∏ r ∈ Q, (r : ℕ)) := NeZero.of_pos (Q.prod_pos fun r _ ↦ r.prop.pos)
-  have hz_visible : ¬cycloGalGroup (N * l ^ m * ∏ r ∈ Q, (r : ℕ)) ≤ openCocycleKer hz :=
-    not_cycloGalGroup_le_openCocycleKer_of_ne_zero hc h_two hz hz_ne _
-  obtain ⟨p, hp : p ≡ 1 [MOD N * l ^ m * ∏ r ∈ Q, (r : ℕ)], B, τ, hB : B.valuation (p : Ω) < 1,
-      hτ : IsFrob B p τ, hzτ : z τ ≠ 0, -⟩ :=
-    exists_isFrob_notMem _ hz_visible hz_visible
-  have hp_split : p ≡ 1 [MOD N * l] := hp.of_dvd (h_level.mul_right _)
-  have h_tight_empty : IsTight l e ψ m ∅ := ⟨by simp, fun y hy _hy_tors ↦ hy⟩
-  have hp_tight : IsTight l e ψ m (insert p ∅) :=
-    h_tight_empty.insert ha hla h_two h_totient h_pow hp_split hz hz_tors (by simp)
-      fun h_triv ↦ hzτ (h_triv B hB τ hτ.mem_decompGroup)
+  obtain ⟨z, p, B, -, hz_ne, hz_tors, hp, hp_split, hB, hp_tight⟩ :=
+    exists_prime_isTight_singleton (NeZero.ne m) ha hla hc h_two h_totient h_pow h_blind Q
   -- Kolyvagin's cocycles `κ S` for `S ⊆ Q`; if `κ ∅` is unramified at `B`, then
   -- `cyc ^ (e + 1) ψ (γ) - 1` kills the Stickelberger sum (`h_value`).
   obtain ⟨κ, hκ : IsKolyvaginSystem (cyclotomicPowDirichlet l (e + 1) ψ) γ N l p Q κ, h_value⟩ :=

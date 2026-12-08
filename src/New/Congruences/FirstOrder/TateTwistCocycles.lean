@@ -61,6 +61,26 @@ open LinearMap Module Finset
 
 variable {ℓ : ℕ} [ThePrime ℓ] {E J : Type} [Field E] [CMFieldWithRoot5040 E] {O : CoeffRing ℓ}
 
+/-- Precomposition with `conjGal` preserves the Selmer module of the Tate twist `(O/ℓ^ν)(-e)`
+unramified outside `ℓ` and `S ∪ S̄`, since conjugation fixes `cyclotomicChar` and permutes both
+`placesDividing E ℓ` and `S.conjClosure`. -/
+private lemma comp_conjGal_mem_selmerModule {e ν : ℕ} {S : Set (FinPlace E)}
+    {c : Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)}
+    (hc_sel : c ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ ∪ S.conjClosure) ∅
+      (QuotSpan (ℓ ^ ν : ↑O))) :
+    c ∘ conjGal ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ ∪ S.conjClosure) ∅
+      (QuotSpan (ℓ ^ ν : ↑O)) := by
+  obtain ⟨h_cocycle, h_unram, -, h_locConst⟩ := mem_selmerModule_iff.1 hc_sel
+  refine mem_selmerModule_iff.2 ⟨fun g g' ↦ ?_, fun g hg ↦ ?_, by simp [mem_obeying],
+    h_locConst.comp_continuous continuous_conjGal⟩
+  · -- the cocycle identity: `g` and `conjGal g` act alike on the twist
+    simp [h_cocycle, tateTwist, cyclotomicInv]
+  · -- `conjGal g` lies in the inertia group of the conjugate place, which is again outside
+    let ⟨v, hv, A, hA, hgA⟩ := hg
+    have hv_star : star v ∉ placesDividing E ℓ ∪ S.conjClosure := by
+      simpa [star_mem_placesDividing, and_comm] using hv
+    exact h_unram _ ⟨star v, hv_star, conjPlace A, hA.conjPlace_star, hgA.conjPlace_conjGal⟩
+
 /-- Let `e ≠ 0`, and let `c` be a continuous cocycle with values in `(O/ℓ^ν)(-e)` that is unramified
 outside `ℓ` and `S ∪ S̄` and vanishes on `shaLocalSet ℓ E e`. Then the even part `c + c ∘ conjGal`,
 with `conjGal` conjugation by complex conjugation, is an even class (`evenClasses`): a cocycle with
@@ -70,30 +90,16 @@ lemma add_conjGal_mem_evenClasses {e ν : ℕ} {S : Set (FinPlace E)}
     (hc_sel : c ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ ∪ S.conjClosure) ∅
       (QuotSpan (ℓ ^ ν : ↑O)))
     (hc_local : ∀ g ∈ shaLocalSet ℓ E e, c g = 0) : c + c ∘ conjGal ∈ evenClasses O S ν e := by
-  -- Conjugation fixes `cyclotomicChar` and permutes the places above `ℓ` and those of
-  -- `S.conjClosure`; so `c ∘ conjGal` has the properties assumed of `c`, and the sum is invariant
-  -- under `conjGal`.
-  obtain ⟨h_cocycle, h_unram, -, h_locConst⟩ := mem_selmerModule_iff.1 hc_sel
   -- for `e ≠ 0` the set `shaLocalSet ℓ E e` does not depend on `e`
   have h_loc : ∀ g ∈ shaLocalSet ℓ E 1, c g = 0 := by simpa [shaLocalSet, he] using hc_local
-  refine ⟨mem_selmerModule_iff.2 ⟨fun g g' ↦ ?_, fun g hg ↦ ?_, by simp [mem_obeying],
-    h_locConst.add (h_locConst.comp_continuous continuous_conjGal)⟩,
+  refine ⟨Submodule.add_mem _ hc_sel (comp_conjGal_mem_selmerModule hc_sel),
     fun g ↦ by simp [add_comm], fun g hg ↦ ?_⟩
-  · -- the cocycle identity: `g` and `conjGal g` act alike on the twist
-    simpa [h_cocycle, tateTwist, cyclotomicInv] using add_add_add_comm ..
-  · -- `conjGal g` lies in the inertia group of the conjugate place, which is again outside
-    let ⟨v, hv, A, hA, hgA⟩ := hg
-    have hv_star : star v ∉ placesDividing E ℓ ∪ S.conjClosure := by
-      simpa [star_mem_placesDividing, and_comm] using hv
-    have h_conj : c (conjGal g) = 0 :=
-      h_unram _ ⟨star v, hv_star, conjPlace A, hA.conjPlace_star, hgA.conjPlace_conjGal⟩
-    simp [h_unram g hg, h_conj]
-  · -- `conjGal g` lies in the kernel of `cyclotomicChar` and in the decomposition group of the
-    -- conjugate place
-    let ⟨A, hA, hgA, h_cyc⟩ := hg
-    have h_conj_mem : conjGal g ∈ shaLocalSet ℓ E 1 := ⟨conjPlace A, comap_apply_lt_one_iff.2
-      (by simpa using hA), decompGroup.map cmConj_conjGal_smul hgA, by simpa using h_cyc⟩
-    simp [h_loc g hg, h_loc _ h_conj_mem]
+  -- `conjGal g` lies in the kernel of `cyclotomicChar` and in the decomposition group of the
+  -- conjugate place
+  let ⟨A, hA, hgA, h_cyc⟩ := hg
+  have h_conj_mem : conjGal g ∈ shaLocalSet ℓ E 1 := ⟨conjPlace A, comap_apply_lt_one_iff.2
+    (by simpa using hA), decompGroup.map cmConj_conjGal_smul hgA, by simpa using h_cyc⟩
+  simp [h_loc g hg, h_loc _ h_conj_mem]
 
 open Matrix.Module in
 /-- Let `τ j` be tame generators at places `w j` off `ℓ`, and let the `φ j` fix the `ℓ ^ ν`-th roots
@@ -119,6 +125,28 @@ lemma apply_withConjInv_false_eq_neg {e ν : ℕ} {w : J → FinPlace E} {τ φ 
   · simp [cocycle_apply_inv h_coc, h_τ, idOrConjInv, tateTwist, cyclotomicInv]
   · simp [cocycle_apply_inv h_coc, h_φ, idOrConjInv, tateTwist, cyclotomicInv, funext_iff]
 
+/-- An element `g` of `shaLocalSet ℓ E e` acts trivially on the Tate twist `O(-e)` and is
+conjugate into the decomposition group of `placeOver v` for some prime `v` dividing `ℓ`, landing
+in inertia when `e = 0`. -/
+private lemma exists_conj_mem_decompGroup_of_mem_shaLocalSet {e : ℕ} {g : Gal(Ω/E)}
+    (hg : g ∈ shaLocalSet ℓ E e) :
+    ∃ (v : placesDividing E ℓ) (s : Gal(Ω/E)),
+      tateTwist ℓ E O e g = 1 ∧
+      s * g * s⁻¹ ∈ decompGroup Gal(Ω/E) (placeOver v.val) ∧
+      (e = 0 → s * g * s⁻¹ ∈ inertiaGroup Gal(Ω/E) (placeOver v.val)) := by
+  obtain ⟨A, hA, hg⟩ := hg
+  obtain ⟨v, hv⟩ := exists_isPlaceOver_of_val_ne_one E NeZero.out hA.ne
+  obtain ⟨s, hs⟩ := hv.exists_smul Gal(Ω/E) v.isPlaceOver_placeOver
+  obtain ⟨h_dec, h_one, h_ine⟩ : g ∈ decompGroup Gal(Ω/E) A ∧ tateTwist ℓ E O e g = 1 ∧
+      (e = 0 → g ∈ inertiaGroup Gal(Ω/E) A) := by
+    split_ifs at hg with he
+    · exact ⟨hg.1, by simp [*, tateTwist, cyclotomicInv]⟩
+    · exact ⟨hg.1, by simp [*, tateTwist, cyclotomicInv]⟩
+  refine ⟨⟨v, hv.valuation_natCast_lt_one_iff.1 hA⟩, s, h_one, ?_, fun he ↦ ?_⟩
+  · simpa only [hs] using conj_mem_decompGroup_smul (g := s) h_dec
+  · rw [← hs]
+    exact IsFrob.conj (h_ine he) s
+
 open Matrix.Module in
 /-- Let `z` be a cocycle of `Gal(Ω/E)` with values in `(O/ℓ^ν)(-e)`, the Tate twist `O(-e)` modulo
 `ℓ^ν`, that obeys the linear relations `crysRelations` of the crystalline cocycles at each place
@@ -132,27 +160,15 @@ lemma apply_eq_zero_of_mem_obeying_crysRelations {e ν : ℕ}
     {g : Gal(Ω/E)} (hg : g ∈ shaLocalSet ℓ E e) : z g = 0 := by
   -- Conjugate `g` by some `s` into the decomposition group of the chosen place `placeOver v`.
   -- Crystalline cocycles vanish at `s * g * s⁻¹`, so this element alone is a local relation.
-  obtain ⟨A, hA, hg⟩ := hg
-  obtain ⟨v, hv⟩ := exists_isPlaceOver_of_val_ne_one E NeZero.out hA.ne
-  obtain ⟨s, hs⟩ := hv.exists_smul Gal(Ω/E) v.isPlaceOver_placeOver
-  obtain ⟨h_dec, h_one, h_ine⟩ : g ∈ decompGroup Gal(Ω/E) A ∧ tateTwist ℓ E O e g = 1 ∧
-      (e = 0 → g ∈ inertiaGroup Gal(Ω/E) A) := by
-    split_ifs at hg with he
-    · exact ⟨hg.1, by simp [*, tateTwist, cyclotomicInv]⟩
-    · exact ⟨hg.1, by simp [*, tateTwist, cyclotomicInv]⟩
-  have h_dec' : s * g * s⁻¹ ∈ decompGroup Gal(Ω/E) (placeOver v) := by
-    simpa only [hs] using conj_mem_decompGroup_smul (g := s) h_dec
+  obtain ⟨vℓ, s, h_one, h_dec', h_ine'⟩ :=
+    exists_conj_mem_decompGroup_of_mem_shaLocalSet (O := O) hg
   have h_one' : tateTwist ℓ E O e (s * g * s⁻¹) = 1 := (MonoidHom.normal_ker _).conj_mem g h_one s
-  have h_ine' (he : e = 0) : s * g * s⁻¹ ∈ inertiaGroup Gal(Ω/E) (placeOver v) := by
-    rw [← hs]
-    exact IsFrob.conj (h_ine he) s
-  let vℓ : placesDividing E ℓ := ⟨v, hv.valuation_natCast_lt_one_iff.1 hA⟩
   have h_zero y (hy : y ∈ crysCocyclesAt vℓ (tateTwist ℓ E O e)) : y ⟨s * g * s⁻¹, h_dec'⟩ = 0 :=
     Period.crysCocycles.apply_eq_zero_of_cyclotomicGp (𝒥 := _) (tateTwist_smul e) hy
       (LinearMap.ext (by simp [h_one']))
       fun he ↦ (localChart ..).isWeilPair_zero_iff.2 (h_ine' he)
   have h_conj : z (s * g * s⁻¹) = 0 := by
-    let rel : decompGroup Gal(Ω/E) (placeOver v) →₀ Matrix Unit Unit O :=
+    let rel : decompGroup Gal(Ω/E) (placeOver vℓ.val) →₀ Matrix Unit Unit O :=
       .single ⟨s * g * s⁻¹, h_dec'⟩ 1
     simpa [rel] using mem_obeying.1 h_crys _
       ⟨_, ⟨vℓ, rfl⟩, rel, fun y hy ↦ by simp [rel, h_zero y hy], rfl⟩
@@ -276,6 +292,60 @@ private lemma pow_smul_apply_eq_of_isPrimeTriangle (h_tri : IsPrimeTriangle ν w
   have h_step : ℓ ^ h • (z + z ∘ conjGal) (τ j) = 0 := h_tri.pow_smul_eq_zero O j _ h_even h_prev'
   simpa [← Nat.cast_smul_eq_nsmul O, eq_neg_iff_add_eq_zero] using h_step
 
+/-- A cocycle `z` in `(O/ℓ^ν)(-e)` that is unramified off `ℓ`, the places `w j` of a prime
+triangle, and their conjugates, and vanishes at every tame generator `τ j` and its conjugate
+inverse `(conjGal (τ j))⁻¹`, is unramified off `ℓ`. -/
+private lemma mem_selmerModule_of_tame_pair_eq_zero
+    (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h c)
+    {z : Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)}
+    (hz_sel : z ∈ selmerModule (tateTwist ℓ E O e)
+      (placesDividing E ℓ ∪ Set.conjClosure (Set.range w)) ∅ (QuotSpan (ℓ ^ ν : ↑O)))
+    (hz_tame : ∀ j : J, z (τ j) = 0 ∧ z (conjGal (τ j))⁻¹ = 0) :
+    z ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ) ∅ (QuotSpan (ℓ ^ ν : ↑O)) := by
+  have h_tame : ∀ k : J × Bool, z (withConjInv τ k) = 0 := by
+    rintro ⟨j, copy⟩
+    obtain ⟨h_τ, h_τ'⟩ : z (τ j) = 0 ∧ z (conjGal (τ j))⁻¹ = 0 := hz_tame j
+    cases copy
+    exacts [h_τ', h_τ]
+  exact h_tri.isTameGeneratorFamily.mem_selmerModule_of_tame_eq_zero hz_sel h_tame .rfl
+    fun _ _ ↦ tateTwist_eq_one_of_cyclotomicChar_eq_one
+
+/-- Let `w j`, `τ j`, `φ j`, `ty j` form a triangle of primes for `g₀` up to `ℓ ^ h`, and let `S`
+be a submodule of cocycles in `(O/ℓ^ν)(-e)` unramified off `ℓ`, the `w j` and their conjugates,
+vanishing on `shaLocalSet ℓ E e` and at every `τ j` and `(conjGal (τ j))⁻¹`. Assume that for
+`z ∈ S` the value at `g₀` is killed by `cyclotomicInv g₀ ^ e - 1` whenever `z` is unramified off
+`ℓ`, that `z (conjGal (φ j))⁻¹ = -z (conjGal (φ j))`, and that `z (φ j) = z (conjGal (φ j))⁻¹`
+when `ty j = e`. Then the length of `S` modulo its `ℓ ^ h`-torsion is at most `length O shaOdd`. -/
+private lemma relLength_torsionBy_le_length_shaOdd_of_tame_eq_zero
+    (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h c)
+    {S : Submodule O (Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O))}
+    (hS_sel : ∀ z ∈ S, z ∈ selmerModule (tateTwist ℓ E O e)
+      (placesDividing E ℓ ∪ Set.conjClosure (Set.range w)) ∅ (QuotSpan (ℓ ^ ν : ↑O)))
+    (hS_loc : ∀ z ∈ S, ∀ g ∈ shaLocalSet ℓ E e, z g = 0)
+    (hS_g₀ : ∀ z ∈ S,
+      z ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ) ∅ (QuotSpan (ℓ ^ ν : ↑O)) →
+      (cyclotomicInv ℓ E O g₀ ^ e.val - 1) • z g₀ = 0)
+    (hS_inv : ∀ z ∈ S, ∀ j : J, z (conjGal (φ j))⁻¹ = -z (conjGal (φ j)))
+    (hS_van : ∀ z ∈ S, (∀ j : J, z (τ j) = 0 ∧ z (conjGal (τ j))⁻¹ = 0) ∧
+      ∀ j ∈ ({k : J | (ty k).val = e} : Finset J), z (φ j) = z (conjGal (φ j))⁻¹) :
+    relLength S (Submodule.torsionBy O (Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)) (ℓ ^ h)) ≤
+      length O (shaOdd ℓ E O e ν) := by
+  -- The cocycles in `S` kill the tame generators, so they are unramified off `ℓ`.
+  have hS_unr z (hz : z ∈ S) : z ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ) ∅
+      (QuotSpan (ℓ ^ ν : ↑O)) :=
+    mem_selmerModule_of_tame_pair_eq_zero h_tri (hS_sel z hz) (hS_van z hz).1
+  by_cases he : e.val = 0
+  · -- For `e = 0` there is no sign condition, and `S ≤ shaOdd`.
+    rw [← relLength_bot]
+    exact relLength_mono
+      (fun z hz ↦ mem_shaOdd.2 ⟨hS_loc z hz, fun he' ↦ absurd he he', hS_unr z hz⟩) bot_le
+  refine relLength_torsionBy_le_length_shaOdd h_tri he
+    (fun z hz ↦ hS_g₀ z hz (hS_unr z hz)) hS_unr hS_loc fun z hz j hj ↦ ?_
+  obtain ⟨-, h_φ⟩ := hS_van z hz
+  have h_pair : z (φ j) = z (conjGal (φ j))⁻¹ := h_φ j (by simp [hj])
+  rw [hS_inv z hz j] at h_pair
+  simpa [eq_neg_iff_add_eq_zero] using h_pair
+
 /-- Let the places `w j` off `ℓ`, with tame generators `τ j`, elements `φ j` and monotone exponents
 `ty j`, form a triangle of primes for `g₀` up to `ℓ ^ h` (`IsPrimeTriangle`): among other clauses,
 `ℓ ^ h` kills the value at `τ j` of an even class of exponent `ty j` that vanishes at the earlier
@@ -321,29 +391,9 @@ lemma hasTriangleCost_tateTwist (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h 
   · -- The loss: a cocycle that obeys the local crystalline relations vanishes on `L`.
     exact relLength_anti_right_of_inf_le fun z hz g hg ↦
       apply_eq_zero_of_mem_obeying_crysRelations (h_coc hz.1) hz.2 hg
-  · -- The cocycles in `S` kill the tame generators, so they are unramified off `ℓ`.
-    have hS_tame z (hz : z ∈ S) : ∀ k : J × Bool, z (withConjInv τ k) = 0 := by
-      rintro ⟨j, copy⟩
-      obtain ⟨h_τ, h_τ'⟩ : z (τ j) = 0 ∧ z (conjGal (τ j))⁻¹ = 0 := (h_van z hz).1 j
-      cases copy
-      exacts [h_τ', h_τ]
-    have hS_unr z (hz : z ∈ S) : z ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ) ∅
-        (QuotSpan (ℓ ^ ν : ↑O)) :=
-      h_tri.isTameGeneratorFamily.mem_selmerModule_of_tame_eq_zero (hZ_sel (hS hz).1) (hS_tame z hz)
-        .rfl
-        fun _ _ ↦ tateTwist_eq_one_of_cyclotomicChar_eq_one
-    have hS_loc z (hz : z ∈ S) g (hg : g ∈ shaLocalSet ℓ E e) : z g = 0 := (hS hz).2 g hg
-    by_cases he : e.val = 0
-    · -- For `e = 0` there is no sign condition, and `S ≤ shaOdd`.
-      rw [← relLength_bot]
-      exact relLength_mono
-        (fun z hz ↦ mem_shaOdd.2 ⟨hS_loc z hz, fun he' ↦ absurd he he', hS_unr z hz⟩) bot_le
-    refine relLength_torsionBy_le_length_shaOdd h_tri he
-      (fun z hz ↦ hZ_g₀ z (hS hz).1 (hS_unr z hz)) hS_unr hS_loc fun z hz j hj ↦ ?_
-    obtain ⟨-, h_φ⟩ := h_van z hz
-    have h_pair : z (φ j) = z (conjGal (φ j))⁻¹ := h_φ j (by simp [hj])
-    rw [(h_inv (hS hz).1 j).2] at h_pair
-    simpa [eq_neg_iff_add_eq_zero] using h_pair
+  · exact relLength_torsionBy_le_length_shaOdd_of_tame_eq_zero h_tri
+      (fun z hz ↦ hZ_sel (hS hz).1) (fun z hz ↦ (hS hz).2)
+      (fun z hz ↦ hZ_g₀ z (hS hz).1) (fun z hz j ↦ (h_inv (hS hz).1 j).2) h_van
 
 end TateTwistSteps
 

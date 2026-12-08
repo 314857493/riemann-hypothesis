@@ -1,7 +1,7 @@
 module
 
 import TauCeti.Analysis.Convex.Lipschitz
-import TauCeti.Probability.Distributions.Gamma.Basic
+import TauCeti.Probability.Distributions.Gamma.Lipschitz
 public import Mathlib.Analysis.CStarAlgebra.Classes
 public import Mathlib.Probability.Distributions.Gamma
 import Mathlib.Algebra.Order.Star.Real
@@ -171,18 +171,6 @@ lemma abs_sub_le_of_unit_steps
       exact h_step_le y x hy0 hyx (by linarith [hy.1])
   simpa only [Real.dist_eq, NNReal.coe_mk] using h_lip.dist_le_mul v hv u hu
 
-/-- The mean absolute deviation is at most the standard deviation. -/
-private lemma integral_abs_sub_mean_le_stdDev {Ω : Type*} [MeasurableSpace Ω]
-    (μ : Measure Ω) [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX : MemLp X 2 μ) :
-    (∫ x, |X x - ∫ t, X t ∂μ| ∂μ) ≤ √(variance X μ) := by
-  let Y := fun x ↦ X x - ∫ t, X t ∂μ
-  have hY : MemLp Y 2 μ := hX.sub (memLp_const _)
-  have h := variance_nonneg (fun x ↦ ‖Y x‖) μ
-  rw [variance_eq_sub hY.norm] at h
-  apply Real.le_sqrt_of_sq_le
-  rw [variance_eq_integral hX.aemeasurable]
-  simpa [Y, Real.norm_eq_abs] using sub_nonneg.mp h
-
 /-- Suppose `Φ s = ∫₀^∞ R(v) e^{(1 - s) v} dv` for `re s > 2`, where `R` is measurable and
 `|R(v)| ≤ C e^v` for `v ≥ 0`. For `H > 1`, the coefficient `(-H)^k H Φ⁽ᵏ⁾(1 + H) / k!` is
 the expectation of `R` under the Gamma law of shape `k + 1` and rate `H`. -/
@@ -219,37 +207,20 @@ lemma norm_taylorCoeff_transform_sub_le_of_lipschitz (hR : Measurable R)
   have R_le (v : ℝ) (hv : 0 ≤ v) : |R v| ≤ (|R 0| + L) * rexp v := by
     have h_sub : |R v - R 0| ≤ L * v := by simpa [abs_of_nonneg hv] using h_lip 0 le_rfl v hv
     nlinarith [abs_sub_abs_le_abs_sub (R v) (R 0), Real.add_one_le_exp v, abs_nonneg (R 0)]
-  let P := gammaMeasure ((k : ℝ) + 1) H
+  have h_lipschitz : LipschitzOnWith (NNReal.mk L hL) R (Ioi 0) :=
+    LipschitzOnWith.of_dist_le_mul fun x hx y hy ↦ by
+      simpa only [Real.dist_eq, NNReal.coe_mk] using
+        h_lip y (mem_Ioi.mp hy).le x (mem_Ioi.mp hx).le
   have hshape : 0 < (k : ℝ) + 1 := by positivity
-  have hrate : 0 < H := one_pos.trans hH
-  let _ : IsProbabilityMeasure P := isProbabilityMeasure_gammaMeasure hshape hrate
-  have hX : MemLp id 2 P := TauCeti.Probability.memLp_id_gammaMeasure hshape hrate
-  have hmean : ∫ v, v ∂P = u := by
-    rw [TauCeti.Probability.integral_id_gammaMeasure hshape hrate, H_eq,
-      div_div_cancel₀ (by positivity)]
-  have hvar : variance id P = (u / √(k + 1 : ℝ)) ^ 2 := by
-    rw [TauCeti.Probability.variance_id_gammaMeasure hshape hrate, H_eq]
-    simp only [div_pow, Real.sq_sqrt (by positivity : 0 ≤ (k : ℝ) + 1)]
-    field
-  have habs : Integrable (fun v ↦ L * |v - u|) P := by
-    simpa [Real.norm_eq_abs] using
-      ((hX.sub (memLp_const u)).norm.integrable (by norm_num)).const_mul L
-  have hbound : ∀ᵐ v ∂P, ‖R v - R u‖ ≤ L * |v - u| := by
-    filter_upwards [TauCeti.Probability.ae_pos_gammaMeasure (k + 1) H] with v hv
-    exact h_lip u hu.le v hv.le
-  have hsub := habs.mono' (show AEStronglyMeasurable (fun v ↦ R v - R u) P by fun_prop) hbound
-  -- Center the integrand before applying the Lipschitz bound.
-  have hcent := integral_add hsub (integrable_const (R u))
-  simp only [sub_add_cancel, integral_const, probReal_univ, one_smul] at hcent
+  have hmean : ((k : ℝ) + 1) / H = u := by rw [H_eq, div_div_cancel₀ hshape.ne']
+  have hwidth : √(k + 1 : ℝ) / H = u / √(k + 1 : ℝ) := by
+    rw [div_eq_div_iff (one_pos.trans hH).ne' (Real.sqrt_pos.2 hshape).ne', ← sq,
+      Real.sq_sqrt hshape.le, H_eq]
+    field_simp [hu.ne']
   rw [taylorCoeff_transform_eq_integral_gammaMeasure hR R_le Φ_eq hH k, ← ofReal_sub, norm_real]
-  change ‖(∫ v, R v ∂P) - R u‖ ≤ _
-  rw [sub_eq_of_eq_add hcent]
-  calc ‖∫ v, R v - R u ∂P‖ ≤ ∫ v, L * |v - u| ∂P := norm_integral_le_of_norm_le habs hbound
-    _ ≤ L * (u / √(k + 1)) := by
-      rw [integral_const_mul]
-      gcongr
-      simpa [id_eq, hmean, hvar, Real.sqrt_sq (by positivity : 0 ≤ u / √(k + 1 : ℝ))]
-        using integral_abs_sub_mean_le_stdDev P hX
+  have h := TauCeti.Probability.norm_integral_gammaMeasure_sub_le hshape
+    (one_pos.trans hH) h_lipschitz
+  simpa only [NNReal.coe_mk, hmean, mul_div_assoc, hwidth] using h
 
 /-- For large `u` an even power of `c log u` is at most `u`, and a power of `u` is at most
 `exp (√u / 2)`. -/
@@ -301,33 +272,26 @@ lemma norm_taylorCoeff_dslope_le_inv_pow {u l H : ℝ} {A B k : ℕ} (hu : 0 < u
         grw [h_pow, hH_le, ← h_gain, ← h_exp]
     _ = 1 / u ^ (B + 1) := by field
 
-/-- **Tauberian theorem.** Let `R` be measurable and Lipschitz on `v ≥ 0` (it suffices to test steps
-of length at most `1`), with transform `∫₀^∞ R(v) e^{(1 - s) v} dv = (F s - F 1) / (s - 1)` in
-`re s > 2`. Suppose that for all large `l` the function `F` is holomorphic and at most `l ^ A` on
-`re s ≥ 1 - l ^ (-A)`, `|s| ≤ e ^ l`. Then `|R(u)| ≤ u ^ (-B)` for every `B` and all large `u`. -/
-theorem eventually_abs_le_inv_pow_of_transform (hR : Measurable R)
+/-- Pointwise step of `eventually_abs_le_inv_pow_of_transform`: given a measurable function `R` that
+is `L`-Lipschitz on unit steps on `[0, ∞)` with `dslope F 1 s = ∫₀^∞ R(v) e^{(1 - s) v} dv` for
+`re s > 2`, if `u ≥ L + 8`, `l = (2 * B + 5) * log u ≥ 1`, `l ^ (2 * A) ≤ u`,
+`u ^ (3 * B + 7) ≤ exp (√u / 2)`, and `F` is holomorphic with `‖F s‖ ≤ l ^ A` on
+`re s ≥ 1 - 1 / l ^ A`, `‖s‖ ≤ exp l`, then `|R u| ≤ 1 / u ^ B`. -/
+private lemma abs_le_inv_pow_of_transform_at (hR : Measurable R)
     (h_lip : ∀ u v : ℝ, 0 ≤ u → u ≤ v → v ≤ u + 1 → |R v - R u| ≤ L * (v - u))
-    (h_transform : ∀ s : ℂ, 2 < s.re →
-      (F s - F 1) / (s - 1) = ∫ v in Ioi (0 : ℝ), R v * cexp ((1 - s) * v)) {A : ℕ}
-    (hF : ∀ᶠ l : ℝ in atTop, ∀ s : ℂ, 1 - 1 / l ^ A ≤ s.re → ‖s‖ ≤ rexp l →
-      DifferentiableAt ℂ F s ∧ ‖F s‖ ≤ l ^ A) (B : ℕ) :
-    ∀ᶠ u : ℝ in atTop, |R u| ≤ 1 / u ^ B := by
-  have hL : 0 ≤ L := by simpa using (abs_nonneg _).trans (h_lip 0 1 le_rfl zero_le_one (by simp))
-  have Φ_eq (s : ℂ) (hs : 2 < s.re) :
-      dslope F 1 s = ∫ v in Ioi (0 : ℝ), R v * cexp ((1 - s) * v) := by
-    have hs_ne : s ≠ 1 := fun h ↦ by norm_num [h] at hs
-    rw [← h_transform s hs, dslope_of_ne _ hs_ne, slope_def_field]
-  have h_log : Tendsto (fun u : ℝ ↦ (2 * B + 5 : ℕ) * u.log) atTop atTop :=
-    Real.tendsto_log_atTop.const_mul_atTop (by positivity)
+    (Φ_eq : ∀ s : ℂ, 2 < s.re → dslope F 1 s = ∫ v in Ioi (0 : ℝ), R v * cexp ((1 - s) * v))
+    {A B : ℕ} {u l : ℝ} (l_def : l = (2 * B + 5 : ℕ) * u.log)
+    (hF_region : ∀ s : ℂ, 1 - 1 / l ^ A ≤ s.re → ‖s‖ ≤ rexp l →
+      DifferentiableAt ℂ F s ∧ ‖F s‖ ≤ l ^ A)
+    (hl_one : 1 ≤ l) (hu_large : L + 8 ≤ u)
+    (h_log_pow_le : l ^ (2 * A) ≤ u) (h_pow_le_exp : u ^ (3 * B + 7) ≤ rexp (√u / 2)) :
+    |R u| ≤ 1 / u ^ B := by
   -- Compare `R u` with one normalised Taylor coefficient of `dslope F 1` at a point `1 + H`: the
   -- two differ by `O(u ^ (-(B + 1)))`, and Cauchy's estimate makes the coefficient as small.
-  filter_upwards [h_log.eventually hF, h_log.eventually_ge_atTop 1, eventually_ge_atTop (L + 8),
-    eventually_log_pow_le_and_pow_le_exp_sqrt (2 * B + 5 : ℕ) A (3 * B + 7)]
-    with u hF_region hl_one hu_large ⟨h_log_pow_le, h_pow_le_exp⟩
   -- Take `k + 1 ≈ u ^ (2 B + 4)` and `H = (k + 1) / u`, so that the Gamma density has mean `u` and
   -- standard deviation `u / √(k + 1) ≤ u ^ (-(B + 1))`. With `l = (2 B + 5) log u` and
   -- `η = l ^ (-A)` the disc of radius `H + η` about `1 + H` lies in the region of `hF_region`.
-  set l : ℝ := (2 * B + 5 : ℕ) * u.log with l_def
+  have hL : 0 ≤ L := by simpa using (abs_nonneg _).trans (h_lip 0 1 le_rfl zero_le_one (by simp))
   have hu_one : 1 ≤ u := by linarith
   have hu_pos : 0 < u := one_pos.trans_le hu_one
   let k : ℕ := ⌊u ^ (2 * B + 4)⌋₊
@@ -361,5 +325,28 @@ theorem eventually_abs_le_inv_pow_of_transform (hR : Measurable R)
     _ ≤ 1 / u ^ (B + 1) + L / u ^ (B + 1) := norm_sub_le_of_le h_small h_close
     _ = (1 + L) / u / u ^ B := by field
     _ ≤ 1 / u ^ B := by grw [(div_le_one hu_pos).2 (by linarith : 1 + L ≤ u)]
+
+/-- **Tauberian theorem.** Let `R` be measurable and Lipschitz on `v ≥ 0` (it suffices to test steps
+of length at most `1`), with transform `∫₀^∞ R(v) e^{(1 - s) v} dv = (F s - F 1) / (s - 1)` in
+`re s > 2`. Suppose that for all large `l` the function `F` is holomorphic and at most `l ^ A` on
+`re s ≥ 1 - l ^ (-A)`, `|s| ≤ e ^ l`. Then `|R(u)| ≤ u ^ (-B)` for every `B` and all large `u`. -/
+theorem eventually_abs_le_inv_pow_of_transform (hR : Measurable R)
+    (h_lip : ∀ u v : ℝ, 0 ≤ u → u ≤ v → v ≤ u + 1 → |R v - R u| ≤ L * (v - u))
+    (h_transform : ∀ s : ℂ, 2 < s.re →
+      (F s - F 1) / (s - 1) = ∫ v in Ioi (0 : ℝ), R v * cexp ((1 - s) * v)) {A : ℕ}
+    (hF : ∀ᶠ l : ℝ in atTop, ∀ s : ℂ, 1 - 1 / l ^ A ≤ s.re → ‖s‖ ≤ rexp l →
+      DifferentiableAt ℂ F s ∧ ‖F s‖ ≤ l ^ A) (B : ℕ) :
+    ∀ᶠ u : ℝ in atTop, |R u| ≤ 1 / u ^ B := by
+  have Φ_eq (s : ℂ) (hs : 2 < s.re) :
+      dslope F 1 s = ∫ v in Ioi (0 : ℝ), R v * cexp ((1 - s) * v) := by
+    have hs_ne : s ≠ 1 := fun h ↦ by norm_num [h] at hs
+    rw [← h_transform s hs, dslope_of_ne _ hs_ne, slope_def_field]
+  have h_log : Tendsto (fun u : ℝ ↦ (2 * B + 5 : ℕ) * u.log) atTop atTop :=
+    Real.tendsto_log_atTop.const_mul_atTop (by positivity)
+  filter_upwards [h_log.eventually hF, h_log.eventually_ge_atTop 1, eventually_ge_atTop (L + 8),
+    eventually_log_pow_le_and_pow_le_exp_sqrt (2 * B + 5 : ℕ) A (3 * B + 7)]
+    with u hF_region hl_one hu_large ⟨h_log_pow_le, h_pow_le_exp⟩
+  exact abs_le_inv_pow_of_transform_at hR h_lip Φ_eq rfl hF_region hl_one hu_large h_log_pow_le
+    h_pow_le_exp
 
 end New

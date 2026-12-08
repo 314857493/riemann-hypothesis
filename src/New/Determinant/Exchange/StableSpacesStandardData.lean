@@ -91,6 +91,7 @@ lemma IntegralFrame.exists_stdRowDatum_eq_stdDatum (A : IntegralFrame F n m b) (
     rw [invOnUnits_eq_mul_of_unit h_unit]
     simp [P, hL'K, hL'I, hL'L, ↓fromRows_mul_fromCols, ← det_mul, ← submatrix_mul]
 
+omit [DecidableEq b] in
 /-- Let χ be tame (χ⁻¹ on the units of O is a primitive character of the finite ring O/ϖO) and let Ψ
 be locally constant with a matched function Φ for χ over O (`AreMatched`: for k in GL_n(O), Φ at the
 rows a of k⁻¹ is χ(det k) times Ψ at the columns b of k, in the order e, and both vanish
@@ -112,6 +113,7 @@ lemma exists_pow_smul_add_eq (hΨ : IsLocallyConstant Ψ) (hΦΨ : AreMatched V.
         (by simp_intro _ _)
   exact h_maps.exists.imp fun c hc t ht ↦ congrFun (hc ht)
 
+omit [Fintype a] in
 /-- Let χ be tame (χ⁻¹ on the units of O is a primitive character of the finite ring O/ϖO), let Φ be
 a matched function of Ψ for χ over O (`AreMatched`: Φ at the rows a of k⁻¹ is χ(det k) times Ψ at
 the columns b of k, for k in GL_n(O), the n indices being split as b ⊕ a by e, and both vanish
@@ -136,8 +138,7 @@ lemma match_mul_stdColDatum_translate (hΦΨ : AreMatched V.O e χ Φ Ψ) {p : M
   obtain ⟨hz_int : IsIntMatrix O z, h_prim : IsPrimitiveMatrix O (s * z)⟩ :=
     isIntMatrix_of_stdColDatum_ne_zero hs h_zero
   obtain ⟨g, hg : g ∈ intGL b O, hg_eq : g.val = s * z⟩ := isPrimitiveMatrix_iff.1 h_prim
-  have h_unit : IsIntegralUnit g.val.det :=
-    (isPrimitiveMatrix_iff_int_and_unit_det.1 ((isPrimitiveMatrix_iff_mem_intGL g).2 hg)).2
+  have h_unit : IsIntegralUnit g.val.det := isIntegralUnit_det_of_mem_intGL hg
   -- `y` is congruent to `k⁻¹ * x * g` mod `ϖ ^ c`, where `g = s * z`, so `Ψ` agrees on the two.
   have h_congr : V.ϖ ^ c • (k' * (z - x * g.val)) + k' * x * g.val = y := by
     simp [hd, hz, hk', hg_eq, hsx, smul_sub, ← Matrix.mul_assoc, sub_sub, Matrix.mul_sub,
@@ -249,7 +250,7 @@ lemma IntegralFrame.stdColDatum_shear_of_isIntMatrix (A : IntegralFrame F n m b)
 additive character of R with φ(π x) = ψ(ϖ⁻¹ x), and l a section of the reduction of matrices by π.
 If η vanishes at the determinant of the reduction of T, then the sum over b × b matrices r over R of
 η(det r) ψ(ϖ⁻¹ trace(T l(r))) is zero. -/
-lemma sum_mul_addChar_lift_eq_zero {R : Type} [CommRing R] [Fintype R] [DecidableEq R]
+lemma sum_mul_addChar_lift_eq_zero {R : Type} [CommRing R] [Fintype R]
     {π : V.O →+* R} {η : MulChar R ℂ} (h_prim : IsPrimitiveMulChar η)
     {φ : AddChar R ℂ} (hφ : φ.IsPrimitive) {ψ : AddChar F ℂ}
     (hφπ : ∀ x : V.O, φ (π x) = ψ (V.ϖ⁻¹.val * x)) {l : Matrix b b R → Matrix b b V.O}
@@ -257,6 +258,7 @@ lemma sum_mul_addChar_lift_eq_zero {R : Type} [CommRing R] [Fintype R] [Decidabl
     (h_det : η (T.map π).det = 0) :
     ∑ r : Matrix b b R, η r.det * ψ (↑V.ϖ⁻¹ * (T.map Subtype.val * (l r).map Subtype.val).trace) =
       0 := by
+  classical
   obtain ⟨γ, -, h_fourier⟩ := exists_matrixFourier_eq_mul_inv_det (a := b) hφ h_prim
   calc
     _ = matrixFourier φ (fun r ↦ η r.det) (T.map π) := by
@@ -469,6 +471,29 @@ variable {E : Type} [Field E] [CMType E] [H : WeilData E] {n a b m : Type} [Fint
   {M : Submodule ℂ (Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ)}
   {𝒟 : (Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ) →ₗ[ℂ] G E r → ℂ}
 
+/-- For a splitting `D : X.Splitting W₁ b`, an automorphic function `φ : G E r → ℂ`, and a point
+`x : G E r`, if the center Fourier coefficient `D.centerCoeff T φ x` vanishes for every
+skew-hermitian rational matrix `T : Matrix b b E` (`Tᴴ = -T`), then `φ x = 0`. -/
+private lemma eq_zero_of_forall_centerCoeff_eq_zero (D : X.Splitting W₁ b) {φ : G E r → ℂ}
+    (hφ : Continuous φ ∧ X.Γ.FixesLeft φ) (x : G E r)
+    (h_coeff : ∀ T : Matrix b b E, Tᴴ = -T → D.centerCoeff T φ x = 0) :
+    φ x = 0 := by
+  suffices h_centre : φ (D.radicalCenter 0 * x) = 0 by simpa using h_centre
+  refine IsDualFamily.eq_zero_of_quotMean_mul_eq_zero
+    (D.isContPeriodic_radicalCentre hφ x) (fun T h_per ↦ ?_) 0
+  -- Hermitian matrices are periods of `D.radicalCenter`, so only skew-hermitian `T` are to be
+  -- tested.
+  have hT : Tᴴ + T = 0 := by
+    refine isDualFamily_ratMatrices.eq_zero_of_forall_eq_one _ fun Z ↦ ?_
+    have h_period (y : Matrix b b (𝔸 E)) : D.radicalCenter (y + (Zᴴ + Z)) = D.radicalCenter y :=
+      ext_adeleMatrix (by simp [add_sub_add_comm])
+    have h_one : (stdAddChar E (T.map toAdele * (Zᴴ + Z)).trace : ℂ) = 1 :=
+      h_per (Zᴴ + Z) 1 (by simp [h_period])
+    simpa [↓isDualFamily_ratMatrices.add_left, ↓isDualFamily_ratMatrices.add_right,
+      ← stdAddChar_inv_two_mul_add_star (trace _), ← trace_conjTranspose, add_comm,
+      Z.trace_mul_comm, Zᴴ.trace_mul_comm] using h_one
+  exact h_coeff T (eq_neg_of_add_eq_zero_left hT)
+
 /-- Let `𝒟` be an equivariant lift on `M`: a linear map from functions of `m × b` matrices over the
 completions at the ramified places `S = 𝔠.ramifiedPlaces` of the character `𝔠` to functions on
 `U(X)` which, on the space `M` of locally constant compactly supported such functions, has
@@ -523,28 +548,14 @@ lemma New.Exchange.IsEquivariantLift.apply_eq_zero_of_centreCoeff_eq_zero
   obtain ⟨h_cont, h_left⟩ := h_lift.isAutFunction hf
   refine funext ((X.weak_approximation 𝔠.ramifiedPlaces.finite_toSet).eq (fun ⟨γ, g, hg⟩ ↦ ?_)
     h_cont)
-  suffices h_centre : 𝒟 f (D.radicalCenter 0 * (1, g)) = 0 by simpa [h_left] using h_centre
-  refine IsDualFamily.eq_zero_of_quotMean_mul_eq_zero
-    (D.isContPeriodic_radicalCentre ⟨h_cont, h_left⟩ (1, g))
-    (fun T h_per ↦ ?_) 0
-  -- Hermitian matrices are periods of `D.radicalCenter`, so only skew-hermitian `T` are to be
-  -- tested.
-  have hT : Tᴴ + T = 0 := by
-    refine isDualFamily_ratMatrices.eq_zero_of_forall_eq_one _ fun Z ↦ ?_
-    have h_period (x : Matrix b b (𝔸 E)) : D.radicalCenter (x + (Zᴴ + Z)) = D.radicalCenter x :=
-      ext_adeleMatrix (by simp [add_sub_add_comm])
-    have h_one : (stdAddChar E (T.map toAdele * (Zᴴ + Z)).trace : ℂ) = 1 :=
-      h_per (Zᴴ + Z) 1 (by simp [h_period])
-    simpa [↓isDualFamily_ratMatrices.add_left, ↓isDualFamily_ratMatrices.add_right,
-      ← stdAddChar_inv_two_mul_add_star (trace _), ← trace_conjTranspose, add_comm,
-        Z.trace_mul_comm,
-      Zᴴ.trace_mul_comm] using h_one
+  rw [h_left γ.val γ.property]
+  refine eq_zero_of_forall_centerCoeff_eq_zero D ⟨h_cont, h_left⟩ (1, g) fun T hT ↦ ?_
   refine (hΛ_eq T _ hf).symm.trans (h_kill (τ T) _ (fun w ↦ ?_) fun hP ↦ ?_)
   · -- `(1, g)` is `1` at `𝔠.ramifiedPlaces`, so the frame there is that of `D`.
     have h_components (x : G E r) :
         (adeleMatrix x).map (componentsAt 𝔠) = (atPlaces 𝔠.ramifiedPlaces x.2).val := rfl
     simpa [Ψ₀, atPlaces_eq_one_of_mem_trivialOn hg, h_components] using! (hΛ_shear T (1, g) w).2
-  · exact (hΛ_eq T _ h_frame).trans (h_coeff T (eq_neg_of_add_eq_zero_left hT) hP g hg)
+  · exact (hΛ_eq T _ h_frame).trans (h_coeff T hT hP g hg)
 
 omit H in
 variable (𝔠) in

@@ -132,7 +132,7 @@ end RankZero
 
 variable {n n' r r' b : Type} [Fintype n]
   [DecidableEq n] [Fintype n'] [DecidableEq n'] [Fintype r] [DecidableEq r] [Fintype r']
-  [DecidableEq r'] [Fintype b] [DecidableEq b] {s : n → ℤˣ} {s' : n' → ℤˣ} {t : r → ℤˣ}
+  [DecidableEq r'] {s : n → ℤˣ} {s' : n' → ℤˣ} {t : r → ℤˣ}
   {t' : r' → ℤˣ} {μ : InfinitePlace E → ℤ} {𝔠 : SplitTameChar E μ}
 
 variable (𝔠) in
@@ -160,14 +160,12 @@ def ThetaLargeVanishesOnDetVectors (k : ℕ) (W : Space E n s) (V : Space E r t)
       thetaLarge W V 𝔠 (c • detVector s t k (fun w ↦ (μ w - k).toNat) F)
         (stdRowDatum σ 𝔠.semilocalChar y) g = 0
 
-omit [Fintype b] [DecidableEq b] in
 /-- A theta integral that vanishes on all Schwartz vectors vanishes on the multiples of the
 determinant vectors. -/
 lemma ThetaLargeVanishes.onDetVectors {W : Space E n s} {V : Space E r t} {σ : b ⊕ r ≃ n}
     (h_zero : ThetaLargeVanishes 𝔠 W V σ) (k : ℕ) : ThetaLargeVanishesOnDetVectors 𝔠 k W V σ :=
   fun c F ↦ h_zero _ (isSchwartzVector_smul_detVector c k _ F)
 
-omit [Fintype b] [DecidableEq b] in
 /-- Let `W`, `W₁` be hermitian spaces with the same signs `s`, and `V`, `V₁` with the same signs
 `t`. If, for the split tame character `𝔠`, the theta integral of `(W, V)` at every point of the
 unitary group of `W` vanishes on all multiples of determinant vectors and all standard data, so
@@ -180,6 +178,8 @@ lemma ThetaLargeVanishesOnDetVectors.congr_spaces {k : ℕ} {W : Space E n s} {V
   obtain ⟨u, h_eq_mul⟩ := (h_transport 𝔠).left
   intro c F y hy g
   rw [h_eq_mul, h_zero c F y hy, mul_zero]
+
+variable [Fintype b]
 
 /-- Descent along one hyperbolic plane `H`. Let `A` and `X` be adapted splittings (orthonormal at
 the infinite and integral at the finite places) `W' = W ⊕ H` and `V' = V ⊕ H` of hermitian spaces.
@@ -199,6 +199,7 @@ theorem ThetaLargeVanishesOnDetVectors.of_add_plane {k : ℕ} {W : Space E n s} 
     (hk_le : ∀ w : InfinitePlace E, k ≤ μ w) (h_card : card n' = 2 * (k + negCount s'))
     (h_zero : ThetaLargeVanishesOnDetVectors 𝔠 k W' V' σ') :
     ThetaLargeVanishesOnDetVectors 𝔠 k W V σ := by
+  classical
   intro c F y hy g
   have hμ (w : InfinitePlace E) : μ w = k + ((μ w - k).toNat : ℕ) := by
     have h_le := hk_le w
@@ -207,11 +208,9 @@ theorem ThetaLargeVanishesOnDetVectors.of_add_plane {k : ℕ} {W : Space E n s} 
   -- cone is formed.
   obtain ⟨β, z, hz⟩ : ∃ (β : Bool) (z : ℕ),
       ((card r - card n / 2 : ℤ) + 1 : ℝ) = cond β (z + 1 : ℝ) (1 - (z + 1)) := by
-    obtain ⟨z, hz | hz⟩ : ∃ z : ℕ,
-        (card r - card n / 2 : ℤ) = z ∨ (card r - card n / 2 : ℤ) = -(z + 1) := by
-      cases (card r - card n / 2 : ℤ) <;> simp [Int.negSucc_eq]
-    · exact ⟨true, z, by simp [hz]⟩
-    · exact ⟨false, z, by simp [hz]⟩
+    cases (card r - card n / 2 : ℤ) with
+    | ofNat z => exact ⟨true, z, by simp⟩
+    | negSucc z => exact ⟨false, z, by simp [Int.negSucc_eq]⟩
   -- The constant term of the theta integral of `(W', V')` is `γ ≠ 0` times the theta integral of
   -- `(W, V)` at the cone integral, and `c • detVector s t k m F` is such a cone integral.
   obtain ⟨C, hC_pos, h_plane⟩ := exists_planeConstantTerm_eq_thetaLarge A X σ' σ hn_even μ β hz

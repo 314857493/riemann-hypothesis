@@ -392,18 +392,16 @@ lemma exists_omega_vacElem_eq_sum (W : Space E n s) {g : Gf E n} {R : Type*} [Fi
     (hr_rep : ∀ z ∈ (stdLattice E n).map (DistribSMul.toAddMonoidHom (n → 𝔸f E) g),
       ∃! a : R, z - r a ∈ stdLattice E n) :
     ∃ c ≠ (0 : ℂ), W.ω (1, g) W.vacElem = c • ∑ a : R, W.finHeisenbergOp (r a) W.vacElem := by
-  -- Write `r a = g (x a)`. The `x a` represent `Λ` modulo `H = Λ ∩ g⁻¹ Λ`.
-  let H : AddSubgroup (stdLattice E n) :=
-    ((stdLattice E n).comap g.val.val.mulVecLin).addSubgroupOf (stdLattice E n)
+  -- Write `r a = g (x a)`. The `x a` represent `Λ` modulo `keptBy g = Λ ∩ g⁻¹ Λ`.
   have h_preimage : ∀ a : R, ∃ x : stdLattice E n, g.val.val *ᵥ x.val = r a := fun a ↦
     let ⟨x, hx, h_eq⟩ := hr_mem a
     ⟨⟨x, hx⟩, h_eq⟩
   choose x hx using h_preimage
   have h_class (a : R) (z : stdLattice E n) :
-      (x a : stdLattice E n ⧸ H) = z ↔ g.val.val *ᵥ z.val - r a ∈ stdLattice E n := by
+      (x a : stdLattice E n ⧸ keptBy g) = z ↔ g.val.val *ᵥ z.val - r a ∈ stdLattice E n := by
     rw [QuotientAddGroup.eq, ← hx, ← mulVec_sub, sub_eq_neg_add]
     rfl
-  have h_bij : Function.Bijective fun a : R ↦ (x a : stdLattice E n ⧸ H) := by
+  have h_bij : Function.Bijective fun a : R ↦ (x a : stdLattice E n ⧸ keptBy g) := by
     refine (Function.bijective_iff_existsUnique _).2 fun q ↦ ?_
     obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective q
     simp only [h_class]
@@ -600,7 +598,7 @@ section EdgePair
 
 open Matrix Kronecker Space Fintype Function Exchange Grading Splitting
 
-variable {E ι ι' ι'' X X' X'' X₀ q : Type} [Field E] [CMType E] [WeilData E] [Fintype ι]
+variable {E ι ι' ι'' X X' X'' X₀ q : Type} [Field E] [CMType E] [Fintype ι]
   [DecidableEq ι] [Fintype ι'] [DecidableEq ι'] [Fintype ι''] [DecidableEq ι''] [Fintype X]
   [DecidableEq X] [Fintype X'] [DecidableEq X'] [Fintype X''] [DecidableEq X''] [Fintype X₀]
   [DecidableEq X₀] [Fintype q] [DecidableEq q] {ε : ι → ℤˣ} {ε' : ι' → ℤˣ} {ε'' : ι'' → ℤˣ}
@@ -624,7 +622,6 @@ structure GradeZeroPart (wt : ι → ℤ) where
   /-- The Gram matrix of `V` pairs two basis vectors only if their grades add up to zero. -/
   grade_add_eq_zero (a b : ι) : V.J a b ≠ 0 → wt a + wt b = 0
 
-omit [WeilData E] in
 /-- In rational coordinates, a pair of unitary points acts on `V ⊕ V'` by a block diagonal
 matrix. -/
 lemma ratCoordMatrix_sum (g : G E ε × G E ε') :
@@ -633,10 +630,6 @@ lemma ratCoordMatrix_sum (g : G E ε × G E ε') :
   simp [ratCoordMatrix_eq, sum, blockGL, fromBlocks_multiply]
 
 variable {w : ι → ℤ} (X'' q)
-
-section
-
-omit [WeilData E]
 
 /-- The Gram matrix of `V` vanishes at two indices whose weights are not opposite. -/
 lemma GradeZeroPart.J_eq_zero_of_add_ne_zero (Z : GradeZeroPart V V'' w) {a b : ι}
@@ -669,8 +662,6 @@ lemma GradeZeroPart.card_weight_eq_card_neg_weight (Z : GradeZeroPart V V'' w) (
   have h := congrArg trace (Z.diagonal_eq_conj (fun t ↦ if p t then 1 else 0))
   simpa [Matrix.trace_conj V.isUnit_J, card_subtype] using h
 
-end
-
 /-- The splitting of `V` over its weight-zero part `V''` whose isotropic frame `k` consists of the
 basis vectors of positive weight; `inclMatrix E u` has the basis vectors `e_{u j}` as columns. -/
 def GradeZeroPart.splitting (Z : GradeZeroPart V V'' w) :
@@ -683,7 +674,7 @@ def GradeZeroPart.splitting (Z : GradeZeroPart V V'' w) :
     grind [→ Z.grade_add_eq_zero]
   gram_ll := by
     simpa [Matrix.mul_assoc, V.isHermitian_J.inv.eq, ← ext_iff, inclMatrix, Matrix.mul_apply,
-      Matrix.one_apply] using fun a ha b hb ↦
+      Matrix.one_apply] using fun a _ b _ ↦
         Z.inv_J_apply_eq_zero_of_add_ne_zero (a := a) (b := b) (by omega)
   gram_lk := by
     simp [Matrix.mul_assoc, V.isHermitian_J.inv.eq, inclMatrix, ← Matrix.ext_iff, Matrix.mul_apply,
@@ -734,12 +725,12 @@ def GradeZeroPart.hom (Z : GradeZeroPart V V'' w) (hs' : Even s') (hw : ∀ i : 
 def stackedStringMap : Matrix (ι ⊕ ι'') ι' (𝔸 E) :=
   fromRows (V.formAdjoint V' (Y.stringMap Y')) (Y'.stringMap Y'')
 
+variable [WeilData E] in
 /-- The finite part of `New.Seesaw.stackedStringMap`, in the frame coordinates of Hom(V', V⁻ ⊕ V''),
 multiplied by α⁻¹. -/
 def stackedStringMapFin : (ι ⊕ ι'') × ι' → 𝔸f E :=
   finCoord (V'.homAtPoint (flipSum V V'') (stackedStringMap Y Y' Y''))
 
-omit [WeilData E] in
 /-- The map `Y.stringMap Y'` kills `X` and has image in the string, so the groups of `X`, `X'` fix
 it. -/
 lemma inclX_mul_stringMap_mul_inclX_inv (g : G E (1 : X → ℤˣ)) (g' : G E (1 : X' → ℤˣ)) :
@@ -760,6 +751,8 @@ structure HasConsecutiveStrings (Y : Grading V N X s) (Y' : Grading V' N X' s')
   length_last : s'' = s' - 1
   /-- The gradings `Y` and `Y'` have the same constant for the generic character. -/
   c_eq : Y'.genericConst = Y.genericConst
+
+variable [WeilData E]
 
 /-- Data for two consecutive lifts Y → Y' → Y'' with consecutive strings
 (`New.Seesaw.HasConsecutiveStrings`) and `card ι + card ι''` even. It identifies the grade-zero part
@@ -808,7 +801,7 @@ omit [Fintype X'] in
 length or is empty. -/
 lemma even_gradeOf (D : DoubleLiftData X'' q Y Y' Y'') (i : ι ⊕ ι'') :
     Even ((Y.gradeOf ⊕ᵥ Y''.gradeOf) i) := by
-  obtain ⟨h_odd, h_middle, h_last⟩ : Odd s ∧ s' = s - 1 ∧ s'' = s' - 1 :=
+  obtain ⟨_, _, _⟩ : Odd s ∧ s' = s - 1 ∧ s'' = s' - 1 :=
     ⟨D.odd_length, D.length_middle, D.length_last⟩
   revert i
   simp [reindex_equiv Y.indexEquiv, reindex_equiv Y''.indexEquiv]
@@ -898,6 +891,26 @@ lemma _root_.New.Seesaw.GradeZeroPart.zeroTerm_hom_omega (Z : GradeZeroPart V V'
       ← mul_assoc, h_comm, ratCoordMatrix_inclX, inclMatrix, Matrix.mul_apply, Matrix.one_apply]
 
 open Finset in
+/-- Stripping `q` hyperbolic planes from the target `V₀` of `Hom(W, H^q ⊕ V₀)` intertwines the Weil
+representation at `(g', 1 ⊕ r)` with the Weil representation at `(g', r)`, up to the factor
+`(upsilonU1 (det g')) ^ #q`. -/
+private lemma removePlanes_homTarget_zeroTerm_omega {n₀ m : Type} [Fintype n₀] [DecidableEq n₀]
+    [Fintype m] [DecidableEq m] {s₀ : n₀ → ℤˣ} {t : m → ℤˣ} (q : Type) [Fintype q] [DecidableEq q]
+    (W : Space E m t) (V₀ : Space E n₀ s₀) (g' : G E t) (r : G E s₀)
+    (f : 𝒮 (W.hom (hyperbolicSum q V₀))) :
+    ((removePlanes q V₀).homTarget W).zeroTerm
+        (ω _ (.onHom (g', G.sum (s := hyperbolicSigns q) (1, r))) f) =
+      ((WeilData.upsilonU1.val g'.det).val : ℂ) ^ card q •
+        ω _ (.onHom (g', r)) (((removePlanes q V₀).homTarget W).zeroTerm f) := by
+  let P := removePlanes q V₀
+  let r' := G.sum (s := hyperbolicSigns q) (1, r)
+  obtain ⟨h_k, h_i⟩ : r'.adeleMatrix * P.kAdelic = P.kAdelic ∧
+      r'.adeleMatrix * P.iAdelic = P.iAdelic * r.adeleMatrix := by
+    constructor <;> simp [P, r', kAdelic, iAdelic, Space.ratMap, removePlanes, hyperbolicSum, sum,
+      blockGL, -coe_units_inv, fromRows_map, fromBlocks_mul_fromRows]
+  simpa [pairWeil, inv_smul_eq_iff₀, r'] using P.homTarget_zeroTerm_pairWeil W
+    1 1 r' r 1 (by simp [ActsOnFrame, h_k]) (by simp [h_i]) g' f
+
 /-- Let `Y`, `Y'`, `Y''` present hermitian spaces `V`, `V'`, `V''` as definite spaces on `X`, `X'`,
 `X₀` plus strings of `s` (odd), `s' = s - 1` and `s'' = s - 1 - 1` further basis vectors. The data
 `D` of this pair of steps identify the part of weight zero of `V⁻ ⊕ V''` with `X⁻ ⊕ X''` plus
@@ -923,27 +936,16 @@ lemma zeroTerm_splitting_tripleWeil (D : DoubleLiftData X'' q Y Y' Y'') (a b : A
   -- `V' → V''`, but `(χ⁻¹, χ⁻¹)` for `X' → X⁻` and `(χ'', χ'')` for `X' → X''`; in the product of
   -- the characters of the targets `υ` cancels.
   let r := G.sum (g.neg, D.embX k)
-  let P := removePlanes q (flipSum (stdSpace E X) (stdSpace E X''))
-  let r' := G.sum (s := hyperbolicSigns q) (1, r)
-  obtain ⟨h_k, h_i⟩ : r'.adeleMatrix * P.kAdelic = P.kAdelic ∧
-      r'.adeleMatrix * P.iAdelic = P.iAdelic * r.adeleMatrix := by
-    constructor <;> simp [P, r', kAdelic, iAdelic, Space.ratMap, removePlanes, hyperbolicSum, sum,
-      blockGL, -coe_units_inv, fromRows_map, fromBlocks_mul_fromRows, fromBlocks_multiply]
-  have h_planes : ∀ f, (P.homTarget (stdSpace E X')).zeroTerm (ω _ (.onHom (g', r')) f) =
-      ((WeilData.upsilonU1.val g'.det).val : ℂ) ^ card q •
-        ω _ (.onHom (g', r)) ((P.homTarget (stdSpace E X')).zeroTerm f) := by
-    simpa [pairWeil, inv_smul_eq_iff₀, r'] using P.homTarget_zeroTerm_pairWeil (stdSpace E X')
-      1 1 r' r 1 (by simp [ActsOnFrame, h_k]) (by simp [h_i]) g'
   have h_det : (G.sum ((Y.inclX g).neg, Y''.inclX k)).det = (Y.inclX g).det * (Y''.inclX k).det :=
     Subtype.ext (by simp)
   simp only [splitting, homZeroPart, tripleWeil, _root_.smul_apply, map_smul, zeroTerm_comp]
-  rw [GradeZeroPart.zeroTerm_hom_omega, h_det, map_smul, h_planes]
+  rw [GradeZeroPart.zeroTerm_hom_omega, h_det, map_smul, removePlanes_homTarget_zeroTerm_omega]
   · -- Only the scalars remain: the exponents of `upsilonU1` at the three determinants match by the
     -- rank formulas, as `s'` and `card ι + card ι''` are even.
     have h_rank : card (ι ⊕ ι'') = card ((q ⊕ q) ⊕ X ⊕ X'') +
         2 * card {i // 0 < (Y.gradeOf ⊕ᵥ Y''.gradeOf) i} := D.zeroPart.splitting.card_eq
     have h_rank' : card (X' ⊕ Fin s') = card ι' := card_congr Y'.indexEquiv
-    obtain ⟨h_odd, h_middle, -, -⟩ := D.toHasConsecutiveStrings
+    obtain ⟨h_odd, _, -, -⟩ := D.toHasConsecutiveStrings
     have h_par : Even (card ι + card ι'') := D.even_card_add
     simp [smul_smul, D.det_embX, rankTwist, Odd, Even, Fintype.card_subtype,
       det_inclX] at h_rank h_rank' h_odd h_par ⊢
@@ -956,7 +958,7 @@ lemma zeroTerm_splitting_tripleWeil (D : DoubleLiftData X'' q Y Y' Y'') (a b : A
     simp [reindex_equiv Y.indexEquiv, reindex_equiv Y''.indexEquiv, ratCoordMatrix_sum,
       ratCoordMatrix_inclX, Matrix.one_apply]
   · -- It is intertwined with `r'` by the embedding, which is `D.intertwines`.
-    simp [hyperbolicSum, r', r, D.intertwines, ratCoordMatrix_sum]
+    simp [hyperbolicSum, D.intertwines, ratCoordMatrix_sum]
 
 /-- Let `Y`, `Y'`, `Y''` present `V`, `V'`, `V''` as definite spaces on `X`, `X'`, `X₀` plus strings
 of lengths `s` (odd), `s - 1` and `s - 1 - 1`, and let the data `D` identify the part of weight zero

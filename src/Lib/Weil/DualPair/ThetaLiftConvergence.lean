@@ -80,6 +80,21 @@ lemma exists_norm_le_of_isCompact {K : Set (G E s × G E t)} (hK : IsCompact K) 
   ContRepresentation.exists_norm_le_of_isCompact (π := .ofMonoidHom Θ.ω)
     (fun _ ↦ Θ.continuous.comp₂ continuous_id continuous_const) hK
 
+/-- The matrix whose columns are the coordinates at the infinite place `w` of the lattice vectors of
+`W` of archimedean length below `1`. -/
+private abbrev shortLatticeMatrix (W : Space E n' t) (w : InfinitePlace E) :
+    Matrix n' {ξ ∈ W.baseLattice | ‖W.archCoords ξ‖ < 1} ℂ :=
+  fun i ξ ↦ W.archCoords ξ (w, i)
+
+/-- The lattice vectors of `W` of archimedean length below `1` are mutually orthogonal for the
+hermitian form, so their coordinate matrix `shortLatticeMatrix W w` at each infinite place `w` is
+totally isotropic. -/
+private lemma shortLatticeMatrix_isotropic (W : Space E n' t) (w : InfinitePlace E) :
+    (shortLatticeMatrix W w)ᴴ * (signMatrix t * shortLatticeMatrix W w) = 0 := by
+  ext ⟨ξ, hξ, hξ_short⟩ ⟨η, hη, hη_short⟩
+  have h := form_eq_zero_of_norm_mul_lt_one hξ hη (by grw [hη_short.le, mul_one, hξ_short])
+  exact (W.form_coordsAt w ξ η).symm.trans (by rw [h, map_zero, Matrix.zero_apply])
+
 /-- There is an archimedean unitary element `y` of operator norm at most `2` at each place such
 that moving from `g` to `g (y, 1)⁻¹` doubles the coordinates of every lattice vector of length
 below `1` at `g`. These vectors span a totally isotropic subspace, so a single dilation works for
@@ -91,17 +106,14 @@ private lemma exists_short_vector_dilation (V : Space E n' t) (g : G E t) :
   let W : Space E n' t := V.move g
   -- The lattice vectors of length below `1` are orthogonal to one another, so they span an
   -- isotropic space.
-  let A (w : InfinitePlace E) : Matrix n' {ξ ∈ W.baseLattice | ‖W.archCoords ξ‖ < 1} ℂ :=
-    fun i ξ ↦ W.archCoords ξ (w, i)
-  have h_iso (w : InfinitePlace E) : (A w)ᴴ * (signMatrix t * A w) = 0 := by
-    ext ⟨ξ, hξ, hξ_short⟩ ⟨η, hη, hη_short⟩
-    refine (stdForm_dotProduct_fst (W.vecAtPoint ξ) (W.vecAtPoint η) w).symm.trans ?_
-    rw [stdForm_vecAtPoint,
-      form_eq_zero_of_norm_mul_lt_one hξ hη (by grw [hη_short.le, mul_one, hξ_short])]
-    simp
+  have h_iso (w : InfinitePlace E) :
+      (shortLatticeMatrix W w)ᴴ * (signMatrix t * shortLatticeMatrix W w) = 0 :=
+    shortLatticeMatrix_isotropic W w
   -- `y w` is within distance `1` of `1` and is a dilation along this space by the factor `2`.
   have h_dilation (w : InfinitePlace E) : ∃ z : USign t,
-      dist (z : Matrix n' n' ℂ) 1 ≤ 1 ∧ ((z : GL n' ℂ) : Matrix n' n' ℂ) * A w = (2 : ℂ) • A w := by
+      dist (z : Matrix n' n' ℂ) 1 ≤ 1 ∧
+        ((z : GL n' ℂ) : Matrix n' n' ℂ) * shortLatticeMatrix W w =
+          (2 : ℂ) • shortLatticeMatrix W w := by
     obtain ⟨z, hz_near, hz_dil, -⟩ := exists_conj_mem_dilationGroup (h_iso w) 1 one_pos
     exact ⟨z, hz_near, by simpa [one_add_one_eq_two] using hz_dil⟩
   choose y y_near y_dil using h_dilation
@@ -115,11 +127,31 @@ private lemma exists_short_vector_dilation (V : Space E n' t) (g : G E t) :
   ext ⟨w, i⟩
   calc W'.archCoords ξ (w, i) = evalInf w ((adeleMatrix ((y, 1) : G E t) *ᵥ W.vecAtPoint ξ) i) :=
       congrArg (fun v : n' → 𝔸 E ↦ evalInf w (v i)) h_vec
-    _ = (((y w : GL n' ℂ) : Matrix n' n' ℂ) * A w) i ⟨ξ, hξ, hξ_short⟩ :=
+    _ = (((y w : GL n' ℂ) : Matrix n' n' ℂ) * shortLatticeMatrix W w) i ⟨ξ, hξ, hξ_short⟩ :=
       (evalInf w).map_mulVec _ _ i
     _ = ((2 : ℂ) • W.archCoords ξ) (w, i) := by
       rw [y_dil]
       rfl
+
+/-- Moving `V.move g` by an archimedean point `(y⁻¹, 1)` whose operator norm at every infinite
+place is at most `C` gives a base lattice contained in `(V.move g).baseLattice`, and satisfies
+`‖(V.move g).archCoords ξ‖ ≤ C * ‖(V.move (g * (y⁻¹, 1))).archCoords ξ‖` for every `ξ`. -/
+private lemma mem_baseLattice_and_norm_le_of_move_arch (V : Space E n' t) (g : G E t)
+    {y : GInf E t} {C : ℝ} (hy : ∀ w : InfinitePlace E, ‖((y w : GL n' ℂ) : Matrix n' n' ℂ)‖ ≤ C)
+    (ξ : n' → E) :
+    (ξ ∈ (V.move (g * (y⁻¹, 1))).baseLattice → ξ ∈ (V.move g).baseLattice) ∧
+      ‖(V.move g).archCoords ξ‖ ≤ C * ‖(V.move (g * (y⁻¹, 1))).archCoords ξ‖ := by
+  -- The coordinates of `ξ` at `g` are those at `g y⁻¹` moved by `(y⁻¹, 1)`, which has norm at
+  -- most `C` at every infinite place and is the identity at the finite places.
+  have h_norm (w : InfinitePlace E) : ‖(adeleMatrix (y⁻¹, 1)).map fun a : 𝔸 E ↦ a.1 w‖ ≤ C :=
+    (U.norm_inv _).trans_le (hy w)
+  have h_crd : (V.move g).vecAtPoint ξ =
+      (1 : ℕ) • adeleMatrix (y⁻¹, 1) *ᵥ (V.move (g * (y⁻¹, 1))).vecAtPoint ξ := by
+    -- `-inv_mk`: with it simp expands inverses of pairs, such as `(y⁻¹, 1)⁻¹` into `(y, 1)`.
+    simp [-inv_mk, vecAtPoint_move, adeleMatrix]
+  simpa [ite_mem, Matrix.one_apply] using
+    (V.move g).mem_and_norm_le_of_vecAtPoint ξ (V.move (g * (y⁻¹, 1))) ξ
+      (adeleMatrix (y⁻¹, 1)) 1 h_norm h_crd
 
 /-- One step of reduction: for `g` an adelic point of the unitary group of `V`, there is an
 archimedean point `y` with operator norm at most `2` at every infinite place such that the height of
@@ -133,19 +165,11 @@ theorem _root_.New.Space.exists_height_mul_inv_le_max (V : Space E n' t) (g : G 
   -- At `g y⁻¹` the lattice is no larger, and every vector keeps at least half its length at `g`.
   let W' : Space E n' t := V.move (g * (y⁻¹, 1))
   have h_half (ξ : n' → E) : (ξ ∈ W'.baseLattice → ξ ∈ W.baseLattice) ∧
-      ‖W.archCoords ξ‖ ≤ 2 * ‖W'.archCoords ξ‖ := by
-    -- The coordinates of `ξ` at `g` are those at `g y⁻¹` moved by `(y⁻¹, 1)`, which has norm at
-    -- most `2` at every infinite place and is the identity at the finite places.
-    have h_norm (w : InfinitePlace E) : ‖(adeleMatrix (y⁻¹, 1)).map fun a : 𝔸 E ↦ a.1 w‖ ≤ 2 :=
-      (U.norm_inv _).trans_le (y_norm w)
-    have h_crd : W.vecAtPoint ξ = (1 : ℕ) • adeleMatrix (y⁻¹, 1) *ᵥ W'.vecAtPoint ξ := by
-      -- `-inv_mk`: with it simp expands inverses of pairs, such as `(y⁻¹, 1)⁻¹` into `(y, 1)`.
-      simp [W, W', -inv_mk, vecAtPoint_move, adeleMatrix]
-    simpa [ite_mem, Matrix.one_apply] using
-      W.mem_and_norm_le_of_vecAtPoint ξ W' ξ (adeleMatrix (y⁻¹, 1)) 1 h_norm h_crd
+      ‖W.archCoords ξ‖ ≤ 2 * ‖W'.archCoords ξ‖ :=
+    mem_baseLattice_and_norm_le_of_move_arch V g y_norm ξ
   have h_min : min (2 * W.firstMinimum) 2⁻¹ ≤ W'.firstMinimum := by
     refine le_firstMinimum_iff.mpr ⟨min_le_of_right_le (by norm_num), fun ξ hξ hξ_ne ↦ ?_⟩
-    obtain ⟨h_lattice, h_le⟩ := h_half ξ
+    obtain ⟨h_lattice, _⟩ := h_half ξ
     by_cases hξ_short : ‖W.archCoords ξ‖ < 1
     · -- A short vector has twice its length at `g y⁻¹`.
       have h_norm_eq : ‖W'.archCoords ξ‖ = 2 * ‖W.archCoords ξ‖ := by
@@ -238,6 +262,28 @@ theorem eventually_exists_norm_omega_le_mul_height_pow (g₀ : G E s) :
       (hC (1, y, 1) (by simp [h_factors y (by simp)])).trans ha]
     simp [pow_succ, mul_assoc]
 
+/-- At an archimedean point `((y, 1), (y', 1))`, the characters have modulus one and the Weil
+multiplier is a product of minors of size at most `card n * card n'`, so
+`‖pairWeil S T a b ((y, 1), (y', 1))‖ ≤ ‖(S.hom T).vacElem‖ * (‖y‖ ‖y'‖) ^ (card n * card n')`. -/
+private lemma norm_pairWeil_real_le [WeilData E] (S : Space E n s) (T : Space E n' t)
+    (a b : AutChar E) (y : GInf E s) (y' : GInf E t) :
+    ‖pairWeil S T a b ((y, 1), (y', 1))‖ ≤ ‖(S.hom T).vacElem‖ *
+      ((∏ τ : InfinitePlace E, ‖((y τ : GL n ℂ) : Matrix n n ℂ)‖) *
+        ∏ τ : InfinitePlace E, ‖((y' τ : GL n' ℂ) : Matrix n' n' ℂ)‖) ^
+          (Fintype.card n * Fintype.card n') := by
+  have h_char : ‖pairWeil S T a b ((y, 1), (y', 1))‖ =
+      ‖(S.hom T).ω (G.onHom ((y, 1), (y', 1)))‖ := by
+    change ‖pairChar a b _ • (S.hom T).ω _‖ = _
+    simp [norm_smul, pairChar_apply, Circle.norm_coe]
+  have h_multiplier : weilMultiplier (G.onHom (((y, 1), (y', 1)) : G E s × G E t)) =
+      ∏ τ : InfinitePlace E, Fock.realMultiplier (Fock.pairHom t s (y τ, y' τ)) := by
+    simp [weilMultiplier, G.onHom_eq, Prod.mk_one_one, finMultiplier_eq_one_of_mem]
+  rw [← Finset.prod_mul_distrib, ← Finset.prod_pow]
+  grw [h_char, norm_omega_le, h_multiplier, norm_prod]
+  gcongr with τ
+  grw [Fock.norm_realMultiplier_le, Fock.norm_pairHom_le, Fintype.card_prod,
+    mul_comm (Fintype.card n')]
+
 /-- Let `S` and `T` be hermitian spaces of ranks `n` and `n'`, let `a` and `b` be automorphic
 characters, and let `pairWeil S T a b` be the resulting Weil representation of the product of the
 two adelic unitary groups. For a compact set `Ξ` of adelic points there is a constant `C`, depending
@@ -253,23 +299,12 @@ theorem _root_.New.exists_norm_pairWeil_mul_real_le [WeilData E] (S : Space E n 
         ((∏ τ : InfinitePlace E, ‖((y τ : GL n ℂ) : Matrix n n ℂ)‖) *
           ∏ τ : InfinitePlace E, ‖((y' τ : GL n' ℂ) : Matrix n' n' ℂ)‖) ^
             (Fintype.card n * Fintype.card n') := by
-  -- The operators are bounded on `Ξ`; at a real point the characters have modulus one and the
-  -- multiplier is a product of minors of size at most `n n'`.
+  -- The operators are bounded on `Ξ`, and `norm_pairWeil_real_le` bounds the archimedean factor.
   obtain ⟨C, hC⟩ := (pairThetaKer S T a b).exists_norm_le_of_isCompact hΞ
   refine ⟨C * ‖(S.hom T).vacElem‖, fun z hz y y' ↦ ?_⟩
-  have h_char : ‖pairWeil S T a b ((y, 1), (y', 1))‖ =
-      ‖(S.hom T).ω (G.onHom ((y, 1), (y', 1)))‖ := by
-    change ‖pairChar a b _ • (S.hom T).ω _‖ = _
-    simp [norm_smul, pairChar_apply, Circle.norm_coe]
-  have h_multiplier : weilMultiplier (G.onHom (((y, 1), (y', 1)) : G E s × G E t)) =
-      ∏ τ : InfinitePlace E, Fock.realMultiplier (Fock.pairHom t s (y τ, y' τ)) := by
-    simp [weilMultiplier, G.onHom_eq, Prod.mk_one_one, finMultiplier_eq_one_of_mem]
   have hC_nonneg : 0 ≤ C := (norm_nonneg _).trans (hC z hz)
-  rw [map_mul, ← Finset.prod_mul_distrib, ← Finset.prod_pow, mul_assoc]
-  grw [norm_mul_le, hC z hz, h_char, norm_omega_le, h_multiplier, norm_prod]
-  gcongr with τ
-  grw [Fock.norm_realMultiplier_le, Fock.norm_pairHom_le, Fintype.card_prod,
-    mul_comm (Fintype.card n')]
+  rw [map_mul, mul_assoc]
+  grw [norm_mul_le, hC z hz, norm_pairWeil_real_le]
 
 end New.ThetaKernel
 
@@ -381,7 +416,7 @@ lemma fixesLeft_lift : T.Γ.FixesLeft (lift K φ y) :=
 lift of y with datum φ, at hl, equals the lift of g ↦ y(gk) with datum ω(k, l)φ, at h. -/
 lemma lift_equivariant (hy : S.IsAutomorphic y) (φ : X) (k : G E s) (l h : G E t) :
     lift K φ y (h * l) = lift K (K.ω (k, l) φ) (fun g : G E s ↦ y (g * k)) h := by
-  obtain ⟨hy_cont, hy_rat, -⟩ := hy
+  obtain ⟨_, hy_rat, -⟩ := hy
   -- Translate the variable of integration by `k`; the integrand is left invariant under `S.Γ`.
   have h_rat : S.Γ.FixesLeft fun g : G E s ↦ K.θ (K.ω (g, h * l) φ) * y g :=
     fun γ hγ g ↦ by simp only [K.theta_rat_mul γ hγ g, hy_rat γ hγ g]
@@ -498,8 +533,8 @@ lemma integrable_prod_weightFn {m : Type} [Fintype m] [DecidableEq m]
   -- multiple of that of `v`, and the rapid decay of `w.weightFn * F` absorbs its power.
   obtain ⟨C, A, h_bound⟩ := K.exists_norm_theta_mul_le hy
   obtain ⟨B, h_ht⟩ := w.height_le
-  obtain ⟨⟨hF_cont, -⟩, hF_rapid⟩ : U.IsAutomorphic F ∧ U.IsRapid F := hF
-  obtain ⟨⟨hy_cont, -⟩, -⟩ : S.IsAutomorphic y ∧ S.IsRapid y := hy
+  obtain ⟨⟨_, -⟩, hF_rapid⟩ : U.IsAutomorphic F ∧ U.IsRapid F := hF
+  obtain ⟨⟨_, -⟩, -⟩ : S.IsAutomorphic y ∧ S.IsRapid y := hy
   obtain ⟨D, h_decay⟩ : ∃ D : ℝ, ∀ v : G E u, ‖(⇑w.weightFn * F) v‖ * U.height v ^ A ≤ D :=
     hF_rapid.mul w.isModerate A
   refine .of_bound (by fun_prop) (D * |B ^ A| * |C| * ‖φ‖) (.of_forall fun (v, g) ↦ ?_)

@@ -143,7 +143,8 @@ abbrev Pairing.tateDualSide : PairingSide O :=
     jumpSet i := insert 0 ((T.jumpSet i).image fun u ↦ -u - 1)
     embJumps g := (T.embJumps g).image fun u ↦ -u - 1
     inClass := T.inClass.dual
-    embJumps_subset h := by grind [T.embJumps_subset h]
+    embJumps_subset h :=
+      (Finset.image_subset_image (T.embJumps_subset h)).trans (Finset.subset_insert 0 _)
     paramLattice := ⟨O, 1⟩
     cocycleMap := LinearMap.toSpanSingleton O _ P.cocycle
     zero_mem := by simp }
@@ -206,7 +207,8 @@ lemma wittFst_smul (x : S.extensionLattice.Ambient) :
         LinearMap.inr O.O S.Carrier S.trivialLattice.Carrier) (n • S.projTrivial.wittMap x) := by
   -- Both sides are additive in `x`; on a pure tensor this is the formula for `extensionRep`.
   revert x
-  refine diagTensor_induction fun a t ↦ ?_
+  refine diagTensor_induction (fun a t ↦ ?_) (fun x y hx hy ↦ by
+    simp only [smul_add, map_add, hx, hy]; abel)
   have h_fst : (extensionRep S.cocycleMap (FrobGroup.snd n) t).1 = S.ρ (FrobGroup.snd n) t.1 +
       (extensionRep S.cocycleMap (FrobGroup.snd n) (0, t.2)).1 := by simp [extensionRep]
   simp [h_fst]
@@ -287,7 +289,7 @@ lemma Pairing.isCupCoboundary_of_eq_coboundary [TopologicalSpace Γ]
 /-- `smul_comm` oriented for `simp`: an element of `FrobGroup Γ` moves inside any commuting
 scalar `a`. -/
 lemma smul_smul_frobGroup_comm {N M : Type} [SMul N M] [SMul (FrobGroup Γ) M]
-    [SMulCommClass (FrobGroup Γ) N M] (n : FrobGroup Γ) (a : N) (z : M) : n • a • z = a • n • z :=
+    [SMulCommClass (FrobGroup Γ) N M] (a : N) (z : M) : n • a • z = a • n • z :=
   smul_comm n a z
 
 /-- Specialization of `wittFst_smul` when `x` projects to `p ^ e₁ • (1 ⊗ c)`. -/
@@ -429,6 +431,50 @@ lemma Pairing.nsmul_modPairing_eq_coboundary {e₁ e₂ e₃ r : ℕ} {c : S.par
     simpa only [h_diff] using add_mem h_small h_δ
   rw [hr, mul_comm (p ^ (e₁ + e₂ + e₃)) r, mul_smul, h_eq]
 
+/-- For any topology on `Γ` in which `Γ → G_p` is an open embedding, if `f` is the corrected
+cochain associated with `x`, `x'` and `y` and `f (inr g) - 1 ⊗ κ g` lies in `smallPart P.exponent`
+for all `g ∈ k.subgroup`, then `κ` vanishes on a neighbourhood of `1` in `k.subgroup`. -/
+lemma Pairing.eventually_eq_zero_of_sub_mk_one_mem_smallPart [TopologicalSpace Γ]
+    (hj : IsOpenEmbedding Γ.overGp.toGp) {e₁ e₂ e₃ : ℕ} {c : S.paramLattice}
+    {c' : S'.paramLattice} {x : S.extensionLattice.Ambient} {x' : S'.extensionLattice.Ambient}
+    (hx : S.projTrivial.wittMap x = p ^ e₁ • DiagTensor.mk 1 c)
+    (hx' : S'.projTrivial.wittMap x' = p ^ e₂ • DiagTensor.mk 1 c')
+    (B : S.extensionLattice.Ambient → DiagTensor (Rep.of (overZp S'.ρ)) →ₗ[WittCFlat]
+      DiagTensor (Rep.of (charRep (ℤ_[p] ⧸ Ideal.span {(p : ℤ_[p]) ^ P.exponent}) χ)))
+    (hB : ∀ z : S.extensionLattice.Ambient, B z = p ^ e₃ • P.wittPairing (S.wittFst z))
+    (y : DiagTensor (Rep.of (charRep (ℤ_[p] ⧸ Ideal.span {(p : ℤ_[p]) ^ P.exponent}) χ)))
+    (f : FrobGroup Γ → DiagTensor (Rep.of
+      (charRep (ℤ_[p] ⧸ Ideal.span {(p : ℤ_[p]) ^ P.exponent}) χ)))
+    (hf : ∀ n : FrobGroup Γ, f n = B (n • x) (n • S'.wittFst x') -
+      n • (B x (S'.wittFst x') - y) - B x (S'.wittFst (n • x' - x')) - y)
+    (κ : k.subgroup → QuotSpan ((p : ℤ_[p]) ^ P.exponent))
+    (hκ : ∀ g : k.subgroup, f (inr (g : Γ)) - DiagTensor.mk 1 (κ g) ∈ smallPart P.exponent) :
+    ∀ᶠ h : k.subgroup in 𝓝 1, κ h = 0 := by
+  have h_dvd {T : PairingSide O} {z : Γ → T.Carrier} (hz : z ∈ crysCocycles T.ρ) :
+      ∀ᶠ g in nearOne Γ, ∃ v : T.Carrier, z g = p ^ P.exponent • v :=
+    eventually_eq_pow_smul T.inClass.isPotentiallyCrystalline hz P.exponent
+  have h_smallB : ∀ᶠ g : Γ in nearOne Γ,
+      B x (inr g • S'.wittFst x' - S'.wittFst x') ∈ smallPart P.exponent :=
+    TateTwist.eventually_map_smul_sub_mem_smallPart (fun y ↦ h_dvd (coboundary_mem y)) (B x) _
+  have h_restrict {Q : Γ → Prop} (hQ : ∀ᶠ g in nearOne Γ, Q g) :
+      ∀ᶠ h : k.subgroup in 𝓝 1, Q h :=
+    continuousAt_subtypeVal ((nearOne_eq_nhds_one hj).ge hQ)
+  -- Near `1` the cochain `f` is small, so `κ` vanishes.
+  filter_upwards [h_restrict (h_dvd (S.cocycleMap c).property),
+    h_restrict (h_dvd (S'.cocycleMap c').property), h_restrict h_smallB,
+    h_restrict (eventually_smul_sub_mem_smallPart y)] with h ⟨z, hz⟩ ⟨z', hz'⟩ hB_small hy'
+  -- The cocycle terms are multiples of `p ^ m`, which kills the target of `B x`.
+  have h_f : f (inr h.val) = inr h.val • y - y -
+      B x (inr h.val • S'.wittFst x' - S'.wittFst x') := by
+    simp [hf, hB, wittFst_smul_of_projTrivial _ hx, wittFst_smul_of_projTrivial _ hx',
+      smul_smul_frobGroup_comm, hz, hz', TateTwist.pow_smul_eq_zero, smul_sub, smul_wittPairing]
+    abel
+  have hf_small : f (inr h.val) ∈ smallPart P.exponent := by
+    simpa only [h_f] using sub_mem hy' hB_small
+  have h_small : DiagTensor.mk 1 (κ h) ∈ smallPart P.exponent := by
+    simpa using sub_mem hf_small (hκ h)
+  exact TateTwist.eq_zero_of_mk_one_mem_smallPart h_small
+
 /-- The pairing lemma. Let `x`, `w` lie over `p ^ e₁ • c` and `x'`, `w'` over `p ^ e₂ • c'`. Call a
 move of one component safe if, with the other at rest, `p ^ e₃` times the pairing of the moved part
 with the change of the other under each `g` in `Γ'` lies in the image of `W(𝔪^♭)`. Assume that the
@@ -454,9 +500,6 @@ lemma Pairing.IsScaledCupCoboundary.of_isSafePath {e₁ e₂ e₃ : ℕ} {c : S.
   intro (topΓ : TopologicalSpace Γ) (hj : IsOpenEmbedding Γ.overGp.toGp)
   obtain ⟨r, hr⟩ : p ^ (e₁ + e₂ + e₃) ∣ p ^ e := pow_dvd_pow p he
   let B (y : S.extensionLattice.Ambient) := p ^ e₃ • P.wittPairing (S.wittFst y)
-  have h_dvd {T : PairingSide O} {z : Γ → T.Carrier} (hz : z ∈ crysCocycles T.ρ) :
-      ∀ᶠ g in nearOne Γ, ∃ v : T.Carrier, z g = p ^ P.exponent • v :=
-    eventually_eq_pow_smul T.inClass.isPotentiallyCrystalline hz P.exponent
   obtain ⟨y, hy⟩ : ∃ y, B w (S'.wittFst (φ • x' - w')) + B x (S'.wittFst (w' - x')) = φ • y - y :=
     TateTwist.exists_eq_phi_smul_sub _
   let f (n : FrobGroup Γ) := B (n • x) (n • S'.wittFst x') - n • (B x (S'.wittFst x') - y) -
@@ -472,28 +515,10 @@ lemma Pairing.IsScaledCupCoboundary.of_isSafePath {e₁ e₂ e₃ : ℕ} {c : S.
       charRep _ χ g.val ((r • κ) h) - (r • κ) (g * h) + (r • κ) g := by
     simpa [smul_sub, -nsmul_eq_mul] using P.nsmul_modPairing_eq_coboundary hr hx hx' h_cocycles
       B (fun _ ↦ rfl) y f (fun _ ↦ rfl) κ hκ g h
-  have h_smallB : ∀ᶠ g : Γ in nearOne Γ,
-      B x (inr g • S'.wittFst x' - S'.wittFst x') ∈ smallPart P.exponent :=
-    TateTwist.eventually_map_smul_sub_mem_smallPart (fun y ↦ h_dvd (coboundary_mem y)) (B x) _
-  have h_restrict {Q : Γ → Prop} (hQ : ∀ᶠ g in nearOne Γ, Q g) :
-      ∀ᶠ h : k.subgroup in 𝓝 1, Q h :=
-    continuousAt_subtypeVal ((nearOne_eq_nhds_one hj).ge hQ)
   -- Near `1` the cochain `f` is small, so `κ` vanishes.
-  have hκ_near : ∀ᶠ h : k.subgroup in 𝓝 1, (r • κ) h = 0 := by
-    filter_upwards [h_restrict (h_dvd (S.cocycleMap c).property),
-      h_restrict (h_dvd (S'.cocycleMap c').property), h_restrict h_smallB,
-      h_restrict (eventually_smul_sub_mem_smallPart y)] with h ⟨z, hz⟩ ⟨z', hz'⟩ hB hy'
-    -- The cocycle terms are multiples of `p ^ m`, which kills the target of `B x`.
-    have h_f : f (inr h.val) = inr h.val • y - y -
-        B x (inr h.val • S'.wittFst x' - S'.wittFst x') := by
-      simp +zetaDelta [wittFst_smul_of_projTrivial _ hx, wittFst_smul_of_projTrivial _ hx',
-        smul_smul_frobGroup_comm, hz, hz', TateTwist.pow_smul_eq_zero, smul_sub, smul_wittPairing]
-      abel
-    have hf_small : f (inr h.val) ∈ smallPart P.exponent := by
-      simpa only [h_f] using sub_mem hy' hB
-    have h_small : DiagTensor.mk 1 (κ h) ∈ smallPart P.exponent := by
-      simpa using sub_mem hf_small (hκ h)
-    simp [TateTwist.eq_zero_of_mk_one_mem_smallPart h_small]
+  have hκ_near : ∀ᶠ h : k.subgroup in 𝓝 1, (r • κ) h = 0 :=
+    (P.eventually_eq_zero_of_sub_mk_one_mem_smallPart hj hx hx' B (fun _ ↦ rfl) y f
+      (fun _ ↦ rfl) κ hκ).mono fun h hh ↦ by simp [hh]
   exact P.isCupCoboundary_of_eq_coboundary hj (S.cocycleMap c) (p ^ e • S'.cocycleMap c') (r • κ)
     hκ_near h_coboundary
 
@@ -830,6 +855,10 @@ lemma stdOrders_one_le_add (a : ℕ) (u : ℤ) :
     stdOrders 1 a u ≤ (if a < 1 then 1 else -u) + if 0 = a then -1 else 0 := by
   cases a <;> simp [stdOrders]
 
+section LiftIdealStep
+
+variable {S : PairingSide O} {r l : ℕ} {i : Letter} {f : k.S}
+
 /-- An operator `α (g - 1) / d` preserves the ideals. Let `g` lie in `Γ'`, the subgroup of the
 Kummer chart `k`, and let multiplication by `d` in `Ainf` be injective on `W(C^♭) ⊗ S.paramLattice`,
 the ambient module of `S.trivialLattice`. Let `d` divide `g t - t` for all `t` in the ring `k.S`.
@@ -838,9 +867,8 @@ For all `x` in `S.extensionLattice.stdOrdersPart l i` let `g x - x` be `d` times
 level `l` at the letter `i`, and `stdOrdersPart l i` its `k.S`-submodule in the Kisin module with
 all `φ^a E` inverted. If `f` in `k.S` lies in `S.liftIdeal r l i` and `d s = α (g f - f)`, then `s`
 lies in the same ideal. -/
-lemma mem_liftIdeal_of_mul_eq_mul_smul_sub {S : PairingSide O} {r l : ℕ} {i : Letter} {f : k.S}
-    {d s : Ainf} (α : Ainf) (g : k.galMonoid) (hd : IsSMulRegular S.trivialLattice.Ambient d)
-    (h_dvd : ∀ t : k.S, d ∣ g • t - t)
+lemma mem_liftIdeal_of_mul_eq_mul_smul_sub {d s : Ainf} (α : Ainf) (g : k.galMonoid)
+    (hd : IsSMulRegular S.trivialLattice.Ambient d) (h_dvd : ∀ t : k.S, d ∣ g • t - t)
     (h_div_orders : ∀ x ∈ S.extensionLattice.stdOrdersPart l i,
       ∃ y ∈ S.extensionLattice.withOrders i (stdOrders l), d • y = g • x - x)
     (hf : (f : Ainf) ∈ S.liftIdeal r l i) (h_eq : d * s = α * (g • f - f)) :
@@ -875,9 +903,8 @@ ideal generated by `r` and by the elements that multiply the constants at the le
 image of the extension of C by Y at level `l`. If `zτ (s + β f) = α (g f - f)` with `g` in `Γ'` and
 `s`, `α`, `β` in `Ainf`, then `s` lies in the same ideal. Here `zτ = k.zTau` is the product of the
 coordinate `z = k.z` and `τ = [ε^{1/p}] − 1`, ε a system of p-power roots of 1. -/
-lemma mem_liftIdeal_of_eq_zTau_mul_smul_sub {S : PairingSide O} {r l : ℕ} {i : Letter} {f : k.S}
-    {s : Ainf} (α β : Ainf) (g : k.galMonoid) (hf : (f : Ainf) ∈ S.liftIdeal r l i)
-    (h_eq : k.zTau * (s + β * f) = α * (g • f - f)) :
+lemma mem_liftIdeal_of_eq_zTau_mul_smul_sub {s : Ainf} (α β : Ainf) (g : k.galMonoid)
+    (hf : (f : Ainf) ∈ S.liftIdeal r l i) (h_eq : k.zTau * (s + β * f) = α * (g • f - f)) :
     s ∈ S.liftIdeal r l i := by
   have h_regular : IsSMulRegular S.trivialLattice.Ambient k.zTau := fun y y' h ↦
     smul_left_cancel k.zTauUnit (by simpa [zTauUnit_smul] using h)
@@ -892,38 +919,50 @@ lemma mem_liftIdeal_of_eq_zTau_mul_smul_sub {S : PairingSide O} {r l : ℕ} {i :
       (fun t ↦ dvd_of_mul_right_dvd (zTau_mul_E_dvd_smul_sub g t)) h_div hf h_eq
   exact (add_mem_cancel_right (mul_mem_left _ β hf)).1 h_sum
 
+/-- On the ambient module of any `JumpLattice`, the unit `k.zTauUnit * k.frobEUnit 0` acts as
+multiplication by `k.zTau * k.E`. -/
+private lemma zTauUnit_mul_frobEUnit_smul {L : JumpLattice O} (y : L.Ambient) :
+    (k.zTauUnit * k.frobEUnit 0) • y = (k.zTau * k.E) • y := by
+  simp [frobEUnit, Chart.frobE, mul_smul, zTauUnit_smul, zTau]
+
+/-- For any `g` in `k.galMonoid` and `x` in `S.extensionLattice.stdOrdersPart 1 i`, the difference
+`g • x - x` is `k.zTau * k.E` times an element of `S.extensionLattice.withOrders i (stdOrders 1)`.
+-/
+private lemma exists_mem_withOrders_stdOrders_one_zTau_mul_E_smul_eq (g : k.galMonoid)
+    {x : S.extensionLattice.Ambient} (hx : x ∈ S.extensionLattice.stdOrdersPart 1 i) :
+    ∃ y ∈ S.extensionLattice.withOrders i (stdOrders 1), (k.zTau * k.E) • y = g • x - x := by
+  obtain ⟨hx_loc, hx_exp⟩ := hx
+  -- The difference `g x - x` gains one exponent at `a = 0`.
+  have h_gain : g • x - x ∈
+      S.extensionLattice.withOrders i fun (a : ℕ) (u : ℤ) ↦ if a < 1 then 1 else -u :=
+    smul_sub_mem_withOrders_of_stdOrders_one hx_loc hx_exp g
+  -- Division by `zTau` keeps the exponents, and division by `E` uses up the gain.
+  have h_quot : k.frobEUnit 0 ^ (-1 : ℤ) • k.zTauUnit⁻¹ • (g • x - x) ∈
+      S.extensionLattice.withOrders i (stdOrders 1) :=
+    frobEUnit_zpow_smul_mem_withOrders 0 (-1)
+      (zTauUnit_inv_smul_sub_mem_withOrders hx_loc h_gain)
+      fun a u _ ↦ stdOrders_one_le_add a u
+  exact ⟨_, h_quot, by rw [← zTauUnit_mul_frobEUnit_smul]; simp [mul_smul]⟩
+
 /-- The derivation step. Let `f` in `k.S` lie in `S.liftIdeal r 1 i`, the ideal generated by `r` and
 by the elements that multiply the constants at the letter `i` into the image of the extension of C
 by Y at level one. If `zτE (s + β f) = α (g f - f)` with `g` in `Γ'` and `s`, `α`, `β` in `Ainf`,
 then `s` lies in the same ideal. Here `zτ = k.zTau` is the product of the coordinate `z = k.z` and
 `τ = [ε^{1/p}] − 1`, ε a compatible system of p-power roots of unity, and `E = k.E` is the generator
 of ker θ given by the chart. -/
-lemma mem_liftIdeal_of_eq_mul_smul_sub {S : PairingSide O} {r : ℕ} {i : Letter} {f : k.S} {s : Ainf}
-    (α β : Ainf) (g : k.galMonoid) (hf : (f : Ainf) ∈ S.liftIdeal r 1 i)
+lemma mem_liftIdeal_of_eq_mul_smul_sub {s : Ainf} (α β : Ainf) (g : k.galMonoid)
+    (hf : (f : Ainf) ∈ S.liftIdeal r 1 i)
     (h_eq : k.zTau * k.E * (s + β * f) = α * (g • f - f)) :
     s ∈ S.liftIdeal r 1 i := by
-  have h_unit {L : JumpLattice O} (y : L.Ambient) :
-      (k.zTauUnit * k.frobEUnit 0) • y = (k.zTau * k.E) • y := by
-    simp [frobEUnit, Chart.frobE, mul_smul, zTauUnit_smul, zTau]
   have h_regular : IsSMulRegular S.trivialLattice.Ambient (k.zTau * k.E) := fun y y' h ↦
-    smul_left_cancel (k.zTauUnit * k.frobEUnit 0) (by simpa only [h_unit] using h)
-  have h_div (x : S.extensionLattice.Ambient) (hx : x ∈ S.extensionLattice.stdOrdersPart 1 i) :
-      ∃ y ∈ S.extensionLattice.withOrders i (stdOrders 1), (k.zTau * k.E) • y = g • x - x := by
-    obtain ⟨hx_loc, hx_exp⟩ := hx
-    -- The difference `g x - x` gains one exponent at `a = 0`.
-    have h_gain : g • x - x ∈
-        S.extensionLattice.withOrders i fun (a : ℕ) (u : ℤ) ↦ if a < 1 then 1 else -u :=
-      smul_sub_mem_withOrders_of_stdOrders_one hx_loc hx_exp g
-    -- Division by `zTau` keeps the exponents, and division by `E` uses up the gain.
-    have h_quot : k.frobEUnit 0 ^ (-1 : ℤ) • k.zTauUnit⁻¹ • (g • x - x) ∈
-        S.extensionLattice.withOrders i (stdOrders 1) :=
-      frobEUnit_zpow_smul_mem_withOrders 0 (-1)
-        (zTauUnit_inv_smul_sub_mem_withOrders hx_loc h_gain)
-        fun a u _ ↦ stdOrders_one_le_add a u
-    exact ⟨_, h_quot, by simp [← h_unit, mul_smul]⟩
+    smul_left_cancel (k.zTauUnit * k.frobEUnit 0)
+      (by simpa only [zTauUnit_mul_frobEUnit_smul] using h)
   have h_sum : s + β * f ∈ S.liftIdeal r 1 i :=
-    mem_liftIdeal_of_mul_eq_mul_smul_sub α g h_regular (zTau_mul_E_dvd_smul_sub g) h_div hf h_eq
+    mem_liftIdeal_of_mul_eq_mul_smul_sub α g h_regular (zTau_mul_E_dvd_smul_sub g)
+      (fun _ hx ↦ exists_mem_withOrders_stdOrders_one_zTau_mul_E_smul_eq g hx) hf h_eq
   exact (add_mem_cancel_right (mul_mem_left _ β hf)).1 h_sum
+
+end LiftIdealStep
 
 /-! ### Monomials in p, z and E that lie in the ideals -/
 
@@ -1227,8 +1266,9 @@ lemma exists_p_pow_mul_z_pow_mem_liftIdeal_and_le {S : PairingSide O} {r a ω J 
   | succ J ih =>
     -- Come back to `k.letterFrob i` from the `J` letters after it, then to `i` by one more step.
     have h_later : ∀ t ∈ Finset.Icc 1 J, ∀ u ∈ S.jumpSet ((k.letterFrob ^ t) (k.letterFrob i)),
-      u ≤ ω :=
-      fun t ht ↦ h_next (t + 1) (by grind)
+      u ≤ ω := fun t ht ↦ by
+      rw [← Equiv.Perm.mul_apply, ← pow_succ]
+      exact h_next (t + 1) (Finset.mem_Icc.2 (by rw [Finset.mem_Icc] at ht; omega))
     have h_first : ∀ u ∈ S.jumpSet (k.letterFrob i), u ≤ ω := h_next 1 (by simp)
     obtain ⟨c, n, h_mem, hc_le, hn_le⟩ := ih h_later
     refine ⟨c + k.differentBound * ω + padicValNat p ω.factorial, (n + ω) / p,

@@ -9,6 +9,11 @@ import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.Topology.Separation.CompletelyRegular
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpanningColumns
+import TauCeti.NumberTheory.Padics.Complex.HodgeTate.BaseChange
+import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Finite
+import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Twist
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 public import Lib.Adelic.Hecke.ClassSums
 public import Lib.PadicHodge.TateSen
 import Lib.ClassField.Places.DecompositionCompletion
@@ -91,12 +96,8 @@ section HodgeFrame
 open Matrix nonZeroDivisors BdRPlus IsDiscreteValuationRing IsScalarTower Finset RingHom Function
   Units Filter algebraMap
 
-variable {p : ℕ} [ThePrime p] {ι : Type*} [Fintype ι] [DecidableEq ι] {A : Type*} [CommRing A]
+variable {p : ℕ} [ThePrime p] {ι : Type*} [Fintype ι] {A : Type*} [CommRing A]
   [Algebra A (PadicAlgCl p)] [Algebra A BdR] [IsScalarTower A (PadicAlgCl p) BdR]
-
-/-- The matrix `W · diag (t ^ k i)` over `B_dR`, where `t` is the period `tUnit`. -/
-noncomputable def hodgeMatrix (W : Matrix ι ι BdRPlus) (k : ι → ℤ) : Matrix ι ι BdR :=
-  W.map (↑) * diagonal fun i ↦ ((tUnit ^ k i : BdRˣ) : BdR)
 
 /-- The columns of `P` are Hodge–Tate vectors of weights `k` for the semilinear map
 `v ↦ N (g • v)` of `ℂ_p ^ ι`: it multiplies the column `j` by `χ(g) ^ (-k j)`, where `χ` is the
@@ -104,7 +105,6 @@ cyclotomic character. -/
 def IsHodgeTateFrame (N P : Matrix ι ι ℂ_[p]) (k : ι → ℤ) (g : Gp p) : Prop :=
   ∀ j : ι, N *ᵥ (g • P.col j) = ((cyclotomicGp g ^ (-k j) : ℤ_[p]ˣ) : ℤ_[p]) • P.col j
 
-omit [DecidableEq ι] in
 /-- In the coordinates given by a Hodge–Tate frame `P`, the map `v ↦ N (g • v)` acts on the
 coordinate `j` by `x ↦ χ(g) ^ (-k j) • g • x`. -/
 lemma IsHodgeTateFrame.mulVec_twist {N P : Matrix ι ι ℂ_[p]} {k : ι → ℤ} {g : Gp p}
@@ -120,6 +120,12 @@ lemma IsHodgeTateFrame.mulVec_twist {N P : Matrix ι ι ℂ_[p]} {k : ι → ℤ
     _ = ∑ j, ∑ m, N i m * g • P m j * g • w j := by simp only [h_entry, sum_mul]
     _ = ∑ m, ∑ j, N i m * g • P m j * g • w j := sum_comm
     _ = (N *ᵥ (g • (P *ᵥ w))) i := by simp [mulVec, dotProduct, smul_sum, mul_sum, mul_assoc]
+
+variable [DecidableEq ι]
+
+/-- The matrix `W · diag (t ^ k i)` over `B_dR`, where `t` is the period `tUnit`. -/
+noncomputable def hodgeMatrix (W : Matrix ι ι BdRPlus) (k : ι → ℤ) : Matrix ι ι BdR :=
+  W.map (↑) * diagonal fun i ↦ ((tUnit ^ k i : BdRˣ) : BdR)
 
 /-- `Y`, `W`, `k` form a Hodge frame for the matrix `U` over `B_dR` and the family `N` along the
 filter `F` on `Γ`: the algebraic, integral, fixed change of basis `Y` turns `U` into the invariant
@@ -389,7 +395,7 @@ lemma hasJumps_of_rows {γ : R →ₐ[ℤ_[p]] ℂ_[p]} (Q : GL ι ℂ_[p]) (k :
       simp only [LinearMap.toMatrix_apply, e.sum_repr]
     rw [h_expand]
     simpa [h_val, Matrix.mul_apply, mul_comm] using hg i l
-  exact ⟨hasJumps_of_basis (F := .of_basis e) h_mem, b, h_mem, h_val⟩
+  exact ⟨hasJumps_of_basis h_mem, b, h_mem, h_val⟩
 
 variable [Module ℤ_[p] T] [IsScalarTower ℤ_[p] R T]
 
@@ -458,7 +464,7 @@ lemma exists_isHodgeTateFrame
         (∀ i : ι, b i ∈ hodgeTateMaps ρ γ (k i)) ∧ ∀ i l : ι, b i (e l) = P⁻¹ i l := by
   -- Lift `γ` to `δ` with algebraic values, and take a basis `U` of invariant vectors over `BdR`.
   obtain ⟨δ, hδ⟩ := exists_algHom_lift γ
-  obtain ⟨U, hU⟩ := exists_GL_col_mem_of_span _ (h.top_le_span_fixed e δ)
+  obtain ⟨U, hU⟩ := TauCeti.exists_gl_forall_col_mem_of_span (h.top_le_span_fixed e δ)
   -- The Hodge frame `hodgeMatrix W k` is still invariant, with `W` invertible over `BdRPlus`.
   obtain ⟨Y, W, k, h_hodge⟩ :=
     exists_isHodgeFrame Γ le_rfl U.isUnit ((eventually_all.2 hU).mono fun _ ↦ ext_col)
@@ -531,6 +537,11 @@ def hodgeTateMaps.pull [RingHomCompTriple φ (toRingHom γ) γ'] (i : T' →ₛ�
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
+/-- The local Hodge–Tate jump multiplicity agrees with `PadicComplex.hodgeTateJump`. -/
+private lemma jump_eq_padicComplex :
+    jump ρ γ u = PadicComplex.hodgeTateJump toGp ρ (toRingHom γ) u := by
+  rw [jump, PadicComplex.hodgeTateJump_def, hodgeTateMaps_eq_tauceti]
+
 /-- Extension of scalars. Let R' be algebraic over Z_p, and let f: T → T' be semilinear along φ:
 R → R', map a basis to a basis, and be equivariant near 1. Then the jump u has the same multiplicity
 for T' at γ' as for T at γ'∘φ; T need not be potentially crystalline. This is the invariance of
@@ -539,28 +550,24 @@ lemma jump_baseChange {φ : R →ₐ[ℤ_[p]] R'} (f : T →ₛₗ[toRingHom φ]
     (b' : Basis ι R' T') (hb : ∀ i : ι, f (b i) = b' i)
     (hf : ∀ᶠ g : Γ in nearOne Γ, ∀ x : T, f (ρ g x) = σ g (f x)) [Algebra.IsAlgebraic ℤ_[p] R'] :
     jump σ γ' u = jump ρ (γ'.comp φ) u := by
-  -- Composition with `f` identifies the semilinear maps on `T'` and on `T`, as both are determined
-  -- freely by their values on the bases; it respects the weight in both directions.
-  have : RingHomCompTriple (toRingHom φ) (toRingHom γ') (toRingHom (γ'.comp φ)) :=
+  -- Regard `R'` and `T'` over `R` via `φ` so `f` exhibits `T'` as a base change of `T`.
+  let : Algebra R R' := (toRingHom φ).toAlgebra
+  let : Module R T' := Module.compHom T' (toRingHom φ)
+  have : IsScalarTower R R' T' := IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
+  have : RingHomCompTriple (algebraMap R R') (toRingHom γ') (toRingHom (γ'.comp φ)) :=
     ⟨(γ'.comp_toRingHom φ).symm⟩
-  -- The values of `F.comp f` on `b` are the values of `F` on `b'`.
-  have h_eval_comp : (fun F : T' →ₛₗ[toRingHom γ'] ℂ_[p] ↦
-      evalOnBasis b (F.comp f : T →ₛₗ[toRingHom (γ'.comp φ)] ℂ_[p])) = evalOnBasis b' :=
-    funext fun F ↦ funext fun i ↦ congrArg F (hb i)
-  have h_bij : Function.Bijective fun F : T' →ₛₗ[toRingHom γ'] ℂ_[p] ↦
-      (F.comp f : T →ₛₗ[toRingHom (γ'.comp φ)] ℂ_[p]) :=
-    .of_comp_left (by rw [Function.comp_def, h_eval_comp]; exact (evalOnBasis b').bijective)
-      (evalOnBasis b).injective
-  have h_iff (F : T' →ₛₗ[toRingHom γ'] ℂ_[p]) :
-      F ∈ hodgeTateMaps σ γ' u ↔ F.comp f ∈ hodgeTateMaps ρ (γ'.comp φ) u := by
-    refine ⟨fun hF ↦ (pull f hf ⟨F, hF⟩).property, fun hF ↦ ?_⟩
-    -- The condition at `b' i = f (b i)` is the condition for `F.comp f` at `b i`.
-    refine mem_hodgeTateMaps_of_span b'.span_eq fun i ↦ ?_
-    filter_upwards [hf, hF (b i)] with g h_equiv hg
-    simpa [h_equiv, hb] using hg
-  let e_forms : hodgeTateMaps σ γ' u ≃ₗ[PadicAlgCl p] hodgeTateMaps ρ (γ'.comp φ) u :=
-    { pull f hf, (Equiv.ofBijective _ h_bij).subtypeEquiv h_iff with }
-  exact finrank_eq e_forms
+  let h : T →ₗ[R] T' := ⟨f.toAddHom, f.map_smul'⟩
+  obtain ⟨δ, hδ⟩ := exists_algHom_lift γ'
+  rw [jump_eq_padicComplex, jump_eq_padicComplex]
+  exact PadicComplex.hodgeTateJump_baseChange u h (b.isBaseChange_of_map_basis b' h hb)
+    (fun r ↦ (eventually_nearOne_apply_eq Γ (δ r)).mono fun g hg ↦ by simp [hδ, hg])
+    fun x ↦ hf.mono fun g hg ↦ hg x
+
+/-- The `p`-adic cyclotomic twist in Tau Ceti agrees with scalar multiplication by `χ g ^ k`. -/
+private lemma twist_eq_algebraMap_chi (k : ℤ) (g : Γ) :
+    PadicComplex.twist k (toGp g).toRingEquiv = algebraMap ℤ_[p] ℂ_[p] (χ g ^ k).val := by
+  simp [PadicComplex.twist_def, IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] ℂ_[p], χ, cyclotomicGp,
+    cyclotomicChar]
 
 /-- If ρ'(g) = a(g)ρ(g) with scalars a(g) in R, and some nonzero y in C_p has γ(a(g))y = χ(g)^(−v)·g
 y near 1, then the multiplicity of the jump u+v of ρ' at γ equals that of u for ρ. -/
@@ -568,28 +575,10 @@ lemma jump_twist_of_period (a : Γ → R) {v : ℤ} {y : ℂ_[p]} (hy : y ≠ 0)
     (h_period : ∀ᶠ g : Γ in nearOne Γ, γ (a g) * y = (χ g ^ (-v)).val • toGp g • y)
     (h_twist : ∀ (g : Γ) (x : T), ρ' g x = a g • ρ g x) :
     jump ρ' γ (u + v) = jump ρ γ u := by
-  -- `F ↦ y • F` maps the forms of weight `u` for `ρ` onto those of weight `u + v` for `ρ'`.
-  let mul_y : (T →ₛₗ[toRingHom γ] ℂ_[p]) ≃ₗ[PadicAlgCl p] (T →ₛₗ[toRingHom γ] ℂ_[p]) :=
-    (smulOfNeZero ℂ_[p] (T →ₛₗ[toRingHom γ] ℂ_[p]) y hy).restrictScalars (PadicAlgCl p)
-  have h_iff (F : T →ₛₗ[toRingHom γ] ℂ_[p]) :
-      y • F ∈ hodgeTateMaps ρ' γ (u + v) ↔ F ∈ hodgeTateMaps ρ γ u := by
-    refine forall_congr' fun x ↦ eventually_congr (h_period.mono fun g hg ↦ ?_)
-    change (y • F) (ρ' g x) = (χ g ^ (-(u + v))).val • toGp g • (y • F) x ↔
-      F (ρ g x) = (χ g ^ (-u)).val • toGp g • F x
-    -- With `c = χ(g) ^ (-v) • g • y ≠ 0`, the condition for `y • F` is `c` times the one for `F`.
-    set c : ℂ_[p] := (χ g ^ (-v)).val • toGp g • y with hc
-    have hc_ne : c ≠ 0 := by simp [hc, hy, smul_eq_zero_iff_eq]
-    have h_lhs : (y • F) (ρ' g x) = c * F (ρ g x) := by
-      simp [← hg, h_twist, mul_comm, mul_left_comm, mul_assoc]
-    have h_rhs : (χ g ^ (-(u + v))).val • toGp g • (y • F) x =
-        c * ((χ g ^ (-u)).val • toGp g • F x) :=
-      calc _ = ((χ g ^ (-v)).val * (χ g ^ (-u)).val) • (toGp g • y * toGp g • F x) := by
-            simp [_root_.zpow_add, smul_mul']
-        _ = _ := (smul_mul_smul_comm _ _ _ _).symm
-    rw [h_lhs, h_rhs, mul_right_inj' hc_ne]
-  have h_comap : (hodgeTateMaps ρ' γ (u + v)).comap mul_y.toLinearMap = hodgeTateMaps ρ γ u :=
-    ext h_iff
-  exact finrank_eq ((mul_y.ofSubmodule' _).symm ≪≫ₗ ofEq _ _ h_comap)
+  rw [jump_eq_padicComplex, jump_eq_padicComplex]
+  exact PadicComplex.hodgeTateJump_twist_of_period a hy
+    (h_period.mono fun g hg ↦ by simpa [twist_eq_algebraMap_chi, Algebra.smul_def] using hg)
+    (fun x ↦ .of_forall fun g ↦ h_twist g x) u
 
 variable [Module.Finite R T]
 
@@ -614,18 +603,50 @@ private lemma exists_weight_of_jump_ne_zero {w : ι → ℤ} {f : ι → T →�
 /-- For `toGp` with open image and T finitely generated over R, there is a natural number a such
 that every jump k of T at γ (nonzero multiplicity) satisfies −a ≤ k ≤ a. -/
 lemma exists_jump_bound : ∃ a : ℕ, ∀ k : ℤ, jump ρ γ k ≠ 0 → -a ≤ k ∧ k ≤ a := by
-  -- Finitely many forms `f i`, of weights `w i`, span over `ℂ_[p]` all forms that have a weight.
-  obtain ⟨f, hf, h_span, -⟩ :=
-    exists_fun_fin_finrank_span_eq ℂ_[p] {F | ∃ u, F ∈ hodgeTateMaps ρ γ u}
-  choose w hw using hf
-  obtain ⟨a, ha⟩ : ∃ a : ℕ, ∀ i, (w i).natAbs ≤ a := exists_le fun i ↦ (w i).natAbs
-  refine ⟨a, fun k h_ne ↦ ?_⟩
-  obtain ⟨i, rfl, -⟩ := exists_weight_of_jump_ne_zero hw
-    (fun F hF ↦ h_span.ge (subset_span ⟨k, hF⟩)) h_ne
-  -- Outside `[-a, a]` there are no weights `w i`.
-  grind [ha i]
+  have h_range : Set.range (toGp : Γ →* Gp p) ∈ nhds (1 : Gp p) :=
+    (OverGp.isOpen_range (Γ := Γ) (p := p)).out.mem_nhds (one_mem (MonoidHom.range toGp))
+  simpa only [jump_eq_padicComplex] using
+    PadicComplex.exists_bound_of_hodgeTateJump_ne_zero (ρ := ρ) (γ := toRingHom γ) h_range
 
 variable [Algebra.IsAlgebraic ℤ_[p] R] [Module ℤ_[p] T] [IsScalarTower ℤ_[p] R T] [Free R T]
+
+omit [Module.Finite R T] [Algebra.IsAlgebraic ℤ_[p] R] [Module ℤ_[p] T]
+  [IsScalarTower ℤ_[p] R T] [Free R T] in
+/-- For a pairing `b : T' ≃ₗ[R] (T →ₗ[R] R)` with `b (σ g x) (ρ g y) = χ(g)^c • b x y`, if `P`
+is a Hodge–Tate frame of weights `k` for `ρ g` in a basis `v` of `T`, then in the dual basis
+`w = v.dualBasis.map b.symm` of `T'`, the rows of `Pᵀ` transform with weights `-c - k i`. -/
+private lemma transpose_mul_toMatrix_dualBasis_of_isHodgeTateFrame [Fintype ι] [DecidableEq ι]
+    [Module R T'] {σ : Representation R Γ T'} (v : Basis ι R T) (b : T' ≃ₗ[R] T →ₗ[R] R)
+    {c : ℤ} {g : Γ} (h_equiv : ∀ (x : T') (y : T), b (σ g x) (ρ g y) = (χ g ^ c).val • b x y)
+    {P : Matrix ι ι ℂ_[p]} {k : ι → ℤ}
+    (hg : IsHodgeTateFrame (((ρ g).toMatrix v v).map γ) P k (toGp g)) (i l : ι) :
+    let w : Basis ι R T' := v.dualBasis.map b.symm
+    (Pᵀ * ((σ g).toMatrix w w).map γ) i l = (χ g ^ (-(-c - k i))).val • toGp g • Pᵀ i l := by
+  intro w
+  -- `M` is the transpose of the matrix of `σ g`, and inverts that of `ρ g` up to `χ(g) ^ c`.
+  set M := toMatrix₂ w v (b.toLinearMap ∘ₗ σ g) with hM
+  have h_transpose : (σ g).toMatrix w w = Mᵀ := by
+    ext m j
+    simp [hM, w, toMatrix_apply]
+  have h_mul : M * (ρ g).toMatrix v v = (χ g ^ c).val • 1 := by
+    ext m j
+    simp [hM, ← toMatrix₂_compl₂, h_equiv, w, Matrix.one_apply, Finsupp.single_apply, eq_comm]
+  -- Apply `M` to the frame relation for the column `i` of `P`.
+  have h_paired : ((cyclotomicGp (toGp g) ^ (-k i) : ℤ_[p]ˣ) : ℤ_[p]) •
+        (M.map γ *ᵥ P.col i) l =
+      (χ g ^ c).val • toGp g • P l i := by
+    rw [← Pi.smul_apply, ← Matrix.mulVec_smul, ← hg i, mulVec_mulVec, ← Matrix.map_mul, h_mul]
+    simp [mulVec_apply_eq_sum, Matrix.one_apply, apply_ite]
+  have h_entry : (Pᵀ * ((σ g).toMatrix w w).map γ) i l = (M.map γ *ᵥ P.col i) l := by
+    rw [h_transpose, transpose_map, ← transpose_mul]
+    rfl
+  calc (Pᵀ * ((σ g).toMatrix w w).map γ) i l
+      = (χ g ^ k i).val • (χ g ^ (-k i)).val • (M.map γ *ᵥ P.col i) l := by
+        simp [h_entry, smul_smul]
+    _ = (χ g ^ k i).val • (χ g ^ c).val • toGp g • P l i :=
+        congrArg ((χ g ^ k i).val • ·) h_paired
+    _ = (χ g ^ (-(-c - k i))).val • toGp g • Pᵀ i l := by
+        simp [smul_smul, sub_eq_add_neg, _root_.zpow_add, mul_comm]
 
 /-- Let R be algebraic over Z_p, `toGp` have open image, and T be finite free and potentially
 crystalline (`hρ`). Let b: T' → Hom_R(T,R) be bijective with b(gx,gy) = χ(g)^c b(x,y). Then the
@@ -642,32 +663,9 @@ lemma jump_eq_of_pairing [Module R T'] {σ : Representation R Γ T'} (hρ : IsPo
   -- In the basis `w` of `T'` dual to `v`, the rows of `Pᵀ` are forms of weights `-c - k i`.
   have h_rows : ∀ᶠ g : Γ in nearOne Γ, ∀ i l : Free.ChooseBasisIndex R T,
       (P.valᵀ * ((σ g).toMatrix w w).map γ) i l =
-        (χ g ^ (-(-c - k i))).val • toGp g • P.valᵀ i l := by
-    filter_upwards [h_frame] with g hg i l
-    -- `M` is the transpose of the matrix of `σ g`, and inverts that of `ρ g` up to `χ(g) ^ c`.
-    set M := toMatrix₂ w v (b.toLinearMap ∘ₗ σ g) with hM
-    have h_transpose : (σ g).toMatrix w w = Mᵀ := by
-      ext m j
-      simp [hM, w, toMatrix_apply]
-    have h_mul : M * (ρ g).toMatrix v v = (χ g ^ c).val • 1 := by
-      ext m j
-      simp [hM, ← toMatrix₂_compl₂, h_equiv, w, Matrix.one_apply, Finsupp.single_apply, eq_comm]
-    -- Apply `M` to the frame relation for the column `i` of `P`.
-    have h_paired : ((cyclotomicGp (toGp g) ^ (-k i) : ℤ_[p]ˣ) : ℤ_[p]) •
-          (M.map γ *ᵥ P.val.col i) l =
-        (χ g ^ c).val • toGp g • P.val l i := by
-      rw [← Pi.smul_apply, ← Matrix.mulVec_smul, ← hg i, mulVec_mulVec, ← Matrix.map_mul, h_mul]
-      simp [mulVec_apply_eq_sum, Matrix.one_apply, apply_ite]
-    have h_entry : (P.valᵀ * ((σ g).toMatrix w w).map γ) i l = (M.map γ *ᵥ P.val.col i) l := by
-      rw [h_transpose, transpose_map, ← transpose_mul]
-      rfl
-    calc (P.valᵀ * ((σ g).toMatrix w w).map γ) i l
-        = (χ g ^ k i).val • (χ g ^ (-k i)).val • (M.map γ *ᵥ P.val.col i) l := by
-          simp [h_entry, smul_smul]
-      _ = (χ g ^ k i).val • (χ g ^ c).val • toGp g • P.val l i :=
-          congrArg ((χ g ^ k i).val • ·) h_paired
-      _ = (χ g ^ (-(-c - k i))).val • toGp g • P.valᵀ i l := by
-          simp [smul_smul, sub_eq_add_neg, _root_.zpow_add, mul_comm]
+        (χ g ^ (-(-c - k i))).val • toGp g • P.valᵀ i l :=
+    h_frame.mono fun g hg i l ↦
+      transpose_mul_toMatrix_dualBasis_of_isHodgeTateFrame v b (h_equiv g) hg i l
   have h_dual : HasJumps σ γ (univ.val.map fun i ↦ -c - k i) :=
     (hasJumps_of_rows w (unitOfInvertible P.valᵀ) _ h_rows).left
   -- Count the `i` with `u = -c - k i`, that is `-u - c = k i`.
@@ -876,7 +874,7 @@ lemma IsPotentiallyCrystalline.sum_jump_eq_jump_overZp (h : IsPotentiallyCrystal
     (finBasis ℤ_[p] R).smulTower (finBasis R T)
   have : Module.Finite ℤ_[p] T := of_basis e
   -- For each embedding `γ`: weights `k γ` and a basis `b γ` of forms of these weights.
-  choose P k h_frame h_jumps b hb h_val using h.exists_isHodgeTateFrame (finBasis R T)
+  choose P k _ h_jumps b hb _ using h.exists_isHodgeTateFrame (finBasis R T)
   have h_inj : ∀ x : T, (∀ i : Fin 1, (![LinearMap.id] : Fin 1 → T →ₗ[ℤ_[p]] T) i x = 0) →
       x = 0 := by
     simp

@@ -8,6 +8,7 @@ import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.TotallySplit
+import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 import TauCeti.LinearAlgebra.Pi
 public import Lib.Shimura.Uniformisation.TorusModel
 import Lib.Adelic.Adeles.StrongApproximation
@@ -129,7 +130,7 @@ lemma exists_map_eq_and_eq_polarisationForm_of_fourierChar_eq
   -- rational value of `R y z`.
   have h_rat (z y : D.Index → E) : ∃ q : ℚ, q = R (toRealVectors y) (toRealVectors z) := by
     obtain ⟨a, j, hj⟩ : ∃ (a : ℚ) (j : ℤ), R (toRealVectors y) (toRealVectors z) - a = j := by
-      simp only [← fourierChar_eq_one_iff, AddChar.map_sub_eq_div, div_eq_one]
+      simp only [← Real.fourierChar_eq_one_iff, AddChar.map_sub_eq_div, div_eq_one]
       exact ⟨_, h_weil y z⟩
     exact ⟨j + a, mod_cast (eq_add_of_sub_eq hj).symm⟩
   choose r hr using h_rat
@@ -223,7 +224,7 @@ lemma exists_torusModel_of_isPeriodMap
     suffices h_iff : u.expMap w = 0 ↔
         ∃ y : D.Index → E, u.expMap (Q (toRealVectors y)) = 0 ∧ Q (toRealVectors y) = w by
       simpa [mem_classLattice, ← e.injective.eq_iff, h_ev] using h_iff
-    refine ⟨fun hw ↦ ?_, fun ⟨y, hy, hyw⟩ ↦ by rwa [← hyw]⟩
+    refine ⟨fun hw ↦ ?_, fun ⟨y, _, hyw⟩ ↦ by rwa [← hyw]⟩
     obtain ⟨y, rfl⟩ := h_lat w ((u.eq_zero_iff w).mpr hw)
     exact ⟨y, hw, rfl⟩
   · ext
@@ -245,7 +246,7 @@ lemma lattice_subset_range_of_expMap_eq_torsionPoint {V : Type} [FinComplexSpace
   -- `N` is stable under `½`: half of a lattice vector maps to a `2`-torsion point
   -- `e.torsionPoint (frameTorsionClass 1 y)`
   have h_half : ∀ w ∈ N, (2⁻¹ : ℚ) • w ∈ N := by
-    rintro _ ⟨z, hz, rfl⟩
+    rintro _ ⟨z, _, rfl⟩
     obtain ⟨a, rfl⟩ : ∃ a : V, (2 : ℚ) • a = z := MulAction.surjective₀ (two_ne_zero' ℚ) z
     have h_tors : 2 • u.expMap a = 0 := by
       rwa [two_smul, ← map_add, ← two_smul ℚ a, ← u.eq_zero_iff]
@@ -459,6 +460,35 @@ private lemma sub_smul_eq_dotProduct_smul {V : Type} [FinComplexSpace V]
   simpa [hGY, ← hQ, smul_comm (w _), ← map_sum, ← smul_sum, smul_smul (ξ _),
     ← dotProduct.eq_1, ← pi_eq_sum_univ', ← sum_smul] using h_sum
 
+/-- From the signature condition `X.signature` on a Lie chart of `x.groupScheme`, extract a vector
+`Y` with `Q Y ≠ 0` that is a `G`-eigenvector with eigenvalue `c v₀`, together with a `ℂ`-linear
+form `ξ` such that `G (cmEmbedding (star D.β)) v - x.baseHom D.β • v = ξ v • Q Y`. -/
+private lemma exists_signature_vec_and_form
+    (hρ : ∀ c : 𝓞 E, x.baseHom c = Φ v₀ c.val)
+    (u : Uniformisation x.groupScheme (Fin (abelianDim E D.Index) → ℂ))
+    (d : Module.Basis (Module.Free.ChooseBasisIndex ℤ (𝓞 E)) ℝ (InfinitePlace E → ℂ))
+    (hd : ∀ i : Module.Free.ChooseBasisIndex ℤ (𝓞 E), d i = cmEmbedding (basis E i).val)
+    (G : (InfinitePlace E → ℂ) →ₗ[ℝ]
+      (Fin (abelianDim E D.Index) → ℂ) →L[ℂ] Fin (abelianDim E D.Index) → ℂ)
+    (hG : ∀ (c : 𝓞 E) (z : Fin (abelianDim E D.Index) → ℂ),
+      u.expMap (G (cmEmbedding c) z) = c • u.expMap z)
+    (Q : RealVectors E D.Index ≃L[ℝ] Fin (abelianDim E D.Index) → ℂ) :
+    ∃ (Y : RealVectors E D.Index) (ξ : (Fin (abelianDim E D.Index) → ℂ) →ₗ[ℂ] ℂ),
+      Q Y ≠ 0 ∧
+      (∀ c : InfinitePlace E → ℂ, G c (Q Y) = c v₀ • Q Y) ∧
+      ∀ v : Fin (abelianDim E D.Index) → ℂ,
+        G (cmEmbedding (star D.β)) v - x.baseHom D.β • v = ξ v • Q Y := by
+  -- a Lie chart of `x.groupScheme` in which the signature condition `h_rk` holds
+  obtain ⟨U, z_chart, m_chart, h_jac, h_rk⟩ := X.signature 0 x
+  -- the signature condition: `Q Y ≠ 0` is an eigenvector of `G` on `𝓞 E` (`hY_eigen`), and
+  -- `G (star β) w - Φ(β) • w = ξ w • Q Y` for a linear form `ξ` on `V` (`hξ`); here `β = D.β`
+  obtain ⟨Y, hY, hY_eigen, ξ, hξ⟩ := Q.surjective.exists.mp
+    ((u.hasSignature_iff hG h_jac x.isGroupBaseChange (by simp) (ρ := x.baseHom)).mp h_rk)
+  have hGY (c : InfinitePlace E → ℂ) : G c (Q Y) = c v₀ • Q Y := by
+    rw [← d.sum_repr c]
+    simp [sum_smul, mul_smul, hd, hY_eigen, hρ]
+  exact ⟨Y, ξ, hY, hGY, fun v ↦ by simpa using hξ v⟩
+
 /-- Using the signature condition `X.signature` on a Lie chart of `x.groupScheme`, any
 `G`-equivariant real-linear equivalence `Q : (E ⊗ ℝ)ⁿ ≃L[ℝ] ℂ^d` is a period map for some complex
 reflection matrix `ℓ`. -/
@@ -475,19 +505,11 @@ private lemma exists_isPeriodMap_and_isReflection
     (hQ : ∀ (c : InfinitePlace E → ℂ) (w : RealVectors E D.Index), Q (c • w) = G c (Q w)) :
     ∃ ℓ : Matrix D.Index D.Index ℂ, IsPeriodMap ℓ Q ∧ IsReflection ℓ := by
   have hβ : (Φ v₀ D.β.val).im ≠ 0 := by simpa [conj_eq_iff_im] using D.emb_star_beta_ne
-  -- a Lie chart of `x.groupScheme` in which the signature condition `h_rk` holds
-  obtain ⟨U, z_chart, m_chart, h_jac, h_rk⟩ := X.signature 0 x
-  -- the signature condition: `Q Y ≠ 0` is an eigenvector of `G` on `𝓞 E` (`hY_eigen`), and
-  -- `G (star β) w - Φ(β) • w = ξ w • Q Y` for a linear form `ξ` on `V` (`hξ`); here `β = D.β`
-  obtain ⟨Y, hY, hY_eigen, ξ, hξ⟩ := Q.surjective.exists.mp
-    ((u.hasSignature_iff hG h_jac x.isGroupBaseChange (by simp) (ρ := x.baseHom)).mp h_rk)
-  have hGY (c : InfinitePlace E → ℂ) : G c (Q Y) = c v₀ • Q Y := by
-    rw [← d.sum_repr c]
-    simp [sum_smul, mul_smul, hd, hY_eigen, hρ]
+  obtain ⟨Y, ξ, hY, hGY, hξ⟩ := exists_signature_vec_and_form hρ u d hd G hG Q
   let η (j : D.Index) : ℂ := ξ (Q (Pi.single j 1))
   have h_rank (w : RealVectors E D.Index) :
       G (cmEmbedding (star D.β)) (Q w) - x.baseHom D.β • Q w = (η ⬝ᵥ (w · v₀)) • Q Y :=
-    sub_smul_eq_dotProduct_smul G Q hQ Y hGY ξ (fun v ↦ by simpa using hξ v) w
+    sub_smul_eq_dotProduct_smul G Q hQ Y hGY ξ hξ w
   -- the reflection fixes the line of `Y · v₀`; its linear form is a multiple of `η`
   let η' : D.Index → ℂ := (Complex.I / (Φ v₀ D.β.val).im : ℂ) • η
   have h_two : η' ⬝ᵥ (Y · v₀) = 2 := by

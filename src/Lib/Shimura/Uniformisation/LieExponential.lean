@@ -3,15 +3,14 @@ module
 import Mathlib.AlgebraicGeometry.Modules.Sheaf
 import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 import Mathlib.Analysis.Analytic.Polynomial
-import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
 import Mathlib.Analysis.Calculus.TangentCone.Seq
-import Mathlib.Analysis.Normed.Module.ContinuousInverse
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.Tactic.Linter.Style
 import Mathlib.Topology.Algebra.Group.SubmonoidClosure
+import TauCeti.Analysis.Analytic.ZeroSet.Chart
 public import Lib.Shimura.Uniformisation.HolomorphicFamilies
 import Lib.General.Analysis.HolomorphicIntegrals
 import Lib.General.Geometry.GeometricPoints
@@ -310,6 +309,24 @@ private lemma exists_addMonoidHom_isExpLimit [CompactSpace G] (ψ_zero : ψ 0 = 
     (isExp_unique (hf v)).trans (isExp_unique h).symm
   exact ⟨.mk' f fun v w ↦ isExp_eq (isExp_add (hf v) (hf w)), hf, isExp_eq⟩
 
+/-- By the inverse function theorem, if `φ` is continuous at `0` with `φ 0 = 0` and local left
+inverse `ψ`, and `e : V → G` satisfies `e 0 = 0`, `ψ ∘ φ ∘ e = e` near `0`, and `φ ∘ e` is
+analytic at `0` with derivative `1`, then `e` maps neighbourhoods of `0` onto neighbourhoods of
+`0`. -/
+private lemma nhds_zero_le_map_of_hasFDerivAt_chart (h0 : φ 0 = 0)
+    (h_left : ∀ᶠ x : G in 𝓝 0, ψ (φ x) = x) (hφ_cont : ContinuousAt φ 0)
+    (e : V → G) (he0 : e 0 = 0) (e_chart : ∀ᶠ v : V in 𝓝 0, ψ (φ (e v)) = e v)
+    (e_analytic : AnalyticAt ℂ (φ ∘ e) 0) (e_deriv : HasFDerivAt (φ ∘ e) (.id ℂ V) 0) :
+    𝓝 (0 : G) ≤ map e (𝓝 0) := by
+  have map_φe : map (φ ∘ e) (𝓝 0) = 𝓝 0 := by
+    simpa [he0, h0] using
+      e_analytic.hasStrictFDerivAt.map_nhds_eq_of_surj (by simp [e_deriv.fderiv])
+  calc
+    𝓝 (0 : G) ≤ map ψ (𝓝 0) :=
+      le_map_of_right_inverse h_left (by simpa only [h0] using hφ_cont.tendsto)
+    _ = map (ψ ∘ φ ∘ e) (𝓝 0) := by rw [← Filter.map_map, map_φe]
+    _ = map e (𝓝 0) := map_congr e_chart
+
 /-- The exponential map. Let `G` be a compact commutative topological group and `φ : G → V` a chart
 at `0`: `φ 0 = 0`, and `φ`, `ψ` are inverse to each other near `0`, with `φ` continuous near `0` and
 `ψ` at `0`. Let addition be analytic in the chart. Then some homomorphism `e : V → G` has (a) a
@@ -368,14 +385,9 @@ lemma exists_lie_exponential [IsTopologicalAddGroup G] [CompactSpace G] (h0 : φ
   have e_analytic : AnalyticAt ℂ (φ ∘ e) 0 :=
     analyticAt_chart_comp_of_hasFDerivAt h0 h_add e e_chart e_deriv
   -- By the inverse function theorem, `e` maps neighbourhoods of `0` onto neighbourhoods of `0`.
-  have e_open : 𝓝 (0 : G) ≤ map e (𝓝 0) := by
-    have map_φe : map (φ ∘ e) (𝓝 0) = 𝓝 0 := by
-      simpa [h0] using e_analytic.hasStrictFDerivAt.map_nhds_eq_of_surj (by simp [e_deriv.fderiv])
-    calc
-      𝓝 (0 : G) ≤ map ψ (𝓝 0) :=
-        le_map_of_right_inverse h_left (by simpa only [h0] using hφ_cont.self_of_nhds.tendsto)
-      _ = map (ψ ∘ φ ∘ e) (𝓝 0) := by rw [← Filter.map_map, map_φe]
-      _ = map e (𝓝 0) := map_congr e_chart
+  have e_open : 𝓝 (0 : G) ≤ map e (𝓝 0) :=
+    nhds_zero_le_map_of_hasFDerivAt_chart h0 h_left hφ_cont.self_of_nhds e (map_zero e) e_chart
+      e_analytic e_deriv
   -- As `φ ∘ e` has an injective derivative, `0` is an isolated zero of `e`.
   have isolated : ∀ᶠ v : V in 𝓝[≠] 0, e v ≠ 0 :=
     (e_deriv.eventually_ne ⟨1, AntilipschitzWith.id⟩).mono fun _ ↦ ne_of_apply_ne φ
@@ -399,8 +411,7 @@ end LieExponential
 namespace New
 
 open CategoryTheory AlgebraicGeometry Topology PointFn ProjSpace IsLocalRing Matrix Over Spec
-  Function AnalyticAt TopologicalSpace ContinuousLinearMap.HasRightInverse ContinuousLinearEquiv
-  MvPolynomial
+  Function AnalyticAt TopologicalSpace MvPolynomial
 
 attribute [local instance low] Fintype.ofFinite
 
@@ -439,39 +450,10 @@ lemma exists_zero_set_chart {ι σ : Type} [Finite ι] [Finite σ] {d : ℕ} {F 
       c p₀ = 0 ∧ AnalyticAt ℂ g 0 ∧
       (∀ᶠ z : Fin d → ℂ in 𝓝 0, F (g z) = 0 ∧ c (g z) = z) ∧
       ∀ᶠ p : ι → ℂ in 𝓝 p₀, F p = 0 → g (c p) = p := by
-  -- Split off the kernel of the derivative, which has dimension d: G is an isomorphism with first
-  -- component dF. Its second component c completes F to a local isomorphism (F, c).
-  let G₀ : (ι → ℂ) ≃L[ℂ] (σ → ℂ) × (fderiv ℂ F p₀).ker :=
-    equivOfRightInverse (fderiv ℂ F p₀) (of_surjective_of_finiteDimensional h_onto).choose
-      (of_surjective_of_finiteDimensional h_onto).choose_spec
-  have h_rank : Module.finrank ℂ (ι → ℂ) = Module.finrank ℂ ((σ → ℂ) × (fderiv ℂ F p₀).ker) :=
-    G₀.finrank_eq
-  have h_ker_rank : Module.finrank ℂ (fderiv ℂ F p₀).ker = Module.finrank ℂ (Fin d → ℂ) := by
-    simp_all
-  let G : (ι → ℂ) ≃L[ℂ] (σ → ℂ) × (Fin d → ℂ) :=
-    G₀.trans (.prodCongr (.refl ℂ (σ → ℂ)) (.ofFinrankEq h_ker_rank))
-  let c (p : ι → ℂ) : Fin d → ℂ := (G p - G p₀).snd
-  have hc (p : ι → ℂ) : AnalyticAt ℂ c p := ContDiffAt.analyticAt (by fun_prop)
-  have hc0 : c p₀ = 0 := sub_self (G p₀).snd
-  have hΦ : HasStrictFDerivAt (fun p : ι → ℂ ↦ (F p, c p)) G.toContinuousLinearMap p₀ :=
-    (hF _).hasStrictFDerivAt.prodMk (G.hasStrictFDerivAt.sub_const _).snd
-  -- By the inverse function theorem, g parametrises the zeros of F near p₀ by the value of c.
-  let g (z : Fin d → ℂ) : ι → ℂ := hΦ.localInverse (fun p : ι → ℂ ↦ (F p, c p)) G p₀ (F p₀, z)
-  refine ⟨c, g, hc, hc0, ?_, ?_, ?_⟩
-  · show AnalyticAt ℂ g 0
-    have h_inv_an : AnalyticAt ℂ (hΦ.localInverse (fun p : ι → ℂ ↦ (F p, c p)) G p₀) (F p₀, c p₀) :=
-      ((hF p₀).prod (hc p₀)).contDiffAt.to_localInverse hΦ.hasFDerivAt top_ne_bot |>.analyticAt
-    rw [hc0] at h_inv_an
-    exact h_inv_an.curry_right
-  · show ∀ᶠ (z : Fin d → ℂ) in 𝓝 0, F (g z) = 0 ∧ c (g z) = z
-    have h_right : ∀ᶠ z : Fin d → ℂ in 𝓝 (c p₀), (F (g z), c (g z)) = (F p₀, z) :=
-      hΦ.eventually_right_inverse.curry_nhds.self_of_nhds
-    rw [hc0] at h_right
-    filter_upwards [h_right] with z hz
-    simpa [hF0] using hz
-  · -- near `p₀`, `g` is a left inverse of `c` on the zeros of `F`
-    filter_upwards [hΦ.eventually_left_inverse] with p hp hFp
-    simpa [g, hF0, hFp] using hp
+  obtain ⟨L, g, hg, -, hfg, hgf⟩ :=
+    (hF p₀).exists_zero_set_chart (K := Fin d → ℂ) hF0 h_onto (by simpa using h_dim)
+  exact ⟨fun p ↦ L (p - p₀), g, fun p ↦ (L.analyticAt _).comp (analyticAt_id.sub analyticAt_const),
+    by simp, hg, hfg, hgf⟩
 
 /-- Let `P` present `Γ(A, U)` over `Γ(Spec ℂ, V)`, the algebra map being `A.hom.appLE V U e`. At
 a complex point `y` of `U`, a polynomial `q` in the generators takes the value of the polynomial
@@ -642,6 +624,45 @@ lemma exists_holomorphic_chart (hd : SmoothOfRelativeDimension d A.hom) (x : Com
       fderiv_comp w (hc _).differentiableAt (pi h_an).differentiableAt]
     simp [isFirstOrderConst_iff.mp hv, ← Pi.zero_def, fderiv_pi, differentiableAt, h_an, h_lands]
 
+/-- Each unit vector `c` in `ℂ^ι` gives a complex point `t c` of `ProjSpace ι × Spec ℂ` with
+homogeneous coordinates `c`, varying continuously with `c`. -/
+private lemma exists_unitSphere_projSpace_points :
+    ∃ t : Metric.sphere (0 : ι → ℂ) 1 → (Spec ⟨ℂ⟩ ⟶ ProjSpace ι ⨯ Spec ⟨ℂ⟩),
+      (∀ c, t c ≫ Limits.prod.snd = 𝟙 (Spec ⟨ℂ⟩)) ∧
+      (∀ c, ((hyperplaneBundle ι).pull Limits.prod.fst).IsHomogeneousCoords (t c) (c : ι → ℂ)) ∧
+      ∀ c, HasGermAt (ContinuousAt · c) t c := by
+  have h_points (c : Metric.sphere (0 : ι → ℂ) 1) : ∃ t : Spec ⟨ℂ⟩ ⟶ ProjSpace ι ⨯ Spec ⟨ℂ⟩,
+      t ≫ Limits.prod.snd = 𝟙 (Spec ⟨ℂ⟩) ∧
+        ((hyperplaneBundle ι).pull Limits.prod.fst).IsHomogeneousCoords t (c : ι → ℂ) := by
+    -- A unit vector has a nonzero coordinate `i`.
+    obtain ⟨i, hi⟩ := ne_iff.mp (ne_zero_of_mem_unit_sphere c)
+    exact exists_isHomogeneousCoords (𝟙 (Spec ⟨ℂ⟩)) hi.isUnit
+  choose t ht_over ht_lifts using h_points
+  refine ⟨t, ht_over, ht_lifts, fun c ↦ .of_isHomogeneousCoords isProjEmbedding_projSpace
+    (continuousAt_pi.mp (by fun_prop)) (.of_forall ht_lifts) ht_over⟩
+
+/-- Normalising homogeneous coordinates `p` of a complex point `x` of `A` along a morphism `j` to
+`ProjSpace ι × Spec ℂ` over `Spec ℂ` produces a unit vector `c` whose projective point `t c`
+agrees with `x.left ≫ j`. -/
+private lemma exists_unitSphere_comp_eq_of_isHomogeneousCoords
+    {j : A.left ⟶ ProjSpace ι ⨯ Spec (CommRingCat.of ℂ)} (hj : j ≫ Limits.prod.snd = A.hom)
+    {t : Metric.sphere (0 : ι → ℂ) 1 → (Spec ⟨ℂ⟩ ⟶ ProjSpace ι ⨯ Spec ⟨ℂ⟩)}
+    (ht_over : ∀ c, t c ≫ Limits.prod.snd = 𝟙 (Spec ⟨ℂ⟩))
+    (ht_lifts : ∀ c,
+      ((hyperplaneBundle ι).pull Limits.prod.fst).IsHomogeneousCoords (t c) (c : ι → ℂ))
+    {x : ComplexPoint A} {p : ι → ℂ}
+    (hp : (((hyperplaneBundle ι).pull Limits.prod.fst).pull j).IsHomogeneousCoords x.left p) :
+    ∃ c : Metric.sphere (0 : ι → ℂ) 1, x.left ≫ j = t c := by
+  have hp_ne : p ≠ 0 := hp.ne_zero
+  let c : Metric.sphere (0 : ι → ℂ) 1 :=
+    ⟨(‖p‖ : ℂ)⁻¹ • p, mem_sphere_zero_iff_norm.mpr (norm_smul_inv_norm hp_ne)⟩
+  have h_unit : IsUnit ((‖p‖ : ℂ)⁻¹) := by simpa using hp_ne
+  have h_over : (x.left ≫ j) ≫ Limits.prod.snd = t c ≫ Limits.prod.snd := by simp [hj, ht_over]
+  -- points with the same homogeneous coordinates are equal
+  exact ⟨c, isProjEmbedding_projSpace.eq_of_isHomogeneousCoords h_over
+    ((LineBundle.IsHomogeneousCoords.pull_iff.mp hp).smul h_unit) (ht_lifts c)
+    (LineBundle.exists_landsIn _ _)⟩
+
 /-- The complex points of a projective variety `A`, embedded by the linear system
 `N : LineBundle A.left ι` with `ι` finite, are compact in the classical topology: they are a
 continuous image of a closed subset of the unit sphere. -/
@@ -657,16 +678,7 @@ lemma LineBundle.IsProjEmbedding.compactSpace_complexPoint (hN : N.IsProjEmbeddi
         ((hyperplaneBundle ι).pull Limits.prod.fst).pull j = N :=
     hN.exists_isClosedImmersion
   -- Each unit vector `c` gives a point `t c` of projective space, continuously in `c`.
-  have h_points (c : Metric.sphere (0 : ι → ℂ) 1) : ∃ t : Spec ⟨ℂ⟩ ⟶ ProjSpace ι ⨯ Spec ⟨ℂ⟩,
-      t ≫ Limits.prod.snd = 𝟙 (Spec ⟨ℂ⟩) ∧
-        ((hyperplaneBundle ι).pull Limits.prod.fst).IsHomogeneousCoords t (c : ι → ℂ) := by
-    -- A unit vector has a nonzero coordinate `i`.
-    obtain ⟨i, hi⟩ := ne_iff.mp (ne_zero_of_mem_unit_sphere c)
-    exact exists_isHomogeneousCoords (𝟙 (Spec ⟨ℂ⟩)) hi.isUnit
-  choose t ht_over ht_lifts using h_points
-  have ht_cont (c : Metric.sphere (0 : ι → ℂ) 1) : HasGermAt (ContinuousAt · c) t c :=
-    .of_isHomogeneousCoords isProjEmbedding_projSpace (continuousAt_pi.mp (by fun_prop))
-      (.of_forall ht_lifts) ht_over
+  obtain ⟨t, ht_over, ht_lifts, ht_cont⟩ := exists_unitSphere_projSpace_points (ι := ι)
   -- So the unit vectors whose point is outside the image of `j` form an open set; `K` is the rest.
   let W : Scheme.Opens (ProjSpace ι ⨯ Spec (CommRingCat.of ℂ)) :=
     ⟨(Set.range j)ᶜ, j.isClosedEmbedding.isClosed_range.isOpen_compl⟩
@@ -693,16 +705,7 @@ lemma LineBundle.IsProjEmbedding.compactSpace_complexPoint (hN : N.IsProjEmbeddi
   -- Onto: normalise the coordinates `p` of `x` to a unit vector `c`; then `t c` is the image of `x`
   -- under `j`.
   obtain ⟨p, hp⟩ := h_coord x
-  have hp_ne : p ≠ 0 := hp.ne_zero
-  let c : Metric.sphere (0 : ι → ℂ) 1 :=
-    ⟨(‖p‖ : ℂ)⁻¹ • p, mem_sphere_zero_iff_norm.mpr (norm_smul_inv_norm hp_ne)⟩
-  have h_unit : IsUnit ((‖p‖ : ℂ)⁻¹) := by simpa using hp_ne
-  have h_over : (x.left ≫ j) ≫ Limits.prod.snd = t c ≫ Limits.prod.snd := by simp [hj, ht_over]
-  -- points with the same homogeneous coordinates are equal
-  have hc : x.left ≫ j = t c :=
-    isProjEmbedding_projSpace.eq_of_isHomogeneousCoords h_over
-      ((IsHomogeneousCoords.pull_iff.mp hp).smul h_unit) (ht_lifts c)
-        (LineBundle.exists_landsIn _ _)
+  obtain ⟨c, hc⟩ := exists_unitSphere_comp_eq_of_isHomogeneousCoords hj ht_over ht_lifts hp
   have h_base : (x.left ≫ j) (closedPoint ℂ) = (t c) (closedPoint ℂ) := by rw [hc]
   have hcK : c ∈ K := fun h ↦ landsIn_iff_mem.mp h ⟨_, h_base⟩
   exact ⟨⟨c, hcK⟩, OverMorphism.ext (by simpa [f, ← cancel_mono j, hs] using hc.symm)⟩
@@ -742,6 +745,53 @@ private lemma holomorphicAt_of_analyticAt_chart_comp [IsAbelianScheme A]
     rwa [hz_eq] at hz_in
   exact ⟨h_lands_e, h_an.congr (he_near.mono fun z hz ↦ by simp only [hz])⟩
 
+/-- An additive homomorphism `e` into the complex points of an abelian variety `A` whose image has
+finite index is surjective. -/
+private lemma surjective_of_finiteIndex_range [IsAbelianScheme A] {V : Type*} [AddCommGroup V]
+    (e : V →+ ComplexPoint A) (h_index : e.range.FiniteIndex) : Function.Surjective e := by
+  intro y
+  -- Multiplication by the index `m ≠ 0` of the image is surjective, so `y` lifts to a complex
+  -- point `x`; then `y = m • x` lies in the image.
+  obtain ⟨x, hx⟩ :
+      ∃ x : Spec (CommRingCat.of ℂ) ⟶ A.left, x ≫ (e.range.index • 𝟙 A).left = y.left :=
+    (Scheme.Hom.exists_comp_eq_iff_mem_range _ _).2
+      ((IsAbelianScheme.nsmul_surjective _ h_index.index_ne_zero).surj _)
+  have hxy : homMk x (by simp [← y.w, ← hx]) ≫ (e.range.index • 𝟙 A) = y := OverMorphism.ext hx
+  rw [← hxy]
+  simpa [comp_nsmul] using e.range.nsmul_index_mem _
+
+/-- An additive homomorphism `e : (Fin d → ℂ) →+ ComplexPoint A` that is holomorphic at `0` and has
+identity derivative at `0` in a holomorphic chart `φ` around `0` is a holomorphic immersion at
+every point `z`. -/
+private lemma isHolomorphicImmersionAt_of_holomorphicAt_zero [IsAbelianScheme A]
+    {φ : ComplexPoint A → Fin d → ℂ}
+    (h_chart : ∀ {W : Type} [FinComplexSpace W] {γ : W → ComplexPoint A} {w : W},
+      γ w = 0 → HolomorphicAt (fun p ↦ (γ p).left) w →
+      AnalyticAt ℂ (φ ∘ γ) w ∧ ∀ v : W, IsFirstOrderConst (fun p ↦ (γ p).left) w v →
+        fderiv ℂ (φ ∘ γ) w v = 0)
+    (e : (Fin d → ℂ) →+ ComplexPoint A) (he_hol : HolomorphicAt (fun z ↦ (e z).left) 0)
+    (he_deriv : HasFDerivAt (φ ∘ e) (.id ℂ _) 0) (z : Fin d → ℂ) :
+    IsHolomorphicImmersionAt (fun w ↦ (e w).left) z := by
+  -- Its shift `w ↦ e (-z + w)` is holomorphic at `z`.
+  have h_shift : HolomorphicAt (fun w ↦ (e (-z + w)).left) z := by
+    have he_hol_at : HolomorphicAt (fun w ↦ (e w).left) (-z + z) := by simpa using he_hol
+    exact .comp (φ := fun w ↦ (e w).left) he_hol_at (by fun_prop)
+  refine ⟨?_, fun v hv ↦ ?_⟩
+  · -- Holomorphic at `z`: `e w` is the translate of `e (-z + w)` by `e z`.
+    simpa [← comp_left, comp_translation] using h_shift.comp_hom (translation (e z)).left
+  · -- Immersive at `z`: the translate `w ↦ e (-z + w)` by `-e z` is still constant to first order
+    -- in the direction `v`, and in the chart it has derivative `1` at `z`.
+    have h_still : IsFirstOrderConst (fun w ↦ (e (-z + w)).left) z v := by
+      simpa [IsFirstOrderConst, ← comp_left, add_comm, comp_translation] using
+        hv.comp_hom (translation (-e z)).left
+    have he_deriv_at : HasFDerivAt (φ ∘ e) (.id ℂ _) (-z + z) := by simpa using he_deriv
+    have h_deriv : HasFDerivAt (φ ∘ fun w ↦ e (-z + w)) (.id ℂ _) z :=
+      (hasFDerivAt_comp_add_left (f := φ ∘ e) _).mpr he_deriv_at
+    have h_zero : fderiv ℂ (φ ∘ fun w ↦ e (-z + w)) z v = 0 :=
+      (h_chart (γ := fun w ↦ e (-z + w)) (w := z) (by simp) h_shift).right v h_still
+    rw [h_deriv.fderiv] at h_zero
+    simpa using h_zero
+
 /-- Uniformisation: an abelian variety A over ℂ, smooth of relative dimension d and embedded in
 projective space by a linear system N, admits a uniformisation ℂ^d/L ≅ A(ℂ), with L a lattice in
 ℂ^d. -/
@@ -777,41 +827,14 @@ lemma LineBundle.IsProjEmbedding.nonempty_uniformisation [IsAbelianScheme A]
   -- Near `0` we have `e = ψ ∘ (φ ∘ e)`, so `e` is a holomorphic family of points at `0`.
   have he_hol : HolomorphicAt (fun z ↦ (e z).left) 0 :=
     holomorphicAt_of_analyticAt_chart_comp hφ0 hψ_hol e he_an he_near
-  -- So is its shift `w ↦ e (-z + w)` at `z`.
-  have h_shift (z : Fin d → ℂ) : HolomorphicAt (fun w ↦ (e (-z + w)).left) z := by
-    have he_hol_at : HolomorphicAt (fun w ↦ (e w).left) (-z + z) := by simpa using he_hol
-    exact .comp (φ := fun w ↦ (e w).left) he_hol_at (by fun_prop)
   refine ⟨{ expMap := e
             lattice := e.ker.toIntSubmodule
-            surjective := fun y ↦ ?_
+            surjective := surjective_of_finiteIndex_range e h_index
             eq_zero_iff := fun z ↦ by tauto
-            immersive := fun z ↦ ⟨?_, fun v hv ↦ ?_⟩
+            immersive := isHolomorphicImmersionAt_of_holomorphicAt_zero h_chart e he_hol he_deriv
             universal := fun γ hγ ↦ ?_ }⟩
-  · -- Onto: multiplication by the index `m ≠ 0` of the image is surjective, so `y` lifts to a
-    -- complex point `x`; then `y = m • x` lies in the image.
-    obtain ⟨x, hx⟩ :
-        ∃ x : Spec (CommRingCat.of ℂ) ⟶ A.left, x ≫ (e.range.index • 𝟙 A).left = y.left :=
-      (Scheme.Hom.exists_comp_eq_iff_mem_range _ _).2
-        ((IsAbelianScheme.nsmul_surjective _ h_index.index_ne_zero).surj _)
-    have hxy : homMk x (by simp [← y.w, ← hx]) ≫ (e.range.index • 𝟙 A) = y := OverMorphism.ext hx
-    rw [← hxy]
-    simpa [comp_nsmul] using e.range.nsmul_index_mem _
-  · -- Holomorphic at `z`: `e w` is the translate of `e (-z + w)` by `e z`.
-    simpa [← comp_left, comp_translation] using (h_shift z).comp_hom (translation (e z)).left
-  · -- Immersive at `z`: the translate `w ↦ e (-z + w)` by `-e z` is still constant to first order
-    -- in the direction `v`, and in the chart it has derivative `1` at `z`.
-    have h_still : IsFirstOrderConst (fun w ↦ (e (-z + w)).left) z v := by
-      simpa [IsFirstOrderConst, ← comp_left, add_comm, comp_translation] using
-        hv.comp_hom (translation (-e z)).left
-    have he_deriv_at : HasFDerivAt (φ ∘ e) (.id ℂ _) (-z + z) := by simpa using he_deriv
-    have h_deriv : HasFDerivAt (φ ∘ fun w ↦ e (-z + w)) (.id ℂ _) z :=
-      (hasFDerivAt_comp_add_left (f := φ ∘ e) _).mpr he_deriv_at
-    have h_zero : fderiv ℂ (φ ∘ fun w ↦ e (-z + w)) z v = 0 :=
-      (h_chart (γ := fun w ↦ e (-z + w)) (w := z) (by simp) (h_shift z)).right v h_still
-    rw [h_deriv.fderiv] at h_zero
-    simpa using h_zero
-  · -- Universal: a homomorphism holomorphic at `0` is continuous, and differentiable in the chart.
-    exact h_univ γ (continuousAt_complexPoint_iff.mpr fun U f hf hU ↦
-      (hγ hf hU).imp_right AnalyticAt.continuousAt) (h_chart γ.map_zero hγ).left.differentiableAt
+  -- Universal: a homomorphism holomorphic at `0` is continuous, and differentiable in the chart.
+  exact h_univ γ (continuousAt_complexPoint_iff.mpr fun U f hf hU ↦
+    (hγ hf hU).imp_right AnalyticAt.continuousAt) (h_chart γ.map_zero hγ).left.differentiableAt
 
 end New

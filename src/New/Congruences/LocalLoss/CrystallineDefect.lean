@@ -66,6 +66,36 @@ noncomputable abbrev New.Selmer.farWindowStart (i : ℕ) (σ : D.E →+* ℂ) : 
   (h := Classical.dec (InfinitePlace.mk σ ∈ D.bPlaces)) D.natB D.offWeight +
     (i * D.gap + D.halfGap - 2 * D.t)
 
+/-- An integer `u` that either lies in `J` (satisfying the main-summand jump bounds) or equals
+`c : ℕ` with `c < t ≤ D.t` is either low (`|u| ≤ D.halfGap ^ 2`) or has `-(cmSign σ) * u` within
+`D.t` of `D.liftWeight i (InfinitePlace.mk σ) = farWindowStart D i σ + 2 * D.t`. -/
+private lemma New.Selmer.natAbs_le_or_mem_farWindow_of_mem {t i : ℕ} {σ : D.E →+* ℂ}
+    {J : Multiset ℤ} (ht : t ≤ D.t)
+    (hJ : ∀ u ∈ J, D.gap ≤ 4 * u.natAbs ∧ u.natAbs ≤ 2 * D.m * D.gap ∨
+      |cmSign σ * u + D.liftWeight i (InfinitePlace.mk σ)| ≤ D.t)
+    {u : ℤ} (hu : u ∈ J ∨ ∃ c < t, u = (c : ℕ)) :
+    u.natAbs ≤ D.halfGap ^ 2 ∨
+    ((cmSign σ : ℤ) = 1 ∧ farWindowStart D i σ + D.t ≤ -u ∧
+      -u ≤ farWindowStart D i σ + 3 * D.t) ∨
+    ((cmSign σ : ℤ) = -1 ∧ farWindowStart D i σ + D.t ≤ u ∧
+      u ≤ farWindowStart D i σ + 3 * D.t) := by
+  have ht_small : 3 * D.t ≤ D.halfGap := D.nat_le_of_hasLogBound
+  have h_low_le : 2 * D.m * D.gap ≤ D.halfGap ^ 2 := D.nat_le_of_hasLogBound
+  set S : ℕ := farWindowStart D i σ with hS
+  have hw : D.liftWeight i (.mk σ) = S + 2 * D.t := by
+    simp only [hS, liftWeight_eq, weight_eq_ite, farWindowStart]
+    split_ifs <;> omega
+  -- A member is low, or `∓ u` lies within `D.t` of `w_i = S + 2 D.t`.
+  obtain huJ | ⟨c, _, rfl⟩ := hu
+  · obtain ⟨-, h_low⟩ | h_high := hJ u huJ
+    · exact .inl (h_low.trans h_low_le)
+    have hσ : (cmSign σ : ℤ) = 1 ∨ (cmSign σ : ℤ) = -1 := Int.isUnit_iff.1 (cmSign σ).isUnit
+    rw [hw, abs_le] at h_high
+    lia
+  · rw [sq]
+    have h_sq : D.halfGap ≤ D.halfGap * D.halfGap := D.halfGap.le_mul_self
+    omega
+
 /-- Let `w_i = D.liftWeight i` be the `i`-th weight at the place of `σ`, and let `ε = cmSign σ` be
 `1` if `σ` is in the CM type and `-1` otherwise. Let each member of `J` be low
 (`Δ / 4 ≤ |u| ≤ 2 m Δ` with `Δ = D.gap`) or within `D.t` of `-ε w_i`, and let each member of `U` lie
@@ -82,31 +112,11 @@ lemma New.Selmer.fitsWindows_and_image_neg_sub_one {t i : ℕ}
       FitsWindows (D.halfGap ^ 2 + 1) (cmSign σ) (farWindowStart D i σ) (4 * D.t)
         (U.image fun u : ℤ ↦ -u - 1) := by
   have ht_pos : 0 < D.t := D.t_odd.pos
-  have ht_small : 3 * D.t ≤ D.halfGap := D.nat_le_of_hasLogBound
-  have h_low_le : 2 * D.m * D.gap ≤ D.halfGap ^ 2 := D.nat_le_of_hasLogBound
-  set S : ℕ := farWindowStart D i σ with hS
-  have hw : D.liftWeight i (.mk σ) = S + 2 * D.t := by
-    simp only [hS, liftWeight_eq, weight_eq_ite, farWindowStart]
-    split_ifs <;> omega
-  -- A member of `U` is low, or `∓ u` lies within `D.t` of `w_i = S + 2 D.t`.
-  have h_range (u : ℤ) (hu : u ∈ U) :
-      u.natAbs ≤ D.halfGap ^ 2 ∨
-      ((cmSign σ : ℤ) = 1 ∧ S + D.t ≤ -u ∧ -u ≤ S + 3 * D.t) ∨
-      ((cmSign σ : ℤ) = -1 ∧ S + D.t ≤ u ∧ u ≤ S + 3 * D.t) := by
-    obtain huJ | ⟨c, hc, rfl⟩ := hU u hu
-    · obtain ⟨-, h_low⟩ | h_high := hJ u huJ
-      · exact .inl (h_low.trans h_low_le)
-      have hσ : (cmSign σ : ℤ) = 1 ∨ (cmSign σ : ℤ) = -1 := Int.isUnit_iff.1 (cmSign σ).isUnit
-      rw [hw, abs_le] at h_high
-      lia
-    · rw [sq]
-      have h_sq : D.halfGap ≤ D.halfGap * D.halfGap := D.halfGap.le_mul_self
-      omega
   refine ⟨fun u hu ↦ ?_, forall_mem_image.2 fun u hu ↦ ?_⟩
-  · specialize h_range u hu
+  · have h_range := natAbs_le_or_mem_farWindow_of_mem ht hJ (hU u hu)
     rw [Units.val_neg]
     omega
-  · specialize h_range u hu
+  · have h_range := natAbs_le_or_mem_farWindow_of_mem ht hJ (hU u hu)
     omega
 
 /-- If `2 ≤ h²`, the members `a` of `J` whose dual jump `-a - 1` lies in `[-h² - 1, h² + 1]` are
@@ -213,6 +223,45 @@ lemma New.Selmer.notMem_bPlaces_of_coefficientEmbedding_eq_pow [PadicIso ℓ] [T
     (smul_eq_pow_of_coefficientEmbedding_eq_pow hζ hg₂₁ ξ hξ) hℓ hb_pos hb_lt
     (h_short.trans_lt (TauCeti.OneSidedBound.lt_l₀ D.towerExp))
 
+/-- Given a letter map `letter : Gp ℓ → ℂ_[ℓ]` that determines `complexEmbeddingOf e g` whenever
+`¬ℓ ∣ D.cyclotomicConductor`, and a property `U` holding in that case, there is a sign map
+`s : ℂ_[ℓ] → ℤˣ` reading `cmSign (complexEmbeddingOf e g)` at every b-place and whenever
+`D.k * D.t < ℓ`, such that either `U ∧ 7 ≤ ℓ` or `ℓ ≤ D.k * D.t` and `s` is constant. -/
+private lemma New.Selmer.exists_sign_reading_letters [PadicIso ℓ] {letter : Gp ℓ → ℂ_[ℓ]}
+    {U : Prop} (h_small : ℓ ∣ D.cyclotomicConductor → ℓ ≤ D.k * D.t)
+    (h_un : ¬ℓ ∣ D.cyclotomicConductor → U)
+    (h_emb : ¬ℓ ∣ D.cyclotomicConductor → ∀ g g' : Gp ℓ,
+      letter g = letter g' → complexEmbeddingOf e g = complexEmbeddingOf e g') :
+    ∃ s : ℂ_[ℓ] → ℤˣ,
+      (∀ g : Gp ℓ, InfinitePlace.mk (complexEmbeddingOf e g) ∈ D.bPlaces ∨ D.k * D.t < ℓ →
+        cmSign (complexEmbeddingOf e g) = s (letter g)) ∧
+      ((U ∧ 7 ≤ ℓ) ∨ (ℓ ≤ D.k * D.t ∧ ∀ z z' : ℂ_[ℓ], s z = s z')) := by
+  -- The sign of a letter `z` is read at a chosen `g` with `reads z g`.
+  let reads (z : ℂ_[ℓ]) (g : Gp ℓ) : Prop :=
+    if ℓ ∣ D.cyclotomicConductor then .mk (complexEmbeddingOf e g) ∈ D.bPlaces else letter g = z
+  refine ⟨fun z ↦ cmSign (complexEmbeddingOf e (Classical.epsilon (reads z))),
+    fun g hg ↦ ?_, ?_⟩
+  · -- The letters read the sign.
+    by_cases h_cond : ℓ ∣ D.cyclotomicConductor
+    · -- Here `ℓ` is small, so `g` is a b-place, and b-place embeddings have one sign.
+      have h_thick : InfinitePlace.mk (complexEmbeddingOf e g) ∈ D.bPlaces :=
+        hg.resolve_right (h_small h_cond).not_gt
+      have h_reads : reads (letter g) (Classical.epsilon (reads (letter g))) :=
+        Classical.epsilon_spec ⟨g, (ite_eq_left h_cond).mpr h_thick⟩
+      exact cmSign_eq_of_mem_bPlaces h_thick ((ite_eq_left h_cond).mp h_reads) h_cond
+    · -- Here the letter determines the embedding.
+      have h_reads : reads (letter g) (Classical.epsilon (reads (letter g))) :=
+        Classical.epsilon_spec ⟨g, (ite_eq_right h_cond).mpr rfl⟩
+      exact congrArg cmSign (h_emb h_cond _ g ((ite_eq_right h_cond).mp h_reads)).symm
+  · -- `U` holds with `7 ≤ ℓ`, or all letters have one sign.
+    by_cases h_cond : ℓ ∣ D.cyclotomicConductor
+    · -- Here `reads z` does not depend on `z`.
+      exact .inr ⟨h_small h_cond, by simp [reads, h_cond]⟩
+    · -- The primes up to 7 divide the conductor.
+      refine .inl ⟨h_un h_cond, le_of_not_ge fun h_le ↦ h_cond ?_⟩
+      have h_dvd : ℓ ∣ P.q₀ := (hp.out.dvd_primorial_iff.mpr h_le).trans (.trans (by cbv) P.dvd_q₀)
+      exact (h_dvd.mul_right _).mul_right _
+
 /-- Let `P : Parameters`, `D : Data P`, and `ℓ : ℕ` be a prime with a fixed `ℓ`-adic isomorphism
 `PadicIso ℓ`. Let `Γ : Type` be a group with a topology over `Gp ℓ` (`𝒥 : OverGp Γ ℓ`) and
 `e : D.E →+* PadicAlgCl ℓ` be an embedding such that `𝒥.toGp` is its completion group
@@ -244,14 +293,12 @@ private lemma New.Selmer.lettersReadThick_of_isPrimitiveRoot [PadicIso ℓ] [�
       (h_letter : letter g = letter g') :
       complexEmbeddingOf e g = complexEmbeddingOf e g' :=
     complexEmbeddingOf_eq_of_coefficientEmbedding_eq h_group (h_un h_cond) hζ h_letter
-  -- A letter is a b-place letter if it is the letter of a `g` at a b-place. The sign of a letter
-  -- `z` is read at a chosen `g` with `reads z g`.
-  let reads (z : ℂ_[ℓ]) (g : Gp ℓ) : Prop :=
-    if ℓ ∣ D.cyclotomicConductor then .mk (complexEmbeddingOf e g) ∈ D.bPlaces else letter g = z
+  -- A letter is a b-place letter if it is the letter of a `g` at a b-place.
+  obtain ⟨s, hs_read, hs_case⟩ :=
+    New.Selmer.exists_sign_reading_letters (e := e) h_small h_un h_emb
   refine ⟨⟨ζ, h_root⟩, fun z ↦ ∃ g : Gp ℓ,
     .mk (complexEmbeddingOf e g) ∈ D.bPlaces ∧ letter g = z,
-    fun z ↦ cmSign (complexEmbeddingOf e (Classical.epsilon (reads z))),
-    ⟨h_index, ?_, fun g hg ↦ ?_, fun g hg ↦ ?_, ?_, ?_⟩⟩
+    s, ⟨h_index, ?_, fun g hg ↦ ?_, hs_read, hs_case, ?_⟩⟩
   · -- The index `e f` counts the embeddings in an orbit, so it is at most the degree of `E`.
     have h_degree : finrank ℚ D.E ≤ D.halfGap := by
       simpa [finrank_eq_two_mul_card_infinitePlace] using D.nat_le_of_hasLogBound
@@ -262,26 +309,6 @@ private lemma New.Selmer.lettersReadThick_of_isPrimitiveRoot [PadicIso ℓ] [�
     obtain h_thick' | hℓ := hg
     · exact h_thick'
     · rwa [← h_emb (fun h ↦ hℓ.not_ge (h_small h)) g' g h_letter]
-  · -- The letters read the sign.
-    by_cases h_cond : ℓ ∣ D.cyclotomicConductor
-    · -- Here `ℓ` is small, so `g` is a b-place, and b-place embeddings have one sign.
-      have h_thick : InfinitePlace.mk (complexEmbeddingOf e g) ∈ D.bPlaces :=
-        hg.resolve_right (h_small h_cond).not_gt
-      have h_reads : reads (letter g) (Classical.epsilon (reads (letter g))) :=
-        Classical.epsilon_spec ⟨g, (ite_eq_left h_cond).mpr h_thick⟩
-      exact cmSign_eq_of_mem_bPlaces h_thick ((ite_eq_left h_cond).mp h_reads) h_cond
-    · -- Here the letter determines the embedding.
-      have h_reads : reads (letter g) (Classical.epsilon (reads (letter g))) :=
-        Classical.epsilon_spec ⟨g, (ite_eq_right h_cond).mpr rfl⟩
-      rw [h_emb h_cond _ g ((ite_eq_right h_cond).mp h_reads)]
-  · -- The chart is unramified, or all letters have one sign.
-    by_cases h_cond : ℓ ∣ D.cyclotomicConductor
-    · -- Here `reads z` does not depend on `z`.
-      exact .inr ⟨h_small h_cond, by simp [reads, h_cond]⟩
-    · -- The primes up to 7 divide the conductor.
-      refine .inl ⟨h_un h_cond, le_of_not_ge fun h_le ↦ h_cond ?_⟩
-      have h_dvd : ℓ ∣ P.q₀ := (hp.out.dvd_primorial_iff.mpr h_le).trans (.trans (by cbv) P.dvd_q₀)
-      exact (h_dvd.mul_right _).mul_right _
   · -- No three letters of b-places are close.
     rintro hℓ z a ha b hb ⟨g₀, h_mem₀, rfl⟩ ⟨g₁, h_mem₁, hg₁⟩ ⟨g₂, h_mem₂, hg₂⟩
     exact notMem_bPlaces_of_coefficientEmbedding_eq_pow h_group hF_mem hF hℓ hζ ha hb hg₁ hg₂
@@ -340,7 +367,7 @@ lemma New.Selmer.IsMainSummandWeights.le_two_mul_natAbs {r t : ℕ}
   obtain ⟨i, -, h_mem⟩ := hJ.low_or_high
   have ht_small : 3 * D.t ≤ D.halfGap := D.nat_le_of_hasLogBound
   have hw : D.halfGap ≤ D.liftWeight i (InfinitePlace.mk σ) := by grind
-  obtain ⟨h_low, -⟩ | h_high := h_mem σ u hu
+  obtain ⟨_, -⟩ | h_high := h_mem σ u hu
   · grind [Data.gap]
   · have ht_pos : 0 < D.t := D.t_odd.pos
     have h_lt : D.halfGap / 2 < u.natAbs := lt_natAbs_of_abs_add_liftWeight_le (by omega) h_high
@@ -354,7 +381,7 @@ data. Twice this number is at most `defectBound D ℓ / x`, with
 `defectBound D ℓ = 10⁶ (m / k) (b v_ℓ(M) + λ)` in the nonnegative reals, where `m = D.m`,
 `k = D.k = D.r + 1 - m`, `b = D.natB` is the weight at the b-places, `M = D.M` is the product of the
 two level primes, and `λ = crystallineLoss h₂ b ℓ` is the `ℓ`-adic valuation of
-`(2 b)! (∏ a) ^ h₂³`, with `a` over the positive integers in `(b - 30 h₂³, b + 30 h₂³]` and
+`(2 b)! (∏ a) ^ h₂³`, with `a` over the positive integers in `(b - 5 h₂³, b + 5 h₂³]` and
 `h₂ = D.halfGap = D.r ^ 8`. The term `10⁶ (m / k) b v_ℓ(M) / x` suffices. -/
 lemma New.Selmer.two_mul_tame_exponent_le_defectBound (n : Fin 2)
     {x : ℕ} (hx_pos : 0 < x) (hx_le : x ≤ D.t) :
@@ -378,7 +405,7 @@ variable (D) in
 `defectBound D ℓ = 10⁶ (m / k) (b v_ℓ(M) + λ)` in the nonnegative reals, where `m = D.m`,
 `k = D.k = D.r + 1 - m`, `b = D.natB` is the weight at the b-places, `M = D.M` is the product of the
 two level primes, and `λ = crystallineLoss h₂ b ℓ` is the `ℓ`-adic valuation of
-`(2 b)! (∏ a) ^ h₂³`, with `a` over the positive integers in `(b - 30 h₂³, b + 30 h₂³]` and
+`(2 b)! (∏ a) ^ h₂³`, with `a` over the positive integers in `(b - 5 h₂³, b + 5 h₂³]` and
 `h₂ = D.halfGap = D.r ^ 8`. The left side bounds the threshold in
 `New.Selmer.normLength_dualDefect_le_of_crystallineSizes` for a lattice of rank `ρ`, with `Q = k t`
 and `μ = ⌊ρ m / (k x)⌋`. -/
@@ -463,10 +490,10 @@ lemma New.Selmer.hasFewLowJumps_tateDual_of_isMainSummandWeights [OverGp Γ ℓ]
     (hU : ∀ γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ], ∀ u ∈ U γ, u ∈ J (σ γ) ∨ ∃ c < t, u = (c : ℕ))
     (hU' : ∀ γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ], ∀ u ∈ U' γ, jump L.tateDual.ρ γ u ≠ 0) :
     HasFewLowJumps L.tateDual D.halfGap (r * D.m / D.k) (D.halfGap ^ 2 + 1) U U' := by
-  refine ⟨fun γ u hu_neg h_mem ↦ ?_, fun γ ↦ ?_⟩
+  refine ⟨fun γ u _ h_mem ↦ ?_, fun γ ↦ ?_⟩
   · obtain hu | hu := h_mem
     · -- A negative member of `U γ` is a jump of the main summand.
-      have h_main : u ∈ J (σ γ) := (hU γ u hu).resolve_right fun ⟨_, _, hc⟩ ↦ by omega
+      have h_main : u ∈ J (σ γ) := (hU γ u hu).resolve_right fun ⟨_, _, _⟩ ↦ by omega
       have h_size : D.halfGap ≤ 2 * u.natAbs := hJ.le_two_mul_natAbs h_main
       omega
     · have h_main : -u - 1 ∈ J (σ γ) := by simpa [jump_tateDual hL, h_jumps] using hU' γ u hu
@@ -515,7 +542,7 @@ normalised so that `O / ℓ` has length `1`, is at most `[G_ℓ : Γ] · rank L 
 `0 < x ≤ D.t`. Here `defectBound D ℓ = 10⁶ (m / k) (b v_ℓ(M) + λ)` in the nonnegative reals, where
 `m = D.m`, `k = D.k = D.r + 1 - m`, `b = D.natB` is the weight at the b-places, `M = D.M` is the
 product of the two level primes, and `λ = crystallineLoss h₂ b ℓ` is the `ℓ`-adic valuation of
-`(2 b)! (∏ a) ^ h₂³`, with `a` over the positive integers in `(b - 30 h₂³, b + 30 h₂³]` and
+`(2 b)! (∏ a) ^ h₂³`, with `a` over the positive integers in `(b - 5 h₂³, b + 5 h₂³]` and
 `h₂ = D.halfGap = D.r ^ 8`. -/
 lemma New.Selmer.normLength_dualDefect_le_defectBound_of_isTameType {P : Parameters} {D : Data P}
     {n : Fin 2} [ThePrime (D.levelPrime n)] {Γ : Type} [Group Γ]
@@ -649,7 +676,7 @@ most `[G_ℓ : Γ] · rank (L c) · defectBound D ℓ / x`, where `x = 1` for th
 `x = D.t` otherwise. Here `defectBound D ℓ = 10⁶ (m / k) (b v_ℓ(M) + λ)` in the nonnegative reals,
 where `m = D.m`, `k = D.k = D.r + 1 - m`, `b = D.natB` is the weight at the b-places, `M = D.M` is
 the product of the two level primes, and `λ = crystallineLoss h₂ b ℓ` is the `ℓ`-adic valuation of
-`(2 b)! (∏ a) ^ h₂³`, with `a` over the positive integers in `(b - 30 h₂³, b + 30 h₂³]` and
+`(2 b)! (∏ a) ^ h₂³`, with `a` over the positive integers in `(b - 5 h₂³, b + 5 h₂³]` and
 `h₂ = D.halfGap = D.r ^ 8`; the division by `x` is exact. -/
 lemma New.Selmer.normLength_dualDefect_le_of_isSummandClass :
     ∀ᶠ O : CoeffRing ℓ in Filter.atTop,

@@ -87,6 +87,34 @@ private lemma norm_Φ_dotProduct_le (y y' : n → E) {δ : ℝ}
           ‖((x⁻¹ * V.ratEmbed γ * x).1 w : Matrix n n ℂ)‖ := by ring
     _ ≤ δ * ‖((x⁻¹ * V.ratEmbed γ * x).1 w : Matrix n n ℂ)‖ := by gcongr
 
+/-- If `c ≠ 0` clears the denominator of `γ y` in `(V.move x).baseLattice`, `y'` lies in
+`(V.move x).baseLattice`, the lengths of `y` and `y'` in `V.move x` have product at most `δ`, and
+`⟨y', γ y⟩ ≠ 0`, then `(c * δ) ^ f` times the product of the operator norms of `x⁻¹ γ x` at the
+infinite places is at least `1`. -/
+private lemma one_le_pow_mul_prod_norm_of_smul_mem {c : ℕ} (hc : c ≠ 0) {y y' : n → E} {δ : ℝ}
+    (h_mem : (c : E) • ((γ : Matrix n n E) *ᵥ y) ∈ (V.move x).baseLattice)
+    (hy' : y' ∈ (V.move x).baseLattice)
+    (hδ : ‖(V.move x).archCoords y‖ * ‖(V.move x).archCoords y'‖ ≤ δ)
+    (h_ne : star y' ⬝ᵥ V.J *ᵥ ((γ : Matrix n n E) *ᵥ y) ≠ 0) :
+    1 ≤ (c * δ) ^ Core.numInfPlaces E *
+      ∏ w : InfinitePlace E, ‖((x⁻¹ * V.ratEmbed γ * x).1 w : Matrix n n ℂ)‖ := by
+  set t : G E s := x⁻¹ * V.ratEmbed γ * x
+  set z : E := star y' ⬝ᵥ V.J *ᵥ ((γ : Matrix n n E) *ᵥ y) with hz
+  have h_int : IsIntegral ℤ ((c : E) * z) := by
+    simpa only [hz, move_J, mulVec_smul, dotProduct_smul, smul_eq_mul] using
+      (V.move x).isIntegral_form hy' h_mem
+  have h_place (w : InfinitePlace E) :
+      ‖Φ w (c * z)‖ ≤ c * δ * ‖(t.1 w : Matrix n n ℂ)‖ := by
+    rw [map_mul, map_natCast, norm_mul, Complex.norm_natCast, mul_assoc]
+    gcongr
+    exact V.norm_Φ_dotProduct_le x γ y y' hδ w
+  calc 1 ≤ ∏ w : InfinitePlace E, ‖Φ w (c * z)‖ :=
+        one_le_prod_norm_Φ h_int (mul_ne_zero (Nat.cast_ne_zero.2 hc) h_ne)
+    _ ≤ ∏ w : InfinitePlace E, c * δ * ‖(t.1 w : Matrix n n ℂ)‖ :=
+        Finset.prod_le_prod₀ (fun w _ ↦ norm_nonneg _) fun w _ ↦ h_place w
+    _ = (c * δ) ^ Core.numInfPlaces E * ∏ w : InfinitePlace E, ‖(t.1 w : Matrix n n ℂ)‖ := by
+        rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ]
+
 end MovedPoint
 
 /-- If `⟨y', γ y⟩ ≠ 0` for short lattice vectors `y` and `y'`, then `x⁻¹ γ x` is large at infinity.
@@ -108,27 +136,11 @@ theorem exists_one_le_pow_mul_prod_norm {Ω : Set (Gf E n)} (hΩ : IsCompact Ω)
   -- at least `1`. Cauchy–Schwarz bounds it at each infinite place.
   obtain ⟨c, hc, h_denom⟩ := V.exists_smul_mulVec_mem_latticeBall hΩ
   refine ⟨c, c.cast_nonneg, fun x γ y y' δ hy hy' hδ hγ h_ne ↦ ?_⟩
-  set t : G E s := x⁻¹ * V.ratEmbed γ * x
-  set γy : n → E := (γ : Matrix n n E) *ᵥ y
-  set z : E := star y' ⬝ᵥ V.J *ᵥ γy with hz
   -- `h_denom` needs one bound on the operator norms at all infinite places; take their supremum.
   have h_norm_le (w : InfinitePlace E) :
-      ‖(t.1 w : Matrix n n ℂ)‖ ≤ ‖fun v : InfinitePlace E ↦ (t.1 v : Matrix n n ℂ)‖ :=
-    norm_le_pi_norm (fun v : InfinitePlace E ↦ (t.1 v : Matrix n n ℂ)) w
-  have h_mem : (c : E) • γy ∈ (V.move x).baseLattice := (h_denom hγ h_norm_le y hy).1
-  have h_int : IsIntegral ℤ ((c : E) * z) := by
-    simpa only [hz, move_J, mulVec_smul, dotProduct_smul, smul_eq_mul] using
-      (V.move x).isIntegral_form hy' h_mem
-  have h_place (w : InfinitePlace E) :
-      ‖Φ w (c * z)‖ ≤ c * δ * ‖(t.1 w : Matrix n n ℂ)‖ := by
-    rw [map_mul, map_natCast, norm_mul, Complex.norm_natCast, mul_assoc]
-    gcongr
-    exact V.norm_Φ_dotProduct_le x γ y y' hδ w
-  calc 1 ≤ ∏ w : InfinitePlace E, ‖Φ w (c * z)‖ :=
-        one_le_prod_norm_Φ h_int (mul_ne_zero (Nat.cast_ne_zero.2 hc) h_ne)
-    _ ≤ ∏ w : InfinitePlace E, c * δ * ‖(t.1 w : Matrix n n ℂ)‖ :=
-        Finset.prod_le_prod₀ (fun w _ ↦ norm_nonneg _) fun w _ ↦ h_place w
-    _ = (c * δ) ^ Core.numInfPlaces E * ∏ w : InfinitePlace E, ‖(t.1 w : Matrix n n ℂ)‖ := by
-        rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ]
+      ‖((x⁻¹ * V.ratEmbed γ * x).1 w : Matrix n n ℂ)‖ ≤
+        ‖fun v : InfinitePlace E ↦ ((x⁻¹ * V.ratEmbed γ * x).1 v : Matrix n n ℂ)‖ :=
+    norm_le_pi_norm (fun v : InfinitePlace E ↦ ((x⁻¹ * V.ratEmbed γ * x).1 v : Matrix n n ℂ)) w
+  exact V.one_le_pow_mul_prod_norm_of_smul_mem x γ hc (h_denom hγ h_norm_le y hy).1 hy' hδ h_ne
 
 end New.Space

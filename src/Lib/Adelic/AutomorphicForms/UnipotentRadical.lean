@@ -222,6 +222,50 @@ variable {E n : Type} {s : n → ℤˣ} [Field E] [CMType E] [Fintype n] [Decida
   (W : Space E n s) {F : G E s → ℂ} {B : ℕ} {e : GInf E s → ℂ} {a : Matrix n n (𝔸 E)} {g : G E s}
   {C : ℝ}
 
+omit W in
+/-- If a bounded continuous function `F` is fixed by right convolution with an integrable kernel
+`e`, then its mean along any subgroup `N` against a finite measure `ν` satisfies the same
+right-convolution identity. -/
+private lemma integral_subgroup_eq_integral_mul {N : Subgroup (G E s)} {ν : Measure N}
+    [IsFiniteMeasure ν] (he : Integrable e) (h_cont : Continuous F)
+    (hC : ∀ x : G E s, ‖F x‖ ≤ C) (h_fix : realConv e F = F) (y : GInf E s) :
+    ∫ v : N, F (g * ((v : G E s) * (y, 1))) ∂ν =
+      ∫ x : GInf E s, e x * ∫ v : N, F (g * ((v : G E s) * (y * x, 1))) ∂ν := by
+  have h_assoc (v : G E s) (x z : GInf E s) : v * (x, 1) * (z, 1) = v * (x * z, 1) := by
+    rw [mul_assoc, Prod.mk_mul_mk x, one_mul]
+  -- F is fixed by convolution with e; exchange the two integrals.
+  calc ∫ v : N, F (g * ((v : G E s) * (y, 1))) ∂ν
+      = ∫ v : N, 1 * realConv e F (g * ((v : G E s) * (y, 1))) ∂ν := by simp [h_fix]
+    _ = ∫ x : GInf E s, e x * ∫ v : N, 1 * F (g * ((v : G E s) * (y, 1)) * (x, 1)) ∂ν :=
+        integral_mul_realConv (.of_continuous ⟨C, hC⟩ h_cont) he (integrable_const 1) _
+    _ = ∫ x : GInf E s, e x * ∫ v : N, F (g * ((v : G E s) * (y * x, 1))) ∂ν := by
+        simp only [one_mul, mul_assoc g, h_assoc]
+
+/-- If `F (g ·)` is continuous and left invariant under `W.Γ ∩ N`, and `W.Γ ∩ N` has finite
+covolume in a closed subgroup `N`, then the mean of `F (g v x)` over `(W.Γ ∩ N) \ N` is left
+invariant under every real element `r` with `(r, 1) ∈ N`. -/
+private lemma integral_quotMeasure_mul_left {N : Subgroup (G E s)} [IsClosed (N : Set (G E s))]
+    (h_fin : IsFiniteMeasure ((W.Γ.subgroupOf N).quotMeasure .haar))
+    (h_cont : Continuous F) (h_inv : (W.Γ ⊓ N).FixesLeft fun x : G E s ↦ F (g * x))
+    {r : GInf E s} (hr : (r, 1) ∈ N) (x : GInf E s) :
+    ∫ v : N, F (g * ((v : G E s) * (r * x, 1))) ∂(W.Γ.subgroupOf N).quotMeasure .haar =
+      ∫ v : N, F (g * ((v : G E s) * (x, 1))) ∂(W.Γ.subgroupOf N).quotMeasure .haar := by
+  let ν : Measure N := (W.Γ.subgroupOf N).quotMeasure .haar
+  have h_unimodular : (Measure.haar : Measure N).IsMulRightInvariant :=
+    isMulRightInvariant_of_finite_covolume h_fin
+  -- `(r, 1)` lies in `N`, and `ν` is right invariant on functions invariant under the lattice.
+  let u : N := ⟨(r, 1), hr⟩
+  have h_lattice (γ : W.Γ.subgroupOf N) (v : N) :
+      F (g * (((γ • v : N) : G E s) * (x, 1))) = F (g * ((v : G E s) * (x, 1))) := by
+    obtain ⟨⟨γ, hγN⟩, hγΓ⟩ := γ
+    simpa [Subgroup.smul_def, mul_assoc] using h_inv γ ⟨hγΓ, hγN⟩ ((v : G E s) * (x, 1))
+  calc ∫ v : N, F (g * ((v : G E s) * (r * x, 1))) ∂ν
+      = ∫ v : N, F (g * (((v * u : N) : G E s) * (x, 1))) ∂ν := by
+        simp only [u, Subgroup.coe_mul, mul_assoc, Prod.mk_mul_mk, one_mul]
+    _ = ∫ v : N, F (g * ((v : G E s) * (x, 1))) ∂ν :=
+        (identDistrib_orbitMeasure_mul_right u
+          (F := fun v : N ↦ F (g * ((v : G E s) * (x, 1)))) h_lattice (by fun_prop)).integral_eq
+
 /-- The mean along a unipotent radical vanishes. Let `N` be the radical of an isotropic adelic
 matrix `a` that vanishes at no infinite place, let `Γ` be the group of rational points of `W`, and
 let `Γ ∩ N` have finite covolume in `N`. If the bounded continuous function `F` is fixed by right
@@ -239,35 +283,18 @@ theorem integral_unipotentRadical_eq_zero (he : IsCuspKernel B e)
   -- invariant under the real radical.
   set N : Subgroup (G E s) := unipotentRadical s a
   let ν : Measure N := (W.Γ.subgroupOf N).quotMeasure .haar
-  have h_unimodular : (Measure.haar : Measure N).IsMulRightInvariant :=
-    isMulRightInvariant_of_finite_covolume h_fin
   have mean_cont : Continuous fun x : GInf E s ↦ ∫ v : N, F (g * ((v : G E s) * (x, 1))) ∂ν :=
     continuous_of_dominated (by fun_prop) (fun _ ↦ .of_forall fun _ ↦ hC _) (integrable_const C)
       (.of_forall (by fun_prop))
   let Ψ : BoundedContinuousFunction (GInf E s) ℂ := .ofNormedAddCommGroup _ mean_cont
     (C * ν.real univ) fun x ↦ norm_integral_le_of_norm_le_const (.of_forall fun _ ↦ hC _)
   have hΨ (x : GInf E s) : Ψ x = ∫ v : N, F (g * ((v : G E s) * (x, 1))) ∂ν := rfl
-  have h_assoc (v : G E s) (x z : GInf E s) : v * (x, 1) * (z, 1) = v * (x * z, 1) := by
-    rw [mul_assoc, Prod.mk_mul_mk x, one_mul]
-  -- F is fixed by convolution with e; exchange the two integrals.
   have Ψ_fix : Ψ y = ∫ x : GInf E s, e x * Ψ (y * x) :=
-    calc Ψ y = ∫ v : N, 1 * realConv e F (g * ((v : G E s) * (y, 1))) ∂ν := by simp [hΨ, h_fix]
-      _ = ∫ x : GInf E s, e x * ∫ v : N, 1 * F (g * ((v : G E s) * (y, 1)) * (x, 1)) ∂ν :=
-          integral_mul_realConv (.of_continuous ⟨C, hC⟩ h_cont) he.integrable (integrable_const 1) _
-      _ = ∫ x : GInf E s, e x * Ψ (y * x) := by simp only [hΨ, one_mul, mul_assoc g, h_assoc]
+    integral_subgroup_eq_integral_mul he.integrable h_cont hC h_fix y
   rw [← hΨ, Ψ_fix]
   refine he.integral_mul_eq_zero (fun w ↦ ?_) ha_ne Ψ (fun r hr x ↦ ?_) y
   · simp [conjTranspose_map_evalInf_mul_signMatrix_mul, ha_iso]
-  · -- (r, 1) lies in `N`, and ν is right invariant on functions invariant under the lattice.
-    let u : N := ⟨(r, 1), mk_one_mem_unipotentRadical hr⟩
-    have h_lattice (γ : W.Γ.subgroupOf N) (v : N) :
-        F (g * (((γ • v : N) : G E s) * (x, 1))) = F (g * ((v : G E s) * (x, 1))) := by
-      obtain ⟨⟨γ, hγN⟩, hγΓ⟩ := γ
-      simpa [Subgroup.smul_def, mul_assoc] using h_inv γ ⟨hγΓ, hγN⟩ ((v : G E s) * (x, 1))
-    calc Ψ (r * x) = ∫ v : N, F (g * (((v * u : N) : G E s) * (x, 1))) ∂ν := by
-          simp only [hΨ, u, Subgroup.coe_mul, h_assoc]
-      _ = Ψ x := (identDistrib_orbitMeasure_mul_right u
-          (F := fun v : N ↦ F (g * ((v : G E s) * (x, 1)))) h_lattice (by fun_prop)).integral_eq
+  · exact integral_quotMeasure_mul_left W h_fin h_cont h_inv (mk_one_mem_unipotentRadical hr) x
 
 section CocompactRadical
 
@@ -359,9 +386,11 @@ noncomputable def radicalElem (J T : Matrix n n R) : Matrix n n R :=
 -- In this namespace `simp` unfolds `New.Reduction.radicalElem`.
 attribute [scoped simp] radicalElem
 
+omit [DecidableEq n] in
 /-- If `J` is hermitian and `aᴴ J w = 0`, then `aᴴ J w z = 0` and `wᴴ J a z = 0` for all `z`. -/
 lemma form_mul_eq_zero (hJ : Jᴴ = J) {w : Matrix n n R} (hw : aᴴ * (J * w) = 0)
     (z : Matrix n n R) : aᴴ * (J * (w * z)) = 0 ∧ wᴴ * (J * (a * z)) = 0 := by
+  classical
   have hw_adj : wᴴ * (J * a) = 0 := gram_eq_zero_symm hJ hw
   simp [← mul_assoc, hw, hw_adj]
 
@@ -480,18 +509,26 @@ def IsIntBounded (r : ℝ) (a : Matrix n n (𝔸 E)) : Prop :=
 
 variable {r : ℝ} {a b : Matrix n n (𝔸 E)} {t : ℝ}
 
+/-- The conjugate transpose of an integral matrix bounded by `r` at infinity stays integral and
+bounded by `r`. -/
 lemma IsIntBounded.star (ha : IsIntBounded r a) : IsIntBounded r aᴴ := by
   refine ⟨fun i j ↦ star_mem_Ô (ha.1 j i), fun w ↦ ?_⟩
   exact (norm_star ((evalInf w).mapMatrix a)).trans_le (ha.2 w)
 
+/-- Scaling an integral matrix bounded by `r` at infinity by a natural number `M` gives an integral
+matrix bounded by `M * r`. -/
 lemma IsIntBounded.nsmul (ha : IsIntBounded r a) (M : ℕ) : IsIntBounded (M * r) (M • a) :=
   ⟨nsmul_mem ha.1 M, fun w ↦ by grw [map_nsmul, norm_nsmul_le, ha.2 w]⟩
 
+/-- The product of integral matrices bounded by `r` and `t` at infinity is integral and bounded by
+`r * t`. -/
 lemma IsIntBounded.mul (ha : IsIntBounded r a) (hb : IsIntBounded t b) :
     IsIntBounded (r * t) (a * b) :=
   ⟨by simpa only [map_mul] using mul_mem ha.1 hb.1,
     fun w ↦ by simpa only [map_mul] using norm_mul_le_of_le (ha.2 w) (hb.2 w)⟩
 
+/-- The difference of integral matrices bounded by `r` and `t` at infinity is integral and bounded
+by `r + t`. -/
 lemma IsIntBounded.sub (ha : IsIntBounded r a) (hb : IsIntBounded t b) :
     IsIntBounded (r + t) (a - b) :=
   ⟨by simpa only [map_sub] using sub_mem ha.1 hb.1,

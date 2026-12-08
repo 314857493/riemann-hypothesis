@@ -137,6 +137,7 @@ variable (O : Type*) {Γ : Type*} {K Ω : outParam Type*} [Group Γ] [Field K] [
   {Γ' Ω' : Type*} [Group Γ'] [Field Ω'] [MulSemiringAction Γ' Ω']
   {φ : Γ' → Γ} {j : Ω →+* Ω'} {A' : ValuationSubring Ω'} {q' : ℕ}
 
+/-- A Frobenius element at `A` lies in the decomposition group of `A`. -/
 lemma IsFrob.mem_decompGroup (h : IsFrob A q σ) : σ ∈ decompGroup Γ A := h.left
 
 /-- A Frobenius element for `q` sends each `x` of `A` to `x ^ q` modulo the maximal ideal of `A`. -/
@@ -144,29 +145,42 @@ lemma IsFrob.valuation_sub_pow_lt_one (h : IsFrob A q σ) {x : Ω} (hx : A.valua
     A.valuation (σ • x - x ^ q) < 1 :=
   h.right x hx
 
+/-- An element `σ` lies in `decompGroup Γ A` if and only if `σ • x ∈ A ↔ x ∈ A` for every
+`x : Ω`. -/
 lemma mem_decompGroup_iff : σ ∈ decompGroup Γ A ↔ ∀ x : Ω, σ • x ∈ A ↔ x ∈ A :=
   ext'_iff.trans mem_stabilizer_set
 
+/-- Conjugating an element of `decompGroup Γ A` by `g` lands in `decompGroup Γ (g • A)`. -/
 lemma conj_mem_decompGroup_smul (hσ : σ ∈ decompGroup Γ A) :
     g * σ * g⁻¹ ∈ decompGroup Γ (g • A) := by
   simp [mem_stabilizer_iff, mul_smul, mem_stabilizer_iff.mp hσ]
 
+/-- The valuation of the pulled-back subring `comap A' j` is equivalent to the pullback of the
+valuation of `A'` along `j`. -/
 lemma isEquiv_comap : (comap A' j).valuation.IsEquiv (A'.valuation.comap j) :=
   Valuation.isEquiv_of_val_le_one fun {x} ↦ by
     rw [valuation_le_one_iff, mem_comap, Valuation.comap_apply, valuation_le_one_iff]
 
+/-- An element `x` lies in the maximal ideal of `comap A' j` if and only if `j x` lies in the
+maximal ideal of `A'`. -/
 lemma comap_apply_lt_one_iff {x : Ω} : (comap A' j) x < 1 ↔ A' (j x) < 1 :=
   isEquiv_comap.lt_one_iff_lt_one
 
+/-- For `g : Γ` and `x : Ω`, `g • x` lies in the maximal ideal of `g • A` (`< 1`) if and only if
+`x` lies in the maximal ideal of `A`. -/
 lemma smul_apply_smul_lt_one_iff (g : Γ) {x : Ω} : (g • A) (g • x) < 1 ↔ A x < 1 := by
   rw [pointwise_smul_eq_comap, comap_apply_lt_one_iff]
   simp
 
+section EquivariantMap
+
+variable (h_equivariant : ∀ (g : Γ') (x : Ω), j (φ g • x) = g • j x) {s : Γ'}
+include h_equivariant
+
 /-- Let `j : Ω → Ω'` be a ring map and `φ : Γ' → Γ` a map with `j (φ g • x) = g • j x`
 (`h_equivariant`). If `s` stabilises `A'`, then `φ s` stabilises the pulled-back subring
 `A'.comap j`. -/
-lemma decompGroup.map (h_equivariant : ∀ (g : Γ') (x : Ω), j (φ g • x) = g • j x)
-    {s : Γ'} (hs : s ∈ decompGroup Γ' A') :
+lemma decompGroup.map (hs : s ∈ decompGroup Γ' A') :
     φ s ∈ decompGroup Γ (A'.comap j) := by
   rw [mem_decompGroup_iff] at hs ⊢
   intro x
@@ -175,8 +189,7 @@ lemma decompGroup.map (h_equivariant : ∀ (g : Γ') (x : Ω), j (φ g • x) = 
 /-- Let `j : Ω → Ω'` be a ring map and `φ : Γ' → Γ` a map with `j (φ g • x) = g • j x`
 (`h_equivariant`). If `s` is a Frobenius element for `q` at `A'`, then `φ s` is one at the
 pulled-back subring `A'.comap j`. -/
-lemma IsFrob.map (h_equivariant : ∀ (g : Γ') (x : Ω), j (φ g • x) = g • j x)
-    {s : Γ'} (hs_frob : IsFrob A' q s) :
+lemma IsFrob.map (hs_frob : IsFrob A' q s) :
     IsFrob (A'.comap j) q (φ s) := by
   refine ⟨decompGroup.map h_equivariant hs_frob.mem_decompGroup, fun x hx ↦ ?_⟩
   have hjx : A'.valuation (j x) ≤ 1 := by
@@ -185,6 +198,8 @@ lemma IsFrob.map (h_equivariant : ∀ (g : Γ') (x : Ω), j (φ g • x) = g •
     rw [map_sub, map_pow, h_equivariant s x]
   rw [comap_apply_lt_one_iff, h_image]
   exact hs_frob.valuation_sub_pow_lt_one hjx
+
+end EquivariantMap
 
 /-! ### The calculus of Frobenius elements -/
 
@@ -236,9 +251,12 @@ lemma IsFrob.mul_iff (h : IsFrob A q σ) : IsFrob A (q * q') (σ * τ) ↔ IsFro
     _ ↔ (σ • A).valuation (σ • (τ • x - x ^ q')) < 1 := by rw [hσ_stab]
     _ ↔ A.valuation (τ • x - x ^ q') < 1 := smul_apply_smul_lt_one_iff σ
 
+/-- The identity element `1 : Γ` is a Frobenius element for `q = 1` at `A`. -/
 lemma isFrob_one_one : IsFrob A 1 (1 : Γ) :=
   ⟨one_mem _, fun x _ ↦ by simp⟩
 
+/-- The `n`-th power of a Frobenius element for `q` at `A` is a Frobenius element for `q ^ n`
+at `A`. -/
 lemma IsFrob.pow (h : IsFrob A q σ) (n : ℕ) : IsFrob A (q ^ n) (σ ^ n) := by
   induction n with
   | zero => simpa using isFrob_one_one
@@ -255,6 +273,7 @@ def inertiaGroup : Subgroup Γ where
   one_mem' := by simp [↓ IsFrob]
   inv_mem' hσ := hσ.mul_iff.1 (by simp [↓ IsFrob])
 
+/-- An element `σ` lies in `inertiaGroup Γ A` if and only if `IsFrob A 1 σ`. -/
 lemma mem_inertiaGroup_iff : σ ∈ inertiaGroup Γ A ↔ IsFrob A 1 σ := Iff.rfl
 
 /-- An element that stabilises the place conjugates its inertia group into itself. -/

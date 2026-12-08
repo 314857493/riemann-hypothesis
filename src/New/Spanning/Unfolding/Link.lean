@@ -75,15 +75,16 @@ open Matrix Fin Fintype New.Floors FloorGroups Sum Function
 
 namespace New
 
-variable {F : Type*} [CommRing F] [StarRing F] {𝔰 : Shape} {T : Shape.Form 𝔰 F}
+variable {F : Type*} [CommRing F] {𝔰 : Shape} {T : Shape.Form 𝔰 F}
 
-omit [StarRing F] in
 /-- The form `T.splitGram` exchanges the first and last blocks of coordinates of `v` and applies `T`
 to the middle block. -/
 lemma splitGram_mulVec (v : 𝔰.BesselIndex → F) :
     T.splitGram *ᵥ v = (fun a : Fin 𝔰.ϱ ↦ v (eStar a)) ⊕ᵥ
       (T *ᵥ (fun b : 𝔰.MiddleIndex ↦ v (inr (inl b))) ⊕ᵥ fun a : Fin 𝔰.ϱ ↦ v (inl a)) := by
   simp [funext_iff, splitGram, fromBlocks_mulVec, comp_def]
+
+variable [StarRing F]
 
 /-- The matrix `linkMatrix γ` sends `t` to the pair of the middle blocks of `t` and of `γ⁻¹ t`. -/
 @[simp↓]
@@ -564,10 +565,16 @@ lemma linearIndependent_col_frameImage (γ : S.G E) :
     LinearIndependent E (frameImage γ.val.val).col :=
   (linearIndependent_cols_of_isUnit γ.val.isUnit).comp _ besselFrame_injective
 
+/-- The span of `m` distinct vectors of the image under an isometry `γ` of the Bessel frame
+has rank `m`. -/
+lemma finrank_colSpan_frameImage_submatrix (γ : S.G E) {m : ℕ} {f : Fin m → Fin (𝔰.ϱ + 1)}
+    (hf : Injective f) : finrank E (colSpan ((frameImage γ.val.val).submatrix id f)) = m := by
+  rw [colSpan, range_mulVecLin, finrank_span_eq_card, Fintype.card_fin]
+  exact (linearIndependent_col_frameImage γ).comp _ hf
+
 /-- The space `γ A`, spanned by `γ e_1, …, γ e_ϱ`, has rank `ϱ`. -/
-lemma finrank_isotropicSpan_coe (γ : S.G E) : finrank E (isotropicSpan γ.val.val) = 𝔰.ϱ := by
-  rw [isotropicSpan, colSpan, range_mulVecLin, finrank_span_eq_card, Fintype.card_fin]
-  exact (linearIndependent_col_frameImage γ).comp _ (castSucc_injective 𝔰.ϱ)
+lemma finrank_isotropicSpan_coe (γ : S.G E) : finrank E (isotropicSpan γ.val.val) = 𝔰.ϱ :=
+  finrank_colSpan_frameImage_submatrix γ (castSucc_injective 𝔰.ϱ)
 
 /-- The columns `e_1, …, e_ϱ, γ e_1, …, γ e_ϱ` of `isotropicFramePair γ` span `A + γ A`, where `A`
 is the span of `e_1, …, e_ϱ`. -/
@@ -624,7 +631,7 @@ lemma finrank_link (γ : S.G E) : finrank E (link γ) = 𝔰.k + 1 := by
     rank_isotropicFramePair_add_finrank_commonIsotropic γ
   have h_perp : (isotropicFramePair γ).rank + finrank E (isotropicPerp γ) = 𝔰.r :=
     rank_add_finrank_isotropicPerp γ
-  have h_r : 𝔰.r = 𝔰.ϱ + (𝔰.k + 1 + 𝔰.ϱ) := by simp [Shape.r]
+  have h_r := 𝔰.r_eq
   lia
 
 /-- A linear map from pairs of middle coordinate vectors to middle coordinate vectors that is
@@ -649,9 +656,11 @@ def linkTargetEquiv (γ : S.G E) : link γ ≃ₗ[E] (𝔰.MiddleIndex → E) :=
     (bijective_domRestrict_link fun _ hp h ↦
       eq_zero_of_linkSource_or_linkTarget_eq_zero hp (.inr h))
 
+/-- Evaluation of `linkSourceEquiv γ` on a link element `p` gives `linkSource E 𝔰 p`. -/
 lemma linkSourceEquiv_apply (γ : S.G E) (p : link γ) : linkSourceEquiv γ p = linkSource E 𝔰 p :=
   rfl
 
+/-- Evaluation of `linkTargetEquiv γ` on a link element `p` gives `linkTarget E 𝔰 p`. -/
 lemma linkTargetEquiv_apply (γ : S.G E) (p : link γ) : linkTargetEquiv γ p = linkTarget E 𝔰 p :=
   rfl
 
@@ -689,6 +698,7 @@ theorem dotProduct_positiveGram_mulVec_linkIsometry (γ : S.G E) (a b : 𝔰.Mid
 def perpToPositive (γ : S.G E) : isotropicPerp γ →ₗ[E] (𝔰.MiddleIndex → E) :=
   (linkSource E 𝔰 ∘ₗ (linkMatrix γ).mulVecLin).domRestrict (isotropicPerp γ)
 
+/-- Evaluation of `perpToPositive γ` at `y` gives `linkSource E 𝔰 (linkMatrix γ *ᵥ y)`. -/
 lemma perpToPositive_apply (γ : S.G E) (y : isotropicPerp γ) :
     perpToPositive γ y = linkSource E 𝔰 (linkMatrix γ *ᵥ y) :=
   rfl
@@ -847,7 +857,7 @@ lemma termDisc_eq_zero_iff_exists {γ : S.G E} :
   · -- Here `termDisc γ = 0`, and a nonzero vector of the kernel is shared.
     obtain ⟨y, hy, h_ker⟩ := exists_mulVec_eq_zero_iff.2 h_det
     obtain ⟨x, hxy⟩ := exists_frameImage_eq_of_frameProducts_mulVec_eq_zero h_ker
-    exact iff_of_true ((termDisc_pos_or_eq_zero γ).resolve_left fun h ↦ h.2 h_det) ⟨x, y, hy, hxy⟩
+    exact iff_of_true (termDisc_eq_zero_of_det_eq_zero h_det) ⟨x, y, hy, hxy⟩
   -- The last column `c` of the adjugate has the products `(0, …, 0, δ)` and the last entry `δ'`,
   -- so `termDisc γ` is `N ⟨y₀, y₀⟩` for the `X₀`-part `y₀` of `γ f · c`.
   obtain ⟨c, h_products, hc_top⟩ := exists_mulVec_eq_single_det (S.frameProducts γ)
@@ -874,7 +884,8 @@ lemma termDisc_eq_zero_iff_exists {γ : S.G E} :
     rwa [h_multiple, mulVec_smul, Pi.smul_comp,
       smul_eq_zero_iff_right fun ht ↦ hy (by rw [h_multiple, ht, zero_smul])] at h_zero
 
-/-- The vectors `γ e_1, …, γ e_ϱ, γ z`, the columns of `frameImage γ`, are linearly independent. -/
+/-- A linear combination `frameImage γ *ᵥ y` of the columns `γ e_1, …, γ e_ϱ, γ z` vanishes if
+and only if `y = 0`. -/
 lemma frameImage_mulVec_eq_zero_iff {γ : S.G E} {y : Fin (𝔰.ϱ + 1) → E} :
     frameImage (𝔰 := 𝔰) γ *ᵥ y = 0 ↔ y = 0 := by
   simpa only [mulVec_zero] using

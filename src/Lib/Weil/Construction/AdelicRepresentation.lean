@@ -389,18 +389,6 @@ variable {E : Type _} [Field E] [CMType E] [WeilData E]
   {n : Type _} [Fintype n] [DecidableEq n]
   {s : n → ℤˣ} (V : Space E n s) (g : G E s) (x y : n → 𝔸 E) (f f' : 𝒮 V)
 
-/-- Superposition: a bounded linear map `T` from `𝒮 V` to a complex Banach space is determined by
-its values on the translates ϱ(y) vac of the vacuum `vacElem`. Specifically, `T f` = ∫ ⟨ϱ(y) vac, f⟩
-T(ϱ(y) vac) dy, where ⟨·,·⟩ is `dataInner` and the integral over y ∈ 𝔸^n is taken against
-`vacuumMeasure`. That measure is the Haar measure on 𝔸^n given by the product of the normalized
-volume on the real coordinates and the lattice measure on the finite coordinates. -/
-lemma map_eq_integral_dataInner {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℂ Y]
-    [CompleteSpace Y] (T : 𝒮 V →L[ℂ] Y) :
-    T f = ∫ y : n → 𝔸 E, V.dataInner (V.ϱ y V.vacElem) f • T (V.ϱ y V.vacElem) ∂vacuumMeasure := by
-  refine (map_eq_integral f T).trans ?_
-  congr with y : 1
-  exact congrArg (· • T (V.ϱ y V.vacElem)) (modelInner_heisenbergOp_vacElem y f).symm
-
 /-- The Weil representation `(g, f) ↦ ω(g) f` is jointly continuous. -/
 @[fun_prop]
 lemma continuous_omega : Continuous fun p : G E s × 𝒮 V ↦ V.ω p.1 p.2 := continuous_weilRep ..
@@ -482,12 +470,8 @@ lemma ext_of_vacElem {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℂ Y] [Com
     {T T' : 𝒮 V →L[ℂ] Y}
     (h_eq : ∀ y : n → 𝔸 E, T (V.ω g (V.ϱ y V.vacElem)) = T' (V.ω g (V.ϱ y V.vacElem))) :
     T = T' := by
-  -- After composing with `ω g` the two maps agree on the translates of the vacuum, hence
-  -- everywhere by superposition.
-  have h_comp : T ∘L V.ω g = T' ∘L V.ω g := by
-    ext f
-    simp only [V.map_eq_integral_dataInner f (T ∘L V.ω g),
-      V.map_eq_integral_dataInner f (T' ∘L V.ω g), ContinuousLinearMap.comp_apply, h_eq]
+  -- After composing with ω(g), equality on the vacuum translates determines the two maps.
+  have h_comp : T ∘L V.ω g = T' ∘L V.ω g := hom_ext h_eq
   ext f
   have h_inverse : V.ω g (V.ω g⁻¹ f) = f := by
     simp [← mul_apply_eq_comp, ← map_mul]
@@ -1000,6 +984,8 @@ since `ϱ 0` is the identity. The factor `ϱ 0` makes `V.θ f = f 0` hold by def
 `f x = V.rawTheta (ϱ x f)` is the theta function of `f`. -/
 def θ : 𝒮 V →L[ℂ] ℂ := V.rawTheta ∘L V.ϱ 0
 
+/-- Identifies `V.θ` with `V.rawTheta`, used in `hasSum_dataInner` and
+`CanonicalTheta.lean` (`exists_theta_omega_map`, `theta_omega_eq_of_mapsTo_ratVectors`). -/
 lemma theta_eq_rawTheta : V.θ = V.rawTheta := by
   ext
   simp [θ]

@@ -142,6 +142,7 @@ section
 variable {E : Type*} [Field E] [NumberField E] [NumberField.IsCMField E] (p : G E s × G E s')
   (g : G E s)
 
+/-- The matrix of the pair action `onHom p` on `Hom(V, V')` in the Kronecker basis. -/
 @[simp]
 lemma G.adeleMatrix_onHom : (onHom p).adeleMatrix = p.2.adeleMatrix ⊗ₖ p.1⁻¹.adeleMatrixᵀ := rfl
 

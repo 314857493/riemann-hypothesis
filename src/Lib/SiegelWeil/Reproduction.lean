@@ -121,6 +121,39 @@ lemma principalMinor_pairHomInf_neg (s : n → ℤˣ) (s' : n' → ℤˣ) (u : G
     ← by_sign, pairHomInf, pairHom, pairSign, Int.units_ne_iff_eq_neg,
     GeneralLinearGroup.det_ne_zero]
 
+/-- Let `P` be a polynomial supported on the variables of sign `1` for `homSigns s s'`. If the
+linear substitution attached to `(u, 1)` scales `P` by a nonzero scalar `t`, then
+`polyMatrixCoeff s s' γ e P u 1` equals `(∏ w, det (u w) ^ e w)⁻¹` times the inverse negative
+principal minor of `pairHomInf (u, 1)` times `conj t⁻¹` times `polyMatrixCoeff s s' γ e P 1 1`. -/
+lemma polyMatrixCoeff_eq_of_linSubst_eq_smul (s : n → ℤˣ) (s' : n' → ℤˣ)
+    (P : MvPolynomial (InfinitePlace E × n' × n) ℂ)
+    (hP : P ∈ supported ℂ {p : InfinitePlace E × n' × n | realSigns E (homSigns s s') p = 1})
+    (γ e : InfinitePlace E → ℤ) (u : GInf E s) {t : ℂ} (ht : t ≠ 0)
+    (h_subst : linSubst (complexLinearPart (pairHomInf (s' := s') (u, 1))) P = t • P) :
+    polyMatrixCoeff s s' γ e P u 1 =
+      (∏ w : InfinitePlace E, (u w : Matrix n n ℂ).det ^ e w)⁻¹ *
+        (principalMinor (pairHomInf (s' := s') (u, 1))
+          fun i ↦ realSigns E (homSigns s s') i = -1)⁻¹ *
+        conj t⁻¹ * polyMatrixCoeff s s' γ e P 1 1 := by
+  -- `P` has no variable of sign `-1`, so it is harmonic, even with all coordinates in one group,
+  -- and `fockMatrixCoeff_eq_fockInner` applies: the coefficient is `⟨v_P', v_P⟩` over the
+  -- negative minor of `pairHomInf (u, 1)` and over `∏ det (u w) ^ e w`, with `P'` the substitution
+  -- of `P` by `(complexLinearPart (pairHomInf (u, 1)))⁻¹`, which only scales `P`.
+  let σ : InfinitePlace E × n' × n → ℤˣ := realSigns E (homSigns s s')
+  have harmonic (i j : InfinitePlace E × n' × n) (h : σ i ≠ σ j) : pderiv i (pderiv j P) = 0 := by
+    have h_neg {k : InfinitePlace E × n' × n} (hk : σ k ≠ 1) : pderiv k P = 0 :=
+      pderiv_eq_zero_of_notMem_vars fun hk' ↦ hk (mem_supported.1 hP hk')
+    by_cases hj : σ j = 1
+    · rw [MvPolynomial.pderiv_comm, h_neg (h.trans_eq hj), map_zero]
+    · rw [h_neg hj, map_zero]
+  have scale : linSubst (complexLinearPart (pairHomInf (s' := s') (u, 1)))⁻¹ P = t⁻¹ • P := by
+    rw [eq_inv_smul_iff₀ ht, ← map_smul, ← h_subst, ← linSubst_mul]
+    simp
+  rw [polyMatrixCoeff, polyMatrixCoeff, realPairWeil_apply_apply, map_smul, ← fockMatrixCoeff,
+    fockMatrixCoeff_eq_fockInner _ (d := const _ ()) (by simp)
+    _ (fun i j _ ↦ harmonic i j) _ (fun i j _ ↦ harmonic i j), scale]
+  simp [σ, mul_assoc, Prod.mk_one_one]
+
 /-- Let `P` be a polynomial in the variables of sign `1` for `homSigns s s'`, those `(w, r, k)` with
 `s' r * s k = 1`, that the substitution attached to `u⁻¹` multiplies by the powers `ν`, `c` of the
 two principal minors of `u`. Its coefficient `polyMatrixCoeff` (the pairing of its Fock vector with
@@ -143,34 +176,14 @@ lemma polyMatrixCoeff_eq_holMinorsPi_mul_conj (s : n → ℤˣ) (s' : n' → ℤ
         else (card n' - negCount s' : ℕ) + (negCount s' - e w)) u *
       conj (holMinorsPi s (fun (w : InfinitePlace E) (i : n) ↦
         if s i = 1 then 0 else c w + negCount s') u) := by
-  -- `P` has no variable of sign `-1`, so it is harmonic, even with all coordinates in one group,
-  -- and `fockMatrixCoeff_eq_fockInner` applies: the coefficient is `⟨v_P', v_P⟩` over the
-  -- negative minor of `pairHomInf (u, 1)` and over `∏ det (u w) ^ e w`, with `P'` the substitution
-  -- of `P` by `(complexLinearPart (pairHomInf (u, 1)))⁻¹`, which only scales `P`.
-  let σ : InfinitePlace E × n' × n → ℤˣ := realSigns E (homSigns s s')
-  have harmonic (i j : InfinitePlace E × n' × n) (h : σ i ≠ σ j) : pderiv i (pderiv j P) = 0 := by
-    have h_neg {k : InfinitePlace E × n' × n} (hk : σ k ≠ 1) : pderiv k P = 0 :=
-      pderiv_eq_zero_of_notMem_vars fun hk' ↦ hk (mem_supported.1 hP hk')
-    by_cases hj : σ j = 1
-    · rw [MvPolynomial.pderiv_comm, h_neg (h.trans_eq hj), map_zero]
-    · rw [h_neg hj, map_zero]
   let t : ℂ := ∏ w : InfinitePlace E, principalMinor (u⁻¹ w) (fun k : n ↦ s k = 1) ^ ν w *
     principalMinor (u⁻¹ w) (fun k : n ↦ s k = -1) ^ c w
-  have scale : linSubst (complexLinearPart (pairHomInf (s' := s') (u, 1)))⁻¹ P = t⁻¹ • P := by
-    have ht : t ≠ 0 := by simp [t, prod_ne_zero_iff, U.principalMinor_sign_ne_zero, -Pi.inv_apply]
-    rw [eq_inv_smul_iff₀ ht, ← map_smul, ← hscale u⁻¹, ← linSubst_mul]
-    simp
-  have coeff : polyMatrixCoeff s s' γ e P u 1 =
-      (∏ w : InfinitePlace E, (u w : Matrix n n ℂ).det ^ e w)⁻¹ *
-        (principalMinor (pairHomInf (s' := s') (u, 1)) fun i ↦ σ i = -1)⁻¹ *
-        conj t⁻¹ * polyMatrixCoeff s s' γ e P 1 1 := by
-    rw [polyMatrixCoeff, polyMatrixCoeff, realPairWeil_apply_apply, map_smul, ← fockMatrixCoeff,
-      fockMatrixCoeff_eq_fockInner _ (d := const _ ()) (by simp)
-      _ (fun i j _ ↦ harmonic i j) _ (fun i j _ ↦ harmonic i j), scale]
-    simp [σ, mul_assoc, Prod.mk_one_one]
+  have ht : t ≠ 0 := by simp [t, prod_ne_zero_iff, U.principalMinor_sign_ne_zero, -Pi.inv_apply]
   -- The negative minor splits over the places and the rows, and the weights are constant on each
   -- sign, so both sides are products of powers of `det (u w)` and of its two minors, all nonzero.
-  rw [coeff, principalMinor_pairHomInf_neg]
+  rw [polyMatrixCoeff_eq_of_linSubst_eq_smul s s' P hP γ e u ht
+      (by simpa only [inv_inv] using hscale u⁻¹),
+    principalMinor_pairHomInf_neg]
   simp (disch := lia) only [holMinorsPi, holMinors_ite_sign]
   simp [t, negCount, ← card_subtype_compl, ← U.principalMinor_coe_inv, ← inv_eq_conj,
     jacobi_complementary_minor, zpow_add₀, zpow_sub₀, div_pow, prod_mul_distrib,
@@ -299,6 +312,17 @@ lemma letterPoly_highestVector_mem_holomorphicData (hO : IsPosFirstOrder s O) {o
 
 /-! ### The reproducing formula -/
 
+/-- The indicator function of the inclusion matrix `inclMatrix 𝔪.ResidueRing e` modulo `𝔪`. -/
+private noncomputable abbrev inclIndicator (𝔪 : Modulus E) (e : n ↪ n') :
+    Matrix n' n 𝔪.ResidueRing → ℂ :=
+  Pi.single (inclMatrix 𝔪.ResidueRing e) 1
+
+/-- The theta datum for a Fock vector `v` paired with `inclIndicator 𝔪 e` on
+`Hom(S, stdSpace E n')`. -/
+private noncomputable abbrev inclModDatum [WeilData E] (S : Space E n s) (𝔪 : Modulus E)
+    (e : n ↪ n') (v : PairFock E s (1 : n' → ℤˣ)) : 𝒮 (S.hom (stdSpace E n')) :=
+  modDatum S (stdSpace E n') 𝔪 (inclIndicator 𝔪 e) v
+
 /-- Let `S` have signs `s` and let the order `O` put the sign `+1` first. Let `u` be `K`-dominant
 for `O`, with `holMinorsPi s u` integrable; this is the function on the real points `h` given by the
 product over the infinite places `τ` of the quotients of minors of weight `u τ` at `h τ`. Let
@@ -324,19 +348,20 @@ lemma realConv_holMinorsPi_eq_zero_of_lift_eq_zero (ho : IsPosFirstOrder s O) [W
   -- The matrix coefficient `φ` of `v₀` is holomorphic and hermitian, so it is a multiple of
   -- `holMinorsPi s u`; the vanishing of the lift kills the convolution of `ψ` with `φ`.
   let v₀ : PairFock E s (1 : n' → ℤˣ) := polyVector _ Q₀
-  let Ψ : Matrix n' n 𝔪.ResidueRing → ℂ := Pi.single (inclMatrix 𝔪.ResidueRing e) 1
   let φ (h : GInf E s) : ℂ := fockInner v₀ (realPairWeil γ' γ (h, 1) v₀)
   have hermitian (h : GInf E s) : φ h⁻¹ = conj (φ h) := by
     rw [conj_modelInner, ← modelInner_weilRep (realAction _) (pairHomInf (h⁻¹, 1))]
     simp [φ, realPairWeil, rep_apply_apply, ← map_mul, inv_eq_conj, Prod.mk_one_one]
   have coeff (h : GInf E s) : φ h = holMinorsPi s u h * fockInner v₀ v₀ := by
     simpa [Prod.mk_one_one] using (hQ₀_hol (fockInner v₀)).eq_holMinorsPi_mul ho h_dom hermitian h
-  -- The finite datum of `Ψ` is sharp for the level `1 mod 𝔪`, under which `ψ` is invariant.
-  have sharp : IsSharp b 𝔪.places.conjClosure (vacuumDatum S (stdSpace E n') 𝔪 Ψ).val
-      (𝔪.levelOfSubgroup ⊥) (star Ψ ⬝ᵥ Ψ / card (n' × n → 𝔪.ResidueRing) / card
-        (GL n 𝔪.ResidueRing)) :=
+  -- The finite datum of `inclIndicator 𝔪 e` is sharp for the level `1 mod 𝔪`, under which `ψ` is
+  -- invariant.
+  have sharp : IsSharp b 𝔪.places.conjClosure (vacuumDatum S (stdSpace E n') 𝔪
+      (inclIndicator 𝔪 e)).val (𝔪.levelOfSubgroup ⊥)
+      (star (inclIndicator 𝔪 e) ⬝ᵥ inclIndicator 𝔪 e / card (n' × n → 𝔪.ResidueRing) /
+        card (GL n 𝔪.ResidueRing)) :=
     isSharp_vacuumDatum_of_mul_eq_one _ b (.inr h𝔪) (inclMatrix 𝔪.ResidueRing e)ᵀ
-      (by simp [Ψ, Pi.single_apply]) (by simp) (by simp [Ψ])
+      (by simp [inclIndicator, Pi.single_apply]) (by simp) (by simp [inclIndicator])
   obtain ⟨h_rapid, h_inv⟩ := Submodule.mem_inf.1 hψ
   have level : HasLevel ψ (𝔪.levelOfSubgroup ⊥) :=
     forall_mem_image.2 fun k hk ↦ congrFun (h_inv ⟨k, (𝔪.mem_principalLevel_iff hN k).2 hk⟩)
@@ -377,25 +402,26 @@ lemma lift_modDatum_eq_zero_of_mem_span [WeilData E] {𝔪 : Modulus E} {N : �
   -- a real point, and expand the translate of the vector of `Q₀` in the `Q p i`.
   let T : Space E n' 1 := stdSpace E n'
   let K : ThetaKernel (𝒮 (S.hom T)) S T := pairThetaKer S T c b
-  let Ψ : Matrix n' n 𝔪.ResidueRing → ℂ := Pi.single (inclMatrix 𝔪.ResidueRing e) 1
   ext y
   obtain ⟨p, g, w, hy⟩ :=
     exists_eq_map_mul_rep_mul T.embFin (principalLevel n' N) (fun p ↦ p.out_eq) y.2
   have y_eq : y = T.ratEmbed g * (1, p.out) * (1, w.val) * ((T.ratEmbed g⁻¹ * y).1, 1) :=
     Prod.ext (by simp) (hy.trans (mul_one _).symm)
   have fixed (v : PairFock E s (1 : n' → ℤˣ)) :
-      pairWeil S T c b (1, 1, w.val) (modDatum S T 𝔪 Ψ v) = modDatum S T 𝔪 Ψ v := by
+      pairWeil S T c b (1, 1, w.val) (inclModDatum S 𝔪 e v) = inclModDatum S 𝔪 e v := by
     simpa [hc.apply_det_eq_one w.property.1, (𝔪.mem_principalLevel_iff hN _).1,
       Prod.mk_one_one] using
-      pairWeil_modDatum_stdLevel S T c b 𝔪 1 ⟨w, w.property.1⟩ Ψ v
-  -- `Λ` sends `v` to the lift of `ψ` by the datum of `v` and `Ψ` at the class `p`.
+      pairWeil_modDatum_stdLevel S T c b 𝔪 1 ⟨w, w.property.1⟩ (inclIndicator 𝔪 e) v
+  -- `Λ` sends `v` to the lift of `ψ` by the datum of `v` and `inclIndicator 𝔪 e` at the class `p`.
   let Λ : PairFock E s (1 : n' → ℤˣ) →ₗ[ℂ] ℂ :=
     .proj (1, p.out) ∘ₗ K.liftBilin.flip ⟨ψ, h_rapid⟩ ∘ₗ ((integrated (S.hom T)).flip
-      ((S.hom T).schrodingerOp 𝔪.places (𝔪.liftFn (Ψ ∘ vecToMatrix)) (S.hom T).vacElem)).toLinearMap
-  have hΛ (v : PairFock E s (1 : n' → ℤˣ)) : Λ v = lift K (modDatum S T 𝔪 Ψ v) ψ (1, p.out) := rfl
-  have moved (v : PairFock E s (1 : n' → ℤˣ)) : lift K (modDatum S T 𝔪 Ψ v) ψ y =
+      ((S.hom T).schrodingerOp 𝔪.places (𝔪.liftFn (inclIndicator 𝔪 e ∘ vecToMatrix))
+        (S.hom T).vacElem)).toLinearMap
+  have hΛ (v : PairFock E s (1 : n' → ℤˣ)) : Λ v = lift K (inclModDatum S 𝔪 e v) ψ (1, p.out) :=
+    rfl
+  have moved (v : PairFock E s (1 : n' → ℤˣ)) : lift K (inclModDatum S 𝔪 e v) ψ y =
       Λ (realPairWeil (s := s) (s' := 1) γ' 0 (1, (T.ratEmbed g⁻¹ * y).1) v) := by
-    simp only [hΛ, modDatum] at fixed ⊢
+    simp only [hΛ, inclModDatum, modDatum] at fixed ⊢
     conv_lhs => rw [y_eq]
     rw [lift_mul_right, lift_mul_right, K.fixesLeft_lift _ ⟨g, rfl⟩,
       pairWeil_integrated_right c, fixed]
@@ -441,10 +467,9 @@ lemma reproducing_formula_modKernel (ho : IsPosFirstOrder s O) [WeilData E]
   -- theta lift by `Q₀` is `0`, so the convolution with `holMinorsPi s u` vanishes.
   let T : Space E n' 1 := stdSpace E n'
   let K : ThetaKernel (𝒮 (S.hom T)) S T := pairThetaKer S T c b
-  let Ψ : Matrix n' n 𝔪.ResidueRing → ℂ := Pi.single (inclMatrix 𝔪.ResidueRing e) 1
   let L (i : StdClasses (principalLevel n' N) × ι) : rapidOfLevel S N →ₗ[ℂ] ℂ :=
     .proj (1, i.1.out) ∘ₗ
-      K.liftBilin (modDatum S T 𝔪 Ψ (polyVector _ (Q i.1 i.2))) ∘ₗ inclusion inf_le_left
+      K.liftBilin (inclModDatum S 𝔪 e (polyVector _ (Q i.1 i.2))) ∘ₗ inclusion inf_le_left
   have integrable (ψ : rapidOfLevel S N) :
       Integrable fun h : GInf E s ↦ holMinorsPi s u h * ψ.val (x * (h, 1)) := by
     obtain ⟨⟨⟨h_cont, -⟩, h_decay⟩, -⟩ := ψ.property
@@ -458,10 +483,12 @@ lemma reproducing_formula_modKernel (ho : IsPosFirstOrder s O) [WeilData E]
       (mem_span_range_iff_exists_fun ℂ).1 (mem_span_of_iInf_ker_le_ker ker_le)
     refine ⟨a, fun ψ hψ ↦ ?_⟩
     have h_L (i : StdClasses (principalLevel n' N) × ι) : L i ⟨ψ, hψ⟩ =
-        ∫ g : G E s, modKernelStdSpace S c b 𝔪 Ψ (Q i.1 i.2) g i.1.out * ψ g ∂S.quotMeasure := rfl
-    simpa [mul_comm (ψ _), h_L, ℓ, realConv, Ψ] using (LinearMap.congr_fun ha ⟨ψ, hψ⟩).symm
+        ∫ g : G E s, modKernelStdSpace S c b 𝔪 (inclIndicator 𝔪 e) (Q i.1 i.2) g i.1.out * ψ g
+          ∂S.quotMeasure := rfl
+    simpa [mul_comm (ψ _), h_L, ℓ, realConv, inclIndicator] using
+      (LinearMap.congr_fun ha ⟨ψ, hψ⟩).symm
   rintro ⟨ψ, hψ⟩ h_ker
-  have lift_zero : lift K (modDatum S T 𝔪 Ψ (polyVector _ Q₀)) ψ = 0 :=
+  have lift_zero : lift K (inclModDatum S 𝔪 e (polyVector _ Q₀)) ψ = 0 :=
     lift_modDatum_eq_zero_of_mem_span hN S hc e Q h_span (Submodule.mem_inf.1 hψ).1 fun p i ↦
       (mem_iInf _).1 h_ker (p, i)
   have conv_zero : realConv (holMinorsPi s u) ψ = 0 :=

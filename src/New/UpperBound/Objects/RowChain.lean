@@ -40,12 +40,6 @@ section RowChain
 
 open New Space LevelPlaces Matrix Fin Units
 
-/-- The number, from 0 to j, of the block containing an index: 0 on R and l on the l-th copy of
-T. -/
-def New.blockNumber {R T : Type} : ∀ j : ℕ, BlockIndex R T j → Fin (j + 1)
-  | 0 => 0
-  | j + 1 => castSucc ∘ blockNumber j ⊕ᵥ fun _ ↦ last (j + 1)
-
 /-- An index has block number 0 if and only if it lies in the image of the first block R. -/
 lemma New.blockNumber_eq_zero_iff {R T : Type} (j : ℕ) :
     ∀ i : BlockIndex R T j, blockNumber j i = 0 ↔ i ∈ Set.range (BlockIndex.firstBlock j) := by
@@ -81,10 +75,15 @@ abbrev datumY (j : ℕ) : 𝒮 ((D.spaceY j).hom (D.spaceY (j + 1))) :=
   (hom (D.spaceY j) (D.spaceY (j + 1))).integrated
     (Fock.polyVector _ (D.harmonicY j)) (pointDatumY ϑ j).val
 
+section
+
+variable {j : ℕ} (hj : j < D.m)
+include hj
+
 /-- For j < m the doubled parameters `New.Data.paramY` of Y_j and Y_(j+1), with their signs,
 correspond (`New.ParamsCorrespond`) for the weights `New.Data.gridWeight` of the characters of lift
 j + 1. -/
-lemma paramsCorrespond_paramY {j : ℕ} (hj : j < D.m) :
+lemma paramsCorrespond_paramY :
     ParamsCorrespond (D.gridWeight true j (D.Y j)) (D.gridWeight true j (D.Y (j + 1)))
       (D.paramY j) (D.paramY (j + 1)) (D.signsY j) (D.signsY (j + 1)) :=
   -- The node `(0, j)` of the grid is the space `Y_j`, and lift `j + 1` is a step of the grid.
@@ -94,7 +93,7 @@ lemma paramsCorrespond_paramY {j : ℕ} (hj : j < D.m) :
 whose lifts take forms of the source type to forms of the target type) both ways: (a) from forms on
 Y_j to forms on Y_(j+1), and (b) for the swapped Weil representation, from forms of the conjugate
 type on Y_(j+1) to forms of the conjugate type on Y_j. -/
-lemma isArrow_datumY {j : ℕ} (hj : j < D.m) :
+lemma isArrow_datumY :
     -- (a)
     IsArrow (thetaKernelY ϑ j) (typeKernel (D.paramY j) (D.signsY j))
       (typeKernel (D.paramY (j + 1)) (D.signsY (j + 1))) (datumY ϑ j) ∧
@@ -107,7 +106,7 @@ lemma isArrow_datumY {j : ℕ} (hj : j < D.m) :
 
 /-- For j < m the datum `New.Data.datumY` ϑ j of lift j + 1 is an arrow from forms on Y_j to forms
 on Y_(j+1). -/
-lemma isArrow_thetaKernelY_datumY {j : ℕ} (hj : j < D.m) :
+lemma isArrow_thetaKernelY_datumY :
     IsArrow (thetaKernelY ϑ j) (typeKernel (D.paramY j) (D.signsY j))
       (typeKernel (D.paramY (j + 1)) (D.signsY (j + 1))) (datumY ϑ j) :=
   (isArrow_datumY ϑ hj).left
@@ -115,10 +114,12 @@ lemma isArrow_thetaKernelY_datumY {j : ℕ} (hj : j < D.m) :
 /-- For j < m the datum `New.Data.datumY` ϑ j of lift j + 1 is an arrow for the swapped Weil
 representation, from forms of the conjugate type on Y_(j+1) to forms of the conjugate type on
 Y_j. -/
-lemma isArrow_swap_thetaKernelY_datumY {j : ℕ} (hj : j < D.m) :
+lemma isArrow_swap_thetaKernelY_datumY :
     IsArrow (thetaKernelY ϑ j).swap (star (typeKernel (D.paramY (j + 1)) (D.signsY (j + 1))))
       (star (typeKernel (D.paramY j) (D.signsY j))) (datumY ϑ j) :=
   (isArrow_datumY ϑ hj).right
+
+end
 
 /-- Lift j + 1, from forms on Y_j to forms on Y_{j+1}: the theta lift with datum `New.Data.datumY`,
 multiplied by the index in K₀ of the level `New.Data.levelY`. -/
@@ -130,10 +131,7 @@ def liftY (j : ℕ) : D.FormY j →ₗ[ℂ] D.FormY (j + 1) :=
 /-- The group of reductions that cuts out the level on Y_m: the families in ∏_w GL(Y_m mod w), w
 over the level places, that are 1 at the chosen places above p₀, p₁ (the left summand) and block
 upper triangular at the places of Q (the right summand). -/
-def lastResidueLevel :
-    Subgroup
-      (∀ x : (D.levelPlaces ϑ).ChosenIndex ⊕ (D.levelPlaces ϑ).TwistIndex,
-        GL (D.Y D.m) (ResField ((D.levelPlaces ϑ).placeAt x))) :=
+def lastResidueLevel : Subgroup (LevelReductionsY ϑ D.m) :=
   Subgroup.pi Set.univ fun
     | Sum.inl _ => ⊥
     | Sum.inr _ => parabolic (blockNumber D.m)

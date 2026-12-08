@@ -185,7 +185,7 @@ lemma map_heckeSplit_comap {W : Type*} [AddCommGroup W] [Module ℂ W]
     t (heckeSplit π hσu j x) = heckeSplit π hu j (t x) := by
   -- View `E'` as an extension of itself through `σ`: `u.comap σ` is the place below `u`.
   let algebra_σ : Algebra E' E' := σ.toAlgHom.toAlgebra
-  refine (map_heckeSplit hσu j t fun g _hg ↦ ht g x).trans
+  refine (map_heckeSplit hσu j t fun g _ ↦ ht g x).trans
     (heckeSplit_comp_baseChangeGf hu hσu (fun y ↦ ?_) hx fun k hk ↦ ?_)
   · -- Through `σ`, the adele `σ⁻¹ (singleAdele u y)` has component `y` at `u`.
     refine ⟨adeleMap ↑σ⁻¹ (singleAdele u y) _, ?_⟩
@@ -267,19 +267,13 @@ lemma inf_supportedOn_le_inf_localLevel {Z : Set (FinPlace E)} {M : Subgroup (Gf
 /-- A non-zero function `f` is an eigenform (`New.IsEigenform`) as soon as it has a Hecke polynomial
 at every split place `w` outside `S` at which the open subgroup `H` contains the maximal compact
 subgroup, provided almost all places are outside `S`. -/
-lemma exists_isEigenform_of_hasHeckePolyAt [HasPrimitiveRoot5040 E] {n M : Type} [Fintype n]
+lemma exists_isEigenform_of_hasHeckePolyAt [HasEnoughRootsOfUnity E 5040] {n M : Type} [Fintype n]
     [DecidableEq n] {f : Gf E n → M → ℂ} (hf : f ≠ 0) {H : Subgroup (Gf E n)} (hH : H.IsOpen)
     {S : Set (FinPlace E)} (hS : ∀ᶠ w : FinPlace E in cofinite, w ∉ S)
     (h_poly : ∀ (w : FinPlace E) (hw : w.IsSplit), w ∉ S → maxCompactAt n w ≤ H →
       ∃ P : Polynomial ℂ, HasHeckePolyAt f w hw P) :
     ∃ P : FinPlace E → Polynomial ℂ, IsEigenform f P := by
-  have h_exists (w : FinPlace E) : ∃ P : Polynomial ℂ,
-      ∀ hw : w.IsSplit, w ∉ S → maxCompactAt n w ≤ H → HasHeckePolyAt f w hw P := by
-    by_cases hw : w.IsSplit ∧ w ∉ S ∧ maxCompactAt n w ≤ H
-    · obtain ⟨h_split, h_off, h_max⟩ := hw
-      exact (h_poly w h_split h_off h_max).imp fun P hP _ _ _ ↦ hP
-    · exact ⟨0, fun h_split h_off h_max ↦ absurd ⟨h_split, h_off, h_max⟩ hw⟩
-  choose P hP using h_exists
+  choose! P hP using h_poly
   have h_eventually : ∀ᶠ w : FinPlace E in cofinite,
       w.q.Prime → ∃ hw : star w ≠ w, HasHeckePolyAt f w hw (P w) := by
     filter_upwards [eventually_maxCompactAt_le hH, hS] with w h_max h_off h_prime
@@ -341,7 +335,7 @@ lemma IsMatched.isStepUnramifiedAt [hμ : IsStep (E := E) E' μ]
   rintro u rfl
   obtain ⟨-, h_moved⟩ := h_above u rfl
   exact { exists_notMem_inertia := ⟨σ, notMem_inertia_of_comap_ne (h_moved σ hσ)⟩
-          apply_localNorm_eq_one := fun x _hx ↦ μ_trivial (localNorm E u x) }
+          apply_localNorm_eq_one := fun x _ ↦ μ_trivial (localNorm E u x) }
 
 /-- In prime degree, let `σ ≠ 1` be in the Galois group and let `p` be a property of places of
 `E'` that passes from each place `u` to `u.comap σ`. Then `p` passes from `v` to every place `u`
@@ -388,16 +382,15 @@ lemma trace_restrict_heckeFamily_ne_zero_of_hasNonzeroTraceAround {W A : Type*}
     ⨅ y : Y, (heckeSplit π (hu (op y).1) (op y).2).maxGenEigenspace (ev y)
   have hf_mem : f ∈ V :=
     ⟨hf_fixed, (mem_iInf _).mpr fun y ↦ eigenspace_le_maxGenEigenspace (hf_eigen y)⟩
-  have V_stable : ∀ (k : A), ∀ x ∈ V, π.comp a k x ∈ V := fun k x ⟨hx_fixed, hx_eigen⟩ ↦
-    ⟨h_family.apply_mem k x hx_fixed, (mem_iInf _).mpr fun y ↦ mapsTo_maxGenEigenspace_of_comm
-      (h_family.commute_heckeSplit k _ _) _ ((mem_iInf _).mp hx_eigen y)⟩
+  have V_stable (k : A) (x : W) (hx : x ∈ V) : π.comp a k x ∈ V :=
+    ⟨h_family.apply_mem k x hx.1, apply_mem_iInf_maxGenEigenspace_of_commute
+      (fun y ↦ (h_family.commute_heckeSplit k _ _).symm) ev x hx.2⟩
   have h_space : levelSpace π L ⊓ ⨅ i : ι ⊕ Y,
       (heckeFamily π a L₀ F hu (Sum.map o op i)).maxGenEigenspace (Sum.elim θ ev i) =
         heckeGenEigenspace (π.comp a) L₀ (F ∘ o) θ ⊓ V := by
     rw [h_family.levelSpace_eq, iInf_sum, inf_inf_inf_comm]
     rfl
-  have h_finite : Module.Finite ℂ ↥(heckeGenEigenspace (π.comp a) L₀ (F ∘ o) θ ⊓ V) :=
-    finiteDimensional_of_le ((inf_le_inf inf_le_left inf_le_left).trans h_family.levelSpace_eq.ge)
+  have h_finite := finiteDimensional_of_le (h_space.ge.trans inf_le_left)
   revert h_maps
   rw [h_space]
   exact h_trace ⟨V, V_stable⟩ hf_mem h_finite
@@ -650,7 +643,7 @@ private lemma apply_eq_of_twist_heckeSplit [IsGalois E E'] [Fact (finrank E E').
     rw [← h_agree hu']
     exact Θ_comap ⟨u', hu'⟩ _ rfl
   exact FinPlace.induction_on_comap (p := Agree) hσ agree_comap
-    (v.property.trans u.property.symm) (fun _hv ↦ rfl) u.property
+    (v.property.trans u.property.symm) (fun _ ↦ rfl) u.property
 
 /-- The eigenvector step of `New.exists_isWeakBaseChange_of_matching`, for local data as in
 `New.IsLocalMatching` (`hF`: each `F j` is `L`- and each `F' j` is `L'`-bi-invariant; `h_comm`: the
@@ -793,7 +786,7 @@ private lemma exists_eigenvector_of_isTransferLevel [hμ : IsStep (E := E) E' μ
   -- (`g_eq`), non-zero, with `T' i g = Θ i • g` for every `i` (`g_eig`).
   obtain ⟨Θ, g, v, Θ_twist, Θ_gen, g_eq, g_ne, g_eig⟩ :=
     exists_eigenvector_of_trace_identity (A' := T') h_fam.heckeFamily_mem h_fam.commute_restrict
-      h_fam'.commute_restrict gen gen' (.inl j₀) (.inl j₀) (Sum.elim θ ev) Y_stable h_trace_ne z_ne
+      h_fam'.commute_restrict gen gen' (.inl j₀) (.inl j₀) (Sum.elim θ ev) h_trace_ne z_ne
       base_mem Q_trace Q_stable
   have g_eig' (i : J ⊕ X' × ℕ) : B' i g.val = Θ i • g.val := congrArg Subtype.val (g_eig i)
   have fixed_of_level (x : levelSpace π' 𝓛) :
@@ -809,7 +802,7 @@ private lemma exists_eigenvector_of_isTransferLevel [hμ : IsStep (E := E) E' μ
     exact ⟨fun i ↦ Θ (.inr (x', i)), fun i ↦ g_eig' (.inr (x', i))⟩
   -- At `U x` the eigenvalues of `g` are those of `f` at `x` by construction; the twist by `σ`
   -- carries this to every place above `x`.
-  intro w hw hw_split t ht u hu hu_below i
+  intro w hw _ t ht u _ hu_below i
   let x : X := ⟨w, hw⟩
   let lift (u' : {u' : FinPlace E' // u'.below E = w}) : X' :=
     above u'.val (mem_of_eq_of_mem u'.property hw)
@@ -836,7 +829,7 @@ at almost all places `u` of prime norm, `u` is split and `H u` is a Hecke polyno
 a weak base change of `f` off `Z` (`New.IsWeakBaseChange`), fixed by `L'` with eigenvalue `θ i` for
 `F' (o i)`, and the image under the operator of `F' j₀` of a vector fixed by `L'`. -/
 lemma exists_isWeakBaseChange_of_matching {μ : (𝔸f E)ˣ →* ℂˣ} [hμ : IsStep (E := E) E' μ]
-    [HasPrimitiveRoot5040 E'] {κ : Weight E}
+    [HasEnoughRootsOfUnity E' 5040] {κ : Weight E}
     (f : (stdSpace E n).forms κ) {Z : Set (FinPlace E)} {G G' : Type*} [Group G] [Group G']
     {a : G →* Gf E n} {a' : G' →* Gf E' n} {L : Subgroup G} {L' : Subgroup G'} {ι J : Type}
     {P : Set J} {F : J → G → ℂ} {F' : J → G' → ℂ}

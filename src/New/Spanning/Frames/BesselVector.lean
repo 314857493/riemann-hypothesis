@@ -355,46 +355,19 @@ index `i` be alone in its weight `wt i`. Consider the vectors `v` that vanish at
 larger weight and such that `X *ᵥ v` has entries in the ring of integers R = `integers`. Their
 coordinates at `i` form the set c R for some unit c of `A`. -/
 theorem IntegralPlace.exists_unit_leadingCoord_iff_mem_integers {n κ : Type} [Fintype n] [Fintype κ]
-    [DecidableEq n] [DecidableEq κ] {X : Matrix n κ A} (hX : HasLeftInv X) (wt : κ → ℕ) (i : κ)
+    [DecidableEq κ] {X : Matrix n κ A} (hX : HasLeftInv X) (wt : κ → ℕ) (i : κ)
     (hi : ∀ l : κ, wt l = wt i → l = i) :
     ∃ c : Aˣ, ∀ t : A,
       (∃ v : κ → A, X *ᵥ v ∈ intVectors P.integers n ∧ (∀ l : κ, wt i < wt l → v l = 0) ∧ v i = t) ↔
         c⁻¹.val * t ∈ P.integers := by
-  -- The lattice of the `v` with `X *ᵥ v` integral has a triangular basis `b`, and the diagonal
-  -- entry `b i i` is the unit sought.
-  obtain ⟨b, hb_tri, hXb, L, hL, hLXb⟩ : ∃ b : GL κ A, b.val.BlockTriangular wt ∧
-      IsIntMatrix integers (X * b.val) ∧ ∃ L : Matrix κ n A,
-        IsIntMatrix integers L ∧ L * (X * b.val) = 1 :=
-    isValuationPair.exists_isPrimitiveMatrix_mul hX wt
-  have h_col (l : κ) (hl : wt i < wt l) : b.val l i = 0 := hb_tri hl
-  -- On vectors that vanish at the larger weights the row `i` of `b⁻¹` sees only the entry `i`.
-  have h_row (v : κ → A) (hv : ∀ l : κ, wt i < wt l → v l = 0) :
-      (b⁻¹.val *ᵥ v) i = b⁻¹.val i i * v i := by
-    have h_inv_tri : b⁻¹.val.BlockTriangular wt := by
-      simpa using blockTriangular_inv_of_blockTriangular hb_tri
-    refine sum_eq_single i (fun l _ hl ↦ ?_) (by simp)
-    obtain h_lt | h_gt : wt l < wt i ∨ wt i < wt l := Nat.lt_or_gt_of_ne (mt (hi l) hl)
-    · exact mul_eq_zero_of_left (h_inv_tri h_lt) _
-    · exact mul_eq_zero_of_right _ (hv l h_gt)
-  have h_unit : b.val i i * b⁻¹.val i i = 1 := by
-    have h_one : (b⁻¹.val * b.val) i i = b⁻¹.val i i * b.val i i := h_row (b.val.col i) h_col
-    rw [mul_comm, ← h_one, Units.inv_mul, one_apply_eq]
-  let c : Aˣ := .mkOfMulEqOne (b.val i i) (b⁻¹.val i i) h_unit
-  refine ⟨c, fun t ↦ ⟨?_, fun ht ↦ ?_⟩⟩
-  · -- For `v` in the lattice `b⁻¹ *ᵥ v = L *ᵥ X *ᵥ v` is integral.
-    rintro ⟨v, hv_int, hv, rfl⟩
-    have h_inv : b⁻¹.val = L * X := by
-      rw [coe_units_inv, inv_eq_left_inv ((L.mul_assoc X b.val).trans hLXb)]
-    change b⁻¹.val i i * v i ∈ integers
-    rw [← h_row v hv, h_inv, ← mulVec_mulVec]
-    exact hL.mulVec hv_int i
-  · -- Conversely, `t` is the coordinate of the multiple `c⁻¹ * t` of the column `i` of `b`.
-    refine ⟨(c⁻¹.val * t) • b.val.col i, fun k ↦ ?_, fun l hl ↦ by simp [h_col l hl], ?_⟩
-    · rw [mulVec_smul]
-      change c⁻¹.val * t * (X * b.val) k i ∈ integers
-      exact mul_mem ht (hXb k i)
-    · change c⁻¹.val * t * c.val = t
-      rw [mul_right_comm, Units.inv_mul, one_mul]
+  classical
+  obtain ⟨b, hb, hprim⟩ := isValuationPair.exists_isPrimitiveMatrix_mul hX wt
+  obtain ⟨c, -, hc⟩ := exists_unit_leadingCoord_colLattice (R := P.integers) hb i hi
+  -- Hermite reduction identifies the vectors sent to integral vectors with the column lattice of b.
+  refine ⟨c, fun t ↦ ?_⟩
+  change (∃ v ∈ preimageLattice P.integers X, _ ∧ v i = t) ↔ _
+  rw [hprim.preimageLattice_eq_colLattice]
+  exact hc t
 
 namespace IntegralPlace.IsLargeLatticeData
 
@@ -457,8 +430,7 @@ theorem isCut_besselVector : F.IsCut Z.besselVector := by
     ext c
     simp [IntermediateGroup.besselVector, extendedBesselChar_besselU_mul hu, mul_assoc]
   have h_supp {x : T.G} (hx : Z.besselVector x ≠ 0) : ∃ u ∈ T.besselU, u * x ∈ F.boxSet := by
-    obtain ⟨u, hu, -, -, hux, -⟩ : ∃ u ∈ T.besselU, ∃ v ∈ T.besselU,
-        u * x ∈ unitaryLevel integers 1 T.splitGram ∧ (u * x)⁻¹ * (v * x) ∈ F.congruenceSubgroup :=
+    obtain ⟨u, hu, -, -, hux, -⟩ :=
       exists_mem_congruenceSubgroup_of_inner_ne_zero Z (inner_self_ne_zero.2 hx)
     exact ⟨u, hu, boxSet_eq.ge hux⟩
   exact { toIsBoundedMeasurable := ⟨h_meas, _,
@@ -593,6 +565,34 @@ theorem lintegral_enorm_sq_besselVector :
     _ = (ν ∗ₘ F.quotientMeasureFrom 0) Z := (mconv_apply_eq_lintegral Z.isOpen.measurableSet).symm
     _ = F.groupMeasure Z := by rw [h_conv]
 
+omit h Z in
+/-- The set of points `y` whose right translate `y * z⁻¹` meets `F.congruenceSubgroup` under left
+multiplication by `T.besselU`. -/
+private abbrev besselCoset (z : T.G) : Set T.G :=
+  {y : T.G | ∃ v ∈ T.besselU, v * (y * z⁻¹) ∈ F.congruenceSubgroup}
+
+/-- For `u ∈ T.besselU` with `u * x ∈ F.boxSet`, the pairing `⟪Z.besselVector x, Z.besselVector y⟫`
+is supported on `besselCoset (F := F) (u * x)` and satisfies
+`‖⟪Z.besselVector x, Z.besselVector y⟫_ℂ‖ₑ ^ 2 * F.unipotentMass ≤
+  (besselCoset (F := F) (u * x)).indicator (fun _ ↦ ‖Z.besselVector x‖ₑ ^ 2) y`. -/
+private lemma enorm_sq_inner_besselVector_mul_le_indicator {x u : T.G} (hu : u ∈ T.besselU)
+    (hux : u * x ∈ F.boxSet) (y : T.G) :
+    ‖⟪Z.besselVector x, Z.besselVector y⟫_ℂ‖ₑ ^ 2 * F.unipotentMass ≤
+      (besselCoset (F := F) (u * x)).indicator (fun _ ↦ ‖Z.besselVector x‖ₑ ^ 2) y := by
+  by_cases hy : ⟪Z.besselVector x, Z.besselVector y⟫_ℂ = 0
+  · simp [hy]
+  -- The pairing vanishes outside `besselCoset (u * x)`: the integral point `u * x` normalises K(g).
+  have h_supp : y ∈ besselCoset (F := F) (u * x) := by
+    obtain ⟨v, hv, w, hw, -, h_close⟩ :=
+      exists_mem_congruenceSubgroup_of_inner_ne_zero Z hy
+    refine ⟨u * v⁻¹ * w, mul_mem (mul_mem hu (inv_mem hv)) hw, ?_⟩
+    simpa [mul_assoc] using conj_mem_unitaryLevel (boxSet_eq.le hux) h_close
+  have h_schwarz : ‖⟪Z.besselVector x, Z.besselVector y⟫_ℂ‖ₑ ≤
+      ‖Z.besselVector x‖ₑ * ‖Z.besselVector y‖ₑ :=
+    coe_le_coe.2 (nnNorm_inner_le_nnNorm _ _)
+  rw [Set.indicator_of_mem h_supp]
+  grw [h_schwarz, mul_pow, mul_assoc, enorm_sq_besselVector_mul_le_one, mul_one]
+
 /-- For a large lattice datum `F` and a group `Z` with K(g) ≤ Z ≤ K, let `fl = F.unipotentMass` be
 the mass of 𝖴 ∩ K(g) and `W_Z = Z.besselVector`. For fixed `x`, the integral of |⟨W_Z(x), W_Z(y)⟩|²
 over `y` in 𝖴∖G, that is against `F.quotientMeasureFrom 0`, times fl², is at most
@@ -610,7 +610,7 @@ theorem lintegral_inner_besselVector_sq_mul_le (x : T.G) :
   · simp [hx]
   obtain ⟨u, hu, hux⟩ : ∃ u ∈ T.besselU, u * x ∈ F.boxSet :=
     (isCut_besselVector Z).exists_mul_mem_box hx
-  let S : Set T.G := {y : T.G | ∃ v ∈ T.besselU, v * (y * (u * x)⁻¹) ∈ F.congruenceSubgroup}
+  let S : Set T.G := besselCoset (F := F) (u * x)
   -- By right invariance K(g) has the measure of the coset K(g) `u * x`; unfold along `besselU`.
   have h_mass : F.groupMeasure F.congruenceSubgroup = F.unipotentMass * θ S := by
     have hg : F.levelUnit.val ∈ integers ∧ star F.levelUnit.val = F.levelUnit := h.integral_data.2.2
@@ -620,26 +620,10 @@ theorem lintegral_inner_besselVector_sq_mul_le (x : T.G) :
       _ = F.unipotentMass * θ S := by
         rw [h_conv]
         exact h.ascConv_mconv_unitaryLevel_coset hg
-  -- The pairing vanishes outside `S`: the integral point `u * x` normalises K(g).
-  have h_supp (y : T.G) (hy : ⟪Z.besselVector x, Z.besselVector y⟫_ℂ ≠ 0) : y ∈ S := by
-    obtain ⟨v, hv, w, hw, -, h_close⟩ : ∃ v ∈ besselU, ∃ w ∈ besselU,
-        v * x ∈ unitaryLevel integers 1 T.splitGram ∧ (v * x)⁻¹ * (w * y) ∈ F.congruenceSubgroup :=
-      exists_mem_congruenceSubgroup_of_inner_ne_zero Z hy
-    refine ⟨u * v⁻¹ * w, mul_mem (mul_mem hu (inv_mem hv)) hw, ?_⟩
-    simpa [mul_assoc] using conj_mem_unitaryLevel (boxSet_eq.le hux) h_close
-  have h_bound (y : T.G) :
-      ‖⟪Z.besselVector x, Z.besselVector y⟫_ℂ‖ₑ ^ 2 * F.unipotentMass ≤
-        S.indicator (fun _ ↦ ‖Z.besselVector x‖ₑ ^ 2) y := by
-    by_cases hy : ⟪Z.besselVector x, Z.besselVector y⟫_ℂ = 0
-    · simp [hy]
-    have h_schwarz : ‖⟪Z.besselVector x, Z.besselVector y⟫_ℂ‖ₑ ≤
-        ‖Z.besselVector x‖ₑ * ‖Z.besselVector y‖ₑ :=
-      coe_le_coe.2 (nnNorm_inner_le_nnNorm _ _)
-    rw [Set.indicator_of_mem (h_supp y hy)]
-    grw [h_schwarz, mul_pow, mul_assoc, enorm_sq_besselVector_mul_le_one, mul_one]
   calc
     _ ≤ (∫⁻ y : T.G, S.indicator (fun _ ↦ ‖Z.besselVector x‖ₑ ^ 2) y ∂θ) * F.unipotentMass := by
-      grw [lintegral_mul_const_le, lintegral_mono h_bound]
+      grw [lintegral_mul_const_le,
+        lintegral_mono (enorm_sq_inner_besselVector_mul_le_indicator Z hu hux)]
     _ ≤ ‖Z.besselVector x‖ₑ ^ 2 * F.groupMeasure F.congruenceSubgroup := by
       grw [lintegral_indicator_const_le, h_mass, mul_assoc, mul_comm F.unipotentMass]
 

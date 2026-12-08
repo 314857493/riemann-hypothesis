@@ -119,10 +119,15 @@ def blockScaling (q : n ≃ Fin k) (p r : ℕ) [Fact p.Prime] : GL n E :=
 
 variable {p r : ℕ} [Fact p.Prime] {l : FinPlace E}
 
+/-- Matrix entry formula for `blockScaling E q p r`, used in
+`blockScaling_mem_basicDoubleCoset` and `conj_blockScaling_entries_mem_iff`. -/
 lemma coe_blockScaling (q : n ≃ Fin k) :
     (blockScaling E q p r).val = diagonal fun i : n ↦ if q i < r then (p : E) else 1 := by
   simp [blockScaling, apply_ite Units.val]
 
+/-- Shows `(blockScaling E q p r)⁻¹` is diagonal with `p⁻¹` where `q i < r` and `1` elsewhere,
+used in `conj_blockScaling_entries_mem_iff` and
+`conj_mem_localIntGL_of_transposeGL_mem_parahoric`. -/
 lemma coe_blockScaling_inv (q : n ≃ Fin k) :
     (blockScaling E q p r)⁻¹.val = diagonal fun i : n ↦ if q i < r then (p : E)⁻¹ else 1 := by
   simp [blockScaling, ← map_inv, apply_ite Units.val, apply_ite Inv.inv]
@@ -153,6 +158,36 @@ lemma mem_parahoric_twoBlock_iff {W : Type} [CommRing W] [IsLocalRing W] {β : G
   rw [h_blocks, and_imp, IsLocalRing.residue_eq_zero_iff]
 
 /-- Let `p` be a uniformizer at `l`, with valuation ring `W`, and let `d = diag(p, …, p, 1, …, 1)`
+have `r` entries `p`. For `x` in `GL_k(W)`, every entry of `d⁻¹ x d` lies in `W` if and only if
+`x` is parahoric for the blocks of sizes `r` and `k - r`. -/
+private lemma conj_blockScaling_entries_mem_iff (q : n ≃ Fin k) (hp : l.valuation E p = exp (-1))
+    (x : GL (Fin k) (valuationRingAt l)) :
+    (∀ i j : n, ((blockScaling E q p r)⁻¹ * latticeGL q l x * blockScaling E q p r) i j ∈
+        (valuationRingAt l).toSubring) ↔
+      x ∈ parahoric (valuationRingAt l) (twoBlock k r) := by
+  set d : GL n E := blockScaling E q p r
+  -- Conjugation divides one off-diagonal block by `p`, multiplies the other by `p` and fixes
+  -- the diagonal blocks.
+  rw [mem_parahoric_twoBlock_iff]
+  refine q.forall₂_congr q fun {i j} ↦ ?_
+  have h_entry : l.valuation E ((d⁻¹ * latticeGL q l x * d) i j) =
+      (if q i < r then exp 1 else 1) * l.valuation E (x (q i) (q j)) *
+        if q j < r then exp (-1) else 1 := by
+    -- `-coe_units_inv`: the inverse stays that of a unit, so that `coe_blockScaling_inv` applies
+    simp [d, -coe_units_inv, coe_blockScaling, coe_blockScaling_inv, latticeGL_apply, hp,
+      apply_ite (l.valuation E)]
+  change l.valuation E _ ≤ 1 ↔ _
+  rw [h_entry, Valuation.mem_maximalIdeal_iff]
+  have h_int : l.valuation E (x (q i) (q j)) ≤ 1 := (x (q i) (q j)).property
+  split_ifs with hi hj hj
+  · simpa [mul_right_comm, ← exp_add, hj.not_ge] using h_int
+  · -- the block that is divided by `p`
+    rw [mul_one, ← le_inv_mul_iff₀ exp_pos, ← WithZero.exp_neg, ← lt_mul_exp_iff_le (by simp)]
+    simp [hi, not_lt.1 hj, ← exp_add]
+  · simpa [hi] using mul_le_one' h_int (exp_le_exp.2 (by norm_num : (-1 : ℤ) ≤ 0))
+  · simpa [hi] using h_int
+
+/-- Let `p` be a uniformizer at `l`, with valuation ring `W`, and let `d = diag(p, …, p, 1, …, 1)`
 have `r` entries `p`. For `β` in `GL_k(W)`, the conjugate `d⁻¹ β d` is integral at `l`, together
 with its inverse, exactly if `β` is parahoric for the blocks of sizes `r` and `k - r`, that is, if
 its entries at `(i, j)` with `i < r ≤ j` lie in the maximal ideal of `W`. -/
@@ -161,31 +196,10 @@ lemma conj_blockScaling_mem_localIntGL_iff (q : n ≃ Fin k) (hp : l.valuation E
     localGL l ((blockScaling E q p r)⁻¹ * latticeGL q l β * blockScaling E q p r) ∈ localIntGL n l ↔
       β ∈ parahoric (valuationRingAt l) (twoBlock k r) := by
   set d : GL n E := blockScaling E q p r
-  have h_entries (x : GL (Fin k) (valuationRingAt l)) :
-      (∀ i j : n, (d⁻¹ * latticeGL q l x * d) i j ∈ (valuationRingAt l).toSubring) ↔
-        x ∈ parahoric (valuationRingAt l) (twoBlock k r) := by
-    -- Conjugation divides one off-diagonal block by `p`, multiplies the other by `p` and fixes
-    -- the diagonal blocks.
-    rw [mem_parahoric_twoBlock_iff]
-    refine q.forall₂_congr q fun {i j} ↦ ?_
-    have h_entry : l.valuation E ((d⁻¹ * latticeGL q l x * d) i j) =
-        (if q i < r then exp 1 else 1) * l.valuation E (x (q i) (q j)) *
-          if q j < r then exp (-1) else 1 := by
-      -- `-coe_units_inv`: the inverse stays that of a unit, so that `coe_blockScaling_inv` applies
-      simp [d, -coe_units_inv, coe_blockScaling, coe_blockScaling_inv, latticeGL_apply, hp,
-        apply_ite (l.valuation E)]
-    change l.valuation E _ ≤ 1 ↔ _
-    rw [h_entry, Valuation.mem_maximalIdeal_iff]
-    have h_int : l.valuation E (x (q i) (q j)) ≤ 1 := (x (q i) (q j)).property
-    split_ifs with hi hj hj
-    · simpa [mul_right_comm, ← exp_add, hj.not_ge] using h_int
-    · -- the block that is divided by `p`
-      rw [mul_one, ← le_inv_mul_iff₀ exp_pos, ← WithZero.exp_neg, ← lt_mul_exp_iff_le (by simp)]
-      simp [hi, not_lt.1 hj, ← exp_add]
-    · simpa [hi] using mul_le_one' h_int (exp_le_exp.2 (by norm_num : (-1 : ℤ) ≤ 0))
-    · simpa [hi] using h_int
   have h_inv : (d⁻¹ * latticeGL q l β * d)⁻¹ = d⁻¹ * latticeGL q l β⁻¹ * d := by simp [mul_assoc]
-  rw [localGL_mem_localIntGL_iff, mem_intGL, h_inv, h_entries, h_entries, inv_mem_iff, and_self]
+  rw [localGL_mem_localIntGL_iff, mem_intGL, h_inv,
+    conj_blockScaling_entries_mem_iff q hp, conj_blockScaling_entries_mem_iff q hp, inv_mem_iff,
+    and_self]
 
 /-- Let `p` be a uniformizer at `l` and let `d = diag(p, …, p, 1, …, 1)` have `r` entries `p`. If
 `gᵀ g'ᵀ⁻¹` is parahoric for the blocks of sizes `r` and `k - r`, then `d g⁻¹ g' d⁻¹` is integral
@@ -400,27 +414,25 @@ lemma localGL_rationalPart_mem_localIntGL (e : ClassEdges K l k r) {v : FinPlace
   exact mul_mem (mul_mem (C.rep_mem_integralAbove x v hpv)
     (inv_mem (atPlace_mem_localIntGL_of_isLevel _ v))) (inv_mem (C.rep_mem_integralAbove _ v hpv))
 
-/-- Let `p` be a uniformizer at the split place `l`, let the level `K` be maximal at `l`, and let
-the rational points act freely on the cosets of `K`. An edge is a pair `(x, b)` of a class `x` at
-level `K`, its terminus, and a coset `b` of the parahoric subgroup. Its origin is the representative
-of `x` moved at `l` to `β d`, with `β = b.out` and `d = diag(p, …, p, 1, …, 1)`. The data
-`C : HeckeEdges k p r K hl` give the class `C.origin e` of the origin and the matrix
-`g = C.originBasisChange e` in `GL_k` over the valuation ring of `l` for which the rational point
-moving the representative of that class to the origin is `β d g⁻¹`. Then an edge `e` is determined
-by `C.origin e` and by the parahoric coset of the transpose of `g`. -/
-lemma eq_of_origin_eq_of_mem_parahoric (hp : l.valuation E p = exp (-1)) (hK : maxCompactAt n l ≤ K)
-    (h_free : ∀ g : Gf E n, classAut stdRatPoints K g = ⊥) (e e' : ClassEdges K l k r)
-    (h_origin : C.origin e = C.origin e')
+/-- For two edges `(x, b)` and `(x', b')` with the same origin whose basis-change transposes lie in
+the same parahoric coset, the rational quotient
+`η = C.rationalPart (x, b) * (C.rationalPart (x', b'))⁻¹` factors as
+`latticeGL q l b.out * (d * g * d⁻¹) * latticeGL q l b'.out⁻¹` and moves `C.rep x'` to `C.rep x`
+modulo `K`. -/
+private lemma rationalPart_quotient_mem_level (hp : l.valuation E p = exp (-1))
+    (hK : maxCompactAt n l ≤ K) (x x' : StdClasses K)
+    (b b' : GL (Fin k) (valuationRingAt l) ⧸ parahoric (valuationRingAt l) (twoBlock k r))
+    (h_origin : C.origin (x, b) = C.origin (x', b'))
     (h_basisChange :
-      transposeGL (C.originBasisChange e) * (transposeGL (C.originBasisChange e'))⁻¹ ∈
-        parahoric (valuationRingAt l) (twoBlock k r)) : e = e' := by
-  -- The quotient `η` of the two rational parts takes the representative of one terminus to that of
-  -- the other modulo `K`. So the termini agree and `η = 1` by freeness; then the cosets agree.
-  obtain ⟨⟨x, b⟩, ⟨x', b'⟩⟩ := e, e'
-  let q : n ≃ Fin k := C.numbering
-  let d : GL n E := blockScaling E q p r
-  let g : GL n E := latticeGL q l ((C.originBasisChange (x, b))⁻¹ * C.originBasisChange (x', b'))
-  let η : U (stdSpace E n).J := C.rationalPart (x, b) * (C.rationalPart (x', b'))⁻¹
+      transposeGL (C.originBasisChange (x, b)) * (transposeGL (C.originBasisChange (x', b')))⁻¹ ∈
+        parahoric (valuationRingAt l) (twoBlock k r)) :
+    let q : n ≃ Fin k := C.numbering
+    let d : GL n E := blockScaling E q p r
+    let g : GL n E := latticeGL q l ((C.originBasisChange (x, b))⁻¹ * C.originBasisChange (x', b'))
+    let η : U (stdSpace E n).J := C.rationalPart (x, b) * (C.rationalPart (x', b'))⁻¹
+    η.val = latticeGL q l b.out * (d * g * d⁻¹) * latticeGL q l b'.out⁻¹ ∧
+      (C.rep x)⁻¹ * (stdSpace E n).embFin η * C.rep x' ∈ K := by
+  intro q d g η
   let u : K := (C.levelPart (x', b'))⁻¹ * C.levelPart (x, b)
   have hη : η.val = latticeGL q l b.out * (d * g * d⁻¹) * latticeGL q l b'.out⁻¹ := by
     simp [η, d, g, q, C.rationalPart_eq, mul_assoc]
@@ -441,8 +453,29 @@ lemma eq_of_origin_eq_of_mem_parahoric (hp : l.valuation E p = exp (-1)) (hK : m
     have h_rep (z : StdClasses K) := C.rep_mem_integralAbove z l (natCast_mem_of_valuation_eq hp)
     simpa [y, atPlace_embFin] using mul_mem (mul_mem (mul_mem (inv_mem (h_rep x)) hη_l) (h_rep x'))
       (atPlace_mem_localIntGL_of_isLevel u l)
-  have h_level : y ∈ K := (mul_mem_cancel_right u.property).1
-    (hK ⟨(mem_stdLevel_iff_of_supportedOn h_support).2 (by simpa using h_int), h_support⟩)
+  exact ⟨hη, (mul_mem_cancel_right u.property).1
+    (hK ⟨(mem_stdLevel_iff_of_supportedOn h_support).2 (by simpa using h_int), h_support⟩)⟩
+
+/-- Let `p` be a uniformizer at the split place `l`, let the level `K` be maximal at `l`, and let
+the rational points act freely on the cosets of `K`. An edge is a pair `(x, b)` of a class `x` at
+level `K`, its terminus, and a coset `b` of the parahoric subgroup. Its origin is the representative
+of `x` moved at `l` to `β d`, with `β = b.out` and `d = diag(p, …, p, 1, …, 1)`. The data
+`C : HeckeEdges k p r K hl` give the class `C.origin e` of the origin and the matrix
+`g = C.originBasisChange e` in `GL_k` over the valuation ring of `l` for which the rational point
+moving the representative of that class to the origin is `β d g⁻¹`. Then an edge `e` is determined
+by `C.origin e` and by the parahoric coset of the transpose of `g`. -/
+lemma eq_of_origin_eq_of_mem_parahoric (hp : l.valuation E p = exp (-1)) (hK : maxCompactAt n l ≤ K)
+    (h_free : ∀ g : Gf E n, classAut stdRatPoints K g = ⊥) (e e' : ClassEdges K l k r)
+    (h_origin : C.origin e = C.origin e')
+    (h_basisChange :
+      transposeGL (C.originBasisChange e) * (transposeGL (C.originBasisChange e'))⁻¹ ∈
+        parahoric (valuationRingAt l) (twoBlock k r)) : e = e' := by
+  -- The quotient `η` of the two rational parts takes the representative of one terminus to that of
+  -- the other modulo `K`. So the termini agree and `η = 1` by freeness; then the cosets agree.
+  obtain ⟨⟨x, b⟩, ⟨x', b'⟩⟩ := e, e'
+  have h_mem := C.rationalPart_quotient_mem_level hp hK x x' b b' h_origin h_basisChange
+  extract_lets q d g η at h_mem
+  obtain ⟨hη, h_level⟩ := h_mem
   have h_stabilizer (γ : U (stdSpace E n).J)
       (hγ : (C.rep x')⁻¹ * (stdSpace E n).embFin γ * C.rep x' ∈ K) : γ = 1 :=
     (map_eq_one_iff _ Fact.out).1 ((h_free (C.rep x')).le ⟨⟨γ, rfl⟩, hγ⟩)
@@ -584,7 +617,8 @@ lemma kroneckerPi_symPowMatrix_eq_letterRep [NeZero N] (T : FrobeniusCycle N (va
       (T.letterRep a g * T.depthPower k a r * T.letterRep a β).map O.subtype := by
   -- Symmetric powers and tensor products are multiplicative.
   simp only [smul_transpose_map_eq_letterMatrix T hTp q _ _ (hι _) hγ, symPowMatrix_map,
-    kroneckerPi_map, letterRep_apply, depthPower, diagonal_pow_depth, ← kroneckerPi_mul, ← map_mul]
+    ← map_kroneckerPi, letterRep_apply, depthPower, diagonal_pow_depth,
+    ← kroneckerPi_mul, ← map_mul]
 
 end Variables
 
@@ -649,7 +683,7 @@ lemma exists_weylIndex_equiv {P : Parameters} {D : Data P} {N : ℕ} [NeZero N] 
   rw [schur_apply_eq_prod .refl, schur_apply_eq_prod .refl,
     ← Fintype.prod_subtype_mul_prod_subtype Q, ← t.prod_comp, ← mul_assoc, ← prod_pow,
     ← prod_mul_distrib, mul_comm]
-  simp only [hψ, kroneckerPi, of_apply, hJ_fst, hJ_snd]
+  simp only [hψ, kroneckerPi_apply, hJ_fst, hJ_snd]
 
 /-- Let `S` be a set of infinite places of `E = D.E`. A place `τ` has a chosen complex embedding
 `Φ τ`, and with `ιₚ : ℂ → ℂ_p` it induces a prime `inducedPlace τ` above `p`. Let `γ` be an
@@ -812,7 +846,7 @@ private lemma exists_edgeCoordinates {P : Parameters} {p : ℕ} {D : Data P} [Fa
           (fun τ ↦ (C.rationalPart e).val.val.map ((Φ τ.val).comp conj)) =
             m.val.map embValRing.subtype := by
     refine exists_schur_eq_map fun τ hτ hτQ ↦ ?_
-    obtain ⟨h_ne, h_ne_star⟩ : inducedPlace τ ≠ l ∧ inducedPlace τ ≠ star l := by
+    obtain ⟨_, h_ne_star⟩ : inducedPlace τ ≠ l ∧ inducedPlace τ ≠ star l := by
       simpa [hQ, hτ] using hτQ
     exact C.localGL_rationalPart_mem_localIntGL e (by simpa using D.p_mem_inducedPlace τ)
       (star_involutive.eq_iff.not.2 h_ne_star) (by rwa [star_star])

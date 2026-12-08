@@ -1,6 +1,6 @@
 module
 
-import TauCeti.Analysis.Matrix.LDL
+import TauCeti.Analysis.InnerProductSpace.GramSchmidt.BlockTriangular
 import TauCeti.Analysis.Matrix.PosDef
 import Mathlib.Analysis.Matrix.Order
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.ExpLog.Basic
@@ -48,25 +48,15 @@ Notions from other files:
 
 section GramSchmidt
 
-open Matrix InnerProductSpace ComplexOrder
+open Matrix
 
 /-- Gram–Schmidt: if a real or complex n × k matrix X has a left inverse and wt is a weight on its
-columns with values in a linear order, then there is an invertible matrix b, block upper triangular
+columns with values in a preorder, then there is an invertible matrix b, block upper triangular
 for wt, such that the columns of X b are orthonormal. -/
 lemma New.exists_orthonormal_mul {n k α 𝕜 : Type*} [RCLike 𝕜] [Fintype n] [Fintype k]
-    [DecidableEq k] [LinearOrder α] (wt : k → α) {X : Matrix n k 𝕜} (hX : HasLeftInv X) :
-    ∃ b : GL k 𝕜, b.val.BlockTriangular wt ∧ (X * b.val)ᴴ * (X * b.val) = 1 := by
-  -- Refine `wt` to a linear order on `k` and normalise the positive-definite Gram matrix `Xᴴ * X`
-  -- by an upper-triangular change of basis.
-  let _ : LinearOrder k :=
-    .lift' (fun i : k ↦ toLex (wt i, embeddingToCardinal i)) (fun _ _ _ ↦ by simp_all)
-  have hS : (Xᴴ * X).PosDef := PosDef.conjTranspose_mul_self X hX.injective_mulVec
-  obtain ⟨G, hG_tri, hG_orth⟩ := hS.exists_isUpperTriangular_conjTranspose_mul_mul_eq_one
-  have h_orth : (X * G)ᴴ * (X * G) = 1 := by
-    simpa only [conjTranspose_mul, Matrix.mul_assoc] using
-      (show Gᴴ * (Xᴴ * X) * G = 1 by convert hG_orth)
-  have h_tri : G.BlockTriangular wt := fun _ _ hij ↦ hG_tri (Prod.Lex.toLex_lt_toLex.2 (.inl hij))
-  exact ⟨(Units.mkOfMulEqOne ((X * G)ᴴ * X) G (by rw [Matrix.mul_assoc, h_orth]))⁻¹, h_tri, h_orth⟩
+    [DecidableEq k] [Preorder α] (wt : k → α) {X : Matrix n k 𝕜} (hX : HasLeftInv X) :
+    ∃ b : GL k 𝕜, b.val.BlockTriangular wt ∧ (X * b.val)ᴴ * (X * b.val) = 1 :=
+  Matrix.exists_blockTriangular_conjTranspose_mul_self_eq_one_of_injective wt hX.injective_mulVec
 
 end GramSchmidt
 

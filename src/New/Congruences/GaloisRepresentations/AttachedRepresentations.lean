@@ -265,15 +265,14 @@ lemma card_le_of_subset_placesAboveM {T : Finset (FinPlace D.E)} (hT : ↑T ⊆ 
 a prime. Some finite place `w` of `D.E` is chosen (`New.Data.IsChosen`: it divides the integer
 `D.piM`), lies above `p₀` or `p₁` (`placesAboveM D`) but not above `ℓ`, and has a residue field of
 order `w.q` equal to `p₀` or `p₁`. -/
-lemma exists_chosen_notMem_placesDividing {P : Parameters} (D : Data P) (ℓ : ℕ) [ThePrime ℓ] :
+lemma exists_chosen_notMem_placesDividing :
     ∃ (w : FinPlace D.E) (i : Fin 2),
       D.IsChosen w ∧ w ∈ placesAboveM D \ placesDividing D.E ℓ ∧ w.q = D.levelPrime i := by
   -- Take a chosen place above a prime `D.levelPrime i` other than `ℓ`.
   obtain ⟨i, hi⟩ : ∃ i : Fin 2, D.levelPrime i ≠ ℓ := D.levelPrime_injective.exists_ne ℓ
   obtain ⟨w, hw, hwi⟩ : D.ChosenPlace i := D.chosenEquiv i 1
   -- A place above both primes would have a residue field of two characteristics.
-  have h_off : w ∉ placesDividing D.E ℓ :=
-    fun hℓ ↦ hi ((w.natCast_prime_mem_iff_eq hwi).mp hℓ)
+  have h_off : w ∉ placesDividing D.E ℓ := w.natCast_prime_notMem_of_ne hwi hi
   exact ⟨w, i, hw, ⟨⟨i, hwi⟩, h_off⟩, D.q_eq_levelPrime hwi⟩
 
 variable {D ℓ} {R : AbsGal D →* GL n (PadicAlgCl ℓ)} {u : AbsGal D →* Matrix n n O}
@@ -389,6 +388,30 @@ private lemma attached_comp_conjGal {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ] {P
       y.isPlaceOver.conjPlace_star, by simpa [← hx] using y.isFrob_inv.conjPlace_conjGal⟩
   exact hy y' (by simp [y']) hx x rfl
 
+/-- For invertible matrices `A, B : GL n K` over a field `K` of rank `card n = k + 1` and a
+scalar `c : K`, the characteristic-polynomial coefficient identity
+`A.charpoly.coeff 0 * B.charpoly.coeff k = c * A.charpoly.coeff 1` implies
+`B.trace = c * A⁻¹.trace`. -/
+private lemma trace_eq_mul_trace_inv_of_charpoly_coeff {K n : Type*} [Field K] [Fintype n]
+    [DecidableEq n] {k : ℕ} (h_card : card n = k + 1) {A B : GL n K} {c : K}
+    (h : A.val.charpoly.coeff 0 * B.val.charpoly.coeff k = c * A.val.charpoly.coeff 1) :
+    B.val.trace = c * A⁻¹.val.trace := by
+  -- Up to sign these coefficients are `det A`, the trace of `B`, and `det A` times the trace of
+  -- `A⁻¹`; the determinant cancels.
+  have h_inv : A.val.charpoly = (-1) ^ card n * C A.val.det * A.val⁻¹.charpolyRev := by
+    simpa using A⁻¹.val.charpoly_inv
+  have h_zero : A.val.charpoly.coeff 0 = (-1) ^ (k + 1) * A.val.det := by
+    simp [h_inv, h_card, coeff_zero_eq_eval_zero]
+  have h_star : B.val.charpoly.coeff k = -B.val.trace := by
+    simp [trace_eq_neg_charpoly_nextCoeff, nextCoeff, h_card]
+  have h_first : A.val.charpoly.coeff 1 = (-1) ^ (k + 1) * A.val.det * -A⁻¹.val.trace := by
+    rw [h_inv, h_card, ← C_1, ← C_neg, ← C_pow, ← C_mul, coeff_C_mul]
+    simp
+  rw [h_zero, h_star, h_first] at h
+  refine mul_left_cancel₀ (a := (-1) ^ (k + 1) * A.val.det)
+    (by simp [GeneralLinearGroup.det_ne_zero]) ?_
+  linear_combination -h
+
 /-- Let f be an eigenform in rank n for the system Q of Hecke polynomials (`New.IsEigenform`), and
 let r be an ℓ-adic Galois representation attached to Q. Then r satisfies
 `New.Selmer.IsConjSelfDual`: it is continuous, has non-degenerate trace form, and is conjugate
@@ -425,24 +448,8 @@ lemma isConjSelfDual_of_attached {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ] {P : 
       ((tendsto_mostFrobeniiAt fun x : Gal(Ω/D.E) ↦ cyclotomicInv ℓ D.E (PadicAlgCl ℓ) x ^ k).mul
         (hr.tendsto_charpoly_coeff g 1))
       (h_ev.filter_mono inf_le_left)
-  -- Up to sign these coefficients are `det (r g)`, the trace of `r (conjGal g)`, and `det (r g)`
-  -- times the trace of `r g⁻¹`; the determinant cancels.
-  have h_inv : (r g).val.charpoly =
-      (-1) ^ card n * C (r g).val.det * (r g).val⁻¹.charpolyRev := by
-    simpa using (r g⁻¹).val.charpoly_inv
-  have h_zero : (r g).val.charpoly.coeff 0 = (-1) ^ (k + 1) * (r g).val.det := by
-    simp [h_inv, h_card, coeff_zero_eq_eval_zero]
-  have h_star : (r (conjGal g)).val.charpoly.coeff k = -(r (conjGal g)).val.trace := by
-    simp [trace_eq_neg_charpoly_nextCoeff, nextCoeff, h_card]
-  have h_first : (r g).val.charpoly.coeff 1 =
-      (-1) ^ (k + 1) * (r g).val.det * -(r g⁻¹).val.trace := by
-    rw [h_inv, h_card, ← C_1, ← C_neg, ← C_pow, ← C_mul, coeff_C_mul]
-    simp
-  rw [h_zero, h_star, h_first] at h_lim
-  refine mul_left_cancel₀ (a := (-1) ^ (k + 1) * (r g).val.det)
-    (by simp [GeneralLinearGroup.det_ne_zero]) ?_
   rw [add_tsub_cancel_right]
-  linear_combination -h_lim
+  simpa only [map_inv] using trace_eq_mul_trace_inv_of_charpoly_coeff h_card h_lim
 
 end New.Selmer
 
@@ -463,10 +470,9 @@ namespace New.Selmer
 
 open NumberField IsCMField InfinitePlace Matrix Submodule Polynomial Fintype GaloisRep Period
 
-variable {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ] {P : Parameters} {D : Data P}
+variable {ℓ : ℕ} [ThePrime ℓ] {P : Parameters} {D : Data P}
   {r n m : Type} [Fintype r] [DecidableEq r] [Fintype n] [Fintype m] [DecidableEq m]
 
-omit [PadicIso ℓ] in
 /-- If the trace form on the image of `R` is non-degenerate, so is that on the image of its dual
 `R'`, `g ↦ (R g⁻¹)ᵀ`. -/
 lemma isTraceNondeg_transpose_inv {R R' : GalRep ℓ D.E m} (h_nondeg : IsTraceNondeg R)
@@ -489,6 +495,8 @@ lemma count_jumps_comp_star (κ : Weight D.E) (k : ℕ) (σ : D.E →+* ℂ) (u 
   simp only [h_conj, jumps, Multiset.count_map, Nat.pred_eq_sub_one]
   congr! 2
   grind [Φ_mk_eq_or_star_eq, mk_conjugate_eq, Multiset.mem_range]
+
+variable [PadicIso ℓ]
 
 /-- Let `R` be conjugate dual with twist `1 - k` and of finite type at the conjugate `conjPlace A`
 of the place `A`. Then (a) `R` is of finite type at `A`; (b) if `R` has the jumps of a weight `κ` in

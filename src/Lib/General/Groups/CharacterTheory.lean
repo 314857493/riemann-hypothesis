@@ -117,10 +117,11 @@ omit [Finite α] in
 lemma finMean_eq [Fintype α] : finMean f = (∑ x : α, f x) / Fintype.card α := by
   rw [finMean, finsum_eq_sum_of_fintype, Nat.card_eq_fintype_card]
 
-/-- Factoring out a scalar constant `c` from the finite average `finMean`. -/
+omit [Finite α] in
+/-- Factoring out a scalar constant `c` from the average `finMean`. -/
 @[simp]
 lemma finMean_const_mul (c : ℂ) : finMean (fun x : α ↦ c * f x) = c * finMean f := by
-  simp [finMean_eq, mul_div, mul_sum]
+  rw [finMean, finMean, ← mul_finsum, mul_div_assoc]
 
 /-- The finite average distributes over finite sums of functions. -/
 lemma finMean_sum (s : Finset ι) (f : ι → α → ℂ) :
@@ -132,13 +133,19 @@ lemma finMean_sum (s : Finset ι) (f : ι → α → ℂ) :
 lemma finMean_const [Nonempty α] (c : ℂ) : finMean (fun _ : α ↦ c) = c := by
   simp [finMean_eq]
 
+omit [Finite α] in
 /-- Complex conjugation commutes with `finMean`. -/
 lemma finMean_conj : finMean (fun x : α ↦ conj (f x)) = conj (finMean f) := by
-  simp [finMean_eq]
+  unfold finMean
+  rw [map_div₀, map_natCast]
+  congr 1
+  exact (Complex.conjAe.toAddEquiv.map_finsum f).symm
 
+omit [Finite α] [Finite β] in
 /-- A bijection `e : β ≃ α` preserving values identifies `finMean f` with `finMean g`. -/
 lemma finMean_equiv (e : β ≃ α) (hfg : ∀ x : β, f (e x) = g x) : finMean f = finMean g := by
-  simp [finMean_eq, ← hfg, card_congr e, Equiv.sum_comp]
+  unfold finMean
+  rw [Nat.card_congr e, finsum_eq_of_bijective e e.bijective (fun x ↦ (hfg x).symm)]
 
 /-- Fubini: the average over a product is the iterated average. -/
 lemma finMean_prod (f : α × β → ℂ) :
@@ -185,6 +192,8 @@ lemma IsChar.mul (hχ : IsChar χ) (hψ : IsChar ψ) : IsChar (χ * ψ) := by
   obtain ⟨W, rfl⟩ := hψ
   exact ⟨CategoryTheory.MonoidalCategory.tensorObj V W, FDRep.char_tensor V W⟩
 
+/-- Every group homomorphism `l : G →* ℂ` is the character of a one-dimensional
+representation of `G`. -/
 lemma isChar_monoidHom (l : G →* ℂ) : IsChar l :=
   -- the one-dimensional representation in which `g` acts as multiplication by `l g`
   ⟨.of (.comp MonoidHom.smulOneHom l), funext fun g ↦ Algebra.trace_self_apply (l g)⟩
@@ -210,6 +219,7 @@ lemma IsChar.add (hχ : IsChar χ) (hψ : IsChar ψ) : IsChar (χ + ψ) := by
   obtain ⟨W, rfl⟩ := hψ
   exact ⟨.of (.prod V.ρ W.ρ), funext fun g ↦ trace_prodMap' (V.ρ g) (W.ρ g)⟩
 
+/-- Any `ℕ`-linear combination of characters of `G` is itself a character. -/
 lemma isChar_of_mem_virtualChars (hf : f ∈ virtualChars ℕ G) : IsChar f := by
   -- The characters form an additive submonoid, which is therefore its own `ℕ`-span.
   let M : AddSubmonoid (G → ℂ) := ⟨⟨{χ : G → ℂ | IsChar χ}, IsChar.add⟩, isChar_zero⟩
@@ -295,6 +305,8 @@ lemma comp_mem_virtualChars (hf : f ∈ virtualChars S G) {H : Type*} [Group H]
   mapsTo_span (f := funLeft S ℂ p) (s := {χ | IsChar χ}) (fun _ hχ ↦ IsChar.comp hχ p) hf
 
 omit [Finite G] in
+/-- Extends conjugation invariance from characters to `S`-linear combinations in
+`virtualChars S G`, used in coset-descent and Green-character arguments. -/
 lemma isClassFunction_of_mem_virtualChars (hf : f ∈ virtualChars S G) : IsClassFunction f := by
   induction hf using span_induction with
   | mem χ hχ => exact IsChar.isClassFunction hχ
@@ -759,6 +771,31 @@ lemma isSymmetricProjection {H : Type*} [Group H] [Fintype H]
   ρ.isSymmetricProjection_asAlgebraHom hρ (fun s ↦ by
     simpa using hz.isChar_card_mul_coeff.apply_inv s) hz.isIdempotentElem
 
+omit [Fintype G] in
+/-- Left translation of `ℓ²(H, V)` along a group homomorphism `φ : G →* H`, as a unitary
+representation of `G`. -/
+private noncomputable def leftTranslationRep {V : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℂ V] {H : Type*} [Group H] [Fintype H] (φ : G →* H) :
+    Representation ℂ G (PiLp 2 fun _ : H ↦ V) where
+  toFun t := (piLpCongrLeft 2 ℂ V (.mulLeft (φ t))).toLinearEquiv.toLinearMap
+  map_one' := by
+    ext f s
+    change f ((φ 1)⁻¹ * s) = f s
+    simp
+  map_mul' t u := by
+    ext f s
+    change f ((φ (t * u))⁻¹ * s) = f ((φ u)⁻¹ * ((φ t)⁻¹ * s))
+    simp [mul_assoc]
+
+omit [Fintype G] in
+/-- Left translation of `ℓ²(H, V)` along `φ : G →* H` preserves inner products. -/
+private lemma inner_leftTranslationRep {V : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℂ V] {H : Type*} [Group H] [Fintype H] (φ : G →* H) (t : G)
+    (x y : PiLp 2 fun _ : H ↦ V) :
+    ⟪leftTranslationRep φ t x, leftTranslationRep φ t y⟫_ℂ = ⟪x, y⟫_ℂ := by
+  simpa only [leftTranslationRep, MonoidHom.coe_mk, OneHom.coe_mk, LinearEquiv.coe_coe,
+    LinearIsometryEquiv.coe_toLinearEquiv] using LinearIsometryEquiv.inner_map_map _ x y
+
 /-- Convolution with a central idempotent e of ℂ[G], along a homomorphism φ : G → H of finite
 groups, is a contraction of ℓ²(H, V): ∑_s ‖∑_t e(t) f(φ(t)⁻¹ s)‖² ≤ ∑_s ‖f(s)‖². -/
 lemma sum_norm_sq_conv_le {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
@@ -766,26 +803,15 @@ lemma sum_norm_sq_conv_le {V : Type*} [NormedAddCommGroup V] [InnerProductSpace 
     ∑ s : H, ‖∑ t : G, e.coeff t • f ((φ t)⁻¹ * s)‖ ^ 2 ≤ ∑ s : H, ‖f s‖ ^ 2 := by
   -- `G` acts on `ℓ²(H, V)` by left translation through `φ`, unitarily; so `e` acts as an orthogonal
   -- projection, which does not increase the norm.
-  let L (t : G) : PiLp 2 (fun _ : H ↦ V) ≃ₗᵢ[ℂ] PiLp 2 fun _ : H ↦ V :=
-    piLpCongrLeft 2 ℂ V (.mulLeft (φ t))
-  let ρ : Representation ℂ G (PiLp 2 fun _ : H ↦ V) :=
-    { toFun t := (L t).toLinearEquiv.toLinearMap
-      map_one' := by
-        ext f s
-        change f ((φ 1)⁻¹ * s) = f s
-        simp
-      map_mul' t u := by
-        ext f s
-        change f ((φ (t * u))⁻¹ * s) = f ((φ u)⁻¹ * ((φ t)⁻¹ * s))
-        simp [mul_assoc] }
+  let ρ := leftTranslationRep (V := V) φ
   obtain ⟨K, _, hK : ρ.asAlgebraHom e = K.starProjection⟩ :=
     isSymmetricProjection_iff_eq_coe_starProjection.1
-      (he.isSymmetricProjection (ρ := ρ) fun t ↦ (L t).inner_map_map)
+      (he.isSymmetricProjection (ρ := ρ) (inner_leftTranslationRep φ))
   have h_norm : ‖ρ.asAlgebraHom e (.toLp 2 f)‖ ≤ ‖WithLp.toLp 2 f‖ := by
     simpa [hK] using K.norm_starProjection_apply_le _
   -- write both norms in coordinates and square
-  simpa (disch := positivity) [ρ, L, PiLp.norm_eq_of_L2, Representation.asAlgebraHom_eq_sum]
-    using h_norm
+  simpa (disch := positivity) [ρ, leftTranslationRep, PiLp.norm_eq_of_L2,
+    Representation.asAlgebraHom_eq_sum] using h_norm
 
 end New.IsCentralProj
 

@@ -84,7 +84,7 @@ def raises (d : Gf (E P s) n) (d' : Gf (E P s) n') (c : ℝ) : AddSubmonoid S wh
       weylGauge κ ea (h * d') (k.jetMap (k.ω (g, h) Φ) ξ) ≤ max c 0 * weylGauge κ e (g * d) ξ}
   add_mem' hΦ hΨ g h ξ := by
     simp only [map_add, LinearMap.add_apply]
-    exact (Rows.weylGauge_add_le_max _ _ _).trans (max_le (hΦ g h ξ) (hΨ g h ξ))
+    exact (weylGauge_add_le_max _ _ _).trans (max_le (hΦ g h ξ) (hΨ g h ξ))
   zero_mem' := by simp [weylGauge, mul_nonneg]
 
 /-- Let `k` be a theta kernel with data in `S`: the pairs of finite adelic points of rank `n`, `n'`
@@ -131,6 +131,7 @@ noncomputable def diagonalWeight {K : Type*} [NormedField K]
       ∏ h : Fin (card n), ∏ j : Fin (κ τ h), ∏ t : Fin h, ‖u τ ((i τ).val h j t)‖
 
 omit [DecidableEq n] in
+/-- The diagonal weight `diagonalWeight e u i` is nonnegative. -/
 lemma diagonalWeight_nonneg {K : Type*} [NormedField K]
     (e : NumberField.InfinitePlace (P.E s) → ℤ)
     (u : NumberField.InfinitePlace (P.E s) → n → K) (i : WeylIndex n κ) :
@@ -139,6 +140,7 @@ lemma diagonalWeight_nonneg {K : Type*} [NormedField K]
   positivity
 
 omit [DecidableEq n] in
+/-- The diagonal weight at the constant `1` tuple equals `1`. -/
 lemma diagonalWeight_one {K : Type*} [NormedField K]
     (e : NumberField.InfinitePlace (P.E s) → ℤ) (i : WeylIndex n κ) :
     diagonalWeight e (1 : NumberField.InfinitePlace (P.E s) → n → K) i = 1 := by
@@ -171,7 +173,7 @@ private lemma weylGauge_inv_mulVec_le_of_diagonal {p : ℕ} [Fact p.Prime] [Padi
     _ = ‖A *ᵥ ιₚ ∘ η‖ := by
       simp [A, ιₚ.map_mulVec, weylGauge, comp_def, weylRep, hu, Units.smul_def,
         schur_diagonal_eq_prod]
-    _ ≤ max B 0 * ‖ιₚ ∘ η‖ := norm_mulVec_le_of_nonneg (le_max_right B 0) hA _
+    _ ≤ max B 0 * ‖ιₚ ∘ η‖ := New.norm_mulVec_le hA _ (le_max_right B 0)
     _ = max B 0 * weylGauge κ e 1 η := by simp [weylGauge, weylRep]
 
 namespace Parameters
@@ -358,7 +360,7 @@ lemma mem_raises_predictedDivisibility
     let N : ℕ := card n'
     Φ ∈ (thetaKernel hκ (c * P.jetScale s) ha hb K).raises 1 1
       (p ^ (-(predictedDivisibility P.d p (P.partner s p) κ N -
-        card (P.Φ s) * N ^ 3 * (1 + Real.logb p (max (boxes κ N) 1 : ℕ))) : ℝ)) := by
+        divisibilityLoss p (card (P.Φ s)) N (boxes κ N)) : ℝ)) := by
   -- Apply `omega_mem_raises_of_jet_minorProd_le` with `x = d = y = 1`: jets along products of
   -- minors have the predicted divisibility.
   intro N
@@ -437,7 +439,7 @@ which puts this function there; it is applied to the integral vacuum
 `N^(2f|n|)` times this datum is a standard datum for `N` at the chosen place above `l`: a
 combination, with coefficients integral at that place, of translates of the integral vacuum by
 vectors `y` with `N y` integral above `l`. Here `f` is the number of infinite places of `E`. -/
-lemma smul_schrodingerOp_mem_standardData {n : Type} [Fintype n] [DecidableEq n] {ε : n → ℤˣ}
+lemma smul_schrodingerOp_mem_standardData {ε : n → ℤˣ}
     (V : Space (E P s) n ε) {Ψ : (n → 𝔪.ResidueRing) → ℂ} {N q l : ℕ} [Fact l.Prime] [PadicPlace l]
     (hNq : ((N * q : ℕ) : 𝓞 (P.E s)) ∈ 𝔪.ideal) (hΨ : ∀ x : n → 𝔪.ResidueRing, Ψ x ∈ integralAway q)
     (hlq : ¬l ∣ q) :

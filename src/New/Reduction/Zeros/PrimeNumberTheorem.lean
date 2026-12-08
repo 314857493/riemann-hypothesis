@@ -151,6 +151,34 @@ lemma norm_logDerivMean_le {s : ℂ} {C : ℝ}
     norm_sum_dirichletCharacter_sub_one_div_totient_le
       (fun ψ ↦ norm_sub_le_of_le (h_twist ψ) (h_char ψ))
 
+/-- For `10 ≤ l` and `s` with `1 - 1 / l ^ 26 ≤ s.re`, if every character `ψ` mod `q` and its
+Legendre twist `ψ.legendreTwist d` satisfy `entireL · s ≠ 0` and
+`‖logDeriv (entireL ·) s‖ ≤ 2 * l ^ 25`, then `z ↦ logDerivMean d q z / z` is differentiable at `s`
+with norm at most `l ^ 26`. -/
+private lemma differentiableAt_and_norm_logDerivMean_div_le {l : ℝ} (hl : 10 ≤ l) {s : ℂ}
+    (h_re : 1 - 1 / l ^ 26 ≤ s.re)
+    (h_char : ∀ ψ : DirichletCharacter ℂ q,
+      entireL ψ s ≠ 0 ∧ ‖logDeriv (entireL ψ) s‖ ≤ 2 * l ^ 25)
+    (h_twist : ∀ ψ : DirichletCharacter ℂ q,
+      entireL (ψ.legendreTwist d) s ≠ 0 ∧
+        ‖logDeriv (entireL (ψ.legendreTwist d)) s‖ ≤ 2 * l ^ 25) :
+    DifferentiableAt ℂ (fun z : ℂ ↦ logDerivMean d q z / z) s ∧
+      ‖logDerivMean d q s / s‖ ≤ l ^ 26 := by
+  have hl_two : 2 ≤ l := by linarith
+  have hl_one : 1 ≤ l := one_le_two.trans hl_two
+  have h_half : 1 / 2 ≤ s.re := by
+    have h_pow : 2 ≤ l ^ 26 := hl_two.trans (le_self_pow₀ hl_one (by simp))
+    linarith [one_div_le_one_div_of_le two_pos h_pow]
+  obtain ⟨h_char_ne, h_char_le⟩ := forall_and.1 h_char
+  obtain ⟨h_twist_ne, h_twist_le⟩ := forall_and.1 h_twist
+  constructor
+  · exact (analyticAt_logDerivMean_div (ne_zero_of_re_pos (by linarith))
+      h_char_ne h_twist_ne).differentiableAt
+  · calc ‖logDerivMean d q s / s‖ ≤ (2 * (2 * l ^ 25) + 1) / (1 / 2) := by
+          grw [norm_div, norm_logDerivMean_le h_char_le h_twist_le, ← re_le_norm s, ← h_half]
+      _ ≤ 10 * l ^ 25 := by linarith [one_le_pow₀ hl_one (n := 25)]
+      _ ≤ l ^ 26 := by grw [hl, pow_succ' l 25]
+
 /-- Let `d` be a prime and `q ≠ 0`. Let `G_q = logDerivMean d q` be the mean over the characters `ψ`
 mod `q` of the logarithmic derivatives of `L(s, ψ (·/d)) / L(s, ψ)`, less `1 / φ(q)`; here the
 `L`-function of a principal character is multiplied by `s - 1`. For all large `l` the function
@@ -172,22 +200,11 @@ lemma eventually_norm_logDerivMean_div_le : ∀ᶠ l : ℝ in atTop, ∀ s : ℂ
     eventually_all.2 fun ψ ↦ eventually_norm_logDeriv_entireL_le (ψ.legendreTwist d)
   filter_upwards [h_char, h_twist, eventually_ge_atTop (10 : ℝ)]
     with l hl_char hl_twist hl s h_re h_norm
-  have hl_two : 2 ≤ l := by linarith
-  have hl_one : 1 ≤ l := one_le_two.trans hl_two
   have h_re' : 1 - 1 / l ^ 25 ≤ s.re := by
-    linarith [one_div_pow_le_one_div_pow_of_le hl_one (show 25 ≤ 26 by norm_num)]
-  have h_half : 1 / 2 ≤ s.re := by
-    have h_pow : 2 ≤ l ^ 25 := hl_two.trans (le_self_pow₀ hl_one (by simp))
-    linarith [one_div_le_one_div_of_le two_pos h_pow]
-  obtain ⟨h_char_ne, h_char_le⟩ := forall_and.1 fun ψ ↦ hl_char ψ s h_re' h_norm
-  obtain ⟨h_twist_ne, h_twist_le⟩ := forall_and.1 fun ψ ↦ hl_twist ψ s h_re' h_norm
-  constructor
-  · exact (analyticAt_logDerivMean_div (ne_zero_of_re_pos (by linarith))
-      h_char_ne h_twist_ne).differentiableAt
-  · calc ‖logDerivMean d q s / s‖ ≤ (2 * (2 * l ^ 25) + 1) / (1 / 2) := by
-          grw [norm_div, norm_logDerivMean_le h_char_le h_twist_le, ← re_le_norm s, ← h_half]
-      _ ≤ 10 * l ^ 25 := by linarith [one_le_pow₀ hl_one (n := 25)]
-      _ ≤ l ^ 26 := by grw [hl, pow_succ' l 25]
+    linarith [one_div_pow_le_one_div_pow_of_le (by linarith : (1 : ℝ) ≤ l)
+      (show 25 ≤ 26 by norm_num)]
+  exact differentiableAt_and_norm_logDerivMean_div_le hl h_re
+    (fun ψ ↦ hl_char ψ s h_re' h_norm) (fun ψ ↦ hl_twist ψ s h_re' h_norm)
 
 /-- **Prime number theorem** in the class `1` mod `q`, with weights `λ(n) = Λ(n) (1 - (n/d))`. Let
 `d` be an odd prime and `q` prime to `d`. For every natural number `B`, the remainder `R_q(exp v)`

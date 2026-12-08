@@ -68,6 +68,8 @@ lemma WeilData.charUnramifiedAt_upsilon [SplittingChar E] (v : FinPlace E) :
     CharUnramifiedAt υ.finPart v := by
   simp_all [CharUnramifiedAt, HeckeChar.finPart, upsilon_eq_atUniformizer_zpow v]
 
+/-- Transports `μ.HasWeight` along an equality of weight functions `e = e'`, used in
+`hasWeight_upsilonU1_zpow`, `hasWeight_mul_upsilonU1`, and `ThreeExchanges.lean`. -/
 lemma AutChar.HasWeight.of_weight_eq (h : μ.HasWeight e ψ) {e' : InfinitePlace E → ℤ}
     (he : e = e') : μ.HasWeight e' ψ := by
   rwa [← he]
@@ -169,7 +171,7 @@ then the base change y ↦ μ(y/ȳ) is trivial on E_w^×, viewed as finite idele
 lemma baseChange_finPart_locIdele_eq_one (hw : star w = w) (hψ : ψ w = 1) (x : (LocField w)ˣ) :
     μ.baseChange.finPart (locIdele w x) = 1 := by
   have hψ_star : ψ (star w) = 1 := by rwa [hw]
-  obtain ⟨h_int, h_eq⟩ :=
+  obtain ⟨_, h_eq⟩ :=
     hμ.exists_baseChange_finPart_locIdele hψ_star x fun h_split ↦ absurd hw h_split
   -- The value is that of the trivial character `ψ w` at the reduction of `x / x̄`, a unit.
   exact Units.ext (by simpa [hψ, MulChar.one_apply] using h_eq)
@@ -316,7 +318,7 @@ components at the conjugate places `star ⁻¹' A`. -/
 lemma ReadsAt.star (h_read : ReadsAt A π) : ReadsAt (star ⁻¹' A) (π.comp (starRingEnd (𝔸f E))) := by
   -- the new section is the conjugate of the old one; conjugation moves `idem A` to the
   -- idempotent of the conjugate places (`star_idem`)
-  obtain ⟨h_dis, h_mem, hπ, σ, hσ, h_sect⟩ := h_read
+  obtain ⟨_, _, hπ, σ, hσ, h_sect⟩ := h_read
   have h_dis_star : (Star.star ⁻¹' A).IsConjDisjoint := by grind
   refine ⟨h_dis_star, ?_, hπ.comp continuous_star, .comp (starRingEnd (𝔸f E)) σ, hσ.star, ?_⟩
   · -- `star x` is integral at `w` exactly when `x` is integral at `star w`
@@ -358,6 +360,8 @@ def thetaIntegral (g : G E s) : ℂ := ∫ h : G E s', pairTheta S T a b f (g, h
 
 omit [WeilData E]
 
+/-- Integrality of `evalPlaces P x` on `Ô E`, used in `character_apply_of_integral`,
+`pairWeil_stdRowDatum_eq_self`, and `namedVector_det_fromCols_eq_boxProd`. -/
 lemma evalPlaces_mem_O : ∀ x ∈ Ô E, evalPlaces P x ∈ O :=
   fun _ hx ↦ mem_O_locProd.mpr fun i ↦ mem_Ô.mp hx i
 
@@ -464,8 +468,8 @@ instance tameLocalChar (k := 0) : TameLocalChar
     constructor
     · -- Primitivity: if `a i ≠ 0`, solve `1 + a y = x` at `i` for a unit `x` with `ψ i x ≠ 1`.
       intro a ha
-      obtain ⟨i, hi⟩ := Function.ne_iff.1 ha
-      obtain ⟨x, hx⟩ := MulChar.ne_one_iff.1 ((𝔠.ne_one_iff i).2 i.property)
+      obtain ⟨i, _⟩ := Function.ne_iff.1 ha
+      obtain ⟨x, _⟩ := MulChar.ne_one_iff.1 ((𝔠.ne_one_iff i).2 i.property)
       exact ⟨(mulSingle i x - 1) / a, by
         simp_all [Finset.prod_eq_single i, inv_apply_eq_inv', apply_eq_zero_iff]⟩
     · -- On units this is `localChar_apply_of_isUnit`; a non-unit has residue `0` at some place, so

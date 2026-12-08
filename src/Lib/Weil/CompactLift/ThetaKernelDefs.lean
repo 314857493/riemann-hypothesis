@@ -153,6 +153,7 @@ namespace Kernel
 variable {K : Subgroup (Gf E n)} {S : Type*} [AddCommGroup S] [Module ℂ S]
   (k : Kernel n n' κ e ea K S)
 
+/-- The representation `k.ω` of `Gf E n × Gf E n'` on `S` is multiplicative. -/
 @[local simp]
 lemma omega_omega (p q : Gf E n × Gf E n') (Φ : S) : k.ω p (k.ω q Φ) = k.ω (p * q) Φ := by
   simp
@@ -216,6 +217,7 @@ lemma lift_equivariant (a : Gf E n) (b : Gf E n') (Φ : S) (φ : AlgForm n κ e)
 
 end Kernel
 
+/-- For a unitary matrix `u ∈ USign 1`, the entrywise complex conjugate of `u⁻¹` equals `uᵀ`. -/
 lemma coe_map_conj_inv_eq_transpose (u : USign (1 : n → ℤˣ)) :
     (u.val⁻¹.map (starRingEnd ℂ)).val = uᵀ := by
   -- For the identity form the inverse of `u` is its conjugate transpose.
@@ -233,12 +235,23 @@ lemma dotProduct_schurJet_mulVec (A : WeylIndex n' κ → ℂ) (ξ : WeylIndex n
     A ⬝ᵥ schurJet κ F *ᵥ ξ = jetPairing (schurCoeffPoly A ξ) F := by
   simp [schurCoeffPoly, schurJet, dotProduct, mulVec, C_mul', mul_comm]
 
+/-- Rewriting the double sum `∑ i, ∑ j, A i b * (B c j * W i j)` as the `(b, c)` entry of
+`Aᵀ * (of W * Bᵀ)`. -/
+private lemma of_sum_mul_mul_eq_transpose_mul_transpose {R : Type*} [CommSemiring R]
+    {m₁ m₂ : Type*} [Fintype m₁] [Fintype m₂]
+    (A : Matrix m₁ m₁ R) (B : Matrix m₂ m₂ R) (W : m₁ → m₂ → R) :
+    (of fun (b : m₁) (c : m₂) ↦ ∑ i : m₁, ∑ j : m₂, A i b * (B c j * W i j)) =
+      Aᵀ * (of W * Bᵀ) := by
+  ext b c
+  simp only [of_apply, Matrix.mul_apply, transpose_apply, Finset.mul_sum]
+  exact sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ by ring
+
 section LiftWeight
 
 variable (hκ : IsLiftWeight n n' κ eb e)
 include hκ
 
-omit [DecidableEq n'] in
+omit [DecidableEq n] [DecidableEq n'] in
 /-- Assume `IsLiftWeight n n' κ eb e`, i.e. the weight `(κ, e)` of rank `n` goes up to rank `n'`
 along `eb`. Then applying a ring homomorphism `φ` to an entry of the Schur jet matrix of a power
 series `F` gives the same entry of the Schur jet matrix of the power series obtained by applying `φ`
@@ -246,15 +259,17 @@ to the coefficients of `F`. -/
 lemma map_schurJet {R S : Type} [CommRing R] [CommRing S] (i' : WeylIndex n' κ) (i : WeylIndex n κ)
     (φ : R →+* S) (F : MvPowerSeries (InfinitePlace E × n' × n) R) :
     φ (schurJet κ F i' i) = schurJet κ (F.map φ) i' i := by
+  classical
   simp [schurJet, map_jetPairing, map_schur hκ.1]
 
-omit [DecidableEq n'] in
+omit [DecidableEq n] [DecidableEq n'] in
 /-- Under `IsLiftWeight n n' κ eb e`, evaluating `schurCoeffPoly A ξ` at z gives Aᵀ S_κ(z) ξ, for
 the matrices z_τ with entries z(τ, b, c). -/
 lemma eval_schurCoeffPoly (z : InfinitePlace E × n' × n → ℂ) (A : WeylIndex n' κ → ℂ)
     (ξ : WeylIndex n κ → ℂ) :
     eval z (schurCoeffPoly A ξ) =
       A ⬝ᵥ schur κ (fun τ : InfinitePlace E ↦ of fun (b : n') (c : n) ↦ z ⟨τ, b, c⟩) *ᵥ ξ := by
+  classical
   simp [schurCoeffPoly, dotProduct, mulVec, map_schur hκ.1]
 
 /-- Let `E` be a CM field, and assume `IsLiftWeight n n' κ eb e`: `card n < card n'`,
@@ -264,8 +279,8 @@ U(n) and `y` of U(n') (signs `1`), the real Weil representation `realPairWeil ea
 `schurCoeffPoly A ξ = Aᵀ S_κ(z) ξ` to `schurCoeffPoly (A ᵥ* conjWeylMatrix κ ea y⁻¹) (conjWeylRep κ
 e x ξ)`. That is, `y⁻¹` acts on the covector `A` and `x` acts on the vector `ξ` by the conjugate
 Weyl representations of weights `(κ, ea)` and `(κ, e)`. -/
-lemma realPairWeil_schurCoeffPoly {ea : InfinitePlace E → ℤ} (x : GInf E (1 : n → ℤˣ))
-    (y : GInf E (1 : n' → ℤˣ)) (A : WeylIndex n' κ → ℂ) (ξ : WeylIndex n κ → ℂ) :
+lemma realPairWeil_schurCoeffPoly (x : GInf E (1 : n → ℤˣ)) (y : GInf E (1 : n' → ℤˣ))
+    (A : WeylIndex n' κ → ℂ) (ξ : WeylIndex n κ → ℂ) :
     realPairWeil (s := 1) (s' := 1) ea eb (x, y) (schurCoeffPoly A ξ) =
       schurCoeffPoly (A ᵥ* conjWeylMatrix κ ea y⁻¹) (conjWeylRep κ e x ξ) := by
   -- By `realPairWeil_polyVector`, `(x⁻¹, y)` substitutes `yᵀ z xᵀ` for `z`, times powers of `det x`
@@ -278,15 +293,6 @@ lemma realPairWeil_schurCoeffPoly {ea : InfinitePlace E → ℤ} (x : GInf E (1 
   have h_schur_mul (z : InfinitePlace E → Matrix n' n ℂ) (g : InfinitePlace E → Matrix n n ℂ) :
       schur κ (fun τ ↦ z τ * g τ) = (∏ τ, (g τ).det ^ κ τ (card n)) • (schur κ z * schur κ g) := by
     simpa [schurDetExp, h_lt] using schur_mul_right h_fits z g
-  -- The double sums that the substitution produces are the entries of `yᵀ w xᵀ`.
-  have h_entry (w : InfinitePlace E × n' × n → ℂ) (τ : InfinitePlace E) :
-      (of fun (b : n') (c : n) ↦ ∑ i : n', ∑ j : n, ((y τ : GL n' ℂ) : Matrix n' n' ℂ) i b *
-          (((x τ : GL n ℂ) : Matrix n n ℂ) c j * w (τ, i, j))) =
-        ((y τ : GL n' ℂ) : Matrix n' n' ℂ)ᵀ *
-          ((of fun (b : n') (c : n) ↦ w (τ, b, c)) * ((x τ : GL n ℂ) : Matrix n n ℂ)ᵀ) := by
-    ext b c
-    simp only [of_apply, Matrix.mul_apply, transpose_apply, Finset.mul_sum]
-    exact sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ by ring
   ext w
   -- Evaluate both polynomials at `w` and collect the Schur matrices on the right into one;
   -- determinants of transposes are left for the next step. `aeval_def` must act first (`↓`):
@@ -298,12 +304,16 @@ lemma realPairWeil_schurCoeffPoly {ea : InfinitePlace E → ℤ} (x : GInf E (1 
     ← h_schur_mul, prod_mul_distrib, principalMinor_of_forall,
     DiscreteSeries.principalMinor_of_forall_not]
   -- Both sides are now the same multiple of `Aᵀ S_κ(yᵀ w xᵀ) ξ`.
-  simp [h_entry, vecMul_smul, field, ← schur_mul_left h_fits]
+  simp [fun (u : InfinitePlace E × n' × n → ℂ) (τ : InfinitePlace E) ↦
+    of_sum_mul_mul_eq_transpose_mul_transpose ((y τ : GL n' ℂ) : Matrix n' n' ℂ)
+      ((x τ : GL n ℂ) : Matrix n n ℂ) (fun i j ↦ u (τ, i, j)),
+    vecMul_smul, field, ← schur_mul_left h_fits]
 
 end LiftWeight
 
 variable [WeilData E]
 
+omit [DecidableEq n] [DecidableEq n'] in
 /-- If the ranks fit `κ` (`New.FitsRanks`), scaling the entries of the variable matrices `z τ` by
 `c` multiplies each entry of `schur κ z` by `c` to the number of boxes in the columns of height
 below `card n'`. -/
@@ -314,12 +324,14 @@ lemma aeval_smul_X_schur {Φ : Type} [Fintype Φ] [DecidableEq Φ] {κ : Φ → 
         (schur κ (fun τ : Φ ↦ of fun (b : n') (a : n) ↦ X (τ, b, a)) i' i) =
       c ^ boxes κ (card n') •
         schur κ (fun τ : Φ ↦ of fun (b : n') (a : n) ↦ X (τ, b, a)) i' i := by
+  classical
   let R : Type := MvPolynomial (Φ × n' × n) ℂ
   have h_smul : schur κ (fun τ ↦ (C c : R) • of fun (b : n') (a : n) ↦ (X (τ, b, a) : R)) =
       (C c : R) ^ boxes κ (card n') • schur κ fun τ ↦ of fun b a ↦ (X (τ, b, a) : R) := by
     rw [schur_smul h_fits, prod_pow_eq_pow_sum]
   simpa [map_schur h_fits, ← C_mul', smul_of, Pi.smul_def] using congrFun₂ h_smul i' i
 
+omit [DecidableEq n] [DecidableEq n'] in
 /-- If the ranks fit `κ` (`New.FitsRanks`), the entries of `schur κ z` are homogeneous polynomials
 in the entries of the variable matrices `z τ`. The degree is the number of boxes in the columns of
 height below `card n'`. -/
@@ -374,7 +386,7 @@ of weights `ea`, `eb` and a subgroup `K` of the finite points. The data are the 
 datum `f` gives a linear map from vectors of weight `(κ, e)` in rank `n` to those of weight
 `(κ, ea)` in rank `n'`. Its matrix is `schurJet κ (jetSeries _ c f)`: the jets along `schur κ` of
 the Taylor series of the theta function of `f`, with derivatives scaled by `c`. -/
-def thetaKernel (hκ : IsLiftWeight n n' κ eb e) (c : ℂ) {a b : AutChar E} {ea : InfinitePlace E → ℤ}
+def thetaKernel (hκ : IsLiftWeight n n' κ eb e) (c : ℂ) {a b : AutChar E}
     {ψ ψ' : (w : FinPlace E) → MulChar (ResField w) ℂ} (ha : a.HasWeight ea ψ)
     (hb : b.HasWeight eb ψ') (K : Subgroup (Gf E n)) :
     Kernel n n' κ e ea K ((stdSpace E n).hom (stdSpace E n')).finitePart where

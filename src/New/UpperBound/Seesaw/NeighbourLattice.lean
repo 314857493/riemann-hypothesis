@@ -314,6 +314,8 @@ lemma star_one_add_neighbourScale_mul (hπ : IsSplitSquarefree P (N : E) π) :
 lemma normNegOne_mem : (normNegOne (E := E) : 𝔸f E) ∈ Ô E :=
   SetLike.coe_mem _
 
+/-- Integrality of the axis vector `neighbourAxis X X'' P i` in `Ô E`, used in
+`isNeighbourVector_col_neighbourMatrix` and `exists_add_neighbourTranslation_mem_iff`. -/
 lemma neighbourAxis_mem (i : PairIndex X X'') : neighbourAxis X X'' P i ∈ Ô E := by
   rcases i with (i | i) | (i | i) <;>
     simp [neighbourAxis, zero_mem, one_mem, star_mem_Ô, mul_mem, idem_mem_Ô]
@@ -440,7 +442,7 @@ lemma isNeighbourVector_col_neighbourMatrix [DecidableEq X] [DecidableEq X'']
     neg_mem (add_mem (idem_mem_Ô _) hπ.one_sub_idem_mul_inv_mem)
   refine
     { mul_coeff := mul_neighbourCoeff hP hκ m
-      mem_of_ne := fun i hi₁ hi₂ ↦ by
+      mem_of_ne := fun i _ _ ↦ by
         rcases i with (i | ⟨⟩) | (i | ⟨⟩) <;>
           simp_all [neighbourMatrix_apply, neighbourAxis]
       star_mul_mem := fun i ↦ by
@@ -612,7 +614,7 @@ omit [WeilData E] in
 /-- The conjugate of `residueOverN y` (the adele `y w / N` at `w ∈ P`, `0` elsewhere) is unchanged
 by multiplication with the conjugate of `idem P`, so it is supported at the places conjugate to
 `P`. -/
-lemma star_idem_mul_star_residueOverN [Fact N.Prime] (y : P → ZMod N) :
+lemma star_idem_mul_star_residueOverN (y : P → ZMod N) :
     star (idem P) * star (residueOverN y) = star (residueOverN y) := by
   rw [← star_mul', idem_mul_residueOverN]
 
@@ -645,6 +647,41 @@ lemma star_idem_mul_neighbour_add_translation (hπ : IsSplitSquarefree P (N : E)
     simp only [neighbourAxis, star_mul', Sum.elim_inl, Sum.elim_inr, Pi.zero_apply]
     grind
 
+/-- Multiplying the conjugate of a finite adele `w` by `normNegOne` (which is integral of norm
+`-1`) preserves integrality in both directions: `normNegOne * star w ∈ Ô E` if and only if
+`w ∈ Ô E`. -/
+private lemma normNegOne_mul_star_mem_iff (w : 𝔸f E) :
+    (normNegOne (E := E) : 𝔸f E) * star w ∈ Ô E ↔ w ∈ Ô E := by
+  set η : 𝔸f E := ↑(normNegOne (E := E))
+  have hη_norm : star η * η = -1 := star_normNegOne_mul_self
+  have hη_mem : η ∈ Ô E := normNegOne_mem
+  refine ⟨fun h ↦ ?_, fun h ↦ mul_mem hη_mem (star_mem_Ô h)⟩
+  have h_inv : η * star (η * star w) = -w := by
+    rw [star_mul', star_star, ← mul_assoc, mul_comm η (star η), hη_norm, neg_one_mul]
+  simpa only [h_inv, neg_mem_iff] using mul_mem hη_mem (star_mem_Ô h)
+
+/-- For `π` split squarefree for `N` at `P` and `z = normNegOne * π⁻¹ * star t`, the product
+`idem P * (N * z)` is integral if and only if `star (idem P) * t` is integral, since `N * z`
+equals `star π` times `normNegOne * star t` and `star π` is a unit at `P`. -/
+private lemma idem_mul_natCast_mul_mem_iff (hπ : IsSplitSquarefree P (N : E) π) (t : 𝔸f E)
+    {z : 𝔸f E} (hz : z = (normNegOne (E := E) : 𝔸f E) * ↑π⁻¹ * star t) :
+    idem P * ((N : 𝔸f E) * z) ∈ Ô E ↔ star (idem P) * t ∈ Ô E := by
+  set η : 𝔸f E := ↑(normNegOne (E := E))
+  -- `N z = η π̄ t̄`, and `π̄` is a unit at `P`.
+  have h_mul : idem P * ((N : 𝔸f E) * z) = star (π : 𝔸f E) * (η * star (star (idem P) * t)) := by
+    simp only [hz, η, hπ.natCast_eq_mul_star, star_mul', star_star]
+    grind [π.mul_inv]
+  have h_div : η * star (star (idem P) * t) =
+      star ((1 - idem P) * (↑π⁻¹ : 𝔸f E)) * (idem P * ((N : 𝔸f E) * z)) := by
+    simp only [h_mul, star_sub, star_one, star_mul', star_star]
+    grind [idem_mul_star hπ.isConjDisjoint, star_mul_star_inv π]
+  rw [← normNegOne_mul_star_mem_iff (star (idem (P : Set (FinPlace E))) * t)]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [h_div]
+    exact mul_mem (star_mem_Ô hπ.one_sub_idem_mul_inv_mem) h
+  · rw [h_mul]
+    exact mul_mem hπ.star_mem_integralAdeles h
+
 /-- Let the prime `N` be split as `P` and its conjugate, let `π` be split squarefree for `N` at `P`,
 let `η = normNegOne` have norm `-1` and, for residues `y` modulo `N` at the places of `P`, let
 `residueOverN y` be the adele `y / N` at `P` and `0` elsewhere. Multiplication by the conjugate of
@@ -658,14 +695,7 @@ lemma exists_class_star_idem_mul_mem_iff [Fact N.Prime] (hP : IsSplitLevel P N)
       star (idem P) * t ∈ Ô E ∧ y₀ = y := by
   set η : 𝔸f E := ↑(normNegOne (E := E))
   have hη_norm : star η * η = -1 := star_normNegOne_mul_self
-  have hη_mem : η ∈ Ô E := normNegOne_mem
-  -- The map `w ↦ η w̄` preserves integrality in both directions.
-  have h_twist (w : 𝔸f E) : η * star w ∈ Ô E ↔ w ∈ Ô E := by
-    refine ⟨fun h ↦ ?_, fun h ↦ mul_mem hη_mem (star_mem_Ô h)⟩
-    have h_inv : η * star (η * star w) = -w := by
-      rw [star_mul', star_star, ← mul_assoc, mul_comm η (star η), hη_norm, neg_one_mul]
-    simpa only [h_inv, neg_mem_iff] using mul_mem hη_mem (star_mem_Ô h)
-  -- It turns the left side into `z - y / N` at `P`.
+  -- The map `w ↦ η w̄` turns the left side into `z - y / N` at `P`.
   set z : 𝔸f E := η * ↑π⁻¹ * star t with hz
   obtain ⟨y₀, hy₀⟩ : ∃ y₀ : P → ZMod N, ∀ y : P → ZMod N,
       idem P * (z - residueOverN y) ∈ Ô E ↔ idem P * ((N : 𝔸f E) * z) ∈ Ô E ∧ y₀ = y :=
@@ -675,20 +705,7 @@ lemma exists_class_star_idem_mul_mem_iff [Fact N.Prime] (hP : IsSplitLevel P N)
       idem P * (z - residueOverN y) := by
     simp only [hz, star_mul', star_add, star_star]
     grind
-  -- `N z = η π̄ t̄`, and `π̄` is a unit at `P`.
-  have h_mul : idem P * ((N : 𝔸f E) * z) = star (π : 𝔸f E) * (η * star (star (idem P) * t)) := by
-    simp only [hz, hπ.natCast_eq_mul_star, star_mul', star_star]
-    grind [π.mul_inv]
-  have h_div : η * star (star (idem P) * t) =
-      star ((1 - idem P) * (↑π⁻¹ : 𝔸f E)) * (idem P * ((N : 𝔸f E) * z)) := by
-    simp only [h_mul, star_sub, star_one, star_mul', star_star]
-    grind [idem_mul_star hπ.isConjDisjoint, star_mul_star_inv π]
-  rw [← h_twist, h_sub, hy₀, ← h_twist (star (idem (P : Set (FinPlace E))) * t)]
-  refine and_congr_left' ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · rw [h_div]
-    exact mul_mem (star_mem_Ô hπ.one_sub_idem_mul_inv_mem) h
-  · rw [h_mul]
-    exact mul_mem hπ.star_mem_integralAdeles h
+  rw [← normNegOne_mul_star_mem_iff, h_sub, hy₀, idem_mul_natCast_mul_mem_iff hπ t hz]
 
 /-- Let the prime `N` be split as `P` and its conjugate and `π` split squarefree for `N` at `P`.
 `kroneckerOne` lets the unitary `γ` act on each column. Let `η = normNegOne` have norm `-1`. For
@@ -725,7 +742,7 @@ lemma exists_add_neighbourTranslation_mem_iff [Fact N.Prime] (hP : IsSplitLevel 
 omit [Fintype X] [Fintype X'] [Fintype X''] [DecidableEq X] [DecidableEq X'] [DecidableEq X''] in
 /-- The translation `n y = neighbourTranslation X X'' y` is supported at the places conjugate to
 `P`: multiplication by `star (idem P)`, the idempotent `j̄` of these places, fixes it. -/
-lemma star_idem_smul_neighbourTranslation [Fact N.Prime] (y : X' → P → ZMod N) :
+lemma star_idem_smul_neighbourTranslation (y : X' → P → ZMod N) :
     star (idem P : 𝔸f E) • neighbourTranslation X X'' y = neighbourTranslation X X'' y := by
   ext1 ⟨i, a⟩
   rcases i with (i | i) | (i | i) <;>
@@ -895,7 +912,7 @@ unitary `γ` (`neighbourUnitary`, with matrix `neighbourMatrix X X'' P π`) act 
 `n y = neighbourTranslation X X'' y` has row `η ȳ / N` at `e` and `-ȳ / N` at `e''`, both
 supported at the places conjugate to `P`. If `z` is integral at `P`, then so is `γ z + n y`: at
 `P`, `γ` is integral and `n y` is `0`. -/
-lemma idem_mul_neighbour_add_translation_mem [Fact N.Prime] (hπ : IsSplitSquarefree P (N : E) π)
+lemma idem_mul_neighbour_add_translation_mem (hπ : IsSplitSquarefree P (N : E) π)
     {z : PairIndex X X'' × X' → 𝔸f E} (hz : ∀ i : PairIndex X X'' × X', idem P * z i ∈ Ô E)
     (y : X' → P → ZMod N) (i : PairIndex X X'' × X') :
     idem P * (kroneckerOne X' (PairIndex X X'') (neighbourUnitary X X'' hπ) • z +
@@ -950,7 +967,7 @@ lemma existsUnique_add_neighbourTranslation_mem [Fact N.Prime] (hP : IsSplitLeve
 omit [Fintype X] [Fintype X'] [Fintype X''] [DecidableEq X] [DecidableEq X'] [DecidableEq X''] in
 /-- Under `hπ`, the translations `n y = neighbourTranslation X X'' y` are supported above `N`:
 multiplication by the idempotent `idem` of `P` and its conjugate places fixes them. -/
-lemma idem_conjClosure_smul_neighbourTranslation [Fact N.Prime] (hπ : IsSplitSquarefree P (N : E) π)
+lemma idem_conjClosure_smul_neighbourTranslation (hπ : IsSplitSquarefree P (N : E) π)
     (y : X' → P → ZMod N) :
     (idem (P : Set (FinPlace E)).conjClosure : 𝔸f E) • neighbourTranslation X X'' y =
       neighbourTranslation X X'' y := by
@@ -973,15 +990,15 @@ lemma neighbourCosetRep_mem_neighbourLattice [Fact N.Prime] (hP : IsSplitLevel P
       neighbourCosetRep a ∈ neighbourLattice X' hπ hκ :=
   add_mem (neighbourTranslation_mem_neighbourLattice hP hπ hκ a.1) a.2.out.property.1
 
-/-- For a prime `N` and a finite set `P` of places with `N = π π̄` split and squarefree
-(`IsSplitSquarefree`), let `z` be a matrix indexed by `PairIndex X X'' × X'`, let `y` be residues
+/-- For a finite set `P` of places with `N = π π̄` split and squarefree (`IsSplitSquarefree`),
+let `z` be a matrix indexed by `PairIndex X X'' × X'`, let `y` be residues
 modulo `N` at `P` and `q` a class in `AwayLatticeQuotient`, with `κ` the factors scaling the rows
 at the places dividing `β` and `β̄`, each `1` or an adele `δ` of norm one that is `1` above `N`
 (`IsScalingAtM`), and let `e` be the idempotent of `P` and its conjugate places. Then
 `z - neighbourCosetRep (y, q)` is integral (`stdLattice`) if and only if the part above `N` of
 `neighbourTranslation X X'' y - z` is integral and `z - e • z` differs from a representative of
 `q` by an integral matrix. -/
-private lemma sub_neighbourCosetRep_mem_stdLattice_iff [Fact N.Prime]
+private lemma sub_neighbourCosetRep_mem_stdLattice_iff
     (hπ : IsSplitSquarefree P (N : E) π) {hκ : IsScalingAtM N β δ κ}
     (z : PairIndex X X'' × X' → 𝔸f E) (y : X' → P → ZMod N)
     (q : AwayLatticeQuotient X' hπ hκ) :

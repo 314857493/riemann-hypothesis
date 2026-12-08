@@ -67,7 +67,7 @@ lemma IsPolar.landau {r : ℂ → ℂ} (h : IsPolar E r) {A β : ℝ} (hβ : 0 <
         _ = A * Real.exp (β * u) := by rw [mul_assoc, ← Real.exp_add]; ring_nf
   have h_sign (x : ℝ) (hx : x ∈ Ioc β 2) (h_neg : meromorphicOrderAt Φ x < 0) :
       0 ≤ (meromorphicTrailingCoeffAt Φ x).re := by
-    simpa [(h_res x (by simpa using hβ.trans hx.1)).2, h_neg] using hr x hx.1
+    simpa [(h_res x (hβ.trans hx.1)).2, h_neg] using hr x hx.1
   obtain ⟨h_order, -⟩ := TauCeti.hasLaplace_toMeromorphicNFOn_of_ae_le_exp hg
     (fun z (hz : β < z.re) ↦ hΦ z (hβ.trans hz)) hL h_sign
   simp [(h_res ρ (hβ.trans hρ)).2, not_lt.2 (h_order ρ hρ)]

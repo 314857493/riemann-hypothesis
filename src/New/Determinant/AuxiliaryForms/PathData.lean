@@ -77,14 +77,16 @@ abbrev gridLevelGen : NumberField.RingOfIntegers D.E := D.piM ^ D.natB
 `D.natB`, times the product of the places of `ϑ`. -/
 abbrev gridModulus : Modulus D.E := D.twistModulus ϑ D.natB
 
+/-- At the trivial twist `ϑ = 1`, the grid modulus `𝔪 = 𝔟 Q` has no `Q`-places and
+reduces to the untwisted ideal `(ϖ^{natB})`. -/
 lemma gridModulus_one_ideal : (D.gridModulus 1).ideal = span {D.gridLevelGen} := by
   -- the trivial twist has no places, so its modulus is the untwisted one
-  rw [show (D.gridModulus 1).ideal = (D.untwistedModulus D.natB).ideal by rfl',
+  rw [show (D.gridModulus 1).ideal = (D.untwistedModulus D.natB).ideal from mul_one _,
     D.ideal_untwistedModulus_eq_span]
 
 /-- The twist whose places divide `New.Data.triangleModulus`: `ϑ` in the grid `false`, the trivial
 twist in the grid `true`. -/
-abbrev triangleTwist (ϑ : D.MFoldTwist) : Bool → D.MFoldTwist
+abbrev triangleTwist : Bool → D.MFoldTwist
   | false => ϑ
   | true => 1
 
@@ -111,7 +113,7 @@ abbrev triangleModulus (z : Bool) (ϑ : D.MFoldTwist) : Modulus D.E :=
 product of the chosen places, and `b = D.natB ≥ 1`. The triangle modulus of grid `z`, which is
 `ϖ Q` for `z = false` (grid `Y`) and `ϖ ^ b` for `z = true` (grid `Ỹ`), divides the grid modulus
 `ϖ ^ b Q`; this is stated as an inclusion of ideals. -/
-lemma gridModulus_ideal_le_triangleModulus_ideal (ϑ : D.MFoldTwist) (z : Bool) :
+lemma gridModulus_ideal_le_triangleModulus_ideal (z : Bool) :
     (gridModulus ϑ).ideal ≤ (triangleModulus z ϑ).ideal := by
   let M : Ideal (NumberField.RingOfIntegers D.E) :=
     ∏ i : (k : Fin 2) × D.ChosenPlace k, (D.chosenPlace i).asIdeal
@@ -246,7 +248,7 @@ instance gridChar_hasWeight :
 `ϑ x` of `m`-fold twists, is an edge family (`IsEdgeFamily`). The real Schwartz datum is the Fock
 vector of `gridHarmonic`, a harmonic polynomial that is a highest weight vector for the lowest
 `K`-types of both parameters. -/
-lemma isEdgeFamily_grid_succ_left {z : Bool} {i j : ℕ} {I : Type} (ϑ : I → D.MFoldTwist)
+lemma isEdgeFamily_grid_succ_left {I : Type} (ϑ : I → D.MFoldTwist)
     (hi : i + 1 ≤ D.m) (hj : j ≤ D.m) :
     IsEdgeFamily (fun x : I ↦ gridChar (ϑ x) z i) (D.gridKernel z i j)
       (D.gridKernel z (i + 1) j) true (D.gridHarmonic 0 true z i z i j (i + 1) j) :=
@@ -257,7 +259,7 @@ lemma isEdgeFamily_grid_succ_left {z : Bool} {i j : ℕ} {I : Type} (ϑ : I → 
 
 /-- The step from the node `(i, j)` to `(i, j + 1)` of grid `z`, for `i, j + 1 ≤ m` and a family
 `ϑ x` of `m`-fold twists, is an edge family (`IsEdgeFamily`). -/
-lemma isEdgeFamily_grid_succ_right {z : Bool} {i j : ℕ} {I : Type} (ϑ : I → D.MFoldTwist)
+lemma isEdgeFamily_grid_succ_right {I : Type} (ϑ : I → D.MFoldTwist)
     (hi : i ≤ D.m) (hj : j + 1 ≤ D.m) :
     IsEdgeFamily (fun x : I ↦ gridChar (ϑ x) (!z) j) (D.gridKernel z i j)
       (D.gridKernel z i (j + 1)) false (D.gridHarmonic 0 false (!z) j z i j i (j + 1)) :=
@@ -370,8 +372,7 @@ the places of the twist `ϑ`. The family `ψ = gridTamePart ϑ c l` of character
 fields is `ω ^ (l + 1)`, times the tame part of `ϑ ^ (l + 1)` if `c` is true, where
 `ω = D.chiMLocal` is a fixed family that is trivial outside the chosen places. The index type `n`
 of the character is unrelated to `n'` and does not affect the value. -/
-lemma gridChar_det {ϑ : D.MFoldTwist} (c : Bool) (l : ℕ) (n : Type) [Fintype n]
-    {n' : Type} [Fintype n'] [DecidableEq n'] (s : n' → ℤˣ) (k : stdLevel D.E n') :
+lemma gridChar_det {n' : Type} [Fintype n'] [DecidableEq n'] (s : n' → ℤˣ) (k : stdLevel D.E n') :
     (gridChar ϑ c l n).val (G.det (s := s) (1, k.val)) =
       (gridModulus ϑ).charOfTamePart (gridTamePart ϑ c l)
         ((gridModulus ϑ).reductionGL k).val.det := by
@@ -387,8 +388,7 @@ the trivial twist, and let `n` be the basis index set of the node `(z, a, b)`. T
 `levelIndex ϑ z a b` is the index in `GL_n(O_E / 𝔪)` of the level `nodeLevel` of the node. In the
 grid `Ỹ` (`z = true`), and in the grid `Y` for `a ≠ 0`, this level is the kernel of reduction modulo
 `𝔟`, and the index is the order of `GL_n(O_E / 𝔟)`. -/
-lemma levelIndex_eq_card_GL_untwisted {ϑ : D.MFoldTwist} {z : Bool} {a b : ℕ}
-    (h_node : z = true ∨ a ≠ 0) :
+lemma levelIndex_eq_card_GL_untwisted (h_node : z = true ∨ a ≠ 0) :
     levelIndex ϑ z a b = card (GL (D.GridIndex z a b) (D.gridModulus 1).ResidueRing) := by
   -- away from the `Y_b` the level is the kernel of reduction modulo `𝔟`, which is onto,
   -- so the index is the order of the target
@@ -716,6 +716,8 @@ def formMap (S : EdgeTuple ϑ) (z : Bool) :
   | a, b, down p => transposedMove (S (columnEdge z a b)) ∘ₗ p.formMap S z
   | _, b, right (a := a) p => liftMove (S (rowEdge z a b)) ∘ₗ p.formMap S z
 
+/-- Concatenating grid paths takes the union of their edge sets, used to compute edge
+sets of paths through an inner corner for period transfer. -/
 lemma edges_append (p : GridPath a₀ b₀ a b) (q : GridPath a b a' b') :
     (p.append q).edges z = p.edges z ∪ q.edges z := by
   induction q with

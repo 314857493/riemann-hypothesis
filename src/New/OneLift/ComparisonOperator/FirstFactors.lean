@@ -69,6 +69,25 @@ section LineLeftSide
 
 open Matrix MvPolynomial New Rows Finset
 
+/-- The column renaming `f ∘ D.rowIndexOfNumber ∘ Fin.val ⊕ᵥ g` factors through `inFirstCols`:
+the first columns go to the letters of sign `1` on `D.RowIndex` placed by `f`, and the remaining
+columns go to the variables on `AddedIndex j` placed by `g`. -/
+private lemma New.Data.renameRowsCols_eq_aevalTower_comp_inFirstCols {P : Parameters} {D : Data P}
+    (j : D.LiftIndex) {n : Type*} (f : D.RowIndex → n) (g : AddedIndex j → n) :
+    renameRowsCols (id : FirstFactorIndex j → FirstFactorIndex j)
+        (f ∘ D.rowIndexOfNumber ∘ Fin.val ⊕ᵥ g) =
+      (aevalTower (renameRowsCols id g) fun x : ((_ : D.Φ) × FirstFactorIndex j) × ℕ ↦
+          renameRowsCols id f (fockLetters (D.signsW j) (untwistedDescentPair j).numbering 1
+            (.X x))).comp
+        (inFirstCols (Φ := D.Φ) (p := D.posRank j)) := by
+  ext1 ⟨τ, a, s | s⟩
+  · -- exactly one index has sign `1` and number `s`, namely `D.rowIndexOfNumber s`
+    simp only [rename_X, Prod.map_apply, id_eq, Sum.elim_inl, Function.comp_apply,
+      fockLetters, descentPair, Int.pred_toNat, aeval_X, map_sum, inFirstCols,
+      AlgHom.coe_comp, aevalTower_X]
+    rw [sum_eq_single] <;> grind [rowIndexOfNumber, D.basisNumber.eq_symm_apply, signsW]
+  · simp [inFirstCols]
+
 /-- The determinant product `New.Rows.stackedDetProd` of the matrices `New.Data.constantRows` for
 the short basis `D.shortRows i` at the class chosen by `i` has its columns renamed. `f` renames the
 positive indices of W_j, the space of the `j`-th lift with indices `D.RowIndex`. `g` renames the
@@ -83,22 +102,8 @@ lemma New.Data.renameRowsCols_stackedDetProd_eq_sum {P : Parameters} {D : Data P
         renameRowsCols id f (letterPoly (D.signsW j) (untwistedDescentPair j).numbering 1
             (untwistedDescentPair j).colsPlus (Pi.single l 1)) *
           renameRowsCols id g (stackedDetProdCoords j i (D.shortRows i) l) := by
-  -- The renaming factors through `inFirstCols`: the first columns go to the letters of sign `1` on
-  -- `D.RowIndex`, placed by `f`, and the coefficients to the variables on `AddedIndex j`, placed by
-  -- `g`.
-  have rename_eq : renameRowsCols (id : FirstFactorIndex j → FirstFactorIndex j)
-        (f ∘ D.rowIndexOfNumber ∘ Fin.val ⊕ᵥ g) =
-      (aevalTower (renameRowsCols id g) fun x : ((_ : D.Φ) × FirstFactorIndex j) × ℕ ↦
-          renameRowsCols id f (fockLetters (D.signsW j) (untwistedDescentPair j).numbering 1
-            (.X x))).comp
-        (inFirstCols (Φ := D.Φ) (p := D.posRank j)) := by
-    ext1 ⟨τ, a, s | s⟩
-    · -- exactly one index has sign `1` and number `s`, namely `D.rowIndexOfNumber s`
-      simp only [rename_X, Prod.map_apply, id_eq, Sum.elim_inl, Function.comp_apply,
-        fockLetters, descentPair, Int.pred_toNat, aeval_X, map_sum, inFirstCols,
-        AlgHom.coe_comp, aevalTower_X]
-      rw [sum_eq_single] <;> grind [rowIndexOfNumber, D.basisNumber.eq_symm_apply, signsW]
-    · simp [inFirstCols]
+  -- The renaming factors through `inFirstCols` (`renameRowsCols_eq_aevalTower_comp_inFirstCols`).
+  have rename_eq := renameRowsCols_eq_aevalTower_comp_inFirstCols j f g
   -- `toPoly_stackedDetProdCoords` expands `inFirstCols (stackedDetProd …)` in the basis
   -- `nablaBasis` with coordinates `stackedDetProdCoords`; both sides become the same double sum, up
   -- to the order of summation.
@@ -206,7 +211,8 @@ lemma firstFactorSize_sq_le_exp {q n : ℕ} {H : ℤ}
   grw [D.card_stdClasses_le_exp principalLevel_le_stdLevel h_carrier,
     D.card_stdClasses_le_exp principalLevel_le_stdLevel h_fin]
   grw [H_le, hn_le_M, card_eq_nat_card, card_GL_le,
-    Modulus.card_residueRing_le (levelModulus_ideal_le normQ_mul_M_pow_mem_modulus),
+    Modulus.card_residueRing_le (𝔪 := D.untwistedModulus 2)
+      (levelModulus_ideal_le (S := D.levelPlaces TameChar.one) normQ_mul_M_pow_mem_modulus),
     ← le_exp_of_log_le]
   -- The goals left are the inequality of logarithms, which is `h_scale`, and positivity conditions.
   · simp only [map_pow, map_natCast, norm_pow, RCLike.norm_natCast, ← pow_mul, Nat.reduceMul,
@@ -401,11 +407,11 @@ lemma addedDatum_mem_integralAway
     addedDatum ϑ j u x ∈ Seesaw.integralAway n := by
   -- The values of an additive character of a finite group are roots of unity.
   have h_char (y : Matrix (FirstFactorIndex j) D.CarrierIndex (D.untwistedModulus 2).ResidueRing) :
-      traceChar u y ∈ Seesaw.integralAway n := fun l _ _ ι ↦
+      traceChar u y ∈ Seesaw.integralAway n := fun _ _ _ ι ↦
     ((ι.compAddChar _).norm_apply _).le
   rw [addedDatum]
   split
-  · exact sum_mem fun g _ ↦ h_char _
+  · exact sum_mem fun _ _ ↦ h_char _
   · exact zero_mem _
 
 /-- Every conjugate of a value of `New.Data.addedDatum`, for a matrix `u` modulo ϖ², has absolute
@@ -468,13 +474,14 @@ automorphism of ℂ. Suppose that the `σ`-conjugates of the values of `v` on a 
 most `B`. Suppose also that a linear form `θ` has `‖σ (θ Q)‖ ≤ C` for every homogeneous `Q` of
 degree `n` with `‖σ (Q z)‖ ≤ B` on `S`. Then the `σ`-conjugate of `θ ∘ v` has norm at most `C`. -/
 lemma sqrt_weylNormSq_comp_le_of_eval_le {T N ι : Type} [Fintype T] [DecidableEq T] [Fintype N]
-    [DecidableEq N] {κ : T → ℕ → ℕ} (σ : ℂ ≃+* ℂ) (θ : MvPolynomial ι ℂ →ₗ[ℂ] ℂ)
+    {κ : T → ℕ → ℕ} (σ : ℂ ≃+* ℂ) (θ : MvPolynomial ι ℂ →ₗ[ℂ] ℂ)
     {v : WeylIndex N κ → MvPolynomial ι ℂ} {n : ℕ} {S : Set (ι → ℂ)} {B C : ℝ}
     (hv_hom : ∀ l : WeylIndex N κ, (v l).IsHomogeneous n)
     (hv_le : ∀ z ∈ S, √(weylNormSq (σ ∘ eval z ∘ v)) ≤ B)
     (hθ : ∀ Q : MvPolynomial ι ℂ, Q.IsHomogeneous n → (∀ z ∈ S, ‖σ (Q.eval z)‖ ≤ B) →
       ‖σ (θ Q)‖ ≤ C) :
     √(weylNormSq (σ ∘ θ ∘ v)) ≤ C := by
+  classical
   -- Test against a functional f of norm at most one, and apply `hθ` to Q = ∑ f l • v l.
   refine sqrt_weylNormSq_le_of_dual σ fun f hf ↦ ?_
   have hQ_hom : (∑ l, f l • v l).IsHomogeneous n :=

@@ -90,7 +90,7 @@ lemma norm_le_two_mul_re_add {p t : ℝ} {z : ℂ} (hp : 0 ≤ p) (hz : ‖z - p
     ‖z‖ ≤ 2 * z.re + 12 * t := by
   have h_norm : ‖z‖ ≤ p + ‖z - p‖ := by
     simpa [abs_of_nonneg hp] using norm_le_insert' z p
-  have h_re : -‖z - p‖ ≤ z.re - p := by simpa using neg_le_of_abs_le (abs_re_le_norm (z - p))
+  have h_re : -‖z - p‖ ≤ z.re - p := neg_le_of_abs_le (abs_re_le_norm (z - p))
   linarith
 
 private lemma laplace_radius_bounds {T ρ : ℝ} (hT : 1 ≤ T) (hρ : T * ρ = 1e-13) :
@@ -103,7 +103,6 @@ private lemma laplace_radius_bounds {T ρ : ℝ} (hT : 1 ≤ T) (hρ : T * ρ = 
 lemma inv_one_add_sq_pow_le_exp_pow_four {T ρ : ℝ} {h : ℕ} (hT : 1 ≤ T) (hρ : T * ρ = 1e-13)
     (hh : 10 ^ 30 * T ^ 3 ≤ h) : (1 + ρ ^ 2)⁻¹ ^ h ≤ rexp (-100 * T) ^ 4 := by
   -- Take logarithms: `log (1 + ρ²) ≥ 2 ρ² / (ρ² + 2)`, `h ≥ 10³⁰ T³` and `ρ² T² = 10⁻²⁶`.
-  have hρ_le := (laplace_radius_bounds hT hρ).2
   have h_gap : 400 * T ≤ 10 ^ 30 * T ^ 3 * (2 * ρ ^ 2 / (ρ ^ 2 + 2)) := by
     have h_sq : T ^ 2 * ρ ^ 2 = 1e-13 ^ 2 := by rw [← mul_pow, hρ]
     field_simp
@@ -132,7 +131,7 @@ lemma le_pow_mul_of_le {β : ℝ} {N : ℕ} {V W I : ℝ} (hβ : 16 ≤ β) (hN 
   have h_error : 48 * β ^ (16 * N) * 16 ^ (9 * N) ≤ β ^ (50 * N) :=
     calc 48 * β ^ (16 * N) * 16 ^ (9 * N) ≤ β ^ 2 * β ^ (16 * N) * β ^ (9 * N) := by
           gcongr
-          nlinarith
+          nlinarith only [hβ]
       _ ≤ β ^ (50 * N) := by
           rw [← pow_add, ← pow_add]
           exact pow_le_pow_right₀ hβ_one (by omega)
@@ -295,7 +294,40 @@ private lemma one_le_laplace_scale {n m : Type*} [Fintype n] [Fintype m] [Nonemp
     {β T : ℝ} (h_log_β : 1 ≤ β.log) (hT : T = (card n + card m : ℝ) ^ 2 * β.log) :
     1 ≤ T := by
   have h_card : (1 : ℝ) ≤ card n + card m := mod_cast Nat.add_pos_left Fintype.card_pos _
-  nlinarith
+  rw [hT]
+  exact one_le_mul_of_one_le_of_one_le (one_le_pow₀ h_card) h_log_β
+
+/-- For `1 ≤ d`, `d + 1 ≤ D`, `D + L ≤ β`, `log β ≥ 1`, and `T = D² log β`, both `d²` and
+`d² log (d + L + 1)` are at most `T`. -/
+private lemma sq_and_sq_mul_log_le_laplace_scale {L : ℕ} {D β T d : ℝ}
+    (hβ_le : D + L ≤ β) (h_log_β : 1 ≤ β.log) (hT : T = D ^ 2 * β.log)
+    (hd : 1 ≤ d) (hd' : d + 1 ≤ D) :
+    d ^ 2 ≤ T ∧ d ^ 2 * (d + L + 1).log ≤ T := by
+  have h_sq : d ^ 2 ≤ D ^ 2 := pow_le_pow_left₀ (by linarith) (by linarith) 2
+  have h_log : (d + L + 1).log ≤ β.log := log_le_log (by positivity) (by linarith)
+  rw [hT]
+  exact ⟨h_sq.trans (le_mul_of_one_le_right (sq_nonneg _) h_log_β),
+    mul_le_mul h_sq h_log (log_nonneg (by linarith)) (sq_nonneg _)⟩
+
+omit [Nonempty n] [Nonempty m] in
+/-- Near the identity (`‖(j s).1 - 1‖ ≤ 2⁻¹` and `‖(j s).2 - 1‖ ≤ 2⁻¹`), the phase `φ s` equals
+the difference of the two matrix-logarithm traces, so `l.laplaceIntegrand k j φ s` factors as the
+product of the two normalised discrete-series coefficients. -/
+private lemma IsLaplaceDatum.laplaceIntegrand_eq_mul_div_cexp_of_near
+    (h_datum : IsLaplaceDatum l k j τ B e φ) (hk : k.HasLargeGap h) {s : S}
+    (h_fst : ‖((j s).1 : Matrix n n ℂ) - 1‖ ≤ 2⁻¹)
+    (h_snd : ‖((j s).2 : Matrix m m ℂ) - 1‖ ≤ 2⁻¹) :
+    l.laplaceIntegrand k j φ s =
+      (l.dsCoeff (j s).1 /
+        cexp (intDiagonal l.lowestKType * logOneAdd (subOnePair j s).1).trace) *
+      ((-k).dsCoeff (j s).2 /
+        cexp (intDiagonal (-k).lowestKType * logOneAdd (subOnePair j s).2).trace) := by
+  -- The phase at the matrix logarithms `logOneAdd` of the two components of `j s` is still `φ s`.
+  have h_phase : l.phase k ((subOnePair j s).map logOneAdd logOneAdd) = φ s :=
+    h_datum.phase_logOneAdd s h_fst h_snd
+  rw [laplaceIntegrand, ← h_phase, dsCoeff_neg hk]
+  -- Unfold the phase as a difference of traces and use `exp (x - y) = exp x / exp y`.
+  simp [phase, intDiagonal, field, ← diagonal_neg, Complex.exp_sub, Complex.exp_neg]
 
 /-- **The cone near the identity.** Let `j` and `φ` satisfy `IsLaplaceDatum`: in particular `φ` is
 additive, and for `(g, g') = j s` it is `φ s = tr (μ (g - 1)) - tr (μ' (g' - 1))`. Let both
@@ -315,28 +347,15 @@ lemma IsLaplaceDatum.norm_laplaceIntegrand_le_mul_re_add_of_near
   have hn_pos : (1 : ℝ) ≤ card n := Nat.one_le_cast.2 Fintype.card_pos
   have hm_pos : (1 : ℝ) ≤ card m := Nat.one_le_cast.2 Fintype.card_pos
   have hT_one : 1 ≤ T := one_le_laplace_scale h_log_β hT
-  have hδ_half : δ ≤ 2⁻¹ := by nlinarith [(norm_nonneg _).trans h_fst]
-  have h_dim (d : ℝ) (hd : 1 ≤ d) (hd' : d + 1 ≤ card n + card m) :
-      d ^ 2 ≤ T ∧ d ^ 2 * (d + L + 1).log ≤ T := by
-    have h_sq : d ^ 2 ≤ (card n + card m : ℝ) ^ 2 :=
-      pow_le_pow_left₀ (by linarith) (by linarith) 2
-    have h_log : (d + L + 1).log ≤ β.log := log_le_log (by positivity) (by linarith)
-    refine ⟨by nlinarith, ?_⟩
-    rw [hT]
-    exact mul_le_mul h_sq h_log (log_nonneg (by linarith)) (sq_nonneg _)
-  obtain ⟨hn_sq, hn_log⟩ := h_dim (card n) hn_pos (by linarith)
-  obtain ⟨hm_sq, hm_log⟩ := h_dim (card m) hm_pos (by linarith)
+  have hδ_half : δ ≤ 2⁻¹ := by nlinarith only [hT_one, hδ]
+  obtain ⟨hn_sq, hn_log⟩ := sq_and_sq_mul_log_le_laplace_scale hβ_le h_log_β hT hn_pos (by linarith)
+  obtain ⟨hm_sq, hm_log⟩ := sq_and_sq_mul_log_le_laplace_scale hβ_le h_log_β hT hm_pos (by linarith)
   set ratio_l : ℂ := l.dsCoeff (j s).1 /
-    cexp (intDiagonal l.lowestKType * logOneAdd (subOnePair j s).1).trace with h_ratio_l
+    cexp (intDiagonal l.lowestKType * logOneAdd (subOnePair j s).1).trace
   set ratio_k : ℂ := (-k).dsCoeff (j s).2 /
-    cexp (intDiagonal (-k).lowestKType * logOneAdd (subOnePair j s).2).trace with h_ratio_k
-  -- The phase at the matrix logarithms `logOneAdd` of the two components of `j s` is still `φ s`.
-  have h_prod : l.laplaceIntegrand k j φ s = ratio_l * ratio_k := by
-    have h_phase : l.phase k ((subOnePair j s).map logOneAdd logOneAdd) = φ s :=
-      h_datum.phase_logOneAdd s (h_fst.trans hδ_half) (h_snd.trans hδ_half)
-    rw [h_ratio_l, h_ratio_k, laplaceIntegrand, ← h_phase, dsCoeff_neg hk]
-    -- Unfold the phase as a difference of traces and use `exp (x - y) = exp x / exp y`.
-    simp [phase, intDiagonal, field, ← diagonal_neg, Complex.exp_sub, Complex.exp_neg]
+    cexp (intDiagonal (-k).lowestKType * logOneAdd (subOnePair j s).2).trace
+  have h_prod : l.laplaceIntegrand k j φ s = ratio_l * ratio_k :=
+    h_datum.laplaceIntegrand_eq_mul_div_cexp_of_near hk (h_fst.trans hδ_half) (h_snd.trans hδ_half)
   obtain ⟨a, ha, ha_near⟩ : ∃ a ∈ Set.Icc (0 : ℝ) 1, ‖ratio_l - a‖ ≤ a / 10 + rexp (-100 * T) :=
     exists_norm_dsCoeff_div_cexp_sub_le hl hl_le h_fst hT_one hn_sq hn_log hδ
   obtain ⟨c, hc, hc_near⟩ : ∃ c ∈ Set.Icc (0 : ℝ) 1, ‖ratio_k - c‖ ≤ c / 10 + rexp (-100 * T) :=

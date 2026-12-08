@@ -123,7 +123,7 @@ def divStarClass : (𝔸f E)ˣ →* U1ClassGroup Q := (QuotientGroup.mk' _).comp
 /-- Let `E` be a CM field, with complex conjugation `y ↦ ȳ`, and `Q` a finite set of finite places
 of `E`. The map `divStarClass Q`, which sends a finite idele `y` to the class of `y / ȳ` in `Cl_Q`,
 is surjective, by Hilbert's Theorem 90 for finite ideles. -/
-lemma divStarClass_surjective (Q : Finset (FinPlace E)) :
+lemma divStarClass_surjective :
     Function.Surjective (divStarClass Q : (𝔸f E)ˣ → U1ClassGroup Q) :=
   QuotientGroup.mk_surjective.comp finIdele_divStar_surjective
 
@@ -134,17 +134,14 @@ variable {Q}
 def galoisLift (c : U1ClassGroup Q) : Gal(Ω/E) :=
   (artinMap Gal(Ω/E) (Function.surjInv (divStarClass_surjective Q) c)).out
 
-/-- Let `E` be a CM field, `Gal(Ω/E)` its absolute Galois group, and `Q` a finite set of places of
-`E`. Let the character `χ` of `Gal(Ω/E)` satisfy `χ(Art y) = η(y / ȳ)` for an idele class character
-`η` of modulus `Q` that is trivial at the places of `S` and their conjugates (`IsFromU1 S Q χ`). If
-the image of `g` in the abelianised Galois group is the Artin symbol of the idele `y`, then `χ` has
-the same value at `g` and at `galoisLift (divStarClass Q y)`, the chosen Galois element for the
-class of `y / ȳ` in `Cl_Q`. -/
-lemma _root_.New.IsFromU1.apply_galoisLift {C : Type*} [CommMonoid C] {S : Set (FinPlace E)}
-    {χ : Gal(Ω/E) →* C} (hχ : IsFromU1 S Q χ) {y : (𝔸f E)ˣ} {g : Gal(Ω/E)}
-    (hy : artinMap Gal(Ω/E) y = g) : χ (galoisLift (divStarClass Q y)) = χ g := by
-  -- On norm-one ideles the idele character of `χ` factors through a homomorphism `η'` on `Cl_Q`;
-  -- both sides are the value of `η'` at the class of `y / ȳ`.
+/-- A Galois character `χ` satisfying `IsFromU1 S Q χ` induces a homomorphism
+`η' : U1ClassGroup Q →* C` such that `η' (divStarClass Q x) = χ g` whenever
+`artinMap Gal(Ω/E) x = g`. -/
+private lemma _root_.New.IsFromU1.exists_u1ClassGroup_hom {C : Type*} [CommMonoid C]
+    {S : Set (FinPlace E)} {χ : Gal(Ω/E) →* C} (hχ : IsFromU1 S Q χ) :
+    ∃ η' : U1ClassGroup Q →* C, ∀ (x : (𝔸f E)ˣ) (g : Gal(Ω/E)),
+      artinMap Gal(Ω/E) x = g → η' (divStarClass Q x) = χ g := by
+  -- On norm-one ideles the idele character of `χ` factors through a homomorphism `η'` on `Cl_Q`.
   obtain ⟨η, η_principal, η_unit, η_artin⟩ : ∃ η : (𝔸f E)ˣ →* C,
       (∀ x : Eˣ, η (principalIdele x) = 1) ∧ (∀ a ∈ idelesUnitOff (Set.conjClosure S),
         (∀ w ∈ (Q : Set _) \ S.conjClosure, Valued.v ((ideleAt w a).val - 1) < 1) → η a = 1) ∧
@@ -155,14 +152,28 @@ lemma _root_.New.IsFromU1.apply_galoisLift {C : Type*} [CommMonoid C] {S : Set (
     rintro u (⟨x, hx⟩ | ⟨h_unit, h_one⟩)
     · simpa [← hx] using η_principal x
     · exact η_unit _ (idelesUnitOff_mono bot_le h_unit) fun w ⟨hw, _⟩ ↦ h_one w hw
-  have hη' (x : (𝔸f E)ˣ) : η' (divStarClass Q x) = η (x / star x) :=
+  refine ⟨η', fun x g hx ↦ ?_⟩
+  have hη' : η' (divStarClass Q x) = η (x / star x) :=
     congrArg η (Units.ext rfl : Unitary.toUnits (divStar x) = x / star x)
+  rw [hη', η_artin x g hx]
+
+/-- Let `E` be a CM field, `Gal(Ω/E)` its absolute Galois group, and `Q` a finite set of places of
+`E`. Let the character `χ` of `Gal(Ω/E)` satisfy `χ(Art y) = η(y / ȳ)` for an idele class character
+`η` of modulus `Q` that is trivial at the places of `S` and their conjugates (`IsFromU1 S Q χ`). If
+the image of `g` in the abelianised Galois group is the Artin symbol of the idele `y`, then `χ` has
+the same value at `g` and at `galoisLift (divStarClass Q y)`, the chosen Galois element for the
+class of `y / ȳ` in `Cl_Q`. -/
+lemma _root_.New.IsFromU1.apply_galoisLift {C : Type*} [CommMonoid C] {S : Set (FinPlace E)}
+    {χ : Gal(Ω/E) →* C} (hχ : IsFromU1 S Q χ) {y : (𝔸f E)ˣ} {g : Gal(Ω/E)}
+    (hy : artinMap Gal(Ω/E) y = g) : χ (galoisLift (divStarClass Q y)) = χ g := by
+  -- Both sides are the value of the induced character `η'` on `Cl_Q` at the class of `y / ȳ`.
+  obtain ⟨η', hη'⟩ := hχ.exists_u1ClassGroup_hom (Q := Q)
   -- By definition, `galoisLift` lifts the Artin symbol of a chosen preimage `z` of the class.
   let z : (𝔸f E)ˣ := Function.surjInv (divStarClass_surjective Q) (divStarClass Q y)
   have h_lift : artinMap Gal(Ω/E) z = galoisLift (divStarClass Q y) := (Quotient.out_eq _).symm
-  calc χ (galoisLift (divStarClass Q y)) = η (z / star z) := η_artin z _ h_lift
-    _ = η' (divStarClass Q y) := by rw [← hη', Function.surjInv_eq (divStarClass_surjective Q)]
-    _ = χ g := by rw [hη', η_artin y g hy]
+  calc χ (galoisLift (divStarClass Q y)) = η' (divStarClass Q z) := (hη' z _ h_lift).symm
+    _ = η' (divStarClass Q y) := by rw [Function.surjInv_eq (divStarClass_surjective Q)]
+    _ = χ g := hη' y g hy
 
 variable {O R R' : Type*} [CommSemiring O] [AddCommMonoid R] [Module O R] [AddCommMonoid R']
   [Module O R']
@@ -293,7 +304,7 @@ character of modulus `Q` trivial above `ℓ` (`IsFromU1`), and for `v` in `I`, o
 `φ v` be a Frobenius element at a place (valuation subring) `A v : ClosurePlace` of `Ω` over `v`.
 Then the value of `ψ` at `Θ_{Q ∪ I}` is its value at `Θ_Q` times the factors
 `1 - (ϑ ψ)(φ v) ^ (±1) (v.q) ^ (-e)` for `v` in `I`, `e` in the list and both signs. -/
-lemma groupRingEval_element_union (Y : StickelbergerSystem ℓ S₀ g₀)
+lemma groupRingEval_element_union
     {Q I : Finset (FinPlace E)} (h_disj : Disjoint Q I) (h_aux : IsAuxiliary S₀ (Q ∪ I))
     {ψ : Gal(Ω/E) →* PadicAlgCl ℓ} (hψ : IsFromU1 (placesDividing E ℓ) Q ψ)
     {A : FinPlace E → ClosurePlace} (hA : ∀ v ∈ I, IsPlaceOver (A v) v)

@@ -9,9 +9,9 @@ public import Lib.General.LinearAlgebra.MatricesNearIdentity
 
 This file begins the localization near the compact subgroups. It concerns a monoid `S` that maps to
 `U(ε) × U(η)`, for two vectors of signs `ε` and `η`, together with the parameters of two discrete
-series. Let `μ` and `μ'` be the diagonal matrices of the weights of their lowest `K`-types. Among
-other properties, the function `φ s = tr (μ (g - 1)) - tr (μ' (g' - 1))` of the image `(g, g')` of
-`s`, the difference of the two phases, is additive and purely imaginary.
+series. Let `μ` and `μ'` be the diagonal matrices of the weights of their lowest `K`-types. For `s`
+with image `(g, g')`, the Laplace datum requires the phase difference
+`φ s = tr (μ (g - 1)) - tr (μ' (g' - 1))` to satisfy `φ (s * t) = φ s + φ t` and `(φ s).re = 0`.
 The file defines the phase difference `New.HCParam.phase`, steep parameters, the properties
 `New.DiscreteSeries.IsLaplaceDatum` and the integrand `New.HCParam.laplaceIntegrand`. It also
 proves the polar decomposition of an invertible matrix.

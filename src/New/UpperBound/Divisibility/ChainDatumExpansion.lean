@@ -3,6 +3,7 @@ module
 import Mathlib.Data.Rat.Cast.OfScientific
 public import New.UpperBound.Objects.Columns
 import New.UpperBound.Divisibility.ChainValuation
+import New.UpperBound.Size.ShortColumns
 
 /-!
 # Two invariant sums of translates attached to a chain datum
@@ -166,19 +167,23 @@ noncomputable def gluingTuple (y : D.GluingClasses) : D.Translations :=
     Pi.single (2 * (i : ℕ) + 1) (poleRow (D.InitIndex (2 * i + 1 + 1)) (y i)))
 
 variable {D} in
+/-- At even lift index `2 * i`, `gluingTuple y` places the pole column `-y i / N` of the
+`i`-th double-lift gluing. -/
 lemma gluingTuple_two_mul (y : D.GluingClasses) (i : Fin (D.ϱ + 1)) :
     gluingTuple y (2 * i) = poleColumn (D.InitIndex (2 * i)) (y i) := by
   rw [gluingTuple, Finset.sum_apply, Fintype.sum_eq_single i]
   · simp
-  · intro i' hi'
+  · intro i' _
     simp [show (i : ℕ) ≠ i' by lia, show 2 * (i : ℕ) ≠ 2 * i' + 1 by lia]
 
 variable {D} in
+/-- At odd lift index `2 * i + 1`, `gluingTuple y` places the conjugate pole row
+`-ȳ i / N` of the `i`-th double-lift gluing. -/
 lemma gluingTuple_two_mul_add_one (y : D.GluingClasses) (i : Fin (D.ϱ + 1)) :
     gluingTuple y (2 * i + 1) = poleRow (D.InitIndex (2 * i + 1 + 1)) (y i) := by
   rw [gluingTuple, Finset.sum_apply, Fintype.sum_eq_single i]
   · simp
-  · intro i' hi'
+  · intro i' _
     simp [show (i : ℕ) ≠ i' by lia, show 2 * (i : ℕ) + 1 ≠ 2 * i' by lia]
 
 variable {D} in
@@ -192,7 +197,7 @@ lemma gluingTuple_mem_supportedTranslations (y : D.GluingClasses) :
   have h_single (l : ℕ) (z : D.X (l + 1) × D.X l → 𝔸f D.E)
       (hz : ∀ k' : D.X (l + 1) × D.X l, z k' w = 0) :
       (Pi.single l z : D.Translations) j k w = 0 := by
-    obtain rfl | h_ne := eq_or_ne j l <;> simp [*]
+    obtain rfl | _ := eq_or_ne j l <;> simp [*]
   refine Finset.sum_induction _ (fun z : D.Translations ↦ z j k w = 0)
     (by simp +contextual) (by simp) fun i _ ↦ ?_
   simp [h_single _ _ fun k' ↦ poleColumn_apply_eq_zero (y i) k' w hw_notMem,
@@ -391,8 +396,10 @@ lemma exists_isWeakChainDatum_compositeLift_eq :
   have h_inv : (plainTensor Ψ').IsInvariant ϑ := by simpa [← h_eq] using hΨ.isInvariant
   refine ⟨Ψ', ⟨h_adm, isJointlyInvariant_of_plainTensor h_inv⟩, fun φ ↦ ?_⟩
   have h_chain : chainOfTensor ϑ φ (plainTensor Ψ') =
-      chainCombination ϑ Ψ' D.translateDatum (2 * (D.ϱ + 1)) φ := by
-    simp [plainTensor, chain, Finsupp.sum, compUpTo_liftInPairs_tmul]
+      chainCombination ϑ Ψ' D.translateDatum (2 * D.ϱ + 2) φ := by
+    simp only [plainTensor, chain, Finsupp.sum, compUpTo_liftInPairs_tmul, map_sum, map_smul,
+      lift_pure, LinearMap.coe_sum, Finset.sum_apply]
+    rfl
   rw [compositeLift, h_eq, h_chain]
   exact restrictToYOfEq_apply _ fun j ↦ chainCombination ϑ Ψ' D.translateDatum j φ
 

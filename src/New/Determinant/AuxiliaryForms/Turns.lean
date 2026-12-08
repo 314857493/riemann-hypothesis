@@ -130,9 +130,11 @@ structure IsTurn (ϑ : D.MFoldTwist) (w : Finset (GridNode × GridNode)) : Prop 
   vertical : IsVerticalEdge c.low c.fst ∧ ¬IsVerticalEdge c.fst c.high ∨
     IsVerticalEdge c.lowExt c.snd ∧ ¬IsVerticalEdge c.snd c.highExt
   /-- Opposite edges have the same character. -/
-  edgeChar_fst : edgeChar ϑ (c.fst, c.high) = edgeChar ϑ (c.lowExt, c.snd)
+  edgeChar_fst : edgeChar ϑ (c.fst, c.high) = edgeChar ϑ (c.lowExt, c.snd) := by
+    simp [edgeChar, IsVerticalEdge]
   /-- Opposite edges have the same character. -/
-  edgeChar_snd : edgeChar ϑ (c.snd, c.highExt) = edgeChar ϑ (c.low, c.fst)
+  edgeChar_snd : edgeChar ϑ (c.snd, c.highExt) = edgeChar ϑ (c.low, c.fst) := by
+    simp [edgeChar, IsVerticalEdge]
   /-- Only the group of `V` acts at `Ṽ`. -/
   apply_highExt (g : NodeFamily ϑ) (hg : IsAdmissibleFamily g) :
     g c.highExt = blockInlGL c.highEquiv (g c.high)
@@ -197,7 +199,7 @@ abbrev sumGL (g : NodeFamily ϑ) : GL (D.NodeIndex c.fst ⊕ B) (gridModulus ϑ)
 
 end Definitions
 
-variable {D : Data P} {B T : Type} [Fintype T] [DecidableEq T]
+variable {D : Data P} {B T : Type}
   {c : D.Corner B T} {ϑ : D.MFoldTwist} {w : Finset (GridNode × GridNode)} {N : ℕ}
   {Ψ' : EdgeTuple ϑ → ℂ}
 
@@ -209,13 +211,13 @@ variable {S : EdgeTuple ϑ}
   (x : Matrix (D.NodeIndex c.high) (D.NodeIndex c.fst ⊕ B) (gridModulus ϑ).ResidueRing)
   (v' : Matrix T B (gridModulus ϑ).ResidueRing)
 
-omit [Fintype T] [DecidableEq T] in
 /-- Extracting `oldColumn` from `c.oldTuple S y v` recovers `v`. -/
 lemma oldColumn_oldTuple : c.oldColumn (c.oldTuple S y v) = v := by simp [oldColumn, oldTuple]
 
-omit [Fintype T] [DecidableEq T] in
 /-- Extracting `newRow` from `c.newTuple S x v'` recovers `v'`. -/
 lemma newRow_newTuple : c.newRow (c.newTuple S x v') = v' := by simp [newRow, newTuple]
+
+variable [Fintype T] [DecidableEq T]
 
 namespace IsTurn
 
@@ -267,7 +269,7 @@ end IsTurn
 
 end Tuples
 
-variable [Fintype B] [DecidableEq B]
+variable [Fintype T] [DecidableEq T] [Fintype B] [DecidableEq B]
 
 namespace IsTurn
 
@@ -653,6 +655,8 @@ lemma isRamifiedRatio_turnRatio {i j : ℕ} (hi : i < D.m) (hj : j < D.m) :
     D.IsRamifiedRatio (D.turnRatio i j) :=
   ⟨squarePair hi hj, ⟨j + 1, by omega, by omega⟩, isRamified_squarePair hi hj, fun _ ↦ rfl⟩
 
+/-- Finset-membership form of `isRamifiedRatio_turnRatio`, used in
+`HasSmallRatios.heightLe_inv_rpow_mul_prod_turnRatio` (`LongForms.lean`). -/
 lemma isRamifiedRatio_turnRatio_of_mem (s : ℕ × ℕ)
     (hs : s ∈ Finset.range D.m ×ˢ Finset.range D.m) : D.IsRamifiedRatio (D.turnRatio s.1 s.2) :=
   isRamifiedRatio_turnRatio (by grind) (by grind)
@@ -663,6 +667,12 @@ lemma card_gridIndex_square (z : Bool) (a b : ℕ) :
       card (D.GridIndex z a (b + 1) ⊕ D.GridIndex z (a + 1) b) := by
   cases z <;> simp [card_gridIndex] <;> grind
 
+/-- The bijection between the two pairs of opposite corners of the square `(a, b)` in grid `z`. -/
+private noncomputable abbrev squareCornerEquiv (z : Bool) (a b : ℕ) :
+    D.GridIndex z a b ⊕ D.GridIndex z (a + 1) (b + 1) ≃
+      D.GridIndex z a (b + 1) ⊕ D.GridIndex z (a + 1) b :=
+  equivOfCardEq (card_gridIndex_square (D := D) z a b)
+
 /-- The character of the residue ring with given tame parts is multiplicative in the tame parts. -/
 lemma charOfTamePart_gridModulus_mul {ϑ : D.MFoldTwist}
     (ψ ψ' : ∀ w : FinPlace D.E, MulChar (ResField w) ℂ) :
@@ -671,10 +681,18 @@ lemma charOfTamePart_gridModulus_mul {ϑ : D.MFoldTwist}
   ext
   apply finprod_mul_distrib <;> toFinite_tac
 
+variable (z : Bool) (ha : a < D.m) (hb : b < D.m)
+
+include ha hb
+
+/-- The lift index `(if z then a else b) + 1` attached to the square `(a, b)` of the grid `z`. -/
+private abbrev squareLiftIndex : D.LiftIndex :=
+  ⟨(if z then a else b) + 1, by grind⟩
+
 /-- The characters of the two edges at the node `(a, b)` of the grid `z` multiply to the character
 with components `(squarePair ha hb).tamePart * ϑ.tamePart ^ n`, for `n = a + 1` if `z` and
 `n = b + 1` otherwise. -/
-lemma edgeChar_columnEdge_mul_rowEdge (z : Bool) (ha : a < D.m) (hb : b < D.m) (ϑ : D.MFoldTwist) :
+lemma edgeChar_columnEdge_mul_rowEdge (ϑ : D.MFoldTwist) :
     edgeChar ϑ (columnEdge z a b) * edgeChar ϑ (rowEdge z a b) =
       (gridModulus ϑ).charOfTamePart ((squarePair ha hb).tamePart * ϑ.tamePart ^
         ((if z then a else b) + 1)) := by
@@ -692,8 +710,7 @@ transposed lifts, is `rankTwist` of the product `ν * ϑ.toAutChar ^ n` in the r
 `ν = (squarePair ha hb).character = D.untwistedLiftChar (a + 1) * D.untwistedLiftChar (b + 1)`, with
 `D.untwistedLiftChar j` the untwisted character of the `j`-th lift, `ϑ.toAutChar` is the character
 of the twist `ϑ`, and `n = a + 1` if `z`, `n = b + 1` otherwise. -/
-lemma gridChar_mul_gridChar_eq_rankTwist (z : Bool) (ha : a < D.m) (hb : b < D.m) (ϑ : D.MFoldTwist)
-    {p q : Type} [Fintype p] [Fintype q]
+lemma gridChar_mul_gridChar_eq_rankTwist (ϑ : D.MFoldTwist) {p q : Type} [Fintype p] [Fintype q]
     (hpq : card p + card q = card (D.GridIndex z a (b + 1)) + card (D.GridIndex z (a + 1) b)) :
     gridChar ϑ z a p * gridChar ϑ (!z) b q =
       rankTwist ((squarePair ha hb).character * ϑ.toAutChar ^ ((if z then a else b) + 1))
@@ -711,8 +728,7 @@ lemma gridChar_mul_gridChar_eq_rankTwist (z : Bool) (ha : a < D.m) (hb : b < D.m
 `W` minus its number of negative signs is at most `(squarePair ha hb).negWeight τ`, minus the
 weight of the pair of the square at the infinite place `τ`. The signs are `D.gridSigns z 0`, those
 of the nodes of the grid `z` (offset `0`). -/
-lemma card_gridIndex_square_le (z : Bool) (ha : a < D.m) (hb : b < D.m)
-    (τ : NumberField.InfinitePlace D.E) :
+lemma card_gridIndex_square_le (τ : NumberField.InfinitePlace D.E) :
     (card (D.GridIndex z a (b + 1) ⊕ D.GridIndex z (a + 1) b) : ℤ) ≤
       2 * ((squarePair ha hb).negWeight τ : ℤ) +
         2 * (negCount (Sum.elim (D.gridSigns z 0 a (b + 1)) (D.gridSigns z 0 (a + 1) b)) : ℤ) := by
@@ -729,24 +745,21 @@ form `f` at the node `(a, b + 1)` of the grid `z` and every functional `l` on th
 cardinalities, with constant `κ / c` between the values of `l` on the lift followed by the
 transposed lift of `f` and on the transposed lift followed by the lift of `f`, for the inverse of
 the character with tame part `(squarePair ha hb).tamePart * ϑ.tamePart ^ n`. -/
-private lemma exists_squareLaw_grid_norm_sq (z : Bool) (ha : a < D.m) (hb : b < D.m) :
+private lemma exists_squareLaw_grid_norm_sq :
     ∃ (C : ℝ) (κ : ℂ), ∀ ϑ : D.MFoldTwist, ∃ c ≠ (0 : ℂ),
       ‖c‖ ^ 2 = C * lValueProd (D.twistModulus ϑ D.natB).places
-        ((squarePair ha hb).character * ϑ.toAutChar ^ ((if z then a else b) + 1))⁻¹ D.t ∧
+        ((squarePair ha hb).character * ϑ.toAutChar ^ (squareLiftIndex z ha hb).val)⁻¹ D.t ∧
       ∀ (f : D.GridForm z a (b + 1)) (l : D.GridForm z (a + 1) b →ₗ[ℂ] ℂ),
         SquareLaw ((gridModulus ϑ).charOfTamePart
-            ((squarePair ha hb).tamePart * ϑ.tamePart ^ ((if z then a else b) + 1)))⁻¹
-          (equivOfCardEq (card_gridIndex_square (D := D) z a b))
+            ((squarePair ha hb).tamePart * ϑ.tamePart ^ (squareLiftIndex z ha hb).val))⁻¹
+          (squareCornerEquiv (D := D) z a b)
           (κ / c) (fun x ↦ l (transposedMove x.toCols₂ (liftMove x.toCols₁ f)))
           (fun y ↦ l (liftMove y.toRows₂ (transposedMove y.toRows₁ f))) := by
-  let pair : D.CriticalPair := squarePair ha hb
-  let n : D.LiftIndex := ⟨(if z then a else b) + 1, by grind⟩
   have h_signs : negCount (Sum.elim (D.gridSigns z 0 a (b + 1)) (D.gridSigns z 0 (a + 1) b)) =
       negCount (D.gridSigns z 0 (a + 1) (b + 1)) + negCount (D.gridSigns z 0 a b) := by
     simp [negCount_gridSigns]
   have h_rank : card (D.GridIndex z (a + 1) (b + 1)) = card (D.GridIndex z a b) + 2 * D.t := by
     cases z <;> simp [card_gridIndex] <;> grind
-  have h_card := card_gridIndex_square (D := D) z a b
   -- On the two kept corners together at least two more signs are positive than negative.
   have h_few_neg :
       2 * negCount (Sum.elim (D.gridSigns z 0 a (b + 1)) (D.gridSigns z 0 (a + 1) b)) + 2 ≤
@@ -755,16 +768,17 @@ private lemma exists_squareLaw_grid_norm_sq (z : Bool) (ha : a < D.m) (hb : b < 
   have h_chars (ϑ : D.MFoldTwist) {p q : Type} [Fintype p] [Fintype q]
       (hpq : card p + card q = card (D.GridIndex z a (b + 1)) + card (D.GridIndex z (a + 1) b)) :
       gridChar ϑ z a p * gridChar ϑ (!z) b q =
-        rankTwist (pair.character * ϑ.toAutChar ^ n.val)⁻¹⁻¹
+        rankTwist ((squarePair ha hb).character * ϑ.toAutChar ^ (squareLiftIndex z ha hb).val)⁻¹⁻¹
           (D.GridIndex z a (b + 1) ⊕ D.GridIndex z (a + 1) b) := by
     simpa only [inv_inv] using gridChar_mul_gridChar_eq_rankTwist z ha hb ϑ hpq
   exact one_square_identity_of_isEdgeFamily (D.gridSpace 0 z a b) (D.gridSpace 0 z (a + 1) (b + 1))
     (D.gridSpace 0 z a (b + 1))
     (D.gridSpace 0 z (a + 1) b) (isEdgeFamily_grid_succ_right id ha hb)
     (isEdgeFamily_grid_succ_left id ha hb) (isEdgeFamily_grid_succ_left id ha hb.le)
-    (isEdgeFamily_grid_succ_right id ha.le hb) (equivOfCardEq h_card) h_signs D.t h_rank h_few_neg
-    (card_gridIndex_square_le z ha hb)
-    (pair.isTameFor_inv_mul_pow (isRamified_squarePair ha hb) D.natB n) h_chars
+    (isEdgeFamily_grid_succ_right id ha.le hb) (squareCornerEquiv (D := D) z a b) h_signs D.t
+    h_rank h_few_neg (card_gridIndex_square_le z ha hb)
+    ((squarePair ha hb).isTameFor_inv_mul_pow (isRamified_squarePair ha hb) D.natB
+      (squareLiftIndex z ha hb)) h_chars
 
 /-- Crossing the square `(a, b)` of the grid `z`, for `a, b < m`: there are a constant `κ`, a
 bijection `σ` between the indices of the two pairs of opposite corners and numbers `c ϑ ≠ 0` with
@@ -776,7 +790,7 @@ transposed lift and a lift, satisfy the square law with constant `κ / c ϑ`; th
 edges from `(a, b)` to `(a, b + 1)` (`columnEdge`) and to `(a + 1, b)` (`rowEdge`). The numbers
 `c ϑ` have absolute value `turnRatio` up to a constant and a power of the norm of the modulus of
 `ϑ`. -/
-lemma exists_squareLaw_grid_hasAbsUpToNormPower (z : Bool) (ha : a < D.m) (hb : b < D.m) :
+lemma exists_squareLaw_grid_hasAbsUpToNormPower :
     ∃ (κ : ℂ) (σ : D.GridIndex z a b ⊕ D.GridIndex z (a + 1) (b + 1) ≃
         D.GridIndex z a (b + 1) ⊕ D.GridIndex z (a + 1) b) (c : D.MFoldTwist → ℂˣ),
       D.HasAbsUpToNormPower (fun ϑ : D.MFoldTwist ↦ c ϑ)
@@ -791,21 +805,23 @@ lemma exists_squareLaw_grid_hasAbsUpToNormPower (z : Bool) (ha : a < D.m) (hb : 
           (fun y : Matrix (D.GridIndex z a (b + 1) ⊕ D.GridIndex z (a + 1) b)
               (D.GridIndex z a b) (gridModulus ϑ).ResidueRing ↦
             l (liftMove y.toRows₂ (transposedMove y.toRows₁ f))) := by
-  -- The character of the square is `(ν * ϑ.toAutChar ^ n)⁻¹` for `ν = pair.character`, with
-  -- `n = a + 1` if `z` and `n = b + 1` otherwise. It is tame, and a function `c` of `ϑ` with
-  -- `‖c ϑ‖ ^ 2` a constant times `lValueProd` of this character has the absolute value
-  -- `turnRatio` up to a constant and a power of the norm.
-  let pair : D.CriticalPair := squarePair ha hb
-  let n : D.LiftIndex := ⟨(if z then a else b) + 1, by grind⟩
-  have h_ratio : (fun ϑ : D.MFoldTwist ↦ D.lRatioProd pair.character pair.z (ϑ.pow n)) =
+  -- The character of the square is `(ν * ϑ.toAutChar ^ n)⁻¹` for
+  -- `ν = (squarePair ha hb).character`, with `n = a + 1` if `z` and `n = b + 1` otherwise. It is
+  -- tame, and a function `c` of `ϑ` with `‖c ϑ‖ ^ 2` a constant times `lValueProd` of this
+  -- character has the absolute value `turnRatio` up to a constant and a power of the norm.
+  have h_ratio :
+      (fun ϑ : D.MFoldTwist ↦
+        D.lRatioProd (squarePair ha hb).character (squarePair ha hb).z
+          (ϑ.pow (squareLiftIndex z ha hb))) =
       if z then D.turnRatio b a else D.turnRatio a b := by
     funext ϑ
-    cases z <;> simp [pair, n, squarePair, turnRatio, mul_comm (D.untwistedLiftChar (b + 1))]
-  have h_card := card_gridIndex_square (D := D) z a b
+    cases z <;> simp [squarePair, turnRatio, mul_comm (D.untwistedLiftChar (b + 1))]
   choose C κ c hc_ne hc_norm h_law using exists_squareLaw_grid_norm_sq z ha hb
-  refine ⟨κ, equivOfCardEq h_card, fun ϑ ↦ Units.mk0 (c ϑ) (hc_ne ϑ), ?_, fun ϑ f l ↦ ?_⟩
+  refine ⟨κ, squareCornerEquiv (D := D) z a b, fun ϑ ↦ Units.mk0 (c ϑ) (hc_ne ϑ), ?_,
+    fun ϑ f l ↦ ?_⟩
   · simpa only [h_ratio, Units.val_mk0] using
-      pair.hasAbsUpToNormPower_of_norm_sq_eq_lValueProd D.natB n hc_norm
+      (squarePair ha hb).hasAbsUpToNormPower_of_norm_sq_eq_lValueProd D.natB
+        (squareLiftIndex z ha hb) hc_norm
   · rw [edgeChar_columnEdge_mul_rowEdge z ha hb ϑ]
     exact h_law ϑ f l
 
@@ -886,8 +902,6 @@ lemma isTurn_innerCorner {z : Bool} (hab : a < b) (hb : b < D.m) (ϑ : D.MFoldTw
   ne_low_and_ne_lowExt := by simp
   endpoints_notMem e he := by simpa using hw e he
   vertical := by cases z <;> simp [IsVerticalEdge]
-  edgeChar_fst := by simp [edgeChar, IsVerticalEdge]
-  edgeChar_snd := by simp [edgeChar, IsVerticalEdge]
   apply_highExt g _ := (blockInlGL_sumEmpty _).symm
   exists_eq_low g hg k := by
     -- An admissible family is free at `(z, a, b)`, which is neither an end nor on the diagonal.
@@ -970,6 +984,34 @@ lemma sum_formMap_eq_of_squareLaw {z : Bool} {ϑ : D.MFoldTwist} {w : Finset (Gr
   simp only [GridPath.formMap_append, LinearMap.comp_apply]
   exact h_square
 
+/-- If replacing the `z`-half `q.down.right.append r` of `Γ'` by `q.right.down.append r` (giving
+`Γ`) scales every weighted form-map sum read by a functional depending only on the edges of the
+other half `!z` by `C ϑ`, then `gridPeriod Γ' Ψ' g x = C x.1 * gridPeriod Γ Ψ g x` for every period
+triple `x`. -/
+private lemma gridPeriod_eq_mul_of_sum_formMap_eq {z : Bool} {Γ' : TwoGridPath D.m}
+    {q : GridPath 0 D.m a (b + 1)} {r : GridPath (a + 1) b Γ'.diagonalIndex Γ'.diagonalIndex}
+    (hΓ' : Γ'.half z = q.down.right.append r)
+    {Ψ Ψ' : ∀ ϑ : D.MFoldTwist, EdgeTuple ϑ → ℂ} {C : D.MFoldTwist → ℂ}
+    (g : GInf D.E (D.gridSigns true 0 Γ'.diagonalIndex Γ'.diagonalIndex)) (x : D.PeriodTriple) :
+    let Γ : TwoGridPath D.m := ⟨Γ'.diagonalIndex, update Γ'.half z (q.right.down.append r)⟩
+    (∀ (ϑ : D.MFoldTwist) (F : D.GridForm z 0 D.m)
+      (l : EdgeTuple ϑ → D.GridForm z Γ'.diagonalIndex Γ'.diagonalIndex →ₗ[ℂ] ℂ),
+      DependsOn l ((Γ'.half !z).edges !z) →
+      ∑ S ∈ tuplesOn ϑ Γ'.edges, Ψ' ϑ S * l S ((q.down.right.append r).formMap S z F) =
+        C ϑ * ∑ S ∈ tuplesOn ϑ Γ.edges, Ψ ϑ S * l S ((q.right.down.append r).formMap S z F)) →
+    gridPeriod Γ' Ψ' g x = C x.1 * gridPeriod Γ Ψ g x := by
+  intro Γ h_cross
+  rcases x with ⟨ϑ, F₀, F₁⟩
+  -- The form that starts in the grid `z` crosses the square, the other half gives the functional.
+  cases z
+  · simpa [gridPeriod, hΓ', Γ] using h_cross ϑ F₀
+      (fun S ↦ (diagonalPeriodForm ϑ Γ'.diagonalIndex_le g).flip
+        ((Γ'.half true).formMap S true F₁))
+      fun S S' h ↦ by simp only [(Γ'.half true).formMap_congr (z := true) h]
+  · simpa [gridPeriod, hΓ', Γ] using h_cross ϑ F₁
+      (fun S ↦ diagonalPeriodForm ϑ Γ'.diagonalIndex_le g ((Γ'.half false).formMap S false F₀))
+      fun S S' h ↦ by simp only [(Γ'.half false).formMap_congr (z := false) h]
+
 /-- Fix an off-diagonal corner `a < b < D.m` in half `z`. Every turn there transfers periods
 with bound `1` and the same nonzero factor `c ϑ` for each twist `ϑ`. Up to a constant and a power
 of the norm of its modulus, the absolute value of this factor is the Hecke ratio `turnRatio` at
@@ -992,7 +1034,7 @@ lemma exists_transfersPeriods_off_diagonal (z : Bool) (hab : a < b) (hb : b < D.
   have h_old : Γ'.edges = K.oldEdges w := edges_eq_oldEdges_innerCorner Γ' q r hΓ'
   have h_new : Γ.edges = K.newEdges w := edges_update_eq_newEdges_innerCorner z Γ' q r
   have h_apart : ∀ e ∈ w, e.1 ≠ (z, a, b) ∧ e.2 ≠ (z, a, b) ∧ e.2 ≠ (z, a + 1, b + 1) := by
-    rintro ⟨u, v⟩ he
+    rintro ⟨u, v⟩ _
     grind [→ GridPath.eq_and_le_of_mem_edges, Prod.le_def]
   have h_turn (ϑ : D.MFoldTwist) : K.IsTurn ϑ w := isTurn_innerCorner hab hb ϑ h_apart
   have h_datum (ϑ : D.MFoldTwist) : ∃ Ψ : EdgeTuple ϑ → ℂ, IsPathDatum (1 * N ϑ) Γ.edges Ψ ∧
@@ -1006,25 +1048,11 @@ lemma exists_transfersPeriods_off_diagonal (z : Bool) (hab : a < b) (hb : b < D.
   refine ⟨Ψ, hΨ, fun Ξ hΞ g ↦ ?_⟩
   -- The exchange for a form `F` that starts in the grid `z`, read by functionals `l S` that depend
   -- on the other half of the path only.
-  have h_cross (ϑ : D.MFoldTwist) (F : D.GridForm z 0 D.m)
-      (l : EdgeTuple ϑ → D.GridForm z Γ'.diagonalIndex Γ'.diagonalIndex →ₗ[ℂ] ℂ)
-      (hl : DependsOn l ((Γ'.half !z).edges !z)) :
-      ∑ S ∈ tuplesOn ϑ Γ'.edges, Ψ' ϑ S * l S ((q.down.right.append r).formMap S z F) =
-      κ / c ϑ * ∑ S ∈ tuplesOn ϑ Γ.edges, Ψ ϑ S * l S ((q.right.down.append r).formMap S z F) := by
-    rw [h_old, h_new]
-    exact sum_formMap_eq_of_squareLaw (h_turn ϑ) (by grind) (by grind) (h_match ϑ) (h_law ϑ) F
-      (hl.mono (by grind))
-  have h_period : ∀ x : D.PeriodTriple, gridPeriod Γ' Ψ' g x = κ / c x.1 * gridPeriod Γ Ψ g x := by
-    rintro ⟨ϑ, F₀, F₁⟩
-    -- The form that starts in the grid `z` crosses the square, the other half gives the functional.
-    cases z
-    · simpa [gridPeriod, hΓ', Γ] using h_cross ϑ F₀
-        (fun S ↦ (diagonalPeriodForm ϑ Γ'.diagonalIndex_le g).flip
-          ((Γ'.half true).formMap S true F₁))
-        fun S S' h ↦ by simp only [(Γ'.half true).formMap_congr (z := true) h]
-    · simpa [gridPeriod, hΓ', Γ] using h_cross ϑ F₁
-        (fun S ↦ diagonalPeriodForm ϑ Γ'.diagonalIndex_le g ((Γ'.half false).formMap S false F₀))
-        fun S S' h ↦ by simp only [(Γ'.half false).formMap_congr (z := false) h]
+  have h_period (x : D.PeriodTriple) : gridPeriod Γ' Ψ' g x = κ / c x.1 * gridPeriod Γ Ψ g x :=
+    gridPeriod_eq_mul_of_sum_formMap_eq hΓ' g x fun ϑ F l hl ↦ by
+      rw [h_old, h_new]
+      exact sum_formMap_eq_of_squareLaw (h_turn ϑ) (by grind) (by grind) (h_match ϑ) (h_law ϑ) F
+        (hl.mono (by grind))
   obtain ⟨β, hβ⟩ : ∃ β : ℂ, ∀ x : D.PeriodTriple, gridPeriod Γ Ψ g x = β * Ξ x := hΞ g
   exact ⟨κ * β, fun x ↦ by simp [h_period, hβ, field]⟩
 

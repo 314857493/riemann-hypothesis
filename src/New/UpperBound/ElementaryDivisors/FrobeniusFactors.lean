@@ -242,7 +242,7 @@ lemma substitutionOperator_map_eq_conj (χ : R →+* O) (h_levi : h ∈ levi W (
       T.letterRep n h⁻¹ *
         T.substitutionOperator r ℓ n (fun (s : ZMod N) (d : ℕ) ↦ T.letterConj h s ((ψ s d).map χ)) *
         T.letterRep n h := by
-  simp_rw [letterRep_apply, substitutionOperator, ← kroneckerPi_mul, ← map_mul, ← kroneckerPi_map,
+  simp_rw [letterRep_apply, substitutionOperator, ← kroneckerPi_mul, ← map_mul, map_kroneckerPi,
     ← symPowMatrix_map, T.substitutionLetterMatrix_map χ h_levi]
 
 /-- Applying a ring map to the Frobenius cycle does not change the operator, which uses only the
@@ -372,7 +372,7 @@ lemma substitutionOperator_mem (α : ZMod N → ℕ → Fin k → ℝ) (x : Fin 
     have h_loss : (m + 1) * u ≤ (ℓ + 2) * u :=
       mul_le_mul_of_nonneg_right (by exact_mod_cast succ_le_succ hm) hu
     exact antitone (sub_le_sub_left h_loss (α s m b)) (reverse_prod_map_range_mem G
-      (fun b ↦ le_of_abs_le (hα_zero s b)) (fun d hd ↦ hψ s d (by lia)) b c)
+      (fun b ↦ le_of_abs_le (hα_zero s b)) (fun d _ ↦ hψ s d (by lia)) b c)
   have h_row (s : ZMod N) (b c : Fin k) :
     T.substitutionLetterMatrix r ℓ ψ s b c ∈ G (x (b, s) - K) := by
     rw [hx, substitutionLetterMatrix, of_apply]
@@ -390,7 +390,7 @@ lemma substitutionOperator_mem (α : ZMod N → ℕ → Fin k → ℝ) (x : Fin 
       ∑ s : ZMod N, weight (fun b : Fin k ↦ x (b, s) - K) (β s).val := by
     simp [h_letter, h_split, Finset.sum_sub_distrib, K]
     ring
-  rw [h_level, substitutionOperator, kroneckerPi, of_apply]
+  rw [h_level, substitutionOperator, kroneckerPi_apply]
   exact prod_mem_graded G _ _ fun s _ ↦ symPowMatrix_mem G (h_row s) (β s) (γ s)
 
 end RealFiltration
@@ -513,6 +513,8 @@ def conjFrobGenericMatrix (h : GL (Fin k) W) (s : ZMod N) (d : ℕ) :
   (T.map C).letterConj h s
     (((T.map C).letterConj h⁻¹ (s - d) (of fun b c : Fin k ↦ X (s - d, b, c))).map (· ^ T.P ^ d))
 
+/-- Evaluates `T.conjFrobGenericMatrix` at `1` as `T.frobGenericMatrix`, used in
+`map_contractOtherCopies_one` and `contractOtherCopies_one_mem_restrictTotalDegree`. -/
 lemma conjFrobGenericMatrix_one :
     T.conjFrobGenericMatrix (1 : GL (Fin k) W) = T.frobGenericMatrix := by
   ext s d b c : 4

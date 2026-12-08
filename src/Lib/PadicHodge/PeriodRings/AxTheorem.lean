@@ -18,6 +18,7 @@ import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.NumberTheory.Padics.Complex.Basic
 import TauCeti.NumberTheory.Padics.Complex.FixedPoints
+import TauCeti.RingTheory.Perfectoid.Untilt
 
 /-!
 # Tilting, Fontaine's θ, the ring O_C and Ax's theorem on Galois invariants in ℂ_p
@@ -80,14 +81,8 @@ The tilt is functorial through Tau Ceti's `PreTilt.map`, and the untilt and `θ`
 closed (every monic polynomial of positive degree over R has a root in R), then every element of R
 is the untilt x^♯ of an element x of the tilt. -/
 lemma untilt_surjective_of_isAbsIntegrallyClosed [h : IsAbsIntegrallyClosed R] :
-    (PreTilt.untilt : PreTilt R p → R).Surjective := by
-  -- choose successive `p`-th roots of `r`; the untilt of this sequence is its first term `r`
-  intro r
-  let pthRoot : R → R := Function.surjInv (h.exists_pow_eq p)
-  have h_roots (n : ℕ) : pthRoot^[n + 1] r ^ p = pthRoot^[n] r := by
-    rw [Function.iterate_succ_apply', Function.surjInv_eq (h.exists_pow_eq p)]
-  let seq : Perfection R p := ⟨fun n ↦ pthRoot^[n] r, h_roots⟩
-  exact ⟨quotientMulEquiv p (span {(p : R)}) seq, teichmuller₀_mapMonoidHom_idealQuotientMk⟩
+    (PreTilt.untilt : PreTilt R p → R).Surjective :=
+  PreTilt.untilt_surjective (h.exists_pow_eq p)
 
 /-- Let R be a p-adically complete ring in which p is not a unit. If R is absolutely integrally
 closed, then Fontaine's `θ : W(tilt R) → R` is onto. -/
@@ -131,6 +126,8 @@ lemma Selmer.valuation_intQpBar_le_iff (x y : PadicAlgCl p) :
     intQpBar p x ≤ intQpBar p y ↔ ‖x‖ ≤ ‖y‖ :=
   v.isEquiv_valuation_valuationSubring.symm x y
 
+/-- An element of `ℚ̄_p` lies in the maximal ideal of `intQpBar p` (`intQpBar p z < 1`) if and only
+if its norm is less than `1`. -/
 @[simp]
 lemma Selmer.valuation_intQpBar_lt_one_iff {z : PadicAlgCl p} : intQpBar p z < 1 ↔ ‖z‖ < 1 := by
   simpa using (valuation_intQpBar_le_iff 1 z).not
@@ -142,7 +139,7 @@ instance : UniformContinuousConstSMul ℤ_[p] (PadicAlgCl p) :=
   ⟨fun a ↦ uniformContinuous_const_smul a.val⟩
 
 /-- The absolute Galois group of `ℚ_p` stabilises the valuation ring of `ℚ̄_p`. -/
-lemma mem_decompGroup_intQpBar (g : Gp p) : g ∈ decompGroup (Gp p) (intQpBar p) :=
+lemma mem_decompGroup_intQpBar : g ∈ decompGroup (Gp p) (intQpBar p) :=
   mem_decompGroup_iff.mpr fun x ↦ by simp [← nndist_zero_right, ← nndist_smul g x]
 
 /-- On `ℚ̄_p`, the Frobenius congruence for `q` is the norm bound `‖g • x - x ^ q‖ < 1` on
@@ -246,18 +243,8 @@ lemma ax_mem_closure_fixedField (J : Subgroup (Gp p)) {x : ℂ_[p]} (hx : ∀ g 
 /-- If `x ∈ ℂ_p` is fixed by every `g` in some neighbourhood of the identity of `G_p`, then `x` is
 the image `coe' y` of an element `y` of `ℚ̄_p` under the inclusion of `ℚ̄_p` into `ℂ_p`. -/
 lemma exists_algebraic_of_fixed_near_one {x : ℂ_[p]} (hx : ∀ᶠ g : Gp p in nhds 1, g • x = x) :
-    ∃ y : PadicAlgCl p, x = coe' y := by
-  -- `x` is fixed by the subgroup of a finite extension `E`, so it lies in the closure of `E`, and
-  -- the finite-dimensional space `E` is closed.
-  obtain ⟨E, h_findim, hE⟩ : ∃ E : IntermediateField ℚ_[p] (PadicAlgCl p),
-      FiniteDimensional ℚ_[p] E ∧ (E.fixingSubgroup : Set (Gp p)) ⊆ {g : Gp p | g • x = x} :=
-    (krullTopology_mem_nhds_one_iff ℚ_[p] (PadicAlgCl p) {g : Gp p | g • x = x}).mp hx
-  have h_closure : x ∈ closure (coe' '' (E : Set (PadicAlgCl p))) := by
-    simpa only [InfiniteGalois.fixedField_fixingSubgroup] using
-      ax_mem_closure_fixedField E.fixingSubgroup hE
-  obtain ⟨y, -, hy⟩ : ∃ y ∈ E.toSubmodule, (toComplL y : ℂ_[p]) = x :=
-    (E.toSubmodule.map toComplL.toLinearMap).isClosed_of_finiteDimensional.closure_subset h_closure
-  exact ⟨y, hy.symm⟩
+    ∃ y : PadicAlgCl p, x = coe' y :=
+  (PadicComplex.mem_range_coe_iff_eventually_smul_eq.2 hx).imp fun _ ↦ Eq.symm
 
 end New.Period
 

@@ -158,6 +158,34 @@ lemma GaloisRep.PolyKillsAt.of_mul_frob_pow [EmbeddedNumberField E] {r : GalRep 
   rw [← linearFrob_pow hpcr hφW, ← linearFrob_mul hpcr hs (hφW.pow m)]
   exact ((hpow m hm).2 (hs.mul (hφW.pow m))).2
 
+/-- For a unitary representation `ρ` of `GL m (LocField w)` with invariant scalar product `B`,
+a `localIntGL m w`-invariant vector `g`, and a bi-invariant Hecke function `c`, if
+`B g (T y) = μ * B g y` for every spherical vector `y`, then `T g = μ • g`. -/
+private lemma heckeFun_eq_smul_of_isUnitary {m : Type} [Fintype m] [DecidableEq m]
+    {ρ : Rep.{0, 0, 0} ℂ (GL m (LocField w))} {B : ρ →ₗ⋆[ℂ] ρ →ₗ[ℂ] ℂ} (hB : IsUnitary ρ.ρ B)
+    {c : GL m (LocField w) → ℂ} (hbi : IsHeckeFunction (localIntGL m w) c) {g : ρ}
+    (hg : g ∈ levelSpace ρ.ρ (localIntGL m w)) {μ : ℂ}
+    (h_eigen : ∀ y ∈ levelSpace ρ.ρ (localIntGL m w),
+      B g (heckeFun ρ.ρ (localIntGL m w) c y) = μ * B g y) :
+    heckeFun ρ.ρ (localIntGL m w) c g = μ • g := by
+  let K : Subgroup (GL m (LocField w)) := localIntGL m w
+  -- Let `T` be the Hecke operator of `c` and `T'` its adjoint, which commutes with `T` on
+  -- spherical vectors.
+  let T : Module.End ℂ ρ := heckeFun ρ.ρ K c
+  let T' : Module.End ℂ ρ := heckeFun ρ.ρ K fun a ↦ starRingEnd ℂ (c a⁻¹)
+  have hbi' : IsHeckeFunction K _ := (hbi.heckeFun_adjoint B hg hB.map_map_eq hg).1
+  have adjoint (y : ρ) (hy : y ∈ levelSpace ρ.ρ K) : B (T g) y = B g (T' y) :=
+    (hbi.heckeFun_adjoint B hg hB.map_map_eq hy).2
+  have normal : B (T g) (T g) = μ * B (T g) g := by
+    rw [adjoint (T g) (hbi.heckeFun_mem hg), adjoint _ hg, ← h_eigen (T' g) (hbi'.heckeFun_mem hg)]
+    exact congrArg _ (hbi.heckeFun_comm hbi' hg).symm
+  have hTg : B g (T g) = μ * B g g := h_eigen g hg
+  -- Hence `T g - μ • g` is orthogonal to `T g` and to `g`, so to itself.
+  by_contra hne
+  refine (hB.pos _ (sub_ne_zero.mpr hne)).ne' ?_
+  change B (T g - μ • g) (T g - μ • g) = 0
+  simp [normal, hTg]
+
 namespace IsIwahoriEigen
 
 variable (hf_iwahori : IsIwahoriEigen (localFormRep (stdSpace E n) κ hw) (torusChar ξ) f)
@@ -201,27 +229,12 @@ lemma exists_hasHeckePolyAt {ϖ : (LocField w)ˣ} (he : IsEigenform f.val P)
       simp [roots, List.map_ofFn, Fin.prod_ofFn, Function.comp_def],
       Multiset.prod_X_sub_X_eq_sum_esymm]
     simp [roots, t, heckePoly, mul_div_cancel₀, mul_assoc, (zero_lt_one.trans w.one_lt_q).ne']
-  -- Let `T` be the `j`-th Hecke operator and `T'` its adjoint, which commutes with `T` on spherical
-  -- vectors. Satake's formula says that `B g (T y) = t j * B g y` for spherical `y`.
-  let T : Module.End ℂ ρ := heckeGL ρ.ρ j
-  let c : GL (Fin (card n)) (LocField w) → ℂ := (basicDoubleCoset (Fin (card n)) w j).indicator 1
-  let T' : Module.End ℂ ρ := heckeFun ρ.ρ K fun a ↦ starRingEnd ℂ (c a⁻¹)
-  have hbi : IsHeckeFunction K c := isHeckeFunction_basicDoubleCoset j
-  have hbi' : IsHeckeFunction K _ := (hbi.heckeFun_adjoint B hg hB.map_map_eq hg).1
-  have adjoint (y : ρ) (hy : y ∈ S) : B (T g) y = B g (T' y) :=
-    (hbi.heckeFun_adjoint B hg hB.map_map_eq hy).2
-  have satake (y : ρ) (hy : y ∈ S) : B g (T y) = t j * B g y := by
-    rw [B_g (T y) (hbi.heckeFun_mem hy), B_g y hy,
-      show T = partialHecke ρ.ρ 0 j from partialHecke_zero_eq_heckeGL.symm]
-    exact hexp.apply_partialHecke hϖ hy bot_le j
-  have normal : B (T g) (T g) = t j * B (T g) g := by
-    rw [adjoint (T g) (hbi.heckeFun_mem hg), adjoint _ hg, ← satake (T' g) (hbi'.heckeFun_mem hg)]
-    exact congrArg _ (hbi.heckeFun_comm hbi' hg).symm
-  -- Hence `T g - t j • g` is orthogonal to `T g` and to `g`, so to itself.
-  by_contra hne
-  refine (hB.pos _ (sub_ne_zero.mpr hne)).ne' ?_
-  change B (T g - t j • g) (T g - t j • g) = 0
-  simp [normal, satake g hg]
+  -- Satake's formula says that `B g (T y) = t j * B g y` for spherical `y`.
+  have hbi : IsHeckeFunction (A := ℂ) K _ := isHeckeFunction_basicDoubleCoset j
+  refine heckeFun_eq_smul_of_isUnitary hB hbi hg fun y hy ↦ ?_
+  change B g (heckeGL ρ.ρ j y) = t j * B g y
+  rw [B_g (heckeGL ρ.ρ j y) (hbi.heckeFun_mem hy), B_g y hy, ← partialHecke_zero_eq_heckeGL]
+  exact hexp.apply_partialHecke hϖ hy bot_le j
 
 /-- Let `f` be a pro-`p` Iwahori eigenvector at `w` with eigencharacter `torusChar ξ`. If
 `‖ξ i (uniformizer w)‖` is antitone in `i`, so is `‖ξ i x‖` for `x` of order `k ≥ 0`. -/
@@ -540,6 +553,57 @@ structure IsParahoricCompatible {E : Type} [Field E] [NumberField E] {w : FinPla
     (∃ l : ρ →ₗ[ℂ] ℂ, IsExponent ρ (torusChar θ) l ∧ l z ≠ 0) ∧
     ∀ b : ℕ, aeval (F * T ^ b) (∏ i : Fin N, (X - C (ιℓ (θ i ϖ * d i ^ b)))) = 0
 
+/-- Given an attached Galois representation `R` for a Hecke system `P`, an Iwahori eigenform `z`
+for the sorted torus character `θ ∘ σ` that is a `P`-eigenform, and an exponent functional for `θ`
+non-zero on `y`, `R s` and `R τ` satisfy `IsParahoricCompatible` for `d i = θ i u`. -/
+private lemma isParahoricCompatible_of_isIwahoriEigen {R : GalRep ℓ E n}
+    {P : FinPlace E → Polynomial ℂ} (h_att : GaloisRep.Attached P R)
+    (hA : IsPlaceOver A w) (hϖ_artin : localArtin Gal(Ω/E) A w ϖ = s)
+    (hs_frob : IsFrob A w.q s.val⁻¹) (hu_artin : localArtin Gal(Ω/E) A w u = τ)
+    (hτ : τ.val ∈ inertiaGroup Gal(Ω/E) A) (hℓ : (ℓ : 𝓞 E) ∉ w.asIdeal)
+    {y : localFormRep (stdSpace E n) κ hw} {θ : Fin (card n) → (LocField w)ˣ →* ℂˣ}
+    {σ : Equiv.Perm (Fin (card n))} {d : Fin (card n) → ℂ} (hθ_u : ∀ i, (θ i u : ℂ) = d i)
+    (h_exp : ∃ l : localFormRep (stdSpace E n) κ hw →ₗ[ℂ] ℂ,
+      IsExponent (localFormRep (stdSpace E n) κ hw) (torusChar θ) l ∧ l y ≠ 0)
+    (h_anti : Antitone ((fun i ↦ ‖(θ i (uniformizer w) : ℂ)‖) ∘ σ))
+    {z : localFormRep (stdSpace E n) κ hw}
+    (z_eig : IsIwahoriEigen (localFormRep (stdSpace E n) κ hw) (torusChar (θ ∘ σ)) z)
+    (z_form : IsEigenform z.val P) :
+    IsParahoricCompatible (localFormRep (stdSpace E n) κ hw) y ϖ d (R s).val (R τ).val := by
+  have hℓ_unit : A.valuation ℓ = 1 := hA.valuation_natCast_eq_one_iff.2 hℓ
+  -- if `g⁻¹` acts as the `w.q ^ k`-th power on the residue field and `g` is the local Artin symbol
+  -- of `ε`, of order `k`, then `∏ i, (X - ιℓ (θ (σ i) ε))` kills `g`
+  have h_poly (g : decompGroup Gal(Ω/E) A) (ε : (LocField w)ˣ) (k : ℕ)
+      (hg : IsFrob A (w.q ^ k) g.val⁻¹) (h_art : localArtin Gal(Ω/E) A w ε = g) :
+      GaloisRep.IsFiniteTypeAt R A ∧
+      GaloisRep.PolyKillsAt R A g.val (∏ i, (X - C (ιℓ (θ (σ i) ε)))) :=
+    (h_att.local_global_of_eigencharacter z_eig z_form h_anti hA g ε k hg h_art).imp_right And.right
+  -- inertia has finite image, so an inertial `g` that comes from a unit `ε` is semisimple, with
+  -- eigenvalues among the `ιℓ (θ i ε)`
+  have h_inertia (g : decompGroup Gal(Ω/E) A) (ε : (LocField w)ˣ)
+      (hg : g.val ∈ inertiaGroup Gal(Ω/E) A) (h_art : localArtin Gal(Ω/E) A w ε = g)
+      (p : (PadicAlgCl ℓ)[X]) (hp : ∀ i, p.IsRoot (ιℓ (θ (σ i) ε))) :
+      aeval (R g).val p = 0 := by
+    obtain ⟨h_fin, h_kill⟩ := h_poly g ε 0 (inv_mem hg) h_art
+    exact h_fin.aeval_eq_zero_of_roots hℓ_unit hg h_kill p
+      (by simpa [eval_prod, prod_eq_zero_iff, sub_eq_zero] using hp)
+  refine ⟨fun p hp ↦ ?_, ?_, θ, h_exp, fun b ↦ ?_⟩
+  · exact h_inertia τ u hτ hu_artin p fun i ↦ by simpa only [hθ_u] using hp (σ i)
+  · -- the commutator of `s` and `τ` is inertial and comes from the unit `1`
+    have h_conj : IsFrob A 1 (s.val * τ.val * s.val⁻¹) := by
+      convert IsFrob.conj hτ s.val
+      exact s.prop.symm
+    have h_comm : aeval (R (s * τ / s / τ)).val (X - 1 : (PadicAlgCl ℓ)[X]) = 0 :=
+      h_inertia (s * τ / s / τ) 1 (div_mem h_conj hτ) (by simp) (X - 1) (by simp)
+    simpa [commute_iff_eq, div_eq_iff_eq_mul, Units.ext_iff, sub_eq_zero] using h_comm
+  · -- `s * τ ^ b` is a geometric Frobenius that comes from `ϖ * u ^ b`
+    have h_frob : IsFrob A (w.q ^ 1) (s * τ ^ b).val⁻¹ := by
+      simpa using (zpow_mem hτ (-b)).mul_iff.2 hs_frob
+    obtain ⟨-, h_kill, -⟩ :=
+      h_poly (s * τ ^ b) (ϖ * u ^ b) 1 h_frob (by simp [hϖ_artin, hu_artin])
+    rw [← Equiv.prod_comp σ]
+    simpa [hθ_u] using h_kill hℓ_unit
+
 /-- Let `A` lie above `w ∤ ℓ`. Let the local Artin map send the uniformiser `ϖ` to `s`, the inverse
 of a Frobenius element, and the unit `u` to the inertia element `τ`. Let `y ≠ 0` in the isotypic
 space `x` be fixed by the pro-`p` Iwahori subgroup at `w`, let the parahoric subgroup with blocks
@@ -568,7 +632,6 @@ lemma isParahoricCompatible_galRep (hA : IsPlaceOver A w)
   cases Space.IsStd.eq_stdSpace V
   let ρ := localFormRep (stdSpace E n) κ hw
   obtain ⟨y_fixed, h_par⟩ := hy_type
-  have hℓ_unit : A.valuation ℓ = 1 := hA.valuation_natCast_eq_one_iff.2 hℓ
   -- a permutation that keeps the `d i` keeps the blocks, so its matrix is in the parahoric group
   have h_perm (σ : Equiv.Perm (Fin (card n)))
       (hσ : ∀ i, c (diagGL (mulSingle i u)) = c (diagGL (mulSingle (σ i) u))) :
@@ -587,39 +650,8 @@ lemma isParahoricCompatible_galRep (hA : IsPlaceOver A w)
       (fun σ hσ ↦ ⟨c (permGL σ), h_par _ (h_perm σ fun i ↦ hσ i u hu)⟩) isUnitary_localFormRep hy_ne
   have z_form : IsEigenform z.val x.heckePolyAt :=
     (x.isEigenform hy hy_ne).of_mem_cyclicSpan z_mem z_eig.ne_zero
-  -- if `g⁻¹` acts as the `w.q ^ k`-th power on the residue field and `g` is the local Artin symbol
-  -- of `ε`, of order `k`, then `∏ i, (X - ιℓ (θ (σ i) ε))` kills `g`
-  have h_poly (g : decompGroup Gal(Ω/E) A) (ε : (LocField w)ˣ) (k : ℕ)
-      (hg : IsFrob A (w.q ^ k) g.val⁻¹) (h_art : localArtin Gal(Ω/E) A w ε = g) :
-      GaloisRep.IsFiniteTypeAt x.galRep A ∧
-      GaloisRep.PolyKillsAt x.galRep A g.val (∏ i, (X - C (ιℓ (θ (σ i) ε)))) :=
-    ((x.attached_galRep hy hy_ne).local_global_of_eigencharacter z_eig z_form h_anti hA g ε k
-      hg h_art).imp_right And.right
-  -- inertia has finite image, so an inertial `g` that comes from a unit `ε` is semisimple, with
-  -- eigenvalues among the `ιℓ (θ i ε)`
-  have h_inertia (g : decompGroup Gal(Ω/E) A) (ε : (LocField w)ˣ)
-      (hg : g.val ∈ inertiaGroup Gal(Ω/E) A) (h_art : localArtin Gal(Ω/E) A w ε = g)
-      (p : (PadicAlgCl ℓ)[X]) (hp : ∀ i, p.IsRoot (ιℓ (θ (σ i) ε))) :
-      aeval (x.galRep g).val p = 0 := by
-    obtain ⟨h_fin, h_kill⟩ := h_poly g ε 0 (inv_mem hg) h_art
-    exact h_fin.aeval_eq_zero_of_roots hℓ_unit hg h_kill p
-      (by simpa [eval_prod, prod_eq_zero_iff, sub_eq_zero] using hp)
-  refine ⟨fun p hp ↦ ?_, ?_, θ, h_exp, fun b ↦ ?_⟩
-  · exact h_inertia τ u hτ hu_artin p fun i ↦ by simpa only [hθ _ u hu] using hp (σ i)
-  · -- the commutator of `s` and `τ` is inertial and comes from the unit `1`
-    have h_conj : IsFrob A 1 (s.val * τ.val * s.val⁻¹) := by
-      convert IsFrob.conj hτ s.val
-      exact s.prop.symm
-    have h_comm : aeval (x.galRep (s * τ / s / τ)).val (X - 1 : (PadicAlgCl ℓ)[X]) = 0 :=
-      h_inertia (s * τ / s / τ) 1 (div_mem h_conj hτ) (by simp) (X - 1) (by simp)
-    simpa [commute_iff_eq, div_eq_iff_eq_mul, Units.ext_iff, sub_eq_zero] using h_comm
-  · -- `s * τ ^ b` is a geometric Frobenius that comes from `ϖ * u ^ b`
-    have h_frob : IsFrob A (w.q ^ 1) (s * τ ^ b).val⁻¹ := by
-      simpa using (zpow_mem hτ (-b)).mul_iff.2 hs_frob
-    obtain ⟨-, h_kill, -⟩ :=
-      h_poly (s * τ ^ b) (ϖ * u ^ b) 1 h_frob (by simp [hϖ_artin, hu_artin])
-    rw [← Equiv.prod_comp σ]
-    simpa [hθ _ u hu] using h_kill hℓ_unit
+  exact isParahoricCompatible_of_isIwahoriEigen (x.attached_galRep hy hy_ne) hA hϖ_artin hs_frob
+    hu_artin hτ hℓ (fun i ↦ hθ i u hu) h_exp h_anti z_eig z_form
 
 omit [Nonempty n] in
 /-- Let `F` and `T` commute, let `T` be semisimple with eigenvalues among `d 0, 1, …, 1`, where
@@ -740,7 +772,8 @@ private lemma hecke_eq_frob_on_parahoricEigenspace_degree_one (hA : IsPlaceOver 
       (fun i hi ↦ by simp only [(χ_slot i).2 hi, map_one])
       (by simpa using hχ) (by simpa using (ιℓ.injective.ne_iff' (map_one ιℓ)).2 hζ) (by simp)
       comm τ_roots (by simpa only [map_mul, map_pow] using sτ_roots)
-  exact lz_ne (by simp [z, l_U, mul_assoc B F T, F_mul_T, mul_left_comm, mul_assoc])
+  exact lz_ne (by
+    simp [z, l_U, mul_assoc B F T, F_mul_T, mul_left_comm (ιℓ.symm _), mul_assoc])
 
 /-- Let `A` lie above `w ∤ ℓ`. Let the local Artin map send the uniformiser `ϖ` to `s`, the inverse
 of a Frobenius element, and the unit `u` to the inertia element `τ`. Let `y` in the isotypic space

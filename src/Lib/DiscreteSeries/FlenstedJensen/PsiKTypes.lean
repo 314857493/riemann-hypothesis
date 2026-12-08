@@ -223,6 +223,24 @@ private theorem New.injective_and_lt_of_reverses_order (hg : l.HasGap h) {o : n 
   have h_anti : StrictAnti o := fun i j hij ↦ ho j i hij
   exact ⟨h_anti.injective, fun i j hij ↦ h_anti.lt_iff_gt.1 hij⟩
 
+/-- If ν is `K`-dominant for `-l` and is Λ or has ν − Λ outside `l.rootCone`, there is an injective
+`o`, with ν `K`-dominant for `o` and −λ − ρ = `-paramAddRho l` dominant for `-o`, such that
+N = o · (ν − Λ) is a natural number that vanishes only for ν = Λ. -/
+private theorem New.exists_order_isKDominant_dotProduct_eq_natCast (hg : l.HasGap h) {ν : n → ℤ}
+    (hν : IsKDominant ε (-l) ν) (h_cone : ν ≠ l.lowestKType → ν - l.lowestKType ∉ l.rootCone) :
+    ∃ (o : n → ℤ) (N : ℕ), o.Injective ∧ IsKDominant ε o ν ∧
+      IsKDominant 1 (-o) (-paramAddRho l) ∧ (N : ℤ) = o ⬝ᵥ (ν - l.lowestKType) ∧
+      (N = 0 ↔ ν = l.lowestKType) := by
+  obtain ⟨o, N, ho, hN, hN_zero⟩ :=
+    exists_order_dotProduct_eq_natCast fun h_ne ↦ h_cone (sub_ne_zero.1 h_ne)
+  obtain ⟨ho_inj, h_order⟩ := injective_and_lt_of_reverses_order hg ho
+  -- `o` orders the indices as `-l` does, so dominance carries over.
+  have hν_dom : IsKDominant ε o ν := fun i j h_sign hij ↦
+    hν i j h_sign (neg_lt_neg (h_order i j hij))
+  have hμ_dom : IsKDominant 1 (-o) (-paramAddRho l) := fun i j h_sign hij ↦
+    hg.isKDominant_neg_paramAddRho i j h_sign (h_order j i (neg_lt_neg_iff.1 hij))
+  exact ⟨o, N, ho_inj, hν_dom, hμ_dom, hN, by simpa [sub_eq_zero] using hN_zero⟩
+
 variable [DecidableEq n]
 
 /-- The integral ∫_K conj(m_ν(k)) c_λ(x k z) dk, with m_ν = `weightMinors ν` and
@@ -376,47 +394,50 @@ private theorem New.eventually_forall_accretive_circleFactorization {o μ : n �
   exact ⟨fun j ↦ hb_acc k j trivial, hb k, A, C, hAC,
     fun s hs j ↦ hA_acc s (by simpa using hs) j trivial⟩
 
-omit [DecidableEq n] in
-/-- If ν is `K`-dominant for `-l` and is Λ or has ν − Λ outside `l.rootCone`, there is an injective
-`o`, with ν `K`-dominant for `o` and −λ − ρ = `-paramAddRho l` dominant for `-o`, such that
-N = o · (ν − Λ) is a natural number that vanishes only for ν = Λ. -/
-private theorem New.exists_order_isKDominant_dotProduct_eq_natCast (hg : l.HasGap h) {ν : n → ℤ}
-    (hν : IsKDominant ε (-l) ν) (h_cone : ν ≠ l.lowestKType → ν - l.lowestKType ∉ l.rootCone) :
-    ∃ (o : n → ℤ) (N : ℕ), o.Injective ∧ IsKDominant ε o ν ∧
-      IsKDominant 1 (-o) (-paramAddRho l) ∧ (N : ℤ) = o ⬝ᵥ (ν - l.lowestKType) ∧
-      (N = 0 ↔ ν = l.lowestKType) := by
-  obtain ⟨o, N, ho, hN, hN_zero⟩ :=
-    exists_order_dotProduct_eq_natCast fun h_ne ↦ h_cone (sub_ne_zero.1 h_ne)
-  obtain ⟨ho_inj, h_order⟩ := injective_and_lt_of_reverses_order hg ho
-  -- `o` orders the indices as `-l` does, so dominance carries over.
-  have hν_dom : IsKDominant ε o ν := fun i j h_sign hij ↦
-    hν i j h_sign (neg_lt_neg (h_order i j hij))
-  have hμ_dom : IsKDominant 1 (-o) (-paramAddRho l) := fun i j h_sign hij ↦
-    hg.isKDominant_neg_paramAddRho i j h_sign (h_order j i (neg_lt_neg_iff.1 hij))
-  exact ⟨o, N, ho_inj, hν_dom, hμ_dom, hN, by simpa [sub_eq_zero] using hN_zero⟩
+/-- For an integrable function `H` on `K × K` (with `K = maxCompactU ε`) and a continuous map
+`τ : UnitAddCircle → K`, if the circle average `∫ θ, H j (k * τ θ)` factors as `A j * B k`, then
+`∫ a, ∫ k, H (a * k) k ∂haarK ε ∂haarK ε = (∫ j, A j ∂haarK ε) * (∫ k, B k ∂haarK ε)`. -/
+private lemma New.integral_mul_eq_mul_of_circle_mean {H : maxCompactU ε → maxCompactU ε → ℂ}
+    {A B : maxCompactU ε → ℂ} {τ : UnitAddCircle → maxCompactU ε} (hτ : Continuous τ)
+    (hH_int : Integrable H.uncurry ((haarK ε).prod (haarK ε)))
+    (h_mean : ∀ j k : maxCompactU ε, ∫ θ : UnitAddCircle, H j (k * τ θ) = A j * B k) :
+    ∫ a : maxCompactU ε, ∫ k : maxCompactU ε, H (a * k) k ∂haarK ε ∂haarK ε =
+      (∫ j : maxCompactU ε, A j ∂haarK ε) * ∫ k : maxCompactU ε, B k ∂haarK ε := by
+  -- After averaging over right multiplication by `(1, τ θ)` on `K × K`, the integrand is a function
+  -- of `j` times a function of `k`.
+  have h_average : ∫ p, H.uncurry p ∂(haarK ε).prod (haarK ε) =
+      ∫ p, A p.1 * B p.2 ∂(haarK ε).prod (haarK ε) :=
+    integral_eq_of_probability_mean (T := fun θ p ↦ p * (1, τ θ))
+      (Continuous.measurable (by fun_prop)) (fun θ ↦ measurePreserving_mul_right _ (1, τ θ))
+      hH_int fun (j, k) ↦ by simpa using h_mean j k
+  calc ∫ a : maxCompactU ε, ∫ k : maxCompactU ε, H (a * k) k ∂haarK ε ∂haarK ε
+    _ = ∫ p, H.uncurry p ∂(haarK ε).prod (haarK ε) :=
+      ((measurePreserving_mul_prod ..).fubini hH_int).2
+    _ = ∫ p, A p.1 * B p.2 ∂(haarK ε).prod (haarK ε) := h_average
+    _ = (∫ j, A j ∂haarK ε) * ∫ k, B k ∂haarK ε := integral_prod_mul A B
 
-/-- The projection formula for `b` near `1`. Let `l = 2λ` have a gap and ν be a weight, `K`-dominant
-for the order `-l`, that is the lowest `K`-type Λ or has ν − Λ outside `l.rootCone`. Then
-∫_K conj(m_ν(k)) c_λ(x k b) dk is ∫_K |m_Λ|² · c_λ(x) c_λ(b) if ν = Λ, and `0` otherwise, where
-c_λ = `l.dsCoeff` and m_w = `weightMinors w`. -/
-private theorem New.eventually_integral_conj_weightMinors_mul_dsCoeff (hg : l.HasGap h)
-    (x : USign ε) {ν : n → ℤ} (hν : IsKDominant ε (-l) ν)
-    (h_cone : ν ≠ l.lowestKType → ν - l.lowestKType ∉ l.rootCone) :
-    ∀ᶠ b : USign ε in nhds 1,
-      ∫ k : maxCompactU ε, conj (weightMinors ν k) * l.dsCoeff ↑(x * k * b) ∂haarK ε =
-        l.lowestKType.kTypeNormSq * (l.dsCoeff x * l.dsCoeff b) *
-          if ν = l.lowestKType then 1 else 0 := by
-  -- The left side is a double integral over `K × K`, and averaging over a circle in `K` splits it.
-  -- The circle is `diag (s ^ o)` for an order `o` such that `N = o · (ν - Λ)` is a natural number
-  -- that vanishes only for `ν = Λ`.
-  obtain ⟨o, N, ho_inj, hν_dom, hμ_dom, hN, hN_zero⟩ :=
-    exists_order_isKDominant_dotProduct_eq_natCast hg hν h_cone
+/-- Pointwise projection formula for a single `b` admitting accretive circle factorizations
+`k* b k` (`IsCircleFactorization`) for all `k ∈ K`. Given an injective order `o` and `N : ℕ` with
+`(N : ℤ) = o ⬝ᵥ (ν - Λ)` vanishing iff `ν = Λ`, averaging the double integral over the circle
+`diag (s ^ o)` splits `∫_K conj(m_ν(k)) c_λ(x k b) dk` into `∫_K |m_Λ|² · c_λ(x) c_λ(b)` when
+`ν = Λ`, and `0` otherwise. -/
+private theorem New.integral_conj_weightMinors_mul_dsCoeff_of_circleFactorization (hg : l.HasGap h)
+    {x b : USign ε} {o ν : n → ℤ} {N : ℕ} (ho_inj : o.Injective)
+    (hν_dom : IsKDominant ε o ν) (hμ_dom : IsKDominant 1 (-o) (-paramAddRho l))
+    (hN : (N : ℤ) = o ⬝ᵥ (ν - l.lowestKType)) (hN_zero : N = 0 ↔ ν = l.lowestKType)
+    (h_acc : ∀ k j : maxCompactU ε,
+      (((j : Matrix n n ℂ)ᴴ * ((blockDiagPart ε x)⁻¹ * x) * j) *
+        ((k : Matrix n n ℂ)ᴴ * b * k)).IsAccretive)
+    (hb_acc : ∀ k : maxCompactU ε, ((k : Matrix n n ℂ)ᴴ * b * k).IsAccretive)
+    {A : maxCompactU ε → ℂ → Matrix n n ℂ} {C : maxCompactU ε → Matrix n n ℂ}
+    (h_factor : ∀ k : maxCompactU ε,
+      IsCircleFactorization 1 (-o) (-paramAddRho l) ((k : Matrix n n ℂ)ᴴ * b * k) (A k) (C k))
+    (hA_acc : ∀ k : maxCompactU ε, ∀ s : ℂ, ‖s‖ ≤ 1 → ∀ j : maxCompactU ε,
+      (((j : Matrix n n ℂ)ᴴ * ((blockDiagPart ε x)⁻¹ * x) * j) * A k s).IsAccretive) :
+    ∫ k : maxCompactU ε, conj (weightMinors ν k) * l.dsCoeff ↑(x * k * b) ∂haarK ε =
+      l.lowestKType.kTypeNormSq * (l.dsCoeff x * l.dsCoeff b) *
+        if ν = l.lowestKType then 1 else 0 := by
   let S (y : Matrix n n ℂ) (k : maxCompactU ε) : Matrix n n ℂ := (k : Matrix n n ℂ)ᴴ * y * k
-  -- For `b` near 1, uniformly in `k`, `y = k* b k` satisfies `t_s⁻¹ y = A k s * t_s⁻¹ * C k` for
-  -- `|s| = 1`, `t_s = diag (s ^ o)`, with `A k` entire, `A k 0 = 1` and `C k` triangular.
-  filter_upwards [eventually_forall_accretive_circleFactorization (neg_injective.comp ho_inj)
-    hμ_dom x] with b hb
-  choose h_acc hb_acc A C h_factor hA_acc using hb
   -- With `j = a * k`, `H j k` is `conj (weightMinors ν a)` times the integrand at `k` of
   -- Flensted-Jensen's integral for `l.dsCoeff (x * a * b)`.
   let G (j k : maxCompactU ε) (y : Matrix n n ℂ) : ℂ :=
@@ -449,24 +470,40 @@ private theorem New.eventually_integral_conj_weightMinors_mul_dsCoeff (hg : l.Ha
     · simp [H, G, S, c, mul_assoc, ← maxCompactU.coe_inv, Matrix.mul_inv_rev, ne_of_gt,
         weightMinors_unitary_inv, integral_const_mul]
     · simpa [mul_assoc, ← maxCompactU.coe_inv, Matrix.mul_inv_rev] using h_acc 1 a
-  -- After averaging over right multiplication by `(1, τ θ)` on `K × K`, the integrand is a function
-  -- of `j` times a function of `k`.
-  have h_average : ∫ p, H.uncurry p ∂(haarK ε).prod (haarK ε) =
-      ∫ p, G p.1 p.1 1 * F p.2 * (if ν = l.lowestKType then 1 else 0) ∂(haarK ε).prod (haarK ε) :=
-    integral_eq_of_probability_mean (T := fun θ p ↦ p * (1, τ θ))
-      (Continuous.measurable (by fun_prop)) (fun θ ↦ measurePreserving_mul_right _ (1, τ θ))
-      hH_int fun (j, k) ↦ by simpa using h_mean j k
   have hc : c ≠ 0 := by simp [c, ne_of_gt]
   apply mul_right_cancel₀ hc
   calc (∫ a : maxCompactU ε, conj (weightMinors ν a) * l.dsCoeff ↑(x * a * b) ∂haarK ε) * c
     _ = ∫ a, ∫ k, H (a * k) k ∂haarK ε ∂haarK ε := by simp_rw [← integral_mul_const, h_left]
-    _ = ∫ p, H.uncurry p ∂(haarK ε).prod (haarK ε) :=
-      ((measurePreserving_mul_prod ..).fubini hH_int).2
-    _ = (∫ j, G j j 1 ∂haarK ε) * (∫ k, F k ∂haarK ε) * (if ν = l.lowestKType then 1 else 0) := by
-      rw [h_average, integral_mul_const, integral_prod_mul (fun j ↦ G j j 1) F]
+    _ = (∫ j, G j j 1 ∂haarK ε) * ∫ k, (F k * if ν = l.lowestKType then 1 else 0) ∂haarK ε :=
+      integral_mul_eq_mul_of_circle_mean (τ := τ) (by fun_prop) hH_int fun j k ↦ by
+        rw [h_mean, mul_assoc]
     _ = c * (l.dsCoeff x * l.dsCoeff b) * (if ν = l.lowestKType then 1 else 0) * c := by
-      rw [h_x, h_b]
+      rw [integral_mul_const, h_x, h_b]
       field_simp
+
+/-- The projection formula for `b` near `1`. Let `l = 2λ` have a gap and ν be a weight, `K`-dominant
+for the order `-l`, that is the lowest `K`-type Λ or has ν − Λ outside `l.rootCone`. Then
+∫_K conj(m_ν(k)) c_λ(x k b) dk is ∫_K |m_Λ|² · c_λ(x) c_λ(b) if ν = Λ, and `0` otherwise, where
+c_λ = `l.dsCoeff` and m_w = `weightMinors w`. -/
+private theorem New.eventually_integral_conj_weightMinors_mul_dsCoeff (hg : l.HasGap h)
+    (x : USign ε) {ν : n → ℤ} (hν : IsKDominant ε (-l) ν)
+    (h_cone : ν ≠ l.lowestKType → ν - l.lowestKType ∉ l.rootCone) :
+    ∀ᶠ b : USign ε in nhds 1,
+      ∫ k : maxCompactU ε, conj (weightMinors ν k) * l.dsCoeff ↑(x * k * b) ∂haarK ε =
+        l.lowestKType.kTypeNormSq * (l.dsCoeff x * l.dsCoeff b) *
+          if ν = l.lowestKType then 1 else 0 := by
+  -- The left side is a double integral over `K × K`, and averaging over a circle in `K` splits it.
+  -- The circle is `diag (s ^ o)` for an order `o` such that `N = o · (ν - Λ)` is a natural number
+  -- that vanishes only for `ν = Λ`.
+  obtain ⟨o, N, ho_inj, hν_dom, hμ_dom, hN, hN_zero⟩ :=
+    exists_order_isKDominant_dotProduct_eq_natCast hg hν h_cone
+  -- For `b` near 1, uniformly in `k`, `y = k* b k` satisfies `t_s⁻¹ y = A k s * t_s⁻¹ * C k` for
+  -- `|s| = 1`, `t_s = diag (s ^ o)`, with `A k` entire, `A k 0 = 1` and `C k` triangular.
+  filter_upwards [eventually_forall_accretive_circleFactorization (neg_injective.comp ho_inj)
+    hμ_dom x] with b hb
+  choose h_acc hb_acc A C h_factor hA_acc using hb
+  exact integral_conj_weightMinors_mul_dsCoeff_of_circleFactorization hg ho_inj hν_dom hμ_dom hN
+    hN_zero h_acc hb_acc h_factor hA_acc
 
 /-- The two cases of the projection formula in one identity, for every `b` in U(diag ε): for
 `l = 2λ` with a gap and a weight ν that is `K`-dominant for `-l` and is Λ or has ν − Λ outside
