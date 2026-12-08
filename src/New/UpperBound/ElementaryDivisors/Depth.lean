@@ -128,24 +128,21 @@ theorem exists_le_weight_of_mem_deepForms [CharP K T.p] {n r τ : ℕ}
   -- The coefficient of the form at `β` is the coefficient of its polynomial at `x ^ β`.
   have hcoeff (H : Exponents N k n → K) (β : Exponents N k n) :
       (polyOfCoeffs H).coeff (exponentOf β) = H β := by
-    simp only [polyOfCoeffs, LinearMap.coe_sum, LinearMap.coe_comp, Finset.sum_apply, coeff_sum]
-    rw [Finset.sum_eq_single β (fun β' _ hne ↦ ?_) (by simp)]
-    · simp [coeff_monomial]
-    · simp [coeff_monomial, exponentOf.injective.ne hne]
+    simp [polyOfCoeffs, coeff_monomial, exponentOf.injective.eq_iff]
   -- Reindexing by `e` does not change the polynomial of a form.
   have hpoly (H : Exponents N k n → K) :
       polyOfCoeffs H = TauCeti.FrobeniusCycle.formToMvPolynomial (H ∘ e.symm) := by
-    ext α
-    by_cases hα : ∀ s : ZMod N, ∑ b : Fin k, α (b, s) = n
-    · let γ : TauCeti.FrobeniusCycle.Exponent N k n := ⟨α, hα⟩
-      have hαβ : exponentOf (e.symm γ) = α := congrArg Subtype.val (e.right_inv γ)
-      rw [← hαβ, hcoeff, hαβ]
-      exact (TauCeti.FrobeniusCycle.coeff_formToMvPolynomial (H ∘ e.symm) γ).symm
-    · rw [TauCeti.FrobeniusCycle.coeff_formToMvPolynomial_eq_zero (H ∘ e.symm) hα]
-      simp only [polyOfCoeffs, LinearMap.coe_sum, LinearMap.coe_comp, Finset.sum_apply, coeff_sum]
-      refine Finset.sum_eq_zero fun β _ ↦ ?_
-      have hne : exponentOf β ≠ α := fun h ↦ hα (h ▸ (e β).property)
-      simp [coeff_monomial, hne]
+    have hdeg : IsWeightedHomogeneous TauCeti.FrobeniusCycle.letterDegree
+        (polyOfCoeffs H) (fun _ ↦ n) := by
+      simp only [polyOfCoeffs, LinearMap.coe_sum, Finset.sum_apply, LinearMap.coe_comp,
+        Function.comp_apply, LinearMap.proj_apply]
+      exact IsWeightedHomogeneous.sum _ _ _ fun β _ ↦ isWeightedHomogeneous_monomial _ _ _
+        (by rw [TauCeti.FrobeniusCycle.weight_letterDegree]; exact funext (e β).property)
+    rw [TauCeti.FrobeniusCycle.eq_formToMvPolynomial_of_isWeightedHomogeneous hdeg]
+    congr 1
+    funext γ
+    have hγ : exponentOf (e.symm γ) = γ.val := congrArg Subtype.val (e.right_inv γ)
+    simp only [← hγ, hcoeff, Function.comp_apply]
   -- The two descriptions of the letter matrices agree, so the polynomial actions agree.
   have hLetter (s : ZMod N) (g : GL (Fin k) W) :
       cycle.letterMatrix s g = T.letterMatrix s g := by
