@@ -435,6 +435,8 @@ noncomputable def deductionAt [Fact d.Prime] (e : ℕ) : ℝ :=
   if e ∈ partnerExponents d p then ∑ τ : Φ, deductionTerm p κ N ∅ τ (pr e τ) e else 0
 
 omit [Fintype Φ] in
+/-- Shows `eraseHeightOne κ ∅` leaves `κ` unchanged, used in `Count.lean` (`L583`) when
+comparing `erasedDivisibilityBound` at the empty set. -/
 lemma eraseHeightOne_empty : eraseHeightOne κ ∅ = κ := by
   ext τ h
   simp [eraseHeightOne]
