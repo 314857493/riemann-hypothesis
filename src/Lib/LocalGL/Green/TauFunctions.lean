@@ -731,6 +731,24 @@ private lemma exists_le_rankInner_labelChar_mul_eq (hc : IsLabel r c) :
   · rw [map_mul, labelChar_eq_greenTau T hP hm, Nat.cast_mul, ← mul_assoc,
       rankInner_greenTau_mul_mulMoebius K P hP, mul_assoc, h_pair, pow_add]
 
+/-- Pairing a Hall algebra element `F` in rank `card n` with `(identityIndicator k).mulMoebius`
+isolates its value at `1 : GL n k`: only the identity class contributes, with Möbius factor
+`∏ i < card n, (-|k| ^ i)`. -/
+private lemma rankInner_mulMoebius_identityIndicator [DecidableEq n] (F : Hall k) :
+    rankInner (card n) F (identityIndicator k).mulMoebius =
+      star (F.evalGL (1 : GL n k)) * (∏ i ∈ range (card n), -(Nat.card k : ℂ) ^ i) /
+        Nat.card (GL n k) := by
+  classical
+  have μ_one :
+      moebius (simClassOf (1 : End k (n → k))) = ∏ i ∈ range (card n), -(Nat.card k : ℂ) ^ i := by
+    simpa [powerBasisOne, Lagrange.eval_nodal] using
+      moebius_simClassOf_lsmul (V := n → k) (powerBasisOne k)
+  rw [← finrank_pi k, rankInner_eq_classInner_simClassOf, classInner]
+  -- `↓`: the count of `GL n k` is rewritten before simp turns it into a count of units.
+  simp [mulMoebius, identityIndicator, μ_one, evalGL, ← End.one_eq_id, field,
+    ↓← Nat.card_congr toLin.toEquiv, finMean, finsum_eq_sum_of_fintype,
+    simClassOf_out_eq_one_iff]
+
 /-- Let `T` be a faithful multiplicative character of the algebraically closed field `K ⊇ k`
 (`IsFaithfulMulChar`), and let `c` be a label of degree `r = card n`, i.e. a monic squarefree
 polynomial over `k` of degree `r` with nonzero constant term. Let `q = |k|`, and let
@@ -757,22 +775,15 @@ lemma labelChar_degree_bounds [DecidableEq n] (hc : IsLabel (Fintype.card n) c) 
   have hB₀ : B ≠ 0 := by
     rintro rfl
     simp [eq_comm (a := (0 : ℂ))] at h_pair
-  -- Only `1` contributes to the pairing, and `moebius 1 = ∏_(i<r) (-q ^ i)` by
-  -- `moebius_simClassOf_lsmul`.
+  -- Only `1` contributes to the pairing, which isolates `Ξ(1)`.
   let v : ℝ := Nat.card (GL n k) / B / ∏ i ∈ range (card n), (Nat.card k : ℝ) ^ i
   have value : (labelChar T c).evalGL (1 : GL n k) = v := by
-    have μ_one :
-        moebius (simClassOf (1 : End k (n → k))) = ∏ i ∈ range (card n), -(Nat.card k : ℂ) ^ i := by
-      simpa [powerBasisOne, Lagrange.eval_nodal] using
-        moebius_simClassOf_lsmul (V := n → k) (powerBasisOne k)
-    rw [← finrank_pi k, rankInner_eq_classInner_simClassOf, classInner, ← star_inj] at h_pair
+    rw [rankInner_mulMoebius_identityIndicator, ← star_inj] at h_pair
     -- The pairing identity now reads `Ξ(1) * ∏_(i<r) q ^ i * B = |GL|`.
-    have h_value : labelChar T c (simClassOf (1 : End k (n → k))) *
+    have h_val : (labelChar T c).evalGL (1 : GL n k) *
         (∏ i ∈ range (card n), (Nat.card k : ℂ) ^ i) * B = Nat.card (GL n k) := by
-      -- `↓`: the count of `GL n k` is rewritten before simp turns it into a count of units.
-      simpa [identityIndicator, μ_one, prod_neg, field, ↓← Nat.card_congr toLin.toEquiv, finMean,
-        finsum_eq_sum_of_fintype, simClassOf_out_eq_one_iff, NeZero.ne] using h_pair
-    simp_all [v, ← eq_div_iff, evalGL, End.one_eq_id, prod_eq_zero_iff, NeZero.ne]
+      simpa [prod_neg, field, NeZero.ne] using h_pair
+    simp_all [v, ← eq_div_iff, prod_eq_zero_iff, NeZero.ne]
   suffices h : 0 ≤ v ∧
       (1 - card n / Nat.card k : ℝ) / Nat.card k ^ card n ≤ v / Nat.card (GL n k) * v by
     simp only [value, star_def, conj_ofReal]
