@@ -610,6 +610,11 @@ to the free abelian group on the points. -/
 def rowUnit : FreeAddCommGroup (projLine B) →+ Gm B' :=
   lift fun q : projLine B ↦ ⟨(exists_unit_smul_unimodularRow (q.down.out.map f f)).choose⟩
 
+/-- On a generator, `rowUnit` is the transition unit of the underlying point. -/
+private lemma rowUnit_of :
+    rowUnit f (FreeAddCommGroup.of q) = ⟨TauCeti.projLine.rowUnit f q.down⟩ :=
+  lift_apply_of _ q
+
 /-- The image under `f` of a point `q` is the class of the image of its chosen representative. -/
 lemma map_eq_mk_map_out (f : B ⟶ B') (q : projLine B) :
     projLine.map f q = ⟨⟦q.down.out.map f f⟧⟩ := by
@@ -620,12 +625,8 @@ the chosen row of the image point of `q`. -/
 lemma unimodularRow_map :
     (unimodularRow q).map f f =
       (rowUnit f (FreeAddCommGroup.of q)).down.toMul.val • unimodularRow (projLine.map f q) := by
-  -- `rowUnit f q` is the unit chosen for the image of the representative of `q`.
-  have h_unit : (rowUnit f (FreeAddCommGroup.of q)).down.toMul =
-      (exists_unit_smul_unimodularRow (q.down.out.map f f)).choose :=
-    congrArg (fun u : Gm B' ↦ u.down.toMul) (lift_apply_of _ q)
-  rw [h_unit, map_eq_mk_map_out, ← (exists_unit_smul_unimodularRow _).choose_spec]
-  simp [unimodularRow]
+  rw [rowUnit_of]
+  exact TauCeti.projLine.unimodularRow_map f q.down
 
 /-- If `f` maps `a` times the row of `q` to `b` times a row, then `b` is the product of `f a` and
 the unit `rowUnit f q`. -/
@@ -677,11 +678,8 @@ lemma affinePt_eq_map (x : B')
 /-- If `f` sends the first coordinate of the row of `q` to a unit, then the row of the image point
 also has a unit as first coordinate. -/
 lemma isUnit_fst_unimodularRow_map (h_unit : IsUnit (f (unimodularRow q).fst)) :
-    IsUnit (unimodularRow (projLine.map f q)).fst := by
-  rw [show f (unimodularRow q).fst = (rowUnit f (FreeAddCommGroup.of q)).down.toMul.val *
-      (unimodularRow (projLine.map f q)).fst from congrArg Prod.fst (unimodularRow_map f q)]
-    at h_unit
-  exact (IsUnit.mul_iff.mp h_unit).right
+    IsUnit (unimodularRow (projLine.map f q)).fst :=
+  (TauCeti.projLine.isUnit_unimodularRow_map_fst_iff f q.down).mpr h_unit
 
 /-- The complement of `(0 : 1)`: the points whose row has a unit as first coordinate. -/
 def affineChart : Subfunctor projLine where
@@ -698,20 +696,14 @@ unit `New.Variety.projLine.rowUnit` of the chosen rows. -/
 def cocycle : Cocycle (freeAb (projLineAlong g)) (ringOf g ⋙ Gm) where
   component f := ofHom (rowUnit ((ringOf g).map f))
   cocycle_comp f h := by
-    -- Both sides are the unit by which `unimodularRow` changes along the composite map.
+    -- On generators the cocycle condition is the product rule for transition units.
     ext q : 2
-    symm
     let F := (ringOf g).map f
     let H := (ringOf g).map h
-    let q' := projLine.map F q
-    change Gm.map H (rowUnit F (.of q)) + rowUnit H (.of q') =
-      rowUnit ((ringOf g).map (f ≫ h)) (.of q)
-    let K := (ringOf g).map (f ≫ h)
-    apply add_rowUnit_eq (q' := projLine.map K q)
-    change ((rowUnit F (.of q)).down.toMul.val • unimodularRow (projLine.map F q)).map H H =
-      (rowUnit K (.of q)).down.toMul.val • unimodularRow (projLine.map K q)
-    rw [← unimodularRow_map F q, ← unimodularRow_map K q]
-    ext <;> simp [F, H, K]
+    change rowUnit ((ringOf g).map (f ≫ h)) (.of q) =
+      Gm.map H (rowUnit F (.of q)) + rowUnit H (.of (projLine.map F q))
+    rw [(ringOf g).map_comp f h, rowUnit_of, rowUnit_of, rowUnit_of]
+    exact Gm.ext.mpr (congrArg Units.val (TauCeti.projLine.rowUnit_comp F H q.down))
 
 /-- The determinant `a v' - v a'` of the rows `(a, v)` and `(a', v')` of two points `p`, `p'` of the
 projective line. -/
