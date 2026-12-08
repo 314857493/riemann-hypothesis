@@ -308,6 +308,21 @@ lemma exists_common_unit_row {Λ A E ι κ : Type} [CommRing Λ] [Ring A] [Algeb
       simp [w', hw_eq e' he']
     exact ⟨w', hw', (forall_mem_insert ..).2 ⟨h_new, h_old⟩⟩
 
+/-- The determinant of a block upper triangular matrix with diagonal blocks one and `c • B`. -/
+lemma det_eq_pow_mul_of_unit_block {Λ I J : Type*} [CommRing Λ] [Fintype I] [DecidableEq I]
+    [Fintype J] [DecidableEq J] (A : Matrix (I ⊕ J) (I ⊕ J) Λ) (c : Λ) (B : Matrix J J Λ)
+    (h₁ : ∀ i j : I, A (.inl i) (.inl j) = if j = i then 1 else 0)
+    (h₂ : ∀ (i : J) (j : I), A (.inr i) (.inl j) = 0)
+    (h₃ : ∀ i j : J, A (.inr i) (.inr j) = c * B i j) :
+    A.det = c ^ Fintype.card J * B.det := by
+  have h : A = fromBlocks 1 A.toBlocks₁₂ 0 (c • B) := by
+    ext1 (i | i) (j | j)
+    · simpa [Matrix.one_apply, eq_comm (a := i)] using h₁ i j
+    · rfl
+    · exact h₂ i j
+    · exact h₃ i j
+  rw [h, det_fromBlocks_zero₂₁, det_one, one_mul, det_smul]
+
 /-- Let `R` be a `Λ`-algebra with characters `χ e : R →ₐ[Λ] Λ`, and let `π e` have `χ e (π e) = μ e`
 and `χ e' (π e) = 0` for `e' ≠ e`. Let `N` be a module of relations among generators indexed by
 `ι₀ ⊕ ι`. Suppose that the generators in `ι` suffice modulo the kernel of each `χ e`: for each `e`
@@ -329,28 +344,18 @@ lemma exists_rows_det_eq_pow_mul_det {Λ R E ι₀ ι : Type} [CommRing Λ] [Rin
   -- (`exists_common_unit_row`). The rows of `ι`: `∑ e π e w e l` with `w e l` from `hB`, which is
   -- `μ e` times row `l` of `B e` on `χ e`, and zero on `ι₀`.
   choose w hw hw_zero hw_eq using hB
-  have unit_row (i : ι₀) :
-      ∃ v ∈ N, ∀ (e : E) (j : ι₀), χ e (v (.inl j)) = if j = i then 1 else 0 :=
-    exists_common_unit_row χ N Sum.inl h_gen i
-  choose v hv hv_eq using unit_row
+  choose v hv hv_eq using fun i : ι₀ ↦ exists_common_unit_row χ N Sum.inl h_gen i
   let M : Matrix (ι₀ ⊕ ι) (ι₀ ⊕ ι) R := Sum.elim v fun l ↦ ∑ e', π e' • w e' l
-  have h_first (e : E) (i j : ι₀) : χ e (M (.inl i) (.inl j)) = if j = i then 1 else 0 :=
-    hv_eq i e j
-  have h_last (e : E) (l : ι) (k : ι₀ ⊕ ι) :
-      χ e (M (.inr l) k) = μ e * χ e (w e l k) := by
-    simp [M, Finset.sum_apply, hπ]
   refine ⟨M, fun k ↦ ?_, fun e ↦ ?_⟩
   · rcases k with i | l
     · exact hv i
     · exact sum_mem fun e' _ ↦ N.smul_mem _ (hw e' l)
   -- On `χ e` the matrix is block triangular, with `1` and `μ e • B e` on the diagonal.
-  have h_blocks : M.map (χ e) = fromBlocks 1 ((M.map (χ e)).toBlocks₁₂) 0 (μ e • B e) := by
-    ext (i | l) (j | j)
-    · simp [h_first, Matrix.one_apply, eq_comm (a := i)]
-    · rfl
-    · simp [h_last, hw_zero]
-    · simp [h_last, hw_eq]
-  rw [h_blocks, det_fromBlocks_zero₂₁, det_one, one_mul, det_smul]
+  have last (l : ι) (k : ι₀ ⊕ ι) : χ e (M (.inr l) k) = μ e * χ e (w e l k) := by
+    simp [M, Finset.sum_apply, hπ]
+  apply det_eq_pow_mul_of_unit_block (M.map (χ e)) _ _ (hv_eq · e ·)
+  · exact fun l j ↦ (last l (.inl j)).trans (by rw [hw_zero, mul_zero])
+  · exact fun l j ↦ (last l (.inr j)).trans (by rw [hw_eq])
 
 /-- If each of finitely many `ψ x` kills an element on which all characters `η e` are `1`, then one
 such element is killed by all `ψ x`. -/
