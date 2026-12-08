@@ -3,6 +3,7 @@ module
 import Mathlib.Algebra.Order.Ring.Opposite
 import Mathlib.Algebra.Order.Star.Rat
 import all TauCeti.Algebra.Category.Ring.ProjectiveLine
+public import TauCeti.Algebra.Category.Ring.ProjectiveLine
 public import Lib.Cohomology.TorsionTheories
 public import Lib.Cohomology.LerayHirsch
 public import Lib.PadicComparison.HodgeTate.ExtCocycles
@@ -564,29 +565,11 @@ variable {C C' : Type _} [Category C] [Category C'] {ℓ : ℕ} {A : Type} [Comm
 
 /-! ### The projective line and the cocycle of `O(1)` -/
 
-/-- The relation on pairs `(u, v)` whose classes are the points of the projective line. The pair
-`(u, v)` stands for the row `(1 + u v, v)`; two pairs are related if the determinant of their rows
-is zero. This gives the points `(a : v)` with a representative such that `a ≡ 1 mod v`. -/
-def projLineSetoid (B : Type) [CommRing.{0} B] : Setoid (B × B) where
-  r (x y : B × B) := (1 + x.1 * x.2) * y.2 = x.2 * (1 + y.1 * y.2)
-  iseqv := by grind [Equivalence.mk]
-
 /-- The projective line as a functor (`PointFunctor`) from commutative rings (`CommRingCat`) to
 `Type 1`: B goes to the set of points (1 + uv : v) with u, v in B, that is, pairs (u, v) modulo
-`New.Variety.projLineSetoid`. -/
-def projLine : PointFunctor where
-  obj B := ULift (Quotient (projLineSetoid B))
-  map f :=
-    ↾fun q ↦ ⟨q.down.map (Prod.map f.hom f.hom) fun x y
-      (h : (1 + x.1 * x.2) * y.2 = x.2 * (1 + y.1 * y.2)) ↦
-        show (1 + f.hom x.1 * f.hom x.2) * f.hom y.2 = f.hom x.2 * (1 + f.hom y.1 * f.hom y.2) by
-          simpa using congrArg f.hom h⟩
-  map_id _ := by
-    ext ⟨⟨⟩⟩
-    rfl
-  map_comp _ _ := by
-    ext ⟨⟨⟩⟩
-    rfl
+`TauCeti.projLineSetoid`. -/
+def projLine : PointFunctor :=
+  TauCeti.projLine ⋙ CategoryTheory.uliftFunctor.{1, 0}
 
 /-- The product of copies of the projective line indexed by `ι`. -/
 def projLinePow (ι : Type) : PointFunctor where
@@ -674,15 +657,18 @@ lemma isUnit_unimodularRow_affinePt_iff {x : B} :
   rw [← ε.isUnit_units_mul, ← h_fst]
 
 lemma affinePt_injective : Function.Injective (affinePt (B := B)) := by
-  intro x y
-  simp [affinePt, projLine, projLineSetoid, Quotient.eq]
+  intro x y h
+  have h_eq : (⟦(x - 1, 1)⟧ : Quotient (TauCeti.projLineSetoid B)) = ⟦(y - 1, 1)⟧ :=
+    congrArg ULift.down h
+  simpa [Quotient.eq, TauCeti.projLineSetoid_r] using h_eq
 
 /-- If the image of the row of `q` is proportional to `(x, 1)`, then `q` maps to `(x : 1)`. -/
 lemma affinePt_eq_map (x : B')
     (h_ratio : f (unimodularRow q).fst = f (unimodularRow q).snd * x) :
     affinePt x = projLine.map f q := by
   -- The pair `(x - 1, 1)` and the image of the representative of `q` have proportional rows.
-  have h_rel : (projLineSetoid B').r (x - 1, 1) (q.down.out.map f f) := by
+  have h_rel : (TauCeti.projLineSetoid B').r (x - 1, 1) (q.down.out.map f f) := by
+    rw [TauCeti.projLineSetoid_r]
     simp only [unimodularRow, map_add, map_mul, map_one] at h_ratio
     change (1 + (x - 1) * 1) * f q.down.out.snd = 1 * (1 + f q.down.out.fst * f q.down.out.snd)
     linear_combination -h_ratio
@@ -755,7 +741,8 @@ private lemma map_rowDet (p p' : projLine B) :
 lemma eq_iff_unimodularRow_fst_mul_snd_eq {p p' : projLine B} :
     p = p' ↔ (unimodularRow p).fst * (unimodularRow p').snd =
       (unimodularRow p).snd * (unimodularRow p').fst := by
-  refine ⟨?_, fun h_det ↦ ULift.down_injective (Quotient.out_equiv_out.mp h_det)⟩
+  refine ⟨?_, fun h_det ↦ ULift.down_injective
+    (Quotient.out_equiv_out.mp ((TauCeti.projLineSetoid_r _ _).mpr h_det))⟩
   rintro rfl
   exact mul_comm _ _
 
