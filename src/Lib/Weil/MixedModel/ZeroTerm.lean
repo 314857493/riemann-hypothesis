@@ -170,6 +170,8 @@ lemma zeroTerm_rho_iAdelic : D.zeroTerm (V.ϱ (D.iAdelic *ᵥ x) f) = V₀.ϱ x 
 zero term `New.Space.Splitting.zeroTerm`. -/
 noncomputable def slice (x : p → 𝔸 E) : 𝒮 V →L[ℂ] 𝒮 V₀ := D.zeroTerm ∘L V.ϱ (D.lAdelic *ᵥ x)
 
+/-- Identifies the zero slice `D.slice 0` with `D.zeroTerm`, used in
+`norm_zeroTerm_vacElem_pos`, `eq_of_integrated_zeroTerm_eq`, and `ThetaInvariance.lean`. -/
 lemma slice_zero : D.slice 0 = D.zeroTerm := by
   ext
   simp [slice]
