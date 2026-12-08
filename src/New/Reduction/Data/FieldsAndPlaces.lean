@@ -377,6 +377,8 @@ lemma galOfPlace_zeta (v : P.Φ s) :
     P.galOfPlace s v (P.ζ s) = P.ζ s ^ (P.placeMulEquiv s v : ZMod (P.q₁ s)).val := by
   exact autEquivPow_spec _ (P.irreducible_cyclotomic s) _
 
+/-- Divisibility `2 ^ (s + 1) ∣ P.q₁ s`, used in `ne_two_of_not_dvd_q₁`, `two_pow_le`,
+and `IsExceptional.m_dvd_orderOf`. -/
 lemma two_pow_dvd_q₁ : 2 ^ (s + 1) ∣ P.q₁ s :=
   P.toTauCeti_q₁ s ▸ P.toTauCeti.two_pow_succ_dvd_q₁ s
 
