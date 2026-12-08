@@ -663,9 +663,7 @@ lemma hasFixedField_iff_ne_one {σ : Gal(k'/k)} : HasFixedField k σ ↔ σ ≠ 
   -- As the degree is prime, the fixed subalgebra of `σ` is `⊥` unless it is `⊤`, that is `σ = 1`.
   set fixed : Subalgebra k k' := σ.toAlgHom.equalizer 1 with h_fixed
   calc HasFixedField k σ
-    _ ↔ fixed = ⊥ := by
-      simp [h_fixed, HasFixedField, SetLike.ext_iff, Set.ext_iff, Algebra.mem_bot, IsFixedPt,
-        iff_comm]
+    _ ↔ fixed = ⊥ := eq_comm.trans (SetLike.coe_set_eq (p := fixed) (q := ⊥))
     _ ↔ fixed < ⊤ := (isSimpleOrder_of_finrank_prime k k' hp).lt_top_iff_eq_bot.symm
     _ ↔ σ ≠ 1 := by simp [h_fixed, lt_top_iff_ne_top, SetLike.ext_iff, DFunLike.ext_iff]
 
