@@ -223,35 +223,39 @@ end
 
 /-! ### The kernel as a form on `V`, and the lift -/
 
+/-- The level subgroup `X.descentPair.levelGroup` acts on
+`X.kernelValue 1 X.descentPair.blockDatum g` through its residue character
+`X.descentPair.residueLevelChar ∘ levelOf.reduction`. -/
+lemma rightRegular_kernelValue_blockDatum (g : Gf E Unit)
+    (k : X.descentPair.levelGroup) :
+    rightRegular ℂ (Gf E n) _ k.val (X.kernelValue 1 X.descentPair.blockDatum g) =
+      X.descentPair.residueLevelChar.comp (levelOf.reduction ..) k •
+        X.kernelValue 1 X.descentPair.blockDatum g := by
+  ext h' i
+  have h_omega : X.descentPair.pairThetaKernel.ω ((1, 1), 1, k.val) X.descentPair.blockDatum.val =
+      X.descentPair.residueLevelChar.comp (levelOf.reduction ..) k •
+        X.descentPair.blockDatum.val := by
+    simpa using X.descentPair.omega_blockDatum_eq_smul 1 ⟨k, levelOf_le_stdLevel k.property⟩
+      (levelOf.reduction _ _ k) (by simp [levelOf.reduction]; rfl)
+  -- The jets are linear in the datum, and `ω` is multiplicative.
+  simpa [kernelValue, rep_apply_apply, smul_mulVec] using
+    congr_fun (congr_fun (congr_arg (X.kernelValue 1 · g) h_omega) h') i
+
 /-- For a finite point `g` of `U(1)`, the function `h ↦ X.kernelValue 1 f g h` as an algebraic
 form on the standard space `V` of rank `card n`. Here `f = X.descentPair.blockDatum` is the block
 datum at the places of `X` times the vacuum. -/
 def kernelForm (g : Gf E Unit) : X.descentPair.FormV :=
-  -- The level acts through its character, by the law `DescentPair.omega_blockDatum_eq_smul`; so the
-  -- function is smooth.
-  have h_level (k : X.descentPair.levelGroup) :
-      rightRegular ℂ (Gf E n) _ k.val (X.kernelValue 1 X.descentPair.blockDatum g) =
-        X.descentPair.residueLevelChar.comp (levelOf.reduction ..) k •
-          X.kernelValue 1 X.descentPair.blockDatum g := by
-    ext h' i
-    have h_omega : X.descentPair.pairThetaKernel.ω ((1, 1), 1, k.val) X.descentPair.blockDatum.val =
-        X.descentPair.residueLevelChar.comp (levelOf.reduction ..) k •
-          X.descentPair.blockDatum.val := by
-      simpa using X.descentPair.omega_blockDatum_eq_smul 1 ⟨k, levelOf_le_stdLevel k.property⟩
-        (levelOf.reduction _ _ k) (by simp [levelOf.reduction]; rfl)
-    -- The jets are linear in the datum, and `ω` is multiplicative.
-    simpa [kernelValue, rep_apply_apply, smul_mulVec] using
-      congr_fun (congr_fun (congr_arg (X.kernelValue 1 · g) h_omega) h') i
-  -- Equivariance under the rational points of `V` is that of the theta kernel.
+  -- Equivariance under the rational points of `V` is that of the theta kernel; smoothness and
+  -- the level character come from `rightRegular_kernelValue_blockDatum`.
   ⟨⟨X.kernelValue 1 X.descentPair.blockDatum g,
-    mem_smoothFunctions_of_eigen _ isOpen_levelOf h_level,
+    mem_smoothFunctions_of_eigen _ isOpen_levelOf (X.rightRegular_kernelValue_blockDatum g),
       fun γ h ↦ by
         have h_eq :=
           X.liftKernel.equivariant 1 γ (X.liftKernel.ω (g, h) X.descentPair.blockDatum) 1
         simp only [Kernel.omega_omega, Prod.mk_mul_mk, map_one, one_mul, one_apply_eq_self]
           at h_eq
         exact h_eq⟩,
-    fun k ↦ Subtype.ext (h_level k)⟩
+    fun k ↦ Subtype.ext (X.rightRegular_kernelValue_blockDatum g k)⟩
 
 /-- The principal level of the finite adelic U(1) at the places `chosenPlace`: integral elements
 that reduce to 1 at each of these places. -/
