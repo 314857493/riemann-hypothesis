@@ -155,6 +155,8 @@ lemma conjTranspose_inclMatrix_mul_mul_inclMatrix [StarRing R] {l p : Type*} [Fi
     Function.comp_id, Function.id_comp]
 
 omit [Fintype n] in
+/-- Preserves `1 : Matrix n n R` under entrywise `f`, used in
+`U.hasse_principle_coboundary` (`Landherr.lean`) and `CongruenceLevelMatching.lean`. -/
 lemma one_map_ringHom (f : R →+* S) : (1 : Matrix n n R).map f = 1 :=
   Matrix.map_one f f.map_zero f.map_one
 
