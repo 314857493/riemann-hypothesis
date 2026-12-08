@@ -281,6 +281,8 @@ lemma landsIn_iInf {V : κ → X.Opens} (p : Y ⟶ X) [Finite κ] :
 
 lemma isOpenCover_top : IsOpenCover fun _ : Unit ↦ (⊤ : Y.Opens) := iSup_const
 
+/-- Pullback of an open cover `V` along `p : Y ⟶ X` is an open cover, used in
+`exists_hom_affineLine_pullback` and `exists_ofSection_glue` to glue morphisms. -/
 lemma isOpenCover_preimage {V : κ → X.Opens} (hV : IsOpenCover V) (p : Y ⟶ X) :
     IsOpenCover fun i : κ ↦ p ⁻¹ᵁ V i := p.iSup_preimage_eq_top hV
 
