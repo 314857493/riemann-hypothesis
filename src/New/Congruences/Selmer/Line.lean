@@ -310,26 +310,25 @@ private lemma relLength_selmerAtPoint_tied_le
   exact h_primes.relLength_tied_le hN₀ i (fun _ ↦ T.reduceModPow_eq_one) hV e h_norm S L
 
 /-- Given a polynomial `G` bounding the `L₀`-Selmer module at all points and a relative-length
-bound `addVal O' (q.eval₂ e y)` between the `L`- and `L₀`-Selmer modules at `v ↦ e (a v) * y`,
-there is a polynomial `P` bounding the `L`-Selmer module whose value at `v ↦ e (a v) * y` divides
-`(restrictToLine a G).eval₂ e y * q.eval₂ e y` in `O'`. -/
+bound `addVal O' c` between the `L`- and `L₀`-Selmer modules at a point `x`, there is a polynomial
+`P` bounding the `L`-Selmer module whose value at `x` divides `G.eval₂ e x * c` in `O'`. -/
 private lemma exists_sharp_polynomial_and_eval₂_dvd
     {lam : J → Gal(Ω/E) →* Multiplicative (ZMod (ℓ ^ N))}
     (h_lam : ∀ v : J, IsLocallyConstant (lam v)) {S : Set (FinPlace E)} (hS : S.Finite)
-    {L L₀ : Set (Gal(Ω/E) →₀ Matrix n n O)} {a : J → O} {G : MvPolynomial J O}
+    {L L₀ : Set (Gal(Ω/E) →₀ Matrix n n O)} {G : MvPolynomial J O}
     (hG_bound : BoundsSelmer ℓ M lam T.ρ S L₀ G) {O' : Type} [CommRing O'] [DVR O'] [CharZero O']
-    (e : O →+* O') (y : O') {q : O[X]}
-    (h_untie : relLength
-      (selmerAtPoint ℓ M lam T.ρ S L e fun v : J ↦ e (a v) * y)
-      (selmerAtPoint ℓ M lam T.ρ S L₀ e fun v : J ↦ e (a v) * y) ≤ addVal O' (q.eval₂ e y)) :
+    (e : O →+* O') (x : J → O') (c : O')
+    (h_untie : relLength (selmerAtPoint ℓ M lam T.ρ S L e x)
+      (selmerAtPoint ℓ M lam T.ρ S L₀ e x) ≤ addVal O' c) :
     ∃ P : MvPolynomial J O,
-      BoundsSelmer ℓ M lam T.ρ S L P ∧
-      P.eval₂ e (fun v : J ↦ e (a v) * y) ∣ (restrictToLine a G).eval₂ e y * q.eval₂ e y := by
-  obtain ⟨P, hP_sharp, hP_bound⟩ :=
-    exists_sharp_polynomial h_lam (T.isLocallyConstant M) hS L e fun v : J ↦ e (a v) * y
+      BoundsSelmer ℓ M lam T.ρ S L P ∧ P.eval₂ e x ∣ G.eval₂ e x * c := by
+  obtain ⟨P, hP_sharp, hP_bound⟩ : ∃ P : MvPolynomial J O,
+      addVal O' (P.eval₂ e x) = length O' (selmerAtPoint ℓ M lam T.ρ S L e x) ∧
+      BoundsSelmer ℓ M lam T.ρ S L P :=
+    exists_sharp_polynomial h_lam (T.isLocallyConstant M) hS L e x
   refine ⟨P, hP_bound, ?_⟩
-  rw [← addVal_le_iff_dvd, addVal_mul, eval₂_restrictToLine, hP_sharp, add_comm]
-  exact length_le_of_relLength_le h_untie (hG_bound O' e fun v : J ↦ e (a v) * y)
+  rw [← addVal_le_iff_dvd, addVal_mul, hP_sharp, add_comm]
+  exact length_le_of_relLength_le h_untie (hG_bound O' e x)
 
 open scoped Classical in
 /-- Let `O` be the ring of integers of a finite extension of `ℚ_ℓ` and `T` a Selmer datum: a lattice
@@ -392,11 +391,12 @@ lemma exists_boundsSelmer_and_eval_dvd {d : FinPlace E → AuxPrimeData E (ℓ ^
     T.relLength_selmerAtPoint_tied_le h_primes hN₀ i hV hr hN e f y hf_reflects hy_val S
       T.classRelations
   obtain ⟨P, hP_bound, h_dvd⟩ :=
-    T.exists_sharp_polynomial_and_eval₂_dvd h_lam (finite_toSet _) hG_bound e y h_untie
+    T.exists_sharp_polynomial_and_eval₂_dvd h_lam (finite_toSet _) hG_bound e x _ h_untie
   -- The claim is the image of `h_dvd` under `f`.
   refine ⟨P, hP_bound, ?_⟩
+  rw [← eval₂_restrictToLine a G e y] at h_dvd
   simpa only [map_mul, Polynomial.hom_eval₂, MvPolynomial.eval₂_comp_left, Polynomial.eval_map,
-    MvPolynomial.eval_map, Function.comp_def, RingHom.comp_apply, a] using map_dvd f h_dvd
+    MvPolynomial.eval_map, Function.comp_def, RingHom.comp_apply, x, a] using map_dvd f h_dvd
 
 /-- Let `P` bound, at all points `x`, the length of the Selmer module `Sel(x)` modulo `ℓ ^ M` of the
 twist of `T` at `x`, unramified outside `S ∪ J ∪ J̄` and with the relations `T.classRelations`
