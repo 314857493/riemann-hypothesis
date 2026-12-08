@@ -219,16 +219,14 @@ theorem IsSlice.exists_isImage (hX : IsSlice j H C X) (ν : Measure H) [ν.IsHaa
   refine ⟨ofCompactlySupported f, fun g y hy ↦ ?_⟩
   exact (hf g y hy).trans (TauCeti.fiberIntegral_apply ..)
 
-/-- **Descent to a slice.** Let `Γ` have a compact open subgroup `K` and let `μ` and `ν` be Haar
-measures on `Γ` and on `H`. Let `X` be a slice of `C` with the fibres of `Γ × X → C` the orbits of
-`H`, and let `I` be an invariant distribution on `C`: a linear form on the test functions on `G`
-that is invariant under conjugation by `Γ` and depends only on the restriction to `C`. If the
-integral of `Ψ (·, y)` over `Γ` vanishes for each `y ∈ X`, then `I f = 0` for every image `f` of
-`Ψ`: a test function whose value at `g y g⁻¹`, for `g ∈ Γ` and `y ∈ X`, is the integral of `Ψ` over
-the orbit of `(g, y)`. -/
-theorem IsInvariantDistribution.eq_zero_of_isImage [T2Space Γ] {K : Subgroup Γ}
+/-- **Descent to a slice.** Let `μ` and `ν` be Haar measures on `Γ` and on `H`. Let `X` be a slice
+of `C` with the fibres of `Γ × X → C` the orbits of `H`, and let `I` be an invariant distribution
+on `C`: a linear form on the test functions on `G` that is invariant under conjugation by `Γ` and
+depends only on the restriction to `C`. If the integral of `Ψ (·, y)` over `Γ` vanishes for each
+`y ∈ X`, then `I f = 0` for every image `f` of `Ψ`: a test function whose value at `g y g⁻¹`, for
+`g ∈ Γ` and `y ∈ X`, is the integral of `Ψ` over the orbit of `(g, y)`. -/
+theorem IsInvariantDistribution.eq_zero_of_isImage [T2Space Γ]
     {I : TestFunction G →ₗ[ℂ] ℂ} (hI : IsInvariantDistribution j C I) (hX : IsSlice j H C X)
-    (_hK_open : IsOpen (K : Set Γ)) (_hK_compact : IsCompact (K : Set Γ))
     (μ : Measure Γ) [μ.IsHaarMeasure] {ν : Measure H} [ν.IsHaarMeasure]
     {Ψ : TestFunction (Γ × G)} (hΨ : ∀ y ∈ X, ∫ g : Γ, Ψ.val (g, y) ∂μ = 0)
     {f : TestFunction G} (hf : IsImage j ν X Ψ f) : I f = 0 := by
