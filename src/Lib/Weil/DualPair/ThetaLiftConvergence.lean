@@ -106,13 +106,17 @@ private lemma exists_short_vector_dilation (V : Space E n' t) (g : G E t) :
       ∀ ξ ∈ (V.move g).baseLattice, ‖(V.move g).archCoords ξ‖ < 1 →
         (V.move (g * (y⁻¹, 1))).archCoords ξ = (2 : ℂ) • (V.move g).archCoords ξ := by
   let W : Space E n' t := V.move g
+  -- The lattice vectors of length below `1` are orthogonal to one another, so they span an
+  -- isotropic space.
+  have h_iso (w : InfinitePlace E) :
+      (shortLatticeMatrix W w)ᴴ * (signMatrix t * shortLatticeMatrix W w) = 0 :=
+    shortLatticeMatrix_isotropic W w
   -- `y w` is within distance `1` of `1` and is a dilation along this space by the factor `2`.
   have h_dilation (w : InfinitePlace E) : ∃ z : USign t,
       dist (z : Matrix n' n' ℂ) 1 ≤ 1 ∧
         ((z : GL n' ℂ) : Matrix n' n' ℂ) * shortLatticeMatrix W w =
           (2 : ℂ) • shortLatticeMatrix W w := by
-    obtain ⟨z, hz_near, hz_dil, -⟩ :=
-      exists_conj_mem_dilationGroup (shortLatticeMatrix_isotropic W w) 1 one_pos
+    obtain ⟨z, hz_near, hz_dil, -⟩ := exists_conj_mem_dilationGroup (h_iso w) 1 one_pos
     exact ⟨z, hz_near, by simpa [one_add_one_eq_two] using hz_dil⟩
   choose y y_near y_dil using h_dilation
   have y_norm (w : InfinitePlace E) : ‖((y w : GL n' ℂ) : Matrix n' n' ℂ)‖ ≤ 2 := by
