@@ -453,7 +453,8 @@ abbrev coord₀ : Ainf →ₗ[c.S] c.S := c.adicBasis.coord c.oneIndex
 lemma coord₀_coe : ∀ s : c.S, c.coord₀ s.val = s :=
   c.exists_adicBasis_coord_eq_self.choose_spec.choose_spec
 
-/-- Divisibility in S can be tested in A_inf, as S is a direct summand of A_inf. -/
+/-- For `a, b : c.S`, `a ∣ b` in `c.S` if and only if `a.val ∣ b` in `Ainf`, as `c.S` is a direct
+summand of `Ainf`. -/
 lemma dvd_iff_coe_dvd {a b : c.S} : a ∣ b ↔ a.val ∣ b := by
   refine ⟨map_dvd c.S.val, fun ⟨x, hx⟩ ↦ ⟨c.coord₀ x, ?_⟩⟩
   -- Apply to `b = a * x` the `S`-linear coordinate that restricts to the identity on `S`.
