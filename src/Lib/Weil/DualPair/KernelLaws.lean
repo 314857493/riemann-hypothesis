@@ -61,6 +61,8 @@ unitary group to GL_n(O_E/𝔪). -/
 def Modulus.reductionGL {E : Type} [Field E] [NumberField E] [IsCMField E] (𝔪 : Modulus E) :
     stdLevel E n →* GL n 𝔪.ResidueRing := stdLevel.map n 𝔪.reduction
 
+/-- Reducing `k : stdLevel E n` modulo `𝔫` and factoring along `𝔫.ideal ≤ 𝔪.ideal` agrees with
+reducing `k` directly modulo `𝔪`. -/
 @[simp]
 lemma Modulus.factor_reductionGL {𝔪 𝔫 : Modulus E} {h : 𝔫.ideal ≤ 𝔪.ideal} {k : stdLevel E n} :
     (reductionGL 𝔫 k).val.map (factor h) = (reductionGL 𝔪 k).val :=
@@ -99,6 +101,8 @@ def modKernelBilin (g : G E s) (h : G E s') :
     (fun Ψ P P' ↦ by simp [modKernel, pairTheta, modDatum])
     (fun c Ψ P ↦ by simp [modKernel, pairTheta, modDatum])
 
+/-- Evaluating the bilinear form `modKernelBilin` at `Ψ` and `P` recovers
+`modKernel S T a b 𝔪 Ψ P g h`. -/
 @[simp]
 lemma modKernelBilin_apply (g : G E s) (h : G E s') (Ψ : Matrix n' n 𝔪.ResidueRing → ℂ)
     (P : MvPolynomial (InfinitePlace E × n' × n) ℂ) :

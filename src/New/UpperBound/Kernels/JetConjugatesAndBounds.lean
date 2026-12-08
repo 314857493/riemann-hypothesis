@@ -467,10 +467,8 @@ theorem norm_map_intVacuum_le {P : Parameters} {s : ℕ} {n : Type} [Fintype n] 
       exp (P.constantBound * (P.q₁ s * card n + 1) ^ 2) := by
   -- `L (intVacuum V)` is `a` times a unit vacuum. So `‖a‖²` is its squared norm, which its values
   -- at finite points bound, and the values of unit vacua are bounded by `norm_omega_vac_le`.
-  obtain ⟨c, u, h_vac⟩ : ∃ (c : ℂ) (u : unitary (𝔸f (E P s))),
-      L V.vacElem = c • V.ω (1, scalarFin n u) V.vacElem := by
-    obtain ⟨c, -, u, h_vac, -⟩ := hL.exists_map_schrodingerOp (R := ∅) disjoint_bot_left
-    exact ⟨c, u, h_vac⟩
+  obtain ⟨c, u, h_vac : L V.vacElem = c • V.ω (1, scalarFin n u) V.vacElem, -⟩ :=
+    hL.scalesTranslations.exists_map_schrodingerOp (R := ∅) disjoint_bot_left
   obtain rfl : ε = 1 := hV.signs_eq_one
   let a : ℂ := σ (P.vacuumScale s ^ card n) * c
   -- `C` is a summand of `P.constantBound`.

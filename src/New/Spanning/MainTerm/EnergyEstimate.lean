@@ -202,9 +202,7 @@ lemma scaledSiegelConst_mul_decayConst_le [S.IsAdmissible] :
     ⟨√(NumberField.rootDiscr E),
       Real.one_le_sqrt.2 (TauCeti.NumberField.one_le_rootDiscr E),
       (sq_sqrt (rootDiscr_pos E).le).symm⟩
-  obtain ⟨K, hK⟩ : ∃ K : ℕ, 𝔰.k = 𝔰.n ^ 7 + K := exists_add_of_le (by
-    grw [← S.pow_le_k, Nat.pow_le_pow_right 𝔰.ϱ.succ_pos (by norm_num : 7 ≤ 9)]
-    lia)
+  obtain ⟨K, hK⟩ : ∃ K : ℕ, 𝔰.k = 𝔰.n ^ 7 + K := exists_add_of_le S.pow_chain.2.2
   -- `Q ^ f` is the product of the `|κ_v|` and `x` the base of the decay at one place. The power
   -- `S.M ^ D` is an explicit factor of `A`, and its square is a factor of `B`.
   let Q : ℝ := S.M * s ^ 2 / (2 * π)
