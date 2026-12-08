@@ -401,6 +401,7 @@ variable (B B' f) in
 noncomputable def periodTensorMap : B ⊗[ℤ_[p]] T →ₗ[B] B' ⊗[ℤ_[p]] T' :=
   AlgebraTensorModule.map (Algebra.linearMap B B') f
 
+/-- The base change `f.baseChange B` equals the period tensor map `periodTensorMap B B f`. -/
 lemma baseChange_eq_periodTensorMap : f.baseChange B = periodTensorMap B B f := rfl
 
 /-! ### The semilinear maps `tensorAction` -/
@@ -464,7 +465,46 @@ lemma fixedPeriods.periodTensorMap_mem (hf : ∀ᶠ g : Γ in F, ∀ x : T, f (�
 /-- The prime `p` as a unit of `Bmax`: the image of `p`, which is a unit of `B⁺`. -/
 noncomputable def Bmax.pUnit : Bmaxˣ := (BPlus.isUnit_p.map (algebraMap BPlus Bmax)).unit
 
+/-- The canonical element `Bmax.pUnit` in `Bmax` coerces to the prime `p`. -/
 lemma Bmax.coe_pUnit : (Bmax.pUnit : Bmax) = p := by simp [Bmax.pUnit]
+
+/-- If `frobEnd τ = p * τ` in `Amax`, then `(ofAdd n, g) : FrobGal` acts on `τ` as
+`p ^ n • (g • τ)`. -/
+private lemma frobGal_smul_eq_pow_nsmul {τ : Amax} (h_phi : frobEnd τ = p * τ)
+    (n : ℕ) (g : Gp p) :
+    ((ofAdd n, g) : FrobGal) • τ = p ^ n • (g • τ) := by
+  -- `φ` commutes with `g` and with multiplication by `p`, so `φ ^ n (g τ) = p ^ n • g τ`.
+  have h_frob_smul : frobEnd (g • τ) = p • (g • τ) := by simp [← smul_frobEnd, h_phi]
+  rw [FrobGal.smul_def, ← smul_iterate_apply]
+  exact Commute.iterate_eq_of_map_eq (map_nsmul frobEnd p) n h_frob_smul
+
+/-- There is a unit `u` of `Bmax` on which the action of `(ofAdd n, g)` (`φ ^ n ∘ g`) equals
+multiplication by `p ^ n * cyclotomicGp g`, with `p` the unit `Bmax.pUnit`. -/
+lemma exists_tPeriod_unit :
+    ∃ u : Bmaxˣ, ∀ (n : ℕ) (g : Gp p),
+      u.map (MulDistribMulAction.toMonoidHom _ (ofAdd n, g)) =
+        u * Bmax.pUnit ^ (n : ℤ) * (cyclotomicGp g).map (algebraMap ℤ_[p] Bmax).toMonoidHom := by
+  obtain ⟨τ, h_assoc, h_phi, h_gal⟩ : ∃ τ : Amax, Associated (algebraMap Ainf Amax mu * p) τ ∧
+      frobEnd τ = p * τ ∧ ∀ g : Gp p, g • τ = (cyclotomicGp g : ℤ_[p]) • τ :=
+    exists_tPeriod
+  -- `τ` is associated to the product `μ * p`, and both `μ` and `p` are units of `Bmax`
+  have h_mu_unit : IsUnit (algebraMap Ainf Bmax mu) := by
+    simpa only [one_smul] using isUnit_smul_of_dvd_mu (1 : FrobGal) (dvd_refl mu)
+  obtain ⟨u, hu⟩ : IsUnit (algebraMap Amax Bmax τ) := by
+    refine (h_assoc.map (algebraMap Amax Bmax)).isUnit ?_
+    rw [map_mul, map_natCast, ← IsScalarTower.algebraMap_apply, ← Bmax.coe_pUnit]
+    exact h_mu_unit.mul Bmax.pUnit.isUnit
+  refine ⟨u, fun n g ↦ ?_⟩
+  have h_iter : ((ofAdd n, g) : FrobGal) • τ = p ^ n • (g • τ) :=
+    frobGal_smul_eq_pow_nsmul h_phi n g
+  ext
+  -- By `hu`, `h_iter` and `h_gal`, both sides are products of `τ`, `p ^ n` and `χ(g)` in `Bmax`.
+  suffices h_ring : (p : Bmax) ^ n * (algebraMap ℤ_[p] Bmax (cyclotomicGp g : ℤ_[p]) *
+      algebraMap Amax Bmax τ) = algebraMap Amax Bmax τ * (p : Bmax) ^ n *
+      algebraMap ℤ_[p] Bmax (cyclotomicGp g : ℤ_[p]) by
+    simpa [hu, h_iter, h_gal, Algebra.smul_def, ← IsScalarTower.algebraMap_apply, Bmax.coe_pUnit]
+      using h_ring
+  ring
 
 /-- Let `ρ` and `σ` be representations on `T` of the group `Γ`, which maps to `Gp p` (`p` the
 prime) by `j = toGp` of the instance `𝒥`; `χ g` is the cyclotomic character of `j(g)`. Let `σ` be
@@ -477,39 +517,12 @@ lemma exists_tate_twist_unit (c : ℤ)
       tensorAction Bmax (ofAdd n, toGp g) (σ g) ((t : Bmax) • y) =
         ((t * Bmax.pUnit ^ (n * -c) : Bmaxˣ) : Bmax) •
           tensorAction Bmax (ofAdd n, toGp g) (ρ g) y := by
-  -- Take `t = τ ^ (-c)`, where `φ τ = p τ` and `g τ = χ(g) τ` (`exists_tPeriod`): then
-  -- `(n, toGp g)` multiplies `t` by `p ^ (-n c) χ(g) ^ (-c)`, whose second factor cancels the
-  -- `χ(g) ^ c` in `σ`.
-  obtain ⟨τ, h_assoc, h_phi, h_gal⟩ : ∃ τ : Amax, Associated (algebraMap Ainf Amax mu * p) τ ∧
-      frobEnd τ = p * τ ∧ ∀ g : Gp p, g • τ = (cyclotomicGp g : ℤ_[p]) • τ :=
-    exists_tPeriod
-  -- `τ` is associated to the product `μ * p`, and both `μ` and `p` are units of `Bmax`
-  have h_mu_unit : IsUnit (algebraMap Ainf Bmax mu) := by
-    simpa only [one_smul] using isUnit_smul_of_dvd_mu (1 : FrobGal) (dvd_refl mu)
-  obtain ⟨u, hu⟩ : IsUnit (algebraMap Amax Bmax τ) := by
-    refine (h_assoc.map (algebraMap Amax Bmax)).isUnit ?_
-    rw [map_mul, map_natCast, ← IsScalarTower.algebraMap_apply, ← Bmax.coe_pUnit]
-    exact h_mu_unit.mul Bmax.pUnit.isUnit
+  -- Take `t = u ^ (-c)`, where `(n, toGp g)` multiplies `u` by `p ^ n χ(g)`: the factor
+  -- `χ(g) ^ (-c)` cancels the `χ(g) ^ c` in `σ`.
+  obtain ⟨u, h_act⟩ := exists_tPeriod_unit
   refine ⟨u ^ (-c), fun n g y ↦ ?_⟩
-  -- `φ` commutes with `g` and with multiplication by `p`, so `φ ^ n (g τ) = p ^ n • g τ`
-  have h_frob_smul : frobEnd (toGp g • τ) = p • (toGp g • τ) := by simp [← smul_frobEnd, h_phi]
-  have h_iter : ((ofAdd n, toGp g) : FrobGal) • τ = (fun a : Amax ↦ p • a)^[n] (toGp g • τ) := by
-    rw [FrobGal.smul_def]
-    exact Commute.iterate_eq_of_map_eq (map_nsmul frobEnd p) n h_frob_smul
-  -- `(n, toGp g)` multiplies `u` by `p ^ n χ(g)`
-  have h_act : u * Bmax.pUnit ^ (n : ℤ) * (χ g).map (algebraMap ℤ_[p] Bmax).toMonoidHom =
-      u.map (MulDistribMulAction.toMonoidHom _ (ofAdd n, toGp g)) := by
-    ext
-    -- By `hu`, `h_iter` and `h_gal`, both sides are products of `τ`, `p ^ n` and `χ(g)` in `Bmax`.
-    suffices h_ring : algebraMap Amax Bmax τ * (p : Bmax) ^ n *
-        algebraMap ℤ_[p] Bmax (cyclotomicGp (toGp g) : ℤ_[p]) =
-        (p : Bmax) ^ n * (algebraMap ℤ_[p] Bmax (cyclotomicGp (toGp g) : ℤ_[p]) *
-          algebraMap Amax Bmax τ) by
-      simpa [hu, h_iter, h_gal, Algebra.smul_def, ← IsScalarTower.algebraMap_apply, Bmax.coe_pUnit]
-        using h_ring
-    ring
   -- rewrite `t * p ^ (n * -c)` as `(((n, g) • u) * χ(g)⁻¹) ^ (-c)`
-  rw [zpow_mul, ← mul_zpow, eq_mul_inv_of_mul_eq h_act]
+  rw [zpow_mul, ← mul_zpow, eq_mul_inv_of_mul_eq (h_act n (toGp g)).symm]
   -- On `b ⊗ x`, both sides are `((n, g) • (u ^ (-c) * b)) χ(g) ^ c ⊗ ρ g x` by `hσ`.
   induction y with
   | add y z hy hz => simp only [smul_add, map_add, hy, hz]
@@ -560,7 +573,7 @@ lemma mono (h_le : F' ≤ F) : IsAdmissible ρ F' := by
 `F` (hypothesis `hf`). Then the map `1 ⊗ f` sends `Bmax ⊗ T` into the span of the periods of `ρ'`
 fixed along `F`. -/
 lemma periodTensorMap_mem_span_fixedPeriods
-    {f : T →ₗ[ℤ_[p]] T'} (hf : ∀ᶠ g : Γ in F, ∀ x : T, f (ρ g x) = ρ' g (f x))
+    (hf : ∀ᶠ g : Γ in F, ∀ x : T, f (ρ g x) = ρ' g (f x))
     (x : Bmax ⊗[ℤ_[p]] T) :
     periodTensorMap Bmax Bmax f x ∈ span Bmax (fixedPeriods ρ' Bmax F) := by
   -- `x` is in the span of the periods of `ρ`, which `1 ⊗ f` maps to periods of `ρ'`

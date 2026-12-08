@@ -6,6 +6,7 @@ import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Algebra.Ring.Int.Units
 public import Lib.SiegelWeil.Tower.RealConeIntegral
+import Lib.DiscreteSeries.FlenstedJensen.SquareIntegrability
 import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
 import Lib.SiegelWeil.Tower.PrincipalIdeles
 
@@ -60,13 +61,12 @@ open NumberField (InfinitePlace)
 
 section Frame
 
-variable {E : Type} [Field E] [CMType E] [WeilData E] {n n' r : Type} [Fintype n] [DecidableEq n]
+variable {E : Type} [Field E] [CMType E] {n n' r : Type} [Fintype n] [DecidableEq n]
   [Fintype n'] [DecidableEq n'] [Fintype r] [DecidableEq r] {s : n → ℤˣ} {s' : n' → ℤˣ}
   {W : Space E n s} {W' : Space E n' s'} {D : W.Splitting W' r}
 
 variable {b : GL r (𝔸 E)}
 
-omit [WeilData E] in
 /-- Let `D` split `W` as `W'` plus hyperbolic planes indexed by `r`, and let it be adapted at `1`
 to `b`: at each infinite place `w` the frame `D.frameAt 1 b` of `W` has orthonormal columns (and it
 is integral at the finite places). This frame is square, so its rows are orthonormal as well. -/
@@ -76,7 +76,6 @@ lemma frameAt_real_mul_conjTranspose (h : D.IsAdapted 1 b) (w : InfinitePlace E)
   exact (mul_eq_one_comm_of_card_eq ((r ⊕ r) ⊕ n') n ℂ (by simp +arith [D.card_eq])).1
     (h_orthonormal w)
 
-omit [WeilData E] in
 /-- Let `D` split `W` as `W'` plus hyperbolic planes indexed by `r`, with an adapted frame
 `F = D.frameAt 1 b`. At an infinite place `w`, with `S` the diagonal matrix of the signs `s` of
 `W`, we have `S F = F T`, where `T` is the block diagonal matrix of the exchange of the two lines of
@@ -96,6 +95,8 @@ omit [Fintype n] in
 lemma posProj_eq : posProj s = (2⁻¹ : ℂ) • (1 + signMatrix s) := by
   rw [signMatrix_eq_posProj_sub]
   module
+
+variable [WeilData E]
 
 /-- The vector `L a + I z + K c` with coordinates `a`, `z`, `c` in the directions `L`, `I`, `K` of
 the real mixed model of a splitting `D` adapted at `1` to `b`. -/
@@ -265,10 +266,9 @@ end Frame
 
 section LinearAlgebra
 
-variable {r r' : Type} [Fintype r] [DecidableEq r] [Fintype r'] [DecidableEq r'] {t : r → ℤˣ}
+variable {r r' : Type} [DecidableEq r] [Fintype r'] [DecidableEq r'] {t : r → ℤˣ}
   {t' : r' → ℤˣ}
 
-omit [Fintype r] in
 /-- The diagonal projection on the indices of sign `σ` is `(1 + σ S) / 2`, with `S` the matrix of
 signs. -/
 lemma diagonal_sign_eq (t : r → ℤˣ) (σ : ℤˣ) :
@@ -280,6 +280,8 @@ lemma diagonal_sign_eq (t : r → ℤˣ) (σ : ℤˣ) :
     obtain rfl | rfl := Int.units_eq_one_or σ <;> obtain h | h := Int.units_eq_one_or (t i) <;>
       simp [signMatrix, h] <;> norm_num
   · simp [signMatrix, hij]
+
+variable [Fintype r]
 
 /-- Let `P` be unitary and carry the signs `t'` to the exchange of the two lines of a hyperbolic
 plane and the signs `t`. The principal minor on the indices of sign `σ` of the conjugate by `P` of
@@ -328,7 +330,7 @@ end LinearAlgebra
 
 section DetVector
 
-variable {E : Type} [Field E] [CMType E] [WeilData E] {n r : Type} [Fintype n] [DecidableEq n]
+variable {E : Type} [Field E] [CMType E] {n r : Type} [Fintype n] [DecidableEq n]
   [Fintype r] [DecidableEq r]
 
 /-- The square matrix `u₊ F` at the infinite place `w`: the positive part of the point `u` of
@@ -362,7 +364,6 @@ def detVector (s : n → ℤˣ) (t : r → ℤˣ) (k : ℕ) (m : InfinitePlace E
 
 variable {s : n → ℤˣ} {t : r → ℤˣ}
 
-omit [WeilData E] in
 /-- The value of the determinant vector at `u`: `realVac u` times the conjugate of the product of
 the powers of the principal minors of `posCoordMatrix s t F u w` on the two blocks of signs. -/
 lemma detVector_apply (k : ℕ) (m : InfinitePlace E → ℕ) (F : InfinitePlace E → Matrix n r ℂ)
@@ -392,7 +393,34 @@ lemma detVector_apply (k : ℕ) (m : InfinitePlace E → ℕ) (F : InfinitePlace
     rfl
   simp [detVector, detPoly, polyVector_apply, eval_rename, h_minor]
 
-omit [WeilData E] [CMType E] [DecidableEq n] in
+omit [CMType E] [DecidableEq n] in
+/-- A substitution that multiplies the rows of the positive variables by a block diagonal matrix
+`g w` at each place multiplies `detPolyMatrix s t F w σ` on the right by the `σ`-block of `g w`. -/
+private lemma aeval_mapMatrix_detPolyMatrix (F : InfinitePlace E → Matrix n r ℂ) {g : GInf E t}
+    (hg : ∀ w : InfinitePlace E, (g w : Matrix r r ℂ) ∈ blockDiagAlg t)
+    {sub : InfinitePlace E × r × n → MvPolynomial (InfinitePlace E × r × n) ℂ}
+    (h_sub : ∀ (w : InfinitePlace E) (a : r) (b : n), t a = s b →
+      sub (w, a, b) = ∑ i : r, (g w : Matrix r r ℂ) i a • X (w, i, b))
+    (w : InfinitePlace E) (σ : ℤˣ) :
+    (aeval (sub ∘ Subtype.val)).mapMatrix (detPolyMatrix s t F w σ) =
+      (rename Subtype.val).mapMatrix (detPolyMatrix s t F w σ) *
+        (toSquareBlockProp (g w : Matrix r r ℂ) (t · = σ)).map C := by
+  refine Matrix.ext fun l a ↦ ?_
+  have h_var (j : {j : n // s j = σ}) : sub (w, a, j) =
+      ∑ i : {i : r // t i = σ}, C ((g w : Matrix r r ℂ) i a) * X (w, (i : r), (j : n)) := by
+    have h_split := Fintype.sum_subtype_add_sum_subtype (fun i : r ↦ t i = σ) fun i : r ↦
+      (g w : Matrix r r ℂ) i a • (X (w, i, (j : n)) : MvPolynomial (InfinitePlace E × r × n) ℂ)
+    have h_zero : ∑ i : {i : r // ¬t i = σ}, (g w : Matrix r r ℂ) i a •
+        (X (w, (i : r), (j : n)) : MvPolynomial (InfinitePlace E × r × n) ℂ) = 0 :=
+      Fintype.sum_eq_zero _ fun i ↦ by
+        rw [mem_blockDiagAlg.1 (hg w) i a (fun h ↦ i.property (h.trans a.property)), zero_smul]
+    rw [h_sub w a j (a.property.trans j.property.symm), ← h_split, h_zero, add_zero]
+    simp [smul_eq_C_mul]
+  simp [detPolyMatrix, Matrix.mul_apply, toSquareBlockProp, h_var, Finset.mul_sum, Finset.sum_mul]
+  rw [Finset.sum_comm]
+  exact Fintype.sum_congr _ _ fun i ↦ Fintype.sum_congr _ _ fun j ↦ by ring
+
+omit [CMType E] [DecidableEq n] in
 /-- A substitution that multiplies the rows of the positive variables by a block diagonal matrix
 `g w` at each place multiplies the determinant of `detPolyMatrix` on the block of sign `σ` by the
 principal minor of `g w` on that block. -/
@@ -404,28 +432,10 @@ lemma aeval_det_detPolyMatrix (F : InfinitePlace E → Matrix n r ℂ) {g : GInf
     (w : InfinitePlace E) (σ : ℤˣ) :
     aeval sub (rename Subtype.val (detPolyMatrix s t F w σ).det) =
       C (principalMinor (g w) (t · = σ)) * rename Subtype.val (detPolyMatrix s t F w σ).det := by
-  have h_matrix : (aeval (sub ∘ Subtype.val)).mapMatrix (detPolyMatrix s t F w σ) =
-      (rename Subtype.val).mapMatrix (detPolyMatrix s t F w σ) *
-        (toSquareBlockProp (g w : Matrix r r ℂ) (t · = σ)).map C := by
-    refine Matrix.ext fun l a ↦ ?_
-    have h_var (j : {j : n // s j = σ}) : sub (w, a, j) =
-        ∑ i : {i : r // t i = σ}, C ((g w : Matrix r r ℂ) i a) * X (w, (i : r), (j : n)) := by
-      have h_split := Fintype.sum_subtype_add_sum_subtype (fun i : r ↦ t i = σ) fun i : r ↦
-        (g w : Matrix r r ℂ) i a • (X (w, i, (j : n)) : MvPolynomial (InfinitePlace E × r × n) ℂ)
-      have h_zero : ∑ i : {i : r // ¬t i = σ}, (g w : Matrix r r ℂ) i a •
-          (X (w, (i : r), (j : n)) : MvPolynomial (InfinitePlace E × r × n) ℂ) = 0 :=
-        Fintype.sum_eq_zero _ fun i ↦ by
-          rw [mem_blockDiagAlg.1 (hg w) i a (fun h ↦ i.property (h.trans a.property)), zero_smul]
-      rw [h_sub w a j (a.property.trans j.property.symm), ← h_split, h_zero, add_zero]
-      simp [smul_eq_C_mul]
-    simp [detPolyMatrix, Matrix.mul_apply, toSquareBlockProp, h_var, Finset.mul_sum, Finset.sum_mul]
-    rw [Finset.sum_comm]
-    exact Fintype.sum_congr _ _ fun i ↦ Fintype.sum_congr _ _ fun j ↦ by ring
-  rw [aeval_rename, AlgHom.map_det, h_matrix, det_mul, ← AlgHom.map_det, ← RingHom.mapMatrix_apply,
-    ← RingHom.map_det, mul_comm]
+  rw [aeval_rename, AlgHom.map_det, aeval_mapMatrix_detPolyMatrix F hg h_sub w σ, det_mul,
+    ← AlgHom.map_det, ← RingHom.mapMatrix_apply, ← RingHom.map_det, mul_comm]
   rfl
 
-omit [WeilData E] in
 /-- Let `card n = 2 (k + q)`, with `q` the number of negative signs of `s`. A point `g` of the
 archimedean unitary group of `V` whose components are block diagonal for the signs `t`, acting in
 the real Weil representation of weight `targetWeight n μ` on the target and `0` on the source, with
@@ -439,21 +449,15 @@ lemma realPairWeil_detVector {k : ℕ} (hn : card n = 2 * (k + negCount s))
     have h_sum := negCount_neg_add (a := s)
     have h_eq : negCount (-s) = card {i : n // s i = 1} := by simp [negCount]
     omega
+  have h_half : card n / 2 = k + negCount s := by omega
   have h_exp_pos (w : InfinitePlace E) :
       targetWeight n μ w - Nat.card {i : n // s i = -1} = -(m w : ℤ) := by
-    have h_half : card n / 2 = k + negCount s := by omega
     simp [targetWeight, h_half, hμ w, negCount]
     ring
   have h_exp_neg (w : InfinitePlace E) :
       targetWeight n μ w - Nat.card {i : n // s i = - -1} = -((m w + 2 * k : ℕ) : ℤ) := by
-    have h_half : card n / 2 = k + negCount s := by omega
     simp [targetWeight, h_half, hμ w, h_card_pos]
     ring
-  have h_ne (w : InfinitePlace E) (σ : ℤˣ) : principalMinor (g w) (t · = σ) ≠ 0 := by
-    intro h_zero
-    have h_det := det_eq_prod_principalMinor (hg w)
-    rw [Finset.prod_eq_zero (Finset.mem_univ σ) h_zero] at h_det
-    exact (g w : GL r ℂ).det_ne_zero h_det
   have h_poly (sub : InfinitePlace E × r × n → MvPolynomial (InfinitePlace E × r × n) ℂ)
       (h_sub : ∀ (w : InfinitePlace E) (a : r) (b : n), t a = s b →
         sub (w, a, b) = ∑ i : r, (g w : Matrix r r ℂ) i a • X (w, i, b)) :
@@ -472,28 +476,18 @@ lemma realPairWeil_detVector {k : ℕ} (hn : card n = 2 * (k + negCount s))
   have h_one : ((1 : ℤˣ) : ℤˣ) ≠ -1 := by decide
   simp only [Pi.one_apply, OneMemClass.coe_one, Units.val_one, principalMinor_one, _root_.one_zpow,
     mul_one, Finset.prod_pair h_one, h_exp_pos, h_exp_neg, _root_.zpow_neg, zpow_natCast]
-  rw [← Finset.prod_mul_distrib]
-  have h_factor (w : InfinitePlace E) :
-      (principalMinor (g w) (t · = 1) ^ m w)⁻¹ *
-        (principalMinor (g w) (t · = -1) ^ (m w + 2 * k))⁻¹ *
-        (principalMinor (g w) (t · = 1) ^ m w *
-          principalMinor (g w) (t · = -1) ^ (m w + 2 * k)) = 1 := by
-    have h₁ := pow_ne_zero (m w) (h_ne w 1)
-    have h₂ := pow_ne_zero (m w + 2 * k) (h_ne w (-1))
-    field_simp
-  simp [h_factor]
+  simp only [← mul_inv, Finset.prod_inv_distrib]
+  rw [inv_mul_cancel₀ (by simp [Finset.prod_ne_zero_iff, U.principalMinor_sign_ne_zero]), one_smul]
 
 end DetVector
 
 section ConeIntegral
 
-variable {E : Type} [Field E] [CMType E] [WeilData E] {n n' r r' : Type} [Fintype n]
+variable {E : Type} [Field E] [CMType E] {n n' r r' : Type} [Fintype n]
   [DecidableEq n] [Fintype n'] [DecidableEq n'] [Fintype r] [DecidableEq r] [Fintype r']
   [DecidableEq r'] {s : n → ℤˣ} {s' : n' → ℤˣ} {t : r → ℤˣ} {t' : r' → ℤˣ} {W : Space E n s}
-  {W' : Space E n' s'} {V : Space E r t} {V' : Space E r' t'} (A : W'.Splitting W Unit)
-  (X : V'.Splitting V Unit) [IsBaseAdapted A] [IsBaseAdapted X]
+  {W' : Space E n' s'} {V : Space E r t} {V' : Space E r' t'}
 
-omit [WeilData E] in
 /-- The component at an infinite place of a product of adelic matrices is the product of the
 components. -/
 lemma atRealPlace_mul {a b c : Type} [Fintype b] (M : Matrix a b (𝔸 E)) (N : Matrix b c (𝔸 E))
@@ -505,6 +499,9 @@ lemma atRealPlace_mul {a b c : Type} [Fintype b] (M : Matrix a b (𝔸 E)) (N : 
 each infinite place `w` and `0` elsewhere. -/
 def lineCoord (n r : Type) (a : InfinitePlace E → ℂ) : InfinitePlace E × LineIndex n r → ℂ :=
   fun p ↦ a p.1 * p.2.isRight.toNat
+
+variable [WeilData E] (A : W'.Splitting W Unit) (X : V'.Splitting V Unit) [IsBaseAdapted A]
+  [IsBaseAdapted X]
 
 /-- The entries at the infinite place `w` of the point `framePoint h (-x) u (-x)`, for the adapted
 frame `h` of `lineTermSplitting A X β` and `x` equal to `a` on the line and `0` elsewhere. -/
@@ -528,6 +525,27 @@ def liftFrame (F : InfinitePlace E → Matrix n r ℂ) (w : InfinitePlace E) : M
   -(atRealPlace (A.lAdelic.fromCols A.kAdelic) w *
       (atRealPlace (X.lAdelic.fromCols X.kAdelic) w)ᴴ) +
     atRealPlace A.iAdelic w * F w * (atRealPlace X.iAdelic w)ᴴ
+
+omit [WeilData E] [IsBaseAdapted A] [IsBaseAdapted X] in
+/-- At an infinite place `w`, the coordinate matrices of a splitting `A` (`lCoord`/`kCoord` and
+`iCoord`) are dual to its frame matrices (`lAdelic`/`kAdelic` and `iAdelic`). -/
+private lemma coord_mul_frame_atRealPlace (w : InfinitePlace E) :
+    atRealPlace (A.lCoord.fromRows A.kCoord) w * atRealPlace (A.lAdelic.fromCols A.kAdelic) w = 1 ∧
+    atRealPlace (A.lCoord.fromRows A.kCoord) w * atRealPlace A.iAdelic w = 0 ∧
+    atRealPlace A.iCoord w * atRealPlace (A.lAdelic.fromCols A.kAdelic) w = 0 ∧
+    atRealPlace A.iCoord w * atRealPlace A.iAdelic w = 1 := by
+  obtain ⟨⟨h_kk, h_kl, h_ki⟩, ⟨h_lk, h_ll, h_li⟩, h_ik, h_il, h_ii⟩ := A.coord_mul_frame
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [← atRealPlace_mul, fromRows_mul_fromCols, h_ll, h_lk, h_kl, h_kk, fromBlocks_one]
+    ext i j
+    by_cases hij : i = j <;> simp [Matrix.one_apply, hij]
+  · rw [← atRealPlace_mul, fromRows_mul, h_li, h_ki]
+    ext (i | i) j <;> simp
+  · rw [← atRealPlace_mul, Matrix.mul_fromCols, h_il, h_ik]
+    ext i (j | j) <;> simp
+  · rw [← atRealPlace_mul, h_ii]
+    ext i j
+    by_cases hij : i = j <;> simp [Matrix.one_apply, hij]
 
 /-- At the point `-L x + I u - K x` of the mixed model of `lineTermSplitting A X β`, with `x` equal
 to `a` on the line, the matrix `posCoordMatrix` of `liftFrame A X F` is, in the adapted frame of
@@ -558,21 +576,8 @@ lemma posCoordMatrix_liftFrame (β : Bool) (a : InfinitePlace E → ℂ)
     simpa [framePoint_lineTermSplitting_apply, Matrix.mul_apply, Fintype.sum_sum_type, hxp, hcp,
       hxi, hci, hU, Finset.sum_mul] using Finset.sum_comm
   -- The coordinates of `A` are dual to its frames.
-  obtain ⟨⟨h_kk, h_kl, h_ki⟩, ⟨h_lk, h_ll, h_li⟩, h_ik, h_il, h_ii⟩ := A.coord_mul_frame
-  have h_pp : cp * ap = 1 := by
-    rw [hcp, hap, ← atRealPlace_mul, fromRows_mul_fromCols, h_ll, h_lk, h_kl, h_kk, fromBlocks_one]
-    ext i j
-    by_cases hij : i = j <;> simp [Matrix.one_apply, hij]
-  have h_pi : cp * ai = 0 := by
-    rw [hcp, hai, ← atRealPlace_mul, fromRows_mul, h_li, h_ki]
-    ext (i | i) j <;> simp
-  have h_ip : ci * ap = 0 := by
-    rw [hci, hap, ← atRealPlace_mul, Matrix.mul_fromCols, h_il, h_ik]
-    ext i (j | j) <;> simp
-  have h_one : ci * ai = 1 := by
-    rw [hci, hai, ← atRealPlace_mul, h_ii]
-    ext i j
-    by_cases hij : i = j <;> simp [Matrix.one_apply, hij]
+  obtain ⟨h_pp, h_pi, h_ip, h_one⟩ : cp * ap = 1 ∧ cp * ai = 0 ∧ ci * ap = 0 ∧ ci * ai = 1 :=
+    coord_mul_frame_atRealPlace A w
   have h₁ : xp * cp * (ap * xpᴴ) = xp * xpᴴ := by
     rw [Matrix.mul_assoc, ← Matrix.mul_assoc cp, h_pp, Matrix.one_mul]
   have h₂ : xp * cp * (ai * F w * xiᴴ) = 0 := by

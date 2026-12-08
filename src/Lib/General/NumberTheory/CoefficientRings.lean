@@ -1,15 +1,8 @@
 module
 
-import Mathlib.NumberTheory.Padics.ProperSpace
-import Mathlib.Order.CompletePartialOrder
-import Mathlib.RingTheory.Henselian
-import Mathlib.RingTheory.RegularLocalRing.Defs
-import Mathlib.Topology.Algebra.Module.Compact
-import Mathlib.Topology.Sheaves.Presheaf
-import TauCeti.NumberTheory.Padics.AlgebraicClosure.ResidueField
+import TauCeti.NumberTheory.Padics.AlgebraicClosure.CoeffRing
 import TauCeti.NumberTheory.Padics.PadicIntegers
 import TauCeti.RingTheory.Length
-import TauCeti.Topology.Algebra.Valued.Integer
 public import Lib.General.Algebra.AdicCompletion
 public import Lib.General.Algebra.FittingIdealsAndLengths
 
@@ -117,6 +110,14 @@ abbrev CoeffRing : Type :=
 
 variable {ℓ : ℕ} [ThePrime ℓ] {O : CoeffRing ℓ}
 
+private def coeffRingOrderIso : CoeffRing ℓ ≃o TauCeti.PadicAlgCl.CoeffRing ℓ :=
+  have h : (⟨NormedField.valuation.integer.toSubsemiring, fun r : ℤ_[ℓ] ↦
+      (norm_algebraMap' (PadicAlgCl ℓ) (r : ℚ_[ℓ])).trans_le r.property⟩ :
+      Subalgebra ℤ_[ℓ] (PadicAlgCl ℓ)) = TauCeti.PadicAlgCl.integerSubalgebra ℓ :=
+    Subalgebra.ext fun _ ↦ TauCeti.PadicAlgCl.mem_integerSubalgebra_iff.symm
+  ⟨⟨fun O ↦ ⟨O.val, by simpa only [← h] using O.property⟩,
+    fun O ↦ ⟨O.val, by simpa only [h] using O.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩, Iff.rfl⟩
+
 instance : FaithfulSMul ℤ_[ℓ] (PadicAlgCl ℓ) := .trans ℤ_[ℓ] ℚ_[ℓ] (PadicAlgCl ℓ)
 
 /-- A coefficient ring O is cut out by some finite Galois extension K of ℚ_ℓ: its elements are
@@ -132,43 +133,14 @@ lemma CoeffRing.exists_mem_iff (O : CoeffRing ℓ) :
 lemma CoeffRing.norm_le_one (x : ↑O) : ‖x.val‖ ≤ 1 :=
   (CoeffRing.exists_mem_iff O).elim fun _ hK ↦ ((hK x.val).mp x.prop).1
 
-/-- An element of ℚ̄_ℓ of norm at most 1 is integral over ℤ_ℓ. -/
-lemma isIntegral_padicInt_of_norm_le_one {x : PadicAlgCl ℓ} (hx : ‖x‖ ≤ 1) :
-    IsIntegral ℤ_[ℓ] x := by
-  let y : Valued.integer (PadicAlgCl ℓ) := ⟨x, Valued.integer.mem_iff.mpr hx⟩
-  have h_inclusion : (Valued.integer (PadicAlgCl ℓ)).subtype.comp
-      (TauCeti.PadicAlgCl.padicIntToInteger ℓ) = algebraMap ℤ_[ℓ] (PadicAlgCl ℓ) :=
-    RingHom.ext TauCeti.PadicAlgCl.coe_padicIntToInteger
-  rw [IsIntegral, ← h_inclusion]
-  exact (TauCeti.PadicAlgCl.isIntegral_padicIntToInteger y).map
-    (Valued.integer (PadicAlgCl ℓ)).subtype
-
 /-- A coefficient ring O, the ring of integers of a finite Galois extension of ℚ_ℓ inside ℚ̄_ℓ, is
 a finite ℤ_ℓ-module. -/
-instance : Module.Finite ℤ_[ℓ] O := by
-  -- `O` lies in the image of the integral closure of `ℤ_[ℓ]` in `K`, which is a finite module
-  obtain ⟨K, hK⟩ := CoeffRing.exists_mem_iff O
-  have h_fin : Module.Finite ℤ_[ℓ] (integralClosure ℤ_[ℓ] K.toIntermediateField) :=
-    IsIntegralClosure.finite ℤ_[ℓ] ℚ_[ℓ] K (integralClosure ℤ_[ℓ] K)
-  let incl : integralClosure ℤ_[ℓ] K.toIntermediateField →ₐ[ℤ_[ℓ]] PadicAlgCl ℓ :=
-    (K.val.restrictScalars ℤ_[ℓ]).comp (integralClosure ℤ_[ℓ] K).val
-  refine .of_fg ((h_fin.fg_top.map incl.toLinearMap).of_le (S := O.val.toSubmodule) fun x hx ↦ ?_)
-  obtain ⟨h_norm, h_mem⟩ := (hK x).mp hx
-  exact ⟨⟨⟨x, h_mem⟩, coe_isIntegral_iff.mp (isIntegral_padicInt_of_norm_le_one h_norm)⟩,
-    trivial, rfl⟩
+instance : Module.Finite ℤ_[ℓ] O :=
+  TauCeti.PadicAlgCl.CoeffRing.instModuleFinite (coeffRingOrderIso O)
 
 /-- In a coefficient ring, x divides y exactly when the norm of y is at most the norm of x. -/
-lemma CoeffRing.dvd_iff_norm_le (x y : ↑O) : x ∣ y ↔ ‖y.val‖ ≤ ‖x.val‖ := by
-  obtain ⟨K, hK⟩ := CoeffRing.exists_mem_iff O
-  refine ⟨?_, fun h_le ↦ ?_⟩
-  · rintro ⟨c, rfl⟩
-    simp [mul_le_of_le_one_right, norm_le_one]
-  · -- the quotient `y / x` has norm at most `1` and lies in the field `K`
-    have h_mem (z : ↑O) : z.val ∈ K.toIntermediateField := ((hK z).mp z.prop).2
-    have h_norm : ‖y.val / x.val‖ ≤ 1 := by simpa using div_le_one_of_le₀ h_le (norm_nonneg _)
-    have h_quot : y.val / x.val ∈ O.val := (hK _).mpr ⟨h_norm, div_mem (h_mem y) (h_mem x)⟩
-    have h_zero (hx : x.val = 0) : y.val = 0 := by simpa [hx] using h_le
-    exact ⟨⟨y.val / x.val, h_quot⟩, Subtype.ext (mul_div_cancel_of_imp' h_zero).symm⟩
+lemma CoeffRing.dvd_iff_norm_le (x y : ↑O) : x ∣ y ↔ ‖y.val‖ ≤ ‖x.val‖ :=
+  TauCeti.PadicAlgCl.CoeffRing.dvd_iff_norm_le (O := coeffRingOrderIso O)
 
 /-- In a coefficient ring `O`, an element `x` is a unit if and only if
 `‖x.val‖ = 1`. -/
@@ -178,11 +150,7 @@ lemma CoeffRing.isUnit_iff_norm_eq_one (x : ↑O) : IsUnit x ↔ ‖x.val‖ = 1
 /-- A coefficient ring O is a discrete valuation ring (`New.DVR O`: a domain and a DVR): it is a
 Noetherian valuation ring, and it is not a field. -/
 instance : DVR O :=
-  have : IsNoetherianRing O := .of_finite ℤ_[ℓ] O
-  have h_total (x y : ↑O) : x ∣ y ∨ y ∣ x := by simp [CoeffRing.dvd_iff_norm_le, le_total]
-  have : ValuationRing O := ValuationRing.iff_dvd_total.2 ⟨h_total⟩
-  -- the maximal ideal of `O` lies over that of `ℤ_[ℓ]`, which is not zero
-  { not_a_field' := Ideal.ne_bot_of_liesOver_of_ne_bot (not_a_field ℤ_[ℓ]) _ }
+  { TauCeti.PadicAlgCl.CoeffRing.instIsDiscreteValuationRing (coeffRingOrderIso O) with }
 
 /-- For a finite set s in ℚ̄_ℓ, some coefficient ring (the ring of integers of a finite Galois
 extension of ℚ_ℓ inside ℚ̄_ℓ) contains all elements of ℚ_ℓ(s) of norm at most 1. -/
@@ -195,21 +163,17 @@ lemma CoeffRing.exists_mem_of_mem_adjoin (s : Finset (PadicAlgCl ℓ)) :
 instance : ContinuousSMul ℤ_[ℓ] (PadicAlgCl ℓ) := (subring ℓ).continuousSMul (PadicAlgCl ℓ)
 
 /-- A coefficient ring O is compact, being finite over the compact ring ℤ_ℓ. -/
-instance : CompactSpace O := compactSpace ℤ_[ℓ] O
+instance : CompactSpace O := TauCeti.PadicAlgCl.CoeffRing.instCompactSpace (coeffRingOrderIso O)
 
 /-- The coefficient rings are directed by inclusion. -/
 instance : IsDirectedOrder (CoeffRing ℓ) :=
-  -- `CoeffRing ℓ` is the range of a monotone map on the lattice of finite Galois extensions
-  have h_mono : Monotone fun K : FiniteGaloisIntermediateField ℚ_[ℓ] (PadicAlgCl ℓ) ↦
-      K.toSubalgebra.restrictScalars ℤ_[ℓ] := fun _ _ h_le ↦ h_le
-  (monotone_const.inf h_mono).directed_le.directedOn_range.isDirectedOrder
+  ⟨fun O₁ O₂ ↦ let ⟨O, h₁, h₂⟩ := directed_of (· ≤ ·) (coeffRingOrderIso O₁) (coeffRingOrderIso O₂)
+    ⟨coeffRingOrderIso.symm O, h₁, h₂⟩⟩
 
 /-- An element of ℚ̄_ℓ of norm at most 1 lies in all sufficiently large coefficient rings: the
 rings of integers of finite Galois extensions of ℚ_ℓ inside ℚ̄_ℓ, ordered by inclusion. -/
 lemma CoeffRing.eventually_mem {x : PadicAlgCl ℓ} (hx : ‖x‖ ≤ 1) :
-    ∀ᶠ O : CoeffRing ℓ in Filter.atTop, x ∈ O.val := by
-  obtain ⟨O, hO⟩ := exists_mem_of_mem_adjoin {x}
-  exact (Filter.eventually_ge_atTop O).mono fun O' h_le ↦
-    h_le (hO x (subset_adjoin _ _ (by simp)) hx)
+    ∀ᶠ O : CoeffRing ℓ in Filter.atTop, x ∈ O.val :=
+  coeffRingOrderIso.tendsto_atTop.eventually (TauCeti.PadicAlgCl.CoeffRing.eventually_mem hx)
 
 end New

@@ -259,6 +259,16 @@ def stdForm : Matrix n n (𝔸 E) := diagonal (α := 𝔸 E) fun i ↦ (fun _ �
 
 end Groups
 
+/-- The standard hermitian form `xᴴ x` over the CM field `E` is anisotropic. -/
+lemma eq_zero_of_star_dotProduct_self {E p : Type*} [Field E] [CMType E] [Fintype p] {x : p → E}
+    (hx : star x ⬝ᵥ x = 0) : x = 0 := by
+  -- Any complex embedding `φ` turns the conjugation of `E` into complex conjugation.
+  obtain ⟨φ⟩ : Nonempty (E →+* ℂ) := inferInstance
+  have h_image : star (φ ∘ x) ⬝ᵥ (φ ∘ x) = 0 := by
+    simpa [dotProduct, map_star_complex] using congrArg φ hx
+  open ComplexOrder in
+  exact φ.injective.comp_left (by simpa using dotProduct_star_self_eq_zero.1 h_image)
+
 section SplitPlaces
 
 variable {E : Type*} [Field E] [NumberField E] {n : Type*} [Fintype n] [DecidableEq n]

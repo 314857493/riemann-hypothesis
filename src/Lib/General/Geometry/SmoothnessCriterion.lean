@@ -39,6 +39,26 @@ open CategoryTheory AlgebraicGeometry Spec Set IsLocalRing CommRingCat TrivSqZer
   TensorProduct MvPolynomial KaehlerDifferential IsLocalization.Away Localization LinearMap RingHom
   Cardinal New.PointFn HasRingHomProperty IsStandardSmoothOfRelativeDimension
 
+/-- For a standard étale presentation `P` of `R` over `A`, an `A`-algebra map `π : R →ₐ[A] S`,
+and a factorization `P.f = minpoly A y * q` at `y = algHom A S V (π P.x)` where every polynomial
+vanishing at `y` is divisible by `minpoly A y`, the element `q.aeval P.x` kills `ker π`. -/
+private lemma New.Variety.aeval_mul_eq_zero_of_map_eq_zero {A R S V : Type*} [CommRing A]
+    [CommRing R] [CommRing S] [CommRing V] [Algebra A R] [Algebra A S] [Algebra A V] [Algebra S V]
+    [IsScalarTower A S V] (P : StandardEtalePresentation A R) (π : R →ₐ[A] S)
+    {q : Polynomial A}
+    (root_iff : ∀ a : Polynomial A,
+      a.aeval (algHom A S V (π P.x)) = 0 ↔ minpoly A (algHom A S V (π P.x)) ∣ a)
+    (hq : P.f = minpoly A (algHom A S V (π P.x)) * q) {c : R} (hc : π c = 0) :
+    q.aeval P.x * c = 0 := by
+  -- up to a unit, `c` is a polynomial `a(P.x)`; here `a(y) = 0`, so `P.f` divides `q * a`
+  obtain ⟨a, n, ha⟩ := P.exists_mul_aeval_x_g_pow_eq_aeval_x c
+  obtain ⟨b, rfl⟩ : minpoly A (algHom A S V (π P.x)) ∣ a := by
+    simp [← root_iff, a.aeval_algHom_apply, ← ha, hc]
+  rw [← (P.hasMap.2.pow n).mul_left_eq_zero]
+  calc
+    _ = (P.f * b).aeval P.x := by rw [mul_assoc, ha, hq, ← map_mul, mul_left_comm, mul_assoc]
+    _ = 0 := by simp [P.hasMap.1]
+
 /-- Let `S` be a quotient of a standard étale algebra over a normal domain `A`, with a map to a
 domain `V` in which `A` embeds. Then `S` is étale over `A` after inverting some `g` whose image in
 `V` is a unit. -/
@@ -57,14 +77,8 @@ lemma New.Variety.exists_etale_away_of_faithful {A S V : Type*} [CommRing A] [Is
   obtain ⟨q, hq⟩ : minpoly A y ∣ P.f := (root_iff P.f).mp hy.1
   obtain ⟨-, q_unit⟩ : IsUnit ((minpoly A y).derivative.aeval y) ∧ IsUnit (q.aeval y) := by
     simpa [hq] using hy.isUnit_derivative_f
-  have ker_killed (c : C.Ring) (hc : π c = 0) : q.aeval P.x * c = 0 := by
-    -- up to a unit, `c` is a polynomial `a(P.x)`; here `a(y) = 0`, so `P.f` divides `q * a`
-    obtain ⟨a, n, ha⟩ := P.exists_mul_aeval_x_g_pow_eq_aeval_x c
-    obtain ⟨b, rfl⟩ : minpoly A y ∣ a := by simp [← root_iff, y, a.aeval_algHom_apply, ← ha, hc]
-    rw [← (P.hasMap.2.pow n).mul_left_eq_zero]
-    calc
-      _ = (P.f * b).aeval P.x := by rw [mul_assoc, ha, hq, ← map_mul, mul_left_comm, mul_assoc]
-      _ = 0 := by simp [P.hasMap.1]
+  have ker_killed (c : C.Ring) (hc : π c = 0) : q.aeval P.x * c = 0 :=
+    aeval_mul_eq_zero_of_map_eq_zero P π root_iff hq hc
   have bij : Function.Bijective (awayMapₐ π (q.aeval P.x)) :=
     ⟨awayMap_injective_iff.mpr fun c hc ↦ ⟨1, by simpa using ker_killed c hc⟩,
       mapₐ_surjective_of_surjective _ hπ⟩
@@ -394,6 +408,39 @@ private lemma New.Variety.exists_standardEtale_away_of_finrank_cotangent_le {d :
   obtain ⟨f, hf, C, π, hπ⟩ := unram.exists_hasStandardEtaleSurjectionOn
   exact ⟨z, f, hf, C, π, hπ⟩
 
+/-- In an affine chart `W` of `X` over `Spec R`, let `A = R[X₁, …, X_d]` act on `Γ(X, W)` by
+`X i ↦ z i` with `Γ(X, W)[1/f]` formally unramified over `A`, and let `β : Γ(X, W)[1/f] ⟶ V` be a
+map to a valuation subring `V` of `ℂ` whose arc extends `φ w₀`. If `φ` is a holomorphic immersion at
+`w₀` over an injective `emb : R ⟶ ℂ` with `φ w₀` specialising to `φ w` near `w₀`, then
+`β ∘ algebraMap A Γ(X, W)[1/f]` is injective. -/
+private lemma New.Variety.injective_algebraMap_mvPolynomial_of_isHolomorphicImmersionAt {d : ℕ}
+    {X : Scheme} {R : CommRingCat} {W : X.Opens} {s : X ⟶ Spec R} {ρ : R ⟶ Γ(X, W)}
+    {emb : R ⟶ of ℂ} {w₀ : Fin d → ℂ} {φ : (Fin d → ℂ) → (Spec (of ℂ) ⟶ X)}
+    {V : ValuationSubring ℂ} {z : Fin d → Γ(X, W)}
+    [Algebra (MvPolynomial (Fin d) R) Γ(X, W)] {f : Γ(X, W)}
+    [FormallyUnramified (MvPolynomial (Fin d) R) (Away f)] (hW : IsAffineOpen W)
+    (hz : ∀ Q : MvPolynomial (Fin d) R,
+      algebraMap (MvPolynomial (Fin d) R) Γ(X, W) Q = eval₂Hom ρ.hom z Q)
+    (hρ : Spec.map ρ = hW.fromSpec ≫ s) (h_over : ∀ w : Fin d → ℂ, φ w ≫ s = Spec.map emb)
+    (h_emb_inj : Function.Injective emb) (h_imm : IsHolomorphicImmersionAt φ w₀)
+    (h_spec : ∀ᶠ w : Fin d → ℂ in nhds w₀, φ w₀ (closedPoint ℂ) ⤳ φ w (closedPoint ℂ))
+    {β : of (Away f) ⟶ of V}
+    (h_arc_W : LandsIn (Spec.map (ofHom (algebraMap Γ(X, W) (Away f)) ≫ β) ≫ hW.fromSpec) W)
+    (h_arc_extends :
+      specMap V.subtype ≫ Spec.map (ofHom (algebraMap Γ(X, W) (Away f)) ≫ β) ≫ hW.fromSpec =
+        φ w₀) :
+    Function.Injective (β.hom.comp (algebraMap (MvPolynomial (Fin d) R) (Away f))) := by
+  have w₀_W : LandsIn (φ w₀) W := by
+    simpa only [h_arc_extends] using h_arc_W.comp (specMap V.subtype)
+  have w₀_f : LandsIn (φ w₀) (specMap (algebraMap Γ(X, W) (Away f)) ≫ hW.fromSpec).opensRange :=
+    landsIn_opensRange.2 ⟨β ≫ ofHom V.subtype, by simpa using h_arc_extends⟩
+  refine (injective_iff_map_eq_zero _).2 fun Q hQ ↦ ?_
+  have Q_w₀ : PointFn.ofSection (algebraMap (MvPolynomial (Fin d) R) Γ(X, W) Q) (of ℂ) (φ w₀) =
+      0 := by
+    rw [← h_arc_extends, ← map_comp_assoc, ofSection_map_fromSpec]
+    simpa [IsScalarTower.algebraMap_apply (MvPolynomial (Fin d) R) Γ(X, W) (Away f)] using hQ
+  exact eq_zero_of_ofSection_eq_zero hW hz hρ h_over h_emb_inj h_imm w₀_W w₀_f h_spec Q_w₀
+
 /-- Let `s : X ⟶ Spec R` be locally of finite type, `R` a normal domain, `φ` a family of complex
 points of `X` and `arc` a point with values in a valuation subring `V` of `ℂ`. Assume:
 (a) `arc` extends `φ w₀`;
@@ -457,20 +504,11 @@ lemma New.Variety.exists_landsIn_smoothOfRelativeDimension {d : ℕ} {X : Scheme
     exact ⟨ofHom (IsLocalization.Away.lift f αf_unit), hom_ext (lift_comp f αf_unit)⟩
   algebraize [β.hom, β.hom.comp (algebraMap A (Away f))]
   have : FormallyUnramified A (Away f) := .of_surjective π π_surj
-  have w₀_W : LandsIn (φ w₀) W := by
-    simpa only [h_arc_extends] using arc_W.comp (specMap V.subtype)
-  have w₀_f : LandsIn (φ w₀) (specMap (algebraMap B (Away f)) ≫ hW.fromSpec).opensRange :=
-    landsIn_opensRange.2 ⟨β ≫ ofHom V.subtype, by simpa using h_arc_extends⟩
   -- `A` embeds in `V`: a `Q` that vanishes at `φ w₀` vanishes at its specialisations `φ w`, so
   -- on the image of the submersion given by the values of the `z i`, so `Q = 0`.
-  have A_inj : Function.Injective (algebraMap A V) := by
-    refine (injective_iff_map_eq_zero _).2 fun (Q : A) hQ ↦ ?_
-    have Q_arc : β.hom (algebraMap B (Away f) (q Q)) = 0 := hQ
-    have Q_w₀ : PointFn.ofSection (q Q) (of ℂ) (φ w₀) = 0 := by
-      rw [← h_arc_extends, ← map_comp_assoc, ofSection_map_fromSpec]
-      simp [Q_arc]
-    exact eq_zero_of_ofSection_eq_zero hW (fun _ ↦ rfl) hρ h_over h_emb_inj h_imm w₀_W w₀_f
-      h_spec Q_w₀
+  have A_inj : Function.Injective (algebraMap A V) :=
+    injective_algebraMap_mvPolynomial_of_isHolomorphicImmersionAt hW (fun _ ↦ rfl) hρ h_over
+      h_emb_inj h_imm h_spec arc_W h_arc_extends
   -- By normality some `B[1/f][1/g]` is étale over `A`, so smooth of dimension `d` over `R`.
   obtain ⟨g, g_unit, g_smooth⟩ : ∃ g : Away f, IsUnit (algebraMap (Away f) V g) ∧
       Algebra.IsStandardSmoothOfRelativeDimension d R (Away g) :=

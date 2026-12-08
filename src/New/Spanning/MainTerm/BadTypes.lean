@@ -1,24 +1,17 @@
 module
 
 public import New.UpperBound.Objects.LabelsAndIndexTypes
-import TauCeti.Data.Nat.Totient.LowerBound
-import TauCeti.FieldTheory.Finite.PrimitivePolynomial
-import TauCeti.NumberTheory.SecondMoment.AllowedLabel
+import TauCeti.NumberTheory.SecondMoment.GoodTuple
 
 /-!
-# The share of non-allowed polynomials and the bad share
+# The share of good polynomial tuples at the identity
 
-This file bounds the share of the bad types for tuples of polynomials over fields with q elements.
-A label is a monic squarefree polynomial of degree `r` that does not vanish at `0`. The file
-bounds from below the weighted number of allowed polynomials and counts the primitive polynomials.
-It then bounds the coefficient at the identity of one minus the sum of the idempotents of the good
-tuples.
+A good tuple consists of allowed labels of degree `r`, one over each field, with at least one
+primitive component. Tau Ceti's weighted count of good tuples bounds the coefficient at the
+identity of one minus the sum of their idempotents.
 
 ## Main definitions and results
 
-* `New.card_not_primitive_mul_le`: for any degree `r`, with every polynomial weighted by
-  `(1 - r / q) / q ^ r`, the monic polynomials of degree `r` that are not primitive polynomials
-  weigh at most `exp (-1 / (2 r (2 r log q + 1)))` in total.
 * `New.re_coeff_one_sub_sum_tupleIdem_le`: the bound on the coefficient at the identity of one minus
   the sum of the idempotents of the good tuples.
 
@@ -53,77 +46,13 @@ private lemma New.isAllowedPolynomial_iff {k : Type*} [Field k] {M r : ℕ} {c :
     TauCeti.SecondMoment.isLabel_iff]
   tauto
 
-open scoped Classical in
-/-- Over a field with `q` elements, `r` times the number of primitive polynomials of degree `r`
-is `φ (q ^ r - 1)`. These are the monic irreducibles of degree `r` having a root of order
-`q ^ r - 1`. -/
-lemma New.totient_eq_mul_card_isPrimitivePolynomial (k : Type*) [Field k] [Finite k] (r : ℕ) :
-    φ (Nat.card k ^ r - 1) = r * #{c ∈ monicsOfDegree k r | IsPrimitivePolynomial r c} := by
-  have hset : {c : k[X] | c.IsPrimitivePolynomial ∧ c.natDegree = r} =
-      (({c ∈ monicsOfDegree k r | New.IsPrimitivePolynomial r c} : Finset k[X]) : Set k[X]) := by
-    ext c
-    constructor
-    · rintro ⟨hc, hdeg⟩
-      obtain ⟨ξ, hξ⟩ := IsAlgClosed.exists_aeval_eq_zero (AlgebraicClosure k) c
-        (degree_pos_of_irreducible hc.irreducible).ne'
-      have hord := ((Polynomial.isPrimitivePolynomial_iff_orderOf_eq hξ).mp hc).2.2
-      rw [hdeg] at hord
-      exact mem_coe.mpr (mem_filter.mpr ⟨by simp [monicsOfDegree, hc.monic, hdeg],
-        ⟨hc.monic, hc.irreducible.squarefree, hdeg, hc.coeff_zero_ne_zero⟩,
-        hc.irreducible, ξ, hξ, IsPrimitiveRoot.iff_orderOf.mpr hord⟩)
-    · intro h
-      obtain ⟨_, ⟨hmonic, -, hdeg, -⟩, hirr, ξ, hξ, hprim⟩ := mem_filter.mp (mem_coe.mp h)
-      refine ⟨(Polynomial.isPrimitivePolynomial_iff_orderOf_eq hξ).mpr ⟨hmonic, hirr, ?_⟩, hdeg⟩
-      simpa only [hdeg] using IsPrimitiveRoot.iff_orderOf.mp hprim
-  rw [Polynomial.totient_eq_mul_ncard_isPrimitivePolynomial (K := k) r, hset, Set.ncard_coe_finset]
-
-open scoped Classical in
-/-- Over a field with `q` elements, weight every polynomial of degree `r` by
-`(1 - r / q) / q ^ r`. Then the allowed polynomials of degree `r` (monic, squarefree, no root at `0`
-or at an `M`-th root of unity in the field) weigh at least `1 - ε` in total if
-`(1 + M + 2 r) / q ≤ ε`. -/
-lemma New.one_sub_le_card_allowed_mul (k : Type*) [Field k] [Finite k] {q M r : ℕ} [NeZero M]
-    {ε : ℝ} (hq : Nat.card k = q) (hε_ge : (1 + M + 2 * r) / q ≤ ε) :
-    1 - ε ≤ #{c ∈ monicsOfDegree k r | IsAllowedPolynomial M r c} * ((1 - r / q) / q ^ r) := by
-  subst hq
-  have hset : (({c ∈ monicsOfDegree k r | IsAllowedPolynomial M r c} : Finset k[X]) : Set k[X]) =
-      {c : k[X] | c.natDegree = r ∧ TauCeti.SecondMoment.IsAllowedLabel M c} := by
-    ext c
-    simp only [coe_filter, Set.mem_ofPred_eq, monicsOfDegree, Set.mem_toFinset,
-      isAllowedPolynomial_iff]
-    refine ⟨fun h ↦ h.2, fun h ↦ ⟨⟨?_, h.1⟩, h⟩⟩
-    exact (TauCeti.SecondMoment.isLabel_iff.mp (TauCeti.SecondMoment.isAllowedLabel_iff.mp h.2).1).1
-  rw [← Set.ncard_coe_finset, hset]
-  exact TauCeti.SecondMoment.one_sub_le_ncard_isAllowedLabel_mul (NeZero.ne M) hε_ge
-
-open scoped Classical in
-/-- Over a field `k` with `q` elements, weight every polynomial of degree `r` by
-`(1 - r / q) / q ^ r`. The monic polynomials of degree `r` that are not primitive polynomials weigh
-at most `exp (-1 / (2 r (2 r log q + 1)))` in total. In degree zero the bound is `1`. -/
-lemma New.card_not_primitive_mul_le (k : Type*) [Field k] [Finite k] {q r : ℕ}
-    (hq : Nat.card k = q) :
-    #{c ∈ monicsOfDegree k r | ¬IsPrimitivePolynomial r c} * ((1 - r / q) / q ^ r : ℝ) ≤
-      exp (-(1 / (2 * r * (2 * (r * Real.log q) + 1)))) := by
-  set nPrim : ℕ := #{c ∈ monicsOfDegree k r | IsPrimitivePolynomial r c}
-  have hq_two : 2 ≤ q := hq ▸ Finite.one_lt_card (α := k)
-  have hqr_pos : 0 < (q : ℝ) ^ r := pow_pos (Nat.cast_pos.mpr (by lia)) r
-  have totient_le : (φ (q ^ r - 1) : ℝ) / (r * (q : ℝ) ^ r) ≤ (nPrim : ℝ) / (q : ℝ) ^ r := by
-    rw [← hq, totient_eq_mul_card_isPrimitivePolynomial k r, Nat.cast_mul]
-    rcases eq_or_ne r 0 with rfl | hr
-    · simp
-    · rw [mul_div_mul_left _ _ (Nat.cast_ne_zero.mpr hr)]
-  have card_split :
-      (nPrim : ℝ) + #{c ∈ monicsOfDegree k r | ¬IsPrimitivePolynomial r c} = q ^ r := by
-    simp [nPrim, ← cast_add, card_filter_add_card_filter_not, monicsOfDegree, ofEquiv_card, ← hq]
-  have h_notPrim : (#{c ∈ monicsOfDegree k r | ¬IsPrimitivePolynomial r c} : ℝ) / (q : ℝ) ^ r =
-      1 - (nPrim : ℝ) / (q : ℝ) ^ r := by
-    rw [eq_sub_iff_add_eq, ← add_div, add_comm, card_split, div_self hqr_pos.ne']
-  calc _ ≤ #{c ∈ monicsOfDegree k r | ¬IsPrimitivePolynomial r c} * (1 / (q : ℝ) ^ r) := by
-        bound [(by positivity : 0 ≤ (r : ℝ) / q)]
-    _ = 1 - (nPrim : ℝ) / (q : ℝ) ^ r := by rw [mul_one_div, h_notPrim]
-    _ ≤ 1 - (φ (q ^ r - 1) : ℝ) / (r * (q : ℝ) ^ r) := by linarith
-    _ ≤ exp (-(1 / (2 * r * (2 * (r * Real.log q) + 1)))) := by
-        simpa [mul_assoc] using TauCeti.Nat.one_sub_totient_pow_sub_one_div_le_exp hq_two r
+/-- Over a finite field, `IsPrimitivePolynomial r c` holds iff `c.IsPrimitivePolynomial` and
+`c.natDegree = r`, since a primitive polynomial already has the label properties of monicity,
+squarefreeness and nonzero constant coefficient. -/
+private lemma New.isPrimitivePolynomial_iff {k : Type*} [Field k] [Finite k] {r : ℕ} {c : k[X]} :
+    IsPrimitivePolynomial r c ↔ c.IsPrimitivePolynomial ∧ c.natDegree = r :=
+  ⟨fun h ↦ ⟨h.2, h.natDegree_eq⟩, fun ⟨hc, hr⟩ ↦
+    ⟨⟨hc.monic, hc.irreducible.squarefree, hr, hc.coeff_zero_ne_zero⟩, hc⟩⟩
 
 section TupleIdem
 
@@ -150,6 +79,17 @@ lemma New.prod_le_re_tupleIdem_coeff_one {q r : ℕ}
   -- the real parts; the coefficient of a tensor product at `1` is the product of the coefficients
   exact_mod_cast (Complex.le_def.mp prod_ge).1
 
+/-- The set of tuples of degree `r` satisfying `TauCeti.SecondMoment.IsGoodTuple M` equals
+`↑(goodTuples M r)`, since Tau Ceti separates the common degree from the allowed and primitive
+label conditions. -/
+private lemma New.setOf_isGoodTuple_eq_coe_goodTuples (M r : ℕ) :
+    {c : ∀ w, (k w)[X] | (∀ w, (c w).natDegree = r) ∧ TauCeti.SecondMoment.IsGoodTuple M c} =
+      ↑(goodTuples (k := k) M r) := by
+  ext c
+  simp only [Set.mem_ofPred_eq, mem_coe, mem_goodTuples, isAllowedPolynomial_iff,
+    isPrimitivePolynomial_iff, TauCeti.SecondMoment.isGoodTuple_iff, forall_and]
+  grind
+
 /-- Let `k w` be `f` fields with `q` elements each and `r = card n`. A tuple `c` of labels is good
 if no `c w` vanishes at an `M`-th root of unity of `k w` and some `c w` is primitive: irreducible
 with a root of order `q ^ r - 1`. In the complex group algebra of ∏ GL_n(k w), take one minus the
@@ -163,46 +103,26 @@ lemma New.re_coeff_one_sub_sum_tupleIdem_le {q M r f : ℕ} [NeZero M]
     (hL : 2 * r * (2 * (r * Real.log q) + 1) * L ≤ f) :
     ((1 - ∑ c ∈ goodTuples M r, tupleIdem (k := k) n c).coeff 1).re ≤ f * ε + exp (-L) := by
   classical
-  -- Each good tuple contributes at least `m ^ f` to the coefficient of the sum at `1`. A tuple of
-  -- allowed polynomials is good, or none of its polynomials is primitive. Weighted by `m ^ f`,
-  -- allowed tuples count at least `(1 - ε) ^ f`, those without primitive polynomial at most
-  -- `exp (-u) ^ f`.
-  let u : ℝ := 1 / (2 * r * (2 * (r * Real.log q) + 1))
-  let m : ℝ := (1 - r / q) / q ^ r
-  let allowed (w : ι) : Finset (k w)[X] := {c ∈ monicsOfDegree (k w) r | IsAllowedPolynomial M r c}
-  let nonPrim (w : ι) : Finset (k w)[X] := {c ∈ monicsOfDegree (k w) r | ¬IsPrimitivePolynomial r c}
+  subst f
   set good : Finset (∀ w : ι, (k w)[X]) := goodTuples M r
+  let m : ℝ := (1 - r / q) / q ^ r
   have h_ratio : (r : ℝ) / q ≤ 1 := calc
     (r : ℝ) / q ≤ (1 + M + 2 * r) / q := div_le_div_of_nonneg_right (by linarith) q.cast_nonneg
     _ ≤ 1 := hε_ge.trans hε_le
-  have m_nonneg : 0 ≤ m := div_nonneg (sub_nonneg.mpr h_ratio) (by positivity)
-  have nonPrim_le (w : ι) : #(nonPrim w) * m ≤ exp (-u) :=
-    card_not_primitive_mul_le (k w) (hq w)
-  have tuple_ge (c : ∀ w : ι, (k w)[X]) (hc : c ∈ good) :
-      ∏ _ : ι, m ≤ ((tupleIdem n c).coeff 1).re :=
-    prod_le_re_tupleIdem_coeff_one hq hr m_nonneg fun w ↦ ((mem_goodTuples.mp hc).1 w).isLabel
-  have cover : piFinset allowed \ piFinset nonPrim ⊆ good := by
-    intro c hc
-    simp only [mem_sdiff, mem_piFinset, allowed, nonPrim, mem_filter] at hc
-    grind [mem_goodTuples]
-  have pow_le_sum : (1 - ε) ^ f ≤ ∑ c ∈ good, ((tupleIdem n c).coeff 1).re + exp (-(f * u)) := calc
-    _ = ∏ _ : ι, (1 - ε) := by simp [hf]
-    _ ≤ ∏ w, #(allowed w) * m := prod_le_prod₀ (by bound) fun w _ ↦
-      one_sub_le_card_allowed_mul (k w) (hq w) hε_ge
-    _ = #(piFinset allowed) * ∏ _ : ι, m := by simp [prod_mul_distrib]
-    _ ≤ (#good + #(piFinset nonPrim)) * ∏ _ : ι, m := by
-      grw [card_le_card_sdiff_add_card, card_le_card cover, cast_add]
-    _ = #good • ∏ _ : ι, m + ∏ w, #(nonPrim w) * m := by simp [add_mul, prod_mul_distrib]
-    _ ≤ ∑ c ∈ good, ((tupleIdem n c).coeff 1).re + exp (-(f * u)) := by
-      grw [card_nsmul_le_sum good _ (∏ _ : ι, m) tuple_ge, nonPrim_le]
-      simp [hf, ← exp_nsmul]
-  have bernoulli : 1 - f * ε ≤ (1 - ε) ^ f := by
-    simpa [sub_eq_add_neg] using one_add_mul_le_pow (show -2 ≤ -ε by linarith) f
+  have hm_nonneg : 0 ≤ m := div_nonneg (sub_nonneg.mpr h_ratio) (by positivity)
+  -- Each good tuple contributes at least the product of the single-place weights.
+  have h_weight (c : ∀ w, (k w)[X]) (hc : c ∈ good) :
+      m ^ card ι ≤ ((tupleIdem n c).coeff 1).re := by
+    simpa only [Finset.prod_const, Finset.card_univ] using
+      prod_le_re_tupleIdem_coeff_one hq hr hm_nonneg fun w ↦ ((mem_goodTuples.mp hc).1 w).isLabel
   calc _ = 1 - ∑ c ∈ good, ((tupleIdem n c).coeff 1).re := by simp
-    _ ≤ f * ε + exp (-(f * u)) := by linarith
-    _ ≤ f * ε + exp (-L) := by
+    _ ≤ 1 - #good * m ^ card ι := by
       gcongr
-      rwa [mul_one_div, le_div_iff₀' (by positivity)]
+      simpa [nsmul_eq_mul] using card_nsmul_le_sum good _ _ h_weight
+    _ ≤ _ := by
+      simpa only [setOf_isGoodTuple_eq_coe_goodTuples, Set.ncard_coe_finset] using
+        TauCeti.SecondMoment.one_sub_ncard_isGoodTuple_mul_le hq (NeZero.ne M) hr_pos hε_ge hε_le
+          (by simpa only [mul_assoc] using hL)
 
 end TupleIdem
 

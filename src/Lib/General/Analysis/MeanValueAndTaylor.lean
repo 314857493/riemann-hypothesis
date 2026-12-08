@@ -124,15 +124,18 @@ namespace New
 noncomputable def taylorAtZero (f : ℂ → ℂ) : PowerSeries ℂ :=
   PowerSeries.mk fun n ↦ iteratedDeriv n f 0 / n.factorial
 
+/-- The `n`-th coefficient of `taylorAtZero f` is `iteratedDeriv n f 0 / n !`. -/
 @[simp]
 lemma coeff_taylorAtZero {f : ℂ → ℂ} (n : ℕ) :
     coeff n (taylorAtZero f) = iteratedDeriv n f 0 / n ! :=
   coeff_mk n _
 
+/-- The constant coefficient of `taylorAtZero f` is `f 0`. -/
 @[simp]
 lemma constantCoeff_taylorAtZero {f : ℂ → ℂ} : constantCoeff (taylorAtZero f) = f 0 := by
   simp [taylorAtZero]
 
+/-- The Taylor series at `0` of a constant function `c` is the constant power series `C c`. -/
 @[simp]
 lemma taylorAtZero_const (c : ℂ) : (taylorAtZero fun _ : ℂ ↦ c) = C c := by
   ext ⟨_ | n⟩ <;> simp [iteratedDeriv_const]
@@ -186,11 +189,9 @@ evaluated at the Taylor series of `f`. -/
 @[simp]
 lemma taylorAtZero_eval {f : ℂ → ℂ} (hf : AnalyticAt ℂ f 0) (P : Polynomial ℂ) :
     taylorAtZero (fun z : ℂ ↦ P.eval (f z)) = Polynomial.aeval (taylorAtZero f) P := by
-  -- build `P` by adding constants and multiplying by `X`; `taylorAtZero` respects both
-  induction P using Polynomial.recOnHorner with
-  | M0 => simp
-  | MC P c _ _ ih => simp (disch := fun_prop) [ih]
-  | MX P _ ih => simp (disch := fun_prop) [ih]
+  have hPf : AnalyticAt ℂ (fun z ↦ P.eval (f z)) 0 := by fun_prop
+  rw [taylorAtZero_eq_taylorSeries hPf, taylorAtZero_eq_taylorSeries hf]
+  exact hf.taylorSeries_eval P
 
 /-- The Taylor series at 0 of `f ^ n` is the `n`-th power of that of `f`, for `f` analytic
 at 0. -/
@@ -264,21 +265,6 @@ lemma contDiff_matrix_mul [Fintype o] :
 @[fun_prop]
 lemma contDiff_conjTranspose : ContDiff ℝ N (conjTranspose : Matrix l m ℂ → Matrix m l ℂ) :=
   (conjTransposeLinearEquiv l m ℝ ℂ).toContinuousLinearEquiv.contDiff
-
-/-- The exponential of complex square matrices is smooth over `ℝ` for the elementwise norm. -/
-@[fun_prop]
-lemma contDiff_matrix_exp [DecidableEq m] : ContDiff ℝ N (NormedSpace.exp (𝔸 := Matrix m m ℂ)) := by
-  -- The goal uses the elementwise norm, but `exp` is known to be analytic for the operator norm.
-  -- The identity `e` from the first normed space to the second is a continuous linear
-  -- equivalence, so smoothness carries over.
-  open Norms.Operator in
-    let e : (m → m → ℂ) ≃L[ℝ] Matrix m m ℂ := .refl ..
-    have h_exp : ContDiff ℝ N (exp (𝔸 := Matrix m m ℂ)) :=
-      AnalyticOnNhd.contDiff fun A _ ↦ exp_analytic A
-    -- `e` is the identity map, so `e.symm ∘ exp ∘ e` is `exp` itself, now for the elementwise norm
-    have h_conj : ContDiff ℝ N (e.symm ∘ exp (𝔸 := Matrix m m ℂ) ∘ e) :=
-      e.symm.contDiff.comp (h_exp.comp e.contDiff)
-    exact h_conj
 
 end New
 

@@ -115,7 +115,7 @@ lemma finsum_orbits_eq_zero_of_free_of_blocks {F : orbitRel.Quotient Γ X → �
   · exact finsum_of_infinite_support hF
   rw [finsum_eq_sum F hF]
   refine Finset.sum_cancels_of_partition_cancels
-    ((orbitRel Γ (Set X)).comap fun c ↦ π c.out) fun c hc ↦ ?_
+    ((orbitRel Γ (Set X)).comap fun c ↦ π c.out) fun c _ ↦ ?_
   have hc_ne : F ⟦c.out⟧ ≠ 0 := by rwa [Quotient.out_eq, ← mem_support, ← hF.mem_toFinset]
   set T : Set X := π c.out ∩ {p : X | F ⟦p⟧ ≠ 0}
   -- The action is free on `T`, so all fibres of the map from `T` to the orbits have one size.
@@ -159,20 +159,23 @@ section Cosets
 
 variable {M X : Type*} [Group M] {L : Subgroup M} {r : M → X} {F : X → ℂ}
 
+/-- The descent of `r : M → X` to left cosets `M ⧸ L` when its fibres are the cosets of `L`. -/
+private abbrev liftCoset (hr : ∀ m m' : M, r m = r m' ↔ m⁻¹ * m' ∈ L) : M ⧸ L → X :=
+  Quotient.lift r fun m m' h ↦ (hr m m').2 (QuotientGroup.leftRel_apply.1 h)
+
 /-- Let the fibres of `r` be the cosets of `L`. If translation by `a` multiplies `F ∘ r` by a
 constant other than `1`, the sum of `F` over the image of `r` is zero. -/
 lemma finsum_mem_range_eq_zero_of_translate (hr : ∀ m m' : M, r m = r m' ↔ m⁻¹ * m' ∈ L)
     {a : M} {c : ℂ} (hc : c ≠ 1) (h_translate : ∀ m : M, F (r (a * m)) = c * F (r m)) :
     ∑ᶠ p ∈ range r, F p = 0 := by
-  let r' : M ⧸ L → X :=
-    Quotient.lift r fun m m' h ↦ (hr m m').2 (QuotientGroup.leftRel_apply.1 h)
-  have h_inj : Injective r' :=
+  have h_inj : Injective (liftCoset hr) :=
     Quotient.ind₂ fun m m' h ↦ QuotientGroup.eq.2 ((hr m m').1 h)
-  have h_sum : c * ∑ᶠ q : M ⧸ L, F (r' q) = ∑ᶠ q : M ⧸ L, F (r' q) := by
+  have h_sum : c * ∑ᶠ q : M ⧸ L, F (liftCoset hr q) = ∑ᶠ q : M ⧸ L, F (liftCoset hr q) := by
     rw [mul_finsum]
     exact finsum_eq_of_bijective (toPerm a) (toPerm a).bijective
       (Quotient.ind fun m ↦ (h_translate m).symm)
-  rw [show range r = range r' from QuotientGroup.mk_surjective.range_comp r',
+  rw [show range r = range (liftCoset hr) from
+      QuotientGroup.mk_surjective.range_comp (liftCoset hr),
     finsum_mem_range h_inj]
   exact eq_zero_of_mul_eq_self_left hc h_sum
 
@@ -182,9 +185,7 @@ lemma finite_range_inter_support [TopologicalSpace M] [IsTopologicalGroup M]
     (hL : IsOpen (L : Set M)) (hr : ∀ m m' : M, r m = r m' ↔ m⁻¹ * m' ∈ L) {C : Set M}
     (hC : IsCompact C) (h_supp : ∀ m : M, F (r m) ≠ 0 → ∃ m' ∈ C, r m' = r m) :
     (range r ∩ {p : X | F p ≠ 0}).Finite := by
-  let r' : M ⧸ L → X :=
-    Quotient.lift r fun m m' h ↦ (hr m m').2 (QuotientGroup.leftRel_apply.1 h)
-  refine ((hC.finite_image_mk ⟨L, hL⟩).image r').subset ?_
+  refine ((hC.finite_image_mk ⟨L, hL⟩).image (liftCoset hr)).subset ?_
   rintro _ ⟨⟨m, rfl⟩, hm⟩
   obtain ⟨m', hm', h_eq⟩ := h_supp m hm
   exact ⟨m', ⟨m', hm', rfl⟩, h_eq⟩
@@ -240,9 +241,11 @@ lemma splittingIdempotent_ne_zero_and_ne_one [Nonempty n] {g : GL n F}
       ¬IsCoprime g.val.charpoly (splittingPoly g.val.charpoly) :=
     (exists_idempotent_mod g.val.charpoly).choose_spec.2 h_sep h_red h_unit
   rw [splittingIdempotent]
-  exact ⟨fun h ↦ h_one_sub (isUnit_aeval_iff_isCoprime.1 (by simp [h])),
-    fun h ↦ h_self (isUnit_aeval_iff_isCoprime.1 (by simp [h]))⟩
+  exact ⟨fun h ↦ h_one_sub (Matrix.isUnit_aeval_iff_isCoprime_charpoly.1 (by simp [h])),
+    fun h ↦ h_self (Matrix.isUnit_aeval_iff_isCoprime_charpoly.1 (by simp [h]))⟩
 
+/-- Polynomial evaluation commutes with conjugation by units:
+`aeval (b⁻¹ * g * b).val p = b⁻¹ * aeval g.val p * b`. -/
 lemma aeval_units_conj (b g : GL n F) (p : F[X]) :
     aeval (b⁻¹ * g * b).val p = b⁻¹.val * aeval g.val p * b.val := by
   have h_semiconj : b.val * (b⁻¹ * g * b).val = g.val * b.val := by simp [← mul_assoc]
@@ -465,6 +468,7 @@ lemma blockOf_markedTriple (hK : K ≤ GU E n) (x : GL n (𝔸f E)) (y : GL n E)
   change tripleBlock K w₀ (x : GL n (𝔸f E) ⧸ K).out y μ = tripleBlock K w₀ x y μ
   rw [hk, tripleBlock_mul_of_mem w₀ hK x y μ k.property]
 
+/-- Every marked triple `p` belongs to its own block `blockOf w₀ p`. -/
 lemma mem_blockOf_self (p : MarkedTriple K n) : p ∈ blockOf w₀ p :=
   (mem_tripleBlock w₀).2 ⟨1, one_mem _, by rw [map_one, mul_one, markedTriple_out]⟩
 
@@ -494,7 +498,7 @@ lemma stabilizer_markedTriple (hN : IsNeat n 𝔑)
     stabilizer (GL n E) (markedTriple (levelGU n 𝔑) x y μ) = ⊥ := by
   refine eq_bot_iff.2 fun z hz ↦ ?_
   rw [mem_stabilizer_iff, smul_markedTriple, eq_comm, markedTriple_eq_iff] at hz
-  obtain ⟨h_level, h_comm : y = z * y * z⁻¹⟩ := hz
+  obtain ⟨_, h_comm : y = z * y * z⁻¹⟩ := hz
   have h_mem : x⁻¹ * toFinGL z * x ∈ levelGU n 𝔑 := by rwa [mul_assoc]
   have h_fix : ratConj z (eigenReflection ε y μ) = eigenReflection ε y μ := by
     rw [ratConj_eigenReflection, ← h_comm]
@@ -669,7 +673,7 @@ end Reducible
 
 section Irreducible
 
-variable {E n : Type} [Field E] [CMBase E] [Fintype n] [DecidableEq n] {𝔑 : 𝓞 E}
+variable {E n : Type} [Field E] [CMBase E] [DecidableEq n] {𝔑 : 𝓞 E}
 
 open Classical in
 /-- The signs of `eigenReflection ε y μ` at the roots of `y`, place by place: `-1` at the place
@@ -677,10 +681,11 @@ open Classical in
 def reflectionSigns (ε : Prop) (μ : n) (v : InfinitePlace E) (i : n) : ℤˣ :=
   if v = v₀ ∧ ε ∧ i ≠ μ then -1 else 1
 
-omit [Fintype n] in
 /-- In the definite case all signs are `1`. -/
 lemma reflectionSigns_false (μ : n) : reflectionSigns (E := E) False μ = 1 :=
   funext₂ fun v i ↦ by simp [reflectionSigns]
+
+variable [Fintype n]
 
 /-- In odd rank the marked signs have product one: `-1` occurs `card n - 1` times. -/
 lemma prod_reflectionSigns (hn : Odd (Fintype.card n)) (μ : n) :

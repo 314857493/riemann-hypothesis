@@ -1,9 +1,11 @@
 module
 
 import Mathlib.Data.Finsupp.Pointwise
-import Mathlib.Data.Rat.Cast.OfScientific
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.InertPrimeCoupling
+import TauCeti.NumberTheory.Padics.Coupling.Degrees
 public import New.Derivatives.Sharpness.Couplings
 public import New.Derivatives.Sharpness.NearPairs
+import New.Reduction.Data.LevelAndTwists
 
 /-!
 # The valuation bound `v(l!) + val₁₂(l) ≤ S_p + 2 ∑ v(B_τ)` for every prime
@@ -134,7 +136,7 @@ lemma not_dvd_q₁_mul_M (h_nonsplit : chiK P.d p ≠ 1) : ¬p ∣ D.q₁ * D.M 
   have h_level (i : Fin 2) : ¬p ∣ D.levelPrime i := fun h_dvd ↦ by
     obtain rfl : p = D.levelPrime i := (prime_dvd_prime_iff_eq hp (D.levelPrime_prime i)).1 h_dvd
     exact h_nonsplit (Parameters.chiK_eq_one_of_modEq_one (D.levelPrime_modEq_one i))
-  exact hp.not_dvd_mul (fun h_dvd ↦ h_nonsplit (P.chiK_eq_one_of_dvd hp h_dvd))
+  exact hp.not_dvd_mul (fun h_dvd ↦ h_nonsplit (P.chiK_eq_one_of_dvd h_dvd))
     (hp.not_dvd_mul (h_level 0) (h_level 1))
 
 /-- Let `D` be admissible data for the parameters `P`, with the CM field `E = D.E` over the
@@ -303,21 +305,6 @@ lemma div_le_lossFactorCount {l : D.Φ × Unit →₀ ℕ}
     _ ≤ 6 * D.b / D.k := by grw [show (2 : ℝ) ≤ 6 by norm_num]
     _ ≤ D.lossFactorCount := le_ceil _
 
-/-- At a prime `p` that is inert in `ℚ(√-d)`, `d = P.d` (`χ_K(p) = -1`), the local prime sum
-`D.localPrimeSum p κ(τ) τ = ∑ (κ(τ) / p ^ e - κ(-p ^ e * τ))₊` over odd `e` at a place `τ ∈ D.Φ` of
-the CM type is at least its term for `e = 1`. -/
-lemma posPart_le_localPrimeSum [Fact p.Prime] (h_inert : chiK P.d p = -1) (τ : D.Φ) :
-    (D.weight τ / p - D.weight (P.partner D.towerExp p 1 τ) : ℝ)⁺ ≤
-      D.localPrimeSum p (D.weight τ) τ := by
-  have h_ne : p ≠ P.d := ne_of_chiK_ne_zero (by simp [h_inert])
-  let t (e : ℕ) : ℝ := if e ∈ positivePartnerExponents P.d p then
-    (D.weight τ / p ^ e - D.weight (D.placeOfInt (-p ^ e) * τ))⁺ else 0
-  calc _ = t 1 := by simp [t, partner, one_mem_positivePartnerExponents, h_inert]
-    _ ≤ ∑' e : ℕ, t e :=
-      (D.summable_posPart_sub_weight p (D.weight τ) τ).le_tsum 1 fun e _ ↦ by positivity
-    _ = D.localPrimeSum p (D.weight τ) τ := by
-      rw [localPrimeSum, piPrimeValuation_of_ne h_ne, one_mul]
-
 /-- Let `p > D.k` be a prime that is inert in `ℚ(√-d)` and let the degrees `l_τ` lie between the
 weights `κ(τ) = D.weight τ` and `κ(τ) + D.x ^ 42`. Put `i_τ = ⌊(l_τ - n♯)₊ / p⌋` with
 `n♯ = D.lossFactorCount = ⌈6 b / k⌉`, and `j_τ = min i_τ l_(-p τ)` with the partner `-p τ` of `τ`.
@@ -328,26 +315,29 @@ lemma padicValNat_factorial_sub_min_le [Fact p.Prime] {l : D.Φ × Unit →₀ �
     (padicValNat p (l (τ, ()))! : ℝ) -
         (min ((l (τ, ()) - D.lossFactorCount) / p) (l (P.partner D.towerExp p 1 τ, ())) : ℕ) ≤
       D.localPrimeSum p (D.weight τ) τ + 2 * padicValNat p (D.lossProduct (l (τ, ()))) := by
-  set i : ℕ := (l (τ, ()) - D.lossFactorCount) / p with hi
-  set B : ℕ := D.lossProduct (l (τ, ()))
-  have h_fact : padicValNat p i ! ≤ padicValNat p B :=
-    (padicValNat_mono_of_dvd (factorial_dvd_factorial (D.div_le_lossFactorCount hl hk _))
-      (factorial_ne_zero _)).trans (D.padicValNat_factorial_lossFactorCount_le _)
-  have h_val : padicValNat p (l (τ, ()))! ≤ i + 2 * padicValNat p B :=
-    calc _ ≤ padicValNat p (l (τ, ()) - D.lossFactorCount)! + padicValNat p B :=
-          D.padicValNat_factorial_le_add_lossProduct _
-      _ = i + padicValNat p i ! + padicValNat p B := by rw [padicValNat_factorial_eq_div_add]
-      _ ≤ i + 2 * padicValNat p B := by lia
-  have h_sub_le_weight : ((l (τ, ()) - D.lossFactorCount : ℕ) : ℝ) ≤ D.weight τ := by
-    rw [cast_le, tsub_le_iff_right, ← cast_le (α := ℝ), cast_add]
-    linarith only [hl.le_weight_add τ, D.x_pow_le_lossFactorCount]
-  have h_quot : (i : ℝ) ≤ D.weight τ / p := by grw [hi, cast_div_le, h_sub_le_weight]
-  have h_min : (i : ℝ) - (min i (l (P.partner D.towerExp p 1 τ, ())) : ℕ) ≤
-      (D.weight τ / p - D.weight (P.partner D.towerExp p 1 τ) : ℝ)⁺ := by
-    rw [cast_min, ← max_sub_sub_left, sub_self]
-    exact max_le (posPart_nonneg _) ((sub_le_sub h_quot (hl.weight_le _)).trans (le_posPart _))
-  rw [← cast_le (α := ℝ), cast_add, cast_mul, cast_ofNat] at h_val
-  linarith [D.posPart_le_localPrimeSum h_inert τ]
+  let w (a : ℕ) : ℝ := D.weight (D.placeOfInt (-(a : ℤ)) * τ)
+  have h_degree : l (τ, ()) ≤ D.weight τ + D.lossFactorCount := by
+    exact_mod_cast (hl.le_weight_add τ).trans (add_le_add_right D.x_pow_le_lossFactorCount _)
+  have h_partner : w p ≤ l (P.partner D.towerExp p 1 τ, ()) := by
+    simpa [w, partner] using hl.weight_le (P.partner D.towerExp p 1 τ)
+  have h_legendre : legendreSym P.d p = -1 := by
+    rwa [← chiK_eq_legendreSym]
+  have h_unramified : p ≠ P.d := ne_of_chiK_eq_neg_one h_inert
+  -- At an inert prime both local sums run over the odd exponents.
+  have h_localSum :
+      TauCeti.OneSidedBound.localPrimeSum P.d p (fun a ↦ ((D.weight τ : ℝ) / a - w a)⁺) =
+        D.localPrimeSum p (D.weight τ) τ := by
+    rw [TauCeti.OneSidedBound.localPrimeSum_eq_tsum_of_legendreSym_eq_neg_one h_legendre,
+      localPrimeSum, piPrimeValuation_of_ne h_unramified, one_mul]
+    exact tsum_congr fun e ↦ by
+      have h_odd : e ∈ positivePartnerExponents P.d p ↔ Odd e := by
+        simp [mem_positivePartnerExponents, mem_partnerExponents, h_unramified, h_inert,
+          and_iff_right_of_imp Odd.pos]
+      simp [w, h_odd]
+  simpa [lossProduct, Nat.padicValNat_def, ← posPart_def, h_localSum] using
+    TauCeti.OneSidedBound.multiplicity_factorial_sub_min_le h_legendre
+      (D.div_le_lossFactorCount hl hk (τ, ())) h_degree (w := w) (fun _ ↦ Nat.cast_nonneg _)
+      h_partner
 
 /-- The errors in Legendre's formula. Let `p ≥ 3` be prime, `v` the `p`-adic valuation, and let
 `l = ν' + ν'' + η` be a degree within `D.x ^ 42` above the weights `D.weight`. Then `v(l!)` exceeds
@@ -443,29 +433,22 @@ lemma powerDegree_add_partnerDegree_le_of_isNearPair [hp : Fact p.Prime]
     {Φ₀ : Finset D.Φ} {e j : D.Φ → ℕ} (he : ∀ τ ∈ Φ₀, D.IsNearPair p τ (e τ))
     (hj : ∀ τ ∈ Φ₀, j τ = l (τ, ()) / p ^ e τ) :
     powerDegree p Φ₀ e j + partnerDegree (P.partner D.towerExp p) Φ₀ e j ≤ l := by
-  rintro ⟨t, ⟨⟩⟩
-  rw [Finsupp.add_apply]
-  let dest := fun τ ↦ P.partner D.towerExp p (e τ) τ
-  have inj : Set.InjOn dest Φ₀ := fun a ha b hb h ↦
-    ((he a ha).eq_and_eq_of_partner_eq hp.out hk (he b hb) h).1
-  by_cases reached : t ∈ Φ₀.image dest
-  · obtain ⟨τ, hτ, rfl⟩ := mem_image.1 reached
-    -- A partner is not a start, so its entire degree comes from its unique incoming pair.
-    have outside : dest τ ∉ Φ₀ := fun h ↦
-      (he τ hτ).end_ne_start hp.out hk (he _ h) rfl
-    rw [powerDegree_apply_of_notMem outside, zero_add, partnerDegree_apply_of_injOn inj hτ,
-      ← cast_le (α := ℝ)]
-    have h_pow : (2 : ℝ) ≤ p ^ e τ :=
-      mod_cast hp.out.two_le.trans (le_self_pow (he τ hτ).pos.ne' p)
-    -- At the partner, j τ ≤ 2 b / p ^ (e τ) ≤ b ≤ l (dest τ, ()).
-    calc (j τ : ℝ) ≤ 2 * D.b / 2 := by
-           grw [hj τ hτ, cast_div_le, D.le_two_mul_b hl, cast_pow, ← h_pow]
-      _ ≤ D.weight (dest τ) := by linarith [D.b_le_weight (he τ hτ).end_mem]
-      _ ≤ l (dest τ, ()) := hl.weight_le _
-  · rw [partnerDegree_apply_of_notMem_image reached, add_zero]
-    by_cases ht : t ∈ Φ₀
-    · simpa [powerDegree_apply_of_mem ht, hj t ht] using mul_div_le (l (t, ())) (p ^ e t)
-    · simp [powerDegree_apply_of_notMem ht]
+  let src : Φ₀ ↪ D.Φ × Unit := ⟨fun τ ↦ (τ.1, ()), fun _ _ h ↦ Subtype.ext (Prod.mk.inj h).1⟩
+  let dst : Φ₀ ↪ D.Φ × Unit := ⟨fun τ ↦ (P.partner D.towerExp p (e τ) τ, ()), fun a b h ↦
+    Subtype.ext ((he a a.2).eq_and_eq_of_partner_eq hp.out hk (he b b.2) (Prod.mk.inj h).1).1⟩
+  -- A partner is never a start, so its entire degree comes from its unique incoming pair.
+  have hdisj : Disjoint (Set.range src) (Set.range dst) := Set.disjoint_left.2 fun _ ⟨a, ha⟩
+    ⟨b, hb⟩ ↦ (he b b.2).end_ne_start hp.out hk (he a a.2) (Prod.mk.inj (hb.trans ha.symm)).1
+  rw [powerDegree, partnerDegree, ← sum_add_distrib, ← sum_coe_sort Φ₀,
+    sum_congr rfl fun τ _ ↦ by simp only [hj τ τ.2]; rfl]
+  -- Each start satisfies `l ≤ 2 b` and each partner satisfies `b ≤ l`, giving `j τ ≤ b ≤ l`.
+  exact TauCeti.sum_couplingDegrees_le_of_bounds src dst hdisj (fun τ ↦ p ^ e τ)
+    (fun τ ↦ hp.out.two_le.trans (le_self_pow (he τ τ.2).pos.ne' p)) l (b := D.natB)
+    (fun τ ↦ by have h := D.le_two_mul_b hl (src τ); rw [← D.cast_natB] at h; exact_mod_cast h)
+    (fun τ ↦ by
+      have h := (D.b_le_weight (he τ τ.2).end_mem).trans (hl.weight_le _)
+      rw [← D.cast_natB] at h
+      exact_mod_cast h)
 
 end NearWeights
 

@@ -30,8 +30,8 @@ algebraic integers.
   boxed.
 * `New.Filling.mul_dotProduct_comp_indexX₀_eq_sub` gives the norm identity over `E`.
   `New.Filling.map_termDisc_eq_norm` uses its sum of squares at an infinite place to show
-  `S.termDisc γ` is real and nonnegative there. It is totally positive or zero
-  (`New.Filling.termDisc_pos_or_eq_zero`).
+  `S.termDisc γ` is real and nonnegative there. `New.Filling.termDisc_eq_zero_of_det_eq_zero` shows
+  that the discriminant vanishes when the frame-product matrix is singular.
 * `New.Filling.IsNear.norm_frameProducts_le`, `New.Filling.IsNear.norm_map_leadingMinor_sq_le`: for
   a near term, the Gram entries and the leading minors are bounded by powers of the size parameter
   `S.b`.
@@ -244,12 +244,12 @@ lemma frameProducts_mulVec_of_frameImage_eq
 lemma eq_zero_of_ratMiddle_form_eq_zero (w : 𝔰.MiddleIndex → E) (hw : w (Sum.inr ()) = 0)
     (h_norm : star w ⬝ᵥ S.ratMiddle E *ᵥ w = 0) :
     w = 0 := by
-  let v₀ : InfinitePlace E := Classical.ofNonempty
-  -- at an infinite place the form is the sum of the squared absolute values on `X₀`
-  have h_sum : ∑ i : 𝔰.κ, ‖Φ v₀ (w (Sum.inl i))‖ ^ 2 = 0 := by
-    simpa [middleGram, hw, conj_mul', dotProduct, mulVec, Matrix.one_apply, ← ofReal_inj]
-      using congrArg (Φ v₀) h_norm
-  simpa [hw, funext_iff, sum_eq_zero_iff_of_nonneg] using h_sum
+  have hx : w ∘ Sum.inl = 0 := eq_zero_of_star_dotProduct_self (by
+    simpa [middleGram, hw, dotProduct, mulVec, Matrix.one_apply] using h_norm)
+  funext i
+  cases i with
+  | inl a => exact congrFun hx a
+  | inr u => exact hw
 
 section FrameProducts
 
@@ -327,32 +327,34 @@ lemma map_termDisc_eq_norm (v : InfinitePlace E) :
     simp [hq, h_last, mul_pow, frameDisc, mul_conj']
   exact eq_coe_norm_of_nonneg (by rwa [h_disc, zero_le_real])
 
+/-- At an infinite place, the squared norm of the frame-product determinant is the norm of the
+discriminant plus `N²` times the squared norm of the preceding leading minor. -/
+lemma norm_map_termDisc_add_sq_eq_norm_det_sq (v : InfinitePlace E) :
+    ‖Φ v (S.termDisc γ)‖ + (S.N * ‖Φ v (leadingMinor (S.frameProducts γ) 𝔰.top.castSucc)‖) ^ 2 =
+      ‖Φ v (S.frameProducts γ).det‖ ^ 2 := by
+  apply eq_sub_iff_add_eq.mp
+  rw [← Complex.ofReal_inj, ← map_termDisc_eq_norm]
+  simp [frameDisc, Complex.mul_conj', mul_pow]
+
+/-- If the matrix of products of the frame with its image under `γ` is singular, then
+`S.termDisc γ` vanishes. -/
+lemma termDisc_eq_zero_of_det_eq_zero (h_det : (S.frameProducts γ).det = 0) :
+    S.termDisc γ = 0 := by
+  -- At an infinite place the norm of the discriminant is then the negative of a square.
+  let v : InfinitePlace E := Classical.ofNonempty
+  have h_sum := norm_map_termDisc_add_sq_eq_norm_det_sq (γ := γ) v
+  rw [h_det, map_zero, norm_zero, zero_pow (by decide)] at h_sum
+  have h_norm : ‖Φ v (S.termDisc γ)‖ = 0 :=
+    ((add_eq_zero_iff_of_nonneg (norm_nonneg _) (sq_nonneg _)).mp h_sum).1
+  simpa using h_norm
+
 /-- If `S.termDisc γ` is nonzero, then `γ` has cell rank `ϱ + 1` (`S.HasCellRank` at
 `last (𝔰.ϱ + 1)`). First, `NormOnePairOccursFrom (ϱ + 1)` holds vacuously, since no frame index lies
 beyond it. Second, the determinant of `S.frameProducts γ` is nonzero. -/
 lemma hasCellRank_last (h_disc_ne : S.termDisc γ ≠ 0) : S.HasCellRank (last (𝔰.ϱ + 1)) γ := by
   have h_form : NormOnePairOccursFrom (last (𝔰.ϱ + 1)).val γ :=
     ⟨1, by simp, fun a ha ↦ absurd ha (by simp [a.is_le])⟩
-  refine ⟨h_form, fun (h_det : (S.frameProducts γ).det = 0) ↦ ?_, by simp [h_disc_ne]⟩
-  -- If `det (S.frameProducts γ) = 0`, then `S.termDisc γ = -N² |D_ϱ|²`, while
-  -- `map_termDisc_eq_norm` makes it nonnegative at an infinite place; so it vanishes.
-  let v₀ : InfinitePlace E := Classical.ofNonempty
-  have h_eval : ‖Φ v₀ (S.termDisc γ)‖ =
-      -(S.N * ‖Φ v₀ (leadingMinor (S.frameProducts γ) 𝔰.top.castSucc)‖) ^ 2 := by
-    rw [← ofReal_inj, ← map_termDisc_eq_norm]
-    simp [frameDisc, h_det, mul_pow, mul_conj']
-  have h_zero : ‖Φ v₀ (S.termDisc γ)‖ = 0 := by nlinarith [norm_nonneg (Φ v₀ (S.termDisc γ))]
-  exact h_disc_ne (by simpa using h_zero)
-
-/-- Either `S.termDisc γ` is totally positive, and then the matrix of products of the two frames
-has a nonzero determinant, or `S.termDisc γ` vanishes. -/
-theorem termDisc_pos_or_eq_zero (γ : S.G E) :
-    ((∀ v : InfinitePlace E, 0 < Φ v (S.termDisc γ)) ∧ (S.frameProducts γ).det ≠ 0) ∨
-      S.termDisc γ = 0 := by
-  refine or_iff_not_imp_right.2 fun h_ne ↦
-    ⟨fun v ↦ ?_, (hasCellRank_last h_ne).leadingMinor_ne_zero⟩
-  rw [map_termDisc_eq_norm, zero_lt_real, norm_pos_iff]
-  exact (map_ne_zero (Φ v)).2 h_ne
+  exact ⟨h_form, mt termDisc_eq_zero_of_det_eq_zero h_disc_ne, by simp [h_disc_ne]⟩
 
 /-- Let `γ` be a rational element of the unitary group and `γ_v = S.ratToInf γ v` its rescaled image
 at the infinite place `v`. Let `Z = realFrameGram γ_v` be the matrix of products of the frame
@@ -524,19 +526,26 @@ lemma tailScale_pow_mul_identitySecondMoment_le [S.IsAdmissible] :
   rw [pow_mul _ 4 11, tailScale_pow_four, ← pow_mul']
   exact IsAdmissible.mul_identitySecondMoment_le
 
+/-- The prime-product parameter `S.M` is at least `2`. -/
 lemma two_le_M : 2 ≤ S.M := by simp [two_le_iff, Nat.Prime.ne_one, Nat.Prime.ne_zero]
 
+/-- The size parameter `S.b` is at least `2`. -/
 lemma two_le_b : 2 ≤ S.b := by linarith [S.thousand_le_b]
 
+/-- The size parameter `S.b` is positive. -/
 lemma b_pos : 0 < S.b := by linarith [S.thousand_le_b]
 
+/-- The tail scale `S.tailScale` is at least `2`. -/
 lemma two_le_tailScale : 2 ≤ S.tailScale :=
   two_le_b.trans (by simpa using pow_le_tailScale (S := S) (e := 1) NeZero.one_le)
 
+/-- The tail scale `S.tailScale` is at least `1`. -/
 lemma one_le_tailScale : 1 ≤ S.tailScale := one_le_two.trans two_le_tailScale
 
+/-- The identity second-moment contribution `S.identitySecondMoment` is nonnegative. -/
 lemma identitySecondMoment_nonneg : 0 ≤ S.identitySecondMoment := by simp [identitySecondMoment]
 
+/-- The main second-moment contribution `S.mainSecondMoment` is nonnegative. -/
 lemma mainSecondMoment_nonneg : 0 ≤ S.mainSecondMoment :=
   div_nonneg (sq_nonneg _) (mul_pos S.besselDegree_pos (mass_pos ..)).le
 

@@ -133,6 +133,7 @@ lemma mem_valRingCp {x : ℂ_[p]} : x ∈ valRingCp p ↔ ‖x‖ ≤ 1 := Iff.r
 @[simp]
 lemma valRingCp.algebraMap_apply (x : valRingCp p) : algebraMap (valRingCp p) ℂ_[p] x = x := rfl
 
+/-- Divisibility `x ∣ y` in `valRingCp p` is equivalent to the norm inequality `‖y‖ ≤ ‖x‖`. -/
 lemma valRingCp.dvd_iff_norm_le {x y : valRingCp p} : x ∣ y ↔ ‖(y : ℂ_[p])‖ ≤ ‖(x : ℂ_[p])‖ :=
   (Valuation.integer.integers (NormedField.valuation (K := ℂ_[p]))).dvd_iff_le
 
@@ -203,6 +204,7 @@ lemma isAdicComplete_over_base [Algebra S R] (h_complete : IsAdicComplete (span 
 /-- The operator `(x_j) ↦ (x_j - π x_{j+1})` on sequences in an `R`-module `N`. -/
 def shiftDiff (π : R) (x : ℕ → N) (j : ℕ) : N := x j - π • x (j + 1)
 
+/-- Applying the shift difference operator yields `u j - π • u (j + 1)`. -/
 lemma shiftDiff_apply (π : R) (u : ℕ → N) (j : ℕ) : shiftDiff N π u j = u j - π • u (j + 1) := rfl
 
 /-- Let R be a commutative ring with elements x and y. Write `shiftDiff R π` for the operator
@@ -220,7 +222,7 @@ lemma isPrecomplete_of_shiftDiff_surjective (hx : (shiftDiff R x).Surjective)
     have h_mem : f (n + n) - f (n + n + 2) ∈ (span {x} ⊔ span {y}) ^ (n + n) := by
       simp [← span_insert, hf]
     simpa [span_singleton_pow, ← span_insert, mem_span_pair] using sup_pow_add_le_pow_sup_pow h_mem
-  choose u v huv using h_step
+  choose u v _ using h_step
   obtain ⟨U, hU⟩ : ∃ U : ℕ → R, shiftDiff R x U = u := hx u
   obtain ⟨V, hV⟩ : ∃ V : ℕ → R, shiftDiff R y V = v := hy v
   have h_const (n : ℕ) : f 0 - U 0 - V 0 = f (n + n) - U n * x ^ n - V n * y ^ n := by
@@ -321,6 +323,7 @@ abbrev actionOfHoms (h_one : f 1 = 1) (h_mul : ∀ a b : M, f (a * b) = f a * f 
   { MulSemiringAction.compHom B { toFun := f, map_one' := h_one, map_mul' := h_mul } with
     smul := fun m ↦ f m }
 
+/-- Each `m` fixes the image of a natural number: `m • (n : R) = n`. -/
 @[simp]
 lemma smul_natCast' (n : ℕ) : m • (n : R) = n := smul_algebraMap m n
 
@@ -400,6 +403,8 @@ lemma pow_dvd_iff {n : ℕ} {y : R} :
     (π : PrincipalCompletion R π) ^ n ∣ (y : PrincipalCompletion R π) ↔ π ^ n ∣ y := by
   simp [Quotient.eq_zero_iff_mem, span_singleton_pow, mem_span_singleton]
 
+/-- An element `x` of the `π`-adic completion of `R` that is divisible by every power
+`π ^ n` is zero. -/
 lemma eq_zero_of_forall_pow_dvd (h_dvd : ∀ n : ℕ, (π : AdicCompletion (span {π}) R) ^ n ∣ x) :
     x = 0 :=
   ext_evalₐ fun n ↦ by simpa using (pow_dvd_iff_evalₐ_eq_zero x n).1 (h_dvd n)
@@ -467,7 +472,7 @@ lemma exists_adic_extension (I : Ideal S) [IsAdicComplete I C] (β : F →ₗ[S]
       AdicCompletion I M := LinearMap.quotKerEquivOfSurjective _ hsurj
   let G : AdicCompletion I M →ₗ[AdicCompletion I S] AdicCompletion I C :=
     liftQ _ (AdicCompletion.map I g) hker ∘ₗ e.symm.toLinearMap
-  exact ⟨(ofLinearEquiv I C).symm.toLinearMap ∘ₗ G.restrictScalars S ∘ₗ of I M, fun f ↦ by
+  exact ⟨(ofLinearEquiv I C).symm.toLinearMap ∘ₗ G.restrictScalars S ∘ₗ of I M, fun _ ↦ by
     simp [G, e, ← map_of, LinearEquiv.symm_apply_eq]⟩
 
 /-- An element lies in `(a, b) M` if and only if it has the form `a • u + b • v`. -/
@@ -515,7 +520,31 @@ lemma eq_zero_or_exists_pow_smul_eq {p z : S}
     have h_zero : p • (y - z • c) = 0 := by rw [smul_sub, ← h_eq, hc, smul_comm, sub_self]
     obtain h | h := hp _ h_zero
     · exact .inl h
-    exact (ih c w hc).imp_right fun ⟨c', hc'⟩ ↦ ⟨c', by grind [sub_eq_zero, pow_succ', mul_smul]⟩
+    exact (ih c w hc).imp_right fun ⟨c', _⟩ ↦ ⟨c', by grind [sub_eq_zero, pow_succ', mul_smul]⟩
+
+/-- Let `I = (p, z)` be an ideal of `S`, with `z` regular on `M / p M` and `p` zero or regular on
+`M`. If a linear map `β : N →ₗ[S] M` satisfies `comap β (I • ⊤) ≤ I • ⊤`, then
+`comap β (I ^ (n + n) • ⊤) ≤ I ^ n • ⊤` for every `n : ℕ`. -/
+private lemma comap_pow_add_smul_le {N : Type*} [AddCommGroup N] [Module S N] {I : Ideal S}
+    {p z : S} (hI : I = Ideal.span {p, z}) (β : N →ₗ[S] M)
+    (hz : ∀ a b : M, z • a = p • b → ∃ c : M, a = p • c)
+    (hp : ∀ a : M, p • a = 0 → p = 0 ∨ a = 0) (h₁ : comap β (I • ⊤) ≤ I • ⊤) (n : ℕ) :
+    comap β (I ^ (n + n) • ⊤) ≤ I ^ n • ⊤ := by
+  -- Pass from `(p, z) M` to `(z ^ n, p) M`, then to `(p ^ n, z ^ n) M`, and compare with `I ^ n`.
+  have coef₁ : comap β (span {p, z} • ⊤) ≤ span {p, z} • ⊤ := hI ▸ h₁
+  have coef₂ : comap β (span {z ^ n, p} • ⊤) ≤ span {z ^ n, p} • ⊤ :=
+    comap_span_pow_smul_le β z coef₁ (by grind) n
+  -- The hypothesis of `comap_span_pow_smul_le` for the pair `z ^ n`, `p`, from `hp` and `hz`.
+  have regular : ∀ y w : M, z ^ n • w = p • y → p = 0 ∨ ∃ c : M, z ^ n • c = y :=
+    eq_zero_or_exists_pow_smul_eq hz hp n
+  have coef₃ : comap β (span {p ^ n, z ^ n} • ⊤) ≤ span {p ^ n, z ^ n} • ⊤ :=
+    comap_span_pow_smul_le β p coef₂ regular n
+  have le₁ : I ^ (n + n) ≤ span {p ^ n, z ^ n} := by
+    simp [hI, ← span_singleton_pow, sup_pow_add_le_pow_sup_pow, Ideal.span_insert]
+  have le₂ : span {p ^ n, z ^ n} ≤ I ^ n := by
+    simp [hI, ← span_singleton_pow, pow_right_mono, Ideal.span_insert]
+  intro f hf
+  exact smul_mono_left le₂ (coef₃ (smul_mono_left le₁ hf))
 
 /-- A topological basis of `M` over `S` for the `I`-adic topology: vectors `b i` whose finite
 combinations are dense, with linear forms `coord i` on `M` that read off the coefficients of a
@@ -547,7 +576,7 @@ lemma Lift.exists_adicBasis {I : Ideal S} {p z : S} (hI : I = Ideal.span {p, z})
   -- `M / I M`, and a combination in `I ^ (n + n) M` has coefficients in `I ^ n`, so the coordinates
   -- extend.
   let : Field (S ⧸ I) := Quotient.field I
-  obtain ⟨s, -, hts, h_span, h_indep⟩ := exists_linearIndepOn_extension ht le_top
+  obtain ⟨s, -, _, h_span, h_indep⟩ := exists_linearIndepOn_extension ht le_top
   let β : (s →₀ S) →ₗ[S] M := linearCombination S (↑)
   have dense : Surjective (mkQ (I • ⊤) ∘ₗ β) := ind fun y ↦ by
     -- A span over `S ⧸ I` is the span over `S`, as `S → S ⧸ I` is onto.
@@ -555,33 +584,17 @@ lemma Lift.exists_adicBasis {I : Ideal S} {p z : S} (hI : I = Ideal.span {p, z})
       (restrictScalars_span S _ mk_surjective _).le
         (h_span (Set.mem_image_of_mem _ (Set.mem_univ y)))
     simpa [mem_span_iff_linearCombination] using! h_mem
-  -- Coefficients of a combination in `(p, z) M`, then `(z ^ n, p) M`, then `(p ^ n, z ^ n) M`.
-  have coef₁ : comap β (span {p, z} • ⊤) ≤ span {p, z} • ⊤ := by
-    -- This is the linear independence of `s` modulo `I M`.
-    rw [← hI]
+  -- Linear independence of `s` modulo `I M` forces coefficients of a combination in `I M` into `I`.
+  have coef₁ : comap β (I • ⊤) ≤ I • ⊤ := by
     intro x hx
     have h_sum : ∑ i ∈ x.support, mkQ (I • ⊤ : Submodule S M) (x i • (i : M)) = 0 :=
       (map_sum (mkQ _) _ _).symm.trans (zero.2 hx)
     have h_coef : ∀ i : s, Ideal.Quotient.mk I (x i) = 0 :=
       linearIndependent_iff''.1 h_indep _ (x ·) (by simp_all) h_sum
     simpa [← submodule_top, ← submodule_smul, Quotient.eq_zero_iff_mem] using h_coef
-  have coef₂ (n : ℕ) : comap β (span {z ^ n, p} • ⊤) ≤ span {z ^ n, p} • ⊤ :=
-    comap_span_pow_smul_le β z coef₁ (by grind) n
-  -- The hypothesis of `comap_span_pow_smul_le` for the pair `z ^ n`, `p`, from `hp` and `hz`.
-  have regular (n : ℕ) : ∀ y w : M, z ^ n • w = p • y → p = 0 ∨ ∃ c : M, z ^ n • c = y :=
-    eq_zero_or_exists_pow_smul_eq hz hp n
-  have coef₃ (n : ℕ) : comap β (span {p ^ n, z ^ n} • ⊤) ≤ span {p ^ n, z ^ n} • ⊤ :=
-    comap_span_pow_smul_le β p (coef₂ n) (regular n) n
   have cont (i : s) (n : ℕ) :
-      comap β (I ^ (n + n) • ⊤) ≤ Submodule.comap (lapply i) (I ^ n • (⊤ : Submodule S S)) := by
-    intro f hf
-    have le₁ : I ^ (n + n) ≤ span {p ^ n, z ^ n} := by
-      simp [hI, ← span_singleton_pow, sup_pow_add_le_pow_sup_pow, Ideal.span_insert]
-    have le₂ : span {p ^ n, z ^ n} ≤ I ^ n := by
-      simp [hI, ← span_singleton_pow, pow_right_mono, Ideal.span_insert]
-    have hf_coef : f ∈ I ^ n • (⊤ : Submodule S (s →₀ S)) :=
-      smul_mono_left le₂ (coef₃ n (smul_mono_left le₁ hf))
-    exact smul_top_le_comap_smul_top _ _ hf_coef
+      comap β (I ^ (n + n) • ⊤) ≤ Submodule.comap (lapply i) (I ^ n • (⊤ : Submodule S S)) :=
+    fun _ hf ↦ smul_top_le_comap_smul_top _ _ (comap_pow_add_smul_le hI β hz hp coef₁ n hf)
   choose coord h_coord using fun i : s ↦ exists_adic_extension I β (lapply i) dense (cont i)
   exact ⟨⟨s, (↑), coord, dense, h_coord⟩, by simpa⟩
 

@@ -67,6 +67,8 @@ noncomputable def piKernel (X : ι → BesselSystem 𝔰 b f) (σ : FullOrCut) (
   WithLp.toLp 2 fun i ↦ ∏ v : ι, (X v).besselFn σ (γ v * z v) (i.1 v) * conj
     ((X v).besselFn σ (z v) (i.2 v))
 
+/-- Continuity of `piKernel X σ γ`, used in `integrableOn_smul_piKernel` to establish
+local integrability on compact domains. -/
 lemma continuous_piKernel (X : ι → BesselSystem 𝔰 b f) (σ : FullOrCut) (γ : ι → 𝔰.G₁) :
     Continuous (piKernel X σ γ) := by
   fun_prop [piKernel]
@@ -100,12 +102,36 @@ lemma integrableOn_smul_piKernel (σ : FullOrCut) (γ t : ι → 𝔰.G₁)
   exact (h_cont.continuousOn.integrableOn_compact hA).bdd_smul 1
     (hφ_meas.comp (measurable_const_mul t)).aestronglyMeasurable (.of_forall fun z ↦ hφ_le (t * z))
 
+/-- The squared Hilbert–Schmidt norm of the coordinatewise integrals of `φ` times the
+`s`-translated tensor-product kernel `piKernel X .full γ` against
+`Measure.pi (fun v ↦ volume.restrict (A v))`. -/
+private noncomputable def piKernelCoordNormSq (γ : ι → 𝔰.G₁) (A : ι → Set 𝔰.G₁)
+    (φ : (ι → 𝔰.G₁) → ℂ) (s : ι → 𝔰.G₁) : ℝ≥0∞ :=
+  ∑ i : (v : ι) → (X v).Index × (X v).Index, ‖∫ z : ι → 𝔰.G₁, φ z * ∏ v : ι,
+    (X v).besselFn .full (γ v * s v * z v) (i v).1 * conj
+      ((X v).besselFn .full (s v * z v) (i v).2)
+      ∂Measure.pi fun v ↦ volume.restrict (A v)‖ₑ ^ 2
+
+/-- The squared Hilbert–Schmidt norm of the integral of `φ (s * z) • piKernel X .full γ (s * z)`
+over a compact product `Set.univ.pi A` equals `piKernelCoordNormSq X γ A φ s`. -/
+private lemma enorm_integral_smul_piKernel_sq_eq {γ : ι → 𝔰.G₁} {A : ι → Set 𝔰.G₁}
+    (h_compact : IsCompact (Set.univ.pi A)) {s : ι → 𝔰.G₁} (hs : ∀ v : ι, s v ∈ besselFixer)
+    {φ : (ι → 𝔰.G₁) → ℂ} (hφ_meas : Measurable φ) (hφ_le : ∀ z : ι → 𝔰.G₁, ‖φ z‖ ≤ 1)
+    (hφ_inv : ∀ s z : ι → 𝔰.G₁, (∀ v : ι, s v ∈ besselFixer) → φ (s * z) = φ z) :
+    ‖∫ z in Set.univ.pi A, φ (s * z) • piKernel X .full γ (s * z)‖ₑ ^ 2 =
+      piKernelCoordNormSq X γ A φ s := by
+  rw [euclidean_enorm_sq_eq_sum, ← (Equiv.arrowProdEquivProdArrow ..).sum_comp]
+  simp only [eval_integral_piLp
+    (integrableOn_smul_piKernel X .full γ s hφ_meas hφ_le h_compact).eval_piLp]
+  simp [piKernelCoordNormSq, ← restrict_pi_pi, volume_pi, piKernel, mul_assoc, hφ_inv s _ hs]
+
 /-- Suppose each Bessel system `X v` satisfies `IsOpenCellBound (γ v) (ρ v) (A v) (ν v) (m v) (t v)`
 with `ν v` finite, and let `φ` be a measurable complex-valued function on `ι → 𝔰.G₁` with
 `‖φ z‖ ≤ 1` for every `z`. Then there is `s : ι → 𝔰.G₁` with `s v ∈ besselFixer` for all `v` such
 that: (a) for every `v` and every `z ∈ frameBox (ρ v)`, `besselLength (γ v * s v * z) ≤ ρ v` implies
-`z ∈ A v`; and (b) the squared Hilbert–Schmidt norm of the coordinatewise integrals against
-`Measure.pi (fun v ↦ volume.restrict (A v))` is at most `∫⁻ z, ‖φ z‖ₑ ^ 2 ∂Measure.pi ν`. -/
+`z ∈ A v`; and (b) `piKernelCoordNormSq X γ A φ s`, the squared Hilbert–Schmidt norm of the
+coordinatewise integrals against `Measure.pi (fun v ↦ volume.restrict (A v))`, is at most
+`∫⁻ z, ‖φ z‖ₑ ^ 2 ∂Measure.pi ν`. -/
 private lemma exists_fixer_shift_sum_enorm_sq_le
     {γ : ι → 𝔰.G₁} {ρ : ι → ℝ} {A : ι → Set 𝔰.G₁} {ν : ι → Measure 𝔰.G₁}
     {m : ι → Measure 𝔰.FixerFactors} {t : ι → 𝔰.FixerFactors → 𝔰.G₁}
@@ -115,20 +141,12 @@ private lemma exists_fixer_shift_sum_enorm_sq_le
     ∃ s : ι → 𝔰.G₁,
       (∀ v : ι, s v ∈ besselFixer) ∧
       (∀ v : ι, ∀ z ∈ frameBox (ρ v), besselLength (γ v * s v * z) ≤ ρ v → z ∈ A v) ∧
-      ∑ i : (v : ι) → (X v).Index × (X v).Index, ‖∫ z : ι → 𝔰.G₁, φ z * ∏ v : ι,
-          (X v).besselFn .full (γ v * s v * z v) (i v).1 * conj
-            ((X v).besselFn .full (s v * z v) (i v).2)
-            ∂Measure.pi fun v ↦ volume.restrict (A v)‖ₑ ^ 2 ≤
-        ∫⁻ z, ‖φ z‖ₑ ^ 2 ∂Measure.pi ν := by
+      piKernelCoordNormSq X γ A φ s ≤ ∫⁻ z, ‖φ z‖ₑ ^ 2 ∂Measure.pi ν := by
   -- The operator bounds multiply, and some shift does as well as the mean over shifts.
   have ht (v : ι) : Measurable (t v) := (h_cell v).measurable
   have h_prob (v : ι) : IsProbabilityMeasure (m v) := (h_cell v).isProbabilityMeasure
   -- `N x` is the squared Hilbert–Schmidt norm of the pairing with the shifts `t v (x v)`.
-  let N (x : ι → 𝔰.FixerFactors) : ℝ≥0∞ :=
-    ∑ i : (v : ι) → (X v).Index × (X v).Index, ‖∫ z : ι → 𝔰.G₁, φ z * ∏ v : ι,
-      (X v).besselFn .full (γ v * t v (x v) * z v) (i v).1 * conj
-        ((X v).besselFn .full (t v (x v) * z v) (i v).2)
-        ∂Measure.pi fun v ↦ volume.restrict (A v)‖ₑ ^ 2
+  let N (x : ι → 𝔰.FixerFactors) : ℝ≥0∞ := piKernelCoordNormSq X γ A φ fun v ↦ t v (x v)
   have h_mean : ∫⁻ x, N x ∂Measure.pi m ≤ ∫⁻ z, ‖φ z‖ₑ ^ 2 ∂Measure.pi ν :=
     IsL2Contraction.pi (by fun_prop)
       (fun v i x ↦ ContinuousOn.integrableOn_compact (h_cell v).isCompact (by fun_prop))
@@ -136,8 +154,10 @@ private lemma exists_fixer_shift_sum_enorm_sq_le
   have h_ae : ∀ᵐ x : ι → 𝔰.FixerFactors ∂Measure.pi m, ∀ v : ι, ∀ z ∈ frameBox (ρ v),
       besselLength (γ v * t v (x v) * z) ≤ ρ v → z ∈ A v :=
     ae_pi_le_pi (Filter.eventually_pi fun v ↦ (h_cell v).ae_mem_of_besselLength_le)
-  obtain ⟨x, hx_mem, hx_le⟩ :=
-    exists_notMem_null_le_lintegral (by fun_prop : Measurable N).aemeasurable h_ae
+  have hN_meas : Measurable N := by
+    unfold N piKernelCoordNormSq
+    fun_prop
+  obtain ⟨x, hx_mem, hx_le⟩ := exists_notMem_null_le_lintegral hN_meas.aemeasurable h_ae
   exact ⟨fun v ↦ t v (x v), fun v ↦ (h_cell v).mem_besselFixer (x v), not_not.1 hx_mem,
     hx_le.trans h_mean⟩
 
@@ -182,14 +202,8 @@ lemma exists_isCompact_enorm_integral_piKernel_le
     fun z hz hγz v _ ↦ hx_good v (z v) (hz v) (hγz v), ?_⟩
   rw [← ENNReal.pow_le_pow_left_iff two_ne_zero]
   calc
-    _ = ∑ i : (v : ι) → (X v).Index × (X v).Index, ‖∫ z : ι → 𝔰.G₁, φ z * ∏ v : ι,
-          (X v).besselFn .full (γ v * s v * z v) (i v).1 * conj
-            ((X v).besselFn .full (s v * z v) (i v).2)
-            ∂Measure.pi fun v ↦ volume.restrict (A v)‖ₑ ^ 2 := by
-      rw [euclidean_enorm_sq_eq_sum, ← (Equiv.arrowProdEquivProdArrow ..).sum_comp]
-      simp only [eval_integral_piLp
-        (integrableOn_smul_piKernel X .full γ s hφ_meas hφ_le h_compact).eval_piLp]
-      simp [← restrict_pi_pi, volume_pi, piKernel, mul_assoc, hφ_inv s _ hs]
+    _ = piKernelCoordNormSq X γ A φ s :=
+      enorm_integral_smul_piKernel_sq_eq X h_compact hs hφ_meas hφ_le hφ_inv
     _ ≤ ∫⁻ z, ‖φ z‖ₑ ^ 2 ∂Measure.pi ν := hs_le
     _ ≤ ∫⁻ _, 1 ∂Measure.pi ν :=
       lintegral_mono fun z ↦ pow_le_one' (by simpa [← ofReal_norm] using hφ_le z) 2
@@ -267,6 +281,20 @@ noncomputable def adjointIsometry (I : Type) [Fintype I] :
   ((LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℂ (Equiv.prodComm I I)).trans
     (LinearIsometryEquiv.piLpCongrRight 2 fun _ => Complex.conjLIE)).toLinearIsometry
 
+/-- `pairKernel X σ γ y` is the Hilbert–Schmidt adjoint (`adjointIsometry`) of
+`piKernel X σ γ⁻¹ y`. -/
+private lemma pairKernel_eq_adjointIsometry (σ : FullOrCut) (γ y : ι → 𝔰.G₁) :
+    pairKernel X σ γ y = adjointIsometry ((v : ι) → (X v).Index) (piKernel X σ γ⁻¹ y) := by
+  ext
+  simp [adjointIsometry, pairKernel, piKernel]
+  exact Finset.prod_congr rfl fun _ _ ↦ mul_comm _ _
+
+/-- Inverting a group element `g : 𝔰.G₁` preserves `gramDiscReal (realFrameGram g)`. -/
+private lemma gramDiscReal_realFrameGram_inv (g : 𝔰.G₁) :
+    gramDiscReal (realFrameGram g⁻¹) = gramDiscReal (realFrameGram g) := by
+  rw [realFrameGram, Filling.frameGram_inv]
+  simp [gramDiscReal, frameDisc, leadingMinor, ← Matrix.conjTranspose_submatrix]
+
 /-- **One pairing.** Let `X v` be Bessel systems with size parameter `b`, one for each place `v`,
 and `W`, `W♭` the tensor products of their Bessel functions and of their cuts. Let the frame Gram
 matrix of each `γ v` have `0 < gramDiscReal`, and let some `y'` have both `y' v` and
@@ -290,27 +318,19 @@ theorem enorm_integral_pairKernel_cut_le {γ y' : ι → 𝔰.G₁} {ρ : ι →
         ∫⁻ y : ι → 𝔰.G₁, ‖φ y‖ₑ * ‖pairKernel X .full γ y - pairKernel X .cut γ y‖ₑ := by
   -- The kernel is the adjoint of `W (γ⁻¹ y) ⊗ W (y)^*`, and `γ⁻¹` has the same `gramDiscReal`.
   let T := adjointIsometry ((v : ι) → (X v).Index)
-  have h_kernel (σ : FullOrCut) (y : ι → 𝔰.G₁) : pairKernel X σ γ y = T (piKernel X σ γ⁻¹ y) := by
-    ext
-    simp [T, adjointIsometry, pairKernel, piKernel]
-    exact Finset.prod_congr rfl fun _ _ ↦ mul_comm _ _
   have h_adjoint (y : ι → 𝔰.G₁) :
       φ y • pairKernel X .cut γ y = T (conj (φ y) • piKernel X .cut γ⁻¹ y) := by
-    ext; simp [h_kernel, T, adjointIsometry]
-  have h_disc_inv (v : ι) :
-      gramDiscReal (realFrameGram (γ⁻¹ v)) = gramDiscReal (realFrameGram (γ v)) := by
-    rw [Pi.inv_apply, realFrameGram, Filling.frameGram_inv]
-    simp [gramDiscReal, frameDisc, leadingMinor, ← Matrix.conjTranspose_submatrix]
+    ext; simp [pairKernel_eq_adjointIsometry, T, adjointIsometry]
   obtain ⟨h_support, h_bound⟩ := hasCompactSupport_and_enorm_integral_piKernel_le X (γ := γ⁻¹)
-    (y := γ⁻¹ * y')
-    (φ := fun y ↦ conj (φ y)) (fun v ↦ by simpa only [h_disc_inv] using h_disc v) hγy_box
+    (y := γ⁻¹ * y') (φ := fun y ↦ conj (φ y))
+    (fun v ↦ by simpa only [Pi.inv_apply, gramDiscReal_realFrameGram_inv] using h_disc v) hγy_box
     (fun v ↦ by simpa using hy_box v) h_radius (Complex.continuous_conj.measurable.comp hφ_meas)
     (by simpa using hφ_le) (fun s y hs ↦ by rw [hφ_inv s y hs])
-    fun y hy ↦ hφ_box y (by rwa [h_adjoint, _root_.map_ne_zero_iff T T.injective])
+    fun y _ ↦ hφ_box y (by rwa [h_adjoint, _root_.map_ne_zero_iff T T.injective])
   simp only [h_adjoint]
   refine ⟨h_support.comp_left (map_zero T), ?_⟩
   rw [T.integral_comp_comm, T.eNorm_map]
-  simpa only [h_kernel, ← map_sub, T.eNorm_map, pairingBoundSq, h_disc_inv,
-    RCLike.eNorm_conj] using h_bound
+  simpa only [pairKernel_eq_adjointIsometry, ← map_sub, LinearIsometry.eNorm_map, pairingBoundSq,
+    Pi.inv_apply, gramDiscReal_realFrameGram_inv, RCLike.eNorm_conj] using h_bound
 
 end New.BesselSystem

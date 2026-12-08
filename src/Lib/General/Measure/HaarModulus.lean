@@ -1,6 +1,7 @@
 module
 
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar
+import TauCeti.MeasureTheory.Measure.Haar.DistribChar.Matrix
 public import Mathlib.MeasureTheory.Measure.Haar.DistribChar
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
 import Mathlib.RingTheory.Henselian
@@ -47,10 +48,9 @@ Notions from other files:
 @[expose] public section
 
 /-!
-## Units along non-unital ring maps and invertible matrices from spanning sets
+## Units along non-unital ring maps
 
 `New.unitsMapNonUnital` maps units along a ring map that need not preserve 1.
-`New.exists_GL_col_mem_of_span` picks the columns of an invertible matrix from a spanning set.
 -/
 
 section NonUnitalUnits
@@ -64,20 +64,6 @@ def New.unitsMapNonUnital {K R : Type*} [Ring K] [Ring R] (f : K →ₙ+* R) : K
       map_one' := by simp
       -- with `a = x - 1` and `b = y - 1`: `(1 + f a) (1 + f b) = 1 + f (a + b + a b)`
       map_mul' := by noncomm_ring [← map_mul, ← map_add, implies_true] }
-
-open Matrix Module Basis Submodule
-
-/-- If a set `s` spans `n → K` over a field `K`, then some invertible matrix has all its columns
-in `s`. -/
-lemma New.exists_GL_col_mem_of_span {K n : Type*} [Field K] [Fintype n] [DecidableEq n]
-    (s : Set (n → K)) (h_span : ⊤ ≤ span K s) :
-    ∃ U : GL n K, ∀ i : n, U.val.col i ∈ s := by
-  -- take a basis chosen from `s`, reindexed by `n`, as the columns
-  let b : Basis n K (n → K) :=
-    (ofSpan h_span).reindex (indexEquiv (ofSpan h_span) (Pi.basisFun K n))
-  have h_unit : IsUnit (Matrix.of b)ᵀ := linearIndependent_col_iff_isUnit.1 b.linearIndependent
-  exact ⟨h_unit.unit, fun i ↦ ofSpan_subset h_span
-    (by simp [b, Function.swap_def])⟩
 
 end NonUnitalUnits
 
@@ -247,6 +233,7 @@ factor by which multiplication by `a` scales Haar measure on `R`; for a non-unit
 noncomputable def genIndex : MulChar R ℝ :=
   MulChar.ofUnitHom (NNReal.toRealHom.toMonoidHom.comp (distribHaarChar R)).toHomUnits⁻¹
 
+/-- The generalised index `genIndex a` of a unit `a` is the inverse Haar scaling factor. -/
 lemma genIndex_eq_inv_distribHaarChar (a : Rˣ) :
     genIndex (a : R) = (distribHaarChar R a : ℝ)⁻¹ := by simp [genIndex]
 
@@ -317,20 +304,9 @@ lemma distribHaarChar_eq_one_of_mem_intGL (hO_open : IsOpen (O : Set R))
 product of the factors by which the `d i` scale Haar measure on `R`. -/
 lemma distribHaarChar_diagGL (d : n → Rˣ) :
     distribHaarChar (n → R) (diagGL d) = ∏ i : n, distribHaarChar R (d i) := by
-  borelize R
-  obtain ⟨C⟩ : Nonempty (TopologicalSpace.PositiveCompacts R) := inferInstance
-  -- A diagonal matrix maps the box `B = C ^ n` to the product of the `d i • C`.
-  let B : Set (n → R) := univ.pi fun _ : n ↦ (C : Set R)
-  have h_box : diagGL d • B = univ.pi fun i : n ↦ d i • (C : Set R) :=
-    (image_congr' rfl fun x ↦ funext (Matrix.mulVec_diagonal _ x)).trans (piMap_image_univ_pi _ _)
-  -- Compare measures, for the product of the Haar measures that give `C` measure `1`.
-  let μ : Measure (n → R) := Measure.pi fun _ : n ↦ addHaarMeasure C
-  have h_left : μ (diagGL d • B) = distribHaarChar (n → R) (diagGL d) := by
-    simp [μ, B, ← distribHaarChar_mul, addHaarMeasure_self]
-  have h_right : μ (univ.pi fun i : n ↦ d i • (C : Set R)) =
-      (∏ i : n, distribHaarChar R (d i) : NNReal) := by
-    simp [μ, ← distribHaarChar_mul, addHaarMeasure_self]
-  rw [← coe_inj, ← h_left, h_box, h_right]
+  have hd : diagGL d = TauCeti.diagGL d :=
+    Units.ext ((coe_diagGL d).trans (TauCeti.diagGL_coe d).symm)
+  simpa only [hd] using MeasureTheory.distribHaarChar_diagGL d
 
 /-- Let `R` be a locally compact Polish commutative ring with a compact open subring `O` satisfying
 `New.IsValuationPair` (any `a b : R` are `O`-multiples of `(1 - e) a + e b` for an idempotent `e`
@@ -383,6 +359,7 @@ lemma IsIntMatrix.det_mem {M : Matrix n n A} (hM : IsIntMatrix R M) : M.det ∈ 
   have h_det : N.det = M.det := R.subtype.map_det N
   simp [← h_det]
 
+/-- The adjugate matrix of an integral matrix is integral. -/
 lemma IsIntMatrix.adjugate {M : Matrix n n A} (hM : IsIntMatrix R M) :
     IsIntMatrix R M.adjugate := by
   let N : Matrix n n R := fun i j ↦ ⟨M i j, hM i j⟩

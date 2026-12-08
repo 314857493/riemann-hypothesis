@@ -215,9 +215,7 @@ lemma latticeSplitsAt_of_generates {Y : Grading V N X s} {q : (𝔸f E)ˣ} {k : 
 
 /-- A vector of `Λ'⁻` whose `q ^ k` multiple is not in `Λ⁻` forces `s` odd and a
 place `w ∈ P` where the lattice of `x` splits. -/
-private lemma odd_and_exists_mem_latticeSplitsAt_of_notMem {E X ι : Type}
-    [Field E] [CMType E] [Fintype ι] [DecidableEq ι] [Fintype X] [DecidableEq X]
-    {ε : ι → ℤˣ} {s : ℕ} {N : E} {V : Space E ι ε} {Y : Grading V N (X ⊕ Unit) s}
+private lemma odd_and_exists_mem_latticeSplitsAt_of_notMem {Y : Grading V N (X ⊕ Unit) s}
     {a π q : (𝔸f E)ˣ} {u : unitary (𝔸f E)} {P : Finset (FinPlace E)} {k : ℕ}
     {x : Gf E ι} (hL : Y.SpansLattice a π u) (hπ : IsSplitSquarefree P N π)
     (hq : ∀ w : FinPlace E, w ∈ P ∨ star w ∈ P → v (q.val w) = 1)
@@ -265,8 +263,8 @@ lemma SpansLattice.hasLatticeBounds_or_latticeSplitsAt {Y : Grading V N (X ⊕ U
 graded (closed under the projections to the grades) has the bounds `Y.HasLatticeBounds q k`. Then
 the orbit of `x` is bounded: some translate has both properties, as every orbit has a graded
 lattice. The field `E` is assumed to contain a primitive root of unity of order `5040`. -/
-lemma HasBoundedOrbit.of_forall [HasPrimitiveRoot5040 E] {Y : Grading V N X s} {q : 𝔸f E} {k : ℕ}
-    {x : Gf E ι} (h_bounds : ∀ r ∈ Y.besselFin,
+lemma HasBoundedOrbit.of_forall [HasEnoughRootsOfUnity E 5040] {Y : Grading V N X s} {q : 𝔸f E}
+    {k : ℕ} {x : Gf E ι} (h_bounds : ∀ r ∈ Y.besselFin,
       Y.IsGraded (V.lattice (r * x)) → Y.HasLatticeBounds q k (r * x)) :
     Y.HasBoundedOrbit q k x := by
   obtain ⟨u, hu, h_graded⟩ :

@@ -71,6 +71,42 @@ noncomputable abbrev matrixLattice (ρ : Γ →* Matrix n n R) : GalLattice R Γ
   ρ := actionRep R (n → R) ρ
 
 open scoped Classical in
+/-- Double counting of a `Gp ℓ`-equivariant function on embeddings. If
+`K : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → M` and `J : (E →+* ℂ) → M` take values in an additive commutative
+monoid `M` and satisfy `K (coefficientEmbedding O g) = J (complexEmbeddingOf e g)` for all
+`g : Gp ℓ`, then
+`𝒥.toGp.range.index • ∑ φ, K φ = finrank ℤ_[ℓ] O • ∑ σ : range (complexEmbeddingOf e), J σ`. -/
+private lemma index_smul_sum_eq_finrank_smul_sum {E : Type*} [Field E] [CMFieldWithRoot5040 E]
+    {M : Type*} [AddCommMonoid M] {e : E →+* PadicAlgCl ℓ} [PadicIso ℓ]
+    (h_group : IsCompletionGroup e 𝒥.toGp) {K : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → M} {J : (E →+* ℂ) → M}
+    (hKJ : ∀ g : Gp ℓ, K (coefficientEmbedding O g) = J (complexEmbeddingOf e g)) :
+    𝒥.toGp.range.index • ∑ φ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ], K φ =
+      finrank ℤ_[ℓ] O • ∑ σ : range (complexEmbeddingOf e), J σ := by
+  -- Every embedding `φ` of `O` is `coefficientEmbedding O (s φ)`.
+  choose s hs using coefficientEmbedding_surjective (O := O)
+  -- `φ ↦ coefficientEmbedding O (g * s φ)` permutes the embeddings of `O`.
+  have sum_K (g : Gp ℓ) : ∑ φ, K (coefficientEmbedding O (g * s φ)) = ∑ φ, K φ := by
+    refine (Function.Injective.bijective_of_finite fun φ ψ h_eq ↦ ?_).sum_comp K
+    -- Both sides are `g` applied to the values of `s φ` and `s ψ`, and `g` is injective.
+    rw [← hs φ, ← hs ψ]
+    simpa [coefficientEmbedding, ext_iff] using h_eq
+  -- Left translation by `g⁻¹` permutes the cosets. Under the embedding equivalence this
+  -- sends the embedding represented by `q.out⁻¹` to the one represented by `q.out⁻¹ * g`.
+  let emb := h_group.cosetEquivEmbeddings
+  let := Fintype.ofEquiv _ emb.symm
+  have sum_J (g : Gp ℓ) :
+      ∑ q : Gp ℓ ⧸ 𝒥.toGp.range, J (complexEmbeddingOf e (q.out⁻¹ * g)) =
+        ∑ σ : range (complexEmbeddingOf e), J σ := by
+    refine Fintype.sum_equiv ((MulAction.toPerm g⁻¹).trans emb) _ _ fun q ↦ ?_
+    change _ = J (emb (g⁻¹ • q))
+    simp [emb, h_group.cosetEquivEmbeddings_smul]
+  -- Sum over the coefficient embeddings first, then over the cosets.
+  calc _ = ∑ q : Gp ℓ ⧸ 𝒥.toGp.range, ∑ φ, K (coefficientEmbedding O (q.out⁻¹ * s φ)) := by
+        simp [sum_K, Subgroup.index]
+    _ = ∑ φ, ∑ q : Gp ℓ ⧸ 𝒥.toGp.range, K (coefficientEmbedding O (q.out⁻¹ * s φ)) := sum_comm
+    _ = _ := by simp [hKJ, sum_J, card_algHom_eq_finrank]
+
+open scoped Classical in
 /-- Let `E` be a CM field containing a primitive `5040`-th root of unity, `e` an embedding of `E`
 into `ℚ̄_ℓ`, and let `𝒥.toGp : Γ → G_ℓ` be an open embedding onto the elements of
 `G_ℓ = Gal(ℚ̄_ℓ / ℚ_ℓ)` that fix `e E` (`h_group`). Let `O` be the ring of integers of a finite
@@ -92,8 +128,7 @@ lemma finrank_crysCocycles_eq_add_neg_jumps {E : Type*} [Field E] [CMFieldWithRo
         (J σ).countP (· < 0) := by
   -- Apply the rank formula over `ℤ_ℓ`, count the jumps in two ways, and divide by `[O : ℤ_ℓ]`.
   have : Module.Finite O (crysCocycles L.ρ) := fg h_crys
-  -- Every embedding `φ` of `O` is `coefficientEmbedding O (s φ)`; `K φ` are the jumps at `φ`.
-  choose s hs using coefficientEmbedding_surjective (O := O)
+  -- `K φ` are the jumps at `φ`.
   choose K hK using fun φ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ] ↦
     (h_crys.exists_hasJumps φ).imp fun _ h_jumps ↦ h_jumps.2
   -- Over `ℤ_ℓ` the jumps are those at all the embeddings of `O` together.
@@ -102,29 +137,9 @@ lemma finrank_crysCocycles_eq_add_neg_jumps {E : Type*} [Field E] [CMFieldWithRo
       sum_congr rfl fun φ _ ↦ hK φ u
   have K_eq (g : Gp ℓ) : K (coefficientEmbedding O g) = J (complexEmbeddingOf e g) :=
     ext' fun u ↦ (hK (coefficientEmbedding O g) u).symm.trans (hJ g u)
-  -- `φ ↦ coefficientEmbedding O (g * s φ)` permutes the embeddings of `O`.
-  have sum_K (g : Gp ℓ) : ∑ φ, K (coefficientEmbedding O (g * s φ)) = ∑ φ, K φ := by
-    refine (Function.Injective.bijective_of_finite fun φ ψ h_eq ↦ ?_).sum_comp K
-    -- Both sides are `g` applied to the values of `s φ` and `s ψ`, and `g` is injective.
-    rw [← hs φ, ← hs ψ]
-    simpa [coefficientEmbedding, ext_iff] using h_eq
-  -- Left translation by `g⁻¹` permutes the cosets. Under the embedding equivalence this
-  -- sends the embedding represented by `q.out⁻¹` to the one represented by `q.out⁻¹ * g`.
-  let emb := h_group.cosetEquivEmbeddings
-  let := Fintype.ofEquiv _ emb.symm
-  have sum_J (g : Gp ℓ) :
-      ∑ q : Gp ℓ ⧸ 𝒥.toGp.range, J (complexEmbeddingOf e (q.out⁻¹ * g)) =
-        ∑ σ : range (complexEmbeddingOf e), J σ := by
-    refine Fintype.sum_equiv ((MulAction.toPerm g⁻¹).trans emb) _ _ fun q ↦ ?_
-    change _ = J (emb (g⁻¹ • q))
-    simp [emb, h_group.cosetEquivEmbeddings_smul]
-  -- Sum over the coefficient embeddings first, then over the cosets.
   have double_count :
       𝒥.toGp.range.index • ∑ φ, K φ = finrank ℤ_[ℓ] O • ∑ σ : range (complexEmbeddingOf e), J σ :=
-    calc _ = ∑ q : Gp ℓ ⧸ 𝒥.toGp.range, ∑ φ, K (coefficientEmbedding O (q.out⁻¹ * s φ)) := by
-          simp [sum_K, Subgroup.index]
-      _ = ∑ φ, ∑ q : Gp ℓ ⧸ 𝒥.toGp.range, K (coefficientEmbedding O (q.out⁻¹ * s φ)) := sum_comm
-      _ = _ := by simp [K_eq, sum_J, card_algHom_eq_finrank]
+    index_smul_sum_eq_finrank_smul_sum h_group K_eq
   -- Multiplied by `[O : ℤ_ℓ]`, the ranks become ranks over `ℤ_ℓ`. There `crysCocycles.finrank_eq`
   -- gives the rank of `L` plus the index times the number of negative jumps, which `double_count`
   -- evaluates.
@@ -192,17 +207,17 @@ open New Lift Nat Module Finset Period Real
 variable {ℓ : ℕ} [hp : ThePrime ℓ]
 
 /-- The crystalline loss `crystallineLoss h b ℓ` is the `ℓ`-adic valuation of `(2 b)!` times the
-`h³`-th power of the product of the positive integers in `(b - 30 h³, b + 30 h³]`. If `ℓ ^ n`
+`h³`-th power of the product of the positive integers in `(b - 5 h³, b + 5 h³]`. If `ℓ ^ n`
 divides this number, then `n ≤ crystallineLoss h b ℓ`. -/
 lemma New.Selmer.le_crystallineLoss_of_pow_dvd {h b n : ℕ}
-    (hn : ℓ ^ n ∣ (2 * b)! * (∏ k ∈ Ioc (b - 30 * h ^ 3) (b + 30 * h ^ 3), k) ^ h ^ 3) :
+    (hn : ℓ ^ n ∣ (2 * b)! * (∏ k ∈ Ioc (b - 5 * h ^ 3) (b + 5 * h ^ 3), k) ^ h ^ 3) :
     n ≤ crystallineLoss h b ℓ := by
   rwa [crystallineLoss, Nat.padicValNat_def,
     ← multiplicity_dvd_iff_le (by simp [factorial_ne_zero, prod_eq_zero_iff])]
 
 /-- The bound `2 b < ℓ (crystallineLoss h b ℓ + 1)` on the crystalline loss `crystallineLoss h b ℓ`,
 the `ℓ`-adic valuation of `(2 b)! (∏ k) ^ h³`, where `k` runs over the positive integers in
-`(b - 30 h³, b + 30 h³]`. The factor `(2 b)!` alone gives it. -/
+`(b - 5 h³, b + 5 h³]`. The factor `(2 b)!` alone gives it. -/
 lemma New.Selmer.two_mul_lt_mul_crystallineLoss_succ (h b : ℕ) :
     2 * b < ℓ * (crystallineLoss h b ℓ + 1) := by
   have h_val : multiplicity ℓ (2 * b)! ≤ crystallineLoss h b ℓ :=
@@ -213,10 +228,10 @@ lemma New.Selmer.two_mul_lt_mul_crystallineLoss_succ (h b : ℕ) :
   calc 2 * b < ℓ * (2 * b / ℓ + 1) := lt_mul_div_succ _ hp.out.pos
     _ ≤ ℓ * (crystallineLoss h b ℓ + 1) := by grw [h_div, h_val]
 
-/-- If `ℓ` divides some positive integer in `(b - 30 h³, b + 30 h³]`, then the crystalline loss
+/-- If `ℓ` divides some positive integer in `(b - 5 h³, b + 5 h³]`, then the crystalline loss
 `crystallineLoss h b ℓ` is at least `h³`. -/
 lemma New.Selmer.cube_le_crystallineLoss_of_dvd {h b n : ℕ}
-    (hn : n ∈ Ioc (b - 30 * h ^ 3) (b + 30 * h ^ 3)) (hℓ : ℓ ∣ n) : h ^ 3 ≤ crystallineLoss h b ℓ :=
+    (hn : n ∈ Ioc (b - 5 * h ^ 3) (b + 5 * h ^ 3)) (hℓ : ℓ ∣ n) : h ^ 3 ≤ crystallineLoss h b ℓ :=
   le_crystallineLoss_of_pow_dvd
     ((pow_dvd_pow_of_dvd (hℓ.trans (dvd_prod_of_mem _ hn)) _).mul_left _)
 
@@ -334,7 +349,7 @@ lemma New.Selmer.fitsWindows_letterJumps {k : KummerChart Γ} {ζ : k.LetterRoot
   by_cases h_read : th g ∨ Q < ℓ
   · -- The letter reads `th g` and `ε g`, so only the low window changes.
     simp only [← h_sign g h_read, ← h_thick g h_read, ← ite_add]
-    exact h_win.imp_left fun h_low ↦ by split_ifs <;> omega
+    exact h_win.imp_left fun _ ↦ by split_ifs <;> omega
   · -- The embedding is thin and `ℓ ≤ Q`: both windows of `g` lie in `[-2 G, 2 G]`.
     obtain ⟨h_thin, hℓ⟩ := not_or.1 h_read
     rw [ite_eq_right h_thin] at h_win
@@ -468,18 +483,43 @@ lemma New.Selmer.CrystallineSizes.hasCupExponent_of_cube_le {Q m h G b δ η W v
     Nat.mul_le_mul_right (ℓ.log (2 * (b + δ + (W + 4 * η)))) hK_pos, hK_pos])
 
 /-- The gap condition for small loss. Under the size conditions `h_sizes`, let `2 b < ℓ (v + 1)`
-with `v < h³`, and let `ℓ` divide no integer in `(b - 30 h³, b + 30 h³]`. Then `ℓ` divides no
-nonzero integer within `6 (2 (v + 1) + η + W)` of `0` or `± a`, for `a = b + δ` and `a = G + δ`. -/
+with `v < h³`, and let `ℓ` divide no integer in `(b - 5 h³, b + 5 h³]`. Then `ℓ` divides no
+nonzero integer within `2 (2 (v + 1) + η + W)` of `0` or `± a`, for `a = b + δ` and `a = G + δ`. -/
 lemma New.Selmer.CrystallineSizes.noMultipleNear {ℓ Q m h G b δ η W v a : ℕ}
     (h_sizes : CrystallineSizes Q m h G b δ η W) (h_loss : 2 * b < ℓ * (v + 1)) (hv : v < h ^ 3)
-    (h_not : ∀ u ∈ Ioc (b - 30 * h ^ 3) (b + 30 * h ^ 3), ¬ℓ ∣ u) (ha : a = b + δ ∨ a = G + δ) :
-    NoMultipleNear ℓ (6 * (2 * (v + 1) + η + W)) a := by
+    (h_not : ∀ u ∈ Ioc (b - 5 * h ^ 3) (b + 5 * h ^ 3), ¬ℓ ∣ u) (ha : a = b + δ ∨ a = G + δ) :
+    NoMultipleNear ℓ (2 * (2 * (v + 1) + η + W)) a := by
   have ⟨_, (hQ : 99 * (Q * Q + (W + 1) * Q + Q + W + m) ≤ h), (hG : 99 * h ^ 3 ≤ G),
     (hb : 99 * (G * h ^ 3 + G) ≤ b), _, (hδ : δ < η),
     (hη : 99 * ((η + W) * Q + η + h) ≤ h ^ 3)⟩ := h_sizes
   have h_large : 9 * G ≤ ℓ := by nlinarith only [h_loss, hv, hb]
-  have h_lt : G + δ + 6 * (2 * (v + 1) + η + W) < ℓ := by omega
+  have h_lt : G + δ + 2 * (2 * (v + 1) + η + W) < ℓ := by omega
   exact noMultipleNear_of_forall_not_dvd h_lt (by omega) h_not ha
+
+/-- Under `CrystallineSizes`, if `h / 5 ≤ v`, `2 * v < K * Q + Q`, and `1 ≤ m`, then the defect
+bound `μ * (8 * (2 * (v + 1)) + 1) + r * (3 * (W + 1))` is at most
+`3200 * (r * (K * m)) + 33 * (μ * v)` for any `μ, r : ℕ`. -/
+private lemma New.Selmer.CrystallineSizes.defect_bound_le {Q m h μ G b δ η W v K r : ℕ}
+    (h_sizes : CrystallineSizes Q m h G b δ η W) (hv_large : h / 5 ≤ v)
+    (hK : 2 * v < K * Q + Q) (hm_pos : 1 ≤ m) :
+    μ * (8 * (2 * (v + 1)) + 1) + r * (3 * (W + 1)) ≤ 3200 * (r * (K * m)) + 33 * (μ * v) := by
+  have ⟨hQ_pos, (hQ : 99 * (Q * Q + (W + 1) * Q + Q + W + m) ≤ h), _, _, _, _, _⟩ := h_sizes
+  have hW_lt_K : W + 1 ≤ K := Nat.le_of_mul_le_mul_right (by omega) hQ_pos
+  grw [show 8 * (2 * (v + 1)) + 1 ≤ 33 * v by omega, ← hm_pos, hW_lt_K]
+  ring_nf
+  omega
+
+omit [TopologicalSpace Γ] in
+/-- If `HasFewLowJumps L h μ η U U'` holds and `v < h / 5`, then `h / 2 > 2 * (v + 1)`, so no jump
+in `U g` or `U' g` lies in `[-2 * (v + 1), 0)`. -/
+private lemma New.Selmer.HasFewLowJumps.notMem_Ico_of_lt_div_five {h μ η v : ℕ}
+    {U U' : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Finset ℤ} (h_low : HasFewLowJumps L h μ η U U')
+    (hv_small : v < h / 5) (g : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) (u : ℤ) (h_mem : u ∈ U g ∨ u ∈ U' g) :
+    u ∉ Ico (-(2 * (v + 1) : ℕ) : ℤ) 0 := by
+  intro hu
+  obtain ⟨hu_ge, hu_neg⟩ : -(2 * (v + 1) : ℕ) ≤ u ∧ u < 0 := mem_Ico.1 hu
+  have hu_le : 2 * u ≤ -h := h_low.two_mul_le g u hu_neg h_mem
+  omega
 
 /-- Let `Γ → G_ℓ` be an open embedding, `ℓ ≥ 7`, and `O` the ring of integers of a finite Galois
 extension of `ℚ_ℓ`. The hypothesis `h_sizes` is the list of inequalities `Q² ≪ h`, `m ≪ h`,
@@ -517,8 +557,8 @@ lemma New.Selmer.normLength_dualDefect_le_of_noMultipleNear {Q m h μ G b δ η 
       NoMultipleNear ℓ (2 * (2 * (v + 1) + η + W)) (if T i then b + δ else G + δ : ℕ))
     {y : NNReal} (hy : (3200 * (finrank O L * (K * m)) + 33 * (μ * v) : ℕ) ≤ y) :
     O.normLength (dualDefect (InClass ⊤ ⊥ U) L) ≤ Γ.overGp.toGp.range.index * y := by
-  have ⟨hQ_pos, (hQ : 99 * (Q * Q + (W + 1) * Q + Q + W + m) ≤ h), (hG : 99 * h ^ 3 ≤ G),
-    (hb : 99 * (G * h ^ 3 + G) ≤ b), h_log, (hδ : δ < η),
+  have ⟨_, (hQ : 99 * (Q * Q + (W + 1) * Q + Q + W + m) ≤ h), (hG : 99 * h ^ 3 ≤ G),
+    (hb : 99 * (G * h ^ 3 + G) ≤ b), _, (hδ : δ < η),
     (hη : 99 * ((η + W) * Q + η + h) ≤ h ^ 3)⟩ := h_sizes
   have h_height (i : k.Letter) :
       (if T i then b + δ else G + δ) + W + η ≤ (ℓ - 3) * (2 * (v + 1)) := by
@@ -537,25 +577,19 @@ lemma New.Selmer.normLength_dualDefect_le_of_noMultipleNear {Q m h μ G b δ η 
   · -- At most `μ` low jumps, and `⌊h / 5⌋ ≤ v`: the bound `h_defect_le` is at most
     -- `f (33 μ v + 3 rank L · K)` times the length of `O / ℓ`, and `f` is the index.
     obtain ⟨hv_large, h_low⟩ := h_few
-    have hW_lt_K : W + 1 ≤ K := Nat.le_of_mul_le_mul_right (by omega) hQ_pos
     have hm_pos : 1 ≤ m :=
-      Nat.zero_lt_of_lt (natLog_lt_of_two_mul_log_lt (ℓ := ℓ) h_log (Nat.zero_le _))
+      Nat.zero_lt_of_lt (natLog_lt_of_two_mul_log_lt (ℓ := ℓ) h_sizes.log_lt (Nat.zero_le _))
     have h_bound : k.f * (μ * (8 * (2 * (v + 1)) + 1) + finrank O L * (3 * (W + 1))) ≤
-        k.f * (3200 * (finrank O L * (K * m)) + 33 * (μ * v)) := by
-      grw [show 8 * (2 * (v + 1)) + 1 ≤ 33 * v by omega, ← hm_pos, hW_lt_K]
-      ring_nf
-      omega
+        k.f * (3200 * (finrank O L * (K * m)) + 33 * (μ * v)) :=
+      Nat.mul_le_mul_left k.f (h_sizes.defect_bound_le hv_large hK hm_pos)
     -- The normalised length of `O / ℓ` is `1`.
     grw [h_defect_le μ h_low.sum_jump_le, O.normLength_natCast_mul, ← hy, ← h_index, h_bound]
     simp
   · -- Otherwise `U` and `U'` avoid `[-2 (v + 1), 0)`, since `h / 2 > 2 (v + 1)`, or `U'` lies in
     -- `[-η, 0]`; in both cases the defect vanishes.
-    have h_vanish : dualDefect (InClass ⊤ ⊥ U) L = 0 := by
-      refine h_zero (h_jumps.imp_left fun h_low g u h_mem hu ↦ ?_)
-      have hv_small : v < h / 5 := not_le.1 fun hv' ↦ h_few ⟨hv', h_low⟩
-      obtain ⟨hu_ge, hu_neg⟩ : -(2 * (v + 1) : ℕ) ≤ u ∧ u < 0 := mem_Ico.1 hu
-      have hu_le : 2 * u ≤ -h := h_low.two_mul_le g u hu_neg h_mem
-      omega
+    have h_vanish : dualDefect (InClass ⊤ ⊥ U) L = 0 :=
+      h_zero (h_jumps.imp_left fun h_low ↦
+        h_low.notMem_Ico_of_lt_div_five (not_le.1 fun hv' ↦ h_few ⟨hv', h_low⟩))
     simp [h_vanish]
 
 open scoped Classical in
@@ -577,7 +611,7 @@ whose jumps at each `g` lie in `U g`. Assume:
   constant. If `ℓ ≤ Q`, no three values with `T` follow one another at distances at most `log_ℓ h³`
   along `z ↦ z ^ ℓ`;
 * `v`, `K`: `2 b < ℓ (v + 1)` and `2 v < (K + 1) Q`. If `ℓ` divides some positive integer in
-  `(b - 30 h³, b + 30 h³]`, also assume `h³ ≤ v`;
+  `(b - 5 h³, b + 5 h³]`, also assume `h³ ≤ v`;
 * `hy`: `y ≥ 3200 rank L · K m + 33 μ v`.
 
 The defect `dualDefect (InClass ⊤ ⊥ U) L` is the length of the crystalline cocycles of `L` modulo
@@ -591,7 +625,7 @@ lemma New.Selmer.normLength_dualDefect_le_of_crystallineSizes (Q m h μ : ℕ) {
     (hL : InClass ⊤ ⊥ U' L)
     (h_jumps : HasFewLowJumps L h μ η U U' ∨ ∀ g : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ], U' g ⊆ Icc (-η : ℤ) 0)
     {v K : ℕ} (h_loss : 2 * b < ℓ * (v + 1)) (hK : 2 * v < K * Q + Q)
-    (h_cube : ∀ ⦃n : ℕ⦄, n ∈ Ioc (b - 30 * h ^ 3) (b + 30 * h ^ 3) → ℓ ∣ n → h ^ 3 ≤ v)
+    (h_cube : ∀ ⦃n : ℕ⦄, n ∈ Ioc (b - 5 * h ^ 3) (b + 5 * h ^ 3) → ℓ ∣ n → h ^ 3 ≤ v)
     {y : NNReal} (hy : (3200 * (finrank O L * (K * m)) + 33 * (μ * v) : ℕ) ≤ y)
     (h_open : Topology.IsOpenEmbedding Γ.overGp.toGp)
     (k : KummerChart Γ) (ζ : k.LetterRoot O) {T : ℂ_[ℓ] → Prop} {s : ℂ_[ℓ] → ℤˣ}
@@ -640,16 +674,14 @@ lemma New.Selmer.normLength_dualDefect_le_of_crystallineSizes (Q m h μ : ℕ) {
   · exact normLength_dualDefect_le_of_hasCupExponent hL.isPotentiallyCrystalline (h_exp le_rfl)
       (h_sizes.hasCupExponent_of_cube_le h_un h_seven (not_le.1 hℓ) ζ h_open hL h_winU h_winU'
         h_loss hv hK)
-  -- If `v < h³`, then `ℓ` divides no integer near `b`.
   have h_gap (z : ℂ_[ℓ]) :
-      NoMultipleNear ℓ (6 * (2 * (v + 1) + η + W)) (if T z then b + δ else G + δ : ℕ) :=
+      NoMultipleNear ℓ (2 * (2 * (v + 1) + η + W)) (if T z then b + δ else G + δ : ℕ) :=
     h_sizes.noMultipleNear h_loss (not_le.1 hv) (fun u hu h_dvd ↦ hv (h_cube hu h_dvd))
       (ite_eq_or_eq (T z) (b + δ) (G + δ))
   have h_index : k.f = Γ.overGp.toGp.range.index := by
     obtain ⟨-, he_one : k.e = 1, -⟩ := h_un
     rw [← h_chart.e_mul_f_eq_index, he_one, one_mul]
   exact normLength_dualDefect_le_of_noMultipleNear h_sizes h_un h_seven h_index ζ h_open hL
-    h_winU h_winU' h_jumps h_loss (not_le.1 hv) hK
-    (fun i y hy₀ h_near ↦ h_gap (theta (k.letterTeich i)) y hy₀ (by omega)) hy
+    h_winU h_winU' h_jumps h_loss (not_le.1 hv) hK (fun i ↦ h_gap (theta (k.letterTeich i))) hy
 
 end CrystallineBound

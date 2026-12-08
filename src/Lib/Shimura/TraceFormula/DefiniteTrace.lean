@@ -5,6 +5,7 @@ import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unitary
 import Mathlib.Analysis.Matrix.HermitianFunctionalCalculus
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
+import TauCeti.Topology.Algebra.UnitaryGroup
 public import Lib.Shimura.HeckeTower.HeckeData
 import Lib.Adelic.Reduction.FiniteVolume
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
@@ -274,6 +275,42 @@ lemma New.Variety.exists_star_mul_mul_mem_unitary {n : Type*} [Fintype n] [Decid
     simp [a, star_trivial, cfc_mul, cfc_id', ← cfc_star, finite_real_spectrum.continuousOn, hB]
   exact ⟨a, by rwa [h_conj_eq, cfc_unitary_iff _ B.val]⟩
 
+/-- The adelic matrix in `GL n (𝔸 E)` with unitary archimedean components `p.1` and finite scalar
+matrix `p.2 ∈ (Ô ℚ)ˣ`. -/
+private noncomputable def New.Variety.unitaryScalarGL (E n : Type) [Field E] [CMBase E]
+    [Fintype n] [DecidableEq n]
+    (p : (NumberField.InfinitePlace E → unitary (Matrix n n ℂ)) × (Ô ℚ)ˣ) : GL n (𝔸 E) :=
+  mkAdelicGL (fun w ↦ Unitary.toUnits (p.1 w),
+    ((Matrix.GeneralLinearGroup.scalar n).comp
+      (Units.map ((finAdeleIncl ℚ E).domRestrict (Ô ℚ)).toMonoidHom)) p.2)
+
+/-- The map `unitaryScalarGL E n` from `(InfinitePlace E → U(n)) × (Ô ℚ)ˣ` to `GL n (𝔸 E)` is
+continuous. -/
+private lemma New.Variety.continuous_unitaryScalarGL (E n : Type) [Field E] [CMBase E]
+    [Fintype n] [DecidableEq n] : Continuous (unitaryScalarGL E n) := by
+  have hval : Continuous (fun p ↦ (unitaryScalarGL E n p).val) := by
+    refine continuous_matrix fun i j ↦ (continuous_pi fun w ↦ ?_).prodMk ?_
+    · have hc : Continuous (fun u : unitary (Matrix n n ℂ) ↦ (u.val : Matrix n n ℂ)) :=
+        continuous_subtypeVal
+      exact (hc.matrix_elem i j).comp ((continuous_apply w).comp continuous_fst)
+    · have h : Continuous
+          (fun p : (NumberField.InfinitePlace E → unitary (Matrix n n ℂ)) × (Ô ℚ)ˣ ↦
+            finAdeleIncl ℚ E ((p.2 : Ô ℚ) : 𝔸f ℚ)) :=
+        (continuous_adeleMap (algebraMap ℚ E)).comp
+          (continuous_subtypeVal.comp (Units.continuous_val.comp continuous_snd))
+      exact (continuous_pi fun _ : n ↦ h).matrix_diagonal.matrix_elem i j
+  have hinv (p : (NumberField.InfinitePlace E → unitary (Matrix n n ℂ)) × (Ô ℚ)ˣ) :
+      unitaryScalarGL E n p⁻¹ = (unitaryScalarGL E n p)⁻¹ := by
+    dsimp only [unitaryScalarGL]
+    rw [← map_inv]
+    congr 1
+    exact Prod.ext (funext fun w ↦ map_inv Unitary.toUnits (p.1 w)) (map_inv _ p.2)
+  exact Units.continuous_iff.mpr
+    ⟨hval, by
+      have h := hval.comp continuous_inv
+      change Continuous (fun p ↦ (unitaryScalarGL E n p⁻¹).val) at h
+      simpa only [hinv] using h⟩
+
 /-- There is a compact set `B` of adelic matrices such that every frame `x` for an invertible
 rational form `J` (that is, `xᴴ J x` is a unit of `Ẑ` times `1`) can be completed by archimedean
 components `a` to an adelic matrix `g = (a, x)` whose Gram matrix `gᴴ J g` lies in `B`. -/
@@ -283,64 +320,26 @@ private lemma New.Variety.exists_isCompact_gram_mkAdelicGL_mem (E n : Type) [Fie
       ∀ (J : GL n E) (x : GL n (𝔸f E)), IsFrameFor J.val x →
         ∃ a : NumberField.InfinitePlace E → GL n ℂ,
           star (mkAdelicGL (a, x)) * .map toAdele J * mkAdelicGL (a, x) ∈ B := by
-  -- `B` consists of the `g` such that `g` and `g⁻¹` have entries that are integral and of norm at
-  -- most `1` at infinity.
-  let box : Set (Matrix n n (𝔸 E)) :=
-    (Metric.closedBall (0 : NumberField.InfinitePlace E → ℂ) 1 ×ˢ (Ô E : Set (𝔸f E))).matrix
-  have h_box : IsCompact box := isCompact_closedBall_prod_integral.matrix
-  refine ⟨embedProduct (Matrix n n (𝔸 E)) ⁻¹' (box ×ˢ (MulOpposite.op '' box)),
-    isClosedEmbedding_embedProduct.isCompact_preimage
-      (h_box.prod (h_box.image_of_continuous MulOpposite.op)), fun J x h_frame ↦ ?_⟩
-  -- Choose `a` making `J` unitary. The Gram matrix is then unitary at infinity and a unit scalar
-  -- at the finite places.
+  -- At infinity the Gram matrices are unitary; at finite places they are integral unit scalars.
+  have : CompactSpace (unitary (Matrix n n ℂ)) :=
+    isCompact_iff_compactSpace.mp (TauCeti.Matrix.isCompact_unitaryGroup (n := n) (𝕜 := ℂ))
+  have : CompactSpace (Ô ℚ) := isCompact_iff_compactSpace.mp isCompact_Ô
+  refine ⟨Set.range (unitaryScalarGL E n), isCompact_range (continuous_unitaryScalarGL E n),
+    fun J x h_frame ↦ ?_⟩
   have h_unitary (w : NumberField.InfinitePlace E) :
       ∃ a : GL n ℂ, star a.val * J.val.map (Φ w) * a.val ∈ unitary (Matrix n n ℂ) := by
     simpa using exists_star_mul_mul_mem_unitary (.map (Φ w) J) h_frame.isHermitian_map
   choose a ha using h_unitary
   obtain ⟨ν, hν⟩ : ∃ ν : (Ô ℚ)ˣ,
       x.valᴴ * J.val.map (algebraMap E (𝔸f E)) * x.val = finAdeleIncl ℚ E ν • 1 := h_frame
-  let u : NumberField.InfinitePlace E → GL n ℂ := fun w ↦ Unitary.toUnits ⟨_, ha w⟩
-  let s (d : (Ô ℚ)ˣ) : GL n (𝔸f E) :=
-    d.map ((finAdeleIncl ℚ E).domRestrict (Ô ℚ)).toMonoidHom • (1 : GL n (𝔸f E))
-  let g₀ : GL n (𝔸 E) := mkAdelicGL (u, s ν)
-  have h_gram : star (mkAdelicGL (a, x)) * .map toAdele J * mkAdelicGL (a, x) = g₀ := by
-    refine ext (matrix_ext_𝔸 (fun w ↦ ?_) ?_)
-    · push_cast [Matrix.map_mul]
-      rfl
-    · push_cast [Matrix.map_mul]
-      exact hν
-  use a
-  rw [h_gram]
-  have h_mem_box (v : NumberField.InfinitePlace E → GL n ℂ)
-      (hv : ∀ w, (v w).val ∈ unitary (Matrix n n ℂ)) (d : (Ô ℚ)ˣ) :
-      (mkAdelicGL (v, s d)).val ∈ box := by
-    intro i j
-    refine ⟨?_, ?_⟩
-    · rw [mem_closedBall_zero_iff, pi_norm_le_iff_of_nonneg zero_le_one]
-      intro w
-      exact entry_norm_bound_of_unitary (hv w) i j
-    · change (s d).val i j ∈ Ô E
-      dsimp only [s]
-      rw [Units.val_smul, Units.val_one, Matrix.smul_apply, Matrix.one_apply]
-      split_ifs
-      · rw [Units.smul_def, smul_eq_mul, mul_one]
-        exact (adeleMap_mem_Ô (algebraMap ℚ E)).mpr d.val.prop
-      · rw [smul_zero]
-        exact zero_mem (Ô E)
-  have hs_inv : (s ν)⁻¹ = s ν⁻¹ := by
-    refine (eq_inv_of_mul_eq_one_left (Units.ext ?_)).symm
-    dsimp only [s]
-    rw [Units.val_mul, Units.val_smul, Units.val_smul, Units.val_one, Units.smul_def,
-      Units.smul_def, smul_mul_smul_comm, ← Units.val_mul, ← map_mul, inv_mul_cancel, map_one,
-      Units.val_one, one_smul, mul_one]
-  have h_inv : g₀⁻¹ = mkAdelicGL (u⁻¹, s ν⁻¹) := by
-    rw [← map_inv, Prod.inv_mk, hs_inv]
-  refine ⟨h_mem_box u ha ν, _, ?_, congrArg (fun g ↦ MulOpposite.op g.val) h_inv.symm⟩
-  refine h_mem_box u⁻¹ (fun w ↦ ?_) ν⁻¹
-  rw [Pi.inv_apply]
-  dsimp only [u]
-  rw [← map_inv]
-  exact (⟨_, ha w⟩⁻¹ : unitary (Matrix n n ℂ)).property
+  use a, (fun w ↦ ⟨_, ha w⟩, ν)
+  refine Units.ext (matrix_ext_𝔸 (fun w ↦ ?_) ?_)
+  · push_cast [Matrix.map_mul]
+    rfl
+  · push_cast [Matrix.map_mul]
+    change Matrix.diagonal (fun _ : n ↦ finAdeleIncl ℚ E ν) = _
+    rw [← Matrix.smul_one_eq_diagonal]
+    exact hν.symm
 
 /-- If `r` and `y` are frames for the same rational form `β` and lie in one coset of `V`, then
 `r` and `Y y`, for `Y` in `GL_n(E)`, lie in one double coset `GL_n(E) r (GU E n ⊓ V)`. -/
@@ -354,26 +353,19 @@ private lemma New.Variety.doubleCoset_mk_eq_of_isFrameFor {E n : Type} [Field E]
   have h_V : r⁻¹ * y ∈ V := QuotientGroup.eq.mp h_coset
   exact (DoubleCoset.eq ..).mpr ⟨toFinGL Y, ⟨Y, rfl⟩, r⁻¹ * y, ⟨h_GU, h_V⟩, by simp [mul_assoc]⟩
 
-/-- Let `V` be an open subgroup of `GL_n(𝔸f E)`. The elements `x` that are signed frames for some
-complex matrix `ℓ` (`New.Variety.IsSignedFrame`: `x` is a frame for some form `β` over `E` with
-positivity conditions) lie in finitely many double cosets `GL_n(E) x (GU E n ⊓ V)`. Here `GU E n` is
-the unitary similitudes `g` with `gᴴ g` a scalar finite idele of `ℚ`, and `GL_n(E)` acts on the left
-through its diagonal embedding `toFinGL`. -/
-lemma New.Variety.finite_isSignedFrame_classes {E n : Type} [Field E] [CMBase E] [Fintype n]
-    [DecidableEq n] {V : Subgroup (GL n (𝔸f E))} (hV : V.IsOpen) :
-    (DoubleCoset.mk toFinGL.range (GU E n ⊓ V) ''
-      {x : GL n (𝔸f E) | ∃ ℓ : Matrix n n ℂ, IsSignedFrame x ℓ}).Finite := by
-  -- Mahler's criterion moves a frame by a rational matrix so that its form lies in a finite set
-  -- `F`, and the frame lies in a compact set, which meets finitely many cosets of `V`. Two frames
-  -- for one form in one coset of `V` differ by an element of `GU E n ⊓ V`. `rep β q` is a frame
-  -- for `β` in the coset `q`, if there is one.
-  let rep (β : Matrix n n E) (q : GL n (𝔸f E) ⧸ V) : GL n (𝔸f E) :=
-    Classical.epsilon fun x : GL n (𝔸f E) ↦ IsFrameFor β x ∧ (x : GL n (𝔸f E) ⧸ V) = q
+/-- There are a finite set `F` of rational forms and a compact set `Cf` of finite adelic matrices
+such that every signed frame `x` is a left `GL_n(E)`-translate of a frame `y ∈ Cf` for some
+`β ∈ F`. -/
+private lemma New.Variety.exists_finite_isCompact_isFrameFor {E n : Type} [Field E] [CMBase E]
+    [Fintype n] [DecidableEq n] :
+    ∃ (F : Set (Matrix n n E)) (Cf : Set (GL n (𝔸f E))), F.Finite ∧ IsCompact Cf ∧
+      ∀ (x : GL n (𝔸f E)) (ℓ : Matrix n n ℂ), IsSignedFrame x ℓ →
+        ∃ (Y : GL n E) (β : Matrix n n E) (y : GL n (𝔸f E)),
+          β ∈ F ∧ y ∈ Cf ∧ IsFrameFor β y ∧ x = toFinGL Y * y := by
   obtain ⟨B, hB, h_gram_mem⟩ := exists_isCompact_gram_mkAdelicGL_mem E n
   obtain ⟨F, C, Cf, hF, -, hCf, h_mahler⟩ := exists_isBoundedDualBasis hB
-  refine (hF.image2 (fun β q ↦ ⟦rep β q⟧) (hCf.finite_image_mk ⟨V, hV⟩)).subset ?_
   -- `x` is a signed frame for the rational form `J₀`
-  rintro _ ⟨x, ⟨_ℓ, J₀, h_frame, h_sig⟩, rfl⟩
+  refine ⟨F, Cf, hF, hCf, fun x _ℓ ⟨J₀, h_frame, h_sig⟩ ↦ ?_⟩
   -- The form `J₀` is positive definite at a place `v ≠ v₀`, so it is an invertible matrix `J`.
   obtain ⟨v, hv⟩ : ∃ v : NumberField.InfinitePlace E, v ≠ v₀ := exists_ne v₀
   have h_pos : (J₀.map (Φ v)).PosDef := by simpa [hv] using h_sig v
@@ -396,8 +388,7 @@ lemma New.Variety.finite_isSignedFrame_classes {E n : Type} [Field E] [CMBase E]
         RingHom.mapMatrix_apply, RingHom.mapMatrix_apply,
         conjTranspose_map _ (map_star_complex (Φ v))]
     exact (congr_fun₂ h_mat i i).symm.trans h0
-  -- With the dual basis `Y`, `y = Y⁻¹ x` lies in `Cf` and is a frame for the form `β ∈ F`, and so
-  -- is the representative `r = rep β y` of its coset.
+  -- With the dual basis `Y`, `y = Y⁻¹ x` lies in `Cf` and is a frame for the form `β ∈ F`.
   let Y : GL n E := formDual J Z
   let β : Matrix n n E := Y.valᴴ * J.val * Y.val
   let y : GL n (𝔸f E) := toFinGL Y⁻¹ * x
@@ -411,14 +402,32 @@ lemma New.Variety.finite_isSignedFrame_classes {E n : Type} [Field E] [CMBase E]
     rw [← h_finite_part]
     exact hZ.finitePart_mem
   have hy : IsFrameFor β y := (IsFrameFor.conj_iff y Y).mpr (by simpa [y] using h_frame)
+  exact ⟨Y, β, y, hβ_mem, hy_mem, hy, by simp [y]⟩
+
+/-- Let `V` be an open subgroup of `GL_n(𝔸f E)`. The elements `x` that are signed frames for some
+complex matrix `ℓ` (`New.Variety.IsSignedFrame`: `x` is a frame for some form `β` over `E` with
+positivity conditions) lie in finitely many double cosets `GL_n(E) x (GU E n ⊓ V)`. Here `GU E n` is
+the unitary similitudes `g` with `gᴴ g` a scalar finite idele of `ℚ`, and `GL_n(E)` acts on the left
+through its diagonal embedding `toFinGL`. -/
+lemma New.Variety.finite_isSignedFrame_classes {E n : Type} [Field E] [CMBase E] [Fintype n]
+    [DecidableEq n] {V : Subgroup (GL n (𝔸f E))} (hV : V.IsOpen) :
+    (DoubleCoset.mk toFinGL.range (GU E n ⊓ V) ''
+      {x : GL n (𝔸f E) | ∃ ℓ : Matrix n n ℂ, IsSignedFrame x ℓ}).Finite := by
+  -- Mahler's criterion moves a frame by a rational matrix so that its form lies in a finite set
+  -- `F`, and the frame lies in a compact set, which meets finitely many cosets of `V`. Two frames
+  -- for one form in one coset of `V` differ by an element of `GU E n ⊓ V`. `rep β q` is a frame
+  -- for `β` in the coset `q`, if there is one.
+  let rep (β : Matrix n n E) (q : GL n (𝔸f E) ⧸ V) : GL n (𝔸f E) :=
+    Classical.epsilon fun x : GL n (𝔸f E) ↦ IsFrameFor β x ∧ (x : GL n (𝔸f E) ⧸ V) = q
+  obtain ⟨F, Cf, hF, hCf, h_red⟩ := exists_finite_isCompact_isFrameFor (E := E) (n := n)
+  refine (hF.image2 (fun β q ↦ ⟦rep β q⟧) (hCf.finite_image_mk ⟨V, hV⟩)).subset ?_
+  rintro _ ⟨x, ⟨ℓ, hx⟩, rfl⟩
+  obtain ⟨Y, β, y, hβ_mem, hy_mem, hy, rfl⟩ := h_red x ℓ hx
   obtain ⟨hr, hr_coset⟩ :
       IsFrameFor β (rep β y) ∧ (rep β y : GL n (𝔸f E) ⧸ V) = (y : GL n (𝔸f E) ⧸ V) :=
     Classical.epsilon_spec (p := fun x ↦ IsFrameFor β x ∧ (x : GL n (𝔸f E) ⧸ V) = y) ⟨y, hy, rfl⟩
   -- `x = Y y`, so `x` and `r` lie in one double coset.
-  refine ⟨β, hβ_mem, y, ⟨y, hy_mem, rfl⟩, ?_⟩
-  have hx : x = toFinGL Y * y := by simp [y]
-  rw [hx]
-  exact doubleCoset_mk_eq_of_isFrameFor hr hy hr_coset Y
+  exact ⟨β, hβ_mem, y, ⟨y, hy_mem, rfl⟩, doubleCoset_mk_eq_of_isFrameFor hr hy hr_coset Y⟩
 
 end FiniteClasses
 
@@ -609,9 +618,12 @@ end DefiniteClass
 
 open DefiniteClass
 
+variable (hN : IsNeat n 𝔑)
+include hN
+
 /-- At a neat level only finitely many orbits of triples have a nonzero definite term
 `countTerm False a w` (the flag `False` selects the orbits whose frame is definite). -/
-lemma finite_support_countTerm_definite (hN : IsNeat n 𝔑) (a : heckeAlgebra n ℂ 𝔑)
+lemma finite_support_countTerm_definite (a : heckeAlgebra n ℂ 𝔑)
     (w : Polynomial E → n → ℂ) : (countTerm False a w).support.Finite := by
   have h_finite_classes : Finite (DefiniteClass n 𝔑) := finite_definiteClass hN
   -- For each `j` the cosets `x_j⁻¹ y x_j K` are distinct, so only finitely many of them lie in the
@@ -635,7 +647,7 @@ lemma finite_support_countTerm_definite (hN : IsNeat n 𝔑) (a : heckeAlgebra n
 `x_j = j.frame` is the frame of the definite class `j` and `K = levelGU n 𝔑`: if `S j` is the
 finite set of the `y : GL n E` with `j.coset y = g K`, for each definite class `j`, then the
 cardinalities of the sets `S j` add up to `1`. -/
-private lemma sum_card_eq_one_of_isSignedFrame [Fintype (DefiniteClass n 𝔑)] (hN : IsNeat n 𝔑)
+private lemma sum_card_eq_one_of_isSignedFrame [Fintype (DefiniteClass n 𝔑)]
     {g : GL n (𝔸f E)} (hg : IsSignedFrame g 1) {S : DefiniteClass n 𝔑 → Finset (GL n E)}
     (hS : ∀ (j : DefiniteClass n 𝔑) (y : GL n E), y ∈ S j ↔ j.coset y = QuotientGroup.mk g) :
     ∑ j : DefiniteClass n 𝔑, (1 : ℂ) * (S j).card = 1 := by
@@ -664,8 +676,7 @@ under `K = levelGU n 𝔑`. This space is finite-dimensional, and the trace on i
 `a` acting by right translation equals `∑_j ∑_{y ∈ GL_n(E)} f_a(x_j⁻¹ y x_j) · tr ξ(y)`. In this sum
 `j` runs over the definite classes in `GL_n(E) \ GL_n(𝔸f E) / K` with chosen representatives
 `x_j = j.frame`, and `f_a = heckeCosetFn a` is the function `∑ a_g 1_{gK}` for `a = ∑ a_g [g]`. -/
-lemma finite_definiteForms_and_trace_eq_finsum_definiteClass (hN : IsNeat n 𝔑)
-    (a : heckeAlgebra n ℂ 𝔑) :
+lemma finite_definiteForms_and_trace_eq_finsum_definiteClass (a : heckeAlgebra n ℂ 𝔑) :
     Module.Finite ℂ (definiteForms 𝔑 ξ) ∧
     (definiteForms.rep 𝔑 ξ a).trace ℂ (definiteForms 𝔑 ξ) =
       ∑ᶠ (j : DefiniteClass n 𝔑) (y : GL n E),
@@ -703,13 +714,13 @@ lemma finite_definiteForms_and_trace_eq_finsum_definiteClass (hN : IsNeat n 𝔑
     exact finsum_congr fun y ↦ by rw [one_mul]; rfl)⟩
 
 /-- At a neat level the space of definite forms with values in `ξ` is finite-dimensional. -/
-lemma finite_definiteForms (hN : IsNeat n 𝔑) : Module.Finite ℂ (definiteForms 𝔑 ξ) :=
+lemma finite_definiteForms : Module.Finite ℂ (definiteForms 𝔑 ξ) :=
   (finite_definiteForms_and_trace_eq_finsum_definiteClass ξ hN 1).left
 
 /-- At a neat level the trace of a Hecke element `a` on the definite forms is the sum, over the
 definite classes `j` and the rational matrices `y`, of `heckeCosetFn a` (the function `∑ a_g [gK]`
 of `a` on cosets) at `x_j⁻¹ y x_j`, where `x_j = j.frame` is the frame of `j`, times `tr (ξ y)`. -/
-lemma trace_definiteForms_eq_finsum_definiteClass (hN : IsNeat n 𝔑) (a : heckeAlgebra n ℂ 𝔑) :
+lemma trace_definiteForms_eq_finsum_definiteClass (a : heckeAlgebra n ℂ 𝔑) :
     (definiteForms.rep 𝔑 ξ a).trace ℂ (definiteForms 𝔑 ξ) =
       ∑ᶠ (j : DefiniteClass n 𝔑) (y : GL n E),
         heckeCosetFn a (j.frame⁻¹ * toFinGL y * j.frame) * (ξ y).trace ℂ W :=
@@ -721,7 +732,7 @@ of `y` is separable. Then the trace of `a` on definite forms is the sum, over al
 of the definite terms `countTerm False a w` (the flag `False` selects definite frames). On the orbit
 of `(x_j K, y⁻¹, μ)` this term is `heckeCosetFn a (x_j⁻¹ y x_j) * w (y⁻¹).charpoly μ`
 (`countTerm_orbit`). -/
-lemma trace_definiteForms_eq_finsum_countTerm (hN : IsNeat n 𝔑) {a : heckeAlgebra n ℂ 𝔑}
+lemma trace_definiteForms_eq_finsum_countTerm {a : heckeAlgebra n ℂ 𝔑}
     {w : Polynomial E → n → ℂ} (ha : IsRegularHecke a)
     (hw : ∀ y : GL n E, y.val.charpoly.Separable →
       (ξ y⁻¹).trace ℂ W = ∑ i : n, w y.val.charpoly i) :

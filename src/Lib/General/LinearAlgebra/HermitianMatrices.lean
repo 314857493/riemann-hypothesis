@@ -4,6 +4,7 @@ import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 import TauCeti.Analysis.Matrix.LDL
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Determinant.ComplementaryMinor
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 public import Aesop.BuiltinRules
@@ -26,6 +27,8 @@ hermitian involution `J` and its unitary group `New.U J`, the group of invertibl
 
 * `New.norm_det_le_norm_det_of_posSemidef`: `0 ≤ P ≤ Q` implies `|det P| ≤ |det Q|`.
 * `New.principalMinor`: the principal minor on the indices satisfying a predicate `p`.
+* `New.principalMinor_blockDiagonal'`: principal minors factor over blocks of possibly
+  different sizes.
 * `New.jacobi_complementary_minor`: Jacobi's theorem, the principal minors of `x⁻¹` from the
   complementary principal minors of `x`.
 * `New.IsHermitianInvolution J`: `J` is hermitian and `J * J = 1`. Examples are `1` and the diagonal
@@ -128,17 +131,22 @@ lemma principalMinor_fromBlocks {y : Matrix m m ℂ} {p : n ⊕ m → Prop} [Dec
   -- the two matrices agree entrywise
   aesop (add simp Matrix.one_apply)
 
-/-- A principal minor of the block diagonal matrix with blocks `u τ` is the product over `τ` of the
-principal minors of `u τ` on the indices `i` for which `(τ, i)` satisfies `p`. -/
-@[simp]
-theorem principalMinor_blockDiagonal (u : m → Matrix n n ℂ) (p : m × n → Prop) [DecidablePred p] :
-    principalMinor ((blockDiagonal u).submatrix Prod.swap Prod.swap) p =
-      ∏ τ : m, principalMinor (u τ) fun i : n ↦ p (τ, i) := by
-  -- by `principalMinor_eq_det` all minors are determinants; the left matrix is block diagonal
-  simp only [principalMinor_eq_det]
-  rw [← det_blockDiagonal, ← det_reindex_self (.prodComm m n)]
-  congr 1
-  aesop (add simp [Matrix.one_apply, blockDiagonal_apply, Matrix.ext_iff.symm])
+/-- A principal minor of a block diagonal matrix is the product of the principal minors on the
+selected indices in each block. The blocks may have different sizes. -/
+theorem principalMinor_blockDiagonal' {o : Type*} {κ : o → Type*}
+    [Fintype o] [DecidableEq o] [∀ t, Fintype (κ t)] [∀ t, DecidableEq (κ t)]
+    (u : ∀ t, Matrix (κ t) (κ t) ℂ) (p : (Σ t, κ t) → Prop) [DecidablePred p] :
+    principalMinor (blockDiagonal' u) p =
+      ∏ t, principalMinor (u t) (fun i ↦ p ⟨t, i⟩) := by
+  let D (t : o) : Matrix (κ t) (κ t) ℂ := diagonal fun i ↦ if p ⟨t, i⟩ then 1 else 0
+  have hD : blockDiagonal' D = diagonal (fun i : Σ t, κ t ↦ if p i then (1 : ℂ) else 0) :=
+    blockDiagonal'_diagonal _
+  have h_block : 1 - blockDiagonal' D * (1 - blockDiagonal' u) =
+      blockDiagonal' (fun t ↦ 1 - D t * (1 - u t)) := by
+    rw [← blockDiagonal'_one, ← blockDiagonal'_sub, ← blockDiagonal'_mul, ← blockDiagonal'_sub]
+    rfl
+  rw [principalMinor_eq_det, ← hD, h_block, det_blockDiagonal']
+  simp only [principalMinor_eq_det, D]
 
 /-- Jacobi's complementary minor theorem: for a complex square matrix `x` with `det x ≠ 0`, the
 principal minor of `x⁻¹` on the indices satisfying `p` equals the principal minor of `x` on the
@@ -198,7 +206,31 @@ theorem principalMinor_submatrix (e : m ≃ n) :
     principalMinor (x.submatrix e e) (fun i : m ↦ p (e i)) = principalMinor x p :=
   det_submatrix_equiv_self e.subtypeEquivOfSubtype (x.toSquareBlockProp p)
 
+/-- A principal minor of the block diagonal matrix with blocks `u τ` is the product over `τ` of the
+principal minors of `u τ` on the indices `i` for which `(τ, i)` satisfies `p`. -/
+@[simp]
+theorem principalMinor_blockDiagonal (u : m → Matrix n n ℂ) (p : m × n → Prop) [DecidablePred p] :
+    principalMinor ((blockDiagonal u).submatrix Prod.swap Prod.swap) p =
+      ∏ τ : m, principalMinor (u τ) fun i : n ↦ p (τ, i) := by
+  let e : (Σ _ : m, n) ≃ m × n := Equiv.sigmaEquivProd m n
+  have h_block : ((blockDiagonal u).submatrix Prod.swap Prod.swap).submatrix e e =
+      blockDiagonal' u := by
+    rw [← blockDiagonal'_submatrix_eq_blockDiagonal]
+    rfl
+  rw [← principalMinor_submatrix e, h_block]
+  exact principalMinor_blockDiagonal' u (fun i ↦ p (e i))
+
 /-! ### Indefinite unitary groups, and the bound for the determinant -/
+
+/-- Multiplying on the left or right by a diagonal matrix `diagonal d` multiplies every principal
+minor on `p` by the principal minor of `diagonal d`. -/
+private lemma principalMinor_diagonal_mul_and_mul_diagonal (d : n → ℂ) (y : Matrix n n ℂ) :
+    principalMinor (diagonal d * y) p = principalMinor (diagonal d) p * principalMinor y p ∧
+      principalMinor (y * diagonal d) p = principalMinor y p * principalMinor (diagonal d) p := by
+  have h_off {i j : n} (hi : p i) (hj : ¬p j) : diagonal d i j = 0 ∧ diagonal d j i = 0 := by
+    aesop (add simp [diagonal_apply])
+  exact ⟨principalMinor_mul fun _ _ _ hi hj _ ↦ .inl (h_off hi hj).1,
+    principalMinor_mul fun _ _ _ _ hj hk ↦ .inr (h_off hk hj).2⟩
 
 /-- For `g` in `USign ε = U (signMatrix ε)`, the unitary group of the diagonal matrix of signs
 `ε i = ±1`, each principal minor of the inverse of `g` is the complex conjugate of the same
@@ -206,17 +238,13 @@ principal minor of `g`. -/
 theorem U.principalMinor_coe_inv : principalMinor ↑g⁻¹ p = conj (principalMinor g p) := by
   -- `g⁻¹ = J gᴴ J` with `J` diagonal, so the minor is multiplicative, and `J * J = 1`.
   set J : Matrix n n ℂ := signMatrix ε
-  have h_off {i j : n} (hi : p i) (hj : ¬p j) : J i j = 0 ∧ J j i = 0 := by
-    aesop (add simp [signMatrix, diagonal_apply])
-  have h_left (y : Matrix n n ℂ) :
-      principalMinor (J * y) p = principalMinor J p * principalMinor y p :=
-    principalMinor_mul fun _ _ _ hi hj _ ↦ .inl (h_off hi hj).1
-  have h_right (y : Matrix n n ℂ) :
-      principalMinor (y * J) p = principalMinor y p * principalMinor J p :=
-    principalMinor_mul fun _ _ _ _ hj hk ↦ .inr (h_off hk hj).2
+  have h_mul (y : Matrix n n ℂ) :
+      principalMinor (J * y) p = principalMinor J p * principalMinor y p ∧
+        principalMinor (y * J) p = principalMinor y p * principalMinor J p :=
+    principalMinor_diagonal_mul_and_mul_diagonal (fun i ↦ (ε i : ℂ)) y
   have h_sq : principalMinor J p * principalMinor J p = 1 := by
-    rw [← h_left, signMatrix_mul_self, principalMinor_one]
-  rw [coe_inv (signMatrix_mul_self _), h_right, h_left, principalMinor_conjTranspose]
+    rw [← (h_mul _).1, signMatrix_mul_self, principalMinor_one]
+  rw [coe_inv (signMatrix_mul_self _), (h_mul _).2, (h_mul _).1, principalMinor_conjTranspose]
   linear_combination conj (principalMinor g p) * h_sq
 
 /-- For `g` in `USign ε = U (signMatrix ε)`, the unitary group of the diagonal matrix of signs

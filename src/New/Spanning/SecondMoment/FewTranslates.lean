@@ -119,7 +119,8 @@ def IsNearIsometry (A : S →ₗ[ℂ] T) (ε : ℝ) : Prop :=
   ∀ U : Submodule ℂ S, finrank ℂ U - ε * finrank ℂ S ≤ hilbertSchmidtNorm (A ∘ₗ orthoProj U) ^ 2
 
 omit [FiniteDimensional ℂ T] in
-/-- The near-isometry bound expressed with Tau Ceti's Frobenius seminorm. -/
+/-- `IsNearIsometry A ε` holds if and only if `A.IsNearIsometry ε`, expressing the near-isometry
+bound with Tau Ceti's Frobenius seminorm. -/
 private lemma isNearIsometry_iff_frobenius (A : S →ₗ[ℂ] T) (ε : ℝ) :
     IsNearIsometry A ε ↔ A.IsNearIsometry ε :=
   LinearMap.isNearIsometry_iff.symm

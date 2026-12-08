@@ -10,18 +10,17 @@ public import Lib.General.LinearAlgebra.IntegralLattices
 public import Lib.Weil.Construction.WeilData
 import Lib.Adelic.Adeles.IdeleModulus
 import Lib.Adelic.Adeles.StrongApproximation
-import Lib.Adelic.Unitary.ComponentsAndBlockSums
-import Lib.Adelic.Unitary.CongruenceLevels
+import Lib.GaloisRep.Hilbert90.UnitaryGroups
 import Lib.General.Measure.HaarModulus
 
 /-!
 # Idelic generators of ideals, semilocal fields and tame local characters
 
 The file collects local and idelic facts about number fields. For a CM field `E` it computes values
-of the splitting character `υ`, and with `New.HasPrimitiveRoot5040 E` it shows that `New.Ô E` in the
-finite adeles forms an adelic pair. It defines Schwartz–Bruhat functions, semilocal fields and tame
-local characters, and shows that a finite product of completions is a semilocal field. An auxiliary
-fact gives the valuation of natural numbers prime to one of valuation less than 1.
+of the splitting character `υ`, and with `HasEnoughRootsOfUnity E 5040` it shows that `New.Ô E` in
+the finite adeles forms an adelic pair. It defines Schwartz–Bruhat functions, semilocal fields and
+tame local characters, and shows that a finite product of completions is a semilocal field. An
+auxiliary fact gives the valuation of natural numbers prime to one of valuation less than 1.
 
 ## Main definitions and results
 
@@ -48,7 +47,7 @@ Notions from other files:
 * `New.IsAdelic`: The properties of the pair Ô ⊂ 𝔸_f abstracted to R ⊂ A: R is open, compact and
   stable under conjugation, locally a valuation ring, contains a skew element i with −i·i = 1 and an
   element of trace 1, and −1 is a norm from R.
-* `New.HasPrimitiveRoot5040`: `E` contains a primitive root of unity of order `7! = 5040`.
+* `HasEnoughRootsOfUnity E 5040`: `E` contains a primitive root of unity of order `7! = 5040`.
 * `New.SplittingChar`: a unitary Hecke character `υ` of `E` that complex conjugation inverts and
   whose value at an idele `x` with unit finite part is `∏ x_τ / |x_τ|` over the infinite places
   `τ`; `υ.atUniformizer w` is its value at the chosen uniformiser at the finite place `w`.
@@ -121,6 +120,12 @@ lemma forall_smul_mem_Ô_iff_of_map_eq_span {I : Ideal (𝓞 E)} {t : 𝔸f E} (
     _ ↔ span {⟨t, ht_mem⟩} ≤ J := by rw [← map_le_iff_le_comap, ht]
     _ ↔ t * y ∈ Ô E := by simp [J]
 
+/-- An integral adele is a multiple of the integral idele `t` in `Ô E` exactly when
+multiplication by `t⁻¹` leaves it integral. -/
+lemma mem_span_integralIdele_iff {t : (𝔸f E)ˣ} (ht : t.val ∈ Ô E) (x : Ô E) :
+    x ∈ span {(⟨t.val, ht⟩ : Ô E)} ↔ t⁻¹.val * x.val ∈ Ô E := by
+  simp [← t.inv_mul_eq_iff_eq_mul, mem_span_singleton, dvd_def, Subtype.ext_iff]
+
 /-- A nonzero ideal `I` of `𝓞 E` becomes principal in the ring `Ô` of integral finite adeles
 (a subring of the finite adeles `𝔸f E`), and `Ô / I Ô = 𝓞 / I`. There is a ring
 map `ρ : Ô → 𝓞 / I` that (a) extends the reduction modulo `I` and (b) has kernel `I Ô`, and a
@@ -151,8 +156,8 @@ lemma exists_reduction_and_idele_generator {I : Ideal (𝓞 E)} (hI : I ≠ ⊥)
       e.symm (Ideal.Quotient.mk T (algebraMap (𝓞 E) (Ô E) c)) = Ideal.Quotient.mk I c := by
     simp [e, symm_apply_eq]
   have h_ker {x : Ô E} : e.symm (Ideal.Quotient.mk T x) = 0 ↔ x ∈ T := by simp [eq_zero_iff_mem]
-  have h_mem_T (x : Ô E) : x ∈ T ↔ t⁻¹.val * x ∈ Ô E := by
-    simp [T, Subtype.ext_iff, ← t.inv_mul_eq_iff_eq_mul, mem_span_singleton, dvd_def]
+  have h_mem_T (x : Ô E) : x ∈ T ↔ t⁻¹.val * x ∈ Ô E :=
+    mem_span_integralIdele_iff h_int x
   exact ⟨e.symm.toRingHom.comp (Ideal.Quotient.mk T), h_extends, h_ker.trans (by rw [h_map]), t,
     ⟨h_int, h_one, fun x ↦ h_ker.trans (h_mem_T x)⟩, h_val,
     forall_smul_mem_Ô_iff_of_map_eq_span h_int h_map⟩
@@ -240,19 +245,19 @@ lemma Nat.Coprime.valuation_eq_one {Ω : Type*} [Field Ω] {B : ValuationSubring
 
 The instance `New.isAdelic_Ô` lets the local results, proved for an abstract pair `R ⊆ A` with
 `New.IsAdelic R`, be applied to the integral finite adeles `New.Ô E` of a CM field `E` with
-`New.HasPrimitiveRoot5040 E`.
+`HasEnoughRootsOfUnity E 5040`.
 -/
 
-/-- The integral finite adeles of a CM field `E` with `HasPrimitiveRoot5040 E` have the properties
-collected in `IsAdelic`. -/
+/-- The integral finite adeles of a CM field `E` with `HasEnoughRootsOfUnity E 5040` have the
+properties collected in `IsAdelic`. -/
 instance New.isAdelic_Ô {E : Type*} [Field E] [NumberField E] [NumberField.IsCMField E]
-    [HasPrimitiveRoot5040 E] : IsAdelic (Ô E) where
+    [HasEnoughRootsOfUnity E 5040] : IsAdelic (Ô E) where
   isOpen_isCompact := ⟨isOpen_Ô, isCompact_Ô⟩
   isValuationPair := isValuationPair_Ô
   exists_skew_unit := by
     -- the integers `i` and `τ` of `E` keep their relations in the finite adeles
     obtain ⟨i, τ, hi_sq, hi_star, hτ, -⟩ :=
-      HasPrimitiveRoot5040.exists_mul_self_eq_neg_one_and_mul_star_eq_two (E := E)
+      HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one_and_mul_star_eq_two (E := E)
     refine ⟨algebraMap E (𝔸f E) i, coe_mem_Ô i, algebraMap E (𝔸f E) τ, coe_mem_Ô τ, ?_⟩
     simp only [neg_mul, star_algebraMap_finAdele]
     norm_cast
@@ -458,6 +463,11 @@ lemma isPrimitiveMatrix_iff_int_and_unit_det {A : Matrix n n F} :
     fun ⟨hA, _, c, hc, h⟩ ↦
       ⟨hA, c • A.adjugate, hA.adjugate.smul hc, by simp [adjugate_mul, smul_smul, h]⟩⟩
 
+/-- The determinant of an element of `GL n O` is a unit of `O`. -/
+lemma isIntegralUnit_det_of_mem_intGL {k : GL n F} (hk : k ∈ intGL n O) :
+    IsIntegralUnit k.val.det :=
+  (isPrimitiveMatrix_iff_int_and_unit_det.1 ⟨hk.isIntMatrix, _, hk.isIntMatrix_inv, by simp⟩).2
+
 variable {Ψ : Matrix n b F → ℂ}
 
 omit [Fintype b] [DecidableEq n] in
@@ -473,10 +483,9 @@ omit [DecidableEq n] in
 vanishes off the matrices with a left inverse. -/
 lemma schwartzBruhat.mem_of_support_isPrimitiveMatrix (h : IsLocallyConstant Ψ)
     (hs : ∀ y : Matrix n b F, Ψ y ≠ 0 → IsPrimitiveMatrix O y) :
-    Ψ ∈ schwartzBruhat {y | HasLeftInv y} := by
-  refine ⟨h, isCompact_O.matrix.closure_of_subset fun y hy ↦ (hs y hy).1, fun y hy ↦ ?_⟩
-  obtain ⟨-, L, -, hL⟩ := hs y hy
-  exact ⟨L, hL⟩
+    Ψ ∈ schwartzBruhat {y | HasLeftInv y} :=
+  ⟨h, isCompact_O.matrix.closure_of_subset fun y hy ↦ (hs y hy).1,
+    fun y hy ↦ (hs y hy).hasLeftInv⟩
 
 end New
 

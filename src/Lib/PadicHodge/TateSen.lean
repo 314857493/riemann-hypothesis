@@ -1,13 +1,12 @@
 module
 
+import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Basic
 import TauCeti.NumberTheory.Padics.Complex.TateTwist
-import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.Topology.Separation.CompletelyRegular
 public import Lib.PadicHodge.Crystalline.Basic
 public import Lib.PadicHodge.PeriodRings.DeRhamPeriods
 import Lib.ClassField.Places.DecompositionCompletion
-import Lib.General.Groups.ProfiniteCharacters
 
 /-!
 # Tate's vanishing theorem, Hodge–Tate elimination and the filtration of B_dR
@@ -60,26 +59,11 @@ with `χ` the cyclotomic character and integers `u ≠ v`, then `x = 0` in `ℂ_
 lemma tate_eq_zero_of_cyclotomicGp_twist {p : ℕ} [ThePrime p] {x : ℂ_[p]} {u v : ℤ}
     (hu : u ≠ v)
     (hx : ∀ᶠ g : Gp p in nhds 1, (cyclotomicGp g ^ u).val • g • x = (cyclotomicGp g ^ v).val • x) :
-    x = 0 := by
-  -- An open subgroup `U` on which the relation holds.
-  obtain ⟨U, hU⟩ : ∃ U : OpenSubgroup (Gp p), (U : Set (Gp p)) ⊆
-      {g | (cyclotomicGp g ^ u).val • g • x = (cyclotomicGp g ^ v).val • x} :=
-    NonarchimedeanGroup.is_nonarchimedean _ hx
-  let K := fixedFieldOf (U : Subgroup (Gp p))
-  apply PadicComplex.eq_zero_of_forall_cyclotomicCharacter_zpow_mul_smul_eq
-    (K := K) (i := u - v) (sub_ne_zero.mpr hu)
-  intro σ
-  let g := σ.restrictScalars ℚ_[p]
-  have hg : g ∈ U := by
-    change g ∈ U.toSubgroup
-    rw [← fixingSubgroup_fixedFieldOf U.toSubgroup]
-    exact fun z ↦ σ.commutes z
-  rw [← UniformSpace.Completion.algEquiv_restrictScalars_smul (R := ℚ_[p]), ← Algebra.smul_def]
-  change algebraMap ℤ_[p] ℚ_[p] (cyclotomicGp g ^ (u - v)).val • g • x = x
-  rw [IsScalarTower.algebraMap_smul]
-  change cyclotomicGp g ^ (u - v) • g • x = x
-  rw [zpow_sub, mul_comm, mul_smul, inv_smul_eq_iff]
-  exact hU hg
+    x = 0 :=
+  PadicComplex.eq_zero_of_eventually_cyclotomicCharacter_zpow_mul_smul_eq hu <|
+    hx.mono fun g hg ↦ by
+      simp only [← Algebra.smul_def, ← PadicInt.algebraMap_apply, IsScalarTower.algebraMap_smul]
+      exact hg
 
 /-!
 ## Elimination by vectors of minimal support
@@ -92,7 +76,48 @@ vectors of `W` of minimal support.
 
 section Elimination
 
-open UniformSpace.Completion Submodule Units
+open UniformSpace.Completion Submodule
+
+/-- Ordering vectors by inclusion of their coordinate supports is well-founded. -/
+private lemma wellFounded_support_lt {A V ι : Type*} [CommRing A] [AddCommGroup V] [Module A V]
+    (b : V ≃ₗ[A] ι →₀ A) :
+    WellFounded (InvImage (· < ·) fun v : V ↦ (b v).support) :=
+  InvImage.wf (fun v : V ↦ (b v).support) (wellFounded_lt (α := Finset ι))
+
+/-- If `y` is supported within `w` and `b w k ≠ 0`, eliminating the `k`-th coordinate strictly
+shrinks the support. -/
+private lemma support_elim_lt {A V ι : Type*} [CommRing A] [AddCommGroup V] [Module A V]
+    (b : V ≃ₗ[A] ι →₀ A) {w y : V} {k : ι} (hy : ∀ i : ι, b w i = 0 → b y i = 0)
+    (hk : b w k ≠ 0) :
+    (b (b y k • w - b w k • y)).support < (b w).support := by
+  refine ⟨fun i ↦ not_imp_not.mp (by simp +contextual [hy]), fun h_sub ↦ ?_⟩
+  -- the `k`-th coordinate of the combination vanishes, but that of `w` does not
+  simpa [mul_comm] using h_sub (Finsupp.mem_support_iff.mpr hk)
+
+/-- If every nonzero `v ∈ W` to which all vectors of `W` supported within `v` are proportional has
+a vector `u ∈ W ⊓ W'` supported within `v` with a coordinate equal to `1`, then every nonzero
+`w ∈ W` has such a `u`. -/
+private lemma exists_pivot_of_proportional {A V ι : Type*} [CommRing A] [AddCommGroup V]
+    [Module A V] (b : V ≃ₗ[A] ι →₀ A) {W W' : Submodule A V}
+    (h_exists_pivot : ∀ v ∈ W, v ≠ 0 →
+      (∀ y ∈ W, (∀ i : ι, b v i = 0 → b y i = 0) → ∀ k : ι, b v k • y = b y k • v) →
+      ∃ u ∈ W ⊓ W', (∃ k : ι, b u k = 1) ∧ ∀ i : ι, b v i = 0 → b u i = 0)
+    {w : V} (hw : w ∈ W) (hw₀ : w ≠ 0) :
+    ∃ u ∈ W ⊓ W', (∃ k : ι, b u k = 1) ∧ ∀ i : ι, b w i = 0 → b u i = 0 := by
+  induction w using (wellFounded_support_lt b).induction with | _ w ih =>
+    by_contra h_none
+    -- Every `y ∈ W` supported within `w` is proportional to `w`: otherwise eliminating a
+    -- coordinate gives a smaller nonzero vector of `W`, whose `u` would serve for `w`.
+    have h_prop : ∀ y ∈ W, (∀ i : ι, b w i = 0 → b y i = 0) →
+        ∀ k : ι, b w k • y = b y k • w := by
+      intro y hy h_supp k
+      by_contra h_ne
+      apply h_none
+      have hk : b w k ≠ 0 := fun hk_zero ↦ h_ne (by simp [hk_zero, h_supp k hk_zero])
+      obtain ⟨u, hu, h_one, hu_supp⟩ := ih _ (support_elim_lt b h_supp hk)
+        (sub_mem (W.smul_mem _ hw) (W.smul_mem _ hy)) (sub_ne_zero.mpr (Ne.symm h_ne))
+      exact ⟨u, hu, h_one, fun i hi ↦ hu_supp i (by simp [hi, h_supp i hi])⟩
+    exact h_none (h_exists_pivot w hw hw₀ h_prop)
 
 /-- Let `b` give coordinates on `V`. Suppose that for each nonzero `v ∈ W` to which all vectors of
 `W` supported within `v` are proportional, some `u ∈ W ⊓ W'` supported within `v` has a
@@ -103,98 +128,28 @@ lemma le_of_echelon {A V ι : Type*} [CommRing A] [AddCommGroup V] [Module A V]
       (∀ y ∈ W, (∀ i : ι, b v i = 0 → b y i = 0) → ∀ k : ι, b v k • y = b y k • v) →
       ∃ u ∈ W ⊓ W', (∃ k : ι, b u k = 1) ∧ ∀ i : ι, b v i = 0 → b u i = 0) :
     W ≤ W' := by
-  -- Both steps are inductions on the support. If `y` is supported within `w` and `b w k ≠ 0`,
-  -- eliminating the `k`-th coordinate makes the support strictly smaller.
-  have h_elim (w y : V) (k : ι) (hy : ∀ i : ι, b w i = 0 → b y i = 0) (hk : b w k ≠ 0) :
-      (b (b y k • w - b w k • y)).support < (b w).support := by
-    refine ⟨fun i ↦ not_imp_not.mp (by simp +contextual [hy]), fun h_sub ↦ ?_⟩
-    -- the `k`-th coordinate of the combination vanishes, but that of `w` does not
-    simpa [mul_comm] using h_sub (Finsupp.mem_support_iff.mpr hk)
-  have wf := InvImage.wf (fun w : V ↦ (b w).support) (wellFounded_lt (α := Finset ι))
-  -- Every nonzero `w ∈ W` has a vector `u` as in `h_exists_pivot`, without the proportionality
-  -- assumption.
-  have h_pivot (w : V) (hw : w ∈ W) (hw₀ : w ≠ 0) :
-      ∃ u ∈ W ⊓ W', (∃ k : ι, b u k = 1) ∧ ∀ i : ι, b w i = 0 → b u i = 0 := by
-    induction w using wf.induction with | _ w ih =>
-      by_contra h_none
-      -- Every `y ∈ W` supported within `w` is proportional to `w`: otherwise eliminating a
-      -- coordinate gives a smaller nonzero vector of `W`, whose `u` would serve for `w`.
-      have h_prop : ∀ y ∈ W, (∀ i : ι, b w i = 0 → b y i = 0) →
-          ∀ k : ι, b w k • y = b y k • w := by
-        intro y hy h_supp k
-        by_contra h_ne
-        apply h_none
-        have hk : b w k ≠ 0 := fun hk_zero ↦ h_ne (by simp [hk_zero, h_supp k hk_zero])
-        obtain ⟨u, hu, h_one, hu_supp⟩ := ih _ (h_elim w y k h_supp hk)
-          (sub_mem (W.smul_mem _ hw) (W.smul_mem _ hy)) (sub_ne_zero.mpr (Ne.symm h_ne))
-        exact ⟨u, hu, h_one, fun i hi ↦ hu_supp i (by simp [hi, h_supp i hi])⟩
-      exact h_none (h_exists_pivot w hw hw₀ h_prop)
   -- Subtracting `b w k • u` from `w` gives an element of `W` of smaller support.
   intro w hw
-  induction w using wf.induction with | _ w ih =>
+  induction w using (wellFounded_support_lt b).induction with | _ w ih =>
     obtain rfl | hw₀ := eq_or_ne w 0
     · exact zero_mem _
-    obtain ⟨u, ⟨huW, huW'⟩, ⟨k, hk⟩, h_supp⟩ := h_pivot w hw hw₀
+    obtain ⟨u, ⟨huW, huW'⟩, ⟨k, hk⟩, h_supp⟩ :=
+      exists_pivot_of_proportional b h_exists_pivot hw hw₀
     -- If `b w k = 0` then `1 = b u k = 0` in `A`, which would force `w = 0`.
     have hwk : b w k ≠ 0 := fun h_zero ↦
       hw₀ (by rw [← one_smul A w, ← hk, h_supp k h_zero, zero_smul])
     have h_diff : b u k • w - b w k • u ∈ W' :=
-      ih _ (h_elim w u k h_supp hwk) (sub_mem (W.smul_mem _ hw) (W.smul_mem _ huW))
+      ih _ (support_elim_lt b h_supp hwk) (sub_mem (W.smul_mem _ hw) (W.smul_mem _ huW))
     rwa [hk, one_smul, sub_mem_iff_left _ (smul_mem _ _ huW')] at h_diff
 
-/-- Let `W` be a subspace of `ℂ_p ^ ι` stable along `F` under `a ↦ (χ(g) ^ u i • g • a i)ᵢ`. If
-`v ∈ W` has `v k ≠ 0` and every vector of `W` supported within `v` is proportional to `v`, then the
-normalised vector `w i = (v k)⁻¹ * v i` satisfies `χ(g) ^ u i • g • w i = χ(g) ^ u k • w i`
-eventually along `F` for every `i`. -/
-private lemma eventually_cyclotomicGp_twist_of_minimal {p : ℕ} [ThePrime p]
-    {ι : Type*} [Finite ι] {F : Filter (Gp p)} (u : ι → ℤ) (W : Submodule ℂ_[p] (ι → ℂ_[p]))
-    (hW : ∀ a ∈ W, ∀ᶠ g : Gp p in F, (fun i : ι ↦ (cyclotomicGp g ^ u i).val • g • a i) ∈ W)
-    {v : ι → ℂ_[p]} (hv : v ∈ W) {k : ι} (hk : v k ≠ 0)
-    (h_prop : ∀ y ∈ W,
-      (∀ i : ι, (Pi.basisFun ℂ_[p] ι).repr v i = 0 → (Pi.basisFun ℂ_[p] ι).repr y i = 0) →
-      ∀ j : ι, (Pi.basisFun ℂ_[p] ι).repr v j • y = (Pi.basisFun ℂ_[p] ι).repr y j • v)
-    (i : ι) :
-    ∀ᶠ g : Gp p in F,
-      (cyclotomicGp g ^ u i).val • g • ((v k)⁻¹ * v i) =
-        (cyclotomicGp g ^ u k).val • ((v k)⁻¹ * v i) := by
-  let w : ι → ℂ_[p] := fun i ↦ (v k)⁻¹ * v i
-  have h_mem : w ∈ W := W.smul_mem _ hv
-  filter_upwards [hW _ h_mem] with g hg
-  -- `h_prop` for the twisted conjugate of `w`, at the coordinates `k` and `i`
-  have h_supp (j : ι) : (Pi.basisFun ℂ_[p] ι).repr v j = 0 →
-      (Pi.basisFun ℂ_[p] ι).repr (fun l ↦ (cyclotomicGp g ^ u l).val • g • w l) j = 0 := by
-    simp +contextual [w]
-  have h_coord : v k * ((cyclotomicGp g ^ u i).val • g • w i) =
-      ((cyclotomicGp g ^ u k).val • g • w k) * v i := by
-    simpa using congrFun (h_prop _ hg h_supp k) i
-  rw [← mul_right_inj' hk, h_coord]
-  simp [w, hk]
-
-/-- By Tate's vanishing theorem and Ax's theorem, if `nhds 1 ≤ F` and `x ∈ ℂ_p` satisfies
-`χ(g) ^ u • g • x = χ(g) ^ v • x` eventually along `F`, then `x` is the image of an algebraic
-element `a ∈ ℚ̄_p` that is fixed along `F` and vanishes whenever `u ≠ v`. -/
-private lemma exists_algebraic_of_eventually_cyclotomicGp_twist {p : ℕ} [ThePrime p]
-    {F : Filter (Gp p)} (hF : nhds 1 ≤ F) {u v : ℤ} {x : ℂ_[p]}
-    (hx : ∀ᶠ g : Gp p in F,
-      (cyclotomicGp g ^ u).val • g • x = (cyclotomicGp g ^ v).val • x) :
-    ∃ a : PadicAlgCl p, x = a ∧ (u = v ∨ a = 0) ∧ ∀ᶠ g : Gp p in F, g a = a := by
-  have h_zero (huv : u ≠ v) : x = 0 := tate_eq_zero_of_cyclotomicGp_twist huv (hF hx)
-  have h_fixed : ∀ᶠ g : Gp p in F, g • x = x := by
-    by_cases huv : u = v
-    · exact hx.mono fun g hg ↦ isSMulRegular _ _ (by simpa only [huv] using hg)
-    · simp [h_zero huv]
-  obtain ⟨a, ha⟩ := exists_algebraic_of_fixed_near_one (hF h_fixed)
-  refine ⟨a, ha, (eq_or_ne u v).imp_right fun huv ↦ ?_, ?_⟩
-  · simpa only [ha, coe_eq_zero_iff] using h_zero huv
-  · simpa only [ha, algEquiv_smul_coe, coe_inj] using h_fixed
-
+variable {p : ℕ} [ThePrime p] {F : Filter (Gp p)}
 /-- Let `ι` be finite and let `F` be a filter on `Gal(ℚ̄_p/ℚ_p)` with `nhds 1 ≤ F` (`hF`). Let the
 subspace `W` of `ℂ_p ^ ι` be stable along `F` under `a ↦ (χ(g) ^ u i • g • a i)ᵢ` (`hW`). Suppose
 that `W'` contains every vector `a` of `W` with coordinates in `ℚ̄_p` such that, for some `k`,
 (a) `‖a i‖ ≤ 1`, (b) `a i = 0` whenever `u i ≠ u k`, (c) `a k = 1` and (d) each `a i` is fixed
 along `F` (`h_pure`). Then `W ≤ W'`. -/
-lemma le_of_hodgeTate_stable {p : ℕ} [ThePrime p] {ι : Type*} [Finite ι]
-    {F : Filter (Gp p)} (hF : nhds 1 ≤ F) (u : ι → ℤ) (W W' : Submodule ℂ_[p] (ι → ℂ_[p]))
+lemma le_of_hodgeTate_stable {ι : Type*} [Finite ι]
+    (hF : nhds 1 ≤ F) (u : ι → ℤ) (W W' : Submodule ℂ_[p] (ι → ℂ_[p]))
     (hW : ∀ a ∈ W, ∀ᶠ g : Gp p in F, (fun i : ι ↦ (cyclotomicGp g ^ u i).val • g • a i) ∈ W)
     (h_pure : ∀ (a : ι → PadicAlgCl p) (k : ι), (↑) ∘ a ∈ W →
       -- (a) the coordinates are integral
@@ -207,24 +162,24 @@ lemma le_of_hodgeTate_stable {p : ℕ} [ThePrime p] {ι : Type*} [Finite ι]
       (∀ i : ι, ∀ᶠ g : Gp p in F, g (a i) = a i) →
       (↑) ∘ a ∈ W') :
     W ≤ W' := by
-  -- Apply `le_of_echelon`: for `v` as there, normalise by a coordinate `v k` of largest norm.
-  refine le_of_echelon (Pi.basisFun ℂ_[p] ι).repr fun v hv hv₀ h_prop ↦ ?_
-  have h_nonempty : Nonempty ι := (Function.ne_iff.mp hv₀).nonempty
-  obtain ⟨k, h_max⟩ : ∃ k : ι, ∀ i : ι, ‖v i‖ ≤ ‖v k‖ := Finite.exists_max _
-  have hk : v k ≠ 0 := fun hk_zero ↦ hv₀ <| funext fun i ↦ by simpa [hk_zero] using h_max i
-  have h_mem : (fun i ↦ (v k)⁻¹ * v i) ∈ W := W.smul_mem _ hv
-  -- By Tate's and Ax's theorems, each coordinate of `(v k)⁻¹ • v` is algebraic, fixed along `F`,
-  -- and supported on weight `u k`.
-  choose a ha h_weight ha_fixed using fun i ↦
-    exists_algebraic_of_eventually_cyclotomicGp_twist hF
-      (eventually_cyclotomicGp_twist_of_minimal u W hW hv hk h_prop i)
-  have ha_mem : ((↑) ∘ a : ι → ℂ_[p]) ∈ W := by
-    simpa only [funext ha, Function.comp_def] using h_mem
-  have h_one : a k = 1 := coe_inj.mp (by simp [← ha, hk, coe_one])
-  have h_norm (i : ι) : ‖a i‖ ≤ 1 := by simp [← norm_coe (a i), ← ha, field, h_max]
-  refine ⟨(↑) ∘ a, ⟨ha_mem, h_pure a k ha_mem h_norm h_weight h_one ha_fixed⟩, ⟨k, ?_⟩, ?_⟩
-  · simp [h_one, coe_one]
-  · simp +contextual [← ha]
+  have hW' : ∀ a ∈ W, ∀ᶠ g : Gp p in F, (fun i ↦ algebraMap ℚ_[p] ℂ_[p]
+      (((cyclotomicCharacter (PadicAlgCl p) p g.toRingEquiv ^ u i : ℤ_[p]ˣ) : ℤ_[p]) : ℚ_[p]) *
+        g • a i) ∈ W := fun a ha ↦ (hW a ha).mono fun g hg ↦ by
+    simp only [← Algebra.smul_def, ← PadicInt.algebraMap_apply, IsScalarTower.algebraMap_smul]
+    exact hg
+  rw [PadicComplex.eq_span_of_forall_eventually_cyclotomicCharacter_zpow_mul_smul_mem hF hW',
+    Submodule.span_le]
+  rintro x ⟨hxW, hxfix, k, hxk, hxi⟩
+  choose a ha using fun i ↦ (hxi i).1
+  have hxa : (↑) ∘ a = x := funext ha
+  rw [← hxa] at hxW ⊢
+  refine h_pure a k hxW (fun i ↦ ?_) (fun i ↦ ?_) ?_ (fun i ↦ ?_)
+  · simpa [← norm_coe (a i), ha i] using (hxi i).2.1
+  · exact (eq_or_ne (u i) (u k)).imp_right fun hne ↦
+      coe_eq_zero_iff.mp ((ha i).trans ((hxi i).2.2 hne))
+  · exact coe_inj.mp (by simpa [ha k, coe_one] using hxk)
+  · exact hxfix.mono fun g hg ↦
+      coe_inj.mp (by simpa [← ha i, algEquiv_smul_coe] using congrFun hg i)
 
 end Elimination
 
@@ -267,9 +222,12 @@ noncomputable def tUnit : BdRˣ := Units.mk0 tPeriod (mod_cast prime_tPeriod.ne_
 /-- The step `tⁿ B_dR⁺` of the filtration of B_dR, a B_dR⁺-submodule, for any integer `n`. -/
 noncomputable def hodgeFil (n : ℤ) : Submodule BdRPlus BdR := BdRPlus ∙ (tUnit ^ n).val
 
+/-- An element `x` of `B_dR` lies in `hodgeFil n` if and only if `x = y * tUnit ^ n` for some
+`y : BdRPlus`. -/
 lemma mem_hodgeFil : x ∈ hodgeFil n ↔ ∃ y : BdRPlus, y * (tUnit ^ n).val = x := by
   simp [hodgeFil, mem_span_singleton, smul_def']
 
+/-- Every element of `B_dR⁺` lies in the zeroth filtration step `hodgeFil 0` of `B_dR`. -/
 @[simp]
 lemma algebraMap_mem_hodgeFil_zero : algebraMap BdRPlus BdR y ∈ hodgeFil 0 := by
   simp [hodgeFil, mem_span_singleton, smul_def']
@@ -321,36 +279,43 @@ lemma smul_tUnit_zpow (g : Gp p) (k : ℤ) :
   cases k <;>
     simp [smul_tPeriod, mul_pow, mul_comm, ← IsScalarTower.algebraMap_apply, tUnit, smul_def']
 
+/-- If `g` in `G_p` fixes `a ∈ B_dR`, moves `x` by an element of the B_dR⁺-submodule `S`, and
+`x - a = u tⁿ` does not lie in `S` (with `u ∈ B_dR⁺ˣ`), then `χ(g)ⁿ g • θ(u) = θ(u)`. -/
+private lemma twist_smul_thetaBdR_eq_of_notMem {S : Submodule BdRPlus BdR} {g : Gp p}
+    {x a : BdR} {n : ℤ} {u : BdRPlusˣ} (ha_fix : g • a = a) (hx : g • x - x ∈ S)
+    (ha : x - a ∉ S) (hu : x - a = u • (tPeriod : BdR) ^ n) :
+    (cyclotomicGp g ^ n).val • g • thetaBdR u = thetaBdR u := by
+  have h_smul_tPeriod_zpow :
+      ((g • tPeriod : BdRPlus) : BdR) ^ n = (cyclotomicGp g ^ n).val • ↑tPeriod ^ n := by
+    simpa [tUnit] using smul_tUnit_zpow g n
+  -- As `g x - x = (χ(g)ⁿ g u - u) tⁿ` is in `S` and `u tⁿ` is not, the bracket is no unit.
+  have h_nonunit : ¬ IsUnit ((cyclotomicGp g ^ n).val • g • u.val - u) := by
+    intro h_unit
+    apply ha
+    rw [hu]
+    refine S.smul_mem u ((S.smul_mem_iff_of_isUnit h_unit).mp ?_)
+    have h_diff : g • x - x =
+        ((cyclotomicGp g ^ n).val • g • u.val - u) • (tPeriod : BdR) ^ n := by
+      simp [h_smul_tPeriod_zpow, ha_fix, ← sub_smul, smul_distrib_smul,
+        smul_algebra_smul_comm, eq_add_of_sub_eq hu, ← smul_assoc, Units.smul_def]
+    simpa only [h_diff] using hx
+  simpa [sub_eq_zero, smul_def'] using h_nonunit
+
 /-- Let `x ∈ B_dR` have `j(g) • x - x` in the B_dR⁺-submodule `S` of B_dR for every `g` in `Γ`,
 and let `a` in the fixed field `K = localFieldOf Γ` have `x - a ∉ S`. Then `x - a` is a unit of
 B_dR⁺ whose residue lies in `K`. -/
 private lemma exists_unit_eq_sub_of_notMem {S : Submodule BdRPlus BdR}
     (hx : ∀ g : Γ, toGp g • x - x ∈ S) {a : localFieldOf Γ} (ha : x - a.val ∉ S) :
     ∃ u : BdRPlusˣ, x - a.val = u.val ∧ ∃ b ∈ localFieldOf Γ, thetaBdR u = .coe' b := by
-  have h_smul_tPeriod_zpow (g : Gp p) (k : ℤ) :
-      ((g • tPeriod : BdRPlus) : BdR) ^ k = (cyclotomicGp g ^ k).val • ↑tPeriod ^ k := by
-    simpa [tUnit] using smul_tUnit_zpow g k
   have ha_fix : ∀ g : Γ, toGp g • (a.val : BdR) = a.val := by
     simpa using (mem_localFieldOf (Γ := Γ)).mp a.property
   -- `BdRPlus` is a discrete valuation ring with uniformiser `t = tPeriod`: `x - a = u tⁿ`.
   obtain ⟨n, u, hu⟩ : ∃ (n : ℤ) (u : BdRPlusˣ), x - a.val = u • (tPeriod : BdR) ^ n :=
     exists_units_eq_smul_zpow_of_irreducible prime_tPeriod.irreducible
       (S.zero_mem.ne_of_notMem ha).symm
-  -- As `g x - x = (χ(g)ⁿ g u - u) tⁿ` is in `S` and `u tⁿ` is not, the bracket is no unit.
-  have h_nonunit (g : Γ) :
-      ¬ IsUnit ((cyclotomicGp (toGp g) ^ n).val • toGp g • u.val - u) := by
-    intro h_unit
-    apply ha
-    rw [hu]
-    refine S.smul_mem u ((S.smul_mem_iff_of_isUnit h_unit).mp ?_)
-    have h_diff : toGp g • x - x =
-        ((cyclotomicGp (toGp g) ^ n).val • toGp g • u.val - u) • (tPeriod : BdR) ^ n := by
-      simp [h_smul_tPeriod_zpow, ha_fix, ← sub_smul, smul_distrib_smul,
-        smul_algebra_smul_comm, eq_add_of_sub_eq hu, ← smul_assoc, Units.smul_def]
-    simpa only [h_diff] using hx g
   have h_res (g : Γ) :
-      (cyclotomicGp (toGp g) ^ n).val • toGp g • thetaBdR u = thetaBdR u := by
-    simpa [sub_eq_zero, smul_def'] using h_nonunit g
+      (cyclotomicGp (toGp g) ^ n).val • toGp g • thetaBdR u = thetaBdR u :=
+    twist_smul_thetaBdR_eq_of_notMem (ha_fix g) (hx g) ha hu
   -- Tate: the residue of `u` is not zero, so `n = 0`. Ax: it then lies in the fixed field.
   obtain rfl : n = 0 := by
     by_contra hn

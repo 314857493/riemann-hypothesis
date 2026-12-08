@@ -78,17 +78,35 @@ namespace New.Patching.BaseLevel
 
 variable {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ] {E : Type} [Field E] [CMType E]
   [Algebra E Ω] {n : Type} [Fintype n] [DecidableEq n]
-  [Nonempty n] {V : Space E n 1} {κ : Weight E} {J : Type} [Fintype J] [DecidableEq J] {ν c : ℕ}
-  {D : BaseLevel V κ c} (Q : TaylorWilesPlaces E J (ℓ ^ ν)) {N : Isotypic V κ → GalRep ℓ E n}
-  [V.IsStd] [WeilData E] {a : Gal(Ω/E) →* EllAdicIntegers}
+  {V : Space E n 1} {κ : Weight E} {J : Type} {ν c : ℕ} {D : BaseLevel V κ c}
+
+/-- If `f` multiplies every selected `β (g k)` into the ideal `I`, it multiplies
+`∏ k, (value k - β (g k)) - ∏ k, value k` into `I`: that difference lies in the ideal spanned by
+the selected `β (g k)`. -/
+lemma C_prod_sub_prod_mul_mem {R : Type*} [CommRing R] {ι K : Type*} [Fintype K]
+    {I : Ideal (MvPolynomial J R)} {f : MvPolynomial J R} {β : ι → R}
+    (g : K → ι) (hI : ∀ k : K, .C (β (g k)) * f ∈ I) (value : K → R) :
+    .C (∏ k, (value k - β (g k)) - ∏ k, value k) * f ∈ I := by
+  -- The elements that `f` multiplies into `I` form an ideal modulo which each selected factor is
+  -- zero.
+  suffices h_mem : ∏ k, (value k - β (g k)) - ∏ k, value k ∈ (I.colon {f}).comap MvPolynomial.C by
+    simpa [Submodule.mem_colon_singleton] using h_mem
+  have h_zero_mod (k : K) : Ideal.Quotient.mk ((I.colon {f}).comap MvPolynomial.C) (β (g k)) = 0 :=
+    Ideal.Quotient.eq_zero_iff_mem.2 (by simpa [Submodule.mem_colon_singleton] using hI k)
+  rw [← Ideal.Quotient.eq_zero_iff_mem]
+  simp [map_prod, h_zero_mod]
 
 /-! ### One place: the operator `∂` -/
 
-omit [Nonempty n] [Fintype J] [DecidableEq J] [V.IsStd] [WeilData E] in
+section
+
+variable (Q : TaylorWilesPlaces E J (ℓ ^ ν))
+
 lemma integralEnd_mul_apply (s s' : D.integralEnd Q.place) (y : D.formsOfLevel Q.place) :
     (s * s').val y = s.val (s'.val y) := rfl
 
-omit [Nonempty n] [Fintype J] [DecidableEq J] [V.IsStd] [WeilData E] in
+/-- For any nonzero natural number `k ≠ 0`, scalar multiplication by `k` is regular on
+the integral endomorphism algebra `D.integralEnd Q.place`. -/
 lemma isSMulRegular_integralEnd {k : ℕ} (hk : k ≠ 0) :
     IsSMulRegular (D.integralEnd Q.place) k := by
   intro s s' h
@@ -96,6 +114,27 @@ lemma isSMulRegular_integralEnd {k : ℕ} (hk : k ≠ 0) :
   have h_apply : k • s.val y = k • s'.val y := congr(($h).val y)
   simp only [← cast_smul_eq_nsmul ℂ] at h_apply
   exact smul_right_injective _ (cast_ne_zero.2 hk) h_apply
+
+open Algebra in
+/-- Integral operators made of translates at two different auxiliary places (`localOperators`)
+commute. -/
+lemma commute_of_mem_localOperators_of_ne (i j : J) (hij : i ≠ j) (s : D.integralEnd Q.place)
+    (hs : s ∈ D.localOperators Q i)
+    (s' : D.integralEnd Q.place) (hs' : s' ∈ D.localOperators Q j) : Commute s s' := by
+  obtain ⟨g, hg⟩ := hs
+  obtain ⟨g', hg'⟩ := hs'
+  have h_comm : Commute g.val g'.val := by
+    refine commute_of_mem_adjoin_of_forall_mem_commute g'.property ?_
+    rintro _ ⟨_, hh, rfl⟩
+    exact (commute_of_mem_localGroupAlgebra g.property
+      (by simp [Gf.mem_supportedOn.1 hh, Q.apart.injective.ne hij, Q.apart.star_ne])).symm
+  ext y : 3
+  simpa [hg, hg'] using LinearMap.congr_fun h_comm.eq y.val
+
+end
+
+variable [Nonempty n] [Fintype J] [DecidableEq J] (Q : TaylorWilesPlaces E J (ℓ ^ ν))
+  {N : Isotypic V κ → GalRep ℓ E n} [V.IsStd] [WeilData E] {a : Gal(Ω/E) →* EllAdicIntegers}
 
 omit [DecidableEq J] in
 /-- Let `N x` be the twist of `x.galRep` by `a` (`hN`), and let `frob` be the Frobenius element and
@@ -216,23 +255,6 @@ theorem exists_mul_traceElement_tameGenerator_eq_frob
       isSMulRegular_integralEnd Q card_ne_zero
     exact exists_map_nsmul_mul_sub_one_eq_sum_mul ρ hσ_char P.indLine B B_shift B_fixed hΨ
       norm_inv norm_B_zero no_torsion g
-
-open Algebra in
-omit [Nonempty n] [Fintype J] [DecidableEq J] [V.IsStd] [WeilData E] in
-/-- Integral operators made of translates at two different auxiliary places (`localOperators`)
-commute. -/
-lemma commute_of_mem_localOperators_of_ne (i j : J) (hij : i ≠ j) (s : D.integralEnd Q.place)
-    (hs : s ∈ D.localOperators Q i)
-    (s' : D.integralEnd Q.place) (hs' : s' ∈ D.localOperators Q j) : Commute s s' := by
-  obtain ⟨g, hg⟩ := hs
-  obtain ⟨g', hg'⟩ := hs'
-  have h_comm : Commute g.val g'.val := by
-    refine commute_of_mem_adjoin_of_forall_mem_commute g'.property ?_
-    rintro _ ⟨h, hh, rfl⟩
-    exact (commute_of_mem_localGroupAlgebra g.property
-      (by simp [Gf.mem_supportedOn.1 hh, Q.apart.injective.ne hij, Q.apart.star_ne])).symm
-  ext y : 3
-  simpa [hg, hg'] using LinearMap.congr_fun h_comm.eq y.val
 
 open Finset in
 /-- The family. Let the auxiliary places `w j = Q.place j` be off the base level (`hQ`), and let
@@ -363,9 +385,6 @@ lemma heckeAction_pow_apply {A δ₀ : D.heckeAlgebra Q.place} {n₀ : EllAdicIn
   rw [split, map_add, map_smul, AddMemClass.coe_add, FormEnd.add_apply, kill, add_zero]
   rfl
 
-end
-
-omit [Nonempty n] [V.IsStd] [WeilData E] in
 /-- Assume that the auxiliary places are off the level of `D`. Let `Nm` be the sum of the action
 `residueRep` of the finite group `∏ GL_n(𝔽_{w j})` and `δ = c² A δ₀`, with `A`, `δ₀` in the Hecke
 algebra. If the forms `u`, `l`, `y` satisfy `Nm u = d c l` and `A δ₀ l = n₀ A y`, then
@@ -394,9 +413,7 @@ lemma norm_mul_heckeAction_apply (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] 
         push_cast
         ring_nf
 
-omit [Nonempty n] in
 open Finset in
-omit [V.IsStd] [WeilData E] in
 /-- A sum in which only the top term survives. Assume that the auxiliary places are off the level of
 `D`, whose common multiple of stabiliser orders is `c`. Let `Nm` be the sum of `residueRep`,
 `δ = c² A δ₀`, and let `Y ∅ = δ ^ i`. If `Nm u = d c l`, `A δ₀ l = n₀ A y`, `δ₀ y = n₀ y` and the
@@ -437,6 +454,8 @@ lemma sum_mul_residueRep_apply_eq_smul (h_offLevel : ∀ j : J, D.IsOffLevel (�
     _ = n₁ • d • c • n₁ ^ i • (heckeAction (A ^ (i + 1) * coef univ)).val y := by rw [on_y]
     _ = n₁ ^ (i + 1) • d • c • (heckeAction (A ^ (i + 1) * coef univ)).val y := by
       rw [smul_comm c, smul_comm d, smul_smul, ← _root_.pow_succ']
+
+end
 
 open Finset in
 /-- For a base level `D` for a hermitian space `V` (with index type `n`) and weight `κ`, where `c`
@@ -503,6 +522,7 @@ private lemma map_smul_heckeAction_pow_mul_sum_eq {R : Type} [Ring R]
           rw [σ.map_mul, factor, ← σ.map_mul, mul_assoc]
   exact congr_ideal.trans congr_factor
 
+omit [DecidableEq J] in
 open Finset in
 /-- The top coefficient `𝒟_J` clears denominators. Assume that the places `Q.place j` are off the
 level of `D`, and `N x` is the twist of `x.galRep` by a character `a` that is trivial at the tame
@@ -538,6 +558,7 @@ theorem smul_top_coeff_mem_ellIntegralForms (hQ : ∀ j : J, D.IsOffLevel (ℓ :
       (heckeAction (𝒟.coeff (∑ j ∈ S, .single j 1))).val y = 0) :
     d • c • ((heckeAction (A ^ (Fintype.card J + 1) * 𝒟.coeff (∑ j : J, .single j 1))).val y :
       V.forms κ) ∈ ellIntegralForms := by
+  let : DecidableEq J := Classical.decEq J
   -- Put `δ = c² A δ₀`, `n₁ = n₀ c²` and `i₀ = i + 1`, and let `G` be the coefficient of `∏ α j` in
   -- `𝒩 𝒟`. Modulo `ℓ ^ ν / (2 n!)`, a multiple of `n₁ ^ i₀`, `map_smul_heckeAction_pow_mul_sum_eq`
   -- gives `n₁ ^ i₀ A ^ i₀ G ≡ G'`. Apply both sides to the integral form `u = Ψ (d l)`, whose norm
@@ -583,22 +604,68 @@ theorem smul_top_coeff_mem_ellIntegralForms (hQ : ∀ j : J, D.IsOffLevel (ℓ :
   rw [integral]
   exact (heckeAction (A ^ (i + 1)) * G - μ' • W).property u (Ψ.property (d • l) hd)
 
-omit [Fintype J] [DecidableEq J] in
-/-- If `f` multiplies every selected `β (g k)` into the ideal `I`, it multiplies
-`∏ k, (value k - β (g k)) - ∏ k, value k` into `I`: that difference lies in the ideal spanned by
-the selected `β (g k)`. -/
-lemma C_prod_sub_prod_mul_mem {R : Type*} [CommRing R] {ι K : Type*} [Fintype K]
-    {I : Ideal (MvPolynomial J R)} {f : MvPolynomial J R} {β : ι → R}
-    (g : K → ι) (hI : ∀ k : K, .C (β (g k)) * f ∈ I) (value : K → R) :
-    .C (∏ k, (value k - β (g k)) - ∏ k, value k) * f ∈ I := by
-  -- The elements that `f` multiplies into `I` form an ideal modulo which each selected factor is
-  -- zero.
-  suffices h_mem : ∏ k, (value k - β (g k)) - ∏ k, value k ∈ (I.colon {f}).comap MvPolynomial.C by
-    simpa [Submodule.mem_colon_singleton] using h_mem
-  have h_zero_mod (k : K) : Ideal.Quotient.mk ((I.colon {f}).comap MvPolynomial.C) (β (g k)) = 0 :=
-    Ideal.Quotient.eq_zero_iff_mem.2 (by simpa [Submodule.mem_colon_singleton] using hI k)
-  rw [← Ideal.Quotient.eq_zero_iff_mem]
-  simp [map_prod, h_zero_mod]
+omit [DecidableEq J] in
+/-- Evaluate a polynomial over the Hecke algebra `D.heckeAlgebra Q.place` at each eigensystem,
+giving a family of polynomials over `PadicAlgCl ℓ`. -/
+private noncomputable def evalHeckePoly :
+    MvPolynomial J (D.heckeAlgebra Q.place) →ₐ[EllAdicIntegers]
+      D.Eigensystem Q.place → MvPolynomial J (PadicAlgCl ℓ) :=
+  AlgHom.pi fun x ↦
+    MvPolynomial.mapAlgHom ((evalAlgHom _ _ x).comp (D.heckeAlgebra Q.place).val)
+
+omit [DecidableEq J] in
+/-- The image of `tiedIdeal Q hN H` under `evalHeckePoly Q`, viewed as a submodule over the range of
+`evalHeckePoly Q`. -/
+private noncomputable def mapTiedIdeal (hN : IsGalRepTwist N a) (H : J → EllAdicIntegers[X]) :
+    Submodule (evalHeckePoly (D := D) Q).range
+      (D.Eigensystem Q.place → MvPolynomial J (PadicAlgCl ℓ)) :=
+  ⟨(tiedIdeal Q hN H).toAddSubmonoid.map (evalHeckePoly Q), by
+    rintro ⟨_, s, rfl⟩ _ ⟨F, hF, rfl⟩
+    exact ⟨s * F, smul_mem _ s hF, map_mul ..⟩⟩
+
+omit [DecidableEq J] in
+open Selmer in
+/-- The image `mapTiedIdeal Q hN H` of `tiedIdeal Q hN H` under `evalHeckePoly Q` is a trace ideal
+(`IsTraceIdeal`) for the twisted representations `N x`. -/
+private lemma isTraceIdeal_mapTiedIdeal (hN : IsGalRepTwist N a) (H : J → EllAdicIntegers[X]) :
+    IsTraceIdeal (mapTiedIdeal (D := D) Q hN H)
+      (fun (x : D.Eigensystem Q.place) (g : Gal(Ω/E)) ↦ (N x.val g).val)
+      (ℓ ^ ν : EllAdicIntegers) (fun j : J ↦ (Q.frobData j).isPlaceOver.tameGenerator)
+      (fun j : J ↦ (Q.frobData j).frob) (fun j : J ↦ j) H := by
+  refine ⟨fun j ↦ ?_, fun g i ↦ ?_, fun g ↦ ?_, fun g j ↦ ?_⟩
+  · exact ⟨.X j, by simp [evalHeckePoly, funext_iff]⟩
+  · let val : D.heckeAlgebra Q.place :=
+      ⟨fun x ↦ (N x.val g).val.charpoly.coeff i, charpoly_coeff_mem_heckeAlgebra hN g i⟩
+    exact ⟨.C val, by simp [evalHeckePoly, val, funext_iff]⟩
+  · -- The images of the two kinds of generators of `tiedIdeal`.
+    exact ⟨_, subset_span ⟨g, .inl rfl⟩,
+      by simp [evalHeckePoly, traceElement, map_pow, Algebra.smul_def, funext_iff]⟩
+  · exact ⟨_, subset_span ⟨g, .inr ⟨j, rfl⟩⟩,
+      by simp [evalHeckePoly, traceElement, funext_iff]⟩
+
+omit [DecidableEq J] in
+/-- If the constant family `x ↦ .C (δ₀ x)` lies in the range of `evalHeckePoly Q` and multiplies
+`evalHeckePoly Q f` into `mapTiedIdeal Q hN H`, then `δ₀` comes from an element `β` of the Hecke
+algebra with `.C β * f ∈ tiedIdeal Q hN H`. -/
+private lemma exists_heckeAlgebra_of_mem_mapTiedIdeal (hN : IsGalRepTwist N a)
+    (H : J → EllAdicIntegers[X]) {f : MvPolynomial J (D.heckeAlgebra Q.place)}
+    {δ₀ : D.Eigensystem Q.place → PadicAlgCl ℓ}
+    (h_mem : (fun x ↦ MvPolynomial.C (δ₀ x)) ∈ (evalHeckePoly (D := D) Q).range)
+    (hf_mem : (fun x ↦ evalHeckePoly Q f x * MvPolynomial.C (δ₀ x)) ∈ mapTiedIdeal Q hN H) :
+    ∃ β : D.heckeAlgebra Q.place, β.1 = δ₀ ∧ .C β * f ∈ tiedIdeal Q hN H := by
+  -- `δ₀` is the constant coefficient of an element of `(evalHeckePoly Q).range`.
+  obtain ⟨β, hβ⟩ := h_mem
+  obtain ⟨F, hF, hF_map⟩ := hf_mem
+  have hb : β.constantCoeff.val = δ₀ := funext fun x ↦ by
+    simpa [evalHeckePoly] using congrArg MvPolynomial.constantCoeff (congrFun hβ x)
+  have hF_eq : F = .C β.constantCoeff * f := by
+    refine MvPolynomial.ext _ _ fun d ↦ Subtype.ext (funext fun x ↦ ?_)
+    have h_at : (evalHeckePoly Q F x).coeff d = (.C (δ₀ x) * evalHeckePoly Q f x).coeff d := by
+      rw [mul_comm]
+      exact congrArg (·.coeff d) (congrFun hF_map x)
+    simpa [evalHeckePoly, MvPolynomial.coeff_map, hb] using h_at
+  rw [hF_eq] at hF
+  exact ⟨β.constantCoeff, hb, hF⟩
 
 omit [DecidableEq J] in
 open Function Finset Selmer in
@@ -635,46 +702,14 @@ lemma exists_heckeAlgebra_ribetElement (hN : IsGalRepTwist N a) {ι : Type}
       (∀ x ∈ 𝓧, ∀ d < ∑ j : J, Finsupp.single j 1, (f.coeff d).val x = 0) ∧
       ellVal (m * (f.coeff (∑ j : J, Finsupp.single j 1)).val π) ≤ bound := by
   -- Read polynomials over the Hecke algebra as families of polynomials, one for each system.
-  let ψ : MvPolynomial J (D.heckeAlgebra Q.place) →ₐ[EllAdicIntegers]
-      D.Eigensystem Q.place → MvPolynomial J (PadicAlgCl ℓ) :=
-    AlgHom.pi fun x ↦
-      MvPolynomial.mapAlgHom ((evalAlgHom _ _ x).comp (D.heckeAlgebra Q.place).val)
-  let 𝒥 : Submodule ψ.range (D.Eigensystem Q.place → MvPolynomial J (PadicAlgCl ℓ)) :=
-    ⟨(tiedIdeal Q hN H).toAddSubmonoid.map ψ, by
-      rintro ⟨_, s, rfl⟩ _ ⟨F, hF, rfl⟩
-      exact ⟨s * F, smul_mem _ s hF, map_mul ..⟩⟩
-  have h_ideal : IsTraceIdeal 𝒥 (fun (x : D.Eigensystem Q.place) (g : Gal(Ω/E)) ↦ (N x.val g).val)
-      (ℓ ^ ν : EllAdicIntegers) (fun j : J ↦ (Q.frobData j).isPlaceOver.tameGenerator)
-      (fun j : J ↦ (Q.frobData j).frob) (fun j : J ↦ j) H := by
-    refine ⟨fun j ↦ ?_, fun g i ↦ ?_, fun g ↦ ?_, fun g j ↦ ?_⟩
-    · exact ⟨.X j, by simp [ψ, funext_iff]⟩
-    · let val : D.heckeAlgebra Q.place :=
-        ⟨fun x ↦ (N x.val g).val.charpoly.coeff i, charpoly_coeff_mem_heckeAlgebra hN g i⟩
-      exact ⟨.C val, by simp [ψ, val, funext_iff]⟩
-    · -- The images of the two kinds of generators of `tiedIdeal`.
-      exact ⟨_, subset_span ⟨g, .inl rfl⟩,
-        by simp [ψ, traceElement, map_pow, Algebra.smul_def, funext_iff]⟩
-    · exact ⟨_, subset_span ⟨g, .inr ⟨j, rfl⟩⟩,
-        by simp [ψ, traceElement, funext_iff]⟩
   obtain ⟨_, ⟨h_mem, h_zero, ⟨_, f, rfl⟩, hf_mem, h_low, rfl⟩, h_top⟩ :=
-    h_ribet ψ.range 𝒥 h_ideal
-  -- Each `δ i` is the constant coefficient of an element of `ψ.range`.
-  have h_each (i : ι) : ∃ β : D.heckeAlgebra Q.place, β.1 = δ i ∧ .C β * f ∈ tiedIdeal Q hN H := by
-    obtain ⟨β, hβ⟩ := h_mem i
-    obtain ⟨F, hF, hF_map⟩ := hf_mem i
-    have hb : β.constantCoeff.val = δ i := funext fun x ↦ by
-      simpa [ψ] using congrArg MvPolynomial.constantCoeff (congrFun hβ x)
-    have hF_eq : F = .C β.constantCoeff * f := by
-      refine MvPolynomial.ext _ _ fun d ↦ Subtype.ext (funext fun x ↦ ?_)
-      have h_at : (ψ F x).coeff d = (.C (δ i x) * ψ f x).coeff d := by
-        rw [mul_comm]
-        exact congrArg (·.coeff d) (congrFun hF_map x)
-      simpa [ψ, MvPolynomial.coeff_map, hb] using h_at
-    rw [hF_eq] at hF
-    exact ⟨β.constantCoeff, hb, hF⟩
-  choose β hβ hI using h_each
+    h_ribet (evalHeckePoly Q).range (mapTiedIdeal Q hN H) (isTraceIdeal_mapTiedIdeal Q hN H)
+  -- Each `δ i` is the constant coefficient of an element of `(evalHeckePoly Q).range`.
+  choose β hβ hI using fun i ↦
+    exists_heckeAlgebra_of_mem_mapTiedIdeal Q hN H (h_mem i) (hf_mem i)
   exact ⟨β, f, hβ, hI, fun i x hx ↦ h_zero i ⟨x, hx⟩, fun x hx ↦ h_low ⟨x, hx⟩, h_top⟩
 
+omit [DecidableEq J] in
 open Finset Selmer in
 /-- Assume that the places `Q.place j` are off the level of `D`, and `N x` is the twist of
 `x.galRep` by a character `a` that is trivial at the tame generators. Let `c` be the common multiple
@@ -762,7 +797,7 @@ lemma exists_diagOp_mem_ellIntegralForms (hQ : ∀ j : J, D.IsOffLevel (ℓ := �
     exact sum_lt_sum_of_subset (subset_univ S) (mem_univ j) hj (by simp [pos_iff_ne_zero]) (by simp)
   refine smul_top_coeff_mem_ellIntegralForms Q hQ hN ha ht A δ₀ n₀ (fun j x hx h_ne ↦ ?_) h_dvd
     h_mul_mem hl hd h_proj h_lift fun S hS ↦ kill_y _ fun x hx ↦ h_low x hx _ (h_lt_top S hS)
-  obtain ⟨hA_ne, hδ₀_ne⟩ := mul_ne_zero_iff.1 h_ne
+  obtain ⟨hA_ne, _⟩ := mul_ne_zero_iff.1 h_ne
   exact h_chain j x hx (by rwa [← hδ₀_apply]) (by_contra fun h_far ↦ hA_ne (A_zero x h_far))
 
 end New.Patching.BaseLevel

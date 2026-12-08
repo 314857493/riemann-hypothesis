@@ -153,6 +153,37 @@ lemma heckePolyOp_star_algFormCoeff_eq_zero {Ξ : O.FormV} {w : FinPlace E} {hw 
     _ = L 0 := congrArg L (congrArg Subtype.val h_hecke)
     _ = 0 := map_zero L
 
+/-- If the theta descents to `W'` (with character `χ` and unramified set `T`) of the conjugate
+matrix coefficient of `Ξ` vanish at the highest vector `highestVector O.columnCount O.paramV`, then
+they vanish at every vector `ζ`: translates of the highest vector by real elements span the
+representation. -/
+lemma descentsVanish_of_highestVector {m : Type} [Fintype m] [DecidableEq m]
+    {s' : m → ℤˣ} {W' : Space E m s'} {χ : AutChar E} {T : Set (FinPlace E)} (Ξ : O.FormV)
+    (h_top : DescentsVanish W' (stdSpace E n) χ T
+      (star (algFormCoeff 1 (gramForm (highestVector O.columnCount O.paramV)) Ξ.val)))
+    (ζ : WeylIndex n O.columnCount → ℂ) :
+    DescentsVanish W' (stdSpace E n) χ T (star (algFormCoeff 1 (gramForm ζ) Ξ.val)) := by
+  let y (ζ : WeylIndex n O.columnCount → ℂ) : G E 1 → ℂ := star (algFormCoeff 1 (gramForm ζ) Ξ.val)
+  have hy (ζ : WeylIndex n O.columnCount → ℂ) : (stdSpace E n).IsAutomorphic (y ζ) :=
+    isAutomorphic_star_algFormCoeff _ Ξ
+  let ζ₀ : WeylIndex n O.columnCount → ℂ := highestVector O.columnCount O.paramV
+  refine fun φ hφ ↦ funext fun g ↦ ?_
+  let coeff : (WeylIndex n O.columnCount → ℂ) →ₗ[ℂ] (stdSpace E n).rapidFunctions.toSubmodule :=
+    { toFun ζ := ⟨y ζ, (hy ζ).mem_rapidFunctions fun _ _ ↦ rfl⟩
+      map_add' := by simp [y, algFormCoeff, funext_iff]
+      map_smul' := by simp [y, algFormCoeff, funext_iff] }
+  let Θ : ThetaKernel (𝒮 (W'.hom (stdSpace E n))) (stdSpace E n) W' :=
+    (pairThetaKer W' (stdSpace E n) χ 1).swap
+  let descent : (WeylIndex n O.columnCount → ℂ) →ₗ[ℂ] ℂ := .proj g ∘ₗ Θ.liftBilin φ ∘ₗ coeff
+  suffices h_descent : descent = 0 from LinearMap.congr_fun h_descent ζ
+  refine eq_zero_of_forall_map_translate_highestVector_eq_zero O.isHCParam_paramV.injective
+    O.detExp descent fun x ↦ ?_
+  have h_translate : y (conjWeylRep O.columnCount O.detExp x ζ₀) = fun h ↦ y ζ₀ (h * (x, 1)) := by
+    simp [funext_iff, y, algFormCoeff_apply, ← gramForm_conjWeylRep (e := O.detExp) x ζ₀]
+  change lift Θ φ (y (conjWeylRep O.columnCount O.detExp x ζ₀)) g = 0
+  rw [h_translate]
+  exact congrFun (h_top.comp_mul_right (hy ζ₀) (by simp) φ hφ) g
+
 /-- Let the archimedean parameter `l₀` on `W` correspond to the parameter `O.paramV` on `I_n`,
 compatibly with the weights of `O` (`O.FitsParams`), and let the residue characters
 `χ_v = O.tamePart v` be nontrivial at the twist places. Let the algebraic form `Ξ` on `U(I_n)` be
@@ -176,43 +207,24 @@ lemma descentsVanish_hyperbolicSum {l₀ : NumberField.InfinitePlace E → r →
     (h_rank : 2 * card r + 2 * card N + 3 < card n) (ζ : WeylIndex n O.columnCount → ℂ) :
     DescentsVanish (hyperbolicSum N O.W) (stdSpace E n) (O.charW * upsilonU1 ^ card N)
       O.places.conjClosureᶜ (star (algFormCoeff 1 (gramForm ζ) Ξ.val)) := by
-  let y (ζ : WeylIndex n O.columnCount → ℂ) : G E 1 → ℂ := star (algFormCoeff 1 (gramForm ζ) Ξ.val)
-  have hy (ζ : WeylIndex n O.columnCount → ℂ) : (stdSpace E n).IsAutomorphic (y ζ) :=
-    isAutomorphic_star_algFormCoeff _ Ξ
   let ζ₀ : WeylIndex n O.columnCount → ℂ := highestVector O.columnCount O.paramV
+  let y₀ : G E 1 → ℂ := star (algFormCoeff 1 (gramForm ζ₀) Ξ.val)
   -- First take the highest vector `ζ₀`. The descents to `W` vanish, and
   -- `descentsVanish_add_planes` applies at `w`, to the conjugate of the point `O.liftHeckeRoot w`.
-  have h_bottom : DescentsVanish O.W (stdSpace E n) O.charW O.places.conjClosureᶜ (y ζ₀) :=
+  have h_bottom : DescentsVanish O.W (stdSpace E n) O.charW O.places.conjClosureᶜ y₀ :=
     descentsVanish_of_hyperplaneSumsAnnihilate _ h_ramified h_hyperplane
       (lift_polyVector_blockDatum_eq_zero h_fits h_theta)
-  have h_sph : y ζ₀ ∈ sphericalAt (finRightRep E 1) w := star_algFormCoeff_mem_sphericalAt hw_off ζ₀
+  have h_sph : y₀ ∈ sphericalAt (finRightRep E 1) w := star_algFormCoeff_mem_sphericalAt hw_off ζ₀
   have h_norm : ‖conj (O.liftHeckeRoot w)‖ = (√w.q ^ card r * w.q ^ (card n - card r - 1))⁻¹ := by
     simp [liftHeckeRoot, frobValue]
-  have hy_hecke : heckePolyOp (finRightRep E 1) hw (conj (O.liftHeckeRoot w)) (y ζ₀) = 0 :=
+  have hy_hecke : heckePolyOp (finRightRep E 1) hw (conj (O.liftHeckeRoot w)) y₀ = 0 :=
     heckePolyOp_star_algFormCoeff_eq_zero h_hecke ζ₀
   have h_top : DescentsVanish (hyperbolicSum N O.W) (stdSpace E n) (O.charW * upsilonU1 ^ card N)
-      O.places.conjClosureᶜ (y ζ₀) :=
-    descentsVanish_add_planes O.isConjDisjoint_places h_bottom (removePlanes N O.W) (hy ζ₀) hw
-      hw_off (HasWeight.charUnramifiedAt rfl rfl) h_sph h_norm hy_hecke h_rank
-  -- For real `x` the translate of `y ζ₀` by `x` is the coefficient at `x ζ₀`, and these vectors
-  -- span.
-  refine fun φ hφ ↦ funext fun g ↦ ?_
-  let coeff : (WeylIndex n O.columnCount → ℂ) →ₗ[ℂ] (stdSpace E n).rapidFunctions.toSubmodule :=
-    { toFun ζ := ⟨y ζ, (hy ζ).mem_rapidFunctions fun _ _ ↦ rfl⟩
-      map_add' := by simp [y, algFormCoeff, funext_iff]
-      map_smul' := by simp [y, algFormCoeff, funext_iff] }
-  let Θ : ThetaKernel (𝒮 ((hyperbolicSum N O.W).hom (stdSpace E n))) (stdSpace E n)
-    (hyperbolicSum N O.W) :=
-    (pairThetaKer (hyperbolicSum N O.W) (stdSpace E n) (O.charW * upsilonU1 ^ card N) 1).swap
-  let descent : (WeylIndex n O.columnCount → ℂ) →ₗ[ℂ] ℂ := .proj g ∘ₗ Θ.liftBilin φ ∘ₗ coeff
-  suffices h_descent : descent = 0 from LinearMap.congr_fun h_descent ζ
-  refine eq_zero_of_forall_map_translate_highestVector_eq_zero O.isHCParam_paramV.injective
-    O.detExp descent fun x ↦ ?_
-  have h_translate : y (conjWeylRep O.columnCount O.detExp x ζ₀) = fun h ↦ y ζ₀ (h * (x, 1)) := by
-    simp [funext_iff, y, algFormCoeff_apply, ← gramForm_conjWeylRep (e := O.detExp) x ζ₀]
-  change lift Θ φ (y (conjWeylRep O.columnCount O.detExp x ζ₀)) g = 0
-  rw [h_translate]
-  exact congrFun (h_top.comp_mul_right (hy ζ₀) (by simp) φ hφ) g
+      O.places.conjClosureᶜ y₀ :=
+    descentsVanish_add_planes O.isConjDisjoint_places h_bottom (removePlanes N O.W)
+      (isAutomorphic_star_algFormCoeff _ Ξ) hw hw_off (HasWeight.charUnramifiedAt rfl rfl)
+      h_sph h_norm hy_hecke h_rank
+  exact descentsVanish_of_highestVector Ξ h_top ζ
 
 variable {l₀ : NumberField.InfinitePlace E → r → ℤ} [Nonempty r]
 
@@ -239,6 +251,55 @@ lemma exists_projOn_eq_pairTheta_ne_zero {s : r → ℤˣ} {t : n → ℤˣ} (W 
   refine ⟨(W.hom V).ϱ x' (vacElem _), ?_, ?_⟩
   · rw [projOn_rho _ fun i v _ ↦ hx' i v, projOn_vacElem]
   · rwa [pairTheta, ← rho_pairWeil, theta_rho]
+
+omit [Nonempty r] in
+/-- If `Φ` is fixed by `projOn` at `T`, `a` is trivial on determinants from
+`stdLevel E n ⊓ supportedOn n T`, and `y` has level `stdLevel E n ⊓ supportedOn n T`, then the
+product `h ↦ pairTheta W I_n a 1 Φ (g, h) * y h` keeps that level. -/
+private lemma hasLevel_pairTheta_mul {s : r → ℤˣ} (W : Space E r s) (a : AutChar E)
+    (T : Set (FinPlace E))
+    (ha : ∀ k ∈ stdLevel E n ⊓ supportedOn n T, a.val (G.det (s := (1 : n → ℤˣ)) (1, k)) = 1)
+    {y : G E (1 : n → ℤˣ) → ℂ} (hy_level : HasLevel y (stdLevel E n ⊓ supportedOn n T))
+    (g : G E s) {Φ : 𝒮 (W.hom (stdSpace E n))} (hΦ : projOn (W.hom (stdSpace E n)) T Φ = Φ) :
+    HasLevel (fun h : G E (1 : n → ℤˣ) ↦ pairTheta W (stdSpace E n) a 1 Φ (g, h) * y h)
+      (stdLevel E n ⊓ supportedOn n T) := by
+  -- The level at `T` fixes `Φ`, as `a` is trivial on its determinants, and it fixes `y`.
+  intro k hk h
+  have h_datum : pairWeil W (stdSpace E n) a 1 ((1, 1), (1, k)) Φ = Φ := by
+    rw [pairWeil_eq_smul_of_projOn_eq _ hΦ (one_mem _) hk]
+    simp [ha k hk]
+  have h_kernel : pairTheta W (stdSpace E n) a 1 Φ (g, h * (1, k)) =
+      pairTheta W (stdSpace E n) a 1 Φ (g, h) := by
+    rw [← mul_one g, ← mk_mul_mk, pairTheta_mul, mul_one]
+    exact congrArg (pairTheta W (stdSpace E n) a 1 · (g, h)) h_datum
+  simp only [h_kernel, hy_level k hk h]
+
+omit [Nonempty r] in
+/-- Kernels multiply in the sum `W ⊕ ℍ^N`, so if the descents of `y` to `W ⊕ ℍ^N` vanish for all
+data fixed by `projOn` at `T`, then the descents of `h ↦ pairTheta W I_n a 1 Φ (g, h) * y h` to
+`ℍ^N` vanish for all such data. -/
+private lemma descentsVanish_pairTheta_mul {s : r → ℤˣ} (W : Space E r s) (a : AutChar E)
+    (T : Set (FinPlace E)) {y : G E (1 : n → ℤˣ) → ℂ}
+    (hy_desc : DescentsVanish (hyperbolicSum N W) (stdSpace E n) (a * upsilonU1 ^ card N) T y)
+    (g : G E s) {Φ : 𝒮 (W.hom (stdSpace E n))} (hΦ : projOn (W.hom (stdSpace E n)) T Φ = Φ) :
+    DescentsVanish (hyperbolicSpace E N) (stdSpace E n) (1 * upsilonU1 ^ card N) T
+      (fun h : G E (1 : n → ℤˣ) ↦ pairTheta W (stdSpace E n) a 1 Φ (g, h) * y h) := by
+  refine fun φ' hφ' ↦ funext fun g' ↦ ?_
+  let Φ' : 𝒮 ((hyperbolicSum N W).hom (stdSpace E n)) := boxProd homSigns_sum_source φ' Φ
+  have hΦ' : projOn _ T Φ' = Φ' := (boxProd_projOn ..).symm.trans (by rw [hφ', hΦ])
+  have h_kernel (h : G E 1) :
+      pairTheta (hyperbolicSum N W) (stdSpace E n) (a * upsilonU1 ^ card N) 1 Φ'
+        (.sum (g', g), h) =
+        pairTheta (hyperbolicSpace E N) (stdSpace E n) (1 * upsilonU1 ^ card N) 1 φ' (g', h) *
+          pairTheta W (stdSpace E n) a 1 Φ (g, h) := by
+    rw [mul_comm a, one_mul]
+    exact (congrArg _ (pairWeil_boxProd_source ..)).trans (theta_boxProd_source ..)
+  refine (integral_congr_ae (.of_forall fun h ↦ ?_)).trans
+    (congrFun (hy_desc Φ' hΦ') (.sum (g', g)))
+  change pairTheta (hyperbolicSpace E N) _ _ 1 φ' (g', h) *
+      (pairTheta W (stdSpace E n) a 1 Φ (g, h) * y h) =
+    pairTheta (hyperbolicSum N W) _ _ 1 Φ' (.sum (g', g), h) * y h
+  rw [h_kernel, mul_assoc]
 
 omit [Nonempty r] in
 /-- Let `W` be a Hermitian space over the CM field `E` of signature `s` on `r`, let
@@ -273,36 +334,11 @@ lemma integral_pairTheta_mul_eq_zero_of_descentsVanish {s : r → ℤˣ} (W : Sp
   have hy₂_rat : (stdSpace E n).Γ.FixesLeft y₂ := fun δ hδ h ↦
     congrArg₂ (· * ·) ((pairThetaKer W (stdSpace E n) a 1).swap.theta_rat_mul δ hδ h)
       (hy.rat_mul δ hδ h)
-  -- The level at `T` fixes `y₂`: it fixes `Φ`, as `a` is trivial on its determinants, and it fixes
-  -- `y`.
-  have hy₂_level : HasLevel y₂ (stdLevel E n ⊓ supportedOn n T) := by
-    intro k hk h
-    have h_datum : pairWeil W (stdSpace E n) a 1 ((1, 1), (1, k)) Φ = Φ := by
-      rw [pairWeil_eq_smul_of_projOn_eq _ hΦ (one_mem _) hk]
-      simp [ha k hk]
-    have h_kernel : ϑ (h * (1, k)) = ϑ h := by
-      simp only [ϑ]
-      rw [← mul_one g, ← mk_mul_mk, pairTheta_mul, mul_one]
-      exact congrArg (pairTheta W (stdSpace E n) a 1 · (g, h)) h_datum
-    simp only [y₂, h_kernel, hy_level k hk h]
-  -- Kernels multiply in the sum `W ⊕ ℍ^N`, so a descent of `y₂` to `ℍ^N` is a descent of `y`.
+  have hy₂_level : HasLevel y₂ (stdLevel E n ⊓ supportedOn n T) :=
+    hasLevel_pairTheta_mul W a T ha hy_level g hΦ
   have hy₂_desc :
-      DescentsVanish (hyperbolicSpace E N) (stdSpace E n) (1 * upsilonU1 ^ card N) T y₂ := by
-    refine fun φ' hφ' ↦ funext fun g' ↦ ?_
-    let Φ' : 𝒮 ((hyperbolicSum N W).hom (stdSpace E n)) := boxProd homSigns_sum_source φ' Φ
-    have hΦ' : projOn _ T Φ' = Φ' := (boxProd_projOn ..).symm.trans (by rw [hφ', hΦ])
-    have h_kernel (h : G E 1) :
-        pairTheta (hyperbolicSum N W) (stdSpace E n) (a * upsilonU1 ^ card N) 1 Φ'
-          (.sum (g', g), h) =
-          pairTheta (hyperbolicSpace E N) (stdSpace E n) (1 * upsilonU1 ^ card N) 1 φ' (g', h) * ϑ
-            h := by
-      rw [mul_comm a, one_mul]
-      exact (congrArg _ (pairWeil_boxProd_source ..)).trans (theta_boxProd_source ..)
-    refine (integral_congr_ae (.of_forall fun h ↦ ?_)).trans
-      (congrFun (hy_desc Φ' hΦ') (.sum (g', g)))
-    change pairTheta (hyperbolicSpace E N) _ _ 1 φ' (g', h) * y₂ h =
-      pairTheta (hyperbolicSum N W) _ _ 1 Φ' (.sum (g', g), h) * y h
-    rw [h_kernel, mul_assoc]
+      DescentsVanish (hyperbolicSpace E N) (stdSpace E n) (1 * upsilonU1 ^ card N) T y₂ :=
+    descentsVanish_pairTheta_mul W a T hy_desc g hΦ
   have h_period : ∫ h₂, y₂ (diag (h₁, h₂)) ∂(stdSpace E l).quotMeasure = 0 :=
     integral_definiteBlockEmb_eq_zero_of_descentsVanish (.mul (by fun_prop) hy.continuous) hy₂_rat
       hy₂_level ε hy₂_desc h₁
@@ -531,6 +567,28 @@ lemma hyperplaneSum_apply_eq_zero_of_rank_one {O : DescentPair E Unit n}
   rw [← mul_apply_eq_comp, ← map_mul, h_zero, map_zero, LinearMap.zero_apply]
 
 omit [WeilData E] [Nonempty r] in
+/-- At a twist place `O.twistPlace i`, conjugating a second-block element `U.block ε (1, k)` by
+`x` supported at the chosen places of `O` reduces to the block matrix `(1, k)`, so its transpose
+fixes the inclusion matrix of any `e'` whose range lies in the first block `N`. -/
+private lemma reduceAt_twistPlace_transpose_mul_inclMatrix (ε : N ⊕ l ≃ n) {x : Gf E n}
+    (hx : x ∈ supportedOn n (.range O.chosenPlace)) {e' : r ↪ n} {rowInBlock : r → N}
+    (he' : ⇑e' = ε ∘ inl ∘ rowInBlock) (k : stdLevel E l)
+    (h_mem : x⁻¹ * U.block ε (1, k) * x ∈ stdLevel E n) (i : O.TwistIndex) :
+    (stdLevel.reduceAt (O.twistPlace i) ⟨_, h_mem⟩).valᵀ *
+        inclMatrix (ResField (O.twistPlace i)) e' =
+      inclMatrix (ResField (O.twistPlace i)) e' := by
+  obtain ⟨h_blk, h_red⟩ : ∃ h : U.block ε (1, k.val) ∈ stdLevel E n,
+      stdLevel.reduceAt (O.twistPlace i) ⟨_, h⟩ =
+        reindexGL ε (blockGL (1, stdLevel.reduceAt (O.twistPlace i) k)) := by
+    simpa using! map_block_eq_blockGL (reduceAt (O.twistPlace i)) ε 1 k
+  have h_eq : stdLevel.reduceAt (O.twistPlace i) ⟨_, h_mem⟩ = stdLevel.reduceAt (O.twistPlace i)
+      ⟨_, h_blk⟩ :=
+    (MonoidHom.eq_iff _).2
+      (stdLevel.reduceAt_eq_one_of_atPlace (by simp [atPlace_twistPlace_eq_one hx]))
+  rw [h_eq.trans h_red, mul_inclMatrix]
+  simp [← ext_iff, reindex_equiv ε, inclMatrix, he', eq_comm (α := N), Matrix.one_apply]
+
+omit [WeilData E] [Nonempty r] in
 /-- Conjugates of the second block fix forms. Let `ε` split `I_n = I_N ⊕ I_l`, with `U.block ε` the
 block diagonal embedding; `reduceAt` is reduction to the residue field and `inclMatrix e` the matrix
 of the columns `e` of `1`. Let `A` in the maximal level `stdLevel E n` have columns `O.incl` equal
@@ -565,22 +623,9 @@ lemma algFormRep_conj_block_apply_eq_self (Ξ : O.FormV) (ε : N ⊕ l ≃ n) {x
       (stdLevel.reduceAt (O.placeAt (inr i)) c).valᵀ *
           inclMatrix (ResField (O.placeAt (inr i))) O.incl =
         inclMatrix (ResField (O.placeAt (inr i))) O.incl := by
-    obtain ⟨h_blk, h_red⟩ : ∃ h : U.block ε (1, k.val) ∈ stdLevel E n,
-      stdLevel.reduceAt (O.twistPlace i) ⟨_, h⟩ =
-        reindexGL ε (blockGL (1, stdLevel.reduceAt (O.twistPlace i) k)) := by
-      simpa using! map_block_eq_blockGL (reduceAt (O.twistPlace i)) ε 1 k
-    have h_eq : stdLevel.reduceAt (O.twistPlace i) ⟨_, h_mem⟩ = stdLevel.reduceAt (O.twistPlace i)
-      ⟨_, h_blk⟩ :=
-      (MonoidHom.eq_iff _).2
-        (stdLevel.reduceAt_eq_one_of_atPlace (by simp [atPlace_twistPlace_eq_one hx]))
-    have h_fix_rows : (stdLevel.reduceAt (O.twistPlace i) ⟨_, h_mem⟩).valᵀ *
-          inclMatrix (ResField (O.twistPlace i)) e' =
-        inclMatrix (ResField (O.twistPlace i)) e' := by
-      rw [h_eq.trans h_red, mul_inclMatrix]
-      simp [← ext_iff, reindex_equiv ε, inclMatrix, he', eq_comm (α := N), Matrix.one_apply]
     -- Cancel `A` on both sides; `O.placeAt (inr i)` is `O.twistPlace i` by definition.
     simpa [c, ← hA_row, transpose_nonsing_inv, Matrix.mul_right_inj_of_invertible, -elim_inr,
-      Matrix.mul_assoc] using! h_fix_rows
+      Matrix.mul_assoc] using! reduceAt_twistPlace_transpose_mul_inclMatrix ε hx he' k h_mem i
   -- By `smul_chosenGLRep_eq_apply_of_triangular`, `c` then acts on `Ξ` as the block `1`.
   have h_act := (O.smul_chosenGLRep_eq_apply_of_triangular Ξ c 1
     (fun i ↦ by simpa [-elim_inl] using h_col i)
@@ -697,6 +742,39 @@ lemma algFormRep_conj_block_eq_self {Ξ : O.FormV} (L : DividedLattice O) (k : s
     h_mem'
     h_fixY
 
+omit [WeilData E] [Nonempty r] in
+/-- Equivariance of the conjugate Cartan product `ζ ↦ cartanProduct V.ε 1 y (star ζ)` for the real
+points of the second block `I_l`: if `g` is the block matrix `(1, u)` in the splitting `V.ε` at
+every infinite place, then `conjWeylRep O.columnCount O.detExp g` applied to
+`cartanProduct V.ε 1 y (star ζ)` equals
+`cartanProduct V.ε 1 y (star (conjWeylRep O.colsMinus 0 u ζ))`. -/
+private lemma conjWeylRep_cartanProduct_star (y : WeylIndex N O.colsPlus → ℂ)
+    (g : GInf E (1 : n → ℤˣ)) (u : GInf E (1 : l → ℤˣ)) (ζ : WeylIndex l O.colsMinus → ℂ)
+    (hg : ∀ τ : InfinitePlace E, (g τ : GL n ℂ) = reindexGL V.ε (blockGL (1, u τ))) :
+    conjWeylRep O.columnCount O.detExp g (cartanProduct V.ε 1 y (star ζ)) =
+      cartanProduct V.ε 1 y (star (conjWeylRep O.colsMinus 0 u ζ)) := by
+  have h_inv (τ : InfinitePlace E) : (g τ).val.val⁻¹ = (g τ).val.valᴴ := by
+    simpa using U.form_mul_inv_eq (g τ)
+  -- In the first block the columns of `conj g` are those of `1`; in the second those of its
+  -- inverse transpose, which is `g`, are given by `u`.
+  have h_first (τ : InfinitePlace E) : ((g τ).val.val.map conj).submatrix id (V.ε ∘ inl) =
+      (1 : Matrix n n ℂ).submatrix id (V.ε ∘ inl) := by
+    simp [hg, ← ext_iff, reindex_equiv V.ε, Matrix.one_apply]
+  have h_second (τ : InfinitePlace E) : ((g τ).val.valᴴ.map conj)ᵀ.submatrix id (V.ε ∘ inr) =
+      (1 : Matrix n n ℂ).submatrix id (V.ε ∘ inr) * (u τ).val.val.map (conj ∘ conj) := by
+    simp [hg, ← ext_iff, Matrix.mul_apply, reindex_equiv V.ε, Matrix.one_apply]
+  -- `conjWeylRep` acts through the conjugate matrix `gc`, which `weylRep_mulVec_cartanProduct`
+  -- moves into `cartanProduct`; there it acts on the two factors by the Schur maps of those
+  -- columns.
+  let gc (τ : InfinitePlace E) : GL n ℂ := GeneralLinearGroup.map conj (g τ).val
+  suffices h_factors : cartanProduct V.ε gc y (star ζ) =
+      cartanProduct V.ε 1 y (star (conjWeylRep O.colsMinus 0 u ζ)) by
+    simpa [gc, conjWeylRep, weylRep_mulVec_cartanProduct, V.hasColumnsBelow,
+      HasColumnsBelow] using! h_factors
+  simp [gc, conjWeylRep, cartanProduct, weylRep, star_mulVec, ← mulVec_transpose,
+    conjTranspose_transpose, V.hasColumnsBelow.2.schur_mul_schur, ← map_inv, h_inv, h_first,
+    h_second, -transpose_map_starRingEnd]
+
 /-- Slices of false lifts are orthogonal to theta kernels. Let `O` be a descent pair `(W, I_n)`, and
 let `V` split `I_n = I_N ⊕ I_l` with the indices of `W` and those of a further index type `ι`
 embedded in `N`. Let `L` be a divided lattice `γ 𝒪ⁿ`, with `γ = L.point` supported at the chosen
@@ -727,28 +805,8 @@ lemma stdClassSum_inner_productForm_eq_zero (hO_fits : O.FitsParams l₀)
   -- `C` is equivariant for the real group of the second block.
   have hC (g : GInf E (1 : n → ℤˣ)) (u : GInf E (1 : l → ℤˣ)) (ζ : WeylIndex l O.colsMinus → ℂ)
       (hg : ∀ τ : InfinitePlace E, (g τ : GL n ℂ) = reindexGL V.ε (blockGL (1, u τ))) :
-      conjWeylRep O.columnCount O.detExp g (C ζ) = C (conjWeylRep O.colsMinus 0 u ζ) := by
-    have h_inv (τ : InfinitePlace E) : (g τ).val.val⁻¹ = (g τ).val.valᴴ := by
-      simpa using U.form_mul_inv_eq (g τ)
-    -- In the first block the columns of `conj g` are those of `1`; in the second those of its
-    -- inverse transpose, which is `g`, are given by `u`.
-    have h_first (τ : InfinitePlace E) : ((g τ).val.val.map conj).submatrix id (V.ε ∘ inl) =
-        (1 : Matrix n n ℂ).submatrix id (V.ε ∘ inl) := by
-      simp [hg, ← ext_iff, reindex_equiv V.ε, Matrix.one_apply]
-    have h_second (τ : InfinitePlace E) : ((g τ).val.valᴴ.map conj)ᵀ.submatrix id (V.ε ∘ inr) =
-        (1 : Matrix n n ℂ).submatrix id (V.ε ∘ inr) * (u τ).val.val.map (conj ∘ conj) := by
-      simp [hg, ← ext_iff, Matrix.mul_apply, reindex_equiv V.ε, Matrix.one_apply]
-    -- `conjWeylRep` acts through the conjugate matrix `gc`, which `weylRep_mulVec_cartanProduct`
-    -- moves into `cartanProduct`; there it acts on the two factors by the Schur maps of those
-    -- columns.
-    let gc (τ : InfinitePlace E) : GL n ℂ := GeneralLinearGroup.map conj (g τ).val
-    suffices h_factors : cartanProduct V.ε gc y (star ζ) =
-        cartanProduct V.ε 1 y (star (conjWeylRep O.colsMinus 0 u ζ)) by
-      simpa [gc, C, conjWeylRep, weylRep_mulVec_cartanProduct, V.hasColumnsBelow,
-        HasColumnsBelow] using! h_factors
-    simp [gc, conjWeylRep, cartanProduct, weylRep, star_mulVec, ← mulVec_transpose,
-      conjTranspose_transpose, V.hasColumnsBelow.2.schur_mul_schur, ← map_inv, h_inv, h_first,
-      h_second, -transpose_map_starRingEnd]
+      conjWeylRep O.columnCount O.detExp g (C ζ) = C (conjWeylRep O.colsMinus 0 u ζ) :=
+    conjWeylRep_cartanProduct_star V y g u ζ hg
   have C_apply (ζ : WeylIndex l O.colsMinus → ℂ) : C ζ = cartanProduct V.ε 1 y (star ζ) := rfl
   simp_rw [DividedSplitting.productForm, LinearMap.comp_apply, inner_classForm, ← C_apply]
   refine stdClassSum_gramForm_kernelVector_eq_zero hO_fits h_twist h_reflect hθ h_hecke h_rank V.ε

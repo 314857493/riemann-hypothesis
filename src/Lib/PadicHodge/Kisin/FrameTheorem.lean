@@ -320,8 +320,8 @@ private lemma frobE_pow_smul_apply_comb (F : Frame L) (μ : L.Functional) (m : �
         basisValues μ ⬝ᵥ (frobPowToBdR m).mapMatrix
           ((k.E.val ^ (a + a) • F.Q.map ainfToBPlus).map (↑)) *ᵥ t • 1 := by
     rw [F.smul_comb_eq_latticeVec, F.U_mul_Z]
-  rw [Matrix.map_mul, F.isPeriodMatrixOf.map_eq_smul, ← ha, map_mul, ← mulVec_mulVec,
-    dotProduct_mulVec] at h_cmp
+  rw [Matrix.map_mul, ← matrixIncl_apply, F.isPeriodMatrixOf.map_eq_smul, ← ha, map_mul,
+    ← mulVec_mulVec, dotProduct_mulVec] at h_cmp
   apply (((isUnit_smul_of_dvd_mu 1 ⟨_, F.isPeriodMatrixOf.E_mul_tau_mul.symm⟩).pow a).map
     (frobPowToBdR m)).mul_left_cancel
   -- The normalisation unfolds the maps and the coordinates; `ring_nf` then closes the goal.
@@ -559,6 +559,43 @@ private lemma linearIndependent_n (F : Frame L) : LinearIndependent Ainf F.n :=
 private lemma span_n_eq_kisinModule (F : Frame L) : span k.S (Set.range F.n) = L.kisinModule := by
   simpa [frobKisinAinf_zero] using F.span_phi_pow_smul_n_eq_valueFieldPoints 0
 
+/-- Given a radius factorisation `IsRadiusFactorization k.chart F.Z l L.jumpBound V D` and a
+coefficient tuple `y` in `natCongruentSet` modulo `E ^ A`, every form `μ ∈ L.forms` evaluated at
+`∑ i, (y i).val • (φ ^ l • F.n i)` is fixed modulo `hodgeFil A` by every `g ∈ k.subgroup`. -/
+private lemma smul_sub_mem_hodgeFil_of_mem_natCongruentSet (F : Frame L) {l A : ℕ}
+    {V : (Matrix (Fin (finrank ℤ_[p] L.Carrier)) (Fin (finrank ℤ_[p] L.Carrier)) Amax)ˣ}
+    {D : Matrix (Fin (finrank ℤ_[p] L.Carrier)) (Fin (finrank ℤ_[p] L.Carrier)) BPlus}
+    (hVD : IsRadiusFactorization k.chart F.Z l L.jumpBound V D)
+    {y : Fin (finrank ℤ_[p] L.Carrier) → k.S}
+    (hy : y ∈ natCongruentSet k.chart (V.val.map (algebraMap Amax BPlus)) A)
+    {μ : L.Functional} (hμ : μ ∈ L.forms) (g : k.subgroup) :
+    toGp g.val • μ (Fintype.linearCombination k.S (fun i ↦ φ ^ l • F.n i) y) -
+      μ (Fintype.linearCombination k.S (fun i ↦ φ ^ l • F.n i) y) ∈ hodgeFil A := by
+  -- Here `V * y = r + E ^ A • w` with `r` a vector of naturals.
+  choose r w hw using mem_natCongruentSet.mp hy
+  let coords : Fin (finrank ℤ_[p] L.Carrier) → BdR :=
+    basisValues μ ᵥ* (frobPowToBdR l).mapMatrix F.M
+  have h_val : ∑ i, (y i).val • μ (φ ^ l • F.n i) =
+      coords ⬝ᵥ (↑) ∘ (D *ᵥ ((fun i ↦ (r i : BPlus)) + ainfToBPlus k.E.val ^ A • w)) := by
+    simpa [coords, comb, hVD.map_frobEnd_eq, ← mulVec_mulVec,
+      eq_add_of_sub_eq' (funext hw : _ = (_ : BPlus) • w), algebraMap.smul, ← smul_sum, dotProduct,
+      Function.comp_def, Fintype.linearCombination_apply, smul_mulVec] using
+      F.frobE_pow_smul_apply_comb μ l fun i ↦ (y i : Ainf)
+  -- The part with `r` is fixed by `g`, and the part with `E ^ A • w` lies in `hodgeFil A`.
+  have h_coords_fix (ν : Fin (finrank ℤ_[p] L.Carrier)) : toGp g.val • coords ν = coords ν :=
+    ((F.mem_forms_iff l).mp hμ g ν).symm
+  have hD_fix (ν i : Fin (finrank ℤ_[p] L.Carrier)) : toGp g.val • D ν i = D ν i := by
+    simpa using congrFun₂ (hVD.smul_C_eq _ (fixes g).left) ν i
+  have h_err : ∑ ν, coords ν *
+      (phiInvToBdR 0 (k.frobE 0) ^ (A : ℤ) * algebraMap BPlus BdR (D ν ⬝ᵥ w)) ∈
+        hodgeFil (0 + (A + 0)) :=
+    sum_mem fun ν _ ↦ mul_mem_hodgeFil (F.coord_mem_hodgeFil_zero_and_mem_valueField l hμ ν).left
+      (mul_mem_hodgeFil (phiInvToBdR_frobE_zpow_mem_hodgeFil 0 A) algebraMap_mem_hodgeFil_zero)
+  simpa [h_val, ↓mulVec_add, mul_add, frobE, smul_sum, h_coords_fix, hD_fix,
+    Fintype.linearCombination_apply, smul_eq_val_smul, dotProduct, mulVec_smul, mulVec,
+    ← IsScalarTower.algebraMap_apply, sum_add_distrib, phiInvToBdR] using
+    sub_mem (smul_mem_hodgeFil (toGp g) h_err) h_err
+
 /-- Clause (b) of `frame_theorem`. Let `3 e ≤ p ^ l` and `e A ≤ p ^ l δ`. Then `p ^ (4 δ)` times a
 vector `x` of `L.valueFieldPoints (L.frobKisinAinf l)` lies in the `S`-span of the vectors `y`
 of that module with `g • μ y - μ y ∈ hodgeFil A` for all `μ ∈ L.forms` and all `g ∈ Γ'`. -/
@@ -572,36 +609,12 @@ private lemma pow_smul_mem_span_of_mem_valueFieldPoints (F : Frame L) {l A δ : 
   -- `p ^ (4 δ) • c` lies in the span of the `y` with `V * y` natural modulo `E ^ A`.
   simp only [← F.span_phi_pow_smul_n_eq_valueFieldPoints l, mem_span_range_iff_exists_fun] at hx ⊢
   obtain ⟨c, rfl⟩ := hx
-  obtain ⟨V, D, hD, hZV, h_rad⟩ :=
+  obtain ⟨V, D, hVD⟩ :=
     radius_lemma (fixes _) (by simpa using (exists_smul_z 1).choose_spec) F.Z_mem F.Y_mul_Z
       (F.exists_smul_Z _ (fixes _)).choose_spec hl L.jumpBound
   rw [← Fintype.linearCombination_apply, ← map_nsmul]
-  refine mapsTo_span (fun y hy ↦ ?_) (h_rad A δ hA c)
-  refine ⟨⟨y, rfl⟩, fun μ hμ g ↦ ?_⟩
-  -- Here `V * y = r + E ^ A • w` with `r` a vector of naturals.
-  choose r w hw using mem_natCongruentSet.mp hy
-  let coords : Fin (finrank ℤ_[p] L.Carrier) → BdR :=
-    basisValues μ ᵥ* (frobPowToBdR l).mapMatrix F.M
-  have h_val : ∑ i, (y i).val • μ (φ ^ l • F.n i) =
-      coords ⬝ᵥ (↑) ∘ (D *ᵥ ((fun i ↦ (r i : BPlus)) + ainfToBPlus k.E.val ^ A • w)) := by
-    simpa [coords, comb, hZV, ← mulVec_mulVec,
-      eq_add_of_sub_eq' (funext hw : _ = (_ : BPlus) • w), algebraMap.smul, ← smul_sum, dotProduct,
-      Function.comp_def, Fintype.linearCombination_apply, smul_mulVec] using
-      F.frobE_pow_smul_apply_comb μ l fun i ↦ (y i : Ainf)
-  -- The part with `r` is fixed by `g`, and the part with `E ^ A • w` lies in `hodgeFil A`.
-  have h_coords_fix (ν : Fin (finrank ℤ_[p] L.Carrier)) : toGp g.val • coords ν = coords ν :=
-    ((F.mem_forms_iff l).mp hμ g ν).symm
-  have hD_fix (ν i : Fin (finrank ℤ_[p] L.Carrier)) : toGp g.val • D ν i = D ν i := by
-    simpa using congrFun₂ (hD _ (fixes g).left) ν i
-  have h_err : ∑ ν, coords ν *
-      (phiInvToBdR 0 (k.frobE 0) ^ (A : ℤ) * algebraMap BPlus BdR (D ν ⬝ᵥ w)) ∈
-        hodgeFil (0 + (A + 0)) :=
-    sum_mem fun ν _ ↦ mul_mem_hodgeFil (F.coord_mem_hodgeFil_zero_and_mem_valueField l hμ ν).left
-      (mul_mem_hodgeFil (phiInvToBdR_frobE_zpow_mem_hodgeFil 0 A) algebraMap_mem_hodgeFil_zero)
-  simpa [h_val, ↓mulVec_add, mul_add, frobE, smul_sum, h_coords_fix, hD_fix,
-    Fintype.linearCombination_apply, smul_eq_val_smul, dotProduct, mulVec_smul, mulVec,
-    ← IsScalarTower.algebraMap_apply, sum_add_distrib, phiInvToBdR] using
-    sub_mem (smul_mem_hodgeFil (toGp g) h_err) h_err
+  refine mapsTo_span (fun y hy ↦ ?_) (hVD.pow_smul_mem_span A δ hA c)
+  refine ⟨⟨y, rfl⟩, fun μ hμ g ↦ F.smul_sub_mem_hodgeFil_of_mem_natCongruentSet hVD hy hμ g⟩
 
 /-- Clause (d) of `frame_theorem`: for a crystalline form `μ` and `y` in the Kisin module,
 `E ^ a • μ y` with `a = L.jumpBound` is the image of an element of `k.bicommutant`. -/
@@ -627,6 +640,28 @@ private lemma exists_mem_bicommutant_of_mem_kisinModule (F : Frame L) {μ : L.Fu
       dotProduct, vecMul, basisValues, Prod.mk_one_one, ← IsScalarTower.algebraMap_apply] using
       F.frobE_pow_smul_apply_comb μ 0 fun i ↦ (c i : Ainf)
 
+/-- If `d` divides `r` whenever `ainfToBPlus d` divides `ainfToBPlus (k.E.val ^ m * r)`, and every
+crystalline form `μ` maps `k.E.val ^ n • F.comb 0 t` into `BPlus ∙ algebraMap Ainf BdR d`, then
+`d` divides every coefficient `t i`. -/
+private lemma dvd_comb_coeff_of_forall_crysForms (F : Frame L) (d : Ainf)
+    (hd : ∀ {m : ℕ} {r : Ainf}, ainfToBPlus d ∣ ainfToBPlus (k.E.val ^ m * r) → d ∣ r)
+    (t : Fin (finrank ℤ_[p] L.Carrier) → Ainf) {n : ℕ}
+    (h_forms : ∀ μ ∈ L.crysForms, k.E.val ^ n • μ (F.comb 0 t) ∈ BPlus ∙ algebraMap Ainf BdR d)
+    (i : Fin (finrank ℤ_[p] L.Carrier)) :
+    d ∣ t i := by
+  have h_forms' (μ : L.Functional) (hμ : μ ∈ L.crysForms) :
+      μ (F.comb 0 (k.E.val ^ n • t)) ∈ BPlus ∙ algebraMap Ainf BdR d := by
+    rw [map_smul, map_smul]
+    exact h_forms μ hμ
+  obtain ⟨y, hy⟩ := mem_span_singleton.mp
+    (F.phiInvToBdR_frobE_pow_mul_mem_of_forall_crysForms 0 _ (k.E.val ^ n • t) h_forms' i)
+  have h_dvd_E : ainfToBPlus d ∣
+      ainfToBPlus (k.E.val ^ (L.jumpBound + L.jumpBound) * (k.E.val ^ n * t i)) := by
+    refine ⟨y, algebraMap_injective BPlus BdR ?_⟩
+    simpa [frobE, commutes y, smul_def', ← IsScalarTower.algebraMap_apply, phiInvToBdR] using
+      hy.symm
+  exact hd (map_dvd ainfToBPlus (hd h_dvd_E))
+
 /-- Clause (e) of `frame_theorem`. Suppose `d` divides `r` whenever `d` divides `E ^ m r` in
 `BPlus`. If every crystalline form `μ` has `E ^ n • μ x` in `BPlus ∙ d`, then `x ∈ L.kisinAinf` lies
 in `d • L.kisinAinf`. -/
@@ -637,20 +672,8 @@ private lemma mem_smul_kisinAinf_of_forall_crysForms (F : Frame L) (d : Ainf)
     x ∈ d • L.kisinAinf := by
   -- Read off the coefficients of `x` modulo `d`; the two powers of `E` are dropped by `hd`.
   obtain ⟨t, rfl⟩ := F.range_comb_zero.ge hx
-  have h_dvd (i : Fin (finrank ℤ_[p] L.Carrier)) : d ∣ t i := by
-    have h_forms' (μ : L.Functional) (hμ : μ ∈ L.crysForms) :
-        μ (F.comb 0 (k.E.val ^ n • t)) ∈ BPlus ∙ algebraMap Ainf BdR d := by
-      rw [map_smul, map_smul]
-      exact h_forms μ hμ
-    obtain ⟨y, hy⟩ := mem_span_singleton.mp
-      (F.phiInvToBdR_frobE_pow_mul_mem_of_forall_crysForms 0 _ (k.E.val ^ n • t) h_forms' i)
-    have h_dvd_E : ainfToBPlus d ∣
-        ainfToBPlus (k.E.val ^ (L.jumpBound + L.jumpBound) * (k.E.val ^ n * t i)) := by
-      refine ⟨y, algebraMap_injective BPlus BdR ?_⟩
-      simpa [frobE, commutes y, smul_def', ← IsScalarTower.algebraMap_apply, phiInvToBdR] using
-        hy.symm
-    exact hd (map_dvd ainfToBPlus (hd h_dvd_E))
-  obtain ⟨u, hu⟩ := F.exists_smul_comb_eq_of_dvd d t h_dvd
+  obtain ⟨u, hu⟩ :=
+    F.exists_smul_comb_eq_of_dvd d t (dvd_comb_coeff_of_forall_crysForms F d hd t h_forms)
   rw [← hu]
   exact smul_mem_pointwise_smul _ d _ (F.range_comb_zero.le ⟨u, rfl⟩)
 
@@ -839,7 +862,7 @@ theorem mem_kisinAinf_of_crysForms {x : L.Ambient}
   -- `tau ^ N` there.
   rw [← saturateBy_tau_span_kisinModule, ← kisinAinf_eq_span_kisinModule] at hx_sat
   obtain ⟨_, ⟨N, rfl⟩, hx_tau⟩ := hx_sat
-  obtain ⟨w, hw, hw_eq⟩ := (mem_smul_pointwise_iff_exists _ (tau ^ N) L.kisinAinf).mp <|
+  obtain ⟨w, _, hw_eq⟩ := (mem_smul_pointwise_iff_exists _ (tau ^ N) L.kisinAinf).mp <|
     mem_smul_kisinAinf_of_crysForms tau_pow_dvd_of_dvd_E_pow_mul hx_tau (n := n) fun μ hμ ↦
       (h_val μ hμ).elim fun s hs ↦ mem_span_singleton.mpr ⟨s, by
         rw [map_smul, smul_comm (k.E.val ^ n), hs, Algebra.smul_def, Algebra.smul_def, mul_comm]⟩
@@ -866,37 +889,25 @@ lemma apply_sum_sub_coord₀_smul_eq_zero_of_mem_crysForms {μ : L.Functional} {
       k.E.val ^ n • μ (∑ i : ι, u i • v i) = algebraMap BPlus BdR s)
     (hμ : μ ∈ L.crysForms) :
     μ (∑ i : ι, (u i - algebraMap k.S Ainf (k.coord₀ (u i))) • v i) = 0 := by
-  -- Write `E ^ a • μ (v i)`, with `a = jumpBound`, as the image of `q i ∈ bicommutant`, and put
-  -- `w i = E ^ n * q i`. In `BPlus`, `E ^ (a + n)` times the value on `∑ i, u i • v i` is
-  -- `∑ i, u i * w i`, which lies in `bicommutant`. The extended coordinate at `1` fixes it and
-  -- replaces each `u i` by its coordinate `c i`, so `E ^ (a + n)` kills the value on the
-  -- difference.
-  set a : ℕ := L.jumpBound
-  set c : ι → Ainf := fun i ↦ algebraMap k.S Ainf (k.coord₀ (u i))
-  choose q hq_mem hq using fun i : ι ↦
-    exists_mem_bicommutant_pow_smul_eq_of_mem_kisinModule hμ (hv_mem i)
+  -- Both the given scaled value and the power of `E` lie in `valueField 0`.
   obtain ⟨s, hs_mem, hs⟩ := h_val
-  let w : ι → BPlus := fun i ↦ ainfToBPlus (k.E.val ^ n) * q i
-  have hw_mem (i : ι) : w i ∈ k.bicommutant :=
-    mul_mem (ainfToBPlus_mem_bicommutant (k.E ^ n)) (hq_mem i)
-  have h_value (r : ι → Ainf) : k.E.val ^ a • k.E.val ^ n • μ (∑ i, r i • v i) =
-      algebraMap BPlus BdR (∑ i, ainfToBPlus (r i) * w i) := by
-    simp only [map_sum, map_smul, Finset.smul_sum, smul_comm (k.E.val ^ a), a, hq]
-    simp only [w, map_mul, ← IsScalarTower.algebraMap_apply, Algebra.smul_def, mul_left_comm]
-  have h_eq : ∑ i, ainfToBPlus (u i) * w i = ainfToBPlus (k.E.val ^ a) * s := by
-    apply algebraMap_injective BPlus BdR
-    rw [← h_value, hs, map_mul, ← IsScalarTower.algebraMap_apply, Algebra.smul_def]
-  have h_mem : ainfToBPlus (k.E.val ^ a) * s ∈ k.bicommutant :=
-    mul_mem (ainfToBPlus_mem_bicommutant (k.E ^ a)) hs_mem
-  have h_coord (i : ι) :
-      k.chart.extendedCoord k.oneIndex (ainfToBPlus (u i) * w i) = ainfToBPlus (c i) * w i := by
-    rw [mul_comm, k.chart.extendToBPlus_mul _ (hw_mem i), k.chart.extendToBPlus_ainfToBPlus,
-      LinearMap.comp_apply, Algebra.linearMap_apply, mul_comm]
-  have h_fix : ∑ i, ainfToBPlus (c i) * w i = ∑ i, ainfToBPlus (u i) * w i := by
-    simpa only [← h_eq, map_sum, h_coord] using k.chart.extendedCoord_oneIndex_eq_self h_mem
-  have h_zero : k.E.val ^ a • k.E.val ^ n • μ (∑ i, (u i - c i) • v i) = 0 := by
-    simp only [h_value, map_sub, sub_mul, Finset.sum_sub_distrib, h_fix, sub_self, map_zero]
-  simpa only [smul_eq_zero, pow_ne_zero _ k.chart.E_ne_zero, false_or] using h_zero
+  have h_scaled : k.E.val ^ n • μ (∑ i, u i • v i) ∈ valueField 0 := by
+    rw [hs]
+    exact algebraMap_bicommutant_mem_valueField ⟨s, hs_mem⟩
+  have hE : algebraMap Ainf BdR (k.E.val ^ n) ∈ valueField (k := k) 0 := by
+    simpa [phiInvToBdR] using (phiInvToBdR_mem_valueField (a := 0) (k.E ^ n))
+  have hE_ne : algebraMap Ainf BdR (k.E.val ^ n) ≠ 0 := fun h ↦
+    pow_ne_zero n k.chart.E_ne_zero ((algebraMap_injective Ainf BdR) (by simpa using h))
+  have h_value : μ (∑ i, u i • v i) ∈ valueField 0 := by
+    simpa only [Algebra.smul_def, mul_div_cancel_left₀ _ hE_ne] using div_mem h_scaled hE
+  -- Retracting the coefficients preserves the value, since the comparison lies in the field.
+  have h_sum (r : ι → Ainf) : ∑ i, phiInvToBdR 0 (r i) * μ (v i) = μ (∑ i, r i • v i) := by
+    simp [phiInvToBdR, smul_def']
+  have h_retract := sum_phiInvToBdR_coord₀_mul_sub_mem_of_mem_valueField
+    (fun i ↦ μ (v i)) u (fun i ↦ (hv_mem i).2 μ hμ.1) h_value
+    (W := ⊥) (by simp [h_sum])
+  have h_eq := sub_eq_zero.mp ((Submodule.mem_bot BdRPlus).mp h_retract)
+  simpa [h_sum, sub_smul, Finset.sum_sub_distrib, sub_eq_zero] using h_eq.symm
 
 /-- Let `x` be a vector of W(C^♭) ⊗ L, for a lattice `L` with jump sets over the Kummer chart `k`
 with ring S. Then `x` lies in the Kisin module of `L` if and only if two conditions hold. First,

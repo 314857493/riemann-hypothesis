@@ -169,7 +169,7 @@ lemma hasColumnsBelow_colsPlus :
 least the rank of `V°` and below the rank of `V_j`. -/
 lemma hasColumnsBelow_colsMinus :
     HasColumnsBelow (D.RowIndex ⊕ Fin D.t) D.SecondFactorIndex (D.descentPair ϑ j).colsMinus := by
-  refine hasColumnsBelow_of_eq_zero ?_ fun τ h h_le ↦ ?_
+  refine hasColumnsBelow_of_eq_zero ?_ fun _ h h_le ↦ ?_
   · simp only [Fintype.card_sum, Fintype.card_fin]
     omega
   · -- as `r ≤ h`, both entries of the row parameter in the formula are the entry `0`
@@ -245,6 +245,7 @@ for `ϑ = 1`. Here `Υ_{ϑ,i}` is `leftSideSeries`, a theta kernel times a class
 formed from the choice `i`. The constant depends neither on the twist nor on the choice. -/
 def firstFactorScale : ℂ := (exists_isIntegralAndSmall_leftSideSeries j).choose
 
+/-- The scaling constant `firstFactorScale j` is nonzero. -/
 lemma firstFactorScale_ne_zero : firstFactorScale j ≠ 0 :=
   (exists_isIntegralAndSmall_leftSideSeries j).choose_spec.1
 
@@ -570,7 +571,7 @@ lemma glue_mem_integralForms {l : ℕ} [Fact l.Prime] (φ : PadicPlace l)
   -- All stabilisers are trivial, so `glue ζ` is `M ^ l₁` times a plain sum of forms supported on
   -- one class, and it is enough to bound the gauge of each term.
   simp_rw [glue_apply, classSum, finsum_eq_sum_of_fintype, smul_sum]
-  refine sum_mem fun b _ ↦ sum_mem fun h _ g ↦ ?_
+  refine sum_mem fun b _ ↦ sum_mem fun h _ _ ↦ ?_
   simp only [classAut_gluingLevel_eq_bot j ϑ b.1.1, Subgroup.card_bot, Nat.cast_one, inv_one,
     one_smul]
   have h_M_mem : ↑D.M ∈ ((D.descentPair ϑ j).levelModulus 1 false).ideal :=
@@ -656,9 +657,55 @@ lemma card_stdClasses_le_exp_of_le {n : Type} [Fintype n] [DecidableEq n] {K : S
 /-- At the trivial twist the level `J_Λ` (`gluingLevel`) of a choice, whose matrix `Λ` is its
 first component, contains `J (ϖ²)`. -/
 lemma principalLevel_le_gluingLevel (i : ChoiceIndex j) :
-    principalLevel (FirstFactorIndex j) (D.piM ^ 2) ≤ gluingLevel j 1 i.1 := by
-  -- At the trivial twist the modulus of the level unfolds to `ϖ²`.
-  exact Modulus.principalLevel_le_levelOfSubgroup (D.ideal_untwistedModulus_eq_span.ge (by simp))
+    principalLevel (FirstFactorIndex j) (D.piM ^ 2) ≤ gluingLevel j 1 i.1 :=
+  -- At the trivial twist the modulus of the level has empty twist part, so its ideal is `(ϖ²)`.
+  Modulus.principalLevel_le_levelOfSubgroup
+    (((mul_one _).trans D.ideal_untwistedModulus_eq_span).ge (Ideal.subset_span rfl))
+
+variable {j} in
+/-- Upper bound on the denominator exponent of `splittingV j 1`. -/
+private abbrev denominatorExponentBound : ℕ :=
+  card D.Φ * (3 * D.m * (D.natB + D.offWeight + D.gap + D.m * D.gap)) +
+    card D.Φ * (D.t * (D.t * D.gap))
+
+/-- The denominator exponent of `splittingV j 1` is bounded by `denominatorExponentBound`. -/
+private lemma denominatorExponent_splittingV_one_le :
+    (splittingV j 1).denominatorExponent ≤ denominatorExponentBound (D := D) := by
+  have h_det (τ : NumberField.InfinitePlace D.E) :
+      ∑ i ∈ range (card (FirstFactorIndex j)), (untwistedDescentPair j).colsPlus τ i ≤
+        D.natB + D.offWeight + D.gap + D.m * D.gap := by
+    grind [card_detIndex_eq_sum j τ, card_detIndex_le j τ]
+  grw [DividedSplitting.denominatorExponent, h_det, colsMinus_le]
+  simp only [sum_const, Finset.card_range, card_univ, smul_eq_mul]
+  grw [card_secondFactorIndex_le D]
+  simp [denominatorExponentBound, mul_add, ← Nat.succ_mul]
+
+variable {j} in
+/-- The residue ring of `D.untwistedModulus 2` has at most `(D.M ^ 2) ^ (2 * f)` elements. -/
+private lemma card_residueRing_untwistedModulus_le :
+    Nat.card (D.untwistedModulus 2).ResidueRing ≤
+      (D.M ^ 2) ^ (2 * Core.numInfPlaces (P.E D.towerExp)) :=
+  Modulus.card_residueRing_le (D.ideal_untwistedModulus_eq_span.ge
+    (by simp [← piM_mul_star, Ideal.mem_span_singleton])) (NeZero.pos _)
+
+/-- Upper bound on `card (ChoiceIndex j × D.SecondFactorClasses)` from the counts of matrices,
+both sets of classes (each at most `exp b`), and row selections. -/
+private lemma card_choiceIndex_prod_secondFactorClasses_le :
+    (card (ChoiceIndex j × D.SecondFactorClasses) : ℝ) ≤
+      (Nat.card (D.untwistedModulus 2).ResidueRing ^ card (FirstFactorIndex j)) ^ card
+        D.CarrierIndex *
+        (exp D.b * ((card D.FlatIndex ^ (2 * D.m)) ^ D.reducedHalfGap) ^ card D.Φ) * exp D.b := by
+  -- Each of the two sets of classes has at most `exp b` elements.
+  have h_flat : Nat.card (StdClasses (principalLevel D.FlatIndex (D.piM ^ 2))) ≤ exp D.b :=
+    card_stdClasses_le_exp_of_le le_rfl (by
+      grind [Fintype.card_fin, D.six_mul_r_le_n, D.hundred_mul_m_add_nine_lt_k, D.r_add_one])
+  have h_second :
+      Nat.card (StdClasses (principalLevel D.SecondFactorIndex (D.piM ^ 2))) ≤ exp D.b :=
+    card_stdClasses_le_exp_of_le le_rfl (card_secondFactorIndex_le_two_mul_n D)
+  nth_grw 1 [← h_flat]
+  grw [← h_second]
+  -- What is left counts the matrices, the two sets of classes and the selections of rows.
+  simp [↓Nat.card_prod, ↓card_eq_nat_card (α := _ × _), Matrix, mul_assoc]
 
 /-- The bound `(M ^ l₁)² · exp b · (n · exp b · G)² ≤ exp (f m b log² b)`. Here `M = D.M` is the
 principal level, `l₁ = DividedSplitting.denominatorExponent` the exponent of `M` in the denominator
@@ -672,48 +719,19 @@ lemma M_pow_denominatorExponent_sq_mul_le_exp :
       exp (D.f * D.m * D.b * D.logB ^ 2) := by
   have hM : (1 : ℝ) ≤ D.M := mod_cast NeZero.one_le
   have h_aut : 0 < D.chosenGroupOrder := NeZero.pos _
-  set L : ℕ := card D.Φ * (D.t * (D.t * D.gap)) with hL
-  have h_det (τ : NumberField.InfinitePlace D.E) :
-      ∑ i ∈ range (card (FirstFactorIndex j)), (untwistedDescentPair j).colsPlus τ i ≤
-        D.natB + D.offWeight + D.gap + D.m * D.gap := by
-    grind [card_detIndex_eq_sum j τ, card_detIndex_le j τ]
-  set e : ℕ := card D.Φ * (3 * D.m * (D.natB + D.offWeight + D.gap + D.m * D.gap)) + L with he
-  have h_exponent : (splittingV j 1).denominatorExponent ≤ e := by
-    grw [DividedSplitting.denominatorExponent, h_det, colsMinus_le]
-    simp only [sum_const, Finset.card_range, card_univ, smul_eq_mul]
-    grw [card_secondFactorIndex_le D]
-    simp [he, hL, mul_add, ← Nat.succ_mul]
-  have h_ring : Nat.card (D.untwistedModulus 2).ResidueRing ≤
-      (D.M ^ 2) ^ (2 * Core.numInfPlaces (P.E D.towerExp)) :=
-    Modulus.card_residueRing_le (D.ideal_untwistedModulus_eq_span.ge
-      (by simp [← piM_mul_star, Ideal.mem_span_singleton])) (NeZero.pos _)
-  have h_card : card (ChoiceIndex j × D.SecondFactorClasses) ≤
-      (Nat.card (D.untwistedModulus 2).ResidueRing ^ card (FirstFactorIndex j)) ^ card
-        D.CarrierIndex *
-        (exp D.b * ((card D.FlatIndex ^ (2 * D.m)) ^ D.reducedHalfGap) ^ card D.Φ) * exp D.b := by
-    -- Each of the two sets of classes has at most `exp b` elements.
-    have h_flat : Nat.card (StdClasses (principalLevel D.FlatIndex (D.piM ^ 2))) ≤ exp D.b :=
-      card_stdClasses_le_exp_of_le le_rfl (by
-        grind [Fintype.card_fin, D.six_mul_r_le_n, D.hundred_mul_m_add_nine_lt_k, D.r_add_one])
-    have h_second :
-        Nat.card (StdClasses (principalLevel D.SecondFactorIndex (D.piM ^ 2))) ≤ exp D.b :=
-      card_stdClasses_le_exp_of_le le_rfl (card_secondFactorIndex_le_two_mul_n D)
-    nth_grw 1 [← h_flat]
-    grw [← h_second]
-    -- What is left counts the matrices, the two sets of classes and the selections of rows.
-    simp [↓Nat.card_prod, ↓card_eq_nat_card (α := _ × _), Matrix, mul_assoc]
   -- The logarithms of the bounds on the number of matrices and of selections of rows.
   set a : ℝ := card D.CarrierIndex * (card (FirstFactorIndex j) *
     ((2 * Core.numInfPlaces (P.E D.towerExp) : ℕ) * (2 * log D.M))) with ha
   have h_rows : card D.Φ * (D.reducedHalfGap * ((2 * D.m : ℕ) * log (card D.FlatIndex))) ≤
       card D.Φ * (D.halfGap * ((2 * D.m : ℕ) * (card D.FlatIndex : ℝ))) := by
     grw [log_le_self (Nat.cast_nonneg _), reducedHalfGap, Nat.sub_le]
-  have h_size : 2 * (e * log D.M) + (D.b + 2 * (a + (D.b +
+  have h_size : 2 * ((denominatorExponentBound (D := D) : ℝ) * log D.M) + (D.b + 2 * (a + (D.b +
       card D.Φ * (D.halfGap * ((2 * D.m : ℕ) * (card D.FlatIndex : ℝ)))) + D.b +
       (D.b + log D.chosenGroupOrder))) ≤ D.f * D.m * D.b * D.logB ^ 2 := by
-    simpa [ha, he, hL, D.t_eq_five_mul_r, card_firstFactorIndex j, add_assoc] using
-      D.le_of_hasLogBound (by scale_grind D)
-  grw [h_exponent, h_card, h_ring]
+    simpa [ha, denominatorExponentBound, D.t_eq_five_mul_r, card_firstFactorIndex j, add_assoc]
+      using D.le_of_hasLogBound (by scale_grind D)
+  grw [denominatorExponent_splittingV_one_le, card_choiceIndex_prod_secondFactorClasses_le,
+    card_residueRing_untwistedModulus_le]
   refine le_exp_of_log_le ?_
   grw [← h_size, ← h_rows]
   simp (disch := positivity) only [ha, log_mul, log_pow, log_exp, Nat.cast_pow, Nat.cast_ofNat,
@@ -966,6 +984,7 @@ def glueFactor (i : ChoiceIndex j) : ℂ :=
   D.M ^ (splittingV j 1).denominatorExponent * (glueLattice j 1 i).weilScalar *
     Nat.card (splittingV j 1).congruenceGroup * firstFactorScale j
 
+/-- The gluing factor `glueFactor j i` is nonzero for every choice `i`. -/
 lemma glueFactor_ne_zero (i : ChoiceIndex j) : glueFactor j i ≠ 0 := by
   simp [glueFactor, DividedLattice.weilScalar, NeZero.ne, firstFactorScale_ne_zero]
 
@@ -1022,7 +1041,7 @@ the Hecke polynomial operator and are orthogonal to the lifts. -/
 theorem isOrthogonalToFalseLifts_glue_periodLift (y : D.goodForms (D.spaceW j)) :
     IsOrthogonalToFalseLifts (D.descentPair ϑ j) D.e₀ (D.goodLift ϑ j).rangeᗮ
       (glue j ϑ (periodLift j y)) := by
-  intro w hw hS φ hφ
+  intro w _ _ φ hφ
   -- `⟨φ, glue Θ° y⟩ = ⟨glue* φ, Θ° y⟩` is an integral against the products of the period of `φ`
   -- with the kernels `θ° (g, ·)`, and these vanish.
   rw [← adjoint_inner_left, inner_periodLift]

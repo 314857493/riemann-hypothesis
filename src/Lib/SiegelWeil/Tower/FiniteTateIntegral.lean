@@ -3,6 +3,7 @@ module
 import Mathlib.Dynamics.Ergodic.Action.Regular
 import Mathlib.MeasureTheory.Measure.Haar.MulEquivHaarChar
 import Mathlib.Order.Interval.Finset.Box
+import TauCeti.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.Topology.Algebra.Group.Units
 public import Lib.ClassField.Avatar.HeckeBaseChange
 public import Lib.SiegelWeil.Tower.RealConeIntegral
@@ -266,19 +267,17 @@ variable (E) in
 def poissonVariable (β : Bool) : (𝔸 E)ˣ ≃ₜ* (𝔸 E)ˣ :=
   cond β (.refl (𝔸 E)ˣ) ⟨.inv (𝔸 E)ˣ * starMulAut, continuous_star.inv, continuous_inv.star⟩
 
+/-- For `β = true`, `poissonVariable E true` is the identity on ideles. -/
 lemma poissonVariable_true (a : (𝔸 E)ˣ) : poissonVariable E true a = a := rfl
 
+/-- For `β = false`, `poissonVariable E false` sends an idele `a` to `(star a)⁻¹`. -/
 lemma poissonVariable_false (a : (𝔸 E)ˣ) : poissonVariable E false a = (star a)⁻¹ := rfl
 
 /-- The base change `x ↦ ν(x / x̄)` of a character `ν` of `[U(1)]` has the same value at `a` and at
 the Poisson variable `poissonVariable E β a`, which is `a` or `ā⁻¹`. -/
 lemma baseChange_poissonVariable (ν : AutChar E) (β : Bool) (a : (𝔸 E)ˣ) :
     ν.baseChange.val (poissonVariable E β a) = ν.baseChange.val a := by
-  cases β
-  · have h_div : divStar (star a)⁻¹ = divStar a :=
-      Subtype.ext (by simp [coe_divStar, mul_comm, ← star_inv])
-    exact congrArg ν.val h_div
-  · rw [poissonVariable_true]
+  cases β <;> simp [poissonVariable_false, poissonVariable_true, ν.baseChange_star]
 
 /-- The module of the Poisson variable `ā⁻¹` of `a` is the inverse of the module of `a`. -/
 lemma ideleAbs_poissonVariable_false (a : (𝔸 E)ˣ) :
@@ -410,15 +409,12 @@ lemma integral_ideleClass_tsum {β : Bool} {ρ : Measure (𝔸f E)ˣ} [SFinite �
   have hT : MeasurePreserving T (m.prod count) ((m₁.prod (m₂.prod haar)).prod ρ) :=
     measurePreserving_prod_parameters hφ m₁ m₂
   obtain ⟨J, hJ⟩ := exists_equiv_principalAdeleUnits E β
-  have h_sum : Θ = fun p ↦ ∫ ξ, Z (T (p, ξ)).1 * ζ (T (p, ξ)).2 ∂count := by
+  have h_sum : Θ = fun p ↦ ∑' ξ : principalAdeleUnits E, Z (T (p, ξ)).1 * ζ (T (p, ξ)).2 := by
     funext ⟨⟨a, y₁⟩, y₂⟩
-    rw [hΘ, integral_count_eq_tsum, ← J.tsum_eq]
+    rw [hΘ, ← J.tsum_eq]
     simp [T, φ, Subgroup.smul_def, hJ, j]
-  obtain ⟨h_int, h_value⟩ : Integrable (fun q ↦ Z (T q).1 * ζ (T q).2) (m.prod count) ∧
-      ∫ p, ∫ ξ, Z (T (p, ξ)).1 * ζ (T (p, ξ)).2 ∂count ∂m =
-        ∫ z, Z z.1 * ζ z.2 ∂(m₁.prod (m₂.prod haar)).prod ρ := hT.fubini (hZ.mul_prod hζ)
   rw [h_sum, ← integral_prod_mul]
-  exact ⟨h_int.integral_prod_left, h_value⟩
+  exact hT.integral_tsum (hZ.mul_prod hζ)
 
 end
 

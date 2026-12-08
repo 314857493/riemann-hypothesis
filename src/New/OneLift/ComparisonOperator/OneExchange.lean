@@ -171,13 +171,14 @@ open NumberField Matrix Finset MeasureTheory Ideal.Quotient Exchange Subgroup Is
 
 variable {E n b : Type} [Field E] [CMType E] [WeilData E] [Fintype n] [DecidableEq n] [Fintype b]
   [DecidableEq b] {s : n → ℤˣ} {𝔪 : Modulus E}
+variable {t : b → ℤˣ}
 
 /-- Let `S` and `V` be hermitian spaces with signs `s` and `t` at the infinite places. If some place
 divides the modulus `𝔪` and the function `Ψ` on matrices modulo `𝔪` is supported on matrices with a
 left inverse, the theta kernel `modKernel` of `(S, V)` for `Ψ`, the polynomial `P` and the twisting
 characters `a`, `β` has rapid decay in the adelic point `g` of `U(S)`: its product with any power of
 the height is bounded. -/
-lemma isRapid_modKernel {t : b → ℤˣ} (S : Space E n s)
+lemma isRapid_modKernel (S : Space E n s)
     (V : Space E b t) (a β : AutChar E) (h𝔪 : Nonempty 𝔪.places)
     {Ψ : Matrix b n 𝔪.ResidueRing → ℂ}
     (hΨ : ∀ y : Matrix b n 𝔪.ResidueRing, Ψ y ≠ 0 → HasLeftInv y)
@@ -221,6 +222,10 @@ lemma areMatched_det_mul (χ : MulChar 𝔪.ResidueRing ℂ)
   rw [h_row, h_col]
   exact areMatched_block (.refl (b ⊕ n)) χ⁻¹ Ψ'
 
+section
+
+variable (V' : Space E b t) (W' : Space E n s)
+
 /-- One exchange. Let `V'` and `W'` be hermitian spaces with bases indexed by `b` and `n` and signs
 `t` and `s` at the infinite places, with adelic unitary groups `G E t` and `G E s`. Let `E^b` be the
 standard definite space (`stdSpace`), `W = E^b ⊕ W'`, and let `.sum ((1, h'), g)` be the point of
@@ -232,8 +237,7 @@ datum `Ψ` and the polynomial `P` in the variables of `W'`. Let `Ψ'` be invaria
 multiplication by `GL_b (𝒪 / 𝔪)`. Then the product of the kernel of `(V', E^b)` at `h'` and the
 kernel of `(V', W')` at `g` is integrable, and its integral is `c` times the class sum of `K Φ` for
 `Φ (x' x'') = χ (det x'') Ψ' (x''⁻¹ x')`. -/
-lemma integrable_and_mul_stdClassSum_eq_integral_mul {t : b → ℤˣ} (V' : Space E b t)
-    (W' : Space E n s) {a β β' : AutChar E}
+lemma integrable_and_mul_stdClassSum_eq_integral_mul {a β β' : AutChar E}
     (h𝔪 : Nonempty 𝔪.places) (χ : MulChar 𝔪.ResidueRing ℂ) {Ψ' : Matrix n b 𝔪.ResidueRing → ℂ}
     (hΨ' : ∀ (y : Matrix n b 𝔪.ResidueRing) (γ : GL b 𝔪.ResidueRing), Ψ' (y * γ.val) = Ψ' y)
     {P : MvPolynomial (InfinitePlace E × n × b) ℂ} {h' : Gf E b} {g : G E s}
@@ -277,8 +281,7 @@ variables of `W'`, at the point `.sum ((1, h'), g)` with blocks `h'` (real part 
 `Ψ'` be invariant under right multiplication by `GL_b (𝒪 / 𝔪)`. Then `c c₀` times the class sum over
 `h'` of `coef h'` times the class sum of `K Φ h'`, for `Φ (x' x'') = χ (det x'') Ψ' (x''⁻¹ x')`, is
 the integral of `F` times the kernel of `(V', W')` at `g` with datum `Ψ'` and polynomial `P`. -/
-lemma mul_stdClassSum_eq_integral_mul_modKernel {t : b → ℤˣ} (V' : Space E b t)
-    (W' : Space E n s) {a β β' : AutChar E}
+lemma mul_stdClassSum_eq_integral_mul_modKernel {a β β' : AutChar E}
     (h𝔪 : Nonempty 𝔪.places) {χ : MulChar 𝔪.ResidueRing ℂ} {coef : Gf E b → ℂ} {F : G E t → ℂ}
     {c₀ : ℂ} (hF : ∀ x : G E t, c₀ * stdClassSum (stdLevel E b) (fun h' : Gf E b ↦ coef h' *
       modKernelStdSpace V' a β 𝔪 (fun y : Matrix b b 𝔪.ResidueRing ↦ χ y.det) 1 x h') = F x)
@@ -316,23 +319,18 @@ lemma mul_stdClassSum_eq_integral_mul_modKernel {t : b → ℤˣ} (V' : Space E 
   congr 1 with h'
   linear_combination c₀ * coef h' * (h_one h').right
 
-/-- Let `V'` and `W'` be hermitian spaces, and let `F` on the adelic unitary group of `V'` be
-automorphic, rapidly decreasing (`rapidFunctions`) and right invariant under the full level
-`stdLevel`. Let `β'`, the character that twists the action of `U(V')` in the theta kernel of
-`(V', W')`, have weight `wt` and trivial tame part (`HasWeight wt 1`); `a` is the other twist. In
-the integral of `F` against the kernel over the quotient by rational points (`quotMeasure`), all
-right translates `ψ (· γ)` of a datum `ψ` modulo `𝔪` by `γ` in `GL (𝒪 / 𝔪)` give the same value. So
-their sum, read modulo a multiple `𝔪'` of `𝔪`, gives the number of the `γ` times the integral for
-`ψ`. -/
-lemma integral_mul_modKernel_sum_translates {t : b → ℤˣ} (V' : Space E b t) (W' : Space E n s)
-    {a β' : AutChar E} {wt : InfinitePlace E → ℤ} (hβ' : β'.HasWeight wt 1) {F : G E t → ℂ}
-    (hF : F ∈ V'.rapidFunctions) (hF_level : HasLevel F (stdLevel E b)) {𝔪' : Modulus E}
-    (h_le : 𝔪'.ideal ≤ 𝔪.ideal) (ψ : Matrix n b 𝔪.ResidueRing → ℂ)
-    (P : MvPolynomial (InfinitePlace E × n × b) ℂ) (g : G E s) :
-    ∫ x : G E t, F x * modKernel V' W' a β' 𝔪' (fun y : Matrix n b 𝔪'.ResidueRing ↦
-        ∑ γ : GL b 𝔪.ResidueRing, ψ (y.map (factor h_le) * γ.val)) P x g ∂V'.quotMeasure =
-      Fintype.card (GL b 𝔪.ResidueRing) *
-        ∫ x : G E t, F x * modKernel V' W' a β' 𝔪 ψ P x g ∂V'.quotMeasure := by
+/-- Right translating the finite modulus datum `ψ` by `γ ∈ GL_b (𝒪 / 𝔪)` leaves the quotient
+integral of `F * modKernel V' W' a β' 𝔪 ψ P · g` unchanged and preserves integrability, when `F`
+is rapidly decreasing of full level `stdLevel` and `β'` has trivial tame part. -/
+private lemma integral_mul_modKernel_translate_right (a : AutChar E) {β' : AutChar E}
+    {wt : InfinitePlace E → ℤ}
+    (hβ' : β'.HasWeight wt 1) {F : G E t → ℂ} (hF : F ∈ V'.rapidFunctions)
+    (hF_level : HasLevel F (stdLevel E b)) (ψ : Matrix n b 𝔪.ResidueRing → ℂ)
+    (P : MvPolynomial (InfinitePlace E × n × b) ℂ) (g : G E s) (γ : GL b 𝔪.ResidueRing) :
+    ∫ x : G E t, F x * modKernel V' W' a β' 𝔪 (fun y ↦ ψ (y * γ.val)) P x g ∂V'.quotMeasure =
+        ∫ x : G E t, F x * modKernel V' W' a β' 𝔪 ψ P x g ∂V'.quotMeasure ∧
+      Integrable (fun x : G E t ↦ F x * modKernel V' W' a β' 𝔪 (fun y ↦ ψ (y * γ.val)) P x g)
+        V'.quotMeasure := by
   obtain ⟨hF_aut, hF_rapid⟩ := hF
   let I (ψ₀ : Matrix n b 𝔪.ResidueRing → ℂ) (x : G E t) : ℂ := F x * modKernel V' W' a β' 𝔪 ψ₀ P x g
   have I_cont : Continuous (I ψ) := hF_aut.continuous.mul (by fun_prop [modKernel])
@@ -342,22 +340,45 @@ lemma integral_mul_modKernel_sum_translates {t : b → ℤˣ} (V' : Space E b t)
     simpa [I, Pi.mul_def, mul_comm, modKernel, pairTheta] using
       hF_rapid.mul ((pairThetaKer V' W' a β').isModerate _ g)
   -- The integrand for `ψ (· γ)` is that for `ψ`, translated by a lift of `γ`.
-  have I_translate (γ : GL b 𝔪.ResidueRing) :
-      I (fun y ↦ ψ (y * γ.val)) = fun x ↦ I ψ (x * (1, (liftMod γ).val)) := by
+  have I_translate : I (fun y ↦ ψ (y * γ.val)) = fun x ↦ I ψ (x * (1, (liftMod γ).val)) := by
     have h_char : (β'.val (detFin t (liftMod γ).val) : ℂ) = 1 := by
       rw [hβ'.apply_det_eq_charOfTamePart (𝔪 := 𝔪) (by simp)]
       exact finprod_eq_one_of_forall_eq_one fun w ↦
         MulChar.one_apply (((isUnit_iff_isUnit_det _).1 (Units.isUnit _)).map _)
     ext x
     simp [I, modKernel_mul_stdLevel_left, h_char, hF_level _ (liftMod γ).property]
+  simpa [I, I_translate, I_rapid.integrable I_cont] using
+    V'.integral_comp_mul_right (1, (liftMod γ).val) I_rat I_cont
+
+/-- Let `V'` and `W'` be hermitian spaces, and let `F` on the adelic unitary group of `V'` be
+automorphic, rapidly decreasing (`rapidFunctions`) and right invariant under the full level
+`stdLevel`. Let `β'`, the character that twists the action of `U(V')` in the theta kernel of
+`(V', W')`, have weight `wt` and trivial tame part (`HasWeight wt 1`); `a` is the other twist. In
+the integral of `F` against the kernel over the quotient by rational points (`quotMeasure`), all
+right translates `ψ (· γ)` of a datum `ψ` modulo `𝔪` by `γ` in `GL (𝒪 / 𝔪)` give the same value. So
+their sum, read modulo a multiple `𝔪'` of `𝔪`, gives the number of the `γ` times the integral for
+`ψ`. -/
+lemma integral_mul_modKernel_sum_translates {a β' : AutChar E} {wt : InfinitePlace E → ℤ}
+    (hβ' : β'.HasWeight wt 1) {F : G E t → ℂ}
+    (hF : F ∈ V'.rapidFunctions) (hF_level : HasLevel F (stdLevel E b)) {𝔪' : Modulus E}
+    (h_le : 𝔪'.ideal ≤ 𝔪.ideal) (ψ : Matrix n b 𝔪.ResidueRing → ℂ)
+    (P : MvPolynomial (InfinitePlace E × n × b) ℂ) (g : G E s) :
+    ∫ x : G E t, F x * modKernel V' W' a β' 𝔪' (fun y : Matrix n b 𝔪'.ResidueRing ↦
+        ∑ γ : GL b 𝔪.ResidueRing, ψ (y.map (factor h_le) * γ.val)) P x g ∂V'.quotMeasure =
+      Fintype.card (GL b 𝔪.ResidueRing) *
+        ∫ x : G E t, F x * modKernel V' W' a β' 𝔪 ψ P x g ∂V'.quotMeasure := by
   have h_same (γ : GL b 𝔪.ResidueRing) :
-      ∫ x, I (fun y ↦ ψ (y * γ.val)) x ∂V'.quotMeasure = ∫ x, I ψ x ∂V'.quotMeasure ∧
-      Integrable (I fun y ↦ ψ (y * γ.val)) V'.quotMeasure := by
-    simpa [I_translate, I_rapid.integrable I_cont] using
-      V'.integral_comp_mul_right (1, (liftMod γ).val) I_rat I_cont
-  calc _ = ∫ x, ∑ γ : GL b 𝔪.ResidueRing, I (fun y ↦ ψ (y * γ.val)) x ∂V'.quotMeasure := by
-        simp [I, ← modKernel_factor h_le, ← Finset.sum_fn, ← modKernelBilin_apply, mul_sum]
-    _ = _ := by simp [integral_finsetSum, h_same, I]
+      ∫ x : G E t, F x * modKernel V' W' a β' 𝔪 (fun y ↦ ψ (y * γ.val)) P x g ∂V'.quotMeasure =
+        ∫ x : G E t, F x * modKernel V' W' a β' 𝔪 ψ P x g ∂V'.quotMeasure ∧
+      Integrable (fun x : G E t ↦ F x * modKernel V' W' a β' 𝔪 (fun y ↦ ψ (y * γ.val)) P x g)
+        V'.quotMeasure :=
+    integral_mul_modKernel_translate_right V' W' a hβ' hF hF_level ψ P g γ
+  calc _ = ∫ x, ∑ γ : GL b 𝔪.ResidueRing,
+          F x * modKernel V' W' a β' 𝔪 (fun y ↦ ψ (y * γ.val)) P x g ∂V'.quotMeasure := by
+        simp [← modKernel_factor h_le, ← Finset.sum_fn, ← modKernelBilin_apply, mul_sum]
+    _ = _ := by simp [integral_finsetSum, h_same]
+
+end
 
 open scoped Classical in
 omit [WeilData E] in
@@ -449,8 +470,7 @@ lemma modKernelStdSpace_stdEmbFin_mul {α β : AutChar E}
   let Q : MvPolynomial (InfinitePlace E × b × n) ℂ :=
     signedRowSubst s (fun τ : InfinitePlace E ↦ (↑δ⁻¹ : Matrix b b E).map (Φ τ))
       (fun τ : InfinitePlace E ↦ (δ : Matrix b b E).map (Φ τ)) P
-  have h_point : T.ratEmbed δ⁻¹ * (1, stdEmbFin δ * h) = (u, h) :=
-    Prod.ext (by simp [u, T]) (by simp [T, embFin])
+  have h_point : T.ratEmbed δ⁻¹ * (1, stdEmbFin δ * h) = (u, h) := T.ratEmbed_inv_mul_embFin δ h
   have h_split : ((g, u, h) : G E s × G E _) = (g, 1, h) * (1, u, 1) := by simp [Prod.mul_def]
   have h_inv (f : 𝒮 (W.hom T)) :
       pairTheta W T α β f (g, 1, stdEmbFin δ * h) = pairTheta W T α β f (g, u, h) := by

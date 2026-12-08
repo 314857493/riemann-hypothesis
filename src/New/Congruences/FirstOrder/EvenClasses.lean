@@ -139,7 +139,7 @@ lemma four_dvd_cyclotomicChar_sub_one {ℓ : ℕ} [ThePrime ℓ] {E : Type} [Fie
     [CMFieldWithRoot5040 E] (a : Gal(Ω/E)) :
     (2 ^ 2 : ℤ_[ℓ]) ∣ (cyclotomicChar Ω ℓ a).val - 1 := by
   -- `E` contains a primitive `5040`-th root of unity, which `a` fixes, and `4 ∣ 5040`.
-  obtain ⟨ζ, hζ⟩ := HasPrimitiveRoot5040.exists_primitive_root (E := E)
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot E 5040
   have h_fix : (cyclotomicCharMod Ω 5040 a).val = (1 : ℕ) :=
     cyclotomicCharMod_eq_of_isPrimitiveRoot (hζ.map_of_injective (algebraMap E Ω).injective)
       (by simp)
@@ -163,7 +163,7 @@ lemma IsTameGeneratorFamily.cyclotomicInv_withConjInv_eq_one_and_dvd {ℓ : ℕ}
     cyclotomicInv ℓ E O (withConjInv τ k) = 1 ∧
     ∀ e : ℕ, (ℓ ^ ν : ↑O) ∣ cyclotomicInv ℓ E O (withConjInv φ k) ^ e - 1 := by
   -- The cyclotomic character is invariant under `conjGal`, so only `τ j` and `φ j` matter.
-  obtain ⟨h_off, h_fix, A, hA, hτ⟩ := hw k.1
+  obtain ⟨h_off, _, A, hA, hτ⟩ := hw k.1
   refine ⟨?_, fun e ↦ ?_⟩
   · -- `τ j` lies in an inertia group at `w j`, which is not above `ℓ`.
     have h_cyc_τ : cyclotomicChar Ω ℓ (τ k.1) = 1 := by

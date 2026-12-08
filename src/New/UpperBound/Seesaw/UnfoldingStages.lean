@@ -150,6 +150,27 @@ lemma arrowProduct_integrated_polyVector (P : MvPolynomial (NumberField.Infinite
   -- the two descriptions of the renamed variables of `P` and `Q` agree by definition
   rfl
 
+/-- Pointwise Weil reordering identity: given the theta-product factor `z` for `arrowProduct`,
+multiplying `z * θ (twistedPairWeil (rankTwist b) (r, g) f')` by
+`θ (twistedPairWeil (rankTwist a) (x, r) f) * v` equals
+`v * θ (tripleWeil a b (x, r, g) (arrowProduct f f'))`. -/
+private lemma mul_theta_twistedPairWeil_mul_eq
+    {a b : AutChar E} {z : ℂ}
+    (hz : ∀ (f₁ : 𝒮 ((stdSpace E X).hom (stdSpace E X')))
+      (f₂ : 𝒮 ((stdSpace E X').hom (stdSpace E X''))),
+      θ ((stdSpace E X').hom (flipSum (stdSpace E X) (stdSpace E X''))) (arrowProduct f₁ f₂) =
+        z * (((stdSpace E X).hom (stdSpace E X')).θ f₁ *
+          ((stdSpace E X').hom (stdSpace E X'')).θ f₂))
+    (f : 𝒮 ((stdSpace E X).hom (stdSpace E X')))
+    (f' : 𝒮 ((stdSpace E X').hom (stdSpace E X'')))
+    (x : G E (1 : X → ℤˣ)) (r : G E (1 : X' → ℤˣ)) (g : G E (1 : X'' → ℤˣ)) (v : ℂ) :
+    z * θ ((stdSpace E X').hom (stdSpace E X'')) (twistedPairWeil (rankTwist b) (r, g) f') *
+        (θ ((stdSpace E X).hom (stdSpace E X')) (twistedPairWeil (rankTwist a) (x, r) f) * v) =
+      v * θ ((stdSpace E X').hom (flipSum (stdSpace E X) (stdSpace E X'')))
+        (tripleWeil (V'' := stdSpace E X'') a b (x, r, g) (arrowProduct f f')) := by
+  have h_reorder (θQ θP : ℂ) : z * θQ * (θP * v) = v * (z * (θP * θQ)) := by ring
+  rw [h_reorder, ← hz, arrowProduct_twistedPairWeil]
+
 /-- Write U(X) for the adelic unitary group of the standard definite space `stdSpace E X`, and
 `flipSum` for the sum X⁻ ⊕ X'' of X with its form negated and X''. Let the families `k`, `k'`
 compute the theta lifts of algebraic forms from `X` to `X'` and from `X'` to `X''` (`IsThetaLift`)
@@ -261,14 +282,28 @@ lemma integral_theta_tripleWeil_eq_lift_comp {κ : NumberField.InfinitePlace E �
     -- the kernel of `P Q` is `z` times the product of the two theta kernels.
     have h_lift : L o (Φ ⊗ₜ Φ') φ = k' o Φ' (k o Φ φ) := by simp [L]
     rw [h_lift, ← ht'', hJ, integral_prod_symm _ (hF _)]
+    simp only [← ht', F, _root_.smul_apply, ContinuousLinearMap.comp_apply, smul_eq_mul, map_smul]
     refine integral_congr_ae (.of_forall fun r ↦ ?_)
-    simp only [← ht', ← integral_const_mul]
+    dsimp only
+    rw [← integral_const_mul]
     refine integral_congr_ae (.of_forall fun x ↦ ?_)
-    simp only [F, map_smul, smul_eq_mul, mul_assoc, _root_.smul_apply,
-      ContinuousLinearMap.comp_apply]
-    have h_reorder (θQ θP c : ℂ) : z * (θQ * (θP * c)) = c * (z * (θP * θQ)) := by ring
-    rw [h_reorder, ← hz, arrowProduct_twistedPairWeil, arrowProduct_integrated_polyVector]
-    rfl
+    dsimp only
+    have h_integrand :
+        z * θ ((stdSpace E X').hom (stdSpace E X''))
+            (twistedPairWeil (rankTwist (b o)) (r, g)
+              (integrated ((stdSpace E X').hom (stdSpace E X'')) (polyVector _ Q) Φ')) *
+            (θ ((stdSpace E X).hom (stdSpace E X'))
+              (twistedPairWeil (rankTwist (a o)) (x, r)
+                (integrated ((stdSpace E X).hom (stdSpace E X')) (polyVector _ P) Φ)) *
+              algFormCoeff 1 t φ x) =
+          algFormCoeff 1 t φ x *
+            θ ((stdSpace E X').hom (flipSum (stdSpace E X) (stdSpace E X'')))
+              (tripleWeil (V'' := stdSpace E X'') (a o) (b o) (x, r, g)
+                (arrowProduct
+                  (integrated ((stdSpace E X).hom (stdSpace E X')) (polyVector _ P) Φ)
+                  (integrated ((stdSpace E X').hom (stdSpace E X'')) (polyVector _ Q) Φ'))) :=
+      mul_theta_twistedPairWeil_mul_eq hz _ _ x r g _
+    exact h_integrand.trans (by rw [arrowProduct_integrated_polyVector]; rfl)
   | add y y' ih ih' =>
     rw [map_add, LinearMap.add_apply, map_add, Pi.add_apply, ih, ih']
     simp [J]
@@ -343,6 +378,44 @@ lemma formAdjoint_fromRows (A : Matrix ι ι' (𝔸 E)) (B : Matrix ι'' ι' (�
     Matrix.fromCols_mul_fromBlocks]
   simp
 
+/-- The difference in rational coordinates between `stackedStringMap Y Y' Y'' * (n - 1)` and its
+degree-zero part along the hyperbolic planes. -/
+private noncomputable abbrev DoubleLiftData.stackedStringDiff (D : DoubleLiftData X'' q Y Y' Y'')
+    (n : G E ε') : (ι ⊕ ι'') × ι' → 𝔸 E :=
+  matrixToVec (stackedStringMap Y Y' Y'' * (V'.ratCoordMatrix n - 1)) -
+    (D.homZeroPart.splitting.i.map toAdele *
+      ((stdSpace E X').hom (hyperbolicSum q (flipSum (stdSpace E X) (stdSpace E X'')))).x.val) *ᵥ
+      ((removePlanes q (flipSum (stdSpace E X) (stdSpace E X''))).homTarget (stdSpace E X')).kAdelic
+      *ᵥ fun p : q × X' ↦
+        ↑Y'.genericConst * (V'.ratCoordMatrix n - 1) (D.gradeOne p.1) (Y'.indexEquiv (.inl p.2))
+
+/-- For `n ∈ Y'.unipotent`, the difference `D.stackedStringDiff n` vanishes on all entries of
+non-positive degree. -/
+private lemma DoubleLiftData.stackedStringDiff_eq_zero_of_not_pos_degree
+    (D : DoubleLiftData X'' q Y Y' Y'') {n : G E ε'} (hn : n ∈ Y'.unipotent)
+    (p : (ι ⊕ ι'') × ι') (hp : ¬0 < (Y.gradeOf ⊕ᵥ Y''.gradeOf) p.1 - Y'.gradeOf p.2) :
+    D.stackedStringDiff n p = 0 := by
+  obtain rfl : s' = s - 1 := D.length_middle
+  obtain rfl : s'' = s - 1 - 1 := D.length_last
+  obtain h_ne | ⟨⟨i, l⟩, rfl⟩ := not_or_of_imp (D.homZeroPart.mem_range_index p).mpr
+  · -- negative degree: `stackedStringMap` has degree ≥ -1 and n - 1 has degree ≥ 1, so the first
+    -- term vanishes; the second term lives in degree zero
+    have h_deg : HasDegreeGe (Y.gradeOf ⊕ᵥ Y''.gradeOf) Y'.gradeOf (-1)
+        (stackedStringMap Y Y' Y'') := by
+      rintro (i | i)
+      · simp +contextual [stackedStringMap, Y.formAdjoint_apply Y',
+          Y.hasDegreeGe_neg_one_stringMap _, add_comm]
+      · exact Y'.hasDegreeGe_neg_one_stringMap i
+    simp [stackedStringDiff, D.homZeroPart.incl_eq_zero, h_ne,
+      ↓h_deg.mul (Y'.mem_unipotent.mp hn) le_rfl p.1 p.2 (by omega), GradeZeroPart.splitting,
+      matrixToVec, Matrix.mul_apply, mulVec, dotProduct]
+  · -- degree zero: p is a basis vector of the weight-zero part; compute the entry by
+    -- `D.stackedStringMap_apply`
+    simp [stackedStringDiff, homZeroPart, GradeZeroPart.hom, D.stackedStringMap_apply, homTarget,
+      removePlanes, inclMatrix, sum_prod_type, apply_ite toAdele, sum_mul, sum_comm, kAdelic,
+      Matrix.mul_assoc, GradeZeroPart.splitting, Matrix.one_apply, matrixToVec, Matrix.mul_apply,
+      mulVec, dotProduct, mul_assoc]
+
 /-- Let `D` be data for the two consecutive lifts `Y → Y' → Y''`, and let `n` be a unipotent element
 of U(V'), with matrix `V'.ratCoordMatrix n` in rational coordinates. Let
 `S = stackedStringMap Y Y' Y''` be the map (T*, T') from V' to V⁻ ⊕ V'' made of the maps `T`, `T'`
@@ -361,36 +434,11 @@ lemma DoubleLiftData.exists_add_eq_homAtPoint_stackedStringMap (D : DoubleLiftDa
             ↑Y'.genericConst * (V'.ratCoordMatrix n - 1) (D.gradeOne p.1)
               (Y'.indexEquiv (Sum.inl p.2))) =
         V'.homAtPoint (flipSum V V'') (stackedStringMap Y Y' Y'' * (V'.ratCoordMatrix n - 1)) := by
-  obtain rfl : s' = s - 1 := D.length_middle
-  obtain rfl : s'' = s - 1 - 1 := D.length_last
   -- in rational coordinates, the difference u of the two vectors lives in positive degree
   let σ := D.homZeroPart.splitting
-  let planes := (removePlanes q (flipSum (stdSpace E X) (stdSpace E X''))).homTarget (stdSpace E X')
-  let u : (ι ⊕ ι'') × ι' → 𝔸 E :=
-    matrixToVec (stackedStringMap Y Y' Y'' * (V'.ratCoordMatrix n - 1)) -
-      (σ.i.map toAdele *
-        ((stdSpace E X').hom (hyperbolicSum q (flipSum (stdSpace E X) (stdSpace E X'')))).x.val) *ᵥ
-        planes.kAdelic *ᵥ fun p : q × X' ↦
-          ↑Y'.genericConst * (V'.ratCoordMatrix n - 1) (D.gradeOne p.1) (Y'.indexEquiv (.inl p.2))
-  have hu (p) (hp : ¬0 < (Y.gradeOf ⊕ᵥ Y''.gradeOf) p.1 - Y'.gradeOf p.2) : u p = 0 := by
-    obtain h_ne | ⟨⟨i, l⟩, rfl⟩ := not_or_of_imp (D.homZeroPart.mem_range_index p).mpr
-    · -- negative degree: `stackedStringMap` has degree ≥ -1 and n - 1 has degree ≥ 1, so the first
-      -- term vanishes; the second term lives in degree zero
-      have h_deg : HasDegreeGe (Y.gradeOf ⊕ᵥ Y''.gradeOf) Y'.gradeOf (-1)
-          (stackedStringMap Y Y' Y'') := by
-        rintro (i | i)
-        · simp +contextual [stackedStringMap, Y.formAdjoint_apply Y',
-            Y.hasDegreeGe_neg_one_stringMap _, add_comm]
-        · exact Y'.hasDegreeGe_neg_one_stringMap i
-      simp [u, σ, D.homZeroPart.incl_eq_zero, h_ne,
-        ↓h_deg.mul (Y'.mem_unipotent.mp hn) le_rfl p.1 p.2 (by omega), GradeZeroPart.splitting,
-        matrixToVec, Matrix.mul_apply, mulVec, dotProduct]
-    · -- degree zero: p is a basis vector of the weight-zero part; compute the entry by
-      -- `D.stackedStringMap_apply`
-      simp [u, σ, planes, homZeroPart, GradeZeroPart.hom, D.stackedStringMap_apply, homTarget,
-        removePlanes, inclMatrix, sum_prod_type, apply_ite toAdele, sum_mul, sum_comm, kAdelic,
-        Matrix.mul_assoc, GradeZeroPart.splitting, Matrix.one_apply, matrixToVec, Matrix.mul_apply,
-        mulVec, dotProduct, mul_assoc]
+  let u : (ι ⊕ ι'') × ι' → 𝔸 E := stackedStringDiff D n
+  have hu (p) (hp : ¬0 < (Y.gradeOf ⊕ᵥ Y''.gradeOf) p.1 - Y'.gradeOf p.2) : u p = 0 :=
+    stackedStringDiff_eq_zero_of_not_pos_degree D hn p hp
   -- the frame `k` returns `u`, and the frame `i` adds back what was subtracted
   use u ∘ val
   rw [show σ.kAdelic *ᵥ u ∘ val = (↑(V'.hom (flipSum V V'')).x⁻¹ : Matrix _ _ _) *ᵥ u from
@@ -1013,8 +1061,8 @@ Let `u` be a finite point of U(X_{2i+2}) whose image in U(Y_{2i+2}), conjugated 
 lies in `levelY ϑ`: it is integral and reduces to `1` at the chosen places and at those of `ϑ.Q`.
 Then `(1, u)`, acting on the second tensor factor through the Weil action `ω` of the theta kernel
 `D.liftKernel ϑ (2 * i + 1)`, fixes `evaluatedDatum ϑ y i`. -/
-lemma map_evaluatedDatum_of_conj_mem (ϑ : D.TameChar) (y : ∀ k : ℕ, Gf D.E (D.Y k)) (i : ℕ)
-    (hi : 2 * i + 1 + 1 ≤ 2 * D.ϱ + 1) {u : Gf D.E (D.X (2 * i + 1 + 1))}
+lemma map_evaluatedDatum_of_conj_mem (i : ℕ) (hi : 2 * i + 1 + 1 ≤ 2 * D.ϱ + 1)
+    {u : Gf D.E (D.X (2 * i + 1 + 1))}
     (hu : (y (2 * i + 1 + 1))⁻¹ * ((D.gradingY (2 * i + 1 + 1) hi).inclXFin u * y (2 * i + 1 + 1)) ∈
       levelY ϑ (2 * i + 1 + 1)) :
     TensorProduct.map .id ((D.liftKernel ϑ (2 * i + 1)).ω (1, u)) (evaluatedDatum ϑ y i) =
@@ -1194,6 +1242,45 @@ lemma unfoldStage_eq_zero_of_latticeSplitsAt (ϑ : D.TameChar)
   exact unfoldStage_eq_zero_of_scalingGenerator ϑ t φ ξ y hφ j hj w γ a
     (maxCompactAt_le_levelOf w_notMem (hx.conj_scalarFin_mem hw_ne hz_int hz_off))
 
+/-- One step of the lattice-bound propagation. Suppose the orbit of `g` at stage `k` has a graded
+lattice with the bounds for `k` (`HasBoundedOrbit`), the partial theta sum `constTermAtStringMap`
+of `datumY ϑ k` at `(g, (a, x))` is non-zero, and `r'` in the finite Bessel subgroup of stage
+`k + 1` makes the lattice of `r' * x` graded. Then either `r' * x` satisfies the lattice bounds
+for stage `k + 1`, or the string length `2 * D.ϱ + 1 - (k + 1)` is odd and the lattice of `r' * x`
+splits at a place of `D.piNPlaces`. -/
+private lemma hasLatticeBounds_or_latticeSplitsAt_of_constTermAtStringMap_ne_zero (ϑ : D.TameChar)
+    (k : ℕ) (hk : k + 1 ≤ 2 * D.ϱ + 1) (g : New.G D.E (D.signsY k))
+    (a : GInf D.E (D.signsY (k + 1))) (x : Gf D.E (D.Y (k + 1)))
+    (h_orbit : (D.gradingY k).HasBoundedOrbit (twistIdele ϑ).val k g.2)
+    (term_ne : (D.gradingY k).constTermAtStringMap (D.gradingY (k + 1) hk)
+      (rankTwist (D.chainChar ϑ (k + 1))) (datumY ϑ k) g (a, x) ≠ 0)
+    {r' : Gf D.E (D.Y (k + 1))} (hr' : r' ∈ (D.gradingY (k + 1) hk).besselFin)
+    (h_graded' : (D.gradingY (k + 1) hk).IsGraded ((D.spaceY (k + 1)).lattice (r' * x))) :
+    (D.gradingY (k + 1) hk).HasLatticeBounds (twistIdele ϑ).val (k + 1) (r' * x) ∨
+      Odd (2 * D.ϱ + 1 - (k + 1)) ∧
+        ∃ w ∈ D.piNPlaces, (D.gradingY (k + 1) hk).LatticeSplitsAt w (r' * x) := by
+  obtain ⟨r, hr, h_graded, h_bounds⟩ := h_orbit
+  -- Frequency: a non-zero term forces the shifted projection `Λ⁺`, scaled by
+  -- `star (twistIdele ϑ) / D.ideleA`, of the lattice at stage `k` into `latticeMinus` at stage
+  -- `k + 1`.
+  have h_freq : (star (twistIdele ϑ) / D.ideleA).val •
+      ((D.gradingY k).latticePlus (r * g.2)).map
+        (((D.gradingY k).stringMapFin (D.gradingY (k + 1) hk)).restrictScalars (Ô D.E)) ≤
+      (D.gradingY (k + 1) hk).latticeMinus (r' * x) := by
+    rw [ideleA, twistIdele, star_div, div_div_div_cancel_right]
+    exact smul_map_stringMapFin_latticePlus_le term_ne (D.twistModulus ϑ 1).generator
+      (fun _ ↦ finHeisenbergOp_generator_smul_pointDatumY ϑ k) hr h_graded hr' h_graded'
+  -- Sandwich: with the upper bound at stage `k` this gives the lower bound at stage `k + 1`.
+  have h_lower : star (twistIdele ϑ).val ^ (k + 1) • (D.gradingY (k + 1) hk).latticeMinus 1 ≤
+      (D.gradingY (k + 1) hk).latticeMinus (r' * x) :=
+    smul_latticeMinus_le_of_map_latticePlus (map_stringMapFin_latticePlus_gradingY k hk)
+      h_bounds.upper h_freq
+  have hq_unit (w : FinPlace D.E) (hw : w ∈ D.piNPlaces ∨ star w ∈ D.piNPlaces) :
+      Valued.v ((twistIdele ϑ).val w) = 1 := by
+    rw [valued_twistIdele, ite_eq_right (notMem_Q_of_mem_piNPlaces ϑ hw)]
+  exact (D.spansLattice_gradingY (k + 1) hk).hasLatticeBounds_or_latticeSplitsAt
+    D.isSplitSquarefree_piNIdele hq_unit h_lower
+
 /-- **Support**. Let `j = k + 1 ≤ 2 ϱ + 1`, so that `D.gradingY j` presents the hermitian space
 `Y_j` as a definite part `X_j` of grade zero plus a string of `2 ϱ + 1 - j` graded basis vectors.
 Let `𝒲_j` be the function `unfoldStage` on U(Y_j) that `j` unfolding steps leave. It is built from a
@@ -1223,7 +1310,7 @@ lemma hasLatticeBounds_of_unfoldStage_ne_zero (ϑ : D.TameChar)
         (D.gradingY k).constTermAtStringMap (D.gradingY (k + 1) hk)
           (rankTwist (D.chainChar ϑ (k + 1))) (movedDatum ϑ ξ y k) γ.val (a, x) ≠ 0 :=
     exists_ne_zero_of_integral_ne_zero h_ne
-  obtain ⟨r, hr, h_graded, h_bounds⟩ :
+  have h_orbit :
       (D.gradingY k).HasBoundedOrbit (twistIdele ϑ).val k (γ.val * (ξ k, y k)).2 := by
     cases k with
     | zero =>
@@ -1239,29 +1326,9 @@ lemma hasLatticeBounds_of_unfoldStage_ne_zero (ϑ : D.TameChar)
   have term_ne : (D.gradingY k).constTermAtStringMap (D.gradingY (k + 1) hk)
       (rankTwist (D.chainChar ϑ (k + 1))) (datumY ϑ k) (γ.val * (ξ k, y k)) (a, x) ≠ 0 := by
     simpa only [constTermAtStringMap, twistedPairWeil_movedDatum] using right_ne_zero_of_mul hγ
-  -- Frequency: a non-zero term forces the shifted projection `Λ⁺`, scaled by
-  -- `star (twistIdele ϑ) / D.ideleA`, of the lattice at stage `k` into `latticeMinus` at stage
-  -- `k + 1`.
-  have h_freq : (star (twistIdele ϑ) / D.ideleA).val •
-      ((D.gradingY k).latticePlus (r * (γ.val * (ξ k, y k)).2)).map
-        (((D.gradingY k).stringMapFin (D.gradingY (k + 1) hk)).restrictScalars (Ô D.E)) ≤
-      (D.gradingY (k + 1) hk).latticeMinus (r' * x) := by
-    rw [ideleA, twistIdele, star_div, div_div_div_cancel_right]
-    exact smul_map_stringMapFin_latticePlus_le term_ne (D.twistModulus ϑ 1).generator
-      (fun _ ↦ finHeisenbergOp_generator_smul_pointDatumY ϑ k) hr h_graded hr' h_graded'
-  -- Sandwich: with the upper bound at stage `k` this gives the lower bound at stage `k + 1`.
-  have h_lower : star (twistIdele ϑ).val ^ (k + 1) • (D.gradingY (k + 1) hk).latticeMinus 1 ≤
-      (D.gradingY (k + 1) hk).latticeMinus (r' * x) :=
-    smul_latticeMinus_le_of_map_latticePlus (map_stringMapFin_latticePlus_gradingY k hk)
-      h_bounds.upper
-      h_freq
-  have hq_unit (w : FinPlace D.E) (hw : w ∈ D.piNPlaces ∨ star w ∈ D.piNPlaces) :
-      Valued.v ((twistIdele ϑ).val w) = 1 := by
-    rw [valued_twistIdele, ite_eq_right (notMem_Q_of_mem_piNPlaces ϑ hw)]
   obtain h_bounds' | ⟨h_odd, w, hw, h_split⟩ :=
-    (D.spansLattice_gradingY (k + 1) hk).hasLatticeBounds_or_latticeSplitsAt
-      D.isSplitSquarefree_piNIdele
-      hq_unit h_lower
+    hasLatticeBounds_or_latticeSplitsAt_of_constTermAtStringMap_ne_zero ϑ k hk
+      (γ.val * (ξ k, y k)) a x h_orbit term_ne hr' h_graded'
   · exact h_bounds'
   -- Otherwise the lattice splits at a place above `π_N`, where ramification makes `𝒲_j` vanish.
   obtain ⟨j, rfl⟩ : Odd k := ⟨k / 2, h_odd.elim (by omega)⟩

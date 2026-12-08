@@ -294,6 +294,14 @@ def contractionPow : ℕ → TotalH formCoeff scalarCoeff
 abbrev wedgePairing : abTensor formCoeff formCoeff ⟶ formCoeff :=
   toHodgeTest.whiskerLeft exteriorAlg.mulPairing
 
+/-- Multiplication by `t : k` on `formCoeff`, induced by `CoeffAction.act t` on `hodgeCoeff`. -/
+private abbrev formAct (t : k) : formCoeff (p := p) (k := k) ⟶ formCoeff :=
+  toHodgeTest.whiskerLeft (CoeffAction.act t).asHom
+
+/-- The endomorphism of `formCoeff` induced by scaling `M` by `t : k` (`scaleModule t`). -/
+private abbrev formScale (t : k) : formCoeff (p := p) (k := k) ⟶ formCoeff :=
+  toHodgeTest.whiskerLeft (scaleModule t hodgeCoeff)
+
 /-- The class `contractionPow h` is `k`-linear. For `t : k`, multiplication by `t` on `Λ = ⋀ M`
 (`CoeffAction.act t` on `hodgeCoeff`), followed by `contractionPow h`, is `t • contractionPow h`,
 where `k` acts on `F = T` by the `CoeffAction` instance on `scalarCoeff`. -/
@@ -315,13 +323,12 @@ lemma act_comp_contractionPow (t : k) (h : ℕ) :
   | succ h ih =>
     -- the cocycle `contractionCocycle` commutes with multiplication by `t`, since contraction is
     -- semilinear
-    set m : formCoeff ⟶ formCoeff := toHodgeTest.whiskerLeft (CoeffAction.act t).asHom
     have h_smul {c d : HodgeTatePair} (f : c ⟶ d) (z : ExteriorAlgebra c.GenericRing _) :
         contraction f.snd (t • z) = t • contraction f.snd z := by
       simpa using (contraction f.snd).map_smulₛₗ (t • 1) z
-    have h_comm : comp contractionCocycle.cohomClass (.homClass m) =
-        comp (.homClass m) contractionCocycle.cohomClass :=
-      contractionCocycle.cohomClass_naturality contractionCocycle m m
+    have h_comm : comp contractionCocycle.cohomClass (.homClass (formAct t)) =
+        comp (.homClass (formAct t)) contractionCocycle.cohomClass :=
+      contractionCocycle.cohomClass_naturality contractionCocycle (formAct t) (formAct t)
         fun _ _ f ↦ ext fun x ↦ congrArg ULift.up (h_smul f x.down)
     rw [contractionPow, ← TotalH.comp_assoc_of_sq h_comm, ih, comp_smul]
 
@@ -329,14 +336,10 @@ lemma act_comp_contractionPow (t : k) (h : ℕ) :
 coefficients: composing the class of `contractionCocycle` with the scaling followed by that
 action gives its pull-back along the scaling. -/
 private lemma comp_cohomClass_scaleModule (t : k) :
-    comp contractionCocycle.cohomClass
-        (.homClass ((toHodgeTest.whiskerLeft (scaleModule t hodgeCoeff) : formCoeff ⟶ formCoeff) ≫
-          (toHodgeTest.whiskerLeft (CoeffAction.act t).asHom : formCoeff ⟶ formCoeff))) =
-      pullbackAlong (toHodgeTest.whiskerLeft (scaleModule t hodgeCoeff))
-        contractionCocycle.cohomClass := by
-  set s : formCoeff ⟶ formCoeff := toHodgeTest.whiskerLeft (scaleModule t hodgeCoeff)
-  set m : formCoeff ⟶ formCoeff := toHodgeTest.whiskerLeft (CoeffAction.act t).asHom
-  refine contractionCocycle.cohomClass_naturality contractionCocycle s (s ≫ m)
+    comp contractionCocycle.cohomClass (.homClass (formScale t ≫ formAct t)) =
+      pullbackAlong (formScale t) contractionCocycle.cohomClass := by
+  refine contractionCocycle.cohomClass_naturality contractionCocycle
+    (formScale t) (formScale t ≫ formAct t)
     fun (c d : HodgeTatePair) (f : c ⟶ d) ↦ ext fun x ↦ ?_
   have h_smul (v : Fin c.rank → c.GenericRing) : f.snd (t • v) = t • f.snd v := by
     simpa using f.snd.map_smulₛₗ (t • 1) v
@@ -344,7 +347,7 @@ private lemma comp_cohomClass_scaleModule (t : k) :
   have h_snd_scale (y : ExteriorAlgebra c.GenericRing (Fin c.rank → c.GenericRing)) :
       exteriorMapSnd f.snd (exteriorMap (t • LinearMap.id) y) =
         exteriorMap (t • LinearMap.id) (exteriorMapSnd f.snd y) :=
-    congrArg ULift.down (s.naturality_apply f (ULift.up y)).symm
+    congrArg ULift.down ((formScale t).naturality_apply f (ULift.up y)).symm
   -- contraction lowers the form degree by one, which costs one factor `t`
   have h_contraction_scale (y : ExteriorAlgebra c.GenericRing (Fin c.rank → c.GenericRing)) :
       contraction f.snd (exteriorMap (t • LinearMap.id) y) =
@@ -377,13 +380,12 @@ lemma scaleModule_comp_contractionPow (t : k) (h : ℕ) :
       algebraMapInv_exteriorMap _ y
     exact congrArg ULift.up (h_deg_zero x.down)
   | succ h ih =>
-    -- moving the scaling `s` past the cocycle `contractionCocycle` costs one factor `t`
-    set s : formCoeff ⟶ formCoeff := toHodgeTest.whiskerLeft (scaleModule t hodgeCoeff)
-    set m : formCoeff ⟶ formCoeff := toHodgeTest.whiskerLeft (CoeffAction.act t).asHom
-    have h_comm : comp contractionCocycle.cohomClass (.homClass (s ≫ m)) =
-        pullbackAlong s contractionCocycle.cohomClass := comp_cohomClass_scaleModule t
-    calc pullbackAlong s (comp contractionCocycle.cohomClass (contractionPow h))
-        = comp contractionCocycle.cohomClass (pullbackAlong s (t • contractionPow h)) := by
+    -- moving the scaling `formScale t` past the cocycle `contractionCocycle` costs one factor `t`
+    have h_comm : comp contractionCocycle.cohomClass (.homClass (formScale t ≫ formAct t)) =
+        pullbackAlong (formScale t) contractionCocycle.cohomClass := comp_cohomClass_scaleModule t
+    calc pullbackAlong (formScale t) (comp contractionCocycle.cohomClass (contractionPow h))
+        = comp contractionCocycle.cohomClass
+            (pullbackAlong (formScale t) (t • contractionPow h)) := by
           rw [← comp_assoc_of_sq h_comm, ← pullbackAlong_pullbackAlong, act_comp_contractionPow]
       _ = t ^ (h + 1) • contractionPow (h + 1) := by
           rw [comp_smul, ih, smul_smul, comp_smul, pow_succ', contractionPow]
@@ -413,12 +415,11 @@ def hodgeTateMap {q : ℕ} (h : ℕ) : HodgeH N q →ₗ[k] PairH N where
   toFun x := comp ((Comparison.restrict toHodgeTest hodgeCoeff).pull
     (Functor.whiskerRight toSqZero N) q x).toTotalH (contractionPow h)
   map_add' := by simp
-  -- the scalar acts through the coefficients, and `act_comp_contractionPow` moves it past
-  -- `contractionPow h`
-  map_smul' := by
-    simp [← comp_smul, ← act_comp_contractionPow, comp_assoc_of_eq, of_comp_homClass,
-      Comparison.pull, H.map, H.push, Functor.mapExtAddHom, H.smul_eq_push,
-      Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀]
+  -- the scalar acts by pushing along its action on the coefficients, which commutes with the
+  -- pull-back; `act_comp_contractionPow` then moves it past `contractionPow h`
+  map_smul' t x := by
+    simp [H.smul_eq_push, Comparison.restrict_pull_push, Ext.toTotalH, ← of_comp_homClass,
+      comp_assoc, act_comp_contractionPow, comp_smul]
 
 /-- For `α : N' ⟶ N`, the `k`-linear pull-back from `PairH N` to `PairH N'` along the natural map
 `N'(B_{S,M}) → N(B_{S,M})` induced by `α`. -/
@@ -434,9 +435,10 @@ def restrictToPairs {n : ℕ} : H (genericOver ⋙ N) genericCoeff n →ₗ[k] P
     (Comparison.restrict toTest genericCoeff).pull (Functor.whiskerRight toGeneric N) n
   map_add' := by simp
   map_smul' t x := by
-    -- both scalar actions are composition with the action of `t` on the coefficients
-    simp [smul_eq_comp, of_comp_homClass, Comparison.pull, H.map, H.push, Functor.mapExtAddHom,
-      H.smul_eq_push, Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀]
+    -- both scalar actions are composition with the action of `t` on the coefficients: on the left
+    -- after moving the push-forward past the pull-back, on the right by definition
+    rw [RingHom.id_apply, H.smul_eq_push, Function.comp_apply, Function.comp_apply,
+      Comparison.restrict_pull_push, Ext.toTotalH, Ext.toTotalH, ← of_comp_homClass, smul_eq_comp]
     rfl
 
 /-- `restrictToPairs` is natural in `N`: for `α : N' ⟶ N`, restricting the pull-back of `x` along
@@ -494,8 +496,9 @@ lemma hodgeTateMap_scale {q h : ℕ} (t : k) (x : HodgeH N q) :
       mapExactFunctor_naturality
         ((Functor.whiskeringLeft ..).map (HodgeTest.scaleModule t (𝟭 (HodgeTest k)))) x
   rw [← h_nat]
-  simp [hodgeTateMap, comp_assoc_of_eq, of_comp_homClass, Comparison.pull, H.map, H.push,
-    Functor.mapExtAddHom, Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀]
+  -- the push-forward along the scaling commutes with the pull-back to pairs, and is then
+  -- composition with its class
+  simp [hodgeTateMap, Comparison.restrict_pull_push, Ext.toTotalH, ← of_comp_homClass, comp_assoc]
 
 /-- For functors `M`, `L` on pairs (`M` with flat values) and `y` in the total cohomology of `L`
 with coefficients `scalarCoeff` (`(S, M) ↦ T`), the `k`-linear map `x ↦ x × y` to the total
@@ -625,6 +628,43 @@ lemma tensorContractionCocycle_comp_wedgePairing :
     fun (c d : HodgeTatePair) (_ : c ⟶ d) ↦ addCommGrp_tensor_hom_ext fun v w ↦
       congrArg _ (contraction_mul _ (neg_one_smul k) v.down w.down)
 
+/-- Base case `l = 0` of `contractionPow_cup`: applying `contractionPow 0` after the wedge
+product agrees with the external product `cross` of the two `contractionPow 0` classes, because
+the degree-zero projection `algebraMapInv` is multiplicative. -/
+private lemma contractionPow_zero_cup {M L : AbFunctor HodgeTatePair} [HasFlatValues M]
+    (x : TotalH M formCoeff) (y : TotalH L formCoeff) :
+    comp (TotalH.cup x y) (pullbackAlong wedgePairing (contractionPow 0)) =
+      cross (comp y (contractionPow 0)) (comp x (contractionPow 0)) := by
+  -- Both sides are the product followed by the class of a map `⋀ M ⊗ ⋀ M → T`; the two maps
+  -- agree because the degree-zero component `algebraMapInv` is multiplicative.
+  simp [cross, cup_comp_homClass_right, ← homClass_comp, contractionPow, comp_assoc,
+    cup_comp_homClass_left]
+  refine congrArg (comp (x.cup y)) ?_
+  refine Eq.trans ?_ ((homClass_comp ..).trans (congrArg (comp _) (homClass_comp ..)))
+  apply congrArg TotalH.homClass
+  exact abTensor_hom_ext fun X _ _ ↦ congrArg _ ((algebraMapInv (R := X.GenericRing)).map_mul ..)
+
+/-- Inductive Leibniz step for `contractionPow_cup`: applying `contractionPow (l + 1)` after
+the wedge product splits into two `contractionPow l` terms, one where the contraction acts on
+`y` (with sign `(-1) ^ a` and the grade involution on `x`) and one where it acts on `x`. -/
+private lemma contractionPow_succ_cup {a : ℕ} {M L : AbFunctor HodgeTatePair} [HasFlatValues M]
+    (l : ℕ) (x : H M formCoeff a) (y : TotalH L formCoeff) :
+    comp (TotalH.cup x.toTotalH y) (pullbackAlong wedgePairing (contractionPow (l + 1))) =
+      (-1 : ℤ) ^ a •
+        comp (TotalH.cup
+            (comp x.toTotalH
+              (.homClass (toHodgeTest.whiskerLeft (HodgeTest.scaleModule (-1 : k) _))))
+            (comp y contractionCocycle.cohomClass))
+          (pullbackAlong wedgePairing (contractionPow l)) +
+      comp (TotalH.cup (comp x.toTotalH contractionCocycle.cohomClass) y)
+        (pullbackAlong wedgePairing (contractionPow l)) := by
+  -- By the Leibniz rule the class of `contractionCocycle` after the wedge product splits into the
+  -- two components of `tensorContractionCocycle`, which act on `x` and, with a sign, on `y`.
+  rw [contractionPow, ← TotalH.comp_assoc_of_sq tensorContractionCocycle_comp_wedgePairing]
+  simp [TotalH.homClass, Ext.mk₀_add, homClass_comp, ← comp_assoc,
+    cup_comp_tensorContractionCocycle_π_true, cup_comp_tensorContractionCocycle_π_false,
+    ← cup_comp_homClass_left]
+
 /-- The binomial rule for the powers of the contraction class. Pairs are `(S, M)` with `S` a
 `p`-adic test and `M = T^n`, `T = S[1/p]`; let `M`, `L` be functors on pairs, `M` with flat values.
 Write `u_l(z)` for a class `z` with coefficients `formCoeff` (`(S, M) ↦ ⋀_T M`) followed by
@@ -640,25 +680,11 @@ lemma contractionPow_cup {a : ℕ} {M L : AbFunctor HodgeTatePair} [HasFlatValue
   -- Induction on `l`, by Pascal's rule: the contraction is a derivation of `formCoeff`, so its
   -- class passes the product by acting on the first factor or, with a sign, on the second.
   induction l generalizing a y with
-  | zero =>
-    -- Both sides are the product followed by the class of a map `⋀ M ⊗ ⋀ M → T`; the two maps
-    -- agree because the degree-zero component `algebraMapInv` is multiplicative.
-    simp [cross, cup_comp_homClass_right, ← homClass_comp, contractionPow, comp_assoc,
-      cup_comp_homClass_left]
-    refine congrArg (comp (x.toTotalH.cup y)) ?_
-    refine Eq.trans ?_ ((homClass_comp ..).trans (congrArg (comp _) (homClass_comp ..)))
-    apply congrArg TotalH.homClass
-    exact abTensor_hom_ext fun X _ _ ↦ congrArg _ ((algebraMapInv (R := X.GenericRing)).map_mul ..)
+  | zero => simpa using contractionPow_zero_cup x.toTotalH y
   | succ l ih =>
-    -- By the Leibniz rule the class of `contractionCocycle` after the wedge product splits into the
-    -- two components of `tensorContractionCocycle`, which act on `x` and, with a sign, on `y`.
-    rw [sum_choose_succ_nsmul fun _ _ ↦ _, contractionPow,
-      ← TotalH.comp_assoc_of_sq tensorContractionCocycle_comp_wedgePairing]
-    -- Expand the sum, insert the two components, and apply `ih` to both terms.
-    simp [TotalH.homClass, Ext.mk₀_add, homClass_comp, ← comp_assoc,
-      cup_comp_tensorContractionCocycle_π_true, cup_comp_tensorContractionCocycle_π_false,
-      ← cup_comp_homClass_left, contractionPow]
-    simp [comp_of, ih, smul_sum, comp_assoc]
+    -- Split `contractionPow (l + 1)` by the Leibniz rule, expand the binomial sum, and apply `ih`.
+    rw [contractionPow_succ_cup, sum_choose_succ_nsmul fun _ _ ↦ _]
+    simp [TotalH.homClass, comp_of, ih, smul_sum, comp_assoc]
     -- Compare term by term; what is left is an identity of signs.
     congr! 2 with h h_mem
     · -- terms where the contraction acts on `y`: moving it past `x` gives `(-1) ^ a`, and the
@@ -678,7 +704,8 @@ lemma contractionPow_cup {a : ℕ} {M L : AbFunctor HodgeTatePair} [HasFlatValue
       apply sum_congr rfl
       intro h _
       rw [show a + 1 + h = a + (h + 1) by omega]
-      rw [← hz, comp_assoc (x := x.toTotalH) contractionCocycle.cohomClass (contractionPow h)]
+      rw [← hz, comp_assoc (x := x.toTotalH) contractionCocycle.cohomClass (contractionPow h),
+        ← contractionPow]
 
 end HodgeTatePair
 
@@ -812,7 +839,7 @@ lemma HodgeTatePair.hasPartitions_scalarCoeff :
   refine ⟨_, l, h_kill, h_surj, h_ker, fun D g hg ↦ ?_⟩
   -- A map out of the cut pair is given by a map of tests and the images of the basis.
   obtain ⟨g₀, hg₀, hg₀_unique⟩ := h_factor _ hg
-  refine (existsUnique_congr fun s ↦ ⟨fun hs ↦ ?_, ?_⟩).1
+  refine (existsUnique_congr fun s ↦ ⟨fun _ ↦ ?_, ?_⟩).1
     (existsUnique_hom ⟨d, A.rank⟩ D g₀ fun i ↦ g.2 (single i 1))
   · -- `l ≫ s` and `g` have the same map of tests and send the basis to the same elements.
     -- `simpa [*]`: `hg₀` is stated between `toTest.obj` objects, the goal between `.test` objects,

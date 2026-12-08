@@ -4,6 +4,7 @@ import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.GroupTheory.FiniteAbelian.Basic
 import Mathlib.Topology.Algebra.Group.OpenMapping
 import Mathlib.Topology.Baire.LocallyCompactRegular
+import TauCeti.GroupTheory.Index.Pi
 import TauCeti.NumberTheory.NumberField.Global.Places.PowerClasses
 import TauCeti.Topology.Algebra.Group.Units
 public import Lib.ClassField.GaloisCohomology.TateIndexFormula
@@ -15,7 +16,6 @@ import Lib.ClassField.Global.ArtinReciprocity
 import Lib.ClassField.Global.NormTheorems
 import Lib.ClassField.Places.LocalFields
 import Lib.ClassField.Places.TameInertia
-import Lib.General.Groups.IndexOfProduct
 import Lib.General.NumberTheory.SUnitsAndClassNumber
 import TauCeti.RingTheory.DedekindDomain.SInteger.Power
 
@@ -82,6 +82,7 @@ all places of `S` are `n`-th powers. -/
 noncomputable abbrev idelesPowAt (n : ℕ) : Subgroup (𝔸f K)ˣ :=
   ⨅ v : S, (powMonoidHom n).range.comap (ideleAt v.val)
 
+/-- Shows `idelesPowAt S 1 = ⊤`, used in `QZChar.eq_zero_of_unramified_off` for `n = 1`. -/
 lemma idelesPowAt_one : idelesPowAt S 1 = ⊤ :=
   eq_top_iff.2 fun x _ ↦ mem_iInf.2 fun v ↦ ⟨ideleAt v.val x, pow_one _⟩
 
@@ -163,7 +164,7 @@ lemma index_idelesPowAt_eq_prod [Fintype S] :
   have h_pow : idelesPowAt S n = (Subgroup.pi Set.univ H).comap eval := by
     ext x
     simp [idelesPowAt, Subgroup.mem_pi, eval, H]
-  rw [h_pow, index_comap_of_surjective _ h_surj, Seesaw.index_pi_univ]
+  rw [h_pow, index_comap_of_surjective _ h_surj, TauCeti.subgroup_index_pi_univ]
 
 /-- For `n ≠ 0` and a finite set `S` of finite places of `K`, the ideles that are `n`-th powers at
 the places of `S` have finite index, at most `n ^ (2 |S| + [K : ℚ])`. -/
@@ -245,7 +246,7 @@ lemma QZChar.eq_zero_of_unramified_off (h_gen : principalIdele.range ⊔ idelesU
   -- Test `z g` against every `u : V →+ ℚ/ℤ`. The character `χ = u ∘ z` kills all Artin symbols by
   -- `sup_le_ker_abelianLift_artinMap` with `n = 1`, and `artinMap` is onto.
   refine eq_zero_of_forall_hom_eq_zero fun u ↦ ?_
-  obtain ⟨hz_cont, hz_add⟩ := z.property
+  obtain ⟨_, hz_add⟩ := z.property
   let χ : QZChar Γ := ⟨u ∘ z.val, by fun_prop, fun g h ↦ by simp [hz_add]⟩
   have hχ_apply (g : Γ) : χ.val g = u (z.val g) := rfl
   obtain ⟨a, ha⟩ : ∃ a : (𝔸f K)ˣ, artinMap Γ a = g := artinMap_surjective Γ g
@@ -384,9 +385,7 @@ lemma index_sup_idelesPowAt_le [IsTotallyComplex K] {S : Set (FinPlace K)} (hS_f
       relIndex_mul_index_sup h_gen principalIdele_mem_idelesUnitOff
     _ ∣ N.index := relIndex_dvd_index_of_normal N (idelesUnitOff S)
   -- Dirichlet: `E` is finitely generated, and `rank E + 1 = |S| + #(infinite places)`.
-  obtain ⟨hE_fg, h_rank⟩ : Module.Finite ℤ (Additive (S.unit K)) ∧
-      finrank ℤ (Additive (S.unit K)) + 1 = S.ncard + Fintype.card (InfinitePlace K) :=
-    SUnit.dirichlet_unit_theorem hS_fin
+  obtain ⟨hE_fg, h_rank⟩ := SUnit.dirichlet_unit_theorem hS_fin
   -- `[E : E ^ n] = n ^ rank E * #E[n]`.
   obtain ⟨hEn, hEn_eq⟩ : En.index ≠ 0 ∧ En.index =
       n ^ finrank ℤ (Additive (S.unit K)) * Nat.card (powMonoidHom n : S.unit K →* S.unit K).ker :=
@@ -445,12 +444,11 @@ lemma kummer_eq_zero_of_mem_inertiaGroup
 
 section Kummer
 
-variable {Γ K : Type} [Group Γ] [TopologicalSpace Γ] [Field K] [NumberField K] {n : ℕ} [NeZero n]
+variable {Γ K : Type} [Group Γ] [TopologicalSpace Γ] [Field K] {n : ℕ} [NeZero n]
   [Algebra K Ω] [MulSemiringAction Γ Ω] [IsProGalois Γ K Ω]
 
 variable (K) in
 include K in
-omit [NumberField K] in
 /-- Let `Γ` be the Galois group of `Ω/K`, where `Ω` is the fixed algebraic closure of `ℚ`, and let
 `Γ` fix the `n`-th roots of unity. Let `ζ` be the root of unity of order `n` chosen in
 `New.rootPowHom`. There is an additive map `κ` from the invariants of `Ωˣ` to the characters
@@ -484,7 +482,6 @@ noncomputable def kummerChar (h_fix : ∀ g : Γ, cyclotomicCharMod Ω n g = 1) 
       Z1 (Representation.trivial ℤ Γ (ZMod n)) :=
   (exists_kummer_hom K h_fix).choose
 
-omit [NumberField K] in
 /-- The defining property of the Kummer character `κ = kummerChar K h_fix`: if `a ^ n = x`, then
 `ζ ^ κ x g = g a / a`, where `ζ` is the root of unity of order `n` chosen in `New.rootPowHom`
 (written additively in `New.DiscreteUnits Ω`). -/
@@ -494,20 +491,21 @@ lemma rootPowHom_kummerChar (h_fix : ∀ g : Γ, cyclotomicCharMod Ω n g = 1)
     (rootPowHom Ω n).val ((kummerChar K h_fix x).val g) = unitsRep g a - a :=
   (exists_kummer_hom K h_fix).choose_spec x a ha g
 
-omit [NumberField K] in
 /-- The Kummer character of `x` vanishes at `g` exactly when `g` fixes an `n`-th root of `x`. -/
 lemma kummerChar_apply_eq_zero_iff (h_fix : ∀ g : Γ, cyclotomicCharMod Ω n g = 1)
     (x : (unitsRep : Representation ℤ Γ (DiscreteUnits Ω)).invariants) {a : DiscreteUnits Ω}
     (ha : n • a = ↑x) (g : Γ) : (kummerChar K h_fix x).val g = 0 ↔ unitsRep g a = a :=
   kummerValue_eq_zero_iff_fixes_root (rootPowHom_kummerChar h_fix x a ha g)
 
-omit [NumberField K] [NeZero n] in
+omit [NeZero n] in
 /-- Let `x ∈ Kˣ` and let `r` be an `n`-th root of `x` in `Ωˣ` (both written additively). Then
 `r ^ n = x` in `Ω`. -/
 private lemma val_pow_eq_algebraMap_of_nsmul_eq_ofBase {x : Kˣ} {r : DiscreteUnits Ω}
     (hr : n • r = (ofBase Γ Ω (Additive.ofMul x)).val) :
     (r.toMul : Ω) ^ n = algebraMap K Ω x := by
   simpa [toMul_nsmul] using congrArg (fun z : DiscreteUnits Ω ↦ (z.toMul : Ω)) hr
+
+variable [NumberField K]
 
 /-- Let `Γ` fix the `n`-th roots of unity, and let `v` be a finite place of `K` at which `n` is a
 unit. If `x ∈ Kˣ` is a unit at `v`, its Kummer character vanishes on the inertia group at the
@@ -613,6 +611,28 @@ private lemma subgroupOf_comap_idelesPowAt_le_range_powMonoidHom [IsTotallyCompl
   exact mem_range_powMonoidHom_of_kummerChar_eq_zero h_fix
     (eq_zero_of_unramified_off S h_gen κu h_conj h_decomp h_inertia)
 
+/-- The Kummer 1-cocycle `Γ → ℤ/n` attached to an `S`-unit `u ∈ S.unit K`. -/
+private noncomputable abbrev kummerSUnitChar {S : Set (FinPlace K)} (u : S.unit K) :
+    Z1 (Representation.trivial ℤ Γ (ZMod n)) :=
+  kummerChar K h_fix (ofBase Γ Ω (Additive.ofMul (u : Kˣ)))
+
+/-- For a totally complex field `K` and a set `S` of places containing all places above `n`, the
+Kummer character of an `S`-unit `u`, composed with `artinMap Γ`, kills
+`principalIdele.range ⊔ idelesPowAt S n ⊓ idelesUnitOff S`. -/
+private lemma sup_le_ker_abelianLift_kummerSUnitChar [IsTotallyComplex K] {S : Set (FinPlace K)}
+    (hS : ∀ v : FinPlace K, ↑n ∈ v.asIdeal → v ∈ S) (u : S.unit K) :
+    principalIdele.range ⊔ idelesPowAt S n ⊓ idelesUnitOff S ≤
+      (abelianLift (ofZModCocycle n (kummerSUnitChar (Γ := Γ) (n := n) h_fix u))).ker.comap
+        (artinMap Γ) := by
+  refine sup_le_ker_abelianLift_artinMap S n _ (fun c hc ↦ ?_) (fun v _ g _ ↦ ?_)
+    fun v hv g hg ↦ ?_
+  · exact (hc.false_of_isTotallyComplex (K := K)).elim
+  · simp [← map_nsmul, ZMod.natCast_self]
+  · have h_unram : (kummerSUnitChar (Γ := Γ) (n := n) h_fix u).val g = 0 :=
+      kummerChar_ofBase_apply_eq_zero_of_mem_inertiaGroup h_fix (mt (hS v) hv)
+        (S.unit_valuation_eq_one K u hv) hg
+    simp [h_unram]
+
 /-- Let `K` be totally complex, and let `Γ`, the Galois group of `Ω/K` for the algebraic closure `Ω`
 of `ℚ`, fix the `n`-th roots of unity, so that the Kummer map `κ = kummerChar K h_fix` is defined.
 Let `S` be a finite set of finite places of `K` that contains the places above `n`, such that `Kˣ`
@@ -632,7 +652,7 @@ lemma mem_sup_of_kummerChar_artinMap_eq_one [IsTotallyComplex K] {S : Set (FinPl
   -- embeds `E / E ^ n` into the characters of the quotient by `G₀`; counting shows that it is
   -- onto, so an idele killed by all `κ u` is killed by all characters of the quotient.
   let κ (u : S.unit K) : Z1 (Representation.trivial ℤ Γ (ZMod n)) :=
-    kummerChar K h_fix (ofBase Γ Ω (Additive.ofMul (u : Kˣ)))
+    kummerSUnitChar (Γ := Γ) (n := n) h_fix u
   set G₀ : Subgroup (𝔸f K)ˣ := principalIdele.range ⊔ idelesPowAt S n ⊓ idelesUnitOff S
   let En : Subgroup (S.unit K) := (powMonoidHom n : S.unit K →* S.unit K).range
   have h_loc : ((idelesPowAt S n).comap principalIdele).subgroupOf (S.unit K) ≤ En :=
@@ -644,14 +664,8 @@ lemma mem_sup_of_kummerChar_artinMap_eq_one [IsTotallyComplex K] {S : Set (FinPl
   -- `κ u ∘ artinMap` kills `G₀`: there are no complex conjugations, `n` kills `κ u`, and `κ u` is
   -- unramified off `S`, where `n` and `u` are units.
   have h_kills (u : S.unit K) :
-      G₀ ≤ (abelianLift (ofZModCocycle n (κ u))).ker.comap (artinMap Γ) := by
-    refine sup_le_ker_abelianLift_artinMap S n _ (fun c hc ↦ ?_) (fun v _ g _ ↦ ?_)
-      fun v hv g hg ↦ ?_
-    · exact (hc.false_of_isTotallyComplex (K := K)).elim
-    · simp [← map_nsmul, ZMod.natCast_self]
-    · have h_unram : (κ u).val g = 0 := kummerChar_ofBase_apply_eq_zero_of_mem_inertiaGroup h_fix
-        (mt (hS v) hv) (S.unit_valuation_eq_one K u hv) hg
-      simp [h_unram]
+      G₀ ≤ (abelianLift (ofZModCocycle n (κ u))).ker.comap (artinMap Γ) :=
+    sup_le_ker_abelianLift_kummerSUnitChar h_fix hS u
   -- `f` sends the class of `u` to `κ u ∘ artinMap`; it is injective as `artinMap` is onto.
   let f (q : S.unit K ⧸ En) : Additive ((𝔸f K)ˣ ⧸ G₀) →+ QZ :=
     (lift G₀ ((abelianLift (ofZModCocycle n (κ q.out))).comp (artinMap Γ))
@@ -663,7 +677,8 @@ lemma mem_sup_of_kummerChar_artinMap_eq_one [IsTotallyComplex K] {S : Set (FinPl
     obtain ⟨y, hy⟩ : ∃ y : (𝔸f K)ˣ, artinMap Γ y = g := artinMap_surjective Γ g
     have h_val_eq : (κ p.out).val g = (κ q.out).val g := by
       simpa [f, hy, ofZMod_injective.eq_iff] using DFunLike.congr_fun hpq (.ofMul y)
-    calc (κ (p.out⁻¹ * q.out)).val g = -(κ p.out).val g + (κ q.out).val g := by simp [κ]
+    calc (κ (p.out⁻¹ * q.out)).val g = -(κ p.out).val g + (κ q.out).val g := by
+          simp [κ, kummerSUnitChar]
       _ = 0 := by rw [h_val_eq, neg_add_cancel]
   -- The quotient by `G₀` has `G₀.index ≤ En.index` characters, so `f` is onto.
   have hf_surj : Surjective f :=
@@ -838,6 +853,35 @@ private lemma map_conjNormal_eq_of_forall_artinMap_eq (χ : QZChar Γ)
   rw [hμ z' _ h_art, hμ z k hz, show z'.map (adeleNorm K L) = z.map (adeleNorm K L) from
     Units.ext (norm_invariant z.val)]
 
+/-- Let `χ` be a continuous character of `Γ` with finite-index kernel `U = ker χ` and fixed field
+`L`, and let `ψ` be a continuous character of `(𝔸f K)ˣ` such that `ψ ∘ N` factors through
+`artinMap U` via a continuous homomorphism `μ : U →* Multiplicative QZ`. Then `ψ (N y) = 1` for
+every finite idele `y` of `L` whose norm lies in the kernel of `artinMap Γ`. -/
+private lemma QZChar.toHom_adeleNorm_eq_one_of_artinMap_eq_one (χ : QZChar Γ) [Finite (Γ ⧸ ker χ)]
+    (ψ : QZChar (𝔸f K)ˣ) (μ : ker χ →* Multiplicative QZ) (hμ_cont : Continuous μ)
+    (hμ : ∀ (z : (𝔸f (fixedFieldOf (K := K) (Ω := Ω) (ker χ)))ˣ) (k : ker χ),
+      artinMap (ker χ) z = k →
+        μ k = toHom ψ (z.map (adeleNorm K (fixedFieldOf (K := K) (Ω := Ω) (ker χ)))))
+    {y : (𝔸f (fixedFieldOf (K := K) (Ω := Ω) (ker χ)))ˣ}
+    (h_art_norm : artinMap Γ (y.map (adeleNorm K (fixedFieldOf (K := K) (Ω := Ω) (ker χ)))) = 1) :
+    toHom ψ (y.map (adeleNorm K (fixedFieldOf (K := K) (Ω := Ω) (ker χ)))) = 1 := by
+  let U : Subgroup Γ := ker χ
+  let L : IntermediateField K Ω := fixedFieldOf U
+  -- `μ` is invariant under conjugation by `Γ`, so it kills what is trivial in `Γ^ab`.
+  have hμ_conj : ∀ (g : Γ) (k : U), μ (MulAut.conjNormal g k) = μ k :=
+    map_conjNormal_eq_of_forall_artinMap_eq Γ χ ψ μ hμ
+  have h_ker : (commutator Γ).topologicalClosure ≤ μ.ker.map U.subtype :=
+    topologicalClosure_commutator_le_map_ker Γ χ μ hμ_cont hμ_conj
+  -- If `artinMap y` is the class of `u ∈ U`, then `u` is trivial in `Γ^ab` (norm compatibility
+  -- and `h_art_norm`), so `ψ (N y) = μ u` is trivial.
+  obtain ⟨u, hu⟩ : ∃ u : U, (u : TopologicalAbelianization U) = artinMap U y := mk_surjective _
+  have h_norm : artinMap Γ (y.map (adeleNorm K L)) = (u : Γ) :=
+    artinMap_map_adeleNorm hu.symm 1 (fun _ ↦ rfl) fun _ ↦ rfl
+  have hu_comm : (u : Γ) ∈ (commutator Γ).topologicalClosure := by
+    rwa [h_norm, QuotientGroup.eq_one_iff] at h_art_norm
+  have hu_ker : u ∈ μ.ker := (mem_map_iff_mem U.subtype_injective).mp (h_ker hu_comm)
+  exact (hμ y u hu.symm).symm.trans hu_ker
+
 /-- Let `K` be totally complex and `Γ` the Galois group of `Ω/K`, and let `ψ` be a continuous
 character of the finite ideles with values in `ℚ/ℤ` that vanishes on `Kˣ` and is killed by `n`.
 Then `ψ` vanishes on the kernel of the Artin map. -/
@@ -888,22 +932,10 @@ private lemma QZChar.apply_eq_zero_of_pow_eq_one_of_artinMap_eq_one [IsTotallyCo
     obtain ⟨μ, hμ_cont, hμ⟩ : ∃ μ : U →* Multiplicative QZ, Continuous μ ∧
         ∀ (b : (𝔸f L)ˣ) (k : U), artinMap U b = k → μ k = toHom ρ b :=
       exists_comp_artinMap_of_ker_le U (toHom ρ) ρ.property.left h_ker_ρ
-    -- `μ` is invariant under conjugation by `Γ`, so it kills what is trivial in `Γ^ab`.
-    have hμ_conj : ∀ (g : Γ) (k : U), μ (MulAut.conjNormal g k) = μ k :=
-      map_conjNormal_eq_of_forall_artinMap_eq Γ χ ψ μ hμ
-    have h_ker : (commutator Γ).topologicalClosure ≤ μ.ker.map U.subtype :=
-      topologicalClosure_commutator_le_map_ker Γ χ μ hμ_cont hμ_conj
-    -- If `artinMap y` is the class of `u ∈ U`, then `u` is trivial in `Γ^ab` (norm compatibility
-    -- and `ha`), so `ρ y = μ u` is trivial.
-    obtain ⟨u, hu⟩ : ∃ u : U, (u : TopologicalAbelianization U) = artinMap U y := mk_surjective _
-    have h_norm : artinMap Γ (y.map (adeleNorm K L)) = (u : Γ) :=
-      artinMap_map_adeleNorm hu.symm 1 (fun _ ↦ rfl) fun _ ↦ rfl
     have h_art_norm : artinMap Γ (y.map (adeleNorm K L)) = 1 := by
       rwa [map_mul, artinMap_principalIdele_eq_one_of_isTotallyPositive hx_pos, one_mul] at ha
-    have hu_comm : (u : Γ) ∈ (commutator Γ).topologicalClosure := by
-      rwa [h_norm, QuotientGroup.eq_one_iff] at h_art_norm
-    have hu_ker : u ∈ μ.ker := (mem_map_iff_mem U.subtype_injective).mp (h_ker hu_comm)
-    have hρy : toHom ρ y = 1 := (hμ y u hu.symm).symm.trans hu_ker
+    have hρy : toHom ρ y = 1 :=
+      toHom_adeleNorm_eq_one_of_artinMap_eq_one Γ χ ψ μ hμ_cont hμ h_art_norm
     -- `ψ a = ψ x + ρ y`, and both terms vanish.
     have hψ_a : toHom ψ (principalIdele x * y.map (adeleNorm K L)) = 1 := by
       rw [map_mul, ← hρ_apply, hρy, mul_one]
@@ -982,6 +1014,23 @@ private lemma index_map_artinMap_dvd_classNumber_mul_index (m : ℕ) :
     _ ∣ classNumber K * N.index :=
       mul_dvd_mul h_class (h_rel.trans (relIndex_dvd_index_of_normal N _))
 
+/-- For a totally complex field `K`, if a continuous character `χ` of `Γ` agrees with `f ∘ x`
+for an unramified `m`-torsion homomorphism `x : Γ → B` (`New.OddPart.IsUnramifiedTorsionHom`) and
+`f : B →+ ℚ/ℤ`, then its lift to `TopologicalAbelianization Γ` kills the Artin image of the group
+generated by `Kˣ` and the ideles that are `m`-th powers at `S` and units elsewhere. -/
+private lemma map_artinMap_le_ker_abelianLift [IsTotallyComplex K]
+    {m : ℕ} {B : Type*} [AddCommGroup B] {x : Γ → B} (hx : OddPart.IsUnramifiedTorsionHom S m x)
+    (f : B →+ QZ) {χ : QZChar Γ} (hχ : ∀ g : Γ, χ.val g = f (x g)) :
+    (principalIdele.range ⊔ idelesPowAt S m ⊓ idelesUnitOff S).map (artinMap Γ) ≤
+      (abelianLift χ).ker := by
+  have h_conj (c : Γ) (hc : IsComplexConj c) : χ.val c = 0 :=
+    (hc.false_of_isTotallyComplex (K := K)).elim
+  have h_decomp (g : Γ) : m • χ.val g = 0 := by simp [hχ, ← map_nsmul, hx.nsmul_eq_zero]
+  have h_inertia (w : FinPlace K) (hw : w ∉ S) (g : Γ) (hg : g ∈ inertiaGroup Γ (placeOver w)) :
+      χ.val g = 0 := by simp [hχ, hx.unramified w hw g hg]
+  exact map_le_iff_le_comap.mpr
+    (sup_le_ker_abelianLift_artinMap S m χ h_conj (fun _ _ g _ ↦ h_decomp g) h_inertia)
+
 /-- Let `K` be totally complex, `Γ` the Galois group of `Ω/K` and `S` a set of finite places of `K`,
 and let the group of finite ideles that are `m`-th powers at the places of `S` have finite index.
 There are finitely many points `p i ∈ Γ` and integers `n i ≥ 2`, with `∏ n i` dividing the class
@@ -1025,16 +1074,9 @@ lemma OddPart.exists_detecting_points_hom [IsTotallyComplex K] (m : ℕ)
   let χ (f : B →+ QZ) : QZChar Γ :=
     ⟨f ∘ x, (hx.isLocallyConstant.comp f).continuous, by simp [hx.map_mul]⟩
   have h_ker (f : B →+ QZ) {a : TopologicalAbelianization Γ} (ha : ε (mk a) = 1) :
-      abelianLift (χ f) a = 1 := by
-    have h_conj (c : Γ) (hc : IsComplexConj c) : (χ f).val c = 0 :=
-      (hc.false_of_isTotallyComplex (K := K)).elim
-    have h_decomp (g : Γ) :
-        m • (χ f).val g = 0 := by simp [χ, ← map_nsmul, hx.nsmul_eq_zero]
-    have h_inertia (w : FinPlace K) (hw : w ∉ S) (g : Γ) (hg : g ∈ inertiaGroup Γ (placeOver w)) :
-        (χ f).val g = 0 := by simp [χ, hx.unramified w hw g hg]
-    have h_le : H ≤ (abelianLift (χ f)).ker := map_le_iff_le_comap.mpr
-      (sup_le_ker_abelianLift_artinMap S m (χ f) h_conj (fun _ _ g _ ↦ h_decomp g) h_inertia)
-    exact h_le ((QuotientGroup.eq_one_iff a).mp (ε.map_eq_one_iff.mp ha))
+      abelianLift (χ f) a = 1 :=
+    map_artinMap_le_ker_abelianLift Γ S hx f (fun _ ↦ rfl)
+      ((QuotientGroup.eq_one_iff a).mp (ε.map_eq_one_iff.mp ha))
   refine ⟨fun i ↦ eq_zero_of_forall_hom_eq_zero fun f ↦ ?_,
     fun h_zero ↦ funext fun g ↦ eq_zero_of_forall_hom_eq_zero fun f ↦ ?_⟩
   · -- `p i ^ n i` lies in `H`

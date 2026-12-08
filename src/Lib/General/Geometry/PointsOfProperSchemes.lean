@@ -81,9 +81,11 @@ Spec R. -/
 noncomputable def map : specOver R D ⟶ specOver R C :=
   homMk (Spec.map (ofHom φ)) (by simp [← Spec.map_comp, ← ofHom_comp])
 
+/-- Composing `map ψ` and `map φ` equals the morphism `map (ψ.comp φ)` induced by `ψ.comp φ`. -/
 @[reassoc]
 lemma map_comp : map ψ ≫ map φ = map (ψ.comp φ) := ext (Spec.map_comp ..).symm
 
+/-- The identity `R`-algebra endomorphism induces the identity morphism on `specOver R C`. -/
 @[simp]
 lemma map_id : map (AlgHom.id R C) = 𝟙 (specOver R C) := ext (Spec.map_id _)
 
@@ -161,26 +163,16 @@ open CategoryTheory Limits AlgebraicGeometry CommRingCat Scheme Spec terminal Id
 
 variable {X : Scheme} {R : CommRingCat} (s : X ⟶ Spec R)
 
-/-- If X is quasi-compact, there is a morphism a: Spec T → X, locally of finite type, through
-which every morphism Spec O → X factors, for all rings O whose identity map satisfies
-`New.Variety.IsComparableRing`: any two elements are comparable for divisibility after a partition
-by an idempotent. -/
-lemma New.Variety.exists_locallyOfFiniteType_forall_factors (X : Scheme) [CompactSpace X] :
-    ∃ (T : CommRingCat) (a : Spec T ⟶ X),
-      LocallyOfFiniteType a ∧
-      ∀ O : CommRingCat,
-        IsComparableRing (id : O → O) →
-          ∀ z : Spec O ⟶ X, ∃ u : T ⟶ O, Spec.map u ≫ a = z := by
-  -- Take the disjoint union of a finite affine open cover `𝒰` of `X`. Partition `Spec O` into
-  -- finitely many clopen pieces, each sent by the `O`-valued point `z` into one member of `𝒰`.
-  let 𝒰 : X.OpenCover := X.affineCover.finiteSubcover
-  have : LocallyOfFiniteType (Sigma.desc 𝒰.f) :=
-    HasRingHomProperty.instIsZariskiLocalAtSource.sigmaDesc inferInstance
-  refine ⟨_, inv (toSpecΓ _) ≫ Sigma.desc 𝒰.f, locallyOfFiniteType_comp ..,
-    fun O h_comparable z ↦ ?_⟩
-  -- Around each prime `x` there is such a clopen piece: take a maximal ideal `m ⊇ x`, a basic open
-  -- `D(g) ∋ m` sent into one member, and an idempotent `e ∉ m` divisible by `g` (this is where
-  -- `h_comparable` is used). The clopen set `D(e)` contains `x` and lies in `D(g)`.
+/-- For any open cover `𝒰` of a scheme `X` and any comparable ring `O`, every morphism
+`z : Spec O ⟶ X` factors through the coproduct morphism `Sigma.desc 𝒰.f : (∐ 𝒰.X) ⟶ X`. -/
+private lemma New.Variety.exists_comp_sigmaDesc_eq_of_isComparableRing.{u} {X : Scheme.{u}}
+    (𝒰 : X.OpenCover.{u}) {O : CommRingCat.{u}} (h_comparable : IsComparableRing (id : O → O))
+    (z : Spec O ⟶ X) :
+    ∃ glued : Spec O ⟶ ∐ 𝒰.X, glued ≫ Sigma.desc 𝒰.f = z := by
+  -- Around each prime `x` there is a clopen piece sent into one member of `𝒰`: take a maximal
+  -- ideal `m ⊇ x`, a basic open `D(g) ∋ m` sent into one member, and an idempotent `e ∉ m`
+  -- divisible by `g` (this is where `h_comparable` is used). The clopen `D(e)` contains `x` and
+  -- lies in `D(g)`.
   have h_local (x : Spec O) :
       ∃ (C : Clopens (Spec O)) (i : 𝒰.I₀), x ∈ C ∧ ∀ y ∈ C, z y ∈ range (𝒰.f i) := by
     obtain ⟨m, hm, hxm⟩ := exists_le_maximal x.asIdeal x.isPrime.ne_top
@@ -192,8 +184,8 @@ lemma New.Variety.exists_locallyOfFiniteType_forall_factors (X : Scheme) [Compac
     exact hg_sub fun hgy ↦ hy (mem_of_dvd _ hge hgy)
   choose C i mem_C hC using h_local
   -- Finitely many pieces cover; shrink them to be disjoint, so that `Spec O` is their coproduct.
-  obtain ⟨t, ht⟩ := finite_cover_nhds fun x ↦ (C x).isOpen.mem_nhds (mem_C x)
-  obtain ⟨D, hD_le, hD_sup, hD_disj⟩ := exists_disjointed_le fun x : t ↦ C x
+  obtain ⟨t, _⟩ := finite_cover_nhds fun x ↦ (C x).isOpen.mem_nhds (mem_C x)
+  obtain ⟨D, hD_le, _, hD_disj⟩ := exists_disjointed_le fun x : t ↦ C x
   have hD_cover : ⨆ x : t, Scheme.Hom.opensRange (Opens.ι (D x).toOpens) = ⊤ := by
     simp_all [Clopens.ext_iff, iUnion_subtype]
   obtain ⟨c⟩ : Nonempty (IsColimit (Cofan.mk (Spec O) fun x ↦ Opens.ι (D x).toOpens)) :=
@@ -201,11 +193,28 @@ lemma New.Variety.exists_locallyOfFiniteType_forall_factors (X : Scheme) [Compac
   -- Lift `z` on each piece and glue along the coproduct `c`; equality is checked piece by piece.
   let piece (x : t) : Opens.toScheme (D x).toOpens ⟶ 𝒰.X (i x) :=
     lift (𝒰.f (i x)) (Opens.ι _ ≫ z) (range_subset_iff.2 fun y ↦ hC x y.val (hD_le x y.property))
-  let glued : Spec O ⟶ ∐ 𝒰.X := desc c fun x ↦ piece x ≫ Sigma.ι 𝒰.X (i x)
-  have h_glued : glued ≫ Sigma.desc 𝒰.f = z :=
-    hom_ext c _ _ fun x ↦ by
-      rw [reassoc_of% (Cofan.IsColimit.fac c (fun x ↦ piece x ≫ Sigma.ι 𝒰.X (i x)) x)]
-      simp [piece]
+  refine ⟨desc c fun x ↦ piece x ≫ Sigma.ι 𝒰.X (i x), hom_ext c _ _ fun x ↦ ?_⟩
+  rw [reassoc_of% (Cofan.IsColimit.fac c (fun x ↦ piece x ≫ Sigma.ι 𝒰.X (i x)) x)]
+  simp [piece]
+
+/-- If X is quasi-compact, there is a morphism a: Spec T → X, locally of finite type, through
+which every morphism Spec O → X factors, for all rings O whose identity map satisfies
+`New.Variety.IsComparableRing`: any two elements are comparable for divisibility after a partition
+by an idempotent. -/
+lemma New.Variety.exists_locallyOfFiniteType_forall_factors (X : Scheme) [CompactSpace X] :
+    ∃ (T : CommRingCat) (a : Spec T ⟶ X),
+      LocallyOfFiniteType a ∧
+      ∀ O : CommRingCat,
+        IsComparableRing (id : O → O) →
+          ∀ z : Spec O ⟶ X, ∃ u : T ⟶ O, Spec.map u ≫ a = z := by
+  -- Take the disjoint union of a finite affine open cover `𝒰` of `X`; every `O`-valued point
+  -- factors through `Sigma.desc 𝒰.f` by `exists_comp_sigmaDesc_eq_of_isComparableRing`.
+  let 𝒰 : X.OpenCover := X.affineCover.finiteSubcover
+  have : LocallyOfFiniteType (Sigma.desc 𝒰.f) :=
+    HasRingHomProperty.instIsZariskiLocalAtSource.sigmaDesc inferInstance
+  refine ⟨_, inv (toSpecΓ _) ≫ Sigma.desc 𝒰.f, locallyOfFiniteType_comp ..,
+    fun O h_comparable z ↦ ?_⟩
+  obtain ⟨glued, h_glued⟩ := exists_comp_sigmaDesc_eq_of_isComparableRing 𝒰 h_comparable z
   exact ⟨preimage (glued ≫ toSpecΓ _), by simpa using h_glued⟩
 
 /-- For two `A`-valued points of a separated scheme, pulling back the diagonal gives an ideal
@@ -309,6 +318,7 @@ lemma left_comp_hom (x : PointsIn W A) :
     x.down.left ≫ W.hom = specMap (algebraMap k A) ≫ specMap (algebraMap R k) :=
   x.down.w.trans (Spec.map_comp (CommRingCat.ofHom _) (CommRingCat.ofHom _))
 
+/-- Two `A`-points of `W` are equal if their underlying scheme morphisms `Spec A ⟶ W` coincide. -/
 lemma PointsIn.eq_of_left_eq {x y : PointsIn W A}
     (h_left : x.down.left = y.down.left) : x = y :=
   ULift.down_injective (OverMorphism.ext h_left)
@@ -364,6 +374,35 @@ lemma exists_etale_coordinates_of_smooth (d : ℕ) {Y : Scheme} (f : Y ⟶ Spec 
     by rwa [hV.opensRange_fromSpec], h_struct, ?_⟩
   rwa [MvPolynomial.aeval_unique g] at hg
 
+/-- Given a natural identification `t` of `PointsIn W A` with `A`-points of the base change `Wₖ`,
+an open immersion `j : Spec B ⟶ Wₖ` over `Spec k` (`hj`), and a `B`-point `y` of `W` with
+`t y = j` (`hy`), an `A`-point `x` of `W` lies in the range of `pointMap y` if and only if `t x`
+lands in `j.opensRange`. -/
+private lemma mem_range_pointMap_iff_landsIn
+    (t : ∀ {A : CommAlg k}, PointsIn (R := R) W A →
+      (Spec (.of A) ⟶ Limits.pullback W.hom (specMap (algebraMap R k))))
+    (t_fst : ∀ {A : CommAlg k} (x : PointsIn W A),
+      t x ≫ fst W.hom (specMap (algebraMap R k)) = x.down.left)
+    (t_snd : ∀ {A : CommAlg k} (x : PointsIn W A),
+      t x ≫ snd W.hom (specMap (algebraMap R k)) = specMap (algebraMap k A))
+    (t_map : ∀ (A B : CommAlg k) (φ : A ⟶ B) (x : PointsIn W A),
+      t (x.map φ) = specMap φ.hom ≫ t x)
+    {B : CommAlg k} {j : Spec (.of B) ⟶ Limits.pullback W.hom (specMap (algebraMap R k))}
+    [IsOpenImmersion j]
+    (hj : j ≫ snd W.hom (specMap (algebraMap R k)) = specMap (algebraMap k B))
+    {y : PointsIn (R := R) W B} (hy : t y = j) (A : CommAlg k) (x : PointsIn W A) :
+    x ∈ (Subfunctor.range (pointMap y)).obj A ↔ LandsIn (t x) j.opensRange := by
+  have t_inj {A : CommAlg k} {x x' : PointsIn W A} (h_eq : t x = t x') : x = x' :=
+    PointsIn.eq_of_left_eq (by rw [← t_fst, h_eq, t_fst])
+  rw [landsIn_opensRange]
+  constructor
+  · rintro ⟨⟨φ⟩, hφ : y.map φ = x⟩
+    exact ⟨CommRingCat.ofHom (φ.hom : B →+* A), by rw [← hφ, t_map, hy]⟩
+  · rintro ⟨u, hu⟩
+    obtain ⟨φ, hφ⟩ : ∃ φ : B ⟶ A, specMap (φ.hom : B →+* A) = Spec.map u :=
+      exists_hom_specMap_eq u (by rw [← hj, reassoc_of% hu, t_snd])
+    exact ⟨⟨φ⟩, t_inj (x := y.map φ) (by rw [t_map, hy, hφ, hu])⟩
+
 /-- Suppose the base change `Wₖ` of `W` to `k` is smooth of relative dimension `d`, and `t` sends
 each point `x` of `W` with values in a `k`-algebra `A` (`PointsIn`) to the corresponding `A`-point
 of `Wₖ`, naturally in `A` and compatibly with the two projections. Then each `z` in `Wₖ` has an open
@@ -392,19 +431,10 @@ lemma exists_etaleChart_of_smooth (d : ℕ)
     rw [assoc, condition, reassoc_of% hj]
   let y : PointsIn (R := R) W B := ⟨homMk (j ≫ fst W.hom b) (h_w.trans (Spec.map_comp ..).symm)⟩
   have hy : t y = j := hom_ext (t_fst y) ((t_snd y).trans hj.symm)
-  have t_inj {A : CommAlg k} {x x' : PointsIn W A} (h_eq : t x = t x') : x = x' :=
-    PointsIn.eq_of_left_eq (by rw [← t_fst, h_eq, t_fst])
   -- A point is the image of `y` under an algebra map iff it factors through `j`.
   have h_range (A : CommAlg k) (x : PointsIn W A) :
-      x ∈ (Subfunctor.range (pointMap y)).obj A ↔ LandsIn (t x) j.opensRange := by
-    rw [landsIn_opensRange]
-    constructor
-    · rintro ⟨⟨φ⟩, hφ : y.map φ = x⟩
-      exact ⟨CommRingCat.ofHom (φ.hom : B →+* A), by rw [← hφ, t_map, hy]⟩
-    · rintro ⟨u, hu⟩
-      obtain ⟨φ, hφ⟩ : ∃ φ : B ⟶ A, specMap (φ.hom : B →+* A) = Spec.map u :=
-        exists_hom_specMap_eq u (by rw [← hj, reassoc_of% hu, t_snd])
-      exact ⟨⟨φ⟩, t_inj (x := y.map φ) (by rw [t_map, hy, hφ, hu])⟩
+      x ∈ (Subfunctor.range (pointMap y)).obj A ↔ LandsIn (t x) j.opensRange :=
+    mem_range_pointMap_iff_landsIn t t_fst t_snd t_map hj hy A x
   have h_inj (A : CommAlg k) : Function.Injective fun φ : B ⟶ A ↦ y.map φ := by
     intro φ ψ (h_eq : y.map φ = y.map ψ)
     have h_spec : specMap (φ.hom : B →+* A) ≫ j = specMap (ψ.hom : B →+* A) ≫ j := by
@@ -442,7 +472,7 @@ lemma hasAtlas_algPointsOf (d : ℕ) [IsProper W.hom]
   refine ⟨T.card, fun i ↦ a (T.equivFin.symm i), fun K hK x ↦ ?_⟩
   -- A point with values in a field lies in an open set as soon as its closed point does.
   let : Field K := hK.toField
-  obtain ⟨z, hzT, hz⟩ : ∃ z ∈ T, t x (IsLocalRing.closedPoint K) ∈ V z := by
+  obtain ⟨z, hzT, _⟩ : ∃ z ∈ T, t x (IsLocalRing.closedPoint K) ∈ V z := by
     simpa using Set.eq_univ_iff_forall.1 hT (t x (IsLocalRing.closedPoint K))
   have h_mem : x ∈ (a z).locus.obj K := by rwa [ha, landsIn_iff_mem]
   exact ⟨T.equivFin ⟨z, hzT⟩, by simpa using h_mem⟩

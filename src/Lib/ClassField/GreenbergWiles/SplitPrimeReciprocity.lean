@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.CategoryTheory.Shift.Basic
+import TauCeti.GroupTheory.Coset.Basic
 public import Lib.ClassField.GreenbergWiles.SelmerLevels
 public import Lib.Adelic.Hecke.ClassSums
 public import Lib.General.Algebra.CartanMap
@@ -96,7 +97,7 @@ functions with u. -/
 def map (u : A.Hom B) : A.trivializedCocycles X I →+ B.trivializedCocycles X I :=
   AddMonoidHom.mk'
     (fun p ↦ ⟨p.val.map (Function.comp u) (Function.comp u), by
-      obtain ⟨⟨f, z⟩, h_cont, h_triv, h_zero⟩ := p
+      obtain ⟨⟨f, z⟩, _, h_triv, h_zero⟩ := p
       refine ⟨by dsimp only [Prod.map_snd]; fun_prop, fun g x ↦ ?_, fun g hg ↦ ?_⟩
       · simpa [u.isIntertwining] using congrArg u (h_triv g x)
       · simpa using congrArg u (h_zero g hg)⟩)
@@ -207,9 +208,47 @@ omit [TopologicalSpace G] in
 `x.out⁻¹ * g * (g⁻¹ • x).out` lies in `H`. -/
 lemma out_inv_mul_mul_out_mem (H : Subgroup G) (g : G) (x : G ⧸ H) :
     x.out⁻¹ * g * (g⁻¹ • x).out ∈ H := by
-  have h_coset : (QuotientGroup.mk (g⁻¹ * x.out) : G ⧸ H) = QuotientGroup.mk (g⁻¹ • x).out := by
-    rw [QuotientGroup.out_eq', ← smul_eq_mul, Quotient.mk_smul_out]
-  simpa only [mul_inv_rev, inv_inv] using QuotientGroup.eq.mp h_coset
+  simpa [mul_assoc] using (QuotientGroup.outCocycle g⁻¹ x)⁻¹.property
+
+/-- Lifting a trivialised cocycle `(f, c)` for an open finite-index subgroup `P ⊇ I` (with `I`
+stable under conjugation) to the induced module `V.funModule P.toSubgroup` of functions on `G / P`.
+With `s x = x.out`, the lifted pair sends `y` to `x ↦ s x • f ((s x)⁻¹ • y)` and `g` to
+`x ↦ s x • c ((s x)⁻¹ * g * s (g⁻¹ • x))`. -/
+private lemma funModule_trivializedCocycles_mem [IsTopologicalGroup G] (P : OpenSubgroup G)
+    [Finite (G ⧸ P.toSubgroup)] (hI : ∀ g ∈ I, g ∈ P ∧ ∀ s : G, s⁻¹ * g * s ∈ I)
+    {f : X → V} {c : P.toSubgroup → V}
+    (h_mem : (f, c) ∈ (V.restrictTo P).trivializedCocycles X (Subtype.val ⁻¹' I)) :
+    (fun (y : X) (x : G ⧸ P.toSubgroup) ↦ V.ρ x.out (f (x.out⁻¹ • y)),
+      fun (g : G) (x : G ⧸ P.toSubgroup) ↦ V.ρ x.out
+        (c ⟨x.out⁻¹ * g * (g⁻¹ • x).out, out_inv_mul_mul_out_mem P.toSubgroup g x⟩)) ∈
+      (V.funModule P.toSubgroup).trivializedCocycles X I := by
+  obtain ⟨h_cont, h_triv, h_zero⟩ :
+      Continuous c ∧
+        (∀ (u : P.toSubgroup) (y : X), (V.restrictTo P).ρ u (f y) = f (u • y) + c u) ∧
+        ∀ u ∈ Subtype.val ⁻¹' I, c u = 0 :=
+    mem_trivializedCocycles.mp h_mem
+  let word (x : G ⧸ P.toSubgroup) (g : G) : P.toSubgroup :=
+    ⟨x.out⁻¹ * g * (g⁻¹ • x).out, out_inv_mul_mul_out_mem _ _ _⟩
+  refine mem_trivializedCocycles.mpr
+    ⟨?_, fun g y ↦ funext fun x ↦ ?_, fun g hg ↦ funext fun x ↦ ?_⟩
+  · dsimp [word]
+    fun_prop
+  · -- Match the term of the coset `g⁻¹ • x` on the left with the term of `x` on the right.
+    change V.ρ g (V.ρ (g⁻¹ • x).out (f ((g⁻¹ • x).out⁻¹ • y))) =
+        V.ρ x.out (f (x.out⁻¹ • g • y)) + V.ρ x.out (c (word x g))
+    -- The trivialisation of `c` for `u = (s x)⁻¹ * g * s (g⁻¹ • x)` in `P`, moved by `s x`.
+    have hw : V.ρ (word x g : G) (f ((g⁻¹ • x).out⁻¹ • y)) =
+        f ((word x g : G) • ((g⁻¹ • x).out⁻¹ • y)) + c (word x g) :=
+      h_triv (word x g) ((g⁻¹ • x).out⁻¹ • y)
+    simpa [word, ← mul_apply_eq_comp, ← map_mul, mul_assoc, mul_smul] using
+      congrArg (V.ρ x.out) hw
+  · -- All conjugates of `g` lie in `I`, hence in `P`: `g` fixes every coset and each term is `0`.
+    have h_fix : g⁻¹ • x = x := by
+      induction x using QuotientGroup.induction_on with
+      | H s => simpa [QuotientGroup.eq] using (hI _ ((hI g hg).2 s)).1
+    have hw : (word x g : G) ∈ I := by simpa [word, h_fix] using (hI g hg).2 x.out
+    change V.ρ x.out (c (word x g)) = 0
+    rw [h_zero _ hw, map_zero]
 
 /-- Corestriction. Let `P` be an open subgroup of finite index that contains `I`, let `I` be
 stable under conjugation, and let `(f, c)` be a trivialised cocycle for `P` and `I`.
@@ -224,42 +263,13 @@ lemma corestrict_mem [IsTopologicalGroup G] (P : OpenSubgroup G) [Fintype (G ⧸
       fun g : G ↦ ∑ x : G ⧸ P.toSubgroup, V.ρ x.out
         (c ⟨x.out⁻¹ * g * (g⁻¹ • x).out, out_inv_mul_mul_out_mem P.toSubgroup g x⟩)) ∈
       V.trivializedCocycles X I := by
-  obtain ⟨h_cont, h_triv, h_zero⟩ :
-      Continuous c ∧
-        (∀ (u : P.toSubgroup) (y : X), (V.restrictTo P).ρ u (f y) = f (u • y) + c u) ∧
-        ∀ u ∈ Subtype.val ⁻¹' I, c u = 0 :=
-    mem_trivializedCocycles.mp h_mem
-  let word (x : G ⧸ P.toSubgroup) (g : G) : P.toSubgroup :=
-    ⟨x.out⁻¹ * g * (g⁻¹ • x).out, out_inv_mul_mul_out_mem _ _ _⟩
-  let F (y : X) (x : G ⧸ P.toSubgroup) : V := V.ρ x.out (f (x.out⁻¹ • y))
-  let C (g : G) (x : G ⧸ P.toSubgroup) : V := V.ρ x.out (c (word x g))
-  -- Lift the pair to functions on the cosets, before applying the equivariant sum.
-  have h_lift : (F, C) ∈ (V.funModule P.toSubgroup).trivializedCocycles X I := by
-    refine mem_trivializedCocycles.mpr
-      ⟨?_, fun g y ↦ funext fun x ↦ ?_, fun g hg ↦ funext fun x ↦ ?_⟩
-    · dsimp [C, word]
-      fun_prop
-    · -- Match the term of the coset `g⁻¹ • x` on the left with the term of `x` on the right.
-      change V.ρ g (V.ρ (g⁻¹ • x).out (f ((g⁻¹ • x).out⁻¹ • y))) =
-          V.ρ x.out (f (x.out⁻¹ • g • y)) + V.ρ x.out (c (word x g))
-      -- The trivialisation of `c` for `u = (s x)⁻¹ * g * s (g⁻¹ • x)` in `P`, moved by `s x`.
-      have hw : V.ρ (word x g : G) (f ((g⁻¹ • x).out⁻¹ • y)) =
-          f ((word x g : G) • ((g⁻¹ • x).out⁻¹ • y)) + c (word x g) :=
-        h_triv (word x g) ((g⁻¹ • x).out⁻¹ • y)
-      simpa [word, ← mul_apply_eq_comp, ← map_mul, mul_assoc, mul_smul] using
-        congrArg (V.ρ x.out) hw
-    · -- All conjugates of `g` lie in `I`, hence in `P`: `g` fixes every coset and each term is `0`.
-      have h_fix : g⁻¹ • x = x := by
-        induction x using QuotientGroup.induction_on with
-        | H s => simpa [QuotientGroup.eq] using (hI _ ((hI g hg).2 s)).1
-      have hw : (word x g : G) ∈ I := by simpa [word, h_fix] using (hI g hg).2 x.out
-      change V.ρ x.out (c (word x g)) = 0
-      rw [h_zero _ hw, map_zero]
+  -- Lift the pair to functions on the cosets, then apply the equivariant sum.
+  have h_lift := funModule_trivializedCocycles_mem P hI h_mem
   -- Use the coset enumeration chosen by the equivariant sum in the conclusion as well.
   rename_i cosetFintype
   rw [show cosetFintype = Fintype.ofFinite (G ⧸ P.toSubgroup) from Subsingleton.elim _ _]
   simpa [map, DiscreteModule.sum, Function.comp_def, Finset.sum_apply] using
-    (map X I (V.sum P.toSubgroup) ⟨(F, C), h_lift⟩).property
+    (map X I (V.sum P.toSubgroup) ⟨_, h_lift⟩).property
 
 /-- Let `0 → A → B → C → 0` be a short exact sequence such that `A` and `C` have few trivialised
 cocycles. Then so has `B`. If the count for `B` reaches its bound `#B ^ k`, then every trivialised
@@ -278,7 +288,7 @@ lemma hasFewCocycles_of_isShortExact (h_ses : A.IsShortExact ι π) (hA : A.HasF
     (map X I π).range.card_le_card_addGroup
   rw [HasFewCocycles, card_eq_of_isShortExact X I h_ses, h_ses.card_eq_card_mul_card, mul_pow]
   refine ⟨⟨mul_pos hA_pos Nat.card_pos, mul_le_mul' hA_le (image_le.trans hC_le)⟩,
-    fun h_attained ↦ ?_⟩
+    fun _ ↦ ?_⟩
   -- If `#A ^ k * #C ^ k` is attained, neither factor can fall short of its bound.
   have h_image : Nat.card (C.trivializedCocycles X I) ≤ Nat.card (map X I π).range := by
     nlinarith [hA_pos, hA_le, hC_le]
@@ -308,17 +318,16 @@ is `ζ ^ a` for a fixed primitive `m`-th root of unity `ζ`, and `cyclotomicChar
 namespace New
 
 variable {G K R : Type} [Group G] [TopologicalSpace G] [Field K] [EmbeddedNumberField K]
-  [MulSemiringAction G Ω] [IsProGalois G K Ω] [CommRing R] {m N : ℕ} [NeZero m]
+  [MulSemiringAction G Ω] [CommRing R] {m N : ℕ} [NeZero m]
   {ι : Type} {U : OpenNormalSubgroup G} {A : ClosurePlace} {v : FinPlace K}
   {V : DiscreteModule R G} [Module (ZMod m) V]
-  {I : Set G} (s : IsLargeLevel.SplitPlaces m N I U ι)
+  {I : Set G}
 
 open NumberField DiscreteModule trivializedCocycles Cohomology DiscreteUnits NeZero Subgroup
   QuotientGroup InfinitePlace QZChar QZ ZModModule
 
 attribute [local instance low] Fintype.ofFinite
 
-omit [IsProGalois G K Ω] in
 /-- Let `G` act on `Ω` as the Galois group of `Ω` over a field `L`. An element `g` of `G` that fixes
 an infinite place `u` of `Ω` is `1` or a complex conjugation. -/
 lemma eq_one_or_isComplexConj {L : Type} [Field L] [Algebra L Ω] [hG : IsProGalois G L Ω]
@@ -332,6 +341,8 @@ lemma eq_one_or_isComplexConj {L : Type} [Field L] [Algebra L Ω] [hG : IsProGal
   · -- `g` acts trivially on `Ω`, and the action is faithful
     exact .inl (hG.faithful.eq_of_smul_eq_smul (by simpa [AlgEquiv.ext_iff] using h_fix))
   · exact .inr ⟨u.embedding, h_conj.eq⟩
+
+variable [IsProGalois G K Ω] (s : IsLargeLevel.SplitPlaces m N I U ι)
 
 /-- Let `A` lie over a prime `v` not dividing `m`, and let `γ` in the inertia group of `A` move an
 `m`-th root of a uniformiser by the primitive root `ζ`. A locally constant map `f` to a group
@@ -465,8 +476,19 @@ private noncomputable abbrev liftToFixedField :
   s.liftToSubgroup U.1 ⟨⊤, normal_top⟩ le_rfl le_top (fun g _ ↦ s.cyclotomicCharMod_eq_one _ g.2) _
     out_eq'
 
-private noncomputable abbrev conjugateTameGenerator {γ : ι → G}
-    (hγ : ∀ i, IsTameGeneratorFor m (s.valuationSubring i) (γ i))
+section
+
+variable {γ : ι → G} (hγ : ∀ i : ι, IsTameGeneratorFor m (s.valuationSubring i) (γ i))
+  (h_triv : V.TrivialOn U.toOpenSubgroup.toSubgroup)
+  {κ : (unitsModule U.toOpenSubgroup.toSubgroup).H0 →+
+    Z1 (Representation.trivial ℤ U.toOpenSubgroup.toSubgroup (ZMod m))}
+  {b : IsLargeLevel.fixedSUnits N U →+ ι → ZMod m}
+  (hb : ∀ (y : ↥(IsLargeLevel.fixedSUnits N U)) (r : DiscreteUnits Ω),
+    m • r = ↑y → ∀ i : ι, (rootPowHom Ω m).val (b y i) = unitsRep (s.φ i) r - r)
+  {P : (PlaceAboveLevel N → V) × (G → V)}
+  (hP : P ∈ V.trivializedCocycles (PlaceAboveLevel N) I)
+
+private noncomputable abbrev conjugateTameGenerator
     (θ : ι × G ⧸ U.toOpenSubgroup.toSubgroup) : U.toOpenSubgroup.toSubgroup :=
   ⟨θ.snd.out⁻¹ * γ θ.fst * θ.snd.out⁻¹⁻¹,
     U.isNormal'.conj_mem _ (s.decompGroup_le (s.isPlaceOver _) (hγ _).1.1) _⟩
@@ -474,11 +496,8 @@ private noncomputable abbrev conjugateTameGenerator {γ : ι → G}
 /-- For `θ = (i, g)`, the Kummer character of an element `x` of the field of `U` takes at
 `g⁻¹ (γ i) g` the value `cyclotomicCharMod Ω m g⁻¹` times the order of `x` at the prime
 `(liftToFixedField s).v θ`. -/
-private lemma kummer_conj_liftToFixedField {γ : ι → G}
-    (hγ : ∀ i : ι, IsTameGeneratorFor m (s.valuationSubring i) (γ i))
-    {κ : (unitsModule U.toOpenSubgroup.toSubgroup).H0 →+
-      Z1 (Representation.trivial ℤ U.toOpenSubgroup.toSubgroup (ZMod m))}
-    (hκ : IsKummerMap κ) (θ : ι × G ⧸ U.toOpenSubgroup.toSubgroup)
+private lemma kummer_conj_liftToFixedField (hκ : IsKummerMap κ)
+    (θ : ι × G ⧸ U.toOpenSubgroup.toSubgroup)
     (x : (fixedFieldOf U.toOpenSubgroup.toSubgroup)ˣ) :
     (κ (ofBase U.toOpenSubgroup.toSubgroup Ω (.ofMul x))).val (conjugateTameGenerator s hγ θ) =
       cyclotomicCharMod Ω m θ.snd.out⁻¹ *
@@ -490,15 +509,11 @@ private lemma kummer_conj_liftToFixedField {γ : ι → G}
   exact (hγ θ.fst).kummer_apply_conj hκ (s.isPlaceOver _) _ ((liftToFixedField s).isPlaceOver θ) hm
     (s.decompGroup_le ((s.isPlaceOver _).smul _)) _ x
 
+include hb in
 /-- For `θ = (i, g)`, the Kummer character of an `N`-unit `x` takes at the Frobenius
 `(liftToFixedField s).φ θ` the value `cyclotomicCharMod Ω m g⁻¹` times the symbol `b` of `g x` at
 `i`. -/
-private lemma IsLargeLevel.SplitPlaces.kummer_frob_liftToFixedField
-    {κ : (unitsModule U.toOpenSubgroup.toSubgroup).H0 →+
-      Z1 (Representation.trivial ℤ U.toOpenSubgroup.toSubgroup (ZMod m))} (hκ : IsKummerMap κ)
-    {b : IsLargeLevel.fixedSUnits N U →+ ι → ZMod m}
-    (hb : ∀ (y : ↥(fixedSUnits N U)) (r : DiscreteUnits Ω), m • r = ↑y → ∀ i : ι,
-      (rootPowHom Ω m).val (b y i) = unitsRep (s.φ i) r - r)
+private lemma IsLargeLevel.SplitPlaces.kummer_frob_liftToFixedField (hκ : IsKummerMap κ)
     (x : ↥(unitsModule U.toOpenSubgroup.toSubgroup).H0) (hx : x.val ∈ sUnits N)
     (θ : ι × G ⧸ U.toOpenSubgroup.toSubgroup) :
     (κ x).val ((liftToFixedField s).φ θ) =
@@ -511,11 +526,10 @@ private lemma IsLargeLevel.SplitPlaces.kummer_frob_liftToFixedField
   ext
   simp [liftToFixedField, liftToSubgroup, mul_smul]
 
+include h_triv hP in
 /-- A trivialised cocycle `(f, z)` for the places above `N` and infinity vanishes at each complex
 conjugation in `U`: it fixes the infinite place of `Ω` that it conjugates. -/
 private lemma snd_trivializedCocycles_eq_zero_of_isComplexConj
-    (h_triv : V.TrivialOn U.toOpenSubgroup.toSubgroup)
-    {P : (PlaceAboveLevel N → V) × (G → V)} (hP : P ∈ V.trivializedCocycles (PlaceAboveLevel N) I)
     (q : U.toOpenSubgroup.toSubgroup) (h_cc : IsComplexConj q) :
     P.snd q = 0 := by
   obtain ⟨φ, hφ⟩ := h_cc
@@ -525,10 +539,10 @@ private lemma snd_trivializedCocycles_eq_zero_of_isComplexConj
   simpa [h_triv _ q.property] using
     snd_eq_coboundary_of_smul_eq hP (.inr (InfinitePlace.mk φ)) q (congrArg _ h_stab)
 
+include h_triv hP in
 /-- A trivialised cocycle `(f, z)` for the places above `N` and infinity vanishes on the
 decomposition groups in `U` of the primes above `N`. -/
-private lemma snd_eq_zero_of_mem_decompGroup (h_triv : V.TrivialOn U.toOpenSubgroup.toSubgroup)
-    {P : (PlaceAboveLevel N → V) × (G → V)} (hP : P ∈ V.trivializedCocycles (PlaceAboveLevel N) I)
+private lemma snd_eq_zero_of_mem_decompGroup
     (u : FinPlace (fixedFieldOf (K := K) U.toOpenSubgroup.toSubgroup)) (hu : ↑N ∈ u.asIdeal)
     (q : U.toOpenSubgroup.toSubgroup)
     (hq : q ∈ decompGroup U.toOpenSubgroup.toSubgroup (placeOver u)) :
@@ -537,12 +551,10 @@ private lemma snd_eq_zero_of_mem_decompGroup (h_triv : V.TrivialOn U.toOpenSubgr
     (.inl ⟨_, u.isPlaceOver_placeOver.valuation_natCast_lt_one_iff.mpr hu⟩) q
     (congrArg Sum.inl (Subtype.ext hq))
 
+include hγ h_triv hP in
 /-- Part (b) of `New.IsLargeLevel.SplitPlaces.power_residue_reciprocity`: a trivialised cocycle
 `(f, z)` for the places above `N` and infinity, with `z` zero at all `γ i`, vanishes on `U`. -/
-private lemma IsLargeLevel.SplitPlaces.snd_eq_zero_of_snd_generators_eq_zero {γ : ι → G}
-    (hγ : ∀ i : ι, IsTameGeneratorFor m (s.valuationSubring i) (γ i))
-    (h_triv : V.TrivialOn U.toOpenSubgroup.toSubgroup)
-    {P : (PlaceAboveLevel N → V) × (G → V)} (hP : P ∈ V.trivializedCocycles (PlaceAboveLevel N) I)
+private lemma IsLargeLevel.SplitPlaces.snd_eq_zero_of_snd_generators_eq_zero
     (h_zero : ∀ i : ι, P.snd (γ i) = 0) (g : G) (hg : g ∈ U) :
     P.snd g = 0 := by
   let Q : Subgroup G := U.toOpenSubgroup.toSubgroup
@@ -558,7 +570,7 @@ private lemma IsLargeLevel.SplitPlaces.snd_eq_zero_of_snd_generators_eq_zero {γ
     ⟨fun q : Q ↦ P.snd q, by fun_prop, by simp [z_mul, h_triv _]⟩
     (snd_trivializedCocycles_eq_zero_of_isComplexConj h_triv hP)
       (snd_eq_zero_of_mem_decompGroup h_triv hP)
-    (fun u hu q hq ↦ ?_) ⟨g, hg⟩
+    (fun u _ q hq ↦ ?_) ⟨g, hg⟩
   obtain ⟨i, hi⟩ | h_new := em (u.below K ∈ Set.range s.v)
   · exact s.apply_inertia_eq_zero (h_place u).isPlaceOver_below hi (hγ i) ⟨_, z_cts, z_mul⟩
       h_triv (h_zero i) hq
@@ -570,9 +582,7 @@ element `x` of `F` with an `m`-th root `r`. Let `r` be fixed by the complex conj
 the decomposition groups above `N`, and by the elements of `U` in `I`. Then
 `∑ θ, ord(x) • χ (S.φ θ) = 0`, where `S = liftToFixedField s` and the order is taken at `S.v θ`. -/
 private lemma IsLargeLevel.SplitPlaces.sum_ord_smul_kummer_frob_eq_zero [Fintype ι]
-    {κ : (unitsModule U.toOpenSubgroup.toSubgroup).H0 →+
-      Z1 (Representation.trivial ℤ U.toOpenSubgroup.toSubgroup (ZMod m))} (hκ : IsKummerMap κ)
-    (y : DiscreteUnits Ω) (y_unit : y ∈ sUnits N)
+    (hκ : IsKummerMap κ) (y : DiscreteUnits Ω) (y_unit : y ∈ sUnits N)
     (y_fix : y ∈ (unitsModule U.toOpenSubgroup.toSubgroup).H0) (r : DiscreteUnits Ω)
     (x : Additive (fixedFieldOf U.toOpenSubgroup.toSubgroup)ˣ)
     (hx : m • r = ofBase U.toOpenSubgroup.toSubgroup Ω x)
@@ -616,20 +626,13 @@ private lemma IsLargeLevel.SplitPlaces.sum_ord_smul_kummer_frob_eq_zero [Fintype
     exact .inr ⟨⟨r, h_unit, fun q hq ↦
       h_I q ((S.mem_inertia_iff q).2 ⟨u, hN, hu, _, h_place u, hq⟩)⟩, χ_ine (h_place u) hN⟩
 
+include hγ h_triv hb hP in
 /-- Part (c) of `New.IsLargeLevel.SplitPlaces.power_residue_reciprocity`: for a trivialised
 cocycle `(f, z)` for the places above `N` and infinity, each `N`-unit `y` gives the relation
 `∑ b (g y) i • g⁻¹ z (γ i) = 0`, summed over `i` and `g ∈ G / U`. It is Artin's law for the
 character `κ y` and the idele of an `x` in the field of `U` whose Kummer character is `l ∘ z`. -/
-private lemma IsLargeLevel.SplitPlaces.sum_symbol_smul_snd_generators_eq_zero {γ : ι → G}
-    (hγ : ∀ i : ι, IsTameGeneratorFor m (s.valuationSubring i) (γ i)) [Fintype ι]
-    (h_triv : V.TrivialOn U.toOpenSubgroup.toSubgroup)
-    {κ : (unitsModule U.toOpenSubgroup.toSubgroup).H0 →+
-      Z1 (Representation.trivial ℤ U.toOpenSubgroup.toSubgroup (ZMod m))} (hκ : IsKummerMap κ)
-    {b : IsLargeLevel.fixedSUnits N U →+ ι → ZMod m}
-    (hb : ∀ (y : ↥(fixedSUnits N U)) (r : DiscreteUnits Ω), m • r = ↑y → ∀ i : ι,
-      (rootPowHom Ω m).val (b y i) = unitsRep (s.φ i) r - r)
-    {P : (PlaceAboveLevel N → V) × (G → V)} (hP : P ∈ V.trivializedCocycles (PlaceAboveLevel N) I)
-    (y : ↥(fixedSUnits N U)) :
+private lemma IsLargeLevel.SplitPlaces.sum_symbol_smul_snd_generators_eq_zero [Fintype ι]
+    (hκ : IsKummerMap κ) (y : ↥(fixedSUnits N U)) :
     ∑ θ : ι × G ⧸ U.toOpenSubgroup.toSubgroup,
       b (fixedSUnitsRep N U θ.snd y) θ.fst • V.ρ θ.snd.out⁻¹ (P.snd (γ θ.fst)) = 0 := by
   let Q : Subgroup G := U.toOpenSubgroup.toSubgroup
@@ -673,22 +676,20 @@ private lemma IsLargeLevel.SplitPlaces.sum_symbol_smul_snd_generators_eq_zero {�
   -- By `l_γ` and the Kummer formula at Frobenius both sums have the terms
   -- `cyclotomicCharMod g⁻¹ * b (g y) i * ord x`.
   simpa [S, ← map_zsmul, χ, ZMod.map_smul, l_γ,
-    kummer_frob_liftToFixedField s hκ hb ⟨y, y_fix⟩ y_unit,
+    kummer_frob_liftToFixedField s hb hκ ⟨y, y_fix⟩ y_unit,
     mul_comm (b _ _),
     mul_left_comm (Int.cast _), mul_assoc] using h_sum
 
-variable [NeZero N]
+variable [NeZero N] [IsTotallyComplex (fixedFieldOf (K := K) U.toOpenSubgroup.toSubgroup)]
+
+include h_triv
 
 /-- Let `U` act trivially on `V` and have totally complex fixed field `F`, let `κ` be a Kummer map
 for `U` (`hκ`), let `a ∈ V`, and let `x ∈ Fˣ` be a local `m`-th power at every prime above `N` and
 a unit outside `N` and the lifted family `liftToFixedField s`. Then the cocycle `q ↦ (κ x) q • a`
 of `U` vanishes on `I ∩ U` and on the stabilisers of the places above `N` and infinity, so it
 extends to a trivialised cocycle of `V.restrictTo U`. -/
-private lemma IsLargeLevel.SplitPlaces.exists_trivialisation_kummer_smul
-    (h_triv : V.TrivialOn U.toOpenSubgroup.toSubgroup)
-    [IsTotallyComplex (fixedFieldOf U.toOpenSubgroup.toSubgroup)]
-    {κ : (unitsModule U.toOpenSubgroup.toSubgroup).H0 →+
-      Z1 (Representation.trivial ℤ U.toOpenSubgroup.toSubgroup (ZMod m))} (hκ : IsKummerMap κ)
+private lemma IsLargeLevel.SplitPlaces.exists_trivialisation_kummer_smul (hκ : IsKummerMap κ)
     (a : V.V) (x : (fixedFieldOf U.toOpenSubgroup.toSubgroup)ˣ)
     (hx_pow : ∀ u ∈ {u : FinPlace (fixedFieldOf U.toOpenSubgroup.toSubgroup) | ↑N ∈ u.asIdeal},
       ideleAt u (principalIdele x) ∈ (powMonoidHom m).range)
@@ -740,18 +741,14 @@ private lemma IsLargeLevel.SplitPlaces.exists_trivialisation_kummer_smul
       simp [z, κ_fix]
   exact ⟨trivialisation, h_trivialisation⟩
 
+include hγ in
 /-- The cocycle of part (d) of `New.IsLargeLevel.SplitPlaces.power_residue_reciprocity`. Let `x` in
 the field of `U` be a local `m`-th power above `N`, a unit at the other primes outside the lifted
 family `liftToFixedField s`, and of order `cyclotomicCharMod Ω m g * f (i, g)` at its prime of index
 `(i, g)`. Then `z = κ x • a` is trivialised at the places above `N` and infinity, and its
 corestriction to `G` has the values `z (γ i) = ∑ g, g (f (i, g) • a)`. -/
-private lemma IsLargeLevel.SplitPlaces.exists_mem_trivializedCocycles_of_valuation {γ : ι → G}
-    (hγ : ∀ i : ι, IsTameGeneratorFor m (s.valuationSubring i) (γ i))
-    (h_triv : V.TrivialOn U.toOpenSubgroup.toSubgroup)
-    [IsTotallyComplex (fixedFieldOf U.toOpenSubgroup.toSubgroup)]
-    {κ : (unitsModule U.toOpenSubgroup.toSubgroup).H0 →+
-      Z1 (Representation.trivial ℤ U.toOpenSubgroup.toSubgroup (ZMod m))} (hκ : IsKummerMap κ)
-    (f : ι × G ⧸ U.toOpenSubgroup.toSubgroup → ZMod m) (a : V.V)
+private lemma IsLargeLevel.SplitPlaces.exists_mem_trivializedCocycles_of_valuation
+    (hκ : IsKummerMap κ) (f : ι × G ⧸ U.toOpenSubgroup.toSubgroup → ZMod m) (a : V.V)
     (x : (fixedFieldOf U.toOpenSubgroup.toSubgroup)ˣ)
     (hx_pow : ∀ u ∈ {u : FinPlace (fixedFieldOf U.toOpenSubgroup.toSubgroup) | ↑N ∈ u.asIdeal},
       ideleAt u (principalIdele x) ∈ (powMonoidHom m).range)
@@ -784,6 +781,7 @@ private lemma IsLargeLevel.SplitPlaces.exists_mem_trivializedCocycles_of_valuati
     | H g => simp [s.decompGroup_le (s.isPlaceOver i) (hγ i).1.1]
   simp [← h_value, γ', conjugateTameGenerator, h_coset, Q]
 
+include hγ hb in
 /-- Part (d) of `New.IsLargeLevel.SplitPlaces.power_residue_reciprocity`: let the field of `U` be
 totally complex. A family `f` that satisfies the relations of the symbols `b` gives, for each
 `a : V`, a trivialised cocycle with `z (γ i) = ∑ g, g (f (i, g) • a)`. The hypothesis `h_idele` is
@@ -791,11 +789,7 @@ the converse half of Kummer theory for `κ` (`New.exists_kummer_chars`) at the p
 idele whose Artin symbol is killed by `κ u` for all `N`-units `u` is principal times an `m`-th power
 above `N` that is a unit off `N`. -/
 private lemma IsLargeLevel.SplitPlaces.exists_mem_trivializedCocycles_of_sum_symbol_mul_eq_zero
-    {γ : ι → G} (hγ : ∀ i : ι, IsTameGeneratorFor m (s.valuationSubring i) (γ i)) [Fintype ι]
-    (h_triv : V.TrivialOn U.toOpenSubgroup.toSubgroup)
-    [IsTotallyComplex (fixedFieldOf U.toOpenSubgroup.toSubgroup)]
-    {κ : (unitsModule U.toOpenSubgroup.toSubgroup).H0 →+
-      Z1 (Representation.trivial ℤ U.toOpenSubgroup.toSubgroup (ZMod m))} (hκ : IsKummerMap κ)
+    [Fintype ι] (hκ : IsKummerMap κ)
     (h_idele : ∀ α : (𝔸f (fixedFieldOf U.toOpenSubgroup.toSubgroup))ˣ,
       (∀ u : Set.unit {u : FinPlace (fixedFieldOf U.toOpenSubgroup.toSubgroup) | ↑N ∈ u.asIdeal}
           (fixedFieldOf U.toOpenSubgroup.toSubgroup),
@@ -804,9 +798,6 @@ private lemma IsLargeLevel.SplitPlaces.exists_mem_trivializedCocycles_of_sum_sym
       α ∈ principalIdele.range ⊔
         idelesPowAt {u : FinPlace (fixedFieldOf U.toOpenSubgroup.toSubgroup) | ↑N ∈ u.asIdeal} m ⊓
           idelesUnitOff {u : FinPlace (fixedFieldOf U.toOpenSubgroup.toSubgroup) | ↑N ∈ u.asIdeal})
-    {b : IsLargeLevel.fixedSUnits N U →+ ι → ZMod m}
-    (hb : ∀ (y : ↥(fixedSUnits N U)) (r : DiscreteUnits Ω), m • r = ↑y → ∀ i : ι,
-      (rootPowHom Ω m).val (b y i) = unitsRep (s.φ i) r - r)
     (f : ι × G ⧸ U.toOpenSubgroup.toSubgroup → ZMod m)
     (hf : ∀ y : ↥(fixedSUnits N U), ∑ θ : ι × G ⧸ U.toOpenSubgroup.toSubgroup,
       b (fixedSUnitsRep N U θ.snd y) θ.fst * f θ = 0)
@@ -830,7 +821,7 @@ private lemma IsLargeLevel.SplitPlaces.exists_mem_trivializedCocycles_of_sum_sym
     simp [S, α, e, (S.isPlaceOver _).artinAt_eq_of_localArtin_eq (hξ_art _), ← toAdd_eq_zero,
       ← map_nsmul, ← map_sum,
       mul_comm (f _), mul_assoc,
-      kummer_frob_liftToFixedField s hκ hb (ofBase Q Ω (.ofMul u.val))
+      kummer_frob_liftToFixedField s hb hκ (ofBase Q Ω (.ofMul u.val))
           (ofBase_mem_sUnits.mpr u.prop),
       hf]
   obtain ⟨_, ⟨x, rfl⟩, β, ⟨h_pow, h_unit⟩, hβ⟩ := mem_sup.mp (h_idele α hα)
@@ -850,6 +841,10 @@ private lemma IsLargeLevel.SplitPlaces.exists_mem_trivializedCocycles_of_sum_sym
   have hx_unit : ∀ u : FinPlace F, ↑N ∉ u.asIdeal → u ∉ Set.range S.v → u.valuation F x = 1 :=
     fun u hN h_new ↦ by simp [← h_val u hN, Ne.symm (h_new ⟨_, ·⟩)]
   exact s.exists_mem_trivializedCocycles_of_valuation hγ h_triv hκ f a x hx_pow hx_unit val_S
+
+end
+
+variable [NeZero N]
 
 /-- Power residue symbols `b` of the `N`-units of the field of `U` at the split primes of `s`, with
 what they say about the values `z (γ i)` at tame generators `γ i` of the cocycles `z = P.snd` of
@@ -914,10 +909,11 @@ theorem IsLargeLevel.SplitPlaces.exists_powerResidueSymbols (γ : ι → G)
       (rootPowHom Ω m).val (b y i) = unitsRep (s.φ i) r - r :=
     fun y r hr i ↦ hκ _ r hr _
   refine ⟨b, hb, fun P hP ↦ snd_eq_zero_of_snd_generators_eq_zero s hγ h_triv hP,
-    fun P hP ↦ sum_symbol_smul_snd_generators_eq_zero s hγ h_triv hκ hb hP, fun h_complex ↦ ?_⟩
-  exact exists_mem_trivializedCocycles_of_sum_symbol_mul_eq_zero s hγ h_triv hκ
-    (fun α hα ↦ h_idele (finite_natCast_mem _) (s.principal_sup_idelesUnitOff F le_rfl)
-      (fun u ↦ u.asIdeal.mem_of_dvd s.dvd_level.natCast) α hα) hb
+    fun P hP ↦ sum_symbol_smul_snd_generators_eq_zero s hγ h_triv hb hP hκ,
+    fun h_complex ↦ ?_⟩
+  exact exists_mem_trivializedCocycles_of_sum_symbol_mul_eq_zero s hγ h_triv hb hκ
+    fun α hα ↦ h_idele (finite_natCast_mem _) (s.principal_sup_idelesUnitOff F le_rfl)
+      (fun u ↦ u.asIdeal.mem_of_dvd s.dvd_level.natCast) α hα
 
 /-- `New.IsLargeLevel.SplitPlaces.exists_powerResidueSymbols` as one conjunction: its clauses
 (a)–(d) are the four fields of `New.IsLargeLevel.SplitPlaces.PowerResidueSymbols`, in order. Here

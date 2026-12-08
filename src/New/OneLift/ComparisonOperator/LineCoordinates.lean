@@ -6,6 +6,7 @@ import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 public import New.OneLift.ComparisonOperator.DeterminantProducts
+public import New.OneLift.ComparisonOperator.ExchangeData
 public import New.OneLift.ComparisonOperator.GluedLattices
 public import Lib.General.LinearAlgebra.MinorProducts
 import Lib.General.LinearAlgebra.PolarDecomposition
@@ -61,7 +62,7 @@ noncomputable section
 
 section SemiInvariantNorm
 
-variable {Φ n : Type} [Fintype Φ] [DecidableEq Φ] [Fintype n] [DecidableEq n]
+variable {Φ n : Type} [Fintype Φ] [DecidableEq Φ] [Fintype n]
 
 /-- `F` is the polynomial (`toPoly`) of a coordinate vector `ξ` of weight `κ` whose squared norm for
 the Gram matrix of `κ` (`weylNormSq`) is at most `b`. -/
@@ -71,6 +72,7 @@ def New.HasWeightNormSqLe (κ : Φ → ℕ → ℕ) (F : MatrixPoly (Σ _ : Φ, 
 /-- A bound on the squared norm of a coordinate vector is nonnegative. -/
 lemma New.HasWeightNormSqLe.nonneg {κ : Φ → ℕ → ℕ} {F : MatrixPoly (Σ _ : Φ, n) ℂ} {b : ℝ}
     (hF : HasWeightNormSqLe κ F b) : 0 ≤ b := by
+  classical
   obtain ⟨ξ, -, hξ_le⟩ := hF
   exact (weylNormSq_nonneg ξ).trans hξ_le
 
@@ -78,6 +80,7 @@ lemma New.HasWeightNormSqLe.nonneg {κ : Φ → ℕ → ℕ} {F : MatrixPoly (Σ
 bound `1`. -/
 lemma New.HasWeightNormSqLe.one :
     HasWeightNormSqLe (0 : Φ → ℕ → ℕ) (1 : MatrixPoly (Σ _ : Φ, n) ℂ) 1 := by
+  classical
   -- The coordinate vector is evaluation at `0`; its polynomial is an empty product of minors.
   have h_kernel : weylKernel (fun _ : Φ ↦ n) 0 (0 : (Σ _ : Φ, n) × ℕ → ℂ) = 1 := by
     simp [weylKernel, highestPoly, tableauPoly]
@@ -90,6 +93,7 @@ weight `κ + κ'` and squared norm at most `b * c`. -/
 lemma New.HasWeightNormSqLe.mul {κ κ' : Φ → ℕ → ℕ} {F G : MatrixPoly (Σ _ : Φ, n) ℂ} {b c : ℝ}
     (hF : HasWeightNormSqLe κ F b) (hG : HasWeightNormSqLe κ' G c) :
     HasWeightNormSqLe (κ + κ') (F * G) (b * c) := by
+  classical
   obtain ⟨ξ, hξ, hξ_le⟩ := hF
   obtain ⟨η, hη, hη_le⟩ := hG
   -- The product of two semi-invariants is a semi-invariant of the sum of the weights.
@@ -117,7 +121,6 @@ def New.HasWeightNormSqLeIf (p : Prop) (κ : Φ → ℕ → ℕ) (F : MatrixPoly
     Prop :=
   ∃ ξ : WeylIndex n κ → ℂ, toPoly (fun _ : Φ ↦ n) κ ξ = F ∧ (p → weylNormSq ξ ≤ b)
 
-omit [DecidableEq n] in
 /-- `F` has weight `κ` and, under `p`, squared norm at most `b` exactly when it has weight `κ` and
 squared norm at most some `c` with `c ≤ b` under `p`. -/
 lemma New.hasWeightNormSqLeIf_iff {p : Prop} {κ : Φ → ℕ → ℕ} {F : MatrixPoly (Σ _ : Φ, n) ℂ}
@@ -528,21 +531,30 @@ structure IsSmallSpecialization (j : D.LiftIndex) (Y : Matrix D.FlatIndex D.Flat
   /-- `φ` of every value of `z` has norm at most `M ^ 4`. -/
   norm_value_le (x : D.Φ × FirstFactorIndex j × AddedIndex j) : ‖φ (z x)‖ ≤ D.M ^ 4
 
-/-- Let `P : Parameters`, `D : Data P`, `j : D.LiftIndex`, `i : D.RowChoice`,
-`Y : Matrix D.FlatIndex D.FlatIndex D.E`, `φ : ℂ →+* ℂ`,
-`z : D.Φ × FirstFactorIndex j × AddedIndex j → ℂ`, `τ : D.Φ`, and `l : DetIndex j τ` have column
-height `h : ℕ` (`Sum.elim (fun y ↦ (y.fst : ℕ)) (fun _ ↦ D.posRank j) l = h`, where `y` ranges over
-`Σ a : Fin (D.posRank j), Fin ((untwistedDescentPair j).colsPlus τ a)`) with `h ≤ D.posRank j` and
-`D.posRank j - h ≤ j`. Split `Fin (D.posRank j)` into `Fin h ⊕ Fin (D.posRank j - h)` via
-`firstCols`, giving the column equivalence `colSplit` on `Fin (D.posRank j) ⊕ AddedIndex j`, and
-let `Z` be the `φ`-image of the trailing columns of
-`(constantRows j i Y τ l).fromRows (fromCols 0 (of fun (u : FirstFactorIndex j)
-(c : AddedIndex j) ↦ z (τ, u, c)))` indexed by `Fin (D.posRank j - h) ⊕ AddedIndex j`. Then for
-every `x : (Σ _ : D.Φ, FirstFactorIndex j) × ℕ → ℂ`, evaluating
-`MvPolynomial.map (φ.comp (eval z))` of
-`inFirstCols (stackedDet τ (constantRows j i Y τ l) (posEquiv j))` at `x` equals the determinant
-of `((fromRows 0 (of fun (u : FirstFactorIndex j) (c : Fin h) ↦ x (⟨τ, u⟩, c))).fromCols Z)` with
-columns reindexed by `(posEquiv j).trans colSplit`. -/
+/-- Split the first `h` columns off the positive columns of the stacked determinant, leaving
+the remaining positive columns followed by the columns of `AddedIndex j`. -/
+private def splitDetColumns (j : D.LiftIndex) {h : ℕ} (h_le : h ≤ D.posRank j) :
+    Fin (D.posRank j) ⊕ AddedIndex j ≃ Fin h ⊕ Fin (D.posRank j - h) ⊕ AddedIndex j :=
+  let firstCols : Fin (D.posRank j) ≃ Fin h ⊕ Fin (D.posRank j - h) :=
+    (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le h_le))).symm
+  (firstCols.sumCongr (.refl _)).trans (.sumAssoc ..)
+
+/-- The trailing block selected by `colSplit` from the constant rows stacked over `(0, z)`,
+with `φ` applied entrywise. -/
+private def trailingDetColumns (j : D.LiftIndex) (i : D.RowChoice)
+    (Y : Matrix D.FlatIndex D.FlatIndex D.E) (φ : ℂ →+* ℂ)
+    (z : D.Φ × FirstFactorIndex j × AddedIndex j → ℂ) (τ : D.Φ) (l : DetIndex j τ) {h : ℕ}
+    (colSplit : Fin (D.posRank j) ⊕ AddedIndex j ≃
+      Fin h ⊕ Fin (D.posRank j - h) ⊕ AddedIndex j) :
+    Matrix (Fin (2 * D.m) ⊕ FirstFactorIndex j) (Fin (D.posRank j - h) ⊕ AddedIndex j) ℂ :=
+  of fun a b ↦
+    φ ((constantRows j i Y τ l).fromRows (fromCols 0 (of fun u c ↦ z (τ, u, c))) a
+      (colSplit.symm (.inr b)))
+
+/-- For a column `l` of height `h` at `τ`, evaluate the stacked determinant at `x` after
+specialising the added columns by `z` and applying `φ` to the coefficients. Clearing the variables
+after the first `h` columns gives the same determinant with the first `h` columns of `x` below
+zero rows, followed by `trailingDetColumns` and reindexed by `posEquiv j` and `splitDetColumns`. -/
 private lemma eval_map_inFirstCols_stackedDet (j : D.LiftIndex) (i : D.RowChoice)
     (Y : Matrix D.FlatIndex D.FlatIndex D.E) (φ : ℂ →+* ℂ)
     (z : D.Φ × FirstFactorIndex j × AddedIndex j → ℂ) (τ : D.Φ) (l : DetIndex j τ) {h : ℕ}
@@ -551,22 +563,14 @@ private lemma eval_map_inFirstCols_stackedDet (j : D.LiftIndex) (i : D.RowChoice
       (fun _ : Fin D.reducedHalfGap ↦ D.posRank j) l = h)
     (h_le : h ≤ D.posRank j) (h_rest : D.posRank j - h ≤ j)
     (x : (Σ _ : D.Φ, FirstFactorIndex j) × ℕ → ℂ) :
-    let firstCols : Fin (D.posRank j) ≃ Fin h ⊕ Fin (D.posRank j - h) :=
-      (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le h_le))).symm
-    let colSplit : Fin (D.posRank j) ⊕ AddedIndex j ≃
-        Fin h ⊕ Fin (D.posRank j - h) ⊕ AddedIndex j :=
-      (firstCols.sumCongr (.refl _)).trans (.sumAssoc ..)
-    let Z : Matrix (Fin (2 * D.m) ⊕ FirstFactorIndex j)
-        (Fin (D.posRank j - h) ⊕ AddedIndex j) ℂ :=
-      of fun a b ↦
-        φ ((constantRows j i Y τ l).fromRows (fromCols 0 (of fun u c ↦ z (τ, u, c))) a
-          (colSplit.symm (.inr b)))
+    let colSplit := splitDetColumns j h_le
+    let Z := trailingDetColumns j i Y φ z τ l colSplit
     eval x (MvPolynomial.map (φ.comp (eval z))
       (inFirstCols (stackedDet τ (constantRows j i Y τ l) (posEquiv j)))) =
     (((fromRows 0 (of fun u (c : Fin h) ↦ x (⟨τ, u⟩, c))).fromCols Z).submatrix id
       ((posEquiv j).trans colSplit)).det := by
   classical
-  intro firstCols colSplit Z
+  intro colSplit Z
   simp only [stackedDet, constantRows, inclMatrix, transpose_submatrix, transpose_one,
     AlgHom.map_det, AlgHom.mapMatrix_apply, RingHom.map_det, RingHom.mapMatrix_apply,
     Matrix.map_map, Equiv.coe_trans]
@@ -589,9 +593,9 @@ private lemma eval_map_inFirstCols_stackedDet (j : D.LiftIndex) (i : D.RowChoice
   -- Compare entries, by the kind of the factor and of the row.
   cases l <;> cases a
   all_goals
-    simp [T, Z, Matrix.one_apply, ↓ Matrix.mul_apply, ↓ constantRows, ↓ inclMatrix,
-      fromCols_map] at h_height ⊢
-    simp +contextual [colSplit, firstCols, inFirstCols, h_height, Fin.cast, h_single]
+    simp [T, Z, trailingDetColumns, Matrix.one_apply, ↓ Matrix.mul_apply, ↓ constantRows,
+      ↓ inclMatrix, fromCols_map] at h_height ⊢
+    simp +contextual [colSplit, splitDetColumns, inFirstCols, h_height, Fin.cast, h_single]
   · -- an upper row vanishes in the first `h` columns
     lia
   · -- if `h = posRank j` there is no cleared column
@@ -623,29 +627,18 @@ lemma hasWeightNormSqLeIf_stackedDet (j : D.LiftIndex) (i : D.RowChoice)
     cases l <;> grind [Fin, Sigma, descentPair, targetParameter_eq]
   have h_lt : h < card (FirstFactorIndex j) := by
     grind [card_sum, Fintype.card_fin, card_rowIndex, targetParameter_eq]
-  -- `colSplit` splits off the first `h` columns; `Z` is the rest after clearing.
-  let firstCols : Fin (D.posRank j) ≃ Fin h ⊕ Fin (D.posRank j - h) :=
-    (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le h_le))).symm
-  let colSplit : Fin (D.posRank j) ⊕ AddedIndex j ≃ Fin h ⊕ Fin (D.posRank j - h) ⊕ AddedIndex j :=
-    (firstCols.sumCongr (.refl _)).trans (.sumAssoc ..)
-  let Z : Matrix (Fin (2 * D.m) ⊕ FirstFactorIndex j) (Fin (D.posRank j - h) ⊕ AddedIndex j) ℂ :=
-    of fun a b ↦
-      φ ((constantRows j i Y τ l).fromRows (fromCols 0 (of fun u c ↦ z (τ, u, c))) a
-        (colSplit.symm (.inr b)))
-  have h_clear (x : (Σ _ : D.Φ, FirstFactorIndex j) × ℕ → ℂ) :
-      eval x (MvPolynomial.map (φ.comp (eval z))
-        (inFirstCols (stackedDet τ (constantRows j i Y τ l) (posEquiv j)))) =
-      (((fromRows 0 (of fun u (c : Fin h) ↦ x (⟨τ, u⟩, c))).fromCols Z).submatrix id
-        ((posEquiv j).trans colSplit)).det :=
-    eval_map_inFirstCols_stackedDet j i Y φ z τ l h_height h_le h_rest x
+  let colSplit := splitDetColumns j h_le
+  let Z := trailingDetColumns j i Y φ z τ l colSplit
+  have h_clear := eval_map_inFirstCols_stackedDet j i Y φ z τ l h_height h_le h_rest
   obtain ⟨ξ, h_eval, h_norm⟩ := exists_toPoly_eq_det_and_weylNormSq_le τ h_lt
     ((posEquiv j).trans colSplit) Z
   refine ⟨ξ, funext fun x ↦ by rw [h_eval, h_clear], ?_⟩
   rintro ⟨hY_small, hz_small⟩
   have hZ : ∀ a b, ‖Z a b‖ ≤ D.M ^ 4 := by
     -- Each entry is `0`, `1`, an entry of `Y` or a value of `z`.
-    cases l <;> simp [Z, colSplit, firstCols, apply_ite, hY_small, hz_small, NeZero.one_le,
-      one_le_pow₀, ↓ constantRows, ↓ inclMatrix, Matrix.one_apply, ↓ ite_apply]
+    cases l <;> simp [Z, trailingDetColumns, colSplit, splitDetColumns, apply_ite, hY_small,
+      hz_small, NeZero.one_le, one_le_pow₀, ↓ constantRows, ↓ inclMatrix, Matrix.one_apply,
+      ↓ ite_apply]
   exact h_norm.trans (prod_sum_norm_sq_le_M_pow j h_rest hZ)
 
 /-- At the `j`-th lift, take the product of the determinants of the constant rows
@@ -815,6 +808,64 @@ structure IsHomogeneousOverEntries (j : D.LiftIndex) (Y : Matrix D.FlatIndex D.F
   mem_range (A : Subring ℂ) (hA : ∀ (τ : D.Φ) (a b : D.FlatIndex), Φ τ (Y a b) ∈ A) :
     Q ∈ (MvPolynomial.map A.subtype).range
 
+/-- For any subring `A` of `ℂ` containing all conjugates `Φ τ (Y a b)`, multiplying
+`stackedDetProdCoords j i Y l` by the hook number of the complementary diagram gives a polynomial
+with coefficients in `A`. -/
+private lemma hookNumber_smul_stackedDetProdCoords_mem_range (j : D.LiftIndex) (i : D.RowChoice)
+    (Y : Matrix D.FlatIndex D.FlatIndex D.E)
+    (l : WeylIndex (FirstFactorIndex j) (untwistedDescentPair j).colsPlus)
+    {A : Subring ℂ} (hA : ∀ (τ : D.Φ) (a b : D.FlatIndex), Φ τ (Y a b) ∈ A) :
+    hookNumber (fun τ h ↦ (untwistedDescentPair j).colsPlus τ (card (FirstFactorIndex j) - h))
+        (fun _ ↦ card (FirstFactorIndex j)) • stackedDetProdCoords j i Y l ∈
+      (MvPolynomial.map A.subtype).range := by
+  let N : ℕ := card (FirstFactorIndex j)
+  let κ : D.Φ → ℕ → ℕ := (untwistedDescentPair j).colsPlus
+  -- The product of determinants has coefficients in `A`, hence so have its coordinates in the
+  -- basis of products of minors.
+  obtain ⟨F, hF : map (map A.subtype) F =
+      inFirstCols (stackedDetProd (posEquiv j) (constantRows j i Y))⟩ :=
+    inFirstCols_stackedDetProd_mem_range j i Y hA
+  have h_coord (k : WeylIndex (FirstFactorIndex j) κ) :
+      (weylGramOver *ᵥ stackedDetProdCoords j i Y) k ∈ (map A.subtype).range := by
+    refine coord_mem_of_coeff_mem (map A.subtype).range.toAddSubgroup 0
+      (f := map (map A.subtype) F) ?_ (by simp [coeff_map]) k
+    rw [hF, ← toPoly_stackedDetProdCoords j i Y, ← nablaCombination_weylGramOver_mulVec]
+    simp [detPow, Fintype.linearCombination_apply, κ]
+  -- Since the Gram matrix is symmetric, transposing its integral right inverse up to `H` recovers
+  -- `H` times the coordinates from their Gram products.
+  obtain ⟨B, hB⟩ := exists_weylGram_mul_eq_hookNumber_dual_smul
+    (n := fun _ : D.Φ ↦ FirstFactorIndex j) (κ := κ)
+    (κ' := fun τ h ↦ κ τ (N - h)) (fun _ _ _ ↦ rfl)
+  have h_left := congrArg Matrix.transpose hB
+  simp only [transpose_mul, weylGram_isSymm.eq, transpose_smul, transpose_one] at h_left
+  have h_mem : (Bᵀ.map (↑) *ᵥ weylGramOver *ᵥ stackedDetProdCoords j i Y) l ∈
+      (map A.subtype).range := IsIntMatrix.mulVec (fun _ _ ↦ intCast_mem _ _) h_coord l
+  rw [← map_intCast_mul_mulVec Bᵀ (weylGram _ κ), h_left] at h_mem
+  let H : ℤ := hookNumber (fun τ h ↦ κ τ (N - h)) fun _ ↦ N
+  change H • stackedDetProdCoords j i Y l ∈ (map A.subtype).range
+  simpa [← diagonal_intCast] using h_mem
+
+/-- The total complementary degree `∑ τ, ∑ h ∈ range N, (N - h) * κ τ h` of a weight family `κ`
+below `N`. -/
+private abbrev revWeightDegree {ι : Type} [Fintype ι] (κ : ι → ℕ → ℕ) (N : ℕ) : ℕ :=
+  ∑ τ : ι, ∑ h ∈ range N, (N - h) * κ τ h
+
+/-- For a finite family of weights `κ : ι → ℕ → ℕ` and a bound `N : ℕ`, the hook number of the
+complementary weights `h ↦ κ τ (N - h)` at `N` is at most `(d ^ d) ^ 3`, where
+`d = revWeightDegree κ N`. -/
+private lemma hookNumber_rev_le {ι : Type} [Fintype ι] (κ : ι → ℕ → ℕ) (N : ℕ) :
+    hookNumber (fun τ h ↦ κ τ (N - h)) (fun _ ↦ N) ≤
+      (revWeightDegree κ N ^ revWeightDegree κ N) ^ 3 := by
+  -- Count the boxes at each place, reversing the order of summation.
+  refine hookNumber_le (sum_mono fun τ ↦ ?_)
+  calc
+    _ ≤ ∑ h ∈ range (N + 1), h * κ τ (N - h) := by
+      grw [range_mono le_self_add]
+    _ = ∑ h ∈ range (N + 1), (N - h) * κ τ (N - (N - h)) := by
+      rw [← sum_flip]
+    _ ≤ ∑ h ∈ range N, (N - h) * κ τ h := by
+      grind only [sum_range_succ]
+
 /-- There are a degree `d`, at most `10 m + 1` times the number of determinants over the infinite
 places `D.Φ` of the CM field `D.E`, and an integer `0 < H ≤ (d ^ d) ^ 3`, both independent of `i`
 and `Y`, such that every `H • stackedDetProdCoords j i Y l` is homogeneous of degree `d` and has its
@@ -830,7 +881,7 @@ lemma exists_isHomogeneousOverEntries_smul_stackedDetProdCoords (j : D.LiftIndex
   -- which has at most `d` boxes.
   let N : ℕ := card (FirstFactorIndex j)
   let κ : D.Φ → ℕ → ℕ := (untwistedDescentPair j).colsPlus
-  let d : ℕ := ∑ τ, ∑ h ∈ range N, (N - h) * κ τ h
+  let d : ℕ := revWeightDegree κ N
   let H : ℤ := hookNumber (fun τ h ↦ κ τ (N - h)) fun _ ↦ N
   have h_factor (τ : D.Φ) (h : ℕ) : (N - h) * κ τ h ≤ (10 * D.m + 1) * κ τ h := by
     -- `N - h ≤ 10 m + 1` whenever `κ(h) ≠ 0`.
@@ -839,41 +890,11 @@ lemma exists_isHomogeneousOverEntries_smul_stackedDetProdCoords (j : D.LiftIndex
   have hd_le : d ≤ (10 * D.m + 1) * ∑ τ : D.Φ, card (DetIndex j τ) := by
     simp only [↓card_detIndex_eq_sum, mul_sum]
     exact sum_le_sum fun τ _ ↦ sum_le_sum fun h _ ↦ h_factor τ h
-  have hH_le : H ≤ (d ^ d) ^ 3 := by
-    -- Count the boxes at each place, reversing the order of summation.
-    refine hookNumber_le (sum_mono fun τ ↦ ?_)
-    calc
-      _ ≤ ∑ h ∈ range (N + 1), h * κ τ (N - h) := by
-        grw [range_mono le_self_add]
-      _ = ∑ h ∈ range (N + 1), (N - h) * κ τ (N - (N - h)) := by
-        rw [← sum_flip]
-      _ ≤ ∑ h ∈ range N, (N - h) * κ τ h := by
-        grind only [sum_range_succ]
-  refine ⟨d, hd_le, H, hookNumber_pos, hH_le, fun i Y l ↦ ⟨fun c hc ↦ ?_, fun A hA ↦ ?_⟩⟩
+  have hH_le : H ≤ (d ^ d) ^ 3 := hookNumber_rev_le κ N
+  refine ⟨d, hd_le, H, hookNumber_pos, hH_le, fun i Y l ↦ ⟨fun c hc ↦ ?_, fun _ hA ↦ ?_⟩⟩
   · -- Homogeneity.
     rw [map_zsmul, aeval_smul_X_stackedDetProdCoords j i Y l hc, smul_comm]
-  · -- Integrality: the product of determinants has coefficients in `A`, hence so have its
-    -- coordinates `c` in the basis of products of minors.
-    obtain ⟨F, hF : map (map A.subtype) F =
-        inFirstCols (stackedDetProd (posEquiv j) (constantRows j i Y))⟩ :=
-      inFirstCols_stackedDetProd_mem_range j i Y hA
-    have h_coord (k : WeylIndex (FirstFactorIndex j) κ) :
-        (weylGramOver *ᵥ stackedDetProdCoords j i Y) k ∈ (map A.subtype).range := by
-      refine coord_mem_of_coeff_mem (map A.subtype).range.toAddSubgroup 0
-        (f := map (map A.subtype) F) ?_ (by simp [coeff_map]) k
-      rw [hF, ← toPoly_stackedDetProdCoords j i Y, ← nablaCombination_weylGramOver_mulVec]
-      simp [detPow, Fintype.linearCombination_apply, κ]
-    -- Since the Gram matrix is symmetric, transposing its integral right inverse up to H
-    -- recovers H times the coordinates from their Gram products.
-    obtain ⟨B, hB⟩ := exists_weylGram_mul_eq_hookNumber_dual_smul
-      (n := fun _ : D.Φ ↦ FirstFactorIndex j) (κ := κ)
-      (κ' := fun τ h ↦ κ τ (N - h)) (fun _ _ _ ↦ rfl)
-    have h_left := congrArg Matrix.transpose hB
-    simp only [transpose_mul, weylGram_isSymm.eq, transpose_smul, transpose_one] at h_left
-    have h_mem : (Bᵀ.map (↑) *ᵥ weylGramOver *ᵥ stackedDetProdCoords j i Y) l ∈
-        (map A.subtype).range := IsIntMatrix.mulVec (fun _ _ ↦ intCast_mem _ _) h_coord l
-    rw [← map_intCast_mul_mulVec Bᵀ (weylGram _ κ), h_left] at h_mem
-    simpa [← diagonal_intCast] using h_mem
+  · exact hookNumber_smul_stackedDetProdCoords_mem_range j i Y l hA
 
 end LineCoordinates
 

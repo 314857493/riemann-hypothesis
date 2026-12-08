@@ -164,6 +164,7 @@ lemma exists_sum_basisTableau_smul_eq (R : Type) [CommRing R] (T : Tableau ι M 
   -- The chosen set of fillings spans all minor products.
   exact (mem_span_image_finset_iff_exists_fun R).mp (isTableauBasis_epsilon.mem_span R T)
 
+omit [Fintype ι] in
 /-- The character formula for the standard fillings: the sum of their monomials, times the
 alternant of weight zero, is the alternant of the weight whose `i`-th entry counts the columns of
 height greater than `i`. -/
@@ -171,6 +172,7 @@ lemma sum_basisTableau_mul_alternant {a : ℕ} (e : Fin a ≃ ι) (x : ι → �
     (∑ T : BasisTableau ι M k, ∏ h : Fin M, ∏ j : Fin (k h), ∏ s : Fin h, x (T.val h j s)) *
         alternant (x ∘ e) 0 =
       alternant (x ∘ e) fun i : ℕ ↦ ∑ h ∈ Finset.Ioo i M, k h := by
+  let : Fintype ι := Fintype.ofEquiv (Fin a) e
   -- Read the sum over the subtype as a sum over the chosen set of fillings.
   exact (congrArg (· * _) (sum_coe_sort _ _)).trans
     (isTableauBasis_epsilon.weyl_character_formula a e x)
@@ -182,7 +184,8 @@ a family `i` of chosen standard fillings, `nablaBasis R n κ i` is the product o
 minor product of `i τ` in the rows of block `τ`.
 
 Part of the standard basis theorem for Schur (dual Weyl) modules over any ring. -/
-lemma linearIndependent_nablaBasis [DecidableEq Φ] : LinearIndependent R (nablaBasis R n κ) := by
+lemma linearIndependent_nablaBasis : LinearIndependent R (nablaBasis R n κ) := by
+  classical
   -- Induction on the number of places. Single out a place `τ` and view polynomials in all rows as
   -- polynomials in the rows of the other places, over the polynomials in the rows of `τ`; then a
   -- basis product is a scalar (its factor at `τ`) times a basis product for the other places.
@@ -270,42 +273,32 @@ lemma rowSubst_detPow : rowSubst g (detPow R n e) = (∏ τ : Φ, (g τ).det ^ e
 
 variable [DecidableEq Φ]
 
-/-- Consider polynomials over `R` in a matrix of variables whose rows, indexed by pairs (τ, row of
-`n τ`), are coloured by the place τ. Let f be a Borel semi-invariant (`nabla`) whose weight is
-`diagramWeight (rankAt n) κ` plus `e τ` at each column i < |n τ| of each place τ, i.e. the weight of
-`κ` with `e τ` further full-height columns at τ. Then f is an `R`-linear combination of the products
-`nablaBasis R n κ U * detPow R n e` over `U : WeylIndexFamily n κ`, where `detPow` is the product
-over τ of the `e τ`-th powers of the determinants of the block-τ variables in the first |n τ|
-columns. -/
-lemma nabla_le_span_nablaBasis_mul_detPow (e : Φ → ℕ) :
-    nabla R Sigma.fst (diagramWeight (rankAt n) κ +
-        ∑ τ : Φ, e τ • ∑ i ∈ range (rankAt n τ), Finsupp.single (τ, i) 1) ≤
-      (Fintype.linearCombination R fun U : WeylIndexFamily n κ ↦
-        nablaBasis R n κ U * detPow R n e).range := by
-  -- The weight is that of the columns of `κ` together with `e τ` further columns of full height at
-  -- each `τ`, so the module lies in a span of products of minors on these columns. In a product
-  -- the minors on the columns of `κ` expand in the standard ones, and a minor of full height is a
-  -- multiple of the determinant.
-  let J : Type := (Σ τ : Φ, Σ h : Fin (rankAt n τ), Fin (κ τ h)) ⊕ Σ τ : Φ, Fin (e τ)
-  let colour : J → Φ := Sigma.fst ⊕ᵥ Sigma.fst
-  let height : J → ℕ := (fun j ↦ j.snd.fst) ⊕ᵥ fun j ↦ rankAt n j.fst
-  have h_weight : columnWeight colour height =
-      diagramWeight (rankAt n) κ +
-        ∑ τ : Φ, e τ • ∑ i ∈ range (rankAt n τ), Finsupp.single (τ, i) 1 := by
-    simp_rw [← Fin.sum_const, ← Fintype.sum_sigma', diagramWeight_eq_columnWeight]
-    exact sum_sum_type _
-  obtain ⟨ι, h_fintype, I, hI⟩ : ∃ (ι : Type) (_ : Fintype ι)
-      (I : ι → ColoredTableau (fst : (Σ τ : Φ, n τ) → Φ) colour height), IsStdMinorFamily I :=
-    exists_isStdMinorFamily (m := Σ τ : Φ, n τ) fst colour height
-  rw [← h_weight]
-  refine (hI.nabla_le_span R).trans ?_
-  rw [span_le, Set.range_subset_iff]
-  intro i
-  -- The entries of the filling `I i` are the rows `⟨colour j, T j s⟩`.
-  have h_rows (j : J) (s : Fin (height j)) :
-      ∃ a : n (colour j), (sigmaSubtype (colour j)).symm a = I i j s :=
-    (sigmaSubtype (colour j)).symm.surjective (I i j s)
-  choose T hT using h_rows
+/-- Index type for the columns of `κ` together with `e τ` full-height columns at each place `τ`. -/
+private abbrev ExtendedColIndex (n : Φ → Type) [∀ τ : Φ, Fintype (n τ)] (κ : Φ → ℕ → ℕ)
+    (e : Φ → ℕ) : Type :=
+  (Σ τ : Φ, Σ h : Fin (rankAt n τ), Fin (κ τ h)) ⊕ Σ τ : Φ, Fin (e τ)
+
+/-- The colour (place in `Φ`) of each column in `ExtendedColIndex n κ e`. -/
+private abbrev extendedColColour (n : Φ → Type) [∀ τ : Φ, Fintype (n τ)] (κ : Φ → ℕ → ℕ)
+    (e : Φ → ℕ) : ExtendedColIndex n κ e → Φ :=
+  Sigma.fst ⊕ᵥ Sigma.fst
+
+/-- The height of each column in `ExtendedColIndex n κ e`. -/
+private abbrev extendedColHeight (n : Φ → Type) [∀ τ : Φ, Fintype (n τ)] (κ : Φ → ℕ → ℕ)
+    (e : Φ → ℕ) : ExtendedColIndex n κ e → ℕ :=
+  (fun j ↦ j.snd.fst) ⊕ᵥ fun j ↦ rankAt n j.fst
+
+/-- For any coloured filling `F` whose columns consist of those of `κ` together with `e τ` full-
+height columns at each place `τ`, its minor product `minorProduct R F` lies in the `R`-span of
+`nablaBasis R n κ U * detPow R n e`. -/
+private lemma minorProduct_mem_range_nablaBasis_mul_detPow
+    (F : ColoredTableau (fst : (Σ τ : Φ, n τ) → Φ)
+      (extendedColColour n κ e) (extendedColHeight n κ e)) :
+    minorProduct R F ∈ (Fintype.linearCombination R fun U : WeylIndexFamily n κ ↦
+      nablaBasis R n κ U * detPow R n e).range := by
+  -- The entries of the filling `F` are the rows `⟨extendedColColour n κ e j, T j s⟩`.
+  let T (j : ExtendedColIndex n κ e) (s : Fin (extendedColHeight n κ e j)) :=
+    sigmaSubtype (extendedColColour n κ e j) (F j s)
   have h_expand (τ : Φ) : ∃ a : BasisTableau (n τ) (rankAt n τ) (κ τ) → R,
       ∑ U : BasisTableau (n τ) (rankAt n τ) (κ τ), a U • tableauPoly R id U.val =
         tableauPoly R id fun h j ↦ T (.inl ⟨τ, h, j⟩) :=
@@ -314,34 +307,63 @@ lemma nabla_le_span_nablaBasis_mul_detPow (e : Φ → ℕ) :
   -- A minor of full height is a multiple of the determinant (`rowSubst_minor` with `z = 1`).
   have h_full (j : Σ τ : Φ, Fin (e τ)) : ∃ b_j : R,
       (minor R fun s ↦ (⟨j.fst, T (.inr j) s⟩ : Σ τ : Φ, n τ)) =
-        b_j • minor R fun s ↦ (⟨j.fst, (rowEquivFin n j.fst).symm s⟩ : Σ τ : Φ, n τ) :=
-    by
+        b_j • minor R fun s ↦ (⟨j.fst, (rowEquivFin n j.fst).symm s⟩ : Σ τ : Φ, n τ) := by
     refine ⟨det ((1 : Matrix (n j.fst) (n j.fst) R).submatrix (T (.inr j))
       (rowEquivFin n j.fst).symm), ?_⟩
     exact (rowSubst_one _).symm.trans (rowSubst_minor (R := R) (fun _ ↦ 1) j.fst (T (.inr j)))
   choose b hb using h_full
   -- Multiply all these expansions together.
-  rw [← funext₂ hT]
+  have h_rows (j) (s) : (sigmaSubtype (extendedColColour n κ e j)).symm (T j s) = F j s :=
+    Equiv.symm_apply_apply _ _
+  rw [← funext₂ h_rows]
   refine ⟨fun U ↦ (∏ j, b j) * ∏ τ, a τ (U τ), ?_⟩
   have h_prod :
-      (∏ τ : Φ, rename (Prod.map (Sigma.mk τ) id)
-          (∑ U : BasisTableau (n τ) (rankAt n τ) (κ τ), a τ U • tableauPoly R id U.val)) *
-          ∏ j : Σ τ : Φ, Fin (e τ),
-            b j • minor R (fun s ↦ (⟨j.fst, (rowEquivFin n j.fst).symm s⟩ : Σ τ : Φ, n τ)) =
-        (∏ τ : Φ, rename (Prod.map (Sigma.mk τ) id)
-          (tableauPoly R id fun h j ↦ T (.inl ⟨τ, h, j⟩))) *
-          ∏ j : Σ τ : Φ, Fin (e τ), minor R fun s ↦ (⟨j.fst, T (.inr j) s⟩ : Σ τ : Φ, n τ) := by
-    simp only [ha, hb]
+      (∏ τ, rename (Prod.map (Sigma.mk τ) id) (∑ U, a τ U • tableauPoly R id U.val)) *
+        (∏ j, b j • minor R fun s ↦ (⟨j.fst, (rowEquivFin n j.fst).symm s⟩ : Σ τ, n τ)) =
+      (∏ τ, rename (Prod.map (Sigma.mk τ) id) (tableauPoly R id fun h j ↦ T (.inl ⟨τ, h, j⟩))) *
+        (∏ j, minor R fun s ↦ (⟨j.fst, T (.inr j) s⟩ : Σ τ, n τ)) :=
+    congrArg₂ (· * ·) (Finset.prod_congr rfl fun τ _ ↦ congrArg (rename _) (ha τ))
+      (Finset.prod_congr rfl fun j _ ↦ (hb j).symm)
   -- The rows of the filling, as elements of the sigma type.
   have h_entry (τ : Φ) (t : n τ) : ((sigmaSubtype τ).symm t : Σ σ : Φ, n σ) = ⟨τ, t⟩ := rfl
   -- The left side of `h_prod` is the combination of the `nablaBasis R n κ U * detPow R n e` with
-  -- the coefficients above, the right side the minor product of the filling, after unfolding `J`.
+  -- the coefficients above, the right side the minor product of the filling.
   -- `using!`: after simp the two sides differ only by `(id ∘ T j) s` against `T j s` inside a
   -- dependent pair, where simp does not rewrite.
-  simpa [linearCombination_apply, ← Fin.prod_const, -prod_const, J, colour, height,
-    nablaBasis, h_entry, rowEquivFin, minor, AlgHom.map_det, Matrix.map, detPow, Fintype.prod_sigma,
-    minorProduct, tableauPoly, prod_univ_sum, prod_smul, sum_mul, smul_sum,
-    ← mul_smul] using! h_prod
+  simpa [linearCombination_apply, ← Fin.prod_const, -prod_const, nablaBasis, h_entry, rowEquivFin,
+    minor, AlgHom.map_det, Matrix.map, detPow, Fintype.prod_sigma, minorProduct, tableauPoly,
+    prod_univ_sum, prod_smul, sum_mul, smul_sum, ← mul_smul] using! h_prod
+
+/-- Consider polynomials over `R` in a matrix of variables whose rows, indexed by pairs (τ, row of
+`n τ`), are coloured by the place τ. Let f be a Borel semi-invariant (`nabla`) whose weight is
+`diagramWeight (rankAt n) κ` plus `e τ` at each column i < |n τ| of each place τ, i.e. the weight of
+`κ` with `e τ` further full-height columns at τ. Then f is an `R`-linear combination of the products
+`nablaBasis R n κ U * detPow R n e` over `U : WeylIndexFamily n κ`, where `detPow` is the product
+over τ of the `e τ`-th powers of the determinants of the block-τ variables in the first |n τ|
+columns. -/
+lemma nabla_le_span_nablaBasis_mul_detPow :
+    nabla R Sigma.fst (diagramWeight (rankAt n) κ +
+        ∑ τ : Φ, e τ • ∑ i ∈ range (rankAt n τ), Finsupp.single (τ, i) 1) ≤
+      (Fintype.linearCombination R fun U : WeylIndexFamily n κ ↦
+        nablaBasis R n κ U * detPow R n e).range := by
+  -- The weight is that of the columns of `κ` together with `e τ` further columns of full height at
+  -- each `τ`, so the module lies in a span of products of minors on these columns. In a product
+  -- the minors on the columns of `κ` expand in the standard ones, and a minor of full height is a
+  -- multiple of the determinant.
+  have h_weight : columnWeight (extendedColColour n κ e) (extendedColHeight n κ e) =
+      diagramWeight (rankAt n) κ +
+        ∑ τ : Φ, e τ • ∑ i ∈ range (rankAt n τ), Finsupp.single (τ, i) 1 := by
+    simp_rw [← Fin.sum_const, ← Fintype.sum_sigma', diagramWeight_eq_columnWeight]
+    exact sum_sum_type _
+  obtain ⟨ι, h_fintype, I, hI⟩ : ∃ (ι : Type) (_ : Fintype ι)
+      (I : ι → ColoredTableau (fst : (Σ τ : Φ, n τ) → Φ)
+        (extendedColColour n κ e) (extendedColHeight n κ e)), IsStdMinorFamily I :=
+    exists_isStdMinorFamily (m := Σ τ : Φ, n τ) fst
+      (extendedColColour n κ e) (extendedColHeight n κ e)
+  rw [← h_weight]
+  refine (hI.nabla_le_span R).trans ?_
+  rw [span_le, Set.range_subset_iff]
+  exact fun i ↦ minorProduct_mem_range_nablaBasis_mul_detPow e (I i)
 
 /-- The map `New.GL.nablaCombination` κ, which sends coefficients to the linear combination of the
 basis minor products b_i, is injective. -/
@@ -369,6 +391,7 @@ lemma sum_coords_nablaBasis {f : MatrixPoly (Sigma n) R} (hf : f ∈ nablaFamily
     ∑ i : WeylIndexFamily n κ, invFun (nablaCombination κ) f i • nablaBasis R n κ i = f :=
   invFun_eq (range_nablaCombination.ge hf)
 
+omit [DecidableEq Φ] in
 /-- Over any commutative ring R and for any exponents e_τ, the polynomials b_i · ∏_τ
 det(y_τ)^{e_τ}, with b_i the basis minor products for κ, are linearly independent over R. -/
 lemma GL.linearIndependent_nablaBasis_mul_detPow :
@@ -681,7 +704,7 @@ open MvPolynomial Finset Matrix «GL» Equiv Fintype
 
 /-- Let i be a family of chosen standard fillings (`New.WeylIndexFamily`). At a place τ, the column
 j of height h of the filling i_τ is an h-tuple of rows; its entries are distinct. -/
-lemma tableau_col_injective [DecidableEq Φ] (i : WeylIndexFamily n κ) (τ : Φ) (h : Fin (rankAt n τ))
+lemma tableau_col_injective (i : WeylIndexFamily n κ) (τ : Φ) (h : Fin (rankAt n τ))
     (j : Fin (κ τ h)) :
     Function.Injective ((i τ).val h j) := by
   -- A repeated entry gives a minor with two equal rows, so b_i = 0 over ℤ; but the basis products
@@ -707,13 +730,14 @@ place τ. Write λ = `New.diagramWeight`, so λ(τ,k) = Σ_{k<h<|n_τ|} κ_τ(h)
 (a) The number of entries of i_τ lying in A (counted by `New.tableauWeight`) is at most
 Σ_{k<|A|} λ(τ,k).
 (b) If equality holds, every entry of a column of height h ≤ |A| lies in A. -/
-lemma sum_tableauWeight_le [DecidableEq Φ] (i : WeylIndexFamily n κ) (τ : Φ) (A : Finset (n τ)) :
+lemma sum_tableauWeight_le (i : WeylIndexFamily n κ) (τ : Φ) (A : Finset (n τ)) :
     -- (a)
     ∑ a ∈ A, tableauWeight i τ a ≤ ∑ k ∈ range #A, diagramWeight (rankAt n) κ ⟨τ, k⟩ ∧
     -- (b)
     (∑ k ∈ range #A, diagramWeight (rankAt n) κ ⟨τ, k⟩ ≤ ∑ a ∈ A, tableauWeight i τ a →
      ∀ (h : Fin (rankAt n τ)) (j : Fin (κ τ h)) (s : Fin h),
        (h : ℕ) ≤ #A → (i τ).val h j s ∈ A) := by
+  classical
   -- Count column by column: a column of height `h` has distinct entries, so at most `min #A h` of
   -- them lie in `A`. Summed over the columns, the two sides are the two sides of the claim.
   let count (p : Σ h : Fin (rankAt n τ), Fin (κ τ h)) : ℕ := #{s | (i τ).val p.fst p.snd s ∈ A}
@@ -864,7 +888,7 @@ polynomials. Suppose that φ(b_i) ≠ 0 only when, at each row (τ, a), the numb
 equal to a (`New.tableauWeight`) is at least λ(τ, e_τ(a)), where λ = `New.diagramWeight`. Then
 φ(b_i) = φ(k)·b_i(y), where y is the permutation array of e (`New.permArray`), k is the kernel
 `New.weylKernel` at y, and b_i(y) = `New.weylEval`. -/
-lemma map_nablaBasis_eq_map_weylKernel_mul_weylEval [DecidableEq Φ]
+lemma map_nablaBasis_eq_map_weylKernel_mul_weylEval
     (e : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ))
     (i : WeylIndexFamily n κ) (φ : MatrixPoly (Σ τ : Φ, n τ) R →ₗ[R] R)
     (h_wt :
@@ -873,6 +897,7 @@ lemma map_nablaBasis_eq_map_weylKernel_mul_weylEval [DecidableEq Φ]
     φ (nablaBasis R n κ i) =
       φ (weylKernel n κ (permArray fun (τ : Φ) (a : n τ) ↦ (e τ a : ℕ))) *
         weylEval n κ (permArray fun (τ : Φ) (a : n τ) ↦ (e τ a : ℕ)) i := by
+  classical
   by_cases! h_lt : ∀ (τ : Φ) (k : Fin (rankAt n τ)) (j : Fin (κ τ k)) (s : Fin k),
       e τ ((i τ).val k j s) < k
   · -- Every column of height `k` has its entries among the first `k` rows.
@@ -890,13 +915,51 @@ lemma map_nablaBasis_eq_map_weylKernel_mul_weylEval [DecidableEq Φ]
   have h_mem : (i τ).val k j s ∈ A := (sum_tableauWeight_le i τ A).2 h_ge k j s (by simp [A])
   exact h_le.not_gt (by simpa [A] using h_mem)
 
+/-- For one place with row type `m` (`1 < |m|`), a bijection `q : σ ≃ m`, and one-row column
+multiplicities `k` (`k 1 = a` and `k h = 0` for `1 < h < |m|`), any map `φ` sending each basis
+index `i` to a degree-`a` monomial in `σ` whose evaluation at the first-column variables
+`X (⟨(), q b⟩, 0)` equals `nablaBasis ℂ (fun _ ↦ m) (fun () ↦ k) i` is surjective. -/
+private lemma surjective_of_nablaBasis_eq_monomial_one_row {a : ℕ} {m σ : Type} [Fintype m]
+    [Fintype σ] [DecidableEq σ] {k : ℕ → ℕ} (q : σ ≃ m) (h_card : 1 < Fintype.card m)
+    (h_k_eq : ∀ i : ℕ, i > 0 → i < Fintype.card m → k i = if i = 1 then a else 0)
+    (φ : WeylIndexFamily (fun _ : Unit ↦ m) (fun () ↦ k) → Monomials σ a)
+    (hφ : ∀ i, nablaBasis ℂ (fun _ ↦ m) (fun () ↦ k) i =
+      aeval (R := ℂ) (fun b ↦ X (⟨(), q b⟩, 0)) (monomial (φ i) 1)) :
+    Function.Surjective φ := by
+  classical
+  rintro ⟨d, hd⟩
+  -- A monomial of degree `a` in the first column is semi-invariant of the right weight.
+  have h_mem : aeval (R := ℂ) (fun b ↦ X (⟨(), q b⟩, 0)) (monomial d 1) ∈
+      nablaFamily ℂ (fun _ ↦ m) fun () ↦ k := by
+    -- Only columns of height `1` count, `k 1 = a` of them: the weight is `a` at `((), 0)`.
+    have h_wt : diagramWeight (rankAt fun _ : Unit ↦ m) (fun () ↦ k) =
+        Finsupp.single ((), 0) a := by
+      simp only [diagramWeight, Fintype.sum_unique, PUnit.default_eq_unit]
+      rw [sum_eq_ite 1]
+      · simp [h_card, h_k_eq 1 one_pos h_card]
+      · intro h h_mem_range h_ne_one
+        rcases Nat.eq_zero_or_pos h with h_zero | h_pos
+        · simp [h_zero]
+        · simp [h_k_eq h h_pos (mem_range.mp h_mem_range), h_ne_one]
+    simp_all [mem_nabla, monomial_eq, borelMul, mul_pow, prod_pow_eq_pow_sum,
+      prod_mul_distrib, mul_comm]
+  -- so it is a combination `Σ_i c_i b_i` of the basis vectors, which are the monomials `φ i`.
+  by_contra h_miss
+  -- Rename the first-column variables back to σ and take the coefficient of the missing monomial.
+  have h_coeff := congrArg
+    (fun g ↦ (rename (fun x : ((_ : Unit) × m) × ℕ ↦ q.symm x.1.snd) g).coeff d)
+    (sum_coords_nablaBasis h_mem)
+  have h_ne : ∀ i, (φ i : σ →₀ ℕ) ≠ d := fun i h_eq ↦ h_miss ⟨i, Subtype.ext h_eq⟩
+  -- With the coefficients computed, `h_coeff` reads `0 = 1`.
+  simp [hφ, rename_aeval, aeval_X_left_apply, h_ne] at h_coeff
+
 /-- Let `a` be a natural number, let `m` and `σ` be finite types with `1 < |m|` and a bijection
 `q : σ ≃ m`, and let `k` be column multiplicities with `k 1 = a` and `k h = 0` for `1 < h < |m|`
 whose diagram has `a` boxes. Then there is a bijection `φ` from the one-place basis indices
 (`WeylIndexFamily`) for row type `m` and multiplicities `k` to the degree-`a` monomials in `σ`
 (`Monomials`) such that for each index `i`, the basis vector `nablaBasis` at `i` is the monomial
 `φ i` evaluated at the first-column variables `X (⟨(), q b⟩, 0)` for `b : σ`. -/
-private lemma exists_equiv_nablaBasis_one_row {a : ℕ} {m σ : Type} [Fintype m] [DecidableEq m]
+private lemma exists_equiv_nablaBasis_one_row {a : ℕ} {m σ : Type} [Fintype m]
     [Fintype σ] [DecidableEq σ] {k : ℕ → ℕ} (q : σ ≃ m) (h_card : 1 < Fintype.card m)
     (h_k_eq : ∀ i : ℕ, i > 0 → i < Fintype.card m → k i = if i = 1 then a else 0)
     (h_size : ∑ h ∈ range (card m), h * k h = a) :
@@ -904,6 +967,7 @@ private lemma exists_equiv_nablaBasis_one_row {a : ℕ} {m σ : Type} [Fintype m
       ∀ i : WeylIndexFamily (fun _ : Unit ↦ m) (fun () ↦ k),
         nablaBasis ℂ (fun _ ↦ m) (fun () ↦ k) i =
           aeval (R := ℂ) (fun b ↦ X (⟨(), q b⟩, 0)) (monomial (φ i) 1) := by
+  classical
   -- Only columns of height `1` count, so each basis vector is a monomial of degree `a` in the
   -- first column of variables, and all such monomials occur.
   -- The exponent at `b` counts entries equal to `q b`. The total degree is the number of boxes.
@@ -928,32 +992,8 @@ private lemma exists_equiv_nablaBasis_one_row {a : ℕ} {m σ : Type} [Fintype m
   -- Distinct basis vectors are distinct monomials.
   have h_inj : Function.Injective φ := fun i j h_eq ↦
     (linearIndependent_nablaBasis (R := ℂ)).injective (by rw [hφ, hφ, h_eq])
-  have h_surj : Function.Surjective φ := by
-    rintro ⟨d, hd⟩
-    -- A monomial of degree `a` in the first column is semi-invariant of the right weight.
-    have h_mem : aeval (R := ℂ) (fun b ↦ X (⟨(), q b⟩, 0)) (monomial d 1) ∈
-        nablaFamily ℂ (fun _ ↦ m) fun () ↦ k := by
-      -- Only columns of height `1` count, `k 1 = a` of them: the weight is `a` at `((), 0)`.
-      have h_wt : diagramWeight (rankAt fun _ : Unit ↦ m) (fun () ↦ k) =
-          Finsupp.single ((), 0) a := by
-        simp only [diagramWeight, Fintype.sum_unique, PUnit.default_eq_unit]
-        rw [sum_eq_ite 1]
-        · simp [h_card, h_k_eq 1 one_pos h_card]
-        · intro h h_mem_range h_ne_one
-          rcases Nat.eq_zero_or_pos h with h_zero | h_pos
-          · simp [h_zero]
-          · simp [h_k_eq h h_pos (mem_range.mp h_mem_range), h_ne_one]
-      simp_all [mem_nabla, monomial_eq, borelMul, mul_pow, prod_pow_eq_pow_sum,
-        prod_mul_distrib, mul_comm]
-    -- so it is a combination `Σ_i c_i b_i` of the basis vectors, which are the monomials `φ i`.
-    by_contra h_miss
-    -- Rename the first-column variables back to σ and take the coefficient of the missing monomial.
-    have h_coeff := congrArg
-      (fun g ↦ (rename (fun x : ((_ : Unit) × m) × ℕ ↦ q.symm x.1.snd) g).coeff d)
-      (sum_coords_nablaBasis h_mem)
-    have h_ne : ∀ i, (φ i : σ →₀ ℕ) ≠ d := fun i h_eq ↦ h_miss ⟨i, Subtype.ext h_eq⟩
-    -- With the coefficients computed, `h_coeff` reads `0 = 1`.
-    simp [hφ, rename_aeval, aeval_X_left_apply, h_ne] at h_coeff
+  have h_surj : Function.Surjective φ :=
+    surjective_of_nablaBasis_eq_monomial_one_row q h_card h_k_eq φ hφ
   have h_bij : Function.Bijective φ := ⟨h_inj, h_surj⟩
   exact ⟨.ofBijective φ h_bij, hφ⟩
 
@@ -964,13 +1004,14 @@ coordinates of b_i(z y) in the family b_j(y)·det(y)^d. Let q : σ ≃ m be a bi
 bijection φ from these basis indices to the exponents of degree a in σ (`New.Monomials`) such that,
 for all complex c and square z, c^a·S_k(z)_{ij} is the (φ j, φ i) entry of the a-th symmetric power
 `New.symPowMatrix` of c·zᵀ reindexed along q. -/
-lemma exists_equiv_schur_one_row_eq_symPowMatrix {a : ℕ} {m σ : Type} [Fintype m] [DecidableEq m]
+lemma exists_equiv_schur_one_row_eq_symPowMatrix {a : ℕ} {m σ : Type} [Fintype m]
     [Fintype σ] [DecidableEq σ] {k : ℕ → ℕ} (q : σ ≃ m) (h_card : 1 < Fintype.card m)
     (h_k_eq : ∀ i : ℕ, i > 0 → i < Fintype.card m → k i = if i = 1 then a else 0) :
     ∃ φ : WeylIndexFamily (fun _ : Unit ↦ m) (fun () ↦ k) ≃ Monomials σ a,
       ∀ (c : ℂ) (z : Matrix m m ℂ) (i j : WeylIndexFamily (fun _ : Unit ↦ m) fun _ : Unit ↦ k),
         c ^ a * schur (fun () ↦ k) (fun _ ↦ z) i j =
           symPowMatrix a (c • zᵀ.submatrix q q) (φ j) (φ i) := by
+  classical
   -- In this basis `schur` is the matrix of a linear substitution on forms of degree `a`.
   have h_size : ∑ h ∈ range (card m), h * k h = a := by grind [sum_eq_ite 1]
   obtain ⟨φ, hφ⟩ :

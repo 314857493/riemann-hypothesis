@@ -4,6 +4,7 @@ import Mathlib.RingTheory.Coalgebra.CoassocSimps
 import Mathlib.RingTheory.PicardGroup
 import TauCeti.NumberTheory.NumberField.CMField.AdelicLattice
 import TauCeti.LinearAlgebra.Matrix.Range
+import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 public import Lib.Adelic.Reduction.FirstMinimumShortBases
 public import Lib.Adelic.Reduction.MinkowskiTheorems
@@ -45,10 +46,10 @@ Notions from other files:
 
 Known result: Siegel's lemma over number fields (Bombieri–Vaaler). It is stated for lattices in the
 genus of the standard hermitian lattice over a stably unramified CM field
-(`New.HasPrimitiveRoot5040`: `E` contains a primitive `5040`-th root of unity). A subspace is cut
-out by lattice vectors; a power of the product of their norms is bounded by an explicit constant,
-depending on the degree, the codimension and the root discriminant, times its discriminant. Source:
-E. Bombieri, J. Vaaler, On Siegel's lemma, Invent. Math. 73 (1983).
+(`HasEnoughRootsOfUnity E 5040`: `E` contains a primitive `5040`-th root of unity). A subspace is
+cut out by lattice vectors; a power of the product of their norms is bounded by an explicit
+constant, depending on the degree, the codimension and the root discriminant, times its
+discriminant. Source: E. Bombieri, J. Vaaler, On Siegel's lemma, Invent. Math. 73 (1983).
 -/
 
 @[expose] public section
@@ -63,13 +64,14 @@ section GramLiouville
 
 open NumberField Matrix Module
 
-variable {E P σ τ m n k : Type} [Field E] [NumberField E] [IsCMField E] [Fintype P] [Fintype σ]
-  [DecidableEq σ] [Field k]
+variable {E P σ τ m n k : Type} [Field E] [NumberField E] [IsCMField E] [Fintype P]
 
 /-- For a matrix over `E`, the matrix over the finite adeles of `E` obtained by embedding each
 entry. -/
 abbrev finAdeleMatrix (M : Matrix m n E) : Matrix m n (𝔸f E) := M.map ((↑) : E → 𝔸f E)
 
+/-- Commutes `finAdeleMatrix` with conjugate transpose, used in `classCoord_gram`,
+`exists_isLift`, and `exists_conjTranspose_mul_eq_of_row_mem`. -/
 lemma finAdeleMatrix_conjTranspose (M : Matrix m n E) :
     finAdeleMatrix Mᴴ = (finAdeleMatrix M)ᴴ := by aesop
 
@@ -90,11 +92,12 @@ lemma gram_finAdeleMatrix_mul_self [Fintype m] [Fintype n] (x : Matrix m n E)
 
 /-! ### Splitting along a kernel -/
 
-omit [Fintype σ] [DecidableEq σ] in
 /-- If the column span of `y` lies in the kernel of `A`, then `A * y = 0`. -/
-lemma mul_eq_zero_of_colSpan_le_ker [Fintype τ] {y : Matrix P τ k} {A : Matrix σ P k}
+lemma mul_eq_zero_of_colSpan_le_ker [Field k] [Fintype τ] {y : Matrix P τ k} {A : Matrix σ P k}
     (h_le : colSpan y ≤ A.mulVecLin.ker) : A * y = 0 := by
   simpa [IsConcreteLE.le_iff, ext_iff_mulVec] using h_le
+
+variable [Fintype σ] [DecidableEq σ] [Field k]
 
 /-- The columns of `y` lie in `L` and in the kernel of `A`, and together with the columns of `x`
 they form a basis of `L`. `colSpan` is the span of the columns, and `HasLeftInv` says that there is
@@ -214,7 +217,7 @@ lemma det_gram_ne_zero {x : Matrix κ (Fin r) E} (hx : HasLeftInv x) : (xᴴ * x
 
 section
 
-variable [HasPrimitiveRoot5040 E]
+variable [HasEnoughRootsOfUnity E 5040]
 
 /-- Let `E` be a CM field with a primitive 5040th root of unity. The generalised index of the Gram
 determinant of the adelic basis `finAdeleMatrix x * a.val` is positive when the columns of `x` are
@@ -281,7 +284,7 @@ lemma exists_integral_sublatticeBasis_factor (hLH : L * H = 1) {V : Submodule E 
   rw [hA, ← Matrix.mul_assoc] at h_int
   simpa only [← Matrix.mul_assoc, hl, Matrix.one_mul] using hl_int.mul h_int
 
-variable [HasPrimitiveRoot5040 E]
+variable [HasEnoughRootsOfUnity E 5040]
 
 /-- Let `E` be a CM field containing a primitive `5040`-th root of unity, and let the finite adelic
 matrix `H` have a left inverse `L`. Let `m = sublatticeBasis hLH V` be the chosen `Ô`-basis of the
@@ -378,43 +381,43 @@ open NumberField Matrix Module Finset Fintype ENNReal Space AddSubgroup RingHom 
 
 section Steps
 
-variable {E κ : Type} [Field E] [CMType E] [Fintype κ] [DecidableEq κ]
+variable {E κ : Type} [Field E] [CMType E] [Fintype κ]
 
-omit [DecidableEq κ] in
 /-- Let `E` be a CM field with a chosen CM type (`CMType E`), and let `ᴴ` be the conjugate
 transpose for its complex conjugation. If `x` is a left invertible `κ × t` matrix over `E` and
 `t + s = #κ`, the hermitian orthogonal `ker xᴴ` of its columns has dimension `s`. -/
 lemma finrank_ker_conjTranspose {t s : ℕ} (hts : t + s = Fintype.card κ) {x : Matrix κ (Fin t) E}
     (hx : HasLeftInv x) : Module.finrank E xᴴ.mulVecLin.ker = s := by
-  obtain ⟨k, hk⟩ := hx
-  have h_range : xᴴ.mulVecLin.range = ⊤ :=
-    LinearMap.range_eq_top.2 fun v ↦ ⟨kᴴ *ᵥ v, by simp [← conjTranspose_mul, hk]⟩
-  have h_rank := xᴴ.mulVecLin.finrank_range_add_finrank_ker
-  rw [h_range, finrank_top, Module.finrank_pi, Module.finrank_pi, Fintype.card_fin] at h_rank
-  omega
+  have h := xᴴ.mulVecLin.finrank_range_add_finrank_ker
+  rw [finrank_range_mulVecLin, rank_conjTranspose_of_field, ← finrank_range_mulVecLin,
+    ← colSpan, ← hx.card_eq_finrank_colSpan, Fintype.card_fin, Module.finrank_pi] at h
+  exact Nat.add_left_cancel (h.trans hts.symm)
 
+variable [DecidableEq κ]
+
+omit [DecidableEq κ] in
 /-- Let `E` be a CM field with a chosen CM type (`CMType E`), and let `x`, `y`, `B` be matrices over
 `E`. If the columns of `y` span the hermitian orthogonal `ker xᴴ` of the columns of `x` and `B` is
 invertible, then the hermitian orthogonal of the columns of `y Bᵀ` is the column span of `x`. -/
 lemma ker_conjTranspose_mul_transpose {t s : ℕ} {x : Matrix κ (Fin t) E} {y : Matrix κ (Fin s) E}
     (hy : colSpan y = xᴴ.mulVecLin.ker) {B : Matrix (Fin s) (Fin s) E} (hB : B.det ≠ 0) :
     (y * Bᵀ)ᴴ.mulVecLin.ker = colSpan x := by
+  classical
   have hxy : xᴴ * y = 0 := mul_eq_zero_of_colSpan_le_ker hy.le
   have hyx : yᴴ * x = 0 := by simpa using congrArg conjTranspose hxy
-  obtain ⟨f, g, h_split⟩ := exists_mul_add_mul_eq_one hy.ge
-  have h_split' : fᴴ * yᴴ + x * gᴴ = 1 := by simpa using congrArg conjTranspose h_split
-  refine le_antisymm ?_ ?_
-  · intro v (hv : (y * Bᵀ)ᴴ *ᵥ v = 0)
-    refine ⟨gᴴ *ᵥ v, ?_⟩
-    have hyv : yᴴ *ᵥ v = 0 := by simpa [hB] using congrArg (Bᵀᴴ⁻¹ *ᵥ ·) hv
-    calc x *ᵥ gᴴ *ᵥ v = (fᴴ * yᴴ + x * gᴴ) *ᵥ v := by
-          rw [add_mulVec, ← mulVec_mulVec, hyv, mulVec_zero, zero_add, mulVec_mulVec]
-      _ = v := by rw [h_split', one_mulVec]
+  refine (Submodule.eq_of_le_of_finrank_eq ?_ ?_).symm
   · simp [IsConcreteLE.le_iff, hyx, Matrix.mul_assoc]
+  -- Both spaces have codimension equal to the rank of y.
+  have hx := xᴴ.mulVecLin.finrank_range_add_finrank_ker
+  rw [← hy, add_comm] at hx
+  have hB' : IsUnit Bᵀ.det := by simpa using hB
+  simpa only [colSpan, finrank_range_mulVecLin, rank_conjTranspose_of_field,
+    rank_mul_eq_left_of_isUnit_det _ _ hB', Nat.add_left_cancel_iff] using
+    hx.trans (y * Bᵀ)ᴴ.mulVecLin.finrank_range_add_finrank_ker.symm
 
 /-- In a finite adelic unitary translate of the standard lattice, complementary orthogonal
 subspaces cut out saturated lattices of equal discriminant. -/
-lemma sublatticeDiscriminant_eq_of_orthogonal [HasPrimitiveRoot5040 E] (u : Gf E κ)
+lemma sublatticeDiscriminant_eq_of_orthogonal [HasEnoughRootsOfUnity E 5040] (u : Gf E κ)
     {V W : Submodule E (κ → E)} (hdim : finrank E V + finrank E W = card κ)
     (hVW : ∀ v ∈ V, ∀ w ∈ W, star v ⬝ᵥ w = 0) :
     sublatticeDiscriminant u.val.val_inv V = sublatticeDiscriminant u.val.val_inv W := by
@@ -445,18 +448,16 @@ lemma sublatticeDiscriminant_eq_of_orthogonal [HasPrimitiveRoot5040 E] (u : Gf E
   have h_disc : genIndex ((u.val.inv * w)ᴴ * (u.val.inv * w)).det =
       genIndex ((u.val.inv * m)ᴴ * (u.val.inv * m)).det := by
     set F : Matrix κ (Fin (finrank E V)) (𝔸f E) := u.val.inv * m
-    obtain ⟨hm_int, p, -, hp⟩ := hm_prim
     -- Take the extra columns to be zero, with `c = 1`; the Gram matrix is then block diagonal.
-    obtain ⟨-, h_jacobi⟩ := jacobi_perp_discriminant (p := (0 : Matrix κ κ (𝔸f E))) (c := 1)
-      (show IsUnimodular (Ô E) (1 : Matrix κ κ (𝔸f E)) by simp [IsUnimodular]) hm_int hw_prim
-      (by rwa [Matrix.mul_one]) (by simp [hdim]) rfl (.inl ⟨p, hp⟩)
     have h_block : (fromCols F 0)ᴴ * (1 : Matrix κ κ (𝔸f E)) * fromCols F (0 : Matrix κ κ (𝔸f E)) +
         fromBlocks 0 0 0 ((1 : (𝔸f E)ˣ) • 1) =
           fromBlocks (Fᴴ * F) 0 0 (1 : Matrix κ κ (𝔸f E)) := by
       rw [Matrix.mul_one, conjTranspose_fromCols_eq_fromRows_conjTranspose, fromRows_mul_fromCols]
       simp [fromBlocks_add]
-    rw [h_index, h_block] at h_jacobi
-    simpa using h_jacobi
+    simpa [↓h_index, ↓h_block] using genIndex_det_orthogonal_mul_submoduleIndex_sq
+      (show IsUnimodular (Ô E) (1 : Matrix κ κ (𝔸f E)) by simp [IsUnimodular])
+      hm_prim.1 hm_prim.hasLeftInv hw_prim (by rwa [Matrix.mul_one]) (by simp [hdim])
+      (0 : Matrix κ κ (𝔸f E)) 1
   rw [h_gram, h_gram] at h_disc
   exact congrArg Real.sqrt h_disc.symm
 
@@ -569,7 +570,7 @@ lemma exists_det_ne_zero_prod_frameLength_le {s : ℕ} (r : InfinitePlace E → 
 
 end Steps
 
-variable {E : Type} [Field E] [CMType E] [HasPrimitiveRoot5040 E] {κ : Type} [Fintype κ]
+variable {E : Type} [Field E] [CMType E] [HasEnoughRootsOfUnity E 5040] {κ : Type} [Fintype κ]
   [DecidableEq κ]
 
 /-- A form of Siegel's lemma (compare Bombieri–Vaaler). A subspace `T` of `E^κ` of codimension `s`
@@ -679,44 +680,24 @@ lemma exists_inv_sublatticeDiscriminant_pow_le_prod (u : Gf E κ) {T : Submodule
         (by rwa [div_mul_eq_mul_div, one_le_div (by positivity)])
     _ = _ := by simp [P, field, prod_pow, prod_mul_distrib]
 
-omit [HasPrimitiveRoot5040 E] in
-/-- Let `u : Gf E κ`, and for a nonzero vector `x` of the lattice `E^κ ∩ u Ô^κ` let `‖x‖` be the
-norm of its archimedean coordinates. With `f` the number of infinite places, `k = #κ`,
-`n = f (k + 1)` and `rd` the root discriminant of `E`, the sum of the weights
-`‖x‖⁻¹ ^ (2 n) * (8 f k rd) ^ n` over the nonzero vectors `x` of this lattice is at most
-`(200 f k rd) ^ n`. -/
-private lemma tsum_inv_norm_archCoords_pow_mul_le (u : Gf E κ) :
-    ∑' x : {x ∈ ((stdSpace E κ).move (1, u)).baseLattice | x ≠ 0},
-        ENNReal.ofReal (‖((stdSpace E κ).move (1, u)).archCoords x.val‖⁻¹ ^
-            (2 * (numInfPlaces E * (Fintype.card κ + 1))) *
-          (8 * (numInfPlaces E * Fintype.card κ) * rootDiscr E) ^
-            (numInfPlaces E * (Fintype.card κ + 1))) ≤
-    ENNReal.ofReal ((200 * (numInfPlaces E * Fintype.card κ) * rootDiscr E) ^
-      (numInfPlaces E * (Fintype.card κ + 1))) := by
-  let V : Space E κ 1 := (stdSpace E κ).move (1, u)
-  let L : Set (κ → E) := {x ∈ V.baseLattice | x ≠ 0}
-  let n : ℕ := numInfPlaces E * (card κ + 1)
-  let C : ℝ := (8 * (numInfPlaces E * card κ) * rootDiscr E) ^ n
-  let wt (x : L) : ℝ := ‖V.archCoords x.val‖⁻¹ ^ (2 * n) * C
-  have h_rootDiscr_nonneg : 0 ≤ rootDiscr E := (rootDiscr_pos E).le
-  have h_wt (x : L) : 0 ≤ wt x := by positivity
-  -- Nonzero lattice vectors have length at least `1`, so they are `1`-separated and the packing
-  -- bound `∑ ‖x‖⁻¹ ^ (2 n) ≤ 5 ^ (2 n)` holds, as `2 n` exceeds the real dimension
-  -- `2 * numInfPlaces E * card κ` by at least `2`.
+omit [HasEnoughRootsOfUnity E 5040] in
+/-- The nonzero vectors of the moved lattice have norms and mutual distances at least one.
+For `f` infinite places, `k = #κ` and `n = f (k + 1)`, the exponent `2 n` exceeds the real dimension
+`2 f k` by at least two. Their inverse norm powers are summable with sum at most `5 ^ (2 n)`. -/
+private lemma summable_and_tsum_inv_norm_archCoords_le (u : Gf E κ) :
+    let V := (stdSpace E κ).move (1, u)
+    let L : Set (κ → E) := {x ∈ V.baseLattice | x ≠ 0}
+    let n := numInfPlaces E * (card κ + 1)
+    let w (x : L) := ‖V.archCoords x.val‖⁻¹ ^ (2 * n)
+    Summable w ∧ ∑' x, w x ≤ 5 ^ (2 * n) := by
+  intro V L n w
   have h_long (x : L) : 1 ≤ ‖V.archCoords x.val‖ :=
     one_le_norm_archCoords u x.property.left x.property.right
   have h_sep (x y : L) (hxy : x ≠ y) : 1 ≤ ‖V.archCoords x.val - V.archCoords y.val‖ := by
     simpa using h_long ⟨x - y,
       sub_mem x.property.left y.property.left, sub_ne_zero.2 (Subtype.coe_injective.ne hxy)⟩
-  obtain ⟨h_summable, h_packing⟩ := tsum_inv_pow_le_of_separated one_pos h_sep h_long
-    (n := 2 * n) (by simp [n, finrank_real_of_complex, mul_add, NeZero.one_le])
-  -- Multiply by `C`, using `200 = 5 ^ 2 * 8`.
-  have h_sum : ∑' x, ENNReal.ofReal (wt x) ≤
-      .ofReal ((200 * (numInfPlaces E * card κ) * rootDiscr E) ^ n) := by
-    rw [← ofReal_tsum_of_nonneg h_wt (h_summable.mul_right C), tsum_mul_right]
-    grw [h_packing, pow_mul, ← mul_pow]
-    exact le_of_eq (by ring_nf)
-  exact h_sum
+  simpa only [w, div_one] using tsum_inv_pow_le_of_separated one_pos h_sep h_long (n := 2 * n)
+    (by simp [n, finrank_real_of_complex, mul_add, NeZero.one_le])
 
 /-- The height zeta function of the subspaces of codimension `s` converges at `k + 1`, `k = #κ`.
 Then `∑ (d T)⁻¹ ^ (k + 1) ≤ (200 f k rd) ^ (f (k + 1) s)`, the sum over all subspaces `T` of `E^κ`
@@ -738,10 +719,14 @@ lemma tsum_sublatticeDiscriminant_inv_le (u : Gf E κ) (s : ℕ) :
   let wt (x : L) : ℝ := ‖V.archCoords x.val‖⁻¹ ^ (2 * n) * C
   have h_rootDiscr_nonneg : 0 ≤ rootDiscr E := (rootDiscr_pos E).le
   have h_wt (x : L) : 0 ≤ wt x := by positivity
-  -- The packing bound for the weights of the nonzero lattice vectors.
+  -- Multiplying the lattice packing bound by the discriminant factor gives 200 = 5² · 8.
+  obtain ⟨h_summable, h_packing⟩ := summable_and_tsum_inv_norm_archCoords_le u
+  change _ ≤ 5 ^ (2 * n) at h_packing
   have h_sum : ∑' x, ENNReal.ofReal (wt x) ≤
-      .ofReal ((200 * (numInfPlaces E * card κ) * rootDiscr E) ^ n) :=
-    tsum_inv_norm_archCoords_pow_mul_le u
+      .ofReal ((200 * (numInfPlaces E * card κ) * rootDiscr E) ^ n) := by
+    rw [← ofReal_tsum_of_nonneg h_wt (h_summable.mul_right C), tsum_mul_right]
+    grw [h_packing, pow_mul, ← mul_pow]
+    exact le_of_eq (by ring_nf)
   have h_term (T : {T : Submodule E (κ → E) // finrank E T + s = card κ}) :
       ∃ X : Fin s → L, (of fun i ↦ (X i).val)ᵀᴴ.mulVecLin.ker = T.val ∧
         (sublatticeDiscriminant u.val.val_inv T.val ^ (card κ + 1))⁻¹ ≤ ∏ i, wt (X i) := by

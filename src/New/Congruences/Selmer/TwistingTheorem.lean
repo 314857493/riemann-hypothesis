@@ -75,6 +75,27 @@ lemma norm_inv_le_exp_of_ellVal_le {ι : PadicIso ℓ} {x : ℂ} {c : ℝ≥0}
   rw [map_inv₀, norm_inv]
   exact inv_le_of_inv_le₀ (exp_pos _) h_norm
 
+omit [ThePrime ℓ] in
+/-- An `O`-linear form `l : O' →ₗ[O] O` commutes with multiplication by a matrix whose entries are
+mapped from `O` to `O'`. -/
+private lemma linearMap_map_mulVec {O O' n : Type*} [CommRing O] [CommRing O'] [Algebra O O']
+    [Fintype n] (l : Dual O O') (A : Matrix n n O) (x : n → O') (j : n) :
+    l ((A.map (algebraMap O O') *ᵥ x) j) = (A *ᵥ (l ∘ x)) j := by
+  have h_linear (a : O) (y : O') : l (algebraMap O O' a * y) = a * l y := by
+    rw [← Algebra.smul_def, l.map_smul, smul_eq_mul]
+  simp only [mulVec, dotProduct, Matrix.map_apply, map_sum, h_linear, Function.comp_apply]
+
+omit [ThePrime ℓ] in
+/-- An `O`-linear form `l : O' →ₗ[O] O` intertwines `relEval O' (mapRel (algebraMap O O') f)`
+with `relEval O f` applied to `g ↦ l ∘ z g`. -/
+private lemma linearMap_relEval_mapRel {O O' Γ n : Type*} [CommRing O] [CommRing O']
+    [Algebra O O'] [Fintype n] [DecidableEq n] (l : Dual O O') (f : Γ →₀ Matrix n n O)
+    (z : Γ → n → O') (i : n) :
+    l (relEval O' (mapRel (algebraMap O O') f) z i) = relEval O f (fun g ↦ l ∘ z g) i := by
+  rw [relEval_apply, relEval_apply, mapRel, sum_mapRange_index (by simp), sum, sum,
+    Finset.sum_apply, Finset.sum_apply, map_sum]
+  exact sum_congr rfl fun g _ ↦ linearMap_map_mulVec l (f g) (z g) i
+
 section General
 
 variable {E n : Type} [Field E] [CMFieldWithRoot5040 E] [Fintype n] {O : CoeffRing ℓ}
@@ -104,10 +125,6 @@ lemma mapRel_crysRelations_subset [DecidableEq n] {O' : CoeffRing ℓ} (hO : O �
       l (relEval O' (mapRel (inclusion hO).toRingHom f) z i) = 0 from
     funext fun i ↦ (forall_dual_apply_eq_zero_iff O _).1 (h_dual i)
   intro i l
-  have h_mulVec (A : Matrix n n O) (x : n → ↑O') (j : n) :
-      l ((A.map (inclusion hO) *ᵥ x) j) = (A *ᵥ (l ∘ x)) j := by
-    have h_linear (a : ↑O) (y : ↑O') : l (inclusion hO a * y) = a * l y := l.map_smul a y
-    simp only [mulVec, dotProduct, Matrix.map_apply, map_sum, h_linear, Function.comp_apply]
   let lz : decompGroup Gal(Ω/E) (placeOver v.val) → n → ↑O :=
     (l.restrictScalars ℤ_[ℓ]).compLeft n ∘ z
   -- `ψ` is trivial on the decomposition group, so `l` is equivariant there and `l ∘ z` is a
@@ -116,13 +133,10 @@ lemma mapRel_crysRelations_subset [DecidableEq n] {O' : CoeffRing ℓ} (hO : O �
     refine Period.crysCocycles.comp_mem hz _ fun g x ↦ funext fun j ↦ ?_
     have hψg : ψ g = 1 := hψ v v.property g g.property
     have h_comp : (l.restrictScalars ℤ_[ℓ]).compLeft n x = l ∘ x := rfl
-    simpa [twistRep, hψg, h_comp] using h_mulVec (u g) x j
-  calc
-    l (relEval O' (mapRel (inclusion hO).toRingHom f) z i) = relEval O f lz i := by
-      rw [relEval_apply, relEval_apply, mapRel, sum_mapRange_index (by simp), sum, sum,
-        Finset.sum_apply, Finset.sum_apply, map_sum]
-      exact sum_congr rfl fun g _ ↦ h_mulVec (f g) (z g) i
-    _ = 0 := congrFun (hf lz h_mem) i
+    have h_mv : l (((u g).map (inclusion hO) *ᵥ x) j) = (u g *ᵥ (l ∘ x)) j :=
+      linearMap_map_mulVec l (u g) x j
+    simpa [twistRep, hψg, h_comp] using h_mv
+  exact (linearMap_relEval_mapRel l f z i).trans (congrFun (hf lz h_mem) i)
 
 /-- Let `Q` be auxiliary for a finite set `S₀` of places of `E`, and let `ψ` satisfy
 `IsSmallTwist T Y ε Q ψ`. The character is ramified at every place in `Q` and trivial on the
@@ -340,6 +354,44 @@ section TwistingTheorem
 
 variable {P : Parameters} (D : Data P) (ℓ : ℕ) [ThePrime ℓ] (ι : PadicIso ℓ) {I : Type}
 
+/-- The integral base bound `(4 f + 3) r v_ℓ(D.chosenGroupOrder)` in `twistError ℓ D`. -/
+private noncomputable abbrev twistBaseBound : ℕ :=
+  (4 * D.f + 3) * D.r * padicValNat ℓ D.chosenGroupOrder
+
+/-- The small tolerance `2 ^ (-ℓ)` added to `twistBaseBound D ℓ` in `twistError ℓ D`. -/
+private noncomputable abbrev twistTol : ℝ≥0 := (1 / 2) ^ ℓ
+
+/-- A Stickelberger system `Y` at `w₀` controls the critical `L`-value ratio `k` if every bound
+on `Y` at an auxiliary `U(1)`-twist `ξ` transfers to the valuation of `k.1.ratio ξ k.2` up to
+`4 v_ℓ(w₀.q - 1)`. -/
+private abbrev ControlsRatio (w₀ : FinPlace D.E)
+    (k : {p : D.CriticalPair // p.IsRamified} × ℤˣ)
+    (Y : StickelbergerSystem ℓ (badPlaces D ℓ) w₀.isPlaceOver_placeOver.tameGenerator) : Prop :=
+  ∀ ξ : D.Twist,
+    IsAuxiliary (badPlaces D ℓ) ξ.Q → IsFromU1 (placesDividing D.E ℓ) ξ.Q ξ.invAvatar →
+    ∀ b : ℝ≥0∞, ellVal (groupRingEval ξ.invAvatar (Y.element ξ.Q)) ≤ Y.β + b →
+      ellVal (ιℓ ((k.1 : D.CriticalPair).ratio ξ k.2)) ≤
+        4 * ellVal (w₀.q - 1 : PadicAlgCl ℓ) + b
+
+/-- Given an auxiliary set `Q` (`hQ`) and a Galois character `ψ` coming from `U(1)` (`hU1`) whose
+powers `ψ ^ j` (`j ∈ D.LiftIndex`, with `1 ∈ D.LiftIndex`) are ramified at every place of `Q`
+(`h_ram`), there is an `m`-fold twist `τ : D.MFoldTwist` with modulus `Q` and inverse avatar `ψ`. -/
+private lemma exists_mFoldTwist_eq_invAvatar_of_ramified {Q : Finset (FinPlace D.E)}
+    {ψ : AbsGal D →* PadicAlgCl ℓ} (h_one : 1 ∈ D.LiftIndex)
+    (hQ : IsAuxiliary (badPlaces D ℓ) Q) (hU1 : IsFromU1 (placesDividing D.E ℓ) Q ψ)
+    (h_ram : ∀ j ∈ D.LiftIndex, ∀ w ∈ Q, ∃ g ∈ inertiaAbove {w}, (ψ ^ j) g ≠ 1) :
+    ∃ τ : D.MFoldTwist, τ.Q = Q ∧ τ.invAvatar = ψ := by
+  obtain ⟨τ, rfl, rfl⟩ : ∃ τ : D.TameChar, τ.Q = Q ∧ ψ = τ.invAvatar :=
+    exists_tameChar_invAvatar_eq hQ hU1
+  have h_pow_ne : ∀ j ∈ D.LiftIndex, ∀ w ∈ τ.Q, τ.tamePart w ^ j ≠ 1 := by
+    intro j hj w hw
+    obtain ⟨g, hg, h_ne⟩ := h_ram j hj w hw
+    exact tamePart_ne_one_of_invAvatar_ne_one (τ.pow j) hw hg
+      (by simpa only [invAvatar_pow] using h_ne)
+  let τ' : D.MFoldTwist :=
+    { toTameChar := τ, tamePart_ne_one := by simpa using h_pow_ne 1 h_one, pow_ne_one := h_pow_ne }
+  exact ⟨τ', rfl, rfl⟩
+
 /-- Given admissible data `D`, a prime `ℓ` with `p`-adic isomorphism `ι`, a place `w₀` of norm
 `D.levelPrime i₀` (`hq`), Selmer data `T` over a coefficient ring `O` realising lattices in the
 representations `R` (`h_lattice`) with crystalline relations at `placesDividing D.E ℓ ∪
@@ -357,18 +409,13 @@ private lemma exists_mFoldTwist_of_isSmallTwist {r : I → Type} [∀ i : I, Fin
     (h_places : ∀ i : I, ((T i).places : Set (FinPlace D.E)) =
       placesDividing D.E ℓ ∪ placesAboveM D)
     (h_crys : ∀ i : I, (T i).localRelations = crysRelations (T i).ρ)
-    (hβ_le : ∀ i : I,
-      O.normLength (T i).β ≤ ((4 * D.f + 3) * D.r * padicValNat ℓ D.chosenGroupOrder : ℕ))
+    (hβ_le : ∀ i : I, O.normLength (T i).β ≤ (twistBaseBound D ℓ : ℕ))
     {Y : {p : D.CriticalPair // p.IsRamified} × ℤˣ →
       StickelbergerSystem ℓ (badPlaces D ℓ) w₀.isPlaceOver_placeOver.tameGenerator}
-    (hY : ∀ (k : {p : D.CriticalPair // p.IsRamified} × ℤˣ) (ξ : D.Twist),
-      IsAuxiliary (badPlaces D ℓ) ξ.Q → IsFromU1 (placesDividing D.E ℓ) ξ.Q ξ.invAvatar →
-      ∀ b : ℝ≥0∞, ellVal (groupRingEval ξ.invAvatar ((Y k).element ξ.Q)) ≤ (Y k).β + b →
-        ellVal (ιℓ ((k.1 : D.CriticalPair).ratio ξ k.2)) ≤
-          4 * ellVal (w₀.q - 1 : PadicAlgCl ℓ) + b)
+    (hY : ∀ k : {p : D.CriticalPair // p.IsRamified} × ℤˣ, ControlsRatio D ℓ ι w₀ k (Y k))
     {Q : Finset (FinPlace D.E)} {ψ : AbsGal D →* PadicAlgCl ℓ}
     (h_one : 1 ∈ D.LiftIndex) (hQ : IsAuxiliary (badPlaces D ℓ) Q)
-    (hψ : ∀ j ∈ D.LiftIndex, IsSmallTwist T Y ((1 / 2 : ℝ≥0) ^ ℓ) Q (ψ ^ j)) :
+    (hψ : ∀ j ∈ D.LiftIndex, IsSmallTwist T Y (twistTol ℓ) Q (ψ ^ j)) :
     ∃ τ : D.MFoldTwist, ∀ j : D.LiftIndex,
       let ξ : D.Twist := τ.powTwist j
       -- The ramification is auxiliary and small.
@@ -379,36 +426,29 @@ private lemma exists_mFoldTwist_of_isSmallTwist {r : I → Type} [∀ i : I, Fin
       -- The ratios of `L`-values have small valuation.
       ∀ (p : D.CriticalPair) (s : ℤˣ), p.IsRamified →
         ellVal (ιℓ (p.ratio ξ s)) ≤ twistError ℓ D := by
-  let ε : ℝ≥0 := (1 / 2) ^ ℓ
-  have h_error : (twistError ℓ D : ℝ≥0∞) =
-      ((4 * D.f + 3) * D.r * padicValNat ℓ D.chosenGroupOrder : ℕ) + ε := by
-    simp [twistError, ε]
-  -- `ψ` is the avatar of the inverse of a tame character `τ`, an `m`-fold twist because
-  -- `ψ, …, ψ ^ m` ramify at all primes of `Q`.
-  have hψ_U1 : IsFromU1 (placesDividing D.E ℓ) Q ψ := by simpa using (hψ 1 h_one).isFromU1
-  obtain ⟨τ, rfl, rfl⟩ : ∃ τ : D.TameChar, τ.Q = Q ∧ ψ = τ.invAvatar :=
-    exists_tameChar_invAvatar_eq hQ hψ_U1
-  have h_pow : ∀ j ∈ D.LiftIndex, IsSmallTwist T Y ε τ.Q (τ.pow j).invAvatar := by
+  have h_error : (twistError ℓ D : ℝ≥0∞) = (twistBaseBound D ℓ : ℕ) + twistTol ℓ := by
+    simp [twistError, twistTol]
+  -- `ψ` is the avatar of the inverse of an `m`-fold twist `τ'`, because `ψ, …, ψ ^ m` ramify at
+  -- all primes of `Q`.
+  obtain ⟨τ', rfl, rfl⟩ : ∃ τ : D.MFoldTwist, τ.Q = Q ∧ τ.invAvatar = ψ :=
+    exists_mFoldTwist_eq_invAvatar_of_ramified D ℓ ι h_one hQ
+      (by simpa using (hψ 1 h_one).isFromU1) fun j hj w hw ↦ (hψ j hj).ramified w hw
+  have h_pow :
+      ∀ j ∈ D.LiftIndex, IsSmallTwist T Y (twistTol ℓ) τ'.Q (τ'.toTameChar.pow j).invAvatar := by
     simpa only [invAvatar_pow] using hψ
-  have h_ram : ∀ j ∈ D.LiftIndex, ∀ w ∈ τ.Q, τ.tamePart w ^ j ≠ 1 := by
-    intro j hj w hw
-    obtain ⟨g, hg, h_ne⟩ := (h_pow j hj).ramified w hw
-    exact tamePart_ne_one_of_invAvatar_ne_one (τ.pow j) hw hg h_ne
-  let τ' : D.MFoldTwist :=
-    { toTameChar := τ, tamePart_ne_one := by simpa using h_ram 1 h_one, pow_ne_one := h_ram }
   refine ⟨τ', fun ⟨j, hj⟩ ↦ ?_⟩
-  have h_small : IsSmallTwist T Y ε τ.Q (τ.pow j).invAvatar := h_pow j hj
+  have h_small : IsSmallTwist T Y (twistTol ℓ) τ'.Q (τ'.toTameChar.pow j).invAvatar := h_pow j hj
   refine ⟨?_, fun i ↦ ?_, fun p s hp ↦ ?_⟩
-  · have hε : ε ≤ twistError ℓ D := le_add_self
+  · have hε : twistTol ℓ ≤ twistError ℓ D := le_add_self
     exact (h_small.mono T Y hε).isAuxTwist hQ
-  · have h_length : (T i).TwistedLengthLe τ.Q (τ.pow j).invAvatar (twistError ℓ D) := by
-      refine (h_small.length_le i).mono ?_
-      grw [h_error, hβ_le i]
+  · have h_length : (T i).TwistedLengthLe τ'.Q (τ'.toTameChar.pow j).invAvatar (twistError ℓ D) :=
+      (h_small.length_le i).mono (by grw [h_error, hβ_le i])
     exact ⟨(T i).γ, h_length.hasDivisibleSelmerLengthLe (h_lattice i) (h_places i) (h_crys i)
       hQ h_small.isFromU1⟩
   · calc
-      ellVal (ιℓ (p.ratio (τ.pow j) s)) ≤ 4 * ellVal (w₀.q - 1 : PadicAlgCl ℓ) + ε :=
-        hY (⟨p, hp⟩, s) (τ'.powTwist ⟨j, hj⟩) hQ h_small.isFromU1 ε
+      ellVal (ιℓ (p.ratio (τ'.toTameChar.pow j) s)) ≤
+          4 * ellVal (w₀.q - 1 : PadicAlgCl ℓ) + twistTol ℓ :=
+        hY (⟨p, hp⟩, s) (τ'.powTwist ⟨j, hj⟩) hQ h_small.isFromU1 (twistTol ℓ)
           (h_small.ellVal_value_le (⟨p, hp⟩, s))
       _ ≤ twistError ℓ D := by
         rw [hq]
@@ -463,26 +503,20 @@ theorem exists_mFoldTwist_hasDivisibleSelmerLengthLe [Finite I] {r : I → Type}
       placeOver w₀, w₀.isPlaceOver_placeOver, Subtype.property _⟩
   have hm : 1 ≤ D.m := D.nat_le_of_hasLogBound
   have h_one : 1 ∈ D.LiftIndex := ⟨le_rfl, hm⟩
-  let c : ℕ := (4 * D.f + 3) * D.r * padicValNat ℓ D.chosenGroupOrder
-  let ε : ℝ≥0 := (1 / 2) ^ ℓ
   obtain ⟨O, T, h_lattice, h_places, h_crys, hβ_le, h_level⟩ :
       ∃ (O : CoeffRing ℓ) (T : ∀ i : I, SelmerDatum ℓ (badPlaces D ℓ) g₀ O (r i)),
         (∀ i : I, IsLatticeIn (R i) (T i).ρ) ∧
         (∀ i : I, ((T i).places : Set (FinPlace D.E)) = placesDividing D.E ℓ ∪ placesAboveM D) ∧
         (∀ i : I, (T i).localRelations = crysRelations (T i).ρ) ∧
-        (∀ i : I, O.normLength (T i).β ≤ c) ∧
-        IsTorsionLevel T (c + 2) :=
+        (∀ i : I, O.normLength (T i).β ≤ (twistBaseBound D ℓ : ℕ)) ∧
+        IsTorsionLevel T (twistBaseBound D ℓ + 2) :=
     exists_selmerData_isTorsionLevel hR hw₀ ⟨hw₀_above, hw₀_notMem⟩ rfl
   have h_systems (k : {p : D.CriticalPair // p.IsRamified} × ℤˣ) :
-      ∃ Y : StickelbergerSystem ℓ (badPlaces D ℓ) g₀, ∀ ξ : D.Twist,
-        IsAuxiliary (badPlaces D ℓ) ξ.Q → IsFromU1 (placesDividing D.E ℓ) ξ.Q ξ.invAvatar →
-        ∀ b : ℝ≥0∞, ellVal (groupRingEval ξ.invAvatar (Y.element ξ.Q)) ≤ Y.β + b →
-          ellVal (ιℓ ((k.1 : D.CriticalPair).ratio ξ k.2)) ≤
-            4 * ellVal (w₀.q - 1 : PadicAlgCl ℓ) + b :=
+      ∃ Y : StickelbergerSystem ℓ (badPlaces D ℓ) g₀, ControlsRatio D ℓ ι w₀ k Y :=
     exists_stickelbergerSystem_ellVal_ratio_le hw₀ hw₀_notMem k.1.property k.2
   choose Y hY using h_systems
   obtain ⟨Q, ψ, hQ, hψ⟩ : ∃ (Q : Finset (FinPlace D.E)) (ψ : AbsGal D →* PadicAlgCl ℓ),
-      IsAuxiliary (badPlaces D ℓ) Q ∧ ∀ j ∈ D.LiftIndex, IsSmallTwist T Y ε Q (ψ ^ j) :=
+      IsAuxiliary (badPlaces D ℓ) Q ∧ ∀ j ∈ D.LiftIndex, IsSmallTwist T Y (twistTol ℓ) Q (ψ ^ j) :=
     exists_anticyclotomic_twist T Y hg₀ h_level hm (by positivity)
   exact exists_mFoldTwist_of_isSmallTwist D ℓ ι hq h_lattice h_places h_crys hβ_le hY h_one hQ hψ
 

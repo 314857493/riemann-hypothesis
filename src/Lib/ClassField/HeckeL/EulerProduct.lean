@@ -9,9 +9,9 @@ import Mathlib.Analysis.SpecialFunctions.Log.Summable
 import Mathlib.Data.Finset.Functor
 import Mathlib.NumberTheory.NumberField.DedekindZeta
 import Mathlib.RingTheory.Ideal.Int
+import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.RamificationInertia.Tower
 public import Lib.ClassField.Places.Ideles
-import Lib.Adelic.Adeles.StrongApproximation
 
 /-!
 # Euler products over primes of a number field and densities at primes of degree one
@@ -290,6 +290,34 @@ lemma eulerProd_erase (ha : ∀ v : FinPlace K, ‖a v‖ ≤ 1) (Q : Finset (Fi
   have h_g_one : ∀ w ∈ Q, g w = 1 := fun w hw ↦ by simp [g, hw]
   rw [h_erased.unique h_congr, prod_eq_one h_g_one, prod_inv_distrib, one_div, inv_inv]
 
+/-- If `f : ℝ → ℂ` is continuous on `(a, ∞)` and `exp (f s)` tends to a nonzero limit `c` as
+`s ↓ a`, then `f` is bounded as `s ↓ a`. -/
+private lemma isBigO_one_of_tendsto_exp {a : ℝ} {f : ℝ → ℂ} {c : ℂ} (hc : c ≠ 0)
+    (hf_cont : ContinuousOn f (Ioi a)) (h_lim : Tendsto (fun s : ℝ ↦ exp (f s)) (𝓝[>] a) (𝓝 c)) :
+    f =O[𝓝[>] a] (1 : ℝ → ℝ) := by
+  have h_exp : Tendsto (fun s : ℝ ↦ exp (f s) / c) (𝓝[>] a) (𝓝 (c / c)) := h_lim.div_const c
+  have h_one : c / c ∈ slitPlane := by simp [div_self hc]
+  obtain ⟨s₁, hs₁, h_slit⟩ :
+      ∃ s₁ ∈ Set.Ioi a, ∀ s ∈ Set.Ioc a s₁, exp (f s) / c ∈ slitPlane :=
+    mem_nhdsGT_iff_exists_Ioc_subset.mp (h_exp (isOpen_slitPlane.mem_nhds h_one))
+  have hf_ioc : ContinuousOn f (Ioc a s₁) := hf_cont.mono fun _ hs ↦ hs.1
+  -- On `(a, s₁]` the function `f - log (exp f / c)` is a continuous logarithm of the constant `c`,
+  -- so it is constant.
+  have h_exp_eq (t : ℝ) (ht : t ∈ Ioc a s₁) : exp (f t - log (exp (f t) / c)) = c := by
+    rw [exp_sub, exp_log (slitPlane_ne_zero (h_slit t ht)), div_div_cancel₀ (exp_ne_zero _)]
+  have h_const (s : ℝ) (hs : s ∈ Set.Ioc a s₁) :
+      f s - log (exp (f s) / c) = f s₁ - log (exp (f s₁) / c) :=
+    isCoveringMap_exp.constOn_of_comp isPreconnected_Ioc
+      (hf_ioc.fun_sub ((hf_ioc.cexp.div_const c).clog h_slit))
+      (fun t ht t' ht' ↦ Subtype.ext ((h_exp_eq t ht).trans (h_exp_eq t' ht').symm)) hs
+      ⟨hs₁, le_rfl⟩
+  let C : ℂ := f s₁ - log (exp (f s₁) / c)
+  have h_bdd : (fun s ↦ C + log (exp (f s) / c)) =O[𝓝[>] a] (1 : ℝ → ℝ) :=
+    ((h_exp.clog h_one).const_add C).isBigO_one ℝ
+  exact h_bdd.congr'
+    (Eventually.mono (Ioc_mem_nhdsGT hs₁) fun s hs ↦ (eq_add_of_sub_eq (h_const s hs)).symm)
+    EventuallyEq.rfl
+
 /-- If `‖a v‖ ≤ 1` for all `v` and `(s - 1) ^ l * eulerProd a s` tends to some `c ≠ 0` as real
 `s ↓ 1`, with `l` a complex number, then `a` has density `l` over the primes of degree one. This
 means `HasPrimeDensity a l`: the sum of `a v * q_v ^ (-s)` over the primes `v` of prime norm `q_v`
@@ -307,29 +335,12 @@ lemma hasPrimeDensity_of_tendsto (ha : ∀ v : FinPlace K, ‖a v‖ ≤ 1) {l :
     have h_ne : (s : ℂ) - 1 ≠ 0 := sub_ne_zero.mpr (mod_cast hs_gt.ne')
     rw [eulerProd_eq_exp_neg_tsum_log_of_norm_le_one ha hs_gt, cpow_def_of_ne_zero h_ne, ← exp_add]
     simp [logProd, L, ofReal_log (sub_nonneg.mpr hs_gt.le)]
-  have h_exp : Tendsto (fun s : ℝ ↦ exp (logProd s) / c) (𝓝[>] 1) (𝓝 (c / c)) :=
-    (tendsto_nhdsWithin_congr h_exp_logProd h_lim).div_const c
-  have h_one : c / c ∈ slitPlane := by simp [div_self hc]
-  obtain ⟨s₁, hs₁, h_slit⟩ :
-      ∃ s₁ ∈ Set.Ioi (1 : ℝ), ∀ s ∈ Set.Ioc 1 s₁, exp (logProd s) / c ∈ slitPlane :=
-    mem_nhdsGT_iff_exists_Ioc_subset.mp (h_exp (isOpen_slitPlane.mem_nhds h_one))
-  have hlog_cont : ContinuousOn logProd (Ioc 1 s₁) := by
-    refine .add (by fun_prop (disch := grind)) fun s ⟨hs_gt, _⟩ ↦ ?_
+  have hlog_cont : ContinuousOn logProd (Ioi 1) := by
+    refine .add (by fun_prop (disch := grind)) fun s hs_gt ↦ ?_
     obtain ⟨-, -, h_cont⟩ := eulerProd_eq_exp ha hs_gt
     exact h_cont.continuousWithinAt
-  -- On `(1, s₁]` the function `logProd - log (exp logProd / c)` is a continuous logarithm of the
-  -- constant `c`, so it is constant.
-  have h_exp_eq (t : ℝ) (ht : t ∈ Ioc 1 s₁) : exp (logProd t - log (exp (logProd t) / c)) = c := by
-    rw [exp_sub, exp_log (slitPlane_ne_zero (h_slit t ht)), div_div_cancel₀ (exp_ne_zero _)]
-  have hlog_const (s : ℝ) (hs : s ∈ Set.Ioc 1 s₁) :
-      logProd s - log (exp (logProd s) / c) = logProd s₁ - log (exp (logProd s₁) / c) :=
-    isCoveringMap_exp.constOn_of_comp isPreconnected_Ioc
-      (hlog_cont.fun_sub ((hlog_cont.cexp.div_const c).clog h_slit))
-      (fun t ht t' ht' ↦ Subtype.ext ((h_exp_eq t ht).trans (h_exp_eq t' ht').symm)) hs
-      ⟨hs₁, le_rfl⟩
-  let C : ℂ := logProd s₁ - log (exp (logProd s₁) / c)
-  have hlog_bdd : (fun s ↦ C + log (exp (logProd s) / c)) =O[𝓝[>] 1] (1 : ℝ → ℝ) :=
-    ((h_exp.clog h_one).const_add C).isBigO_one ℝ
+  have hlog_bdd : logProd =O[𝓝[>] 1] (1 : ℝ → ℝ) :=
+    isBigO_one_of_tendsto_exp hc hlog_cont (tendsto_nhdsWithin_congr h_exp_logProd h_lim)
   -- The error terms `E s v` are bounded, uniformly in `s > 1`, by a convergent series.
   let E (s : ℝ) (v : FinPlace K) : ℂ := L s v - ite v.q.Prime (-(a v * v.q ^ (-s : ℂ))) 0
   have hE_le (s : ℝ) (hs : 1 < s) (v : FinPlace K) : ‖E s v‖ ≤ 2 * (v.q.minFac ^ 2 : ℝ)⁻¹ :=
@@ -340,15 +351,15 @@ lemma hasPrimeDensity_of_tendsto (ha : ∀ v : FinPlace K, ‖a v‖ ≤ 1) {l :
   have hE_bdd : (fun s ↦ ∑' v, E s v) =O[𝓝[>] 1] (1 : ℝ → ℝ) :=
     (isBoundedUnder_of_eventually_le <| eventually_mem_nhdsWithin.mono fun s hs ↦
       tsum_of_norm_bounded h_sum.hasSum (hE_le s hs)).isBigO_one ℝ
-  -- The bounded error term: the sum of the `E s v` plus `logProd s`, written as the constant
-  -- logarithm `C` of `c` plus `log (exp (logProd s) / c)`.
-  let err (s : ℝ) : ℂ := ∑' v, E s v + (C + log (exp (logProd s) / c))
-  refine ⟨err, hE_bdd.add hlog_bdd, .mono (Ioc_mem_nhdsGT hs₁) fun s ⟨hs_gt, hs_le⟩ ↦ ?_⟩
+  -- The bounded error term: the sum of the `E s v` plus `logProd s`.
+  let err (s : ℝ) : ℂ := ∑' v, E s v + logProd s
+  refine ⟨err, hE_bdd.add hlog_bdd, eventually_mem_nhdsWithin.mono fun s hs_gt ↦ ?_⟩
   -- The terms are `E s v - L s v`, and `-∑' v, L s v = logProd s - log (s - 1) * l`.
   have h_terms : (fun v : FinPlace K ↦ ite v.q.Prime (a v) 0 * v.q ^ (-s : ℂ)) =
       fun v ↦ E s v - L s v := by grind
   have h_value : err s - l * Real.log (s - 1) = ∑' v, E s v - ∑' v, L s v := by
-    linear_combination -hlog_const s ⟨hs_gt, hs_le⟩
+    simp only [err, logProd]
+    ring
   rw [h_terms, h_value]
   exact (h_sum.of_norm_bounded (hE_le s hs_gt)).hasSum.sub
     (summable_log_one_add_neg_mul_cpow_of_norm_le_one ha hs_gt).hasSum
@@ -552,6 +563,39 @@ lemma frequently_prime_q : ∃ᶠ w : FinPlace K in cofinite, w.q.Prime := by
     ((not_frequently.mp h_few).mono fun _ h_not h_prime ↦ (h_not h_prime).elim)
   norm_num at h_le
 
+/-- Grouping the degree-one prime series of `L` over the fiber of places above a place `v` of `K`
+gives the number of places `w` above `v` with `w.q = v.q` times the term at `v`. -/
+private lemma card_degree_one_term_eq_tsum_fiber (L : Type*) [Field L] [NumberField L]
+    [Algebra K L] (c : ℂ) (s : ℝ) (v : FinPlace K) :
+    ite v.q.Prime (c * {w : FinPlace L | w.below K = v ∧ w.q = v.q}.ncard) 0 * v.q ^ (-s : ℂ) =
+      ∑' w : (fun w : FinPlace L ↦ w.below K) ⁻¹' {v},
+        ite (w : FinPlace L).q.Prime c 0 * (w : FinPlace L).q ^ (-s : ℂ) := by
+  set S : Set (FinPlace L) := {w : FinPlace L | w.below K = v ∧ w.q = v.q}
+  have hS : S ⊆ (fun w : FinPlace L ↦ w.below K) ⁻¹' {v} := fun _ ⟨h_below, _⟩ ↦ h_below
+  -- A prime `w` above `v` of prime norm lies in `S`, because `w.q` is a power of `v.q`.
+  have h_prime (w : FinPlace L) (hw : w.below K = v) (hq : w.q.Prime) : w ∈ S := by
+    subst hw
+    obtain ⟨h_q_eq, -⟩ :=
+      hq.pow_eq_iff.mp ((Ideal.under (𝓞 K) w.asIdeal).absNorm_pow_inertiaDeg w.asIdeal)
+    exact ⟨rfl, h_q_eq.symm⟩
+  -- On `S` every term is the same, since `w.q = v.q` there.
+  have h_term (w : S) : ite (w : FinPlace L).q.Prime c 0 * ((w : FinPlace L).q : ℂ) ^ (-s : ℂ) =
+      ite v.q.Prime c 0 * (v.q : ℂ) ^ (-s : ℂ) := by
+    obtain ⟨w, -, hw_q⟩ := w
+    rw [hw_q]
+  -- Only the `w ∈ S` contribute to the sum over the primes above `v`.
+  have h_support : Function.support (fun w : (fun w : FinPlace L ↦ w.below K) ⁻¹' {v} ↦
+      ite (w : FinPlace L).q.Prime c 0 * ((w : FinPlace L).q : ℂ) ^ (-s : ℂ)) ⊆
+        Set.range (Set.inclusion hS) := fun w hw ↦
+    have hq : (w : FinPlace L).q.Prime := of_not_not fun hq ↦ by simp [hq] at hw
+    ⟨⟨w, h_prime w w.property hq⟩, rfl⟩
+  calc ite v.q.Prime (c * S.ncard) 0 * (v.q : ℂ) ^ (-s : ℂ)
+      = S.ncard • (ite v.q.Prime c 0 * (v.q : ℂ) ^ (-s : ℂ)) := by
+        by_cases hq : v.q.Prime <;> simp [hq, mul_left_comm, mul_assoc]
+    _ = ∑' w : S, ite (w : FinPlace L).q.Prime c 0 * ((w : FinPlace L).q : ℂ) ^ (-s : ℂ) := by
+        rw [tsum_congr h_term, tsum_const, Nat.card_coe_set_eq]
+    _ = _ := (Set.inclusion_injective hS).tsum_eq h_support
+
 /-- Let `L/K` be an extension of number fields and `c ∈ ℂ`. Consider the family that sends `v` to
 `c` times the number of places `w` of `L` above `v` whose residue field has the same cardinality
 `q_w = q_v`, that is, those of relative residue degree one. This family has density `c` over the
@@ -568,32 +612,8 @@ lemma hasPrimeDensity_card_degree_one (L : Type*) [Field L] [NumberField L] [Alg
   have h_fiber (v : FinPlace K) :
       ite v.q.Prime (c * {w : FinPlace L | w.below K = v ∧ w.q = v.q}.ncard) 0 * v.q ^ (-s : ℂ) =
         ∑' w : (fun w : FinPlace L ↦ w.below K) ⁻¹' {v},
-          ite (w : FinPlace L).q.Prime c 0 * (w : FinPlace L).q ^ (-s : ℂ) := by
-    set S : Set (FinPlace L) := {w : FinPlace L | w.below K = v ∧ w.q = v.q}
-    have hS : S ⊆ (fun w : FinPlace L ↦ w.below K) ⁻¹' {v} := fun _ ⟨h_below, _⟩ ↦ h_below
-    -- A prime `w` above `v` of prime norm lies in `S`, because `w.q` is a power of `v.q`.
-    have h_prime (w : FinPlace L) (hw : w.below K = v) (hq : w.q.Prime) : w ∈ S := by
-      subst hw
-      obtain ⟨h_q_eq, -⟩ :=
-        hq.pow_eq_iff.mp ((Ideal.under (𝓞 K) w.asIdeal).absNorm_pow_inertiaDeg w.asIdeal)
-      exact ⟨rfl, h_q_eq.symm⟩
-    -- On `S` every term is the same, since `w.q = v.q` there.
-    have h_term (w : S) : ite (w : FinPlace L).q.Prime c 0 * ((w : FinPlace L).q : ℂ) ^ (-s : ℂ) =
-        ite v.q.Prime c 0 * (v.q : ℂ) ^ (-s : ℂ) := by
-      obtain ⟨w, -, hw_q⟩ := w
-      rw [hw_q]
-    -- Only the `w ∈ S` contribute to the sum over the primes above `v`.
-    have h_support : Function.support (fun w : (fun w : FinPlace L ↦ w.below K) ⁻¹' {v} ↦
-        ite (w : FinPlace L).q.Prime c 0 * ((w : FinPlace L).q : ℂ) ^ (-s : ℂ)) ⊆
-          Set.range (Set.inclusion hS) := fun w hw ↦
-      have hq : (w : FinPlace L).q.Prime := of_not_not fun hq ↦ by simp [hq] at hw
-      ⟨⟨w, h_prime w w.property hq⟩, rfl⟩
-    calc ite v.q.Prime (c * S.ncard) 0 * (v.q : ℂ) ^ (-s : ℂ)
-        = S.ncard • (ite v.q.Prime c 0 * (v.q : ℂ) ^ (-s : ℂ)) := by
-          by_cases hq : v.q.Prime <;> simp [hq, mul_left_comm, mul_assoc]
-      _ = ∑' w : S, ite (w : FinPlace L).q.Prime c 0 * ((w : FinPlace L).q : ℂ) ^ (-s : ℂ) := by
-          rw [tsum_congr h_term, tsum_const, Nat.card_coe_set_eq]
-      _ = _ := (Set.inclusion_injective hS).tsum_eq h_support
+          ite (w : FinPlace L).q.Prime c 0 * (w : FinPlace L).q ^ (-s : ℂ) :=
+    card_degree_one_term_eq_tsum_fiber L c s v
   exact (hs.tsum_fiberwise fun w : FinPlace L ↦ w.below K).congr_fun h_fiber
 
 end New

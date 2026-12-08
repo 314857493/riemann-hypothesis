@@ -174,6 +174,35 @@ lemma induceClassFn_mem_virtualChars {Z : Type*} [CommSemiring Z] [Algebra Z ℂ
 
 /-! ### Semidirect products: existence of roots, extension of characters -/
 
+/-- In the group algebra `k'[C]` of a finite commutative additive group `C` over a finite field
+extension `k'/k`, every basis element `single c 1` is the twisted norm of length `orderOf σ` of a
+unit under the coefficient action of `σ ∈ Gal(k'/k)`. -/
+private lemma exists_twistedNorm_eq_single {k k' C : Type*} [Field k] [Field k'] [Algebra k k']
+    [Finite k'] [AddCommGroup C] [Finite C] (σ : Gal(k'/k)) (c : C) :
+    ∃ z : k'[C]ˣ,
+      (↑((Units.map (mapAlgAut k C σ).toRingHom.toMonoidHom).twistedNorm (orderOf σ) z) : k'[C]) =
+        single c (1 : k') := by
+  let s : k'[C] →+* k'[C] := (mapAlgAut k C σ).toRingHom
+  have h_tame : IsTameAtLevel s (orderOf σ) (algebraMap k' k'[C] 1) := by
+    refine (isTameAtLevel_gal σ).of_semiconj (algebraMap k' k'[C]) (by simp [s, Semiconj]) ?_
+    -- `mapAlgAut_apply` is left out: it turns `s` into `mapAlgEquiv k C σ`, whose power simp
+    -- does not evaluate
+    ext <;> simp [s, ← AlgEquiv.coe_pow, ← map_pow, -mapAlgAut_apply]
+  -- `IsTameAtLevel.exists_prod_range_pow_apply_eq`: a σ-fixed unit of the finite ring `k'[C]` is
+  -- the norm of a unit
+  obtain ⟨z, -, -, hz_norm⟩ := h_tame.exists_prod_range_pow_apply_eq
+    (.inl (Module.finite_of_finite k'))
+    ((of k' C).toHomUnits (.ofAdd c)).isUnit (by simp [s]) (one_dvd _)
+  refine ⟨z, ?_⟩
+  let sU := Units.map s.toMonoidHom
+  have h := (Units.coeHom _).map_twistedNorm (τ := sU) (τ' := s.toMonoidHom)
+    (fun _ ↦ rfl) (orderOf σ) z
+  calc
+    _ = (s : k'[C] →* k'[C]).twistedNorm (orderOf σ) (z : k'[C]) := h
+    _ = ∏ i ∈ range (orderOf σ), (s ^ i) (z : k'[C]) :=
+      MonoidHom.twistedNorm_ringHom_eq_prod_pow s _ _
+    _ = _ := hz_norm.trans (by simp only [MonoidHom.coe_toHomUnits, of_apply, toAdd_ofAdd])
+
 /-- Let `S` be an algebra over the finite field `k'`, let `σ ∈ Gal(k'/k)` act on `Sˣ` through a
 `σ`-semilinear ring endomorphism `τ`, and let `j` embed the finite group `G` onto the units fixed by
 `σ`. Then there is `r : G → Sˣ ⋊ Gal(k'/k)` such that (a) `r` is a root choice: each `r γ` lies over
@@ -206,45 +235,21 @@ theorem exists_isRootChoice {k k' S : Type*} [Field k] [Field k'] [Algebra k k']
       rw [hs_single]
       simp only [ev, lift_single, MonoidHom.coe_mk, OneHom.coe_mk, Algebra.smul_def,
         map_mul, hτ.eq, ← hβ, h_fix]
-  have h_tame : IsTameAtLevel s (orderOf σ) (algebraMap k' k'[C] 1) := by
-    refine (isTameAtLevel_gal σ).of_semiconj (algebraMap k' k'[C]) (by simp [s, Semiconj]) ?_
-    -- `mapAlgAut_apply` is left out: it turns `s` into `mapAlgEquiv k C σ`, whose power simp
-    -- does not evaluate
-    ext <;> simp [s, ← AlgEquiv.coe_pow, ← map_pow, -mapAlgAut_apply]
-  -- `IsTameAtLevel.exists_prod_range_pow_apply_eq`: a σ-fixed unit of the finite ring R is the norm
-  -- of a unit
-  obtain ⟨z, -, -, hz_norm⟩ := h_tame.exists_prod_range_pow_apply_eq
-    (.inl (Module.finite_of_finite k'))
-    ((of k' C).toHomUnits (.ofAdd 1)).isUnit (by simp [s]) (one_dvd _)
-  -- (u, σ)^m = (u σ(u) ⋯ σ^(m-1)(u), σ^m); for m the order of σ the product is the norm
-  have h_pow (γ : G) (m : ℕ) : (⟨z.map ↑(ev γ), σ⟩ : Sˣ ⋊[β] Gal(k'/k)) ^ m =
-      ⟨.map (ev γ) (∏ i ∈ range m, z.map (s ^ i).toMonoidHom), σ ^ m⟩ := by
-    induction m with
-    | zero =>
-      refine SemidirectProduct.ext ?_ rfl
-      rw [pow_zero, SemidirectProduct.one_left, prod_range_zero, map_one]
-    | succ m ih =>
-      rw [pow_succ', ih]
-      refine SemidirectProduct.ext (Units.ext ?_) (pow_succ' σ m).symm
-      rw [SemidirectProduct.mul_left, Units.val_mul, hβ]
-      dsimp only
-      rw [Units.coe_map, Units.coe_map, Units.coe_map, MonoidHom.coe_ofClass, h_ev, ← map_mul]
-      congr 1
-      rw [prod_range_succ', Units.val_mul, mul_comm]
-      congr 1
-      rw [← Units.coeHom_apply, map_prod, map_prod, ← Units.coeHom_apply, map_prod]
-      refine prod_congr rfl fun i _ ↦ ?_
-      change s ((s ^ i) z) = (s ^ (i + 1)) z
-      rw [pow_succ']
-      rfl
+  -- The twisted norm of z is the generator of the cyclic group algebra.
+  let sU := Units.map s.toMonoidHom
+  obtain ⟨z, h_norm⟩ := exists_twistedNorm_eq_single σ (1 : C)
+  -- Evaluation commutes with the action, so it carries this norm to j γ.
   have h_root (γ : G) : (⟨z.map ↑(ev γ), σ⟩ : Sˣ ⋊[β] Gal(k'/k)) ^ orderOf σ = inl (j γ) := by
-    rw [h_pow]
-    refine SemidirectProduct.ext (Units.ext ?_) (pow_orderOf_eq_one σ)
-    have h_prod : (↑(∏ i ∈ range (orderOf σ), z.map (s ^ i).toMonoidHom) : k'[C]) =
-        single (1 : C) (1 : k') := by
-      rw [← Units.coeHom_apply, map_prod]
-      exact hz_norm.trans (by simp only [MonoidHom.coe_toHomUnits, of_apply, toAdd_ofAdd])
-    rw [SemidirectProduct.left_inl, Units.coe_map, MonoidHom.coe_ofClass, h_prod]
+    let ψ := Units.map (ev γ).toMonoidHom
+    have hψ (u : k'[C]ˣ) : ψ (sU u) = (β σ).toMonoidHom (ψ u) :=
+      Units.ext ((h_ev γ u).symm.trans (hβ (ψ u)).symm)
+    rw [mk_eq_inl_mul_inr, TauCeti.inl_mul_inr_pow, pow_orderOf_eq_one, map_one, mul_one]
+    apply congrArg inl
+    change (β σ).toMonoidHom.twistedNorm (orderOf σ) (ψ z) = j γ
+    rw [← MonoidHom.map_twistedNorm ψ hψ]
+    apply Units.ext
+    change ev γ (↑(sU.twistedNorm (orderOf σ) z) : k'[C]) = ↑(j γ)
+    rw [h_norm]
     simp only [ev, lift_single, one_smul, MonoidHom.coe_mk, OneHom.coe_mk, toAdd_ofAdd,
       val_one_eq_one_mod, pow_mod_natCard, pow_one]
   -- z(γ) is a polynomial in j γ, so it follows conjugation
@@ -414,34 +419,42 @@ private noncomputable def conjRoot (z : (π.ker ⧸ R.rangeInKer) × G) : π ⁻
     simp [π.mem_ker.mp z.fst.out.property, R.map_apply]⟩
 
 omit [Finite E] [Finite G] in
+/-- Equal chosen roots have equal powers in the injective image of `j`. -/
+private lemma root_injective : Injective r :=
+  fun a b h ↦ R.injective (by rw [← R.pow_orderOf a, ← R.pow_orderOf b, h])
+
+omit [Finite E] [Finite G] in
 /-- For a choice of roots, the coset of `σ` has as many elements as the kernel of `π`. -/
 private lemma card_preimage_eq :
     Nat.card (π ⁻¹' {σ}) = Nat.card π.ker := by
   rw [← R.map_apply 1]
   exact Nat.card_congr (π.fiberEquivKer _)
 
-/-- For a choice of roots, `IsRootChoice.conjRoot` is a bijection onto the coset of `σ`: it is
-injective by `IsRootChoice.mem_range_of_conj`, and both sides have `|ker π|` elements. -/
-private lemma bijective_conjRoot : Bijective R.conjRoot := by
+omit [Finite E] [Finite G] in
+/-- For a choice of roots, `IsRootChoice.conjRoot` is injective: conjugate roots differ by an
+element of `R.rangeInKer` by `IsRootChoice.mem_range_of_conj`, and equal roots determine equal
+elements of `G`. -/
+private lemma injective_conjRoot : Injective R.conjRoot := by
   have h_ker (x : π.ker) : π x = 1 := π.mem_ker.mp x.property
-  have h_inj : Injective R.conjRoot := by
-    rintro ⟨y, δ⟩ ⟨x, γ⟩ hc
-    have h_val : (R.conjRoot (x, γ) : E) = R.conjRoot (y, δ) := congrArg Subtype.val hc.symm
-    have h_conj : (y.out⁻¹ * x.out : π.ker) * r γ * ((y.out⁻¹ * x.out : π.ker) : E)⁻¹ = r δ := by
-      simpa [IsRootChoice.conjRoot, mul_assoc] using
-        congrArg (fun t : E ↦ (y.out : E)⁻¹ * t * y.out) h_val
-    obtain ⟨a, ha⟩ : ∃ a : G, j a = (y.out⁻¹ * x.out : π.ker) :=
-      R.mem_range_of_conj (y.out⁻¹ * x.out : π.ker) δ γ (h_ker _) h_conj
-    have h_coset : y.out⁻¹ * x.out ∈ R.rangeInKer := ⟨a, Subtype.ext ha⟩
-    obtain rfl : y = x := y.out_equiv_out.mp (QuotientGroup.leftRel_apply.mpr h_coset)
-    -- equal roots have equal powers `j δ = j γ`, and `j` is injective
-    have h_root : r δ = r γ := by simpa [IsRootChoice.conjRoot] using hc
-    have h_j_eq : j δ = j γ := by rw [← R.pow_orderOf δ, ← R.pow_orderOf γ, h_root]
-    rw [R.injective h_j_eq]
+  rintro ⟨y, δ⟩ ⟨x, γ⟩ hc
+  have h_val : (R.conjRoot (x, γ) : E) = R.conjRoot (y, δ) := congrArg Subtype.val hc.symm
+  have h_conj : (y.out⁻¹ * x.out : π.ker) * r γ * ((y.out⁻¹ * x.out : π.ker) : E)⁻¹ = r δ := by
+    simpa [IsRootChoice.conjRoot, mul_assoc] using
+      congrArg (fun t : E ↦ (y.out : E)⁻¹ * t * y.out) h_val
+  obtain ⟨a, ha⟩ : ∃ a : G, j a = (y.out⁻¹ * x.out : π.ker) :=
+    R.mem_range_of_conj (y.out⁻¹ * x.out : π.ker) δ γ (h_ker _) h_conj
+  have h_coset : y.out⁻¹ * x.out ∈ R.rangeInKer := ⟨a, Subtype.ext ha⟩
+  obtain rfl : y = x := y.out_equiv_out.mp (QuotientGroup.leftRel_apply.mpr h_coset)
+  have h_root : r δ = r γ := by simpa [IsRootChoice.conjRoot] using hc
+  rw [R.root_injective h_root]
+
+/-- For a choice of roots, `IsRootChoice.conjRoot` is a bijection onto the coset of `σ`: it is
+injective by `IsRootChoice.injective_conjRoot`, and both sides have `|ker π|` elements. -/
+private lemma bijective_conjRoot : Bijective R.conjRoot := by
   have h_card_le : Nat.card (π ⁻¹' {σ}) ≤ Nat.card ((π.ker ⧸ R.rangeInKer) × G) := by
     rw [R.card_preimage_eq, ← R.rangeInKer.index_mul_card, Nat.card_prod]
     exact mul_le_mul_right (Finite.card_range_le _) _
-  exact h_inj.bijective_of_nat_card_le h_card_le
+  exact R.injective_conjRoot.bijective_of_nat_card_le h_card_le
 
 /-- For a choice of roots `r`, every element `s` of `E` over `σ` is conjugate to some `r γ` by an
 element of the kernel of `π`. -/
@@ -524,18 +537,16 @@ omit [Finite G] in
 `r γ` is the number of `v : G` with `δ = v⁻¹ * γ * v`. -/
 private lemma conjCount_root [Fintype G] [DecidableEq G] (γ δ : G) :
     conjCount π (r γ) (r δ) = ∑ v : G, if δ = (MulAut.conj v)⁻¹ • γ then 1 else 0 := by
-  have h_r_inj : Injective r :=
-    fun a b h_eq ↦ R.injective (by rw [← R.pow_orderOf a, ← R.pow_orderOf b, h_eq])
   -- only the elements of `j G` contribute, by `IsRootChoice.mem_range_of_conj`
   refine (Fintype.sum_of_injective j R.injective _ _ ?_ ?_).symm
   · intro x hx
     exact ite_eq_right fun ⟨hx_ker, hx_conj⟩ ↦ hx (R.mem_range_of_conj x γ δ hx_ker hx_conj)
   · -- `↓`: `eq_inv_smul_iff` must act before the action is unfolded to `v⁻¹ * γ * v`
-    simp [R.apply_emb_eq_one, ← R.map_conj, ↓eq_inv_smul_iff, h_r_inj.eq_iff]
+    simp [R.apply_emb_eq_one, ← R.map_conj, ↓eq_inv_smul_iff, R.root_injective.eq_iff]
 
 end IsRootChoice
 
-private lemma conj_classInner {X : Type*} [Finite X] (u v : X → ℂ) :
+private lemma conj_classInner {X : Type*} (u v : X → ℂ) :
     conj (classInner u v) = classInner v u := by
   simp [classInner, ← finMean_conj, mul_comm]
 /-- Descent commutes with induction. Let `ρ₀ : G' → G` be compatible with `ρ : E' →* E`, with

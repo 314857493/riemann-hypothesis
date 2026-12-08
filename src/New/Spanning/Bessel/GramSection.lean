@@ -6,7 +6,6 @@ import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Calculus.FDeriv.Star
 import Mathlib.Analysis.Complex.SqrtDeriv
 public import New.Spanning.Bessel.Basic
-import Lib.General.Analysis.GaussianIntegral
 import Lib.General.Analysis.HolomorphicIntegrals
 
 /-!
@@ -120,6 +119,8 @@ def sectionMatrix (Z W : 𝔰.FrameMatrix) : Matrix 𝔰.BesselIndex 𝔰.Bessel
 
 lemma mem_openCell {Z : 𝔰.FrameMatrix} : Z ∈ 𝔰.openCell ↔ det Z ≠ 0 ∧ ‖invCorner Z‖ < 1 := Iff.rfl
 
+/-- For a shape `𝔰` and a frame matrix `Z : 𝔰.FrameMatrix`, the last diagonal entry of
+`(Zᴴ)⁻¹` is the conjugate of that of `Z⁻¹`. -/
 lemma invCorner_conjTranspose (Z : 𝔰.FrameMatrix) : invCorner Zᴴ = star (invCorner Z) := by
   simp [invCorner, ← conjTranspose_nonsing_inv]
 
@@ -156,6 +157,8 @@ lemma isOpen_openCell : IsOpen 𝔰.openCell := by
   rw [show 𝔰.openCell = gramDiscReal ⁻¹' Set.Ioi 0 from Set.ext fun _ ↦ mem_openCell_iff]
   exact isOpen_Ioi.preimage continuous_gramDiscReal
 
+/-- For a shape `𝔰` and a frame matrix `Z` in `Ω = 𝔰.openCell`, the number
+`ν(Z)² = 1 − |ξ(Z)|²` is strictly positive. -/
 lemma oneSubNormSqInvCorner_pos {Z : 𝔰.FrameMatrix} (hZ : Z ∈ 𝔰.openCell) :
     0 < oneSubNormSqInvCorner Z := by
   simpa [oneSubNormSqInvCorner] using (mem_openCell.1 hZ).2
@@ -286,7 +289,7 @@ lemma norm_sectionMatrix_le_pow {Z W : 𝔰.FrameMatrix} {P : ℝ} (hP : 8 ≤ P
         linarith
     _ ≤ P ^ 12 := by
       -- In `t = P - 8 ≥ 0` the difference has nonnegative coefficients.
-      obtain ⟨t, ht, rfl⟩ : ∃ t : ℝ, 0 ≤ t ∧ 8 + t = P := exists_nonneg_add_of_le hP
+      obtain ⟨t, _, rfl⟩ : ∃ t : ℝ, 0 ≤ t ∧ 8 + t = P := exists_nonneg_add_of_le hP
       rw [← sub_nonneg]
       ring_nf
       positivity
@@ -407,11 +410,12 @@ lemma mul_oneSubNormSqInvCorner_le (hT : 4 ≤ T) (hY : Y ∈ ball Z (T ^ 6)⁻�
   have h_sq : ‖invCorner Y‖ ^ 2 ≤ ‖invCorner Z‖ ^ 2 + 8 * T⁻¹ ^ 4 := by
     have h_pow_le : T⁻¹ ^ 4 ≤ 1 := pow_le_one₀ (by positivity) (inv_le_one_of_one_le₀ (by linarith))
     grw [h_corner]
-    nlinarith [(RealPlace.mem_openCell.1 hZ.mem_openCell).2, show 0 ≤ T⁻¹ ^ 4 by positivity]
+    nlinarith only [h_pow_le, (RealPlace.mem_openCell.1 hZ.mem_openCell).2,
+      show 0 ≤ T⁻¹ ^ 4 by positivity]
   have h_lower : T⁻¹ ^ 2 ≤ oneSubNormSqInvCorner Z :=
     hZ.inv_sq_le_oneSubNormSqInvCorner (by linarith)
   simp only [oneSubNormSqInvCorner] at h_lower ⊢
-  nlinarith
+  linarith [mul_le_mul_of_nonneg_left h_lower (sq_nonneg T⁻¹)]
 
 /-- Let `T ≥ 4` and let `Z` lie in Ω with `‖Z⁻¹‖`, `‖Z‖` and `1 / ν(Z)` at most `T`
 (`IsBoundedInCell`). Then every `Y` within `T ^ (-6)` of `Z` lies in Ω and satisfies the same bounds
@@ -430,42 +434,6 @@ lemma of_mem_ball (hT : 4 ≤ T) (hY : Y ∈ ball Z (T ^ 6)⁻¹) : IsBoundedInC
   have hνY_pos : 0 < oneSubNormSqInvCorner Y := hνY_lower.trans_lt' (by positivity)
   exact ⟨⟨hY_unit.ne_zero, by simpa [oneSubNormSqInvCorner] using hνY_pos⟩, hY_inv, h_norm,
     inv_le_of_inv_le₀ (by positivity) ((le_sqrt' (by positivity)).2 hνY_lower)⟩
-
-/-- Let `Z` lie in Ω with `‖Z⁻¹‖`, `‖Z‖` and `1 / ν(Z)` at most `T` (`IsBoundedInCell`), where
-`ν(Z)² = 1 - |ξ(Z)|²` and `ξ(Z)` is the last diagonal entry of `Z⁻¹`. Let `T` be at least `8` and
-at least the number `𝔰.n = ϱ + 1` of rows of `Z`. Then `𝗀(Z) / 2 ≤ 𝗀(Y)` for `Y` within `T ^ (-6)`
-of `Z`, where `𝗀(Z) = |det Z|² - |D_ϱ|²` (`gramDiscReal`, with `D_ϱ` the leading minor of order `ϱ`)
-equals `|det Z|² ν(Z)²` for invertible `Z`. -/
-lemma gramDiscReal_div_two_le (hT : 8 ≤ T) (hn : 𝔰.n ≤ T) (hY : Y ∈ ball Z (T ^ 6)⁻¹) :
-    gramDiscReal Z / 2 ≤ gramDiscReal Y := by
-  -- `Z = (1 - (Y - Z) Y⁻¹) Y` compares the determinants; `ν²` shrinks by at most the factor
-  -- `1 - 8 / T ^ 2`.
-  obtain ⟨hY_unit, hY_inv, -⟩ := hZ.isUnit_det_and_norm_inv_le (by linarith) hY
-  let x : ℝ := (T ^ 6)⁻¹ * (2 * T)
-  have h_norm : ‖1 - (Y - Z) * Y⁻¹‖ ≤ x + 1 := by
-    grw [norm_sub_le, norm_one, norm_mul_le, mem_ball_iff_norm.1 hY, hY_inv, add_comm]
-  have h_small : 𝔰.n * x ≤ 1 / 9 := by
-    grw [hn, show T * x = 2 / T ^ 4 by simp only [x]; field, ← hT]
-    norm_num
-  have h_pow : (x + 1) ^ 𝔰.n ≤ 9 / 8 :=
-    calc (x + 1) ^ 𝔰.n ≤ Real.exp x ^ 𝔰.n := by grw [Real.add_one_le_exp x]
-      _ ≤ Real.exp (1 / 9) := by grw [← Real.exp_natCast_mul, h_small]
-      _ ≤ 1 / (1 - 1 / 9) := Real.exp_bound_div_one_sub_of_interval (by norm_num) (by norm_num)
-      _ = 9 / 8 := by norm_num
-  have h_det : ‖Z.det‖ ≤ 9 / 8 * ‖Y.det‖ := by
-    have h_factor : Z = (1 - (Y - Z) * Y⁻¹) * Y := by
-      simp [Matrix.sub_mul, nonsing_inv_mul_cancel_right _ _ hY_unit]
-    conv_lhs => rw [h_factor]
-    grw [det_mul, norm_mul, norm_det_le_norm_pow, h_norm, Fintype.card_fin, h_pow]
-  have hνZ_pos : 0 < oneSubNormSqInvCorner Z := oneSubNormSqInvCorner_pos hZ.mem_openCell
-  have hν_ratio : 7 / 8 * oneSubNormSqInvCorner Z ≤ oneSubNormSqInvCorner Y := by
-    have h_inv : T⁻¹ ^ 2 ≤ 8⁻¹ ^ 2 := by gcongr
-    nlinarith [hZ.mul_oneSubNormSqInvCorner_le (by linarith) hY]
-  calc gramDiscReal Z / 2 ≤ (9 / 8 * ‖Y.det‖) ^ 2 * oneSubNormSqInvCorner Z / 2 := by
-        grw [gramDiscReal_eq_norm_det_sq_mul (RealPlace.mem_openCell.1 hZ.mem_openCell).1, h_det]
-    _ ≤ ‖Y.det‖ ^ 2 * (7 / 8 * oneSubNormSqInvCorner Z) := by
-        linarith [mul_nonneg (sq_nonneg ‖Y.det‖) hνZ_pos.le]
-    _ ≤ gramDiscReal Y := by grw [hν_ratio, gramDiscReal_eq_norm_det_sq_mul hY_unit.ne_zero]
 
 end Perturbation
 

@@ -233,7 +233,7 @@ lemma rankInner_labelChar (c' : k[X]) (hc' : IsLabel r c') :
   · rw [skew_greenTau_labelChar_eq_zero T hc' hP_irred hP_label h_not_dvd,
       ite_eq_right fun h_eq ↦ h_not_dvd ⟨c, h_eq.symm⟩]
     simp [rankInner, finMean]
-  · obtain ⟨h_monic, h_sq, h_deg, h_coeff⟩ := hc'
+  · obtain ⟨h_monic, h_sq, h_deg, _⟩ := hc'
     have hc''_monic := hP_monic.of_mul_monic_left h_monic
     have hc''_label : IsLabel r c'' := ⟨hc''_monic, h_sq.of_mul_right,
       by simpa [hP_monic.natDegree_mul hc''_monic] using h_deg,
@@ -331,11 +331,10 @@ attribute [local instance low] Fintype.ofFinite
 variable {n ι : Type _} [Fintype n] [DecidableEq n] [Fintype ι] [DecidableEq ι] {k : Type _}
   [Field k] [Finite k]
 
-/-- For a Green label `p`, the label idempotent equals the primitive central idempotent of an
-irreducible representation with Green character `Ξ_p`. -/
+/-- For a Green label `p`, the label idempotent equals the primitive central idempotent of a
+representation with Green character `Ξ_p`. -/
 private lemma labelIdem_eq_primitiveCentralIdempotent
-    [Invertible (Nat.card (GL n k) : ℂ)] (p : Polynomial k) (hp : IsLabel (Fintype.card n) p)
-    (V : FDRep ℂ (GL n k)) [Representation.IsIrreducible V.ρ]
+    (p : Polynomial k) (hp : IsLabel (Fintype.card n) p) (V : FDRep ℂ (GL n k))
     (hV : V.character = (labelChar (faithfulChar k) p).evalGL) :
     labelIdem n p = TauCeti.Representation.primitiveCentralIdempotent V.ρ := by
   classical
@@ -356,7 +355,7 @@ distinct polynomials have product zero. -/
 lemma labelIdem_orthogonal : OrthogonalIdempotents (labelIdem (k := k) n) := by
   classical
   refine OrthogonalIdempotents.iff_mul_eq.mpr fun c d ↦ ?_
-  obtain h | ⟨hc, hd⟩ := em' (IsLabel (Fintype.card n) c ∧ IsLabel (Fintype.card n) d)
+  obtain _ | ⟨hc, hd⟩ := em' (IsLabel (Fintype.card n) c ∧ IsLabel (Fintype.card n) d)
   · -- If `c` or `d` is not a label of degree `|n|`, one factor is `0`.
     aesop (add simp labelIdem)
   let : Invertible (Nat.card (GL n k) : ℂ) :=
@@ -390,21 +389,16 @@ lemma isClassFunction_labelIdem_coeff (c : Polynomial k) :
     IsClassFunction (labelIdem n c).coeff := by
   aesop (add simp [labelIdem, isClassFunction_evalGL])
 
-/-- For a finite field `k`, a finite type `n`, an algebraically closed extension `K` of `k` with
-an injective multiplicative character `T : MulChar K ℂ` (`New.IsFaithfulMulChar`), a label
-`c : Polynomial k` of degree `|n|` (`New.IsLabel`), a multiplicative character `χ : MulChar k ℂ`
-whose name `charName T χ` is not a root of `c`, and a nonzero vector `l : n → k`, the average over
-the hyperplane subgroup `hyperplaneGroup l` of invertible matrices `g = 1 + u lᵀ` (`u : n → k`) of
-`(labelChar T c).evalGL g * χ⁻¹ (det g)` is zero. -/
-private lemma finMean_labelChar_mul_inv_det_hyperplaneGroup {K : Type*} [Field K] [Algebra k K]
-    (T : MulChar K ℂ) [IsFaithfulMulChar K T] {c : Polynomial k} (hc : IsLabel (Fintype.card n) c)
-    {χ : MulChar k ℂ} (hχ : ¬c.IsRoot (charName T χ)) {l : n → k} (hl : l ≠ 0) :
-    finMean (fun g : hyperplaneGroup l ↦
-      (labelChar T c).evalGL g.val * χ⁻¹ g.val.val.det) = 0 := by
-  -- In a suitable basis `N` consists of the block triangular matrices with diagonal blocks a
-  -- scalar and `1`, so the average is a value of the skew function, which vanishes by
-  -- `skew_detChar_labelChar_eq_zero`.
-  let N := hyperplaneGroup l
+/-- For a nonzero vector `l : n → k`, there exist a subspace `L` of `n → k` and an equivalence
+`e : (Module.End k k)ˣ × (k →ₗ[k] (n → k) ⧸ L) ≃ hyperplaneGroup l` preserving determinants and
+sending `(g, x)` into the similarity class of `blockTriangularEnd 1 g.val x`. -/
+private lemma exists_hyperplaneGroup_equiv {l : n → k} (hl : l ≠ 0) :
+    ∃ (L : Submodule k (n → k))
+      (e : (Module.End k k)ˣ × (k →ₗ[k] (n → k) ⧸ L) ≃ hyperplaneGroup l),
+      (∀ (g : (Module.End k k)ˣ) (x : k →ₗ[k] (n → k) ⧸ L),
+        (e (g, x)).val.val.det = g.val.det) ∧
+      ∀ (g : (Module.End k k)ˣ) (x : k →ₗ[k] (n → k) ⧸ L),
+        simClassOf (e (g, x)).val.val.toLin' = simClassOf (blockTriangularEnd 1 g.val x) := by
   -- Split `n → k` as `k` times a copy of the hyperplane `l ⬝ᵥ u = 0`.
   obtain ⟨L, hL⟩ := (ker (dotProductEquiv k n l)).exists_isCompl
   have h_range_dot : LinearMap.range (dotProductEquiv k n l) = ⊤ := by
@@ -420,12 +414,13 @@ private lemma finMean_labelChar_mul_inv_det_hyperplaneGroup {K : Type*} [Field K
   have h_cls (u : n → k) : simClassOf (.id + (vecMulVec u l).toLin') =
       simClassOf (blockTriangularEnd 1 (1 + (E u).1) (E u).2) :=
     simClassOf_eq_of_equiv e (by simp [E, e, vecMulVec_mulVec, add_comm])
-  -- `N` is parametrized by an invertible scalar block `g` and an arbitrary off-diagonal block `x`.
-  let param (g : (Module.End k k)ˣ) (x : k →ₗ[k] (n → k) ⧸ L) : N :=
+  -- `hyperplaneGroup l` is parametrized by an invertible scalar block `g` and an arbitrary
+  -- off-diagonal block `x`.
+  let param (g : (Module.End k k)ˣ) (x : k →ₗ[k] (n → k) ⧸ L) : hyperplaneGroup l :=
     ⟨.mk'' (1 + vecMulVec (E.symm (g.val - 1, x)) l)
       (by simpa [h_det] using g.isUnit.map LinearMap.det), _, rfl⟩
   have h_param : Bijective (uncurry param) := by
-    refine ⟨?_, fun ⟨g, u, hu⟩ ↦ ⟨(g.det • 1, (E u).2), ?_⟩⟩
+    refine ⟨?_, fun ⟨g, u, _⟩ ↦ ⟨(g.det • 1, (E u).2), ?_⟩⟩
     · rintro ⟨g, x⟩ ⟨g', x'⟩ h_param_eq
       have h_vecMulVec_eq :
           vecMulVec (E.symm (g.val - 1, x)) l = vecMulVec (E.symm (g'.val - 1, x')) l := by
@@ -436,6 +431,25 @@ private lemma finMean_labelChar_mul_inv_det_hyperplaneGroup {K : Type*} [Field K
         (sub_eq_zero.mp ((vecMulVec_eq_zero.mp h_zero).resolve_right hl))
     · apply Subtype.ext
       simp_all [param, E, Units.smul_def, Units.ext_iff]
+  refine ⟨L, .ofBijective _ h_param, fun g x ↦ ?_, fun g x ↦ ?_⟩
+  · simp [param, h_det]
+  · simpa [param] using h_cls (E.symm (g.val - 1, x))
+
+/-- For a finite field `k`, a finite type `n`, an algebraically closed extension `K` of `k` with
+an injective multiplicative character `T : MulChar K ℂ` (`New.IsFaithfulMulChar`), a label
+`c : Polynomial k` of degree `|n|` (`New.IsLabel`), a multiplicative character `χ : MulChar k ℂ`
+whose name `charName T χ` is not a root of `c`, and a nonzero vector `l : n → k`, the average over
+the hyperplane subgroup `hyperplaneGroup l` of invertible matrices `g = 1 + u lᵀ` (`u : n → k`) of
+`(labelChar T c).evalGL g * χ⁻¹ (det g)` is zero. -/
+private lemma finMean_labelChar_mul_inv_det_hyperplaneGroup {K : Type*} [Field K] [Algebra k K]
+    (T : MulChar K ℂ) [IsFaithfulMulChar K T] {c : Polynomial k} (hc : IsLabel (Fintype.card n) c)
+    {χ : MulChar k ℂ} (hχ : ¬c.IsRoot (charName T χ)) {l : n → k} (hl : l ≠ 0) :
+    finMean (fun g : hyperplaneGroup l ↦
+      (labelChar T c).evalGL g.val * χ⁻¹ g.val.val.det) = 0 := by
+  -- In a suitable basis `N` consists of the block triangular matrices with diagonal blocks a
+  -- scalar and `1`, so the average is a value of the skew function, which vanishes by
+  -- `skew_detChar_labelChar_eq_zero`.
+  obtain ⟨L, param, h_det, h_cls⟩ := exists_hyperplaneGroup_equiv hl
   -- Through `param`, the mean over `N` becomes the mean over the scalar block `g` of `χ⁻¹(det g)`
   -- times the block average over `x`: a value of the skew function of `χ ∘ det`.
   have h_skew : skew (Module.finrank k k) ((detChar χ).rankPart (Module.finrank k k))
@@ -448,14 +462,14 @@ private lemma finMean_labelChar_mul_inv_det_hyperplaneGroup {K : Type*} [Field K
     simpa only [skew, rankInner_eq_classInner_simClassOf, classInner, blockAverage_simClassOf,
       Hall.zero_apply] using congrFun h_skew (simClassOf (1 : Module.End k ((n → k) ⧸ L)))
   have h_term (g : (Module.End k k)ˣ) (x : k →ₗ[k] (n → k) ⧸ L) :
-      (labelChar T c).evalGL (param g x).val * χ⁻¹ (param g x).val.val.det =
+      (labelChar T c).evalGL (param (g, x)).val * χ⁻¹ (param (g, x)).val.val.det =
         starRingEnd ℂ ((detChar χ).rankPart (Module.finrank k k) (simClassOf g.val)) *
           labelChar T c (simClassOf (blockTriangularEnd 1 g.val x)) := by
     have h_const : g.val 1 = -(LinearMap.charpoly g.val).coeff 0 := by
       simp [← LinearMap.det_ring, LinearMap.det_eq_sign_charpoly_coeff]
-    simp [param, mul_comm (labelChar _ c _), h_det, h_cls, ← χ.star_apply', Hall.evalGL,
+    simp [mul_comm (labelChar _ c _), h_det, h_cls, ← χ.star_apply', Hall.evalGL,
       h_const, detChar]
-  rw [finMean_equiv (.ofBijective _ h_param) (fun p ↦ h_term p.1 p.2), finMean_prod]
+  rw [finMean_equiv param (fun p ↦ h_term p.1 p.2), finMean_prod]
   simpa only [finMean_const_mul] using h_skew_at
 
 /-- Let χ be a multiplicative character of k whose name x_χ ∈ kˣ (`New.charName`) is not a root of
@@ -550,7 +564,7 @@ section LabelTwist
 
 open Polynomial Hall Matrix Finset Finite Nat Function
 
-variable {k K n : Type*} {r : ℕ} [Field k] [Finite k] [Field K] [Fintype n]
+variable {k K n : Type*} {r : ℕ} [Field k] [Field K] [Fintype n]
   {T : MulChar K ℂ} [IsFaithfulMulChar K T] {c : k[X]} (a : kˣ)
 
 /-- For nonzero a in k, the multiplicative bijection of k[X] to itself scaling the roots of a
@@ -562,7 +576,6 @@ noncomputable def scaleRootsEquiv : k[X] ≃* k[X] where
   right_inv P := by simp [← scaleRoots_mul]
   map_mul' P Q := mul_scaleRoots_of_noZeroDivisors P Q a
 
-omit [Finite k] in
 /-- Scaling the roots of a label `c` of degree `r` (`New.IsLabel`: monic, squarefree, of degree `r`,
 with nonzero constant term) by a unit `a` of `k` gives a label of degree `r`. -/
 lemma IsLabel.scaleRoots (hc : IsLabel r c) : IsLabel r (c.scaleRoots a) := by
@@ -572,6 +585,8 @@ lemma IsLabel.scaleRoots (hc : IsLabel r c) : IsLabel r (c.scaleRoots a) := by
   refine (scaleRootsEquiv a).surjective.forall.mpr fun x hx ↦ (h_sqfree x ?_).map _
   rw [← map_dvd_iff (scaleRootsEquiv a), map_mul]
   exact hx
+
+variable [Finite k]
 
 /-- Let `q = Nat.card k ≡ 1 mod 9` (`h_nine`), `r = 3 ^ (e + 1)`, `ξ` a primitive `(q ^ r - 1)`-th
 root of unity in `K` and `l` a prime. Then `ξ ^ l ^ a` has `r` distinct conjugates: its `q ^ i`-th
@@ -583,7 +598,7 @@ lemma injOn_Iio_pow_card_pow_of_isPrimitiveRoot {ξ : K} {e l : ℕ} (a : ℕ)
   -- The period of `ξ ^ l ^ a` under `x ↦ x ^ Nat.card k` divides `3 ^ (e + 1)`; it is enough to see
   -- that it does not divide `3 ^ e`.
   have h_one_lt_card : 1 < Nat.card k := one_lt_card
-  obtain ⟨s, hs_sub⟩ : 9 ∣ Nat.card k ^ 3 ^ e - 1 :=
+  obtain ⟨s, _⟩ : 9 ∣ Nat.card k ^ 3 ^ e - 1 :=
     h_nine.trans (sub_one_dvd_pow_sub_one _ (3 ^ e))
   have hs : Nat.card k ^ 3 ^ e = 9 * s + 1 := by grind
   obtain ⟨hξ_ne, hξ_fixed⟩ : ξ ≠ 0 ∧ ξ ^ Nat.card k ^ 3 ^ (e + 1) = ξ := by
@@ -599,7 +614,7 @@ lemma injOn_Iio_pow_card_pow_of_isPrimitiveRoot {ξ : K} {e l : ℕ} (a : ℕ)
     intro h_dvd_pow
     have h_three_dvd_b : 3 ∣ b := by lia
     obtain rfl : 3 = l := prime_eq_prime_of_dvd_pow prime_three hl (h_three_dvd_b.trans h_dvd_pow)
-    obtain ⟨i, -, hb_eq⟩ : ∃ i ≤ a, b = 3 ^ i := (dvd_prime_pow hl).mp h_dvd_pow
+    obtain ⟨i, -, _⟩ : ∃ i ≤ a, b = 3 ^ i := (dvd_prime_pow hl).mp h_dvd_pow
     -- `b ≥ 3`, `b = 3` would force `s = 0`, and `9` divides `3 ^ (i + 2)` but not `b`.
     rcases i with _ | _ | i <;> grind [one_lt_pow]
   have h_period : minimalPeriod (fun x : K ↦ x ^ Nat.card k) (ξ ^ l ^ a) = 3 ^ (e + 1) := by
@@ -614,17 +629,22 @@ lemma injOn_Iio_pow_card_pow_of_isPrimitiveRoot {ξ : K} {e l : ℕ} (a : ℕ)
   simpa [h_period] using
     iterate_injOn_Iio_minimalPeriod (f := fun x : K ↦ x ^ Nat.card k) (x := ξ ^ l ^ a)
 
+/-- The character `thetaChar T (Nat.card k) (algebraMap k K a)` on `K` associated with `a : kˣ`. -/
+private noncomputable abbrev scaleThetaChar [Algebra k K] (T : MulChar K ℂ) (a : kˣ) :
+    MulChar K ℂ :=
+  thetaChar T (Nat.card k) (algebraMap k K a)
+
 /-- Let `K` be the algebraically closed field over the finite field `k`, and `T` its faithful
 character. Let `P` be monic and irreducible over `k`, with nonzero constant term and a root `y` in
 `K`, and let `a` be a unit of `k`. Then at every similarity class `x`, `labelChar T (P.scaleRoots a)
-x` equals `labelChar T P x` times `thetaChar T (Nat.card k) a` at the product of the eigenvalues of
-`x` in `K`. -/
+x` equals `labelChar T P x` times `scaleThetaChar T a` at the product of the eigenvalues of `x` in
+`K`. -/
 private lemma labelChar_scaleRoots_of_irreducible [Algebra k K] {P : k[X]} {y : K}
     (hP_monic : P.Monic) (hP_irred : Irreducible P) (hP_coeff : P.coeff 0 ≠ 0)
     (hy : P.aeval y = 0) :
     labelChar T (P.scaleRoots a) = fun x : SimClass k ↦ labelChar T P x *
-      thetaChar T (Nat.card k) (algebraMap k K a) (x.charpoly.aroots K).prod := by
-  let θ : MulChar K ℂ := thetaChar T (.card k) (algebraMap k K a)
+      scaleThetaChar T a (x.charpoly.aroots K).prod := by
+  let θ : MulChar K ℂ := scaleThetaChar T a
   let w (x : SimClass k) : ℂ := θ (x.charpoly.aroots K).prod
   change labelChar T (P.scaleRoots a) = fun x ↦ labelChar T P x * w x
   ext m f
@@ -642,13 +662,39 @@ private lemma labelChar_scaleRoots_of_irreducible [Algebra k K] {P : k[X]} {y : 
   -- of `f` are the `z ^ q ^ i`, `i < deg P`, `q = |k|`. Then `w (simClassOf f)` is `θ` at the
   -- norm of `z`, which is the value at `z` of the character named by `a` for `q ^ deg P`
   -- (`thetaChar_eq_apply_norm_pow`).
-  refine fun hm ↦ greenCuspidal_simClassOf_eq_mul _ _ fun z ↦ ?_
+  refine fun _ ↦ greenCuspidal_simClassOf_eq_mul _ _ fun z ↦ ?_
   by_cases z = 0
   · -- At `z = 0` both sides vanish.
     simp_all [w, θ, ← range_val, MulChar.map_zero, prod_pow_eq_pow_sum]
   · simp_all [w, θ, thetaChar_mul, root_pow_card_pow_pred_eq_one hP_irred hP_coeff hy,
       ← range_val, thetaChar_eq_apply_norm_pow T one_lt_card _ _ rfl (pow_one _),
       prod_pow_eq_pow_sum, root_pow_card_pow_eq_self_iff (irreducible_X_sub_C a.val)]
+
+/-- For a faithful character `T`, a label `c` of degree `r`, and `a : kˣ`, scaling the roots of `c`
+by `a` multiplies `labelChar T c` at each similarity class `x` by `scaleThetaChar T a` evaluated at
+the product of the eigenvalues of `x` in `K`. -/
+private lemma labelChar_scaleRoots [Algebra k K] (hc : IsLabel r c) :
+    labelChar T (c.scaleRoots a) = fun x : SimClass k ↦ labelChar T c x *
+      scaleThetaChar T a (x.charpoly.aroots K).prod := by
+  let θ : MulChar K ℂ := scaleThetaChar T a
+  let w (x : SimClass k) : ℂ := θ (x.charpoly.aroots K).prod
+  change labelChar T (c.scaleRoots a) = fun x ↦ labelChar T c x * w x
+  -- `w` is multiplicative in stable subspace and quotient, so by induction on `c` it is enough to
+  -- twist each irreducible factor (`labelChar_scaleRoots_of_irreducible`).
+  have h_w_mul {m : ℕ} {f : Module.End k (Fin m → k)} (W : StableSubspace f) :
+      w (simClassOf f) = w (simClassOf W.endOnSub) * w (simClassOf W.endOnQuot) := by
+    simp [w, ← charpoly_endOnSub_mul_endOnQuot _ W, aroots_mul,
+      (LinearMap.charpoly_monic _).ne_zero]
+  refine hc.induction_irreducible_mul K ?_ fun P _ c y hP_monic hP_irred hP_coeff hy ih ↦
+    Hall.ext fun _ f ↦ ?_
+  · -- The constant `1`: both sides are read in dimension `0`.
+    funext x
+    simp_all [w, eq_simClassOf_zero_of_dim_eq_zero]
+  simp only [mul_scaleRoots_of_noZeroDivisors, map_mul, ih, mul_simClassOf, finsum_mul]
+  refine finsum_congr fun W ↦ ?_
+  rw [show labelChar T (P.scaleRoots a) = fun x ↦ labelChar T P x * w x from
+    labelChar_scaleRoots_of_irreducible a hP_monic hP_irred hP_coeff hy, h_w_mul W,
+    mul_mul_mul_comm]
 
 /-- Let T be faithful, let c be a label of degree r (monic squarefree, with nonzero constant term)
 and let χ be a multiplicative character of k. Then Ξ_c(g)·χ(det g) = Ξ_{c'}(g) for g in GL_n(k), for
@@ -660,31 +706,14 @@ lemma evalGL_labelChar_mul_det [Algebra k K]
     [DecidableEq n] (hc : IsLabel r c) (χ : MulChar k ℂ) (g : GL n k) :
     (labelChar T c).evalGL g * χ g.val.det =
       (labelChar T (c.scaleRoots (charName T χ))).evalGL g := by
-  -- `θ` extends `χ` to `K` (`thetaChar_charName`), so `χ (det g)` is the value `w` of `θ` at the
-  -- product of the eigenvalues of `g` in `K`. It is multiplicative in stable subspace and quotient,
-  -- so by induction on `c` it is enough to twist each factor `labelChar T P`.
+  -- `θ` extends `χ` to `K` (`thetaChar_charName`), so `χ (det g)` is the value of `θ` at the
+  -- product of the eigenvalues of `g` in `K`.
   let a : kˣ := charName T χ
-  let θ : MulChar K ℂ := thetaChar T (.card k) (algebraMap k K a)
-  let w (x : SimClass k) : ℂ := θ (x.charpoly.aroots K).prod
-  have h_det_eq : χ g.val.det = w (simClassOf g.val.toLin') := by
+  let θ : MulChar K ℂ := scaleThetaChar T a
+  have h_det_eq : χ g.val.det = θ ((simClassOf g.val.toLin').charpoly.aroots K).prod := by
     rw [← thetaChar_charName T, RingHom.map_det, det_eq_prod_roots_charpoly,
       RingHom.mapMatrix_apply, charpoly_map, ← charpoly_toLin', ← charpoly_simClassOf]
-  have h_w_mul {m : ℕ} {f : Module.End k (Fin m → k)} (W : StableSubspace f) :
-      w (simClassOf f) = w (simClassOf W.endOnSub) * w (simClassOf W.endOnQuot) := by
-    simp [w, ← charpoly_endOnSub_mul_endOnQuot _ W, aroots_mul,
-      (LinearMap.charpoly_monic _).ne_zero]
-  have h_scaleRoots_eq : labelChar T (c.scaleRoots a) = fun x ↦ labelChar T c x * w x := by
-    refine hc.induction_irreducible_mul K ?_ fun P _ c y hP_monic hP_irred hP_coeff hy ih ↦
-      Hall.ext fun _ f ↦ ?_
-    · -- The constant `1`: both sides are read in dimension `0`.
-      funext x
-      simp_all [w, eq_simClassOf_zero_of_dim_eq_zero]
-    simp only [mul_scaleRoots_of_noZeroDivisors, map_mul, ih, mul_simClassOf, finsum_mul]
-    refine finsum_congr fun W ↦ ?_
-    rw [show labelChar T (P.scaleRoots a) = fun x ↦ labelChar T P x * w x from
-      labelChar_scaleRoots_of_irreducible a hP_monic hP_irred hP_coeff hy, h_w_mul W,
-      mul_mul_mul_comm]
-  simp [h_det_eq, h_scaleRoots_eq, a, Hall.evalGL]
+  simp [h_det_eq, labelChar_scaleRoots a hc, θ, a, Hall.evalGL]
 
 end LabelTwist
 

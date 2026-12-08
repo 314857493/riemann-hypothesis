@@ -2,7 +2,7 @@ module
 
 import Mathlib.Algebra.AffineMonoid.UniqueSums
 import Mathlib.Dynamics.PeriodicPts.Defs
-import Mathlib.FieldTheory.Finite.Extension
+import TauCeti.FieldTheory.Finite.MinpolyOrbit
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 public import Lib.Adelic.Adeles.Basic
 
@@ -25,13 +25,13 @@ so places of prime norm are split. The file also contains a summation lemma.
 * `New.card_selfAdjoint`: the size of a finite field with an involution that moves `√-1`.
 * `New.two_notMem_of_star_eq`: if `E` contains an integer of trace `1` and even norm over its
   maximal real subfield, a place with `star w = w` does not lie above `2`;
-  `New.HasPrimitiveRoot5040.isSplit_of_two_mem` is the case of the hypothesis
-  `New.HasPrimitiveRoot5040 E`.
+  `HasEnoughRootsOfUnity.isSplit_of_two_mem` is the case of the hypothesis
+  `HasEnoughRootsOfUnity E 5040`.
 * `New.exists_sq_eq_q_of_star_eq`: if `E` contains `√-1`, a place fixed by conjugation and not above
-  `2` has norm `w.q = r ^ 2` with `r % 4 = 3`; `New.HasPrimitiveRoot5040.exists_sq_eq_q_of_inert`
-  applies this to a field satisfying `New.HasPrimitiveRoot5040 E`.
+  `2` has norm `w.q = r ^ 2` with `r % 4 = 3`; `HasEnoughRootsOfUnity.exists_sq_eq_q_of_inert`
+  applies this to a field satisfying `HasEnoughRootsOfUnity E 5040`.
 * `New.finite_prime_q_star_eq`, `New.isSplit_of_q_prime`: all but finitely many places of prime norm
-  are moved by the conjugation, and all of them under the hypothesis `New.HasPrimitiveRoot5040 E`.
+  are moved by the conjugation, and all of them under the hypothesis `HasEnoughRootsOfUnity E 5040`.
 * `New.root_pow_card_pow_eq_self_iff`, `New.root_pow_card_pow_eq_iff_modEq`: `x^(q^n) = x` iff
   `deg P ∣ n`, and `x^(q^a) = x^(q^b)` iff `a ≡ b` modulo `deg P`.
 * `New.aroots_eq_frobenius_orbit`, `New.aroots_pow_eq_frobenius_orbit`: with multiplicity, the roots
@@ -56,7 +56,7 @@ with `ω + star ω = 1` and `ω * star ω` even.
 
 section InertResidue
 
-open Nat NumberField New HasPrimitiveRoot5040 FiniteField Ideal Quotient selfAdjoint
+open Nat NumberField New HasEnoughRootsOfUnity FiniteField Ideal Quotient selfAdjoint
 
 /-- Given a square root `i` of `-1` in a field `k` with `star i ≠ i`, pairs of
 elements of `selfAdjoint k` are in bijection with `k` via `(x, y) ↦ (x - i * y) / 2`. -/
@@ -113,7 +113,7 @@ lemma New.exists_sq_eq_q_of_star_eq {i : 𝓞 E} (hi_sq : i * i = -1) (hi_star :
   let : Field (𝓞 E ⧸ w.asIdeal) := Quotient.field w.asIdeal
   let π : 𝓞 E →+* 𝓞 E ⧸ w.asIdeal := Ideal.Quotient.mk w.asIdeal
   let conj : 𝓞 E ⧸ w.asIdeal →+* 𝓞 E ⧸ w.asIdeal :=
-    quotientMap w.asIdeal (starRingEnd (𝓞 E)) fun x hx ↦ mem_star_place.1 (by rwa [hw])
+    quotientMap w.asIdeal (starRingEnd (𝓞 E)) fun x _ ↦ mem_star_place.1 (by rwa [hw])
   let : StarRing (𝓞 E ⧸ w.asIdeal) := starRingOfInvolution conj <|
     Ideal.Quotient.mk_surjective.forall.2 fun x ↦ congrArg π (star_star x)
   have πi_sq : π i * π i = -1 := by simp [← map_mul, hi_sq]
@@ -140,27 +140,20 @@ lemma New.finite_prime_q_star_eq (E : Type*) [Field E] [NumberField E] [IsCMFiel
     exact IsCMField.complexConj_ne_one E (AlgEquiv.ext fun x ↦ RingHom.congr_fun h_conj x)
   have h_divisors : {w : FinPlace E | y - star y ∈ w.asIdeal}.Finite := by
     simp [← dvd_span_singleton, finite_factors, hy]
-  refine h_divisors.subset fun w ⟨hq_prime, hw⟩ ↦ ?_
-  have : Fact w.q.Prime := ⟨hq_prime⟩
-  obtain ⟨n, hn⟩ : ∃ n : ℤ, n • (1 : 𝓞 E ⧸ w.asIdeal) = Ideal.Quotient.mk w.asIdeal y :=
-    mem_zmultiples_of_prime_card (p := w.q)
-      (by rw [FinPlace.q, absNorm_apply, Submodule.cardQuot_apply]) one_ne_zero
-  have h_mem : y - n ∈ w.asIdeal := Ideal.Quotient.eq.1 (by simp [← hn])
-  have h_star_mem : star (y - n) ∈ w.asIdeal := mem_star_place.1 (by rwa [hw])
-  simpa using w.asIdeal.sub_mem h_mem h_star_mem
+  exact h_divisors.subset fun w ⟨hq, hw⟩ ↦ w.sub_star_mem_of_prime_norm hq hw y
 
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E] [HasPrimitiveRoot5040 E]
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] [HasEnoughRootsOfUnity E 5040]
   {w : FinPlace E}
 
 /-- If the CM field `E` contains a primitive root of unity of order `5040`, a finite place above
 `2` is split, that is, moved by complex conjugation. -/
-lemma New.HasPrimitiveRoot5040.isSplit_of_two_mem (h_two : (2 : 𝓞 E) ∈ w.asIdeal) : w.IsSplit := by
+lemma HasEnoughRootsOfUnity.isSplit_of_two_mem (h_two : (2 : 𝓞 E) ∈ w.asIdeal) : w.IsSplit := by
   obtain ⟨ω, h_trace, h_norm⟩ := exists_add_star_eq_one_mul_star_eq_two (E := E)
   exact fun hw : star w = w ↦ two_notMem_of_star_eq h_trace h_norm.symm.dvd hw h_two
 
 /-- If the CM field `E` contains a primitive root of unity of order `5040`, the norm `w.q` of a
 finite place `w` fixed by conjugation is `r²` with `r ≡ 3` modulo `4`. -/
-lemma New.HasPrimitiveRoot5040.exists_sq_eq_q_of_inert (hw : star w = w) :
+lemma HasEnoughRootsOfUnity.exists_sq_eq_q_of_inert (hw : star w = w) :
     ∃ r : ℕ, r ^ 2 = w.q ∧ r % 4 = 3 := by
   obtain ⟨i, hi_sq, hi_star⟩ := exists_mul_self_eq_neg_one (E := E)
   exact exists_sq_eq_q_of_star_eq hi_sq hi_star (fun h_two ↦ isSplit_of_two_mem h_two hw) hw
@@ -215,7 +208,7 @@ include hP hx
 /-- Let `P` be irreducible over a finite field with `q` elements and `x` a root of `P` in `K`. Then
 `x^(q^n) = x` iff the degree of `P` divides `n`. -/
 lemma root_pow_card_pow_eq_self_iff {n : ℕ} : x ^ Nat.card k ^ n = x ↔ P.natDegree ∣ n := by
-  simp [hP.natDegree_dvd_iff_dvd_X_pow_card_pow_sub_X, ← hP.dvd_iff_aeval_eq_zero hx, sub_eq_zero]
+  simpa only [Nat.card_eq_fintype_card] using TauCeti.FiniteField.pow_card_pow_eq_self_iff hP hx
 
 /-- The Frobenius orbit of a root of an irreducible polynomial has minimal period equal to
 the degree of the polynomial. -/
@@ -251,50 +244,25 @@ include hP hx
 `x^(q^a) = x^(q^b)` iff `a ≡ b` modulo the degree of `P`. -/
 lemma root_pow_card_pow_eq_iff_modEq {a b : ℕ} :
     x ^ Nat.card k ^ a = x ^ Nat.card k ^ b ↔ a ≡ b [MOD P.natDegree] := by
-  let frobenius : K → K := fun y ↦ y ^ Nat.card k
-  have h_period : Function.minimalPeriod frobenius x = P.natDegree :=
-    minimalPeriod_frobenius_of_root hP hx
-  have h_pos : 0 < Function.minimalPeriod frobenius x := h_period.symm ▸ hP.natDegree_pos
-  have h_eq : frobenius^[a] x = frobenius^[b] x ↔ a ≡ b [MOD P.natDegree] := by
-    change frobenius^[a] x = frobenius^[b] x ↔ a % P.natDegree = b % P.natDegree
-    rw [← h_period, ← Function.iterate_mod_minimalPeriod_eq (n := a),
-      ← Function.iterate_mod_minimalPeriod_eq (n := b)]
-    exact Function.iterate_eq_iterate_iff_of_lt_minimalPeriod
-      (Nat.mod_lt _ h_pos) (Nat.mod_lt _ h_pos)
-  simpa only [frobenius, pow_iterate] using h_eq
+  simpa only [Nat.card_eq_fintype_card] using
+    TauCeti.FiniteField.pow_card_pow_eq_pow_card_pow_iff (a := a) (b := b) hP hx
 
 /-- Let `P` be irreducible of degree `d` over a finite field with `q` elements and `x` a root of `P`
 in `K`. The roots of `P` in `K`, with multiplicity, are `x, x^q, …, x^(q^(d-1))`. -/
 lemma aroots_eq_frobenius_orbit :
     P.aroots K = Multiset.map (fun i : ℕ ↦ x ^ Nat.card k ^ i) (range P.natDegree) := by
-  -- The `x^(q^i)` are roots, being images of `x` under powers of Frobenius; those with `i < d` are
-  -- distinct by `root_pow_card_pow_eq_iff_modEq`. So they are all the roots.
-  have h_root (i : ℕ) : aeval (x ^ Nat.card k ^ i) P = 0 := by
-    simpa [coe_frobeniusAlgHom, hx] using aeval_algHom_apply (frobeniusAlgHom k K ^ i) x P
-  have h_nodup : ((range P.natDegree).map fun i : ℕ ↦ x ^ Nat.card k ^ i).Nodup :=
-    (nodup_range P.natDegree).map_on fun a ha b hb h_eq ↦
-      ((root_pow_card_pow_eq_iff_modEq hP hx).1 h_eq).eq_of_lt_of_lt (mem_range.1 ha)
-        (mem_range.1 hb)
-  have h_le : ((range P.natDegree).map fun i : ℕ ↦ x ^ Nat.card k ^ i) ≤ P.aroots K :=
-    (le_iff_subset h_nodup).2 (by simpa [Multiset.subset_iff, hP.ne_zero] using fun i _ ↦ h_root i)
-  exact (eq_of_le_of_card_le h_le (by simpa using card_roots' (P.map (algebraMap k K)))).symm
+  simpa only [Nat.card_eq_fintype_card] using TauCeti.FiniteField.aroots_eq_map_pow_card_pow hP hx
 
 /-- With `q = |k|` and `x` a root in `K` of the irreducible `P`, the roots of `P ^ j` with
 multiplicity are the `x ^ q ^ i` for `i < deg (P ^ j)`, and `x ^ q ^ deg (P ^ j) = x`. -/
 lemma aroots_pow_eq_frobenius_orbit {j : ℕ} :
     (P ^ j).aroots K = Multiset.map (fun i : ℕ ↦ x ^ Nat.card k ^ i) (range (P ^ j).natDegree) ∧
       x ^ Nat.card k ^ (P ^ j).natDegree = x := by
-  -- The roots of `P` form one Frobenius orbit, which each further factor `P` repeats.
-  have h_fixed (j : ℕ) : x ^ Nat.card k ^ (j * P.natDegree) = x :=
-    (root_pow_card_pow_eq_self_iff hP hx).2 (dvd_mul_left P.natDegree j)
-  rw [natDegree_pow]
-  refine ⟨?_, h_fixed j⟩
-  induction j with
-  | zero => simp
-  | succ j ih =>
-    rw [pow_succ, aroots_mul (by simp [hP.ne_zero]), ih, aroots_eq_frobenius_orbit hP hx]
-    simp only [add_one_mul, range_add, Multiset.map_add, Multiset.map_map, Function.comp_def,
-      pow_add, pow_mul x, h_fixed]
+  constructor
+  · simpa only [Nat.card_eq_fintype_card] using
+      TauCeti.FiniteField.aroots_pow_eq_map_pow_card_pow hP hx j
+  · apply (root_pow_card_pow_eq_self_iff hP hx).2
+    simp [natDegree_pow]
 
 /-- Let `P` be irreducible over a finite field with `q` elements and `x` a root of `P` in `K`. Every
 root of `P` in `K` is `x^(q^i)` for some `i < deg P`. -/

@@ -249,11 +249,12 @@ lemma v_mul_uniformizer_lt_one_iff {x : LocField w} : v (x * (uniformizer w).1) 
 lemma v_uniformizer_lt_one : v (uniformizer w).val < 1 := by
   rw [← one_mul (uniformizer w).val, v_mul_uniformizer_lt_one_iff, map_one]
 
-omit [Fintype n] in
+omit [Fintype n] [DecidableEq n] in
 /-- A property `p` of index pairs holds everywhere if it holds at `(i, i)`, on the rest of row `i`
 and of column `i`, and off both. -/
 lemma forall_entries (i : n) {p : n → n → Prop} (h_diag : p i i) (h_row : ∀ j ≠ i, p i j)
     (h_col : ∀ j ≠ i, p j i) (h_rest : ∀ a ≠ i, ∀ b ≠ i, p a b) (a b : n) : p a b := by
+  classical
   by_cases a = i <;> by_cases b = i <;> simp_all
 
 /-- Conjugation `g ↦ t⁻¹ g t` by `t = diag (ϖ, 1, …, 1)`, where the uniformiser `ϖ` is at the index
@@ -531,6 +532,8 @@ lemma sphericalMean_apply [Fintype (GL n (ResField w))] (x : W) : sphericalMean 
     (Fintype.card (GL n (ResField w)) : ℂ)⁻¹ • ∑ g : GL n (ResField w), ρ (liftMatrix g.1).1 x := by
   simp [sphericalMean, sphericalMeanElement, finsum_eq_sum_of_fintype]
 
+/-- Used in `sum_lineTranslate` to identify a `localIntGL n w`-invariant vector with its
+image under `sphericalMean ρ`. -/
 lemma sphericalMean_eq_self (hy_Kw : y ∈ levelSpace ρ (localIntGL n w)) :
     sphericalMean ρ y = y := by
   let : Fintype (GL n (ResField w)) := Fintype.ofFinite _
@@ -807,8 +810,7 @@ lemma keepsLineMod_lineElement : KeepsLineMod i (lineElement w i) where
 
 /-- If `g` and `h` keep the line of `e_i` modulo `w` and one of them has a vanishing residue in the
 `(i, i)` entry, then their product keeps the line and has a vanishing residue there too. -/
-private lemma KeepsLineMod.mul_residue_eq_zero {g h : GL n (LocField w)}
-    (hg : KeepsLineMod i g) (hh : KeepsLineMod i h)
+private lemma KeepsLineMod.mul_residue_eq_zero (hg : KeepsLineMod i g) (hh : KeepsLineMod i h)
     (h_zero : residueOrZero (g i i) = 0 ∨ residueOrZero (h i i) = 0) :
     KeepsLineMod i (g * h) ∧ residueOrZero ((g * h) i i) = 0 :=
   ⟨hg.mul hh, by rw [hg.residue_mul_apply_self hh, mul_eq_zero]; exact h_zero⟩

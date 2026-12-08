@@ -716,6 +716,7 @@ lemma eichlerVectors_eq_of_coe_eq (hu : u.val.val = eichlerMatrix ω μ) : eichl
     Matrix.sub_mul, inclMatrix_gram_mul_eq_self, inclMatrix_gram_mul_eq_zero,
     inclMatrix_gram_eq_one, inclMatrix_gram_eq_zero]
 
+/-- The Eichler scalars of `u` evaluate to `μ` when `u = eichlerMatrix ω μ`. -/
 lemma eichlerScalars_eq_of_coe_eq (hu : u.val.val = eichlerMatrix ω μ) : eichlerScalars u = μ := by
   simp [eichlerScalars, hu, eichlerMatrix, Matrix.mul_assoc, Matrix.mul_add, Matrix.mul_sub,
     Matrix.add_mul, Matrix.sub_mul, inclMatrix_gram_mul_eq_self, inclMatrix_gram_mul_eq_zero,
@@ -723,9 +724,12 @@ lemma eichlerScalars_eq_of_coe_eq (hu : u.val.val = eichlerMatrix ω μ) : eichl
 
 end
 
+/-- The Eichler vectors of `unipotentOf q` evaluate to the conjugate transpose `q.1ᴴ`. -/
 lemma eichlerVectors_unipotentOf (q : 𝔰.UnipotentParams) : eichlerVectors (unipotentOf q) = q.1ᴴ :=
   eichlerVectors_eq_of_coe_eq (coe_unipotentOf_eq_eichlerMatrix q)
 
+/-- Recovers the `eichlerScalars` block of `unipotentOf q`, used in
+`coe_eq_eichlerMatrix_of_mem_besselU0` and `besselHaar₀_homogeneousBall`. -/
 lemma eichlerScalars_unipotentOf (q : 𝔰.UnipotentParams) :
     eichlerScalars (unipotentOf q) = (2⁻¹ : ℂ) • (q.1 * q.1ᴴ) - skewOfReal q.2 :=
   eichlerScalars_eq_of_coe_eq (coe_unipotentOf_eq_eichlerMatrix q)
@@ -749,6 +753,7 @@ def homogeneousBall (ρ : ℝ) : Set (𝔰.middleGram (1 : ℂ)).besselU0 :=
   {u : besselU0 (T := 𝔰.middleGram (1 : ℂ)) |
     ‖eichlerVectors (u : 𝔰.G₁)‖ ≤ ρ ∧ ‖eichlerScalars (u : 𝔰.G₁)‖ ≤ ρ ^ 2}
 
+/-- The homogeneous ball of radius `ρ` is closed in the topology. -/
 lemma isClosed_homogeneousBall (ρ : ℝ) : IsClosed (homogeneousBall (𝔰 := 𝔰) ρ) := by
   apply IsClosed.and <;> exact isClosed_le (by fun_prop) continuous_const
 
@@ -803,6 +808,7 @@ theorem besselHaar₀_homogeneousBall {ρ : ℝ} (hρ : 0 < ρ) :
   rw [h_volume, h_volume, ← h_ball, ← abs_of_pos (pow_pos hρ _), ← h_det,
     ← addHaar_image_linearMap, Set.image_preimage_eq _ h_surj]
 
+/-- Supplies the `measure_ne_zero` field for the tube constructed in `exists_tube`. -/
 lemma besselHaar₀_homogeneousBall_ne_zero {ρ : ℝ} (hρ : 0 < ρ) :
     𝔰.besselHaar₀ (homogeneousBall ρ) ≠ 0 := by
   -- The ball is a neighbourhood of `1`, where ω and μ vanish.
@@ -843,6 +849,8 @@ lemma norm_le_of_mem_homogeneousBall {ρ : ℝ} {u : (𝔰.middleGram (1 : ℂ))
     _ ≤ 1 + ρ + ρ + ρ ^ 2 := by grw [l2_opNorm_conjTranspose, hu_ω, hu_μ]
     _ = (1 + ρ) ^ 2 := by ring
 
+/-- Compactness of `homogeneousBall ρ`, used in `exists_tube` to supply the compact
+domain `Ω` for the tube. -/
 lemma isCompact_homogeneousBall (ρ : ℝ) : IsCompact (homogeneousBall (𝔰 := 𝔰) ρ) :=
   .of_isClosed_subset ((isCompact_U_norm_le ((1 + ρ) ^ 2)).preimage_val
     (isClosed_of_entries_eq_one mem_besselU0_iff_apply)) (isClosed_homogeneousBall ρ)
@@ -856,16 +864,15 @@ lemma besselHaar₀_homogeneousBall_add_le {t : ℝ} (ht : 0 < t) :
   -- The radius grows by the factor `1 + 1 / r ^ 2`, and the exponent `d` is at most `r ^ 2`.
   set d : ℕ := 2 * 𝔰.ϱ * (𝔰.k + 𝔰.ϱ) with hd_def
   have hd : d ≤ 𝔰.r ^ 2 := by
-    rw [hd_def, show 𝔰.r = 𝔰.ϱ + (𝔰.k + 1 + 𝔰.ϱ) by simp]
+    rw [hd_def, 𝔰.r_eq]
     nlinarith
-  have h_factor : ((𝔰.r ^ 2 : ℝ)⁻¹ + 1) ^ d ≤ 3 :=
-    calc ((𝔰.r ^ 2 : ℝ)⁻¹ + 1) ^ d ≤ Real.exp (d * (𝔰.r ^ 2 : ℝ)⁻¹) := by
-          grw [Real.add_one_le_exp, Real.exp_natCast_mul]
-      _ ≤ Real.exp 1 := Real.exp_le_exp.2 (mul_inv_le_one_of_le₀ (mod_cast hd) (by positivity))
-      _ ≤ 3 := Real.exp_one_lt_three.le
+  have h_factor : (1 + 1 / (𝔰.r ^ 2 : ℝ)) ^ d ≤ 3 := by
+    grw [hd, ← Nat.cast_pow]
+    · exact (Real.one_add_div_pow_le_exp (by bound)).trans Real.exp_one_lt_three.le
+    · exact le_add_of_nonneg_right (by positivity)
   rw [besselHaar₀_homogeneousBall (by positivity),
     besselHaar₀_homogeneousBall (ρ := 𝔰.r ^ 2 * t) (by positivity), ← mul_assoc]
-  grw [show 𝔰.r ^ 2 * t + t = ((𝔰.r ^ 2 : ℝ)⁻¹ + 1) * (𝔰.r ^ 2 * t) by field, mul_pow, h_factor,
+  grw [show 𝔰.r ^ 2 * t + t = (1 + 1 / (𝔰.r ^ 2 : ℝ)) * (𝔰.r ^ 2 * t) by field, mul_pow, h_factor,
     ENNReal.ofReal_mul zero_le_three, ENNReal.ofReal_ofNat]
 
 open scoped Pointwise in

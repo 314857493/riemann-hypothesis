@@ -100,18 +100,13 @@ lemma New.Rows.span_piM {P : Parameters} (D : Data P) :
   -- The image of `x` reduces to `0` at a place exactly if the place contains `x`.
   exact forall_congr' fun i ↦ by simp
 
-/-! ## Stacked determinants, the trivial modulus, the carrier φ° and the coefficients 𝖺 -/
+/-! ## The trivial modulus, the carrier φ° and the coefficients 𝖺 -/
 
 namespace New.Rows
 
 open Matrix MvPolynomial WeilData NumberField
 
-variable {Φ l n n' : Type} [Fintype l] [DecidableEq l] [Fintype n'] [DecidableEq n']
-
-/-- The determinant of the square matrix formed by the columns `j` of the constant matrix `η` (rows
-`l`) stacked over the matrix of variables `X (τ, a, b)` (rows `n'`), both with columns `n`. -/
-def stackedDet (τ : Φ) (η : Matrix l n ℂ) (j : l ⊕ n' → n) : MvPolynomial (Φ × n' × n) ℂ :=
-  (((η.map C).fromRows (of fun (a : n') (b : n) ↦ X (τ, a, b))).submatrix id j).det
+variable {n' : Type} [Fintype n'] [DecidableEq n']
 
 variable (E : Type) [Field E] [CMType E] [WeilData E] (m : ℕ)
 
@@ -160,15 +155,18 @@ open Ideal Matrix Rows WeilData Fintype Sum LevelPlaces NumberField
 
 variable {P : Parameters} (D : Data P)
 
-/-- The modulus ϖ^c, the c-th power of the product of the chosen places above p₀, p₁. It is the
-modulus `D.twistModulus` of the trivial character; the argument `false` leaves out the factor Q, the
-product of the places of the character. -/
-abbrev untwistedModulus : ℕ → Modulus D.E := fun c : ℕ ↦ D.twistModulus TameChar.one c false
+/-- The modulus ϖ^c, the c-th power of the product of the chosen places above p₀, p₁. It is
+definitionally the modulus `D.twistModulus` of the trivial character with `false` (leaving out
+the factor Q, the product of the places of the character). -/
+abbrev untwistedModulus : ℕ → Modulus D.E := fun c : ℕ ↦
+  placesPowModulus D.chosenPlace (fun i j ↦ D.isConjApart_chosenPlace.star_ne i j) c
 
+/-- Identifies `(D.untwistedModulus c).ideal` with `span {D.piM ^ c}`, used in
+`gridModulus_one_ideal` (`PathData.lean`) and `GluingMaps.lean`. -/
 lemma ideal_untwistedModulus_eq_span {c : ℕ} :
     (D.untwistedModulus c).ideal = span {D.piM ^ c} := by
   rw [← span_singleton_pow, span_piM]
-  exact mul_one ((∏ i : (k : Fin 2) × D.ChosenPlace k, (D.chosenPlace i).asIdeal) ^ c)
+  rfl
 
 instance : NeZero D.m := .of_gt D.ten_thousand_le_m
 
@@ -425,6 +423,8 @@ def kernelWeight : D.RowIndex → ℤ :=
   staircaseWeight D.SecondFactorIndex (D.signsW j) (untwistedDescentPair j).numbering
     (Pi.single (-1) ((untwistedDescentPair j).colsMinus τ)) (-(D.m / 2 - j))
 
+/-- Shows `kernelWeight j τ c` is the shift `j - D.m / 2` when `D.signsW j c = 1`, used in
+`conjHolomorphicWeight_eq_add_kernelWeight` and `isKDominant_kernelWeight`. -/
 lemma kernelWeight_of_eq_one {c : D.RowIndex} (hc : D.signsW j c = 1) :
     kernelWeight j τ c = j - D.m / 2 := by
   simp [kernelWeight, staircaseWeight_of_eq_one hc]
@@ -478,8 +478,7 @@ of the lift from `W_j` to the definite space of rank `r + t`. The first has `n =
 of cardinality `r + 9 m + 1`, the column counts `colsPlus τ` in sign `+1`, none in sign `-1`, and
 `γ = D.liftWeight j τ - firstFactorCharExp j`. The second, `kernelWeight j τ`, has
 `n = D.SecondFactorIndex`, the column counts `colsMinus τ` in sign `-1` and `γ = j - ⌊m / 2⌋`. -/
-lemma conjHolomorphicWeight_eq_add_kernelWeight {P : Parameters} {D : Data P} (j : D.LiftIndex)
-    (τ : D.Φ) :
+lemma conjHolomorphicWeight_eq_add_kernelWeight :
     conjHolomorphicWeight j τ =
       staircaseWeight (FirstFactorIndex j) (D.signsW j) (untwistedDescentPair j).numbering
           (Pi.single 1 ((untwistedDescentPair j).colsPlus τ))
@@ -498,23 +497,20 @@ lemma conjHolomorphicWeight_eq_add_kernelWeight {P : Parameters} {D : Data P} (j
         (-((card (D.RowIndex ⊕ Fin D.t) / 2 : ℕ) + -D.liftWeight j τ)) c :=
     (D.fitsParams_descentPair .one j).lowestKType_eq_staircaseWeight τ c
   rw [eq_staircaseWeight, Pi.add_apply]
+  have extend_sum (k : ℕ) (f : ℕ → ℕ) (hk : k ≤ 6 * D.r) (hf : ∀ x, k ≤ x → f x = 0) :
+      ∑ x ∈ Finset.Ioo (O.numbering c) k, (f x : ℤ) =
+        ∑ x ∈ Finset.Ioo (O.numbering c) (6 * D.r), (f x : ℤ) :=
+    Finset.sum_subset (Finset.Ioo_subset_Ioo_right hk) (by grind)
   obtain pos | neg := units_eq_one_or (D.signsW j c)
-  · have cols_zero (x : ℕ) (hx : card (FirstFactorIndex j) ≤ x) : O.colsPlus τ x = 0 := by
-      grind [descentPair, card_firstFactorIndex j]
-    have h_sum : ∑ x ∈ .Ioo (O.numbering c) (card (FirstFactorIndex j)), (O.colsPlus τ x : ℤ) =
-        ∑ x ∈ .Ioo (O.numbering c) (6 * D.r), (O.colsPlus τ x : ℤ) :=
-      Finset.sum_subset (Finset.Ioo_subset_Ioo_right (by grind [card_firstFactorIndex j]))
-        (by grind)
+  · have h_sum := extend_sum (card (FirstFactorIndex j)) (O.colsPlus τ)
+      (by grind [card_firstFactorIndex j]) (by grind [descentPair, card_firstFactorIndex j])
     simp only [staircaseWeight_of_eq_one pos, kernelWeight_of_eq_one j τ pos,
       Pi.single_eq_same, ite_true, h_sum, card_eq]
     grind
   · have card_small : card D.SecondFactorIndex = D.t - 9 * D.m - 1 := by
       grind [card_sum, card_fin, card_rowIndex]
-    have cols_zero (x : ℕ) (hx : card D.SecondFactorIndex ≤ x) : O.colsMinus τ x = 0 := by
-      grind [descentPair]
-    have h_sum : ∑ x ∈ .Ioo (O.numbering c) (card D.SecondFactorIndex), (O.colsMinus τ x : ℤ) =
-        ∑ x ∈ .Ioo (O.numbering c) (6 * D.r), (O.colsMinus τ x : ℤ) :=
-      Finset.sum_subset (Finset.Ioo_subset_Ioo_right (by grind)) (by grind)
+    have h_sum := extend_sum (card D.SecondFactorIndex) (O.colsMinus τ)
+      (by grind) (by grind [descentPair])
     simp only [staircaseWeight_of_eq_neg_one neg, kernelWeight_of_eq_neg_one j τ neg, ← hO, h_sum,
       Pi.single_eq_of_ne (units_ne_neg_self 1).symm, ite_eq_right (units_ne_neg_self 1).symm,
       card_eq, Pi.zero_apply, Finset.sum_const]
@@ -586,7 +582,7 @@ lemma isKDominant_kernelWeight : IsKDominant (D.signsW j) (orderW j) (kernelWeig
 the hermitian space `W_j`. The weight `conjHolomorphicWeight j τ` is `K`-dominant for the order
 `orderW j`, which lists the basis vectors by decreasing `D.basisNumber` within each sign: it
 decreases weakly along this order on vectors of one sign. -/
-lemma isKDominant_conjHolomorphicWeight {P : Parameters} {D : Data P} (j : D.LiftIndex) (τ : D.Φ) :
+lemma isKDominant_conjHolomorphicWeight :
     IsKDominant (D.signsW j) (orderW j) (conjHolomorphicWeight j τ) := by
   -- On positive vectors the weight is a constant minus a staircase sum; on negative vectors it is
   -- a constant plus the kernel weight.
@@ -617,7 +613,7 @@ lemma hasHolGap_kernelWeight : HasHolGap (D.signsW j) (kernelWeight j τ) (300 *
 /-- Every entry of the weight `conjHolomorphicWeight j τ` at a vector of sign `-1` exceeds every
 entry at a vector of sign `+1` by at least `300 n_*`. Here `n_* = nStar D = 2 f t ^ 3`, with
 `f = D.f` the number of infinite places of `D.E` and `t = D.t = 5 r` for the rank `r` of `W_j`. -/
-lemma hasHolGap_conjHolomorphicWeight {P : Parameters} {D : Data P} (j : D.LiftIndex) (τ : D.Φ) :
+lemma hasHolGap_conjHolomorphicWeight :
     HasHolGap (D.signsW j) (conjHolomorphicWeight j τ) (300 * nStar D) := by
   -- `conjHolomorphicWeight - kernelWeight` is larger at negative than at positive vectors.
   intro a b pos neg
@@ -766,6 +762,50 @@ lemma New.schur_mulVec_coeff_nablaBasis {Φ : Type} [Fintype Φ] [DecidableEq Φ
   rw [fockPairing_monomial, fockPairing_monomial, ← sum_schur_smul_nablaBasis (by simp)] at pairing
   simpa [coeff_sum, mulVec, dotProduct, factorial_ne_zero] using pairing
 
+/-- A monomial in column `0` whose variables lie in the rows `e` with total degree `X.rowLength τ`
+at each place `τ` belongs to `nablaFamily R (fun _ ↦ n)` for the single-row mixed weight of `X`. -/
+private lemma New.Rows.monomial_mem_nablaFamily {P : Parameters} {D : Data P} {n R : Type}
+    [Fintype n] [CommRing R] (X : LValueData D.E n) {r : ℕ} (e : Fin r ↪ n)
+    {α : D.Φ × Fin r × Unit →₀ ℕ} (hα : ∀ τ : D.Φ, ∑ i : Fin r, α (τ, i, ()) = X.rowLength τ)
+    {δ : (Σ _ : D.Φ, n) × ℕ →₀ ℕ}
+    (hδ : ∀ {M : Type} [CommMonoid M] (f : (Σ _ : D.Φ, n) × ℕ → ℕ → M),
+      δ.prod f = α.prod fun c k ↦ f (⟨c.1, e c.2.1⟩, 0) k) :
+    monomial δ (1 : R) ∈ nablaFamily R (fun _ ↦ n)
+      (mixedWeight n X.descentPair.colsPlus X.descentPair.colsMinus) := by
+  refine mem_nabla.2 fun _ _ _ b _ ↦ ?_
+  have weight_eq : (diagramWeight (rankAt fun _ ↦ n)
+        (mixedWeight n X.descentPair.colsPlus X.descentPair.colsMinus)).prod
+      (fun p k ↦ b (p.1, p.2, p.2) ^ k) = α.prod fun c k ↦ b (c.1, 0, 0) ^ k := by
+    -- `pow_add` applies before the exponents are simplified
+    simp [diagramWeight, X.one_lt_card, mixedWeight, ← hα,
+      ← Finsupp.prod_finsetSum_index, prod_prod_type, ← prod_pow_eq_pow_sum, Pi.single_apply,
+      ↓ pow_add]
+  rw [weight_eq, aeval_monomial, aeval_monomial, hδ, hδ]
+  simpa [borelMul, mul_pow] using mul_comm _ _
+
+/-- Over a field `R` of characteristic zero, every family of matrices `g : Φ → Matrix n n R` whose
+columns `e` are those of the identity fixes the integer coefficient vector
+`(·.coeff δ) ∘ nablaBasis ℤ (fun _ ↦ n) κ` (cast to `R`) under `schur κ g`, when `δ` is supported
+on variables in column `0` and rows `e`. -/
+private lemma New.Rows.schur_mulVec_int_coeff_nablaBasis {Φ n R : Type} [Fintype Φ] [DecidableEq Φ]
+    [Fintype n] [DecidableEq n] [Field R] [CharZero R] {r : ℕ} (e : Fin r ↪ n)
+    {α : Φ × Fin r × Unit →₀ ℕ} {δ : (Σ _ : Φ, n) × ℕ →₀ ℕ}
+    (hδ : ∀ {M : Type} [CommMonoid M] (f : (Σ _ : Φ, n) × ℕ → ℕ → M),
+      δ.prod f = α.prod fun c k ↦ f (⟨c.1, e c.2.1⟩, 0) k)
+    {κ : Φ → ℕ → ℕ} {g : Φ → Matrix n n R}
+    (hg : ∀ (τ : Φ) (a : Fin r) (b : n), g τ b (e a) = if b = e a then 1 else 0) :
+    schur κ g *ᵥ
+        ((↑) ∘ (·.coeff δ) ∘ nablaBasis ℤ (fun _ ↦ n) κ : WeylIndex n κ → R) =
+      ((↑) ∘ (·.coeff δ) ∘ nablaBasis ℤ (fun _ ↦ n) κ : WeylIndex n κ → R) := by
+  -- the transpose of `g` fixes the monomial
+  have fixed : rowSubst (fun τ ↦ (g τ)ᵀ) (monomial δ 1) = monomial δ (1 : R) := by
+    simp [monomial_eq, hδ, rowSubst, hg]
+  have cast_eq : (Int.cast ∘ (·.coeff δ) ∘ nablaBasis ℤ (fun _ ↦ n) κ : WeylIndex n κ → R) =
+      (·.coeff δ) ∘ nablaBasis R (fun _ ↦ n) κ :=
+    funext fun i ↦ by simp only [comp_def, ← map_nablaBasis (Int.castRingHom R), coeff_map,
+      eq_intCast]
+  simpa [cast_eq] using schur_mulVec_coeff_nablaBasis (κ := κ) fixed
+
 /-- Let `X` be lift data from `U(1)` to a definite unitary group with index set `n`. They give a
 natural number `X.rowLength τ` for each infinite place `τ`, and the weight of the lift at `τ` is the
 partition with one row of that length. Let `α` be the exponent of a monomial in `r` rows, placed in
@@ -800,16 +840,8 @@ theorem New.Rows.exists_int_weylRep_invariant_fockPoly_eq_smul_monomial {P : Par
   refine ⟨(·.coeff δ) ∘ nablaBasis ℤ (fun _ ↦ n) κ, ?_, fun {R _ _ g} hg ↦ ?_⟩
   · -- the variables lie in column `0` and the degree at `τ` is `X.rowLength τ`, so the monomial is
     -- semi-invariant
-    have mem : monomial δ (1 : ℂ) ∈ nablaFamily ℂ (fun _ ↦ n) κ := by
-      refine mem_nabla.2 fun S _ _ b y ↦ ?_
-      have weight_eq : (diagramWeight (rankAt fun _ ↦ n) κ).prod
-          (fun p k ↦ b (p.1, p.2, p.2) ^ k) = α.prod fun c k ↦ b (c.1, 0, 0) ^ k := by
-        -- `pow_add` applies before the exponents are simplified
-        simp [κ, diagramWeight, X.one_lt_card, mixedWeight, ← hα,
-          ← Finsupp.prod_finsetSum_index, prod_prod_type, ← prod_pow_eq_pow_sum, Pi.single_apply,
-          ↓ pow_add]
-      rw [weight_eq, aeval_monomial, aeval_monomial, prod_δ, prod_δ]
-      simpa [borelMul, mul_pow] using mul_comm _ _
+    have mem : monomial δ (1 : ℂ) ∈ nablaFamily ℂ (fun _ ↦ n) κ :=
+      monomial_mem_nablaFamily X e hα prod_δ
     have star_eq (v : WeylIndex n κ → ℤ) : star (Int.cast ∘ v) = (Int.cast ∘ v : _ → ℂ) := by
       ext; simp
     -- `fockPoly` is determined by `toPoly` through the injective renaming `ι`
@@ -817,14 +849,8 @@ theorem New.Rows.exists_int_weylRep_invariant_fockPoly_eq_smul_monomial {P : Par
     rw [← X.toPoly_eq_rename_fockPoly, star_eq, toPoly_coeff_nablaBasis mem, prod_δ, map_smul,
       rename_monomial, rename_monomial]
     simp [κ, δ, X.hookNumber_eq_prod_factorial]
-  · -- the transpose of `g` fixes the monomial, and `X.descentPair.detExp` vanishes
-    have fixed : rowSubst (fun τ ↦ (g τ).val.transpose) (monomial δ 1) = monomial δ (1 : R) := by
-      simp [monomial_eq, prod_δ, rowSubst, hg]
-    have cast_eq : (Int.cast ∘ (·.coeff δ) ∘ nablaBasis ℤ (fun _ ↦ n) κ : WeylIndex n κ → R) =
-        (·.coeff δ) ∘ nablaBasis R (fun _ ↦ n) κ :=
-      funext fun i ↦ by simp only [comp_def, ← map_nablaBasis (Int.castRingHom R), coeff_map,
-        eq_intCast]
-    simpa [cast_eq, weylRep] using schur_mulVec_coeff_nablaBasis (κ := κ) fixed
+  · -- `X.descentPair.detExp` vanishes, so `weylRep` reduces to `schur`
+    simpa [weylRep] using schur_mulVec_int_coeff_nablaBasis e prod_δ (κ := κ) hg
 
 end MonomialCoefficientVector
 

@@ -1,7 +1,9 @@
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Classes
-import Mathlib.MeasureTheory.Function.LpSpace.DomAct.Continuous
+import TauCeti.MeasureTheory.Function.Lp.LeftTranslation
+public import TauCeti.MeasureTheory.Group.Convolution.IdempotentKernel.Basic
+import TauCeti.MeasureTheory.Integral.MeanInequalities
 public import TauCeti.MeasureTheory.Integral.Prod.Basic
 public import Lib.Speed
 
@@ -27,8 +29,8 @@ General lemmas of measure and integration, and the notion of an idempotent kerne
 ## Relation to the literature
 
 The results of this file are standard. The lemmas on iterated integrals and on convolution on a
-group are forms of Fubini's theorem, and `New.sq_lintegral_le` is the Cauchy–Schwarz inequality for
-lower integrals, deduced from Hölder's inequality.
+group are forms of Fubini's theorem. `New.sq_lintegral_le` specializes Tau Ceti's Cauchy–Schwarz
+inequality for lower integrals to a pointwise bound.
 -/
 
 @[expose] public section
@@ -49,9 +51,6 @@ structure IsBoundedMeasurable (F : Z → X) where
   bounded : ∃ C : ℝ, ∀ y : Z, ‖F y‖ ≤ C
 
 attribute [fun_prop] IsBoundedMeasurable.stronglyMeasurable
-
-/-- The extended nonnegative reals satisfy `1 ≠ ∞`, as a fact for instance search. -/
-instance : Fact ((1 : ℝ≥0∞) ≠ ∞) := ⟨one_ne_top⟩
 
 /-- A continuous function with bounded norm on a second countable Borel space is bounded and
 strongly measurable. -/
@@ -91,15 +90,8 @@ lemma IsBoundedMeasurable.integrable_mul_comp {𝕜 : Type*} [NormedRing 𝕜]
 `g` are almost everywhere measurable and `h² ≤ f g` pointwise, then `(∫ h)² ≤ ∫ f * ∫ g`. -/
 lemma sq_lintegral_le {f g h : Z → ℝ≥0∞} (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
     (h_sq : ∀ x : Z, h x ^ 2 ≤ f x * g x) :
-    lintegral μ h ^ 2 ≤ lintegral μ f * lintegral μ g := by
-  -- Hölder's inequality with exponents `1/2 + 1/2 = 1`, applied to `h ≤ f ^ (1/2) * g ^ (1/2)`.
-  have h_sq_iff (a b c : ℝ≥0∞) : a ^ 2 ≤ b * c ↔ a ≤ b ^ (2 : ℝ)⁻¹ * c ^ (2 : ℝ)⁻¹ := by
-    simp [← mul_rpow_of_nonneg, le_rpow_inv_iff]
-  rw [h_sq_iff]
-  calc lintegral μ h ≤ ∫⁻ x : Z, f x ^ (2 : ℝ)⁻¹ * g x ^ (2 : ℝ)⁻¹ ∂μ :=
-        lintegral_mono fun x : Z ↦ (h_sq_iff (h x) (f x) (g x)).mp (h_sq x)
-    _ ≤ lintegral μ f ^ (2 : ℝ)⁻¹ * lintegral μ g ^ (2 : ℝ)⁻¹ :=
-      lintegral_mul_norm_pow_le hf hg (by simp) (by simp) (by norm_num)
+    lintegral μ h ^ 2 ≤ lintegral μ f * lintegral μ g :=
+  MeasureTheory.sq_lintegral_le hf hg (.of_forall h_sq)
 
 variable [SFinite μ] [SFinite ν]
 
@@ -118,16 +110,9 @@ integrable for `ν × μ`. Then `g ↦ ∫ f (k, T k g) dν(k)` is `μ`-integrab
 lemma integral_skew_product [NormedSpace ℝ X] {T : W → Z → Z} (hT_map : ∀ k : W, μ.map (T k) = μ)
     {f : W × Z → X} (hf : Integrable f (ν.prod μ)) (hT : Measurable T.uncurry := by fun_prop) :
     Integrable (fun g : Z ↦ ∫ k : W, f (k, T k g) ∂ν) μ ∧
-    ∫ g : Z, ∫ k : W, f (k, T k g) ∂ν ∂μ = ∫ k : W, ∫ g : Z, f (k, g) ∂μ ∂ν := by
-  have h_preserving :
-      MeasurePreserving (fun p : W × Z ↦ (p.1, T p.1 p.2)) (ν.prod μ) (ν.prod μ) :=
-    (MeasurePreserving.id ν).skew_product hT (.of_forall hT_map)
-  obtain ⟨h_int, h_integral⟩ := h_preserving.fubini hf
-  refine ⟨h_int.integral_prod_right, ?_⟩
-  calc ∫ g : Z, ∫ k : W, f (k, T k g) ∂ν ∂μ = ∫ k : W, ∫ g : Z, f (k, T k g) ∂μ ∂ν :=
-        integral_integral_swap h_int.swap
-    _ = ∫ p : W × Z, f p ∂(ν.prod μ) := h_integral
-    _ = ∫ k : W, ∫ g : Z, f (k, g) ∂μ ∂ν := integral_prod f hf
+    ∫ g : Z, ∫ k : W, f (k, T k g) ∂ν ∂μ = ∫ k : W, ∫ g : Z, f (k, g) ∂μ ∂ν :=
+  ⟨MeasureTheory.integrable_integral_skew_product (.id ν) (.of_forall hT_map) hf hT,
+    MeasureTheory.integral_integral_skew_product (.id ν) (.of_forall hT_map) hf hT⟩
 
 /-- Let `μ`, `ν` be s-finite, `T` jointly measurable with each `T k` preserving `μ`, and `f`
 integrable for `ν × μ`. Then `∫∫ f (k, T k g) dν(k) dμ(g) = ∫∫ f (k, g) dμ(g) dν(k)`. -/
@@ -206,13 +191,7 @@ lemma _root_.MeasureTheory.Integrable.tendsto_integral_norm_mul_left_sub
     [μ.IsMulLeftInvariant] [IsLocallyFiniteMeasure μ] [μ.InnerRegularCompactLTTop]
     {f : G → V} (hf : Integrable f μ) :
     Filter.Tendsto (fun u : G ↦ ∫ x : G, ‖f (u⁻¹ * x) - f x‖ ∂μ) (𝓝 1) (𝓝 0) := by
-  have : SMulInvariantMeasure G G μ := Measure.IsMulLeftInvariant.smulInvariantMeasure
-  let T (u : G) : Lp V 1 μ := DomMulAct.mk u⁻¹ • hf.toL1
-  have h_cont : Continuous T :=
-    (DomMulAct.continuous_mk.comp continuous_inv).smul continuous_const
-  have h_norm (u : G) : ‖T u - T 1‖ = ∫ x : G, ‖f (u⁻¹ * x) - f (1⁻¹ * x)‖ ∂μ :=
-    L1.norm_of_fun_eq_integral_norm ((hf.comp_mul_left u⁻¹).sub (hf.comp_mul_left 1⁻¹))
-  simpa only [h_norm, inv_one, one_mul] using tendsto_iff_norm_sub_tendsto_zero.1 (h_cont.tendsto 1)
+  exact hf.tendsto_integral_norm_comp_inv_mul_sub
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [MeasureSpace G] {e : G → ℂ}
 
@@ -231,12 +210,17 @@ structure IsIdempotentKernel (e : G → ℂ) where
   /-- With `δ_x` the point mass at `x`, the convolution `e * δ_x * e` is `e x⁻¹ / e 1` times `e`. -/
   convolution_eq (x y : G) : ∫ z : G, e z * e ((z * x)⁻¹ * y) = e x⁻¹ / e 1 * e y
 
+/-- The idempotent-kernel identities for `volume`, in the measure-parametrized form. -/
+lemma IsIdempotentKernel.toTauCeti (he : IsIdempotentKernel e) :
+    TauCeti.IsIdempotentKernel e volume :=
+  ⟨he.continuous, he.integrable, he.apply_inv, he.apply_one_ne_zero, he.convolution_eq⟩
+
 /-- Let `e : G → ℂ` be an idempotent kernel on the group `G` (`IsIdempotentKernel`): it is
 continuous and integrable for `volume`, `e g⁻¹` is the conjugate of `e g`, `e 1 ≠ 0`, and
 `∫ e z * e ((z * x)⁻¹ * y) dz = e x⁻¹ * e y / e 1` for all `x`, `y`. Then for every `y`,
 `∫ e z * e (z⁻¹ * y) dz = e y`, that is `e * e = e`; this is the defining identity at `x = 1`. -/
 lemma IsIdempotentKernel.convolution_self (h : IsIdempotentKernel e) (y : G) :
-    ∫ z : G, e z * e (z⁻¹ * y) = e y := by
-  simpa [h.apply_one_ne_zero] using h.convolution_eq 1 y
+    ∫ z : G, e z * e (z⁻¹ * y) = e y :=
+  h.toTauCeti.integral_mul_inv_mul y
 
 end New

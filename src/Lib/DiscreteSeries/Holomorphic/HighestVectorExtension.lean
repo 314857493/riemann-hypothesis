@@ -115,7 +115,7 @@ theorem New.exists_expU_eq_maxCompactU (k : maxCompactU ε) :
 theorem New.exists_eq_expU_mul_expU (g : USign ε) :
     ∃ X Y : unitaryLie (signMatrix ε), g = expU X * expU Y := by
   -- in the polar decomposition `g = k * expU Y` the factor `k` is an exponential too
-  obtain ⟨k, z, -, g_eq, Y, exp_Y⟩ := exists_polar g
+  obtain ⟨k, _, -, g_eq, Y, exp_Y⟩ := exists_polar g
   obtain ⟨X, exp_X, -⟩ := exists_expU_eq_maxCompactU k
   exact ⟨X, Y, by rw [exp_X, exp_Y, g_eq]⟩
 
@@ -494,14 +494,21 @@ private lemma exists_expU_eq_of_eq_diagonal_exp {t : USign ε} {θ : n → ℝ}
     change NormedSpace.exp (diagonal fun a ↦ (θ a : ℂ) * I) = (t : Matrix n n ℂ)
     rw [hθ, exp_diagonal, Pi.exp_def, exp_eq_exp_ℂ]
 
+namespace HCParam.IsKHighest
+
+section CoeffMap
+
+variable (ho : o.Injective) {ρ : GlModule n M} {u : n → ℤ} {x : M} {c : USign ε → M →ₗ[ℂ] X}
+  (hx : (toHCParam ε' (-o)).IsKHighest ρ u x) (hc : ρ.IsCoeffMap c)
+
+include ho hx hc
+
 /-- Let `x` be a highest vector of weight `u` for the order `-o` and the blocks of `ε'` (see
 `New.HCParam.IsKHighest.apply_triangular`), with `o` injective, and let `c` be a coefficient map for
 `ρ` (`s ↦ c (h * expU (s • Y)) v` has derivative `c (h * expU (s • Y)) (ρ Y v)` for `Y` in the Lie
 algebra). Right multiplication by an element `t` of `U(diag ε)` that is triangular for `o`
 multiplies `c h x` by `diagChar u t = ∏ i, t i i ^ u i`. -/
-theorem HCParam.IsKHighest.coef_mul_triangular (ho : o.Injective) {ρ : GlModule n M} {u : n → ℤ}
-    {x : M} {c : USign ε → M →ₗ[ℂ] X} (hx : (toHCParam ε' (-o)).IsKHighest ρ u x)
-    (hc : ρ.IsCoeffMap c) (h t : USign ε) (ht : IsBorelMatrix o t) :
+theorem coef_mul_triangular (h t : USign ε) (ht : IsBorelMatrix o t) :
     c (h * t) x = diagChar u t • c h x := by
   -- `t` is diagonal with entries `exp (θ i * I)`, so `t = exp Y` with `Y` diagonal.
   obtain ⟨θ, hθ⟩ := ht.exists_eq_diagonal_exp ho
@@ -538,9 +545,7 @@ theorem HCParam.IsKHighest.coef_mul_triangular (ho : o.Injective) {ρ : GlModule
 /-- Under the hypotheses of `New.HCParam.IsKHighest.coef_mul_triangular` (`x` highest of weight
 `u`, `c` a coefficient map), the vector `diagChar u b • c h x` depends only on the product `h * b`
 of `h` in `U(diag ε)` and an invertible triangular matrix `b`. -/
-theorem HCParam.IsKHighest.diagChar_smul_coeffMap_eq (ho : o.Injective) {ρ : GlModule n M}
-    {u : n → ℤ} {x : M} {c : USign ε → M →ₗ[ℂ] X} (hx : (toHCParam ε' (-o)).IsKHighest ρ u x)
-    (hc : ρ.IsCoeffMap c) {h h' : USign ε} {b b' : Matrix n n ℂ} (hb : IsBorelMatrix o b)
+theorem diagChar_smul_coeffMap_eq {h h' : USign ε} {b b' : Matrix n n ℂ} (hb : IsBorelMatrix o b)
     (hb' : IsBorelMatrix o b') (h_eq : (h' : Matrix n n ℂ) * b' = h * b) :
     diagChar u b' • c h' x = diagChar u b • c h x := by
   -- write `h' = h * t`; then `t = b * b'⁻¹` is triangular
@@ -550,12 +555,16 @@ theorem HCParam.IsKHighest.diagChar_smul_coeffMap_eq (ho : o.Injective) {ρ : Gl
     exact h.val.isUnit.mul_left_cancel h_eq
   have ht : IsBorelMatrix o t := by
     have h_prod := hb.mul hb'.inv
-    rwa [Matrix.mul_assoc, mul_nonsing_inv _ (isUnit_iff_ne_zero.2 hb'.2), Matrix.mul_one] at h_prod
+    rwa [mul_nonsing_inv_cancel_right _ _ (isUnit_iff_ne_zero.2 hb'.2)] at h_prod
   have char_mul : diagChar u (t * b') = diagChar u b' * diagChar u t := by
     rw [diagChar, diagChar, diagChar, mul_comm]
-    exact (Finset.prod_congr rfl fun i _ ↦ by rw [ht.mul_apply_diag ho hb', mul_zpow]).trans
+    exact (Finset.prod_congr rfl fun _ _ ↦ by rw [ht.mul_apply_diag ho hb', mul_zpow]).trans
       prod_mul_distrib
   rw [hx.coef_mul_triangular ho hc h t ht, smul_smul, char_mul]
+
+end CoeffMap
+
+end HCParam.IsKHighest
 
 variable [CompleteSpace X]
 
@@ -635,6 +644,99 @@ theorem HCParam.IsKHighest.differentiableAt_coeffMap_expU (ho : o.Injective) {ρ
     simpa only [D_apply, v_smul] using hc h (v Y) x t
   exact (hasFDerivAt_of_rays (fun Z ↦ c (h * expU (v Z)) x) D D_cont ray).differentiableAt
 
+variable (ε ε' o) in
+/-- The factorisations `(h, b)` of `blockDiagPart ε' y` with `h` in `U(diag ε)` and `b` invertible
+and triangular for `o`, both block diagonal for `ε'`. -/
+private abbrev borelFactors (y : Matrix n n ℂ) : Set (USign ε × Matrix n n ℂ) :=
+  {(h, b) | IsBorelMatrix o b ∧ (↑h ∈ blockDiagAlg ε' ∧ b ∈ blockDiagAlg ε') ∧
+    blockDiagPart ε' y = h * b}
+
+/-- Let `x` be highest of weight `u` for the order `-o` and the blocks of `ε'`, with `o` injective,
+and let `c` be a continuous coefficient map for `ρ`. If `extend` agrees with
+`(h, b) ↦ diagChar u b • c h x` on every factorisation in `borelFactors ε ε' o y`, then at every
+`y` with `(borelFactors ε ε' o y).Nonempty`, `extend` is complex differentiable at `y` and
+`borelFactors ε ε' o` remains nonempty on a neighbourhood of `y`. -/
+private lemma HCParam.IsKHighest.differentiableAt_borelExtension (ho : o.Injective)
+    {ρ : GlModule n M} {u : n → ℤ} {x : M} {c : USign ε → M →ₗ[ℂ] X}
+    (hx : (toHCParam ε' (-o)).IsKHighest ρ u x) (hc : ρ.IsCoeffMap c)
+    (hc_cont : ∀ y : M, Continuous fun h : USign ε ↦ c h y) {extend : Matrix n n ℂ → X}
+    (extend_eq : ∀ y, ∀ p ∈ borelFactors ε ε' o y, diagChar u p.2 • c p.1 x = extend y)
+    {y : Matrix n n ℂ} (hy : (borelFactors ε ε' o y).Nonempty) :
+    DifferentiableAt ℂ extend y ∧ ∀ᶠ y' in 𝓝 y, (borelFactors ε ε' o y').Nonempty := by
+  -- The chart `Z ↦ exp (v Z) * (1 + Z - v Z)` at `1`, with local inverse `ψ`.
+  let v : Matrix n n ℂ →L[ℝ] Matrix n n ℂ := lowerLiePart ε ε' o 0
+  obtain ⟨ψ, ⟨ψ_deriv, ψ_one⟩, chart⟩ := exists_borel_chart ε' o v hasStrictFDerivAt_exp_zero
+    NormedSpace.exp_zero exp_lowerLiePart_zero_mem_blockDiagAlg lowerMask_lowerLiePart_zero
+  -- the real derivative of `ψ` at `1` is the identity, which is complex linear
+  have ψ_complex : HasFDerivAt ψ (ContinuousLinearMap.id ℂ (Matrix n n ℂ)) 1 :=
+    .of_isLittleO ψ_deriv.isLittleO
+  obtain ⟨⟨h, b⟩, hb : IsBorelMatrix o b, ⟨h_mem, b_mem⟩, y_eq : blockDiagPart ε' y = h * b⟩ := hy
+  -- `shift` takes the block diagonal part of `h⁻¹ * y' * b⁻¹`, so sends `y` to `1`.
+  let shift : Matrix n n ℂ →L[ℂ] Matrix n n ℂ :=
+    blockDiagPart ε' ∘L mulLeftRight ℂ (Matrix n n ℂ) (h : Matrix n n ℂ)⁻¹ b⁻¹
+  have h_det : IsUnit (h : Matrix n n ℂ).det :=
+    isUnit_iff_ne_zero.2 (GeneralLinearGroup.det_ne_zero h.val)
+  have b_det : IsUnit b.det := isUnit_iff_ne_zero.2 hb.2
+  have shift_y : shift y = 1 := by
+    change blockDiagPart ε' ((h : Matrix n n ℂ)⁻¹ * y * b⁻¹) = 1
+    rw [blockDiagPart_mul_right (blockDiagAlg.inv_mem b_mem),
+      blockDiagPart_mul_left (blockDiagAlg.inv_mem h_mem), y_eq,
+      ← Matrix.mul_assoc, nonsing_inv_mul _ h_det, Matrix.one_mul, mul_nonsing_inv _ b_det]
+  let unit (Z : Matrix n n ℂ) : USign ε := h * expU ⟨v Z, lowerLiePart_mem_unitaryLie ε ε' o 0 Z⟩
+  let tri (Z : Matrix n n ℂ) : Matrix n n ℂ := 1 + (1 - v) Z
+  have factor : ∀ᶠ y' in 𝓝 y, IsBorelMatrix o (tri (ψ (shift y'))) ∧
+      (unit (ψ (shift y')), tri (ψ (shift y')) * b) ∈ borelFactors ε ε' o y' := by
+    filter_upwards [shift.cont.tendsto' y 1 shift_y chart] with y' hy'
+    obtain ⟨tri_borel, ⟨exp_mem, tri_mem⟩, shift_eq⟩ := hy' (blockDiagPart_mem _)
+    refine ⟨tri_borel, tri_borel.mul hb, ⟨mul_mem h_mem exp_mem, mul_mem tri_mem b_mem⟩, ?_⟩
+    have h_mul := congrArg (fun z : Matrix n n ℂ ↦ (h : Matrix n n ℂ) * z * b) shift_eq
+    change (h : Matrix n n ℂ) * blockDiagPart ε' ((h : Matrix n n ℂ)⁻¹ * y' * b⁻¹) * b =
+      (h : Matrix n n ℂ) *
+        (NormedSpace.exp (v (ψ (shift y'))) * tri (ψ (shift y'))) * b at h_mul
+    rw [blockDiagPart_mul_right (blockDiagAlg.inv_mem b_mem),
+      blockDiagPart_mul_left (blockDiagAlg.inv_mem h_mem),
+      ← Matrix.mul_assoc (h : Matrix n n ℂ), ← Matrix.mul_assoc (h : Matrix n n ℂ),
+      mul_nonsing_inv _ h_det, Matrix.one_mul, Matrix.mul_assoc, nonsing_inv_mul _ b_det,
+      Matrix.mul_one] at h_mul
+    rw [h_mul]
+    dsimp only [unit]
+    rw [Subgroup.coe_mul, Units.val_mul]
+    change (h : Matrix n n ℂ) * (NormedSpace.exp (v (ψ (shift y'))) * tri (ψ (shift y'))) * b =
+      (h : Matrix n n ℂ) * NormedSpace.exp (v (ψ (shift y'))) * (tri (ψ (shift y')) * b)
+    rw [Matrix.mul_assoc, Matrix.mul_assoc, Matrix.mul_assoc]
+  refine ⟨?_, factor.mono fun y' hy' ↦ Set.nonempty_of_mem hy'.2⟩
+  let inChart (Z : Matrix n n ℂ) : X :=
+    (diagChar u (1 + Z) * diagChar u b) • c (unit Z) x
+  have comp_diff : DifferentiableAt ℂ (inChart ∘ ψ) (shift y) := by
+    rw [shift_y]
+    refine .comp 1 ?_ ψ_complex.differentiableAt
+    rw [ψ_one]
+    have h_entry (i : n) : AnalyticAt ℂ (fun Z : Matrix n n ℂ ↦ (1 + Z) i i) 0 :=
+      analyticAt_const.add
+        ((ContinuousLinearMap.mk
+          ({ toFun Z := Z i i
+             map_add' _ _ := rfl
+             map_smul' _ _ := rfl } : Matrix n n ℂ →ₗ[ℂ] ℂ)
+          ((continuous_apply i).comp (continuous_apply i))).analyticAt 0)
+    have h_char : DifferentiableAt ℂ
+        (fun Z : Matrix n n ℂ ↦ diagChar u (1 + Z) * diagChar u b) 0 :=
+      ((Finset.analyticAt_fun_prod univ fun i _ ↦
+        (h_entry i).zpow (by rw [add_zero, Matrix.one_apply_eq]; exact one_ne_zero)).mul
+          analyticAt_const).differentiableAt
+    exact .smul h_char (hx.differentiableAt_coeffMap_expU ho hc hc_cont h)
+  -- Near `y` we have `extend = inChart ∘ ψ ∘ shift`, because `v Z` has zero diagonal.
+  have tri_diag (Z : Matrix n n ℂ) (i : n) : tri Z i i = (1 + Z) i i := by
+    dsimp only [tri, v]
+    rw [Matrix.add_apply, Matrix.add_apply, sub_apply, one_apply_eq_self, Matrix.sub_apply,
+      lowerLiePart_zero_eq, Matrix.sub_apply, signMatrix_mul_conjTranspose_mul_apply,
+      lowerMask_apply]
+    simp only [lt_irrefl, false_and, ↓reduceIte, map_zero, mul_zero, zero_mul, sub_zero]
+  refine (comp_diff.comp y shift.differentiableAt).congr_of_eventuallyEq (factor.mono ?_)
+  rintro y' ⟨tri_borel, h_factor⟩
+  change extend y' = inChart (ψ (shift y'))
+  simp only [← extend_eq y' _ h_factor, inChart, diagChar, tri_borel.mul_apply_diag ho hb,
+    tri_diag, mul_zpow, prod_mul_distrib]
+
 /-- Let `o` be injective. For each `τ` let `x τ` be a `K`-highest vector of weight `u τ` in the
 `gl n`-module `ρ τ` for the parameter `-o` and signs `ε'`: each `E a a` acts on it by `u τ a`, and
 `E a b` kills it when `ε' a = ε' b` and `o a < o b`. Let `c τ` be a continuous coefficient map for
@@ -651,92 +753,18 @@ theorem HCParam.IsKHighest.isHolOfWeight_coeffMap (ho : o.Injective) {ρ : Φ �
     IsHolOfWeight ε o u (fun h : Φ → USign ε ↦ ℓ fun τ : Φ ↦ c τ (h τ) (x τ)) ε' := by
   -- Extend `h ↦ c τ h (x τ)` by `extend τ (h * b) = diagChar (u τ) b • c τ h (x τ)`, show that this
   -- is well defined and complex differentiable (in the chart of `exists_borel_chart`), and compose
-  -- with `ℓ`. The set `factors y` holds the factorisations of the block diagonal part of `y`.
-  let factors (y : Matrix n n ℂ) : Set (USign ε × Matrix n n ℂ) := {(h, b) |
-    IsBorelMatrix o b ∧ (↑h ∈ blockDiagAlg ε' ∧ b ∈ blockDiagAlg ε') ∧ blockDiagPart ε' y = h * b}
+  -- with `ℓ`.
   have well_defined (τ : Φ) (y : Matrix n n ℂ) :
-      ∃ z : X, ∀ p ∈ factors y, diagChar (u τ) p.2 • c τ p.1 (x τ) = z := by
-    refine ((factors y).pairwise_eq_iff_exists_eq _).1 ?_
+      ∃ z : X, ∀ p ∈ borelFactors ε ε' o y, diagChar (u τ) p.2 • c τ p.1 (x τ) = z := by
+    refine ((borelFactors ε ε' o y).pairwise_eq_iff_exists_eq _).1 ?_
     rintro ⟨h', b'⟩ ⟨hb', -, y_eq'⟩ ⟨h, b⟩ ⟨hb, -, y_eq⟩ -
     exact (hx τ).diagChar_smul_coeffMap_eq ho (hc τ) hb hb' (y_eq'.symm.trans y_eq)
   choose extend extend_eq using well_defined
-  -- The chart `Z ↦ exp (v Z) * (1 + Z - v Z)` at `1`, with local inverse `ψ`.
-  let v : Matrix n n ℂ →L[ℝ] Matrix n n ℂ := lowerLiePart ε ε' o 0
-  obtain ⟨ψ, ⟨ψ_deriv, ψ_one⟩, chart⟩ := exists_borel_chart ε' o v hasStrictFDerivAt_exp_zero
-    NormedSpace.exp_zero exp_lowerLiePart_zero_mem_blockDiagAlg lowerMask_lowerLiePart_zero
-  -- the real derivative of `ψ` at `1` is the identity, which is complex linear
-  have ψ_complex : HasFDerivAt ψ (ContinuousLinearMap.id ℂ (Matrix n n ℂ)) 1 :=
-    .of_isLittleO ψ_deriv.isLittleO
-  have differentiable (τ : Φ) (y : Matrix n n ℂ) (hy : (factors y).Nonempty) :
-      DifferentiableAt ℂ (extend τ) y ∧ ∀ᶠ y' in 𝓝 y, (factors y').Nonempty := by
-    obtain ⟨⟨h, b⟩, hb : IsBorelMatrix o b, ⟨h_mem, b_mem⟩, y_eq : blockDiagPart ε' y = h * b⟩ := hy
-    -- `shift` takes the block diagonal part of `h⁻¹ * y' * b⁻¹`, so sends `y` to `1`.
-    let shift : Matrix n n ℂ →L[ℂ] Matrix n n ℂ :=
-      blockDiagPart ε' ∘L mulLeftRight ℂ (Matrix n n ℂ) (h : Matrix n n ℂ)⁻¹ b⁻¹
-    have h_det : IsUnit (h : Matrix n n ℂ).det :=
-      isUnit_iff_ne_zero.2 (GeneralLinearGroup.det_ne_zero h.val)
-    have b_det : IsUnit b.det := isUnit_iff_ne_zero.2 hb.2
-    have shift_y : shift y = 1 := by
-      change blockDiagPart ε' ((h : Matrix n n ℂ)⁻¹ * y * b⁻¹) = 1
-      rw [blockDiagPart_mul_right (blockDiagAlg.inv_mem b_mem),
-        blockDiagPart_mul_left (blockDiagAlg.inv_mem h_mem), y_eq,
-        ← Matrix.mul_assoc, nonsing_inv_mul _ h_det, Matrix.one_mul, mul_nonsing_inv _ b_det]
-    let unit (Z : Matrix n n ℂ) : USign ε := h * expU ⟨v Z, lowerLiePart_mem_unitaryLie ε ε' o 0 Z⟩
-    let tri (Z : Matrix n n ℂ) : Matrix n n ℂ := 1 + (1 - v) Z
-    have factor : ∀ᶠ y' in 𝓝 y, IsBorelMatrix o (tri (ψ (shift y'))) ∧
-        (unit (ψ (shift y')), tri (ψ (shift y')) * b) ∈ factors y' := by
-      filter_upwards [shift.cont.tendsto' y 1 shift_y chart] with y' hy'
-      obtain ⟨tri_borel, ⟨exp_mem, tri_mem⟩, shift_eq⟩ := hy' (blockDiagPart_mem _)
-      refine ⟨tri_borel, tri_borel.mul hb, ⟨mul_mem h_mem exp_mem, mul_mem tri_mem b_mem⟩, ?_⟩
-      have h_mul := congrArg (fun z : Matrix n n ℂ ↦ (h : Matrix n n ℂ) * z * b) shift_eq
-      change (h : Matrix n n ℂ) * blockDiagPart ε' ((h : Matrix n n ℂ)⁻¹ * y' * b⁻¹) * b =
-        (h : Matrix n n ℂ) *
-          (NormedSpace.exp (v (ψ (shift y'))) * tri (ψ (shift y'))) * b at h_mul
-      rw [blockDiagPart_mul_right (blockDiagAlg.inv_mem b_mem),
-        blockDiagPart_mul_left (blockDiagAlg.inv_mem h_mem),
-        ← Matrix.mul_assoc (h : Matrix n n ℂ), ← Matrix.mul_assoc (h : Matrix n n ℂ),
-        mul_nonsing_inv _ h_det, Matrix.one_mul, Matrix.mul_assoc, nonsing_inv_mul _ b_det,
-        Matrix.mul_one] at h_mul
-      rw [h_mul]
-      dsimp only [unit]
-      rw [Subgroup.coe_mul, Units.val_mul]
-      change (h : Matrix n n ℂ) * (NormedSpace.exp (v (ψ (shift y'))) * tri (ψ (shift y'))) * b =
-        (h : Matrix n n ℂ) * NormedSpace.exp (v (ψ (shift y'))) * (tri (ψ (shift y')) * b)
-      rw [Matrix.mul_assoc, Matrix.mul_assoc, Matrix.mul_assoc]
-    refine ⟨?_, factor.mono fun y' hy' ↦ Set.nonempty_of_mem hy'.2⟩
-    let inChart (Z : Matrix n n ℂ) : X :=
-      (diagChar (u τ) (1 + Z) * diagChar (u τ) b) • c τ (unit Z) (x τ)
-    have comp_diff : DifferentiableAt ℂ (inChart ∘ ψ) (shift y) := by
-      rw [shift_y]
-      refine .comp 1 ?_ ψ_complex.differentiableAt
-      rw [ψ_one]
-      have h_entry (i : n) : AnalyticAt ℂ (fun Z : Matrix n n ℂ ↦ (1 + Z) i i) 0 :=
-        analyticAt_const.add
-          ((ContinuousLinearMap.mk
-            ({ toFun Z := Z i i
-               map_add' _ _ := rfl
-               map_smul' _ _ := rfl } : Matrix n n ℂ →ₗ[ℂ] ℂ)
-            ((continuous_apply i).comp (continuous_apply i))).analyticAt 0)
-      have h_char : DifferentiableAt ℂ
-          (fun Z : Matrix n n ℂ ↦ diagChar (u τ) (1 + Z) * diagChar (u τ) b) 0 :=
-        ((Finset.analyticAt_fun_prod univ fun i _ ↦
-          (h_entry i).zpow (by rw [add_zero, Matrix.one_apply_eq]; exact one_ne_zero)).mul
-            analyticAt_const).differentiableAt
-      exact .smul h_char ((hx τ).differentiableAt_coeffMap_expU ho (hc τ) (hc_cont τ) h)
-    -- Near `y` we have `extend τ = inChart ∘ ψ ∘ shift`, because `v Z` has zero diagonal.
-    have tri_diag (Z : Matrix n n ℂ) (i : n) : tri Z i i = (1 + Z) i i := by
-      dsimp only [tri, v]
-      rw [Matrix.add_apply, Matrix.add_apply, sub_apply, one_apply_eq_self, Matrix.sub_apply,
-        lowerLiePart_zero_eq, Matrix.sub_apply, signMatrix_mul_conjTranspose_mul_apply,
-        lowerMask_apply]
-      simp only [lt_irrefl, false_and, ↓reduceIte, map_zero, mul_zero, zero_mul, sub_zero]
-    refine (comp_diff.comp y shift.differentiableAt).congr_of_eventuallyEq (factor.mono ?_)
-    rintro y' ⟨tri_borel, h_factor⟩
-    change extend τ y' = inChart (ψ (shift y'))
-    simp only [← extend_eq τ y' _ h_factor, inChart, diagChar, tri_borel.mul_apply_diag ho hb,
-      tri_diag, mul_zpow, prod_mul_distrib]
+  have differentiable (τ : Φ) (y : Matrix n n ℂ) (hy : (borelFactors ε ε' o y).Nonempty) :
+      DifferentiableAt ℂ (extend τ) y ∧ ∀ᶠ y' in 𝓝 y, (borelFactors ε ε' o y').Nonempty :=
+    (hx τ).differentiableAt_borelExtension ho (hc τ) (hc_cont τ) (extend_eq τ) hy
   refine ⟨fun z ↦ ℓ fun τ ↦ extend τ (z τ), fun h b hb h_block ↦ ?_⟩
-  have mem (τ : Φ) : (h τ, b τ) ∈ factors (h τ * b τ) :=
+  have mem (τ : Φ) : (h τ, b τ) ∈ borelFactors ε ε' o (h τ * b τ) :=
     ⟨hb τ, h_block τ, blockDiagPart_of_mem (mul_mem (h_block τ).1 (h_block τ).2)⟩
   refine ⟨analyticAt_of_eventually_differentiableAt ?_, by
     simp only [← extend_eq _ _ (h _, b _) (mem _), ℓ.map_smul_univ, smul_eq_mul]⟩
@@ -860,6 +888,46 @@ lemma eventually_exists_isCircleFactorization (ho : o.Injective) {w : n → ℤ}
       weightMinors_eq := minors_x
       diagonal_mul_eq := on_circle }, hx_near⟩
 
+omit [DecidableEq n] in
+/-- The product of diagonal characters `∏ τ, diagChar (u τ) (b τ)` over all places `τ`. -/
+private noncomputable abbrev prodDiagChar (u : Φ → n → ℤ) (b : Φ → Matrix n n ℂ) : ℂ :=
+  ∏ τ : Φ, diagChar (u τ) (b τ)
+
+/-- Evaluating a block-diagonal Borel-equivariant extension `F'` of `F` along a circle
+factorisation `A` at a point `s` of the unit circle recovers `F (diag (s ^ o) * g)` up to the
+diagonal characters of `b` and `diag (s ^ o)`. -/
+private lemma apply_isCircleFactorization_on_circle (ho : o.Injective) {u : Φ → n → ℤ}
+    {F : (Φ → USign ε) → ℂ} {F' : (Φ → Matrix n n ℂ) → ℂ}
+    (hF' : ∀ (h : Φ → USign ε) (b : Φ → Matrix n n ℂ), (∀ τ : Φ, IsBorelMatrix o (b τ)) →
+      (∀ τ : Φ, (h τ : Matrix n n ℂ) ∈ blockDiagAlg ε' ∧ b τ ∈ blockDiagAlg ε') →
+      F' (fun τ : Φ ↦ h τ * b τ) = prodDiagChar u b * F h)
+    {g : Φ → USign ε} (hg : ∀ τ : Φ, (g τ : Matrix n n ℂ) ∈ blockDiagAlg ε')
+    {A : Φ → ℂ → Matrix n n ℂ} {b : Φ → Matrix n n ℂ}
+    (h_factor : ∀ τ : Φ, IsCircleFactorization ε' o (u τ) (g τ) (A τ) (b τ)) (s : Circle) :
+    F' (fun τ ↦ A τ s) = (prodDiagChar u b)⁻¹ *
+      (∏ τ, ∏ i, ((s : ℂ) ^ o i) ^ u τ i)⁻¹ *
+      F fun τ ↦ diagTorus ε (fun i ↦ s ^ o i) * g τ := by
+  -- With `d = diag (s ^ o)` we have `A s = (d g) (d b)⁻¹`, and `d b` is triangular.
+  let dg (τ : Φ) : USign ε := diagTorus ε (fun i ↦ s ^ o i) * g τ
+  let db (τ : Φ) : Matrix n n ℂ := diagonal (fun i ↦ (s : ℂ) ^ o i) * b τ
+  have db_tri (τ : Φ) : IsBorelMatrix o (db τ) :=
+    (isBorelMatrix_diagonal s).mul (h_factor τ).isBorelMatrix
+  have blocks (τ : Φ) : ↑(dg τ) ∈ blockDiagAlg ε' ∧ (db τ)⁻¹ ∈ blockDiagAlg ε' :=
+    ⟨mul_mem (diagonal_mem_blockDiagAlg _) (hg τ),
+      blockDiagAlg.inv_mem (mul_mem (diagonal_mem_blockDiagAlg _) (h_factor τ).mem_blockDiagAlg)⟩
+  have A_eq (τ : Φ) : (dg τ : Matrix n n ℂ) * (db τ)⁻¹ = A τ s := by
+    have dg_eq : (dg τ : Matrix n n ℂ) = A τ s * db τ := (h_factor τ).diagonal_mul_eq s
+    rw [dg_eq, mul_nonsing_inv_cancel_right _ _ (isUnit_iff_ne_zero.2 (db_tri τ).2)]
+  have char_inv (τ : Φ) : diagChar (u τ) (db τ)⁻¹ =
+      (diagChar (u τ) (b τ))⁻¹ * (∏ i, ((s : ℂ) ^ o i) ^ u τ i)⁻¹ := by
+    rw [diagChar, diagChar, ← prod_inv_distrib, ← prod_inv_distrib, ← prod_mul_distrib]
+    refine Finset.prod_congr rfl fun i _ ↦ ?_
+    rw [(db_tri τ).inv_apply_diag ho i]
+    dsimp only [db]
+    rw [diagonal_mul, _root_.mul_inv_rev, mul_zpow, _root_.inv_zpow, _root_.inv_zpow]
+  simpa only [prodDiagChar, A_eq, char_inv, prod_mul_distrib, prod_inv_distrib] using
+    hF' dg (fun τ ↦ (db τ)⁻¹) (fun τ ↦ (db_tri τ).inv) blocks
+
 /-- The circle mean at a point with a circle factorisation, for injective `o`. Let `F'` extend `F`
 to products `h * b` with factor `∏ τ, diagChar (u τ) (b τ)`, as in `New.IsHolOfWeight`, with blocks
 given by `ε'`. Let each `g τ` be block diagonal with circle factorisation
@@ -881,32 +949,13 @@ theorem circle_mean_of_isCircleFactorization (ho : o.Injective) {u : Φ → n �
         F (fun τ : Φ ↦ diagTorus ε (fun i : n ↦ θ.toCircle ^ o i) * g τ) *
           ((∏ τ : Φ, ∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ u τ i)⁻¹ * q θ.toCircle) =
       q 0 * (∏ τ : Φ, weightMinors (u τ) (g τ)) * F 1 := by
-  have b_tri (τ : Φ) : IsBorelMatrix o (b τ) := (h_factor τ).isBorelMatrix
-  let β : ℂ := ∏ τ : Φ, ∏ i : n, b τ i i ^ u τ i
+  let β : ℂ := prodDiagChar u b
   have β_ne : β ≠ 0 := Finset.prod_ne_zero_iff.2 fun τ _ ↦
-    Finset.prod_ne_zero_iff.2 fun i _ ↦ zpow_ne_zero _ ((b_tri τ).diag_ne_zero ho i)
-  -- With `d = diag (s ^ o)` we have `A s = (d g) (d b)⁻¹`, and `d b` is triangular.
+    Finset.prod_ne_zero_iff.2 fun i _ ↦
+      zpow_ne_zero _ ((h_factor τ).isBorelMatrix.diag_ne_zero ho i)
   have on_circle (s : Circle) : F' (fun τ ↦ A τ s) = β⁻¹ * (∏ τ, ∏ i, ((s : ℂ) ^ o i) ^ u τ i)⁻¹ *
-      F fun τ ↦ diagTorus ε (fun i ↦ s ^ o i) * g τ := by
-    let dg (τ : Φ) : USign ε := diagTorus ε (fun i ↦ s ^ o i) * g τ
-    let db (τ : Φ) : Matrix n n ℂ := diagonal (fun i ↦ (s : ℂ) ^ o i) * b τ
-    have db_tri (τ : Φ) : IsBorelMatrix o (db τ) := (isBorelMatrix_diagonal s).mul (b_tri τ)
-    have blocks (τ : Φ) : ↑(dg τ) ∈ blockDiagAlg ε' ∧ (db τ)⁻¹ ∈ blockDiagAlg ε' :=
-      ⟨mul_mem (diagonal_mem_blockDiagAlg _) (hg τ),
-        blockDiagAlg.inv_mem (mul_mem (diagonal_mem_blockDiagAlg _) (h_factor τ).mem_blockDiagAlg)⟩
-    have A_eq (τ : Φ) : (dg τ : Matrix n n ℂ) * (db τ)⁻¹ = A τ s := by
-      have dg_eq : (dg τ : Matrix n n ℂ) = A τ s * db τ := (h_factor τ).diagonal_mul_eq s
-      rw [dg_eq, Matrix.mul_assoc, mul_nonsing_inv _ (isUnit_iff_ne_zero.2 (db_tri τ).2),
-        Matrix.mul_one]
-    have char_inv (τ : Φ) : diagChar (u τ) (db τ)⁻¹ =
-        (∏ i, b τ i i ^ u τ i)⁻¹ * (∏ i, ((s : ℂ) ^ o i) ^ u τ i)⁻¹ := by
-      rw [diagChar, ← prod_inv_distrib, ← prod_inv_distrib, ← prod_mul_distrib]
-      refine Finset.prod_congr rfl fun i _ ↦ ?_
-      rw [(db_tri τ).inv_apply_diag ho i]
-      dsimp only [db]
-      rw [diagonal_mul, _root_.mul_inv_rev, mul_zpow, _root_.inv_zpow, _root_.inv_zpow]
-    simpa only [A_eq, char_inv, prod_mul_distrib, prod_inv_distrib] using
-      hF' dg (fun τ ↦ (db τ)⁻¹) (fun τ ↦ (db_tri τ).inv) blocks
+      F fun τ ↦ diagTorus ε (fun i ↦ s ^ o i) * g τ :=
+    apply_isCircleFactorization_on_circle ho hF' hg h_factor s
   have at_centre : F' (fun τ ↦ A τ 0) = F 1 := by
     have h1 := hF' 1 1 (fun _ ↦ isBorelMatrix_one) (fun _ ↦ ⟨one_mem _, one_mem _⟩)
     simpa only [Pi.one_apply, Submonoid.coe_one, Units.val_one, Matrix.mul_one, diagChar_one,
@@ -962,6 +1011,39 @@ private lemma continuous_diagonal_zpow_prod_inv_mul {u : Φ → n → ℤ} {q : 
           h_circ.continuousAt)
   exact (continuous_pi fun _ ↦ h_d).prodMk h_weight
 
+/-- For real-analytic matrix paths `c τ` and a function `F'` analytic at `diag (s ^ o) * c τ t`
+for every `s` on the unit circle and every `t : ℝ`, the circle integral of
+`F' (fun τ ↦ diag (θ ^ o) * c τ t) * ((∏ τ, ∏ i, (θ ^ o i) ^ u τ i)⁻¹ * q θ)` is real-analytic
+on `ℝ`, when `q` is analytic on a neighbourhood of the closed unit disc. -/
+private lemma analyticOnNhd_circle_mean_along_path {u : Φ → n → ℤ} {q : ℂ → ℂ}
+    (hq : AnalyticOnNhd ℂ q (closedBall 0 1)) {F' : (Φ → Matrix n n ℂ) → ℂ}
+    {c : Φ → ℝ → Matrix n n ℂ} (hc : ∀ τ t, AnalyticAt ℝ (c τ) t)
+    (hF' : ∀ (s : Circle) (t : ℝ),
+      AnalyticAt ℂ F' fun τ ↦ diagonal (fun i ↦ (s : ℂ) ^ o i) * c τ t) :
+    AnalyticOnNhd ℝ (fun t : ℝ ↦ ∫ θ : UnitAddCircle,
+      F' (fun τ ↦ diagonal (fun i ↦ (θ.toCircle : ℂ) ^ o i) * c τ t) *
+        ((∏ τ : Φ, ∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ u τ i)⁻¹ * q θ.toCircle)) .univ := by
+  let ι (θ : UnitAddCircle) : (Φ → Matrix n n ℂ) × ℂ :=
+    (fun _ ↦ diagonal fun i ↦ (θ.toCircle : ℂ) ^ o i,
+      (∏ τ : Φ, ∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ u τ i)⁻¹ * q θ.toCircle)
+  have hι : Continuous ι := continuous_diagonal_zpow_prod_inv_mul hq
+  let pA : (Φ → Matrix n n ℂ) × ((Φ → Matrix n n ℂ) × ℂ) →L[ℂ] (Φ → Matrix n n ℂ) :=
+    ContinuousLinearMap.fst ℂ (Φ → Matrix n n ℂ) ((Φ → Matrix n n ℂ) × ℂ)
+  let pB : (Φ → Matrix n n ℂ) × ((Φ → Matrix n n ℂ) × ℂ) →L[ℂ] (Φ → Matrix n n ℂ) :=
+    (ContinuousLinearMap.fst ℂ (Φ → Matrix n n ℂ) ℂ).comp
+      (ContinuousLinearMap.snd ℂ (Φ → Matrix n n ℂ) ((Φ → Matrix n n ℂ) × ℂ))
+  let pW : (Φ → Matrix n n ℂ) × ((Φ → Matrix n n ℂ) × ℂ) →L[ℂ] ℂ :=
+    (ContinuousLinearMap.snd ℂ (Φ → Matrix n n ℂ) ℂ).comp
+      (ContinuousLinearMap.snd ℂ (Φ → Matrix n n ℂ) ((Φ → Matrix n n ℂ) × ℂ))
+  intro t _
+  -- the integrand is analytic in the point, uniformly in `θ`, which enters through `ι θ`
+  have h_fam := IsAnalyticFamily.of_analyticAt (p := fun τ ↦ c τ t) hι
+    (fun p ↦ F' (p.2.1 * p.1) * p.2.2) fun θ ↦
+      ((hF' θ.toCircle t).comp ((pB.analyticAt _).mul (pA.analyticAt _))).mul
+        (pW.analyticAt _)
+  exact (h_fam.analyticAt_integral volume).restrictScalars.comp_of_eq
+    (.pi fun τ ↦ hc τ t) rfl
+
 namespace IsHolOfWeight
 
 /-- The mean over the circle `diag (s ^ o)` of a function of weight `u`. Let `o` be injective and
@@ -1000,24 +1082,8 @@ theorem circle_mean_weightMinors (ho : o.Injective) {u : Φ → n → ℤ}
   let rhs (t : ℝ) : ℂ := q 0 * (∏ τ, weightMinors (u τ) (c τ t)) * F 1
   suffices h_path : lhs = rhs by
     simpa only [lhs, rhs, weight, on_path, c_one] using congrFun h_path 1
-  let ι (θ : UnitAddCircle) : (Φ → Matrix n n ℂ) × ℂ := (fun _ ↦ d θ.toCircle, weight θ.toCircle)
-  have hι : Continuous ι := continuous_diagonal_zpow_prod_inv_mul hq
-  let pA : (Φ → Matrix n n ℂ) × ((Φ → Matrix n n ℂ) × ℂ) →L[ℂ] (Φ → Matrix n n ℂ) :=
-    ContinuousLinearMap.fst ℂ (Φ → Matrix n n ℂ) ((Φ → Matrix n n ℂ) × ℂ)
-  let pB : (Φ → Matrix n n ℂ) × ((Φ → Matrix n n ℂ) × ℂ) →L[ℂ] (Φ → Matrix n n ℂ) :=
-    (ContinuousLinearMap.fst ℂ (Φ → Matrix n n ℂ) ℂ).comp
-      (ContinuousLinearMap.snd ℂ (Φ → Matrix n n ℂ) ((Φ → Matrix n n ℂ) × ℂ))
-  let pW : (Φ → Matrix n n ℂ) × ((Φ → Matrix n n ℂ) × ℂ) →L[ℂ] ℂ :=
-    (ContinuousLinearMap.snd ℂ (Φ → Matrix n n ℂ) ℂ).comp
-      (ContinuousLinearMap.snd ℂ (Φ → Matrix n n ℂ) ((Φ → Matrix n n ℂ) × ℂ))
-  have lhs_analytic : AnalyticOnNhd ℝ lhs .univ := fun t _ ↦ by
-    -- the integrand is analytic in the point, uniformly in `θ`, which enters through `ι θ`
-    have h_fam := IsAnalyticFamily.of_analyticAt (p := fun τ ↦ (c τ t : Matrix n n ℂ)) hι
-      (fun p ↦ F' (p.2.1 * p.1) * p.2.2) fun θ ↦
-        ((on_path θ.toCircle t).1.comp ((pB.analyticAt _).mul (pA.analyticAt _))).mul
-          (pW.analyticAt _)
-    exact (h_fam.analyticAt_integral volume).restrictScalars.comp_of_eq
-      (.pi fun τ ↦ c_analytic τ t) rfl
+  have lhs_analytic : AnalyticOnNhd ℝ lhs .univ :=
+    analyticOnNhd_circle_mean_along_path hq c_analytic fun s t ↦ (on_path s t).1
   have rhs_analytic : AnalyticOnNhd ℝ rhs .univ := fun t _ ↦
     (analyticAt_const.mul (Finset.analyticAt_fun_prod univ fun τ _ ↦ by
       have h_det : ((c τ t : USign ε) : Matrix n n ℂ).det ≠ 0 :=

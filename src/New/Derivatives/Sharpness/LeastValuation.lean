@@ -1,12 +1,15 @@
 module
 
 import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
-import Mathlib.NumberTheory.SumFourSquares
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+import TauCeti.Data.Finsupp.Prod
+import TauCeti.RingTheory.MvPowerSeries.CopySubst
 import TauCeti.RingTheory.MvPowerSeries.Derivative
+import TauCeti.RingTheory.MvPowerSeries.LowestTerm
 import TauCeti.RingTheory.MvPowerSeries.Rescale
 import TauCeti.RingTheory.PowerSeries.Rescale
+import TauCeti.NumberTheory.Padics.FourSquares
 public import Lib.CM.FormalGroup.PrimeNotation
 public import New.Derivatives.FormalGroup.Resolution
 import New.Derivatives.FormalGroup.ThetaProducts
@@ -120,12 +123,9 @@ the `f i` has lowest term `(∏ c i) * z ^ (∑ α i)`. -/
 lemma IsLowestTerm.prod {X R ι : Type} [CommSemiring R] {w : X → ℕ} {s : Finset ι}
     {f : ι → MvPowerSeries X R} {α : ι → X →₀ ℕ} {c : ι → R}
     (hf : ∀ i ∈ s, IsLowestTerm w (f i) (α i) (c i)) :
-    IsLowestTerm w (∏ i ∈ s, f i) (∑ i ∈ s, α i) (∏ i ∈ s, c i) := by
-  induction s using cons_induction with
-  | empty => simp [IsLowestTerm]
-  | cons i s hi ih =>
-    simp only [prod_cons, sum_cons]
-    exact (hf i (mem_cons_self i s)).mul (ih fun j hj ↦ hf j (mem_cons_of_mem hj))
+    IsLowestTerm w (∏ i ∈ s, f i) (∑ i ∈ s, α i) (∏ i ∈ s, c i) :=
+  MvPowerSeries.isLowestTerm_iff.mp
+    (MvPowerSeries.IsLowestTerm.prod fun i hi ↦ MvPowerSeries.isLowestTerm_iff.mpr (hf i hi))
 
 /-- If `f` has lowest term `c * z ^ α`, then `f ^ k` has lowest term `c ^ k * z ^ (k • α)`. -/
 lemma IsLowestTerm.pow {X R : Type} [CommSemiring R] {w : X → ℕ} {f : MvPowerSeries X R}
@@ -144,121 +144,29 @@ noncomputable def copySubst {X K R : Type} [Fintype X] [Fintype K] [CommRing R] 
 section copySubst
 variable {X K R : Type} [Fintype X] [Fintype K] [CommRing R]
 
-lemma hasSubst_sum_smul_X (a : K → R) :
-    HasSubst fun x : X ↦ ∑ k : K, a k • (MvPowerSeries.X (x, k) : MvPowerSeries (X × K) R) :=
-  hasSubst_of_constantCoeff_zero (by simp)
-
 lemma copySubst_apply (a : K → R) (F : MvPowerSeries X R) :
     copySubst a F = F.subst fun x : X ↦ ∑ k : K, a k • MvPowerSeries.X (x, k) :=
   substAlgHom_apply _ F
 
-/-- The chain rule: the derivative of `F (∑ a_l z_l)` in the `k`-th copy of the variable `x` is
-`a_k` times `(∂_x F) (∑ a_l z_l)`. -/
-lemma pderiv_copySubst (a : K → R) (F : MvPowerSeries X R) (x : X) (k : K) :
-    pderiv (x, k) (copySubst a F) = a k • copySubst a (pderiv x F) := by
-  classical
-  have h_form (y : X) : pderiv (x, k) (∑ k' : K, a k' • MvPowerSeries.X (y, k')) =
-      if y = x then a k • (1 : MvPowerSeries (X × K) R) else 0 := by
-    simp [pderiv_X, Pi.single_apply, Prod.ext_iff, ite_and]
-  -- `-map_sum`: the derivative of each linear form is rewritten as a whole by `h_form`
-  simp [copySubst_apply, pderiv_subst (hasSubst_sum_smul_X a), h_form, -map_sum]
+private lemma copySubst_eq_tauCeti (a : K → R) (F : MvPowerSeries X R) :
+    copySubst a F = MvPowerSeries.copySubst a F :=
+  (copySubst_apply a F).trans (MvPowerSeries.copySubst_apply a F).symm
 
 /-- The substitution of copies commutes with a change of coefficients along a ring map. -/
 lemma map_copySubst {S : Type} [CommRing S] (f : R →+* S) (a : K → R) (F : MvPowerSeries X R) :
     map f (copySubst a F) = copySubst (fun k : K ↦ f (a k)) (map f F) := by
-  rw [copySubst_apply, copySubst_apply, map_subst (hasSubst_sum_smul_X a)]
-  simp [smul_eq_C_mul]
+  simpa only [copySubst_eq_tauCeti] using MvPowerSeries.map_copySubst f a F
 
 /-- Setting all copies but the `k`-th to zero turns `F (∑ a_l z_l)` into `F (a_k z)`. -/
 lemma killCompl_copySubst (a : K → R) (F : MvPowerSeries X R) (k : K) :
     killCompl (Function.Embedding.sectL X k) (copySubst a F) = rescale (fun _ : X ↦ a k) F := by
-  have h_form (x : X) : killCompl (Function.Embedding.sectL X k)
-      (∑ k' : K, a k' • MvPowerSeries.X (x, k')) = a k • MvPowerSeries.X (R := R) x := by
-    rw [map_sum, sum_eq_single_of_mem k (mem_univ k), map_smul]
-    · exact congrArg (a k • ·) (killCompl_X x)
-    exact fun k' _ hk' ↦ by simp [killCompl_X_eq_zero, Prod.ext_iff, hk'.symm]
-  ext d
-  -- Both coefficients are sums over the monomials of `F`; compare them term by term.
-  rw [coeff_killCompl, copySubst_apply, coeff_subst (hasSubst_sum_smul_X a), rescale_eq_subst,
-    coeff_subst (HasSubst.smul_X _)]
-  refine finsum_congr fun n ↦ ?_
-  simp only [← coeff_killCompl, map_finsuppProd, map_pow, h_form, Pi.smul_apply']
+  simpa only [copySubst_eq_tauCeti] using MvPowerSeries.killCompl_copySubst a F k
 
 /-- Scaling all variables by `r` commutes with the substitution of copies: both composites send
 `F` to `F (∑ r a_k z_k)`. -/
 lemma rescale_copySubst (a : K → R) (r : R) (F : MvPowerSeries X R) :
     rescale (fun _ : X × K ↦ r) (copySubst a F) = copySubst a (rescale (fun _ : X ↦ r) F) := by
-  have ha := hasSubst_sum_smul_X (X := X) a
-  rw [copySubst_apply, copySubst_apply, MvPowerSeries.rescale_subst _ ha,
-    MvPowerSeries.subst_rescale _ _ ha]
-  congr 1
-  funext x
-  simp only [← rescaleAlgHom_apply, map_sum, map_smul, rescaleAlgHom_X, ← smul_eq_C_mul,
-    Pi.smul_apply', smul_sum, smul_smul, mul_comm r]
-
-/-- The exponent `γ.mapDomain Prod.fst` adds up the copies of each variable in `γ`. -/
-lemma mapDomain_fst_apply (γ : X × K →₀ ℕ) (x : X) :
-    γ.mapDomain Prod.fst x = ∑ k : K, γ (x, k) := by
-  classical simp [Finsupp.mapDomain, Finsupp.sum_fintype, Finsupp.single_apply,
-    Fintype.sum_prod_type]
-
-/-- For `γ : X × K →₀ ℕ`, let `γ.mapDomain Prod.fst` be the exponent on `X` that adds up `γ (x, k)`
-over `k`. Then `∏ x, (γ.mapDomain Prod.fst x)!` is `∏ y, (γ y)!` times the product over `x` of the
-multinomial coefficients of the exponents `γ (x, k)`, `k : K`. -/
-lemma prod_factorial_mapDomain_fst (γ : X × K →₀ ℕ) :
-    ∏ x : X, (γ.mapDomain Prod.fst x)! =
-      (∏ y : X × K, (γ y)!) * ∏ x : X, multinomial univ fun k : K ↦ γ (x, k) := by
-  simp only [mapDomain_fst_apply, ← multinomial_spec, Fintype.prod_prod_type, prod_mul_distrib]
-
-/-- Let `δ` be the exponent that adds up the copies of each variable in `γ`. Then `γ!` times the
-coefficient of `z ^ γ` in `F (∑ a_k z_k)` is `a ^ γ` times `δ!` times the coefficient of `z ^ δ`
-in `F`. -/
-lemma prod_factorial_mul_coeff_copySubst (a : K → R) (F : MvPowerSeries X R) (γ : X × K →₀ ℕ) :
-    (∏ y : X × K, ((γ y)! : R)) * coeff γ (copySubst a F) =
-      (∏ y : X × K, a y.2 ^ γ y) * (∏ x : X, ((γ.mapDomain Prod.fst x)! : R)) *
-        coeff (γ.mapDomain Prod.fst) F := by
-  classical
-  -- Apply the chain rule along `z ^ γ`.
-  -- `jetPairing P F` is `P(∂)F(0)`. The map `linSubst M` substitutes `∑ M x y • z_x` for `y`.
-  set δ : X →₀ ℕ := γ.mapDomain Prod.fst with hδ
-  let M : Matrix X (X × K) R := fun x y ↦ if y.1 = x then a y.2 else 0
-  have h_subst : copySubst a F = F.subst fun x : X ↦ linearSeries (M x) := by
-    rw [copySubst_apply]
-    congr 1; funext x
-    rw [linearSeries, Fintype.sum_prod_type, sum_eq_single_of_mem x (mem_univ x)]
-    · simp only [M, ↓reduceIte]
-    · exact fun x' _ hx' ↦ sum_eq_zero fun k _ ↦ by simp only [M, hx', ↓reduceIte, zero_smul]
-  have h_monomial : linSubst M (.monomial γ 1) = .monomial δ (∏ y : X × K, a y.2 ^ γ y) := by
-    rw [MvPolynomial.monomial_eq, map_one, one_mul, MvPolynomial.monomial_eq,
-      Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
-      Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), map_prod]
-    simp only [map_pow, linSubst, MvPolynomial.aeval_X, M, ite_smul, zero_smul, sum_ite_eq,
-      mem_univ, ↓reduceIte, MvPolynomial.smul_eq_C_mul, mul_pow, prod_mul_distrib, map_prod]
-    rw [Fintype.prod_prod_type (f := fun y : X × K ↦ MvPolynomial.X y.1 ^ γ y)]
-    simp only [hδ, mapDomain_fst_apply, prod_pow_eq_pow_sum]
-  calc _ = jetPairing (.monomial γ 1) (copySubst a F) := by
-        rw [jetPairing_monomial, one_mul,
-          Finsupp.prod_fintype _ _ (fun _ ↦ by rw [factorial_zero, cast_one])]
-    _ = jetPairing (.monomial δ (∏ y : X × K, a y.2 ^ γ y)) F := by
-      rw [h_subst, jet_subst_linearSeries, h_monomial]
-    _ = (∏ y : X × K, a y.2 ^ γ y) * (∏ x : X, ((δ x)! : R)) * coeff δ F := by
-      rw [jetPairing_monomial, Finsupp.prod_fintype _ _ (fun _ ↦ by rw [factorial_zero, cast_one]),
-        mul_assoc]
-
-/-- Over a domain of characteristic zero, the coefficient of `z ^ γ` in `F (∑ a_k z_k)` is `a ^ γ`
-times a product of multinomial coefficients times the coefficient of `F` whose exponent adds up the
-copies of each variable in `γ`. -/
-lemma coeff_copySubst [IsDomain R] [CharZero R] (a : K → R) (F : MvPowerSeries X R)
-    (γ : X × K →₀ ℕ) :
-    coeff γ (copySubst a F) = (∏ y : X × K, a y.2 ^ γ y) *
-      (∏ x : X, multinomial univ fun k : K ↦ γ (x, k) : ℕ) * coeff (γ.mapDomain Prod.fst) F := by
-  have h_factorial : (∏ x : X, ((γ.mapDomain Prod.fst x)! : R)) = (∏ y : X × K, ((γ y)! : R)) *
-      (∏ x : X, multinomial univ fun k : K ↦ γ (x, k) : ℕ) :=
-    mod_cast congrArg (Nat.cast (R := R)) (prod_factorial_mapDomain_fst γ)
-  refine mul_left_cancel₀ (a := ∏ y : X × K, ((γ y)! : R))
-    (by simp [prod_ne_zero_iff, factorial_ne_zero]) ?_
-  rw [prod_factorial_mul_coeff_copySubst, h_factorial]
-  ring
+  simpa only [copySubst_eq_tauCeti] using MvPowerSeries.rescale_copySubst a r F
 
 /-- A coefficient of `F (∑ a_k z_k)` with integral `a_k` is at most as large as the coefficient of
 `F` of the same degree, of which it is an integral multiple. The degree of the exponent `γ` adds up
@@ -266,22 +174,9 @@ the copies of each variable. -/
 lemma norm_coeff_copySubst_le {p : ℕ} [Fact p.Prime] {a : K → ℂ_[p]} (ha : ∀ k : K, ‖a k‖ ≤ 1)
     (F : MvPowerSeries X ℂ_[p]) (γ : X × K →₀ ℕ) :
     ‖coeff γ (copySubst a F)‖ ≤ ‖coeff (γ.mapDomain Prod.fst) F‖ := by
-  rw [coeff_copySubst, norm_mul, norm_mul, norm_prod]
-  refine mul_le_of_le_one_left (norm_nonneg _)
-    ((mul_le_of_le_one_left (norm_nonneg _) ?_).trans (IsUltrametricDist.norm_natCast_le_one _ _))
-  exact prod_le_one₀ (by simp) fun y _ ↦ by simpa using pow_le_one₀ (norm_nonneg _) (ha y.2)
+  simpa only [copySubst_eq_tauCeti] using MvPowerSeries.norm_coeff_copySubst_le ha F γ
 
 end copySubst
-
-/-- Every `p`-adic integer is a sum of four squares, by Lagrange's theorem and compactness. -/
-lemma padicInt_sum_four_squares {p : ℕ} [Fact p.Prime] (x : ℤ_[p]) :
-    ∃ a : Fin 4 → ℤ_[p], ∑ i : Fin 4, a i ^ 2 = x := by
-  -- The range of the sum of four squares is closed and contains the dense set of naturals.
-  change x ∈ Set.range fun a : Fin 4 → ℤ_[p] ↦ ∑ i : Fin 4, a i ^ 2
-  refine PadicInt.denseRange_natCast.induction_on x
-    (isCompact_range (by fun_prop)).isClosed fun k : ℕ ↦ ?_
-  obtain ⟨a, b, c, e, h_sum⟩ := k.sum_four_squares
-  exact ⟨![a, b, c, e], by simp [Fin.sum_univ_four, ← h_sum]⟩
 
 namespace CMLattice
 
@@ -383,7 +278,7 @@ lemma leastValLE_of_rescale {ν : X →₀ ℕ} {r : ℝ} {δ : Fin n → ℂ_[p
     C.LeastValLE μ m n ν r := by
   have h_deg : (ν.embDomain (Function.Embedding.sectL X ())).mapDomain Prod.fst = ν := by
     ext
-    simp [mapDomain_fst_apply, ← Function.Embedding.sectL_apply]
+    simp [Finsupp.mapDomain_fst_apply, ← Function.Embedding.sectL_apply]
   rw [← h_deg]
   -- substitute `z_c = δ_c z`, with a single new copy `z` of the variables
   refine leastValLE_of_copySubst (A := fun c _ ↦ δ c) (fun c _ ↦ hδ c) hH ?_
@@ -448,8 +343,7 @@ lemma prod_rescale_theta_mem [PrimeSevenModEight d] (C : CMLattice d) {n : ℕ} 
   have hg' : constantCoeff g = 0 := hg
   have hresc (c : Fin n) : constantCoeff (g.rescale (η (δ c))) = 0 := by
     change PowerSeries.constantCoeff (g.rescale (η (δ c))) = 0
-    rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_rescale, pow_zero,
-      one_mul, PowerSeries.coeff_zero_eq_constantCoeff_apply, hg]
+    rw [PowerSeries.constantCoeff_rescale, hg]
   have h_prod : ∏ c, (taylorVia ιₚ C.θ).rescale (η (δ c)) =
       ∏ c, expSubst (η (δ c) ^ 2 • g - g.rescale (η (δ c))) := calc
     _ = ∏ c, expSubst (-g.rescale (η (δ c))) := by
@@ -532,12 +426,11 @@ lemma exists_scaledThetaProd_mem_mul_eq_one (μ : J → X → ℂ_[p]) (m : J �
     (∃ V ∈ C.multiSeriesRing μ, C.scaledThetaProd μ m δ * V = 1) ∧
     constantCoeff (C.scaledThetaProd μ m δ) = 1 := by
   -- the squares of `1`, four numbers with square sum `-1`, and `0` add up to zero
-  obtain ⟨a, ha⟩ : ∃ a : Fin 4 → ℤ_[p], ∑ i : Fin 4, a i ^ 2 = -1 := padicInt_sum_four_squares _
-  let δ : Fin 6 → ℤ_[p] := ![1, a 0, a 1, a 2, a 3, 0]
+  obtain ⟨a, b, c, d, h_sum⟩ := PadicInt.sum_four_squares (-1 : ℤ_[p])
+  let δ : Fin 6 → ℤ_[p] := ![1, a, b, c, d, 0]
   have hδ : ∑ c : Fin 6, δ c ^ 2 = 0 := by
-    rw [Fin.sum_univ_four] at ha
     simp only [δ, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.cons_val_zero, Matrix.cons_val_succ]
-    linear_combination ha
+    linear_combination h_sum
   exact ⟨δ, rfl, C.scaledThetaProd_mem μ m hδ, C.exists_scaledThetaProd_mul_eq_one μ m hδ,
     C.constantCoeff_scaledThetaProd μ m δ⟩
 
@@ -587,6 +480,36 @@ lemma leastValLE_of_unit_coefficients {μ : J → X → ℂ_[p]} (m : J → ℕ)
           prod_pow_eq_pow_sum, inv_pow, div_inv_eq_mul, hv_factorial, ← cast_sum,
           Real.rpow_natCast]
 
+omit [PadicPlace p] in
+/-- If a power series `y` over `ℂ_p` has constant coefficient `0` and linear coefficient `1`, and
+`∑ i, c i * μ i x'` equals `s` at `x' = x` and `0` elsewhere, then the linear combination
+`∑ i, c i • y(μ_i z)` has lowest term `s z_x` for the total degree `fun _ ↦ 1`. -/
+private lemma isLowestTerm_sum_smul_subst_linearSeries [DecidableEq X]
+    {y : PowerSeries ℂ_[p]} (hy₀ : y.constantCoeff = 0) (hy₁ : y.coeff 1 = 1)
+    {μ : J → X → ℂ_[p]} {c : J → ℂ_[p]} {x : X} {s : ℂ_[p]}
+    (hc : ∀ x' : X, ∑ i : J, c i * μ i x' = if x = x' then s else 0) :
+    IsLowestTerm (fun _ : X ↦ 1) (∑ i, c i • y.subst (linearSeries (μ i))) (.single x 1) s := by
+  intro β hβ
+  have hβ_deg : β.degree ≤ 1 := by
+    rwa [← Finsupp.degree_eq_weight_one, Finsupp.degree_single] at hβ
+  obtain h_zero | h_one := le_one_iff_eq_zero_or_eq_one.1 hβ_deg
+  · obtain rfl : β = 0 := β.degree_eq_zero_iff.1 h_zero
+    rw [coeff_monomial_ne (Finsupp.single_ne_zero.2 one_ne_zero).symm,
+      coeff_zero_eq_constantCoeff, map_sum]
+    refine sum_eq_zero fun i _ ↦ ?_
+    rw [constantCoeff_smul, PowerSeries.constantCoeff_subst_of_constantCoeff_zero
+      (constantCoeff_linearSeries _), hy₀, RingHom.map_zero, smul_zero]
+  · obtain ⟨x', rfl⟩ : ∃ x', β = .single x' 1 := (Finsupp.sum_eq_one_iff β).1 h_one
+    -- By `hc`, the linear term is `s z_x`.
+    have h_coeff (i : J) : coeff (.single x' 1) (y.subst (linearSeries (μ i))) = μ i x' := by
+      simp only [coeff_subst_linearSeries, Finsupp.degree_single, factorial_one, cast_one,
+        hy₁, mul_one, Finsupp.single_apply, pow_ite, pow_one, pow_zero, prod_ite_eq,
+        mem_univ, ↓reduceIte, apply_ite factorial, factorial_zero, ite_self, prod_const_one,
+        div_one]
+    simp only [map_sum, coeff_smul, h_coeff, coeff_monomial,
+      Finsupp.single_left_inj one_ne_zero, eq_comm (a := x')]
+    exact hc x'
+
 omit [PrimeSevenModEight d] in
 /-- Given a coordinate `x : X`, linear forms `μ_i z = ∑ x', μ i x' * z_(x')`, and coefficients
 `c : J → valRingCp p` in the ring of integers of `ℂ_p` such that
@@ -598,35 +521,12 @@ private lemma exists_mem_multiSeriesRing_isLowestTerm_single [DecidableEq X]
     (hc : ∀ x' : X, ∑ i : J, (c i : ℂ_[p]) * μ i x' = if x = x' then s else 0) :
     ∃ G ∈ C.multiSeriesRing μ, IsLowestTerm (fun _ : X ↦ 1) G (.single x 1) s := by
   let y : PowerSeries ℂ_[p] := taylorVia ιₚ C.translatedY
-  have hy_const : y.constantCoeff = 0 := C.isSeriesGenerator_translatedY.constantCoeff_eq_zero
-  have hy_linear : y.coeff 1 = 1 := C.isSeriesGenerator_translatedY.coeff_one
   -- The series `G = ∑ c i • y(μ_i z)` begins with `∑ c i • μ_i z = s z_x`.
-  let G : MvPowerSeries X ℂ_[p] := ∑ i, (c i : ℂ_[p]) • y.subst (linearSeries (μ i))
-  have hG_mem : G ∈ C.multiSeriesRing μ := sum_mem fun i _ ↦
-    C.smul_mem_multiSeriesRing (c i).property
-      (subst_mem_multiSeriesRing μ C.isSeriesGenerator_translatedY.generator_mem i)
-  have hG_low : IsLowestTerm (fun _ ↦ 1) G (.single x 1) s := by
-    intro β hβ
-    have hβ_deg : β.degree ≤ 1 := by
-      rwa [← Finsupp.degree_eq_weight_one, Finsupp.degree_single] at hβ
-    obtain h_zero | h_one := le_one_iff_eq_zero_or_eq_one.1 hβ_deg
-    · obtain rfl : β = 0 := β.degree_eq_zero_iff.1 h_zero
-      rw [coeff_monomial_ne (Finsupp.single_ne_zero.2 one_ne_zero).symm,
-        coeff_zero_eq_constantCoeff, map_sum]
-      refine sum_eq_zero fun i _ ↦ ?_
-      rw [constantCoeff_smul, PowerSeries.constantCoeff_subst_of_constantCoeff_zero
-        (constantCoeff_linearSeries _), hy_const, RingHom.map_zero, smul_zero]
-    · obtain ⟨x', rfl⟩ : ∃ x', β = .single x' 1 := (Finsupp.sum_eq_one_iff β).1 h_one
-      -- By `hc`, the linear term of `G` is `s z_x`.
-      have h_coeff (i : J) : coeff (.single x' 1) (y.subst (linearSeries (μ i))) = μ i x' := by
-        simp only [coeff_subst_linearSeries, Finsupp.degree_single, factorial_one, cast_one,
-          hy_linear, mul_one, Finsupp.single_apply, pow_ite, pow_one, pow_zero, prod_ite_eq,
-          mem_univ, ↓reduceIte, apply_ite factorial, factorial_zero, ite_self, prod_const_one,
-          div_one]
-      simp only [G, map_sum, coeff_smul, h_coeff, coeff_monomial,
-        Finsupp.single_left_inj one_ne_zero, eq_comm (a := x')]
-      exact hc x'
-  exact ⟨G, hG_mem, hG_low⟩
+  refine ⟨∑ i, (c i : ℂ_[p]) • y.subst (linearSeries (μ i)),
+    sum_mem fun i _ ↦ C.smul_mem_multiSeriesRing (c i).property
+      (subst_mem_multiSeriesRing μ C.isSeriesGenerator_translatedY.generator_mem i),
+    isLowestTerm_sum_smul_subst_linearSeries C.isSeriesGenerator_translatedY.constantCoeff_eq_zero
+      C.isSeriesGenerator_translatedY.coeff_one hc⟩
 
 omit [PrimeSevenModEight d] in
 /-- If each coordinate `z_x`, up to a unit `s`, is a combination `∑ a x j • μ_j z` with coefficients

@@ -75,7 +75,7 @@ lemma exists_eq_theta_pow_mul_eval (hf : f ∈ C.sections m) :
         (P₀.eval (C.translatedX z) + C.translatedY z * P₁.eval (C.translatedX z)) := by
   -- It suffices to treat zero, sums, and multiples of one monomial.
   refine Submodule.closure_induction ⟨0, 0, by simp⟩ ?_ ?_ (C.sections_le_span_monomialSection m hf)
-  · rintro F G - - ⟨P₀, P₁, hP₀, hP₁, hF⟩ ⟨Q₀, Q₁, hQ₀, hQ₁, hG⟩
+  · rintro F G - - ⟨P₀, P₁, _, _, hF⟩ ⟨Q₀, Q₁, _, _, hG⟩
     refine ⟨P₀ + Q₀, P₁ + Q₁, by grind [Polynomial.coeff_add], by grind [Polynomial.coeff_add],
       fun z hz ↦ ?_⟩
     rw [Pi.add_apply, hF z hz, hG z hz, Polynomial.eval_add, Polynomial.eval_add]
@@ -89,6 +89,7 @@ lemma exists_eq_theta_pow_mul_eval (hf : f ∈ C.sections m) :
     · refine ⟨0, .monomial k c, by simp, by grind [Polynomial.coeff_monomial], fun z hz ↦ ?_⟩
       simp [C.monomialSection_eq _ z hz, mul_comm, mul_assoc]
 
+/-- For every `c : ℂ`, there is `z : ℂ` with `z + C.t ∉ C.Λ` and `C.translatedX z = c`. -/
 lemma exists_translatedX_eq (c : ℂ) : ∃ z : ℂ, z + C.t ∉ C.Λ ∧ C.translatedX z = c := by
   obtain ⟨w, hw, hw_eq⟩ := C.periodPair.exists_weierstrassP_eq (c + C.weierstrassP C.t)
   exact ⟨w - C.t, by simpa using hw, by simp [translatedX, hw_eq]⟩
@@ -128,6 +129,8 @@ lemma exists_eq_theta_pow_mul_eval_of_even (hf : f ∈ C.sections m) (hf_even : 
   obtain rfl : P₁ = 0 := C.eq_zero_of_even_of_eq_theta_pow_mul_eval hf_even h_eq
   exact ⟨P₀, h_deg, fun z hz ↦ by simpa using h_eq z hz⟩
 
+/-- If `2 * i + 3 * e ≤ m`, then the triple `(m - 2 * i - 3 * e, i, e)` has monomial degree
+`m`. -/
 lemma monomialDeg_sub_sub {i e : ℕ} (h_le : 2 * i + 3 * e ≤ m) :
     monomialDeg (m - 2 * i - 3 * e, i, e) = m := by
   grind
@@ -157,7 +160,7 @@ lemma theta_pow_mul_eval_eq_sum_range (hP : 2 * P.natDegree ≤ m) {z : ℂ}
     C.θ z ^ m * P.eval (C.translatedX z) =
       ∑ i ∈ Finset.range (m / 2 + 1), P.coeff i * C.monomialSection (m - 2 * i, i, 0) z := by
   rw [Polynomial.eval_eq_sum_range' (n := m / 2 + 1) (by omega), Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [C.monomialSection_eq _ z hz, show monomialDeg (m - 2 * i, i, 0) = m by grind]
   ring
 
@@ -347,7 +350,7 @@ integral in `ℂ_p`, of the monomials of the triples `(a, b, c)` with `c ≤ 1` 
 `a + 2 b + 3 c = m` (the set `spanningExponents m`); off `t + Λ` these monomials are
 `θ ^ m translatedX ^ b translatedY ^ c`. The scalars are the complex numbers whose image under `ιₚ`
 lies in the valuation ring `valRingCp p`. -/
-lemma mem_span_monomialSection {f : ℂ → ℂ} {m : ℕ} (hf : f ∈ C.sections m)
+lemma mem_span_monomialSection (hf : f ∈ C.sections m)
     (h_le : ∀ z : ℂ, ‖ιₚ (f z)‖ ≤ C.naiveHeight z ^ m) :
     f ∈ Submodule.span ((valRingCp p).comap ιₚ) (C.monomialSection '' spanningExponents m) := by
   obtain ⟨P₀, P₁, h_deg₀, h_deg₁, h_eq⟩ := C.exists_eq_theta_pow_mul_eval hf
@@ -384,7 +387,7 @@ height `max (‖ιₚ (σ z)‖, ‖ιₚ (θ z)‖)`. Then
 `f = ∑ Rᵢ θ ^ (m - 2 i) σ ^ (2 i)` for a polynomial `R` with `ιₚ`-integral coefficients and degree
 at most `m / 2`, and the Taylor series of `f` at `0` is that of `θ ^ m R(x)`, where
 `x(z) = ℘(z + t) - ℘(t)` is `translatedX`; these are the clauses of `IsIntegralEvenExpansion`. -/
-lemma exists_polynomial_of_even {f : ℂ → ℂ} {m : ℕ} (hf : f ∈ C.sections m)
+lemma exists_polynomial_of_even (hf : f ∈ C.sections m)
     (h_le : ∀ z : ℂ, ‖ιₚ (f z)‖ ≤ C.naiveHeight z ^ m) (hf_even : f.Even) :
     ∃ R : Polynomial ℂ, C.IsIntegralEvenExpansion m f R := by
   obtain ⟨R, h_deg, h_eq⟩ : ∃ R : Polynomial ℂ, (∀ i : ℕ, R.coeff i ≠ 0 → 2 * i ≤ m) ∧

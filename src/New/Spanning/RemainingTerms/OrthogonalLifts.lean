@@ -146,9 +146,10 @@ basis vector dual to `e_b`. If `γ` has cell rank `j` and the columns of `v` spa
 has an orthogonal lift `u`: its columns are orthogonal to `A` and `γ A`, their images in the link
 are the columns of `(0 | v)`, and their products with the `e*_b`, `b ≥ j`, form the matrix
 `(1 | 0)`. -/
-lemma exists_orthogonal_lift [Fintype τ] [DecidableEq τ] (hj : S.HasCellRank j γ)
+lemma exists_orthogonal_lift [Fintype τ] (hj : S.HasCellRank j γ)
     {v : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) τ E} (hL : colSpan v = link γ) :
     ∃ u : Matrix 𝔰.BesselIndex (IndexNotBelow j ⊕ τ) E, IsOrthogonalLift j γ v u := by
+  classical
   let m : Matrix 𝔰.BesselIndex (Fin 𝔰.ϱ ⊕ Fin 𝔰.ϱ) E := isotropicFramePair γ
   let s : Matrix 𝔰.BesselIndex (IndexNotBelow j) E := eStarCols E j
   -- The three conditions form one linear system, solved column by column.
@@ -196,6 +197,11 @@ orthogonal, for the form `S.ratGram`, to the columns of `isotropicFramePair γ`,
 `γ A`. -/
 lemma orthogonal_toCols₁ : (isotropicFramePair γ)ᴴ * S.ratGram * u.toCols₁ = 0 :=
   congrArg toCols₁ hu.orthogonal
+
+/-- The second columns `u.toCols₂` of an orthogonal lift are orthogonal, for the form
+`S.ratGram`, to the columns of `isotropicFramePair γ`. -/
+lemma orthogonal_toCols₂ : (isotropicFramePair γ)ᴴ * S.ratGram * u.toCols₂ = 0 :=
+  congrArg toCols₂ hu.orthogonal
 
 /-- The map `linkMatrix γ` kills the first columns of an orthogonal lift. -/
 lemma linkMatrix_mul_toCols₁ : linkMatrix γ * u.toCols₁ = 0 :=
@@ -245,13 +251,11 @@ lemma gram_add_border :
         (((lastPair γ)ᴴ * S.ratGram * u.toCols₂)ᴴ * ((lastPair γ)ᴴ * S.ratGram * u.toCols₂)) =
       vᴴ * S.linkMetric * v := by
   -- On vectors orthogonal to `A` and `γ A` the form factors through `linkMatrix γ`.
-  have h_orth : (isotropicFramePair γ)ᴴ * S.ratGram * u.toCols₂ = 0 :=
-    congrArg toCols₂ hu.orthogonal
   have h_link : linkMatrix γ * u.toCols₂ = v := congrArg toCols₂ hu.linkMatrix_mul
   have h_half : vᴴ * fromBlocks ((2⁻¹ : E) • S.ratMiddle E) 0 0 ((2⁻¹ : E) • S.ratMiddle E) * v =
       u.toCols₂ᴴ * S.ratGram * u.toCols₂ := by
     simpa [h_link, sub_neg_eq_add, ← add_smul, show (2⁻¹ + 2⁻¹ : E) = 1 by norm_num] using
-      gram_linkMatrix_mul h_orth h_orth 2⁻¹ (-2⁻¹)
+      gram_linkMatrix_mul hu.orthogonal_toCols₂ hu.orthogonal_toCols₂ 2⁻¹ (-2⁻¹)
   have h_last :
       (lastPair γ)ᴴ * S.ratGram * u.toCols₂ = zRowBlockDiagonal (S.ratMiddle E) * v := by
     rw [framePair_last_eq_zRowBlockDiagonal_mul, Matrix.mul_assoc, h_link]
@@ -269,6 +273,23 @@ abbrev listPair {R : Type} [CommRing R] [StarRing R] {T : 𝔰.Form R} (j : Fin 
     Matrix 𝔰.BesselIndex (IndexBelow j ⊕ IndexBelow j) R :=
   (isotropicFramePair k).submatrix id (.map Subtype.val Subtype.val)
 
+/-- Equivalence between `IndexBelow j ⊕ Unit` and `subframeIndices j`, sending `inl x` to
+`x.val.castSucc` and `inr ()` to `𝔰.top`. -/
+private def subframeIndexEquiv (j : Fin (𝔰.ϱ + 2)) :
+    IndexBelow j ⊕ Unit ≃ subframeIndices j where
+  toFun
+    | inl x => ⟨x.val.castSucc, by simp [x.property]⟩
+    | inr _ => ⟨𝔰.top, by simp⟩
+  invFun a := a.val.lastCases (motive := fun x ↦ x ∈ subframeIndices j → IndexBelow j ⊕ Unit)
+    (fun _ ↦ inr ()) (fun b hb ↦ inl ⟨b, by simpa using hb⟩) a.property
+  left_inv := by rintro (x | ⟨⟩) <;> simp [lastCases_castSucc]
+  right_inv := by rintro ⟨a, ha⟩; cases a using lastCases <;> simp [lastCases_castSucc]
+
+/-- The underlying `Fin (𝔰.ϱ + 1)` index of `subframeIndexEquiv j x`. -/
+private lemma subframeIndexEquiv_val (j : Fin (𝔰.ϱ + 2)) (x : IndexBelow j ⊕ Unit) :
+    (subframeIndexEquiv j x).val = Sum.elim (·.val.castSucc) (fun _ ↦ 𝔰.top) x := by
+  cases x <;> rfl
+
 /-- Take the Gram matrix of the vectors `e_a`, `γ e_a` (`a < j`), `z`, `γ z`, and add `N` to the
 diagonal entries of `z` and `γ z`. The norm to `ℚ` of its determinant has the absolute value
 `(Nm δ_*)²`, where `δ_* = S.subframeMinor j γ` is the determinant of the products of the subframe
@@ -281,25 +302,13 @@ lemma abs_norm_det_gram_eq_abs_norm_subframeMinor_sq :
     ((IndexBelow j ⊕ IndexBelow j) ⊕ Unit ⊕ Unit) E :=
     (fromCols (listPair j γ) (lastPair γ))ᴴ * S.ratGram *
     fromCols (listPair j γ) (lastPair γ) + fromBlocks 0 0 0 ((S.N : E) • 1)
-  let index : IndexBelow j ⊕ Unit → Fin (𝔰.ϱ + 1) := Sum.elim (·.val.castSucc) fun _ ↦ 𝔰.top
   let position : (IndexBelow j ⊕ IndexBelow j) ⊕ Unit ⊕ Unit → Fin (𝔰.ϱ + 1) ⊕ Fin (𝔰.ϱ + 1) :=
     Sum.elim (.map (·.val.castSucc) (·.val.castSucc)) (.map (fun _ ↦ 𝔰.top) fun _ ↦ 𝔰.top)
   let C : Matrix (IndexBelow j ⊕ Unit) (IndexBelow j ⊕ Unit) E :=
-    (S.frameProducts γ).submatrix index index
-  have h_mem (x : IndexBelow j ⊕ Unit) : index x ∈ subframeIndices j := by
-    rcases x with x | x
-    · simp [index, x.property]
-    · simp [index]
-  have h_bijective : Function.Bijective fun x ↦ (⟨index x, h_mem x⟩ : subframeIndices j) := by
-    refine ⟨?_, fun ⟨a, ha⟩ ↦ ?_⟩
-    · -- The index of `e_a` is never the last one, that of `z`.
-      rintro (x | x) (x' | x') h <;>
-        simp_all [index, Subtype.ext_iff, (castSucc_lt_last _).ne, (castSucc_lt_last _).ne']
-    · cases a using lastCases with
-      | last => exact ⟨inr (), rfl⟩
-      | cast a => exact ⟨inl ⟨a, by simpa using ha⟩, rfl⟩
+    (S.frameProducts γ).submatrix (fun x ↦ (subframeIndexEquiv j x).val)
+      (fun x ↦ (subframeIndexEquiv j x).val)
   have hC : C.det = S.subframeMinor j γ :=
-    det_submatrix_equiv_self (.ofBijective _ h_bijective)
+    det_submatrix_equiv_self (subframeIndexEquiv j)
       ((S.frameProducts γ).submatrix Subtype.val Subtype.val)
   -- Order the vectors list by list, and exchange the two halves of the rows.
   let e : (IndexBelow j ⊕ Unit) ⊕ (IndexBelow j ⊕ Unit) ≃
@@ -316,7 +325,7 @@ lemma abs_norm_det_gram_eq_abs_norm_subframeMinor_sq :
           fromBlocks 0 0 0 ((S.N : E) • 1) x y := by
       rcases x with (x | x) | (x | x) <;> rcases y with (y | y) | (y | y) <;> rfl
     ext ((a | a) | (a | a)) ((b | b) | (b | b)) <;>
-      simp [h_entry, h_gram, C, e, swap, index, position, (castSucc_lt_last _).ne']
+      simp [h_entry, h_gram, C, e, swap, subframeIndexEquiv_val, position, (castSucc_lt_last _).ne']
   have h_det : Perm.sign swap * G.det = star C.det * C.det := by
     rw [← det_submatrix_equiv_self e G, ← det_permute, h_blocks, det_fromBlocks_zero₂₁,
       det_conjTranspose]

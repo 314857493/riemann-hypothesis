@@ -78,41 +78,28 @@ noncomputable def thetaQuotient (C : CMLattice d) (σ : ℂ ≃+* ℂ) (C' : CML
 
 variable {C : CMLattice d} (σ : ℂ ≃+* ℂ) {C' : CMLattice d'}
 
-/-- Let `C`, `C'` be CM lattices and `σ` a ring automorphism of `ℂ` with `C'.a₁ = σ C.a₁`. For every
-power series `a` and every `n`, the `n`-th coefficient of `a` times the `σ`-conjugate of the Taylor
-series of `C.translatedX` is that of `a` times the Taylor series of `C'.translatedX`, and likewise
-for `translatedY`. -/
-private lemma coeff_mul_taylorVia_translatedX_and_translatedY (ha₁ : C'.a₁ = σ C.a₁) (n : ℕ)
-    (a : ℂ⟦X⟧) :
-    coeff n (a * taylorVia ↑σ C.translatedX) = coeff n (a * taylorVia (.id ℂ) C'.translatedX) ∧
-    coeff n (a * taylorVia ↑σ C.translatedY) =
-      coeff n (a * taylorVia (.id ℂ) C'.translatedY) := by
-  -- Both pairs vanish at `0` and solve the same system `x' = 2y + a₁x`, `y' = 1 + 3x² - a₁y`, so
-  -- they agree. For the induction on the coefficient allow an arbitrary factor `a`: by the product
-  -- rule the derivatives of `a x`, `a y` are combinations of 1, `x`, `y`, `x²` with such factors.
-  induction n generalizing a with
+/-- The two translated coordinates have conjugate coefficients when their curve parameters are
+conjugate. The differential equations determine each coefficient from those of smaller degree. -/
+private lemma coeff_taylorVia_translatedX_and_translatedY (ha₁ : C'.a₁ = σ C.a₁) (n : ℕ) :
+    coeff n (taylorVia ↑σ C.translatedX) = coeff n (taylorVia (.id ℂ) C'.translatedX) ∧
+    coeff n (taylorVia ↑σ C.translatedY) = coeff n (taylorVia (.id ℂ) C'.translatedY) := by
+  induction n using Nat.caseStrongRecOn with
   | zero => simp [translatedX]
-  | succ n ih =>
+  | ind n ih =>
     have h_succ (f : ℂ⟦X⟧) : coeff (n + 1) f = coeff n (d⁄dX f) / (n + 1) :=
       eq_div_of_mul_eq (by norm_cast) (coeff_derivative f n).symm
-    have h_wp {e : ℕ} (B : CMLattice e) (ι : ℂ →+* ℂ) :
-        d⁄dX (a * taylorVia ι B.translatedX) = 2 * a * taylorVia ι B.translatedY +
-          (d⁄dX a + a * PowerSeries.C (ι B.a₁)) * taylorVia ι B.translatedX := by
-      simp only [Derivation.leibniz, derivative_taylorVia_translatedX, smul_eq_mul]
-      ring
-    have h_y {e : ℕ} (B : CMLattice e) (ι : ℂ →+* ℂ) :
-        d⁄dX (a * taylorVia ι B.translatedY) = a + 3 * a * taylorVia ι B.translatedX ^ 2 +
-          (d⁄dX a - a * PowerSeries.C (ι B.a₁)) * taylorVia ι B.translatedY := by
-      simp only [Derivation.leibniz, derivative_taylorVia_translatedY, smul_eq_mul]
-      ring
-    -- The induction hypothesis, used once for each factor, also covers `x²`.
-    have h_sq (b : ℂ⟦X⟧) : coeff n (b * taylorVia ↑σ C.translatedX ^ 2) =
-        coeff n (b * taylorVia (.id ℂ) C'.translatedX ^ 2) := by
-      rw [sq, ← mul_assoc, (ih _).1, mul_right_comm, (ih _).1, sq, ← mul_assoc]
-    have hσ_a₁ : (σ : ℂ →+* ℂ) C.a₁ = RingHom.id ℂ C'.a₁ := ha₁.symm
-    constructor
-    · rw [h_succ, h_succ, h_wp, h_wp, map_add, map_add, hσ_a₁, (ih _).2, (ih _).1]
-    · rw [h_succ, h_succ, h_y, h_y, map_add, map_add, map_add, map_add, hσ_a₁, h_sq, (ih _).2]
+    -- Each index in the coefficient of the square is at most `n`.
+    have h_sq : coeff n (taylorVia ↑σ C.translatedX ^ 2) =
+        coeff n (taylorVia (.id ℂ) C'.translatedX ^ 2) := by
+      simp only [sq, coeff_mul]
+      refine Finset.sum_congr rfl fun k hk ↦ ?_
+      rw [(ih k.1 (Finset.HasAntidiagonal.antidiagonal.fst_le hk)).1,
+        (ih k.2 (Finset.HasAntidiagonal.antidiagonal.snd_le hk)).1]
+    obtain ⟨hx, hy⟩ := ih n le_rfl
+    have h_param : (σ : ℂ →+* ℂ) C.a₁ = RingHom.id ℂ C'.a₁ := ha₁.symm
+    -- Use x′ = 2y + a₁x and y′ = 1 + 3x² − a₁y at degree `n`.
+    simp only [h_succ, derivative_taylorVia_translatedX, derivative_taylorVia_translatedY,
+      map_add, map_sub, coeff_ofNat_mul, coeff_C_mul, hx, hy, h_sq, h_param, and_self, eq_self]
 
 /-- For CM lattices `C`, `C'` and a ring automorphism `σ` of `ℂ` with `C'.a₁ = σ C.a₁`, the Taylor
 series at 0 of `C'.translatedX` and `C'.translatedY` are obtained from those of `C` by applying `σ`
@@ -122,13 +109,7 @@ order two. -/
 lemma map_taylorAtZero_translatedX_and_translatedY (ha₁ : C'.a₁ = σ C.a₁) :
     (taylorAtZero C.translatedX).map ↑σ = taylorAtZero C'.translatedX ∧
     (taylorAtZero C.translatedY).map ↑σ = taylorAtZero C'.translatedY := by
-  -- Compare the coefficients, taking the factor `a = 1`.
-  have h_coeff (n : ℕ) (a : ℂ⟦X⟧) :
-      coeff n (a * taylorVia ↑σ C.translatedX) = coeff n (a * taylorVia (.id ℂ) C'.translatedX) ∧
-      coeff n (a * taylorVia ↑σ C.translatedY) =
-        coeff n (a * taylorVia (.id ℂ) C'.translatedY) :=
-    coeff_mul_taylorVia_translatedX_and_translatedY σ ha₁ n a
-  simpa [PowerSeries.ext_iff, forall_and] using fun n ↦ h_coeff n 1
+  simpa [PowerSeries.ext_iff, forall_and] using coeff_taylorVia_translatedX_and_translatedY σ ha₁
 
 /-- Let the invariant `a₁` of the CM datum `C'` be the conjugate of that of `C` by the automorphism
 `σ` of `ℂ`. For exponents `j = (a, b, c)`, the Taylor series of the monomial section
@@ -244,18 +225,16 @@ lemma exists_conjugate_point (ha₁ : C'.a₁ = σ C.a₁) (z : ℂ) :
   · obtain ⟨u, μ, hμ, h_values⟩ := exists_conjugate_point_of_notMem σ ha₁ hz
     exact ⟨u, μ, hμ, fun hθ ↦ absurd (C'.theta_eq_zero_iff.1 hθ) hz, h_values⟩
 
-/-- If the invariant `a₁` of `C'` is the `σ`-conjugate of that of `C`, a point `z` of `C'` has a
-matching point `u` of `C` and a factor `μ ≠ 0`: every section `f` of degree `m` of `C` (a theta
-function for its lattice) has a conjugate section `g` of `C'`, with Taylor series
-`(θ' / σ θ) ^ m * σ f`, where `θ' / σ θ` is `New.thetaQuotient`, and value `g z = μ ^ m * σ (f u)`.
-If `θ'` vanishes at `z`, then `u` is the point `t` of order two of `C`. -/
-lemma exists_conjugate_section (ha₁ : C'.a₁ = σ C.a₁) (z : ℂ) :
-    ∃ u : ℂ, ∃ μ ≠ (0 : ℂ),
-      (C'.θ z = 0 → u = C.t) ∧
-      ∀ {m : ℕ} {f : ℂ → ℂ}, f ∈ C.sections m → ∃ g ∈ C'.sections m,
-        taylorAtZero g = thetaQuotient C σ C' ^ m * taylorVia σ f ∧ g z = μ ^ m * σ (f u) := by
-  obtain ⟨u, μ, hμ, hu, hθ, hσ, hG⟩ := exists_conjugate_point σ ha₁ z
-  refine ⟨u, μ, hμ, hu, fun {m f} hf ↦ ?_⟩
+/-- Given points `z` of `C'` and `u` of `C` and a factor `μ` such that the three generators `θ`,
+`σ ^ 2` and `translatedYThetaCube` of `C'` at `z` are `μ`, `μ ^ 2`, `μ ^ 3` times the
+`σ`-conjugates of those of `C` at `u`, every section `f ∈ C.sections m` has a conjugate section
+`g ∈ C'.sections m` with Taylor series `(θ' / σ θ) ^ m * σ f` and value `g z = μ ^ m * σ (f u)`. -/
+private lemma exists_conjugate_section_of_point (ha₁ : C'.a₁ = σ C.a₁) {z u μ : ℂ}
+    (hθ : C'.θ z = μ * σ (C.θ u)) (hσ : C'.σ z ^ 2 = μ ^ 2 * σ (C.σ u ^ 2))
+    (hG : C'.translatedYThetaCube z = μ ^ 3 * σ (C.translatedYThetaCube u))
+    {m : ℕ} {f : ℂ → ℂ} (hf : f ∈ C.sections m) :
+    ∃ g ∈ C'.sections m,
+      taylorAtZero g = thetaQuotient C σ C' ^ m * taylorVia σ f ∧ g z = μ ^ m * σ (f u) := by
   -- Sections are spanned by monomials; differentiability is carried along for `taylorAtZero`.
   suffices h_both : Differentiable ℂ f ∧ ∃ g ∈ C'.sections m,
       taylorAtZero g = thetaQuotient C σ C' ^ m * taylorVia σ f ∧ g z = μ ^ m * σ (f u) from
@@ -266,7 +245,9 @@ lemma exists_conjugate_section (ha₁ : C'.a₁ = σ C.a₁) (z : ℂ) :
     obtain ⟨j, ⟨-, rfl⟩, rfl⟩ := hf
     refine ⟨C.differentiable_monomialSection j, C'.monomialSection j, C'.monomialSection_mem j,
       taylorAtZero_monomialSection σ ha₁ j, ?_⟩
-    simp [monomialSection, hθ, hσ, hG, pow_add, mul_pow, pow_mul', field]
+    simp only [monomialSection, Pi.mul_apply, Pi.pow_apply, pow_mul', hθ, hσ, hG, map_mul, map_pow,
+      pow_add, mul_pow]
+    ring
   | zero => exact ⟨by fun_prop, 0, by simp, by simp [Pi.zero_def]⟩
   | add f₁ f₂ _ _ ih₁ ih₂ =>
     obtain ⟨_, g₁, hg₁, hg₁_ser, hg₁_val⟩ := ih₁
@@ -280,6 +261,19 @@ lemma exists_conjugate_section (ha₁ : C'.a₁ = σ C.a₁) (z : ℂ) :
     have hg_diff : Differentiable ℂ g := hg.1
     refine ⟨by fun_prop, σ c • g, smul_mem _ _ hg, ?_, by simp [mul_left_comm, hg_val]⟩
     simp (disch := fun_prop) [Pi.smul_def, taylorVia, mul_left_comm, hg_ser]
+
+/-- If the invariant `a₁` of `C'` is the `σ`-conjugate of that of `C`, a point `z` of `C'` has a
+matching point `u` of `C` and a factor `μ ≠ 0`: every section `f` of degree `m` of `C` (a theta
+function for its lattice) has a conjugate section `g` of `C'`, with Taylor series
+`(θ' / σ θ) ^ m * σ f`, where `θ' / σ θ` is `New.thetaQuotient`, and value `g z = μ ^ m * σ (f u)`.
+If `θ'` vanishes at `z`, then `u` is the point `t` of order two of `C`. -/
+lemma exists_conjugate_section (ha₁ : C'.a₁ = σ C.a₁) (z : ℂ) :
+    ∃ u : ℂ, ∃ μ ≠ (0 : ℂ),
+      (C'.θ z = 0 → u = C.t) ∧
+      ∀ {m : ℕ} {f : ℂ → ℂ}, f ∈ C.sections m → ∃ g ∈ C'.sections m,
+        taylorAtZero g = thetaQuotient C σ C' ^ m * taylorVia σ f ∧ g z = μ ^ m * σ (f u) := by
+  obtain ⟨u, μ, hμ, hu, hθ, hσ, hG⟩ := exists_conjugate_point σ ha₁ z
+  exact ⟨u, μ, hμ, hu, fun hf ↦ exists_conjugate_section_of_point σ ha₁ hθ hσ hG hf⟩
 
 end New
 
@@ -496,6 +490,19 @@ lemma one_lt_norm_quadGen : 1 < ‖quadGen d‖ := by
     norm_num [quadGen, div_pow, Complex.sq_norm, Complex.normSq_apply]
   nlinarith [norm_nonneg (quadGen d)]
 
+omit [PrimeSevenModEight d] in
+/-- If a power series `q ∈ ℂ⟦X⟧` with constant term `1` satisfies `q - 1 = X ^ n * W` (`X ∤ W`)
+and `rescale ω (q - 1) = q ^ N - 1`, then comparing coefficients of `X ^ n` gives `ω ^ n = N`. -/
+private lemma pow_eq_of_rescale_sub_one_eq_pow_sub_one {q W : ℂ⟦X⟧} {ω : ℂ} {n N : ℕ}
+    (hq : constantCoeff q = 1) (hW : ¬X ∣ W) (h_fac : q - 1 = X ^ n * W)
+    (h_rescale : rescale ω (q - 1) = q ^ N - 1) : ω ^ n = N := by
+  have h_series : rescale ω (X ^ n * W) = X ^ n * (W * ∑ i ∈ Finset.range N, q ^ i) := by
+    rw [← mul_assoc, ← h_fac, mul_geom_sum, h_rescale]
+  have h_coeff : ω ^ n * constantCoeff W = constantCoeff W * N := by
+    simpa [coeff_X_pow_mul', hq] using
+      (coeff_rescale ..).symm.trans (congrArg (coeff n) h_series)
+  exact mul_right_cancel₀ (mt X_dvd_iff.2 hW) (h_coeff.trans (mul_comm _ _))
+
 namespace CMLattice
 
 /-- Let `d` be a prime `≡ 7 (mod 8)` and `σ` an automorphism of `ℂ` over `ℚ(√-d)`. Let `C`, `D` be
@@ -522,15 +529,9 @@ lemma thetaQuotient_eq_one (hD : D.a₁ = σ C.a₁) : thetaQuotient C σ D = 1 
       simpa [hω_mem] using ⟨D.mul_mem_of_quadInt hω_mem, by simp [← h_norm]⟩
     simpa [hω_mem] using rescale_thetaQuotient_of_conj_isogeny σ hD hD hN hω_ne h_isog
   -- The coefficients of `X ^ n` are `ω ^ n * W 0` and `W 0 * N`, as `q` has constant term 1.
-  have h_pow : ω ^ n = ω * star ω := by
-    have h_series : rescale ω (X ^ n * W) =
-        X ^ n * (W * ∑ i ∈ Finset.range N, thetaQuotient C σ D ^ i) := by
-      rw [← mul_assoc, ← h_fac, mul_geom_sum, h_rescale]
-    have h_coeff : ω ^ n * constantCoeff W = constantCoeff W * N := by
-      simpa [coeff_X_pow_mul', thetaQuotient] using
-        (coeff_rescale ..).symm.trans (congrArg (coeff n) h_series)
-    rw [h_norm]
-    exact mul_right_cancel₀ (mt X_dvd_iff.2 hW) (h_coeff.trans (mul_comm _ _))
+  have h_pow : ω ^ n = ω * star ω :=
+    (pow_eq_of_rescale_sub_one_eq_pow_sub_one (by simp [thetaQuotient]) hW h_fac h_rescale).trans
+      h_norm.symm
   obtain rfl : n = 2 := by
     have h_moduli : ‖ω‖ ^ n = ‖ω‖ ^ 2 := by rw [← norm_pow, h_pow, norm_mul, norm_star, sq]
     exact pow_right_injective₀ (by positivity) hω_norm.ne' h_moduli
@@ -638,7 +639,7 @@ lemma exists_forall_apply_mul_eq_pow_mul {u u' μ : ℂ} (ha : a ∈ quadInt d)
     ∃ N : ℕ, ∀ {m : ℕ} {f g : ℂ → ℂ}, f ∈ D.sections m → taylorAtZero g = taylorVia σ f →
       Differentiable ℂ g → g (a * u) = μ ^ (m * N) * σ (f (a * u')) := by
   obtain ⟨N, hN⟩ := exists_isIsogeny_of_mul_mem_lattice (D.mul_mem_of_quadInt ha)
-  refine ⟨N, fun {m f g} hf hfg hg ↦ ?_⟩
+  refine ⟨N, fun {m f g} hf hfg _ ↦ ?_⟩
   -- Transport `f (a z)`; by uniqueness of Taylor series the result is `g (a z)`.
   obtain ⟨G, hG, hG_ser, hG_val⟩ := transport (D.comp_mul_mem_sections hN hf)
   obtain rfl : G = fun z : ℂ ↦ g (a * z) := by
@@ -735,6 +736,42 @@ lemma eq_one_of_taylorVia_twistedTranslate_theta {n : ℤ} {s w w' c μ : ℂ}
       ← h_plain] at h_shift
     exact (mul_eq_right₀ hp).1 h_shift
 
+/-- Single-shift Taylor-series conjugacy for the twisted translate of `θ`. Under the transport
+hypotheses of `eq_one_of_taylorVia_twistedTranslate_theta`, if `C.latticeModule` is `2 n² w 𝓞_K`
+with `n ≠ 0`, `2 n² w' ∈ D.Λ`, and `n s ∈ 𝓞_K`, then applying `σ` to the Taylor coefficients at 0
+of `C`'s twisted translate of `θ` by `s (2 n² w)` gives those of `D`'s twisted translate of `θ` by
+`s (2 n² w')`. -/
+private lemma taylorVia_twistedTranslate_theta_eq {n : ℤ} {s w w' μ : ℂ} (hn : n ≠ 0)
+    (hC : C.a₁ = σ.symm D.a₁)
+    (hΛ : ∀ {z : ℂ}, z ∈ C.latticeModule ↔ ∃ a ∈ quadInt d, 2 * n ^ 2 * w * a = z)
+    (hΩ : 2 * n ^ 2 * w ∈ C.Λ) (hv : 2 * n ^ 2 * w' ∈ D.Λ) (hμ : μ ≠ 0)
+    (hs : n * s ∈ quadInt d)
+    (transport : ∀ {m : ℕ} {f : ℂ → ℂ}, f ∈ D.sections m →
+      ∃ g ∈ C.sections m, taylorAtZero g = taylorVia σ.symm f ∧ g w = μ ^ m * σ.symm (f w'))
+    (h_mon_zero : ∀ {a : ℂ}, a ∈ quadInt d →
+      (C.monomialSection (1, 0, 0) (a * w) = 0 ↔ D.monomialSection (1, 0, 0) (a * w') = 0)) :
+    taylorVia σ (C.twistedTranslate 1 (s * (2 * n ^ 2 * w)) C.θ) =
+      taylorAtZero (D.twistedTranslate 1 (s * (2 * n ^ 2 * w')) D.θ) := by
+  have h_sec := D.twistedTranslate_theta_comp_intCast_mul_mem hs hv
+  -- `g` is the transport of the translate by `s v` of `D.θ`, taken at `n z`.
+  obtain ⟨g, hg, hg_ser, -⟩ := transport h_sec
+  obtain ⟨c, hc⟩ := C.exists_eq_const_mul_twistedTranslate_theta C (Int.cast_ne_zero.2 hn)
+    (C.twistedTranslate_theta_comp_intCast_mul_mem hs hΩ) hg fun z hz ↦ by
+      obtain ⟨b, hb, rfl⟩ := C.exists_quadInt_of_twistedTranslate_theta_eq_zero hΛ hz
+      have h_pt (u : ℂ) :
+          n * ((b - (n * s + n * s)) * u) + s * (2 * n ^ 2 * u) = n * b * u := by ring
+      refine (apply_mul_eq_zero_iff_of_transport σ.symm hμ (sub_mem hb (add_mem hs hs))
+        transport h_sec hg_ser hg.1).2 ?_
+      simpa [monomialSection, thetaShift_apply, h_pt] using
+        (h_mon_zero (zsmul_mem hb n)).1
+          (by simpa [monomialSection, thetaShift_apply, h_pt] using hz)
+  obtain rfl : g = _ := funext hc
+  obtain rfl : c = 1 := eq_one_of_taylorVia_twistedTranslate_theta σ.symm hμ hs hv
+    (taylorAtZero_theta_eq_taylorVia σ.symm hC) transport hg hg_ser
+  -- Apply `σ` to the `k`-th coefficient of `hg_ser` and undo the scaling by `n`.
+  ext k
+  simpa [hn] using congrArg σ (PowerSeries.ext_iff.1 hg_ser k)
+
 /-- Let `d` be a prime `≡ 7 (mod 8)` and `K = ℚ(√-d)`. Let `C`, `D` be CM lattices, each a lattice
 stable under `𝓞_K` with a point `t` of order two scaled so that `℘''(t) = 2`, a square root `a₁` of
 `12 ℘(t)`, and a theta function `θ`. Suppose `D.a₁ = σ C.a₁` for an automorphism `σ` of `ℂ` over
@@ -768,25 +805,8 @@ lemma exists_taylorVia_twistedTranslate_theta (hD : D.a₁ = σ C.a₁) (Ω : �
   refine ⟨2 * n ^ 2 * w', hv, fun s hsS ↦ ?_⟩
   have hs : n * (s : ℂ) ∈ quadInt d :=
     ⟨⟨n * s, by simpa [zsmul_eq_mul, mem_integralClosure_iff] using hS s hsS⟩, rfl⟩
-  have h_sec := D.twistedTranslate_theta_comp_intCast_mul_mem hs hv
-  -- `g` is the transport of the translate by `s v` of `D.θ`, taken at `n z`.
-  obtain ⟨g, hg, hg_ser, -⟩ := transport h_sec
-  obtain ⟨c, hc⟩ := C.exists_eq_const_mul_twistedTranslate_theta C (Int.cast_ne_zero.2 hn)
-    (C.twistedTranslate_theta_comp_intCast_mul_mem hs hΩ) hg fun z hz ↦ by
-      obtain ⟨b, hb, rfl⟩ := C.exists_quadInt_of_twistedTranslate_theta_eq_zero hΛ hz
-      have h_pt (u : ℂ) :
-          n * ((b - (n * s + n * s)) * u) + s * (2 * n ^ 2 * u) = n * b * u := by ring
-      refine (apply_mul_eq_zero_iff_of_transport σ.symm hμ (sub_mem hb (add_mem hs hs))
-        transport h_sec hg_ser hg.1).2 ?_
-      simpa [monomialSection, thetaShift_apply, h_pt] using
-        (h_mon_zero (zsmul_mem hb n) (1, 0, 0)).1
-          (by simpa [monomialSection, thetaShift_apply, h_pt] using hz)
-  obtain rfl : g = _ := funext hc
-  obtain rfl : c = 1 := eq_one_of_taylorVia_twistedTranslate_theta σ.symm hμ hs hv
-    (taylorAtZero_theta_eq_taylorVia σ.symm hC) transport hg hg_ser
-  -- Apply `σ` to the `k`-th coefficient of `hg_ser` and undo the scaling by `n`.
-  ext k
-  simpa [hn] using congrArg σ (PowerSeries.ext_iff.1 hg_ser k)
+  exact C.taylorVia_twistedTranslate_theta_eq D σ hn hC hΛ hΩ hv hμ hs transport
+    fun ha ↦ h_mon_zero ha (1, 0, 0)
 
 end CMLattice
 

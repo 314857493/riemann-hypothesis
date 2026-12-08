@@ -75,7 +75,7 @@ bounded by `c` and `c ^ 2` is bounded by `c`. -/
 lemma norm_le_of_sq_add_mul_eq {K : Type*} [NormedCommRing K] [NormMulClass K] [NormOneClass K]
     [IsUltrametricDist K] {g u v : K} {c : ℝ} (hu : ‖u‖ ≤ c) (hv : ‖v‖ ≤ c ^ 2)
     (hg : g ^ 2 + u * g = v) : ‖g‖ ≤ c := by
-  by_contra! h_lt
+  by_contra!
   have hc : 0 ≤ c := (norm_nonneg u).trans hu
   have h_eq : g ^ 2 = u * -g + v := by linear_combination hg
   have h_sq : ‖g‖ ^ 2 ≤ c * ‖g‖ := calc
@@ -157,6 +157,8 @@ lemma torsionValue_eq (n : ℕ) (G : ℂ → ℂ) (u : ℂ) :
   simp only [torsionValue, thetaShift_apply, zero_add, neg_zero, add_zero, map_zero,
     ← exp_natCast_mul, ← h_exponent, mul_comm (G u)]
 
+/-- Power compatibility for `C.torsionValue`, used in `norm_torsionValue_sigma_sq_t`
+(`InseparableDegree.lean`) to pull out the square. -/
 lemma torsionValue_pow (k n : ℕ) (G : ℂ → ℂ) (u : ℂ) :
     C.torsionValue (k * n) (G ^ k) u = C.torsionValue n G u ^ k := by
   simp only [torsionValue_eq, Pi.pow_apply]
@@ -343,23 +345,31 @@ section HeightComparison
 namespace New.CMLattice
 variable {d : ℕ} [PrimeSevenModEight d] (C : CMLattice d) {p : ℕ} [Fact p.Prime] [PadicPlace p]
 
+/-- For an isogeny `z ↦ a z` of degree `N` from `C` to `C'`, the naive height `h'(a z)` is bounded
+by a constant multiple of `h(z) ^ N`. -/
+private lemma exists_naiveHeight_mul_le_mul_naiveHeight_pow {C' : CMLattice d} {a : ℂ} {N : ℕ}
+    (h : C.IsIsogeny C'.periodPair a N) :
+    ∃ K : ℝ, ∀ z : ℂ, C'.naiveHeight (p := p) (a * z) ≤ K * C.naiveHeight z ^ N := by
+  -- The pull-backs of `σ'²` and `θ'` are sections of degrees `2 N` and `N`.
+  have hσ_mem : (fun z : ℂ ↦ C'.σ (a * z) ^ 2) ∈ C.sections (2 * N) := by
+    simpa [monomialSection] using C.comp_mul_mem_sections h (C'.monomialSection_mem (0, 1, 0))
+  have hθ_mem : (fun z : ℂ ↦ C'.θ (a * z)) ∈ C.sections N := by
+    simpa only [one_mul] using C.comp_mul_mem_sections h C'.theta_mem
+  obtain ⟨K₁, h₁⟩ := C.exists_norm_le_of_pow_mem_sections (p := p) two_ne_zero
+    (g := fun z : ℂ ↦ C'.σ (a * z)) hσ_mem
+  obtain ⟨K₂, h₂⟩ := C.exists_norm_le_mul_naiveHeight_pow (p := p) hθ_mem
+  refine ⟨max K₁ K₂, fun z ↦ ?_⟩
+  rw [max_mul_of_nonneg _ _ (pow_pos (C.naiveHeight_pos z) N).le]
+  exact max_le_max (h₁ z) (h₂ z)
+
 /-- An isogeny `z ↦ a z` of degree `N` from `C` to `C'` satisfies `h'(a z) ≤ h(z) ^ N`. -/
 lemma naiveHeight_mul_le {C' : CMLattice d} {a : ℂ} {N : ℕ} (h : C.IsIsogeny C'.periodPair a N)
     (z : ℂ) : C'.naiveHeight (p := p) (a * z) ≤ C.naiveHeight z ^ N := by
-  -- The pull-backs of `σ'²` and `θ'` are sections of degrees `2 N` and `N`, so the ratio
-  -- `r(z) = h'(a z) / h(z) ^ N` is bounded.
-  have hσ_mem : (fun z : ℂ ↦ C'.σ (a * z) ^ 2) ∈ C.sections (2 * N) := by
-    simpa [monomialSection] using C.comp_mul_mem_sections h (C'.monomialSection_mem (0, 1, 0))
-  have hθ_mem : (fun z : ℂ ↦ C'.θ (a * z)) ^ 1 ∈ C.sections (1 * N) := by
-    simpa only [pow_one] using C.comp_mul_mem_sections h C'.theta_mem
-  obtain ⟨K₁, h₁⟩ := C.exists_norm_le_of_pow_mem_sections (p := p) two_ne_zero
-    (g := fun z : ℂ ↦ C'.σ (a * z)) hσ_mem
-  obtain ⟨K₂, h₂⟩ := C.exists_norm_le_of_pow_mem_sections (p := p) one_ne_zero hθ_mem
+  -- The ratio `r(z) = h'(a z) / h(z) ^ N` is bounded.
+  obtain ⟨K, hK⟩ := C.exists_naiveHeight_mul_le_mul_naiveHeight_pow (p := p) h
   let r : ℂ → ℝ := fun z : ℂ ↦ C'.naiveHeight (a * z) / C.naiveHeight z ^ N
   have h_pos (z : ℂ) : 0 < C.naiveHeight z ^ N := pow_pos (C.naiveHeight_pos z) N
-  have h_bdd (z : ℂ) : r z ≤ max K₁ K₂ := by
-    rw [div_le_iff₀ (h_pos z), max_mul_of_nonneg _ _ (h_pos z).le]
-    exact max_le_max (h₁ z) (h₂ z)
+  have h_bdd (z : ℂ) : r z ≤ K := (div_le_iff₀ (h_pos z)).2 (hK z)
   -- Doubling raises both heights to the fourth power.
   have h_four (z : ℂ) : r z ^ 4 = r (2 * z) := by
     simp only [r]
@@ -422,9 +432,10 @@ lemma twistedTranslate_pow_mem_sections {y : ℂ} {n : ℕ} (hny : (n : ℂ) * y
   rw [mul_one, twistedTranslate, one_smul, ← thetaShift_pow]
   exact (C.isAppellHumbert_multiplier.nsmul (n * 2)).thetaShift_mem_of_mem_dualLattice h_dual hf
 
-/-- For a torsion point `y`, the height of the translate by `y` is at most the naive height. -/
-lemma translateHeight_le_naiveHeight {y : ℂ} (hy : C.IsTorsion y) (w : ℂ) :
-    C.translateHeight (p := p) y w ≤ C.naiveHeight w := by
+/-- For a torsion point `y`, the height `translateHeight y z` of the translate by `y` is bounded
+by a constant multiple of the naive height `naiveHeight z`. -/
+private lemma exists_translateHeight_le_mul_naiveHeight {y : ℂ} (hy : C.IsTorsion y) :
+    ∃ K : ℝ, ∀ z : ℂ, C.translateHeight (p := p) y z ≤ K * C.naiveHeight z := by
   obtain ⟨n, hn, hny⟩ := hy
   -- `σ ^ (2 n)` and `θ ^ (2 n)` are sections of degree `2 n`, so the `2 n`-th powers of their
   -- twisted translates by `y` are too, by `twistedTranslate_pow_mem_sections`.
@@ -437,22 +448,28 @@ lemma translateHeight_le_naiveHeight {y : ℂ} (hy : C.IsTorsion y) (w : ℂ) :
     (C.twistedTranslate_pow_mem_sections hny hσ_mem)
   obtain ⟨K₂, h₂⟩ := C.exists_norm_le_of_pow_mem_sections (p := p) h_ne
     (C.twistedTranslate_pow_mem_sections hny hθ_mem)
-  -- So the ratio `r(z) = k(z) / h(z)` is bounded, where `k` is the height of the translate.
+  refine ⟨max K₁ K₂, fun z ↦ ?_⟩
+  rw [max_mul_of_nonneg _ _ (C.naiveHeight_pos z).le, translateHeight, naiveHeight,
+    mul_max_of_nonneg _ _ (norm_nonneg _), ← norm_mul, ← norm_mul, ← map_mul, ← map_mul]
+  simpa only [C.twistedTranslate_eq_exp_pow_mul, pow_one] using max_le_max (h₁ z) (h₂ z)
+
+/-- For a torsion point `y`, the height of the translate by `y` is at most the naive height. -/
+lemma translateHeight_le_naiveHeight {y : ℂ} (hy : C.IsTorsion y) (w : ℂ) :
+    C.translateHeight (p := p) y w ≤ C.naiveHeight w := by
+  -- The ratio `r(z) = k(z) / h(z)` is bounded, where `k` is the height of the translate.
+  obtain ⟨K, hK⟩ := C.exists_translateHeight_le_mul_naiveHeight (p := p) hy
   let r : ℂ → ℝ := fun z : ℂ ↦ C.translateHeight y z / C.naiveHeight z
   have h_pos (z : ℂ) : 0 < C.naiveHeight z := C.naiveHeight_pos z
   have hr_nonneg (z : ℂ) : 0 ≤ r z :=
     div_nonneg (mul_nonneg (norm_nonneg _) (h_pos _).le) (h_pos z).le
-  have h_bdd (z : ℂ) : r z ≤ max K₁ K₂ := by
-    rw [div_le_iff₀ (h_pos z), max_mul_of_nonneg _ _ (h_pos z).le, translateHeight, naiveHeight,
-      mul_max_of_nonneg _ _ (norm_nonneg _), ← norm_mul, ← norm_mul, ← map_mul, ← map_mul]
-    simpa only [C.twistedTranslate_eq_exp_pow_mul, pow_one] using max_le_max (h₁ z) (h₂ z)
+  have h_bdd (z : ℂ) : r z ≤ K := (div_le_iff₀ (h_pos z)).2 (hK z)
   -- Doubling gives `r(z) ^ 4 = r(2 z + y) r(2 z)`.
   have h_four (z : ℂ) : r z ^ 4 = r (2 * z + y) * r (2 * z) := by
     simp only [r]
     rw [div_pow, ← C.naiveHeight_two_mul, div_mul_div_comm, div_eq_div_iff (h_pos _).ne'
       (mul_pos (h_pos _) (h_pos _)).ne', ← C.translateHeight_pow_four_mul]
     ring
-  refine (div_le_one (h_pos w)).1 (le_one_of_forall_exists_sq_le h_bdd (fun z hz ↦ ?_) w)
+  refine (div_le_one (h_pos w)).1 (le_one_of_forall_exists_sq_le h_bdd (fun z _ ↦ ?_) w)
   -- One of the two factors of `r(z) ^ 4` is at least `r(z) ^ 2`.
   by_contra! h_lt
   have h_mul : r (2 * z + y) * r (2 * z) < r z ^ 2 * r z ^ 2 :=

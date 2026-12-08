@@ -70,8 +70,9 @@ variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
   {κ : InfinitePlace E → ℕ → ℕ} {e : InfinitePlace E → ℤ} {l : InfinitePlace E → n → ℤ} {s : n → ℤˣ}
   {V : Space E n s} {φ : AlgForm n κ e}
 
-/-- Show `signedSpace E s` satisfies `IsStd` when `s = 1` and `HasPrimitiveRoot5040 E` holds. -/
-lemma isStd_signedSpace [HasPrimitiveRoot5040 E] (hs : s = 1) : (signedSpace E s).IsStd where
+/-- Show `signedSpace E s` satisfies `IsStd` when `s = 1` and `HasEnoughRootsOfUnity E 5040`
+holds. -/
+lemma isStd_signedSpace [HasEnoughRootsOfUnity E 5040] (hs : s = 1) : (signedSpace E s).IsStd where
   signs_eq_one := hs
   point_eq_one := by aesop
 
@@ -127,7 +128,7 @@ def toAlgFormFun (y : G E (1 : n → ℤˣ) → ℂ) (g : Gf E n) : WeylIndex n 
 form: its stabiliser is open and it is equivariant under rational points. -/
 lemma toAlgFormFun_mem_algForm {y : G E (1 : n → ℤˣ) → ℂ}
     (hy : (stdSpace E n).IsAutomorphic y) : toAlgFormFun κ e l y ∈ AlgForm n κ e := by
-  obtain ⟨hy_cont, hy_rat, K, hK⟩ := hy
+  obtain ⟨_, hy_rat, K, hK⟩ := hy
   refine ⟨?_, fun γ g ↦ ?_⟩
   · -- An open subgroup `K` fixing `y` lies in the stabiliser of `y♭`, which is therefore open.
     exact isOpen_mono (H₁ := K.1) (fun k hk g ↦ by simp [toAlgFormFun, ← hK k hk ⟨_, g⟩]) K.2

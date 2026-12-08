@@ -10,7 +10,8 @@ import Lib.General.LinearAlgebra.PolarDecomposition
 # Normalisation of adelic frames
 
 A rectangular frame with a left inverse can be made orthonormal at infinity and primitive at
-the finite places by a change of basis preserving the flag of column weights.
+the finite places by one change of basis. Its entry `(i, j)` vanishes whenever the weight of
+column `j` is strictly below that of column `i`.
 -/
 
 @[expose] public section
@@ -33,10 +34,11 @@ structure IsNormalizedAdelicFrame (X : Matrix n k (𝔸 E)) : Prop where
   primitive : IsPrimitiveMatrix (Ô E) (X.map (RingHom.snd (InfinitePlace E → ℂ) (𝔸f E)))
 
 /-- The columns of an adelic frame can be normalised by a block upper triangular change of basis
-for any weights on the columns in a linear order. -/
-theorem exists_blockTriangular_normalizedFrame {α : Type*} [LinearOrder α] [DecidableEq n]
+for any weights on the columns in a preorder. -/
+theorem exists_blockTriangular_normalizedFrame {α : Type*} [Preorder α]
     {X : Matrix n k (𝔸 E)} (hX : HasLeftInv X) (wt : k → α) :
     ∃ b : GL k (𝔸 E), b.val.BlockTriangular wt ∧ IsNormalizedAdelicFrame (X * b.val) := by
+  classical
   let fin := RingHom.snd (InfinitePlace E → ℂ) (𝔸f E)
   choose a ha horth using fun w : InfinitePlace E ↦ exists_orthonormal_mul wt (hX.map (evalInf w))
   obtain ⟨c, hc, hprim⟩ := isValuationPair_Ô.exists_isPrimitiveMatrix_mul (hX.map fin) wt

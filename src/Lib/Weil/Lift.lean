@@ -147,16 +147,14 @@ theorem sign_eq_of_ne_zero_of_lt {N : ℕ} {k : ℤˣ → ℕ → ℕ}
   rcases Int.units_eq_one_or η with rfl | rfl <;> rcases Int.units_eq_one_or μ with rfl | rfl <;>
     grind
 
-/-- Rows and columns of the staircase layers. Let `o c` be the place of the column `c` among the
-columns of its sign, let `k η p` count the minors of size `p` and sign `η`, with no two of opposite
-sign that together exceed `card n` (`hk_fit`), and let `ν` be the vacuum weight plus their
-contribution (`hν`). Let `u η` number the rows in the order of `η • l'`, reversed for `-η`, and let
-the layer `t = (η, p, copy)` have at place `i` the row `ρ t i`, the one with `u η (ρ t i) = i`, and
-the column `κ t i`, the one of sign `η` with `o (κ t i) = i`. Then `ρ`, `κ` satisfy `New.IsLayering`
-for the rows with weight `ν`, and `κ`, `ρ` for the columns with weight `New.staircaseWeight`. -/
-private theorem isLayering_staircase {r n : Type} [Fintype r] [DecidableEq r] [Fintype n]
-    [DecidableEq n] {s : r → ℤˣ} {γ γ' : ℤ} {ν : n → ℤ} {l : r → ℤ} {l' : n → ℤ} {o : r → ℕ}
-    (ho : ∀ c : r, o c = #{d : r | s d = s c ∧ s c * l c < s c * l d}) {k : ℤˣ → ℕ → ℕ}
+/-- Row layering of the staircase layers. Let `k η p` count the minors of size `p` and sign `η`,
+with no two of opposite sign that together exceed `card n` (`hk_fit`), and let `ν` be the vacuum
+weight plus their contribution (`hν`). Let `u η` number the rows in the order of `η • l'`, reversed
+for `-η`, and let the layer `t = (η, p, copy)` have at place `i` the row `ρ t i` with
+`u η (ρ t i) = i` and a column `κ t i` of sign `η`. Then `ρ`, `κ` satisfy `New.IsLayering` for the
+rows with weight `ν`. -/
+private theorem isLayering_staircase_rows {r n : Type} [Fintype r] [Fintype n]
+    [DecidableEq n] {s : r → ℤˣ} {γ γ' : ℤ} {ν : n → ℤ} {l' : n → ℤ} {k : ℤˣ → ℕ → ℕ}
     (hk_fit : ∀ i j : ℕ, card n < i + j → k 1 i = 0 ∨ k (-1) j = 0)
     (hν : ∀ a : n, ν a = (FockDualPair.std (R := n) 1 s γ γ').vacuumWeight 1 +
       ∑ η : ℤˣ, η.val * ∑ j ∈ Ioo (decreasingPosition (η.val • l') a) (card n), k η j)
@@ -167,51 +165,61 @@ private theorem isLayering_staircase {r n : Type} [Fintype r] [DecidableEq r] [F
     {κ : (t : Σ η : ℤˣ, Σ p : Fin (card n), Fin (k η p)) → Fin t.2.1 → r}
     (hρ : ∀ (t : Σ η : ℤˣ, Σ p : Fin (card n), Fin (k η p)) (i : Fin t.2.1) (b : n),
       ρ t i = b ↔ u t.1 b = i.val)
+    (hκ_sign : ∀ (t : Σ η : ℤˣ, Σ p : Fin (card n), Fin (k η p)) (i : Fin t.2.1),
+      s (κ t i) = t.1) :
+    IsLayering (FockDualPair.std 1 s γ γ') l' ν ρ κ := by
+  have h_row_at (t : Σ η : ℤˣ, Σ p : Fin (card n), Fin (k η p)) (i : Fin t.2.1) :
+      u t.1 (ρ t i) = i.val := (hρ t i _).1 rfl
+  refine ⟨fun t i j h_row ↦ ?_, ?_, fun t i a _ h_out ↦ ?_, fun a ↦ ?_⟩
+  · exact Fin.ext (by rw [← h_row_at t i, h_row, h_row_at t j])
+  · -- Layers that share a row have the same sign.
+    rintro ⟨η, p, copy⟩ ⟨μ, q, copy'⟩ i j i' j' h_row
+    set a : n := ρ ⟨η, p, copy⟩ i
+    have h_lt : u η a < p.val := ((hρ _ i a).1 rfl).trans_lt i.is_lt
+    have h_lt' : u μ a < q.val := ((hρ _ j a).1 h_row.symm).trans_lt j.is_lt
+    simpa [hκ_sign] using
+      sign_eq_of_ne_zero_of_lt (x := (u · a)) hk_fit (hu_rev a) copy.pos.ne' copy'.pos.ne' h_lt
+        h_lt'
+  · -- A row further out has a smaller place, so it is in the layer too.
+    have h_lt : t.1 * l' (ρ t i) < t.1 * l' a := by simpa [hκ_sign, mul_sub, pairSign] using h_out
+    have h_le : (u t.1 a : ℕ) ≤ u t.1 (ρ t i) := by
+      simpa only [← hu, decreasingPosition] using card_le_card fun b ↦ by simpa using h_lt.trans
+    exact ⟨⟨u t.1 a, (h_le.trans_eq (h_row_at t i)).trans_lt i.is_lt⟩, (hρ t _ a).2 rfl⟩
+  · -- The row `a` lies in the layers of sign `η` that have the place `u η a`.
+    simp_rw [hν, hu, ← sum_sigma_filter_eq_sum_mul_sum_Ioo, hρ, FockDualPair.varSign, pairSign,
+      hκ_sign]
+    simp
+
+/-- Column layering of the staircase layers. Let `o c` be the place of the column `c` among the
+columns of its sign, let `k η p` count the minors of size `p` and sign `η`, and let `κ t i` be the
+column of sign `t.1` with `o (κ t i) = i`. Then `κ`, `ρ` satisfy `New.IsLayering` for the columns
+with ordering `-l` and weight `New.staircaseWeight`. -/
+private theorem isLayering_staircase_cols {r n : Type} [Fintype r] [DecidableEq r] [Fintype n]
+    {s : r → ℤˣ} {γ γ' : ℤ} {l : r → ℤ} {o : r → ℕ}
+    (ho : ∀ c : r, o c = #{d : r | s d = s c ∧ s c * l c < s c * l d}) {k : ℤˣ → ℕ → ℕ}
+    {ρ : (t : Σ η : ℤˣ, Σ p : Fin (card n), Fin (k η p)) → Fin t.2.1 → n}
+    {κ : (t : Σ η : ℤˣ, Σ p : Fin (card n), Fin (k η p)) → Fin t.2.1 → r}
     (hκ : ∀ (t : Σ η : ℤˣ, Σ p : Fin (card n), Fin (k η p)) (i : Fin t.2.1) (d : r),
       κ t i = d ↔ s d = t.1 ∧ o d = i) :
-    IsLayering (FockDualPair.std 1 s γ γ') l' ν ρ κ ∧
-      IsLayering (FockDualPair.std 1 s γ γ').swap (-l) (staircaseWeight n s o k γ') κ ρ := by
-  have h_at (t : Σ η : ℤˣ, Σ p : Fin (card n), Fin (k η p)) (i : Fin t.2.1) :
-      u t.1 (ρ t i) = i.val ∧ s (κ t i) = t.1 ∧ o (κ t i) = i := by simp [← hρ, ← hκ]
-  have h_rows : IsLayering (FockDualPair.std 1 s γ γ') l' ν ρ κ := by
-    refine ⟨fun t i j h_row ↦ ?_, ?_, fun t i a _ h_out ↦ ?_, fun a ↦ ?_⟩
-    · exact Fin.ext (by rw [← (h_at t i).left, h_row, (h_at t j).left])
-    · -- Layers that share a row have the same sign.
-      rintro ⟨η, p, copy⟩ ⟨μ, q, copy'⟩ i j i' j' h_row
-      set a : n := ρ ⟨η, p, copy⟩ i
-      have h_lt : u η a < p.val := ((hρ _ i a).1 rfl).trans_lt i.is_lt
-      have h_lt' : u μ a < q.val := ((hρ _ j a).1 h_row.symm).trans_lt j.is_lt
-      simpa [h_at] using
-        sign_eq_of_ne_zero_of_lt (x := (u · a)) hk_fit (hu_rev a) copy.pos.ne' copy'.pos.ne' h_lt
-          h_lt'
-    · -- A row further out has a smaller place, so it is in the layer too.
-      have h_lt : t.1 * l' (ρ t i) < t.1 * l' a := by simpa [h_at, mul_sub, pairSign] using h_out
-      have h_le : (u t.1 a : ℕ) ≤ u t.1 (ρ t i) := by
-        simpa only [← hu, decreasingPosition] using card_le_card fun b ↦ by simpa using h_lt.trans
-      exact ⟨⟨u t.1 a, (h_le.trans_eq (h_at t i).left).trans_lt i.is_lt⟩, (hρ t _ a).2 rfl⟩
-    · -- The row `a` lies in the layers of sign `η` that have the place `u η a`.
-      simp_rw [hν, hu, ← sum_sigma_filter_eq_sum_mul_sum_Ioo, hρ, FockDualPair.varSign, pairSign,
-        h_at]
-      simp
-  -- The same for the columns; the condition on signs is trivial, as all rows have sign `1`.
-  have h_cols :
-      IsLayering (FockDualPair.std 1 s γ γ').swap (-l) (staircaseWeight n s o k γ') κ ρ := by
-    refine ⟨fun t i j h_col ↦ ?_, by simp, fun t i c h_sign h_out ↦ ?_, fun c ↦ ?_⟩
-    · exact Fin.ext (by rw [← (h_at t i).right.right, h_col, (h_at t j).right.right])
-    · obtain ⟨-, h_sign_layer, h_place_layer⟩ := h_at t i
-      have h_lt : s c * l (κ t i) < s c * l c := by simpa [h_sign, mul_add, pairSign] using h_out
-      have h_le : o c ≤ o (κ t i) := by
-        simpa only [ho] using card_le_card (monotone_filter_right _ (by grind))
-      exact ⟨⟨o c, by lia⟩, (hκ t _ c).2 ⟨h_sign.trans h_sign_layer, rfl⟩⟩
-    · -- Only the layers of sign `s c` contain the column `c`, each with the sign `-s c`.
-      have h_count : -(s c * ∑ j ∈ Ioo (o c) (card n), k (s c) j : ℤ) =
-          ∑ η : ℤˣ, (if s c = η then -(s c).val else 0) * ∑ j ∈ Ioo (o c) (card n), k η j := by
-        simp only [ite_mul, zero_mul, Fintype.sum_ite_eq, neg_mul]
-      rw [staircaseWeight, sub_eq_add_neg, h_count,
-        ← sum_sigma_filter_eq_sum_mul_sum_Ioo _ k fun _ ↦ o c]
-      refine congrArg _ (sum_congr rfl fun t _ ↦ ?_)
-      by_cases h_sign : s c = t.1 <;> simp [hκ, h_sign, pairSign]
-  exact ⟨h_rows, h_cols⟩
+    IsLayering (FockDualPair.std 1 s γ γ').swap (-l) (staircaseWeight n s o k γ') κ ρ := by
+  -- The condition on signs is trivial, as all rows have sign `1`.
+  have h_col_at (t : Σ η : ℤˣ, Σ p : Fin (card n), Fin (k η p)) (i : Fin t.2.1) :
+      s (κ t i) = t.1 ∧ o (κ t i) = i := (hκ t i _).1 rfl
+  refine ⟨fun t i j h_col ↦ ?_, by simp, fun t i c h_sign h_out ↦ ?_, fun c ↦ ?_⟩
+  · exact Fin.ext (by rw [← (h_col_at t i).right, h_col, (h_col_at t j).right])
+  · obtain ⟨h_sign_layer, h_place_layer⟩ := h_col_at t i
+    have h_lt : s c * l (κ t i) < s c * l c := by simpa [h_sign, mul_add, pairSign] using h_out
+    have h_le : o c ≤ o (κ t i) := by
+      simpa only [ho] using card_le_card (monotone_filter_right _ (by grind))
+    exact ⟨⟨o c, by lia⟩, (hκ t _ c).2 ⟨h_sign.trans h_sign_layer, rfl⟩⟩
+  · -- Only the layers of sign `s c` contain the column `c`, each with the sign `-s c`.
+    have h_count : -(s c * ∑ j ∈ Ioo (o c) (card n), k (s c) j : ℤ) =
+        ∑ η : ℤˣ, (if s c = η then -(s c).val else 0) * ∑ j ∈ Ioo (o c) (card n), k η j := by
+      simp only [ite_mul, zero_mul, Fintype.sum_ite_eq, neg_mul]
+    rw [staircaseWeight, sub_eq_add_neg, h_count,
+      ← sum_sigma_filter_eq_sum_mul_sum_Ioo _ k fun _ ↦ o c]
+    refine congrArg _ (sum_congr rfl fun t _ ↦ ?_)
+    by_cases h_sign : s c = t.1 <;> simp [hκ, h_sign, pairSign]
 
 /-- Order the rows by decreasing `η • l'` and the columns of sign `η` by decreasing `η • l` (`l`,
 `l'` injective); `decreasingPosition (η • l') a` is the place of the row `a` and `o c` the place of
@@ -257,8 +265,8 @@ theorem isJointHighest_prod_det_pow_staircaseWeight {r n : Type} [Fintype r] [De
       fun b ↦ by rw [symm_apply_eq, Fin.ext_iff, eq_comm], fun d ↦ ?_⟩
     simp only [Subtype.coe_eq_iff, symm_apply_eq, Fin.ext_iff, hf, exists_prop, eq_comm (a := o d)]
   choose ρ κ hρ hκ using h_place
-  obtain ⟨h_rows, h_cols⟩ := isLayering_staircase ho hk_fit hν hu hu_rev hρ hκ
-  refine h_rows.isJointHighest_of_eq_prod_det h_cols ?_
+  have h_rows := isLayering_staircase_rows hk_fit hν hu hu_rev hρ fun t i ↦ ((hκ t i _).1 rfl).1
+  refine h_rows.isJointHighest_of_eq_prod_det (isLayering_staircase_cols ho hκ) ?_
   -- The `(i, j)` entry of the block of `t` is the variable at row `ρ t i` and column `κ t j`.
   simp_rw [staircaseBlock, ← Fin.prod_const, ← Fintype.prod_sigma', hu, ← hρ, ← hκ]
   simp only [ite_and, sum_ite_irrel, sum_const_zero, Fintype.sum_ite_eq, refl_apply]
@@ -277,14 +285,10 @@ section Edge
 open NumberField MeasureTheory Matrix ComplexConjugate MvPolynomial Fock Fintype Norms.L2Operator
   Complex CompactlySupported Set Heisenberg.IsVacuum
 
-variable {E n n' ι : Type} [Field E] [CMType E] [WeilData E]
+variable {E n n' ι : Type} [Field E] [CMType E]
   [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n'] [Fintype ι] [DecidableEq ι]
-  {s : n → ℤˣ} {t : n' → ℤˣ} (γ γ' : InfinitePlace E → ℤ) (l : InfinitePlace E → n → ℤ)
-  (l' : InfinitePlace E → n' → ℤ) {η : ι → ℤˣ}
-  (Ω : GInf E s × GInf E t → fockSpace (realSigns E η) →L[ℂ] fockSpace (realSigns E η))
-  (e : GInf E s → ℂ) (e' : GInf E t → ℂ) (Φ : fockSpace (realSigns E η))
+  {s : n → ℤˣ} {t : n' → ℤˣ}
 
-omit [WeilData E] in
 /-- The conjugate `star (typeKernel μ σ)` equals `typeKernel (-μ) σ` when each
 `μ w` satisfies `(μ w).HasGap (h w)`. -/
 private lemma star_typeKernel_of_hasGap {a : Type} [Fintype a] [DecidableEq a]
@@ -293,6 +297,11 @@ private lemma star_typeKernel_of_hasGap {a : Type} [Fintype a] [DecidableEq a]
     star (typeKernel μ σ) = typeKernel (-μ) σ := by
   funext x
   simp [typeKernel, ← conj_dsKernel_neg (hg _)]
+
+variable [WeilData E] (γ γ' : InfinitePlace E → ℤ) (l : InfinitePlace E → n → ℤ)
+  (l' : InfinitePlace E → n' → ℤ) {η : ι → ℤˣ}
+  (Ω : GInf E s × GInf E t → fockSpace (realSigns E η) →L[ℂ] fockSpace (realSigns E η))
+  (e : GInf E s → ℂ) (e' : GInf E t → ℂ) (Φ : fockSpace (realSigns E η))
 
 /-! ### Corresponding parameters and the chosen joint harmonic -/
 
@@ -500,7 +509,57 @@ theorem isCuspKernel_typeKernel_neg_of_isJointHarmonic {T : InfinitePlace E → 
     IsCuspKernel 0 (typeKernel (-l) s) :=
   isCuspKernel_typeKernel (l := -l) fun w ↦ ((hΦ w).hasLargeGap (Nat.zero_le _)).neg
 
+omit [DecidableEq ι] in
+/-- Evaluating `typeKernel l s` at `x⁻¹` gives `typeKernel (-l) s x` when each `l w` has a large
+gap. -/
+private lemma typeKernel_inv_eq_neg
+    (h_gap : ∀ w : InfinitePlace E, (toHCParam s (l w)).HasLargeGap 0) (x : GInf E s) :
+    typeKernel l s x⁻¹ = typeKernel (-l) s x := by
+  simp [typeKernel, (h_gap _).isIdempotentKernel_dsKernel.apply_inv,
+    ← conj_dsKernel_neg (h_gap _)]
+
 end
+
+/-- If `x ↦ typeKernel l s x • Θ.ω ((x, 1), 1) φ` is integrable and `y` is a form of type `-l`,
+then integrating `typeKernel l s x * S.lift Θ (Θ.ω ((x, 1), 1) φ) y g` over `GInf E s` moves the
+real convolution onto `y` and recovers `S.lift Θ φ y g`. -/
+private lemma integral_typeKernel_mul_lift_omega_eq {V : Space E ι η} {S : Space E n s}
+    {S' : Space E n' t} {y : G E s → ℂ} (Θ : ThetaKernel (𝒮 V) S S')
+    (h_gap : ∀ w : InfinitePlace E, (toHCParam s (l w)).HasLargeGap 0)
+    (hy : S.IsForm (typeKernel (-l) s) y) (φ : 𝒮 V)
+    (h_orbit : Integrable fun x : GInf E s ↦ typeKernel l s x • Θ.ω ((x, 1), 1) φ)
+    (g : G E t) :
+    ∫ x : GInf E s, typeKernel l s x * S.lift Θ (Θ.ω ((x, 1), 1) φ) y g = S.lift Θ φ y g := by
+  let e : GInf E s → ℂ := typeKernel (-l) s
+  have cusp : IsCuspKernel 0 e := isCuspKernel_typeKernel (l := -l) fun w ↦ (h_gap w).neg
+  have y_cont : Continuous y := hy.continuous
+  obtain ⟨C, A, hC⟩ : ∃ (C : ℝ) (A : ℕ), ∀ (ψ : 𝒮 V) (a : G E s) (g : G E t),
+      ‖Θ.θ (Θ.ω (a, g) ψ) * y a‖ ≤ S'.height g ^ A * |C| * ‖ψ‖ :=
+    Θ.exists_norm_theta_mul_le (hy.mem_rapidFunctions cusp)
+  -- The double integral converges absolutely, as `typeKernel l s x • ω (x, 1) φ` is integrable.
+  let F (x : GInf E s) (a : G E s) : ℂ := e x * (Θ.θ (Θ.ω (a, g) φ) * y (a * (x, 1)))
+  have h_bound (x : GInf E s) (a : G E s) :
+      ‖F x a‖ ≤ S'.height g ^ A * |C| * ‖typeKernel l s x⁻¹ • Θ.ω ((x⁻¹, 1), 1) φ‖ := by
+    refine (hC _ (a * (x, 1)) g).trans' ?_
+    simp [F, e, typeKernel_inv_eq_neg h_gap, Prod.mk_one_one, rep_apply_apply, mul_assoc]
+  have h_int : Integrable F.uncurry (volume.prod S.quotMeasure) :=
+    ((h_orbit.norm.comp_inv.const_mul _).comp_fst _).mono' (by fun_prop)
+      (.of_forall fun p ↦ h_bound p.1 p.2)
+  calc ∫ x : GInf E s, typeKernel l s x * S.lift Θ (Θ.ω ((x, 1), 1) φ) y g
+      = ∫ x : GInf E s, ∫ a : G E s, F x a ∂S.quotMeasure := by
+        -- substitute `x⁻¹` for `x`, then move `(x⁻¹, 1)` from the datum to `y`
+        rw [← integral_inv_eq_self]
+        refine integral_congr_ae (.of_forall fun x ↦ ?_)
+        have h_move : S.lift Θ (Θ.ω ((x⁻¹, 1), 1) φ) y = S.lift Θ φ fun a ↦ y (a * (x, 1)) := by
+          simp [Θ.lift_omega_left hy.toIsAutomorphic]
+        simp only [F, e, typeKernel_inv_eq_neg h_gap, h_move]
+        simp only [Space.lift, integral_const_mul]
+    _ = ∫ a : G E s, (∫ x : GInf E s, F x a) ∂S.quotMeasure := integral_integral_swap h_int
+    _ = S.lift Θ φ (realConv e y) g := by
+        simp only [F, Space.lift, realConv, ← integral_const_mul]
+        exact integral_congr_ae (.of_forall fun _ ↦ integral_congr_ae (.of_forall fun _ ↦
+          mul_left_comm ..))
+    _ = S.lift Θ φ y g := by rw [hy.realConv_eq cusp.integrable]
 
 variable {T : InfinitePlace E → FockDualPair s t ι}
   (hp : ∀ w : InfinitePlace E, OscillatorPair (T w) (π w) (π' w))
@@ -520,51 +579,22 @@ theorem lift_piTensor_integratedRep {V : Space E ι η} {S : Space E n s} {S' : 
     S.lift Θ (V.integrated (piTensor
       fun w : InfinitePlace E ↦ integratedRep (π w) (dsKernel (l w)) (v w)) f) y g =
       S.lift Θ (V.integrated (piTensor v) f) y g := by
-  -- Insert `y = realConv e y` for `e = typeKernel (-l) s` and move the real variable to the datum.
-  let e : GInf E s → ℂ := typeKernel (-l) s
+  -- Insert `y = realConv (typeKernel (-l) s) y` and move the real variable to the datum.
   let φ : 𝒮 V := V.integrated (piTensor v) f
-  have cusp : IsCuspKernel 0 e := isCuspKernel_typeKernel_neg_of_isJointHarmonic hΦ
-  have y_cont : Continuous y := hy.continuous
-  have e_inv (x : GInf E s) : typeKernel l s x⁻¹ = e x := by
-    simp [e, typeKernel, ((hΦ _).hasLargeGap le_rfl).isIdempotentKernel_dsKernel.apply_inv,
-      ← conj_dsKernel_neg (hΦ _).hasGap_row]
+  have h_gap (w : InfinitePlace E) : (toHCParam s (l w)).HasLargeGap 0 :=
+    (hΦ w).hasLargeGap (Nat.zero_le _)
   have h_real (x : GInf E s) : V.integrated (Ω (x, 1) (piTensor v)) f = Θ.ω ((x, 1), 1) φ :=
     (hΘ x 1 (piTensor v) f).symm
-  -- At each point the lift is a continuous functional `L g` of the datum, with bounded integrand.
+  -- At each point the lift is a continuous functional `L g` of the datum.
   obtain ⟨L, hL⟩ : ∃ L : G E t → 𝒮 V →L[ℂ] ℂ, ∀ (ψ : 𝒮 V) (g : G E t), S.lift Θ ψ y g = L g ψ :=
-    Θ.exists_clm_lift (hy.mem_rapidFunctions cusp)
-  obtain ⟨C, A, hC⟩ : ∃ (C : ℝ) (A : ℕ), ∀ (ψ : 𝒮 V) (a : G E s) (g : G E t),
-      ‖Θ.θ (Θ.ω (a, g) ψ) * y a‖ ≤ S'.height g ^ A * |C| * ‖ψ‖ :=
-    Θ.exists_norm_theta_mul_le (hy.mem_rapidFunctions cusp)
-  -- The double integral converges absolutely, as `typeKernel l s x • ω (x, 1) φ` is integrable.
+    Θ.exists_clm_lift (hy.mem_rapidFunctions (isCuspKernel_typeKernel_neg_of_isJointHarmonic hΦ))
   obtain ⟨h_orbit, h_projection⟩ :=
     integral_typeKernel_smul_piTensor hp hΦ hΩ_left v (V.integrated.flip f)
   simp only [ContinuousLinearMap.flip_apply, h_real] at h_orbit h_projection
-  let F (x : GInf E s) (a : G E s) : ℂ := e x * (Θ.θ (Θ.ω (a, g) φ) * y (a * (x, 1)))
-  have h_bound (x : GInf E s) (a : G E s) :
-      ‖F x a‖ ≤ S'.height g ^ A * |C| * ‖typeKernel l s x⁻¹ • Θ.ω ((x⁻¹, 1), 1) φ‖ := by
-    refine (hC _ (a * (x, 1)) g).trans' ?_
-    simp [F, e_inv, Prod.mk_one_one, rep_apply_apply, mul_assoc]
-  have h_int : Integrable F.uncurry (volume.prod S.quotMeasure) :=
-    ((h_orbit.norm.comp_inv.const_mul _).comp_fst _).mono' (by fun_prop)
-      (.of_forall fun p ↦ h_bound p.1 p.2)
   calc _ = ∫ x : GInf E s, typeKernel l s x * S.lift Θ (Θ.ω ((x, 1), 1) φ) y g := by
         simpa only [hL, map_smul, smul_eq_mul] using
           (((L g).integral_comp_comm h_orbit).trans (congrArg (L g) h_projection)).symm
-    _ = ∫ x : GInf E s, ∫ a : G E s, F x a ∂S.quotMeasure := by
-        -- substitute `x⁻¹` for `x`, then move `(x⁻¹, 1)` from the datum to `y`
-        rw [← integral_inv_eq_self]
-        refine integral_congr_ae (.of_forall fun x ↦ ?_)
-        have h_move : S.lift Θ (Θ.ω ((x⁻¹, 1), 1) φ) y = S.lift Θ φ fun a ↦ y (a * (x, 1)) := by
-          simp [Θ.lift_omega_left hy.toIsAutomorphic]
-        simp only [F, e_inv, h_move]
-        simp only [Space.lift, integral_const_mul]
-    _ = ∫ a : G E s, (∫ x : GInf E s, F x a) ∂S.quotMeasure := integral_integral_swap h_int
-    _ = S.lift Θ φ (realConv e y) g := by
-        simp only [F, Space.lift, realConv, ← integral_const_mul]
-        exact integral_congr_ae (.of_forall fun _ ↦ integral_congr_ae (.of_forall fun _ ↦
-          mul_left_comm ..))
-    _ = S.lift Θ φ y g := by rw [hy.realConv_eq cusp.integrable]
+    _ = S.lift Θ φ y g := integral_typeKernel_mul_lift_omega_eq Θ h_gap hy φ h_orbit g
 
 variable [Nonempty n']
 
@@ -642,6 +672,49 @@ theorem integral_fockInner_mul_typeKernel_ne_zero :
     (isCuspKernel_typeKernel_neg_of_isJointHarmonic hΦ).apply_one_ne_zero
   exact ne_zero_of_re_pos ((hp w).re_inner_integratedRep_pos (hΦ w))
 
+/-- For any polynomial `P` in Fock space, there is a continuous compactly supported function `α`
+on `GInf E t` such that the lift with `polyVector (realSigns E η) P` of any form `y` of type `-l`
+is the real convolution with `α` of the lift with `⊗ polyVector η (Φ w)`: local bumps carry
+`p w (Φ w)` to `p w` of each monomial factor, and both sides are linear in `P`. -/
+private lemma exists_lift_eq_realConv_of_oscillatorPair
+    (hΩ_right : ∀ (v : InfinitePlace E → fockSpace η) (y : GInf E t),
+      Ω (1, y) (piTensor v) = piTensor fun w : InfinitePlace E ↦ π' w (y w) (v w))
+    (P : MvPolynomial (InfinitePlace E × ι) ℂ) :
+    ∃ α : C_c(GInf E t, ℂ), ∀ {V : Space E ι η} {S : Space E n s} {S' : Space E n' t}
+      {y : G E s → ℂ} {f : 𝒮 V} (Θ : ThetaKernel (𝒮 V) S S'), Θ.HasRealPart Ω →
+      S.IsForm (typeKernel (-l) s) y →
+      S.lift Θ (V.integrated (polyVector (realSigns E η) P) f) y =
+        realConv α (S.lift Θ (V.integrated (piTensor fun w ↦ polyVector η (Φ w)) f) y) := by
+  -- local bumps `g ↦ α a w g⁻¹` carry `p Φ` to `p` of the factor `v a w` of the monomial `a`
+  let p (w : InfinitePlace E) : fockSpace η →L[ℂ] fockSpace η :=
+    integratedRep (π w) (dsKernel (l w))
+  let v (a : InfinitePlace E × ι →₀ ℕ) (w : InfinitePlace E) : fockSpace η :=
+    polyVector η (monomial (a.curry w) 1)
+  have local_bump (a : InfinitePlace E × ι →₀ ℕ) (w : InfinitePlace E) :
+      ∃ α : DiscreteSeries.Bumps t,
+      p w (v a w) = integratedRep (π' w) (fun g ↦ α.val.val g⁻¹) (p w (polyVector η (Φ w))) :=
+    (hp w).exists_bump_integratedRep_eq (hΦ w) _
+  choose α hα using local_bump
+  refine ⟨∑ a ∈ P.support, P.coeff a • bumpProduct (α a),
+    fun {V S S' y f} Θ hΘ hy ↦ funext fun g ↦ ?_⟩
+  obtain ⟨L, hL⟩ : ∃ L : G E t → 𝒮 V →L[ℂ] ℂ, ∀ (φ : 𝒮 V) (g : G E t), S.lift Θ φ y g = L g φ :=
+    Θ.exists_clm_lift (hy.mem_rapidFunctions (isCuspKernel_typeKernel_neg_of_isJointHarmonic hΦ))
+  let F : G E t → ℂ := S.lift Θ (V.integrated (piTensor fun w ↦ polyVector η (Φ w)) f) y
+  have h_bump (a : InfinitePlace E × ι →₀ ℕ) :
+      Integrable (fun x : GInf E t ↦ bumpProduct (α a) x * F (g * (x, 1))) ∧
+      ∫ x : GInf E t, bumpProduct (α a) x * F (g * (x, 1)) =
+        S.lift Θ (V.integrated (piTensor (v a)) f) y g :=
+    integral_mul_lift_eq_lift_piTensor hp hΦ hΩ_left hΩ_right Θ hΘ hy (by fun_prop)
+      (fun w ↦ DiscreteSeries.integrable_bump_inv_smul _ (α a w)) (fun w ↦ (hα a w).symm) g
+  -- a monomial is a pure tensor, and both sides are linear in `P`
+  calc S.lift Θ (V.integrated (polyVector (realSigns E η) P) f) y g
+      = ∑ a ∈ P.support, P.coeff a * S.lift Θ (V.integrated (piTensor (v a)) f) y g := by
+        conv_lhs => rw [P.as_sum]
+        simp [v, hL, piTensor_polyVector, monomial_eq, C_mul', prod_prod_type]
+    _ = realConv ⇑(∑ a ∈ P.support, P.coeff a • bumpProduct (α a)) F g := by
+        simp [realConv, Finset.sum_mul, mul_assoc, integral_finsetSum, Integrable.const_mul,
+          h_bump, integral_const_mul]
+
 /-- If `Ω` acts on pure tensors place by place through oscillator pairs (commuting oscillator
 representations of the two groups), the tensor product of the Fock vectors of joint harmonics `Φ w`
 for the parameters `l w`, `l' w` (nonzero polynomials, harmonic and highest for both groups) is a
@@ -654,8 +727,6 @@ theorem isHalfEdge_of_oscillatorPair
   -- Let `p w` be the projection by the kernel of `l w`, which is `conj` of the kernel of `-l w`.
   -- Local identities `π' (k) p Φ = p v` make the lift with `v` the mean against `k` of the lift
   -- with `Φ` (`integral_mul_lift_eq_lift_piTensor`), so all reduces to local facts.
-  let p (w : InfinitePlace E) : fockSpace η →L[ℂ] fockSpace η :=
-    integratedRep (π w) (dsKernel (l w))
   have cusp : IsCuspKernel 0 (typeKernel (-l) s) :=
     isCuspKernel_typeKernel_neg_of_isJointHarmonic hΦ
   refine ⟨cusp, integral_fockInner_mul_typeKernel_ne_zero hp hΦ hΩ_left, ?_, ?_⟩
@@ -677,34 +748,8 @@ theorem isHalfEdge_of_oscillatorPair
     exact S'.isForm_realConv (isCuspKernel_typeKernel h_gap)
       ⟨Θ.continuous_lift (hy.mem_rapidFunctions cusp), Θ.fixesLeft_lift, K, hK⟩
       fun g ↦ (h_fix g).left
-  · -- local bumps `g ↦ α a w g⁻¹` carry `p Φ` to `p` of the factor `v a w` of the monomial `a`
-    let v (a : InfinitePlace E × ι →₀ ℕ) (w : InfinitePlace E) : fockSpace η :=
-      polyVector η (monomial (a.curry w) 1)
-    have local_bump (a : InfinitePlace E × ι →₀ ℕ) (w : InfinitePlace E) :
-        ∃ α : DiscreteSeries.Bumps t,
-        p w (v a w) = integratedRep (π' w) (fun g ↦ α.val.val g⁻¹) (p w (polyVector η (Φ w))) :=
-      (hp w).exists_bump_integratedRep_eq (hΦ w) _
-    choose α hα using local_bump
-    rintro _ ⟨P, rfl⟩
-    refine ⟨∑ a ∈ P.support, P.coeff a • bumpProduct (α a),
-      fun {V S S' y f} Θ hΘ hy ↦ funext fun g ↦ ?_⟩
-    obtain ⟨L, hL⟩ : ∃ L : G E t → 𝒮 V →L[ℂ] ℂ, ∀ (φ : 𝒮 V) (g : G E t), S.lift Θ φ y g = L g φ :=
-      Θ.exists_clm_lift (hy.mem_rapidFunctions cusp)
-    let F : G E t → ℂ := S.lift Θ (V.integrated (piTensor fun w ↦ polyVector η (Φ w)) f) y
-    have h_bump (a : InfinitePlace E × ι →₀ ℕ) :
-        Integrable (fun x : GInf E t ↦ bumpProduct (α a) x * F (g * (x, 1))) ∧
-        ∫ x : GInf E t, bumpProduct (α a) x * F (g * (x, 1)) =
-          S.lift Θ (V.integrated (piTensor (v a)) f) y g :=
-      integral_mul_lift_eq_lift_piTensor hp hΦ hΩ_left hΩ_right Θ hΘ hy (by fun_prop)
-        (fun w ↦ DiscreteSeries.integrable_bump_inv_smul _ (α a w)) (fun w ↦ (hα a w).symm) g
-    -- a monomial is a pure tensor, and both sides are linear in `P`
-    calc S.lift Θ (V.integrated (polyVector (realSigns E η) P) f) y g
-        = ∑ a ∈ P.support, P.coeff a * S.lift Θ (V.integrated (piTensor (v a)) f) y g := by
-          conv_lhs => rw [P.as_sum]
-          simp [v, hL, piTensor_polyVector, monomial_eq, C_mul', prod_prod_type]
-      _ = realConv ⇑(∑ a ∈ P.support, P.coeff a • bumpProduct (α a)) F g := by
-          simp [realConv, Finset.sum_mul, mul_assoc, integral_finsetSum, Integrable.const_mul,
-            h_bump, integral_const_mul]
+  · rintro _ ⟨P, rfl⟩
+    exact exists_lift_eq_realConv_of_oscillatorPair hp hΦ hΩ_left hΩ_right P
 
 end Oscillator
 

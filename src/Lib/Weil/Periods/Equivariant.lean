@@ -1,8 +1,5 @@
 module
 
-import Mathlib.Algebra.CharP.Pi
-import Mathlib.Algebra.Order.Star.Int
-import Mathlib.Topology.Algebra.Group.Units
 public import Lib.Weil.Periods.Grading
 public import Lib.Adelic.AutomorphicForms.SmoothAlgebraicForms
 import Lib.Adelic.AutomorphicForms.AutomorphicAsAlgebraic
@@ -41,7 +38,7 @@ Known; see `Lib.Weil.Periods.Unfolding` for sources.
 
 @[expose] public section
 
-open MeasureTheory Matrix
+open Matrix
 noncomputable section
 namespace New.Grading
 variable {E ι X : Type} [Field E] [CMType E] [Fintype ι] [DecidableEq ι] [Fintype X] [DecidableEq X]
@@ -49,37 +46,34 @@ variable {E ι X : Type} [Field E] [CMType E] [Fintype ι] [DecidableEq ι] [Fin
 
 /-! ### The factor in `H` of an element of `R = U ⋊ H` -/
 
-/-- The factor `h ∈ H` of an element `u h` of `R = U ⋊ H`: the continuous homomorphism `R → H`
-given by `New.Grading.exists_besselGroup_proj`, a retraction of `New.Grading.inclX` with kernel
-`U`. -/
-def leviPart : Y.besselGroup →* G E (1 : X → ℤˣ) := Y.exists_besselGroup_proj.choose
+/-- The factor `h ∈ H` of an element `u h` of `R = U ⋊ H`: the continuous homomorphism
+`New.Grading.besselProj : R → H`, a retraction of `New.Grading.inclX` with kernel `U`. -/
+def leviPart : Y.besselGroup →* G E (1 : X → ℤˣ) := Y.besselProj
 
+/-- The Levi projection `Y.leviPart` is continuous. -/
 @[fun_prop]
-lemma continuous_leviPart : Continuous Y.leviPart := by
-  obtain ⟨h_cont, -⟩ := Y.exists_besselGroup_proj.choose_spec
-  exact h_cont
+lemma continuous_leviPart : Continuous Y.leviPart := Y.continuous_besselProj
 
+/-- Dividing an element `r` of `Y.besselGroup` on the right by the embedding of its Levi part
+lands in the unipotent radical `Y.unipotent`. -/
 lemma mul_inv_inclX_leviPart_mem (r : Y.besselGroup) :
-    r * (Y.inclX (Y.leviPart r))⁻¹ ∈ Y.unipotent := by
-  obtain ⟨-, h_mem, -⟩ := Y.exists_besselGroup_proj.choose_spec
-  exact h_mem r
+    r * (Y.inclX (Y.leviPart r))⁻¹ ∈ Y.unipotent :=
+  Y.mul_inv_inclX_besselProj_mem_unipotent r
 
 /-- The projection `R → H` is a retraction of the inclusion of `H`. -/
 lemma leviPart_inclX (a : G E (1 : X → ℤˣ)) :
-    Y.leviPart ⟨Y.inclX a, Y.inclX_mem_besselGroup a⟩ = a := by
-  obtain ⟨-, -, h_inclX, -⟩ := Y.exists_besselGroup_proj.choose_spec
-  exact h_inclX a
+    Y.leviPart ⟨Y.inclX a, Y.inclX_mem_besselGroup a⟩ = a :=
+  Y.besselProj_inclX a
 
-/-- The kernel of the projection `R → H` is `U`. -/
-lemma leviPart_eq_one_iff {r : Y.besselGroup} : Y.leviPart r = 1 ↔ (r : G E ε) ∈ Y.unipotent := by
-  obtain ⟨-, -, -, h_ker, -⟩ := Y.exists_besselGroup_proj.choose_spec
-  exact (h_ker r).symm
+/-- An element `r` of `Y.besselGroup` has trivial Levi part `Y.leviPart r = 1` if and only if it
+lies in the unipotent radical `Y.unipotent`. -/
+lemma leviPart_eq_one_iff {r : Y.besselGroup} : Y.leviPart r = 1 ↔ (r : G E ε) ∈ Y.unipotent :=
+  (Y.mem_unipotent_iff_besselProj_eq_one r).symm
 
 /-- The projection `R → H` sends rational points to rational points. -/
 lemma leviPart_mem_Gamma {r : Y.besselGroup} (hr : (r : G E ε) ∈ V.Γ) :
-    Y.leviPart r ∈ (stdSpace E X).Γ := by
-  obtain ⟨-, -, -, -, h_rat⟩ := Y.exists_besselGroup_proj.choose_spec
-  exact h_rat r ⟨hr, r.property⟩
+    Y.leviPart r ∈ (stdSpace E X).Γ :=
+  Y.besselProj_mem_Gamma hr
 
 /-- For `u ∈ U` and `a ∈ H`, the factor in `H` of `u a` is `a`. -/
 lemma leviPart_mul_inclX {u : G E ε} (hu : u ∈ Y.unipotent) (a : G E (1 : X → ℤˣ)) :
@@ -182,6 +176,7 @@ def unipotentChar (u : G E ε) : ℂ :=
   stdAddChar E (↑(WeilData.j / 2 : E) * (Y.shift * V.ratCoordMatrix u).trace)
 
 omit [Fintype X] in
+/-- The function `Y.unipotentChar` on `G E ε` is continuous. -/
 @[fun_prop]
 lemma continuous_unipotentChar : Continuous Y.unipotentChar := by
   have h_mat : Continuous V.ratCoordMatrix := V.isEmbedding_ratCoordMatrix.continuous
@@ -223,11 +218,11 @@ lemma unipotentChar_conj (a : G E (1 : X → ℤˣ)) (u : G E ε) :
       (Y.shift * V.ratCoordMatrix u).trace :=
     calc (Y.shift * V.ratCoordMatrix (Y.inclX a * u * (Y.inclX a)⁻¹)).trace
         = (V.ratCoordMatrix (Y.inclX a) *
-            (Y.shift * V.ratCoordMatrix u * V.ratCoordMatrix (Y.inclX a)⁻¹)).trace := by
+            (Y.shift * V.ratCoordMatrix u) * V.ratCoordMatrix (Y.inclX a)⁻¹).trace := by
           rw [map_mul, map_mul, ← mul_assoc, ← mul_assoc,
-            (Y.commute_shift_ratCoordMatrix_inclX a).eq, mul_assoc, mul_assoc, mul_assoc]
-      _ = (Y.shift * V.ratCoordMatrix u).trace := by
-          rw [trace_mul_comm, mul_assoc, ← map_mul, inv_mul_cancel, map_one, mul_one]
+            (Y.commute_shift_ratCoordMatrix_inclX a).eq, mul_assoc (V.ratCoordMatrix (Y.inclX a))]
+      _ = (Y.shift * V.ratCoordMatrix u).trace :=
+          Matrix.trace_units_conj (V.ratCoordMatrix.toHomUnits (Y.inclX a)) _
   rw [unipotentChar, h_trace, unipotentChar]
 
 /-! ### Equivariant functions and the function `𝒲_φ` -/
@@ -277,22 +272,42 @@ lemma sourceFn_mul_inclX (r : Y.besselGroup) (a : Gf E X) :
     Y.sourceFn t φ (r * ⟨Y.inclX (1, a), Y.inclX_mem_besselGroup (1, a)⟩) =
       Y.sourceFn t (algFormRep κ e a φ) r := by
   rw [sourceFn, sourceFn, map_mul, leviPart_inclX, map_mul, Subgroup.coe_mul, _root_.mul_inv_rev,
-    mul_assoc, mul_inv_cancel_left, algFormCoeff_apply, algFormCoeff_apply, Prod.fst_mul, mul_one,
-    Prod.snd_mul]
-  rfl
+    mul_assoc, mul_inv_cancel_left, Space.algFormCoeff_algFormRep]
 
+/-- `Y.sourceFn t φ r` is additive in the algebraic form `φ`. -/
 lemma sourceFn_add (ψ : AlgForm (E := E) X κ e) (r : Y.besselGroup) :
     Y.sourceFn t (φ + ψ) r = Y.sourceFn t φ r + Y.sourceFn t ψ r := by
   rw [sourceFn, map_add, Pi.add_apply, mul_add, sourceFn, sourceFn]
 
+/-- `Y.sourceFn t φ r` is homogeneous in the algebraic form `φ`. -/
 lemma sourceFn_smul (c : ℂ) (r : Y.besselGroup) :
     Y.sourceFn t (c • φ) r = c * Y.sourceFn t φ r := by
   rw [sourceFn, map_smul, Pi.smul_apply, smul_eq_mul, mul_left_comm, sourceFn]
 
+/-- `Y.sourceFn t φ r` is homogeneous in the linear functional `t`. -/
 lemma sourceFn_smul_left (c : ℂ) (r : Y.besselGroup) :
     Y.sourceFn (c • t) φ r = c * Y.sourceFn t φ r := by
   rw [sourceFn, sourceFn, algFormCoeff_apply, algFormCoeff_apply, LinearMap.smul_apply, smul_eq_mul,
     mul_left_comm]
+
+/-- For `s` odd, the unipotent character factor
+`r ↦ Y.unipotentChar (r * (Y.inclX (Y.leviPart r))⁻¹)` is multiplicative on `Y.besselGroup`. -/
+private lemma unipotentChar_mul_inv_leviPart_mul (hs : Odd s) (p r : Y.besselGroup) :
+    Y.unipotentChar (↑(p * r) * (Y.inclX (Y.leviPart (p * r)))⁻¹) =
+      Y.unipotentChar (p * (Y.inclX (Y.leviPart p))⁻¹) *
+        Y.unipotentChar (r * (Y.inclX (Y.leviPart r))⁻¹) := by
+  have h_deg (g : Y.besselGroup) : HasDegreeGe Y.gradeOf Y.gradeOf 2
+      (V.ratCoordMatrix (g * (Y.inclX (Y.leviPart g))⁻¹) - 1) :=
+    Y.hasDegreeGe_two_of_odd hs (Y.mul_inv_inclX_leviPart_mem g)
+  -- The factor in `U` of `p r` is that of `p` times a conjugate under `H` of that of `r`.
+  have h_factor : (↑(p * r) : G E ε) * (Y.inclX (Y.leviPart (p * r)))⁻¹ =
+      ((p : G E ε) * (Y.inclX (Y.leviPart p))⁻¹) *
+        (Y.inclX (Y.leviPart p) * ((r : G E ε) * (Y.inclX (Y.leviPart r))⁻¹) *
+          (Y.inclX (Y.leviPart p))⁻¹) := by
+    rw [map_mul, map_mul, Subgroup.coe_mul]
+    group
+  rw [h_factor, Y.unipotentChar_mul (h_deg p)
+    (Y.hasDegreeGe_conj (Y.inclX_mem_besselGroup _) (h_deg r)), Y.unipotentChar_conj]
 
 /-- If `X^⊥` (the string) has odd rank `s`, so that `U = U^{≥2}`, then `𝒲_φ = Y.sourceFn t φ` is a
 `ψ_U`-equivariant function on `[R]`. Here `𝒲_φ (u h) = ψ_U (u) (φ (h_fin), π_X (h_∞) v_*)`, with
@@ -302,35 +317,22 @@ lemma isEquivariant_sourceFn (hs : Odd s) (t : (WeylIndex X κ → ℂ) →ₗ[�
     (φ : AlgForm (E := E) X κ e) : Y.IsEquivariant (Y.sourceFn t φ) := by
   have h_aut : (stdSpace E X).IsAutomorphic (algFormCoeff 1 t φ) :=
     Space.isAutomorphic_algFormCoeff φ
-  have h_deg (r : Y.besselGroup) : HasDegreeGe Y.gradeOf Y.gradeOf 2
-      (V.ratCoordMatrix (r * (Y.inclX (Y.leviPart r))⁻¹) - 1) :=
-    Y.hasDegreeGe_two_of_odd hs (Y.mul_inv_inclX_leviPart_mem r)
   -- Write `r = u a` with `u` in `U = U^{≥2}` and `a` in `H`. Then `𝒲_φ` is continuous, the factor
-  -- `ψ_U (u)` is multiplicative in `r`, and rational points act trivially on both factors.
-  have h_mul (p r : Y.besselGroup) :
-      Y.unipotentChar (↑(p * r) * (Y.inclX (Y.leviPart (p * r)))⁻¹) =
-        Y.unipotentChar (p * (Y.inclX (Y.leviPart p))⁻¹) *
-          Y.unipotentChar (r * (Y.inclX (Y.leviPart r))⁻¹) := by
-    -- The factor in `U` of `p r` is that of `p` times a conjugate under `H` of that of `r`.
-    have h_factor : (↑(p * r) : G E ε) * (Y.inclX (Y.leviPart (p * r)))⁻¹ =
-        ((p : G E ε) * (Y.inclX (Y.leviPart p))⁻¹) *
-          (Y.inclX (Y.leviPart p) * ((r : G E ε) * (Y.inclX (Y.leviPart r))⁻¹) *
-            (Y.inclX (Y.leviPart p))⁻¹) := by
-      rw [map_mul, map_mul, Subgroup.coe_mul]
-      group
-    rw [h_factor, Y.unipotentChar_mul (h_deg p)
-      (Y.hasDegreeGe_conj (Y.inclX_mem_besselGroup _) (h_deg r)), Y.unipotentChar_conj]
+  -- `ψ_U (u)` is multiplicative in `r` (`unipotentChar_mul_inv_leviPart_mul`), and rational points
+  -- act trivially on both factors.
   refine { continuous := ?_, rat_mul := fun γ hγ r ↦ ?_, unipotent_mul := fun u hu r ↦ ?_ }
   · have h_cont : Continuous (algFormCoeff 1 t φ) := h_aut.continuous
     unfold sourceFn
     fun_prop
   · have h_levi : Y.leviPart γ ∈ (stdSpace E X).Γ := Y.leviPart_mem_Gamma hγ
     obtain ⟨h_inclX_rat, -⟩ := Y.inclX_mem_ratBessel h_levi
-    rw [sourceFn, h_mul, Y.unipotentChar_of_mem_Gamma (mul_mem hγ (inv_mem h_inclX_rat)), one_mul,
-      map_mul, h_aut.rat_mul _ h_levi, sourceFn]
+    rw [sourceFn, Y.unipotentChar_mul_inv_leviPart_mul hs,
+      Y.unipotentChar_of_mem_Gamma (mul_mem hγ (inv_mem h_inclX_rat)), one_mul, map_mul,
+      h_aut.rat_mul _ h_levi, sourceFn]
   · have h_levi : Y.leviPart u = 1 :=
-      Y.leviPart_eq_one_iff.mpr (Y.mem_unipotent.mpr fun b a h_lt ↦ hu b a (by omega))
-    rw [sourceFn, h_mul, map_mul, h_levi, map_one, inv_one, mul_one, one_mul, mul_assoc, sourceFn]
+      Y.leviPart_eq_one_iff.mpr (Y.mem_unipotent.mpr fun b a _ ↦ hu b a (by omega))
+    rw [sourceFn, Y.unipotentChar_mul_inv_leviPart_mul hs, map_mul, h_levi, map_one, inv_one,
+      mul_one, one_mul, mul_assoc, sourceFn]
 
 variable {Y t φ} in
 /-- Let the grading `Y` of `V` have a string of odd length `s`, so that `U = U^{≥2}`. A

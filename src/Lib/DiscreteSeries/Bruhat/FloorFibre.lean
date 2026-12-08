@@ -72,11 +72,12 @@ lemma inclMatrix_sumElim_mulVec {α β ι : Type} [Fintype α] [Fintype β] [Dec
 /-- Let `f` and `g` together enumerate the index set `ι`. On the vectors whose coordinates along
 `f` are `c`, Lebesgue measure in the coordinates along `g` is at most the fibre measure of
 `y ↦ y ∘ f` over `c`. -/
-lemma leFiberMeasure_coords {α β ι : Type} [Fintype α] [Fintype β] [Fintype ι] [DecidableEq α]
+lemma leFiberMeasure_coords {α β ι : Type} [Fintype α] [Fintype β] [Fintype ι]
     [DecidableEq ι] {f : α → ι} {g : β → ι} (hf : f.Injective)
     (hg : g.Injective) (h_compl : Set.range g = (Set.range f)ᶜ) (c : α → ℂ) :
     LeFibreMeasure volume volume (fun y : ι → ℂ ↦ y ∘ f) c
       (volume.map fun v : β → ℂ ↦ inclMatrix ℂ f *ᵥ c + inclMatrix ℂ g *ᵥ v) := by
+  let : DecidableEq α := Classical.decEq α
   have h_ne (a : α) (b : β) : f a ≠ g b := fun h ↦ h_compl.subset ⟨b, rfl⟩ ⟨a, h⟩
   have h_bij : (Sum.elim f g).Bijective := by
     refine ⟨hf.sumElim hg h_ne, Set.range_eq_univ.1 ?_⟩
@@ -91,6 +92,7 @@ lemma leFiberMeasure_coords {α β ι : Type} [Fintype α] [Fintype β] [Fintype
   exact .of_measurePreserving h_vol (by fun_prop) h_fibre
     fun _ ↦ Continuous.continuousAt (by fun_prop)
 
+/-- The operation `oppositeIndex` exchanging `e_a` with `e*_a` is an involution. -/
 lemma involutive_oppositeIndex : (oppositeIndex (𝔰 := 𝔰)).Involutive :=
   oppositeIndex_oppositeIndex
 
@@ -107,6 +109,7 @@ lemma range_oppositeIndex_val (p : 𝔰.BesselIndex → Prop) :
 noncomputable def skewOfLevel (t : ℝ) : skewAdjoint ℂ :=
   ⟨(t / 2 : ℝ) * .I, by simp [skewAdjoint.mem_iff]⟩
 
+/-- The level embedding `skewOfLevel` from `ℝ` to skew-adjoint elements is continuous. -/
 @[fun_prop]
 lemma continuous_skewOfLevel : Continuous skewOfLevel := by fun_prop [skewOfLevel]
 
@@ -142,6 +145,27 @@ lemma measurePreserving_half_add :
   simp only [h_half]
   exact complexPlace.measurePreserving_split.comp (measurePreserving_skewOfLevel.prod (.id _))
 
+/-- Disintegration along the flat charts `Place.flatChart T (skewOfLevel t)` of the quadrics
+`h(v, v) = t`: integrating `2⁻¹ * K (Place.flatChart T (skewOfLevel t) p)` over `t` and `p` recovers
+the Lebesgue integral `∫⁻ v, K v`. -/
+private lemma lintegral_flatChart_eq_lintegral {ι : Type} [Fintype ι] {T : Matrix ι ι ℂ}
+    (hT : Tᴴ = T) {K : (Fin 2 ⊕ ι → ℂ) → ENNReal} (hK : Measurable K) :
+    ∫⁻ t in Set.univ, ∫⁻ p, 2⁻¹ * K (Place.flatChart T (skewOfLevel t) p)
+        ∂volume.prod complexPlace.skewMeasure =
+      ∫⁻ v, K v := by
+  have h_inner : Measurable fun β ↦ ∫⁻ v, K v ∂Place.quadricMeasure T β := by
+    simp (disch := fun_prop) only [lintegral_map]
+    fun_prop
+  calc ∫⁻ t in Set.univ, ∫⁻ p, 2⁻¹ * K (Place.flatChart T (skewOfLevel t) p)
+          ∂volume.prod complexPlace.skewMeasure
+      = ∫⁻ t, ∫⁻ v, K v ∂Place.quadricMeasure T (skewOfLevel t) ∂(2 : ENNReal)⁻¹ • volume := by
+        simp (disch := first | fun_prop | finiteness) only [restrict_univ,
+          lintegral_const_mul', lintegral_map, lintegral_smul_measure, smul_eq_mul]
+    _ = ∫⁻ β, ∫⁻ v, K v ∂Place.quadricMeasure T β ∂complexPlace.skewMeasure :=
+        measurePreserving_skewOfLevel.lintegral_comp h_inner
+    _ = ∫⁻ v, K v :=
+        ((Place.isDisintegration_quadricMeasure hT).lintegral_eq (K ·.2) (by fun_prop)).symm
+
 /-- Let `h` be the orthogonal sum of a hyperbolic plane and a hermitian form `T` (its Gram matrix is
 `planeSumGram T`). Half the measure `quadricMeasure` of the quadric `h(v, v) = t₀`, which is indexed
 by `skewOfLevel t₀ = i t₀ / 2`, is at most the fibre measure `dv / dh(v, v)` (`LeFibreMeasure`)
@@ -165,18 +189,8 @@ lemma leFiberMeasure_quadricMeasure {ι : Type} [Fintype ι] {T : Matrix ι ι �
     exact ⟨fun _ ↦ by fun_prop, fun _ ↦ continuous_const⟩
   have h_integral (K : (Fin 2 ⊕ ι → ℂ) → ENNReal) (hK : Measurable K) :
       ∫⁻ t in Set.univ, ∫⁻ p, 2⁻¹ * K (ψ t p) ∂volume.prod complexPlace.skewMeasure =
-        ∫⁻ v, K v := by
-    have h_inner : Measurable fun β ↦ ∫⁻ v, K v ∂Place.quadricMeasure T β := by
-      simp (disch := fun_prop) only [lintegral_map]
-      fun_prop
-    calc ∫⁻ t in Set.univ, ∫⁻ p, 2⁻¹ * K (ψ t p) ∂volume.prod complexPlace.skewMeasure
-        = ∫⁻ t, ∫⁻ v, K v ∂Place.quadricMeasure T (skewOfLevel t) ∂(2 : ENNReal)⁻¹ • volume := by
-          simp (disch := first | fun_prop | finiteness) only [ψ, restrict_univ,
-            lintegral_const_mul', lintegral_map, lintegral_smul_measure, smul_eq_mul]
-      _ = ∫⁻ β, ∫⁻ v, K v ∂Place.quadricMeasure T β ∂complexPlace.skewMeasure :=
-          measurePreserving_skewOfLevel.lintegral_comp h_inner
-      _ = ∫⁻ v, K v :=
-          ((Place.isDisintegration_quadricMeasure hT).lintegral_eq (K ·.2) (by fun_prop)).symm
+        ∫⁻ v, K v :=
+    lintegral_flatChart_eq_lintegral hT hK
   have h_meas : Measurable ψ.uncurry := by fun_prop
   have h_form_ae (t : ℝ) : ∀ᵐ p ∂volume.prod complexPlace.skewMeasure,
       (2 : ENNReal)⁻¹ ≠ 0 → (star (ψ t p) ⬝ᵥ planeSumGram T *ᵥ ψ t p).re = t :=
@@ -272,6 +286,7 @@ noncomputable def dualPoint (a : Fin 𝔰.ϱ)
     (p : ℂ × ({i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → ℂ)) : 𝔰.BesselIndex → ℂ :=
   Pi.single (eStar a) 1 + inclMatrix ℂ Subtype.val *ᵥ p.2 + p.1 • Pi.single (.inl a) 1
 
+/-- The affine map `dualPoint a` sending `(μ, v)` to `e*_a + v + μ e_a` is continuous. -/
 @[fun_prop]
 lemma continuous_dualPoint (a : Fin 𝔰.ϱ) : Continuous (dualPoint a) := by fun_prop [dualPoint]
 
@@ -363,6 +378,54 @@ lemma lintegral_map_dualPoint (a : Fin 𝔰.ϱ)
     _ = ∫⁻ y, K y ∂volume.map (dualPoint a) := by
         rw [lintegral_map hK (by fun_prop), volume_eq_prod, lintegral_prod_symm' _ (by fun_prop)]
 
+/-- The quadratic shift `v ↦ h(v, v) / 2` on coordinates above floor `a`. -/
+private noncomputable abbrev heisenbergShift (a : Fin 𝔰.ϱ)
+    (v : {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → ℂ) : ℂ :=
+  2⁻¹ * star (inclMatrix ℂ Subtype.val *ᵥ v) ⬝ᵥ 𝔰.J₁ *ᵥ inclMatrix ℂ Subtype.val *ᵥ v
+
+/-- The coordinates `(t, (v, β)) ↦ dualPoint a (t / 2 + β - h(v, v) / 2, v)` on the image of
+`dualPoint a`, where the form `h(y, y) = 2 Re μ + h(v, v)` takes value `t`. -/
+private noncomputable abbrev heisenbergCoordMap (a : Fin 𝔰.ϱ) (t : ℝ)
+    (p : ({i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → ℂ) × skewAdjoint ℂ) : 𝔰.BesselIndex → ℂ :=
+  dualPoint a (t / 2 + p.2 - heisenbergShift a p.1, p.1)
+
+/-- In the coordinates `heisenbergCoordMap a t p`, the real part of the form `h(y, y)` for `J₁`
+equals `t`. -/
+private lemma re_form_heisenbergCoordMap (a : Fin 𝔰.ϱ) (t : ℝ)
+    (p : ({i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → ℂ) × skewAdjoint ℂ) :
+    (star (heisenbergCoordMap a t p) ⬝ᵥ 𝔰.J₁ *ᵥ heisenbergCoordMap a t p).re = t := by
+  have h_re : (t / 2 + p.2 - heisenbergShift a p.1 : ℂ).re =
+      t / 2 -
+        (star (inclMatrix ℂ Subtype.val *ᵥ p.1) ⬝ᵥ
+          𝔰.J₁ *ᵥ inclMatrix ℂ Subtype.val *ᵥ p.1).re / 2 := by
+    simp [heisenbergShift, re_skewAdjoint_complex, div_eq_inv_mul, -mulVec_mulVec]
+  rw [heisenbergCoordMap, re_form_dualPoint, h_re]
+  ring
+
+/-- Integrating `2⁻¹ * K (heisenbergCoordMap a t p)` against `dt dv dβ` recovers the integral of
+`K` against `volume.map (dualPoint a)`. -/
+private lemma lintegral_heisenbergCoordMap (a : Fin 𝔰.ϱ) {K : (𝔰.BesselIndex → ℂ) → ENNReal}
+    (hK : Measurable K) :
+    ∫⁻ t : ℝ in Set.univ, ∫⁻ p, 2⁻¹ * K (heisenbergCoordMap a t p)
+        ∂volume.prod complexPlace.skewMeasure =
+      ∫⁻ y, K y ∂volume.map (dualPoint a) := by
+  have hψ : Continuous (heisenbergCoordMap a).uncurry := by fun_prop
+  calc ∫⁻ t : ℝ in Set.univ, ∫⁻ p, 2⁻¹ * K (heisenbergCoordMap a t p)
+          ∂volume.prod complexPlace.skewMeasure
+      = 2⁻¹ * ∫⁻ t : ℝ, ∫⁻ v : {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → ℂ,
+          ∫⁻ β, K (heisenbergCoordMap a t (v, β)) ∂complexPlace.skewMeasure := by
+        simp (disch := first | fun_prop | finiteness) only [restrict_univ, lintegral_const_mul',
+          lintegral_prod]
+    _ = 2⁻¹ * ∫⁻ v : {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → ℂ, ∫⁻ t : ℝ,
+          ∫⁻ β, K (heisenbergCoordMap a t (v, β)) ∂complexPlace.skewMeasure := by
+        rw [lintegral_lintegral_swap (by fun_prop)]
+    _ = ∫⁻ v, ∫⁻ p : ℝ × skewAdjoint ℂ, K (heisenbergCoordMap a p.1 (v, p.2))
+          ∂((2 : ENNReal)⁻¹ • volume).prod complexPlace.skewMeasure := by
+        simp (disch := first | fun_prop | finiteness) only [prod_smul_left,
+          lintegral_const_mul', lintegral_prod, lintegral_smul_measure, smul_eq_mul]
+    _ = ∫⁻ y, K y ∂volume.map (dualPoint a) :=
+        (lintegral_map_dualPoint a (q := heisenbergShift a) hK).symm
+
 /-- On the image under `dualPoint a (μ, v) = e*_a + v + μ e_a` of `dμ dv`, half the image of the
 measure of the Heisenberg group of floor `a` under `u ↦ u e*_a` is at most the fibre measure
 `dμ dv / dh(y, y)` (`LeFibreMeasure`) over the value `0`, for the form `h` of matrix `J₁`. Here
@@ -373,43 +436,20 @@ lemma leFiberMeasure_heisenbergMeasure (a : Fin 𝔰.ϱ) :
       ((2 : ENNReal)⁻¹ • (complexPlace.heisenbergMeasure a).map
         fun u : 𝔰.G₁ ↦ (u : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) *ᵥ Pi.single (eStar a) 1) := by
   -- The norm is `2 Re μ + h(v, v)`; it is `t` when `μ = t / 2 + β - h(v, v) / 2` with `β` skew.
-  let S : Type := {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i}
-  let q (v : S → ℂ) : ℂ :=
-    2⁻¹ * star (inclMatrix ℂ Subtype.val *ᵥ v) ⬝ᵥ 𝔰.J₁ *ᵥ inclMatrix ℂ Subtype.val *ᵥ v
-  let ψ (t : ℝ) (p : (S → ℂ) × skewAdjoint ℂ) : 𝔰.BesselIndex → ℂ :=
-    dualPoint a (t / 2 + p.2 - q p.1, p.1)
-  have hψ : Continuous ψ.uncurry := by fun_prop
-  have h_zero : ψ 0 = (fun u : 𝔰.G₁ ↦ u.val.val *ᵥ Pi.single (eStar a) 1) ∘
+  have hψ : Continuous (heisenbergCoordMap a).uncurry := by fun_prop
+  have h_zero : heisenbergCoordMap a 0 = (fun u : 𝔰.G₁ ↦ u.val.val *ᵥ Pi.single (eStar a) 1) ∘
       TraceOne.heisenbergElem a := by
     funext p
     rw [Function.comp_apply, heisenbergElem_mulVec_single_eStar]
-    simp [ψ, q, dualPoint]
-  have h_norm (t : ℝ) (p : (S → ℂ) × skewAdjoint ℂ) : (star (ψ t p) ⬝ᵥ 𝔰.J₁ *ᵥ ψ t p).re = t := by
-    have h_re : (t / 2 + p.2 - q p.1 : ℂ).re = t / 2 -
-        (star (inclMatrix ℂ Subtype.val *ᵥ p.1) ⬝ᵥ
-          𝔰.J₁ *ᵥ inclMatrix ℂ Subtype.val *ᵥ p.1).re / 2 := by
-      simp [q, re_skewAdjoint_complex, div_eq_inv_mul, -mulVec_mulVec]
-    rw [re_form_dualPoint, h_re]
-    ring
+    simp [heisenbergCoordMap, heisenbergShift, dualPoint]
   rw [Place.heisenbergMeasure, dite_eq_left a.isLt, Measure.map_map (by fun_prop) (by fun_prop),
     ← h_zero]
   simp (disch := fun_prop) only [← Measure.map_smul]
   rw [← withDensity_const]
-  refine .of_coordinates (w := fun _ _ ↦ 2⁻¹) (by fun_prop) hψ.measurable measurable_const
-    Filter.univ_mem (fun t _ ↦ .of_forall fun p _ ↦ h_norm t p)
+  exact .of_coordinates (w := fun _ _ ↦ 2⁻¹) (by fun_prop) hψ.measurable measurable_const
+    Filter.univ_mem (fun t _ ↦ .of_forall fun p _ ↦ re_form_heisenbergCoordMap a t p)
     (.of_forall fun p ↦ ⟨(hψ.uncurry_right p).continuousAt, continuousAt_const⟩)
-    fun K hK ↦ le_of_eq ?_
-  calc ∫⁻ t : ℝ in Set.univ, ∫⁻ p, 2⁻¹ * K (ψ t p) ∂volume.prod complexPlace.skewMeasure
-      = 2⁻¹ * ∫⁻ t : ℝ, ∫⁻ v : S → ℂ, ∫⁻ β, K (ψ t (v, β)) ∂complexPlace.skewMeasure := by
-        simp (disch := first | fun_prop | finiteness) only [restrict_univ, lintegral_const_mul',
-          lintegral_prod]
-    _ = 2⁻¹ * ∫⁻ v : S → ℂ, ∫⁻ t : ℝ, ∫⁻ β, K (ψ t (v, β)) ∂complexPlace.skewMeasure := by
-        rw [lintegral_lintegral_swap (by fun_prop)]
-    _ = ∫⁻ v, ∫⁻ p : ℝ × skewAdjoint ℂ, K (ψ p.1 (v, p.2))
-          ∂((2 : ENNReal)⁻¹ • volume).prod complexPlace.skewMeasure := by
-        simp (disch := first | fun_prop | finiteness) only [prod_smul_left,
-          lintegral_const_mul', lintegral_prod, lintegral_smul_measure, smul_eq_mul]
-    _ = ∫⁻ y, K y ∂volume.map (dualPoint a) := (lintegral_map_dualPoint a hK).symm
+    fun _ hK ↦ le_of_eq (lintegral_heisenbergCoordMap a hK)
 
 /-- The dual vector `e*_a` of floor `a`, of index `eStar a`. For the form `h` of matrix `J₁`, on the
 isotropic vectors `y` with `h(e_a, y) = 1` that are orthogonal to the basis vectors of lower floors

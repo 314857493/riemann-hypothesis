@@ -47,6 +47,29 @@ namespace Grading
 variable {u : unitary (𝔸f E)} (hL : Y.SpansLattice a π u)
 include hL
 
+omit hL in
+/-- Multiplying the Gram matrix `V.J.map (↑)` by `gradedBlocks Y.indexEquiv Y.indexEquiv M 1 - 1`
+isolates `M - 1` in the top-left `X ⊕ Unit` block. -/
+private lemma gram_mul_gradedBlocks_sub_one (M : Matrix (X ⊕ Unit) (X ⊕ Unit) (𝔸f E)) :
+    V.J.map (↑) * (gradedBlocks Y.indexEquiv Y.indexEquiv M 1 - 1) =
+      reindex Y.indexEquiv Y.indexEquiv (fromBlocks (M - 1) 0 0 0) := by
+  ext1 i j
+  obtain ⟨⟨i, rfl⟩, ⟨j, rfl⟩⟩ := Y.indexEquiv.surjective i, Y.indexEquiv.surjective j
+  rcases i with i | i <;> rcases j with j | j <;>
+    simp [Y.gram_eq, gradedGram, gradedBlocks, Matrix.mul_apply, ← Y.indexEquiv.sum_comp,
+      Matrix.one_apply, mul_sub]
+
+omit [CMType E] [DecidableEq ι] hL in
+/-- Conjugating a top-left block matrix `reindex e e (fromBlocks A 0 0 0)` by `Mᴴ` and `M`
+depends only on the `e ∘ Sum.inl`-rows of `M`. -/
+private lemma conjTranspose_mul_reindex_fromBlocks_mul {α β γ R : Type*}
+    [Fintype α] [Fintype β] [Semiring R] [Star R] (e : α ⊕ β ≃ ι) (M : Matrix ι γ R)
+    (A : Matrix α α R) :
+    Mᴴ * reindex e e (fromBlocks A 0 0 0) * M =
+      (M.submatrix (e ∘ Sum.inl) id)ᴴ * A * M.submatrix (e ∘ Sum.inl) id := by
+  ext i j
+  simp [Matrix.mul_apply, ← e.sum_comp]
+
 /-- Let the grading `Y` split the index set `ι` of a basis of the hermitian space `V` over `E` into
 `X ⊕ Unit` and a string of `s` vectors with a fixed Gram matrix depending on `N`. It gives the map
 `Y.inclXFin` from the finite adelic unitary group `Gf E (X ⊕ Unit)` to `Gf E ι`, that of `V` in the
@@ -77,24 +100,15 @@ lemma exists_inclXFin_sub_one_eq :
     if Odd s then scaleAt (star π⁻¹.val) (Sum.inr ()) else 1 with hD
   -- The Gram matrix times `(h ⊕ 1) - 1` lives on the block `X ⊕ Unit`, where it is `h - 1`.
   have h_block : V.J.map (↑) * (gradedBlocks e e h.val.val 1 - 1) =
-      reindex e e (fromBlocks (h.val.val - 1) 0 0 0) := by
-    ext i j
-    obtain ⟨⟨i, rfl⟩, ⟨j, rfl⟩⟩ := e.surjective i, e.surjective j
-    rcases i with i | i <;> rcases j with j | j <;>
-      simp [Y.gram_eq, ← he, gradedGram, gradedBlocks, Matrix.mul_apply, (reindex_equiv e).2,
-        Matrix.one_apply, mul_sub]
+      reindex e e (fromBlocks (h.val.val - 1) 0 0 0) :=
+    Y.gram_mul_gradedBlocks_sub_one h.val.val
   -- The rows of `V.xFin` in that block are those of `R`, the last divided by `star π` for odd `s`.
   have h_rows : V.xFin.val.submatrix (e ∘ Sum.inl) id = D * R := by
     ext (x | x) j <;> by_cases hs : Odd s <;>
       simp [xFin_eq, hD, hR, hs, Matrix.mul_apply, gradedLatticeBasis, diagonal,
         (reindex_equiv e).2]
-  have h_restrict (A : Matrix (X ⊕ Unit) (X ⊕ Unit) (𝔸f E)) :
-      V.xFin.valᴴ * reindex e e (fromBlocks A 0 0 0) * V.xFin.val = (D * R)ᴴ * A * (D * R) := by
-    rw [← h_rows]
-    ext i j
-    simp [Matrix.mul_apply, (reindex_equiv e).2]
   rw [h_conj, Units.inv_eq_of_mul_eq_one_left gram_xFin, Y.ratCoordMatrixFin_inclXFin,
-    Matrix.mul_assoc _ (V.J.map _), h_block, h_restrict, hD]
+    Matrix.mul_assoc _ (V.J.map _), h_block, conjTranspose_mul_reindex_fromBlocks_mul, h_rows, hD]
   split <;> simp [conjTranspose_mul, Matrix.mul_assoc, Pi.star_def, apply_ite star]
 
 /-- Suppose that the frame `V.xFin` of `V` spans the glued lattice, the `Ô`-span of the explicit
@@ -134,7 +148,7 @@ lemma mem_levelOf_bot [NumberField E] [NumberField.IsCMField E] {I : Type} {w : 
     g ∈ levelOf w ⊥ ↔ g ∈ stdLevel E ι ∧
       ∀ (i : I) (b c : ι), Valued.v (evalAt (w i) ((g.val.val - 1) b c)) < 1 := by
   simp only [mem_levelOf, ← exists_prop, Subgroup.mem_bot, funext_iff]
-  exact exists_congr fun hg ↦ forall_congr' fun i ↦
+  exact exists_congr fun _ ↦ forall_congr' fun i ↦
     (stdLevel.map_eq_one ι).trans (forall₂_congr fun b c ↦ reduceAt_eq_zero)
 
 /-- Suppose that the frame `V.xFin` of `V` spans the glued lattice, the `Ô`-span of the explicit

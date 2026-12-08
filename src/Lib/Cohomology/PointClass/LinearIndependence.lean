@@ -275,6 +275,56 @@ structure IsEtaleProjection [Field k] [Algebra R k] [Finite ι] [Field F] [Algeb
     IsHomogeneousSolution k g v → evalForms Λ v = structureMap ∘ Fin.cons 1 q →
     IsCoordsWithUnit L x v → x ∈ U.locus.obj K
 
+/-- In characteristic zero, a finite-presentation integral domain `A` over `k` that is algebraic
+and faithful over a finite-type integral `k`-algebra `S` becomes étale over `S` after inverting
+some nonzero `δ : A`. -/
+private lemma exists_etale_away_of_isAlgebraic [Field k]
+    {S A : Type} [CommRing S] [IsDomain S] [CharZero S] [Algebra k S] [Algebra.FiniteType k S]
+    [CommRing A] [IsDomain A] [Algebra k A] [Algebra.FinitePresentation k A]
+    [Algebra S A] [IsScalarTower k S A] [FaithfulSMul S A] (h_alg : Algebra.IsAlgebraic S A) :
+    ∃ δ ≠ (0 : A), Algebra.Etale S (Localization.Away δ) := by
+  have : Algebra.FinitePresentation S A := .of_restrict_scalars_finitePresentation k ..
+  have : IsEtaleAt S (⊥ : Ideal A) := by
+    -- The localisation at `⊥` is the fraction field, which is separable over that of `S`.
+    have : Algebra.IsAlgebraic (FractionRing S) (FractionRing A) :=
+      IsFractionRing.comap_isAlgebraic_iff.mp
+        ((IsFractionRing.isAlgebraic_iff' S A (FractionRing A)).mp h_alg)
+    change Algebra.FormallyEtale S (Localization (⊥ : Ideal A).primeCompl)
+    rw [primeCompl_bot]
+    exact .comp S (FractionRing S) (FractionRing A)
+  simpa only [Ideal.mem_bot] using exists_etale_of_isEtaleAt (R := S) (A := A) ⊥
+
+/-- The `k`-algebra map `MvPolynomial (Fin n) k →ₐ[k] A` sending the variables to
+`evalForms Λ w 1, …, evalForms Λ w n`. -/
+private noncomputable abbrev evalTailHom [CommRing k] {A : Type} [CommRing A] [Algebra k A]
+    (Λ : Fin (n + 1) → homogeneousSubmodule ι k 1) (w : ι → A) :
+    MvPolynomial (Fin n) k →ₐ[k] A :=
+  aeval (evalForms Λ w ∘ succ)
+
+/-- Under the `MvPolynomial (Fin n) k`-algebra structure on `c.coordRing` given by `evalTailHom`, if
+`κ` embeds `c.coordRing` into a field `F` and `Λ` is a Noether normalisation of `κ ∘ w` with
+`evalForms Λ w 0 = 1`, then `c.coordRing` is algebraic over `MvPolynomial (Fin n) k`. -/
+private lemma isAlgebraic_of_isNoetherNormalization [Field k] [Algebra R k] [Finite ι]
+    [Fact (L.IsProjEmbedding Y.hom)] (c : EtaleChart d (algPointsOf k R Y)) [Field F] [Algebra k F]
+    {κ : c.coordRing ⟶ of k F} {w : ι → c.coordRing} {Λ : Fin (n + 1) → homogeneousSubmodule ι k 1}
+    (hκ : Function.Injective κ) (hw : IsCoordsWithUnit L c.point w) (hw₁ : evalForms Λ w 0 = 1)
+    (hΛ : IsNoetherNormalization Λ (κ ∘ w)) :
+    letI : Algebra (MvPolynomial (Fin n) k) c.coordRing := (evalTailHom Λ w).toRingHom.toAlgebra
+    Algebra.IsAlgebraic (MvPolynomial (Fin n) k) c.coordRing := by
+  let S : Type := MvPolynomial (Fin n) k
+  let y : MvPolynomial (Fin n) k →ₐ[k] c.coordRing := evalTailHom Λ w
+  algebraize [y.toRingHom, (κ.hom.comp y).toRingHom, κ.hom'.toRingHom,
+    κ.hom'.toRingHom.comp y.toRingHom]
+  obtain ⟨-, h_integral⟩ := hΛ
+  -- The coordinates are integral over `S`, so `c.coordRing` lands in the algebraic closure `M` of
+  -- `S`.
+  let M : IntermediateField k F :=
+    { (Subalgebra.algebraicClosure S F).restrictScalars k with inv_mem' := fun _ h ↦ h.inv }
+  have h_forms : evalForms Λ (κ ∘ w) = (κ.hom.comp y) ∘ cons 1 X := by
+    simp [funext_iff, forall_fin_succ, y, evalTailHom, hw₁]
+  have h_mem (i : ι) : κ (w i) ∈ M := IsIntegral.isAlgebraic (h_integral _ _ _ .refl h_forms i)
+  exact ⟨fun r ↦ (isAlgebraic_algebraMap_iff hκ).mp (c.apply_mem_of_coords_mem hw M h_mem r)⟩
+
 /-- Let `k` have characteristic zero and let `Y` over Spec `R` be embedded in projective space by
 `L`. Let `c` be an étale chart of `Y` (a `k`-algebra `c.coordRing` with `d` étale coordinates and a
 point of `Y` with values in it that embeds Spec `c.coordRing` as an open subfunctor). Let `κ` embed
@@ -291,39 +341,18 @@ lemma exists_etale_projection [Field k] [CharZero k] [Algebra R k] [Finite ι]
     n = d ∧ ∃ (U : EtaleChart n (algPointsOf k R Y)) (w' : ι → U.coordRing) (q : Fin n → k),
       IsEtaleProjection L (κ ∘ w) Λ U w' q := by
   have h_domain : IsDomain c.coordRing := hκ.isDomain κ.hom'.toRingHom
-  -- Make `c.coordRing` an algebra over the polynomial ring `S` by the values of `Λ 1`, …, `Λ n`,
-  -- and make `F` an algebra over `c.coordRing` and `S` by `κ`.
+  -- Make `c.coordRing` an algebra over the polynomial ring `S` by the values of `Λ 1`, …, `Λ n`.
   let S : Type := MvPolynomial (Fin n) k
-  let y : MvPolynomial (Fin n) k →ₐ[k] c.coordRing := aeval (evalForms Λ w ∘ succ)
-  algebraize [y.toRingHom, (κ.hom.comp y).toRingHom, κ.hom'.toRingHom,
-    κ.hom'.toRingHom.comp y.toRingHom]
+  let y : MvPolynomial (Fin n) k →ₐ[k] c.coordRing := evalTailHom Λ w
+  algebraize [y.toRingHom]
   have h_faithful : FaithfulSMul S c.coordRing :=
     (faithfulSMul_iff_algebraMap_injective S c.coordRing).mpr
       (injective_aeval_of_isNoetherNormalization κ.hom' hw₁ hΛ)
-  obtain ⟨-, h_integral⟩ := hΛ
-  -- The coordinates are integral over `S`, so `c.coordRing` lands in the algebraic closure `M` of
-  -- `S`.
-  let M : IntermediateField k F :=
-    { (Subalgebra.algebraicClosure S F).restrictScalars k with inv_mem' := fun _ h ↦ h.inv }
-  have h_forms : evalForms Λ (κ ∘ w) = (κ.hom.comp y) ∘ cons 1 X := by
-    simp [funext_iff, forall_fin_succ, y, hw₁]
-  have h_mem (i : ι) : κ (w i) ∈ M := IsIntegral.isAlgebraic (h_integral _ _ _ .refl h_forms i)
   have h_alg : Algebra.IsAlgebraic S c.coordRing :=
-    ⟨fun r ↦ (isAlgebraic_algebraMap_iff hκ).mp (c.apply_mem_of_coords_mem hw M h_mem r)⟩
+    isAlgebraic_of_isNoetherNormalization c hκ hw hw₁ hΛ
   -- In characteristic zero `c.coordRing` is generically étale over `S`, so it becomes étale after
   -- inverting some `δ ≠ 0`.
-  have h_fp : Algebra.FinitePresentation S c.coordRing :=
-    .of_restrict_scalars_finitePresentation k ..
-  have h_etaleAt : IsEtaleAt S (⊥ : Ideal c.coordRing) := by
-    -- The localisation at `⊥` is the fraction field, which is separable over that of `S`.
-    have : Algebra.IsAlgebraic (FractionRing S) (FractionRing c.coordRing) :=
-      IsFractionRing.comap_isAlgebraic_iff.mp
-        ((IsFractionRing.isAlgebraic_iff' S c.coordRing (FractionRing c.coordRing)).mp h_alg)
-    change Algebra.FormallyEtale S (Localization (⊥ : Ideal c.coordRing).primeCompl)
-    rw [primeCompl_bot]
-    exact .comp S (FractionRing S) (FractionRing c.coordRing)
-  obtain ⟨δ, hδ, h_etale⟩ : ∃ δ ∉ (⊥ : Ideal c.coordRing), Algebra.Etale S (Localization.Away δ) :=
-    exists_etale_of_isEtaleAt ⊥
+  obtain ⟨δ, hδ, h_etale⟩ := exists_etale_away_of_isAlgebraic (k := k) (S := S) h_alg
   let w' : ι → Localization.Away δ := (toAway δ).hom' ∘ w
   have h_etale' : (aeval (R := k) (evalForms Λ w' ∘ succ)).toRingHom.Etale := by
     rw [evalForms_map, Function.comp_assoc, Function.comp_def, ← comp_aeval]
@@ -444,13 +473,17 @@ lemma mem_offPoints_of_isHomogeneousSolution [Field k] [CharZero k] [IsAlgClosed
     exact hx.comp φ
   exact hy_class (pointClass_eq_of_isHomogeneousSolution hg hz₀ hv₀ hy_coords (hv.map φ.hom'))
 
+section InjectivePullback
+
+variable [Field k] [CharZero k] {W X : CommAlg k ⥤ Type 1} [IsSeparatedFunctor W]
+  [IsChartCovered d W] [HasAtlas d X]
+
 /-- Pull-back along a map `u` injective on points sends the class of `x` to the sum of the classes
 of the points of `s`, if `u` sends the points of `s` to `x` and every field point over `x` comes
 from a point of `s`. -/
-lemma map_pointClass_eq_sum_of_injective [Field k] [CharZero k]
-    {W X : CommAlg k ⥤ Type 1} [IsSeparatedFunctor W] [IsChartCovered d W] [HasAtlas d X]
-    (x : X.obj (of k k)) (u : W ⟶ X) (hu : ∀ A : CommAlg k, Function.Injective (u.app A))
-    (s : Finset (W.obj (of k k))) (hs_mem : ∀ y ∈ s, u.app (of k k) y = (constMap x).app (of k k) y)
+lemma map_pointClass_eq_sum_of_injective (x : X.obj (of k k)) (u : W ⟶ X)
+    (hu : ∀ A : CommAlg k, Function.Injective (u.app A)) (s : Finset (W.obj (of k k)))
+    (hs_mem : ∀ y ∈ s, u.app (of k k) y = (constMap x).app (of k k) y)
     (hs_all : ∀ K : CommAlg k, IsField K → ∀ y : W.obj K,
       u.app K y = (constMap x).app K y → ∃ y₀ ∈ s, y = W.map structureMap y₀) :
     HodgeH.map (freeAb.map u) (pointClass d x) = ∑ y ∈ s, pointClass d y := by
@@ -461,9 +494,8 @@ lemma map_pointClass_eq_sum_of_injective [Field k] [CharZero k]
 
 /-- Pull-back along a map `u` that is injective on points sends the class of the image `u y` of a
 `k`-point `y` to the class of `y`. -/
-lemma map_pointClass_app_of_injective [Field k] [CharZero k]
-    {W X : CommAlg k ⥤ Type 1} [IsSeparatedFunctor W] [IsChartCovered d W] [HasAtlas d X]
-    (u : W ⟶ X) (hu : ∀ A : CommAlg k, Function.Injective (u.app A)) (y : W.obj (of k k)) :
+lemma map_pointClass_app_of_injective (u : W ⟶ X)
+    (hu : ∀ A : CommAlg k, Function.Injective (u.app A)) (y : W.obj (of k k)) :
     HodgeH.map (freeAb.map u) (pointClass d (u.app (of k k) y)) = pointClass d y := by
   have h_fibre : ∀ K : CommAlg k, IsField K → ∀ y' : W.obj K,
       u.app K y' = (constMap (u.app (of k k) y)).app K y' →
@@ -476,13 +508,14 @@ lemma map_pointClass_app_of_injective [Field k] [CharZero k]
 
 /-- Pull-back along a map `u` that is injective on points kills the class of a `k`-point `z` over
 which `u` has no field point. -/
-lemma map_pointClass_eq_zero_of_injective [Field k] [CharZero k]
-    {W X : CommAlg k ⥤ Type 1} [IsSeparatedFunctor W] [IsChartCovered d W] [HasAtlas d X]
-    (u : W ⟶ X) (hu : ∀ A : CommAlg k, Function.Injective (u.app A)) (z : X.obj (of k k))
+lemma map_pointClass_eq_zero_of_injective (u : W ⟶ X)
+    (hu : ∀ A : CommAlg k, Function.Injective (u.app A)) (z : X.obj (of k k))
     (h_none : ∀ K : CommAlg k, IsField K → ∀ y : W.obj K, u.app K y ≠ (constMap z).app K y) :
     HodgeH.map (freeAb.map u) (pointClass d z) = 0 := by
   simpa using map_pointClass_eq_sum_of_injective z u hu ∅ (by simp)
     fun K hK y hy ↦ absurd hy (h_none K hK y)
+
+end InjectivePullback
 
 /-- Let `O` be separated and covered by charts of dimension `n`, with a map `proj` to projective
 space `ℙⁿ` such that pull-back along `proj` is injective on the `genericCoeff` classes of degree
@@ -516,6 +549,41 @@ lemma isSeparatedFunctor_of_injective [CommRing k] {W X : CommAlg k ⥤ Type 1}
   ⟨fun A y y' ↦ by
     simpa only [← (hj _).eq_iff, j.naturality_apply] using
       hX.exists_ideal A (j.app A y) (j.app A y')⟩
+
+/-- Let `proj : W ⟶ ℙⁿ` and let `C` be an étale chart of `W` whose coordinates are the affine
+ratios `v i.succ` (with `v 0 = 1`) of `proj` on `C.point`. If every point of `W` over
+`Q = projSpace.affinePoint 0 q` lies in `C`, then the fibre of `proj` over `Q` is a finite reduced
+coincidence set (`IsCoincidenceSet (constMap Q) proj t`). -/
+private lemma exists_isCoincidenceSet_of_etaleChart [Field k] [IsAlgClosed k]
+    {W : CommAlg k ⥤ Type 1} (proj : W ⟶ projSpace k n) (C : EtaleChart n W) (q : Fin n → k)
+    {v : Fin (n + 1) → C.coordRing} (hv₀ : v 0 = 1) (hC : C.coordinate = v ∘ Fin.succ)
+    {h_span : Ideal.span (Set.range v) = ⊤}
+    (h_proj : proj.app C.coordRing C.point = projSpace.mk v h_span)
+    (h_over : ∀ {A : CommAlg k} {y : W.obj A},
+      proj.app A y = (projSpace k n).map structureMap (projSpace.affinePoint 0 q) →
+        y ∈ C.locus.obj A) :
+    ∃ t : Finset (W.obj (of k k)),
+      IsCoincidenceSet (constMap (projSpace.affinePoint 0 q)) proj t := by
+  refine exists_isCoincidenceSet _ _ (fun y hy ↦ ?_) ![C] fun _ _ _ hy ↦ ⟨0, h_over hy⟩
+  obtain ⟨⟨ψ : C.coordRing ⟶ _⟩, ⟨⟩⟩ : y ∈ C.locus.obj (of k (DualNumber k)) := h_over hy
+  have hy' : projSpace.mk (ψ ∘ v) (span_eq_top_of_isUnit 0 (by simp [hv₀])) =
+      (projSpace k n).map structureMap (projSpace.affinePoint 0 q) := by
+    have hnat := (proj.naturality_apply ψ C.point).symm.trans hy
+    rw [h_proj] at hnat
+    exact hnat
+  have hψ : (ψ ≫ SqZeroExt.fst) ≫ structureMap = ψ := by
+    refine C.lift_unique (π := SqZeroExt.fst) fst_surjective_and_kerIdeal_sq_eq_bot (by rfl)
+      fun i ↦ ?_
+    have h_coord : ψ (v i.succ) = algebraMap k _ (q i) := by
+      simpa [hv₀, hC] using mk_eq_mk_iff_cross_mul (v := ψ ∘ v).mp hy' i.succ 0
+    simp [hC, h_coord]
+  let A := of k (DualNumber k)
+  let σ : A ⟶ A := SqZeroExt.fst ≫ structureMap
+  let α := pointMap C.point
+  have h_comp : ψ ≫ σ = ψ := (Category.assoc ψ SqZeroExt.fst structureMap).symm.trans hψ
+  have h_nat := α.naturality_apply σ (⟨ψ⟩ : (reprBy C.coordRing).obj A)
+  change α.app A ⟨ψ ≫ σ⟩ = _ at h_nat
+  exact (congrArg (fun f : C.coordRing ⟶ A ↦ α.app A ⟨f⟩) h_comp).symm.trans h_nat
 
 variable (L) in
 /-- Let `k` be algebraically closed of characteristic zero with an embedding in Q̄_p, and let `Y` be
@@ -580,22 +648,8 @@ lemma exists_map_separating_class {p : ℕ} [Field k] [EmbeddedInQpBar p k] [IsA
   let proj : O.toFunctor ⟶ projSpace k n :=
     O.ι ≫ Γ.ι ≫ SemiCartesianMonoidalCategory.snd (algPointsOf k R Y) (projSpace k n)
   obtain ⟨t, ht⟩ :
-      ∃ t : Finset (O.toFunctor.obj (of k k)), IsCoincidenceSet (constMap Q) proj t := by
-    refine exists_isCoincidenceSet _ _ (fun y hy ↦ ?_) ![C] fun _ _ _ hy ↦ ⟨0, h_over hy⟩
-    obtain ⟨⟨ψ : U.coordRing ⟶ _⟩, ⟨⟩⟩ : y ∈ C.locus.obj (of k (DualNumber k)) := h_over hy
-    have hψ : (ψ ≫ SqZeroExt.fst) ≫ structureMap = ψ := by
-      refine U.lift_unique (π := SqZeroExt.fst) fst_surjective_and_kerIdeal_sq_eq_bot (by rfl)
-        fun i ↦ ?_
-      have h_coord : ψ (evalForms Λ w i.succ) = algebraMap k _ (q i) := by
-        simpa [hw₁, hU] using mk_eq_mk_iff_cross_mul (v := ψ ∘ _).mp hy i.succ 0
-      simp [hU, h_coord]
-    let A := of k (DualNumber k)
-    let σ : A ⟶ A := SqZeroExt.fst ≫ structureMap
-    let α := pointMap C.point
-    have h_comp : ψ ≫ σ = ψ := (Category.assoc ψ SqZeroExt.fst structureMap).symm.trans hψ
-    have h_nat := α.naturality_apply σ (⟨ψ⟩ : (reprBy C.coordRing).obj A)
-    change α.app A ⟨ψ ≫ σ⟩ = _ at h_nat
-    exact (congrArg (fun f : U.coordRing ⟶ A ↦ α.app A ⟨f⟩) h_comp).symm.trans h_nat
+      ∃ t : Finset (O.toFunctor.obj (of k k)), IsCoincidenceSet (constMap Q) proj t :=
+    exists_isCoincidenceSet_of_etaleChart proj C q hw₁ hU rfl h_over
   have h_sep : IsSeparatedFunctor O.toFunctor := isSeparatedFunctor_of_injective j hj
   -- Pull-back along `proj` is injective, by the Noether normalisation `Λ`.
   have h_inj :

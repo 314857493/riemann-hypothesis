@@ -187,24 +187,12 @@ private lemma injective_boundaryFromCoker_app (A : C) :
       d₁ (-c (m + 1) (of t)) = c m (d₀ (of t)) - of t := by
     have h_wit : ∃ l, (t.val.1, l) ∈ R.obj A := ⟨_, t.property 0⟩
     have h_zero :
-        (reindexWitness R (0 : Fin (m + 2)).succAbove).app A (prepend (m + 1) t h_wit) = t := by
-      apply Subtype.ext
-      refine Prod.ext rfl ?_
-      funext i
-      change cons (α := fun _ ↦ L.obj A) h_wit.choose t.val.2
-        ((0 : Fin (m + 2)).succAbove i) = t.val.2 i
-      simp
+        (reindexWitness R (0 : Fin (m + 2)).succAbove).app A (prepend (m + 1) t h_wit) = t :=
+      Subtype.ext (Prod.ext rfl (Fin.cons_comp_succ h_wit.choose t.val.2))
     have h_succ (j : Fin (m + 1)) :
         (reindexWitness R j.succ.succAbove).app A (prepend (m + 1) t h_wit) =
-          prepend m ((reindexWitness R j.succAbove).app A t) h_wit := by
-      apply Subtype.ext
-      refine Prod.ext rfl ?_
-      funext i
-      change cons (α := fun _ ↦ L.obj A) h_wit.choose t.val.2 (j.succ.succAbove i) =
-        cons (α := fun _ ↦ L.obj A) h_wit.choose (t.val.2 ∘ j.succAbove) i
-      refine Fin.cases ?_ (fun a ↦ ?_) i
-      · simp
-      · simp
+          prepend m ((reindexWitness R j.succAbove).app A t) h_wit :=
+      Subtype.ext (Prod.ext rfl (Fin.cons_comp_succ_succAbove h_wit.choose t.val.2 j))
     have h_c (j : Fin (m + 1)) :
         c m (of ((reindexWitness R j.succAbove).app A t)) =
           of (prepend m ((reindexWitness R j.succAbove).app A t) h_wit) :=
@@ -318,6 +306,56 @@ lemma exists_map_extClass_comp {S T : ShortComplex (AbFunctor C)} (hS : S.ShortE
   · simp [← comp_assoc_of_third_deg_zero,
       ← hS.extClass_naturality hT ⟨z₁, γ, y, hz₁, h_comm.symm⟩, H.push]
 
+/-- Universal classes are carried along an exact functor `Φ`: if chain maps `q m` commute with
+reindexing and agree with `α` in degree `0`, they descend to cokernel maps `k m` carrying
+`universalClass hU m` to the push-forward of `universalClass hU' m` along `k m`. -/
+private lemma exists_map_universalClass (Φ : AbFunctor C ⥤ AbFunctor C') [IsExactFunctor Φ]
+    {α : relFreeAb U' ⟶ Φ.obj (relFreeAb U)}
+    (q : ∀ m : ℕ, freeAb.obj (witnessed R' m) ⟶ Φ.obj (freeAb.obj (witnessed R m)))
+    (h_deg_zero : ∀ (A : C') (x : V'.obj A),
+      (α ≫ Φ.map (fromRel hU)).app A (relFreeAb.mk U' x) =
+        (q 0 ≫ Φ.map (π (boundary R 0))).app A (of ((noWitness R').inv.app A x)))
+    (h_reindex : ∀ (m n : ℕ) (g : Fin m → Fin n),
+      freeAb.map (reindexWitness R' g) ≫ q m = q n ≫ Φ.map (freeAb.map (reindexWitness R g)))
+    (n : ℕ) :
+    ∃ k : abCoker (boundary R' n) ⟶ Φ.obj (abCoker (boundary R n)),
+      π (boundary R' n) ≫ k = q n ≫ Φ.map (π (boundary R n)) ∧
+      H.map _ α n ((universalClass hU n).mapExactFunctor Φ) =
+        H.push _ k n (universalClass hU' n) := by
+  -- The maps `q m` commute with the boundaries, so they descend to maps `k m` of the cokernels.
+  -- They form maps of the short exact sequences `shortExact_boundaryFromCoker`. Naturality of
+  -- `extClass` and induction on `n` show that `universalClass hU n` is carried to the
+  -- push-forward of `universalClass hU' n` along `k n`.
+  have h_bd (m : ℕ) :
+      boundary R' m ≫ q m = q (m + 1) ≫ Φ.map (π _) ≫ Φ.map (boundaryFromCoker R m) :=
+    calc
+      _ = q (m + 1) ≫ Φ.map (boundary R m) := by
+        rw [boundary, boundary, Preadditive.sum_comp, Φ.map_sum, Preadditive.comp_sum]
+        refine Finset.sum_congr rfl fun j _ ↦ ?_
+        rw [Preadditive.zsmul_comp, Φ.map_zsmul, Preadditive.comp_zsmul, h_reindex]
+      _ = q (m + 1) ≫ Φ.map (π _) ≫ Φ.map (boundaryFromCoker R m) := by
+        rw [← Φ.map_comp, proj_comp_boundaryFromCoker]
+  let k (m : ℕ) : abCoker (boundary R' m) ⟶ Φ.obj (abCoker (boundary R m)) :=
+    abCoker.desc (q m ≫ Φ.map (π _))
+      (by simp [reassoc_of% h_bd, ← Φ.map_comp, shortExact_boundaryFromCoker.1])
+  refine ⟨k n, rfl, ?_⟩
+  induction n with
+  | zero =>
+    simpa [universalClass_zero, H.map, H.push, mapExactFunctor_mk₀] using
+      congrArg mk₀ (relFreeAb.hom_ext h_deg_zero)
+  | succ n ih =>
+    have hS := (shortExact_boundaryFromCoker (R := R) (m := n)).2
+    have hS' := (shortExact_boundaryFromCoker (R := R') (m := n)).2
+    have h_nat : hS'.extClass.comp (mk₀ (k (n + 1))) rfl =
+        (mk₀ (k n)).comp (hS.map_of_exact Φ).extClass rfl :=
+      hS'.extClass_naturality (hS.map_of_exact Φ)
+        ⟨k (n + 1), q n, k n, (cancel_epi (π _)).1 (h_bd n).symm, rfl⟩
+    have h_ih : (mk₀ α).comp ((universalClass hU n).mapExactFunctor Φ) n.zero_add =
+        (universalClass hU' n).comp (mk₀ (k n)) rfl := ih
+    -- Unfold one splicing step on both sides; `h_nat` moves `k` past the extension class.
+    simp [universalClass_succ, ← comp_assoc (h₁₂ := n.zero_add), h_ih, h_nat, H.map, H.push,
+      mapExactFunctor_comp, mapExactFunctor_extClass]
+
 /-- Classes of cocycles are carried along an exact functor `Φ`. Let the maps `q m` send chains
 with `m` witnesses for `R'` to the image under `Φ` of the chains with `m` witnesses for `R`,
 compatibly with reindexing and, in degree `0`, with `α`. Then a cocycle `y` for `R` induces a
@@ -335,45 +373,12 @@ lemma map_cocycleClass (Φ : AbFunctor C ⥤ AbFunctor C') [IsExactFunctor Φ] (
       π (boundary R' n) ≫ y' = q n ≫ Φ.map (π (boundary R n) ≫ y) ≫ β ∧
       H.map F' α n (H.push (Φ.obj (relFreeAb U)) β n ((cocycleClass hU y).mapExactFunctor Φ)) =
         cocycleClass hU' y' := by
-  -- The maps `q m` commute with the boundaries, so they descend to maps `k m` of the cokernels.
-  -- They form maps of the short exact sequences `shortExact_boundaryFromCoker`. Naturality of
-  -- `extClass` and induction on `n` show that `universalClass hU n` is carried to the
-  -- push-forward of `universalClass hU' n` along `k n`.
-  have h_bd (m : ℕ) :
-      boundary R' m ≫ q m = q (m + 1) ≫ Φ.map (π _) ≫ Φ.map (boundaryFromCoker R m) :=
-    calc
-      _ = q (m + 1) ≫ Φ.map (boundary R m) := by
-        rw [boundary, boundary, Preadditive.sum_comp, Φ.map_sum, Preadditive.comp_sum]
-        refine Finset.sum_congr rfl fun j _ ↦ ?_
-        rw [Preadditive.zsmul_comp, Φ.map_zsmul, Preadditive.comp_zsmul, h_reindex]
-      _ = q (m + 1) ≫ Φ.map (π _) ≫ Φ.map (boundaryFromCoker R m) := by
-        rw [← Φ.map_comp, proj_comp_boundaryFromCoker]
-  let k (m : ℕ) : abCoker (boundary R' m) ⟶ Φ.obj (abCoker (boundary R m)) :=
-    abCoker.desc (q m ≫ Φ.map (π _))
-      (by simp [reassoc_of% h_bd, ← Φ.map_comp, shortExact_boundaryFromCoker.1])
-  have h_cl (n : ℕ) : H.map _ α n ((universalClass hU n).mapExactFunctor Φ) =
-      push _ (k n) n (universalClass hU' n) := by
-    induction n with
-    | zero =>
-      simpa [universalClass_zero, H.map, H.push, mapExactFunctor_mk₀] using
-        congrArg mk₀ (relFreeAb.hom_ext h_deg_zero)
-    | succ n ih =>
-      have hS := (shortExact_boundaryFromCoker (R := R) (m := n)).2
-      have hS' := (shortExact_boundaryFromCoker (R := R') (m := n)).2
-      have h_nat : hS'.extClass.comp (mk₀ (k (n + 1))) rfl =
-          (mk₀ (k n)).comp (hS.map_of_exact Φ).extClass rfl :=
-        hS'.extClass_naturality (hS.map_of_exact Φ)
-          ⟨k (n + 1), q n, k n, (cancel_epi (π _)).1 (h_bd n).symm, rfl⟩
-      have h_ih : (mk₀ α).comp ((universalClass hU n).mapExactFunctor Φ) n.zero_add =
-          (universalClass hU' n).comp (mk₀ (k n)) rfl := ih
-      -- Unfold one splicing step on both sides; `h_nat` moves `k` past the extension class.
-      simp [universalClass_succ, ← comp_assoc (h₁₂ := n.zero_add), h_ih, h_nat, H.map, H.push,
-        mapExactFunctor_comp, mapExactFunctor_extClass]
-  refine ⟨k n ≫ Φ.map y ≫ β, ?_, ?_⟩
-  · have h_proj : π (boundary R' n) ≫ k n = q n ≫ Φ.map (π (boundary R n)) := rfl
-    rw [reassoc_of% h_proj, Φ.map_comp_assoc]
+  -- Push forward the universal-class identity along `Φ.map y ≫ β`.
+  obtain ⟨k, h_proj, h_cl⟩ := exists_map_universalClass hU hU' Φ q h_deg_zero h_reindex n
+  refine ⟨k ≫ Φ.map y ≫ β, ?_, ?_⟩
+  · rw [reassoc_of% h_proj, Φ.map_comp_assoc]
   · simpa [H.map, H.push, cocycleClass_apply, mapExactFunctor_comp, mapExactFunctor_mk₀] using
-      congrArg (H.push _ (Φ.map y ≫ β) n) (h_cl n)
+      congrArg (H.push _ (Φ.map y ≫ β) n) h_cl
 
 /-- Pull-back of the class of a cocycle along a comparison `c`. Let `u` map points and `v` map
 witnesses so that the relation `R'` goes to `R`, and let `α` be induced by `u`. If the cocycle
@@ -514,6 +519,22 @@ instance : IsIso (proj p 0 0) :=
   (isoOfAppBijective _ fun _ ↦
     ((Equiv.subtypeUnivEquiv (by simp)).trans (.funUnique (Fin 1) _)).bijective).isIso_hom
 
+/-- The four lemma for the short exact sequence `shortExact_boundaryFromCoker_π`, its last two terms
+changed by isomorphisms: `k` conditions on `P ≅ freeAb (witnessed R m)` and `k - 1` on `abCoker
+(boundary R (m + 1))` give `k` on `K ≅ abCoker (boundary R m)`. -/
+private lemma StepwiseFourLemma.bijectiveUpTo_of_iso_abCoker_boundary (h_four : StepwiseFourLemma f)
+    {V L : D ⥤ Type 1} {R : Subfunctor (V ⊗ L)} {m k : ℕ} {P K : D ⥤ Ab}
+    (eP : freeAb (witnessed R m) ≅ P) (eK : abCoker (boundary R m) ≅ K) :
+    BijectiveUpTo (f P) k →
+    BijectiveUpTo (f (abCoker (boundary R (m + 1)))) (k - 1) →
+    BijectiveUpTo (f K) k := by
+  have h_comp_zero :
+      (boundaryFromCoker R m ≫ eP.hom) ≫ eP.inv ≫ π (boundary R m) ≫ eK.hom = 0 := by
+    simp [reassoc_of% boundaryFromCoker_comp_π]
+  exact h_four.bijectiveUpTo_quotient (X :=
+    ⟨boundaryFromCoker R m ≫ eP.hom, eP.inv ≫ π _ ≫ eK.hom, h_comp_zero⟩)
+    (shortExact_of_iso (isoMk (.refl (abCoker _)) eP eK) shortExact_boundaryFromCoker_π)
+
 /-- Čech descent, for a family of maps f_{N,n} : A N n → B N n indexed by functors N : D → Ab and
 degrees n. Suppose that, in short exact sequences, r conditions of
 `New.Variety.BijectiveUpTo` on the middle term and r − 1 on the kernel give r on the quotient. Then
@@ -532,19 +553,9 @@ theorem cech_descent_step (h_four : StepwiseFourLemma f) {r : ℕ}
       invFun := fun ⟨x, h_fibre⟩ ↦
         ⟨(⟨p.app A (x 0), x 0, rfl⟩, x), fun i ↦ ⟨⟨⟩, h_fibre i 0⟩⟩
       left_inv := fun ⟨⟨y, x⟩, h_wit⟩ ↦ Subtype.ext (Prod.ext (Subtype.ext (h_wit 0).2) rfl) }
-  -- The four lemma for the short exact sequence `shortExact_boundaryFromCoker_π`, its last two
-  -- terms changed by isomorphisms.
-  have h_four_iso {m k : ℕ} {P K : D ⥤ Ab} (eP : freeAb (witnessed R m) ≅ P)
-      (eK : abCoker (boundary R m) ≅ K) :
-      BijectiveUpTo (f P) k →
-      BijectiveUpTo (f (abCoker (boundary R (m + 1)))) (k - 1) →
-      BijectiveUpTo (f K) k := by
-    have h_comp_zero :
-        (boundaryFromCoker R m ≫ eP.hom) ≫ eP.inv ≫ π (boundary R m) ≫ eK.hom = 0 := by
-      simp [reassoc_of% boundaryFromCoker_comp_π]
-    exact h_four.bijectiveUpTo_quotient (X :=
-      ⟨boundaryFromCoker R m ≫ eP.hom, eP.inv ≫ π _ ≫ eK.hom, h_comp_zero⟩)
-      (shortExact_of_iso (isoMk (.refl (abCoker _)) eP eK) shortExact_boundaryFromCoker_π)
+  have h_four_iso {m k : ℕ} {P K : D ⥤ Ab} :=
+    h_four.bijectiveUpTo_of_iso_abCoker_boundary (R := R)
+      (m := m) (k := k) (P := P) (K := K)
   -- By induction on `k`, for all `m` at once: if `k` conditions hold on the fibre powers, they
   -- hold on the chains with at least two witnesses modulo boundaries.
   have h_cok (k : ℕ) (hk : ∀ m : ℕ, BijectiveUpTo (f (freeAb (cech p m))) k) (m : ℕ) :
@@ -691,7 +702,7 @@ variable {C C' C'' : Type 1} [Category C] [Category C'] [Category C'']
 
 /-- For a comparison (φ,β) from F to F' and α: N' → N∘φ, the property that Ext^n(N,F) →
 Ext^n(N',F') is bijective for every n. -/
-def Comparison.IsBijective {N : AbFunctor C} {N' : AbFunctor C'} (α : N' ⟶ c.functor ⋙ N) : Prop :=
+def Comparison.IsBijective (α : N' ⟶ c.functor ⋙ N) : Prop :=
   ∀ n : ℕ, Bijective (c.pull (N := N) (N' := N') α n)
 
 /-- A map α: N → G of functors from C to abelian groups is an equivalence for F if and only if
@@ -702,9 +713,13 @@ lemma isCohomEquiv_iff_isBijective {α : N ⟶ G} :
 
 alias ⟨IsCohomEquiv.bij, Comparison.IsBijective.eqv⟩ := isCohomEquiv_iff_isBijective
 
+/-- Bijectivity of `push N γ n` for an isomorphism `γ`, used in
+`isBijective_iff_of_coeff_iso` and `IsDerivedComplete.cohomology`. -/
 lemma H.push_bijective_of_isIso {γ : F ⟶ G} (hγ : IsIso γ) (n : ℕ) : Bijective (push N γ n) :=
   bijective_of_isIso ((extFunctorObj N n).map γ)
 
+/-- Yoneda naturality for `pointMap`, used in `isBijective_snd_fiber_of_isPullback`,
+`DenseSubfunctors.lean`, `DepthVanishing.lean`, and `IsLocalSymbol.map`. -/
 lemma pointMap_comp (y : E.obj A) (p : E ⟶ Y) : pointMap y ≫ p = pointMap (p A y) := by
   ext
   apply p.naturality_apply

@@ -55,6 +55,8 @@ namespace New
 
 open Rows Exchange WeilData Space Modulus SiegelWeil ComplexInnerProductSpace
 
+section
+
 variable {E N N' : Type} [Field E] [CMType E] [WeilData E] [Fintype N] [DecidableEq N] [Fintype N']
   [DecidableEq N'] {s : N → ℤˣ} {s' : N' → ℤˣ} (S : Space E N s) (T : Space E N' s') {I : Type*}
 
@@ -81,6 +83,7 @@ def formNegEquiv (l : NumberField.InfinitePlace E → N → ℤ) :
     fun F F' : S.neg.Form (typeKernel l (-s)) ↦
       (integral_neg_quotMeasure S fun g : G E (-s) ↦ conj (F.val g) * F'.val g).symm
 
+/-- Applying `formNegEquiv S l y` at `G.neg g` recovers the value `y.val g`. -/
 lemma formNegEquiv_apply_neg (l : NumberField.InfinitePlace E → N → ℤ)
     (y : S.Form (typeKernel l s)) (g : G E s) :
     (formNegEquiv S l y).val (G.neg g) = y.val g := by
@@ -226,6 +229,8 @@ theorem Exchange.IsEdgeFamily.exists_inner_modLift_eq_inner_modTransposedLift
         rw [h_trade, inner_smul_left, map_mul, conj_conj, mul_assoc]
     _ = _ := by simp [b, y', modTransposedLift, modDatum, Pi.smul_comp, smul_smul]
 
+end
+
 namespace Data
 
 section Nodes
@@ -292,6 +297,8 @@ abbrev triangleBaseLevel : ∀ z : Bool, Subgroup (Gf D.E (D.GridIndex z 0 0))
 def triangleBase : Submodule ℂ (D.TriangleForm z 0 0) :=
   levelSpace (D.triangleRep z 0 0) (D.triangleBaseLevel z)
 
+/-- A form `v` at `(0, 0)` lies in `D.triangleBase z` if and only if every `u` in
+`D.triangleBaseLevel z` fixes `v` under `D.triangleRep z 0 0`. -/
 lemma mem_triangleBase_iff (v : D.TriangleForm z 0 0) :
     v ∈ D.triangleBase z ↔ ∀ u ∈ D.triangleBaseLevel z, D.triangleRep z 0 0 u v = v := by
   change (∀ u : D.triangleBaseLevel z, D.triangleRep z 0 0 u.val v = (1 : ℂ) • v) ↔ _
@@ -532,24 +539,22 @@ theorem exists_hasSum_inner_triangleFirstLift (hi : i < D.m) :
 
 end Nodes
 
-omit [CMType E] [WeilData E] [Fintype N] [DecidableEq N] [Fintype N'] [DecidableEq N'] in
+variable {E N N' : Type} [Field E] in
 /-- Every polynomial `P` is the signed transpose `flipPoly s t` of the polynomial obtained from some
 `Q` by conjugating the coefficients. -/
 lemma exists_flipPoly_map_conj_eq (s : N → ℤˣ) (t : N' → ℤˣ)
     (P : MvPolynomial (NumberField.InfinitePlace E × N × N') ℂ) :
     ∃ Q : MvPolynomial (NumberField.InfinitePlace E × N' × N) ℂ,
       flipPoly s t (MvPolynomial.map conj Q) = P := by
-  -- The same map with the two sign vectors exchanged undoes it, because the signs square to `1`.
-  refine ⟨flipPoly t s (P.map conj), ?_⟩
-  induction P using MvPolynomial.induction_on with
-  | C c => simp
-  | add p q hp hq => simp [hp, hq]
-  | mul_X p v hp =>
-    have h_var : flipPoly s t (.map conj (flipPoly t s (.map conj (.X v)))) = .X v := by
-      -- `zsmul_eq_mul` is excluded so that the two signs meet in one scalar
-      simp [flipPoly, Int.cast_smul_eq_zsmul, pairSign, -zsmul_eq_mul, smul_smul, ← Units.val_mul,
-        mul_comm (t _), MvPolynomial.aeval_X]
-    simp only [map_mul, hp, h_var]
+  -- Exchange s and t to invert the flip: the signs square to `1`.
+  let F := (flipPoly (E := E) s t).toRingHom.comp (MvPolynomial.map conj)
+  let G := (flipPoly (E := E) t s).toRingHom.comp (MvPolynomial.map conj)
+  have h_var (v) : F (G (.X v)) = .X v := by
+    -- `zsmul_eq_mul` is excluded so that the two signs meet in one scalar
+    simp [F, G, flipPoly, Int.cast_smul_eq_zsmul, pairSign, -zsmul_eq_mul, smul_smul,
+      ← Units.val_mul, mul_comm (t _), MvPolynomial.aeval_X]
+  have h : F.comp G = RingHom.id _ := MvPolynomial.ringHom_ext (by simp [F, G]) h_var
+  exact ⟨G P, DFunLike.congr_fun h P⟩
 
 /-! ### Left and reversed pairs, descents and ascents -/
 
@@ -600,6 +605,8 @@ abbrev triangleReversedLift (Φ : D.EdgePoly z (n + 1) n) (Ψ : D.EdgeDatum z ϑ
     (typeKernel (D.gridParam z (i + 1) 0 n) (D.gridSigns z (i + 1) 0 n))
     (typeKernel (D.gridParam z i 0 (n + 1)) (D.gridSigns z i 0 (n + 1)))
 
+/-- The lift `D.triangleLift z ϑ i n` equals `D.triangleDatumLift z ϑ i n` at the point datum
+`pointDatum (triangleModulus z ϑ).ResidueRing`. -/
 lemma triangleLift_eq_triangleDatumLift :
     D.triangleLift z ϑ i n = D.triangleDatumLift z ϑ i n
       (pointDatum (triangleModulus z ϑ).ResidueRing) :=
@@ -639,6 +646,7 @@ lemma isEdgeFamily_triangleKernel (h_lt : i + n < D.m) :
     (fun ϑ ↦ gridChar_hasWeight ϑ (!z) (n + i) _)
     (D.paramsCorrespond_grid_succ_right z i 0 n D.m.zero_le (by omega) (.inr rfl))
 
+/-- For `i + n < D.m`, there exists an edge polynomial `Φ` satisfying `D.IsLeftPair z i n Φ`. -/
 lemma exists_isLeftPair (h_lt : i + n < D.m) :
     ∃ Φ : D.EdgePoly z n (n + 1), D.IsLeftPair z i n Φ := by
   refine ⟨_, isEdgeFamily_of_paramsCorrespond _ true (fun _ ↦ inferInstance)
@@ -646,6 +654,8 @@ lemma exists_isLeftPair (h_lt : i + n < D.m) :
   rw [zero_add]
   exact D.paramsCorrespond_neg_gridParam_insert_first h_lt
 
+/-- For `i + n < D.m`, there exists an edge polynomial `Φ` satisfying
+`D.IsReversedPair z i n Φ`. -/
 lemma exists_isReversedPair (h_lt : i + n < D.m) :
     ∃ Φ : D.EdgePoly z (n + 1) n, D.IsReversedPair z i n Φ := by
   refine ⟨_, isEdgeFamily_of_paramsCorrespond _ true (fun _ ↦ inferInstance)

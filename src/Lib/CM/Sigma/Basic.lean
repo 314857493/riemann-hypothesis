@@ -122,6 +122,7 @@ lemma sigmaSign_neg (w : ℂ) : sigmaSign L (-w) = sigmaSign L w := by
   classical
   simp [sigmaSign, neg_div]
 
+/-- The hermitian form `L.hermitianForm l z` evaluates to `(π / L.area) * (z * conj l)`. -/
 @[simp] lemma hermitianForm_apply (l z : ℂ) :
     L.hermitianForm l z = Real.pi / L.area * (z * conj l) := by
   simp [hermitianForm, field]
@@ -148,12 +149,6 @@ lemma exists_riemannForm_periods_eq_sign :
   have abs_im : |(conj L.ω₁ * L.ω₂).im| = L.area := rfl
   simpa [riemannForm_hermitianForm, div_eq_iff (area_pos L).ne'] using eq_or_eq_neg_of_abs_eq abs_im
 
-/-- A half-lattice vector `(m ω₁ + n ω₂)/2` lies in `L.lattice` iff both `m` and `n` are even. -/
-lemma half_mem_lattice_iff_even (m n : ℤ) :
-    (m * L.ω₁ + n * L.ω₂) / 2 ∈ L.lattice ↔ Even m ∧ Even n := by
-  simpa [even_iff_two_dvd, ZMod.intCast_zmod_eq_zero_iff_dvd] using
-    L.div_mem_lattice_iff_intCast_eq_zero (N := 2) (m := m) (n := n)
-
 variable {L}
 
 open scoped Classical in
@@ -175,7 +170,7 @@ instance isAppellHumbert_hermitianForm : IsAppellHumbert L.hermitianForm (sigmaS
       ring
     have h_sum : (a * L.ω₁ + b * L.ω₂ + (c * L.ω₁ + d * L.ω₂)) / 2 ∈ L.lattice ↔
         Even (a + c) ∧ Even (b + d) := by
-      rw [← half_mem_lattice_iff_even]
+      rw [← L.div_two_mem_lattice_iff]
       push_cast
       ring_nf
     have h_parity : ((if Even (a + c) ∧ Even (b + d) then 1 else -1) : ℂ) =
@@ -183,7 +178,7 @@ instance isAppellHumbert_hermitianForm : IsAppellHumbert L.hermitianForm (sigmaS
           (if Even ((c * b - d * a) * k) then 1 else -1) := by
       grind [Int.even_add, Int.even_sub]
     rw [h_det, ofReal_intCast, mul_comm (_ * I), exp_intCast_mul, exp_pi_mul_I]
-    simpa only [sigmaSign, h_sum, half_mem_lattice_iff_even, neg_one_zpow_eq_ite] using h_parity
+    simpa only [sigmaSign, h_sum, L.div_two_mem_lattice_iff, neg_one_zpow_eq_ite] using h_parity
 
 /-- If multiplication by the complex number a maps the lattice of L into the lattice of M, then
 a·ā·area(L) = N·area(M) for some natural number N. -/
@@ -417,7 +412,7 @@ lemma theta_half_period_eq_neg (hf : f ∈ L.hermitianForm.thetaSpace (sigmaSign
   set l : ℂ := m * L.ω₁ + L.ω₂
   have l_mem : l ∈ L.lattice := mem_lattice.2 ⟨m, 1, by simp [l]⟩
   have half_notMem : l / 2 ∉ L.lattice := by
-    simpa [l] using (half_mem_lattice_iff_even L m 1).not
+    simpa [l] using (L.div_two_mem_lattice_iff m 1).not
   have exponent_eq : L.hermitianForm l (-(l / 2)) + L.hermitianForm l l / 2 = 0 := by simp; ring
   have functional_eq : f (l / 2) = sigmaSign L l *
       exp (L.hermitianForm l (-(l / 2)) + L.hermitianForm l l / 2) * f (-(l / 2)) := by
@@ -475,6 +470,7 @@ lemma exists_odd_mem_thetaSpace_deriv_eq_one :
 def _root_.PeriodPair.σ (L : PeriodPair) : ℂ → ℂ :=
   (exists_odd_mem_thetaSpace_deriv_eq_one (L := L)).choose
 
+/-- The sigma function `L.σ` lies in the theta space for `L.hermitianForm` and `sigmaSign L`. -/
 lemma sigma_mem_thetaSpace : L.σ ∈ L.hermitianForm.thetaSpace (sigmaSign L) :=
   exists_odd_mem_thetaSpace_deriv_eq_one.choose_spec.1
 
@@ -484,21 +480,26 @@ lemma sigma_add_of_mem_lattice {l : ℂ} (hl : l ∈ L.lattice) (z : ℂ) :
     L.σ (z + l) = sigmaSign L l * exp (L.hermitianForm l z + L.hermitianForm l l / 2) * L.σ z :=
   sigma_mem_thetaSpace.2 l hl z
 
+/-- The sigma function `L.σ` is entire. -/
 @[fun_prop]
 lemma differentiable_sigma : Differentiable ℂ L.σ := sigma_mem_thetaSpace.1
 
+/-- The sigma function `L.σ` is odd: `L.σ (-z) = -L.σ z`. -/
 @[simp]
 lemma sigma_neg (z : ℂ) : L.σ (-z) = -L.σ z := by
   obtain ⟨-, h_odd, -⟩ := (exists_odd_mem_thetaSpace_deriv_eq_one (L := L)).choose_spec
   exact h_odd z
 
+/-- The sigma function `L.σ` vanishes at `0`. -/
 @[simp] lemma sigma_apply_zero : L.σ 0 = 0 :=
   Function.Odd.map_zero sigma_neg
 
+/-- The derivative of the sigma function `L.σ` at `0` is `1`. -/
 @[simp] lemma deriv_sigma_zero : deriv L.σ 0 = 1 := by
   obtain ⟨-, -, h_deriv⟩ := (exists_odd_mem_thetaSpace_deriv_eq_one (L := L)).choose_spec
   exact h_deriv
 
+/-- The sigma function `L.σ` is not identically zero. -/
 lemma _root_.PeriodPair.sigma_ne_zero : L.σ ≠ 0 :=
   fun h_zero ↦ by simpa [h_zero] using deriv_sigma_zero (L := L)
 
@@ -586,11 +587,13 @@ lemma PeriodPair.exists_weierstrassP_eq_of_cubic (L : PeriodPair) (x y : ℂ)
   · exact ⟨z, hz, h_wp, h_pos⟩
   · exact ⟨-z, by simpa, by simpa, by simp [h_neg]⟩
 
+/-- The Weierstrass `℘`-function of `L` is analytic at every point outside `L.lattice`. -/
 @[fun_prop]
 lemma New.analyticAt_weierstrassP (L : PeriodPair) {z : ℂ} (hz : z ∉ L.lattice) :
     AnalyticAt ℂ ℘[L] z :=
   L.analyticOnNhd_weierstrassP z hz
 
+/-- The derivative `℘'` of the Weierstrass `℘`-function of `L` is analytic outside `L.lattice`. -/
 @[fun_prop]
 lemma New.analyticAt_derivWeierstrassP (L : PeriodPair) {z : ℂ} (hz : z ∉ L.lattice) :
     AnalyticAt ℂ ℘'[L] z :=
@@ -789,6 +792,7 @@ lemma g₂_pow_three_sub_g₃_sq_eq_discriminant {L : PeriodPair} {a : ℂ} {τ 
           rw [UpperHalfPlane.weierstrassCurve_Δ_periodPair]
           ring
 
+/-- The Weierstrass discriminant `g₂ L ^ 3 - 27 * g₃ L ^ 2` of a period pair `L` is non-zero. -/
 lemma weierstrass_disc_ne_zero (L : PeriodPair) : g₂ L ^ 3 - 27 * g₃ L ^ 2 ≠ 0 :=
   L.weierstrassCurve_Δ ▸ L.weierstrassCurve_Δ_ne_zero
 

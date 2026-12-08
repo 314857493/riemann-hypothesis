@@ -180,26 +180,15 @@ nonzero. Then each nonzero leading minor `δ` of the matrix `S.frameProducts γ 
 products of the frame `f` with its image lies in `S.boundedNonzeroIntegers`: it is an integer of `E`
 with `‖δ‖ ^ 2 ≤ b ^ (270 n ^ 2)` at every infinite place. Here `b = S.b` is the size parameter of
 `S` and `n = 𝔰.n = ϱ + 1`. -/
-lemma leadingMinor_mem_boundedNonzeroIntegers [WeilData E]
-    [S.IsAdmissible] {c c' : S.Classes} {s : S.ResidueGL} {γ : S.G E}
+lemma leadingMinor_mem_boundedNonzeroIntegers [S.IsAdmissible]
+    {c c' : S.Classes} {s : S.ResidueGL} {γ : S.G E}
     (hγ : γ ∈ S.termsOver c s c') (h_amp : S.amplitude .cut c c' γ ≠ 0) {l : Fin (𝔰.n + 1)}
     (h_ne : leadingMinor (S.frameProducts γ) l ≠ 0) :
     leadingMinor (S.frameProducts γ) l ∈ S.boundedNonzeroIntegers := by
   refine ⟨h_ne, IsIntegral.det fun _ _ ↦ isIntegral_frameProducts hγ _ _, fun v ↦ ?_⟩
-  -- At some point `y` both `W♭(y)` and `W♭(γ⁻¹ y)` are nonzero. Unipotent translates of the two
-  -- points lie in the boxes, and they do not change the minors.
-  obtain ⟨y, hy⟩ : ∃ y : InfinitePlace E → 𝔰.G₁, S.besselKernel .cut γ y ≠ 0 := by
-    by_contra! h_zero
-    exact h_amp (by simp [amplitude, h_zero])
-  have h_cut := inCut_of_besselKernel_ne_zero hy
-  obtain ⟨u, hu, hu_box⟩ : ∃ u ∈ S.classUnipotent c, S.ratToInf u * y ∈ S.boxedPoints :=
-    exists_classUnipotent_mul_mem_boxedPoints c fun v ↦ (h_cut v).1
-  obtain ⟨u', hu', hu'_box⟩ :
-      ∃ u' ∈ S.classUnipotent c', S.ratToInf u' * ((S.ratToInf γ)⁻¹ * y) ∈ S.boxedPoints :=
-    exists_classUnipotent_mul_mem_boxedPoints c' fun v ↦ (h_cut v).2
-  have h_near : S.IsNear (u * γ * u'⁻¹) :=
-    ⟨S.ratToInf u * y, hu_box, by simpa [mul_assoc] using hu'_box⟩
-  rw [← leadingMinor_frameGram_besselU_mul (inv_mem hu.1) (inv_mem hu'.1), inv_inv]
+  -- A nonzero amplitude has nonzero majorant, so the term itself is near.
+  have h_near : S.IsNear γ := isNear_of_amplitudeMajorant_ne_zero
+    (ne_of_gt ((eNorm_pos.mpr h_amp).trans_le (enorm_amplitude_le c c')))
   exact h_near.norm_map_leadingMinor_sq_le _ _
 
 /-- Let `S` satisfy the standing hypotheses `New.Filling.IsAdmissible`. Let `u`, `u'` be rational
@@ -210,8 +199,7 @@ last diagonal entry of `S.frameProducts σ`. Write `w_p` for the Weyl element `w
 and has reduction `s`. Suppose that its amplitude `S.amplitude .cut c c' γ` for the cut Bessel
 function W♭ is nonzero. Then for every `a ≤ ϱ` the entry `p a` lies in 𝒯 = `S.entrySet`, the finite
 set of quotients of two elements of `S.boundedNonzeroIntegers`. -/
-lemma entry_mem_entrySet [WeilData E]
-    [S.IsAdmissible] {c c' : S.Classes} {s : S.ResidueGL} {u u' σ : S.G E}
+lemma entry_mem_entrySet [S.IsAdmissible] {c c' : S.Classes} {s : S.ResidueGL} {u u' σ : S.G E}
     {p : ℕ → Eˣ} (hu : u ∈ besselU) (hu' : u' ∈ besselU) (hσ : σ ∈ floorGroup 𝔰.ϱ)
     (hθ : S.frameProducts σ 𝔰.top 𝔰.top = p 𝔰.ϱ)
     (hγ : u⁻¹ * (weylElem 𝔰.ϱ p * σ) * u' ∈ S.termsOver c s c')
@@ -231,10 +219,9 @@ lemma entry_mem_entrySet [WeilData E]
 
 /-- For a star-stable set of places `T`, `integralOff T` is closed under `star`. -/
 instance isStarStable_integralOff : IsStarStable (integralOff T) where
-  star_mem {a} ha := by
-    rw [← sub_adeleOfLocal_mem_iff T] at ha ⊢
-    rw [← star_evalPlaces, adeleOfLocal_star, ← star_sub]
-    exact star_mem_Ô ha
+  star_mem {a} ha := (mem_integralOff T).2 fun w hw ↦ by
+    rw [v_star_apply]
+    exact (mem_integralOff T).1 ha (star w) (mt star_mem_iff_of_starStable.1 hw)
 
 section
 
@@ -339,7 +326,7 @@ entry of `S.frameProducts σ`, and let `u`, `u'` lie in the unipotent group `bes
 function W♭, the integral of `W♭(y) ⊗ W♭(γ⁻¹ y)^*` against the cutoffs of `c`, `c'` over the points
 `y` at infinity, is nonzero. Then `t` and the entries `p a`, `a < ϱ`, lie in 𝒯 = `S.entrySet`, the
 finite set of quotients of two elements of `S.boundedNonzeroIntegers`. -/
-lemma head_and_last_mem_entrySet [WeilData E] [S.IsAdmissible] {c c' : S.Classes} {s : S.ResidueGL}
+lemma head_and_last_mem_entrySet [S.IsAdmissible] {c c' : S.Classes} {s : S.ResidueGL}
     {u u' σ : S.G E} {p : ℕ → Eˣ} {t : Eˣ} (hσ : σ ∈ floorGroup 𝔰.ϱ)
     (ht : S.frameProducts σ 𝔰.top 𝔰.top = t) (hu : u ∈ besselU) (hu' : u' ∈ besselU)
     (hγ : u⁻¹ * (weylElem 𝔰.ϱ p * σ) * u' ∈ S.termsOver c s c')
@@ -370,6 +357,68 @@ lemma mem_termsOfLink_bigCell {σ : S.G E} {Λ : Submodule E (𝔰.MiddleIndex �
     exact mul_ne_zero (by simp [Finset.prod_eq_zero_iff]) hθ
   · rw [hΛ, link_weylElem_mul_eq_iff hσ hσ]
 
+/-- The big-cell term `u (w_p σ) u'⁻¹` associated to a `ϱ`-tuple `p` in `S.entrySet` completed by
+`t` and unipotent elements `u`, `u'` in `besselU`. -/
+private noncomputable abbrev bigCellTerm (σ : S.G E) (t : Eˣ)
+    (i : (Fin 𝔰.ϱ → S.entrySet) × (S.ratMiddle E).besselU × (S.ratMiddle E).besselU) : S.G E :=
+  i.2.1.val * (weylElem 𝔰.ϱ (padTuple (fun a : Fin 𝔰.ϱ ↦ (i.1 a).val) t) * σ) * i.2.2.val⁻¹
+
+open Classical in
+/-- The cut amplitude `S.amplitude .cut c c'` restricted to the terms in
+`S.termsOfLink Λ ∩ S.termsOver c s c'`. -/
+private noncomputable abbrev linkOverAmplitude (c c' : S.Classes) (s : S.ResidueGL)
+    (Λ : Submodule E (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex → E)) :
+    S.G E → EuclideanSpace ℂ (S.BesselCoord × S.BesselCoord) :=
+  (S.termsOfLink Λ ∩ S.termsOver c s c').indicator (S.amplitude .cut c c')
+
+/-- Every contributing term in `S.termsOfLink Λ ∩ S.termsOver c s c'` is a `bigCellTerm σ t`, so
+`linkOverAmplitude c c' s Λ ∘ bigCellTerm σ t` has sum
+`S.amplitudeSum .cut (S.termsOfLink Λ) c s c'`. -/
+private lemma hasSum_amplitude_bigCell [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible]
+    {c c' : S.Classes} {s : S.ResidueGL} {Λ : Submodule E (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex → E)}
+    {σ : S.G E} {t : Eˣ} (hσ : σ ∈ floorGroup 𝔰.ϱ) (ht : S.frameProducts σ 𝔰.top 𝔰.top = t)
+    (h_link : Λ = link (weylElem 𝔰.ϱ 1 * σ))
+    (h_minors : ∀ γ ∈ S.termsOver c s c', ∀ l : Fin 𝔰.n,
+      leadingMinor (S.frameProducts γ) l.castSucc ≠ 0) :
+    HasSum (linkOverAmplitude c c' s Λ ∘ bigCellTerm σ t)
+      (S.amplitudeSum .cut (S.termsOfLink Λ) c s c') := by
+  classical
+  -- Every contributing term is a value of `bigCellTerm σ t`: it lies in the big cell, and the link
+  -- fixes `σ`.
+  have hδ_onto (γ : S.G E) (hγ : γ ∈ S.termsOfLink Λ ∩ S.termsOver c s c')
+      (h_amp : S.amplitude .cut c c' γ ≠ 0) : γ ∈ range (bigCellTerm σ t) := by
+    obtain ⟨⟨-, hγ_link⟩, hγ_over⟩ := hγ
+    obtain ⟨u, hu, u', hu', p, τ, hτ, rfl⟩ := exists_big_cell_decomp (h_minors γ hγ_over)
+    obtain rfl : τ = σ := (link_weylElem_mul_eq_iff hτ hσ).1
+      ((link_inv_mul_mul_of_mem_besselU hu hu').symm.trans (hγ_link.trans h_link))
+    obtain ⟨hp, -⟩ := head_and_last_mem_entrySet (t := t) hσ ht hu hu' hγ_over h_amp
+    refine ⟨(fun a ↦ ⟨p a, hp a⟩, ⟨u, hu⟩⁻¹, ⟨u', hu'⟩⁻¹), ?_⟩
+    simp [bigCellTerm, ← weylElem_padTuple]
+  have h_zero (γ : S.G E) (hγ : γ ∉ range (bigCellTerm σ t)) :
+      linkOverAmplitude c c' s Λ γ = 0 :=
+    indicator_apply_eq_zero.2 fun h ↦ not_not.1 (mt (hδ_onto γ h) hγ)
+  rw [Injective.hasSum_iff (g := bigCellTerm σ t) (injective_bigCellTerm hσ t) h_zero]
+  exact hasSum_subtype_iff_indicator.1 (summable_amplitude _ c s c').hasSum
+
+/-- For each `ϱ`-tuple `p` in `S.entrySet`, summing `linkOverAmplitude c c' s Λ ∘ bigCellTerm σ t`
+over the unipotent fibre `(u, u')` gives `S.cosetAmplitude` at
+`weylElem 𝔰.ϱ (padTuple p t) * σ`. -/
+private lemma tsum_amplitude_bigCell_eq_cosetAmplitude
+    {c c' : S.Classes} {s : S.ResidueGL} {Λ : Submodule E (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex → E)}
+    {σ : S.G E} {t : Eˣ} (hσ : σ ∈ floorGroup 𝔰.ϱ)
+    (hθ_norm : S.frameProducts σ 𝔰.top 𝔰.top * star (S.frameProducts σ 𝔰.top 𝔰.top) - S.N ^ 2 ≠ 0)
+    (h_link : Λ = link (weylElem 𝔰.ϱ 1 * σ)) (p : Fin 𝔰.ϱ → S.entrySet) :
+    ∑' q : (S.ratMiddle E).besselU × (S.ratMiddle E).besselU,
+      (linkOverAmplitude c c' s Λ ∘ bigCellTerm σ t) (p, q) =
+      S.cosetAmplitude .cut c s c'
+        (weylElem 𝔰.ϱ (padTuple (fun a : Fin 𝔰.ϱ ↦ (p a).val) t) * σ) := by
+  classical
+  refine tsum_congr fun ⟨u, u'⟩ ↦ ?_
+  have h_mem : bigCellTerm σ t (p, u, u') ∈ S.termsOfLink Λ :=
+    mem_termsOfLink_bigCell hσ hθ_norm h_link _ u.prop u'.prop
+  simp only [linkOverAmplitude, bigCellTerm, Function.comp_apply, indicator, mem_inter_iff, h_mem,
+    true_and]
+
 /-- A sum of amplitudes is a finite sum of orbit sums over 𝖴 × 𝖴, with 𝖴 = `besselU`. Let `S`
 satisfy the standing hypotheses `New.Filling.IsAdmissible`, and let the elements of the finite set
 𝒯 = `S.entrySet` be units off the set of places `T`. The terms over `(c, s, c')` are the rational
@@ -382,8 +431,8 @@ last diagonal entry of `S.frameProducts σ`, `t t̄ - N²` is totally positive, 
 `w_1 σ`, `h_c⁻¹ σ h_c'` is integral off `T`, and `k` reduces to `s`. Moreover `A` is the sum, over
 the `ϱ`-tuples `p` in 𝒯 followed by `t` (`padTuple`), of the sums `cosetAmplitude` of the amplitudes
 of the terms `u w_p σ u'⁻¹` with `u`, `u'` in 𝖴. -/
-lemma exists_amplitudeSum_eq_sum_cosetAmplitude [WeilData E] [S.IsAdmissible] {c c' : S.Classes}
-    {s : S.ResidueGL} {Λ : Submodule E (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex → E)}
+lemma exists_amplitudeSum_eq_sum_cosetAmplitude [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible]
+    {c c' : S.Classes} {s : S.ResidueGL} {Λ : Submodule E (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex → E)}
     (h_entry_units : ∀ t ∈ S.entrySet, t.val ∈ ratIntegralOff T ∧ t⁻¹.val ∈ ratIntegralOff T)
     (h_sum_ne : S.amplitudeSum .cut (S.termsOfLink Λ) c s c' ≠ 0)
     (h_minors : ∀ γ ∈ S.termsOver c s c', ∀ l : Fin 𝔰.n,
@@ -415,25 +464,9 @@ lemma exists_amplitudeSum_eq_sum_cosetAmplitude [WeilData E] [S.IsAdmissible] {c
   have hθ_ne : θ ≠ 0 := fun h_zero ↦ by
     simpa [h_zero, (sq_nonneg _).not_gt] using hθ_gt Classical.ofNonempty
   let t : Eˣ := Units.mk0 θ hθ_ne
-  let δ (i : (Fin 𝔰.ϱ → S.entrySet) × (S.ratMiddle E).besselU × (S.ratMiddle E).besselU) : S.G E :=
-    i.2.1.val * (weylElem 𝔰.ϱ (padTuple (fun a ↦ (i.1 a).val) t) * σ) * i.2.2.val⁻¹
-  let a : S.G E → EuclideanSpace ℂ (S.BesselCoord × S.BesselCoord) :=
-    (S.termsOfLink Λ ∩ S.termsOver c s c').indicator (S.amplitude .cut c c')
-  -- Every contributing term is a value of δ: it lies in the big cell, and the link fixes σ.
-  have hδ_onto (γ : S.G E) (hγ : γ ∈ S.termsOfLink Λ ∩ S.termsOver c s c')
-      (h_amp : S.amplitude .cut c c' γ ≠ 0) : γ ∈ range δ := by
-    obtain ⟨⟨-, hγ_link⟩, hγ_over⟩ := hγ
-    obtain ⟨u, hu, u', hu', p, τ, hτ, rfl⟩ := exists_big_cell_decomp (h_minors γ hγ_over)
-    obtain rfl : τ = σ := (link_weylElem_mul_eq_iff hτ hσ).1
-      ((link_inv_mul_mul_of_mem_besselU hu hu').symm.trans (hγ_link.trans h_link))
-    obtain ⟨hp, -⟩ := head_and_last_mem_entrySet (t := t) hσ rfl hu hu' hγ_over h_amp
-    refine ⟨(fun a ↦ ⟨p a, hp a⟩, ⟨u, hu⟩⁻¹, ⟨u', hu'⟩⁻¹), ?_⟩
-    simp [δ, ← weylElem_padTuple]
-  have h_sum : HasSum (a ∘ δ) (S.amplitudeSum .cut (S.termsOfLink Λ) c s c') := by
-    have h_zero (γ : S.G E) (hγ : γ ∉ range δ) : a γ = 0 :=
-      indicator_apply_eq_zero.2 fun h ↦ not_not.1 (mt (hδ_onto γ h) hγ)
-    rw [Injective.hasSum_iff (g := δ) (injective_bigCellTerm hσ t) h_zero]
-    exact hasSum_subtype_iff_indicator.1 (summable_amplitude _ c s c').hasSum
+  have h_sum : HasSum (linkOverAmplitude c c' s Λ ∘ bigCellTerm σ t)
+      (S.amplitudeSum .cut (S.termsOfLink Λ) c s c') :=
+    hasSum_amplitude_bigCell hσ rfl h_link h_minors
   obtain ⟨h_head₀, ht⟩ := head_and_last_mem_entrySet (t := t) hσ rfl hu₀ hu₀' hγ₀ h_amp₀
   have h_off : S.IsIntegralOff T (S.translateByClassReps c c' σ) :=
     (isIntegralOff_of_mem_termsOver hu₀ hu₀' hσ (fun a ↦ (h_entry_units _ (h_head₀ a)).2) hγ₀).2
@@ -442,13 +475,7 @@ lemma exists_amplitudeSum_eq_sum_cosetAmplitude [WeilData E] [S.IsAdmissible] {c
     { mem_floorGroup := hσ, frameProducts_top_top := rfl,
       sq_lt_norm_sq := hθ_gt, reduction_eq := hk,
       link_eq := h_link, mem_entrySet := ht, isIntegralOff := h_off }, ?_⟩
-  have h_fiber (p : Fin 𝔰.ϱ → S.entrySet) : ∑' q, (a ∘ δ) (p, q) =
-      S.cosetAmplitude .cut c s c' (weylElem 𝔰.ϱ (padTuple (fun a ↦ (p a).val) t) * σ) := by
-    refine tsum_congr fun ⟨u, u'⟩ ↦ ?_
-    have h_mem : δ (p, u, u') ∈ S.termsOfLink Λ :=
-      mem_termsOfLink_bigCell hσ hθ_norm h_link _ u.prop u'.prop
-    simp only [a, δ, Function.comp_apply, indicator, mem_inter_iff, h_mem, true_and]
-  simp_rw [← h_fiber]
+  simp_rw [← tsum_amplitude_bigCell_eq_cosetAmplitude hσ hθ_norm h_link]
   exact (h_sum.prod_fiberwise fun p ↦ (h_sum.summable.prod_factor p).hasSum).unique
     (hasSum_fintype _)
 
@@ -630,7 +657,75 @@ theorem IsFillingData.card_reducedImage_mul_measure_congruenceSubgroup_eq [hF : 
 
 /-! ### Double cosets and the Kloosterman sum -/
 
-omit P in
+/-- The double-coset map `(u, u') ↦ u γ u'⁻¹` on pairs in `𝖴 = besselU`. -/
+private noncomputable abbrev bigCellMap (S : Filling E 𝔰) (γ : S.G E)
+    (x : (S.ratMiddle E).besselU × (S.ratMiddle E).besselU) : S.G E :=
+  x.1.val * γ * x.2.val⁻¹
+
+/-- Left and right multiplication by elements of `𝖴` shifts the arguments of `bigCellMap`. -/
+private lemma bigCellMap_mul (γ : S.G E) (u u' : (S.ratMiddle E).besselU)
+    (x : (S.ratMiddle E).besselU × (S.ratMiddle E).besselU) :
+    S.bigCellMap γ (u * x.1, u' * x.2) = u * S.bigCellMap γ x * u'.val⁻¹ := by
+  simp [bigCellMap, mul_assoc]
+
+/-- For `γ = w_p σ` with `σ ∈ floorGroup 𝔰.ϱ`, the double-coset map `S.bigCellMap γ` is injective.
+-/
+private lemma bigCellMap_injective {σ : S.G E} (hσ : σ ∈ floorGroup 𝔰.ϱ) (p : ℕ → Eˣ) :
+    Injective (S.bigCellMap (weylElem 𝔰.ϱ p * σ)) :=
+  fun _ _ h ↦ (big_cell_unique hσ h).2
+
+/-- For `γ = w_p σ` with `σ` fixing the `ϱ` hyperbolic pairs (`floorGroup 𝔰.ϱ`), the double coset
+`𝖴 γ 𝖴 = range (S.bigCellMap γ)` is stable under left and right multiplication by `𝖴`, and
+`amplitudeSum` over it equals `cosetAmplitude` at `γ`. -/
+private lemma isStable_and_amplitudeSum_bigCell {side : FullOrCut} {σ : S.G E}
+    (hσ : σ ∈ floorGroup 𝔰.ϱ) (p : ℕ → Eˣ) (c : S.Classes) (s : S.ResidueGL) (c' : S.Classes) :
+    S.IsStable (range (S.bigCellMap (weylElem 𝔰.ϱ p * σ))) ∧
+      S.amplitudeSum side (range (S.bigCellMap (weylElem 𝔰.ϱ p * σ))) c s c' =
+        S.cosetAmplitude side c s c' (weylElem 𝔰.ϱ p * σ) := by
+  set γ : S.G E := weylElem 𝔰.ϱ p * σ
+  refine ⟨fun u hu u' hu' δ ↦
+    ⟨fun ⟨x, hx⟩ ↦ ⟨_, (S.bigCellMap_mul γ ⟨u, hu⟩ ⟨u', hu'⟩ x).trans (by simp [hx, mul_assoc])⟩,
+      fun ⟨x, hx⟩ ↦ ⟨_, (S.bigCellMap_mul γ ⟨u, hu⟩⁻¹ ⟨u', hu'⟩⁻¹ x).trans (by simp [hx])⟩⟩, ?_⟩
+  rw [amplitudeSum, tsum_subtype _ (S.amplitude side c c'),
+    ← (S.bigCellMap_injective hσ p).tsum_eq (support_indicator_subset.trans inter_subset_left),
+    ← indicator_indicator]
+  exact tsum_congr fun x ↦ indicator_of_mem (mem_range_self x) _
+
+/-- Under the unique-representative condition `h_rep` for `γ = w_p σ`, each
+`𝖴_c(M) × 𝖴_c'(M)`-orbit of a term in `𝖴 γ 𝖴` meets `range δ` exactly once, so its indicator sums
+to `1` along the orbit. -/
+private lemma tsum_indicator_cosetReps_eq_one {σ : S.G E} (hσ : σ ∈ floorGroup 𝔰.ϱ) (p : ℕ → Eˣ)
+    {c c' : S.Classes} {s : S.ResidueGL} {ι ι' : Type} {r : ι → S.G E} {r' : ι' → S.G E}
+    (hr : ∀ w : ι, r w ∈ besselU) (hr' : ∀ w : ι', r' w ∈ besselU)
+    {δ : ι × ι' → S.G E}
+    (hδ : ∀ w : ι × ι',
+      δ w = S.bigCellMap (weylElem 𝔰.ϱ p * σ) (⟨r w.1, hr w.1⟩⁻¹, ⟨r' w.2, hr' w.2⟩⁻¹))
+    (h_rep : ∀ u ∈ besselU, ∀ u' ∈ besselU,
+      u⁻¹ * (weylElem 𝔰.ϱ p * σ) * u' ∈ S.termsOver c s c' →
+        (∃! v : S.classUnipotent c, u * v.val⁻¹ ∈ range r) ∧
+        ∃! v' : S.classUnipotent c', u' * v'.val⁻¹ ∈ range r')
+    {x : S.G E} (hx : x ∈ range (S.bigCellMap (weylElem 𝔰.ϱ p * σ)) ∩ S.termsOver c s c') :
+    ∑' v : S.classUnipotent c × S.classUnipotent c',
+      (range δ).indicator (1 : S.G E → ℝ≥0∞) (v.1 * x * v.2⁻¹) = 1 := by
+  set γ : S.G E := weylElem 𝔰.ϱ p * σ
+  obtain ⟨⟨⟨u, u'⟩, rfl⟩, h_over⟩ := hx
+  have h_iff (v : S.classUnipotent c × S.classUnipotent c') :
+      v.1 * S.bigCellMap γ (u, u') * v.2⁻¹ ∈ range δ ↔
+        u.val⁻¹ * v.1.val⁻¹ ∈ range r ∧ u'.val⁻¹ * v.2.val⁻¹ ∈ range r' := by
+    have h_move : v.1 * S.bigCellMap γ (u, u') * v.2⁻¹ =
+        S.bigCellMap γ (⟨v.1, v.1.prop.1⟩ * u, ⟨v.2, v.2.prop.1⟩ * u') :=
+      (S.bigCellMap_mul γ ⟨v.1, v.1.prop.1⟩ ⟨v.2, v.2.prop.1⟩ (u, u')).symm
+    have f_inj : Injective (S.bigCellMap γ) := S.bigCellMap_injective hσ p
+    rw [h_move]
+    simp only [mem_range, hδ, f_inj.eq_iff, Prod.exists, Prod.mk.injEq,
+      inv_eq_iff_eq_inv, Subtype.ext_iff, exists_and_left, exists_and_right]
+    simp
+  obtain ⟨⟨v, hv, v_unique⟩, v', hv', v'_unique⟩ :=
+    h_rep _ (inv_mem u.property) _ (inv_mem u'.property) h_over
+  rw [tsum_eq_single (v, v'), indicator_of_mem ((h_iff (v, v')).2 ⟨hv, hv'⟩), Pi.one_apply]
+  refine fun z hz ↦ indicator_of_notMem (fun h_mem ↦ hz ?_) _
+  exact Prod.ext (v_unique _ ((h_iff z).1 h_mem).1) (v'_unique _ ((h_iff z).1 h_mem).2)
+
 /-- Let `γ = w_p σ` with `σ` fixing the `ϱ` hyperbolic pairs of the basis. Let 𝖴 = `besselU` be the
 unipotent group and `𝖴_c(M) = S.classUnipotent c` the group of its rational points `u` with
 `h_c⁻¹ u h_c ≡ 1` modulo `M`. Let `r` and `r'` list rational points of 𝖴 without repetition, with
@@ -656,42 +751,20 @@ lemma hasSum_besselOrbitalIntegral_cosetAmplitude [WeilData E]
   -- The group `𝖴_c(M) × 𝖴_c'(M)` acts freely on the terms in `X = 𝖴 γ 𝖴`, and each orbit contains
   -- one `δ w`. So the cutoffs may be replaced by the indicator of the set of the `δ w`.
   set γ : S.G E := weylElem 𝔰.ϱ p * σ
-  let f (x : (S.ratMiddle E).besselU × (S.ratMiddle E).besselU) : S.G E := x.1.val * γ * x.2.val⁻¹
-  have f_inj : Injective f := fun _ _ h ↦ (big_cell_unique hσ h).2
-  have f_move (u u' : (S.ratMiddle E).besselU)
-      (x : (S.ratMiddle E).besselU × (S.ratMiddle E).besselU) :
-      f (u * x.1, u' * x.2) = u * f x * u'.val⁻¹ := by simp [f, mul_assoc]
-  let X : Set (S.G E) := range f
-  have hX : S.IsStable X := fun u hu u' hu' δ ↦
-    ⟨fun ⟨x, hx⟩ ↦ ⟨_, (f_move ⟨u, hu⟩ ⟨u', hu'⟩ x).trans (by simp [hx, mul_assoc])⟩,
-      fun ⟨x, hx⟩ ↦ ⟨_, (f_move ⟨u, hu⟩⁻¹ ⟨u', hu'⟩⁻¹ x).trans (by simp [hx])⟩⟩
-  have h_block : S.amplitudeSum side X c s c' = S.cosetAmplitude side c s c' γ := by
-    rw [amplitudeSum, tsum_subtype _ (S.amplitude side c c'),
-      ← f_inj.tsum_eq (support_indicator_subset.trans inter_subset_left), ← indicator_indicator]
-    exact tsum_congr fun x ↦ indicator_of_mem (mem_range_self x) _
+  let X : Set (S.G E) := range (S.bigCellMap γ)
+  obtain ⟨(hX : S.IsStable X),
+      (h_block : S.amplitudeSum side X c s c' = S.cosetAmplitude side c s c' γ)⟩ :=
+    isStable_and_amplitudeSum_bigCell (side := side) hσ p c s c'
   let δ (w : ι × ι') : S.G E := (r w.1)⁻¹ * γ * r' w.2
-  have δ_eq (w : ι × ι') : δ w = f (⟨r w.1, hr w.1⟩⁻¹, ⟨r' w.2, hr' w.2⟩⁻¹) := by simp [δ, f]
+  have δ_eq (w : ι × ι') : δ w = S.bigCellMap γ (⟨r w.1, hr w.1⟩⁻¹, ⟨r' w.2, hr' w.2⟩⁻¹) := by
+    simp [δ, bigCellMap]
+  have f_inj : Injective (S.bigCellMap γ) := S.bigCellMap_injective hσ p
   have δ_inj : Injective δ := fun w w' h ↦ by
     simpa [δ_eq, f_inj.eq_iff, Prod.ext_iff, r_inj.eq_iff, r'_inj.eq_iff] using h
-  have h_one (x : S.G E) (hx : x ∈ X ∩ S.termsOver c s c') :
-      ∑' v : S.classUnipotent c × S.classUnipotent c',
-        (range δ).indicator (1 : S.G E → ℝ≥0∞) (v.1 * x * v.2⁻¹) = 1 := by
-    obtain ⟨⟨⟨u, u'⟩, rfl⟩, h_over⟩ := hx
-    have h_iff (v : S.classUnipotent c × S.classUnipotent c') : v.1 * f (u, u') * v.2⁻¹ ∈ range δ ↔
-        u.val⁻¹ * v.1.val⁻¹ ∈ range r ∧ u'.val⁻¹ * v.2.val⁻¹ ∈ range r' := by
-      have h_move : v.1 * f (u, u') * v.2⁻¹ = f (⟨v.1, v.1.prop.1⟩ * u, ⟨v.2, v.2.prop.1⟩ * u') :=
-        (f_move ⟨v.1, v.1.prop.1⟩ ⟨v.2, v.2.prop.1⟩ (u, u')).symm
-      rw [h_move]
-      simp only [mem_range, δ_eq, f_inj.eq_iff, Prod.exists, Prod.mk.injEq, inv_eq_iff_eq_inv,
-        Subtype.ext_iff, exists_and_left, exists_and_right]
-      simp
-    obtain ⟨⟨v, hv, v_unique⟩, v', hv', v'_unique⟩ :=
-      h_rep _ (inv_mem u.property) _ (inv_mem u'.property) h_over
-    rw [tsum_eq_single (v, v'), indicator_of_mem ((h_iff (v, v')).2 ⟨hv, hv'⟩), Pi.one_apply]
-    refine fun z hz ↦ indicator_of_notMem (fun h_mem ↦ hz ?_) _
-    exact Prod.ext (v_unique _ ((h_iff z).1 h_mem).1) (v'_unique _ ((h_iff z).1 h_mem).2)
   obtain ⟨h_sum, h_int, -⟩ := hasSum_amplitudeSum_of_cutoff (side := side) hX c s c'
-    (fun x _ ↦ (range δ).indicator 1 x) (fun x hx _ ↦ h_one x hx) fun _ ↦ measurable_const
+    (fun x _ ↦ (range δ).indicator 1 x)
+    (fun x hx _ ↦ tsum_indicator_cosetReps_eq_one hσ p hr hr' δ_eq h_rep hx)
+    fun _ ↦ measurable_const
   -- Only the `δ w` contribute, each with one integral over the infinite points.
   let g (x : S.G E) : EuclideanSpace ℂ (S.BesselCoord × S.BesselCoord) :=
     ∫ y, ((range δ).indicator (1 : S.G E → ℝ≥0∞) x).toReal • S.besselKernel side x y
@@ -801,7 +874,6 @@ lemma IsFillingData.extendedBesselChar_toPlaces_translateByClassReps [hF : S.IsF
     unipotentChar_eq_of_mem_principalLevel hu' (ratToFin_mem_besselU_iff.mpr hu) c.out
       (by simp [translateByClassReps, mul_assoc])]
 
-omit P in
 /-- Phases at the infinite places. Let `W = S.besselFn side` be the full or the cut Bessel function
 at infinity (`side : FullOrCut`), and `J(γ) = ∫ W(y) ⊗ W(γ⁻¹ y)^* dy` the orbital integral
 `besselOrbitalIntegral`. Let `u`, `u'` be rational points of the group 𝖴 = `besselU` of block upper
@@ -838,6 +910,63 @@ lemma besselOrbitalIntegral_ratToInf_besselU_mul {side : FullOrCut} {u u' : S.G 
 
 variable [WeilData E]
 
+omit P [WeilData E] in
+/-- If `u⁻¹ * (w_p * σ) * u'` lies in `S.termsOver c (S.reduction k) c'` with `h_c⁻¹ (w_p σ) h_c'`
+integral off `T`, then both `h_c⁻¹ u h_c` and `h_c'⁻¹ u' h_c'` are integral off `T`. -/
+private lemma isIntegralOff_pair_of_mem_termsOver {σ u u' : S.G E}
+    {p : ℕ → Eˣ} {c c' : S.Classes} (k : S.latticeStabilizer)
+    (hσ : σ ∈ floorGroup 𝔰.ϱ) (hp : ∀ a : Fin 𝔰.ϱ, (p a)⁻¹.val ∈ ratIntegralOff T)
+    (h_off : S.IsIntegralOff T (S.translateByClassReps c c' (weylElem 𝔰.ϱ p * σ)))
+    (hu : u ∈ besselU) (hu' : u' ∈ besselU)
+    (h_over : u⁻¹ * (weylElem 𝔰.ϱ p * σ) * u' ∈ S.termsOver c (S.reduction k) c') :
+    S.IsIntegralOff T (S.translateByClassReps c c u) ∧
+      S.IsIntegralOff T (S.translateByClassReps c' c' u') := by
+  obtain ⟨h_left, -⟩ := isIntegralOff_of_mem_termsOver hu hu' hσ hp h_over
+  obtain ⟨l, -, hl⟩ := h_over
+  have h_all : S.IsIntegralOff T l.val := (mem_latticeStabilizer_iff.1 l.property).1
+  rw [hl, translateByClassReps_inv_mul_mul] at h_all
+  exact ⟨h_left, (mul_mem_cancel_left (mul_mem (inv_mem h_left) h_off)).1 h_all⟩
+
+omit [WeilData E] in
+/-- For unipotent representatives `u, u'` integral off `T` representing cosets `w, w'` of
+`F.UnipotentCosets`, `u⁻¹ * γ * u'` lies in `S.termsOver c (S.reduction k) c'` if and only if
+`s⁻¹ * (w.out⁻¹ * x * w'.out) ∈ F.congruenceSubgroup`, where `x` and `s` are the projections to
+`T` of `h_c⁻¹ γ h_c'` and `k`. -/
+private lemma IsFillingData.mem_termsOver_iff_mem_congruenceSubgroup [hF : S.IsFillingData T F]
+    [Fact (S.ideleM⁻¹.val ∈ integralOff T)] {γ u u' : S.G E} {c c' : S.Classes}
+    (k : S.latticeStabilizer) {w w' : F.UnipotentCosets}
+    (h_off : S.IsIntegralOff T (S.translateByClassReps c c' γ))
+    (hu_off : S.IsIntegralOff T (S.translateByClassReps c c u))
+    (hu'_off : S.IsIntegralOff T (S.translateByClassReps c' c' u'))
+    (hu_level : w.out.val⁻¹ * S.toPlaces T (S.translateByClassReps c c u) ∈ F.congruenceSubgroup)
+    (hu'_level :
+      w'.out.val⁻¹ * S.toPlaces T (S.translateByClassReps c' c' u') ∈ F.congruenceSubgroup) :
+    u⁻¹ * γ * u' ∈ S.termsOver c (S.reduction k) c' ↔
+      (S.toPlaces T k)⁻¹ * (w.out.val⁻¹ * S.toPlaces T (S.translateByClassReps c c' γ) *
+        w'.out.val) ∈ F.congruenceSubgroup := by
+  have h_term : S.IsIntegralOff T (S.translateByClassReps c c' (u⁻¹ * γ * u')) := by
+    rw [translateByClassReps_inv_mul_mul]
+    exact mul_mem (mul_mem (inv_mem hu_off) h_off) hu'_off
+  have h_conj : (S.toPlaces T k)⁻¹ *
+      (w.out.val⁻¹ * S.toPlaces T (S.translateByClassReps c c u)) * (S.toPlaces T k)⁻¹⁻¹ ∈
+      F.congruenceSubgroup :=
+    conj_mem_unitaryLevel (inv_mem (mem_latticeStabilizer_iff.1 k.property).2) hu_level
+  rw [hF.mem_termsOver_iff k h_term, ← mul_mem_cancel_left h_conj,
+    ← mul_mem_cancel_right (inv_mem hu'_level), translateByClassReps_inv_mul_mul]
+  simp [mul_assoc]
+
+omit [WeilData E] in
+/-- A unipotent element `u ∈ besselU` integral off `T` representing a coset `w` of
+`F.UnipotentCosets` has the same global unipotent character as the local extended Bessel character
+of `w.out`. -/
+private lemma IsFillingData.unipotentChar_eq_extendedBesselChar [hF : S.IsFillingData T F]
+    [Fact (S.ideleM⁻¹.val ∈ integralOff T)] {d : S.Classes} {u : S.G E} {w : F.UnipotentCosets}
+    (hu : u ∈ besselU) (hu_off : S.IsIntegralOff T (S.translateByClassReps d d u))
+    (hw : w.out.val⁻¹ * S.toPlaces T (S.translateByClassReps d d u) ∈ F.congruenceSubgroup) :
+    S.unipotentChar (S.ratToFin u) = P.extendedBesselChar F.levelUnit w.out.val := by
+  rw [← hF.extendedBesselChar_toPlaces_translateByClassReps hu hu_off,
+    P.extendedBesselChar_eq_of_inv_mul_mem hw]
+
 /-- Let `F` be a filling datum at `T` (`hF`): a large lattice datum on the completions at `T` whose
 modulus `F.levelUnit` is the component of `M = p₀p₁ = S.ideleM`. Let `M⁻¹` be integral off `T`
 (`hM_inv`). Let `γ = w_p σ`, with the inverses of the entries `p a`, `a < ϱ`, integral off `T`, `σ`
@@ -864,51 +993,23 @@ theorem IsFillingData.cosetAmplitude_eq_kloostermanSum_smul [hF : S.IsFillingDat
     hF.exists_injective_mem_besselU_and_isIntegralOff c
   obtain ⟨r', r'_inj, hr', r'_off, r'_level, r'_rep⟩ :=
     hF.exists_injective_mem_besselU_and_isIntegralOff c'
-  -- In a term `u⁻¹ γ u'` over `(c, k̄, c')`, `u` and `u'` have translates integral off `T`.
-  have h_int (u : S.G E) (hu : u ∈ besselU) (u' : S.G E) (hu' : u' ∈ besselU)
-      (h_over : u⁻¹ * γ * u' ∈ S.termsOver c (S.reduction k) c') :
-      S.IsIntegralOff T (S.translateByClassReps c c u) ∧
-        S.IsIntegralOff T (S.translateByClassReps c' c' u') := by
-    obtain ⟨h_left, -⟩ := isIntegralOff_of_mem_termsOver hu hu' hσ hp h_over
-    obtain ⟨l, -, hl⟩ := h_over
-    have h_all : S.IsIntegralOff T l.val := (mem_latticeStabilizer_iff.1 l.property).1
-    rw [hl, translateByClassReps_inv_mul_mul] at h_all
-    exact ⟨h_left, (mul_mem_cancel_left (mul_mem (inv_mem h_left) h_off)).1 h_all⟩
   -- Unfolding: each double coset gives one orbital integral at the infinite places.
   have h_sum := hasSum_besselOrbitalIntegral_cosetAmplitude (side := side) hσ p hr hr' r_inj r'_inj
-    fun u hu u' hu' h_over ↦ (h_int u hu u' hu' h_over).imp (r_rep u hu) (r'_rep u' hu')
-  -- Rational and local pairs: `(r w)⁻¹ γ (r' w')` is a term over `(c, k̄, c')` exactly when
-  -- `(w, w')` is a pair in the sum at `T`.
-  let x : (S.latticeMiddle (LocProd T)).G := S.toPlaces T (S.translateByClassReps c c' γ)
-  let s : (S.latticeMiddle (LocProd T)).G := S.toPlaces T k
-  have h_pair (w w' : F.UnipotentCosets) :
-      (r w)⁻¹ * γ * r' w' ∈ S.termsOver c (S.reduction k) c' ↔
-        s⁻¹ * (w.out.val⁻¹ * x * w'.out.val) ∈ F.congruenceSubgroup := by
-    have h_term : S.IsIntegralOff T (S.translateByClassReps c c' ((r w)⁻¹ * γ * r' w')) := by
-      rw [translateByClassReps_inv_mul_mul]
-      exact mul_mem (mul_mem (inv_mem (r_off w)) h_off) (r'_off w')
-    have h_conj : s⁻¹ * (w.out.val⁻¹ * S.toPlaces T (S.translateByClassReps c c (r w))) * s⁻¹⁻¹ ∈
-        F.congruenceSubgroup :=
-      conj_mem_unitaryLevel (inv_mem (mem_latticeStabilizer_iff.1 k.property).2) (r_level w)
-    rw [hF.mem_termsOver_iff k h_term, ← mul_mem_cancel_left h_conj,
-      ← mul_mem_cancel_right (inv_mem (r'_level w')), translateByClassReps_inv_mul_mul]
-    simp [x, s, mul_assoc]
-  -- Phases: the factor of a pair is the term of the Kloosterman sum.
-  have h_phase {d : S.Classes} {u : S.G E} {w : F.UnipotentCosets} (hu : u ∈ besselU)
-      (hu_off : S.IsIntegralOff T (S.translateByClassReps d d u))
-      (hw : w.out.val⁻¹ * S.toPlaces T (S.translateByClassReps d d u) ∈ F.congruenceSubgroup) :
-      S.unipotentChar (S.ratToFin u) = P.extendedBesselChar F.levelUnit w.out.val := by
-    rw [← hF.extendedBesselChar_toPlaces_translateByClassReps hu hu_off,
-      P.extendedBesselChar_eq_of_inv_mul_mem hw]
+    fun u hu u' hu' h_over ↦
+      (isIntegralOff_pair_of_mem_termsOver k hσ hp h_off hu hu' h_over).imp
+        (r_rep u hu) (r'_rep u' hu')
   ext i
   rw [PiLp.smul_apply, smul_eq_mul, PlaceData.kloostermanSum, ← tsum_mul_right]
   refine ((EuclideanSpace.proj i).hasSum h_sum).tsum_eq.symm.trans (tsum_congr fun w ↦ ?_)
+  have h_pair := hF.mem_termsOver_iff_mem_congruenceSubgroup k h_off (r_off w.1) (r'_off w.2)
+    (r_level w.1) (r'_level w.2)
   by_cases hw : (r w.1)⁻¹ * γ * r' w.2 ∈ S.termsOver c (S.reduction k) c'
-  · rw [indicator_of_mem hw, ite_eq_left ((h_pair w.1 w.2).1 hw),
+  · rw [indicator_of_mem hw, ite_eq_left (h_pair.1 hw),
       besselOrbitalIntegral_ratToInf_besselU_mul (hr _) (hr' _),
-      h_phase (hr _) (r_off _) (r_level _), h_phase (hr' _) (r'_off _) (r'_level _)]
+      hF.unipotentChar_eq_extendedBesselChar (hr _) (r_off _) (r_level _),
+      hF.unipotentChar_eq_extendedBesselChar (hr' _) (r'_off _) (r'_level _)]
     rfl
-  · rw [indicator_of_notMem hw, ite_eq_right (mt (h_pair w.1 w.2).2 hw), map_zero, zero_mul]
+  · rw [indicator_of_notMem hw, ite_eq_right (mt h_pair.2 hw), map_zero, zero_mul]
 
 /-- Unfolding, for either of the Bessel functions at infinity. Let `S` be admissible, and let `F` be
 a filling datum at `T` (`hF`): a large lattice datum on the completions at `T` whose modulus

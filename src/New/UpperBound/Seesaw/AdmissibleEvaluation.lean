@@ -50,6 +50,15 @@ namespace New.Seesaw
 
 open Matrix Valued
 
+/-- The `Fintype` instance on the grade-zero index `n₀` induced by `Y.indexEquiv` for a grading
+`Y : Grading V N (n₀ ⊕ Unit) m`. -/
+@[instance_reducible]
+private def fintypeGradeZero {E n n₀ : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
+    [DecidableEq n₀] {s : n → ℤˣ} {N : E} {m : ℕ} {V : Space E n s}
+    (Y : Grading V N (n₀ ⊕ Unit) m) : Fintype n₀ :=
+  Fintype.ofInjective (Y.indexEquiv ∘ Sum.inl ∘ Sum.inl)
+    ((Y.indexEquiv.injective.comp Sum.inl_injective).comp Sum.inl_injective)
+
 /-! ## Membership in a glued lattice -/
 
 section GluedLattice
@@ -66,7 +75,7 @@ middle of the string. Let `vec` have the component `x` in `n₀ ⊕ Unit`, the c
 and `0` at the other vectors of the string. If `c`, `π̄ * x e` and the other entries of `x` are
 integral, then `vec` lies in that lattice. -/
 lemma inv_xFin_mulVec_mem_of_spansLattice {E : Type} [Field E] [CMType E]
-    [DecidableEq n] [Finite n₀] [DecidableEq n₀]
+    [DecidableEq n] [DecidableEq n₀]
     {s : n → ℤˣ} {N : E} {m : ℕ} {a π : (𝔸f E)ˣ} {u : unitary (𝔸f E)} {V : Space E n s}
     {Y : Grading V N (n₀ ⊕ Unit) m} (hL : Y.SpansLattice a π u) (hm : Odd m) {x : n₀ ⊕ Unit → 𝔸f E}
     {c : 𝔸f E} (hx_int : ∀ i : n₀, x (Sum.inl i) ∈ Ô E)
@@ -76,7 +85,7 @@ lemma inv_xFin_mulVec_mem_of_spansLattice {E : Type} [Field E] [CMType E]
     (h_string : ∀ b : Fin m, vec (Y.indexEquiv (Sum.inr b)) =
       if 2 * b.val + 1 = m then u * (↑π⁻¹ * x (Sum.inr ()) + c) else 0) :
     V.xFin⁻¹.val *ᵥ vec ∈ stdLattice E n := by
-  let := Fintype.ofFinite n₀
+  let : Fintype n₀ := fintypeGradeZero Y
   have h_mem : vec ∈ V.lattice 1 := by
     refine hL.mem_lattice_iff.2 ⟨fun i ↦ by simpa [h_gradeZero] using hx_int i,
       by simpa [hm, h_gradeZero] using hx_last, fun b ↦ ?_⟩
@@ -148,9 +157,9 @@ omit [WeilData E] [Fintype X'] in
 finite point of `V'` spans the lattice of `gradedLatticeBasis` for `a`, `π`, `u`. For even length
 this basis is the identity on `X' ⊕ Unit` and scales the string vectors by `u a⁻¹` or `u ā`. Then
 the rows of the point at `X' ⊕ Unit` are integral. -/
-lemma _root_.New.Grading.isIntMatrix_gradeZeroRows [Finite X'] {a π : (𝔸f E)ˣ} {u : unitary (𝔸f E)}
+lemma _root_.New.Grading.isIntMatrix_gradeZeroRows {a π : (𝔸f E)ˣ} {u : unitary (𝔸f E)}
     (hL : Y'.SpansLattice a π u) (h_even : ¬Odd m') : IsIntMatrix (Ô E) Y'.gradeZeroRows := by
-  let := Fintype.ofFinite X'
+  let : Fintype X' := fintypeGradeZero Y'
   obtain ⟨k, hk, h_point⟩ : ∃ k ∈ intGL ι' (Ô E),
       V'.xFin.val = gradedLatticeBasis Y'.indexEquiv a π u * k.val := hL
   intro l j
@@ -166,9 +175,9 @@ omit [WeilData E] [Fintype X'] in
 /-- The adjoint of the rows of the point of `V'` at `X' ⊕ Unit` consists of the columns of the
 inverse point at these basis vectors, since the form of `V'` is `1` on them. -/
 lemma _root_.New.Grading.conjTranspose_gradeZeroRows
-    [Finite X'] (Y' : Grading V' N (X' ⊕ Unit) m') :
+    (Y' : Grading V' N (X' ⊕ Unit) m') :
     Y'.gradeZeroRowsᴴ = V'.xFin⁻¹.val * inclMatrix (𝔸f E) (Y'.indexEquiv ∘ Sum.inl) := by
-  let := Fintype.ofFinite X'
+  let : Fintype X' := fintypeGradeZero Y'
   -- The inverse of the point is its adjoint times the Gram matrix, which is `1` on `X' ⊕ Unit`.
   simp [gradeZeroRows, inv_eq_left_inv V'.gram_xFin, ← Matrix.ext_iff, Matrix.mul_apply, Y'.gram_eq,
     gradedGram, inclMatrix, Matrix.one_apply, reindex_equiv Y'.indexEquiv]
@@ -235,9 +244,9 @@ of the columns of `neighbourMatrix`, and `R` consists of the rows of the point o
 `X' ⊕ Unit`. Then `Bᴴ` kills `stackedStringMapFin`, the finite coordinates of the map
 `V' → V⁻ ⊕ V''` made of the adjoint of `stringMap` for `V → V'` and of `stringMap` for `V' → V''`;
 these maps only move vectors of the strings. -/
-lemma conjTranspose_latticeLift_mulVec_stackedStringMapFin [Finite X'] :
+lemma conjTranspose_latticeLift_mulVec_stackedStringMapFin :
     (D.latticeLift P π u κ)ᴴ *ᵥ stackedStringMapFin Y Y' Y'' = 0 := by
-  let := Fintype.ofFinite X'
+  let : Fintype X' := fintypeGradeZero Y'
   -- `Bᴴ` first restricts a map to `X' ⊕ Unit`. There the shift vanishes, as the two string maps
   -- only move vectors of the strings.
   have h_vanish : (stackedStringMap Y Y' Y'').map Prod.snd *
@@ -318,7 +327,7 @@ its grading `Y'` and that all neighbour vectors lift to the lattice of `V⁻ ⊕
 `B = latticeLift` of the pair of edges `D : Y → Y' → Y''` is integral:
 its columns lie in the lattice `L` of the vacuum of `Hom (V', V⁻ ⊕ V'')`. -/
 lemma isIntMatrix_latticeLift
-    [Finite X'] (hP : IsSplitLevel P N) (hπ : IsSplitSquarefree P (N : E) π)
+    (hP : IsSplitLevel P N) (hπ : IsSplitSquarefree P (N : E) π)
     (hκ : IsScalingAtM N β δ κ) {u' : unitary (𝔸f E)} (hL : Y'.SpansLattice a π u')
     (h_lift : D.LiftsNeighbours π u κ δ) : IsIntMatrix (Ô E) (D.latticeLift P π u κ) := by
   intro i j
@@ -697,7 +706,7 @@ lemma matchesDenominators_middleDoubleLift {V : Space E ι ε} {V' : Space E ι'
     (h_string : HasConsecutiveStrings Y Y' Y'')
     (h_card : Even (Fintype.card ι + Fintype.card ι'')) (hm : m ≠ 1) {β : Ô E} :
     (middleDoubleLift Y Y' Y'' h_string h_card hm).MatchesDenominators 1 β := by
-  rintro (i | i) (b | b) h_ne w <;>
+  rintro (i | i) (b | b) _ w <;>
     simp_all [middleDoubleLift, selfOrConj, inclMatrix, Matrix.one_apply]
 
 variable (X X'') in

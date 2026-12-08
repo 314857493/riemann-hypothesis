@@ -67,6 +67,18 @@ norm. -/
 lemma norm_frameEquiv (g : 𝔰.G₁) : ‖(DiscreteSeries.frameEquiv g).val.val‖ = ‖g.val.val‖ := by
   exact p.norm_conj g.val.val
 
+/-- Absorb the coefficient of the ball-growth estimate into a power of b. -/
+private lemma ballGrowthFactor_le {𝔰 : Shape} {L : ℕ} {b c : ℝ}
+    (hb : 2000 ≤ b) (hL : 𝔰.r + L + 1 ≤ b ^ 4) (hc : c ≤ b) :
+    c * (2000 * (𝔰.r + L + 1) ^ 6) ^ (2 * 𝔰.r ^ 2) ≤ b ^ (50 * 𝔰.r ^ 2 + 1) := by
+  have hb0 : 0 ≤ b := by linarith
+  calc
+    _ ≤ b * (b * (b ^ 4) ^ 6) ^ (2 * 𝔰.r ^ 2) := by gcongr
+    _ = _ := by
+      rw [← pow_mul, ← pow_succ', ← pow_mul, ← pow_succ']
+      congr 1
+      omega
+
 section DecayBounds
 
 variable (h_gap : l.HasLargeGap A) (hL : ∀ a : 𝔰.BesselIndex, |l a| ≤ L) {b : ℝ}
@@ -82,9 +94,6 @@ lemma lintegral_formalDegree_mul_decay_le {M : ℕ} (hM : 8 * 𝔰.r ^ 2 < M) :
       ENNReal.ofReal (b ^ (50 * 𝔰.r ^ 2 + 1) * 2 ^ M) := by
   -- Transport `integral_tail_le` to G₁ by the frame; then `8` and `2000` are at most `b`.
   have h_deg : 0 < l.formalDegree := formalDegree_pos h_gap
-  have hb8 : 8 ≤ b := by linarith
-  have hb1 : 1 ≤ b := by linarith
-  have hb0 : 0 ≤ b := zero_le_one.trans hb1
   obtain ⟨h_int, h_le⟩ := integral_tail_le hL M hM
   have h_meas : Measurable fun g : USign ε ↦
       ENNReal.ofReal (l.formalDegree * (2 / ‖g.val.val‖) ^ M) :=
@@ -97,19 +106,8 @@ lemma lintegral_formalDegree_mul_decay_le {M : ℕ} (hM : 8 * 𝔰.r ^ 2 < M) :
         (ofReal_integral_eq_lintegral_ofReal h_int
           (.of_forall fun _ ↦
             mul_nonneg h_deg.le (pow_nonneg (div_nonneg zero_le_two (norm_nonneg _)) M))).symm
-    _ ≤ ENNReal.ofReal (b * (b * (b ^ 4) ^ 6) ^ (2 * 𝔰.r ^ 2) * 2 ^ M) := by
-        refine ofReal_le_ofReal
-          (h_le.trans (mul_le_mul_of_nonneg_right ?_ (pow_nonneg zero_le_two _)))
-        have hL_nn : (0 : ℝ) ≤ 𝔰.r + L + 1 := by positivity
-        refine mul_le_mul hb8
-          (pow_le_pow_left₀ (mul_nonneg (by norm_num) (pow_nonneg hL_nn 6))
-            (mul_le_mul hb_large (pow_le_pow_left₀ hL_nn hL_le 6) (pow_nonneg hL_nn 6) hb0) _)
-          (pow_nonneg (mul_nonneg (by norm_num) (pow_nonneg hL_nn 6)) _) hb0
-    _ ≤ ENNReal.ofReal (b ^ (50 * 𝔰.r ^ 2 + 1) * 2 ^ M) := by
-        rw [← pow_mul, ← pow_succ', ← pow_mul, ← pow_succ']
-        exact ofReal_le_ofReal
-          (mul_le_mul_of_nonneg_right (pow_le_pow_right₀ hb1 (by omega))
-            (pow_nonneg zero_le_two _))
+    _ ≤ _ := ofReal_le_ofReal <| h_le.trans <| mul_le_mul_of_nonneg_right
+        (ballGrowthFactor_le hb_large hL_le (by linarith)) (by positivity)
 
 /-- Let `G₁` be the unitary group of `r × r` matrices of the shape `𝔰`, and `l` a discrete series
 parameter of gap `500 r ^ 3 + A`, with entries bounded by `L` and formal degree `deg`. For
@@ -151,38 +149,29 @@ volume at most `T ^ (9 r ^ 2) * b ^ (99 r ^ 2) / deg`. -/
 lemma formalDegree_mul_volume_ball_le {T : ℝ} (hT : 1 ≤ T) :
     ENNReal.ofReal l.formalDegree * volume {g : 𝔰.G₁ | ‖g.val.val‖ ≤ T} ≤
       ENNReal.ofReal (T ^ (9 * 𝔰.r ^ 2) * b ^ (99 * 𝔰.r ^ 2)) := by
-  -- Chebyshev's inequality with `M = 9 r ^ 2`: on the ball `deg ≤ (T / 2) ^ M * φ g` for
-  -- `φ g = deg * (2 / ‖g‖) ^ M`.
-  have hb1 : 1 ≤ b := by linarith
-  have hr : 0 < 𝔰.r ^ 2 := pow_pos Fintype.card_pos 2
   have h_deg : 0 < l.formalDegree := formalDegree_pos h_gap
-  have hT2 : 0 ≤ (T / 2) ^ (9 * 𝔰.r ^ 2) :=
-    pow_nonneg (div_nonneg (zero_le_one.trans hT) zero_le_two) _
-  let M : ℕ := 9 * 𝔰.r ^ 2
-  let φ (g : 𝔰.G₁) : ℝ≥0∞ := .ofReal (l.formalDegree * (2 / ‖g.val.val‖) ^ M)
-  have h_meas : Measurable fun g : 𝔰.G₁ ↦ .ofReal ((T / 2) ^ M) * φ g :=
-    measurable_const.mul
-      (measurable_const.mul ((measurable_const.div measurable_norm_U).pow_const M)).ennreal_ofReal
-  have h_tail : ∫⁻ g : 𝔰.G₁, φ g ≤ .ofReal (b ^ (99 * 𝔰.r ^ 2) * 2 ^ M) :=
-    (lintegral_formalDegree_mul_decay_le h_gap hL hb_large hL_le (by omega)).trans
-      (ofReal_le_ofReal (mul_le_mul_of_nonneg_right
-        (pow_le_pow_right₀ hb1 (by omega)) (pow_nonneg zero_le_two M)))
-  have h_point (g : 𝔰.G₁) (hg_mem : g ∈ {g : 𝔰.G₁ | ‖g.val.val‖ ≤ T}) :
-      .ofReal l.formalDegree ≤ .ofReal ((T / 2) ^ M) * φ g := by
-    rw [← ofReal_mul hT2]
-    refine ofReal_le_ofReal ?_
-    rw [mul_left_comm, ← mul_pow, div_mul_div_cancel₀ two_ne_zero]
-    exact le_mul_of_one_le_right h_deg.le
-      (one_le_pow₀ ((one_le_div (one_pos.trans_le (U.one_le_norm g))).2 hg_mem))
-  calc _ ≤ ∫⁻ g : 𝔰.G₁, .ofReal ((T / 2) ^ M) * φ g :=
-        (mul_le_mul_right (measure_mono fun g hg ↦ h_point g hg) _).trans
-          (mul_meas_ge_le_lintegral h_meas _)
-    _ ≤ .ofReal ((T / 2) ^ M) * .ofReal (b ^ (99 * 𝔰.r ^ 2) * 2 ^ M) := by
-        rw [lintegral_const_mul' _ _ ofReal_ne_top]
-        exact mul_le_mul' le_rfl h_tail
-    _ = ENNReal.ofReal (T ^ M * b ^ (99 * 𝔰.r ^ 2)) := by
-        rw [← ofReal_mul hT2, mul_left_comm, ← mul_pow,
-          div_mul_cancel₀ _ two_ne_zero, mul_comm]
+  have h_rank : 0 < 𝔰.r ^ 2 := pow_pos Fintype.card_pos 2
+  have hb : 1 ≤ b := by linarith
+  -- The frame preserves both operator norm and Haar measure.
+  have h_ball : volume {g : 𝔰.G₁ | ‖g.val.val‖ ≤ T} =
+      volume {g : USign ε | ‖g.val.val‖ ≤ T} := by
+    have hm : MeasurableSet {g : USign ε | ‖g.val.val‖ ≤ T} :=
+      measurableSet_le measurable_norm_U measurable_const
+    simpa only [Set.preimage_ofPred_eq, norm_frameEquiv] using
+      (measurePreserving_frameEquiv (p := p.toSignFrame)).measure_preimage hm.nullMeasurableSet
+  rw [h_ball]
+  -- Cancel the formal degree and separate the growth in the ball radius.
+  refine (mul_le_mul' le_rfl (volume_norm_ball_le_of_formalDegree hL T hT)).trans ?_
+  rw [← ofReal_mul (by positivity), ← ofReal_mul h_deg.le]
+  apply ofReal_le_ofReal
+  calc
+    _ = T ^ (4 * 𝔰.r ^ 2) * (4 * (2000 * (𝔰.r + L + 1) ^ 6) ^ (2 * 𝔰.r ^ 2)) := by
+      rw [mul_pow, show 4 * 𝔰.r ^ 2 = 2 * (2 * 𝔰.r ^ 2) by omega, pow_mul]
+      field_simp
+      ring
+    _ ≤ _ := mul_le_mul (pow_le_pow_right₀ hT (by omega))
+      ((ballGrowthFactor_le hb_large hL_le (by linarith)).trans (pow_le_pow_right₀ hb (by omega)))
+      (by positivity) (by positivity)
 
 end DecayBounds
 
@@ -284,10 +273,14 @@ noncomputable def besselCutoff (R t : ℝ) : ℝ := max 0 (min 1 (2 - 2 * t / R)
 lemma besselCutoff_mem_Icc (R t : ℝ) : besselCutoff R t ∈ Icc (0 : ℝ) 1 :=
   ⟨le_max_left .., max_le zero_le_one (min_le_left ..)⟩
 
+/-- Shows `besselCutoff R t = 1` for `t ≤ R / 2`, used in
+`lt_besselLength_of_besselCut_ne` to deduce `R / 2 < besselLength y` outside the cutoff. -/
 lemma besselCutoff_eq_one {R t : ℝ} (hR : 0 < R) (ht : t ≤ R / 2) : besselCutoff R t = 1 := by
   have h_le : 2 * t / R ≤ 1 := (div_le_one hR).2 (by linarith)
   rw [besselCutoff, min_eq_left (by linarith), max_eq_right zero_le_one]
 
+/-- Shows `besselCutoff R t = 0` for `R ≤ t`, used in `inCut_of_besselCut_ne_zero` to
+bound `besselLength y` on the support of `besselCut`. -/
 lemma besselCutoff_eq_zero {R t : ℝ} (hR : 0 < R) (ht : R ≤ t) : besselCutoff R t = 0 := by
   have h_ge : 2 ≤ 2 * t / R := (le_div_iff₀ hR).2 (by linarith)
   exact max_eq_left (min_le_of_right_le (by linarith))
@@ -323,7 +316,7 @@ lemma enorm_besselCut_le (y : 𝔰.G₁) : ‖besselCut b F y‖ₑ ≤ ‖F y�
 /-- `besselCut b F y` is `F y` multiplied by a number in `[0, 1]` (a cutoff evaluated at
 `besselLength y`), so it differs from `F y` by at most `‖F y‖`. -/
 lemma enorm_besselCut_sub_le (y : 𝔰.G₁) : ‖besselCut b F y - F y‖ₑ ≤ ‖F y‖ₑ := by
-  obtain ⟨h_nonneg, h_le⟩ := besselCutoff_mem_Icc (b ^ (6 * 𝔰.n + 2)) (besselLength y)
+  obtain ⟨_, _⟩ := besselCutoff_mem_Icc (b ^ (6 * 𝔰.n + 2)) (besselLength y)
   nth_rw 1 [← one_smul ℝ (F y)]
   rw [besselCut_apply, ← sub_smul, eNorm_le_iff_norm_le, norm_smul]
   exact mul_le_of_le_one_left (norm_nonneg _) (abs_le.2 ⟨by linarith, by linarith⟩)
@@ -355,6 +348,47 @@ lemma IsBesselFunction.besselCut (hF : IsBesselFunction rep F) :
     fun s hs y ↦ by rw [besselLength_besselS_mul hs]
 
 omit [DecidableEq I] in
+/-- Pointwise decay bound for `besselCut b F - F`: wherever the cut differs from `F`, the scaled
+Bessel length is at least `b`, so
+`.ofReal (b ^ (3 * 𝔰.r ^ 3 * f)) ^ 2 * ‖besselCut b F y - F y‖ₑ ^ 2 ≤ a * w y`. -/
+private lemma IsDecayMajorant.pow_mul_enorm_besselCut_sub_sq_le {f : ℕ} {w : 𝔰.G₁ → ℝ≥0∞}
+    {a : ℝ≥0∞} (hw : IsDecayMajorant b f (FullOrCut.select F (besselCut b F)) w a)
+    (hb : 2 ≤ b) (y : 𝔰.G₁) :
+    .ofReal (b ^ (3 * 𝔰.r ^ 3 * f)) ^ 2 * ‖besselCut b F y - F y‖ₑ ^ 2 ≤ a * w y := by
+  have hb_pos : 0 < b := two_pos.trans_le hb
+  obtain h_eq | h_ne := eq_or_ne (besselCut b F y) (F y)
+  · rw [h_eq, sub_self, eNorm_zero, zero_pow two_ne_zero, mul_zero]
+    exact zero_le
+  have h_gain : .ofReal (b ^ (3 * 𝔰.r ^ 3 * f)) * ‖besselCut b F y - F y‖ₑ ≤ w y :=
+    (mul_le_mul' (ofReal_le_ofReal (pow_le_pow_left₀ hb_pos.le
+      (le_scaledBesselLength hb (lt_besselLength_of_besselCut_ne hb_pos h_ne)) _))
+      (enorm_besselCut_sub_le y)).trans (hw.pow_mul_enorm_le .full y)
+  rw [← mul_pow, sq]
+  exact mul_le_mul' (h_gain.trans (hw.le_bound y)) h_gain
+
+/-- For `1 ≤ b`, `100 ≤ r`, and `0 < f`, we have `400 r ^ 2 + 2 r ^ 3 f ≤ 6 r ^ 3 f`, so
+`ENNReal.ofReal (b ^ (400 * r ^ 2)) ≤ ENNReal.ofReal (b ^ (3 * r ^ 3 * f)) ^ 2 *
+ENNReal.ofReal (b⁻¹ ^ (r ^ 3 * f)) ^ 2`. -/
+private lemma ofReal_pow_le_mul_pow_sq {b : ℝ} {r f : ℕ} (hb : 1 ≤ b) (hr : 100 ≤ r)
+    (hf : 0 < f) :
+    ENNReal.ofReal (b ^ (400 * r ^ 2)) ≤
+      ENNReal.ofReal (b ^ (3 * r ^ 3 * f)) ^ 2 * ENNReal.ofReal (b⁻¹ ^ (r ^ 3 * f)) ^ 2 := by
+  have hb_pos : 0 < b := zero_lt_one.trans_le hb
+  -- Exponents: `400 r ^ 2 + 2 r ^ 3 f ≤ 6 r ^ 3 f`, as `100 r ^ 2 ≤ r ^ 3 ≤ r ^ 3 f`.
+  have h_exponent : 100 * r ^ 2 ≤ r ^ 3 * f :=
+    ((Nat.mul_le_mul_right (r ^ 2) hr).trans_eq (pow_succ' r 2).symm).trans
+      (Nat.le_mul_of_pos_right _ hf)
+  have h_power : b ^ (400 * r ^ 2) ≤ (b ^ (3 * r ^ 3 * f) * b⁻¹ ^ (r ^ 3 * f)) ^ 2 := by
+    have h_split : b ^ (3 * r ^ 3 * f) * b⁻¹ ^ (r ^ 3 * f) = b ^ (2 * (r ^ 3 * f)) := by
+      rw [mul_assoc 3, show 3 * (r ^ 3 * f) = 2 * (r ^ 3 * f) + r ^ 3 * f by omega, pow_add,
+        mul_assoc, ← mul_pow, mul_inv_cancel₀ hb_pos.ne', one_pow, mul_one]
+    rw [h_split, ← pow_mul]
+    exact pow_le_pow_right₀ hb (by omega)
+  refine (ofReal_le_ofReal h_power).trans_eq ?_
+  rw [ofReal_pow (mul_nonneg (pow_nonneg hb_pos.le _) (pow_nonneg (inv_nonneg.2 hb_pos.le) _)),
+    ofReal_mul (pow_nonneg hb_pos.le _), mul_pow]
+
+omit [DecidableEq I] in
 /-- Let `F♭ = besselCut b F` be the product of `F : G₁ → ℂ^I` with a cutoff of the length
 `besselLength` that is `1` up to `b ^ (6 n + 2) / 2`, where `n = ϱ + 1`, and let `r` be the size of
 the matrices of `G₁`. Let `w ≤ a` be a decay majorant (`IsDecayMajorant`) of the pair `F`, `F♭`
@@ -370,40 +404,17 @@ lemma IsDecayMajorant.lintegral_sq_besselCut_sub_le {f : ℕ} [NeZero f] {w : �
   -- Where the cut acts the scaled length is at least `b`, so `b ^ (3 r ^ 3 f) ‖F♭ - F‖ ≤ w ≤ a`.
   -- Multiply the two bounds and integrate.
   have hb_pos : 0 < b := two_pos.trans_le hb
-  have h_point (y : 𝔰.G₁) :
-      .ofReal (b ^ (3 * 𝔰.r ^ 3 * f)) ^ 2 * ‖besselCut b F y - F y‖ₑ ^ 2 ≤ a * w y := by
-    obtain h_eq | h_ne := eq_or_ne (besselCut b F y) (F y)
-    · rw [h_eq, sub_self, eNorm_zero, zero_pow two_ne_zero, mul_zero]
-      exact zero_le
-    have h_gain : .ofReal (b ^ (3 * 𝔰.r ^ 3 * f)) * ‖besselCut b F y - F y‖ₑ ≤ w y :=
-      (mul_le_mul' (ofReal_le_ofReal (pow_le_pow_left₀ hb_pos.le
-        (le_scaledBesselLength hb (lt_besselLength_of_besselCut_ne hb_pos h_ne)) _))
-        (enorm_besselCut_sub_le y)).trans (hw.pow_mul_enorm_le .full y)
-    rw [← mul_pow, sq]
-    exact mul_le_mul' (h_gain.trans (hw.le_bound y)) h_gain
-  -- Exponents: `400 r ^ 2 + 2 r ^ 3 f ≤ 6 r ^ 3 f`, as `100 r ^ 2 ≤ r ^ 3 ≤ r ^ 3 f`.
-  have h_exponent : 100 * 𝔰.r ^ 2 ≤ 𝔰.r ^ 3 * f :=
-    ((Nat.mul_le_mul_right (𝔰.r ^ 2) hr).trans_eq (pow_succ' 𝔰.r 2).symm).trans
-      (Nat.le_mul_of_pos_right _ (NeZero.pos f))
-  have h_power : b ^ (400 * 𝔰.r ^ 2) ≤ (b ^ (3 * 𝔰.r ^ 3 * f) * b⁻¹ ^ (𝔰.r ^ 3 * f)) ^ 2 := by
-    have h_split : b ^ (3 * 𝔰.r ^ 3 * f) * b⁻¹ ^ (𝔰.r ^ 3 * f) = b ^ (2 * (𝔰.r ^ 3 * f)) := by
-      rw [mul_assoc 3, show 3 * (𝔰.r ^ 3 * f) = 2 * (𝔰.r ^ 3 * f) + 𝔰.r ^ 3 * f by omega, pow_add,
-        mul_assoc, ← mul_pow, mul_inv_cancel₀ hb_pos.ne', one_pow, mul_one]
-    rw [h_split, ← pow_mul]
-    exact pow_le_pow_right₀ (one_le_two.trans hb) (by omega)
   rw [← ENNReal.mul_le_mul_iff_right (a := .ofReal (b ^ (3 * 𝔰.r ^ 3 * f)) ^ 2)
     (pow_ne_zero 2 (ENNReal.ofReal_pos.2 (pow_pos hb_pos _)).ne') (pow_ne_top ofReal_ne_top)]
   calc .ofReal (b ^ (3 * 𝔰.r ^ 3 * f)) ^ 2 * ∫⁻ y, ‖besselCut b F y - F y‖ₑ ^ 2 ∂besselQuotMeasure
       ≤ ∫⁻ y, a * w y ∂besselQuotMeasure :=
-        (lintegral_const_mul_le ..).trans (lintegral_mono h_point)
+        (lintegral_const_mul_le ..).trans
+          (lintegral_mono (hw.pow_mul_enorm_besselCut_sub_sq_le hb))
     _ ≤ .ofReal (b ^ (400 * 𝔰.r ^ 2)) * card I :=
         (lintegral_const_mul _ hw.measurable).trans_le hw.bound_mul_lintegral_le
     _ ≤ .ofReal (b ^ (3 * 𝔰.r ^ 3 * f)) ^ 2 * (.ofReal (b⁻¹ ^ (𝔰.r ^ 3 * f)) ^ 2 * card I) := by
         rw [← mul_assoc]
-        refine mul_le_mul' ((ofReal_le_ofReal h_power).trans_eq ?_) le_rfl
-        rw [ofReal_pow (mul_nonneg (pow_nonneg hb_pos.le _)
-            (pow_nonneg (inv_nonneg.2 hb_pos.le) _)),
-          ofReal_mul (pow_nonneg hb_pos.le _), mul_pow]
+        exact mul_le_mul' (ofReal_pow_le_mul_pow_sq (one_le_two.trans hb) hr (NeZero.pos f)) le_rfl
 
 end Cut
 
@@ -414,7 +425,7 @@ lemma lintegral_besselGraph_mul_eq {x : 𝔰.G₁} (φ : 𝔰.G₁ → ℝ≥0�
     (y : 𝔰.G₁) :
     ∫⁻ s : 𝔰.besselGraph, φ (x⁻¹ * (s.val.fst * (t * y))) ∂𝔰.besselGraphMeasure =
       ∫⁻ s : 𝔰.besselGraph, φ (x⁻¹ * (s.val.fst * y)) ∂𝔰.besselGraphMeasure := by
-  obtain ⟨u, hu, k, rfl⟩ := exists_besselU_mul_toBesselH ht
+  obtain ⟨u, _, k, rfl⟩ := exists_besselU_mul_toBesselH ht
   have h_mem : (u * toBesselH 𝔰 1 k, k) ∈ 𝔰.besselGraph := by
     rw [Shape.mem_besselGraph_iff_mul_inv_mem]
     dsimp only [RealPlace.embedH]

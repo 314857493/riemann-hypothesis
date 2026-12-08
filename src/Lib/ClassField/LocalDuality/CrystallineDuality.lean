@@ -189,9 +189,12 @@ def Pairing.modPairing : Y.Carrier →ₗ[ℤ_[p]] L.Carrier →ₗ[ℤ_[p]] Quo
     (Qₗ := QuotSpan (p ^ P.exponent : ℤ_[p]))
       (mkQ (Ideal.span {(p : ℤ_[p]) ^ P.exponent}) ∘ₗ P.toZp)
 
+section
+variable [TopologicalSpace Γ]
+
 /-- The cup product (g, h) ↦ b(a(g), g·c(h)) for b = `P.modPairing`, with Z/p^m(1) embedded in
 Q̄_p^×, is the coboundary of a continuous cochain Γ → Q̄_p^×. -/
-def Pairing.IsCupCoboundary [TopologicalSpace Γ] (a : Γ → Y.Carrier) (c : Γ → L.Carrier) : Prop :=
+def Pairing.IsCupCoboundary (a : Γ → Y.Carrier) (c : Γ → L.Carrier) : Prop :=
   (fun q : Γ × Γ ↦ zmodPowToUnits P.exponent (P.modPairing (a q.fst) (L.ρ q.fst (c q.snd)))) ∈
     B2 (unitsRep.comp toGp)
 
@@ -200,7 +203,7 @@ def Pairing.IsCupCoboundary [TopologicalSpace Γ] (a : Γ → Y.Carrier) (c : Γ
 `P : Y × L → ℤ/p^m(1)` (`New.Lift.Pairing`) and every crystalline cocycle `a` of `Y`
 (`New.Period.crysCocycles`), the cup product of `a` and `c` under `P` is a coboundary
 (`New.Lift.Pairing.IsCupCoboundary`). -/
-def cupOrthogonal [TopologicalSpace Γ] (𝒬 : GalLattice O Γ → Prop) (L : GalLattice O Γ) :
+def cupOrthogonal (𝒬 : GalLattice O Γ → Prop) (L : GalLattice O Γ) :
     Submodule O (Γ → L.Carrier) where
   carrier := {c : Γ → L | ∀ (Y : GalLattice O Γ) (P : Pairing Y L), 𝒬 Y →
     ∀ a ∈ crysCocycles Y.ρ, P.IsCupCoboundary a c}
@@ -212,25 +215,27 @@ def cupOrthogonal [TopologicalSpace Γ] (𝒬 : GalLattice O Γ → Prop) (L : G
 
 /-- The defect on the dual side: the length over `O`, not normalised, of the crystalline cocycles of
 `L` modulo those in the annihilator `cupOrthogonal 𝒬 L` of the class `𝒬` under cup products. -/
-def dualDefect [TopologicalSpace Γ] (𝒬 : GalLattice O Γ → Prop) (L : GalLattice O Γ) : ℕ∞ :=
+def dualDefect (𝒬 : GalLattice O Γ → Prop) (L : GalLattice O Γ) : ℕ∞ :=
   relLength (crysCocycles L.ρ) (cupOrthogonal 𝒬 L)
 
 /-- The defect vanishes exactly when all crystalline cocycles of `L` are orthogonal to `𝒬`. -/
-lemma dualDefect_eq_zero_iff [TopologicalSpace Γ] {𝒬 : GalLattice O Γ → Prop}
+lemma dualDefect_eq_zero_iff {𝒬 : GalLattice O Γ → Prop}
     {L : GalLattice O Γ} : dualDefect 𝒬 L = 0 ↔ crysCocycles L.ρ ≤ cupOrthogonal 𝒬 L :=
   relLength_eq_zero
 
 /-- The power `p ^ e` carries every crystalline cocycle of `L` into the annihilator
 `cupOrthogonal 𝒬 L` of the class `𝒬` under cup products. -/
-def HasCupExponent [TopologicalSpace Γ] (𝒬 : GalLattice O Γ → Prop) (L : GalLattice O Γ) (e : ℕ) :
+def HasCupExponent (𝒬 : GalLattice O Γ → Prop) (L : GalLattice O Γ) (e : ℕ) :
     Prop := ∀ x : Γ → L, x ∈ crysCocycles L.ρ → (p : O) ^ e • x ∈ cupOrthogonal 𝒬 L
 
 /-- A larger power of `p` also carries the crystalline cocycles into `cupOrthogonal 𝒬 L`. -/
-lemma HasCupExponent.mono [TopologicalSpace Γ] {𝒬 : GalLattice O Γ → Prop} {L : GalLattice O Γ}
+lemma HasCupExponent.mono {𝒬 : GalLattice O Γ → Prop} {L : GalLattice O Γ}
     {e e' : ℕ} (h : HasCupExponent 𝒬 L e) (h_le : e ≤ e') : HasCupExponent 𝒬 L e' := by
   intro x hx
   rw [← Nat.sub_add_cancel h_le, pow_add, mul_smul]
   exact smul_mem _ _ (h x hx)
+
+end
 
 variable [Free ℤ_[p] O]
 
@@ -500,38 +505,49 @@ lemma Period.IsPotentiallyCrystalline.index_mul_index_dual [𝒥 : OverGp Γ ℓ
   -- Each index is `ℓᵐ` to the power of the rank.
   simp [← pow_add, ← pow_mul, ← mul_add, h_sum, mul_assoc]
 
+/-- Under a `ℤ_[ℓ]`-linear equivalence `b : L' ≃ₗ[ℤ_[ℓ]] Dual ℤ_[ℓ] L`, an element `x : L'` lies
+in `pPowMultiples L' m` if and only if `b x y` is divisible by `ℓ ^ m` for every `y : L`. -/
+private lemma Period.mem_pPowMultiples_iff_forall_dvd (b : L' ≃ₗ[ℤ_[ℓ]] Dual ℤ_[ℓ] L) (m : ℕ)
+    (x : L') :
+    x ∈ pPowMultiples L' m ↔ ∀ y : L, ∃ a : ℤ_[ℓ], a * (ℓ : ℤ_[ℓ]) ^ m = b x y := by
+  -- A linear form all of whose values are divisible by `ℓᵐ` is `ℓᵐ` times a linear form.
+  have h_mult_iff : x ∈ pPowMultiples L' m ↔
+      ∃ f : Dual ℤ_[ℓ] L, ∀ y : L, f y * (ℓ : ℤ_[ℓ]) ^ m = b x y := by
+    simp [b.symm.surjective.exists, ← b.injective.eq_iff, ext_iff, mul_comm (_ ^ m)]
+  rw [h_mult_iff]
+  refine ⟨fun ⟨f, hf⟩ y ↦ ⟨f y, hf y⟩, fun hx ↦ ?_⟩
+  -- divide `b x` by `ℓᵐ`: multiplication by `ℓᵐ ≠ 0` is injective on `ℤ_[ℓ]`
+  have h_inj : Function.Injective (mulRight ℤ_[ℓ] ((ℓ : ℤ_[ℓ]) ^ m)) := mul_left_injective₀ out
+  exact ⟨(b x).codRestrictOfInjective _ h_inj hx, codRestrictOfInjective_comp_apply _ _ h_inj hx⟩
+
+variable (ℓ) in
+/-- Reduction modulo `ℓᵐ` followed by `zmodPowToUnits m`: the additive map `ℤ_ℓ → Q̄_ℓ^×` sending
+`z` to the `z`-th power of the chosen primitive `ℓᵐ`-th root of unity. -/
+abbrev Period.padicPowToUnits (m : ℕ) : ℤ_[ℓ] →+ DiscreteUnits (PadicAlgCl ℓ) :=
+  (zmodPowToUnits m).comp (mkQ _).toAddMonoidHom
+
 /-- The pairing `b` reduced modulo `ℓᵐ` gives a map from `L'` onto the dual `Hom(V, Q̄_ℓ^×)` of
 `V = L / ℓᵐ L`, with kernel `ℓᵐ L'`. -/
 lemma Period.exists_dual_reduction (b : L' ≃ₗ[ℤ_[ℓ]] Dual ℤ_[ℓ] L) {m : ℕ} {V : Type}
     [AddCommGroup V] [Finite V] {q : L →+ V} (hq_surj : Surjective q)
     (hq_ker : q.ker = pPowMultiples L m) :
     ∃ r : L' →+ V →+ DiscreteUnits (PadicAlgCl ℓ),
-      (∀ (x : L') (y : L), r x (q y) =
-        zmodPowToUnits m (Ideal.Quotient.mk (Ideal.span {(ℓ : ℤ_[ℓ]) ^ m}) (b x y))) ∧
+      (∀ (x : L') (y : L), r x (q y) = padicPowToUnits ℓ m (b x y)) ∧
       r.ker = pPowMultiples L' m ∧
       Surjective r := by
-  let u : ℤ_[ℓ] →+ DiscreteUnits (PadicAlgCl ℓ) := (zmodPowToUnits m).comp (mkQ _).toAddMonoidHom
   obtain ⟨r, hr⟩ : ∃ r : L' →+ V →+ DiscreteUnits (PadicAlgCl ℓ),
-      ∀ (x : L') (y : L), r x (q y) = u (b x y) := by
+      ∀ (x : L') (y : L), r x (q y) = padicPowToUnits ℓ m (b x y) := by
     let β : L →+ L' →+ DiscreteUnits (PadicAlgCl ℓ) :=
-      (toAddMonoidHom'.comp b.flip.toAddMonoidHom).compr₂ u
-    have hβ_ker : q.ker ≤ β.ker := by simp [β, hq_ker, le, u, ext_iff]
+      (toAddMonoidHom'.comp b.flip.toAddMonoidHom).compr₂ (padicPowToUnits ℓ m)
+    have hβ_ker : q.ker ≤ β.ker := by simp [β, hq_ker, le, padicPowToUnits, ext_iff]
     exact ⟨(q.liftOfSurjective hq_surj ⟨β, hβ_ker⟩).flip, by simp [β]⟩
   have hr_ker : r.ker = pPowMultiples L' m := by
     ext x
-    -- `x` is in the kernel when all values `b x y` are divisible by `ℓᵐ`, and a linear form all
-    -- of whose values are divisible by `ℓᵐ` is `ℓᵐ` times a linear form
+    -- `x` is in the kernel when all values `b x y` are divisible by `ℓᵐ`.
     have h_ker_iff : x ∈ r.ker ↔ ∀ y : L, ∃ a : ℤ_[ℓ], a * (ℓ : ℤ_[ℓ]) ^ m = b x y := by
-      simp [u, ext_iff, hq_surj.forall, hr, map_eq_zero_iff, zmodPowToUnits_injective,
+      simp [padicPowToUnits, ext_iff, hq_surj.forall, hr, map_eq_zero_iff, zmodPowToUnits_injective,
         Ideal.Quotient.eq_zero_iff_mem, mem_span_singleton]
-    have h_mult_iff : x ∈ pPowMultiples L' m ↔
-        ∃ f : Dual ℤ_[ℓ] L, ∀ y : L, f y * (ℓ : ℤ_[ℓ]) ^ m = b x y := by
-      simp [b.symm.surjective.exists, ← b.injective.eq_iff, ext_iff, mul_comm (_ ^ m)]
-    rw [h_ker_iff, h_mult_iff]
-    refine ⟨fun hx ↦ ?_, fun ⟨f, hf⟩ y ↦ ⟨f y, hf y⟩⟩
-    -- divide `b x` by `ℓᵐ`: multiplication by `ℓᵐ ≠ 0` is injective on `ℤ_[ℓ]`
-    have h_inj : Function.Injective (mulRight ℤ_[ℓ] ((ℓ : ℤ_[ℓ]) ^ m)) := mul_left_injective₀ out
-    exact ⟨(b x).codRestrictOfInjective _ h_inj hx, codRestrictOfInjective_comp_apply _ _ h_inj hx⟩
+    rw [h_ker_iff, Period.mem_pPowMultiples_iff_forall_dvd b m x]
   refine ⟨r, hr, hr_ker, r.range_eq_top.mp (eq_top_of_card_eq _ ?_)⟩
   -- `L' / ℓᵐ` and the dual of `V` both have the order of `V`
   have h_card : Nat.card V = (ℓ ^ m) ^ finrank ℤ_[ℓ] L := by
@@ -546,25 +562,24 @@ variable [TopologicalSpace Γ] [𝒥 : OverGp Γ ℓ]
 the value of `zmodPowToUnits m` at the class of `z`. -/
 lemma Period.exists_div_rootOfUnity (m : ℕ) {l : ℤ_[ℓ]} (hl : l ≠ 0) :
     ∃ (E : ℤ_[ℓ] →+ DiscreteUnits (PadicAlgCl ℓ)) (n : ℕ),
-      (∀ z : ℤ_[ℓ], E (l * z) =
-        zmodPowToUnits m (Ideal.Quotient.mk (Ideal.span {(ℓ : ℤ_[ℓ]) ^ m}) z)) ∧
+      (∀ z : ℤ_[ℓ], E (l * z) = padicPowToUnits ℓ m z) ∧
       ∀ z : ℤ_[ℓ], ℓ ^ n • E z = 0 := by
-  let u : ℤ_[ℓ] →+ DiscreteUnits (PadicAlgCl ℓ) := (zmodPowToUnits m).comp (mkQ _).toAddMonoidHom
   -- `E` exists because the target is divisible and multiplication by `l` is injective.
-  obtain ⟨E, hE⟩ : ∃ E : ℤ_[ℓ] →+ DiscreteUnits (PadicAlgCl ℓ), ∀ z : ℤ_[ℓ], E (l * z) = u z := by
-    simpa using QZ.exists_extend (l • AddMonoidHom.id ℤ_[ℓ]) u (by simp [le, hl])
+  obtain ⟨E, hE⟩ : ∃ E : ℤ_[ℓ] →+ DiscreteUnits (PadicAlgCl ℓ),
+      ∀ z : ℤ_[ℓ], E (l * z) = padicPowToUnits ℓ m z := by
+    simpa using
+      QZ.exists_extend (l • AddMonoidHom.id ℤ_[ℓ]) (padicPowToUnits ℓ m) (by simp [le, hl])
   -- `l` is `ℓ ^ i` up to a unit, so `ℓ ^ (i + m)` kills the values of `E`.
   obtain ⟨i, v, hv⟩ : ∃ i : ℕ, Associated l ((ℓ : ℤ_[ℓ]) ^ i) :=
     associated_pow_irreducible hl irreducible_p
   refine ⟨E, i + m, hE, fun z ↦ ?_⟩
-  simp [← E.map_nsmul, pow_add, ← hv, mul_assoc, hE, u]
+  simp [← E.map_nsmul, pow_add, ← hv, mul_assoc, hE, padicPowToUnits]
 
 /-- The cup product `(g, h) ↦ b (g c(h)) (a g)` of maps `a : Γ → L` and `c : Γ → L'`, reduced
 modulo `ℓᵐ` and embedded in `Q̄_ℓ^×` by `zmodPowToUnits m`. -/
 noncomputable def Period.cupModPow (b : L' ≃ₗ[ℤ_[ℓ]] Dual ℤ_[ℓ] L) (m : ℕ) (a : Γ → L) (c : Γ → L')
     (x : Γ × Γ) : DiscreteUnits (PadicAlgCl ℓ) :=
-  zmodPowToUnits m
-    (Ideal.Quotient.mk (Ideal.span {(ℓ : ℤ_[ℓ]) ^ m}) (b (L'.ρ x.fst (c x.snd)) (a x.fst)))
+  padicPowToUnits ℓ m (b (L'.ρ x.fst (c x.snd)) (a x.fst))
 
 /-- A map `s : Γ → V`, with `q : L → V` a reduction modulo `ℓᵐ`, is a continuous cocycle that is
 orthogonal under the cup product to the group `H` of maps `Γ → L'`. -/
@@ -636,8 +651,7 @@ Q̄_ℓ through `𝒥.toGp`. -/
 lemma cup_mem_B2_of_jump_pos
     (h_pos : ∀ k : ℤ, jump (overZp L'.ρ) (ofId ℤ_[ℓ] ℂ_[ℓ]) k ≠ 0 → 0 < k) (m : ℕ)
     {c : Γ → L'} (hc : c ∈ crysCocycles L'.ρ) {w : Γ → L} (hw : w ∈ crysCocycles L.ρ) :
-    (fun x : Γ × Γ ↦ zmodPowToUnits m
-      (Ideal.Quotient.mk (Ideal.span {(ℓ : ℤ_[ℓ]) ^ m}) (b (c x.fst) (L.ρ x.fst (w x.snd))))) ∈
+    (fun x : Γ × Γ ↦ padicPowToUnits ℓ m (b (c x.fst) (L.ρ x.fst (w x.snd)))) ∈
       B2 (unitsRep.comp 𝒥.toGp) := by
   -- A multiple `l c` with `l ≠ 0` is the coboundary of some `y`, and `E` divides by `l`. The cup
   -- product is the coboundary of `g ↦ E (b y (w g))`.
@@ -703,17 +717,14 @@ lemma Period.dual_reduction_equivariant [IsLocalGalois Γ (fixedFieldOf 𝒥.toG
     {m : ℕ} {V : DiscreteModule ℤ_[ℓ] Γ} [Finite V] {q : L →ₗ[ℤ_[ℓ]] V}
     (hq_equivariant : ∀ (g : Γ) (x : L), q (L.ρ g x) = V.ρ g (q x))
     (hq_surj : Surjective q) {r : L' →+ V →+ DiscreteUnits (PadicAlgCl ℓ)}
-    (hr : ∀ (x : L') (y : L),
-      r x (q y) = zmodPowToUnits m (Ideal.Quotient.mk (Ideal.span {(ℓ : ℤ_[ℓ]) ^ m}) (b x y)))
+    (hr : ∀ (x : L') (y : L), r x (q y) = padicPowToUnits ℓ m (b x y))
     (g : Γ) (x : L') : r (L'.ρ g x) = V.cartierDual.ρ g (r x) := by
-  let u : ℤ_[ℓ] →+ DiscreteUnits (PadicAlgCl ℓ) := (zmodPowToUnits m).comp (mkQ _).toAddMonoidHom
-  have hru (x : L') (y : L) : r x (q y) = u (b x y) := hr x y
   -- Test on `q (g y)`: both sides are `g` applied to the class of `b x y`.
   refine AddMonoidHom.ext ((hq_surj.comp (L.ρ.apply_bijective g).surjective).forall.mpr fun y ↦ ?_)
-  calc r (L'.ρ g x) (q (L.ρ g y)) = u (χ g • b x y) := by rw [hru, hb]
-    _ = unitsRep (𝒥.toGp g) (u (b x y)) :=
-        map_cyclotomicGp_smul u (fun _ ↦ nsmul_zmodPowToUnits _) (b x y) (𝒥.toGp g)
-    _ = unitsRep (𝒥.toGp g) (r x (V.ρ g⁻¹ (q (L.ρ g y)))) := by simp [← hq_equivariant, hru]
+  calc r (L'.ρ g x) (q (L.ρ g y)) = padicPowToUnits ℓ m (χ g • b x y) := by rw [hr, hb]
+    _ = unitsRep (𝒥.toGp g) (padicPowToUnits ℓ m (b x y)) :=
+        map_cyclotomicGp_smul _ (fun _ ↦ nsmul_zmodPowToUnits _) (b x y) (𝒥.toGp g)
+    _ = unitsRep (𝒥.toGp g) (r x (V.ρ g⁻¹ (q (L.ρ g y)))) := by simp [← hq_equivariant, hr]
 
 /-- Local duality for potentially crystalline Galois lattices `L`, `L'` (`hL`, `hL'`), with
 `b : L' ≃ Hom(L, ℤ_ℓ)` satisfying `b (g x) (g y) = χ g • b x y`, and `𝒥.toGp` an open embedding
@@ -731,8 +742,7 @@ lemma Period.IsPotentiallyCrystalline.card_pairingAnnihilator_mul_card_dvd
     (hq_equivariant : ∀ (g : Γ) (x : L), q (L.ρ g x) = V.ρ g (q x))
     (hq_surj : Surjective q) (hq_ker : q.toAddMonoidHom.ker = pPowMultiples L m)
     {r : L' →+ V →+ DiscreteUnits (PadicAlgCl ℓ)}
-    (hr : ∀ (x : L') (y : L),
-      r x (q y) = zmodPowToUnits m (Ideal.Quotient.mk (Ideal.span {(ℓ : ℤ_[ℓ]) ^ m}) (b x y)))
+    (hr : ∀ (x : L') (y : L), r x (q y) = padicPowToUnits ℓ m (b x y))
     (hr_surj : Surjective r) (hr_ker : r.ker = pPowMultiples L' m)
     (Y : AddSubgroup (Z1 V.cartierDual.ρ)) :
     Nat.card (pairingAnnihilator V.evalCup Y) * Nat.card Y ∣
@@ -817,7 +827,7 @@ lemma Period.IsPotentiallyCrystalline.relIndex_dvd_of_orthogonal
   -- `#Y^⊥ · #Y` for `Y` the reduction of `H ⊓ crysCocycles L'.ρ`, and `Y^⊥` contains `A ⊔ S`.
   have h_localGalois := isLocalGalois_of_isOpenEmbedding hj
   obtain ⟨r, hr, hr_ker, hr_surj⟩ : ∃ r : L' →+ V.cartierDual,
-      (∀ (x : L') (y : L), r x (q y) = zmodPowToUnits m (Ideal.Quotient.mk _ (b x y))) ∧
+      (∀ (x : L') (y : L), r x (q y) = padicPowToUnits ℓ m (b x y)) ∧
         r.ker = pPowMultiples L' m ∧ Surjective r :=
     exists_dual_reduction b hq_surj hq_ker
   have hrL : ∀ (g : Γ) (x : L'), r (L'.ρ g x) = V.cartierDual.ρ g (r x) :=

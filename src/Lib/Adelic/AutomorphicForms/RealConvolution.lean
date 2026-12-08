@@ -272,6 +272,23 @@ lemma eventually_norm_realConv_sub_le (K : OpenSubgroup (Gf E n)) (hα : Integra
           (hC x hx).trans C.le_norm_self
     _ ≤ ε * ‖C‖ := mul_le_mul_of_nonneg_right (le_of_lt hu) (norm_nonneg C)
 
+/-- For a right-`K`-invariant function, integrating a real kernel times the indicator of `K`
+against its translate by `g` gives the volume of `K` times its real convolution at `g`. -/
+lemma integral_mul_indicator_mul_eq_smul_realConv {K : Subgroup (Gf E n)}
+    (hK : MeasurableSet (K : Set (Gf E n))) (hF : HasLevel F K) (α : GInf E s → ℂ) (g : G E s) :
+    ∫ h : G E s, α h.1 * Set.indicator K 1 h.2 * F (g * h) =
+      volume.real (K : Set (Gf E n)) • realConv α F g := by
+  calc
+    _ = ∫ h : G E s, (α h.1 * F (g * (h.1, 1))) * Set.indicator K (fun _ ↦ 1) h.2 := by
+      refine integral_congr_ae (.of_forall fun h ↦ ?_)
+      by_cases hh : h.2 ∈ K
+      · simp [hh, ← hF _ hh (g * (h.1, 1)), mul_assoc]
+      · simp [hh]
+    _ = _ := by
+      rw [Measure.volume_eq_prod, integral_prod_mul (fun r ↦ α r * F (g * (r, 1))),
+        integral_indicator_const _ hK, mul_smul_one]
+      rfl
+
 /-- Fubini for right convolution: for c, α integrable, j measurable and F bounded measurable on
 G, ∫ c(z) R(α)F(j z) dν(z) = ∫_{G_∞} α(x) ∫ c(z) F(j(z)x) dν(z) dx, with ν s-finite. -/
 lemma integral_mul_realConv (hF : IsBoundedMeasurable F) (hα : Integrable α) {Z : Type*}
@@ -606,7 +623,8 @@ theorem New.Space.exists_form_eq_tsum_of_fixesLeft (he : IsIdempotentKernel e)
   have h_termwise (g : G E s) : ∑' i, realConv e (W i) g = realConv e (fun x ↦ ∑' i, W i x) g :=
     tsum_realConv_eq he.integrable he.continuous.measurable hW_meas hM h_le g
   simp only [h_termwise]
-  exact exists_form_eq_realConv K ⟨by fun_prop, M.toReal, h_bounded⟩ h_invariant h_level he
+  exact exists_form_eq_realConv K
+    ⟨(Measurable.tsum hW_meas).stronglyMeasurable, M.toReal, h_bounded⟩ h_invariant h_level he
 
 /-- **Poincaré series.** Let the sum of countably many measurable `W i`, with `∑ i, ‖W i‖` bounded,
 be the sum over `V.Γ` of the left translates of one function `c` that is right invariant under the
@@ -660,17 +678,39 @@ private lemma exists_finset_tsum_enorm_indicator_le {E n : Type} [Field E] [CMTy
       change ‖S.indicator _ ((δ * γ₀).val * g)‖ₑ = 0
       rw [Set.indicator_of_notMem (mt (hmem δ) hδ)]
       exact eNorm_zero]
-    apply Finset.sum_le_sum
-    intro δ _
-    by_cases hu : (δ * γ₀).val * g ∈ S
-    · change ‖S.indicator _ ((δ * γ₀).val * g)‖ₑ ≤ M
-      rw [Set.indicator_of_mem hu]
-      exact hf _
-    · change ‖S.indicator _ ((δ * γ₀).val * g)‖ₑ ≤ M
-      rw [Set.indicator_of_notMem hu]
-      simp
+    exact Finset.sum_le_sum fun δ _ ↦
+      (eNorm_indicator_le_eNorm_self (s := S) f ((δ * γ₀).val * g)).trans (hf _)
   · push Not at h
     simp [Set.indicator_of_notMem, h]
+
+/-- If `e` is an idempotent kernel on `GInf E s` and `α` reproduces `e` under left convolution
+(`∫ t, α t * e (t⁻¹ * y) = e y`), then `star (∫ z, e z * star (α (y * z))) = e y`. -/
+private lemma star_integral_mul_star_eq_of_reproducing {E n : Type} [Field E] [CMType E]
+    [Fintype n] [DecidableEq n] {s : n → ℤˣ} {e : GInf E s → ℂ} (he : IsIdempotentKernel e)
+    {α : CompactlySupportedContinuousMap (GInf E s) ℂ}
+    (hα : ∀ y : GInf E s, ∫ t : GInf E s, α t * e (t⁻¹ * y) = e y) (y : GInf E s) :
+    starRingEnd ℂ (∫ z : GInf E s, e z * starRingEnd ℂ (α (y * z))) = e y := by
+  rw [← integral_conj, ← hα y,
+    ← integral_mul_left_eq_self (fun t ↦ α t * e (t⁻¹ * y)) y]
+  simp [mul_comm, he.apply_inv]
+
+/-- If `c u = star (α (x.1 * u.1)) * Set.indicator K 1 (x.2 * u.2)` where `α` reproduces the
+idempotent kernel `e`, then `star (realConv e c u) = e (x * u).1 * Set.indicator K 1 (x * u).2`
+for every `u : G E s`. -/
+private lemma star_realConv_eq_mul_indicator {E n : Type} [Field E] [CMType E] [Fintype n]
+    [DecidableEq n] {s : n → ℤˣ} {e : GInf E s → ℂ} (he : IsIdempotentKernel e)
+    {α : CompactlySupportedContinuousMap (GInf E s) ℂ}
+    (hα : ∀ y : GInf E s, ∫ t : GInf E s, α t * e (t⁻¹ * y) = e y)
+    (x : G E s) (K : Subgroup (Gf E n)) {c : G E s → ℂ}
+    (hc : ∀ u : G E s, c u = starRingEnd ℂ (α (x.1 * u.1)) * Set.indicator K 1 (x.2 * u.2))
+    (u : G E s) :
+    starRingEnd ℂ (realConv e c u) = e (x * u).1 * Set.indicator K 1 (x * u).2 := by
+  by_cases hy : (x * u).2 ∈ K
+  · simp only [Prod.snd_mul] at hy
+    simpa [realConv, hc, Set.indicator, mul_assoc, hy] using
+      star_integral_mul_star_eq_of_reproducing he hα (x * u).1
+  · simp only [Prod.snd_mul] at hy
+    simp [realConv, hc, Set.indicator, hy]
 
 /-- Projecting a compactly supported bump that reproduces `e` gives the level kernel as a form.
 This construction uses properness of the rational action to bound the number of nonzero terms. -/
@@ -706,19 +746,11 @@ theorem exists_kernel_form_of_bump {E n : Type} [Field E] [CMType E] [Fintype n]
     hbound
   refine ⟨k, fun g ↦ ?_⟩
   rw [congrFun hk g, Complex.conj_tsum]
-  apply tsum_congr
-  intro γ
   -- After integrating over the real group, the bump reproduces the kernel term by term.
-  let y := x * γ * g
-  have hconv : starRingEnd ℂ (∫ z : GInf E s, e z * starRingEnd ℂ (α (y.1 * z))) = e y.1 := by
-    rw [← integral_conj, ← hα y.1,
-      ← integral_mul_left_eq_self (fun t ↦ α t * e (t⁻¹ * y.1)) y.1]
-    simp [mul_comm, he.apply_inv]
-  by_cases hy : y.2 ∈ K
-  · simp [y, mul_assoc] at hy
-    simpa [realConv, hc, y, Set.indicator, mul_assoc, hy] using hconv
-  · simp [realConv, hc, Set.indicator, mul_assoc, y] at hy ⊢
-    simp [hy]
+  exact tsum_congr fun γ ↦ by
+    have h_shift : realConv e (fun u ↦ c (γ.val * u)) g = realConv e c (γ.val * g) := by
+      simp [realConv, mul_assoc]
+    simpa [h_shift, mul_assoc] using star_realConv_eq_mul_indicator he hα x K hc (γ.val * g)
 
 end New.Space
 

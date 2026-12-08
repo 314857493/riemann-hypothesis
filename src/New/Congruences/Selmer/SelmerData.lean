@@ -5,6 +5,7 @@ public import Lib.ClassField.GreenbergWiles.SelmerLevels
 public import New.Congruences.Selmer.AuxiliaryPrimes
 import Lib.ClassField.Global.AlbertBrauerHasseNoether
 import Lib.General.NumberTheory.CoefficientRings
+import TauCeti.Algebra.Module.CharacterModule.MulOpposite
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Sah
 
 /-!
@@ -213,8 +214,11 @@ abbrev localTerms : ℕ∞ := T.placesTerm + T.firstPrimeTerm
 /-- The number `β_T`: the global term of the datum `T` plus all its local terms. -/
 def β : ℕ∞ := T.globalTerm + T.localTerms
 
+/-- For a Selmer datum `T`, the number `T.β = T.globalTerm + T.localTerms` is finite. -/
 lemma β_ne_top : T.β ≠ ⊤ := WithTop.add_ne_top.2 ⟨T.congruenceTerm_ne_top, T.localTerms_ne_top⟩
 
+/-- Invertibility of `T.ζ - 1` in the coefficient ring: since `T.ζ^2 - 1` is a unit,
+`T.ζ - 1` is invertible. -/
 lemma isUnit_ζ_sub_one : IsUnit (T.ζ - 1) :=
   isUnit_of_mul_isUnit_right (x := T.ζ + 1)
     (by simpa [sq, mul_self_sub_one] using T.isUnit_sq_sub_one)
@@ -259,7 +263,6 @@ lemma length_localCocycles_le_finrank_mul (a : O) (w : placesDividing E ℓ) :
     length O (localCocycles T.ρ T.localRelations (placeOver w.val) (QuotSpan a)) ≤
       finrank O (T.Z w) * length O (QuotSpan a) := by
   have : Module.Finite O (T.Z w) := T.finite_Z w
-  have : Nonempty n := T.nonempty
   refine (length_mono ?_).trans (length_obeying_relationsOn_le (Z := T.Z w))
   -- A local cocycle that obeys `T.localRelations` obeys the relations that hold on `Z_w`.
   rintro _ ⟨z, hz, rfl⟩
@@ -308,6 +311,7 @@ def evalConjPair (g : Gal(Ω/E)) : (Gal(Ω/E) → n → B) →ₗ[O] Bool × n �
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
+/-- The coordinate `p = (b, i)` of `evalConjPair g z` is `z (idOrConjInv b g) i`. -/
 lemma evalConjPair_apply (g : Gal(Ω/E)) (z : Gal(Ω/E) → n → B) (p : Bool × n) :
     evalConjPair (O := O) g z p = z (idOrConjInv p.1 g) p.2 := rfl
 
@@ -496,8 +500,10 @@ lemma cyclotomicChar_γ : cyclotomicChar Ω ℓ T.γ = 1 := by
 def sahGroup : Subgroup Gal(Ω/E) :=
   closure (Set.range (fun g : Gal(Ω/E) ↦ ⁅g, T.γ⁆) ∪ Set.range fun g : Gal(Ω/E) ↦ ⁅g, conjGal T.γ⁆)
 
+/-- Containment of Galois commutators `⁅g, T.γ⁆` in the Sah subgroup `T.sahGroup`. -/
 lemma commutator_γ_mem (g : Gal(Ω/E)) : ⁅g, T.γ⁆ ∈ T.sahGroup := subset_closure (.inl ⟨g, rfl⟩)
 
+/-- Containment of conjugate Galois commutators `⁅g, conjGal T.γ⁆` in the Sah subgroup. -/
 lemma commutator_conjGal_γ_mem (g : Gal(Ω/E)) : ⁅g, conjGal T.γ⁆ ∈ T.sahGroup :=
   subset_closure (.inr ⟨g, rfl⟩)
 
@@ -567,8 +573,8 @@ variable {B : Type} [AddCommGroup B] [Module O B]
 
 /-- The map `b ↦ T.ρ T.γ • b - b` is bijective on `n → B`, since `γ_* = T.γ` acts by the scalar
 `ζ_* = T.ζ` and `ζ_* - 1` is a unit. -/
-lemma bijective_γ_smul_sub (T : SelmerDatum ℓ S₀ g₀ O n) {B : Type} [AddCommGroup B]
-    [Module O B] : Function.Bijective fun b : n → B ↦ T.ρ T.γ • b - b := by
+lemma bijective_γ_smul_sub (T : SelmerDatum ℓ S₀ g₀ O n) :
+    Function.Bijective fun b : n → B ↦ T.ρ T.γ • b - b := by
   simpa [T.ρ_γ, sub_smul] using T.isUnit_ζ_sub_one.smul_bijective (β := n → B)
 
 /-- A cocycle `z` with values in `B ^ n` that vanishes at `γ_* = T.γ` and on the group
@@ -652,10 +658,12 @@ open IsDiscreteValuationRing Module Matrix.Module Submodule
 
 variable {O n : Type} [CommRing O] [Fintype n] [DecidableEq n]
 
+omit [DecidableEq n] in
 /-- Over a discrete valuation ring `O`, the `ε`-torsion of `(O / a) ^ n` has length at most
 `#n · v(ε)`, for the valuation `v` of `O`. -/
 lemma length_torsionBy_pi_quot_le [DVR O] (a ε : O) :
-    length O (torsionBy O (n → QuotSpan a) ε) ≤ Fintype.card n * addVal O ε :=
+    length O (torsionBy O (n → QuotSpan a) ε) ≤ Fintype.card n * addVal O ε := by
+  classical
   calc _ ≤ length O (LinearMap.ker ((ε • 1 : Matrix n n O) • 1 : Module.End O (n → QuotSpan a))) :=
         length_mono fun b hb ↦ by simpa using hb
     _ ≤ addVal O (ε • 1 : Matrix n n O).det := length_ker_le_addVal_det _ a
@@ -679,27 +687,22 @@ lemma length_torsionBy_characterModule_eq {ℓ : ℕ} [ThePrime ℓ] [PadicInteg
     [AddCommGroup X] [Module O X] [Finite X] (ε : O) :
     length O (torsionBy O (CharacterModule X) ε) = length O (torsionBy O X ε) := by
   let δ : X →ₗ[O] X := LinearMap.lsmul O X ε
-  let pullback := CharacterModule.dual δ.range.mkQ
+  let pullback := CharacterModule.opDual δ.range.mkQ
   -- Pullback identifies the characters of `X / ε X` with those that vanish on `ε X`.
-  have h_range : torsionBy O (CharacterModule X) ε = LinearMap.range pullback := by
-    ext χ
-    constructor
-    · intro hχ
-      have h_vanish : δ.range.toAddSubgroup ≤ AddMonoidHom.ker χ := by
-        rintro _ ⟨m, rfl⟩
-        exact (DFunLike.congr_fun ((mem_torsionBy_iff ε χ).1 hχ) m : χ (ε • m) = 0)
-      exact ⟨QuotientAddGroup.lift δ.range.toAddSubgroup χ h_vanish, by ext; rfl⟩
-    · rintro ⟨χ, rfl⟩
-      refine (mem_torsionBy_iff ε _).2 (DFunLike.ext _ _ fun x ↦ ?_)
-      change χ ((δ.range.mkQ.comp δ) x) = 0
-      rw [LinearMap.range_mkQ_comp, LinearMap.zero_apply, map_zero]
+  have descends (χ : CharacterModule X) :
+      χ ∈ torsionBy O (CharacterModule X) ε ↔ χ ∈ Set.range pullback := by
+    have dual_lsmul : CharacterModule.opDual δ χ = ε • χ :=
+      DFunLike.ext _ _ (CharacterModule.opDual_apply δ χ)
+    simpa only [mem_torsionBy_iff, dual_lsmul] using
+      CharacterModule.exact_opDual δ.exact_map_mkQ_range χ
   have h_injective : Function.Injective pullback :=
-    CharacterModule.dual_injective_of_surjective _ δ.range.mkQ_surjective
+    CharacterModule.opDual_injective_of_surjective _ δ.range.mkQ_surjective
   -- The dual has the same cardinality as the quotient, which has the cardinality of `X[ε]`.
   have : Finite (X ⧸ δ.range) := .of_surjective _ δ.range.mkQ_surjective
-  have h_card : Nat.card (torsionBy O (CharacterModule X) ε) = Nat.card (torsionBy O X ε) := by
-    rw [h_range, ← Nat.card_congr (LinearEquiv.ofInjective pullback h_injective).toEquiv]
-    exact (card_hom_QZ _).trans (AddSubgroup.index_range (f := δ.toAddMonoidHom))
+  have h_card : Nat.card (torsionBy O (CharacterModule X) ε) = Nat.card (torsionBy O X ε) := calc
+    _ = Nat.card (CharacterModule (X ⧸ δ.range)) := Nat.card_congr
+      ((Equiv.subtypeEquivRight descends).trans (Equiv.ofInjective pullback h_injective).symm)
+    _ = _ := (card_hom_QZ _).trans (AddSubgroup.index_range (f := δ.toAddMonoidHom))
   exact le_antisymm (length_le_of_card_dvd h_card.dvd) (length_le_of_card_dvd h_card.symm.dvd)
 
 variable {ℓ : ℕ} [ThePrime ℓ] [PadicIntegerRing O ℓ] {E : Type} [Field E]

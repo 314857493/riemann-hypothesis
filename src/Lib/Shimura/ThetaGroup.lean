@@ -100,6 +100,8 @@ the R-module H⁰(L) of global sections. -/
 def coordSection (j : ι) : L.H0 R :=
   ⟨fun i ↦ L.transition i j, h.isSection j, fun _ _ _ ht ↦ h.transition_eq_zero j ht⟩
 
+/-- On the `i`-th chart, the `j`-th coordinate section `coordSection h j` is the transition
+function `L.transition i j`. -/
 lemma coordSection_val (i j : ι) : (coordSection h j).val i = L.transition i j :=
   rfl
 
@@ -119,6 +121,8 @@ lemma H0_ext {r s : L.H0 R}
   · exact h_agree (hr_reg i) (hs_reg i) B t ht
   · rw [hr_zero i B t ht, hs_zero i B t ht]
 
+/-- Scalar multiplication on `L.H0 R` acts pointwise on each chart via the structure map
+`R → B` of the point `t : Spec B ⟶ X.left`. -/
 @[local simp]
 lemma H0_smul (a : R) (s : L.H0 R) (i : ι) (B : CommRingCat) (t : Spec B ⟶ X.left) :
     (a • s).val i B t = (preimage (t ≫ X.hom)).hom a * s.val i B t :=
@@ -241,6 +245,42 @@ lemma pullSections_coordSection (i : ι) :
     pullSections φ hf e (coordSection h i) = coordSection (e ▸ h.pull f) i := by
   aesop
 
+/-- Local verification for `IsSectionLift.comp`: if `Θ` lifts `g` via `v`, `Φ` lifts `f` via `u`,
+and `w` is a section of `M = L'' ⊗ ((g ≫ f)^* L)⁻¹` agreeing with `v * g^* u` on the cover of
+`g^* L'`, then `(Θ ∘ Φ) s` equals `w * (g ≫ f)^* s` on each open of `M`. -/
+private lemma IsSectionLift.comp_section_eq {X'' : Over (Spec (CommRingCat.of R''))} {μ : Type}
+    {L'' : LineBundle X''.left μ} {g : X''.left ⟶ X'.left} {Θ : ↥(L'.H0 R') → ↥(L''.H0 R'')}
+    {v : μ × κ → PointFn X''.left} {u : κ × ι → PointFn X'.left} {w : μ × ι → PointFn X''.left}
+    (hv : IsPullbackVia (R' := R'') (X' := X'') L'' L' g Θ v) (hu : IsPullbackVia L' L f Φ u)
+    (hw : (L''.mul (L.pull (g ≫ f)).inv).IsSection w)
+    (hw_eq : ∀ (p : μ × ι) (b : κ) (A : CommRingCat) (t : Spec A ⟶ X''.left),
+      LandsIn t ((L''.mul (L.pull (g ≫ f)).inv).opens p) → LandsIn t ((L'.pull g).opens b) →
+      w p A t = v (p.1, b) A t * u (b, p.2) A (t ≫ g))
+    (s : L.H0 R) (i : μ) (a : ι) (A : CommRingCat) (t : Spec A ⟶ X''.left)
+    (hi : LandsIn t (L''.opens i)) (ha : LandsIn t ((L.pull (g ≫ f)).opens a)) :
+    (Θ (Φ s)).val i A t = w (i, a) A t * s.val a A (t ≫ g ≫ f) := by
+  let M := L''.mul (L.pull (g ≫ f)).inv
+  -- Both sides are regular on `M.opens (i, a)`, and on the `b`-th member of the cover of
+  -- `L'.pull g` both are `v (i, b) * g^* u (b, a) * (g ≫ f)^* s`.
+  obtain ⟨⟨hΘΦ_reg, -⟩, -⟩ := (Θ (Φ s)).prop
+  obtain ⟨⟨hs_reg, -⟩, -⟩ := s.prop
+  have h_left : ((Θ (Φ s)).val i).IsRegularOn (M.opens (i, a)) := (hΘΦ_reg i).mono inf_le_left
+  have h_right : (w (i, a) * pull (g ≫ f) (s.val a)).IsRegularOn (M.opens (i, a)) :=
+    ((hw.left (i, a)).mul ((hs_reg a).pull (g ≫ f))).mono (le_inf le_rfl inf_le_right)
+  have h_local (b : κ) (A : CommRingCat) (t : Spec A ⟶ X''.left)
+      (ht : LandsIn (t ≫ 𝟙 X''.left) (M.opens (i, a))) (htb : LandsIn t ((L'.pull g).opens b)) :
+      (Θ (Φ s)).val i A (t ≫ 𝟙 X''.left) =
+        (w (i, a) * pull (g ≫ f) (s.val a)) A (t ≫ 𝟙 X''.left) := by
+    rw [Category.comp_id] at ht ⊢
+    have ⟨h_ti, h_ta⟩ : LandsIn t (L''.opens i) ∧ LandsIn (t ≫ g ≫ f) (L.opens a) := by
+      simpa [M] using ht
+    rw [hv.right (Φ s) i b A t h_ti htb,
+      hu.right s b a A (t ≫ g) htb (by simpa [Category.assoc] using h_ta),
+      ← mul_assoc, ← hw_eq (i, a) b A t ht htb]
+    simp [Category.assoc]
+  simpa [M] using
+    h_left.ext_of_dominant (𝟙 _) h_right (L'.pull g) h_local A t (by simpa [M] using ⟨hi, ha⟩)
+
 /-- Here `IsSectionLift L' L f Φ` means that `Φ : H⁰(L) → H⁰(L')` is pull-back of sections along
 `f : X' ⟶ X` followed by some isomorphism `f^*L ≅ L'`. If `Θ` lifts `g : X'' ⟶ X'` from sections of
 `L'` to sections of `L''` (over `R''`), and `Φ` lifts `f : X' ⟶ X` from sections of `L` to sections
@@ -262,23 +302,11 @@ lemma IsSectionLift.comp {X'' : Over (Spec (CommRingCat.of R''))} {μ : Type}
     grind [L'.transition_trans]
   -- Applied to the frame `1` of `T`, they glue to a frame `w` of `M`.
   have h_one : T.IsFrame 1 := by simp [T, IsFrame, IsSection, IsRegularOn]
-  obtain ⟨w, ⟨⟨hw_reg, -⟩, -⟩, hw_eq, hw_frame⟩ :=
+  obtain ⟨w, -, hw_eq, hw_frame⟩ :=
     exists_section_mul (𝟙 X''.left) h_frame.left h_one.left (h_fibre := by simp)
-  refine ⟨w, hw_frame h_frame h_one, fun s i a ↦ ?_⟩
-  -- Both sides are regular on `M.opens (i, a)`, and on the `b`-th member of the cover of
-  -- `L'.pull g` both are `v (i, b) * g^* u (b, a) * (g ≫ f)^* s`.
-  obtain ⟨⟨hΘΦ_reg, -⟩, -⟩ := (Θ (Φ s)).prop
-  obtain ⟨⟨hs_reg, -⟩, -⟩ := s.prop
-  have h_left : ((Θ (Φ s)).val i).IsRegularOn (M.opens (i, a)) := (hΘΦ_reg i).mono inf_le_left
-  have h_right : (w (i, a) * pull (g ≫ f) (s.val a)).IsRegularOn (M.opens (i, a)) :=
-    ((hw_reg (i, a)).mul ((hs_reg a).pull (g ≫ f))).mono (le_inf le_rfl inf_le_right)
-  have h_local (b : κ) (A : CommRingCat) (t : Spec A ⟶ X''.left)
-      (ht : LandsIn (t ≫ 𝟙 X''.left) (M.opens (i, a))) (htb : LandsIn t ((L'.pull g).opens b)) :
-      (Θ (Φ s)).val i A (t ≫ 𝟙 X''.left) =
-        (w (i, a) * pull (g ≫ f) (s.val a)) A (t ≫ 𝟙 X''.left) := by
-    simp [M, T, IsFrame, IsSection, IsRegularOn] at hu hv hw_eq ht htb ⊢
-    grind
-  simpa [M] using h_left.ext_of_dominant (𝟙 _) h_right (L'.pull g) h_local
+  exact ⟨w, hw_frame h_frame h_one,
+    IsSectionLift.comp_section_eq hv hu (hw_frame h_frame h_one).left fun p b A t ht htb ↦ by
+      simpa [M, T] using hw_eq p b A t (by simpa [M] using ht) (by simpa [T] using htb)⟩
 
 /-- If X' is a commutative group scheme over R' whose global functions are constant, two maps
 Φ, Ψ: H⁰(L) → H⁰(L'), each pull-back along f followed by some isomorphism f^*L ≅ L', are
@@ -344,6 +372,7 @@ lemma IsTranslationLift.mul {w : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ A}
   simpa [← comp_left, add_assoc, IsTranslationLift, comp_add, FunLike.coe_mul_eq_comp] using
     hΦ.comp hΨ
 
+/-- If `Φ` lifts the translation by `z`, then `Φ ^ k` lifts the translation by `k • z`. -/
 lemma IsTranslationLift.pow (hΦ : IsTranslationLift L z Φ) (k : ℕ) :
     IsTranslationLift L (k • z) (Φ ^ k) := by
   induction k with
@@ -378,8 +407,8 @@ private lemma IsTranslationLift.commute_pow_of_nsmul_eq_zero
   apply hΦ.injective
   simpa [pow_mul_comm', ← mul_assoc] using LinearMap.congr_fun h_commute.eq v
 
-/-- Relate existence of a translation lift on `L` along `z` to equality of `L.picClass`
-with its pullback along `(translation z).left`. -/
+/-- There exists a translation lift on `L` along `z` if and only if `L.picClass` equals its
+pullback along `(translation z).left`. -/
 private lemma exists_translationLift_iff_picClass_eq_pull :
     (∃ Φ : Module.End R ↥(L.H0 R), IsTranslationLift L z Φ) ↔
       L.picClass = L.picClass.pull (translation z).left :=

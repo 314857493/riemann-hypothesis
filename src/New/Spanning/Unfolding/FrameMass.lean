@@ -96,11 +96,14 @@ def unitSphereMass (l : ℕ) (v : D.Φ) : ℝ :=
 def frameMass (v : D.Φ) : ℝ :=
   D.N ^ D.k * ∏ i ∈ Ico D.k D.r, D.unitSphereMass (i + 1) v
 
+/-- The sphere mass `sph_l = D.unitSphereMass l v` is positive for every `l` and infinite place
+`v`. -/
 lemma unitSphereMass_pos (l : ℕ) (v : D.Φ) : 0 < D.unitSphereMass l v := by
   have hϖ : 0 < v (P.deltaE D.towerExp).val := InfinitePlace.pos_iff.mpr D.filling.deltaE_ne_zero
   unfold unitSphereMass
   positivity
 
+/-- The frame mass `fr_v = D.frameMass v` is positive at every infinite place `v`. -/
 lemma frameMass_pos (v : D.Φ) : 0 < D.frameMass v :=
   mul_pos (pow_pos (mod_cast D.N_prime.pos) _) (prod_pos fun _ _ ↦ D.unitSphereMass_pos _ v)
 
@@ -126,6 +129,8 @@ lemma log_prod_unitSphereMass (i : ℕ) :
   simp (disch := positivity) only [log_div, log_mul, log_rpow, log_pow, Nat.cast_add, Nat.cast_one]
   ring
 
+/-- The product of the sphere masses `sph_l = D.unitSphereMass l v` over all infinite places `v`
+is positive. -/
 lemma prod_unitSphereMass_pos (l : ℕ) : 0 < ∏ v : D.Φ, D.unitSphereMass l v :=
   prod_pos fun v _ ↦ D.unitSphereMass_pos l v
 
@@ -143,37 +148,46 @@ lemma prod_frameMass_eq_mul_prod :
   simp only [frameMass, prod_mul_distrib, prod_const, card_univ]
   rw [prod_comm]
 
+/-- Taking logarithms telescopes the mass ratios `mass_i / mass_{i+1}` against the sphere masses
+`sph_{i+1}` over `k ≤ i < r`, bounding `log mass_r - log mass_k + log (∏_i ∏_v sph_{i+1,v})` above
+by `log (1 + b⁻⁹) - 2 f (2 / N)`. -/
+private lemma log_mass_sub_add_log_prod_unitSphereMass_le :
+    log (mass D.E D.r) - log (mass D.E D.k) +
+        log (∏ i ∈ Ico D.k D.r, ∏ v : D.Φ, D.unitSphereMass (i + 1) v) ≤
+      log (1 + D.b⁻¹ ^ 9) - 2 * (D.f * (2 / D.N)) := by
+  rw [log_prod fun i _ ↦ (D.prod_unitSphereMass_pos (i + 1)).ne',
+    ← sum_Ico_sub (fun i : ℕ ↦ log (mass D.E i)) D.k_le_r, ← sum_add_distrib]
+  simpa [log_prod_unitSphereMass, sub_eq_add_neg] using
+    le_of_abs_le D.abs_sum_log_mass_ratio_sub_le
+
+/-- The product of the sphere masses `sph_{k+1}, …, sph_r` over all infinite places satisfies
+`(∏_{k ≤ i < r} ∏_v sph_{i+1,v}) · mass_r · (N^k / (N^k - 1))^(2f) ≤ (1 + b⁻⁹) · mass_k`. -/
+private lemma prod_unitSphereMass_mul_mass_le :
+    (∏ i ∈ Ico D.k D.r, ∏ v : D.Φ, D.unitSphereMass (i + 1) v) * mass D.E D.r *
+        (D.N ^ D.k / (D.N ^ D.k - 1)) ^ (2 * D.f) ≤
+      (1 + D.b⁻¹ ^ 9) * mass D.E D.k := by
+  -- Take logarithms and combine the telescoping mass-ratio bound with the `N^k / (N^k - 1)` bound.
+  have sphereProd_pos : 0 < ∏ i ∈ Ico D.k D.r, ∏ v : D.Φ, D.unitSphereMass (i + 1) v :=
+    D.prod_prod_unitSphereMass_pos
+  have mass_k_pos : 0 < mass D.E D.k := mass_pos D.E D.k
+  have mass_r_pos : 0 < mass D.E D.r := mass_pos D.E D.r
+  have ratio_pos : (0 : ℝ) < D.N ^ D.k / (D.N ^ D.k - 1) := div_pos
+    (mod_cast pow_pos D.N_prime.pos _)
+    (sub_pos.mpr (one_lt_pow₀ (mod_cast D.N_prime.one_lt) D.k_pos.ne'))
+  have h_ratio : D.f * log (D.N ^ D.k / (D.N ^ D.k - 1)) ≤ D.f * (2 / D.N) :=
+    mul_le_mul_of_nonneg_left D.log_pow_div_pow_sub_one_le D.f.cast_nonneg
+  rw [← log_le_log_iff (by positivity) (by positivity)]
+  simp (disch := positivity) only [log_mul, log_pow, Nat.cast_mul, Nat.cast_ofNat]
+  linarith [D.log_mass_sub_add_log_prod_unitSphereMass_le, h_ratio]
+
 /-- The product of the `fr_v = N ^ k sph_{k+1} ⋯ sph_r` over the `f` infinite places is at most
 `(1 + b⁻⁹) (1 - N ^ (-k)) ^ (2 f) N ^ (k f) mass_k / mass_r`. The statement has `mass_r` and the
 factor `(1 - N ^ (-k)) ^ (2 f)` moved to the left side. -/
 lemma prod_frameMass_mul_le :
     (∏ v : D.Φ, D.frameMass v) * mass D.E D.r * (D.N ^ D.k / (D.N ^ D.k - 1)) ^ (2 * D.f) ≤
       (1 + D.b⁻¹ ^ 9) * ((D.N ^ D.k) ^ D.f * mass D.E D.k) := by
-  -- Take logarithms: the product of the `sph_{i+1}` is `mass_i / mass_{i+1}` up to a small error,
-  -- and these ratios telescope.
-  let sphereProd : ℝ := ∏ i ∈ Ico D.k D.r, ∏ v : D.Φ, D.unitSphereMass (i + 1) v
-  have sphereProd_pos : 0 < sphereProd := D.prod_prod_unitSphereMass_pos
-  have mass_k_pos : 0 < mass D.E D.k := mass_pos D.E D.k
-  have mass_r_pos : 0 < mass D.E D.r := mass_pos D.E D.r
-  have ratio_pos : (0 : ℝ) < D.N ^ D.k / (D.N ^ D.k - 1) := div_pos
-    (mod_cast pow_pos D.N_prime.pos _)
-    (sub_pos.mpr (one_lt_pow₀ (mod_cast D.N_prime.one_lt) D.k_pos.ne'))
-  have log_sphereProd_add_le : log (mass D.E D.r) - log (mass D.E D.k) + log sphereProd ≤
-      log (1 + D.b⁻¹ ^ 9) - 2 * (D.f * (2 / D.N)) := by
-    rw [log_prod fun i _ ↦ (D.prod_unitSphereMass_pos (i + 1)).ne',
-      ← sum_Ico_sub (fun i : ℕ ↦ log (mass D.E i)) D.k_le_r, ← sum_add_distrib]
-    simpa [log_prod_unitSphereMass, sub_eq_add_neg] using
-      le_of_abs_le D.abs_sum_log_mass_ratio_sub_le
-  have h_ratio : D.f * log (D.N ^ D.k / (D.N ^ D.k - 1)) ≤ D.f * (2 / D.N) :=
-    mul_le_mul_of_nonneg_left D.log_pow_div_pow_sub_one_le D.f.cast_nonneg
-  have sphereProd_mul_mass_le :
-      sphereProd * mass D.E D.r * (D.N ^ D.k / (D.N ^ D.k - 1)) ^ (2 * D.f) ≤
-        (1 + D.b⁻¹ ^ 9) * mass D.E D.k := by
-    rw [← log_le_log_iff (by positivity) (by positivity)]
-    simp (disch := positivity) only [log_mul, log_pow, Nat.cast_mul, Nat.cast_ofNat]
-    linarith
   rw [D.prod_frameMass_eq_mul_prod]
-  linear_combination ((D.N : ℝ) ^ D.k) ^ D.f * sphereProd_mul_mass_le
+  linear_combination ((D.N : ℝ) ^ D.k) ^ D.f * D.prod_unitSphereMass_mul_mass_le
 
 /-- For the ranks `k` and `r = k + 2 ϱ + 1` of the data, the sum of the integers `i` with
 `k ≤ i < r` is `(2 ϱ + 1) (k + ϱ)`, where `ϱ` is the number of hyperbolic planes. -/

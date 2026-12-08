@@ -27,7 +27,7 @@ principal ideal `(a)` by divisibility of the difference by `a`.
   variables, with the continuity hypothesis discharged by `fun_prop` by default.
 * `New.Selmer.exists_procyclic_generator`: a continuous character of a compact group with values in
   1 + 4ℤ_ℓ has procyclic image.
-* `New.Selmer.exists_isGeneratorModKer`: for such a character of a profinite group, some element
+* `New.Selmer.exists_isGeneratorModKer`: for such a character of a profinite group, an element
   generates the group modulo the kernel (Tau Ceti's `MonoidHom.IsGeneratorModKer`).
 -/
 
@@ -149,11 +149,6 @@ lemma New.Selmer.exists_procyclic_generator {ℓ : ℕ} [Fact ℓ.Prime] [Compac
   have h_mem : (γ k ^ n)⁻¹ * g ∈ S := ker_le (by simp [-MonoidHom.coe_comp, hn])
   simpa using S.mul_mem (S.zpow_mem hγS n) h_mem
 
-/-- If γ generates Γ modulo the kernel of κ, then so does γ⁻¹. -/
-lemma MonoidHom.IsGeneratorModKer.inv {A : Type*} [Group A] {κ : Γ →* A} {γ : Γ}
-    (hγ : κ.IsGeneratorModKer γ) : κ.IsGeneratorModKer γ⁻¹ :=
-  inv_iff.2 hγ
-
 /-- A profinite group has a generator modulo the kernel of a continuous character with values in
 1 + 4ℤ_ℓ. -/
 lemma New.Selmer.exists_isGeneratorModKer {ℓ : ℕ} [Fact ℓ.Prime] [IsTopologicalGroup Γ]
@@ -161,7 +156,7 @@ lemma New.Selmer.exists_isGeneratorModKer {ℓ : ℕ} [Fact ℓ.Prime] [IsTopolo
     {κ : Γ →* ℤ_[ℓ]ˣ} (hκ : Continuous κ) (hκ_four : ∀ g : Γ, 4 ∣ (κ g).val - 1) :
     ∃ γ : Γ, κ.IsGeneratorModKer γ := by
   obtain ⟨γ, hγ⟩ := exists_procyclic_generator κ hκ hκ_four
-  refine ⟨γ, MonoidHom.isGeneratorModKer_iff.2 fun S S_closed S_ker hγS ↦ ?_⟩
+  refine ⟨γ, MonoidHom.isGeneratorModKer_iff.mpr fun S S_closed S_ker hγS ↦ ?_⟩
   -- A closed subgroup is the intersection of the open subgroups that contain it.
   have h_inf : S = sInf {N : Subgroup Γ | IsOpen (N : Set Γ) ∧ S ≤ N} :=
     ProfiniteGrp.closedSubgroup_eq_sInf_open ⟨S, S_closed⟩

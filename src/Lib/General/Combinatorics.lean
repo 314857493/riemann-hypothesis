@@ -297,6 +297,22 @@ lemma algebraicIndependent_embedding_two_mul {E : Type*} [Field E] [NumberField 
     simp [coord, two_mul, h_repr]
   simpa [comp_aeval_apply, h_coord] using congrArg (MvPolynomial.aeval y) h_zero
 
+/-- If `c : α → A → K` is algebraically independent over `K`, then the monomials
+`pt ↦ ∏ p, c p pt ^ (y p)` indexed by `y : α → Fin (a + 1)` are `K`-linearly independent. -/
+private lemma linearIndependent_prod_pow_of_algebraicIndependent {α A : Type*} [Fintype α]
+    {c : α → A → K} (hc : AlgebraicIndependent K c) (a : ℕ) :
+    LinearIndependent K fun (y : α → Fin a.succ) (pt : A) ↦ ∏ p : α, c p pt ^ (y p).val := by
+  let expo (y : α → Fin a.succ) : α →₀ ℕ := equivFunOnFinite.symm (Fin.val ∘ y)
+  have h_indep : LinearIndependent K fun y : α → Fin a.succ ↦
+      MvPolynomial.aeval c (monomial (expo y) (1 : K)) :=
+    ((basisMonomials α K).linearIndependent.map_injOn (MvPolynomial.aeval c).toLinearMap
+      hc.injOn).comp expo (equivFunOnFinite.symm.injective.comp Fin.val_injective.comp_left)
+  have h_eq : (fun y : α → Fin a.succ ↦ MvPolynomial.aeval c (monomial (expo y) (1 : K))) =
+      fun y pt ↦ ∏ p : α, c p pt ^ (y p).val := by
+    ext y pt
+    simp [expo, MvPolynomial.aeval_monomial]
+  exact h_eq ▸ h_indep
+
 /-- If a linear form kills the products of `1 - c (i, σ) α * t` for every `α`, algebraic
 independence of the functions `c (i, σ)` forces it to kill each product of signed elementary
 symmetric functions. These products are the coefficients of the expanded family. -/
@@ -321,14 +337,11 @@ lemma map_prod_esymm_eq_zero [Fintype ι] {A : Type*} {c : ι × S → A → K}
     simp_rw [← Algebra.smul_def, vieta, ← prod_prod_type']
     simp [prod_univ_sum, prod_smul]
   -- The expanded relation is a linear combination of distinct monomials in the `c (i, σ)`.
-  let expo (y : ι × S → Fin a.succ) : ι × S →₀ ℕ := equivFunOnFinite.symm (Fin.val ∘ y)
-  have indep : LinearIndependent K fun y : ι × S → Fin a.succ ↦
-      MvPolynomial.aeval c (monomial (expo y) (1 : K)) :=
-    ((basisMonomials (ι × S) K).linearIndependent.map_injOn (MvPolynomial.aeval c).toLinearMap
-      hc.injOn).comp expo (equivFunOnFinite.symm.injective.comp Fin.val_injective.comp_left)
-  refine Fintype.linearIndependent_iff.1 indep (fun y ↦ L (∏ p : ι × S, e p.2 (y p))) ?_ y
+  refine Fintype.linearIndependent_iff.1
+    (linearIndependent_prod_pow_of_algebraicIndependent hc a)
+    (fun y ↦ L (∏ p : ι × S, e p.2 (y p))) ?_ y
   ext α
-  simpa [expo, MvPolynomial.aeval_monomial, mul_comm] using expand α
+  simpa [mul_comm] using expand α
 
 /-- Evaluating a polynomial of total degree at most `n` at the root coefficients gives an
 element of the `n`th power of the span of the signed elementary symmetric functions. The

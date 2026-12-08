@@ -27,6 +27,9 @@ Harish-Chandra parameters on the descent pairs (W_j, V_j).
 * `New.Data.spaceY`: the spaces Y_j with their lattices; `New.Data.spaceW`: the diagonal spaces W_j.
 * `New.Data.goodForms`: the image of the idempotent e₀ on forms of principal level at the chosen
   places.
+* `New.Data.goodProjTranslate`: the map from forms of level `M` on `Y₀` to the image of the good
+  idempotent `New.Data.e₀`. It is a translation followed by this idempotent, scaled by the order of
+  the finite group `𝖦`.
 * `New.Data.isCuspKernel_typeKernel_paramW`: for signs such that entries of ς at indices of opposite
   sign differ by at least h, the kernel of this parameter (`New.Data.paramW` = 2ς) is a cusp kernel
   of order h₂.
@@ -111,7 +114,10 @@ lemma nonempty_modulus_places {D : Data P} {ϑ : D.TameChar} {c : ℕ} {b : Bool
   let x : Σ i : Fin 2, D.ChosenPlace i := ⟨0, chosenEquiv 0 1⟩
   refine ⟨D.chosenPlace x, ?_⟩
   calc
-    (D.twistModulus ϑ c b).ideal ≤ (∏ i, (D.chosenPlace i).asIdeal) ^ c := mul_le_left
+    (D.twistModulus ϑ c b).ideal ≤ (∏ i, (D.chosenPlace i).asIdeal) ^ c := by
+      cases b
+      · exact le_rfl
+      · exact mul_le_left
     _ ≤ ∏ i, (D.chosenPlace i).asIdeal := pow_le_self NeZero.out
     _ ≤ (D.chosenPlace x).asIdeal := Rows.prod_places_le_iff.2 ⟨x, rfl⟩
 
@@ -132,6 +138,8 @@ lemma valued_chosenIdele (w : FinPlace D.E) :
     Valued.v (D.chosenIdele.val w) = .exp (-multiplicity w.asIdeal (span {D.piM})) :=
   Modulus.valued_generator _ w
 
+/-- Shows `D.chosenIdele` is `1` away from `D.IsChosen`, used in `GoodDatum.lean`
+(`chosenRatio_apply_of_N_mem` and `v_piM_eq_one_of_N_mem`). -/
 lemma chosenIdele_apply_of_not_isChosen (hw : ¬D.IsChosen w) : D.chosenIdele.val w = 1 := by
   have h_not_le : ¬span {D.piM} ≤ w.asIdeal := by rwa [span_singleton_le_iff_mem]
   exact (Modulus.generator_spec _).right.left w h_not_le
@@ -169,6 +177,37 @@ def indexEquivY : ∀ j < D.m, D.X j ⊕ Fin (2 * D.ϱ + 1 - j) ≃ D.Y j
     Fintype.equivOfCardEq <| by
       simp
       grind [n]
+
+/-- If the finite Gram matrix `Lᴴ * J * L` is unimodular, there is an integral change of basis `u`
+reducing to `1` at every chosen place such that `L * u` is an invertible matrix orthonormal for `J`.
+-/
+private lemma exists_orthonormal_intGL_reduce_one {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {J : Matrix ι ι D.E} {L : Matrix ι ι (𝔸f D.E)}
+    (hL : IsUnimodular (Ô D.E) (L.conjTranspose * J.map (algebraMap D.E (𝔸f D.E)) * L)) :
+    ∃ (g : GL ι (𝔸f D.E)) (u : intGL ι (Ô D.E)),
+      g.val = L * (u : GL ι (𝔸f D.E)).val ∧
+      (∀ x : Σ i : Fin 2, D.ChosenPlace i, intGL.map (reduceAt (D.chosenPlace x)) u = 1) ∧
+      g.val.conjTranspose * J.map (algebraMap D.E (𝔸f D.E)) * g.val = 1 := by
+  -- The lattice with basis `L` is unimodular, so it has an orthonormal basis `L * l` with `l`
+  -- integral.
+  obtain ⟨l, hl, hl_orth⟩ : ∃ l ∈ intGL ι (Ô D.E),
+      l.val.conjTranspose * (L.conjTranspose * J.map (algebraMap D.E (𝔸f D.E)) * L) * l.val = 1 :=
+    exists_orthonormal_Ô hL
+  have hL_unit : IsUnit L :=
+    isUnit_of_mul_isUnit_right (isUnit_of_mul_isUnit_right (.of_mul_eq_one _ hl_orth))
+  -- Correct `l` by an integral unitary `k` with the inverse reductions at the chosen places.
+  obtain ⟨k, hk⟩ : ∃ k : stdLevel D.E ι,
+      stdLevel.reduceFamily D.chosenPlace k = fun x ↦
+        (intGL.map (reduceAt (D.chosenPlace x)) ⟨l, hl⟩)⁻¹ :=
+    ⟨liftResidue _, reduceFamily_liftResidue _⟩
+  let k' : intGL ι (Ô D.E) := ⟨k.val.val, k.prop⟩
+  refine ⟨hL_unit.unit * (l * k'.val), ⟨l, hl⟩ * k', by simp, fun x ↦ ?_,
+    gram_mul_of_gram_eq rfl (gram_mul_of_gram_eq hl_orth
+      (Matrix.mem_unitaryGroupOf_iff.1 k.val.prop))⟩
+  have hk' : intGL.map (reduceAt (D.chosenPlace x)) k' =
+      (intGL.map (reduceAt (D.chosenPlace x)) ⟨l, hl⟩)⁻¹ :=
+    congrFun hk x
+  rw [map_mul, hk', mul_inv_cancel]
 
 /-- There is a hermitian space with the signs of `Y_j` that is standard for `D.m ≤ j` and that, for
 `j < D.m`, has the Gram matrix `gradedGram` (identity on `X_j`, antidiagonal on the string) and, up
@@ -209,30 +248,14 @@ lemma exists_space_isStd_of_le_and_gram_eq_of_lt :
     exact ⟨hy_unit.unit, hy⟩
   choose y hy using h_frame
   -- At the finite places, the lattice with basis `L` is unimodular, so has an orthonormal basis
-  -- `L * l` with `l` integral.
-  obtain ⟨l, hl, hl_orth⟩ : ∃ l ∈ intGL (D.Y j) (Ô D.E),
-      l.val.conjTranspose * (L.conjTranspose * J.map (algebraMap D.E (𝔸f D.E)) * L) * l.val = 1 :=
-    exists_orthonormal_Ô
-      (isUnimodular_gradedLatticeBasis_gram _ D.isSplitSquarefree_piNIdele.algebraMap_eq_mul_star)
-  have hL_unit : IsUnit L :=
-    isUnit_of_mul_isUnit_right (isUnit_of_mul_isUnit_right (.of_mul_eq_one _ hl_orth))
-  -- Correct `l` by an integral unitary `k` with the inverse reductions at the chosen places.
-  obtain ⟨k, hk⟩ : ∃ k : stdLevel D.E (D.Y j),
-      stdLevel.reduceFamily D.chosenPlace k = fun x ↦
-        (intGL.map (reduceAt (D.chosenPlace x)) ⟨l, hl⟩)⁻¹ :=
-    ⟨liftResidue _, reduceFamily_liftResidue _⟩
-  let k' : intGL (D.Y j) (Ô D.E) := ⟨k.val.val, k.prop⟩
+  -- `L * u` with `u` integral and reducing to `1` at the chosen places.
+  obtain ⟨g, u, hg_val, hu_red, hg_gram⟩ := D.exists_orthonormal_intGL_reduce_one (J := J) (L := L)
+    (isUnimodular_gradedLatticeBasis_gram _ D.isSplitSquarefree_piNIdele.algebraMap_eq_mul_star)
   let V : Space D.E (D.Y j) (D.signsY j) :=
     { J
-      x := mkAdelicGL (y, hL_unit.unit * (l * k'.val))
-      gram_point :=
-        gram_mkAdelicGL hy (gram_mul_of_gram_eq rfl (gram_mul_of_gram_eq hl_orth
-            (Matrix.mem_unitaryGroupOf_iff.1 k.val.prop))) }
-  refine ⟨V, fun h_le ↦ absurd h_le hj.not_ge, fun _ ↦ ⟨rfl, ⟨l, hl⟩ * k', fun x ↦ ?_, by rfl⟩⟩
-  have hk' : intGL.map (reduceAt (D.chosenPlace x)) k' =
-      (intGL.map (reduceAt (D.chosenPlace x)) ⟨l, hl⟩)⁻¹ :=
-    congrFun hk x
-  rw [map_mul, hk', mul_inv_cancel]
+      x := mkAdelicGL (y, g)
+      gram_point := gram_mkAdelicGL hy hg_gram }
+  exact ⟨V, fun h_le ↦ absurd h_le hj.not_ge, fun _ ↦ ⟨rfl, u, hu_red, hg_val⟩⟩
 
 /-- The hermitian space `Y_j` with its lattice `𝖬_j`, chosen as in
 `exists_space_isStd_of_le_and_gram_eq_of_lt`. Its properties are `isStd_spaceY_of_le`,
@@ -294,6 +317,14 @@ abbrev targetForms : Submodule ℂ (D.principalForms (D.spaceY 0)) := D.goodForm
 /-- The complex dimension of the space of target forms (`New.Data.targetForms`), the good forms on
 Y₀. -/
 abbrev targetDim : ℕ := Module.finrank ℂ D.targetForms
+
+/-- For s in 𝖦, the linear map from forms of parameter ς and level M on Y₀ to the image of the good
+idempotent e₀. It is the translation by s, followed by |𝖦| times the action of e₀. -/
+abbrev goodProjTranslate (s : D.chosenGL) :
+    ↥(D.principalForms (D.spaceY 0)) →ₗ[ℂ]
+      LinearMap.range ((D.principalRep (D.spaceY 0)).asAlgebraHom D.e₀) :=
+  (Nat.card D.chosenGL : ℂ) •
+    ((D.principalRep (D.spaceY 0)).asAlgebraHom D.e₀).rangeRestrict ∘ₗ D.principalRep (D.spaceY 0) s
 
 /-- The j-th descent pair (`New.DescentPair`) for ϑ: W = W_j of rank r, V = I_{r+t}, the character
 μ_j⁰ϑ of weight −w_j, and the places `New.Data.levelPlaces`. The basis vectors of sign + are
@@ -406,6 +437,33 @@ private lemma pairChar_stdLevel_eq_prod_chainTamePart (k : stdLevel D.E (D.Y j))
   simp [D.hasWeight_liftChar.hasWeight_rankTwist.apply_det_eq_prod
     (D.levelPlaces ϑ).apart.injective h_tame, reduceFamily, chainTamePart, div_eq_mul_inv]
 
+/-- Let `k`, `k'` be integral finite points of `U(Y_j)`, `U(Y_{j+1})`. If their reductions at
+every level place intertwine the inclusion matrix `Y_j → Y_{j+1}`, then `(k, k')` fixes that
+inclusion matrix modulo `D.twistModulus ϑ 1`. -/
+private lemma inclMatrix_eq_reductionGL_inv_mul {k : stdLevel D.E (D.Y j)}
+    {k' : stdLevel D.E (D.Y (j + 1))}
+    (h_incl : ∀ x : (D.levelPlaces ϑ).ChosenIndex ⊕ (D.levelPlaces ϑ).TwistIndex,
+      (reduceFamily (D.levelPlaces ϑ).placeAt k' x).val.submatrix id (D.inclY j) =
+        inclMatrix (ResField ((D.levelPlaces ϑ).placeAt x)) (D.inclY j) *
+          (reduceFamily (D.levelPlaces ϑ).placeAt k x).val) :
+    inclMatrix (D.twistModulus ϑ 1).ResidueRing (D.inclY j) =
+      ((D.twistModulus ϑ 1).reductionGL k')⁻¹.val *
+        inclMatrix (D.twistModulus ϑ 1).ResidueRing (D.inclY j) *
+        ((D.twistModulus ϑ 1).reductionGL k).val := by
+  -- Check that `(k, k')` fixes the inclusion matrix modulo `D.twistModulus ϑ 1` at each place.
+  refine (Modulus.matrix_eq_iff_map_modulusResidue_eq (𝔪 := D.twistModulus ϑ 1)
+    (D.levelPlaces ϑ).apart.injective (D.levelPlaces ϑ).ideal_levelModulus_one).2 fun x ↦ ?_
+  let w : New.FinPlace D.E := (D.levelPlaces ϑ).placeAt x
+  have h_comm :
+      inclMatrix (ResField w) (D.inclY j) * (stdLevel.reduceAt w k).val =
+        (stdLevel.reduceAt w k').val * inclMatrix (ResField w) (D.inclY j) := by
+    rw [mul_inclMatrix]
+    exact (h_incl x).symm
+  have h_place : inclMatrix (ResField w) (D.inclY j) = (stdLevel.reduceAt w k'⁻¹).val *
+      (inclMatrix (ResField w) (D.inclY j) * (stdLevel.reduceAt w k).val) := by
+    simp [h_comm]
+  simpa [← map_inv, map_inclMatrix, Matrix.mul_assoc] using h_place
+
 /-- Let `k`, `k'` be integral finite points of `U(Y_j)`, `U(Y_{j+1})` with reductions `g`, `g'` at
 the level places. Assume `g' ι = ι g` at each of them, where `ι = inclMatrix _ (D.inclY j)` is the
 matrix of the inclusion `Y_j → Y_{j+1}`, so that `g' ι` is the submatrix of the columns of `g'`
@@ -426,32 +484,16 @@ lemma thetaKernelY_omega_pointDatumY_eq_smul {k : stdLevel D.E (D.Y j)}
         pointDatumY ϑ j := by
   subst hk hk'
   let 𝔪 : Modulus D.E := D.twistModulus ϑ 1
-  -- `(k, k')` fixes the inclusion matrix modulo `𝔪`: check it at each place.
-  have h_fixes :
-      inclMatrix 𝔪.ResidueRing (D.inclY j) =
-        (𝔪.reductionGL k')⁻¹.val * inclMatrix 𝔪.ResidueRing (D.inclY j) *
-          (𝔪.reductionGL k).val := by
-    refine (Modulus.matrix_eq_iff_map_modulusResidue_eq (𝔪 := D.twistModulus ϑ 1)
-      (D.levelPlaces ϑ).apart.injective (D.levelPlaces ϑ).ideal_levelModulus_one).2 fun x ↦ ?_
-    let w : New.FinPlace D.E := (D.levelPlaces ϑ).placeAt x
-    have h_comm :
-        inclMatrix (ResField w) (D.inclY j) * (stdLevel.reduceAt w k).val =
-          (stdLevel.reduceAt w k').val * inclMatrix (ResField w) (D.inclY j) := by
-      rw [mul_inclMatrix]
-      exact (h_incl x).symm
-    have h_place : inclMatrix (ResField w) (D.inclY j) = (stdLevel.reduceAt w k'⁻¹).val *
-        (inclMatrix (ResField w) (D.inclY j) * (stdLevel.reduceAt w k).val) := by
-      simp [h_comm]
-    simpa [𝔪, ← map_inv, map_inclMatrix, Matrix.mul_assoc] using h_place
   have h_datum :
       (pointDatumY ϑ j : 𝒮 ((D.spaceY j).hom (D.spaceY (j + 1)))) =
         modDatum (D.spaceY j) (D.spaceY (j + 1)) 𝔪
           (Pi.single (inclMatrix 𝔪.ResidueRing (D.inclY j)) 1) Fock.vacVector :=
     (modDatum_vacVector (D.spaceY j) (D.spaceY (j + 1)) _).symm
   -- On integral points the character of the determinant is the product of the tame parts at the
-  -- level places (`pairChar_stdLevel_eq_prod_chainTamePart`).
+  -- level places (`pairChar_stdLevel_eq_prod_chainTamePart`), and `(k, k')` fixes the inclusion
+  -- matrix modulo `𝔪` (`inclMatrix_eq_reductionGL_inv_mul`).
   rw [← pairChar_stdLevel_eq_prod_chainTamePart ϑ j k k', h_datum]
-  exact Exchange.pairWeil_modDatum_single k k' h_fixes
+  exact Exchange.pairWeil_modDatum_single k k' (inclMatrix_eq_reductionGL_inv_mul ϑ j h_incl)
 
 end ChainData
 
@@ -554,7 +596,7 @@ lemma isHCParam_paramY : IsHCParam D.columnsY (D.lastEntry D.m) (D.paramY D.m) :
     (D.n_succ l).ge.trans (D.n_mono hl)
   have h_even : D.m % 2 = 0 := even_iff.1 D.m_even
   refine (D.gridBlockEquiv (z := false) (i := 0)).forall_congr_left.2 ?_
-  rintro ((⟨y, hy⟩ | ⟨⟨-, ⟨⟩⟩, -⟩) | ⟨l, b⟩)
+  rintro ((⟨y, _⟩ | ⟨⟨-, ⟨⟩⟩, -⟩) | ⟨l, b⟩)
   · -- The entry `y` of the target parameter; the summand indexed by `Fin 0` is empty.
     simp [paramY, gridParam, h_even]
     by_cases h_head : y + 1 < D.k
@@ -568,6 +610,8 @@ lemma isHCParam_paramY : IsHCParam D.columnsY (D.lastEntry D.m) (D.paramY D.m) :
     simp [paramY, gridParam, h_even, twiceBlockEntry]
     ring
 
+/-- Computes `card (D.RowIndex ⊕ Fin D.t) = D.r + D.t`, used in
+`two_mul_card_rowIndex_lt`, `conjHolomorphicWeight_eq_add_kernelWeight`, and `GluingMaps.lean`. -/
 lemma card_rowIndex_sum_fin : Fintype.card (D.RowIndex ⊕ Fin D.t) = D.r + D.t := by
   rw [Fintype.card_sum, card_rowIndex, Fintype.card_fin]
 
@@ -792,6 +836,46 @@ lemma hcParameter_descentPair_sub (ϑ : D.TameChar) (τ : D.Φ) (j : D.LiftIndex
   rw [D.hcParameter_descentPair ϑ τ j (hp.trans_eq D.card_rowIndex_sum_fin.symm)]
   grind [D.r_add_one, D.r_odd, D.t_odd]
 
+/-- Adding one to the shifted parameter on `V_j` gives exactly the entries of the stem and the
+inserted block of `D.descentCentres τ j`. -/
+private lemma image_shifted_paramV_eq_descentEntries (ϑ : D.TameChar) (τ : D.Φ)
+    (j : D.LiftIndex) :
+    univ.image (fun x : D.RowIndex ⊕ Fin D.t ↦
+      (D.descentPair ϑ j).paramV τ x - 2 * (D.m - j + D.liftWeight j τ - D.r / 2) + 1) =
+      (D.descentCentres τ j).entries (insert (.inr (j - 1)) ∅) := by
+  have h_posRank : D.posRank j ≤ D.r := by grind [j.prop, D.r_add_one]
+  have h_card : card (D.RowIndex ⊕ Fin D.t) = D.r + D.t := D.card_rowIndex_sum_fin
+  let shift (y : ℤ) : ℤ := y - 2 * (D.m - j + D.liftWeight j τ - D.r / 2) + 1
+  have h_image : univ.image (shift ∘ (D.descentPair ϑ j).paramV τ) =
+      (range (card (D.RowIndex ⊕ Fin D.t))).image
+        (shift ∘ hcParameter (D.descentPair ϑ j).columnCount
+        (D.descentPair ϑ j).detExp (card (D.RowIndex ⊕ Fin D.t)) τ) := by
+    rw [← image_image, ← image_image, (D.descentPair ϑ j).isHCParam_paramV.image_eq τ]
+  rw [CentreSystem.entries_insert, CentreSystem.block, descentCentres_centre]
+  refine h_image.trans (Finset.ext fun y ↦ ?_)
+  -- Unfold both sides to entries of the shifted parameter, of the stem and of the block.
+  simp only [CentreSystem.entries, biUnion_empty, union_empty, descentCentres, gridCentres,
+    mem_union, mem_image, Finset.mem_range, mem_centeredBlock, Function.comp_apply, Sum.elim_inr,
+    Bool.toNat_false, Nat.sub_zero, Nat.cast_zero, add_zero, shift]
+  constructor
+  · rintro ⟨p, hp, rfl⟩
+    rw [D.hcParameter_descentPair_sub ϑ τ j (hp.trans_eq h_card)]
+    split_ifs
+    · exact .inl ⟨p, by omega, rfl⟩
+    · exact .inr ⟨p - D.posRank j, by omega, rfl⟩
+    · exact .inl ⟨p - D.t, by omega, rfl⟩
+  · rintro (⟨p, hp, rfl⟩ | ⟨b, _, rfl⟩)
+    · -- An entry of `ς` keeps its position above the block and moves down by `t` below it.
+      by_cases h_above : p < D.posRank j
+      · refine ⟨p, by omega, ?_⟩
+        rw [D.hcParameter_descentPair_sub ϑ τ j (by omega), ite_eq_left h_above]
+      · refine ⟨p + D.t, by omega, ?_⟩
+        rw [D.hcParameter_descentPair_sub ϑ τ j (by omega)]
+        grind
+    · refine ⟨D.posRank j + b, by omega, ?_⟩
+      rw [D.hcParameter_descentPair_sub ϑ τ j (by omega)]
+      grind
+
 /-- Let ϑ be a tame character, τ an infinite place, 1 ≤ j ≤ m, w_j = `D.liftWeight j τ` and
 u = m − j + w_j − ⌊r/2⌋. Let l = `paramV τ` − 2u, where `paramV τ` is twice the Harish-Chandra
 parameter at τ on the positive definite space V_j of rank r + t of the j-th descent pair. The system
@@ -809,38 +893,7 @@ lemma isParam_paramV (ϑ : D.TameChar) (τ : D.Φ) (j : D.LiftIndex) :
   refine ⟨?_, ?_, fun x ↦ by rw [sign_descentCentres, one_mul, Pi.one_apply]⟩
   · rw [card_rowIndex_sum_fin, CentreSystem.rank, h_stem]
     simp [descentCentres, gridCentres]
-  · have h_posRank : D.posRank j ≤ D.r := by grind [j.prop, D.r_add_one]
-    have h_card : card (D.RowIndex ⊕ Fin D.t) = D.r + D.t := D.card_rowIndex_sum_fin
-    let shift (y : ℤ) : ℤ := y - 2 * (D.m - j + D.liftWeight j τ - D.r / 2) + 1
-    have h_image : univ.image (shift ∘ (D.descentPair ϑ j).paramV τ) =
-        (range (card (D.RowIndex ⊕ Fin D.t))).image
-          (shift ∘ hcParameter (D.descentPair ϑ j).columnCount
-          (D.descentPair ϑ j).detExp (card (D.RowIndex ⊕ Fin D.t)) τ) := by
-      rw [← image_image, ← image_image, (D.descentPair ϑ j).isHCParam_paramV.image_eq τ]
-    rw [h_lowering, CentreSystem.entries_insert, CentreSystem.block, descentCentres_centre]
-    refine h_image.trans (Finset.ext fun y ↦ ?_)
-    -- Unfold both sides to entries of the shifted parameter, of the stem and of the block.
-    simp only [CentreSystem.entries, biUnion_empty, union_empty, descentCentres, gridCentres,
-      mem_union, mem_image, Finset.mem_range, mem_centeredBlock, Function.comp_apply, Sum.elim_inr,
-      Bool.toNat_false, Nat.sub_zero, Nat.cast_zero, add_zero, shift]
-    constructor
-    · rintro ⟨p, hp, rfl⟩
-      rw [D.hcParameter_descentPair_sub ϑ τ j (hp.trans_eq h_card)]
-      split_ifs
-      · exact .inl ⟨p, by omega, rfl⟩
-      · exact .inr ⟨p - D.posRank j, by omega, rfl⟩
-      · exact .inl ⟨p - D.t, by omega, rfl⟩
-    · rintro (⟨p, hp, rfl⟩ | ⟨b, hb, rfl⟩)
-      · -- An entry of `ς` keeps its position above the block and moves down by `t` below it.
-        by_cases h_above : p < D.posRank j
-        · refine ⟨p, by omega, ?_⟩
-          rw [D.hcParameter_descentPair_sub ϑ τ j (by omega), ite_eq_left h_above]
-        · refine ⟨p + D.t, by omega, ?_⟩
-          rw [D.hcParameter_descentPair_sub ϑ τ j (by omega)]
-          grind
-      · refine ⟨D.posRank j + b, by omega, ?_⟩
-        rw [D.hcParameter_descentPair_sub ϑ τ j (by omega)]
-        grind
+  · simpa only [h_lowering] using D.image_shifted_paramV_eq_descentEntries ϑ τ j
 
 /-- Let `ϑ` be a tame character and 1 ≤ j ≤ m. The doubled parameter 2ς = `D.paramW` on W_j (signs
 `D.signsW j`) and the doubled parameter `paramV` of the j-th descent pair `D.descentPair ϑ j` on V_j

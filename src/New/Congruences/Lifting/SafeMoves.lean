@@ -67,6 +67,8 @@ namespace PairingSide
 
 variable {S S' : PairingSide O} {c : S.paramLattice} {i : k.Letter}
 
+variable {σ : ℤˣ}
+
 section Points
 
 variable {c' : S'.paramLattice} {l κ s e e' : ℕ} {o o' o₁ o₂ o₃ : ℕ → ℤ → ℤ}
@@ -117,6 +119,43 @@ lemma z_smul_map_mem_smallPart {ξ : (tateLattice O).Ambient}
   refine ⟨_, smul_of_tower_mem _ (P.toZp t) (z_mem_wittOfMaxIdeal (k := k)), ?_⟩
   simp [red, mul_smul, ← map_smul, smul_def', smul_comm]
 
+/-- Pairing `w` and `y` of orders `wOrders` and `yOrders` at `i` with a Tate dual element `η` of
+antitone orders `ηOrders` via `P.extensionForm` yields an element of `tateLattice O` with standard
+orders `stdOrders 0` at `i`, provided `ηOrders a (-u - u' - 1) + wOrders a u + yOrders a u' > 0`
+at all levels and jumps. -/
+private lemma wittPairing_extensionForm_mem_stdOrders {ηOrders wOrders yOrders : ℕ → ℤ → ℤ}
+    {η : P.tateDualSide.extensionLattice.Ambient} {w : S.Ambient} {y : S'.Ambient}
+    (h_anti : ∀ a : ℕ, Antitone (ηOrders a))
+    (η_exp : η ∈ P.tateDualSide.extensionLattice.withOrders i ηOrders)
+    (w_exp : w ∈ S.withOrders i wOrders) (y_exp : y ∈ S'.withOrders i yOrders)
+    (h_pos : ∀ a : ℕ, ∀ u ∈ S.jumpSet (i.stepBack a), ∀ u' ∈ S'.jumpSet (i.stepBack a),
+      0 < ηOrders a (-u - u' - 1) + wOrders a u + yOrders a u') :
+    JumpLattice.wittPairing (C := tateLattice O) P.extensionForm η
+        (JumpLattice.wittPairing (C := S.tensorLattice S')
+          (TensorProduct.mk O S.Carrier S'.Carrier) w y) ∈
+      (tateLattice O).withOrders i (stdOrders 0) := by
+  -- orders add under pairing, and the orders of `η` decrease in the jump
+  have wy_exp : JumpLattice.wittPairing (C := S.tensorLattice S')
+        (TensorProduct.mk O S.Carrier S'.Carrier) w y ∈
+      (S.tensorLattice S').withOrders i fun a v ↦ 1 - ηOrders a (-v - 1) := by
+    refine wittPairing_mem_withOrders (fun g s t ↦ by simp) w_exp y_exp
+      fun a u hu u' hu' v _ h_le ↦ ?_
+    have h_jump : -v - 1 ≤ -u - u' - 1 := by omega
+    linarith only [h_pos a u hu u' hu', h_anti a h_jump]
+  refine wittPairing_mem_withOrders (fun g s t ↦ P.extensionForm_equivariant g s t) η_exp
+    wy_exp fun a u _ u' _ v hv h_le ↦ ?_
+  obtain rfl : v = -1 := by simpa using hv
+  have h_std : stdOrders 0 a (-1) = 1 := by simp [stdOrders]
+  have h_jump : u ≤ -u' - 1 := by omega
+  linarith [h_anti a h_jump]
+
+section SafeOrders
+
+variable {νOrders νDepth : ℕ → ℤ → ℤ} {ν : P.tateDualSide.extensionLattice.Ambient}
+  (hν : ν ∈ P.tateDualSide.pointsOver 1 (i.stepBack l) κ νOrders νDepth)
+  (h_anti : ∀ a : ℕ, Antitone (νOrders a))
+include hν h_anti
+
 /-- Let `ν` be a point of the Tate dual side `P.tateDualSide` of the pairing `P` over `p ^ κ` at the
 letter `i.stepBack l`, `l` steps before `i`, with orders `νOrders`, antitone in the jump, and any
 depth (`pointsOver`). Let `w` and `y` be vectors of the two extensions that lie over `0` with orders
@@ -126,10 +165,7 @@ depth (`pointsOver`). Let `w` and `y` be vectors of the two extensions that lie 
 safe for `κ`: `p ^ κ` times the pairing of their components in `Y`, `Y'` lies in the image of
 `W(𝔪^♭)`, the Witt vectors of the maximal ideal of the tilt. Here `z τ = k.zTauUnit`, for the
 coordinate `z` of the chart and `τ = [ε^{1/p}] - 1`. -/
-lemma SidePairing.isSafe_of_orders {wOrders yOrders νOrders νDepth : ℕ → ℤ → ℤ}
-    {ν : P.tateDualSide.extensionLattice.Ambient}
-    (hν : ν ∈ P.tateDualSide.pointsOver 1 (i.stepBack l) κ νOrders νDepth)
-    (h_anti : ∀ a : ℕ, Antitone (νOrders a))
+lemma SidePairing.isSafe_of_orders {wOrders yOrders : ℕ → ℤ → ℤ}
     (hw : w ∈ S.kerWithOrders i wOrders) (hy : y ∈ S'.kerWithOrders i yOrders)
     (h_pos : ∀ a : ℕ, ∀ u ∈ S.jumpSet (i.stepBack a), ∀ u' ∈ S'.jumpSet (i.stepBack a),
       0 < shiftedOrders l 0 νOrders a (-u - u' - 1) + wOrders a u + yOrders a u') :
@@ -143,22 +179,11 @@ lemma SidePairing.isSafe_of_orders {wOrders yOrders νOrders νDepth : ℕ → �
   obtain ⟨-, ν_over, ν_exp, -⟩ := phi_pow_smul_mem_pointsOver hν
   let wy : (S.tensorLattice S').Ambient := JumpLattice.wittPairing (C := S.tensorLattice S')
     (TensorProduct.mk O S.Carrier S'.Carrier) w y
-  -- orders add under pairing, and the orders of `φ ^ l • ν` decrease in the jump
-  have wy_exp : wy ∈ (S.tensorLattice S').withOrders i
-      fun a v ↦ 1 - shiftedOrders l 0 νOrders a (-v - 1) := by
-    refine wittPairing_mem_withOrders (fun g s t ↦ by simp) w_exp y_exp
-      fun a u hu u' hu' v _ h_le ↦ ?_
-    have h_jump : -v - 1 ≤ -u - u' - 1 := by omega
-    linarith only [h_pos a u hu u' hu', antitone_shiftedOrders h_anti l 0 a h_jump]
   let ξ : (tateLattice O).Ambient :=
     JumpLattice.wittPairing (C := tateLattice O) P.extensionForm (φ ^ l • ν) wy
-  have ξ_std : ξ ∈ (tateLattice O).withOrders i (stdOrders 0) := by
-    refine wittPairing_mem_withOrders (fun g s t ↦ P.extensionForm_equivariant g s t) ν_exp
-      wy_exp fun a u _ u' _ v hv h_le ↦ ?_
-    obtain rfl : v = -1 := by simpa using hv
-    have h_std : stdOrders 0 a (-1) = 1 := by simp [stdOrders]
-    have h_jump : u ≤ -u' - 1 := by omega
-    linarith [antitone_shiftedOrders h_anti l 0 a h_jump]
+  have ξ_std : ξ ∈ (tateLattice O).withOrders i (stdOrders 0) :=
+    wittPairing_extensionForm_mem_stdOrders (antitone_shiftedOrders h_anti l 0) ν_exp w_exp y_exp
+      h_pos
   have τξ_int : tau ^ 1 • ξ ∈ (tateLattice O).ainfLattice :=
     (tateLattice O).tau_pow_smul_mem_ainfLattice_of_eq_chi_pow_smul 1 ξ_std (by simp)
   obtain ⟨⟨-, w_mem_letter⟩, -⟩ := w_exp
@@ -180,11 +205,7 @@ with any orders, fixed by `Γ'` modulo orders `yDepth`. If at all jumps `u`, `u'
 `φ ^ l • ν` at `-u - u' - 1` plus `wOrders a u + yDepth a u'` is positive, the move by `w` is safe
 with `y` at rest: for all `g` in `Γ'`, `p ^ κ` times the pairing of `w` with `g • y - y` lies in the
 image of `W(𝔪^♭)`. -/
-lemma SidePairing.isSafeMoveFst_of_orders
-    {wOrders yDepth yOrders νOrders νDepth : ℕ → ℤ → ℤ}
-    {ν : P.tateDualSide.extensionLattice.Ambient}
-    (hν : ν ∈ P.tateDualSide.pointsOver 1 (i.stepBack l) κ νOrders νDepth)
-    (h_anti : ∀ a : ℕ, Antitone (νOrders a))
+lemma SidePairing.isSafeMoveFst_of_orders {wOrders yDepth yOrders : ℕ → ℤ → ℤ}
     (hw : w ∈ S.kerWithOrders i wOrders) (hy : y ∈ S'.pointsOver c' i e' yOrders yDepth)
     (h_pos : ∀ a : ℕ, ∀ u ∈ S.jumpSet (i.stepBack a), ∀ u' ∈ S'.jumpSet (i.stepBack a),
       0 < shiftedOrders l 0 νOrders a (-u - u' - 1) + wOrders a u + yDepth a u') :
@@ -201,11 +222,7 @@ the first side over `p ^ e c` at `i`, with any orders, fixed by `Γ'` modulo ord
 `-u - u' - 1` plus `xDepth a u + yOrders a u'` is positive, the move by `y` is safe with `x` at
 rest: for all `g` in `Γ'`, `p ^ κ` times the pairing of `g • x - x` with `g • y` lies in the image
 of `W(𝔪^♭)`. -/
-lemma SidePairing.isSafeMoveSnd_of_orders
-    {xDepth yOrders xOrders νOrders νDepth : ℕ → ℤ → ℤ}
-    {ν : P.tateDualSide.extensionLattice.Ambient}
-    (hν : ν ∈ P.tateDualSide.pointsOver 1 (i.stepBack l) κ νOrders νDepth)
-    (h_anti : ∀ a : ℕ, Antitone (νOrders a))
+lemma SidePairing.isSafeMoveSnd_of_orders {xDepth yOrders xOrders : ℕ → ℤ → ℤ}
     (hx : x ∈ S.pointsOver c i e xOrders xDepth) (hy : y ∈ S'.kerWithOrders i yOrders)
     (h_pos : ∀ a : ℕ, ∀ u ∈ S.jumpSet (i.stepBack a), ∀ u' ∈ S'.jumpSet (i.stepBack a),
       0 < shiftedOrders l 0 νOrders a (-u - u' - 1) + xDepth a u + yOrders a u') :
@@ -220,6 +237,9 @@ lemma SidePairing.isSafeMoveSnd_of_orders
       h_pos).left
   simpa using safe
 
+end SafeOrders
+
+/-- Every point in `S.pointsOver c i e o o'` lies in `S.extensionLattice.letterPart i`. -/
 lemma mem_letterPart_of_mem_pointsOver (hx : x ∈ S.pointsOver c i e o o') :
     x ∈ S.extensionLattice.letterPart i := by
   obtain ⟨-, -, ⟨⟨-, x_letter⟩, -⟩, -⟩ := hx
@@ -332,6 +352,7 @@ lemma shiftedOrders_raisedOrdersAtZero_add_ruleBound (l t a : ℕ) (u u' : ℤ) 
   simp only [shiftedOrders, raisedOrdersAtZero, ruleBound]
   split_ifs <;> omega
 
+/-- The order function `raisedOrdersAtZero t a u` is monotone in `t`. -/
 lemma raisedOrdersAtZero_mono {t t' : ℤ} (h_le : t ≤ t') (a : ℕ) (u : ℤ) :
     raisedOrdersAtZero t a u ≤ raisedOrdersAtZero t' a u := by
   grind
@@ -483,6 +504,8 @@ lemma isSafePath_refl {P : S.SidePairing S'} {κ : ℕ} (x : S.extensionLattice.
     (x' : S'.extensionLattice.Ambient) : P.IsSafePath κ x x x x' x' x' := by
   constructor <;> intro g <;> simp [IsSafe]
 
+/-- If `x` lies in `S.extensionLattice.letterPart i`, then `g • x - x` also lies in
+`S.extensionLattice.letterPart i`. -/
 lemma smul_sub_mem_letterPart {x : S.extensionLattice.Ambient} (g : k.galMonoid)
     (hx : x ∈ S.extensionLattice.letterPart i) : g • x - x ∈ S.extensionLattice.letterPart i :=
   sub_mem ((gal_smul_mem_letterPart g).2 hx) hx
@@ -848,14 +871,14 @@ lemma SidePairing.exists_mem_stopPoints_isSafeMoveFst {c' : S'.paramLattice} {P 
 
 /-- A jump `u` of `U` in the windows (`FitsWindows η σ β V`: the low window `[-η, η]` or the far
 window `σ [β, β + V]`) is low, or `u` lies in `[β, β + V]`, or `-u` does. -/
-lemma low_or_far_of_fitsWindows {η β V : ℕ} {σ : ℤˣ} {U : Finset ℤ} {u : ℤ}
+lemma low_or_far_of_fitsWindows {η β V : ℕ} {U : Finset ℤ} {u : ℤ}
     (hU : FitsWindows η σ β V U) (hu : u ∈ U) :
     -η ≤ u ∧ u ≤ η ∨ β ≤ u ∧ u ≤ β + V ∨ β ≤ -u ∧ -u ≤ β + V :=
   (hU u hu).imp_right (Or.imp And.right And.right)
 
 /-- A point with pole bound `t` improved by its depth has pole bound `η` at a plain cut if its
 depth suffices there and either `t = 0` or the far window starts beyond `t`. -/
-lemma mem_pointsOver_plainDepth_of_fitsWindows {t η β V l h₀ e : ℕ} {σ : ℤˣ} {d : ℕ → ℤ → ℤ}
+lemma mem_pointsOver_plainDepth_of_fitsWindows {t η β V l h₀ e : ℕ} {d : ℕ → ℤ → ℤ}
     {x : S.extensionLattice.Ambient} (hU : FitsWindows η σ β V (S.jumpSet i)) (ht : t = 0 ∨ t < β)
     (hx : x ∈ S.pointsOver c i e (improvedOrders (raisedOrdersAtZero (-t)) d) d)
     (hd : ∀ a u, plainDepth t η l h₀ a u ≤ d a u) :
@@ -882,7 +905,7 @@ lemma _root_.New.Lift.FitsWindows.abs_add_of_opposite {η b W : ℕ} {ε : ℤˣ
 /-- Let the jumps of `T` and `S` at a letter `i` lie in `[-η, η]` or in far windows `∓σ [β, β + W]`
 of opposite signs. Then each jump `u` of the Tate dual side of a pairing of `T` and `S` lies near
 `0`, `β` or `-β`: such a jump is `0` or `-(v + w) - 1` for jumps `v` of `T` and `w` of `S`. -/
-lemma tateDualSide_jump_near {η W : ℕ} {T : PairingSide O} (P : SidePairing T S) {σ : ℤˣ} {β : ℕ}
+lemma tateDualSide_jump_near {η W : ℕ} {T : PairingSide O} (P : SidePairing T S) {β : ℕ}
     (hT_window : FitsWindows η (-σ) β W (T.jumpSet i))
     (hS_window : FitsWindows η σ β W (S.jumpSet i)) {u : ℤ}
     (hu : u ∈ P.tateDualSide.jumpSet i) :
@@ -896,7 +919,7 @@ lemma tateDualSide_jump_near {η W : ℕ} {T : PairingSide O} (P : SidePairing T
 
 /-- A side is down, that is, its jumps are at most `η`, at a letter where they lie in the windows
 `[-η, η]` and `σ [β, β + V]` and the far window is negative or ends at or below `η`. -/
-lemma jump_le_of_fitsWindows {η β V : ℕ} {σ : ℤˣ} (hU : FitsWindows η σ β V (S.jumpSet i))
+lemma jump_le_of_fitsWindows {η β V : ℕ} (hU : FitsWindows η σ β V (S.jumpSet i))
     (h_sign : σ = -1 ∨ β + V ≤ η) : ∀ u ∈ S.jumpSet i, u ≤ η := by
   intro u hu
   obtain h_low | ⟨h_pos, h_far⟩ | ⟨-, h_far⟩ := hU u hu
@@ -908,7 +931,7 @@ lemma jump_le_of_fitsWindows {η β V : ℕ} {σ : ℤˣ} (hU : FitsWindows η �
 
 /-- A side is up, that is, its jumps are at least `-η`, at a letter where they lie in the windows
 `[-η, η]` and `σ [β, β + V]` and the far window is positive or ends at or below `η` in modulus. -/
-lemma neg_le_jump_of_fitsWindows {η β V : ℕ} {σ : ℤˣ} (hU : FitsWindows η σ β V (S.jumpSet i))
+lemma neg_le_jump_of_fitsWindows {η β V : ℕ} (hU : FitsWindows η σ β V (S.jumpSet i))
     (h_sign : σ = 1 ∨ β + V ≤ η) : ∀ u ∈ S.jumpSet i, -η ≤ u := by
   intro u hu
   obtain h_low | ⟨-, h_far⟩ | ⟨h_neg, h_far⟩ := hU u hu

@@ -195,7 +195,7 @@ instance MaxIdealTensor.isTorsionFree_of_isReduced [IsReduced S] :
   have h_ker :
       LinearMap.lTensor MaxIdealFlat (LinearMap.ker (LinearMap.lsmul OFlat S t)).subtype = 0 := by
     refine ext' fun m ⟨x, (htx : t • x = 0)⟩ ↦ ?_
-    obtain ⟨s, k, rfl, n, d, hd : s ^ n = t * d⟩ := m.exists_smul_eq ht.ne_zero
+    obtain ⟨s, k, rfl, n, d, _ : s ^ n = t * d⟩ := m.exists_smul_eq ht.ne_zero
     have h_nilpotent : (s • x) ^ (n + 1) = 0 := by grind [smul_pow, Algebra.smul_def]
     have hsx : s • x = 0 := IsReduced.eq_zero _ ⟨n + 1, h_nilpotent⟩
     rw [LinearMap.lTensor_tmul, Submodule.subtype_apply, smul_tmul, hsx, tmul_zero,
@@ -743,9 +743,44 @@ lemma faithfullyFlat_descent [hS : PerfectRing S p] [Algebra S V] (ρ : V →ₐ
 
 /-- For a map φ: b → d of perfect S-algebras, the ring d regarded as a perfect b-algebra through
 φ. -/
-def perfectAlgAlong {b d : PerfectAlg p S} (φ : b ⟶ d) : PerfectAlg p b.obj :=
+def perfectAlgAlong (φ : b ⟶ d) : PerfectAlg p b.obj :=
   letI : Algebra b.obj d.obj := φ.hom.hom.toRingHom.toAlgebra
   ⟨CommAlgCat.of b.obj d.obj, d.property⟩
+
+/-- For an exact sequence `M₁ →[k] M₂ →[j] B₀ → 0` of `S`-modules with `B₀` a perfect `S`-algebra
+and `j` surjective, if `k.rTensor D.obj` is injective for a perfect `S`-algebra `D`, then
+`k.rTensor (perfectAlmostCoeff N D)` is injective as well. -/
+private lemma rTensor_perfectAlmostCoeff_injective [PerfectRing S p]
+    {M₁ M₂ : Type} [AddCommGroup M₁] [Module OFlat M₁] [Module S M₁] [IsScalarTower OFlat S M₁]
+    [AddCommGroup M₂] [Module OFlat M₂] [Module S M₂] [IsScalarTower OFlat S M₂]
+    {B₀ : PerfectAlg p S} (k : M₁ →ₗ[S] M₂) (j : M₂ →ₗ[S] B₀.obj)
+    (h_surj : Function.Surjective j) (h_exact : Exact k j) (D : PerfectAlg p S)
+    (h_inj : Function.Injective (k.rTensor D.obj)) :
+    Function.Injective (k.rTensor (perfectAlmostCoeff N D)) := by
+  -- Tensoring with `D` and the flat module `𝔪` gives a short exact sequence whose last term
+  -- `𝔪 ⊗ B₀ ⊗ D` is torsion-free, so flat, as `B₀ ⊗ D` is reduced; so it stays exact on the left
+  -- after tensoring with `N`.
+  have hB₀D_reduced : IsReduced (B₀.obj ⊗[S] D.obj) :=
+    isReduced_of_perfectRing (perfectRing_tensor natCast_eq_zero_of_algebra_oFlat B₀ D)
+  have h_flat : Module.Flat OFlat (MaxIdealFlat ⊗[OFlat] (B₀.obj ⊗[S] D.obj)) :=
+    flat_iff_torsion_eq_bot_of_isBezout.2 (Submodule.isTorsionFree_iff_torsion_eq_bot.1
+      MaxIdealTensor.isTorsionFree_of_isReduced)
+  let kD : M₁ ⊗[S] D.obj →ₗ[OFlat] M₂ ⊗[S] D.obj := (k.rTensor D.obj).restrictScalars OFlat
+  let jD : M₂ ⊗[S] D.obj →ₗ[OFlat] B₀.obj ⊗[S] D.obj := (j.rTensor D.obj).restrictScalars OFlat
+  -- `0 → 𝔪 ⊗ (M₁ ⊗ D) → 𝔪 ⊗ (M₂ ⊗ D) → 𝔪 ⊗ (B₀ ⊗ D) → 0` is exact, with a flat last term.
+  have h_surj_D : Function.Surjective (jD.lTensor MaxIdealFlat) :=
+    lTensor_surjective MaxIdealFlat (rTensor_surjective _ h_surj)
+  have h_inj_D : Function.Injective (kD.lTensor MaxIdealFlat) :=
+    lTensor_preserves_injective_linearMap kD h_inj
+  have h_exact_D : Exact (kD.lTensor MaxIdealFlat) (jD.lTensor MaxIdealFlat) :=
+    lTensor_exact _ (rTensor_exact (f := k) D.obj h_exact h_surj :)
+  have h_ten_N : Function.Injective ((kD.lTensor MaxIdealFlat).lTensor N) :=
+    lTensor_injective_of_exact_of_flat _ h_surj_D _ h_inj_D h_exact_D N
+  have h_ten : Function.Injective (kD.rTensor (N ⊗[OFlat] MaxIdealFlat)) := by
+    simpa [lTensor_tensor, ← lTensor_inj_iff_rTensor_inj] using h_ten_N
+  change Function.Injective (k.rTensor (D.obj ⊗[OFlat] (N ⊗[OFlat] MaxIdealFlat)))
+  rw [rTensor_tensor]
+  exact (assoc ..).injective.comp (h_ten.comp (assoc ..).symm.injective)
 
 /-- Let S be a perfect O^♭-algebra, φ: b → d a map of perfect S-algebras, a a perfect
 S-algebra, and z ≠ 0 a class in H^n(ℤ[h_b]/ℤ[im h_d], D ↦ a ⊗_S D ⊗ N ⊗ 𝔪)
@@ -771,33 +806,9 @@ lemma exists_tensorPush_ne_zero_and_dvd_total [PerfectRing S p]
   obtain ⟨B₁, B₂, B₀, i₁, i₂, j, h₁ : i₁ (ψ g) ∣ i₁ (ψ f), h₂ : i₂ (ψ f) ∣ i₂ (ψ g), h_surj,
     h_exact, h_inj⟩ := exists_perfect_blowup_charts natCast_eq_zero_of_algebra_oFlat B (ψ f) (ψ g)
   let k : B.obj →ₗ[S] B₁.obj × B₂.obj := i₁.toLinearMap.prod i₂.toLinearMap
-  -- `k` stays injective on the coefficients `D ⊗ N ⊗ 𝔪`. Tensoring with `D` and the flat module
-  -- `𝔪` gives a short exact sequence whose last term `𝔪 ⊗ B₀ ⊗ D` is torsion-free, so flat, as
-  -- `B₀ ⊗ D` is reduced; so it stays exact on the left after tensoring with `N`.
-  have h_coeff (D : PerfectAlg p S) : Function.Injective (k.rTensor (perfectAlmostCoeff N D)) := by
-    have hB₀D_reduced : IsReduced (B₀.obj ⊗[S] D.obj) :=
-      isReduced_of_perfectRing (perfectRing_tensor natCast_eq_zero_of_algebra_oFlat B₀ D)
-    have h_flat : Module.Flat OFlat (MaxIdealFlat ⊗[OFlat] (B₀.obj ⊗[S] D.obj)) :=
-      flat_iff_torsion_eq_bot_of_isBezout.2 (Submodule.isTorsionFree_iff_torsion_eq_bot.1
-        MaxIdealTensor.isTorsionFree_of_isReduced)
-    let kD : B.obj ⊗[S] D.obj →ₗ[OFlat] (B₁.obj × B₂.obj) ⊗[S] D.obj :=
-      (k.rTensor D.obj).restrictScalars OFlat
-    let jD : (B₁.obj × B₂.obj) ⊗[S] D.obj →ₗ[OFlat] B₀.obj ⊗[S] D.obj :=
-      (j.rTensor D.obj).restrictScalars OFlat
-    -- `0 → 𝔪 ⊗ (B ⊗ D) → 𝔪 ⊗ ((B₁ × B₂) ⊗ D) → 𝔪 ⊗ (B₀ ⊗ D) → 0` is exact, with a flat last term.
-    have h_surj_D : Function.Surjective (jD.lTensor MaxIdealFlat) :=
-      lTensor_surjective MaxIdealFlat (rTensor_surjective _ h_surj)
-    have h_inj_D : Function.Injective (kD.lTensor MaxIdealFlat) :=
-      lTensor_preserves_injective_linearMap kD (h_inj D)
-    have h_exact_D : Exact (kD.lTensor MaxIdealFlat) (jD.lTensor MaxIdealFlat) :=
-      lTensor_exact _ (rTensor_exact (f := k) D.obj h_exact h_surj :)
-    have h_ten_N : Function.Injective ((kD.lTensor MaxIdealFlat).lTensor N) :=
-      lTensor_injective_of_exact_of_flat _ h_surj_D _ h_inj_D h_exact_D N
-    have h_ten : Function.Injective (kD.rTensor (N ⊗[OFlat] MaxIdealFlat)) := by
-      simpa [lTensor_tensor, ← lTensor_inj_iff_rTensor_inj] using h_ten_N
-    change Function.Injective (k.rTensor (D.obj ⊗[OFlat] (N ⊗[OFlat] MaxIdealFlat)))
-    rw [rTensor_tensor]
-    exact (assoc ..).injective.comp (h_ten.comp (assoc ..).symm.injective)
+  -- `k` stays injective on the coefficients `D ⊗ N ⊗ 𝔪`.
+  have h_coeff (D : PerfectAlg p S) : Function.Injective (k.rTensor (perfectAlmostCoeff N D)) :=
+    rTensor_perfectAlmostCoeff_injective k j h_surj h_exact D (h_inj D)
   -- If the class died on both charts, it would die in `B₁ × B₂`, hence in `B` by
   -- `eq_of_tensorPush_eq`.
   have h_chart :
@@ -809,6 +820,40 @@ lemma exists_tensorPush_ne_zero_and_dvd_total [PerfectRing S p]
     rw [← tensorPush_comp, hk]
     simp [h₁_zero, h₂_zero, -comp_toLinearMap]
   exact h_chart.imp (fun h ↦ h_max i₂ h h₂) fun h ↦ h_max i₁ h h₁
+
+/-- Restrict scalars along `OFlat → b` on perfect algebras. -/
+private def restrictPerfectAlg (b : PerfectAlg p OFlat) :
+    PerfectAlg p b.obj ⥤ PerfectAlg p OFlat :=
+  lift _ (ι _ ⋙ restrictAlg ..) fun A ↦ A.property
+
+/-- The identity of `A`, viewed as a map from `A` to the restriction of scalars of
+`perfectAlgAlong w`. -/
+private def toRestrictPerfectAlg {b A : PerfectAlg p OFlat} (w : b ⟶ A) :
+    A ⟶ (restrictPerfectAlg b).obj (perfectAlgAlong w) :=
+  ⟨ofHom ⟨.id _, fun s ↦ (w.hom.hom.commutes s).symm⟩⟩
+
+/-- Restriction of scalars `restrictPerfectAlg b` has universal points for `reprBy b` and the
+almost-coefficient functor `almostCoeff N`: over a point `w : b ⟶ A`, the universal point is `A`
+with the `b`-algebra structure `w`. -/
+private lemma hasUniversalPoints_restrictPerfectAlg (b : PerfectAlg p OFlat) :
+    HasUniversalPoints (F := ι _ ⋙ moduleCoeff (almostCoeff N))
+      ⟨restrictPerfectAlg b, tensorWith.mk b.obj (1 : b.obj) (perfectAlmostCoeff N)⟩
+      (pointMap (Y := restrictPerfectAlg b ⋙ reprBy b) ⟨toRestrictPerfectAlg (𝟙 b)⟩) := by
+  intro A w
+  refine ⟨perfectAlgAlong w.down, ⟨⟨structureMap⟩⟩, toRestrictPerfectAlg w.down, rfl,
+    fun B x f hf ↦ ?_, ?_⟩
+  · -- `f` is a map of `b`-algebras, and the only one over `f`
+    have hf_comm (s : b.obj) : f.hom.hom (w.down.hom.hom s) = algebraMap b.obj B.obj s :=
+      (congrArg (fun v ↦ v.down.hom.hom s) hf).symm.trans (x.down.hom.hom.commutes s)
+    refine ⟨⟨ofHom ⟨f.hom.hom.toRingHom, hf_comm⟩⟩, ⟨?_, rfl⟩, ?_⟩
+    · -- two maps of `b`-algebras out of `b` agree
+      refine ULift.down_injective (ObjectProperty.hom_ext _ ?_)
+      ext
+    · rintro g' ⟨-, rfl⟩
+      rfl
+  · -- `x ↦ 1 ⊗ x` is bijective onto `b ⊗[b] –`
+    let e_lid := TensorProduct.lid b.obj (perfectAlmostCoeff N (perfectAlgAlong w.down))
+    exact map_bijective.mpr (e_lid.symm.bijective.comp (map_bijective bijective_id bijective_id))
 
 /-- Let y: b → b' be a map of perfect O^♭-algebras, regarded also as a map of perfect b-algebras (b'
 a b-algebra through y; `structureMap` is the map from b, seen as a b-algebra over itself, to b').
@@ -822,37 +867,14 @@ private lemma isCover_reprMap_of_forall_subsingleton {b b' : PerfectAlg p OFlat}
           (moduleCoeff (perfectAlmostCoeff N ⋙ tensorWith b.obj E.obj)) n)) :
     IsCover (ι _ ⋙ moduleCoeff (almostCoeff N)) (reprMap y) := by
   -- Universal points carry the statement from `OFlat`-algebras to `b`-algebras, where it is the
-  -- vanishing of the relative cohomology for `E = b`. `R` restricts scalars from `b` to `OFlat`,
-  -- and `u w` is the identity of `A`, seen as a `b`-algebra through `w`.
-  let R : PerfectAlg p b.obj ⥤ PerfectAlg p OFlat := lift _ (ι _ ⋙ restrictAlg ..) fun A ↦
-      A.property
-  let u {A : PerfectAlg p OFlat} (w : b ⟶ A) : A ⟶ R.obj (perfectAlgAlong w) :=
-    ⟨ofHom ⟨.id _, fun s ↦ (w.hom.hom.commutes s).symm⟩⟩
-  -- Over a point `w : b ⟶ A` the universal point is `A` with the `b`-algebra structure `w`.
-  have h_univ : HasUniversalPoints (F := ι _ ⋙ moduleCoeff (almostCoeff N))
-      ⟨R, tensorWith.mk b.obj (1 : b.obj) (perfectAlmostCoeff N)⟩
-      (pointMap (Y := R ⋙ reprBy b) ⟨u (𝟙 b)⟩) := by
-    intro A w
-    refine ⟨perfectAlgAlong w.down, ⟨⟨structureMap⟩⟩, u w.down, rfl, fun B x f hf ↦ ?_, ?_⟩
-    · -- `f` is a map of `b`-algebras, and the only one over `f`
-      have hf_comm (s : b.obj) : f.hom.hom (w.down.hom.hom s) = algebraMap b.obj B.obj s :=
-        (congrArg (fun v ↦ v.down.hom.hom s) hf).symm.trans (x.down.hom.hom.commutes s)
-      refine ⟨⟨ofHom ⟨f.hom.hom.toRingHom, hf_comm⟩⟩, ⟨?_, rfl⟩, ?_⟩
-      · -- two maps of `b`-algebras out of `b` agree
-        refine ULift.down_injective (ObjectProperty.hom_ext _ ?_)
-        ext
-      · rintro g' ⟨-, rfl⟩
-        rfl
-    · -- `x ↦ 1 ⊗ x` is bijective onto `b ⊗[b] –`
-      let e_lid := TensorProduct.lid b.obj (perfectAlmostCoeff N (perfectAlgAlong w.down))
-      exact map_bijective.mpr (e_lid.symm.bijective.comp (map_bijective bijective_id bijective_id))
-  refine (h_univ.isCohomEquiv_incl_iff _ ?_).mpr
+  -- vanishing of the relative cohomology for `E = b`.
+  refine ((hasUniversalPoints_restrictPerfectAlg (N := N) b).isCohomEquiv_incl_iff _ ?_).mpr
     ((relFreeAb.isCohomEquiv_iff_subsingleton_rel _).mpr fun n ↦ h_van n (perfectAlgAlong (𝟙 b)))
   -- a point of a `b`-algebra factors through `⟨structureMap⟩` if and only if it factors through `y`
   ext B g
   constructor
   · rintro ⟨w, rfl⟩
-    exact ⟨⟨u y ≫ R.map w.down⟩, rfl⟩
+    exact ⟨⟨toRestrictPerfectAlg y ≫ (restrictPerfectAlg b).map w.down⟩, rfl⟩
   · -- `w` is a map of `b`-algebras, by `hw`
     rintro ⟨w, hw⟩
     have hw_comm (s : b.obj) : w.down.hom.hom (y.hom.hom s) = algebraMap b.obj B.obj s :=

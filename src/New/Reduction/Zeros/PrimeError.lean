@@ -84,6 +84,8 @@ lemma one_sub_chiK_mem_Icc (n : ℕ) : 1 - (chiK d n : ℝ) ∈ Set.Icc (0 : ℝ
     quadraticChar_isQuadratic (ZMod d) ((n : ℤ) : ZMod d) <;>
     norm_num [chiK_eq_legendreSym, h_val]
 
+/-- Nonnegativity of `lambdaKResidueClass d q n`, used in `primeSum_sub_primeSum_mem_Icc`,
+`primeSum_mem_Icc`, and `abs_countError_le`. -/
 lemma lambdaKResidueClass_nonneg (n : ℕ) : 0 ≤ lambdaKResidueClass d q n :=
   mul_nonneg (residueClass_nonneg 1 n) (one_sub_chiK_mem_Icc d n).1
 
@@ -96,28 +98,6 @@ lemma lambdaKResidueClass_le_two_mul_vonMangoldt (n : ℕ) :
   obtain ⟨h_chi_nonneg, h_chi_le⟩ := one_sub_chiK_mem_Icc d n
   rw [lambdaKResidueClass, mul_comm 2]
   exact mul_le_mul (residueClass_le 1 n) h_chi_le h_chi_nonneg vonMangoldt_nonneg
-
-/-- A bound of Mertens's type: `∑_{n ≤ N} Λ(n) / n ≤ 2 log N`. -/
-lemma sum_vonMangoldt_div_le (N : ℕ) : ∑ n ∈ Ioc 0 N, vonMangoldt n / n ≤ 2 * Real.log N := by
-  -- Use `N / n ≤ 2 ⌊N / n⌋` for `n ≤ N` and `∑ Λ(n) ⌊N / n⌋ = log N! ≤ N log N`.
-  obtain rfl | hN := N.eq_zero_or_pos
-  · simp
-  have h_floor (n : ℕ) (hn : n ∈ Ioc 0 N) : (N : ℝ) / n ≤ 2 * (N / n : ℕ) := by
-    obtain ⟨hn_pos, hn_le⟩ := mem_Ioc.1 hn
-    have h_one : (1 : ℝ) ≤ (N / n : ℕ) := mod_cast Nat.div_pos hn_le hn_pos
-    have h_lt : (N : ℝ) / n < (N / n : ℕ) + 1 := by
-      simpa [Nat.floor_div_eq_div] using Nat.lt_floor_add_one ((N : ℝ) / n)
-    linarith
-  refine le_of_mul_le_mul_left ?_ (Nat.cast_pos.2 hN)
-  calc (N : ℝ) * ∑ n ∈ Ioc 0 N, vonMangoldt n / n
-      ≤ ∑ n ∈ Ioc 0 N, vonMangoldt n * (2 * (N / n : ℕ)) := by
-        simp only [mul_sum, mul_div_left_comm (N : ℝ)]
-        exact sum_le_sum fun n hn ↦ mul_le_mul_of_nonneg_left (h_floor n hn) vonMangoldt_nonneg
-    _ = 2 * ∑ n ∈ Ioc 0 N, Real.log n := by
-        simp only [mul_left_comm _ (2 : ℝ), ← mul_sum, ← sum_Ioc_mul_zeta_eq_sum,
-          vonMangoldt_mul_zeta, log_apply]
-    _ ≤ 2 * ∑ _n ∈ Ioc 0 N, Real.log N := by gcongr with n hn <;> simp_all [mem_Ioc]
-    _ = N * (2 * Real.log N) := by simp [mul_left_comm]
 
 variable [NeZero q]
 

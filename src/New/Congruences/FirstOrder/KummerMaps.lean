@@ -211,7 +211,7 @@ lemma inertiaGroup_le_range_toGalPlus (A : ClosurePlace) {v : FinPlace (maximalR
   -- Otherwise `g` acts on `E` as complex conjugation. There is an integer `y` of `E` such that
   -- `y - star y` is a unit, and this unit would lie in the prime below `A`.
   obtain ⟨w, hw, -⟩ := hA.exists_above (L := E)
-  obtain ⟨y, hy⟩ : ∃ y : 𝓞 E, IsUnit (y - star y) := HasPrimitiveRoot5040.exists_isUnit_sub_star
+  obtain ⟨y, hy⟩ : ∃ y : 𝓞 E, IsUnit (y - star y) := HasEnoughRootsOfUnity.exists_isUnit_sub_star
   have g_star : g (algebraMap E Ω (star (y : E))) = algebraMap E Ω y := by
     have h_fix : toGalPlus E (ofGalPlus g) (algebraMap E Ω y) = algebraMap E Ω y :=
       (ofGalPlus g).commutes y
@@ -283,10 +283,15 @@ variable (ℓ E) in
 def cyclotomicPlusMod (ν : ℕ) : Gal(Ω/maximalRealSubfield E) →* (ZMod (ℓ ^ ν))ˣ :=
   (Units.map (toZModPow ν).toMonoidHom).comp (cyclotomicPlus ℓ E)
 
+/-- Expresses `cyclotomicPlusMod ℓ E ν g` via `cyclotomicCharMod Ω (ℓ ^ ν) (ofGalPlus g)`,
+used in `cyclotomicKerPlus_le_ker`, `IsKummerMap.hasKummerType`, and `comp_ofGalPlus_mem_Z1`. -/
 lemma cyclotomicPlusMod_apply (ν : ℕ) (g : Gal(Ω/maximalRealSubfield E)) :
     cyclotomicPlusMod ℓ E ν g = cyclotomicCharMod Ω (ℓ ^ ν) (ofGalPlus g) := by
   simp [cyclotomicPlusMod, cyclotomicCharMod_prime_pow_eq, cyclotomicPlus_apply]
 
+/-- Shows that the open subgroup `cyclotomicKerPlus ℓ E ν` lies in the kernel of
+`cyclotomicPlusMod ℓ E ν`, yielding openness of the kernel and trivial action on
+`tateTwistPlus`. -/
 lemma cyclotomicKerPlus_le_ker (ν : ℕ) :
     (cyclotomicKerPlus ℓ E ν).toSubgroup ≤ (cyclotomicPlusMod ℓ E ν).ker := by
   intro g hg
@@ -632,6 +637,45 @@ lemma primeBelowPlus_mem_of_mem_conjClosure {J : Type} {w : J → FrobeniusDatum
   · exact .inr ⟨j, by simp [hj, primeBelowPlus_star]⟩
 
 /-- Let `x` and `w` be finite families of `ν`-split places and `T` a finite set of primes of `F`
+such that the `w j` lie above distinct primes of `F` outside `T`. Let `γ j` be tame generators at
+the `w j` normalised over `F`, and let `ψ` be a Kummer map of exponent `e` off `T` for `x`. Then for
+every cocycle `c` of `Gal(Ω/F)` in `(kummerSetting e hx).cocycles` allowed to ramify at the primes
+below `w`, we have `∑ j, ψ(φ_j) · c(γ_j) = 0`, where `φ_j` is the Frobenius element of `w j`. -/
+private lemma IsKummerMap.sum_nsmul_apply_eq_zero {ν e : ℕ} {I : Type} [Finite I]
+    {x : I → FrobeniusDatum E} {hx : ∀ i : I, IsNuSplitPlace ν (x i)}
+    {T : Finset (FinPlace (maximalRealSubfield E))} {ψ : Gal(Ω/E) → ZMod (ℓ ^ ν)}
+    (hψ : IsKummerMap e hx T ψ) {J : Type} [Fintype J] {w : J → FrobeniusDatum E}
+    (hw : ∀ j : J, IsNuSplitPlace ν (w j))
+    (w_inj : Injective fun j : J ↦ primeBelowPlus (w j).place)
+    (w_notMem : ∀ j : J, primeBelowPlus (w j).place ∉ T) {γ : J → Gal(Ω/E)}
+    (hγ : ∀ j : J, IsTameGeneratorFor (K := maximalRealSubfield E) (ℓ ^ ν) (w j).valuationSubring
+      (toGalPlus E (γ j)))
+    {c : Gal(Ω/maximalRealSubfield E) → ZMod (ℓ ^ ν)}
+    (hc : c ∈ (kummerSetting e hx).cocycles (Set.range fun j : J ↦ primeBelowPlus (w j).place)) :
+    ∑ j : J, (ψ (w j).frob).val • c (toGalPlus E (γ j)) = 0 := by
+  -- The primes below the `w j` are split, with the arithmetic Frobenius elements `φ_j⁻¹`.
+  let p (j : J) : SplitPrime (ℓ ^ ν) (kummerSetting e hx).subgroup :=
+    { prime := primeBelowPlus (w j).place
+      place := (w j).valuationSubring
+      isPlaceOver := (w j).isPlaceOver.isPlaceOver_below
+      frob := toGalPlus E (w j).frob⁻¹
+      isFrob := by simpa [q_primeBelowPlus, isFrob_toGalPlus_iff, -map_inv] using (w j).isFrob_inv
+      frob_mem := toGalPlus_mem_cyclotomicKerPlus_iff.2 (by simpa using (hw j).2)
+      tameGenerator := toGalPlus E (γ j)
+      isTameGeneratorFor := hγ j }
+  have h_inv (j : J) : ψ (w j).frob⁻¹ = -ψ (w j).frob := hψ.hasKummerType.map_inv (hw j).2
+  obtain ⟨y, (hy : (kummerSetting e hx).IsRelation T y), hyψ⟩ := hψ
+  have h_term (j : J) : y (p j).frob (c (p j).tameGenerator) =
+      ofZMod (ℓ ^ ν) (c (toGalPlus E (γ j)) * ψ (w j).frob⁻¹) :=
+    hyψ (w j).frob⁻¹ (c (toGalPlus E (γ j)))
+  have h_sum : ∑ j, c (toGalPlus E (γ j)) * ψ (w j).frob⁻¹ = 0 := by
+    apply ofZMod_injective
+    rw [map_sum, map_zero]
+    exact (sum_congr rfl fun j _ ↦ (h_term j).symm).trans
+      (hy.sum_eq_zero p w_inj w_notMem c hc)
+  simpa [h_inv, mul_comm] using h_sum
+
+/-- Let `x` and `w` be finite families of `ν`-split places and `T` a finite set of primes of `F`
 containing those above `ℓ` or below `x`, such that the `w j` lie above distinct primes of `F`
 outside `T`. Let `γ j` be tame generators at the `w j` normalised over `F`. Let `ψ` be a Kummer map
 off `T`: it comes from an equivariant homomorphism from `G_ν` to the Cartier dual of a twist of
@@ -661,30 +705,8 @@ theorem IsKummerMap.sum_eq_zero {ν e : ℕ} {I : Type} [Finite I] {x : I → Fr
     · rintro u hu ⟨j, rfl⟩
       exact w_notMem j (hT hu)
     · simp [h_unr g ⟨t, fun h ↦ ht (primeBelowPlus_mem_of_mem_conjClosure h), h_inertia⟩]
-  -- The primes below the `w j` are split, with the arithmetic Frobenius elements `φ_j⁻¹`.
-  let p (j : J) : SplitPrime (ℓ ^ ν) (kummerSetting e hx).subgroup :=
-    { prime := primeBelowPlus (w j).place
-      place := (w j).valuationSubring
-      isPlaceOver := (w j).isPlaceOver.isPlaceOver_below
-      frob := toGalPlus E (w j).frob⁻¹
-      isFrob := by simpa [q_primeBelowPlus, isFrob_toGalPlus_iff, -map_inv] using (w j).isFrob_inv
-      frob_mem := toGalPlus_mem_cyclotomicKerPlus_iff.2 (by simpa using (hw j).2)
-      tameGenerator := toGalPlus E (γ j)
-      isTameGeneratorFor := hγ j }
-  have h_inv (j : J) : ψ (w j).frob⁻¹ = -ψ (w j).frob := hψ.hasKummerType.map_inv (hw j).2
-  obtain ⟨y, (hy : (kummerSetting e hx).IsRelation T y), hyψ⟩ := hψ
-  have h_term (j : J) : y (p j).frob ((2 • (fun g ↦ f (z g)) ∘ ofGalPlus) (p j).tameGenerator) =
-      ofZMod (ℓ ^ ν) (2 • f (z (γ j)) * ψ (w j).frob⁻¹) := by
-    change y (toGalPlus E (w j).frob⁻¹) (2 • f (z (ofGalPlus (toGalPlus E (γ j))))) = _
-    rw [ofGalPlus_toGalPlus, hyψ]
-  have h_sum : ∑ j, 2 • f (z (γ j)) * ψ (w j).frob⁻¹ = 0 := by
-    apply ofZMod_injective
-    rw [map_sum, map_zero]
-    exact (sum_congr rfl fun j _ ↦ (h_term j).symm).trans
-      (hy.sum_eq_zero p w_inj w_notMem _ h_mem)
-  suffices h_image : ∑ j, (ψ (w j).frob).val • 2 • f (z (γ j)) = 0 by
-    simpa only [map_sum, map_nsmul] using h_image
-  simpa [h_inv, mul_comm] using h_sum
+  simpa only [map_sum, map_nsmul, Pi.smul_apply, Function.comp_apply, ofGalPlus_toGalPlus] using
+    hψ.sum_nsmul_apply_eq_zero hw w_inj w_notMem hγ h_mem
 
 /-- At a prime of degree one of `E` there is a tame generator in `G` normalised over `F`: an element
 of inertia that moves an `m`-th root of a uniformiser of `F` by the fixed root of unity. -/
@@ -695,6 +717,11 @@ lemma exists_isTameGeneratorFor_toGalPlus (m : ℕ) [NeZero m] (w : FrobeniusDat
   obtain ⟨δ, hδ⟩ := exists_isTameGeneratorFor Gal(Ω/maximalRealSubfield E) m h_place
   obtain ⟨γ, rfl⟩ := inertiaGroup_le_range_toGalPlus _ h_place hδ.1
   exact ⟨γ, hδ⟩
+
+/-- The `ZMod (ℓ ^ ν)`-module structure on `Unit → O / ℓ ^ ν` induced by `ℓ ^ ν`-torsion. -/
+private abbrev zmodQuotSpanModule (ν : ℕ) (O : CoeffRing ℓ) :
+    Module (ZMod (ℓ ^ ν)) (Unit → QuotSpan (ℓ ^ ν : ↑O)) :=
+  AddCommGroup.zmodModule (nsmul_pi_quot_eq_zero dvd_rfl)
 
 /-- Let `w` consist of a prime of `E` of prime norm not above `ℓ`, a place of `Ω` above it and a
 Frobenius element, and let `γ ∈ G` be a tame generator at that place, normalised over `F`. Let `O`
@@ -714,8 +741,7 @@ lemma exists_apply_eq_nsmul_of_mem_evenClasses {ν e : ℕ} {w : FrobeniusDatum 
     w.isPlaceOver.isPlaceOver_below
   have h_notMem : ↑(ℓ ^ ν) ∉ (primeBelowPlus w.place).asIdeal :=
     fun h ↦ hℓ (w.place.isPrime.mem_of_pow_mem ν (by simpa using h))
-  let : Module (ZMod (ℓ ^ ν)) (Unit → QuotSpan (ℓ ^ ν : ↑O)) :=
-    AddCommGroup.zmodModule (nsmul_pi_quot_eq_zero dvd_rfl)
+  let := zmodQuotSpanModule ν O
   obtain ⟨h_coc, -, -, h_locallyConstant⟩ := mem_selmerModule_iff.1 hz.1
   have h_add : ∀ g ∈ inertiaGroup Gal(Ω/maximalRealSubfield E) w.valuationSubring,
       ∀ k ∈ inertiaGroup Gal(Ω/maximalRealSubfield E) w.valuationSubring,
@@ -757,8 +783,7 @@ theorem IsKummerMap.nsmul_apply_tameGenerator_eq_zero {ν e : ℕ} {I : Type} [F
   obtain ⟨m, hm⟩ : ∃ m : ℕ, z (w j).isPlaceOver.tameGenerator = m • z (γ j) :=
     exists_apply_eq_nsmul_of_mem_evenClasses (hw j).1 (hγ j) (w j).isPlaceOver.tameGenerator.2 hz
   -- The values of `z` form a module over `ℤ/ℓ^ν`, in which `n = 2 ψ(φ_j) a`.
-  let : Module (ZMod (ℓ ^ ν)) (Unit → QuotSpan (ℓ ^ ν : ↑O)) :=
-    AddCommGroup.zmodModule (nsmul_pi_quot_eq_zero dvd_rfl)
+  let := zmodQuotSpanModule ν O
   obtain ⟨a, ha⟩ : ∃ a : ZMod (ℓ ^ ν), (n : ZMod (ℓ ^ ν)) = 2 * ψ (w j).frob * a := hn
   have h_kill : (2 * ψ (w j).frob) • z (γ j) = 0 := by
     rwa [← Nat.cast_smul_eq_nsmul (ZMod (ℓ ^ ν)), ZMod.natCast_zmod_val,

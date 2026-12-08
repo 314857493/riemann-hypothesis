@@ -92,10 +92,8 @@ namespace New
 open NumberField Set Subgroup QZChar QZ Nat Algebra IsCyclotomicExtension Cohomology
   MulSemiringAction HeightOneSpectrum Polynomial Valuation IsAlgClosed ZMod
 
-variable {Γ K : Type} [Group Γ] [TopologicalSpace Γ] [Field K] [EmbeddedNumberField K]
-  [MulSemiringAction Γ Ω] [IsProGalois Γ K Ω]
+variable {Γ K : Type} [Group Γ] [Field K] [EmbeddedNumberField K] [MulSemiringAction Γ Ω]
 
-omit [TopologicalSpace Γ] in
 /-- Let `s` be in the inertia group of `A` and send `ζ` (with `ζ ≡ 1` and `ζ ≠ 1`) to `ζ ^ a`. For
 a unit `w` of `A` and `y = (ζ - 1) * w`, the quotient `s • y / y` is `≡ a` modulo the maximal
 ideal. -/
@@ -115,6 +113,8 @@ lemma valuation_smul_div_sub_natCast_lt_one {A : ValuationSubring Ω} {s : Γ}
     simp [geom_sum_eq hζ, ← Finset.sum_mul, mul_div_mul_comm, smul_sub, ha]
   rw [h_sum]
   exact A.valuation.map_sum_lt one_ne_zero fun i _ ↦ h_term i
+
+variable [TopologicalSpace Γ] [IsProGalois Γ K Ω]
 
 /-- A homomorphism `F` from `ℚˣ` to a monoid that is `1` at every prime and not `1` at `-1` is `1`
 exactly at the positive rationals. -/
@@ -141,27 +141,20 @@ lemma map_eq_one_iff_pos {M : Type*} [Monoid M] (F : ℚˣ →* M)
     simpa only [F.map_mul, h_nat, mul_one] using congrArg F h_sign
   simp [h_val, apply_ite F, h_neg]
 
-/-- The tame symbol at the place `v` of a prime `q = v.q` of `ℚ`. Let `ξ` be a character of
-`Gal(Ω/ℚ)` whose kernel is that of the cyclotomic character modulo `q`, `ζ` a primitive `q`-th root
-of unity with `ζ ≡ 1` at `placeOver v`, and `η` a unit there with `((ζ - 1) η) ^ (q - 1) = q`. For
-`x ∈ ℚˣ` a unit at `v` equal to the integer `k` and `g ∈ Gal(Ω/ℚ)`, `ξ` of the local Artin symbol
-of `x` is `ξ g` exactly when `k` is the cyclotomic character modulo `q` of `g`. -/
-lemma abelianLift_artinAt_eq_toHom_iff_of_tame {ξ : QZChar Gal(Ω/ℚ)} {v : FinPlace ℚ}
-    [Fact v.q.Prime] (hξ : ker ξ = cycloGalGroup v.q)
+/-- Let `v` be the place of `ℚ` at a prime `q = v.q`, let `ζ` be a primitive `q`-th root of unity
+with `ζ ≡ 1` at `placeOver v`, and let `η` be a unit there with `((ζ - 1) * η) ^ (q - 1) = q`. If
+`x ∈ ℚˣ` is a unit at `v` equal to the integer `k` and `s` is an element of the inertia group
+above `v` representing the local Artin symbol of `x`, then the cyclotomic character modulo `q` of
+`s` equals `k` in `ZMod q`. -/
+private lemma cyclotomicCharMod_eq_of_localArtin_eq {v : FinPlace ℚ} [Fact v.q.Prime]
     (h_unif : IsUniformizer (placeOver v) (v.q : ℚ)) {ζ η : Ω} (hζ : IsPrimitiveRoot ζ v.q)
     (hζ_cong : (placeOver v).valuation (ζ - 1) < 1) (hη_unit : (placeOver v).valuation η = 1)
-    (h_root : ((ζ - 1) * η) ^ (v.q - 1) = algebraMap ℚ Ω v.q) (k : ℤ) (g : Gal(Ω/ℚ)) (x : ℚˣ)
-    (hu : v.valuation ℚ x = 1) (hx : x.val = k) :
-    abelianLift ξ (artinAt Gal(Ω/ℚ) v (ideleAt v (principalIdele x))) = toHom ξ g ↔
-      k = (cyclotomicCharMod Ω v.q g).val := by
+    (h_root : ((ζ - 1) * η) ^ (v.q - 1) = algebraMap ℚ Ω v.q) {k : ℤ} {x : ℚˣ}
+    (hu_idele : Valued.v (ideleAt v (principalIdele x)).val = 1) (hx : x.val = k)
+    {s : decompGroup Gal(Ω/ℚ) (placeOver v)} (hs : s.val ∈ inertiaGroup Gal(Ω/ℚ) (placeOver v))
+    (hs_art : localArtin Gal(Ω/ℚ) (placeOver v) v (ideleAt v (principalIdele x)) = s) :
+    (cyclotomicCharMod Ω v.q s.val).val = (k : ZMod v.q) := by
   have h_over : IsPlaceOver (placeOver v) v := v.isPlaceOver_placeOver
-  have hu_idele : Valued.v (ideleAt v (principalIdele x)).val = 1 :=
-    (v_algebraMap_eq_valuation _).trans hu
-  -- The symbol of `x` at `v` is the class of an element `s` of the inertia group.
-  obtain ⟨s, hs, hs_art⟩ : ∃ s : decompGroup Gal(Ω/ℚ) (placeOver v),
-      s.val ∈ inertiaGroup Gal(Ω/ℚ) (placeOver v) ∧
-        localArtin Gal(Ω/ℚ) (placeOver v) v (ideleAt v (principalIdele x)) = s :=
-    h_over.exists_mem_inertiaGroup_localArtin_eq (Γ := Gal(Ω/ℚ)) hu_idele
   -- With `y = (ζ - 1) * η` and `s • ζ = ζ ^ a`, the quotient `s • y / y` is `≡ k` by the tame
   -- symbol and `≡ a` by direct computation. So `q` divides `k - a`.
   let a : ℕ := (cyclotomicCharMod Ω v.q s.val : ZMod v.q).val
@@ -185,8 +178,31 @@ lemma abelianLift_artinAt_eq_toHom_iff_of_tame {ξ : QZChar Gal(Ω/ℚ)} {v : Fi
     have h_norm_dvd := Ideal.absNorm_dvd_norm_of_mem h_mem
     rw [h_norm] at h_norm_dvd
     simpa using h_norm_dvd
-  have h_cyc : (cyclotomicCharMod Ω v.q s.val).val = k := by
-    simpa [a] using (intCast_eq_intCast_iff_dvd_sub (a : ℤ) k v.q).mpr h_dvd
+  simpa [a] using (intCast_eq_intCast_iff_dvd_sub (a : ℤ) k v.q).mpr h_dvd
+
+/-- The tame symbol at the place `v` of a prime `q = v.q` of `ℚ`. Let `ξ` be a character of
+`Gal(Ω/ℚ)` whose kernel is that of the cyclotomic character modulo `q`, `ζ` a primitive `q`-th root
+of unity with `ζ ≡ 1` at `placeOver v`, and `η` a unit there with `((ζ - 1) η) ^ (q - 1) = q`. For
+`x ∈ ℚˣ` a unit at `v` equal to the integer `k` and `g ∈ Gal(Ω/ℚ)`, `ξ` of the local Artin symbol
+of `x` is `ξ g` exactly when `k` is the cyclotomic character modulo `q` of `g`. -/
+lemma abelianLift_artinAt_eq_toHom_iff_of_tame {ξ : QZChar Gal(Ω/ℚ)} {v : FinPlace ℚ}
+    [Fact v.q.Prime] (hξ : ker ξ = cycloGalGroup v.q)
+    (h_unif : IsUniformizer (placeOver v) (v.q : ℚ)) {ζ η : Ω} (hζ : IsPrimitiveRoot ζ v.q)
+    (hζ_cong : (placeOver v).valuation (ζ - 1) < 1) (hη_unit : (placeOver v).valuation η = 1)
+    (h_root : ((ζ - 1) * η) ^ (v.q - 1) = algebraMap ℚ Ω v.q) (k : ℤ) (g : Gal(Ω/ℚ)) (x : ℚˣ)
+    (hu : v.valuation ℚ x = 1) (hx : x.val = k) :
+    abelianLift ξ (artinAt Gal(Ω/ℚ) v (ideleAt v (principalIdele x))) = toHom ξ g ↔
+      k = (cyclotomicCharMod Ω v.q g).val := by
+  have h_over : IsPlaceOver (placeOver v) v := v.isPlaceOver_placeOver
+  have hu_idele : Valued.v (ideleAt v (principalIdele x)).val = 1 :=
+    (v_algebraMap_eq_valuation _).trans hu
+  -- The symbol of `x` at `v` is the class of an element `s` of the inertia group.
+  obtain ⟨s, hs, hs_art⟩ : ∃ s : decompGroup Gal(Ω/ℚ) (placeOver v),
+      s.val ∈ inertiaGroup Gal(Ω/ℚ) (placeOver v) ∧
+        localArtin Gal(Ω/ℚ) (placeOver v) v (ideleAt v (principalIdele x)) = s :=
+    h_over.exists_mem_inertiaGroup_localArtin_eq (Γ := Gal(Ω/ℚ)) hu_idele
+  have h_cyc : (cyclotomicCharMod Ω v.q s.val).val = k :=
+    cyclotomicCharMod_eq_of_localArtin_eq h_unif hζ hζ_cong hη_unit h_root hu_idele hx hs hs_art
   have h_sym : abelianLift ξ (artinAt Gal(Ω/ℚ) v (ideleAt v (principalIdele x))) = toHom ξ s :=
     congrArg (abelianLift ξ) (h_over.artinAt_eq_of_localArtin_eq hs_art)
   calc abelianLift ξ (artinAt Gal(Ω/ℚ) v (ideleAt v (principalIdele x))) = toHom ξ g
@@ -224,6 +240,18 @@ section Cyclotomic
 
 variable {q : ℕ} [P : Fact q.Prime] (hq : Fact (2 < q))
 include P hq
+
+/-- For an odd prime `q` and a character `ξ` cutting out the `q`-th roots of unity over `ℚ`, the
+local Artin symbol of `q` at any place `v` of `ℚ` is killed by `ξ`, because `q` is the norm of
+`ζ - 1` from the cyclotomic field `ℚ(μ_q)`. -/
+private lemma abelianLift_artinAt_prime_eq_one {ξ : QZChar Gal(Ω/ℚ)} (hξ : ker ξ = cycloGalGroup q)
+    (v : FinPlace ℚ) (h0 : (q : ℚ) ≠ 0) :
+    abelianLift ξ (artinAt Gal(Ω/ℚ) v (ideleAt v (principalIdele (.mk0 q h0)))) = 1 := by
+  obtain ⟨z, hz⟩ : ∃ z : fixedFieldOf (K := ℚ) (Ω := Ω) (ker ξ), norm ℚ z = q := by
+    rw [hξ]
+    exact ⟨_,
+      norm_zeta_sub_one_of_prime_ne_two _ (cyclotomic.irreducible_rat P.out.pos) hq.out.ne'⟩
+  exact abelianLift_artinAt_eq_one_of_mem_closure (subset_closure ⟨z, congrArg _ hz⟩)
 
 /-- For an odd prime `q`, the character cutting out the `q`-th roots of unity over `ℚ`
 kills the global Artin symbol of a rational number exactly when the number is positive. -/
@@ -271,11 +299,7 @@ private lemma artin_reciprocity_cyclotomic_rat :
     rw [h_two w (.mk0 _ h0) hp_unit]
     obtain rfl | hw := eq_or_ne w v
     · -- `q` is the norm of `ζ - 1` from the field cut out by `ξ`, so its symbol vanishes.
-      obtain ⟨z, hz⟩ : ∃ z : fixedFieldOf (K := ℚ) (Ω := Ω) (ker ξ), norm ℚ z = w.q := by
-        rw [hξ]
-        exact ⟨_,
-          norm_zeta_sub_one_of_prime_ne_two _ (cyclotomic.irreducible_rat hp.pos) hq.out.ne'⟩
-      simpa using abelianLift_artinAt_eq_one_of_mem_closure (subset_closure ⟨z, congrArg _ hz⟩)
+      simpa [Floc] using abelianLift_artinAt_prime_eq_one hq hξ w h0
     · -- For `p ≠ q` the symbol at `v` is `ξ` of a Frobenius at `p`, that at `w` its inverse.
       have h_cyc : (w.q : ℤ) = (cyclotomicCharMod Ω v.q (σ w)).val := by
         simp [(hσ w).cyclotomicCharMod_eq (hq_val' w hw)]
@@ -465,6 +489,32 @@ private noncomputable def QZChar.coprimeOrderSubgroup (g : Γ) (n l : ℕ) : Add
   (Submodule.torsion' ℤ QZ primeToL).toAddSubgroup.comap
     (.mk' (fun χ : QZChar Γ ↦ n • χ.val g) (by simp))
 
+/-- The subgroup of reciprocity characters `χ ∈ reciprocityChars K` for which `n • χ g` has order
+prime to `l`. -/
+private noncomputable abbrev reciprocityCoprimeOrderSubgroup (g : Γ) (n l : ℕ) :
+    AddSubgroup (reciprocityChars (Γ := Γ) K) :=
+  (QZChar.coprimeOrderSubgroup g n l).addSubgroupOf (reciprocityChars K)
+
+/-- For a place `v` of `K`, a Frobenius element `σ` at `v`, a prime `l`, and `n ≠ 0`, the subgroup
+`reciprocityCoprimeOrderSubgroup σ n l` has infinite index (`index = 0`) in
+`reciprocityChars K`. -/
+private lemma index_coprimeOrderSubgroup_addSubgroupOf_reciprocityChars
+    {v : FinPlace K} {σ : Γ} (hσ : IsFrob (placeOver v) v.q σ)
+    {n l : ℕ} (hn : n ≠ 0) (hl : l.Prime) :
+    (reciprocityCoprimeOrderSubgroup (K := K) σ n l).index = 0 := by
+  by_contra h0
+  obtain ⟨χ, hχ, h_ne⟩ :=
+    exists_reciprocity_character v.isPlaceOver_placeOver hσ hl (mul_ne_zero hn h0)
+  have hχ_mem : χ ∈ reciprocityChars K := AddSubgroup.mem_iInf.mpr hχ
+  -- A multiple of `χ` by the index lies in the subgroup, which contradicts Artin's lemma.
+  obtain ⟨⟨a, ha⟩, h_zero⟩ :=
+    (reciprocityCoprimeOrderSubgroup (K := K) σ n l).nsmul_index_mem ⟨χ, hχ_mem⟩
+  have h_zero' :
+      a • (n * (reciprocityCoprimeOrderSubgroup (K := K) σ n l).index) • χ.val σ = 0 := by
+    rw [mul_smul]
+    exact h_zero
+  exact h_ne a ha h_zero'
+
 /-- Given local symbols `s v` that are trivial outside finitely many places, there is a single
 character satisfying reciprocity such that, at each `v` and each prime `l ∣ orderOf (s v)`,
 `orderOf (s v) • χ (σ v)` has order divisible by `l`. -/
@@ -481,22 +531,13 @@ private lemma exists_reciprocity_character_for_local_orders
   have mem_G (χ : QZChar Γ) : χ ∈ G ↔ ∀ y : Kˣ, abelianLift χ (artinMap Γ (principalIdele y)) = 1 :=
     AddSubgroup.mem_iInf
   let H (i : Σ _ : FinPlace K, ℕ) : AddSubgroup G :=
-    (QZChar.coprimeOrderSubgroup (σ i.fst) (n i.fst) i.snd).addSubgroupOf G
+    reciprocityCoprimeOrderSubgroup (σ i.fst) (n i.fst) i.snd
   have mem_H (v : FinPlace K) (l : ℕ) (χ : G) :
       χ ∈ H ⟨v, l⟩ ↔ ∃ a : ℕ, l.Coprime a ∧ a • n v • ((χ : QZChar Γ) : Γ → QZ) (σ v) = 0 :=
     ⟨fun ⟨a, ha⟩ ↦ ⟨a.val, a.prop, ha⟩, fun ⟨a, ha, h0⟩ ↦ ⟨⟨a, ha⟩, h0⟩⟩
   -- By Artin's lemma these subgroups have infinite index.
-  have h_index (v : FinPlace K) (l : ℕ) (hl : l.Prime) : (H ⟨v, l⟩).index = 0 := by
-    by_contra h0
-    obtain ⟨χ, hχ, h_ne⟩ :=
-      exists_reciprocity_character v.isPlaceOver_placeOver (hσ v) hl (mul_ne_zero (hn v) h0)
-    -- A multiple of `χ` by the index lies in `H ⟨v, l⟩`, which contradicts Artin's lemma.
-    obtain ⟨a, ha, h_zero⟩ :=
-      (mem_H v l _).mp ((H ⟨v, l⟩).nsmul_index_mem (⟨χ, (mem_G χ).mpr hχ⟩ : G))
-    have h_zero' : a • (n v * (H ⟨v, l⟩).index) • χ.val (σ v) = 0 := by
-      rw [mul_smul]
-      exact h_zero
-    exact h_ne a ha h_zero'
+  have h_index (v : FinPlace K) (l : ℕ) (hl : l.Prime) : (H ⟨v, l⟩).index = 0 :=
+    index_coprimeOrderSubgroup_addSubgroupOf_reciprocityChars (hσ v) (hn v) hl
   -- Finitely many subgroups of infinite index do not cover `G`.
   obtain ⟨χ, hχ⟩ : ∃ χ : G, ∀ (v : FinPlace K) (l : ℕ), l.Prime → l ∣ n v → χ ∉ H ⟨v, l⟩ := by
     by_contra! h_cover

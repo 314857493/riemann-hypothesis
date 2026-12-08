@@ -74,15 +74,17 @@ open Matrix GeneralLinearGroup Fintype WeilData Exchange Finset Gf stdLattice Sp
   SemilocalField
 open scoped TensorProduct
 
-variable {E n n' : Type} [Field E] [CMType E] [WeilData E] [Fintype n]
-  [DecidableEq n] [Fintype n'] [DecidableEq n'] {P S : Finset (FinPlace E)} {N : ℕ} [Fact N.Prime]
-  {m : Type} [Fintype m] [DecidableEq m]
+variable {E n n' : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] [Fintype n']
+  [DecidableEq n'] {P S : Finset (FinPlace E)} {N : ℕ} {m : Type} [Fintype m] [DecidableEq m]
 
-omit [WeilData E] in
 /-- The component at a finite place `w` of the scalar element `ν` is the scalar matrix `ν w`. -/
 @[simp] lemma scalarFin_atPlace (ν : unitary (𝔸f E)) (w : FinPlace E) :
     ((scalarFin n ν).atPlace w).val = diagonal fun _ : n ↦ ν.val w :=
   diagonal_map rfl
+
+section
+
+variable [WeilData E] [Fact N.Prime]
 
 /-- Let `ν`, `ν'` be finite adeles of norm one. The Weil action with characters `a`, `b` of the pair
 of scalar matrices `(ν, ν')` on the finite part for the standard spaces on `n` and `n'` is the value
@@ -141,6 +143,8 @@ abbrev Space.vacuumProjFinPart {s : n → ℤˣ} (V : Space E n s) (S : Set (Fin
     Module.End ℂ V.finitePart :=
   (V.projOn S).toLinearMap.restrict fun _ ↦ projOn_mem_finitePart
 
+end
+
 namespace IsSplitLevel
 
 /-- The character `g ↦ χ (det g) |det g| ^ (-k / 2)` of `GL n` over `LocProd P`, the product of the
@@ -148,6 +152,7 @@ completions of `E` at the places of `P`. -/
 def detCharAt (χ : HeckeChar E) (k : ℕ) : GL n (LocProd P) →* ℂˣ :=
   (localChar P χ (-k)).toUnitHom.comp det
 
+variable [WeilData E] in
 /-- The operator `v ↦ Ψ ⊗ v` of the Schrödinger model at `P` on the finite part for the standard
 spaces on `n` and `n'`, as a linear function of the function `Ψ` of matrices over `LocProd P`. Here
 `Ψ` is read as a function of finite adelic matrices through their components at `P`. -/
@@ -158,6 +163,8 @@ def schrodingerOpAt : (Matrix n' n (LocProd P) → ℂ) →ₗ[ℂ]
       v.property⟩)
     (by simp [Pi.add_comp]) (by simp [Pi.smul_comp]) (by simp) (by simp)
 
+section
+
 variable [h : IsSplitLevel P N]
 
 /-- The element of the finite adelic unitary group that is supported above `N` and has the given
@@ -165,7 +172,6 @@ components at `P`. -/
 def embedGL : GL n (LocProd P) →* Gf E n :=
   (ofSplitPlaces h.star_notMem).comp (.pi fun w ↦ map (Pi.evalRingHom _ w))
 
-omit [WeilData E] [Fact N.Prime] in
 @[simp] lemma atPlaces_embedGL (g : GL n (LocProd P)) : atPlaces P (embedGL g) = g := by
   ext i j w : 3
   have h_at : (embedGL g).atPlace w = GeneralLinearGroup.map (Pi.evalRingHom _ w) g :=
@@ -173,7 +179,7 @@ omit [WeilData E] [Fact N.Prime] in
   exact congrArg (fun k : GL n (LocField w.val) ↦ k i j) h_at
 
 open scoped Classical in
-omit [WeilData E] in
+variable [Fact N.Prime] in
 /-- At a place `w` of `P`, the component `atPlace w` of `embedGL (diagN (P := P) (N := N) n S)` is
 `diag (1, …, 1, N)` if `w` is in `S`, and `1` otherwise. -/
 lemma atPlace_embedGL_diagN (w : P) : (embedGL (diagN (P := P) (N := N) n S)).atPlace w =
@@ -181,14 +187,9 @@ lemma atPlace_embedGL_diagN (w : P) : (embedGL (diagN (P := P) (N := N) n S)).at
       if i.isLeft then 1 else if ↑w ∈ S then .mk0 (N : LocField w.val) NeZero.out else 1 :=
   (atPlace_ofSplitPlaces star_notMem _ w).trans (by simp [diagN, Units.ext_iff])
 
-omit [WeilData E] [Fact N.Prime] in
 /-- Embedding `g : GL n (LocProd P)` via `embedGL` lies in `supportedOn n P`. -/
 lemma embedGL_mem_supportedOn (g : GL n (LocProd P)) : embedGL g ∈ supportedOn n P :=
   ofSplitPlaces_mem_supportedOn star_notMem _
-
-section
-
-omit [WeilData E] [Fact N.Prime]
 
 include h in
 /-- The place set `P` is conjugate-disjoint (`Set.IsConjDisjoint`). -/
@@ -210,11 +211,7 @@ lemma mem_integralAbove_of_inclGL_eq {g : Gf E n} {a : GL n (O (F := LocProd P))
   -- A place above `N` or its conjugate lies in `P`, and integrality passes to the conjugate.
   exact ((h.natCast_mem_iff w).1 hw).elim (h_at w) (atPlace_star_mem_iff.1 <| h_at _ ·)
 
-end
-
-section
-
-omit [WeilData E]
+variable [Fact N.Prime]
 
 /-- Let `x` be the component at `P` of `N u`, assumed integral. Its reduction modulo `N` is `c`
 exactly when `u - c / N` is integral at `P`, with `c / N = residueOverN c`. -/
@@ -266,11 +263,14 @@ lemma liftFn_eq_residueDatum (f : Matrix n' n (P → ZMod N) → ℂ) :
   · congr!
     exact congrArg _ (dite_eq_left _)
 
+omit [DecidableEq n] [DecidableEq n'] in
 /-- The composite of `h.liftFn f` with the map sending `T` to the entrywise image of `vecToMatrix T`
 under `evalPlaces P` is a Schwartz–Bruhat function at `P`. -/
-instance isSchwartzBruhat_liftFn (f : Matrix n' n (P → ZMod N) → ℂ) :
+@[instance]
+theorem isSchwartzBruhat_liftFn (f : Matrix n' n (P → ZMod N) → ℂ) :
     IsSchwartzBruhat P (h.liftFn f ∘ fun T : n' × n → 𝔸f E ↦
       (vecToMatrix T).map (evalPlaces P)) := by
+  classical
   simpa [liftFn_eq_residueDatum] using
     isSchwartzBruhat_residueDatum (w := fun w : P ↦ w.val) _ (by grind [star_notMem])
 
@@ -290,7 +290,9 @@ lemma isSchwartzBruhat_liftFn_mul (g : GL n (LocProd P))
     using!
     (h.isSchwartzBruhat_liftFn f).comp_mulVec M
 
-end
+section
+
+variable [WeilData E]
 
 /-- Let `P` hold one place of each conjugate pair above the prime `N`, all unramified of degree one
 (`IsSplitLevel P N`). Let `Ψ = liftFn f` be `f` of the reduction modulo `N` on integral matrices at
@@ -322,7 +324,6 @@ lemma pairWeilFinite_schrodingerOpAt (g : GL n (LocProd P))
   congr 1
   simp [-atPlaces_embedGL, field]
 
-omit [Fact N.Prime] in
 /-- Suppose the base change of `a` is unramified at every place of `P`. Let
 `χ = a.spaceChar i` be this base change divided by the `i`-th power of the splitting character `υ`.
 The character `detCharAt χ k: x ↦ χ (det x) |det x| ^ (-k / 2)` of the invertible matrices at `P` is
@@ -340,9 +341,7 @@ lemma detCharAt_inclGL (a : AutChar E)
   ext
   simp [detCharAt, localChar, g.map_det, norm_locField_eq_q_zpow, h_unit, h_space]
 
-section
-
-omit [WeilData E]
+end
 
 /-- Let `P` hold one place of each conjugate pair above the prime `N`, all unramified of degree one
 (`IsSplitLevel P N`). The character `detCharAt χ k` is `g ↦ χ (det g) |det g| ^ (-k / 2)` over the
@@ -409,6 +408,7 @@ lemma exists_sub_residueOverN_mem_iff (z : 𝔸f E) :
     Function.invFun_eq (by simpa [mem_O_locProd, idem_mul_mem_Ô] using hz)
   exact (reduction_eq_iff_idem_mul_mem hx).symm
 
+omit [Fact N.Prime] in
 /-- The finite adele `residueOverN y`, which is `y w / N` at each `w ∈ P` and `0` elsewhere,
 multiplied on the left by its conjugate `star (residueOverN y)`, is zero. -/
 lemma star_residueOverN_mul_self (y : P → ZMod N) : star (residueOverN y) * residueOverN y = 0 := by
@@ -419,9 +419,6 @@ end
 
 section Glued
 
-omit h
-
-omit [WeilData E] [Fact N.Prime] in
 /-- The idempotent of the places in `P` and their conjugates is that of the places in `S` and their
 conjugates, both being the places above `N`. -/
 lemma idem_add_star_eq [hP : IsSplitLevel P N] (hS : IsSplitLevel S N) :
@@ -430,7 +427,8 @@ lemma idem_add_star_eq [hP : IsSplitLevel P N] (hS : IsSplitLevel S N) :
   simp [idem_apply]
   grind [hP.star_notMem w, hS.star_notMem w, hP.natCast_mem_iff w, hS.natCast_mem_iff w]
 
-omit [WeilData E] in
+variable [Fact N.Prime]
+
 /-- Let `P` and `S` each hold one place of every conjugate pair above the prime `N`, all unramified
 of degree one (`IsSplitLevel`). Let `y / N = residueOverN y` run over the classes with simple poles
 at `S`. Let `p` be `N` at `S` and `1` elsewhere, so that `N + 1 - p` is `1` at `S` and `N`
@@ -455,6 +453,8 @@ lemma exists_sub_mem_and_sub_star_mem_iff [hP : IsSplitLevel P N] (hS : IsSplitL
   simp only [z, hp, star_sub, star_add, star_mul', star_star, star_one, star_natCast] at h_sub h_mul
   grind [hb y, idem_mul_star hP.isConjDisjoint, idem_mul_star hS.isConjDisjoint,
     hP.idem_add_star_eq hS, idem_mul_residueOverN, idem_mul_self, star_mul']
+
+variable [WeilData E]
 
 open scoped Classical in
 /-- Let `P` and `S` each hold one place of every conjugate pair above the prime `N`, all unramified
@@ -855,7 +855,7 @@ variable {P : Parameters} {D : Data P} (ϑ : D.TameChar) (j : ℕ)
 (`IsLiftWeight`) from `X_j = D.X j` to `X_{j+1}` along the exponent ⌊n_{j+1} / 2⌋ - κ_{j+1}. That
 is, n_j < n_{j+1}, and no column has a height strictly between n_j and n_{j+1}. Also,
 `D.lastEntry j τ` is this exponent plus the number of columns of height n_j at `τ`. -/
-lemma isLiftWeight_columnCount (j : ℕ) : IsLiftWeight (D.X j) (D.X (j + 1)) D.columnCount
+lemma isLiftWeight_columnCount : IsLiftWeight (D.X j) (D.X (j + 1)) D.columnCount
     (fun τ : D.Φ ↦ (Fintype.card (D.X (j + 1)) / 2 : ℕ) - D.liftWeight (j + 1) τ)
       (D.lastEntry j) := by
   have h_rank : Fintype.card (D.X j) < Fintype.card (D.X (j + 1)) := by grind [card_X, n_succ]
