@@ -449,7 +449,7 @@ lemma conj_weilMultiplier_of_eq_neg {g : G E s} {t : n → ℤˣ} {g₁ : G E t}
   ring
 
 omit [WeilData E] in
-/-- The negated-form automorphism `g.neg` preserves the determinant. -/
+/-- The element `g.neg` of signs `-s`, with the same matrix as `g`, has the same determinant. -/
 @[simp]
 lemma G.det_neg : g.neg.det = g.det := by simp [Subtype.ext_iff]
 
