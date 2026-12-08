@@ -784,12 +784,9 @@ lemma DescentsVanish.integral_frameChar_eq_zero {T : Set (FinPlace E)} {Y : G E 
       g⁻¹.adeleMatrix * (V.x⁻¹.val * x₀.map toAdele) * m.val = (scaleIdele E).val • x g := by
     simp [x, movedFrame_inv_definiteBlockEmb_mul, V, m, x₀, firstFrame, Matrix.mul_assoc,
       Units.smul_def, adeleMatrix]
-  have h_trivial (g : G E (1 : n → ℤˣ)) (φ : 𝒮 ((stdSpace E Empty).hom V)) :
-      pairWeil (stdSpace E Empty) V 1 1 (1, g) φ = φ := by
-    simp [pairWeil_apply, Subsingleton.eq_one (G.onHom (1, g))]
   have h_term (g : G E (1 : n → ℤˣ)) : A.thetaTerm V υ 1 f g₀ x₀ g * Y g =
       c₁ * c₂ * (frameChar T (x g) u * frameWeight (x g) • Y g) := by
-    rw [Splitting.thetaTerm, homSlice_levi, h_frame, h_trivial, map_smul, h_theta]
+    rw [Splitting.thetaTerm, homSlice_levi, h_frame, pairWeil_empty_left, map_smul, h_theta]
     simp only [c₁, smul_eq_mul, Complex.real_smul, mul_assoc]
   simp only [h_term, integral_const_mul, mul_eq_zero_iff_left hc_ne] at h_int h_zero
   exact ⟨(integrable_const_mul_iff hc_ne.isUnit _).1 h_int, h_zero⟩

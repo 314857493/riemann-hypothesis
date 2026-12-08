@@ -240,6 +240,11 @@ variable [WeilData E]
 lemma pairWeil_apply (f : 𝒮 (S.hom T)) :
     pairWeil S T a b p f = pairChar a b p • ω (S.hom T) (G.onHom p) f := rfl
 
+/-- For trivial characters the pair acts trivially when the source space has rank zero. -/
+lemma pairWeil_empty_left (h : G E s') (φ : 𝒮 ((stdSpace E Empty).hom T)) :
+    pairWeil (stdSpace E Empty) T 1 1 (1, h) φ = φ := by
+  simp [pairWeil_apply, Subsingleton.eq_one (G.onHom (1, h))]
+
 @[fun_prop]
 lemma continuous_pairWeil :
     Continuous fun q : (G E s × G E s') × 𝒮 (S.hom T) ↦ pairWeil S T a b q.1 q.2 := by
