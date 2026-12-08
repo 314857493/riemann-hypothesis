@@ -177,8 +177,8 @@ lemma analyticOrderAt_entireL_ne_top (s : ℂ) : analyticOrderAt (entireL χ) s 
   exact fun h_top ↦ entireL_ne_zero χ le_rfl
     (congrFun ((analyticOrderAt_eq_top_iff_eq_zero s (by fun_prop)).1 h_top) 1)
 
-/-- Bridges `analyticOrderNatAt` to nonvanishing of `entireL χ s`, using finite order
-(`analyticOrderAt_entireL_ne_top`) so `Nat.cast` is faithful. -/
+/-- For `s : ℂ`, `analyticOrderNatAt (entireL χ) s = 0` if and only if `entireL χ s ≠ 0`, since
+the order is finite (`analyticOrderAt_entireL_ne_top`), so `Nat.cast` is faithful. -/
 lemma analyticOrderNatAt_entireL_eq_zero_iff (s : ℂ) :
     analyticOrderNatAt (entireL χ) s = 0 ↔ entireL χ s ≠ 0 := by
   rw [← (analyticAt_entireL χ s).analyticOrderAt_eq_zero,
