@@ -399,6 +399,21 @@ lemma hasMatrixSize_weylElem_inv (hp : ∀ a : Fin 𝔰.ϱ, a < j → (p a : A) 
       star_mem_ofSize (hp ⟨_, hm.2⟩ hm.1), hp_inv ⟨_, hm.2⟩ hm.1]
   · simp [weylElem, weylOn, hm, apply_ite (· ∈ S.ofSize i), h_one, h_zero]
 
+omit [IsHermitianUnit T.splitGram] hK in
+/-- If the `eStar a` column of the isometry `s` has size `d`, then `eStar a` gives a short dual of
+length `d + 1` between the gauges at `1` and `1 * s⁻¹`. -/
+private lemma hasShortDual_one_inv_of_col {d : ℕ} {a : Fin 𝔰.ϱ}
+    (h_col : ∀ i : 𝔰.BesselIndex,
+      (s : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) i (eStar a) ∈ S.ofSize d) :
+    S.HasShortDual 1 (1 : T.G) (1 * s⁻¹) a (d + 1) := by
+  have h_diff : (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) *ᵥ Pi.single (eStar a) 1 -
+      s.val.val *ᵥ Pi.single (eStar a) 1 ∈ S.vecsOfSize (d + 1) := by
+    rw [one_mulVec, mulVec_single_one]
+    exact sub_mem_vecsOfSize (single_mem_vecsOfSize (eStar a)) h_col
+  exact ⟨Pi.single (eStar a) 1, fun b _ ↦ Pi.single_eq_of_ne (by aesop) 1, by simp,
+    lengthLeAt_one_iff.2 (single_mem_vecsOfSize (eStar a)), Pi.single (eStar a) 1, .refl _ _,
+    by simpa using h_diff⟩
+
 omit hK in
 /-- Let j ≤ ϱ and let the isometry s lie in `unipotentBelow j`. If the columns s e*_a, a < j,
 have size d, then s⁻¹ has size (4 (d + 1) + 12) j + 5. -/
@@ -422,14 +437,8 @@ lemma hasMatrixSize_inv_of_mem_unipotentBelow {d : ℕ} (hj : j ≤ 𝔰.ϱ)
     simpa [Matrix.one_apply, Pi.single_apply] using
       mem_partialUnitriangularGroup.1
         (unipotentBelow_le_partialUnitriangularGroup (inv_mem hs_unip)) k (inl a) hk (.inl ⟨ha, ha⟩)
-  have h_dual (a : Fin 𝔰.ϱ) (ha : a.val < j) : S.HasShortDual 1 (1 : T.G) (1 * s⁻¹) a c := by
-    have h_diff : (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) *ᵥ Pi.single (eStar a) 1 -
-        s.val.val *ᵥ Pi.single (eStar a) 1 ∈ S.vecsOfSize c := by
-      rw [one_mulVec, mulVec_single_one]
-      exact sub_mem_vecsOfSize (single_mem_vecsOfSize (eStar a)) (h_col a ha)
-    exact ⟨Pi.single (eStar a) 1, fun b _ ↦ Pi.single_eq_of_ne (by aesop) 1, by simp,
-      lengthLeAt_one_iff.2 (single_mem_vecsOfSize (eStar a)), Pi.single (eStar a) 1, .refl _ _,
-      by simpa using h_diff⟩
+  have h_dual (a : Fin 𝔰.ϱ) (ha : a.val < j) : S.HasShortDual 1 (1 : T.G) (1 * s⁻¹) a c :=
+    hasShortDual_one_inv_of_col (h_col a ha)
   have h_differ : S.GaugesDifferLe 1 (1 : T.G) (1 * s⁻¹) 0 (0 + (4 * c + 12) * j) :=
     h_top.on_whole_space_of_hasShortDual (by simp) (S.zero_one_mem_ofSize 1).right hj
       (fun a _ ↦ ⟨_, .refl _ _, lengthLeAt_one_iff.2 (single_mem_vecsOfSize (inl a))⟩) h_lift h_dual
