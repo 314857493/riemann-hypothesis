@@ -244,12 +244,12 @@ lemma frameProducts_mulVec_of_frameImage_eq
 lemma eq_zero_of_ratMiddle_form_eq_zero (w : 𝔰.MiddleIndex → E) (hw : w (Sum.inr ()) = 0)
     (h_norm : star w ⬝ᵥ S.ratMiddle E *ᵥ w = 0) :
     w = 0 := by
-  let v₀ : InfinitePlace E := Classical.ofNonempty
-  -- at an infinite place the form is the sum of the squared absolute values on `X₀`
-  have h_sum : ∑ i : 𝔰.κ, ‖Φ v₀ (w (Sum.inl i))‖ ^ 2 = 0 := by
-    simpa [middleGram, hw, conj_mul', dotProduct, mulVec, Matrix.one_apply, ← ofReal_inj]
-      using congrArg (Φ v₀) h_norm
-  simpa [hw, funext_iff, sum_eq_zero_iff_of_nonneg] using h_sum
+  have hx : w ∘ Sum.inl = 0 := eq_zero_of_star_dotProduct_self (by
+    simpa [middleGram, hw, dotProduct, mulVec, Matrix.one_apply] using h_norm)
+  funext i
+  cases i with
+  | inl a => exact congrFun hx a
+  | inr u => exact hw
 
 section FrameProducts
 

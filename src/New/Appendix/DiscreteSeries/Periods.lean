@@ -297,6 +297,18 @@ private lemma one_le_laplace_scale {n m : Type*} [Fintype n] [Fintype m] [Nonemp
   rw [hT]
   exact one_le_mul_of_one_le_of_one_le (one_le_pow₀ h_card) h_log_β
 
+/-- For `1 ≤ d`, `d + 1 ≤ D`, `D + L ≤ β`, `log β ≥ 1`, and `T = D² log β`, both `d²` and
+`d² log (d + L + 1)` are at most `T`. -/
+private lemma sq_and_sq_mul_log_le_laplace_scale {L : ℕ} {D β T d : ℝ}
+    (hβ_le : D + L ≤ β) (h_log_β : 1 ≤ β.log) (hT : T = D ^ 2 * β.log)
+    (hd : 1 ≤ d) (hd' : d + 1 ≤ D) :
+    d ^ 2 ≤ T ∧ d ^ 2 * (d + L + 1).log ≤ T := by
+  have h_sq : d ^ 2 ≤ D ^ 2 := pow_le_pow_left₀ (by linarith) (by linarith) 2
+  have h_log : (d + L + 1).log ≤ β.log := log_le_log (by positivity) (by linarith)
+  rw [hT]
+  exact ⟨h_sq.trans (le_mul_of_one_le_right (sq_nonneg _) h_log_β),
+    mul_le_mul h_sq h_log (log_nonneg (by linarith)) (sq_nonneg _)⟩
+
 omit [Nonempty n] [Nonempty m] in
 /-- Near the identity (`‖(j s).1 - 1‖ ≤ 2⁻¹` and `‖(j s).2 - 1‖ ≤ 2⁻¹`), the phase `φ s` equals
 the difference of the two matrix-logarithm traces, so `l.laplaceIntegrand k j φ s` factors as the
@@ -336,16 +348,8 @@ lemma IsLaplaceDatum.norm_laplaceIntegrand_le_mul_re_add_of_near
   have hm_pos : (1 : ℝ) ≤ card m := Nat.one_le_cast.2 Fintype.card_pos
   have hT_one : 1 ≤ T := one_le_laplace_scale h_log_β hT
   have hδ_half : δ ≤ 2⁻¹ := by nlinarith only [hT_one, hδ]
-  have h_dim (d : ℝ) (hd : 1 ≤ d) (hd' : d + 1 ≤ card n + card m) :
-      d ^ 2 ≤ T ∧ d ^ 2 * (d + L + 1).log ≤ T := by
-    have h_sq : d ^ 2 ≤ (card n + card m : ℝ) ^ 2 :=
-      pow_le_pow_left₀ (by linarith) (by linarith) 2
-    have h_log : (d + L + 1).log ≤ β.log := log_le_log (by positivity) (by linarith)
-    rw [hT]
-    exact ⟨h_sq.trans (le_mul_of_one_le_right (sq_nonneg _) h_log_β),
-      mul_le_mul h_sq h_log (log_nonneg (by linarith)) (sq_nonneg _)⟩
-  obtain ⟨hn_sq, hn_log⟩ := h_dim (card n) hn_pos (by linarith)
-  obtain ⟨hm_sq, hm_log⟩ := h_dim (card m) hm_pos (by linarith)
+  obtain ⟨hn_sq, hn_log⟩ := sq_and_sq_mul_log_le_laplace_scale hβ_le h_log_β hT hn_pos (by linarith)
+  obtain ⟨hm_sq, hm_log⟩ := sq_and_sq_mul_log_le_laplace_scale hβ_le h_log_β hT hm_pos (by linarith)
   set ratio_l : ℂ := l.dsCoeff (j s).1 /
     cexp (intDiagonal l.lowestKType * logOneAdd (subOnePair j s).1).trace
   set ratio_k : ℂ := (-k).dsCoeff (j s).2 /
