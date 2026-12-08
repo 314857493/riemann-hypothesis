@@ -73,6 +73,7 @@ lemma CriticalPair.L_inv (p : D.CriticalPair) :
       p.character.L {w : FinPlace D.E | D.IsChosen w} :=
   p.hasWeight.L_inv p.tamePart_eq_one
 
+/-- The product `D.lRatioProd ν s ϑ` of ratios of norms of Hecke `L`-values is nonnegative. -/
 lemma lRatioProd_nonneg (ν : AutChar D.E) (s : ℕ) (ϑ : D.TameChar) : 0 ≤ D.lRatioProd ν s ϑ :=
   prod_nonneg fun _ _ ↦ div_nonneg (norm_nonneg _) (norm_nonneg _)
 
@@ -147,11 +148,15 @@ lemma HasAbsUpToNormPower.of_norm_sq_eq_mul_card_zpow (e : ℕ) (C : ℝ) (k : �
   refine ⟨C * (((∏ i, (D.chosenPlace i).q) ^ e : ℕ) : ℝ) ^ k, k, fun ϑ ↦ ?_⟩
   simp [hc, card_residueRing_twistModulus, mul_zpow, mul_assoc]
 
+/-- The constant function `1` has absolute value `1` up to a norm power. -/
 lemma HasAbsUpToNormPower.one : D.HasAbsUpToNormPower 1 1 := ⟨1, 0, by simp⟩
 
+/-- Every constant function `fun _ ↦ a` has absolute value `1` up to a norm power. -/
 lemma HasAbsUpToNormPower.const (a : ℂ) : D.HasAbsUpToNormPower (fun _ : D.MFoldTwist ↦ a) 1 :=
   ⟨‖a‖ ^ 2, 0, by simp⟩
 
+/-- If `c` has absolute value `f` up to a norm power, then `c⁻¹` has absolute value `f⁻¹` up to a
+norm power. -/
 lemma HasAbsUpToNormPower.inv (h : D.HasAbsUpToNormPower c f) : D.HasAbsUpToNormPower c⁻¹ f⁻¹ := by
   rw [hasAbsUpToNormPower_iff] at h ⊢
   exact h.inv
@@ -252,6 +257,7 @@ lemma IsRamifiedRatio.nonneg {G : D.MFoldTwist → ℝ} (h : D.IsRamifiedRatio G
   obtain ⟨p, n, -, h_eq⟩ := h
   simpa [h_eq] using lRatioProd_nonneg p.character p.z (ϑ.pow n)
 
+/-- A ramified ratio (`IsRamifiedRatio`) takes the value `1` at the trivial twist. -/
 lemma IsRamifiedRatio.apply_one {G : D.MFoldTwist → ℝ} (h : D.IsRamifiedRatio G) : G 1 = 1 := by
   obtain ⟨p, n, -, h_eq⟩ := h
   rw [h_eq, p.lRatioProd_one_pow]
@@ -277,6 +283,8 @@ noncomputable def quotientPair (n : D.LiftIndex) : D.CriticalPair where
     grw [(Set.mem_Icc.1 n.property).2]
     exact D.le_of_hasLogBound
 
+/-- For every `i`, the character of `D.quotientPair n` is the ratio
+`D.untwistedLiftChar (i + n) / D.untwistedLiftChar i`. -/
 lemma quotientPair_character (n : D.LiftIndex) (i : ℕ) :
     (D.quotientPair n).character = D.untwistedLiftChar (i + n) / D.untwistedLiftChar i := by
   simp [quotientPair, untwistedLiftChar, pow_add, ← mul_assoc]
