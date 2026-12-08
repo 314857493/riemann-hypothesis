@@ -126,6 +126,8 @@ lemma Selmer.valuation_intQpBar_le_iff (x y : PadicAlgCl p) :
     intQpBar p x ≤ intQpBar p y ↔ ‖x‖ ≤ ‖y‖ :=
   v.isEquiv_valuation_valuationSubring.symm x y
 
+/-- An element of `ℚ̄_p` lies in the maximal ideal of `intQpBar p` (`intQpBar p z < 1`) if and only
+if its norm is less than `1`. -/
 @[simp]
 lemma Selmer.valuation_intQpBar_lt_one_iff {z : PadicAlgCl p} : intQpBar p z < 1 ↔ ‖z‖ < 1 := by
   simpa using (valuation_intQpBar_le_iff 1 z).not
