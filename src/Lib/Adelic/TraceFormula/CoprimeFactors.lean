@@ -776,8 +776,7 @@ theorem eq_zero_of_coprime_factors (hAB : IsCoprime A B) (hA : ¬IsUnit A) (hB :
       (by simpa only [hΨ y hy.2] using integrable_prodMk_left Ψ Measure.haar y)
   -- Step 2: `I` kills the image of `Ψ`.
   have h_zero : I ((vol : ℂ) • ψ) = 0 :=
-    hI.eq_zero_of_isImage h_slice (isOpen_localIntGL w) (isCompact_localIntGL w) Measure.haar
-      h_integral h_image
+    hI.eq_zero_of_isImage h_slice Measure.haar h_integral h_image
   rw [map_smul, hI.map_compactMean] at h_zero
   simpa [h_vol] using h_zero
 
