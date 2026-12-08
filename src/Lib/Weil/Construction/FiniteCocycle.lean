@@ -448,6 +448,31 @@ lemma eq_one_of_gauss_sum_of_inert {w : FinPlace E} (hw : star w = w) {Q : Type*
     h_rot_term
     (fun _ ↦ isOfFinOrder_ψf _) (by simpa using h_smul 0 0) h_real h_mod hc (by simpa using h_eq)
 
+/-- Let `w` be a split place (`star w ≠ w`), and let `Q` be a finite `Ô E`-module killed by
+`idem (star {w})ᶜ`, the idempotent that is `1` off `star w` and `0` at it. Let `γ` be
+hermitian-quadratic modulo the kernel of `selfDualAddChar E`. Then every term of the Gauss sum
+of `γ` is `1`. Hence if `‖c‖ = 1` and `c * m₁ * m₂ = (∑ q, selfDualAddChar E (γ q)) * m₃` with
+`m₁ ≠ 0`, `m₂ ≠ 0`, and `0 ≤ m₃ / m₂ / m₁`, then `c = 1`. -/
+lemma eq_one_of_gauss_sum_of_isSplit {w : FinPlace E} (hw : w.IsSplit) {Q : Type*}
+    [AddCommGroup Q] [Module (Ô E) Q] [Fintype Q] {γ : Q → 𝔸f E}
+    (h_smul : ∀ (t : Ô E) (q : Q),
+      selfDualAddChar E (γ (t • q)) = selfDualAddChar E (star (t : 𝔸f E) * t * γ q))
+    (h_kill : ∀ q : Q, (⟨idem (star {w})ᶜ, idem_mem_Ô (star {w})ᶜ⟩ : Ô E) • q = 0)
+    {c m₁ m₂ m₃ : ℂ} (hc : ‖c‖ = 1) (hm₁ : m₁ ≠ 0) (hm₂ : m₂ ≠ 0) (h_nonneg : 0 ≤ m₃ / m₂ / m₁)
+    (h_eq : c * m₁ * m₂ = (∑ q : Q, selfDualAddChar E (γ q)) * m₃) :
+    c = 1 := by
+  -- `1 - t` acts as the identity on `Q` and has norm `0`, so every term of the sum is `1`.
+  let t : Ô E := ⟨idem (star {w})ᶜ, idem_mem_Ô _⟩
+  have h_idem : (1 - star t.val) * (1 - t) = 0 := by
+    ext1 u
+    by_cases hu : u = w <;> simp [t, star_idem, hu, hw]
+  have h_one (q : Q) : selfDualAddChar E (γ q) = 1 := by
+    simpa [t, sub_smul, h_kill, h_idem] using h_smul (1 - t) q
+  have h_quot : c = Fintype.card Q * (m₃ / m₂ / m₁) := by
+    simpa [h_one, field, hm₁, hm₂, mul_right_comm] using h_eq
+  have hc_nonneg : 0 ≤ c := (mul_nonneg (Nat.cast_nonneg _) h_nonneg).trans_eq h_quot.symm
+  exact (eq_coe_norm_of_nonneg hc_nonneg).trans (mod_cast hc)
+
 /-- **The finite cocycle is trivial**: `finProjAction.1 g s = 1` for all `g`, `s` in the finite
 unitary group. It is stated as membership of `s` in `New.Heisenberg.IsVacuum.cocycleRadical` for the
 action `New.stdLattice.finProjAction`, the subgroup of the `s` with `finProjAction.1 g s = 1` for
@@ -494,20 +519,11 @@ lemma mem_cocycleRadical ⦃s : Gf E ι⦄ :
     · exact h_int hu
     · simp [mem_supportedOn.1 hs _ huw hu]
   by_cases! hw : w.IsSplit
-  · -- Split place: `1 - t` acts as the identity and has norm `0`, so every term of the sum is `1`.
-    have h_idem : (1 - star t.val) * (1 - t) = 0 := by
-      ext1 u
-      by_cases hu : u = w <;> simp [t, star_idem, hu, hw]
-    have h_one (q : Q) : selfDualAddChar E (γ q) = 1 := by
-      simpa [sub_smul, h_kill, h_idem] using (h_smul (1 - t) q).1
-    -- The phases of `finMultiplier a` and of `finMultiplier s⁻¹ * finMultiplier (a * s)` cancel.
-    have h_quot : finProjAction.1 (a * b) s =
-        Fintype.card Q * (finMultiplier a / finMultiplier (a * s) / finMultiplier s⁻¹) := by
-      simpa [h_one, field, finMultiplier_ne_zero, mul_right_comm] using h_sum
-    have h_nonneg : 0 ≤ finProjAction.1 (a * b) s :=
-      (mul_nonneg (Nat.cast_nonneg _) (finMultiplier_div_nonneg_of_isSplit hw ha hs)).trans_eq
-        h_quot.symm
-    exact (eq_coe_norm_of_nonneg h_nonneg).trans (mod_cast norm_cocycle_eq_one (a * b) s)
+  · -- Split place: the Gauss sum is `Fintype.card Q`, and the phases of `finMultiplier a` and
+    -- `finMultiplier s⁻¹ * finMultiplier (a * s)` cancel.
+    exact eq_one_of_gauss_sum_of_isSplit hw (fun t q ↦ (h_smul t q).1) h_kill
+      (norm_cocycle_eq_one (a * b) s) (finMultiplier_ne_zero _) (finMultiplier_ne_zero _)
+      (finMultiplier_div_nonneg_of_isSplit hw ha hs) h_sum
   -- Inert place: `w.q = r ^ 2` with `-r ≡ 1` modulo `4`, and the multipliers are powers of `-r`.
   obtain ⟨r, hr_sq, hr_mod⟩ := HasEnoughRootsOfUnity.exists_sq_eq_q_of_inert (w := w) hw
   obtain ⟨k₁, hk₁⟩ := exists_finMultiplier_eq_neg_pow hw hr_sq (inv_mem hs)
