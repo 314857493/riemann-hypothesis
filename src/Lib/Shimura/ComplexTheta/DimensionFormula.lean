@@ -106,7 +106,7 @@ lemma IsAppellHumbert.summable_and_analyticAt_tsum {P : Type*} {b : P} [FinCompl
       ∀ᶠ r : ℝ × P × StrongDual ℂ V × V × V in nhds (0, b, p), ∀ y ∈ Metric.sphere (0 : ℝ × V) 1,
         (exponent (r.2.1, (y.1 * r.1) • r.2.2) y.2).re + y.1 * r.1 * ‖y.2‖ < y.1 ^ 2 := by
     refine (isCompact_sphere 0 1).eventually_forall_of_forall_eventually fun (s, x) hx ↦
-      ContinuousAt.eventually_lt (by fun_prop) (continuousAt_snd.fst.pow 2) ?_
+      ContinuousAt.eventually_lt (by fun_prop) (by fun_prop) ?_
     -- At `r = (0, b, p)` the left side is `-Re (B x (T b x)) / 2`: negative if `x ≠ 0`, and zero
     -- if `x = 0`, when `s ≠ 0` as `(s, x)` lies on the sphere.
     have h_base : -((B x (T b x)).re / 2) < s ^ 2 := by
