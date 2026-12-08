@@ -219,6 +219,8 @@ lemma frobenius_pow_congr (x : W) : (T.p : R) ∣ T.embedding (s + n) x - T.embe
 variable {n r i a a' g x}
 
 omit [NeZero N] in
+/-- Non-vanishing of `T.sqrtPrime` in characteristic zero, used in `Edges.lean` and
+`ElementaryDivisorTheorem.lean` to cancel powers of `T.sqrtPrime`. -/
 lemma sqrtPrime_ne_zero [CharZero R] : T.sqrtPrime ≠ 0 := by
   intro hw
   have hp : (T.p : R) = 0 := by simp [← T.sqrtPrime_sq, hw]
