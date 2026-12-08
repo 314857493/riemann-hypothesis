@@ -122,6 +122,8 @@ lemma pairWeil_homHeisenbergOp [WeilData E]
   simp [pairWeil, homHeisenbergOp, omega_rho, homAtPoint, ↓G.onHom_mulVec, Matrix.mul_assoc,
     ratCoordMatrix_eq]
 
+/-- Preserves `g.det` under `U.ratCoordMatrix`, used in `det_eq_one_of_hasDegreeGe_one`,
+`det_inclX`, `constTerm_mul_of_mem_unipotent`, and `EdgePairEvaluation.lean`. -/
 lemma det_ratCoordMatrix (g : G E t) : (U.ratCoordMatrix g).det = g.det := by
   simpa [ratCoordMatrix_eq] using det_units_conj ..
 
