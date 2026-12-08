@@ -742,6 +742,39 @@ lemma algFormRep_conj_block_eq_self {Ξ : O.FormV} (L : DividedLattice O) (k : s
     h_mem'
     h_fixY
 
+omit [WeilData E] [Nonempty r] in
+/-- Equivariance of the conjugate Cartan product `ζ ↦ cartanProduct V.ε 1 y (star ζ)` for the real
+points of the second block `I_l`: if `g` is the block matrix `(1, u)` in the splitting `V.ε` at
+every infinite place, then `conjWeylRep O.columnCount O.detExp g` applied to
+`cartanProduct V.ε 1 y (star ζ)` equals
+`cartanProduct V.ε 1 y (star (conjWeylRep O.colsMinus 0 u ζ))`. -/
+private lemma conjWeylRep_cartanProduct_star (y : WeylIndex N O.colsPlus → ℂ)
+    (g : GInf E (1 : n → ℤˣ)) (u : GInf E (1 : l → ℤˣ)) (ζ : WeylIndex l O.colsMinus → ℂ)
+    (hg : ∀ τ : InfinitePlace E, (g τ : GL n ℂ) = reindexGL V.ε (blockGL (1, u τ))) :
+    conjWeylRep O.columnCount O.detExp g (cartanProduct V.ε 1 y (star ζ)) =
+      cartanProduct V.ε 1 y (star (conjWeylRep O.colsMinus 0 u ζ)) := by
+  have h_inv (τ : InfinitePlace E) : (g τ).val.val⁻¹ = (g τ).val.valᴴ := by
+    simpa using U.form_mul_inv_eq (g τ)
+  -- In the first block the columns of `conj g` are those of `1`; in the second those of its
+  -- inverse transpose, which is `g`, are given by `u`.
+  have h_first (τ : InfinitePlace E) : ((g τ).val.val.map conj).submatrix id (V.ε ∘ inl) =
+      (1 : Matrix n n ℂ).submatrix id (V.ε ∘ inl) := by
+    simp [hg, ← ext_iff, reindex_equiv V.ε, Matrix.one_apply]
+  have h_second (τ : InfinitePlace E) : ((g τ).val.valᴴ.map conj)ᵀ.submatrix id (V.ε ∘ inr) =
+      (1 : Matrix n n ℂ).submatrix id (V.ε ∘ inr) * (u τ).val.val.map (conj ∘ conj) := by
+    simp [hg, ← ext_iff, Matrix.mul_apply, reindex_equiv V.ε, Matrix.one_apply]
+  -- `conjWeylRep` acts through the conjugate matrix `gc`, which `weylRep_mulVec_cartanProduct`
+  -- moves into `cartanProduct`; there it acts on the two factors by the Schur maps of those
+  -- columns.
+  let gc (τ : InfinitePlace E) : GL n ℂ := GeneralLinearGroup.map conj (g τ).val
+  suffices h_factors : cartanProduct V.ε gc y (star ζ) =
+      cartanProduct V.ε 1 y (star (conjWeylRep O.colsMinus 0 u ζ)) by
+    simpa [gc, conjWeylRep, weylRep_mulVec_cartanProduct, V.hasColumnsBelow,
+      HasColumnsBelow] using! h_factors
+  simp [gc, conjWeylRep, cartanProduct, weylRep, star_mulVec, ← mulVec_transpose,
+    conjTranspose_transpose, V.hasColumnsBelow.2.schur_mul_schur, ← map_inv, h_inv, h_first,
+    h_second, -transpose_map_starRingEnd]
+
 /-- Slices of false lifts are orthogonal to theta kernels. Let `O` be a descent pair `(W, I_n)`, and
 let `V` split `I_n = I_N ⊕ I_l` with the indices of `W` and those of a further index type `ι`
 embedded in `N`. Let `L` be a divided lattice `γ 𝒪ⁿ`, with `γ = L.point` supported at the chosen
@@ -772,28 +805,8 @@ lemma stdClassSum_inner_productForm_eq_zero (hO_fits : O.FitsParams l₀)
   -- `C` is equivariant for the real group of the second block.
   have hC (g : GInf E (1 : n → ℤˣ)) (u : GInf E (1 : l → ℤˣ)) (ζ : WeylIndex l O.colsMinus → ℂ)
       (hg : ∀ τ : InfinitePlace E, (g τ : GL n ℂ) = reindexGL V.ε (blockGL (1, u τ))) :
-      conjWeylRep O.columnCount O.detExp g (C ζ) = C (conjWeylRep O.colsMinus 0 u ζ) := by
-    have h_inv (τ : InfinitePlace E) : (g τ).val.val⁻¹ = (g τ).val.valᴴ := by
-      simpa using U.form_mul_inv_eq (g τ)
-    -- In the first block the columns of `conj g` are those of `1`; in the second those of its
-    -- inverse transpose, which is `g`, are given by `u`.
-    have h_first (τ : InfinitePlace E) : ((g τ).val.val.map conj).submatrix id (V.ε ∘ inl) =
-        (1 : Matrix n n ℂ).submatrix id (V.ε ∘ inl) := by
-      simp [hg, ← ext_iff, reindex_equiv V.ε, Matrix.one_apply]
-    have h_second (τ : InfinitePlace E) : ((g τ).val.valᴴ.map conj)ᵀ.submatrix id (V.ε ∘ inr) =
-        (1 : Matrix n n ℂ).submatrix id (V.ε ∘ inr) * (u τ).val.val.map (conj ∘ conj) := by
-      simp [hg, ← ext_iff, Matrix.mul_apply, reindex_equiv V.ε, Matrix.one_apply]
-    -- `conjWeylRep` acts through the conjugate matrix `gc`, which `weylRep_mulVec_cartanProduct`
-    -- moves into `cartanProduct`; there it acts on the two factors by the Schur maps of those
-    -- columns.
-    let gc (τ : InfinitePlace E) : GL n ℂ := GeneralLinearGroup.map conj (g τ).val
-    suffices h_factors : cartanProduct V.ε gc y (star ζ) =
-        cartanProduct V.ε 1 y (star (conjWeylRep O.colsMinus 0 u ζ)) by
-      simpa [gc, C, conjWeylRep, weylRep_mulVec_cartanProduct, V.hasColumnsBelow,
-        HasColumnsBelow] using! h_factors
-    simp [gc, conjWeylRep, cartanProduct, weylRep, star_mulVec, ← mulVec_transpose,
-      conjTranspose_transpose, V.hasColumnsBelow.2.schur_mul_schur, ← map_inv, h_inv, h_first,
-      h_second, -transpose_map_starRingEnd]
+      conjWeylRep O.columnCount O.detExp g (C ζ) = C (conjWeylRep O.colsMinus 0 u ζ) :=
+    conjWeylRep_cartanProduct_star V y g u ζ hg
   have C_apply (ζ : WeylIndex l O.colsMinus → ℂ) : C ζ = cartanProduct V.ε 1 y (star ζ) := rfl
   simp_rw [DividedSplitting.productForm, LinearMap.comp_apply, inner_classForm, ← C_apply]
   refine stdClassSum_gramForm_kernelVector_eq_zero hO_fits h_twist h_reflect hθ h_hecke h_rank V.ε
