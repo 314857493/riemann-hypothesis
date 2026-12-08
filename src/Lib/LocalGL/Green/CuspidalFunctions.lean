@@ -217,16 +217,6 @@ open Polynomial Hall LinearMap Module Multiset Submodule StableSubspace
 variable {k K V : Type*} [Field k] [Field K] [Algebra k K]
   (η η' : K → ℂ) [AddCommGroup V] [Module k V] [Module.Finite k V] {g : End k V}
 
-/-- If `P(g)` is nilpotent, with `P` monic irreducible, the characteristic polynomial of `g` is a
-power of `P`. -/
-lemma charpoly_eq_pow_of_isNilpotent {P : k[X]} (hP_irred : Irreducible P) (hP_monic : Monic P)
-    (h_nilp : IsNilpotent (aeval g P)) :
-    charpoly g = P ^ (finrank k V / P.natDegree) := by
-  obtain ⟨j, h_eq⟩ := g.exists_charpoly_eq_pow_of_isNilpotent_aeval hP_irred hP_monic h_nilp
-  have h_deg : finrank k V = j * P.natDegree := by
-    rw [← charpoly_natDegree g, h_eq, natDegree_pow]
-  rw [h_eq, h_deg, Nat.mul_div_cancel _ hP_irred.natDegree_pos]
-
 variable [Finite k]
 
 /-- Let k be a finite field, `q = |k|`, `d = finrank k V`, and let `greenCuspidal k η` be the class
