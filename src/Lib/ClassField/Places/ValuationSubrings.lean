@@ -502,6 +502,8 @@ lemma exists_placeOfEmb_extension :
 `New.exists_placeOfEmb_extension`: continuous, extending `σ`, with values in `ℚ_p(σ E)`. -/
 def placeOfEmbExtension : LocField (placeOfEmb σ) →+* F := (exists_placeOfEmb_extension σ).choose
 
+/-- Continuity of `placeOfEmbExtension σ : LocField (placeOfEmb σ) →+* F`, used in
+`continuous_adeleExtension` to prove continuity of the adelic extension. -/
 lemma continuous_placeOfEmbExtension : Continuous (placeOfEmbExtension σ) :=
   (exists_placeOfEmb_extension σ).choose_spec.1
 
