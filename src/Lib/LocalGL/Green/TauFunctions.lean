@@ -129,6 +129,8 @@ variable (K) in
 def chosenRoot : K := Classical.epsilon fun x : K ↦ P.aeval x = 0
 
 omit [Finite k] in
+/-- Guarantees `chosenRoot K P` is a root of `P` whenever one exists in `K`, used in
+`chosenRoot_X_sub_C` and `greenTau_eq`. -/
 theorem aeval_chosenRoot {P : k[X]} {x : K} (hx : P.aeval x = 0) :
     P.aeval (chosenRoot K P) = 0 :=
   Classical.epsilon_spec (p := fun x : K ↦ P.aeval x = 0) ⟨x, hx⟩
