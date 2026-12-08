@@ -690,6 +690,40 @@ lemma fixedByOuterLevels_lastPathConjDelta (φ : D.gridLevelForms D.m) :
     rw [← h_symm]
     exact fun k ↦ (e.symm φ).property ⟨k.val, lastPathLevel_le_principalLevel ϑ true 0 k.property⟩
 
+/-- Pointwise dual pairing of `lastPathDelta ϑ x v` with `lowerChain ϑ y`. -/
+private abbrev lastPathDeltaPairing (y : D.principalForms (D.spaceY 0))
+    (g : Gf D.E (D.Y D.m)) : ℂ :=
+  (lastPathDelta ϑ x v).val.val g ⬝ᵥ D.dualPairing.map (↑) *ᵥ (D.lowerChain ϑ y).val g
+
+/-- For an `m`-fold twist `ϑ`, a finite point `x` of `Y_m`, a vector `v` of the dual weight and a
+form `y` on `Y₀`, the quotient integral of `lastPathConjDelta ϑ x v` against
+`lowerChainUpTo ϑ m y` equals `(card (WeylIndex (D.Y D.m) D.columnsY) * stdLevelIndex
+(D.levelY ϑ D.m))⁻¹` times the `classIntegral` over `levelY ϑ m` of
+`lastPathDeltaPairing ϑ x v y`. -/
+private lemma integral_lastPathConjDelta_mul_eq_classIntegral
+    (y : D.principalForms (D.spaceY 0)) :
+    ∫ g : New.G D.E (D.signsY D.m),
+        lastPathConjDelta ϑ x v g * D.lowerChainUpTo ϑ D.m y g ∂(D.spaceY D.m).quotMeasure =
+      (card (WeylIndex (D.Y D.m) D.columnsY) * stdLevelIndex (D.levelY ϑ D.m) : ℂ)⁻¹ *
+        classIntegral stdRatPoints (D.levelY ϑ D.m) (lastPathDeltaPairing ϑ x v y) := by
+  have h_chain : (D.lowerChainUpTo ϑ D.m y).val =
+      ofAlgForm (D.paramY D.m) (D.signsY D.m) (D.lowerChain ϑ y) :=
+    (ofAlgForm_toAlgForm D.isHCParam_paramY (D.lowerChainUpTo ϑ D.m y)).symm
+  have h_delta : (lastPathConjDelta ϑ x v).val =
+      ofAlgForm (-D.paramY D.m) (D.signsY D.m) (lastPathDelta ϑ x v).val := rfl
+  let B (g : Gf D.E (D.Y D.m)) : (WeylIndex (D.Y D.m) D.columnsY → ℂ) →ₗ[ℂ] ℂ :=
+    (dotProductBilin ℂ ℂ).compl₂ (D.dualPairing.map (↑)).mulVecLin ((lastPathDelta ϑ x v).1.1 g)
+  have h_f : (fun g ↦ B g ((D.lowerChain ϑ y).val g)) = lastPathDeltaPairing ϑ x v y :=
+    funext fun g ↦ by
+      simp only [B, lastPathDeltaPairing, LinearMap.compl₂_apply, Matrix.mulVecLin_apply,
+        dotProductBilin_apply_apply]
+  refine (MeasureTheory.integral_congr_ae (.of_forall fun (g : New.G D.E (D.signsY D.m)) ↦
+    congrArg₂ (· * ·) (congrFun h_delta g) (congrFun h_chain g))).trans ?_
+  rw [← h_f]
+  exact integral_mul_eq_classIntegral (V := D.spaceY D.m) D.isHCParam_paramY (D.levelY ϑ D.m)
+    (isAutomorphic_algFormCoeff (lastPathDelta ϑ x v).val) B
+    (D.isDualPairing_dualPairing.ofAlgForm_eq_bilin (D.signsY D.m) (lastPathDelta ϑ x v).val)
+
 /-- Pairing with a delta form reads a value. Let `ϑ` be an `m`-fold twist, `x` a finite point of
 `Y_m`, `v` a vector of the dual weight and `y` a form on `Y₀`. The index of the level times the
 integral of the delta form `δ_x(v) = lastPathConjDelta ϑ x v` against the chain of lifts
@@ -712,28 +746,12 @@ lemma integral_lastPathConjDelta_mul (y : D.principalForms (D.spaceY 0)) :
   let L (g : Gf D.E (D.Y D.m)) : D.DualVector →+ ℂ :=
     .mk' (fun w ↦ w ⬝ᵥ D.dualPairing.map (↑) *ᵥ (D.lowerChain ϑ y).val g) fun w w' ↦
       add_dotProduct w w' _
-  let f (g : Gf D.E (D.Y D.m)) : ℂ := L g ((lastPathDelta ϑ x v).val.val g)
+  let f : Gf D.E (D.Y D.m) → ℂ := lastPathDeltaPairing ϑ x v y
   have h_integral : ∫ g : New.G D.E (D.signsY D.m),
       lastPathConjDelta ϑ x v g * D.lowerChainUpTo ϑ D.m y g ∂(D.spaceY D.m).quotMeasure =
         (card (WeylIndex (D.Y D.m) D.columnsY) * stdLevelIndex (D.levelY ϑ D.m) : ℂ)⁻¹ *
-          classIntegral stdRatPoints (D.levelY ϑ D.m) f := by
-    have h_chain : (D.lowerChainUpTo ϑ D.m y).val =
-        ofAlgForm (D.paramY D.m) (D.signsY D.m) (D.lowerChain ϑ y) :=
-      (ofAlgForm_toAlgForm D.isHCParam_paramY (D.lowerChainUpTo ϑ D.m y)).symm
-    have h_delta : (lastPathConjDelta ϑ x v).val =
-        ofAlgForm (-D.paramY D.m) (D.signsY D.m) (lastPathDelta ϑ x v).val := rfl
-    let B (g : Gf D.E (D.Y D.m)) : (WeylIndex (D.Y D.m) D.columnsY → ℂ) →ₗ[ℂ] ℂ :=
-      (dotProductBilin ℂ ℂ).compl₂ (D.dualPairing.map (↑)).mulVecLin ((lastPathDelta ϑ x v).1.1 g)
-    have h_f : (fun g ↦ B g ((D.lowerChain ϑ y).val g)) = f :=
-      funext fun g ↦ by
-        simp only [B, f, L, AddMonoidHom.mk'_apply, LinearMap.compl₂_apply, Matrix.mulVecLin_apply,
-          dotProductBilin_apply_apply]
-    refine (MeasureTheory.integral_congr_ae (.of_forall fun (g : New.G D.E (D.signsY D.m)) ↦
-      congrArg₂ (· * ·) (congrFun h_delta g) (congrFun h_chain g))).trans ?_
-    rw [← h_f]
-    exact integral_mul_eq_classIntegral (V := D.spaceY D.m) D.isHCParam_paramY (D.levelY ϑ D.m)
-      (isAutomorphic_algFormCoeff (lastPathDelta ϑ x v).val) B
-      (D.isDualPairing_dualPairing.ofAlgForm_eq_bilin (D.signsY D.m) (lastPathDelta ϑ x v).val)
+          classIntegral stdRatPoints (D.levelY ϑ D.m) f :=
+    integral_lastPathConjDelta_mul_eq_classIntegral ϑ x v y
   have h_sum : classSum stdRatPoints (D.levelY ϑ D.m) f = L x v := by
     refine classSum_deltaForm L fun γ k ↦ ?_
     have h_value : (D.lowerChain ϑ y).val ((stdSpace D.E (D.Y D.m)).embFin γ * x * k.val) =
@@ -751,7 +769,7 @@ lemma integral_lastPathConjDelta_mul (y : D.principalForms (D.spaceY 0)) :
         (one_smul ℂ _)
     have h_right : (D.lowerChain ϑ y).val (g * k) = (D.lowerChain ϑ y).val g :=
       congrFun (congrArg Subtype.val (h_fix k hk)) g
-    simp only [f, L, AddMonoidHom.mk'_apply, h_left, h_right]
+    simp only [f, lastPathDeltaPairing, h_left, h_right]
 
 /-- If `x` is integral above `p` and `w` is an integer vector, then the delta form `δ_x(w)` has
 `p`-adic gauge at most `1` at every point. -/
