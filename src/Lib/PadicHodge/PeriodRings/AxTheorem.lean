@@ -121,13 +121,13 @@ variable {p : ℕ} [Fact p.Prime] (g : Gp p)
 
 open UniformSpace.Completion Variety IsLocalization
 
-/-- For `x, y : PadicAlgCl p`, the valuation of `intQpBar p` satisfies
-`intQpBar p x ≤ intQpBar p y` if and only if `‖x‖ ≤ ‖y‖`. -/
+/-- The valuation of the valuation ring `intQpBar p` of `ℚ̄_p` orders elements as the norm does. -/
 lemma Selmer.valuation_intQpBar_le_iff (x y : PadicAlgCl p) :
     intQpBar p x ≤ intQpBar p y ↔ ‖x‖ ≤ ‖y‖ :=
   v.isEquiv_valuation_valuationSubring.symm x y
 
-/-- An element `z : PadicAlgCl p` satisfies `intQpBar p z < 1` if and only if `‖z‖ < 1`. -/
+/-- An element of `ℚ̄_p` lies in the maximal ideal of `intQpBar p` (`intQpBar p z < 1`) if and only
+if its norm is less than `1`. -/
 @[simp]
 lemma Selmer.valuation_intQpBar_lt_one_iff {z : PadicAlgCl p} : intQpBar p z < 1 ↔ ‖z‖ < 1 := by
   simpa using (valuation_intQpBar_le_iff 1 z).not
@@ -142,8 +142,8 @@ instance : UniformContinuousConstSMul ℤ_[p] (PadicAlgCl p) :=
 lemma mem_decompGroup_intQpBar : g ∈ decompGroup (Gp p) (intQpBar p) :=
   mem_decompGroup_iff.mpr fun x ↦ by simp [← nndist_zero_right, ← nndist_smul g x]
 
-/-- On `ℚ̄_p`, an element `g : Gp p` satisfies `IsFrob (intQpBar p) q g` if and only if
-`‖g • x - x ^ q‖ < 1` for every `x : PadicAlgCl p` with `‖x‖ ≤ 1`. -/
+/-- On `ℚ̄_p`, the Frobenius congruence for `q` is the norm bound `‖g • x - x ^ q‖ < 1` on
+the closed unit ball. -/
 lemma isFrob_intQpBar_iff {q : ℕ} {g : Gp p} :
     IsFrob (intQpBar p) q g ↔ ∀ x : PadicAlgCl p, ‖x‖ ≤ 1 → ‖g • x - x ^ q‖ < 1 := by
   have h_le (x : PadicAlgCl p) : intQpBar p x ≤ 1 ↔ ‖x‖ ≤ 1 := by
