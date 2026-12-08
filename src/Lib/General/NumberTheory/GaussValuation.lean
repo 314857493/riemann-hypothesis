@@ -5,7 +5,6 @@ import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 import TauCeti.RingTheory.Valuation.AbsolutelyIntegrallyClosed
 import Mathlib.Topology.Algebra.Valued.LocallyCompact
 import TauCeti.Algebra.Ring.GeomSum
-import TauCeti.Topology.Algebra.Valued.ResidueField
 import TauCeti.RingTheory.RootsOfUnity.Ultrametric
 import TauCeti.RingTheory.LocalRing.ResidueField.Polynomial
 public import Lib.GaloisRep.Main.SelmerModules
