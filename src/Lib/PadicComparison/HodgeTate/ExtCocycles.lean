@@ -229,10 +229,7 @@ lemma cohomClass_comp_eq_extClass {S : ShortComplex (AbFunctor C)} (hS : ShortEx
   have h_nat := TauCeti.FunctorCocycle.extClass_comp_mk₀ D hS α β σ h_lift
     (fun {c d} f ↦ h_cocycle c d f)
   rw [D.extClass_toFunctorCocycle] at h_nat
-  change TotalH.comp (DirectSum.of _ 1 D.shortExact_extension.extClass) (DirectSum.of _ 0 (mk₀ β)) =
-    TotalH.comp (DirectSum.of _ 0 (mk₀ α)) (DirectSum.of _ 1 hS.extClass)
-  rw [comp_of (h := add_zero 1), comp_of (h := zero_add 1)]
-  exact congrArg (DirectSum.of (H F S.X₁) 1) h_nat
+  exact toTotalH_comp_homClass_eq h_nat
 
 /-- If `α : F ⟶ F'` and `β : G ⟶ G'` intertwine the cocycles `D` and `D'`, the class of `D`
 followed by `β` is `α` followed by the class of `D'`. -/
@@ -242,12 +239,7 @@ lemma cohomClass_naturality (D' : Cocycle F' G') (α : F ⟶ F') (β : G ⟶ G')
   have h_nat := TauCeti.FunctorCocycle.extClass_naturality D D' α β
     (fun {c d} f ↦ h_comm c d f)
   rw [D.extClass_toFunctorCocycle, D'.extClass_toFunctorCocycle] at h_nat
-  let e : H F G 1 := D.shortExact_extension.extClass
-  let e' : H F' G' 1 := D'.shortExact_extension.extClass
-  change TotalH.comp (DirectSum.of _ 1 e) (DirectSum.of _ 0 (mk₀ β)) =
-    TotalH.comp (DirectSum.of _ 0 (mk₀ α)) (DirectSum.of _ 1 e')
-  rw [comp_of (h := add_zero 1), comp_of (h := zero_add 1)]
-  exact congrArg (DirectSum.of (H F G') 1) h_nat
+  exact toTotalH_comp_homClass_eq h_nat
 
 /-- Restricting the class of `D` along a functor `φ : C ⥤ C` gives the class of the cocycle
 `f ↦ D(φ f)`. -/

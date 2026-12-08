@@ -293,6 +293,13 @@ lemma of_comp_homClass (x : H M N n) :
     comp (DirectSum.of (H M N) n x) (homClass f) = DirectSum.of (H M F) n (push M f n x) := by
   simp [push]
 
+/-- A commutative square `x ≫ β = α ≫ y` of classes in `Ext^n` gives the same square of their
+classes in the total Ext groups. -/
+lemma toTotalH_comp_homClass_eq {x : H M N n} {y : H F G n} {α : M ⟶ F} {β : N ⟶ G}
+    (h : x.comp (mk₀ β) (add_zero n) = (mk₀ α).comp y (zero_add n)) :
+    comp x.toTotalH (homClass β) = pullbackAlong α y.toTotalH := by
+  rw [comp_of (h := add_zero n), comp_of (h := zero_add n), h]
+
 @[simp]
 lemma comp_id : comp x (homClass (𝟙 N)) = x := by
   induction x using DirectSum.induction_on with
@@ -323,8 +330,8 @@ lemma naturality (η : Φ ⟶ Ψ) (x : TotalH N F) :
   induction x using DirectSum.induction_on with
   | zero => simp only [_root_.map_zero, AddMonoidHom.zero_apply]
   | of n x =>
-    rw [map_of, map_of, of_comp_homClass, pullbackAlong_of]
-    exact congrArg toTotalH (mapExactFunctor_naturality η x)
+    rw [map_of, map_of]
+    exact toTotalH_comp_homClass_eq (mapExactFunctor_naturality η x)
   | add x y hx hy => simp only [_root_.map_add, AddMonoidHom.add_apply, hx, hy]
 
 /-- The action of a scalar `r` of `R` on the coefficients `F` (`CoeffAction R F` gives each `r` an
