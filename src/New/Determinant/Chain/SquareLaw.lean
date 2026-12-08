@@ -245,6 +245,8 @@ abbrev blockInlGL (e : b ⊕ a ≃ n) : GL b R →* GL n R :=
   (reindexGL e).toMonoidHom.comp (blockGL (R := R).comp (MonoidHom.inl (GL b R) (GL a R)))
 
 omit [Fintype R] in
+/-- Identifies `blockInlGL (sumEmpty b Empty) g` with `g`, used in `isTurn_innerCorner`
+(`Turns.lean`) at the empty-complement step. -/
 lemma blockInlGL_sumEmpty (g : GL b R) : blockInlGL (sumEmpty b Empty) g = g := by
   simp [Units.ext_iff, ← ext_iff]
 
