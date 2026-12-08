@@ -162,6 +162,8 @@ lemma thickeningProj_surjective_and_ker_thetaGeneric :
         span {algebraMap Ainf (Localization.Away (p : WittVector p c.TiltRing)) xi} :=
   ⟨c.thickeningProj_surjective, c.ker_thetaGeneric_eq_span_xi⟩
 
+/-- Square-zero nilpotency of `ker c.thickeningProj`, used in
+`mul_eq_zero_of_mem_ker_thickeningProj` and `existsUnique_lift_thickening`. -/
 lemma ker_thickeningProj_sq : ker c.thickeningProj ^ 2 = ⊥ := by
   simp [thickeningProj, ker_quotient_lift, ← Ideal.map_pow]
 
