@@ -38,6 +38,22 @@ open scoped Nat Real
 
 namespace New
 
+/-- For `v > 0`, `ε > 0`, and `re z > 2 ε + 2`, the factor `-v` against `a * e^{(1 - z) v}` is
+bounded in norm by `‖a * e^{(1 - (ε + 2)) v}‖ / ε`, since `ε v ≤ e^{ε v}`. -/
+private lemma norm_neg_mul_cexp_le_div {a : ℂ} {v ε : ℝ} {z : ℂ} (hv : 0 < v) (hε : 0 < ε)
+    (hz : 2 * ε + 2 < z.re) :
+    ‖-v * (a * cexp ((1 - z) * v))‖ ≤ ‖a * cexp ((1 - (ε + 2)) * v)‖ / ε := by
+  have h_exp_le : v * ε * rexp ((1 - z.re) * v) ≤ rexp ((1 - (ε + 2)) * v) := by
+    grw [lt_add_one (v * ε), Real.add_one_le_exp, ← Real.exp_add, Real.exp_le_exp]
+    nlinarith
+  have h_norm (w : ℂ) : ‖a * cexp ((1 - w) * v)‖ = ‖a‖ * rexp ((1 - w.re) * v) := by
+    simp [norm_exp]
+  rw [norm_mul, norm_neg, norm_real, Real.norm_of_nonneg hv.le, h_norm, h_norm, add_re,
+    ofReal_re, re_ofNat, le_div_iff₀ hε]
+  calc v * (‖a‖ * rexp ((1 - z.re) * v)) * ε
+      = ‖a‖ * (v * ε * rexp ((1 - z.re) * v)) := by ring
+    _ ≤ ‖a‖ * rexp ((1 - (ε + 2)) * v) := by gcongr
+
 /-- Differentiation under the integral sign. Let `R` be measurable with `|R v| ≤ C e^v` for
 `v ≥ 0`, and let `Φ s` be its transform `∫₀^∞ R(v) e^{(1 - s) v} dv` in `re s > 2`. Then, for such
 `s`, the function `(-v)^k R(v) e^{(1 - s) v}` is integrable on `(0, ∞)`, and its integral is the
@@ -57,17 +73,8 @@ lemma iteratedDeriv_transform {R : ℝ → ℝ} {C : ℝ} {Φ : ℂ → ℂ} (hR
     -- On `re z > 2 ε + 2` the derivative in `z` is dominated by `‖G (ε + 2)‖ / ε`, since
     -- `ε v ≤ e^{ε v}`.
     have h_dom (v : ℝ) (hv : 0 < v) (z : ℂ) (hz : 2 * ε + 2 < z.re) :
-        ‖-v * G z v‖ ≤ ‖G (ε + 2) v‖ / ε := by
-      have h_exp_le : v * ε * rexp ((1 - z.re) * v) ≤ rexp ((1 - (ε + 2)) * v) := by
-        grw [lt_add_one (v * ε), Real.add_one_le_exp, ← Real.exp_add, Real.exp_le_exp]
-        nlinarith
-      have h_norm (w : ℂ) : ‖G w v‖ = v ^ k * |R v| * rexp ((1 - w.re) * v) := by
-        simp [G, abs_of_pos hv, norm_exp]
-      rw [norm_mul, norm_neg, norm_real, Real.norm_of_nonneg hv.le, h_norm, h_norm, add_re,
-        ofReal_re, re_ofNat, le_div_iff₀ hε]
-      calc v * (v ^ k * |R v| * rexp ((1 - z.re) * v)) * ε
-          = v ^ k * |R v| * (v * ε * rexp ((1 - z.re) * v)) := by ring
-        _ ≤ v ^ k * |R v| * rexp ((1 - (ε + 2)) * v) := by gcongr
+        ‖-v * G z v‖ ≤ ‖G (ε + 2) v‖ / ε :=
+      norm_neg_mul_cexp_le_div hv hε hz
     have h_diff (v : ℝ) (z : ℂ) : HasDerivAt (fun z : ℂ ↦ G z v) (-v * G z v) z := by
       simpa [G, mul_comm, mul_left_comm] using
         (((hasDerivAt_id z).const_sub 1).mul_const (v : ℂ)).cexp.const_mul ((-v : ℂ) ^ k * R v)
