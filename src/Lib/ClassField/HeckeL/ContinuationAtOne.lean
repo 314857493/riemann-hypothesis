@@ -583,11 +583,8 @@ lemma exists_level_tate_integral (h : IsHeckeOfType ψ n) :
   -- Elements of `1 + d⁻¹ Ô` are integral, and `ψ = 1` on the units among them. Apply
   -- `tate_integral` with `T` the places where `d` is not integral.
   obtain ⟨d, h_level⟩ := h.exists_level
-  have h_fin : {w : FinPlace K | ¬v (d.val w) ≤ 1}.Finite :=
-    Filter.eventually_cofinite.mp (d.val.property.mono fun w hw ↦
-      (HeightOneSpectrum.mem_adicCompletionIntegers (𝓞 K) K w).mp hw)
-  obtain ⟨T, hT⟩ : ∃ T : Finset (FinPlace K), ∀ w : FinPlace K, w ∈ T ↔ ¬v (d.val w) ≤ 1 :=
-    h_fin.exists_finset
+  obtain ⟨T, hT⟩ : ∃ T : Finset (FinPlace K), ∀ w, w ∈ T ↔ 1 < v (d.val w) :=
+    (FiniteAdeleRing.finite_valued_one_lt d.val).exists_finset
   let f (x : (𝔸f K)ˣ) : ℂ := adelicTent 1 d (1, x.val)
   have h_mem (x : 𝔸f K) : d.val * (x - 1) ∈ Ô K ↔ ∀ w, v (d.val w) * v (x w - 1) ≤ 1 := by
     simp only [mem_Ô, FiniteAdeleRing.mul_apply, FiniteAdeleRing.sub_apply,
@@ -597,7 +594,7 @@ lemma exists_level_tate_integral (h : IsHeckeOfType ψ n) :
     obtain ⟨_, hx_mem⟩ := (adelicTent_ne_zero_iff 1 d).mp (ofReal_ne_zero.mp hx)
     refine ⟨fun w _ ↦ mem_Ô.mp (h_level x hx_mem).1 w, fun w hw ↦ ?_⟩
     -- At `w ∈ T`, `1 < v (d w)` and `v (d w) * v (x w - 1) ≤ 1` give `v (x w) = 1`.
-    have hd : 1 < v (d.val w) := not_le.mp ((hT w).mp hw)
+    have hd : 1 < v (d.val w) := (hT w).mp hw
     exact Valuation.map_eq_one_of_one_lt_of_mul_map_sub_one_le Valued.v hd
       ((h_mem x).mp hx_mem w)
   -- On a unit `u` with `d (u - 1) ∈ Ô` the tent is `1` and `ψ u = 1` (`h_level`); else it is `0`.
