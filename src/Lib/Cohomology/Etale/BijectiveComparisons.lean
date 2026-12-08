@@ -713,6 +713,8 @@ lemma isCohomEquiv_iff_isBijective {α : N ⟶ G} :
 
 alias ⟨IsCohomEquiv.bij, Comparison.IsBijective.eqv⟩ := isCohomEquiv_iff_isBijective
 
+/-- Bijectivity of `push N γ n` for an isomorphism `γ`, used in
+`isBijective_iff_of_coeff_iso` and `IsDerivedComplete.cohomology`. -/
 lemma H.push_bijective_of_isIso {γ : F ⟶ G} (hγ : IsIso γ) (n : ℕ) : Bijective (push N γ n) :=
   bijective_of_isIso ((extFunctorObj N n).map γ)
 
