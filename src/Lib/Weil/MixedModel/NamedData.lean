@@ -205,6 +205,21 @@ lemma fourier_boxIndicator {F : (n → 𝔸f E) → ℂ} (m z : n → 𝔸f E) (
   -- `z` is integral on `S.conjClosure` when it is integral on `S` and on its conjugate.
   grind
 
+omit [DecidableEq n] in
+/-- The inner product over `integralBox n Sᶜ` of the translates `schrodingerAct S y` and
+`schrodingerAct S (y + z)` of `boxIndicator n S` is `boxIndicator n S.conjClosure z` times the
+value at `0` of `schrodingerAct S (-y) (schrodingerAct S (y + z) (boxIndicator n S))`. -/
+private lemma integral_conj_schrodingerAct_mul_schrodingerAct (y z : n → 𝔸f E) :
+    ∫ x in integralBox n Sᶜ, starRingEnd ℂ (schrodingerAct S y (boxIndicator n S) x) *
+        schrodingerAct S (y + z) (boxIndicator n S) x ∂latticeMeasure E n =
+      boxIndicator n S.conjClosure z *
+        schrodingerAct S (-y) (schrodingerAct S (y + z) (boxIndicator n S)) 0 := by
+  classical
+  apply fourier_boxIndicator y z
+  simp [schrodingerAct, integralBox, apply_ite, ← add_assoc, ← map_add_eq_mul,
+    ← inv_eq_conj, ← map_neg_eq_inv]
+  grind [add_mem_cancel_left]
+
 include hS
 
 /-! ### Naming is well defined when `S` is disjoint from its conjugate -/
@@ -231,18 +246,10 @@ lemma dataInner_heisenbergCombination (c c' : (n → 𝔸f E) →₀ ℂ) (f f' 
     integrable_finsetSum, integral_finsetSum, integral_const_mul]
   congr! 2 with y' - y
   obtain ⟨z, rfl⟩ := add_left_surjective y y'
-  -- On the right the integrand is a character on a translate of the box.
-  have inner_translates :
-      ∫ x in integralBox n Sᶜ, starRingEnd ℂ (schrodingerAct S y (boxIndicator n S) x) *
-          schrodingerAct S (y + z) (boxIndicator n S) x ∂latticeMeasure E n =
-        boxIndicator n S.conjClosure z *
-          schrodingerAct S (-y) (schrodingerAct S (y + z) (boxIndicator n S)) 0 := by
-    apply fourier_boxIndicator y z
-    simp [schrodingerAct, integralBox, apply_ite, ← add_assoc, ← map_add_eq_mul,
-      ← inv_eq_conj, ← map_neg_eq_inv]
-    grind [add_mem_cancel_left]
-  -- On the left translate back by `-y`, which leaves the translation by `z` between projections.
-  rw [← dataInner_rho _ (finVec (idem S.conjClosure • -y)), inner_translates]
+  -- On the left translate back by `-y`, which leaves the translation by `z` between projections;
+  -- on the right the integrand is a character on a translate of the box.
+  rw [← dataInner_rho _ (finVec (idem S.conjClosure • -y)),
+    integral_conj_schrodingerAct_mul_schrodingerAct]
   by_cases hz : z ∈ integralBox n S.conjClosure
   · -- `finHeisenbergOp` at `z` fixes the projected vector, and `schrodingerAct S z` fixes the box
     -- up to the same semicharacter factor.
