@@ -435,8 +435,7 @@ noncomputable def deductionAt [Fact d.Prime] (e : ℕ) : ℝ :=
   if e ∈ partnerExponents d p then ∑ τ : Φ, deductionTerm p κ N ∅ τ (pr e τ) e else 0
 
 omit [Fintype Φ] in
-/-- Shows `eraseHeightOne κ ∅` leaves `κ` unchanged, used in `erasedDivisibilityBound_empty`
-and `norm_jet_minorProd_le_of_hasNormalForm`. -/
+/-- Shows `eraseHeightOne κ ∅` leaves `κ` unchanged, used in `erasedDivisibilityBound_empty`. -/
 lemma eraseHeightOne_empty : eraseHeightOne κ ∅ = κ := by
   ext τ h
   simp [eraseHeightOne]
