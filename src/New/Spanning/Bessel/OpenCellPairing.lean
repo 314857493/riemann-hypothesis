@@ -67,6 +67,8 @@ noncomputable def piKernel (X : ι → BesselSystem 𝔰 b f) (σ : FullOrCut) (
   WithLp.toLp 2 fun i ↦ ∏ v : ι, (X v).besselFn σ (γ v * z v) (i.1 v) * conj
     ((X v).besselFn σ (z v) (i.2 v))
 
+/-- Continuity of `piKernel X σ γ`, used in `integrableOn_smul_piKernel` to establish
+local integrability on compact domains. -/
 lemma continuous_piKernel (X : ι → BesselSystem 𝔰 b f) (σ : FullOrCut) (γ : ι → 𝔰.G₁) :
     Continuous (piKernel X σ γ) := by
   fun_prop [piKernel]
