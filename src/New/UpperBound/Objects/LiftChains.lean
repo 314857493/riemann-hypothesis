@@ -187,6 +187,8 @@ def classPoints {m : ℕ} (c : ∀ j : Fin m, StdClasses (K j)) (g : ∀ j : ℕ
   if h : j < m then (c ⟨j, h⟩).out else g j
 
 omit [∀ j, IsLevel (K j)] in
+/-- Shows `classPoints c g j = g j` for `m ≤ j`, used in `gaugeLe_chainCombination`
+(`ChainValuation.lean`) and `IsJointlyInvariant.sum_chain_mem_nsmul`. -/
 lemma classPoints_of_le {m j : ℕ} (c : ∀ j : Fin m, StdClasses (K j)) (g : ∀ j : ℕ, Gf E (n j))
     (h_le : m ≤ j) : classPoints c g j = g j := dite_eq_right h_le.not_gt
 

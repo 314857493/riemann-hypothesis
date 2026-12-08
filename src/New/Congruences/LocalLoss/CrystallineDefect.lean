@@ -394,7 +394,7 @@ lemma New.Selmer.two_mul_tame_exponent_le_defectBound (n : Fin 2)
   calc _ ≤ (10 ^ 6 * (D.m / D.k * (D.natB * 1)) / D.t : NNReal) := by
          -- A comparison of sizes, read off the logarithmic scales of the data.
          rify
-         exact D.le_of_hasLogBound
+         exact D.le_of_hasLogBound (by scale_grind D)
     _ ≤ defectBound D (D.levelPrime n) / x := by
       grw [defectBound, ← h_val, ← le_self_add, hx_le]
       simp

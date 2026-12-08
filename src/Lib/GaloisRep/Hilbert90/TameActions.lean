@@ -205,6 +205,8 @@ lemma IsTameAtLevel.of_semiconj (h_tame : IsTameAtLevel σ p m) (f : R →+* B) 
   have h_comap (y : R) : (σ ^ i) y - y ∈ P.comap f := by simpa [h_pow] using h_triv (f y)
   exact h_tame.mem_of_forall_sub_mem hi (P.comap f) h_comap
 
+/-- Invariance of `span {(N : R)}` under `σ`, used to induce `quotientNatMap σ N` on
+`R ⧸ span {(N : R)}`. -/
 lemma span_natCast_le_comap (σ : R →+* R) (N : ℕ) : span {(N : R)} ≤ (span {(N : R)}).comap σ := by
   simp [span_le]
 
