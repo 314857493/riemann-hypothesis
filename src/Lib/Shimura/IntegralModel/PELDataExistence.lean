@@ -7,6 +7,7 @@ public import Lib.Shimura.ThetaModuli.PELThetaTori
 import Lib.Adelic.Adeles.StrongApproximation
 import Lib.GaloisRep.Main.QuadraticStep
 import Lib.Shimura.HeckeTower.Model
+import TauCeti.LinearAlgebra.SesquilinearForm.Isotropic
 
 /-!
 # Existence of PEL data at levels good at all safe places, with the form ξ and a Lagrangian
@@ -41,43 +42,36 @@ namespace New.Variety
 open NumberField InfinitePlace FractionalIdeal Algebra Ideal Nat ThetaNull AddSubgroup QuadField
   Quotient
 
-/-- For an alternating bimultiplicative pairing `e` on an abelian group and a maximal isotropic
-chain `M`, an element `x` lies in `M` if and only if `e x y = 1` for every `y ∈ M`. -/
-private lemma mem_maxChain_iff_forall_pairing_eq_one {V G : Type*} [AddCommGroup V] [CommGroup G]
-    {e : V → V → G}
-    (h_sub_div : ∀ x y z : V, e (x - y) z = e x z / e y z ∧ e z (x - y) = e z x / e z y)
-    (h_alt : ∀ x : V, e x x = 1) {M : Set V}
-    (h_max : IsMaxChain (fun x y : V ↦ e x y = 1) M) (x : V) :
-    x ∈ M ↔ ∀ y ∈ M, e x y = 1 := by
-  refine ⟨fun hx y hy ↦ ?_, fun hx ↦ ?_⟩
-  · -- A chain gives `e x y = 1` or `e y x = 1`; expanding `e (x - y) (x - y) = 1` links the two.
-    by_cases hxy : x = y
-    · exact hxy ▸ h_alt x
-    · rcases h_max.isChain hx hy hxy with h | h
-      · exact h
-      · have h0 := h_alt (x - y)
-        rw [(h_sub_div x y (x - y)).1, (h_sub_div x y x).2, (h_sub_div x y y).2,
-          h_alt x, h_alt y, h, _root_.div_one, _root_.div_one, one_div] at h0
-        exact inv_eq_one.mp h0
-  · -- An `x` that pairs trivially with `M` can be added to the chain, so lies in it already.
-    exact (h_max.2 (h_max.isChain.insert fun y hy _ ↦ .inl (hx y hy))
-      (M.subset_insert x)).ge (M.mem_insert x)
-
 /-- Existence of Lagrangians. For an alternating bimultiplicative pairing `e` on an abelian
 group, every isotropic set lies in a subgroup equal to its own annihilator. -/
 lemma exists_lagrangian {V G : Type*} [AddCommGroup V] [CommGroup G] (e : V → V → G)
     (h_sub_div : ∀ x y z : V, e (x - y) z = e x z / e y z ∧ e z (x - y) = e z x / e z y)
     (h_alt : ∀ x : V, e x x = 1) (S : Set V) (hS : IsChain (fun x y : V ↦ e x y = 1) S) :
     ∃ Λ : AddSubgroup V, S ⊆ Λ ∧ ∀ x : V, x ∈ Λ ↔ ∀ y ∈ Λ, e x y = 1 := by
-  -- Take a maximal isotropic set `M` containing `S` (Zorn); it is its own annihilator.
-  obtain ⟨M, h_max, hSM⟩ := hS.exists_maxChain
-  have mem_iff (x : V) : x ∈ M ↔ ∀ y ∈ M, e x y = 1 :=
-    mem_maxChain_iff_forall_pairing_eq_one h_sub_div h_alt h_max x
-  -- An annihilator is closed under subtraction, since `e` is multiplicative.
-  have h_sub : ∀ x ∈ M, ∀ y ∈ M, x + -y ∈ M := fun x hx y hy ↦ (mem_iff _).mpr fun z hz ↦ by
-    rw [← sub_eq_add_neg, (h_sub_div x y z).1, (mem_iff x).mp hx z hz, (mem_iff y).mp hy z hz,
-      _root_.div_one]
-  exact ⟨.ofSub M (h_max.nonempty_iff.mp ⟨0⟩) h_sub, hSM, mem_iff⟩
+  have h_add_left (x y z : V) : e (x + y) z = e x z * e y z := by
+    have h := (h_sub_div (x + y) y z).1
+    rw [add_sub_cancel_right, eq_div_iff_mul_eq'] at h
+    exact h.symm
+  have h_add_right (x y z : V) : e z (x + y) = e z x * e z y := by
+    have h := (h_sub_div (x + y) y z).2
+    rw [add_sub_cancel_right, eq_div_iff_mul_eq'] at h
+    exact h.symm
+  -- `e` is alternating, hence antisymmetric: `e x y = 1` implies `e y x = 1`.
+  have h_swap {x y : V} (h : e x y = 1) : e y x = 1 := by
+    have h₀ := h_alt (x + y)
+    rw [h_add_left, h_add_right, h_add_right, h_alt, h_alt, h] at h₀
+    simpa using h₀
+  -- Tau Ceti states the result for a biadditive pairing, here with values in `Additive G`.
+  let b : V →+ V →+ Additive G :=
+    .mk' (fun x ↦ .mk' (fun z ↦ .ofMul (e x z)) fun z w ↦ by simp [h_add_right])
+      fun x y ↦ by ext z; simp [h_add_left]
+  have hb (x y : V) : b x y = 0 ↔ e x y = 1 := ofMul_eq_zero
+  obtain ⟨Λ, hSΛ, hΛ⟩ := b.exists_subset_addSubgroup_mem_iff_forall_apply_eq_zero
+    (fun x ↦ (hb x x).2 (h_alt x)) (s := S) fun x hx y hy ↦ (hb x y).2 <| by
+      obtain rfl | hxy := eq_or_ne x y
+      · exact h_alt x
+      · exact (hS hx hy hxy).elim id h_swap
+  exact ⟨Λ, hSΛ, fun x ↦ (hΛ x).trans <| forall₂_congr fun y _ ↦ (hb y x).trans ⟨h_swap, h_swap⟩⟩
 
 open Filter Fin Finset in
 /-- For every integer `c` of the CM field `E`, all large enough natural numbers `r` admit a padding
