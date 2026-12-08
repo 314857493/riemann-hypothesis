@@ -5,8 +5,8 @@ public import TauCeti.NumberTheory.NumberField.AdjoinRoot
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.TotallySplit
+import TauCeti.NumberTheory.NumberField.CMField.Extension
 import TauCeti.NumberTheory.NumberField.CMField.SimpleExtension
-import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealOrCMSubfield
 import TauCeti.NumberTheory.NumberField.Global.Adeles.AdjoinRoot
 public import Lib.Adelic.Adeles.Basic
 import Lib.Adelic.Adeles.IdeleModulus
@@ -48,14 +48,8 @@ open NumberField
 /-- Every intermediate field between a totally complex field and a CM number field is CM. -/
 lemma New.isCMField_intermediateField {E L : Type*} [Field E] [NumberField E] [IsTotallyComplex E]
     [Field L] [NumberField L] [IsCMField L] [Algebra E L] (K : IntermediateField E L) :
-    IsCMField K := by
-  have h_complex : IsTotallyComplex K := isTotallyComplex_of_algebra E K
-  have h_le : K.toSubfield ≤ TauCeti.NumberField.maximalRealOrCMSubfield L := by
-    rw [TauCeti.NumberField.maximalRealOrCMSubfield_eq_top_of_isCMField]
-    exact le_top
-  obtain h_real | h_cm := TauCeti.NumberField.le_maximalRealOrCMSubfield_iff.mp h_le
-  · exact (IsTotallyComplex.not_isTotallyReal (K := K) h_real).elim
-  · exact h_cm
+    IsCMField K :=
+  K.isCMField
 
 /-! ## A CM criterion via a conjugation on the field -/
 

@@ -379,6 +379,40 @@ structure KummerChart.IsChartFor (Γ : Type) [Group Γ] [𝒥 : OverGp Γ p] (k 
   their maximal ideal. -/
   exists_isFrob : ∃ φ ∈ 𝒥.toGp.range, IsFrob (intQpBar p) (p ^ k.f.val) φ
 
+/-- Single-step approximation in `valRingBelow (localFieldOf G) (intQpBar p)` modulo `π`:
+when `𝒥.toGp.range` fixes `WittFq f` and the residue field has size `p ^ f`, every integer `x`
+is congruent modulo `κ π` to `theta (ev n)` for a Teichmüller constant `n` in `(WittFq f)⟦X⟧`. -/
+private lemma exists_approx_valRingBelow {G : Type} [Group G] [𝒥 : OverGp G p]
+    [IsDiscreteValuationRing (valRingBelow (localFieldOf G) (intQpBar p))]
+    (L : IsLocalGalois 𝒥.toGp.range (localFieldOf G) (intQpBar p)) {f : ℕ+}
+    (h_card : Nat.card (IsLocalRing.ResidueField (valRingBelow (localFieldOf G) (intQpBar p))) =
+      p ^ f.val)
+    {π : valRingBelow (localFieldOf G) (intQpBar p)} (hπ : Irreducible π)
+    (h_fix : ∀ g : 𝒥.toGp.range, FixesLambda f (g : Gp p))
+    (ev : (WittFq f)⟦X⟧ →ₐ[WittFq f] Ainf)
+    (κ : valRingBelow (localFieldOf G) (intQpBar p) →+* valRingCp p)
+    (hκ : ∀ x, (κ x : ℂ_[p]) = algebraMap (PadicAlgCl p) ℂ_[p] (x : localFieldOf G))
+    (x : valRingBelow (localFieldOf G) (intQpBar p)) :
+    ∃ (n : (WittFq f)⟦X⟧) (y : valRingBelow (localFieldOf G) (intQpBar p)),
+      κ x = theta (ev n) + κ π • κ y := by
+  -- `θ` maps `Λ` into the integers of `K` (by `τ`), and every integer of `K` is a Teichmüller
+  -- constant modulo `π` (`using!` below: the fact bounds `‖·‖`, the goal `‖·‖₊`)
+  let τ : WittFq f →+* valRingBelow (localFieldOf G) (intQpBar p) :=
+    (wittToQpBar.toRingHom.codRestrict (localFieldOf G) fun _ _ ↦
+      smul_algebraMap_wittFq_eq_iff.mp (h_fix ..))
+      |>.codRestrict _ fun a ↦ by simpa [← coe_wittToQpBar] using! (theta (algebraMap _ _ a)).prop
+  have h_fin := L.finite_residue
+  have h_root : residue _ x ≠ 0 → residue _ x ^ (p ^ f.val - 1) = 1 := fun hx ↦ by
+    simp [hx, ← h_card, FiniteField.pow_card_sub_one_eq_one]
+  obtain ⟨a, ha⟩ := exists_flatFq_teichmuller_eq ((residue _).comp τ) (residue _ x) h_root
+  obtain ⟨y, hy⟩ : π ∣ x - τ (teichmuller p a) := by
+    rw [← mem_span_singleton, ← hπ.maximalIdeal_eq]
+    exact Ideal.Quotient.eq.mp ha.symm
+  use C (teichmuller p a), y
+  simpa [eq_add_of_sub_eq' hy, C_eq_algebraMap] using
+    (Subtype.ext (by rw [hκ]; exact coe_wittToQpBar) :
+      κ (τ (teichmuller p a)) = theta (algebraMap (WittFq f) Ainf (teichmuller p a)))
+
 /-- Let `p` be a prime (`ThePrime p`), let `G` be a group equipped with an open-image homomorphism
 `𝒥.toGp : G →* Gp p` (`OverGp G p`), and let `K = localFieldOf G` be the subfield of `ℚ̄_p` fixed
 by `𝒥.toGp.range`, equipped with `L : IsLocalGalois 𝒥.toGp.range K (intQpBar p)` so that
@@ -413,27 +447,11 @@ private lemma exists_theta_ev_eq_valRingBelow {G : Type} [Group G] [𝒥 : OverG
     refine ⟨fun x h ↦ eq_of_forall_pow_dvd_sub ↑p fun n ↦ ?_⟩
     grw [← map_natCast κ, h_dvd, map_pow, ← pow_mul,
       (TauCeti.sModEq_span_singleton_pow_iff ..).mp (h _)]
-  -- `θ` maps `Λ` into the integers of `K` (by `τ`), and every integer of `K` is a Teichmüller
-  -- constant modulo `π` (`using!` below: the fact bounds `‖·‖`, the goal `‖·‖₊`)
-  let τ : WittFq f →+* valRingBelow (localFieldOf G) (intQpBar p) :=
-    (wittToQpBar.toRingHom.codRestrict (localFieldOf G) fun _ _ ↦
-      smul_algebraMap_wittFq_eq_iff.mp (h_fix ..))
-      |>.codRestrict _ fun a ↦ by simpa [← coe_wittToQpBar] using! (theta (algebraMap _ _ a)).prop
-  have h_approx (x : valRingBelow (localFieldOf G) (intQpBar p)) :
-      ∃ (n : (WittFq f)⟦X⟧) (y : valRingBelow (localFieldOf G) (intQpBar p)),
-        κ x = theta (ev n) + κ π • κ y := by
-    have h_fin := L.finite_residue
-    have h_root : residue _ x ≠ 0 → residue _ x ^ (p ^ f.val - 1) = 1 := fun hx ↦ by
-      simp [hx, ← h_card, FiniteField.pow_card_sub_one_eq_one]
-    obtain ⟨a, ha⟩ := exists_flatFq_teichmuller_eq ((residue _).comp τ) (residue _ x) h_root
-    obtain ⟨y, hy⟩ : π ∣ x - τ (teichmuller p a) := by
-      rw [← mem_span_singleton, ← hπ.maximalIdeal_eq]
-      exact Ideal.Quotient.eq.mp ha.symm
-    use C (teichmuller p a), y
-    simpa [eq_add_of_sub_eq' hy, C_eq_algebraMap] using Subtype.ext coe_wittToQpBar
-  -- so all of them are values of `θ ∘ ev`, by successive approximation
+  -- every integer of `K` is a Teichmüller constant modulo `π`, so all of them are values of
+  -- `θ ∘ ev` by successive approximation
   exact mem_range_of_approx (π := (X : (WittFq f)⟦X⟧)) (π' := κ π)
-    (theta.comp ev.toRingHom).toAddMonoidHom (by simp [h_evX, κ]) κ h_approx
+    (theta.comp ev.toRingHom).toAddMonoidHom (by simp [h_evX, κ]) κ
+    (exists_approx_valRingBelow L h_card hπ h_fix ev κ fun _ ↦ rfl)
 
 /-- Given a chart `c` for `Γ` over `Λ = W(𝔽_{p^f})` whose element `c.varpiFlat` has untilt `κ π`
 for an irreducible element `π` of the integers of `K = localFieldOf Γ` (with `κ` the inclusion into
