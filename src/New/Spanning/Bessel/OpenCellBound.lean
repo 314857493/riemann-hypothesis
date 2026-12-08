@@ -175,6 +175,8 @@ lemma gramDiscReal_div_two_le_and_isBoundedInCell {𝔰 : Shape} {M P : ℝ} {Z 
   refine ⟨h_cell.gramDiscReal_div_two_le (by linarith) (hnM.trans hM_half) h_near, ?_⟩
   simpa only [mul_div_cancel₀ P two_ne_zero] using h_cell.of_mem_ball (by linarith) h_near
 
+/-- Expands `‖u‖ₑ ^ 2` coordinatewise on `EuclideanSpace ℂ I`, used in
+`sum_enorm_sq_integral_mul_star` and `OpenCellPairing.lean`. -/
 theorem euclidean_enorm_sq_eq_sum {I : Type*} [Fintype I] (u : EuclideanSpace ℂ I) :
     ‖u‖ₑ ^ 2 = ∑ i : I, ‖u i‖ₑ ^ 2 := by
   simp [eNorm_eq_nnNorm, u.nnNorm_eq, ← ENNReal.coe_pow]
