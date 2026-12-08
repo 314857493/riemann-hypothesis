@@ -509,18 +509,26 @@ def IsIntBounded (r : ℝ) (a : Matrix n n (𝔸 E)) : Prop :=
 
 variable {r : ℝ} {a b : Matrix n n (𝔸 E)} {t : ℝ}
 
+/-- The conjugate transpose of an integral matrix bounded by `r` at infinity stays integral and
+bounded by `r`. -/
 lemma IsIntBounded.star (ha : IsIntBounded r a) : IsIntBounded r aᴴ := by
   refine ⟨fun i j ↦ star_mem_Ô (ha.1 j i), fun w ↦ ?_⟩
   exact (norm_star ((evalInf w).mapMatrix a)).trans_le (ha.2 w)
 
+/-- Scaling an integral matrix bounded by `r` at infinity by a natural number `M` gives an integral
+matrix bounded by `M * r`. -/
 lemma IsIntBounded.nsmul (ha : IsIntBounded r a) (M : ℕ) : IsIntBounded (M * r) (M • a) :=
   ⟨nsmul_mem ha.1 M, fun w ↦ by grw [map_nsmul, norm_nsmul_le, ha.2 w]⟩
 
+/-- The product of integral matrices bounded by `r` and `t` at infinity is integral and bounded by
+`r * t`. -/
 lemma IsIntBounded.mul (ha : IsIntBounded r a) (hb : IsIntBounded t b) :
     IsIntBounded (r * t) (a * b) :=
   ⟨by simpa only [map_mul] using mul_mem ha.1 hb.1,
     fun w ↦ by simpa only [map_mul] using norm_mul_le_of_le (ha.2 w) (hb.2 w)⟩
 
+/-- The difference of integral matrices bounded by `r` and `t` at infinity is integral and bounded
+by `r + t`. -/
 lemma IsIntBounded.sub (ha : IsIntBounded r a) (hb : IsIntBounded t b) :
     IsIntBounded (r + t) (a - b) :=
   ⟨by simpa only [map_sub] using sub_mem ha.1 hb.1,
