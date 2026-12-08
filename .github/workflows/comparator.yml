@@ -1,8 +1,8 @@
 name: comparator
 
-# Compiles the files of the two Comparator setups, which `lake build` does not: Challenge.lean,
-# and the four Lean files in comparator/, the solution side against a placeholder for
-# src/Main.lean. It does not run Comparator and is not a verdict on the proof.
+# Compiles the four Lean files of the second Comparator setup, in comparator/, which `lake build`
+# does not: the challenge, and the solution side against a placeholder for src/Main.lean. It does
+# not run Comparator and is not a verdict on the proof.
 # Whether a pull request changes a Comparator challenge file is checked in challenge-files.yml.
 #
 # The job reads only the files listed under `paths`, so it runs when one of those changes. Keep
@@ -11,7 +11,6 @@ on:
   push:
     branches: [main]
     paths:
-      - Challenge.lean
       - comparator/**
       - src/Statements.lean
       - lakefile.toml
@@ -21,7 +20,6 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - Challenge.lean
       - comparator/**
       - src/Statements.lean
       - lakefile.toml
@@ -39,7 +37,7 @@ concurrency:
 
 jobs:
   compile:
-    name: Challenge.lean and the files in comparator/ compile
+    name: The files in comparator/ compile
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -53,7 +51,6 @@ jobs:
             /lakefile.toml
             /lake-manifest.json
             /lean-toolchain
-            /Challenge.lean
             /comparator/
             /src/Statements.lean
           sparse-checkout-cone-mode: false
@@ -64,17 +61,14 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Fetch Mathlib's official build cache
         run: lake exe mathlib/cache get
-      # Lake warns that Challenge.lean has no `module` header; it is the file as it was written
-      # for the first version of this repository.
-      - name: Compile both challenges
+      - name: Compile the challenge
         run: |
-          lake build Challenge
           mkdir -p .lake/comparator
           lake env lean --root=comparator \
             -o .lake/comparator/FormalConjecturesChallenge.olean comparator/FormalConjecturesChallenge.lean
       # `Main.lean` is replaced by a placeholder: a module, as the real one is, that assumes the
       # two theorems the solution uses.
-      - name: Compile the second solution against a placeholder Main
+      - name: Compile the solution against a placeholder Main
         run: |
           out=.lake/comparator
           lake build +Statements
