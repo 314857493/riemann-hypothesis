@@ -151,6 +151,7 @@ lemma heckePolyOp_eq_sum (hw : w.IsSplit) {v : W} (hv : v ∈ sphericalAt π w) 
   simp only [← heckePolyEval_sum_finrank_eq]
   simp [heckePolyOp, heckePolyEval, h_at, h_at_star]
 
+/-- The value `χ.atUniformizer w` of a Hecke character at a uniformiser of `w` has norm `1`. -/
 @[simp]
 lemma HeckeChar.norm_atUniformizer (χ : HeckeChar E) (w : FinPlace E) : ‖χ.atUniformizer w‖ = 1 :=
   Circle.norm_coe _
@@ -390,10 +391,12 @@ noncomputable def pairWeilTarget (S : Space E n s) (T : Space E m t) (a b : AutC
   ContinuousLinearMap.toLinearMapRingHom.toMonoidHom.comp <| (pairWeil S T a b).comp <|
     (MonoidHom.inr (G E s) (G E t)).comp (MonoidHom.inr (GInf E t) (Gf E m))
 
+/-- The action `pairWeilSource S T a b g f` evaluates `pairWeil S T a b` at `((1, g), 1, 1)`. -/
 lemma pairWeilSource_apply (g : Gf E n) :
     pairWeilSource S T a b g f = pairWeil S T a b ((1, g), 1, 1) f :=
   rfl
 
+/-- The action `pairWeilTarget S T a b h f` evaluates `pairWeil S T a b` at `((1, 1), 1, h)`. -/
 lemma pairWeilTarget_apply (h : Gf E m) :
     pairWeilTarget S T a b h f = pairWeil S T a b ((1, 1), 1, h) f :=
   rfl
