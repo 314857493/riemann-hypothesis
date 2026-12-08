@@ -70,6 +70,8 @@ structure IsBlockRule {n n' : Type} [Fintype n] [Fintype n'] {s : n → ℤˣ} {
   sign_of_neg : ∀ (c : n) (r : n'), shiftedEntry γ' (card n') l c = shiftedEntry γ (card n) l' r →
     shiftedEntry γ' (card n') l c < 0 → s c = -t r
 
+/-- An integer `y` belongs to `centeredBlock e d` if and only if `y = 2 * e + d - 1 - 2 * b` for
+some natural number `b < d`. -/
 lemma mem_centeredBlock {e y : ℤ} {d : ℕ} :
     y ∈ centeredBlock e d ↔ ∃ b : ℕ, b < d ∧ y = 2 * e + d - 1 - 2 * b := by
   simp only [centeredBlock_def, doubledBlock_def, Finset.image_image, Finset.mem_image,

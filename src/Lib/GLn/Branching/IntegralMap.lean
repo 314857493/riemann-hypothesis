@@ -616,12 +616,12 @@ private lemma eq_zero_of_branchingDefect_eq_zero {v : WeylIndexFamily N (γ + κ
   -- By `h_row`, `T'` kills all `x ᵥ* schur κ₀ g` with `g` invertible, and these span.
   have T_mul_gram : T'ᵀ * G₀ = 0 := by
     refine toLin'.injective (ext_schur_weylEval (rowEquivFin n) fun g ↦ ?_)
-    simpa only [d, G₀, toLin'_mul, LinearMap.coe_comp, Function.comp_apply, toLin'_apply,
+    have hd : IsUnit (d fun τ ↦ (g τ).valᵀ) :=
+      IsUnit.prod_univ_iff.mpr fun τ ↦ (isUnit_det_transpose (g τ).val (g τ).det.isUnit).pow _
+    simpa only [G₀, toLin'_mul, LinearMap.coe_comp, Function.comp_apply, toLin'_apply,
       mulVec_mulVec _ weylGramOver, weylGramOver_mul_schur, ← mulVec_mulVec, mulVec_transpose,
-      vecMul_vecMul, map_zero, LinearMap.zero_apply, det_transpose, x_mul_T, zero_vecMul,
-      isUnit_iff_ne_zero, ne_eq, prod_eq_zero_iff, mem_univ, pow_eq_zero_iff',
-      GeneralLinearGroup.det_ne_zero, false_and, and_false, exists_false, not_false_eq_true,
-      IsUnit.smul_eq_zero] using (h_row fun τ ↦ (g τ).valᵀ).symm
+      vecMul_vecMul, map_zero, LinearMap.zero_apply, x_mul_T, zero_vecMul,
+      hd.smul_eq_zero] using (h_row fun τ ↦ (g τ).valᵀ).symm
   let G₀_invertible : Invertible G₀ := weylGramOver_posDef.isUnit.invertible (a := G₀)
   simpa using congrArg (fun M ↦ M * ⅟G₀) T_mul_gram
 
