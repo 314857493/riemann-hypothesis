@@ -287,6 +287,24 @@ namespace IsBesselFunction
 
 variable {rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ}
 
+/-- For a Bessel function `F` integrable over `𝖴 ∖ G₁` and fixed by convolution with
+`l.formalDegree * l.dsCoeffInFrame`, the matrix coefficient
+`g ↦ ∫ y, ⟪F y, F (y * g)⟫ ∂besselQuotMeasure` equals `l.dsCoeffInFrame g` times the squared
+`L²`-norm `∫ y, ‖F y‖ ^ 2 ∂besselQuotMeasure`. -/
+private lemma integral_inner_translate_eq_dsCoeffInFrame_mul
+    {l : HCParam ε} {A : ℕ}
+    (h_gap : l.HasLargeGap A) {F : 𝔰.G₁ → EuclideanSpace ℂ I} (hF : IsBesselFunction rep F)
+    (F_int : Integrable F besselQuotMeasure)
+    (F_conv : convolve F (fun g : 𝔰.G₁ ↦ l.formalDegree * l.dsCoeffInFrame g) = F) (g : 𝔰.G₁) :
+    ∫ y : 𝔰.G₁, ⟪F y, F (y * g)⟫_ℂ ∂besselQuotMeasure =
+      l.dsCoeffInFrame g * (∫ y : 𝔰.G₁, ‖F y‖ ^ 2 ∂besselQuotMeasure : ℝ) := by
+  have h_inner : ∫ y, ⟪F (y * 1), F (y * g)⟫_ℂ ∂besselQuotMeasure =
+      l.formalDegree * l.dsCoeffInFrame (1⁻¹ * g) / l.formalDegree *
+        (∫ y, ‖F y‖ ^ 2 ∂besselQuotMeasure : ℝ) :=
+    hF.integral_inner_translate rfl (by simp) hF.map_unipotent_mul F_int
+      (isIdempotentKernel_dsCoeffInFrame h_gap) (by simp [HCParam.dsCoeffInFrame]) F_conv 1 g
+  simpa [(formalDegree_pos h_gap).ne'] using h_inner
+
 /-- Let `l = 2λ` satisfy `l.HasLargeGap A` (gap `500 r³ + A`), with coefficient `c_λ` on `G₁` and
 formal degree `deg`. Let `rep` be a unitary representation of `U(κ)` on `ℂ^I`. Let `F` be a Bessel
 function for `rep`, integrable over `𝖴 ∖ G₁` (`besselQuotMeasure`) and fixed by convolution with
@@ -304,13 +322,8 @@ theorem lintegral_enorm_sq_integral_inner_translate
   have h_deg : 0 < l.formalDegree := formalDegree_pos h_gap
   -- The matrix coefficient of `F` is `c_λ` times its squared norm.
   have h_coeff (g : 𝔰.G₁) : ∫ y, ⟪F y, F (y * g)⟫_ℂ ∂besselQuotMeasure =
-      l.dsCoeffInFrame g * (∫ y, ‖F y‖ ^ 2 ∂besselQuotMeasure : ℝ) := by
-    have h_inner : ∫ y, ⟪F (y * 1), F (y * g)⟫_ℂ ∂besselQuotMeasure =
-        l.formalDegree * l.dsCoeffInFrame (1⁻¹ * g) / l.formalDegree *
-          (∫ y, ‖F y‖ ^ 2 ∂besselQuotMeasure : ℝ) :=
-      hF.integral_inner_translate rfl (by simp) hF.map_unipotent_mul F_int
-        (isIdempotentKernel_dsCoeffInFrame h_gap) (by simp [HCParam.dsCoeffInFrame]) F_conv 1 g
-    simpa [h_deg.ne'] using h_inner
+      l.dsCoeffInFrame g * (∫ y, ‖F y‖ ^ 2 ∂besselQuotMeasure : ℝ) :=
+    hF.integral_inner_translate_eq_dsCoeffInFrame_mul h_gap F_int F_conv g
   have h_norm : ∫⁻ g : 𝔰.G₁, ‖l.dsCoeffInFrame g‖ₑ ^ 2 = .ofReal l.formalDegree⁻¹ := by
     have h_int : Integrable (l.dsCoeffInFrame : 𝔰.G₁ → ℂ) := (integrable_const_mul_iff
       (by simp [h_deg.ne']) _).1 (isIdempotentKernel_dsCoeffInFrame h_gap).integrable
