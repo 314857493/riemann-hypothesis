@@ -519,16 +519,18 @@ section FormBounds
 
 variable (V)
 
+/-- In point coordinates, the finite component of the hermitian pairing is the standard pairing. -/
+lemma form_apply_snd (a b : n → E) :
+    (toAdele (star a ⬝ᵥ V.J *ᵥ b)).2 = (star (snd ∘ V.vecAtPoint a)) ⬝ᵥ (snd ∘ V.vecAtPoint b) := by
+  rw [← stdForm_vecAtPoint]
+  simp [dotProduct, stdForm, mulVec_diagonal, snd_sum]
+
 /-- The hermitian form `V.J` takes algebraic integer values on pairs of vectors of the lattice
 `V.baseLattice`. -/
 lemma isIntegral_form {a b : n → E} (ha : a ∈ V.baseLattice) (hb : b ∈ V.baseLattice) :
     IsIntegral ℤ (star a ⬝ᵥ V.J *ᵥ b) := by
   -- The finite adelic image of the value is a sum of products of integral coordinates.
-  have h_fin : (toAdele (star a ⬝ᵥ V.J *ᵥ b)).2 =
-      ∑ i : n, star (V.vecAtPoint a i).2 * (V.vecAtPoint b i).2 := by
-    rw [← stdForm_vecAtPoint]
-    simp [dotProduct, stdForm, mulVec_diagonal, snd_sum]
-  rw [← algebraMap_mem_Ô, ← toAdele_apply_snd, h_fin]
+  rw [← algebraMap_mem_Ô, ← toAdele_apply_snd, V.form_apply_snd]
   exact sum_mem fun i _ ↦ mul_mem (star_mem_Ô (ha i)) (hb i)
 
 variable (w : NumberField.InfinitePlace E)
@@ -714,9 +716,8 @@ lemma smul_mem_baseLattice_of_trace_int {d : 𝓞 E} (h_diff : d ∈ differentId
       (isClosed_imp (isOpen_set_pi Set.finite_univ fun _ _ ↦ isOpen_Ô)
         (isClosed_eq (by fun_prop) continuous_one)) fun ξ hξ ↦ by
       have h_pair : (star fun j : n ↦ (V.vecAtPoint ξ j).2) ⬝ᵥ snd ∘ V.vecAtPoint a =
-          algebraMap E (𝔸f E) (star ξ ⬝ᵥ V.J *ᵥ a) := by
-        rw [← toAdele_apply_snd, ← stdForm_vecAtPoint]
-        simp [dotProduct, stdForm, mulVec_diagonal, snd_sum]
+          algebraMap E (𝔸f E) (star ξ ⬝ᵥ V.J *ᵥ a) :=
+        (V.form_apply_snd ξ a).symm
       simpa [h_pair, ψf_coe, Real.fourierChar_eq_one_iff] using h_trace ξ fun j ↦ hξ j trivial
   -- So the finite part of each coordinate of `V.vecAtPoint a` lies in the inverse different.
   intro i
