@@ -80,9 +80,8 @@ lemma cokerKerIndex_comp :
   -- Write `I = f.range`, `N = g.ker` and `t = [N : I ⊓ N] = [I ⊔ N : I]`. All four groups are
   -- counted by index towers; `t` occurs in `coker f` and in `ker g` and cancels if nonzero.
   set t : ℕ := f.range.toAddSubgroup.relIndex g.ker.toAddSubgroup with ht
-  have ker_g : Nat.card g.ker = Nat.card (f.range ⊓ g.ker :) * t := by
-    simpa [bot_inf_eq] using (relIndex_inf_mul_relIndex ⊥ f.range.toAddSubgroup
-      g.ker.toAddSubgroup).symm
+  have ker_g : Nat.card g.ker = t * Nat.card (f.range ⊓ g.ker :) :=
+    (f.range.toAddSubgroup.relIndex_mul_card g.ker.toAddSubgroup).symm
   have ker_comp : Nat.card (g ∘ₗ f).ker = Nat.card f.ker * Nat.card (f.range ⊓ g.ker :) := by
     simpa [relIndex_ker, AddSubgroup.map_comap_eq] using
       (relIndex_mul_relIndex ⊥ _ _ bot_le (f.toAddMonoidHom.ker_le_comap g.ker.toAddSubgroup)).symm
