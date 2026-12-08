@@ -156,46 +156,73 @@ lemma _root_.New.IsAppellHumbert.sizeAt_thetaShift (hB : IsAppellHumbert B χ)
     B.sizeAt v (B.thetaShift w f) x = B.sizeAt v f (x + w) := by
   simp [sizeAt, hB.thetaShift_thetaShift, hB.valuation_exp_riemannForm]
 
+/-- The two size predicates measure the same theta functions on the torsion points of `V/L`.
+The local multiplier is a function on `V`, while the bundled semicharacter is defined on `L`. -/
+private lemma mem_sizes_iff_mem_thetaSizes :
+    φ ∈ B.sizes v ↔ φ ∈ TauCeti.AppellHumbertData.thetaSizes L v B := by
+  have size_eq (g : V → ℂ) :
+      B.sizeAt v g = TauCeti.AppellHumbertData.thetaSize L v B g := by
+    ext x
+    simp [sizeAt, thetaShift_apply, TauCeti.AppellHumbertData.thetaSize_apply]
+  rw [TauCeti.AppellHumbertData.mem_thetaSizes_iff]
+  constructor
+  · intro h
+    obtain @⟨χ, g, h_ample, hg⟩ := h
+    let D := h_ample.isAppellHumbert.toAppellHumbertData
+    have hD : D.IsAmpleType :=
+      { isPositive :=
+          h_ample.isAppellHumbert.isPositive_toAppellHumbertData h_ample.isPosRiemann
+        isOfFinOrder_semichar := by
+          obtain ⟨n, hn, hχ⟩ := h_ample.finite_order
+          exact isOfFinOrder_iff_pow_eq_one.mpr ⟨n, Nat.pos_of_ne_zero hn, funext fun l ↦ by
+            rw [Pi.pow_apply, Pi.one_apply]
+            exact Subtype.ext (by rw [Circle.coe_pow, Circle.coe_one]; exact hχ l l.property)⟩ }
+    exact ⟨D, rfl, hD, g, h_ample.isAppellHumbert.mem_thetaSpace_toAppellHumbertData.mpr hg,
+      size_eq g⟩
+  · rintro ⟨D, rfl, hD, g, hg, rfl⟩
+    -- The translation law only evaluates the multiplier at lattice points.
+    let χ : V → ℂ := Function.extend (Subtype.val : L → V) (fun l ↦ ↑(D.semichar l)) 1
+    have hχ (l : L) : χ l = D.semichar l := Subtype.val_injective.extend_apply _ _ l
+    have h_ample : IsAmpleType (L := L) D.form χ :=
+      { isAppellHumbert :=
+          { re_symm := D.re_form_comm
+            norm_eq_one := fun l hl ↦ by rw [hχ ⟨l, hl⟩]; exact Circle.norm_coe _
+            semicharacter := fun l hl m hm ↦ by
+              rw [hχ ⟨l + m, L.add_mem hl hm⟩, hχ ⟨l, hl⟩, hχ ⟨m, hm⟩]
+              have h_sum : (⟨l, hl⟩ : L) + ⟨m, hm⟩ = ⟨l + m, L.add_mem hl hm⟩ :=
+                Subtype.ext rfl
+              have h_add := congrArg ((↑) : Circle → ℂ)
+                (D.semichar_add_eq_circleExp_mul ⟨l, hl⟩ ⟨m, hm⟩)
+              simpa only [h_sum, Circle.coe_mul, Circle.coe_exp,
+                TauCeti.AppellHumbertData.riemannForm_apply,
+                riemannForm_def, Complex.ofReal_mul, mul_assoc, mul_left_comm, mul_comm]
+                using h_add }
+        isPosRiemann := ⟨fun u hu ↦ by
+          simpa [TauCeti.AppellHumbertData.riemannForm_apply, riemannForm_def] using
+            hD.isPositive.pos hu⟩
+        finite_order := by
+          obtain ⟨n, hn, hn_pow⟩ := hD.exists_semichar_pow_eq_one
+          exact ⟨n, hn, fun l hl ↦ by
+            rw [hχ ⟨l, hl⟩, ← Circle.coe_pow, hn_pow, Circle.coe_one]⟩ }
+    rw [← size_eq]
+    obtain ⟨hg_diff, hg_translate⟩ := D.mem_thetaSpace_iff.mp hg
+    refine .of_mem_thetaSpace h_ample ⟨hg_diff, fun l hl z ↦ ?_⟩
+    simpa [TauCeti.AppellHumbertData.factor_def, hχ ⟨l, hl⟩] using hg_translate ⟨l, hl⟩ z
+
 /-- Sizes are periodic modulo `L`: a size `φ` of degree `B` takes the same value at two torsion
 points with the same class in `V ⧸ L`. -/
 lemma factorsThrough_mkQ_of_mem_sizes (hφ : φ ∈ B.sizes v) :
-    FactorsThrough φ fun x : ↥(torsionPoints L) ↦ L.mkQ x := by
-  obtain @⟨χ, f, ⟨hAH, -, n, hn, hχ⟩, hf⟩ := hφ
-  intro x y h_mkQ
-  have hxy : (x - y : V) ∈ L := SModEq.sub_mem.mp h_mkQ
-  -- Translation by `x - y ∈ L` multiplies `f` by the root of unity `χ (x - y)`, of valuation 1.
-  calc
-    B.sizeAt v f x = B.sizeAt v (B.thetaShift (x - y : torsionPoints L) f) y := by
-      rw [hAH.sizeAt_thetaShift, add_sub_cancel]
-    _ = B.sizeAt v f y := by
-      simp [thetaShift_of_mem hf hxy, v.map_eq_one_of_pow_eq_one hn (hχ _ hxy), sizeAt]
+    FactorsThrough φ fun x : ↥(torsionPoints L) ↦ L.mkQ x :=
+  TauCeti.AppellHumbertData.factorsThrough_mkQ_of_mem_thetaSizes
+    (mem_sizes_iff_mem_thetaSizes.mp hφ)
 
 /-- Let `φ` and `ψ` be sizes of degrees `B` and `B'`. For every torsion point `w` the function
 `x ↦ φ x * ψ (x + w)` is a size of degree `B + B'`. -/
 lemma mul_shift_mem_sizes (hφ : φ ∈ B.sizes v) (hψ : ψ ∈ B'.sizes v) (w : ↥(torsionPoints L)) :
-    (fun x : ↥(torsionPoints L) ↦ φ x * ψ (x + w)) ∈ (B + B').sizes v := by
-  obtain @⟨χ, f, ⟨hB, hB_pos, n, hn, hχ⟩, hf⟩ := hφ
-  obtain @⟨χ', g, ⟨hB', hB'_pos, m, hm, hχ'⟩, hg⟩ := hψ
-  obtain ⟨r, hr, hrw⟩ := mem_torsionPoints_iff.mp w.property
-  -- The product is the size of `f` times the translate of `g` by `w`. Translation twists the
-  -- multiplier of `g` by `B'.riemannPhase l w`, a root of unity because a multiple `r • w` lies in
-  -- `L`.
-  have h_pos : IsPosRiemann (B + B') :=
-    ⟨fun u hu ↦ by
-      simp only [map_add, LinearMap.add_apply]
-      exact add_pos (hB_pos.riemannForm_pos u hu) (hB'_pos.riemannForm_pos u hu)⟩
-  have h_order : ∀ l ∈ L, (χ * fun l ↦ χ' l * B'.riemannPhase l w) l ^ (n * m * r) = 1 := by
-    intro l hl
-    simpa [mul_pow, pow_mul, pow_right_comm _ n, ← exp_nsmul, hχ l hl, hχ' l hl, mul_assoc] using
-      hB'.exp_riemannForm_pow_eq_one (nsmul_mem hl (n * m)) hrw
-  have h_ample : IsAmpleType (B + B') (χ * fun l ↦ χ' l * B'.riemannPhase l w) :=
-    ⟨hB.add (.mul_riemannPhase (w : V)), h_pos, n * m * r,
-      mul_ne_zero (mul_ne_zero hn hm) hr, h_order⟩
-  have h_eq : (B + B').sizeAt v (f * B'.thetaShift w g) =
-      fun x : ↥(torsionPoints L) ↦ B.sizeAt v f x * B'.sizeAt v g (x + w) := by
-    funext x
-    rw [sizeAt_mul, Pi.mul_apply, hB'.sizeAt_thetaShift w x]
-  exact h_eq.subst (IsSize.of_mem_thetaSpace h_ample (mul hf (hB'.thetaShift_mem hg w)))
+    (fun x : ↥(torsionPoints L) ↦ φ x * ψ (x + w)) ∈ (B + B').sizes v :=
+  mem_sizes_iff_mem_thetaSizes.mpr <|
+    TauCeti.AppellHumbertData.mul_shift_mem_thetaSizes
+      (mem_sizes_iff_mem_thetaSizes.mp hφ) (mem_sizes_iff_mem_thetaSizes.mp hψ) w
 
 /-- If `(B, χ)` and `(B', ζ)` satisfy `New.ThetaTori.IsAmpleType` and the Riemann form of
 `B + -B'` is positive, then `(B + -B', χ * ζ⁻¹)` satisfies `IsAmpleType`. -/
@@ -276,60 +303,6 @@ section SizeBounds
 
 variable (hφ : φ ∈ B.sizes v)
 include hφ
-
-omit [IsFullRankLattice L] hφ in
-/-- The two size predicates measure the same theta functions on the torsion points of `V/L`.
-The local multiplier is a function on `V`, while the bundled semicharacter is defined on `L`. -/
-private lemma mem_sizes_iff_mem_thetaSizes :
-    φ ∈ B.sizes v ↔ φ ∈ TauCeti.AppellHumbertData.thetaSizes L v B := by
-  have size_eq (g : V → ℂ) :
-      B.sizeAt v g = TauCeti.AppellHumbertData.thetaSize L v B g := by
-    ext x
-    simp [sizeAt, thetaShift_apply, TauCeti.AppellHumbertData.thetaSize_apply]
-  rw [TauCeti.AppellHumbertData.mem_thetaSizes_iff]
-  constructor
-  · intro h
-    obtain @⟨χ, g, h_ample, hg⟩ := h
-    let D := h_ample.isAppellHumbert.toAppellHumbertData
-    have hD : D.IsAmpleType :=
-      { isPositive :=
-          h_ample.isAppellHumbert.isPositive_toAppellHumbertData h_ample.isPosRiemann
-        isOfFinOrder_semichar := by
-          obtain ⟨n, hn, hχ⟩ := h_ample.finite_order
-          exact isOfFinOrder_iff_pow_eq_one.mpr ⟨n, Nat.pos_of_ne_zero hn, funext fun l ↦ by
-            rw [Pi.pow_apply, Pi.one_apply]
-            exact Subtype.ext (by rw [Circle.coe_pow, Circle.coe_one]; exact hχ l l.property)⟩ }
-    exact ⟨D, rfl, hD, g, h_ample.isAppellHumbert.mem_thetaSpace_toAppellHumbertData.mpr hg,
-      size_eq g⟩
-  · rintro ⟨D, rfl, hD, g, hg, rfl⟩
-    -- The translation law only evaluates the multiplier at lattice points.
-    let χ : V → ℂ := Function.extend (Subtype.val : L → V) (fun l ↦ ↑(D.semichar l)) 1
-    have hχ (l : L) : χ l = D.semichar l := Subtype.val_injective.extend_apply _ _ l
-    have h_ample : IsAmpleType (L := L) D.form χ :=
-      { isAppellHumbert :=
-          { re_symm := D.re_form_comm
-            norm_eq_one := fun l hl ↦ by rw [hχ ⟨l, hl⟩]; exact Circle.norm_coe _
-            semicharacter := fun l hl m hm ↦ by
-              rw [hχ ⟨l + m, L.add_mem hl hm⟩, hχ ⟨l, hl⟩, hχ ⟨m, hm⟩]
-              have h_sum : (⟨l, hl⟩ : L) + ⟨m, hm⟩ = ⟨l + m, L.add_mem hl hm⟩ :=
-                Subtype.ext rfl
-              have h_add := congrArg ((↑) : Circle → ℂ)
-                (D.semichar_add_eq_circleExp_mul ⟨l, hl⟩ ⟨m, hm⟩)
-              simpa only [h_sum, Circle.coe_mul, Circle.coe_exp,
-                TauCeti.AppellHumbertData.riemannForm_apply,
-                riemannForm_def, Complex.ofReal_mul, mul_assoc, mul_left_comm, mul_comm]
-                using h_add }
-        isPosRiemann := ⟨fun u hu ↦ by
-          simpa [TauCeti.AppellHumbertData.riemannForm_apply, riemannForm_def] using
-            hD.isPositive.pos hu⟩
-        finite_order := by
-          obtain ⟨n, hn, hn_pow⟩ := hD.exists_semichar_pow_eq_one
-          exact ⟨n, hn, fun l hl ↦ by
-            rw [hχ ⟨l, hl⟩, ← Circle.coe_pow, hn_pow, Circle.coe_one]⟩ }
-    rw [← size_eq]
-    obtain ⟨hg_diff, hg_translate⟩ := D.mem_thetaSpace_iff.mp hg
-    refine .of_mem_thetaSpace h_ample ⟨hg_diff, fun l hl z ↦ ?_⟩
-    simpa [TauCeti.AppellHumbertData.factor_def, hχ ⟨l, hl⟩] using hg_translate ⟨l, hl⟩ z
 
 /-- Each size of a twisted theta function on a full lattice is bounded above. -/
 lemma bddAbove_of_mem_sizes : BddAbove (range φ) :=
