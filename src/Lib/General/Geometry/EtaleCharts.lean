@@ -453,6 +453,8 @@ lemma CommAlg.exists_toAway_comp_iff (g : A) (φ : A ⟶ B) :
   · -- The factorization is the lift of `φ` to the localization.
     exact fun h_unit ↦ ⟨ofHom (liftAlgHom _ h_unit), by aesop⟩
 
+/-- Shows the distinguished point `a.point` lies in `a.locus a.coordRing`, used in
+`DiagonalClass.lean` (`EtaleChart.isCohomEquiv_relFreeAb_map_pointMap`). -/
 lemma EtaleChart.point_mem_locus : a.point ∈ a.locus a.coordRing :=
   a.mem_locus_iff.2 ⟨𝟙 a.coordRing, X.map_id_apply a.coordRing a.point⟩
 
