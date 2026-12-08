@@ -326,6 +326,47 @@ lemma IsRootQuotient.mul (hx : IsRootQuotient γ z x) (hy : IsRootQuotient γ w 
   isRootQuotient_iff.mp <|
     Polynomial.IsRootQuotient.mul (isRootQuotient_iff.mpr hx) (isRootQuotient_iff.mpr hy)
 
+/-- Let `u`, `v` be orthogonal self-adjoint idempotents in `R`, and let `z`, `w ∈ R[X]` be `1` off
+`u` and `v` respectively (`(1 - u) • z = (1 - u) • 1` and `(1 - v) • w = (1 - v) • 1`). If `x` is a
+root quotient for `(u + v) • (z * w)` at `γ`, then it is a root quotient for both `u • z` and
+`v • w` at `γ`. -/
+private lemma IsRootQuotient.of_add_smul_mul (h : IsRootQuotient γ ((u + v) • (z * w)) x)
+    (hz : (1 - u) • z = (1 - u) • (1 : R[X])) (hw : (1 - v) • w = (1 - v) • (1 : R[X]))
+    (huv : u * v = 0) (hu_idem : u * u = u) (hv_idem : v * v = v) (hu_star : star u = u)
+    (hv_star : star v = v) :
+    IsRootQuotient γ (u • z) x ∧ IsRootQuotient γ (v • w) x := by
+  have hw_off_u : z * u • ((1 - v) • w) = z * u • ((1 - v) • (1 : R[X])) := by rw [hw]
+  have hz_off_v : v • ((1 - u) • z) * w = v • ((1 - u) • (1 : R[X])) * w := by rw [hz]
+  have huzw : u • (z * w) = u • z := by
+    rw [smul_smul, smul_smul, mul_sub, mul_one, huv, sub_zero, mul_smul_comm, mul_smul_comm,
+      mul_one] at hw_off_u
+    exact hw_off_u
+  have hvzw : v • (z * w) = v • w := by
+    rw [smul_smul, smul_smul, mul_sub, mul_one, mul_comm v u, huv, sub_zero, smul_mul_assoc,
+      smul_mul_assoc, one_mul] at hz_off_v
+    exact hz_off_v
+  -- multiply the relation for `(u + v) • (z * w)` by `e = u`, and by `e = v`
+  have hr_part {e : R} {f₀ : R[X]} (he : e * (u + v) = e) (he_star : star e = e)
+      (h_part : e • (z * w) = e • f₀) : IsRootQuotient γ (e • f₀) x := by
+    rw [← h_part]
+    have h_e := congrArg (fun M : Matrix n n R ↦ e • M) h
+    change x * (aeval γ.val.val (e • (z * w)))ᴴ = aeval γ.val.val (e • (z * w))
+    rw [smul_eq_C_mul, map_mul, aeval_C, Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul,
+      conjTranspose_smul, he_star]
+    have h_lhs : e • (x * (aeval γ.val.val ((u + v) • (z * w)))ᴴ) =
+        x * (e • (aeval γ.val.val (z * w))ᴴ) := by
+      rw [smul_eq_C_mul, map_mul, aeval_C, Algebra.algebraMap_eq_smul_one, smul_mul_assoc,
+        one_mul, conjTranspose_smul, star_add, hu_star, hv_star, mul_smul_comm, smul_smul, he,
+        mul_smul_comm]
+    have h_rhs : e • aeval γ.val.val ((u + v) • (z * w)) = e • aeval γ.val.val (z * w) := by
+      rw [smul_eq_C_mul, map_mul, aeval_C, Algebra.algebraMap_eq_smul_one, smul_mul_assoc,
+        one_mul, smul_smul, he]
+    rw [h_lhs, h_rhs] at h_e
+    exact h_e
+  have hu_sum : u * (u + v) = u := by rw [mul_add, hu_idem, huv, add_zero]
+  have hv_sum : v * (u + v) = v := by rw [mul_add, mul_comm v u, huv, hv_idem, zero_add]
+  exact ⟨hr_part hu_sum hu_star huzw, hr_part hv_sum hv_star hvzw⟩
+
 /-! ### Matching pairs and norms -/
 
 /-- Let `u`, `v` be orthogonal self-adjoint idempotents. If `(f, φ)` is a matching pair for `u` and
@@ -382,40 +423,7 @@ lemma IsMatchingPair.mul {A : Type*} {j : A → U (1 : Matrix n n R)}
     rw [h_norm_mul, ← h_factor]
     exact hz_norm.mul hw_norm
   · -- A quotient `r` for `(u + v) z w` is one for `u z` and one for `v w`.
-    have hw_off_u : z * u • ((1 - v) • w) = z * u • ((1 - v) • (1 : R[X])) := by
-      rw [hw_off]
-    have hz_off_v : v • ((1 - u) • z) * w = v • ((1 - u) • (1 : R[X])) * w := by
-      rw [hz_off]
-    have huzw : u • (z * w) = u • z := by
-      rw [smul_smul, smul_smul, mul_sub, mul_one, huv, sub_zero, mul_smul_comm, mul_smul_comm,
-        mul_one] at hw_off_u
-      exact hw_off_u
-    have hvzw : v • (z * w) = v • w := by
-      rw [smul_smul, smul_smul, mul_sub, mul_one, mul_comm v u, huv, sub_zero, smul_mul_assoc,
-        smul_mul_assoc, one_mul] at hz_off_v
-      exact hz_off_v
-    -- multiply the relation for `(u + v) • (z * w)` by `e = u`, and by `e = v`
-    have hr_part {e : R} {f₀ : R[X]} (he : e * (u + v) = e) (he_star : star e = e)
-        (h_part : e • (z * w) = e • f₀) : IsRootQuotient γ (e • f₀) r.val := by
-      rw [← h_part]
-      have h_e := congrArg (fun M : Matrix n n R ↦ e • M) hr
-      change r.val * (aeval γ.val.val (e • (z * w)))ᴴ = aeval γ.val.val (e • (z * w))
-      rw [smul_eq_C_mul, map_mul, aeval_C, Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul,
-        conjTranspose_smul, he_star]
-      have h_lhs : e • (r.val * (aeval γ.val.val ((u + v) • (z * w)))ᴴ) =
-          r.val * (e • (aeval γ.val.val (z * w))ᴴ) := by
-        rw [smul_eq_C_mul, map_mul, aeval_C, Algebra.algebraMap_eq_smul_one, smul_mul_assoc,
-          one_mul, conjTranspose_smul, star_add, hu_star, hv_star, mul_smul_comm, smul_smul, he,
-          mul_smul_comm]
-      have h_rhs : e • aeval γ.val.val ((u + v) • (z * w)) = e • aeval γ.val.val (z * w) := by
-        rw [smul_eq_C_mul, map_mul, aeval_C, Algebra.algebraMap_eq_smul_one, smul_mul_assoc,
-          one_mul, smul_smul, he]
-      rw [h_lhs, h_rhs] at h_e
-      exact h_e
-    have hu_sum : u * (u + v) = u := by rw [mul_add, hu_idem, huv, add_zero]
-    have hv_sum : v * (u + v) = v := by rw [mul_add, mul_comm v u, huv, hv_idem, zero_add]
-    have hr_u : IsRootQuotient γ (u • z) r.val := hr_part hu_sum hu_star huzw
-    have hr_v : IsRootQuotient γ (v • w) r.val := hr_part hv_sum hv_star hvzw
+    obtain ⟨hr_u, hr_v⟩ := hr.of_add_smul_mul hz_off hw_off huv hu_idem hv_idem hu_star hv_star
     refine ⟨fun g hg hnorm ↦ ?_, fun δ hδ hne ↦ ?_⟩
     · simp only [Pi.mul_apply, (hz_match γ r hγ hr_u).1 g hg hnorm,
         (hw_match γ r hγ hr_v).1 g hg hnorm]
