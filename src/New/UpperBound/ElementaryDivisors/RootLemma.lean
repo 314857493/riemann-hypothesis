@@ -178,13 +178,6 @@ end Root
 
 variable {R : Type} {N k : ℕ} {W : Type} [CommRing R] [NeZero N] [CommRing W] [IsLocalRing W]
 
-private lemma FrobeniusCycle.twistedAction_toTauCeti (T : FrobeniusCycle N W R)
-    (g : GL (Fin k) W) : T.toTauCeti.twistedAction g = T.polyAction g :=
-  MvPolynomial.algHom_ext fun ⟨c, s⟩ ↦ by
-    rw [T.toTauCeti.twistedAction_X, T.polyAction_X]
-    refine Finset.sum_congr rfl fun b _ ↦ ?_
-    cases h : T.isEven s <;> simp [FrobeniusCycle.toTauCeti, h, smul_eq_C_mul, letterMatrix_apply]
-
 /-- The translate of a polynomial `f` by `g` in `GL_k(W)` has total degree at most that of `f`. -/
 lemma FrobeniusCycle.totalDegree_polyAction_le (T : FrobeniusCycle N W R) (g : GL (Fin k) W)
     (f : MvPolynomial (Fin k × ZMod N) R) : (T.polyAction g f).totalDegree ≤ f.totalDegree := by
