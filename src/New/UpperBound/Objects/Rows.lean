@@ -610,6 +610,8 @@ lemma isHCParam_paramY : IsHCParam D.columnsY (D.lastEntry D.m) (D.paramY D.m) :
     simp [paramY, gridParam, h_even, twiceBlockEntry]
     ring
 
+/-- Computes `card (D.RowIndex ⊕ Fin D.t) = D.r + D.t`, used in
+`two_mul_card_rowIndex_lt`, `conjHolomorphicWeight_eq_add_kernelWeight`, and `GluingMaps.lean`. -/
 lemma card_rowIndex_sum_fin : Fintype.card (D.RowIndex ⊕ Fin D.t) = D.r + D.t := by
   rw [Fintype.card_sum, card_rowIndex, Fintype.card_fin]
 
