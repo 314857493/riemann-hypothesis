@@ -627,6 +627,28 @@ lemma Exchange.integrable_mul_weight_mul_forms (hk' : IsConjKernelPair k')
   exact (U.prop.isBoundedMeasurable.integrable_mul_comp h_prod
     fun p ↦ M.comparisonMap p.2 * (p.1, 1)).congr (.of_forall fun _ ↦ mul_assoc _ _ _)
 
+omit [WeilData E] in
+/-- Averaging the period pairing `periodPairing hk' M r f U` against a compactly supported
+continuous function `α` on `GInf E t` moves the convolution by `α` onto `U`: it equals the integral
+over `S'` of `M.weightFn x * f x * realConv α U (M.comparisonMap x)`. -/
+private lemma Exchange.integral_mul_periodPairing_eq_integral_realConv (hk' : IsConjKernelPair k')
+    (α : CompactlySupportedContinuousMap (GInf E t) ℂ) (M : S'.ModerateWeight T)
+    (f : S'.Form (k' d')) (U : T.Form e) :
+    ∫ r : GInf E t, α r * periodPairing hk' M r f U =
+      ∫ x : G E s', M.weightFn x * f x * realConv α U (M.comparisonMap x) ∂S'.quotMeasure := by
+  calc ∫ r : GInf E t, α r * periodPairing hk' M r f U
+      = ∫ r : GInf E t, ∫ x : G E s',
+          α r * (M.weightFn x * f x * U (M.comparisonMap x * (r, 1))) ∂S'.quotMeasure :=
+        integral_congr_ae (.of_forall fun r ↦ (integral_const_mul (α r) _).symm)
+    _ = ∫ x : G E s', ∫ r : GInf E t,
+          α r * (M.weightFn x * f x * U (M.comparisonMap x * (r, 1))) ∂volume ∂S'.quotMeasure :=
+        integral_integral_swap (integrable_mul_weight_mul_forms hk' α M f U)
+    _ = _ := by
+        refine integral_congr_ae (.of_forall fun x ↦ ?_)
+        dsimp only
+        rw [realConv, ← integral_const_mul]
+        exact integral_congr_ae (.of_forall fun r ↦ mul_left_comm (α r) (M.weightFn x * f x) _)
+
 /-- The seesaw for one pair of forms. If the lift of `y` by the datum of `Q` is the average against
 `α` of the real translates of `U`, and the weight `N` times the kernel of `p` with characters `a'`,
 `b'` and finite datum `Ψ'` agrees with `M` times the kernel with `a`, `b`, `Ψ` of the lift, namely
@@ -659,25 +681,10 @@ lemma Exchange.integral_kernel_mul_forms_eq_integral_periodPairing
           (modKernel T' S' a' b' 𝔪 Ψ' p (N.comparisonMap g) x * f x)
             ∂S.quotMeasure ∂S'.quotMeasure :=
     integral_integral_swap (integrable_kernel_mul_forms hk hk' a' b' N y f _)
-  have h_rhs :
-      ∫ r : GInf E t, α r * periodPairing hk' M r f U =
-        ∫ x : G E s', ∫ r : GInf E t,
-          α r * (M.weightFn x * f x * U (M.comparisonMap x * (r, 1)))
-            ∂volume ∂S'.quotMeasure := by
-    calc ∫ r : GInf E t, α r * periodPairing hk' M r f U
-        = ∫ r : GInf E t, ∫ x : G E s',
-            α r * (M.weightFn x * f x * U (M.comparisonMap x * (r, 1))) ∂S'.quotMeasure :=
-          integral_congr_ae (.of_forall fun r ↦ (integral_const_mul (α r) _).symm)
-      _ = _ := integral_integral_swap (integrable_mul_weight_mul_forms hk' α M f U)
-  rw [h_lhs, h_rhs]
+  rw [h_lhs, integral_mul_periodPairing_eq_integral_realConv hk' α M f U]
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
   dsimp only
-  have h_inner :
-      ∫ r : GInf E t, α r * (M.weightFn x * f x * U (M.comparisonMap x * (r, 1))) =
-        M.weightFn x * f x * realConv α U (M.comparisonMap x) := by
-    rw [realConv, ← integral_const_mul]
-    exact integral_congr_ae (.of_forall fun r ↦ mul_left_comm (α r) (M.weightFn x * f x) _)
-  rw [h_inner, ← h_lift, lift, ← integral_const_mul]
+  rw [← h_lift, lift, ← integral_const_mul]
   refine integral_congr_ae (.of_forall fun g ↦ ?_)
   dsimp only [modKernel, pairTheta] at h_kernel ⊢
   linear_combination (y.val g * f.val x) * h_kernel g x
