@@ -36,7 +36,7 @@ Everyone with a merged pull request in this repository, by number of merged pull
 - [sethersons](https://github.com/sethersons): [57 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Asethersons)
 - [koishi70](https://github.com/koishi70): [56 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Akoishi70)
 - [JoeAzar](https://github.com/JoeAzar): [53 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3AJoeAzar)
-- [jr721721](https://github.com/jr721721): [50 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Ajr721721)
+- [jr721721](https://github.com/jr721721): [51 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Ajr721721)
 - [Liangebra](https://github.com/Liangebra): [50 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3ALiangebra)
 - [marwuint](https://github.com/marwuint): [48 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Amarwuint)
 - [drakestapleton](https://github.com/drakestapleton): [47 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Adrakestapleton)
