@@ -256,23 +256,6 @@ private lemma IsAppellHumbert.toAppellHumbertData_thetaSpace :
     hB.toAppellHumbertData.thetaSpace = B.thetaSpace χ :=
   Submodule.ext fun _ ↦ hB.mem_thetaSpace_toAppellHumbertData
 
-omit [IsFullRankLattice L] hp in
-/-- The dual lattice of `hB.toAppellHumbertData` equals `B.dualLattice`. -/
-private lemma IsAppellHumbert.toAppellHumbertData_dualSubmodule :
-    hB.toAppellHumbertData.riemannForm.dualSubmodule L = B.dualLattice := by
-  ext v
-  rw [RealComplexForm.dualLattice, copy_eq, mem_dualSubmodule, mem_dualSubmodule]
-  refine forall₂_congr fun l _ ↦ ?_
-  rw [hB.toAppellHumbertData_riemannForm, riemannForm_swap v l, neg_mem_iff]
-
-omit [IsFullRankLattice L] hp in
-/-- Twisted translation for `hB.toAppellHumbertData` equals `B.thetaShift`. -/
-private lemma IsAppellHumbert.toAppellHumbertData_twistedTranslate (a : V) :
-    hB.toAppellHumbertData.twistedTranslate a = B.thetaShift a := by
-  ext f z
-  rw [TauCeti.AppellHumbertData.twistedTranslate_apply, thetaShift_apply_apply]
-  rfl
-
 /-- For Appell–Humbert data with positive Riemann form, the space of theta functions has finite
 dimension. -/
 lemma IsAppellHumbert.finite_thetaSpace : Module.Finite ℂ (B.thetaSpace χ) := by
