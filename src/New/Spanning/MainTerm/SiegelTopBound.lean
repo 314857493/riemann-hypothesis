@@ -93,6 +93,8 @@ noncomputable def localFrequency (z : selfAdjoint (𝔸f E)) : skewAdjoint (LocP
 @[fun_prop] lemma continuous_localFrequency : Continuous (S.localFrequency T) :=
   .subtype_mk (by fun_prop) _
 
+/-- Additivity of `S.adelicFrequency T`, used in `localFrequency_adelicFrequency_add` and
+`ψf_quadric_eq_mul`. -/
 lemma adelicFrequency_add (b b' : skewAdjoint (LocProd T)) :
     S.adelicFrequency T (b + b') = S.adelicFrequency T b + S.adelicFrequency T b' :=
   Subtype.ext (by simp [adelicFrequency, mul_add])
