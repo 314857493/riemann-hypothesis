@@ -396,20 +396,6 @@ theorem HCParam.IsKHighest.of_E_eq_smul {x : M}
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-/-- For a gl_n-module σ, a symmetric relation r on the indices and an integer vector l with distinct
-entries, the Casimir sum `σ.casimir r` = Σ_{r(a,b)} E_ab E_ba equals Σ_{r(a,a)} E_aa² + Σ_a (2ρ_r)_a
-E_aa + 2 Σ_{r(a,b), l_a < l_b} E_ab E_ba. Here 2ρ_r = `twoRho l r` has a-th entry #{b : r(a,b),
-l_b < l_a} − #{b : r(a,b), l_a < l_b}. -/
-theorem GlModule.casimir_eq_diag_add_twoRho_add (σ : GlModule n M) {l : n → ℤ} (hl : l.Injective)
-    (r : n → n → Prop) [DecidableRel r] (hr : Std.Symm r) :
-    σ.casimir r =
-      ∑ a : n with r a a, σ.E a a * σ.E a a + ∑ a : n, (twoRho l r a : ℂ) • σ.E a a +
-        2 * σ.casimir fun a b : n ↦ r a b ∧ l a < l b := by
-  simpa only [TauCeti.glRelationCasimir_def, TauCeti.twoRhoOn_def, casimir, twoRho,
-    Int.cast_smul_eq_zsmul, two_nsmul, two_mul, toLieHom_apply] using
-    TauCeti.glRelationCasimir_eq_sum_diag_sq_add_sum_twoRhoOn_smul_add_two_nsmul σ.toLieHom
-      (l := l) (r := r) (fun _ _ _ h ↦ hl h) hr.symm
-
 /-- If `l.HasGap g` (the entries of l are distinct, of the parity of n − 1, and at least 2g apart
 where the signs differ; only distinctness is used here), the Casimir operator of 𝔨 acts on a
 K-highest vector of weight ν by |ν + ρ_c|² − |ρ_c|² (`New.HCParam.casimirKValue`). -/
