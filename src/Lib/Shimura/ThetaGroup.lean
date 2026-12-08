@@ -407,8 +407,8 @@ private lemma IsTranslationLift.commute_pow_of_nsmul_eq_zero
   apply hΦ.injective
   simpa [pow_mul_comm', ← mul_assoc] using LinearMap.congr_fun h_commute.eq v
 
-/-- Relate existence of a translation lift on `L` along `z` to equality of `L.picClass`
-with its pullback along `(translation z).left`. -/
+/-- There exists a translation lift on `L` along `z` if and only if `L.picClass` equals its
+pullback along `(translation z).left`. -/
 private lemma exists_translationLift_iff_picClass_eq_pull :
     (∃ Φ : Module.End R ↥(L.H0 R), IsTranslationLift L z Φ) ↔
       L.picClass = L.picClass.pull (translation z).left :=
