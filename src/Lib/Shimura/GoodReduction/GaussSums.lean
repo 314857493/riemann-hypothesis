@@ -375,29 +375,19 @@ private lemma hasSum_poincareSeries_mulKernel {c κ : R} [NeZero κ] (hκ : κ =
     hκ, h.adjoint, action_comm, ThetaTori.LatticeForm.poincareTerm]
   grind
 
-/-- Let `h` say that `B` is a positive definite hermitian form whose Riemann form is integral on the
-full-rank lattice `L`, and that `F` is an action of `R` preserving `L` with `F (star a)` adjoint to
-`F a` and `star β = 1 - β`. Let `K(x, y) = ∑_{l ∈ L} exp(B(x, y - x + l) - B(l, y) - B(l,
-l)/2) / χ(l)` be the Poincaré series of the Appell–Humbert data `h.isAppellHumbert`, and let
-`κ = c - star c` be non-zero. Then the mean over `V / L` of `x ↦ K(c̄ x, c x)`, where `c̄ = star c`,
-times the complex conjugate of the determinant of `F c̄` on `V`, has a real fourth power. -/
-lemma isSelfAdjoint_quotMean_pow (c : R) {κ : R} [NeZero κ] (hκ : κ = c - star c) :
-    IsSelfAdjoint
-      ((quotMean L.toAddSubgroup
-          (fun x : V ↦ B.poincareSeries h.multiplier (F (star c) x) (F c x)) *
-        conj (F (star c)).det) ^ 4) := by
-  -- Write the terms of the series as `l = κ z`, `z ∈ κ⁻¹ L`. Unfolding turns the mean into a Gauss
-  -- sum over `h.MulKernel κ` times a Gaussian integral over `V`, divided by the covolume of `L`.
-  -- The integral is `1 / conj (det (M κ) * det c̄)`, with `M κ` the matrix of `B x (κ y)`; the
-  -- Gauss sum and `det (M κ)` have real fourth powers.
-  have : DiscreteTopology L.toAddSubgroup := (inferInstance : DiscreteTopology L)
-  borelize V
+omit [IsFullRankLattice L] in
+/-- For `κ = c - star c ≠ 0`, there is an additive Haar measure `μ` on `V` and a non-zero scalar
+`D` with real fourth power such that `F (star c)` has non-zero determinant and the Gaussian
+integral `∫ x, exp (B x (F (κ * c) x)) ∂μ` equals `(conj D)⁻¹ * (conj (F (star c)).det)⁻¹`. -/
+private lemma exists_haar_integral_exp_form_eq [MeasurableSpace V] [BorelSpace V] (c : R) {κ : R}
+    [NeZero κ] (hκ : κ = c - star c) :
+    ∃ (μ : Measure V) (_ : μ.IsAddHaarMeasure) (D : ℂ),
+      D ≠ 0 ∧ (F (star c)).det ≠ 0 ∧ conj D ^ 4 = D ^ 4 ∧
+        ∫ x : V, exp (B x (F (κ * c) x)) ∂μ = (conj D)⁻¹ * (conj (F (star c)).det)⁻¹ := by
   -- `μ` is Lebesgue measure on `V` in the coordinates `e` of a basis `b`, divided by `π ^ dim V`.
   let b : Basis (Fin (finrank ℂ V)) ℂ V := finBasis ℂ V
   let e : (Fin (finrank ℂ V) → ℂ) ≃L[ℂ] V := b.equivFun.symm.toContinuousLinearEquiv
   let μ : Measure V := (normalizedVolume _).map e
-  have : IsFiniteMeasure (L.toAddSubgroup.quotMeasure μ) :=
-    isFiniteMeasure_addOrbitMeasure μ isCocompact_of_isFullRankLattice
   -- `M a` is the matrix of the form `(x, y) ↦ B x (a y)` in the basis `b`.
   let M (a : R) : Matrix (Fin (finrank ℂ V)) (Fin (finrank ℂ V)) ℂ :=
     (.pi (fun i ↦ B (b i)) ∘ₗ (F a).toLinearMap ∘ₗ e.toLinearEquiv.toLinearMap).toMatrix'
@@ -424,13 +414,37 @@ lemma isSelfAdjoint_quotMean_pow (c : R) {κ : R} [NeZero κ] (hκ : κ = c - st
     have h_skew : (M κ)ᴴ = -M κ := by rw [M_adj, h_star]; ext; simp [M]
     have h_four : (M κ)ᴴ ^ 4 = M κ ^ 4 := by rw [h_skew, Even.neg_pow (by decide)]
     simpa [det_pow] using congrArg det h_four
+  refine ⟨μ, inferInstance, (M κ).det, h_det_M, h_det_c, h_real, ?_⟩
+  -- This is `integral_gauss` for `(M (κ * star c))ᴴ = -M (κ * c)`.
+  refine .trans ?_ ((integral_gauss h_pos 0).trans (by simp [M_mul]))
+  simp (disch := fun_prop) [μ, integral_map, ← h.conj_symm, M_adj, M_form, hκ]
+
+/-- Let `h` say that `B` is a positive definite hermitian form whose Riemann form is integral on the
+full-rank lattice `L`, and that `F` is an action of `R` preserving `L` with `F (star a)` adjoint to
+`F a` and `star β = 1 - β`. Let `K(x, y) = ∑_{l ∈ L} exp(B(x, y - x + l) - B(l, y) - B(l,
+l)/2) / χ(l)` be the Poincaré series of the Appell–Humbert data `h.isAppellHumbert`, and let
+`κ = c - star c` be non-zero. Then the mean over `V / L` of `x ↦ K(c̄ x, c x)`, where `c̄ = star c`,
+times the complex conjugate of the determinant of `F c̄` on `V`, has a real fourth power. -/
+lemma isSelfAdjoint_quotMean_pow (c : R) {κ : R} [NeZero κ] (hκ : κ = c - star c) :
+    IsSelfAdjoint
+      ((quotMean L.toAddSubgroup
+          (fun x : V ↦ B.poincareSeries h.multiplier (F (star c) x) (F c x)) *
+        conj (F (star c)).det) ^ 4) := by
+  -- Write the terms of the series as `l = κ z`, `z ∈ κ⁻¹ L`. Unfolding turns the mean into a Gauss
+  -- sum over `h.MulKernel κ` times a Gaussian integral over `V`, divided by the covolume of `L`.
+  -- The integral is `1 / conj (det (M κ) * det c̄)`, with `M κ` the matrix of `B x (κ y)`; the
+  -- Gauss sum and `det (M κ)` have real fourth powers.
+  have : DiscreteTopology L.toAddSubgroup := (inferInstance : DiscreteTopology L)
+  borelize V
+  obtain ⟨μ, _, D, h_det_M, h_det_c, h_real, h_gauss⟩ :=
+    h.exists_haar_integral_exp_form_eq c hκ
+  have : IsFiniteMeasure (L.toAddSubgroup.quotMeasure μ) :=
+    isFiniteMeasure_addOrbitMeasure μ isCocompact_of_isFullRankLattice
   -- `g c` is the Gaussian, and `g α` below gives the terms of the Gauss sum.
   let g (a : R) (x : V) : ℂ := exp (B x (F (κ * a) x))
-  have h_gauss : ∫ x, g c x ∂μ = (conj (M κ).det)⁻¹ * (conj (F (star c)).det)⁻¹ := by
-    -- This is `integral_gauss` for `(M (κ * star c))ᴴ = -M (κ * c)`.
-    refine .trans ?_ ((integral_gauss h_pos 0).trans (by simp [M_mul]))
-    simp (disch := fun_prop) [μ, integral_map, g, ← h.conj_symm, M_adj, M_form, hκ]
-  have h_gauss_ne : ∫ x, g c x ∂μ ≠ 0 := by simp [h_gauss, h_det_M, h_det_c]
+  have h_gauss_ne : ∫ x, g c x ∂μ ≠ 0 := by
+    simp only [g, h_gauss]
+    simp [h_det_M, h_det_c]
   have h_intg (z : V) (c' : ℂ) : Integrable (fun x ↦ c' * g c (x + z)) μ :=
     ((Integrable.of_integral_ne_zero h_gauss_ne).comp_add_right z).const_mul c'
   let α : R := star β * κ - c
@@ -453,7 +467,8 @@ lemma isSelfAdjoint_quotMean_pow (c : R) {κ : R} [NeZero κ] (hκ : κ = c - st
     simp [integral_const_mul, integral_add_right_eq_self (g c)]
   -- `conj (det c̄)` cancels; the covolume is real, and the Gauss sum and `det (M κ)` have real
   -- fourth powers.
-  rw [h_int_sum, h_gauss, smul_mul_assoc, mul_assoc, inv_mul_cancel_right₀ (by simpa using h_det_c)]
+  rw [h_int_sum, show ∫ x, g c x ∂μ = (conj D)⁻¹ * (conj (F (star c)).det)⁻¹ from h_gauss,
+    smul_mul_assoc, mul_assoc, inv_mul_cancel_right₀ (by simpa using h_det_c)]
   simp [IsSelfAdjoint, mul_pow, h_sum_real, h_real]
 
 end New.ThetaTori.IsHermitianAction
