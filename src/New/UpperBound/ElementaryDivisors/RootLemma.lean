@@ -610,8 +610,9 @@ and `ρ` in the expansion at a finite point, after the shift `t ↦ t + ι_i(r)`
 noncomputable def slope {T : FrobeniusCycle N W R} (D : T.RootAt k) (c : Fin k × ZMod N → ℝ) : ℝ :=
   (c (D.varY D.letter) - c (D.varX D.letter)) / D.card
 
-/-- Clears the denominator `D.card` in `D.slope c`, used in `frobPower_mul_slope_le`
-and `aeval_mem_and_sub_mem_iteratedGaussFiltration`. -/
+/-- `D.card * D.slope c = c (D.varY D.letter) - c (D.varX D.letter)`, clearing `D.card` in
+`D.slope c`; used in `frobPower_mul_slope_le` and
+`aeval_mem_and_sub_mem_iteratedGaussFiltration`. -/
 lemma card_mul_slope [NeZero N]
     {T : FrobeniusCycle N W R} {D : T.RootAt k} {c : Fin k × ZMod N → ℝ} :
     D.card * D.slope c = c (D.varY D.letter) - c (D.varX D.letter) :=
