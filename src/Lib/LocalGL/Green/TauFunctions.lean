@@ -378,6 +378,8 @@ lemma isCuspidal_greenTau : (greenTau T P).IsCuspidal := by
   · simpa [blockAverage] using isCuspidal_greenCuspidal _ a b ha hb
   · simp
 
+/-- Vanishing of `greenTau T P c` off degree `P.natDegree`, used in `rankPart_labelChar`,
+`rankInner_labelChar_mul_constOne`, and `rankInner_labelChar` (`LabelCharacters.lean`). -/
 lemma greenTau_eq_zero_of_dim_ne (c : SimClass k) (hc : c.dim ≠ P.natDegree) :
     greenTau T P c = 0 := by
   simp [hc, greenTau]
