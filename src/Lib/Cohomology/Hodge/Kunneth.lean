@@ -139,6 +139,31 @@ private lemma bijective_pointMap_coprod {k : Type} [Field k] (c' c B : HodgeTest
   · exact ((hφ (.inl i)).trans (congrArg ψ.snd (semilinearOfBasis_single _ _ i))).symm
   · exact ((hφ (.inr i)).trans (congrArg ψ.snd (semilinearOfBasis_single _ _ i))).symm
 
+/-- Up to a sign `η : ℤˣ`, the product in the exterior algebra on `coprodTest c' c` of basis forms
+carried along `coprodInl c' c` and `coprodInr c' c` is the basis form indexed by `S.disjSum T`. -/
+private lemma exists_exteriorMap_coprodInl_mul_coprodInr {k : Type} [Field k]
+    (c' c : HodgeTest k) (S : Finset c'.Index) (T : Finset c.Index) :
+    ∃ η : ℤˣ,
+      exteriorMap (coprodInl c' c).snd (c'.formBasis S) *
+          exteriorMap (coprodInr c' c).snd (c.formBasis T) =
+        η • (coprodTest c' c).formBasis (S.disjSum T) := by
+  classical
+  have hl (i : c'.Index) : (coprodInl c' c).snd (Pi.single i 1) = Pi.single (Sum.inl i) 1 :=
+    semilinearOfBasis_single ..
+  have hq (i : c.Index) : (coprodInr c' c).snd (Pi.single i 1) = Pi.single (Sum.inr i) 1 :=
+    semilinearOfBasis_single ..
+  have h_left : exteriorMap (coprodInl c' c).snd (c'.formBasis S) =
+      (coprodTest c' c).formBasis (S.map .inl) :=
+    exteriorMap_formBasis (coprodInl c' c) (.sumLexInl ..) hl S
+  have h_right : exteriorMap (coprodInr c' c).snd (c.formBasis T) =
+      (coprodTest c' c).formBasis (T.map .inr) :=
+    exteriorMap_formBasis (coprodInr c' c) (.sumLexInr ..) hq T
+  have h_disjoint : Disjoint (S.map .inl) (T.map .inr) := disjoint_map_inl_map_inr S T
+  have h_union : (S.map .inl).disjUnion (T.map .inr) h_disjoint = S.disjSum T := by tauto
+  rw [h_left, h_right, ← h_union]
+  exact ⟨_, ExteriorAlgebra.basis_mul_of_disjoint (I := (coprodTest c' c).Index) _ ⟨_, rfl⟩
+    ⟨_, rfl⟩ h_disjoint⟩
+
 /-- Some basis `b` over `k` of the forms on a test `c = (A, I)` (the exterior algebra `⋀_A A^I`) has
 the Leray–Hirsch property: for every test `c'`, the Leray–Hirsch map for `Φ = – ⊗ ℤ[h_c]` and the
 classes `θ j` (the product with the form `b j`, read as a class of degree `0` on `h_c`) is bijective
@@ -165,10 +190,6 @@ lemma exists_basis_forms_lerayHirsch {k : Type} [Field k] (c : HodgeTest k) :
   let p : HodgeTest k := coprodTest c' c
   let l := coprodInl c' c
   let q := coprodInr c' c
-  have hl (i : c'.Index) : l.snd (Pi.single i 1) = Pi.single (Sum.inl i) 1 :=
-    semilinearOfBasis_single ..
-  have hq (i : c.Index) : q.snd (Pi.single i 1) = Pi.single (Sum.inr i) 1 :=
-    semilinearOfBasis_single ..
   -- `p` is the coproduct of `c'` and `c` (`bijective_pointMap_coprod`).
   let z : (reprBy c' ⊗ reprBy c) p := (⟨l⟩, ⟨q⟩)
   have h_coprod (B : HodgeTest k) : Bijective (pointMap z B) :=
@@ -178,19 +199,7 @@ lemma exists_basis_forms_lerayHirsch {k : Type} [Field k] (c : HodgeTest k) :
       freeAb.obj (reprBy p) ⟶ (abTensor.obj (freeAb.obj (reprBy c'))).obj (freeAb.obj (reprBy c)) :=
     freeAb.map (isoOfAppBijective (pointMap z) h_coprod).hom ≫ freeAb.prod ..
   -- Up to a sign `ε`, the basis of the forms on `p` consists of the products of basis forms.
-  have h_wedge (S : Finset c'.Index) (T : Finset c.Index) :
-      ∃ η : ℤˣ,
-        exteriorMap l.snd (c'.formBasis S) * exteriorMap q.snd (c.formBasis T) =
-          η • p.formBasis (S.disjSum T) := by
-    have h_left : exteriorMap l.snd (c'.formBasis S) = p.formBasis (S.map .inl) :=
-      exteriorMap_formBasis l (.sumLexInl ..) hl S
-    have h_right : exteriorMap q.snd (c.formBasis T) = p.formBasis (T.map .inr) :=
-      exteriorMap_formBasis q (.sumLexInr ..) hq T
-    have h_disjoint : Disjoint (S.map .inl) (T.map .inr) := disjoint_map_inl_map_inr S T
-    have h_union : (S.map .inl).disjUnion (T.map .inr) h_disjoint = S.disjSum T := by tauto
-    rw [h_left, h_right, ← h_union]
-    exact ⟨_, ExteriorAlgebra.basis_mul_of_disjoint (I := p.Index) _ ⟨_, rfl⟩ ⟨_, rfl⟩ h_disjoint⟩
-  choose ε hε using h_wedge
+  choose ε hε using exists_exteriorMap_coprodInl_mul_coprodInr c' c
   -- In the coordinates `formCoord` for classes on represented functors, the map becomes the
   -- isomorphism `formTensor c c' b`.
   refine ((of_isIso π).bijective_pullbackAlong.of_comp_iff' _).mp
