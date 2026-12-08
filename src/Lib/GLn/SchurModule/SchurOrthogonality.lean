@@ -324,6 +324,23 @@ lemma weylRep_coeff_eq_prod_weightMinors {n : Φ → Type} [∀ τ, Fintype (n �
   congr with i j
   simp [permArray, ε, val_eq_val]
 
+/-- Schur's lemma for `conjWeylMatrix`: any matrix commuting with `conjWeylMatrix κ e y` for every
+`y : Φ → USign (1 : n → ℤˣ)` is a scalar matrix. -/
+private lemma mem_range_scalar_of_commute_conjWeylMatrix (e : Φ → ℤ)
+    {B : Matrix (WeylIndex n κ) (WeylIndex n κ) ℂ}
+    (h_comm : ∀ y : Φ → USign (1 : n → ℤˣ), B * conjWeylMatrix κ e y = conjWeylMatrix κ e y * B) :
+    B ∈ Set.range (scalar (WeylIndex n κ)) := by
+  -- For unitary `g`, each `(g τ).map conj` is unitary, and `conjWeylMatrix` there is a unit
+  -- multiple of `schur κ g`; so `B` commutes with `schur κ g`.
+  refine mem_range_scalar_of_commute_schur fun g hg ↦ ?_
+  have h_conj_unitary (τ : Φ) :
+      ((g τ).map conj)ᴴ * signMatrix (1 : n → ℤˣ) * (g τ).map conj = signMatrix 1 := by
+    simpa [← conjTranspose_map (conj : ℂ → ℂ) fun _ ↦ rfl, Matrix.map_mul] using
+      congrArg (Matrix.map · conj) (hg τ)
+  let u : Φ → USign (1 : n → ℤˣ) := fun τ ↦ U.of (by simp) ((g τ).map conj) (h_conj_unitary τ)
+  change B * schur κ g = schur κ g * B
+  simpa [u, smul_left_cancel_iff, weylRep, Function.comp_def] using h_comm u
+
 /-- Schur orthogonality for the representation ρ = `New.conjWeylRep` of weight (κ, e) of the compact
 group U(n)^Φ: for f linear into ℂ and any vectors a, b, c, ∫ ⟨a, ρ(x⁻¹)b⟩ f(ρ(x)c) dx = (dim ρ)⁻¹
 ⟨a, c⟩ f(b), with ⟨·,·⟩ = `New.gramForm`, and dx the Haar measure `volume`, of total mass one. -/
@@ -344,18 +361,8 @@ lemma schur_orthogonality (e : Φ → ℤ) (f : (WeylIndex n κ → ℂ) →ₗ[
       B * conjWeylMatrix κ e y = conjWeylMatrix κ e y * B, h_mean⟩ :=
     exists_intertwining_mean volume (conjWeylMatrix κ e) (conjWeylMatrix κ e)
       ((gramForm a).smulRight c).toMatrix' h_cont
-  -- For unitary `g`, each `(g τ).map conj` is unitary, and `conjWeylMatrix` there is a unit
-  -- multiple of `schur κ g`; so `B` commutes with `schur κ g`.
-  have h_commute (g : (τ : Φ) → Matrix n n ℂ) (hg : ∀ τ : Φ, (g τ)ᴴ * g τ = 1) :
-      Commute B (schur κ g) := by
-    have h_conj_unitary (τ : Φ) :
-        ((g τ).map conj)ᴴ * signMatrix (1 : n → ℤˣ) * (g τ).map conj = signMatrix 1 := by
-      simpa [← conjTranspose_map (conj : ℂ → ℂ) fun _ ↦ rfl, Matrix.map_mul] using
-        congrArg (Matrix.map · conj) (hg τ)
-    let u : Φ → USign (1 : n → ℤˣ) := fun τ ↦ U.of (by simp) ((g τ).map conj) (h_conj_unitary τ)
-    change B * schur κ g = schur κ g * B
-    simpa [u, smul_left_cancel_iff, weylRep, Function.comp_def] using h_comm u
-  obtain ⟨z, rfl⟩ : B ∈ Set.range (scalar _) := mem_range_scalar_of_commute_schur h_commute
+  obtain ⟨z, rfl⟩ : B ∈ Set.range (scalar _) :=
+    mem_range_scalar_of_commute_conjWeylMatrix e h_comm
   -- The trace of the integrand is `gramForm a c` at every point, and the group has volume one.
   have hz : gramForm a c = z * card (WeylIndex n κ) := by
     simpa [trace_mul_cycle (weylRep κ e _), ← map_mul, ← trace_toLin'_eq, ← smul_one_eq_diagonal]
