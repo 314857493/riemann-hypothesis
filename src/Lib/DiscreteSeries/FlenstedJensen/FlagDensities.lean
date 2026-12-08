@@ -729,6 +729,8 @@ noncomputable def signBlocksHom (ε : n → ℤˣ) :
 theorem coe_signBlocksHom (u : USign (1 : PosIndex ε → ℤˣ)) (v : USign (1 : NegIndex ε → ℤˣ)) :
     (signBlocksHom ε (u, v) : Matrix n n ℂ) = signBlocks ε u v := rfl
 
+/-- Continuity of `signBlocksHom ε`, used in `measurePreserving_signBlocksHom` to form the
+measure-preserving homomorphism from product Haar measure. -/
 theorem continuous_signBlocksHom : Continuous (signBlocksHom ε) := by
   rw [continuous_induced_rng, continuous_U_iff_matrix]
   exact continuous_signBlocks (by fun_prop) (by fun_prop)
