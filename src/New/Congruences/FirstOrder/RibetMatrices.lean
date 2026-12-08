@@ -803,6 +803,31 @@ structure CharacterRows [DVR O] [Fintype J] [LinearOrder J] [DecidableEq G] {t :
   add_eq_mul_prod : ∀ e : Fin t, detSum e + correction e = multiplier e * ∏ j : J with ty j = e,
     MvPolynomial.X j
 
+/-- For a single character `χ : G →* O` trivial on `γ` whose character cocycles are detected by
+`s`, there is a tied row `w` whose `s₀`-coordinates under `polyChar J χ` equal the `i`-th
+standard basis vector. -/
+private lemma exists_unit_row_mem_tiedRows [DVR O] [DecidableEq G] {χ : G →* O}
+    [Fintype W] [DecidableEq W] {δ : W → G} {s₀ s : Finset G} {z : G → W ⊕ s₀ ⊕ s → O}
+    (hz : AreCoordinates u (ribetGenerators δ s₀ s) z) {γ a : G} (hχγ : χ γ = 1) (c₁ : O)
+    (hp : p ≠ 0)
+    (h_detect : ∀ Z : Submodule O (G → Unit → QuotSpan p),
+      (∀ c ∈ Z, IsCharacterCocycle u χ δ γ a c) → IsDetectedBy Z s) (i : s₀) :
+    ∃ w ∈ tiedRows u (ribetGenerators δ s₀ s) p τ φ ε (tiedNormalizer J γ a c₁),
+      ∀ j : s₀, polyChar J χ (w (inr (inl j))) = if j = i then 1 else 0 := by
+  let N : Submodule (MvPolynomial J O)[G] (W ⊕ s₀ ⊕ s → (MvPolynomial J O)[G]) :=
+    tiedRows u (ribetGenerators δ s₀ s) p τ φ ε (tiedNormalizer J γ a c₁)
+  -- The forms modulo `p` that kill the image of `N` give cocycles, so `s` detects them.
+  let F : (W ⊕ s₀ ⊕ s → (MvPolynomial J O)[G]) →ₗ[MvPolynomial J O] s₀ → MvPolynomial J O :=
+    LinearMap.funLeft _ _ inl ∘ₗ evalRowAtChar J χ W (s₀ ⊕ s)
+  let Z : Submodule O (G → Unit → QuotSpan p) :=
+    formsMod (F.restrictScalars O ∘ₗ coordRows J (W ⊕ s₀ ⊕ s)) z
+      ((N.restrictScalars (MvPolynomial J O)).map F) p
+  have hZ : ∀ c ∈ Z, IsCharacterCocycle u χ δ γ a c :=
+    isCharacterCocycle_of_tiedRows u hz hχγ c₁ (LinearMap.funLeft _ _ inl) le_rfl
+  exact exists_unit_row (polyChar J χ) N (coordRows J (W ⊕ s₀ ⊕ s)) (ribetGenerators δ s₀ s) z
+    hp (smul_mem_tiedRows u) (coordRows_gen_sub_single_mem_tiedRows u hz) (fun _ ↦ rfl) F
+    (fun _ _ ↦ rfl) (h_detect Z hZ) i
+
 /-- Let `u x` (`x : Y`) be matrix representations of the group `G` over `O`, and let `gen` list the
 `δ w` and the members of `s₀` and of `s` (`ribetGenerators`), with
 `u x g - 1 = ∑ z g i (u x (gen i) - 1)` for all `g` and `x` (`AreCoordinates`). Suppose that
@@ -820,24 +845,11 @@ lemma exists_unit_rows_mem_tiedRows [DVR O] [DecidableEq G] {t : ℕ} {ξ : Fin 
       (∀ i : s₀, ν i ∈ tiedRows u (ribetGenerators δ s₀ s) p τ φ ε (tiedNormalizer J γ a c₁)) ∧
       ∀ (e : Fin t) (i j : s₀), polyChar J (ξ e) (ν i (inr (inl j))) = if j = i then 1 else 0 := by
   let : DecidableEq W := Classical.decEq W
-  let N : Submodule (MvPolynomial J O)[G] (W ⊕ s₀ ⊕ s → (MvPolynomial J O)[G]) :=
-    tiedRows u (ribetGenerators δ s₀ s) p τ φ ε (tiedNormalizer J γ a c₁)
-  -- The forms modulo `p` that kill the image of `N` give cocycles, so `s` detects them.
-  have h_one (e : Fin t) (i : s₀) :
-      ∃ w ∈ N, ∀ j : s₀, polyChar J (ξ e) (w (inr (inl j))) = if j = i then 1 else 0 := by
-    let F : (W ⊕ s₀ ⊕ s → (MvPolynomial J O)[G]) →ₗ[MvPolynomial J O] s₀ → MvPolynomial J O :=
-      LinearMap.funLeft _ _ inl ∘ₗ evalRowAtChar J (ξ e) W (s₀ ⊕ s)
-    let Z : Submodule O (G → Unit → QuotSpan p) :=
-      formsMod (F.restrictScalars O ∘ₗ coordRows J (W ⊕ s₀ ⊕ s)) z
-        ((N.restrictScalars (MvPolynomial J O)).map F) p
-    have hZ : ∀ c ∈ Z, IsCharacterCocycle u (ξ e) δ γ a c :=
-      isCharacterCocycle_of_tiedRows u hz (hξγ e) c₁ (LinearMap.funLeft _ _ inl) le_rfl
-    exact exists_unit_row (polyChar J (ξ e)) N (coordRows J (W ⊕ s₀ ⊕ s)) (ribetGenerators δ s₀ s) z
-      hp (smul_mem_tiedRows u) (coordRows_gen_sub_single_mem_tiedRows u hz) (fun _ ↦ rfl) F
-      (fun _ _ ↦ rfl) (h_detect e Z hZ) i
-  have h_all (i : s₀) : ∃ w ∈ N, ∀ (e : Fin t) (j : s₀),
-      polyChar J (ξ e) (w (inr (inl j))) = if j = i then 1 else 0 :=
-    exists_common_unit_row (fun e ↦ polyChar J (ξ e)) N (fun j : s₀ ↦ inr (inl j)) h_one i
+  have h_all (i : s₀) :
+      ∃ w ∈ tiedRows u (ribetGenerators δ s₀ s) p τ φ ε (tiedNormalizer J γ a c₁),
+        ∀ (e : Fin t) (j : s₀), polyChar J (ξ e) (w (inr (inl j))) = if j = i then 1 else 0 :=
+    exists_common_unit_row (fun e ↦ polyChar J (ξ e)) _ (fun j : s₀ ↦ inr (inl j))
+      (fun e ↦ exists_unit_row_mem_tiedRows u hz (hξγ e) c₁ hp (h_detect e)) i
   choose ν hν hν_eq using h_all
   exact ⟨ν, hν, fun e i j ↦ hν_eq i e j⟩
 

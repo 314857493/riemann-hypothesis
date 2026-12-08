@@ -52,6 +52,8 @@ lemma ideleAbs_realIdele_eq_prod (a : (InfinitePlace E → ℂ)ˣ) :
     ideleAbs (realIdele a) = ∏ w : InfinitePlace E, ‖a.val w‖ ^ 2 := by
   simp [ideleAbs]
 
+/-- The idele norm `a ↦ ideleAbs (realIdele a)` on archimedean ideles `(InfinitePlace E → ℂ)ˣ` is
+continuous. -/
 lemma continuous_ideleAbs_realIdele :
     Continuous fun a : (InfinitePlace E → ℂ)ˣ ↦ ideleAbs (realIdele a) :=
   continuous_ideleAbs.comp ((Continuous.prodMk_left (Y := 𝔸f E) 1).units_map _)

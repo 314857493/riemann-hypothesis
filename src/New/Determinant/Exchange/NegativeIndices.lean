@@ -354,6 +354,26 @@ variable {E : Type} [Field E] [CMType E] [H : WeilData E] {a b m n : Type} [Fint
   [DecidableEq a] [Fintype b] [Fintype m] [DecidableEq m] [Fintype n]
   [DecidableEq n]
 
+omit H [Fintype b] in
+/-- If `c` fixes `u * x'_τ` at the real place `τ`, then conjugating `(mulSingle τ c, 1)` by
+`(mulSingle τ u⁻¹, 1)` lies in the adelic stabiliser of `x'` in `G E s`. -/
+private lemma conj_mulSingle_mem_stabilizer {s : n → ℤˣ} {x' : Matrix n b (𝔸 E)}
+    {τ : InfinitePlace E} {u c : U (signMatrix s)}
+    (hcx : c.val.val * (u.val.val * atRealPlace x' τ) = u.val.val * atRealPlace x' τ) :
+    ((mulSingle τ u⁻¹, 1) : G E s) * (mulSingle τ c, 1) * ((mulSingle τ u⁻¹, 1) : G E s)⁻¹ ∈
+      stabilizer (G E s) x' := by
+  refine matrix_ext_𝔸 (fun τ' ↦ Matrix.map_mul.trans ?_) (Matrix.map_mul.trans ?_)
+  · change ((((mulSingle τ u⁻¹, 1) : G E s) * (mulSingle τ c, 1) *
+        ((mulSingle τ u⁻¹, 1) : G E s)⁻¹).1 τ' : Matrix n n ℂ) * atRealPlace x' τ' =
+      atRealPlace x' τ'
+    obtain rfl | h_ne := eq_or_ne τ' τ
+    · simp [hcx, Matrix.mul_assoc]
+    · simp [h_ne]
+  · have hp_fin : (G.adeleMatrix (((mulSingle τ u⁻¹, 1) : G E s) * (mulSingle τ c, 1) *
+        ((mulSingle τ u⁻¹, 1) : G E s)⁻¹)).map Prod.snd = 1 := by
+      ext; simp [mul_assoc]
+    exact (congrArg (· * x'.map Prod.snd) hp_fin).trans (Matrix.one_mul _)
+
 /-- Let `C` be the elements of the stabiliser of an adelic frame `x'` that lie in the conjugate of
 `maxCompact E s` by `u⁻¹` at the real place `τ`, with an invariant probability measure `κ`. Suppose
 that only the zero functional on Fock space is invariant, for the weight `μ` of `ν`, under the
@@ -391,14 +411,7 @@ lemma New.Exchange.integral_theta_pairWeil_stabilizer_eq_zero {s : n → ℤˣ} 
   have h_fock_zero (f : 𝒮 (Z.hom Y)) : strongIntegral κ A ∘L (Z.hom Y).integrated.flip f = 0 := by
     refine h_no_invariant_functional _ fun c _ hcx v ↦ ?_
     let p : G E s := w * (mulSingle τ c, 1) * w⁻¹
-    have hpS : p ∈ S := by
-      refine matrix_ext_𝔸 (fun τ' ↦ Matrix.map_mul.trans ?_) (Matrix.map_mul.trans ?_)
-      · change (p.1 τ' : Matrix n n ℂ) * atRealPlace x' τ' = atRealPlace x' τ'
-        obtain rfl | h_ne := eq_or_ne τ' τ
-        · simp [p, w, hcx, Matrix.mul_assoc]
-        · simp [p, h_ne]
-      · have hp_fin : (G.adeleMatrix p).map Prod.snd = 1 := by ext; simp [p, w, mul_assoc]
-        exact (congrArg (· * x'.map Prod.snd) hp_fin).trans (Matrix.one_mul _)
+    have hpS : p ∈ S := conj_mulSingle_mem_stabilizer hcx
     have hpC : (⟨p, hpS⟩ : S) ∈ C := ⟨(mulSingle τ c, 1), ⟨by simpa, by simp⟩, rfl⟩
     -- the integral is unchanged when `c'` is replaced by `c' * p`
     have h_translate (f' : 𝒮 (Z.hom Y)) :

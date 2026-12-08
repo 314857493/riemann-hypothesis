@@ -498,25 +498,45 @@ lemma sum_translate_eq_gluedDatum [hP : IsSplitLevel P N] (hS : IsSplitLevel S N
     schrodingerAct, ← ite_and, mem_integralBox, ← AddChar.map_add_eq_mul, liftFn_apply, ← map_sum,
     sum_prod_type, dotProduct, mul_sum]
   -- Only the class `b` contributes.
-  rw [Fintype.sum_eq_single b fun y hy ↦ ite_eq_right fun h_y ↦
-    hy (funext fun i ↦ ((hb i (y i)).1 (by grind)).right.symm)]
+  rw [Fintype.sum_eq_single b fun y hy ↦ ite_eq_right fun h_y ↦ hy (funext fun i ↦ ((hb i (y i)).1
+    ⟨by simpa only [sub_eq_add_neg] using (h_y.2 i).2 (),
+      by simpa only [sub_eq_add_neg] using h_y.1.2 () i⟩).right.symm)]
   replace hb (i : n') := hb i (b i)
-  repeat split
-  · -- Let `c` be the residue of `N r ⬝ t`. The two phases differ by
+  split
+  · next hL =>
+    have hTR (i : n') :
+        j * (T (i, .inr ()) * p) ∈ Ô E ∧ j * ((N + 1 - p) * R (.inr (), i)) ∈ Ô E :=
+      ((hb i).1 ⟨by simpa only [sub_eq_add_neg] using (hL.2 i).2 (),
+        by simpa only [sub_eq_add_neg] using hL.1.2 () i⟩).1
+    rw [dite_eq_left fun i ↦ ⟨(hL.2 i).1, fun _ ↦ (hTR i).1⟩,
+      dite_eq_left ⟨hL.1.1, fun _ i ↦ (hTR i).2⟩]
+    -- Let `c` be the residue of `N r ⬝ t`. The two phases differ by
     -- `(t - b / N) ⬝ (r - b̄ / N) - (r ⬝ t - c / N)` at `P`, which is integral.
     generalize hc : hP.reduction _ = c
     have h_prod : ∑ i, j * (T (i, .inr ()) - residueOverN (b i)) *
         (j * (R (.inr (), i) - star (residueOverN (b i)))) ∈ Ô E :=
-      sum_mem fun i _ ↦ ((hb i).2 (by aesop)).elim mul_mem
+      sum_mem fun i _ ↦ ((hb i).2 ⟨hTR i, rfl⟩).elim mul_mem
     have h_red : j * (∑ i, R (.inr (), i) * T (i, .inr ()) - residueOverN c) ∈ Ô E := by
       refine (reduction_eq_iff_idem_mul_mem ?_).1 hc
       simp [-map_mul, mul_sum]
-      grind
+      refine Finset.sum_congr rfl fun i _ ↦ congrArg (evalPlaces P) ?_
+      rw [mul_comm (T (i, .inr ())) p, ← mul_assoc _ p, mul_right_comm _ (R (.inr (), i)) p,
+        mul_comm ((N : 𝔸f E) + 1 - p) p, hp_mul, mul_assoc]
     apply selfDualAddChar_congr 0 (sub_mem h_prod h_red)
     simp [← sum_add_distrib, ← sum_neg_distrib, ← sum_sub_distrib, ← sub_add, mul_sub, mul_sum]
-    grind [idem_mul_residueOverN]
+    rw [idem_mul_residueOverN c, add_comm _ (residueOverN c), ← add_assoc, neg_add_cancel,
+      zero_add]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    linear_combination -j * (T (i, .inr ()) * star (residueOverN (b i)) +
+        R (.inr (), i) * residueOverN (b i)) * two_mul_half (E := E) +
+      (T (i, .inr ()) * star (residueOverN (b i)) + R (.inr (), i) * residueOverN (b i) -
+        T (i, .inr ()) * R (.inr (), i)) * hj_idem + (2 * half * j - j * j) * h_norm i
   -- By `hb` the two supports agree.
-  all_goals grind
+  · next hL =>
+    refine .symm (dite_eq_right_iff.2 fun hT ↦ dite_eq_right_iff.2 fun hR ↦ absurd ?_ hL)
+    exact ⟨⟨hR.1, fun _ i ↦ by simpa only [← sub_eq_add_neg] using
+        ((hb i).2 ⟨⟨(hT i).2 (), hR.2 () i⟩, rfl⟩).2⟩, fun i ↦ ⟨(hT i).1, fun _ ↦ by
+      simpa only [← sub_eq_add_neg] using ((hb i).2 ⟨⟨(hT i).2 (), hR.2 () i⟩, rfl⟩).1⟩⟩
 
 open scoped Classical in
 /-- **The glued datum in any model.** Let `P` and `S` each hold one place of every conjugate pair

@@ -180,6 +180,8 @@ end FiniteField
 variable {E n ι : Type} [Field E] [NumberField E] [IsCMField E] [Fintype n] [DecidableEq n]
   {w : ι → FinPlace E}
 
+/-- An element `k` of `stdLevel E n` lies in the congruence subgroup `levelOf w ⊥` if and only if
+its reduction `stdLevel.reduceFamily w k` at the places `w` is `1`. -/
 lemma coe_mem_levelOf_bot {k : stdLevel E n} :
     k.val ∈ levelOf w ⊥ ↔ stdLevel.reduceFamily w k = 1 := by
   rw [mem_levelOf, exists_prop_of_true k.property, Subgroup.mem_bot]
