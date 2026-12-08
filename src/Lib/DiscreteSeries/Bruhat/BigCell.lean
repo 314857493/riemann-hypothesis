@@ -537,20 +537,13 @@ standard basis vectors is `1`. -/
 private lemma eq_one_of_mem_besselU_of_col_eStar {y : T.G} (hy : y ∈ T.besselU)
     (h_col : ∀ (b : Fin 𝔰.ϱ) (i : 𝔰.BesselIndex),
       y.val i (eStar b) = if i = eStar b then 1 else 0) : y = 1 := by
-  -- `y` fixes every `e*_b`, the columns of `B`, so `y = 1`.
-  let B : Matrix 𝔰.BesselIndex (Fin 𝔰.ϱ) A := fromRows 0 (fromRows 0 1)
-  have h_fix : (y : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) * B = B := by
-    refine Matrix.ext fun i b ↦ ?_
-    rw [Matrix.mul_apply, Fintype.sum_sum_type, Fintype.sum_sum_type]
-    simp only [B, fromRows_apply_inl, fromRows_apply_inr, Matrix.zero_apply, Matrix.one_apply,
-      mul_zero, Finset.sum_const_zero, zero_add, mul_ite, mul_one, Finset.sum_ite_eq',
-      Finset.mem_univ, ↓reduceIte]
-    change y.val i (eStar b) = _
-    rw [h_col b i]
-    rcases i with a | m | a <;>
-      simp only [fromRows_apply_inl, fromRows_apply_inr, Matrix.zero_apply, Matrix.one_apply,
-        eStar, reduceCtorEq, Sum.inr.injEq, ↓reduceIte]
-  exact eq_one_of_mem_besselU_of_fix hy h_fix rfl
+  -- Multiplication by these columns of the identity selects the columns at `eStar`.
+  refine eq_one_of_mem_besselU_of_fix (B := (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A).submatrix
+    (Equiv.refl _) eStar) hy ?_ ?_
+  · rw [mul_submatrix_one]
+    exact Matrix.ext fun i b ↦ (h_col b i).trans Matrix.one_apply.symm
+  · ext a b
+    simp [Matrix.toRows₂, Matrix.submatrix, Matrix.one_apply, eStar]
 
 /-- The factors of the normal form on the big cell are unique: if `u⁻¹ w_p σ u' = v⁻¹ w_q τ v'` with
 `u`, `u'`, `v`, `v'` in the unipotent group `𝖴` and `σ`, `τ` fixing all hyperbolic pairs (`w_p`
