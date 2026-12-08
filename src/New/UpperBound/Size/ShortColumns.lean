@@ -618,6 +618,8 @@ lemma algFormCentralRep_scalingGenerator_pow {P : Parameters} (D : Data P) {j : 
   rw [coe_algFormCentralRep_apply]
   simpa using mem_levelSpace.1 φ.property ⟨_, h_mem⟩
 
+/-- Shows `D.centralRep (D.scalingGenerator w)` has order dividing `D.N - 1`, used in
+`ramifiedSourceForms_eq_range` and `le_finrank_ramifiedSourceForms`. -/
 lemma centralRep_scalingGenerator_pow_eq_one {P : Parameters} (D : Data P) (w : D.piNPlaces) :
     D.centralRep (D.scalingGenerator w) ^ (D.N - 1) = 1 :=
   D.algFormCentralRep_scalingGenerator_pow w
