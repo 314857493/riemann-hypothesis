@@ -33,7 +33,7 @@ Everyone with a merged pull request in this repository, by number of merged pull
 - [maaz7409](https://github.com/maaz7409): [66 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Amaaz7409)
 - [ai-nanachi](https://github.com/ai-nanachi): [62 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Aai-nanachi)
 - [TitiSkywalker](https://github.com/TitiSkywalker): [62 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3ATitiSkywalker)
-- [jr721721](https://github.com/jr721721): [60 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Ajr721721)
+- [jr721721](https://github.com/jr721721): [61 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Ajr721721)
 - [sethersons](https://github.com/sethersons): [57 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Asethersons)
 - [koishi70](https://github.com/koishi70): [56 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Akoishi70)
 - [JoeAzar](https://github.com/JoeAzar): [53 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3AJoeAzar)
