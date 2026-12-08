@@ -382,6 +382,8 @@ bounded conjugates, chosen from `exists_mul_vacElem_integral_bounded`. -/
 def vacuumScale (P : Parameters) (s : ℕ) : ℂ :=
   (P.exists_mul_vacElem_integral_bounded.choose_spec s).choose
 
+/-- Exposes the `IsVacuumScale` specification of `P.vacuumScale s`, used in
+`vacuumScale_ne_zero`, `norm_intVacuum_le_one`, and `norm_gal_intVacuum_le`. -/
 theorem isVacuumScale_vacuumScale (P : Parameters) (s : ℕ) :
     P.IsVacuumScale s (P.vacuumScale s) := by
   obtain ⟨h_ne, h_int, h_conj⟩ := (P.exists_mul_vacElem_integral_bounded.choose_spec s).choose_spec

@@ -95,6 +95,7 @@ lemma JumpLattice.frobEUnit_zpow_smul_mem_withOrders_shiftedStdOrders (m : ℤ)
     k.frobEUnit 0 ^ m • x ∈ L.withOrders i (shiftedStdOrders l fun u : ℤ ↦ o u + m) :=
   frobEUnit_zpow_smul_mem_withOrders 0 m hx (by grind)
 
+/-- Shifting the standard orders of level `l` by `0` at `E` leaves `stdOrders l` unchanged. -/
 lemma JumpLattice.shiftedStdOrders_zero : shiftedStdOrders l (fun _ : ℤ ↦ (0 : ℤ)) = stdOrders l :=
   funext₂ fun a u ↦ by simp [shiftedStdOrders]
 
@@ -118,6 +119,7 @@ lemma JumpLattice.Hom.wittMap_mem_constantsModE {L' : JumpLattice O} (F : L.Hom 
   refine ⟨⟨F.wittMap_mem_kisinLoc hx_loc, F.wittMap_mem_withOrders hU hx_std⟩, fun g ↦ ?_⟩
   simpa [k.galMonoid.smul_def] using F.wittMap_mem_withOrders hU (hx_inv g)
 
+/-- Scalar multiplication by `k.frobEUnit 0` agrees with scalar multiplication by `k.E`. -/
 lemma JumpLattice.frobEUnit_zero_smul : k.frobEUnit 0 • x = k.E • x := rfl
 
 /-- The standard orders of level `l` (`stdOrders l`) are `0` for `a < l` and `-u` for `a ≥ l`;
@@ -272,6 +274,8 @@ lemma JumpLattice.exists_taylor_expansion_of_mem_stdOrdersPart (hl : 0 < l)
         simp only [add_smul, sum_smul, mul_smul, smul_sum, sum_add_distrib]
         rw [sum_comm]
 
+/-- Scalar multiplication by `k.frobEUnit a ^ (n : ℤ)` agrees with scalar multiplication by
+`k.frobE a ^ n`. -/
 lemma JumpLattice.frobEUnit_zpow_natCast_smul (a n : ℕ) :
     k.frobEUnit a ^ (n : ℤ) • x = k.frobE a ^ n • x := by
   rw [zpow_natCast, frobEUnit_pow_smul]

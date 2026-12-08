@@ -717,6 +717,8 @@ lemma integral_integral_sum_downIntegrand (h₁ : IsPairEdge b₁' a₁' (star e
   rw [integral_downIntegrand A' U₁ U₂ ν₀ hb (h_int y hy),
     integral_transposedLift_mul_transposedLift _ _ _ h₁ h₂]
 
+/-- Deduces `c ≠ 0` from `‖c‖ ^ 2 = r ≠ 0`, used in
+`exists_sum_pairLift_comp_pairTransposedLift_eq_smul` and `one_square_identity_of_isEdgeFamily`. -/
 lemma ne_zero_of_norm_sq_eq {c : ℂ} {r : ℝ} (h : ‖c‖ ^ 2 = r) (hr : r ≠ 0) : c ≠ 0 := by
   rintro rfl
   exact hr (by simpa using h.symm)

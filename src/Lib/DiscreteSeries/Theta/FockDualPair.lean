@@ -145,6 +145,7 @@ abbrev swap : FockDualPair ε' ε ι where
   columnShift := T.rowShift
   varEquiv := (Equiv.prodComm C R).trans T.varEquiv
 
+/-- Swapping rows and columns twice recovers the original dual pair. -/
 theorem swap_swap : T.swap.swap = T := by
   simp only [swap, neg_neg]
   rfl
@@ -157,6 +158,8 @@ abbrev varSign : R × C → ℤˣ := pairSign T.globalSign ε ε'
 @[simp]
 abbrev indexSign : ι → ℤˣ := T.varSign ∘ T.varEquiv.symm
 
+/-- Swapping rows and columns negates the variable sign at every index because `globalSign`
+flips sign. -/
 theorem swap_indexSign : T.swap.indexSign = -T.indexSign := by
   ext i
   simp [pairSign, mul_right_comm T.globalSign]
@@ -312,6 +315,8 @@ def oscRows [Fintype C] [DecidableEq C] [DecidableEq R] [Fintype R] (T : FockDua
 variable [Fintype C] [DecidableEq C] [DecidableEq R] [Fintype R] (T : FockDualPair ε ε' ι)
   (l : HCParam ε) (l' : HCParam ε') (Φ : MvPolynomial ι ℂ)
 
+/-- Under the row oscillator action `T.oscRows`, the matrix unit `E a b` acts as
+`T.oscRowsUnit a b`. -/
 theorem oscRows_E (a b : R) : T.oscRows.E a b = T.oscRowsUnit a b := by
   simp [oscRows, E]
 
