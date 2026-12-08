@@ -92,10 +92,12 @@ lemma piM_mul_star : D.piM * star D.piM = D.M := by
   rw [star_star, ← h_conj, ← map_mul, mul_comm, D.piMBar_mul_star]
   simp [M]
 
+/-- The integer `D.piMBar` of `K` is non-zero. -/
 @[simp]
 lemma piMBar_ne_zero : D.piMBar ≠ 0 := fun h_zero ↦ by
   simpa [h_zero, NeZero.ne] using D.piMBar_mul_star
 
+/-- The integer `D.piM` of `E` is non-zero. -/
 lemma piM_ne_zero : D.piM ≠ 0 := by simp
 
 /-- The data `D` carry two distinct primes p₀, p₁ and an integer `D.piMBar` of K of norm p₀p₁;
