@@ -579,6 +579,22 @@ private lemma thetaNorm_pow_mul_thetaShift {n : ℕ} (hn : n ≠ 0) {w : V} (hw 
     ← LatticeForm.thetaNorm, ← LatticeForm.thetaNorm, G.thetaNorm_thetaShift hw, thetaNorm_pow,
     pow_succ]
 
+omit hf in
+/-- If `L₀` contains `(n + 1)⁻¹ L` (`h_div`), `f` and `g` lie in `normBall B χ v f`, and `u` lies
+in the dual lattice of `L₀` for `(n + 1) • B`, then `((n + 1) • B).thetaShift u (f ^ n * g)` lies
+in `normBall B χ v f ^ (n + 1)`. -/
+private lemma thetaShift_pow_mul_mem_pow_normBall {n : ℕ} {g : V → ℂ}
+    (h_div : ∀ u : V, (n + 1) • u ∈ L → u ∈ L₀) (hf_mem : f ∈ normBall B χ v f)
+    (hg_mem : g ∈ normBall B χ v f) {u : V} (hu : u ∈ ((n + 1) • B).dualLattice (L := L₀)) :
+    ((n + 1) • B).thetaShift u (f ^ n * g) ∈ normBall B χ v f ^ (n + 1) := by
+  -- The dual of `L₀` for `(n + 1) • B` lies in the dual of `L` for `B` (`dualLattice_nsmul_le`),
+  -- and a shift of `f ^ n * g` is a product of `n + 1` shifts of elements of the ball.
+  have hu' : u ∈ B.dualLattice := dualLattice_nsmul_le n.succ_ne_zero h_div hu
+  rw [show ((n + 1) • B).thetaShift u (f ^ n * g) = B.thetaShift u f ^ n * B.thetaShift u g by
+    simp [add_smul]]
+  exact mul_mem_mul (pow_mem_pow _ (G.thetaShift_mem_normBall hu' hf_mem) n)
+    (G.thetaShift_mem_normBall hu' hg_mem)
+
 /-- Under good reduction `G` for `(B, χ)` at `v` with level `r` and `G_nsmul` for
 `(r • B, χ ^ r)`, if `f` is a theta function for `(L, B, χ)` (`hf`) and for an Appell–Humbert
 datum `(L₀, B, ζ)` (`hAH`, `hf_L₀`) such that `r • u ∈ L` implies `u ∈ L₀` (`h_div`), then for
@@ -604,17 +620,9 @@ private lemma thetaShift_pow_mem_pow_normBall [IsFullRankLattice L₀]
   -- For `L₀`, the product `t` has the multiplier of the shift of `f ^ (n + 1)` by `b`.
   have ht_L₀ := pow_mul_thetaShift_mem_thetaSpace_shifted hAH hf_L₀ n b
   have h_le : L ≤ L₀ := fun l hl ↦ h_div l (nsmul_mem hl (n + 1))
-  -- The dual of `L₀` for `(n + 1) • B` lies in the dual of `L` for `B` (`dualLattice_nsmul_le`),
-  -- and a shift of `t` is a product of `n + 1` shifts of elements of the ball.
   have h_shift_t : ∀ u ∈ ((n + 1) • B).dualLattice (L := L₀),
-      ((n + 1) • B).thetaShift u t ∈ normBall B χ v f ^ (n + 1) := by
-    intro u hu
-    have hu' : u ∈ B.dualLattice := dualLattice_nsmul_le n.succ_ne_zero h_div hu
-    rw [show ((n + 1) • B).thetaShift u t =
-        B.thetaShift u f ^ n * B.thetaShift u (B.thetaShift ((n + 1) • b) f) by
-      simp [ht, add_smul]]
-    exact mul_mem_mul (pow_mem_pow _ (G.thetaShift_mem_normBall hu' hf_mem) n)
-      (G.thetaShift_mem_normBall hu' h_shift_mem)
+      ((n + 1) • B).thetaShift u t ∈ normBall B χ v f ^ (n + 1) :=
+    fun _ hu ↦ G.thetaShift_pow_mul_mem_pow_normBall h_div hf_mem h_shift_mem hu
   -- Good reduction: the norm is multiplicative, so both sides equal `B.thetaNorm v f ^ (n + 1)`.
   have h_norm_le :
       ((n + 1) • B).thetaNorm v (((n + 1) • B).thetaShift b (f ^ (n + 1))) ≤
