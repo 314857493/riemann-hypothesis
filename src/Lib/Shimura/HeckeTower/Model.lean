@@ -720,6 +720,32 @@ lemma Model.eventually_cosetSum_mul_prod_of_legPullback_comp
 
 /-! ### The operators on the base of a model -/
 
+/-- At a level `i` containing all `invHeckeIsogeny w.val U`, the coset sum of `heckeSum n k w j`
+on `F(W_i)` is deck-invariant and hence factors through the injective pull-back along the leg of
+`1` as a `k`-linear endomorphism of `F(T.base)`. -/
+private lemma Model.exists_legPullback_comp_eq_cosetSum
+    {i : Finset (nonZeroDivisors (𝓞 E) × GUPlus E n)}
+    (h_inj : Function.Injective (T.legPullback F i ⟦1⟧))
+    (h_descent : ∀ y : F.obj (Opposite.op (T.cover i)),
+      (∀ δ : T.deckGroup i, F.map (T.deck i δ).asHom.op y = y) → y ∈ (T.legPullback F i ⟦1⟧).range)
+    (w : SafePlace 𝔑)
+    (hI : ∀ U : Submodule (ResField (w.val : FinPlace E)) (n → ResField (w.val : FinPlace E)),
+      invHeckeIsogeny w.val U ∈ T.legIndices i) (j : ℕ) :
+    ∃ t : Module.End k (F.obj (Opposite.op T.base)),
+      T.legPullback F i ⟦1⟧ ∘ₗ t = cosetSum (T.legPullback F i) (heckeSum n k w j) := by
+  refine ⟨_, codRestrictOfInjective_comp _ _ h_inj fun x ↦ h_descent _ fun δ ↦ ?_⟩
+  -- `δ` moves the leg at `q` to the leg at `κ * q`, for some `κ` in the level.
+  obtain ⟨κ, hδ⟩ := T.deck_comp_leg i δ
+  -- The image `a` of τ_{w,j} in the permutation module on the cosets is fixed by `κ`.
+  let ρ := Representation.ofMulAction k (GL n (𝔸f E)) (GL n (𝔸f E) ⧸ levelGU n 𝔑)
+  let a : MonoidAlgebra k (GL n (𝔸f E) ⧸ levelGU n 𝔑) :=
+    ρ.asAlgebraHom (heckeSum n k w j) (MonoidAlgebra.single ⟦1⟧ 1)
+  have h_fixed : ρ κ a = a :=
+    (asAlgebraHom_tauHecke_mem_levelSpace (w, j) single_one_mem_levelSpace κ).trans (one_smul k a)
+  -- sum the legs against the coefficients of `ρ κ a = a`
+  simpa [ρ, a, ← F.map_comp_apply, ← op_comp, legPullback, hδ, hI, cosetSum, cosetFn, heckeSum]
+    using congrArg (fun b ↦ Finsupp.linearCombination k (T.legPullback F i) b.coeff x) h_fixed
+
 /-- Let `T` be a model of the Kuga–Sato tower over `R`, with base Z = `T.base`, schemes
 W_i = `T.cover i` over levels `i`, legs W_i → Z and finite deck groups Δ_i = `T.deckGroup i`, and
 let F be a contravariant functor to k-modules. Suppose each pull-back along the leg of 1 is
@@ -742,21 +768,8 @@ lemma Model.exists_isHeckeAction
   -- The sum of the legs over τ_{w,j} is invariant under the deck group, since the function of
   -- τ_{w,j} on the cosets is left invariant under the level. So it factors through the injective
   -- pull-back along the leg of 1, and this defines t(w, j).
-  have exists_t (w : SafePlace 𝔑) (j : ℕ) : ∃ t : Module.End k (F.obj (Opposite.op T.base)),
-      T.legPullback F (I w) ⟦1⟧ ∘ₗ t = cosetSum (T.legPullback F (I w)) (heckeSum n k w j) := by
-    refine ⟨_, codRestrictOfInjective_comp _ _ (h_inj _) fun x ↦ h_descent _ _ fun δ ↦ ?_⟩
-    -- `δ` moves the leg at `q` to the leg at `κ * q`, for some `κ` in the level.
-    obtain ⟨κ, hδ⟩ := T.deck_comp_leg (I w) δ
-    -- The image `a` of τ_{w,j} in the permutation module on the cosets is fixed by `κ`.
-    let ρ := Representation.ofMulAction k (GL n (𝔸f E)) (GL n (𝔸f E) ⧸ levelGU n 𝔑)
-    let a : MonoidAlgebra k (GL n (𝔸f E) ⧸ levelGU n 𝔑) :=
-      ρ.asAlgebraHom (heckeSum n k w j) (MonoidAlgebra.single ⟦1⟧ 1)
-    have h_fixed : ρ κ a = a :=
-      (asAlgebraHom_tauHecke_mem_levelSpace (w, j) single_one_mem_levelSpace κ).trans (one_smul k a)
-    -- sum the legs against the coefficients of `ρ κ a = a`
-    simpa [ρ, a, ← F.map_comp_apply, ← op_comp, legPullback, hδ, hI, cosetSum, cosetFn, heckeSum]
-      using congrArg (fun b ↦ Finsupp.linearCombination k (T.legPullback F (I w)) b.coeff x) h_fixed
-  choose t₀ ht using exists_t
+  choose t₀ ht using fun (w : SafePlace 𝔑) (j : ℕ) ↦
+    T.exists_legPullback_comp_eq_cosetSum (h_inj (I w)) (h_descent (I w)) w (hI w) j
   let t (s : SafePlace 𝔑 × ℕ) : Module.End k (F.obj (Opposite.op T.base)) := t₀ s.1 s.2
   have h_word := eventually_cosetSum_mul_prod_of_legPullback_comp (t := t) hI ht
   refine ⟨t, fun s s' ↦ ?_, ht, h_word⟩
