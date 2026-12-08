@@ -212,6 +212,30 @@ structure IsDepthStep (a : ℕ) (n : ℤ) (g : k.galMonoid) (ω : Ainfˣ) (υ X 
   /-- δX = ω^n − 1. -/
   zTau_mul_eq_pow_sub_one : k.zTau * X = (ω ^ n).val - 1
 
+/-- If `g z = [ε] ^ p ^ a z`, `g E = E ω`, and `zτ X = φ ^ a (ω ^ n - 1)` for `n ≠ 0`, then
+`thetaPhiInv a X` divides `p ^ cost a n`, by lifting the exponent and cancelling
+`thetaPhiInv a zτ`. -/
+private lemma thetaPhiInv_dvd_pow_cost {g : k.subgroup} {ω : Ainfˣ} {X : Ainf} (hn : n ≠ 0)
+    (hz : toGp g.val • k.z.val = WittVector.teichmuller p epsTilt ^ p ^ a * k.z.val)
+    (hω : k.E.val * ω = toGp g.val • k.E.val) (h_dvd : k.zTau ∣ ω.val - 1)
+    (h_assoc : Associated (ω.val ^ n.natAbs - 1) ((ω ^ n).val - 1))
+    (hX : φ ^ a • ((ω ^ n).val - 1) = k.zTau * X) :
+    thetaPhiInv a X ∣ p ^ cost a n := by
+  have h_lte : theta (ω ^ n.natAbs - 1) ∣ p ^ padicValNat p n.natAbs * theta (ω - 1) :=
+    lifting_the_exponent theta_surjective ω k.z k.not_isUnit_z (dvd_of_mul_left_dvd h_dvd)
+      (p_mul_theta_mul_theta_z_dvd_pow h_dvd) (Int.natAbs_ne_zero.2 hn)
+  have h_ne : thetaPhiInv a k.zTau ≠ 0 := mt frobE_dvd_iff.2 (not_frobE_dvd_zTau a)
+  rw [← mul_dvd_mul_iff_left h_ne]
+  calc thetaPhiInv a k.zTau * thetaPhiInv a X
+      = theta ((ω ^ n).val - 1) := by rw [← map_mul, ← hX, thetaPhiInv_phi_pow]
+    _ ∣ p ^ padicValNat p n.natAbs *
+        (p ^ (k.differentBound + a) * (p ^ (2 * a) * thetaPhiInv a k.zTau)) := by
+      grw [h_assoc.dvd', h_lte, theta_sub_one_dvd_pow_mul_theta_zTau a hz hω,
+        theta_zTau_dvd_pow_mul_thetaPhiInv a]
+    _ = thetaPhiInv a k.zTau * p ^ cost a n := by
+      rw [cost, padicValInt, Nat.padicValNat_def]
+      ring
+
 /-- For an integer n ≠ 0 there are g in the Galois group Γ' of the Kummer chart (`k.galMonoid`), a
 unit ω of A_inf and υ, X in A_inf that form a depth step at p_a = φ^a(E): g p_a = ω p_a, g acts
 trivially on the ring S = Λ⟦z⟧ of the chart modulo p_a, υX ≡ p^c modulo p_a, and δX = ω^n − 1. Here
@@ -235,21 +259,8 @@ lemma exists_isDepthStep (hn : n ≠ 0) :
       (h_dvd.trans (sub_one_dvd_pow_sub_one ω.val n.natAbs)).trans h_assoc.dvd
     exact (k.zTau_dvd_phi_pow_smul a).trans
       (_root_.map_dvd (toRingHom (FrobGroup Γ) Ainf (φ ^ a)) h_dvd_zpow)
-  have h_lte : theta (ω ^ n.natAbs - 1) ∣ p ^ padicValNat p n.natAbs * theta (ω - 1) :=
-    lifting_the_exponent theta_surjective ω k.z k.not_isUnit_z (dvd_of_mul_left_dvd h_dvd)
-      (p_mul_theta_mul_theta_z_dvd_pow h_dvd) (Int.natAbs_ne_zero.2 hn)
-  have hX_dvd : thetaPhiInv a X ∣ p ^ cost a n := by
-    have h_ne : thetaPhiInv a k.zTau ≠ 0 := mt frobE_dvd_iff.2 (not_frobE_dvd_zTau a)
-    rw [← mul_dvd_mul_iff_left h_ne]
-    calc thetaPhiInv a k.zTau * thetaPhiInv a X
-        = theta ((ω ^ n).val - 1) := by rw [← map_mul, ← hX, thetaPhiInv_phi_pow]
-      _ ∣ p ^ padicValNat p n.natAbs *
-          (p ^ (k.differentBound + a) * (p ^ (2 * a) * thetaPhiInv a k.zTau)) := by
-        grw [h_assoc.dvd', h_lte, theta_sub_one_dvd_pow_mul_theta_zTau a hz hω,
-          theta_zTau_dvd_pow_mul_thetaPhiInv a]
-      _ = thetaPhiInv a k.zTau * p ^ cost a n := by
-        rw [cost, padicValInt, Nat.padicValNat_def]
-        ring
+  have hX_dvd : thetaPhiInv a X ∣ p ^ cost a n :=
+    thetaPhiInv_dvd_pow_cost a hn hz hω h_dvd h_assoc hX
   obtain ⟨υ, hυ⟩ : ∃ υ : Ainf, (p : OC) ^ cost a n = thetaPhiInv a X * theta υ :=
     theta_surjective.exists.1 hX_dvd
   let g' : k.galMonoid := ⟨inr g.val, g, rfl⟩
