@@ -214,7 +214,8 @@ lemma apply_phi_pow_succ_smul_mem_hodgeFil_zero (hμ : μ ∈ L.forms) (hx : x �
   -- True on `L.kisinAinf` by definition; it remains to cancel a factor `k.frobE j`.
   refine saturateBy_induction hx (fun y ⟨_, hy_int⟩ ↦ hy_int m μ hμ) fun j y hy ↦ ?_
   -- Frobenius turns the factor into `k.frobE (m + 1 + j)`, which `k.frobE 0` does not divide.
-  have h_not_dvd : ¬(k.frobE 0 : Ainf) ∣ k.frobE (m + 1 + j) := not_frobE_dvd_frobE_of_ne (by lia)
+  have h_not_dvd : ¬(k.frobE 0 : Ainf) ∣ k.frobE (m + 1 + j) :=
+    not_frobE_dvd_frobE_of_ne (by omega)
   have h_factor : φ ^ (m + 1) • (k.frobE j).val • y =
       (k.frobE (m + 1 + j)).val • φ ^ (m + 1) • y := by
     simp [val_frobE, pow_add, mul_smul, frobGroup_smul_smul]
@@ -231,7 +232,8 @@ lemma phi_pow_smul_mem_withOrders (hx : x ∈ L.withOrders (i.stepBack l) c) :
     (fun _ ↦ phi_pow_smul_mem_kisinLoc) (span_kisinLoc.ge hx_loc),
     phi_pow_smul_mem_letterPart_iff.2 hx_letter⟩, fun a u hu μ hμ ↦ ?_⟩
   -- The value of φ^l x at level a is μ(φ^{l-a} x).
-  obtain ⟨m, rfl | rfl⟩ : ∃ m : ℕ, l = a + m + 1 ∨ a = l + m := ⟨max (l - a - 1) (a - l), by lia⟩
+  obtain ⟨m, rfl | rfl⟩ : ∃ m : ℕ, l = a + m + 1 ∨ a = l + m :=
+    ⟨max (l - a - 1) (a - l), by omega⟩
   · -- The value is μ(φ^{m+1} x), and the exponent is 0.
     simpa [valueAt, pow_add, mul_smul, Nat.lt_succ_iff] using
       apply_phi_pow_succ_smul_mem_hodgeFil_zero hμ.1 hx_loc m
@@ -531,8 +533,10 @@ lemma exists_thetaBdR_sub_sum_smul_eq_zero {N r : ℕ} (t : Fin N → Fin r → 
   refine ⟨d, h_rank, s, A, fun j m ↦ ?_⟩
   -- expand column `m` in the basis `z` and read the entry in row `j`
   let col : U := ⟨fun i ↦ thetaBdR (t i m), Pi.single m 1, by ext; simp⟩
-  have h_expand : col.val j = (∑ i, z.repr col i • z i : U).val j := by rw [z.sum_repr]
-  simpa [smul_def', ← z.coord_apply, mul_comm, h_coord, entry, hA, sub_eq_zero, col] using h_expand
+  have h_expand : thetaBdR (t j m) = ∑ i, thetaBdR (t (s i) m) * (z i).val j := by
+    simpa [← z.coord_apply, h_coord, entry, col] using
+      congrFun (congrArg Subtype.val (z.sum_repr col).symm) j
+  simp [smul_def', hA, mul_comm, h_expand]
 
 variable [Γ : GroupOverGp p] {k : KummerChart Γ} {O : Coeffs} {L : JumpLattice O}
 
