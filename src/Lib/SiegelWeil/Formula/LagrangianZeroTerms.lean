@@ -349,8 +349,9 @@ lemma mixedValue_splitWeil_levi (a : GL p (𝔸 E)) (h : G E t) (x : Matrix m p 
     mixedValue T P x (splitWeil S T (P.levi (a, 1), h) f) =
       (((AutChar.spaceChar 1 (card m)).val a.det : ℂ)⁻¹ * √(ideleAbs a.det) ^ card m) *
         mixedValue T P (h⁻¹.adeleMatrix * x * a.val) f := by
-  simp only [mixedValue, splitWeil, ContinuousLinearMap.comp_apply, homSlice_levi, pairWeil_empty_left,
-    show card n / 2 = card p by simp [P.card_eq], map_smul, smul_eq_mul]
+  -- The complement of `P` has rank zero, so `h` acts trivially on its function space.
+  simp only [mixedValue, splitWeil, ContinuousLinearMap.comp_apply, homSlice_levi,
+    pairWeil_empty_left, show card n / 2 = card p by simp [P.card_eq], map_smul, smul_eq_mul]
 
 /-- The group of `T` acts in the Schrödinger model by substitution:
 `(splitWeil S T (1, h) f)[x] = f[h⁻¹ x]`, where `f[x] = mixedValue T P x f`. -/
