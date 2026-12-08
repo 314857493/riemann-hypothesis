@@ -82,6 +82,8 @@ lemma one_sub_chiK_mem_Icc (n : ℕ) : 1 - (chiK d n : ℝ) ∈ Set.Icc (0 : ℝ
     quadraticChar_isQuadratic (ZMod d) ((n : ℤ) : ZMod d) <;>
     norm_num [chiK_eq_legendreSym, h_val]
 
+/-- Nonnegativity of `lambdaKResidueClass d q n`, used in `primeSum_sub_primeSum_mem_Icc`,
+`primeSum_mem_Icc`, and `abs_countError_le`. -/
 lemma lambdaKResidueClass_nonneg (n : ℕ) : 0 ≤ lambdaKResidueClass d q n :=
   mul_nonneg (residueClass_nonneg 1 n) (one_sub_chiK_mem_Icc d n).1
 
