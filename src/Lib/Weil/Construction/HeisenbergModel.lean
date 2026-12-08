@@ -360,7 +360,7 @@ v(x) = ∫ v(y) β(y,x) e(x−y) dμ(y). The norm of the model is the L¹ norm �
 lemma norm_eq_integral_norm : ‖v‖ = ∫ x : W, ‖v x‖ ∂μ :=
   L1.norm_of_fun_eq_integral_norm (And.left v.prop)
 
-/-- Every element of `Model H` is integrable with respect to the Haar measure `μ`. -/
+/-- Every element of `Model H` is integrable with respect to `μ`. -/
 lemma Model.integrable : Integrable (⇑v) μ := And.left v.prop
 
 /-- The reproducing identity of an element v of the model: ∫ v(y) β(y, x) e(x - y) dμ(y) = v(x). -/
