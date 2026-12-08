@@ -46,8 +46,9 @@ private lemma New.isAllowedPolynomial_iff {k : Type*} [Field k] {M r : ℕ} {c :
     TauCeti.SecondMoment.isLabel_iff]
   tauto
 
-/-- Over a finite field, a primitive polynomial already has the label properties
-of monicity, squarefreeness and nonzero constant coefficient. -/
+/-- Over a finite field, `IsPrimitivePolynomial r c` holds iff `c.IsPrimitivePolynomial` and
+`c.natDegree = r`, since a primitive polynomial already has the label properties of monicity,
+squarefreeness and nonzero constant coefficient. -/
 private lemma New.isPrimitivePolynomial_iff {k : Type*} [Field k] [Finite k] {r : ℕ} {c : k[X]} :
     IsPrimitivePolynomial r c ↔ c.IsPrimitivePolynomial ∧ c.natDegree = r :=
   ⟨fun h ↦ ⟨h.2, h.natDegree_eq⟩, fun ⟨hc, hr⟩ ↦
@@ -78,7 +79,9 @@ lemma New.prod_le_re_tupleIdem_coeff_one {q r : ℕ}
   -- the real parts; the coefficient of a tensor product at `1` is the product of the coefficients
   exact_mod_cast (Complex.le_def.mp prod_ge).1
 
-/-- Tau Ceti separates the common degree from the allowed and primitive label conditions. -/
+/-- The set of tuples of degree `r` satisfying `TauCeti.SecondMoment.IsGoodTuple M` equals
+`↑(goodTuples M r)`, since Tau Ceti separates the common degree from the allowed and primitive
+label conditions. -/
 private lemma New.setOf_isGoodTuple_eq_coe_goodTuples (M r : ℕ) :
     {c : ∀ w, (k w)[X] | (∀ w, (c w).natDegree = r) ∧ TauCeti.SecondMoment.IsGoodTuple M c} =
       ↑(goodTuples (k := k) M r) := by
