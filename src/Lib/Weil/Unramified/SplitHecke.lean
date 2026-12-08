@@ -274,19 +274,6 @@ lemma heckeSplit_mem_levelSpace (j : ℕ) (hv : v ∈ sphericalAt π w) {K : Sub
 
 end SplitPlace
 
-omit [IsCMField E] in
-/-- The function `g ↦ 1_D(g⁻¹)`, for `D` the double coset `New.basicDoubleCoset n w j`, is
-bi-invariant under `GL_n(O_w)` and lives on finitely many cosets. -/
-private lemma isHeckeFunction_basicDoubleCoset_inv (w : FinPlace E) (j : ℕ) :
-    IsHeckeFunction (A := A) (localIntGL n w)
-      (fun g : GL n (LocField w) ↦ (basicDoubleCoset n w j).indicator 1 g⁻¹) := by
-  -- Part (a) of `IsHeckeFunction.heckeFun_adjoint` holds for any pairing: take the zero pairing
-  -- on the trivial representation and the vector `0`.
-  have h_zero : (0 : A) ∈ levelSpace (Representation.trivial A (GL n (LocField w)) A)
-    (localIntGL n w) := zero_mem _
-  exact ((isHeckeFunction_basicDoubleCoset j).heckeFun_adjoint (σ := RingHom.id A) (Z := A) 0
-    h_zero (by simp) h_zero).left
-
 /-- Hecke operators at split places `w` and `u` commute on a vector `v` spherical at both:
 `T_{w,i} T_{u,j} v = T_{u,j} T_{w,i} v`. A case of the commutativity of the spherical Hecke
 algebra. -/
@@ -306,7 +293,7 @@ lemma heckeSplit_comm (hw : w.IsSplit) (hu : u.IsSplit) (i j : ℕ) (hv : v ∈ 
       heckeSplit_mem_levelSpace hw i hv inf_le_left hv
     rw [heckeSplit_star hw j h_Tv_sph, heckeSplit_star hw j hv, heckeSplit_eq_heckeFun π hw i]
     exact (isHeckeFunction_basicDoubleCoset i).heckeFun_comm
-      (isHeckeFunction_basicDoubleCoset_inv w j)
+      ((isHeckeFunction_basicDoubleCoset j).dual (RingHom.id A))
       h_sph
   · -- different pairs of places: elements supported at `u, ū` are trivial at `w`, so commute with
     -- `T_{w,i}` (`heckeSplit_comm_of_trivialOn`)

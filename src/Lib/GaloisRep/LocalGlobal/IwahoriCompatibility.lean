@@ -173,7 +173,7 @@ private lemma heckeFun_eq_smul_of_isUnitary {m : Type} [Fintype m] [DecidableEq 
   -- spherical vectors.
   let T : Module.End ℂ ρ := heckeFun ρ.ρ K c
   let T' : Module.End ℂ ρ := heckeFun ρ.ρ K fun a ↦ starRingEnd ℂ (c a⁻¹)
-  have hbi' : IsHeckeFunction K _ := (hbi.heckeFun_adjoint B hg hB.map_map_eq hg).1
+  have hbi' : IsHeckeFunction K _ := hbi.dual (starRingEnd ℂ)
   have adjoint (y : ρ) (hy : y ∈ levelSpace ρ.ρ K) : B (T g) y = B g (T' y) :=
     (hbi.heckeFun_adjoint B hg hB.map_map_eq hy).2
   have normal : B (T g) (T g) = μ * B (T g) g := by
