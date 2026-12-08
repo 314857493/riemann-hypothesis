@@ -242,6 +242,7 @@ lemma liftDiagram_succ (j : ℕ) (τ : D.Φ) {p : ℕ} (hp : p < D.n (j + 1)) :
 
 /-! ### The columns and rows of the diagrams -/
 
+/-- There are `D.firstRowExcess τ` columns of height `1` at the place `τ`. -/
 lemma columnCount_one (τ : D.Φ) : D.columnCount τ 1 = D.firstRowExcess τ := by
   simp [columnCount, firstRowExcess]
 
