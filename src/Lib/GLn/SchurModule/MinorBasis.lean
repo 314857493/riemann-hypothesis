@@ -359,6 +359,50 @@ private lemma columnOrder_lt_of_forall_add_ite_eq {γ n : ℕ →₀ ℕ} {i : �
   have h_lt_succ : γ (i + 1) < n (i + 1) := by lia
   exact columnOrder_lt_of_eq_above (i + 1) n (fun a ha ↦ (h_off a (by lia) (by lia)).symm) h_lt_succ
 
+/-- Evaluating `p : MvPolynomial ℕ A` through a homomorphism `θ : A →+* A[s][T]` whose constant
+term in `T` is `Polynomial.C`, while mapping `X j` to
+`(T * X (i + 1)) ^ [j = i] * X i ^ [j = i + 1] * X j`, extracts `p.coeff γ` as the
+`s ^ 0 * T ^ γ i` coefficient at `δ = single (i + 1) (γ i) + (single i (γ (i + 1)) + γ)`, where
+`γ = columnOrder.degree p`. -/
+private lemma coeff_eval₂_eq_coeff_degree {A : Type*} [CommSemiring A]
+    (θ : A →+* Polynomial (Polynomial A)) (hθ : ∀ a : A, (θ a).coeff 0 = .C a)
+    (p : MvPolynomial ℕ A) (i : ℕ) :
+    let γ : ℕ →₀ ℕ := columnOrder.degree p
+    let δ : ℕ →₀ ℕ := single (i + 1) (γ i) + (single i (γ (i + 1)) + γ)
+    (((eval₂ (C.comp θ) (fun j ↦ (C Polynomial.X * X (i + 1)) ^ single i 1 j *
+          X i ^ single (i + 1) 1 j * X j) p).coeff δ).coeff (γ i)).coeff 0 = p.coeff γ := by
+  classical
+  intro γ δ
+  have h_expand :
+      (eval₂ (C.comp θ) (fun j ↦ (C Polynomial.X * X (i + 1)) ^ single i 1 j *
+          X i ^ single (i + 1) 1 j * X j) p).coeff δ =
+        ∑ n ∈ p.support,
+          θ (p.coeff n) *
+            (.X ^ n i *
+              (X (i + 1) ^ n i * (X i ^ n (i + 1) * monomial n 1) :
+                MvPolynomial ℕ (Polynomial (Polynomial A))).coeff δ) := by
+    rw [eval₂_eq]
+    simp [prod_mul_distrib, -pow_ite, prod_pow_eq_pow_sum, ↓if_mem_support,
+      single_apply, mul_pow, ← map_pow, mul_assoc, ← pow_mul, ← map_prod, -C_pow]
+  rw [h_expand, Polynomial.finsetSum_coeff, Polynomial.finsetSum_coeff, Finset.sum_eq_single γ]
+  · simp [δ, hθ, X_pow_eq_monomial, Polynomial.coeff_mul_X_pow']
+  · -- Another exponent `n` reaching `δ` with `n i ≤ γ i` has `n i < γ i`, hence
+    -- `γ (i + 1) < n (i + 1)` and equal entries beyond: it exceeds the leading exponent `γ`.
+    intro n hn hne
+    have h_not_lt : ¬ γ ≺[columnOrder] n := fun h_lt ↦
+      MvPolynomial.mem_support_iff.mp hn (coeff_eq_zero_of_lt h_lt)
+    suffices h_vanish : (∀ a : ℕ,
+        (if i + 1 = a then n i else 0) + ((if i = a then n (i + 1) else 0) + n a) =
+          (if i + 1 = a then γ i else 0) + ((if i = a then γ (i + 1) else 0) + γ a)) →
+        n i ≤ γ i → ((θ (p.coeff n)).coeff (γ i - n i)).coeff 0 = 0 by
+      simpa [δ, X_pow_eq_monomial, Polynomial.coeff_mul_X_pow', Finsupp.ext_iff,
+        apply_ite AddMonoidAlgebra.coeff, DFunLike.ite_apply, single_apply, ite_apply] using
+        h_vanish
+    intro h_shape h_le
+    exact absurd (columnOrder_lt_of_forall_add_ite_eq h_shape h_le hne) h_not_lt
+  · intro hγ
+    simp [MvPolynomial.notMem_support_iff.mp hγ]
+
 variable {Φ m : Type} [DecidableEq m] {R : Type} [CommRing R]
   {c : m → Φ} {x : m} {l : Φ × ℕ →₀ ℕ} {f : MatrixPoly m R}
 
@@ -467,36 +511,14 @@ lemma degree_rowExpansion_mem_interlacing (hf : f ∈ nabla R c l) :
     simp [b, prod_mul_distrib, -pow_ite, -Prod.mk.injEq, prod_pow_eq_pow_sum, ↓if_mem_support, prod,
       single_apply, mul_pow, ← pow_mul, -C_pow]
   have h_top : (((Ψ f).coeff δ).coeff (γ i)).coeff 0 = (rowExpansion x f).coeff γ := by
-    -- Expand `f` along row `x` and apply `Ψ` term by term; only the term of `γ` contributes.
-    have h_expand : (Ψ f).coeff δ = ∑ n ∈ (rowExpansion x f).support,
-        θ ((rowExpansion x f).coeff n) *
-          (.X ^ n i * (X (i + 1) ^ n i * (X i ^ n (i + 1) * monomial n 1) : MvPolynomial ℕ P).coeff
-            δ) := by
-      rw [AlgHom.comp_apply]
-      change (eval₂ _ _ ((rowExpansion x).toAlgHom f) : MvPolynomial ℕ P).coeff δ = _
-      rw [eval₂_eq]
-      -- Flags as in `h_weight`; `-map_aeval` keeps `θ` applied to the coefficients.
-      simp [prod_mul_distrib, -pow_ite, prod_pow_eq_pow_sum, -map_aeval, ↓if_mem_support,
-        algHom, single_apply, mul_pow, ← map_pow, mul_assoc, ← pow_mul, ← map_prod, -C_pow]
-    rw [h_expand, Polynomial.finsetSum_coeff, Polynomial.finsetSum_coeff, Finset.sum_eq_single γ]
-    · simp [P, δ, hθ, X_pow_eq_monomial, Polynomial.coeff_mul_X_pow']
-    · -- Another exponent `n` reaching `δ` with `n i ≤ γ i` has `n i < γ i`, hence
-      -- `γ (i + 1) < n (i + 1)` and equal entries beyond: it exceeds the leading exponent `γ`.
-      intro n hn hne
-      have h_not_lt : ¬ γ ≺[columnOrder] n := fun h_lt ↦
-        MvPolynomial.mem_support_iff.mp hn (coeff_eq_zero_of_lt h_lt)
-      -- The term of `n` is nonzero only if `n` reaches `δ` with `n i ≤ γ i`.
-      suffices h_vanish : (∀ a : ℕ,
-          (if i + 1 = a then n i else 0) + ((if i = a then n (i + 1) else 0) + n a) =
-            (if i + 1 = a then γ i else 0) + ((if i = a then γ (i + 1) else 0) + γ a)) →
-          n i ≤ γ i → ((θ ((rowExpansion x f).coeff n)).coeff (γ i - n i)).coeff 0 = 0 by
-        simpa [P, δ, X_pow_eq_monomial, Polynomial.coeff_mul_X_pow', Finsupp.ext_iff,
-          apply_ite AddMonoidAlgebra.coeff, DFunLike.ite_apply, single_apply, ite_apply] using
-          h_vanish
-      intro h_shape h_le
-      exact absurd (columnOrder_lt_of_forall_add_ite_eq h_shape h_le hne) h_not_lt
-    · intro hγ
-      exact absurd (MvPolynomial.mem_support_iff.mpr hG) hγ
+    have hΨ_eval : Ψ f = eval₂ (C.comp θ.toRingHom)
+        (fun j ↦ (C Polynomial.X * X (i + 1)) ^ single i 1 j * X i ^ single (i + 1) 1 j * X j)
+        (rowExpansion x f) := by
+      change eval₂ _ _ (rowExpansion x f) = _
+      congr 1
+      exact RingHom.ext fun a ↦ by simp [algHom]
+    rw [hΨ_eval]
+    exact coeff_eval₂_eq_coeff_degree θ.toRingHom hθ (rowExpansion x f) i
   -- By semi-invariance the coefficient in `h_left` is the one in `h_top`, so `G = 0`.
   apply hG
   rw [← h_top, ← h_left, mem_nabla.mp hf (MvPolynomial ℕ P) b (Ψ ∘ X), h_weight, ← aeval_unique]
