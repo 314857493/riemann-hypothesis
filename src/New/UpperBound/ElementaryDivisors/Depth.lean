@@ -132,7 +132,8 @@ theorem exists_le_weight_of_mem_deepForms [CharP K T.p] {n r τ : ℕ}
   -- Reindexing by `e` does not change the polynomial of a form.
   have hpoly (H : Exponents N k n → K) :
       polyOfCoeffs H = TauCeti.FrobeniusCycle.formToMvPolynomial (H ∘ e.symm) := by
-    have hdeg : IsWeightedHomogeneous TauCeti.FrobeniusCycle.letterDegree (polyOfCoeffs H) (fun _ ↦ n) := by
+    have hdeg : IsWeightedHomogeneous TauCeti.FrobeniusCycle.letterDegree
+        (polyOfCoeffs H) (fun _ ↦ n) := by
       simp only [polyOfCoeffs, LinearMap.coe_sum, Finset.sum_apply, LinearMap.coe_comp,
         Function.comp_apply, LinearMap.proj_apply]
       exact IsWeightedHomogeneous.sum _ _ _ fun β _ ↦ isWeightedHomogeneous_monomial _ _ _
