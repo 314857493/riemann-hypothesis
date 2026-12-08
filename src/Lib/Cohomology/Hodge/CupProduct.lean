@@ -95,21 +95,23 @@ instance : (abTensor F).Additive := ⟨abTensor_hom_ext fun _ _ _ ↦ tmul_add .
 
 instance : (abTensor.flip F).Additive := ⟨abTensor_hom_ext fun _ _ _ ↦ add_tmul ..⟩
 
-instance [HasFlatValues F] : IsExactFunctor (abTensor F) := by
-  -- Exactness is tested object by object, where it is the flatness of `F.obj c`.
-  have h_exact (S : ShortComplex (AbFunctor C)) (hS : S.Exact) : (S.map (abTensor F)).Exact :=
-    (exact_of_app fun c ↦ (HasFlatValues.flat c).lTensor_exact _
-      (exact_of_shortComplex_exact (hS.map ((evaluation ..).obj c)))).2
-  obtain ⟨_, _⟩ := ((abTensor F).exact_tfae.out 2 4 :).mp h_exact
+/-- An additive functor between functor categories that sends exact short complexes to exact
+short complexes is an exact functor. -/
+lemma IsExactFunctor.of_map_exact (Ξ : AbFunctor C ⥤ AbFunctor C') [Ξ.Additive]
+    (h_exact : ∀ S : ShortComplex (AbFunctor C), S.Exact → (S.map Ξ).Exact) :
+    IsExactFunctor Ξ := by
+  obtain ⟨_, _⟩ := (Ξ.exact_tfae.out 2 4 :).mp h_exact
   exact ⟨⟩
 
-instance [HasFlatValues F] : IsExactFunctor (abTensor.flip F) := by
+instance [HasFlatValues F] : IsExactFunctor (abTensor F) :=
+  -- Exactness is tested object by object, where it is the flatness of `F.obj c`.
+  .of_map_exact _ fun _ hS ↦ (exact_of_app fun c ↦ (HasFlatValues.flat c).lTensor_exact _
+    (exact_of_shortComplex_exact (hS.map ((evaluation ..).obj c)))).2
+
+instance [HasFlatValues F] : IsExactFunctor (abTensor.flip F) :=
   -- The same argument, with the flat factor on the right.
-  have h_exact (S : ShortComplex (AbFunctor C)) (hS : S.Exact) : (S.map (abTensor.flip F)).Exact :=
-    (exact_of_app fun c ↦ (HasFlatValues.flat c).rTensor_exact _
-      (exact_of_shortComplex_exact (hS.map ((evaluation ..).obj c)))).2
-  obtain ⟨_, _⟩ := ((abTensor.flip F).exact_tfae.out 2 4 :).mp h_exact
-  exact ⟨⟩
+  .of_map_exact _ fun _ hS ↦ (exact_of_app fun c ↦ (HasFlatValues.flat c).rTensor_exact _
+    (exact_of_shortComplex_exact (hS.map ((evaluation ..).obj c)))).2
 
 /-! ### Total cohomology and the Yoneda product -/
 
