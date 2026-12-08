@@ -641,13 +641,6 @@ lemma sum_quadraticTwistGaussianThetaTailIntegral_le (j : Fin 2) {δ : ℝ} (hδ
   exact add_le_add (hC T hT α hα)
     (hC T hT _ fun n ↦ (ArithmeticFunction.norm_mul_moebius_le n (α n)).trans (hα n))
 
-/-- The twist `χ.legendreTwist d` of a character `χ` mod `M` by the Legendre symbol of a prime `d`
-is the product of `χ` and the Legendre character mod `d`, both changed to the level `M * d`. -/
-lemma legendreTwist_eq_mul {M d : ℕ} [Fact d.Prime] (χ : DirichletCharacter ℂ M) :
-    χ.legendreTwist d = χ.changeLevel (dvd_mul_right M d) *
-      changeLevel (dvd_mul_left d M) ((chiK d).ringHomComp (algebraMap ℤ ℂ)) := by
-  exact legendreTwist_def χ d
-
 /-- The number `d` is a prime, and the `L`-function of the twist `ψ (·/d)` (`ψ.legendreTwist d`) has
 a zero in the box `re s ≥ β`, `|im s| ≤ H`. -/
 structure IsPrimeWithTwistZero (ψ : DirichletCharacter ℂ N) (β H : ℝ) (d : ℕ) : Prop where
@@ -761,7 +754,7 @@ lemma zero_density_legendreTwist {N : ℕ} [NeZero N] {δ : ℝ} (hδ : 0 < δ) 
   have h_level : ξ.legendreTwist d =
       ((ψ ξ).legendreTwist d).changeLevel (Nat.mul_dvd_mul_right (hMN ξ) d) := by
     conv_lhs => rw [← h_induced ξ]
-    simp [legendreTwist_eq_mul, ← changeLevel_trans]
+    exact legendreTwist_changeLevel (hMN ξ) (ψ ξ) d
   have h_zero' : ((ψ ξ).legendreTwist d).LFunction s = 0 := by
     rw [h_level,
       LFunction_changeLevel _ _ (.inl (legendreTwist_ne_one _ d (by omega) h_coprime'))] at h_zero
