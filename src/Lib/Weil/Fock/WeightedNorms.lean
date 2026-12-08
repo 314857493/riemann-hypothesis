@@ -78,9 +78,12 @@ lemma fockMoment_zero : fockMoment 0 v = ‖v‖ₑ := by
     ofReal_integral_norm_eq_lintegral_eNorm (Model.integrable v)]
   simp [fockMoment]
 
+/-- Scaling a Fock vector by `c : ℂ` multiplies its `N`-th moment by `‖c‖ₑ`. -/
 lemma fockMoment_smul : fockMoment N (c • v) = ‖c‖ₑ * fockMoment N v := by
   simp [fockMoment, mul_comm, ← lintegral_const_mul', ← mul_assoc]
 
+/-- The `N`-th moment of `v` written with `ENNReal.ofReal` on the real integrand
+`(1 + ‖y‖) ^ N * ‖v y‖`. -/
 lemma fockMoment_eq :
     fockMoment N v =
       ∫⁻ y : ι → ℂ, ENNReal.ofReal ((1 + ‖y‖) ^ N * ‖v y‖) ∂normalizedVolume ι := by
@@ -156,6 +159,7 @@ lemma isSchwartzVector_polyVector (P : MvPolynomial ι ℂ) :
     Exchange.IsSchwartzVector (polyVector ε P) :=
   fun N ↦ fockMoment_polyVector_ne_top N P
 
+/-- The vacuum vector is a Schwartz vector (all of its Fock moments are finite). -/
 lemma isSchwartzVector_vacVector : Exchange.IsSchwartzVector (vacVector : fockSpace ε) := by
   simpa only [polyVector_one] using isSchwartzVector_polyVector (ε := ε) 1
 
