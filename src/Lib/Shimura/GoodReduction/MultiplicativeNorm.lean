@@ -812,6 +812,58 @@ lemma eventually_hasShiftBound
       exact mul_le_mul' ((le_sup hy).trans hC)
         (mul_le_iSup_of_hasShiftBound hφ hφ (by simpa using y.property))
 
+/-- The shift-bound constant `(v |ker c|)⁻¹ ^ 2` associated with a nonzero element `c`. -/
+private noncomputable abbrev mulKernelShiftConst (v : Valuation ℂ ℝ≥0) (c : R) : ℝ≥0 :=
+  (v (Nat.card (h.MulKernel c)))⁻¹ ^ 2
+
+/-- A single operator `c ≠ 0` with right inverse `e` satisfying `B - e^*(B + B) > 0` and shift bound
+`1` on its kernel yields the degree-independent shift bound `h.mulKernelShiftConst v c` at every
+torsion point `w` and every form `A`. -/
+private lemma hasShiftBound_of_isPosRiemann_sub_two
+    (h_frequently : ∃ᶠ e : V →L[ℂ] V in nhds 0, ∃ c : R, c ≠ 0 ∧ (∀ x : V, F c (e x) = x) ∧
+      ∀ (A : LatticeForm L) (y : torsionPoints L), F c y ∈ L → A.HasShiftBound v y 1)
+    {e : V →L[ℂ] V} {c : R} [NeZero c] (hce : ∀ x : V, F c (e x) = x)
+    (h_ker : ∀ (A : LatticeForm L) (y : torsionPoints L), F c y ∈ L → A.HasShiftBound v y 1)
+    (h_pos : IsPosRiemann (B + -pullForm e (B + B)))
+    (w : torsionPoints L) (A : LatticeForm L) :
+    A.HasShiftBound v w (h.mulKernelShiftConst v c) := by
+  obtain ⟨n, hn, hw⟩ := Submodule.mem_torsionPoints_iff.mp w.property
+  -- It is enough to treat a degree `a • B` that exceeds `A`.
+  obtain ⟨a, ha, h_exceeds⟩ := (h.isAmpleType.eventually_isPosRiemann_smul_sub A).exists
+  have h_mul : IsHermitianAction L (a • B) F β := h.nsmul ha
+  suffices h_aB : (a • B).HasShiftBound v w (h.mulKernelShiftConst v c) from
+    .of_isPosRiemann_sub h_mul.isAmpleType h_exceeds fun f hf ↦
+      h_aB _ (.of_mem_thetaSpace h_mul.isAmpleType hf)
+  -- Apply `LatticeForm.HasShiftBound.of_doubling` to the group `W` of `y` with `n • y ∈ L`: if
+  -- some constant works on `W` and a constant `D` gives `D * C` in twice the degree, then `C`
+  -- works on `W`.
+  let W : Submodule ℤ (torsionPoints L) := L.comap (n • (torsionPoints L).subtype)
+  refine LatticeForm.HasShiftBound.of_doubling (const W (a • B)) Subtype.val ?_ (fun D hD y ↦ ?_)
+    ⟨w, hw⟩
+  · -- Some constant works on `W`: each point has one by `eventually_hasShiftBound`, and `W` is
+    -- finite modulo `L`.
+    let consts (y : torsionPoints L) : Set ℝ≥0 := {D | (a • B).HasShiftBound v y D}
+    have h_factors : (fun y : torsionPoints L ↦ consts y).FactorsThrough
+        fun x : torsionPoints L ↦ L.mkQ x := by
+      intro y y' h_eq
+      have shift_eq (φ : torsionPoints L → ℝ≥0) (hφ : φ ∈ (a • B).sizes v)
+          (z : torsionPoints L) : φ (z + y) = φ (z + y') :=
+        factorsThrough_mkQ_of_mem_sizes hφ (by simpa using h_eq)
+      exact Set.ext fun _ ↦ forall₂_congr fun φ hφ ↦ by simp only [shift_eq φ hφ]
+    have h_fin : (Set.range fun y : W ↦ consts y).Finite :=
+      finite_range_nsmul_torsion hn h_factors
+    have h_mem : ⋂ y : W, consts y ∈ atTop :=
+      (sInter_mem h_fin).mpr
+        (Set.forall_mem_range.mpr fun y ↦ h_mul.eventually_hasShiftBound h_frequently)
+    exact Set.nonempty_iInter.mp (nonempty_of_mem h_mem)
+  · -- `c` keeps `W`, so a constant on `W` descends along `c` to twice the degree.
+    have h_pos' : IsPosRiemann ((a • B).pullForm (F c) + -(a • B + a • B)) := by
+      refine ⟨fun z ↦ ?_⟩
+      simpa [riemannForm, action_injective c (hce _), map_eq_zero_iff, action_injective] using
+        (h_pos.nsmul ha).riemannForm_pos (F c z)
+    exact h_mul.hasShiftBound_of_torsionAction h_ker h_pos'
+      (hD ⟨h.torsionAction c y, by simpa [W] using h.map_mem c _ y.property⟩)
+
 /-- The contraction. Suppose that arbitrarily close to `0` there are linear maps `e` with (a) `e`
 right inverse to the action `F c` of some `c ≠ 0` in `R`, and (b) every torsion point `y` with
 `c y ∈ L` has the constant `1` in every degree (`A.HasShiftBound v y 1` for every form `A`: for the
@@ -836,44 +888,9 @@ lemma hasMultiplicativeNorm_of_frequently_hasShiftBound
     (h_frequently.and_eventually
       (h_tendsto.eventually h.isAmpleType.isPosRiemann.eventually_add_neg)).exists
   have hc_inst : NeZero c := ⟨hc_ne⟩
-  let C : ℝ≥0 := (v (Nat.card (h.MulKernel c)))⁻¹ ^ 2
-  have h_const (w : torsionPoints L) (A : LatticeForm L) : A.HasShiftBound v w C := by
-    obtain ⟨n, hn, hw⟩ := Submodule.mem_torsionPoints_iff.mp w.property
-    -- It is enough to treat a degree `a • B` that exceeds `A`.
-    obtain ⟨a, ha, h_exceeds⟩ := (h.isAmpleType.eventually_isPosRiemann_smul_sub A).exists
-    have h_mul : IsHermitianAction L (a • B) F β := h.nsmul ha
-    suffices h_aB : (a • B).HasShiftBound v w C from
-      .of_isPosRiemann_sub h_mul.isAmpleType h_exceeds fun f hf ↦
-        h_aB _ (.of_mem_thetaSpace h_mul.isAmpleType hf)
-    -- Apply `LatticeForm.HasShiftBound.of_doubling` to the group `W` of `y` with `n • y ∈ L`: if
-    -- some constant works on `W` and a constant `D` gives `D * C` in twice the degree, then `C`
-    -- works on `W`.
-    let W : Submodule ℤ (torsionPoints L) := L.comap (n • (torsionPoints L).subtype)
-    refine LatticeForm.HasShiftBound.of_doubling (const W (a • B)) Subtype.val ?_ (fun D hD y ↦ ?_)
-      ⟨w, hw⟩
-    · -- Some constant works on `W`: each point has one by `eventually_hasShiftBound`, and `W` is
-      -- finite modulo `L`.
-      let consts (y : torsionPoints L) : Set ℝ≥0 := {D | (a • B).HasShiftBound v y D}
-      have h_factors : (fun y : torsionPoints L ↦ consts y).FactorsThrough
-          fun x : torsionPoints L ↦ L.mkQ x := by
-        intro y y' h_eq
-        have shift_eq (φ : torsionPoints L → ℝ≥0) (hφ : φ ∈ (a • B).sizes v)
-            (z : torsionPoints L) : φ (z + y) = φ (z + y') :=
-          factorsThrough_mkQ_of_mem_sizes hφ (by simpa using h_eq)
-        exact Set.ext fun _ ↦ forall₂_congr fun φ hφ ↦ by simp only [shift_eq φ hφ]
-      have h_fin : (Set.range fun y : W ↦ consts y).Finite :=
-        finite_range_nsmul_torsion hn h_factors
-      have h_mem : ⋂ y : W, consts y ∈ atTop :=
-        (sInter_mem h_fin).mpr
-          (Set.forall_mem_range.mpr fun y ↦ h_mul.eventually_hasShiftBound h_frequently)
-      exact Set.nonempty_iInter.mp (nonempty_of_mem h_mem)
-    · -- `c` keeps `W`, so a constant on `W` descends along `c` to twice the degree.
-      have h_pos' : IsPosRiemann ((a • B).pullForm (F c) + -(a • B + a • B)) := by
-        refine ⟨fun z ↦ ?_⟩
-        simpa [riemannForm, action_injective c (hce _), map_eq_zero_iff, action_injective] using
-          (h_pos.nsmul ha).riemannForm_pos (F c z)
-      exact h_mul.hasShiftBound_of_torsionAction h_ker h_pos'
-        (hD ⟨h.torsionAction c y, by simpa [W] using h.map_mem c _ y.property⟩)
+  let C : ℝ≥0 := h.mulKernelShiftConst v c
+  have h_const (w : torsionPoints L) (A : LatticeForm L) : A.HasShiftBound v w C :=
+    h.hasShiftBound_of_isPosRiemann_sub_two h_frequently hce h_ker h_pos w A
   -- A constant valid in all degrees improves to `1`, by `LatticeForm.HasShiftBound.of_doubling` for
   -- the family of all degrees.
   have h_one (w : torsionPoints L) (A : LatticeForm L) : A.HasShiftBound v w 1 := by
