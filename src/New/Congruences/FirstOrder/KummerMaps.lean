@@ -283,6 +283,8 @@ variable (ℓ E) in
 def cyclotomicPlusMod (ν : ℕ) : Gal(Ω/maximalRealSubfield E) →* (ZMod (ℓ ^ ν))ˣ :=
   (Units.map (toZModPow ν).toMonoidHom).comp (cyclotomicPlus ℓ E)
 
+/-- Expresses `cyclotomicPlusMod ℓ E ν g` via `cyclotomicCharMod Ω (ℓ ^ ν) (ofGalPlus g)`,
+used in `cyclotomicKerPlus_le_ker`, `IsKummerMap.hasKummerType`, and `comp_ofGalPlus_mem_Z1`. -/
 lemma cyclotomicPlusMod_apply (ν : ℕ) (g : Gal(Ω/maximalRealSubfield E)) :
     cyclotomicPlusMod ℓ E ν g = cyclotomicCharMod Ω (ℓ ^ ν) (ofGalPlus g) := by
   simp [cyclotomicPlusMod, cyclotomicCharMod_prime_pow_eq, cyclotomicPlus_apply]
