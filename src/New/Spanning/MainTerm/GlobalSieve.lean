@@ -827,6 +827,7 @@ noncomputable def decayConst : ℝ :=
   ∏ v : InfinitePlace E,
     𝔰.scaledVolumeRatio * (|S.realM v| ^ (2 * 𝔰.ϱ + 1) / (S.M * S.N)) ^ (𝔰.k - 𝔰.n ^ 7)
 
+/-- Nonnegativity of `S.decayConst`, used in `sieve` to apply the `BoundsDecay` estimate. -/
 lemma decayConst_nonneg : 0 ≤ S.decayConst := by
   have ratio_pos : 0 < 𝔰.scaledVolumeRatio := by simp [Shape.scaledVolumeRatio, pi_pos]
   unfold decayConst
