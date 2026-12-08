@@ -374,6 +374,8 @@ lemma var_cases (z : Fin k × ZMod N) : z = D.varY D.letter ∨ z = D.varX D.let
 @[simp] lemma sign_varY_letter : D.sign (D.varY D.letter) = -1 := by
   simp only [sign, varY_snd, ↓reduceIte, Int.reduceNeg]
 
+/-- Dichotomy `D.sign (D.varY s) = ±1`, used in `shiftCoeff_aeval_swapTransvection_X`
+to split cases on the parity sign of `s`. -/
 lemma sign_varY_eq_one_or_neg_one (s : ZMod N) :
     D.sign (D.varY s) = 1 ∨ D.sign (D.varY s) = -1 := by
   simp only [sign, varY_snd, ↓reduceIte]
