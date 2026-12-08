@@ -61,11 +61,10 @@ theorem IsSteep.exists_isStationary {B' : ℝ} (hl : IsSteep l B e) (hB : 1 ≤ 
       (fun _ _ hij ↦ h_one_le (hl.weight_strictAnti.injective.ne hij))
       (fun _ _ hij ↦ h_one_le (h_mono.injective.ne hij))
   simp only [Complex.ofReal_intCast] at hS hpow
-  have h_adj : Matrix.formAdjoint (signMatrix η) (signMatrix ε) i₀ = formAdjoint ε η i₀ := by
-    rw [Matrix.formAdjoint_def, inv_eq_left_inv (signMatrix_mul_self η), formAdjoint]
   refine ⟨v, i₀,
     ⟨⟨hS.card_eq, hS.linearIndependent, hS.gram_eq_zero, hS.gram_last, hS.isometry, hS.orthogonal⟩,
-      hS.mul_submatrix_castSucc, h_adj ▸ hS.formAdjoint_mul_mul,
+      hS.mul_submatrix_castSucc,
+      formAdjoint_signMatrix ε η i₀ ▸ hS.formAdjoint_mul_mul,
       fun i x ↦ by simpa [col_apply, Pi.single_apply] using congrFun (hS.col_eq_single x) i⟩,
     hlast, hv, hi₀, hpow⟩
 

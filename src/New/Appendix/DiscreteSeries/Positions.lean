@@ -8,6 +8,7 @@ import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Tactic.Linter.Style
 import Mathlib.Topology.Sheaves.Presheaf
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Position
+public import TauCeti.LinearAlgebra.Matrix.FormAdjoint
 public import New.Appendix.DiscreteSeries.SteepParameters
 public import Lib.General.LinearAlgebra.IntegralLattices
 
@@ -42,6 +43,11 @@ variable {n m X : Type} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m]
 /-- The adjoint `A†` of `A : (ℂ^m, η) → (ℂ^n, ε)` for the two hermitian forms. -/
 def formAdjoint (ε : n → ℤˣ) (η : m → ℤˣ) (A : Matrix n m ℂ) : Matrix m n ℂ :=
   signMatrix η * Aᴴ * signMatrix ε
+
+/-- For sign matrices, the matrix adjoint agrees with the adjoint for the two sign forms. -/
+lemma formAdjoint_signMatrix (ε : n → ℤˣ) (η : m → ℤˣ) (A : Matrix n m ℂ) :
+    Matrix.formAdjoint (signMatrix η) (signMatrix ε) A = formAdjoint ε η A := by
+  rw [Matrix.formAdjoint_def, inv_eq_left_inv (signMatrix_mul_self η), formAdjoint]
 
 /-- The columns `v₁, …, v_{j₀ - 1}` of `v = (v₁, …, v_{j₀})`, where `j₀ = d + 1`. -/
 def initCols {R : Type*} {d : ℕ} (v : Matrix n (Fin (d + 1)) R) : Matrix n (Fin d) R :=
@@ -233,15 +239,11 @@ lemma trace_mul_eq_trace_add_sum_of_inducesOn {μ Y : Matrix n n ℂ}
     (hN' : formAdjoint ε ε Y * v = initCols v * N') :
     (μ * Y).trace = (formAdjoint ε η i₀ * μ * i₀ * Y').trace + ∑ a : Fin d, N a (t a) +
       conj (∑ a : Fin d, N' a (t a)) := by
-  have adjoint_eq {p : Type} [Fintype p] [DecidableEq p] (δ : p → ℤˣ)
-      (A : Matrix n p ℂ) : Matrix.formAdjoint (signMatrix δ) (signMatrix ε) A =
-        formAdjoint ε δ A := by
-    rw [Matrix.formAdjoint_def, inv_eq_left_inv (signMatrix_mul_self δ), formAdjoint]
   have h := hP.toUnitaryPosition.trace_mul_eq_trace_add_sum
     IsHermitianInvolution.isHermitian (signMatrix_det_isUnit ε) (signMatrix_det_isUnit η)
-    (by simpa only [adjoint_eq] using hμ) ht (TauCeti.inducesModFlag_iff.mpr hY') hN
-    (by simpa only [adjoint_eq, initCols] using hN')
-  simpa only [adjoint_eq, starRingEnd_apply] using h
+    (by simpa only [formAdjoint_signMatrix] using hμ) ht (TauCeti.inducesModFlag_iff.mpr hY') hN
+    (by simpa only [formAdjoint_signMatrix, initCols] using hN')
+  simpa only [formAdjoint_signMatrix, starRingEnd_apply] using h
 
 /-- Let `(v, i₀)` be a position (`IsPosition`); only the independence of the columns
 `v₁, …, v_{j₀}` of `v`, where `j₀ = d + 1`, matters here. Let `Y` lower their flag
@@ -297,8 +299,7 @@ private lemma IsStationary.toStationaryPosition (hP : IsStationary l k e e' d v 
   toIsUnitaryPosition := hP.toIsPosition.toUnitaryPosition
   mul_submatrix_castSucc := hP.shift
   formAdjoint_mul_mul := by
-    simpa only [Matrix.formAdjoint_def, Matrix.inv_eq_left_inv (signMatrix_mul_self η), formAdjoint]
-      using hP.adjoint_weight_mul_eq
+    simpa only [formAdjoint_signMatrix] using hP.adjoint_weight_mul_eq
   col_eq_single x := by
     ext i
     simp [Matrix.col_apply, hP.apply_inl, Pi.single_apply]
@@ -321,8 +322,7 @@ lemma IsStationary.gram_pow_mulVec (hP : IsStationary l k e e' d v i₀) {a b : 
       if a + b = 2 * d then (vᴴ * signMatrix ε * v) (Fin.last d) (Fin.last d) else 0 := by
   have h_weight : Matrix.formAdjoint (signMatrix ε) (signMatrix ε)
       (intDiagonal l.lowestKType) = intDiagonal l.lowestKType := by
-    simpa only [Matrix.formAdjoint_def, Matrix.inv_eq_left_inv (signMatrix_mul_self ε), formAdjoint]
-      using formAdjoint_intDiagonal (ε := ε) l.lowestKType
+    simpa only [formAdjoint_signMatrix] using formAdjoint_intDiagonal (ε := ε) l.lowestKType
   exact hP.toStationaryPosition.star_dotProduct_pow_mulVec (signMatrix_det_isUnit ε) h_weight hab
 
 /-- Let `(v, i₀)` be a position of `U(η)` in `U(ε)` (`IsPosition`): the columns `v₁, …, v_{j₀}` of
