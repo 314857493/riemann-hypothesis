@@ -419,6 +419,11 @@ private noncomputable def conjRoot (z : (π.ker ⧸ R.rangeInKer) × G) : π ⁻
     simp [π.mem_ker.mp z.fst.out.property, R.map_apply]⟩
 
 omit [Finite E] [Finite G] in
+/-- Equal chosen roots have equal powers in the injective image of `j`. -/
+private lemma root_injective : Injective r :=
+  fun a b h ↦ R.injective (by rw [← R.pow_orderOf a, ← R.pow_orderOf b, h])
+
+omit [Finite E] [Finite G] in
 /-- For a choice of roots, the coset of `σ` has as many elements as the kernel of `π`. -/
 private lemma card_preimage_eq :
     Nat.card (π ⁻¹' {σ}) = Nat.card π.ker := by
@@ -440,10 +445,8 @@ private lemma injective_conjRoot : Injective R.conjRoot := by
     R.mem_range_of_conj (y.out⁻¹ * x.out : π.ker) δ γ (h_ker _) h_conj
   have h_coset : y.out⁻¹ * x.out ∈ R.rangeInKer := ⟨a, Subtype.ext ha⟩
   obtain rfl : y = x := y.out_equiv_out.mp (QuotientGroup.leftRel_apply.mpr h_coset)
-  -- equal roots have equal powers `j δ = j γ`, and `j` is injective
   have h_root : r δ = r γ := by simpa [IsRootChoice.conjRoot] using hc
-  have h_j_eq : j δ = j γ := by rw [← R.pow_orderOf δ, ← R.pow_orderOf γ, h_root]
-  rw [R.injective h_j_eq]
+  rw [R.root_injective h_root]
 
 /-- For a choice of roots, `IsRootChoice.conjRoot` is a bijection onto the coset of `σ`: it is
 injective by `IsRootChoice.injective_conjRoot`, and both sides have `|ker π|` elements. -/
@@ -534,14 +537,12 @@ omit [Finite G] in
 `r γ` is the number of `v : G` with `δ = v⁻¹ * γ * v`. -/
 private lemma conjCount_root [Fintype G] [DecidableEq G] (γ δ : G) :
     conjCount π (r γ) (r δ) = ∑ v : G, if δ = (MulAut.conj v)⁻¹ • γ then 1 else 0 := by
-  have h_r_inj : Injective r :=
-    fun a b h_eq ↦ R.injective (by rw [← R.pow_orderOf a, ← R.pow_orderOf b, h_eq])
   -- only the elements of `j G` contribute, by `IsRootChoice.mem_range_of_conj`
   refine (Fintype.sum_of_injective j R.injective _ _ ?_ ?_).symm
   · intro x hx
     exact ite_eq_right fun ⟨hx_ker, hx_conj⟩ ↦ hx (R.mem_range_of_conj x γ δ hx_ker hx_conj)
   · -- `↓`: `eq_inv_smul_iff` must act before the action is unfolded to `v⁻¹ * γ * v`
-    simp [R.apply_emb_eq_one, ← R.map_conj, ↓eq_inv_smul_iff, h_r_inj.eq_iff]
+    simp [R.apply_emb_eq_one, ← R.map_conj, ↓eq_inv_smul_iff, R.root_injective.eq_iff]
 
 end IsRootChoice
 
