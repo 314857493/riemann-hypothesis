@@ -54,6 +54,8 @@ lemma finAdeleMatrix_mul {l m n : Type} [Fintype m] (A : Matrix l m E) (B : Matr
     finAdeleMatrix (A * B) = finAdeleMatrix A * finAdeleMatrix B :=
   Matrix.map_mul (f := algebraMap E (𝔸f E))
 
+/-- Additivity of `finAdeleMatrix`, used in `exists_ker_decomp_of_finAdeleMatrix_mul_eq`
+and `exists_mul_eq_of_finAdeleMatrix_mul_eq`. -/
 lemma finAdeleMatrix_add {m n : Type} (A B : Matrix m n E) :
     finAdeleMatrix (A + B) = finAdeleMatrix A + finAdeleMatrix B :=
   Matrix.map_add _ (map_add (algebraMap E (𝔸f E))) A B

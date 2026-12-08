@@ -655,6 +655,8 @@ lemma isRamifiedRatio_turnRatio {i j : ℕ} (hi : i < D.m) (hj : j < D.m) :
     D.IsRamifiedRatio (D.turnRatio i j) :=
   ⟨squarePair hi hj, ⟨j + 1, by omega, by omega⟩, isRamified_squarePair hi hj, fun _ ↦ rfl⟩
 
+/-- Finset-membership form of `isRamifiedRatio_turnRatio`, used in
+`HasSmallRatios.heightLe_inv_rpow_mul_prod_turnRatio` (`LongForms.lean`). -/
 lemma isRamifiedRatio_turnRatio_of_mem (s : ℕ × ℕ)
     (hs : s ∈ Finset.range D.m ×ˢ Finset.range D.m) : D.IsRamifiedRatio (D.turnRatio s.1 s.2) :=
   isRamifiedRatio_turnRatio (by grind) (by grind)

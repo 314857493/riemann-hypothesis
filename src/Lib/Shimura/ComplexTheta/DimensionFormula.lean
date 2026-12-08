@@ -542,6 +542,8 @@ lemma IsAppellHumbert.relIndex_dualLattice_eq_finrank_end :
   have := hB.finite_dualLattice_quotient
   let h_fintype_quot : Fintype (B.dualLattice ⧸ B.latticeInDual) := Fintype.ofFinite _
   have h_finite : Module.Finite ℂ (B.thetaSpace χ) := hB.finite_thetaSpace
+  -- Cache `Module.Finite` on endomorphisms to avoid repeated instance searches below.
+  have _ : Module.Finite ℂ (End ℂ (B.thetaSpace χ)) := Module.Finite.linearMap ℂ ℂ _ _
   have card_le : card (B.dualLattice ⧸ B.latticeInDual) ≤ finrank ℂ (End ℂ (B.thetaSpace χ)) :=
     hB.linearIndependent_thetaShiftEnd_out.fintype_card_le_finrank
   -- A basis of the theta functions gives `n` independent ones, so the `n`-tuples embed.
