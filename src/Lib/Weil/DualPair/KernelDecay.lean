@@ -123,7 +123,8 @@ lemma Space.move_vecAtPoint_col (j : q) :
   S.vecAtPoint_move g (c.col j)
 
 /-- An adelic vector `u` lies in the adelic points of the span of the columns of `c` if and only if
-`u = g.adeleMatrix *ᵥ S.coordMatrix g c *ᵥ w` for some adelic vector `w : q → 𝔸 E`. -/
+it has the form `g c' w` for some adelic vector `w`, where `c'` is the matrix of coordinates of `c`
+at `g` (`Space.coordMatrix`). -/
 lemma Space.mem_adelicPoints_span_col_iff (g : G E s) (u : n → 𝔸 E) :
     u ∈ S.adelicPoints (Submodule.span E (Set.range c.col)) ↔
       ∃ w : q → 𝔸 E, g.adeleMatrix *ᵥ S.coordMatrix g c *ᵥ w = u := by
@@ -213,9 +214,8 @@ lemma isotropic_span_rankOneMaps (h_iso : dᴴ * T.J * d = 0 ∨ cᴴ * S.J * c 
     mul_nonsing_inv_cancel_right _ _ ((isUnit_iff_isUnit_det _).1 S.isUnit_J)]
   rcases h_iso with h | h <;> simp [h]
 
-/-- When `d` is invertible, a vector `γ : n' × n → E` lies in the span of the columns of
-`S.rankOneMaps d c` if and only if `γ = matrixToVec (z * (cᴴ * S.J))` for some
-`z : Matrix n' q E`. -/
+/-- If `d` is invertible, a vector `γ` lies in the span of the rank-one maps `dᵢ ⟨cⱼ, ·⟩` if and
+only if it is `z cᴴ S.J` (as a vector) for some matrix `z`. -/
 lemma mem_span_rankOneMaps_iff {d : Matrix n' n' E} (hd : IsUnit d) {c : Matrix n q E}
     (γ : n' × n → E) :
     γ ∈ Submodule.span E (Set.range (S.rankOneMaps d c).col) ↔
