@@ -775,6 +775,36 @@ lemma partialGroupMeasure_ne_zero : F.partialGroupMeasure l i ≠ 0 := by
     refine mul_ne_zero ih ?_
     simp [h_heis, floorMeasure_ne_zero]
 
+omit [IsHermitianUnit T.splitGram] in
+/-- For a nonzero `SFinite` measure `ρ` carried by a subgroup `S` and right invariant under `S`,
+a measurable `Φ ≥ 0` left invariant under `S`, and a strictly positive measurable `f` with finite
+`M`-integral, if `M = ρ ∗ₘ μ` then the integral of `Φ` against `μ` equals the `M`-integral of
+`x ↦ Φ x / (∫⁻ y, f (y * x) ∂ρ) * f x`, an expression depending on `μ` only through `M`. -/
+private lemma lintegral_div_mconv_avg_mul_eq {M μ : Measure T.G} [SFinite μ]
+    (hμ : M = ρ ∗ₘ μ) (hρ : ρ ≠ 0) (hρ_mem : ∀ᵐ y : T.G ∂ρ, y ∈ S)
+    (hρ_right : ∀ t ∈ S, ρ ∗ₘ dirac t = ρ) (hΦ : Measurable Φ) (hΦ_inv : S.FixesLeft Φ)
+    {f : T.G → ℝ≥0∞} (hf_pos : ∀ x : T.G, 0 < f x) (hf : Measurable f)
+    (hf_int : ∫⁻ x : T.G, f x ∂M < ∞) :
+    ∫⁻ x : T.G, Φ x / (∫⁻ y : T.G, f (y * x) ∂ρ) * f x ∂M = lintegral μ Φ := by
+  let avg (g : T.G) : ℝ≥0∞ := ∫⁻ y : T.G, f (y * g) ∂ρ
+  have h_avg (y : T.G) (hy : y ∈ S) (g : T.G) : avg (y * g) = avg g :=
+    calc ∫⁻ x : T.G, f (x * (y * g)) ∂ρ
+        = ∫⁻ x : T.G, f (x * g) ∂(ρ ∗ₘ dirac y) := by
+          rw [lintegral_mconv_dirac]
+          simp only [mul_assoc]
+      _ = avg g := by rw [hρ_right y hy]
+  have h_avg_ne (g : T.G) : avg g ≠ 0 := by
+    have hf_ne (x : T.G) : f x ≠ 0 := (hf_pos x).ne'
+    simpa (disch := fun_prop) [avg, EventuallyEq, hf_ne] using hρ
+  rw [hμ, lintegral_mconv_symm (by fun_prop)] at hf_int ⊢
+  have h_avg_lt : ∀ᵐ g : T.G ∂μ, avg g < ∞ := ae_lt_top (by fun_prop) hf_int.ne
+  refine lintegral_congr_ae (h_avg_lt.mono fun g hg ↦ ?_)
+  calc ∫⁻ y : T.G, Φ (y * g) / avg (y * g) * f (y * g) ∂ρ
+      = ∫⁻ y : T.G, Φ g / avg g * f (y * g) ∂ρ :=
+        lintegral_congr_ae (hρ_mem.mono fun y hy ↦ by simp only [hΦ_inv y hy g, h_avg y hy])
+    _ = Φ g / avg g * avg g := lintegral_const_mul _ (by fun_prop)
+    _ = Φ g := ENNReal.div_mul_cancel (h_avg_ne g) hg.ne
+
 /-- Let the measure `F.groupMeasure` on the unitary group, the convolution over all floors, be a
 Haar measure and equal `ρ ∗ ν`, with `ρ` carried by the subgroup `S`, right invariant under `S` and
 commuting with the unit mass at `s`. Then left translation by `s` does not change the `ν`-integral
@@ -789,29 +819,13 @@ lemma lintegral_mul_left_eq_of_factor [F.groupMeasure.IsHaarMeasure]
   -- `ρ`-average of `f`, an expression that does not mention `μ`.
   obtain ⟨f, hf_pos, hf, hf_int⟩ :=
     exists_pos_lintegral_lt_of_sigmaFinite F.groupMeasure top_ne_zero
-  let avg (g : T.G) : ℝ≥0∞ := ∫⁻ y : T.G, f (y * g) ∂ρ
-  have h_avg (y : T.G) (hy : y ∈ S) (g : T.G) : avg (y * g) = avg g :=
-    calc ∫⁻ x : T.G, f (x * (y * g)) ∂ρ
-        = ∫⁻ x : T.G, f (x * g) ∂(ρ ∗ₘ dirac y) := by
-          rw [lintegral_mconv_dirac]
-          simp only [mul_assoc]
-      _ = avg g := by rw [hρ_right y hy]
   have hρ : ρ ≠ 0 := by
     rintro rfl
     exact F.partialGroupMeasure_ne_zero (h_factor.trans (zero_mconv ν))
-  have h_avg_ne (g : T.G) : avg g ≠ 0 := by
-    have hf_ne (x : T.G) : f x ≠ 0 := (hf_pos x).ne'
-    simpa (disch := fun_prop) [avg, EventuallyEq, hf_ne] using hρ
   have h_formula (μ : Measure T.G) [SFinite μ] (hμ : F.groupMeasure = ρ ∗ₘ μ) :
-      ∫⁻ x : T.G, Φ x / avg x * f x ∂F.groupMeasure = lintegral μ Φ := by
-    rw [hμ, lintegral_mconv_symm (by fun_prop)] at hf_int ⊢
-    have h_avg_lt : ∀ᵐ g : T.G ∂μ, avg g < ∞ := ae_lt_top (by fun_prop) hf_int.ne
-    refine lintegral_congr_ae (h_avg_lt.mono fun g hg ↦ ?_)
-    calc ∫⁻ y : T.G, Φ (y * g) / avg (y * g) * f (y * g) ∂ρ
-        = ∫⁻ y : T.G, Φ g / avg g * f (y * g) ∂ρ :=
-          lintegral_congr_ae (hρ_mem.mono fun y hy ↦ by simp only [hΦ_inv y hy g, h_avg y hy])
-      _ = Φ g / avg g * avg g := lintegral_const_mul _ (by fun_prop)
-      _ = Φ g := ENNReal.div_mul_cancel (h_avg_ne g) hg.ne
+      ∫⁻ x : T.G, Φ x / (∫⁻ y : T.G, f (y * x) ∂ρ) * f x ∂F.groupMeasure = lintegral μ Φ :=
+    lintegral_div_mconv_avg_mul_eq hμ hρ hρ_mem hρ_right hΦ hΦ_inv
+      (fun x ↦ ENNReal.coe_pos.2 (hf_pos x)) hf.coe_nnreal_ennreal hf_int
   -- the translate of `ν` by `s` is such a measure too, as `F.groupMeasure` is left invariant
   have h_translate : F.groupMeasure = ρ ∗ₘ (dirac s ∗ₘ ν) := by
     rw [← mconv_assoc, ← hs, mconv_assoc, ← h_factor, dirac_mconv, map_mul_left_eq_self]

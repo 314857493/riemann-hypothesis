@@ -92,10 +92,8 @@ totally isotropic. -/
 private lemma shortLatticeMatrix_isotropic (W : Space E n' t) (w : InfinitePlace E) :
     (shortLatticeMatrix W w)ᴴ * (signMatrix t * shortLatticeMatrix W w) = 0 := by
   ext ⟨ξ, hξ, hξ_short⟩ ⟨η, hη, hη_short⟩
-  refine (stdForm_dotProduct_fst (W.vecAtPoint ξ) (W.vecAtPoint η) w).symm.trans ?_
-  rw [stdForm_vecAtPoint,
-    form_eq_zero_of_norm_mul_lt_one hξ hη (by grw [hη_short.le, mul_one, hξ_short])]
-  simp
+  have h := form_eq_zero_of_norm_mul_lt_one hξ hη (by grw [hη_short.le, mul_one, hξ_short])
+  exact (W.form_coordsAt w ξ η).symm.trans (by rw [h, map_zero, Matrix.zero_apply])
 
 /-- There is an archimedean unitary element `y` of operator norm at most `2` at each place such
 that moving from `g` to `g (y, 1)⁻¹` doubles the coordinates of every lattice vector of length
