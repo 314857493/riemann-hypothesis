@@ -479,6 +479,12 @@ theorem min_sqrt_genIndex_pow_le {ξ η w : Aˣ} {L : ℝ≥0∞} (t : ℕ) (hw 
         (min 1 (ENNReal.ofReal √(genIndex η.val)) ^ 2) ^ 6 := by ring
     _ ≤ _ := by grw [h_sq, modulus_le_inv_denomIndex hw hξw, min_le_right, h_index]
 
+/-- Square root of the generator index of `x`, viewed in `ℝ≥0∞`. -/
+private abbrev sqrtGenIndex (x : A) : ℝ≥0∞ := ENNReal.ofReal √(genIndex x)
+
+/-- Inverse of the denominator index `[R : R ∩ x⁻¹ R]`, viewed in `ℝ≥0∞`. -/
+private abbrev invDenomIndex (x : A) : ℝ≥0∞ := (denomIndex integers x : ℝ≥0∞)⁻¹
+
 /-- Given a gauge `Γ = h.gauge α hα hα_star` adapted to the heads `p`, `q`, combine
 `exists_unit_formIntegrandL1Norm_sq_le` and `min_sqrt_genIndex_pow_le` to obtain a shell gain `e`
 bounding `F.formIntegrandL1Norm ^ 2` on `F.positions` with
@@ -498,22 +504,21 @@ private lemma exists_shell_gain_le {F : PlaceData ι T (m + 1)} (Z : F.Intermedi
           (e ^ F.volumeExponent) ^ 2 *
             (h.gauge α hα hα_star).weightedSquareProduct j p q Z.besselVector x) ∧
       min 1 e ^ (t + 12) ≤
-        ENNReal.ofReal √(genIndex ξ.val) ^ t *
-          ((denomIndex integers ξ.val : ℝ≥0∞)⁻¹ *
-            (h.gauge α hα hα_star).loss ^ (200 * 𝔰.n ^ 2)) ^ 6 := by
+        sqrtGenIndex ξ.val ^ t *
+          (invDenomIndex ξ.val * (h.gauge α hα hα_star).loss ^ (200 * 𝔰.n ^ 2)) ^ 6 := by
   let Γ : Gauge F := h.gauge α hα hα_star
   let β : Aˣ := α ^ (200 * 𝔰.n ^ 2)
   obtain ⟨η, w, hw, hξw, hξη, h_local, h_md⟩ :=
     exists_unit_formIntegrandL1Norm_sq_le Z hj hα hα_star hp_head hg_size h_close hω
-  set e : ℝ≥0∞ := ENNReal.ofReal √(genIndex η.val) with he
+  set e : ℝ≥0∞ := sqrtGenIndex η.val
   -- `P.kernelBound = 1`, so `P.kernelBound / modulus η = e ^ 2`.
   have h_gain (he_lt : e < 1) (x : T.G) (hx : x ∈ F.positions) :
       F.formIntegrandL1Norm j p q Z.besselVector x ω ^ 2 ≤
         (e ^ F.volumeExponent) ^ 2 * Γ.weightedSquareProduct j p q Z.besselVector x := by
     have h_kernel : P.kernelBound = 1 := by simp [data_normalised]
     have h_exp : F.volumeExponent ≤ card F.FreeIndex := tsub_le_self
-    grw [h_local x hx, h_kernel, one_div, inv_modulus_eq_sqrt_genIndex_sq, pow_right_comm, ← he,
-      pow_le_pow_right_of_le_one' he_lt.le h_exp]
+    grw [h_local x hx, h_kernel, one_div, inv_modulus_eq_sqrt_genIndex_sq, pow_right_comm]
+    exact mul_le_mul_left (pow_le_pow_left' (pow_le_pow_right_of_le_one' he_lt.le h_exp) 2) _
   have hβ_md : P.modulus β⁻¹.val ≤ Γ.loss ^ (200 * 𝔰.n ^ 2) := by
     have h_one : β.val * β⁻¹.val ∈ integers := by simp
     exact Γ.modulus_le (200 * 𝔰.n ^ 2) β⁻¹ h_one
@@ -563,8 +568,8 @@ theorem enorm_floorForm_le {F : PlaceData ι T (m + 1)} [h : IsLargeLatticeData 
   set Γ : Gauge F := h.gauge α hα_mem hα_star
   obtain ⟨e, h_gain, h_pow⟩ :=
     exists_shell_gain_le Z t hj hα_mem hα_star hp_head hg_size h_close hω
-  set s : ℝ≥0∞ := ENNReal.ofReal √(genIndex ξ.val)
-  set d : ℝ≥0∞ := (denomIndex integers ξ.val : ℝ≥0∞)⁻¹
+  set s : ℝ≥0∞ := sqrtGenIndex ξ.val
+  set d : ℝ≥0∞ := invDenomIndex ξ.val
   -- The exponents of `Γ.loss` add up to at most `K / 4`.
   let E : ℕ := 200 * 𝔰.n ^ 2 * 6 + 10 ^ 9 * 𝔰.n ^ 4
   have hE : 4 * E ≤ K := by
