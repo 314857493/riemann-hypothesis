@@ -41,7 +41,7 @@ Everyone with a merged pull request in this repository, by number of merged pull
 - [marwuint](https://github.com/marwuint): [48 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Amarwuint)
 - [drakestapleton](https://github.com/drakestapleton): [47 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Adrakestapleton)
 - [chopin-op60](https://github.com/chopin-op60): [46 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Achopin-op60)
-- [josephch405](https://github.com/josephch405): [38 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Ajosephch405)
+- [josephch405](https://github.com/josephch405): [39 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Ajosephch405)
 - [OskarKinomoto](https://github.com/OskarKinomoto): [38 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3AOskarKinomoto)
 - [RudiksChess](https://github.com/RudiksChess): [35 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3ARudiksChess)
 - [yidakra](https://github.com/yidakra): [35 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Ayidakra)
