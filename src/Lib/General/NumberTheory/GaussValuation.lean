@@ -5,7 +5,6 @@ import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 import TauCeti.RingTheory.Valuation.AbsolutelyIntegrallyClosed
 import Mathlib.Topology.Algebra.Valued.LocallyCompact
 import TauCeti.Algebra.Ring.GeomSum
-import TauCeti.Topology.Algebra.Valued.ResidueField
 import TauCeti.RingTheory.RootsOfUnity.Ultrametric
 import TauCeti.RingTheory.LocalRing.ResidueField.Polynomial
 public import Lib.GaloisRep.Main.SelmerModules
@@ -16,9 +15,9 @@ import Lib.General.NumberTheory.PadicLimitsValuation
 
 The function `New.ellVal` agrees with the valuation `v` only on integral elements of `ℚ̄_ℓ`, so
 almost everything is stated over their ring `ℤ̄_ℓ`. The first sections collect the rules of `v`
-there and show that monic polynomials split, that every nonnegative rational number is the valuation
-of some element, and that the residue field is algebraically closed. For a rational number `ρ ≥ 0`,
-called the radius, and `g = ∑ y_i Y ^ i` put `v_ρ(g) = min_i (v(y_i) + ρ i)`.
+there and show that monic polynomials split and that every nonnegative rational number is the
+valuation of some element. For a rational number `ρ ≥ 0`, called the radius, and
+`g = ∑ y_i Y ^ i` put `v_ρ(g) = min_i (v(y_i) + ρ i)`.
 
 * `New.Selmer.gaussVal`, `New.Selmer.gaussVal_le_eval`: `v(g(y)) ≥ v_ρ(g)` if `v(y) ≥ ρ`.
 * `New.Selmer.exists_forall_ellVal_eval_eq_gaussVal`: for finitely many polynomials equality holds
@@ -143,11 +142,6 @@ lemma exists_ellVal_eq (ρ : ℚ≥0) : ∃ π : intQpBar ℓ, ellVal π.val = (
   have h_den : (ρ.den : ℝ≥0∞) * (ρ : ℝ≥0) = ρ.num :=
     mod_cast congrArg (NNRat.cast : ℚ≥0 → ℝ≥0) ρ.den_mul_eq_num
   exact ⟨π, (ENNReal.mul_right_inj (by simp) (by simp)).1 (h_val.trans h_den.symm)⟩
-
-/-- The residue field of `ℤ̄_ℓ = intQpBar ℓ`, the ring of integral elements of `ℚ̄_ℓ`, is
-algebraically closed. -/
-instance isAlgClosed_residueField : IsAlgClosed (ResidueField (intQpBar ℓ)) :=
-  Valued.instIsAlgClosedResidueField (K := PadicAlgCl ℓ)
 
 /-! ### The Gauss valuation -/
 
