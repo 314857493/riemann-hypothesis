@@ -360,6 +360,7 @@ v(x) = ∫ v(y) β(y,x) e(x−y) dμ(y). The norm of the model is the L¹ norm �
 lemma norm_eq_integral_norm : ‖v‖ = ∫ x : W, ‖v x‖ ∂μ :=
   L1.norm_of_fun_eq_integral_norm (And.left v.prop)
 
+/-- Every element of `Model H` is integrable with respect to `μ`. -/
 lemma Model.integrable : Integrable (⇑v) μ := And.left v.prop
 
 /-- The reproducing identity of an element v of the model: ∫ v(y) β(y, x) e(x - y) dμ(y) = v(x). -/
@@ -498,6 +499,7 @@ lemma integrable_norm_sq : Integrable (‖v ·‖ ^ 2) μ := by
   exact (v.integrable.smul ‖v‖).mono (by fun_prop) (.of_forall h_bound)
 
 omit [μ.IsAddHaarMeasure] in
+/-- The inner product of two elements `v`, `w` of the model is `∫ conj (v x) * w x ∂μ`. -/
 @[local simp]
 lemma modelInner_apply : modelInner v w = ∫ x : W, conj (v x) * w x ∂μ := rfl
 
@@ -597,6 +599,8 @@ def Rep.integrated : he.Model →L[ℂ] X →L[ℂ] X :=
   he.kernelIntegral (RingHom.id ℂ) R.ρ (by fun_prop) (by simp [norm_map])
 
 omit [μ.IsAddHaarMeasure] [CompleteSpace X] in
+/-- The integrated action of `v : Model H` on `f : X` is the Bochner integral
+`∫ y, v y • R.ρ y f ∂μ`. -/
 lemma Rep.integrated_apply : R.integrated v f = ∫ y : W, v y • R.ρ y f ∂μ := rfl
 
 omit [μ.IsAddHaarMeasure] in
