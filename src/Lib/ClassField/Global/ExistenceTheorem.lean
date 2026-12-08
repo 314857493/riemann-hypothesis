@@ -82,6 +82,7 @@ all places of `S` are `n`-th powers. -/
 noncomputable abbrev idelesPowAt (n : ℕ) : Subgroup (𝔸f K)ˣ :=
   ⨅ v : S, (powMonoidHom n).range.comap (ideleAt v.val)
 
+/-- Shows `idelesPowAt S 1 = ⊤`, used in `QZChar.eq_zero_of_unramified_off` for `n = 1`. -/
 lemma idelesPowAt_one : idelesPowAt S 1 = ⊤ :=
   eq_top_iff.2 fun x _ ↦ mem_iInf.2 fun v ↦ ⟨ideleAt v.val x, pow_one _⟩
 
