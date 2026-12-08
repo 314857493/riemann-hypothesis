@@ -312,6 +312,9 @@ character of `𝔸f E` for which `Ô E` is self-dual), where `σ = h.lift` is a 
 with `σ (π x) = idem S * x`. -/
 def ReadsAt.ψ (h : ReadsAt S π) : AddChar F ℂ := (selfDualAddChar E).compAddMonoidHom h.lift
 
+/-- Evaluates `h.ψ (π z)` as `selfDualAddChar E (idem S * z)`, used in
+`ReadsAt.hasIntegralConductor_psi`, `ReadsAt.sliceDatum_eq_prod_setIntegral_smul`, and
+`LineGaussSums.lean`. -/
 lemma ReadsAt.psi_apply (h : ReadsAt S π) (z : 𝔸f E) : h.ψ (π z) = selfDualAddChar E (idem S * z) :=
   congrArg (selfDualAddChar E) (h.lift_apply z)
 
