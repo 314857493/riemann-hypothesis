@@ -390,6 +390,45 @@ private lemma isInfinitesimal_pointEquiv {C C' : CommRingCat} {ψ : C ⟶ C'}
   rw [← y.isGroupBaseChange.pointEquiv_precomp, hu]
   exact LinearEquiv.map_zero _
 
+/-- Under the rank-one signature relation
+`m (star D.β - n) - y.baseHom (D.β - n) • 1 = vecMulVec Y ξ` with `y.baseHom (D.β - n) = 0`, if
+`star D.β - n` acts on the tangent coordinates of `p` via `m (star D.β - n)`, then the tangent
+coordinates of `(star D.β - n) • p` lie on the line spanned by `preimage t ∘ Y`. -/
+private lemma exists_tangentCoords_smul_eq_mul {n : ℤ} (hn : y.baseHom (D.β - n) = 0)
+    {V : X.total.left.Opens} {z : Fin (abelianDim E D.Index) → Γ(X.total.left, V)}
+    {m : 𝓞 E → Matrix (Fin (abelianDim E D.Index)) (Fin (abelianDim E D.Index)) R}
+    {Y ξ : Fin (abelianDim E D.Index) → R}
+    (h_rank_one : m (star D.β - n) - y.baseHom (D.β - n) • 1 = vecMulVec Y ξ)
+    {C : CommRingCat} {t : Spec C ⟶ Spec ⟨R⟩} {p : (Over.map y).obj (Over.mk t) ⟶ X.total}
+    (h_smul : tangentCoords z ((star D.β - n) • p) =
+      (m (star D.β - n)).map (preimage t) *ᵥ tangentCoords z p) :
+    ∃ s : C, ∀ i, tangentCoords z ((star D.β - n) • p) i = preimage t (Y i) * s := by
+  refine ⟨∑ j, preimage t (ξ j) * tangentCoords z p j, fun i ↦ ?_⟩
+  simpa [eq_add_of_sub_eq h_rank_one, mulVec_apply_eq_sum, hn, mul_assoc, vecMulVec,
+    ← Finset.mul_sum] using congrFun h_smul i
+
+/-- `signatureLog n z k` commutes with pull-back along a morphism `a : Over.mk t₁ ⟶ Over.mk t`
+induced by a ring map `χ : C ⟶ C₁` when `0` lies in `V` and `(star D.β - n) • pointEquiv u` is
+infinitesimal. -/
+private lemma signatureLog_precomp {n : ℤ} {V : X.total.left.Opens}
+    {z : Fin (abelianDim E D.Index) → Γ(X.total.left, V)} {k : Fin (abelianDim E D.Index)}
+    {C C' C₁ : CommRingCat} {ψ : C ⟶ C'} [IsSqZeroExt ψ] {χ : C ⟶ C₁} {t : Spec C ⟶ Spec ⟨R⟩}
+    {t₁ : Spec C₁ ⟶ Spec ⟨R⟩} {u : Over.mk t ⟶ y.groupScheme}
+    (h_zero_mem : LandsIn (0 : (Over.map y).obj (Over.mk t) ⟶ X.total).left V)
+    (h_tiny : IsInfinitesimal ψ ((star D.β - n) • y.isGroupBaseChange.pointEquiv u))
+    (a : Over.mk t₁ ⟶ Over.mk t) (ha : a.left = Spec.map χ) :
+    signatureLog n z k (a ≫ u) = χ (signatureLog n z k u) := by
+  -- The tangent coordinates commute with the change of rings `χ`.
+  have h_comp :
+      tangentCoords z ((map y).map a ≫ ((star D.β - n) • y.isGroupBaseChange.pointEquiv u)) =
+        χ ∘ tangentCoords z ((star D.β - n) • y.isGroupBaseChange.pointEquiv u) :=
+    IsEtaleChart.tangentCoords_comp h_zero_mem h_tiny ((map y).map a) ha
+  have h_arg : (star D.β - n) • y.isGroupBaseChange.pointEquiv (a ≫ u) =
+      (map y).map a ≫ ((star D.β - n) • y.isGroupBaseChange.pointEquiv u) := by
+    rw [y.isGroupBaseChange.pointEquiv_precomp, ModuleObj.comp_smul]
+  rw [signatureLog, signatureLog, h_arg]
+  exact congrFun h_comp k
+
 /-- If `y.baseHom (D.β - n) = 0`, `(V, z, m)` satisfies `IsLieChart X.total y V z m`, and
 `(Y, ξ, k)` is signature data (`IsUnit (Y k)`, `m c *ᵥ Y = y.baseHom c • Y` for all `c : 𝓞 E`,
 and `m (star D.β - n) - y.baseHom (D.β - n) • 1 = vecMulVec Y ξ`), then `signatureLog n z k`
@@ -412,18 +451,15 @@ private lemma isTangentLog_of_signature {n : ℤ} (hn : y.baseHom (D.β - n) = 0
   obtain ⟨s, h_on_line⟩ :
       ∃ s : C, ∀ i,
         tangentCoords z ((star D.β - n) • y.isGroupBaseChange.pointEquiv u) i =
-          preimage t (Y i) * s := by
-    refine ⟨∑ j, preimage t (ξ j) * tangentCoords z (y.isGroupBaseChange.pointEquiv u) j,
-      fun i ↦ ?_⟩
-    simpa [eq_add_of_sub_eq h_rank_one, mulVec_apply_eq_sum, hn, mul_assoc, vecMulVec,
-      ← Finset.mul_sum] using congrFun ((h_linear hu_p).1 (star D.β - n)) i
+          preimage t (Y i) * s :=
+    exists_tangentCoords_smul_eq_mul hn h_rank_one ((h_linear hu_p).1 (star D.β - n))
   refine
     { map_smul := fun c ↦ ?_
       smul_eq_zero_of_eq_zero := fun h_log_zero ↦ y.isGroupBaseChange.pointEquiv.injective ?_
       map_add := fun u' hu' ↦ by
         simp [signatureLog, smul_add, h_linear h_tiny, (isInfinitesimal_pointEquiv hu').smul]
       infinitesimal := IsEtaleChart.map_tangentCoords_eq_zero h_zero_mem h_tiny k
-      naturality := fun C₁ χ t₁ a ha ↦ ?_ }
+      naturality := fun _ _ _ a ha ↦ signatureLog_precomp h_zero_mem h_tiny a ha }
   · -- `c` acts on the line of `Y` by `y.baseHom c`.
     have h_eigen_k :
         preimage t ((m c *ᵥ Y) k) * s = preimage t (y.baseHom c) * (preimage t (Y k) * s) := by
@@ -436,16 +472,6 @@ private lemma isTangentLog_of_signature {n : ℤ} (hn : y.baseHom (D.β - n) = 0
     rw [LinearEquiv.map_smul, LinearEquiv.map_zero]
     exact h_lie.isEtaleChart.eq_zero_of_tangentCoords_eq_zero h_zero_mem h_tiny <|
       funext fun i ↦ by rw [h_on_line, hs, mul_zero]; rfl
-  · -- The tangent coordinates commute with the change of rings `χ`.
-    have h_comp :
-        tangentCoords z ((map y).map a ≫ ((star D.β - n) • y.isGroupBaseChange.pointEquiv u)) =
-          χ ∘ tangentCoords z ((star D.β - n) • y.isGroupBaseChange.pointEquiv u) :=
-      IsEtaleChart.tangentCoords_comp h_zero_mem h_tiny ((map y).map a) ha
-    have h_arg : (star D.β - n) • y.isGroupBaseChange.pointEquiv (a ≫ u) =
-        (map y).map a ≫ ((star D.β - n) • y.isGroupBaseChange.pointEquiv u) := by
-      rw [y.isGroupBaseChange.pointEquiv_precomp, ModuleObj.comp_smul]
-    rw [signatureLog, signatureLog, h_arg]
-    exact congrFun h_comp k
 
 variable [IsLocalRing R]
 
