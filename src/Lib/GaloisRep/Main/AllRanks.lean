@@ -364,6 +364,30 @@ lemma New.GaloisRep.Attached.twistByChar_of_scaleRoots_eq {ℓ : ℕ} {E m : Typ
   simpa [← hQ_scale, Units.smul_def, charpoly_smul_coeff, hQ_monic.natDegree_eq, ← hν_val,
     mul_comm (ιℓ _), ← mul_sub, hν_norm] using hy_frob
 
+/-- For `t > 0`, the first `m` jumps of the theta-lift weight shifted by the twist
+`hμ.toAlgebraic t t` agree with `jumps κ m`, and the last `t` agree with the jumps of the
+characters `hμ.toAlgebraic (m + t) (t - l)`. -/
+private lemma New.GaloisRep.jumps_add_sum_toAlgebraic {E : Type} [Field E] [EmbeddedNumberField E]
+    [CMType E] [WeilData E] {μ : AutChar E} {c : InfinitePlace E → ℤ} (hμ : μ.HasWeight c 1)
+    {κ : Weight E} (hc : c ≤ κ.2) (m : ℕ) {t : ℕ} (ht : 0 < t) :
+    (jumps κ m + ∑ l : Fin t, fun τ : E →+* ℂ ↦
+        ({-(hμ.toAlgebraic (m + t) (t - l)).val.2.toAdd τ} : Multiset ℤ)) =
+      fun τ : E →+* ℂ ↦
+        (jumps (fun (v : InfinitePlace E) (h : ℕ) ↦ if h < m then κ.1 v h
+            else if h = m then (κ.2 v - c v).toNat else 0, 0) (m + t) τ).map
+          fun v : ℤ ↦ v + -(hμ.toAlgebraic t t).val.2.toAdd τ := by
+  have hc_le (v : InfinitePlace E) : c v ≤ κ.2 v := hc v
+  funext τ
+  simp [jumps, HasWeight.toAlgebraic, IsHeckeOfType.toAlgebraic, sum_ite, hc_le,
+    ← range_val, ← sum_multiset_singleton, ← Multiset.coe_mapAddMonoidHom, sum_range,
+    Fin.sum_univ_add]
+  -- Both sides are now a sum over `Fin m` plus a sum over `Fin t`; compare each.
+  refine congrArg₂ (· + ·) (by grind) ?_
+  -- The last `t` jumps match in the same order if `τ` is in the CM type, reversed otherwise.
+  split
+  · ring_nf
+  · exact sum_equiv Fin.revPerm _ _ (by simp +arith)
+
 /-- Let `μ` be a character of `U(1)(𝔸)` with trivial tame part and weight `c ≤ κ.2`, and let `f` be
 an eigenform of weight `κ` on the standard definite space of rank `card n`, with Hecke polynomials
 `P`. Let `t > card n` with `card n + t` odd, and let `R v` be the product of the `X - z`, where `z`
@@ -431,26 +455,10 @@ private lemma New.GaloisRep.exists_attached_mul_prod_X_sub_C {ℓ : ℕ} {E n : 
       (hμ.charUnramifiedAt_toAlgebraic rfl rfl a l) hA
   have h_twist_val (g : Gal(Ω/E)) : (ρ g).val = (ν.avatar g).val • (σ g).val := rfl
   obtain ⟨-, hρ_good, hρ_jumps, hρ_kill⟩ := localConditions_twist A h_twist_val
-  have hc_le (v : InfinitePlace E) : c v ≤ κ.2 v := hc v
   refine ⟨hρ_good hσ_loc.isGoodAt hχ_good, ?_, fun hw Pw hPw s hs ↦ ?_⟩
-  · -- The first `n` jumps of the lift, of weight `κ'`, shifted by the twist, are those of `κ`, the
-    -- last `t` those of the characters `θ l`.
-    let κ' : Weight E := (fun (v : InfinitePlace E) (h : ℕ) ↦ if h < card n then κ.1 v h
-      else if h = card n then (κ.2 v - c v).toNat else 0, 0)
-    have h_jumps_eq : (jumps κ (card n) + ∑ l : Fin t, fun τ : E →+* ℂ ↦
-        ({-(θ l).val.2.toAdd τ} : Multiset ℤ)) = fun τ : E →+* ℂ ↦
-        (jumps κ' (card n + t) τ).map fun v : ℤ ↦ v + -ν.val.2.toAdd τ := by
-      funext τ
-      simp [κ', θ, ν, jumps, HasWeight.toAlgebraic, IsHeckeOfType.toAlgebraic, sum_ite, hc_le,
-        ← range_val, ← sum_multiset_singleton, ← Multiset.coe_mapAddMonoidHom, sum_range,
-        Fin.sum_univ_add]
-      -- Both sides are now a sum over `Fin (card n)` plus a sum over `Fin t`; compare each.
-      refine congrArg₂ (· + ·) (by grind) ?_
-      -- The last `t` jumps match in the same order if `τ` is in the CM type, reversed otherwise.
-      split
-      · ring_nf
-      · exact sum_equiv Fin.revPerm _ _ (by simp +arith)
-    rw [h_jumps_eq]
+  · -- The first `n` jumps of the lift, shifted by the twist, are those of `κ`, and the last `t`
+    -- are those of the characters `θ l`.
+    rw [jumps_add_sum_toAlgebraic hμ hc (card n) (Nat.zero_lt_of_lt ht)]
     exact hρ_jumps hσ_loc.hasJumpsAt hχ_jumps
   · refine hρ_kill ((hσ_loc.polyKillsAt (hQ hPw.left hPw) hs).of_dvd ?_) (hχ_kill s hs)
     -- By `hQR`, `(Pw * R w)(z X)` is a power of `z` times `Q`, `z` the value of `ν`.
