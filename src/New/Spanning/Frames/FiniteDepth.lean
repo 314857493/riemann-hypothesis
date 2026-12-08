@@ -399,19 +399,13 @@ theorem exists_gauge_of_formMajorant_ne_zero (hj : j ≤ 𝔰.ϱ) (K : ℕ) (p q
   have hg : F.levelUnit.val ∈ integers := by
     obtain ⟨-, -, hg, -⟩ := h.integral_data
     exact hg
-  obtain ⟨x, hx⟩ : ∃ x : T.G, F.formMajorant j p q Z.besselVector x ≠ 0 := h_ne
+  obtain ⟨x, hx⟩ := h_ne
   have h_minors (l : ℕ) (hl : l ≤ j) :
       (∏ a ∈ Finset.range l, p a).val ∈ integers ∧ (∏ a ∈ Finset.range l, q a).val ∈ integers :=
     prod_mem_of_formMajorant_ne_zero Z hj hx hl
-  obtain ⟨β, hβ, hβ_minor, hβ_entry, hβ_weight⟩ : ∃ β : Aˣ, β.val ∈ integers ∧
-      (∀ l ≤ j, (β / ∏ a ∈ Finset.range l, p a).val ∈ integers) ∧
-        (∀ i < j, (β / p i).val ∈ integers) ∧
-      finHeadWeight K j p = √(genIndex β.val) ^ K :=
+  obtain ⟨β, hβ, hβ_minor, hβ_entry, hβ_weight⟩ :=
     exists_unit_multiple_of_prod_mem j K p fun l hl ↦ (h_minors l hl).left
-  obtain ⟨γ, hγ, hγ_minor, hγ_entry, hγ_weight⟩ : ∃ γ : Aˣ, γ.val ∈ integers ∧
-      (∀ l ≤ j, (γ / ∏ a ∈ Finset.range l, q a).val ∈ integers) ∧
-        (∀ i < j, (γ / q i).val ∈ integers) ∧
-      finHeadWeight K j q = √(genIndex γ.val) ^ K :=
+  obtain ⟨γ, hγ, hγ_minor, hγ_entry, hγ_weight⟩ :=
     exists_unit_multiple_of_prod_mem j K q fun l hl ↦ (h_minors l hl).right
   -- Form the scale `α` from `g = F.levelUnit` and the common multiples `β` and `γ`.
   obtain ⟨α, hα_mem, hα_star, h_dvd_left, h_dvd_right, h_dvd_g, h_modulus⟩ :=
