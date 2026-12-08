@@ -233,15 +233,6 @@ lemma exists_depthScaling_mul_letterRep_eq {r : ℕ} {u : GL (Fin k) W}
   refine ⟨kroneckerPi fun s : ZMod N ↦ symPowMatrix n (of (A s)), ?_⟩
   simp only [depthScaling_eq_kroneckerPi, letterRep_apply, ← kroneckerPi_mul, ← map_mul, h_letter]
 
-omit [NeZero N] in
-/-- If `g` lies in the Levi subgroup of the labelling `τ`, then the matrix of `g` on the letter `s`,
-the image of `g` or of its inverse transpose, vanishes at `(i, j)` when `τ i ≠ τ j`. -/
-lemma letterMatrix_eq_zero_of_mem_levi {τ : Fin k → ℕ} {g : GL (Fin k) W} (hg : g ∈ levi W τ)
-    (s : ZMod N) {i j : Fin k} (hij : τ i ≠ τ j) : T.letterMatrix s g i j = 0 := by
-  have h_inv : g⁻¹ j i = 0 := inv_mem hg j i hij.symm
-  rw [letterMatrix_apply, Matrix.map_apply]
-  split_ifs <;> simp only [transpose_apply, hg i j hij, h_inv, map_zero]
-
 /-- The block diagonal subgroup preserves depth. Here `T` is a Frobenius cycle, with letters
 `s ∈ ℤ/N`, alternately even and odd, and `w = T.sqrtPrime` a square root of its prime. The matrix
 `T.letterRep n g` acts on the coefficient vectors of forms of degree `n` in each letter, in `k`

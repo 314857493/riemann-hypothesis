@@ -281,6 +281,15 @@ lemma p_dvd_letterMatrix_of_mem_parahoric (i j : Fin k) (h_even : T.isEven s = t
 
 end
 
+omit [NeZero N] in
+/-- If `g` lies in the Levi subgroup of the labelling `τ`, then the matrix of `g` on the letter `s`,
+the image of `g` or of its inverse transpose, vanishes at `(i, j)` when `τ i ≠ τ j`. -/
+lemma letterMatrix_eq_zero_of_mem_levi {τ : Fin k → ℕ} {g : GL (Fin k) W} (hg : g ∈ levi W τ)
+    (s : ZMod N) {i j : Fin k} (hij : τ i ≠ τ j) : T.letterMatrix s g i j = 0 := by
+  have h_inv : g⁻¹ j i = 0 := inv_mem hg j i hij.symm
+  rw [letterMatrix_apply, Matrix.map_apply]
+  split_ifs <;> simp only [transpose_apply, hg i j hij, h_inv, map_zero]
+
 /-- Under `T.polyAction`, an element `g` of GL_k(W) sends the variable `X x`, where `x = (c, s)`, to
 `∑ b, (g_s) b c • X (b, s)`, where `g_s = T.letterMatrix s g`. -/
 lemma polyAction_X (T : FrobeniusCycle N W R) {g : GL (Fin k) W} {x : Fin k × ZMod N} :
