@@ -270,6 +270,46 @@ lemma smooth_of_allSpecializeTo_isReduced [IsLocallyNoetherian S] {A : Over S} [
     exact TauCeti.AlgebraicGeometry.smooth_of_grpObj_of_isAlgClosed_of_isReduced _
   exact mem_smoothLocus_of_smooth_pullback π hx h_geom
 
+/-- Given morphisms `m : A ⊗ A ⟶ A`, `o : 𝟙_ (Over S) ⟶ A`, and `neg : A ⟶ A` extending the
+addition, zero, and negation of a complex vector space `V` on separating families of points `e i`
+of `A` and `A ⊗ A`, assemble the commutative group object structure `AddObj A`. -/
+@[instance_reducible]
+private noncomputable def addObjOfSeparatingFamily [IsLocallyNoetherian S] {A : Over S}
+    {e : ∀ i : κ, V → (Over.mk (η i) ⟶ A)} (j : ι → κ) (hη : IsDenseFamily fun i : ι ↦ η (j i))
+    (he_sep : ∀ i : κ, IsSeparatingFamily fun v : V ↦ (lift (e i v) (𝟙 (Over.mk (η i)))).left)
+    (h_sep : IsSeparatingFamily fun s : κ × V ↦ (e s.1 s.2).left) [Flat A.hom] [IsProper A.hom]
+    (h_pairs : IsSeparatingFamily fun z : (κ × V) × V ↦
+      (lift (e z.1.1 z.2) (e z.1.1 z.1.2)).left)
+    (m : A ⊗ A ⟶ A) (o : 𝟙_ (Over S) ⟶ A) (neg : A ⟶ A)
+    (hm : ∀ (i : κ) (y z : V), e i (y + z) = lift (e i y) (e i z) ≫ m)
+    (ho : ∀ i : κ, toUnit (Over.mk (η i)) ≫ o = e i 0)
+    (hneg : ∀ (i : κ) (z : V), e i z ≫ neg = e i (-z)) : AddObj A :=
+  have h_red : IsReduced A.left := And.left h_sep
+  have h_flat : Flat (A ⊗ A).hom := Flat.comp (pullback.fst ..) _
+  have h_triples : IsSeparatingFamily fun z : ((κ × V) × V) × V ↦
+      (lift (e z.1.1.1 z.2) (lift (e z.1.1.1 z.1.2) (e z.1.1.1 z.1.1.2))).left :=
+    h_pairs.prod (y := fun s : (κ × V) × V ↦ lift (e s.1.1 s.2) (e s.1.1 s.1.2))
+      (e := fun s : (κ × V) × V ↦ e s.1.1) hη h_red fun s : (κ × V) × V ↦ (he_sep s.1.1).right
+  have h_left : (λ_ A).inv = lift (toUnit A) (𝟙 A) := by
+    apply hom_ext
+    · simp only [leftUnitor_inv_fst, lift_fst]
+    · simp only [leftUnitor_inv_snd, lift_snd]
+  have h_right : (ρ_ A).inv = lift (𝟙 A) (toUnit A) := by
+    apply hom_ext
+    · simp only [rightUnitor_inv_fst, lift_fst]
+    · simp only [rightUnitor_inv_snd, lift_snd]
+  let _ : AddGrpObj A :=
+    { zero := o
+      add := m
+      neg := neg
+      zero_add := (λ_ A).inv_comp_eq_id.1 (h_sep.hom_ext (by simp [← hm, ho, ← assoc, h_left]))
+      add_zero := (ρ_ A).inv_comp_eq_id.1 (h_sep.hom_ext (by simp [← hm, ho, ← assoc, h_right]))
+      add_assoc :=
+        (α_ A A A).inv_comp_eq.1 (h_triples.hom_ext (by simp [← hm, ← assoc, add_assoc]))
+      left_neg := h_sep.hom_ext (by simp [← hm, ho, hneg, ← assoc])
+      right_neg := h_sep.hom_ext (by simp [← hm, ho, hneg, ← assoc]) }
+  { add_comm := h_pairs.hom_ext (by simp +zetaDelta [← hm, ← assoc, AddMonObj.add, add_comm]) }
+
 /-- Group and module laws by density. Let `V` be a finite-dimensional complex space, `O` a
 commutative ring and `S` locally noetherian with complex points `η i` and a dense subfamily
 `η ∘ j`. Let `A` be flat and proper over `S` with a reduced geometric fibre at
@@ -299,31 +339,8 @@ lemma exists_isAbelianScheme [IsLocallyNoetherian S] (j : ι → κ)
       (lift (e z.1.1 z.2) (e z.1.1 z.1.2)).left :=
     h_sep.prod (y := fun s : κ × V ↦ e s.1 s.2) (e := fun s : κ × V ↦ e s.1) hη h_red
       fun s : κ × V ↦ (he_sep s.1).right
-  have h_flat : Flat (A ⊗ A).hom := Flat.comp (pullback.fst ..) _
-  have h_triples : IsSeparatingFamily fun z : ((κ × V) × V) × V ↦
-      (lift (e z.1.1.1 z.2) (lift (e z.1.1.1 z.1.2) (e z.1.1.1 z.1.1.2))).left :=
-    h_pairs.prod (y := fun s : (κ × V) × V ↦ lift (e s.1.1 s.2) (e s.1.1 s.1.2))
-      (e := fun s : (κ × V) × V ↦ e s.1.1) hη h_red fun s : (κ × V) × V ↦ (he_sep s.1.1).right
-  have h_left : (λ_ A).inv = lift (toUnit A) (𝟙 A) := by
-    apply hom_ext
-    · simp only [leftUnitor_inv_fst, lift_fst]
-    · simp only [leftUnitor_inv_snd, lift_snd]
-  have h_right : (ρ_ A).inv = lift (𝟙 A) (toUnit A) := by
-    apply hom_ext
-    · simp only [rightUnitor_inv_fst, lift_fst]
-    · simp only [rightUnitor_inv_snd, lift_snd]
-  let _ : AddGrpObj A :=
-    { zero := o
-      add := m
-      neg := f (-1)
-      zero_add := (λ_ A).inv_comp_eq_id.1 (h_sep.hom_ext (by simp [← hm, ho, ← assoc, h_left]))
-      add_zero := (ρ_ A).inv_comp_eq_id.1 (h_sep.hom_ext (by simp [← hm, ho, ← assoc, h_right]))
-      add_assoc :=
-        (α_ A A A).inv_comp_eq.1 (h_triples.hom_ext (by simp [← hm, ← assoc, add_assoc]))
-      left_neg := h_sep.hom_ext (by simp [← hm, ho, hf, ← assoc])
-      right_neg := h_sep.hom_ext (by simp [← hm, ho, hf, ← assoc]) }
-  let _ : AddObj A :=
-    { add_comm := h_pairs.hom_ext (by simp +zetaDelta [← hm, ← assoc, AddMonObj.add, add_comm]) }
+  let _ : AddObj A := addObjOfSeparatingFamily j hη he_sep h_sep h_pairs m o (f (-1)) hm ho
+    fun i z ↦ by simpa using hf (-1) i z
   have h_add (T : Over S) (x y : T ⟶ A) : x + y = lift x y ≫ m := rfl
   -- The endomorphisms f c are additive and depend on c as a ring action.
   have hf_hom (c : O) : IsAdditive (f c) :=
