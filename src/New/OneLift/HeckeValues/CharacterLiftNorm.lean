@@ -595,7 +595,10 @@ lemma LValueData.inner_trivialLift_self_eq_L [WeilData E]
   rw [X.trivialLift_eq_smul_thetaLift, inner_smul_left, inner_smul_right, map_natCast,
     X.inner_thetaLift_constForm_self (by lia), h_euler, h_index,
     ← X.blockMeanSquare_mul_relIndex_mul_prod_eq_pow, Set.top_eq_univ, Set.top_eq_univ]
-  field_simp
+  -- On the left the index is a factor twice and a denominator once; writing the index on the
+  -- right as `i * i * i⁻¹` lets `ring` close the goal.
+  conv_rhs => rw [← mul_self_mul_inv (stdLevelIndex X.chosenLevel : ℂ)]
+  ring
 
 end New
 
