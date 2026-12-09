@@ -466,8 +466,7 @@ lemma Space.height_reindex (e : n ≃ m) (he : s ∘ e.symm = t) (g : G E s) :
     change (∀ j : m, (V'.vecAtPoint (ξ ∘ e.symm) j).2 ∈ Ô E) ↔
       ∀ i : n, (V.vecAtPoint ξ i).2 ∈ Ô E
     rw [h_vec]
-    exact ⟨fun h i ↦ by simpa only [Function.comp_apply, Equiv.symm_apply_apply] using h (e i),
-      fun h j ↦ h (e.symm j)⟩
+    exact (e.symm.surjective.forall (p := fun i ↦ (V.vecAtPoint ξ i).2 ∈ Ô E)).symm
   have h_norm (ξ : n → E) : ‖V'.archCoords (ξ ∘ e.symm)‖ = ‖V.archCoords ξ‖ := by
     let e_arch := Equiv.prodCongr (Equiv.refl (NumberField.InfinitePlace E)) e
     rw [← (LinearIsometryEquiv.piLpCongrLeft 2 ℂ ℂ e_arch).norm_map (V.archCoords ξ)]
@@ -482,10 +481,7 @@ lemma Space.height_reindex (e : n ≃ m) (he : s ∘ e.symm = t) (g : G E s) :
   refine ((e.piCongrLeft' fun _ ↦ E).exists_congr fun ξ ↦ ?_).symm
   have h_eq : e.piCongrLeft' (fun _ ↦ E) ξ = ξ ∘ e.symm := rfl
   have h_ne : ξ ∘ e.symm ≠ 0 ↔ ξ ≠ 0 := by
-    refine not_congr ⟨fun h ↦ funext fun i ↦ ?_, fun h ↦ by rw [h]; rfl⟩
-    have hi := congrFun h (e i)
-    simp only [Function.comp_apply, Equiv.symm_apply_apply, Pi.zero_apply] at hi
-    exact hi
+    exact e.symm.surjective.injective_comp_right.ne_iff (x := ξ) (y := (0 : n → E))
   change (ξ ∈ V.baseLattice ∧ ξ ≠ 0) ∧ ‖V.archCoords ξ‖ = r ↔
     (e.piCongrLeft' (fun _ ↦ E) ξ ∈ V'.baseLattice ∧ e.piCongrLeft' (fun _ ↦ E) ξ ≠ 0) ∧
       ‖V'.archCoords (e.piCongrLeft' (fun _ ↦ E) ξ)‖ = r
