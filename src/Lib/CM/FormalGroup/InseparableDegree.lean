@@ -266,7 +266,7 @@ lemma exists_rescale_sigma_sq_eq {α : ℂ} (hα : α ∈ quadInt d) (hα₀ : �
   have h_isog : C.IsIsogeny C.periodPair α ν := ⟨C.mul_mem_of_quadInt hα, by rw [hν]⟩
   have h_sec : C.σ ^ 2 ∈ C.sections 2 := by
     simpa [monomialSection] using C.monomialSection_mem (0, 1, 0)
-  have h_le (z : ℂ) : ‖ιₚ ((C.σ ^ 2) z)‖ ≤ C.naiveHeight z ^ 2 := by
+  have h_le : C.IsHeightBounded 2 (C.σ ^ 2) := fun z ↦ by
     simpa only [Pi.pow_apply, map_pow, norm_pow] using
       pow_le_pow_left₀ (norm_nonneg _) (C.norm_sigma_le_naiveHeight (p := p) z) 2
   have h_even : Function.Even (C.σ ^ 2) := fun z ↦ by simp [sigma_neg]
