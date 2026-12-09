@@ -156,6 +156,36 @@ theorem U.principalMinor_sign_ne_zero (σ : ℤˣ) (g : USign ε) : principalMin
   intro h_zero
   simpa [h_zero] using norm_det_blockDiagPart σ g
 
+/-- For `k ∈ maxCompactU ε` and hermitian `z ∈ USign ε`, the determinant of
+`blockDiagPart ε (k * z)` has norm `∏ x, 2⁻¹ * |ev x + (ev x)⁻¹|`, where `ev` are the eigenvalues
+of `z`. -/
+private lemma norm_det_blockDiagPart_mul_of_isHermitian (k : maxCompactU ε) (z : USign ε)
+    (hz : z.val.val.IsHermitian) :
+    ‖(blockDiagPart ε (k * z : USign ε)).det‖ =
+      ∏ x : n, 2⁻¹ * |hz.eigenvalues x + (hz.eigenvalues x)⁻¹| := by
+  have h_block : blockDiagPart ε z = hz.cfc fun x : ℝ ↦ 2⁻¹ * (x + x⁻¹) := by
+    rw [← hz.cfc_eq, cfc_const_mul .., cfc_add .., cfc_id' .., cfc_inv_id _]
+    -- with `J = signMatrix ε`: the left side is `(z + J z J) / 2`, and `z⁻¹ = J zᴴ J = J z J`
+    simp [blockDiagPart_eq, inv_coe_eq_mul_conjTranspose_mul, hz.eq, ← ext_iff]
+  -- the excluded simp lemmas would rewrite the conjugation and casts before `det` is evaluated
+  simp [← mem_maxCompactU, h_block, IsHermitian.cfc, -conjStarAlgAut_apply, -ofReal_mul]
+
+open ComplexOrder in
+/-- For a positive definite matrix `z ∈ USign ε` on a nonempty index set, both `‖z‖` and `‖z‖⁻¹`
+appear among the eigenvalues of `z`. -/
+private lemma norm_and_inv_mem_range_eigenvalues [Nonempty n] (z : USign ε)
+    (hz : z.val.val.PosDef) :
+    ‖z.val.val‖ ∈ Set.range hz.1.eigenvalues ∧ ‖z.val.val‖⁻¹ ∈ Set.range hz.1.eigenvalues := by
+  have h_spec : spectrum ℝ z.val.val = Set.range hz.1.eigenvalues :=
+    hz.1.spectrum_real_eq_range_eigenvalues
+  -- stated once, so that the default `cfc_tac` does not search for it twice below
+  have hz_nonneg : (0 : Matrix n n ℂ) ≤ z.val.val := hz.posSemidef.nonneg
+  refine ⟨h_spec.le (norm_mem_spectrum_of_nonneg _ hz_nonneg), ?_⟩
+  -- `‖z⁻¹‖ = ‖z‖` lies in the spectrum of `z⁻¹`
+  rw [← h_spec, ← norm_inv z]
+  exact spectrum.inv₀_mem
+    (norm_mem_spectrum_of_nonneg _ (CFC.inv_nonneg_of_nonneg _ hz_nonneg))
+
 /-- For `g` in `U(diag ε)`, the determinant of the block diagonal part of `g` has absolute value at
 least `(‖g‖ / 2)²`, where `‖g‖` is the L² operator norm. -/
 theorem sq_le_norm_det_blockDiagPart (g : USign ε) [Nonempty n] :
@@ -164,29 +194,13 @@ theorem sq_le_norm_det_blockDiagPart (g : USign ε) [Nonempty n] :
   -- part of `z` is `(z + z⁻¹) / 2`, so its determinant is the product of `(x + x⁻¹) / 2` over the
   -- eigenvalues `x` of `z`. Each factor is at least 1, and `‖z‖`, `‖z‖⁻¹` are eigenvalues.
   obtain ⟨k, z, hz, rfl, -⟩ := exists_polar g
-  have hz_herm : z.val.val.IsHermitian := hz.1
-  let ev : n → ℝ := hz_herm.eigenvalues
-  have h_block : blockDiagPart ε z = hz_herm.cfc fun x : ℝ ↦ 2⁻¹ * (x + x⁻¹) := by
-    rw [← hz_herm.cfc_eq, cfc_const_mul .., cfc_add .., cfc_id' .., cfc_inv_id _]
-    -- with `J = signMatrix ε`: the left side is `(z + J z J) / 2`, and `z⁻¹ = J zᴴ J = J z J`
-    simp [blockDiagPart_eq, inv_coe_eq_mul_conjTranspose_mul, hz_herm.eq, ← ext_iff]
+  let ev : n → ℝ := hz.1.eigenvalues
   -- the unitary factor `k` changes neither side
   have h_norm : ‖(k * z : USign ε).val.val‖ = ‖z.val.val‖ := by
     simp [norm_mem_unitary_mul, mem_iff, ← maxCompactU.coe_inv, star]
-  have h_det : ‖(blockDiagPart ε (k * z : USign ε)).det‖ = ∏ x : n, 2⁻¹ * |ev x + (ev x)⁻¹| := by
-    -- the excluded simp lemmas would rewrite the conjugation and casts before `det` is evaluated
-    simp [← mem_maxCompactU, h_block, IsHermitian.cfc, -conjStarAlgAut_apply, -ofReal_mul, ev]
-  have h_spec : spectrum ℝ z.val.val = Set.range ev := hz_herm.spectrum_real_eq_range_eigenvalues
-  -- stated once, so that the default `cfc_tac` does not search for it twice below
-  have hz_nonneg : (0 : Matrix n n ℂ) ≤ z.val.val := by
-    open ComplexOrder in exact hz.posSemidef.nonneg
-  obtain ⟨i, _⟩ : ‖z.val.val‖ ∈ Set.range ev :=
-    h_spec.le (norm_mem_spectrum_of_nonneg _ hz_nonneg)
-  -- `‖z⁻¹‖ = ‖z‖` lies in the spectrum of `z⁻¹`
-  obtain ⟨j, _⟩ : ‖z.val.val‖⁻¹ ∈ Set.range ev := by
-    rw [← h_spec, ← norm_inv z]
-    exact spectrum.inv₀_mem
-      (norm_mem_spectrum_of_nonneg _ (CFC.inv_nonneg_of_nonneg _ hz_nonneg))
+  have h_det : ‖(blockDiagPart ε (k * z : USign ε)).det‖ = ∏ x : n, 2⁻¹ * |ev x + (ev x)⁻¹| :=
+    norm_det_blockDiagPart_mul_of_isHermitian k z hz.1
+  obtain ⟨⟨i, _⟩, ⟨j, _⟩⟩ := norm_and_inv_mem_range_eigenvalues z hz
   have h_factor (x : n) : 1 ≤ 2⁻¹ * |ev x + (ev x)⁻¹| := by
     -- `(x + x⁻¹) / 2 = cosh (log x) ≥ 1` for the positive eigenvalue `x`
     have h_cosh := one_le_cosh (log (ev x))
