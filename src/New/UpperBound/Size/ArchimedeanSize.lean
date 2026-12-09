@@ -395,7 +395,7 @@ lemma weylNormSq_restrictedChain_le {Ψ : D.Translations →₀ ℂ}
   have h_rest : exp (70 * D.logX) + D.f * (D.m * D.halfGap) * log D.N +
       2 * (D.m * exp (30 * D.logX) + exp (60 * D.logX) + D.m * exp (50 * D.logX)) +
       32 * (D.f * D.a * D.logB) ≤ D.errorUnit / 2 :=
-    D.le_of_hasLogBound
+    D.le_of_hasLogBound (by scale_split D)
   have hx (k : ℕ) : D.x ^ k = exp (k * D.logX) := (exp_natCast_mul _ _).symm
   calc weylNormSq (σ ∘ (restrictedChain TameChar.one Ψ φ).val y)
     _ ≤ exp (D.x ^ 70 - (∑ τ : D.Φ, D.branchExponent τ : ℝ) * log D.N) *

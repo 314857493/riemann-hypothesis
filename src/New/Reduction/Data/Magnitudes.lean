@@ -23,7 +23,8 @@ to the data `D`. A table of the sizes is in `New.Reduction.Data.Sizes`.
   `scale_arith` decides from `New.Data.scale_inequalities'`. So `D.le_of_hasLogBound` or
   `D.nat_le_of_hasLogBound` alone proves such an inequality; where `scale_arith` does not apply,
   `D.le_of_hasLogBound (by scale_grind D)`. (`grind` with the numerals of
-  `New.Data.scale_inequalities` gives proofs the kernel cannot check outside a `module`.)
+  `New.Data.scale_inequalities` gives proofs the kernel cannot check outside a `module`.) Where the
+  exponents nest many `max` and `scale_arith` is slow, `D.le_of_hasLogBound (by scale_split D)`.
 * `New.Data.k_add_t_add_one_le_halfGap`: at the end, inequalities and parities of the ranks `m`,
   `k`, `r`, `t`, `n j` and of `halfGap`.
 
@@ -195,6 +196,28 @@ macro_rules
       try simp only [Bool.false_eq_true, ↓reduceIte, max_def, min_def, Nat.cast_zero, Nat.cast_one,
         Nat.cast_ofNat]
       try split_ifs
+      all_goals linarith))
+
+/-- `scale_split D` proves the comparison of exponents in `New.Data.le_of_hasLogBound` and its
+variants, like their default argument `scale_arith D`, for exponents with many nested `max` and
+`min`. `scale_arith` splits each of them into two cases, so the number of cases grows exponentially.
+`scale_split` first moves sums inside `max` and `min`, so that a `max` on the smaller side or a
+`min` on the larger side splits the goal into several goals, and only splits what is left into
+cases. -/
+syntax "scale_split " ident : tactic
+
+macro_rules
+  | `(tactic| scale_split $D) => `(tactic| (
+      clear_aux_decl
+      clear * - $D
+      repeat clear ‹_›
+      obtain ⟨⟨_, _, _, _⟩, _, _, _, _, _⟩ := New.Data.scale_inequalities' $D
+      try simp only [Bool.false_eq_true, ↓reduceIte, Nat.cast_zero, Nat.cast_one, Nat.cast_ofNat]
+      try simp only [← max_add_add_right, ← max_add_add_left, ← min_add_add_right,
+        ← min_add_add_left, max_lt_iff, max_le_iff, lt_min_iff, le_min_iff]
+      repeat' apply And.intro
+      all_goals try simp only [max_def, min_def]
+      all_goals try split_ifs
       all_goals linarith))
 
 /-- The inequalities of `New.Data.scale_inequalities'` that `scale_grind` uses, with numerals of

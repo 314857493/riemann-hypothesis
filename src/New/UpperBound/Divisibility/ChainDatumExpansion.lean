@@ -381,7 +381,7 @@ lemma exists_isWeakChainDatum_compositeLift_eq :
       ϑ.normQ 1 (ϑ.Q = ∅) (D.M ^ (3 * D.f * D.m * D.n D.m ^ 2)) (gluedTensor Ψ) :=
     ⟨Ψ, hΨ.toIsAdmissibleCoeffs, hΨ.gluedTensor_eq_sum_translates.left⟩
   have h_size : (D.M ^ (3 * D.f * D.m * D.n D.m ^ 2) * D.N ^ (D.f * D.m * D.n D.m) : ℝ) ≤
-      Real.exp (D.x ^ 60) := Real.le_exp_of_log_le D.le_of_hasLogBound
+      Real.exp (D.x ^ 60) := Real.le_exp_of_log_le (D.le_of_hasLogBound (by scale_split D))
   obtain ⟨Ψ', h_adm, h_sum⟩ : IsAdmissibleCombination D.ungluedVacuum
       (D.admissibleTranslations (ϑ.normQ * D.N)) ϑ.normQ 1 (ϑ.Q = ∅)
       (Real.exp (D.x ^ 60)) (gluedTensor Ψ) :=

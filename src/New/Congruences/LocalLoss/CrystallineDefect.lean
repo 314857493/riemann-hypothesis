@@ -469,9 +469,10 @@ lemma New.Selmer.crystallineSizes_data {i : ℕ} (hi : i ≤ D.m) :
       (i * D.gap + D.halfGap - 2 * D.t) (D.halfGap ^ 2 + 1) (4 * D.t) := by
   have h_shift : i * D.gap + D.halfGap - 2 * D.t < D.halfGap ^ 2 + 1 := by
     grw [sub_le, hi]
-    exact D.nat_lt_of_hasLogBound
-  exact ⟨D.nat_le_of_hasLogBound, D.nat_le_of_hasLogBound, D.nat_le_of_hasLogBound,
-    D.nat_le_of_hasLogBound, D.lt_of_hasLogBound, h_shift, D.nat_le_of_hasLogBound⟩
+    exact D.nat_lt_of_hasLogBound (by scale_split D)
+  exact ⟨D.nat_le_of_hasLogBound (by scale_split D), D.nat_le_of_hasLogBound (by scale_split D),
+    D.nat_le_of_hasLogBound (by scale_split D), D.nat_le_of_hasLogBound (by scale_split D),
+    D.lt_of_hasLogBound (by scale_split D), h_shift, D.nat_le_of_hasLogBound (by scale_split D)⟩
 
 /-- Put `h₂ = D.halfGap`, `m = D.m` and `k = D.k = D.r + 1 - m`. Let the multisets `J σ`, for the
 complex embeddings `σ` of `D.E`, be the weights of a main summand. Let `L` be a potentially
