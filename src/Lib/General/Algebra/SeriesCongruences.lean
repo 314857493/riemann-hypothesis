@@ -58,6 +58,8 @@ elsewhere. For `2 ≤ p` this is `∑_{i ∈ I} z ^ p ^ i`. -/
 noncomputable def primePowerSeries : R⟦X⟧ :=
   mk fun n : ℕ ↦ if ∃ i ∈ I, n = p ^ i then 1 else 0
 
+/-- Mapping coefficients along a ring homomorphism `f : R →+* S` sends `primePowerSeries R p I`
+to `primePowerSeries S p I`. -/
 lemma map_primePowerSeries {S : Type*} [CommRing S] (f : R →+* S) :
     (primePowerSeries R p I).map f = primePowerSeries S p I := by
   ext n
