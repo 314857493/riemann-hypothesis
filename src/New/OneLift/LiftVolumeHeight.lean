@@ -819,10 +819,10 @@ private lemma liftDeterminant_height_budget_le (D : Data P) :
   -- Comparing all the terms at once is slow, so first bound the main-pair height.
   have h_main : D.mainPairHeightBound ≤ 6 * D.denominatorBudget - D.directionAmount := by
     unfold mainPairHeightBound
-    linarith only [(D.le_of_hasLogBound : D.f * D.m / D.k * D.b + 3 * D.x ^ 34 ≤
-      D.denominatorBudget), (D.le_of_hasLogBound : D.x₁ ≤ D.denominatorBudget)]
+    linarith only [(D.le_of_hasLogBound (by scale_split D) : D.f * D.m / D.k * D.b + 3 * D.x ^ 34 ≤
+      D.denominatorBudget), (D.le_of_hasLogBound (by scale_split D) : D.x₁ ≤ D.denominatorBudget)]
   grw [h_main]
-  simpa [archimedeanHeightUnit, mul_sub, add_sub] using D.le_of_hasLogBound
+  simpa [archimedeanHeightUnit, mul_sub, add_sub] using D.le_of_hasLogBound (by scale_split D)
 
 /-- The cost of one lift: for a family of twists `ξ_ι = θ ι` as in `IsRegularFamily`, the ratio
 `Z_j (1) / Z_j (ξ_ι ^ j)` has height at most `d k (log b · denominatorBudget - directionAmount)`.
