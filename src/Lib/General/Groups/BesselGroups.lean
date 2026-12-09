@@ -68,6 +68,7 @@ variable {R : Type*} [CommRing R] (𝔰 : Shape)
 /-- The function `c ↦ exp (c - conj c)`, a character of `ℂ` of absolute value `1`. -/
 def wave (c : ℂ) : ℂ := Complex.exp (c - starRingEnd ℂ c)
 
+/-- The character `wave c = exp (c - conj c)` has norm `1`. -/
 @[simp]
 lemma norm_wave (c : ℂ) : ‖wave c‖ = 1 := by simp [wave, Complex.norm_exp]
 
