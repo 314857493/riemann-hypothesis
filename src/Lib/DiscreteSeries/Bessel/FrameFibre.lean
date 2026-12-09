@@ -274,6 +274,7 @@ theorem leFiberMeasure_dualCols :
 `H = U(X₀)`. -/
 def fixerHaar (𝔰 : Shape) : Measure 𝔰.G₁ := 𝔰.besselHaar₀.map Subtype.val ∗ₘ volume.map embedH
 
+/-- The measure `fixerHaar 𝔰` on `𝔰.G₁` is s-finite. -/
 instance : SFinite (fixerHaar 𝔰) := by
   unfold fixerHaar
   infer_instance
