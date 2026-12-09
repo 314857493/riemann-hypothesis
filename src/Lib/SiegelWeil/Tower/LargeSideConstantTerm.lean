@@ -530,7 +530,7 @@ theorem analyticOnNhd_integral_coneKernel (hv : IsSchwartzVector v) :
   simp only [funext (coneKernel_eq A X y g β _)] at h_int ⊢
   intro x hx
   have hx_pos : 0 < x := hx
-  obtain ⟨-, -, h_an⟩ := analyticOnNhd_integral_mul_rpow (fun _ ↦ ideleAbs_pos)
+  obtain ⟨-, h_an⟩ := analyticOnNhd_integral_mul_rpow (fun _ ↦ ideleAbs_pos)
     (continuous_ideleAbs_realIdele.measurable.comp measurable_snd.snd)
     (h_int (half_pos hx_pos)).hasFiniteIntegral (h_int (add_pos hx_pos one_pos))
   exact h_an x ⟨half_lt_self hx_pos, lt_add_one x⟩
@@ -684,7 +684,7 @@ private lemma analyticOnNhd_integral_mul_rpow_univ {α : Type*} [MeasurableSpace
   have h_strip (x : ℝ) : Integrable (fun p : α ↦ T p * (N p ^ x : ℝ)) μ ∧
       AnalyticAt ℝ (fun z : ℝ ↦ ∫ p : α, T p * (N p ^ z : ℝ) ∂μ) x := by
     obtain ⟨hR, h_mem⟩ : 1 < |x| + 2 ∧ x ∈ Ioo (1 - (|x| + 2)) (|x| + 2) := by grind
-    obtain ⟨h_integrable, -, h_analytic⟩ := analyticOnNhd_integral_mul_rpow hN_pos hN_meas
+    obtain ⟨h_integrable, h_analytic⟩ := analyticOnNhd_integral_mul_rpow hN_pos hN_meas
       (h_left _ hR).hasFiniteIntegral (h_right _ hR)
     exact ⟨h_integrable x (Ioo_subset_Icc_self h_mem), h_analytic x h_mem⟩
   exact ⟨fun x ↦ (h_strip x).1, fun x _ ↦ (h_strip x).2⟩
