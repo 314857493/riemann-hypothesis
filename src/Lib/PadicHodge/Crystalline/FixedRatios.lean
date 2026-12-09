@@ -163,20 +163,26 @@ lemma exists_pow_dvd_sub_of_separable {K T R : Type*} [Field K] [CommRing T] [Co
     rw [h_taylor, pow_succ, pow_mul]
     exact (pow_dvd_pow_of_dvd hs 2).mul_left r
 
-/-- Let `c` be a chart for `toGp` (`hc`) and let `a` lie in the field fixed by `toGp Γ`. Then for
-every `m` some `t` in `c.bicommutant` is congruent to `a` modulo `ξ ^ m` in `B_dR⁺`. -/
-lemma Lift.Chart.IsChartOf.exists_mem_bicommutant_xi_pow_dvd_sub (hc : c.IsChartOf 𝒥.toGp)
-    {a : PadicAlgCl p} (ha : a ∈ localFieldOf Γ) (m : ℕ) :
-    ∃ t ∈ c.bicommutant, (xi : BdRPlus) ^ m ∣ t - a := by
-  -- `T` is `c.bicommutant` as a `ℚ_[p]`-subalgebra (`ℤ_[p]`-linear maps on `BPlus` are
-  -- `ℚ_[p]`-linear).
-  have h_scalar (r : ℚ_[p]) : algebraMap ℚ_[p] BPlus r ∈ c.bicommutant := fun G _ ↦
+/-- The bicommutant `c.bicommutant` viewed as a `ℚ_[p]`-subalgebra of `BPlus`, since `ℤ_[p]`-linear
+maps on `BPlus` are `ℚ_[p]`-linear. -/
+private noncomputable def Lift.Chart.bicommutantSubalgebra (c : Chart) :
+    Subalgebra ℚ_[p] BPlus where
+  toSubsemiring := c.bicommutant.toSubsemiring
+  algebraMap_mem' r G _ :=
     LinearMap.ext
       ((linearMap_compatibleSMul (nonZeroDivisors ℤ_[p]) ..).map_smul (G.restrictScalars ℤ_[p]) r)
-  let T : Subalgebra ℚ_[p] BPlus := ⟨c.bicommutant.toSubsemiring, h_scalar⟩
-  -- by Galois theory `a = θ t` with `t` in `T`: what fixes `θ` of `c.S` lies in `toGp Γ`
+
+/-- For a chart `c` of `𝒥.toGp`, any element `a` of `localFieldOf Γ` lies in the image of
+`c.bicommutantSubalgebra` under `thetaBPlus`: any `g : Gp p` fixing `θ(c.S)` lies in `𝒥.toGp Γ`,
+so fixes `a`. -/
+private lemma Lift.Chart.IsChartOf.mem_map_thetaBPlus_bicommutantSubalgebra
+    (hc : c.IsChartOf 𝒥.toGp) {a : PadicAlgCl p} (ha : a ∈ localFieldOf Γ) :
+    (a : ℂ_[p]) ∈ c.bicommutantSubalgebra.map thetaBPlus := by
+  -- by Galois theory `a = θ t` with `t` in `c.bicommutantSubalgebra`: what fixes `θ` of `c.S`
+  -- lies in `toGp Γ`
   have ha_fixed (g : Gp p)
-      (hg : ∀ n : ℕ, ∀ x ∈ (c.thetaPhiInvS n).range, x ∈ T.map thetaBPlus → g • x = x) :
+      (hg : ∀ n : ℕ, ∀ x ∈ (c.thetaPhiInvS n).range,
+        x ∈ c.bicommutantSubalgebra.map thetaBPlus → g • x = x) :
       g a = a := by
     have h_fix (s : c.S) : g • c.thetaPhiInvS 0 s = c.thetaPhiInvS 0 s :=
       hg 0 _ ⟨s, rfl⟩ ⟨_, Chart.ainfToBPlus_mem_bicommutant _, thetaBPlus_ainf _⟩
@@ -184,7 +190,16 @@ lemma Lift.Chart.IsChartOf.exists_mem_bicommutant_xi_pow_dvd_sub (hc : c.IsChart
       simpa [smul_algebraMap_wittFq_eq_iff, thetaPhiInv, ← coe_wittToQpBar] using
         h_fix ⟨_, c.S.algebraMap_mem b⟩
     exact ha ⟨g, hc g ⟨h_const, Subtype.ext (h_fix c.z)⟩⟩
-  obtain ⟨t, ht, _⟩ : (a : ℂ_[p]) ∈ T.map thetaBPlus := c.mem_of_fixed_thetaPhiInvS ha_fixed
+  exact c.mem_of_fixed_thetaPhiInvS ha_fixed
+
+/-- Let `c` be a chart for `toGp` (`hc`) and let `a` lie in the field fixed by `toGp Γ`. Then for
+every `m` some `t` in `c.bicommutant` is congruent to `a` modulo `ξ ^ m` in `B_dR⁺`. -/
+lemma Lift.Chart.IsChartOf.exists_mem_bicommutant_xi_pow_dvd_sub (hc : c.IsChartOf 𝒥.toGp)
+    {a : PadicAlgCl p} (ha : a ∈ localFieldOf Γ) (m : ℕ) :
+    ∃ t ∈ c.bicommutant, (xi : BdRPlus) ^ m ∣ t - a := by
+  let T : Subalgebra ℚ_[p] BPlus := c.bicommutantSubalgebra
+  obtain ⟨t, ht, _⟩ : (a : ℂ_[p]) ∈ T.map thetaBPlus :=
+    hc.mem_map_thetaBPlus_bicommutantSubalgebra ha
   -- so `ξ ∣ t - a`, which Newton's iteration improves to `ξ ^ m`
   have h_xi_dvd : (xi : BdRPlus) ∣ algebraMap T BdRPlus ⟨t, ht⟩ - a := by
     simpa [← thetaBdR_eq_zero_iff, sub_eq_zero]
