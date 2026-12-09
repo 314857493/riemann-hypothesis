@@ -343,6 +343,34 @@ lemma exists_jet_prod_copySubst_couplingSubst {X ι : Type} [Fintype X] {κ : �
   exact ⟨g, by simp [← killCompl_map, hg_res, map_copySubst, killCompl_copySubst, ← Pi.one_def],
     hg_jet⟩
 
+/-- Setting `z'' = 0` sends `G = ∏ c, copySubst (couplingSubst δ c) F` to `seriesToCp U` and
+identifies the `z' ^ ν'`-coefficient of `seriesToCp g * G` as a unit in `ℂ_[p]`. -/
+private lemma IsCouplingFamily.norm_coeff_mapDomain_mul_prod_copySubst {pr : ℕ → Φ → Φ}
+    {Φ₀ : Finset Φ} {e : Φ → ℕ} {l : ℕ → ℕ → valRingCp p} (he : IsCouplingFamily pr Φ₀ e)
+    (hl : ∀ a : ℕ, Odd a → IsUnit (l a 0)) {U : MvPowerSeries (Φ × Unit) (valRingCp p)}
+    (hU : U.constantCoeff = 1) {F : MvPowerSeries (Φ × Unit) ℂ_[p]} {n : ℕ}
+    {δ : Fin (n + 1) → ℂ_[p]}
+    (h_prod : ∏ c : Fin (n + 1), F.rescale (fun _ : Φ × Unit ↦ δ c) = seriesToCp U)
+    {j : Φ → ℕ} {g : MvPowerSeries ((Φ × Unit) × Fin 2) (valRingCp p)}
+    (hg_res : (killCompl (Function.Embedding.sectL (Φ × Unit) 0) g).map (residue (valRingCp p)) =
+      ∏ i ∈ Φ₀.sigma fun τ : Φ ↦ range (j τ),
+        (pderiv (pr (e i.1) i.1, ()) (couplingSum {a : ℕ | Odd a} pr l)).map
+          (residue (valRingCp p))) :
+    ‖coeff ((powerDegree p Φ₀ e j).mapDomain fun x : Φ × Unit ↦ (x, 0))
+      (seriesToCp g * ∏ c : Fin (n + 1), copySubst (couplingSubst δ c) F)‖ = 1 := by
+  let ι : Φ × Unit ↪ (Φ × Unit) × Fin 2 := Function.Embedding.sectL (Φ × Unit) 0
+  have hG_zero : killCompl ι (∏ c : Fin (n + 1), copySubst (couplingSubst δ c) F) =
+      seriesToCp U := by
+    simp [ι, killCompl_copySubst, couplingSubst, ← h_prod]
+  have hg_zero : (killCompl ι g).map (residue (valRingCp p)) = ∏ τ ∈ Φ₀,
+      (pderiv (pr (e τ) τ, ()) (couplingSum {a : ℕ | Odd a} pr l)).map
+        (residue (valRingCp p)) ^ j τ := by
+    simp only [ι, hg_res, prod_sigma, prod_const, card_range]
+  rw [show ((powerDegree p Φ₀ e j).mapDomain fun x : Φ × Unit ↦ (x, 0)) =
+      (powerDegree p Φ₀ e j).embDomain ι from (Finsupp.embDomain_eq_mapDomain ι _).symm,
+    ← coeff_killCompl, map_mul, hG_zero, killCompl_map, ← map_mul,
+    he.norm_coeff_powerDegree hl hg_zero hU]
+
 /-- Let `Ξ = ∑ l a b • Γ_a ^ p ^ b` be the coupling sum over odd `a`, where `Γ_a` is the sum of all
 `z_τ ^ p ^ a * z_(pr a τ)`, and let `ν' = powerDegree p Φ₀ e j`, `ν'' = partnerDegree pr Φ₀ e j` be
 the degrees of `∏ z_τ ^ (p ^ e τ * j τ)` and `∏ z_(τ⁺) ^ j τ`, `τ⁺ = pr (e τ) τ`, for a coupling
@@ -382,17 +410,8 @@ lemma IsCouplingFamily.norm_coeff_pairExponent {pr : ℕ → Φ → Φ} {Φ₀ :
     simp only [← monomial_mul_prod_X_partner pr Φ₀ e j ν', hg_jet, card_sigma, card_range, ν'',
       hν'₀]
   -- Step 2: put `z'' = 0`.
-  let ι : Φ × Unit ↪ (Φ × Unit) × Fin 2 := Function.Embedding.sectL (Φ × Unit) 0
-  have hG_zero : killCompl ι G = seriesToCp U := by
-    simp [G, ι, killCompl_copySubst, couplingSubst, ← h_prod]
-  have hg_zero : (killCompl ι g).map (residue (valRingCp p)) = ∏ τ ∈ Φ₀,
-      (pderiv (pr (e τ) τ, ()) (couplingSum {a : ℕ | Odd a} pr l)).map
-        (residue (valRingCp p)) ^ j τ := by
-    simp only [ι, hg_res, prod_sigma, prod_const, card_range]
-  have h_unit : ‖coeff ν'₀ (seriesToCp g * G)‖ = 1 := by
-    rw [show ν'₀ = ν'.embDomain ι from (Finsupp.embDomain_eq_mapDomain ι ν').symm,
-      ← coeff_killCompl, map_mul, hG_zero, killCompl_map, ← map_mul,
-      he.norm_coeff_powerDegree hl hg_zero hU]
+  have h_unit : ‖coeff ν'₀ (seriesToCp g * G)‖ = 1 :=
+    he.norm_coeff_mapDomain_mul_prod_copySubst hl hU h_prod hg_res
   -- Step 3: pass from jets to coefficients and divide by `ν'!`.
   have h_fact : (ν'₀.prod fun (_ : (Φ × Unit) × Fin 2) (n : ℕ) ↦ (n ! : ℂ_[p])) =
       ∏ x : Φ × Unit, ((ν' x)! : ℂ_[p]) := by
