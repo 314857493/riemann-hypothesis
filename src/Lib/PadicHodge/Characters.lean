@@ -807,8 +807,8 @@ private lemma span_range_one_tmul_mul_eq_top {z : Bmax ⊗[ℤ_[p]] T} (hz : IsU
   have h := Submodule.baseChange_eq_span Bmax (⊤ : Submodule ℤ_[p] T)
   simp only [Submodule.baseChange_top, Submodule.map_top, LinearMap.coe_range] at h
   have hs : Function.Surjective (LinearMap.mulRight Bmax z) := hz.unit.mulRight_bijective.2
-  simpa [Submodule.map_span, ← Set.range_comp, Function.comp_def, LinearMap.range_eq_top.mpr hs] using
-    congrArg (Submodule.map (LinearMap.mulRight Bmax z)) h.symm
+  simpa [Submodule.map_span, ← Set.range_comp, Function.comp_def, LinearMap.range_eq_top.mpr hs]
+    using congrArg (Submodule.map (LinearMap.mulRight Bmax z)) h.symm
 
 variable [Algebra (PadicAlgCl p) T] [IsScalarTower ℤ_[p] (PadicAlgCl p) T]
 
