@@ -354,6 +354,7 @@ noncomputable def sectionMeasure (T : 𝔰.Form A) [IsHermitianUnit T.splitGram]
     (heisenbergMeasure a).map (sectionPoint (T := T) a c)
 
 omit [IsHermitianUnit T.splitGram] in
+/-- The section map `n ↦ c • n⁻¹ e*_a` (`sectionPoint a c`) is measurable. -/
 @[fun_prop]
 lemma measurable_sectionPoint (c : A) : Measurable (sectionPoint (T := T) a c) := by
   unfold sectionPoint
