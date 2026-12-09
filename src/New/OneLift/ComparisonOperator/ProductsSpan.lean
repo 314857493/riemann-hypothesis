@@ -336,18 +336,16 @@ lemma polyMatrixCoeff_paddedMinorProd (γ : D.Φ → ℤ) (h : GInf D.E (1 ⊕�
 /-- Let `S` be the space of signature `(2 m, m)`, with index set `D.CarrierIndex` and signs
 `1 ⊕ᵥ -1`. The weights `u₁ = flatKernelWeight D` and `u₃ = antiholomorphicWeight j` are integer
 vectors on the indices of `S`, one for each infinite place. For every order `o` on the indices they
-are `K`-dominant and have gap `300 n_*`, and `u₃` has entries of modulus at most `5 b`. Here
-`b = D.b` is the large scale of the data and `n_* = nStar D = 2 f t ^ 3`, with `f` the number of
-infinite places and `t = 5 r`. -/
+are `K`-dominant and have gap `300 n_*` (`New.Data.IsDominantWithGap`), and `u₃` has entries of
+modulus at most `5 b`. Here `b = D.b` is the large scale of the data and
+`n_* = nStar D = 2 f t ^ 3`, with `f` the number of infinite places and `t = 5 r`. -/
 lemma flatKernelWeight_antiholomorphicWeight_bounds (o : D.CarrierIndex → ℤ) :
-    (∀ w : D.Φ, IsKDominant (1 ⊕ᵥ -1) o (flatKernelWeight D w)) ∧
-    (∀ w : D.Φ, HasHolGap (1 ⊕ᵥ -1) (flatKernelWeight D w) (300 * nStar D)) ∧
-    (∀ w : D.Φ, IsKDominant (1 ⊕ᵥ -1) o (antiholomorphicWeight j w)) ∧
-    (∀ w : D.Φ, HasHolGap (1 ⊕ᵥ -1) (antiholomorphicWeight j w) (300 * nStar D)) ∧
+    D.IsDominantWithGap (1 ⊕ᵥ -1) o (flatKernelWeight D) ∧
+    D.IsDominantWithGap (1 ⊕ᵥ -1) o (antiholomorphicWeight j) ∧
     ∀ (w : D.Φ) (i : D.CarrierIndex), |(antiholomorphicWeight j w i : ℝ)| ≤ 5 * D.b := by
   have h_gap : 300 * nStar D + D.t ≤ D.halfGap := D.mul_nStar_add_t_le_halfGap
-  refine ⟨by simp [flatKernelWeight, IsKDominant], ?_,
-    by simp [antiholomorphicWeight, IsKDominant], ?_, fun w i ↦ ?_⟩
+  refine ⟨⟨by simp [flatKernelWeight, IsKDominant], ?_⟩,
+    ⟨by simp [antiholomorphicWeight, IsKDominant], ?_⟩, fun w i ↦ ?_⟩
   · simp [flatKernelWeight, reducedHalfGap, HasHolGap]
     lia
   · simp [antiholomorphicWeight, -Nat.cast_sum, HasHolGap]
@@ -594,7 +592,7 @@ lemma integral_mul_polyMatrixCoeff_paddedMinorProd {o : D.CarrierIndex → ℤ}
   let m₃ := holMinorsPi (1 ⊕ᵥ -1) (antiholomorphicWeight j)
   set cP := polyMatrixCoeff (1 ⊕ᵥ -1) (padSigns j) γ (fun w ↦ D.m - card (DetIndex j w))
     (paddedMinorProd j)
-  obtain ⟨h_dom₁, -, h_dom₃, -⟩ := flatKernelWeight_antiholomorphicWeight_bounds j o
+  obtain ⟨hu₁, hu₃, -⟩ := flatKernelWeight_antiholomorphicWeight_bounds j o
   have h_dom₂ (w : D.Φ) : IsKDominant (1 ⊕ᵥ -1) o (holomorphicWeight j w) := by
     simp [holomorphicWeight, IsKDominant]
   have h_weight : antiholomorphicWeight j =
@@ -608,13 +606,13 @@ lemma integral_mul_polyMatrixCoeff_paddedMinorProd {o : D.CarrierIndex → ℤ}
   have h_hol : IsHolOfWeight (1 ⊕ᵥ -1) o (antiholomorphicWeight j)
       fun h ↦ f h * m₁ h * (cP 1 1 * m₂ h) := by
     rw [h_weight]
-    exact (hf.mul ho.1 (isHolOfWeight_holMinorsPi ho h_dom₁)).mul ho.1 h_const
+    exact (hf.mul ho.1 (isHolOfWeight_holMinorsPi ho hu₁.dominant)).mul ho.1 h_const
   have h_integrand (h : GInf D.E (1 ⊕ᵥ -1 : D.CarrierIndex → ℤˣ)) :
       f h * cP h 1 * m₁ h = f h * m₁ h * (cP 1 1 * m₂ h) * starRingEnd ℂ (m₃ h) := by
     simp only [cP, polyMatrixCoeff_paddedMinorProd j γ h]
     ring
   simp only [h_integrand] at h_int ⊢
-  simpa [m₁, m₂, m₃] using h_hol.integral_mul_conj_holMinorsPi ho h_dom₃ h_int
+  simpa [m₁, m₂, m₃] using h_hol.integral_mul_conj_holMinorsPi ho hu₃.dominant h_int
 
 /-- The polynomial matrix coefficient of `paddedMinorProd j` on `GInf D.E (1 ⊕ᵥ -1) × GInf D.E
 (padSigns j)` with weights `fun _ ↦ D.m` and `fun w ↦ D.m - card (DetIndex j w)`. -/
@@ -654,13 +652,12 @@ private lemma integral_peak_mul_holMinorsPi
   obtain ⟨_, o, ho, φ_hol⟩ :=
     carrierForm_mem_rapidOfLevel_and_isAdelicHol D.m_even (isTameFor_twistedChiMPow (c := 2) j 1)
   obtain ⟨h_rank, _⟩ := card_carrierIndex_le_and_card_sum_padIndex_le j
-  obtain ⟨u₁_dom, u₁_gap, u₃_dom, u₃_gap, u₃_le⟩ :=
-    flatKernelWeight_antiholomorphicWeight_bounds j o
+  obtain ⟨hu₁, hu₃, u₃_le⟩ := flatKernelWeight_antiholomorphicWeight_bounds j o
   have prod_le (h' : GInf D.E (1 ⊕ᵥ -1)) :
       ‖carrierForm D.E D.m (g₁ * (h', 1)) * A h'‖ ≤
         2 * ‖carrierForm D.E D.m g₁‖ * c * maxOpNorm h' ^ (6 * nStar D) := by
     grw [norm_mul, hg₁.norm_le, hA_le, ← mul_assoc]
-  exact integrable_mul_holMinorsPi h_rank ho u₃_dom u₁_dom u₃_gap u₁_gap u₃_le
+  exact integrable_mul_holMinorsPi h_rank ho hu₃ hu₁ u₃_le
     ((φ_hol g₁).continuous.fun_mul hA) prod_le
 
 /-- For data `D : Data P`, a lift index `j : D.LiftIndex`, and a point
@@ -729,8 +726,7 @@ private lemma exists_choiceFn_approx_at
       ((signedSpace D.E (1 ⊕ᵥ -1 : D.CarrierIndex → ℤˣ)).move g₁).firstMinimum)
     (h_rank : card D.CarrierIndex ≤ D.t)
     (h_rank' : card (D.RowIndex ⊕ PadIndex j) ≤ D.t)
-    (u₁_dom : ∀ w : D.Φ, IsKDominant (1 ⊕ᵥ -1) o (flatKernelWeight D w))
-    (u₁_gap : ∀ w : D.Φ, HasHolGap (1 ⊕ᵥ -1) (flatKernelWeight D w) (300 * nStar D))
+    (hu₁ : D.IsDominantWithGap (1 ⊕ᵥ -1) o (flatKernelWeight D))
     (hF₀_int : ∀ h : GInf D.E (D.signsW j),
       MeasureTheory.Integrable fun h' ↦ carrierForm D.E D.m (g₁ * (h', 1)) *
         paddedMatrixCoeff j h' (padArch j h) *
@@ -766,7 +762,7 @@ private lemma exists_choiceFn_approx_at
   obtain ⟨c, sum_eq⟩ : ∃ c : ChoiceIndex j → ℂ, ∀ x, ∑ i, c i * choiceFn j i x =
       ∫ h', φ (g₁ * (h', 1)) * θ Ψ (g₁ * (h', 1)) (G.sum (x, 1)) * m₁ h' :=
     exists_sum_choiceFn_eq_integral j ho φ_level
-      (integrable_holMinorsPi h_rank ho u₁_dom u₁_gap) g₁ Ψ
+      (integrable_holMinorsPi h_rank ho hu₁) g₁ Ψ
   refine ⟨c, fun h ↦ ?_⟩
   -- The difference is the integral of `φ° (θ Ψ - c_P) m_u₁`, to which the peak bound applies.
   let ε : ℝ :=
@@ -820,9 +816,8 @@ theorem exists_choiceFn_approx : ∃ (F₀ : GInf D.E (D.signsW j) → ℂ) (C :
   let m₁ := holMinorsPi (1 ⊕ᵥ -1) (flatKernelWeight D)
   let F₀ : GInf D.E (D.signsW j) → ℂ := approxTarget j g₁
   obtain ⟨h_rank, h_rank'⟩ := card_carrierIndex_le_and_card_sum_padIndex_le j
-  obtain ⟨u₁_dom, u₁_gap, u₃_dom, u₃_gap, _⟩ :=
-    flatKernelWeight_antiholomorphicWeight_bounds j o
-  have J_pos : 0 < antiholNormSq j := integral_norm_holMinorsPi_sq_pos h_rank ho u₃_dom u₃_gap
+  obtain ⟨hu₁, hu₃, _⟩ := flatKernelWeight_antiholomorphicWeight_bounds j o
+  have J_pos : 0 < antiholNormSq j := integral_norm_holMinorsPi_sq_pos h_rank ho hu₃
   have F₀_bound (h : GInf D.E (padSigns j)) :
       MeasureTheory.Integrable (fun h' ↦ φ (g₁ * (h', 1)) * paddedMatrixCoeff j h' h * m₁ h') ∧
       ‖∫ h', φ (g₁ * (h', 1)) * paddedMatrixCoeff j h' h * m₁ h'‖ ≤
@@ -836,8 +831,8 @@ theorem exists_choiceFn_approx : ∃ (F₀ : GInf D.E (D.signsW j) → ℂ) (C :
       integral_mul_polyMatrixCoeff_paddedMinorProd j ho (φ_hol g₁) (fun _ ↦ D.m) (F₀_bound 1).1
   exact ⟨F₀, 2 * ‖φ g₁‖ * B * D.b ^ nStar D * antiholNormSq j,
     by simp [F₀_one, J_pos.ne', g₁_peak.ne_zero, cP_ne, φ], fun h ↦ (F₀_bound (padArch j h)).2,
-    fun g hg ↦ exists_choiceFn_approx_at j ho φ_level g₁ g₁_peak g₁_min h_rank h_rank' u₁_dom
-      u₁_gap (fun h ↦ (F₀_bound (padArch j h)).1) F₀_one J_pos hg⟩
+    fun g hg ↦ exists_choiceFn_approx_at j ho φ_level g₁ g₁_peak g₁_min h_rank h_rank' hu₁
+      (fun h ↦ (F₀_bound (padArch j h)).1) F₀_one J_pos hg⟩
 
 end NaturalFormNear
 
@@ -1034,8 +1029,7 @@ theorem eq_zero_of_integral_choiceFn_thetaKernelPairing (F : D.goodForms (D.spac
   have F₀_small : ‖F₀ 1‖ ≤
       (4 * D.b ^ nStar D + 1) * (2 * (D.b ^ (19 * nStar D))⁻¹ * ‖F₀ 1‖) := by
     refine norm_apply_one_le_of_forall_isPeak h_rank isPosFirstOrder_orderW
-      (isKDominant_conjHolomorphicWeight j)
-      (isKDominant_kernelWeight j) (hasHolGap_conjHolomorphicWeight j) (hasHolGap_kernelWeight j)
+      (isDominantWithGap_conjHolomorphicWeight j) (isDominantWithGap_kernelWeight j)
       (abs_conjHolomorphicWeight_le j) F.1.1.2.continuous.star (isAdelicHol_star_goodForms F) g_peak
         F₀_le
       fun x hx ↦ ?_
@@ -1043,8 +1037,7 @@ theorem eq_zero_of_integral_choiceFn_thetaKernelPairing (F : D.goodForms (D.spac
     refine ⟨fun h ↦ ∑ i, c i * choiceFn j i (x * (h, 1)),
       .sum _ fun i ↦ isAdelicHol_choiceFn i x, close, ?_⟩
     simpa only [Pi.star_apply, star_star] using integral_mul_sum_choiceFn_eq_zero F h_orth
-      (integrable_holMinorsPi h_rank isPosFirstOrder_orderW (isKDominant_kernelWeight j)
-        (hasHolGap_kernelWeight j)) c x
+      (integrable_holMinorsPi h_rank isPosFirstOrder_orderW (isDominantWithGap_kernelWeight j)) c x
   -- This is absurd: with `B = b ^ n_* > 10` we have `(4 B + 1) 2 < B ^ 2 ≤ B ^ 19`.
   have h_pow : 10 < D.b ^ nStar D :=
     have hb : 10 < D.b := D.lt_of_hasLogBound
