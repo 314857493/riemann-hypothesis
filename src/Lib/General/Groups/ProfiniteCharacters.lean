@@ -153,6 +153,7 @@ variable (A)
 lemma card_hom_QZ : Nat.card (A →+ QZ) = Nat.card A :=
   TauCeti.natCard_characterModule A
 
+/-- The `ℚ/ℤ`-character dual `A →+ QZ` of a finite abelian group `A` is finite. -/
 instance [Finite A] : Finite (A →+ QZ) :=
   inferInstanceAs (Finite (CharacterModule A))
 
@@ -187,6 +188,7 @@ variable (χ : QZChar G)
 lemma continuous_val : Continuous χ.val :=
   χ.prop.1
 
+/-- The kernel of a continuous `ℚ/ℤ`-character `χ : QZChar G` is open. -/
 instance : Fact (toHom χ).ker.IsOpen :=
   ⟨(continuous_val χ).isOpen_preimage {0} (isOpen_discrete _)⟩
 
@@ -293,6 +295,8 @@ lemma exists_eval_eq (t : QZChar G →+ QZ) : ∃ g : G, ∀ χ : QZChar G, χ.v
 
 variable [TotallyDisconnectedSpace G]
 
+/-- Every compact totally disconnected topological group `G` is nonarchimedean (has a basis of
+open subgroups at `1`). -/
 instance : NonarchimedeanGroup G where
   is_nonarchimedean :=
     TauCeti.IsTopologicalGroup.nonarchimedeanGroup_of_weaklyLocallyCompactSpace.is_nonarchimedean
