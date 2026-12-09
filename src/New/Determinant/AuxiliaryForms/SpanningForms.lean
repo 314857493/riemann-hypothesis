@@ -974,7 +974,7 @@ lemma span_isShort_eq_top_gridLevelForms : span ℂ {φ : D.gridLevelForms D.m |
     map_span, LinearEquiv.coe_coe, e.image_eq_preimage_symm]
   · rfl
   · grw [shortBasisConst, h_card]
-    exact le_exp_of_log_le D.le_of_hasLogBound
+    exact le_exp_of_log_le (D.le_of_hasLogBound (by scale_split D))
 
 /-- The space of forms on `Y₀` of principal level at the chosen places is spanned by auxiliary forms
 with integral and small lifts. There are constants `c ϑ`, whose modulus is, up to a constant and a

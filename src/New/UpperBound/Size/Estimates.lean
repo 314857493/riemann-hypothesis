@@ -238,7 +238,7 @@ lemma card_stdClasses_le_exp_mul_log {n : Type} [Fintype n] [DecidableEq n]
     simp only [← mul_assoc, cast_mul, cast_pow, ne_eq, ne, not_false_eq_true, log_mul,
       Real.log_pow, mul_add, mul_one, NeZero.pos]
   -- The remaining logarithmic terms are controlled by the admissible data.
-  gcongr <;> exact D.le_of_hasLogBound
+  gcongr <;> exact D.le_of_hasLogBound (by scale_split D)
 
 /-- The admissible data `D` give a CM field `E = D.E`, the length `x = D.x` of the prime sum, the
 level primes with product `M = D.M`, a further prime level `N = D.N`, and integers `D.piM`, `D.piN`

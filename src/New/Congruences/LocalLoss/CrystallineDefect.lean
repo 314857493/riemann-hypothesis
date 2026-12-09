@@ -469,7 +469,7 @@ lemma New.Selmer.crystallineSizes_data {i : ℕ} (hi : i ≤ D.m) :
       (i * D.gap + D.halfGap - 2 * D.t) (D.halfGap ^ 2 + 1) (4 * D.t) := by
   have h_shift : i * D.gap + D.halfGap - 2 * D.t < D.halfGap ^ 2 + 1 := by
     grw [sub_le, hi]
-    exact D.nat_lt_of_hasLogBound
+    exact D.nat_lt_of_hasLogBound (by scale_split D)
   exact ⟨D.nat_le_of_hasLogBound, D.nat_le_of_hasLogBound, D.nat_le_of_hasLogBound,
     D.nat_le_of_hasLogBound, D.lt_of_hasLogBound, h_shift, D.nat_le_of_hasLogBound⟩
 

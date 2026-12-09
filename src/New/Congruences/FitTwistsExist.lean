@@ -185,7 +185,7 @@ lemma isNegligible_padicValNat_oddClassBound :
         simp only [Nat.cast_mul, Nat.cast_pow, Nat.cast_add, Nat.cast_ofNat]
     _ ≤ 4 * (D.cyclotomicConductor + D.t + 3) ^ 27 * log 2 + D.x ^ 30 :=
       add_le_add_right D.log_classNumber_le _
-    _ ≤ D.x ^ 2000 := D.le_of_hasLogBound
+    _ ≤ D.x ^ 2000 := D.le_of_hasLogBound (by scale_split D)
 
 /-- The numbers `twistError l D = (4 f + 3) r v_l(D.chosenGroupOrder) + 2⁻ˡ` are negligible with
 the exponent `999`: with weights `log l` they sum to at most `D.x ^ 999` over every finite set of
@@ -222,7 +222,7 @@ lemma isNegligible_denominatorError :
     _ ≤ D.t * D.x ^ 2000 + c * log D.chosenGroupOrder := by
         grw [(isNegligible_padicValNat_oddClassBound D).sum_mul_log_le T hT,
           sum_padicValNat_mul_log_le T hT le_rfl]
-    _ ≤ D.x ^ 4000 := D.le_of_hasLogBound
+    _ ≤ D.x ^ 4000 := D.le_of_hasLogBound (by scale_split D)
 
 /-- The `l`-adic valuations of the class number of `U(1)` at the level `D.chosenLevel` (the number
 of double cosets `StdClasses`) are negligible with the exponent `30`: with weights `log l` they sum
@@ -268,7 +268,7 @@ lemma sum_clearingBound_add_padicValNat_le (T : Finset ℕ) (hT : ∀ l ∈ T, l
           (isNegligible_denominatorError D).sum_mul_log_le T hT,
           sum_padicValNat_mul_log_le T hT (a := D.chosenGroupOrder) le_rfl,
           (isNegligible_padicValNat_card_stdClasses D).sum_mul_log_le T hT]
-    _ ≤ D.denominatorBudget := D.le_of_hasLogBound
+    _ ≤ D.denominatorBudget := D.le_of_hasLogBound (by scale_split D)
 
 end Budgets
 
