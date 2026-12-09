@@ -56,10 +56,10 @@ section DirectDatum
 
 open NumberField Finset Parameters Seesaw Ideal Quotient Space Kernel QuadField Real Matrix
   IsSplitLevel
-open scoped Classical
 
 variable {P : Parameters} (D : Data P) (ϑ : D.TameChar) [PadicPlace D.N]
 
+open scoped Classical in
 /-- Let `N` be the level prime, `b` the weight and `m` the number of lifts of `D`, let
 `g = diagPoint j S` and let `i ≤ 2 m`. At an infinite place `τ`, the component `(det g)_τ` (the
 finite part of `det (1, g)` sent to `ℂ_[N]` by `adeleExtension (ιₚ.comp (Φ τ))`) is `N⁻¹` if the
@@ -86,6 +86,7 @@ lemma norm_adeleExtension_det_diagPoint_zpow_le {i : ℕ} (hi : i ≤ 2 * D.m) (
 
 -- Keeps definitional checks from unfolding the finite sums.
 seal Finset.univ in
+open scoped Classical in
 /-- Let `E` be the CM field, `N` the level prime, `b` the weight and `m` the number of lifts of the
 admissible data `D`, and let `ιₚ : ℂ →+* ℂ_[N]` be the chosen embedding. Each infinite place
 `τ : D.Φ` of `E` induces through `ιₚ` a prime `D.inducedPlace τ` above `N`; their complex conjugates
