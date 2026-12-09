@@ -1186,17 +1186,10 @@ theorem isProportional_lastPathPeriod (Ψ : ∀ ϑ : D.MFoldTwist, EdgeTuple ϑ 
     IsProportional (.last D.m) Ψ fun ((ϑ, y, φ) : D.PeriodTriple) ↦
       lastPathPeriod (Ψ ϑ) (fun z : Bool ↦ z.rec y φ) / triangleGLCard false ϑ D.m := by
   intro g
-  have h_chain (z : Bool) : ∃ c : ℂ,
-      ∀ (ϑ : D.MFoldTwist) (S : EdgeTuple ϑ) (F : D.GridForm z 0 D.m),
-        ((GridPath.row D.m D.m).formMap S z F).val =
-          ofAlgForm (-D.gridParam z 0 D.m D.m) (D.gridSigns z 0 D.m D.m)
-            ((c * levelIndex ϑ z D.m D.m / levelIndex ϑ z 0 D.m) • lastPathChain S z D.m F) :=
-    D.exists_gridPathMap_eq_ofAlgForm_smul_lastPathChain z le_rfl
-  choose c hc using h_chain
+  -- Choose the constant relating the full row of lifts to the algebraic chain on each side.
+  choose c hc using fun z ↦ D.exists_gridPathMap_eq_ofAlgForm_smul_lastPathChain z le_rfl
   obtain ⟨β, hβ⟩ := D.exists_integral_eq_lastPathPairing g
-  obtain ⟨κ, hκ⟩ : ∃ κ : ℂ, ∀ ϑ : D.MFoldTwist,
-      D.triangleGLCard false ϑ D.m = κ * levelIndex ϑ false 0 D.m :=
-    D.exists_triangleGLCard_eq_mul_levelIndex D.m
+  obtain ⟨κ, hκ⟩ := D.exists_triangleGLCard_eq_mul_levelIndex D.m
   let γ : ℂ := β * (∏ z : Bool, c z) * D.levelIndex 1 true D.m D.m / D.levelIndex 1 true 0 D.m
   refine ⟨γ * κ, fun ⟨ϑ, y, φ⟩ ↦ ?_⟩
   -- Compare the two sides for each tuple `S`; `I S` is its term of `Ξ` without the factor `Ψ S`.
