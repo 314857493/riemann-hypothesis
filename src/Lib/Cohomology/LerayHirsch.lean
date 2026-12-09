@@ -113,7 +113,14 @@ and then applying `φ` is applying `φ` and then truncating below `n + e`. -/
 lemma degreeTrunc_comp_precomp (ξ : H (C := C) M N e) :
     have φ := mapRange.linearMap (TotalH.comp (F := F) ξ.toTotalH).toIntLinearMap
     φ ∘ₗ degreeTrunc d n = degreeTrunc d (n + e) ∘ₗ φ := by
-  aesop (add simp [lof_eq_of, comp_of]) (add safe (by omega))
+  intro φ
+  ext a i x
+  simp only [LinearMap.coe_comp, Function.comp_apply, lsingle_apply, LinearEquiv.symm_symm,
+    DFinsupp.mapRange.linearMap_apply, mapRange.linearMap_apply, AddMonoidHom.coe_toIntLinearMap,
+    degreeTrunc, φ, lof_eq_of, LinearEquiv.conj_apply_apply, finsuppLequivDFinsupp_apply_apply,
+    toDFinsupp_single, DFinsupp.mapRange_single, lmap_of, finsuppLequivDFinsupp_symm_apply,
+    DFinsupp.toFinsupp_single, mapRange_single, comp_of]
+  split_ifs <;> first | omega | simp
 
 /-- The Leray–Hirsch map commutes with truncation. Its target is viewed as families indexed by one
 point, with degree shift 0, so that `New.Variety.degreeTrunc` applies to it: `φ` is the map
