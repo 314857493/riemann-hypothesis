@@ -455,6 +455,7 @@ lemma targetParameter_strictAnti : StrictAnti (D.targetParameter τ) := by
 lemma two_mul_targetParameter_le (n : ℕ) : 2 * D.targetParameter τ n ≤ D.k := by
   grind [targetParameter_eq]
 
+/-- For every `l : ℕ`, the lift weight `D.liftWeight (l + 1) τ` is at least the gap `D.gap`. -/
 lemma gap_le_liftWeight_succ (l : ℕ) : D.gap ≤ D.liftWeight (l + 1) τ := D.nat_le_of_hasLogBound
 
 /-- For `l < l'`, the weight `D.liftWeight (l' + 1) τ` exceeds `D.liftWeight (l + 1) τ` by at least
