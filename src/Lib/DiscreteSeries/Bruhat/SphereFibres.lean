@@ -104,6 +104,19 @@ private lemma sphereMass_box_le (i₀ : κ) (β : skewAdjoint ℂ) (R : ℝ) :
   simp only [sphereDensity, posPart_eq_self.2 hr]
   gcongr
 
+omit hκ in
+/-- Evaluating the `sphereDensity`-weighted kernel at `β` yields
+`ENNReal.ofReal (sphereDensity (card κ) (2 * β.val.im)⁺)` times the pushforward of the invariant
+measure on `U 1` to the sphere of squared radius `2 * β.val.im`. -/
+private lemma withDensity_sphereDensity_apply (i₀ : κ)
+    {l : Kernel (skewAdjoint ℂ) (κ → ℂ)} [IsSFiniteKernel l]
+    (hl : ∀ β : skewAdjoint ℂ, l β = volume.map (spherePoint i₀ (2 * β.val.im)))
+    (β : skewAdjoint ℂ) :
+    l.withDensity (fun β _ ↦ ENNReal.ofReal (sphereDensity (card κ) (2 * β.val.im)⁺)) β =
+      ENNReal.ofReal (sphereDensity (card κ) (2 * β.val.im)⁺) •
+        volume.map (spherePoint i₀ (2 * β.val.im)) := by
+  rw [Kernel.withDensity_apply _ (by fun_prop), withDensity_const, hl]
+
 /-- If `l` is a kernel whose fibre at `β : skewAdjoint ℂ` is the pushforward of the invariant
 measure on `U 1` to the sphere of squared radius `2 * β.val.im`, then weighting `l` by
 `sphereDensity (card κ) (2 * β.val.im)⁺` gives a disintegration of the volume of `ℂ^κ` along
@@ -118,7 +131,7 @@ private lemma isDisintegration_withDensity_sphereDensity (i₀ : κ)
           (fun β _ ↦ ENNReal.ofReal (sphereDensity (card κ) (2 * β.val.im)⁺)) β =
         ENNReal.ofReal (sphereDensity (card κ) (2 * β.val.im)⁺) *
           ∫⁻ h : U (1 : Matrix κ κ ℂ), F (spherePoint i₀ (2 * β.val.im) h) := by
-    rw [Kernel.withDensity_apply _ (by fun_prop), withDensity_const, hl, lintegral_smul_measure,
+    rw [withDensity_sphereDensity_apply i₀ hl, lintegral_smul_measure,
       lintegral_map hF (by fun_prop), smul_eq_mul]
   refine ⟨fun {g} _ _ ↦ ?_, fun f hf ↦ ?_⟩
   · -- the integrands are continuous on the compact unitary group
@@ -161,8 +174,8 @@ theorem exists_isDisintegration_le_sphereDensity :
   refine ⟨l.withDensity fun β _ ↦ mass (2 * β.val.im),
     Kernel.IsSFiniteKernel.withDensity l fun _ _ ↦ ENNReal.ofReal_ne_top,
     isDisintegration_withDensity_sphereDensity hκ i₀ hl, fun β R ↦ ?_⟩
-  rw [Kernel.withDensity_apply _ (by fun_prop), withDensity_const, hl, smul_apply,
-    smul_eq_mul, Measure.map_apply (by fun_prop) (by measurability)]
+  rw [withDensity_sphereDensity_apply i₀ hl, smul_apply, smul_eq_mul,
+    Measure.map_apply (by fun_prop) (by measurability)]
   exact sphereMass_box_le hκ i₀ β R
 
 end New.Floors
