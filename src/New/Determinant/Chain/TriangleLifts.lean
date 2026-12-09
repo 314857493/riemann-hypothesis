@@ -324,6 +324,8 @@ theorem triangleNegEquiv_triangleRep (k : Gf D.E (D.GridIndex z 0 0)) (y : D.Tri
 
 /-! ### The first lift -/
 
+/-- The base level `D.triangleBaseLevel z` at corner `(0, 0)` of the triangle is contained in the
+standard level `stdLevel D.E (D.GridIndex z 0 0)`. -/
 lemma triangleBaseLevel_le_stdLevel : D.triangleBaseLevel z ≤ stdLevel D.E (D.GridIndex z 0 0) := by
   cases z
   · exact levelOf_le_stdLevel
