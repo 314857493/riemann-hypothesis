@@ -513,6 +513,25 @@ lemma integral_comp_tripleRotate {γ : U V.J} {f : G E s × GInf E s × GInf E s
 private noncomputable abbrev prodOpNorm (y : GInf E s) : ℝ :=
   ∏ w : InfinitePlace E, ‖(y w : Matrix n n ℂ)‖
 
+/-- Decay bound on the third factor `u⁻¹ * (y⁻¹ * c)` of a triple convolution: if
+`‖e z‖ * prodOpNorm z ^ B ≤ C` for all `z`, then
+`‖e (u⁻¹ * (y⁻¹ * c))‖ ≤ C * (prodOpNorm y * prodOpNorm u) ^ B / prodOpNorm c ^ B`. -/
+private lemma norm_inv_mul_inv_mul_le [Nonempty n] {C : ℝ}
+    (h_decay : ∀ z : GInf E s, ‖e z‖ * prodOpNorm z ^ B ≤ C) (c y u : GInf E s) :
+    ‖e (u⁻¹ * (y⁻¹ * c))‖ ≤ C * (prodOpNorm y * prodOpNorm u) ^ B / prodOpNorm c ^ B := by
+  have hN_pos : 0 < prodOpNorm c := one_pos.trans_le (le_prod_opNorm c).1
+  have hN_mul (w₁ w₂ : GInf E s) : prodOpNorm (w₁ * w₂) ≤ prodOpNorm w₁ * prodOpNorm w₂ :=
+    (prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun _ _ ↦ norm_mul_le _ _).trans_eq prod_mul_distrib
+  let z : GInf E s := u⁻¹ * (y⁻¹ * c)
+  have hc : prodOpNorm c ≤ prodOpNorm y * prodOpNorm u * prodOpNorm z := calc
+    prodOpNorm c = prodOpNorm (y * u * z) := by simp only [z, mul_assoc, mul_inv_cancel_left]
+    _ ≤ prodOpNorm y * prodOpNorm u * prodOpNorm z := by grw [hN_mul, hN_mul]
+  rw [le_div_iff₀ (pow_pos hN_pos B)]
+  calc ‖e z‖ * prodOpNorm c ^ B ≤ ‖e z‖ * (prodOpNorm y * prodOpNorm u * prodOpNorm z) ^ B := by
+        gcongr
+    _ = ‖e z‖ * prodOpNorm z ^ B * (prodOpNorm y * prodOpNorm u) ^ B := by ring
+    _ ≤ C * (prodOpNorm y * prodOpNorm u) ^ B := by grw [h_decay z]
+
 /-- Pointwise domination of `a (x, y, u) * V.tripleKernel e φ γ (x, y, u)` by the decay constant
 `C` times the orbital integrand for `prodOpNorm ^ (-B)` and the `(B + 1)`-st moments of `e` in `y`
 and `u`. -/
@@ -523,20 +542,11 @@ private lemma norm_mul_tripleKernel_le [Nonempty n] (φ : TestFunction (Gf E n))
     ‖a (x, y, u) * V.tripleKernel e φ γ (x, y, u)‖ ≤
       C * (‖V.orbitalIntegrand (fun w ↦ ((prodOpNorm w : ℂ) ^ B)⁻¹) φ γ x‖ *
         (‖e y‖ * prodOpNorm y ^ (B + 1) * (‖e u‖ * prodOpNorm u ^ (B + 1)))) := by
-  have hN_pos (w : GInf E s) : 0 < prodOpNorm w := one_pos.trans_le (le_prod_opNorm w).1
-  have hN_mul (w₁ w₂ : GInf E s) : prodOpNorm (w₁ * w₂) ≤ prodOpNorm w₁ * prodOpNorm w₂ :=
-    (prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun _ _ ↦ norm_mul_le _ _).trans_eq prod_mul_distrib
   let c : G E s := x⁻¹ * V.ratEmbed γ * x
   let z : GInf E s := u⁻¹ * (y⁻¹ * c.1)
-  have hc : prodOpNorm c.1 ≤ prodOpNorm y * prodOpNorm u * prodOpNorm z := calc
-    prodOpNorm c.1 = prodOpNorm (y * u * z) := by simp only [z, mul_assoc, mul_inv_cancel_left]
-    _ ≤ prodOpNorm y * prodOpNorm u * prodOpNorm z := by grw [hN_mul, hN_mul]
-  have hz : ‖e z‖ ≤ C * (prodOpNorm y * prodOpNorm u) ^ B / prodOpNorm c.1 ^ B := by
-    rw [le_div_iff₀ (pow_pos (hN_pos _) B)]
-    calc ‖e z‖ * prodOpNorm c.1 ^ B ≤ ‖e z‖ * (prodOpNorm y * prodOpNorm u * prodOpNorm z) ^ B := by
-          gcongr
-      _ = ‖e z‖ * prodOpNorm z ^ B * (prodOpNorm y * prodOpNorm u) ^ B := by ring
-      _ ≤ C * (prodOpNorm y * prodOpNorm u) ^ B := by grw [h_decay z]
+  have hN_pos : 0 < prodOpNorm c.1 := one_pos.trans_le (le_prod_opNorm c.1).1
+  have hz : ‖e z‖ ≤ C * (prodOpNorm y * prodOpNorm u) ^ B / prodOpNorm c.1 ^ B :=
+    norm_inv_mul_inv_mul_le h_decay c.1 y u
   calc ‖a (x, y, u) * V.tripleKernel e φ γ (x, y, u)‖
       = |a (x, y, u)| * (‖e y‖ * (‖e u‖ * ‖e z‖) * ‖φ.val c.2‖) := by
         simp only [tripleKernel, norm_mul, norm_real, Real.norm_eq_abs, c, z]
@@ -547,7 +557,7 @@ private lemma norm_mul_tripleKernel_le [Nonempty n] (φ : TestFunction (Gf E n))
     _ = C * (‖V.orbitalIntegrand (fun w ↦ ((prodOpNorm w : ℂ) ^ B)⁻¹) φ γ x‖ *
           (‖e y‖ * prodOpNorm y ^ (B + 1) * (‖e u‖ * prodOpNorm u ^ (B + 1)))) := by
         simp only [orbitalIntegrand, c, norm_mul, norm_inv, norm_pow, norm_real,
-          Real.norm_of_nonneg (hN_pos _).le]
+          Real.norm_of_nonneg hN_pos.le]
         ring
 
 /-- Let `e` be a cusp kernel of order `B ≥ 13 (card n)^3`, `φ` a test function on `G_f`, and `γ` a
