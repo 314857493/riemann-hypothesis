@@ -699,7 +699,8 @@ lemma New.det_updateRow_of_mulVec_eq_single {R n : Type*} [CommRing R] [Fintype 
   calc (B.updateRow i r).det = Bᵀ.cramer r ⬝ᵥ (B *ᵥ y) := by
         rw [hy, dotProduct_single, mul_one, cramer_transpose_apply]
     _ = (Bᵀ *ᵥ Bᵀ.cramer r) ⬝ᵥ y := by rw [dotProduct_mulVec, mulVec_transpose]
-    _ = r ⬝ᵥ y * B.det := by rw [mulVec_cramer, det_transpose, smul_dotProduct, smul_eq_mul, mul_comm]
+    _ = r ⬝ᵥ y * B.det := by
+      rw [mulVec_cramer, det_transpose, smul_dotProduct, smul_eq_mul, mul_comm]
 
 namespace New.Filling
 
