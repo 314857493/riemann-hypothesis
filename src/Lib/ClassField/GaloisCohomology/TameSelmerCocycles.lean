@@ -155,6 +155,7 @@ lemma affineAction_eq_one_near (hc_near : ∀ᶠ g : Gal(Ω/E) in nhds 1, c g = 
   filter_upwards [hc_near, h_open] with g hcg hρg hg
   exact Equiv.ext fun u ↦ by simp [affineAction_apply, hcg, h_one, hρg hg]
 
+/-- For a 1-cocycle `c` of `ρ`, the value at `g⁻¹` satisfies `c g⁻¹ = -(ρ g⁻¹ • c g)`. -/
 lemma cocycle_apply_inv (g : Gal(Ω/E)) : c g⁻¹ = -(ρ g⁻¹ • c g) := by
   have h_one : c 1 = 0 := by simpa using hc 1 1
   rw [eq_neg_iff_add_eq_zero, ← hc, inv_mul_cancel, h_one]
