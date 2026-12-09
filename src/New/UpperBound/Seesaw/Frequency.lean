@@ -340,7 +340,7 @@ lemma exists_mapsTo_lattice_hasDegreeGe_sub_smul_stringMap :
           diagonal (fun r : ι' × ι ↦ if Y.mapDegree Y'.gradeOf r < 0 then 1 else 0) ∧
         ∀ (F : 𝒮 (V.hom V')) (w : Matrix ι' ι (𝔸 E)),
           Y.constTerm Y'.gradeOf F w = V₀.θ (D.zeroTerm (homHeisenbergOp w F)) :=
-    Y.exists_splitting_constTerm Y'.gradeOf_stringReversal
+    Y.exists_splitting_constTerm Y'.isOddWeight_gradeOf
   -- The finite coordinates `z` of `sh` are, up to the orthogonal of `D.k`, a vector `b̄⁻¹ g l` of
   -- the dual lattice. In rational coordinates `l` becomes `latticeMatrix`.
   let g : Gf E (ι' × ι) := onHomFin x x'

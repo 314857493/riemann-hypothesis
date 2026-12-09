@@ -29,6 +29,7 @@ properties.
 
 * `New.Seesaw.pairWeil_homHeisenbergOp`: the Weil action of a pair `(g, g₀)` moves the Heisenberg
   operator of `w` to that of `g₀ w g⁻¹`, in rational coordinates.
+* `New.Grading.IsOddWeight`: the weights `d` on `V'` are odd under the string reversal of `Y'`.
 * `New.Grading.constTerm`: the constant term of `f ∈ 𝒮 (Hom (V, V'))` along the maps of positive
   degree; `New.Grading.constTerm_eq_theta_zeroTerm` and `New.Grading.exists_splitting_constTerm`
   write it as a theta value in a mixed model.
@@ -253,8 +254,7 @@ end New.Seesaw
 The graded spaces are `V = X ⊕ J_s`, `V' = X' ⊕ J_s'` (`New.Grading`). From the splitting of the
 constant term on, `s' = s - 1`. An entry `(b, a)` of a map `V → V'` has degree `d b - gradeOf a`,
 for weights `d` on `V'`; the transformation laws ask that the weights `d` be odd under
-`Y'.stringReversal`, which sends each index to its dual index for the Gram matrix, of opposite
-grade.
+`Y'.stringReversal` (`New.Grading.IsOddWeight`).
 -/
 
 namespace New
@@ -266,6 +266,19 @@ variable {E ι ι' X X' : Type} [Field E] [CMType E] [Fintype ι] [DecidableEq �
   [DecidableEq ι'] [Fintype X] [DecidableEq X] [Fintype X'] [DecidableEq X'] {s s' : ℕ} {N : E}
   {ε : ι → ℤˣ} {ε' : ι' → ℤˣ} {V : Space E ι ε} {V' : Space E ι' ε'} (Y : Grading V N X s)
   (Y' : Grading V' N X' s') (d : ι' → ℤ)
+
+/-- The weights `d` on the basis of `V'` are odd under the string reversal of `Y'`: an index and its
+dual index for the Gram matrix have opposite weights, as for the grades `Y'.gradeOf`. -/
+def Grading.IsOddWeight : Prop := ∀ b : ι', d (Y'.stringReversal b) = -d b
+
+omit [Fintype X'] in
+/-- The zero weights are odd. -/
+@[simp]
+lemma Grading.isOddWeight_zero : Y'.IsOddWeight 0 := by simp [IsOddWeight]
+
+omit [Fintype X'] in
+/-- The grades `Y'.gradeOf` are odd weights. -/
+lemma Grading.isOddWeight_gradeOf : Y'.IsOddWeight Y'.gradeOf := Y'.gradeOf_stringReversal
 
 /-- If `γ` and `δ` are rational points of U(V) and U(V′) and `w` is a rational map `V → V'`, then
 `δ w γ`, in rational coordinates, is again a rational map. -/
@@ -311,8 +324,8 @@ variable {d α f Y} {W : Y.besselGroup → ℂ} {Y' : Grading V' N X' (s - 1)}
 omit [WeilData E] in
 /-- For weights `d` odd under the string reversal of `Y'`, the Gram matrix of `Hom (V, V')` pairs
 only coordinates of opposite degrees. -/
-lemma hom_J_eq_zero_of_mapDegree_ne_neg (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b)
-    (a b : ι' × ι) (hab : Y.mapDegree d a ≠ -Y.mapDegree d b) : (V.hom V').J a b = 0 := by
+lemma hom_J_eq_zero_of_mapDegree_ne_neg (hd : Y'.IsOddWeight d) (a b : ι' × ι)
+    (hab : Y.mapDegree d a ≠ -Y.mapDegree d b) : (V.hom V').J a b = 0 := by
   -- The entry is a product of entries of two graded Gram matrices. Both are nonzero only at dual
   -- indices, and dual indices have opposite weights.
   have h_entry : (V.hom V').J a b =
@@ -329,7 +342,7 @@ lemma hom_J_eq_zero_of_mapDegree_ne_neg (hd : ∀ b : ι', d (Y'.stringReversal 
 
 /-- For weights `d` odd under the string reversal of `Y'`, the space `Hom (V, V')` has a splitting
 whose isotropic frame `D.k` consists of the coordinate vectors of positive degree. -/
-lemma exists_splitting_k_eq_inclMatrix (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b) :
+lemma exists_splitting_k_eq_inclMatrix (hd : Y'.IsOddWeight d) :
     ∃ (m : ℕ) (s₀ : Fin m → ℤˣ) (U : Space E (Fin m) s₀)
       (D : (V.hom V').Splitting U {r // 0 < Y.mapDegree d r}), D.k = inclMatrix E val := by
   -- The coordinates of positive degree span an isotropic subspace.
@@ -348,7 +361,7 @@ omit [WeilData E] in
 /-- Let the weights `d` be odd under the string reversal of `Y'`, and let the frame `k` of the
 splitting `D` of `Hom (V, V')` consist of the coordinate vectors of positive degree. Then
 `J⁻¹ k k† J` is the projection to the coordinates of negative degree. -/
-lemma J_inv_mul_k_mul_eq_diagonal (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b)
+lemma J_inv_mul_k_mul_eq_diagonal (hd : Y'.IsOddWeight d)
     (D : (V.hom V').Splitting U {r // 0 < Y.mapDegree d r}) (hD : D.k = inclMatrix E val) :
     (V.hom V').J⁻¹ * (D.k * (D.kᴴ * (V.hom V').J)) =
       diagonal fun r : ι' × ι ↦ if Y.mapDegree d r < 0 then 1 else 0 := by
@@ -405,7 +418,7 @@ coordinate vectors of those coordinates of positive degree; (b) `J⁻¹ k kᴴ J
 projection onto the coordinates of negative degree, where `J` is the Gram matrix of `Hom (V, V')`;
 (c) for every `f` and adelic `w`, the constant term `Y.constTerm d f w` equals the theta value on
 `U` of the zero term along `D` of the Heisenberg translate `homHeisenbergOp w f`. -/
-lemma exists_splitting_constTerm (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b) :
+lemma exists_splitting_constTerm (hd : Y'.IsOddWeight d) :
     ∃ (m : ℕ) (s₀ : Fin m → ℤˣ) (U : Space E (Fin m) s₀)
         (D : (V.hom V').Splitting U {r // 0 < Y.mapDegree d r}),
       -- (a)
@@ -421,8 +434,8 @@ lemma exists_splitting_constTerm (hd : ∀ b : ι', d (Y'.stringReversal b) = -d
 
 /-- For weights `d` odd under the string reversal of `Y'`, the constant term at a rational map
 depends only on its class modulo maps of degree `≥ 0`. -/
-lemma constTerm_congr_rat (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b)
-    (w w' : ratMatrices E ι' ι) (hw : (w : ratMatrices E ι' ι ⧸ Y.nonnegMaps d) = w') :
+lemma constTerm_congr_rat (hd : Y'.IsOddWeight d) (w w' : ratMatrices E ι' ι)
+    (hw : (w : ratMatrices E ι' ι ⧸ Y.nonnegMaps d) = w') :
     Y.constTerm d f w = Y.constTerm d f w' := by
   refine congrArg (quotMean _) (funext fun v ↦ ?_)
   set u : Matrix ι' ι (𝔸 E) := vecToMatrix fun r ↦ if 0 < Y.mapDegree d r then v r else 0 with hu
@@ -445,14 +458,14 @@ lemma constTerm_congr_rat (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b)
     have rev_eq (b : ι') (a : ι) (h : Y.gradeOf a < d b) :
         w.val (Y'.stringReversal b) (Y.stringReversal a) =
           w'.val (Y'.stringReversal b) (Y.stringReversal a) :=
-      neg_eq _ _ (by simpa [hd, gradeOf_stringReversal] using h)
+      neg_eq _ _ (by simpa [hd b, gradeOf_stringReversal] using h)
     simp +contextual [homBicharacter_eq, trace, Matrix.mul_apply, formAdjoint_apply Y Y', hu,
       vecToMatrix, rev_eq]
   rw [integrand, integrand, phase]
 
 /-- For weights `d` odd under the string reversal of `Y'`, the constant term at the chosen
 representative of the class of a rational map `w` is the constant term at `w`. -/
-lemma constTerm_out (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b) (w : ratMatrices E ι' ι) :
+lemma constTerm_out (hd : Y'.IsOddWeight d) (w : ratMatrices E ι' ι) :
     Y.constTerm d f (w : ratMatrices E ι' ι ⧸ Y.nonnegMaps d).out = Y.constTerm d f w :=
   constTerm_congr_rat hd _ _ (out_eq' _)
 
@@ -470,8 +483,8 @@ lemma agreesWithStringMap_congr_rat (hd_le : d ≤ Y'.gradeOf ⊔ 0) {w w' : rat
 /-- For weights `d` odd under the string reversal of `Y'`: if `w - w'` has degree at least one,
 the constant term at `w'` is `β(w, w')` times that at `w`, with `β` the Heisenberg bicharacter of
 `Hom(V, V')` (`New.Space.homBicharacter`). -/
-lemma constTerm_eq_homBicharacter_mul (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b)
-    (w w' : Matrix ι' ι (𝔸 E)) (h_deg : HasDegreeGe d Y.gradeOf 1 (w - w')) :
+lemma constTerm_eq_homBicharacter_mul (hd : Y'.IsOddWeight d) (w w' : Matrix ι' ι (𝔸 E))
+    (h_deg : HasDegreeGe d Y.gradeOf 1 (w - w')) :
     Y.constTerm d f w' = V.homBicharacter V' w w' * Y.constTerm d f w := by
   obtain ⟨m, s₀, U, D, h_frame⟩ := Y.exists_splitting_k_eq_inclMatrix hd
   -- `w - w'` has positive degree, and translating by such a map does not change the zero term.
@@ -494,7 +507,7 @@ consist of the coordinate vectors of positive degree. Then some bijection `e` fr
 `a` indexed by the frame to rational maps modulo maps of degree `≥ 0` makes, for every `f` in 𝒮(Hom
 (V, V')), the constant term `Y.constTerm d f` at a representative of `e a` equal the theta value on
 `U` of the slice of `f` at `a`. -/
-lemma exists_equiv_constTerm_eq_theta_slice (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b)
+lemma exists_equiv_constTerm_eq_theta_slice (hd : Y'.IsOddWeight d)
     {n₀ : Type} [Fintype n₀] [DecidableEq n₀] {t₀ : n₀ → ℤˣ} {U : Space E n₀ t₀}
     (D : (V.hom V').Splitting U {r // 0 < Y.mapDegree d r}) (hD : D.k = inclMatrix E val) :
     ∃ e : ({r // 0 < Y.mapDegree d r} → E) ≃ (ratMatrices E ι' ι ⧸ Y.nonnegMaps d),
@@ -540,7 +553,7 @@ lemma exists_equiv_constTerm_eq_theta_slice (hd : ∀ b : ι', d (Y'.stringRever
 
 /-- For weights `d` odd under the string reversal of `Y'`, the value `f 0` is the sum of the
 constant terms over the classes of rational maps modulo maps of degree `≥ 0`. -/
-lemma hasSum_constTerm_out (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b) :
+lemma hasSum_constTerm_out (hd : Y'.IsOddWeight d) :
     HasSum (fun x : ratMatrices E ι' ι ⧸ Y.nonnegMaps d ↦ Y.constTerm d f x.out) (f 0) := by
   -- The constant terms are the terms of the expansion of `θ` in the mixed model.
   obtain ⟨m, s₀, U, D, h_frame⟩ := Y.exists_splitting_k_eq_inclMatrix hd
@@ -551,7 +564,7 @@ lemma hasSum_constTerm_out (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b) :
 /-- For weights `d` odd under the string reversal of `Y'`, there is a constant `M` such that for
 every `f` the norms of the constant terms, over the classes of rational maps modulo maps of degree
 `≥ 0`, have sum at most `M * ‖f‖`. -/
-lemma exists_tsum_enorm_constTerm_le (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b) :
+lemma exists_tsum_enorm_constTerm_le (hd : Y'.IsOddWeight d) :
     ∃ M : NNReal, ∀ f : 𝒮 (V.hom V'),
       ∑' x : ratMatrices E ι' ι ⧸ Y.nonnegMaps d, ‖Y.constTerm d f x.out‖ₑ ≤ M * ‖f‖ₑ := by
   obtain ⟨m, s₀, U, D, h_frame⟩ := Y.exists_splitting_k_eq_inclMatrix hd
@@ -577,7 +590,7 @@ omit [WeilData E] in
 /-- For weights `d ≤ Y'.gradeOf ⊔ 0` odd under the string reversal of `Y'`, if every nonzero entry
 `(a, b)` of `y` satisfies `0 ⊔ Y'.gradeOf b < Y.gradeOf a`, then the adjoint `V'.formAdjoint V y`
 has degree at least `1` (`HasDegreeGe d Y.gradeOf 1`). -/
-lemma hasDegreeGe_formAdjoint_of_gradeOf_lt (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b)
+lemma hasDegreeGe_formAdjoint_of_gradeOf_lt (hd : Y'.IsOddWeight d)
     (hd_le : d ≤ Y'.gradeOf ⊔ 0) {y : Matrix ι ι' (𝔸 E)}
     (hy : ∀ a b, ¬0 ⊔ Y'.gradeOf b < Y.gradeOf a → y a b = 0) :
     HasDegreeGe d Y.gradeOf 1 (V'.formAdjoint V y) := fun b a _ ↦ by
@@ -593,7 +606,7 @@ lemma hasDegreeGe_formAdjoint_of_gradeOf_lt (hd : ∀ b : ι', d (Y'.stringRever
 degree at least `1` (`HasDegreeGe d Y.gradeOf 1`), then translating `f` by
 `homHeisenbergOp (V'.formAdjoint V y)` multiplies the constant term `Y.constTerm d f w` by
 `stdAddChar E (toAdele j * (y * w).trace)`. -/
-lemma constTerm_homHeisenbergOp_formAdjoint (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b)
+lemma constTerm_homHeisenbergOp_formAdjoint (hd : Y'.IsOddWeight d)
     {y : Matrix ι ι' (𝔸 E)} (hy : HasDegreeGe d Y.gradeOf 1 (V'.formAdjoint V y))
     (w : Matrix ι' ι (𝔸 E)) :
     Y.constTerm d (homHeisenbergOp (V'.formAdjoint V y) f) w =
@@ -650,8 +663,7 @@ coefficient that does not depend on `d`: a mean over adelic maps `v : V' → V` 
 With `y` the map that keeps the entries `(a, b)` of `v` with `0 ⊔ Y'.gradeOf b < Y.gradeOf a`, the
 function averaged is the value at `0` of the translate of `f` by the adjoint of `y`, divided by
 `ψ (j tr (y T))`, where `ψ = stdAddChar E` and `j = WeilData.j`. -/
-lemma tsum_constTerm_agreesWithStringMap (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b)
-    (hd_le : d ≤ Y'.gradeOf ⊔ 0) :
+lemma tsum_constTerm_agreesWithStringMap (hd : Y'.IsOddWeight d) (hd_le : d ≤ Y'.gradeOf ⊔ 0) :
     ∑' x : Y.agreeingClasses Y' d,
         Y.constTerm d f (x : ratMatrices E ι' ι ⧸ Y.nonnegMaps d).out =
       quotMean (ratMatrices E ι ι') fun v : Matrix ι ι' (𝔸 E) ↦
@@ -731,7 +743,7 @@ under the string reversal of `Y'`, let `γ` be a rational point of the Bessel gr
 one of `V'.ratParabolic d`, that is, `δ` rational and, in rational coordinates, not lowering the
 weights `d`. In the translate of `f` by `(γ g, δ h)` the constant term at `w` is that of the
 translate by `(g, h)` at `δ⁻¹ w γ`, all written in rational coordinates. -/
-lemma constTerm_mul_of_mem_ratBessel (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b)
+lemma constTerm_mul_of_mem_ratBessel (hd : Y'.IsOddWeight d)
     {γ : G E ε} {δ : G E ε'} (hγ : γ ∈ Y.ratBessel) (hδ : δ ∈ V'.ratParabolic d)
     (g : G E ε) (h : G E ε') (w : Matrix ι' ι (𝔸 E)) :
     Y.constTerm d (twistedPairWeil α (γ * g, δ * h) f) w =
@@ -775,7 +787,7 @@ lemma hasDegreeGe_ratCoordMatrix_onHom_sub_one {γ : G E ε} {δ : G E ε'} (hγ
 under the string reversal of `Y'`, let `γ` be unipotent for the grading `Y`, and let `δ - 1` raise
 the weights `d` by at least one. In the translate of `f` by `(γ g, δ h)` the constant term at `w`
 is that of the translate by `(g, h)` at `δ⁻¹ w γ`, all written in rational coordinates. -/
-lemma constTerm_mul_of_mem_unipotent (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b)
+lemma constTerm_mul_of_mem_unipotent (hd : Y'.IsOddWeight d)
     {γ : G E ε} {δ : G E ε'} (hγ : γ ∈ Y.unipotent)
     (hδ : HasDegreeGe d d 1 (V'.ratCoordMatrix δ - 1))
     (g : G E ε) (h : G E ε') (w : Matrix ι' ι (𝔸 E)) :
@@ -812,7 +824,7 @@ group of `Y`, `δ` one of the parabolic subgroup of `d`) or unipotent (`γ` for 
 for the weights `d`). In the translate of `f` by `(γ g, δ h)` the constant term at `w` is that of
 the translate by `(g, h)` at `δ⁻¹ w γ`, all written in rational coordinates. This corollary joins
 `constTerm_mul_of_mem_ratBessel` and `constTerm_mul_of_mem_unipotent`. -/
-lemma constTerm_mul (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b) {γ : G E ε} {δ : G E ε'}
+lemma constTerm_mul (hd : Y'.IsOddWeight d) {γ : G E ε} {δ : G E ε'}
     (h_rat_or_unip : (γ ∈ Y.ratBessel ∧ δ ∈ V'.ratParabolic d) ∨
       (γ ∈ Y.unipotent ∧ HasDegreeGe d d 1 (V'.ratCoordMatrix δ - 1)))
     (g : G E ε) (h : G E ε') (w : Matrix ι' ι (𝔸 E)) :
@@ -828,7 +840,7 @@ an element of the Bessel group of `Y` that raises grades by at least `2` and is 
 has positive degree. Then `W (u r)` times the constant term `Y.constTerm d` at `w` of the twisted
 Weil translate of `f` by `(u r, h)` equals `β(T u, T) / β(w u, w)` times `W r` times the same
 constant term for `(r, h)`. Here `T = Y.stringMap Y'` and `β = V.homBicharacter V'`. -/
-lemma IsEquivariant.unipotent_mul_constTerm (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b)
+lemma IsEquivariant.unipotent_mul_constTerm (hd : Y'.IsOddWeight d)
     (hW : Y.IsEquivariant W) {u : Y.besselGroup} {w : Matrix ι' ι (𝔸 E)}
     (hu_deg : HasDegreeGe Y.gradeOf Y.gradeOf 2 (V.ratCoordMatrix u - 1))
     (hw_deg : HasDegreeGe d Y.gradeOf 1 (w * (V.ratCoordMatrix u - 1)))
@@ -871,8 +883,8 @@ lemma constTermAtStringMap_rat_mul (γ : Y.ratBessel) (δ : Y'.ratBessel) (g : G
     eq_iff_sub_mem.2 (Y.hasDegreeGe_zero_mul_stringMap_mul_sub hγ_bessel (inv_mem hδ_bessel))
   calc
     _ = Y.constTerm Y'.gradeOf (twistedPairWeil α (g, h) f) T' :=
-      constTerm_mul_of_mem_ratBessel Y'.gradeOf_stringReversal ⟨hγ_rat, hγ_bessel⟩ δ_parab g h _
-    _ = _ := Y.constTerm_congr_rat Y'.gradeOf_stringReversal T' T same_class
+      constTerm_mul_of_mem_ratBessel Y'.isOddWeight_gradeOf ⟨hγ_rat, hγ_bessel⟩ δ_parab g h _
+    _ = _ := Y.constTerm_congr_rat Y'.isOddWeight_gradeOf T' T same_class
 
 /-- Let `Y` grade `V` with a string of length `s`, and let `Y'` grade `V'` with a string of length
 `s - 1`. Suppose `W` on the Bessel group of `Y` is equivariant: it is continuous, left invariant
@@ -883,7 +895,7 @@ Bessel group of `Y` modulo its rational points. -/
 lemma continuous_unfoldStep (hW : Y.IsEquivariant W) : Continuous (Y.unfoldStep Y' α f W) := by
   -- `Y.unfoldStep Y' α f W h` is a fixed bounded functional, the strong integral of `F`, applied to
   -- `ω(1, h) f`.
-  obtain ⟨m, s₀, U, D, hD⟩ := Y.exists_splitting_constTerm Y'.gradeOf_stringReversal
+  obtain ⟨m, s₀, U, D, hD⟩ := Y.exists_splitting_constTerm Y'.isOddWeight_gradeOf
   have const_eq (Ψ : 𝒮 (V.hom V')) (w : Matrix ι' ι (𝔸 E)) :
       Y.constTerm Y'.gradeOf Ψ w = U.θ (D.zeroTerm (homHeisenbergOp w Ψ)) := hD.2.2 Ψ w
   have W_cont : Continuous W := hW.continuous
@@ -917,8 +929,7 @@ Bessel group of `Y` modulo its rational points. -/
 lemma isEquivariant_unfoldStep (hW : Y.IsEquivariant W) (hc : Y'.genericConst = Y.genericConst)
     (h : G E ε') :
     Y'.IsEquivariant fun γ : Y'.besselGroup ↦ Y.unfoldStep Y' α f W (γ * h) := by
-  have hd : ∀ b : ι', Y'.gradeOf (Y'.stringReversal b) = -Y'.gradeOf b :=
-    Y'.gradeOf_stringReversal
+  have hd : Y'.IsOddWeight Y'.gradeOf := Y'.isOddWeight_gradeOf
   refine ⟨(continuous_unfoldStep hW).comp (by fun_prop), fun γ hγ r ↦ ?_, fun u u_deg r ↦ ?_⟩
   · simpa [mul_assoc] using unfoldStep_rat_mul γ.val ⟨hγ, γ.property⟩ (r * h)
   -- Move `T` to `u T` at the cost of a phase; `u` acting on the target moves it back.
