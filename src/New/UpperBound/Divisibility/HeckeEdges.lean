@@ -663,14 +663,8 @@ lemma exists_weylIndex_equiv {P : Parameters} {D : Data P} {N : ℕ} [NeZero N] 
             kroneckerPi
               (fun s : ZMod N ↦ symPowMatrix D.a (c s • (z (t s))ᵀ.submatrix q.symm q.symm))
               (J j).1 (J i).1 := by
-  have h_place (s : ZMod N) :
-      ∃ ψ : WeylIndex (D.X 0) (fun _ : Unit ↦ D.columnCount (t s).val) ≃ Monomials (Fin D.k) D.a,
-        ∀ (c : ℂ) (z : Matrix (D.X 0) (D.X 0) ℂ)
-          (i j : WeylIndex (D.X 0) fun _ : Unit ↦ D.columnCount (t s).val),
-          c ^ D.a * schur (fun _ : Unit ↦ D.columnCount (t s).val) (fun _ : Unit ↦ z) i j =
-            symPowMatrix D.a (c • zᵀ.submatrix q.symm q.symm) (ψ j) (ψ i) :=
-    exists_schur_eq_symPowMatrix q (ite_eq_left (h_aPlace s))
-  choose ψ hψ using h_place
+  -- Choose the Schur-to-symmetric-power index equivalence at each selected place.
+  choose ψ hψ using fun s ↦ exists_schur_eq_symPowMatrix q (ite_eq_left (h_aPlace s))
   let J : WeylIndex (D.X 0) D.columnCount ≃
       Exponents N D.k D.a × WeylIndex (D.X 0) fun τ : {τ : D.Φ // ¬Q τ} ↦ D.columnCount τ :=
     (Equiv.piEquivPiSubtypeProd Q _).trans
