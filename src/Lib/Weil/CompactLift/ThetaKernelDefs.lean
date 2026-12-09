@@ -380,6 +380,50 @@ lemma theta_pairWeil_schurCoeffPoly (hκ : IsLiftWeight n n' κ eb e) (c : ℂ) 
   simp [conjWeylRep, dotProduct_mulVec, ↓dotProduct_schurJet_mulVec, -mulVec_mulVec, smul_mulVec,
     aeval_X_left_apply]
 
+/-- Rational equivariance of the jet matrix of a definite pair: translating the finite datum `f`
+by rational points `(γ, γ')` via `pairWeilFinite` intertwines `weightRep κ e` on rank `n` with
+`weightRep κ ea` on rank `n'`. -/
+lemma schurJet_jetSeries_pairWeil_equivariant (hκ : IsLiftWeight n n' κ eb e) (c : ℂ)
+    {a b : AutChar E} {ψ ψ' : (w : FinPlace E) → MulChar (ResField w) ℂ}
+    (ha : a.HasWeight ea ψ) (hb : b.HasWeight eb ψ')
+    (γ : U (stdSpace E n).J) (γ' : U (stdSpace E n').J)
+    (f : ((stdSpace E n).hom (stdSpace E n')).finitePart) (v : WeylIndex n κ → ℂ) :
+    schurJet κ (((stdSpace E n).hom (stdSpace E n')).jetSeries c
+        (pairWeilFinite (stdSpace E n) (stdSpace E n') a b (stdEmbFin γ, stdEmbFin γ') f).val) *ᵥ
+      (stdSpace E n).weightRep κ e γ v =
+    (stdSpace E n').weightRep κ ea γ'
+      (schurJet κ (((stdSpace E n).hom (stdSpace E n')).jetSeries c f.val) *ᵥ v) := by
+  -- Pair both sides with a covector `A`. By `theta_pairWeil_schurCoeffPoly` the theta function
+  -- of `schurCoeffPoly A v` tensored with `f` is a coefficient of the jet matrix at `(γ, γ')`
+  -- and at `(1, 1)`, and the two values agree because `γ` and `γ'` are rational.
+  let V : Space E (n' × n) (homSigns 1 1) := (stdSpace E n).hom (stdSpace E n')
+  have h_inv (F : 𝒮 V) :
+      V.θ (pairWeil (stdSpace E n) (stdSpace E n') a b
+        ((stdSpace E n).ratEmbed γ, (stdSpace E n').ratEmbed γ') F) = V.θ F := by
+    simpa using pairWeil_of_mem_Gamma _ _ a b ⟨γ, rfl⟩ ⟨γ', rfl⟩ F 0
+  let x : GInf E (1 : n → ℤˣ) := ((stdSpace E n).ratEmbed γ).1
+  let y : GInf E (1 : n' → ℤˣ) := ((stdSpace E n').ratEmbed γ').1
+  let f' : 𝒮 V :=
+    pairWeil (stdSpace E n) (stdSpace E n') a b ((1, stdEmbFin γ), 1, stdEmbFin γ') f.val
+  have h_coeff (A : WeylIndex n' κ → ℂ) :
+      A ⬝ᵥ conjWeylRep κ ea y⁻¹ (schurJet κ (V.jetSeries c f') *ᵥ conjWeylRep κ e x v) =
+        A ⬝ᵥ schurJet κ (V.jetSeries c f.val) *ᵥ v := by
+    let F : 𝒮 V := V.integrated (polyVector (realSigns E (homSigns 1 1)) (schurCoeffPoly A v)) f
+    calc
+      _ = c ^ boxes κ (card n') * V.θ (pairWeil (stdSpace E n) (stdSpace E n') a b
+            ((stdSpace E n).ratEmbed γ, (stdSpace E n').ratEmbed γ') F) :=
+        (theta_pairWeil_schurCoeffPoly hκ c ha hb x (stdEmbFin γ) y (stdEmbFin γ') A v f).symm
+      _ = c ^ boxes κ (card n') * V.θ F := by rw [h_inv]
+      _ = _ := by
+        simpa only [Prod.mk_one_one, map_one, inv_one, one_apply_eq_self]
+          using theta_pairWeil_schurCoeffPoly hκ c ha hb 1 1 1 1 A v f
+  change schurJet κ (V.jetSeries c f') *ᵥ conjWeylRep κ e x v =
+    conjWeylRep κ ea y (schurJet κ (V.jetSeries c f.val) *ᵥ v)
+  have h_eq : conjWeylRep κ ea y⁻¹ (schurJet κ (V.jetSeries c f') *ᵥ conjWeylRep κ e x v) =
+      schurJet κ (V.jetSeries c f.val) *ᵥ v :=
+    dotProduct_eq _ _ fun A ↦ by rw [dotProduct_comm, h_coeff, dotProduct_comm]
+  rw [← h_eq, Representation.self_inv_apply]
+
 /-- The theta kernel of the definite pair `stdSpace E n`, `stdSpace E n'`, for characters `a`, `b`
 of weights `ea`, `eb` and a subgroup `K` of the finite points. The data are the finite part of
 𝒮(Hom), with the action `pairWeilFinite (stdSpace E n) (stdSpace E n') a b` of the finite points. A
@@ -394,36 +438,8 @@ def thetaKernel (hκ : IsLiftWeight n n' κ eb e) (c : ℂ) {a b : AutChar E}
   jetMap := Matrix.toLin'.1 ∘ₗ schurJet κ ∘ₗ jetSeries ((stdSpace E n).hom (stdSpace E n')) c ∘ₗ
     (finitePart ((stdSpace E n).hom (stdSpace E n'))).subtype
   equivariant γ γ' f v := by
-    -- Pair both sides with a covector `A`. By `theta_pairWeil_schurCoeffPoly` the theta function
-    -- of `schurCoeffPoly A v` tensored with `f` is a coefficient of the jet matrix at `(γ, γ')`
-    -- and at `(1, 1)`, and the two values agree because `γ` and `γ'` are rational.
-    let V : Space E (n' × n) (homSigns 1 1) := (stdSpace E n).hom (stdSpace E n')
-    have h_inv (F : 𝒮 V) :
-        V.θ (pairWeil (stdSpace E n) (stdSpace E n') a b
-          ((stdSpace E n).ratEmbed γ, (stdSpace E n').ratEmbed γ') F) = V.θ F := by
-      simpa using pairWeil_of_mem_Gamma _ _ a b ⟨γ, rfl⟩ ⟨γ', rfl⟩ F 0
-    let x : GInf E (1 : n → ℤˣ) := ((stdSpace E n).ratEmbed γ).1
-    let y : GInf E (1 : n' → ℤˣ) := ((stdSpace E n').ratEmbed γ').1
-    let f' : 𝒮 V :=
-      pairWeil (stdSpace E n) (stdSpace E n') a b ((1, stdEmbFin γ), 1, stdEmbFin γ') f.val
-    have h_coeff (A : WeylIndex n' κ → ℂ) :
-        A ⬝ᵥ conjWeylRep κ ea y⁻¹ (schurJet κ (V.jetSeries c f') *ᵥ conjWeylRep κ e x v) =
-          A ⬝ᵥ schurJet κ (V.jetSeries c f.val) *ᵥ v := by
-      let F : 𝒮 V := V.integrated (polyVector (realSigns E (homSigns 1 1)) (schurCoeffPoly A v)) f
-      calc
-        _ = c ^ boxes κ (card n') * V.θ (pairWeil (stdSpace E n) (stdSpace E n') a b
-              ((stdSpace E n).ratEmbed γ, (stdSpace E n').ratEmbed γ') F) :=
-          (theta_pairWeil_schurCoeffPoly hκ c ha hb x (stdEmbFin γ) y (stdEmbFin γ') A v f).symm
-        _ = c ^ boxes κ (card n') * V.θ F := by rw [h_inv]
-        _ = _ := by
-          simpa only [Prod.mk_one_one, map_one, inv_one, one_apply_eq_self]
-            using theta_pairWeil_schurCoeffPoly hκ c ha hb 1 1 1 1 A v f
-    change schurJet κ (V.jetSeries c f') *ᵥ conjWeylRep κ e x v =
-      conjWeylRep κ ea y (schurJet κ (V.jetSeries c f.val) *ᵥ v)
-    have h_eq : conjWeylRep κ ea y⁻¹ (schurJet κ (V.jetSeries c f') *ᵥ conjWeylRep κ e x v) =
-        schurJet κ (V.jetSeries c f.val) *ᵥ v :=
-      dotProduct_eq _ _ fun A ↦ by rw [dotProduct_comm, h_coeff, dotProduct_comm]
-    rw [← h_eq, Representation.self_inv_apply]
+    dsimp only [LinearMap.comp_apply, Submodule.coe_subtype, Matrix.toLin'_apply]
+    exact schurJet_jetSeries_pairWeil_equivariant hκ c ha hb γ γ' f v
   isOpen_stabilizer f := by
     -- The stabiliser of `f` contains an open subgroup `L × L'`.
     obtain ⟨L, L', h_fix⟩ := exists_level_pairWeil a b f.property
