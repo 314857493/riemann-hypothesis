@@ -514,12 +514,12 @@ private noncomputable abbrev prodOpNorm (y : GInf E s) : ℝ :=
   ∏ w : InfinitePlace E, ‖(y w : Matrix n n ℂ)‖
 
 /-- Decay bound on the third factor `u⁻¹ * (y⁻¹ * c)` of a triple convolution: if
-`‖e z‖ * prodOpNorm z ^ B ≤ C` for all `z`, then
+`‖e z‖ * prodOpNorm z ^ B ≤ C` for all `z` and `0 < prodOpNorm c`, then
 `‖e (u⁻¹ * (y⁻¹ * c))‖ ≤ C * (prodOpNorm y * prodOpNorm u) ^ B / prodOpNorm c ^ B`. -/
-private lemma norm_inv_mul_inv_mul_le [Nonempty n] {C : ℝ}
-    (h_decay : ∀ z : GInf E s, ‖e z‖ * prodOpNorm z ^ B ≤ C) (c y u : GInf E s) :
+private lemma norm_inv_mul_inv_mul_le {C : ℝ}
+    (h_decay : ∀ z : GInf E s, ‖e z‖ * prodOpNorm z ^ B ≤ C) {c : GInf E s}
+    (hN_pos : 0 < prodOpNorm c) (y u : GInf E s) :
     ‖e (u⁻¹ * (y⁻¹ * c))‖ ≤ C * (prodOpNorm y * prodOpNorm u) ^ B / prodOpNorm c ^ B := by
-  have hN_pos : 0 < prodOpNorm c := one_pos.trans_le (le_prod_opNorm c).1
   have hN_mul (w₁ w₂ : GInf E s) : prodOpNorm (w₁ * w₂) ≤ prodOpNorm w₁ * prodOpNorm w₂ :=
     (prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun _ _ ↦ norm_mul_le _ _).trans_eq prod_mul_distrib
   let z : GInf E s := u⁻¹ * (y⁻¹ * c)
@@ -546,7 +546,7 @@ private lemma norm_mul_tripleKernel_le [Nonempty n] (φ : TestFunction (Gf E n))
   let z : GInf E s := u⁻¹ * (y⁻¹ * c.1)
   have hN_pos : 0 < prodOpNorm c.1 := one_pos.trans_le (le_prod_opNorm c.1).1
   have hz : ‖e z‖ ≤ C * (prodOpNorm y * prodOpNorm u) ^ B / prodOpNorm c.1 ^ B :=
-    norm_inv_mul_inv_mul_le h_decay c.1 y u
+    norm_inv_mul_inv_mul_le h_decay hN_pos y u
   calc ‖a (x, y, u) * V.tripleKernel e φ γ (x, y, u)‖
       = |a (x, y, u)| * (‖e y‖ * (‖e u‖ * ‖e z‖) * ‖φ.val c.2‖) := by
         simp only [tripleKernel, norm_mul, norm_real, Real.norm_eq_abs, c, z]
