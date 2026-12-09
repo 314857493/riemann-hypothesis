@@ -131,14 +131,6 @@ lemma ceilLogLifts_le_towerExp : D.ceilLogLifts p ≤ D.towerExp := by
   refine clog_le_of_le_pow (hm.trans_le ?_)
   exact (Nat.pow_le_pow_right two_pos (by lia)).trans (Nat.pow_le_pow_left hq.out.two_le D.towerExp)
 
-/-- The least `r` with `m ≤ p ^ r` is at most `l₀`, the least power of `3` above `27 s`, because
-`m ≤ 2 ^ l₀`. -/
-lemma ceilLogLifts_le_l₀ : D.ceilLogLifts p ≤ l₀ D.towerExp := by
-  refine clog_le_of_le_pow ?_
-  calc D.m ≤ D.m ^ 594 := Nat.le_self_pow (by norm_num) _
-    _ ≤ 2 ^ l₀ D.towerExp := D.m_pow_le_two_pow_l₀
-    _ ≤ p ^ l₀ D.towerExp := Nat.pow_le_pow_left hq.out.two_le _
-
 /-- The number `ceilLogLifts p`, the least `𝔯` with `m ≤ p ^ 𝔯`, is bounded in order of magnitude by
 `log (log x₁)`: it is at most `s` (`ceilLogLifts_le_towerExp`). -/
 instance : D.HasLogUpper (D.ceilLogLifts p) (Real.log D.logX₁) :=
