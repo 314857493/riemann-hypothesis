@@ -52,12 +52,12 @@ lemma encard_le_of_encard_range_le {α β : Type} {A : Set α} {R : α → α �
   rw [ENNReal.tsum_set_one]
   exact h_class B hB a ha h_pairs
 
-/-- Let `E` be a CM field and let `K` and `K'` be submodules of vectors of finite adeles over
+/-- Let `E` be a number field and let `K` and `K'` be submodules of vectors of finite adeles over
 `Ô E`. Assume `K ∩ K'` has finite index in `K'`. For each `a` in the set `A`, let `f a` be a family
 of vectors in `K'` indexed by the finite type `ι`. Fix a bound `x : ℝ≥0∞`. If every nonempty
 subset of `A` whose families are congruent modulo `K` has at most `x` elements, then
 `A` has at most `[K' : K ∩ K'] ^ card ι * x` elements. -/
-lemma encard_le_of_coloring {E : Type} [Field E] [CMType E]
+lemma encard_le_of_coloring {E : Type} [Field E] [NumberField E]
     {α ι σ : Type} [Fintype ι] {A : Set α} (f : α → ι → σ → 𝔸f E)
     {K K' : Submodule (Ô E) (σ → 𝔸f E)} (h_index : submoduleIndex K K' ≠ 0)
     (hf : ∀ a ∈ A, ∀ i : ι, f a i ∈ K') {x : ℝ≥0∞}
