@@ -4,6 +4,7 @@ import Mathlib.Algebra.Order.Star.Int
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.TotallySplit
+import TauCeti.Analysis.Matrix.DeterminantBound
 public import New.Spanning.RemainingTerms.BorderedDeterminant
 import Lib.General.Analysis.GaussianIntegral
 import Lib.General.NumberTheory.SUnitsAndClassNumber
@@ -106,22 +107,14 @@ lemma col_eq_zero_of_norm_lt_one {n : Type} {l : Matrix 𝔰.κ n E}
     l.col i = 0 := by
   -- The hermitian norm of column `i` is an algebraic integer whose conjugates all have absolute
   -- value below `1`, so it is `0`; and the form is definite on `X₀`.
-  let w : 𝔰.κ ⊕ Unit → E := l.col i ⊕ᵥ 0
-  have h_form : star w ⬝ᵥ S.ratMiddle E *ᵥ w = (lᴴ * l) i i := by
-    simp [w, dotProduct, mulVec, middleGram, Matrix.one_apply, Matrix.mul_apply]
-  have h_gram : IsIntMatrix (Ô E) ((finAdeleMatrix l)ᴴ * finAdeleMatrix l) := by
-    simpa only [gram_mul, gram_classCoordX₀, Matrix.mul_one] using
-      (hl_int.conjTranspose.mul S.isUnimodular_latticeMiddle.isIntMatrix).mul hl_int
   have h_int : IsIntegral ℤ ((lᴴ * l) i i) := by
-    simpa [← algebraMap_mem_Ô, Matrix.mul_apply] using h_gram i i
+    simpa [← algebraMap_mem_Ô, Matrix.mul_apply] using
+      isIntMatrix_conjTranspose_mul_of_classCoordX₀ hl_int hl_int i i
   have h_small (v : NumberField.InfinitePlace E) : ‖Φ v ((lᴴ * l) i i)‖ < 1 :=
     calc _ = ‖∑ k, star (Φ v (l k i)) * Φ v (l k i)‖ := by simp [Matrix.mul_apply]
       _ ≤ ∑ k, ‖star (Φ v (l k i)) * Φ v (l k i)‖ := norm_sum_le _ _
       _ < 1 := by simpa [← sq] using h_short v
-  have hw : w = 0 :=
-    S.eq_zero_of_ratMiddle_form_eq_zero w rfl
-      (h_form.trans (eq_zero_of_forall_norm_lt_one h_int h_small))
-  exact funext fun a ↦ congrFun hw (.inl a)
+  exact eq_zero_of_star_dotProduct_self (eq_zero_of_forall_norm_lt_one h_int h_small)
 
 /-- Let `S` satisfy the standing hypotheses `S.IsAdmissible` on the level and the sizes. Let `u` and
 `u'` be in `U⁰_c = S.classUnipotent₀ c`, the rational unipotent elements of level `S.M` for the
@@ -174,15 +167,12 @@ open NumberField Matrix Finset Norms.L2Operator
 lemma norm_adjugate_le {n : ℕ} {B : ℝ} {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ}
     (hA : ∀ i j : Fin (n + 1), ‖A i j‖ ≤ B) (i j : Fin (n + 1)) :
     ‖A.adjugate i j‖ ≤ (n ^ 2 * B) ^ n := by
-  have h_minor : ‖A.submatrix j.succAbove i.succAbove‖ ≤ n ^ 2 * B := by
-    simpa only [Fintype.card_fin, sq] using
-      l2_opNorm_le_of_apply (A := A.submatrix j.succAbove i.succAbove) fun _ _ ↦ hA _ _
-  calc ‖A.adjugate i j‖ = ‖(A.submatrix j.succAbove i.succAbove).det‖ := by
-        simp [adjugate_fin_succ_eq_det_submatrix]
-    _ ≤ ‖A.submatrix j.succAbove i.succAbove‖ ^ n := by
-      simpa only [Fintype.card_fin] using
-        norm_det_le_norm_pow (x := A.submatrix j.succAbove i.succAbove)
-    _ ≤ (n ^ 2 * B) ^ n := by gcongr
+  have h_fact : (n.factorial : ℝ) ≤ ((n : ℝ) ^ 2) ^ n := by
+    exact_mod_cast (Nat.factorial_le_pow n).trans
+      (Nat.pow_le_pow_left (by simpa only [pow_two] using Nat.le_mul_self n) n)
+  rw [mul_pow]
+  exact (Matrix.norm_adjugate_apply_le hA i j).trans
+    (mul_le_mul_of_nonneg_right h_fact (pow_nonneg ((norm_nonneg _).trans (hA i j)) _))
 
 variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Filling E 𝔰}
 
@@ -234,7 +224,7 @@ lemma norm_coeff_le_norm_sum_frameVector {y : 𝔰.G₁} (h_box : y ∈ frameBox
     nlinarith only [S.ten_pow_five_le_varrho, (rfl : 𝔰.n = 𝔰.ϱ + 1)]
   calc ‖x a‖ ≤ ∑ i, ‖T.adjugate a i‖ * ‖(T *ᵥ x) i‖ := by
         rw [h_cramer]
-        exact norm_sum_le_of_le _ fun i _ ↦ norm_mul_le _ _
+        exact norm_sum_le_of_le _ fun _ _ ↦ norm_mul_le _ _
     _ ≤ ∑ _ : Fin (𝔰.ϱ + 1), S.b ^ ((2 + (7 * 𝔰.n + 37 * 𝔰.n)) * 𝔰.ϱ) *
           (S.b ^ (7 * 𝔰.n) * ‖∑ l, x l • frameVector y l‖) := by
       gcongr with i
@@ -256,18 +246,9 @@ lemma sum_smul_frameVector_eq (γ : S.G E) (y : InfinitePlace E → 𝔰.G₁) (
         frameVector (((S.ratToInf γ)⁻¹ * y) v) k =
       .toLp 2 ((((y v)⁻¹ : 𝔰.G₁) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) *ᵥ
         fun i : 𝔰.BesselIndex ↦ Φ v ((frameImage γ *ᵥ x) i) / S.basisScale v i) := by
+  rw [← frameImage_ratToInf_mulVec_div γ v x, mulVec_mulVec]
   ext i
-  calc _ = ∑ k, ∑ m, Φ v (x k) / S.basisScale v (𝔰.besselFrame k) * ((y v)⁻¹.val i m *
-          (Φ v (γ.val m (𝔰.besselFrame k)) *
-            (S.basisScale v (𝔰.besselFrame k) / S.basisScale v m))) := by
-        simp [frameVector, Matrix.mul_apply, mul_sum, -Fintype.sum_sum_type]
-    _ = ∑ m, ∑ k, (y v)⁻¹.val i m *
-          (Φ v (γ.val m (𝔰.besselFrame k)) * Φ v (x k) / S.basisScale v m) := by
-      rw [sum_comm]
-      refine sum_congr rfl fun m _ ↦ sum_congr rfl fun k _ ↦ ?_
-      have h_ne : S.basisScale v (𝔰.besselFrame k) ≠ 0 := S.basisScale_ne_zero v _
-      field_simp
-    _ = _ := by simp [mulVec, dotProduct, mul_sum, Finset.sum_div, -Fintype.sum_sum_type]
+  simp [frameVector, mulVec, dotProduct, Matrix.mul_apply, mul_comm, -Fintype.sum_sum_type]
 
 /-- Let `S` satisfy the standing hypotheses `S.IsAdmissible`, which give `1 ≤ |κ_v| ≤ b ^ 23` for
 `κ_v = S.realM v` and `b = S.b`. At the infinite place `v` of the CM field `E`, the scale factors
@@ -285,6 +266,23 @@ lemma norm_basisScale_besselFrame_le [S.IsAdmissible] (v : InfinitePlace E) (a k
     ← mul_div_assoc]
   gcongr
 
+/-- Bound the norm of a single summand `(x k / S.basisScale v (𝔰.besselFrame k)) • frameVector z k`
+for `z ∈ frameBox S.frameBoxRadius` and `‖x k‖ ≤ B`. -/
+private lemma norm_div_basisScale_smul_frameVector_le [S.IsAdmissible] {z : 𝔰.G₁}
+    (h_box : z ∈ frameBox S.frameBoxRadius) (v : InfinitePlace E) (x : Fin (𝔰.ϱ + 1) → ℂ)
+    (B : ℝ) (hx : ∀ k : Fin (𝔰.ϱ + 1), ‖x k‖ ≤ B) (a k : Fin (𝔰.ϱ + 1)) :
+    ‖(x k / S.basisScale v (𝔰.besselFrame k)) • frameVector z k‖ ≤
+      B * (S.b ^ (23 * 𝔰.ϱ) / ‖S.basisScale v (𝔰.besselFrame a)‖) * S.b ^ (37 * 𝔰.n) := by
+  have hb : 0 ≤ S.b := by linarith [S.one_le_b]
+  have hB : 0 ≤ B := (norm_nonneg _).trans (hx a)
+  have h_scale : ‖S.basisScale v (𝔰.besselFrame k)‖⁻¹ ≤
+      S.b ^ (23 * 𝔰.ϱ) / ‖S.basisScale v (𝔰.besselFrame a)‖ := by
+    rw [inv_eq_one_div, div_le_div_iff₀ (norm_pos_iff.2 (S.basisScale_ne_zero v _))
+      (norm_pos_iff.2 (S.basisScale_ne_zero v _)), one_mul]
+    exact norm_basisScale_besselFrame_le v a k
+  have h_frame : ‖frameVector z k‖ ≤ S.b ^ (37 * 𝔰.n) := h_box k
+  grw [norm_smul, norm_div, div_eq_mul_inv, hx k, h_scale, h_frame]
+
 /-- Let `S` satisfy the standing hypotheses `S.IsAdmissible` on the level and the sizes, and let `v`
 be an infinite place of the CM field `E`. Let the frame vectors `z⁻¹ f_k` at `z` have length at most
 `S.frameBoxRadius = b ^ (37 n)`. Take their combination whose coefficients are numbers `x k` of norm
@@ -300,14 +298,8 @@ lemma norm_sum_div_basisScale_smul_frameVector_le [S.IsAdmissible] {z : 𝔰.G�
   have hB : 0 ≤ B := (norm_nonneg _).trans (hx a)
   have h_term (k : Fin (𝔰.ϱ + 1)) :
       ‖(x k / S.basisScale v (𝔰.besselFrame k)) • frameVector z k‖ ≤
-        B * (S.b ^ (23 * 𝔰.ϱ) / ‖S.basisScale v (𝔰.besselFrame a)‖) * S.b ^ (37 * 𝔰.n) := by
-    have h_scale : ‖S.basisScale v (𝔰.besselFrame k)‖⁻¹ ≤
-        S.b ^ (23 * 𝔰.ϱ) / ‖S.basisScale v (𝔰.besselFrame a)‖ := by
-      rw [inv_eq_one_div, div_le_div_iff₀ (norm_pos_iff.2 (S.basisScale_ne_zero v _))
-        (norm_pos_iff.2 (S.basisScale_ne_zero v _)), one_mul]
-      exact norm_basisScale_besselFrame_le v a k
-    have h_frame : ‖frameVector z k‖ ≤ S.b ^ (37 * 𝔰.n) := h_box k
-    grw [norm_smul, norm_div, div_eq_mul_inv, hx k, h_scale, h_frame]
+        B * (S.b ^ (23 * 𝔰.ϱ) / ‖S.basisScale v (𝔰.besselFrame a)‖) * S.b ^ (37 * 𝔰.n) :=
+    norm_div_basisScale_smul_frameVector_le h_box v x B hx a k
   grw [norm_sum_le_of_le _ fun k _ ↦ h_term k, Fin.sum_const, nsmul_eq_mul, S.succ_le_b]
   exact le_of_eq (by ring)
 
@@ -346,7 +338,7 @@ noncomputable def sharedVectors (S : Filling E 𝔰) (j : Fin (𝔰.ϱ + 2)) (γ
 /-- Let `γ` have cell rank `j` (`S.HasCellRank j γ`). Let `k ≥ j`. Then column `k` of `γ f · adj Y`
 lies in the span of the frame `f = frameImage 1`. Here `γ f = frameImage γ`, and `Y` is the first
 `j` rows of the matrix of products `S.frameProducts γ`, completed by rows of the identity matrix. -/
-lemma HasCellRank.exists_frameImage_one_mulVec_eq {S : Filling E 𝔰}
+lemma HasCellRank.exists_frameImage_one_mulVec_eq
     {j : Fin (𝔰.ϱ + 2)} {γ : S.G E} (h : S.HasCellRank j γ) {k : Fin (𝔰.ϱ + 1)}
     (hk : j.val ≤ k.val) :
     ∃ w : Fin (𝔰.ϱ + 1) → E,
@@ -364,7 +356,7 @@ lemma HasCellRank.exists_frameImage_one_mulVec_eq {S : Filling E 𝔰}
 
 /-- Left multiplication by an element `u` of `besselU0`, the unipotent elements that fix each vector
 of the frame `f`, does not change the matrix of products `h(f_i, γ f_l)`. -/
-lemma frameProducts_mul_of_mem_besselU0 {S : Filling E 𝔰} {u : S.G E} (hu : u ∈ besselU0)
+lemma frameProducts_mul_of_mem_besselU0 {u : S.G E} (hu : u ∈ besselU0)
     (γ : S.G E) : S.frameProducts (u * γ) = S.frameProducts γ := by
   obtain ⟨h_unip, h_fix⟩ : u⁻¹ ∈ besselU ∧ frameMatrix u⁻¹ = 1 := mem_besselU0_iff.1 (inv_mem hu)
   obtain ⟨h_one_unip, h_one⟩ := mem_besselU0_iff.1 (one_mem (besselU0 : Subgroup (S.G E)))
@@ -377,7 +369,7 @@ lemma frameProducts_mul_of_mem_besselU0 {S : Filling E 𝔰} {u : S.G E} (hu : u
 elements that fix each vector of the frame `f`. Then `u γ` and `γ` have the same shared vectors (the
 first `ϱ` coordinates of the columns `k ≥ j` of `γ f · adj Y`, see `sharedVectors`), as these
 columns lie in the span of `f`. -/
-lemma HasCellRank.sharedVectors_mul_of_mem_besselU0 {S : Filling E 𝔰}
+lemma HasCellRank.sharedVectors_mul_of_mem_besselU0
     {j : Fin (𝔰.ϱ + 2)} {γ : S.G E} (h : S.HasCellRank j γ) {u : S.G E} (hu : u ∈ besselU0) :
     S.sharedVectors j (u * γ) = S.sharedVectors j γ := by
   ext a k
@@ -395,6 +387,42 @@ lemma HasCellRank.sharedVectors_mul_of_mem_besselU0 {S : Filling E 𝔰}
     exact congrFun h_col (.inl a)
   · rfl
 
+/-- Let `γ` be near, and let `frameImage 1 *ᵥ w = frameImage γ *ᵥ x`, where the entries of `x`
+have norm at most `B` under `Φ v`. Then each entry of `w` has norm at most
+`S.b ^ (46 n²) * (B * S.b ^ (1 + 23 ϱ + 37 n))` under `Φ v`, where `n = ϱ + 1`. -/
+private lemma IsNear.norm_le_of_frameImage_one_mulVec_eq [S.IsAdmissible] {γ : S.G E}
+    (h_near : S.IsNear γ) (hb : 1 ≤ S.b) (v : InfinitePlace E)
+    {w x : Fin (𝔰.ϱ + 1) → E} (hw : frameImage 1 *ᵥ w = frameImage γ *ᵥ x)
+    {B : ℝ} (hx : ∀ i, ‖Φ v (x i)‖ ≤ B) (a : Fin (𝔰.ϱ + 1)) :
+    ‖Φ v (w a)‖ ≤ S.b ^ (46 * 𝔰.n ^ 2) * (B * S.b ^ (1 + 23 * 𝔰.ϱ + 37 * 𝔰.n)) := by
+  obtain ⟨y, hy, hγy⟩ := h_near
+  have h_box : y v ∈ frameBox S.frameBoxRadius := mem_frameBox_of_mem_boxedPoints hy v
+  set z : 𝔰.G₁ := ((S.ratToInf γ)⁻¹ * y) v
+  have hz_box : z ∈ frameBox S.frameBoxRadius := mem_frameBox_of_mem_boxedPoints hγy v
+  let s (i : Fin (𝔰.ϱ + 1)) : ℂ := S.basisScale v (𝔰.besselFrame i)
+  -- The vector `f w = γ f x` has length bounded at the boxed point `γ⁻¹ y` because `x` is; at the
+  -- boxed point `y` this bounds `w`.
+  have h_same : ∑ i, (Φ v (w i) / s i) • frameVector (y v) i =
+      ∑ i, (Φ v (x i) / s i) • frameVector z i := by
+    calc _ = .toLp 2 ((y v)⁻¹.val.val *ᵥ fun i : 𝔰.BesselIndex ↦
+            Φ v ((frameImage 1 *ᵥ w) i) / S.basisScale v i) := by
+          simpa only [map_one, inv_one, one_mul, OneMemClass.coe_one, Units.val_one] using
+            sum_smul_frameVector_eq (1 : S.G E) y v w
+      _ = _ := by
+        rw [hw]
+        exact (sum_smul_frameVector_eq γ y v x).symm
+  have h_size : besselLength (y v) ≤ S.b ^ (7 * 𝔰.n) :=
+    (inCut_of_mem_boxedPoints hy v).trans
+      (pow_le_pow_right₀ hb (by linarith [S.ten_pow_five_le_varrho]))
+  have h_coeff : ‖Φ v (w a)‖ / ‖s a‖ ≤ S.b ^ (46 * 𝔰.n ^ 2) *
+      (B * S.b ^ (1 + 23 * 𝔰.ϱ + 37 * 𝔰.n)) / ‖s a‖ :=
+    calc _ ≤ S.b ^ (46 * 𝔰.n ^ 2) * ‖∑ i, (Φ v (w i) / s i) • frameVector (y v) i‖ := by
+          rw [← norm_div]
+          exact norm_coeff_le_norm_sum_frameVector h_box h_size (fun i ↦ Φ v (w i) / s i) _
+      _ ≤ _ := by
+        grw [h_same, norm_sum_div_basisScale_smul_frameVector_le hz_box v hx a, ← mul_div_assoc]
+  rwa [div_le_div_iff_of_pos_right (norm_pos_iff.2 (S.basisScale_ne_zero v _))] at h_coeff
+
 /-- Let `S` satisfy the standing hypotheses `S.IsAdmissible` on the level and the sizes. Let `γ`
 have cell rank `j`. Let `γ` also be near. Let `Y` be the first `j` rows of `S.frameProducts γ`
 completed by rows of `1`. If `j ≤ k`, column `k` of `S.sharedVectors j γ` consists of the
@@ -405,8 +433,7 @@ lemma HasCellRank.norm_sharedVectors_le [S.IsAdmissible]
     {j : Fin (𝔰.ϱ + 2)} {γ : S.G E} (h : S.HasCellRank j γ) (h_near : S.IsNear γ)
     (v : InfinitePlace E) (a : Fin 𝔰.ϱ) (k : Fin (𝔰.ϱ + 1)) :
     ‖Φ v (S.sharedVectors j γ a k)‖ ≤ S.b ^ (182 * 𝔰.n ^ 2) := by
-  -- The vector is `γ f x = f w` with `x` a column of the adjugate of `Y`. At the boxed point
-  -- `γ⁻¹ y` its length is bounded because `x` is; at the boxed point `y` this bounds `w`.
+  -- The vector is `γ f x = f w` with `x` a column of the adjugate of `Y`.
   have hb : 1 ≤ S.b := S.one_le_b
   rw [sharedVectors, of_apply]
   split_ifs with hk
@@ -415,38 +442,13 @@ lemma HasCellRank.norm_sharedVectors_le [S.IsAdmissible]
   set Y : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) E := paddedLeading j (S.frameProducts γ)
   have hY (i : Fin (𝔰.ϱ + 1)) : ‖Φ v (Y.adjugate i k)‖ ≤ S.b ^ ((2 + 134 * 𝔰.n) * 𝔰.ϱ) :=
     h_near.norm_adjugate_paddedLeading_le j v i k
-  obtain ⟨y, hy, hγy⟩ := h_near
-  have h_box : y v ∈ frameBox S.frameBoxRadius := mem_frameBox_of_mem_boxedPoints hy v
-  set z : 𝔰.G₁ := ((S.ratToInf γ)⁻¹ * y) v
-  have hz_box : z ∈ frameBox S.frameBoxRadius := mem_frameBox_of_mem_boxedPoints hγy v
   obtain ⟨w, hw⟩ : ∃ w : Fin (𝔰.ϱ + 1) → E,
       frameImage 1 *ᵥ w = frameImage γ *ᵥ Y.adjugate.col k :=
     h.exists_frameImage_one_mulVec_eq hk
   have h_entry : (frameImage γ.val.val * Y.adjugate) (.inl a) k = w a.castSucc := by
     change (frameImage γ.val.val *ᵥ Y.adjugate.col k) (.inl a) = _
     rw [← hw, frameImage_one_mulVec, Sum.elim_inl, Fin.init]
-  let s (i : Fin (𝔰.ϱ + 1)) : ℂ := S.basisScale v (𝔰.besselFrame i)
-  have h_same : ∑ i, (Φ v (w i) / s i) • frameVector (y v) i =
-      ∑ i, (Φ v (Y.adjugate i k) / s i) • frameVector z i := by
-    calc _ = .toLp 2 ((y v)⁻¹.val.val *ᵥ fun i : 𝔰.BesselIndex ↦
-            Φ v ((frameImage 1 *ᵥ w) i) / S.basisScale v i) := by
-          simpa only [map_one, inv_one, one_mul, OneMemClass.coe_one, Units.val_one] using
-            sum_smul_frameVector_eq (1 : S.G E) y v w
-      _ = _ := by
-        rw [hw]
-        exact (sum_smul_frameVector_eq γ y v (Y.adjugate.col k)).symm
-  have h_size : besselLength (y v) ≤ S.b ^ (7 * 𝔰.n) :=
-    (inCut_of_mem_boxedPoints hy v).trans
-      (pow_le_pow_right₀ hb (by linarith [S.ten_pow_five_le_varrho]))
-  have h_coeff : ‖Φ v (w a.castSucc)‖ / ‖s a.castSucc‖ ≤ S.b ^ (46 * 𝔰.n ^ 2) *
-      (S.b ^ ((2 + 134 * 𝔰.n) * 𝔰.ϱ) * S.b ^ (1 + 23 * 𝔰.ϱ + 37 * 𝔰.n)) / ‖s a.castSucc‖ :=
-    calc _ ≤ S.b ^ (46 * 𝔰.n ^ 2) * ‖∑ i, (Φ v (w i) / s i) • frameVector (y v) i‖ := by
-          rw [← norm_div]
-          exact norm_coeff_le_norm_sum_frameVector h_box h_size (fun i ↦ Φ v (w i) / s i) _
-      _ ≤ _ := by
-        grw [h_same, norm_sum_div_basisScale_smul_frameVector_le hz_box v hY a.castSucc,
-          ← mul_div_assoc]
-  rw [div_le_div_iff_of_pos_right (norm_pos_iff.2 (S.basisScale_ne_zero v _))] at h_coeff
+  have h_coeff := h_near.norm_le_of_frameImage_one_mulVec_eq hb v hw hY a.castSucc
   have h_exponent : 46 * 𝔰.n ^ 2 + ((2 + 134 * 𝔰.n) * 𝔰.ϱ + (1 + 23 * 𝔰.ϱ + 37 * 𝔰.n)) ≤
       182 * 𝔰.n ^ 2 := by lia
   grw [h_entry, h_coeff, ← pow_add, ← pow_add, pow_le_pow_right₀ hb h_exponent]
@@ -628,8 +630,7 @@ lemma conjTranspose_mul_isotropicRows_eq_neg {γ γ' : S.G E} {ξ : Matrix (Fin 
     ext
     simp [hD, hF, Matrix.mul_apply, splitGram, frameGram, Matrix.one_apply]
   have h_right : Fᴴ * S.ratGram * D = (isotropicRows (S.frameProducts γ))ᴴ * ξ := by
-    ext
-    simp [hD, hF, Matrix.mul_apply, splitGram, frameGram, Matrix.one_apply, apply_ite star]
+    simpa [Floors.IsHermitianUnit.conjTranspose_eq, Matrix.mul_assoc] using congrArg (·ᴴ) h_left
   have h_isotropic : Dᴴ * S.ratGram * D = 0 := by
     ext
     simp [hD, Matrix.mul_apply, splitGram]
@@ -658,7 +659,7 @@ a skew-hermitian matrix over `E` that is integral at every finite place, and let
 `ϱ` rows of `S.frameProducts γ`. Then an element of `S.classUnipotent₀ c`, the unipotent group of
 level `M` fixing the standard frame `f`, adds `M σ P` to the first block of rows of
 `γ f = frameImage γ`. Here `M = S.M` is the product of the two level primes. -/
-lemma exists_frameImage_mul_eq_add_fromRows [HasPrimitiveRoot5040 E]
+lemma exists_frameImage_mul_eq_add_fromRows [HasEnoughRootsOfUnity E 5040]
     (c : S.Classes) (γ : S.G E) {σ : Matrix (Fin 𝔰.ϱ) (Fin 𝔰.ϱ) E} (h_skew : σᴴ = -σ)
     (h_int : IsIntMatrix (Ô E) (finAdeleMatrix σ)) :
     ∃ r ∈ S.classUnipotent₀ c, frameImage (r * γ).val.val =
@@ -678,6 +679,55 @@ lemma exists_frameImage_mul_eq_add_fromRows [HasPrimitiveRoot5040 E]
     Matrix.mul_assoc, inclMatrix_conjTranspose_mul_frameImage, Matrix.mul_assoc, ← Matrix.mul_smul,
     h_incl]⟩
 
+/-- The first `𝔰.ϱ` columns of the adjugate of a `(𝔰.ϱ + 1) × (𝔰.ϱ + 1)` matrix `Y`. -/
+private noncomputable abbrev adjugateCastSucc {𝔰 : Shape}
+    (Y : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) E) : Matrix (Fin (𝔰.ϱ + 1)) (Fin 𝔰.ϱ) E :=
+  Y.adjugate.submatrix id castSucc
+
+/-- If two frames `γ` and `γ'` have the same matrix of products `Z = S.frameProducts γ` with
+nonzero `j`-th leading minor, the same shared vectors `S.sharedVectors j`, and frame difference
+`fromRows (S.frameModulus j Z • X) 0`, then `Xᴴ * P = -(Pᴴ * X)` and
+`X * adjugateCastSucc Y * P = Y.det • X`, where `Y = paddedLeading j Z` and
+`P = isotropicRows Z`. -/
+private lemma skew_and_mul_adjugate_mul_isotropicRows_of_frameImage_diff
+    {𝔰 : Shape} {S : Filling E 𝔰} {j : Fin (𝔰.ϱ + 2)}
+    {γ γ' : S.G E} (hZ : S.frameProducts γ' = S.frameProducts γ)
+    (h_minor : leadingMinor (S.frameProducts γ) j ≠ 0)
+    (h_shared : S.sharedVectors j γ' = S.sharedVectors j γ)
+    {X : Matrix (Fin 𝔰.ϱ) (Fin (𝔰.ϱ + 1)) E}
+    (h_add : frameImage γ'.val.val =
+      frameImage γ.val.val + fromRows (S.frameModulus j (S.frameProducts γ) • X) 0) :
+    Xᴴ * isotropicRows (S.frameProducts γ) = -((isotropicRows (S.frameProducts γ))ᴴ * X) ∧
+      X * adjugateCastSucc (paddedLeading j (S.frameProducts γ)) *
+          isotropicRows (S.frameProducts γ) =
+        (paddedLeading j (S.frameProducts γ)).det • X := by
+  set Y : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) E := paddedLeading j (S.frameProducts γ)
+  set P : Matrix (Fin 𝔰.ϱ) (Fin (𝔰.ϱ + 1)) E := isotropicRows (S.frameProducts γ)
+  have h_modulus : S.frameModulus j (S.frameProducts γ) ≠ 0 := frameModulus_ne_zero h_minor
+  have h_gram : Xᴴ * P = -(Pᴴ * X) := by
+    have h_real : star (S.frameModulus j (S.frameProducts γ)) =
+        S.frameModulus j (S.frameProducts γ) := by simp [frameModulus, mul_comm]
+    have h_skew : (S.frameModulus j (S.frameProducts γ) • X)ᴴ * P =
+        -(Pᴴ * (S.frameModulus j (S.frameProducts γ) • X)) :=
+          conjTranspose_mul_isotropicRows_eq_neg h_add
+    rw [conjTranspose_smul, h_real, Matrix.smul_mul, Matrix.mul_smul, ← smul_neg] at h_skew
+    exact smul_right_injective _ h_modulus h_skew
+  have h_diff : (frameImage γ'.val.val - frameImage γ.val.val).toRows₁ =
+      S.frameModulus j (S.frameProducts γ) • X := by
+    simp [h_add]
+  -- The columns `k ≥ j` of `X adj Y` vanish, as the shared vectors agree. At the top cell rank the
+  -- last column vanishes too.
+  have h_solve : X * adjugateCastSucc Y * P = Y.det • X := by
+    refine mul_adjugate_mul_isotropicRows fun i k hk ↦ ?_
+    obtain hj | hj := le_or_gt j.val k.val
+    · have h_zero : ((S.frameModulus j (S.frameProducts γ) • X) * Y.adjugate) i k = 0 := by
+        rw [← h_diff]
+        exact frameImage_sub_mul_adjugate_apply_eq_zero hZ h_shared i hj
+      rwa [Matrix.smul_mul, Matrix.smul_apply, smul_eq_zero_iff_right h_modulus] at h_zero
+    · obtain rfl : k = 𝔰.top := hk.resolve_left hj.not_ge
+      exact congrFun (mulVec_adjugate_top_eq_zero hj h_minor h_gram) i
+  exact ⟨h_gram, h_solve⟩
+
 /-- Let `S` satisfy the standing hypotheses `S.IsAdmissible` on the level and the sizes. Let `γ` and
 `γ'` have the same integral matrix of products `Z = S.frameProducts γ` with nonzero leading minor of
 order `j`, and the same shared vectors `S.sharedVectors j`. Let `Y` be the first `j` rows of `Z`
@@ -685,7 +735,7 @@ completed by rows of `1`. If the two frames agree outside the isotropic space an
 `S.frameModulus j Z = M det (Y Yᴴ)` times an integral matrix `X`, then a move, an element of the
 unipotent group `S.classUnipotent₀ c` of level `M = S.M` fixing the standard frame, carries the
 frame of `γ` to that of `γ'`. -/
-lemma exists_mem_classUnipotent₀_frameImage_mul_eq [HasPrimitiveRoot5040 E] {𝔰 : Shape}
+lemma exists_mem_classUnipotent₀_frameImage_mul_eq [HasEnoughRootsOfUnity E 5040] {𝔰 : Shape}
     {S : Filling E 𝔰} {j : Fin (𝔰.ϱ + 2)} {γ γ' : S.G E} (c : S.Classes)
     (hZ : S.frameProducts γ' = S.frameProducts γ)
     (hZ_int : ∀ a b : Fin (𝔰.ϱ + 1), IsIntegral ℤ (S.frameProducts γ a b))
@@ -704,31 +754,13 @@ lemma exists_mem_classUnipotent₀_frameImage_mul_eq [HasPrimitiveRoot5040 E] {�
   have hO : IsStarStable O := isStarStable_comap_Ô
   set Y : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) E := paddedLeading j (S.frameProducts γ)
   set P : Matrix (Fin 𝔰.ϱ) (Fin (𝔰.ϱ + 1)) E := isotropicRows (S.frameProducts γ)
-  let α : Matrix (Fin (𝔰.ϱ + 1)) (Fin 𝔰.ϱ) E := Y.adjugate.submatrix id castSucc
-  have h_modulus : S.frameModulus j (S.frameProducts γ) ≠ 0 := frameModulus_ne_zero h_minor
+  let α : Matrix (Fin (𝔰.ϱ + 1)) (Fin 𝔰.ϱ) E := adjugateCastSucc Y
   have h_add : frameImage γ'.val.val =
       frameImage γ.val.val + fromRows (S.frameModulus j (S.frameProducts γ) • X) 0 := by
     rw [← h_diff]
     ext (a | i) b <;> simp [h_rows]
-  have h_gram : Xᴴ * P = -(Pᴴ * X) := by
-    have h_real : star (S.frameModulus j (S.frameProducts γ)) =
-        S.frameModulus j (S.frameProducts γ) := by simp [frameModulus, mul_comm]
-    have h_skew : (S.frameModulus j (S.frameProducts γ) • X)ᴴ * P =
-        -(Pᴴ * (S.frameModulus j (S.frameProducts γ) • X)) :=
-          conjTranspose_mul_isotropicRows_eq_neg h_add
-    rw [conjTranspose_smul, h_real, Matrix.smul_mul, Matrix.mul_smul, ← smul_neg] at h_skew
-    exact smul_right_injective _ h_modulus h_skew
-  -- The columns `k ≥ j` of `X adj Y` vanish, as the shared vectors agree. At the top cell rank the
-  -- last column vanishes too.
-  have h_solve : X * α * P = Y.det • X := by
-    refine mul_adjugate_mul_isotropicRows fun i k hk ↦ ?_
-    obtain hj | hj := le_or_gt j.val k.val
-    · have h_zero : ((S.frameModulus j (S.frameProducts γ) • X) * Y.adjugate) i k = 0 := by
-        rw [← h_diff]
-        exact frameImage_sub_mul_adjugate_apply_eq_zero hZ h_shared i hj
-      rwa [Matrix.smul_mul, Matrix.smul_apply, smul_eq_zero_iff_right h_modulus] at h_zero
-    · obtain rfl : k = 𝔰.top := hk.resolve_left hj.not_ge
-      exact congrFun (mulVec_adjugate_top_eq_zero hj h_minor h_gram) i
+  obtain ⟨h_gram, h_solve⟩ : Xᴴ * P = -(Pᴴ * X) ∧ X * α * P = Y.det • X :=
+    skew_and_mul_adjugate_mul_isotropicRows_of_frameImage_diff hZ h_minor h_shared h_add
   have hY : IsIntMatrix O Y := isIntMatrix_paddedLeading hZ_int
   have hP : IsIntMatrix O P := fun a b ↦ algebraMap_mem_Ô.2 (hZ_int a.castSucc b)
   have hσ_int : IsIntMatrix O (skewSolution P X α Y.det) :=

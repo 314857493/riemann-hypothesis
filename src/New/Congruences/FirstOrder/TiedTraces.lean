@@ -62,9 +62,6 @@ open Pi Fintype Polynomial Nat Group Submodule ComplexOrder
 
 attribute [local instance low] Fintype.ofFinite
 
--- Ring homomorphisms are additive and multiplicative: the direct instances are tried first.
-attribute [local instance 1100] RingHomClass.toAddMonoidHomClass MonoidHomClass.toMulHomClass
-
 namespace New.Patching.TaylorWilesPlaces
 
 open Valued
@@ -83,10 +80,6 @@ structure LocalChoice (Q : TaylorWilesPlaces E J m) (j : J) where
   /-- The logarithm modulo `m` on the units of the residue field, to the base the residue of
   `tameUnit`. -/
   ind : (ResField (Q.place j))ˣ →* Multiplicative (ZMod m)
-  /-- `ϖ` is a uniformiser. -/
-  v_ϖ : v ϖ.val = .exp (-1)
-  /-- `tameUnit` is a unit of the ring of integers. -/
-  v_tameUnit : v tameUnit.val = 1
   /-- The Artin symbol of `ϖ` is the class of `φ`. -/
   localArtin_ϖ : localArtin Gal(Ω/E) (Q.frobData j).valuationSubring (Q.place j) ϖ =
     ⟦⟨(Q.frobData j).frob, inv_mem_iff.1 (Q.frobData j).isFrob_inv.1⟩⟧
@@ -104,8 +97,8 @@ residue field, to the base the residue of that unit. -/
 lemma nonempty_localChoice (Q : TaylorWilesPlaces E J m) (j : J) : Nonempty (Q.LocalChoice j) := by
   obtain ⟨z, z_tame⟩ : ∃ z : (LocField (Q.place j))ˣ, (Q.frobData j).isPlaceOver.IsTameUnit z :=
     (Q.frobData j).isPlaceOver.exists_isTameUnit
-  obtain ⟨hz, art_z, gen_z, v_z⟩ := z_tame
-  obtain ⟨ϖ, v_ϖ, art_ϖ⟩ := (Q.frobData j).isPlaceOver.exists_localArtin_eq
+  obtain ⟨hz, art_z, gen_z⟩ := z_tame
+  obtain ⟨ϖ, -, art_ϖ⟩ := (Q.frobData j).isPlaceOver.exists_localArtin_eq
     (Q.frobData j).isFrob_inv 1
   obtain ⟨ind, h_ind⟩ : ∃ ind : (ResField (Q.place j))ˣ →* Multiplicative (ZMod m),
       ind (residueUnit z.val) = .ofAdd 1 := by
@@ -114,11 +107,16 @@ lemma nonempty_localChoice (Q : TaylorWilesPlaces E J m) (j : J) : Nonempty (Q.L
       eq_residueUnit rfl rfl
     rw [← residue_eq]
     exact exists_residue_log (Q.dvd_q_sub_one j) gen_z
-  exact ⟨ϖ, z, ind, v_ϖ, v_z, art_ϖ, art_z, h_ind⟩
+  exact ⟨ϖ, z, ind, art_ϖ, art_z, h_ind⟩
 
 namespace LocalChoice
 
 variable {Q : TaylorWilesPlaces E J m} {j : J} (P : Q.LocalChoice j) {N : ℕ} [NeZero N]
+
+/-- The Artin symbol of the chosen element is a geometric Frobenius, so it is a uniformiser. -/
+lemma v_ϖ : v P.ϖ.val = .exp (-1) := by
+  simpa using (Q.frobData j).isPlaceOver.valuation_eq_of_localArtin_frob_pow (m := 1)
+    (by simpa using (Q.frobData j).isFrob_inv) P.localArtin_ϖ
 
 /-- The logarithm `ind₁ g = ind g₁₁` of the first entry, on the stabiliser in `GL_N(𝔽_w)` of the
 line of the first basis vector. -/
@@ -139,6 +137,8 @@ noncomputable def diamond : GL (Fin N) (ResField (Q.place j)) :=
 lemma transfer_indLine : (P.indLine (N := N)).transfer = P.indDet :=
   transfer_comp_firstEntry P.ind
 
+/-- Evaluates `P.indDet` on `P.diamond` as `.ofAdd 1`, used in `AuxiliaryPrimeTie.lean`
+and `TiedTraces.lean` when evaluating tied traces at the diamond operator. -/
 lemma indDet_diamond : P.indDet (P.diamond (N := N)) = .ofAdd 1 := by
   rw [MonoidHom.comp_apply, show Matrix.GeneralLinearGroup.det (P.diamond (N := N)) =
     residueUnit P.tameUnit.val from Units.ext (by simp [diamond, ← Units.coe_prod]), P.ind_tameUnit]
@@ -169,13 +169,14 @@ noncomputable def lineRep (j : J) :
     residueLineStabilizer (ResField (Q.place j)) (card n) →* D.integralEnd Q.place :=
   (D.placeRep Q j).comp (residueLineStabilizer (ResField (Q.place j)) (card n)).subtype
 
-omit [Nonempty n] in
+omit [Nonempty n] [DecidableEq J] in
 /-- If the auxiliary places `w j = Q.place j` are off the base level, the Hecke algebra commutes
 with `D.residueRep Q`, the action of `∏ GL_n(𝔽_{w j})` on the forms of principal level. -/
 lemma commute_heckeAction_residueRep (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (Q.place j))
     (s : D.heckeAlgebra Q.place)
       (g : ∀ j : J, GL (Fin (card n)) (ResField (Q.place j))) :
     Commute (heckeAction s) (D.residueRep Q g) := by
+  let : DecidableEq J := Classical.decEq J
   -- The elements that commute with `s` form a submonoid that contains each factor.
   suffices g ∈ (Submonoid.centralizer {heckeAction s}).comap (D.residueRep Q) by
     simpa [Submonoid.mem_centralizer_iff, commute_iff_eq] using this
@@ -300,6 +301,8 @@ def IsGalRepTwist (N : Isotypic V κ → GalRep ℓ E n) (a : Gal(Ω/E) →* Ell
     (N x g).val = algebraMap EllAdicIntegers (PadicAlgCl ℓ) (a g) • (x.galRep g).val
 
 omit [Nonempty n] [V.IsStd] [WeilData E] in
+/-- Unfolds the twisted Galois action `(N x g).val` as `a g • (x.galRep g).val`, used in
+`charpoly_coeff_mem_heckeAlgebra` and `tameTrace_smul_eq_aevalHecke`. -/
 lemma IsGalRepTwist.coe_apply (hN : IsGalRepTwist N a) (x : Isotypic V κ) (g : Gal(Ω/E)) :
     (N x g).val = algebraMap EllAdicIntegers (PadicAlgCl ℓ) (a g) • (x.galRep g).val :=
   hN x g
@@ -339,6 +342,34 @@ modulo the maximal ideal at every element of the Galois group. -/
 def IsCongruent (x x' : Isotypic V κ) : Prop :=
   ∀ (g : Gal(Ω/E)) (i : ℕ), ‖(N x g).val.charpoly.coeff i - (N x' g).val.charpoly.coeff i‖ < 1
 
+omit [DecidableEq J] in
+/-- Let `N` send each system `x` to the twist of `x.galRep` by a character `a` with values in the
+ℓ-adic integers (`IsGalRepTwist N a`), and suppose that for every system `x` of level `L` of the
+base data `D` and every element `g` of the Galois group the coefficients of the characteristic
+polynomial of `N x g` have norm at most `1`. Let `π` be a system, and call a system `x`
+congruent to `π` (`IsCongruent N`) if the characteristic polynomials of `N x g` and `N π g` agree
+modulo the maximal ideal for every `g`. If `x'` is a system of level `L` that is not congruent to
+`π`, then there is an element `u` of the Hecke algebra `D.heckeAlgebra L` that vanishes at `x'`
+and has norm at least `1` at every system of level `L` congruent to `π`. -/
+private lemma exists_heckeAlgebra_eq_zero_and_one_le_norm (hN : IsGalRepTwist N a)
+    (h_int : ∀ (x : D.Eigensystem L) (g : Gal(Ω/E)) (i : ℕ), ‖(N x g).val.charpoly.coeff i‖ ≤ 1)
+    (π : Isotypic V κ) (x' : {x : D.Eigensystem L // ¬IsCongruent N x.val π}) :
+    ∃ u : D.heckeAlgebra L,
+      u.val x'.val = 0 ∧ ∀ x : D.Eigensystem L, IsCongruent N x.val π → 1 ≤ ‖u.val x‖ := by
+  obtain ⟨g, i, h_far⟩ : ∃ (g : Gal(Ω/E)) (i : ℕ),
+      1 ≤ ‖(N x'.val.val g).val.charpoly.coeff i - (N π g).val.charpoly.coeff i‖ := by
+    simpa [IsCongruent] using x'.property
+  let b : EllAdicIntegers := ⟨(N x'.val.val g).val.charpoly.coeff i, h_int x'.val g i⟩
+  let val : D.heckeAlgebra L :=
+    ⟨fun x ↦ (N x.val g).val.charpoly.coeff i, charpoly_coeff_mem_heckeAlgebra hN g i⟩
+  have h_apart (x : D.Eigensystem L) (hx : IsCongruent N x.val π) :
+      1 ≤ ‖(N x'.val.val g).val.charpoly.coeff i - (N x.val g).val.charpoly.coeff i‖ := by
+    by_contra! h_near
+    refine h_far.not_gt ?_
+    rw [← sub_add_sub_cancel _ ((N x.val g).val.charpoly.coeff i)]
+    exact (IsUltrametricDist.norm_add_le_max ..).trans_lt (max_lt h_near (hx g i))
+  exact ⟨algebraMap EllAdicIntegers (D.heckeAlgebra L) b - val, sub_self _, h_apart⟩
+
 open Finset in
 omit [DecidableEq J] in
 /-- If `N` is the twist of the Galois representations by `a` (`IsGalRepTwist`) and the
@@ -357,20 +388,8 @@ lemma exists_indicator_isCongruent (hN : IsGalRepTwist N a)
   -- vanishes at all `x'` and has norm at least `1` at each congruent `x`. The indicator is
   -- `1 - ∏ (1 - sepProd / sepProd x)`.
   have separate (x' : {x : D.Eigensystem L // ¬IsCongruent N x.val π}) : ∃ u : D.heckeAlgebra L,
-      u.val x'.val = 0 ∧ ∀ x : D.Eigensystem L, IsCongruent N x.val π → 1 ≤ ‖u.val x‖ := by
-    obtain ⟨g, i, h_far⟩ : ∃ (g : Gal(Ω/E)) (i : ℕ),
-        1 ≤ ‖(N x'.val.val g).val.charpoly.coeff i - (N π g).val.charpoly.coeff i‖ := by
-      simpa [IsCongruent] using x'.property
-    let b : EllAdicIntegers := ⟨(N x'.val.val g).val.charpoly.coeff i, h_int x'.val g i⟩
-    let val : D.heckeAlgebra L :=
-      ⟨fun x ↦ (N x.val g).val.charpoly.coeff i, charpoly_coeff_mem_heckeAlgebra hN g i⟩
-    have h_apart (x : D.Eigensystem L) (hx : IsCongruent N x.val π) :
-        1 ≤ ‖(N x'.val.val g).val.charpoly.coeff i - (N x.val g).val.charpoly.coeff i‖ := by
-      by_contra! h_near
-      refine h_far.not_gt ?_
-      rw [← sub_add_sub_cancel _ ((N x.val g).val.charpoly.coeff i)]
-      exact (IsUltrametricDist.norm_add_le_max ..).trans_lt (max_lt h_near (hx g i))
-    exact ⟨algebraMap EllAdicIntegers (D.heckeAlgebra L) b - val, sub_self _, h_apart⟩
+      u.val x'.val = 0 ∧ ∀ x : D.Eigensystem L, IsCongruent N x.val π → 1 ≤ ‖u.val x‖ :=
+    exists_heckeAlgebra_eq_zero_and_one_le_norm hN h_int π x'
   choose u u_zero u_unit using separate
   let sepProd : D.heckeAlgebra L := ∏ x', u x'
   have h_zero (x : D.Eigensystem L) (hx : ¬IsCongruent N x.val π) : sepProd.val x = 0 := by
@@ -383,7 +402,7 @@ lemma exists_indicator_isCongruent (hN : IsGalRepTwist N a)
   let A : D.heckeAlgebra L := 1 - ∏ y : Cong, (1 - inv y • sepProd)
   have A_apply (x : D.Eigensystem L) :
       A.val x = 1 - ∏ y : Cong, (1 - (sepProd.val y.val)⁻¹ * sepProd.val x) := by
-    simp [A, inv]
+    simp [A]
     rfl
   refine ⟨A, fun x hx ↦ ?_, fun x hx ↦ by simp [A_apply, h_zero x hx]⟩
   rw [A_apply, prod_eq_zero (mem_univ (⟨x, hx⟩ : Cong))
@@ -432,6 +451,62 @@ noncomputable def tiedIdeal (hN : IsGalRepTwist N a) (H : J → EllAdicIntegers[
 
 /-! ### One place: the dictionary between Galois elements and operators on forms -/
 
+variable {Q} in
+omit [Nonempty n] [DecidableEq J] [V.IsStd] [WeilData E] in
+/-- For a finite group `Γ` acting via `ρ` and a character `χ : Γ → Multiplicative (ZMod (ℓ ^ ν))`,
+the linear map sending `F : ZMod (ℓ ^ ν) → ℂ` to
+`∑ γ, (F (χ γ - shift) - root * F (χ γ)) • ρ γ y`. -/
+private noncomputable def shiftedOrbitMap {Γ : Type*} [Group Γ] [Fintype Γ]
+    (ρ : Γ →* D.integralEnd Q.place) (χ : Γ →* Multiplicative (ZMod (ℓ ^ ν)))
+    (shift : ZMod (ℓ ^ ν)) (root : ℂ) (y : D.formsOfLevel Q.place) :
+    (ZMod (ℓ ^ ν) → ℂ) →ₗ[ℂ] D.formsOfLevel Q.place :=
+  ∑ γ : Γ, LinearMap.smulRight (.proj ((χ γ).toAdd - shift) - root • .proj (χ γ).toAdd :
+    (ZMod (ℓ ^ ν) → ℂ) →ₗ[ℂ] ℂ) ((ρ γ).val y)
+
+variable {Q} in
+omit [Nonempty n] [Fintype J] [DecidableEq J] [V.IsStd] [WeilData E] in
+/-- Pointwise evaluation of `shiftedOrbitMap`. -/
+private lemma shiftedOrbitMap_apply {Γ : Type*} [Group Γ] [Fintype Γ]
+    (ρ : Γ →* D.integralEnd Q.place) (χ : Γ →* Multiplicative (ZMod (ℓ ^ ν)))
+    (shift : ZMod (ℓ ^ ν)) (root : ℂ) (y : D.formsOfLevel Q.place) (F : ZMod (ℓ ^ ν) → ℂ) :
+    shiftedOrbitMap ρ χ shift root y F =
+      ∑ γ : Γ, (F ((χ γ).toAdd - shift) - root * F (χ γ).toAdd) • (ρ γ).val y := by
+  simp [shiftedOrbitMap]
+
+variable {Q} in
+omit [Nonempty n] [Fintype J] [DecidableEq J] [V.IsStd] [WeilData E] in
+/-- If `ρ γ` lies in `D.localOperators Q j` for every `γ` and `y` lies in the isotypic component
+`x`, then every value `shiftedOrbitMap ρ χ shift root y F` stays in `x`. -/
+private lemma shiftedOrbitMap_mem_isotypic {j : J} {Γ : Type*} [Group Γ] [Fintype Γ]
+    {ρ : Γ →* D.integralEnd Q.place} (χ : Γ →* Multiplicative (ZMod (ℓ ^ ν)))
+    (shift : ZMod (ℓ ^ ν)) (root : ℂ) {x : D.Eigensystem Q.place}
+    {y : D.formsOfLevel Q.place} (hρ : ∀ γ : Γ, ρ γ ∈ D.localOperators Q j)
+    (hy : (y : V.forms κ) ∈ (x : Isotypic V κ).val) (F : ZMod (ℓ ^ ν) → ℂ) :
+    (shiftedOrbitMap ρ χ shift root y F : V.forms κ) ∈ (x : Isotypic V κ).val := by
+  have hρ_mem (γ : Γ) : ((ρ γ).val y : V.forms κ) ∈ (x : Isotypic V κ).val := by
+    obtain ⟨⟨A, hA_local⟩, hA⟩ := hρ γ
+    simpa [hA] using Isotypic.map_mem hA_local hy
+  simp [shiftedOrbitMap_apply, sum_mem, smul_mem, hρ_mem]
+
+variable {Q} in
+omit [Nonempty n] [Fintype J] [DecidableEq J] [V.IsStd] [WeilData E] in
+/-- On an additive character `ψ` of `ZMod (ℓ ^ ν)`, `shiftedOrbitMap ρ χ shift root y ψ` is a
+`ψ⁻¹ ∘ χ`-eigenvector for `ρ`, and vanishes whenever `ψ⁻¹ shift = root`. -/
+private lemma shiftedOrbitMap_apply_addChar {Γ : Type*} [Group Γ] [Fintype Γ]
+    (ρ : Γ →* D.integralEnd Q.place) (χ : Γ →* Multiplicative (ZMod (ℓ ^ ν)))
+    (shift : ZMod (ℓ ^ ν)) (root : ℂ) (y : D.formsOfLevel Q.place)
+    (ψ : AddChar (ZMod (ℓ ^ ν)) ℂ) :
+    (∀ γ : Γ, (ρ γ).val (shiftedOrbitMap ρ χ shift root y ψ) =
+        ψ⁻¹ (χ γ).toAdd • shiftedOrbitMap ρ χ shift root y ψ) ∧
+      (ψ⁻¹ shift = root → shiftedOrbitMap ρ χ shift root y ψ = 0) := by
+  refine ⟨fun γ ↦ ?_, fun hψ ↦ ?_⟩
+  · -- Shifting the summation index by `γ`: `T ψ` is an eigenvector with character `ψ⁻¹ ∘ χ`.
+    rw [shiftedOrbitMap_apply, map_sum, Finset.smul_sum]
+    refine sum_equiv (.mulLeft γ) _ _ fun δ ↦ ?_
+    simp [← ψ.map_add_eq_mul, smul_smul, mul_left_comm, mul_sub, add_sub]
+  · -- The weights of `T ψ` carry the factor `ψ (-shift) - root`.
+    simp [← hψ, shiftedOrbitMap_apply, sub_eq_neg_add, ψ.map_add_eq_mul]
+
 omit [Nonempty n] [DecidableEq J] [V.IsStd] [WeilData E] in
 /-- Let a finite group `Γ` act through `ρ` by operators supported at the place `Q.place j`, let
 `W = ∑ γ, weight (χ γ) • ρ γ` and `BW = B ∘ W`, and let `r`, `s` lie in the Hecke algebra. Suppose
@@ -452,37 +527,22 @@ lemma weightedSum_mul_heckeAction_eq_of_eigen {j : J} {r s : D.heckeAlgebra Q.pl
       ιℓ.symm (r.val x) • (z : V.forms κ) = ιℓ.symm (s.val x) • B z)
     (h_weight : ∀ x : ZMod (ℓ ^ ν), f (x - shift) - root * f x = weight x) :
     weightedSum ρ χ weight * heckeAction r = BW * heckeAction s := by
-  -- Test on a form `y` of one system `x`. For F : Z/ℓ^ν → ℂ let T F be the sum of the terms
-  -- (F (χ γ - shift) - root F (χ γ)) • ρ γ y; T f is the weighted sum applied to `y`. The claim is
-  -- linear in F, so it may be checked on characters ψ, where T ψ is an eigenvector or zero.
+  -- Test on a form `y` of one system `x`. For `F : Z/ℓ^ν → ℂ` let `T F` be the sum of the terms
+  -- `(F (χ γ - shift) - root F (χ γ)) • ρ γ y`; `T f` is the weighted sum applied to `y`. The
+  -- claim is linear in `F`, so it may be checked on characters `ψ`, where `T ψ` is an eigenvector
+  -- or zero.
   refine Subtype.ext (formEnd_ext fun x y hy ↦ Subtype.ext ?_)
-  let T : (ZMod (ℓ ^ ν) → ℂ) →ₗ[ℂ] D.formsOfLevel Q.place :=
-    ∑ γ : Γ, LinearMap.smulRight (.proj ((χ γ).toAdd - shift) - root • .proj (χ γ).toAdd :
-      (ZMod (ℓ ^ ν) → ℂ) →ₗ[ℂ] ℂ) ((ρ γ).val y)
-  have hT (F : ZMod (ℓ ^ ν) → ℂ) :
-      T F = ∑ γ : Γ, (F ((χ γ).toAdd - shift) - root * F (χ γ).toAdd) • (ρ γ).val y := by simp [T]
-  have hT_mem (F : ZMod (ℓ ^ ν) → ℂ) : (T F : V.forms κ) ∈ (x : Isotypic V κ).val := by
-    have hρ_mem (γ : Γ) : ((ρ γ).val y : V.forms κ) ∈ (x : Isotypic V κ).val := by
-      obtain ⟨⟨A, hA_local⟩, hA⟩ := hρ γ
-      simpa [hA] using Isotypic.map_mem hA_local hy
-    simp [hT, sum_mem, smul_mem, hρ_mem]
-  -- Shifting the summation index by γ: T ψ is an eigenvector with character ψ⁻¹ ∘ χ.
-  have hT_eigen (ψ : AddChar (ZMod (ℓ ^ ν)) ℂ) (γ : Γ) :
-      (ρ γ).val (T ψ) = ψ⁻¹ (χ γ).toAdd • T ψ := by
-    rw [hT, map_sum, Finset.smul_sum]
-    refine sum_equiv (.mulLeft γ) _ _ fun δ ↦ ?_
-    simp [← ψ.map_add_eq_mul, smul_smul, mul_left_comm, mul_sub, add_sub]
-  -- The weights of T ψ carry the factor ψ (-shift) - root.
-  have hT_zero (ψ : AddChar (ZMod (ℓ ^ ν)) ℂ) (hψ : ψ⁻¹ shift = root) : T ψ = 0 := by
-    simp [← hψ, hT, sub_eq_neg_add, ψ.map_add_eq_mul]
-  -- The characters are a basis of the functions on Z/ℓ^ν.
+  let T := shiftedOrbitMap ρ χ shift root y
+  -- The characters are a basis of the functions on `Z/ℓ^ν`.
   have key : ιℓ.symm (r.1 x) • (formsOfLevel Q.place).subtype ∘ₗ T = ιℓ.symm (s.1 x) • B ∘ₗ T := by
     refine (AddChar.complexBasis _).ext fun ψ ↦ ?_
+    obtain ⟨hT_eigen, hT_zero⟩ := shiftedOrbitMap_apply_addChar ρ χ shift root y ψ
     by_cases h₀ : T ψ = 0
     · simp [h₀]
-    · simpa using h_eigen x ψ⁻¹ _ (hT_mem ψ) (hT_eigen ψ) (mt (hT_zero ψ) h₀)
+    · simpa using h_eigen x ψ⁻¹ _ (shiftedOrbitMap_mem_isotypic χ shift root hρ hy ψ)
+        hT_eigen (mt hT_zero h₀)
   have hT_f : T f = (weightedSum ρ χ weight).val y := by
-    simp [hT, weightedSum, h_weight, Int.cast_smul_eq_zsmul]
+    simp [T, shiftedOrbitMap_apply, weightedSum, h_weight, Int.cast_smul_eq_zsmul]
   -- Both Hecke operators act on `y` by scalars.
   have h_scalar (t : D.heckeAlgebra Q.place) : (heckeAction t).val y = ιℓ.symm (t.val x) • y :=
     Subtype.ext (diagOp_apply t.val x hy)
@@ -523,7 +583,7 @@ lemma tameTrace_smul_eq_diamond_sub_one (hQ : ∀ j : J, D.IsOffLevel (ℓ := �
       (fun i : Fin (card n) ↦
         ψ (P.ind (residueUnit (diagGL (mulSingle i P.tameUnit)).val.det)).toAdd)
       (x.val.galRep θ.frob).val (x.val.galRep γ).val :=
-    isParahoricCompatible_galRep θ.isPlaceOver P.v_ϖ P.localArtin_ϖ θ.isFrob_inv P.v_tameUnit
+    isParahoricCompatible_galRep θ.isPlaceOver P.localArtin_ϖ θ.isFrob_inv
       P.localArtin_tameUnit (by simp) hℓ hx (coe_eq_zero.not.2 y_ne) 0 eigen (by simp)
   have killed : aeval (x.val.galRep γ).val (X - C (ιℓ (ψ 1))) = 0 :=
     compat.aeval_inertia_eq_zero _ fun i ↦ by simp [← Units.coe_prod, P.ind_tameUnit]
@@ -585,8 +645,7 @@ lemma tameTrace_smul_eq_aevalHecke (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![
   have frob : ιℓ.symm (T * (N x.val g).val).trace • aevalHecke V κ P a p y.val =
       ιℓ.symm (aeval (x.val.galRep θ.frob).val pTwist * T * (N x.val g).val).trace • y.val := by
     simpa only [map_map, iota_comp, aeval_map_algebraMap] using
-      hecke_eq_frob_on_parahoricEigenspace θ.isPlaceOver P.v_ϖ P.localArtin_ϖ θ.isFrob_inv
-        P.v_tameUnit
+      hecke_eq_frob_on_parahoricEigenspace θ.isPlaceOver P.localArtin_ϖ θ.isFrob_inv
         P.localArtin_tameUnit (by simp) hℓ hx (fun s ↦ ψ (P.ind (residueUnit s)).toAdd)
         (ψ.val_isUnit _).ne_zero large_order (pTwist.map (algebraMap _ ℂ))
         (mem_parahoricEigenspace_line hQ P ψ hy)
@@ -757,6 +816,49 @@ lemma lineRep_mul_eq_self (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (Q.plac
   simpa [← localFormRep_apply_eq_lineRep hQ hg₀] using B_fixed g₀ hg₀
 
 omit [V.IsStd] [WeilData E] in
+/-- For forms of weight `κ` on a space `V` of rank `n`, let the auxiliary places `Q.place i` be
+off the base level `D`, let `P` be a local choice at `Q.place j` for an index `j`, with uniformiser
+`ϖ` and Frobenius element `φ`, let `q` be the order of the residue field at `Q.place j`, and let
+`a` be a character. Let `U' = B 1` be `p(Ũ)` after the norm over the stabiliser of the line, where
+`p = (X - q ^ t) H`, `Ũ = a(φ) U`, and `U` is the Hecke operator of `diag (ϖ, 1, …, 1)`. Let `F`
+be an invariant positive-definite scalar product for `V.formTranslation κ`, and let `x` be a base
+eigensystem whose Hecke polynomial at `Q.place j`, scaled by `1 / a(φ)`, is a chain of `t + 1`
+roots `1, q, …, q ^ t` times a divisor of `H`. Then every base-level form `w` in `x` is orthogonal
+under `F` to `(Nm U') y` for every form `y` of level `Q.place`, where `Nm` is the sum over
+`∏ GL_n(𝔽_{Q.place i})`. -/
+private lemma pairing_norm_mul_eq_zero_of_hasRootChain
+    (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (Q.place j))
+    (hB : ∀ (f : ZMod (ℓ ^ ν) → ℤ) (y : D.formsOfLevel Q.place), ((B f).val y : V.forms κ) =
+      aevalHecke V κ P a p ((weightedSum (D.lineRep Q j) P.indLine f).val y))
+    {H : EllAdicIntegers[X]} {t : ℕ}
+    (hp : p = (X - C ((Q.place j).q ^ t : EllAdicIntegers)) * H)
+    {F : V.forms κ →ₗ⋆[ℂ] V.forms κ →ₗ[ℂ] ℂ} (hF : IsUnitary (V.formTranslation κ) F)
+    {x : D.Eigensystem Q.place} (hx : x.val ∈ D.Eigensystem ![])
+    (h_chain : HasRootChain (x.val.heckePolyAt (Q.place j)) (H.map (algebraMap EllAdicIntegers ℂ))
+      (Q.place j).q (algebraMap EllAdicIntegers ℂ (a (Q.frobData j).frob))⁻¹ (t + 1))
+    {w : V.forms κ} (hw : w ∈ x.val.val ⊓ D.formsOfLevel ![]) (y : D.formsOfLevel Q.place) :
+    F w (((∑ g : (j : J) → GL (Fin (card n)) (ResField (Q.place j)), D.residueRep Q g) *
+      B 1).val y).val = 0 := by
+  obtain ⟨-, -, -, h_sys⟩ := hQ j
+  obtain ⟨F_pos, F_inv⟩ := hF
+  have unitary : IsUnitary (localFormRep V κ (Q.apart.star_ne j j)).ρ F :=
+    ⟨F_pos, fun _ _ _ ↦ F_inv ..⟩
+  obtain ⟨w_sph, ev, poly_eq, w_eigen⟩ := hasHeckePolyAt_iff_localFormRep.1
+    (hasHeckePolyAt_of_mem_eigenformsAt (h_sys _ hx hw) (Q.apart.star_ne j j))
+  have orth_B : F w ((B 1).val y).val = 0 := by
+    rw [hB, aevalHecke, ← aeval_map_algebraMap ℂ]
+    simpa [hp, H.map_comp] using pairing_aeval_heckeCoset_eq_zero unitary w_sph poly_eq
+      w_eigen P.v_ϖ (((isUnit _).map a).map _).ne_zero h_chain
+      (weightedSum_indLine_mem_levelSpace hQ P 1 y)
+  have term (g : ∀ j, GL (Fin (card n)) (ResField (Q.place j))) :
+      F w ((D.residueRep Q g).val ((B 1).val y)).val = 0 := by
+    have w_fixed : ((D.residueRep Q g).val ⟨w, formsOfLevel_base_le _ hw.2⟩).val = w :=
+      congrArg Subtype.val (mem_formsOfLevel_empty_iff_residueRep_fixed.1 hw.2 g)
+    rw [← w_fixed]
+    exact (F_inv ..).trans orth_B
+  simp [term]
+
+omit [V.IsStd] [WeilData E] in
 /-- Let the auxiliary places `w i = Q.place i` be off the base level (`hQ`), and let `P` be a local
 choice at `w j` for an index `j`, with uniformiser `ϖ` and Frobenius element `φ`, and let `q` be the
 order of the residue field at `w j`. Let `U' = B 1` be `p(Ũ)` after the norm over the stabiliser of
@@ -775,10 +877,7 @@ lemma heckeAction_mul_norm_mul_eq_zero (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ
         (Q.place j).q (algebraMap EllAdicIntegers ℂ (a (Q.frobData j).frob))⁻¹ (t + 1)) :
     heckeAction δ * (∑ g : (j : J) → GL (Fin (card n)) (ResField (Q.place j)), D.residueRep Q g) *
       B 1 = 0 := by
-  obtain ⟨-, -, -, h_sys⟩ := hQ j
-  obtain ⟨F, F_pos, F_inv⟩ := V.exists_isUnitary_formTranslation κ
-  have unitary : IsUnitary (localFormRep V κ (Q.apart.star_ne j j)).ρ F :=
-    ⟨F_pos, fun _ _ _ ↦ F_inv ..⟩
+  obtain ⟨F, hF⟩ := V.exists_isUnitary_formTranslation κ
   -- The values of `S = Nm U'` have base level. We show that `δ S y` is orthogonal to all `δ w` with
   -- `w` of base level, hence to itself.
   let S : D.integralEnd Q.place := (∑ g, D.residueRep Q g) * B 1
@@ -789,23 +888,8 @@ lemma heckeAction_mul_norm_mul_eq_zero (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ
   -- `U'` by the chain lemma, and the finite groups fix it.
   have orth (x : D.Eigensystem Q.place) (hx : x.val ∈ D.Eigensystem ![]) (hδ : δ.val x ≠ 0)
       (w : V.forms κ) (hw : w ∈ x.val.val ⊓ D.formsOfLevel ![]) (y : D.formsOfLevel Q.place) :
-      F w (S.val y).val = 0 := by
-    rcases eq_or_ne w 0 with rfl | w_ne
-    · simp
-    obtain ⟨w_sph, ev, poly_eq, w_eigen⟩ := hasHeckePolyAt_iff_localFormRep.1
-      (hasHeckePolyAt_of_mem_eigenformsAt (h_sys _ hx hw) (Q.apart.star_ne j j))
-    have orth_B : F w ((B 1).val y).val = 0 := by
-      rw [hB, aevalHecke, ← aeval_map_algebraMap ℂ]
-      simpa [hp, H.map_comp] using pairing_aeval_heckeCoset_eq_zero unitary w_sph w_ne poly_eq
-        w_eigen P.v_ϖ (((isUnit _).map a).map _).ne_zero (h_chain x hx hδ)
-        (weightedSum_indLine_mem_levelSpace hQ P 1 y)
-    have term (g : ∀ j, GL (Fin (card n)) (ResField (Q.place j))) :
-        F w ((D.residueRep Q g).val ((B 1).val y)).val = 0 := by
-      have w_fixed : ((D.residueRep Q g).val ⟨w, formsOfLevel_base_le _ hw.2⟩).val = w :=
-        congrArg Subtype.val (mem_formsOfLevel_empty_iff_residueRep_fixed.1 hw.2 g)
-      rw [← w_fixed]
-      exact (F_inv ..).trans orth_B
-    simp [S, term]
+      F w (S.val y).val = 0 :=
+    pairing_norm_mul_eq_zero_of_hasRootChain hQ hB hp hF hx (h_chain x hx hδ) hw y
   have comm : Commute (heckeAction δ) S :=
     .mul_right (.sum_right _ _ _ fun g _ ↦ commute_heckeAction_residueRep Q hQ δ g)
       (localOperators.commute_heckeAction hB_mem δ)
@@ -821,7 +905,7 @@ lemma heckeAction_mul_norm_mul_eq_zero (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ
     · simp [diagOp_apply _ ξ hw.1, hδ]
     · simp [diagOp_apply _ ξ hw.1, comm.eq, orth ξ ⟨f, ⟨hf, hf_base⟩, hf_ne⟩ hδ w hw]
   by_contra δS_ne
-  exact (F_pos _ δS_ne).ne' (orth_base (S_base y))
+  exact (hF.1 _ δS_ne).ne' (orth_base (S_base y))
 
 end OnePlace
 

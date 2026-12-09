@@ -61,17 +61,21 @@ Known result: the integrality of Siegel functions at torsion points. Source: Kub
 
 @[expose] public section
 
+open Complex
+
 /-! ## Integrality of the coefficient `a₁` -/
 
 namespace New.CMLattice
 
 variable {d : ℕ} [PrimeSevenModEight d] (C : CMLattice d) {p : ℕ} [Fact p.Prime]
 
-/-- If `g ^ 2 + u g = v` in `ℂ_p` with `‖u‖ ≤ c` and `‖v‖ ≤ c ^ 2`, then `‖g‖ ≤ c`: a root of a
-monic quadratic whose coefficients are bounded by `c` and `c ^ 2` is bounded by `c`. -/
-lemma norm_le_of_sq_add_mul_eq {g u v : ℂ_[p]} {c : ℝ} (hu : ‖u‖ ≤ c) (hv : ‖v‖ ≤ c ^ 2)
+/-- If `g ^ 2 + u g = v` in an ultrametric normed commutative ring with multiplicative norm,
+`‖u‖ ≤ c`, and `‖v‖ ≤ c ^ 2`, then `‖g‖ ≤ c`: a root of a monic quadratic whose coefficients are
+bounded by `c` and `c ^ 2` is bounded by `c`. -/
+lemma norm_le_of_sq_add_mul_eq {K : Type*} [NormedCommRing K] [NormMulClass K] [NormOneClass K]
+    [IsUltrametricDist K] {g u v : K} {c : ℝ} (hu : ‖u‖ ≤ c) (hv : ‖v‖ ≤ c ^ 2)
     (hg : g ^ 2 + u * g = v) : ‖g‖ ≤ c := by
-  by_contra! h_lt
+  by_contra!
   have hc : 0 ≤ c := (norm_nonneg u).trans hu
   have h_eq : g ^ 2 = u * -g + v := by linear_combination hg
   have h_sq : ‖g‖ ^ 2 ≤ c * ‖g‖ := calc
@@ -100,7 +104,7 @@ The torsion value of a function with a degree, and its rules for powers and pull
 
 section TorsionValues
 
-open Complex ComplexConjugate
+open ComplexConjugate
 open scoped Real
 
 namespace New.CMLattice
@@ -113,6 +117,36 @@ def IsTorsion (u : ℂ) : Prop := ∃ n : ℕ, n ≠ 0 ∧ n * u ∈ C.Λ
 translate of `G` by `u` for `n` times the Hermitian form of the lattice. -/
 noncomputable def torsionValue (n : ℕ) (G : ℂ → ℂ) (u : ℂ) : ℂ := C.twistedTranslate n u G 0
 
+/-- If `a u` is torsion and the conjugate of `a` acts on the lattice, then `u` is torsion. -/
+lemma isTorsion_of_isTorsion_mul {a u : ℂ} {N : ℕ}
+    (h_conj : C.IsIsogeny C.periodPair (conj a) N) (ha : a ≠ 0)
+    (hu : C.IsTorsion (a * u)) : C.IsTorsion u := by
+  obtain ⟨m, hm, h_period⟩ := hu
+  have h_norm : conj a * a = N := by simpa only [Complex.conj_conj] using h_conj.mul_conj_eq
+  have hN : N ≠ 0 := fun h_zero ↦ by simp [h_zero, ha] at h_norm
+  refine ⟨m * N, mul_ne_zero hm hN, ?_⟩
+  -- The conjugate sends the period m a u to the period m N u.
+  have h_back : conj a * ((m : ℂ) * (a * u)) ∈ C.Λ := h_conj.1 _ h_period
+  rw [Nat.cast_mul, ← h_norm]
+  convert h_back using 1
+  ring
+
+/-- A nonzero lattice endomorphism preserves and reflects torsion modulo the lattice. -/
+lemma isTorsion_mul_iff {a u : ℂ} {N : ℕ}
+    (h : C.IsIsogeny C.periodPair a N) (ha : a ≠ 0) :
+    C.IsTorsion (a * u) ↔ C.IsTorsion u := by
+  refine ⟨C.isTorsion_of_isTorsion_mul h.conj_self ha, ?_⟩
+  rintro ⟨m, hm, hu⟩
+  exact ⟨m, hm, by simpa only [mul_left_comm a (m : ℂ)] using h.1 _ hu⟩
+
+/-- Dividing the marked point of order two by a nonzero lattice endomorphism gives a torsion
+point. Its `2 * N` multiple is `conj a * (2 * C.t)`, a period. -/
+lemma isTorsion_t_div {a : ℂ} {N : ℕ} (h : C.IsIsogeny C.periodPair a N) (ha : a ≠ 0) :
+    C.IsTorsion (C.t / a) := by
+  apply (C.isTorsion_mul_iff h ha).1
+  rw [mul_div_cancel₀ C.t ha]
+  exact ⟨2, two_ne_zero, by simpa only [Nat.cast_ofNat, two_mul] using C.two_t_mem⟩
+
 /-- The torsion value of `G` at `u` is `G(u) exp (-n π |u|² / (2 area Λ))`. -/
 lemma torsionValue_eq (n : ℕ) (G : ℂ → ℂ) (u : ℂ) :
     C.torsionValue n G u = G u * exp (-(π * ‖u‖ ^ 2 / (2 * C.area))) ^ n := by
@@ -123,6 +157,8 @@ lemma torsionValue_eq (n : ℕ) (G : ℂ → ℂ) (u : ℂ) :
   simp only [torsionValue, thetaShift_apply, zero_add, neg_zero, add_zero, map_zero,
     ← exp_natCast_mul, ← h_exponent, mul_comm (G u)]
 
+/-- Power compatibility for `C.torsionValue`, used in `norm_torsionValue_sigma_sq_t`
+(`InseparableDegree.lean`) to pull out the square. -/
 lemma torsionValue_pow (k n : ℕ) (G : ℂ → ℂ) (u : ℂ) :
     C.torsionValue (k * n) (G ^ k) u = C.torsionValue n G u ^ k := by
   simp only [torsionValue_eq, Pi.pow_apply]
@@ -148,8 +184,10 @@ end TorsionValues
 
 namespace New
 
-/-- A bounded real `r` with some value at least `r z ^ 2` whenever `r z > 1` is at most `1`. -/
-lemma le_one_of_forall_exists_sq_le {α : Type*} {r : α → ℝ} {K : ℝ} (h_bdd : ∀ z : α, r z ≤ K)
+/-- A bounded function `r` into an Archimedean strictly ordered ring with some value at least
+`r z ^ 2` whenever `r z > 1` is at most `1`. -/
+lemma le_one_of_forall_exists_sq_le {α R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] [Archimedean R] {r : α → R} {K : R} (h_bdd : ∀ z : α, r z ≤ K)
     (h_sq : ∀ z : α, 1 < r z → ∃ z' : α, r z ^ 2 ≤ r z') (z : α) : r z ≤ 1 := by
   by_contra! h_lt
   have h_iterate (k : ℕ) : ∃ z' : α, r z ^ 2 ^ k ≤ r z' := by
@@ -178,28 +216,32 @@ most a constant times `h ^ m`.
 
 section NaiveHeight
 
-open Complex
-
 namespace New.CMLattice
 variable {d : ℕ} (C : CMLattice d) {p : ℕ} [Fact p.Prime] [PadicPlace p]
 
+section PointBounds
+
+variable (w : ℂ)
+
 /-- The naive height `h(w) = max (‖ιₚ (σ w)‖, ‖ιₚ (θ w)‖)` of a complex number `w`. -/
-noncomputable def naiveHeight (w : ℂ) : ℝ := max ‖ιₚ (C.σ w)‖ ‖ιₚ (C.θ w)‖
+noncomputable def naiveHeight : ℝ := max ‖ιₚ (C.σ w)‖ ‖ιₚ (C.θ w)‖
 
 /-- The value of `σ` is at most the naive height. -/
-lemma norm_sigma_le_naiveHeight (w : ℂ) : ‖ιₚ (C.σ w)‖ ≤ C.naiveHeight w := le_max_left _ _
+lemma norm_sigma_le_naiveHeight : ‖ιₚ (C.σ w)‖ ≤ C.naiveHeight w := le_max_left _ _
 
 /-- The value of `θ` is at most the naive height. -/
-lemma norm_theta_le_naiveHeight (w : ℂ) : ‖ιₚ (C.θ w)‖ ≤ C.naiveHeight w := le_max_right _ _
+lemma norm_theta_le_naiveHeight : ‖ιₚ (C.θ w)‖ ≤ C.naiveHeight w := le_max_right _ _
 
 /-- The naive height is positive, because `σ` and `θ` have no common zero: `t ∉ Λ`. -/
-lemma naiveHeight_pos (w : ℂ) : 0 < C.naiveHeight w := by
+lemma naiveHeight_pos : 0 < C.naiveHeight w := by
   by_cases hw : w ∈ C.Λ
   · have hθ : C.θ w ≠ 0 := fun h ↦
       C.t_notMem ((add_mem_cancel_left hw).1 (C.theta_eq_zero_iff.1 h))
     exact lt_max_of_lt_right (by simpa using hθ)
   · have hσ : C.σ w ≠ 0 := mt sigma_eq_zero_iff.1 hw
     exact lt_max_of_lt_left (by simpa using hσ)
+
+end PointBounds
 
 variable [PrimeSevenModEight d]
 
@@ -226,7 +268,6 @@ lemma norm_translatedYThetaCube_le (w : ℂ) :
     ‖ιₚ (C.translatedYThetaCube w)‖ ≤ C.naiveHeight w ^ 3 := by
   have hσ : ‖ιₚ (C.σ w)‖ ≤ C.naiveHeight w := C.norm_sigma_le_naiveHeight w
   have hθ : ‖ιₚ (C.θ w)‖ ≤ C.naiveHeight w := C.norm_theta_le_naiveHeight w
-  have h_pos : 0 < C.naiveHeight w := C.naiveHeight_pos w
   have h_linear : ‖ιₚ C.a₁ * ιₚ (C.σ w) ^ 2 * ιₚ (C.θ w)‖ ≤ C.naiveHeight w ^ 3 := by
     grw [norm_mul, norm_mul, norm_pow, C.norm_a₁_le_one, hσ, hθ, one_mul, ← pow_succ]
   have h_const :
@@ -301,28 +342,34 @@ at most `1`.
 
 section HeightComparison
 
-open Complex
-
 namespace New.CMLattice
 variable {d : ℕ} [PrimeSevenModEight d] (C : CMLattice d) {p : ℕ} [Fact p.Prime] [PadicPlace p]
+
+/-- For an isogeny `z ↦ a z` of degree `N` from `C` to `C'`, the naive height `h'(a z)` is bounded
+by a constant multiple of `h(z) ^ N`. -/
+private lemma exists_naiveHeight_mul_le_mul_naiveHeight_pow {C' : CMLattice d} {a : ℂ} {N : ℕ}
+    (h : C.IsIsogeny C'.periodPair a N) :
+    ∃ K : ℝ, ∀ z : ℂ, C'.naiveHeight (p := p) (a * z) ≤ K * C.naiveHeight z ^ N := by
+  -- The pull-backs of `σ'²` and `θ'` are sections of degrees `2 N` and `N`.
+  have hσ_mem : (fun z : ℂ ↦ C'.σ (a * z) ^ 2) ∈ C.sections (2 * N) := by
+    simpa [monomialSection] using C.comp_mul_mem_sections h (C'.monomialSection_mem (0, 1, 0))
+  have hθ_mem : (fun z : ℂ ↦ C'.θ (a * z)) ∈ C.sections N := by
+    simpa only [one_mul] using C.comp_mul_mem_sections h C'.theta_mem
+  obtain ⟨K₁, h₁⟩ := C.exists_norm_le_of_pow_mem_sections (p := p) two_ne_zero
+    (g := fun z : ℂ ↦ C'.σ (a * z)) hσ_mem
+  obtain ⟨K₂, h₂⟩ := C.exists_norm_le_mul_naiveHeight_pow (p := p) hθ_mem
+  refine ⟨max K₁ K₂, fun z ↦ ?_⟩
+  rw [max_mul_of_nonneg _ _ (pow_pos (C.naiveHeight_pos z) N).le]
+  exact max_le_max (h₁ z) (h₂ z)
 
 /-- An isogeny `z ↦ a z` of degree `N` from `C` to `C'` satisfies `h'(a z) ≤ h(z) ^ N`. -/
 lemma naiveHeight_mul_le {C' : CMLattice d} {a : ℂ} {N : ℕ} (h : C.IsIsogeny C'.periodPair a N)
     (z : ℂ) : C'.naiveHeight (p := p) (a * z) ≤ C.naiveHeight z ^ N := by
-  -- The pull-backs of `σ'²` and `θ'` are sections of degrees `2 N` and `N`, so the ratio
-  -- `r(z) = h'(a z) / h(z) ^ N` is bounded.
-  have hσ_mem : (fun z : ℂ ↦ C'.σ (a * z) ^ 2) ∈ C.sections (2 * N) := by
-    simpa [monomialSection] using C.comp_mul_mem_sections h (C'.monomialSection_mem (0, 1, 0))
-  have hθ_mem : (fun z : ℂ ↦ C'.θ (a * z)) ^ 1 ∈ C.sections (1 * N) := by
-    simpa only [pow_one] using C.comp_mul_mem_sections h C'.theta_mem
-  obtain ⟨K₁, h₁⟩ := C.exists_norm_le_of_pow_mem_sections (p := p) two_ne_zero
-    (g := fun z : ℂ ↦ C'.σ (a * z)) hσ_mem
-  obtain ⟨K₂, h₂⟩ := C.exists_norm_le_of_pow_mem_sections (p := p) one_ne_zero hθ_mem
+  -- The ratio `r(z) = h'(a z) / h(z) ^ N` is bounded.
+  obtain ⟨K, hK⟩ := C.exists_naiveHeight_mul_le_mul_naiveHeight_pow (p := p) h
   let r : ℂ → ℝ := fun z : ℂ ↦ C'.naiveHeight (a * z) / C.naiveHeight z ^ N
   have h_pos (z : ℂ) : 0 < C.naiveHeight z ^ N := pow_pos (C.naiveHeight_pos z) N
-  have h_bdd (z : ℂ) : r z ≤ max K₁ K₂ := by
-    rw [div_le_iff₀ (h_pos z), max_mul_of_nonneg _ _ (h_pos z).le]
-    exact max_le_max (h₁ z) (h₂ z)
+  have h_bdd (z : ℂ) : r z ≤ K := (div_le_iff₀ (h_pos z)).2 (hK z)
   -- Doubling raises both heights to the fourth power.
   have h_four (z : ℂ) : r z ^ 4 = r (2 * z) := by
     simp only [r]
@@ -368,47 +415,61 @@ lemma translateHeight_pow_four_mul (y w : ℂ) :
     mul_add 2 w y, two_mul y, ← add_assoc]
   ring
 
-/-- For a torsion point `y`, the height of the translate by `y` is at most the naive height. -/
-lemma translateHeight_le_naiveHeight {y : ℂ} (hy : C.IsTorsion y) (w : ℂ) :
-    C.translateHeight (p := p) y w ≤ C.naiveHeight w := by
+omit [PrimeSevenModEight d] in
+/-- If `n y` lies in the lattice and `f ^ (2 n)` is a section of degree `2 n`, so is the `2 n`-th
+power of the twisted translate of `f` by `y`. -/
+lemma twistedTranslate_pow_mem_sections {y : ℂ} {n : ℕ} (hny : (n : ℂ) * y ∈ C.Λ) {f : ℂ → ℂ}
+    (hf : f ^ (n * 2) ∈ C.sections (n * 2)) :
+    C.twistedTranslate 1 y f ^ (n * 2) ∈ C.sections (n * 2 * 1) := by
+  have h_lattice : (n * 2) • y ∈ C.Λ := by
+    have h_two : (n * 2) • y = 2 • ((n : ℂ) * y) := by
+      simp only [nsmul_eq_mul]
+      push_cast
+      ring
+    exact h_two ▸ nsmul_mem hny 2
+  have h_dual : y ∈ ((n * 2) • C.hermitianForm).dualLattice :=
+    ThetaTori.mem_dualLattice_nsmul.2 (C.isAppellHumbert_multiplier.le_dualLattice h_lattice)
+  rw [mul_one, twistedTranslate, one_smul, ← thetaShift_pow]
+  exact (C.isAppellHumbert_multiplier.nsmul (n * 2)).thetaShift_mem_of_mem_dualLattice h_dual hf
+
+/-- For a torsion point `y`, the height `translateHeight y z` of the translate by `y` is bounded
+by a constant multiple of the naive height `naiveHeight z`. -/
+private lemma exists_translateHeight_le_mul_naiveHeight {y : ℂ} (hy : C.IsTorsion y) :
+    ∃ K : ℝ, ∀ z : ℂ, C.translateHeight (p := p) y z ≤ K * C.naiveHeight z := by
   obtain ⟨n, hn, hny⟩ := hy
-  -- If `f ^ (2 n)` is a section of degree `2 n`, so is the `2 n`-th power of the twisted translate
-  -- of `f` by `y`, because `2 n y` lies in the lattice. This holds for `f = σ` and `f = θ`.
-  have h_mem {f : ℂ → ℂ} (hf : f ^ (n * 2) ∈ C.sections (n * 2)) :
-      C.twistedTranslate 1 y f ^ (n * 2) ∈ C.sections (n * 2 * 1) := by
-    have h_lattice : (n * 2) • y ∈ C.Λ := by
-      have h_two : (n * 2) • y = 2 • ((n : ℂ) * y) := by
-        simp only [nsmul_eq_mul]
-        push_cast
-        ring
-      exact h_two ▸ nsmul_mem hny 2
-    have h_dual : y ∈ ((n * 2) • C.hermitianForm).dualLattice :=
-      ThetaTori.mem_dualLattice_nsmul.2 (C.isAppellHumbert_multiplier.le_dualLattice h_lattice)
-    rw [mul_one, twistedTranslate, one_smul, ← thetaShift_pow]
-    exact (C.isAppellHumbert_multiplier.nsmul (n * 2)).thetaShift_mem_of_mem_dualLattice h_dual hf
+  -- `σ ^ (2 n)` and `θ ^ (2 n)` are sections of degree `2 n`, so the `2 n`-th powers of their
+  -- twisted translates by `y` are too, by `twistedTranslate_pow_mem_sections`.
   have hσ_mem : C.σ ^ (n * 2) ∈ C.sections (n * 2) := by
     simpa [monomialSection, ← pow_mul, mul_comm 2 n] using C.monomialSection_mem (0, n, 0)
   have hθ_mem : C.θ ^ (n * 2) ∈ C.sections (n * 2) := by
     simpa [monomialSection] using C.monomialSection_mem (n * 2, 0, 0)
   have h_ne : n * 2 ≠ 0 := mul_ne_zero hn two_ne_zero
-  obtain ⟨K₁, h₁⟩ := C.exists_norm_le_of_pow_mem_sections (p := p) h_ne (h_mem hσ_mem)
-  obtain ⟨K₂, h₂⟩ := C.exists_norm_le_of_pow_mem_sections (p := p) h_ne (h_mem hθ_mem)
-  -- So the ratio `r(z) = k(z) / h(z)` is bounded, where `k` is the height of the translate.
+  obtain ⟨K₁, h₁⟩ := C.exists_norm_le_of_pow_mem_sections (p := p) h_ne
+    (C.twistedTranslate_pow_mem_sections hny hσ_mem)
+  obtain ⟨K₂, h₂⟩ := C.exists_norm_le_of_pow_mem_sections (p := p) h_ne
+    (C.twistedTranslate_pow_mem_sections hny hθ_mem)
+  refine ⟨max K₁ K₂, fun z ↦ ?_⟩
+  rw [max_mul_of_nonneg _ _ (C.naiveHeight_pos z).le, translateHeight, naiveHeight,
+    mul_max_of_nonneg _ _ (norm_nonneg _), ← norm_mul, ← norm_mul, ← map_mul, ← map_mul]
+  simpa only [C.twistedTranslate_eq_exp_pow_mul, pow_one] using max_le_max (h₁ z) (h₂ z)
+
+/-- For a torsion point `y`, the height of the translate by `y` is at most the naive height. -/
+lemma translateHeight_le_naiveHeight {y : ℂ} (hy : C.IsTorsion y) (w : ℂ) :
+    C.translateHeight (p := p) y w ≤ C.naiveHeight w := by
+  -- The ratio `r(z) = k(z) / h(z)` is bounded, where `k` is the height of the translate.
+  obtain ⟨K, hK⟩ := C.exists_translateHeight_le_mul_naiveHeight (p := p) hy
   let r : ℂ → ℝ := fun z : ℂ ↦ C.translateHeight y z / C.naiveHeight z
   have h_pos (z : ℂ) : 0 < C.naiveHeight z := C.naiveHeight_pos z
   have hr_nonneg (z : ℂ) : 0 ≤ r z :=
     div_nonneg (mul_nonneg (norm_nonneg _) (h_pos _).le) (h_pos z).le
-  have h_bdd (z : ℂ) : r z ≤ max K₁ K₂ := by
-    rw [div_le_iff₀ (h_pos z), max_mul_of_nonneg _ _ (h_pos z).le, translateHeight, naiveHeight,
-      mul_max_of_nonneg _ _ (norm_nonneg _), ← norm_mul, ← norm_mul, ← map_mul, ← map_mul]
-    simpa only [C.twistedTranslate_eq_exp_pow_mul, pow_one] using max_le_max (h₁ z) (h₂ z)
+  have h_bdd (z : ℂ) : r z ≤ K := (div_le_iff₀ (h_pos z)).2 (hK z)
   -- Doubling gives `r(z) ^ 4 = r(2 z + y) r(2 z)`.
   have h_four (z : ℂ) : r z ^ 4 = r (2 * z + y) * r (2 * z) := by
     simp only [r]
     rw [div_pow, ← C.naiveHeight_two_mul, div_mul_div_comm, div_eq_div_iff (h_pos _).ne'
       (mul_pos (h_pos _) (h_pos _)).ne', ← C.translateHeight_pow_four_mul]
     ring
-  refine (div_le_one (h_pos w)).1 (le_one_of_forall_exists_sq_le h_bdd (fun z hz ↦ ?_) w)
+  refine (div_le_one (h_pos w)).1 (le_one_of_forall_exists_sq_le h_bdd (fun z _ ↦ ?_) w)
   -- One of the two factors of `r(z) ^ 4` is at least `r(z) ^ 2`.
   by_contra! h_lt
   have h_mul : r (2 * z + y) * r (2 * z) < r z ^ 2 * r z ^ 2 :=

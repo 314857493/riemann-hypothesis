@@ -4,6 +4,8 @@ public import Lib.Weil.DualPair.WeilAction
 public import Lib.Adelic.Reduction.DefiniteClassSums -- shake: keep (needed public by an exposed definition)
 import Lib.Cohomology.Etale.Basic
 import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
+import Mathlib.Topology.Algebra.MvPolynomial
+import TauCeti.RingTheory.MvPolynomial.DirectionalOrder
 
 /-!
 # The jet matrix of a definite pair is a kernel for algebraic forms
@@ -46,36 +48,26 @@ namespace New
 
 open NumberField Matrix MvPolynomial Space Fock Finset GeneralLinearGroup G Fintype Subgroup
 
-/-- Scaling the variables of a complex polynomial by `t` scales the coefficient of a monomial
-by `t` to the power of its degree. -/
-lemma coeff_aeval_smul_X {σ : Type*} (Q : MvPolynomial σ ℂ) (t : ℂ) (m : σ →₀ ℕ) :
-    (Q.aeval fun x : σ ↦ t • X x : MvPolynomial σ ℂ).coeff m = t ^ m.degree * Q.coeff m := by
-  induction Q using MvPolynomial.induction_on' with
-  | monomial u r =>
-    have h_mon : (monomial u r).aeval (fun x ↦ t • X x) = t ^ u.degree • monomial u r := by
-      rw [aeval_monomial, monomial_eq]
-      simp [Finsupp.prod, smul_pow, prod_smul, prod_pow_eq_pow_sum, Finsupp.degree_apply,
-        -prod_X_pow_eq_monomial]
-    classical
-    rw [h_mon]
-    by_cases h : u = m <;> simp [h]
-  | add p q hp hq => simp [hp, hq, mul_add]
-
-/-- A complex polynomial is homogeneous of degree `d` exactly when multiplying the variables by
-any `t ≠ 0` multiplies it by `t ^ d`. -/
-lemma isHomogeneous_iff_aeval_smul_X {σ : Type*} {Q : MvPolynomial σ ℂ} {d : ℕ} :
-    Q.IsHomogeneous d ↔ ∀ t : ℂ, t ≠ 0 → Q.aeval (fun x : σ ↦ t • X x) = t ^ d • Q := by
-  refine ⟨fun hQ t _ ↦ ?_, fun hQ m hm ↦ ?_⟩
-  · ext m
-    rw [coeff_aeval_smul_X, AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul]
-    by_cases h : m.degree = d
-    · rw [h]
-    · simp [hQ.coeff_eq_zero h]
-  · -- Compare the coefficients at `m` for `t = 2`.
-    have h_pow : (2 : ℂ) ^ m.degree = 2 ^ d := mul_right_cancel₀ hm <| by
-      rw [← coeff_aeval_smul_X, hQ 2 two_ne_zero, AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul]
-    rw [Finsupp.degree_eq_weight_one] at h_pow
-    exact Nat.pow_right_injective le_rfl (mod_cast h_pow)
+/-- A real or complex polynomial is homogeneous of degree `d` exactly when multiplying the variables
+by any `t ≠ 0` multiplies it by `t ^ d`. -/
+lemma isHomogeneous_iff_aeval_smul_X {𝕜 σ : Type*} [RCLike 𝕜] {Q : MvPolynomial σ 𝕜} {d : ℕ} :
+    Q.IsHomogeneous d ↔ ∀ t : 𝕜, t ≠ 0 → Q.aeval (fun x : σ ↦ t • X x) = t ^ d • Q := by
+  refine ⟨fun hQ t _ ↦ ?_, fun hQ ↦ ?_⟩
+  · simpa [aeval_X_left_apply, Pi.smul_def] using hQ.aeval_smul t (X (R := 𝕜))
+  · apply isHomogeneous_iff_forall_eval_smul.mpr
+    intro t x
+    -- The scaling identity extends from nonzero scalars to all scalars by continuity.
+    have h_eval : Set.EqOn (fun a : 𝕜 ↦ eval (a • x) Q)
+        (fun a ↦ a ^ d • eval x Q) ({0}ᶜ : Set 𝕜) := by
+      intro a ha
+      have h := congrArg (eval x) (hQ a (by simpa using ha))
+      rw [aeval_def, MvPolynomial.algebraMap_eq, ← eval_assoc] at h
+      simpa [Function.comp_def, Pi.smul_def] using h
+    have h_left : Continuous (fun a : 𝕜 ↦ eval (a • x) Q) :=
+      Q.continuous_eval.comp (continuous_id.smul continuous_const)
+    have h_right : Continuous (fun a : 𝕜 ↦ a ^ d • eval x Q) :=
+      (continuous_id.pow d).smul continuous_const
+    exact congrFun (Continuous.ext_on (dense_compl_singleton 0) h_left h_right h_eval) t
 
 /-- The weight `(κ, e)` of rank `n` goes up to rank `n'` along the exponent `eb`. Here `κ τ h` is
 the number of columns of height `h` at the place `τ`. There are three conditions: no column has
@@ -154,11 +146,16 @@ end
 
 variable {E n n' : Type} [Field E] [CMType E] [Fintype n]
   [DecidableEq n] [Fintype n'] [DecidableEq n'] {κ : InfinitePlace E → ℕ → ℕ}
-  {eb e ea : InfinitePlace E → ℤ} {K : Subgroup (Gf E n)} {S : Type*} [AddCommGroup S] [Module ℂ S]
+  {eb e ea : InfinitePlace E → ℤ}
+
+namespace Kernel
+
+variable {K : Subgroup (Gf E n)} {S : Type*} [AddCommGroup S] [Module ℂ S]
   (k : Kernel n n' κ e ea K S)
 
+/-- The representation `k.ω` of `Gf E n × Gf E n'` on `S` is multiplicative. -/
 @[local simp]
-lemma Kernel.omega_omega (p q : Gf E n × Gf E n') (Φ : S) : k.ω p (k.ω q Φ) = k.ω (p * q) Φ := by
+lemma omega_omega (p q : Gf E n × Gf E n') (Φ : S) : k.ω p (k.ω q Φ) = k.ω (p * q) Φ := by
   simp
 
 /-- Let `k` be an abstract theta kernel (`New.Kernel`) over a CM field `E`, with a representation
@@ -168,7 +165,7 @@ weight `(κ, e)` and `h ∈ G'_f`, the integrand `g ↦ jetMap(ω(g, h)Φ)(φ(g)
 `New.smoothInvariants stdRatPoints`. In words, it is left invariant under the rational points
 `U_n(E)`, and its stabiliser under right translation is open. -/
 @[simp]
-lemma Kernel.integrand_mem_smoothInvariants (Φ : S) (φ : AlgForm n κ e) (h : Gf E n') :
+lemma integrand_mem_smoothInvariants (Φ : S) (φ : AlgForm n κ e) (h : Gf E n') :
     (fun g : Gf E n ↦ k.jetMap (k.ω (g, h) Φ) (φ.val g)) ∈ smoothInvariants stdRatPoints := by
   -- Left invariance follows from `equivariant` at `(γ, 1)`; openness from intersecting stabilisers.
   refine ⟨?_, (rightStabilizer φ.val ⊓
@@ -185,7 +182,7 @@ variable [IsLevel K]
 /-- The theta lift with datum Φ. An algebraic form φ of weight (κ, e) goes to the algebraic form
 h ↦ ∫ jetMap(ω(g,h)Φ)(φ(g)) dg of weight (κ, ea). The integral is over Γ\G_f, Γ the rational
 points, for the Haar measure with vol K = 1 (`New.classIntegral`). -/
-def Kernel.lift : S →ₗ[ℂ] AlgForm n κ e →ₗ[ℂ] AlgForm n' κ ea := by
+def lift : S →ₗ[ℂ] AlgForm n κ e →ₗ[ℂ] AlgForm n' κ ea := by
   refine LinearMap.mk₂ ℂ
     (fun Φ φ ↦
       ⟨fun h ↦ classIntegral stdRatPoints K fun g ↦ k.jetMap (k.ω (g, h) Φ) (φ.val g), ?_,
@@ -210,7 +207,7 @@ def Kernel.lift : S →ₗ[ℂ] AlgForm n κ e →ₗ[ℂ] AlgForm n' κ ea := b
 
 /-- Equivariance of the theta lift: the lift with datum ω(a,b)Φ of the right translate of φ by a
 is the right translate by b of the lift of φ with datum Φ. -/
-lemma Kernel.lift_equivariant (a : Gf E n) (b : Gf E n') (Φ : S) (φ : AlgForm n κ e) :
+lemma lift_equivariant (a : Gf E n) (b : Gf E n') (Φ : S) (φ : AlgForm n κ e) :
     k.lift (k.ω (a, b) Φ) (algFormRep κ e a φ) = algFormRep κ ea b (k.lift Φ φ) := by
   -- The integral over `g` is invariant under the right translation `g ↦ g * a`.
   ext h : 2
@@ -218,6 +215,9 @@ lemma Kernel.lift_equivariant (a : Gf E n) (b : Gf E n') (Φ : S) (φ : AlgForm 
       ((algFormRep κ e a φ).val g) = k.jetMap (k.ω (g * a, h * b) Φ) (φ.val (g * a)) := by simp
   exact classIntegral_map_mul_right (.id _) a (k.integrand_mem_smoothInvariants Φ φ (h * b)) h_shift
 
+end Kernel
+
+/-- For a unitary matrix `u ∈ USign 1`, the entrywise complex conjugate of `u⁻¹` equals `uᵀ`. -/
 lemma coe_map_conj_inv_eq_transpose (u : USign (1 : n → ℤˣ)) :
     (u.val⁻¹.map (starRingEnd ℂ)).val = uᵀ := by
   -- For the identity form the inverse of `u` is its conjugate transpose.
@@ -227,29 +227,49 @@ lemma coe_map_conj_inv_eq_transpose (u : USign (1 : n → ℤˣ)) :
   ext i j
   simp [h_inv]
 
+omit [DecidableEq n] [DecidableEq n'] in
 /-- For a covector A, a vector ξ and a power series F, A paired with the Schur jet matrix of F
 applied to ξ is the jet of F along the polynomial Aᵀ S_κ(z) ξ. -/
 lemma dotProduct_schurJet_mulVec (A : WeylIndex n' κ → ℂ) (ξ : WeylIndex n κ → ℂ)
     (F : MvPowerSeries (InfinitePlace E × n' × n) ℂ) :
-    A ⬝ᵥ schurJet κ F *ᵥ ξ = jet ℂ (schurCoeffPoly A ξ) F := by
+    A ⬝ᵥ schurJet κ F *ᵥ ξ = jetPairing (schurCoeffPoly A ξ) F := by
   simp [schurCoeffPoly, schurJet, dotProduct, mulVec, C_mul', mul_comm]
 
+/-- Rewriting the double sum `∑ i, ∑ j, A i b * (B c j * W i j)` as the `(b, c)` entry of
+`Aᵀ * (of W * Bᵀ)`. -/
+private lemma of_sum_mul_mul_eq_transpose_mul_transpose {R : Type*} [CommSemiring R]
+    {m₁ m₂ : Type*} [Fintype m₁] [Fintype m₂]
+    (A : Matrix m₁ m₁ R) (B : Matrix m₂ m₂ R) (W : m₁ → m₂ → R) :
+    (of fun (b : m₁) (c : m₂) ↦ ∑ i : m₁, ∑ j : m₂, A i b * (B c j * W i j)) =
+      Aᵀ * (of W * Bᵀ) := by
+  ext b c
+  simp only [of_apply, Matrix.mul_apply, transpose_apply, Finset.mul_sum]
+  exact sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ by ring
+
+section LiftWeight
+
+variable (hκ : IsLiftWeight n n' κ eb e)
+include hκ
+
+omit [DecidableEq n] [DecidableEq n'] in
 /-- Assume `IsLiftWeight n n' κ eb e`, i.e. the weight `(κ, e)` of rank `n` goes up to rank `n'`
 along `eb`. Then applying a ring homomorphism `φ` to an entry of the Schur jet matrix of a power
 series `F` gives the same entry of the Schur jet matrix of the power series obtained by applying `φ`
 to the coefficients of `F`. -/
-lemma map_schurJet (hκ : IsLiftWeight n n' κ eb e) {R S : Type} [CommRing R] [CommRing S]
-    (i' : WeylIndex n' κ) (i : WeylIndex n κ) (φ : R →+* S)
-    (F : MvPowerSeries (InfinitePlace E × n' × n) R) :
+lemma map_schurJet {R S : Type} [CommRing R] [CommRing S] (i' : WeylIndex n' κ) (i : WeylIndex n κ)
+    (φ : R →+* S) (F : MvPowerSeries (InfinitePlace E × n' × n) R) :
     φ (schurJet κ F i' i) = schurJet κ (F.map φ) i' i := by
-  simp [schurJet, map_jet, map_schur hκ.1]
+  classical
+  simp [schurJet, map_jetPairing, map_schur hκ.1]
 
+omit [DecidableEq n] [DecidableEq n'] in
 /-- Under `IsLiftWeight n n' κ eb e`, evaluating `schurCoeffPoly A ξ` at z gives Aᵀ S_κ(z) ξ, for
 the matrices z_τ with entries z(τ, b, c). -/
-lemma eval_schurCoeffPoly (hκ : IsLiftWeight n n' κ eb e) (z : InfinitePlace E × n' × n → ℂ)
-    (A : WeylIndex n' κ → ℂ) (ξ : WeylIndex n κ → ℂ) :
+lemma eval_schurCoeffPoly (z : InfinitePlace E × n' × n → ℂ) (A : WeylIndex n' κ → ℂ)
+    (ξ : WeylIndex n κ → ℂ) :
     eval z (schurCoeffPoly A ξ) =
       A ⬝ᵥ schur κ (fun τ : InfinitePlace E ↦ of fun (b : n') (c : n) ↦ z ⟨τ, b, c⟩) *ᵥ ξ := by
+  classical
   simp [schurCoeffPoly, dotProduct, mulVec, map_schur hκ.1]
 
 /-- Let `E` be a CM field, and assume `IsLiftWeight n n' κ eb e`: `card n < card n'`,
@@ -259,9 +279,8 @@ U(n) and `y` of U(n') (signs `1`), the real Weil representation `realPairWeil ea
 `schurCoeffPoly A ξ = Aᵀ S_κ(z) ξ` to `schurCoeffPoly (A ᵥ* conjWeylMatrix κ ea y⁻¹) (conjWeylRep κ
 e x ξ)`. That is, `y⁻¹` acts on the covector `A` and `x` acts on the vector `ξ` by the conjugate
 Weyl representations of weights `(κ, ea)` and `(κ, e)`. -/
-lemma realPairWeil_schurCoeffPoly (hκ : IsLiftWeight n n' κ eb e) {ea : InfinitePlace E → ℤ}
-    (x : GInf E (1 : n → ℤˣ)) (y : GInf E (1 : n' → ℤˣ)) (A : WeylIndex n' κ → ℂ)
-    (ξ : WeylIndex n κ → ℂ) :
+lemma realPairWeil_schurCoeffPoly (x : GInf E (1 : n → ℤˣ)) (y : GInf E (1 : n' → ℤˣ))
+    (A : WeylIndex n' κ → ℂ) (ξ : WeylIndex n κ → ℂ) :
     realPairWeil (s := 1) (s' := 1) ea eb (x, y) (schurCoeffPoly A ξ) =
       schurCoeffPoly (A ᵥ* conjWeylMatrix κ ea y⁻¹) (conjWeylRep κ e x ξ) := by
   -- By `realPairWeil_polyVector`, `(x⁻¹, y)` substitutes `yᵀ z xᵀ` for `z`, times powers of `det x`
@@ -274,15 +293,6 @@ lemma realPairWeil_schurCoeffPoly (hκ : IsLiftWeight n n' κ eb e) {ea : Infini
   have h_schur_mul (z : InfinitePlace E → Matrix n' n ℂ) (g : InfinitePlace E → Matrix n n ℂ) :
       schur κ (fun τ ↦ z τ * g τ) = (∏ τ, (g τ).det ^ κ τ (card n)) • (schur κ z * schur κ g) := by
     simpa [schurDetExp, h_lt] using schur_mul_right h_fits z g
-  -- The double sums that the substitution produces are the entries of `yᵀ w xᵀ`.
-  have h_entry (w : InfinitePlace E × n' × n → ℂ) (τ : InfinitePlace E) :
-      (of fun (b : n') (c : n) ↦ ∑ i : n', ∑ j : n, ((y τ : GL n' ℂ) : Matrix n' n' ℂ) i b *
-          (((x τ : GL n ℂ) : Matrix n n ℂ) c j * w (τ, i, j))) =
-        ((y τ : GL n' ℂ) : Matrix n' n' ℂ)ᵀ *
-          ((of fun (b : n') (c : n) ↦ w (τ, b, c)) * ((x τ : GL n ℂ) : Matrix n n ℂ)ᵀ) := by
-    ext b c
-    simp only [of_apply, Matrix.mul_apply, transpose_apply, Finset.mul_sum]
-    exact sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ by ring
   ext w
   -- Evaluate both polynomials at `w` and collect the Schur matrices on the right into one;
   -- determinants of transposes are left for the next step. `aeval_def` must act first (`↓`):
@@ -294,10 +304,16 @@ lemma realPairWeil_schurCoeffPoly (hκ : IsLiftWeight n n' κ eb e) {ea : Infini
     ← h_schur_mul, prod_mul_distrib, principalMinor_of_forall,
     DiscreteSeries.principalMinor_of_forall_not]
   -- Both sides are now the same multiple of `Aᵀ S_κ(yᵀ w xᵀ) ξ`.
-  simp [h_entry, vecMul_smul, field, ← schur_mul_left h_fits]
+  simp [fun (u : InfinitePlace E × n' × n → ℂ) (τ : InfinitePlace E) ↦
+    of_sum_mul_mul_eq_transpose_mul_transpose ((y τ : GL n' ℂ) : Matrix n' n' ℂ)
+      ((x τ : GL n ℂ) : Matrix n n ℂ) (fun i j ↦ u (τ, i, j)),
+    vecMul_smul, field, ← schur_mul_left h_fits]
+
+end LiftWeight
 
 variable [WeilData E]
 
+omit [DecidableEq n] [DecidableEq n'] in
 /-- If the ranks fit `κ` (`New.FitsRanks`), scaling the entries of the variable matrices `z τ` by
 `c` multiplies each entry of `schur κ z` by `c` to the number of boxes in the columns of height
 below `card n'`. -/
@@ -308,12 +324,14 @@ lemma aeval_smul_X_schur {Φ : Type} [Fintype Φ] [DecidableEq Φ] {κ : Φ → 
         (schur κ (fun τ : Φ ↦ of fun (b : n') (a : n) ↦ X (τ, b, a)) i' i) =
       c ^ boxes κ (card n') •
         schur κ (fun τ : Φ ↦ of fun (b : n') (a : n) ↦ X (τ, b, a)) i' i := by
+  classical
   let R : Type := MvPolynomial (Φ × n' × n) ℂ
   have h_smul : schur κ (fun τ ↦ (C c : R) • of fun (b : n') (a : n) ↦ (X (τ, b, a) : R)) =
       (C c : R) ^ boxes κ (card n') • schur κ fun τ ↦ of fun b a ↦ (X (τ, b, a) : R) := by
     rw [schur_smul h_fits, prod_pow_eq_pow_sum]
   simpa [map_schur h_fits, ← C_mul', smul_of, Pi.smul_def] using congrFun₂ h_smul i' i
 
+omit [DecidableEq n] [DecidableEq n'] in
 /-- If the ranks fit `κ` (`New.FitsRanks`), the entries of `schur κ z` are homogeneous polynomials
 in the entries of the variable matrices `z τ`. The degree is the number of boxes in the columns of
 height below `card n'`. -/
@@ -362,13 +380,44 @@ lemma theta_pairWeil_schurCoeffPoly (hκ : IsLiftWeight n n' κ eb e) (c : ℂ) 
   simp [conjWeylRep, dotProduct_mulVec, ↓dotProduct_schurJet_mulVec, -mulVec_mulVec, smul_mulVec,
     aeval_X_left_apply]
 
+/-- Coefficient identity for rational equivariance of the jet matrix: pairing a covector `A` with
+the jet matrix of `f` translated by rational points `(γ, γ')` gives the same value as at `(1, 1)`,
+since both sides equal `c ^ boxes κ (card n')` times the theta function of `schurCoeffPoly A v`
+tensored with `f`. -/
+lemma dotProduct_conjWeylRep_schurJet_pairWeil (hκ : IsLiftWeight n n' κ eb e) (c : ℂ)
+    {a b : AutChar E} {ψ ψ' : (w : FinPlace E) → MulChar (ResField w) ℂ}
+    (ha : a.HasWeight ea ψ) (hb : b.HasWeight eb ψ')
+    (γ : U (stdSpace E n).J) (γ' : U (stdSpace E n').J)
+    (A : WeylIndex n' κ → ℂ) (v : WeylIndex n κ → ℂ)
+    (f : ((stdSpace E n).hom (stdSpace E n')).finitePart) :
+    A ⬝ᵥ conjWeylRep κ ea ((stdSpace E n').ratEmbed γ').1⁻¹
+        (schurJet κ (((stdSpace E n).hom (stdSpace E n')).jetSeries c
+          (pairWeil (stdSpace E n) (stdSpace E n') a b ((1, stdEmbFin γ), 1, stdEmbFin γ') f.val))
+          *ᵥ conjWeylRep κ e ((stdSpace E n).ratEmbed γ).1 v) =
+      A ⬝ᵥ schurJet κ (((stdSpace E n).hom (stdSpace E n')).jetSeries c f.val) *ᵥ v := by
+  let V : Space E (n' × n) (homSigns 1 1) := (stdSpace E n).hom (stdSpace E n')
+  let F : 𝒮 V := V.integrated (polyVector (realSigns E (homSigns 1 1)) (schurCoeffPoly A v)) f
+  have h_inv :
+      V.θ (pairWeil (stdSpace E n) (stdSpace E n') a b
+        ((stdSpace E n).ratEmbed γ, (stdSpace E n').ratEmbed γ') F) = V.θ F := by
+    simpa using pairWeil_of_mem_Gamma _ _ a b ⟨γ, rfl⟩ ⟨γ', rfl⟩ F 0
+  calc
+    _ = c ^ boxes κ (card n') * V.θ (pairWeil (stdSpace E n) (stdSpace E n') a b
+          ((stdSpace E n).ratEmbed γ, (stdSpace E n').ratEmbed γ') F) :=
+      (theta_pairWeil_schurCoeffPoly hκ c ha hb ((stdSpace E n).ratEmbed γ).1 (stdEmbFin γ)
+        ((stdSpace E n').ratEmbed γ').1 (stdEmbFin γ') A v f).symm
+    _ = c ^ boxes κ (card n') * V.θ F := by rw [h_inv]
+    _ = _ := by
+      simpa only [Prod.mk_one_one, map_one, inv_one, one_apply_eq_self]
+        using theta_pairWeil_schurCoeffPoly hκ c ha hb 1 1 1 1 A v f
+
 /-- The theta kernel of the definite pair `stdSpace E n`, `stdSpace E n'`, for characters `a`, `b`
 of weights `ea`, `eb` and a subgroup `K` of the finite points. The data are the finite part of
 𝒮(Hom), with the action `pairWeilFinite (stdSpace E n) (stdSpace E n') a b` of the finite points. A
 datum `f` gives a linear map from vectors of weight `(κ, e)` in rank `n` to those of weight
 `(κ, ea)` in rank `n'`. Its matrix is `schurJet κ (jetSeries _ c f)`: the jets along `schur κ` of
 the Taylor series of the theta function of `f`, with derivatives scaled by `c`. -/
-def thetaKernel (hκ : IsLiftWeight n n' κ eb e) (c : ℂ) {a b : AutChar E} {ea : InfinitePlace E → ℤ}
+def thetaKernel (hκ : IsLiftWeight n n' κ eb e) (c : ℂ) {a b : AutChar E}
     {ψ ψ' : (w : FinPlace E) → MulChar (ResField w) ℂ} (ha : a.HasWeight ea ψ)
     (hb : b.HasWeight eb ψ') (K : Subgroup (Gf E n)) :
     Kernel n n' κ e ea K ((stdSpace E n).hom (stdSpace E n')).finitePart where
@@ -376,35 +425,20 @@ def thetaKernel (hκ : IsLiftWeight n n' κ eb e) (c : ℂ) {a b : AutChar E} {e
   jetMap := Matrix.toLin'.1 ∘ₗ schurJet κ ∘ₗ jetSeries ((stdSpace E n).hom (stdSpace E n')) c ∘ₗ
     (finitePart ((stdSpace E n).hom (stdSpace E n'))).subtype
   equivariant γ γ' f v := by
-    -- Pair both sides with a covector `A`. By `theta_pairWeil_schurCoeffPoly` the theta function
-    -- of `schurCoeffPoly A v` tensored with `f` is a coefficient of the jet matrix at `(γ, γ')`
-    -- and at `(1, 1)`, and the two values agree because `γ` and `γ'` are rational.
+    -- Pair both sides with a covector `A`. By `dotProduct_conjWeylRep_schurJet_pairWeil`, the
+    -- coefficients at `(γ, γ')` and at `(1, 1)` agree because `γ` and `γ'` are rational.
     let V : Space E (n' × n) (homSigns 1 1) := (stdSpace E n).hom (stdSpace E n')
-    have h_inv (F : 𝒮 V) :
-        V.θ (pairWeil (stdSpace E n) (stdSpace E n') a b
-          ((stdSpace E n).ratEmbed γ, (stdSpace E n').ratEmbed γ') F) = V.θ F := by
-      simpa using pairWeil_of_mem_Gamma _ _ a b ⟨γ, rfl⟩ ⟨γ', rfl⟩ F 0
     let x : GInf E (1 : n → ℤˣ) := ((stdSpace E n).ratEmbed γ).1
     let y : GInf E (1 : n' → ℤˣ) := ((stdSpace E n').ratEmbed γ').1
     let f' : 𝒮 V :=
       pairWeil (stdSpace E n) (stdSpace E n') a b ((1, stdEmbFin γ), 1, stdEmbFin γ') f.val
-    have h_coeff (A : WeylIndex n' κ → ℂ) :
-        A ⬝ᵥ conjWeylRep κ ea y⁻¹ (schurJet κ (V.jetSeries c f') *ᵥ conjWeylRep κ e x v) =
-          A ⬝ᵥ schurJet κ (V.jetSeries c f.val) *ᵥ v := by
-      let F : 𝒮 V := V.integrated (polyVector (realSigns E (homSigns 1 1)) (schurCoeffPoly A v)) f
-      calc
-        _ = c ^ boxes κ (card n') * V.θ (pairWeil (stdSpace E n) (stdSpace E n') a b
-              ((stdSpace E n).ratEmbed γ, (stdSpace E n').ratEmbed γ') F) :=
-          (theta_pairWeil_schurCoeffPoly hκ c ha hb x (stdEmbFin γ) y (stdEmbFin γ') A v f).symm
-        _ = c ^ boxes κ (card n') * V.θ F := by rw [h_inv]
-        _ = _ := by
-          simpa only [Prod.mk_one_one, map_one, inv_one, one_apply_eq_self]
-            using theta_pairWeil_schurCoeffPoly hκ c ha hb 1 1 1 1 A v f
     change schurJet κ (V.jetSeries c f') *ᵥ conjWeylRep κ e x v =
       conjWeylRep κ ea y (schurJet κ (V.jetSeries c f.val) *ᵥ v)
     have h_eq : conjWeylRep κ ea y⁻¹ (schurJet κ (V.jetSeries c f') *ᵥ conjWeylRep κ e x v) =
         schurJet κ (V.jetSeries c f.val) *ᵥ v :=
-      dotProduct_eq _ _ fun A ↦ by rw [dotProduct_comm, h_coeff, dotProduct_comm]
+      dotProduct_eq _ _ fun A ↦ by
+        rw [dotProduct_comm,
+          dotProduct_conjWeylRep_schurJet_pairWeil hκ c ha hb γ γ' A v f, dotProduct_comm]
     rw [← h_eq, Representation.self_inv_apply]
   isOpen_stabilizer f := by
     -- The stabiliser of `f` contains an open subgroup `L × L'`.

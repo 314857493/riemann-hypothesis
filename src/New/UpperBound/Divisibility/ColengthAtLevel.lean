@@ -107,8 +107,6 @@ lemma integralFormsAt_one_le :
     _ ≤ ‖ξ‖ := Rows.norm_schur_mulVec_le .refl hA ξ
     _ ≤ 1 := h_integral g
 
--- Keeps definitional checks from unfolding the finite sums.
-seal Finset.univ in
 /-- For every finite adelic point `c` there is a rational point `γ` such that `γ c δ_0^∨` is
 integral above `N` and `γ c δ_0` is `diag (1, …, 1, N)` at `Σ_N` times an element integral above
 `N`. Here `δ_0 = D.diagPointN 0` and `δ_0^∨ = D.dualPointN 0`. -/
@@ -117,8 +115,68 @@ lemma exists_mul_dualPointN_mem_integralAbove (c : Gf D.E (D.X 0)) :
       stdEmbFin γ * c * D.dualPointN 0 ∈ integralAbove (D.X 0) D.N ∧
       (D.diagPoint 0 D.nonInducedPlaces)⁻¹ * (stdEmbFin γ * c * D.diagPointN 0) ∈
         integralAbove (D.X 0) D.N := by
-  simpa [mul_assoc] using exists_mul_mem_integralAbove D.N (c * D.dualPointN 0)
-    (D.diagPoint 0 D.nonInducedPlaces)⁻¹
+  convert exists_mul_mem_integralAbove D.N (c * D.dualPointN 0)
+    (D.diagPoint 0 D.nonInducedPlaces)⁻¹ using 2
+  simp [mul_assoc]
+
+/-- If a Weyl-module vector `v` has coordinate `w` equal to `N ^ (∑ τ, tableauWeight w τ (.inr ()))`
+times `y w`, then its gauge at `D.diagPoint 0 D.nonInducedPlaces` equals `‖fun w ↦ ιₚ (y w)‖`. -/
+private lemma weylGauge_diagPoint_eq_norm_of_eval_eq
+    {v y : WeylIndex (D.X 0) D.columnCount → ℂ}
+    (hy : ∀ w, v w = (D.N ^ ∑ τ : D.Φ, tableauWeight w τ (.inr ()) : ℂ) * y w) :
+    weylGauge D.columnCount (D.lastEntry 0) (D.diagPoint 0 D.nonInducedPlaces) v =
+      ‖fun w ↦ ιₚ (y w)‖ := by
+  classical
+  have h_value : ιₚ ∘ v =
+      schur D.columnCount (fun _ ↦ diagonal (1 ⊕ᵥ D.N)) *ᵥ fun w ↦ ιₚ (y w) := by
+    ext w
+    simp [hy w, schur_diagonal, prod_pow_eq_pow_sum, mulVec_diagonal]
+  -- `(D.diagPoint 0 D.nonInducedPlaces)⁻¹` acts at each `τ` by the inverse of `diag (1, …, 1, N)`.
+  simp [weylGauge, h_value, weylRep, lastEntry, map_adeleExtension_diagPoint,
+    star_inducedPlace_mem_nonInducedPlaces, -coe_units_inv]
+
+/-- If `φ ∈ D.SourceForm` has values at adapted double-coset representatives
+`stdEmbFin (γ c.out) * c.out` whose coordinate at `w` is `N ^ (∑ τ, tableauWeight w τ (.inr ()))`
+times an integral scalar `y (c, w)`, then `φ` has gauge at most `1` at `D.diagPointN 0`. -/
+private lemma gaugeLe_diagPointN_of_eval_eq
+    {γ : Gf D.E (D.X 0) → U (stdSpace D.E (D.X 0)).J}
+    (h_diagPoint : ∀ c : Gf D.E (D.X 0),
+      (D.diagPoint 0 D.nonInducedPlaces)⁻¹ * (stdEmbFin (γ c) * c * D.diagPointN 0) ∈
+        integralAbove (D.X 0) D.N)
+    {φ : D.FormX 0} (hφ : φ ∈ D.SourceForm)
+    {y : StdClasses (D.levelX 0) × WeylIndex (D.X 0) D.columnCount → embValRing}
+    (hy : ∀ c w, φ.val (stdEmbFin (γ c.out) * c.out) w =
+      ((D.N ^ ∑ τ : D.Φ, tableauWeight w τ (.inr ()) : embValRing) * y (c, w) : ℂ)) :
+    GaugeLe (D.diagPointN 0) 1 φ := by
+  classical
+  let d : Gf D.E (D.X 0) := (D.diagPoint 0 D.nonInducedPlaces)⁻¹
+  let r (c : StdClasses (D.levelX 0)) : Gf D.E (D.X 0) := stdEmbFin (γ c.out) * c.out
+  intro g
+  obtain ⟨c, δ, k, rfl⟩ : ∃ (c : StdClasses (D.levelX 0)) (δ : U (stdSpace D.E (D.X 0)).J)
+      (k : D.levelX 0), g = stdEmbFin δ * c.out * k :=
+    exists_eq_map_mul_rep_mul stdEmbFin (D.levelX 0) Quotient.out_eq g
+  -- The point `r c * k * δ_0` is `d⁻¹` times an integral factor.
+  have h_point : d * (r c * (k * D.diagPointN 0)) ∈ integralAbove (D.X 0) D.N := by
+    have hk : (D.diagPointN 0)⁻¹ * k.val * D.diagPointN 0 ∈ integralAbove (D.X 0) D.N := by
+      obtain ⟨a, -, ha⟩ := D.atPlaces_conj_mem_mirabolic k
+      exact mem_integralAbove_of_inclGL_eq ha
+    simpa [r, mul_assoc] using mul_mem (h_diagPoint c.out) hk
+  have h_class : φ.val (stdEmbFin δ * c.out * k) =
+      (stdSpace D.E (D.X 0)).weightRep D.columnCount (D.lastEntry 0) δ (φ.val c.out) := by
+    simpa using levelSpace_smoothFormRep_apply hφ δ c.out k
+  have h_rep : φ.val (r c) =
+      (stdSpace D.E (D.X 0)).weightRep D.columnCount (D.lastEntry 0) (γ c.out) (φ.val c.out) := by
+    simpa [r] using levelSpace_smoothFormRep_apply hφ (γ c.out) c.out 1
+  calc
+    _ = weylGauge D.columnCount (D.lastEntry 0) (r c * (k.val * D.diagPointN 0)) (φ.val (r c)) := by
+      rw [h_class, h_rep, mul_assoc, mul_assoc, mul_assoc, weylGauge_embFin, weylGauge_embFin]
+    _ = weylGauge D.columnCount (D.lastEntry 0) d⁻¹ (φ.val (r c)) := by
+      rw [← weylGauge_mul_of_mem_integralAbove d⁻¹ h_point, inv_mul_cancel_left d]
+    _ = ‖fun w ↦ ιₚ (y (c, w))‖ := by
+      rw [show d⁻¹ = D.diagPoint 0 D.nonInducedPlaces from inv_inv _]
+      exact weylGauge_diagPoint_eq_norm_of_eval_eq D (y := fun w ↦ (y (c, w) : ℂ)) fun w ↦ by
+        simpa [r] using hy c w
+    _ ≤ 1 := (pi_norm_le_iff_of_nonempty _).2 fun w ↦ (y (c, w)).prop
 
 /-- Let `𝒜^L` and `𝒜^∨` be the modules of source forms `φ` integral at `δ_0 = D.diagPointN 0` and at
 `δ_0^∨ = D.dualPointN 0`. The colength (`ColengthDvd`) of `𝒜^L` in `𝒜^∨` divides `N ^ l`, with
@@ -130,7 +188,6 @@ lemma colengthDvd_integralFormsAt_diagPointN :
   -- Evaluate at class representatives `r c` adapted to both points. A form lies in `𝒜^L` if each
   -- coordinate is divisible by `N` to its degree in the last variable.
   let J : Type := StdClasses (D.levelX 0) × WeylIndex (D.X 0) D.columnCount
-  let d : Gf D.E (D.X 0) := (D.diagPoint 0 D.nonInducedPlaces)⁻¹
   choose γ h_dual h_diagPoint using D.exists_mul_dualPointN_mem_integralAbove
   let r (c : StdClasses (D.levelX 0)) : Gf D.E (D.X 0) := stdEmbFin (γ c.out) * c.out
   let ev : D.FormX 0 →ₗ[embValRing] J → ℂ :=
@@ -147,40 +204,9 @@ lemma colengthDvd_integralFormsAt_diagPointN :
     exact ⟨fun i ↦ ⟨ev φ i, (weylGauge_le_one_iff _ (h_dual i.1.out)).1 (hφ (r i.1)) i.2⟩,
       trivial, rfl⟩
   rintro φ ⟨hφ : φ ∈ D.SourceForm, -⟩ ⟨_, ⟨y, rfl⟩, hy : incl (A *ᵥ y) = ev φ⟩
-  refine ⟨hφ, fun g ↦ ?_⟩
-  obtain ⟨c, δ, k, rfl⟩ : ∃ (c : StdClasses (D.levelX 0)) (δ : U (stdSpace D.E (D.X 0)).J)
-      (k : D.levelX 0), g = stdEmbFin δ * c.out * k :=
-    exists_eq_map_mul_rep_mul stdEmbFin (D.levelX 0) Quotient.out_eq g
-  -- The point `r c * k * δ_0` is `d⁻¹` times an integral factor.
-  have h_point : d * (r c * (k * D.diagPointN 0)) ∈ integralAbove (D.X 0) D.N := by
-    have hk : (D.diagPointN 0)⁻¹ * k.val * D.diagPointN 0 ∈ integralAbove (D.X 0) D.N := by
-      obtain ⟨a, -, ha⟩ := D.atPlaces_conj_mem_mirabolic k
-      exact mem_integralAbove_of_inclGL_eq ha
-    simpa [r, mul_assoc] using mul_mem (h_diagPoint c.out) hk
-  have h_value : ιₚ ∘ φ.val (r c) =
-      schur D.columnCount (fun _ ↦ diagonal (1 ⊕ᵥ D.N)) *ᵥ fun w ↦ ιₚ (y (c, w)) := by
-    ext w
-    simp [show φ.val (r c) w = (A *ᵥ y) (c, w) from (congrFun hy (c, w)).symm, A, schur_diagonal,
-      prod_pow_eq_pow_sum, mulVec_diagonal]
-  have h_class : φ.val (stdEmbFin δ * c.out * k) =
-      (stdSpace D.E (D.X 0)).weightRep D.columnCount (D.lastEntry 0) δ (φ.val c.out) := by
-    simpa using levelSpace_smoothFormRep_apply hφ δ c.out k
-  have h_rep : φ.val (r c) =
-      (stdSpace D.E (D.X 0)).weightRep D.columnCount (D.lastEntry 0) (γ c.out) (φ.val c.out) := by
-    simpa [r] using levelSpace_smoothFormRep_apply hφ (γ c.out) c.out 1
-  calc
-    _ = weylGauge D.columnCount (D.lastEntry 0) (r c * (k.val * D.diagPointN 0)) (φ.val (r c)) := by
-      rw [h_class, h_rep, mul_assoc, mul_assoc, mul_assoc, weylGauge_embFin, weylGauge_embFin]
-    _ = weylGauge D.columnCount (D.lastEntry 0) d⁻¹ (φ.val (r c)) := by
-      rw [← weylGauge_mul_of_mem_integralAbove d⁻¹ h_point, inv_mul_cancel_left d]
-    _ = ‖fun w ↦ ιₚ (y (c, w))‖ := by
-      -- `d` acts at each `τ` by the inverse of `diag (1, …, 1, N)`.
-      simp [weylGauge, h_value, weylRep, lastEntry, d, map_adeleExtension_diagPoint,
-        star_inducedPlace_mem_nonInducedPlaces, -coe_units_inv]
-    _ ≤ 1 := (pi_norm_le_iff_of_nonempty _).2 fun w ↦ (y (c, w)).prop
+  refine ⟨hφ, D.gaugeLe_diagPointN_of_eval_eq h_diagPoint hφ (y := y) fun c w ↦ ?_⟩
+  simpa [A, incl, ev, r, mulVec_diagonal] using (congrFun hy (c, w)).symm
 
--- Keeps definitional checks from unfolding the finite sums.
-seal Finset.univ in
 /-- The operator `Up = upOperator (D.formRepAtN 0)`, a sum of right translates with roots of unity
 as coefficients (see `upOperator_mem_sourceForm`), maps `𝒜^L`, the source forms integral at
 `D.diagPointN 0`, to `𝒜^∨`, those integral at `D.dualPointN 0`. -/
@@ -191,7 +217,8 @@ lemma upOperator_mem_integralFormsAt {φ : D.FormX 0}
   refine ⟨D.upOperator_mem_sourceForm hφ.1, fun g ↦ ?_⟩
   -- The value at `g` is a sum of roots of unity times values `φ (g g')`, where `g' δ_0` and `δ_0^∨`
   -- differ on the right by an element `k` that is integral above `N`.
-  let k (y : D.X 0 → D.nonInducedPlaces → ZMod D.N) := embedGL (inclGL (lastRowColGL y))
+  let k (y : D.X 0 → D.nonInducedPlaces → ZMod D.N) : Gf D.E (D.X 0) :=
+    embedGL (inclGL (lastRowColGL y))
   let g' y := D.dualPointN 0 * k y * (D.diagPointN 0)⁻¹
   rw [show (upOperator (D.formRepAtN 0) φ).val g =
       ∑ y with IsUnit (y (.inr ())), psiN (y (.inr ())) • φ.val (g * g' y) by

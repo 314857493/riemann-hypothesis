@@ -1,6 +1,8 @@
 module
 
+import TauCeti.LinearAlgebra.Matrix.Defs
 import TauCeti.Topology.Instances.Matrix
+public import Lib.Adelic.Adeles.LocalFactors
 public import Lib.SiegelWeil.SingularForms.UnimodularCoefficients
 public import Lib.Weil.MixedModel.Slices
 public import Lib.General.LinearAlgebra.PartnerAlgebra
@@ -25,7 +27,7 @@ along a splitting `H` of a hermitian space `X` of an equivariant lift `𝒟`
 * `New.areMatched_stdRowDatum_stdColDatum`: these two are partners (`New.AreMatched`): they are
   carried by the blocks of rows of `k⁻¹` and of columns of `k`, for `k ∈ GL_n(O)`, and their values
   there differ by the factor `χ (det k)`.
-* `New.Exchange.map_shear_stdColDatum_eq`: if a linear form is invariant, on a space `M` of
+* `New.Exchange.map_shear_stdColDatum_eq`: if a `ℂ`-linear map is invariant, on a space `M` of
   Schwartz–Bruhat functions, under the shears `y ↦ y + u z s y`, then it takes the same value on the
   standard datum `New.stdColDatum χ s` and on its composite with `y ↦ y + u r y`, when both lie in
   `M`, `s` is integral, `s u = 0` and `r u = 0`.
@@ -85,36 +87,7 @@ def stdColDatum (y : Matrix n b F) : ℂ := if IsIntMatrix O y then invOnUnits �
 `s` and `x`, ordered by `e`, if that matrix lies in `GL_n(O)`, and to zero otherwise. -/
 def stdRowDatum (x : Matrix a n F) : ℂ := stdColDatum χ 1 ((s.fromRows x).submatrix e.symm id)
 
-/-- A square matrix over `F` is primitive over the compact open subring `O = SemilocalField.O` of
-`F` (integral, with an integral left inverse) if and only if it is integral and its determinant is a
-unit of `O`. -/
-lemma isPrimitiveMatrix_iff_int_and_unit_det {A : Matrix n n F} :
-    IsPrimitiveMatrix O A ↔ IsIntMatrix O A ∧ IsIntegralUnit A.det :=
-  -- The determinant of an integral left inverse inverts `A.det`; conversely, if `c * A.det = 1`,
-  -- then `c` times the adjugate is an integral left inverse.
-  ⟨fun ⟨hA, L, hL, h⟩ ↦ ⟨hA, hA.det_mem, L.det, hL.det_mem, by simp [← det_mul, h]⟩,
-    fun ⟨hA, _, c, hc, h⟩ ↦
-      ⟨hA, c • A.adjugate, hA.adjugate.smul hc, by simp [adjugate_mul, smul_smul, h]⟩⟩
-
 variable {χ : MulChar F ℂ} {s : Matrix b n F} {Ψ : Matrix n b F → ℂ}
-
-omit [Fintype b] [DecidableEq n] in
-/-- If `Ψ` is locally constant with compact support in the matrices with a left inverse, then
-`y ↦ Ψ yᵀ` is locally constant with compact support in the matrices with a right inverse. -/
-lemma _root_.Membership.mem.transpose_mem_schwartzBruhat
-    (h : Ψ ∈ schwartzBruhat {y | HasLeftInv y}) :
-    (fun y : Matrix b n F ↦ Ψ yᵀ) ∈ schwartzBruhat {x : Matrix b n F | HasLeftInv xᵀ} :=
-  schwartzBruhat.comp h transpose transpose_transpose fun _ hx ↦ hx
-
-omit [DecidableEq n] in
-/-- A locally constant function that vanishes off the primitive matrices has compact support and
-vanishes off the matrices with a left inverse. -/
-lemma schwartzBruhat.mem_of_support_isPrimitiveMatrix (h : IsLocallyConstant Ψ)
-    (hs : ∀ y : Matrix n b F, Ψ y ≠ 0 → IsPrimitiveMatrix O y) :
-    Ψ ∈ schwartzBruhat {y | HasLeftInv y} := by
-  refine ⟨h, isCompact_O.matrix.closure_of_subset fun y hy ↦ (hs y hy).1, fun y hy ↦ ?_⟩
-  obtain ⟨-, L, -, hL⟩ := hs y hy
-  exact ⟨L, hL⟩
 
 /-! ### Supports, and the identity of partners -/
 
@@ -148,7 +121,7 @@ omit [DecidableEq n] in
 lemma isPrimitiveMatrix_of_stdColDatum_ne_zero (hs : IsIntMatrix O s) (y : Matrix n b F)
     (hy : stdColDatum χ s y ≠ 0) :
     IsPrimitiveMatrix O y := by
-  obtain ⟨y_int, -, L, L_int, hL⟩ := isIntMatrix_of_stdColDatum_ne_zero hs hy
+  obtain ⟨y_int, -, L, L_int, _⟩ := isIntMatrix_of_stdColDatum_ne_zero hs hy
   -- `L` is an integral left inverse of `s * y`, so `L * s` is one of `y`.
   exact ⟨y_int, L * s, L_int.mul hs, by rwa [L.mul_assoc]⟩
 
@@ -158,9 +131,8 @@ partners for `χ` over `O`. The row datum sends `x` to `χ⁻¹ (det (s; x))` (r
 `det (s y)` a unit to `χ⁻¹ (det (s y))`, and every other `y` to `0`. Being partners means: they
 vanish off the last rows `a` of `k⁻¹`, resp. the first columns `b` of `k`, for `k ∈ GL_n(O)`, and
 the first at `invLastRows e k` is `χ (det k)` times the second at `firstCols e k`. -/
-lemma areMatched_stdRowDatum_stdColDatum [Fintype a] (hs : IsIntMatrix O s) :
+lemma areMatched_stdRowDatum_stdColDatum (hs : IsIntMatrix O s) :
     AreMatched O e χ (stdRowDatum e χ s) (stdColDatum χ s) := by
-  classical
   refine ⟨fun x (hx : stdColDatum χ 1 ((s.fromRows x).submatrix e.symm id) ≠ 0) ↦ ?_,
     fun y hy ↦ ?_, fun k hk ↦ ?_⟩
   · -- The matrix with rows `s` and `x` is some `g` in `intGL n O`; take `k = g⁻¹`.
@@ -176,8 +148,7 @@ lemma areMatched_stdRowDatum_stdColDatum [Fintype a] (hs : IsIntMatrix O s) :
     obtain ⟨k_int, -⟩ := mem_intGL.1 hk
     have A_int : IsIntMatrix O A := by simp_all [A, IsIntMatrix, reindex_equiv e, mem_intGL]
     have y_int : IsIntMatrix O (firstCols e k) := fun i j ↦ k_int i _
-    have k_det : IsIntegralUnit k.val.det :=
-      (isPrimitiveMatrix_iff_int_and_unit_det.1 ((isPrimitiveMatrix_iff_mem_intGL k).2 hk)).2
+    have k_det : IsIntegralUnit k.val.det := isIntegralUnit_det_of_mem_intGL hk
     calc stdRowDatum e χ s (invLastRows e k)
       _ = invOnUnits χ A.det := by simp [stdRowDatum, stdColDatum, A, A_int]
       _ = χ k.val.det * invOnUnits χ (A.det * k.val.det) := invOnUnits_eq_mul_of_unit k_det
@@ -221,70 +192,101 @@ lemma stdRowDatum_mem [DecidableEq a] :
 
 end New
 
-/-! ## Shear invariance of linear forms on the standard datum -/
+/-! ## Shear invariance of linear maps on the standard datum -/
 
 section ShearInvariance
 
 open MeasureTheory New SemilocalField
 
+/-- The shear `y ↦ y + u * (r * t * (s * y))` parametrized by an integral matrix `t`. -/
+private abbrev New.Exchange.intShear {F b n : Type} [V : SemilocalField F] [Fintype b]
+    [Fintype n] (s : Matrix b n F) (u : Matrix n Unit F) (r : Matrix Unit n F)
+    (t : (V.O.toAddSubgroup.matrix : AddSubgroup (Matrix n b F))) (y : Matrix n b F) :
+    Matrix n b F :=
+  y + u * (r * t.val * (s * y))
+
+/-- The average of `Φ : Matrix n b F → ℂ` over the integral shears `intShear s u r t`. -/
+private noncomputable abbrev New.Exchange.shearMean {F b n : Type} [V : SemilocalField F]
+    [Fintype b] [Fintype n] [CompactSpace (V.O.toAddSubgroup.matrix : AddSubgroup (Matrix n b F))]
+    (s : Matrix b n F) (u : Matrix n Unit F) (r : Matrix Unit n F)
+    (Φ : Matrix n b F → ℂ) (y : Matrix n b F) : ℂ :=
+  ⨍ t : (V.O.toAddSubgroup.matrix : AddSubgroup (Matrix n b F)),
+    Φ (intShear s u r t y) ∂.addHaar
+
+/-- Averaging a function `Φ ∈ M` over the integral shears `intShear s u r t` leaves a
+shear-invariant linear map `Λ` unchanged when `s * u = 0` and `M ≤ schwartzBruhat U`. -/
+private lemma New.Exchange.map_shearMean_eq {F b n : Type} [V : SemilocalField F] [Fintype b]
+    [Fintype n] [CompactSpace (V.O.toAddSubgroup.matrix : AddSubgroup (Matrix n b F))]
+    {N : Type*} [AddCommGroup N] [Module ℂ N]
+    {M : Submodule ℂ (Matrix n b F → ℂ)} {U : Set (Matrix n b F)}
+    {s : Matrix b n F} {u : Matrix n Unit F} {r : Matrix Unit n F}
+    (hsu : s * u = 0) {Λ : (Matrix n b F → ℂ) →ₗ[ℂ] N} (hM : M ≤ schwartzBruhat U)
+    (hΛ : ∀ Ψ ∈ M, ∀ z : Matrix Unit b F,
+      Λ (fun y : Matrix n b F ↦ Ψ (y + u * (z * (s * y)))) = Λ Ψ)
+    {Φ : Matrix n b F → ℂ} (hΦ : Φ ∈ M) :
+    Λ (shearMean s u r Φ) = Λ Φ := by
+  let S : AddSubgroup (Matrix n b F) := V.O.toAddSubgroup.matrix
+  have h_loc : IsLocallyConstant fun (t : S) (y : Matrix n b F) ↦ Φ (intShear s u r t y) :=
+    schwartzBruhat.isLocallyConstant_curry (hM hΦ) (intShear s u r) (fun t ↦ intShear s u r (-t))
+      fun t y ↦ by simp [intShear, s.mul_add, ← s.mul_assoc, hsu]
+  have h_int (y : Matrix n b F) :
+      Integrable (fun t : S ↦ Φ (intShear s u r t y)) (.addHaar : Measure S) :=
+    (h_loc.comp (· y)).continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
+  have h_diff :
+      shearMean s u r Φ - Φ = fun y ↦ ⨍ t : S, (Φ (intShear s u r t y) - Φ y) ∂.addHaar := by
+    simp [funext_iff, shearMean, S, average,
+      integral_sub (h_int _).to_average (integrable_const _)]
+  -- The mean of a locally constant family in the kernel of `Λ` lies in this kernel.
+  have h_ker (t : S) : (fun y ↦ Φ (intShear s u r t y)) - Φ ∈ LinearMap.ker Λ := by
+    simp [intShear, hΛ Φ hΦ]
+  rw [← sub_eq_zero, ← map_sub, h_diff]
+  exact integral_mem_of_isLocallyConstant _ (h_loc.comp (· - Φ)) h_ker
+
 /-- Let `F` be a semilocal field with integer ring `O`, and `χ` a multiplicative character of `F`.
 Let `s` be a `b × n` matrix over `O`, and `u` a column and `r` a row with `s u = 0` and `r u = 0`.
 `stdColDatum χ s` sends an integral `y` with `det (s y)` a unit of `O` to `χ⁻¹ (det (s y))`, and
-every other `y` to `0`. Suppose the linear form `Λ` is invariant under all shears `y ↦ y + u z s y`
-on a space `M` of locally constant, compactly supported functions vanishing outside `U`. Then `Λ`
-takes the same value on `stdColDatum χ s` and on its composite with `y ↦ y + u r y`, when both lie
-in `M`. -/
+every other `y` to `0`. Suppose a `ℂ`-linear map `Λ` to a `ℂ`-module `N` is invariant under all
+shears `y ↦ y + u z s y` on a space `M` of locally constant, compactly supported functions
+vanishing outside `U`. Then `Λ` takes the same value on `stdColDatum χ s` and on its composite with
+`y ↦ y + u r y`, when both lie in `M`. -/
 lemma New.Exchange.map_shear_stdColDatum_eq {F b n : Type} [V : SemilocalField F] [Fintype b]
-    [DecidableEq b]
-    [Fintype n] {χ : MulChar F ℂ} {M : Submodule ℂ (Matrix n b F → ℂ)} {U : Set (Matrix n b F)}
+    [DecidableEq b] [Fintype n] {N : Type*} [AddCommGroup N] [Module ℂ N]
+    {χ : MulChar F ℂ} {M : Submodule ℂ (Matrix n b F → ℂ)} {U : Set (Matrix n b F)}
     {s : Matrix b n F} (hs : IsIntMatrix O s) {u : Matrix n Unit F} {r : Matrix Unit n F}
-    (hsu : s * u = 0) (hru : r * u = 0) {Λ : (Matrix n b F → ℂ) →ₗ[ℂ] ℂ} (hM : M ≤ schwartzBruhat U)
+    (hsu : s * u = 0) (hru : r * u = 0) {Λ : (Matrix n b F → ℂ) →ₗ[ℂ] N} (hM : M ≤ schwartzBruhat U)
     (hΛ : ∀ Ψ ∈ M, ∀ z : Matrix Unit b F,
       Λ (fun y : Matrix n b F ↦ Ψ (y + u * (z * (s * y)))) = Λ Ψ)
     (h_std : stdColDatum χ s ∈ M)
     (h_shear : (fun y : Matrix n b F ↦ stdColDatum χ s (y + u * (r * y))) ∈ M) :
     Λ (fun y : Matrix n b F ↦ stdColDatum χ s (y + u * (r * y))) = Λ (stdColDatum χ s) := by
-  classical
-  -- Average over the shears `τ t`, for `t` an integral matrix. This does not change `Λ`, and the
-  -- two functions have the same average.
+  -- Average over the shears `intShear s u r t`, for `t` an integral matrix. This does not change
+  -- `Λ`, and the two functions have the same average.
   let Ψ (y : Matrix n b F) : ℂ := stdColDatum χ s (y + u * (r * y))
   let S : AddSubgroup (Matrix n b F) := V.O.toAddSubgroup.matrix
   have : CompactSpace S := isCompact_iff_compactSpace.1 isCompact_O.matrix
-  let τ (t : S) (y : Matrix n b F) : Matrix n b F := y + u * (r * t.val * (s * y))
-  let mean (Φ : Matrix n b F → ℂ) (y : Matrix n b F) : ℂ := ⨍ t, Φ (τ t y) ∂.addHaar
-  have h_mean {Φ : Matrix n b F → ℂ} (hΦ : Φ ∈ M) : Λ (mean Φ) = Λ Φ := by
-    have h_loc : IsLocallyConstant fun (t : S) (y : Matrix n b F) ↦ Φ (τ t y) :=
-      schwartzBruhat.isLocallyConstant_curry (hM hΦ) τ (fun t ↦ τ (-t))
-        fun t y ↦ by simp [τ, s.mul_add, ← s.mul_assoc, hsu]
-    have h_int (y : Matrix n b F) : Integrable (fun t ↦ Φ (τ t y)) (.addHaar : Measure S) :=
-      (h_loc.comp (· y)).continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
-    have h_diff : mean Φ - Φ = fun y ↦ ⨍ t, (Φ (τ t y) - Φ y) ∂.addHaar := by
-      simp [funext_iff, mean, average, integral_sub (h_int _).to_average (integrable_const _)]
-    -- The mean of a locally constant family in the kernel of `Λ` lies in this kernel.
-    have h_ker (t : S) : (fun y ↦ Φ (τ t y)) - Φ ∈ LinearMap.ker Λ := by simp [τ, hΛ Φ hΦ]
-    rw [← sub_eq_zero, ← map_sub, h_diff]
-    exact integral_mem_of_isLocallyConstant _ (h_loc.comp (· - Φ)) h_ker
-  suffices h_eq : mean Ψ = mean (stdColDatum χ s) by
-    calc Λ Ψ = Λ (mean Ψ) := (h_mean h_shear).symm
-      _ = Λ (mean (stdColDatum χ s)) := by rw [h_eq]
-      _ = Λ (stdColDatum χ s) := h_mean h_std
+  suffices h_eq : shearMean s u r Ψ = shearMean s u r (stdColDatum χ s) by
+    calc Λ Ψ = Λ (shearMean s u r Ψ) := (map_shearMean_eq hsu hM hΛ h_shear).symm
+      _ = Λ (shearMean s u r (stdColDatum χ s)) := by rw [h_eq]
+      _ = Λ (stdColDatum χ s) := map_shearMean_eq hsu hM hΛ h_std
   funext y
   by_cases hy : ∃ ρ : Matrix Unit b F, stdColDatum χ s (y + u * ρ) ≠ 0
-  · -- Here `s * y` has an integral left inverse `g`, and the shear of `τ t y` is `τ (t + t₀) y` for
-    -- the integral matrix `t₀ = (y + u * ρ) * g`.
+  · -- Here `s * y` has an integral left inverse `g`, and the shear of `intShear s u r t y` is
+    -- `intShear s u r (t + t₀) y` for the integral matrix `t₀ = (y + u * ρ) * g`.
     obtain ⟨ρ, hρ⟩ := hy
     obtain ⟨h_int, -, g, hg, hgy : g * (s * (y + u * ρ)) = 1⟩ :=
       isIntMatrix_of_stdColDatum_ne_zero hs hρ
     let t₀ : S := ⟨(y + u * ρ) * g, h_int.mul hg⟩
     have hsy : g * (s * y) = 1 := by simpa [s.mul_add, ← s.mul_assoc, hsu] using hgy
-    have h_shift (t : S) : Ψ (τ t y) = stdColDatum χ s (τ (t + t₀) y) := by
-      simp [Ψ, τ, t₀, Matrix.mul_assoc _ g, ← Matrix.mul_assoc _ u, hsy, hru, add_assoc,
+    have h_shift (t : S) :
+        Ψ (intShear s u r t y) = stdColDatum χ s (intShear s u r (t + t₀) y) := by
+      simp [Ψ, intShear, t₀, Matrix.mul_assoc _ g, ← Matrix.mul_assoc _ u, hsy, hru, add_assoc,
         Matrix.mul_assoc, Matrix.mul_add, Matrix.add_mul]
-    simp [mean, h_shift, average, integral_add_right_eq_self fun t ↦ stdColDatum χ s (τ t y)]
+    simp [shearMean, S, h_shift, average,
+      integral_add_right_eq_self fun t : S ↦ stdColDatum χ s (intShear s u r t y)]
   · -- Otherwise both integrands vanish.
     have h_zero (ρ : Matrix Unit b F) : stdColDatum χ s (y + u * ρ) = 0 :=
       not_not.1 (not_exists.1 hy ρ)
-    simp [mean, Ψ, τ, h_zero, add_assoc, ← Matrix.mul_add]
+    simp [shearMean, Ψ, intShear, h_zero, add_assoc, ← Matrix.mul_add]
 
 end ShearInvariance
 
@@ -342,12 +344,13 @@ lemma stdColDatum_one_mul_mul {m : Type} [Fintype m] [DecidableEq m] {G P : Matr
     (hRP : R * P = 1) (T : Matrix m m F) :
     stdColDatum χ 1 (G * T * R) = invOnUnits χ (R * G).det * stdColDatum χ 1 T := by
   classical
-  obtain ⟨G_int, G', G'_int, hG' : G' * G = 1⟩ := hG
+  have G_int := hG.1
   have h_det : (G * T * R).det = (R * G).det * T.det := by
     rw [← det_comm' hRP hPR, ← Matrix.mul_assoc, det_mul]
   have h_int : IsIntMatrix O (G * T * R) ↔ IsIntMatrix O T := by
-    refine ⟨fun hT ↦ ?_, fun hT ↦ (G_int.mul hT).mul hR⟩
-    simpa [← G'.mul_assoc, hG', hRP, mul_assoc, Matrix.mul_assoc] using G'_int.mul (hT.mul hP)
+    rw [Matrix.mul_assoc, hG.isIntMatrix_mul_iff]
+    refine ⟨fun hT ↦ ?_, fun hT ↦ hT.mul hR⟩
+    simpa [Matrix.mul_assoc, hRP] using hT.mul hP
   -- `invOnUnits χ` is multiplicative on `O`.
   simp only [stdColDatum, h_int, Matrix.one_mul, h_det]
   grind [invOnUnits_mul, IsIntMatrix.det_mem, IsIntMatrix.mul]
@@ -451,6 +454,7 @@ lemma stdRowDatum_frameAt_lineTermSplitting (X : V'.Splitting V Unit) [IsBaseAda
   all_goals simp only [show (0 : Unit × Unit) = (PUnit.unit, PUnit.unit) from rfl] at *
   all_goals grind
 
+omit [DecidableEq b] in
 open scoped Classical in
 /-- Let `A` and `X` be adapted splittings of a hyperbolic plane off `W'` and `V'`, leaving `W` and
 `V`. `lineTerm A X β x` maps data on `Hom(W', V')` to data on `Hom(W, V)`, and `β` picks one of two
@@ -540,13 +544,12 @@ namespace New.Exchange.IsEquivariantLift
 
 open Matrix G Space.Splitting
 
-variable {E n₀ a b m p : Type} [Field E] [CMType E] [WeilData E] [Fintype a] [Fintype b]
+variable {E n₀ a b m p : Type} [Field E] [CMType E] [Fintype a] [Fintype b]
   [DecidableEq b] [Fintype m] [DecidableEq m] {μ : NumberField.InfinitePlace E → ℤ}
   {𝔠 : SplitTameChar E μ} {r : m → ℤˣ} {X : Space E m r}
   {M : Submodule ℂ (Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ)}
   {𝒟 : (Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ) →ₗ[ℂ] G E r → ℂ}
 
-omit [WeilData E] in
 /-- An element of the adelic unitary group with matrix `1 + (e C - ē C')`, where `e` is the
 idempotent of `S`, is trivial at infinity, is supported on `S ∪ S̄` and has component `1 + C`
 at `S`. -/
@@ -565,12 +568,17 @@ lemma components_of_mat_eq_one_add (g : G E r) (C C' : Matrix m m (𝔸 E))
     aesop (add simp [atPlaces, 𝔠.star_notMem, funext_iff, star_idem, Matrix.one_apply, ext_iff.symm,
       Prod.ext_iff])
 
+variable [WeilData E]
+variable (h𝒟 : IsEquivariantLift 𝔠 X M 𝒟)
+
+include h𝒟
+
 /-- Let `𝒟` be an equivariant lift on `M` and let `ν` in the unitary group have matrix
 `1 + e c k - ē B` (`e` the idempotent of `S`), so that it is `1 + c k` at `S`, with `k c = 0`.
 Shearing a datum in `M` by the components at `S` (`componentsAt`) of `x⁻¹ ν x` keeps it in `M`, and
 the lift of the sheared datum at `y x` is the lift of the datum at `y ν⁻¹ x`. -/
-lemma apply_shear (h𝒟 : IsEquivariantLift 𝔠 X M 𝒟) {Ψ : Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ}
-    (hΨ : Ψ ∈ M) {ν : G E r} {c : Matrix m a (𝔸 E)} {k : Matrix a m (𝔸 E)} {B : Matrix m m (𝔸 E)}
+lemma apply_shear {Ψ : Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ} (hΨ : Ψ ∈ M) {ν : G E r}
+    {c : Matrix m a (𝔸 E)} {k : Matrix a m (𝔸 E)} {B : Matrix m m (𝔸 E)}
     (hν : adeleMatrix ν = 1 + ((idemAdele 𝔠.ramifiedPlaces : 𝔸 E) • (c * k) - star
       (idemAdele 𝔠.ramifiedPlaces : 𝔸 E) • B))
     (hkc : k * c = 0) (x : G E r) :
@@ -598,15 +606,18 @@ lemma apply_shear (h𝒟 : IsEquivariantLift 𝔠 X M 𝒟) {Ψ : Matrix m b (Lo
   simp only [h_shear, h_det, h_fin] at h_mem h_law
   exact ⟨h_mem, fun y ↦ by simpa [g, mul_assoc] using h_law (y * (ν⁻¹ * x))⟩
 
+section CentreCoeff
+
+variable [Fintype p] [DecidableEq p] [Fintype n₀] [DecidableEq n₀] {s₀ : n₀ → ℤˣ}
+  {X₀ : Space E n₀ s₀} (H : X.Splitting X₀ p) (T : Matrix p p E)
+
 /-- Let `𝒟` be an equivariant lift on `M` and let `ν` in the unitary group have matrix
 `1 + e c k - ē B` (`e` the idempotent of `S`), so that it is `1 + c k` at `S`, with `k c = 0`.
 Shearing a datum in `M` by the components at `S` (`componentsAt`) of `x⁻¹ ν x` keeps it in `M` and
 moves the point at which the Fourier coefficient `H.centerCoeff T` of its lift is taken from
 `ν⁻¹ x` to `x`. -/
-lemma centreCoeff_shear (h𝒟 : IsEquivariantLift 𝔠 X M 𝒟) [Fintype p] [DecidableEq p] [Fintype n₀]
-    [DecidableEq n₀] {s₀ : n₀ → ℤˣ} {X₀ : Space E n₀ s₀} (H : X.Splitting X₀ p) (T : Matrix p p E)
-    {Ψ : Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ} (hΨ : Ψ ∈ M) {ν : G E r} {c : Matrix m a (𝔸 E)}
-    {k : Matrix a m (𝔸 E)} {B : Matrix m m (𝔸 E)}
+lemma centreCoeff_shear {Ψ : Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ} (hΨ : Ψ ∈ M) {ν : G E r}
+    {c : Matrix m a (𝔸 E)} {k : Matrix a m (𝔸 E)} {B : Matrix m m (𝔸 E)}
     (hν : adeleMatrix ν = 1 + ((idemAdele 𝔠.ramifiedPlaces : 𝔸 E) • (c * k) - star
       (idemAdele 𝔠.ramifiedPlaces : 𝔸 E) • B))
     (hkc : k * c = 0) (x : G E r) :
@@ -624,9 +635,7 @@ a linear functional `L`. Here `H.kAdelic` is the adelic frame of the isotropic s
 `z` along this frame at `x` stays in `M` and multiplies `L Ψ` by `ψ_S (tr (T_S z))`, with `ψ_S` the
 additive character at `S` and `T_S` the matrix of components at `S` of `δ⁻¹ T`, where `δ` is the
 idele `invDifferentIdele E`. -/
-lemma exists_linear_centreCoeff (h𝒟 : IsEquivariantLift 𝔠 X M 𝒟) [Fintype p] [DecidableEq p]
-    [Fintype n₀] [DecidableEq n₀] {s₀ : n₀ → ℤˣ} {X₀ : Space E n₀ s₀} (H : X.Splitting X₀ p)
-    (T : Matrix p p E) (x : G E r) :
+lemma exists_linear_centreCoeff (x : G E r) :
     ∃ L : (Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ) →ₗ[ℂ] ℂ, ∀ Ψ ∈ M,
       -- (a)
       L Ψ = H.centerCoeff T (𝒟 Ψ) x ∧
@@ -648,8 +657,7 @@ lemma exists_linear_centreCoeff (h𝒟 : IsEquivariantLift 𝔠 X M 𝒟) [Finty
   refine ⟨L, fun Ψ hΨ ↦ ⟨hL Ψ hΨ, fun z ↦ ?_⟩⟩
   -- Lift z to an adelic matrix N. The shear by z is the one of `centreCoeff_shear` for the central
   -- element `ν = H.radicalCenter (idemAdele S • N)`.
-  obtain ⟨N, rfl⟩ : ∃ N : Matrix p p (𝔸 E), N.map (componentsAt 𝔠) = z :=
-    ⟨z.map (0, adeleOfLocal _ ·), ext fun i j ↦ evalPlaces_adeleOfLocal _ (z i j)⟩
+  obtain ⟨N, rfl⟩ := Matrix.map_surjective (componentsAt_surjective 𝔠) z
   let e : 𝔸 E := idemAdele 𝔠.ramifiedPlaces
   have h_mat : (H.radicalCenter (e • N)).adeleMatrix = 1 +
       (e • (H.kAdelic * N * H.lCoord) - star e • (H.kAdelic * Nᴴ * H.lCoord)) := by
@@ -663,18 +671,19 @@ lemma exists_linear_centreCoeff (h𝒟 : IsEquivariantLift 𝔠 X M 𝒟) [Finty
   -- `(invDifferentIdele E)⁻¹`.
   have h_char : 𝔠.readsAt.ψ (((invDifferentIdele E)⁻¹.val • T.map toAdele * N).map
       (componentsAt 𝔠)).trace = stdAddChar E (T.map toAdele * e • N).trace := by
-    have h_δ : algebraMap E (𝔸f E) WeilData.j * WeilData.α.val * star WeilData.α.val =
-        (invDifferentIdele E).val.2 := rfl
-    rw [← AddMonoidHom.map_trace, componentsAt, RingHom.comp_apply, ReadsAt.psi_apply,
-      stdLattice.selfDualAddChar_apply, h_δ, mul_left_comm, RingHom.coe_snd, ← Prod.snd_mul]
-    simp [stdAddChar, e]
+    rw [← AddMonoidHom.map_trace, componentsAt, RingHom.comp_apply, ReadsAt.psi_apply]
+    simpa [e, mul_smul, smul_mul, trace_smul, smul_eq_mul, mul_assoc] using
+      (stdAddChar_idemAdele_mul (𝔠.ramifiedPlaces : Set (FinPlace E))
+        ((invDifferentIdele E)⁻¹.val • T.map toAdele * N).trace).symm
   simp only [← Matrix.map_mul, Matrix.mul_assoc x⁻¹.adeleMatrix]
   exact ⟨h_mem, by rw [hL _ h_mem, hL _ hΨ, h_cf, h_char, smul_eq_mul]⟩
+
+end CentreCoeff
 
 /-- If `𝒟` is an equivariant lift on `M` (automorphic values, equivariant for translations at `S`),
 the data in `M` that `𝒟` kills are stable under translation by invertible matrices over the
 completions at `S`. -/
-lemma comp_mul_mem_ker (h𝒟 : IsEquivariantLift 𝔠 X M 𝒟) (g : GL m (LocProd 𝔠.ramifiedPlaces))
+lemma comp_mul_mem_ker (g : GL m (LocProd 𝔠.ramifiedPlaces))
     (Ψ : Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ) (hΨ : Ψ ∈ M ⊓ 𝒟.ker) :
     (fun y : Matrix m b (LocProd 𝔠.ramifiedPlaces) ↦ Ψ (g.val * y)) ∈ M ⊓ 𝒟.ker := by
   -- g is the component at S of some k supported on S ∪ S̄; by `map_translate` the image of the

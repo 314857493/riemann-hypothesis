@@ -2,7 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.GroupTheory.FiniteAbelian.Duality
-import Mathlib.RingTheory.LocalRing.Quotient
+import TauCeti.RingTheory.DiscreteValuationRing.Basic
 public import Lib.ClassField.GaloisCohomology.KummerCyclicClasses
 public import Lib.ClassField.GaloisCohomology.TateIndexFormula
 import Lib.ClassField.Places.LocalFields
@@ -91,50 +91,43 @@ lemma New.exists_local_root_near_one (Γ : Type*) {L Ω : Type} [Group Γ] [Topo
   obtain ⟨z, hz_pow, hz⟩ := exists_root_near_one A hr ha
   have val_z : A.valuation z = 1 := by
     simpa using map_eq_of_sub_lt _ ((hz.trans_lt hr_lt).trans_le (by simp))
-  have hz_ne : z ≠ 0 := by simp [← A.valuation.zero_iff, val_z]
-  -- `g • z / z` is an `l`-th root of unity closer to `1` than `|l|`, so it is `1`.
+  -- Both roots are within `r` of `1`, so their difference has valuation less than `|l|`.
   have h_fixed : ∀ g : Γ, g • z = z := by
     intro g
     have h_smul : A.valuation (g • (z - 1)) ≤ r :=
       (decompGroup.val_smul (hLocal.mem_decompGroup g) _).trans_le hz
-    have h_close : A.valuation (g • z / z - 1) < A.valuation l := by
-      simpa [val_z, hz_ne, smul_sub, div_sub_one] using (map_sub_le _ h_smul hz).trans_lt hr_lt
-    have h_ratio_pow : (g • z / z) ^ l = 1 := by
-      rw [div_pow, ← smul_pow', show g • z ^ l = z ^ l by simp [← hz_pow],
-        div_self (pow_ne_zero _ hz_ne)]
-    exact eq_of_div_eq_one (eq_of_pow_eq_one_of_val_sub_lt h_ratio_pow (one_pow l) h_close)
+    have h_close : A.valuation (g • z - z) < A.valuation l := by
+      simpa [smul_sub] using (map_sub_le _ h_smul hz).trans_lt hr_lt
+    have h_pow : (g • z) ^ l = z ^ l := by rw [← smul_pow']; simp [← hz_pow]
+    exact eq_of_pow_eq_of_val_sub_lt h_pow (by simp [val_z]) h_close
   obtain ⟨x, rfl⟩ : ∃ a : L, algebraMap L Ω a = z := hLocal.isInvariant.isInvariant z h_fixed
   exact ⟨x, (algebraMap L Ω).injective (by simp [hz_pow]), hz⟩
 
+variable {Γ L Ω : Type} [Group Γ] [TopologicalSpace Γ] [Field L] [Field Ω] [Algebra L Ω]
+  [MulSemiringAction Γ Ω] {A : ValuationSubring Ω}
+
 /-- In a local field `L` with absolute Galois group `Γ` (`New.IsLocalGalois Γ L A`), the quotient of
 the integers `O = New.valRingBelow L A` by a nonzero principal ideal is finite. -/
-lemma New.IsLocalGalois.finite_quotient_span_singleton {Γ L Ω : Type} [Group Γ]
-    [TopologicalSpace Γ] [Field L] [Field Ω] [Algebra L Ω] [MulSemiringAction Γ Ω]
-    {A : ValuationSubring Ω} (hLocal : IsLocalGalois Γ L A) {x : valRingBelow L A} (hx : x ≠ 0) :
+lemma New.IsLocalGalois.finite_quotient_span_singleton (hLocal : IsLocalGalois Γ L A)
+    {x : valRingBelow L A} (hx : x ≠ 0) :
     Finite (valRingBelow L A ⧸ span {x}) := by
   have h_dvr : IsDiscreteValuationRing (valRingBelow L A) := hLocal.isDiscreteValuationRing
   have h_residue : Finite (ResidueField (valRingBelow L A)) := hLocal.finite_residue
-  -- The ideal is a power of the maximal ideal, whose quotient is finite.
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, span {x} = maximalIdeal (valRingBelow L A) ^ k :=
-    exists_maximalIdeal_pow_eq_of_principal _ inferInstance (span {x})
-      (span_singleton_eq_bot.ne.mpr hx)
-  exact finite_quotient_iff.mpr ⟨k, hk.ge⟩
+  exact Ring.HasFiniteQuotients.finiteQuotient (span_singleton_eq_bot.ne.mpr hx)
 
 /-- Let `A` be a valuation subring of `Ω` and `L → Ω` a field embedding. An `l`-th root of unity
 `u` in `L` with `|u - 1| < |l|` (for the valuation of `A`) is `1`. -/
-lemma New.eq_one_of_pow_eq_one_of_valuation_sub_lt {L Ω : Type} [Field L] [Field Ω] [Algebra L Ω]
-    {A : ValuationSubring Ω} {l : ℕ} {u : L} (h_pow : u ^ l = 1)
+lemma New.eq_one_of_pow_eq_one_of_valuation_sub_lt {l : ℕ} {u : L} (h_pow : u ^ l = 1)
     (h_close : A.valuation (algebraMap L Ω u - 1) < A.valuation l) : u = 1 := by
-  simpa using eq_of_pow_eq_one_of_val_sub_lt (x := algebraMap L Ω u)
-    (by rw [← map_pow, h_pow, map_one]) (one_pow l) h_close
+  simpa using eq_of_pow_eq_of_val_sub_lt (x := algebraMap L Ω u)
+    (by rw [← map_pow, h_pow, map_one, one_pow]) (by simp) h_close
 
 /-- The order at the maximal ideal as an additive map. Let `L` be a local field
 (`New.IsLocalGalois Γ L A`) with absolute value `|x| = A.valuation x`, `π` a uniformiser and `Y` an
 additive group isomorphic to `Lˣ` (by `y`). Then some surjective `f : Y → ℤ` has
 `|y a| = |π| ^ n` exactly when `f a = n`. -/
-lemma New.IsLocalGalois.exists_surjective_ord {Γ L Ω : Type} [Group Γ] [TopologicalSpace Γ]
-    [Field L] [Field Ω] [Algebra L Ω] [MulSemiringAction Γ Ω] {A : ValuationSubring Ω}
-    (hLocal : IsLocalGalois Γ L A) {π : Lˣ} (hπ : IsUniformizer A π.val) {Y : Type} [AddCommGroup Y]
+lemma New.IsLocalGalois.exists_surjective_ord (hLocal : IsLocalGalois Γ L A) {π : Lˣ}
+    (hπ : IsUniformizer A π.val) {Y : Type*} [AddGroup Y]
     (y : Y ≃+ Additive Lˣ) :
     ∃ f : Y →+ ℤ, Function.Surjective f ∧ ∀ (a : Y) (n : ℤ),
       A.valuation.comap (algebraMap L Ω) (y a).toMul = A.valuation.comap (algebraMap L Ω) π ^ n ↔
@@ -156,14 +149,155 @@ lemma New.IsLocalGalois.exists_surjective_ord {Γ L Ω : Type} [Group Γ] [Topol
   · rintro rfl
     exact h_ord a
 
+/-- Let `w` be the restriction to `L` of the valuation of `A` on the characteristic-zero field `Ω`.
+Then `x / (l * π) ∈ valRingBelow L A` iff `w x ≤ w (l * π)`. -/
+private lemma New.div_mul_mem_valRingBelow_iff [CharZero Ω] (l : ℕ) [NeZero l] (π : Lˣ)
+    {x : L} :
+    x / (l * π) ∈ valRingBelow L A ↔
+      (A.valuation.comap (algebraMap L Ω)) x ≤
+        (A.valuation.comap (algebraMap L Ω)) (l * π) := by
+  simp [div_le_one₀, pos_iff, NeZero.ne]
+
+/-- The principal unit subgroup `1 + l π O` inside the unit group `f.ker` (where `f : Y →ₗ[ℤ] ℤ`
+is the valuation order map on `Y ≃+ Additive Lˣ`). -/
+private noncomputable def New.localUnitSubgroup (A : ValuationSubring Ω) [CharZero Ω] (π : Lˣ)
+    (l : ℕ) [NeZero l] {Y : Type} [AddCommGroup Y] (y : Y ≃+ Additive Lˣ) {f : Y →ₗ[ℤ] ℤ}
+    (h_val : ∀ a : f.ker, (A.valuation.comap (algebraMap L Ω)) (y a).toMul = 1) :
+    Submodule ℤ f.ker := by
+  set w : Valuation L A.ValueGroup := A.valuation.comap (algebraMap L Ω)
+  have div_mem {x : L} : x / (l * π) ∈ valRingBelow L A ↔ w x ≤ w (l * π) :=
+    div_mul_mem_valRingBelow_iff (A := A) l π
+  exact (AddSubgroup.ofSub {a : f.ker | ((y a).toMul.val - 1) / (l * π) ∈ valRingBelow L A}
+    ⟨0, by simp⟩ fun a ha b hb ↦ by
+      -- As `|b| = 1`, `a / b - 1` has the absolute value of `(a - 1) - (b - 1)`.
+      have hb1 : w (y b).toMul = 1 := h_val b
+      simpa [hb1, div_mem, ← division_def, ← sub_div, div_sub_one] using
+        sub_mem ha.out hb.out).toIntSubmodule
+
+section LocalUnitSubgroup
+
+variable [CharZero Ω] [CharZero L]
+variable (hLocal : New.IsLocalGalois Γ L A) {π : Lˣ} (hπ : New.IsUniformizer A (π : L)) (l : ℕ)
+  [NeZero l] {Y : Type} [AddCommGroup Y] (y : Y ≃+ Additive Lˣ) {f : Y →ₗ[ℤ] ℤ}
+
+include hLocal hπ
+
+/-- Reduction modulo `l π` embeds the unit quotient `Oˣ / (1 + l π O)` into the finite ring
+`O / l π`, so `1 + l π O` has finite index in `f.ker`. -/
+private lemma New.finite_quotient_localUnitSubgroup
+    (h_val : ∀ a : f.ker, (A.valuation.comap (algebraMap L Ω)) (y a).toMul = 1) :
+    Finite (f.ker ⧸ localUnitSubgroup A π l y h_val) := by
+  set w : Valuation L A.ValueGroup := A.valuation.comap (algebraMap L Ω)
+  have div_mem {x : L} : x / (l * π) ∈ valRingBelow L A ↔ w x ≤ w (l * π) :=
+    div_mul_mem_valRingBelow_iff (A := A) l π
+  let V := localUnitSubgroup A π l y h_val
+  refine (hLocal.finite_quotient_span_singleton (x := l * ⟨π, hπ.valuationVia_lt_one.le⟩)
+    (by simpa [Subtype.ext_iff] using NeZero.ne l)).of_injective
+    (fun a ↦ mk _ ⟨(y a.out).toMul, (h_val a.out).le⟩) fun a b hab ↦ ?_
+  -- Equal residues mod `l π` of representatives put their quotient in `V`.
+  have h_quot : w (((y (a.out - b.out : f.ker)).toMul : L) - 1) ≤ w (l * π) := by
+    simpa [mk_span_eq_iff_dvd_sub, dvd_iff_valuationVia_le, h_val, w, div_sub_one,
+      valuationVia] using hab
+  exact out_equiv_out.mp (V.quotientRel_def.mpr (div_mem.mpr h_quot))
+
+omit hLocal [CharZero L] in
+/-- Because `π` is a uniformiser, `|l * π| < |l|` for `l ≠ 0`. -/
+private lemma New.valuation_mul_uniformizer_lt :
+    (A.valuation.comap (algebraMap L Ω)) (l * π) < A.valuation l := by
+  simp [hπ.valuationVia_lt_one, pos_iff, NeZero.ne]
+
+omit hLocal in
+/-- The element `1 + x` of `V = 1 + l π O`, for `x ∈ l π O`. -/
+private noncomputable def New.localUnitSubgroupOneAdd
+    (h_ker : ∀ a : Y, (A.valuation.comap (algebraMap L Ω)) (y a).toMul = 1 ↔ f a = 0)
+    (h_val : ∀ a : f.ker, (A.valuation.comap (algebraMap L Ω)) (y a).toMul = 1)
+    (x : L)
+    (hx : (A.valuation.comap (algebraMap L Ω)) x ≤
+      (A.valuation.comap (algebraMap L Ω)) (l * π)) :
+    localUnitSubgroup A π l y h_val :=
+  have h_val1 : (A.valuation.comap (algebraMap L Ω)) (1 + x) = 1 :=
+    (A.valuation.comap (algebraMap L Ω)).map_one_add_of_lt
+      ((hx.trans_lt (valuation_mul_uniformizer_lt hπ l)).trans_le (by simp))
+  have h_ne : 1 + x ≠ 0 := fun h_zero ↦ by simp [h_zero] at h_val1
+  have h_f : f (y.symm (.ofMul (.mk0 (1 + x) h_ne))) = 0 :=
+    (h_ker _).mp (by simpa using h_val1)
+  ⟨⟨y.symm (.ofMul (.mk0 (1 + x) h_ne)), h_f⟩,
+    (div_mul_mem_valRingBelow_iff (A := A) l π).mpr (by simp_all)⟩
+
+omit hLocal in
+/-- The reduction map `a ↦ (a - 1) / (l π)` from `V = 1 + l π O` to `O / l`. -/
+private noncomputable def New.localUnitSubgroupRed
+    (h_val : ∀ a : f.ker, (A.valuation.comap (algebraMap L Ω)) (y a).toMul = 1) :
+    localUnitSubgroup A π l y h_val →ₗ[ℤ] valRingBelow L A ⧸ span {(l : valRingBelow L A)} :=
+  have h_defect (s t : L) : (s * t - 1) / (l * π) - ((s - 1) / (l * π) + (t - 1) / (l * π)) =
+      l * ((s - 1) / (l * π) * ((t - 1) / (l * π)) * π) := by field
+  (AddMonoidHom.mk' (fun a ↦ mk (span {(l : valRingBelow L A)}) ⟨_, a.property⟩) fun a b ↦ by
+    refine mk_span_eq_iff_dvd_sub.mpr
+      ⟨⟨_, a.property⟩ * ⟨_, b.property⟩ * ⟨π, hπ.valuationVia_lt_one.le⟩, Subtype.ext ?_⟩
+    simpa using h_defect _ _).toIntLinearMap
+
+omit hLocal in
+/-- Multiplication by `l` is injective on `V = 1 + l π O`, since no nontrivial `l`-th root of unity
+lies closer to `1` than `|l|`. -/
+private lemma New.ker_natCast_localUnitSubgroup
+    (h_val : ∀ a : f.ker, (A.valuation.comap (algebraMap L Ω)) (y a).toMul = 1) :
+    LinearMap.ker (l : End ℤ (localUnitSubgroup A π l y h_val)) = ⊥ := by
+  refine LinearMap.ker_eq_bot'.mpr fun a ha ↦ ?_
+  have h_pow : (y a).toMul.val ^ l = 1 := by
+    simpa using congrArg (fun v : localUnitSubgroup A π l y h_val ↦ ((y v).toMul : L)) ha
+  have h_close : A.valuation (algebraMap L Ω (y a).toMul - 1) < A.valuation l := by
+    simpa using ((div_mul_mem_valRingBelow_iff (A := A) l π).mp a.property).trans_lt
+      (valuation_mul_uniformizer_lt hπ l)
+  simpa using eq_one_of_pow_eq_one_of_valuation_sub_lt h_pow h_close
+
+omit hLocal in
+/-- The reduction map `localUnitSubgroupRed` from `V = 1 + l π O` to `O / l` is surjective. -/
+private lemma New.surjective_localUnitSubgroupRed
+    (h_ker : ∀ a : Y, (A.valuation.comap (algebraMap L Ω)) (y a).toMul = 1 ↔ f a = 0)
+    (h_val : ∀ a : f.ker, (A.valuation.comap (algebraMap L Ω)) (y a).toMul = 1) :
+    Function.Surjective (localUnitSubgroupRed hπ l y h_val) := by
+  refine Quot.ind fun x ↦ ?_
+  -- `x` is the image of `1 + x l π`.
+  have h_le : (A.valuation.comap (algebraMap L Ω)) ((x : L) * (l * π)) ≤
+      (A.valuation.comap (algebraMap L Ω)) (l * π) :=
+    (div_mul_mem_valRingBelow_iff (A := A) l π).mp (by simp [NeZero.ne])
+  refine ⟨localUnitSubgroupOneAdd hπ l y h_ker h_val ((x : L) * (l * π)) h_le,
+    congrArg (Ideal.Quotient.mk _) (Subtype.ext ?_)⟩
+  simp [localUnitSubgroupOneAdd, NeZero.ne]
+
+/-- The kernel of `localUnitSubgroupRed : V → O / l` is `l V` by Hensel's lemma. -/
+private lemma New.exact_localUnitSubgroupRed
+    (h_ker : ∀ a : Y, (A.valuation.comap (algebraMap L Ω)) (y a).toMul = 1 ↔ f a = 0)
+    (h_val : ∀ a : f.ker, (A.valuation.comap (algebraMap L Ω)) (y a).toMul = 1) :
+    Function.Exact (l : End ℤ (localUnitSubgroup A π l y h_val))
+      (localUnitSubgroupRed hπ l y h_val) := by
+  set w : Valuation L A.ValueGroup := A.valuation.comap (algebraMap L Ω)
+  refine .of_comp_of_mem_range ?_ fun a ha ↦ ?_
+  · ext
+    simpa using mul_eq_zero_of_left (mk_singleton_self _) _
+  · -- If `l ∣ (a - 1) / (l π)`, Hensel's lemma gives an `l`-th root of `a` in `V`.
+    -- `ha`: `l` divides `(a - 1) / (l π)` in `O`, that is, `|(a - 1) / (l π)| ≤ |l|`.
+    have h_near :
+        A.valuation (algebraMap L Ω (y a).toMul.val - 1) ≤ A.valuation l * w (l * π) := by
+      simpa [w, div_le_iff₀, NeZero.ne, valuationVia, pos_iff] using
+        dvd_iff_valuationVia_le.mp ((eq_zero_iff_dvd (l : valRingBelow L A) _).mp ha)
+    obtain ⟨x, hx_pow, hx⟩ :=
+      exists_local_root_near_one Γ A (by simp [NeZero.ne]) (valuation_mul_uniformizer_lt hπ l)
+        h_near
+    refine ⟨localUnitSubgroupOneAdd hπ l y h_ker h_val (x - 1) (by simpa [w] using hx),
+      Subtype.ext (Subtype.ext (y.injective ?_))⟩
+    ext
+    simp [localUnitSubgroupOneAdd, hx_pow]
+
+end LocalUnitSubgroup
+
 /-- The index of `l`-th powers in a field `L`, where `Γ = Gal(Ω/L)` with `Ω` algebraically closed of
 characteristic 0 and `O = New.valRingBelow L A` a discrete valuation ring with finite residue field
 (`New.IsLocalGalois Γ L A`). Let `l ≠ 0` and let `Y` be an additive group isomorphic to `Lˣ` (by
 `y`). For multiplication by `l` on `Y`, the index `#(Y / l Y) / #Y[l]` (a) is not `0`, that is, both
 groups are finite; (b) equals `l · #(O / l O)`. -/
-lemma New.cokerKerIndex_local_units {Γ L Ω : Type} [Group Γ] [TopologicalSpace Γ] [Field L]
-    [Field Ω] [Algebra L Ω] [MulSemiringAction Γ Ω] {A : ValuationSubring Ω}
-    (hLocal : IsLocalGalois Γ L A) (l : ℕ) [NeZero l] {Y : Type} [AddCommGroup Y]
+lemma New.cokerKerIndex_local_units (hLocal : IsLocalGalois Γ L A) (l : ℕ) [NeZero l]
+    {Y : Type} [AddCommGroup Y]
     (y : Y ≃+ Additive Lˣ) :
     -- (a) both groups are finite
     cokerKerIndex (l : End ℤ Y) ≠ 0 ∧
@@ -174,83 +308,26 @@ lemma New.cokerKerIndex_local_units {Γ L Ω : Type} [Group Γ] [TopologicalSpac
   -- replaced by the subgroup `V = 1 + l π O` of finite index. On `V` the `l`-th power map is
   -- injective, and `a ↦ (a - 1) / (l π)` identifies its cokernel with `O / l`.
   obtain ⟨π, hπ⟩ := hLocal.exists_isUniformizer
-  -- The fields of `hLocal` (discrete valuation ring, finite residue field, …) as local instances.
-  have h_fields := hLocal
-  obtain ⟨⟩ := h_fields
-  have h_char : CharZero L := (algebraMap L Ω).charZero
-  -- `w` is the absolute value of `L`.
-  set w : Valuation L A.ValueGroup := A.valuation.comap (algebraMap L Ω)
+  have : CharZero Ω := hLocal.toCharZero
+  have : CharZero L := (algebraMap L Ω).charZero
   have h_finite_l : Finite (valRingBelow L A ⧸ span {(l : valRingBelow L A)}) :=
     hLocal.finite_quotient_span_singleton (by simpa using NeZero.ne l)
-  have lπ_lt : w (l * π) < A.valuation l := by simp [w, hπ.valuationVia_lt_one, pos_iff, NeZero.ne]
-  have div_mem {x : L} : x / (l * π) ∈ valRingBelow L A ↔ w x ≤ w (l * π) := by
-    simp [div_le_one₀, w, pos_iff, NeZero.ne]
   -- The order `f : Y → ℤ`, whose kernel is the unit group.
   obtain ⟨f₀, f_surj, h_ord⟩ := hLocal.exists_surjective_ord hπ y
   let f := f₀.toIntLinearMap
-  have val_ker (a : f.ker) : w (y a).toMul = 1 := by
-    simpa [w] using (h_ord a 0).mpr a.property
-  -- `V` is the subgroup `1 + l π O` of the unit group.
-  let V : Submodule ℤ f.ker :=
-    (AddSubgroup.ofSub {a : f.ker | ((y a).toMul.val - 1) / (l * π) ∈ valRingBelow L A}
-      ⟨0, by simp⟩ fun a ha b hb ↦ by
-        -- As `|b| = 1`, `a / b - 1` has the absolute value of `(a - 1) - (b - 1)`.
-        simpa [val_ker, div_mem, ← division_def, ← sub_div, div_sub_one] using
-          sub_mem ha.out hb.out).toIntSubmodule
-  -- The element `1 + x` of `V`, for `x ∈ l π O`.
-  let oneAdd (x : L) (hx : w x ≤ w (l * π)) : V :=
-    have h_val : w (1 + x) = 1 := w.map_one_add_of_lt ((hx.trans_lt lπ_lt).trans_le (by simp))
-    have h_ne : 1 + x ≠ 0 := fun h_zero ↦ by simp [h_zero] at h_val
-    have h_ker : f (y.symm (.ofMul (.mk0 (1 + x) h_ne))) = 0 :=
-      (h_ord _ 0).mp (by simpa [w] using h_val)
-    ⟨⟨y.symm (.ofMul (.mk0 (1 + x) h_ne)), h_ker⟩, div_mem.mpr (by simp_all)⟩
-  -- Reduction modulo `l π` embeds `Oˣ / V` into the finite ring `O / l π`.
-  have h_finite_index : Finite (f.ker ⧸ V) := by
-    refine (hLocal.finite_quotient_span_singleton (x := l * ⟨π, hπ.valuationVia_lt_one.le⟩)
-      (by simpa [Subtype.ext_iff] using NeZero.ne l)).of_injective
-      (fun a ↦ mk _ ⟨(y a.out).toMul, (val_ker a.out).le⟩) fun a b hab ↦ ?_
-    -- Equal residues mod `l π` of representatives put their quotient in `V`.
-    have h_quot : w (((y (a.out - b.out : f.ker)).toMul : L) - 1) ≤ w (l * π) := by
-      simpa [mk_span_eq_iff_dvd_sub, dvd_iff_valuationVia_le, val_ker, w, div_sub_one,
-        valuationVia] using hab
-    exact out_equiv_out.mp (V.quotientRel_def.mpr (div_mem.mpr h_quot))
-  -- An `l`-th root of unity closer to `1` than `|l|` is `1`.
-  have ker_pow : LinearMap.ker (l : End ℤ V) = ⊥ := by
-    refine LinearMap.ker_eq_bot'.mpr fun a ha ↦ ?_
-    have h_pow : (y a).toMul.val ^ l = 1 := by
-      simpa using congrArg (fun v : V ↦ ((y v).toMul : L)) ha
-    have h_close : A.valuation (algebraMap L Ω (y a).toMul - 1) < A.valuation l := by
-      simpa [w] using (div_mem.mp a.property).trans_lt lπ_lt
-    simpa using eq_one_of_pow_eq_one_of_valuation_sub_lt h_pow h_close
-  -- `red a` is the class of `(a - 1) / (l π)` in `O / l`; it is additive by `h_defect`.
-  have h_defect (s t : L) : (s * t - 1) / (l * π) - ((s - 1) / (l * π) + (t - 1) / (l * π)) =
-      l * ((s - 1) / (l * π) * ((t - 1) / (l * π)) * π) := by field
-  let red : V →ₗ[ℤ] valRingBelow L A ⧸ span {(l : valRingBelow L A)} :=
-    (AddMonoidHom.mk' (fun a : V ↦ mk (span {(l : valRingBelow L A)}) ⟨_, a.property⟩) fun a b ↦ by
-      refine mk_span_eq_iff_dvd_sub.mpr
-        ⟨⟨_, a.property⟩ * ⟨_, b.property⟩ * ⟨π, hπ.valuationVia_lt_one.le⟩, Subtype.ext ?_⟩
-      simpa using h_defect _ _).toIntLinearMap
-  have red_surj : Function.Surjective red := by
-    refine Quot.ind fun x ↦ ?_
-    -- `x` is the image of `1 + x l π`.
-    have h_le : w ((x : L) * (l * π)) ≤ w (l * π) := div_mem.mp (by simp [NeZero.ne])
-    refine ⟨oneAdd ((x : L) * (l * π)) h_le, congrArg (Ideal.Quotient.mk _) (Subtype.ext ?_)⟩
-    simp [oneAdd, NeZero.ne]
-  have red_exact : Function.Exact (l : End ℤ V) red := by
-    refine .of_comp_of_mem_range ?_ fun a ha ↦ ?_
-    · ext
-      simpa using mul_eq_zero_of_left (mk_singleton_self _) _
-    · -- If `l ∣ (a - 1) / (l π)`, Hensel's lemma gives an `l`-th root of `a` in `V`.
-      -- `ha`: `l` divides `(a - 1) / (l π)` in `O`, that is, `|(a - 1) / (l π)| ≤ |l|`.
-      have h_near :
-          A.valuation (algebraMap L Ω (y a).toMul.val - 1) ≤ A.valuation l * w (l * π) := by
-        simpa [w, div_le_iff₀, NeZero.ne, valuationVia, pos_iff] using
-          dvd_iff_valuationVia_le.mp ((eq_zero_iff_dvd (l : valRingBelow L A) _).mp ha)
-      obtain ⟨x, hx_pow, hx⟩ :=
-        exists_local_root_near_one Γ A (by simp [NeZero.ne]) lπ_lt h_near
-      refine ⟨oneAdd (x - 1) (by simpa [w] using hx), Subtype.ext (Subtype.ext (y.injective ?_))⟩
-      ext
-      simp [oneAdd, hx_pow]
+  have h_ker (a : Y) : (A.valuation.comap (algebraMap L Ω)) (y a).toMul = 1 ↔ f a = 0 := by
+    simpa [f] using h_ord a 0
+  have val_ker (a : f.ker) : (A.valuation.comap (algebraMap L Ω)) (y a).toMul = 1 :=
+    (h_ker a).mpr a.property
+  let V := localUnitSubgroup A π l y val_ker
+  have h_finite_index : Finite (f.ker ⧸ V) :=
+    finite_quotient_localUnitSubgroup hLocal hπ l y val_ker
+  have ker_pow : LinearMap.ker (l : End ℤ V) = ⊥ :=
+    ker_natCast_localUnitSubgroup hπ l y val_ker
+  have red_surj : Function.Surjective (localUnitSubgroupRed hπ l y val_ker) :=
+    surjective_localUnitSubgroupRed hπ l y h_ker val_ker
+  have red_exact : Function.Exact (l : End ℤ V) (localUnitSubgroupRed hπ l y val_ker) :=
+    exact_localUnitSubgroupRed hLocal hπ l y h_ker val_ker
   -- Pass from `f.ker` to `V` (the inclusion has finite kernel and cokernel), and read off the
   -- kernel and the cokernel on `V`.
   have idx_units :

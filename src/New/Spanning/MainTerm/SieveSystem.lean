@@ -1,7 +1,7 @@
 module
 
-import Mathlib.Analysis.Matrix.Order
 import Mathlib.MeasureTheory.Integral.Pi
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 public import Lib.General.Groups.BesselGroups
 public import Lib.General.Measure.IntegralOperators
 
@@ -35,6 +35,7 @@ See `New.Spanning.MainTerm.GlobalSieve` for related work.
 noncomputable section
 
 open MeasureTheory Finset Function Matrix ComplexOrder
+open Units (unitOrOne)
 
 namespace New
 
@@ -49,6 +50,7 @@ def headWeight (R : ℝ) (K i : ℕ) (p : ℕ → ℂˣ) : ℝ :=
     let δ : ℂ := ∏ a ∈ range (l + 1), (p a : ℂ)
     if ‖δ‖ ≤ R then max 1 ‖δ‖⁻¹ ^ K else 0
 
+/-- The weight `headWeight R K i p` of a head `p` is nonnegative. -/
 lemma headWeight_nonneg (R : ℝ) (K i : ℕ) (p : ℕ → ℂˣ) : 0 ≤ headWeight R K i p :=
   prod_nonneg fun _ _ ↦ ite_nonneg (by positivity) le_rfl
 
@@ -93,55 +95,99 @@ structure SieveSystem (u : C → U) (ι : U → C) (n : ℕ) (J : ℕ → (ℕ �
 variable {u : C → U} {ι : U → C} {n : ℕ} {J : ℕ → (ℕ → U) → (ℕ → U) → ℂ} {ψ : C → ℂ} {B₀ : ℝ}
   {Λ : ℕ → (ℕ → U) → ℝ} {β : C → ℝ}
 
-/-- Bounds on the norms of finitely many complex factors `f v` and of one more factor `a` multiply
-to a bound on the norm of their product. -/
-lemma norm_prod_mul_le_prod_mul {f : τ → ℂ} {g : τ → ℝ} {a : ℂ} {b : ℝ}
-    (hf : ∀ v : τ, ‖f v‖ ≤ g v) (ha : ‖a‖ ≤ b) : ‖(∏ v : τ, f v) * a‖ ≤ (∏ v : τ, g v) * b :=
+/-- Bounds on the norms of finitely many factors `f v` and of one more factor `a` in a normed
+commutative ring `K` with `‖1‖ = 1` multiply to a bound on the norm of their product. -/
+lemma norm_prod_mul_le_prod_mul {K : Type*} [NormedCommRing K] [NormOneClass K]
+    {f : τ → K} {g : τ → ℝ} {a : K} {b : ℝ} (hf : ∀ v : τ, ‖f v‖ ≤ g v) (ha : ‖a‖ ≤ b) :
+    ‖(∏ v : τ, f v) * a‖ ≤ (∏ v : τ, g v) * b :=
   norm_mul_le_of_le ((norm_prod_le univ f).trans (by gcongr with v; exact hf v)) ha
 
 /-- Schur's product theorem for finitely many kernels: the entrywise product of positive
 semidefinite kernels `A v` over `v ∈ s` and `B` is positive semidefinite. -/
 lemma posSemidef_prod_mul {σ κ : Type} {A : σ → κ → κ → ℂ} {B : κ → κ → ℂ}
     (hA : ∀ v : σ, (Matrix.of (A v)).PosSemidef) (hB : (Matrix.of B).PosSemidef) (s : Finset σ) :
-    (Matrix.of fun i j : κ ↦ (∏ v ∈ s, A v i j) * B i j).PosSemidef := by
-  classical
-  induction s using Finset.induction with
-  | empty => simpa only [prod_empty, one_mul] using hB
-  | insert v s hv ih =>
-    simp only [prod_insert hv, mul_assoc]
-    exact (hA v).hadamard ih
+    (Matrix.of fun i j : κ ↦ (∏ v ∈ s, A v i j) * B i j).PosSemidef :=
+  (TauCeti.posSemidef_schur_finset_prod (s := s) fun v _ ↦ hA v).hadamard hB
 
 /-- The component at the complex factor `v` of a head `p` with entries in `(τ → ℂˣ) × U`: the
 sequence `k ↦ (p k).1 v`. -/
 def headAt (v : τ) (p : ℕ → (τ → ℂˣ) × U) : ℕ → ℂˣ := (fun y : (τ → ℂˣ) × U ↦ y.1 v) ∘ p
 
+variable (K : SieveSystem u ι n J ψ B₀ Λ β) {i : ℕ}
+include K
+
 /-- For `i ≤ n`, give both heads the entry `u c` at position `i`. Then `ψ (ξ * c)` times the form
 `J (i + 1)` is integrable in `c`. -/
-lemma SieveSystem.integrable_mul_update (K : SieveSystem u ι n J ψ B₀ Λ β) {i : ℕ} (hi : i ≤ n)
-    (p q : ℕ → U) (ξ : C) :
+lemma SieveSystem.integrable_mul_update (hi : i ≤ n) (p q : ℕ → U) (ξ : C) :
     Integrable fun c : C ↦ ψ (ξ * c) * J (i + 1) (update p i (u c)) (update q i (u c)) :=
   (K.integrable_and_integral_update i p q ξ hi).1
 
 /-- For `i ≤ n`, the form `J (i + 1)` is integrable in a common entry `u c` at position `i`. -/
-lemma SieveSystem.integrable_update (K : SieveSystem u ι n J ψ B₀ Λ β) {i : ℕ} (hi : i ≤ n)
-    (p q : ℕ → U) : Integrable fun c : C ↦ J (i + 1) (update p i (u c)) (update q i (u c)) := by
+lemma SieveSystem.integrable_update (hi : i ≤ n) (p q : ℕ → U) :
+    Integrable fun c : C ↦ J (i + 1) (update p i (u c)) (update q i (u c)) := by
   simpa only [zero_mul, K.psi_zero, one_mul] using K.integrable_mul_update hi p q 0
 
 /-- The recursion: for `i ≤ n`, the form `J i` is the integral of `J (i + 1)` over a common entry
 `u c` at position `i`. -/
-lemma SieveSystem.integral_update (K : SieveSystem u ι n J ψ B₀ Λ β) {i : ℕ} (hi : i ≤ n)
-    (p q : ℕ → U) : ∫ c : C, J (i + 1) (update p i (u c)) (update q i (u c)) = J i p q := by
+lemma SieveSystem.integral_update (hi : i ≤ n) (p q : ℕ → U) :
+    ∫ c : C, J (i + 1) (update p i (u c)) (update q i (u c)) = J i p q := by
   obtain ⟨-, h_zero, -⟩ := K.integrable_and_integral_update i p q 0 hi
   simpa only [zero_mul, K.psi_zero, one_mul] using h_zero rfl
 
 /-- For `i ≤ n` and a unit `ξ`, the integral of `J (i + 1)` over a common entry `u c` at position
 `i`, twisted by `ψ (ξ * c)`, has modulus at most `β ξ * (Λ i p * Λ i q)`. -/
-lemma SieveSystem.norm_integral_mul_update_le (K : SieveSystem u ι n J ψ B₀ Λ β) {i : ℕ}
-    (hi : i ≤ n) (p q : ℕ → U) {ξ : C} (hξ : IsUnit ξ) :
+lemma SieveSystem.norm_integral_mul_update_le (hi : i ≤ n) (p q : ℕ → U) {ξ : C} (hξ : IsUnit ξ) :
     ‖∫ c : C, ψ (ξ * c) * J (i + 1) (update p i (u c)) (update q i (u c))‖ ≤
       β ξ * (Λ i p * Λ i q) := by
   obtain ⟨-, -, h_unit⟩ := K.integrable_and_integral_update i p q ξ hi
   exact h_unit hξ
+
+/-- Fubini step for `SieveSystem.pi`: for a product of sieve systems, the twisted kernel at step
+`i + 1` is integrable, integrates to the product of the step-`i` forms at `ξ = 0`, and satisfies
+the product norm bound when `ξ` is a unit. -/
+private lemma SieveSystem.pi_integrable_and_integral_update [SFinite (volume : Measure C)]
+    {ι' : ℂˣ → ℂ} {Λ' : ℕ → (ℕ → ℂˣ) → ℝ} {J' : τ → ℕ → (ℕ → ℂˣ) → (ℕ → ℂˣ) → ℂ}
+    {B₀' : τ → ℝ} {γ : τ → ℂ → ℝ}
+    (h_factor : ∀ v : τ, SieveSystem unitOrOne ι' n (J' v) wave (B₀' v) Λ' (γ v))
+    (i : ℕ) (p q : ℕ → (τ → ℂˣ) × U) (ξ : (τ → ℂ) × C) (hi : i ≤ n) :
+    let f (x : (τ → ℂ) × C) : ℂ :=
+      ((∏ v : τ, wave ((ξ * x).1 v)) * ψ (ξ * x).2) *
+        ((∏ v : τ, J' v (i + 1) (headAt v (update p i (unitOrOne ∘ x.1, u x.2)))
+            (headAt v (update q i (unitOrOne ∘ x.1, u x.2)))) *
+          J (i + 1) (Prod.snd ∘ update p i (unitOrOne ∘ x.1, u x.2))
+            (Prod.snd ∘ update q i (unitOrOne ∘ x.1, u x.2)))
+    Integrable f ∧
+    (ξ = 0 → ∫ x, f x =
+      (∏ v : τ, J' v i (headAt v p) (headAt v q)) * J i (Prod.snd ∘ p) (Prod.snd ∘ q)) ∧
+    (IsUnit ξ → ‖∫ x, f x‖ ≤
+      ((∏ v : τ, γ v (ξ.1 v)) * β ξ.2) *
+        (((∏ v : τ, Λ' i (headAt v p)) * Λ i (Prod.snd ∘ p)) *
+          ((∏ v : τ, Λ' i (headAt v q)) * Λ i (Prod.snd ∘ q)))) := by
+  intro f
+  -- The integrands in the factor `v` and in `C`.
+  let g (v : τ) (z : ℂ) : ℂ := wave (ξ.1 v * z) *
+    J' v (i + 1) (update (headAt v p) i (unitOrOne z)) (update (headAt v q) i (unitOrOne z))
+  let gC (c : C) : ℂ := ψ (ξ.2 * c) *
+    J (i + 1) (update (Prod.snd ∘ p) i (u c)) (update (Prod.snd ∘ q) i (u c))
+  have hf : f = fun x : (τ → ℂ) × C ↦ (∏ v, g v (x.1 v)) * gC x.2 := by
+    ext x
+    simp [f, g, gC, headAt, comp_update, prod_mul_distrib, mul_mul_mul_comm]
+  have h_fubini : ∫ x, f x = (∏ v, ∫ z, g v z) * ∫ c, gC c := by
+    rw [hf, ← integral_fintype_prod_volume_eq_prod, ← integral_prod_mul, Measure.volume_eq_prod]
+  refine ⟨?_, fun hξ ↦ ?_, fun hξ ↦ ?_⟩
+  · rw [hf]
+    exact .mul_prod (.fintype_prod fun v ↦ (h_factor v).integrable_mul_update hi _ _ _)
+      (K.integrable_mul_update hi _ _ _)
+  · -- Both twists are `1` at `0`, and the recursion holds in each factor.
+    simp [h_fubini, g, gC, hξ, wave, K.psi_zero, (h_factor _).integral_update hi,
+      K.integral_update hi]
+  · rw [Prod.isUnit_iff, Pi.isUnit_iff] at hξ
+    obtain ⟨hξ_factor, hξ_C⟩ := hξ
+    rw [h_fubini]
+    refine (norm_prod_mul_le_prod_mul
+      (fun v ↦ (h_factor v).norm_integral_mul_update_le hi _ _ (hξ_factor v))
+      (K.norm_integral_mul_update_le hi _ _ hξ_C)).trans_eq ?_
+    simp [prod_mul_distrib, mul_mul_mul_comm]
 
 /-- A finite product of sieve systems is a sieve system.
 
@@ -150,7 +196,7 @@ a system on `ℂ` with forms `J' v`, bounds `B₀' v`, `Λ'`, `γ v`, entry map 
 to `ℂ` and twist `wave`. Then the products of the forms, twists and bounds make a system on
 `(τ → ℂ) × C`, each form and weight being evaluated on the components of the heads in its factor:
 `headAt v p = fun k ↦ (p k).1 v` at `v`, and `Prod.snd ∘ p` in `U`. -/
-lemma SieveSystem.pi (K : SieveSystem u ι n J ψ B₀ Λ β) [SFinite (volume : Measure C)] {ι' : ℂˣ → ℂ}
+lemma SieveSystem.pi [SFinite (volume : Measure C)] {ι' : ℂˣ → ℂ}
     {Λ' : ℕ → (ℕ → ℂˣ) → ℝ} {J' : τ → ℕ → (ℕ → ℂˣ) → (ℕ → ℂˣ) → ℂ} {B₀' : τ → ℝ} {γ : τ → ℂ → ℝ}
     (h_factor : ∀ v : τ, SieveSystem unitOrOne ι' n (J' v) wave (B₀' v) Λ' (γ v)) :
     SieveSystem (Prod.map (fun x : τ → ℂ ↦ unitOrOne ∘ x) u)
@@ -166,32 +212,7 @@ lemma SieveSystem.pi (K : SieveSystem u ι n J ψ B₀ Λ β) [SFinite (volume :
   -- `integrable_and_integral_update`, `norm_bot_le` and `norm_le_of_isUnit_sub`.
   constructor
   case psi_zero => simp [K.psi_zero, wave]
-  case integrable_and_integral_update =>
-    intro i p q ξ hi f
-    -- The integrands in the factor `v` and in `C`.
-    let g (v : τ) (z : ℂ) : ℂ := wave (ξ.1 v * z) *
-      J' v (i + 1) (update (headAt v p) i (unitOrOne z)) (update (headAt v q) i (unitOrOne z))
-    let gC (c : C) : ℂ := ψ (ξ.2 * c) *
-      J (i + 1) (update (Prod.snd ∘ p) i (u c)) (update (Prod.snd ∘ q) i (u c))
-    have hf : f = fun x : (τ → ℂ) × C ↦ (∏ v, g v (x.1 v)) * gC x.2 := by
-      ext x
-      simp [f, g, gC, headAt, comp_update, prod_mul_distrib, mul_mul_mul_comm]
-    have h_fubini : ∫ x, f x = (∏ v, ∫ z, g v z) * ∫ c, gC c := by
-      rw [hf, ← integral_fintype_prod_volume_eq_prod, ← integral_prod_mul, Measure.volume_eq_prod]
-    refine ⟨?_, fun hξ ↦ ?_, fun hξ ↦ ?_⟩
-    · rw [hf]
-      exact .mul_prod (.fintype_prod fun v ↦ (h_factor v).integrable_mul_update hi _ _ _)
-        (K.integrable_mul_update hi _ _ _)
-    · -- Both twists are `1` at `0`, and the recursion holds in each factor.
-      simp [h_fubini, g, gC, hξ, wave, K.psi_zero, (h_factor _).integral_update hi,
-        K.integral_update hi]
-    · rw [Prod.isUnit_iff, Pi.isUnit_iff] at hξ
-      obtain ⟨hξ_factor, hξ_C⟩ := hξ
-      rw [h_fubini]
-      refine (norm_prod_mul_le_prod_mul
-        (fun v ↦ (h_factor v).norm_integral_mul_update_le hi _ _ (hξ_factor v))
-        (K.norm_integral_mul_update_le hi _ _ hξ_C)).trans_eq ?_
-      simp [prod_mul_distrib, mul_mul_mul_comm]
+  case integrable_and_integral_update => exact K.pi_integrable_and_integral_update h_factor
   case posSemidef =>
     intro κ _ a t ha
     exact posSemidef_prod_mul (fun v ↦ (h_factor v).posSemidef _ (t.1 v) (by simp [headAt, ha]))
@@ -215,8 +236,7 @@ lemma SieveSystem.pi (K : SieveSystem u ι n J ψ B₀ Λ β) [SFinite (volume :
 
 /-- For `i ≤ n` and finitely many heads `a p`, the sum of `J (i + 1)` over all pairs of heads is
 integrable in a common entry `u c` at position `i`. -/
-lemma SieveSystem.integrable_sum_update (K : SieveSystem u ι n J ψ B₀ Λ β) {i : ℕ} (hi : i ≤ n)
-    (a : τ → ℕ → U) :
+lemma SieveSystem.integrable_sum_update (hi : i ≤ n) (a : τ → ℕ → U) :
     Integrable fun c : C ↦
       ∑ p : τ, ∑ q : τ, J (i + 1) (update (a p) i (u c)) (update (a q) i (u c)) :=
   integrable_finsetSum _ fun _ _ ↦ integrable_finsetSum _ fun _ _ ↦ K.integrable_update hi _ _
@@ -224,8 +244,7 @@ lemma SieveSystem.integrable_sum_update (K : SieveSystem u ι n J ψ B₀ Λ β)
 /-- The recursion summed over all pairs from finitely many heads `a p`: for `i ≤ n`, the sum of the
 forms `J i` is the integral of the sum of the forms `J (i + 1)` over a common entry `u c` at
 position `i`. -/
-lemma SieveSystem.integral_sum_update (K : SieveSystem u ι n J ψ B₀ Λ β) {i : ℕ} (hi : i ≤ n)
-    (a : τ → ℕ → U) :
+lemma SieveSystem.integral_sum_update (hi : i ≤ n) (a : τ → ℕ → U) :
     ∫ c : C, ∑ p : τ, ∑ q : τ, J (i + 1) (update (a p) i (u c)) (update (a q) i (u c)) =
       ∑ p : τ, ∑ q : τ, J i (a p) (a q) := by
   simp [integral_finsetSum, integrable_finsetSum, K.integrable_update hi, K.integral_update hi]
@@ -234,8 +253,8 @@ lemma SieveSystem.integral_sum_update (K : SieveSystem u ι n J ψ B₀ Λ β) {
 `K` over all pairs of heads with a common entry `u c` at position `i`. The integral of this sum
 twisted by `ψ (ξ * c)` has modulus at most `β ξ * (∑ p, Λ i (a p)) ^ 2`, with `Λ` the head weights
 and `β` the decay of `K`. -/
-lemma SieveSystem.norm_integral_mul_sum_update_le (K : SieveSystem u ι n J ψ B₀ Λ β) {i : ℕ}
-    (hi : i ≤ n) (a : τ → ℕ → U) {ξ : C} (hξ : IsUnit ξ) :
+lemma SieveSystem.norm_integral_mul_sum_update_le (hi : i ≤ n) (a : τ → ℕ → U) {ξ : C}
+    (hξ : IsUnit ξ) :
     ‖∫ c : C, ψ (ξ * c) *
         ∑ p : τ, ∑ q : τ, J (i + 1) (update (a p) i (u c)) (update (a q) i (u c))‖ ≤
       β ξ * (∑ p : τ, Λ i (a p)) ^ 2 :=
@@ -250,8 +269,7 @@ lemma SieveSystem.norm_integral_mul_sum_update_le (K : SieveSystem u ι n J ψ B
 /-- In a sieve system `K` with forms `J`, if finitely many heads `a p` have a common entry `t` at
 position `i ≤ n`, then the sum of `J (i + 1)` over all pairs of heads is a nonnegative real
 number. -/
-lemma SieveSystem.sum_nonneg (K : SieveSystem u ι n J ψ B₀ Λ β) {i : ℕ} (hi : i ≤ n)
-    (a : τ → ℕ → U) {t : U} (h_common : ∀ p : τ, a p i = t) :
+lemma SieveSystem.sum_nonneg (hi : i ≤ n) (a : τ → ℕ → U) {t : U} (h_common : ∀ p : τ, a p i = t) :
     0 ≤ ∑ p : τ, ∑ q : τ, J (i + 1) (a p) (a q) := by
   -- Descend on `i`. At `i = n` the sum is the value of a positive semidefinite form on
   -- `(1, …, 1)`. Below, it is the integral over a common next entry of the same sums for `i + 1`.
@@ -268,8 +286,8 @@ variable [TopologicalSpace C] [FirstCountableTopology C]
 have a common entry `c y` at position `i ≤ n` for each `y`. The sum of `J (i + 1)` over all pairs
 of heads, which is a nonnegative real number, is lower semicontinuous in `y` at each point `x` where
 the heads are continuous. This is stated for `ENNReal.ofReal` of its real part. -/
-lemma SieveSystem.lowerSemicontinuousAt_sum (K : SieveSystem u ι n J ψ B₀ Λ β) {i : ℕ}
-    (hi : i ≤ n) (b : C → τ → ℕ → U) {c : C → U} (h_common : ∀ (y : C) (p : τ), b y p i = c y)
+lemma SieveSystem.lowerSemicontinuousAt_sum (hi : i ≤ n) (b : C → τ → ℕ → U) {c : C → U}
+    (h_common : ∀ (y : C) (p : τ), b y p i = c y)
     {x : C} (h_cont : ∀ p : τ, ContinuousAt (fun y : C ↦ b y p) x) :
     LowerSemicontinuousAt
       (fun y : C ↦ ENNReal.ofReal (RCLike.re (∑ p : τ, ∑ q : τ, J (i + 1) (b y p) (b y q)))) x := by

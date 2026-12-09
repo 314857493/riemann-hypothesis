@@ -1,9 +1,10 @@
 module
 
-import Mathlib.CategoryTheory.Shift.Basic
-import Mathlib.GroupTheory.IndexNormal
-import Mathlib.Topology.Sheaves.Presheaf
 public import Lib.ClassField.GaloisCohomology.ContinuousCocycles
+import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.GroupTheory.Index.Basic
+import TauCeti.GroupTheory.TransversalWord
+import Mathlib.GroupTheory.IndexNormal
 import Lib.General.Groups.ProfiniteCharacters
 
 /-!
@@ -124,29 +125,15 @@ lemma exists_coset_section :
       (∀ g ∈ U.toSubgroup, s g = 1) ∧
       (∀ x : Γ ⧸ (U : Subgroup Γ), (s x)⁻¹ • x = ⟦1⟧) ∧
       ∀ (x : Γ ⧸ (U : Subgroup Γ)) (g : Γ), (s x)⁻¹ * g * s (g⁻¹ • x) ∈ U.toSubgroup := by
-  -- Correct the chosen representatives by the inverse of the representative of `U`. Membership in
-  -- `U` is tested as fixing the coset `U`.
-  -- (`stabilizer_quotient` is removed from the simp set so that it does not undo the rewrite.)
-  have hq : (mk 1 : Γ ⧸ U.toSubgroup).out ∈ U.toSubgroup := by
-    have h := QuotientGroup.eq.mp (QuotientGroup.out_eq' (mk 1 : Γ ⧸ U.toSubgroup)).symm
-    rwa [inv_one, one_mul] at h
-  refine ⟨fun x ↦ x.out * (mk 1 : Γ ⧸ U.toSubgroup).out⁻¹, ?_, ?_, ?_⟩
-  · intro g hg
-    have hg' : (g : Γ ⧸ U.toSubgroup) = mk 1 := QuotientGroup.eq.mpr (by simpa using hg)
-    simp only [hg', mul_inv_cancel]
-  · intro x
-    rw [← MulAction.Quotient.mk_smul_out]
-    refine QuotientGroup.eq.mpr ?_
-    convert inv_mem hq using 1
-    simp only [smul_eq_mul]
-    group
-  · intro x g
-    have hx : (x.out⁻¹ * g) * (g⁻¹ • x).out ∈ U.toSubgroup := by
-      have h := QuotientGroup.out_eq' (g⁻¹ • x)
-      conv_rhs at h => rw [← QuotientGroup.out_eq' x]
-      simpa [mul_assoc] using QuotientGroup.eq.mp h.symm
-    convert mul_mem (mul_mem hq hx) (inv_mem hq) using 1
-    group
+  -- Choose a left transversal through `1`, the desired representative of the trivial coset.
+  obtain ⟨S, hS, h1⟩ := U.toSubgroup.exists_isComplement_left (1 : Γ)
+  let T : U.toSubgroup.LeftTransversal := ⟨S, hS⟩
+  let s := U.toSubgroup.leftTransversalRep T
+  have hs := U.toSubgroup.leftTransversalRep_mk T
+  refine ⟨s, fun g hg ↦ ?_, fun x ↦ inv_smul_of_mk_eq (hs x), fun x g ↦ ?_⟩
+  · rw [mk_eq_one_iff.mpr hg]
+    exact U.toSubgroup.leftTransversalRep_mk_of_mem T h1
+  · exact TauCeti.lWord_def U.toSubgroup s x g ▸ TauCeti.lWord_mem U.toSubgroup s hs x g
 
 /-- Shapiro's lemma in degree zero. A `Γ`-invariant element `F` of the module of functions
 `Γ ⧸ U → M` (an equivariant function) is `x ↦ x.out y` for some `U`-invariant `y` in `M`, where
@@ -190,8 +177,8 @@ lemma shapiroH2_injective : Injective (M.shapiroH2 U) := by
   obtain ⟨s, -, hs_inv, hs_mem⟩ := exists_coset_section U
   let t (x : Γ ⧸ U.toSubgroup) (g : Γ) : U := ⟨(s x)⁻¹ * g * s (g⁻¹ • x), hs_mem x g⟩
   rw [injective_iff_map_eq_zero]
-  rintro ⟨F, hF_cont, h_cocycle⟩ h_zero
-  obtain ⟨c, hc_cont, hc : ∀ a b : U, F (a, b) ⟦1⟧ = M.ρ a (c b) - c (a * b) + c a⟩ :=
+  rintro ⟨F, _, h_cocycle⟩ h_zero
+  obtain ⟨c, _, hc : ∀ a b : U, F (a, b) ⟦1⟧ = M.ρ a (c b) - c (a * b) + c a⟩ :=
     (QuotientAddGroup.eq_zero_iff _).mp h_zero
   let b (g : Γ) (x : Γ ⧸ U.toSubgroup) : M :=
     M.ρ (s x) (c (t x g)) - F (s x, t x g) x + F (g, s (g⁻¹ • x)) x
@@ -219,6 +206,8 @@ lemma shapiroH2_injective : Injective (M.shapiroH2 U) := by
 
 /-! ### Corestriction and restriction of classes in `H²` -/
 
+/-- Summing the constant function `m` over the cosets `Γ ⧸ U` multiplies `m` by the index
+`U.index`. -/
 lemma index_smul_eq_sum_const (m : M.V) : U.index • m = M.sum U fun _ : Γ ⧸ U.toSubgroup ↦ m := by
   simp [sum, card_eq_nat_card, Subgroup.index_eq_card]
 
@@ -281,7 +270,7 @@ on `U`. -/
 lemma resH2_cyclicClass_eq_zero_of_nsmul_eq {χ : ↥(QZChar Γ)} {k : ℕ} {r : M.V}
     {U : Subgroup Γ} {w : M.H0} (h_w : k • r = ↑w) (h_fix : ∀ g : U, M.ρ g r = r)
     (h_kχ : ∀ g : U, k • χ.val g = 0) : M.resH2 U (cyclicClass M.ρ χ w) = 0 := by
-  obtain ⟨w, hw_inv⟩ := w
+  obtain ⟨w, _⟩ := w
   obtain rfl : k • r = w := h_w
   -- On `U` the element `r` is itself invariant, and the restricted character is killed by `k`.
   let r' : (M.restrictTo U).H0 := ⟨r, h_fix⟩
@@ -347,6 +336,72 @@ lemma resH2_subgroupOf_eq_zero_symm {U V : Subgroup Γ} {α : M.H2} :
     rfl
   rw [h_comp, h_zero, map_zero]
 
+/-- In a finite group `G`, let `K` be a subgroup of prime-power order `l ^ n` for a prime `l`
+dividing the index `K.index`. Then `K` lies as a normal subgroup of relative index `l` in a
+subgroup `L` of `G` of order `l ^ (n + 1)`. -/
+private lemma exists_subgroup_card_pow_succ_normal {G : Type*} [Group G] [Finite G] {l n : ℕ}
+    (hl : l.Prime) {K : Subgroup G} (hK : Nat.card K = l ^ n) (hdvd : l ∣ K.index) :
+    ∃ L : Subgroup G,
+      Nat.card L = l ^ (n + 1) ∧ K ≤ L ∧ K.relIndex L = l ∧ (K.subgroupOf L).Normal := by
+  have pow_dvd : l ^ (n + 1) ∣ Nat.card G :=
+    calc l ^ (n + 1) = Nat.card K * l := by rw [pow_succ, hK]
+      _ ∣ Nat.card K * K.index := mul_dvd_mul_left (Nat.card K) hdvd
+      _ = Nat.card G := K.card_mul_index
+  obtain ⟨L, card_L, K_le⟩ : ∃ L : Subgroup G, Nat.card L = l ^ (n + 1) ∧ K ≤ L :=
+    Sylow.exists_subgroup_card_pow_succ (hp := ⟨hl⟩) pow_dvd hK
+  -- Indices multiply along `⊥ ≤ K ≤ L`: `l ^ n * [L : K] = l ^ (n + 1)`.
+  have index_eq : K.relIndex L = l :=
+    TauCeti.index_eq_of_natCard_eq_mul (pow_pos hl.pos n)
+      ((Nat.card_congr (subgroupOfEquivOfLe K_le).toEquiv).trans hK)
+      (card_L.trans (pow_succ l n))
+  have h_minFac : l = (Nat.card L).minFac := by simp [card_L, hl.pow_minFac]
+  have hK_normal : (K.subgroupOf L).Normal :=
+    normal_of_index_eq_minFac_card (index_eq.trans h_minFac)
+  exact ⟨L, card_L, K_le, index_eq, hK_normal⟩
+
+omit [CompactSpace Γ] in
+/-- The preimage in `Γ` of any subgroup `L ≤ Γ ⧸ W` is open when `W` is an open normal subgroup. -/
+private lemma isOpen_comap_mk' {W : OpenSubgroup Γ} [W.Normal] (L : Subgroup (Γ ⧸ W.toSubgroup)) :
+    IsOpen (SetLike.coe (comap (mk' W.toSubgroup) L)) :=
+  isOpen_mono (le_comap_mk' _ L) W.isOpen'
+
+/-- If `α - s` vanishes on the preimage of `K ≤ Γ ⧸ W` for some `s ∈ S`, then `K.index` kills the
+class of `α` modulo `S`. -/
+private lemma index_smul_mk'_eq_zero_of_resH2_comap (S : AddSubgroup M.H2) {α s : M.H2}
+    {W : OpenSubgroup Γ} [W.Normal] (K : Subgroup (Γ ⧸ W.toSubgroup)) (hs : s ∈ S)
+    (hK_dies : M.resH2 (comap (mk' W.toSubgroup) K) (α - s) = 0) :
+    K.index • mk' S α = 0 := by
+  let UK : OpenSubgroup Γ := ⟨comap (mk' W.toSubgroup) K, isOpen_comap_mk' K⟩
+  have h_index : UK.index = K.index := by simp [UK, index_comap]
+  have hs_zero : mk' S s = 0 := (eq_zero_iff s).mpr hs
+  calc K.index • mk' S α = mk' S (UK.index • (α - s)) := by
+        rw [map_nsmul, map_sub, hs_zero, sub_zero, h_index]
+    _ = 0 := by rw [index_smul_eq_zero_of_resH2 UK hK_dies, map_zero]
+
+omit [CompactSpace Γ] in
+/-- Given `K ≤ L` in `Γ ⧸ W` with `K` normal of prime index in `L`, lifting vanishing modulo `S`
+across open subgroups of prime index lifts vanishing on the preimage of `K` to the preimage of
+`L`. -/
+private lemma exists_resH2_comap_eq_zero_of_prime_step (S : AddSubgroup M.H2) {α s : M.H2}
+    {W : OpenSubgroup Γ} [W.Normal] {K L : Subgroup (Γ ⧸ W.toSubgroup)}
+    (hK_normal : (K.subgroupOf L).Normal) (h_prime : (K.relIndex L).Prime) (hs : s ∈ S)
+    (hK_dies : M.resH2 (comap (mk' W.toSubgroup) K) (α - s) = 0)
+    (h_step : ∀ (U : OpenSubgroup Γ) (V : OpenSubgroup U.toSubgroup) [V.Normal], W ≤ U →
+      W.toSubgroup.subgroupOf U ≤ V → V.index.Prime → ∀ s ∈ S,
+        (M.restrictTo U).resH2 V (M.resH2 U (α - s)) = 0 →
+        ∃ s' ∈ S, M.resH2 U (α - s') = 0) :
+    ∃ s' ∈ S, M.resH2 (comap (mk' W.toSubgroup) L) (α - s') = 0 := by
+  let U : OpenSubgroup Γ := ⟨comap (mk' W.toSubgroup) L, isOpen_comap_mk' L⟩
+  let V : OpenSubgroup U.toSubgroup :=
+    ⟨(comap (mk' W.toSubgroup) K).subgroupOf U, subgroupOf_isOpen _ _ (isOpen_comap_mk' K)⟩
+  have hV_normal : V.Normal := hK_normal.comap (MonoidHom.subgroupComap (mk' W.toSubgroup) L)
+  have V_prime : V.index.Prime := by
+    simp [U, V, ← relIndex.eq_1, relIndex_comap, map_comap_eq_self, h_prime]
+  have h_dies_V : (M.restrictTo U).resH2 V (M.resH2 U (α - s)) = 0 :=
+    resH2_subgroupOf_eq_zero_symm (by rw [hK_dies, map_zero])
+  have hW_le_V : W.toSubgroup.subgroupOf U ≤ V := fun _ hg ↦ le_comap_mk' W.toSubgroup K hg
+  exact h_step U V (le_comap_mk' W.toSubgroup L) hW_le_V V_prime s hs h_dies_V
+
 /-- Let `S ≤ H²(Γ, M)`, and let `α` vanish on an open normal subgroup `W`. Suppose that for
 all open `W ≤ V ≤ U` with `V` normal of prime index in `U`: if `α - s` vanishes on `V` for
 some `s ∈ S`, then `α - s'` vanishes on `U` for some `s' ∈ S`. Then `α ∈ S`. -/
@@ -361,8 +416,6 @@ lemma mem_of_prime_step (S : AddSubgroup M.H2) {α : M.H2} {W : OpenSubgroup Γ}
   -- Suppose that a prime `l` divides the order of `α` modulo `S`.
   suffices addOrderOf (mk' S α) = 1 by simpa
   refine (addOrderOf (mk' S α)).eq_one_iff_not_exists_prime_dvd.mpr fun l l_prime l_dvd ↦ ?_
-  have comap_open {L : Subgroup (Γ ⧸ W.1)} : IsOpen (SetLike.coe (comap (mk' W.1) L)) :=
-    isOpen_mono (le_comap_mk' _ L) W.isOpen'
   -- Take a maximal `l`-subgroup `K` of `Γ ⧸ W` on whose preimage some `α - s` dies.
   let Dies (U : Subgroup Γ) : Prop := ∃ s ∈ S, M.resH2 U (α - s) = 0
   let Good : Set (Subgroup (Γ ⧸ W.toSubgroup)) :=
@@ -376,41 +429,16 @@ lemma mem_of_prime_step (S : AddSubgroup M.H2) {α : M.H2} {W : OpenSubgroup Γ}
     Good.toFinite.exists_maximal ⟨⊥, h_bot⟩
   -- A class that dies on an open subgroup is killed by its index. So the index of `K` kills `α`
   -- modulo `S`, `l` divides it, and `K` lies in a subgroup `L` of order `l ^ (n + 1)`.
-  have index_kills : K.index • mk' S α = 0 := by
-    let UK : OpenSubgroup Γ := ⟨comap (mk' W.toSubgroup) K, comap_open⟩
-    have h_index : UK.index = K.index := by simp [UK, index_comap]
-    have hs_zero : mk' S s = 0 := (eq_zero_iff s).mpr hs
-    calc K.index • mk' S α = mk' S (UK.index • (α - s)) := by
-          rw [map_nsmul, map_sub, hs_zero, sub_zero, h_index]
-      _ = 0 := by rw [index_smul_eq_zero_of_resH2 UK hK_dies, map_zero]
-  have pow_dvd : l ^ (n + 1) ∣ Nat.card (Γ ⧸ W.toSubgroup) :=
-    calc l ^ (n + 1) = Nat.card K * l := by rw [pow_succ, card_K]
-      _ ∣ Nat.card K * K.index :=
-        mul_dvd_mul_left (Nat.card K) (l_dvd.trans (addOrderOf_dvd_of_nsmul_eq_zero index_kills))
-      _ = Nat.card (Γ ⧸ W.toSubgroup) := K.card_mul_index
-  obtain ⟨L, card_L, K_le⟩ : ∃ L : Subgroup (Γ ⧸ W.toSubgroup), Nat.card L = l ^ (n + 1) ∧ K ≤ L :=
-    Sylow.exists_subgroup_card_pow_succ (hp := ⟨l_prime⟩) pow_dvd card_K
-  have index_eq : K.relIndex L = l := by
-    -- Indices multiply along `⊥ ≤ K ≤ L`: `l ^ n * [L : K] = l ^ (n + 1)`.
-    have h_mul : Nat.card K * K.relIndex L = Nat.card L := by
-      simp only [← relIndex_bot_left, relIndex_mul_relIndex ⊥ K L bot_le K_le]
-    rw [card_K, card_L, pow_succ] at h_mul
-    exact Nat.eq_of_mul_eq_mul_left (pow_pos l_prime.pos n) h_mul
+  have index_kills : K.index • mk' S α = 0 :=
+    index_smul_mk'_eq_zero_of_resH2_comap S K hs hK_dies
+  obtain ⟨L, card_L, K_le, index_eq, hK_normal⟩ :
+      ∃ L : Subgroup (Γ ⧸ W.toSubgroup),
+        Nat.card L = l ^ (n + 1) ∧ K ≤ L ∧ K.relIndex L = l ∧ (K.subgroupOf L).Normal :=
+    exists_subgroup_card_pow_succ_normal l_prime card_K
+      (l_dvd.trans (addOrderOf_dvd_of_nsmul_eq_zero index_kills))
   -- `K` is normal of index `l` in `L`, so `h_step` lifts the vanishing to `L`, against maximality.
-  have h_minFac : l = (Nat.card L).minFac := by simp [card_L, l_prime.pow_minFac]
-  have hK_normal : (K.subgroupOf L).Normal :=
-    normal_of_index_eq_minFac_card (index_eq.trans h_minFac)
-  let U : OpenSubgroup Γ := ⟨comap (mk' W.toSubgroup) L, comap_open⟩
-  let V : OpenSubgroup U.toSubgroup :=
-    ⟨(comap (mk' W.toSubgroup) K).subgroupOf U, subgroupOf_isOpen _ _ comap_open⟩
-  have hV_normal : V.Normal := hK_normal.comap (MonoidHom.subgroupComap (mk' W.toSubgroup) L)
-  have V_prime : V.index.Prime := by
-    simp [U, V, ← relIndex.eq_1, relIndex_comap, map_comap_eq_self, index_eq, l_prime]
-  have h_dies_V : (M.restrictTo U).resH2 V (M.resH2 U (α - s)) = 0 :=
-    resH2_subgroupOf_eq_zero_symm (by rw [hK_dies, map_zero])
-  have hW_le_V : W.toSubgroup.subgroupOf U ≤ V := fun _ hg ↦ le_comap_mk' W.toSubgroup K hg
   have dies_L : Dies (comap (mk' W.toSubgroup) L) :=
-    h_step U V (le_comap_mk' W.toSubgroup L) hW_le_V V_prime s hs h_dies_V
+    exists_resH2_comap_eq_zero_of_prime_step S hK_normal (index_eq ▸ l_prime) hs hK_dies h_step
   have L_le : L ≤ K := K_max ⟨n + 1, dies_L, card_L⟩ K_le
   exact l_prime.ne_one (index_eq.symm.trans (relIndex_eq_one.mpr L_le))
 

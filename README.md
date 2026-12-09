@@ -46,6 +46,10 @@ It keeps the published Lean source unchanged and provides a prebuilt cache for i
 Comparator checks that `Main.lean` proves exactly those statements, that it uses no axioms other than `propext`, `Quot.sound` and
 `Classical.choice`, and that Lean's kernel and nanoda both accept the proof.
 
+A second Comparator setup, in [`comparator/`](comparator/), takes as its challenge the Riemann
+Hypothesis and the Generalized Riemann Hypothesis as
+[formal-conjectures](https://github.com/google-deepmind/formal-conjectures) states them.
+
 ## Cache
 
 ```
@@ -53,7 +57,10 @@ lake exe cache get
 lake build
 ```
 
-This needs Python 3.11 or newer and curl 7.71 or newer. (No credentials are necessary.) It fetches Mathlib's cache, then this project's, and unpacks it. `lake exe mathlib/cache get` fetches Mathlib alone.
+This needs Python 3.11 or newer and curl 7.71 or newer, with no credentials. The command restores
+the Mathlib, Tau Ceti, and project caches in that order. Run it before editing the Lean sources
+or build configuration so it can match the published build inputs.
+`lake exe mathlib/cache get` fetches Mathlib alone.
 
 See [`CACHE.md`](CACHE.md) for details.
 
@@ -64,7 +71,7 @@ See [`CACHE.md`](CACHE.md) for details.
 About 300,000 lines of code; 433,000 non-blank lines with comments; 477,000 lines in all.
 - `src/Lib` (495 files): background results, classed as known in the literature, that Mathlib lacks, with the steps of their proofs. It imports nothing from `src/New`.
 - `src/New` (306 files): the set-up and the steps of the argument, in folders that follow its order. The main inequality is in `src/New/Reduction/MainInequality.lean`, the theorem in half-plane form in `src/New/Reduction/OneSidedBound.lean`.
-- `src/Lib/Speed.lean` holds the main settings that apply to the whole development (instance priorities, `simp` lemmas taken out of the default set, one added `simp` lemma). With the file emptied, everything still compiled on Lean 4.33.1. `GUIDE.md` explains them.
+- `src/Lib/Speed.lean` holds the main settings that apply to the whole development (instance priorities, `simp` lemmas taken out of the default set, one added `simp` lemma). With the file emptied, everything still compiled on Lean 4.33.1; on the current toolchain a few files rely on it (see its module note). `GUIDE.md` explains them.
 - `GUIDE.md`: start here. It gives the reading order, a glossary, sizes and conventions. `CONTENTS.md`: every file with its title. `INDEX.md`: the results, with sources or related work and files.
 - `REFERENCES.md` lists the citations and says which were compared with their sources.
 
@@ -78,9 +85,7 @@ Thanks to the Lean FRO and BAIF for providing resources to run CI here; others h
 
 The proof belongs to its author Levent Alpöge with Claude and was originally published without a license. The repo https://github.com/lsernau/grh-lean uses Apache 2.0, and so does this repo; see [`LICENSE`](LICENSE), [`NOTICE`](NOTICE) and [`ATTRIBUTION.md`](ATTRIBUTION.md).
 
-*Soon, we will re-integrate Formal Conjectures. This is out of date.*
-
-The declarations in `comparator/` that will be copied from
+The declarations in `comparator/` that are copied from
 [formal-conjectures](https://github.com/google-deepmind/formal-conjectures) are copyright The Formal
 Conjectures Authors, under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
 The files that hold them carry the notice.

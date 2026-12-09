@@ -3,7 +3,8 @@ name: review commands
 # Two comments hand a pull request back and forth between its author and the maintainers.
 #
 # Commenting `aa` hands a pull request back to its author: it adds the `awaiting-author` label and
-# nothing else. The inbox workflow takes a pull request with that label out of the inbox.
+# nothing else. The inbox workflow takes a pull request with that label out of the inbox, and puts
+# it back with the label still on if its author answers some other way, such as by disagreeing.
 #
 # Commenting `ready` hands it back to the maintainers: it takes `awaiting-author` off and nothing
 # else. The pull request's author can do this as well as maintainers. The inbox workflow counts

@@ -1,9 +1,8 @@
 module
 
-import Mathlib.LinearAlgebra.Matrix.Unique
+import TauCeti.NumberTheory.GaussSum.Local
 public import Lib.Adelic.Adeles.LocalFactors
 import Lib.Adelic.Hecke.ClassSums
-import Lib.General.Measure.HaarNormalisation
 
 /-!
 # Tame local characters, integral frames and the local Gauss sum
@@ -43,7 +42,7 @@ Notions from other files:
 Known result: Gauss sums of a character of the determinant over matrix rings. Only one-dimensional
 ramified characters are treated, and the exact value is not computed. For matrices over a finite
 ring, the eigen-relation, the vanishing at singular index and the modulus are proved in another file
-(`New.Exchange.exists_matrixFourier_eq_mul_inv_det`, used here). This file proves the scalar case
+(`New.Exchange.exists_matrixFourier_eq_mul_inv_det`). This file proves the scalar case
 over the integers of a product of local fields, with the modulus. Source: T. Kondo, On Gaussian sums
 attached to the general linear groups over finite fields, J. Math. Soc. Japan 15 (1963) 244–255; for
 the scalar case over finite rings, E. Lamprecht, Math. Nachr. 9 (1953), see K. Conrad, Gauss and
@@ -135,12 +134,12 @@ structure IntegralFrame (F : Type*) [SemilocalField F] (m n p : Type) [Fintype m
 
 -- `Type _` lets each declaration fix the universe of `F`: some need `Type`, others stay general.
 variable {F : Type _} [SemilocalField F] {m n p a : Type} [Fintype m] [DecidableEq m] [Fintype n]
-  [DecidableEq n] [Fintype p] [DecidableEq p]
 
-omit [DecidableEq n] [Fintype p] [DecidableEq p] in
 /-- Selecting rows of `M` and then multiplying by `N` selects the same rows of `M * N`. -/
 @[simp] lemma submatrix_id_mul {c : Type*} (f : c → a) (M : Matrix a n F) (N : Matrix n p F) :
     M.submatrix f id * N = (M * N).submatrix f id := rfl
+
+variable [DecidableEq n] [Fintype p] [DecidableEq p]
 
 open scoped Classical in
 /-- Dividing by `invOnUnits χ x` multiplies by `χ x` if `x` is a unit of `O`; otherwise it is a
@@ -167,58 +166,24 @@ lemma exists_local_gauss_sum {χ : MulChar F ℂ} (hχ : TameLocalChar χ) {ψ :
       ∀ t : F,
         ∫ x : F in (O : Subring F), invOnUnits χ x * ψ (t * x) =
           if IsIntegralUnit ((ϖ : Fˣ) * t) then γ * χ ((ϖ : Fˣ) * t) else 0 := by
-  -- Averaging over translates by representatives of `ResidueRing = O / ϖ` turns the integral into
-  -- the Gauss sum `Γ` of `resChar` on the finite ring `ResidueRing`, seen as `1 × 1` matrices.
-  -- The primitive additive character `φ` of the ring has `φ (reduction x) = ψ (ϖ⁻¹ * x)`.
-  obtain ⟨hψ_cont, hψ_cond⟩ := hψ
-  obtain ⟨φ, hφ_prim, hφψ⟩ := exists_primitive_residue_addChar
-    hχ.reduction_surjective_and_eq_zero_iff hψ_cond
-  obtain ⟨h_prim, hη⟩ := hχ.isPrimitive_resChar_and_invOnUnits_eq
-  have h_cont : Continuous (invOnUnits χ) := hχ.isLocallyConstant_invOnUnits.continuous
-  let S (y : Matrix Unit Unit hχ.ResidueRing) : ℂ := hχ.resChar y.det
-  obtain ⟨Γ, h_norm, h_fourier⟩ := exists_matrixFourier_eq_mul_inv_det (a := Unit) hφ_prim h_prim
-  have h_twist (y : Matrix Unit Unit hχ.ResidueRing) :
-      matrixFourier φ S y = Γ * hχ.resChar⁻¹ y.det * S 1 :=
-    h_fourier S (by simp [S, -det_unique]) y
-  refine ⟨Γ / card hχ.ResidueRing, by simpa [field] using h_norm, fun t ↦ ?_⟩
-  let f (x : F) : ℂ := invOnUnits χ x * ψ (t * x)
-  suffices h_div : ∫ x in (O : Subring F), f x =
-      Γ / card hχ.ResidueRing / invOnUnits χ ((ϖ : Fˣ) * t) by rw [h_div, div_invOnUnits]
-  have h_shift (s : F) (hs : s ∈ O) :
-      ∫ x in (O : Subring F), f (s + x) = ∫ x in (O : Subring F), f x :=
-    setIntegral_add_left_eq_self_of_mem (M := O.toAddSubgroup) f hs
-  by_cases ht : (ϖ : Fˣ) * t ∈ O
-  · let rep : hχ.ResidueRing → (O : Subring F) :=
-      Function.surjInv hχ.reduction_surjective_and_eq_zero_iff.1
-    let u : hχ.ResidueRing := hχ.reduction ⟨(ϖ : Fˣ) * t, ht⟩
-    -- on `O`, the function `f` factors through `ResidueRing`
-    have h_factor (z : (O : Subring F)) :
-        f z = hχ.resChar (hχ.reduction z) * φ (u * hχ.reduction z) := by
-      simp [f, u, hη, ← map_mul, hφψ, mul_assoc]
-    have h_sum (x : (O : Subring F)) : ∑ r, f (rep r + x) = hχ.resChar⁻¹ u * Γ := by
-      -- `r + reduction x` runs over the residue ring, that is, over the `1 × 1` matrices
-      calc ∑ r, f (rep r + x) = matrixFourier φ S (u • 1) :=
-            sum_equiv (.trans (.addRight (hχ.reduction x)) uniqueEquiv.symm) _ _ fun r ↦ by
-              simpa [S, rep, Function.surjInv_eq, trace] using h_factor (rep r + x)
-        _ = hχ.resChar⁻¹ u * Γ := by simpa [S, mul_comm] using h_twist (u • 1)
-    have h_avg : (∫ x in (O : Subring F), f x) * card hχ.ResidueRing = hχ.resChar⁻¹ u * Γ := by
-      calc (∫ x in (O : Subring F), f x) * card hχ.ResidueRing
-        _ = ∑ r, ∫ x in (O : Subring F), f (rep r + x) := by simp [h_shift, mul_comm]
-        _ = ∫ x in (O : Subring F), ∑ r, f (rep r + x) :=
-          (integral_finsetSum _ fun r _ ↦
-            ContinuousOn.integrableOn_compact isCompact_O (by fun_prop)).symm
-        _ = ∫ _ : F in (O : Subring F), hχ.resChar⁻¹ u * Γ :=
-          setIntegral_congr_fun isCompact_O.measurableSet fun x hx ↦ h_sum ⟨x, hx⟩
-        _ = hχ.resChar⁻¹ u * Γ := by simp [Set.univ_inter, volume_O, Measure.real]
-    simpa [u, hη ⟨_, ht⟩, MulChar.inv_apply_eq_inv', field] using h_avg
-  · -- translating by `ϖ * s` multiplies the integral by `ψ (ϖ * t * s)`, which is not always `1`
-    have h_zero : ∫ x in (O : Subring F), f x = 0 := by
-      by_contra h_ne
-      refine ht ((hψ_cond _).1 fun s hs ↦ (mul_eq_right₀ h_ne).1 ?_)
-      simpa [f, hχ.invOnUnits_uniformizer_mul_add, hs, mul_add, ψ.map_add_eq_mul,
-        integral_const_mul,
-        mul_left_comm _ (ψ _), mul_left_comm t, mul_assoc] using h_shift _ (O.mul_mem ϖ_mem hs)
-    simp [h_zero, invOnUnits, IsIntegralUnit, ht]
+  have hker : RingHom.ker hχ.reduction = Ideal.span {⟨((ϖ : Fˣ) : F), ϖ_mem⟩} := by
+    ext x
+    rw [RingHom.mem_ker, hχ.reduction_surjective_and_eq_zero_iff.2, Ideal.mem_span_singleton]
+    refine ⟨fun hx ↦ ⟨⟨(ϖ : Fˣ)⁻¹.val * x.val, hx⟩, Subtype.ext (by simp [← mul_assoc])⟩, ?_⟩
+    rintro ⟨y, rfl⟩
+    simp [← mul_assoc, y.property]
+  have hη : ∀ a : hχ.ResidueRing, a ≠ 0 →
+      ∃ c : hχ.ResidueRing, IsUnit (1 + c * a) ∧ hχ.resChar (1 + c * a) ≠ 1 := by
+    simpa only [Exchange.IsPrimitiveMulChar, MulChar.apply_ne_zero_iff] using
+      hχ.isPrimitive_resChar_and_invOnUnits_eq.1
+  obtain ⟨γ, hγ, h_int⟩ := TauCeti.exists_setIntegral_mul_addChar_eq (μ := volume) isOpen_O volume_O
+    ϖ_mem hχ.reduction_surjective_and_eq_zero_iff.1 hker hη hψ.2
+  refine ⟨γ, by rwa [Nat.card_eq_fintype_card], fun t ↦ ?_⟩
+  rw [h_int (invOnUnits χ) hχ.isPrimitive_resChar_and_invOnUnits_eq.2 t]
+  by_cases ht : ((ϖ : Fˣ) : F) * t ∈ O
+  · simp only [ht, ↓reduceDIte, MulChar.inv_apply_eq_inv',
+      ← hχ.isPrimitive_resChar_and_invOnUnits_eq.2, ← div_eq_mul_inv, div_invOnUnits]
+  · simp [ht]
 
 /-- The six blocks of an integral frame have entries in `O`, and each block of the dual basis
 is a left inverse of its own block of the basis and vanishes on the other two. -/
@@ -295,7 +260,4 @@ lemma New.invOnUnits_mul {F : Type} [V : SemilocalField F] {χ : MulChar F ℂ} 
     invOnUnits χ (x * y) = invOnUnits χ x * invOnUnits χ y := by
   classical
   -- A product in `O` is a unit of `O` exactly when both factors are.
-  have h_unit : IsIntegralUnit (x * y) ↔ IsIntegralUnit x ∧ IsIntegralUnit y := by
-    simpa [← isIntegralUnit_iff_isUnit] using
-      (IsUnit.mul_iff (x := (⟨x, hx⟩ : V.O)) (y := ⟨y, hy⟩))
-  simp only [invOnUnits, h_unit, map_mul, mul_inv, ite_zero_mul_ite_zero]
+  simp only [invOnUnits, isIntegralUnit_mul_iff hx hy, map_mul, mul_inv, ite_zero_mul_ite_zero]

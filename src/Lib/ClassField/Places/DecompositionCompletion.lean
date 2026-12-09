@@ -2,11 +2,13 @@ module
 
 import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.Analysis.Normed.Algebra.Basic
+import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.Tactic.Linter.Style
 import Mathlib.Topology.Algebra.Ring.Compact
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+import TauCeti.Analysis.Normed.Field.Approximation
 import TauCeti.NumberTheory.Padics.Complex.Basic
 import TauCeti.RingTheory.Valuation.ValuationSubring
 public import Lib.PadicHodge.PeriodRings.AxTheorem
@@ -14,6 +16,7 @@ public import Lib.ClassField.Places.ProfiniteGalois
 public import Lib.ClassField.Places.ValuationSubrings
 import Lib.ClassField.Places.DecompositionCyclotomic
 import Lib.ClassField.Places.LocalFields
+import Lib.General.NumberTheory.FrobeniusOrbits
 
 /-!
 # Decomposition groups of places above p as Galois groups of local fields in ℚ̄_p
@@ -102,9 +105,7 @@ lemma Selmer.residueCard_padic : residueCard ℚ_[p] (intQpBar p) = p := by
 ring of `ℚ̄_p` to itself, and this ring meets `ℚ_p` in `ℤ_p`, a discrete valuation ring with
 finite residue field. -/
 instance isLocalGalois_padic : IsLocalGalois (Gp p) ℚ_[p] (intQpBar p) where
-  mem_decompGroup g := by
-    -- The Galois group acts by isometries, so it maps the valuation ring to itself.
-    exact mem_decompGroup_iff.mpr fun x ↦ by simp [← nndist_zero_right, ← nndist_smul g x]
+  mem_decompGroup := mem_decompGroup_intQpBar
   isDiscreteValuationRing :=
     IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing valRingBelowEquivPadicInt.symm
   finite_residue := finite_of_card_ne_zero (residueCard_padic.trans_ne NeZero.out)
@@ -117,28 +118,18 @@ lemma padic_mem_topologicalClosure {F : Type*} [NormedField F] [PadicField F p] 
 
 /-- A ring homomorphism `ι` from the algebraic closure `Ω` of `ℚ` to `ℚ̄_p` has dense image. -/
 lemma denseRange_emb_padicAlgCl : DenseRange ι := by
-  -- The closure `L` of the image of `ι` in the completion `ℂ_p` is a complete field in which the
-  -- algebraically closed field `Ω` is dense, so it is algebraically closed. It contains `ℚ_p`,
-  -- hence every element that is algebraic over `ℚ_p`.
-  let L : IntermediateField ℚ_[p] ℂ_[p] :=
-    Subfield.toIntermediateField _ (padic_mem_topologicalClosure (coeRingHom.comp ι).fieldRange)
-  let ιL : Ω →+* L := (coeRingHom.comp ι).codRestrict L fun x ↦ subset_closure ⟨x, rfl⟩
-  have h_dense : DenseRange ιL := by
-    rw [DenseRange, dense_iff, ← range_comp]
-    exact le_rfl
-  have h_closed : IsAlgClosed L := by
-    have hL_complete : CompleteSpace L := isClosed_closure.completeSpace_coe
-    let alg : Algebra Ω L := ιL.toAlgebra
-    exact IsAlgClosed.of_denseRange (K := Ω) h_dense
-  -- Density in `ℚ̄_p` may be tested in the completion.
-  refine isDenseInducing_coe.dense_iff.mpr fun x ↦ ?_
-  -- `x` is algebraic over `ℚ_p` and its minimal polynomial splits in `L`, so `x` lies in `L`.
-  have h_mem : algebraMap (PadicAlgCl p) ℂ_[p] x ∈ L :=
-    (IsGalois.integral ℚ_[p] x).algebraMap.mem_intermediateField_of_minpoly_splits
-      (IsAlgClosed.splits _)
-  -- `L` is by definition the closure of the image of `ι` in `ℂ_p`.
-  rw [← range_comp]
-  exact h_mem
+  let L := ι.toRatAlgHom.fieldRange
+  have : IsAlgClosed L := IsAlgClosed.of_ringEquiv Ω L ι.toRatAlgHom.equivFieldRange.toRingEquiv
+  -- The image of `ι` contains each element algebraic over `ℚ`, since its minimal polynomial
+  -- splits over the algebraically closed field `L`.
+  have h_range : {y : PadicAlgCl p | IsAlgebraic ℚ y} ⊆ range ι := by
+    intro y hy
+    change y ∈ L
+    exact hy.isIntegral.mem_intermediateField_of_minpoly_splits (IsAlgClosed.splits _)
+  -- Because `ℚ` is dense in `ℚ_p`, the elements algebraic over `ℚ` are dense in `ℚ̄_p`.
+  intro x
+  have h_alg : IsAlgebraic ℚ_[p] x := Algebra.IsAlgebraic.isAlgebraic x
+  exact closure_mono h_range (h_alg.mem_closure_setOf_isAlgebraic (Padic.denseRange_ratCast p))
 
 /-! ### Open subgroups of the Galois group of `ℚ_p` -/
 
@@ -186,6 +177,20 @@ def GaloisRep.InducesPlace (K : Type*) [Field K] [Algebra K Ω] (A : ClosurePlac
   -- (c) `j` is an open embedding onto the elements that fix `e K` pointwise
   IsCompletionGroup (e.comp (algebraMap K Ω)) j
 
+include K in
+/-- An element of the Galois group lies in the decomposition group of the place induced by
+`ι : Ω → ℚ̄_p` exactly when it preserves the p-adic norm pulled back along `ι`. -/
+lemma mem_decompGroup_iff_nnnorm_eq (ι : Ω →+* PadicAlgCl p) {σ : Γ} :
+    σ ∈ decompGroup Γ ((intQpBar p).comap ι) ↔ ∀ x : Ω, ‖ι (σ • x)‖₊ = ‖ι x‖₊ := by
+  refine ⟨fun hσ x ↦ ?_, fun hσ ↦ mem_decompGroup_iff.mpr fun x ↦ ?_⟩
+  · exact ((PadicAlgCl.valued p).v.comap ι).isEquiv_valuation_valuationSubring.eq_iff.mpr
+      (decompGroup.val_smul hσ x)
+  · have h_mem (y : Ω) : y ∈ (intQpBar p).comap ι ↔ ‖ι y‖ ≤ 1 := by
+      rw [ValuationSubring.mem_comap, ← ValuationSubring.valuation_le_one_iff,
+        ← map_one (intQpBar p).valuation, valuation_intQpBar_le_iff, norm_one]
+    have h_norm : ‖ι (σ • x)‖ = ‖ι x‖ := congrArg (fun r : NNReal ↦ (r : ℝ)) (hσ x)
+    rw [h_mem, h_mem, h_norm]
+
 /-- Let `Γ` act on `Ω` as the Galois group over `K`, let `ι : Ω → ℚ̄_p`, and let `σ` lie in the
 decomposition group of the place that `ι` induces on `Ω`. If `ι x` lies in the closure of `ι(K)`,
 then `σ` fixes `x`. -/
@@ -193,16 +198,12 @@ lemma smul_eq_self_of_mem_decompGroup_of_mem_closure (ι : Ω →+* PadicAlgCl p
     (hσ : σ ∈ decompGroup Γ ((intQpBar p).comap ι)) {x : Ω}
     (hx : ι x ∈ closure (range (ι.comp (algebraMap K Ω)))) :
     σ • x = x := by
-  -- `σ` preserves the valuation and fixes `K`, so `ι (σ x)` and `ι x` are equally far from each
+  -- `σ` preserves the p-adic norm and fixes `K`, so `ι (σ x)` and `ι x` are equally far from each
   -- point of `ι(K)`; by continuity also from `ι x`, so they are equal.
   let k : K →+* PadicAlgCl p := ι.comp (algebraMap K Ω)
   have h_dist : EqOn (nndist (ι (σ • x))) (nndist (ι x)) (range k) := by
     rintro _ ⟨a, rfl⟩
-    have h_val : ((intQpBar p).comap ι) (σ • (x - algebraMap K Ω a)) =
-        ((intQpBar p).comap ι) (x - algebraMap K Ω a) :=
-      decompGroup.val_smul hσ (x - algebraMap K Ω a)
-    have h_eq : ‖ι (σ • (x - algebraMap K Ω a))‖₊ = ‖ι (x - algebraMap K Ω a)‖₊ :=
-      ((PadicAlgCl.valued p).v.comap ι).isEquiv_valuation_valuationSubring.eq_iff.mpr h_val
+    have h_eq := (mem_decompGroup_iff_nnnorm_eq (K := K) ι).mp hσ (x - algebraMap K Ω a)
     rw [nnDist_eq_nnNorm, nnDist_eq_nnNorm, RingHom.comp_apply, ← map_sub, ← map_sub]
     rwa [smul_sub, smul_algebraMap] at h_eq
   have h_dist_self : nndist (ι (σ • x)) (ι x) = nndist (ι x) (ι x) :=
@@ -210,6 +211,47 @@ lemma smul_eq_self_of_mem_decompGroup_of_mem_closure (ι : Ω →+* PadicAlgCl p
   exact ι.injective (nndist_eq_zero.mp (h_dist_self.trans (nndist_self _)))
 
 variable (K Γ)
+
+omit [TopologicalSpace Γ] in
+/-- A map `f` from a subgroup of `Gp p` to `Γ` through which the action on `Ω` is compatible with
+the embedding `ι : Ω →+* PadicAlgCl p`, i.e. `ι (f g • x) = g • ι x`, is injective. -/
+private lemma injective_of_emb_smul_eq {H : Subgroup (Gp p)} {f : H → Γ}
+    (hf : ∀ (g : H) (x : Ω), ι (f g • x) = g • ι x) : Function.Injective f := by
+  -- Two continuous automorphisms that agree on the dense image of `ι` agree.
+  intro g g' h_eq
+  have h_agree (x : Ω) : (g : Gp p) • ι x = (g' : Gp p) • ι x :=
+    calc (g : Gp p) • ι x = ι (f g • x) := (hf g x).symm
+      _ = ι (f g' • x) := by rw [h_eq]
+      _ = (g' : Gp p) • ι x := hf g' x
+  have h_agree_all : ∀ y : PadicAlgCl p, (g : Gp p) • y = (g' : Gp p) • y :=
+    (denseRange_emb_padicAlgCl ι).eq h_agree
+  exact Subtype.coe_injective (eq_of_smul_eq_smul h_agree_all)
+
+/-- Let `U` be an open subgroup of `Gp p` whose fixed points in `ℚ̄_p` lie in `ℚ_p (ι K)`, and let
+`f : U →* Γ` be continuous and compatible with the actions along `ι`. Then every element of the
+decomposition group of the place induced by `ι` lies in the range of `f`. -/
+private lemma mem_range_of_mem_decompGroup (U : OpenSubgroup (Gp p))
+    (hU : ∀ y : PadicAlgCl p, (∀ g : (U : Subgroup (Gp p)), (g : Gp p) • y = y) →
+      y ∈ adjoin ℚ_[p] (range (ι.comp (algebraMap K Ω))))
+    {f : (U : Subgroup (Gp p)) →* Γ} (hf_cont : Continuous f)
+    (hf : ∀ (g : (U : Subgroup (Gp p))) (x : Ω), ι (f g • x) = g • ι x) {σ : Γ}
+    (hσ : σ ∈ decompGroup Γ ((intQpBar p).comap ι)) : σ ∈ f.range := by
+  let k : K →+* PadicAlgCl p := ι.comp (algebraMap K Ω)
+  -- The range of `f` is closed, so it suffices that `σ` fixes every `x` fixed by it
+  -- (`fixingSubgroup_fixedFieldOf`).
+  have hf_closed : IsClosed (X := Γ) f.range := (isCompact_range hf_cont).isClosed
+  refine (fixingSubgroup_fixedFieldOf f.range).le fun ⟨x, hx⟩ ↦ ?_
+  -- `ι x` is fixed by `U`, so it lies in `ℚ_p (ι K)`, which is inside the closure of `ι K`.
+  have h_fixed_by_U (g : (U : Subgroup (Gp p))) : (g : Gp p) • ι x = ι x := by
+    have hx_g : f g • x = x := hx ⟨f g, MonoidHom.mem_range.mpr ⟨g, rfl⟩⟩
+    calc (g : Gp p) • ι x = ι (f g • x) := (hf g x).symm
+      _ = ι x := by rw [hx_g]
+  have h_adjoin : ι x ∈ adjoin ℚ_[p] (range k) := hU _ h_fixed_by_U
+  let T : IntermediateField ℚ_[p] (PadicAlgCl p) :=
+    Subfield.toIntermediateField _ (padic_mem_topologicalClosure k.fieldRange)
+  have h_closure : ι x ∈ closure (range k) :=
+    (adjoin_le_iff (T := T)).mpr subset_closure h_adjoin
+  exact smul_eq_self_of_mem_decompGroup_of_mem_closure ι hσ h_closure
 
 /-- Let `Ω` be `New.Ω`, the fixed algebraic closure of `ℚ`, and let `K` be a number field inside
 `Ω`, with `Γ` acting as the Galois group of `Ω/K` (`IsProGalois`). An embedding
@@ -234,35 +276,13 @@ lemma exists_inducesPlace [NumberField K] {ι : Ω →+* PadicAlgCl p} {A : Valu
     exists_galois_restrict Γ (U : Subgroup (Gp p)) ι hU_fixes
   have h_dec (g : (U : Subgroup (Gp p))) : f g ∈ decompGroup Γ ((intQpBar p).comap ι) :=
     decompGroup.map hf (isLocalGalois_padic.mem_decompGroup (g : Gp p))
-  -- Injective: two continuous automorphisms that agree on the dense image of `ι` agree.
-  have h_inj (g g' : (U : Subgroup (Gp p))) (h_eq : f g = f g') : g = g' := by
-    have h_agree (x : Ω) : (g : Gp p) • ι x = (g' : Gp p) • ι x :=
-      calc (g : Gp p) • ι x = ι (f g • x) := (hf g x).symm
-        _ = ι (f g' • x) := by rw [h_eq]
-        _ = (g' : Gp p) • ι x := hf g' x
-    have h_agree_all : ∀ y : PadicAlgCl p, (g : Gp p) • y = (g' : Gp p) • y :=
-      (denseRange_emb_padicAlgCl ι).eq h_agree
-    exact Subtype.coe_injective (eq_of_smul_eq_smul h_agree_all)
-  -- Surjective: the range of `f` is closed, so it suffices that `σ` fixes every `x` fixed by it
-  -- (`fixingSubgroup_fixedFieldOf`).
-  have h_surj (σ : Γ) (hσ : σ ∈ decompGroup Γ ((intQpBar p).comap ι)) : σ ∈ f.range := by
-    have hf_closed : IsClosed (X := Γ) f.range := (isCompact_range hf_cont).isClosed
-    refine (fixingSubgroup_fixedFieldOf f.range).le fun ⟨x, hx⟩ ↦ ?_
-    -- `ι x` is fixed by `U`, so it lies in `ℚ_p (ι K)`, which is inside the closure of `ι K`.
-    have h_fixed_by_U (g : (U : Subgroup (Gp p))) : (g : Gp p) • ι x = ι x := by
-      have hx_g : f g • x = x := hx ⟨f g, MonoidHom.mem_range.mpr ⟨g, rfl⟩⟩
-      calc (g : Gp p) • ι x = ι (f g • x) := (hf g x).symm
-        _ = ι x := by rw [hx_g]
-    have h_adjoin : ι x ∈ adjoin ℚ_[p] (range k) :=
-      (fixedFieldOf_fixingSubgroup (Γ := Gp p) (adjoin ℚ_[p] (range k))).le h_fixed_by_U
-    let T : IntermediateField ℚ_[p] (PadicAlgCl p) :=
-      Subfield.toIntermediateField _ (padic_mem_topologicalClosure k.fieldRange)
-    have h_closure : ι x ∈ closure (range k) :=
-      (adjoin_le_iff (T := T)).mpr subset_closure h_adjoin
-    exact smul_eq_self_of_mem_decompGroup_of_mem_closure ι hσ h_closure
+  have h_inj (g g' : (U : Subgroup (Gp p))) (h_eq : f g = f g') : g = g' :=
+    injective_of_emb_smul_eq Γ ι hf h_eq
   have h_bij : Function.Bijective (f.codRestrict _ h_dec) := by
     refine ⟨fun g g' h_eq ↦ h_inj g g' (congrArg Subtype.val h_eq), fun σ ↦ ?_⟩
-    obtain ⟨g, hg⟩ := MonoidHom.mem_range.mp (h_surj σ σ.prop)
+    obtain ⟨g, hg⟩ := MonoidHom.mem_range.mp (mem_range_of_mem_decompGroup K Γ ι U
+      (fun _ h ↦ (fixedFieldOf_fixingSubgroup (Γ := Gp p) (adjoin ℚ_[p] (range k))).le h)
+      hf_cont hf σ.prop)
     exact ⟨g, Subtype.ext hg⟩
   let res : (U : Subgroup (Gp p)) ≃* decompGroup Γ ((intQpBar p).comap ι) :=
     .ofBijective (f.codRestrict _ h_dec) h_bij
@@ -366,6 +386,24 @@ lemma exists_comap_intQpBar_eq (h_val_lt_one : A p < 1) :
   exact ⟨ι.comp (toRingHom Gal(Ω/ℚ) Ω g⁻¹),
     (ValuationSubring.pointwise_smul_eq_comap g _).symm.trans hg⟩
 
+/-- For a continuous embedding `algebraMap (LocField v) (PadicAlgCl p)`, its image is a closed
+subfield of `ℚ̄_p`, hence contains `ℚ_p` and forms an `IntermediateField ℚ_[p] (PadicAlgCl p)`. -/
+private noncomputable def locFieldIntermediateField
+    (h_cont : Continuous (algebraMap (LocField v) (PadicAlgCl p))) :
+    IntermediateField ℚ_[p] (PadicAlgCl p) :=
+  -- The image of `LocField v` is a line over `LocField v`, so it is closed; a closed subfield
+  -- contains `ℚ_p` (`padic_mem_topologicalClosure`).
+  have : ContinuousSMul (LocField v) (PadicAlgCl p) :=
+    continuousSMul_of_algebraMap _ _ h_cont
+  have h_image_closed :
+      IsClosed (SetLike.coe (Algebra.linearMap (LocField v) (PadicAlgCl p)).range) :=
+    Submodule.isClosed_of_finiteDimensional _
+  have h_padic_mem (x : ℚ_[p]) :
+      algebraMap ℚ_[p] (PadicAlgCl p) x ∈ (algebraMap (LocField v) (PadicAlgCl p)).fieldRange :=
+    h_image_closed.closure_subset
+      (padic_mem_topologicalClosure (algebraMap (LocField v) (PadicAlgCl p)).fieldRange x)
+  (algebraMap (LocField v) (PadicAlgCl p)).fieldRange.toIntermediateField h_padic_mem
+
 /-- Let `Ω` be `New.Ω`, the algebraic closure of `ℚ`, let `Γ` be the Galois group of `Ω` over the
 number field `K`, and let `A` be a place of `Ω`. Suppose the completion `LocField v` embeds
 continuously in `ℚ̄_p` (the algebra instance `a`), and the integers of `ℚ̄_p` pull back to
@@ -377,22 +415,10 @@ lemma nonempty_isCompletionEmb_of_isPadicAt (h_at : IsPadicAt v p A j) :
   -- The decomposition group acts through the open embedding `J` into the Galois group of `ℚ_p`. Its
   -- fixed field is local (`Period.isLocalGalois_of_isOpenEmbedding`); it remains to identify it
   -- with `LocField v`.
-  have h_smul_cont : ContinuousSMul (LocField v) (PadicAlgCl p) :=
-    continuousSMul_of_algebraMap _ _ h_at.continuous
   obtain ⟨J, ⟨-, hJ_equivariant : ∀ (g : decompGroup Γ A) (x : Ω), J g (j x) = j ((g : Γ) • x)⟩,
       hJ_open, hJ_range⟩ := exists_inducesPlace K Γ h_at.comap_eq
   let action : MulSemiringAction (decompGroup Γ A) (PadicAlgCl p) := compHom (PadicAlgCl p) J
-  -- The image `C` of `LocField v` is a line over `LocField v`, so it is closed; a closed subfield
-  -- contains `ℚ_p` (`padic_mem_topologicalClosure`).
-  have h_image_closed :
-      IsClosed (SetLike.coe (Algebra.linearMap (LocField v) (PadicAlgCl p)).range) :=
-    Submodule.isClosed_of_finiteDimensional _
-  have h_padic_mem (x : ℚ_[p]) :
-      algebraMap ℚ_[p] (PadicAlgCl p) x ∈ (algebraMap (LocField v) (PadicAlgCl p)).fieldRange :=
-    h_image_closed.closure_subset
-      (padic_mem_topologicalClosure (algebraMap (LocField v) (PadicAlgCl p)).fieldRange x)
-  let C : IntermediateField ℚ_[p] (PadicAlgCl p) :=
-    (algebraMap (LocField v) (PadicAlgCl p)).fieldRange.toIntermediateField h_padic_mem
+  let C : IntermediateField ℚ_[p] (PadicAlgCl p) := locFieldIntermediateField h_at.continuous
   -- `PadicAlgCl p` is Galois over `ℚ_p`, so over the intermediate field `C`, a copy of
   -- `LocField v`.
   have h_galois : IsGalois (LocField v) (PadicAlgCl p) :=
@@ -480,77 +506,53 @@ end CompletionEmbedding
 /-!
 ## The decomposition group as a local Galois group; orders and towers
 
-For a map `x : G → M` with `x(gk) = x(g) + a(g)x(k)`, the zero set of `x` is a subgroup when `a` is
-a monoid homomorphism (`New.cocycleKer`).
-
 For a place `A` of `Ω` over the prime `v` of `K`, the field fixed by `decompGroup Γ A` is a local
 field with the residue field of `v`.
 -/
 
 section DecompositionLocal
 
-/-! ### Maps with the cocycle relation -/
-
-variable {G : Type*} {R : Type*} {M : Type*} [Group G] [AddCommGroup M] {a : G → R} {x : G → M}
-
-/-- For x : G → M with the cocycle relation c : x(gk) = x(g) + a(g)x(k), where a : G → R is a
-monoid homomorphism, the subgroup of the g with x(g) = 0. -/
-def cocycleKer [Monoid R] [DistribMulAction R M] (a : G →* R)
-    (c : ∀ g k : G, x (g * k) = x g + a g • x k) : Subgroup G :=
-  Subgroup.ofDiv (x ⁻¹' {0})
-    -- `x 1 = x 1 + x 1` gives `x 1 = 0`
-    ⟨1, by
-      change x 1 = 0
-      have h1 := c 1 1
-      rwa [mul_one, map_one, one_smul, left_eq_add] at h1⟩
-    -- `x g = x (g * k⁻¹) + a (g * k⁻¹) • x k`, with `x g = 0` and `x k = 0`
-    (fun g (hg : x g = 0) k (hk : x k = 0) ↦ by
-      change x (g * k⁻¹) = 0
-      have h := c (g * k⁻¹) k
-      rw [inv_mul_cancel_right, hg, hk, smul_zero, add_zero] at h
-      exact h.symm)
-
-variable [Ring R] [Module R M]
-
-/-- Sah's lemma. Let x : G → M satisfy the cocycle relation c : x(gk) = x(g) + a(g)x(k), with
-scalars a(g) in the ring R. If x vanishes at (γg)⁻¹(gγ), then (a(γ) − 1)x(g) = (a(g) − 1)x(γ). -/
-lemma sah (c : ∀ g k : G, x (g * k) = x g + a g • x k) (γ g : G)
-    (h_zero : x ((γ * g)⁻¹ * (g * γ)) = 0) : (a γ - 1) • x g = (a g - 1) • x γ := by
-  -- The hypothesis gives `x (g * γ) = x (γ * g)`; expand both sides by the cocycle rule.
-  have h_comm : x (g * γ) = x (γ * g) := by
-    rw [← mul_inv_cancel_left (γ * g) (g * γ), c, h_zero, smul_zero, add_zero]
-  have h_expand : x g + a g • x γ = x γ + a γ • x g := by
-    rw [← c g γ, ← c γ g, h_comm]
-  rw [sub_smul, sub_smul, one_smul, one_smul, sub_eq_sub_iff_add_eq_add]
-  simpa only [add_comm] using h_expand.symm
-
-/-- Let x : G → M satisfy the cocycle relation c : x(gk) = x(g) + a(g)x(k), with scalars a(g) in
-the ring R. If a(g) fixes x(γ⁻¹), then x(γgγ⁻¹) = a(γ)x(g). -/
-lemma cocycle_conj_eq_smul (c : ∀ g k : G, x (g * k) = x g + a g • x k) {g γ : G}
-    (h_fix : a g • x γ⁻¹ = x γ⁻¹) : x (γ * g * γ⁻¹) = a γ • x g := by
-  -- Expand `x (γ * (g * γ⁻¹))` by the cocycle relation twice; `a g` fixes `x γ⁻¹`.
-  have h_expand : x (γ * g * γ⁻¹) = x γ + a γ • x g + a γ • x γ⁻¹ := by
-    rw [mul_assoc, c γ (g * γ⁻¹), c g γ⁻¹, h_fix, smul_add, add_assoc]
-  -- `x γ + a γ • x γ⁻¹ = x (γ * γ⁻¹) = x 1`, which vanishes.
-  have h_one : x γ + a γ • x γ⁻¹ = 0 := by
-    have h_fix_one : a 1 • x γ⁻¹ = x γ⁻¹ := by
-      have h1 : x g + x γ⁻¹ = x g + a 1 • x γ⁻¹ :=
-        calc x g + x γ⁻¹ = x (1 * (g * γ⁻¹)) := by rw [one_mul, c g γ⁻¹, h_fix]
-          _ = x 1 + a 1 • (x g + x γ⁻¹) := by rw [c 1 (g * γ⁻¹), c g γ⁻¹, h_fix]
-          _ = (x 1 + a 1 • x g) + a 1 • x γ⁻¹ := by rw [smul_add, add_assoc]
-          _ = x g + a 1 • x γ⁻¹ := by rw [← c 1 g, one_mul]
-      exact (add_left_cancel h1).symm
-    have hx1 : x 1 = 0 := by
-      have h1 := c 1 γ⁻¹
-      rw [one_mul, h_fix_one, right_eq_add] at h1
-      exact h1
-    rw [← c γ γ⁻¹, mul_inv_cancel, hx1]
-  rw [h_expand, add_right_comm, h_one, zero_add]
-
 namespace IsPlaceOver
 
 open NumberField Pointwise Rat Units DiscreteUnits Ideal WithZero Cohomology IsLocalRing RingHom
   Valuation
+
+/-- Let the valuation subring `A` of `F` lie over a place `u` of `L`. If a `q`-Frobenius `g ∈ Γ`
+at `A` sends the image of `a : 𝓞 L` in `F` to that of `b`, then `b - a ^ q ∈ u.asIdeal`. -/
+lemma sub_pow_mem_asIdeal {L F Γ : Type*} [Field L] [NumberField L] [Field F] [Algebra L F]
+    [Group Γ] [MulSemiringAction Γ F] {A : ValuationSubring F} {u : FinPlace L}
+    (hu : IsPlaceOver A u) {q : ℕ} {g : Γ} (hg : IsFrob A q g) {a b : 𝓞 L}
+    (hab : g • algebraMap L F (a : L) = algebraMap L F (b : L)) : b - a ^ q ∈ u.asIdeal := by
+  apply (hu _).1
+  change A.valuation (algebraMap L F ((b : L) - (a : L) ^ q)) < 1
+  rw [_root_.map_sub, map_pow, ← hab]
+  exact hg.valuation_sub_pow_lt_one (hu.isEquiv.le_one_iff_le_one.2 (u.valuation_le_one a))
+
+open FiniteField in
+/-- A Frobenius power fixing the extension field acts above with its exponent
+divided by the residue degree. -/
+lemma exists_isFrob_pow_above {K L Γ F : Type*} [Field K] [Field L] [Algebra K L]
+    [NumberField K] [NumberField L] [Group Γ] [Field F] [Algebra L F]
+    [MulSemiringAction Γ F] [SMulCommClass Γ L F] {A : ValuationSubring F} {u : FinPlace L}
+    (hu : IsPlaceOver A u) {k : ℕ} {g : Γ} (hg : IsFrob A ((u.below K).q ^ k) g) :
+    ∃ m, k = u.asIdeal.inertiaDeg (𝓞 K) * m ∧ IsFrob A (u.q ^ m) g := by
+  classical
+  let k₀ := 𝓞 K ⧸ (u.below K).asIdeal
+  let k₁ := 𝓞 L ⧸ u.asIdeal
+  let : Field k₀ := Ideal.Quotient.field _
+  let : Field k₁ := Ideal.Quotient.field _
+  have card : Nat.card k₀ = (u.below K).q := (Ideal.absNorm_eq_natCard _).symm
+  -- On the residue field of L the restricted element is the identity.
+  have fixed (x : k₁) : x ^ Nat.card k₀ ^ k = x := by
+    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective (I := u.asIdeal) x
+    rw [card, ← map_pow, eq_comm, Ideal.Quotient.eq]
+    exact hu.sub_pow_mem_asIdeal hg (by rw [smul_algebraMap])
+  -- Relative Frobenius has order [k₁ : k₀].
+  obtain ⟨m, rfl⟩ : u.asIdeal.inertiaDeg (𝓞 K) ∣ k := by
+    rw [inertiaDeg_eq_of_isMaximal (u.below K).asIdeal u.asIdeal,
+      finrank_dvd_iff_forall_pow_card_eq k₀ k₁ k]
+    exact fixed
+  exact ⟨m, rfl, by rwa [pow_mul, Ideal.absNorm_pow_inertiaDeg] at hg⟩
 
 variable (Γ : Type*)
   {K : Type*} [Group Γ] [TopologicalSpace Γ] [Field K] [EmbeddedNumberField K]
@@ -559,20 +561,16 @@ variable (Γ : Type*)
 
 /-! ### The decomposition field -/
 
-/-- Let the place A of Ω lie over the prime v of K (an integer of K is in the maximal ideal of A
-exactly when it lies in v), and let F be the field fixed by the decomposition group of A, its
-stabiliser in Γ. Then F is a henselian local field for A (`IsLocalGalois`), whose residue field has
-`v.q` elements, the norm of v, and uniformisers of K (`IsUniformizer A`: uniformisers of the
-valuation ring `A ∩ K`) stay uniformisers of `A ∩ F`. -/
-lemma isLocalGalois_and_residueCard_eq_and_isUniformizer (h : IsPlaceOver A v) :
-    IsLocalGalois (decompGroup Γ A) (fixedFieldOf (decompGroup Γ A)) A ∧
-    residueCard (fixedFieldOf (decompGroup Γ A)) A = v.q ∧
-    ∀ {π : Kˣ}, IsUniformizer A π.val →
-      IsUniformizer A (π.map (algebraMap K (fixedFieldOf (decompGroup Γ A))).toMonoidHom).val := by
+/-- Let the place `A` of `Ω` lie over the prime `v` of `K`, and let `F` be the field fixed by the
+decomposition group of `A` in `Γ`. There is a ring homomorphism `φ : F →+* LocField v` extending
+`algebraMap K (LocField v)` whose pullback valuation ring is `A ∩ F`. -/
+private lemma exists_ringHom_fixedFieldOf_decompGroup (h : IsPlaceOver A v) :
+    ∃ φ : fixedFieldOf (decompGroup Γ A) →+* LocField v,
+      (∀ x : K, φ (algebraMap K (fixedFieldOf (decompGroup Γ A)) x) =
+        algebraMap K (LocField v) x) ∧
+      valRingBelow (fixedFieldOf (decompGroup Γ A)) A = (Valued.v.comap φ).valuationSubring := by
   -- Embed `Ω` in `ℚ̄_p` by an equivariant `j` inducing `A`, such that the decomposition group acts
-  -- on `ℚ̄_p` as its Galois group over the completion `LocField v` (`IsCompletionEmb`). The fixed
-  -- field `F` then maps into `LocField v`, and everything is read off from the valuation of
-  -- `LocField v`.
+  -- on `ℚ̄_p` as its Galois group over `LocField v` (`IsCompletionEmb`).
   obtain ⟨p, hp_prime, h_algebra, j, ⟨hj⟩⟩ := h.exists_isCompletionEmb Γ
   let F : IntermediateField K Ω := fixedFieldOf (decompGroup Γ A)
   -- `j` sends `F` to the elements fixed by `decompGroup Γ A`, which form a copy of `LocField v`.
@@ -585,8 +583,6 @@ lemma isLocalGalois_and_residueCard_eq_and_isUniformizer (h : IsPlaceOver A v) :
   have hφ (x : K) : φ (algebraMap K F x) = algebraMap K (LocField v) x :=
     -- In `ℚ̄_p` both sides are `j x`.
     RingHom.injective _ ((hφ_emb (algebraMap K F x)).trans (hj.map_algebraMap x))
-  have h_val (x : K) : Valued.v.comap φ (algebraMap K F x) = v.valuation K x := by
-    rw [comap_apply, hφ, v_algebraMap_eq_valuation]
   -- The valuation ring `A ∩ F` is the preimage of `LocInt v` under `φ`.
   have h_ring : valRingBelow F A = (Valued.v.comap φ).valuationSubring := by
     ext x
@@ -595,6 +591,24 @@ lemma isLocalGalois_and_residueCard_eq_and_isUniformizer (h : IsPlaceOver A v) :
     simpa only [Valuation.mem_valuationSubring_iff, Valuation.comap_apply,
       ValuationSubring.valuation_le_one_iff, ← hj.comap_eq, ValuationSubring.mem_comap, hφ_emb,
       IsDedekindDomain.HeightOneSpectrum.mem_adicCompletionIntegers] using h_mem
+  exact ⟨φ, hφ, h_ring⟩
+
+/-- Let the place A of Ω lie over the prime v of K (an integer of K is in the maximal ideal of A
+exactly when it lies in v), and let F be the field fixed by the decomposition group of A, its
+stabiliser in Γ. Then F is a henselian local field for A (`IsLocalGalois`), whose residue field has
+`v.q` elements, the norm of v, and uniformisers of K (`IsUniformizer A`: uniformisers of the
+valuation ring `A ∩ K`) stay uniformisers of `A ∩ F`. -/
+lemma isLocalGalois_and_residueCard_eq_and_isUniformizer (h : IsPlaceOver A v) :
+    IsLocalGalois (decompGroup Γ A) (fixedFieldOf (decompGroup Γ A)) A ∧
+    residueCard (fixedFieldOf (decompGroup Γ A)) A = v.q ∧
+    ∀ {π : Kˣ}, IsUniformizer A π.val →
+      IsUniformizer A (π.map (algebraMap K (fixedFieldOf (decompGroup Γ A))).toMonoidHom).val := by
+  -- Embed the decomposition field `F` into `LocField v` compatibly with `A` and read off the
+  -- discrete valuation, residue field, and uniformiser property from `LocField v`.
+  let F : IntermediateField K Ω := fixedFieldOf (decompGroup Γ A)
+  obtain ⟨φ, hφ, h_ring⟩ := exists_ringHom_fixedFieldOf_decompGroup Γ h
+  have h_val (x : K) : Valued.v.comap φ (algebraMap K F x) = v.valuation K x := by
+    rw [comap_apply, hφ, v_algebraMap_eq_valuation]
   -- The residue fields agree, since integers of `K` already give every residue of `LocInt v`.
   let ψ : valRingBelow F A →+* ResField v := comp (residue _) (φ.restrict _ _ h_ring.le)
   have hψ : Function.Surjective ψ := by
@@ -670,7 +684,7 @@ lemma ordRat_fixedFieldOf_decompGroup (h : IsPlaceOver A v) :
   · -- A uniformiser `π` of the fixed field has the same valuation as the uniformiser `π₀` of `K`.
     intro hf π hπ
     have h_val : valuationVia K A π₀ = valuationVia (fixedFieldOf (decompGroup Γ A)) A π :=
-      ((hπ _).mp hπ₀.valuationVia_lt_one).antisymm ((hπ₀ _).mp hπ.valuationVia_lt_one)
+      hπ₀.valuationVia_eq hπ
     rw [← h_val]
     exact hf π₀ (h.isUniformizer_iff.mpr hπ₀_val)
 
@@ -678,13 +692,20 @@ lemma ordRat_fixedFieldOf_decompGroup (h : IsPlaceOver A v) :
 and acts as x ↦ x ^ v.q modulo the maximal ideal of A (`IsFrob`). -/
 lemma exists_isFrob (h : IsPlaceOver A v) : ∃ φ : Γ, IsFrob A v.q φ := by
   -- A Frobenius of the decomposition field, for its residue order `v.q`, is one in `Γ`.
-  obtain ⟨φ, hφ⟩ :
-      ∃ φ : decompGroup Γ A, IsFrob A (residueCard (fixedFieldOf (decompGroup Γ A)) A) φ :=
-    (h.isLocalGalois_decompGroup Γ).frobenius_spec.left
+  obtain ⟨φ, hφ⟩ := (h.isLocalGalois_decompGroup Γ).exists_isFrob
   rw [h.residueCard_fixedFieldOf_decompGroup Γ] at hφ
   exact ⟨φ, hφ⟩
 
 /-! ### The normalised order -/
+
+/-- Compare powers of a unit with a base-field uniformiser using the order normalised on K. -/
+private lemma valuation_pow_eq_zpow_iff_ordRat (h : IsPlaceOver A v) (G : Type*)
+    [Group G] [TopologicalSpace G] [MulSemiringAction G Ω] [IsProGalois G K Ω] {π : Kˣ}
+    (hπ : v.valuation K π = exp (-1)) {x : DiscreteUnits Ω} (n : ℕ) (a : ℤ) :
+    A.valuation x.toMul ^ n = valuationVia K A π ^ a ↔ n * ordRat K A x = a := by
+  have hπ' := h.isUniformizer_map_fixedFieldOf_decompGroup G (h.isUniformizer_iff.mpr hπ)
+  simpa [valuationVia, ← IsScalarTower.algebraMap_apply, h.ordRat_fixedFieldOf_decompGroup G] using
+    hπ'.valuation_pow_eq_zpow_iff_mul_ordRat_eq (h.isLocalGalois_decompGroup G) (x := x) n a
 
 /-- If A lies over v, an element x of Ωˣ (written additively) has order 0 at A, for the order
 normalised on K, exactly when its valuation at A is 1. -/
@@ -697,17 +718,15 @@ lemma ordRat_eq_zero_iff (h : IsPlaceOver A v) {x : DiscreteUnits Ω} :
 order normalised on K, exactly when x lies in the valuation ring A. -/
 lemma ordRat_nonneg_iff (h : IsPlaceOver A v) (x : DiscreteUnits Ω) :
     0 ≤ ordRat K A x ↔ ↑x.toMul ∈ A := by
-  obtain ⟨π, -, hπ⟩ := h.exists_uniformizer Gal(Ω/K)
+  obtain ⟨π, hπ, h_unif⟩ := h.exists_uniformizer Gal(Ω/K)
   -- Write the order of `x` as `r.num / r.den`; then `x ^ r.den` has the valuation of `π ^ r.num`.
   set r : ℚ := ordRat K A x
   have h_pow : A x.toMul ^ r.den = valuationVia K A π ^ r.num :=
-    (hπ.valuation_pow_eq_zpow_iff_mul_ordRat_eq (h.isLocalGalois_decompGroup Gal(Ω/K)) r.den
-      r.num).mpr <|
-      by rw [h.ordRat_fixedFieldOf_decompGroup Gal(Ω/K), den_mul_eq_num]
+    (h.valuation_pow_eq_zpow_iff_ordRat Gal(Ω/K) hπ r.den r.num).2 (den_mul_eq_num r)
   -- As the valuation of `π` lies in `(0, 1)`, this valuation is `≤ 1` iff `0 ≤ r.num`.
   have h_le : A x.toMul ^ r.den ≤ 1 ↔ 0 ≤ r.num := by
     rw [h_pow]
-    exact zpow_le_one_iff_right_of_lt_one₀ (by simp [pos_iff]) hπ.valuationVia_lt_one
+    exact zpow_le_one_iff_right_of_lt_one₀ (by simp [pos_iff]) h_unif.valuationVia_lt_one
   -- Finally `0 ≤ r ↔ 0 ≤ r.num`, and `A x ^ r.den ≤ 1 ↔ A x ≤ 1`, which says `x ∈ A`.
   rw [← Rat.num_nonneg, ← h_le, pow_le_one_iff r.den_nz]
   exact A.valuation_le_one_iff _
@@ -721,56 +740,44 @@ valuation of x. -/
 lemma ordRat_ofBase (h : IsPlaceOver A v) (x : Kˣ) :
     ordRat K A (ofBase Γ Ω (Additive.ofMul x)) = -(v.valuation K x).log := by
   -- With `π` a uniformiser and `a = -log (v x)`, the elements `x` and `π ^ a` have equal valuation.
-  obtain ⟨π, hπ, h_unif⟩ := h.exists_uniformizer Γ
+  obtain ⟨π, hπ, -⟩ := h.exists_uniformizer Γ
   set a : ℤ := -(v.valuation K x).log
   -- `v (π ^ a) = exp (-1) ^ a = exp (-a) = exp (log (v x)) = v x`.
   have h_val : v.valuation K x = v.valuation K (π ^ a) := by
     rw [map_zpow₀, hπ, ← exp_zsmul, _root_.smul_eq_mul, mul_neg_one]
     simp [a, exp_log]
-  -- By `IsUniformizer.valuation_pow_eq_zpow_iff_mul_ordRat_eq` with exponent `1`, the order of `x`
-  -- is `a`.
-  have h_ord_eq :
-      ((1 : ℕ) : ℚ) * ordRat (fixedFieldOf (decompGroup Γ A)) A (ofBase Γ Ω (.ofMul x)) = a := by
-    apply (h_unif.valuation_pow_eq_zpow_iff_mul_ordRat_eq (h.isLocalGalois_decompGroup Γ) 1 a).mp
-    -- `ofBase` is the map `K → Ω` on units, and the fixed field sits between `K` and `Ω`.
+  -- With exponent `1`, equality of the valuations gives the order of `x`.
+  have h_ord_eq : ((1 : ℕ) : ℚ) * ordRat K A (ofBase Γ Ω (.ofMul x)) = a := by
+    apply (h.valuation_pow_eq_zpow_iff_ordRat Γ hπ 1 a).1
     have h_image : ((ofBase Γ Ω (.ofMul x) : DiscreteUnits Ω).toMul : Ω) = algebraMap K Ω x := rfl
-    simpa [h_image, valuationVia, ← IsScalarTower.algebraMap_apply] using
-      h.isEquiv.eq_iff.mpr h_val
-  simpa [a, h.ordRat_fixedFieldOf_decompGroup Γ] using h_ord_eq
+    simpa [h_image, valuationVia] using h.isEquiv.eq_iff.mpr h_val
+  simpa [a] using h_ord_eq
 
 /-- Let A lie over v. For g ∈ Γ and x ∈ Ωˣ, the order (normalised on K) of gx (`unitsRep g x`) at
 the place gA equals the order of x at A. -/
 lemma ordRat_smul (h : IsPlaceOver A v) (g : Γ) (x : DiscreteUnits Ω) :
     ordRat K (g • A) (unitsRep g x) = ordRat K A x := by
-  -- Compare both sides with each rational `q`: the inequality `q ≤ ord x` says that
-  -- `y = x ^ q.den / π ^ q.num` has nonnegative order, for a uniformiser `π` of `K`.
   obtain ⟨π, hπ, -⟩ := h.exists_uniformizer Γ
-  refine eq_of_forall_le_iff fun q ↦ ?_
-  let y : DiscreteUnits Ω := q.den • x - q.num • ofBase Γ Ω (.ofMul π)
-  -- By `ordRat_nonneg_iff` this is integrality, and `g y ∈ g • A` exactly when `y ∈ A`.
-  have h_int : 0 ≤ ordRat K (g • A) (unitsRep g y) ↔ 0 ≤ ordRat K A y := by
-    rw [(h.smul g).ordRat_nonneg_iff, h.ordRat_nonneg_iff]
-    exact A.smul_mem_pointwise_smul_iff
-  -- Expand: `g` fixes `π`, which has order `1` at `A` and at `g • A`; then cancel `q.den`.
-  have h_fix_π : unitsRep g (ofBase Γ Ω (.ofMul π) : DiscreteUnits Ω) = ofBase Γ Ω (.ofMul π) :=
-    (ofBase Γ Ω (.ofMul π)).property g
-  have h_ord_π {B : ClosurePlace} (hB : IsPlaceOver B v) :
-      ordRat K B (ofBase Γ Ω (.ofMul π)) = 1 := by
-    rw [hB.ordRat_ofBase, hπ, WithZero.log_exp, Int.cast_neg, Int.cast_one, neg_neg]
-  have h_ord_y : ordRat K A y = q.den * ordRat K A x - q.num := by
-    dsimp only [y]
-    rw [_root_.map_sub, map_nsmul, map_zsmul, nsmul_eq_mul, zsmul_eq_mul, h_ord_π h, mul_one]
-  have h_ord_gy :
-      ordRat K (g • A) (unitsRep g y) = q.den * ordRat K (g • A) (unitsRep g x) - q.num := by
-    dsimp only [y]
-    rw [_root_.map_sub, map_nsmul, map_zsmul, h_fix_π, _root_.map_sub, map_nsmul, map_zsmul,
-      nsmul_eq_mul, zsmul_eq_mul, h_ord_π (h.smul g), mul_one]
-  rw [h_ord_gy, h_ord_y] at h_int
-  -- Cancel `q.den > 0`: `q ≤ t` exactly when `0 ≤ q.den * t - q.num`.
-  have h_le (t : ℚ) : q ≤ t ↔ 0 ≤ q.den * t - q.num := by
-    rw [sub_nonneg, ← den_mul_eq_num q, mul_le_mul_iff_right₀ (Nat.cast_pos.mpr q.pos)]
-  rw [h_le, h_le]
-  exact h_int
+  let r := ordRat K A x
+  -- Write the order as `r.num / r.den`; then `x ^ r.den` has the valuation of `π ^ r.num`.
+  have h_pow : A.valuation x.toMul ^ r.den = valuationVia K A π ^ r.num :=
+    (h.valuation_pow_eq_zpow_iff_ordRat Γ hπ r.den r.num).2 (den_mul_eq_num r)
+  -- The valuation at the translated place pulls back by the inverse action.
+  have h_equiv : (g • A).valuation.IsEquiv
+      (A.valuation.comap (MulSemiringAction.toRingHom Γ Ω g⁻¹)) := by
+    rw [ValuationSubring.pointwise_smul_eq_comap]
+    exact isEquiv_comap
+  have h_conj : (g • A).valuation (unitsRep g x).toMul ^ r.den =
+      valuationVia K (g • A) π ^ r.num := by
+    simp only [valuationVia, ← map_pow, ← map_zpow₀]
+    apply h_equiv.eq_iff.mpr
+    change A.valuation (g⁻¹ • ((g • (x.toMul : Ω)) ^ r.den)) =
+      A.valuation (g⁻¹ • algebraMap K Ω ((π : K) ^ r.num))
+    rw [smul_algebraMap]
+    simpa only [smul_pow', inv_smul_smul, map_pow, map_zpow₀, valuationVia] using h_pow
+  have h_order : (r.den : ℚ) * ordRat K (g • A) (unitsRep g x) = r.num :=
+    ((h.smul g).valuation_pow_eq_zpow_iff_ordRat Γ hπ r.den r.num).1 h_conj
+  exact mul_left_cancel₀ (Nat.cast_ne_zero.mpr r.den_nz) (h_order.trans (den_mul_eq_num r).symm)
 
 /-- Let A lie over v. If x in Ωˣ is fixed by every element of the inertia group of A, then the
 order of x at A, normalised on K, is an integer. -/
@@ -781,6 +788,29 @@ lemma exists_ordRat_eq_intCast (h : IsPlaceOver A v) {x : DiscreteUnits Ω}
   exact (h.isLocalGalois_decompGroup Γ).exists_ordRat_eq_intCast fun g hg ↦ hx g hg
 
 /-! ### Towers and generation of the decomposition group -/
+
+/-- If `A` lies over `v` in `K` and over `w` in `L` (with `w` lying over `v`), and
+`ordRat L A = e • ordRat K A`, then `e = w.asIdeal.ramificationIdx (𝓞 K)`. -/
+private lemma eq_ramificationIdx_of_ordRat_eq_nsmul (h : IsPlaceOver A v) (U : Subgroup Γ)
+    {L : Type*} [Field L] [EmbeddedNumberField L] [IsProGalois U L Ω] [Algebra K L]
+    [IsScalarTower K L Ω] {w : FinPlace L} [w.asIdeal.LiesOver v.asIdeal] (hw : IsPlaceOver A w)
+    {e : ℕ} (h_ord_L : ordRat L A = e • ordRat K A) :
+    e = w.asIdeal.ramificationIdx (𝓞 K) := by
+  obtain ⟨π, hπ, -⟩ := h.exists_uniformizer Γ
+  -- The order in `L` of the uniformiser `π` of `K` is `e`, and is the ramification index.
+  have hπ_image : (ofBase Γ Ω (.ofMul π) : DiscreteUnits Ω) =
+      ofBase U Ω (.ofMul (π.map (algebraMap K L).toMonoidHom)) :=
+    ext (IsScalarTower.algebraMap_apply K L Ω π)
+  have hπL : ordRat L A (ofBase Γ Ω (.ofMul π)) = -(w.valuation L (algebraMap K L π)).log := by
+    rw [hπ_image]
+    exact hw.ordRat_ofBase (π.map (algebraMap K L).toMonoidHom)
+  have h_ord_π_L : ordRat L A (ofBase Γ Ω (.ofMul π)) = e := by
+    rw [h_ord_L, AddMonoidHom.smul_apply, h.ordRat_ofBase, hπ, WithZero.log_exp, Int.cast_neg,
+      Int.cast_one, neg_neg, nsmul_eq_mul, mul_one]
+  have h_log :
+      -((w.valuation L (algebraMap K L π)).log : ℚ) = w.asIdeal.ramificationIdx (𝓞 K) := by
+    simp [← v.valuation_liesOver L, hπ]
+  exact_mod_cast h_ord_π_L.symm.trans (hπL.trans h_log)
 
 /-- Let `L / K` be number fields embedded in `Ω` (`EmbeddedNumberField`), with `U`, open in `Γ`, the
 Galois group of `Ω / L`; let `A` lie over `v` in `K` and over `w` in `L`; `e` and `f = inertiaDeg`
@@ -805,46 +835,22 @@ lemma ramification_in_tower (h : IsPlaceOver A v) (U : Subgroup Γ) [hU_open : F
   have h_lies : w.asIdeal.LiesOver v.asIdeal := by
     rw [h_below]
     exact ⟨rfl⟩
-  obtain ⟨π, hπ, -⟩ := h.exists_uniformizer Γ
   -- `id` keeps `V` folded, so that instance search finds the Galois structure over its fixed field.
   let V : OpenSubgroup (decompGroup Γ A) := id ⟨U.subgroupOf _, hU_open.out.preimage_val⟩
   obtain ⟨-, ⟨e, f, ⟨h_ef, hq, h_ord⟩, h_unram⟩, -⟩ :=
     (h.isLocalGalois_decompGroup Γ).of_finite V
   -- The fixed field of `V` is the decomposition field of `A` over `L`.
-  have h_same_set (x : Ω) :
-      x ∈ fixedFieldOf (decompGroup U A) ↔ x ∈ fixedFieldOf (V : Subgroup (decompGroup Γ A)) :=
-    ⟨fun hx ⟨⟨g, hgA⟩, hgU⟩ ↦ hx ⟨⟨g, hgU⟩, hgA⟩,
-     fun hx ⟨⟨g, hgU⟩, hgA⟩ ↦ hx ⟨⟨g, hgA⟩, hgU⟩⟩
-  let e_field :
-      fixedFieldOf (decompGroup U A) ≃+* fixedFieldOf (V : Subgroup (decompGroup Γ A)) :=
-    { toFun := fun x ↦ ⟨x.val, (h_same_set x.val).mp x.property⟩
-      invFun := fun x ↦ ⟨x.val, (h_same_set x.val).mpr x.property⟩
-      left_inv := fun _ ↦ rfl
-      right_inv := fun _ ↦ rfl
-      map_mul' := fun _ _ ↦ rfl
-      map_add' := fun _ _ ↦ rfl }
-  let e_ring :
-      valRingBelow (fixedFieldOf (decompGroup U A)) A ≃+*
-        valRingBelow (fixedFieldOf (V : Subgroup (decompGroup Γ A))) A :=
-    { toFun := fun x ↦ ⟨e_field x.val, x.property⟩
-      invFun := fun x ↦ ⟨e_field.symm x.val, x.property⟩
-      left_inv := fun _ ↦ rfl
-      right_inv := fun _ ↦ rfl
-      map_mul' := fun _ _ ↦ rfl
-      map_add' := fun _ _ ↦ rfl }
-  have h_res_eq :
-      residueCard (fixedFieldOf (decompGroup U A)) A =
-        residueCard (fixedFieldOf (V : Subgroup (decompGroup Γ A))) A :=
-    Nat.card_congr (IsLocalRing.ResidueField.mapEquiv e_ring).toEquiv
-  have h_ord_eq :
-      ordRat (fixedFieldOf (decompGroup U A)) A =
-        ordRat (fixedFieldOf (V : Subgroup (decompGroup Γ A))) A := by
-    unfold ordRat
-    congr 1
-    funext f
-    exact propext
-      ⟨fun hf π hπ ↦ hf (π.map e_field.symm.toMonoidHom) fun x ↦ hπ (e_field x),
-       fun hf π hπ ↦ hf (π.map e_field.toMonoidHom) fun x ↦ hπ (e_field.symm x)⟩
+  have h_field : (fixedFieldOf (decompGroup U A)).toSubfield =
+      (fixedFieldOf (V : Subgroup (decompGroup Γ A))).toSubfield := by
+    ext x
+    exact ⟨fun hx ⟨⟨g, hgA⟩, hgU⟩ ↦ hx ⟨⟨g, hgU⟩, hgA⟩,
+      fun hx ⟨⟨g, hgU⟩, hgA⟩ ↦ hx ⟨⟨g, hgA⟩, hgU⟩⟩
+  have h_res_eq : residueCard (fixedFieldOf (decompGroup U A)) A =
+      residueCard (fixedFieldOf (V : Subgroup (decompGroup Γ A))) A :=
+    congr(residueCard $h_field A)
+  have h_ord_eq : ordRat (fixedFieldOf (decompGroup U A)) A =
+      ordRat (fixedFieldOf (V : Subgroup (decompGroup Γ A))) A :=
+    congr(ordRat $h_field A)
   have h_q : w.q = v.q ^ f := by
     rw [← hw.residueCard_fixedFieldOf_decompGroup U, h_res_eq, hq,
       h.residueCard_fixedFieldOf_decompGroup Γ]
@@ -855,21 +861,8 @@ lemma ramification_in_tower (h : IsPlaceOver A v) (U : Subgroup Γ) [hU_open : F
     absNorm_pow_inertiaDeg v.asIdeal w.asIdeal
   obtain rfl : w.asIdeal.inertiaDeg (𝓞 K) = f :=
     Nat.pow_right_injective v.one_lt_q (h_norm.trans h_q)
-  -- The order in `L` of the uniformiser `π` of `K` is `e`, and is the ramification index.
-  have hπ_image : (ofBase Γ Ω (.ofMul π) : DiscreteUnits Ω) =
-      ofBase U Ω (.ofMul (π.map (algebraMap K L).toMonoidHom)) :=
-    ext (IsScalarTower.algebraMap_apply K L Ω π)
-  have hπL : ordRat L A (ofBase Γ Ω (.ofMul π)) = -(w.valuation L (algebraMap K L π)).log := by
-    rw [hπ_image]
-    exact hw.ordRat_ofBase (π.map (algebraMap K L).toMonoidHom)
-  have h_ord_π_L : ordRat L A (ofBase Γ Ω (.ofMul π)) = e := by
-    rw [h_ord_L, AddMonoidHom.smul_apply, h.ordRat_ofBase, hπ, WithZero.log_exp, Int.cast_neg,
-      Int.cast_one, neg_neg, nsmul_eq_mul, mul_one]
-  have h_log :
-      -((w.valuation L (algebraMap K L π)).log : ℚ) = w.asIdeal.ramificationIdx (𝓞 K) := by
-    simp [← v.valuation_liesOver L, hπ]
-  obtain rfl : e = w.asIdeal.ramificationIdx (𝓞 K) := by
-    exact_mod_cast h_ord_π_L.symm.trans (hπL.trans h_log)
+  obtain rfl : e = w.asIdeal.ramificationIdx (𝓞 K) :=
+    h.eq_ramificationIdx_of_ordRat_eq_nsmul U hw h_ord_L
   -- If `U` contains inertia, so does `V`, and then `e = 1`.
   refine ⟨fun hU ↦ ?_, fun hI ↦ h_unram fun g hg ↦ hI hg, h_ef.symm⟩
   -- If `decompGroup Γ A ≤ U`, the index `e * f` is `1`, so `e = f = 1`.
@@ -887,10 +880,7 @@ lemma decompGroup_le (h : IsPlaceOver A v) {φ : Γ} (hφ : IsFrob A v.q φ) {U 
   let φ' : decompGroup Γ A := ⟨φ, hφ.left⟩
   have hφ' : IsFrob A (residueCard (fixedFieldOf (decompGroup Γ A)) A) φ' := by
     rwa [h.residueCard_fixedFieldOf_decompGroup Γ]
-  obtain ⟨-, h_gen, -⟩ := (h.isLocalGalois_decompGroup Γ).frobenius_spec
-  have h_dense : DenseRange fun p : ℕ × inertiaGroup (decompGroup Γ A) A ↦
-      φ' ^ p.fst * (p.snd : decompGroup Γ A) :=
-    h_gen hφ'
+  have h_dense := (h.isLocalGalois_decompGroup Γ).denseRange_frob_pow_mul_inertia hφ'
   have h_closed : IsClosed {g : decompGroup Γ A | (g : Γ) ∈ U} :=
     (U.isClosed_of_isOpen hU).preimage_val
   have h_mem (p : ℕ × inertiaGroup (decompGroup Γ A) A) :

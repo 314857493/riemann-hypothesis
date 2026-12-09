@@ -3,8 +3,12 @@ module
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Contraction
 public import Mathlib.CategoryTheory.Abelian.Exact
 import Mathlib.Algebra.Category.Grp.Zero
+import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.EnoughInjectives
 import Mathlib.RingTheory.Flat.Equalizer
 import Mathlib.RingTheory.PiTensorProduct
+public import TauCeti.Algebra.Homology.Ext.FunctorCocycle
+import TauCeti.Algebra.Homology.Ext.SignComm
+import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Contraction
 public import Lib.Cohomology.Hodge.Site
 
 /-!
@@ -57,123 +61,35 @@ variable {C : Type 1} [Category C] {F G F' G' : AbFunctor C}
 
 /-! ### The sign rule for connecting classes -/
 
-/-- Let `S` be a short exact sequence of functors, `α : A ⟶ B` a monomorphism, and `a : S.X₁ ⟶ A`,
-`b : S.X₂ ⟶ B` with `a ≫ α = S.f ≫ b`. Then there is a map `c : S.X₃ ⟶ cokernel α` that
-commutes with the quotient maps, and the class of `S` followed by `a` is `c` followed by the class
-of the sequence `A → B → cokernel α`. -/
-lemma exists_cokernel_map_extClass {S : ShortComplex (AbFunctor C)} (hS : S.ShortExact)
-    {A B : AbFunctor C} (α : A ⟶ B) [Mono α] (a : S.X₁ ⟶ A) (b : S.X₂ ⟶ B)
-    (h_square : a ≫ α = S.f ≫ b) :
-    ∃ c : S.X₃ ⟶ cokernel α,
-      S.g ≫ c = b ≫ cokernel.π α ∧
-      hS.extClass.comp (mk₀ a) (add_zero 1) =
-        (mk₀ c).comp (ShortExact.mk (exact_cokernel α)).extClass (zero_add 1) := by
-  have hS_epi : Epi S.g := hS.epi_g
-  -- `S.f ≫ b = a ≫ α` dies in the cokernel of `α`
-  obtain ⟨c, hc⟩ := hS.exact.desc' (b ≫ cokernel.π α)
-    (by rw [← reassoc_of% h_square, cokernel.condition, Limits.comp_zero])
-  exact ⟨c, hc, hS.extClass_naturality ⟨exact_cokernel α⟩ ⟨a, b, c, h_square, hc.symm⟩⟩
-
-/-- Let `0 → Ψ K → Ξ K → Φ K → 0` (maps `i`, `p`) be short exact for every `K`, with `Φ`, `Ψ`
-exact and `Ξ` additive, and let `T` be a short exact sequence of functors. In the 3 × 3 diagram
-with these rows for the three terms of `T`, the two composites of connecting classes from
-`Φ T.X₃` to `Ψ T.X₁` in `Ext²` differ by a sign. -/
-lemma extClass_anticomm {Ψ Ξ Φ : AbFunctor C ⥤ AbFunctor C} [IsExactFunctor Φ] [IsExactFunctor Ψ]
-    [Ξ.Additive] {i : Ψ ⟶ Ξ} {p : Ξ ⟶ Φ} {hw_zero : ∀ K : AbFunctor C, i.app K ≫ p.app K = 0}
-    (h_row : ∀ K : AbFunctor C, ShortExact ⟨i.app K, p.app K, hw_zero K⟩)
-    {T : ShortComplex (AbFunctor C)} (hT : T.ShortExact) :
-    (hT.map_of_exact Φ).extClass.comp (h_row T.X₁).extClass (rfl : 1 + 1 = 2) =
-      -(h_row T.X₃).extClass.comp (hT.map_of_exact Ψ).extClass rfl := by
-  have h_mono (K : AbFunctor C) : Mono (i.app K) := (h_row K).mono_f
-  have h_epi (K : AbFunctor C) : Epi (p.app K) := (h_row K).epi_g
-  have hT_mono : Mono T.f := hT.mono_f
-  -- Both classes that end in `Ψ.obj T.X₁` are pulled back from the class of the diagonal
-  -- monomorphism `α`, along maps `u` and `v` to its cokernel.
-  let α : Ψ.obj T.X₁ ⟶ Ξ.obj T.X₂ := Ψ.map T.f ≫ i.app T.X₂
-  have : Mono α := mono_comp _ _
-  obtain ⟨u, hu : p.app T.X₁ ≫ u = Ξ.map T.f ≫ cokernel.π α, hu_class⟩ :=
-    exists_cokernel_map_extClass (h_row T.X₁) α (𝟙 _) (Ξ.map T.f)
-      (by rw [Category.id_comp]; exact i.naturality T.f)
-  obtain ⟨v, hv : Ψ.map T.g ≫ v = i.app T.X₂ ≫ cokernel.π α, hv_class⟩ :=
-    exists_cokernel_map_extClass (hT.map_of_exact Ψ) α (𝟙 _) (i.app T.X₂) (Category.id_comp α)
-  -- Push the row at `T.X₃` out along `v`; this compares its class with that of `inl`.
-  obtain ⟨c, hc : p.app T.X₃ ≫ c = inr v (i.app T.X₃) ≫ cokernel.π (inl v (i.app T.X₃)),
-      hc_class⟩ :=
-    exists_cokernel_map_extClass (h_row T.X₃) (inl v (i.app T.X₃)) v (inr v (i.app T.X₃)) condition
-  -- The column of `Φ` maps to the same pushed-out sequence, by `u`, `b` and `-c`. The sign comes
-  -- from the difference that defines `b`.
-  have h_desc : i.app T.X₂ ≫ (cokernel.π α ≫ pushout.inl v (i.app T.X₃) -
-      Ξ.map T.g ≫ pushout.inr v (i.app T.X₃)) = 0 := by
-    rw [Preadditive.comp_sub, ← Category.assoc, ← hv, Category.assoc, condition,
-      ← Category.assoc, i.naturality, Category.assoc, sub_self]
-  obtain ⟨b, hb⟩ : ∃ b : Φ.obj T.X₂ ⟶ pushout v (i.app T.X₃), p.app T.X₂ ≫ b =
-      cokernel.π α ≫ pushout.inl v (i.app T.X₃) - Ξ.map T.g ≫ pushout.inr v (i.app T.X₃) :=
-    (h_row T.X₂).exact.desc' _ h_desc
-  have h_left : u ≫ pushout.inl v (i.app T.X₃) = Φ.map T.f ≫ b := by
-    rw [← cancel_epi (p.app T.X₁), ← Category.assoc, hu, ← p.naturality_assoc, hb,
-      Preadditive.comp_sub, ← Ξ.map_comp_assoc, T.zero, Ξ.map_zero, Limits.zero_comp, sub_zero,
-      Category.assoc]
-  have h_right : b ≫ cokernel.π (pushout.inl v (i.app T.X₃)) = Φ.map T.g ≫ (-c) := by
-    rw [← cancel_epi (p.app T.X₂), ← Category.assoc, hb, Preadditive.sub_comp, Category.assoc,
-      cokernel.condition, Limits.comp_zero, zero_sub, Preadditive.comp_neg, Preadditive.comp_neg,
-      ← p.naturality_assoc, hc, Category.assoc]
-  have h_column : (hT.map_of_exact Φ).extClass.comp (mk₀ u) (add_zero 1) =
-      (mk₀ (-c)).comp (ShortExact.mk (exact_cokernel (pushout.inl v (i.app T.X₃)))).extClass
-        (zero_add 1) :=
-    (hT.map_of_exact Φ).extClass_naturality ⟨exact_cokernel _⟩ ⟨u, b, -c, h_left, h_right⟩
-  -- With `ε`, `ε'` the classes of `α` and `inl`, both sides are `-c` followed by `ε'` and `ε`.
-  -- Write the two classes through `α` as `u`, `v` followed by `ε`, then move `-c` across.
-  rw [comp_mk₀_id] at hu_class hv_class
-  rw [hu_class, hv_class]
-  simp only [← comp_assoc_of_second_deg_zero, h_column, hc_class, mk₀_neg, Abelian.Ext.neg_comp]
-
-/-- Let `Φ`, `Ψ` be exact functors and `Ξ` an additive functor to `AbFunctor C`, with natural maps
+/-- Let `Φ`, `Ψ` be exact functors and `Ξ` a functor to `AbFunctor C`, with natural maps
 `i : Ψ ⟶ Ξ` and `p : Ξ ⟶ Φ` such that `0 → ΨK → ΞK → ΦK → 0` is short exact for every `K`. For `x`
 in `Ext^a(F,G)`, `Φ(x)` followed by the extension class at `G` equals `(−1)^a` times the extension
 class at `F` followed by `Ψ(x)`, in total Ext. -/
 lemma TotalH.extClass_sign_comm {Ψ Ξ Φ : (C ⥤ Ab) ⥤ AbFunctor C} [IsExactFunctor Φ]
-    [IsExactFunctor Ψ] [Ξ.Additive] {i : Ψ ⟶ Ξ} {p : Ξ ⟶ Φ}
+    [IsExactFunctor Ψ] {i : Ψ ⟶ Ξ} {p : Ξ ⟶ Φ}
     {hw_zero : ∀ K : C ⥤ Ab, i.app K ≫ p.app K = 0}
     (h_row : ∀ K : C ⥤ Ab, ShortExact ⟨i.app K, p.app K, hw_zero K⟩) {a : ℕ} (x : H F G a) :
     comp (map Φ (DirectSum.of (H F G) a x)) (h_row G).extClass.toTotalH =
       (-1) ^ a • comp (h_row F).extClass.toTotalH (map Ψ x.toTotalH) := by
-  -- Induction on the degree: `x` is a map `f`, or a class followed by the class of a short
-  -- exact sequence `T`. In degree zero the claim is the naturality of the rows in `f`.
-  induction x with
-  | h₀ G f =>
-    have h_nat : (h_row F).extClass.comp (mk₀ (Ψ.map f)) (add_zero 1) =
-        (mk₀ (Φ.map f)).comp (h_row G).extClass (zero_add 1) :=
-      (h_row F).extClass_naturality (h_row G)
-        ⟨Ψ.map f, Ξ.map f, Φ.map f, i.naturality f, p.naturality f⟩
-    rw [pow_zero, one_zsmul, map_homClass, map_homClass,
-      comp_of _ _ (zero_add 1), comp_of _ _ (add_zero 1), h_nat]
-  | h T hT n x ih =>
-    -- compose `ih` with the class of `Ψ T`; passing the class of `T` costs one more sign
-    have h_anti :
-        comp (map Φ hT.extClass.toTotalH) (h_row T.X₁).extClass.toTotalH =
-          -comp (h_row T.X₃).extClass.toTotalH (map Ψ hT.extClass.toTotalH) := by
-      dsimp only [toTotalH]
-      rw [map_of, map_of, mapExactFunctor_extClass, mapExactFunctor_extClass,
-        comp_of _ _ (rfl : 1 + 1 = 2), comp_of _ _ (rfl : 1 + 1 = 2),
-        extClass_anticomm h_row hT, AddMonoidHom.map_neg]
-    have h_step : (x.comp hT.extClass rfl).toTotalH = comp x.toTotalH hT.extClass.toTotalH :=
-      (comp_of x hT.extClass rfl).symm
-    simp only [h_step, map_comp]
-    rw [comp_assoc, h_anti, AddMonoidHom.map_neg, ← comp_assoc, ih,
-      AddMonoidHom.map_zsmul, AddMonoidHom.zsmul_apply, ← neg_smul, ← neg_one_mul, ← pow_succ',
-      comp_assoc]
+  let S : ShortComplex ((C ⥤ Ab) ⥤ AbFunctor C) := ⟨i, p, NatTrans.ext (funext hw_zero)⟩
+  dsimp only [toTotalH]
+  rw [map_of, map_of, comp_of _ _ rfl, comp_of _ _ (add_comm 1 a), ← map_zsmul]
+  exact congrArg (DirectSum.of _ _) (Abelian.Ext.extClass_sign_comm_of_enoughInjectives S h_row x)
+
+section AbTensorExact
+
+variable {E : AbFunctor C} {f : G' ⟶ E} {g : E ⟶ G}
 
 /-- If `f ≫ g = 0`, the maps `f` and `g` tensored pointwise with `K` also compose to zero. -/
-lemma abTensor_flip_map_app_comp_eq_zero {E : AbFunctor C} {f : G' ⟶ E} {g : E ⟶ G}
-    (hfg : f ≫ g = 0) (K : AbFunctor C) :
+lemma abTensor_flip_map_app_comp_eq_zero (hfg : f ≫ g = 0) (K : AbFunctor C) :
     (abTensor.flip.map f).app K ≫ (abTensor.flip.map g).app K = 0 :=
   -- `(abTensor.flip.map f).app K` is `(abTensor.obj K).map f` by definition.
   (ShortComplex.map ⟨f, g, hfg⟩ (abTensor.obj K)).zero
 
 /-- A short exact sequence 0 → G' → E → G → 0 of functors to abelian groups, G with flat values,
 stays short exact after pointwise tensor product with any K. -/
-lemma abTensor_shortExact [HasFlatValues G] {E : AbFunctor C} {f : G' ⟶ E} {g : E ⟶ G}
-    {hfg : f ≫ g = 0} (hS : ShortExact (ShortComplex.mk f g hfg)) (K : AbFunctor C) :
+lemma abTensor_shortExact [HasFlatValues G] {hfg : f ≫ g = 0}
+    (hS : ShortExact (ShortComplex.mk f g hfg)) (K : AbFunctor C) :
     ShortExact (ShortComplex.mk ((abTensor.flip.map f).app K) ((abTensor.flip.map g).app K)
       (abTensor_flip_map_app_comp_eq_zero hfg K)) := by
   -- At each object `c` the sequence is a short exact sequence of abelian groups. Tensoring is right
@@ -192,6 +108,8 @@ lemma abTensor_shortExact [HasFlatValues G] {E : AbFunctor C} {f : G' ⟶ E} {g 
   · exact lTensor_exact (K.obj c) (h_exact c) (h_surj c)
   · exact lTensor_surjective (K.obj c) (h_surj c)
 
+end AbTensorExact
+
 /-- The multiplicative group: the functor sending a commutative ring R to its unit group R^×,
 written additively. `liftCoeff` wraps each value in `ULift`, so for `u : Gm A` the underlying unit
 is `u.down`. -/
@@ -203,14 +121,8 @@ lemma Gm.ext {A : CommRingCat} {u v : Gm A} : u = v ↔ u.down.val = v.down.val 
 
 /-! ### Cocycles and their extension classes -/
 
-/-- A 1-cocycle from F to G: homomorphisms D(f): F(c) → G(d) for f: c → d, with
-D(gf) = G(g)D(f) + D(g)F(f). -/
-structure Cocycle (F G : AbFunctor C) where
-  /-- The homomorphism `F(c) → G(d)` attached to a morphism `c ⟶ d`. -/
-  component {c d : C} : (c ⟶ d) → (F.obj c ⟶ G.obj d)
-  /-- The cocycle rule `D(gf) = G(g) D(f) + D(g) F(f)`. -/
-  cocycle_comp {c d e : C} (f : c ⟶ d) (g : d ⟶ e) :
-      component (f ≫ g) = component f ≫ G.map g + F.map f ≫ component g
+/-- A cocycle between functors to abelian groups. -/
+abbrev Cocycle (F G : AbFunctor C) := TauCeti.FunctorCocycle F G
 
 namespace Cocycle
 
@@ -227,14 +139,9 @@ def extension : ShortComplex (AbFunctor C) where
         ofHom (((G.map f).hom.coprod (D.component f).hom).prod
           ((F.map f).hom.comp (AddMonoidHom.snd ..)))
       map_id c := by
-        -- the cocycle rule at `𝟙 c ≫ 𝟙 c` reads `D(𝟙) = D(𝟙) + D(𝟙)`
-        have h_zero : D.component (𝟙 c) = 0 := by
-          have h := D.cocycle_comp (𝟙 c) (𝟙 c)
-          rw [Category.id_comp, G.map_id, F.map_id, Category.comp_id, Category.id_comp] at h
-          exact (add_left_cancel ((add_zero _).trans h)).symm
         ext ⟨y, x⟩
         · change G.map (𝟙 c) y + D.component (𝟙 c) x = y
-          rw [G.map_id, h_zero]
+          rw [G.map_id, TauCeti.FunctorCocycle.component_id D]
           exact add_zero y
         · change F.map (𝟙 c) x = x
           rw [F.map_id]
@@ -264,13 +171,46 @@ def extension : ShortComplex (AbFunctor C) where
         rfl }
   zero := NatTrans.ext (funext fun _ ↦ AddCommGrpCat.hom_ext (AddMonoidHom.ext fun _ ↦ rfl))
 
+/-- At each test object `c`, `D.extension` is the sequence `G c → G c × F c → F c`,
+where the maps of the middle term are twisted by the cocycle `D`. -/
 lemma shortExact_extension : D.extension.ShortExact := by
   -- at each object `c` the sequence is `G c → G c × F c → F c`, by `inl` and `snd`
-  refine (shortExact_of_app (fun c ↦ ?_) (fun c ↦ ?_) fun c ↦ ?_).2
-  · exact fun _ _ h ↦ (Prod.mk.inj h).1
-  · rintro ⟨y, x⟩
-    exact ⟨fun h ↦ ⟨y, Prod.ext rfl h.symm⟩, fun ⟨_, h⟩ ↦ (congrArg Prod.snd h).symm⟩
-  · exact fun x ↦ ⟨(0, x), rfl⟩
+  exact (shortExact_of_app (fun _ _ _ h ↦ congrArg Prod.fst h)
+    (fun _ ↦ Function.Exact.inl_snd (R := ℤ)) (fun _ x ↦ ⟨(0, x), rfl⟩)).2
+
+/-- The extension class computed with Tau Ceti's biproduct agrees with the class
+computed with the objectwise product of abelian groups. -/
+private lemma extClass_toFunctorCocycle :
+    TauCeti.FunctorCocycle.extClass D = D.shortExact_extension.extClass := by
+  let E : TauCeti.FunctorCocycle F G := D
+  let ι : G ⟶ D.extension.X₂ := D.extension.f
+  let π : D.extension.X₂ ⟶ F := D.extension.g
+  let σ (c : C) : F.obj c ⟶ D.extension.X₂.obj c := ofHom (AddMonoidHom.inr ..)
+  have hσ {c d : C} (f : c ⟶ d) :
+      σ c ≫ D.extension.X₂.map f = E.component f ≫ ι.app d + F.map f ≫ σ d := by
+    ext x
+    change (G.map f 0 + D.component f x, F.map f x) = (D.component f x + 0, 0 + F.map f x)
+    simp
+  -- The inclusion and the objectwise section give the map between the two middle terms.
+  let τ := E.extensionDesc ι σ hσ
+  have h_left : 𝟙 G ≫ ι = E.extensionInl ≫ τ := by
+    rw [Category.id_comp, E.extensionInl_comp_extensionDesc]
+  have h_right : τ ≫ π = E.extensionSnd ≫ 𝟙 F := by
+    apply E.extensionFunctor_hom_ext
+    · have h_zero : ι ≫ π = 0 := D.extension.zero
+      rw [← Category.assoc, ← h_left, Category.id_comp, h_zero,
+        Category.comp_id, E.extensionInl_comp_extensionSnd]
+    · intro c
+      rw [NatTrans.comp_app, NatTrans.comp_app, NatTrans.id_app, Category.comp_id,
+        E.extensionInr_comp_extensionSnd, ← Category.assoc, E.extensionInr_comp_extensionDesc]
+      rfl
+  have h : E.shortExact_extension.extClass.comp (mk₀ (𝟙 G)) (add_zero 1) =
+      (mk₀ (𝟙 F)).comp D.shortExact_extension.extClass (zero_add 1) :=
+    E.shortExact_extension.extClass_naturality D.shortExact_extension
+      ⟨𝟙 G, τ, 𝟙 F, h_left, h_right⟩
+  rw [TauCeti.FunctorCocycle.extClass_def]
+  exact (comp_mk₀_id E.shortExact_extension.extClass).symm.trans
+    (h.trans (mk₀_id_comp D.shortExact_extension.extClass))
 
 /-- For a cocycle D from F to G, the class in Ext^1(F,G) of its extension G → E → F, viewed in
 the total Ext group. -/
@@ -286,68 +226,27 @@ lemma cohomClass_comp_eq_extClass {S : ShortComplex (AbFunctor C)} (hS : ShortEx
     (h_cocycle : ∀ (c d : C) (f : c ⟶ d),
       σ c ≫ S.X₂.map f = D.component f ≫ β d ≫ S.f d + F.map f ≫ σ d) :
     D.cohomClass.comp (TotalH.homClass β) = pullbackAlong α hS.extClass.toTotalH := by
-  -- Map `D.extension.X₂ = G × F` to `S.X₂` by `β ≫ S.f` on `G` and `σ` on `F`. This is natural
-  -- by `h_cocycle` and gives a map of short exact sequences `D.extension ⟶ S`.
-  let τ : D.extension.X₂ ⟶ S.X₂ :=
-    { app c := ofHom (((β ≫ S.f).app c).hom.coprod (σ c).hom)
-      naturality c d f := by
-        ext ⟨y, x⟩
-        change S.f.app d (β.app d (G.map f y + D.component f x)) + σ d (F.map f x) =
-          S.X₂.map f (S.f.app c (β.app c y) + σ c x)
-        have h_β : S.f.app d (β.app d (G.map f y)) = S.X₂.map f (S.f.app c (β.app c y)) := by
-          have h1 := AddCommGrpCat.ext_iff.mp (S.f.naturality f) (β.app c y)
-          have h2 := AddCommGrpCat.ext_iff.mp (β.naturality f) y
-          exact (congrArg (S.f.app d) h2).trans h1
-        have h_σ : S.X₂.map f (σ c x) =
-            S.f.app d (β.app d (D.component f x)) + σ d (F.map f x) :=
-          AddCommGrpCat.ext_iff.mp (h_cocycle c d f) x
-        rw [(β.app d).hom.map_add, (S.f.app d).hom.map_add, (S.X₂.map f).hom.map_add, h_β, h_σ,
-          add_assoc] }
-  have h_left : β ≫ S.f = D.extension.f ≫ τ := by
-    ext c y
-    change S.f.app c (β.app c y) = S.f.app c (β.app c y) + σ c 0
-    rw [(σ c).hom.map_zero, add_zero]
-  have h_right : τ ≫ S.g = D.extension.g ≫ α := by
-    ext c x
-    have h0 : S.g.app c (S.f.app c (β.app c x.1)) = 0 := by
-      change (S.f ≫ S.g).app c (β.app c x.1) = 0
-      rw [S.zero]
-      rfl
-    change S.g.app c (S.f.app c (β.app c x.1) + σ c x.2) = α.app c x.2
-    rw [(S.g.app c).hom.map_add, h0, zero_add, ← h_lift c]
-    rfl
-  have h_nat : D.shortExact_extension.extClass.comp (mk₀ β) (add_zero 1) =
-      (mk₀ α).comp hS.extClass (zero_add 1) :=
-    D.shortExact_extension.extClass_naturality hS ⟨β, τ, α, h_left, h_right⟩
-  change TotalH.comp (DirectSum.of _ 1 D.shortExact_extension.extClass) (DirectSum.of _ 0 (mk₀ β)) =
-    TotalH.comp (DirectSum.of _ 0 (mk₀ α)) (DirectSum.of _ 1 hS.extClass)
-  rw [comp_of (h := add_zero 1), comp_of (h := zero_add 1), h_nat]
-  rfl
+  have h_nat := TauCeti.FunctorCocycle.extClass_comp_mk₀ D hS α β σ h_lift
+    (fun {c d} f ↦ h_cocycle c d f)
+  rw [D.extClass_toFunctorCocycle] at h_nat
+  exact toTotalH_comp_homClass_eq h_nat
 
 /-- If `α : F ⟶ F'` and `β : G ⟶ G'` intertwine the cocycles `D` and `D'`, the class of `D`
 followed by `β` is `α` followed by the class of `D'`. -/
 lemma cohomClass_naturality (D' : Cocycle F' G') (α : F ⟶ F') (β : G ⟶ G')
     (h_comm : ∀ (c d : C) (f : c ⟶ d), α.app c ≫ D'.component f = D.component f ≫ β.app d) :
     D.cohomClass.comp (TotalH.homClass β) = pullbackAlong α D'.cohomClass := by
-  -- `α` lifts to `D'.extension.X₂ = G' × F'` by `x ↦ (0, α x)`
-  let σ (c : C) : F.obj c ⟶ D'.extension.X₂.obj c := α.app c ≫ ofHom (AddMonoidHom.inr ..)
-  refine D.cohomClass_comp_eq_extClass D'.shortExact_extension α β σ (fun c ↦ rfl) fun c d f ↦ ?_
-  -- on `G'` this is `h_comm`, on `F'` the naturality of `α`
-  have h_cd (x : F.obj c) : D'.component f (α.app c x) = β.app d (D.component f x) :=
-    AddCommGrpCat.ext_iff.mp (h_comm c d f) x
-  ext x
-  refine Prod.ext ?_ ?_
-  · change G'.map f 0 + D'.component f (α.app c x) = β.app d (D.component f x) + 0
-    rw [(G'.map f).hom.map_zero, zero_add, add_zero, h_cd]
-  · change F'.map f (α.app c x) = 0 + α.app d (F.map f x)
-    rw [zero_add]
-    exact (AddCommGrpCat.ext_iff.mp (α.naturality f) x).symm
+  have h_nat := TauCeti.FunctorCocycle.extClass_naturality D D' α β
+    (fun {c d} f ↦ h_comm c d f)
+  rw [D.extClass_toFunctorCocycle, D'.extClass_toFunctorCocycle] at h_nat
+  exact toTotalH_comp_homClass_eq h_nat
 
 /-- Restricting the class of `D` along a functor `φ : C ⥤ C` gives the class of the cocycle
 `f ↦ D(φ f)`. -/
 lemma map_cohomClass_restrict {φ : C ⥤ C} :
     D.cohomClass.map (restrictAlong φ) =
-      cohomClass ⟨fun f ↦ by exact D.component (φ.map f), by simp [cocycle_comp]⟩ :=
+      cohomClass ⟨fun f ↦ by exact D.component (φ.map f),
+        by simp [TauCeti.FunctorCocycle.cocycle_comp]⟩ :=
   map_extClass D.shortExact_extension
 
 end Cocycle
@@ -373,18 +272,7 @@ variable {T T' M M' : Type} [CommRing T] [CommRing T'] [AddCommGroup M] [AddComm
 /-- The map `exteriorMap m` acts on the scalar (degree zero) part through the ring map `a`. -/
 lemma algebraMapInv_exteriorMap (m : M →ₛₗ[a] M') (x : ExteriorAlgebra T M) :
     algebraMapInv (exteriorMap m x) = a (algebraMapInv x) := by
-  induction x using left_induction with
-  | algebraMap r =>
-    rw [algebraMap_leftInverse, Algebra.algebraMap_eq_smul_one, exteriorMap_smul,
-      (exteriorMap m).map_one, ← Algebra.algebraMap_eq_smul_one, algebraMap_leftInverse]
-  | add x x' ih ih' =>
-    rw [(exteriorMap m).map_add, map_add, map_add, a.map_add, ih, ih']
-  | ι_mul x m' _ =>
-    change algebraMapInv (exteriorMap m (ExteriorAlgebra.ι T m' * x)) =
-      a (algebraMapInv (ExteriorAlgebra.ι T m' * x))
-    rw [(exteriorMap m).map_mul, exteriorMap_iota, map_mul, map_mul, algebraMapInv, algebraMapInv,
-      ExteriorAlgebra.lift_ι_apply, ExteriorAlgebra.lift_ι_apply, LinearMap.zero_apply,
-      LinearMap.zero_apply, zero_mul, zero_mul, a.map_zero]
+  simpa only [exteriorMap] using ExteriorAlgebra.algebraMapInv_semilinearMap m x
 
 /-- Contraction with `φ₀` for a semilinear map `φ = (φ₀, φ₁) : M → T' × M'`. It is the map
 `⋀ M → ⋀ (T' × M')` induced by `φ`, followed by contraction with the first projection and then the
@@ -400,10 +288,14 @@ noncomputable def contraction : ExteriorAlgebra T M →ₛₗ[a] ExteriorAlgebra
     dsimp only [Function.comp_apply]
     rw [exteriorMap_smul, map_smul, map_smul]
 
+/-- `contraction φ` agrees with Tau Ceti's `ExteriorAlgebra.semilinearContraction φ`. -/
+private lemma contraction_eq_semilinearContraction (x : ExteriorAlgebra T M) :
+    contraction φ x = ExteriorAlgebra.semilinearContraction φ x :=
+  (ExteriorAlgebra.semilinearContraction_apply φ x).symm
+
 @[simp]
-lemma contraction_one : contraction φ 1 = 0 := by
-  dsimp only [contraction, LinearMap.coe_mk, AddHom.coe_mk, Function.comp_apply]
-  rw [(exteriorMap φ).map_one, contractLeft_one, map_zero]
+lemma contraction_one : contraction φ 1 = 0 :=
+  (contraction_eq_semilinearContraction φ 1).trans (ExteriorAlgebra.semilinearContraction_one φ)
 
 /-- For semilinear φ: M→T'×M', the map of exterior algebras ΛM→ΛM' induced by the second
 component M→M' of φ. -/
@@ -416,22 +308,8 @@ contraction of `x`. -/
 lemma contraction_ι_mul (m : M) (x : ExteriorAlgebra T M) :
     contraction φ (ExteriorAlgebra.ι T m * x) =
       (φ m).1 • exteriorMapSnd φ x - ExteriorAlgebra.ι T' (φ m).2 * contraction φ x := by
-  have h_snd :
-      ExteriorAlgebra.map (LinearMap.snd T' T' M') (exteriorMap φ x) = exteriorMapSnd φ x := by
-    induction x using left_induction with
-    | algebraMap r =>
-      rw [Algebra.algebraMap_eq_smul_one, exteriorMap_smul, exteriorMap_smul,
-        (exteriorMap φ).map_one, (exteriorMapSnd φ).map_one, map_smul, map_one]
-    | add x x' ih ih' =>
-      rw [(exteriorMap φ).map_add, map_add, (exteriorMapSnd φ).map_add, ih, ih']
-    | ι_mul x m ih =>
-      rw [(exteriorMap φ).map_mul, map_mul, (exteriorMapSnd φ).map_mul, exteriorMap_iota,
-        ExteriorAlgebra.map_apply_ι, exteriorMap_iota, ih]
-      rfl
-  dsimp only [contraction, LinearMap.coe_mk, AddHom.coe_mk, Function.comp_apply]
-  rw [(exteriorMap φ).map_mul, exteriorMap_iota, contractLeft_ι_mul, map_sub, map_smul, map_mul,
-    ExteriorAlgebra.map_apply_ι, h_snd]
-  rfl
+  simpa only [contraction_eq_semilinearContraction, exteriorMapSnd, exteriorMap] using
+    ExteriorAlgebra.semilinearContraction_ι_mul φ m x
 
 /-- The graded Leibniz rule for `contraction φ` along the ring map `exteriorMapSnd φ`. The sign
 when the contraction passes `x` comes from the grade involution `exteriorMap s`, induced by the
@@ -440,23 +318,16 @@ lemma contraction_mul {s : M' →ₗ[T'] M'} (hs : ∀ m : M', s m = -m) (x y : 
     contraction φ (x * y) =
       exteriorMap s (exteriorMapSnd φ x) * contraction φ y +
         contraction φ x * exteriorMapSnd φ y := by
-  induction x using left_induction with
-  | algebraMap r =>
-    rw [Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul, LinearMap.map_smulₛₗ,
-      LinearMap.map_smulₛₗ, contraction_one, smul_zero, zero_mul, add_zero, exteriorMap_smul,
-      exteriorMap_smul, (exteriorMapSnd φ).map_one, (exteriorMap s).map_one, smul_mul_assoc,
-      one_mul]
-    rfl
-  | add x x' ih ih' =>
-    simp only [add_mul, map_add, ih, ih']
-    abel
-  | ι_mul x m ih =>
-    -- Expand both sides by `contraction_ι_mul`; the sign comes from `s m = -m`.
-    rw [mul_assoc, contraction_ι_mul, ih, (exteriorMapSnd φ).map_mul, (exteriorMapSnd φ).map_mul,
-      (exteriorMap s).map_mul, exteriorMap_iota, exteriorMap_iota, LinearMap.comp_apply,
-      LinearMap.snd_apply, hs, map_neg, contraction_ι_mul, mul_add, neg_mul, neg_mul, sub_mul,
-      smul_mul_assoc, mul_assoc, mul_assoc]
-    abel
+  -- The grade involution on `⋀ M'` is the exterior map induced by negation `s`.
+  have h_sign : (involute : ExteriorAlgebra T' M' →ₐ[T'] ExteriorAlgebra T' M').toRingHom =
+      exteriorMap s :=
+    ExteriorAlgebra.ringHom_ext (fun _ ↦ by simp [Algebra.algebraMap_eq_smul_one])
+      (fun _ ↦ by simp [hs, ExteriorAlgebra.ι])
+  have h_eq : involute (exteriorMapSnd φ x) = exteriorMap s (exteriorMapSnd φ x) :=
+    DFunLike.congr_fun h_sign (exteriorMapSnd φ x)
+  rw [← h_eq]
+  simpa only [contraction_eq_semilinearContraction, exteriorMapSnd, exteriorMap] using
+    ExteriorAlgebra.semilinearContraction_mul φ x y
 
 end New.Variety
 

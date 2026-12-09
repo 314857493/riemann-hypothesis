@@ -1,5 +1,6 @@
 module
 
+import TauCeti.LinearAlgebra.Matrix.Determinant.FromBlocks
 import TauCeti.LinearAlgebra.Matrix.Range
 public import New.Spanning.RemainingTerms.BorderedDeterminant
 public import Lib.General.NumberTheory.LatticeCovolumes
@@ -59,7 +60,7 @@ abbrev lastPair {R : Type} [CommRing R] [StarRing R] {T : 𝔰.Form R} (k : T.G)
   (framePair k).submatrix id (.map (fun _ ↦ 𝔰.top) fun _ ↦ 𝔰.top)
 
 /-- The matrix whose columns are the basis vectors `e*_b` with `b ≥ j`. -/
-noncomputable def eStarCols (R : Type) [CommRing R] (j : Fin (𝔰.ϱ + 2)) :
+noncomputable def eStarCols (R : Type*) [Zero R] [One R] (j : Fin (𝔰.ϱ + 2)) :
     Matrix 𝔰.BesselIndex (IndexNotBelow j) R :=
   (diagonal 1).submatrix id (inr ∘ inr ∘ sumCompl (fun a : Fin 𝔰.ϱ ↦ a.val < j) ∘ inr)
 
@@ -99,45 +100,35 @@ lemma HasCellRank.exists_isotropic_inter_vector (hj : S.HasCellRank j γ) (d : F
     simpa using hx a.castSucc ha
   · exact ⟨0, 0, rfl, rfl, fun a ha ↦ by omega, by simp⟩
 
-/-- Let `A` be the span of the isotropic basis vectors `e₁, …, e_ϱ`, and let `e*_b` be the isotropic
-basis vector dual to `e_b`. If `γ` has cell rank `j` and the columns of `v` span its link, then `v`
-has an orthogonal lift `u`: its columns are orthogonal to `A` and `γ A`, their images in the link
-are the columns of `(0 | v)`, and their products with the `e*_b`, `b ≥ j`, form the matrix
-`(1 | 0)`. -/
-lemma exists_orthogonal_lift [Fintype τ] [DecidableEq τ] (hj : S.HasCellRank j γ)
-    {v : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) τ E} (hL : colSpan v = link γ) :
-    ∃ u : Matrix 𝔰.BesselIndex (IndexNotBelow j ⊕ τ) E, IsOrthogonalLift j γ v u := by
-  let r : IndexBelow j ⊕ IndexNotBelow j ≃ Fin 𝔰.ϱ := sumCompl fun a : Fin 𝔰.ϱ ↦ a.val < j
-  let m : Matrix 𝔰.BesselIndex (Fin 𝔰.ϱ ⊕ Fin 𝔰.ϱ) E := isotropicFramePair γ
-  let s : Matrix 𝔰.BesselIndex (IndexNotBelow j) E := eStarCols E j
-  -- The three conditions form one linear system, solved column by column.
-  have hcol (b : IndexNotBelow j ⊕ τ) :
-      ((fromRows 0 (fromCols 0 v)).fromRows (fromCols (diagonal 1) 0)).col b ∈
-        colSpan (((mᴴ * S.ratGram).fromRows (linkMatrix γ)).fromRows (sᴴ * S.ratGram)) := by
-    have hv_col : (fromCols 0 v).col b ∈ colSpan v := by
-      rcases b with b | b
-      · exact zero_mem (colSpan v)
-      · exact ⟨Pi.single b 1, v.mulVec_single_one b⟩
-    -- A vector `t` meets the first two conditions, as the column of `(0 | v)` lies in the link.
-    obtain ⟨t, ht, ht_link⟩ : ∃ t : 𝔰.BesselIndex → E,
-        t ∈ ((isotropicFramePair γ)ᴴ * S.ratGram).mulVecLin.ker ∧
-          linkMatrix γ *ᵥ t = (fromCols 0 v).col b :=
-      mem_map.1 (hL.le hv_col)
-    obtain ⟨ht_eStar, ht_inv_eStar⟩ := orthogonal_isotropicFramePair_iff.1 ht
-    let target : Fin 𝔰.ϱ → E := fun a ↦
-      fromRows (0 : Matrix (IndexBelow j) (IndexNotBelow j ⊕ τ) E) (fromCols 1 0) (r.symm a) b
-    -- A vector of `A ∩ γ A` corrects the coordinates at the indices `≥ j`.
-    obtain ⟨x, y, hx_top, hy_top, hx, hframe⟩ : ∃ x y : Fin (𝔰.ϱ + 1) → E,
-        x 𝔰.top = 0 ∧ y 𝔰.top = 0 ∧
-          (∀ a : Fin 𝔰.ϱ, j.val ≤ a.val → x a.castSucc = target a - t (inl a)) ∧
-          γ⁻¹.val.val *ᵥ frameImage 1 *ᵥ x = frameImage 1 *ᵥ y :=
-      hj.exists_isotropic_inter_vector (target - t ∘ inl)
-    use t + frameImage 1 *ᵥ x
-    have h_orth : (mᴴ * S.ratGram) *ᵥ (t + frameImage 1 *ᵥ x) = 0 := by
-      refine LinearMap.mem_ker.1 (orthogonal_isotropicFramePair_iff.2 ?_)
-      rw [mulVec_add, hframe]
-      simpa [frameImage_one_mulVec, ht_eStar] using ht_inv_eStar
-    have h_link_zero : linkMatrix γ *ᵥ (frameImage 1 *ᵥ x) = 0 := by
+/-- For filling data `S` of shape `𝔰` over a CM field `E`, let `γ` have cell rank `j`, let `A` be
+the span of the isotropic basis vectors `e₁, …, e_ϱ`, let `w` lie in `link γ`, and let
+`target : IndexNotBelow j → E`. Then there is a vector `u : 𝔰.BesselIndex → E` that is orthogonal
+to `A` and `γ A` for `S.ratGram`, maps to `w` under `linkMatrix γ`, and has pairings
+`(eStarCols E j)ᴴ * S.ratGram *ᵥ u = target` with the dual basis vectors `e*_a` for `a ≥ j`. -/
+private lemma HasCellRank.exists_orthogonal_lift_vec (hj : S.HasCellRank j γ)
+    {w : 𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex → E} (hw : w ∈ link γ)
+    (target : IndexNotBelow j → E) :
+    ∃ u : 𝔰.BesselIndex → E,
+      ((isotropicFramePair γ)ᴴ * S.ratGram) *ᵥ u = 0 ∧
+      linkMatrix γ *ᵥ u = w ∧
+      ((eStarCols E j)ᴴ * S.ratGram) *ᵥ u = target := by
+  -- A vector `t` meets the first two conditions, as `w` lies in the link.
+  obtain ⟨t, ht, ht_link⟩ : ∃ t : 𝔰.BesselIndex → E,
+      t ∈ ((isotropicFramePair γ)ᴴ * S.ratGram).mulVecLin.ker ∧ linkMatrix γ *ᵥ t = w :=
+    mem_map.1 hw
+  obtain ⟨ht_eStar, ht_inv_eStar⟩ := orthogonal_isotropicFramePair_iff.1 ht
+  let d : Fin 𝔰.ϱ → E := fun a ↦ if ha : ¬a.val < j then target ⟨a, ha⟩ else 0
+  -- A vector of `A ∩ γ A` corrects the coordinates at the indices `≥ j`.
+  obtain ⟨x, y, hx_top, hy_top, hx, hframe⟩ : ∃ x y : Fin (𝔰.ϱ + 1) → E,
+      x 𝔰.top = 0 ∧ y 𝔰.top = 0 ∧
+        (∀ a : Fin 𝔰.ϱ, j.val ≤ a.val → x a.castSucc = d a - t (inl a)) ∧
+        γ⁻¹.val.val *ᵥ frameImage 1 *ᵥ x = frameImage 1 *ᵥ y :=
+    hj.exists_isotropic_inter_vector (d - t ∘ inl)
+  refine ⟨t + frameImage 1 *ᵥ x, ?_, ?_, ?_⟩
+  · refine LinearMap.mem_ker.1 (orthogonal_isotropicFramePair_iff.2 ?_)
+    rw [mulVec_add, hframe]
+    simpa [frameImage_one_mulVec, ht_eStar] using ht_inv_eStar
+  · have h_link_zero : linkMatrix γ *ᵥ (frameImage 1 *ᵥ x) = 0 := by
       rw [linkMatrix, fromRows_mulVec]
       ext (i | i)
       · change ((1 : S.G E).val.val *ᵥ frameImage 1 *ᵥ x) (inr (inl i)) = 0
@@ -145,14 +136,36 @@ lemma exists_orthogonal_lift [Fintype τ] [DecidableEq τ] (hj : S.HasCellRank j
       · change (γ⁻¹.val.val *ᵥ frameImage 1 *ᵥ x) (inr (inl i)) = 0
         rw [hframe]
         rcases i with i | i <;> simp [frameImage_one_mulVec, hy_top]
-    have h_dual : (sᴴ * S.ratGram) *ᵥ (t + frameImage 1 *ᵥ x) =
-        (fromCols (diagonal 1) 0).col b := by
-      ext a
-      -- The product with `e*_a` reads off the coordinate at `e_a`, where `x` is `target - t`.
-      simpa [s, r, target, eStarCols, frameImage_one_mulVec, init, mulVec, dotProduct,
-        Matrix.mul_apply, Matrix.one_apply, eq_sub_iff_add_eq'] using hx a.val (not_lt.1 a.property)
-    rw [mulVecLin_apply, fromRows_mulVec, fromRows_mulVec, h_orth,
-      mulVec_add, h_link_zero, ht_link, add_zero, h_dual]
+    rw [mulVec_add, h_link_zero, ht_link, add_zero]
+  · ext a
+    -- The product with `e*_a` reads off the coordinate at `e_a`, where `x` is `d - t`.
+    simpa [d, not_lt.1 a.property, eStarCols, frameImage_one_mulVec, init, mulVec, dotProduct,
+      Matrix.mul_apply, Matrix.one_apply, eq_sub_iff_add_eq'] using hx a.val (not_lt.1 a.property)
+
+/-- Let `A` be the span of the isotropic basis vectors `e₁, …, e_ϱ`, and let `e*_b` be the isotropic
+basis vector dual to `e_b`. If `γ` has cell rank `j` and the columns of `v` span its link, then `v`
+has an orthogonal lift `u`: its columns are orthogonal to `A` and `γ A`, their images in the link
+are the columns of `(0 | v)`, and their products with the `e*_b`, `b ≥ j`, form the matrix
+`(1 | 0)`. -/
+lemma exists_orthogonal_lift [Fintype τ] (hj : S.HasCellRank j γ)
+    {v : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) τ E} (hL : colSpan v = link γ) :
+    ∃ u : Matrix 𝔰.BesselIndex (IndexNotBelow j ⊕ τ) E, IsOrthogonalLift j γ v u := by
+  classical
+  let m : Matrix 𝔰.BesselIndex (Fin 𝔰.ϱ ⊕ Fin 𝔰.ϱ) E := isotropicFramePair γ
+  let s : Matrix 𝔰.BesselIndex (IndexNotBelow j) E := eStarCols E j
+  -- The three conditions form one linear system, solved column by column.
+  have hcol (b : IndexNotBelow j ⊕ τ) :
+      ((fromRows 0 (fromCols 0 v)).fromRows (fromCols (diagonal 1) 0)).col b ∈
+        colSpan (((mᴴ * S.ratGram).fromRows (linkMatrix γ)).fromRows (sᴴ * S.ratGram)) := by
+    have hv_col : (fromCols 0 v).col b ∈ colSpan v :=
+      b.rec (fun _ ↦ zero_mem _) (col_mem_range_mulVecLin v)
+    obtain ⟨u, h_orth, h_link, h_dual⟩ : ∃ u : 𝔰.BesselIndex → E,
+        (mᴴ * S.ratGram) *ᵥ u = 0 ∧
+        linkMatrix γ *ᵥ u = (fromCols 0 v).col b ∧
+        (sᴴ * S.ratGram) *ᵥ u = (fromCols (diagonal 1) 0).col b :=
+      hj.exists_orthogonal_lift_vec (hL.le hv_col) ((fromCols (diagonal 1) 0).col b)
+    use u
+    rw [mulVecLin_apply, fromRows_mulVec, fromRows_mulVec, h_orth, h_link, h_dual]
     ext ((a | a) | a) <;> rfl
   obtain ⟨u, hu⟩ : ∃ u : Matrix 𝔰.BesselIndex (IndexNotBelow j ⊕ τ) E,
       ((mᴴ * S.ratGram).fromRows (linkMatrix γ)).fromRows (sᴴ * S.ratGram) * u =
@@ -166,30 +179,35 @@ lemma exists_orthogonal_lift [Fintype τ] [DecidableEq τ] (hj : S.HasCellRank j
 
 section OrthogonalLift
 
+namespace IsOrthogonalLift
+
 variable {τ : Type} {v : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) τ E}
-  {u : Matrix 𝔰.BesselIndex (IndexNotBelow j ⊕ τ) E}
+  {u : Matrix 𝔰.BesselIndex (IndexNotBelow j ⊕ τ) E} (hu : IsOrthogonalLift j γ v u)
+include hu
 
 /-- Let `u` be an orthogonal lift. In its row of the isotropic basis vector `e_i`, `i ≥ j`, it has
 the identity in its first block of columns and zero in the second. -/
-lemma IsOrthogonalLift.apply_inl (hu : IsOrthogonalLift j γ v u) (i : IndexNotBelow j)
-    (a : IndexNotBelow j) : u (inl i.val) (inl a) = if i = a then 1 else 0 := by
+lemma apply_inl (i : IndexNotBelow j) (a : IndexNotBelow j) :
+    u (inl i.val) (inl a) = if i = a then 1 else 0 := by
   simpa [eStarCols, Matrix.mul_apply, Matrix.one_apply] using congrFun₂ hu.dual i (inl a)
 
 /-- If `u` is an orthogonal lift (`IsOrthogonalLift j γ v u`), its first columns `u.toCols₁` are
 orthogonal, for the form `S.ratGram`, to the columns of `isotropicFramePair γ`, which span `A` and
 `γ A`. -/
-lemma IsOrthogonalLift.orthogonal_toCols₁ (hu : IsOrthogonalLift j γ v u) :
-    (isotropicFramePair γ)ᴴ * S.ratGram * u.toCols₁ = 0 :=
+lemma orthogonal_toCols₁ : (isotropicFramePair γ)ᴴ * S.ratGram * u.toCols₁ = 0 :=
   congrArg toCols₁ hu.orthogonal
 
+/-- The second columns `u.toCols₂` of an orthogonal lift are orthogonal, for the form
+`S.ratGram`, to the columns of `isotropicFramePair γ`. -/
+lemma orthogonal_toCols₂ : (isotropicFramePair γ)ᴴ * S.ratGram * u.toCols₂ = 0 :=
+  congrArg toCols₂ hu.orthogonal
+
 /-- The map `linkMatrix γ` kills the first columns of an orthogonal lift. -/
-lemma IsOrthogonalLift.linkMatrix_mul_toCols₁ (hu : IsOrthogonalLift j γ v u) :
-    linkMatrix γ * u.toCols₁ = 0 :=
+lemma linkMatrix_mul_toCols₁ : linkMatrix γ * u.toCols₁ = 0 :=
   congrArg toCols₁ hu.linkMatrix_mul
 
 /-- The first columns of an orthogonal lift lie in `A`. -/
-lemma IsOrthogonalLift.toCols₁_eq_fromRows (hu : IsOrthogonalLift j γ v u) :
-    u.toCols₁ = fromRows u.toCols₁.toRows₁ 0 := by
+lemma toCols₁_eq_fromRows : u.toCols₁ = fromRows u.toCols₁.toRows₁ 0 := by
   ext (a | a | a) y
   · rfl
   · simpa [linkMatrix, Matrix.mul_apply, Matrix.one_apply] using
@@ -199,7 +217,7 @@ lemma IsOrthogonalLift.toCols₁_eq_fromRows (hu : IsOrthogonalLift j γ v u) :
 
 /-- The first columns of an orthogonal lift are orthogonal to the frame `γ e_a`, `γ z`. This is
 stated for their coordinates in `A` and the products of the `e_a` with that frame. -/
-lemma IsOrthogonalLift.conjTranspose_isotropicRows_mul_eq_zero (hu : IsOrthogonalLift j γ v u) :
+lemma conjTranspose_isotropicRows_mul_eq_zero :
     (isotropicRows (S.frameProducts γ))ᴴ * u.toCols₁.toRows₁ = 0 := by
   have h_last : zRowBlockDiagonal (S.ratMiddle E) * linkMatrix γ * u.toCols₁ = 0 := by
     rw [Matrix.mul_assoc, hu.linkMatrix_mul_toCols₁, Matrix.mul_zero]
@@ -210,8 +228,7 @@ lemma IsOrthogonalLift.conjTranspose_isotropicRows_mul_eq_zero (hu : IsOrthogona
 
 /-- The first columns of an orthogonal lift are orthogonal to both frames `e_a`, `z` and `γ e_a`,
 `γ z`. -/
-lemma IsOrthogonalLift.toCols₁_mul_framePair (hu : IsOrthogonalLift j γ v u) :
-    u.toCols₁ᴴ * S.ratGram * framePair γ = 0 := by
+lemma toCols₁_mul_framePair : u.toCols₁ᴴ * S.ratGram * framePair γ = 0 := by
   have h_image : u.toCols₁.toRows₁ᴴ * isotropicRows (S.frameProducts γ) = 0 := by
     simpa using congrArg conjTranspose hu.conjTranspose_isotropicRows_mul_eq_zero
   rw [hu.toCols₁_eq_fromRows]
@@ -221,38 +238,30 @@ lemma IsOrthogonalLift.toCols₁_mul_framePair (hu : IsOrthogonalLift j γ v u) 
       congrFun₂ h_image a b
 
 /-- The first columns of an orthogonal lift are orthogonal to all its columns. -/
-lemma IsOrthogonalLift.toCols₁_mul_self (hu : IsOrthogonalLift j γ v u) :
-    u.toCols₁ᴴ * S.ratGram * u = 0 := by
-  have h_row (a : Fin 𝔰.ϱ) (b : IndexNotBelow j ⊕ τ) : u (inr (inr a)) b = 0 := by
-    simpa [Matrix.mul_apply, Matrix.one_apply, splitGram, apply_ite star] using
-      congrFun₂ hu.orthogonal (inl a) b
-  conv_lhs => rw [hu.toCols₁_eq_fromRows]
-  ext a b
-  simp [Matrix.mul_apply, Matrix.one_apply, splitGram, h_row]
+lemma toCols₁_mul_self : u.toCols₁ᴴ * S.ratGram * u = 0 := by
+  simpa [hu.linkMatrix_mul_toCols₁] using
+    (gram_linkMatrix_mul hu.orthogonal_toCols₁ hu.orthogonal 1 0).symm
 
 /-- The isometry: the Gram matrix of the lifts of `v`, corrected by `N⁻¹` times their products with
 `z` and `γ z`, is the Gram matrix of `v` for the positive form `S.linkMetric` on pairs of middle
 coordinates. -/
-lemma IsOrthogonalLift.gram_add_border (hu : IsOrthogonalLift j γ v u) :
+lemma gram_add_border :
     u.toCols₂ᴴ * S.ratGram * u.toCols₂ + (S.N⁻¹ : E) •
         (((lastPair γ)ᴴ * S.ratGram * u.toCols₂)ᴴ * ((lastPair γ)ᴴ * S.ratGram * u.toCols₂)) =
       vᴴ * S.linkMetric * v := by
   -- On vectors orthogonal to `A` and `γ A` the form factors through `linkMatrix γ`.
-  have h_orth : (isotropicFramePair γ)ᴴ * S.ratGram * u.toCols₂ = 0 :=
-    congrArg toCols₂ hu.orthogonal
   have h_link : linkMatrix γ * u.toCols₂ = v := congrArg toCols₂ hu.linkMatrix_mul
   have h_half : vᴴ * fromBlocks ((2⁻¹ : E) • S.ratMiddle E) 0 0 ((2⁻¹ : E) • S.ratMiddle E) * v =
       u.toCols₂ᴴ * S.ratGram * u.toCols₂ := by
-    -- the product formula for `linkMatrix γ`, with the scalars `2⁻¹` and `-2⁻¹`
-    have h := gram_linkMatrix_mul h_orth h_orth 2⁻¹ (-2⁻¹)
-    rw [neg_neg, mul_inv_cancel, OneMemClass.coe_one, Units.val_one, Matrix.one_mul, ← sub_smul,
-      show (2⁻¹ - -2⁻¹ : E) = 1 by norm_num, one_smul, h_link] at h
-    exact h
+    simpa [h_link, sub_neg_eq_add, ← add_smul, show (2⁻¹ + 2⁻¹ : E) = 1 by norm_num] using
+      gram_linkMatrix_mul hu.orthogonal_toCols₂ hu.orthogonal_toCols₂ 2⁻¹ (-2⁻¹)
   have h_last :
       (lastPair γ)ᴴ * S.ratGram * u.toCols₂ = zRowBlockDiagonal (S.ratMiddle E) * v := by
     rw [framePair_last_eq_zRowBlockDiagonal_mul, Matrix.mul_assoc, h_link]
   rw [← h_half, h_last, linkMetric]
   simp [fromBlocks_smul, Matrix.mul_assoc, Matrix.mul_add, Matrix.add_mul]
+
+end IsOrthogonalLift
 
 end OrthogonalLift
 
@@ -262,6 +271,23 @@ end OrthogonalLift
 abbrev listPair {R : Type} [CommRing R] [StarRing R] {T : 𝔰.Form R} (j : Fin (𝔰.ϱ + 2)) (k : T.G) :
     Matrix 𝔰.BesselIndex (IndexBelow j ⊕ IndexBelow j) R :=
   (isotropicFramePair k).submatrix id (.map Subtype.val Subtype.val)
+
+/-- Equivalence between `IndexBelow j ⊕ Unit` and `subframeIndices j`, sending `inl x` to
+`x.val.castSucc` and `inr ()` to `𝔰.top`. -/
+private def subframeIndexEquiv (j : Fin (𝔰.ϱ + 2)) :
+    IndexBelow j ⊕ Unit ≃ subframeIndices j where
+  toFun
+    | inl x => ⟨x.val.castSucc, by simp [x.property]⟩
+    | inr _ => ⟨𝔰.top, by simp⟩
+  invFun a := a.val.lastCases (motive := fun x ↦ x ∈ subframeIndices j → IndexBelow j ⊕ Unit)
+    (fun _ ↦ inr ()) (fun b hb ↦ inl ⟨b, by simpa using hb⟩) a.property
+  left_inv := by rintro (x | ⟨⟩) <;> simp [lastCases_castSucc]
+  right_inv := by rintro ⟨a, ha⟩; cases a using lastCases <;> simp [lastCases_castSucc]
+
+/-- The underlying `Fin (𝔰.ϱ + 1)` index of `subframeIndexEquiv j x`. -/
+private lemma subframeIndexEquiv_val (j : Fin (𝔰.ϱ + 2)) (x : IndexBelow j ⊕ Unit) :
+    (subframeIndexEquiv j x).val = Sum.elim (·.val.castSucc) (fun _ ↦ 𝔰.top) x := by
+  cases x <;> rfl
 
 /-- Take the Gram matrix of the vectors `e_a`, `γ e_a` (`a < j`), `z`, `γ z`, and add `N` to the
 diagonal entries of `z` and `γ z`. The norm to `ℚ` of its determinant has the absolute value
@@ -275,48 +301,32 @@ lemma abs_norm_det_gram_eq_abs_norm_subframeMinor_sq :
     ((IndexBelow j ⊕ IndexBelow j) ⊕ Unit ⊕ Unit) E :=
     (fromCols (listPair j γ) (lastPair γ))ᴴ * S.ratGram *
     fromCols (listPair j γ) (lastPair γ) + fromBlocks 0 0 0 ((S.N : E) • 1)
-  let index : IndexBelow j ⊕ Unit → Fin (𝔰.ϱ + 1) := Sum.elim (·.val.castSucc) fun _ ↦ 𝔰.top
-  let position : (IndexBelow j ⊕ IndexBelow j) ⊕ Unit ⊕ Unit → Fin (𝔰.ϱ + 1) ⊕ Fin (𝔰.ϱ + 1) :=
-    Sum.elim (.map (·.val.castSucc) (·.val.castSucc)) (.map (fun _ ↦ 𝔰.top) fun _ ↦ 𝔰.top)
+  let index : IndexBelow j ⊕ Unit → Fin (𝔰.ϱ + 1) := fun x ↦ (subframeIndexEquiv j x).val
   let C : Matrix (IndexBelow j ⊕ Unit) (IndexBelow j ⊕ Unit) E :=
     (S.frameProducts γ).submatrix index index
-  have h_mem (x : IndexBelow j ⊕ Unit) : index x ∈ subframeIndices j := by
-    rcases x with x | x
-    · simp [index, x.property]
-    · simp [index]
-  have h_bijective : Function.Bijective fun x ↦ (⟨index x, h_mem x⟩ : subframeIndices j) := by
-    refine ⟨?_, fun ⟨a, ha⟩ ↦ ?_⟩
-    · -- The index of `e_a` is never the last one, that of `z`.
-      rintro (x | x) (x' | x') h <;>
-        simp_all [index, Subtype.ext_iff, (castSucc_lt_last _).ne, (castSucc_lt_last _).ne']
-    · cases a using lastCases with
-      | last => exact ⟨inr (), rfl⟩
-      | cast a => exact ⟨inl ⟨a, by simpa using ha⟩, rfl⟩
   have hC : C.det = S.subframeMinor j γ :=
-    det_submatrix_equiv_self (.ofBijective _ h_bijective)
+    det_submatrix_equiv_self (subframeIndexEquiv j)
       ((S.frameProducts γ).submatrix Subtype.val Subtype.val)
-  -- Order the vectors list by list, and exchange the two halves of the rows.
+  -- Reorder the vectors list by list; the diagonal blocks cancel, leaving an antidiagonal matrix.
   let e : (IndexBelow j ⊕ Unit) ⊕ (IndexBelow j ⊕ Unit) ≃
       (IndexBelow j ⊕ IndexBelow j) ⊕ Unit ⊕ Unit :=
     sumSumSumComm (IndexBelow j) Unit (IndexBelow j) Unit
-  let swap : Perm ((IndexBelow j ⊕ Unit) ⊕ (IndexBelow j ⊕ Unit)) :=
-    sumComm (IndexBelow j ⊕ Unit) (IndexBelow j ⊕ Unit)
-  have h_blocks : (G.submatrix e e).submatrix swap id = fromBlocks Cᴴ 0 0 C := by
+  have h_blocks : G.submatrix e e = fromBlocks 0 C Cᴴ 0 := by
     have h_gram : (framePair γ)ᴴ * S.ratGram * framePair γ =
         fromBlocks (single 𝔰.top 𝔰.top (-S.N : E)) (S.frameProducts γ) (S.frameProducts γ)ᴴ
           (single 𝔰.top 𝔰.top (-S.N : E)) := gram_framePair _ (by simp) γ
-    have h_entry (x y : (IndexBelow j ⊕ IndexBelow j) ⊕ Unit ⊕ Unit) : G x y =
-        ((framePair γ)ᴴ * S.ratGram * framePair γ) (position x) (position y) +
-          fromBlocks 0 0 0 ((S.N : E) • 1) x y := by
+    have h_entry (x y : (IndexBelow j ⊕ Unit) ⊕ (IndexBelow j ⊕ Unit)) : G (e x) (e y) =
+        ((framePair γ)ᴴ * S.ratGram * framePair γ) (.map index index x) (.map index index y) +
+          fromBlocks 0 0 0 ((S.N : E) • 1) (e x) (e y) := by
       rcases x with (x | x) | (x | x) <;> rcases y with (y | y) | (y | y) <;> rfl
-    ext ((a | a) | (a | a)) ((b | b) | (b | b)) <;>
-      simp [h_entry, h_gram, C, e, swap, index, position, (castSucc_lt_last _).ne']
-  have h_det : Perm.sign swap * G.det = star C.det * C.det := by
-    rw [← det_submatrix_equiv_self e G, ← det_permute, h_blocks, det_fromBlocks_zero₂₁,
-      det_conjTranspose]
-  rw [← hC]
-  simpa [sq, abs_norm_eq_prod_norm_sq, abs_unit_intCast] using
-    congrArg (fun x : E ↦ |(norm ℚ x : ℝ)|) h_det
+    ext x y
+    rw [submatrix_apply, h_entry]
+    rcases x with (a | a) | (a | a) <;> rcases y with (b | b) | (b | b) <;>
+      simp [h_gram, C, e, index, subframeIndexEquiv_val, (castSucc_lt_last _).ne']
+  have h_det : G.det = (-1) ^ card (IndexBelow j ⊕ Unit) * C.det * star C.det := by
+    rw [← det_submatrix_equiv_self e G, h_blocks, det_fromBlocks_zero₁₁_zero₂₂, det_conjTranspose]
+  rw [h_det, ← hC]
+  simp [sq, abs_norm_eq_prod_norm_sq, mul_assoc]
 
 section Index
 
@@ -336,14 +346,13 @@ lemma submoduleIndex_colLattice_dvd_preimageLattice {μ : Type}
     submoduleIndex (colLattice (Ô E) M)
         (intVectors (Ô E) μ ⊓ (colSpan P).restrictScalars (Ô E)) ∣
       submoduleIndex (intVectors (Ô E) α) (preimageLattice (Ô E) M) := by
+  -- Factor `P = M * G` so that `colSpan P ≤ colSpan M`.
+  obtain ⟨G, rfl⟩ := exists_mul_eq_of_range_le h_span
   refine submoduleIndex_dvd_of_le (M.mulVecLin.restrictScalars (Ô E))
-    (fun x hx ↦ ⟨x, hx, rfl⟩) fun x ⟨hx_int, hx_span⟩ ↦ mem_sup_left ?_
-  obtain ⟨y, rfl⟩ : x ∈ colSpan M := by
-    choose w hw using h_span
-    have h_eq : M * (of w)ᵀ = P := ext_col hw
-    obtain ⟨y, rfl⟩ := hx_span
-    exact ⟨(of w)ᵀ *ᵥ y, by rw [mulVecLin_apply, mulVec_mulVec, h_eq, mulVecLin_apply]⟩
-  exact ⟨y, hx_int, rfl⟩
+    (fun x hx ↦ ⟨x, hx, rfl⟩) ?_
+  rintro _ ⟨hx_int, y, rfl⟩
+  exact mem_sup_left ⟨G *ᵥ y, by simpa [preimageLattice, mulVec_mulVec] using hx_int,
+    by simp [mulVec_mulVec]⟩
 
 /-- Let `k` be finite-adelic, acting on the standard lattice with Gram matrix
 `latticeMiddle.splitGram`. The products of the vectors `k e₁, …, k e_ϱ, k z` with the `e_a` form the
@@ -412,6 +421,23 @@ lemma torsionIndex_dvd_submoduleIndex
     rw [← mulVec_mulVec]
     exact hq.isIntMatrix_coord.mulVec hx
 
+/-- If a matrix `φ` maps the columns of `A` into `colLattice (Ô E) C` and sends columns of `B`
+onto all columns of `D`, then the index of `colLattice (Ô E) C` in `colLattice (Ô E) D` divides
+that of `colLattice (Ô E) A` in `colLattice (Ô E) B`. -/
+private lemma submoduleIndex_colLattice_dvd_of_mulVec {m n α β γ δ : Type}
+    [Fintype n] [Fintype α] [Fintype β] [Fintype γ] [Fintype δ] [DecidableEq β]
+    (φ : Matrix m n (𝔸f E)) {A : Matrix n α (𝔸f E)} {B : Matrix n β (𝔸f E)}
+    {C : Matrix m γ (𝔸f E)} {D : Matrix m δ (𝔸f E)}
+    (hA : ∀ i, ∃ v ∈ colLattice (Ô E) C, φ *ᵥ A.col i = v)
+    (hD : ∀ i, ∃ j, φ *ᵥ B.col j = D.col i) :
+    submoduleIndex (colLattice (Ô E) C) (colLattice (Ô E) D) ∣
+      submoduleIndex (colLattice (Ô E) A) (colLattice (Ô E) B) :=
+  submoduleIndex_dvd_of_le (mulVecBilin ℕ _ φ)
+    (colLattice_le fun i ↦ by obtain ⟨v, hv, h⟩ := hA i; simpa [h] using hv)
+    (colLattice_le fun i ↦ by
+      obtain ⟨j, hj⟩ := hD i
+      exact mem_sup_left ⟨B.col j, col_mem_colLattice j, hj⟩)
+
 /-- Let `k` be a finite-adelic element such that the frame `e₁, …, e_ϱ, z` and its image under `k`
 (`framePair k`) are integral. Let `Λ` be the standard lattice of integral vectors and `I` the span
 of the columns of `ι`. Let these columns be a basis of `Λ ∩ I`, orthogonal to the frame and its
@@ -455,15 +481,10 @@ lemma isotropicRowsIndex_mul_dvd_submoduleIndex
     have h_col (x : Fin 𝔰.ϱ ⊕ Fin 𝔰.ϱ) : φ *ᵥ P.col x =
         (fromCols (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram k))ᴴ 0).col x :=
       congrArg (Matrix.col · x) h_image
-    refine submoduleIndex_dvd_of_le (mulVecBilin ℕ _ φ) (colLattice_le ?_)
-      (colLattice_le fun a ↦ mem_sup_left ⟨_, col_mem_colLattice (inl a), h_col (inl a)⟩)
-    rintro (a | a)
-    · change φ *ᵥ P.col (inl a.val) ∈ colLattice (Ô E) _
-      rw [h_col]
-      exact col_mem_colLattice a
-    · change φ *ᵥ P.col (inr a.val) ∈ colLattice (Ô E) _
-      rw [h_col]
-      exact zero_mem _
+    exact submoduleIndex_colLattice_dvd_of_mulVec φ
+      (Sum.rec (fun a ↦ ⟨_, col_mem_colLattice a, h_col (inl a.val)⟩)
+        fun a ↦ ⟨_, zero_mem _, h_col (inr a.val)⟩)
+      fun a ↦ ⟨inl a, h_col (inl a)⟩
   have h_second : S.isotropicRowsIndex j k⁻¹ ∣ submoduleIndex L₂ L₃ := by
     let φ : Matrix (Fin (𝔰.ϱ + 1)) μ (𝔸f E) := ((framePair k)ᴴ * J * B).toRows₁
     have h_frame : φ * P =
@@ -472,15 +493,10 @@ lemma isotropicRowsIndex_mul_dvd_submoduleIndex
     have h_col (x : Fin 𝔰.ϱ ⊕ Fin 𝔰.ϱ) : φ *ᵥ P.col x =
         (fromCols 0 (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram k⁻¹.val.val))ᴴ).col x :=
       congrArg (Matrix.col · x) h_frame
-    refine submoduleIndex_dvd_of_le (mulVecBilin ℕ _ φ) (colLattice_le ?_)
-      (colLattice_le fun a ↦ mem_sup_left ⟨_, col_mem_colLattice (inr a), h_col (inr a)⟩)
-    rintro (a | a)
-    · change φ *ᵥ P.col (inl a) ∈ colLattice (Ô E) _
-      rw [h_col]
-      exact zero_mem _
-    · change φ *ᵥ P.col (inr a.val) ∈ colLattice (Ô E) _
-      rw [h_col]
-      exact col_mem_colLattice a
+    exact submoduleIndex_colLattice_dvd_of_mulVec φ
+      (Sum.rec (fun a ↦ ⟨_, zero_mem _, h_col (inl a)⟩)
+        fun a ↦ ⟨_, col_mem_colLattice a, h_col (inr a.val)⟩)
+      fun a ↦ ⟨inr a, h_col (inr a)⟩
   have hk' : IsIntMatrix (Ô E) (isotropicFramePair k) := fun a b ↦ hk a _
   have h_torsion : S.torsionIndex k ∣ submoduleIndex L₃ L₄ :=
     torsionIndex_dvd_submoduleIndex hq hk' h_pair hι
