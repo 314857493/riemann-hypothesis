@@ -232,11 +232,7 @@ lemma rightRegular_kernelValue_blockDatum (g : Gf E Unit)
       X.descentPair.residueLevelChar.comp (levelOf.reduction ..) k •
         X.kernelValue 1 X.descentPair.blockDatum g := by
   ext h' i
-  have h_omega : X.descentPair.pairThetaKernel.ω ((1, 1), 1, k.val) X.descentPair.blockDatum.val =
-      X.descentPair.residueLevelChar.comp (levelOf.reduction ..) k •
-        X.descentPair.blockDatum.val := by
-    simpa using X.descentPair.omega_blockDatum_eq_smul 1 ⟨k, levelOf_le_stdLevel k.property⟩
-      (levelOf.reduction _ _ k) (by simp [levelOf.reduction]; rfl)
+  have h_omega := X.descentPair.omega_blockDatum_level k
   -- The jets are linear in the datum, and `ω` is multiplicative.
   simpa [kernelValue, rep_apply_apply, smul_mulVec] using
     congr_fun (congr_fun (congr_arg (X.kernelValue 1 · g) h_omega) h') i

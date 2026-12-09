@@ -1024,6 +1024,13 @@ lemma FitsParams.isEdge [Nonempty r] {l : InfinitePlace E → r → ℤ} (h_fits
 
 /-! ### The descent as the conjugate of a lift -/
 
+/-- The level of the second unitary group acts on the finite block datum by its level character. -/
+lemma omega_blockDatum_level (k : O.levelGroup) :
+    O.pairThetaKernel.ω ((1, 1), 1, k.val) O.blockDatum.val =
+      O.levelChar k • O.blockDatum.val := by
+  simpa using O.omega_blockDatum_eq_smul 1 ⟨k, levelOf_le_stdLevel k.property⟩
+    (levelOf.reduction _ _ k) (by simp [levelOf.reduction]; rfl)
+
 /-- For a descent pair (W, V), x real in U(V) and k in the level of V, the Weil operator of (1, (x,
 k)) of the theta kernel sends `O.fockDatum` at conj ξ to `O.levelChar k` times `O.fockDatum` at
 conj(ρ(x)ξ), where ρ = `New.conjWeylRep`. -/
@@ -1031,17 +1038,9 @@ lemma omega_fockDatum_star (x : GInf E 1) (k : O.levelGroup) (ξ : WeylIndex n O
     O.pairThetaKernel.ω (1, x, k.val) (O.fockDatum (star ξ)) =
       O.levelChar k • O.fockDatum (star (conjWeylRep O.columnCount O.detExp x ξ)) := by
   -- `x` acts on the Fock vector by `realPairWeil_fockPoly`, and `k` multiplies `O.blockDatum` by
-  -- the character of the level (`omega_blockDatum_eq_smul` with trivial component in `U(W)`).
-  let j := levelOf.reduction O.placeAt (descentResidueLevel O.toLevelPlaces O.incl) k
-  have h_reduce : stdLevel.reduceFamily O.placeAt ⟨k, levelOf_le_stdLevel k.prop⟩ =
-      firstBlockHom O.toLevelPlaces O.incl (stdLevel.reduceFamily O.chosenPlace 1) * j.val := by
-    rw [map_one, map_one, one_mul]
-    rfl
-  have h_fin : pairWeil O.W (stdSpace E n) O.charW O.charV ((1, 1), 1, k.val) O.blockDatum.val =
-      O.levelChar k • O.blockDatum.val := by
-    simpa [j] using O.omega_blockDatum_eq_smul 1 ⟨k, levelOf_le_stdLevel k.prop⟩ j h_reduce
+  -- the character of the level, by `omega_blockDatum_level`.
   refine (pairWeil_integrated_all 1 1 x k.val _ O.blockDatum.val).trans ?_
-  rw [realPairWeil_fockPoly, h_fin, map_smul]
+  rw [realPairWeil_fockPoly, O.omega_blockDatum_level k, map_smul]
 
 open ComplexConjugate in
 /-- For rational γ in U(I_n) and k in the level, the kernel `New.DescentPair.conjKernel` with vector
