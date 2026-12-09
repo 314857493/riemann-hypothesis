@@ -500,14 +500,16 @@ lemma RealPlaceSizes.groupMeasure_eq_haarRatio_smul :
 ratio of volumes of unitary groups. -/
 lemma RealPlaceSizes.haarRatio_le :
     hF.haarRatio ≤ ENNReal.ofReal (volU 𝔰.r / volU 𝔰.k) := by
-  -- Haar measure is invariant under inversion. Evaluate the measure inequality on a compact set with nonempty interior.
+  -- Haar measure is invariant under inversion. Evaluate the resulting inequality
+  -- on a compact set with nonempty interior.
   have h_inv : hF.complexData.groupMeasure.inv = hF.haarRatio • volume := by
     simp [hF.groupMeasure_eq_haarRatio_smul, Measure.inv, Measure.map_smul,
       measurable_inv.aemeasurable]
   have h_smul_le : hF.haarRatio • (volume : Measure 𝔰.G₁) ≤
       ENNReal.ofReal (volU 𝔰.r / volU 𝔰.k) • volume := h_inv.symm.trans_le hF.inv_groupMeasure_le
   let K : TopologicalSpace.PositiveCompacts 𝔰.G₁ := Classical.arbitrary _
-  exact (ENNReal.mul_le_mul_iff_left (measure_pos_of_nonempty_interior volume K.interior_nonempty).ne'
+  exact (ENNReal.mul_le_mul_iff_left
+    (measure_pos_of_nonempty_interior volume K.interior_nonempty).ne'
     K.isCompact.measure_lt_top.ne).1 (h_smul_le K)
 
 open PlaceData Shape in
