@@ -804,14 +804,11 @@ lemma exists_period_of_character [TopologicalSpace Γ]
 /-- For a unit `z` of `Bmax ⊗ T`, the elements `(1 ⊗ x) * z` span `Bmax ⊗ T` over `Bmax`. -/
 private lemma span_range_one_tmul_mul_eq_top {z : Bmax ⊗[ℤ_[p]] T} (hz : IsUnit z) :
     Submodule.span Bmax (Set.range fun x : T ↦ 1 ⊗ₜ x * z) = ⊤ := by
-  refine Submodule.eq_top_iff'.2 fun w ↦ ?_
-  obtain ⟨v, rfl⟩ : ∃ v : Bmax ⊗[ℤ_[p]] T, v * z = w := hz.unit.mulRight_bijective.2 w
-  induction v with
-  | tmul b x =>
-    simpa [← smul_mul_assoc, smul_tmul'] using
-      Submodule.smul_mem _ b (Submodule.subset_span ⟨x, rfl⟩ :
-        1 ⊗ₜ x * z ∈ Submodule.span Bmax (Set.range fun x : T ↦ 1 ⊗ₜ x * z))
-  | add v₁ v₂ h₁ h₂ => simpa [add_mul] using add_mem h₁ h₂
+  have h := Submodule.baseChange_eq_span Bmax (⊤ : Submodule ℤ_[p] T)
+  simp only [Submodule.baseChange_top, Submodule.map_top, LinearMap.coe_range] at h
+  have hs : Function.Surjective (LinearMap.mulRight Bmax z) := hz.unit.mulRight_bijective.2
+  simpa [Submodule.map_span, ← Set.range_comp, Function.comp_def, LinearMap.range_eq_top.mpr hs] using
+    congrArg (Submodule.map (LinearMap.mulRight Bmax z)) h.symm
 
 variable [Algebra (PadicAlgCl p) T] [IsScalarTower ℤ_[p] (PadicAlgCl p) T]
 
