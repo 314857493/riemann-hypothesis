@@ -225,6 +225,22 @@ noncomputable def pointFormDatum (e : r ↪ n)
   else
     0
 
+/-- For a point lift `A` (`IsPointLift Y e A`), left multiplication by the inverse reduction of `A`
+at a twist place `i` pulls the rows `O.incl` back to the rows `e`. -/
+private lemma IsPointLift.submatrix_inv_reduceAt_mul {e : r ↪ n} {A : stdLevel E n}
+    (hA : IsPointLift Y e A) (i : O.TwistIndex)
+    (X : Matrix n r (ResField (O.placeAt (.inr i)))) :
+    ((stdLevel.reduceAt (O.placeAt (.inr i)) A⁻¹).val * X).submatrix O.incl id =
+      X.submatrix e id := by
+  -- Rows are selected by transposed inclusion matrices, and those for `O.incl` and `e` differ
+  -- by the reduction of `A`, which cancels against that of `A⁻¹`.
+  have h_incl : (inclMatrix (ResField (O.placeAt (.inr i))) O.incl)ᵀ =
+      (inclMatrix (ResField (O.placeAt (.inr i))) e)ᵀ *
+        (stdLevel.reduceAt (O.placeAt (.inr i)) A).val := by
+    rw [← hA.rows_eq, transpose_mul, transpose_transpose]
+  rw [← inclMatrix_transpose_mul, ← inclMatrix_transpose_mul, h_incl, Matrix.mul_assoc, map_inv,
+    Matrix.coe_units_inv, mul_inv_cancel_left_of_invertible]
+
 /-- Let `Y i` be matrices of full column rank at the places of M = `O.ChosenIndex` and `e` an
 injection choosing `r` rows. Let `A = pointLift hY e` be the chosen integral element whose
 reductions have the columns `Y i` at `O.incl` over M, and unit vectors in the rows `e` over
@@ -248,15 +264,8 @@ lemma residueBlockDatum_inv_pointLift_mul
     rw [← hA.columns_eq, map_inv, Matrix.coe_units_inv, inv_mul_eq_iff_eq_mul_of_invertible]
   have h_twist (i : O.TwistIndex) :
       ((stdLevel.reduceAt (O.placeAt (.inr i)) A⁻¹).val * X (.inr i)).submatrix O.incl id =
-        (X (.inr i)).submatrix e id := by
-    -- Rows are selected by transposed inclusion matrices, and those for `O.incl` and `e` differ
-    -- by the reduction of `A`, which cancels against that of `A⁻¹`.
-    have h_incl : (inclMatrix (ResField (O.placeAt (.inr i))) O.incl)ᵀ =
-        (inclMatrix (ResField (O.placeAt (.inr i))) e)ᵀ *
-          (stdLevel.reduceAt (O.placeAt (.inr i)) A).val := by
-      rw [← hA.rows_eq, transpose_mul, transpose_transpose]
-    rw [← inclMatrix_transpose_mul, ← inclMatrix_transpose_mul, h_incl, Matrix.mul_assoc, map_inv,
-      Matrix.coe_units_inv, mul_inv_cancel_left_of_invertible]
+        (X (.inr i)).submatrix e id :=
+    hA.submatrix_inv_reduceAt_mul i (X (.inr i))
   simp only [DescentPair.residueBlockDatum, pointFormDatum, h_chosen, h_twist]
 
 /-- Let `Y i` be matrices of full column rank at the places of M = `O.ChosenIndex`, `e` a choice of
