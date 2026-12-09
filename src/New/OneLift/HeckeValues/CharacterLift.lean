@@ -223,35 +223,35 @@ end
 
 /-! ### The kernel as a form on `V`, and the lift -/
 
+/-- The level subgroup `X.descentPair.levelGroup` acts on
+`X.kernelValue 1 X.descentPair.blockDatum g` through its residue character
+`X.descentPair.residueLevelChar ∘ levelOf.reduction`. -/
+lemma rightRegular_kernelValue_blockDatum (g : Gf E Unit)
+    (k : X.descentPair.levelGroup) :
+    rightRegular ℂ (Gf E n) _ k.val (X.kernelValue 1 X.descentPair.blockDatum g) =
+      X.descentPair.residueLevelChar.comp (levelOf.reduction ..) k •
+        X.kernelValue 1 X.descentPair.blockDatum g := by
+  ext h' i
+  have h_omega := X.descentPair.omega_blockDatum_level k
+  -- The jets are linear in the datum, and `ω` is multiplicative.
+  simpa [kernelValue, rep_apply_apply, smul_mulVec] using
+    congr_fun (congr_fun (congr_arg (X.kernelValue 1 · g) h_omega) h') i
+
 /-- For a finite point `g` of `U(1)`, the function `h ↦ X.kernelValue 1 f g h` as an algebraic
 form on the standard space `V` of rank `card n`. Here `f = X.descentPair.blockDatum` is the block
 datum at the places of `X` times the vacuum. -/
 def kernelForm (g : Gf E Unit) : X.descentPair.FormV :=
-  -- The level acts through its character, by the law `DescentPair.omega_blockDatum_eq_smul`; so the
-  -- function is smooth.
-  have h_level (k : X.descentPair.levelGroup) :
-      rightRegular ℂ (Gf E n) _ k.val (X.kernelValue 1 X.descentPair.blockDatum g) =
-        X.descentPair.residueLevelChar.comp (levelOf.reduction ..) k •
-          X.kernelValue 1 X.descentPair.blockDatum g := by
-    ext h' i
-    have h_omega : X.descentPair.pairThetaKernel.ω ((1, 1), 1, k.val) X.descentPair.blockDatum.val =
-        X.descentPair.residueLevelChar.comp (levelOf.reduction ..) k •
-          X.descentPair.blockDatum.val := by
-      simpa using X.descentPair.omega_blockDatum_eq_smul 1 ⟨k, levelOf_le_stdLevel k.property⟩
-        (levelOf.reduction _ _ k) (by simp [levelOf.reduction]; rfl)
-    -- The jets are linear in the datum, and `ω` is multiplicative.
-    simpa [kernelValue, rep_apply_apply, smul_mulVec] using
-      congr_fun (congr_fun (congr_arg (X.kernelValue 1 · g) h_omega) h') i
-  -- Equivariance under the rational points of `V` is that of the theta kernel.
+  -- Equivariance under the rational points of `V` is that of the theta kernel; smoothness and
+  -- the level character come from `rightRegular_kernelValue_blockDatum`.
   ⟨⟨X.kernelValue 1 X.descentPair.blockDatum g,
-    mem_smoothFunctions_of_eigen _ isOpen_levelOf h_level,
+    mem_smoothFunctions_of_eigen _ isOpen_levelOf (X.rightRegular_kernelValue_blockDatum g),
       fun γ h ↦ by
         have h_eq :=
           X.liftKernel.equivariant 1 γ (X.liftKernel.ω (g, h) X.descentPair.blockDatum) 1
         simp only [Kernel.omega_omega, Prod.mk_mul_mk, map_one, one_mul, one_apply_eq_self]
           at h_eq
         exact h_eq⟩,
-    fun k ↦ Subtype.ext (h_level k)⟩
+    fun k ↦ Subtype.ext (X.rightRegular_kernelValue_blockDatum g k)⟩
 
 /-- The principal level of the finite adelic U(1) at the places `chosenPlace`: integral elements
 that reduce to 1 at each of these places. -/
@@ -281,13 +281,7 @@ lemma kernelForm_invariant :
     -- reduction at the places `chosenPlace`, and that is `1`.
     rintro _ ⟨k, hk : stdLevel.reduceFamily _ k = 1, rfl⟩ g
     refine Subtype.ext (Subtype.ext (funext fun h ↦ ?_))
-    have h_omega : X.descentPair.pairThetaKernel.ω ((1, k.val), 1, 1) X.descentPair.blockDatum.val =
-        X.descentPair.blockDatum.val := by
-      have h_smul := X.descentPair.omega_blockDatum_eq_smul k 1 1
-        (by rw [map_one, hk, map_one, OneMemClass.coe_one, mul_one])
-      simp only [hk, Pi.one_apply, Units.val_one, det_one, map_one, Finset.prod_const_one,
-        inv_one, mul_one, one_smul] at h_smul
-      exact h_smul
+    have h_omega := X.descentPair.omega_blockDatum_of_reduceFamily_eq_one k hk
     simpa [kernelForm, kernelValue, rep_apply_apply] using
       congr_fun (congr_arg (X.kernelValue 1 · g) h_omega) h
 
@@ -802,6 +796,43 @@ lemma LValueData.map_pairWeilFinite_blockDatum {P : Parameters} {s : ℕ} {n : T
     (multiplierRatio σ (G.onHom (s := (1 : Unit → ℤˣ)) (s' := 1) (1, 1, h)).snd * l) *
       X.map_pairChar_mul_multiplierRatio (σ := σ) hm Y hY_char g h z
 
+/-- Conjugating `X.kernelForm g h i` (scaled by `P.jetScale s ^ D`, where `D = ∑ τ, X.rowLength τ`)
+by `σ` under a jet conjugation `L` turns it into the Schur jet of `L` applied to
+`pairWeilFinite ... (g, h) X.descentPair.blockDatum`, evaluated at the permuted index `i'`. -/
+private lemma LValueData.map_kernelForm_eq_schurJet {P : Parameters} {s : ℕ} {n : Type}
+    [Fintype n] [DecidableEq n] {σ : Gal(ℂ/K P)} {t : ℂ} {b : 𝔸f (P.E s)}
+    {L : 𝒮 (stdLineHom (P.E s) n) →ₛₗ[(σ : ℂ →+* ℂ)] 𝒮 (stdLineHom (P.E s) n)}
+    (hL : IsJetConjugation (stdLineHom (P.E s) n) σ t b L)
+    (X : LValueData (P.E s) n) {e : Equiv.Perm (InfinitePlace (P.E s))} (he : placePerm s σ = e)
+    (g : Gf (P.E s) Unit) (h : Gf (P.E s) n) {D : ℕ}
+    (hD : D = ∑ τ : InfinitePlace (P.E s), X.rowLength τ)
+    (i : WeylIndex n X.descentPair.columnCount)
+    (i' : WeylIndex n (X.descentPair.columnCount ∘ e.symm))
+    (hi' : i' = fun τ : InfinitePlace (P.E s) ↦ i (e.symm τ)) :
+    σ (P.jetScale s) ^ D * σ (X.kernelForm g h i) =
+      (schurJet (X.descentPair.columnCount ∘ e.symm)
+        (jetSeries (stdLineHom (P.E s) n) t
+          (L (pairWeilFinite (stdSpace (P.E s) Unit) (stdSpace (P.E s) n)
+            X.descentPair.charW X.descentPair.charV (g, h) X.descentPair.blockDatum))) *ᵥ 1)
+        i' := by
+  subst hD hi'
+  obtain ⟨-, -, hL_jet⟩ := hL
+  rw [he] at hL_jet
+  let V : Space (P.E s) (n × Unit) (homSigns 1 1) := stdLineHom (P.E s) n
+  let f : V.finitePart := pairWeilFinite (stdSpace (P.E s) Unit) (stdSpace (P.E s) n)
+    X.descentPair.charW X.descentPair.charV (g, h) X.descentPair.blockDatum
+  calc σ (P.jetScale s) ^ (∑ τ : InfinitePlace (P.E s), X.rowLength τ) * σ (X.kernelForm g h i)
+    _ = σ ((schurJet X.descentPair.columnCount (jetSeries V (P.jetScale s) f) *ᵥ 1) i) := by
+      rw [← map_pow, ← map_mul, ← X.schurJet_jetSeries_eq_kernelForm]
+      rfl
+    _ = (schurJet X.descentPair.columnCount
+          ((jetSeries V (P.jetScale s) f).map (σ : ℂ →+* ℂ)) *ᵥ 1) i := by
+      simp [mulVec, dotProduct, ← map_schurJet X.isLiftWeight]
+    _ = (schurJet (X.descentPair.columnCount ∘ e.symm) (jetSeries V t (L f)) *ᵥ 1)
+          fun τ ↦ i (e.symm τ) := by
+      rw [hL_jet f f.prop, schurJet_rename_perm X.isLiftWeight.1 e, submatrix_mulVec_equiv]
+      rfl
+
 /-- Conjugates of the lift. The parameters `P` and the natural number `s` give the CM field `P.E s`
 over the imaginary quadratic field `K P`, the positive number `P.bigOmega s` and the scale
 `P.jetScale s` at which Taylor series of theta functions are taken. Fix places `S` of `P.E s` with
@@ -859,11 +890,10 @@ lemma LValueData.map_trivialLift {P : Parameters} {s : ℕ} (n : Type) [Fintype 
   obtain ⟨t, b, L, hL⟩ := exists_isJetConjugation (stdLineHom (P.E s) n) σ
   obtain ⟨l, hl : l ≠ 0, z, -, hL_schrodinger⟩ :=
     hL.exists_map_schrodingerOp S.isConjDisjoint_places
-  obtain ⟨ht_sq : ‖t‖ ^ 2 = (P.bigOmega s)⁻¹, hL_scale, hL_jet⟩ := hL
   refine ⟨t, l, detFin 1 (scalarFin Unit z⁻¹), ?_, hl, ?_⟩
-  · rw [← Real.sqrt_sq (norm_nonneg t), ht_sq, Real.sqrt_inv]
+  · have ht_sq : ‖t‖ ^ 2 = (P.bigOmega s)⁻¹ := hL.1
+    rw [← Real.sqrt_sq (norm_nonneg t), ht_sq, Real.sqrt_inv]
   rintro X e μ ψ m hμ_weight hψ_unramified rfl Y hm he hμ h i
-  rw [he] at hL_jet
   set D : ℕ := ∑ τ : InfinitePlace (P.E s), X.rowLength τ
   set c : ℂ := t ^ D * (l * Y.descentPair.charV.val (detFin 1 (scalarFin Unit z⁻¹))) *
     multiplierRatio σ (G.onHom (s := X.descentPair.signs) (s' := 1) (1, 1, h)).snd
@@ -880,26 +910,16 @@ lemma LValueData.map_trivialLift {P : Parameters} {s : ℕ} (n : Type) [Fintype 
       map_mul, map_pow, map_classSum, mul_classSum, mul_classSum]
     exact congrArg (stdClassSum X.chosenLevel) (funext h_term)
   intro g
-  -- The jets of `f = ω(g, h) blockDatum` are the kernel of `X`; its image under `L` is a multiple
-  -- of the datum of `Y` at `(g z⁻¹, h)`.
-  let V : Space (P.E s) (n × Unit) (homSigns 1 1) := stdLineHom (P.E s) n
-  let f : V.finitePart := pairWeilFinite (stdSpace (P.E s) Unit) (stdSpace (P.E s) n)
-    X.descentPair.charW X.descentPair.charV (g, h) X.descentPair.blockDatum
-  calc σ (P.jetScale s) ^ D * σ (X.kernelForm g h i)
-    _ = σ ((schurJet X.descentPair.columnCount (jetSeries V (P.jetScale s) f) *ᵥ 1) i) := by
-      rw [← map_pow, ← map_mul, ← X.schurJet_jetSeries_eq_kernelForm]
-      rfl
-    _ = (schurJet X.descentPair.columnCount
-          ((jetSeries V (P.jetScale s) f).map (σ : ℂ →+* ℂ)) *ᵥ 1) i := by
-      simp [mulVec, dotProduct, ← map_schurJet X.isLiftWeight]
-    _ = (schurJet Y.descentPair.columnCount (jetSeries V t (L f)) *ᵥ 1) i' := by
-      rw [hL_jet f f.prop, schurJet_rename_perm X.isLiftWeight.1 e, submatrix_mulVec_equiv]
-      rfl
-    _ = c * Y.kernelForm (g * scalarFin Unit z⁻¹) h i' := by
-      rw [X.map_pairWeilFinite_blockDatum hL_scale h_no_twist hL_schrodinger hm Y rfl hμ g h]
-      simp only [map_smul, smul_mulVec, Pi.smul_apply, smul_eq_mul]
-      rw [Y.schurJet_jetSeries_eq_kernelForm, Equiv.sum_comp e.symm X.rowLength]
-      ring
+  -- The jets of `ω(g, h) blockDatum` are the kernel of `X`; its image under `L` is a multiple of
+  -- the datum of `Y` at `(g z⁻¹, h)`.
+  rw [X.map_kernelForm_eq_schurJet hL he g h rfl i i' rfl]
+  obtain ⟨-, hL_scale, -⟩ := hL
+  rw [X.map_pairWeilFinite_blockDatum hL_scale h_no_twist hL_schrodinger hm Y rfl hμ g h]
+  simp only [map_smul, smul_mulVec, Pi.smul_apply, smul_eq_mul]
+  rw [show (schurJet (X.descentPair.columnCount ∘ e.symm) _ *ᵥ 1) i' =
+      t ^ (∑ τ, Y.rowLength τ) * Y.kernelForm (g * scalarFin Unit z⁻¹) h i' from
+    Y.schurJet_jetSeries_eq_kernelForm .., Equiv.sum_comp e.symm X.rowLength]
+  ring
 
 end CharacterLiftGalois
 

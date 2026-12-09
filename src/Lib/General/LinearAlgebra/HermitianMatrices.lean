@@ -2,11 +2,11 @@ module
 
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 import TauCeti.Analysis.Matrix.LDL
+import TauCeti.Analysis.Matrix.DeterminantBound.L2OpNorm
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Determinant.ComplementaryMinor
-import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 public import Aesop.BuiltinRules
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Algebra.Order.Archimedean.Real.Hom
@@ -84,18 +84,11 @@ noncomputable def principalMinor (y : Matrix n n ℂ) (p : n → Prop) [Decidabl
 
 variable {x b : Matrix n n ℂ} {p : n → Prop} [DecidablePred p] {ε : n → ℤˣ} (g : USign ε)
 
-/-- The norm of the determinant of a complex square matrix is at most its operator norm raised
-to the power of the number of indices. -/
-theorem norm_det_le_norm_pow : ‖x.det‖ ≤ ‖x‖ ^ card n := by
-  simpa only [ContinuousLinearMap.det, coe_toEuclideanCLM_eq_toEuclideanLin, toEuclideanLin,
-    LinearMap.det_toLpLin, finrank_euclideanSpace, l2_opNorm_toEuclideanCLM] using
-    (toEuclideanCLM (n := n) (𝕜 := ℂ) x).norm_det_le_opNorm_pow
-
 /-- The absolute value of the principal minor of a complex square matrix `x` on the indices
 satisfying `p` is at most `‖x‖ ^ k`, where `‖x‖` is the operator norm and `k` is the number of
 these indices. -/
 theorem norm_principalMinor_le_pow : ‖principalMinor x p‖ ≤ ‖x‖ ^ card {i // p i} := by
-  exact (norm_det_le_norm_pow (x := x.toSquareBlockProp p)).trans
+  exact (x.toSquareBlockProp p).norm_det_le_l2_opNorm_pow.trans
     (pow_le_pow_left₀ (norm_nonneg _) (l2_opNorm_submatrix_le x
       Subtype.val_injective Subtype.val_injective) _)
 
@@ -222,23 +215,29 @@ theorem principalMinor_blockDiagonal (u : m → Matrix n n ℂ) (p : m × n → 
 
 /-! ### Indefinite unitary groups, and the bound for the determinant -/
 
+/-- Multiplying on the left or right by a diagonal matrix `diagonal d` multiplies every principal
+minor on `p` by the principal minor of `diagonal d`. -/
+private lemma principalMinor_diagonal_mul_and_mul_diagonal (d : n → ℂ) (y : Matrix n n ℂ) :
+    principalMinor (diagonal d * y) p = principalMinor (diagonal d) p * principalMinor y p ∧
+      principalMinor (y * diagonal d) p = principalMinor y p * principalMinor (diagonal d) p := by
+  have h_off {i j : n} (hi : p i) (hj : ¬p j) : diagonal d i j = 0 ∧ diagonal d j i = 0 := by
+    aesop (add simp [diagonal_apply])
+  exact ⟨principalMinor_mul fun _ _ _ hi hj _ ↦ .inl (h_off hi hj).1,
+    principalMinor_mul fun _ _ _ _ hj hk ↦ .inr (h_off hk hj).2⟩
+
 /-- For `g` in `USign ε = U (signMatrix ε)`, the unitary group of the diagonal matrix of signs
 `ε i = ±1`, each principal minor of the inverse of `g` is the complex conjugate of the same
 principal minor of `g`. -/
 theorem U.principalMinor_coe_inv : principalMinor ↑g⁻¹ p = conj (principalMinor g p) := by
   -- `g⁻¹ = J gᴴ J` with `J` diagonal, so the minor is multiplicative, and `J * J = 1`.
   set J : Matrix n n ℂ := signMatrix ε
-  have h_off {i j : n} (hi : p i) (hj : ¬p j) : J i j = 0 ∧ J j i = 0 := by
-    aesop (add simp [signMatrix, diagonal_apply])
-  have h_left (y : Matrix n n ℂ) :
-      principalMinor (J * y) p = principalMinor J p * principalMinor y p :=
-    principalMinor_mul fun _ _ _ hi hj _ ↦ .inl (h_off hi hj).1
-  have h_right (y : Matrix n n ℂ) :
-      principalMinor (y * J) p = principalMinor y p * principalMinor J p :=
-    principalMinor_mul fun _ _ _ _ hj hk ↦ .inr (h_off hk hj).2
+  have h_mul (y : Matrix n n ℂ) :
+      principalMinor (J * y) p = principalMinor J p * principalMinor y p ∧
+        principalMinor (y * J) p = principalMinor y p * principalMinor J p :=
+    principalMinor_diagonal_mul_and_mul_diagonal (fun i ↦ (ε i : ℂ)) y
   have h_sq : principalMinor J p * principalMinor J p = 1 := by
-    rw [← h_left, signMatrix_mul_self, principalMinor_one]
-  rw [coe_inv (signMatrix_mul_self _), h_right, h_left, principalMinor_conjTranspose]
+    rw [← (h_mul _).1, signMatrix_mul_self, principalMinor_one]
+  rw [coe_inv (signMatrix_mul_self _), (h_mul _).2, (h_mul _).1, principalMinor_conjTranspose]
   linear_combination conj (principalMinor g p) * h_sq
 
 /-- For `g` in `USign ε = U (signMatrix ε)`, the unitary group of the diagonal matrix of signs

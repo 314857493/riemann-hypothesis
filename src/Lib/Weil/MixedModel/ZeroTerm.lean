@@ -86,6 +86,34 @@ lemma isContPeriodic_along_k (y : n₀ → 𝔸 E) :
       _ = f z := V.isThetaFunctional_rawTheta.left _ (D.kAdelic_mulVec_mem_ratVectors hγ) _
   simpa [D.beta_eq_coords, add_left_comm, mulVec_add] using quasi (D.iAdelic *ᵥ y + D.kAdelic *ᵥ x)
 
+/-- If a continuous functional `ℓ : 𝒮 V →L[ℂ] ℂ` computes the quotient mean along `D.kAdelic` after
+`V.ω g` (`hℓ`) and shifts along `D.iAdelic` under `V.ϱ ((0 ⊕ᵥ y) ∘ e.symm)` (`h_shift`), then on
+product vectors `boxProd hs w v` it factors as `c w * V₀.rawTheta v` for a continuous functional
+`c : 𝒮 (hyperbolicSpace E p) →L[ℂ] ℂ`: for fixed `w`, `v ↦ ℓ (boxProd hs w v)` is rationally
+invariant on `V₀`, hence a scalar multiple of `V₀.rawTheta`. -/
+private lemma exists_clm_comp_boxProd_eq_mul_rawTheta {g : G E s} {e : (p ⊕ p) ⊕ n₀ ≃ n}
+    {hs : s ∘ e = hyperbolicSigns p ⊕ᵥ s₀} {ℓ : 𝒮 V →L[ℂ] ℂ}
+    (hℓ : ∀ f : 𝒮 V, ℓ f =
+      quotMean (New.ratVectors E p) fun b : p → 𝔸 E ↦ V.ω g f (D.iAdelic *ᵥ 0 + D.kAdelic *ᵥ b))
+    (h_shift : ∀ (y : n₀ → 𝔸 E) (f : 𝒮 V), ℓ (V.ϱ ((0 ⊕ᵥ y) ∘ e.symm) f) =
+      quotMean (New.ratVectors E p) fun b : p → 𝔸 E ↦ V.ω g f (D.iAdelic *ᵥ y + D.kAdelic *ᵥ b))
+    (h_prod : ∀ (y : n₀ → 𝔸 E) (w : 𝒮 (hyperbolicSpace E p)) (v : 𝒮 V₀),
+      boxProd hs w (V₀.ϱ y v) = V.ϱ ((0 ⊕ᵥ y) ∘ e.symm) (boxProd hs w v)) :
+    ∃ c : 𝒮 (hyperbolicSpace E p) →L[ℂ] ℂ,
+      ∀ (w : 𝒮 (hyperbolicSpace E p)) (v : 𝒮 V₀), ℓ (boxProd hs w v) = c w * V₀.rawTheta v := by
+  -- For rational γ the vector ιγ is rational, so v ↦ ℓ(w ⊠ v) is invariant.
+  have h_inv (w : 𝒮 (hyperbolicSpace E p)) : V₀.IsRatInvariant (ℓ ∘L boxProd hs (V₂ := V₀) w) := by
+    rintro _ ⟨γ, rfl⟩ (v : 𝒮 V₀)
+    change ℓ (boxProd hs w (V₀.ϱ (V₀.vecAtPoint γ) v)) = ℓ (boxProd hs w v)
+    rw [h_prod, h_shift, hℓ]
+    congr! 2 with b
+    simpa [D.beta_eq_coords, ← iAdelic.eq_1, ← V₀.ratMap_mulVec_vecAtPoint] using
+      V.apply_vecAtPoint_add _ (D.i *ᵥ γ) (D.kAdelic *ᵥ b)
+  -- An invariant functional is its value at a fixed vector u times θ, so c(w) = ℓ(w ⊠ u).
+  obtain ⟨u, hu⟩ := V₀.isThetaFunctional_rawTheta.exists_eq_apply_smul
+  refine ⟨ℓ ∘L (boxProd hs (V₁ := hyperbolicSpace E p) (V₂ := V₀)).flip u, fun w v ↦
+    DFunLike.congr_fun (hu _ (h_inv w)) v⟩
+
 /-- The mean of `f (ι y + k b)` over `b ∈ 𝔸^p / E^p`, as a function of `y`, defines a bounded
 linear map from `𝒮 V` to `𝒮 V₀`. -/
 lemma exists_zeroTerm :
@@ -110,20 +138,7 @@ lemma exists_zeroTerm :
   have h_prod (y : n₀ → 𝔸 E) (w : 𝒮 (hyperbolicSpace E p)) (v : 𝒮 V₀) :
       boxProd hs w (V₀.ϱ y v) = V.ϱ ((0 ⊕ᵥ y) ∘ e.symm) (boxProd hs w v) := by
     simp [← boxProd_rho]
-  -- For rational γ the vector ιγ is rational, so v ↦ ℓ(w ⊠ v) is invariant.
-  have h_inv (w : 𝒮 (hyperbolicSpace E p)) : V₀.IsRatInvariant (ℓ ∘L boxProd hs (V₂ := V₀) w) := by
-    rintro _ ⟨γ, rfl⟩ (v : 𝒮 V₀)
-    change ℓ (boxProd hs w (V₀.ϱ (V₀.vecAtPoint γ) v)) = ℓ (boxProd hs w v)
-    rw [h_prod, h_shift, hℓ]
-    congr! 2 with b
-    simpa [D.beta_eq_coords, ← iAdelic.eq_1, ← V₀.ratMap_mulVec_vecAtPoint] using
-      V.apply_vecAtPoint_add _ (D.i *ᵥ γ) (D.kAdelic *ᵥ b)
-  -- An invariant functional is its value at a fixed vector u times θ, so c(w) = ℓ(w ⊠ u).
-  obtain ⟨u, hu⟩ := V₀.isThetaFunctional_rawTheta.exists_eq_apply_smul
-  let c : 𝒮 (hyperbolicSpace E p) →L[ℂ] ℂ :=
-    ℓ ∘L (boxProd hs (V₁ := hyperbolicSpace E p) (V₂ := V₀)).flip u
-  have hc (w : 𝒮 (hyperbolicSpace E p)) (v : 𝒮 V₀) : ℓ (boxProd hs w v) = c w * V₀.rawTheta v :=
-    DFunLike.congr_fun (hu _ (h_inv w)) v
+  obtain ⟨c, hc⟩ := D.exists_clm_comp_boxProd_eq_mul_rawTheta hℓ h_shift h_prod
   -- `K z` is the image under c ⊠ 1 of ϱ(z) vac = ϱ(z₁) vac ⊠ ϱ(z₂) vac.
   let K (z : n → 𝔸 E) : 𝒮 V₀ :=
     c ((hyperbolicSpace E p).ϱ (z ∘ e ∘ .inl) (hyperbolicSpace E p).vacElem) • V₀.ϱ (z ∘ e ∘ .inr)
@@ -162,6 +177,8 @@ lemma zeroTerm_rho_kAdelic : D.zeroTerm (V.ϱ (D.kAdelic *ᵥ x) f) = D.zeroTerm
   rw [zeroTerm_apply, zeroTerm_apply, ← quotMean_translate (D.isContPeriodic_along_k f y) x]
   simp [D.beta_eq_coords, add_assoc, mulVec_add]
 
+/-- Equivariance of `D.zeroTerm` under Heisenberg translations along `D.iAdelic`, used in
+`LineTerms.lean`, `isMixedLaw_slice`, and `UnfoldingStages.lean`. -/
 lemma zeroTerm_rho_iAdelic : D.zeroTerm (V.ϱ (D.iAdelic *ᵥ x) f) = V₀.ϱ x (D.zeroTerm f) := by
   ext
   simp [zeroTerm_apply, D.beta_eq_coords, add_right_comm, mulVec_add]
@@ -170,6 +187,8 @@ lemma zeroTerm_rho_iAdelic : D.zeroTerm (V.ϱ (D.iAdelic *ᵥ x) f) = V₀.ϱ x 
 zero term `New.Space.Splitting.zeroTerm`. -/
 noncomputable def slice (x : p → 𝔸 E) : 𝒮 V →L[ℂ] 𝒮 V₀ := D.zeroTerm ∘L V.ϱ (D.lAdelic *ᵥ x)
 
+/-- Identifies the zero slice `D.slice 0` with `D.zeroTerm`, used in
+`norm_zeroTerm_vacElem_pos`, `eq_of_integrated_zeroTerm_eq`, and `ThetaInvariance.lean`. -/
 lemma slice_zero : D.slice 0 = D.zeroTerm := by
   ext
   simp [slice]
@@ -586,6 +605,24 @@ private lemma IsAdapted.sliceDatum_schrodingerAct_boxIndicator
   simp [mul_add]
   grind [star_dotProduct, idem_mul_self, idem_conjClosure_eq_add_star, idem_mul_star]
 
+/-- The partial Fourier transform `D.sliceDatum S g t` is linear on finite linear combinations of
+Schwartz–Bruhat functions above `S`. -/
+private lemma sliceDatum_sum_smul {ι : Type*} (I : Finset ι) (c : ι → ℂ)
+    (Ψ : ι → (n → 𝔸f E) → ℂ) (hΨ : ∀ y ∈ I, IsSchwartzBruhat S (Ψ y)) (x : p → 𝔸f E) :
+    D.sliceDatum S g t (∑ y ∈ I, c y • Ψ y) x =
+      ∑ y ∈ I, c y • D.sliceDatum S g t (Ψ y) x := by
+  ext v
+  simp only [sliceDatum, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, mul_sum,
+    mul_left_comm (selfDualAddChar E _), ← integral_const_mul]
+  refine integral_finsetSum _ fun y hy ↦ ?_
+  have : IsSchwartzBruhat S (Ψ y) := hΨ y hy
+  -- Each integrand is a continuous function times a Schwartz–Bruhat function of `b`.
+  simpa [finFrameVector, frameAt, fromCols_map, add_comm (_ *ᵥ x), add_assoc, mul_sum,
+    mul_left_comm (selfDualAddChar E _), ← mul_assoc] using!
+    (IsSchwartzBruhat.comp ((t⁻¹.val * D.kCoord * g.adeleMatrix).map snd)
+      (by simp [← coe_snd, G.adeleMatrix, Matrix.mul_assoc, ← Matrix.map_mul]) _).integrableOn_mul
+      (by fun_prop)
+
 /-- Let `S` be disjoint from its conjugate `S̄`, `Ψ` Schwartz–Bruhat above `S` and `g` adapted to
 `t`. The value of `ω(g) (Ψ ⊗ f)` at the finite point `x` is `Ψ_x ⊗` applied to the value of
 `ω(g) P f` at the part of `x` off `S ∪ S̄`. Here `⊗` is `New.Space.schrodingerOp`, and
@@ -609,24 +646,13 @@ lemma IsAdapted.omega_schrodingerOp_of_isMixedLaw
   obtain ⟨c, rfl⟩ : ∃ c : (n → 𝔸f E) →₀ ℂ,
       (∑ y ∈ c.support, c y • schrodingerAct S y (boxIndicator n S)) = Ψ :=
     mem_range_schrodingerCombination hS hΨ
-  have h_lin : D.sliceDatum S g t (∑ y ∈ c.support, c y • schrodingerAct S y (boxIndicator n S)) x =
-      ∑ y ∈ c.support, c y • D.sliceDatum S g t (schrodingerAct S y (boxIndicator n S)) x := by
-    ext v
-    simp only [sliceDatum, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, mul_sum,
-      mul_left_comm (selfDualAddChar E _), ← integral_const_mul]
-    refine integral_finsetSum _ fun y _ ↦ ?_
-    -- Each integrand is a continuous function times a Schwartz–Bruhat function of `b`.
-    simpa [finFrameVector, frameAt, fromCols_map, add_comm (_ *ᵥ x), add_assoc, mul_sum,
-      mul_left_comm (selfDualAddChar E _), ← mul_assoc] using!
-      (IsSchwartzBruhat.comp ((t⁻¹.val * D.kCoord * g.adeleMatrix).map snd)
-        (by simp [← coe_snd, G.adeleMatrix, Matrix.mul_assoc, ← Matrix.map_mul]) _).integrableOn_mul
-        (by fun_prop)
   have h_off (a : p → 𝔸f E) :
       idem S.conjClosureᶜ • (x + idem S.conjClosure • a) = idem S.conjClosureᶜ • x := by
     have h_zero : idem S.conjClosureᶜ * idem S.conjClosure = 0 := by
       simp [↓idem_compl, sub_mul, idem_mul_self]
     rw [smul_add, smul_smul, h_zero, zero_smul, add_zero]
-  rw [h_lin]
+  rw [D.sliceDatum_sum_smul S g t c.support c (fun y ↦ schrodingerAct S y (boxIndicator n S))
+    (fun _ _ ↦ inferInstance) x]
   simp only [map_sum, map_smul, _root_.sum_apply, _root_.smul_apply,
     schrodingerOp_schrodingerAct_boxIndicator hS]
   congr! with y
@@ -690,6 +716,8 @@ lemma tsum_enorm_slice_le :
   have h_fin : (φ ⁻¹' B).Finite := isCovolOneLattice_ratVectors.finite_preimage hB
   exact ⟨(φ ⁻¹' B).ncard * M, fun f ↦ by simpa [← h_fin.cast_ncard_eq] using! hM φ f⟩
 
+/-- Norm-summability of the rational slices `D.slice (toAdele ∘ ξ) f`, used in
+`hasSum_theta_slice` and `hasSum_constTermAt` (`ConstantTerm.lean`). -/
 lemma summable_norm_slice : Summable fun ξ : p → E ↦ ‖D.slice (toAdele ∘ ξ) f‖ := by
   obtain ⟨M, hM⟩ := D.tsum_enorm_slice_le
   exact (ENNReal.summable_toReal ((hM f).trans_lt (by finiteness)).ne :)

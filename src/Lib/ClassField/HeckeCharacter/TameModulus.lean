@@ -7,6 +7,7 @@ public import Lib.Adelic.Unitary.CongruenceLevels
 import Lib.ClassField.HeckeCharacter.SplittingCharacters
 import Lib.ClassField.Local.ArtinMap
 import Lib.Cohomology.Etale.Basic
+import TauCeti.Analysis.Complex.Circle.BigOperators
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
@@ -101,9 +102,6 @@ lemma localChar_det (ξ : HeckeChar E) (k : ℤ) (g : Gf E n) :
   -- Both sides are products over the places `w` of `P` of `ξ (t w) * √‖t w‖ ^ k`, where `t w` is
   -- the idele with the component of the determinant of `g` at `w` and `1` elsewhere.
   let t (w : P) : (𝔸 E)ˣ := locFullIdele w.val (GeneralLinearGroup.det (atPlace w.val g))
-  -- The inclusion of the circle into `ℂ` is multiplicative.
-  have h_coe (s : Finset P) (f : P → Circle) : ((∏ w ∈ s, f w : Circle) : ℂ) = ∏ w ∈ s, (f w : ℂ) :=
-    map_prod Circle.coeHom f s
   calc localChar P ξ k (atPlaces P g).val.det
     _ = ∏ w : P, (ξ.val (t w) * √(ideleAbs (t w)) ^ k : ℂ) := by
       rw [← GeneralLinearGroup.val_det_apply, localChar, MulChar.ofUnitHom_coe]
@@ -112,7 +110,7 @@ lemma localChar_det (ξ : HeckeChar E) (k : ℤ) (g : Gf E n) :
       -- `locFullIdele`.
       exact .inl rfl
     _ = ξ.val (∏ w, t w) * √(ideleAbs (∏ w, t w)) ^ k := by
-      simp [t, h_coe, Real.sqrt_prod, ideleAbs_locFullIdele, prod_zpow, prod_mul_distrib]
+      simp [t, Circle.coe_prod, Real.sqrt_prod, ideleAbs_locFullIdele, prod_zpow, prod_mul_distrib]
     _ = _ := by rw [detOn_eq_prod, ← P.prod_coe_sort]
 
 /-- Every invertible matrix over the product of the completions at the ramified places

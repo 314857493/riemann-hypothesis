@@ -1,14 +1,7 @@
 module
 
-import TauCeti.LinearAlgebra.Charpoly.Invertible
-import TauCeti.LinearAlgebra.Charpoly.Trace
-import TauCeti.LinearAlgebra.Eigenspace.Trace
+import TauCeti.Analysis.InnerProductSpace.LineRelation
 public import Mathlib.Analysis.CStarAlgebra.Module.Constructions
-import Mathlib.Algebra.DirectSum.LinearMap
-import Mathlib.LinearAlgebra.Charpoly.BaseChange
-import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
-import Mathlib.LinearAlgebra.Eigenspace.Zero
-import Mathlib.Analysis.InnerProductSpace.NormDet
 public import Lib.Speed
 
 /-!
@@ -17,131 +10,16 @@ public import Lib.Speed
 Let `T⁺`, `T⁻` be adjoint operators on a finite-dimensional inner product space with
 `T⁺ * T⁻ = d • (1 + c • e)`, where `d, c > 0`, `e` is idempotent and `A` commutes with `T⁺` and
 `T⁻`. The traces of the `A ^ l * T⁺ ^ i`, `l, i ≥ 1`, determine the trace of `A` on the range of `e`
-(`LineRelation.trace_mul_mean_eq`): on the generalised eigenspace of `A` for each non-zero
-eigenvalue they give the eigenvalues of `T⁺`, hence the dimension and
-`|det T⁺| ^ 2 = d ^ dim * (1 + c) ^ rank e`.
-
-The first section collects what traces determine on generalised eigenspaces; in particular the
-traces of all positive powers of an invertible operator determine its characteristic polynomial
-(`LinearMap.charpoly_eq_of_trace_pow_eq_of_det_ne_zero`).
+(`LineRelation.trace_mul_mean_eq`), delegated to Tau Ceti.
 -/
 
 @[expose] public section
 
-open Module LinearMap Polynomial InnerProductSpace
+open Module LinearMap InnerProductSpace
 
 noncomputable section
 
 namespace New
-
-section GenEigenspace
-
-variable {K B B' : Type*} [Field K] [AddCommGroup B] [Module K B] [AddCommGroup B'] [Module K B']
-  {A T : End K B} {A' T' : End K B'}
-
-/-- For an operator `T` that commutes with `A`, the restriction of `T` to the generalised
-eigenspace of `A` for `μ`. -/
-abbrev restrictGenEigenspace (h : Commute A T) (μ : K) : End K (A.maxGenEigenspace μ) :=
-  T.restrict fun _ hx ↦ End.mapsTo_maxGenEigenspace_of_comm h μ hx
-
-/-- Restriction to a generalised eigenspace of `A` commutes with taking powers. -/
-lemma restrictGenEigenspace_pow (h : Commute A T) (μ : K) (i : ℕ) :
-    restrictGenEigenspace h μ ^ i = restrictGenEigenspace (h.pow_right i) μ :=
-  End.pow_restrict i _
-
-variable [Module.Finite K B] [Module.Finite K B']
-
-/-- If `T` commutes with `A`, then on the generalised eigenspace of `A` for `μ` the trace of
-`A * T` is `μ` times the trace of `T`, because `A - μ` is nilpotent there and commutes with `T`. -/
-lemma trace_restrictGenEigenspace_mul (h : Commute A T) (μ : K) :
-    trace K (A.maxGenEigenspace μ)
-        (restrictGenEigenspace (T := A * T) ((Commute.refl A).mul_right h) μ) =
-      μ * trace K (A.maxGenEigenspace μ) (restrictGenEigenspace h μ) :=
-  End.trace_restrict_mul_maxGenEigenspace h μ
-
-/-- Let `T` commute with `A` and let the finite set `S` contain all eigenvalues of `A`. Then the
-trace of `A ^ l * T` is the sum over `μ ∈ S` of `μ ^ l` times the trace of `T` on the generalised
-eigenspace of `A` for `μ`. -/
-lemma trace_pow_mul_eq_sum [IsAlgClosed K] (h : Commute A T) {S : Finset K}
-    (hS : ∀ μ : K, μ ∉ S → A.maxGenEigenspace μ = ⊥) (l : ℕ) :
-    trace K B (A ^ l * T) =
-      ∑ μ ∈ S, μ ^ l * trace K (A.maxGenEigenspace μ) (restrictGenEigenspace h μ) := by
-  have h_cover (μ : K) (hμ : A.HasEigenvalue μ) : μ ∈ S := by
-    by_contra hμS
-    apply hμ
-    exact bot_unique (End.eigenspace_le_maxGenEigenspace.trans (hS μ hμS).le)
-  exact End.trace_pow_mul_eq_sum h S h_cover l
-
-/-- The sequences `l ↦ μ ^ l`, `μ : K`, are linearly independent: two combinations of them that
-agree for all `l` have the same coefficients. -/
-lemma eq_of_sum_pow_mul_eq {S : Finset K} {a a' : K → K}
-    (h_sum : ∀ l : ℕ, ∑ μ ∈ S, μ ^ l * a μ = ∑ μ ∈ S, μ ^ l * a' μ) {μ : K} (hμ : μ ∈ S) :
-    a μ = a' μ := by
-  have h_indep : LinearIndependent K fun μ : K ↦ ⇑(powersHom K μ) :=
-    (linearIndependent_monoidHom (Multiplicative ℕ) K).comp _ (powersHom K).injective
-  have h_fun : ∑ ν ∈ S, a ν • ⇑(powersHom K ν) = ∑ ν ∈ S, a' ν • ⇑(powersHom K ν) := by
-    funext l
-    simpa [mul_comm] using h_sum l.toAdd
-  exact linearIndependent_iff'ₛ.1 h_indep S a a' h_fun μ hμ
-
-/-- Given operators `A` and `A'` and a scalar `μ`, there is a finite set that contains `μ` and all
-eigenvalues of `A` and of `A'`. -/
-lemma exists_finset_maxGenEigenspace_eq_bot (A : End K B) (A' : End K B') (μ : K) :
-    ∃ S : Finset K, μ ∈ S ∧
-      (∀ ν : K, ν ∉ S → A.maxGenEigenspace ν = ⊥) ∧
-      ∀ ν : K, ν ∉ S → A'.maxGenEigenspace ν = ⊥ := by
-  classical
-  have h_finite : {ν : K | A.maxGenEigenspace ν ≠ ⊥}.Finite :=
-    Submodule.finite_ne_bot_of_iSupIndep A.independent_maxGenEigenspace
-  have h_finite' : {ν : K | A'.maxGenEigenspace ν ≠ ⊥}.Finite :=
-    Submodule.finite_ne_bot_of_iSupIndep A'.independent_maxGenEigenspace
-  exact ⟨insert μ (h_finite.toFinset ∪ h_finite'.toFinset), Finset.mem_insert_self _ _,
-    by simp +contextual, by simp +contextual⟩
-
-/-- Let `T` commute with `A` and `T'` with `A'`. If the traces of `A ^ l * T` and `A' ^ l * T'`
-agree for all `l`, then so do the traces of `T` and `T'` on the generalised eigenspaces of `A`
-and `A'` for each `μ`. -/
-lemma trace_restrictGenEigenspace_eq [IsAlgClosed K] (h : Commute A T) (h' : Commute A' T')
-    (h_trace : ∀ l : ℕ, trace K B (A ^ l * T) = trace K B' (A' ^ l * T')) (μ : K) :
-    trace K (A.maxGenEigenspace μ) (restrictGenEigenspace h μ) =
-      trace K (A'.maxGenEigenspace μ) (restrictGenEigenspace h' μ) := by
-  obtain ⟨S, hμ, hS, hS'⟩ := exists_finset_maxGenEigenspace_eq_bot A A' μ
-  refine eq_of_sum_pow_mul_eq
-    (a := fun ν ↦ trace K (A.maxGenEigenspace ν) (restrictGenEigenspace h ν))
-    (a' := fun ν ↦ trace K (A'.maxGenEigenspace ν) (restrictGenEigenspace h' ν)) (fun l ↦ ?_) hμ
-  rw [← trace_pow_mul_eq_sum h hS, ← trace_pow_mul_eq_sum h' hS', h_trace]
-
-/-- Let `T` commute with `A` and `T'` with `A'`. If the traces of `A ^ (l + 1) * T` and
-`A' ^ (l + 1) * T'` agree for all `l`, then so do the traces of `T` and `T'` on the generalised
-eigenspaces of `A` and `A'` for each non-zero `μ`. -/
-lemma trace_restrictGenEigenspace_eq_of_ne_zero [IsAlgClosed K] (h : Commute A T)
-    (h' : Commute A' T')
-    (h_trace : ∀ l : ℕ, trace K B (A ^ (l + 1) * T) = trace K B' (A' ^ (l + 1) * T'))
-    {μ : K} (hμ : μ ≠ 0) :
-    trace K (A.maxGenEigenspace μ) (restrictGenEigenspace h μ) =
-      trace K (A'.maxGenEigenspace μ) (restrictGenEigenspace h' μ) := by
-  apply mul_left_cancel₀ hμ
-  rw [← trace_restrictGenEigenspace_mul, ← trace_restrictGenEigenspace_mul]
-  refine trace_restrictGenEigenspace_eq _ _ (fun l ↦ ?_) μ
-  rw [← mul_assoc, ← mul_assoc, ← pow_succ, ← pow_succ, h_trace]
-
-/-- For an idempotent `e`, the determinant of `1 + c e` is `(1 + c) ^ rank e`. -/
-lemma det_one_add_smul_of_isIdempotentElem {e : End K B} (he : IsIdempotentElem e) (c : K) :
-    (1 + c • e).det = (1 + c) ^ finrank K (range e) := by
-  -- The operator is `1 + c` on the range of `e` and induces the identity on the quotient.
-  have h_range (x : B) (hx : x ∈ range e) : (1 + c • e) x = (1 + c) • x := by
-    simp [he.mem_range_iff.1 hx, add_smul]
-  have h_stable (x : B) (hx : x ∈ range e) : (1 + c • e) x ∈ range e := by
-    simpa only [h_range x hx] using Submodule.smul_mem _ (1 + c) hx
-  have h_restrict : (1 + c • e).restrict h_stable = (1 + c) • 1 := by
-    ext x
-    simpa using h_range x x.property
-  have h_quotient : (range e).mapQ (range e) (1 + c • e) h_stable = 1 := by
-    ext x
-    simp
-  simp [det_eq_det_mul_det (range e) _ h_stable, h_restrict, h_quotient, det_smul]
-
-end GenEigenspace
 
 variable {B B' : Type*} [NormedAddCommGroup B] [InnerProductSpace ℂ B]
   [NormedAddCommGroup B'] [InnerProductSpace ℂ B']
@@ -173,90 +51,18 @@ namespace LineRelation
 variable {A Tp Tm e : End ℂ B} {A' Tp' Tm' e' : End ℂ B'} (h : LineRelation d c A Tp Tm e)
 include h
 
-lemma mean_eq : e = (c : ℂ)⁻¹ • ((d : ℂ)⁻¹ • (Tp * Tm) - 1) := by
-  rw [h.mul_eq, inv_smul_smul₀ (Complex.ofReal_ne_zero.2 h.d_pos.ne'), add_sub_cancel_left,
-    inv_smul_smul₀ (Complex.ofReal_ne_zero.2 h.c_pos.ne')]
-
-/-- Under the line relations, `A` commutes with `e`, which is a polynomial in `T⁺ T⁻`. -/
-lemma commute_mean : Commute A e := by
-  rw [h.mean_eq]
-  exact (((h.commute_plus.mul_right h.commute_minus).smul_right _).sub_right
-    (.one_right A)).smul_right _
-
-/-- Under the line relations, a subspace that is stable under `T⁺` and `T⁻` is stable under `e`,
-as `e` is a linear combination of `T⁺ T⁻` and the identity. -/
-lemma mapsTo_mean {H : Submodule ℂ B} (h_plus : ∀ x ∈ H, Tp x ∈ H) (h_minus : ∀ x ∈ H, Tm x ∈ H) :
-    ∀ x ∈ H, e x ∈ H := by
-  intro x hx
-  simpa [h.mean_eq] using H.smul_mem _ (H.sub_mem (H.smul_mem _ (h_plus _ (h_minus x hx))) hx)
-
-/-- The line relations (`T⁺`, `T⁻` adjoint, `T⁺ T⁻ = d (1 + c e)`, `A` commuting with both) pass
-to a subspace that is stable under `A`, `T⁺` and `T⁻`. -/
-lemma restrict {H : Submodule ℂ B} (hA : ∀ x ∈ H, A x ∈ H) (h_plus : ∀ x ∈ H, Tp x ∈ H)
-    (h_minus : ∀ x ∈ H, Tm x ∈ H) :
-    LineRelation d c (A.restrict hA) (Tp.restrict h_plus) (Tm.restrict h_minus)
-      (e.restrict (h.mapsTo_mean h_plus h_minus)) where
-  d_pos := h.d_pos
-  c_pos := h.c_pos
-  idem := by
-    ext x
-    simpa using LinearMap.congr_fun h.idem.eq x
-  adjoint x y := by simpa only [Submodule.coe_inner, restrict_apply] using h.adjoint x y
-  mul_eq := by
-    ext x
-    simpa using LinearMap.congr_fun h.mul_eq x
-  commute_plus := restrict_commute h.commute_plus hA h_plus
-  commute_minus := restrict_commute h.commute_minus hA h_minus
-
-/-- The line relations (`T⁺`, `T⁻` adjoint, `T⁺ T⁻ = d (1 + c e)`, `A` commuting with both) hold
-for the restrictions of `A`, `T⁺`, `T⁻` and `e` to the generalised eigenspace of `A` for `α`. -/
-lemma restrict_maxGenEigenspace (α : ℂ) :
-    LineRelation d c (restrictGenEigenspace (T := A) (.refl A) α)
-      (restrictGenEigenspace (T := Tp) h.commute_plus α)
-      (restrictGenEigenspace (T := Tm) h.commute_minus α)
-      (restrictGenEigenspace (T := e) h.commute_mean α) :=
-  h.restrict (fun _ hx ↦ End.mapsTo_maxGenEigenspace_of_comm (.refl A) α hx)
-    (fun _ hx ↦ End.mapsTo_maxGenEigenspace_of_comm h.commute_plus α hx)
-    (fun _ hx ↦ End.mapsTo_maxGenEigenspace_of_comm h.commute_minus α hx)
-
 variable [Module.Finite ℂ B] [Module.Finite ℂ B']
 
-/-- For operators with `T⁻` adjoint to `T⁺` and `T⁺ T⁻ = d (1 + c e)`, `e` idempotent, one has
-`|det T⁺| ^ 2 = det (T⁺ T⁻) = d ^ dim B * (1 + c) ^ rank e`. -/
-lemma norm_det_sq : ‖Tp.det‖ ^ 2 = d ^ finrank ℂ B * (1 + c) ^ finrank ℂ (range e) := by
-  have h_adjoint : Tp.adjoint = Tm := by
-    rw [(eq_adjoint_iff Tp Tm).2 h.adjoint, adjoint_adjoint]
-  apply Complex.ofReal_injective
-  calc _ = (Tm * Tp).det := by
-        rw [← normDet_eq_norm_det, ← h_adjoint]
-        exact normDet_sq Tp
-    _ = (Tp * Tm).det := by rw [map_mul, map_mul, mul_comm]
-    _ = (d : ℂ) ^ finrank ℂ B * (1 + c) ^ finrank ℂ (range e) := by
-      rw [h.mul_eq, det_smul, det_one_add_smul_of_isIdempotentElem h.idem]
-    _ = (d ^ finrank ℂ B * (1 + c) ^ finrank ℂ (range e) : ℝ) := by norm_cast
+/-- `T⁻` is the Hilbert-space adjoint of `T⁺`. -/
+private lemma adjoint_eq : Tp.adjoint = Tm := by
+  rw [(eq_adjoint_iff Tp Tm).2 h.adjoint, adjoint_adjoint]
 
-lemma det_ne_zero : Tp.det ≠ 0 := by
-  refine norm_ne_zero_iff.1 (ne_zero_pow two_ne_zero ?_)
-  rw [h.norm_det_sq]
-  have := h.d_pos
-  have := h.c_pos
-  positivity
+/-- The line relation rewritten in terms of `Tp.adjoint`. -/
+private lemma mul_adjoint_eq : Tp * Tp.adjoint = (d : ℂ) • (1 + (c : ℂ) • e) := by
+  rw [h.adjoint_eq, h.mul_eq]
 
 variable (h' : LineRelation d c A' Tp' Tm' e')
 include h'
-
-/-- Let `A, T⁺, T⁻, e` and `A', T⁺', T⁻', e'` satisfy the line relations (`T⁺`, `T⁻` adjoint,
-`T⁺ T⁻ = d (1 + c e)`) for the same `c, d > 0`. If `T⁺` and `T⁺'` have the same characteristic
-polynomial, then `e` and `e'` have the same rank: the polynomial gives the dimension and
-`det T⁺`, hence the rank. -/
-lemma finrank_range_eq_of_charpoly_eq (h_charpoly : Tp.charpoly = Tp'.charpoly) :
-    finrank ℂ (range e) = finrank ℂ (range e') := by
-  have h_dim : finrank ℂ B = finrank ℂ B' := by
-    rw [← Tp.charpoly_natDegree, h_charpoly, Tp'.charpoly_natDegree]
-  have h_pow : (1 + c) ^ finrank ℂ (range e) = (1 + c) ^ finrank ℂ (range e') :=
-    mul_left_cancel₀ (pow_pos h.d_pos (finrank ℂ B')).ne'
-      (by rw [← h'.norm_det_sq, ← LinearMap.det_eq_of_charpoly_eq h_charpoly, h.norm_det_sq, h_dim])
-  exact pow_right_injective₀ (add_pos one_pos h.c_pos) (lt_add_of_pos_right 1 h.c_pos).ne' h_pow
 
 section MatchingTraces
 
@@ -266,44 +72,18 @@ include h_trace
 
 /-- Let `A, T⁺, T⁻, e` and `A', T⁺', T⁻', e'` satisfy the line relations (`T⁺`, `T⁻` adjoint,
 `T⁺ T⁻ = d (1 + c e)`, `A` commuting with both) for the same `c, d > 0`. If the traces of
-`A ^ (l + 1) * T⁺ ^ (i + 1)` and `A' ^ (l + 1) * T⁺' ^ (i + 1)` agree for all `l, i`, then for
-each non-zero `α` the idempotents `e` and `e'` have the same rank on the generalised eigenspaces
-of `A` and `A'` for `α`. -/
-lemma finrank_range_restrictGenEigenspace_eq {α : ℂ} (hα : α ≠ 0) :
-    finrank ℂ (range (restrictGenEigenspace (T := e) h.commute_mean α)) =
-      finrank ℂ (range (restrictGenEigenspace (T := e') h'.commute_mean α)) := by
-  -- On the generalised eigenspaces for `α` the operators `T⁺` are invertible, so the traces of
-  -- their positive powers determine their characteristic polynomials.
-  have h_charpoly : (restrictGenEigenspace h.commute_plus α).charpoly =
-      (restrictGenEigenspace h'.commute_plus α).charpoly := by
-    refine LinearMap.charpoly_eq_of_trace_pow_eq_of_det_ne_zero
-      (h.restrict_maxGenEigenspace α).det_ne_zero
-      (h'.restrict_maxGenEigenspace α).det_ne_zero fun j hj ↦ ?_
-    obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hj.ne'
-    rw [restrictGenEigenspace_pow, restrictGenEigenspace_pow]
-    exact trace_restrictGenEigenspace_eq_of_ne_zero _ _ (fun l ↦ h_trace l i) hα
-  exact (h.restrict_maxGenEigenspace α).finrank_range_eq_of_charpoly_eq
-    (h'.restrict_maxGenEigenspace α) h_charpoly
-
-/-- Let `A, T⁺, T⁻, e` and `A', T⁺', T⁻', e'` satisfy the line relations (`T⁺`, `T⁻` adjoint,
-`T⁺ T⁻ = d (1 + c e)`, `A` commuting with both) for the same `c, d > 0`. If the traces of
 `A ^ (l + 1) * T⁺ ^ (i + 1)` and `A' ^ (l + 1) * T⁺' ^ (i + 1)` agree for all `l, i`, then so do
 the traces of `A * e` and `A' * e'`, which are those of `A` and `A'` on the ranges of `e` and
 `e'`. -/
 theorem trace_mul_mean_eq :
     trace ℂ B (A * e) = trace ℂ B' (A' * e') := by
-  -- Both traces are sums over a finite set containing the eigenvalues of `A` and `A'`: the term of
-  -- `α` is `α` times the rank of the idempotent on the generalised eigenspace for `α`.
-  obtain ⟨S, -, hS, hS'⟩ := exists_finset_maxGenEigenspace_eq_bot A A' 0
-  rw [← pow_one A, ← pow_one A', trace_pow_mul_eq_sum h.commute_mean hS,
-    trace_pow_mul_eq_sum h'.commute_mean hS']
-  refine Finset.sum_congr rfl fun α _ ↦ ?_
-  obtain rfl | hα := eq_or_ne α 0
-  · rw [pow_one, zero_mul, zero_mul]
-  -- The trace of an idempotent is its rank.
-  simp only [(h.restrict_maxGenEigenspace α).idem.isProj_range.trace,
-    (h'.restrict_maxGenEigenspace α).idem.isProj_range.trace,
-    h.finrank_range_restrictGenEigenspace_eq h' h_trace hα]
+  refine LinearMap.trace_mul_eq_of_trace_pow_mul_pow_eq_of_mul_adjoint_eq h.idem h'.idem
+    h.d_pos.ne' (add_pos one_pos h.c_pos) h.c_pos.ne' h.mul_adjoint_eq h'.mul_adjoint_eq
+    h.commute_plus (h.adjoint_eq.symm ▸ h.commute_minus) h'.commute_plus
+    (h'.adjoint_eq.symm ▸ h'.commute_minus) fun l i hl hi ↦ ?_
+  obtain ⟨l', rfl⟩ := Nat.exists_eq_succ_of_ne_zero hl.ne'
+  obtain ⟨i', rfl⟩ := Nat.exists_eq_succ_of_ne_zero hi.ne'
+  exact h_trace l' i'
 
 end MatchingTraces
 

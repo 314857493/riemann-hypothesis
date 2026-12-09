@@ -221,16 +221,16 @@ variable {ℓ : ℕ} [ThePrime ℓ] {E : Type} [Field E] [EmbeddedNumberField E]
 /-! ### The first prime -/
 
 /-- Let `g₀` be inertial at a place of `S₀` prime to `ℓ`, and let `W` be a neighbourhood of `g₀`.
-Then there is a prime `P₀` with data `l`, whose norm no prime of `S₀` divides, such that `{P₀}`,
-with all slopes `0`, satisfies `IsTiedPrimes`. That is, `P₀` has prime norm, differs from its
-complex conjugate `P̄₀`, both lie outside `S₀`, and the conditions on later primes are empty. The
-condition on the norm lets the Greenberg–Wiles count keep its extra primes away from `P₀` and
-`P̄₀`. -/
-lemma exists_isTiedPrimes_singleton {O ι : Type} [CommRing O] {W : Set Gal(Ω/E)}
-    (hg₀ : g₀ ∈ inertiaAbove (S₀ \ placesDividing E ℓ)) (hW : W ∈ nhds g₀)
-    (V : ι → Gal(Ω/E) → Prop) (N : ℕ) :
+Then there is a prime `P₀` with auxiliary data `l : AuxPrimeData E (ℓ ^ N)` such that `{P₀}` is
+auxiliary for `S₀`, `IsAuxPrimeDataAt (placesDividing E ℓ) P₀ l` holds, `l.frob ∈ W`, and no place
+in `S₀` divides `P₀.q`. -/
+private lemma exists_first_auxPrimeData {W : Set Gal(Ω/E)}
+    (hg₀ : g₀ ∈ inertiaAbove (S₀ \ placesDividing E ℓ)) (hW : W ∈ nhds g₀) (N : ℕ) :
     ∃ (P₀ : FinPlace E) (l : AuxPrimeData E (ℓ ^ N)),
-      IsTiedPrimes ℓ S₀ V W N P₀ {P₀} fun _ : FinPlace E ↦ (l, (0 : ι → O)) := by
+      IsAuxiliary S₀ {P₀} ∧
+      IsAuxPrimeDataAt (placesDividing E ℓ) P₀ l ∧
+      l.frob ∈ W ∧
+      ∀ v ∈ S₀, v ∉ placesDividing E P₀.q := by
   -- Avoid the primes that divide the norm of a prime of `S₀`; these include `S₀`.
   let R : Set (FinPlace E) := ⋃ v ∈ S₀, placesDividing E v.q
   have hR : R.Finite := S₀.finite_toSet.biUnion fun v _ ↦
@@ -252,10 +252,24 @@ lemma exists_isTiedPrimes_singleton {O ι : Type} [CommRing O] {W : Set Gal(Ω/E
   have h_split : star P₀ ≠ P₀ := (hl_anti _ Set.subset_union_right).star_ne
   have h_notMem : P₀ ∉ S₀ ∧ star P₀ ∉ S₀ := ⟨mt (hS₀ P₀) hP₀R, mt (hS₀ (star P₀)) hP₀R'⟩
   have h_aux : IsAuxiliary S₀ {P₀} := by simpa [IsAuxiliary, h_prime, h_split] using h_notMem
+  exact ⟨P₀, l, h_aux, hl_anti _ Set.subset_union_right, hl_near, h_norm⟩
+
+/-- Let `g₀` be inertial at a place of `S₀` prime to `ℓ`, and let `W` be a neighbourhood of `g₀`.
+Then there is a prime `P₀` with data `l`, whose norm no prime of `S₀` divides, such that `{P₀}`,
+with all slopes `0`, satisfies `IsTiedPrimes`. That is, `P₀` has prime norm, differs from its
+complex conjugate `P̄₀`, both lie outside `S₀`, and the conditions on later primes are empty. The
+condition on the norm lets the Greenberg–Wiles count keep its extra primes away from `P₀` and
+`P̄₀`. -/
+lemma exists_isTiedPrimes_singleton {O ι : Type} [CommRing O] {W : Set Gal(Ω/E)}
+    (hg₀ : g₀ ∈ inertiaAbove (S₀ \ placesDividing E ℓ)) (hW : W ∈ nhds g₀)
+    (V : ι → Gal(Ω/E) → Prop) (N : ℕ) :
+    ∃ (P₀ : FinPlace E) (l : AuxPrimeData E (ℓ ^ N)),
+      IsTiedPrimes ℓ S₀ V W N P₀ {P₀} fun _ : FinPlace E ↦ (l, (0 : ι → O)) := by
+  obtain ⟨P₀, l, h_aux, hl_data, hl_near, h_norm⟩ := exists_first_auxPrimeData hg₀ hW N
   exact ⟨P₀, l,
     { auxiliary := h_aux
       first_mem := mem_singleton_self P₀
-      isAuxPrimeDataAt := by simpa using hl_anti _ Set.subset_union_right
+      isAuxPrimeDataAt := by simpa using hl_data
       char_frob_eq_ite := by simp +contextual
       first_frob_mem := hl_near
       first_slope := rfl
@@ -281,13 +295,12 @@ lemma finite_tiedSelmer (ha : a ∣ ℓ ^ M) (R J : Finset (FinPlace E))
 variable {V : ι → Gal(Ω/E) → Prop} {W : Set Gal(Ω/E)} {P₀ : FinPlace E} {J : Finset (FinPlace E)}
   {x : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)} {i j : ι}
 
-open scoped Classical
-
 section TiedPrimes
 
 variable (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x)
 include hp
 
+open scoped Classical in
 /-- Let `J` satisfy `IsTiedPrimes ℓ S₀ V W N P₀ J x`: its primes lie outside `S₀ ∪ S̄₀` and come
 with a place, a Frobenius element, the tame generator `γ_v = (x v).1.tameGenerator`, a character to
 `ℤ / ℓ ^ N` and slopes. Let `a ∣ ℓ ^ M`, let `R` be any finite set of places and `K` any set of
@@ -337,6 +350,7 @@ lemma tiedSelmer_le_of_slope_eq_zero (ha : a ∣ ℓ ^ M) (h_slope : ∀ v ∈ J
   exact mem_selmerModule_of_subset (T.selmerModule_inf_ker_le hp ha ∅ _ ⟨hc, h_ker⟩)
     Set.subset_union_left (by simp [unionWithConj])
 
+open scoped Classical in
 /-- Let `IsTiedPrimes ℓ S₀ V W N P₀ J x` hold: `J` is a set of primes outside `S₀` with data and
 slopes `x` to level `ℓ ^ N`, first prime `P₀` of slope `0` with Frobenius element in `W`, and `V j`
 true at Frobenius elements where the slope for `j` is not zero. Let `P` with data `l` be a new
@@ -358,6 +372,7 @@ lemma tiedSelmer_insert_inf_ker_le {P : FinPlace E} {l : AuxPrimeData E (ℓ ^ N
   exact T.selmerModule_inf_ker_le (hp.insert_of_isNewAuxiliaryPrime hl 0) ha J
     (T.classRelations ∪ tieRelations J x j)
 
+open scoped Classical in
 omit hp in
 /-- Add a prime `𝔮 = P` outside `J`, with Frobenius element `l.frob`, tame generator
 `l.tameGenerator` and slopes `s`. The tied Selmer group `Sel(J)` of the Selmer datum `T` modulo
@@ -385,6 +400,7 @@ lemma tiedSelmer_update_le {P : FinPlace E} {l : AuxPrimeData E (ℓ ^ N)} (hP :
   ext ⟨b, k⟩
   simp [evalConjPair_apply, h_new b]
 
+open scoped Classical in
 /-- Let `IsTiedPrimes ℓ S₀ V W N P₀ J x` hold. Let `𝔮 = P` with data `l` be a new auxiliary prime
 for datum `i`: it can be added to `J` with any slope for `i`. Let `φ = l.frob`,
 `γ = l.tameGenerator`, `g^{-c}` the inverse of the complex conjugate of `g`, and `a ∣ ℓ ^ M`. For

@@ -50,6 +50,31 @@ open Algebra IsScalarTower IsLocalization.Away algebraMap Function
 
 variable {p : ℕ} [ThePrime p]
 
+/-- If `(ν ^ a • y) * (mu : BPlus) ^ (N + 1) = c` in `Bmax` for `c : BPlus`, with `mu ∣ ν` and
+`φ^n y ∈ hodgeFil (-a)` for all `n ≥ 0`, then `(mu : BPlus) ∣ c`. -/
+private lemma mu_dvd_of_mul_pow_eq_BPlus {y : Bmax} {a N : ℕ} {ν : Ainf} (hν : mu ∣ ν)
+    (hy : ∀ n : ℕ, ↑((⟨Multiplicative.ofAdd n, 1⟩ : FrobGal) • y) ∈ hodgeFil (-a))
+    {c : BPlus} (hc : (ν ^ a • y) * ((mu : BPlus) : Bmax) ^ (N + 1) = c) :
+    (mu : BPlus) ∣ c := by
+  obtain ⟨s, hs⟩ := hν
+  -- `μ` divides whatever has `θ (φ^n ·) = 0` for all `n`, in `Ainf` and hence in `BPlus`;
+  -- and `θ (φ^n c) = 0` means `φ^n c ∈ hodgeFil 1`
+  refine c.dvd_of_thetaBPlus_frobEnd_eq_zero mu_dvd_of_theta_frobEnd fun n ↦ ?_
+  rw [← thetaBdR_algebraMap_BPlus, ← algebraMap_mem_hodgeFil_one_iff]
+  set w : BdRPlus := ↑(frobEnd^[n] s ^ a) * ↑(frobEnd^[n] mu) ^ (a + (N + 1)) with hw
+  -- apply `φ^n` to `hc` and map it to `BdR`
+  have h_eq :
+      (((frobEnd^[n] c : BPlus) : BdRPlus) : BdR) = ↑((⟨.ofAdd n, 1⟩ : FrobGal) • y) * ↑w := by
+    simpa [hs, hw, smul_def, ← algebraMap_apply, FrobGal.smul_def, pow_add, mul_pow,
+      mul_comm, mul_assoc] using
+      congrArg (fun z : Bmax ↦ (((⟨.ofAdd n, 1⟩ : FrobGal) • z : Bmax) : BdR)) hc.symm
+  -- `ξ` divides `φ^n μ`, so `w ∈ hodgeFil (a + N + 1)`, while `φ^n y ∈ hodgeFil (-a)`
+  have h_xi : xi ∣ frobEnd^[n] mu := theta_eq_zero_iff_xi_dvd.mp (theta_iterate_frobEnd_mu n)
+  have hw_mem : (w : BdR) ∈ hodgeFil (a + (N + 1) : ℕ) :=
+    algebraMap_mem_hodgeFil_iff_xi_pow_dvd.mpr
+      ((pow_dvd_pow_of_dvd (map_dvd _ h_xi) _).mul_left _)
+  simpa only [h_eq] using hodgeFil_anti (by lia) (mul_mem_hodgeFil (hy n) hw_mem)
+
 /-- Let y ∈ B, a ∈ ℕ, and let ν ∈ A_inf be divisible by μ. If the image of φ^n(y) in B_dR lies
 in t^(−a)B_dR^+ for every n ≥ 0, then ν^a y lies in the image of B^+.
 
@@ -57,31 +82,13 @@ Here φ^n(y) is the action of `(ofAdd n, 1)` in `FrobGal`, and `hodgeFil (-a)` i
 lemma pow_smul_mem_range_BPlus (y : Bmax) (a : ℕ) {ν : Ainf} (hν : mu ∣ ν)
     (hy : ∀ n : ℕ, ↑((⟨Multiplicative.ofAdd n, 1⟩ : FrobGal) • y) ∈ hodgeFil (-a)) :
     ∃ c : BPlus, c = ν ^ a • y := by
-  -- Write `ν = μ s` and `μ ^ N ν ^ a y = c` with `c` in `BPlus`. As long as `N > 0`, `μ` divides
+  -- Write `μ ^ N ν ^ a y = c` with `c` in `BPlus`. As long as `N > 0`, `μ` divides
   -- `c` and can be cancelled, so `N` goes down to `0`.
-  obtain ⟨s, hs⟩ := hν
   obtain ⟨N, c, hc⟩ := surj (mu : BPlus) (ν ^ a • y)
   induction N generalizing c with
   | zero => exact ⟨c, by simpa using hc.symm⟩
   | succ N ih =>
-    obtain ⟨d, rfl⟩ : (mu : BPlus) ∣ c := by
-      -- `μ` divides whatever has `θ (φ^n ·) = 0` for all `n`, in `Ainf` and hence in `BPlus`;
-      -- and `θ (φ^n c) = 0` means `φ^n c ∈ hodgeFil 1`
-      refine c.dvd_of_thetaBPlus_frobEnd_eq_zero mu_dvd_of_theta_frobEnd fun n ↦ ?_
-      rw [← thetaBdR_algebraMap_BPlus, ← algebraMap_mem_hodgeFil_one_iff]
-      set w : BdRPlus := ↑(frobEnd^[n] s ^ a) * ↑(frobEnd^[n] mu) ^ (a + (N + 1)) with hw
-      -- apply `φ^n` to `hc` and map it to `BdR`
-      have h_eq :
-          (((frobEnd^[n] c : BPlus) : BdRPlus) : BdR) = ↑((⟨.ofAdd n, 1⟩ : FrobGal) • y) * ↑w := by
-        simpa [hs, hw, smul_def, ← algebraMap_apply, FrobGal.smul_def, pow_add, mul_pow,
-          mul_comm, mul_assoc] using
-          congrArg (fun z : Bmax ↦ (((⟨.ofAdd n, 1⟩ : FrobGal) • z : Bmax) : BdR)) hc.symm
-      -- `ξ` divides `φ^n μ`, so `w ∈ hodgeFil (a + N + 1)`, while `φ^n y ∈ hodgeFil (-a)`
-      have h_xi : xi ∣ frobEnd^[n] mu := theta_eq_zero_iff_xi_dvd.mp (theta_iterate_frobEnd_mu n)
-      have hw_mem : (w : BdR) ∈ hodgeFil (a + (N + 1) : ℕ) :=
-        algebraMap_mem_hodgeFil_iff_xi_pow_dvd.mpr
-          ((pow_dvd_pow_of_dvd (map_dvd _ h_xi) _).mul_left _)
-      simpa only [h_eq] using hodgeFil_anti (by lia) (mul_mem_hodgeFil (hy n) hw_mem)
+    obtain ⟨d, rfl⟩ : (mu : BPlus) ∣ c := mu_dvd_of_mul_pow_eq_BPlus hν hy hc
     -- cancel one factor `μ` in `hc`
     refine ih d ((algebraMap_isUnit (mu : BPlus)).mul_left_cancel ?_)
     rw [← map_mul, ← hc]
@@ -156,20 +163,26 @@ lemma exists_pow_dvd_sub_of_separable {K T R : Type*} [Field K] [CommRing T] [Co
     rw [h_taylor, pow_succ, pow_mul]
     exact (pow_dvd_pow_of_dvd hs 2).mul_left r
 
-/-- Let `c` be a chart for `toGp` (`hc`) and let `a` lie in the field fixed by `toGp Γ`. Then for
-every `m` some `t` in `c.bicommutant` is congruent to `a` modulo `ξ ^ m` in `B_dR⁺`. -/
-lemma Lift.Chart.IsChartOf.exists_mem_bicommutant_xi_pow_dvd_sub (hc : c.IsChartOf 𝒥.toGp)
-    {a : PadicAlgCl p} (ha : a ∈ localFieldOf Γ) (m : ℕ) :
-    ∃ t ∈ c.bicommutant, (xi : BdRPlus) ^ m ∣ t - a := by
-  -- `T` is `c.bicommutant` as a `ℚ_[p]`-subalgebra (`ℤ_[p]`-linear maps on `BPlus` are
-  -- `ℚ_[p]`-linear).
-  have h_scalar (r : ℚ_[p]) : algebraMap ℚ_[p] BPlus r ∈ c.bicommutant := fun G _ ↦
+/-- The bicommutant `c.bicommutant` viewed as a `ℚ_[p]`-subalgebra of `BPlus`, since `ℤ_[p]`-linear
+maps on `BPlus` are `ℚ_[p]`-linear. -/
+private noncomputable def Lift.Chart.bicommutantSubalgebra (c : Chart) :
+    Subalgebra ℚ_[p] BPlus where
+  toSubsemiring := c.bicommutant.toSubsemiring
+  algebraMap_mem' r G _ :=
     LinearMap.ext
       ((linearMap_compatibleSMul (nonZeroDivisors ℤ_[p]) ..).map_smul (G.restrictScalars ℤ_[p]) r)
-  let T : Subalgebra ℚ_[p] BPlus := ⟨c.bicommutant.toSubsemiring, h_scalar⟩
-  -- by Galois theory `a = θ t` with `t` in `T`: what fixes `θ` of `c.S` lies in `toGp Γ`
+
+/-- For a chart `c` of `𝒥.toGp`, any element `a` of `localFieldOf Γ` lies in the image of
+`c.bicommutantSubalgebra` under `thetaBPlus`: any `g : Gp p` fixing `θ(c.S)` lies in `𝒥.toGp Γ`,
+so fixes `a`. -/
+private lemma Lift.Chart.IsChartOf.mem_map_thetaBPlus_bicommutantSubalgebra
+    (hc : c.IsChartOf 𝒥.toGp) {a : PadicAlgCl p} (ha : a ∈ localFieldOf Γ) :
+    (a : ℂ_[p]) ∈ c.bicommutantSubalgebra.map thetaBPlus := by
+  -- by Galois theory `a = θ t` with `t` in `c.bicommutantSubalgebra`: what fixes `θ` of `c.S`
+  -- lies in `toGp Γ`
   have ha_fixed (g : Gp p)
-      (hg : ∀ n : ℕ, ∀ x ∈ (c.thetaPhiInvS n).range, x ∈ T.map thetaBPlus → g • x = x) :
+      (hg : ∀ n : ℕ, ∀ x ∈ (c.thetaPhiInvS n).range,
+        x ∈ c.bicommutantSubalgebra.map thetaBPlus → g • x = x) :
       g a = a := by
     have h_fix (s : c.S) : g • c.thetaPhiInvS 0 s = c.thetaPhiInvS 0 s :=
       hg 0 _ ⟨s, rfl⟩ ⟨_, Chart.ainfToBPlus_mem_bicommutant _, thetaBPlus_ainf _⟩
@@ -177,7 +190,16 @@ lemma Lift.Chart.IsChartOf.exists_mem_bicommutant_xi_pow_dvd_sub (hc : c.IsChart
       simpa [smul_algebraMap_wittFq_eq_iff, thetaPhiInv, ← coe_wittToQpBar] using
         h_fix ⟨_, c.S.algebraMap_mem b⟩
     exact ha ⟨g, hc g ⟨h_const, Subtype.ext (h_fix c.z)⟩⟩
-  obtain ⟨t, ht, _⟩ : (a : ℂ_[p]) ∈ T.map thetaBPlus := c.mem_of_fixed_thetaPhiInvS ha_fixed
+  exact c.mem_of_fixed_thetaPhiInvS ha_fixed
+
+/-- Let `c` be a chart for `toGp` (`hc`) and let `a` lie in the field fixed by `toGp Γ`. Then for
+every `m` some `t` in `c.bicommutant` is congruent to `a` modulo `ξ ^ m` in `B_dR⁺`. -/
+lemma Lift.Chart.IsChartOf.exists_mem_bicommutant_xi_pow_dvd_sub (hc : c.IsChartOf 𝒥.toGp)
+    {a : PadicAlgCl p} (ha : a ∈ localFieldOf Γ) (m : ℕ) :
+    ∃ t ∈ c.bicommutant, (xi : BdRPlus) ^ m ∣ t - a := by
+  let T : Subalgebra ℚ_[p] BPlus := c.bicommutantSubalgebra
+  obtain ⟨t, ht, _⟩ : (a : ℂ_[p]) ∈ T.map thetaBPlus :=
+    hc.mem_map_thetaBPlus_bicommutantSubalgebra ha
   -- so `ξ ∣ t - a`, which Newton's iteration improves to `ξ ^ m`
   have h_xi_dvd : (xi : BdRPlus) ∣ algebraMap T BdRPlus ⟨t, ht⟩ - a := by
     simpa [← thetaBdR_eq_zero_iff, sub_eq_zero]

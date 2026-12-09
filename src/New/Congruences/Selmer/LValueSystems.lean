@@ -178,6 +178,24 @@ lemma exists_finPart_baseChange_eq (x : unitary (𝔸 D.E)) :
   change (τ.toAutChar.val x).val = (τ.toAutChar.val (divStar (finIdeleIncl y))).val
   simpa [field] using h_one
 
+/-- For a tame character `τ` supported on an auxiliary set `I` with `IsFromU1` avatar, if `y` is a
+finite idele representing `u` on all tame characters, then `τ.invAvatar` evaluates at the Galois
+lift of `divStarClass I (y ^ (-δ))` to `ιℓ ((τ ^ δ)(u))`. -/
+private lemma invAvatar_galoisLift_divStarClass_zpow {I : Finset (FinPlace D.E)}
+    (hI : IsAuxiliary (badPlaces D ℓ) I) (δ : ℤˣ) {τ : D.TameChar}
+    (hτ : ∀ v : FinPlace D.E, v ∉ I → τ.tamePart v = 1)
+    (hψ : IsFromU1 (placesDividing D.E ℓ) I τ.invAvatar) {u : unitary (𝔸 D.E)}
+    {y : (𝔸f D.E)ˣ}
+    (hy : ∀ τ' : D.TameChar, τ'.toAutChar.val u = (τ'.toAutChar.baseChange.finPart y).val) :
+    τ.invAvatar (galoisLift (divStarClass I (y ^ (-δ.val)))) =
+      ιℓ ((τ.zpowOfAuxiliary δ hI hτ).toAutChar.val u).val := by
+  have h_lift (z : (𝔸f D.E)ˣ) : τ.invAvatar (galoisLift (divStarClass I z)) =
+      ιℓ (τ.toAutChar.baseChange.finPart z)⁻¹ :=
+    (hψ.apply_galoisLift (Quotient.out_eq _).symm).trans
+      (invAvatar_eq_of_artinMap_eq (Quotient.out_eq _).symm)
+  rw [h_lift, hy]
+  simp
+
 /-- At a single auxiliary modulus `I`, an integral measure `F` and sign `δ` give an element `Θ` of
 the group ring of `Cl_I` over `ℤ̄_ℓ` whose evaluation at the trivial character gives `ιℓ (F τ)`
 whenever `τ` has modulus `I` and trivial automorphic character, and whose evaluation at
@@ -209,16 +227,8 @@ private lemma exists_groupRingEval_eq_at_auxiliary {F : D.TameChar → ℂ}
     simp only [Θ, groupRingEval_sum_single]
     rfl
   refine ⟨Θ, fun τ hQ h1 ↦ by simp [hΘ, h_sum τ hQ, h1], fun τ hτ hψ ↦ ?_⟩
-  have h_lift (z : (𝔸f D.E)ˣ) : τ.invAvatar (galoisLift (divStarClass I z)) =
-      ιℓ (τ.toAutChar.baseChange.finPart z)⁻¹ :=
-    (hψ.apply_galoisLift (Quotient.out_eq _).symm).trans
-      (invAvatar_eq_of_artinMap_eq (Quotient.out_eq _).symm)
-  have h_char (j : J) : τ.invAvatar (galoisLift (divStarClass I (y (u j) ^ (-δ.val)))) =
-      ιℓ ((τ.zpowOfAuxiliary δ hI hτ).toAutChar.val (u j)).val := by
-    rw [h_lift, hy]
-    simp
   rw [hΘ, h_sum _ rfl]
-  simp only [map_sum, map_mul, h_char]
+  simp only [map_sum, map_mul, invAvatar_galoisLift_divStarClass_zpow hI δ hτ hψ (hy _)]
 
 /-- Let `F` be a function on tame characters `τ` that is an integral measure: on each modulus `I` it
 is `τ ↦ ∑ j, α j τ(u j)` for finitely many points `u j` and coefficients `α j` that are integral

@@ -1,7 +1,9 @@
 module
 
 public import TauCeti.Analysis.Complex.AppellHumbert.Positive
-import TauCeti.Analysis.Complex.AppellHumbert.PoincareSeries
+import TauCeti.Analysis.Complex.AppellHumbert.BasePoints
+import TauCeti.Analysis.Complex.AppellHumbert.Frobenius
+import TauCeti.Analysis.Analytic.Uniqueness
 import Mathlib.Algebra.Azumaya.Basic
 import Mathlib.Algebra.Central.End
 import Mathlib.Algebra.Module.StablyFree.Basic
@@ -217,38 +219,9 @@ lemma IsAppellHumbert.poincareSeries_mem_thetaSpace_and_quotMean
     contrapose! mean
     simp [mean, hB.ne_zero, eq_comm]
 
-omit [IsFullRankLattice L] in
-/-- The form `B (I • u) v + I * B u v`, which is `2 I` times the part of `B` that is complex-linear
-in the first variable, is symmetric. -/
-lemma IsAppellHumbert.linearPart_symm (u v : V) :
-    B (I • u) v + I * B u v = B (I • v) u + I * B v u := by
-  simpa [Complex.ext_iff, hB.re_symm, add_comm] using hB.re_symm (I • u) (I • v)
-
 section
 
 omit hB [IsFullRankLattice L]
-
-/-- Restrict the semicharacter to the lattice to obtain a bundled Appell–Humbert datum. -/
-def IsAppellHumbert.toAppellHumbertData (h : IsAppellHumbert B χ) :
-    TauCeti.AppellHumbertData L where
-  form := B
-  re_form_comm := h.re_symm
-  semichar l := ⟨χ l, mem_sphere_zero_iff_norm.mpr (h.norm_eq_one l l.property)⟩
-  semichar_add_eq_circleExp_mul_mul l m := by
-    ext
-    simp only [Submodule.coe_add, h.semicharacter l l.property m m.property, riemannForm_def]
-    rw [mul_comm (χ l * χ m), ← mul_assoc]
-    congr 2
-    push_cast
-    field_simp [Real.pi_ne_zero]
-
-/-- The bundled datum has the same theta functions, with the same law of translation. -/
-lemma IsAppellHumbert.mem_thetaSpace_toAppellHumbertData (h : IsAppellHumbert B χ) :
-    f ∈ h.toAppellHumbertData.thetaSpace ↔ f ∈ B.thetaSpace χ := by
-  rw [TauCeti.AppellHumbertData.mem_thetaSpace_iff]
-  change (_ ∧ _) ↔ Differentiable ℂ f ∧ ∀ l ∈ L, ∀ z : V,
-    f (z + l) = χ l * exp (B l z + B l l / 2) * f z
-  simp [IsAppellHumbert.toAppellHumbertData, TauCeti.AppellHumbertData.factor_def, Subtype.forall]
 
 /-- Positivity of the Riemann form gives positivity of the bundled datum. -/
 lemma IsAppellHumbert.isPositive_toAppellHumbertData (h : IsAppellHumbert B χ)
@@ -273,231 +246,21 @@ lemma IsAppellHumbert.exists_mem_thetaSpace_ne_zero : ∃ f ∈ B.thetaSpace χ,
 /-- For Appell–Humbert data (B, χ) with positive Riemann form (instances `hB`, `hp`), `L` has finite
 index in its dual lattice, as both are full lattices. -/
 lemma IsAppellHumbert.finite_dualLattice_quotient :
-    Finite (B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup) := by
+    Finite (B.dualLattice ⧸ B.latticeInDual) := by
   refine (finiteQuotient_iff _).mpr ?_
   simp [ZLattice.rank ℝ, (submoduleOfEquivOfLe hB.le_dualLattice).finrank_eq]
 
-/-- The form `T u v = (i / 2) (C (i u) v + i C u v)`, which is minus the part of `C` that is
-complex-linear in the first variable. -/
-private def linearPartForm (C : RealComplexForm V) : RealComplexForm V :=
-  (I / 2) • (C ∘L .lsmul ℝ ℂ I + I • C)
-
-omit [IsFullRankLattice L] hB hp in
-/-- The twisted translates of a theta function `f`, `(u, z) ↦ thetaShift B u f z`, form a continuous
-function of two variables. -/
-private lemma continuous_uncurry_thetaShift (f : B.thetaSpace χ) :
-    Continuous ↿(fun u : V ↦ B.thetaShift u f) :=
-  .mul (by fun_prop) ((differentiable_of_mem_thetaSpace f.prop).continuous.comp (by fun_prop))
-
-/-- For tuples `s`, `t` of theta functions, the function
-`x ↦ exp (T b b / 2) * ∑ i, conj ((thetaShift x (s i)) 0) * (thetaShift x (t i)) b` on `V`, with `T`
-the form `linearPartForm B`. Its mean over `V ⧸ L` pairs `s` with `t`. -/
-private def pairingIntegrand {n : ℕ} (s t : Fin n → B.thetaSpace χ) (b : V) : V → ℂ :=
-  fun x : V ↦
-    (linearPartForm B b b / 2).exp *
-      ∑ i : Fin n, conj (B.thetaShift x (s i) 0) * B.thetaShift x (t i) b
-
 omit [IsFullRankLattice L] hp in
-/-- The integrand `pairingIntegrand s t b` is continuous and periodic under `L`. -/
-private lemma isContPeriodic_pairingIntegrand {n : ℕ}
-    (s t : Fin n → B.thetaSpace χ) (b : V) :
-    IsContPeriodic L.toAddSubgroup (pairingIntegrand s t b) := by
-  refine ⟨?_, fun l hl x ↦ ?_⟩
-  · have shift_cont := continuous_uncurry_thetaShift (B := B) (χ := χ)
-    unfold pairingIntegrand
-    fun_prop
-  -- Translating by `l ∈ L` multiplies every translate of a theta function by one scalar `c`, and
-  -- `conj c * c = ‖c‖ ^ 2 = 1`.
-  let c : ℂ := exp (-(Real.pi * I * B.riemannForm x l)) * χ l
-  have h_shift (f : B.thetaSpace χ) : B.thetaShift (l + x) f = c • B.thetaShift x f := by
-    rw [add_comm l x]
-    exact hB.thetaShift_add_eq_smul_of_mem f.prop x hl
-  have h_norm_c : ‖c‖ = 1 := by simp [c, norm_exp, hB.norm_eq_one l hl]
-  have h_conj_mul : conj c * c = 1 := by simp [conj_mul', h_norm_c]
-  simp [pairingIntegrand, h_shift, mul_mul_mul_comm _ (conj _), h_conj_mul]
-
-/-- The mean over `V ⧸ L` of `pairingIntegrand s t b`; at `b = 0` it is the inner product of the
-tuples `s` and `t` of theta functions. -/
-private def pairingMean {n : ℕ} (s t : Fin n → B.thetaSpace χ) (b : V) : ℂ :=
-  quotMean L.toAddSubgroup (pairingIntegrand s t b)
-
-omit hp in
-/-- The mean `pairingMean s t` is holomorphic in `b`. -/
-private lemma differentiable_pairingMean {n : ℕ} (s t : Fin n → B.thetaSpace χ) :
-    Differentiable ℂ (pairingMean s t) := by
-  -- `T = linearPartForm B` is symmetric, so `b ↦ T b b` is holomorphic; `fun_prop` below uses
-  -- `T_symm` and `shift_cont`.
-  have T_symm {u v : V} : linearPartForm B u v = linearPartForm B v u :=
-    congrArg (fun z : ℂ ↦ I / 2 * z) (hB.linearPart_symm u v)
-  have shift_cont (f : B.thetaSpace χ) : Continuous ↿(fun u : V ↦ B.thetaShift u f) :=
-    continuous_uncurry_thetaShift f
-  -- By periodicity the integrand does not depend on the representative of a class of `V ⧸ L`.
-  have h_out (c x : V) : pairingIntegrand s t c (QuotientAddGroup.mk x : V ⧸ L.toAddSubgroup).out =
-      pairingIntegrand s t c x :=
-    (isContPeriodic_pairingIntegrand s t c).apply_out_mk x
-  -- The integrand at representatives is continuous in `(b, q)` and holomorphic in `b`.
-  have h_cont (a : V) (q : V ⧸ L.toAddSubgroup) :
-      ContinuousAt
-        (Function.uncurry fun (c : V) (q : V ⧸ L.toAddSubgroup) ↦ pairingIntegrand s t c (out q))
-        (a, q) := by
-    refine ((isQuotientMap_mk _).continuous_lift_prod_right ?_).continuousAt
-    simp only [Function.uncurry_apply_pair, h_out]
-    simp only [pairingIntegrand]
-    fun_prop
-  have h_diff (a : V) (q : V ⧸ L.toAddSubgroup) :
-      DifferentiableAt ℂ (fun c : V ↦ pairingIntegrand s t c (out q)) a := by
-    have t_diff (i : Fin n) := differentiable_of_mem_thetaSpace (t i).prop
-    simp only [pairingIntegrand]
-    fun_prop
-  -- Hence the integrand is an analytic family, and its mean over `V ⧸ L` is analytic.
-  exact fun b ↦ ((isAnalyticFamily_of_differentiable
-    (.of_forall fun a q ↦ ⟨h_cont a q, h_diff a q⟩)).analyticAt_integral _).differentiableAt
-
-omit hp in
-/-- Swapping the tuples and the sign of `b` conjugates `pairingMean`, the mean over `V ⧸ L` of
-`pairingIntegrand s t b`. -/
-private lemma pairingMean_neg {n : ℕ} (s t : Fin n → B.thetaSpace χ) (b : V) :
-    pairingMean t s (-b) = conj (pairingMean s t b) := by
-  -- After translating the mean by `b`, the integrands agree up to conjugation: the theta values
-  -- match, and so do the exponents, written here as they appear after unfolding.
-  have h_exponent (x : V) :
-      (I / 2 * B (I • b) b + I / 2 * I * B b b) / 2 +
-          (-((conj (B x x) + conj (B x b) + (conj (B b x) + conj (B b b))) / 2) +
-            (-((B x x + B x b + (B b x + B b b)) / 2) + (B b b + B x b))) =
-        (-(I / 2 * conj (B (I • b) b)) + I / 2 * I * conj (B b b)) / 2 +
-          (-(B x x / 2) + (-(conj (B x x) / 2) + -conj (B x b))) := by
-    -- Use symmetry of the real part, including at `I • b`, in both components.
-    apply Complex.ext <;> simp [hB.re_symm, neg_div] <;> ring
-  have h_integrand (x : V) :
-      pairingIntegrand t s (-b) (x + b) = conj (pairingIntegrand s t b x) := by
-    simp [pairingIntegrand, linearPartForm, mul_sum, thetaShift_apply_apply, ← exp_conj,
-      ← mul_assoc, mul_right_comm _ (conj _), conj_ofNat, ← exp_add, neg_div, map_sum,
-      add_comm b x, h_exponent]
-  calc pairingMean t s (-b)
-      = quotMean L.toAddSubgroup fun x ↦ pairingIntegrand t s (-b) (x + b) :=
-        (quotMean_translate (isContPeriodic_pairingIntegrand t s (-b)) b).symm
-    _ = quotMean L.toAddSubgroup fun x ↦ conj (pairingIntegrand s t b x) := by
-        simp only [h_integrand]
-    _ = conj (pairingMean s t b) := by simp [pairingMean, quotMean, ← integral_conj]
-
-omit hp in
-/-- Liouville's theorem applied to the mean `m = pairingMean`: if `m s t 0 = 0`, then `m t s`
-vanishes everywhere. -/
-private lemma pairingMean_eq_zero_of_eq_zero {n : ℕ}
-    {s t : Fin n → B.thetaSpace χ} (h_zero : pairingMean s t 0 = 0) (b : V) :
-    pairingMean t s b = 0 := by
-  -- `exp (-m s t (-b) * m t s b) = exp (-‖m t s b‖ ^ 2)` is entire and bounded by `1`, so it keeps
-  -- its value `1` at `b = 0`.
-  have h_entire : Differentiable ℂ fun b ↦ exp (-pairingMean s t (-b) * pairingMean t s b) :=
-    (((differentiable_pairingMean s t).comp differentiable_id.neg).neg.mul
-      (differentiable_pairingMean t s)).cexp
-  have h_bound (c : V) : ‖exp (-pairingMean s t (-c) * pairingMean t s c)‖ ≤ 1 := by
-    simp [pairingMean_neg, mul_nonneg, conj_mul', sq, norm_exp]
-  have h_const : exp (-pairingMean s t (-b) * pairingMean t s b) =
-      exp (-pairingMean s t (-0) * pairingMean t s 0) :=
-    h_entire.apply_eq_apply_of_bounded
-      (isBounded_iff_forall_norm_le.mpr ⟨1, Set.forall_mem_range.mpr h_bound⟩) b 0
-  simpa [pairingMean_neg, h_zero, conj_mul', sq, norm_exp] using congrArg norm h_const
-
-omit hp in
-/-- Let `(B, χ)` be Appell–Humbert data for a full-rank lattice `L` in `V`, and let `s` and `t` be
-`n`-tuples of theta functions of type `(B, χ)`. If the pairing mean of the shift of `s` by each
-chosen coset representative of `B.dualLattice / L` with `t` vanishes at `0`, then for every `b : V`
-and `a ∈ B.dualLattice`, the Fourier coefficient of `pairingIntegrand t s b` at the character
-`x ↦ 𝐞 (B.riemannForm x a)` vanishes. -/
-private lemma IsAppellHumbert.quotMean_pairingIntegrand_eq_zero {n : ℕ}
-    {s t : Fin n → B.thetaSpace χ}
-    (ht : ∀ q : B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup,
-      pairingMean (thetaShiftEnd q.out ∘ s) t 0 = 0)
-    (b : V) (a : B.dualLattice) :
-    quotMean L.toAddSubgroup (fun x ↦ 𝐞 (B.riemannForm x a) * pairingIntegrand t s b x) = 0 := by
-  -- The chosen representative of the class of `a` is `a + l` with `l ∈ L`.
-  obtain ⟨⟨l, hl : (l : V) ∈ L⟩, out_eq⟩ := mk_out_eq_add (L.submoduleOf _).toAddSubgroup a
-  have inner_zero : pairingMean (thetaShiftEnd (a + l) ∘ s) t 0 = 0 := by
-    rw [← out_eq]
-    exact ht _
-  have shifted : pairingMean t (thetaShiftEnd (a + l) ∘ s) (b - a) = 0 :=
-    pairingMean_eq_zero_of_eq_zero inner_zero (b - a)
-  -- Translating `s i` by `a + l` gives `χ l`, a phase and the translate by `a`; moving that past
-  -- the translation by `x` gives the character `𝐞 (E(x, a))` (`thetaShift_comm`), and evaluating
-  -- at `b - a` moves the argument back to `b`.
-  have h_term (x : V) (i : Fin n) :
-      B.thetaShift x ((thetaShiftEnd (a + l) ∘ s) i : V → ℂ) (b - a) =
-        exp (-(Real.pi * I * B.riemannForm a l)) * χ l * 𝐞 (B.riemannForm x a) *
-          exp (-(B a (b - a) + B a a / 2)) * B.thetaShift x (s i) b := by
-    rw [Function.comp_apply, LinearMap.coe_restrict_apply, Submodule.coe_add,
-      hB.thetaShift_add_eq_smul_of_mem (s i).prop (a : V) hl, map_smul, Pi.smul_apply,
-      hB.thetaShift_comm x (a : V), Pi.smul_apply, thetaShift_apply_apply (a := (a : V)),
-      sub_add_cancel, smul_eq_mul, smul_eq_mul]
-    ring
-  -- So the integrand is `c` times `𝐞 (E(x, a))` times the integrand for `s` at `b`.
-  let c : ℂ := exp (linearPartForm B (b - a) (b - a) / 2) * exp (-(B a (b - a) + B a a / 2)) *
-      (exp (-(Real.pi * I * B.riemannForm a l)) * χ l) / exp (linearPartForm B b b / 2)
-  have hc_ne : c ≠ 0 := by simp [c, hB.ne_zero hl]
-  have h_integrand : pairingIntegrand t (thetaShiftEnd (a + l) ∘ s) (b - a) =
-      fun x ↦ c * (𝐞 (B.riemannForm x a) * pairingIntegrand t s b x) := by
-    funext x
-    simp only [pairingIntegrand, h_term, c, mul_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    field_simp
-  have h_mean : c * quotMean L.toAddSubgroup
-      (fun x ↦ 𝐞 (B.riemannForm x a) * pairingIntegrand t s b x) = 0 := by
-    rwa [← quotMean_const_mul, ← h_integrand]
-  exact (mul_eq_zero.mp h_mean).resolve_left hc_ne
-
-/-- Upper bound for the dimension. Let `(B, χ)` be Appell–Humbert data with positive Riemann form
-for a full-rank lattice `L` in `V`. If there are `n` linearly independent theta functions `s i` of
-type `(B, χ)`, then there is an injective `ℂ`-linear map from `n`-tuples of such theta functions to
-the functions on the dual lattice `B.dualLattice` modulo `L`. -/
-lemma IsAppellHumbert.exists_injective_to_dual_quotient {n : ℕ} {s : Fin n → B.thetaSpace χ}
-    (hs : LinearIndependent ℂ s) :
-    ∃ ψ : (Fin n → B.thetaSpace χ) →ₗ[ℂ]
-        (B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup → ℂ),
-      Function.Injective ψ := by
-  let pairingAt (q : B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup) :
-      (Fin n → B.thetaSpace χ) →ₗ[ℂ] ℂ :=
-    { toFun t := pairingMean (thetaShiftEnd q.out ∘ s) t 0
-      map_add' t t' := by
-        -- The integrand is additive in `t`, and the integrands are integrable.
-        have h_add (x : V) :
-            pairingIntegrand (thetaShiftEnd q.out ∘ s) (t + t') 0 x =
-              pairingIntegrand (thetaShiftEnd q.out ∘ s) t 0 x +
-                pairingIntegrand (thetaShiftEnd q.out ∘ s) t' 0 x := by
-          simp [pairingIntegrand, mul_add, sum_add_distrib]
-        have h_per (u : Fin n → B.thetaSpace χ) :
-            IsContPeriodic L.toAddSubgroup (pairingIntegrand (thetaShiftEnd q.out ∘ s) u 0) :=
-          isContPeriodic_pairingIntegrand _ u 0
-        simp only [pairingMean, quotMean, h_add]
-        exact integral_add (h_per t).integrable_out (h_per t').integrable_out
-      map_smul' c t := by
-        unfold pairingMean pairingIntegrand
-        simp [mul_left_comm, ← mul_sum] }
-  refine ⟨.pi pairingAt, (injective_iff_map_eq_zero _).mpr fun t ht ↦ ?_⟩
-  -- Up to a non-zero factor, `pairingMean t (thetaShiftEnd a ∘ s) (b - a)` is the Fourier
-  -- coefficient of `pairingIntegrand t s b` at the character of `a`; changing `a` by an element of
-  -- `L` only changes the factor.
-  have coef_zero (b : V) (a : B.dualLattice) :
-      quotMean L.toAddSubgroup (fun x ↦ 𝐞 (B.riemannForm x a) * pairingIntegrand t s b x) = 0 :=
-    hB.quotMean_pairingIntegrand_eq_zero (congrFun ht) b a
-  -- So `pairingIntegrand t s` vanishes, which says that `∑ i, conj (t i y) • s i = 0`.
-  ext i y
-  have relation : ∑ i, conj ((t i : V → ℂ) y) • s i = 0 := by
-    ext x
-    simpa [pairingIntegrand, thetaShift_apply_apply, mul_mul_mul_comm, ← mul_sum] using
-      hp.isDualFamily.eq_zero_of_quotMean_mul_eq_zero (isContPeriodic_pairingIntegrand t s (x - y))
-        (fun a _ ↦ coef_zero _ a) y
-  simpa using Fintype.linearIndependent_iff.mp hs _ relation i
+/-- The theta space of `hB.toAppellHumbertData` equals `B.thetaSpace χ`. -/
+private lemma IsAppellHumbert.toAppellHumbertData_thetaSpace :
+    hB.toAppellHumbertData.thetaSpace = B.thetaSpace χ :=
+  Submodule.ext fun _ ↦ hB.mem_thetaSpace_toAppellHumbertData
 
 /-- For Appell–Humbert data with positive Riemann form, the space of theta functions has finite
 dimension. -/
 lemma IsAppellHumbert.finite_thetaSpace : Module.Finite ℂ (B.thetaSpace χ) := by
-  -- The space embeds in the functions on the dual lattice modulo `L`, a finite group.
-  obtain ⟨f, hf, hf_ne⟩ : ∃ f ∈ B.thetaSpace χ, f ≠ 0 := hB.exists_mem_thetaSpace_ne_zero
-  have := hB.finite_dualLattice_quotient
-  have h_indep : LinearIndependent ℂ ![(⟨f, hf⟩ : B.thetaSpace χ)] := by simpa using hf_ne
-  obtain ⟨ψ, hψ_inj⟩ := hB.exists_injective_to_dual_quotient h_indep
-  have h_finite_tuples : Module.Finite ℂ (Fin 1 → B.thetaSpace χ) := .of_injective ψ hψ_inj
-  exact Finite.pi_iff.mp h_finite_tuples 0
+  rw [← hB.toAppellHumbertData_thetaSpace]
+  exact (hB.isPositive_toAppellHumbertData hp).finiteDimensional_thetaSpace
 
 /-- For Appell–Humbert data with positive Riemann form, the space of theta functions has positive
 dimension. -/
@@ -506,76 +269,41 @@ lemma IsAppellHumbert.finrank_thetaSpace_pos : 0 < finrank ℂ (B.thetaSpace χ)
   have h_finite : Module.Finite ℂ (B.thetaSpace χ) := hB.finite_thetaSpace
   exact finrank_pos_iff_exists_ne_zero.mpr ⟨⟨f, hf⟩, by simpa using hf_ne⟩
 
+omit [IsFullRankLattice L] hB hp in
+/-- Transport linear independence of quotient-indexed endomorphisms across equalities of the
+ambient submodule, subspace, and underlying linear action. -/
+private lemma linearIndependent_quotient_of_eq {M₁ M₂ : Submodule ℤ V}
+    {Θ₁ Θ₂ : Submodule ℂ (V → ℂ)} {T₁ T₂ : V → (V → ℂ) →ₗ[ℂ] V → ℂ}
+    {f₁ : M₁ → End ℂ Θ₁} {f₂ : M₂ → End ℂ Θ₂}
+    (hM : M₁ = M₂) (hΘ : Θ₁ = Θ₂) (hT : T₁ = T₂)
+    (hf₁ : ∀ a x, (f₁ a x : V → ℂ) = T₁ a x) (hf₂ : ∀ a x, (f₂ a x : V → ℂ) = T₂ a x)
+    (h : LinearIndependent ℂ (fun q : M₁ ⧸ (L.submoduleOf M₁).toAddSubgroup ↦ f₁ q.out)) :
+    LinearIndependent ℂ (fun q : M₂ ⧸ (L.submoduleOf M₂).toAddSubgroup ↦ f₂ q.out) := by
+  subst hM hΘ hT
+  have hf : f₁ = f₂ :=
+    funext fun a ↦ LinearMap.ext fun x ↦ Subtype.ext ((hf₁ a x).trans (hf₂ a x).symm)
+  rwa [← hf]
+
 /-- For Appell–Humbert data with positive Riemann form, the twisted translations
 `New.IsAppellHumbert.thetaShiftEnd` by representatives of the dual lattice modulo `L` are linearly
 independent endomorphisms of the space of theta functions. -/
 lemma IsAppellHumbert.linearIndependent_thetaShiftEnd_out :
-    LinearIndependent ℂ fun q : B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup ↦
-      hB.thetaShiftEnd q.out := by
-  -- They are simultaneous eigenvectors of the conjugations by all `thetaShiftEnd y`, for distinct
-  -- characters `e q`.
-  let N : AddSubgroup B.dualLattice := (L.submoduleOf B.dualLattice).toAddSubgroup
-  let e (q : B.dualLattice ⧸ N) (y : B.dualLattice) : ℂ := B.riemannPhase q.out (y : V)
-  have e_inj : e.Injective := by
-    intro q q' h_eq
-    -- Equal characters give `𝐞 (E (-q + q', y)) = 1` for all `y`, so `-q + q'` lies in `L`.
-    refine out_equiv_out.mp (leftRel_apply.mpr (hp.isDualFamily.mem_of_forall_eq_one _ ?_))
-    show ∀ y : B.dualLattice, (𝐞 (B.riemannForm ((-out q + out q' : B.dualLattice) : V) y) : ℂ) = 1
-    intro y
-    have h_phase : (𝐞 (B.riemannForm ((q.out : B.dualLattice) : V) y) : ℂ) =
-        𝐞 (B.riemannForm ((q'.out : B.dualLattice) : V) y) :=
-      congrFun h_eq y
-    simp [neg_add_eq_sub, AddChar.map_sub_eq_div, h_phase]
-  let conjugation (y : B.dualLattice) : End ℂ (End ℂ (B.thetaSpace χ)) :=
-    .mulLeftRight ℂ (hB.thetaShiftEnd (-y), hB.thetaShiftEnd y)
-  have eigen (q : B.dualLattice ⧸ N) :
-      hB.thetaShiftEnd q.out ∈ ⨅ y, (conjugation y).eigenspace (e q y) := by
-    -- `T(-y) T(y) = 1`, and `T(q) T(y) = e q y • T(y) T(q)` (`thetaShift_comm`): conjugating
-    -- `T(q)` by `T(y)` multiplies it by `e q y`.
-    have h_conj (y : B.dualLattice) (g : V → ℂ) :
-        B.thetaShift (-(y : V)) (B.thetaShift q.out (B.thetaShift y g)) =
-          e q y • B.thetaShift q.out g := by
-      have h_inv (g : V → ℂ) : B.thetaShift (-y : V) (B.thetaShift y g) = g := by
-        simp [hB.thetaShift_thetaShift]
-      rw [hB.thetaShift_comm ((q.out : B.dualLattice) : V) (y : V), map_smul, h_inv]
-    simp only [Submodule.mem_iInf, Module.End.mem_eigenspace_iff]
-    refine fun y ↦ LinearMap.ext fun g ↦ Subtype.ext ?_
-    simpa [conjugation] using h_conj y g
-  have shift_ne (q : B.dualLattice ⧸ N) : hB.thetaShiftEnd q.out ≠ 0 := by
-    obtain ⟨f, hf, hf_ne⟩ : ∃ f ∈ B.thetaSpace χ, f ≠ 0 := hB.exists_mem_thetaSpace_ne_zero
-    obtain ⟨w, hw⟩ : ∃ w : V, f w ≠ 0 := Function.ne_iff.mp hf_ne
-    intro h_zero
-    -- The translate of `f` would vanish at `w - q.out`, where it is a nonzero multiple of `f w`.
-    have h_value := congrArg (fun T ↦ (T ⟨f, hf⟩ : V → ℂ) (w - q.out)) h_zero
-    simp [thetaShift_apply_apply, hw] at h_value
-  have indep : iSupIndep fun c : B.dualLattice → ℂ ↦ ⨅ y, (conjugation y).eigenspace (c y) :=
-    iSupIndep.iInf _ fun y ↦ (conjugation y).eigenspaces_iSupIndep
-  exact (indep.comp e_inj).linearIndependent _ eigen shift_ne
+    LinearIndependent ℂ fun q : B.dualLattice ⧸ B.latticeInDual ↦
+      hB.thetaShiftEnd q.out :=
+  linearIndependent_quotient_of_eq hB.toAppellHumbertData_dualSubmodule
+    hB.toAppellHumbertData_thetaSpace
+    (funext hB.toAppellHumbertData_twistedTranslate)
+    (fun a x ↦ TauCeti.AppellHumbertData.coe_twistedTranslateEnd_apply a x)
+    (fun _ _ ↦ rfl)
+    (hB.isPositive_toAppellHumbertData hp).linearIndependent_twistedTranslateEnd_out
 
 /-- For Appell–Humbert data with positive Riemann form, the index of `L` in its dual lattice is the
 dimension of the endomorphism algebra of the space of theta functions. -/
 lemma IsAppellHumbert.relIndex_dualLattice_eq_finrank_end :
     L.toAddSubgroup.relIndex B.dualLattice.toAddSubgroup =
       finrank ℂ (End ℂ (B.thetaSpace χ)) := by
-  -- With `n` the dimension of the space of theta functions, independence of the translations gives
-  -- index `≤ n ^ 2`, and the embedding of `n`-tuples gives `n ^ 2 ≤` index.
-  let N : AddSubgroup B.dualLattice := (L.submoduleOf B.dualLattice).toAddSubgroup
-  have := hB.finite_dualLattice_quotient
-  let h_fintype_quot : Fintype (B.dualLattice ⧸ N) := Fintype.ofFinite (B.dualLattice ⧸ N)
-  have h_finite : Module.Finite ℂ (B.thetaSpace χ) := hB.finite_thetaSpace
-  have card_le : card (B.dualLattice ⧸ N) ≤ finrank ℂ (End ℂ (B.thetaSpace χ)) :=
-    hB.linearIndependent_thetaShiftEnd_out.fintype_card_le_finrank
-  -- A basis of the theta functions gives `n` independent ones, so the `n`-tuples embed.
-  have h_embed :
-      finrank ℂ (Fin (finrank ℂ (B.thetaSpace χ)) → B.thetaSpace χ) ≤
-        finrank ℂ (B.dualLattice ⧸ N → ℂ) :=
-    finrank_le_iff_exists_linearMap.mpr
-      (hB.exists_injective_to_dual_quotient (finBasis ℂ (B.thetaSpace χ)).linearIndependent)
-  have le_card : finrank ℂ (End ℂ (B.thetaSpace χ)) ≤ card (B.dualLattice ⧸ N) := by
-    simpa [finrank_linearMap, finrank_pi_fintype] using h_embed
-  calc L.toAddSubgroup.relIndex B.dualLattice.toAddSubgroup
-    _ = card (B.dualLattice ⧸ N) := card_eq_nat_card.symm
-    _ = finrank ℂ (End ℂ (B.thetaSpace χ)) := card_le.antisymm le_card
+  rw [← hB.toAppellHumbertData_dualSubmodule, ← hB.toAppellHumbertData_thetaSpace]
+  exact (hB.isPositive_toAppellHumbertData hp).relIndex_eq_finrank_end
 
 /-- For Appell–Humbert data with positive Riemann form, the twisted translations by the dual lattice
 span the endomorphisms of the space of theta functions.
@@ -584,10 +312,9 @@ Known result: irreducibility of the action of the theta group. -/
 lemma IsAppellHumbert.span_range_thetaShiftEnd_eq_top :
     span ℂ (Set.range hB.thetaShiftEnd) = ⊤ := by
   -- The translations by representatives modulo `L` are independent and as many as the dimension.
-  let N : AddSubgroup B.dualLattice := (L.submoduleOf B.dualLattice).toAddSubgroup
   have := hB.finite_dualLattice_quotient
-  let h_fintype_quot : Fintype (B.dualLattice ⧸ N) := Fintype.ofFinite (B.dualLattice ⧸ N)
-  have card_eq : card (B.dualLattice ⧸ N) = finrank ℂ (End ℂ (B.thetaSpace χ)) :=
+  let h_fintype_quot : Fintype (B.dualLattice ⧸ B.latticeInDual) := Fintype.ofFinite _
+  have card_eq : card (B.dualLattice ⧸ B.latticeInDual) = finrank ℂ (End ℂ (B.thetaSpace χ)) :=
     card_eq_nat_card.trans hB.relIndex_dualLattice_eq_finrank_end
   exact eq_top_mono (span_mono (Set.range_comp_subset_range out hB.thetaShiftEnd))
     (hB.linearIndependent_thetaShiftEnd_out.span_eq_top_of_card_eq_finrank card_eq)
@@ -618,22 +345,10 @@ function contains every theta function. -/
 lemma IsAppellHumbert.thetaSpace_le_of_thetaShift_mem (hf : f ∈ B.thetaSpace χ) (h_ne : f ≠ 0)
     (S : Submodule ℂ (V → ℂ)) (hS : ∀ a ∈ B.dualLattice, B.thetaShift a f ∈ S) :
     B.thetaSpace χ ≤ S := by
-  -- The translations span all endomorphisms, among them `ℓ ⊗ g` with `ℓ f = 1`, which maps `f` to
-  -- `g`. The endomorphisms that map `f` into `S` form a subspace that contains the translations.
-  intro g hg
-  obtain ⟨ℓ, hℓ⟩ : ∃ ℓ : Module.Dual ℂ (V → ℂ), ℓ f = 1 := Projective.exists_dual_eq_one ℂ h_ne
-  -- `A` sends `f` to `ℓ f • g = g`.
-  let A : End ℂ (B.thetaSpace χ) := (ℓ.domRestrict (B.thetaSpace χ)).smulRight ⟨g, hg⟩
-  have hA_apply : A ⟨f, hf⟩ = ⟨g, hg⟩ := by simp [A, hℓ]
-  let W : Submodule ℂ (End ℂ (B.thetaSpace χ)) :=
-    (S.submoduleOf (B.thetaSpace χ)).comap (.applyₗ ⟨f, hf⟩)
-  have hA_mem_span : A ∈ span ℂ (Set.range hB.thetaShiftEnd) :=
-    hB.span_range_thetaShiftEnd_eq_top.ge mem_top
-  have shift_mem (a : B.dualLattice) : hB.thetaShiftEnd a ∈ W := hS a a.prop
-  have hA_mem : A ∈ W := mem_span.mp hA_mem_span W (Set.range_subset_iff.mpr shift_mem)
-  -- Membership in `W` says that the value at `f` lies in `S`.
-  have h_value_mem : ((A ⟨f, hf⟩ : B.thetaSpace χ) : V → ℂ) ∈ S := hA_mem
-  rwa [hA_apply] at h_value_mem
+  rw [← hB.toAppellHumbertData_thetaSpace] at hf ⊢
+  rw [← hB.toAppellHumbertData_dualSubmodule] at hS
+  exact (hB.isPositive_toAppellHumbertData hp).thetaSpace_le_of_twistedTranslate_mem hf h_ne S
+    fun a ha ↦ by rw [hB.toAppellHumbertData_twistedTranslate]; exact hS a ha
 
 /-- Schur's lemma: for Appell–Humbert data (L, B, χ) with positive Riemann form, a linear
 endomorphism of the theta functions of type (B, χ) that commutes with the twisted
@@ -661,9 +376,8 @@ end New
 /-!
 ## Multiples of a positive type have no base point
 
-Throughout, `L` is a full lattice in a finite-dimensional complex space `V`, and `(B, χ)` are
-Appell–Humbert data for `L` (`New.IsAppellHumbert`) whose Riemann form is positive
-(`New.IsPosRiemann`).
+A nonzero theta function of type `(B, χ)` suffices. For positive Appell–Humbert data on a full
+lattice, `IsAppellHumbert.exists_mem_thetaSpace_ne_zero` supplies one.
 -/
 
 section BasePointFree
@@ -679,48 +393,28 @@ identically zero, then g is identically zero. -/
 lemma New.ThetaTori.eq_zero_of_differentiable_of_mul_eq_zero {f g : V → ℂ} (hf : Differentiable ℂ f)
     (hg : Differentiable ℂ g) (h : f * g = 0) (hf_ne : f ≠ 0) :
     g = 0 := by
-  -- `g` vanishes near a point where `f` does not, hence everywhere by the identity theorem.
-  obtain ⟨z, hz⟩ : ∃ z : V, f z ≠ 0 := Function.ne_iff.mp hf_ne
-  have h_near : g =ᶠ[nhds z] 0 := by
-    filter_upwards [(hf z).continuousAt.eventually_ne hz] with w hw
-    exact (mul_eq_zero.mp (congrFun h w)).resolve_left hw
-  exact AnalyticOnNhd.eq_of_eventuallyEq
-    (fun w _ ↦ analyticAt_of_eventually_differentiableAt (.of_forall hg)) analyticOnNhd_const h_near
+  have hor := AnalyticOnNhd.eqOn_zero_or_eqOn_zero_of_mul_eq_zero
+    (fun _ _ ↦ analyticAt_of_eventually_differentiableAt (.of_forall hf))
+    (fun _ _ ↦ analyticAt_of_eventually_differentiableAt (.of_forall hg))
+    isPreconnected_univ isOpen_univ fun x _ ↦ congrFun h x
+  exact (by simpa only [Set.eqOn_univ] using hor : f = 0 ∨ g = 0).resolve_left hf_ne
+
+omit [IsFullRankLattice L] in
+/-- A nonzero theta function of type `(B, χ)` supplies, for each `z` and `n ≥ 2`, a theta function
+of type `(n • B, χ ^ n)` that does not vanish at `z`. -/
+lemma New.IsAppellHumbert.exists_mem_thetaSpace_nsmul_apply_ne_zero_of_ne_zero
+    (hB : IsAppellHumbert B χ) {f : V → ℂ} (hf : f ∈ B.thetaSpace χ) (hf_ne : f ≠ 0)
+    (z : V) (n : ℕ) (hn : n > 1) : ∃ g ∈ (n • B).thetaSpace (χ ^ n), g z ≠ 0 := by
+  obtain ⟨g, hg, hgz⟩ := TauCeti.AppellHumbertData.exists_mem_thetaSpace_nsmul_apply_ne_zero
+    (hB.mem_thetaSpace_toAppellHumbertData.mpr hf) hf_ne hn z
+  exact ⟨g, (hB.nsmul n).mem_thetaSpace_toAppellHumbertData.mp hg, hgz⟩
 
 /-- For Appell–Humbert data (B, χ) with positive Riemann form and n ≥ 2, the theta functions of
 type (nB, χⁿ) have no common zero. -/
 lemma New.IsAppellHumbert.exists_mem_thetaSpace_nsmul_apply_ne_zero (hB : IsAppellHumbert B χ)
     [IsPosRiemann B] (z : V) (n : ℕ) (hn : n > 1) : ∃ f ∈ (n • B).thetaSpace (χ ^ n), f z ≠ 0 := by
-  -- Take a nonzero theta function `f` of type `(B, χ)` and write the degree as `m + 1`, `m ≥ 1`.
-  -- For any `a`, the product of the translates of `f ^ m` by `a` and of `f` by `-m a` has type
-  -- `((m + 1) • B, χ ^ (m + 1))`. If all of these vanish at `z`, the product of two nonzero
-  -- entire functions of `a` is zero.
-  rcases n with _ | m
-  · omega
-  have hm_ne : m ≠ 0 := by omega
-  obtain ⟨f, hf, hf_ne⟩ : ∃ f ∈ B.thetaSpace χ, f ≠ 0 := hB.exists_mem_thetaSpace_ne_zero
-  have hf_diff : Differentiable ℂ f := differentiable_of_mem_thetaSpace hf
-  by_contra! h_zero
-  -- The two factors `exp (± 2 π i m E(l, a))` in the multiplier of the product cancel.
-  have h_multiplier (a l : V) :
-      (χ ^ m) l * (m • B).riemannPhase l a * (χ l * B.riemannPhase l (-(m : ℝ) • a)) =
-        (χ ^ (m + 1)) l := by
-    simp [exp_neg, field, pow_succ]
-  have h_mem (a : V) : thetaShift (m • B) a (f ^ m) * thetaShift B (-(m : ℝ) • a) f ∈
-      ((m + 1) • B).thetaSpace (χ ^ (m + 1)) := by
-    refine (mul (thetaShift_mem (pow hf m) a) (thetaShift_mem hf _)).imp_right
-      fun h_law l hl w ↦ ?_
-    simp only [h_law l hl w, Pi.mul_apply, h_multiplier a l, ← succ_nsmul]
-  -- At `z` the product is `f (z + a) ^ m * f (z - m a)` times a nonzero exponential.
-  have h_mul : ((fun a ↦ f (z + a)) * fun a ↦ f (z + -(m : ℝ) • a)) = 0 := by
-    funext a
-    simpa [thetaShift_apply, hm_ne] using h_zero _ (h_mem a)
-  have h_left : (fun a ↦ f (z + a)) ≠ 0 := (add_left_surjective z).injective_comp_right.ne hf_ne
-  have h_surj : Function.Surjective fun a : V ↦ z + -(m : ℝ) • a :=
-    (add_left_surjective z).comp (MulAction.surjective₀ (by simpa using hm_ne))
-  have h_right : (fun a ↦ f (z + -(m : ℝ) • a)) = 0 :=
-    eq_zero_of_differentiable_of_mul_eq_zero (by fun_prop) (by fun_prop) h_mul h_left
-  exact h_surj.injective_comp_right.ne hf_ne h_right
+  obtain ⟨f, hf, hf_ne⟩ := hB.exists_mem_thetaSpace_ne_zero
+  exact hB.exists_mem_thetaSpace_nsmul_apply_ne_zero_of_ne_zero hf hf_ne z n hn
 
 end BasePointFree
 

@@ -2,6 +2,7 @@ module
 
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Thickening
+import TauCeti.LinearAlgebra.Matrix.SignatureCondition
 public import Aesop.BuiltinRules
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
 import Mathlib.AlgebraicGeometry.Modules.Sheaf
@@ -165,7 +166,49 @@ lemma IsSqZeroExt.landsIn_of_comp (hψ : IsSqZeroExt ψ) {y : Spec C ⟶ X} {V :
   -- Every point of Spec C is the image of a point of Spec C', where the composite lands in V.
   hψ.surjective_specMap.surj.forall.mpr h_in
 
-open MvPolynomial Algebra RingHom in
+open Algebra RingHom in
+/-- If `ψ : C ⟶ C'` is a square-zero extension, `g : R →+* D` is an étale ring homomorphism
+from a commutative ring `R` into a commutative ring `D`, and `α : R →+* C` is a ring
+homomorphism, then every morphism `ξ : D ⟶ C'` with `ξ.hom.comp g = ψ.hom.comp α` lifts
+uniquely along `ψ` to a morphism `ρ : D ⟶ C` satisfying `ρ.hom.comp g = α`. -/
+private lemma IsSqZeroExt.existsUnique_lift_of_etale (hψ : IsSqZeroExt ψ) {R : Type} [CommRing R]
+    {g : R →+* D} (h_etale : g.Etale) (α : R →+* C) (ξ : D ⟶ C')
+    (hξ : ξ.hom.comp g = ψ.hom.comp α) :
+    ∃! ρ : D ⟶ C, ρ ≫ ψ = ξ ∧ ρ.hom.comp g = α := by
+  algebraize [g, α, ψ.hom.comp α]
+  have h_nil : IsNilpotent (ker ψ.hom) := hψ.isNilpotent_ker
+  let ξ_alg : D →ₐ[R] C' := ⟨ξ.hom, RingHom.congr_fun hξ⟩
+  let ψ_alg : C →ₐ[R] C' := ⟨ψ.hom, fun _ ↦ rfl⟩
+  have : FormallyEtale R D := h_etale.formallyEtale
+  obtain ⟨ρ, hρ, h_unique⟩ :=
+    New.Variety.existsUnique_algHom_lift ξ_alg ψ_alg hψ.coe_surjective h_nil
+  have h_lift : ofHom ρ.toRingHom ≫ ψ = ξ := by
+    ext a
+    exact AlgHom.congr_fun hρ a
+  refine ⟨ofHom ρ.toRingHom, ⟨h_lift, RingHom.ext ρ.commutes⟩, fun ρ' ⟨h_red, h_alg⟩ ↦ ?_⟩
+  have h_eq : ⟨ρ'.hom, RingHom.congr_fun h_alg⟩ = ρ :=
+    h_unique _ (AlgHom.ext fun a ↦ ConcreteCategory.congr_hom h_red a)
+  exact hom_ext (RingHom.ext fun a ↦ AlgHom.congr_fun h_eq a)
+
+open MvPolynomial RingHom in
+/-- Let `V` be an affine open of `X` over an affine open `U` of `S` with a ring map
+`g : MvPolynomial (Fin d) Γ(S, U) →+* Γ(X, V)` extending `f.appLE U V hVU` (`hg`). A point
+`ρ : Γ(X, V) ⟶ C` of `V` lies over `σ : Γ(S, U) ⟶ C` and has coordinates `l` under `g ∘ .X` if and
+only if `ρ.hom.comp g = eval₂Hom σ.hom l`. -/
+private lemma comp_eq_eval₂Hom_iff {d : ℕ} {U : S.Opens} (hU : IsAffineOpen U)
+    {V : X.Opens} (hV : IsAffineOpen V) (hVU : V ≤ f ⁻¹ᵁ U)
+    {g : MvPolynomial (Fin d) Γ(S, U) →+* Γ(X, V)}
+    (hg : g.comp MvPolynomial.C = (f.appLE U V hVU).hom) {C : CommRingCat} (ρ : Γ(X, V) ⟶ C)
+    (σ : Γ(S, U) ⟶ C) (l : Fin d → C) :
+    (map ρ ≫ hV.fromSpec) ≫ f = map σ ≫ hU.fromSpec ∧
+        (PointFn.ofSection · C (map ρ ≫ hV.fromSpec)) ∘ g ∘ .X = l ↔
+      ρ.hom.comp g = eval₂Hom σ.hom l := by
+  -- `map_comp` is left out: it would undo the folding of `Spec.map` by `← map_comp_assoc`.
+  simp [-map_comp, map_inj, hg, ← hU.SpecMap_appLE_fromSpec _ hV hVU, ← map_comp_assoc,
+    cancel_mono, CommRingCat.hom_ext_iff, comp_assoc, MvPolynomial.ringHom_ext'_iff,
+    _root_.funext_iff]
+
+open MvPolynomial RingHom in
 /-- If an affine open `V` of `X` over an affine open `U` of `S` has its ring map factored through
 an étale homomorphism `g` from the polynomial ring in `d` variables over `Γ(S, U)`, then the images
 `g (.X i)` of the variables form an étale chart for `f` on `V`. -/
@@ -175,46 +218,30 @@ private lemma isEtaleChart_of_etale_mvPolynomial {d : ℕ} {U : S.Opens} (hU : I
     (hg : g.comp MvPolynomial.C = (f.appLE U V hVU).hom) (h_etale : g.Etale) :
     IsEtaleChart f V (g ∘ .X) := by
   intro C C' ψ hψ t y l hy hyt hl
-  -- A point `ρ` of `V` lies over `σ` and has coordinates `l` iff `ρ ∘ g` is evaluation at `(σ, l)`.
-  have h_point_iff {C : CommRingCat} (ρ : Γ(X, V) ⟶ C) (σ : Γ(S, U) ⟶ C) (l : Fin d → C) :
-      (map ρ ≫ hV.fromSpec) ≫ f = map σ ≫ hU.fromSpec ∧
-          (PointFn.ofSection · C (map ρ ≫ hV.fromSpec)) ∘ g ∘ .X = l ↔
-        ρ.hom.comp g = eval₂Hom σ.hom l := by
-    -- `map_comp` is left out: it would undo the folding of `Spec.map` by `← map_comp_assoc`.
-    simp [-map_comp, map_inj, hg, ← hU.SpecMap_appLE_fromSpec _ hV hVU, ← map_comp_assoc,
-      cancel_mono, CommRingCat.hom_ext_iff, comp_assoc, MvPolynomial.ringHom_ext'_iff,
-      _root_.funext_iff]
   -- Write `t` and `y` as ring maps `σ : Γ(S, U) ⟶ C` and `ξ : Γ(X, V) ⟶ C'`.
   obtain ⟨σ, rfl⟩ : ∃ σ : Γ(S, U) ⟶ C, map σ ≫ hU.fromSpec = t := by
     rw [← landsIn_opensRange, hU.opensRange_fromSpec]
     exact hψ.landsIn_of_comp (by simpa [← hyt] using landsIn_preimage.mp (hy.mono hVU))
   obtain ⟨ξ, rfl⟩ := landsIn_opensRange.mp (by rwa [hV.opensRange_fromSpec])
   have hξ : ξ.hom.comp g = eval₂Hom (σ ≫ ψ).hom (ψ ∘ l) :=
-    (h_point_iff ξ (σ ≫ ψ) (ψ ∘ l)).1 ⟨by simp [hyt], hl.symm⟩
-  algebraize [g, eval₂Hom σ.hom l, eval₂Hom (σ ≫ ψ).hom (ψ ∘ l)]
-  have h_nil : IsNilpotent (ker ψ.hom) := hψ.isNilpotent_ker
-  let ξ_alg : Γ(X, V) →ₐ[MvPolynomial (Fin d) Γ(S, U)] C' := ⟨ξ.hom, RingHom.congr_fun hξ⟩
-  let ψ_alg : C →ₐ[MvPolynomial (Fin d) Γ(S, U)] C' := ⟨ψ.hom, map_eval₂Hom _ _ _⟩
-  have : FormallyEtale (MvPolynomial (Fin d) Γ(S, U)) Γ(X, V) := h_etale.formallyEtale
-  obtain ⟨ρ, hρ, h_unique⟩ :=
-    New.Variety.existsUnique_algHom_lift ξ_alg ψ_alg hψ.coe_surjective h_nil
-  have h_lift : ofHom ρ.toRingHom ≫ ψ = ξ := by
-    ext a
-    exact AlgHom.congr_fun hρ a
+    (comp_eq_eval₂Hom_iff hU hV hVU hg ξ (σ ≫ ψ) (ψ ∘ l)).1 ⟨by simp [hyt], hl.symm⟩
+  have hξ_comp : ξ.hom.comp g = ψ.hom.comp (eval₂Hom σ.hom l) :=
+    hξ.trans (comp_eval₂Hom σ.hom l ψ.hom).symm
+  obtain ⟨ρ, ⟨h_lift, hρ_alg⟩, h_unique⟩ :=
+    hψ.existsUnique_lift_of_etale h_etale (eval₂Hom σ.hom l) ξ hξ_comp
   obtain rfl := h_lift.symm
-  obtain ⟨hρ_over, hρ_coord⟩ :=
-    (h_point_iff (ofHom ρ.toRingHom) σ l).2 (RingHom.ext ρ.commutes)
+  obtain ⟨hρ_over, hρ_coord⟩ := (comp_eq_eval₂Hom_iff hU hV hVU hg ρ σ l).2 hρ_alg
   refine ⟨homMk _ hρ_over, ⟨by simp, hρ_coord⟩,
     fun ⟨y', _, hy'_over⟩ ⟨hy'_red, hy'_coord⟩ ↦ ?_⟩
   -- Any scheme-theoretic lift on the chart gives an algebraic lift through `ψ`.
   obtain ⟨ρ', rfl⟩ := landsIn_opensRange.mp
-    (hψ.landsIn_of_comp (landsIn_opensRange.mpr ⟨ofHom ρ.toRingHom ≫ ψ, hy'_red.symm⟩) :
+    (hψ.landsIn_of_comp (landsIn_opensRange.mpr ⟨ρ ≫ ψ, hy'_red.symm⟩) :
       LandsIn y' hV.fromSpec.opensRange)
-  have h_alg : ρ'.hom.comp g = eval₂Hom σ.hom l := (h_point_iff ρ' σ l).1 ⟨hy'_over, hy'_coord⟩
-  have h_red : ρ' ≫ ψ = ofHom ρ.toRingHom ≫ ψ := by
+  have h_alg : ρ'.hom.comp g = eval₂Hom σ.hom l :=
+    (comp_eq_eval₂Hom_iff hU hV hVU hg ρ' σ l).1 ⟨hy'_over, hy'_coord⟩
+  have h_red : ρ' ≫ ψ = ρ ≫ ψ := by
     simpa [-map_comp, ← map_comp_assoc, cancel_mono, map_inj] using hy'_red
-  obtain rfl : ⟨ρ'.hom, RingHom.congr_fun h_alg⟩ = ρ :=
-    h_unique _ (AlgHom.ext fun a ↦ ConcreteCategory.congr_hom h_red a)
+  obtain rfl : ρ' = ρ := h_unique ρ' ⟨h_red, h_alg⟩
   rfl
 
 /-- If f : X → S is smooth of relative dimension d, every point x of X has an open neighbourhood
@@ -231,25 +258,11 @@ lemma exists_isEtaleChart (x : X) {d : ℕ} (hf : SmoothOfRelativeDimension d f)
 @[simp]
 lemma tangentCoords_zero : tangentCoords z (0 : mk t ⟶ A) = 0 := sub_self _
 
-/-- Let `q` be a square matrix over `B` with `q + ρ(b')·1 = m(b)`, whose columns are eigenvectors
-of every `m(a)` with eigenvalue `ρ(a)` and whose 2 × 2 minors vanish. If `φ : B → C` maps the
-trace of `q` to a unit of the local ring `C`, then `New.HasSignature` holds after applying `φ`. -/
-private lemma HasSignature.of_isUnit_map_trace [Fintype ι] [DecidableEq ι] {ρ : O →+* B} {b b' : O}
-    {m : O → Matrix ι ι B} {q : Matrix ι ι B} (hq : q + ρ b' • 1 = m b)
-    (h_col : ∀ (a : O) (i l : ι), ∑ j : ι, m a i j * q j l - ρ a * q i l = 0)
-    (h_minor : ∀ i j l : ι, q l l * q i j - q i l * q l j = 0) (φ : B ⟶ C) [IsLocalRing C]
-    (h_unit : IsUnit (∑ i, φ (q i i))) :
-    HasSignature (φ.hom.comp ρ) b b' fun a : O ↦ (m a).map φ := by
-  obtain ⟨l, -, c, hc⟩ := exists_of_isUnit_sum h_unit
-  -- The eigenvector is the `l`-th column of `q`, and `ξ` is the `l`-th row divided by `q l l`.
-  refine ⟨fun i ↦ φ (q i l), fun j ↦ ↑c⁻¹ * φ (q l j), l, ⟨c, hc⟩, fun a ↦ funext fun i ↦ ?_, ?_⟩
-  · simpa [mulVec, dotProduct, sub_eq_zero] using congrArg φ (h_col a i l)
-  · have h_entry (i j : ι) : φ (q i j) = φ (q i l) * (↑c⁻¹ * φ (q l j)) := by
-      have h_minor_φ : c * φ (q i j) = φ (q i l) * φ (q l j) := by
-        rw [hc, ← map_mul, ← map_mul, ← sub_eq_zero, ← map_sub, h_minor i j l, map_zero]
-      rw [← one_mul (φ (q i j)), ← c.inv_mul, mul_assoc, h_minor_φ]
-      ring
-    simpa [← hq, Matrix.map_add, map_smul', ← ext_iff, vecMulVec] using h_entry
+/-- The two signature conditions differ only in the placement of the unit-coordinate witness. -/
+private lemma hasSignature_iff_tauCeti [Fintype ι] [DecidableEq ι]
+    {ρ : O →+* B} {b b' : O} {m : O → Matrix ι ι B} :
+    HasSignature ρ b b' m ↔ TauCeti.HasSignature ρ m b b' := by
+  simp only [HasSignature, TauCeti.hasSignature_iff, exists_and_right]
 
 /-- Let `ρ : O → B` be a ring map, `b, b'` elements of `O`, and `m(a)` square matrices over `B`
 indexed by `ι`. `New.HasSignature` means that some vector `X` with a unit coordinate has
@@ -262,40 +275,12 @@ lemma HasSignature.of_points [Fintype ι] [DecidableEq ι]
     (h_points : ∀ n : N, HasSignature ((σ n).hom.comp ρ) b b' fun a : O ↦ (m a).map (σ n))
     (φ : B ⟶ C) [IsLocalRing C] (h_unit : IsUnit (φ (ρ b - ρ b'))) :
     HasSignature (φ.hom.comp ρ) b b' fun a : O ↦ (m a).map φ := by
-  -- Put `q = m b - ρ b'`. Three identities hold after every `σ n`, where `q = X ξᵀ` and `X` is an
-  -- eigenvector, so they hold in `B`, as the `σ n` are jointly injective: the trace of `q` is
-  -- `ρ b - ρ b'`, its columns are eigenvectors and its 2 × 2 minors vanish. In the local ring `C`
-  -- some diagonal entry of `q` is then a unit.
-  have h_points_exists : ∀ n : N, ∃ (X ξ : ι → D) (k : ι), IsUnit (X k) ∧
-      (∀ a : O, (m a).map (σ n) *ᵥ X = σ n (ρ a) • X) ∧
-      (m b).map (σ n) - σ n (ρ b') • 1 = vecMulVec X ξ := h_points
-  choose X ξ k hX_unit hX_eigen hX_rank using h_points_exists
-  obtain ⟨q, hq⟩ : ∃ q : Matrix ι ι B, q + ρ b' • 1 = m b := add_right_surjective _ _
-  have h_eigen (n : N) (a : O) (i : ι) : ∑ j : ι, σ n (m a i j) * X n j = σ n (ρ a) * X n i :=
-    congrFun (hX_eigen n a) i
-  have h_rank (n : N) (i j : ι) : σ n (q i j) = X n i * ξ n j := by
-    simpa [← hq, Matrix.map_add, map_smul', vecMulVec] using congr_fun₂ (hX_rank n) i j
-  have h_eigen_b (n : N) (i : ι) :
-      ∑ j : ι, σ n (q i j) * X n j + σ n (ρ b') * X n i = σ n (ρ b) * X n i := by
-    simpa [← hq, Matrix.one_apply, add_mul, Finset.sum_add_distrib, apply_ite (σ n)] using
-      h_eigen n b i
-  have h_trace : ρ b - ρ b' - ∑ i, q i i = 0 := by
-    -- `q X = (ξ ⬝ X) X` is the trace times `X`; compare with `q X = (ρ b - ρ b') X` at a unit
-    -- entry of `X`.
-    refine h_inj _ fun n ↦ (hX_unit n).mul_left_eq_zero.1 ?_
-    have h_comm : ∑ j : ι, σ n (q (k n) j) * X n j = ∑ j : ι, σ n (q j j) * X n (k n) := by
-      refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [h_rank n (k n) j, h_rank n j j]
-      ring
-    simp [sub_mul, Finset.sum_mul, ← h_eigen_b n (k n), h_comm]
-  -- The columns of `q` are eigenvectors of every `m a`, and the 2 × 2 minors of `q` vanish; with
-  -- the unit trace this gives the signature in `C`.
-  have h_col (a : O) (i l : ι) : ∑ j : ι, m a i j * q j l - ρ a * q i l = 0 :=
-    h_inj _ fun n ↦ by simp [← mul_assoc, ← Finset.sum_mul, h_rank, h_eigen]
-  have h_minor (i j l : ι) : q l l * q i j - q i l * q l j = 0 :=
-    h_inj _ fun n ↦ by simp only [map_sub, map_mul, h_rank]; ring
-  rw [sub_eq_zero.1 h_trace, map_sum] at h_unit
-  exact HasSignature.of_isUnit_map_trace hq h_col h_minor φ h_unit
+  -- Lift the indexing sort to a type for the family of ring homomorphisms.
+  apply hasSignature_iff_tauCeti.mpr
+  exact TauCeti.HasSignature.of_forall_map (D := fun _ : PLift N ↦ D) (ρ := ρ)
+    (fun n ↦ (σ n.down).hom) (fun r hr ↦ h_inj r fun n ↦ hr ⟨n⟩)
+    (fun n ↦ (hasSignature_iff_tauCeti (ρ := (σ n.down).hom.comp ρ)).mp (h_points n.down))
+    φ.hom h_unit
 
 /-- If a `C`-point `y` of `A` is infinitesimal for `ψ`, then so is `c • y` for every `c : O`. -/
 lemma IsInfinitesimal.smul (hy : IsInfinitesimal ψ y) (c : O) : IsInfinitesimal ψ (c • y) := by

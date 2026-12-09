@@ -116,6 +116,28 @@ private lemma exists_intCast_eq_of_frobenius_eq {k : Type*} [Field k] [CharP k p
     {x : k} (hx : frobenius k p x = x) : ∃ n : ℤ, n = x :=
   (mem_bot_iff_intCast p k).1 ((Subfield.mem_bot_iff_pow_eq_self _ p).2 hx)
 
+/-- In a field of characteristic `p`, let `e` satisfy `frobenius k p e = 1 - e` with
+`2 * e - 1 ≠ 0`. Then every element `z` fixed by the square of Frobenius is of the form
+`m + n * e` for integers `m, n`, with `frobenius k p z = m + n * (1 - e)`. -/
+private lemma exists_intCast_add_mul_eq_of_frobenius_sq {k : Type*} [Field k] [CharP k p]
+    {e z : k} (he : frobenius k p e = 1 - e) (hδ_ne : 2 * e - 1 ≠ 0)
+    (hz : frobenius k p (frobenius k p z) = z) :
+    ∃ m n : ℤ, (m : k) + n * e = z ∧ (m : k) + n * (1 - e) = frobenius k p z := by
+  -- Frobenius negates both `z - z ^ p` and `2 e - 1`, so it fixes their quotient `n`.
+  have hδ_frob : frobenius k p (2 * e - 1) = -(2 * e - 1) := by
+    rw [map_sub, map_mul, map_one, he, map_ofNat]
+    ring
+  obtain ⟨n, hn⟩ : ∃ n : ℤ, n = (z - frobenius k p z) / (2 * e - 1) :=
+    exists_intCast_eq_of_frobenius_eq
+      (by rw [map_div₀, map_sub, hz, hδ_frob, div_neg, ← neg_div, neg_sub])
+  rw [eq_div_iff hδ_ne] at hn
+  -- Frobenius sends `z - n e` to `z ^ p - n (1 - e)`, and `z - z ^ p = n (2 e - 1)`.
+  obtain ⟨m, hm⟩ : ∃ m : ℤ, m = z - n * e := exists_intCast_eq_of_frobenius_eq <| by
+    rw [map_sub, map_mul, map_intCast, he]
+    linear_combination hn
+  -- Frobenius sends `z` to `z - n (2 e - 1)`, which is `m + n (1 - e)`.
+  exact ⟨m, n, by linear_combination hm, by linear_combination hm - hn⟩
+
 variable (d : ℕ) [PrimeSevenModEight d]
 
 /-- The element `I * √d` lies in `quadInt d`. -/
@@ -139,21 +161,8 @@ private lemma QuadField.exists_map_eq_and_map_star_eq_pow_of_inert {k : Type*} [
   have hδ_ne : 2 * φ (betaK d) - 1 ≠ 0 := fun h_zero ↦ by
     simpa [h_inert, h_zero, map_ofNat, Nat.sub_ne_zero_of_lt hp.out.one_lt]
       using chiK_eq_pow_of_sq_eq_neg hp_ne_two (map_sqrtNegDInt_sq φ)
-  -- Frobenius negates both `z - z ^ p` and `2 e - 1`, so it fixes their quotient `n`.
-  have hδ_frob : frobenius k p (2 * φ (betaK d) - 1) = -(2 * φ (betaK d) - 1) := by
-    rw [map_sub, map_mul, map_one, he, map_ofNat]
-    ring
-  obtain ⟨n, hn⟩ : ∃ n : ℤ, n = (z - frobenius k p z) / (2 * φ (betaK d) - 1) :=
-    exists_intCast_eq_of_frobenius_eq
-      (by rw [map_div₀, map_sub, hz, hδ_frob, div_neg, ← neg_div, neg_sub])
-  rw [eq_div_iff hδ_ne] at hn
-  -- Frobenius sends `z - n e` to `z ^ p - n (1 - e)`, and `z - z ^ p = n (2 e - 1)`.
-  obtain ⟨m, hm⟩ : ∃ m : ℤ, m = z - n * φ (betaK d) := exists_intCast_eq_of_frobenius_eq <| by
-    rw [map_sub, map_mul, map_intCast, he]
-    linear_combination hn
-  -- Frobenius sends `z` to `z - n (2 e - 1)`, which is `m + n (1 - e)`, the image of `star a`.
-  have h_frob_z : frobenius k p z = m + n * (1 - φ (betaK d)) := by linear_combination hn - hm
-  exact ⟨m + n * betaK d, by simp [hm], by simp [h_frob_z, star_add, star_mul']⟩
+  obtain ⟨m, n, hm, h_frob_z⟩ := exists_intCast_add_mul_eq_of_frobenius_sq he hδ_ne hz
+  exact ⟨m + n * betaK d, by simp [hm], by simp [← h_frob_z, star_add, star_mul']⟩
 
 /-- Let `p` be a prime, `d` a prime congruent to 7 modulo 8, and let `φ` map the integers of
 `K = ℚ(√-d)` to a field of characteristic `p`. An element `z` with `z ^ q_p = z`, where
@@ -264,8 +273,9 @@ lemma exp_neg_mul_log_le_norm_of_ellVal_le (h : ellVal x ≤ c) :
         simp [rpow_def_of_pos, NeZero.pos, mul_comm]
     _ ≤ ‖x‖ := ellVal_le_iff.1 h
 
-/-- The truncated valuation compares norms in reverse order after capping the norm of `y` at one.
-When `‖y‖ ≥ 1` its valuation is zero, so the comparison asks whether `‖x‖ ≥ 1` as well. -/
+/-- For `x`, `y` in ℚ̄_ℓ, `ellVal x ≤ ellVal y` holds if and only if `min ‖y‖ 1 ≤ ‖x‖`: the
+truncated valuation compares norms in reverse order after capping `‖y‖` at one (so when `‖y‖ ≥ 1`
+its valuation is zero and the comparison asks whether `1 ≤ ‖x‖`). -/
 lemma ellVal_le_ellVal_iff : ellVal x ≤ ellVal y ↔ min ‖y‖ 1 ≤ ‖x‖ := by
   obtain hy | hy := le_total ‖y‖ 1
   · simpa [min_eq_left hy] using (ellVal_le_add_iff (x := x) (c := 0) hy)
@@ -281,7 +291,9 @@ lemma Selmer.dvd_iff_ellVal_le {x y : intQpBar ℓ} : x ∣ y ↔ ellVal x.val �
 lemma ellVal_le_ellVal (h_le : ‖y‖ ≤ ‖x‖) : ellVal x ≤ ellVal y :=
   ellVal_le_ellVal_iff.2 ((min_le_left _ _).trans h_le)
 
-/-- For nonzero factors, truncate the sum of their signed valuations at zero. -/
+/-- For nonzero `x` and `y` in ℚ̄_ℓ, `ellVal (x * y)` equals
+`ENNReal.ofReal (-logb ℓ ‖x‖ + -logb ℓ ‖y‖)`, truncating the sum of their signed valuations at
+zero. -/
 private lemma ellVal_mul_of_ne_zero (hx : x ≠ 0) (hy : y ≠ 0) :
     ellVal (x * y) = ENNReal.ofReal (-logb ℓ ‖x‖ + -logb ℓ ‖y‖) := by
   have hx_norm : ‖x‖ ≠ 0 := norm_ne_zero_iff.mpr hx

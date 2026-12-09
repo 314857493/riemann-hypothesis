@@ -119,6 +119,30 @@ end IsShellBasic
 variable [F.groupMeasure.IsHaarMeasure] {Γ : Gauge F} {j r : ℕ} {p q : ℕ → Aˣ}
   {W : T.G → EuclideanSpace ℂ I} {f : T.G → ℝ≥0∞} {e V : ℝ≥0∞}
 
+/-- Per-frame bound appearing in `Gauge.IsShell.setLIntegral_le` when covering a shell of height
+`height` by gauges with loss at most `Γ.loss * height ^ 2`. -/
+private noncomputable abbrev Gauge.shellPieceBound (Γ : Gauge F) (W : T.G → EuclideanSpace ℂ I)
+    (e height : ℝ≥0∞) : ℝ≥0∞ :=
+  e * (Γ.loss ^ (1500000 * 𝔰.n ^ 3) * Γ.loss ^ (25000 * 𝔰.n ^ 2) * Γ.loss) *
+    height ^ (50000 * 𝔰.n ^ 2) * F.shellNormalization W
+
+/-- On the intersection of a set `S` with the positions of a gauge `Γ'` satisfying
+`Γ'.loss ≤ Γ.loss * height ^ 2`, a function `f` with gain `e` has weighted integral at most
+`Γ.shellPieceBound W e height`. -/
+private lemma Gauge.headDensity_mul_setLIntegral_inter_le {S : Set T.G} {height : ℝ≥0∞}
+    (Γ' : Gauge F) (hW : F.IsCut W) (hj : j ≤ 𝔰.ϱ) (hq : Γ.IsHead j q)
+    (h_lambda : Γ'.loss ≤ Γ.loss * height ^ 2)
+    (h_gain : ∀ x ∈ S, f x ^ 2 ≤ e ^ 2 * Γ.weightedSquareProduct j p q W x) :
+    F.headDensity j p q * ∫⁻ x in S ∩ Γ'.positionsOfSize, f x ∂F.groupMeasure ≤
+      Γ.shellPieceBound W e height := by
+  -- Cauchy–Schwarz and the bound for one frame cost powers of `Γ.loss` and `Γ'.loss`.
+  have h_gain_piece : ∀ x ∈ S ∩ Γ'.positionsOfSize,
+      f x ^ 2 ≤ e ^ 2 * Γ.weightedSquareProduct j p q W x := fun x hx ↦ h_gain x hx.1
+  grw [Γ.headDensity_mul_lintegral_le_mul_pairingNormSq Γ' hW hj hq Set.inter_subset_right
+    h_gain_piece, h_lambda]
+  simp only [shellPieceBound, shellNormalization]
+  exact le_of_eq (by ring)
+
 /-- Let `S ⊆ T.G` be a shell of height `height` for the gauge `Γ` and the sequences of units `p`,
 `q`. Let `j ≤ 𝔰.ϱ`, and let `W` be a cut Bessel function (`F.IsCut W`). Only `q` is assumed to be a
 head of length `j` for `Γ`. Suppose `f` has the gain `e` at each `x ∈ S`, that is, `f x ^ 2 ≤ e ^
@@ -134,18 +158,10 @@ theorem Gauge.IsShell.setLIntegral_le {S : Set T.G} {height : ℝ≥0∞}
   obtain ⟨𝒢, h_card, h_subset, h_lambda⟩ : ∃ 𝒢 : Finset (Gauge F),
       (#𝒢 : ℝ≥0∞) ≤ 2 * height ^ (9 * 𝔰.n) ∧ S ⊆ ⋃ Γ' ∈ 𝒢, Γ'.positionsOfSize ∧
         ∀ Γ' ∈ 𝒢, Γ'.loss ≤ Γ.loss * height ^ 2 := hS.exists_cover
-  let B : ℝ≥0∞ := e * (Γ.loss ^ (1500000 * 𝔰.n ^ 3) * Γ.loss ^ (25000 * 𝔰.n ^ 2) * Γ.loss) *
-    height ^ (50000 * 𝔰.n ^ 2) * F.shellNormalization W
-  -- Cauchy–Schwarz and the bound for one frame cost powers of `Γ.loss` and `Γ'.loss`.
+  let B : ℝ≥0∞ := Γ.shellPieceBound W e height
   have h_piece (Γ' : 𝒢) :
-      F.headDensity j p q * ∫⁻ x in S ∩ Γ'.val.positionsOfSize, f x ∂F.groupMeasure ≤ B := by
-    have h_gain_piece : ∀ x ∈ S ∩ Γ'.val.positionsOfSize,
-        f x ^ 2 ≤ e ^ 2 * Γ.weightedSquareProduct j p q W x := fun x hx ↦ h_gain x hx.1
-    grw [Γ.headDensity_mul_lintegral_le_mul_pairingNormSq Γ' hW hj hq Set.inter_subset_right
-      h_gain_piece,
-      h_lambda Γ' Γ'.prop]
-    simp only [B, shellNormalization]
-    exact le_of_eq (by ring)
+      F.headDensity j p q * ∫⁻ x in S ∩ Γ'.val.positionsOfSize, f x ∂F.groupMeasure ≤ B :=
+    Γ.headDensity_mul_setLIntegral_inter_le Γ'.val hW hj hq (h_lambda Γ' Γ'.prop) h_gain
   have h_cover : S ⊆ ⋃ Γ' : 𝒢, S ∩ Γ'.val.positionsOfSize := fun x hx ↦ by
     obtain ⟨Γ', hΓ', h_close⟩ := Set.mem_iUnion₂.1 (h_subset hx)
     exact Set.mem_iUnion.2 ⟨⟨Γ', hΓ'⟩, hx, h_close⟩
@@ -167,7 +183,7 @@ theorem Gauge.IsShell.setLIntegral_le {S : Set T.G} {height : ℝ≥0∞}
     _ ≤ e * Γ.loss ^ (2 * 10 ^ 6 * 𝔰.n ^ 3) * height ^ (10 ^ 5 * 𝔰.n ^ 2) * F.shellNormalization
       W := by
         grw [h_card, Γ.two_le_loss, ← h_scale, ← h_height]
-        simp only [B]
+        simp only [B, Gauge.shellPieceBound]
         exact le_of_eq (by ring)
 
 /-- Let `S` be a shell of height `height` for the gauge `Γ` and `p`, `q`. Let `j ≤ 𝔰.ϱ`, and let

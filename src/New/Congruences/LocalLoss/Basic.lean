@@ -333,6 +333,33 @@ private lemma cmSign_ne_neg_of_dvd_q₁ {e : D.E →+* PadicAlgCl ℓ} {g g' : G
   have one_le : 1 ≤ ‖x‖ := by simpa [norm_eq] using dist_triangle_max 1 (1 - x) 0
   exact (one_le_mul_of_one_le_of_one_le one_le one_le).not_gt norm_mul_lt
 
+/-- If `ℓ = P.d` does not divide `D.q₁`, then for `e : D.E → ℚ̄_ℓ` and `g`, `g'` in `Gp ℓ` whose
+complex embeddings lie over b-places, `complexEmbeddingOf e g` and `complexEmbeddingOf e g'` do
+not have opposite signs `cmSign`: otherwise the ratio of their places would be both `1` and
+`-d ^ n` modulo `q₀`. -/
+private lemma cmSign_ne_neg_of_eq_d {e : D.E →+* PadicAlgCl ℓ} {g g' : Gp ℓ}
+    (h_mem : NumberField.InfinitePlace.mk (complexEmbeddingOf e g) ∈ D.bPlaces)
+    (h_mem' : NumberField.InfinitePlace.mk (complexEmbeddingOf e g') ∈ D.bPlaces)
+    (hℓ_q₁ : ¬ℓ ∣ D.q₁) (ℓ_eq : ℓ = P.d) :
+    cmSign (complexEmbeddingOf e g) ≠ -cmSign (complexEmbeddingOf e g') := by
+  intro h_neg
+  -- `g' * g⁻¹` acts on `P.ζ` as some power `d ^ n`, so the ratio of the two places is
+  -- both `-d ^ n` and `1` modulo `q₀` (b-places have class `-1`); but no power of `d` is `-1`.
+  have hζ_pow : (e (P.ζ D.towerExp) ^ ℓ ^ 0) ^ D.q₁ = 1 := by
+    simp [← map_pow, isPrimitiveRoot_zeta.pow_eq_one]
+  obtain ⟨n, hn⟩ : ∃ n : ℕ,
+      (g' * g⁻¹) (e (P.ζ D.towerExp) ^ ℓ ^ 0) = (e (P.ζ D.towerExp) ^ ℓ ^ 0) ^ ℓ ^ n :=
+    exists_apply_eq_pow hℓ_q₁ hζ_pow (g' * g⁻¹)
+  let τ : P.Φ D.towerExp := NumberField.InfinitePlace.mk (complexEmbeddingOf e g)
+  let τ' : P.Φ D.towerExp := NumberField.InfinitePlace.mk (complexEmbeddingOf e g')
+  have hq₀_dvd : P.q₀ ∣ P.q₁ D.towerExp := P.q₀.dvd_mul_right (towerDeg D.towerExp)
+  have h_ratio : (P.placeClass hq₀_dvd (τ / τ')).val =
+      (cmSign (complexEmbeddingOf e g) * cmSign (complexEmbeddingOf e g') : ℤ) * ℓ ^ n :=
+    placeClass_eq_cmSign_mul_pow e g g' 0 n hn P.q₀ hq₀_dvd (by simp) (mul_div_cancel τ' τ)
+  have h_one : (1 : ZMod P.q₀) = -P.d ^ n := by
+    simpa [τ, τ', D.placeClass_of_mem_bPlaces, h_mem, h_mem', h_neg, ℓ_eq] using h_ratio
+  exact P.d_pow_ne_neg_one n (by rw [h_one, neg_neg])
+
 /-- Let the prime `ℓ` divide `D.cyclotomicConductor = q₁ d`, let `e : E → ℚ̄_ℓ`, and let `g`, `g'`
 be in `Gp ℓ = Gal(ℚ̄_ℓ/ℚ_ℓ)`. Suppose the complex embeddings
 `complexEmbeddingOf e g = ι⁻¹ ∘ g⁻¹ ∘ e` and `ι⁻¹ ∘ g'⁻¹ ∘ e`, for the fixed `ι : ℂ ≃ ℚ̄_ℓ`, both
@@ -344,31 +371,16 @@ lemma cmSign_eq_of_mem_bPlaces {e : D.E →+* PadicAlgCl ℓ} {g g' : Gp ℓ}
     (h_mem' : NumberField.InfinitePlace.mk (complexEmbeddingOf e g') ∈ D.bPlaces)
     (hℓ_cond : ℓ ∣ D.cyclotomicConductor) :
     cmSign (complexEmbeddingOf e g) = cmSign (complexEmbeddingOf e g') := by
-  -- Suppose the signs are opposite; the case `ℓ ∣ q₁` is `cmSign_ne_neg_of_dvd_q₁`, and
-  -- otherwise `ℓ = d`.
+  -- Suppose the signs are opposite; either `ℓ ∣ q₁` (`cmSign_ne_neg_of_dvd_q₁`) or `ℓ = d`
+  -- (`cmSign_ne_neg_of_eq_d`).
   by_contra h_ne
   have h_neg : cmSign (complexEmbeddingOf e g) = -cmSign (complexEmbeddingOf e g') :=
     units_ne_iff_eq_neg.1 h_ne
   by_cases hℓ_q₁ : ℓ ∣ D.q₁
   · exact cmSign_ne_neg_of_dvd_q₁ hℓ_q₁ h_neg
-  · -- `ℓ = d`: `g' * g⁻¹` acts on `P.ζ` as some power `d ^ n`, so the ratio of the two places is
-    -- both `-d ^ n` and `1` modulo `q₀` (b-places have class `-1`); but no power of `d` is `-1`.
-    have ℓ_eq : ℓ = P.d :=
+  · have ℓ_eq : ℓ = P.d :=
       (Nat.prime_dvd_prime_iff_eq out out).1 ((hp.out.dvd_mul.1 hℓ_cond).resolve_left hℓ_q₁)
-    have hζ_pow : (e (P.ζ D.towerExp) ^ ℓ ^ 0) ^ D.q₁ = 1 := by
-      simp [← map_pow, isPrimitiveRoot_zeta.pow_eq_one]
-    obtain ⟨n, hn⟩ : ∃ n : ℕ,
-        (g' * g⁻¹) (e (P.ζ D.towerExp) ^ ℓ ^ 0) = (e (P.ζ D.towerExp) ^ ℓ ^ 0) ^ ℓ ^ n :=
-      exists_apply_eq_pow hℓ_q₁ hζ_pow (g' * g⁻¹)
-    let τ : P.Φ D.towerExp := NumberField.InfinitePlace.mk (complexEmbeddingOf e g)
-    let τ' : P.Φ D.towerExp := NumberField.InfinitePlace.mk (complexEmbeddingOf e g')
-    have hq₀_dvd : P.q₀ ∣ P.q₁ D.towerExp := P.q₀.dvd_mul_right (towerDeg D.towerExp)
-    have h_ratio : (P.placeClass hq₀_dvd (τ / τ')).val =
-        (cmSign (complexEmbeddingOf e g) * cmSign (complexEmbeddingOf e g') : ℤ) * ℓ ^ n :=
-      placeClass_eq_cmSign_mul_pow e g g' 0 n hn P.q₀ hq₀_dvd (by simp) (mul_div_cancel τ' τ)
-    have h_one : (1 : ZMod P.q₀) = -P.d ^ n := by
-      simpa [τ, τ', D.placeClass_of_mem_bPlaces, h_mem, h_mem', h_neg, ℓ_eq] using h_ratio
-    exact P.d_pow_ne_neg_one n (by rw [h_one, neg_neg])
+    exact cmSign_ne_neg_of_eq_d h_mem h_mem' hℓ_q₁ ℓ_eq h_neg
 
 end BPlaceSpacing
 

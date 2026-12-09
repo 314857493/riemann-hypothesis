@@ -93,6 +93,8 @@ structure IsCutBessel (F : C(𝔰.G₁, EuclideanSpace ℂ I))
 def positionBall (𝔰 : Shape) (T : ℝ) : Set 𝔰.G₁ :=
   {x | ∀ a c : 𝔰.BesselIndex, ‖(x.val.val - 1) a c‖ ≤ T ^ (99 * 𝔰.n)}
 
+/-- Measurability of `positionBall 𝔰 T`, used in `RealBandLimits.lean` and
+`formConst_mul_setLIntegral_compl_positionBall_le` to split integrals over the ball. -/
 lemma measurableSet_positionBall (T : ℝ) : MeasurableSet (positionBall 𝔰 T) := by
   simp only [positionBall, Set.ofPred_forall]
   exact .iInter fun a ↦ .iInter fun c ↦ measurableSet_le (by fun_prop) measurable_const
@@ -619,6 +621,30 @@ lemma lintegral_formMajorant_ne_top [Nonempty I] (hj : j ≤ 𝔰.ϱ) :
   rw [← mul_assoc, ← mul_assoc] at h_finite
   exact (ENNReal.lt_top_of_mul_ne_top_right h_finite h_factor).ne
 
+/-- For `1 ≤ ρ`, `0 < r`, and natural numbers `a ≤ k`, `m`, and `s` with `m + (k - a + 6) ≤ s`,
+the quotient `ρ ^ (24 * k) * max 1 (ρ ^ 24 * r) ^ m / max 1 (ρ ^ 24 * r) ^ s` is at most
+`ρ ^ (24 * a) * dampedPower (k - a) r⁻¹`. -/
+private lemma pow_mul_max_div_le_mul_dampedPower {a k m : ℕ} {r : ℝ} (one_le_ρ : 1 ≤ ρ)
+    (r_pos : 0 < r) (ha : a ≤ k) (hs : m + (k - a + 6) ≤ s) :
+    ρ ^ (24 * k) * max 1 (ρ ^ 24 * r) ^ m / max 1 (ρ ^ 24 * r) ^ s ≤
+      ρ ^ (24 * a) * dampedPower (k - a) r⁻¹ := by
+  obtain ⟨K, hK⟩ : ∃ K : ℕ, k = a + K := exists_add_of_le ha
+  rw [hK, Nat.add_sub_cancel_left] at hs ⊢
+  set t : ℝ := max 1 (ρ ^ 24 * r)
+  have one_le_t : 1 ≤ t := le_max_left ..
+  have mul_le_t : ρ ^ 24 * r ≤ t := le_max_right ..
+  have div_le : ρ ^ 24 / t ≤ r⁻¹ := by
+    rwa [div_le_iff₀ (by positivity), le_inv_mul_iff₀' r_pos]
+  have inv_le : t⁻¹ ≤ min 1 r⁻¹ :=
+    le_min (inv_le_one_of_one_le₀ one_le_t) (inv_anti₀ r_pos
+      ((le_mul_of_one_le_left r_pos.le (one_le_pow₀ one_le_ρ)).trans mul_le_t))
+  calc
+    _ ≤ ρ ^ (24 * (a + K)) * t ^ m / t ^ (m + (K + 6)) := by grw [← hs]
+    _ = ρ ^ (24 * a) * ((ρ ^ 24 / t) ^ K * t⁻¹ ^ 6) := by
+      simp [field, pow_add, div_pow, mul_add, pow_mul]
+    _ ≤ ρ ^ (24 * a) * (r⁻¹ ^ K * min 1 r⁻¹ ^ 6) := by grw [div_le, inv_le]
+    _ = _ := rfl
+
 include hF in
 /-- Let `ρ`, `s`, `b` be the sizes of a cut Bessel function, `0 < r` and `1 ≤ L`, and let `H ≥ 0`
 satisfy `L ^ n ^ 6 ≤ ρ ^ n ^ 6 * H`. At `t = max 1 (ρ ^ 24 * r)`, the bound for the sum over all
@@ -634,37 +660,32 @@ lemma shell_bound_le_dampedPower {r H : ℝ} (r_pos : 0 < r)
   have const_pos : 0 < 𝔰.scaledVolumeRatio := by
     unfold scaledVolumeRatio volU
     positivity
-  obtain ⟨K, hK⟩ : ∃ K : ℕ, 𝔰.k = 𝔰.n ^ 7 + K := exists_add_of_le hF.pow_seven_le_k
   obtain ⟨N, hN⟩ : ∃ N : ℕ, 𝔰.ϱ = 10 ^ 8 + N := exists_add_of_le hF.ten_pow_le_varrho
-  -- The exponent bounds use `10 ^ 8 ≤ 𝔰.ϱ` and `𝔰.n ^ 7 + K = 𝔰.k = s + 3 * 𝔰.n + 6`.
+  -- The exponent bounds use `10 ^ 8 ≤ 𝔰.ϱ` and `𝔰.n ^ 7 ≤ 𝔰.k = s + 3 * 𝔰.n + 6`.
   have exp_L : 10 ^ 9 * 𝔰.n ^ 4 ≤ 𝔰.n ^ 6 := by
     simp only [Shape.n, hN]
     lia
-  have exp_t : 10 ^ 8 * 𝔰.n ^ 4 + (K + 6) ≤ s := by
-    simp only [hF.k_eq, Shape.n, hN] at hK ⊢
+  have exp_t : 10 ^ 8 * 𝔰.n ^ 4 + (𝔰.k - 𝔰.n ^ 7 + 6) ≤ s := by
+    have hk : 𝔰.n ^ 7 ≤ 𝔰.k := hF.pow_seven_le_k
+    simp only [hF.k_eq, Shape.n, hN] at hk ⊢
     lia
-  set t : ℝ := max 1 (ρ ^ 24 * r)
-  have one_le_t : 1 ≤ t := le_max_left ..
-  have mul_le_t : ρ ^ 24 * r ≤ t := le_max_right ..
   have const_le : ρ ^ 𝔰.n ^ 6 * ρ ^ (24 * 𝔰.n ^ 7) ≤ b ^ (2000 * 𝔰.n ^ 9) := by
     -- Both sides are powers of `b`, as `ρ = b ^ (6 * 𝔰.n + 2)`: compare exponents.
     simp only [hF.rho_eq, ← pow_mul, ← pow_add]
     exact pow_le_pow_right₀ one_le_b (by lia)
-  have div_le : ρ ^ 24 / t ≤ r⁻¹ := by
-    rwa [div_le_iff₀ (by positivity), le_inv_mul_iff₀' r_pos]
-  have inv_le : t⁻¹ ≤ min 1 r⁻¹ :=
-    le_min (inv_le_one_of_one_le₀ one_le_t) (inv_anti₀ r_pos
-      ((le_mul_of_one_le_left r_pos.le (one_le_pow₀ one_le_ρ)).trans mul_le_t))
   calc
-    _ ≤ 𝔰.scaledVolumeRatio * (ρ ^ 𝔰.n ^ 6 * H) * ρ ^ (24 * 𝔰.k) *
-        t ^ (10 ^ 8 * 𝔰.n ^ 4) / t ^ (10 ^ 8 * 𝔰.n ^ 4 + (K + 6)) := by
-      grw [exp_L, L_le, ← exp_t]
+    _ = 𝔰.scaledVolumeRatio * L ^ (10 ^ 9 * 𝔰.n ^ 4) *
+        (ρ ^ (24 * 𝔰.k) * max 1 (ρ ^ 24 * r) ^ (10 ^ 8 * 𝔰.n ^ 4) /
+          max 1 (ρ ^ 24 * r) ^ s) := by ring
+    _ ≤ 𝔰.scaledVolumeRatio * (ρ ^ 𝔰.n ^ 6 * H) *
+        (ρ ^ (24 * 𝔰.n ^ 7) * dampedPower (𝔰.k - 𝔰.n ^ 7) r⁻¹) := by
+      grw [exp_L, L_le,
+        pow_mul_max_div_le_mul_dampedPower one_le_ρ r_pos hF.pow_seven_le_k exp_t]
     _ = 𝔰.scaledVolumeRatio * (ρ ^ 𝔰.n ^ 6 * ρ ^ (24 * 𝔰.n ^ 7)) *
-        ((ρ ^ 24 / t) ^ K * t⁻¹ ^ 6) * H := by
-      simp [hK, field, pow_add, div_pow, mul_add, pow_mul]
-    _ ≤ 𝔰.scaledVolumeRatio * b ^ (2000 * 𝔰.n ^ 9) * (r⁻¹ ^ K * min 1 r⁻¹ ^ 6) * H := by
-      grw [const_le, div_le, inv_le]
-    _ = _ := by rw [dampedPower, hK, Nat.add_sub_cancel_left]
+        dampedPower (𝔰.k - 𝔰.n ^ 7) r⁻¹ * H := by ring
+    _ ≤ _ := by
+      rw [dampedPower]
+      grw [const_le]
 
 /-- For `1 ≤ ρ`, `0 < r`, `1 ≤ ρ ^ 24 * r` and `s ≤ m ≤ k`, the power `(π ^ 2 / r ^ 2) ^ m` is at
 most the square of `(π ρ ^ 24) ^ k ρ ^ e / (ρ ^ 24 r) ^ s`. -/
@@ -751,6 +772,21 @@ private lemma norm_floorForm_le_of_isHead [Nonempty I]
         t ^ (10 ^ 8 * 𝔰.n ^ 4) / t ^ s) := by
       grw [hF.formConst_mul_lintegral_le hj hp hq one_le_t h_major h_gain]
 
+/-- If some partial product of `p` or `q` of length `l ≤ j` has norm strictly larger than
+`b ^ (60 * 𝔰.n ^ 2)`, then `floorForm j p q F ω` vanishes. -/
+private lemma floorForm_eq_zero_of_lt_headRadius (hj : j ≤ 𝔰.ϱ) {ω : 𝔰.G₁ → ℂ}
+    (hω : ∀ x : 𝔰.G₁, ‖ω x‖ ≤ 1)
+    (h_big : ∃ l ≤ j,
+      b ^ (60 * 𝔰.n ^ 2) < ‖(∏ a ∈ range l, p a).val‖ ∨
+        b ^ (60 * 𝔰.n ^ 2) < ‖(∏ a ∈ range l, q a).val‖) :
+    hF.complexData.floorForm j p q F ω = 0 := by
+  obtain ⟨l, hl, h_gt⟩ := h_big
+  have pow_le_R : ρ ^ (9 * 𝔰.n) ≤ b ^ (60 * 𝔰.n ^ 2) := by
+    have three_le_n : 3 ≤ 𝔰.n := Nat.succ_le_succ (le_trans (by norm_num) hF.ten_pow_le_varrho)
+    rw [hF.rho_eq, ← pow_mul]
+    exact pow_le_pow_right₀ (one_le_two.trans hF.two_le_b) (by nlinarith)
+  exact hF.floorForm_eq_zero_of_lt hj hl (h_gt.imp pow_le_R.trans_lt pow_le_R.trans_lt) hω
+
 /-- Let `F` be a cut Bessel function with base `b`, let `j ≤ ϱ` be a floor, `p`, `q` lists of units,
 `y` a unit and `ω` a weight of modulus at most one on G₁. At a position `x`, `formIntegrandL1Norm`
 is the integral of the modulus of the integrand of the form `floorForm j p q F ω` of floor `j`, and
@@ -774,25 +810,18 @@ lemma norm_floorForm_le [Nonempty I] (hj : j ≤ 𝔰.ϱ) (y : ℂˣ)
   -- `shell_bound_le_dampedPower`. The weights of the heads pay the size `L` of the gauge if their
   -- partial products are at most `R`; if not, the form is `0` (`floorForm_eq_zero_of_lt`).
   have one_le_ρ : 1 ≤ ρ := by linarith [hF.four_le]
-  have one_le_b : 1 ≤ b := one_le_two.trans hF.two_le_b
   have y_pos : 0 < ‖(y : ℂ)‖ := y.norm_pos
   set R : ℝ := b ^ (60 * 𝔰.n ^ 2)
   set H : ℝ := headWeight R (𝔰.n ^ 6) j p * headWeight R (𝔰.n ^ 6) j q
   have H_nonneg : 0 ≤ H := mul_nonneg (headWeight_nonneg ..) (headWeight_nonneg ..)
   by_cases! h_minors :
       ∃ l ≤ j, R < ‖(∏ a ∈ range l, p a).val‖ ∨ R < ‖(∏ a ∈ range l, q a).val‖
-  · obtain ⟨l, hl, h_big⟩ := h_minors
-    have pow_le_R : ρ ^ (9 * 𝔰.n) ≤ R := by
-      have three_le_n : 3 ≤ 𝔰.n := Nat.succ_le_succ (le_trans (by norm_num) hF.ten_pow_le_varrho)
-      rw [hF.rho_eq, ← pow_mul]
-      exact pow_le_pow_right₀ one_le_b (by nlinarith)
-    have form_eq : hF.complexData.floorForm j p q F ω = 0 :=
-      hF.floorForm_eq_zero_of_lt hj hl (h_big.imp pow_le_R.trans_lt pow_le_R.trans_lt) hω
-    have bound_nonneg : 0 ≤ 𝔰.scaledVolumeRatio * b ^ (2000 * 𝔰.n ^ 9) *
+  · have bound_nonneg : 0 ≤ 𝔰.scaledVolumeRatio * b ^ (2000 * 𝔰.n ^ 9) *
         dampedPower (𝔰.k - 𝔰.n ^ 7) ‖(y : ℂ)‖⁻¹ * H := by
+      have : 0 ≤ b := by linarith [hF.two_le_b]
       unfold scaledVolumeRatio volU dampedPower
       positivity
-    rwa [form_eq, mul_zero, norm_zero, mul_zero]
+    rwa [hF.floorForm_eq_zero_of_lt_headRadius hj hω h_minors, mul_zero, norm_zero, mul_zero]
   obtain ⟨L, hL, hp, hq, h_pay⟩ : ∃ L : ℝ, ∃ hL : ρ ≤ L, (hF.gauge hL).IsHead j p ∧
       (hF.gauge hL).IsHead j q ∧
       ∀ R : ℝ, (∀ l ≤ j, ‖(∏ a ∈ range l, p a).val‖ ≤ R ∧ ‖(∏ a ∈ range l, q a).val‖ ≤ R) →

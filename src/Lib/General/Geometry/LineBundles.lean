@@ -298,6 +298,8 @@ lemma landsIn_iInf {V : κ → X.Opens} [Finite κ] :
 
 lemma isOpenCover_top : IsOpenCover fun _ : Unit ↦ (⊤ : Y.Opens) := iSup_const
 
+/-- Pullback of an open cover `V` along `p : Y ⟶ X` is an open cover, used in
+`exists_hom_affineLine_pullback` and `exists_ofSection_glue` to glue morphisms. -/
 lemma isOpenCover_preimage {V : κ → X.Opens} (hV : IsOpenCover V) (p : Y ⟶ X) :
     IsOpenCover fun i : κ ↦ p ⁻¹ᵁ V i := p.iSup_preimage_eq_top hV
 
@@ -493,6 +495,29 @@ lemma ofSection_topIso_hom (c : Γ(U, ⊤)) (x : Spec A ⟶ U.toScheme) :
   have h_pull : U.ι.appLE U ⊤ (by simp) = U.topIso.inv := U.ι_appLE U ⊤ (by simp)
   rw [← ofSection_appLE U.ι (by simp) _ landsIn_top, h_pull, Iso.hom_inv_id_apply]
 
+/-- The affine line `Spec ℤ[T]` used to turn regular functions into scheme morphisms. -/
+private abbrev affineLine : Scheme := Spec (CommRingCat.of (FreeCommRing (Fin 1)))
+
+/-- Glue local regular functions `f a` on `p ⁻¹ᵁ U ⊓ V a` that agree on the fibres of `p` into a
+morphism `q : Limits.pullback p U.ι ⟶ affineLine` evaluating to `f a` on `fst p U.ι ⁻¹ᵁ V a`. -/
+private lemma exists_hom_affineLine_pullback (p : Y ⟶ X) {V : κ → Y.Opens} (hV : IsOpenCover V)
+    (f : κ → PointFn Y) (hf : ∀ a : κ, IsRegularOn (f a) (p ⁻¹ᵁ U ⊓ V a))
+    (h : ∀ (a b : κ) (A : CommRingCat) (t s : Spec A ⟶ Y), t ≫ p = s ≫ p → LandsIn (t ≫ p) U →
+      LandsIn t (V a) → LandsIn s (V b) → f a A t = f b A s)
+    (in_U : ∀ {Z : Scheme} (r : Z ⟶ Limits.pullback p U.ι), LandsIn ((r ≫ fst p U.ι) ≫ p) U) :
+    ∃ q : Limits.pullback p U.ι ⟶ affineLine,
+      ∀ (a : κ) (A : CommRingCat) (t : Spec A ⟶ Limits.pullback p U.ι),
+        LandsIn t (fst p U.ι ⁻¹ᵁ V a) →
+        t ≫ q = specMap (FreeCommRing.lift ![f a A (t ≫ fst p U.ι)]) := by
+  refine exists_hom_of_cover (isOpenCover_preimage hV _) _ fun i j A B φ t hi hj ↦ ?_
+  have natural : f j B ((map φ ≫ t) ≫ fst p U.ι) = φ (f i A (t ≫ fst p U.ι)) := by
+    rw [← hf i φ _ (landsIn_inf.2 ⟨in_U t, landsIn_preimage.1 hi⟩), ← assoc]
+    exact h j i B _ _ rfl (in_U _) hj (landsIn_preimage.1 (hi.comp _))
+  rw [← map_comp]
+  -- both ring maps send the variable to the value in `natural`
+  refine congrArg Spec.map (CommRingCat.hom_ext (FreeCommRing.hom_ext fun k ↦ ?_))
+  simpa using natural
+
 /-- Descent of functions along a flat, surjective, quasi-compact `p : Y ⟶ X`. Let `V` be an open
 cover of `Y`. If the functions `f a`, regular on `p ⁻¹ᵁ U ⊓ V a`, agree at points with the same
 image in `X`, they are pull-backs of one section over `U`. -/
@@ -503,23 +528,16 @@ lemma exists_ofSection_glue (p : Y ⟶ X) [Flat p] [Surjective p] [QuasiCompact 
       LandsIn t (V a) → LandsIn s (V b) → f a A t = f b A s) :
     ∃ s : Γ(X, U), ∀ (a : κ) (A : CommRingCat) (t : Spec A ⟶ Y),
       LandsIn (t ≫ p) U → LandsIn t (V a) → ofSection s A (t ≫ p) = f a A t := by
-  -- A function is a morphism to the affine line `𝔸 = Spec ℤ[T]`. Glue the `f a` to a morphism
-  -- `q` on `p ⁻¹ᵁ U`, descend it along the effective epimorphism `p ⁻¹ᵁ U → U`, and pull back `T`.
+  -- A function is a morphism to the affine line `affineLine = Spec ℤ[T]`. Glue the `f a` to a
+  -- morphism `q` on `p ⁻¹ᵁ U`, descend it along the effective epimorphism `p ⁻¹ᵁ U → U`, and pull
+  -- back `T`.
   have in_U {Z : Scheme} (r : Z ⟶ Limits.pullback p U.ι) : LandsIn ((r ≫ fst p U.ι) ≫ p) U := by
     simpa only [assoc, condition] using landsIn_comp_incl (t := r ≫ snd p U.ι)
-  let 𝔸 : Scheme := Spec (CommRingCat.of (FreeCommRing (Fin 1)))
-  obtain ⟨q, hq⟩ : ∃ q : Limits.pullback p U.ι ⟶ 𝔸,
+  obtain ⟨q, hq⟩ : ∃ q : Limits.pullback p U.ι ⟶ affineLine,
       ∀ (a : κ) (A : CommRingCat) (t : Spec A ⟶ Limits.pullback p U.ι),
         LandsIn t (fst p U.ι ⁻¹ᵁ V a) →
-        t ≫ q = specMap (FreeCommRing.lift ![f a A (t ≫ fst p U.ι)]) := by
-    refine exists_hom_of_cover (isOpenCover_preimage hV _) _ fun i j A B φ t hi hj ↦ ?_
-    have natural : f j B ((map φ ≫ t) ≫ fst p U.ι) = φ (f i A (t ≫ fst p U.ι)) := by
-      rw [← hf i φ _ (landsIn_inf.2 ⟨in_U t, landsIn_preimage.1 hi⟩), ← assoc]
-      exact h j i B _ _ rfl (in_U _) hj (landsIn_preimage.1 (hi.comp _))
-    rw [← map_comp]
-    -- both ring maps send the variable to the value in `natural`
-    refine congrArg Spec.map (CommRingCat.hom_ext (FreeCommRing.hom_ext fun k ↦ ?_))
-    simpa using natural
+        t ≫ q = specMap (FreeCommRing.lift ![f a A (t ≫ fst p U.ι)]) :=
+    exists_hom_affineLine_pullback p hV f hf h in_U
   -- By `h`, the morphism `q` is constant on the fibres of `p`.
   have descends {Z : Scheme} (a b : Z ⟶ Limits.pullback p U.ι)
       (hab : a ≫ snd p U.ι = b ≫ snd p U.ι) : a ≫ q = b ≫ q := by
@@ -532,8 +550,8 @@ lemma exists_ofSection_glue (p : Y ⟶ X) [Flat p] [Surjective p] [QuasiCompact 
     have h_image : ((r ≫ a) ≫ fst p U.ι) ≫ p = ((r ≫ b) ≫ fst p U.ι) ≫ p := by
       simp [condition, reassoc_of% hab]
     rw [← assoc, ← assoc, hq i.1 A _ ha, hq i.2 A _ hb, h i.1 i.2 A _ _ h_image (in_U _) ha hb]
-  let d : U.toScheme ⟶ 𝔸 := desc (snd p U.ι) q descends
-  let T : Γ(𝔸, ⊤) := (ΓSpecIso _).inv (FreeCommRing.of 0)
+  let d : U.toScheme ⟶ affineLine := desc (snd p U.ι) q descends
+  let T : Γ(affineLine, ⊤) := (ΓSpecIso _).inv (FreeCommRing.of 0)
   refine ⟨U.topIso.hom (d.appTop T), fun a A t ht hta ↦ ?_⟩
   -- Factor `t ≫ p` through `U`, and `t` through the fibre product.
   obtain ⟨tU, htU⟩ := ht.exists_lift
@@ -699,6 +717,32 @@ private lemma exists_ofSection_eq_mul (π : Y ⟶ X) [Flat π] [Surjective π] [
     have h_same := h_fibre (i, b) B t t' h_image (by simp [hi, hb'])
     simpa [← h_image, ← h_same] using h_agree
 
+/-- Let `π : Y ⟶ X` be scheme-theoretically dominant and quasi-compact. A family `r` of functions
+regular on the charts `M.opens i` is a section of `M` if its pullback along `π` agrees with the
+product of a section `u` of the pullback of `M ⊗ L⁻¹` and the pullback of a section `s` of `L`. -/
+private lemma isSection_of_eq_mul (π : Y ⟶ X) [IsSchemeTheoreticallyDominant π] [QuasiCompact π]
+    {r : κ → PointFn X} (h_reg : ∀ i : κ, (r i).IsRegularOn (M.opens i))
+    {u : κ × ι → PointFn Y} (hu : ((M.mul L.inv).pull π).IsSection u) (hs : L.IsSection s)
+    (hr : ∀ (i : κ) (a : ι) (A : CommRingCat) (t : Spec A ⟶ Y),
+      LandsIn (t ≫ π) (M.opens i) → LandsIn (t ≫ π) (L.opens a) →
+        r i A (t ≫ π) = u (i, a) A t * s a A (t ≫ π)) :
+    M.IsSection r := by
+  have h_product := hu.mul (hs.pull π)
+  refine ⟨h_reg, fun i j A t hi hj ↦ ?_⟩
+  -- `r i = transition i j * r j` can be tested after composing with `π`, on the cover of
+  -- `L.pull π`
+  have h_right : (M.transition i j * r j).IsRegularOn (M.opens i ⊓ M.opens j) :=
+    ((M.regular i j).mul (h_reg j)).mono (by simp)
+  refine ((h_reg i).mono inf_le_left).ext_of_dominant_of_isOpenCover π h_right
+    (L.pull π).isOpenCover (fun a B x hx ha ↦ ?_) A t (landsIn_inf.2 ⟨hi, hj⟩)
+  obtain ⟨hxi, hxj⟩ := landsIn_inf.1 hx
+  have hxa : LandsIn (x ≫ π) (L.opens a) := by simpa using ha
+  -- With the chart of `L` fixed, only the transition from `M` remains.
+  have h_overlap := h_product.2 ((i, a), a) ((j, a), a) B x
+    (by simp [hxi, hxa]) (by simp [hxj, hxa])
+  rw [Pi.mul_apply, Pi.mul_apply, hr i a B x hxi hxa, hr j a B x hxj hxa]
+  simpa [PointFn.pull, L.transition_self a B _ hxa, mul_one] using h_overlap
+
 /-- Let `π : Y ⟶ X` be flat, surjective and quasi-compact, and let `u` be a section of the
 pullback of `M ⊗ L⁻¹` along `π` whose value at a point of `Y` depends only on its image in `X`.
 Then the product of `u` with a section `s` of `L` descends to a section `r` of `M`, with `r i`
@@ -713,26 +757,11 @@ lemma exists_isSection_eq_mul (π : Y ⟶ X) [Flat π] [Surjective π] [QuasiCom
       ∀ (i : κ) (a : ι) (A : CommRingCat) (t : Spec A ⟶ Y),
         LandsIn (t ≫ π) (M.opens i) → LandsIn (t ≫ π) (L.opens a) →
           r i A (t ≫ π) = u (i, a) A t * s a A (t ≫ π) := by
-  have h_product := hu.mul (hs.pull π)
   -- For each `i`, the products `u (i, a) * s a` descend to a function `r i` over `M.opens i`.
   choose r hr using exists_ofSection_eq_mul π hu hs h_fibre
-  have r_sec : M.IsSection fun i : κ ↦ ofSection (r i) := by
-    refine ⟨fun i ↦ isRegularOn_ofSection _, fun i j A t hi hj ↦ ?_⟩
-    -- `r i = transition i j * r j` can be tested after composing with `π`, on the cover of
-    -- `L.pull π`
-    have h_right : (M.transition i j * ofSection (r j)).IsRegularOn (M.opens i ⊓ M.opens j) :=
-      ((M.regular i j).mul (isRegularOn_ofSection (r j))).mono (by simp)
-    refine ((isRegularOn_ofSection (r i)).mono inf_le_left).ext_of_dominant_of_isOpenCover π h_right
-      (L.pull π).isOpenCover (fun a B x hx ha ↦ ?_) A t (landsIn_inf.2 ⟨hi, hj⟩)
-    obtain ⟨hxi, hxj⟩ := landsIn_inf.1 hx
-    have hxa : LandsIn (x ≫ π) (L.opens a) := by simpa using ha
-    -- With the chart of `L` fixed, only the transition from `M` remains.
-    have h_overlap := h_product.2 ((i, a), a) ((j, a), a) B x
-      (by simp [hxi, hxa]) (by simp [hxj, hxa])
-    rw [Pi.mul_apply, Pi.mul_apply, hr i a B x hxi hxa, hr j a B x hxj hxa]
-    simpa [PointFn.pull,
-      L.transition_self a B _ hxa, mul_one] using h_overlap
-  exact ⟨fun i ↦ ofSection (r i), r_sec, fun i A t ht ↦ ofSection_eq_zero ht (r i), hr⟩
+  exact ⟨fun i ↦ ofSection (r i),
+    isSection_of_eq_mul π (fun i ↦ isRegularOn_ofSection (r i)) hu hs hr,
+    fun i A t ht ↦ ofSection_eq_zero ht (r i), hr⟩
 
 /-- Let `p : Y ⟶ X` be surjective. A section `r` of `M` is a frame if its pullback along `p` is
 the product of a frame `u` of the pullback of `M ⊗ L⁻¹` and the pullback of a frame `s` of `L`. -/

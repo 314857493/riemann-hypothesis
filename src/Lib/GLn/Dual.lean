@@ -118,10 +118,14 @@ noncomputable def columnComplement {N a b : ℕ} (hab : a + b = N) (I : Increasi
     simp [card_compl, card_image_of_injective _ I.property.injective, ← hab]
   ⟨(univ.image I.val)ᶜ.orderEmbOfFin h_card, OrderEmbedding.strictMono _⟩
 
+/-- Identifies the range of `columnComplement hab I` with the complement of `range I.val`,
+used in `columnComplement_injective` and `GL.exists_sign_minor_columnComplement`. -/
 lemma range_columnComplement {N a b : ℕ} (hab : a + b = N) (I : IncreasingMap N a) :
     Set.range (columnComplement hab I).val = (Set.range I.val)ᶜ := by
   simp [columnComplement]
 
+/-- Used in `fillingComplement_injective` in this file to show that the induced
+complement map on fillings is injective. -/
 lemma columnComplement_injective {N a b : ℕ} (hab : a + b = N) :
     (columnComplement hab : IncreasingMap N a → IncreasingMap N b).Injective := by
   intro I I' h_eq
@@ -212,11 +216,13 @@ private lemma fillingComplement_injective
 
 variable [Fintype Φ] [DecidableEq Φ]
 
+omit [DecidableEq Φ] in
 /-- For complementary diagrams `κ`, `κ'`, replacing every column by its complement
 (`New.fillingComplement`) is a bijection from the fillings of `κ` to those of `κ'`. -/
 lemma fillingComplement_bijective
     (hκ : ∀ τ : Φ, ∀ h ∈ Ico 1 (rankAt n τ), κ' τ h = κ τ (rankAt n τ - h)) :
     (fillingComplement hκ).Bijective := by
+  classical
   -- It is injective, and so is the map in the other direction; both sets are finite.
   refine (Fintype.bijective_iff_injective_and_card _).2 ⟨fillingComplement_injective hκ,
     le_antisymm ?_ ?_⟩
@@ -715,10 +721,11 @@ lemma _root_.Matrix.star_vec_transpose_vecMulVec_dotProduct {ι κ S : Type} [Co
 /-- Let `n × N` matrices act on the weight `kp` (`New.FitsRanks`: `card N ≤ card n` and `kp` has no
 column of height strictly between the two). Over an ultrametric normed field, the Schur matrix
 of such matrices with entries of norm at most `1` does not increase the sup norm. -/
-lemma norm_schur_mulVec_le [DecidableEq N]
+lemma norm_schur_mulVec_le
     (hF : FitsRanks (fun _ : Φ ↦ N) (fun _ : Φ ↦ n) kp)
     {A : Φ → Matrix n N L} (hA : ∀ (τ : Φ) (i : n) (j : N), ‖A τ i j‖ ≤ 1)
     (v : WeylIndex N kp → L) : ‖schur kp A *ᵥ v‖ ≤ ‖v‖ := by
+  classical
   -- `A` comes from the valuation ring, hence so does its Schur matrix: its entries have norm `≤ 1`.
   let 𝒪 : Subring L := (NormedField.valuation (K := L)).integer
   let A₀ (τ : Φ) : Matrix n N 𝒪 := fun i j ↦ ⟨A τ i j, hA τ i j⟩
@@ -750,19 +757,22 @@ lemma cartanProduct_apply (g : Φ → GL n R) (y : WeylIndex N kp → R) (η : W
         (schur km (fun τ : Φ ↦ (g τ)⁻¹.valᵀ.submatrix id (ε ∘ inr)) *ᵥ η))ᵀ.vec :=
   rfl
 
-omit [DecidableEq n] in
+omit [DecidableEq n] [DecidableEq N] in
 /-- For a weight that is `HasColumnsBelow`, the Schur matrices are multiplicative with no
 determinant factor: `S(A) S(B) = S(A B)` for `n × N` matrices `A τ` and square matrices `B τ`. -/
 lemma HasColumnsBelow.schur_mul_schur (hkp : HasColumnsBelow n N kp) (A : Φ → Matrix n N R)
     (B : Φ → Matrix N N R) : schur kp A * schur kp B = schur kp fun τ : Φ ↦ A τ * B τ := by
+  classical
   simp [schur_mul_right hkp.fitsRanks, hkp.schurDetExp_eq_zero]
 
+omit [DecidableEq N] [DecidableEq m] in
 /-- For weights that are `HasColumnsBelow`, a ring homomorphism `f` from `ℂ` to a commutative ring
 `K`, applied entrywise, commutes with the product at `g = 1`. -/
 lemma map_cartanProduct (hkp : HasColumnsBelow n N kp) (hkm : HasColumnsBelow n m km)
     (ε : N ⊕ m ≃ n) {K : Type} [CommRing K] (y : WeylIndex N kp → ℂ)
     (η : WeylIndex m km → ℂ) (f : ℂ →+* K) :
     f ∘ cartanProduct ε 1 y η = cartanProduct ε 1 (f ∘ y) (f ∘ η) := by
+  classical
   ext p
   simp [cartanProduct, ← mul_inclMatrix, ← map_inclMatrix f, schur_map hkp.fitsRanks,
     schur_map hkm.fitsRanks, dotProduct, mulVec, vecMulVec_apply]
@@ -837,13 +847,14 @@ matrix of the embedding `mixedCartan n kp km` sends `cartanProduct ε 1 y η`, w
 inverse applied to the tensor product of these images, back to that tensor product (written
 `(vecMulVec _ _)ᵀ.vec`), so the left inverse loses nothing. -/
 lemma mixedCartan_mulVec_cartanProduct {Φ n N m : Type} [Fintype Φ] [DecidableEq Φ] [Fintype n]
-    [DecidableEq n] [Fintype N] [DecidableEq N] [Fintype m] [DecidableEq m] {kp km : Φ → ℕ → ℕ}
+    [DecidableEq n] [Fintype N] [Fintype m] {kp km : Φ → ℕ → ℕ}
     (hkp : HasColumnsBelow n N kp) (hkm : HasColumnsBelow n m km)
     (ε : N ⊕ m ≃ n) {K : Type} [Field K] [CharZero K] (y : WeylIndexFamily (fun _ : Φ ↦ N) kp → K)
     (η : WeylIndexFamily (fun _ : Φ ↦ m) km → K) :
     (mixedCartan n kp km).matrix.map (↑) *ᵥ cartanProduct ε 1 y η =
       (vecMulVec (schur kp (fun _ : Φ ↦ inclMatrix K (ε ∘ inl)) *ᵥ y)
         (schur km (fun _ : Φ ↦ inclMatrix K (ε ∘ inr)) *ᵥ η))ᵀ.vec := by
+  classical
   -- Both sides are bilinear in `(y, η)`; `T` is the right side. By `ext_schur_weylEval` it suffices
   -- to take for `y` and `η` the translates of evaluation vectors by invertible `u` and `w`, where
   -- `exists_mixedCartan_mulVec_eq_tensor_weylEval` puts `T y η` in the image of `mixedCartan`.
@@ -881,6 +892,7 @@ lemma mixedCartan_mulVec_cartanProduct {Φ n N m : Type} [Fintype Φ] [Decidable
       = (mixedCartan n kp km).matrix.map (↑) *ᵥ cartanProduct ε 1 y η := rfl
     _ = T y η := by rw [h_one, h_range, mixedCartanLeftInv_mulVec_mixedCartan_mulVec]
 
+omit [DecidableEq N] [DecidableEq m] in
 /-- The image of the Cartan product under the mixed Cartan embedding is the tensor product of the
 two Schur images. -/
 private lemma mixedCartan_mulVec_weylRep_mulVec_cartanProduct
@@ -902,10 +914,12 @@ private lemma mixedCartan_mulVec_weylRep_mulVec_cartanProduct
             schur km (fun _ : Φ ↦ inclMatrix K (ε ∘ inr)) *ᵥ η))ᵀ.vec := by
         rw [mixedCartan_mulVec_cartanProduct hkp hkm, kronecker_mulVec_vec_transpose_vecMulVec]
     _ = _ := by
+        classical
         -- `S(g) S(ι) = S(g ι)`, and `g ι` is the block of columns of `g` picked by the inclusion.
         simp only [mulVec_mulVec, ← schur_mul_left hkp.fitsRanks, ← schur_mul_left hkm.fitsRanks,
           mul_inclMatrix]
 
+omit [DecidableEq N] [DecidableEq m] in
 /-- Let `ε : N ⊕ m ≃ n` split the letters, suppose `kp` and `km` satisfy `HasColumnsBelow`
 (`card N ≤ card n` with `kp τ h = 0` for `card N ≤ h < card n`, likewise for `m`, `km`), and let `K`
 be a field of characteristic zero. Take `y` of weight `kp`, `η` of weight `km`, and
@@ -921,6 +935,7 @@ lemma weylRep_mulVec_cartanProduct (hkp : HasColumnsBelow n N kp) (hkm : HasColu
   have h_image := mixedCartan_mulVec_weylRep_mulVec_cartanProduct hkp hkm ε y η g
   rw [cartanProduct_apply ε g, ← h_image, mixedCartanLeftInv_mulVec_mixedCartan_mulVec]
 
+omit [DecidableEq N] [DecidableEq m] in
 /-- Let ε : N ⊕ m ≃ n split the letters, and let `kp`, `km` satisfy `HasColumnsBelow`: card N, card
 m ≤ card n, and there are no columns of height from card N (resp. card m) up to below card n. Then
 for y, η of weights kp, km, the squared Gram norm `New.weylNormSq` of their product
@@ -928,6 +943,7 @@ for y, η of weights kp, km, the squared Gram norm `New.weylNormSq` of their pro
 lemma weylNormSq_cartanProduct (hkp : HasColumnsBelow n N kp) (hkm : HasColumnsBelow n m km)
     (ε : N ⊕ m ≃ n) (y : WeylIndex N kp → ℂ) (η : WeylIndex m km → ℂ) :
     weylNormSq (cartanProduct ε 1 y η) = weylNormSq y * weylNormSq η := by
+  classical
   -- `mixedCartan` is an isometry (`gram_eq`) that sends the product to the tensor of the images
   -- `a` of `y` and `b` of `η` (`mixedCartan_mulVec_cartanProduct`). The Gram form of the tensor
   -- product factors, and the inclusions of the letters keep each squared norm.

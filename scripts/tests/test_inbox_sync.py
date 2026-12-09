@@ -45,14 +45,16 @@ def node(number, *, author="alice", draft=False, ref=None, home="o/r", labels=()
 
     `comments` holds (login, minutes), and `reviews` (login, minutes), optionally followed by the
     review's text and then its state. `events` holds ("on" or "off", label, minutes, actor) for
-    label changes, where actor is a login or BOT, and ("ready", minutes) or ("reopened", minutes)
-    for the pull request entering review again.
+    label changes, where actor is a login or BOT, and ("ready", minutes) or ("reopened", minutes),
+    optionally followed by who did it, for the pull request entering review again.
     """
     timeline = []
     for event in events:
         if event[0] in ("ready", "reopened"):
             kind = "ReadyForReviewEvent" if event[0] == "ready" else "ReopenedEvent"
             timeline.append({"__typename": kind, "createdAt": at(event[1])})
+            if event[2:]:
+                timeline[-1]["actor"] = actor(event[2])
         else:
             kind, name, minutes, who = event
             timeline.append({"__typename": "LabeledEvent" if kind == "on" else "UnlabeledEvent",
@@ -878,6 +880,194 @@ class NeedHuman(unittest.TestCase):
         gh.missing.add(NEED)
         inbox.sync(gh, 5)
         self.assertEqual((gh.writes, gh.label_reads), ([("remove", 5, NEED)], 0))
+
+
+WAITING = inbox.WAITING
+
+
+def handed_back(number=1, *, labels=(), comments=(), reviews=(), events=(), **more):
+    """A pull request by alice that maint reviewed at 2 and handed back with `aa`: the review
+    commands workflow put `awaiting-author` on at 3, and the inbox took itself off at 4."""
+    return node(number, labels=[WAITING, *labels], comments=[("maint", 2), *comments],
+                reviews=[("maint", 2), *reviews],
+                events=[("on", INBOX, 1, BOT), ("on", WAITING, 3, BOT), ("off", INBOX, 4, BOT), *events],
+                **more)
+
+
+def answered(number=1, *, labels=(), comments=(), events=(), **more):
+    """As `handed_back`, after alice replied at 10 and the workflow put it in the inbox at 11."""
+    return handed_back(number, labels=[INBOX, *labels], comments=[("alice", 10), *comments],
+                       events=[("on", INBOX, 11, BOT), *events], **more)
+
+
+class AuthorReplies(unittest.TestCase):
+    def test_reads_the_authors_latest_reply_since_the_label_went_on(self):
+        found = handed_back(comments=[("alice", 1), ("alice", 10), ("maint", 15), ("bob", 16)],
+                            reviews=[("alice", 12)], events=[("reopened", 14, "alice"), ("reopened", 17, "maint")])
+        self.assertEqual(inbox.pull(found, "o/r")["replied"], T0 + datetime.timedelta(minutes=14))
+        # Before the label went on, or by someone else, nothing counts.
+        found = handed_back(comments=[("alice", 1), ("bob", 10)], events=[("reopened", 11, "maint")])
+        self.assertIsNone(inbox.pull(found, "o/r")["replied"])
+        # When the label went on is older than the timeline events read, so no reply is known.
+        found = node(1, labels=[WAITING], comments=[("alice", 10)])
+        self.assertIsNone(inbox.pull(found, "o/r")["replied"])
+
+    def test_a_reply_puts_it_back_with_the_label_left_on(self):
+        gh = Fake([handed_back(comments=[("alice", 10)])], roles=MAINT)
+        log = sweep(gh)
+        self.assertEqual(gh.writes, [("add", 1)])
+        self.assertIn("#1: put in the inbox, because its author replied while it is labelled "
+                      "`awaiting-author`", log)
+
+    def test_in_its_own_run_too(self):
+        gh = Fake([handed_back(comments=[("alice", 10)])], roles=MAINT)
+        self.assertEqual(inbox.sync(gh, 1), ["#1: put in the inbox, because its author replied while it "
+                                             "is labelled `awaiting-author`"])
+
+    def test_a_review_reopening_or_marking_ready_by_the_author_counts_too(self):
+        gh = Fake([handed_back(1, reviews=[("alice", 10)]),
+                   handed_back(2, events=[("reopened", 10, "alice")]),
+                   handed_back(3, events=[("ready", 10, "alice")]),
+                   handed_back(4, events=[("reopened", 10, "maint")]),
+                   handed_back(5, events=[("ready", 10, "maint")])], roles=MAINT)
+        sweep(gh)
+        # A maintainer who reopens it or marks it ready has not been asked anything.
+        self.assertEqual(gh.writes, [("add", 1), ("add", 2), ("add", 3)])
+
+    def test_without_a_reply_since_the_label_went_on_it_stays_out(self):
+        gh = Fake([handed_back(1), handed_back(2, comments=[("alice", 2)]),
+                   handed_back(3, comments=[("bob", 10)], reviews=[("stranger", 11)])],
+                  roles=MAINT)
+        log = inbox.sync(gh, 1)
+        self.assertEqual(log, ["#1: left as it was, because it is labelled `awaiting-author`"])
+        sweep(gh)
+        self.assertEqual(gh.writes, [])
+
+    def test_a_response_after_the_reply_takes_it_out(self):
+        for response in ({"comments": [("maint", 12)]}, {"reviews": [("maint", 12)]},
+                         {"events": [("on", "perf", 12, "maint")]}):
+            with self.subTest(response=response):
+                gh = Fake([answered(**response)], roles=MAINT)
+                sweep(gh)
+                self.assertEqual(gh.writes, [("remove", 1)])
+        # Until then it waits, and replies by the author do not take it out.
+        gh = Fake([answered(comments=[("alice", 12)])], roles=MAINT)
+        self.assertEqual(inbox.sync(gh, 1), ["#1: left as it was, because it is waiting for a response"])
+        self.assertEqual(gh.writes, [])
+
+    def test_someone_else_reopening_it_after_an_answer_keeps_it_out(self):
+        # maint answered at 12, and then reopened it or marked it ready at 14.
+        for kind in ("reopened", "ready"):
+            with self.subTest(kind=kind):
+                found = handed_back(comments=[("alice", 10), ("maint", 12)],
+                                    events=[("on", INBOX, 11, BOT), ("off", INBOX, 13, BOT), (kind, 14, "maint")])
+                gh = Fake([found], roles=MAINT)
+                self.assertEqual(inbox.sync(gh, 1), ["#1: left as it was, because maint commented"])
+                self.assertEqual(gh.writes, [])
+
+    def test_a_new_reply_after_an_answer_puts_it_back(self):
+        found = handed_back(comments=[("alice", 10), ("maint", 12), ("alice", 20)],
+                            events=[("on", INBOX, 11, BOT), ("off", INBOX, 13, BOT)])
+        gh = Fake([found], roles=MAINT)
+        sweep(gh)
+        self.assertEqual(gh.writes, [("add", 1)])
+
+    def test_a_person_who_took_it_out_is_followed_until_the_next_reply(self):
+        took_out = handed_back(comments=[("alice", 10)],
+                               events=[("on", INBOX, 11, BOT), ("off", INBOX, 12, "maint")])
+        gh = Fake([took_out], roles=MAINT)
+        self.assertEqual(inbox.sync(gh, 1), ["#1: left as it was, because maint took it out of the inbox"])
+        again = handed_back(comments=[("alice", 10), ("alice", 20)],
+                            events=[("on", INBOX, 11, BOT), ("off", INBOX, 12, "maint")])
+        gh = Fake([again], roles=MAINT)
+        inbox.sync(gh, 1)
+        self.assertEqual(gh.writes, [("add", 1)])
+
+    def test_handing_it_back_again_takes_it_out(self):
+        # `aa` once more, on a label that is still on: the comment is a response.
+        gh = Fake([answered(comments=[("maint", 20)])], roles=MAINT)
+        sweep(gh)
+        self.assertEqual(gh.writes, [("remove", 1)])
+        # `ready` took the label off at 15 and `aa` put it on again at 25: the reply at 10 is old.
+        gh = Fake([answered(events=[("off", WAITING, 15, BOT), ("on", WAITING, 25, BOT)])], roles=MAINT)
+        log = sweep(gh)
+        self.assertEqual(gh.writes, [("remove", 1)])
+        self.assertIn("#1: taken out of the inbox, because it is labelled `awaiting-author`", log)
+
+    def test_ready_then_the_label_coming_off_keeps_it_in(self):
+        # The inbox run for the `ready` comment can come before the review commands workflow has
+        # taken the label off, and the reply puts it in. Taking the label off then changes nothing.
+        gh = Fake([handed_back(comments=[("alice", 10)])], roles=MAINT)
+        inbox.sync(gh, 1)
+        self.assertEqual(gh.writes, [("add", 1)])
+        after = node(1, labels=[INBOX], comments=[("maint", 2), ("alice", 10)], reviews=[("maint", 2)],
+                     events=[("on", INBOX, 1, BOT), ("on", WAITING, 3, BOT), ("off", INBOX, 4, BOT),
+                             ("on", INBOX, 10, BOT), ("off", WAITING, 10, BOT)])
+        gh = Fake([after], roles=MAINT)
+        self.assertEqual(inbox.sync(gh, 1), ["#1: left as it was, because it is waiting for a response"])
+        self.assertEqual(gh.writes, [])
+
+    def test_the_other_labels_that_keep_it_out_still_do(self):
+        gh = Fake([handed_back(1, labels=["batch queue"], comments=[("alice", 10)]),
+                   handed_back(2, draft=True, comments=[("alice", 10)]),
+                   handed_back(3, ref="batch/m1", home="o/r", comments=[("alice", 10)])], roles=MAINT)
+        self.assertEqual(inbox.sync(gh, 1), ["#1: left as it was, because it is labelled `batch queue`"])
+        sweep(gh)
+        self.assertEqual(gh.writes, [])
+
+    def test_a_reply_does_not_bring_back_need_human(self):
+        # maint asked for a decision at 2, and `awaiting-author` took `need human` off at 4: the
+        # hand-back at 3 answered that verdict.
+        found = handed_back(reviews=[("maint", 2, ASK)], comments=[("alice", 10)],
+                            events=[("on", NEED, 2, BOT), ("off", NEED, 4, BOT)])
+        gh = Fake([found], roles=MAINT)
+        inbox.sync(gh, 1)
+        self.assertEqual(gh.writes, [("add", 1)])
+        self.assertEqual(inbox.need(gh, inbox.pull(found, "o/r")), (None, "it is labelled `awaiting-author`"))
+
+    def test_a_review_after_the_reply_can_ask_for_a_decision(self):
+        gh = Fake([answered(reviews=[("maint", 12, ASK)])], roles=MAINT)
+        log = inbox.sync(gh, 1)
+        self.assertEqual(gh.writes, [("remove", 1), ("add", 1, NEED)])
+        self.assertIn("#1: labelled `need human`, because the latest verdict, maint's, asks for a "
+                      "maintainer's decision", log)
+        # It stays: `awaiting-author` no longer takes it off.
+        later = dict(labels=[NEED], reviews=[("maint", 12, ASK)],
+                     events=[("on", INBOX, 11, BOT), ("off", INBOX, 13, BOT), ("on", NEED, 13, BOT)])
+        gh = Fake([handed_back(comments=[("alice", 10)], **later)], roles=MAINT)
+        inbox.sync(gh, 1)
+        sweep(gh)
+        self.assertEqual(gh.writes, [])
+        # A further reply puts it back in the inbox, and the question still stands.
+        gh = Fake([handed_back(comments=[("alice", 10), ("alice", 20)], **later)], roles=MAINT)
+        self.assertEqual(inbox.sync(gh, 1), ["#1: put in the inbox, because its author replied while it "
+                                             "is labelled `awaiting-author`"])
+        self.assertEqual(gh.writes, [("add", 1)])
+
+    def test_a_verdict_given_while_the_label_was_on_counts_once_the_author_replies(self):
+        gh = Fake([handed_back(1, reviews=[("maint", 5, ASK)]),
+                   handed_back(2, reviews=[("maint", 5, ASK)], comments=[("alice", 10)])], roles=MAINT)
+        sweep(gh)
+        self.assertEqual(gh.writes, [("add", 2), ("add", 2, NEED)])
+
+    def test_need_human_put_on_by_hand_after_the_reply_stays(self):
+        gh = Fake([answered(labels=[NEED], events=[("on", NEED, 12, "maint")])], roles=MAINT)
+        # Putting it on is not a response, so the pull request stays in the inbox too.
+        self.assertEqual(inbox.sync(gh, 1), ["#1: left as it was, because it is waiting for a response"])
+        self.assertEqual(gh.writes, [])
+
+    def test_on_a_branch_with_no_inbox_a_reply_changes_nothing(self):
+        # `awaiting-author` still takes `need human` off, as it did before the reply.
+        gh = Fake([handed_back(base="feature", labels=[NEED], comments=[("alice", 10)],
+                               reviews=[("maint", 12, ASK)])], roles=MAINT)
+        log = inbox.sync(gh, 1)
+        self.assertEqual(gh.writes, [("remove", 1, NEED)])
+        self.assertIn("#1: no longer labelled `need human`, because it is labelled `awaiting-author`", log)
+
+    def test_the_alpoge_inbox_follows_the_same_rules(self):
+        gh = Fake([handed_back(base="alpoge", labels=["alpoge"], comments=[("alice", 10)])], roles=MAINT)
+        sweep(gh)
+        self.assertEqual(gh.writes, [("add", 1, "alpoge-inbox")])
 
 
 class Failures(unittest.TestCase):

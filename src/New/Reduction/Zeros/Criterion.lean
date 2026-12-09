@@ -35,6 +35,36 @@ Chebyshev's conjecture, arXiv 2411.07436, 2024; Montgomery–Vaughan, Multiplica
 
 open Complex Filter Nat Real Set MeasureTheory Topology
 
+/-- On the closed half-plane `re s ≥ 1`, no `entireL` vanishes, so the sum of analytic zero orders
+of any finite family of Dirichlet characters is `0`. -/
+private lemma New.sum_analyticOrderNatAt_entireL_eq_zero {ι : Type*} [Fintype ι] {q : ℕ} [NeZero q]
+    (f : ι → DirichletCharacter ℂ q) {s : ℂ} (hs : 1 ≤ s.re) :
+    ∑ i : ι, analyticOrderNatAt (entireL (f i)) s = 0 :=
+  Finset.sum_eq_zero fun _ _ ↦ (analyticOrderNatAt_entireL_eq_zero_iff _ s).2 (entireL_ne_zero _ hs)
+
+/-- Passing from `x → ∞` to `x = exp v` turns a power bound `g x ≤ A * x ^ c` into an exponential
+bound `g (exp v) ≤ A * exp (c * v)`. -/
+private lemma New.eventually_comp_exp_le_of_eventually_le_rpow {g : ℝ → ℝ} {A c : ℝ}
+    (hbound : ∀ᶠ x : ℝ in atTop, g x ≤ A * x ^ c) :
+    ∀ᶠ v : ℝ in atTop, g v.exp ≤ A * Real.exp (c * v) := by
+  filter_upwards [tendsto_exp_atTop.eventually hbound] with v hv
+  rwa [mul_comm c v, Real.exp_mul]
+
+/-- Nonnegativity of the real part of `(a - b) / m / (x * (1 - x))` for real `x > β > 0` when
+`b ≤ a` for `x < 1` and `a = b = 0` for `x ≥ 1`. -/
+private lemma New.re_sub_div_mul_one_sub_nonneg {a b m : ℕ} {β x : ℝ} (hβ : 0 < β) (hx : β < x)
+    (hlt : x < 1 → b ≤ a) (hge : 1 ≤ x → a = 0 ∧ b = 0) :
+    0 ≤ (((a : ℂ) - b) / m / ((x : ℂ) * (1 - x))).re := by
+  have eq : ((a : ℂ) - b) / m / ((x : ℂ) * (1 - x)) =
+      (((a : ℝ) - b) / m / (x * (1 - x)) : ℝ) := by simp
+  rw [eq, ofReal_re]
+  obtain hx' | hx' := lt_or_ge x 1
+  · have num : (b : ℝ) ≤ a := by exact_mod_cast hlt hx'
+    exact div_nonneg (div_nonneg (sub_nonneg.2 num) (by positivity))
+      (mul_nonneg (hβ.trans hx).le (sub_nonneg.2 hx'.le))
+  · obtain ⟨ha, hb⟩ := hge hx'
+    simp [ha, hb]
+
 /-- For one prime with the one-sided remainder bound, suppose that on the real interval
 `(β, 1)` the total order of the twisted zeros is at most the untwisted total. Then the
 two totals agree at every complex point to the right of `β`, with multiplicities. -/
@@ -51,9 +81,10 @@ theorem New.sum_entireL_orders_eq_twisted_of_primeRemainder_le
   let untwisted (s : ℂ) := ∑ χ : DirichletCharacter ℂ q, analyticOrderNatAt (entireL χ) s
   let twisted (s : ℂ) :=
     ∑ χ : DirichletCharacter ℂ q, analyticOrderNatAt (entireL (χ.legendreTwist d)) s
-  have vanish (s : ℂ) (hs : 1 ≤ s.re) : untwisted s = 0 ∧ twisted s = 0 := by
-    constructor <;> exact Finset.sum_eq_zero fun χ _ ↦
-      (analyticOrderNatAt_entireL_eq_zero_iff _ s).2 (entireL_ne_zero _ hs)
+  have vanish (s : ℂ) (hs : 1 ≤ s.re) : untwisted s = 0 ∧ twisted s = 0 :=
+    ⟨sum_analyticOrderNatAt_entireL_eq_zero id hs,
+      sum_analyticOrderNatAt_entireL_eq_zero (fun χ : DirichletCharacter ℂ q ↦ χ.legendreTwist d)
+        hs⟩
   obtain rfl | hρ₁ := eq_or_ne ρ 1
   · exact (vanish 1 le_rfl).1.trans (vanish 1 le_rfl).2.symm
   -- The difference of orders gives a nonnegative residue for real x > β. Landau's lemma
@@ -61,18 +92,10 @@ theorem New.sum_entireL_orders_eq_twisted_of_primeRemainder_le
   let r (s : ℂ) : ℂ := ((untwisted s : ℂ) - twisted s) / φ q / (s * (1 - s))
   have polar : IsPolar (fun v : ℝ ↦ primeRemainder d q v.exp) r := by
     simpa [r, untwisted, twisted, Finset.sum_sub_distrib] using isPolar_primeRemainder hd hcop
-  have nonneg (x : ℝ) (hx : β < x) : 0 ≤ (r x).re := by
-    have eq : r x = (((untwisted x : ℝ) - twisted x) / φ q / (x * (1 - x)) : ℝ) := by simp [r]
-    rw [eq, ofReal_re]
-    obtain hx' | hx' := lt_or_ge x 1
-    · have num : (twisted x : ℝ) ≤ untwisted x := by exact_mod_cast hreal x hx hx'
-      exact div_nonneg (div_nonneg (sub_nonneg.2 num) (by positivity))
-        (mul_nonneg (hβ.trans hx).le (sub_nonneg.2 hx'.le))
-    · obtain ⟨hu, ht⟩ := vanish x hx'
-      simp [hu, ht]
-  have exp_bound : ∀ᶠ v : ℝ in atTop, primeRemainder d q v.exp ≤ A * Real.exp ((β - 1) * v) := by
-    filter_upwards [tendsto_exp_atTop.eventually hbound] with v hv
-    rwa [mul_comm (β - 1) v, Real.exp_mul]
+  have nonneg (x : ℝ) (hx : β < x) : 0 ≤ (r x).re :=
+    re_sub_div_mul_one_sub_nonneg hβ hx (hreal x hx) (vanish x)
+  have exp_bound : ∀ᶠ v : ℝ in atTop, primeRemainder d q v.exp ≤ A * Real.exp ((β - 1) * v) :=
+    eventually_comp_exp_le_of_eventually_le_rpow hbound
   have hzero : r ρ = 0 := polar.landau hβ nonneg exp_bound hρ
   have h₀ : ρ ≠ 0 := ne_zero_of_re_pos (hβ.trans hρ)
   have eq : (untwisted ρ : ℂ) = twisted ρ := by

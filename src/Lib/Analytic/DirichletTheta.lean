@@ -15,6 +15,7 @@ import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.Topology.Separation.CompletelyRegular
 public import Lib.Speed
 public import TauCeti.NumberTheory.LSeries.GaussianTheta.Basic
+import TauCeti.NumberTheory.LSeries.GaussianTheta.Poisson
 
 /-!
 # Theta series of Dirichlet characters, Poisson summation, and `L(s, χ)` as a Mellin transform
@@ -129,11 +130,6 @@ lemma mellin_gaussianTheta (hc : ∀ n : ℕ, ‖c n‖ ≤ 1) (hs : 1 < s.re) :
 lemma mellin_gaussianThetaSeries (hc : ∀ n : ℕ, ‖c n‖ ≤ 1) (hs : 1 < s.re) :
     mellin (gaussianThetaSeries j c) (s - 2⁻¹) = gaussianMellin j s * LSeries c s := by
   rw [mellin_gaussianThetaSeries_sub_half, mellin_gaussianTheta hc hs]
-
-/-- If `|c(n)| ≤ 1` for all `n`, then also `|c(n) μ(n)| ≤ 1`, where `μ` is the Möbius function. -/
-lemma norm_mul_moebius_le_one (hc : ∀ n : ℕ, ‖c n‖ ≤ 1) (n : ℕ) : ‖c n * μ n‖ ≤ 1 := by
-  grw [norm_mul, hc, one_mul, Complex.norm_intCast, ← Int.cast_abs, abs_moebius_le_one,
-    Int.cast_one]
 
 /-- If `Φ : ZMod q → ℂ` has parity `j` and vanishes at `0`, then the sum of `Φ(n) w(n t)` over `ℤ`,
 where `w(z) = z ^ j e^(-π z²)`, is twice the sum over `n ≥ 1` that defines `gaussianTheta`. -/
@@ -316,19 +312,13 @@ lemma norm_gaussianTheta_char_le (hχ_ne : χ ≠ 1) (hχ_parity : χ (-1) = (-1
       _ ≤ 3 * q * rexp 1 * rexp (-t) := by
         grw [div_le_self (by positivity) h, ← NeZero.one_le (n := q)]
         bound
-  -- For `t ≤ 1` pass to `𝓕⁻ χ`, an average of numbers of modulus at most `1`.
-  have h_dft (n : ℕ) : ‖𝓕⁻ χ n‖ ≤ 1 := by
-    grw [invDFT_apply, norm_smul,
-      norm_sum_le_of_le (n := fun _ ↦ (1 : ℝ)) _ fun a _ ↦ by simp [χ.norm_le_one]]
-    simp [NeZero.ne q]
-  have h_pos : 0 < (q * t)⁻¹ := inv_pos.2 (mul_pos (Nat.cast_pos.2 (NeZero.pos q)) ht)
-  refine le_of_mul_le_mul_left ?_ ht
-  calc t * ‖gaussianTheta j (fun n : ℕ ↦ χ n) t‖
-    _ = ‖gaussianTheta j (fun n : ℕ ↦ 𝓕⁻ χ n) (q * t)⁻¹‖ :=
-      gaussianTheta_poisson_summation hχ_ne hχ_parity ht
-    _ ≤ 3 * rexp (-(q * t)⁻¹) / (q * t)⁻¹ := TauCeti.norm_gaussianTheta_le (fun n ↦ h_dft n) h_pos
-    _ ≤ 3 * rexp (1 - t) / (q * t)⁻¹ := by gcongr; linarith
-    _ = t * (3 * q * rexp 1 * rexp (-t)) := by simp [sub_eq_add_neg, Real.exp_add, field]
+  · calc
+      ‖gaussianTheta j (fun n : ℕ ↦ χ n) t‖ ≤ 3 * q * rexp (-(1 / (q * t))) :=
+        χ.norm_gaussianTheta_le_exp_inv hχ_ne j hχ_parity ht
+      _ ≤ 3 * q * rexp (1 - t) := by
+        gcongr
+        exact (neg_nonpos.mpr (by positivity)).trans (sub_nonneg.mpr h)
+      _ = 3 * q * rexp 1 * rexp (-t) := by simp only [sub_eq_add_neg, Real.exp_add, mul_assoc]
 
 /-- For `χ ≠ 1` of parity `j` and `re s > 0`, the Mellin transform of `∑_{n ≥ 1} χ(n) w(n u)` at `s`
 is `Γ_j(s) L(s, χ)`, where `Γ_j` is the Mellin transform of `w(z) = z ^ j e^(-π z²)`. This extends

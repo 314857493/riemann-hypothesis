@@ -748,10 +748,9 @@ lemma card_eq_mul_of_exact {A B C : Type*} [AddGroup A] [AddGroup B] [AddGroup C
     Nat.card W = Nat.card (comap f W) * Nat.card (map g W) := by
   -- The kernel of `g` on `W` is `W` met with the range of `f`, a copy of `comap f W`; its
   -- index in `W` is the order of the image.
-  have h_ker : Nat.card (comap f W) = Nat.card (g.ker.addSubgroupOf W) := by
-    rw [← card_map_of_injective hf, map_comap_eq, h_exact.addMonoidHom_ker_eq,
-      ← addSubgroupOf_map_subtype, card_subtype]
-  rw [h_ker, ← relIndex_ker, relIndex, card_mul_index]
+  have h_image : (comap f W).map f = g.ker ⊓ W := by
+    rw [map_comap_eq, h_exact.addMonoidHom_ker_eq]
+  rw [← card_map_of_injective hf, h_image, ← relIndex_ker, mul_comm, relIndex_mul_card]
 
 /-- In a short exact sequence `0 → M → N → P → 0` of discrete `Γ`-modules, given by `ι : M → N` and
 `π : N → P`, the number of elements of `N` is that of `M` times that of `P`. -/

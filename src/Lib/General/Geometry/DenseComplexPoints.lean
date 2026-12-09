@@ -430,6 +430,27 @@ lemma comp_fromSpecStalk_of_specializes {S : Scheme} {K : CommRingCat} [IsLocalR
   rw [Spec.map_comp, Category.assoc, SpecMap_stalkSpecializes_fromSpecStalk]
   exact Spec_stalkClosedPointTo_fromSpecStalk t
 
+/-- Any ring homomorphism `θ : O →+* ℂ` from a local noetherian ring `O` factors through a local
+homomorphism `φ : O →+* v.valuationSubring` for some real valuation `v : Valuation ℂ NNReal`. -/
+private lemma exists_nnreal_valuation_factor_localHom {O : Type*} [CommRing O] [IsLocalRing O]
+    [IsNoetherianRing O] (θ : O →+* ℂ) :
+    ∃ (v : Valuation ℂ NNReal) (φ : O →+* v.valuationSubring),
+      IsLocalHom φ ∧ v.valuationSubring.subtype.comp φ = θ := by
+  -- By blowing up at the maximal ideal, find a noetherian subring `A` of `ℂ` containing the image
+  -- of `O`, with a prime `p` over the maximal ideal minimal over one element; take a real
+  -- valuation `v` centred above `p`.
+  obtain ⟨W, hW, hW_local⟩ := exists_factor_valuationRing θ
+  let : Algebra O W := (θ.codRestrict W hW).toAlgebra
+  have : IsLocalHom (algebraMap O W) := hW_local
+  obtain ⟨A, x, p, _, hp, h_max_le⟩ := exists_subalgebra_minimalPrimes_span_singleton O W
+  obtain ⟨v, ψ, hψ, hp_le⟩ := exists_nnreal_valuation_le_comap_maximalIdeal ℂ hp
+  let φ : O →+* v.valuationSubring := ψ.comp (algebraMap O A)
+  have h_local : maximalIdeal O ≤ (maximalIdeal v.valuationSubring).comap φ :=
+    fun y hy ↦ hp_le (h_max_le hy)
+  -- in `local_hom_tfae`, item 4 (`maximalIdeal ≤ comap`) implies item 1 (`IsLocalHom`)
+  exact ⟨v, φ, ((local_hom_tfae φ).out 4 1).1 h_local,
+    RingHom.ext fun a ↦ hψ (algebraMap O A a)⟩
+
 /-- Let `S` be a locally noetherian scheme with finitely many complex points `η i` whose images are
 dense. For every point `s` of `S` there are an index `i`, a valuation `v` of `ℂ` with values in
 `ℝ≥0` and a morphism `a` from the spectrum of its valuation ring `V` to `S` that restricts to `η i`
@@ -440,29 +461,20 @@ lemma exists_valuative_arc_of_isDenseFamily {S : Scheme} {ι : Type} [IsLocallyN
       specMap v.valuationSubring.subtype ≫ a = η i ∧
       a (closedPoint (of v.valuationSubring)) = s := by
   -- Some `η i` specialises to `s`, which gives a map `θ` from the local ring `O` at `s` to `ℂ`.
-  -- By blowing up at `s`, find a noetherian subring `A` of `ℂ` containing the image of `O`, with a
-  -- prime `p` over `s` minimal over one element; take a real valuation `v` centred above `p`.
   obtain ⟨i, h_spec⟩ : ∃ i : ι, η i (closedPoint ℂ) ⤳ s := by
     simpa [← iUnion_singleton_eq_range, ← specializes_iff_mem_closure] using hη s
   let O : CommRingCat := S.presheaf.stalk s
   let θ : O ⟶ of ℂ := S.presheaf.stalkSpecializes h_spec ≫ stalkClosedPointTo (η i)
-  obtain ⟨W, hW, hW_local⟩ := exists_factor_valuationRing θ.hom
-  let : Algebra O W := (θ.hom.codRestrict W hW).toAlgebra
-  have : IsLocalHom (algebraMap O W) := hW_local
-  obtain ⟨A, x, p, _, hp, h_max_le⟩ := exists_subalgebra_minimalPrimes_span_singleton O W
-  obtain ⟨v, ψ, hψ, hp_le⟩ := exists_nnreal_valuation_le_comap_maximalIdeal ℂ hp
+  obtain ⟨v, φ, _, hφ_eq⟩ :
+      ∃ (v : Valuation ℂ NNReal) (φ : O →+* v.valuationSubring),
+        IsLocalHom φ ∧ v.valuationSubring.subtype.comp φ = θ.hom :=
+    exists_nnreal_valuation_factor_localHom θ.hom
   -- The arc is `Spec V → Spec O → S`, with `V` the ring of `v`.
-  let φ : O →+* v.valuationSubring := ψ.comp (algebraMap O A)
-  have hφ : ofHom φ ≫ ofHom v.valuationSubring.subtype = θ :=
-    CommRingCat.hom_ext (RingHom.ext fun a ↦ hψ (algebraMap O A a))
   refine ⟨i, v, Spec.map (ofHom φ) ≫ S.fromSpecStalk s, ?_, ?_⟩
-  · rw [← map_comp_assoc, hφ]
+  · have hφ : ofHom φ ≫ ofHom v.valuationSubring.subtype = θ := CommRingCat.hom_ext hφ_eq
+    rw [← map_comp_assoc, hφ]
     exact comp_fromSpecStalk_of_specializes (η i) h_spec
   · -- `φ` is local, so the closed point goes to the closed point.
-    have h_local : maximalIdeal O ≤ (maximalIdeal v.valuationSubring).comap φ :=
-      fun y hy ↦ hp_le (h_max_le hy)
-    -- in `local_hom_tfae`, item 4 (`maximalIdeal ≤ comap`) implies item 1 (`IsLocalHom`)
-    have : IsLocalHom φ := ((local_hom_tfae φ).out 4 1).1 h_local
     exact (congrArg (S.fromSpecStalk s) Spec_closedPoint).trans fromSpecStalk_closedPoint
 
 end New

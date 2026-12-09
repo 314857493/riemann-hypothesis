@@ -382,6 +382,75 @@ private lemma flat_of_exists_restrictSupport_of_eq_zero {S : ℕ → Set (J →�
   have hx_sum (l : Fin len) : x l = ∑ i, a l i • mk T (y i) := by simp [← hsx, hy_s]
   exact ⟨n, a, mk T ∘ y, hx_sum, hy_b⟩
 
+omit [IsLocalHom φ] in
+/-- Let `T₀ ≤ T` be an ideal whose reduction along `φ` lies in `I₀`, and let `S j` be finite sets of
+exponents such that every polynomial over `A` of total degree at most `j` is congruent modulo `T₀`
+to one supported on `S j`, every polynomial over `k` of total degree at most `j` is congruent modulo
+`T.map (map φ)` to one supported on `S j`, no nonzero polynomial over `A` supported on `S j` lies in
+`T`, and `#(S j)` is at most the `k`-dimension of the image of `restrictSupport k (S j)` modulo
+`I₀`. Then `I₀ = T.map (MvPolynomial.map φ)`. -/
+private lemma eq_map_of_exists_restrictSupport {T₀ : Ideal (MvPolynomial J A)}
+    {I₀ : Ideal (MvPolynomial J k)} {S : ℕ → Set (J →₀ ℕ)} (h_fin : ∀ j : ℕ, Finite (S j))
+    (hT₀_le : T₀ ≤ T) (h_reduce₀ : ∀ f ∈ T₀, MvPolynomial.map φ f ∈ I₀)
+    (h_span_T₀ : ∀ (j : ℕ) (x : MvPolynomial J A), x.totalDegree ≤ j →
+      ∃ s ∈ restrictSupport A (S j), mkₐ A T₀ s = mkₐ A T₀ x)
+    (h_span_map : ∀ (j : ℕ) (x : MvPolynomial J k), x.totalDegree ≤ j →
+      ∃ s ∈ restrictSupport k (S j), mkₐ k (T.map (map φ)) s = mkₐ k (T.map (map φ)) x)
+    (h_free : ∀ (j : ℕ) (s : MvPolynomial J A), s ∈ restrictSupport A (S j) → s ∈ T → s = 0)
+    (h_card_le : ∀ j : ℕ, (S j).ncard ≤ finrank k (imageMod I₀ (restrictSupport k (S j)))) :
+    I₀ = T.map (MvPolynomial.map φ) := by
+  -- An `f ∈ T` has remainder `0` modulo `T₀`, so lies in `T₀`, and its reduction lies in `I₀`.
+  have h_le : T.map (map φ) ≤ I₀ := by
+    refine T.map_le_of_le_comap fun f hf ↦ ?_
+    obtain ⟨s, hs, hsf⟩ := h_span_T₀ f.totalDegree f f.totalDegree.le_refl
+    have hs0 : s = 0 :=
+      h_free _ s hs ((T.sub_mem_iff_left hf).mp (hT₀_le (Ideal.Quotient.eq.mp hsf)))
+    rw [hs0, map_zero, eq_comm, mkₐ_eq_mk, eq_zero_iff_mem] at hsf
+    exact Ideal.mem_comap.mpr (h_reduce₀ f hsf)
+  refine h_le.antisymm' fun f hf ↦ ?_
+  -- The remainder of `f ∈ I₀` modulo the image of `T` lies in `I₀`, so is zero.
+  obtain ⟨s, hs, hsf⟩ := h_span_map f.totalDegree f f.totalDegree.le_refl
+  have hs0 : s = 0 :=
+    eq_zero_of_ncard_le_finrank (h_card_le _) hs
+      ((sub_mem_iff_left _ hf).mp (h_le (Ideal.Quotient.eq.mp hsf)))
+  rwa [hs0, map_zero, eq_comm, mkₐ_eq_mk, eq_zero_iff_mem] at hsf
+
+/-- The standard monomials of total degree `d`: exponents of degree `d` outside the monomial ideal
+of leading exponents of `T₀` along `φ` for the monomial order `o`. -/
+private def standardExponents (T₀ : Ideal (MvPolynomial J A)) (o : MonomialOrder J) (d : ℕ) :
+    Set (J →₀ ℕ) :=
+  degree ⁻¹' {d} \ (leadingExponents φ T₀ o).carrier
+
+/-- If `X c - 1 ∈ T₀` and `1 < r`, then along any ring homomorphism `ρ : A →+* R` sending `T₀`
+into an ideal `N`, every polynomial over `R` of total degree at most `j` is congruent modulo `N`
+to a polynomial supported on `standardExponents φ T₀ o (r ^ j)`. -/
+private lemma exists_restrictSupport_standardExponents [Finite J] {T₀ : Ideal (MvPolynomial J A)}
+    (o : MonomialOrder J) {r : ℕ} (hr : 1 < r) {c : J} (h_chart : X c - 1 ∈ T₀)
+    {R : Type} [CommRing R] {ρ : A →+* R} {N : Ideal (MvPolynomial J R)}
+    (hN : ∀ f ∈ T₀, MvPolynomial.map ρ f ∈ N) {j : ℕ} {x : MvPolynomial J R}
+    (hx : x.totalDegree ≤ j) :
+    ∃ s ∈ restrictSupport R (standardExponents φ T₀ o (r ^ j)), mkₐ R N s = mkₐ R N x := by
+  have h_one : mkₐ R N (X c) = 1 := Ideal.Quotient.eq.mpr (by simpa using hN _ h_chart)
+  obtain ⟨G, hG, hGx⟩ :=
+    exists_homogenization (isHomogeneous_X R c) x (hx.trans (Nat.lt_pow_self hr).le)
+  exact (imageMod_homogeneousSubmodule_eq φ T₀ o (fun _ hm ↦ hm) ρ hN).le ⟨G, hG, hGx _ h_one⟩
+
+/-- If the maps `ψ n : A →+* K` have no common nonzero kernel element, `T` consists of the
+polynomials mapping into each `I n`, and a finite set `S` of exponents has `#S` at most the
+`K`-dimension of its image modulo every `I n`, then no nonzero polynomial over `A` supported on
+`S` lies in `T`. -/
+private lemma eq_zero_of_mem_restrictSupport_of_forall_map_mem [Field K] {ψ : κ → A →+* K}
+    (hψ : ∀ a : A, (∀ n : κ, ψ n a = 0) → a = 0) {I : κ → Ideal (MvPolynomial J K)}
+    (hT : ∀ f : MvPolynomial J A, f ∈ T ↔ ∀ n : κ, MvPolynomial.map (ψ n) f ∈ I n)
+    {S : Set (J →₀ ℕ)} [Finite S]
+    (h_rank : ∀ n : κ, S.ncard ≤ finrank K (imageMod (I n) (restrictSupport K S)))
+    {s : MvPolynomial J A} (hs : s ∈ restrictSupport A S) (hsT : s ∈ T) : s = 0 := by
+  refine s.ext 0 fun m ↦ hψ (s.coeff m) fun n ↦ ?_
+  have h_map : MvPolynomial.map (ψ n) s = 0 :=
+    eq_zero_of_ncard_le_finrank (h_rank n)
+      (fun _ h ↦ hs (support_map_subset _ _ h)) ((hT s).mp hsT n)
+  simp [← coeff_map, h_map]
+
 /-- Let `φ : A → k` be a local homomorphism to a field, let the maps `ψ n : A → K` have no common
 nonzero kernel element, let `1 < r`, and let `i` be a degree bound for the counts `σ`
 (`IsCutDegree J i r σ`). Assume that `I₀` is cut out (`IsCutOut`) in the chart `c` by the points
@@ -410,65 +479,44 @@ lemma eq_map_and_flat_of_isCutOut [Finite J]
   have hT₀_le : T₀ ≤ T := inf_le_left
   have h_reduce₀ (f : MvPolynomial J A) (hf : f ∈ T₀) : MvPolynomial.map φ f ∈ I₀ :=
     Ideal.mem_comap.mp (Ideal.mem_inf.mp hf).2
-  let lead : AddSemigroupIdeal (J →₀ ℕ) := leadingExponents φ T₀ o
-  let std (d : ℕ) : Set (J →₀ ℕ) := degree ⁻¹' {d} \ lead.carrier
-  have h_fin (d : ℕ) : Finite (std d) := (finite_of_degree_eq d).sdiff
+  have h_fin (d : ℕ) : Finite (standardExponents φ T₀ o d) := (finite_of_degree_eq d).sdiff
   have h_div {d : ℕ} {R : Type} [CommRing R] (ρ : A →+* R) {N : Ideal (MvPolynomial J R)}
       (hN : ∀ f ∈ T₀, MvPolynomial.map ρ f ∈ N) :
-      imageMod N (homogeneousSubmodule J R d) = imageMod N (restrictSupport R (std d)) :=
+      imageMod N (homogeneousSubmodule J R d) =
+        imageMod N (restrictSupport R (standardExponents φ T₀ o d)) :=
     imageMod_homogeneousSubmodule_eq φ T₀ o (fun _ hm ↦ hm) ρ hN
-  have h_rank₀ (j : ℕ) : σ j = finrank k (imageMod I₀ (restrictSupport k (std (r ^ j)))) := by
+  have h_rank₀ (j : ℕ) :
+      σ j = finrank k (imageMod I₀ (restrictSupport k (standardExponents φ T₀ o (r ^ j)))) := by
     rw [← h_div φ h_reduce₀, hI₀.rank]
   have h_rank (n : κ) (j : ℕ) :
-      σ j = finrank K (imageMod (I n) (restrictSupport K (std (r ^ j)))) := by
+      σ j = finrank K (imageMod (I n) (restrictSupport K (standardExponents φ T₀ o (r ^ j)))) := by
     rw [← h_div (ψ n) fun f hf ↦ (hT f).mp (hT₀_le hf) n, (hI n).rank]
   -- Key step: at most `σ j` monomials of degree `r ^ j` are standard. By `h_degree`, `j ≤ i`
   -- suffices, and then the cofactor forms lie in `T₀`.
-  have h_card : ∀ j : ℕ, (std (r ^ j)).ncard ≤ σ j := by
-    refine h_degree lead fun j hj ↦ ?_
-    exact hI₀.ncard_diff_leadingExponents_le φ T₀ o hj h_reduce₀ fun a μ hμ ↦
-      ⟨(hT _).mpr fun n ↦ (hI n).map_cofactorForm_mem hj a hμ, hI₀.map_cofactorForm_mem hj a hμ⟩
+  have h_card : ∀ j : ℕ, (standardExponents φ T₀ o (r ^ j)).ncard ≤ σ j :=
+    h_degree (leadingExponents φ T₀ o) fun j hj ↦
+      hI₀.ncard_diff_leadingExponents_le φ T₀ o hj h_reduce₀ fun a μ hμ ↦
+        ⟨(hT _).mpr fun n ↦ (hI n).map_cofactorForm_mem hj a hμ, hI₀.map_cofactorForm_mem hj a hμ⟩
   have h_chart : X c - 1 ∈ T₀ := by simp [T₀, hT, (hI _).X_sub_one_mem, hI₀.X_sub_one_mem]
-  -- Spanning: along any `ρ : A →+* R` and modulo any `N` containing the image of `T₀`, a
-  -- polynomial is homogenised by `X c`, which is `1` modulo `N`, and then divided.
-  have h_span {R : Type} [CommRing R] {ρ : A →+* R} {N : Ideal (MvPolynomial J R)} {j : ℕ}
-      {x : MvPolynomial J R} (hN : ∀ f ∈ T₀, MvPolynomial.map ρ f ∈ N) (hx : x.totalDegree ≤ j) :
-      ∃ s ∈ restrictSupport R (std (r ^ j)), mkₐ R N s = mkₐ R N x := by
-    have h_one : mkₐ R N (X c) = 1 := Ideal.Quotient.eq.mpr (by simpa using hN _ h_chart)
-    obtain ⟨G, hG, hGx⟩ :=
-      exists_homogenization (isHomogeneous_X R c) x (hx.trans (Nat.lt_pow_self hr).le)
-    exact (h_div ρ hN).le ⟨G, hG, hGx _ h_one⟩
-  -- Independence over `A`: the standard monomials are independent modulo each `I n`, so the
-  -- coefficients of a relation modulo `T` are killed by every `ψ n`.
-  have h_free {j : ℕ} {s : MvPolynomial J A} (hs : s ∈ restrictSupport A (std (r ^ j)))
-      (hsT : s ∈ T) : s = 0 := by
-    refine s.ext 0 fun m ↦ hψ (s.coeff m) fun n ↦ ?_
-    have h_map : MvPolynomial.map (ψ n) s = 0 :=
-      eq_zero_of_ncard_le_finrank ((h_card j).trans_eq (h_rank n j))
-        (fun _ h ↦ hs (support_map_subset _ _ h)) ((hT s).mp hsT n)
-    simp [← coeff_map, h_map]
-  -- An `f ∈ T` has remainder `0` modulo `T₀`, so lies in `T₀`, and its reduction lies in `I₀`.
-  have h_le : T.map (map φ) ≤ I₀ := by
-    refine T.map_le_of_le_comap fun f hf ↦ ?_
-    obtain ⟨s, hs, hsf⟩ :=
-      h_span (ρ := RingHom.id A) (N := T₀) (by simp [MvPolynomial.map_id]) f.totalDegree.le_refl
-    have hs0 : s = 0 :=
-      h_free hs ((T.sub_mem_iff_left hf).mp (hT₀_le (Ideal.Quotient.eq.mp hsf)))
-    rw [hs0, map_zero, eq_comm, mkₐ_eq_mk, eq_zero_iff_mem] at hsf
-    exact Ideal.mem_comap.mpr (h_reduce₀ f hsf)
-  refine ⟨h_le.antisymm' fun f hf ↦ ?_, ?_⟩
-  · -- The remainder of `f ∈ I₀` modulo the image of `T` lies in `I₀`, so is zero.
-    obtain ⟨s, hs, hsf⟩ :=
-      h_span (N := T.map (map φ)) (fun g hg ↦ T.mem_map_of_mem (map φ) (hT₀_le hg))
-        f.totalDegree.le_refl
-    have hs0 : s = 0 := eq_zero_of_ncard_le_finrank ((h_card _).trans_eq (h_rank₀ _)) hs
-      ((sub_mem_iff_left _ hf).mp (h_le (Ideal.Quotient.eq.mp hsf)))
-    rwa [hs0, map_zero, eq_comm, mkₐ_eq_mk, eq_zero_iff_mem] at hsf
+  have h_free {j : ℕ} {s : MvPolynomial J A}
+      (hs : s ∈ restrictSupport A (standardExponents φ T₀ o (r ^ j))) (hsT : s ∈ T) : s = 0 :=
+    eq_zero_of_mem_restrictSupport_of_forall_map_mem T hψ hT
+      (fun n ↦ (h_card j).trans_eq (h_rank n j)) hs hsT
+  refine ⟨?_, ?_⟩
+  · exact eq_map_of_exists_restrictSupport φ T (S := fun j ↦ standardExponents φ T₀ o (r ^ j))
+      (fun _ ↦ h_fin _) hT₀_le h_reduce₀
+      (fun _ _ hx ↦ exists_restrictSupport_standardExponents φ o hr h_chart (ρ := RingHom.id A)
+        (N := T₀) (by simp [MvPolynomial.map_id]) hx)
+      (fun _ _ hx ↦ exists_restrictSupport_standardExponents φ o hr h_chart (N := T.map (map φ))
+        (fun g hg ↦ T.mem_map_of_mem (map φ) (hT₀_le hg)) hx)
+      (fun _ _ hs hsT ↦ h_free hs hsT)
+      fun j ↦ (h_card j).trans_eq (h_rank₀ j)
   · -- The standard monomials of the degrees `r ^ j` span modulo `T` and are independent.
-    exact flat_of_exists_restrictSupport_of_eq_zero T (S := fun j ↦ std (r ^ j))
-      (fun j x hx ↦ h_span (ρ := RingHom.id A)
+    exact flat_of_exists_restrictSupport_of_eq_zero T
+      (S := fun j ↦ standardExponents φ T₀ o (r ^ j))
+      (fun _ _ hx ↦ exists_restrictSupport_standardExponents φ o hr h_chart (ρ := RingHom.id A)
         (fun f hf ↦ by simpa [MvPolynomial.map_id] using hT₀_le hf) hx)
-      (fun j s hs hsT ↦ h_free hs hsT)
+      (fun _ _ hs hsT ↦ h_free hs hsT)
 
 end CutOutIdeals
 

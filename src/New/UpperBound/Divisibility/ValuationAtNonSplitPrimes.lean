@@ -79,8 +79,8 @@ lemma mem_raises_neg_divisibilityBound (D : Data P) (hp_nonsplit : chiK P.d p �
     φ ∈ (D.liftKernel ϑ j).raises 1 1 (p ^ (-D.divisibilityBound p j ∅)) := by
   have h_exponent : D.divisibilityBound p j ∅ =
       predictedDivisibility P.d p (P.partner D.towerExp p) D.columnCount (D.n (j + 1)) -
-        D.f * D.n (j + 1) ^ 3 * (1 + logb p (max (boxes D.columnCount (D.n (j + 1))) 1 : ℕ)) := by
-    simp [divisibilityBound, eraseHeightOne_empty]
+        divisibilityLoss p D.f (D.n (j + 1)) (boxes D.columnCount (D.n (j + 1))) := by
+    simp [divisibilityBound, erasedDivisibilityBound_empty]
   simp_rw [h_exponent, ← card_X]
   exact mem_raises_predictedDivisibility hp_nonsplit norm_star_piMBar_le_one hφ
 
@@ -210,6 +210,24 @@ lemma IsMarked.exists_eq_mul_neighborDiagonal_mul (hΛ : D.IsMarked Λ) {ι : Ty
   choose a ha b hb h_eq using h_decomp
   exact ⟨J, a, b, fun l hl ↦ (hJ l hl).trans_le (hi _), ha, hb, funext h_eq⟩
 
+open scoped Classical in
+/-- For a marked set `Λ` of primes above `p`, evaluating `ofSplitPlaces _ (neighborDiagonal p Λ J)`
+at a finite place `w` and mapping along a ring homomorphism `f : LocField w →+* ℂ_[p]` gives the
+diagonal matrix with `p` on `J w` when `w ∈ Λ`, `p⁻¹` on `J (star w)` when `star w ∈ Λ`, and `1`
+elsewhere. -/
+private lemma IsMarked.map_atPlace_ofSplitPlaces_neighborDiagonal (hΛ : D.IsMarked Λ)
+    {ι : Type} [Fintype ι] [DecidableEq ι] (J : FinPlace D.E → Finset ι)
+    (w : FinPlace D.E) (f : LocField w →+* ℂ_[p]) :
+    (Gf.atPlace w (ofSplitPlaces hΛ.star_notMem (neighborDiagonal p Λ J))).val.map f =
+      .diagonal fun b : ι ↦ (p : ℂ_[p]) ^ ((if w ∈ Λ ∧ b ∈ J w then 1 else 0) -
+        if star w ∈ Λ ∧ b ∈ J (star w) then 1 else 0 : ℤ) := by
+  by_cases hw : w ∈ Λ
+  · simp [neighborDiagonal, apply_ite, hw, hΛ.star_notMem w hw, atPlace_ofSplitPlaces _ _ ⟨w, hw⟩]
+  · by_cases hw' : star w ∈ Λ
+    · simp [neighborDiagonal, apply_ite, hw, hw', ← map_inv, atPlace_star (star_star w),
+        atPlace_ofSplitPlaces _ _ ⟨star w, hw'⟩]
+    · simp [hw, hw', mem_supportedOn.1 (ofSplitPlaces_mem_supportedOn _ _)]
+
 /-- Let `Λ` be a marked set of primes of `E = D.E` above `p`. The element
 `ofSplitPlaces _ (neighborDiagonal p Λ J)` of the finite adelic unitary group is diagonal with `p`
 on `J l` at each `l ∈ Λ`, `p⁻¹` on `J l` at the conjugate of `l`, and `1` elsewhere. For an infinite
@@ -222,18 +240,9 @@ lemma IsMarked.map_ofSplitPlaces_neighborDiagonal (hΛ : D.IsMarked Λ) {ι : Ty
         (adeleExtension (weightEmbedding ιₚ τ)) =
       .diagonal fun b : ι ↦ (p : ℂ_[p]) ^ (-neighborExponent Λ J τ b) := by
   classical
-  have h_place (w : FinPlace D.E) (f : LocField w →+* ℂ_[p]) :
-      (Gf.atPlace w (ofSplitPlaces hΛ.star_notMem (neighborDiagonal p Λ J))).val.map f =
-        .diagonal fun b : ι ↦ (p : ℂ_[p]) ^ ((if w ∈ Λ ∧ b ∈ J w then 1 else 0) -
-          if star w ∈ Λ ∧ b ∈ J (star w) then 1 else 0 : ℤ) := by
-    by_cases hw : w ∈ Λ
-    · simp [neighborDiagonal, apply_ite, hw, hΛ.star_notMem w hw, atPlace_ofSplitPlaces _ _ ⟨w, hw⟩]
-    · by_cases hw' : star w ∈ Λ
-      · simp [neighborDiagonal, apply_ite, hw, hw', ← map_inv, atPlace_star (star_star w),
-          atPlace_ofSplitPlaces _ _ ⟨star w, hw'⟩]
-      · simp [hw, hw', mem_supportedOn.1 (ofSplitPlaces_mem_supportedOn _ _)]
   -- The map read at `τ` factors through the completion at the place of `weightEmbedding ιₚ τ`.
-  refine (h_place (placeOfEmb (weightEmbedding ιₚ τ)) _).trans ?_
+  refine (hΛ.map_atPlace_ofSplitPlaces_neighborDiagonal J
+    (placeOfEmb (weightEmbedding ιₚ τ)) _).trans ?_
   rw [show placeOfEmb (weightEmbedding ιₚ τ) = star (inducedPlace τ) from placeOfEmb_comp_star _,
     star_star]
   congr! 2 with b
@@ -873,6 +882,14 @@ lemma IsMarked.ω_heckeSplit_mem_raises (hΛ : D.IsMarked Λ) (ϑ : D.TameChar) 
     simp [k, ρ, Kernel.omega_omega, h_single]
   simpa [hu_mem, h_join] using h_raises u.out hu_mem
 
+/-- For any `c : ℂ` with `‖ιₚ c‖ ≤ 1`, exponents `a b : ℕ`, and `β : ℝ`, multiplying `p ^ β` by
+the `p`-adic norm of `c * (p ^ a / p ^ b)` gives at most `p ^ ((b : ℝ) - a + β)`. -/
+private lemma norm_mul_pow_div_pow_mul_rpow_le {c : ℂ} (hc : ‖ιₚ c‖ ≤ 1) (a b : ℕ) (β : ℝ) :
+    ‖ιₚ (c * ((p : ℂ) ^ a / (p : ℂ) ^ b))‖ * (p : ℝ) ^ β ≤ (p : ℝ) ^ ((b : ℝ) - a + β) := by
+  have hs : ‖ιₚ ((p : ℂ) ^ a / (p : ℂ) ^ b)‖ = (p : ℝ) ^ ((b : ℝ) - a) := by
+    simp [rpow_sub, NeZero.pos, norm_p_eq_inv, div_eq_mul_inv, mul_comm]
+  grw [map_mul, norm_mul, hc, one_mul, hs, ← rpow_add (mod_cast hp.out.pos)]
+
 open scoped Classical in
 /-- Let `ϑ` be a twist and `Ψ` a weak chain datum for `ϑ`: the coefficients, on tuples `x = (x_j)`
 of finite adelic matrices, of a jointly invariant sum of the tensors `⊗_j D.translateDatum x j`. Let
@@ -970,11 +987,9 @@ lemma IsWeakChainDatum.exists_lift_eq_chain_scaledHeckeOperator (H : IsWeakChain
           simpa [hl, h_one] using ⟨i, hi, hu⟩
         · simpa [h_ne] using hg l'
       have h_scalar (i : ℕ) :
-          ‖ιₚ (c i * s)‖ * p ^ β ≤ p ^ (D.transferExponent p - heckeScalingExponent l.val + β) := by
-        have hs : ‖ιₚ s‖ = p ^ (D.transferExponent p - heckeScalingExponent l.val : ℝ) := by
-          simp [s, rpow_sub, NeZero.pos, norm_p_eq_inv, div_eq_mul_inv, mul_comm]
-        have hc_norm : ‖ιₚ (c i)‖ ≤ 1 := hc hj i
-        grw [map_mul, norm_mul, hc_norm, one_mul, hs, ← rpow_add (mod_cast hp.out.pos)]
+          ‖ιₚ (c i * s)‖ * p ^ β ≤ p ^ (D.transferExponent p - heckeScalingExponent l.val + β) :=
+        norm_mul_pow_div_pow_mul_rpow_le (hc hj i) (heckeScalingExponent l.val)
+          (D.transferExponent p) β
       simp only [List.map_cons, List.sum_cons, mul_apply_eq_comp, LinearMap.sum_apply,
         LinearMap.smul_apply, map_sum, map_smul]
       refine sum_mem fun i hi ↦ smul_mem_raises _ (h_coset i (mem_Iic.1 hi)) ?_
@@ -1006,7 +1021,7 @@ theorem IsWeakChainDatum.gaugeLe_scaledHeckeOperator_pow (H : IsWeakChainDatum �
     | zero => rfl
     | succ j ih =>
       rw [pow_succ', mul_apply_eq_comp, ← (ht j x hx).2.1, ← ih]
-      simp [chain, compUpTo]
+      rfl
   have h_comb : restrictedChain ϑ Ψ ((Y ^ D.m) v) =
       D.restrictToY (chainCombination ϑ Ψ (fun x j ↦ t j (D.translateDatum x j)) D.m v) := by
     simp +contextual [restrictedChain, Finsupp.sum, h_chain]

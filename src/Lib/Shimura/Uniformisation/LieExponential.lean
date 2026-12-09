@@ -3,15 +3,14 @@ module
 import Mathlib.AlgebraicGeometry.Modules.Sheaf
 import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 import Mathlib.Analysis.Analytic.Polynomial
-import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
 import Mathlib.Analysis.Calculus.TangentCone.Seq
-import Mathlib.Analysis.Normed.Module.ContinuousInverse
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.Tactic.Linter.Style
 import Mathlib.Topology.Algebra.Group.SubmonoidClosure
+import TauCeti.Analysis.Analytic.ZeroSet.Chart
 public import Lib.Shimura.Uniformisation.HolomorphicFamilies
 import Lib.General.Analysis.HolomorphicIntegrals
 import Lib.General.Geometry.GeometricPoints
@@ -310,6 +309,24 @@ private lemma exists_addMonoidHom_isExpLimit [CompactSpace G] (ψ_zero : ψ 0 = 
     (isExp_unique (hf v)).trans (isExp_unique h).symm
   exact ⟨.mk' f fun v w ↦ isExp_eq (isExp_add (hf v) (hf w)), hf, isExp_eq⟩
 
+/-- By the inverse function theorem, if `φ` is continuous at `0` with `φ 0 = 0` and local left
+inverse `ψ`, and `e : V → G` satisfies `e 0 = 0`, `ψ ∘ φ ∘ e = e` near `0`, and `φ ∘ e` is
+analytic at `0` with derivative `1`, then `e` maps neighbourhoods of `0` onto neighbourhoods of
+`0`. -/
+private lemma nhds_zero_le_map_of_hasFDerivAt_chart (h0 : φ 0 = 0)
+    (h_left : ∀ᶠ x : G in 𝓝 0, ψ (φ x) = x) (hφ_cont : ContinuousAt φ 0)
+    (e : V → G) (he0 : e 0 = 0) (e_chart : ∀ᶠ v : V in 𝓝 0, ψ (φ (e v)) = e v)
+    (e_analytic : AnalyticAt ℂ (φ ∘ e) 0) (e_deriv : HasFDerivAt (φ ∘ e) (.id ℂ V) 0) :
+    𝓝 (0 : G) ≤ map e (𝓝 0) := by
+  have map_φe : map (φ ∘ e) (𝓝 0) = 𝓝 0 := by
+    simpa [he0, h0] using
+      e_analytic.hasStrictFDerivAt.map_nhds_eq_of_surj (by simp [e_deriv.fderiv])
+  calc
+    𝓝 (0 : G) ≤ map ψ (𝓝 0) :=
+      le_map_of_right_inverse h_left (by simpa only [h0] using hφ_cont.tendsto)
+    _ = map (ψ ∘ φ ∘ e) (𝓝 0) := by rw [← Filter.map_map, map_φe]
+    _ = map e (𝓝 0) := map_congr e_chart
+
 /-- The exponential map. Let `G` be a compact commutative topological group and `φ : G → V` a chart
 at `0`: `φ 0 = 0`, and `φ`, `ψ` are inverse to each other near `0`, with `φ` continuous near `0` and
 `ψ` at `0`. Let addition be analytic in the chart. Then some homomorphism `e : V → G` has (a) a
@@ -368,14 +385,9 @@ lemma exists_lie_exponential [IsTopologicalAddGroup G] [CompactSpace G] (h0 : φ
   have e_analytic : AnalyticAt ℂ (φ ∘ e) 0 :=
     analyticAt_chart_comp_of_hasFDerivAt h0 h_add e e_chart e_deriv
   -- By the inverse function theorem, `e` maps neighbourhoods of `0` onto neighbourhoods of `0`.
-  have e_open : 𝓝 (0 : G) ≤ map e (𝓝 0) := by
-    have map_φe : map (φ ∘ e) (𝓝 0) = 𝓝 0 := by
-      simpa [h0] using e_analytic.hasStrictFDerivAt.map_nhds_eq_of_surj (by simp [e_deriv.fderiv])
-    calc
-      𝓝 (0 : G) ≤ map ψ (𝓝 0) :=
-        le_map_of_right_inverse h_left (by simpa only [h0] using hφ_cont.self_of_nhds.tendsto)
-      _ = map (ψ ∘ φ ∘ e) (𝓝 0) := by rw [← Filter.map_map, map_φe]
-      _ = map e (𝓝 0) := map_congr e_chart
+  have e_open : 𝓝 (0 : G) ≤ map e (𝓝 0) :=
+    nhds_zero_le_map_of_hasFDerivAt_chart h0 h_left hφ_cont.self_of_nhds e (map_zero e) e_chart
+      e_analytic e_deriv
   -- As `φ ∘ e` has an injective derivative, `0` is an isolated zero of `e`.
   have isolated : ∀ᶠ v : V in 𝓝[≠] 0, e v ≠ 0 :=
     (e_deriv.eventually_ne ⟨1, AntilipschitzWith.id⟩).mono fun _ ↦ ne_of_apply_ne φ
@@ -399,8 +411,7 @@ end LieExponential
 namespace New
 
 open CategoryTheory AlgebraicGeometry Topology PointFn ProjSpace IsLocalRing Matrix Over Spec
-  Function AnalyticAt TopologicalSpace ContinuousLinearMap.HasRightInverse ContinuousLinearEquiv
-  MvPolynomial
+  Function AnalyticAt TopologicalSpace MvPolynomial
 
 attribute [local instance low] Fintype.ofFinite
 
@@ -439,39 +450,10 @@ lemma exists_zero_set_chart {ι σ : Type} [Finite ι] [Finite σ] {d : ℕ} {F 
       c p₀ = 0 ∧ AnalyticAt ℂ g 0 ∧
       (∀ᶠ z : Fin d → ℂ in 𝓝 0, F (g z) = 0 ∧ c (g z) = z) ∧
       ∀ᶠ p : ι → ℂ in 𝓝 p₀, F p = 0 → g (c p) = p := by
-  -- Split off the kernel of the derivative, which has dimension d: G is an isomorphism with first
-  -- component dF. Its second component c completes F to a local isomorphism (F, c).
-  let G₀ : (ι → ℂ) ≃L[ℂ] (σ → ℂ) × (fderiv ℂ F p₀).ker :=
-    equivOfRightInverse (fderiv ℂ F p₀) (of_surjective_of_finiteDimensional h_onto).choose
-      (of_surjective_of_finiteDimensional h_onto).choose_spec
-  have h_rank : Module.finrank ℂ (ι → ℂ) = Module.finrank ℂ ((σ → ℂ) × (fderiv ℂ F p₀).ker) :=
-    G₀.finrank_eq
-  have h_ker_rank : Module.finrank ℂ (fderiv ℂ F p₀).ker = Module.finrank ℂ (Fin d → ℂ) := by
-    simp_all
-  let G : (ι → ℂ) ≃L[ℂ] (σ → ℂ) × (Fin d → ℂ) :=
-    G₀.trans (.prodCongr (.refl ℂ (σ → ℂ)) (.ofFinrankEq h_ker_rank))
-  let c (p : ι → ℂ) : Fin d → ℂ := (G p - G p₀).snd
-  have hc (p : ι → ℂ) : AnalyticAt ℂ c p := ContDiffAt.analyticAt (by fun_prop)
-  have hc0 : c p₀ = 0 := sub_self (G p₀).snd
-  have hΦ : HasStrictFDerivAt (fun p : ι → ℂ ↦ (F p, c p)) G.toContinuousLinearMap p₀ :=
-    (hF _).hasStrictFDerivAt.prodMk (G.hasStrictFDerivAt.sub_const _).snd
-  -- By the inverse function theorem, g parametrises the zeros of F near p₀ by the value of c.
-  let g (z : Fin d → ℂ) : ι → ℂ := hΦ.localInverse (fun p : ι → ℂ ↦ (F p, c p)) G p₀ (F p₀, z)
-  refine ⟨c, g, hc, hc0, ?_, ?_, ?_⟩
-  · show AnalyticAt ℂ g 0
-    have h_inv_an : AnalyticAt ℂ (hΦ.localInverse (fun p : ι → ℂ ↦ (F p, c p)) G p₀) (F p₀, c p₀) :=
-      ((hF p₀).prod (hc p₀)).contDiffAt.to_localInverse hΦ.hasFDerivAt top_ne_bot |>.analyticAt
-    rw [hc0] at h_inv_an
-    exact h_inv_an.curry_right
-  · show ∀ᶠ (z : Fin d → ℂ) in 𝓝 0, F (g z) = 0 ∧ c (g z) = z
-    have h_right : ∀ᶠ z : Fin d → ℂ in 𝓝 (c p₀), (F (g z), c (g z)) = (F p₀, z) :=
-      hΦ.eventually_right_inverse.curry_nhds.self_of_nhds
-    rw [hc0] at h_right
-    filter_upwards [h_right] with z hz
-    simpa [hF0] using hz
-  · -- near `p₀`, `g` is a left inverse of `c` on the zeros of `F`
-    filter_upwards [hΦ.eventually_left_inverse] with p hp hFp
-    simpa [g, hF0, hFp] using hp
+  obtain ⟨L, g, hg, -, hfg, hgf⟩ :=
+    (hF p₀).exists_zero_set_chart (K := Fin d → ℂ) hF0 h_onto (by simpa using h_dim)
+  exact ⟨fun p ↦ L (p - p₀), g, fun p ↦ (L.analyticAt _).comp (analyticAt_id.sub analyticAt_const),
+    by simp, hg, hfg, hgf⟩
 
 /-- Let `P` present `Γ(A, U)` over `Γ(Spec ℂ, V)`, the algebra map being `A.hom.appLE V U e`. At
 a complex point `y` of `U`, a polynomial `q` in the generators takes the value of the polynomial

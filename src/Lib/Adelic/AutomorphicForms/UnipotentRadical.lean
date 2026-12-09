@@ -129,6 +129,9 @@ section Height
 
 variable {n : Type} [Fintype n] [DecidableEq n] {s : n → ℤˣ} {A : Matrix n n ℂ}
 
+/-- Preserves `A ≠ 0` under left multiplication by `z : USign s`, used in
+`abs_log_norm_inv_mul_sub_le`, `log_norm_inv_mul_of_mem_dilationGroup`, and
+`IsCuspKernel.integral_mul_eq_zero`. -/
 theorem coe_uSign_mul_ne_zero (hA : A ≠ 0) (z : USign s) : (z : Matrix n n ℂ) * A ≠ 0 :=
   mt (z : GL n ℂ).mul_right_eq_zero.1 hA
 
@@ -202,7 +205,7 @@ theorem IsCuspKernel.integral_mul_eq_zero {E n : Type} {s : n → ℤˣ} [Field 
       _ ≤ size z := (le_prod_opNorm z).2 w₀
       _ ≤ size z ^ (B + 1) := le_self_pow₀ (le_prod_opNorm z).1 B.succ_ne_zero
   refine DiscreteSeries.integral_idempotentKernel_mul_eq_zero H (fun x ↦ size x ^ (B + 1)) P
-    he.toIsIdempotentKernel he.integrable_moment H_cont H_lip (fun ⟨r, c⟩ hr x ↦ ?_)
+    he.toIsIdempotentKernel H_cont H_lip (fun ⟨r, c⟩ hr x ↦ ?_)
     (fun W hW ↦ ?_) Ψ (fun r hr ↦ hΨ r (mem_P.1 hr)) y
   · exact log_norm_inv_mul_of_mem_dilationGroup (hA_ne w₀) (mem_P.1 hr w₀) (x w₀)
   · -- Dilations by 1 + δ exist in every conjugate of the ball of radius δ, place by place.
@@ -386,9 +389,11 @@ noncomputable def radicalElem (J T : Matrix n n R) : Matrix n n R :=
 -- In this namespace `simp` unfolds `New.Reduction.radicalElem`.
 attribute [scoped simp] radicalElem
 
+omit [DecidableEq n] in
 /-- If `J` is hermitian and `aᴴ J w = 0`, then `aᴴ J w z = 0` and `wᴴ J a z = 0` for all `z`. -/
 lemma form_mul_eq_zero (hJ : Jᴴ = J) {w : Matrix n n R} (hw : aᴴ * (J * w) = 0)
     (z : Matrix n n R) : aᴴ * (J * (w * z)) = 0 ∧ wᴴ * (J * (a * z)) = 0 := by
+  classical
   have hw_adj : wᴴ * (J * a) = 0 := gram_eq_zero_symm hJ hw
   simp [← mul_assoc, hw, hw_adj]
 
@@ -507,18 +512,26 @@ def IsIntBounded (r : ℝ) (a : Matrix n n (𝔸 E)) : Prop :=
 
 variable {r : ℝ} {a b : Matrix n n (𝔸 E)} {t : ℝ}
 
+/-- The conjugate transpose of an integral matrix bounded by `r` at infinity stays integral and
+bounded by `r`. -/
 lemma IsIntBounded.star (ha : IsIntBounded r a) : IsIntBounded r aᴴ := by
   refine ⟨fun i j ↦ star_mem_Ô (ha.1 j i), fun w ↦ ?_⟩
   exact (norm_star ((evalInf w).mapMatrix a)).trans_le (ha.2 w)
 
+/-- Scaling an integral matrix bounded by `r` at infinity by a natural number `M` gives an integral
+matrix bounded by `M * r`. -/
 lemma IsIntBounded.nsmul (ha : IsIntBounded r a) (M : ℕ) : IsIntBounded (M * r) (M • a) :=
   ⟨nsmul_mem ha.1 M, fun w ↦ by grw [map_nsmul, norm_nsmul_le, ha.2 w]⟩
 
+/-- The product of integral matrices bounded by `r` and `t` at infinity is integral and bounded by
+`r * t`. -/
 lemma IsIntBounded.mul (ha : IsIntBounded r a) (hb : IsIntBounded t b) :
     IsIntBounded (r * t) (a * b) :=
   ⟨by simpa only [map_mul] using mul_mem ha.1 hb.1,
     fun w ↦ by simpa only [map_mul] using norm_mul_le_of_le (ha.2 w) (hb.2 w)⟩
 
+/-- The difference of integral matrices bounded by `r` and `t` at infinity is integral and bounded
+by `r + t`. -/
 lemma IsIntBounded.sub (ha : IsIntBounded r a) (hb : IsIntBounded t b) :
     IsIntBounded (r + t) (a - b) :=
   ⟨by simpa only [map_sub] using sub_mem ha.1 hb.1,

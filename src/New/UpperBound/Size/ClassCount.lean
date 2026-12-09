@@ -107,6 +107,37 @@ private def stdClassesEquivGenus (E n : Type) [Field E] [CMType E] [Fintype n] [
     exact (Subgroup.mem_map_equiv (f := e)).trans
       (mem_stdLevel.trans TauCeti.mem_integralAdelicUnitaryGroup_iff.symm)
 
+/-- Given `N ≠ 0` in the different of `E` and `g` in the finite adelic unitary group, there are a
+rational basis `Y : GL n E` and an approximation `X` to `(g⁻¹ Y)⁻¹` such that `g⁻¹ Y` and
+`(g⁻¹ Y)⁻¹ - X` are integral and the entries of `Yᴴ Y` and `Yᴴ Y X` have norm at most
+`(shortBasisConst E n N)³` at every infinite place. -/
+private lemma exists_short_basis_and_approx {E : Type} [Field E] [CMType E] {N : ℕ} [NeZero N]
+    (hN_different : (N : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E)) {n : Type} [Fintype n] [DecidableEq n]
+    (g : TauCeti.finiteAdelicUnitaryGroup E n) :
+    ∃ (Y : GL n E) (X : Matrix n n E),
+      let A := g.val⁻¹ * Y.map (algebraMap E (𝔸f E))
+      let O : Subring (Matrix n n (𝔸f E)) :=
+        (IsDedekindDomain.FiniteAdeleRing.integralAdeles (𝓞 E) E).toSubring.matrix
+      let G := (Y : Matrix n n E)ᴴ * Y
+      (A : Matrix n n (𝔸f E)) ∈ O ∧
+        ((↑A⁻¹ : Matrix n n (𝔸f E)) - X.map (algebraMap E (𝔸f E))) ∈ O ∧
+        ∀ (w : InfinitePlace E) (i j : n),
+          max (w (G i j)) (w ((G * X) i j)) ≤ (shortBasisConst E n N : ℝ) ^ 3 := by
+  -- Approximate each entry of the inverse change of basis by a small rational element.
+  have h_near (y : 𝔸f E) : ∃ a : E, y - algebraMap E (𝔸f E) a ∈ Ô E ∧
+      ∀ w : InfinitePlace E, ‖Φ w a‖ ≤ (2 * Core.numInfPlaces E) ^ 2 * N := by
+    simpa using exists_principal_near_of_mem_differentIdeal NeZero.out hN_different 0 y
+  choose approx h_int h_le using h_near
+  let g' : Gf E n := ⟨g.val, (stdFiniteGroup_eq E n).ge g.property⟩
+  obtain ⟨Y, hY, hY_le⟩ := exists_short_basis_stdSpace hN_different g'
+  let A : GL n (𝔸f E) := g.val⁻¹ * Y.map (algebraMap E (𝔸f E))
+  let X := A⁻¹.val.map approx
+  refine ⟨Y, X, hY, fun i j ↦ h_int _, fun w i j ↦ ?_⟩
+  rw [max_le_iff]
+  simpa only [PlaceEmbedding.norm_apply] using
+    norm_gram_apply_le_cube (Y := (Y : Matrix n n E)) (X := X)
+      (hY_le (Φ w)) (fun i j ↦ h_le _ w) i j
+
 /-- Let `E` be a CM field with `f` infinite places, `N ≠ 0` a natural number in the different of
 `E`, and `r = #n`. Then the set `StdClasses K₀` of double cosets `Γ \ G_f / K₀` has at most
 `(1 + 2 c³) ^ (4 f r²)` elements, where `c = shortBasisConst E n N = 6 N (f r)²`. -/
@@ -114,23 +145,9 @@ lemma card_stdClasses_le {E : Type} [Field E] [CMType E] {N : ℕ} [NeZero N]
     (hN_different : (N : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E)) {n : Type} [Fintype n] [DecidableEq n] :
     Nat.card (StdClasses (stdLevel E n)) ≤
       (1 + 2 * shortBasisConst E n N ^ 3) ^ (4 * Core.numInfPlaces E * card n ^ 2) := by
-  -- Approximate each entry of the inverse change of basis by a small rational element.
-  have h_near (y : 𝔸f E) : ∃ a : E, y - algebraMap E (𝔸f E) a ∈ Ô E ∧
-      ∀ w : InfinitePlace E, ‖Φ w a‖ ≤ (2 * Core.numInfPlaces E) ^ 2 * N := by
-    simpa using exists_principal_near_of_mem_differentIdeal NeZero.out hN_different 0 y
-  choose approx h_int h_le using h_near
   -- Tau Ceti counts the genus classes from the bounds on the two Gram matrices.
   have h_count := TauCeti.FramedHermitianSpace.finite_and_natCard_doubleCosetQuotient_standard_le
-    E n (R := (shortBasisConst E n N : ℝ) ^ 3) (fun g ↦ by
-      let g' : Gf E n := ⟨g.val, (stdFiniteGroup_eq E n).ge g.property⟩
-      obtain ⟨Y, hY, hY_le⟩ := exists_short_basis_stdSpace hN_different g'
-      let A : GL n (𝔸f E) := g.val⁻¹ * Y.map (algebraMap E (𝔸f E))
-      let X := A⁻¹.val.map approx
-      refine ⟨Y, X, hY, fun i j ↦ h_int _, fun w i j ↦ ?_⟩
-      rw [max_le_iff]
-      simpa only [PlaceEmbedding.norm_apply] using
-        norm_gram_apply_le_cube (Y := (Y : Matrix n n E)) (X := X)
-          (hY_le (Φ w)) (fun i j ↦ h_le _ w) i j)
+    E n (R := (shortBasisConst E n N : ℝ) ^ 3) (exists_short_basis_and_approx hN_different)
   rw [Nat.card_congr (stdClassesEquivGenus E n)]
   exact_mod_cast h_count.2
 

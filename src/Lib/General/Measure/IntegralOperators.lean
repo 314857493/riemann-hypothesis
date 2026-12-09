@@ -75,7 +75,10 @@ open MeasureTheory Set Real Filter
 variable {S : Type*} [MeasurableSpace S] {ν : Measure S} {u : S → ℝ} {K A c : ℝ} {e d : ℕ}
   {V : ENNReal}
 
-/-- Express the sublevel-set bound in the form used by the layer-cake estimates. -/
+/-- If `ν {s | u s ≤ R} ≤ ENNReal.ofReal ((K * R ^ e) ^ d) * V` for all `R ≥ 1`, then for each
+`R ≥ 1` the sublevel-set measure is at most
+`ENNReal.ofReal (R ^ ((e * d : ℕ) : ℝ)) * (ENNReal.ofReal (K ^ d) * V)`, the form used by the
+layer-cake estimates. -/
 private lemma measure_sublevel_le_rpow
     (h_vol : ∀ R ≥ (1 : ℝ), ν {s : S | u s ≤ R} ≤ ENNReal.ofReal ((K * R ^ e) ^ d) * V)
     (R : ℝ) (hR : 1 ≤ R) :
@@ -94,14 +97,15 @@ lemma New.lintegral_rpow_neg_le_of_measure_sublevel_le
     (hA : e * d < A) (hc : A ≤ c * (A - e * d)) :
     ∫⁻ s : S, ENNReal.ofReal (u s ^ (-A)) ∂ν ≤ ENNReal.ofReal (K ^ d * c) * V := by
   have hA_pos : 0 < A := (show (0 : ℝ) ≤ e * d by positivity).trans_lt hA
-  have hc_nonneg : 0 ≤ c := by nlinarith
+  have h_gap : 0 < A - e * d := sub_pos.mpr hA
+  have hc_nonneg : 0 ≤ c := nonneg_of_mul_nonneg_left (hA_pos.le.trans hc) h_gap
   calc ∫⁻ s : S, ENNReal.ofReal (u s ^ (-A)) ∂ν
       ≤ ENNReal.ofReal (A / (A - ((e * d : ℕ) : ℝ))) * (ENNReal.ofReal (K ^ d) * V) :=
         TauCeti.lintegral_ofReal_rpow_neg_le_of_measure_le_rpow
           (.of_forall hu) hA_pos (by simpa using hA) (measure_sublevel_le_rpow h_vol)
     _ ≤ ENNReal.ofReal c * (ENNReal.ofReal (K ^ d) * V) := by
         gcongr
-        rw [Nat.cast_mul, div_le_iff₀ (by linarith)]
+        rw [Nat.cast_mul, div_le_iff₀ h_gap]
         exact hc
     _ = ENNReal.ofReal (K ^ d * c) * V := by
         rw [← mul_assoc, ← ENNReal.ofReal_mul hc_nonneg, mul_comm c]
@@ -124,7 +128,8 @@ lemma New.integral_rpow_neg_le_of_measure_sublevel_le (hu_meas : Measurable u)
     (h_vol : ∀ R ≥ (1 : ℝ), ν {s : S | u s ≤ R} ≤ ENNReal.ofReal ((K * R ^ e) ^ d) * V)
     (hA : e * d < A) (hc : A ≤ c * (A - e * d)) :
     ∫ s : S, u s ^ (-A) ∂ν ≤ K ^ d * c * V.toReal := by
-  have hc_nonneg : 0 ≤ c := by nlinarith [show (0 : ℝ) ≤ e * d by positivity]
+  have hA_nonneg : 0 ≤ A := (show (0 : ℝ) ≤ e * d by positivity).trans hA.le
+  have hc_nonneg : 0 ≤ c := nonneg_of_mul_nonneg_left (hA_nonneg.trans hc) (sub_pos.mpr hA)
   calc ∫ s : S, u s ^ (-A) ∂ν = (∫⁻ s : S, .ofReal (u s ^ (-A)) ∂ν).toReal :=
         integral_eq_lintegral_of_nonneg_ae
           (.of_forall fun s ↦ rpow_nonneg (zero_le_one.trans (hu s)) (-A))

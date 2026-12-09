@@ -533,6 +533,58 @@ theorem New.IsMatch.pderiv_eq_zero_of_lt_centeredParam [DecidableEq C] [Decidabl
   exact (polarization_self_eq_smul_of_isCompactPrimitive hm.hasGap_row.injective h_row h_harm
     (h_weight r) (hm.sign_mul_relWeight_nonneg r s hr)).2 c hc
 
+/-- If `Q` is orthogonal to `G` in degree at most `j` (`perpInDegree j G`), and `G` contains the
+images of `E b a` (for `ε a = ε b`, `l b < l a`) and `E a a - Λ a`, then `Q` is highest of weight
+`Λ = l.lowestKType` for the row action `T.oscRows`. -/
+private lemma isKHighest_of_mem_perpInDegree [DecidableEq C] [DecidableEq R]
+    {j : ℤ} {G : Submodule ℂ (MvPolynomial ι ℂ)} {Q : MvPolynomial ι ℂ}
+    (hQ : Q ∈ perpInDegree j G)
+    (h_lower : ∀ a b : R, ε a = ε b → l b < l a →
+      ∀ P : MvPolynomial ι ℂ, T.oscRows.E b a P ∈ G)
+    (h_diag : ∀ (a : R) (P : MvPolynomial ι ℂ),
+      T.oscRows.E a a P - (l.lowestKType a : ℂ) • P ∈ G) :
+    l.IsKHighest T.oscRows l.lowestKType Q := by
+  -- Take adjoints in `h_diag` and `h_lower`: if `E b a` maps `N` into `G`, then `E a b` maps the
+  -- complement of `G` into that of `N` (`mapsTo_perpInDegree`).
+  have h_weight (a : R) : T.oscRows.E a a Q = (l.lowestKType a : ℂ) • Q := by
+    have h_stable : G ≤ G.comap (T.oscRows.E a a) :=
+      fun P hP ↦ (G.sub_mem_iff_left (G.smul_mem _ hP)).1 (h_diag a P)
+    exact sub_eq_zero.1 (eq_zero_of_mem_perpInDegree
+      (sub_mem (mapsTo_perpInDegree rfl h_stable hQ) (smul_mem _ _ hQ)) (h_diag a Q))
+  have h_row : T.oscRows.IsCompactPrimitive l Q := fun a b hab hl ↦
+    eq_zero_of_mem_perpInDegree
+      (mapsTo_perpInDegree hab (fun P _ ↦ h_lower a b hab hl P) hQ) mem_top
+  exact ⟨h_weight, h_row⟩
+
+/-- For matched parameters `hm : IsMatch T l l'`, let `Q ∈ perpInDegree j G` where `G` already
+contains all polynomials of degree `< j` and `T.oscRows X P` for every highest vector `P` of a
+weight outside `l.lowestKType + l.rootCone`. If `Q` is highest of weight `l.lowestKType` for the
+rows and harmonic for the columns, then `Q` is also harmonic for the rows. -/
+private lemma isLaplaceHarmonic_of_mem_perpInDegree [DecidableEq C] [DecidableEq R]
+    (hm : IsMatch T l l') {j : ℤ} {G : Submodule ℂ (MvPolynomial ι ℂ)}
+    (ih : ∀ m : ℤ, m < j → polyDegreeLE m ≤ G) {Q : MvPolynomial ι ℂ}
+    (hQ : Q ∈ perpInDegree j G)
+    (h_highest : l.IsKHighest T.oscRows l.lowestKType Q)
+    (h_harm_col : T.swap.IsLaplaceHarmonic Q)
+    (h_off_cone : ∀ (ν : R → ℤ) (P : MvPolynomial ι ℂ), l.IsKHighest T.oscRows ν P →
+      ν - l.lowestKType ∉ l.rootCone → ∀ X : Matrix R R ℂ, T.oscRows X P ∈ G) :
+    T.IsLaplaceHarmonic Q := by
+  -- It suffices to treat a Laplacian whose value on `Q` is a highest vector, of weight
+  -- `Λ + e_a - e_b`.
+  refine isLaplaceHarmonic_of_isKHighest h_highest fun a b hab h_highest' ↦ ?_
+  by_cases h_cone :
+      l.lowestKType + Pi.single a 1 - Pi.single b 1 - l.lowestKType ∈ l.rootCone
+  · -- In the cone `l b ≤ l a` (pair with `-l`), so row `b` or row `a` of `Q` has variables of
+    -- one sign only.
+    have h_le : l b ≤ l a := by simpa [add_assoc] using h_cone (-l) (by simp)
+    refine fockLaplacian_eq_zero_of_pderiv_eq_zero hab ?_
+    have h_pure := hm.pderiv_eq_zero_of_lt_centeredParam h_highest h_harm_col
+    rcases hm.centeredParam_lt_or_lt h_le with h_small | h_large
+    · exact .inl fun c hc ↦ h_pure b (-1) (by simpa using h_small) c (by simpa using hc)
+    · exact .inr (h_pure a 1 (by simpa using h_large))
+  · -- Off the cone `h_off_cone` lets Fischer's decomposition apply again.
+    exact fockLaplacian_eq_zero ih hQ hab rfl fun _ ↦ h_off_cone _ _ h_highest' h_cone _
+
 variable [Fintype ι]
 
 /-- Howe's argument: a column-stable subspace that contains a joint harmonic and the images (a)–(c)
@@ -570,38 +622,16 @@ theorem New.IsJointHarmonic.howe_argument [DecidableEq C] [DecidableEq R] {Φ : 
   obtain ⟨-, Q, hQ, hQ_ne, -, h_col⟩ := l'.exists_highest_vector (ρ := T.swap.oscRows)
     (perpInDegree j G) (perpInDegree_ne_bot hj) fun _ _ hcd ↦
       (Module.End.mem_invtSubmodule_iff_mapsTo _).2 (mapsTo_perpInDegree hcd (hG_cols _))
-  -- `Q` is highest of weight `Λ` for the rows: take adjoints in `h_diag` and `h_lower`. If
-  -- `E b a` maps `N` into `G`, then `E a b` maps the complement of `G` into that of `N`
-  -- (`mapsTo_perpInDegree`).
-  have h_weight (a : R) : T.oscRows.E a a Q = (l.lowestKType a : ℂ) • Q := by
-    have h_stable : G ≤ G.comap (T.oscRows.E a a) :=
-      fun P hP ↦ (G.sub_mem_iff_left (G.smul_mem _ hP)).1 (h_diag a P)
-    exact sub_eq_zero.1 (eq_zero_of_mem_perpInDegree
-      (sub_mem (mapsTo_perpInDegree rfl h_stable hQ) (smul_mem _ _ hQ)) (h_diag a Q))
-  have h_row : T.oscRows.IsCompactPrimitive l Q := fun a b hab hl ↦
-    eq_zero_of_mem_perpInDegree
-      (mapsTo_perpInDegree hab (fun P _ ↦ h_lower a b hab hl P) hQ) mem_top
-  have h_highest : l.IsKHighest T.oscRows l.lowestKType Q := ⟨h_weight, h_row⟩
+  -- `Q` is highest of weight `Λ` for the rows.
+  have h_highest : l.IsKHighest T.oscRows l.lowestKType Q :=
+    isKHighest_of_mem_perpInDegree hQ h_lower h_diag
   -- The Laplacians of the columns kill `Q` by Fischer's decomposition, as `G` is stable under the
   -- columns.
   have h_harm_col : T.swap.IsLaplaceHarmonic Q :=
     fun _ _ hcd ↦ fockLaplacian_eq_zero ih hQ hcd rfl fun h_mem ↦ hG_cols _ h_mem
-  -- The Laplacians of the rows kill `Q`: it suffices to treat one whose value is a highest vector,
-  -- of weight `Λ + e_a - e_b`.
-  have h_harm_row : T.IsLaplaceHarmonic Q := by
-    refine isLaplaceHarmonic_of_isKHighest h_highest fun a b hab h_highest' ↦ ?_
-    by_cases h_cone :
-        l.lowestKType + Pi.single a 1 - Pi.single b 1 - l.lowestKType ∈ l.rootCone
-    · -- In the cone `l b ≤ l a` (pair with `-l`), so row `b` or row `a` of `Q` has variables of
-      -- one sign only.
-      have h_le : l b ≤ l a := by simpa [add_assoc] using h_cone (-l) (by simp)
-      refine fockLaplacian_eq_zero_of_pderiv_eq_zero hab ?_
-      have h_pure := hΦ.pderiv_eq_zero_of_lt_centeredParam h_highest h_harm_col
-      rcases hΦ.centeredParam_lt_or_lt h_le with h_small | h_large
-      · exact .inl fun c hc ↦ h_pure b (-1) (by simpa using h_small) c (by simpa using hc)
-      · exact .inr (h_pure a 1 (by simpa using h_large))
-    · -- Off the cone `h_off_cone` lets Fischer's decomposition apply again.
-      exact fockLaplacian_eq_zero ih hQ hab rfl fun _ ↦ h_off_cone _ _ h_highest' h_cone _
+  -- The Laplacians of the rows kill `Q`.
+  have h_harm_row : T.IsLaplaceHarmonic Q :=
+    isLaplaceHarmonic_of_mem_perpInDegree hΦ.toIsMatch ih hQ h_highest h_harm_col h_off_cone
   -- By uniqueness `Q = c • Φ`, so `Q ∈ G`.
   obtain ⟨c, rfl⟩ : ∃ c : ℂ, Q = c • Φ := hΦ.unique
     ⟨hQ_ne, h_col, h_harm_row, h_highest, h_harm_col⟩ hΦ.isJointHighest.isPreJointHarmonic
@@ -775,6 +805,35 @@ private lemma smear_bumpDeriv_eq_integratedRep_oscRows_swap (hp : OscillatorPair
   rw [eq_unitaryLiePart_add_I_smul ε' Y]
   simp [map_add, hZ, -smear_apply]
 
+/-- By integration by parts against the highest-weight generator `(-l).dsGenerator` of
+`(-l).DsModule`, `π(e_λ)` kills the compact lowering operators `E b a` (with `ε a = ε b` and
+`l b < l a`) and the shifted diagonal operators `E a a - Λ a` on every polynomial `P`, where
+`Λ = l.lowestKType`. -/
+private lemma integratedRep_oscRows_compact_eq_zero (hp : OscillatorPair T π π') [Nonempty R]
+    (hΦ : IsJointHarmonic T l l' Φ) :
+    (∀ a b : R, ε a = ε b → l b < l a → ∀ P : MvPolynomial I ℂ,
+      integratedRep π l.dsKernel (polyVector η (T.oscRows.E b a P)) = 0) ∧
+    (∀ (a : R) (P : MvPolynomial I ℂ),
+      integratedRep π l.dsKernel (polyVector η (T.oscRows.E a a P - (l.lowestKType a : ℂ) • P)) =
+        0) := by
+  -- Integration by parts: `π(e_λ) = A ψ` for the generator `ψ = (-l).dsGenerator`, and
+  -- `A f (Y v) = -A (Y f) v`. The generator is highest of weight `(-l).lowestKType` for `-l`.
+  obtain ⟨A, hA, hA_parts⟩ :
+      ∃ A : (-l).DsModule →ₗ[ℂ] fockSpace η →L[ℂ] fockSpace η,
+        integratedRep π l.dsKernel = A (-l).dsGenerator ∧
+        ∀ (Y : Matrix R R ℂ) (f : (-l).DsModule) (v : MvPolynomial I ℂ),
+          A f (polyVector η (T.oscRows Y v)) = -A ((-l).dsAction Y f) (polyVector η v) :=
+    exists_integration_by_parts (hΦ.hasLargeGap le_rfl) hp.unitary_rep hp.derives
+  obtain ⟨hweight, hkill⟩ :
+      (-l).IsKHighest (-l).dsAction (-l).lowestKType (-l).dsGenerator :=
+    isKHighest_dsGenerator hΦ.hasGap_row.neg
+  refine ⟨fun a b hab hl P ↦ ?_, fun a P ↦ ?_⟩
+  · -- By parts, the compact lowering operators of `l` move onto `ψ`, which they kill.
+    simp [hA, hA_parts, hkill b a hab.symm (by simpa using hl)]
+  · -- By parts, `E a a` moves onto `ψ`, which has weight `-Λ`.
+    have h_gap : l.HasGap _ := hΦ.hasGap_row
+    simp [hA, hA_parts, hweight]
+
 /-- Let `π`, `π'` be an oscillator pair for `T`: commuting representations of `U(ε)` and `U(ε')` on
 one Fock space, acting on the rows and columns. Let `R`, `C` be nonempty. Let `Φ` be a joint
 harmonic: `l`, `l'` match, and `Φ ≠ 0` is `K`-highest of the lowest `K`-type weights and termwise
@@ -796,17 +855,7 @@ theorem exists_bump_integratedRep_eq (hp : OscillatorPair T π π') [Nonempty R]
   have hrep : IsUnitaryRep (Fintype.card I) π' fockInner := hp.column_rep.unitary_rep
   let proj : MvPolynomial I ℂ →ₗ[ℂ] fockSpace η :=
     (integratedRep π l.dsKernel).toLinearMap ∘ₗ polyVector η
-  -- Integration by parts: `π(e_λ) = A ψ` for the generator `ψ = (-l).dsGenerator`, and
-  -- `A f (Y v) = -A (Y f) v`. The generator is highest of weight `(-l).lowestKType` for `-l`.
-  obtain ⟨A, hA, hA_parts⟩ :
-      ∃ A : (-l).DsModule →ₗ[ℂ] fockSpace η →L[ℂ] fockSpace η,
-        integratedRep π l.dsKernel = A (-l).dsGenerator ∧
-        ∀ (Y : Matrix R R ℂ) (f : (-l).DsModule) (v : MvPolynomial I ℂ),
-          A f (polyVector η (T.oscRows Y v)) = -A ((-l).dsAction Y f) (polyVector η v) :=
-    exists_integration_by_parts (hΦ.hasLargeGap le_rfl) hp.unitary_rep hp.derives
-  obtain ⟨hweight, hkill⟩ :
-      (-l).IsKHighest (-l).dsAction (-l).lowestKType (-l).dsGenerator :=
-    isKHighest_dsGenerator hΦ.hasGap_row.neg
+  obtain ⟨h_lower, h_diag⟩ := hp.integratedRep_oscRows_compact_eq_zero hΦ
   let smearΦ : Bumps ε' →ₗ[ℂ] fockSpace η :=
     .proj 1 ∘ₗ smear (fun g : USign ε' ↦ π' g (proj Φ)) (hrep.continuous (proj Φ))
   have h_smear (α : Bumps ε') :
@@ -829,18 +878,12 @@ theorem exists_bump_integratedRep_eq (hp : OscillatorPair T π π') [Nonempty R]
     exact ⟨α, (h_smear α).symm.trans h_fix⟩
   · -- If `Q` is highest of a weight outside `Λ + cone`, then `π(e_λ)` kills its derivatives.
     intro ν Q hQ hν Y
-    have h_zero : proj (T.oscRows Y Q) = 0 := hp.integratedRep_oscRows_eq_zero hΦ hQ hν Y
-    exact ⟨0, by simp [h_zero]⟩
-  · -- By parts, the compact lowering operators of `l` move onto `ψ`, which they kill.
+    exact proj.ker_le_comap (hp.integratedRep_oscRows_eq_zero hΦ hQ hν Y)
+  · -- By parts, the compact lowering operators of `l` are killed by `π(e_λ)`.
     intro a b hab hl P
-    have h_zero : proj (T.oscRows.E b a P) = 0 := by
-      simp [proj, hA, hA_parts, hkill b a hab.symm (by simpa using hl)]
-    exact ⟨0, by simp [h_zero]⟩
-  · -- By parts, `E a a` moves onto `ψ`, which has weight `-Λ`.
+    exact proj.ker_le_comap (h_lower a b hab hl P)
+  · -- By parts, `E a a - Λ a` is killed by `π(e_λ)`.
     intro a P
-    have h_gap : l.HasGap _ := hΦ.hasGap_row
-    have h_zero : proj (T.oscRows.E a a P - (l.lowestKType a : ℂ) • P) = 0 := by
-      simp [proj, hA, hA_parts, hweight]
-    exact ⟨0, by simp [h_zero]⟩
+    exact proj.ker_le_comap (h_diag a P)
 
 end New.OscillatorPair

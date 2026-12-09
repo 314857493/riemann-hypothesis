@@ -61,6 +61,8 @@ unitary group to GL_n(O_E/𝔪). -/
 def Modulus.reductionGL {E : Type} [Field E] [NumberField E] [IsCMField E] (𝔪 : Modulus E) :
     stdLevel E n →* GL n 𝔪.ResidueRing := stdLevel.map n 𝔪.reduction
 
+/-- Reducing `k : stdLevel E n` modulo `𝔫` and factoring along `𝔫.ideal ≤ 𝔪.ideal` agrees with
+reducing `k` directly modulo `𝔪`. -/
 @[simp]
 lemma Modulus.factor_reductionGL {𝔪 𝔫 : Modulus E} {h : 𝔫.ideal ≤ 𝔪.ideal} {k : stdLevel E n} :
     (reductionGL 𝔫 k).val.map (factor h) = (reductionGL 𝔪 k).val :=
@@ -99,6 +101,8 @@ def modKernelBilin (g : G E s) (h : G E s') :
     (fun Ψ P P' ↦ by simp [modKernel, pairTheta, modDatum])
     (fun c Ψ P ↦ by simp [modKernel, pairTheta, modDatum])
 
+/-- Evaluating the bilinear form `modKernelBilin` at `Ψ` and `P` recovers
+`modKernel S T a b 𝔪 Ψ P g h`. -/
 @[simp]
 lemma modKernelBilin_apply (g : G E s) (h : G E s') (Ψ : Matrix n' n 𝔪.ResidueRing → ℂ)
     (P : MvPolynomial (InfinitePlace E × n' × n) ℂ) :
@@ -350,6 +354,20 @@ private lemma conj_liftFn_negSource_finEquiv (Ψ : Matrix n' n 𝔪.ResidueRing 
     exact map_mul 𝔪.reduction c.val ⟨idem 𝔪.places * x (i, j), hx (i, j)⟩
   · rw [dite_eq_right hx, dite_eq_right fun h ↦ hx fun i ↦ (h_int i).1 (h i), map_zero]
 
+/-- The real part `negSource.realMap` of the negation change of coordinates sends the polynomial
+Fock vector of `P` for signs `s′s` to that of `MvPolynomial.map conj P` for signs `s′(−s)`. -/
+private lemma realMap_negSource_polyVector (P : MvPolynomial (InfinitePlace E × n' × n) ℂ) :
+    (negSource (s := s) (s' := s')).realMap (polyVector (realSigns E (homSigns s s')) P) =
+      polyVector (realSigns E (homSigns (-s) s')) (MvPolynomial.map conj P) := by
+  -- Negating the signs conjugates the holomorphic coordinates.
+  ext x
+  have h_coord : conj ∘ holomorphicCoord (realSigns E (homSigns s s')) x =
+      holomorphicCoord (realSigns E (homSigns (-s) s')) x := funext fun i ↦ by
+    rcases Int.units_eq_one_or (realSigns E (homSigns s s') i) with h_sign | h_sign <;>
+      simp_all [holomorphicCoord_eq, pairSign]
+  simp [CoordChange.realMap, negSource, (isVacuum_realVac (ε := 1)).conj_apply x, map_eval,
+    h_coord]
+
 /-- Let Ψ be a function on n′ × n matrices over O_E/𝔪 and P a complex polynomial. The antilinear map
 `negSource.map`, from data on Hom(S,T) to data on Hom(S⁻,T), sends the datum `modDatum` of v_P and Ψ
 to the datum of v_{P̄} and x ↦ conj(Ψ(u⁻¹x)). Here P̄ is P with conjugated coefficients, the
@@ -366,14 +384,8 @@ lemma map_negSource_modDatum (Ψ : Matrix n' n 𝔪.ResidueRing → ℂ)
     smul_comm (Weil.normNegOne (E := E))⁻¹ (idem R) x
   -- The real part: negating the signs conjugates the holomorphic coordinates.
   have h_real : negSource.realMap (polyVector (realSigns E (homSigns s s')) P) =
-      polyVector (realSigns E (homSigns (-s) s')) (MvPolynomial.map conj P) := by
-    ext x
-    have h_coord : conj ∘ holomorphicCoord (realSigns E (homSigns s s')) x =
-        holomorphicCoord (realSigns E (homSigns (-s) s')) x := funext fun i ↦ by
-      rcases Int.units_eq_one_or (realSigns E (homSigns s s') i) with h_sign | h_sign <;>
-        simp_all [holomorphicCoord_eq, pairSign]
-    simp [CoordChange.realMap, negSource, (isVacuum_realVac (ε := 1)).conj_apply x, map_eval,
-      h_coord]
+      polyVector (realSigns E (homSigns (-s) s')) (MvPolynomial.map conj P) :=
+    realMap_negSource_polyVector P
   -- The finite part.
   have h_fin : (fun x : n' × n → 𝔸f E ↦
         conj (𝔪.liftFn (Ψ ∘ vecToMatrix) ((negSource (s := s) (s' := s')).finEquiv x))) =

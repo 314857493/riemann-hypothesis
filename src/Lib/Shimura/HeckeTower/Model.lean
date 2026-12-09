@@ -554,6 +554,47 @@ lemma asAlgebraHom_tauHecke_mem_levelSpace (h : x ∈ levelSpace π (levelGU n �
     π.asAlgebraHom (tauHecke s).val x ∈ levelSpace π (levelGU n 𝔑) :=
   (heckeSum_mem_heckeAlgebra s).right h
 
+/-- The central scalar matrix of `(uniformizerNorm w ^ j)⁻¹` accompanying the local Hecke operator
+in the action of `tauHecke (w, j)`. -/
+private abbrev tauHeckeCentral (n : Type) [Fintype n] [DecidableEq n] (w : SafePlace 𝔑)
+    (j : ℕ) : GL n (𝔸f E) :=
+  centralScalar (uniformizerNorm w.val ^ j)⁻¹
+
+/-- The local `j`-th Hecke operator at a safe split place `w`, acting on `W` through
+`π.comp (conjAtSplit w)`. -/
+private abbrev tauHeckeOp (π : Representation k (GL n (𝔸f E)) W) (w : SafePlace 𝔑)
+    (j : ℕ) (y : W) : W :=
+  heckeGL (π.comp (conjAtSplit w.val)) j y
+
+/-- The central scalar `tauHeckeCentral n w j` commutes with every `π g` on `W`. -/
+private lemma apply_tauHeckeCentral_comm (w : SafePlace 𝔑) (j : ℕ) (g : GL n (𝔸f E)) (y : W) :
+    π (tauHeckeCentral n w j) (π g y) = π g (π (tauHeckeCentral n w j) y) :=
+  LinearMap.congr_fun ((commute_scalar_GL _ g).symm.map π).eq y
+
+/-- On a `K(𝔑)`-fixed vector `x`, the composite action of `tauHecke (w, i)` and `tauHecke (w', j)`
+pulls the two central scalars out in front of the composite of the local Hecke operators. -/
+private lemma asAlgebraHom_tauHecke_comp (h : x ∈ levelSpace π (levelGU n 𝔑))
+    (w : SafePlace 𝔑) (i : ℕ) (w' : SafePlace 𝔑) (j : ℕ) :
+    π.asAlgebraHom (tauHecke (w, i)).val (π.asAlgebraHom (tauHecke (w', j)).val x) =
+      π (tauHeckeCentral n w i)
+        (π (tauHeckeCentral n w' j) (tauHeckeOp π w i (tauHeckeOp π w' j x))) :=
+  -- By `asAlgebraHom_heckeSum`, each `τ_{w,j}` is a central element times a Hecke operator, and
+  -- the inner central element moves out of the outer Hecke operator.
+  calc
+    _ = π (tauHeckeCentral n w i)
+          (tauHeckeOp π w i (π.asAlgebraHom (tauHecke (w', j)).val x)) :=
+      asAlgebraHom_heckeSum (w, i) (asAlgebraHom_tauHecke_mem_levelSpace (w', j) h)
+    _ = π (tauHeckeCentral n w i)
+          (tauHeckeOp π w i (π (tauHeckeCentral n w' j) (tauHeckeOp π w' j x))) :=
+      congrArg (fun y ↦ π (tauHeckeCentral n w i) (tauHeckeOp π w i y))
+        (asAlgebraHom_heckeSum (w', j) h)
+    _ = π (tauHeckeCentral n w i)
+          (π (tauHeckeCentral n w' j) (tauHeckeOp π w i (tauHeckeOp π w' j x))) :=
+      congrArg (π (tauHeckeCentral n w i))
+        (map_heckeFun (π := π.comp (conjAtSplit w.val)) (π (tauHeckeCentral n w' j))
+          (by simp) fun g ↦
+            apply_tauHeckeCentral_comm w' j (conjAtSplit w.val g) (tauHeckeOp π w' j x)).symm
+
 /-- Let π be a representation of GL_n(𝔸f E) on the k-module W, and let s = (w, j) and s' be pairs of
 a split place of E that is safe for the level 𝔑 (`SafePlace 𝔑`) and a natural number. The Hecke
 elements τ_{w,j} = `tauHecke s` and `tauHecke s'` of level K(𝔑) over k then act through π by
@@ -562,34 +603,17 @@ congruent to 1 modulo 𝔑. -/
 lemma asAlgebraHom_tauHecke_comm (h : x ∈ levelSpace π (levelGU n 𝔑)) :
     π.asAlgebraHom (tauHecke s).val (π.asAlgebraHom (tauHecke s').val x) =
       π.asAlgebraHom (tauHecke s').val (π.asAlgebraHom (tauHecke s).val x) := by
-  -- By `asAlgebraHom_heckeSum`, τ_{w,j} is a central element `z w j` times a Hecke operator
-  -- `H w j`.
-  let z (w : SafePlace 𝔑) (j : ℕ) : GL n (𝔸f E) := centralScalar (uniformizerNorm w.val ^ j)⁻¹
-  let H (w : SafePlace 𝔑) (j : ℕ) (y : W) : W := heckeGL (π.comp (conjAtSplit w.val)) j y
-  have h_central (w : SafePlace 𝔑) (j : ℕ) (g : GL n (𝔸f E)) (y : W) :
-      π (z w j) (π g y) = π g (π (z w j) y) :=
-    LinearMap.congr_fun ((commute_scalar_GL _ g).symm.map π).eq y
-  -- The inner central element moves out of the outer Hecke operator.
-  have h_prod (w : SafePlace 𝔑) (i : ℕ) (w' : SafePlace 𝔑) (j : ℕ) :
-      π.asAlgebraHom (tauHecke (w, i)).val (π.asAlgebraHom (tauHecke (w', j)).val x) =
-        π (z w i) (π (z w' j) (H w i (H w' j x))) :=
-    calc
-      _ = π (z w i) (H w i (π.asAlgebraHom (tauHecke (w', j)).val x)) :=
-        asAlgebraHom_heckeSum (w, i) (asAlgebraHom_tauHecke_mem_levelSpace (w', j) h)
-      _ = π (z w i) (H w i (π (z w' j) (H w' j x))) :=
-        congrArg (fun y ↦ π (z w i) (H w i y)) (asAlgebraHom_heckeSum (w', j) h)
-      _ = π (z w i) (π (z w' j) (H w i (H w' j x))) :=
-        congrArg (π (z w i)) (map_heckeFun (π := π.comp (conjAtSplit w.val)) (π (z w' j))
-          (by simp) fun g ↦ h_central w' j (conjAtSplit w.val g) (H w' j x)).symm
   -- Through the inverse transpose, `π` is a representation of the unitary group in which `x` is
   -- spherical at every safe place; there the Hecke operators commute.
   let ρ : Representation k (Gf E n) W := π.comp (invTransposeGL.toMonoidHom.comp (U 1).subtype)
   have h_sph (w : SafePlace 𝔑) : x ∈ sphericalAt ρ (w.val : FinPlace E) :=
     (mem_sphericalAt_iff w.val.property).mpr (SafePlace.mem_levelSpace_conjAtSplit (w, 0) h)
   obtain ⟨⟨w, i⟩, w', j⟩ := s, s'
-  have h_comm : H w i (H w' j x) = H w' j (H w i x) :=
+  have h_comm : tauHeckeOp π w i (tauHeckeOp π w' j x) =
+      tauHeckeOp π w' j (tauHeckeOp π w i x) :=
     heckeSplit_comm w.val.property w'.val.property i j (h_sph w) (h_sph w')
-  rw [h_prod, h_prod, h_comm, h_central]
+  rw [asAlgebraHom_tauHecke_comp h, asAlgebraHom_tauHecke_comp h, h_comm,
+    apply_tauHeckeCentral_comm]
 
 end
 
@@ -696,6 +720,32 @@ lemma Model.eventually_cosetSum_mul_prod_of_legPullback_comp
 
 /-! ### The operators on the base of a model -/
 
+/-- At a level `i` containing all `invHeckeIsogeny w.val U`, the coset sum of `heckeSum n k w j`
+on `F(W_i)` is deck-invariant and hence factors through the injective pull-back along the leg of
+`1` as a `k`-linear endomorphism of `F(T.base)`. -/
+private lemma Model.exists_legPullback_comp_eq_cosetSum
+    {i : Finset (nonZeroDivisors (𝓞 E) × GUPlus E n)}
+    (h_inj : Function.Injective (T.legPullback F i ⟦1⟧))
+    (h_descent : ∀ y : F.obj (Opposite.op (T.cover i)),
+      (∀ δ : T.deckGroup i, F.map (T.deck i δ).asHom.op y = y) → y ∈ (T.legPullback F i ⟦1⟧).range)
+    (w : SafePlace 𝔑)
+    (hI : ∀ U : Submodule (ResField (w.val : FinPlace E)) (n → ResField (w.val : FinPlace E)),
+      invHeckeIsogeny w.val U ∈ T.legIndices i) (j : ℕ) :
+    ∃ t : Module.End k (F.obj (Opposite.op T.base)),
+      T.legPullback F i ⟦1⟧ ∘ₗ t = cosetSum (T.legPullback F i) (heckeSum n k w j) := by
+  refine ⟨_, codRestrictOfInjective_comp _ _ h_inj fun x ↦ h_descent _ fun δ ↦ ?_⟩
+  -- `δ` moves the leg at `q` to the leg at `κ * q`, for some `κ` in the level.
+  obtain ⟨κ, hδ⟩ := T.deck_comp_leg i δ
+  -- The image `a` of τ_{w,j} in the permutation module on the cosets is fixed by `κ`.
+  let ρ := Representation.ofMulAction k (GL n (𝔸f E)) (GL n (𝔸f E) ⧸ levelGU n 𝔑)
+  let a : MonoidAlgebra k (GL n (𝔸f E) ⧸ levelGU n 𝔑) :=
+    ρ.asAlgebraHom (heckeSum n k w j) (MonoidAlgebra.single ⟦1⟧ 1)
+  have h_fixed : ρ κ a = a :=
+    (asAlgebraHom_tauHecke_mem_levelSpace (w, j) single_one_mem_levelSpace κ).trans (one_smul k a)
+  -- sum the legs against the coefficients of `ρ κ a = a`
+  simpa [ρ, a, ← F.map_comp_apply, ← op_comp, legPullback, hδ, hI, cosetSum, cosetFn, heckeSum]
+    using congrArg (fun b ↦ Finsupp.linearCombination k (T.legPullback F i) b.coeff x) h_fixed
+
 /-- Let `T` be a model of the Kuga–Sato tower over `R`, with base Z = `T.base`, schemes
 W_i = `T.cover i` over levels `i`, legs W_i → Z and finite deck groups Δ_i = `T.deckGroup i`, and
 let F be a contravariant functor to k-modules. Suppose each pull-back along the leg of 1 is
@@ -718,21 +768,8 @@ lemma Model.exists_isHeckeAction
   -- The sum of the legs over τ_{w,j} is invariant under the deck group, since the function of
   -- τ_{w,j} on the cosets is left invariant under the level. So it factors through the injective
   -- pull-back along the leg of 1, and this defines t(w, j).
-  have exists_t (w : SafePlace 𝔑) (j : ℕ) : ∃ t : Module.End k (F.obj (Opposite.op T.base)),
-      T.legPullback F (I w) ⟦1⟧ ∘ₗ t = cosetSum (T.legPullback F (I w)) (heckeSum n k w j) := by
-    refine ⟨_, codRestrictOfInjective_comp _ _ (h_inj _) fun x ↦ h_descent _ _ fun δ ↦ ?_⟩
-    -- `δ` moves the leg at `q` to the leg at `κ * q`, for some `κ` in the level.
-    obtain ⟨κ, hδ⟩ := T.deck_comp_leg (I w) δ
-    -- The image `a` of τ_{w,j} in the permutation module on the cosets is fixed by `κ`.
-    let ρ := Representation.ofMulAction k (GL n (𝔸f E)) (GL n (𝔸f E) ⧸ levelGU n 𝔑)
-    let a : MonoidAlgebra k (GL n (𝔸f E) ⧸ levelGU n 𝔑) :=
-      ρ.asAlgebraHom (heckeSum n k w j) (MonoidAlgebra.single ⟦1⟧ 1)
-    have h_fixed : ρ κ a = a :=
-      (asAlgebraHom_tauHecke_mem_levelSpace (w, j) single_one_mem_levelSpace κ).trans (one_smul k a)
-    -- sum the legs against the coefficients of `ρ κ a = a`
-    simpa [ρ, a, ← F.map_comp_apply, ← op_comp, legPullback, hδ, hI, cosetSum, cosetFn, heckeSum]
-      using congrArg (fun b ↦ Finsupp.linearCombination k (T.legPullback F (I w)) b.coeff x) h_fixed
-  choose t₀ ht using exists_t
+  choose t₀ ht using fun (w : SafePlace 𝔑) (j : ℕ) ↦
+    T.exists_legPullback_comp_eq_cosetSum (h_inj (I w)) (h_descent (I w)) w (hI w) j
   let t (s : SafePlace 𝔑 × ℕ) : Module.End k (F.obj (Opposite.op T.base)) := t₀ s.1 s.2
   have h_word := eventually_cosetSum_mul_prod_of_legPullback_comp (t := t) hI ht
   refine ⟨t, fun s s' ↦ ?_, ht, h_word⟩

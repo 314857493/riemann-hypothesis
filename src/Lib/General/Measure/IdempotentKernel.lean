@@ -52,9 +52,6 @@ structure IsBoundedMeasurable (F : Z → X) where
 
 attribute [fun_prop] IsBoundedMeasurable.stronglyMeasurable
 
-/-- The extended nonnegative reals satisfy `1 ≠ ∞`, as a fact for instance search. -/
-instance : Fact ((1 : ℝ≥0∞) ≠ ∞) := ⟨one_ne_top⟩
-
 /-- A continuous function with bounded norm on a second countable Borel space is bounded and
 strongly measurable. -/
 lemma IsBoundedMeasurable.of_continuous [TopologicalSpace Z] [BorelSpace Z]

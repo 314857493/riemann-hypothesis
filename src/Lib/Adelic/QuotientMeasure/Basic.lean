@@ -123,10 +123,6 @@ lemma isCutoff_chosenCutoff [h_cutoff : HasCutoff ν X] :
 private lemma IsCutoff.toTauCeti {β : X → ENNReal} (hβ : IsCutoff ν β) :
     IsOrbitCutoff ν β := ⟨hβ.1, hβ.2⟩
 
-/-- Shortcut: the `MulAction` instance of a subgroup `N` on its ambient group `G`. -/
-@[to_additive]
-instance (priority := high) mulActionSubgroupSelf : MulAction N G := inferInstance
-
 /-- Shortcut: the `SMul` instance of a subgroup `N` on its ambient group `G`. -/
 @[to_additive]
 instance (priority := high) smulSubgroupSelf : SMul N G := inferInstance
@@ -178,12 +174,9 @@ lemma measurePreserving_vadd_sum [AddGroup H] [AddAction H X] [MeasurableNeg H]
   have : SFinite ν' := hν
   exact measurePreserving_smul_prod_withDensity (ν := ν') hβ
 
-/-- A measure that unfolds to `μ` computes the quotient measure. Suppose that the action of `H` on
-`X` has a cutoff for `ν` (a weight with integral one over each orbit), let `σ` carry `ρ` to `ν`, and
-let `(z, l) ↦ σ l • T z` carry `m × ρ` to `μ`, with `T` measurable. Then a measurable `H`-invariant
-function `F` has the same distribution under `New.orbitMeasure ν μ` (`μ` weighted by a chosen
-cutoff) as `F ∘ T` under `m`. -/
-@[to_additive identDistrib_addOrbitMeasure_of_unfold]
+/-- If `(z, l) ↦ σ l • T z` carries `m × ρ` to `μ` and `σ` carries `ρ` to `ν`,
+an invariant measurable `F` under the cutoff-weighted measure `orbitMeasure ν μ`
+has the same distribution as `F ∘ T` under `m`. -/
 lemma identDistrib_orbitMeasure_of_unfold [SMul H X] [MeasurableSMul₂ H X] {ν : Measure H}
     {μ : Measure X} {Z L : Type*} [MeasurableSpace Z] [MeasurableSpace L] {ρ : Measure L}
     [SFinite ρ] [c : HasCutoff ν X] {σ : L → H} (hσ_pres : MeasurePreserving σ ρ ν) {T : Z → X}
@@ -191,23 +184,25 @@ lemma identDistrib_orbitMeasure_of_unfold [SMul H X] [MeasurableSMul₂ H X] {ν
     (h_unfold : MeasurePreserving (fun p : Z × L ↦ σ p.2 • T p.1) (m.prod ρ) μ) (hF : Measurable F)
     (hT : Measurable T) (h_inv : ∀ (h : H) (x : X), F (h • x) = F x) :
     IdentDistrib F (F ∘ T) (orbitMeasure ν μ) m := by
-  -- Test both laws against a measurable `f`. Unfold `μ` along `(z, l) ↦ σ l • T z`: as `F` is
-  -- invariant, the integral over `l` is that of the chosen cutoff `β` over an orbit, which is `1`.
-  let β : X → ENNReal := chosenCutoff ν
-  have ⟨hβ_meas, hβ_one⟩ : IsCutoff ν β := isCutoff_chosenCutoff ν
-  have hσ : Measurable σ := hσ_pres.measurable
-  refine ⟨by fun_prop, by fun_prop, ext_of_lintegral _ fun f hf ↦ ?_⟩
-  have h_orbit (x : X) : ∫⁻ l, β (σ l • x) ∂ρ = 1 := by
-    rw [← hβ_one x, ← hσ_pres.lintegral_comp (by fun_prop)]
-  calc
-    _ = ∫⁻ x, β x * f (F x) ∂μ := by
-      rw [lintegral_map hf hF]
-      exact lintegral_withDensity_eq_lintegral_mul _ hβ_meas (by fun_prop)
-    _ = ∫⁻ p, β (σ p.2 • T p.1) * f (F (T p.1)) ∂m.prod ρ := by
-      simp (disch := fun_prop) [← h_unfold.lintegral_comp, h_inv]
-    _ = ∫⁻ z, ∫⁻ l, β (σ l • T z) * f (F (T z)) ∂ρ ∂m := lintegral_prod _ (by fun_prop)
-    _ = ∫⁻ z, f (F (T z)) ∂m := by simp (disch := fun_prop) [lintegral_mul_const, h_orbit]
-    _ = ∫⁻ y, f y ∂m.map (F ∘ T) := (lintegral_map hf (hF.comp hT)).symm
+  exact (isCutoff_chosenCutoff ν).toTauCeti.identDistrib_withDensity_of_measurePreserving
+    hσ_pres h_unfold hF hT h_inv
+
+/-- An invariant function has the same distribution under the chosen additive orbit measure as
+under any measure that unfolds to the original measure along the action. -/
+lemma identDistrib_addOrbitMeasure_of_unfold [VAdd H X] [hv : MeasurableVAdd₂ H X] {ν : Measure H}
+    {μ : Measure X} {Z L : Type*} [MeasurableSpace Z] [MeasurableSpace L] {ρ : Measure L}
+    [SFinite ρ] [c : HasAddCutoff ν X] {σ : L → H} (hσ_pres : MeasurePreserving σ ρ ν) {T : Z → X}
+    {m : Measure Z}
+    (h_unfold : MeasurePreserving (fun p : Z × L ↦ σ p.2 +ᵥ T p.1) (m.prod ρ) μ) (hF : Measurable F)
+    (hT : Measurable T) (h_inv : ∀ (h : H) (x : X), F (h +ᵥ x) = F x) :
+    IdentDistrib F (F ∘ T) (addOrbitMeasure ν μ) m := by
+  let ν' : Measure (Multiplicative H) := ν
+  have : MeasurableSMul₂ (Multiplicative H) X := ⟨hv.measurable_vadd⟩
+  have : HasCutoff ν' X := c
+  exact identDistrib_orbitMeasure_of_unfold (ν := ν') hσ_pres h_unfold hF hT h_inv
+
+attribute [to_additive existing identDistrib_addOrbitMeasure_of_unfold]
+  identDistrib_orbitMeasure_of_unfold
 
 variable [Group H] [MulAction H X] [MeasurableInv H] [MeasurableSMul₂ H X]
   {ν : Measure H} [SFinite (α := H) ν]

@@ -66,6 +66,36 @@ noncomputable abbrev New.Selmer.farWindowStart (i : ℕ) (σ : D.E →+* ℂ) : 
   (h := Classical.dec (InfinitePlace.mk σ ∈ D.bPlaces)) D.natB D.offWeight +
     (i * D.gap + D.halfGap - 2 * D.t)
 
+/-- An integer `u` that either lies in `J` (satisfying the main-summand jump bounds) or equals
+`c : ℕ` with `c < t ≤ D.t` is either low (`|u| ≤ D.halfGap ^ 2`) or has `-(cmSign σ) * u` within
+`D.t` of `D.liftWeight i (InfinitePlace.mk σ) = farWindowStart D i σ + 2 * D.t`. -/
+private lemma New.Selmer.natAbs_le_or_mem_farWindow_of_mem {t i : ℕ} {σ : D.E →+* ℂ}
+    {J : Multiset ℤ} (ht : t ≤ D.t)
+    (hJ : ∀ u ∈ J, D.gap ≤ 4 * u.natAbs ∧ u.natAbs ≤ 2 * D.m * D.gap ∨
+      |cmSign σ * u + D.liftWeight i (InfinitePlace.mk σ)| ≤ D.t)
+    {u : ℤ} (hu : u ∈ J ∨ ∃ c < t, u = (c : ℕ)) :
+    u.natAbs ≤ D.halfGap ^ 2 ∨
+    ((cmSign σ : ℤ) = 1 ∧ farWindowStart D i σ + D.t ≤ -u ∧
+      -u ≤ farWindowStart D i σ + 3 * D.t) ∨
+    ((cmSign σ : ℤ) = -1 ∧ farWindowStart D i σ + D.t ≤ u ∧
+      u ≤ farWindowStart D i σ + 3 * D.t) := by
+  have ht_small : 3 * D.t ≤ D.halfGap := D.nat_le_of_hasLogBound
+  have h_low_le : 2 * D.m * D.gap ≤ D.halfGap ^ 2 := D.nat_le_of_hasLogBound
+  set S : ℕ := farWindowStart D i σ with hS
+  have hw : D.liftWeight i (.mk σ) = S + 2 * D.t := by
+    simp only [hS, liftWeight_eq, weight_eq_ite, farWindowStart]
+    split_ifs <;> omega
+  -- A member is low, or `∓ u` lies within `D.t` of `w_i = S + 2 D.t`.
+  obtain huJ | ⟨c, _, rfl⟩ := hu
+  · obtain ⟨-, h_low⟩ | h_high := hJ u huJ
+    · exact .inl (h_low.trans h_low_le)
+    have hσ : (cmSign σ : ℤ) = 1 ∨ (cmSign σ : ℤ) = -1 := Int.isUnit_iff.1 (cmSign σ).isUnit
+    rw [hw, abs_le] at h_high
+    lia
+  · rw [sq]
+    have h_sq : D.halfGap ≤ D.halfGap * D.halfGap := D.halfGap.le_mul_self
+    omega
+
 /-- Let `w_i = D.liftWeight i` be the `i`-th weight at the place of `σ`, and let `ε = cmSign σ` be
 `1` if `σ` is in the CM type and `-1` otherwise. Let each member of `J` be low
 (`Δ / 4 ≤ |u| ≤ 2 m Δ` with `Δ = D.gap`) or within `D.t` of `-ε w_i`, and let each member of `U` lie
@@ -82,31 +112,11 @@ lemma New.Selmer.fitsWindows_and_image_neg_sub_one {t i : ℕ}
       FitsWindows (D.halfGap ^ 2 + 1) (cmSign σ) (farWindowStart D i σ) (4 * D.t)
         (U.image fun u : ℤ ↦ -u - 1) := by
   have ht_pos : 0 < D.t := D.t_odd.pos
-  have ht_small : 3 * D.t ≤ D.halfGap := D.nat_le_of_hasLogBound
-  have h_low_le : 2 * D.m * D.gap ≤ D.halfGap ^ 2 := D.nat_le_of_hasLogBound
-  set S : ℕ := farWindowStart D i σ with hS
-  have hw : D.liftWeight i (.mk σ) = S + 2 * D.t := by
-    simp only [hS, liftWeight_eq, weight_eq_ite, farWindowStart]
-    split_ifs <;> omega
-  -- A member of `U` is low, or `∓ u` lies within `D.t` of `w_i = S + 2 D.t`.
-  have h_range (u : ℤ) (hu : u ∈ U) :
-      u.natAbs ≤ D.halfGap ^ 2 ∨
-      ((cmSign σ : ℤ) = 1 ∧ S + D.t ≤ -u ∧ -u ≤ S + 3 * D.t) ∨
-      ((cmSign σ : ℤ) = -1 ∧ S + D.t ≤ u ∧ u ≤ S + 3 * D.t) := by
-    obtain huJ | ⟨c, _, rfl⟩ := hU u hu
-    · obtain ⟨-, h_low⟩ | h_high := hJ u huJ
-      · exact .inl (h_low.trans h_low_le)
-      have hσ : (cmSign σ : ℤ) = 1 ∨ (cmSign σ : ℤ) = -1 := Int.isUnit_iff.1 (cmSign σ).isUnit
-      rw [hw, abs_le] at h_high
-      lia
-    · rw [sq]
-      have h_sq : D.halfGap ≤ D.halfGap * D.halfGap := D.halfGap.le_mul_self
-      omega
   refine ⟨fun u hu ↦ ?_, forall_mem_image.2 fun u hu ↦ ?_⟩
-  · specialize h_range u hu
+  · have h_range := natAbs_le_or_mem_farWindow_of_mem ht hJ (hU u hu)
     rw [Units.val_neg]
     omega
-  · specialize h_range u hu
+  · have h_range := natAbs_le_or_mem_farWindow_of_mem ht hJ (hU u hu)
     omega
 
 /-- If `2 ≤ h²`, the members `a` of `J` whose dual jump `-a - 1` lies in `[-h² - 1, h² + 1]` are
@@ -384,7 +394,7 @@ lemma New.Selmer.two_mul_tame_exponent_le_defectBound (n : Fin 2)
   calc _ ≤ (10 ^ 6 * (D.m / D.k * (D.natB * 1)) / D.t : NNReal) := by
          -- A comparison of sizes, read off the logarithmic scales of the data.
          rify
-         exact D.le_of_hasLogBound
+         exact D.le_of_hasLogBound (by scale_grind D)
     _ ≤ defectBound D (D.levelPrime n) / x := by
       grw [defectBound, ← h_val, ← le_self_add, hx_le]
       simp
@@ -459,9 +469,10 @@ lemma New.Selmer.crystallineSizes_data {i : ℕ} (hi : i ≤ D.m) :
       (i * D.gap + D.halfGap - 2 * D.t) (D.halfGap ^ 2 + 1) (4 * D.t) := by
   have h_shift : i * D.gap + D.halfGap - 2 * D.t < D.halfGap ^ 2 + 1 := by
     grw [sub_le, hi]
-    exact D.nat_lt_of_hasLogBound
-  exact ⟨D.nat_le_of_hasLogBound, D.nat_le_of_hasLogBound, D.nat_le_of_hasLogBound,
-    D.nat_le_of_hasLogBound, D.lt_of_hasLogBound, h_shift, D.nat_le_of_hasLogBound⟩
+    exact D.nat_lt_of_hasLogBound (by scale_split D)
+  exact ⟨D.nat_le_of_hasLogBound (by scale_split D), D.nat_le_of_hasLogBound (by scale_split D),
+    D.nat_le_of_hasLogBound (by scale_split D), D.nat_le_of_hasLogBound (by scale_split D),
+    D.lt_of_hasLogBound (by scale_split D), h_shift, D.nat_le_of_hasLogBound (by scale_split D)⟩
 
 /-- Put `h₂ = D.halfGap`, `m = D.m` and `k = D.k = D.r + 1 - m`. Let the multisets `J σ`, for the
 complex embeddings `σ` of `D.E`, be the weights of a main summand. Let `L` be a potentially

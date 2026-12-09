@@ -10,6 +10,7 @@ import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.NumberTheory.GeometryOfNumbers.MinkowskiSecond
 import TauCeti.Algebra.Module.ZLattice.Covolume
 import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpanningColumns
 public import Lib.Adelic.Unitary.ComponentsAndBlockSums
 public import Lib.General.NumberTheory.EmbeddingsAndDifferent
 import Lib.Adelic.Adeles.StrongApproximation
@@ -518,16 +519,18 @@ section FormBounds
 
 variable (V)
 
+/-- In point coordinates, the finite component of the hermitian pairing is the standard pairing. -/
+lemma form_apply_snd (a b : n → E) :
+    (toAdele (star a ⬝ᵥ V.J *ᵥ b)).2 = (star (snd ∘ V.vecAtPoint a)) ⬝ᵥ (snd ∘ V.vecAtPoint b) := by
+  rw [← stdForm_vecAtPoint]
+  simp [dotProduct, stdForm, mulVec_diagonal, snd_sum]
+
 /-- The hermitian form `V.J` takes algebraic integer values on pairs of vectors of the lattice
 `V.baseLattice`. -/
 lemma isIntegral_form {a b : n → E} (ha : a ∈ V.baseLattice) (hb : b ∈ V.baseLattice) :
     IsIntegral ℤ (star a ⬝ᵥ V.J *ᵥ b) := by
   -- The finite adelic image of the value is a sum of products of integral coordinates.
-  have h_fin : (toAdele (star a ⬝ᵥ V.J *ᵥ b)).2 =
-      ∑ i : n, star (V.vecAtPoint a i).2 * (V.vecAtPoint b i).2 := by
-    rw [← stdForm_vecAtPoint]
-    simp [dotProduct, stdForm, mulVec_diagonal, snd_sum]
-  rw [← algebraMap_mem_Ô, ← toAdele_apply_snd, h_fin]
+  rw [← algebraMap_mem_Ô, ← toAdele_apply_snd, V.form_apply_snd]
   exact sum_mem fun i _ ↦ mul_mem (star_mem_Ô (ha i)) (hb i)
 
 variable (w : NumberField.InfinitePlace E)
@@ -536,6 +539,11 @@ variable (w : NumberField.InfinitePlace E)
 vector in the Euclidean space `ℂ^n`. -/
 def coordsAt (a : n → E) : EuclideanSpace ℂ n :=
   .toLp 2 fun i : n ↦ (V.vecAtPoint a i).1 w
+
+/-- At `w` the hermitian form is the signed sum of coordinate products. -/
+lemma form_coordsAt (a b : n → E) :
+    Φ w (star a ⬝ᵥ V.J *ᵥ b) = star ⇑(V.coordsAt w a) ⬝ᵥ signMatrix s *ᵥ ⇑(V.coordsAt w b) := by
+  rw [← toAdele_apply_fst, ← stdForm_vecAtPoint, stdForm_dotProduct_fst, coordsAt, coordsAt]
 
 /-- The length of `a` at one infinite place, in the coordinates of `V`, is at most its length
 `‖V.archCoords a‖` over all infinite places. -/
@@ -553,15 +561,12 @@ lemma norm_form_le (a b : n → E) :
   -- At `w` the value is `∑ ± star (a i) * b i` in coordinates.
   have h_place : Φ w (star a ⬝ᵥ V.J *ᵥ b) =
       ∑ i : n, star (V.coordsAt w a i) * (((s i : ℤ) : ℂ) * V.coordsAt w b i) := by
-    rw [← toAdele_apply_fst, ← stdForm_vecAtPoint]
-    simp [dotProduct, stdForm, mulVec_diagonal, fst_sum, coordsAt]
-  calc ‖Φ w (star a ⬝ᵥ V.J *ᵥ b)‖
-    _ ≤ ∑ i : n, ‖V.coordsAt w a i‖ * ‖V.coordsAt w b i‖ := by
-      rw [h_place]
-      exact norm_sum_le_of_le _ fun i _ ↦ by simp [abs_unit_intCast]
-    _ ≤ ‖V.coordsAt w a‖ * ‖V.coordsAt w b‖ := by
-      rw [norm_eq, norm_eq]
-      exact Real.sum_mul_le_sqrt_mul_sqrt _ _ _
+    simpa [dotProduct, signMatrix, mulVec_diagonal] using V.form_coordsAt w a b
+  rw [h_place, norm_eq, norm_eq]
+  calc
+    _ ≤ ∑ i : n, ‖V.coordsAt w a i‖ * ‖V.coordsAt w b i‖ :=
+      norm_sum_le_of_le _ fun i _ ↦ by simp [abs_unit_intCast]
+    _ ≤ _ := Real.sum_mul_le_sqrt_mul_sqrt _ _ _
 
 /-- At each infinite place `w`, the value of the hermitian form `V.J` on `a` and `b`, embedded by
 `Φ w`, has absolute value at most the product of the lengths of `a` and `b` over all infinite
@@ -594,8 +599,7 @@ lemma eq_zero_of_isotropic_of_definite {s : n → ℤˣ} {V : Space E n s}
   let w : NumberField.InfinitePlace E := Classical.ofNonempty
   let v : n → ℂ := fun j : n ↦ (V.vecAtPoint ξ j).1 w
   have h_form : star v ⬝ᵥ signMatrix s *ᵥ v = 0 := by
-    rw [← stdForm_dotProduct_fst, V.stdForm_vecAtPoint, h_iso]
-    simp
+    exact (V.form_coordsAt w ξ ξ).symm.trans (by rw [h_iso, map_zero])
   have h_sign : signMatrix s *ᵥ v = ((s i : ℤ) : ℂ) • v := by
     ext j
     simp [signMatrix, mulVec_diagonal, h_definite j i]
@@ -713,9 +717,8 @@ lemma smul_mem_baseLattice_of_trace_int {d : 𝓞 E} (h_diff : d ∈ differentId
       (isClosed_imp (isOpen_set_pi Set.finite_univ fun _ _ ↦ isOpen_Ô)
         (isClosed_eq (by fun_prop) continuous_one)) fun ξ hξ ↦ by
       have h_pair : (star fun j : n ↦ (V.vecAtPoint ξ j).2) ⬝ᵥ snd ∘ V.vecAtPoint a =
-          algebraMap E (𝔸f E) (star ξ ⬝ᵥ V.J *ᵥ a) := by
-        rw [← toAdele_apply_snd, ← stdForm_vecAtPoint]
-        simp [dotProduct, stdForm, mulVec_diagonal, snd_sum]
+          algebraMap E (𝔸f E) (star ξ ⬝ᵥ V.J *ᵥ a) :=
+        (V.form_apply_snd ξ a).symm
       simpa [h_pair, ψf_coe, Real.fourierChar_eq_one_iff] using h_trace ξ fun j ↦ hξ j trivial
   -- So the finite part of each coordinate of `V.vecAtPoint a` lies in the inverse different.
   intro i
@@ -886,7 +889,7 @@ lemma exists_short_basis (h_diff : (N : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E))
   -- The vectors `(2 / N) a`, for `a` in the lattice, come within `r` of every point. So those of
   -- length at most `3 r` span, and then `a` has length at most `3 r N / 2`.
   suffices h_top : span E (V.latticeBall (shortBasisConst E n N / V.firstMinimum)) = ⊤ from
-    exists_GL_col_mem_of_span _ h_top.ge
+    TauCeti.exists_gl_forall_col_mem_of_span h_top.ge
   cases isEmpty_or_nonempty n
   · exact Subsingleton.elim _ _
   let r : ℝ := (2 * (Core.numInfPlaces E * card n)) ^ 2 / V.firstMinimum

@@ -224,6 +224,8 @@ lemma g₃_eq : C.g₃ = 4 * ℘[C.periodPair] C.t ^ 3 - C.g₂ * ℘[C.periodPa
 `Λ` equals a₁⁴ − 64. -/
 lemma disc_eq : C.g₂ ^ 3 - 27 * C.g₃ ^ 2 = C.a₁ ^ 4 - 64 := by grind [g₃_eq, a₁_sq, g₂_eq]
 
+/-- Lattice periodicity of `C.translatedX`, used in `monomialSection_mem` to verify
+lattice invariance of monomial sections. -/
 lemma translatedX_add_of_mem (z : ℂ) {l : ℂ} (hl : l ∈ C.Λ) :
     C.translatedX (z + l) = C.translatedX z := by
   rw [translatedX, translatedX, add_right_comm, C.weierstrassP_add_coe (z + C.t) ⟨l, hl⟩]
@@ -825,6 +827,23 @@ lemma sections_le_span_monomialSection (m : ℕ) :
     exact add_mem (C.mul_theta_mem_span_monomialSection hq_span)
       (smul_mem _ c (subset_span ⟨e₀, ⟨by lia, e₀_deg⟩, rfl⟩))
 
+/-- If `l` and `δ * u` both lie in `C.Λ`, then the twisted translations of degree `1` by
+`conj δ * l` and by `u` commute on every function `f : ℂ → ℂ`, because the Riemann form
+`E(δ̄ l, u) = E(l, δ u)` is an integer. -/
+private lemma twistedTranslate_comm_of_mul_mem {δ u l : ℂ} (hl : l ∈ C.Λ) (hu : δ * u ∈ C.Λ)
+    (f : ℂ → ℂ) :
+    C.twistedTranslate 1 (conj δ * l) (C.twistedTranslate 1 u f) =
+      C.twistedTranslate 1 u (C.twistedTranslate 1 (conj δ * l) f) := by
+  obtain ⟨k, hk⟩ : ∃ k : ℤ, C.hermitianForm.riemannForm l (δ * u) = k :=
+    isAppellHumbert_hermitianForm.le_dualLattice hl (δ * u) hu
+  have h_int : (1 • C.hermitianForm).riemannForm (conj δ * l) u = k := by
+    simp [← hk, riemannForm_hermitianForm, mul_left_comm, mul_assoc, -hermitianForm_apply]
+  have h_phase : (1 • C.hermitianForm).riemannPhase (conj δ * l) u = 1 := by
+    rw [RealComplexForm.riemannPhase, h_int, coe_fourierChar_eq_exp, ofReal_intCast, mul_comm,
+      exp_int_mul_two_pi_mul_I]
+  rw [twistedTranslate, twistedTranslate, (C.isAppellHumbert_multiplier.nsmul 1).thetaShift_comm,
+    h_phase, one_smul]
+
 /-- Let d be a prime ≡ 7 mod 8, and let Λ be the lattice of `C`, of area A. Let δ be a complex
 number such that multiplication by δ̄ maps Λ into Λ with degree δδ̄ = N, and let u be a point with
 δu ∈ Λ. Then z ↦ (T_uθ)(δ̄z) is a section of degree N, that is, a theta function for Λ with
@@ -837,24 +856,13 @@ lemma twistedTranslate_comp_mem [PrimeSevenModEight d] {δ u : ℂ} {N : ℕ}
   -- with T_u because E(δ̄l, u) = E(l, δu) is an integer, E the Riemann form.
   refine C.mem_sections_iff_twistedTranslate.2 ⟨by fun_prop, fun l hl ↦ ?_⟩
   have hδl : conj δ * l ∈ C.Λ := h_isog.1 l hl
-  obtain ⟨k, hk⟩ : ∃ k : ℤ, C.hermitianForm.riemannForm l (δ * u) = k :=
-    isAppellHumbert_hermitianForm.le_dualLattice hl (δ * u) hu
-  have h_int : (1 • C.hermitianForm).riemannForm (conj δ * l) u = k := by
-    simp [← hk, riemannForm_hermitianForm, mul_left_comm, mul_assoc, -hermitianForm_apply]
-  have h_comm : C.twistedTranslate 1 (conj δ * l) (C.twistedTranslate 1 u C.θ) =
-      C.twistedTranslate 1 u (C.twistedTranslate 1 (conj δ * l) C.θ) := by
-    have h_phase : (1 • C.hermitianForm).riemannPhase (conj δ * l) u = 1 := by
-      rw [RealComplexForm.riemannPhase, h_int, coe_fourierChar_eq_exp, ofReal_intCast, mul_comm,
-        exp_int_mul_two_pi_mul_I]
-    rw [twistedTranslate, twistedTranslate, (C.isAppellHumbert_multiplier.nsmul 1).thetaShift_comm,
-      h_phase, one_smul]
   calc C.twistedTranslate N l (fun z : ℂ ↦ C.twistedTranslate 1 u C.θ (conj δ * z))
       = fun z : ℂ ↦
           C.twistedTranslate 1 (conj δ * l) (C.twistedTranslate 1 u C.θ) (conj δ * z) := by
         rw [← C.twistedTranslate_comp_isogeny h_isog, one_mul]
     _ = fun z : ℂ ↦ C.multiplier (conj δ * l) * C.twistedTranslate 1 u C.θ (conj δ * z) := by
-        simp only [h_comm, C.twistedTranslate_theta_of_mem hδl, map_smul, Pi.smul_apply,
-          smul_eq_mul]
+        simp only [C.twistedTranslate_comm_of_mul_mem hl hu C.θ,
+          C.twistedTranslate_theta_of_mem hδl, map_smul, Pi.smul_apply, smul_eq_mul]
     _ = C.multiplier l ^ N • fun z : ℂ ↦ C.twistedTranslate 1 u C.θ (conj δ * z) := by
         simp [funext_iff, C.multiplier_mul_of_isIsogeny h_isog hl]
 

@@ -5,6 +5,7 @@ import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.Analysis.Matrix.Order
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Norm
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryCongruence
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
 public import Lib.General.NumberTheory.ImaginaryQuadraticField
 public import Lib.Shimura.Uniformisation.AdelicFrames
@@ -438,8 +439,7 @@ cosets of the principal level subgroup K. -/
 abbrev heckeCosetFn {E : Type} [Field.{0} E] [NumberField E] [IsCMField E] {𝔑 : 𝓞 E}
     (f : heckeAlgebra n ℂ 𝔑) : GL n (𝔸f E) ⧸ levelGU n 𝔑 →₀ ℂ := cosetFn (levelGU n 𝔑) f.val
 
-open scoped Classical
-
+open scoped Classical in
 /-- The term of a `GL n E`-orbit of triples, read at a chosen representative `(q, y, μ)` of the
 orbit and a chosen representative `x` of the coset `q`. It is `f(x⁻¹ y⁻¹ x K) * ω(charpoly y, μ)`
 if `x` is a signed frame for `eigenReflection ε y μ`, and `0` otherwise. So `ε = True` gives
@@ -459,6 +459,7 @@ def IsRegularHecke {E : Type} [Field.{0} E] [NumberField E] [IsCMField E] {𝔑 
   ∀ ⦃y : GL n E⦄ ⦃x : GL n (𝔸f E)⦄,
     heckeCosetFn f (invAutInFrame y x) ≠ 0 → y.val.charpoly.Separable
 
+open scoped Classical in
 /-- For μ : ℂ, the eigenline of the root r at the embedding t : E →+* ℂ lies in the Lie algebra: if
 t = Φ v₀, then r = μ; if t is the other embedding above v₀, then r ≠ μ̄; if t lies above a place
 v ≠ v₀, then t = Φ v. -/
@@ -470,6 +471,7 @@ def IsLieRoot (r : ℂ) : Prop :=
 
 /-! ### The local term -/
 
+open scoped Classical in
 /-- For an embedding `σ : E →+* ℂ`, the roots `r` of σ(P), as polynomials: `r X` if the eigenline of
 `r` lies in the Lie algebra, the constant `r` otherwise. It is `r X` exactly in these cases:
 * σ = Φ v₀: only `r = μ`;
@@ -515,10 +517,10 @@ variable {E : Type} [Field.{0} E] [NumberField E] [IsCMField E]
 
 /-- A CM field that contains a primitive `5040`-th root of unity has degree at least `3` over `ℚ`,
 hence at least two infinite places. -/
-instance [h : HasPrimitiveRoot5040 E] : Nontrivial (InfinitePlace E) := by
+instance [HasEnoughRootsOfUnity E 5040] : Nontrivial (InfinitePlace E) := by
   -- A primitive root of unity of order `5040` makes the degree of `E` at least `3`, and the
   -- degree is twice the number of infinite places.
-  obtain ⟨ζ, hζ⟩ := h.exists_primitive_root
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot E 5040
   have h_deg : 3 ≤ Module.finrank ℚ E :=
     (show 3 ≤ Nat.totient 5040 * Nat.totient 1 by decide +kernel).trans
       (totient_mul_totient_le_finrank _ 1 rfl .one hζ)
@@ -801,14 +803,13 @@ private lemma trace_eq_card_of_mem_congruenceGL {E : Type} [Field.{0} E] [CMType
     y.val.trace = card n := by
   obtain ⟨t, ht_eq, ht_mem⟩ : ∃ t : 𝓞 E, (t : E) = (y.val - 1).trace ∧ t ∈ I :=
     exists_eq_trace_sub_one_mem_of_mem_congruenceGL h_cong hJI
-  have h_norm_lt : |Algebra.norm ℤ t| < absNorm I := by
-    rify at h_large ⊢
-    rw [← ht_eq] at h_conj_le
-    refine (NumberField.RingOfIntegers.abs_norm_le_pow t (fun σ ↦ ?_)).trans_lt h_large
-    simpa only [PlaceEmbedding.norm_mk_eq] using h_conj_le (.mk σ)
-  -- The norm of `t` is a multiple of `absNorm I` and smaller in absolute value, hence `0`.
-  have h_zero : t = 0 := Algebra.norm_eq_zero_iff.1
-    (Int.eq_zero_of_abs_lt_dvd (absNorm_dvd_norm_of_mem ht_mem) h_norm_lt)
+  -- A nonzero `t ∈ I` gives `absNorm I ≤ (2 * card n) ^ [E : ℚ]`, contradicting `h_large`.
+  have h_zero : t = 0 := by
+    by_contra ht
+    have hle := NumberField.RingOfIntegers.absNorm_le_pow_of_mem ht_mem ht fun σ ↦ by
+      simpa only [← ht_eq, PlaceEmbedding.norm_mk_eq] using h_conj_le (.mk σ)
+    rify at h_large
+    exact h_large.not_ge hle
   simpa [h_zero, sub_eq_zero] using ht_eq.symm
 
 omit Ψ in
@@ -916,23 +917,11 @@ lemma eq_one_of_reduceAt_eq_one {E : Type} [Field.{0} E] [CMType E] {w : ι → 
     (hk : g⁻¹ * (stdSpace E n).embFin γ * g ∈ stdLevel E n)
     (h_red : ∀ i : ι, stdLevel.reduceAt (w i) ⟨g⁻¹ * (stdSpace E n).embFin γ * g, hk⟩ = 1) :
     γ = 1 := by
-  -- The number `tr (γ - 1) = tr (g⁻¹ γ g - 1)` lies in the product of the `w i`, and its conjugates
-  -- have modulus at most `2 * card n`. Comparing norms shows that it is `0`, and then
-  -- `tr (γ - 1)ᴴ (γ - 1) = 0`.
+  -- The trace `tr (γ - 1) = tr (g⁻¹ γ g - 1)` lies in the product of the `w i`; apply Tau Ceti's
+  -- unitary congruence lemma to conclude `γ = 1`.
   let y : GL n E := γ
-  have h_isom : y.valᴴ * (1 : Matrix n n E) * y.val = 1 := mem_unitaryGroupOf_iff.1 γ.property
-  have h_conj_le (v : InfinitePlace E) : ‖Φ v (y.val - 1).trace‖ ≤ 2 * card n := by
-    -- The image of `y` under `Φ v` is unitary, so its entries have modulus at most `1`.
-    have h_unitary : y.val.map (Φ v) ∈ unitaryGroup n ℂ := by
-      simpa [mem_unitaryGroup_iff', star_eq_conjTranspose,
-        ← conjTranspose_map (Φ v) (map_star_complex (Φ v))] using
-        congrArg (fun A : Matrix n n E ↦ A.map (Φ v)) h_isom
-    have h_entry (i : n) : ‖Φ v (y.val i i) - 1‖ ≤ 1 + 1 :=
-      norm_sub_le_of_le (entry_norm_bound_of_unitary h_unitary i i) norm_one.le
-    calc ‖Φ v (y.val - 1).trace‖
-      _ = ‖∑ i : n, (Φ v (y.val i i) - 1)‖ := by simp [Matrix.trace]
-      _ ≤ ∑ _i : n, (1 + 1 : ℝ) := norm_sum_le_of_le _ fun i _ ↦ h_entry i
-      _ = 2 * card n := by simp [two_mul]
+  have h_isom : y.valᴴ * y.val = 1 := by
+    simpa [star_eq_conjTranspose] using mem_unitaryGroupOf_iff.1 γ.property
   -- The kernel `J` of reduction at all the `w i` meets `𝓞 E` in the product of the `w i`.
   let J : Ideal (Ô E) := ⨅ i : ι, ker (reduceAt (w i))
   have h_cong : g.val⁻¹ * toFinGL y * g.val ∈
@@ -946,11 +935,9 @@ lemma eq_one_of_reduceAt_eq_one {E : Type} [Field.{0} E] [CMType E] {w : ι → 
     exact Submodule.mem_map_of_mem h_entry_mem
   have h_under : under (𝓞 E) J ≤ ∏ i : ι, (w i).asIdeal := by
     simp [J, IsConcreteLE.le_iff, mem_prod_finPlace_iff hw]
-  have h_trace : y.val.trace = card n :=
-    trace_eq_card_of_mem_congruenceGL h_cong h_under (by rwa [map_prod]) h_conj_le
-  obtain ⟨v⟩ : Nonempty (InfinitePlace E) := inferInstance
-  have h_pos : ((1 : Matrix n n E).map (Φ v)).PosDef := by simpa using PosDef.one
-  exact Subtype.ext (eq_one_of_conjTranspose_mul_mul_eq_of_trace_eq v h_pos h_isom h_trace)
+  obtain ⟨t, ht_eq, ht_mem⟩ := exists_eq_trace_sub_one_mem_of_mem_congruenceGL h_cong h_under
+  exact Subtype.ext (Units.ext (NumberField.IsCMField.eq_one_of_trace_sub_one_mem h_isom
+    (by rwa [map_prod]) ht_mem ht_eq))
 
 /-- Let `E` be a CM field with at least two infinite places. Let the `w i` be distinct finite places
 whose norms have product above `(2 * card n) ^ [E : ℚ]`. Let `K` be a subgroup of the finite adelic

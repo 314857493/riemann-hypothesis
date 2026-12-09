@@ -215,6 +215,7 @@ noncomputable abbrev shiftMatrix (s : n → ℤˣ) (X : Matrix n' p (𝔸 E)) (Y
     Matrix (n' × n) (p × q) (𝔸 E) :=
   X ⊗ₖ (Yᴴ * stdForm E s)ᵀ
 
+omit [DecidableEq p] in
 /-- Let `Ψ` be Schwartz–Bruhat above a set `P` of finite places disjoint from its conjugate. Let
 `ℓ` be a bounded functional on the data space of Hom(S, T) that is invariant under the Heisenberg
 operators `ϱ (X z Yᴴ ε)` for all adelic `z` (`shiftMatrix`; `ε` is the standard form). If the finite

@@ -9,7 +9,6 @@ import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.RingTheory.SimpleRing.Principal
 public import Lib.Speed
 import Lib.General.LinearAlgebra.MinorProducts
-import TauCeti.Analysis.InnerProductSpace.Gram.NormDet
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 
 /-!
@@ -17,8 +16,6 @@ import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 
 * `New.exists_extend_basis_of_span_eq_top`: an independent family is completed to a basis by members
   of a spanning set.
-* `New.det_gram_comp`: `det ⟨u x_i, u x_k⟩ = (normDet u)² det ⟨x_i, x_k⟩` for a family `x` of as
-  many vectors as the dimension of the source of `u`; here `(normDet u)² = det (u* u)`.
 * `New.norm_det_mul_det_gram_mul_det_le_one`: a bound on a Gram determinant times `conj (det u')`
   and `det u` in a nonarchimedean field when the inner products of the families transformed by `u'`
   and `u` have norm at most `1`.
@@ -64,13 +61,6 @@ section Gram
 
 variable {W H S : Type} [NormedAddCommGroup W] [InnerProductSpace ℂ W] [Module.Finite ℂ W]
   [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Fintype S] [DecidableEq S]
-
-/-- For a linear map `u` and a family `x` of `dim W` vectors of `W`, the Gram determinant of
-`u ∘ x` is that of `x` times `(normDet u) ^ 2`, where `normDet u` is the square root of
-`det (u* u)`. -/
-lemma det_gram_comp (u : W →ₗ[ℂ] H) (x : S → W) (h_card : finrank ℂ W = card S) :
-    (gram ℂ (u ∘ x)).det = u.normDet ^ 2 * (gram ℂ x).det := by
-  simpa [Complex.ofReal_pow] using u.det_gram_comp_eq_normDet_sq_mul x h_card
 
 /-- Let `φ` be a family of vectors, `u'` and `u` square matrices, and `ι` a ring homomorphism from
 `ℂ` to a nonarchimedean normed field. If the inner products of the transformed families

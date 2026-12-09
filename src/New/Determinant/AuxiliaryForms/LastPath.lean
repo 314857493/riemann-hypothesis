@@ -922,6 +922,24 @@ lemma IsPathDatum.sum_mul_mem_nsmul {w : Finset (GridNode × GridNode)} (hΨ : I
   have h_norm : ‖σ c‖ = 1 := (σ.isOfFinOrder hc).norm_eq_one
   rwa [Set.mem_ofPred_eq, mul_left_comm, map_mul, norm_mul, h_norm, one_mul]
 
+/-- For a path datum `Ψ` and a linear map `β` on `false`-side tensor chains, the family of
+`Ψ S`-weighted last-path pairings against `β (pure (lastPathEdgeDatum S false) D.m)` is jointly
+invariant along the `true`-side chain of kernels `lastPathKernel ϑ true`. -/
+private lemma IsPathDatum.isJointlyInvariant_lastPathPairing_true
+    (hΨ : IsPathDatum N (TwoGridPath.last D.m).edges Ψ)
+    (β : TensorChain (D.LastPathFiniteDatum false) D.m →ₗ[ℂ] D.LastPathVector false D.m) :
+    IsJointlyInvariant (lastPathKernel ϑ true) D.m
+      (tuplesOn ϑ (TwoGridPath.last D.m).edges)
+      (fun S ↦ Ψ S • D.lastPathPairing (β (pure (lastPathEdgeDatum S false) D.m)))
+      fun S ↦ lastPathEdgeDatum S true := by
+  -- Use the family that is `a` in this grid and `1` in the other one.
+  intro a ha β'
+  have h_ends : (a D.m).val =
+      U.block (D.gridDiagEquiv D.m) ((1 : lastPathLevel ϑ false D.m).val, 1) := by
+    simp [ha, Prod.mk_one_one]
+  simpa [Prod.mk_one_one] using hΨ.sum_lastPathPairing_omega_invariant (Bool.rec 1 a)
+    h_ends β β'
+
 /-- The chain of lifts in the grid of the `Ỹ` is a sum over classes. Let `Ψ` be a path datum and let
 the form `y` on `Ỹ^m_0` have the level at the outer end of this grid. Let `IsReached j g v` be a
 property of a vector `v` at a finite point `g` of the node `(true, j, m)` that holds at `j = 0` for
@@ -950,20 +968,9 @@ lemma IsPathDatum.sum_lastPathPairing_lastPathChain_true_mem_nsmul
     ∑ S ∈ tuplesOn ϑ (TwoGridPath.last D.m).edges, Ψ S *
         D.lastPathPairing (β (pure (lastPathEdgeDatum S false) D.m))
           ((lastPathChain S true D.m y).val p) ∈
-      (∏ j ∈ range D.m, Nat.card (StdClasses (lastPathLevel ϑ true j))) • B := by
-  have h_inv : IsJointlyInvariant (lastPathKernel ϑ true) D.m
-      (tuplesOn ϑ (TwoGridPath.last D.m).edges)
-      (fun S ↦ Ψ S • D.lastPathPairing (β (pure (lastPathEdgeDatum S false) D.m)))
-      fun S ↦ lastPathEdgeDatum S true := by
-    -- Use the family that is `a` in this grid and `1` in the other one.
-    intro a ha β'
-    have h_ends : (a D.m).val =
-        U.block (D.gridDiagEquiv D.m) ((1 : lastPathLevel ϑ false D.m).val, 1) := by
-      simp [ha, Prod.mk_one_one]
-    simpa [Prod.mk_one_one] using hΨ.sum_lastPathPairing_omega_invariant (Bool.rec 1 a)
-      h_ends β β'
-  exact h_inv.sum_chain_mem_nsmul (lastPathKernel ϑ true)
-    (fun j hj ↦ classAut_lastPathLevel_eq_bot true hj.le) hy IsReached (fun S _ ↦ h_step S)
+      (∏ j ∈ range D.m, Nat.card (StdClasses (lastPathLevel ϑ true j))) • B :=
+  (hΨ.isJointlyInvariant_lastPathPairing_true β).sum_chain_mem_nsmul (lastPathKernel ϑ true)
+    (fun _ hj ↦ classAut_lastPathLevel_eq_bot true hj.le) hy IsReached (fun S _ ↦ h_step S)
     h_start fun _ hv ↦ hB _ hv
 
 /-- Both chains of lifts on the last path are sums over classes. Let `Ψ` be a path datum and let the
@@ -1179,17 +1186,10 @@ theorem isProportional_lastPathPeriod (Ψ : ∀ ϑ : D.MFoldTwist, EdgeTuple ϑ 
     IsProportional (.last D.m) Ψ fun ((ϑ, y, φ) : D.PeriodTriple) ↦
       lastPathPeriod (Ψ ϑ) (fun z : Bool ↦ z.rec y φ) / triangleGLCard false ϑ D.m := by
   intro g
-  have h_chain (z : Bool) : ∃ c : ℂ,
-      ∀ (ϑ : D.MFoldTwist) (S : EdgeTuple ϑ) (F : D.GridForm z 0 D.m),
-        ((GridPath.row D.m D.m).formMap S z F).val =
-          ofAlgForm (-D.gridParam z 0 D.m D.m) (D.gridSigns z 0 D.m D.m)
-            ((c * levelIndex ϑ z D.m D.m / levelIndex ϑ z 0 D.m) • lastPathChain S z D.m F) :=
-    D.exists_gridPathMap_eq_ofAlgForm_smul_lastPathChain z le_rfl
-  choose c hc using h_chain
+  -- Choose the constant relating the full row of lifts to the algebraic chain on each side.
+  choose c hc using fun z ↦ D.exists_gridPathMap_eq_ofAlgForm_smul_lastPathChain z le_rfl
   obtain ⟨β, hβ⟩ := D.exists_integral_eq_lastPathPairing g
-  obtain ⟨κ, hκ⟩ : ∃ κ : ℂ, ∀ ϑ : D.MFoldTwist,
-      D.triangleGLCard false ϑ D.m = κ * levelIndex ϑ false 0 D.m :=
-    D.exists_triangleGLCard_eq_mul_levelIndex D.m
+  obtain ⟨κ, hκ⟩ := D.exists_triangleGLCard_eq_mul_levelIndex D.m
   let γ : ℂ := β * (∏ z : Bool, c z) * D.levelIndex 1 true D.m D.m / D.levelIndex 1 true 0 D.m
   refine ⟨γ * κ, fun ⟨ϑ, y, φ⟩ ↦ ?_⟩
   -- Compare the two sides for each tuple `S`; `I S` is its term of `Ξ` without the factor `Ψ S`.

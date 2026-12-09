@@ -87,6 +87,25 @@ private lemma eq_zero_of_forall_local_eq_zero {k : Type} [CommRing k] [IsArtinia
     exact (hI _).mpr (eq_zero_iff_factors_zero_section.mp (h_loc _ φ)) hs
   simpa [eq_zero_iff_factors_zero_section] using (hI (.id S)).mp I_zero
 
+/-- Over an Artinian ring `k`, if `f : A ⟶ B` is an isogeny to an abelian scheme `B` and
+`g : A ⟶ C` to an abelian scheme `C` kills every point of `ker f` with values in a finite local
+Noetherian `k`-algebra, then `g` kills every `T`-valued point of `ker f`. -/
+private lemma comp_eq_zero_of_comp_isIsogeny_eq_zero {k : Type} [CommRing k] [IsArtinianRing k]
+    {A B C : Over (Spec (of k))} [AddObj A] [IsAbelianScheme B] [IsAbelianScheme C] (f : A ⟶ B)
+    [f_isog : IsIsogeny f] (g : A ⟶ C)
+    (h_loc : ∀ (S : Type) [CommRing S] [IsLocalRing S] [Algebra k S] [Module.Finite k S]
+      [IsNoetherianRing S] (y : specOver k S ⟶ A), y ≫ f = 0 → y ≫ g = 0)
+    {T : Over (Spec (of k))} (a : T ⟶ A) (ha : a ≫ f = 0) : a ≫ g = 0 := by
+  -- The kernel of `f`: a closed subscheme `ι : Spec S ⟶ A` with `S` finite over `k`.
+  obtain ⟨S, ι, S_fin, -, ι_closed, ι_ker, ι_lift⟩ :=
+    exists_finite_kernel_ring (f := f) inferInstance
+  -- `g` kills the kernel, since it kills every local point of `Spec S`.
+  have g_ker : ι ≫ g = 0 := eq_zero_of_forall_local_eq_zero (ι ≫ g) fun S' _ _ _ _ _ φ ↦ by
+    rw [← assoc]
+    exact h_loc S' (φ ≫ ι) (by simp [ι_ker])
+  obtain ⟨z, rfl⟩ := ι_lift a ha
+  simp [g_ker]
+
 /-- Let `A` be a commutative group scheme and `B`, `C` abelian schemes over an Artinian ring `k`.
 Let `f : A ⟶ B` be an isogeny and `g : A ⟶ C` a homomorphism that kills every point of the
 kernel of `f` with values in a finite local Noetherian `k`-algebra `S`. Then `g` factors through `f`
@@ -97,23 +116,14 @@ lemma exists_isAdditive_comp_eq_of_isIsogeny {k : Type} [CommRing k] [IsArtinian
     (h_loc : ∀ (S : Type) [CommRing S] [IsLocalRing S] [Algebra k S] [Module.Finite k S]
       [IsNoetherianRing S] (y : specOver k S ⟶ A), y ≫ f = 0 → y ≫ g = 0) :
     ∃ j : B ⟶ C, IsAdditive j ∧ f ≫ j = g := by
-  -- The kernel of `f`: a closed subscheme `ι : Spec S ⟶ A` with `S` finite over `k`.
-  obtain ⟨S, ι, S_fin, -, ι_closed, ι_ker, ι_lift⟩ :=
-    exists_finite_kernel_ring (f := f) inferInstance
-  -- `g` kills the kernel, since it kills every local point of `Spec S`.
-  have g_ker : ι ≫ g = 0 := eq_zero_of_forall_local_eq_zero (ι ≫ g) fun S' _ _ _ _ _ φ ↦ by
-    rw [← assoc]
-    exact h_loc S' (φ ≫ ι) (by simp [ι_ker])
-  have g_zero {T : Over (Spec (of k))} (a : T ⟶ A) (ha : a ≫ f = 0) : a ≫ g = 0 := by
-    obtain ⟨z, rfl⟩ := ι_lift a ha
-    simp [g_ker]
   -- Descend `g` along the fpqc cover `f`; the relation, the graph `a ≫ f = b`, is stable.
   have h_nat {T' T : Over (Spec (of k))} {a : T ⟶ A} {b : T ⟶ B} (t : T' ⟶ T) (h_ab : a ≫ f = b) :
       (t ≫ a) ≫ f = t ≫ b := by rw [assoc, h_ab]
   have h_sub {T : Over (Spec (of k))} {a a' : T ⟶ A} {b b' : T ⟶ B} (h_ab : a ≫ f = b)
       (h_ab' : a' ≫ f = b') : (a - a') ≫ f = b - b' := by rw [AddGrpObj.sub_comp, h_ab, h_ab']
   have h_cover : Presieve.singleton f.left ∈ Scheme.fpqcPrecoverage B.left := by simp
-  obtain ⟨j, j_add, hj⟩ := exists_hom_of_rel g (fun a b ↦ a ≫ f = b) h_nat h_sub g_zero
+  obtain ⟨j, j_add, hj⟩ := exists_hom_of_rel g (fun a b ↦ a ≫ f = b) h_nat h_sub
+    (fun a ha ↦ comp_eq_zero_of_comp_isIsogeny_eq_zero f g h_loc a ha)
     (.singleton f.left) h_cover fun Z a h_mem ↦ by cases h_mem; exact ⟨homMk (𝟙 _), rfl⟩
   -- Applied to the point `𝟙 A`, related to `f`, the factorisation gives `f ≫ j = g`.
   exact ⟨j, j_add, (hj A (𝟙 A) f (id_comp f)).trans (id_comp g)⟩

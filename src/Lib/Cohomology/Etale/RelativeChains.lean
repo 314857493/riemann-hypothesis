@@ -3,6 +3,7 @@ module
 public import Mathlib.GroupTheory.FreeGroup.GeneratorEquiv
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.FunctorCategory
 public import Mathlib.Order.CompletePartialOrder
+import TauCeti.Order.CompleteLattice.Basic
 public import Lib.Cohomology.Hodge.CupProduct
 public import Lib.Cohomology.Etale.DenseSubfunctors -- shake: keep (needed public by an exposed definition)
 
@@ -74,6 +75,8 @@ lemma relFreeAb.isCohomEquiv_iff_subsingleton_rel (U : Subfunctor V) :
 
 variable (v : V'' ⟶ V') (u : V' ⟶ V) (h : U'' ≤ U'.preimage v) (h' : U' ≤ U.preimage u)
 
+/-- Vanishing in `relFreeAb U` for elements of `U A`, used in
+`cohomology_eq_zero_of_locallyZero`, `map`, and `shortExact_triple`. -/
 lemma relFreeAb.mk_eq_zero {A : C} {x : V.obj A} (hx : x ∈ U A) : mk U x = 0 :=
   (eq_zero_iff _).2 ⟨of ⟨x, hx⟩, rfl⟩
 
@@ -502,10 +505,8 @@ lemma relFreeAb.eq_zero_and_exists_glued_of_iSup {F : AbFunctor C} {d : ℕ}
     have hW_inter : ∀ i : Fin r, W i.succ ⊓ W 0 ∈ S := fun i ↦ hS (hW i.succ) (hW 0)
     have inj_inter := (ih _ hW_inter 0 (by simp)).1
     obtain ⟨inj_old, y, hy⟩ := ih _ (fun i ↦ hW i.succ) _ fun i j ↦ hx i.succ j.succ
-    have hAB : A ⊔ W 0 = iSup W := le_antisymm
-      (sup_le (iSup_comp_le W succ) (le_iSup W 0))
-      (iSup_le (Fin.cases le_sup_right fun i ↦
-        (le_iSup (fun j : Fin r ↦ W j.succ) i).trans le_sup_left))
+    have hAB : A ⊔ W 0 = iSup W :=
+      (sup_comm _ _).trans (TauCeti.iSup_fin_succ W).symm
     have hD : A ⊓ W 0 = D := iSup_min ..
     have h_inter_vanish : ∀ n < d, Subsingleton (H (relFreeAb (U.preimage D.ι)) F n) :=
       fun n hn ↦ subsingleton_of_forall_eq 0 fun z ↦

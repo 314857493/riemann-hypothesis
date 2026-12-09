@@ -146,6 +146,7 @@ lemma mem_integralAfter_of_nsmul_mem {δ : 𝓞 P.K} {ν : ℕ} (hν : p.Coprime
 
 variable [Fact p.Prime]
 
+/-- A natural number coprime to a prime `p` is nonzero. -/
 lemma ne_zero_of_prime_coprime {k : ℕ} (hk : p.Coprime k) : k ≠ 0 := by
   rintro rfl
   simp [(Fact.out : p.Prime).ne_one] at hk
@@ -528,6 +529,30 @@ private lemma IsVacuumExpansion.exists_coprime_mem_thetaMultiples_finHeisenbergO
     (resolutionThetaMultiples V w b δ N k).smul_mem c <|
       h_mem j k hk ((Finset.dvd_prod_of_mem m (Finset.mem_univ j)).trans h_dvd)
 
+/-- Given a vacuum expansion `h_exp` of `intVacuum V` along a tight frame `w` of length `b²`
+(with `p` coprime to `b`), any `f ∈ standardData V δ` (where `δ ≠ 0` has norm `N`) lies in
+`resolutionThetaMultiples V w b δ N k` for every nonzero multiple `k` of some `m` coprime to `p`.
+-/
+private lemma IsVacuumExpansion.exists_coprime_mem_thetaMultiples_standardData
+    {b : ℕ} {I : Type} [Fintype I] {w : I → P.E s} {F : 𝒮 V} {J : Type} [Fintype J]
+    {y : J → n → 𝔸f (P.E s)} {a : J → embValRing}
+    (h_exp : IsVacuumExpansion p V b w F y a) {δ : 𝓞 P.K} {N : ℕ}
+    (hδ_ne : δ ≠ 0) (hN : δ * conj (δ : ℂ) = N) {f : 𝒮 V} (hf : f ∈ standardData V δ) :
+    ∃ m : ℕ, p.Coprime m ∧ ∀ k : ℕ, k ≠ 0 → m ∣ k →
+      f ∈ resolutionThetaMultiples V w b δ N k := by
+  induction hf using Submodule.span_induction with
+  | mem _ hx =>
+    obtain ⟨x, hx, rfl⟩ := hx
+    exact h_exp.exists_coprime_mem_thetaMultiples_finHeisenbergOp hδ_ne hN hx
+  | zero => exact ⟨1, by simp, fun k _ _ ↦ zero_mem (resolutionThetaMultiples V w b δ N k)⟩
+  | add g g' _ _ hg hg' =>
+    rcases hg, hg' with ⟨⟨m, hm, hg⟩, ⟨m', hm', hg'⟩⟩
+    exact ⟨m * m', hm.mul_right hm', fun k hk h_dvd ↦ add_mem
+      (hg k hk (dvd_of_mul_right_dvd h_dvd)) (hg' k hk (dvd_of_mul_left_dvd h_dvd))⟩
+  | smul c g _ hg =>
+    exact hg.imp fun m ⟨hm, hg⟩ ↦
+      ⟨hm, fun k hk h_dvd ↦ (resolutionThetaMultiples V w b δ N k).smul_mem c (hg k hk h_dvd)⟩
+
 /-- Let `f` be standard data of level `δ ≠ 0` on a standard space `V`, that is, an integral
 combination of images of the integral vacuum under the finite Heisenberg operators of points that
 `δ` makes integral above `p`, and let `N = δ δ̄`. There are vectors `u j` with multiplicities `m j`
@@ -554,19 +579,8 @@ lemma exists_jetSeries_map_eq_thetaProd_pow_mul [V.IsStd] {δ : 𝓞 P.K} {N : �
   -- the resolution `w / (b k)`.
   have hb_ne : b ≠ 0 := ne_zero_of_prime_coprime hb
   obtain ⟨m, hm, hf_mem⟩ : ∃ m : ℕ, p.Coprime m ∧ ∀ k : ℕ, k ≠ 0 → m ∣ k →
-      f ∈ resolutionThetaMultiples V w b δ N k := by
-    induction hf using Submodule.span_induction with
-    | mem _ hx =>
-      obtain ⟨x, hx, rfl⟩ := hx
-      exact h_exp.exists_coprime_mem_thetaMultiples_finHeisenbergOp hδ_ne hN hx
-    | zero => exact ⟨1, by simp, fun k _ _ ↦ zero_mem (resolutionThetaMultiples V w b δ N k)⟩
-    | add g g' _ _ hg hg' =>
-      rcases hg, hg' with ⟨⟨m, hm, hg⟩, ⟨m', hm', hg'⟩⟩
-      exact ⟨m * m', hm.mul_right hm', fun k hk h_dvd ↦ add_mem
-        (hg k hk (dvd_of_mul_right_dvd h_dvd)) (hg' k hk (dvd_of_mul_left_dvd h_dvd))⟩
-    | smul c g _ hg =>
-      exact hg.imp fun m ⟨hm, hg⟩ ↦
-        ⟨hm, fun k hk h_dvd ↦ (resolutionThetaMultiples V w b δ N k).smul_mem c (hg k hk h_dvd)⟩
+      f ∈ resolutionThetaMultiples V w b δ N k :=
+    h_exp.exists_coprime_mem_thetaMultiples_standardData hδ_ne hN hf
   have hm_ne : m ≠ 0 := ne_zero_of_prime_coprime hm
   -- Membership of `f` in `resolutionThetaMultiples V w b δ N m` is the asserted factorization for
   -- the resolution `w / (b m)`.

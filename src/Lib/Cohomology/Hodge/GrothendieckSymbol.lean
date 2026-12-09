@@ -400,6 +400,25 @@ lemma fractionClass_smul_eq_zero (hf : U ≤ unimodularLocus f) {r : c.baseAlg}
   obtain ⟨t, rfl⟩ := mem_span_range_iff_exists_fun.1 hr
   simp [sum_smul, h_gen]
 
+/-- Let `I` be an ideal of a commutative ring `R`, and let `A, B, N` be `m × m` matrices over `R`
+with `A i j ≡ ∑ l, N i l * B l j (mod I)`. If `N.det ≡ r (mod I)`, then
+`A.det ≡ r * B.det (mod I)`. -/
+private lemma det_sub_mul_det_mem_of_sub_sum_mul_mem {R : Type*} [CommRing R] {m : ℕ}
+    {I : Ideal R} {A B N : Matrix (Fin m) (Fin m) R} {r : R}
+    (hN : ∀ i j : Fin m, A i j - ∑ l, N i l * B l j ∈ I) (hr : N.det - r ∈ I) :
+    A.det - r * B.det ∈ I := by
+  rw [← Ideal.Quotient.eq]
+  set toQuot : R →+* R ⧸ I := Ideal.Quotient.mk I
+  -- Modulo `I`, the matrix `A` equals `N * B`.
+  have h_rows : A.map toQuot = (N * B).map toQuot := by
+    ext i j
+    exact Ideal.Quotient.eq.mpr (hN i j)
+  have hr_quot : toQuot N.det = toQuot r := Ideal.Quotient.eq.mpr hr
+  have h_det : toQuot A.det = toQuot N.det * toQuot B.det := by
+    rw [← map_mul, ← det_mul, RingHom.map_det, RingHom.map_det, RingHom.mapMatrix_apply,
+      RingHom.mapMatrix_apply, h_rows]
+  rw [h_det, hr_quot, ← map_mul]
+
 /-- Transformation law for Grothendieck symbols. Let f = (f̄, ω) and g = (ḡ, η) be d-tuples in
 A ⊕ A^ι, unimodular on U, and I the ideal spanned by f̄. If f̄ = M ḡ, ω ≡ N η modulo I
 coordinatewise and det N ≡ a det M modulo I with a ∈ k, then [ω/f̄] = a [η/ḡ]. -/
@@ -417,21 +436,8 @@ lemma grothendieckSymbol_transformation (hf : U ≤ unimodularLocus f) (hg : U �
   have h_minor (s : Fin d → c.Index) :
       (Matrix.of fun i j ↦ (f i).snd (s j)).det -
         algebraMap k c.baseAlg a * M.det * (Matrix.of fun i j ↦ (g i).snd (s j)).det ∈
-          span (Set.range (fst ∘ f)) := by
-    rw [← Ideal.Quotient.eq]
-    set toQuot : c.baseAlg →+* c.baseAlg ⧸ span (Set.range (fst ∘ f)) := Ideal.Quotient.mk _
-    -- Modulo `I`, the matrix of the `ω i (s j)` is `N` times the matrix of the `η i (s j)`.
-    have h_rows : (Matrix.of fun i j ↦ (f i).snd (s j)).map toQuot =
-        (N * Matrix.of fun i j ↦ (g i).snd (s j)).map toQuot := by
-      ext i j
-      exact Ideal.Quotient.eq.mpr (hN i (s j))
-    have ha_quot : toQuot N.det = toQuot (algebraMap k c.baseAlg a * M.det) :=
-      Ideal.Quotient.eq.mpr ha
-    have h_det : toQuot (Matrix.of fun i j ↦ (f i).snd (s j)).det =
-        toQuot N.det * toQuot (Matrix.of fun i j ↦ (g i).snd (s j)).det := by
-      rw [← map_mul, ← det_mul, RingHom.map_det, RingHom.map_det, RingHom.mapMatrix_apply,
-        RingHom.mapMatrix_apply, h_rows]
-    rw [h_det, ha_quot, ← map_mul]
+          span (Set.range (fst ∘ f)) :=
+    det_sub_mul_det_mem_of_sub_sum_mul_mem (fun i j ↦ hN i (s j)) ha
   rw [h_left, smul_grothendieckSymbol_eq_fractionClass hf hg hM, ← sub_eq_zero, ← map_sub]
   -- Expand the difference of the numerators in the basis of `d`-fold wedges; by `h_minor` each
   -- coefficient lies in `I`, so each summand has fraction `0`.

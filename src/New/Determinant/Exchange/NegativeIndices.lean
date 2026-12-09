@@ -1,9 +1,10 @@
 module
 
-import Mathlib.Analysis.Convex.Integral
+import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.Analysis.Matrix.Order
 import Mathlib.RingTheory.PicardGroup
 import TauCeti.MeasureTheory.Group.ModularCharacter
+import TauCeti.RepresentationTheory.Compact.InvariantFunctional
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
@@ -29,7 +30,7 @@ Here `New.Exchange.negCount s` is the number of signs `-1`.
   unfolding, the coefficient is an integral modulo the stabiliser of a frame, and the mean of the
   integrand over a compact subgroup is an invariant functional on Fock space, which is zero.
 * `New.Exchange.apply_eq_zero_of_forall_fixed_eq_zero`: let a compact group act by bounded operators
-  `ρ g` on a Banach space, and let `W` be a stable subspace of finite dimension in which only `0` is
+  `ρ g` on a normed space, and let `W` be a stable subspace of finite dimension in which only `0` is
   fixed. Then an invariant continuous `ℂ`-linear map `l` vanishes at every vector of `W` with
   continuous orbit: the mean of the orbit is a fixed vector of `W`.
 
@@ -234,29 +235,27 @@ lemma New.Exchange.eval_eq_zero_of_rotation_fixed {τ : InfinitePlace E}
         simp [h_circle, Circle.norm_coe, RCLike.mul_conj, Measure.real]
     _ = 0 := by simp [integral_comp_toCircle_eq_apply_zero g_diff.differentiableOn, g]
 
-/-- Let a compact group act by bounded operators `ρ g` on a Banach space `V`, and let `W` be a
+/-- Let a compact group act by bounded operators `ρ g` on a normed space `V`, and let `W` be a
 stable subspace of finite dimension in which only `0` is fixed. Then an invariant continuous
-`ℂ`-linear map `l` from `V` to a Banach space `Y` vanishes at every vector of `W` with
+`ℂ`-linear map `l` from `V` to a normed space `Y` vanishes at every vector of `W` with
 continuous orbit: the mean of the orbit is a fixed vector of `W`. -/
 lemma New.Exchange.apply_eq_zero_of_forall_fixed_eq_zero {G V Y : Type*} [Group G]
     [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G] [NormedAddCommGroup V]
-    [NormedSpace ℂ V] [CompleteSpace V] [NormedAddCommGroup Y] [NormedSpace ℂ Y] [CompleteSpace Y]
+    [NormedSpace ℂ V] [NormedAddCommGroup Y] [NormedSpace ℂ Y]
     (ρ : G →* V →L[ℂ] V) {W : Submodule ℂ V}
     [FiniteDimensional ℂ W] (h_stable : ∀ g : G, ∀ w ∈ W, ρ g w ∈ W)
     (h_fixed : ∀ w ∈ W, (∀ g : G, ρ g w = w) → w = 0) {l : V →L[ℂ] Y}
     (l_inv : ∀ (g : G) (v : V), l (ρ g v) = l v) {v : V} (hv : v ∈ W)
     (h_cont : Continuous fun g : G ↦ ρ g v) : l v = 0 := by
   borelize G
-  let κ : Measure G := haarMeasure ⊤
-  have : IsProbabilityMeasure κ := ⟨haarMeasure_self⟩
-  have h_int : Integrable (fun g : G ↦ ρ g v) κ := integrable_of_compactSpace h_cont
-  have mean_mem : ∫ g : G, ρ g v ∂κ ∈ W :=
-    (W.restrictScalars ℝ).convex.integral_mem W.isClosed_of_finiteDimensional
-      (.of_forall fun g ↦ h_stable g v hv) h_int
-  have mean_fixed (k : G) : ρ k (∫ g : G, ρ g v ∂κ) = ∫ g : G, ρ g v ∂κ := by
-    simpa [← (ρ k).integral_comp_comm h_int] using integral_mul_left_eq_self (ρ · v) k
-  calc l v = l (∫ g : G, ρ g v ∂κ) := by simp [← l.integral_comp_comm h_int, l_inv]
-    _ = 0 := by rw [h_fixed _ mean_mem mean_fixed, map_zero]
+  let π := ContRepresentation.ofMonoidHom ρ
+  have h_invariants : W ⊓ π.invariants = ⊥ := by
+    refine le_antisymm (fun w hw ↦ ?_) bot_le
+    simpa only [Submodule.mem_bot] using h_fixed w hw.1 hw.2
+  -- Scalar-valued continuous functionals separate points of the target normed space.
+  refine SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := ℂ) fun f ↦ ?_
+  exact π.apply_eq_zero_of_forall_fixed_eq_zero h_stable h_invariants
+    (v := ⟨v, hv⟩) h_cont (f.comp l) (fun g ↦ congrArg f (l_inv g v))
 
 omit [DecidableEq b] in
 /-- Let the weight `μ τ` be less than the number `negCount (-t)` of positive signs of `t`. Let `s`
@@ -355,6 +354,26 @@ variable {E : Type} [Field E] [CMType E] [H : WeilData E] {a b m n : Type} [Fint
   [DecidableEq a] [Fintype b] [Fintype m] [DecidableEq m] [Fintype n]
   [DecidableEq n]
 
+omit H [Fintype b] in
+/-- If `c` fixes `u * x'_τ` at the real place `τ`, then conjugating `(mulSingle τ c, 1)` by
+`(mulSingle τ u⁻¹, 1)` lies in the adelic stabiliser of `x'` in `G E s`. -/
+private lemma conj_mulSingle_mem_stabilizer {s : n → ℤˣ} {x' : Matrix n b (𝔸 E)}
+    {τ : InfinitePlace E} {u c : U (signMatrix s)}
+    (hcx : c.val.val * (u.val.val * atRealPlace x' τ) = u.val.val * atRealPlace x' τ) :
+    ((mulSingle τ u⁻¹, 1) : G E s) * (mulSingle τ c, 1) * ((mulSingle τ u⁻¹, 1) : G E s)⁻¹ ∈
+      stabilizer (G E s) x' := by
+  refine matrix_ext_𝔸 (fun τ' ↦ Matrix.map_mul.trans ?_) (Matrix.map_mul.trans ?_)
+  · change ((((mulSingle τ u⁻¹, 1) : G E s) * (mulSingle τ c, 1) *
+        ((mulSingle τ u⁻¹, 1) : G E s)⁻¹).1 τ' : Matrix n n ℂ) * atRealPlace x' τ' =
+      atRealPlace x' τ'
+    obtain rfl | h_ne := eq_or_ne τ' τ
+    · simp [hcx, Matrix.mul_assoc]
+    · simp [h_ne]
+  · have hp_fin : (G.adeleMatrix (((mulSingle τ u⁻¹, 1) : G E s) * (mulSingle τ c, 1) *
+        ((mulSingle τ u⁻¹, 1) : G E s)⁻¹)).map Prod.snd = 1 := by
+      ext; simp [mul_assoc]
+    exact (congrArg (· * x'.map Prod.snd) hp_fin).trans (Matrix.one_mul _)
+
 /-- Let `C` be the elements of the stabiliser of an adelic frame `x'` that lie in the conjugate of
 `maxCompact E s` by `u⁻¹` at the real place `τ`, with an invariant probability measure `κ`. Suppose
 that only the zero functional on Fock space is invariant, for the weight `μ` of `ν`, under the
@@ -392,14 +411,7 @@ lemma New.Exchange.integral_theta_pairWeil_stabilizer_eq_zero {s : n → ℤˣ} 
   have h_fock_zero (f : 𝒮 (Z.hom Y)) : strongIntegral κ A ∘L (Z.hom Y).integrated.flip f = 0 := by
     refine h_no_invariant_functional _ fun c _ hcx v ↦ ?_
     let p : G E s := w * (mulSingle τ c, 1) * w⁻¹
-    have hpS : p ∈ S := by
-      refine matrix_ext_𝔸 (fun τ' ↦ Matrix.map_mul.trans ?_) (Matrix.map_mul.trans ?_)
-      · change (p.1 τ' : Matrix n n ℂ) * atRealPlace x' τ' = atRealPlace x' τ'
-        obtain rfl | h_ne := eq_or_ne τ' τ
-        · simp [p, w, hcx, Matrix.mul_assoc]
-        · simp [p, h_ne]
-      · have hp_fin : (G.adeleMatrix p).map Prod.snd = 1 := by ext; simp [p, w, mul_assoc]
-        exact (congrArg (· * x'.map Prod.snd) hp_fin).trans (Matrix.one_mul _)
+    have hpS : p ∈ S := conj_mulSingle_mem_stabilizer hcx
     have hpC : (⟨p, hpS⟩ : S) ∈ C := ⟨(mulSingle τ c, 1), ⟨by simpa, by simp⟩, rfl⟩
     -- the integral is unchanged when `c'` is replaced by `c' * p`
     have h_translate (f' : 𝒮 (Z.hom Y)) :

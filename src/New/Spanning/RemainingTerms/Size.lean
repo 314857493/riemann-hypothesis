@@ -100,7 +100,7 @@ noncomputable def linkSecondMoment (T : Set (S.G E)) (Ω : Set S.ResidueGL) : �
 
 /-- The blocks (sums of amplitudes over two classes and a reduction) of a set `T` of rational
 elements are the sums of the blocks of `T ∩ Uᶜ` and of `T ∩ U`. -/
-lemma amplitudeSum_eq_inter_compl_add_inter [HasPrimitiveRoot5040 E] [S.IsAdmissible]
+lemma amplitudeSum_eq_inter_compl_add_inter [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible]
     (T U : Set (S.G E)) {side : FullOrCut} :
     S.amplitudeSum side T = S.amplitudeSum side (T ∩ Uᶜ) + S.amplitudeSum side (T ∩ U) := by
   funext c s c'
@@ -109,6 +109,8 @@ lemma amplitudeSum_eq_inter_compl_add_inter [HasPrimitiveRoot5040 E] [S.IsAdmiss
   simp only [Pi.add_apply, amplitudeSum, tsum_congr_set_coe _ h_union]
   exact (summable_amplitude ..).tsum_union_of_disjoint (by grind) (summable_amplitude ..)
 
+/-- Nonnegativity of `secondMoment A Ω`, used in `secondMoment_fixer_univ_le` and
+`sum_secondMoment_le` (`MomentBounds.lean`). -/
 lemma secondMoment_nonneg {A : S.Classes → S.ResidueGL → S.Classes → V} {Ω : Set S.ResidueGL} :
     0 ≤ secondMoment A Ω := by
   unfold secondMoment
@@ -138,7 +140,7 @@ lemma sqrt_secondMoment_add_le {A B : S.Classes → S.ResidueGL → S.Classes �
 `S.amplitudeSum .full U c s c'` and `S.amplitudeSum .cut U c s c'`. The norms of their differences
 have sum over `c'` at most `ν b ^ (-k³ f) / 2`. Here `ν` is `S.unipotentCovolume`, `b = S.b` is the
 size parameter, `k = 𝔰.k` and `f` is the number of infinite places of `E`. -/
-lemma sum_norm_amplitudeSum_sub_cut_le [HasPrimitiveRoot5040 E] [S.IsAdmissible]
+lemma sum_norm_amplitudeSum_sub_cut_le [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible]
     (U : Set (S.G E)) (c : S.Classes) (s : S.ResidueGL) :
     ∑ c' : S.Classes, ‖S.amplitudeSum .full U c s c' - S.amplitudeSum .cut U c s c'‖ ≤
       S.unipotentCovolume * (S.b ^ (𝔰.k ^ 3 * Core.numInfPlaces E))⁻¹ / 2 := by
@@ -149,8 +151,7 @@ lemma sum_norm_amplitudeSum_sub_cut_le [HasPrimitiveRoot5040 E] [S.IsAdmissible]
         (S.classCutoff c y * S.classCutoff c' ((S.ratToInf γ)⁻¹ * y)).toReal •
           S.besselKernel side γ y :=
     integrable_toReal_smul (by fun_prop) (by fun_prop)
-      ((le_tsum _ γ).trans_lt
-        ((le_tsum _ c').trans_lt (tsum_amplitudeMajorant_lt_top U c s)))
+      ((le_tsum _ γ).trans_lt (tsum_amplitudeMajorant_class_lt_top U c s c'))
   have h_block (c' : S.Classes) :
       ‖S.amplitudeSum .full U c s c' - S.amplitudeSum .cut U c s c'‖ₑ ≤
         ∑' γ : ↥(U ∩ S.termsOver c s c'),
@@ -197,7 +198,7 @@ lemma card_residueGL_mul_b_pow_le :
 blocks over the reductions in `Ω` little: the sum over classes `c`, `c'` and `s ∈ Ω` of the squared
 norms of the differences of the blocks, divided by the square of the covolume
 `ν = S.unipotentCovolume`, is at most `b⁻⁴⁰` times `identitySecondMoment`. -/
-lemma secondMoment_sub_cut_le [HasPrimitiveRoot5040 E] [S.IsAdmissible]
+lemma secondMoment_sub_cut_le [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible]
     (U : Set (S.G E)) {Ω : Set S.ResidueGL} :
     secondMoment (S.amplitudeSum .full U - S.amplitudeSum .cut U) Ω ≤
       (S.b ^ 40)⁻¹ * S.identitySecondMoment := by
@@ -387,8 +388,8 @@ lie in a fixed set of representatives modulo `M 𝓞_E`, and boxed if moreover i
 is at most `b ^ (6 n + 2)` at every infinite place. If the cut Bessel kernel `W(y) ⊗ W(γ⁻¹ y)^*` of
 `γ` is nonzero at a reduced point `y`, then the double coset `U⁰_c γ U_c'` contains an element `δ`
 that is near and is the chosen element of its smaller double coset `U⁰_c δ U⁰_c'`. -/
-lemma exists_isNearRepresentative_of_besselKernel_ne_zero [S.IsAdmissible] [HasPrimitiveRoot5040 E]
-    {c c' : S.Classes} {γ : S.G E}
+lemma exists_isNearRepresentative_of_besselKernel_ne_zero [S.IsAdmissible]
+    [HasEnoughRootsOfUnity E 5040] {c c' : S.Classes} {γ : S.G E}
     {y : NumberField.InfinitePlace E → 𝔰.G₁} (hy : S.besselKernel .cut γ y ≠ 0)
     (h_reduced : S.reducedIndicator y ≠ 0) :
     ∃ δ : S.G E, S.IsNearRepresentative c c' δ ∧
@@ -405,10 +406,8 @@ lemma exists_isNearRepresentative_of_besselKernel_ne_zero [S.IsAdmissible] [HasP
   have h_near : S.IsNear (γ * u⁻¹) :=
     ⟨y, mem_boxedPoints_of_reducedIndicator_ne_zero h_reduced fun v ↦ (h_cut v).1,
       by simpa [mul_assoc] using u_box⟩
-  obtain ⟨a, ha, b, ⟨hb_unip, hb_fix⟩, out_eq⟩ : ∃ a ∈ S.classUnipotent₀ c,
-      ∃ b ∈ S.classUnipotent₀ c', (DoubleCoset.mk (S.classUnipotent₀ c) (S.classUnipotent₀ c')
-        (γ * u⁻¹)).out = a * (γ * u⁻¹) * b :=
-    (DoubleCoset.eq ..).1 (DoubleCoset.out_eq' ..).symm
+  obtain ⟨a, ha, b, ⟨hb_unip, hb_fix⟩, out_eq⟩ :=
+    DoubleCoset.mk_out_eq_mul (S.classUnipotent₀ c) (S.classUnipotent₀ c') (γ * u⁻¹)
   refine ⟨a * (γ * u⁻¹) * b,
     ⟨h_near.mul_of_mem_besselU0 ha.2 hb_fix, by simp [← out_eq]⟩, ?_⟩
   exact ((DoubleCoset.eq ..).2 ⟨a, ha, u⁻¹ * b, mul_mem (inv_mem hu) hb_unip, by group⟩).symm
@@ -428,7 +427,7 @@ lemma isIntegral_termDisc {c c' : S.Classes} {s : S.ResidueGL} {γ : S.G E}
 /-- If no element `δ` of the double coset `U⁰_c γ U_c'` is near and the chosen element of
 `U⁰_c δ U⁰_c'` (`IsNearRepresentative`), then the cut Bessel kernel of `γ` is zero at every reduced
 point `y`, that is, wherever `S.reducedIndicator y ≠ 0`. -/
-lemma toReal_smul_besselKernel_eq_zero [S.IsAdmissible] [HasPrimitiveRoot5040 E]
+lemma toReal_smul_besselKernel_eq_zero [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040]
     {c c' : S.Classes} {γ : S.G E}
     (h_none : ∀ δ : S.G E, S.IsNearRepresentative c c' δ →
       DoubleCoset.mk (S.classUnipotent₀ c) (S.classUnipotent c') δ ≠
@@ -506,7 +505,7 @@ lemma tsum_representative_weight_eq_one {c c' : S.Classes}
   rw [tsum_prod']
   simpa [repCount, repIndicator, ← ENNReal.tsum_mul_right] using h_sum
 
-variable [S.IsAdmissible] [HasPrimitiveRoot5040 E]
+variable [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040]
 
 open scoped Classical in
 /-- The bound for a block through the open cell. Let `T` be a set of rational elements, invariant
@@ -569,6 +568,80 @@ lemma enorm_amplitudeSum_le_orbitBound_top (hT : S.IsStable T)
       fun h_same ↦ h_nearRep (by simpa [h_rep] using h_maximal h_same (fun _ ↦ hδ) hδ)
     simp [ω, toReal_smul_besselKernel_eq_zero h_none]
 
+omit [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040] in
+/-- If `T` is stable under the rational unipotent group on both sides and
+`γ ∈ T ∩ termsOver c s c'`, then the chosen representative of the double coset `U⁰_c γ U⁰_c'`
+also lies in `T ∩ termsOver c s c'`. -/
+private lemma doubleCoset_out_mem_inter_termsOver (hT : S.IsStable T) {c : S.Classes}
+    {s : S.ResidueGL} {c' : S.Classes} {γ : S.G E} (hγ : γ ∈ T ∩ S.termsOver c s c') :
+    (DoubleCoset.mk (S.classUnipotent₀ c) (S.classUnipotent₀ c') γ).out ∈
+      T ∩ S.termsOver c s c' := by
+  obtain ⟨u, hu, v, hv, h_eq⟩ :=
+    DoubleCoset.mk_out_eq_mul (S.classUnipotent₀ c) (S.classUnipotent₀ c') γ
+  obtain ⟨hγT, hγ_over⟩ := hγ
+  -- An element of `U⁰_c` lies in the unipotent group and over the block `(c, 1, c)`.
+  obtain ⟨⟨hu_mem, hu_over⟩, -⟩ := hu
+  obtain ⟨⟨hv_mem, hv_over⟩, -⟩ := hv
+  rw [h_eq]
+  exact ⟨(hT u⁻¹ (inv_mem hu_mem) _ hv_mem _).2 hγT,
+    by simpa using termsOver.mul (termsOver.mul hu_over hγ_over) hv_over⟩
+
+omit [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040] in
+/-- If `γ` is near (`IsNear`), then the chosen representative of its double coset
+`U⁰_c γ U⁰_c'` is a near representative (`IsNearRepresentative`). -/
+private lemma isNearRepresentative_doubleCoset_out {c c' : S.Classes} {γ : S.G E}
+    (hγ : S.IsNear γ) :
+    S.IsNearRepresentative c c'
+      (DoubleCoset.mk (S.classUnipotent₀ c) (S.classUnipotent₀ c') γ).out := by
+  obtain ⟨u, hu, v, hv, h_eq⟩ :=
+    DoubleCoset.mk_out_eq_mul (S.classUnipotent₀ c) (S.classUnipotent₀ c') γ
+  exact ⟨h_eq ▸ hγ.mul_of_mem_besselU0 hu.2 hv.2, by simp⟩
+
+omit [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040] in
+/-- The chosen representative in `T ∩ S.termsOver c s c'` of the double coset `U⁰_c γ U⁰_c'`. -/
+private noncomputable abbrev doubleCosetRep (hT : S.IsStable T) {c : S.Classes}
+    {s : S.ResidueGL} {c' : S.Classes} (γ : ↥(T ∩ S.termsOver c s c')) :
+    ↥(T ∩ S.termsOver c s c') :=
+  ⟨(DoubleCoset.mk (S.classUnipotent₀ c) (S.classUnipotent₀ c') γ.val).out,
+    doubleCoset_out_mem_inter_termsOver hT γ.property⟩
+
+open scoped Classical in
+/-- For a stable set `T` of cell rank `j` (with no cell-rank-`0` terms over `(c, s, c')`) on which
+`termDiscNorm ≤ N ^ f * minorNorm j`, the sum of `amplitudeMajorant .cut c c'` over the fibre of
+`doubleCosetRep hT` above `δ ∈ T ∩ S.termsOver c s c'` is at most
+`ENNReal.ofReal (S.unipotentCovolume * S.orbitBound j (S.maxGauge j c c' δ))` when `δ` is a near
+representative and `0` otherwise. -/
+private lemma tsum_amplitudeMajorant_fibre_le (hT : S.IsStable T) {j : Fin (𝔰.ϱ + 2)}
+    (h_cell : ∀ γ ∈ T, S.HasCellRank j γ)
+    (h_disc_le : ∀ γ ∈ T, S.termDiscNorm γ ≤ S.N ^ numInfPlaces E * S.minorNorm j γ)
+    {c : S.Classes} {s : S.ResidueGL} {c' : S.Classes}
+    (h_not_rank_zero : ∀ γ ∈ T ∩ S.termsOver c s c', ¬S.HasCellRank 0 γ)
+    (δ : ↥(T ∩ S.termsOver c s c')) :
+    ∑' γ : doubleCosetRep hT ⁻¹' {δ}, S.amplitudeMajorant .cut c c' γ ≤
+      if S.IsNearRepresentative c c' δ then
+        ENNReal.ofReal (S.unipotentCovolume * S.orbitBound j (S.maxGauge j c c' δ))
+      else 0 := by
+  by_cases h_zero : ∑' γ : doubleCosetRep hT ⁻¹' {δ}, S.amplitudeMajorant .cut c c' γ = 0
+  · simp [h_zero]
+  -- If the sum is nonzero, some `γ` in the orbit has a nonzero amplitude majorant, so it is near.
+  obtain ⟨⟨γ, rfl⟩, hγ⟩ := CompleteLattice.summable.tsum_ne_zero_iff.1 h_zero
+  have h_nearRep : S.IsNearRepresentative c c' (doubleCosetRep hT γ) :=
+    isNearRepresentative_doubleCoset_out (isNear_of_amplitudeMajorant_ne_zero hγ)
+  obtain ⟨hδT, hδ_over⟩ := (doubleCosetRep hT γ).property
+  have hj : j ≠ 0 := fun hj ↦ h_not_rank_zero γ γ.2 (by simpa [hj] using h_cell γ γ.2.1)
+  have fibre_sub : Subtype.val '' (doubleCosetRep hT ⁻¹' {doubleCosetRep hT γ}) ⊆
+      doubleCoset (doubleCosetRep hT γ : S.G E) (S.classUnipotent₀ c) (S.classUnipotent₀ c') := by
+    rintro _ ⟨x, hx, rfl⟩
+    rw [← congrArg Subtype.val (show doubleCosetRep hT x = doubleCosetRep hT γ from hx)]
+    exact (DoubleCoset.mem_quotToDoubleCoset_iff _ _).2 rfl
+  rw [ite_eq_left h_nearRep]
+  calc
+    _ ≤ ∑' x : doubleCoset (doubleCosetRep hT γ : S.G E)
+          (S.classUnipotent₀ c) (S.classUnipotent₀ c'),
+        S.amplitudeMajorant .cut c c' x :=
+      (tsum_image _ Subtype.val_injective.injOn).symm.trans_le (tsum_mono_subtype _ fibre_sub)
+    _ ≤ _ := tsum_amplitudeMajorant_orbit_le hδ_over (h_cell _ hδT) hj (h_disc_le _ hδT)
+
 open scoped Classical in
 /-- The bound for a block by Schur's test. Write `D_l(γ)` for the leading minors of the matrix of
 products of the frame with its image under `γ`, and `f` for the number of infinite places. Let `T`
@@ -592,44 +665,13 @@ lemma enorm_amplitudeSum_le_of_termDiscNorm_le (hT : S.IsStable T) {j : Fin (�
       else 0 := by
   -- Sum the absolute amplitudes orbit by orbit.
   set X : Set (S.G E) := T ∩ S.termsOver c s c'
-  have h_out (g : S.G E) : ∃ u ∈ S.classUnipotent₀ c, ∃ v ∈ S.classUnipotent₀ c',
-      (DoubleCoset.mk (S.classUnipotent₀ c) (S.classUnipotent₀ c') g).out = u * g * v :=
-    (DoubleCoset.eq ..).1 (DoubleCoset.out_eq' ..).symm
-  choose u hu v hv out_eq using h_out
-  have rep_mem (γ : X) : u γ * γ.val * v γ ∈ X := by
-    obtain ⟨hγT, hγ_over⟩ := γ.property
-    -- An element of `U⁰_c` lies in the unipotent group and over the block `(c, 1, c)`.
-    obtain ⟨⟨hu_mem, hu_over⟩, -⟩ := hu γ
-    obtain ⟨⟨hv_mem, hv_over⟩, -⟩ := hv γ
-    exact ⟨(hT (u γ)⁻¹ (inv_mem hu_mem) _ hv_mem _).2 hγT,
-      by simpa using termsOver.mul (termsOver.mul hu_over hγ_over) hv_over⟩
   -- `rep γ` is the chosen element of the orbit of `γ`.
-  let rep (γ : X) : X := ⟨u γ * γ.val * v γ, rep_mem γ⟩
+  let rep : X → X := doubleCosetRep hT
   have fibre_le (δ : X) : ∑' γ : rep ⁻¹' {δ}, S.amplitudeMajorant .cut c c' γ ≤
       if S.IsNearRepresentative c c' δ then
         ENNReal.ofReal (S.unipotentCovolume * S.orbitBound j (S.maxGauge j c c' δ))
-      else 0 := by
-    by_cases h_zero : ∑' γ : rep ⁻¹' {δ}, S.amplitudeMajorant .cut c c' γ = 0
-    · simp [h_zero]
-    -- If the sum is nonzero, some `γ` in the orbit has a nonzero amplitude majorant, so it is near.
-    obtain ⟨⟨γ, rfl⟩, hγ⟩ := CompleteLattice.summable.tsum_ne_zero_iff.1 h_zero
-    have h_nearRep : S.IsNearRepresentative c c' (rep γ) :=
-      ⟨(isNear_of_amplitudeMajorant_ne_zero hγ).mul_of_mem_besselU0 (hu γ).2 (hv γ).2,
-        by simp [rep, ← out_eq]⟩
-    obtain ⟨hδT, hδ_over⟩ := rep_mem γ
-    have hj : j ≠ 0 := fun hj ↦ h_not_rank_zero γ γ.2 (by simpa [hj] using h_cell γ γ.2.1)
-    have fibre_sub : Subtype.val '' (rep ⁻¹' {rep γ}) ⊆
-        doubleCoset (rep γ : S.G E) (S.classUnipotent₀ c) (S.classUnipotent₀ c') := by
-      rintro _ ⟨x, hx, rfl⟩
-      have hx' : rep γ = u x * x.val * v x := congrArg Subtype.val hx.symm
-      rw [hx', doubleCoset_eq_of_mem (mem_doubleCoset.2 ⟨u x, hu x, v x, hv x, rfl⟩)]
-      exact mem_doubleCoset_self ..
-    rw [ite_eq_left h_nearRep]
-    calc
-      _ ≤ ∑' x : doubleCoset (rep γ : S.G E) (S.classUnipotent₀ c) (S.classUnipotent₀ c'),
-          S.amplitudeMajorant .cut c c' x :=
-        (tsum_image _ Subtype.val_injective.injOn).symm.trans_le (tsum_mono_subtype _ fibre_sub)
-      _ ≤ _ := tsum_amplitudeMajorant_orbit_le hδ_over (h_cell _ hδT) hj (h_disc_le _ hδT)
+      else 0 :=
+    tsum_amplitudeMajorant_fibre_le hT h_cell h_disc_le h_not_rank_zero δ
   calc
     _ ≤ ∑' γ : X, S.amplitudeMajorant .cut c c' γ :=
       eNorm_tsum_le_tsum_eNorm.trans (tsum_le_tsum fun _ ↦ enorm_amplitude_le ..)
@@ -701,7 +743,7 @@ lemma enorm_amplitudeSum_le_orbitBound (hT : S.IsStable T) {j : Fin (𝔰.ϱ + 2
 /-- For a function `f` on the rational elements, the amplitude sum `S.amplitudeSum side T c s c'` is
 the sum over `i` of the amplitude sums `S.amplitudeSum side (T ∩ f ⁻¹' {i}) c s c'` of the
 fibres. -/
-lemma hasSum_amplitudeSum_fibre {side : FullOrCut} {ι : Type} (f : S.G E → ι) (c : S.Classes)
+lemma hasSum_amplitudeSum_fiber {side : FullOrCut} {ι : Type} (f : S.G E → ι) (c : S.Classes)
     (s : S.ResidueGL) (c' : S.Classes) :
     HasSum (fun i : ι ↦ S.amplitudeSum side (T ∩ f ⁻¹' {i}) c s c')
       (S.amplitudeSum side T c s c') := by
@@ -715,12 +757,12 @@ lemma hasSum_amplitudeSum_fibre {side : FullOrCut} {ι : Type} (f : S.G E → ι
 /-- For a function `f` on the rational elements, the norm of the cut amplitude sum
 `S.amplitudeSum .cut T c s c'` is at most the sum over `i` of the norms of the cut amplitude sums of
 the fibres `T ∩ f ⁻¹' {i}` at the same `c`, `s`, `c'`. -/
-lemma enorm_amplitudeSum_le_tsum_fibre {ι : Type} (f : S.G E → ι) (c : S.Classes) (s : S.ResidueGL)
+lemma enorm_amplitudeSum_le_tsum_fiber {ι : Type} (f : S.G E → ι) (c : S.Classes) (s : S.ResidueGL)
     (c' : S.Classes) :
     ‖S.amplitudeSum .cut T c s c'‖ₑ ≤ ∑' i : ι, ‖S.amplitudeSum .cut (T ∩ f ⁻¹' {i}) c s c'‖ₑ := by
-  grw [← (hasSum_amplitudeSum_fibre f c s c').tsum_eq, eNorm_tsum_le_tsum_eNorm]
+  grw [← (hasSum_amplitudeSum_fiber f c s c').tsum_eq, eNorm_tsum_le_tsum_eNorm]
 
-omit [HasPrimitiveRoot5040 E] [S.IsAdmissible] in
+omit [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible] in
 /-- Every element of `Γ* = S.remainingTerms` has a cell rank, namely `S.cellRank γ`. -/
 lemma hasCellRank_cellRank_of_mem {γ : S.G E} (hγ : γ ∈ S.remainingTerms) :
     S.HasCellRank (S.cellRank γ) γ := by
@@ -745,7 +787,7 @@ theorem enorm_amplitudeSum_le_tsum_termSize (hT : S.IsStable T) (h_sub : T ⊆ S
         .ofReal (S.unipotentCovolume * S.termSize c c' γ) := by
   -- Sort the terms by their cell rank and bound each part.
   let size (γ : S.G E) : ℝ≥0∞ := .ofReal (S.unipotentCovolume * S.termSize c c' γ)
-  grw [enorm_amplitudeSum_le_tsum_fibre S.cellRank c s c', ← tsum_fiberwise _
+  grw [enorm_amplitudeSum_le_tsum_fiber S.cellRank c s c', ← tsum_fiberwise _
     fun γ : S.nearRepresentativesOver T c s c' ↦ S.cellRank γ]
   refine tsum_le_tsum fun j ↦ ?_
   let part : Set (S.G E) := T ∩ S.cellRank ⁻¹' {j}

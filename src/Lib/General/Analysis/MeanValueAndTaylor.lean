@@ -6,7 +6,6 @@ public import Mathlib.Analysis.CStarAlgebra.Classes
 import TauCeti.Analysis.Analytic.TaylorSeries
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.Deriv.Second
-import TauCeti.Analysis.Matrix.Exponential.ContDiff
 import Mathlib.Analysis.Complex.MeanValue
 import Mathlib.Analysis.Complex.TaylorSeries
 import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
@@ -125,15 +124,18 @@ namespace New
 noncomputable def taylorAtZero (f : ℂ → ℂ) : PowerSeries ℂ :=
   PowerSeries.mk fun n ↦ iteratedDeriv n f 0 / n.factorial
 
+/-- The `n`-th coefficient of `taylorAtZero f` is `iteratedDeriv n f 0 / n !`. -/
 @[simp]
 lemma coeff_taylorAtZero {f : ℂ → ℂ} (n : ℕ) :
     coeff n (taylorAtZero f) = iteratedDeriv n f 0 / n ! :=
   coeff_mk n _
 
+/-- The constant coefficient of `taylorAtZero f` is `f 0`. -/
 @[simp]
 lemma constantCoeff_taylorAtZero {f : ℂ → ℂ} : constantCoeff (taylorAtZero f) = f 0 := by
   simp [taylorAtZero]
 
+/-- The Taylor series at `0` of a constant function `c` is the constant power series `C c`. -/
 @[simp]
 lemma taylorAtZero_const (c : ℂ) : (taylorAtZero fun _ : ℂ ↦ c) = C c := by
   ext ⟨_ | n⟩ <;> simp [iteratedDeriv_const]
@@ -263,11 +265,6 @@ lemma contDiff_matrix_mul [Fintype o] :
 @[fun_prop]
 lemma contDiff_conjTranspose : ContDiff ℝ N (conjTranspose : Matrix l m ℂ → Matrix m l ℂ) :=
   (conjTransposeLinearEquiv l m ℝ ℂ).toContinuousLinearEquiv.contDiff
-
-/-- The exponential of complex square matrices is smooth over `ℝ` for the elementwise norm. -/
-@[fun_prop]
-lemma contDiff_matrix_exp [DecidableEq m] : ContDiff ℝ N (NormedSpace.exp (𝔸 := Matrix m m ℂ)) :=
-  TauCeti.contDiff_matrix_exp
 
 end New
 

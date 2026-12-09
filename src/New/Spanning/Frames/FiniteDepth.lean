@@ -199,11 +199,8 @@ theorem exists_unit_mem_stableProducts (a : Fin 𝔰.ϱ) {z : T.G} (y : T.G)
       volume (F.stableProducts a x y) ≤ P.modulus c := by
   obtain ⟨c, hc⟩ : ∃ c : Aˣ, F.stableProducts a x y = {t : A | c⁻¹.val * t ∈ integers} :=
     exists_stableProducts_eq_unit_mul_integers a x y
-  obtain ⟨u, hu, v, _, hux, -⟩ : ∃ u ∈ besselU, ∃ v ∈ besselU,
-      u * x ∈ unitaryLevel integers 1 T.splitGram ∧ (u * x)⁻¹ * (v * z) ∈ F.congruenceSubgroup :=
-    exists_mem_congruenceSubgroup_of_inner_ne_zero Z h_inner
-  have h_near : F.IsNear (a + 1) x := ⟨u, mem_partialUnitriangularGroup_of_mem_besselU hu,
-    boxSet_eq.ge hux⟩
+  have h_near : F.IsNear (a + 1) x :=
+    (isCut_besselVector Z).isNear_of_ne_zero fun hx ↦ h_inner (by rw [hx, inner_zero_left])
   have hc_mem : c.val ∈ F.stableProducts a x y := hc.ge (by simp)
   have h_volume : volume (F.stableProducts a x y) = P.modulus c := by
     rw [hc, volume_setOf_mul_mem, modulus_inv, inv_inv]
@@ -222,8 +219,7 @@ theorem exists_mem_boxSet_hasMatrixSize_of_inner_ne_zero {Γ : Gauge F}
       u * x ∈ F.boxSet ∧ v * y ∈ F.boxSet ∧
       -- (b)
       Γ.HasMatrixSize 2 (F.levelUnit⁻¹.val • ((v * y).val.val - (u * x).val.val)) := by
-  obtain ⟨u, hu, v, hv, hux, h_close⟩ : ∃ u ∈ besselU, ∃ v ∈ besselU,
-      u * x ∈ unitaryLevel integers 1 T.splitGram ∧ (u * x)⁻¹ * (v * y) ∈ F.congruenceSubgroup :=
+  obtain ⟨u, hu, v, hv, hux, h_close⟩ :=
     exists_mem_congruenceSubgroup_of_inner_ne_zero Z h_inner
   -- `(v y - u x) / g = u x · ((u x)⁻¹ v y - 1) / g` is a product of integral matrices.
   have h_int : IsIntMatrix integers (F.levelUnit⁻¹.val • ((v * y).val.val - (u * x).val.val)) := by
@@ -403,19 +399,13 @@ theorem exists_gauge_of_formMajorant_ne_zero (hj : j ≤ 𝔰.ϱ) (K : ℕ) (p q
   have hg : F.levelUnit.val ∈ integers := by
     obtain ⟨-, -, hg, -⟩ := h.integral_data
     exact hg
-  obtain ⟨x, hx⟩ : ∃ x : T.G, F.formMajorant j p q Z.besselVector x ≠ 0 := h_ne
+  obtain ⟨x, hx⟩ := h_ne
   have h_minors (l : ℕ) (hl : l ≤ j) :
       (∏ a ∈ Finset.range l, p a).val ∈ integers ∧ (∏ a ∈ Finset.range l, q a).val ∈ integers :=
     prod_mem_of_formMajorant_ne_zero Z hj hx hl
-  obtain ⟨β, hβ, hβ_minor, hβ_entry, hβ_weight⟩ : ∃ β : Aˣ, β.val ∈ integers ∧
-      (∀ l ≤ j, (β / ∏ a ∈ Finset.range l, p a).val ∈ integers) ∧
-        (∀ i < j, (β / p i).val ∈ integers) ∧
-      finHeadWeight K j p = √(genIndex β.val) ^ K :=
+  obtain ⟨β, hβ, hβ_minor, hβ_entry, hβ_weight⟩ :=
     exists_unit_multiple_of_prod_mem j K p fun l hl ↦ (h_minors l hl).left
-  obtain ⟨γ, hγ, hγ_minor, hγ_entry, hγ_weight⟩ : ∃ γ : Aˣ, γ.val ∈ integers ∧
-      (∀ l ≤ j, (γ / ∏ a ∈ Finset.range l, q a).val ∈ integers) ∧
-        (∀ i < j, (γ / q i).val ∈ integers) ∧
-      finHeadWeight K j q = √(genIndex γ.val) ^ K :=
+  obtain ⟨γ, hγ, hγ_minor, hγ_entry, hγ_weight⟩ :=
     exists_unit_multiple_of_prod_mem j K q fun l hl ↦ (h_minors l hl).right
   -- Form the scale `α` from `g = F.levelUnit` and the common multiples `β` and `γ`.
   obtain ⟨α, hα_mem, hα_star, h_dvd_left, h_dvd_right, h_dvd_g, h_modulus⟩ :=
@@ -450,10 +440,7 @@ theorem mem_positions_of_formMajorant_ne_zero {p q : ℕ → Aˣ}
       ∃ σ ∈ floorGroup j, ⟪Z.besselVector (σ * y), Z.besselVector (1 * (σ * (y * x)))⟫_ℂ ≠ 0 :=
     exists_ne_zero_of_pivotL1Norm_ne_zero (left_ne_zero_of_mul hy)
   rw [one_mul] at h_pair
-  obtain ⟨u, hu, v, hv, -, h_lev⟩ :
-      ∃ u ∈ besselU, ∃ v ∈ besselU,
-        u * (σ * y) ∈ unitaryLevel integers 1 T.splitGram ∧
-        (u * (σ * y))⁻¹ * (v * (σ * (y * x))) ∈ F.congruenceSubgroup :=
+  obtain ⟨u, hu, v, hv, -, h_lev⟩ :=
     exists_mem_congruenceSubgroup_of_inner_ne_zero Z h_pair
   have h_positions (z : T.G) : z ∈ F.positions ↔
       ∃ a : T.G, (∃ s : T.G, ∃ w ∈ besselU, s⁻¹ * w * s = a) ∧ ∃ k ∈ F.congruenceSubgroup,
@@ -517,6 +504,49 @@ private lemma not_modulus_mul_pow_le_of_lt_one {c C : Aˣ} {σ L : ℝ≥0∞} (
       _ < X := by simpa using ENNReal.mul_lt_mul_left hX_zero hX_top hσ_lt
   exact hX_lt.false
 
+/-- Rescaling the gauge `Γ = h.gauge α` by an integral self-adjoint common multiple `C` of the
+stable-product elements `d i` (`j ≤ i`) gives `(x - 1) / g` matrix size `99 * 𝔰.n`, so any `c`
+dividing all common denominators of `(x - 1) / g` satisfies
+`P.modulus (c⁻¹ * C ^ (99 * 𝔰.n)) ≤ Γ.loss ^ (10 * 𝔰.n * (99 * 𝔰.n))`. -/
+private lemma modulus_inv_mul_pow_le_loss_pow {j : ℕ} {p q : ℕ → Aˣ} {Γ : Gauge F}
+    {α : Aˣ} {hα_mem : α.val ∈ integers} {hα_star : star α.val = α.val}
+    (hΓ : Γ = h.gauge α hα_mem hα_star) (hp_head : Γ.IsHead j p) (hq_head : Γ.IsHead j q)
+    (hg_size : j ≠ 0 → F.levelUnit⁻¹.val ∈ Γ.ofSize 1) {c : Aˣ}
+    (h_den : ∀ ε : A, ε ∈ integers →
+      (∀ i k : 𝔰.BesselIndex, ε * (F.levelUnit⁻¹.val • (x.val.val - 1)) i k ∈ integers) →
+        c⁻¹.val * ε ∈ integers)
+    (h_pair : ⟪Z.besselVector y, Z.besselVector (y * x)⟫_ℂ ≠ 0)
+    (hp_near : F.IsNear j ((weylElem j p)⁻¹ * y))
+    (hq_near : F.IsNear j ((weylElem j q)⁻¹ * (y * x)))
+    {d : Fin 𝔰.ϱ → Aˣ} (hd_mem : ∀ i : Fin 𝔰.ϱ, (d i).val ∈ F.stableProducts i y x)
+    {C : Aˣ} (hC : C.val ∈ integers) (hC_star : star C.val = C.val)
+    (hC_div : ∀ i : Fin 𝔰.ϱ, j ≤ i → (C / d i).val ∈ integers) :
+    P.modulus (c⁻¹ * C ^ (99 * 𝔰.n)).val ≤ Γ.loss ^ (10 * 𝔰.n * (99 * 𝔰.n)) := by
+  -- In the gauge of scale `α ^ (10 * 𝔰.n) * C` every `(d i)⁻¹`, `j ≤ i`, has size 1, so by
+  -- `Gauge.hasMatrixSize_sub_one_of_stableProducts` the matrix `(x - 1) / g` has size `99 * 𝔰.n`.
+  have h_scale : (α ^ (10 * 𝔰.n) * C).val ∈ integers := mul_mem (pow_mem hα_mem _) hC
+  let Γ' : Gauge F :=
+    h.gauge (α ^ (10 * 𝔰.n) * C) h_scale (by simp [hα_star, hC_star])
+  have h_subset : Γ.ofSize (10 * 𝔰.n) ⊆ Γ'.ofSize 1 := by
+    intro b hb
+    have hb_int : α.val ^ (10 * 𝔰.n) * b ∈ integers := by simpa [hΓ] using hb
+    simpa [Γ', mul_left_comm C.val, mul_assoc] using mul_mem hC hb_int
+  have hd_inv (i : Fin 𝔰.ϱ) (hi : j ≤ i) : (d i)⁻¹.val ∈ Γ'.ofSize 1 := by
+    simpa [Γ', mul_assoc, div_eq_mul_inv] using mul_mem (pow_mem hα_mem _) (hC_div i hi)
+  have h_size : Γ'.HasMatrixSize (99 * 𝔰.n) (F.levelUnit⁻¹.val • (x.val.val - 1)) :=
+    Γ'.hasMatrixSize_sub_one_of_stableProducts Γ hp_head hq_head hg_size (fun _ ↦ h_subset)
+      (exists_mem_boxSet_hasMatrixSize_of_inner_ne_zero Z h_pair) hp_near hq_near
+      fun i hi ↦ ⟨d i, hd_mem i, hd_inv i hi⟩
+  -- That power of the scale is then a common denominator, so `c` divides it.
+  have h_entries (i k : 𝔰.BesselIndex) :
+      (α ^ (10 * 𝔰.n) * C).val ^ (99 * 𝔰.n) * (F.levelUnit⁻¹.val • (x.val.val - 1)) i k ∈
+        integers :=
+    h_size i k
+  have h_dvd : c⁻¹.val * (α ^ (10 * 𝔰.n) * C).val ^ (99 * 𝔰.n) ∈ integers :=
+    h_den _ (pow_mem h_scale _) h_entries
+  refine Γ.modulus_le _ _ ?_
+  simpa [hΓ, ← pow_mul, mul_left_comm c⁻¹.val, mul_pow] using h_dvd
+
 /-- Let `F` be a large lattice datum with level unit `g`, let `Z` be a group between the congruence
 subgroup of level `g` and the group of integral points, let `n = 𝔰.n`, and let `Γ` be the gauge of
 scale `α`, in which size 1 means that `α` times the element lies in `integers` and
@@ -549,31 +579,9 @@ theorem exists_volume_stableProducts_le {j : ℕ} {p q : ℕ → Aˣ} {Γ : Gaug
       (∀ i : Fin 𝔰.ϱ, j ≤ i → (C / d i).val ∈ P.integers) ∧ σ ^ (4 * 𝔰.n) ≤ P.modulus C :=
     exists_star_eq_common_multiple hd_int hσ_lt.le fun i hi ↦
       (h_large i hi).le.trans (hd_vol i)
-  -- In the gauge of scale `α ^ (10 * 𝔰.n) * C` every `(d i)⁻¹`, `j ≤ i`, has size 1, so by
-  -- `Gauge.hasMatrixSize_sub_one_of_stableProducts` the matrix `(x - 1) / g` has size `99 * 𝔰.n`.
-  have h_scale : (α ^ (10 * 𝔰.n) * C).val ∈ integers := mul_mem (pow_mem hα_mem _) hC
-  let Γ' : Gauge F :=
-    h.gauge (α ^ (10 * 𝔰.n) * C) h_scale (by simp [hα_star, hC_star])
-  have h_subset : Γ.ofSize (10 * 𝔰.n) ⊆ Γ'.ofSize 1 := by
-    intro b hb
-    have hb_int : α.val ^ (10 * 𝔰.n) * b ∈ integers := by simpa [hΓ] using hb
-    simpa [Γ', mul_left_comm C.val, mul_assoc] using mul_mem hC hb_int
-  have hd_inv (i : Fin 𝔰.ϱ) (hi : j ≤ i) : (d i)⁻¹.val ∈ Γ'.ofSize 1 := by
-    simpa [Γ', mul_assoc, div_eq_mul_inv] using mul_mem (pow_mem hα_mem _) (hC_div i hi)
-  have h_size : Γ'.HasMatrixSize (99 * 𝔰.n) (F.levelUnit⁻¹.val • (x.val.val - 1)) :=
-    Γ'.hasMatrixSize_sub_one_of_stableProducts Γ hp_head hq_head hg_size (fun _ ↦ h_subset)
-      (exists_mem_boxSet_hasMatrixSize_of_inner_ne_zero Z h_pair) hp_near hq_near
-      fun i hi ↦ ⟨d i, hd_mem i, hd_inv i hi⟩
-  -- That power of the scale is then a common denominator, so `c` divides it.
-  have h_entries (i k : 𝔰.BesselIndex) :
-      (α ^ (10 * 𝔰.n) * C).val ^ (99 * 𝔰.n) * (F.levelUnit⁻¹.val • (x.val.val - 1)) i k ∈
-        integers :=
-    h_size i k
-  have h_dvd : c⁻¹.val * (α ^ (10 * 𝔰.n) * C).val ^ (99 * 𝔰.n) ∈ integers :=
-    h_den _ (pow_mem h_scale _) h_entries
-  have h_md : P.modulus (c⁻¹ * C ^ (99 * 𝔰.n)).val ≤ Γ.loss ^ (10 * 𝔰.n * (99 * 𝔰.n)) := by
-    refine Γ.modulus_le _ _ ?_
-    simpa [hΓ, ← pow_mul, mul_left_comm c⁻¹.val, mul_pow] using h_dvd
+  have h_md : P.modulus (c⁻¹ * C ^ (99 * 𝔰.n)).val ≤ Γ.loss ^ (10 * 𝔰.n * (99 * 𝔰.n)) :=
+    h.modulus_inv_mul_pow_le_loss_pow Z hΓ hp_head hq_head hg_size h_den h_pair hp_near hq_near
+      hd_mem hC hC_star hC_div
   -- Compare moduli (`not_modulus_mul_pow_le_of_lt_one`).
   exact not_modulus_mul_pow_le_of_lt_one hσ_lt hC_md h_md hσ_bound
 

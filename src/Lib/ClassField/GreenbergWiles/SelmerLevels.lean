@@ -170,12 +170,12 @@ lemma selmerZ1.mono : Monotone (selmerZ1 V S A L) := by
 
 end SelmerZ1
 
-/-- Let `U ≤ G` be an open subgroup acting trivially on the finite discrete `G`-module `V` and
+/-- Let `U ≤ G` be an open subgroup acting trivially on the discrete `G`-module `V` and
 fixing the cube roots of unity, and let `T` be a set of primes of `fixedFieldOf U` above `S` whose
 unit ideles together with principal ideles generate all finite ideles. A continuous 1-cocycle `z`
 unramified outside `S` that vanishes on coset representatives modulo `U` and on the decomposition
 groups of `U` at `T` is zero. -/
-private lemma eq_zero_of_unramified_outside (V : DiscreteModule R G) [Finite V]
+private lemma eq_zero_of_unramified_outside (V : DiscreteModule R G)
     {S : Set (FinPlace K)} (U : OpenSubgroup G)
     (h_act : ∀ (u : U.toSubgroup) (y : V), V.ρ u y = y)
     (h_cyc : ∀ u : U.toSubgroup, cyclotomicCharMod Ω 3 (u : G) = 1)
@@ -282,6 +282,8 @@ def sUnits : Submodule ℤ (DiscreteUnits Ω) :=
     (Submodule.pi {B : ClosurePlace | B N = 1} fun B ↦ B.unitGroup.toAddSubgroup.toIntSubmodule)
 
 variable {N} in
+/-- An element `x : DiscreteUnits Ω` belongs to `sUnits N` if and only if it has valuation `1` at
+every place `B : ClosurePlace` where `B N = 1`. -/
 lemma mem_sUnits_iff {x : DiscreteUnits Ω} :
     x ∈ sUnits N ↔ ∀ B : ClosurePlace, B N = 1 → B (x.toMul : Ω) = 1 :=
   Iff.rfl
@@ -679,9 +681,7 @@ lemma IsLargeLevel.dirichlet_fixedSUnits (Q : OpenNormalSubgroup G) :
   let e : S ⊕ InfinitePlace F ≃ X :=
     .ofBijective _ (PlaceAboveLevel.bijective_orbits _ N FinPlace.isPlaceOver_placeOver)
   -- `fixedSUnits N Q` is the image of the `S`-units of `F`, to which Dirichlet's theorem applies.
-  obtain ⟨S_units_finite, rank_eq⟩ : Module.Finite ℤ (Additive (S.unit F)) ∧
-      finrank ℤ (Additive (S.unit F)) + 1 = S.ncard + Fintype.card (InfinitePlace F) :=
-    SUnit.dirichlet_unit_theorem S.toFinite
+  obtain ⟨S_units_finite, rank_eq⟩ := SUnit.dirichlet_unit_theorem S.toFinite
   obtain ⟨ε, ε_onto, hε⟩ := exists_surjective_sUnit_to_fixedSUnits G (K := K) N Q
   let ε' : S.unit F × ℤ → fixedSUnits N Q × ℤ := fun u ↦ (ε (.ofMul u.1), u.2)
   let Λ (x : X) : fixedSUnits N Q × ℤ →+ ℝ := orbitLogHom G (K := K) N Q x

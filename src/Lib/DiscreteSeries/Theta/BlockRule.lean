@@ -41,9 +41,8 @@ noncomputable section
 namespace New
 
 open Fintype Finset
-open TauCeti.DiscreteSeries (doubledBlock doubledBlock_def doubledBlock_zero
-  mem_doubledBlock card_doubledBlock image_neg_doubledBlock centeredBlock centeredBlock_def
-  card_centeredBlock image_neg_centeredBlock shiftedEntry shiftedEntry_def)
+open TauCeti.DiscreteSeries (doubledBlock doubledBlock_def mem_doubledBlock centeredBlock
+  centeredBlock_def shiftedEntry shiftedEntry_def)
 
 /-- The block rule at one place, for spaces S, T of ranks n, n' with signs s, t, parameters
 l = 2λ, l' = 2λ', and γ = wt χ_S + n/2, γ' = wt χ_T + n'/2. It compares the entries of λ shifted
@@ -71,6 +70,8 @@ structure IsBlockRule {n n' : Type} [Fintype n] [Fintype n'] {s : n → ℤˣ} {
   sign_of_neg : ∀ (c : n) (r : n'), shiftedEntry γ' (card n') l c = shiftedEntry γ (card n) l' r →
     shiftedEntry γ' (card n') l c < 0 → s c = -t r
 
+/-- An integer `y` belongs to `centeredBlock e d` if and only if `y = 2 * e + d - 1 - 2 * b` for
+some natural number `b < d`. -/
 lemma mem_centeredBlock {e y : ℤ} {d : ℕ} :
     y ∈ centeredBlock e d ↔ ∃ b : ℕ, b < d ∧ y = 2 * e + d - 1 - 2 * b := by
   simp only [centeredBlock_def, doubledBlock_def, Finset.image_image, Finset.mem_image,
@@ -89,38 +90,6 @@ lemma mem_centeredBlock_iff_abs_lt_and_odd {e y : ℤ} {d : ℕ} :
   · rintro ⟨hy, _⟩
     exact ⟨y - 2 * e, ⟨hy, by omega⟩, by omega⟩
 
-/-- From the block rule to matching, for vectors a on C and b on R, where R has d more elements
-than C and b has distinct entries. Suppose three things: the entries of b have the parity of d − 1;
-they are those of a together with those of `doubledBlock d` = {d−1, d−3, …, 1−d} (the block [d],
-doubled); and whenever a_c = b_r, s_c = t_r if this entry is positive and s_c = −t_r if it is
-negative. Then each b_r either equals some a_c with t_r s_c b_r > d or has |b_r| < d, and each a_c
-equals some b_r with t_r s_c b_r > d. -/
-lemma exists_matched_of_entries_eq {C R : Type} [Fintype C] [Fintype R] {s : C → ℤˣ}
-    {t : R → ℤˣ} {a : C → ℤ} {b : R → ℤ} {d : ℕ} (hcard : card R = card C + d)
-    (hb : b.Injective) (hparity : ∀ r : R, Even (b r + d - 1))
-    (hentries : univ.image b = univ.image a ∪ doubledBlock d)
-    (hpos : ∀ (c : C) (r : R), a c = b r → 0 < a c → s c = t r)
-    (hneg : ∀ (c : C) (r : R), a c = b r → a c < 0 → s c = -t r) :
-    (∀ r : R, (∃ c : C, b r = a c ∧ (d : ℤ) < (t r * s c : ℤˣ) * b r) ∨ |b r| < d) ∧
-      ∀ c : C, ∃ r : R, b r = a c ∧ (d : ℤ) < (t r * s c : ℤˣ) * b r :=
-  TauCeti.DiscreteSeries.right_matched_or_central_and_left_matched_of_image_eq_union
-    hcard.ge hb hparity hentries hpos hneg
-
-/-- From matching to the block rule, for vectors a on C and b on R, where R has d more elements
-than C and b has distinct entries of the parity of d − 1. Suppose that each entry of b is equal to
-one of a with t s b > d or has modulus below d. Then the entries of b are those of a together
-with the block [d], and a common entry has equal signs if it is positive, opposite ones if it is
-negative. -/
-lemma entries_eq_of_exists_matched {C R : Type} [Fintype C] [Fintype R] {s : C → ℤˣ}
-    {t : R → ℤˣ} {a : C → ℤ} {b : R → ℤ} {d : ℕ} (hcard : card R = card C + d)
-    (hb : b.Injective) (hparity : ∀ r : R, Even (b r + d - 1))
-    (hrows : ∀ r : R, (∃ c : C, b r = a c ∧ (d : ℤ) < (t r * s c : ℤˣ) * b r) ∨ |b r| < d) :
-    univ.image b = univ.image a ∪ doubledBlock d ∧
-      (∀ (c : C) (r : R), a c = b r → 0 < a c → s c = t r) ∧
-      ∀ (c : C) (r : R), a c = b r → a c < 0 → s c = -t r :=
-  TauCeti.DiscreteSeries.image_eq_union_and_signs_of_right_matched_or_central
-    hcard.ge hb (fun r _ ↦ hparity r) hrows
-
 section BlockRule
 variable {n n' : Type} [Fintype n'] {s : n → ℤˣ} {t : n' → ℤˣ}
   {γ γ' : ℤ} {l : HCParam s} {l' : HCParam t}
@@ -133,17 +102,6 @@ lemma centeredParam_swap_std (c : n) :
   ring
 
 variable [Fintype n]
-
-/-- The shifted entries of a parameter with a gap are distinct. -/
-lemma shiftedEntry_injective {g : ℕ} (hl : l.HasGap g) (m : ℕ) :
-    (shiftedEntry γ' m l).Injective :=
-  fun x y hxy ↦ hl.injective (by simpa [shiftedEntry_def] using hxy)
-
-/-- If the space of λ has rank n = m + d, then its entries shifted for a space of rank m lie in
-(d−1)/2 + ℤ, that is, the doubled entries have the parity of d − 1. -/
-lemma even_shiftedEntry_add_sub_one {g : ℕ} (hl : l.HasGap g) {m d : ℕ} (hd : card n = m + d)
-    (c : n) : Even (shiftedEntry γ' m l c + d - 1) := by
-  grind [shiftedEntry_def, hl.parity c]
 
 /-- For the oscillator pair with rows for T and columns for S, a row r of λ' and a column c of −λ
 are matched if and only if the doubled shifted entries agree and t_r s_c times them exceeds
@@ -182,16 +140,17 @@ lemma isMatch_std_iff :
       fun r ↦ by simpa only [isMatchedPair_std_iff, hrow] using hrows r,
       fun c ↦ by simpa only [isMatchedPair_std_iff, centeredParam_swap_std, abs_neg] using hcols c⟩
 
-/-- If λ', −λ match for the oscillator pair of (T, S), then λ, −λ' match for that of (S, T). -/
-lemma IsMatch.std_symm (h : IsMatch (.std t s γ (-γ')) l' (-l)) :
-    IsMatch (.std s t γ' (-γ)) l (-l') := by
-  obtain ⟨hgap, hgap', hrows, hcols⟩ := isMatch_std_iff.1 h
-  refine isMatch_std_iff.2 ⟨by simpa [add_comm] using hgap', by simpa [add_comm] using hgap,
-    fun c ↦ (hcols c).imp_left ?_, fun r ↦ (hrows r).imp_left ?_⟩
-  · rintro ⟨r, heq, _⟩
-    exact ⟨r, heq.symm, by rwa [abs_sub_comm, mul_comm (s c), ← heq]⟩
-  · rintro ⟨c, heq, _⟩
-    exact ⟨c, heq.symm, by rwa [abs_sub_comm, mul_comm (s c), ← heq]⟩
+private lemma hasGap_iff_tauCeti {ι : Type} [Fintype ι] {ε : ι → ℤˣ} {f : HCParam ε} {g : ℕ} :
+    f.HasGap g ↔ TauCeti.DiscreteSeries.HasGap g ε f :=
+  ⟨fun h ↦ ⟨h.injective, h.parity, h.gap⟩, fun h ↦ ⟨h.injective, h.parity, h.gap_le⟩⟩
+
+private lemma isBlockRule_iff_tauCeti :
+    IsBlockRule γ γ' l l' ↔
+      TauCeti.DiscreteSeries.IsBlockRule (500 * (card n + card n') ^ 3) s t γ γ' l l' :=
+  ⟨fun h ↦ ⟨⟨hasGap_iff_tauCeti.1 h.hasGap_left, hasGap_iff_tauCeti.1 h.hasGap_right⟩,
+      h.entries_of_le, h.entries_of_ge, h.sign_of_pos, h.sign_of_neg⟩,
+    fun h ↦ ⟨hasGap_iff_tauCeti.2 h.left, hasGap_iff_tauCeti.2 h.right, h.entries_of_le,
+      h.entries_of_ge, h.sign_of_pos, h.sign_of_neg⟩⟩
 
 /-- The block rule is symmetric: for spaces S, T of ranks n, n' with signs s, t, parameters l = 2λ,
 l' = 2λ', and γ = wt χ_S + n/2, γ' = wt χ_T + n'/2, if `IsBlockRule γ γ' l l'` holds then so does
@@ -214,36 +173,13 @@ lemma IsMatch.exists_row_of_le (h : IsMatch (.std t s γ (-γ')) l' (-l)) (hle :
   have hdiff : (card n : ℤ) - card n' ≤ 0 := by omega
   exact (hcols c).resolve_right (hdiff.trans (abs_nonneg _)).not_gt
 
-/-- The case n ≤ n' of `isBlockRule_iff_isMatch`: the block rule holds if and only if λ' and −λ
-match for the oscillator pair with rows for T and columns for S. -/
-lemma isBlockRule_iff_isMatch_of_le (hle : card n ≤ card n') :
-    IsBlockRule γ γ' l l' ↔ IsMatch (.std t s γ (-γ')) l' (-l) := by
-  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hle
-  have hdiff : (card n' : ℤ) - card n = d := by omega
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · obtain ⟨hrows, hcols⟩ := exists_matched_of_entries_eq hd
-      (shiftedEntry_injective h.hasGap_right _)
-      (even_shiftedEntry_add_sub_one h.hasGap_right hd) (by simpa [hd] using h.entries_of_le hle)
-      h.sign_of_pos h.sign_of_neg
-    exact isMatch_std_iff.2 ⟨h.hasGap_left, h.hasGap_right,
-      fun r ↦ by simpa [hdiff] using hrows r, fun c ↦ .inl (by simpa [hdiff] using hcols c)⟩
-  · obtain ⟨hgap, hgap', hrows, -⟩ := isMatch_std_iff.1 h
-    obtain ⟨hentries, hpos, hneg⟩ := entries_eq_of_exists_matched hd
-      (shiftedEntry_injective hgap' _) (even_shiftedEntry_add_sub_one hgap' hd)
-      (fun r ↦ by simpa [hdiff] using hrows r)
-    refine ⟨hgap, hgap', fun _ ↦ by simpa [hd] using hentries, fun _ ↦ ?_, hpos, hneg⟩
-    -- For equal ranks the block is empty.
-    simpa [show d = 0 by omega, Nat.sub_eq_zero_of_le hle, doubledBlock_zero] using hentries.symm
-
 /-- Parameters λ, λ' on (S, T) satisfy the block rule for γ, γ' if and only if λ', −λ match for the
 oscillator pair with rows for T and columns for S. -/
 theorem isBlockRule_iff_isMatch :
     IsBlockRule γ γ' l l' ↔ IsMatch (.std t s γ (-γ')) l' (-l) := by
-  -- Both sides are symmetric in the two spaces.
-  rcases le_total (card n) (card n') with hle | hge
-  · exact isBlockRule_iff_isMatch_of_le hle
-  · exact ⟨fun h ↦ ((isBlockRule_iff_isMatch_of_le hge).1 h.symm).std_symm,
-      fun h ↦ ((isBlockRule_iff_isMatch_of_le hge).2 h.std_symm).symm⟩
+  rw [isBlockRule_iff_tauCeti, TauCeti.DiscreteSeries.isBlockRule_iff_isMatching, isMatch_std_iff]
+  exact ⟨fun ⟨⟨hg, hg'⟩, hr, hc⟩ ↦ ⟨hasGap_iff_tauCeti.2 hg, hasGap_iff_tauCeti.2 hg', hr, hc⟩,
+    fun ⟨hg, hg', hr, hc⟩ ↦ ⟨⟨hasGap_iff_tauCeti.1 hg, hasGap_iff_tauCeti.1 hg'⟩, hr, hc⟩⟩
 
 namespace IsBlockRule
 
@@ -257,53 +193,15 @@ satisfy it on (S⁻, T) for n − γ, n' − γ', that is, for the inverse chara
 the signs of S are negated. Here S⁻ is S with all signs negated, and `toHCParam s l` is l read as a
 parameter for the signs s. -/
 theorem neg :
-    IsBlockRule (card n - γ) (card n' - γ') (toHCParam (-s) (-l)) (toHCParam t (-l')) := by
-  have hneg {ι : Type} (δ : ℤ) (m : ℕ) (f : ι → ℤ) :
-      shiftedEntry ((m : ℤ) - δ) m (-f) = Neg.neg ∘ shiftedEntry δ m f := by
-    funext i
-    grind [shiftedEntry_def, Pi.neg_apply]
-  have hblock (d : ℕ) : (doubledBlock d).image Neg.neg = doubledBlock d := image_neg_doubledBlock d
-  have hgap : (toHCParam (-s) (-l)).HasGap (500 * (card n + card n') ^ 3) :=
-    { h.hasGap_left.neg with gap := fun i j hij ↦ h.hasGap_left.neg.gap i j fun hs ↦ hij (congrArg
-      Neg.neg hs) }
-  refine ⟨hgap, h.hasGap_right.neg, ?_, ?_, ?_, ?_⟩
-  all_goals simp only [toHCParam, hneg]
-  · intro hle
-    rw [← image_image, ← image_image, h.entries_of_le hle, image_union, hblock]
-  · intro hle
-    rw [← image_image, ← image_image, h.entries_of_ge hle, image_union, hblock]
-  · intro c r heq hc
-    simp [h.sign_of_neg c r (by simpa using heq) (by simpa using hc)]
-  · intro c r heq hc
-    simp [h.sign_of_pos c r (by simpa using heq) (by simpa using hc)]
+    IsBlockRule (card n - γ) (card n' - γ') (toHCParam (-s) (-l)) (toHCParam t (-l')) :=
+  isBlockRule_iff_tauCeti.2 (isBlockRule_iff_tauCeti.1 h).neg
 
 /-- If γ and γ' are raised by integers u and u', then λ + u' and λ' + u still satisfy the block
 rule: the shifted entries do not change. -/
 theorem shift (u u' : ℤ) :
     IsBlockRule (γ + u) (γ' + u') (toHCParam s fun c : n ↦ l c + 2 * u')
-      (toHCParam t fun r : n' ↦ l' r + 2 * u) := by
-  have hshift {ι : Type} (δ v : ℤ) (m : ℕ) (f : ι → ℤ) :
-      shiftedEntry (δ + v) m (fun i : ι ↦ f i + 2 * v) = shiftedEntry δ m f := by
-    funext i
-    simp only [shiftedEntry_def]
-    ring
-  have hgap {ι : Type} [Fintype ι] {ε : ι → ℤˣ} {f : HCParam ε} {g : ℕ} (hf : f.HasGap g) (v : ℤ) :
-      (toHCParam ε fun i : ι ↦ f i + 2 * v).HasGap g :=
-    { injective := fun i j hij ↦ hf.injective (by simpa using hij)
-      parity := fun i ↦ by grind [hf.parity i]
-      gap := fun i j hij ↦ by simpa using hf.gap i j hij }
-  refine ⟨hgap h.hasGap_left u', hgap h.hasGap_right u, ?_, ?_, ?_, ?_⟩
-  all_goals simp only [toHCParam, hshift]
-  exacts [h.entries_of_le, h.entries_of_ge, h.sign_of_pos, h.sign_of_neg]
-
-/-- If the block rule holds with n ≤ n', no shifted entry of λ is zero: it is matched with one of
-λ', and a matched entry is nonzero. -/
-lemma shiftedEntry_ne_zero (hle : card n ≤ card n')
-    (c : n) : shiftedEntry γ' (card n') l c ≠ 0 := by
-  intro hzero
-  obtain ⟨r, hr, hlt⟩ := (isBlockRule_iff_isMatch.1 h).exists_row_of_le hle c
-  rw [hr, hzero, mul_zero] at hlt
-  exact (abs_nonneg _).not_gt hlt
+      (toHCParam t fun r : n' ↦ l' r + 2 * u) :=
+  isBlockRule_iff_tauCeti.2 ((isBlockRule_iff_tauCeti.1 h).shift u u')
 
 end IsBlockRule
 
@@ -320,27 +218,9 @@ theorem isBlockRule_iff_of_offsets {e p p' : ℤ} (hle : card n ≤ card n')
         univ.image (fun c : n ↦ l c + p') ∪
           centeredBlock e (card n' - card n) ∧
       ∀ (c : n) (r : n'), l c + p' = l' r + p → (s c ≠ t r ↔ l c + p' < 2 * e) := by
-  have hrow (r : n') : l' r + p = 2 * e + shiftedEntry γ (card n) l' r := by
-    grind [shiftedEntry_def]
-  have hcol (c : n) : l c + p' = 2 * e + shiftedEntry γ' (card n') l c := by
-    grind [shiftedEntry_def]
-  have himage {ι : Type} [Fintype ι] (f : ι → ℤ) :
-      univ.image (fun i : ι ↦ 2 * e + f i) = (univ.image f).image (fun x : ℤ ↦ 2 * e + x) :=
-    Finset.image_image.symm
-  -- After a translation by 2e these are the conditions on the shifted entries.
-  simp only [hrow, hcol, himage, centeredBlock_def, ← Finset.image_union, add_right_inj,
-    add_lt_iff_neg_left, (Finset.image_injective (add_right_injective (2 * e))).eq_iff]
-  constructor
-  · intro h
-    refine ⟨h.hasGap_left, h.hasGap_right, h.entries_of_le hle, fun c r heq ↦
-      ⟨fun hne ↦ ?_, fun hlt ↦ Int.units_ne_iff_eq_neg.2 (h.sign_of_neg c r heq hlt)⟩⟩
-    by_contra hnot
-    exact hne (h.sign_of_pos c r heq ((not_lt.1 hnot).lt_of_ne' (h.shiftedEntry_ne_zero hle c)))
-  · intro ⟨hgap, hgap', hentries, hsign⟩
-    refine ⟨hgap, hgap', fun _ ↦ hentries, fun hge ↦ ?_,
-      fun c r heq hc ↦ not_not.1 fun hne ↦ hc.not_gt ((hsign c r heq).1 hne),
-      fun c r heq hc ↦ Int.units_ne_iff_eq_neg.1 ((hsign c r heq).2 hc)⟩
-    simpa [le_antisymm hle hge, doubledBlock_zero] using hentries.symm
+  rw [isBlockRule_iff_tauCeti, TauCeti.DiscreteSeries.isBlockRule_iff_of_offsets hle hp hp']
+  exact ⟨fun ⟨⟨hg, hg'⟩, he, hs⟩ ↦ ⟨hasGap_iff_tauCeti.2 hg, hasGap_iff_tauCeti.2 hg', he, hs⟩,
+    fun ⟨hg, hg', he, hs⟩ ↦ ⟨⟨hasGap_iff_tauCeti.1 hg, hasGap_iff_tauCeti.1 hg'⟩, he, hs⟩⟩
 
 /-- The block rule (`IsBlockRule`) for n ≤ n' when γ = e + ⌊n/2⌋ and γ' = e + ⌊n'/2⌋, as for
 characters whose weights for spaces of ranks n, n' are e less the fractional parts of n/2, n'/2. It

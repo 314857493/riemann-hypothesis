@@ -312,6 +312,51 @@ lemma map_top_coeff_mul_C_sub_X_mul_C_eq_zero {N : Finset J → R} {der : J → 
         rw [tie, map_sub, mul_sub, kill, zero_sub]
     _ = 0 := by rw [map_neg, add_neg_cancel]
 
+/-- Let `ρ` map the product of finite groups `Γ j` to `R`, `σ : R → R'` be a ring map (writing
+`a ≡ b` for `σ a = σ b`), `Nm = ∑ k, ρ k`, and `Nm j` be the sum over `Γ j`. Suppose `δ'`
+commutes with `d`, `Nm`, and `N (S.erase j)`; for `j ∉ T`, `N T = N' Nm j` and
+`N (insert j T) = N' der` for some `N'`; there is `Z` with
+`n der (ρ (Pi.mulSingle j g) - 1) ≡ Nm j Z` and `δ' Nm Z = 0`; and if `j ∈ S` there is `Y` with
+`d N (S.erase j) ≡ Y Nm`. Then `n (δ' d N S) (ρ (Pi.mulSingle j g) - 1) ≡ 0`. -/
+private lemma map_nsmul_mul_family_mul_sub_one_eq_zero {ρ : (∀ j : J, Γ j) →* R}
+    {N : Finset J → R} {der δ' d : R} {n : ℕ} (S : Finset J) {j : J} {g : Γ j}
+    (hδ'd : Commute δ' d) (hδ'_norm : Commute δ' (∑ k : (j : J) → Γ j, ρ k))
+    (h_factor : ∀ T : Finset J, j ∉ T → ∃ N' : R,
+      N T = N' * ∑ k : Γ j, ρ (Pi.mulSingle j k) ∧ N (insert j T) = N' * der)
+    (hδ'N : Commute δ' (N (S.erase j)))
+    (h_der : ∃ Z : R,
+      σ (n • (der * (ρ (Pi.mulSingle j g) - 1))) =
+        σ ((∑ k : Γ j, ρ (Pi.mulSingle j k)) * Z) ∧
+        δ' * (∑ k : (j : J) → Γ j, ρ k) * Z = 0)
+    (h_sub : j ∈ S →
+      ∃ Y : R, σ (d * N (S.erase j)) = σ (Y * ∑ k : (j : J) → Γ j, ρ k)) :
+    σ (n • (δ' * d * N S) * (ρ (Pi.mulSingle j g) - 1)) = 0 := by
+  by_cases hj : j ∈ S
+  · -- Write `N S = N' ∂ j`, so that `N' Nm j = N (S.erase j)`, to which the induction applies.
+    obtain ⟨N', h_erase, h_S⟩ : ∃ N' : R,
+        N (S.erase j) = N' * ∑ k : Γ j, ρ (Pi.mulSingle j k) ∧ N S = N' * der := by
+      simpa only [insert_erase hj] using h_factor (S.erase j) (notMem_erase j S)
+    obtain ⟨Z, hZ, hZ_zero⟩ := h_der
+    obtain ⟨Y, hY⟩ := h_sub hj
+    -- `δ'` moves to the right of `N (S.erase j)` first: `Y` need not commute with it.
+    have h_move : δ' * d * N (S.erase j) = d * N (S.erase j) * δ' := by
+      rw [mul_assoc, (hδ'd.mul_right hδ'N).eq]
+    calc σ (n • (δ' * d * N S) * (ρ (Pi.mulSingle j g) - 1))
+        = σ (δ' * d * N') * σ (n • (der * (ρ (Pi.mulSingle j g) - 1))) := by
+          simp only [h_S, ← map_mul, smul_mul_assoc, mul_smul_comm, mul_assoc]
+      _ = σ (δ' * d * N (S.erase j)) * σ Z := by
+          simp only [hZ, h_erase, map_mul, mul_assoc]
+      _ = σ (Y * (δ' * (∑ k, ρ k) * Z)) := by
+          rw [h_move, map_mul, hY, ← map_mul, ← map_mul, mul_assoc Y, ← hδ'_norm.eq]
+          simp only [mul_assoc]
+      _ = 0 := by rw [hZ_zero, mul_zero, map_zero]
+  · -- The norm at `j` is a factor of `N S`.
+    obtain ⟨N', h_S, -⟩ := h_factor S hj
+    have norm_inv : (∑ k : Γ j, ρ (Pi.mulSingle j k)) * ρ (Pi.mulSingle j g) =
+        ∑ k : Γ j, ρ (Pi.mulSingle j k) :=
+      sum_monoidHom_mul (ρ.comp (MonoidHom.mulSingle Γ j)) g
+    simp only [h_S, smul_mul_assoc, mul_assoc, mul_sub_one, norm_inv, sub_self, map_zero]
+
 /-- Let `ρ` map the product of the finite groups `Γ j` to the ring `R`, and let `σ : R → R'` be a
 ring map. Write `g` for `ρ g`, `Nm = ∑ g` for the norm, `Nm j` for the sum over `Γ j`,
 `∂ j = der j`, and `a ≡ b` for `σ a = σ b`. Let `N S ∈ R` be indexed by the subsets `S` of `J`, with
@@ -343,33 +388,12 @@ lemma exists_map_pow_mul_family_eq_mul_norm {ρ : (∀ j : J, Γ j) →* R} {N :
   · exact ⟨δ ^ i, by rw [h_empty], fun _ ↦ rfl⟩
   obtain ⟨e, rfl⟩ : ∃ e : ℕ, i = e + 1 := ⟨i - 1, by grind [Finset.card_pos]⟩
   set A : R := n • (δ' * δ ^ e * N S) with hA
-  have invariant (j : J) (g : Γ j) : σ (A * (ρ (Pi.mulSingle j g) - 1)) = 0 := by
-    by_cases hj : j ∈ S
-    · -- Write `N S = N' ∂ j`, so that `N' Nm j = N (S.erase j)`, to which the induction applies.
-      obtain ⟨N', h_erase, h_S⟩ : ∃ N' : R,
-          N (S.erase j) = N' * ∑ k : Γ j, ρ (Pi.mulSingle j k) ∧ N S = N' * der j := by
-        simpa only [insert_erase hj] using h_factor j (S.erase j) (notMem_erase j S)
-      obtain ⟨Z, hZ, hZ_zero⟩ := h_der j g
-      obtain ⟨Y, hY, -⟩ := ih (S.erase j) (erase_ssubset hj) (i := e)
-        (by grind [card_erase_of_mem])
-      -- `δ'` moves to the right of `N (S.erase j)` first: `Y` need not commute with it.
-      have h_move : δ' * δ ^ e * N (S.erase j) = δ ^ e * N (S.erase j) * δ' := by
-        rw [mul_assoc, ((hδ'δ.pow_right e).mul_right (hδ'N _)).eq]
-      calc σ (A * (ρ (Pi.mulSingle j g) - 1))
-          = σ (δ' * δ ^ e * N') * σ (n • (der j * (ρ (Pi.mulSingle j g) - 1))) := by
-            simp only [hA, h_S, ← map_mul, smul_mul_assoc, mul_smul_comm, mul_assoc]
-        _ = σ (δ' * δ ^ e * N (S.erase j)) * σ Z := by
-            simp only [hZ, h_erase, map_mul, mul_assoc]
-        _ = σ (Y * (δ' * (∑ g, ρ g) * Z)) := by
-            rw [h_move, map_mul, hY, ← map_mul, ← map_mul, mul_assoc Y, ← hδ'_norm.eq]
-            simp only [mul_assoc]
-        _ = 0 := by rw [hZ_zero, mul_zero, map_zero]
-    · -- The norm at `j` is a factor of `N S`.
-      obtain ⟨N', h_S, -⟩ := h_factor j S hj
-      have norm_inv : (∑ k : Γ j, ρ (Pi.mulSingle j k)) * ρ (Pi.mulSingle j g) =
-          ∑ k : Γ j, ρ (Pi.mulSingle j k) :=
-        sum_monoidHom_mul (ρ.comp (MonoidHom.mulSingle Γ j)) g
-      simp only [hA, h_S, smul_mul_assoc, mul_assoc, mul_sub_one, norm_inv, sub_self, map_zero]
+  have invariant (j : J) (g : Γ j) : σ (A * (ρ (Pi.mulSingle j g) - 1)) = 0 :=
+    map_nsmul_mul_family_mul_sub_one_eq_zero S (hδ'δ.pow_right e) hδ'_norm (h_factor j)
+      (hδ'N (S.erase j)) (h_der j g) fun hj ↦ by
+        obtain ⟨Y, hY, -⟩ := ih (S.erase j) (erase_ssubset hj) (i := e)
+          (by grind [card_erase_of_mem])
+        exact ⟨Y, hY⟩
   have pow_mul_eq : δ ^ (e + 1) * N S = n • A := by
     rw [hA, smul_smul, ← sq, pow_succ', ← smul_mul_assoc, ← smul_mul_assoc]
   refine ⟨A * Ψ, ?_, fun h ↦ absurd h hS.ne_empty⟩
@@ -658,6 +682,8 @@ def weightedSum (c : Γ →* Multiplicative (ZMod m)) : (ZMod m → ℤ) →+ R 
 lemma weightedSum_apply (c : Γ →* Multiplicative (ZMod m)) (f : ZMod m → ℤ) :
     weightedSum ρ c f = ∑ g : Γ, f (c g).toAdd • ρ g := rfl
 
+/-- Evaluates `weightedSum ρ c 1` as `∑ g : Γ, ρ g`, used in
+`map_sub_one_mul_weightedSum_valMinAbs` and `norm_mul_traceElement_tameGenerator_eq_zero`. -/
 lemma weightedSum_one (c : Γ →* Multiplicative (ZMod m)) : weightedSum ρ c 1 = ∑ g : Γ, ρ g := by
   simp [weightedSum_apply]
 

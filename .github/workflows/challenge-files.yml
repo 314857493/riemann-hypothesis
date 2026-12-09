@@ -3,7 +3,9 @@ name: challenge files
 # The Comparator challenge files say what the proof is judged against, so a pull request may not
 # change them. `Challenge.lean` imports `src/Statements.lean`, which defines the propositions that
 # four of the five theorems state, and `src/Main.lean` imports it as well. Comparator would accept
-# a change there, since both sides would see it, so it is a challenge file too.
+# a change there, since both sides would see it, so it is a challenge file too. The second
+# Comparator setup, with formal-conjectures' statements, has its three challenge files in
+# `comparator/`.
 #
 # Comparator builds `Challenge` and `Main` with Lake, so the build configuration decides which files
 # those names stand for and which Mathlib they import. Leaving the three files as they are, a pull
@@ -81,7 +83,9 @@ jobs:
                 comparator/FormalConjecturesChallenge.lean comparator/formal-conjectures.json
                 comparator/formal-conjectures-export-targets.txt" ;;
             *)
-              frozen="Challenge.lean comparator.json src/Statements.lean" ;;
+              frozen="Challenge.lean comparator.json src/Statements.lean
+                comparator/FormalConjecturesChallenge.lean comparator/formal-conjectures.json
+                comparator/formal-conjectures-export-targets.txt" ;;
           esac
           git init -q pr
           git -C pr remote add origin "https://github.com/$REPO"

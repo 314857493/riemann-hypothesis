@@ -455,6 +455,7 @@ lemma targetParameter_strictAnti : StrictAnti (D.targetParameter τ) := by
 lemma two_mul_targetParameter_le (n : ℕ) : 2 * D.targetParameter τ n ≤ D.k := by
   grind [targetParameter_eq]
 
+/-- For every `l : ℕ`, the lift weight `D.liftWeight (l + 1) τ` is at least the gap `D.gap`. -/
 lemma gap_le_liftWeight_succ (l : ℕ) : D.gap ≤ D.liftWeight (l + 1) τ := D.nat_le_of_hasLogBound
 
 /-- For `l < l'`, the weight `D.liftWeight (l' + 1) τ` exceeds `D.liftWeight (l + 1) τ` by at least
@@ -531,6 +532,8 @@ lemma gridBlocks_succ_right_eq_insert_first (o i j : ℕ) :
     gridBlocks o i (j + 1) = insert (.inr o) (gridBlocks (o + 1) i j) := by
   ext (l | l) <;> grind [gridBlocks, inl_mem_disjSum, inr_mem_disjSum]
 
+/-- Used in `isSeparated_gridCentres_on`, `gridParam_add_lowering`, and
+`isParam_compactForm_gridParam` to track the stem size in rank and separation bounds. -/
 lemma card_stem_gridCentres (z : Bool) : #(D.gridCentres τ z).stem = D.r + z.toNat := by
   have h_inj : Injective fun n : ℕ ↦ 2 * D.targetParameter τ n + z.toNat :=
     fun a b hab ↦ (D.targetParameter_strictAnti τ).injective (by simpa using hab)
@@ -822,7 +825,8 @@ lemma isParam_gridParam (τ : D.Φ) (z : Bool) (hj : o + j ≤ D.m) (h_zero : o 
 lemma mul_card_gridIndex_add_pow_three_le {i' j' : ℕ} (hi : i ≤ D.m) (hj : j ≤ D.m) (hi' : i' ≤ D.m)
     (hj' : j' ≤ D.m) :
     500 * (card (D.GridIndex z i j) + card (D.GridIndex z i' j')) ^ 3 ≤ D.gap - D.t - 2 := by
-  have h_size : 500 * (2 * D.n D.m + 2 * D.n D.m) ^ 3 + D.t + 2 ≤ D.gap := D.nat_le_of_hasLogBound
+  have h_size : 500 * (2 * D.n D.m + 2 * D.n D.m) ^ 3 + D.t + 2 ≤ D.gap :=
+    D.nat_le_of_hasLogBound (by scale_split D)
   grw [D.card_gridIndex_le hi hj, D.card_gridIndex_le hi' hj']
   omega
 

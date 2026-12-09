@@ -157,6 +157,8 @@ lemma torsionValue_eq (n : ℕ) (G : ℂ → ℂ) (u : ℂ) :
   simp only [torsionValue, thetaShift_apply, zero_add, neg_zero, add_zero, map_zero,
     ← exp_natCast_mul, ← h_exponent, mul_comm (G u)]
 
+/-- Power compatibility for `C.torsionValue`, used in `norm_torsionValue_sigma_sq_t`
+(`InseparableDegree.lean`) to pull out the square. -/
 lemma torsionValue_pow (k n : ℕ) (G : ℂ → ℂ) (u : ℂ) :
     C.torsionValue (k * n) (G ^ k) u = C.torsionValue n G u ^ k := by
   simp only [torsionValue_eq, Pi.pow_apply]
@@ -343,23 +345,31 @@ section HeightComparison
 namespace New.CMLattice
 variable {d : ℕ} [PrimeSevenModEight d] (C : CMLattice d) {p : ℕ} [Fact p.Prime] [PadicPlace p]
 
+/-- For an isogeny `z ↦ a z` of degree `N` from `C` to `C'`, the naive height `h'(a z)` is bounded
+by a constant multiple of `h(z) ^ N`. -/
+private lemma exists_naiveHeight_mul_le_mul_naiveHeight_pow {C' : CMLattice d} {a : ℂ} {N : ℕ}
+    (h : C.IsIsogeny C'.periodPair a N) :
+    ∃ K : ℝ, ∀ z : ℂ, C'.naiveHeight (p := p) (a * z) ≤ K * C.naiveHeight z ^ N := by
+  -- The pull-backs of `σ'²` and `θ'` are sections of degrees `2 N` and `N`.
+  have hσ_mem : (fun z : ℂ ↦ C'.σ (a * z) ^ 2) ∈ C.sections (2 * N) := by
+    simpa [monomialSection] using C.comp_mul_mem_sections h (C'.monomialSection_mem (0, 1, 0))
+  have hθ_mem : (fun z : ℂ ↦ C'.θ (a * z)) ∈ C.sections N := by
+    simpa only [one_mul] using C.comp_mul_mem_sections h C'.theta_mem
+  obtain ⟨K₁, h₁⟩ := C.exists_norm_le_of_pow_mem_sections (p := p) two_ne_zero
+    (g := fun z : ℂ ↦ C'.σ (a * z)) hσ_mem
+  obtain ⟨K₂, h₂⟩ := C.exists_norm_le_mul_naiveHeight_pow (p := p) hθ_mem
+  refine ⟨max K₁ K₂, fun z ↦ ?_⟩
+  rw [max_mul_of_nonneg _ _ (pow_pos (C.naiveHeight_pos z) N).le]
+  exact max_le_max (h₁ z) (h₂ z)
+
 /-- An isogeny `z ↦ a z` of degree `N` from `C` to `C'` satisfies `h'(a z) ≤ h(z) ^ N`. -/
 lemma naiveHeight_mul_le {C' : CMLattice d} {a : ℂ} {N : ℕ} (h : C.IsIsogeny C'.periodPair a N)
     (z : ℂ) : C'.naiveHeight (p := p) (a * z) ≤ C.naiveHeight z ^ N := by
-  -- The pull-backs of `σ'²` and `θ'` are sections of degrees `2 N` and `N`, so the ratio
-  -- `r(z) = h'(a z) / h(z) ^ N` is bounded.
-  have hσ_mem : (fun z : ℂ ↦ C'.σ (a * z) ^ 2) ∈ C.sections (2 * N) := by
-    simpa [monomialSection] using C.comp_mul_mem_sections h (C'.monomialSection_mem (0, 1, 0))
-  have hθ_mem : (fun z : ℂ ↦ C'.θ (a * z)) ^ 1 ∈ C.sections (1 * N) := by
-    simpa only [pow_one] using C.comp_mul_mem_sections h C'.theta_mem
-  obtain ⟨K₁, h₁⟩ := C.exists_norm_le_of_pow_mem_sections (p := p) two_ne_zero
-    (g := fun z : ℂ ↦ C'.σ (a * z)) hσ_mem
-  obtain ⟨K₂, h₂⟩ := C.exists_norm_le_of_pow_mem_sections (p := p) one_ne_zero hθ_mem
+  -- The ratio `r(z) = h'(a z) / h(z) ^ N` is bounded.
+  obtain ⟨K, hK⟩ := C.exists_naiveHeight_mul_le_mul_naiveHeight_pow (p := p) h
   let r : ℂ → ℝ := fun z : ℂ ↦ C'.naiveHeight (a * z) / C.naiveHeight z ^ N
   have h_pos (z : ℂ) : 0 < C.naiveHeight z ^ N := pow_pos (C.naiveHeight_pos z) N
-  have h_bdd (z : ℂ) : r z ≤ max K₁ K₂ := by
-    rw [div_le_iff₀ (h_pos z), max_mul_of_nonneg _ _ (h_pos z).le]
-    exact max_le_max (h₁ z) (h₂ z)
+  have h_bdd (z : ℂ) : r z ≤ K := (div_le_iff₀ (h_pos z)).2 (hK z)
   -- Doubling raises both heights to the fourth power.
   have h_four (z : ℂ) : r z ^ 4 = r (2 * z) := by
     simp only [r]

@@ -107,6 +107,73 @@ private lemma eq_coboundary_on_decompGroup_of_notMem
     simp [z, hy_τ, hu τ ⟨v, hS, A v, hA, hτ⟩]
   exact Z1.eq_zero_on_decompGroup z hA h_frob hz_inertia hφ g hg
 
+/-- The local cocycles in `L v` on the decomposition group of `A v`. -/
+noncomputable abbrev localZ1
+    (L : ∀ v : FinPlace K, Submodule R (decompGroup Gal(Ω/K) (A v) → M))
+    (v : FinPlace K) : Submodule R (decompGroup Gal(Ω/K) (A v) → M) :=
+  L v ⊓ Z1 (M.restrictTo (decompGroup Gal(Ω/K) (A v))).ρ
+
+/-- The local-data homomorphism sending a Selmer cocycle `y` and vectors `a w` at places dividing
+`N` and at infinity to the local restrictions `(y - coboundary (a v))|_{D_{A v}}` for `v ∈ S` and
+the Frobenius values `(y - coboundary (a v)) (frob v)` for `v ∈ T \ S`. -/
+private noncomputable def localDataHom
+    (L : ∀ v : FinPlace K, Submodule R (decompGroup Gal(Ω/K) (A v) → M))
+    (hL : ∀ v ∈ S, (coboundaryMap (M.restrictTo (decompGroup Gal(Ω/K) (A v))).ρ).range ≤ L v)
+    {m N : ℕ} [NeZero m] {U : OpenNormalSubgroup Gal(Ω/K)} {I : Set Gal(Ω/K)} {ι : Type}
+    (s : SplitPlaces m N I U ι) (hT : ∀ v ∈ S, ↑N ∈ v.asIdeal) (frob : FinPlace K → Gal(Ω/K)) :
+    selmerZ1 M S A L (range s.v) × ({v : FinPlace K | ↑N ∈ v.asIdeal} ⊕ InfinitePlace K → M) →+
+      (∀ v : S, localZ1 L v) ×
+        (↥({v : FinPlace K | ↑N ∈ v.asIdeal} \ (S : Set (FinPlace K))) → M) :=
+  let h_loc (y : selmerZ1 M S A L (range s.v)) (v : FinPlace K) (hv : v ∈ S) :
+      (fun g : decompGroup Gal(Ω/K) (A v) ↦ y.val g) ∈ localZ1 L v :=
+    ⟨y.property.2.1 v hv, (y.property.1.1).1.comp continuous_subtypeVal,
+      fun g h ↦ (y.property.1.1).2 g h⟩
+  let h_cob (v : FinPlace K) (hv : v ∈ S) (a : M) :
+      coboundaryMap (M.restrictTo (decompGroup Gal(Ω/K) (A v))).ρ a ∈ localZ1 L v :=
+    ⟨hL v hv ⟨a, rfl⟩, ((M.restrictTo _).coboundary a).property⟩
+  .mk' (fun (y, a) ↦
+    (fun ⟨v, hv⟩ ↦ ⟨_, sub_mem (h_loc y v hv) (h_cob v hv (a (.inl ⟨v, hT v hv⟩)))⟩,
+      fun v ↦ (y - coboundaryMap M.ρ (a (.inl ⟨v, v.property.1⟩))) (frob v)))
+    fun _ _ ↦ by ext <;> simp [add_sub_add_comm]
+
+/-- The kernel of `localDataHom` embeds into the trivialised cocycles of `M` above `N` and
+infinity, so it has size at most `#M ^ k` when `M.HasFewCocycles (PlaceAboveLevel N) I k`. -/
+private lemma card_ker_localDataHom_le
+    (hu : ∀ g ∈ inertiaAbove (S : Set (FinPlace K))ᶜ, M.ρ g = 1)
+    (hA : ∀ v : FinPlace K, IsPlaceOver (A v) v)
+    (L : ∀ v : FinPlace K, Submodule R (decompGroup Gal(Ω/K) (A v) → M))
+    (hL : ∀ v ∈ S, (coboundaryMap (M.restrictTo (decompGroup Gal(Ω/K) (A v))).ρ).range ≤ L v)
+    (hcM : ∀ {c : Gal(Ω/K)}, IsComplexConj c → M.ρ c = 1) {m : ℕ} [NeZero m]
+    {k N : ℕ} {U : OpenNormalSubgroup Gal(Ω/K)} {I : Set Gal(Ω/K)}
+    {ι : Type} [NeZero N] (s : SplitPlaces m N I U ι)
+    (hk : M.HasFewCocycles (PlaceAboveLevel N) I k) (hT : ∀ v ∈ S, ↑N ∈ v.asIdeal)
+    {frob : FinPlace K → Gal(Ω/K)} (h_frob : ∀ v : FinPlace K, IsFrob (A v) v.q (frob v)) :
+    Nat.card (localDataHom L hL s hT frob).ker ≤ Nat.card M ^ k := by
+  let F := localDataHom L hL s hT frob
+  obtain ⟨h_pos, h_few⟩ := hk
+  have : Finite (M.trivializedCocycles (PlaceAboveLevel N) I) := (Nat.card_pos_iff.1 h_pos).2
+  -- In the kernel, `y` is the coboundary of `a v` on the decomposition group at each `v ∈ T`.
+  have h_dec (y : selmerZ1 M S A L (range s.v))
+      (a : {v : FinPlace K | ↑N ∈ v.asIdeal} ⊕ InfinitePlace K → M)
+      (h : F (y, a) = 0) (v : FinPlace K) (hv : ↑N ∈ v.asIdeal)
+      (g : Gal(Ω/K)) (hg : g ∈ decompGroup Gal(Ω/K) (A v)) :
+      y.val g = M.ρ g (a (.inl ⟨v, hv⟩)) - a (.inl ⟨v, hv⟩) := by
+    by_cases hS : v ∈ S
+    · exact sub_eq_zero.1
+        (congrFun (congrArg Subtype.val (congrFun (congrArg Prod.fst h) ⟨v, hS⟩)) ⟨g, hg⟩)
+    · exact eq_coboundary_on_decompGroup_of_notMem hu s y.property (hA v) hv hS (h_frob v)
+        (congrFun (congrArg Prod.snd h) ⟨v, hv, hS⟩) g hg
+  -- So the vectors `a w` extend to a trivialisation of `y` at all places of `Ω` above them.
+  choose f hf h_val using fun x : F.ker ↦
+    exists_trivialization_of_mem hA hcM s hT x.val.1.2 x.val.2 (h_dec x.val.1 x.val.2 x.property)
+  -- The trivialisation determines `y` and all the vectors `a w`.
+  have h_inj : Injective fun x : F.ker ↦
+      (⟨(f x, x.val.1.val), hf x⟩ : M.trivializedCocycles (PlaceAboveLevel N) I) := by
+    intro x x' h
+    obtain ⟨h_f, h_y⟩ : f x = f x' ∧ x.1.1.1 = x'.val.1.val := Prod.mk.inj (congrArg Subtype.val h)
+    exact Subtype.ext (Prod.ext (Subtype.ext h_y) (funext fun i ↦ by rw [← h_val, h_f, h_val]))
+  exact (Nat.card_le_card_of_injective _ h_inj).trans h_few
+
 /-- Selmer cocycles against trivialised cocycles. Let the discrete module `M` be unramified outside
 `S`, let complex conjugations act trivially on it, let `A v` lie over `v`, and let `L v` contain
 the local coboundaries for `v ∈ S`. If `N` lies in every prime of `S` and there are at most `#M ^ k`
@@ -128,59 +195,27 @@ theorem card_mul_pow_le (hu : ∀ g ∈ inertiaAbove (S : Set (FinPlace K))ᶜ, 
     (hk : M.HasFewCocycles (PlaceAboveLevel N) I k) (hT : ∀ v ∈ S, ↑N ∈ v.asIdeal) :
     Nat.card (selmerZ1 M S A L (range s.v)) * Nat.card M ^ (#S + card (InfinitePlace K)) ≤
       Nat.card M ^ k *
-        ∏ v ∈ S, Nat.card ↥(L v ⊓ Z1 (M.restrictTo (decompGroup Gal(Ω/K) (A v))).ρ) := by
+        ∏ v ∈ S, Nat.card (localZ1 L v) := by
   -- Let `T` be the primes dividing `N`. A Selmer cocycle `y` with a vector `a w` for each place `w`
   -- in `T` or at infinity is sent by `F` to local data of `y - coboundaryMap M.ρ (a v)`, `v ∈ T`.
   -- The kernel of `F` embeds in the trivialised cocycles, and the quotient by it in the target of
   -- `F`.
   let Y : Submodule R (Gal(Ω/K) → M) := selmerZ1 M S A L (range s.v)
-  let J (v : FinPlace K) : Submodule R (decompGroup Gal(Ω/K) (A v) → M) :=
-    L v ⊓ Z1 (M.restrictTo (decompGroup Gal(Ω/K) (A v))).ρ
   let T : Set (FinPlace K) := {v : FinPlace K | ↑N ∈ v.asIdeal}
   have : Finite T := finite_natCast_mem N
-  obtain ⟨h_pos, h_few⟩ := hk
-  have : Finite (M.trivializedCocycles (PlaceAboveLevel N) I) := (Nat.card_pos_iff.1 h_pos).2
   choose frob h_frob using fun v : FinPlace K ↦ (hA v).exists_isFrob Gal(Ω/K)
-  have h_coc (y : Y) : y.val ∈ Z1 M.ρ := y.property.1.1
-  have h_loc (y : Y) (v : FinPlace K) (hv : v ∈ S) :
-      (fun g : decompGroup Gal(Ω/K) (A v) ↦ y.val g) ∈ J v :=
-    ⟨y.property.2.1 v hv, (h_coc y).1.comp continuous_subtypeVal, fun g h ↦ (h_coc y).2 g h⟩
-  have h_cob (v : FinPlace K) (hv : v ∈ S) (a : M) :
-      coboundaryMap (M.restrictTo (decompGroup Gal(Ω/K) (A v))).ρ a ∈ J v :=
-    ⟨hL v hv ⟨a, rfl⟩, ((M.restrictTo _).coboundary a).property⟩
-  -- The local data: the restriction in `J v` for `v ∈ S`, the value at a Frobenius for `v ∈ T \ S`.
-  let F : Y × (T ⊕ InfinitePlace K → M) →+ (∀ v : S, J v) × (↥(T \ S) → M) :=
-    .mk' (fun (y, a) ↦
-      (fun ⟨v, hv⟩ ↦ ⟨_, sub_mem (h_loc y v hv) (h_cob v hv (a (.inl ⟨v, hT v hv⟩)))⟩,
-        fun v ↦ (y - coboundaryMap M.ρ (a (.inl ⟨v, v.property.1⟩))) (frob v)))
-      fun p p' ↦ by ext <;> simp [add_sub_add_comm]
-  -- In the kernel, `y` is the coboundary of `a v` on the decomposition group at each `v ∈ T`.
-  have h_dec (y : Y) (a : T ⊕ InfinitePlace K → M) (h : F (y, a) = 0) (v : FinPlace K)
-      (hv : v ∈ T) (g : Gal(Ω/K)) (hg : g ∈ decompGroup Gal(Ω/K) (A v)) :
-      y.val g = M.ρ g (a (.inl ⟨v, hv⟩)) - a (.inl ⟨v, hv⟩) := by
-    by_cases hS : v ∈ S
-    · exact sub_eq_zero.1
-        (congrFun (congrArg Subtype.val (congrFun (congrArg Prod.fst h) ⟨v, hS⟩)) ⟨g, hg⟩)
-    · exact eq_coboundary_on_decompGroup_of_notMem hu s y.property (hA v) hv hS (h_frob v)
-        (congrFun (congrArg Prod.snd h) ⟨v, hv, hS⟩) g hg
-  -- So the vectors `a w` extend to a trivialisation of `y` at all places of `Ω` above them.
-  choose f hf h_val using fun x : F.ker ↦
-    exists_trivialization_of_mem hA hcM s hT x.val.1.2 x.val.2 (h_dec x.val.1 x.val.2 x.property)
-  -- The trivialisation determines `y` and all the vectors `a w`.
-  have h_inj : Injective fun x : F.ker ↦
-      (⟨(f x, x.val.1.val), hf x⟩ : M.trivializedCocycles (PlaceAboveLevel N) I) := by
-    intro x x' h
-    obtain ⟨h_f, h_y⟩ : f x = f x' ∧ x.1.1.1 = x'.val.1.val := Prod.mk.inj (congrArg Subtype.val h)
-    exact Subtype.ext (Prod.ext (Subtype.ext h_y) (funext fun i ↦ by rw [← h_val, h_f, h_val]))
+  -- The local data: the restriction in `localZ1 L v` for `v ∈ S`, the value at a Frobenius for
+  -- `v ∈ T \ S`.
+  let F := localDataHom L hL s hT frob
   have h_ker : Nat.card F.ker ≤ Nat.card M ^ k :=
-    (Nat.card_le_card_of_injective _ h_inj).trans h_few
-  have : ∀ v : FinPlace K, Finite (J v) := fun v ↦
+    card_ker_localDataHom_le hu hA L hL hcM s hk hT h_frob
+  have : ∀ v : FinPlace K, Finite (localZ1 L v) := fun v ↦
     .inter_of_right (((hA v).isLocalGalois_and_residueCard_eq_and_isUniformizer _).1.finite_Z1
       (M.restrictTo _)) _
-  have h_index : F.ker.index ≤ Nat.card ((∀ v : S, J v) × (↥(T \ S) → M)) :=
+  have h_index : F.ker.index ≤ Nat.card ((∀ v : S, localZ1 L v) × (↥(T \ S) → M)) :=
     (AddSubgroup.index_ker F).trans_le F.range.card_le_card_addGroup
   have h_count : Nat.card (Y × (T ⊕ InfinitePlace K → M)) ≤
-      Nat.card M ^ k * Nat.card ((∀ v : S, J v) × (↥(T \ S) → M)) :=
+      Nat.card M ^ k * Nat.card ((∀ v : S, localZ1 L v) × (↥(T \ S) → M)) :=
     F.ker.card_mul_index.ge.trans (mul_le_mul' h_ker h_index)
   -- As `#T = #(T \ S) + #S`, the factor `#M ^ #(T \ S)` cancels from both sides.
   have h_split : (T \ ↑S).ncard + #S = T.ncard := by
@@ -188,7 +223,7 @@ theorem card_mul_pow_le (hu : ∀ g ∈ inertiaAbove (S : Set (FinPlace K))ᶜ, 
   refine Nat.le_of_mul_le_mul_right ?_ (pow_pos (Nat.card_pos (α := M)) (T \ ↑S).ncard)
   calc
     _ = Nat.card Y * Nat.card M ^ (T.ncard + card (InfinitePlace K)) := by rw [← h_split]; ring
-    _ ≤ Nat.card M ^ k * ((∏ v ∈ S, Nat.card (J v)) * Nat.card M ^ (T \ ↑S).ncard) := by
+    _ ≤ Nat.card M ^ k * ((∏ v ∈ S, Nat.card (localZ1 L v)) * Nat.card M ^ (T \ ↑S).ncard) := by
       simpa [Nat.card_fun, Nat.card_pi, ← S.prod_attach] using h_count
     _ = _ := by ring
 
@@ -458,7 +493,7 @@ lemma card_relations_ge {m : ℕ} [NeZero m] [Finite M]
     Nat.card (selmerZ1 M S A L ∅) * Nat.card M ^ (#S + card (InfinitePlace K)) ≤
       Nat.card {n : ι → M →+ QZ | ∀ x ∈ selmerZ1 M S A L (range s.v), ∑ i : ι, n i (x (γ i)) = 0} *
         Nat.card M *
-        ∏ v ∈ S, Nat.card ↥(L v ⊓ Z1 (M.restrictTo (decompGroup Gal(Ω/K) (A v))).ρ) := by
+        ∏ v ∈ S, Nat.card (localZ1 L v) := by
   -- The relations form the annihilator of `Z` under the pairing `(x, n) ↦ ∑ i, n i (x (γ i))`,
   -- whose left kernel contains `selmerZ1 M S A L ∅`. Counting the annihilator gives `perp`, and
   -- `card_mul_pow_le` bounds `#Z` because there are few trivialised cocycles.
@@ -467,7 +502,7 @@ lemma card_relations_ge {m : ℕ} [NeZero m] [Finite M]
   set Z : AddSubgroup (Gal(Ω/K) → M) := (selmerZ1 M S A L (range s.v)).toAddSubgroup
   set ann : ℕ :=
     Nat.card {n : ι → M →+ QZ | ∀ x ∈ selmerZ1 M S A L (range s.v), ∑ i, n i (x (γ i)) = 0}
-  set loc : ℕ := ∏ v ∈ S, Nat.card ↥(L v ⊓ Z1 (M.restrictTo (decompGroup Gal(Ω/K) (A v))).ρ)
+  set loc : ℕ := ∏ v ∈ S, Nat.card (localZ1 L v)
   have ker_ge : Nat.card (selmerZ1 M S A L ∅) ≤ Nat.card ↥(pair.ker ⊓ Z) := by
     have ker_finite : (↑(pair.ker ⊓ Z) : Set (Gal(Ω/K) → M)).Finite :=
       (finite_unramified_cocycles M (S.finite_toSet.union (finite_range s.v))).subset

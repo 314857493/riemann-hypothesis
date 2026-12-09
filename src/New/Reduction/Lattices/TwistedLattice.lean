@@ -1,8 +1,10 @@
 module
 
 import Mathlib.RingTheory.PiTensorProduct
+import TauCeti.Analysis.InnerProductSpace.Gram.NormDet
 public import TauCeti.NumberTheory.GeometryOfNumbers.Covolume.Basic
 import TauCeti.Analysis.Normed.Ring.Ultra
+import TauCeti.NumberTheory.Height.FamilyOverPairs.ProductFormula
 public import Lib.General.LinearAlgebra.GramDeterminant
 public import New.Reduction.Lattices.Colength
 public import New.Reduction.Lattices.Heights
@@ -171,6 +173,8 @@ def integralVectors (ι : PrimePadicIso) : Submodule ι.valuationSubring V :=
   ⨅ (ξ : T) (_ : L.IsAllowed ι.prime ξ),
     (L.lattice ξ ι).comap ((L.lift ξ).restrictScalars ι.valuationSubring)
 
+/-- Membership characterization for `L.integralVectors ι`, used in
+`mem_integralVectors_targetLattice` and `exists_matrix_elim_mem_lattice`. -/
 lemma mem_integralVectors {L : TwistedLattice V T} {ι : PrimePadicIso} {y : V} :
     y ∈ L.integralVectors ι ↔ ∀ ξ : T, L.IsAllowed ι.prime ξ → L.lift ξ y ∈ L.lattice ξ ι := by
   simp [integralVectors]
@@ -354,6 +358,8 @@ def volume (ξ : T) : ℂ := (L.lift ξ).normDet ^ 2
 
 variable {L}
 
+/-- Nonvanishing of `L.volume ξ` for injective `L.lift ξ`, used in
+`covolume_add_index_nonneg_of_auxiliary_extension` and `covolume_add_index_nonneg`. -/
 lemma volume_ne_zero {ξ : T} (h_inj : Function.Injective (L.lift ξ)) : L.volume ξ ≠ 0 := by
   simp [volume, LinearMap.normDet_eq_zero_iff_ker_ne_bot, LinearMap.ker_eq_bot.2 h_inj]
 
@@ -477,8 +483,6 @@ lemma heightLe_volume_div {n n' : ℕ} {y : Fin n → V} {z : Fin n' → V}
     (hγ : HeightLe (fun ι : PrimePadicIso ↦ ((‖γ ι‖ : ℂ) ^ 2)⁻¹) b_denom) :
     HeightLe (fun ι ↦ L.volume (θ ι) / L.volume 1) (a + (2 * δ + n' * b_denom)) := by
   let G (ξ : T) := (gram ℂ (L.lift ξ ∘ Sum.elim y z)).det
-  have hG (ξ : T) : G ξ = L.volume ξ * (gram ℂ (Sum.elim y z)).det :=
-    det_gram_comp (L.lift ξ) _ (by simpa using h_card)
   have h_inv : HeightLe (fun _ ↦ (G 1)⁻¹) a := .inv_const ha.norm_map_det_gram_le
   have h_fin : HeightLe (fun ι ↦ ((‖γ ι‖ : ℂ) ^ 2) ^ n' * G (θ ι)) (2 * δ) :=
     heightLe_pow_mul_det_gram hδ hθ hz_int hz_conj
@@ -486,8 +490,10 @@ lemma heightLe_volume_div {n n' : ℕ} {y : Fin n → V} {z : Fin n' → V}
   convert h_inv.mul (h_fin.mul (hγ.pow n')) using 1
   funext ι
   have h_norm : (‖γ ι‖ : ℂ) ≠ 0 := by simpa using hγ_ne ι
-  simp [hG, field]
-  exact (mul_div_mul_right _ _ (det_gram_ne_zero_iff_linearIndependent.2 h_indep)).symm
+  have h_ratio : G (θ ι) / G 1 = L.volume (θ ι) / L.volume 1 := by
+    simpa [G, volume, Complex.ofReal_pow] using
+      (L.lift (θ ι)).det_gram_comp_div_det_gram_comp (L.lift 1) _ (by simpa using h_card) h_indep
+  simpa [field] using h_ratio.symm
 
 /-- **A twist for each prime.** Let `L` be a twisted lattice on `V` with maps `Θ_ξ = L.lift ξ`.
 Let `y_1, …, y_n, z_1, …, z_n'` be a basis of `V`, and let `ξ_ι = θ ι` be allowed at the prime of

@@ -449,6 +449,37 @@ private lemma placeSpace_mk_eq_projHom_comp {L : Type} [Field L]
   -- so `f₀` and `f'` have the same class
   exact congrArg ULift.up (Quot.sound ⟨h_point, h_value⟩)
 
+/-- Given a valuation subring `U` of a field `L` and a map `f₀ : prodValuationRing α ⟶ of U`
+sending non-zero-divisors to non-zero-divisors of `U`, `f₀ ≫ ofHom U.subtype` extends along
+`toFieldProd` to a map `G` from the product of residue fields, and on `P` agrees with a map
+`l : κ(q) ⟶ L` for some prime `q` of `P` such that `U.comap l.hom` contains the image of `D`. -/
+private lemma exists_fieldProd_and_residueField_hom {α : D ⟶ P} {L : Type} [Field L]
+    (U : ValuationSubring L) (f₀ : prodValuationRing α ⟶ of U)
+    (h_nzd : ∀ a ∈ nonZeroDivisors (prodValuationRing α), f₀.hom a ∈ nonZeroDivisors U) :
+    ∃ (G : of (∀ j : ResiduePlace α, j.PlaceField) ⟶ of L)
+      (q : PrimeSpectrum P) (l : of q.asIdeal.ResidueField ⟶ of L),
+      toFieldProd ≫ G = f₀ ≫ ofHom U.subtype ∧
+      ofHom (algebraMap P _) ≫ l = ofHom (algebraMap P _) ≫ G ∧
+      ∀ d : D, algebraMap P _ (α d) ∈ U.comap l.hom := by
+  -- The product of the residue fields is a localisation of `prodValuationRing` at
+  -- non-zero-divisors, which stay nonzero in `L`.
+  obtain ⟨G, hG⟩ : ∃ G : of (∀ j : ResiduePlace α, j.PlaceField) ⟶ of L,
+      toFieldProd ≫ G = f₀ ≫ ofHom U.subtype := by
+    refine ⟨_, hom_ext (IsLocalization.map_comp
+      (M := .pi univ fun j ↦ nonZeroDivisors j.valuationSubring) (T := nonZeroDivisors U)
+      fun a ha ↦ h_nzd a (mem_nonZeroDivisors_iff_right.mpr fun b hb ↦ funext fun j ↦
+        mem_nonZeroDivisors_iff_right.mp (ha j (mem_univ j)) (b j) (congrFun hb j)))⟩
+  obtain ⟨q, l, hl⟩ : ∃ (q : PrimeSpectrum P) (l : of q.asIdeal.ResidueField ⟶ of L),
+      ofHom (algebraMap P _) ≫ l = ofHom (algebraMap P _) ≫ G :=
+    exists_algebraMap_residueField_comp_eq _
+  have h_finite (d : D) : algebraMap P _ (α d) ∈ U.comap l.hom := by
+    -- the image of `α d` in `L` is that of an element `r` of `prodValuationRing`
+    let r : prodValuationRing α := fun j ↦ ⟨_, j.base_mem d⟩
+    have h_eq : l (algebraMap P _ (α d)) = (f₀ r : L) :=
+      (ConcreteCategory.congr_hom hl _).trans (ConcreteCategory.congr_hom hG r)
+    simp [h_eq]
+  exact ⟨G, q, l, hG, hl, h_finite⟩
+
 /-- Let `z` be a valuative lift of `ξ ∈ Z(P)`. This is a point of `Z` over `prodValuationRing`, the
 product of the valuation rings of all places `(q, O)`, and it agrees with `ξ` over the product of
 the residue fields. Here a place is a prime `q` of `P` together with a valuation ring `O` of `κ(q)`
@@ -480,23 +511,8 @@ lemma exists_isLocalHom_eq_projHom_comp {Z : CommRingCat ⥤ Type 1} {D P : Comm
   -- `f` factors through the localisation `U`, as `R` is local.
   let f₀ : prodValuationRing (baseRingMap s ξ) ⟶ of U := ofHom (algebraMap _ U)
   obtain ⟨ψ, rfl⟩ : ∃ ψ : of U ⟶ of R, f₀ ≫ ψ = f := ⟨_, hom_ext (hU.lift_comp (by simp))⟩
-  -- The product of the residue fields is a localisation of `prodValuationRing` at
-  -- non-zero-divisors, which stay nonzero in `L`.
-  obtain ⟨G, hG⟩ : ∃ G : of (∀ j : ResiduePlace (baseRingMap s ξ), j.PlaceField) ⟶ of L,
-      toFieldProd ≫ G = f₀ ≫ ofHom U.subtype := by
-    refine ⟨_, hom_ext (IsLocalization.map_comp
-      (M := .pi univ fun j ↦ nonZeroDivisors j.valuationSubring)
-      fun _ _ ↦ hU.nonZeroDivisors_le_comap _ _ ?_)⟩
-    simp_all [funext_iff, Submonoid.mem_pi, mem_nonZeroDivisors_iff]
-  obtain ⟨q, l, hl⟩ : ∃ (q : PrimeSpectrum P) (l : of q.asIdeal.ResidueField ⟶ of L),
-      ofHom (algebraMap P _) ≫ l = ofHom (algebraMap P _) ≫ G :=
-        exists_algebraMap_residueField_comp_eq _
-  have h_finite (d : D) : algebraMap P _ (baseRingMap s ξ d) ∈ U.comap l.hom := by
-    -- the image of `baseRingMap s ξ d` in `L` is that of an element `r` of `prodValuationRing`
-    let r : prodValuationRing (baseRingMap s ξ) := fun j ↦ ⟨_, j.base_mem d⟩
-    have h_eq : l (algebraMap P _ (baseRingMap s ξ d)) = (f₀ r : L) :=
-      (ConcreteCategory.congr_hom hl _).trans (ConcreteCategory.congr_hom hG r)
-    simp [h_eq]
+  obtain ⟨G, q, l, hG, hl, h_finite⟩ :=
+    exists_fieldProd_and_residueField_hom U f₀ fun _ ha ↦ hU.nonZeroDivisors_le_comap _ _ ha
   refine ⟨⟨q, U.comap l.hom, h_finite⟩, ψ.hom.comp (l.hom.restrict _ U (by simp)),
     ⟨fun a ↦ not_imp_not.mp fun _ ↦ ?_⟩, fun O hO h_le ↦ ?_⟩
   · -- `ψ` is local, and `l` sends nonunits to nonunits.
@@ -543,6 +559,22 @@ lemma isProperOver_placeSpace {Z : CommRingCat ⥤ Type 1} {D P : CommRingCat} {
   intro a
   exact (ValuationSubring.mem_comapResidue_iff.mp a.property).2
 
+omit [M : q.IsMaximal] in
+/-- If a point `x` of `placeSpace z` in a local ring `R` kills both an ideal `q` and a prime ideal
+`q'` of the absolutely flat ring `P`, then `q ≤ q'`. -/
+private lemma le_of_mem_killingPlaces {q' : Ideal P} (hq' : q'.IsPrime) {x : placeSpace z ⟨R⟩}
+    (hq : x ∈ (killingPlaces z q).obj ⟨R⟩) (h_kill : x ∈ (killingPlaces z q').obj ⟨R⟩) :
+    q ≤ q' := by
+  -- For `t ∈ q` with `y * t * t = t`, either `t ∈ q'` or `1 - y * t ∈ q'`. In the second case `x`
+  -- kills `y * t` and `1 - y * t`, so `1` would have the value `0`.
+  intro t ht
+  obtain ⟨y, hy : y * t * t = t⟩ := z.absolutely_flat t
+  have h_prod : (1 - y * t) * t ∈ q' := by simp [sub_mul, hy]
+  refine (hq'.mem_or_mem h_prod).resolve_left fun hmem ↦ ?_
+  have h_one : ((1 : P), (0 : R)) ∈ placeGraph x := by
+    simpa using add_mem (hq _ (q.mul_mem_left y ht)) (h_kill _ hmem)
+  exact one_ne_zero (placeGraph_unique (one_mem _) h_one)
+
 /-- Let `q` be a maximal ideal of `P` and `x` a point of the space of places in a local ring `R`
 that kills `q`. There are a valuation ring `V` of `κ(q)` over `D` and a map `φ : V → R` such that
 `V` is the subring of `κ(q)` on which `x` is finite, and `x` is the class of
@@ -557,18 +589,9 @@ private lemma exists_valuationSubring_eq_finiteValueSubring {x : placeSpace z �
   obtain ⟨⟨⟨q', hq'⟩, V, hV⟩, φ, φ_local : IsLocalHom φ, hx⟩ := exists_isLocalHom_eq_projHom_comp x
   have h_kill : x ∈ (killingPlaces z q').obj (of R) := by
     simpa [hx V hV le_rfl] using projHom_mem_killingPlaces ⟨⟨q', hq'⟩, V, hV⟩ _
-  -- The place lies over `q`: for `t ∈ q` with `y * t * t = t`, either `t ∈ q'` or `1 - y * t ∈ q'`.
-  -- In the second case `x` kills `y * t` and `1 - y * t`, so `1` would have the value `0`.
-  have h_le : q ≤ q' := by
-    intro t ht
-    obtain ⟨y, hy : y * t * t = t⟩ := z.absolutely_flat t
-    have h_prod : (1 - y * t) * t ∈ q' := by simp [sub_mul, hy]
-    refine (hq'.mem_or_mem h_prod).resolve_left fun hmem ↦ ?_
-    have h_one : ((1 : P), (0 : R)) ∈ placeGraph x := by
-      simpa using add_mem (hq _ (q.mul_mem_left y ht)) (h_kill _ hmem)
-    exact one_ne_zero (placeGraph_unique (one_mem _) h_one)
-  -- `q'` is `q`, as `q` is maximal, and `x` is the class of `projHom ≫ φ`
-  obtain rfl : q = q' := M.eq_of_le hq'.ne_top h_le
+  -- `q'` is `q`, as `q` is maximal.
+  obtain rfl : q = q' := M.eq_of_le hq'.ne_top (le_of_mem_killingPlaces hq' hq h_kill)
+  -- `x` is the class of `projHom ≫ φ`.
   obtain rfl := hx V hV le_rfl
   -- the ring where the place is finite is the valuation ring `V`
   refine ⟨V, hV, φ, Subring.ext (q.algebraMap_residueField_surjective.forall.mpr fun t ↦ ?_), hx⟩

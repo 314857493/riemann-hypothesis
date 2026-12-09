@@ -119,6 +119,28 @@ lemma isUnit_complexLinearPart : IsUnit (complexLinearPart u) := by
 noncomputable instance : Invertible (complexLinearPart u) := (isUnit_complexLinearPart u).invertible
 
 omit [DecidableEq ι] in
+/-- Degree-`n` homogeneous component step of `harmonic_induction`: by induction on `n` and Euler's
+identity, every homogeneous component of a polynomial `P` annihilated by `∂_i ∂_j` for `r i j`
+lies in `S`. -/
+private lemma homogeneousComponent_mem_of_harmonic {K : Type*} [Field K] [CharZero K] {r : Rel ι ι}
+    (S : Submodule K (MvPolynomial ι K)) (h_one : 1 ∈ S)
+    (h_mul : ∀ j : ι, ∀ P ∈ S, (∀ i : ι, r i j → pderiv i P = 0) → X j * P ∈ S)
+    (n : ℕ) (P : MvPolynomial ι K) (hP : ∀ i j : ι, r i j → pderiv i (pderiv j P) = 0) :
+    homogeneousComponent n P ∈ S := by
+  induction n generalizing P with
+  | zero => simpa [C_eq_smul_one] using S.smul_mem _ h_one
+  | succ n ih =>
+    have h_euler : ((n + 1 : ℕ) : K) • homogeneousComponent (n + 1) P =
+        ∑ j : ι, X j * homogeneousComponent n (pderiv j P) := by
+      simp [homogeneousComponent_pderiv, (homogeneousComponent_mem (n + 1) P).sum_X_mul_pderiv,
+        ← Nat.cast_smul_eq_nsmul K]
+    rw [← S.smul_mem_iff (NeZero.natCast_ne (n + 1) K), h_euler]
+    have h_deriv (j i k : ι) (hik : r i k) : pderiv i (pderiv k (pderiv j P)) = 0 := by
+      rw [pderiv_comm k j, pderiv_comm i j, hP i k hik, map_zero]
+    refine sum_mem fun j _ ↦ h_mul j _ (ih _ (h_deriv j)) fun i hij ↦ ?_
+    cases n <;> simp [← homogeneousComponent_pderiv, hP i j hij]
+
+omit [DecidableEq ι] in
 /-- Induction for polynomials P over a field K of characteristic zero with ∂_i∂_j P = 0 whenever
 r(i, j). A subspace S contains all of them if it contains 1 and contains X_j P whenever P ∈ S and
 ∂_i P = 0 for all i with r(i, j). -/
@@ -126,23 +148,9 @@ lemma harmonic_induction {K : Type*} [Field K] [CharZero K] {r : Rel ι ι}
     (S : Submodule K (MvPolynomial ι K)) (h_one : 1 ∈ S)
     (h_mul : ∀ j : ι, ∀ P ∈ S, (∀ i : ι, r i j → pderiv i P = 0) → X j * P ∈ S)
     (P : MvPolynomial ι K) (hP : ∀ i j : ι, r i j → pderiv i (pderiv j P) = 0) : P ∈ S := by
-  -- It suffices to treat the homogeneous components, by induction on the degree. Euler's identity
-  -- writes the component of degree `n + 1` through those of degree `n` of the derivatives.
-  have h_comp (n : ℕ) : homogeneousComponent n P ∈ S := by
-    induction n generalizing P with
-    | zero => simpa [C_eq_smul_one] using S.smul_mem _ h_one
-    | succ n ih =>
-      have h_euler : ((n + 1 : ℕ) : K) • homogeneousComponent (n + 1) P =
-          ∑ j : ι, X j * homogeneousComponent n (pderiv j P) := by
-        simp [homogeneousComponent_pderiv, (homogeneousComponent_mem (n + 1) P).sum_X_mul_pderiv,
-          ← Nat.cast_smul_eq_nsmul K]
-      rw [← S.smul_mem_iff (NeZero.natCast_ne (n + 1) K), h_euler]
-      have h_deriv (j i k : ι) (hik : r i k) : pderiv i (pderiv k (pderiv j P)) = 0 := by
-        rw [pderiv_comm k j, pderiv_comm i j, hP i k hik, map_zero]
-      refine sum_mem fun j _ ↦ h_mul j _ (ih _ (h_deriv j)) fun i hij ↦ ?_
-      cases n <;> simp [← homogeneousComponent_pderiv, hP i j hij]
+  -- It suffices to treat the homogeneous components, by induction on the degree.
   rw [← P.sum_homogeneousComponent]
-  exact sum_mem fun n _ ↦ h_comp n
+  exact sum_mem fun n _ ↦ homogeneousComponent_mem_of_harmonic S h_one h_mul n P hP
 
 variable {κ : Sort*} {d : ι → κ} (hd : ∀ i j : ι, d i ≠ d j → (u : Matrix ι ι ℂ) i j = 0)
 include hd
@@ -180,6 +188,30 @@ lemma fockMatrixCoeff_pderiv (P : MvPolynomial ι ℂ) {Q : MvPolynomial ι ℂ}
     · simpa [complexLinearPart_apply, lowerOp, hi, hk] using h_other k
     · simp [complexLinearPart_apply, lowerOp, hi, hk]
 
+omit [Fintype ι] [DecidableEq ι] u hd in
+/-- Whether the index `i` has the same label `d` and sign `ε` as `j`. -/
+private abbrev sameLabelSign (d : ι → κ) (ε : ι → ℤˣ) (j i : ι) : Prop :=
+  d i = d j ∧ ε i = ε j
+
+/-- For `u ∈ U(diag ε)` block diagonal with respect to `d`, the inverse of `(complexLinearPart u)ᴴ`
+vanishes at `(j, i)` whenever `i` does not have the same label and sign as `j`. -/
+private lemma conjTranspose_complexLinearPart_inv_eq_zero {j i : ι}
+    (hi : ¬sameLabelSign d ε j i) :
+    (complexLinearPart u)ᴴ⁻¹ j i = 0 := by
+  -- The indices outside `sameLabelSign d ε j` do not enter row `j` of the inverse:
+  -- `(complexLinearPart u)ᴴ` is block triangular for `sameLabelSign d ε j`, with the order
+  -- `False < True` on propositions.
+  let := Prop.linearOrder
+  have h_block : (complexLinearPart u)ᴴ.BlockTriangular (sameLabelSign d ε j) := fun k l hkl ↦ by
+    obtain ⟨⟨hk_label, hk_sign⟩, hl⟩ : sameLabelSign d ε j k ∧ ¬sameLabelSign d ε j l := by
+      simpa [sameLabelSign, lt_iff_le_not_ge, and_assoc] using hkl.not_ge
+    by_cases h_label : d l = d k
+    · have h_sign : ε l ≠ ε k := fun h_eq ↦ hl ⟨h_label.trans hk_label, h_eq.trans hk_sign⟩
+      simp [complexLinearPart_apply, h_sign]
+    · simp [complexLinearPart_apply, hd l k h_label]
+  exact blockTriangular_inv_of_blockTriangular h_block
+    (by simp [sameLabelSign, lt_iff_le_not_ge, hi])
+
 /-- Let u ∈ U(diag ε) satisfy u_ij = 0 whenever d_i ≠ d_j. Let A = (`New.Fock.complexLinearPart`
 u)⁻¹, where `complexLinearPart u` = P₊ u P₊ + P₋ ū P₋, with P₊ and P₋ the projections onto the
 positive and negative coordinates and ū the entrywise conjugate of u. If ∂_i Q = 0 for all i with
@@ -192,24 +224,15 @@ lemma fockMatrixCoeff_X_mul (P : MvPolynomial ι ℂ) {Q : MvPolynomial ι ℂ} 
       ∑ i : ι, (complexLinearPart u)ᴴ⁻¹ j i * fockMatrixCoeff u Q (pderiv i P) := by
   -- Solve the equations `fockMatrixCoeff_pderiv` for the indices with the label and sign of `j`.
   let w (k : ι) : ℂ := fockMatrixCoeff u (X k * Q) P
-  let b (i : ι) : Prop := d i = d j ∧ ε i = ε j
+  let b : ι → Prop := sameLabelSign d ε j
   have h_row (i : ι) (hi : b i) :
       ((complexLinearPart u)ᴴ *ᵥ w) i = fockMatrixCoeff u Q (pderiv i P) := by
     obtain ⟨hi_label, hi_sign⟩ := hi
     rw [fockMatrixCoeff_pderiv u hd P fun k hk_label hk_sign ↦
       hQ k (hk_label.trans hi_label) (hk_sign.trans_eq hi_sign)]
     simp [mulVec, dotProduct, w]
-  -- The indices that are not in `b` do not enter row `j` of the inverse: `(complexLinearPart u)ᴴ`
-  -- is block triangular for `b`, with the order `False < True` on propositions.
-  let := Prop.linearOrder
-  have h_block : (complexLinearPart u)ᴴ.BlockTriangular b := fun i k hik ↦ by
-    obtain ⟨⟨hi_label, hi_sign⟩, hk⟩ : b i ∧ ¬b k := by simpa [lt_iff_le_not_ge] using hik.not_ge
-    by_cases h_label : d k = d i
-    · have h_sign : ε k ≠ ε i := fun h_eq ↦ hk ⟨h_label.trans hi_label, h_eq.trans hi_sign⟩
-      simp [complexLinearPart_apply, h_sign]
-    · simp [complexLinearPart_apply, hd k i h_label]
   have h_zero (i : ι) (hi : ¬b i) : (complexLinearPart u)ᴴ⁻¹ j i = 0 :=
-    blockTriangular_inv_of_blockTriangular h_block (by simp [b, lt_iff_le_not_ge, hi])
+    conjTranspose_complexLinearPart_inv_eq_zero u hd hi
   calc w j = ((complexLinearPart u)ᴴ⁻¹ *ᵥ (complexLinearPart u)ᴴ *ᵥ w) j := by simp
     _ = ∑ i : ι, (complexLinearPart u)ᴴ⁻¹ j i * fockMatrixCoeff u Q (pderiv i P) := by
       refine sum_congr rfl fun i _ ↦ ?_

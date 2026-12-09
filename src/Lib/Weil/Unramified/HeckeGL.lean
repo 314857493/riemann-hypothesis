@@ -356,10 +356,14 @@ double coset, K = GL_n(O_w). -/
 def basicCosetRep : GL n (LocField w) :=
   (exists_mem_basicDoubleCoset_residueKer_eq U).choose
 
+/-- First defining property of the chosen representative `basicCosetRep U` used to
+enumerate `basicDoubleCoset n w j` by subspaces `U` of `k_w^n`. -/
 lemma basicCosetRep_mem_basicDoubleCoset :
     basicCosetRep U ∈ basicDoubleCoset n w (finrank (ResField w) U) :=
   (exists_mem_basicDoubleCoset_residueKer_eq U).choose_spec.left
 
+/-- Second defining property of `basicCosetRep U`: its reduction kernel realizes `U`,
+pairing subspaces with the cosets `K g` in the double coset. -/
 lemma residueKer_basicCosetRep : residueKer (basicCosetRep U).val = U :=
   (exists_mem_basicDoubleCoset_residueKer_eq U).choose_spec.right
 
@@ -403,6 +407,8 @@ lemma le_card_of_mem_basicDoubleCoset (hg : g ∈ basicDoubleCoset n w j) :
 /-- The space k_w^n over the finite residue field has finitely many subspaces. -/
 instance : Fintype (Submodule (ResField w) (n → ResField w)) := .ofFinite _
 
+/-- Transpose invariance of `basicDoubleCoset n w j`, used in `heckeGL_eq_sum` when
+twisting the representation by `invTransposeGL`. -/
 lemma transposeGL_mem_basicDoubleCoset :
     transposeGL g ∈ basicDoubleCoset n w j ↔ g ∈ basicDoubleCoset n w j := by
   simp only [basicDoubleCoset, Set.mem_ofPred_eq]

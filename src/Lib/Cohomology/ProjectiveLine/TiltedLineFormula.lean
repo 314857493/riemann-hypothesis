@@ -46,7 +46,7 @@ Notions from other files:
   `New.Variety.IsLerayHirschBasis` says that it is bijective.
 * `New.Variety.H`: The group Ext^n(N,F) in the category of functors from C to abelian groups.
 * `New.Variety.projLine`: The projective line as a functor on rings: B goes to the set of points
-  (1 + uv : v) with u, v in B, that is, pairs (u, v) modulo `New.Variety.projLineSetoid`.
+  (1 + uv : v) with u, v in B, that is, pairs (u, v) modulo `TauCeti.projLineSetoid`.
 * `New.Variety.freeAb`: The functor sending a set-valued functor Y to ℤ[Y], whose value at A is the
   free abelian group on Y(A).
 
@@ -210,6 +210,60 @@ lemma isLerayHirschBasis_of_forall_isField [InvertsPrime A ℓ] {F : AbFunctor D
     have h_coef : coef P = ev P m' := (coef_iff m' P).mpr fun n ↦ by simp [← hm']
     exact (DFunLike.congr_fun h_coef i).symm
 
+/-- Let `F` be a coefficient functor on `D` whose point cohomology carries a `ZMod ℓ`-module
+structure, `k` a domain test over `A` whose map `ℤ[h_k ∘ g] → ℤ[pt]` is a cohomology equivalence
+for `F`, and `θ` a family of homogeneous classes in `Ext(L ∘ g, F)`. If their pull-backs along
+`oneLocConst` form a `ZMod ℓ`-basis of the cohomology of the point, then `θ` is a Leray–Hirsch
+basis at `k`. -/
+private lemma isLerayHirschBasis_of_isDomain_of_isCohomEquiv [InvertsPrime A ℓ] {F : AbFunctor D}
+    [Module (ZMod ℓ) (TotalH (freeAb (onePointFunctor D)) F)] {I : Type*} {d : I → ℕ}
+    {θ : (i : I) → H ((restrictAlong g).obj (locConstAlong (𝟭 (TestOver A)))) F (d i)}
+    {k : TestOver A} (hk : IsDomain k.obj)
+    (hpt : IsCohomEquiv F (freeAb.map (toUnit (g ⋙ reprBy k))))
+    (h_basis : Bijective (linearCombination (ZMod ℓ)
+      fun i : I ↦ pullbackAlong oneLocConst (θ i).toTotalH)) :
+    IsLerayHirschBasis θ (freeAb (reprBy k)) := by
+  let α : freeAb (g ⋙ reprBy k) ⟶ freeAb (onePointFunctor D) :=
+    freeAb.map (toUnit (g ⋙ reprBy k))
+  -- The locally constant functions on a point are the constants.
+  have h_domain : IsDomain (testIncl.obj ((TestOver.toTest A).obj ((𝟭 (TestOver A)).obj k))) :=
+    hk
+  let e : ZMod ℓ ≃+ TotalH (freeAb (reprBy k)) (locConstAlong (𝟭 (TestOver A))) :=
+    .trans ⟨.ofBijective _ bijective_const_of_isDomain, fun _ _ ↦ rfl⟩
+      (sectionEquiv (locConstAlong (𝟭 (TestOver A))) k)
+  -- `e 1`, restricted along `g`, is the class of the map `ℤ[h_k ∘ g] → L ∘ g` that sends every
+  -- generator to the constant function `1`.
+  have h_one : TotalH.map (restrictAlong g) (e 1) = homClass (α ≫ oneLocConst) :=
+    -- the two maps out of `ℤ[h_k ∘ g]` agree on generators
+    map_homClass.trans (congrArg homClass (freeAb.hom_ext (Y := g ⋙ reprBy k)))
+  have h_one_apply
+      (x : TotalH ((restrictAlong g).obj (locConstAlong (𝟭 (TestOver A)))) F) :
+      comp (TotalH.map (restrictAlong g) (e 1)) x = pullbackAlong (α ≫ oneLocConst) x := by
+    rw [h_one]
+    rfl
+  -- Both sides of the square are sums over `i : I`; the summands agree, since both are additive
+  -- in the coefficient `a`, which leaves `a = 1`, where `h_one` applies.
+  have h_summand (i : I) (a : ZMod ℓ) :
+      comp (TotalH.map (restrictAlong g) (e a)) (θ i).toTotalH =
+        pullbackAlong α (a • pullbackAlong oneLocConst (θ i).toTotalH) := by
+    rw [← a.natCast_zmod_val, ← nsmul_one, map_nsmul, map_nsmul, map_nsmul,
+      AddMonoidHom.smul_apply, h_one_apply, smul_assoc, one_smul, map_nsmul,
+      pullbackAlong_pullbackAlong]
+    -- the two sides now differ only in the instance of scalar multiplication by `ℕ`
+    rfl
+  -- Under these two bijections the Leray–Hirsch map is the linear combination of the pull-backs.
+  refine (Comparison.bijective_iff_of_comm_sq (fun w ↦ ?_) (mapRange.addEquiv e).bijective
+      hpt.bijective_pullbackAlong).1 h_basis
+  -- Both sides are sums over the support of `w`, with the summands of `h_summand`.
+  have h_sum : (w.sum fun (i : I) (a : ZMod ℓ) ↦
+        comp (TotalH.map (restrictAlong g) (e a)) (θ i).toTotalH) =
+      w.sum fun (i : I) (a : ZMod ℓ) ↦
+        pullbackAlong α (a • pullbackAlong oneLocConst (θ i).toTotalH) :=
+    sum_congr fun i _ ↦ h_summand i (w i)
+  -- `using!`: the restriction of `ℤ[h_k]` along `g` is `ℤ[h_k ∘ g]` by definition.
+  simpa [lerayHirsch, sum_mapRange_index, linearCombination, map_finsuppSum]
+    using! h_sum
+
 /-- A Leray–Hirsch basis over the special fibre. Here `A` is an absolutely integrally closed local
 domain in which `ℓ` is invertible (the instance `New.Variety.InvertsPrime A ℓ`), and `g` is a
 functor from `D` to tests over `A`. Let `M` be an `ℓ`-torsion coefficient along `g`
@@ -279,48 +333,13 @@ lemma exists_isLerayHirschBasis_of_isCohomDense [InvertsPrime A ℓ] (M : Torsio
   refine ⟨b, fun h_ne ↦ h_jb ⟨Set.mem_singleton j, h_ne⟩,
     fun c hc ↦ isLerayHirschBasis_of_forall_isField h_detect fun k φ hk ↦ ?_⟩
   let ψ : k₀ ⟶ k := f (IdealFamily.ofMaximalIdeal.botLocus.map φ hc)
-  -- `α` is the map `ℤ[h_k ∘ g] → ℤ[h_k₀ ∘ g] → ℤ[pt]`
-  let α : freeAb (g ⋙ reprBy k) ⟶ freeAb (onePointFunctor D) :=
-    freeAb.map (g.whiskerLeft (reprMap ψ)) ≫ freeAb.map (toUnit (g ⋙ reprBy k₀))
-  have hpt : IsCohomEquiv M.functor α :=
-    (h_detect.isCohomEquiv_map_of_isField k₀ k ψ (Field.toIsField _) hk).comp_iff.2 hk₀
-  -- The locally constant functions on a point are the constants.
-  have h_domain : IsDomain (testIncl.obj ((TestOver.toTest A).obj ((𝟭 (TestOver A)).obj k))) :=
-    hk.isDomain
-  let e : ZMod ℓ ≃+ TotalH (freeAb (reprBy k)) (locConstAlong (𝟭 (TestOver A))) :=
-    .trans ⟨.ofBijective _ bijective_const_of_isDomain, fun _ _ ↦ rfl⟩
-      (sectionEquiv (locConstAlong (𝟭 (TestOver A))) k)
-  -- `e 1`, restricted along `g`, is the class of the map `ℤ[h_k ∘ g] → L ∘ g` that sends every
-  -- generator to the constant function `1`.
-  have h_one : TotalH.map (restrictAlong g) (e 1) = homClass (α ≫ oneLocConst) :=
-    -- the two maps out of `ℤ[h_k ∘ g]` agree on generators
-    map_homClass.trans (congrArg homClass (freeAb.hom_ext (Y := g ⋙ reprBy k)))
-  have h_one_apply
-      (x : TotalH ((restrictAlong g).obj (locConstAlong (𝟭 (TestOver A)))) M.functor) :
-      comp (TotalH.map (restrictAlong g) (e 1)) x = pullbackAlong (α ≫ oneLocConst) x := by
-    rw [h_one]
-    rfl
-  -- Both sides of the square are sums over `i ∈ b`; the summands agree, since both are additive
-  -- in the coefficient `a`, which leaves `a = 1`, where `h_one` applies.
-  have h_summand (i : b) (a : ZMod ℓ) :
-      comp (TotalH.map (restrictAlong g) (e a)) i.val.snd.toTotalH =
-        pullbackAlong α (a • u i.val) := by
-    rw [← a.natCast_zmod_val]
-    simp only [← nsmul_one, map_nsmul, AddMonoidHom.smul_apply, h_one_apply, smul_assoc, one_smul,
-      pullbackAlong_pullbackAlong, u]
-    -- the two sides now differ only in the instance of scalar multiplication by `ℕ`
-    rfl
-  -- Under these two bijections the Leray–Hirsch map is the linear combination of the `u i`.
-  refine (Comparison.bijective_iff_of_comm_sq (fun w ↦ ?_) (mapRange.addEquiv e).bijective
-      hpt.bijective_pullbackAlong).1 h_basis
-  -- Both sides are sums over the support of `w`, with the summands of `h_summand`.
-  have h_sum : (w.sum fun (i : b) (a : ZMod ℓ) ↦
-        comp (TotalH.map (restrictAlong g) (e a)) i.val.snd.toTotalH) =
-      w.sum fun (i : b) (a : ZMod ℓ) ↦ pullbackAlong α (a • u i.val) :=
-    sum_congr fun i _ ↦ h_summand i (w i)
-  -- `using!`: the restriction of `ℤ[h_k]` along `g` is `ℤ[h_k ∘ g]` by definition.
-  simpa [lerayHirsch, sum_mapRange_index, linearCombination, map_finsuppSum]
-    using! h_sum
+  -- The map `ℤ[h_k ∘ g] → ℤ[h_k₀ ∘ g] → ℤ[pt]` equals `freeAb.map (toUnit (g ⋙ reprBy k))`.
+  have hα : freeAb.map (g.whiskerLeft (reprMap ψ)) ≫ freeAb.map (toUnit (g ⋙ reprBy k₀)) =
+      freeAb.map (toUnit (g ⋙ reprBy k)) :=
+    freeAb.hom_ext
+  have hpt : IsCohomEquiv M.functor (freeAb.map (toUnit (g ⋙ reprBy k))) :=
+    hα ▸ (h_detect.isCohomEquiv_map_of_isField k₀ k ψ (Field.toIsField _) hk).comp_iff.2 hk₀
+  exact isLerayHirschBasis_of_isDomain_of_isCohomEquiv hk.isDomain hpt h_basis
 
 /-! ## Tests over A: covering points and the projective line -/
 
@@ -356,7 +375,8 @@ lemma isAffinelyCovered_projLinePow {J : Type} :
   · -- send the variables to the entries of pairs `(u, v)` chosen to represent the points `x i`
     let ψ : MvPolynomial (J ⊕ J) A →ₐ[A] c.obj :=
       MvPolynomial.aeval (Sum.elim (fun i ↦ (x i).down.out.1) fun i ↦ (x i).down.out.2)
-    have hψ (i : J) : ⟦(ψ (.X (.inl i)), ψ (.X (.inr i)))⟧ = (x i).down := by simp [ψ]
+    have hψ (i : J) : ⟦(ψ (.X (.inl i)), ψ (.X (.inr i)))⟧ = (x i).down := by
+      simpa [ψ] using! (x i).down.out_eq
     exact ⟨⟨ofHom ψ⟩, funext fun i ↦ ULift.down_injective (hψ i)⟩
 
 /-- If `A` is an absolutely integrally closed local ring in which the prime `ℓ` is invertible
@@ -621,12 +641,16 @@ section
 variable {p : ℕ} [ThePrime p]
 
 open Period in
+/-- On the tilted point summand (`false`), `gluing` evaluates at `0` (`evalZero`) to
+embed `OFlat`-points into the first disc (`false`) of `twoDiscs`. -/
 lemma gluing_apply_point (c : PadicTest)
     (t : (PadicTest.tilt ⋙ reprBy (CommAlgCat.of OFlat OFlat)).obj c) :
     (gluing.app c).hom (.of (⟨⟨false⟩, t⟩ : (tiltPointsSum pointOrTorus).obj c)) =
       .of (⟨⟨false⟩, ⟨evalZero _ ≫ t.down⟩⟩ : twoDiscs.obj c) := freeAb.desc_of ..
 
 open Period in
+/-- On the torus summand (`true`), `gluing` takes the difference of embeddings into the
+two discs (`-NNRat.coeHom` vs `NNRat.coeHom`), gluing them along `𝔾_m`. -/
 lemma gluing_apply_torus (c : PadicTest) (t : (PadicTest.tilt ⋙ reprBy (monoidAlg ℚ)).obj c) :
     (gluing.app c).hom (.of (⟨⟨true⟩, t⟩ : (tiltPointsSum pointOrTorus).obj c)) =
       .of (⟨⟨false⟩, ⟨discToTorus (-NNRat.coeHom) ≫ t.down⟩⟩ : twoDiscs.obj c) -

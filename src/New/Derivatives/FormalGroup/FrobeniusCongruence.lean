@@ -118,9 +118,7 @@ lemma norm_piPrime_le_norm_natCast {n : ℕ} (hn_ne : n ≠ 0) (hn : n < primeNo
     ‖ιₚ (piPrime d p)‖ ≤ ‖(n : ℂ_[p])‖ := by
   have hp : p.Prime := Fact.out
   by_cases h_inert : chiK d p = -1
-  · have hd : p ≠ d := by
-      rintro rfl
-      simp [chiK, ZMod.natCast_self] at h_inert
+  · have hd : p ≠ d := ne_of_chiK_eq_neg_one h_inert
     have hn_lt : n < p ^ 2 := by rwa [primeNorm, ite_eq_left h_inert] at hn
     have h_val : padicValNat p n ≤ 1 := Nat.padicValNat_def ▸
       Nat.le_of_lt_succ ((multiplicity_le_nat_log n).trans_lt (Nat.log_lt_of_lt_pow hn_ne hn_lt))

@@ -3,6 +3,7 @@ module
 import Mathlib.Algebra.AffineMonoid.UniqueSums
 import Mathlib.Dynamics.PeriodicPts.Defs
 import TauCeti.FieldTheory.Finite.MinpolyOrbit
+import TauCeti.NumberTheory.NumberField.CMField.ResidueField
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 public import Lib.Adelic.Adeles.Basic
 
@@ -22,16 +23,15 @@ so places of prime norm are split. The file also contains a summation lemma.
 
 ## Main definitions and results
 
-* `New.card_selfAdjoint`: the size of a finite field with an involution that moves `√-1`.
 * `New.two_notMem_of_star_eq`: if `E` contains an integer of trace `1` and even norm over its
   maximal real subfield, a place with `star w = w` does not lie above `2`;
-  `New.HasPrimitiveRoot5040.isSplit_of_two_mem` is the case of the hypothesis
-  `New.HasPrimitiveRoot5040 E`.
+  `HasEnoughRootsOfUnity.isSplit_of_two_mem` is the case of the hypothesis
+  `HasEnoughRootsOfUnity E 5040`.
 * `New.exists_sq_eq_q_of_star_eq`: if `E` contains `√-1`, a place fixed by conjugation and not above
-  `2` has norm `w.q = r ^ 2` with `r % 4 = 3`; `New.HasPrimitiveRoot5040.exists_sq_eq_q_of_inert`
-  applies this to a field satisfying `New.HasPrimitiveRoot5040 E`.
+  `2` has norm `w.q = r ^ 2` with `r % 4 = 3`; `HasEnoughRootsOfUnity.exists_sq_eq_q_of_inert`
+  applies this to a field satisfying `HasEnoughRootsOfUnity E 5040`.
 * `New.finite_prime_q_star_eq`, `New.isSplit_of_q_prime`: all but finitely many places of prime norm
-  are moved by the conjugation, and all of them under the hypothesis `New.HasPrimitiveRoot5040 E`.
+  are moved by the conjugation, and all of them under the hypothesis `HasEnoughRootsOfUnity E 5040`.
 * `New.root_pow_card_pow_eq_self_iff`, `New.root_pow_card_pow_eq_iff_modEq`: `x^(q^n) = x` iff
   `deg P ∣ n`, and `x^(q^a) = x^(q^b)` iff `a ≡ b` modulo `deg P`.
 * `New.aroots_eq_frobenius_orbit`, `New.aroots_pow_eq_frobenius_orbit`: with multiplicity, the roots
@@ -48,44 +48,14 @@ Known: standard facts on finite fields and on residue fields of CM fields.
 /-!
 ## Residue fields at self-conjugate places of a CM field
 
-A count of the fixed points of an involution of a finite field, applied to the residue fields at
-the finite places of a CM field `E` fixed by complex conjugation. If `E` has a primitive root of
-unity of order `5040`, its integers contain a square root `i` of `-1` with `star i = -i`, and an `ω`
-with `ω + star ω = 1` and `ω * star ω` even.
+Residue-field cardinalities at the finite places of a CM field `E` fixed by complex conjugation.
+If `E` has a primitive root of unity of order `5040`, its integers contain a square root `i` of
+`-1` with `star i = -i`, and an `ω` with `ω + star ω = 1` and `ω * star ω` even.
 -/
 
 section InertResidue
 
-open Nat NumberField New HasPrimitiveRoot5040 FiniteField Ideal Quotient selfAdjoint
-
-/-- Given a square root `i` of `-1` in a field `k` with `star i ≠ i`, pairs of
-elements of `selfAdjoint k` are in bijection with `k` via `(x, y) ↦ (x - i * y) / 2`. -/
-private lemma card_pairs_selfAdjoint_eq {k : Type*} [Field k] [StarRing k]
-    {i : k} (hi_sq : i * i = -1) (hi_moved : star i ≠ i) :
-    Nat.card (selfAdjoint k × selfAdjoint k) = Nat.card k := by
-  -- `star i` is a square root of `-1` other than `i`, so it is `-i`, and `-i ≠ i` gives `2 ≠ 0`.
-  have h_star : star i = -i := by grind [star_mul, star_neg, star_one, mul_self_eq_mul_self_iff]
-  refine card_congr ⟨fun (x, y) ↦ (x - i * y) / 2,
-    fun z ↦ (⟨z + star z, .add_star_self z⟩, ⟨i * z + star (i * z), .add_star_self _⟩),
-    fun ⟨⟨x, hx⟩, ⟨y, hy⟩⟩ ↦ by
-      simp [mem_iff.1 hx, mem_iff.1 hy, h_star]
-      grind,
-    fun z ↦ by grind [star_mul']⟩
-
-/-- A finite field with an involution that moves a square root of `-1` has `r ^ 2` elements,
-where `r`, the number of fixed points, is `3` modulo `4`. -/
-lemma New.card_selfAdjoint {k : Type*} [Field k] [StarRing k] [Finite k] {i : k}
-    (hi_sq : i * i = -1) (hi_moved : star i ≠ i) :
-    Nat.card (selfAdjoint k) ^ 2 = Nat.card k ∧ Nat.card (selfAdjoint k) % 4 = 3 := by
-  refine ⟨?_, ?_⟩
-  · rw [sq, ← card_prod]
-    exact card_pairs_selfAdjoint_eq hi_sq hi_moved
-  -- `-1` is not a square in the field of fixed points: its square roots `±i` are moved.
-  · cases nonempty_fintype (selfAdjoint k)
-    by_contra h
-    obtain ⟨⟨x, hx⟩, hx_sq⟩ := isSquare_neg_one_iff.2 (by rwa [Fintype.card_eq_nat_card])
-    have : x * x = i * i := by simpa [hi_sq, Subtype.ext_iff] using hx_sq.symm
-    grind [mul_self_eq_mul_self_iff, star_neg, mem_iff.1 hx]
+open Nat NumberField New HasEnoughRootsOfUnity FiniteField Ideal Quotient
 
 section
 
@@ -108,21 +78,32 @@ elements of its residue field, is `r²` with `r ≡ 3` modulo `4`. -/
 lemma New.exists_sq_eq_q_of_star_eq {i : 𝓞 E} (hi_sq : i * i = -1) (hi_star : star i = -i)
     (h_two : 2 ∉ w.asIdeal) (hw : star w = w) :
     ∃ r : ℕ, r ^ 2 = w.q ∧ r % 4 = 3 := by
-  -- Conjugation descends to an involution of the residue field. It moves the image of `i`, because
-  -- `w` does not lie over `2`; so `New.card_selfAdjoint` applies.
-  let : Field (𝓞 E ⧸ w.asIdeal) := Quotient.field w.asIdeal
-  let π : 𝓞 E →+* 𝓞 E ⧸ w.asIdeal := Ideal.Quotient.mk w.asIdeal
-  let conj : 𝓞 E ⧸ w.asIdeal →+* 𝓞 E ⧸ w.asIdeal :=
-    quotientMap w.asIdeal (starRingEnd (𝓞 E)) fun x _ ↦ mem_star_place.1 (by rwa [hw])
-  let : StarRing (𝓞 E ⧸ w.asIdeal) := starRingOfInvolution conj <|
-    Ideal.Quotient.mk_surjective.forall.2 fun x ↦ congrArg π (star_star x)
-  have πi_sq : π i * π i = -1 := by simp [← map_mul, hi_sq]
-  have two_ne : (2 : 𝓞 E ⧸ w.asIdeal) ≠ 0 := by
-    simpa [← map_ofNat π 2, π, eq_zero_iff_mem] using h_two
-  have star_πi : star (π i) = -π i := (congrArg π hi_star).trans (map_neg π i)
-  have star_πi_ne : star (π i) ≠ π i := by grind
+  have := w.isMaximal
+  have h_star (x : 𝓞 E) : IsCMField.ringOfIntegersComplexConj E x ∈ w.asIdeal ↔ x ∈ w.asIdeal := by
+    change star x ∈ w.asIdeal ↔ x ∈ w.asIdeal
+    rw [← mem_star_place, hw]
+  have hw_map : w.asIdeal.map (IsCMField.ringOfIntegersComplexConj E) = w.asIdeal :=
+    le_antisymm (Ideal.map_le_iff_le_comap.2 fun x hx ↦ (h_star x).2 hx) fun x hx ↦
+      star_star x ▸ Ideal.mem_map_of_mem (IsCMField.ringOfIntegersComplexConj E) ((h_star x).2 hx)
+  have hi2 : i ^ 2 = -1 := by rwa [sq]
+  -- Conjugation moves `i` modulo `w`, since `conj i - i = -(2 * i)` and neither `2` nor `i` lies
+  -- in `w`.
+  have hne : ∃ x, IsCMField.ringOfIntegersComplexConj E x - x ∉ w.asIdeal := by
+    refine ⟨i, fun h ↦ ?_⟩
+    have h_mul : 2 * i ∈ w.asIdeal := by
+      have h_eq : IsCMField.ringOfIntegersComplexConj E i - i = -(2 * i) := by
+        change star i - i = -(2 * i)
+        rw [hi_star]
+        ring
+      rwa [h_eq, neg_mem_iff] at h
+    rcases w.isPrime.mem_or_mem h_mul with h2 | hi
+    · exact h_two h2
+    · exact w.isPrime.one_notMem (by
+        convert w.asIdeal.mul_mem_left (-i) hi using 1
+        linear_combination hi_sq)
   rw [FinPlace.q, absNorm_apply, Submodule.cardQuot_apply]
-  exact ⟨Nat.card (selfAdjoint (𝓞 E ⧸ w.asIdeal)), card_selfAdjoint πi_sq star_πi_ne⟩
+  exact ⟨_, (IsCMField.natCard_quotient_eq_sq w.asIdeal hw_map hne).symm,
+    IsCMField.natCard_quotient_under_mod_four_eq_three w.asIdeal hw_map hi2 h_two⟩
 
 end
 
@@ -140,27 +121,20 @@ lemma New.finite_prime_q_star_eq (E : Type*) [Field E] [NumberField E] [IsCMFiel
     exact IsCMField.complexConj_ne_one E (AlgEquiv.ext fun x ↦ RingHom.congr_fun h_conj x)
   have h_divisors : {w : FinPlace E | y - star y ∈ w.asIdeal}.Finite := by
     simp [← dvd_span_singleton, finite_factors, hy]
-  refine h_divisors.subset fun w ⟨hq_prime, hw⟩ ↦ ?_
-  have : Fact w.q.Prime := ⟨hq_prime⟩
-  obtain ⟨n, hn⟩ : ∃ n : ℤ, n • (1 : 𝓞 E ⧸ w.asIdeal) = Ideal.Quotient.mk w.asIdeal y :=
-    mem_zmultiples_of_prime_card (p := w.q)
-      (by rw [FinPlace.q, absNorm_apply, Submodule.cardQuot_apply]) one_ne_zero
-  have h_mem : y - n ∈ w.asIdeal := Ideal.Quotient.eq.1 (by simp [← hn])
-  have h_star_mem : star (y - n) ∈ w.asIdeal := mem_star_place.1 (by rwa [hw])
-  simpa using w.asIdeal.sub_mem h_mem h_star_mem
+  exact h_divisors.subset fun w ⟨hq, hw⟩ ↦ w.sub_star_mem_of_prime_norm hq hw y
 
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E] [HasPrimitiveRoot5040 E]
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] [HasEnoughRootsOfUnity E 5040]
   {w : FinPlace E}
 
 /-- If the CM field `E` contains a primitive root of unity of order `5040`, a finite place above
 `2` is split, that is, moved by complex conjugation. -/
-lemma New.HasPrimitiveRoot5040.isSplit_of_two_mem (h_two : (2 : 𝓞 E) ∈ w.asIdeal) : w.IsSplit := by
+lemma HasEnoughRootsOfUnity.isSplit_of_two_mem (h_two : (2 : 𝓞 E) ∈ w.asIdeal) : w.IsSplit := by
   obtain ⟨ω, h_trace, h_norm⟩ := exists_add_star_eq_one_mul_star_eq_two (E := E)
   exact fun hw : star w = w ↦ two_notMem_of_star_eq h_trace h_norm.symm.dvd hw h_two
 
 /-- If the CM field `E` contains a primitive root of unity of order `5040`, the norm `w.q` of a
 finite place `w` fixed by conjugation is `r²` with `r ≡ 3` modulo `4`. -/
-lemma New.HasPrimitiveRoot5040.exists_sq_eq_q_of_inert (hw : star w = w) :
+lemma HasEnoughRootsOfUnity.exists_sq_eq_q_of_inert (hw : star w = w) :
     ∃ r : ℕ, r ^ 2 = w.q ∧ r % 4 = 3 := by
   obtain ⟨i, hi_sq, hi_star⟩ := exists_mul_self_eq_neg_one (E := E)
   exact exists_sq_eq_q_of_star_eq hi_sq hi_star (fun h_two ↦ isSplit_of_two_mem h_two hw) hw

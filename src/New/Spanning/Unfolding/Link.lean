@@ -565,10 +565,16 @@ lemma linearIndependent_col_frameImage (γ : S.G E) :
     LinearIndependent E (frameImage γ.val.val).col :=
   (linearIndependent_cols_of_isUnit γ.val.isUnit).comp _ besselFrame_injective
 
+/-- The span of `m` distinct vectors of the image under an isometry `γ` of the Bessel frame
+has rank `m`. -/
+lemma finrank_colSpan_frameImage_submatrix (γ : S.G E) {m : ℕ} {f : Fin m → Fin (𝔰.ϱ + 1)}
+    (hf : Injective f) : finrank E (colSpan ((frameImage γ.val.val).submatrix id f)) = m := by
+  rw [colSpan, range_mulVecLin, finrank_span_eq_card, Fintype.card_fin]
+  exact (linearIndependent_col_frameImage γ).comp _ hf
+
 /-- The space `γ A`, spanned by `γ e_1, …, γ e_ϱ`, has rank `ϱ`. -/
-lemma finrank_isotropicSpan_coe (γ : S.G E) : finrank E (isotropicSpan γ.val.val) = 𝔰.ϱ := by
-  rw [isotropicSpan, colSpan, range_mulVecLin, finrank_span_eq_card, Fintype.card_fin]
-  exact (linearIndependent_col_frameImage γ).comp _ (castSucc_injective 𝔰.ϱ)
+lemma finrank_isotropicSpan_coe (γ : S.G E) : finrank E (isotropicSpan γ.val.val) = 𝔰.ϱ :=
+  finrank_colSpan_frameImage_submatrix γ (castSucc_injective 𝔰.ϱ)
 
 /-- The columns `e_1, …, e_ϱ, γ e_1, …, γ e_ϱ` of `isotropicFramePair γ` span `A + γ A`, where `A`
 is the span of `e_1, …, e_ϱ`. -/
@@ -625,7 +631,7 @@ lemma finrank_link (γ : S.G E) : finrank E (link γ) = 𝔰.k + 1 := by
     rank_isotropicFramePair_add_finrank_commonIsotropic γ
   have h_perp : (isotropicFramePair γ).rank + finrank E (isotropicPerp γ) = 𝔰.r :=
     rank_add_finrank_isotropicPerp γ
-  have h_r : 𝔰.r = 𝔰.ϱ + (𝔰.k + 1 + 𝔰.ϱ) := by simp [Shape.r]
+  have h_r := 𝔰.r_eq
   lia
 
 /-- A linear map from pairs of middle coordinate vectors to middle coordinate vectors that is

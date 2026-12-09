@@ -150,6 +150,27 @@ lemma arrowProduct_integrated_polyVector (P : MvPolynomial (NumberField.Infinite
   -- the two descriptions of the renamed variables of `P` and `Q` agree by definition
   rfl
 
+/-- Pointwise Weil reordering identity: given the theta-product factor `z` for `arrowProduct`,
+multiplying `z * θ (twistedPairWeil (rankTwist b) (r, g) f')` by
+`θ (twistedPairWeil (rankTwist a) (x, r) f) * v` equals
+`v * θ (tripleWeil a b (x, r, g) (arrowProduct f f'))`. -/
+private lemma mul_theta_twistedPairWeil_mul_eq
+    {a b : AutChar E} {z : ℂ}
+    (hz : ∀ (f₁ : 𝒮 ((stdSpace E X).hom (stdSpace E X')))
+      (f₂ : 𝒮 ((stdSpace E X').hom (stdSpace E X''))),
+      θ ((stdSpace E X').hom (flipSum (stdSpace E X) (stdSpace E X''))) (arrowProduct f₁ f₂) =
+        z * (((stdSpace E X).hom (stdSpace E X')).θ f₁ *
+          ((stdSpace E X').hom (stdSpace E X'')).θ f₂))
+    (f : 𝒮 ((stdSpace E X).hom (stdSpace E X')))
+    (f' : 𝒮 ((stdSpace E X').hom (stdSpace E X'')))
+    (x : G E (1 : X → ℤˣ)) (r : G E (1 : X' → ℤˣ)) (g : G E (1 : X'' → ℤˣ)) (v : ℂ) :
+    z * θ ((stdSpace E X').hom (stdSpace E X'')) (twistedPairWeil (rankTwist b) (r, g) f') *
+        (θ ((stdSpace E X).hom (stdSpace E X')) (twistedPairWeil (rankTwist a) (x, r) f) * v) =
+      v * θ ((stdSpace E X').hom (flipSum (stdSpace E X) (stdSpace E X'')))
+        (tripleWeil (V'' := stdSpace E X'') a b (x, r, g) (arrowProduct f f')) := by
+  have h_reorder (θQ θP : ℂ) : z * θQ * (θP * v) = v * (z * (θP * θQ)) := by ring
+  rw [h_reorder, ← hz, arrowProduct_twistedPairWeil]
+
 /-- Write U(X) for the adelic unitary group of the standard definite space `stdSpace E X`, and
 `flipSum` for the sum X⁻ ⊕ X'' of X with its form negated and X''. Let the families `k`, `k'`
 compute the theta lifts of algebraic forms from `X` to `X'` and from `X'` to `X''` (`IsThetaLift`)
@@ -261,14 +282,28 @@ lemma integral_theta_tripleWeil_eq_lift_comp {κ : NumberField.InfinitePlace E �
     -- the kernel of `P Q` is `z` times the product of the two theta kernels.
     have h_lift : L o (Φ ⊗ₜ Φ') φ = k' o Φ' (k o Φ φ) := by simp [L]
     rw [h_lift, ← ht'', hJ, integral_prod_symm _ (hF _)]
+    simp only [← ht', F, _root_.smul_apply, ContinuousLinearMap.comp_apply, smul_eq_mul, map_smul]
     refine integral_congr_ae (.of_forall fun r ↦ ?_)
-    simp only [← ht', ← integral_const_mul]
+    dsimp only
+    rw [← integral_const_mul]
     refine integral_congr_ae (.of_forall fun x ↦ ?_)
-    simp only [F, map_smul, smul_eq_mul, mul_assoc, _root_.smul_apply,
-      ContinuousLinearMap.comp_apply]
-    have h_reorder (θQ θP c : ℂ) : z * (θQ * (θP * c)) = c * (z * (θP * θQ)) := by ring
-    rw [h_reorder, ← hz, arrowProduct_twistedPairWeil, arrowProduct_integrated_polyVector]
-    rfl
+    dsimp only
+    have h_integrand :
+        z * θ ((stdSpace E X').hom (stdSpace E X''))
+            (twistedPairWeil (rankTwist (b o)) (r, g)
+              (integrated ((stdSpace E X').hom (stdSpace E X'')) (polyVector _ Q) Φ')) *
+            (θ ((stdSpace E X).hom (stdSpace E X'))
+              (twistedPairWeil (rankTwist (a o)) (x, r)
+                (integrated ((stdSpace E X).hom (stdSpace E X')) (polyVector _ P) Φ)) *
+              algFormCoeff 1 t φ x) =
+          algFormCoeff 1 t φ x *
+            θ ((stdSpace E X').hom (flipSum (stdSpace E X) (stdSpace E X'')))
+              (tripleWeil (V'' := stdSpace E X'') (a o) (b o) (x, r, g)
+                (arrowProduct
+                  (integrated ((stdSpace E X).hom (stdSpace E X')) (polyVector _ P) Φ)
+                  (integrated ((stdSpace E X').hom (stdSpace E X'')) (polyVector _ Q) Φ'))) :=
+      mul_theta_twistedPairWeil_mul_eq hz _ _ x r g _
+    exact h_integrand.trans (by rw [arrowProduct_integrated_polyVector]; rfl)
   | add y y' ih ih' =>
     rw [map_add, LinearMap.add_apply, map_add, Pi.add_apply, ih, ih']
     simp [J]
@@ -343,6 +378,44 @@ lemma formAdjoint_fromRows (A : Matrix ι ι' (𝔸 E)) (B : Matrix ι'' ι' (�
     Matrix.fromCols_mul_fromBlocks]
   simp
 
+/-- The difference in rational coordinates between `stackedStringMap Y Y' Y'' * (n - 1)` and its
+degree-zero part along the hyperbolic planes. -/
+private noncomputable abbrev DoubleLiftData.stackedStringDiff (D : DoubleLiftData X'' q Y Y' Y'')
+    (n : G E ε') : (ι ⊕ ι'') × ι' → 𝔸 E :=
+  matrixToVec (stackedStringMap Y Y' Y'' * (V'.ratCoordMatrix n - 1)) -
+    (D.homZeroPart.splitting.i.map toAdele *
+      ((stdSpace E X').hom (hyperbolicSum q (flipSum (stdSpace E X) (stdSpace E X'')))).x.val) *ᵥ
+      ((removePlanes q (flipSum (stdSpace E X) (stdSpace E X''))).homTarget (stdSpace E X')).kAdelic
+      *ᵥ fun p : q × X' ↦
+        ↑Y'.genericConst * (V'.ratCoordMatrix n - 1) (D.gradeOne p.1) (Y'.indexEquiv (.inl p.2))
+
+/-- For `n ∈ Y'.unipotent`, the difference `D.stackedStringDiff n` vanishes on all entries of
+non-positive degree. -/
+private lemma DoubleLiftData.stackedStringDiff_eq_zero_of_not_pos_degree
+    (D : DoubleLiftData X'' q Y Y' Y'') {n : G E ε'} (hn : n ∈ Y'.unipotent)
+    (p : (ι ⊕ ι'') × ι') (hp : ¬0 < (Y.gradeOf ⊕ᵥ Y''.gradeOf) p.1 - Y'.gradeOf p.2) :
+    D.stackedStringDiff n p = 0 := by
+  obtain rfl : s' = s - 1 := D.length_middle
+  obtain rfl : s'' = s - 1 - 1 := D.length_last
+  obtain h_ne | ⟨⟨i, l⟩, rfl⟩ := not_or_of_imp (D.homZeroPart.mem_range_index p).mpr
+  · -- negative degree: `stackedStringMap` has degree ≥ -1 and n - 1 has degree ≥ 1, so the first
+    -- term vanishes; the second term lives in degree zero
+    have h_deg : HasDegreeGe (Y.gradeOf ⊕ᵥ Y''.gradeOf) Y'.gradeOf (-1)
+        (stackedStringMap Y Y' Y'') := by
+      rintro (i | i)
+      · simp +contextual [stackedStringMap, Y.formAdjoint_apply Y',
+          Y.hasDegreeGe_neg_one_stringMap _, add_comm]
+      · exact Y'.hasDegreeGe_neg_one_stringMap i
+    simp [stackedStringDiff, D.homZeroPart.incl_eq_zero, h_ne,
+      ↓h_deg.mul (Y'.mem_unipotent.mp hn) le_rfl p.1 p.2 (by omega), GradeZeroPart.splitting,
+      matrixToVec, Matrix.mul_apply, mulVec, dotProduct]
+  · -- degree zero: p is a basis vector of the weight-zero part; compute the entry by
+    -- `D.stackedStringMap_apply`
+    simp [stackedStringDiff, homZeroPart, GradeZeroPart.hom, D.stackedStringMap_apply, homTarget,
+      removePlanes, inclMatrix, sum_prod_type, apply_ite toAdele, sum_mul, sum_comm, kAdelic,
+      Matrix.mul_assoc, GradeZeroPart.splitting, Matrix.one_apply, matrixToVec, Matrix.mul_apply,
+      mulVec, dotProduct, mul_assoc]
+
 /-- Let `D` be data for the two consecutive lifts `Y → Y' → Y''`, and let `n` be a unipotent element
 of U(V'), with matrix `V'.ratCoordMatrix n` in rational coordinates. Let
 `S = stackedStringMap Y Y' Y''` be the map (T*, T') from V' to V⁻ ⊕ V'' made of the maps `T`, `T'`
@@ -361,36 +434,11 @@ lemma DoubleLiftData.exists_add_eq_homAtPoint_stackedStringMap (D : DoubleLiftDa
             ↑Y'.genericConst * (V'.ratCoordMatrix n - 1) (D.gradeOne p.1)
               (Y'.indexEquiv (Sum.inl p.2))) =
         V'.homAtPoint (flipSum V V'') (stackedStringMap Y Y' Y'' * (V'.ratCoordMatrix n - 1)) := by
-  obtain rfl : s' = s - 1 := D.length_middle
-  obtain rfl : s'' = s - 1 - 1 := D.length_last
   -- in rational coordinates, the difference u of the two vectors lives in positive degree
   let σ := D.homZeroPart.splitting
-  let planes := (removePlanes q (flipSum (stdSpace E X) (stdSpace E X''))).homTarget (stdSpace E X')
-  let u : (ι ⊕ ι'') × ι' → 𝔸 E :=
-    matrixToVec (stackedStringMap Y Y' Y'' * (V'.ratCoordMatrix n - 1)) -
-      (σ.i.map toAdele *
-        ((stdSpace E X').hom (hyperbolicSum q (flipSum (stdSpace E X) (stdSpace E X'')))).x.val) *ᵥ
-        planes.kAdelic *ᵥ fun p : q × X' ↦
-          ↑Y'.genericConst * (V'.ratCoordMatrix n - 1) (D.gradeOne p.1) (Y'.indexEquiv (.inl p.2))
-  have hu (p) (hp : ¬0 < (Y.gradeOf ⊕ᵥ Y''.gradeOf) p.1 - Y'.gradeOf p.2) : u p = 0 := by
-    obtain h_ne | ⟨⟨i, l⟩, rfl⟩ := not_or_of_imp (D.homZeroPart.mem_range_index p).mpr
-    · -- negative degree: `stackedStringMap` has degree ≥ -1 and n - 1 has degree ≥ 1, so the first
-      -- term vanishes; the second term lives in degree zero
-      have h_deg : HasDegreeGe (Y.gradeOf ⊕ᵥ Y''.gradeOf) Y'.gradeOf (-1)
-          (stackedStringMap Y Y' Y'') := by
-        rintro (i | i)
-        · simp +contextual [stackedStringMap, Y.formAdjoint_apply Y',
-            Y.hasDegreeGe_neg_one_stringMap _, add_comm]
-        · exact Y'.hasDegreeGe_neg_one_stringMap i
-      simp [u, σ, D.homZeroPart.incl_eq_zero, h_ne,
-        ↓h_deg.mul (Y'.mem_unipotent.mp hn) le_rfl p.1 p.2 (by omega), GradeZeroPart.splitting,
-        matrixToVec, Matrix.mul_apply, mulVec, dotProduct]
-    · -- degree zero: p is a basis vector of the weight-zero part; compute the entry by
-      -- `D.stackedStringMap_apply`
-      simp [u, σ, planes, homZeroPart, GradeZeroPart.hom, D.stackedStringMap_apply, homTarget,
-        removePlanes, inclMatrix, sum_prod_type, apply_ite toAdele, sum_mul, sum_comm, kAdelic,
-        Matrix.mul_assoc, GradeZeroPart.splitting, Matrix.one_apply, matrixToVec, Matrix.mul_apply,
-        mulVec, dotProduct, mul_assoc]
+  let u : (ι ⊕ ι'') × ι' → 𝔸 E := stackedStringDiff D n
+  have hu (p) (hp : ¬0 < (Y.gradeOf ⊕ᵥ Y''.gradeOf) p.1 - Y'.gradeOf p.2) : u p = 0 :=
+    stackedStringDiff_eq_zero_of_not_pos_degree D hn p hp
   -- the frame `k` returns `u`, and the frame `i` adds back what was subtracted
   use u ∘ val
   rw [show σ.kAdelic *ᵥ u ∘ val = (↑(V'.hom (flipSum V V'')).x⁻¹ : Matrix _ _ _) *ᵥ u from

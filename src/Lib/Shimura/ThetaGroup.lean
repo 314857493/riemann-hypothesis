@@ -100,6 +100,8 @@ the R-module H⁰(L) of global sections. -/
 def coordSection (j : ι) : L.H0 R :=
   ⟨fun i ↦ L.transition i j, h.isSection j, fun _ _ _ ht ↦ h.transition_eq_zero j ht⟩
 
+/-- On the `i`-th chart, the `j`-th coordinate section `coordSection h j` is the transition
+function `L.transition i j`. -/
 lemma coordSection_val (i j : ι) : (coordSection h j).val i = L.transition i j :=
   rfl
 
@@ -119,6 +121,8 @@ lemma H0_ext {r s : L.H0 R}
   · exact h_agree (hr_reg i) (hs_reg i) B t ht
   · rw [hr_zero i B t ht, hs_zero i B t ht]
 
+/-- Scalar multiplication on `L.H0 R` acts pointwise on each chart via the structure map
+`R → B` of the point `t : Spec B ⟶ X.left`. -/
 @[local simp]
 lemma H0_smul (a : R) (s : L.H0 R) (i : ι) (B : CommRingCat) (t : Spec B ⟶ X.left) :
     (a • s).val i B t = (preimage (t ≫ X.hom)).hom a * s.val i B t :=
@@ -368,6 +372,7 @@ lemma IsTranslationLift.mul {w : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ A}
   simpa [← comp_left, add_assoc, IsTranslationLift, comp_add, FunLike.coe_mul_eq_comp] using
     hΦ.comp hΨ
 
+/-- If `Φ` lifts the translation by `z`, then `Φ ^ k` lifts the translation by `k • z`. -/
 lemma IsTranslationLift.pow (hΦ : IsTranslationLift L z Φ) (k : ℕ) :
     IsTranslationLift L (k • z) (Φ ^ k) := by
   induction k with
@@ -402,8 +407,8 @@ private lemma IsTranslationLift.commute_pow_of_nsmul_eq_zero
   apply hΦ.injective
   simpa [pow_mul_comm', ← mul_assoc] using LinearMap.congr_fun h_commute.eq v
 
-/-- Relate existence of a translation lift on `L` along `z` to equality of `L.picClass`
-with its pullback along `(translation z).left`. -/
+/-- There exists a translation lift on `L` along `z` if and only if `L.picClass` equals its
+pullback along `(translation z).left`. -/
 private lemma exists_translationLift_iff_picClass_eq_pull :
     (∃ Φ : Module.End R ↥(L.H0 R), IsTranslationLift L z Φ) ↔
       L.picClass = L.picClass.pull (translation z).left :=

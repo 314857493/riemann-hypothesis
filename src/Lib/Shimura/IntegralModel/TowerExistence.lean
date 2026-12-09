@@ -56,23 +56,23 @@ open NumberField CategoryTheory AlgebraicGeometry IsLocalRing CommRingCat New.Va
   ULift QuotientGroup Category Function ReducedClosure Finset IncidenceAlgebra Filter Algebra
   RingHom Over Finsupp ModuliPoint UniversalFamily
 
-/-- The Möbius coefficients `(-1) ^ r * q ^ (r.choose 2)`, with `r = Module.finrank (ResField w) A`
-the dimension of `A`, of the subspaces `A` of `k ^ n`, `k` the residue field of `w`, cancel along
-every map that depends only on `A ⊔ W` for some `W ≠ ⊥`. -/
-lemma New.Variety.cancels_moebius_of_factorsThrough_sup {E n : Type} {X : Type*} [Field E]
-    [NumberField E] [Fintype n] {w : FinPlace E} {W : Submodule (ResField w) (n → ResField w)}
-    (hW : W ≠ ⊥) {v : Submodule (ResField w) (n → ResField w) → X} (hv : v.FactorsThrough (· ⊔ W)) :
-    Cancels
-      (fun A : Submodule (ResField w) (n → ResField w) ↦
-        (-1) ^ Module.finrank (ResField w) A * w.q ^ (Module.finrank (ResField w) A).choose 2)
-      v := by
-  classical
-  let μ (A : Submodule (ResField w) (n → ResField w)) : ℤ :=
-    (-1) ^ Module.finrank (ResField w) A * w.q ^ (Module.finrank (ResField w) A).choose 2
-  let F (B : Submodule (ResField w) (n → ResField w)) : ℤ := ∑ A with A ⊔ W = B, μ A
-  -- Summing `F` below `B` sums `μ` over the `A` with `A ⊔ W ≤ B`. This is empty unless `W ≤ B`;
-  -- then it is the product in `q_binomial_submodule` at `X = 1`, whose first factor `1 - q ^ 0` is
-  -- zero.
+/-- The Möbius coefficient `(-1) ^ r * q ^ (r.choose 2)` of a subspace `A` of `(ResField w) ^ n`,
+where `r = Module.finrank (ResField w) A` and `q = w.q`. -/
+private noncomputable def New.Variety.moebiusCoeff {E n : Type} [Field E] [NumberField E]
+    {w : FinPlace E} (A : Submodule (ResField w) (n → ResField w)) : ℤ :=
+  (-1) ^ Module.finrank (ResField w) A * w.q ^ (Module.finrank (ResField w) A).choose 2
+
+open Classical in
+/-- For a nonzero subspace `W` of `(ResField w) ^ n` and any subspace `B`, the Möbius coefficients
+`moebiusCoeff A` sum to zero over all subspaces `A` with `A ⊔ W = B`. -/
+private lemma New.Variety.sum_moebius_sup_eq_zero {E n : Type} [Field E] [NumberField E]
+    [Fintype n] {w : FinPlace E} {W : Submodule (ResField w) (n → ResField w)} (hW : W ≠ ⊥)
+    (B : Submodule (ResField w) (n → ResField w)) :
+    ∑ A : Submodule (ResField w) (n → ResField w) with A ⊔ W = B, moebiusCoeff A = 0 := by
+  let F (B : Submodule (ResField w) (n → ResField w)) : ℤ := ∑ A with A ⊔ W = B, moebiusCoeff A
+  -- Summing `F` below `B` sums `moebiusCoeff` over the `A` with `A ⊔ W ≤ B`. This is empty unless
+  -- `W ≤ B`; then it is the product in `q_binomial_submodule` at `X = 1`, whose first factor
+  -- `1 - q ^ 0` is zero.
   let : LocallyFiniteOrder (Submodule (ResField w) (n → ResField w)) := Fintype.toLocallyFiniteOrder
   have sum_F (B : Submodule (ResField w) (n → ResField w)) : 0 = ∑ B' ∈ Finset.Iic B, F B' := by
     refine .trans ?_ (sum_fiberwise_eq_sum_filter ..).symm
@@ -83,11 +83,11 @@ lemma New.Variety.cancels_moebius_of_factorsThrough_sup {E n : Type} {X : Type*}
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_Iic, sup_le_iff, h,
           and_true]
       rw [hfilt, ← Int.cast_inj (α := ℂ), Int.cast_zero, Int.cast_sum]
-      have hcast : (∑ A ∈ Finset.univ.filter (· ≤ B), (μ A : ℂ)) =
+      have hcast : (∑ A ∈ Finset.univ.filter (· ≤ B), (moebiusCoeff A : ℂ)) =
           ∑ A ∈ Finset.univ.filter (· ≤ B), heckePolyCoeff 1 A :=
         Finset.sum_congr rfl fun A _ ↦ by
-          simp only [μ, heckePolyCoeff, Int.cast_mul, Int.cast_pow, Int.cast_neg, Int.cast_one,
-            Int.cast_natCast, card_ResField]
+          simp only [moebiusCoeff, heckePolyCoeff, Int.cast_mul, Int.cast_pow, Int.cast_neg,
+            Int.cast_one, Int.cast_natCast, card_ResField]
       rw [hcast, q_binomial_submodule, SiegelWeil.qPochhammer]
       have hpos : 0 < Module.finrank (ResField w) B :=
         pos_iff_ne_zero.mpr (mt Submodule.finrank_eq_zero.mp (ne_bot_of_le_ne_bot hW h))
@@ -99,18 +99,29 @@ lemma New.Variety.cancels_moebius_of_factorsThrough_sup {E n : Type} {X : Type*}
         intro A _ hle
         exact h (le_sup_right.trans (Finset.mem_Iic.mp hle))
       rw [hfilt, Finset.sum_empty]
-  have F_eq_zero (B : Submodule (ResField w) (n → ResField w)) : F B = 0 := by
-    simpa only [Pi.zero_apply, mul_zero, sum_const_zero] using moebius_inversion_bot F 0 sum_F B
+  simpa only [Pi.zero_apply, mul_zero, sum_const_zero] using moebius_inversion_bot F 0 sum_F B
+
+/-- The Möbius coefficients `(-1) ^ r * q ^ (r.choose 2)`, with `r = Module.finrank (ResField w) A`
+the dimension of `A`, of the subspaces `A` of `k ^ n`, `k` the residue field of `w`, cancel along
+every map that depends only on `A ⊔ W` for some `W ≠ ⊥`. -/
+lemma New.Variety.cancels_moebius_of_factorsThrough_sup {E n : Type} {X : Type*} [Field E]
+    [NumberField E] [Fintype n] {w : FinPlace E} {W : Submodule (ResField w) (n → ResField w)}
+    (hW : W ≠ ⊥) {v : Submodule (ResField w) (n → ResField w) → X} (hv : v.FactorsThrough (· ⊔ W)) :
+    Cancels
+      (fun A : Submodule (ResField w) (n → ResField w) ↦
+        (-1) ^ Module.finrank (ResField w) A * w.q ^ (Module.finrank (ResField w) A).choose 2)
+      v := by
+  classical
   -- Group by the common image and use the vanishing coefficient on each fibre.
   refine Cancels.mono (v := fun A ↦ A ⊔ W) ?_ hv
-  change ∑ A, μ A • FreeAddCommGroup.of (A ⊔ W) = 0
+  change ∑ A, moebiusCoeff A • FreeAddCommGroup.of (A ⊔ W) = 0
   rw [← Finset.sum_fiberwise univ (fun A ↦ A ⊔ W)]
   refine Finset.sum_eq_zero fun B _ ↦ ?_
   calc
-    _ = F B • FreeAddCommGroup.of B := by
-      simp only [F, Finset.sum_smul]
+    _ = (∑ A with A ⊔ W = B, moebiusCoeff A) • FreeAddCommGroup.of B := by
+      rw [Finset.sum_smul]
       exact Finset.sum_congr rfl fun A hA ↦ by rw [(mem_filter.mp hA).2]
-    _ = 0 := by rw [F_eq_zero, zero_smul]
+    _ = 0 := by rw [sum_moebius_sup_eq_zero hW B, zero_smul]
 
 /-- Suppose `D.β` is the image of (1 + √−d₀)/2, and `c` sends the complex point of each `a` in the
 closure `C` to `U.datumPoint 1 a`. Let `w` be a split finite place that is safe for `D.level` and at
@@ -185,6 +196,44 @@ lemma New.Variety.UniversalFamily.GraphClosure.congruenceRelation {E : Type} [Fi
   exact congrArg (Spec.map (ofHom ρ) ≫ ·) ((cancel_epi (Spec.map (ofHom ρ'))).mp hAB)
 
 
+/-- The directional specialisation of a universal jet `σ` along evaluation of differentials at
+`x`. -/
+private noncomputable def New.directionalJet {P : Type} [FinComplexSpace P] {X : Scheme}
+    (σ : Spec (of (TrivSqZeroExt ℂ (P →ₗ[ℂ] ℂ))) ⟶ X) (x : P) :
+    Spec (of (TrivSqZeroExt ℂ ℂ)) ⟶ X :=
+  specMap (TrivSqZeroExt.map (.applyₗ x)).toRingHom ≫ σ
+
+/-- Specialising a universal jet `σ` of `φ` at `w₀` along evaluation of differentials at `x` yields
+the jet of `φ` at `w₀` in the direction `x`. -/
+private lemma New.IsJet.comp_applyₗ {P : Type} [FinComplexSpace P] {X : Scheme}
+    {φ : P → (Spec (of ℂ) ⟶ X)} {w₀ : P} {σ : Spec (of (TrivSqZeroExt ℂ (P →ₗ[ℂ] ℂ))) ⟶ X}
+    (hσ : IsJet φ w₀ LinearMap.id σ) (x : P) :
+    IsJet φ w₀ (LinearMap.applyₗ x) (directionalJet σ x) := fun V s hV ↦ by
+  obtain ⟨hland, hval⟩ := hσ V s hV
+  refine ⟨hland.comp _, ?_⟩
+  rw [directionalJet, PointFn.isRegularOn_ofSection s _ _ hland, hval]
+  change (TrivSqZeroExt.map (.applyₗ x)) (_ + _) = _
+  simp only [map_add, TrivSqZeroExt.map_inl, TrivSqZeroExt.map_inr, LinearMap.id_apply,
+    LinearMap.applyₗ_apply_apply]
+
+/-- At a point `w₀` where `φ` is a holomorphic immersion, two directions `x` and `y` with the same
+jet of `φ` at `w₀` are equal. -/
+private lemma New.IsHolomorphicImmersionAt.eq_of_isJet_applyₗ_eq {P : Type} [FinComplexSpace P]
+    {X : Scheme} {φ : P → (Spec (of ℂ) ⟶ X)} {w₀ : P} (imm : IsHolomorphicImmersionAt φ w₀)
+    {x y : P} {j : Spec (of (TrivSqZeroExt ℂ ℂ)) ⟶ X}
+    (hx : IsJet φ w₀ (LinearMap.applyₗ x) j) (hy : IsJet φ w₀ (LinearMap.applyₗ y) j) :
+    x = y := by
+  -- Equal jets give equal derivatives, so the family is constant to first order in the
+  -- direction `x - y`; it is immersed in the base.
+  refine sub_eq_zero.mp (imm.2 _ (isFirstOrderConst_iff.mpr fun V s hV ↦ ?_))
+  have value_x := (hx V s hV).2
+  rw [(hy V s hV).2] at value_x
+  have hsnd := congrArg TrivSqZeroExt.snd value_x.symm
+  simp only [TrivSqZeroExt.snd_add, TrivSqZeroExt.snd_inl, TrivSqZeroExt.snd_inr, zero_add,
+    LinearMap.applyₗ_apply_apply] at hsnd
+  rw [map_sub, sub_eq_zero]
+  exact hsnd
+
 /-- The tangent map at a fixed point. Let `c` send the complex point of `a` in the closure `C` to
 that of `a` in the base (`U.datumPoint 1 a`), and let `v` send it to that of the translate
 `a.act g α`. Suppose `z` in GL_n(E) relates this translate to `a` at level `D.level` (`IsLevelIso`),
@@ -217,28 +266,18 @@ lemma New.Variety.UniversalFamily.GraphClosure.isTangentPoly_localTerm_of_transl
   -- `τ x` is the jet `σ` in the direction `x`
   let τ (x : BallBase D.Index × (Fin ν → BallFibre E D.Index)) :
       Spec (of (TrivSqZeroExt ℂ ℂ)) ⟶ C.scheme.left :=
-    specMap (TrivSqZeroExt.map (.applyₗ x)).toRingHom ≫ σ
-  have jet (x : BallBase D.Index × (Fin ν → BallFibre E D.Index)) :
-      IsJet (fun q ↦ (C.point (f.ballPoint a.markedPoint q)).left) 0 (LinearMap.applyₗ x) (τ x) :=
-    fun V s hV ↦ by
-      obtain ⟨hland, hval⟩ := hσ V s hV
-      refine ⟨hland.comp _, ?_⟩
-      dsimp only [τ]
-      rw [PointFn.isRegularOn_ofSection s _ _ hland, hval]
-      change (TrivSqZeroExt.map (.applyₗ x)) (_ + _) = _
-      simp only [map_add, TrivSqZeroExt.map_inl, TrivSqZeroExt.map_inr, LinearMap.id_apply,
-        LinearMap.applyₗ_apply_apply]
+    directionalJet σ x
   -- followed by `c`, it is the jet of the family in the base (`hc`)
   have jet_c (x : BallBase D.Index × (Fin ν → BallFibre E D.Index)) :
       IsJet (fun q ↦ (U.datumPoint 1 (f.ballPoint a.markedPoint q)).left) 0 (LinearMap.applyₗ x)
         (τ x ≫ c.left) :=
-    ((jet x).comp_hom c.left).congr
+    ((IsJet.comp_applyₗ hσ x).comp_hom c.left).congr
       (.of_forall fun q ↦ congrArg Hom.left (hc (f.ballPoint a.markedPoint q)))
   -- followed by `v`, it is the jet of the family moved by `K` (`hv`, and `z` near `0` by `hK`)
   have jet_v (x : BallBase D.Index × (Fin ν → BallFibre E D.Index)) :
       IsJet (fun q ↦ (U.datumPoint 1 (f.ballPoint a.markedPoint (K q))).left) 0 (LinearMap.applyₗ x)
         (τ x ≫ v.left) :=
-    ((jet x).comp_hom v.left).congr <| hK.mono fun q hq ↦ by
+    ((IsJet.comp_applyₗ hσ x).comp_hom v.left).congr <| hK.mono fun q hq ↦ by
       have h_pt : C.point (f.ballPoint a.markedPoint q) ≫ v = U.datumPoint 1
         (f.ballPoint a.markedPoint (K q)) :=
         (hv _).trans (datumPoint_eq_iff.mpr ⟨z, by simpa using hq⟩)
@@ -251,20 +290,9 @@ lemma New.Variety.UniversalFamily.GraphClosure.isTangentPoly_localTerm_of_transl
   · -- the jet `σ` lies over the point of `f.ballPoint a.markedPoint 0 = a`
     refine congrArg ULift.up (OverMorphism.ext (hσ.fst_comp.trans ?_))
     rw [hf.ballPoint_zero]
-  · -- Equal jets give equal derivatives, so the family is constant to first order in the
-    -- direction `x - y`; it is immersed in the base.
-    have same : τ x ≫ c.left = τ y ≫ c.left := congr($hxy.1.left)
-    have imm : IsHolomorphicImmersionAt (fun q ↦
-      (U.datumPoint 1 (f.ballPoint a.markedPoint q)).left) 0 :=
-      U.isHolomorphicImmersionAt_datumPoint 0 hf.zero_mem
-    refine sub_eq_zero.mp (imm.2 _ (isFirstOrderConst_iff.mpr fun V s hV ↦ ?_))
-    have value_x := (jet_c x V s hV).2
-    rw [same, (jet_c y V s hV).2] at value_x
-    have hsnd := congrArg TrivSqZeroExt.snd value_x.symm
-    simp only [TrivSqZeroExt.snd_add, TrivSqZeroExt.snd_inl, TrivSqZeroExt.snd_inr, zero_add,
-      LinearMap.applyₗ_apply_apply] at hsnd
-    rw [map_sub, sub_eq_zero]
-    exact hsnd
+  · have same : τ x ≫ c.left = τ y ≫ c.left := congr($hxy.1.left)
+    exact (U.isHolomorphicImmersionAt_datumPoint 0 hf.zero_mem).eq_of_isJet_applyₗ_eq
+      (same ▸ jet_c x) (jet_c y)
   · -- By the chain rule, both sides are the jet of `q ↦ f.ballPoint a.markedPoint (K q)` in the
     -- direction `x`.
     let K' := ContinuousLinearMap.mk K

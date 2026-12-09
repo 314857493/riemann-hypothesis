@@ -381,6 +381,42 @@ lemma directDatum_apply (T : Matrix (n' ⊕ Unit) (n ⊕ Unit) (LocProd P)) :
         ∀ w : P, v (T (.inr ()) (.inr ()) w - 1) ≤ exp (-1) then 1 else 0 :=
   liftFn_indicator_apply T fun _ ↦ reduction_comp_eq_lastBasisVector_iff
 
+/-- Conjugation of a block matrix `T` by `diagNInv = diag (1, …, 1, N⁻¹)`. -/
+private abbrev conjDiagNInv (T : Matrix (n' ⊕ Unit) (n ⊕ Unit) (LocProd P)) :
+    Matrix (n' ⊕ Unit) (n ⊕ Unit) (LocProd P) :=
+  (diagNInv (P := P) (N := N) (n := n'))⁻¹.val * T * (diagNInv (P := P) (N := N) (n := n)).val
+
+/-- Block entries and valuations of `D⁻¹ T D` where `D = diagNInv = diag (1, …, 1, N⁻¹)`:
+conjugation fixes the upper-left block and corner, multiplies the last row by `N`, and divides
+the last column by `N`. -/
+private lemma conjDiagNInv_entries (T : Matrix (n' ⊕ Unit) (n ⊕ Unit) (LocProd P)) :
+    (∀ (i : n') (j : n), conjDiagNInv (P := P) (N := N) T (.inl i) (.inl j) = T (.inl i) (.inl j)) ∧
+    conjDiagNInv (P := P) (N := N) T (.inr ()) (.inr ()) = T (.inr ()) (.inr ()) ∧
+    (∀ (j : n) (w : P),
+      v (conjDiagNInv (P := P) (N := N) T (.inr ()) (.inl j) w) =
+        v (T (.inr ()) (.inl j) w) * exp (-1)) ∧
+    (∀ (i : n') (w : P),
+      v (conjDiagNInv (P := P) (N := N) T (.inl i) (.inr ()) w) ≤ 1 ↔
+        v (T (.inl i) (.inr ()) w) ≤ exp (-1)) := by
+  refine ⟨fun i j ↦ ?_, ?_, fun j w ↦ ?_, fun i w ↦ ?_⟩
+  · simp only [conjDiagNInv, diagNInv, diagN, ← map_inv, inv_inv, coe_diagGL, Pi.inv_apply,
+      Units.val_inv_eq_inv_val, mul_diagonal, diagonal_mul, Sum.isLeft_inl, Units.val_one, one_mul,
+      inv_one, mul_one, ↓reduceIte]
+  · ext w : 1
+    simp only [conjDiagNInv, diagNInv, diagN, ← map_inv, inv_inv, coe_diagGL, Pi.inv_apply,
+      Units.val_inv_eq_inv_val, mul_diagonal, diagonal_mul, Sum.isLeft_inr, Bool.false_eq_true,
+      Pi.mul_apply, MulEquiv.val_piUnits_symm_apply, Units.val_mk0, ← div_eq_mul_inv, w.property,
+      ↓reduceIte, mul_div_cancel_left₀ _ (NeZero.out : (N : LocField w.val) ≠ 0)]
+  · simp only [conjDiagNInv, diagNInv, diagN, ← map_inv, inv_inv, coe_diagGL, Pi.inv_apply,
+      Units.val_inv_eq_inv_val, mul_diagonal, diagonal_mul, Sum.isLeft_inr, Bool.false_eq_true,
+      Sum.isLeft_inl, Units.val_one, inv_one, Pi.mul_apply, MulEquiv.val_piUnits_symm_apply,
+      Units.val_mk0, Pi.one_apply, mul_one, map_mul, Λ.v_natCast, w.property, ↓reduceIte, mul_comm]
+  · simp only [conjDiagNInv, diagNInv, diagN, ← map_inv, inv_inv, coe_diagGL, Pi.inv_apply,
+      Units.val_inv_eq_inv_val, mul_diagonal, diagonal_mul, Sum.isLeft_inl, Units.val_one, one_mul,
+      Sum.isLeft_inr, Bool.false_eq_true, Pi.mul_apply, MulEquiv.val_piUnits_symm_apply,
+      Units.val_mk0, ← div_eq_mul_inv, map_div₀, Λ.v_natCast, w.property, ↓reduceIte, exp_pos,
+      div_le_one₀]
+
 /-- The two descriptions of the direct datum agree. Let `D = diagNInv = diag (1, …, 1, N⁻¹)`. Then
 `D⁻¹ T D` is integral with last row the last basis vector modulo `N` (`lastRowDatum`) exactly if
 `T` is integral with last column the last basis vector modulo `N` (`directDatum`). -/
@@ -389,32 +425,8 @@ lemma lastRowDatum_conj_diagNInv (T : Matrix (n' ⊕ Unit) (n ⊕ Unit) (LocProd
       (diagNInv (P := P) (N := N) (n := n)).val) =
       directDatum T := by
   -- Conjugation multiplies the last row of `T` by `N` and the last column by `N⁻¹`, off the corner.
-  set C : Matrix (n' ⊕ Unit) (n ⊕ Unit) (LocProd P) :=
-    (diagNInv (P := P) (N := N) (n := n'))⁻¹.val * T * (diagNInv (P := P) (N := N) (n := n)).val
-        with hC
-  have h_block (i : n') (j : n) : C (.inl i) (.inl j) = T (.inl i) (.inl j) := by
-    simp only [hC, diagNInv, diagN, ← map_inv, inv_inv, coe_diagGL, Pi.inv_apply,
-      Units.val_inv_eq_inv_val, mul_diagonal, diagonal_mul, Sum.isLeft_inl, Units.val_one, one_mul,
-      inv_one, mul_one, ↓reduceIte]
-  have h_corner : C (.inr ()) (.inr ()) = T (.inr ()) (.inr ()) := by
-    ext w : 1
-    simp only [hC, diagNInv, diagN, ← map_inv, inv_inv, coe_diagGL, Pi.inv_apply,
-      Units.val_inv_eq_inv_val, mul_diagonal, diagonal_mul, Sum.isLeft_inr, Bool.false_eq_true,
-      Pi.mul_apply, MulEquiv.val_piUnits_symm_apply, Units.val_mk0, ← div_eq_mul_inv, w.property,
-      ↓reduceIte, mul_div_cancel_left₀ _ (NeZero.out : (N : LocField w.val) ≠ 0)]
-  have h_row (j : n) (w : P) :
-      v (C (.inr ()) (.inl j) w) = v (T (.inr ()) (.inl j) w) * exp (-1) := by
-    simp only [hC, diagNInv, diagN, ← map_inv, inv_inv, coe_diagGL, Pi.inv_apply,
-      Units.val_inv_eq_inv_val, mul_diagonal, diagonal_mul, Sum.isLeft_inr, Bool.false_eq_true,
-      Sum.isLeft_inl, Units.val_one, inv_one, Pi.mul_apply, MulEquiv.val_piUnits_symm_apply,
-      Units.val_mk0, Pi.one_apply, mul_one, map_mul, Λ.v_natCast, w.property, ↓reduceIte, mul_comm]
-  have h_col (i : n') (w : P) :
-      v (C (.inl i) (.inr ()) w) ≤ 1 ↔ v (T (.inl i) (.inr ()) w) ≤ exp (-1) := by
-    simp only [hC, diagNInv, diagN, ← map_inv, inv_inv, coe_diagGL, Pi.inv_apply,
-      Units.val_inv_eq_inv_val, mul_diagonal, diagonal_mul, Sum.isLeft_inl, Units.val_one, one_mul,
-      Sum.isLeft_inr, Bool.false_eq_true, Pi.mul_apply, MulEquiv.val_piUnits_symm_apply,
-      Units.val_mk0, ← div_eq_mul_inv, map_div₀, Λ.v_natCast, w.property, ↓reduceIte, exp_pos,
-      div_le_one₀]
+  change lastRowDatum (conjDiagNInv (P := P) (N := N) T) = directDatum T
+  obtain ⟨h_block, h_corner, h_row, h_col⟩ := conjDiagNInv_entries (Λ := Λ) T
   have hN : exp (-1 : ℤ) ≤ 1 := exp_le_exp.2 (by norm_num)
   simp only [lastRowDatum_apply, directDatum_apply, Sum.forall, Unique.forall_iff,
     PUnit.default_eq_unit, h_block, h_corner, h_row, h_col, exp_pos, mul_le_iff_le_one_left]
@@ -553,6 +565,8 @@ lemma commute_upOperator {T : Module.End ℂ π}
     (hT : ∀ g : GL (n ⊕ Unit) (LocProd P), Commute T (π.ρ g)) : Commute T (upOperator π) :=
   (hT _).mul_right (Commute.sum_right _ _ _ fun _ _ ↦ (hT _).smul_right _)
 
+/-- Centrality of integral unit scalars with `upOperator π` (via `commute_upOperator`),
+used in `upOperator_mem_ramified` to show `Up` preserves ramified vectors. -/
 lemma scalar_commute_upOperator (x : (O (F := LocProd P))ˣ) :
     Commute (π.ρ (inclGL (scalar (n ⊕ Unit) x))) (upOperator π) :=
   commute_upOperator fun g ↦ by

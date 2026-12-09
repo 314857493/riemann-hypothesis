@@ -2,6 +2,7 @@ module
 
 import Mathlib.Data.Rat.Cast.OfScientific
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Bounds
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.JetSize
 public import New.Reduction.Data.AdmissibleData
 import New.Reduction.Data.LevelAndTwists
 import New.Reduction.Data.Sizes
@@ -12,7 +13,7 @@ import New.Reduction.Data.Sizes
 For admissible data `D` this file defines the main amount (`D.mainAmount`), the expected value
 `s_main` (`D.mainPrimeSum`) and the total remainder `rem` (`D.totalRemainder`). It expresses the
 total remainder through the remainders `R_q` of prime sums (`totalRemainder_eq`) and bounds `s_fin`,
-`s_∞`, the direction amount and the main amount (`primeSum_le`, `jetSize_mem_Icc`,
+`s_∞`, the direction amount and the main amount (`primeSum_le`,
 `directionAmount_mem_Icc`, `le_mainAmount`). The modulus `q₀` is `P.q₀`.
 
 Notions from other files:
@@ -222,59 +223,35 @@ lemma primeSum_mem_Icc {y : ℝ} (hy : 0 ≤ y) (hya : y ≤ D.a) (τ : D.Φ) :
   grw [D.primeSum_le hy hya, ← h_scale]
   linarith
 
-/-- For an integer `y ≤ a` the quantity `s_∞(y) = D.jetSize y = log y! + y log (M / Ω)` satisfies
-`20 y log b ≤ s_∞(y) ≤ 25 y log b`. Here `M = D.M = p₀ p₁` is the principal level, a product of two
-primes in `[b¹⁰, b¹¹]`, `Ω = P.bigOmega D.towerExp = exp (γ - Re L'/L(1, χ_K)) 2π / rd_E` with `γ`
-Euler's constant and `rd_E` the root discriminant of `E`, and `log b = D.logB`. -/
-lemma jetSize_mem_Icc {y : ℕ} (hya : y ≤ D.a) :
-    D.jetSize y ∈ Set.Icc (20 * y * D.logB) (25 * y * D.logB) := by
-  have h_fact : log y.factorial ≤ y * (2 * D.logB) := by
-    have ha : (D.a : ℝ) ≤ D.b ^ 2 := D.le_of_hasLogBound
-    calc log y.factorial ≤ log ((D.b ^ 2) ^ y) := by
-          gcongr
-          grw [Nat.factorial_le_pow, Nat.cast_pow, hya, ha]
-      _ = y * (2 * D.logB) := by simp
-  obtain ⟨h_log_lower, h_log_upper⟩ :
-      log (D.M / P.bigOmega D.towerExp) ∈ Set.Icc (20 * D.logB) (23 * D.logB) :=
-    D.log_M_div_bigOmega_mem_Icc
-  have h_lower : y * (20 * D.logB) ≤ y * log (D.M / P.bigOmega D.towerExp) := by gcongr
-  have h_upper : y * log (D.M / P.bigOmega D.towerExp) ≤ y * (23 * D.logB) := by gcongr
-  rw [jetSize]
-  constructor <;> linarith [log_natCast_nonneg y.factorial]
-
-/-- For a place `τ` of weight `y = D.weight τ`, the difference `s_∞(y) - s_fin(y, τ)` lies between
-`y log b` and `25 y log b`. -/
-lemma jetSize_sub_primeSum_mem_Icc (τ : D.Φ) :
-    D.jetSize (D.weight τ) - D.primeSum (D.weight τ) τ ∈
-      Set.Icc (D.weight τ * D.logB) (25 * D.weight τ * D.logB) := by
-  have hκa : (D.weight τ : ℝ) ≤ D.a := D.le_of_hasLogBound
-  obtain ⟨h_jet_lower, h_jet_upper⟩ : D.jetSize (D.weight τ) ∈
-      Set.Icc (20 * D.weight τ * D.logB) (25 * D.weight τ * D.logB) :=
-    D.jetSize_mem_Icc (mod_cast hκa)
-  obtain ⟨h_prime_lower, h_prime_upper⟩ :
-      D.primeSum (D.weight τ) τ ∈ Set.Icc 0 (D.weight τ * D.logB) :=
-    D.primeSum_mem_Icc (Nat.cast_nonneg _) hκa τ
-  constructor <;> linarith
-
 /-- The direction amount `D.directionAmount = ∑_τ (s_∞(κ(τ)) - s_fin(κ(τ), τ))`, summed over all `f`
 places with weights `κ`, lies between `b #Φ_a` and `25 f b log b`. -/
 lemma directionAmount_mem_Icc :
     D.directionAmount ∈ Set.Icc (D.b * #D.aPlaces) (25 * D.f * D.b * D.logB) := by
   have h_log : 0 ≤ D.logB := (HasLogBound.pos D).le
+  have h_prime (τ : D.Φ) :
+      D.primeSum (D.weight τ) τ ∈ Set.Icc 0 (D.weight τ * D.logB) :=
+    D.primeSum_mem_Icc (Nat.cast_nonneg _) D.le_of_hasLogBound τ
+  obtain ⟨h_lower, h_upper⟩ := D.log_M_div_bigOmega_mem_Icc
+  have h_gap : max 0 (log D.b) ≤ log (D.M / P.bigOmega D.towerExp) - D.logB := by
+    rw [b, log_exp]
+    exact max_le (by linarith) (by linarith)
   constructor
-  · -- On the `b`-places `κ = b`, and there are at least `#Φ_a / log b` of them.
-    calc D.b * #D.aPlaces ≤ D.b * (#D.bPlaces * D.logB) := by
-          grw [card_aPlaces, D.towerDeg_le_card_bPlaces_mul]
-      _ = ∑ τ ∈ D.bPlaces, D.weight τ * D.logB := by
-        simp +contextual [D.weight_eq, ← D.exp_logB, mul_left_comm]
-      _ ≤ ∑ τ : D.Φ, D.weight τ * D.logB := sum_le_univ_sum_of_nonneg fun τ ↦ by positivity
-      _ ≤ D.directionAmount := sum_le_sum fun τ _ ↦ (D.jetSize_sub_primeSum_mem_Icc τ).1
-  · calc D.directionAmount ≤ ∑ τ : D.Φ, 25 * D.weight τ * D.logB :=
-          sum_le_sum fun τ _ ↦ (D.jetSize_sub_primeSum_mem_Icc τ).2
-      _ ≤ ∑ _τ : D.Φ, 25 * D.b * D.logB := by
-          gcongr with τ
-          exact D.weight_le_b τ
-      _ = 25 * D.f * D.b * D.logB := by simp [mul_assoc, mul_left_comm]
+  · -- The places of weight `b` supply the lower bound.
+    have h_card : (#D.aPlaces : ℝ) ≤ #D.bPlaces * log D.b := by
+      rw [b, log_exp]
+      grw [card_aPlaces, D.towerDeg_le_card_bPlaces_mul]
+    simpa [Data.directionAmount, Data.jetSize, TauCeti.OneSidedBound.directionAmount_def,
+      TauCeti.OneSidedBound.jetSize_def] using
+        TauCeti.OneSidedBound.mul_le_directionAmount (s := Finset.univ) (t := D.bPlaces)
+          (κ := D.weight) (Finset.subset_univ _) (by positivity) h_gap
+          (fun τ hτ ↦ by simp [D.weight_eq, hτ, ← D.exp_logB]) h_card
+          (fun τ _ ↦ (h_prime τ).2)
+  · simpa [Data.directionAmount, Data.jetSize, TauCeti.OneSidedBound.directionAmount_def,
+      TauCeti.OneSidedBound.jetSize_def, b, mul_assoc, mul_left_comm] using
+        TauCeti.OneSidedBound.directionAmount_le (s := Finset.univ) (κ := D.weight)
+          (b := D.b) (c := log (D.M / P.bigOmega D.towerExp))
+          (by simpa [b] using h_log) (by simpa [b] using h_upper)
+          (fun τ _ ↦ D.weight_le_b τ) (fun τ _ ↦ (h_prime τ).1)
 
 /-- The main amount `m k ∑_τ (s_∞(κ(τ)) - s_fin(κ(τ), τ))` is at least `x⁴ f a`. Here
 `m ∈ [√x, 2 √x]` is the number of theta lifts, `k = r + 1 - m` is the rank of the source

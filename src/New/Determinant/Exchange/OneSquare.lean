@@ -440,6 +440,12 @@ lemma integral_upIntegrand {a₁ a₂ b₁ b₂ : AutChar E} (hb : b₂ * ν₀ 
   exact integral_congr_ae (.of_forall fun h ↦ integral_prod_mul_of_kernel_eq_mul f₁ f₂
     (fun g₁ g₂ ↦ modKernel_single_sum_left A U₁ U₂ ν₀ hb x P₁ P₂ g₁ g₂ h))
 
+/-- The Fock vector on `(A', U₁ ⊕ U₂)` of the product of `P₁` and `P₂`, read by `renameRowsCols`
+in the variables of the two row blocks. -/
+abbrev rowSumPolyVector (P₁ : MvPolynomial (InfinitePlace E × n₁ × n) ℂ)
+    (P₂ : MvPolynomial (InfinitePlace E × n₂ × n) ℂ) : PairFock E s (s₁ ⊕ᵥ s₂) :=
+  polyVector _ (renameRowsCols Sum.inl id P₁ * renameRowsCols Sum.inr id P₂)
+
 /-- Let `b₂ = b₁ ν₀`, let `y` be a matrix modulo `𝔪` and let `P₁`, `P₂` be polynomials on the pairs
 `(A', U₁)`, `(A', U₂)` of spaces. Suppose `downIntegrand` is integrable for `y` and the Fock vector
 `polyVector` of `P₁ P₂`, with the characters `a₁ a₂` and `b₁`. Then its integral is the integral
@@ -448,13 +454,10 @@ the theta kernels `pairThetaKer A' Uᵢ bᵢ aᵢ`. -/
 lemma integral_downIntegrand {a₁ a₂ b₁ b₂ : AutChar E} (hb : b₁ * ν₀ = b₂)
     {y : Matrix (n₁ ⊕ n₂) n 𝔪.ResidueRing} {P₁ : MvPolynomial (InfinitePlace E × n₁ × n) ℂ}
     {P₂ : MvPolynomial (InfinitePlace E × n₂ × n) ℂ}
-    (h_int : Integrable (downIntegrand A' U₁ U₂ ν₀ (a₁ * a₂) b₁ f₁ f₂ y
-        (polyVector (realSigns E (homSigns s (s₁ ⊕ᵥ s₂)))
-          (renameRowsCols Sum.inl id P₁ * renameRowsCols Sum.inr id P₂)))
+    (h_int : Integrable (downIntegrand A' U₁ U₂ ν₀ (a₁ * a₂) b₁ f₁ f₂ y (rowSumPolyVector P₁ P₂))
       ((U₁.quotMeasure.prod U₂.quotMeasure).prod A'.quotMeasure)) :
     ∫ q : (G E s₁ × G E s₂) × G E s, downIntegrand A' U₁ U₂ ν₀ (a₁ * a₂) b₁ f₁ f₂ y
-        (polyVector (realSigns E (homSigns s (s₁ ⊕ᵥ s₂)))
-          (renameRowsCols Sum.inl id P₁ * renameRowsCols Sum.inr id P₂)) q
+        (rowSumPolyVector P₁ P₂) q
         ∂(U₁.quotMeasure.prod U₂.quotMeasure).prod A'.quotMeasure =
       ∫ h : G E s, lift (pairThetaKer A' U₁ b₁ a₁).swap
           (modDatum A' U₁ 𝔪 (Pi.single y.toRows₁ 1) (polyVector (realSigns E (homSigns s s₁)) P₁))
@@ -500,6 +503,55 @@ variable (A' : Space E n s) (A : Space E n' s') (U₁ : Space E n₁ s₁) (U₂
   {P₁' : MvPolynomial (InfinitePlace E × n₁ × n) ℂ}
   {P₂' : MvPolynomial (InfinitePlace E × n₂ × n) ℂ}
 
+/-- The pairing on `A` of the theta lift of `f₁` along `(U₁, A)` with that of `f₂` along `(U₂, A)`
+for the column blocks of `x`. -/
+private noncomputable abbrev upLiftPairing {𝔪 : Modulus E}
+    (a₁ a₂ b₁ b₂ : AutChar E) (P₁ : MvPolynomial (InfinitePlace E × n' × n₁) ℂ)
+    (P₂ : MvPolynomial (InfinitePlace E × n' × n₂) ℂ)
+    (e : GInf E s' → ℂ) (e₁ : GInf E s₁ → ℂ) (e₂ : GInf E s₂ → ℂ)
+    (x : Matrix n' (n₁ ⊕ n₂) 𝔪.ResidueRing) (f₁ : U₁.Form e₁) (f₂ : U₂.Form (star e₂)) : ℂ :=
+  ∫ h, pairLift U₁ A a₁ b₁ P₁ (Pi.single x.toCols₁ 1) e₁ e f₁ h *
+    pairLift U₂ A a₂ b₂ P₂ (Pi.single x.toCols₂ 1) (star e₂) (star e) f₂ h ∂A.quotMeasure
+
+/-- Polynomial case of `exists_integral_upIntegrand_eq_mul_integral_lift`: for every polynomial
+`Q`, there is a constant `r` such that the integral of `upIntegrand` at `polyVector _ Q` equals
+`r` times `upLiftPairing` for every family member `i`, onto matrix `x`, and forms `f₁`, `f₂`. -/
+private lemma exists_integral_upIntegrand_polyVector_eq_mul {ν₀ : I → AutChar E}
+    {𝔪 : I → Modulus E} (h₁ : IsPairEdge a₁ b₁ e₁ e P₁)
+    (h₂ : IsPairEdge a₂ b₂ (star e₂) (star e) P₂)
+    (hb : ∀ i : I, b₂ i * ν₀ i = b₁ i) (h𝔪 : ∀ i : I, Nonempty (𝔪 i).places)
+    (Q : MvPolynomial (InfinitePlace E × n' × (n₁ ⊕ n₂)) ℂ) :
+    ∃ r : ℂ, ∀ (i : I) (x : Matrix n' (n₁ ⊕ n₂) (𝔪 i).ResidueRing), HasLeftInv xᵀ →
+      ∀ (f₁ : U₁.Form e₁) (f₂ : U₂.Form (star e₂)),
+        ∫ q : (G E s₁ × G E s₂) × G E s',
+            upIntegrand A U₁ U₂ (ν₀ i) (a₁ i * a₂ i) (b₁ i) f₁ f₂ x (polyVector _ Q) q
+            ∂(U₁.quotMeasure.prod U₂.quotMeasure).prod A.quotMeasure =
+          r * upLiftPairing A U₁ U₂ (a₁ i) (a₂ i) (b₁ i) (b₂ i) P₁ P₂ e e₁ e₂ x f₁ f₂ := by
+  have h_int (i : I) (x : Matrix n' (n₁ ⊕ n₂) (𝔪 i).ResidueRing) (hx : HasLeftInv xᵀ)
+      (f₁ : U₁.Form e₁) (f₂ : U₂.Form (star e₂))
+      (P : MvPolynomial (InfinitePlace E × n' × (n₁ ⊕ n₂)) ℂ) :
+      Integrable (upIntegrand A U₁ U₂ (ν₀ i) (a₁ i * a₂ i) (b₁ i) f₁ f₂ x (polyVector _ P))
+        ((U₁.quotMeasure.prod U₂.quotMeasure).prod A.quotMeasure) :=
+    integrable_upIntegrand A U₁ U₂ _ _ _ (h𝔪 i) (f₁.prop.mem_rapidFunctions h₁.isCuspKernel)
+      (f₂.prop.mem_rapidFunctions h₂.isCuspKernel) hx (isSchwartzVector_polyVector P)
+  -- A polynomial is a sum of products `Q₁ Q₂` of polynomials on `(U₁, A)` and `(U₂, A)`.
+  refine Submodule.mul_induction_on (mem_rename_range_mul (Prod.map id (Prod.map id Sum.inl))
+    (Prod.map id (Prod.map id Sum.inr)) (by simp) Q) ?_ ?_
+  · rintro _ ⟨Q₁, rfl⟩ _ ⟨Q₂, rfl⟩
+    -- The lifts with `Q₁`, `Q₂` are real averages of the lifts along the edges, and averaging
+    -- multiplies the pairing on `A` by a number fixed by the real data.
+    obtain ⟨α₁, h_lift₁⟩ := h₁.exists_lift_eq_realConv Q₁
+    obtain ⟨α₂, h_lift₂⟩ := h₂.exists_lift_eq_realConv Q₂
+    obtain ⟨r, h_avg⟩ := exists_integral_realConv_mul_realConv A h₁.isCuspKernel_star α₁ α₂
+    refine ⟨r, fun i x hx f₁ f₂ ↦ ?_⟩
+    refine (integral_upIntegrand A U₁ U₂ (ν₀ i) (hb i) (h_int i x hx f₁ f₂ _)).trans ?_
+    rw [h_lift₁, h_lift₂, h_avg]
+  · rintro Q Q' ⟨r, hr⟩ ⟨r', hr'⟩
+    refine ⟨r + r', fun i x hx f₁ f₂ ↦ ?_⟩
+    rw [map_add, add_mul, ← hr i x hx f₁ f₂, ← hr' i x hx f₁ f₂,
+      ← integral_add (h_int i x hx f₁ f₂ Q) (h_int i x hx f₁ f₂ Q')]
+    simp only [upIntegrand_add, Pi.add_apply]
+
 /-- Let `(U₁, A)` and `(U₂, A)` be edges `e₁ → e` and `ē₂ → ē`: with the real data of the
 polynomials `P₁`, `P₂`, the theta integrals lift forms of type `e₁`, `ē₂` to forms of type `e`, `ē`
 on `A`. Let `w` be a real datum with finite moments, and let `b₂ i * ν₀ i = b₁ i` and `𝔪 i ≠ 1` for
@@ -525,35 +577,14 @@ lemma exists_integral_upIntegrand_eq_mul_integral_lift {ν₀ : I → AutChar E}
   let F : Case → PairFock E (s₁ ⊕ᵥ s₂) s' → (G E s₁ × G E s₂) × G E s' → ℂ :=
     fun ⟨i, x, f₁, f₂⟩ ↦ upIntegrand A U₁ U₂ (ν₀ i) (a₁ i * a₂ i) (b₁ i) f₁ f₂ x.val
   let path : Case → ℂ := fun ⟨i, x, f₁, f₂⟩ ↦
-    ∫ h, pairLift U₁ A (a₁ i) (b₁ i) P₁ (Pi.single x.val.toCols₁ 1) e₁ e f₁ h *
-      pairLift U₂ A (a₂ i) (b₂ i) P₂ (Pi.single x.val.toCols₂ 1) (star e₂) (star e) f₂ h
-      ∂A.quotMeasure
+    upLiftPairing A U₁ U₂ (a₁ i) (a₂ i) (b₁ i) (b₂ i) P₁ P₂ e e₁ e₂ x.val f₁ f₂
   have hf₁ (f : U₁.Form e₁) : f.val ∈ U₁.rapidFunctions := f.prop.mem_rapidFunctions h₁.isCuspKernel
   have hf₂ (f : U₂.Form (star e₂)) : f.val ∈ U₂.rapidFunctions :=
     f.prop.mem_rapidFunctions h₂.isCuspKernel
-  have h_int : ∀ (j : Case) (P : MvPolynomial (InfinitePlace E × n' × (n₁ ⊕ n₂)) ℂ),
-      Integrable (F j (polyVector _ P)) μA := fun ⟨i, x, f₁, f₂⟩ P ↦
-    integrable_upIntegrand A U₁ U₂ _ _ _ (h𝔪 i) (hf₁ f₁) (hf₂ f₂) x.prop
-      (isSchwartzVector_polyVector P)
-  -- A polynomial is a sum of products `Q₁ Q₂` of polynomials on `(U₁, A)` and `(U₂, A)`.
   have h_poly (Q : MvPolynomial (InfinitePlace E × n' × (n₁ ⊕ n₂)) ℂ) :
       ∃ r : ℂ, ∀ j : Case, ∫ q, F j (polyVector _ Q) q ∂μA = r * path j := by
-    refine Submodule.mul_induction_on (mem_rename_range_mul (Prod.map id (Prod.map id Sum.inl))
-      (Prod.map id (Prod.map id Sum.inr)) (by simp) Q) ?_ ?_
-    · rintro _ ⟨Q₁, rfl⟩ _ ⟨Q₂, rfl⟩
-      -- The lifts with `Q₁`, `Q₂` are real averages of the lifts along the edges, and averaging
-      -- multiplies the pairing on `A` by a number fixed by the real data.
-      obtain ⟨α₁, h_lift₁⟩ := h₁.exists_lift_eq_realConv Q₁
-      obtain ⟨α₂, h_lift₂⟩ := h₂.exists_lift_eq_realConv Q₂
-      obtain ⟨r, h_avg⟩ := exists_integral_realConv_mul_realConv A h₁.isCuspKernel_star α₁ α₂
-      refine ⟨r, fun ⟨i, x, f₁, f₂⟩ ↦ ?_⟩
-      refine (integral_upIntegrand A U₁ U₂ (ν₀ i) (hb i) (h_int ⟨i, x, f₁, f₂⟩ _)).trans ?_
-      rw [h_lift₁, h_lift₂, h_avg]
-    · rintro Q Q' ⟨r, hr⟩ ⟨r', hr'⟩
-      refine ⟨r + r', fun j ↦ ?_⟩
-      rw [map_add, add_mul, ← hr j, ← hr' j, ← integral_add (h_int j Q) (h_int j Q')]
-      obtain ⟨i, x, f₁, f₂⟩ := j
-      simp only [F, upIntegrand_add, Pi.add_apply]
+    obtain ⟨r, hr⟩ := exists_integral_upIntegrand_polyVector_eq_mul A U₁ U₂ h₁ h₂ hb h𝔪 Q
+    exact ⟨r, fun ⟨i, x, f₁, f₂⟩ ↦ hr i x.val x.prop f₁ f₂⟩
   -- The integral is Lipschitz in the real datum, so the relation passes from polynomials to `w`.
   obtain ⟨κ, hκ⟩ : ∃ κ : ℂ, ∀ j : Case, ∫ q, F j w q ∂μA = κ * path j := by
     refine exists_eq_mul_of_forall_polyVector (Λ := fun j v ↦ ∫ q, F j v q ∂μA)
@@ -669,24 +700,25 @@ lemma integral_integral_sum_downIntegrand (h₁ : IsPairEdge b₁' a₁' (star e
     {f₂ : U₂.Form (star e₂)} (hf₁ : f₁.val ∈ U₁.rapidFunctions) (hf₂ : f₂.val ∈ U₂.rapidFunctions) :
     ∫ g : G E s₁ × G E s₂, ∫ h : G E s, ∑ y : Matrix (n₁ ⊕ n₂) n 𝔪.ResidueRing,
         Ψ' y • downIntegrand A' U₁ U₂ ν₀ (a₁' i * a₂' i) (b₁' i) f₁ f₂ y
-          (polyVector (realSigns E (homSigns s (s₁ ⊕ᵥ s₂)))
-            (renameRowsCols Sum.inl id P₁' * renameRowsCols Sum.inr id P₂')) (g, h)
+          (rowSumPolyVector P₁' P₂') (g, h)
         ∂A'.quotMeasure ∂U₁.quotMeasure.prod U₂.quotMeasure =
       ∑ y : Matrix (n₁ ⊕ n₂) n 𝔪.ResidueRing, Ψ' y • ∫ g : G E s₂, f₂ g *
         pairLift A' U₂ (b₂' i) (a₂' i) P₂' (Pi.single y.toRows₂ 1) e' e₂
           (pairTransposedLift A' U₁ (b₁' i) (a₁' i) P₁' (Pi.single y.toRows₁ 1) e₁ e' f₁) g
         ∂U₂.quotMeasure := by
-  let v : PairFock E s (s₁ ⊕ᵥ s₂) :=
-    polyVector _ (renameRowsCols Sum.inl id P₁' * renameRowsCols Sum.inr id P₂')
-  have hv : IsSchwartzVector v := isSchwartzVector_polyVector _
+  have hv : IsSchwartzVector (rowSumPolyVector P₁' P₂' : PairFock E s (s₁ ⊕ᵥ s₂)) :=
+    isSchwartzVector_polyVector _
   have h_int (y : Matrix (n₁ ⊕ n₂) n 𝔪.ResidueRing) (hy : Ψ' y ≠ 0) :
-      Integrable (downIntegrand A' U₁ U₂ ν₀ (a₁' i * a₂' i) (b₁' i) f₁ f₂ y v)
+      Integrable
+        (downIntegrand A' U₁ U₂ ν₀ (a₁' i * a₂' i) (b₁' i) f₁ f₂ y (rowSumPolyVector P₁' P₂'))
         ((U₁.quotMeasure.prod U₂.quotMeasure).prod A'.quotMeasure) :=
     integrable_downIntegrand A' U₁ U₂ ν₀ (a₁' i * a₂' i) (b₁' i) h𝔪 hf₁ hf₂ (hΨ' y hy) hv
   refine integral_integral_sum_eq h_int fun y hy ↦ ?_
   rw [integral_downIntegrand A' U₁ U₂ ν₀ hb (h_int y hy),
     integral_transposedLift_mul_transposedLift _ _ _ h₁ h₂]
 
+/-- Deduces `c ≠ 0` from `‖c‖ ^ 2 = r ≠ 0`, used in
+`exists_sum_pairLift_comp_pairTransposedLift_eq_smul` and `one_square_identity_of_isEdgeFamily`. -/
 lemma ne_zero_of_norm_sq_eq {c : ℂ} {r : ℝ} (h : ‖c‖ ^ 2 = r) (hr : r ≠ 0) : c ≠ 0 := by
   rintro rfl
   exact hr (by simpa using h.symm)
@@ -772,6 +804,73 @@ variable (A' : Space E n s) (A : Space E n' s') (U₁ : Space E n₁ s₁) (U₂
 
 include A' A U₁ U₂ σ h_square
 
+/-- Scalar pairing form of `sum_rowLift_eq_div_smul_sum_columnLift`: fix a square (`h_square`),
+index `i`, matched `Ψ`, `Ψ'` (`h_part`), and constants `κ`, `c` satisfying `hκ` and `h_theta`. For
+any `f₁ : U₁.Form e₁` and `z : U₂.Form e₂`, `κ` times the `Ψ`-weighted sum of
+`inner ℂ z (h_square.columnLift A U₁ U₂ i x f₁)` equals `c` times the `Ψ'`-weighted sum of
+`inner ℂ z (h_square.rowLift A' U₁ U₂ i y f₁)`. -/
+private lemma mul_sum_inner_columnLift_eq_mul_sum_inner_rowLift
+    (i : I) {ν₀ : I → AutChar E} (hν₀' : b₁' i * ν₀ i = b₂' i)
+    (ha : a₁ i * a₂ i = rankTwist (ν i)⁻¹ (n₁ ⊕ n₂))
+    (ha' : a₁' i * a₂' i = rankTwist (ν i)⁻¹ (n₁ ⊕ n₂))
+    (h𝔪 : Nonempty (𝔪 i).places) {w : PairFock E (s₁ ⊕ᵥ s₂) s'} (hw : IsSchwartzVector w)
+    {κ c : ℂ}
+    (hκ : ∀ x : Matrix n' (n₁ ⊕ n₂) (𝔪 i).ResidueRing, HasLeftInv xᵀ →
+      ∀ (f₁ : U₁.Form e₁) (f₂ : U₂.Form (star e₂)),
+        ∫ q : (G E s₁ × G E s₂) × G E s',
+            upIntegrand A U₁ U₂ (ν₀ i) (a₁ i * a₂ i) (b₁ i) f₁ f₂ x w q
+            ∂(U₁.quotMeasure.prod U₂.quotMeasure).prod A.quotMeasure =
+          κ * ∫ g : G E s₂, f₂ g * h_square.columnLift A U₁ U₂ i x f₁ g ∂U₂.quotMeasure)
+    {Ψ : Matrix n' (n₁ ⊕ n₂) (𝔪 i).ResidueRing → ℂ}
+    {Ψ' : Matrix (n₁ ⊕ n₂) n (𝔪 i).ResidueRing → ℂ}
+    (h_part : AreMatched ⊤ σ (χ i) Ψ Ψ')
+    (h_theta : ∀ g : G E s₁ × G E s₂,
+      thetaIntegral (U₁.sum U₂) A (rankTwist (ν i)⁻¹ (n₁ ⊕ n₂)) (b₁ i)
+          (modDatum (U₁.sum U₂) A (𝔪 i) Ψ w) (G.sum g) =
+        c * ∫ h, pairTheta A' (U₁.sum U₂) (b₁' i) (rankTwist (ν i)⁻¹ (n₁ ⊕ n₂))
+          (modDatum A' (U₁.sum U₂) (𝔪 i) Ψ' (rowSumPolyVector P₁' P₂'))
+          (h, G.sum g) ∂A'.quotMeasure)
+    (f₁ : U₁.Form e₁) (z : U₂.Form e₂) :
+    κ * ∑ x : Matrix n' (n₁ ⊕ n₂) (𝔪 i).ResidueRing,
+        Ψ x * inner ℂ z (h_square.columnLift A U₁ U₂ i x f₁) =
+      c * ∑ y : Matrix (n₁ ⊕ n₂) n (𝔪 i).ResidueRing,
+        Ψ' y * inner ℂ z (h_square.rowLift A' U₁ U₂ i y f₁) := by
+  let f₂ : U₂.Form (star e₂) := conjForm rfl z
+  have hf₁ : f₁.val ∈ U₁.rapidFunctions := f₁.prop.mem_rapidFunctions h_square.edge₁.isCuspKernel
+  have hf₂ : f₂.val ∈ U₂.rapidFunctions := f₂.prop.mem_rapidFunctions h_square.edge₂.isCuspKernel
+  have h_inner (L : U₂.Form e₂) : inner ℂ z L = ∫ g, f₂ g * L g ∂U₂.quotMeasure := rfl
+  let μU : Measure (G E s₁ × G E s₂) := U₁.quotMeasure.prod U₂.quotMeasure
+  let F (x : Matrix n' (n₁ ⊕ n₂) (𝔪 i).ResidueRing) : (G E s₁ × G E s₂) × G E s' → ℂ :=
+    upIntegrand A U₁ U₂ (ν₀ i) (a₁ i * a₂ i) (b₁ i) f₁ f₂ x w
+  let F' (y : Matrix (n₁ ⊕ n₂) n (𝔪 i).ResidueRing) : (G E s₁ × G E s₂) × G E s → ℂ :=
+    downIntegrand A' U₁ U₂ (ν₀ i) (a₁' i * a₂' i) (b₁' i) f₁ f₂ y (rowSumPolyVector P₁' P₂')
+  -- The exchange identity at `g₁ ⊕ g₂`, expanded in point data and multiplied by
+  -- `f₁ g₁ * f₂ g₂ * ν₀ (det g₂)`.
+  have h_exch_at (g : G E s₁ × G E s₂) : ∫ h, ∑ x, Ψ x • F x (g, h) ∂A.quotMeasure =
+      c * ∫ h, ∑ y, Ψ' y • F' y (g, h) ∂A'.quotMeasure := by
+    simp only [F, F', ha, ha']
+    exact integral_sum_upIntegrand_eq_mul A' A U₁ U₂ (ν₀ i) (h_theta g)
+  -- The side of `A`: `Ψ` lives on onto matrices.
+  have h_up : ∫ g, ∫ h, ∑ x, Ψ x • F x (g, h) ∂A.quotMeasure ∂μU =
+      ∑ x, Ψ x • (κ * inner ℂ z (h_square.columnLift A U₁ U₂ i x f₁)) := by
+    refine integral_integral_sum_eq (fun x hx ↦ ?_) fun x hx ↦ ?_
+    · exact integrable_upIntegrand A U₁ U₂ (ν₀ i) (a₁ i * a₂ i) (b₁ i) h𝔪 hf₁ hf₂
+        (hasLeftInv_transpose_of_areMatched h_part hx) hw
+    · rw [h_inner]
+      exact hκ x (hasLeftInv_transpose_of_areMatched h_part hx) f₁ f₂
+  -- The side of `A'`: `Ψ'` lives on left invertible matrices.
+  have h_down : ∫ g, ∫ h, ∑ y, Ψ' y • F' y (g, h) ∂A'.quotMeasure ∂μU =
+      ∑ y, Ψ' y • inner ℂ z (h_square.rowLift A' U₁ U₂ i y f₁) := by
+    simp only [h_inner]
+    exact integral_integral_sum_downIntegrand A' U₁ U₂ h_square.edge₁' h_square.edge₂' i hν₀' h𝔪
+      (fun y hy ↦ hasLeftInv_of_areMatched h_part hy) hf₁ hf₂
+  -- integrate `h_exch_at` over `U₁ × U₂`
+  have h_eq : ∑ x, Ψ x • (κ * inner ℂ z (h_square.columnLift A U₁ U₂ i x f₁)) =
+      c * ∑ y, Ψ' y • inner ℂ z (h_square.rowLift A' U₁ U₂ i y f₁) := by
+    rw [← h_up, ← h_down, ← integral_const_mul]
+    exact integral_congr_ae (.of_forall h_exch_at)
+  simpa only [smul_eq_mul, mul_left_comm (Ψ _), ← Finset.mul_sum] using h_eq
+
 /-- Fix a square (`h_square`) and an index `i`, matched `Ψ`, `Ψ'` (`h_part`), and constants `κ` and
 `c ≠ 0` such that the integral of `upIntegrand` is `κ` times the pairing with `columnLift` (`hκ`)
 and the theta integral is `c` times the paired theta integral (`h_theta`). Then the matched sum of
@@ -795,55 +894,19 @@ private lemma sum_rowLift_eq_div_smul_sum_columnLift
       thetaIntegral (U₁.sum U₂) A (rankTwist (ν i)⁻¹ (n₁ ⊕ n₂)) (b₁ i)
           (modDatum (U₁.sum U₂) A (𝔪 i) Ψ w) (G.sum g) =
         c * ∫ h, pairTheta A' (U₁.sum U₂) (b₁' i) (rankTwist (ν i)⁻¹ (n₁ ⊕ n₂))
-          (modDatum A' (U₁.sum U₂) (𝔪 i) Ψ'
-            (polyVector _ (renameRowsCols Sum.inl id P₁' * renameRowsCols Sum.inr id P₂')))
+          (modDatum A' (U₁.sum U₂) (𝔪 i) Ψ' (rowSumPolyVector P₁' P₂'))
           (h, G.sum g) ∂A'.quotMeasure) :
     ∑ y : Matrix (n₁ ⊕ n₂) n (𝔪 i).ResidueRing, Ψ' y • h_square.rowLift A' U₁ U₂ i y =
       (κ / c) •
         ∑ x : Matrix n' (n₁ ⊕ n₂) (𝔪 i).ResidueRing, Ψ x • h_square.columnLift A U₁ U₂ i x := by
   let Θ := h_square.columnLift A U₁ U₂
   let Θ' := h_square.rowLift A' U₁ U₂
-  let v : PairFock E s (s₁ ⊕ᵥ s₂) :=
-    polyVector _ (renameRowsCols Sum.inl id P₁' * renameRowsCols Sum.inr id P₂')
   -- Forms are determined by their pairings with the forms `f₂ = conj z` of type `ē₂`.
   refine LinearMap.ext fun f₁ ↦ ext_inner_left ℂ fun z ↦ ?_
-  let f₂ : U₂.Form (star e₂) := conjForm rfl z
-  have hf₁ : f₁.val ∈ U₁.rapidFunctions := f₁.prop.mem_rapidFunctions h_square.edge₁.isCuspKernel
-  have hf₂ : f₂.val ∈ U₂.rapidFunctions := f₂.prop.mem_rapidFunctions h_square.edge₂.isCuspKernel
-  have h_inner (L : U₂.Form e₂) : inner ℂ z L = ∫ g, f₂ g * L g ∂U₂.quotMeasure := rfl
-  let μU : Measure (G E s₁ × G E s₂) := U₁.quotMeasure.prod U₂.quotMeasure
-  let F (x : Matrix n' (n₁ ⊕ n₂) (𝔪 i).ResidueRing) : (G E s₁ × G E s₂) × G E s' → ℂ :=
-    upIntegrand A U₁ U₂ (ν₀ i) (a₁ i * a₂ i) (b₁ i) f₁ f₂ x w
-  let F' (y : Matrix (n₁ ⊕ n₂) n (𝔪 i).ResidueRing) : (G E s₁ × G E s₂) × G E s → ℂ :=
-    downIntegrand A' U₁ U₂ (ν₀ i) (a₁' i * a₂' i) (b₁' i) f₁ f₂ y v
-  -- The exchange identity at `g₁ ⊕ g₂`, expanded in point data and multiplied by
-  -- `f₁ g₁ * f₂ g₂ * ν₀ (det g₂)`.
-  have h_exch_at (g : G E s₁ × G E s₂) : ∫ h, ∑ x, Ψ x • F x (g, h) ∂A.quotMeasure =
-      c * ∫ h, ∑ y, Ψ' y • F' y (g, h) ∂A'.quotMeasure := by
-    simp only [F, F', ha, ha']
-    exact integral_sum_upIntegrand_eq_mul A' A U₁ U₂ (ν₀ i) (h_theta g)
-  -- The side of `A`: `Ψ` lives on onto matrices.
-  have h_up : ∫ g, ∫ h, ∑ x, Ψ x • F x (g, h) ∂A.quotMeasure ∂μU =
-      ∑ x, Ψ x • (κ * inner ℂ z (Θ i x f₁)) := by
-    refine integral_integral_sum_eq (fun x hx ↦ ?_) fun x hx ↦ ?_
-    · exact integrable_upIntegrand A U₁ U₂ (ν₀ i) (a₁ i * a₂ i) (b₁ i) h𝔪 hf₁ hf₂
-        (hasLeftInv_transpose_of_areMatched h_part hx) hw
-    · rw [h_inner]
-      exact hκ x (hasLeftInv_transpose_of_areMatched h_part hx) f₁ f₂
-  -- The side of `A'`: `Ψ'` lives on left invertible matrices.
-  have h_down : ∫ g, ∫ h, ∑ y, Ψ' y • F' y (g, h) ∂A'.quotMeasure ∂μU =
-      ∑ y, Ψ' y • inner ℂ z (Θ' i y f₁) := by
-    simp only [h_inner]
-    exact integral_integral_sum_downIntegrand A' U₁ U₂ h_square.edge₁' h_square.edge₂' i hν₀' h𝔪
-      (fun y hy ↦ hasLeftInv_of_areMatched h_part hy) hf₁ hf₂
   have h_scalar : κ * ∑ x, Ψ x * inner ℂ z (Θ i x f₁) =
-      c * ∑ y, Ψ' y * inner ℂ z (Θ' i y f₁) := by
-    -- integrate `h_exch_at` over `U₁ × U₂`
-    have h_eq : ∑ x, Ψ x • (κ * inner ℂ z (Θ i x f₁)) =
-        c * ∑ y, Ψ' y • inner ℂ z (Θ' i y f₁) := by
-      rw [← h_up, ← h_down, ← integral_const_mul]
-      exact integral_congr_ae (.of_forall h_exch_at)
-    simpa only [smul_eq_mul, mul_left_comm (Ψ _), ← Finset.mul_sum] using h_eq
+      c * ∑ y, Ψ' y * inner ℂ z (Θ' i y f₁) :=
+    mul_sum_inner_columnLift_eq_mul_sum_inner_rowLift A' A U₁ U₂ σ h_square i hν₀' ha ha' h𝔪 hw
+      hκ h_part h_theta f₁ z
   calc
     inner ℂ z ((∑ y, Ψ' y • Θ' i y) f₁) = ∑ y, Ψ' y * inner ℂ z (Θ' i y f₁) := by
       simp
@@ -903,10 +966,9 @@ theorem exists_sum_pairLift_comp_pairTransposedLift_eq_smul :
   have hν₀ (i : I) : b₂ i * ν₀ i = b₁ i := mul_div_cancel (b₂ i) (b₁ i)
   have hν₀' (i : I) : b₁' i * ν₀ i = b₂' i := by
     rw [← mul_div_assoc, mul_comm, hb, mul_div_cancel_left]
-  -- Apply the exchange identity to the Fock vector `v` of the product of `P₁'` and `P₂'`.
-  let v : PairFock E s (s₁ ⊕ᵥ s₂) :=
-    polyVector _ (renameRowsCols Sum.inl id P₁' * renameRowsCols Sum.inr id P₂')
-  have hv : IsSchwartzVector v := isSchwartzVector_polyVector _
+  -- Apply the exchange identity to the Fock vector `rowSumPolyVector P₁' P₂'`.
+  have hv : IsSchwartzVector (rowSumPolyVector P₁' P₂' : PairFock E s (s₁ ⊕ᵥ s₂)) :=
+    isSchwartzVector_polyVector _
   obtain ⟨C, hC, w, hw, h_exch⟩ :=
     exchange_identity (U₁.sum U₂) A A' σ h_signs h_rank h_few_neg hμ hv
   obtain ⟨κ, hκ⟩ := exists_integral_upIntegrand_eq_mul_integral_lift A U₁ U₂ h₁ h₂ hν₀ h𝔪 hw

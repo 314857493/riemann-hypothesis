@@ -320,8 +320,8 @@ private lemma frobE_pow_smul_apply_comb (F : Frame L) (μ : L.Functional) (m : �
         basisValues μ ⬝ᵥ (frobPowToBdR m).mapMatrix
           ((k.E.val ^ (a + a) • F.Q.map ainfToBPlus).map (↑)) *ᵥ t • 1 := by
     rw [F.smul_comb_eq_latticeVec, F.U_mul_Z]
-  rw [Matrix.map_mul, F.isPeriodMatrixOf.map_eq_smul, ← ha, map_mul, ← mulVec_mulVec,
-    dotProduct_mulVec] at h_cmp
+  rw [Matrix.map_mul, ← matrixIncl_apply, F.isPeriodMatrixOf.map_eq_smul, ← ha, map_mul,
+    ← mulVec_mulVec, dotProduct_mulVec] at h_cmp
   apply (((isUnit_smul_of_dvd_mu 1 ⟨_, F.isPeriodMatrixOf.E_mul_tau_mul.symm⟩).pow a).map
     (frobPowToBdR m)).mul_left_cancel
   -- The normalisation unfolds the maps and the coordinates; `ring_nf` then closes the goal.
@@ -559,6 +559,43 @@ private lemma linearIndependent_n (F : Frame L) : LinearIndependent Ainf F.n :=
 private lemma span_n_eq_kisinModule (F : Frame L) : span k.S (Set.range F.n) = L.kisinModule := by
   simpa [frobKisinAinf_zero] using F.span_phi_pow_smul_n_eq_valueFieldPoints 0
 
+/-- Given a radius factorisation `IsRadiusFactorization k.chart F.Z l L.jumpBound V D` and a
+coefficient tuple `y` in `natCongruentSet` modulo `E ^ A`, every form `μ ∈ L.forms` evaluated at
+`∑ i, (y i).val • (φ ^ l • F.n i)` is fixed modulo `hodgeFil A` by every `g ∈ k.subgroup`. -/
+private lemma smul_sub_mem_hodgeFil_of_mem_natCongruentSet (F : Frame L) {l A : ℕ}
+    {V : (Matrix (Fin (finrank ℤ_[p] L.Carrier)) (Fin (finrank ℤ_[p] L.Carrier)) Amax)ˣ}
+    {D : Matrix (Fin (finrank ℤ_[p] L.Carrier)) (Fin (finrank ℤ_[p] L.Carrier)) BPlus}
+    (hVD : IsRadiusFactorization k.chart F.Z l L.jumpBound V D)
+    {y : Fin (finrank ℤ_[p] L.Carrier) → k.S}
+    (hy : y ∈ natCongruentSet k.chart (V.val.map (algebraMap Amax BPlus)) A)
+    {μ : L.Functional} (hμ : μ ∈ L.forms) (g : k.subgroup) :
+    toGp g.val • μ (Fintype.linearCombination k.S (fun i ↦ φ ^ l • F.n i) y) -
+      μ (Fintype.linearCombination k.S (fun i ↦ φ ^ l • F.n i) y) ∈ hodgeFil A := by
+  -- Here `V * y = r + E ^ A • w` with `r` a vector of naturals.
+  choose r w hw using mem_natCongruentSet.mp hy
+  let coords : Fin (finrank ℤ_[p] L.Carrier) → BdR :=
+    basisValues μ ᵥ* (frobPowToBdR l).mapMatrix F.M
+  have h_val : ∑ i, (y i).val • μ (φ ^ l • F.n i) =
+      coords ⬝ᵥ (↑) ∘ (D *ᵥ ((fun i ↦ (r i : BPlus)) + ainfToBPlus k.E.val ^ A • w)) := by
+    simpa [coords, comb, hVD.map_frobEnd_eq, ← mulVec_mulVec,
+      eq_add_of_sub_eq' (funext hw : _ = (_ : BPlus) • w), algebraMap.smul, ← smul_sum, dotProduct,
+      Function.comp_def, Fintype.linearCombination_apply, smul_mulVec] using
+      F.frobE_pow_smul_apply_comb μ l fun i ↦ (y i : Ainf)
+  -- The part with `r` is fixed by `g`, and the part with `E ^ A • w` lies in `hodgeFil A`.
+  have h_coords_fix (ν : Fin (finrank ℤ_[p] L.Carrier)) : toGp g.val • coords ν = coords ν :=
+    ((F.mem_forms_iff l).mp hμ g ν).symm
+  have hD_fix (ν i : Fin (finrank ℤ_[p] L.Carrier)) : toGp g.val • D ν i = D ν i := by
+    simpa using congrFun₂ (hVD.smul_C_eq _ (fixes g).left) ν i
+  have h_err : ∑ ν, coords ν *
+      (phiInvToBdR 0 (k.frobE 0) ^ (A : ℤ) * algebraMap BPlus BdR (D ν ⬝ᵥ w)) ∈
+        hodgeFil (0 + (A + 0)) :=
+    sum_mem fun ν _ ↦ mul_mem_hodgeFil (F.coord_mem_hodgeFil_zero_and_mem_valueField l hμ ν).left
+      (mul_mem_hodgeFil (phiInvToBdR_frobE_zpow_mem_hodgeFil 0 A) algebraMap_mem_hodgeFil_zero)
+  simpa [h_val, ↓mulVec_add, mul_add, frobE, smul_sum, h_coords_fix, hD_fix,
+    Fintype.linearCombination_apply, smul_eq_val_smul, dotProduct, mulVec_smul, mulVec,
+    ← IsScalarTower.algebraMap_apply, sum_add_distrib, phiInvToBdR] using
+    sub_mem (smul_mem_hodgeFil (toGp g) h_err) h_err
+
 /-- Clause (b) of `frame_theorem`. Let `3 e ≤ p ^ l` and `e A ≤ p ^ l δ`. Then `p ^ (4 δ)` times a
 vector `x` of `L.valueFieldPoints (L.frobKisinAinf l)` lies in the `S`-span of the vectors `y`
 of that module with `g • μ y - μ y ∈ hodgeFil A` for all `μ ∈ L.forms` and all `g ∈ Γ'`. -/
@@ -572,36 +609,12 @@ private lemma pow_smul_mem_span_of_mem_valueFieldPoints (F : Frame L) {l A δ : 
   -- `p ^ (4 δ) • c` lies in the span of the `y` with `V * y` natural modulo `E ^ A`.
   simp only [← F.span_phi_pow_smul_n_eq_valueFieldPoints l, mem_span_range_iff_exists_fun] at hx ⊢
   obtain ⟨c, rfl⟩ := hx
-  obtain ⟨V, D, hD, hZV, h_rad⟩ :=
+  obtain ⟨V, D, hVD⟩ :=
     radius_lemma (fixes _) (by simpa using (exists_smul_z 1).choose_spec) F.Z_mem F.Y_mul_Z
       (F.exists_smul_Z _ (fixes _)).choose_spec hl L.jumpBound
   rw [← Fintype.linearCombination_apply, ← map_nsmul]
-  refine mapsTo_span (fun y hy ↦ ?_) (h_rad A δ hA c)
-  refine ⟨⟨y, rfl⟩, fun μ hμ g ↦ ?_⟩
-  -- Here `V * y = r + E ^ A • w` with `r` a vector of naturals.
-  choose r w hw using mem_natCongruentSet.mp hy
-  let coords : Fin (finrank ℤ_[p] L.Carrier) → BdR :=
-    basisValues μ ᵥ* (frobPowToBdR l).mapMatrix F.M
-  have h_val : ∑ i, (y i).val • μ (φ ^ l • F.n i) =
-      coords ⬝ᵥ (↑) ∘ (D *ᵥ ((fun i ↦ (r i : BPlus)) + ainfToBPlus k.E.val ^ A • w)) := by
-    simpa [coords, comb, hZV, ← mulVec_mulVec,
-      eq_add_of_sub_eq' (funext hw : _ = (_ : BPlus) • w), algebraMap.smul, ← smul_sum, dotProduct,
-      Function.comp_def, Fintype.linearCombination_apply, smul_mulVec] using
-      F.frobE_pow_smul_apply_comb μ l fun i ↦ (y i : Ainf)
-  -- The part with `r` is fixed by `g`, and the part with `E ^ A • w` lies in `hodgeFil A`.
-  have h_coords_fix (ν : Fin (finrank ℤ_[p] L.Carrier)) : toGp g.val • coords ν = coords ν :=
-    ((F.mem_forms_iff l).mp hμ g ν).symm
-  have hD_fix (ν i : Fin (finrank ℤ_[p] L.Carrier)) : toGp g.val • D ν i = D ν i := by
-    simpa using congrFun₂ (hD _ (fixes g).left) ν i
-  have h_err : ∑ ν, coords ν *
-      (phiInvToBdR 0 (k.frobE 0) ^ (A : ℤ) * algebraMap BPlus BdR (D ν ⬝ᵥ w)) ∈
-        hodgeFil (0 + (A + 0)) :=
-    sum_mem fun ν _ ↦ mul_mem_hodgeFil (F.coord_mem_hodgeFil_zero_and_mem_valueField l hμ ν).left
-      (mul_mem_hodgeFil (phiInvToBdR_frobE_zpow_mem_hodgeFil 0 A) algebraMap_mem_hodgeFil_zero)
-  simpa [h_val, ↓mulVec_add, mul_add, frobE, smul_sum, h_coords_fix, hD_fix,
-    Fintype.linearCombination_apply, smul_eq_val_smul, dotProduct, mulVec_smul, mulVec,
-    ← IsScalarTower.algebraMap_apply, sum_add_distrib, phiInvToBdR] using
-    sub_mem (smul_mem_hodgeFil (toGp g) h_err) h_err
+  refine mapsTo_span (fun y hy ↦ ?_) (hVD.pow_smul_mem_span A δ hA c)
+  refine ⟨⟨y, rfl⟩, fun μ hμ g ↦ F.smul_sub_mem_hodgeFil_of_mem_natCongruentSet hVD hy hμ g⟩
 
 /-- Clause (d) of `frame_theorem`: for a crystalline form `μ` and `y` in the Kisin module,
 `E ^ a • μ y` with `a = L.jumpBound` is the image of an element of `k.bicommutant`. -/

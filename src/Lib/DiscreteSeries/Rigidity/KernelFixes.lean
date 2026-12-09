@@ -446,6 +446,26 @@ private lemma integral_dsKernelPolarIntegrand_left (hv : l.IsKHighest ρ l.lowes
   simp only [h_subst, integral_const_mul, h_left, mul_left_comm _ (ofReal Λ.kTypeNormSq), h_right]
   simp [c, field]
 
+omit [CompleteSpace X] [Nonempty n] hu hd in
+/-- For a parameter `l : HCParam ε` with large gap `A`, a representation `π` of `U(diag ε)` on `X`
+with continuous sesquilinear form `B`, a vector `x : X`, `κ : maxCompactU ε`, positive definite
+`z : USign ε`, and `k : maxCompactU ε × maxCompactU ε`, integrating
+`u ↦ dsKernelPolarIntegrand l π B x κ z k u` over `K = maxCompactU ε` recovers
+`B x (l.dsKernel (k.1⁻¹ * (κ * z * k.2)) • π (k.1⁻¹ * (κ * z * k.2)) x)`. -/
+private lemma integral_dsKernelPolarIntegrand_right (x : X) (κ : maxCompactU ε) {z : USign ε}
+    (hz : z.val.val.PosDef) (k : maxCompactU ε × maxCompactU ε) :
+    ∫ u : maxCompactU ε, dsKernelPolarIntegrand l π B x κ z k u ∂haarK ε =
+      B x (l.dsKernel (↑k.1⁻¹ * (κ * z * k.2)) • π (↑k.1⁻¹ * (κ * z * k.2)) x) := by
+  set Λ : HCParam ε := l.lowestKType
+  have h_coeff : conj (l.dsCoeff ↑(↑k.1⁻¹ * (κ * z * k.2) : USign ε)) =
+      (∫ u : maxCompactU ε, weightMinors Λ (u.val.val.valᴴ * κ.val.val.valᴴ * k.1) *
+        weightMinors Λ (k.2.val.val.valᴴ * u) /
+          weightMinors (-paramAddRho l) (u.val.val.valᴴ * z * u) ∂haarK ε) / Λ.kTypeNormSq := by
+    simpa [mul_assoc, maxCompactU.coe_inv, conj_weightMinors, ← integral_conj, hz.1.eq,
+      RingHom.map_mul] using congrArg conj (dsCoeff_polar hg (k.1⁻¹ * κ) k.2⁻¹ hz)
+  simp only [dsKernelPolarIntegrand, dsKernel, h_coeff, map_smul, smul_eq_mul, Λ]
+  simp only [integral_mul_const, integral_const_mul, integral_div, mul_assoc]
+
 omit [CompleteSpace X] in
 /-- Pointwise `K × K`-average positivity for `re_integratedRep_dsKernel_pos`:
 at every `g ∈ U(diag ε)`, the biaverage of
@@ -467,15 +487,8 @@ private lemma re_biaverage_dsKernel_pos (hv : l.IsKHighest ρ l.lowestKType v)
   let Ψ := dsKernelPolarIntegrand l π B x κ z
   have h_polar (k : maxCompactU ε × maxCompactU ε) :
       ∫ u, Ψ k u ∂haarK ε =
-        B x (l.dsKernel (↑k.1⁻¹ * (κ * z * k.2)) • π (↑k.1⁻¹ * (κ * z * k.2)) x) := by
-    have h_coeff : conj (l.dsCoeff ↑(↑k.1⁻¹ * (κ * z * k.2) : USign ε)) =
-        (∫ u : maxCompactU ε, weightMinors Λ (u.val.val.valᴴ * κ.val.val.valᴴ * k.1) *
-          weightMinors Λ (k.2.val.val.valᴴ * u) /
-            weightMinors (-paramAddRho l) (u.val.val.valᴴ * z * u) ∂haarK ε) / Λ.kTypeNormSq := by
-      simpa [mul_assoc, maxCompactU.coe_inv, conj_weightMinors, ← integral_conj, hz.1.eq,
-        RingHom.map_mul] using congrArg conj (dsCoeff_polar hg (k.1⁻¹ * κ) k.2⁻¹ hz)
-    simp only [Ψ, dsKernelPolarIntegrand, dsKernel, h_coeff, map_smul, smul_eq_mul, Λ]
-    simp only [integral_mul_const, integral_const_mul, integral_div, mul_assoc]
+        B x (l.dsKernel (↑k.1⁻¹ * (κ * z * k.2)) • π (↑k.1⁻¹ * (κ * z * k.2)) x) :=
+    integral_dsKernelPolarIntegrand_right hg x κ hz k
   have Ψ_int : Integrable Ψ.uncurry (μ.prod (haarK ε)) :=
     integrable_of_compactSpace (by
       fun_prop (disch := simp [conj_pos, GeneralLinearGroup.det_ne_zero, weightMinors_pos,
@@ -648,6 +661,52 @@ private lemma isKHighest_generatedModule {W : Type*} [AddCommGroup W] [Module �
   · change σ.E a b (f v) = 0
     simpa [GlModule.E, hf] using congrArg f (hv.2 a b hε hlt)
 
+attribute [-simp] Complex.coe_smul coe_inner Subtype.forall in
+omit [CompleteSpace X] in
+include hg hd in
+/-- Given an inner product space `H` realising `B` on `X` via `j`, a `gl n`-module `σ` on the
+range of `j ∘ ι`, an element `x` in that range, and the componentwise action `P` on
+`H₁ ⊕ l.DsModule` (where `H₁ = σ.filtration 1 x 0`), the family of linear forms
+`coef g w = B (ι v) (π g (j.symm w.fst)) - ⟪x, x⟫ * w.snd g` is a coefficient map for `P`
+(`GlModule.IsCoeffMap`) uniformly bounded by `(‖j (ι v)‖ + ‖⟪x, x⟫‖) * ‖w‖`. -/
+private lemma exists_bounded_coeffMap_prodL2 {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℂ H] (j : X ≃ₗ[ℂ] H) (inner_j : ∀ x y : X, inner ℂ (j x) (j y) = B x y)
+    (norm_j : ∀ (g : USign ε) (x : X), ‖j (π g x)‖ = ‖j x‖)
+    {σ : GlModule n (j.toLinearMap ∘ₗ ι).range}
+    (σ_apply : ∀ (Y : Matrix n n ℂ) (w : M), σ Y ((j.toLinearMap ∘ₗ ι).rangeRestrict w) =
+      (j.toLinearMap ∘ₗ ι).rangeRestrict (ρ Y w))
+    (x : (j.toLinearMap ∘ₗ ι).range)
+    {P : GlModule n (WithLp 2 (σ.filtration 1 x 0 × l.DsModule))}
+    (P_apply : ∀ (Y : Matrix n n ℂ) (w : WithLp 2 (σ.filtration 1 x 0 × l.DsModule)),
+      P Y w = toLp 2 (σ.generatedModule x Y w.fst, l.dsAction Y w.snd)) :
+    ∃ coef : USign ε → WithLp 2 (σ.filtration 1 x 0 × l.DsModule) →ₗ[ℂ] ℂ,
+      (∀ (g : USign ε) (w : WithLp 2 (σ.filtration 1 x 0 × l.DsModule)),
+        coef g w = B (ι v) (π g (j.symm w.fst)) - inner ℂ x x * w.snd.val.val g) ∧
+      P.IsCoeffMap coef ∧
+      ∀ (g : USign ε) (w : WithLp 2 (σ.filtration 1 x 0 × l.DsModule)),
+        ‖coef g w‖ ≤ (‖j (ι v)‖ + ‖inner ℂ x x‖) * ‖w‖ := by
+  let jι : M →ₗ[ℂ] H := j.toLinearMap ∘ₗ ι
+  have gen_apply (Y : Matrix n n ℂ) (u : M) (hu_mem : jι.rangeRestrict u ∈ σ.filtration 1 x 0) :
+      (σ.generatedModule x Y ⟨jι.rangeRestrict u, hu_mem⟩ : H) = j (ι (ρ Y u)) :=
+    congrArg Subtype.val (σ_apply Y u)
+  let coef (g : USign ε) : WithLp 2 (σ.filtration 1 x 0 × l.DsModule) →ₗ[ℂ] ℂ :=
+    { toFun w := B (ι v) (π g (j.symm w.fst)) - inner ℂ x x * w.snd.val.val g
+      map_add' w w' := by simp [mul_add, add_sub_add_comm]
+      map_smul' t w := by simp [mul_sub, mul_left_comm] }
+  have coef_apply (g : USign ε) (w : WithLp 2 (σ.filtration 1 x 0 × l.DsModule)) :
+      coef g w = B (ι v) (π g (j.symm w.fst)) - inner ℂ x x * w.snd.val.val g := rfl
+  refine ⟨coef, coef_apply, ?_, fun g w ↦ ?_⟩
+  · rintro g Y ⟨⟨y, _⟩, w⟩ t
+    obtain ⟨u, rfl⟩ := jι.surjective_rangeRestrict y
+    simp only [coef_apply, P_apply, WithLp.toLp_fst, WithLp.toLp_snd, gen_apply]
+    refine .sub ?_ (.const_mul _ (hasDerivAt_rightDeriv_expU ..))
+    simpa [jι] using hd.isCoeffMap (B (ι v)) g Y u t
+  · have h_fst : ‖B (ι v) (π g (j.symm w.fst))‖ ≤ ‖j (ι v)‖ * ‖w‖ := by
+      grw [← inner_j, norm_inner_le_norm, norm_j, j.apply_symm_apply, norm_coe, norm_coe,
+        WithLp.norm_fst_le]
+    grw [coef_apply, norm_sub_le, norm_mul, h_fst, hg.norm_apply_le_norm, WithLp.norm_snd_le,
+      add_mul]
+
 section
 include hg hu hd
 
@@ -676,9 +735,6 @@ theorem coeff_eq_dsCoeff_of_isKHighest (hv : l.IsKHighest ρ l.lowestKType v)
       (∀ (Y : Matrix n n ℂ) (w : M), σ Y (jι.rangeRestrict w) = jι.rangeRestrict (ρ Y w)) ∧
       IsUnitaryCasimirGe l (σ.generatedModule x) :=
     exists_isUnitaryCasimirGe_generatedModule hu hd j inner_j hv_casimir hc_ge
-  have gen_apply (Y : Matrix n n ℂ) (u : M) (hu_mem : jι.rangeRestrict u ∈ σ.filtration 1 x 0) :
-      (σ.generatedModule x Y ⟨jι.rangeRestrict u, hu_mem⟩ : H) = j (ι (ρ Y u)) :=
-    congrArg Subtype.val (σ_apply Y u)
   let x₀ : σ.filtration 1 x 0 := ⟨x, self_mem_filtration⟩
   have hx₀ : l.IsKHighest (σ.generatedModule x) l.lowestKType x₀ :=
     isKHighest_generatedModule σ_apply hv
@@ -690,25 +746,8 @@ theorem coeff_eq_dsCoeff_of_isKHighest (hv : l.IsKHighest ρ l.lowestKType v)
   -- the coefficient map `(j (ι u), w) ↦ B (ι v) (π g (ι u)) - ⟪x, x⟫ * w g` is bounded, and by
   -- `perp` it vanishes for `g = 1` on all that `d₁` generates; so it vanishes on `d₁` for every
   -- `g` (analytic vectors, `coeffMap_eq_zero`)
-  let coef (g : USign ε) : WithLp 2 (σ.filtration 1 x 0 × l.DsModule) →ₗ[ℂ] ℂ :=
-    { toFun w := B (ι v) (π g (j.symm w.fst)) - inner ℂ x x * w.snd.val.val g
-      map_add' w w' := by simp [mul_add, add_sub_add_comm]
-      map_smul' t w := by simp [mul_sub, mul_left_comm] }
-  have coef_apply (g : USign ε) (w : WithLp 2 (σ.filtration 1 x 0 × l.DsModule)) :
-      coef g w = B (ι v) (π g (j.symm w.fst)) - inner ℂ x x * w.snd.val.val g := rfl
-  have is_coef : P.IsCoeffMap coef := by
-    rintro g Y ⟨⟨y, _⟩, w⟩ t
-    obtain ⟨u, rfl⟩ := jι.surjective_rangeRestrict y
-    simp only [coef_apply, P_apply, WithLp.toLp_fst, WithLp.toLp_snd, gen_apply]
-    refine .sub ?_ (.const_mul _ (hasDerivAt_rightDeriv_expU ..))
-    simpa [jι] using hd.isCoeffMap (B (ι v)) g Y u t
-  have bounded (g : USign ε) (w : WithLp 2 (σ.filtration 1 x 0 × l.DsModule)) :
-      ‖coef g w‖ ≤ (‖j (ι v)‖ + ‖inner ℂ x x‖) * ‖w‖ := by
-    have h_fst : ‖B (ι v) (π g (j.symm w.fst))‖ ≤ ‖j (ι v)‖ * ‖w‖ := by
-      grw [← inner_j, norm_inner_le_norm, norm_j, j.apply_symm_apply, norm_coe, norm_coe,
-        WithLp.norm_fst_le]
-    grw [coef_apply, norm_sub_le, norm_mul, h_fst, hg.norm_apply_le_norm, WithLp.norm_snd_le,
-      add_mul]
+  obtain ⟨coef, coef_apply, is_coef, bounded⟩ :=
+    exists_bounded_coeffMap_prodL2 (v := v) hg hd j inner_j norm_j σ_apply x P_apply
   have at_one (s : ℕ) (w : WithLp 2 (σ.filtration 1 x 0 × l.DsModule))
       (hw : w ∈ P.filtration ε d₁ s) : coef 1 w = 0 := by
     have h_inner : inner ℂ (toLp 2 (x₀, (-inner ℂ x x) • l.dsGenerator)) w = coef 1 w := by

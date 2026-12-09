@@ -83,7 +83,6 @@ namespace New.Rows
 
 open Matrix MeasureTheory ComplexConjugate Sum Fintype SiegelWeil Exchange Space DescentPair
   WeilData Fock Gf G ThetaKernel AutChar Prod
-open scoped Classical
 
 variable {E r n N ι l : Type} [Field E] [CMType E] [Fintype r] [DecidableEq r] [Fintype n]
   [DecidableEq n] [Fintype N] [DecidableEq N] [Fintype l] [DecidableEq l] [WeilData E]
@@ -184,6 +183,7 @@ lemma descentsVanish_of_highestVector {m : Type} [Fintype m] [DecidableEq m]
   rw [h_translate]
   exact congrFun (h_top.comp_mul_right (hy ζ₀) (by simp) φ hφ) g
 
+open scoped Classical in
 /-- Let the archimedean parameter `l₀` on `W` correspond to the parameter `O.paramV` on `I_n`,
 compatibly with the weights of `O` (`O.FitsParams`), and let the residue characters
 `χ_v = O.tamePart v` be nontrivial at the twist places. Let the algebraic form `Ξ` on `U(I_n)` be
@@ -354,6 +354,7 @@ lemma integral_pairTheta_mul_eq_zero_of_descentsVanish {s : r → ℤˣ} (W : Sp
   simpa only [y₂, h_factor, mul_assoc, integral_const_mul, mul_eq_zero, hc'', false_or] using
     h_period
 
+open scoped Classical in
 /-- Let the archimedean parameter `l₀` on `W` correspond to the parameter `O.paramV` on `I_n`
 (`O.FitsParams`), and let the residue characters `O.tamePart` be nontrivial at the twist places. A
 false lift is here an algebraic form `Ξ` on the definite group `U(I_n)` with three properties. It is
@@ -404,6 +405,7 @@ theorem integral_conj_pairTheta_mul_algFormCoeff_eq_zero (hO_fits : O.FitsParams
   rw [← star_eq_zero, ← starRingEnd_apply, ← integral_conj, ← h_zero]
   simp [y₁, y]
 
+open scoped Classical in
 /-- Let the archimedean parameter `l₀` on `W` correspond to the parameter `O.paramV` on `I_n`
 (`O.FitsParams`), and let the residue characters `O.tamePart` be nontrivial at the twist places. Let
 the algebraic form `Ξ` on `U(I_n)` be killed by the hyperplane sums at the chosen places. Let `Ξ`
@@ -482,6 +484,7 @@ theorem stdClassSum_gramForm_eq_zero (hO_fits : O.FitsParams l₀)
   simpa [integral_finsetSum _ fun j _ ↦ (hF_int j).const_mul _, integral_const_mul, h_period]
     using h_class
 
+open scoped Classical in
 /-- The case of `stdClassSum_gramForm_eq_zero` in which `ϑ h` is `kernelVector O b 𝔪 Ψ κ g h`, the
 vector of the values at `(g, h)` of the conjugate theta kernels of the pair `O.W, I_l`, one for each
 basis polynomial of weight `κ`, with the finite datum `Ψ` modulo the ideal `𝔪`, whose places lie in
@@ -542,6 +545,7 @@ lemma stdClassSum_gramForm_kernelVector_eq_zero (hO_fits : O.FitsParams l₀)
       congrArg (fun φ : AlgForm n O.columnCount O.detExp ↦ φ.val (U.block ε (h₁, h) * x)) (hΞ k hk)
   simp only [h_kernel, h_form]
 
+open scoped Classical in
 omit [WeilData E] in
 /-- Let `O` be a descent pair `(W, I_n)` with `W` a line (index type `Unit`), and let the residue
 characters `χ_w = O.tamePart w` be nontrivial at the chosen places `w`. The product of the groups
@@ -565,6 +569,28 @@ lemma hyperplaneSum_apply_eq_zero_of_rank_one {O : DescentPair E Unit n}
       tupleIdem Unit (fun _ ↦ Polynomial.X - 1) = 0 :=
     piTensorElem_mul_eq_zero i (hyperplaneSum_mul_labelIdem h_not_root hv)
   rw [← mul_apply_eq_comp, ← map_mul, h_zero, map_zero, LinearMap.zero_apply]
+
+omit [WeilData E] [Nonempty r] in
+/-- At a twist place `O.twistPlace i`, conjugating a second-block element `U.block ε (1, k)` by
+`x` supported at the chosen places of `O` reduces to the block matrix `(1, k)`, so its transpose
+fixes the inclusion matrix of any `e'` whose range lies in the first block `N`. -/
+private lemma reduceAt_twistPlace_transpose_mul_inclMatrix (ε : N ⊕ l ≃ n) {x : Gf E n}
+    (hx : x ∈ supportedOn n (.range O.chosenPlace)) {e' : r ↪ n} {rowInBlock : r → N}
+    (he' : ⇑e' = ε ∘ inl ∘ rowInBlock) (k : stdLevel E l)
+    (h_mem : x⁻¹ * U.block ε (1, k) * x ∈ stdLevel E n) (i : O.TwistIndex) :
+    (stdLevel.reduceAt (O.twistPlace i) ⟨_, h_mem⟩).valᵀ *
+        inclMatrix (ResField (O.twistPlace i)) e' =
+      inclMatrix (ResField (O.twistPlace i)) e' := by
+  obtain ⟨h_blk, h_red⟩ : ∃ h : U.block ε (1, k.val) ∈ stdLevel E n,
+      stdLevel.reduceAt (O.twistPlace i) ⟨_, h⟩ =
+        reindexGL ε (blockGL (1, stdLevel.reduceAt (O.twistPlace i) k)) := by
+    simpa using! map_block_eq_blockGL (reduceAt (O.twistPlace i)) ε 1 k
+  have h_eq : stdLevel.reduceAt (O.twistPlace i) ⟨_, h_mem⟩ = stdLevel.reduceAt (O.twistPlace i)
+      ⟨_, h_blk⟩ :=
+    (MonoidHom.eq_iff _).2
+      (stdLevel.reduceAt_eq_one_of_atPlace (by simp [atPlace_twistPlace_eq_one hx]))
+  rw [h_eq.trans h_red, mul_inclMatrix]
+  simp [← ext_iff, reindex_equiv ε, inclMatrix, he', eq_comm (α := N), Matrix.one_apply]
 
 omit [WeilData E] [Nonempty r] in
 /-- Conjugates of the second block fix forms. Let `ε` split `I_n = I_N ⊕ I_l`, with `U.block ε` the
@@ -601,22 +627,9 @@ lemma algFormRep_conj_block_apply_eq_self (Ξ : O.FormV) (ε : N ⊕ l ≃ n) {x
       (stdLevel.reduceAt (O.placeAt (inr i)) c).valᵀ *
           inclMatrix (ResField (O.placeAt (inr i))) O.incl =
         inclMatrix (ResField (O.placeAt (inr i))) O.incl := by
-    obtain ⟨h_blk, h_red⟩ : ∃ h : U.block ε (1, k.val) ∈ stdLevel E n,
-      stdLevel.reduceAt (O.twistPlace i) ⟨_, h⟩ =
-        reindexGL ε (blockGL (1, stdLevel.reduceAt (O.twistPlace i) k)) := by
-      simpa using! map_block_eq_blockGL (reduceAt (O.twistPlace i)) ε 1 k
-    have h_eq : stdLevel.reduceAt (O.twistPlace i) ⟨_, h_mem⟩ = stdLevel.reduceAt (O.twistPlace i)
-      ⟨_, h_blk⟩ :=
-      (MonoidHom.eq_iff _).2
-        (stdLevel.reduceAt_eq_one_of_atPlace (by simp [atPlace_twistPlace_eq_one hx]))
-    have h_fix_rows : (stdLevel.reduceAt (O.twistPlace i) ⟨_, h_mem⟩).valᵀ *
-          inclMatrix (ResField (O.twistPlace i)) e' =
-        inclMatrix (ResField (O.twistPlace i)) e' := by
-      rw [h_eq.trans h_red, mul_inclMatrix]
-      simp [← ext_iff, reindex_equiv ε, inclMatrix, he', eq_comm (α := N), Matrix.one_apply]
     -- Cancel `A` on both sides; `O.placeAt (inr i)` is `O.twistPlace i` by definition.
     simpa [c, ← hA_row, transpose_nonsing_inv, Matrix.mul_right_inj_of_invertible, -elim_inr,
-      Matrix.mul_assoc] using! h_fix_rows
+      Matrix.mul_assoc] using! reduceAt_twistPlace_transpose_mul_inclMatrix ε hx he' k h_mem i
   -- By `smul_chosenGLRep_eq_apply_of_triangular`, `c` then acts on `Ξ` as the block `1`.
   have h_act := (O.smul_chosenGLRep_eq_apply_of_triangular Ξ c 1
     (fun i ↦ by simpa [-elim_inl] using h_col i)
@@ -627,6 +640,7 @@ lemma algFormRep_conj_block_apply_eq_self (Ξ : O.FormV) (ε : N ⊕ l ≃ n) {x
   change _ = _ • Ξ.val at h_act
   simpa [c] using h_act
 
+open scoped Classical in
 /-- Periods against point forms vanish. Let `O` be a descent pair `(W, I_n)`; its level `O.places`
 consists of the chosen places and the twist places. Let the archimedean parameter `l₀` on `W`
 correspond to that on `I_n` (`O.FitsParams`), and let the residue characters `O.tamePart` be
@@ -733,6 +747,40 @@ lemma algFormRep_conj_block_eq_self {Ξ : O.FormV} (L : DividedLattice O) (k : s
     h_mem'
     h_fixY
 
+omit [WeilData E] [Nonempty r] in
+/-- Equivariance of the conjugate Cartan product `ζ ↦ cartanProduct V.ε 1 y (star ζ)` for the real
+points of the second block `I_l`: if `g` is the block matrix `(1, u)` in the splitting `V.ε` at
+every infinite place, then `conjWeylRep O.columnCount O.detExp g` applied to
+`cartanProduct V.ε 1 y (star ζ)` equals
+`cartanProduct V.ε 1 y (star (conjWeylRep O.colsMinus 0 u ζ))`. -/
+private lemma conjWeylRep_cartanProduct_star (y : WeylIndex N O.colsPlus → ℂ)
+    (g : GInf E (1 : n → ℤˣ)) (u : GInf E (1 : l → ℤˣ)) (ζ : WeylIndex l O.colsMinus → ℂ)
+    (hg : ∀ τ : InfinitePlace E, (g τ : GL n ℂ) = reindexGL V.ε (blockGL (1, u τ))) :
+    conjWeylRep O.columnCount O.detExp g (cartanProduct V.ε 1 y (star ζ)) =
+      cartanProduct V.ε 1 y (star (conjWeylRep O.colsMinus 0 u ζ)) := by
+  have h_inv (τ : InfinitePlace E) : (g τ).val.val⁻¹ = (g τ).val.valᴴ := by
+    simpa using U.form_mul_inv_eq (g τ)
+  -- In the first block the columns of `conj g` are those of `1`; in the second those of its
+  -- inverse transpose, which is `g`, are given by `u`.
+  have h_first (τ : InfinitePlace E) : ((g τ).val.val.map conj).submatrix id (V.ε ∘ inl) =
+      (1 : Matrix n n ℂ).submatrix id (V.ε ∘ inl) := by
+    simp [hg, ← ext_iff, reindex_equiv V.ε, Matrix.one_apply]
+  have h_second (τ : InfinitePlace E) : ((g τ).val.valᴴ.map conj)ᵀ.submatrix id (V.ε ∘ inr) =
+      (1 : Matrix n n ℂ).submatrix id (V.ε ∘ inr) * (u τ).val.val.map (conj ∘ conj) := by
+    simp [hg, ← ext_iff, Matrix.mul_apply, reindex_equiv V.ε, Matrix.one_apply]
+  -- `conjWeylRep` acts through the conjugate matrix `gc`, which `weylRep_mulVec_cartanProduct`
+  -- moves into `cartanProduct`; there it acts on the two factors by the Schur maps of those
+  -- columns.
+  let gc (τ : InfinitePlace E) : GL n ℂ := GeneralLinearGroup.map conj (g τ).val
+  suffices h_factors : cartanProduct V.ε gc y (star ζ) =
+      cartanProduct V.ε 1 y (star (conjWeylRep O.colsMinus 0 u ζ)) by
+    simpa [gc, conjWeylRep, weylRep_mulVec_cartanProduct, V.hasColumnsBelow,
+      HasColumnsBelow] using! h_factors
+  simp [gc, conjWeylRep, cartanProduct, weylRep, star_mulVec, ← mulVec_transpose,
+    conjTranspose_transpose, V.hasColumnsBelow.2.schur_mul_schur, ← map_inv, h_inv, h_first,
+    h_second, -transpose_map_starRingEnd]
+
+open scoped Classical in
 /-- Slices of false lifts are orthogonal to theta kernels. Let `O` be a descent pair `(W, I_n)`, and
 let `V` split `I_n = I_N ⊕ I_l` with the indices of `W` and those of a further index type `ι`
 embedded in `N`. Let `L` be a divided lattice `γ 𝒪ⁿ`, with `γ = L.point` supported at the chosen
@@ -763,28 +811,8 @@ lemma stdClassSum_inner_productForm_eq_zero (hO_fits : O.FitsParams l₀)
   -- `C` is equivariant for the real group of the second block.
   have hC (g : GInf E (1 : n → ℤˣ)) (u : GInf E (1 : l → ℤˣ)) (ζ : WeylIndex l O.colsMinus → ℂ)
       (hg : ∀ τ : InfinitePlace E, (g τ : GL n ℂ) = reindexGL V.ε (blockGL (1, u τ))) :
-      conjWeylRep O.columnCount O.detExp g (C ζ) = C (conjWeylRep O.colsMinus 0 u ζ) := by
-    have h_inv (τ : InfinitePlace E) : (g τ).val.val⁻¹ = (g τ).val.valᴴ := by
-      simpa using U.form_mul_inv_eq (g τ)
-    -- In the first block the columns of `conj g` are those of `1`; in the second those of its
-    -- inverse transpose, which is `g`, are given by `u`.
-    have h_first (τ : InfinitePlace E) : ((g τ).val.val.map conj).submatrix id (V.ε ∘ inl) =
-        (1 : Matrix n n ℂ).submatrix id (V.ε ∘ inl) := by
-      simp [hg, ← ext_iff, reindex_equiv V.ε, Matrix.one_apply]
-    have h_second (τ : InfinitePlace E) : ((g τ).val.valᴴ.map conj)ᵀ.submatrix id (V.ε ∘ inr) =
-        (1 : Matrix n n ℂ).submatrix id (V.ε ∘ inr) * (u τ).val.val.map (conj ∘ conj) := by
-      simp [hg, ← ext_iff, Matrix.mul_apply, reindex_equiv V.ε, Matrix.one_apply]
-    -- `conjWeylRep` acts through the conjugate matrix `gc`, which `weylRep_mulVec_cartanProduct`
-    -- moves into `cartanProduct`; there it acts on the two factors by the Schur maps of those
-    -- columns.
-    let gc (τ : InfinitePlace E) : GL n ℂ := GeneralLinearGroup.map conj (g τ).val
-    suffices h_factors : cartanProduct V.ε gc y (star ζ) =
-        cartanProduct V.ε 1 y (star (conjWeylRep O.colsMinus 0 u ζ)) by
-      simpa [gc, C, conjWeylRep, weylRep_mulVec_cartanProduct, V.hasColumnsBelow,
-        HasColumnsBelow] using! h_factors
-    simp [gc, conjWeylRep, cartanProduct, weylRep, star_mulVec, ← mulVec_transpose,
-      conjTranspose_transpose, V.hasColumnsBelow.2.schur_mul_schur, ← map_inv, h_inv, h_first,
-      h_second, -transpose_map_starRingEnd]
+      conjWeylRep O.columnCount O.detExp g (C ζ) = C (conjWeylRep O.colsMinus 0 u ζ) :=
+    conjWeylRep_cartanProduct_star V y g u ζ hg
   have C_apply (ζ : WeylIndex l O.colsMinus → ℂ) : C ζ = cartanProduct V.ε 1 y (star ζ) := rfl
   simp_rw [DividedSplitting.productForm, LinearMap.comp_apply, inner_classForm, ← C_apply]
   refine stdClassSum_gramForm_kernelVector_eq_zero hO_fits h_twist h_reflect hθ h_hecke h_rank V.ε

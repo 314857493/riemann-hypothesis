@@ -216,34 +216,23 @@ lemma lineTerm_pairWeil_levi {u : (𝔸 E)ˣ} (hu : u = 1 ∨ card r = card n) (
           ((a.spaceChar (card n)).val x * √(ideleAbs x) ^ (card n + (if β then 0 else 2))) : ℂ) •
         pairWeil W V a a (g, h) (lineTerm A X β (ξ * (if β then ↑x else star ↑x⁻¹)) f) := by
   intro x
-  -- The zero terms along the lines of `X` and of `A` under a Levi point, for any partner `T`.
-  have h_target {m : Type} [Fintype m] [DecidableEq m] {σ : m → ℤˣ} (T : Space E m σ)
-      (b b' : AutChar E) (k : G E σ) (φ : 𝒮 (T.hom V')) :
-      (X.homTarget T).zeroTerm (pairWeil T V' b (b' * upsilonU1) (k, lineLevi X (c, h)) φ) =
-        (((b.spaceChar (card m)).val c : ℂ)⁻¹ * (√(ideleAbs c) ^ card m : ℂ)⁻¹) •
-          pairWeil T V b b' (k, h) ((X.homTarget T).zeroTerm φ) :=
-    homTarget_zeroTerm_pairWeil_lineLevi X T b b' k c h φ
-  have h_source {m : Type} [Fintype m] [DecidableEq m] {σ : m → ℤˣ} (T : Space E m σ)
-      (b b' : AutChar E) (k : G E σ) (φ : 𝒮 (W'.hom T)) :
-      (A.homSource T).zeroTerm (pairWeil W' T (b * upsilonU1) b' (A.levi (.scalar _ u, g), k) φ) =
-        (((b'.spaceChar (card m)).val u : ℂ)⁻¹ * √(ideleAbs u) ^ card m) •
-          pairWeil W T b b' (g, k) ((A.homSource T).zeroTerm φ) :=
-    homSource_zeroTerm_pairWeil_levi A T b b' u g k φ
   obtain ⟨h_scalar_k, h_scalar_l⟩ := lineTerm_pairWeil_levi_scalars hu a c
   have hr' : card r' = card r + 2 := X.card_eq
   have hn' : card n' = card n + 2 := by simpa using A.card_eq
-  -- In each model move `ϱ` across `pairWeil`, which rescales `ξ`, then apply the two laws.
+  -- In each model move `ϱ` across `pairWeil`, which rescales `ξ`, then apply the two zero-term
+  -- Levi laws directly.
   cases β
   · simp only [lineTerm, Bool.false_eq_true, ↓reduceIte, smul_mul, ContinuousLinearMap.comp_apply,
     rho_pairWeil, vecToMatrix_matrixToVec, Matrix.mul_smul, Matrix.mul_assoc,
     lineLevi_inv_mul_lAdelic_mul_levi, _root_.mul_inv_rev, Units.val_mul, star_mul', smul_smul,
-    h_target, map_smul, h_source, hn', h_scalar_l, map_mul, Circle.coe_mul,
-    ideleAbs_nonneg_and_ne_zero, Real.sqrt_mul, Complex.ofReal_mul, x]
+    homTarget_zeroTerm_pairWeil_lineLevi, map_smul, homSource_zeroTerm_pairWeil_levi, hn',
+    h_scalar_l, map_mul, Circle.coe_mul, ideleAbs_nonneg_and_ne_zero, Real.sqrt_mul,
+    Complex.ofReal_mul, x]
   · simp only [lineTerm, ↓reduceIte, homSlice, smul_mul, ContinuousLinearMap.comp_apply,
     rho_pairWeil, vecToMatrix_matrixToVec, Matrix.mul_smul, Matrix.mul_assoc,
-    lineLevi_inv_mul_kAdelic_mul_levi, Units.val_mul, smul_smul, h_source, map_smul, h_target,
-    hr', h_scalar_k, map_mul, Circle.coe_mul, ideleAbs_nonneg_and_ne_zero, Real.sqrt_mul,
-    Complex.ofReal_mul, add_zero, x]
+    lineLevi_inv_mul_kAdelic_mul_levi, Units.val_mul, smul_smul, homSource_zeroTerm_pairWeil_levi,
+    map_smul, homTarget_zeroTerm_pairWeil_lineLevi, hr', h_scalar_k, map_mul, Circle.coe_mul,
+    ideleAbs_nonneg_and_ne_zero, Real.sqrt_mul, Complex.ofReal_mul, add_zero, x]
 
 /-- The index set of the isotropic frames that split `W'.hom V'` over `W.hom V`. The right summand
 indexes one line of the hyperbolic plane `Hom(A, B) ⊕ Hom(A*, B*)`, where `A`, `A*` are the lines

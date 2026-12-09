@@ -405,29 +405,26 @@ lemma mem_hodgeFil_zero_and_mem_valueField_zero_of_fixed
 @[simp]
 lemma coord₀_one : k.coord₀ 1 = 1 := k.coord₀_coe 1
 
-/-- Let `f : A_inf → S` be `S`-linear, and let the `v l` lie in `𝒦_a` = `valueField a`, the subfield
-of `B_dR` generated over the fixed field of Γ' by the images of `S_B` and of φ^{-a} S. If the sum of
-the `φ^{-a} (r l) * v l` lies in a `B_dR^+`-submodule `W` of `B_dR`, then so does the sum of the
-`φ^{-a} (f (r l)) * v l`. -/
-lemma sum_phiInvToBdR_map_mul_mem_of_mem_valueField (f : Ainf →ₗ[k.S] k.S) {ι : Type*} [Fintype ι]
-    (v : ι → BdR) (r : ι → Ainf) (hv : ∀ l : ι, v l ∈ valueField a) {W : Submodule BdRPlus BdR}
-    (h_sum : ∑ l : ι, phiInvToBdR a (r l) * v l ∈ W) :
-    ∑ l : ι, phiInvToBdR a (f (r l)) * v l ∈ W := by
-  -- Let `A` be the algebra generated over the constants by the products `b * φ^{-a} s`.
-  let prod : k.bicommutant × k.S →* BdR := (algebraMap k.bicommutant BdR).toMonoidHom.coprod
+/-- The monoid homomorphism `(b, s) ↦ b * φ^{-a} s` from `S_B × S` into `B_dR`. -/
+private abbrev valueProdHom (a : ℕ) : k.bicommutant × k.S →* BdR :=
+  (algebraMap k.bicommutant BdR).toMonoidHom.coprod
     ((phiInvToBdR a).domRestrict k.S).toMonoidHom
-  let A : Subalgebra (localFieldOf k.subgroup) BdR :=
-    Algebra.adjoin (localFieldOf k.subgroup) (Set.range prod)
-  -- Clear denominators: `𝒦_a` is the fraction field of `A`.
-  obtain ⟨d, hd⟩ := IsLocalization.exist_integer_multiples_of_finite (nonZeroDivisors A)
-    fun l ↦ (⟨v l, hv l⟩ : IntermediateField.adjoin (localFieldOf k.subgroup) (Set.range prod))
-  choose w hw using hd
-  have hw (l : ι) : ((d : A) : BdR)⁻¹ * w l = v l := by
-    simpa [Subtype.ext_iff, smul_def' (d : A), ← inv_mul_eq_iff_eq_mul₀] using! hw l
-  -- The products form a monoid, so they span `A` over the constants.
+
+/-- The subalgebra of `B_dR` generated over the fixed field of `Γ'` by the products `b * φ^{-a} s`
+with `b ∈ S_B` and `s ∈ S`. -/
+private abbrev valueSubalgebra (a : ℕ) : Subalgebra (localFieldOf k.subgroup) BdR :=
+  Algebra.adjoin (localFieldOf k.subgroup) (Set.range (valueProdHom a))
+
+/-- For `f : A_inf →ₗ[S] S` and coefficients `w l` in `valueSubalgebra a`, applying `f` multiplies
+`∑ l, w l * φ^{-a} (r l)` by an element of `B_dR^+`. -/
+private lemma exists_sum_mul_phiInvToBdR_map_eq_mul (f : Ainf →ₗ[k.S] k.S) {ι : Type*} [Fintype ι]
+    (w : ι → valueSubalgebra a) (r : ι → Ainf) :
+    ∃ u : BdRPlus, ∑ l, (w l : BdR) * phiInvToBdR a (f (r l)) =
+      (∑ l, (w l : BdR) * phiInvToBdR a (r l)) * algebraMap BdRPlus BdR u := by
+  -- The products form a monoid, so they span `valueSubalgebra a` over the constants.
   choose q _ c hc using fun l ↦ (mem_span_image_iff_exists_fun _).mp
-    (by simpa using (adjoin_eq_span _ (Set.range prod)).le (w l).property :
-      (w l : BdR) ∈ span (localFieldOf k.subgroup) (prod '' Set.univ))
+    (by simpa using (adjoin_eq_span _ (Set.range (valueProdHom a))).le (w l).property :
+      (w l : BdR) ∈ span (localFieldOf k.subgroup) (valueProdHom a '' Set.univ))
   -- The conjugate `f' = φ^{-a} ∘ f ∘ φ^a` is again `S`-linear.
   let f' : Ainf →ₗ[k.S] Ainf :=
     { toFun x := (φ ^ a)⁻¹ • f (φ ^ a • x)
@@ -442,10 +439,29 @@ lemma sum_phiInvToBdR_map_mul_mem_of_mem_valueField (f : Ainf →ₗ[k.S] k.S) {
     (fun i : Σ l, q l ↦ (c i.1 i.2).property) f' term
   simp [term, f', k.extendToBPlus_mul, k.extendToBPlus_ainfToBPlus,
     -not_isEmpty_of_nonempty] at hu
-  have h_mul : ∑ l, w l * phiInvToBdR a (f (r l)) =
-      (∑ l, w l * phiInvToBdR a (r l)) * algebraMap BdRPlus BdR u := by
-    simpa [← hc, prod, sum_mul, sum_sigma', smul_def', mul_assoc,
-      -not_isEmpty_of_nonempty] using! congr(algebraMap BdRPlus BdR $hu)
+  refine ⟨u, ?_⟩
+  simpa [← hc, valueProdHom, sum_mul, sum_sigma', smul_def', mul_assoc,
+    -not_isEmpty_of_nonempty] using! congr(algebraMap BdRPlus BdR $hu)
+
+/-- Let `f : A_inf → S` be `S`-linear, and let the `v l` lie in `𝒦_a` = `valueField a`, the subfield
+of `B_dR` generated over the fixed field of Γ' by the images of `S_B` and of φ^{-a} S. If the sum of
+the `φ^{-a} (r l) * v l` lies in a `B_dR^+`-submodule `W` of `B_dR`, then so does the sum of the
+`φ^{-a} (f (r l)) * v l`. -/
+lemma sum_phiInvToBdR_map_mul_mem_of_mem_valueField (f : Ainf →ₗ[k.S] k.S) {ι : Type*} [Fintype ι]
+    (v : ι → BdR) (r : ι → Ainf) (hv : ∀ l : ι, v l ∈ valueField a) {W : Submodule BdRPlus BdR}
+    (h_sum : ∑ l : ι, phiInvToBdR a (r l) * v l ∈ W) :
+    ∑ l : ι, phiInvToBdR a (f (r l)) * v l ∈ W := by
+  -- Clear denominators: `𝒦_a` is the fraction field of `A = valueSubalgebra a`.
+  let A := valueSubalgebra a
+  obtain ⟨d, hd⟩ := IsLocalization.exist_integer_multiples_of_finite (nonZeroDivisors A)
+    fun l ↦ (⟨v l, hv l⟩ :
+      IntermediateField.adjoin (localFieldOf k.subgroup) (Set.range (valueProdHom a)))
+  choose w hw using hd
+  have hw (l : ι) : ((d : A) : BdR)⁻¹ * w l = v l := by
+    simpa [Subtype.ext_iff, smul_def' (d : A), ← inv_mul_eq_iff_eq_mul₀] using! hw l
+  obtain ⟨u, h_mul⟩ : ∃ u : BdRPlus, ∑ l, (w l : BdR) * phiInvToBdR a (f (r l)) =
+      (∑ l, (w l : BdR) * phiInvToBdR a (r l)) * algebraMap BdRPlus BdR u :=
+    exists_sum_mul_phiInvToBdR_map_eq_mul f w r
   -- Multiply by `d⁻¹`: the new sum is `u` times the old one.
   have h_scale (z : ι → BdR) : ∑ l, z l * v l = ((d : A) : BdR)⁻¹ * ∑ l, w l * z l := by
     simp only [← hw, mul_sum, mul_assoc, mul_comm (z _)]
@@ -470,16 +486,11 @@ lemma sum_phiInvToBdR_coord₀_mul_sub_mem_of_mem_valueField {ι : Type*} [Finty
   simpa [coeff, value, sub_eq_neg_add] using
     sum_phiInvToBdR_map_mul_mem_of_mem_valueField k.coord₀ value coeff h_value h_sum
 
-/-- Let `g` and `t 0, …, t (m - 1)` be elements of the Galois monoid of the chart, that is, elements
-(0, γ) of ℤ × Γ with γ in the subgroup Γ', each acting through γ. Let `x` be an element of `𝒦_a`
-(the subfield of `B_dR` generated over the fixed field of Γ' by `S_B` and φ^{-a} S) that lies in
-Fil⁰ = B_dR^+. Suppose that for every `s` in `S`, `φ^a E` divides `g (∑ l, t l s) - ∑ l, t l s` in
-A_inf; then `g (∑ l, t l x) - ∑ l, t l x` lies in Fil¹ = t B_dR^+. -/
-lemma smul_sub_mem_hodgeFil_of_valueField {m : ℕ} (t : Fin m → k.galMonoid)
-    (hx : x ∈ valueField a) (hx_int : x ∈ hodgeFil 0)
-    (hg : ∀ s : k.S,
-      (k.frobE a : Ainf) ∣ g • ∑ l : Fin m, t l • (s : Ainf) - ∑ l : Fin m, t l • (s : Ainf)) :
-    g • ∑ l : Fin m, t l • x - ∑ l : Fin m, t l • x ∈ hodgeFil 1 := by
+/-- Any `x ∈ valueField a` lying in `Fil⁰ = B_dR^+` admits `e : ℕ` and `s : k.S` such that
+`p ^ e • x - φ^{-a} s ∈ Fil¹ = t B_dR^+`. -/
+private lemma exists_pow_smul_sub_phiInvToBdR_mem_hodgeFil {x : BdR} (hx : x ∈ valueField a)
+    (hx_int : x ∈ hodgeFil 0) :
+    ∃ (e : ℕ) (s : k.S), p ^ e • x - phiInvToBdR a s ∈ hodgeFil 1 := by
   -- By density, `p ^ e * x ≡ r` modulo `hodgeFil 1` for some `e` and some `r` in `Ainf`.
   obtain ⟨y, hy⟩ : ∃ y : BdRPlus, algebraMap BdRPlus BdR y = x := by
     simpa using mem_hodgeFil.mp hx_int
@@ -493,10 +504,22 @@ lemma smul_sub_mem_hodgeFil_of_valueField {m : ℕ} (t : Fin m → k.galMonoid)
       hodgeFil 1 := by
     simpa [phiInvToBdR, ← hy, sub_eq_add_neg, IsScalarTower.algebraMap_apply Ainf BdRPlus BdR] using
       algebraMap_mem_hodgeFil_iff_xi_pow_dvd.mpr hr
-  have approx : p ^ e • x - phiInvToBdR a s ∈ hodgeFil 1 := by
-    simpa [← sub_eq_add_neg] using sum_phiInvToBdR_map_mul_mem_of_mem_valueField k.coord₀
-      ![p ^ e • x, -1]
-      ![1, φ ^ a • r] (Fin.forall_fin_two.mpr ⟨nsmul_mem hx (p ^ e), neg_mem (one_mem _)⟩) h_rel
+  refine ⟨e, s, ?_⟩
+  simpa [← sub_eq_add_neg] using sum_phiInvToBdR_map_mul_mem_of_mem_valueField k.coord₀
+    ![p ^ e • x, -1]
+    ![1, φ ^ a • r] (Fin.forall_fin_two.mpr ⟨nsmul_mem hx (p ^ e), neg_mem (one_mem _)⟩) h_rel
+
+/-- Let `g` and `t 0, …, t (m - 1)` be elements of the Galois monoid of the chart, that is, elements
+(0, γ) of ℤ × Γ with γ in the subgroup Γ', each acting through γ. Let `x` be an element of `𝒦_a`
+(the subfield of `B_dR` generated over the fixed field of Γ' by `S_B` and φ^{-a} S) that lies in
+Fil⁰ = B_dR^+. Suppose that for every `s` in `S`, `φ^a E` divides `g (∑ l, t l s) - ∑ l, t l s` in
+A_inf; then `g (∑ l, t l x) - ∑ l, t l x` lies in Fil¹ = t B_dR^+. -/
+lemma smul_sub_mem_hodgeFil_of_valueField {m : ℕ} (t : Fin m → k.galMonoid)
+    (hx : x ∈ valueField a) (hx_int : x ∈ hodgeFil 0)
+    (hg : ∀ s : k.S,
+      (k.frobE a : Ainf) ∣ g • ∑ l : Fin m, t l • (s : Ainf) - ∑ l : Fin m, t l • (s : Ainf)) :
+    g • ∑ l : Fin m, t l • x - ∑ l : Fin m, t l • x ∈ hodgeFil 1 := by
+  obtain ⟨e, s, approx⟩ := exists_pow_smul_sub_phiInvToBdR_mem_hodgeFil hx hx_int
   -- By `hg` the claim holds for `φ^{-a} s`, hence for `p ^ e • x`; `p` is prime to `k.frobE a`.
   refine (mul_mem_hodgeFil_iff_of_not_frobE_dvd (not_frobE_dvd_p a) e).mp ?_
   have h_fix_s :

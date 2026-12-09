@@ -70,15 +70,12 @@ instance : (volume (α := U J)).IsMulRightInvariant :=
 theorem IsHermitianInvolution.norm_det : ‖J.det‖ = 1 :=
   CStarRing.norm_of_mem_unitary (Matrix.det_of_mem_unitary IsHermitianInvolution.mem_unitary)
 
+omit [DecidableEq n] in
 /-- Left multiplication by an element of the unitary group `U J` preserves Lebesgue measure on
 tuples of vectors. -/
 theorem measurePreserving_U_mul (g : U J) :
-    MeasurePreserving fun y : Matrix ι n ℂ ↦ (g : Matrix ι ι ℂ) * y := by
-  refine ⟨by fun_prop, ext_of_lintegral _ fun K hK ↦ ?_⟩
-  rw [lintegral_map hK (by fun_prop),
-    lintegral_eq_enorm_det_pow_mul_enorm_det_pow_mul_lintegral_comp_matrix_mul_mul (g := K)
-    (P := (g : Matrix ι ι ℂ)) (Q := 1) (norm_pos_iff.1 (by simp)) (by simp)]
-  simp [← ofReal_norm]
+    MeasurePreserving fun y : Matrix ι n ℂ ↦ (g : Matrix ι ι ℂ) * y :=
+  measurePreserving_mul_left_of_norm_det_eq_one (U.norm_det g)
 
 /-- Almost every element `g` of `U(J)`, for its Haar measure, has no eigenvalue `-1`. -/
 theorem ae_isUnit_add_one : ∀ᵐ g : U J, IsUnit ((g : Matrix ι ι ℂ) + 1) := by
@@ -266,6 +263,21 @@ theorem exists_mul_eq {Y : Matrix ι ι ℂ} (hY : gramCoords J Y ∈ V) :
     conjTranspose_mul_inv_mul_mul_mul_inv h_unit h_gram.symm
   exact ⟨U.of IsHermitianInvolution.isUnit _ h_mem, nonsing_inv_mul_cancel_right Z Y h_unit⟩
 
+/-- For a complex matrix `Y` whose Gram coordinates lie in `V`, writing `Y = γ σ(t)` with
+`γ ∈ U(J)` shows that `g Y + σ(t) = (g γ + 1) σ(t)` is invertible for Haar-almost every
+`g ∈ U(J)`. -/
+private lemma ae_isUnit_mul_add_of_mem {Y : Matrix ι ι ℂ} (hY : gramCoords J Y ∈ V) :
+    ∀ᵐ g : U J, IsUnit ((g : Matrix ι ι ℂ) * Y + σ (gramCoords J Y)) := by
+  obtain ⟨γ, hγ⟩ := hσ.exists_mul_eq hY
+  have h_translate : ∀ᵐ g : U J, IsUnit (((g * γ : U J) : Matrix ι ι ℂ) + 1) :=
+    (measurePreserving_mul_right volume γ).quasiMeasurePreserving.ae ae_isUnit_add_one
+  filter_upwards [h_translate] with g hg
+  have h_factor : (g : Matrix ι ι ℂ) * Y + σ (gramCoords J Y) =
+      (((g * γ : U J) : Matrix ι ι ℂ) + 1) * σ (gramCoords J Y) := by
+    simp [Matrix.add_mul, Matrix.mul_assoc, hγ]
+  rw [h_factor]
+  exact hg.mul (hσ.isUnit hY)
+
 /-- Let `J` be a hermitian involution (`Jᴴ = J`, `J² = 1`). Let `σ` be a section of the Gram map
 `gramCoords J` over the open set `V`: a differentiable map with invertible values, where
 `gramCoords J Y` is the real coordinates, in the sense of `hermOfReal`, of `Yᴴ J Y`. For
@@ -282,15 +294,8 @@ theorem ae_isUnit_add :
     ((measurable_id.add (hσ.measurable.comp h_gram)) Units.isOpen.measurableSet)
   have h_orbit (Y : Matrix ι ι ℂ) : ∀ᵐ g : U J, (g : Matrix ι ι ℂ) * Y ∈ B := by
     by_cases hY : gramCoords J Y ∈ V
-    · obtain ⟨γ, hγ⟩ := hσ.exists_mul_eq hY
-      have h_translate : ∀ᵐ g : U J, IsUnit (((g * γ : U J) : Matrix ι ι ℂ) + 1) :=
-        (measurePreserving_mul_right volume γ).quasiMeasurePreserving.ae ae_isUnit_add_one
-      filter_upwards [h_translate] with g hg _
-      have h_factor : (g : Matrix ι ι ℂ) * Y + σ (gramCoords J Y) =
-          (((g * γ : U J) : Matrix ι ι ℂ) + 1) * σ (gramCoords J Y) := by
-        simp [Matrix.add_mul, Matrix.mul_assoc, hγ]
-      rw [gramCoords_U_mul, h_factor]
-      exact hg.mul (hσ.isUnit hY)
+    · filter_upwards [ae_isUnit_mul_add_of_mem hσ hY] with g hg _
+      rwa [gramCoords_U_mul]
     · simp [B, gramCoords_U_mul, hY]
   have h_comm : ∀ᵐ g : U J, ∀ᵐ Y : Matrix ι ι ℂ, (g : Matrix ι ι ℂ) * Y ∈ B :=
     (ae_ae_comm (p := fun Y (g : U J) ↦ (g : Matrix ι ι ℂ) * Y ∈ B)

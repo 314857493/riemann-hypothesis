@@ -77,6 +77,8 @@ abbrev gridLevelGen : NumberField.RingOfIntegers D.E := D.piM ^ D.natB
 `D.natB`, times the product of the places of `ϑ`. -/
 abbrev gridModulus : Modulus D.E := D.twistModulus ϑ D.natB
 
+/-- At the trivial twist `ϑ = 1`, the grid modulus `𝔪 = 𝔟 Q` has no `Q`-places and
+reduces to the untwisted ideal `(ϖ^{natB})`. -/
 lemma gridModulus_one_ideal : (D.gridModulus 1).ideal = span {D.gridLevelGen} := by
   -- the trivial twist has no places, so its modulus is the untwisted one
   rw [show (D.gridModulus 1).ideal = (D.untwistedModulus D.natB).ideal from mul_one _,
@@ -714,6 +716,8 @@ def formMap (S : EdgeTuple ϑ) (z : Bool) :
   | a, b, down p => transposedMove (S (columnEdge z a b)) ∘ₗ p.formMap S z
   | _, b, right (a := a) p => liftMove (S (rowEdge z a b)) ∘ₗ p.formMap S z
 
+/-- Concatenating grid paths takes the union of their edge sets, used to compute edge
+sets of paths through an inner corner for period transfer. -/
 lemma edges_append (p : GridPath a₀ b₀ a b) (q : GridPath a b a' b') :
     (p.append q).edges z = p.edges z ∪ q.edges z := by
   induction q with

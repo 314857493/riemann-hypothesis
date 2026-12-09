@@ -308,6 +308,35 @@ lemma exists_iwahoriHeckeHom_injective [CompactSpace 𝒪[F]] (hϖ : v ϖ.val = 
       rw [h_avg hI₁]; exact congrArg Subtype.val hx
   exact Subtype.ext (show x.val = 0 from congrArg Subtype.val hx')
 
+/-- Conjugating a lower triangular element of `New.proIwahori` by `diagGL s * permGL σ` lands in
+`blockParahoric c` with diagonal entries `≡ 1` modulo the maximal ideal, provided that whenever
+`σ b < σ a`, either `v (s (σ b)) ≤ v (s (σ a))`, or `c a ≤ c b` and
+`v (s (σ b)) ≤ v (s (σ a)) * exp 1`. -/
+private lemma conj_monomial_mem_blockParahoric_of_lower {c : ℕ → ℕ} (σ : Perm (Fin N))
+    {s : Fin N → Fˣ} {h : GL (Fin N) F} (hh : h ∈ proIwahori)
+    (h_lower : ∀ i j : Fin N, i < j → h i j = 0)
+    (hs : ∀ a b : Fin N, σ b < σ a → v (s (σ b)).val ≤ v (s (σ a)).val ∨
+      c a.val ≤ c b.val ∧ v (s (σ b)).val ≤ v (s (σ a)).val * exp 1) :
+    let g' : GL (Fin N) F := (diagGL s * permGL σ)⁻¹ * h * (diagGL s * permGL σ)
+    g' ∈ blockParahoric c ∧ ∀ i : Fin N, v (g' i i - 1) < 1 := by
+  rw [diagGL_mul_permGL]
+  refine conj_monomial_mem_blockParahoric _ σ _
+    (mem_proIwahori_iff_blockParahoric.mp hh) fun i j ↦ ?_
+  rcases lt_trichotomy (σ i) (σ j) with h_lt | h_eq | h_gt
+  · -- above the diagonal the entry of the lower triangular `h` vanishes
+    exact .inl (h_lower (σ i) (σ j) h_lt)
+  · -- on the diagonal both sides of the inequality agree
+    simp [σ.injective h_eq]
+  · -- below the diagonal take `log` of the valuations in `hs` (they are nonzero)
+    right
+    rcases hs i j h_gt with h_le | ⟨_, h_le⟩
+    · have h_log : log (v (s (σ j)).val) ≤ log (v (s (σ i)).val) :=
+        (log_le_log (by simp) (by simp)).mpr h_le
+      grind [id_eq]
+    · have h_log : log (v (s (σ j)).val) ≤ log (v (s (σ i)).val) + 1 := by
+        simpa [log_mul] using (log_le_log (by simp) (by simp)).mpr h_le
+      grind [id_eq]
+
 variable [CompactSpace 𝒪[F]]
 
 variable {ρ} {y z : ρ} {ξ : (Fin N → Fˣ) →* ℂˣ} {l : ρ →ₗ[ℂ] ℂ} {t : Fin N → Fˣ}
@@ -358,25 +387,8 @@ lemma apply_diagGL_apply_diagGL_mul_permGL (hl : IsExponent ρ ξ l)
   refine (map_compactMean_of_factor hl.apply_proIwahori fun g hg ↦ ?_).symm
   obtain ⟨u, hu, -, h_iw⟩ := exists_iwasawa_bruhat g
   obtain ⟨hu_iw, h_lower⟩ : u ∈ proIwahori ∧ ∀ i j : Fin N, i < j → (u⁻¹ * g) i j = 0 := h_iw hg
-  have h_conj : (diagGL s * permGL σ)⁻¹ * (u⁻¹ * g) * (diagGL s * permGL σ) ∈ K := by
-    rw [diagGL_mul_permGL]
-    refine hK (conj_monomial_mem_blockParahoric _ σ _
-      (mem_proIwahori_iff_blockParahoric.mp (mul_mem (inv_mem hu_iw) hg)) ?_)
-    intro i j
-    rcases lt_trichotomy (σ i) (σ j) with h_lt | h_eq | h_gt
-    · -- above the diagonal the entry of the lower triangular `u⁻¹ * g` vanishes
-      exact .inl (h_lower (σ i) (σ j) h_lt)
-    · -- on the diagonal both sides of the inequality agree
-      simp [σ.injective h_eq]
-    · -- below the diagonal take `log` of the valuations in `hs` (they are nonzero)
-      right
-      rcases hs i j h_gt with h_le | ⟨_, h_le⟩
-      · have h_log : log (v (s (σ j)).val) ≤ log (v (s (σ i)).val) :=
-          (log_le_log (by simp) (by simp)).mpr h_le
-        grind [id_eq]
-      · have h_log : log (v (s (σ j)).val) ≤ log (v (s (σ i)).val) + 1 := by
-          simpa [log_mul] using (log_le_log (by simp) (by simp)).mpr h_le
-        grind [id_eq]
+  have h_conj : (diagGL s * permGL σ)⁻¹ * (u⁻¹ * g) * (diagGL s * permGL σ) ∈ K :=
+    hK (conj_monomial_mem_blockParahoric_of_lower σ (mul_mem (inv_mem hu_iw) hg) h_lower hs)
   have h_fix : ρ (u⁻¹ * g) (ρ (diagGL s * permGL σ) y) = ρ (diagGL s * permGL σ) y := by
     simpa [Representation.inv_apply_eq_iff] using hy ⟨_, h_conj⟩
   exact ⟨u, conj_unitriangular_mem_proIwahori hd ⟨hu, hu_iw⟩, h_fix⟩

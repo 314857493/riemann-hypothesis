@@ -50,6 +50,15 @@ namespace New.Seesaw
 
 open Matrix Valued
 
+/-- The `Fintype` instance on the grade-zero index `n₀` induced by `Y.indexEquiv` for a grading
+`Y : Grading V N (n₀ ⊕ Unit) m`. -/
+@[instance_reducible]
+private def fintypeGradeZero {E n n₀ : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
+    [DecidableEq n₀] {s : n → ℤˣ} {N : E} {m : ℕ} {V : Space E n s}
+    (Y : Grading V N (n₀ ⊕ Unit) m) : Fintype n₀ :=
+  Fintype.ofInjective (Y.indexEquiv ∘ Sum.inl ∘ Sum.inl)
+    ((Y.indexEquiv.injective.comp Sum.inl_injective).comp Sum.inl_injective)
+
 /-! ## Membership in a glued lattice -/
 
 section GluedLattice
@@ -76,8 +85,7 @@ lemma inv_xFin_mulVec_mem_of_spansLattice {E : Type} [Field E] [CMType E]
     (h_string : ∀ b : Fin m, vec (Y.indexEquiv (Sum.inr b)) =
       if 2 * b.val + 1 = m then u * (↑π⁻¹ * x (Sum.inr ()) + c) else 0) :
     V.xFin⁻¹.val *ᵥ vec ∈ stdLattice E n := by
-  let : Fintype n₀ := Fintype.ofInjective (Y.indexEquiv ∘ Sum.inl ∘ Sum.inl)
-    ((Y.indexEquiv.injective.comp Sum.inl_injective).comp Sum.inl_injective)
+  let : Fintype n₀ := fintypeGradeZero Y
   have h_mem : vec ∈ V.lattice 1 := by
     refine hL.mem_lattice_iff.2 ⟨fun i ↦ by simpa [h_gradeZero] using hx_int i,
       by simpa [hm, h_gradeZero] using hx_last, fun b ↦ ?_⟩
@@ -151,8 +159,7 @@ this basis is the identity on `X' ⊕ Unit` and scales the string vectors by `u 
 the rows of the point at `X' ⊕ Unit` are integral. -/
 lemma _root_.New.Grading.isIntMatrix_gradeZeroRows {a π : (𝔸f E)ˣ} {u : unitary (𝔸f E)}
     (hL : Y'.SpansLattice a π u) (h_even : ¬Odd m') : IsIntMatrix (Ô E) Y'.gradeZeroRows := by
-  let : Fintype X' := Fintype.ofInjective (Y'.indexEquiv ∘ Sum.inl ∘ Sum.inl)
-    ((Y'.indexEquiv.injective.comp Sum.inl_injective).comp Sum.inl_injective)
+  let : Fintype X' := fintypeGradeZero Y'
   obtain ⟨k, hk, h_point⟩ : ∃ k ∈ intGL ι' (Ô E),
       V'.xFin.val = gradedLatticeBasis Y'.indexEquiv a π u * k.val := hL
   intro l j
@@ -170,8 +177,7 @@ inverse point at these basis vectors, since the form of `V'` is `1` on them. -/
 lemma _root_.New.Grading.conjTranspose_gradeZeroRows
     (Y' : Grading V' N (X' ⊕ Unit) m') :
     Y'.gradeZeroRowsᴴ = V'.xFin⁻¹.val * inclMatrix (𝔸f E) (Y'.indexEquiv ∘ Sum.inl) := by
-  let : Fintype X' := Fintype.ofInjective (Y'.indexEquiv ∘ Sum.inl ∘ Sum.inl)
-    ((Y'.indexEquiv.injective.comp Sum.inl_injective).comp Sum.inl_injective)
+  let : Fintype X' := fintypeGradeZero Y'
   -- The inverse of the point is its adjoint times the Gram matrix, which is `1` on `X' ⊕ Unit`.
   simp [gradeZeroRows, inv_eq_left_inv V'.gram_xFin, ← Matrix.ext_iff, Matrix.mul_apply, Y'.gram_eq,
     gradedGram, inclMatrix, Matrix.one_apply, reindex_equiv Y'.indexEquiv]
@@ -240,8 +246,7 @@ of the columns of `neighbourMatrix`, and `R` consists of the rows of the point o
 these maps only move vectors of the strings. -/
 lemma conjTranspose_latticeLift_mulVec_stackedStringMapFin :
     (D.latticeLift P π u κ)ᴴ *ᵥ stackedStringMapFin Y Y' Y'' = 0 := by
-  let : Fintype X' := Fintype.ofInjective (Y'.indexEquiv ∘ Sum.inl ∘ Sum.inl)
-    ((Y'.indexEquiv.injective.comp Sum.inl_injective).comp Sum.inl_injective)
+  let : Fintype X' := fintypeGradeZero Y'
   -- `Bᴴ` first restricts a map to `X' ⊕ Unit`. There the shift vanishes, as the two string maps
   -- only move vectors of the strings.
   have h_vanish : (stackedStringMap Y Y' Y'').map Prod.snd *
@@ -429,6 +434,23 @@ lemma conjTranspose_latticeLift_mulVec_mem (hP : IsSplitLevel P N) (hκ : IsScal
 
 end
 
+omit [Fintype X] [Fintype X'] [Fintype X''] [DecidableEq X''] [Fintype μ] [Fintype q]
+  [DecidableEq q] in
+/-- The isotropic-part matrix `isotropicCoeff q Y Y' Y'' P π u` is supported above `N`: multiplying
+it by the idempotent `idem (P : Set (FinPlace E)).conjClosure` leaves it unchanged. -/
+private lemma idem_conjClosure_smul_isotropicCoeff (hπ : IsSplitSquarefree P (N : E) π) :
+    idem (P : Set (FinPlace E)).conjClosure • isotropicCoeff (X'' := X'') q Y Y' Y'' P π u =
+      isotropicCoeff (X'' := X'') q Y Y' Y'' P π u := by
+  ext1 (r | r) j
+  · exact mul_zero _
+  · -- The entry at a plane is that of `planeCoeff ⊗ 1`.
+    let r₁ : 𝔸f E := (1 : Matrix (X' ⊕ Unit) (X' ⊕ Unit) (𝔸f E)) r.2 j.2
+    change idem (P : Set (FinPlace E)).conjClosure *
+        (flipScale E * u * neighbourCoeff X X'' P π j.1 * r₁) =
+      flipScale E * u * neighbourCoeff X X'' P π j.1 * r₁
+    linear_combination (flipScale E : 𝔸f E) * u * r₁ *
+      idem_conjClosure_mul_neighbourCoeff hπ j.1
+
 /-- Let `P` contain one place of each conjugate pair above `N` (`hP`), let `N = π π̄` with
 `π` a uniformiser at the places of `P` and a unit elsewhere (`hπ`), and let `κ` be scaling factors
 with values `1` or `δ`, trivial above `N`, with denominators bounded by the integral adele `β` and
@@ -449,15 +471,7 @@ lemma latticeUnitary_mulVec_conjTranspose_latticeLift_mulVec (hP : IsSplitLevel 
   set e : 𝔸f E := idem (P : Set (FinPlace E)).conjClosure with he
   set c : Matrix _ (PairIndex X X'' × (X' ⊕ Unit)) (𝔸f E) :=
     isotropicCoeff q Y Y' Y'' P π u with hc
-  have h_support : e • c = c := by
-    ext1 (r | r) j
-    · exact mul_zero e
-    · -- The entry at a plane is that of `planeCoeff ⊗ 1`.
-      let r₁ : 𝔸f E := (1 : Matrix (X' ⊕ Unit) (X' ⊕ Unit) (𝔸f E)) r.2 j.2
-      change e * (flipScale E * u * neighbourCoeff X X'' P π j.1 * r₁) =
-        flipScale E * u * neighbourCoeff X X'' P π j.1 * r₁
-      linear_combination (flipScale E : 𝔸f E) * u * r₁ *
-        idem_conjClosure_mul_neighbourCoeff hπ j.1
+  have h_support : e • c = c := idem_conjClosure_smul_isotropicCoeff hπ
   have h_isotropic : cᴴ *ᵥ D.splitting.isotropicBasisFinᴴ *ᵥ y = 0 := by
     rw [← h_support, conjTranspose_smul, he, star_idem_conjClosure, smul_mulVec, ← mulVec_smul,
       mem_vanishingAbove.1 (mulVec_mem_vanishingAbove _ hy), mulVec_zero]

@@ -410,6 +410,30 @@ lemma modKernel_eq_sum_single {n n' : Type} [Fintype n] [DecidableEq n] [Fintype
       ∑ v : Matrix n' n 𝔪.ResidueRing, Ψ v * modKernel S T a b 𝔪 (Pi.single v 1) p g h := by
   simp [modKernel, pairTheta, modDatum_eq_sum _ _ Ψ]
 
+/-- The polynomial flip map accompanying line reversal at step `j` of the diagonal. -/
+private abbrev columnLineFlipPoly (D : Data P) (j : ℕ) :=
+  flipPoly (E := D.E) (fun _ : Unit ↦ (-1) ^ (j + 1)) (D.gridSigns false 0 (j + 1) j)
+
+/-- Line-reversal identity for `modKernel` at step `j` and twist `ϑ`, obtained by specializing
+`exists_modKernel_flip_line` to `(-1) ^ j = -(-1) ^ (j + 1)`. -/
+private lemma exists_modKernel_columnLine_flip (D : Data P) (j : ℕ) (ϑ : D.MFoldTwist) :
+    ∃ (ψ : AddChar (gridModulus ϑ).ResidueRing ℂ) (c : ℂˣ),
+      ‖(c : ℂ)‖ ^ 2 * card (D.GridIndex false (j + 1) j → (gridModulus ϑ).ResidueRing) = 1 ∧
+      ∀ (p : MvPolynomial (D.Φ × D.GridIndex false (j + 1) j × Unit) ℂ)
+        (f : Matrix (D.GridIndex false (j + 1) j) Unit (gridModulus ϑ).ResidueRing → ℂ)
+        (h : New.G D.E (D.gridSigns false 0 (j + 1) j)),
+        modKernel (signedSpace D.E fun _ : Unit ↦ (-1) ^ j) (D.gridSpace 0 false (j + 1) j) 1
+            (gridChar ϑ false j (D.GridIndex false (j + 1) j)) (gridModulus ϑ) f p
+            (1, (gridModulus ϑ).flipScalar ^ j) h =
+          c * modKernel (D.gridSpace 0 false (j + 1) j)
+            (signedSpace D.E fun _ : Unit ↦ (-1) ^ (j + 1))
+            (gridChar ϑ true j (D.GridIndex false (j + 1) j)) WeilData.upsilonU1 (gridModulus ϑ)
+            (matrixFourier ψ f) (columnLineFlipPoly D j p) h
+            (1, (gridModulus ϑ).flipScalar ^ (j + 1)) := by
+  rw [show (-1 : ℤˣ) ^ j = -(-1) ^ (j + 1) by simp [pow_succ],
+    pow_succ ((gridModulus ϑ).flipScalar Unit)]
+  apply exists_modKernel_flip_line
+
 /-- Reversing the line: the kernel from the line `E ẽ_j = Ỹ^j_j ⊖ Y^j_j` with column `v` is, up to a
 factor `c` with `‖c‖² = (Nm 𝔪) ^ (-rk S)`, the Fourier transform of the kernels to the line
 `E ẽ_(j+1)` with rows `v'`, with respect to an additive character `ψ`. Here `𝔪 = gridModulus ϑ` and
@@ -427,24 +451,8 @@ lemma exists_columnLineKernel_eq (D : Data P) (j : ℕ) :
         (columnLineKernel j ϑ v p).weightFn g =
           c ϑ * ∑ v' : Matrix Unit (D.GridIndex false (j + 1) j) (gridModulus ϑ).ResidueRing,
             ψ ϑ (v' * v).trace * (rowLineKernel j ϑ v' (τ p)).weightFn g := by
-  let τ := flipPoly (E := D.E) (fun _ : Unit ↦ (-1) ^ (j + 1)) (D.gridSigns false 0 (j + 1) j)
-  have h_flip (ϑ : D.MFoldTwist) : ∃ (ψ : AddChar (gridModulus ϑ).ResidueRing ℂ) (c : ℂˣ),
-      ‖(c : ℂ)‖ ^ 2 * card (D.GridIndex false (j + 1) j → (gridModulus ϑ).ResidueRing) = 1 ∧
-      ∀ (p : MvPolynomial (D.Φ × D.GridIndex false (j + 1) j × Unit) ℂ)
-        (f : Matrix (D.GridIndex false (j + 1) j) Unit (gridModulus ϑ).ResidueRing → ℂ)
-        (h : New.G D.E (D.gridSigns false 0 (j + 1) j)),
-        modKernel (signedSpace D.E fun _ : Unit ↦ (-1) ^ j) (D.gridSpace 0 false (j + 1) j) 1
-            (gridChar ϑ false j (D.GridIndex false (j + 1) j)) (gridModulus ϑ) f p
-            (1, (gridModulus ϑ).flipScalar ^ j) h =
-          c * modKernel (D.gridSpace 0 false (j + 1) j)
-            (signedSpace D.E fun _ : Unit ↦ (-1) ^ (j + 1))
-            (gridChar ϑ true j (D.GridIndex false (j + 1) j)) WeilData.upsilonU1 (gridModulus ϑ)
-            (matrixFourier ψ f) (τ p) h (1, (gridModulus ϑ).flipScalar ^ (j + 1)) := by
-    rw [show (-1 : ℤˣ) ^ j = -(-1) ^ (j + 1) by simp [pow_succ],
-      pow_succ ((gridModulus ϑ).flipScalar Unit)]
-    apply exists_modKernel_flip_line
-  choose ψ c h_norm h_kernel using h_flip
-  refine ⟨τ, ψ, c, h_norm, fun ϑ v p g ↦ ?_⟩
+  choose ψ c h_norm h_kernel using exists_modKernel_columnLine_flip D j
+  refine ⟨columnLineFlipPoly D j, ψ, c, h_norm, fun ϑ v p g ↦ ?_⟩
   rw [columnLineKernel_weightFn, h_kernel, modKernel_eq_sum_single]
   -- The Fourier transform of the point mass at `v` takes the value `ψ (v' * v).trace` at `v'`.
   simp [rowLineKernel_weightFn, matrixFourier, Pi.single_apply]
@@ -465,8 +473,6 @@ lemma isTurn_diagonalCorner (hj : j < D.m) (q : Bool → GridPath 0 D.m j (j + 1
     rintro ⟨u, v⟩ _
     grind [→ GridPath.eq_and_le_of_mem_edges, Prod.le_def]
   vertical := by simp [IsVerticalEdge]
-  edgeChar_fst := by simp [edgeChar, IsVerticalEdge]
-  edgeChar_snd := by simp [edgeChar, IsVerticalEdge]
   apply_highExt _ := fun ⟨_, h_diag⟩ ↦ h_diag (j + 1)
   exists_eq_low g hg k := by
     obtain ⟨h_end, h_diag⟩ := hg

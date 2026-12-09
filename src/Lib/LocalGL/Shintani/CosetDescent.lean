@@ -540,11 +540,21 @@ lemma simClassOf_leftMulMatrix {A ι : Type*} [Ring A] [Algebra k A] [Finite A] 
   exact (simClassOf_eq_of_equiv b.equivFun h_coords).symm
 
 omit [Finite k'] [Finite L] in
+/-- The `k`-algebra automorphism of `k' ⊗[k] L` induced by `σ ∈ Gal(k'/k)` on the first factor. -/
+private abbrev galTensorAut (σ : Gal(k'/k)) : k' ⊗[k] L ≃ₐ[k] k' ⊗[k] L :=
+  Algebra.TensorProduct.congr σ (1 : Gal(L/k))
+
+omit [Finite k'] [Finite L] in
+/-- The inclusion of units `Lˣ →* (k' ⊗[k] L)ˣ` induced by `y ↦ 1 ⊗ y`. -/
+private abbrev unitsIncludeRight : Lˣ →* (k' ⊗[k] L)ˣ :=
+  Units.map (includeRight : L →ₐ[k] k' ⊗[k] L).toRingHom.toMonoidHom
+
+omit [Finite k'] [Finite L] in
 /-- Let `b` be a basis of `L` over `k`, and `σ ∈ Gal(k'/k)`. Applying `σ` to the factor `k'` of
 `k' ⊗[k] L` applies `σ` to the coordinates in the basis of `k' ⊗[k] L` over `k'` induced by `b`. -/
 private lemma basis_repr_congr_one_apply (b : Basis (Fin m) k L) (σ : Gal(k'/k))
     (x : k' ⊗[k] L) (j : Fin m) :
-    (basis k' b).repr (Algebra.TensorProduct.congr σ (1 : Gal(L/k)) x) j =
+    (basis k' b).repr (galTensorAut k k' σ x) j =
       σ ((basis k' b).repr x j) := by
   rw [show basis k' b = b.baseChange k' by ext i; simp]
   exact (b.map_baseChange_repr σ.toLinearEquiv.toLinearMap x j).symm
@@ -553,8 +563,8 @@ private lemma basis_repr_congr_one_apply (b : Basis (Fin m) k L) (σ : Gal(k'/k)
 of `k' ⊗[k] L` is `1 ⊗ y` for a unit `y` of `L` exactly when `σ` fixes it. -/
 private lemma mem_range_unitsMap_includeRight_iff {σ : Gal(k'/k)} (hσ : HasFixedField k σ)
     (x : (k' ⊗[k] L)ˣ) :
-    x ∈ (Units.map (includeRight : L →ₐ[k] k' ⊗[k] L).toRingHom.toMonoidHom).range ↔
-      Algebra.TensorProduct.congr σ (1 : Gal(L/k)) x.val = x.val := by
+    x ∈ (unitsIncludeRight k k').range ↔
+      galTensorAut k k' σ x.val = x.val := by
   let b := Module.finBasis k L
   refine ⟨fun ⟨y, hy⟩ ↦ by simp [← hy], fun hx ↦ ?_⟩
   -- the coordinates of `x` in `basis k' b` are fixed by `σ`, so they lie in `k`
@@ -576,7 +586,7 @@ of `𝟙` for the induction product: its value at each such `s` equals that clas
 private lemma descendsTo_induceClassFn_greenCuspidal_mulMoebius [Finite k] (hrank : finrank k L = m)
     (φ : k' ⊗[k] L →ₐ[k'] K) (b : Basis (Fin m) k L) {β : Gal(k'/k) →* MulAut (k' ⊗[k] L)ˣ}
     (hβ_val : ∀ (τ : Gal(k'/k)) (u : (k' ⊗[k] L)ˣ),
-      (β τ u : k' ⊗[k] L) = Algebra.TensorProduct.congr τ (1 : Gal(L/k)) u)
+      (β τ u : k' ⊗[k] L) = galTensorAut k k' τ u)
     (h_comp : ∀ τ : Gal(k'/k),
       (Units.map (leftMulMatrix (basis k' b)).toMonoidHom).comp (β τ).toMonoidHom =
         (galActionGL k k' (Fin m) τ).toMonoidHom.comp
@@ -593,8 +603,7 @@ private lemma descendsTo_induceClassFn_greenCuspidal_mulMoebius [Finite k] (hran
   let B : Basis (Fin m) k' (k' ⊗[k] L) := basis k' b
   let : Fintype (k' ⊗[k] L) := fintypeOfFintype B
   -- The units of `k' ⊗[k] L` fixed by `σ` are those of `L`.
-  let ι : Lˣ →* (k' ⊗[k] L)ˣ :=
-    Units.map (includeRight : L →ₐ[k] k' ⊗[k] L).toRingHom.toMonoidHom
+  let ι : Lˣ →* (k' ⊗[k] L)ˣ := unitsIncludeRight k k'
   have hfix (x : (k' ⊗[k] L)ˣ) : x ∈ ι.range ↔ β σ x = x := by
     simpa [ι, Units.ext_iff, hβ_val] using mem_range_unitsMap_includeRight_iff k k' hσ x
   -- Descent commutes with induction (`DescendsOnCoset.induce`), so it remains to see by inner
@@ -603,9 +612,9 @@ private lemma descendsTo_induceClassFn_greenCuspidal_mulMoebius [Finite k] (hran
   obtain ⟨r_GL, hr_GL, -⟩ := exists_isRootChoice_GL (n := Fin m) hσ
   -- `σ` acts on the units through a `σ`-semilinear ring map: both sides send `x` to `σ x ⊗ 1`
   have hg_semiconj : Function.Semiconj (algebraMap k' (k' ⊗[k] L)) σ
-      (Algebra.TensorProduct.congr σ (1 : Gal(L/k)) : k' ⊗[k] L →+* k' ⊗[k] L) := fun _ ↦ rfl
+      (galTensorAut k k' (L := L) σ : k' ⊗[k] L →+* k' ⊗[k] L) := fun _ ↦ rfl
   obtain ⟨r_units, hr_units, -⟩ := exists_isRootChoice (β := β)
-    (Algebra.TensorProduct.congr σ (1 : Gal(L/k))) (hβ_val σ) hg_semiconj
+    (galTensorAut k k' (L := L) σ) (hβ_val σ) hg_semiconj
     (Units.map_injective (RingHom.injective _)) hfix
   -- `ρ` sends a unit of `L` to its matrix in the basis `b`, seen over `k'`
   have h_comm (y : Lˣ) :
@@ -643,7 +652,7 @@ every `X : Hall k'` whose rank-`m` inner product with every `Y` is the mean over
 private lemma descendsTo_induceClassFn_of_rankInner_eq (φ : k' ⊗[k] L →ₐ[k'] K)
     (B : Basis (Fin m) k' (k' ⊗[k] L)) {β : Gal(k'/k) →* MulAut (k' ⊗[k] L)ˣ}
     (hβ_val : ∀ (τ : Gal(k'/k)) (u : (k' ⊗[k] L)ˣ),
-      (β τ u : k' ⊗[k] L) = Algebra.TensorProduct.congr τ (1 : Gal(L/k)) u)
+      (β τ u : k' ⊗[k] L) = galTensorAut k k' τ u)
     (h_comp : ∀ τ : Gal(k'/k),
       (Units.map (leftMulMatrix B).toMonoidHom).comp (β τ).toMonoidHom =
         (galActionGL k k' (Fin m) τ).toMonoidHom.comp (Units.map (leftMulMatrix B).toMonoidHom))
@@ -720,7 +729,7 @@ lemma exists_torus_induced_descendsTo (hrank : finrank k L = m) (φ : k' ⊗[k] 
   let B : Basis (Fin m) k' (k' ⊗[k] L) := basis k' b
   let : Fintype (k' ⊗[k] L) := fintypeOfFintype B
   -- The Galois action on the first tensor factor induces an action on the units.
-  let g (σ : Gal(k'/k)) : k' ⊗[k] L ≃ₐ[k] k' ⊗[k] L := Algebra.TensorProduct.congr σ (1 : Gal(L/k))
+  let g (σ : Gal(k'/k)) : k' ⊗[k] L ≃ₐ[k] k' ⊗[k] L := galTensorAut k k' σ
   let β : Gal(k'/k) →* MulAut (k' ⊗[k] L)ˣ :=
     .mk' (fun σ ↦ Units.mapEquiv (g σ).toMulEquiv) fun σ τ ↦
       congrArg (fun e ↦ Units.mapEquiv (AlgEquiv.toMulEquiv e))

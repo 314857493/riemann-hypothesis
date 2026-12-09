@@ -89,6 +89,53 @@ variable {E E' n W : Type _} [Field E] [CMType E] [Field E'] [CMType E'] [Algebr
   [DecidableEq n] {σ : Gal(E'/E)} [AddCommGroup W] [Module ℂ W]
   {π : Representation ℂ (Gf E' n) W} {u : FinPlace E'}
 
+omit [CMType E] in
+open Classical in
+/-- If `z` is `1` at every place not above `T` and its `p`-fold twisted norm along `σ` is congruent
+to `X` modulo the characteristic polynomial of `g` at every place above `T`, then evaluating that
+twisted norm at `g` gives `cutGL` of `g` on the places above `T`. -/
+private lemma aeval_twistedNorm_eq_cutGL {T : Set (FinPlace E)} {p : ℕ} {z : (𝔸f E')[X]}
+    (g : GL n (𝔸f E')) (hz : ∀ u : FinPlace E', u.below E ∉ T → z.map (evalAt u) = 1)
+    (hP : ∀ u : FinPlace E', u.below E ∈ T →
+      g.val.charpoly.map (evalAt u) ∣
+        (twistedNorm (Polynomial.map (adeleMap σ)) p z).map (evalAt u) - X) :
+    (twistedNorm (Polynomial.map (adeleMap σ)) p z).aeval g.val =
+      (cutGL (idem_mul_self (FinPlace.below E ⁻¹' T)) g).val := by
+  refine matrix_ext_evalAt fun u ↦ ?_
+  by_cases hu : u.below E ∈ T
+  · -- the norm is `X` modulo the characteristic polynomial; use Cayley–Hamilton
+    obtain ⟨q, hq⟩ := hP u hu
+    have h_norm_u : (twistedNorm (Polynomial.map (adeleMap σ)) p z).map (evalAt u) =
+        g.val.charpoly.map (evalAt u) * q + X := sub_eq_iff_eq_add.1 hq
+    rw [map_aeval_matrix, h_norm_u]
+    simp [map_evalAt_cutGL_val, hu, aeval_self_charpoly, ← charpoly_map]
+  · -- no conjugate of `u` lies above `T`, so every factor of the norm is `1` at `u`
+    have h_conj (f : E' →+* E') : (z.map (adeleMap f)).map (evalAt u) =
+        (z.map (evalAt (u.comap f))).map (locMap f rfl) :=
+      (z.map_map (adeleMap f) (evalAt u)).trans
+        (z.map_map (evalAt (u.comap f)) (locMap f rfl)).symm
+    simp [h_conj, hz, hu, map_evalAt_cutGL_val, twistedNorm_map_eq_prod, adeleMap_gal_pow,
+      map_aeval_matrix, Polynomial.map_prod]
+
+/-- If `E'/E` is a step for `μ`, `μ` is trivial at the places of `T`, `z` is `1` outside the places
+above `T` and coprime to `P`, and `P(M) = 0`, then `det (z(M))` is a finite idele lying in
+`kerCompNorm E' μ`. -/
+private lemma det_aeval_mem_kerCompNorm {μ : (𝔸f E)ˣ →* ℂˣ} (hμ : IsStep E' μ)
+    {T : Set (FinPlace E)} (hμ_loc : ∀ w ∈ T, ∀ x : (LocField w)ˣ, μ (locIdele w x) = 1)
+    {P z : (𝔸f E')[X]} (hz : ∀ u : FinPlace E', u.below E ∉ T → z.map (evalAt u) = 1)
+    (h_coprime : IsCoprime P z) {m : Type _} [Fintype m] [DecidableEq m]
+    {M : Matrix m m (𝔸f E')} (hM : aeval M P = 0) :
+    (aeval M z).det ∈ Submonoid.map (Units.coeHom (𝔸f E')) (kerCompNorm E' μ).toSubmonoid := by
+  classical
+  -- `det z(M)` is an idele `d`; above `T` use `hμ_loc`, elsewhere its component is `1`
+  obtain ⟨d, hd⟩ := (isUnit_iff_isUnit_det _).1 (Polynomial.isUnit_aeval_of_isCoprime hM h_coprime)
+  refine ⟨d, mem_of_locIdele_mem hμ.isClopen_kerCompNorm.isClosed fun u ↦ ?_, hd⟩
+  by_cases hu : u.below E ∈ T
+  · simp [adeleNorm_locIdele, hμ_loc _ hu]
+  · have hd_val : (ideleAt u d : LocField u) = 1 := by
+      simp [ideleAt, map_det, hd, hz u hu, map_aeval_matrix]
+    simp [Units.val_eq_one.1 hd_val]
+
 /-- Let `E'/E` be a step for `μ` and `σ` an element of `Gal(E'/E)`. Let `T` be a set of places of
 `E` at which `μ` is trivial and which contains no place together with its conjugate, and let `B`
 be the set of places of `E'` above `T` and its conjugates. Let `z` be a polynomial over the finite
@@ -127,22 +174,8 @@ lemma IsStep.isNormRoot_of_one_side {μ : (𝔸f E)ˣ →* ℂˣ} (hμ : IsStep 
       simp [huB, h_coeff]
   · rintro g rfl
     have h_norm : (twistedNorm (Polynomial.map (adeleMap σ)) p z).aeval g.val.val =
-        cutGL (idem_mul_self (FinPlace.below E ⁻¹' T)) g.val := by
-      refine matrix_ext_evalAt fun u ↦ ?_
-      by_cases hu : u.below E ∈ T
-      · -- the norm is `X` modulo the characteristic polynomial; use Cayley–Hamilton
-        obtain ⟨q, hq⟩ := hP u hu
-        have h_norm_u : (twistedNorm (Polynomial.map (adeleMap σ)) p z).map (evalAt u) =
-            g.val.val.charpoly.map (evalAt u) * q + X := sub_eq_iff_eq_add.1 hq
-        rw [map_aeval_matrix, h_norm_u]
-        simp [map_evalAt_cutGL_val, hu, aeval_self_charpoly, ← charpoly_map]
-      · -- no conjugate of `u` lies above `T`, so every factor of the norm is `1` at `u`
-        have h_conj (f : E' →+* E') : (z.map (adeleMap f)).map (evalAt u) =
-            (z.map (evalAt (u.comap f))).map (locMap f rfl) :=
-          (z.map_map (adeleMap f) (evalAt u)).trans
-            (z.map_map (evalAt (u.comap f)) (locMap f rfl)).symm
-        simp [h_conj, hz, hu, map_evalAt_cutGL_val, twistedNorm_map_eq_prod, adeleMap_gal_pow,
-          map_aeval_matrix, Polynomial.map_prod]
+        cutGL (idem_mul_self (FinPlace.below E ⁻¹' T)) g.val :=
+      aeval_twistedNorm_eq_cutGL g.val hz hP
     have h_coprime :
         IsCoprime g.val.val.charpoly (∏ i ∈ .range p, z.map (adeleMap σ ^ i)) := by
       rw [← twistedNorm_map_eq_prod, ← Matrix.isUnit_aeval_iff_isCoprime_charpoly, h_norm]
@@ -150,25 +183,17 @@ lemma IsStep.isNormRoot_of_one_side {μ : (𝔸f E)ˣ →* ℂˣ} (hμ : IsStep 
     -- `z` is the factor `i = 0` of its norm
     have h_coprime_z : IsCoprime g.val.val.charpoly z := by
       simpa [one_def] using h_coprime.of_prod_right 0 (Finset.mem_range.2 (NeZero.pos p))
-    refine ⟨fun m M hM ↦ ?_, matrix_ext_evalAt fun u ↦ ?_⟩
-    · -- `det z(M)` is an idele `d`; above `T` use `hμ_loc`, elsewhere its component is `1`
-      obtain ⟨d, hd⟩ := (isUnit_iff_isUnit_det _).1
-        (Polynomial.isUnit_aeval_of_isCoprime hM h_coprime_z)
-      refine ⟨d, mem_of_locIdele_mem hμ.isClopen_kerCompNorm.isClosed fun u ↦ ?_, hd⟩
-      by_cases hu : u.below E ∈ T
-      · simp [adeleNorm_locIdele, hμ_loc _ hu]
-      · have hd_val : (ideleAt u d : LocField u) = 1 := by
-          simp [ideleAt, map_det, hd, hz u hu, map_aeval_matrix]
-        simp [Units.val_eq_one.1 hd_val]
-    · -- above `T` this reads `g * 1 = g`, at the conjugate places `g * g⁻¹ = 1`, and at the
-      -- other places `1 * 1 = 1`
-      rw [h_norm]
-      by_cases hu : u.below E ∈ T
-      · simp [map_evalAt_cutGL_val, map_evalAt_one_add_idem_sub, map_evalAt_cutGL_conjTranspose,
-          mem_B, hu, hT _ hu, below_star]
-      · by_cases hu' : star (u.below E) ∈ T <;>
-          simp [← U.inv_val_eq_conjTranspose, map_evalAt_cutGL_val, map_evalAt_one_add_idem_sub,
-            map_evalAt_cutGL_conjTranspose, mem_B, hu, hu', below_star]
+    refine ⟨fun _ _ hM ↦ det_aeval_mem_kerCompNorm hμ hμ_loc hz h_coprime_z hM,
+      matrix_ext_evalAt fun u ↦ ?_⟩
+    -- above `T` this reads `g * 1 = g`, at the conjugate places `g * g⁻¹ = 1`, and at the
+    -- other places `1 * 1 = 1`
+    rw [h_norm]
+    by_cases hu : u.below E ∈ T
+    · simp [map_evalAt_cutGL_val, map_evalAt_one_add_idem_sub, map_evalAt_cutGL_conjTranspose,
+        mem_B, hu, hT _ hu, below_star]
+    · by_cases hu' : star (u.below E) ∈ T <;>
+        simp [← U.inv_val_eq_conjTranspose, map_evalAt_cutGL_val, map_evalAt_one_add_idem_sub,
+          map_evalAt_cutGL_conjTranspose, mem_B, hu, hu', below_star]
   · -- take `ha` at `u`: the adjoint factor comes from `star u`, not above `T`, where `z = 1`
     have h_adj (M : Matrix n n (𝔸f E')) :
         Mᴴ.map (evalAt u) = (M.map (evalAt (star u)))ᵀ.map (conjLoc (star_star u)) := rfl
@@ -219,9 +244,7 @@ lemma heckeSplit_comp_baseChangeGf (hu : u.IsSplit) (hw : (u.below E).IsSplit)
   -- It is onto since `E_w → E'_u` is, and the preimage of `localIntGL n u` is `localIntGL n w`.
   let φ : GL n (LocField (u.below E)) →* GL n (LocField u) := GeneralLinearGroup.map (locMap _ rfl)
   have h_right_inv := indicator_basicDoubleCoset_mul (A := ℂ) (n := n) (w := u) j
-  have h_finite : HasFiniteCosets (localIntGL n (u.below E))
-      ((basicDoubleCoset n (u.below E) j).indicator (1 : GL n (LocField (u.below E)) → ℂ)) := by
-    simp
+  have h_finite := (isHeckeFunction_basicDoubleCoset (A := ℂ) (n := n) (w := u.below E) j).1
   have h_preimage (g : GL n (LocField (u.below E))) :
     φ g ∈ localIntGL n u ↔ g ∈ localIntGL n (u.below E) :=
     map_locMap_mem_intGL_iff rfl
@@ -400,6 +423,47 @@ lemma mem_localLevel_placesAbove_image {V : Set (FinPlace E')} {g : Gf E' n} :
   · have h_star_below : (star u).below E ∈ FinPlace.below E '' V := by rwa [below_star]
     exact atPlace_star_mem_iff.1 (h_fibre (star u) h_star_below)
 
+/-- If every place in `V` lies above a matched place of `E` and `FinPlace.below E` is injective on
+`V`, then the Galois group acts freely above `V` and each orbit meets `V` at most once: whenever
+`u.comap g ∈ V`, we have `u.comap d ∈ V` if and only if `d = g`. -/
+private lemma comap_mem_iff_eq_of_isMatched {μ : (𝔸f E)ˣ →* ℂˣ} {V : Set (FinPlace E')}
+    (h_matched : ∀ v ∈ V, IsMatched E' μ (v.below E)) (hV_inj : InjOn (FinPlace.below E) V)
+    {u : FinPlace E'} {g d : Gal(E'/E)} (hg : u.comap g ∈ V) :
+    u.comap d ∈ V ↔ d = g := by
+  obtain ⟨d, rfl⟩ := mul_left_surjective g d
+  refine ⟨fun hd ↦ mul_eq_left.2 ?_, fun hdg ↦ by rwa [hdg]⟩
+  have h_fixed : ((u.comap g : FinPlace E').comap d : FinPlace E') = u.comap g :=
+    hV_inj hd hg ((below_comap _ u).trans (below_comap _ u).symm)
+  -- by `IsMatched`, only `d = 1` fixes the place `u.comap g`
+  exact (((h_matched _ hg).2 _ rfl).2 d).mtr h_fixed
+
+variable (E n) in
+/-- The subgroup of elements integral at all places of `E'` above the places below `V` and their
+conjugates. -/
+private noncomputable abbrev matchingLevel (V : Set (FinPlace E')) : Subgroup (Gf E' n) :=
+  localLevel n (placesAbove E' (FinPlace.below E '' V))
+
+/-- If `F` is bi-invariant at `V`, then `1_K * F`, where `K = localLevel n (otherConjugates E V)`,
+is twisted-invariant under `matchingLevel E n V`: for every `k ∈ matchingLevel E n V` and `δ`,
+`(1_K * F) (k⁻¹ * δ * galoisGf σ k) = (1_K * F) δ`. -/
+private lemma indicator_otherConjugates_mul_twisted_conj {V : Set (FinPlace E')} {F : Gf E' n → ℂ}
+    (hF : IsBiInvariantAt V F) {k : Gf E' n} (hk : k ∈ matchingLevel E n V) (δ : Gf E' n) :
+    ((localLevel n (otherConjugates E V) : Set (Gf E' n)).indicator 1 * F : Gf E' n → ℂ)
+        (k⁻¹ * δ * galoisGf σ k) =
+      ((localLevel n (otherConjugates E V) : Set (Gf E' n)).indicator 1 * F : Gf E' n → ℂ) δ := by
+  classical
+  -- `matchingLevel E n V` is stable under `σ`, and `mem_localLevel_placesAbove_image` splits
+  -- membership in it into membership at `V` and at `otherConjugates E V`.
+  have hσk : galoisGf σ k ∈ matchingLevel E n V := by
+    intro u hu
+    have hu_comap : u.comap ↑(σ ^ 1) ∈ placesAbove E' (FinPlace.below E '' V) := by
+      simpa [placesAbove] using hu
+    exact atPlace_iterate_galoisGf_mem_localIntGL 1 (hk _ hu_comap)
+  obtain ⟨hkV, hkA⟩ := mem_localLevel_placesAbove_image.1 hk
+  obtain ⟨hσkV, hσkA⟩ := mem_localLevel_placesAbove_image.1 hσk
+  simp_all [IsBiInvariantAt, indicator, leftTranslation, funext_iff, mul_mem_cancel_left,
+    mul_mem_cancel_right]
+
 /-- Let `E'/E` be a step for `μ` and `σ ≠ 1`. Let `V` be a set of places of `E'` above matched
 places of `E` (`New.IsMatched`), with at most one place above each place of `E`, and such that the
 places below `V` include no place together with its conjugate. Then every pair in
@@ -417,9 +481,8 @@ lemma isMatchingPairAbove_of_mem_biInvariantPairs {μ : (𝔸f E)ˣ →* ℂˣ} 
   classical
   -- The root is `X` at `V` and `1` elsewhere. Write `A` for the other conjugates.
   obtain ⟨F, hF, rfl⟩ := hx
-  set B := localLevel n (placesAbove E' (FinPlace.below E '' V))
   set A := otherConjugates E V with hA
-  have hB {g : Gf E' n} : g ∈ B ↔ g ∈ localLevel n V ∧ g ∈ localLevel n A :=
+  have hB {g : Gf E' n} : g ∈ matchingLevel E n V ↔ g ∈ localLevel n V ∧ g ∈ localLevel n A :=
     mem_localLevel_placesAbove_image
   have h_bij : Function.Bijective (fun i : Fin (finrank E E') ↦ σ ^ i.val) :=
     bijective_pow_of_ne_one_of_prime_finrank hσ
@@ -427,25 +490,9 @@ lemma isMatchingPairAbove_of_mem_biInvariantPairs {μ : (𝔸f E)ˣ →* ℂˣ} 
   -- the Galois group acts freely above matched places, and an orbit meets `V` at most once
   have h_unique {u : FinPlace E'} {g d : Gal(E'/E)} (hg : u.comap g ∈ V) :
       u.comap d ∈ V ↔ d = g := by
-    obtain ⟨d, rfl⟩ := mul_left_surjective g d
-    refine ⟨fun hd ↦ mul_eq_left.2 ?_, fun hdg ↦ by rwa [hdg]⟩
-    have h_fixed : ((u.comap g : FinPlace E').comap d : FinPlace E') = u.comap g :=
-      hV_inj hd hg ((below_comap _ u).trans (below_comap _ u).symm)
-    -- by `IsMatched`, only `d = 1` fixes the place `u.comap g`
-    exact (((h_matched _ hg).2 _ rfl).2 d).mtr h_fixed
-  refine ⟨fun k hk ↦ ?_, fun P _hP_char _hP_fixed ↦ ⟨1 + idem V • (X - 1), ?_⟩⟩
-  · -- twisted invariance under `B`, which is stable under `σ`
-    have hσk : galoisGf σ k ∈ B := by
-      intro u hu
-      have hu_comap : u.comap ↑(σ ^ 1) ∈ placesAbove E' (FinPlace.below E '' V) := by
-        simpa [placesAbove] using hu
-      exact atPlace_iterate_galoisGf_mem_localIntGL 1 (hk _ hu_comap)
-    intro δ
-    change ((localLevel n A : Set (Gf E' n)).indicator 1 * F : Gf E' n → ℂ)
-        (k⁻¹ * δ * galoisGf σ k) =
-      ((localLevel n A : Set (Gf E' n)).indicator 1 * F : Gf E' n → ℂ) δ
-    simp_all [IsBiInvariantAt, indicator, leftTranslation, funext_iff, mul_mem_cancel_left,
-      mul_mem_cancel_right]
+    exact comap_mem_iff_eq_of_isMatched h_matched hV_inj hg
+  refine ⟨fun k hk ↦ indicator_otherConjugates_mul_twisted_conj hF hk,
+    fun P _hP_char _hP_fixed ↦ ⟨1 + idem V • (X - 1), ?_⟩⟩
   have hμ_loc : ∀ w ∈ FinPlace.below E '' V, ∀ x : (LocField w)ˣ, μ (locIdele w x) = 1 :=
     forall_mem_image.2 fun v hv ↦ (h_matched v hv).1
   have h_one (u : FinPlace E') (hu : u.below E ∉ FinPlace.below E '' V) :

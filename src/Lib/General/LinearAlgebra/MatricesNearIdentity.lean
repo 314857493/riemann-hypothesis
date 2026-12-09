@@ -92,10 +92,8 @@ lemma trace_star_mul_self_eq_norm_sq : (Xᴴ * X).trace = ((‖X‖ ^ 2 : ℝ) :
   rfl
 
 /-- Left multiplication by a unitary matrix preserves the Hilbert–Schmidt norm. -/
-lemma frobenius_norm_mul_of_unitary (hX : Xᴴ * X = 1) (Y : Matrix n n ℂ) : ‖X * Y‖ = ‖Y‖ := by
-  have h_gram : (X * Y)ᴴ * (X * Y) = Yᴴ * Y := by simp [mul_assoc, ← mul_assoc Xᴴ, hX]
-  rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← ofReal_inj, ← trace_star_mul_self_eq_norm_sq,
-    h_gram, trace_star_mul_self_eq_norm_sq]
+lemma frobenius_norm_mul_of_unitary (hX : Xᴴ * X = 1) (Y : Matrix n n ℂ) : ‖X * Y‖ = ‖Y‖ :=
+  UnitaryGroup.frobenius_norm_mul_left ⟨X, mem_unitaryGroup_iff'.2 hX⟩ Y
 
 /-- If `‖X‖ < 1`, then the determinant of `1 + X` is nonzero. -/
 lemma det_one_add_ne_zero (hX : ‖X‖ < 1) : (1 + X).det ≠ 0 := by
@@ -270,18 +268,17 @@ lemma norm_proj_mul_le (hP : IsStarProjection P) (hX : ‖X‖ ≤ ρ) : ‖P * 
 /-- Conjugating by a sign matrix preserves the Frobenius norm. -/
 lemma norm_signMatrix_conj (ε : n → ℤˣ) (A : Matrix n n ℂ) :
     ‖signMatrix ε * A * signMatrix ε‖ = ‖A‖ := by
-  have hs_unit : signMatrix ε ∈ Matrix.unitaryGroup n ℂ :=
-    mem_unitaryGroup_iff'.2 (by
-      rw [star_eq_conjTranspose, conjTranspose_signMatrix, signMatrix_mul_self])
-  have hs_sq := Matrix.frobenius_norm_sq_conj_unitary (signMatrix ε) A hs_unit
-  rw [conjTranspose_signMatrix] at hs_sq
-  exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 hs_sq
+  let S : Matrix.unitaryGroup n ℂ := ⟨signMatrix ε, mem_unitaryGroup_iff'.2 (by
+    rw [star_eq_conjTranspose, conjTranspose_signMatrix, signMatrix_mul_self])⟩
+  rw [UnitaryGroup.frobenius_norm_mul_right S, UnitaryGroup.frobenius_norm_mul_left S]
 
 /-- The diagonal matrix whose entry at `i` is `1` if `p i` holds and `0` otherwise. It is the
 coordinate projection onto the indices satisfying `p`. -/
 def coordProj (p : n → Prop) [DecidablePred p] : Matrix n n ℂ :=
   diagonal fun i : n ↦ if p i then 1 else 0
 
+/-- Shows the coordinate mask `coordProj p` is a star-projection, used in
+`MinorExpansion.lean` to analyze off-diagonal block compressions. -/
 lemma isStarProjection_coordProj (p : n → Prop) [DecidablePred p] :
     IsStarProjection (coordProj p) := by
   simp [isStarProjection_iff', coordProj, star_eq_conjTranspose, Pi.star_def, ← ite_and, apply_ite]

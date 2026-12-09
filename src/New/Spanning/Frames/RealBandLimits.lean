@@ -118,7 +118,7 @@ lemma continuous_normalizedCellIntegral :
         (weylElem 𝔰.ϱ c * cellChart 𝔰 𝔰.ϱ (c 𝔰.ϱ)))
         {c | Γ.IsHead 𝔰.ϱ c} := by
     refine (PiLp.continuous_toLp ..).comp_continuousOn (continuousOn_pi.2 fun i ↦
-      continuousOn_integral_of_compact_support (Γ.isCompact_hasMatrixSize (j := 60 * 𝔰.n ^ 2))
+      continuousOn_integral_of_compact_support Γ.isCompact_orbitalSupport
         (Continuous.continuousOn (by fun_prop)) fun c y hc y_large ↦ ?_)
     -- Off the compact set one of the two values of `F` in the integrand is zero.
     have h_zero : F y = 0 ∨ F ((weylElem 𝔰.ϱ c * cellChart 𝔰 𝔰.ϱ (c 𝔰.ϱ))⁻¹ * y) = 0 := by
@@ -185,6 +185,33 @@ lemma partialCorrelationProduct_top_eq (p q : ℕ → ℂˣ)
   simp only [partialCorrelationProduct, average_eq]
   simp [mul_assoc, hF.inner_embedH_mul, embedH_mem_floorGroup, weylElem_mul_left_comm, hσ]
 
+/-- The real normalising factor of `normalizedCellIntegral` at `update r 𝔰.ϱ z`. -/
+private noncomputable def normalizedCellFactor (𝔰 : Shape) (I : Type) [Fintype I]
+    (r : ℕ → ℂˣ) (z : ℂˣ) : ℝ :=
+  √𝔰.openCellConst * √(‖z.val‖ ^ 2 - 1) ^ (𝔰.k - 1) / card I *
+    ∏ a ∈ range 𝔰.ϱ, ‖(update r 𝔰.ϱ z a).val‖ ^ (𝔰.k + 1 + 2 * (𝔰.ϱ - (a + 1)))
+
+/-- When `1 < ‖z‖`, the product of the real normalising factors `normalizedCellFactor 𝔰 I q z` and
+`normalizedCellFactor 𝔰 I p z` equals `hF.formConst` times `headDensity`, `cellDensity`, and
+`hF.haarRatio ^ 2`. -/
+private lemma mul_normalizedCellFactor_eq
+    (p q : ℕ → ℂˣ) {z : ℂˣ} (norm_z : 1 < ‖z.val‖)
+    (ratio_ne_zero : hF.haarRatio ≠ 0) (ratio_ne_top : hF.haarRatio ≠ ∞) :
+    normalizedCellFactor 𝔰 I q z * normalizedCellFactor 𝔰 I p z =
+      hF.formConst * ((hF.complexData.headDensity 𝔰.ϱ p q).toReal *
+        (cellDensity 𝔰 𝔰.ϱ z).toReal * (hF.haarRatio.toReal * hF.haarRatio.toReal)) := by
+  -- The constants agree: `haarRatio` cancels against `formConst`, and `Shape.openCellConst` is
+  -- the constant of `cellDensity` times the ratio of volumes in `formConst`.
+  have h_pos : 0 ≤ ‖z.val‖ ^ 2 - 1 := by nlinarith [norm_z]
+  have density_eq : (cellDensity 𝔰 𝔰.ϱ z).toReal =
+      2 * π ^ 𝔰.k / (𝔰.k - 1).factorial * (‖z.val‖ ^ 2 - 1) ^ (𝔰.k - 1) := by
+    rw [cellDensity, ite_eq_right (lt_irrefl _), toReal_ofReal (by positivity), posPart_def,
+      max_eq_left h_pos]
+  rw [density_eq]
+  simp [normalizedCellFactor, headDensity, prod_range, ne_of_lt, ← toReal_rpow, ← one_div,
+    ← sqrt_eq_rpow, mul_pow, prod_mul_distrib]
+  grind [formConst, toReal_ne_zero, Shape.openCellConst, 𝔰.openCellConst_pos, pow_right_comm]
+
 /-- Let `I` be nonempty, and let `F` be a cut Bessel function of shape `𝔰` for the representation
 `rep`, with the data `ρ`, `s`, `b`, `W`, `f` (`hF : IsCutBessel F rep ρ s b W f`). For lists of
 units `p`, `q : ℕ → ℂˣ`, a function `φ : ℂ → ℂ`, and a unit `z : ℂˣ`, the product
@@ -235,19 +262,10 @@ private lemma mul_inner_normalizedCellIntegral_eq [Nonempty I]
             (weylElem 𝔰.ϱ p * σ) y.2 ∂volume.prod volume := by
     rw [← (measurePreserving_prod_mul_swap ..).hasLaw.integral_comp (by fun_prop)]
     simp only [σ, hF.partialCorrelationProduct_top_eq p q cellChart_mem_floorGroup, comp_def]
-  -- The constants agree: `haarRatio` cancels against `formConst`, and `Shape.openCellConst` is
-  -- the constant of `cellDensity` times the ratio of volumes in `formConst`.
-  let N (r : ℕ → ℂˣ) : ℝ := √𝔰.openCellConst * √(‖z.val‖ ^ 2 - 1) ^ (𝔰.k - 1) / card I *
-    ∏ a ∈ range 𝔰.ϱ, ‖(update r 𝔰.ϱ z a).val‖ ^ (𝔰.k + 1 + 2 * (𝔰.ϱ - (a + 1)))
-  have const_eq : N q * N p = hF.formConst * ((hF.complexData.headDensity 𝔰.ϱ p q).toReal *
-      (cellDensity 𝔰 𝔰.ϱ z).toReal * (hF.haarRatio.toReal * hF.haarRatio.toReal)) := by
-    have density_eq : (cellDensity 𝔰 𝔰.ϱ z).toReal =
-        2 * π ^ 𝔰.k / (𝔰.k - 1).factorial * max (‖z.val‖ ^ 2 - 1) 0 ^ (𝔰.k - 1) := by
-      rw [cellDensity, ite_eq_right (lt_irrefl _), toReal_ofReal (by positivity), posPart_def]
-    rw [density_eq]
-    simp [N, headDensity, prod_range, ne_of_lt, ← toReal_rpow, ← one_div, ← sqrt_eq_rpow, mul_pow,
-      prod_mul_distrib]
-    grind [formConst, toReal_ne_zero, Shape.openCellConst, 𝔰.openCellConst_pos, pow_right_comm]
+  have const_eq : normalizedCellFactor 𝔰 I q z * normalizedCellFactor 𝔰 I p z =
+      hF.formConst * ((hF.complexData.headDensity 𝔰.ϱ p q).toReal *
+        (cellDensity 𝔰 𝔰.ϱ z).toReal * (hF.haarRatio.toReal * hF.haarRatio.toReal)) :=
+    hF.mul_normalizedCellFactor_eq p q norm_z ratio_ne_zero ratio_ne_top
   -- Both sides are φ z times the constant times the integral.
   simp [normalizedCellIntegral, inner_besselOrbitalIntegral _ hF.isCut_complexData
     F.continuous_toFun head_p
@@ -256,7 +274,7 @@ private lemma mul_inner_normalizedCellIntegral_eq [Nonempty I]
     normalizedOrbitalIntegral, cellChart_mem_floorGroup, weylRatio]
   rw [integral_eq]
   congr 2
-  exact_mod_cast const_eq
+  exact_mod_cast (by simpa only [normalizedCellFactor] using const_eq)
 
 /-- Descent on the top floor ϱ. Let `F` be a cut Bessel function, φ a measurable function on ℂ with
 |φ| ≤ 1, and `p`, `q` lists of units. Let p_c and q_c be these lists with the entry at position ϱ
@@ -449,7 +467,7 @@ lemma rho_le_pow : ρ ≤ b ^ (7 * 𝔰.n) := by
 /-- For a cut Bessel function `F` (`IsCutBessel F rep ρ s b W f`), the rank `𝔰.r` = 2ϱ + k + 1 of G₁
 equals `s + 5 * 𝔰.n + 5`. This follows from `k = s + 3 n + 6`. -/
 lemma r_eq_add : 𝔰.r = s + 5 * 𝔰.n + 5 := by
-  rw [show 𝔰.r = 𝔰.ϱ + (𝔰.k + 1 + 𝔰.ϱ) by simp, hF.k_eq]
+  rw [𝔰.r_eq, hF.k_eq]
   lia
 
 /-- Let `F` be a cut Bessel function (`IsCutBessel`) with box radius `ρ` and base `b`. Let

@@ -81,9 +81,11 @@ Spec R. -/
 noncomputable def map : specOver R D ⟶ specOver R C :=
   homMk (Spec.map (ofHom φ)) (by simp [← Spec.map_comp, ← ofHom_comp])
 
+/-- Composing `map ψ` and `map φ` equals the morphism `map (ψ.comp φ)` induced by `ψ.comp φ`. -/
 @[reassoc]
 lemma map_comp : map ψ ≫ map φ = map (ψ.comp φ) := ext (Spec.map_comp ..).symm
 
+/-- The identity `R`-algebra endomorphism induces the identity morphism on `specOver R C`. -/
 @[simp]
 lemma map_id : map (AlgHom.id R C) = 𝟙 (specOver R C) := ext (Spec.map_id _)
 
@@ -316,6 +318,7 @@ lemma left_comp_hom (x : PointsIn W A) :
     x.down.left ≫ W.hom = specMap (algebraMap k A) ≫ specMap (algebraMap R k) :=
   x.down.w.trans (Spec.map_comp (CommRingCat.ofHom _) (CommRingCat.ofHom _))
 
+/-- Two `A`-points of `W` are equal if their underlying scheme morphisms `Spec A ⟶ W` coincide. -/
 lemma PointsIn.eq_of_left_eq {x y : PointsIn W A}
     (h_left : x.down.left = y.down.left) : x = y :=
   ULift.down_injective (OverMorphism.ext h_left)
@@ -371,6 +374,35 @@ lemma exists_etale_coordinates_of_smooth (d : ℕ) {Y : Scheme} (f : Y ⟶ Spec 
     by rwa [hV.opensRange_fromSpec], h_struct, ?_⟩
   rwa [MvPolynomial.aeval_unique g] at hg
 
+/-- Given a natural identification `t` of `PointsIn W A` with `A`-points of the base change `Wₖ`,
+an open immersion `j : Spec B ⟶ Wₖ` over `Spec k` (`hj`), and a `B`-point `y` of `W` with
+`t y = j` (`hy`), an `A`-point `x` of `W` lies in the range of `pointMap y` if and only if `t x`
+lands in `j.opensRange`. -/
+private lemma mem_range_pointMap_iff_landsIn
+    (t : ∀ {A : CommAlg k}, PointsIn (R := R) W A →
+      (Spec (.of A) ⟶ Limits.pullback W.hom (specMap (algebraMap R k))))
+    (t_fst : ∀ {A : CommAlg k} (x : PointsIn W A),
+      t x ≫ fst W.hom (specMap (algebraMap R k)) = x.down.left)
+    (t_snd : ∀ {A : CommAlg k} (x : PointsIn W A),
+      t x ≫ snd W.hom (specMap (algebraMap R k)) = specMap (algebraMap k A))
+    (t_map : ∀ (A B : CommAlg k) (φ : A ⟶ B) (x : PointsIn W A),
+      t (x.map φ) = specMap φ.hom ≫ t x)
+    {B : CommAlg k} {j : Spec (.of B) ⟶ Limits.pullback W.hom (specMap (algebraMap R k))}
+    [IsOpenImmersion j]
+    (hj : j ≫ snd W.hom (specMap (algebraMap R k)) = specMap (algebraMap k B))
+    {y : PointsIn (R := R) W B} (hy : t y = j) (A : CommAlg k) (x : PointsIn W A) :
+    x ∈ (Subfunctor.range (pointMap y)).obj A ↔ LandsIn (t x) j.opensRange := by
+  have t_inj {A : CommAlg k} {x x' : PointsIn W A} (h_eq : t x = t x') : x = x' :=
+    PointsIn.eq_of_left_eq (by rw [← t_fst, h_eq, t_fst])
+  rw [landsIn_opensRange]
+  constructor
+  · rintro ⟨⟨φ⟩, hφ : y.map φ = x⟩
+    exact ⟨CommRingCat.ofHom (φ.hom : B →+* A), by rw [← hφ, t_map, hy]⟩
+  · rintro ⟨u, hu⟩
+    obtain ⟨φ, hφ⟩ : ∃ φ : B ⟶ A, specMap (φ.hom : B →+* A) = Spec.map u :=
+      exists_hom_specMap_eq u (by rw [← hj, reassoc_of% hu, t_snd])
+    exact ⟨⟨φ⟩, t_inj (x := y.map φ) (by rw [t_map, hy, hφ, hu])⟩
+
 /-- Suppose the base change `Wₖ` of `W` to `k` is smooth of relative dimension `d`, and `t` sends
 each point `x` of `W` with values in a `k`-algebra `A` (`PointsIn`) to the corresponding `A`-point
 of `Wₖ`, naturally in `A` and compatibly with the two projections. Then each `z` in `Wₖ` has an open
@@ -399,19 +431,10 @@ lemma exists_etaleChart_of_smooth (d : ℕ)
     rw [assoc, condition, reassoc_of% hj]
   let y : PointsIn (R := R) W B := ⟨homMk (j ≫ fst W.hom b) (h_w.trans (Spec.map_comp ..).symm)⟩
   have hy : t y = j := hom_ext (t_fst y) ((t_snd y).trans hj.symm)
-  have t_inj {A : CommAlg k} {x x' : PointsIn W A} (h_eq : t x = t x') : x = x' :=
-    PointsIn.eq_of_left_eq (by rw [← t_fst, h_eq, t_fst])
   -- A point is the image of `y` under an algebra map iff it factors through `j`.
   have h_range (A : CommAlg k) (x : PointsIn W A) :
-      x ∈ (Subfunctor.range (pointMap y)).obj A ↔ LandsIn (t x) j.opensRange := by
-    rw [landsIn_opensRange]
-    constructor
-    · rintro ⟨⟨φ⟩, hφ : y.map φ = x⟩
-      exact ⟨CommRingCat.ofHom (φ.hom : B →+* A), by rw [← hφ, t_map, hy]⟩
-    · rintro ⟨u, hu⟩
-      obtain ⟨φ, hφ⟩ : ∃ φ : B ⟶ A, specMap (φ.hom : B →+* A) = Spec.map u :=
-        exists_hom_specMap_eq u (by rw [← hj, reassoc_of% hu, t_snd])
-      exact ⟨⟨φ⟩, t_inj (x := y.map φ) (by rw [t_map, hy, hφ, hu])⟩
+      x ∈ (Subfunctor.range (pointMap y)).obj A ↔ LandsIn (t x) j.opensRange :=
+    mem_range_pointMap_iff_landsIn t t_fst t_snd t_map hj hy A x
   have h_inj (A : CommAlg k) : Function.Injective fun φ : B ⟶ A ↦ y.map φ := by
     intro φ ψ (h_eq : y.map φ = y.map ψ)
     have h_spec : specMap (φ.hom : B →+* A) ≫ j = specMap (ψ.hom : B →+* A) ≫ j := by

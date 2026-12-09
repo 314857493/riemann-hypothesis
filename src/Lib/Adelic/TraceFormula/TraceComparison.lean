@@ -206,6 +206,23 @@ lemma mul_orbitalIntegral_eq_zero (hB : 13 * card n ^ 3 ≤ B)
         simp only [← h_orb, ← integral_const_mul, h_sum]
     _ = 0 := by rw [integral_add h₁₂ h₃, integral_add h₁ h₂, h₃₂, ← h₂₁, h_zero, add_zero, add_zero]
 
+omit [CMType E] in
+/-- If a nonzero matrix `Q` satisfies `Q * (t w) = m • Q` for `t : GInf E s` at an infinite
+place `w`, and `H y = log ‖Q * (y w)‖` for all `y : GInf E s`, then `m ≠ 0` and left
+multiplication by `t` shifts `H` by `log ‖m‖`. -/
+private lemma ne_zero_and_log_norm_mul_eq_add {Q : Matrix n n ℂ} (hQ : Q ≠ 0)
+    {w : InfinitePlace E} {H : GInf E s → ℝ} (hH : ∀ y : GInf E s, H y = ‖Q * (y w).val.val‖.log)
+    {t : GInf E s} {m : ℂ} (ht : Q * (t w).val.val = m • Q) :
+    m ≠ 0 ∧ ∀ y : GInf E s, H (t * y) = ‖m‖.log + H y := by
+  have hQ_mul (y : GInf E s) : Q * (y w).val.val ≠ 0 :=
+    (y w).val.isUnit.mul_left_eq_zero.ne.2 hQ
+  have hm : m ≠ 0 := fun h ↦ hQ_mul t (by rw [ht, h, zero_smul])
+  refine ⟨hm, fun y ↦ ?_⟩
+  have h_mul : Q * ((t * y) w).val.val = m • (Q * (y w).val.val) := by
+    simp [← smul_mul_assoc, ← ht, mul_assoc]
+  rw [hH, hH, h_mul, norm_smul]
+  exact Real.log_mul (norm_ne_zero_iff.2 hm) (norm_ne_zero_iff.2 (hQ_mul y))
+
 /-- The Selberg principle: let `e` be a cusp kernel of order `B ≥ 13 n ^ 3`. If the characteristic
 polynomial of the rational point `γ` is irreducible and its `i`-th complex root (`numberedRoots`)
 under the embedding `Φ w` at the infinite place `w` lies off the unit circle, then the orbital
@@ -229,30 +246,21 @@ theorem orbitalIntegral_eq_zero (hB : 13 * card n ^ 3 ≤ B)
   let Q : Matrix n n ℂ := diagonal (Pi.single i 1) * k.val
   have hQ_ne : Q ≠ 0 := by simp [Q]
   let H (y : GInf E s) : ℝ := ‖Q * (y w).val.val‖.log
-  have hQ_mul (y : GInf E s) : Q * (y w).val.val ≠ 0 := (y w).val.isUnit.mul_left_eq_zero.ne.2 hQ_ne
-  -- An element that multiplies `Q` by a scalar `m` shifts `H` by `log ‖m‖`.
-  have h_ne {t : GInf E s} {m : ℂ} (ht : Q * (t w).val.val = m • Q) : m ≠ 0 :=
-    fun h ↦ hQ_mul t (by rw [ht, h, zero_smul])
-  have hH {t : GInf E s} {m : ℂ} (ht : Q * (t w).val.val = m • Q) (y : GInf E s) :
-      H (t * y) = ‖m‖.log + H y := by
-    have h_mul : Q * ((t * y) w).val.val = m • (Q * (y w).val.val) := by
-      simp [← smul_mul_assoc, ← ht, mul_assoc]
-    simp only [H, h_mul, norm_smul]
-    exact Real.log_mul (norm_ne_zero_iff.2 (h_ne ht)) (norm_ne_zero_iff.2 (hQ_mul y))
   have hQ {t : Matrix n n ℂ} (ht : Commute t A) : Q * t = (k * t * k⁻¹.val) i i • Q :=
     row_mul_eq_smul_of_commute hk ht i
   have hQA : Q * A = d i • Q := by simpa [hk.eq] using hQ (.refl A)
+  obtain ⟨hd_ne, hH_γ⟩ := ne_zero_and_log_norm_mul_eq_add hQ_ne (H := H) (fun _ ↦ rfl) hQA
   have hℓ : (‖d i‖.log : ℂ) ≠ 0 :=
-    ofReal_ne_zero.2 (Real.log_ne_zero_of_pos_of_ne_one (norm_pos_iff.2 (h_ne hQA)) h_root)
+    ofReal_ne_zero.2 (Real.log_ne_zero_of_pos_of_ne_one (norm_pos_iff.2 hd_ne) h_root)
   have h_lip (a b : GInf E s) : |H (a * b) - H a| ≤ ∏ v, ‖(b v).val.val‖ :=
     (abs_log_norm_mul_sub_le hQ_ne w a b).trans ((le_prod_opNorm b).2 w)
   have h_cent (t : U V.J) (ht : Commute γ t) :
       ∃ r : ℝ, ∀ y, H ((V.ratEmbed t).1 * y) = r + H y := by
     have h_comm : Commute ((V.ratEmbed t).1 w).val.val A :=
       congrArg (fun g : G E s ↦ (g.1 w).val.val) (ht.map V.ratEmbed).symm.eq
-    exact ⟨_, hH (hQ h_comm)⟩
+    exact ⟨_, (ne_zero_and_log_norm_mul_eq_add hQ_ne (H := H) (fun _ ↦ rfl) (hQ h_comm)).2⟩
   have h_mul_zero : (‖d i‖.log : ℂ) * V.orbitalIntegral e φ γ = 0 :=
-    V.mul_orbitalIntegral_eq_zero hB φ he hγ (by fun_prop) h_lip (hH hQA) h_cent
+    V.mul_orbitalIntegral_eq_zero hB φ he hγ (by fun_prop) h_lip hH_γ h_cent
   exact (mul_eq_zero.1 h_mul_zero).resolve_left hℓ
 
 /-- An irreducible polynomial `R` whose `i`-th complex root at the infinite place `w` lies off the
@@ -374,6 +382,40 @@ lemma map_embFin_centralizer_eq {s' : n → ℤˣ} (W : Space E n s') {y : GL n 
   (V.map_embFin_centralizer_le W hy hy' h_conj).antisymm
     (W.map_embFin_centralizer_le V hy' hy fun a ha ↦ (h_conj a ha).symm)
 
+/-- Transferring a cutoff for the centraliser of `y` in `W₀` (cut with `W₀.Γf`) to the centraliser
+of its conjugate in `V`, given a space `W` whose finite frame conjugates the centraliser of `y` as
+`W₀` does and a rational isometry `b` from `W` to `V` whose action becomes conjugation by `g` under
+`ratEmbed`. -/
+private lemma isCutoff_centralizer_of_ratEmbed_conj {s₀ : n → ℤˣ} (W₀ : Space E n s₀)
+    (W : Space E n s) {y : GL n E} (hy₀ : y ∈ U W₀.J) (hy : y ∈ U W.J)
+    (same_conj : ∀ a : GL n E, Commute y a →
+      W₀.xFin⁻¹ * toFinGL a * W₀.xFin = W.xFin⁻¹ * toFinGL a * W.xFin)
+    {b : GL n E} {g : G E s} (hb : (b : Matrix n n E)ᴴ * V.J * b = W.J)
+    (emb_conj : ∀ a : U W.J, V.ratEmbed (U.conj b hb a) = g * W.ratEmbed a * g⁻¹)
+    {β : Gf E n → ℝ≥0∞}
+    (hβ : IsCutoff (Measure.count : Measure ↥(W₀.Γf ⊓ (centralizer {⟨y, hy₀⟩}).map W₀.embFin)) β) :
+    IsCutoff (Measure.count : Measure ((centralizer {U.conj b hb ⟨y, hy⟩}).map V.ratEmbed))
+      fun x : G E s ↦ β (g⁻¹ * x).2 := by
+  set conj : U W.J ≃* U V.J := U.conj b hb
+  let γ : U V.J := conj ⟨y, hy⟩
+  have centralizer_eq : W₀.Γf ⊓ (centralizer {⟨y, hy₀⟩}).map W₀.embFin =
+      (centralizer {γ}).map (W.embFin.comp conj.symm) := by
+    rw [inf_eq_right.2 (map_le_range _ _), W₀.map_embFin_centralizer_eq W hy₀ hy same_conj,
+      ← Subgroup.map_map, MulEquiv.map_centralizer, Set.image_singleton]
+    simp [γ]
+  have hβ_meas : Measurable β := hβ.1
+  refine ⟨by fun_prop, fun x ↦ ?_⟩
+  have emb_eq (a : U V.J) : V.ratEmbed a = g * W.ratEmbed (conj.symm a) * g⁻¹ := by
+    rw [← emb_conj, MulEquiv.apply_symm_apply]
+  rw [← hβ.2 (g⁻¹ * x).2, centralizer_eq, lintegral_count, lintegral_count]
+  calc _ = ∑' a : centralizer {γ}, β (g⁻¹ * (V.ratEmbed a * x)).2 :=
+        tsum_image (fun t : G E s ↦ β (g⁻¹ * (t * x)).2) V.ratEmbed_injective.injOn
+    _ = ∑' a : centralizer {γ}, β (W.embFin (conj.symm a) * (g⁻¹ * x).2) := by
+        simp [embFin, mul_assoc, emb_eq]
+    _ = ∑' t : (centralizer {γ}).map (W.embFin.comp conj.symm), β (t • (g⁻¹ * x).2) :=
+        (tsum_image (fun t : Gf E n ↦ β (t * (g⁻¹ * x).2))
+          (W.fact_embFin_injective.out.comp conj.symm.injective).injOn).symm
+
 /-- Let `E` contain the 5040th roots of unity. Let `y` be an elliptic isometry of a positive form
 with orthonormal finite frame `u` (`HasSignType 1 1 y {1} u`), and let `z w` list the roots of its
 characteristic polynomial at the place `w`. There is a number `c`, the finite orbital integral of
@@ -385,7 +427,7 @@ does. Then on a space `V` of signs `s`, `V.classIntegral` of the class of `(x, y
 product over `w` of the integrals over `U(diag s)` of `dsKernel` at conjugates of
 `diag(z w ∘ σ w)`. -/
 theorem exists_classIntegral_eq (hB : 13 * card n ^ 3 ≤ B)
-    (φ : TestFunction (Gf E n)) [HasPrimitiveRoot5040 E] {u : GL n (𝔸f E)} {y : GL n E}
+    (φ : TestFunction (Gf E n)) [HasEnoughRootsOfUnity E 5040] {u : GL n (𝔸f E)} {y : GL n E}
     (hu : HasSignType 1 1 y {1} u) {z : InfinitePlace E → n ↪ Circle}
     (hz : ∀ (w : InfinitePlace E) (i : n), (z w i : ℂ) = numberedRoots (Φ w) y.val.charpoly i) :
     ∃ c : ℂ, ∀ {s : n → ℤˣ} (V : Space E n s) {l : InfinitePlace E → n → ℤ}
@@ -402,7 +444,7 @@ theorem exists_classIntegral_eq (hB : 13 * card n ^ 3 ≤ B)
   -- The constant is the finite orbital integral in the definite space `W₀` with frame `u`.
   obtain ⟨W₀, rfl, hy₀, -⟩ := exists_ratEmbed_eq_diagTorus (s := 1) (σ := 1) hu hz
   -- The centraliser is cut with `W₀.Γf`, which contains it, so that it is seen to be discrete.
-  obtain ⟨β, _, hβ⟩ : ∃ β : Gf E n → ℝ≥0∞, IsCutoff
+  obtain ⟨β, hβ⟩ : ∃ β : Gf E n → ℝ≥0∞, IsCutoff
       (Measure.count : Measure ↥(W₀.Γf ⊓ (centralizer {⟨y, hy₀⟩}).map W₀.embFin)) β :=
     (hasCutoff_count _).out
   refine ⟨∫ v, (β v).toReal • φ.val (v⁻¹ * W₀.embFin ⟨y, hy₀⟩ * v),
@@ -419,25 +461,10 @@ theorem exists_classIntegral_eq (hB : 13 * card n ^ 3 ≤ B)
   -- By `same_conj`, `y` and its centraliser have the same finite images for `W₀` and for `W`.
   have embf_eq : W₀.embFin ⟨y, hy₀⟩ = W.embFin ⟨y, hy⟩ := by
     simp [Gf.val_ext_iff, coe_embFin, same_conj]
-  have centralizer_eq : W₀.Γf ⊓ (centralizer {⟨y, hy₀⟩}).map W₀.embFin =
-      (centralizer {γ}).map (W.embFin.comp conj.symm) := by
-    rw [inf_eq_right.2 (map_le_range _ _), W₀.map_embFin_centralizer_eq W hy₀ hy same_conj,
-      ← Subgroup.map_map, MulEquiv.map_centralizer, Set.image_singleton]
-    simp [γ]
   -- So `β` of the finite part of `g⁻¹ x` is a cutoff for the centraliser of `γ` in `V`.
   have cutoff : IsCutoff (Measure.count : Measure ((centralizer {γ}).map V.ratEmbed))
-      fun x : G E s ↦ β (g⁻¹ * x).2 := by
-    refine ⟨by fun_prop, fun x ↦ ?_⟩
-    have emb_eq (a : U V.J) : V.ratEmbed a = g * W.ratEmbed (conj.symm a) * g⁻¹ := by
-      rw [← emb_conj, MulEquiv.apply_symm_apply]
-    rw [← hβ (g⁻¹ * x).2, centralizer_eq, lintegral_count, lintegral_count]
-    calc _ = ∑' a : centralizer {γ}, β (g⁻¹ * (V.ratEmbed a * x)).2 :=
-          tsum_image (fun t : G E s ↦ β (g⁻¹ * (t * x)).2) V.ratEmbed_injective.injOn
-      _ = ∑' a : centralizer {γ}, β (W.embFin (conj.symm a) * (g⁻¹ * x).2) := by
-          simp [embFin, mul_assoc, emb_eq]
-      _ = ∑' t : (centralizer {γ}).map (W.embFin.comp conj.symm), β (t • (g⁻¹ * x).2) :=
-          (tsum_image (fun t : Gf E n ↦ β (t * (g⁻¹ * x).2))
-            (W.fact_embFin_injective.out.comp conj.symm.injective).injOn).symm
+      fun x : G E s ↦ β (g⁻¹ * x).2 :=
+    V.isCutoff_centralizer_of_ratEmbed_conj W₀ W hy₀ hy same_conj hb emb_conj hβ
   have h_poly : γ.val.val.charpoly = y.val.charpoly := by simp [γ, conj]
   have h_irr : Irreducible γ.val.val.charpoly := by
     simpa only [h_poly] using hy_irr
@@ -505,7 +532,7 @@ signs `s` in the order `σ` of the roots add up to the product of the real orbit
 characteristic polynomial `R`, with those signs on its eigenlines, of a form for which `x` is an
 orthonormal frame. -/
 theorem exists_tsum_signedClasses_eq (hB : 13 * card n ^ 3 ≤ B)
-    (φ : TestFunction (Gf E n)) [HasPrimitiveRoot5040 E] (hE : Even (Core.numInfPlaces E))
+    (φ : TestFunction (Gf E n)) [HasEnoughRootsOfUnity E 5040] (hE : Even (Core.numInfPlaces E))
     {R : E[X]} {z : InfinitePlace E → n ↪ Circle}
     (hz : ∀ (w : InfinitePlace E) (i : n), (z w i : ℂ) = numberedRoots (Φ w) R i) :
     ∃ c : ℂ, ∀ {s : n → ℤˣ} (V : Space E n s) {l : InfinitePlace E → n → ℤ},
@@ -641,7 +668,7 @@ independent of the space, its signs and `l`, such that for all parameters `l` wi
 the terms with characteristic polynomial `R` is `c` times the product of the conjugate characters
 of the compact group `U(n)`. -/
 theorem exists_geometricSide_singleton_eq [Nonempty n] (hB : 13 * card n ^ 3 ≤ B)
-    (φ : TestFunction (Gf E n)) [HasPrimitiveRoot5040 E] (hE : Even (Core.numInfPlaces E))
+    (φ : TestFunction (Gf E n)) [HasEnoughRootsOfUnity E 5040] (hE : Even (Core.numInfPlaces E))
     {R : E[X]} (hR : Irreducible R) {z : InfinitePlace E → n ↪ Circle}
     (hz : ∀ (w : InfinitePlace E) (i : n), (z w i : ℂ) = numberedRoots (Φ w) R i) :
     ∃ c : ℂ, ∀ {s : n → ℤˣ} (V : Space E n s) {l : InfinitePlace E → n → ℤ}
@@ -695,7 +722,7 @@ element of the group algebra of the finite adelic group. Suppose that the test f
 is cuspidal at a split place `w`, and that the elements of its support are integral at `w'` with
 `0` a simple root of the characteristic polynomial modulo `w'`. Then operators that act as `a` on
 the forms of parameter `l` and level `K` on `V` and on `V'` have the same trace. -/
-theorem trace_comparison [HasPrimitiveRoot5040 E] (hE : Even (Core.numInfPlaces E))
+theorem trace_comparison [HasEnoughRootsOfUnity E 5040] (hE : Even (Core.numInfPlaces E))
     (hn : 2 ≤ card n) {s s' : n → ℤˣ} (V : Space E n s) (V' : Space E n s')
     {l : InfinitePlace E → n → ℤ}
     (h_gap : ∀ v : InfinitePlace E, (toHCParam s (l v)).HasLargeGap (10 * card n ^ 5))

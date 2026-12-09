@@ -120,7 +120,7 @@ lemma hasLeftInv_finAdeleMatrix_mul {x : Matrix κ (Fin r) E} (hx : HasLeftInv x
 
 section
 
-variable [IsCMField E] [HasPrimitiveRoot5040 E]
+variable [IsCMField E] [HasEnoughRootsOfUnity E 5040]
 
 /-- Let `E` be a CM field with a primitive 5040th root of unity, `𝔸f E` its finite adeles and `Ô E`
 the integral ones. Let `B`, `C` be matrices over `𝔸f E` whose columns have the same `Ô E`-span, and
@@ -249,7 +249,7 @@ lemma IsLatticeOfRank.of_submoduleIndex_ne_zero {L M : Submodule (Ô E) (κ → 
 
 section
 
-variable [IsCMField E] [HasPrimitiveRoot5040 E]
+variable [IsCMField E] [HasEnoughRootsOfUnity E 5040]
 
 /-- Let `E` be a CM field with a primitive 5040th root of unity, `𝔸f E` its finite adeles and `Ô E`
 the integral ones. Let `L` be a lattice of rank `r` in `(𝔸f E) ^ κ`: the `Ô E`-span of the columns
@@ -310,7 +310,7 @@ lemma IsLatticeOfRank.map_of_hasLeftInv [DecidableEq κ] {L : Submodule (Ô E) (
 
 section
 
-variable [IsCMField E] [HasPrimitiveRoot5040 E]
+variable [IsCMField E] [HasEnoughRootsOfUnity E 5040]
 
 /-- An isometry `η` of the standard hermitian form over `E` (`ηᴴ * η = 1`) keeps the discriminant
 of a lattice of rank `r`, that is, the square root of the generalised index of the Gram determinant
@@ -349,13 +349,13 @@ integral matrix. -/
 def saturatedLattice : Submodule (Ô E) (κ → 𝔸f E) :=
   colLattice (Ô E) (sublatticeBasis h_left_inv V).val
 
-omit [IsCMField E] [HasPrimitiveRoot5040 E] in
+omit [IsCMField E] [HasEnoughRootsOfUnity E 5040] in
 /-- The matrix `H`, which has the left inverse `H'`, maps the saturated lattice of `V` to integral
 vectors. -/
 lemma saturatedLattice_le : saturatedLattice h_left_inv V ≤ preimageLattice (Ô E) H :=
   colLattice_le_preimageLattice_iff.2 (isPrimitiveMatrix_mul_sublatticeBasis h_left_inv V).left
 
-omit [IsCMField E] [HasPrimitiveRoot5040 E] in
+omit [IsCMField E] [HasEnoughRootsOfUnity E 5040] in
 /-- The saturated lattice of `V` is a lattice whose rank is the dimension of `V`. -/
 lemma isLatticeOfRank_saturatedLattice :
     IsLatticeOfRank (finrank E V) (saturatedLattice h_left_inv V) := by

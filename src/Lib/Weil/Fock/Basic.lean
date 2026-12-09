@@ -10,6 +10,7 @@ import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.Analysis.MvPolynomial.L1Norm
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
 import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.Topology.Separation.CompletelyRegular
@@ -285,6 +286,8 @@ instance isVacuum_realVac : (realHeisenberg ε).IsVacuum (normalizedVolume ι) r
       twisted_conv := fun y x ↦ by
         simpa only [heisenbergDatum_apply_eq_beta] using h.integral_mul_apply y x }
 
+/-- For signs `ε` and `y : ι → ℂ`, `holomorphicCoord ε y` preserves both the sup norm
+and every coordinate norm. -/
 @[simp]
 lemma norm_holomorphicCoord (y : ι → ℂ) : ‖holomorphicCoord ε y‖ = ‖y‖ ∧ ∀ i : ι,
   ‖holomorphicCoord ε y i‖ = ‖y i‖ := by
@@ -295,23 +298,13 @@ omit [DecidableEq ι] in
 in ℝ with ‖P(l)‖ ≤ |C| exp(k ‖l‖) for every l in ℂ^ι, where ‖l‖ is the maximum norm. -/
 lemma exists_norm_eval_le_exp (P : MvPolynomial ι ℂ) :
     ∃ (k : ℕ) (C : ℝ), ∀ l : ι → ℂ, ‖eval l P‖ ≤ |C| * Real.exp (k * ‖l‖) := by
-  -- Take `k` the sum of the degrees in the variables, `C` the sum of the norms of the coefficients.
-  refine ⟨∑ i, P.degreeOf i, ∑ d ∈ P.support, ‖P.coeff d‖, fun l ↦ ?_⟩
-  -- Each monomial is at most `exp ‖l‖ ^ k`, as `‖l i‖ ≤ exp ‖l‖` and `1 ≤ exp ‖l‖`.
-  have h_coord (i : ι) : ‖l i‖ ≤ Real.exp ‖l‖ := by
-    grw [norm_le_pi_norm l, lt_add_one ‖l‖, Real.add_one_le_exp]
-  have h_mono (d : ι →₀ ℕ) (hd_support : d ∈ P.support) :
-      ∏ i, ‖l i‖ ^ d i ≤ Real.exp ‖l‖ ^ ∑ i, P.degreeOf i := by
-    grw [← prod_pow_eq_pow_sum, h_coord, P.monomial_le_degreeOf _ hd_support]
-    simp
-  calc
-    ‖eval l P‖ ≤ ∑ d ∈ P.support, ‖P.coeff d‖ * ∏ i, ‖l i‖ ^ d i := by
-      simpa [eval_eq', norm_prod] using
-        norm_sum_le P.support fun d ↦ P.coeff d * ∏ i, l i ^ d i
-    _ ≤ ∑ d ∈ P.support, ‖P.coeff d‖ * Real.exp ‖l‖ ^ ∑ i, P.degreeOf i := by
-      gcongr with d hd_support
-      exact h_mono d hd_support
-    _ ≤ _ := by grw [← sum_mul, ← le_abs_self, Real.exp_natCast_mul]
+  refine ⟨P.totalDegree, P.l1Norm, fun l ↦ ?_⟩
+  have h_exp : max 1 ‖l‖ ≤ Real.exp ‖l‖ :=
+    max_le (by simp)
+      ((le_add_of_nonneg_right zero_le_one).trans (Real.add_one_le_exp _))
+  rw [abs_of_nonneg P.l1Norm_nonneg, Real.exp_natCast_mul]
+  exact (P.norm_eval_le_l1Norm_mul_max_one_pow l).trans
+    (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) h_exp _) P.l1Norm_nonneg)
 
 end New.Fock
 
@@ -516,6 +509,38 @@ private lemma eval_heisenbergDeriv (v l : ι → ℂ) (P : MvPolynomial ι ℂ) 
   rcases units_eq_one_or (ε i) with h_sign | h_sign <;>
     simp [h_sign, holomorphicCoord_eq, raiseOp, lowerOp, mul_assoc, neg_add_eq_sub]
 
+/-- Pairs the polynomial argument and Gaussian exponent for `t ↦ realHeisenbergOp (t • v) u`;
+the auxiliary variable `s` makes the two components homogeneous of degrees `1` and `2`. -/
+private abbrev heisenbergCurveArg (ε : ι → ℤˣ) (v : ι → ℂ) (t : ℂ) :
+    ℂ × (ι → ℂ) → (ι → ℂ) × ℂ := fun (s, w) ↦
+  (holomorphicCoord ε w + t • s • -holomorphicCoord ε v, -(star w ⬝ᵥ w) / 2 +
+    t * s * (star (holomorphicCoord ε v) ⬝ᵥ holomorphicCoord ε w - s * star v ⬝ᵥ v / 2 * t))
+
+/-- Pointwise derivative at `t = 0` of `t ↦ P (f t (1, w)).1 * exp (f t (1, w)).2`, where
+`f = heisenbergCurveArg ε v`. -/
+private lemma hasDerivAt_eval_mul_exp_heisenbergCurveArg (P : MvPolynomial ι ℂ) (v w : ι → ℂ) :
+    HasDerivAt
+      (fun t : ℝ ↦
+        eval (heisenbergCurveArg ε v t (1, w)).1 P * exp (heisenbergCurveArg ε v t (1, w)).2)
+      (eval (holomorphicCoord ε w) (heisenbergDeriv ε v P) * realVac w) 0 := by
+  -- The argument of `P` moves along a line in the direction `-holomorphicCoord ε v`.
+  have h_poly : HasDerivAt (fun t : ℂ ↦ eval (heisenbergCurveArg ε v t (1, w)).1 P)
+      (-∑ i : ι, holomorphicCoord ε v i * eval (holomorphicCoord ε w) (pderiv i P)) 0 := by
+    simpa [heisenbergCurveArg, HasLineDerivAt, mul_comm] using
+      (hasFDerivAt_mvPolynomial_eval P (holomorphicCoord ε w)).hasLineDerivAt
+        (-holomorphicCoord ε v)
+  -- The exponent is a constant plus `t` times a differentiable function of `t`.
+  have h_exp : HasDerivAt (fun t : ℂ ↦ (heisenbergCurveArg ε v t (1, w)).2)
+      (star (holomorphicCoord ε v) ⬝ᵥ holomorphicCoord ε w) 0 := by
+    have h_diff : DifferentiableAt ℂ (fun t : ℂ ↦
+        star (holomorphicCoord ε v) ⬝ᵥ holomorphicCoord ε w - star v ⬝ᵥ v / 2 * t) 0 := by
+      fun_prop
+    simpa [heisenbergCurveArg] using (hasDerivAt_id' (0 : ℂ)).fun_mul h_diff.hasDerivAt
+  -- The product rule for the two factors, at real `t`.
+  refine (h_poly.mul h_exp.cexp).comp_ofReal.congr_deriv ?_
+  simp [realVac, eval_heisenbergDeriv]
+  ring
+
 /-- If v_P(x) = P(ζ(x))exp(−|x|²/2), ζ = `New.Fock.holomorphicCoord` ε, lies in the Fock space, then
 for v in ℂ^ι so does v_Q, Q = ∑_i (conj(ζ_i(v)) X_i − ζ_i(v) ∂_i)P, and v_Q is the derivative at t =
 0 of t ↦ `New.Fock.realHeisenbergOp`(tv)v_P, t real. Here `hP_mem` and `h_mem` are the memberships
@@ -536,61 +561,49 @@ lemma exists_hasDerivAt_realHeisenbergOp {P : MvPolynomial ι ℂ} (v : ι → �
   -- `differentiableAt_integral_smul_realHeisenbergOp` the curve has some derivative `D` in the Fock
   -- space, found by differentiating pointwise.
   set u : fockSpace ε := ⟨(fun x ↦ P.eval (holomorphicCoord ε x)) * realVac, hP_mem⟩
-  -- `f t (1, w)` pairs the argument of `P` with the exponent of the Gaussian; the variable `s`
-  -- makes the two components homogeneous of degrees `1` and `2`.
-  let f (t : ℂ) : ℂ × (ι → ℂ) → (ι → ℂ) × ℂ := fun (s, w) ↦
-    (holomorphicCoord ε w + t • s • -holomorphicCoord ε v, -(star w ⬝ᵥ w) / 2 +
-      t * s * (star (holomorphicCoord ε v) ⬝ᵥ holomorphicCoord ε w - s * star v ⬝ᵥ v / 2 * t))
   have h_val (t : ℝ) (w : ι → ℂ) :
-      realHeisenbergOp (t • v) u w = P.eval (f t (1, w)).1 * (f t (1, w)).2.exp := by
+      realHeisenbergOp (t • v) u w =
+        P.eval (heisenbergCurveArg ε v t (1, w)).1 * (heisenbergCurveArg ε v t (1, w)).2.exp := by
     -- By `heisenbergOp_apply` the left side is `β (t • v) w * u (w - t • v)`; compare the
     -- exponents.
     have h_u : u (w - t • v) = eval (holomorphicCoord ε (w - t • v)) P * realVac (w - t • v) := rfl
     have h_exponent : realVac w * realVac (t • v) *
-        exp (star (holomorphicCoord ε (t • v)) ⬝ᵥ holomorphicCoord ε w) = exp (f t (1, w)).2 := by
-      simp [star_trivial, f, realVac, ← exp_add]
+        exp (star (holomorphicCoord ε (t • v)) ⬝ᵥ holomorphicCoord ε w) =
+        exp (heisenbergCurveArg ε v t (1, w)).2 := by
+      simp [star_trivial, realVac, ← exp_add]
       ring_nf
     rw [realHeisenbergOp, heisenbergOp_apply, h_u, mul_left_comm, beta_mul_realVac, h_exponent]
-    simp [f, sub_eq_add_neg]
+    simp [sub_eq_add_neg]
   obtain ⟨⟨D, h_mem⟩, hD⟩ :
       ∃ D : fockSpace ε, HasDerivAt (fun t : ℝ ↦ realHeisenbergOp (t • v) u) D 0 := by
     have hf_base (y : ℂ × (ι → ℂ)) :
-        f (0 : ℝ) y = (holomorphicCoord ε y.2, -(star y.2 ⬝ᵥ y.2) / 2) := by simp [f]
+        heisenbergCurveArg ε v (0 : ℝ) y = (holomorphicCoord ε y.2, -(star y.2 ⬝ᵥ y.2) / 2) := by
+      simp [heisenbergCurveArg]
     have hf_homog : ∀ (t : ℂ) (r : ℝ) (y : ℂ × (ι → ℂ)),
-        f t (r • y) = (r • (f t y).1, r ^ 2 • (f t y).2) := by
-      simp [star_trivial, f, _root_.funext_iff, field]
+        heisenbergCurveArg ε v t (r • y) =
+          (r • (heisenbergCurveArg ε v t y).1, r ^ 2 • (heisenbergCurveArg ε v t y).2) := by
+      simp [star_trivial, heisenbergCurveArg, _root_.funext_iff, field]
     -- The integral is the reproducing formula `integrated_vacElem` for the vector
     -- `realHeisenbergOp (t • v) u`.
     have h_integral (t : ℝ) :
-        realHeisenbergOp (t • v) u = ∫ x : ι → ℂ, (eval (f t (1, x)).1 P * exp (f t (1, x)).2) •
+        realHeisenbergOp (t • v) u = ∫ x : ι → ℂ,
+          (eval (heisenbergCurveArg ε v t (1, x)).1 P *
+            exp (heisenbergCurveArg ε v t (1, x)).2) •
           realHeisenbergOp x (vacVector : fockSpace ε) ∂normalizedVolume ι := by
       simp_rw [← h_val, ← Rep.integrated_apply, integrated_vacElem]
     simp_rw [h_integral]
     have h_diff :=
-      differentiableAt_integral_smul_realHeisenbergOp ε P f (by fun_prop) (by fun_prop) hf_base
-        hf_homog
+      differentiableAt_integral_smul_realHeisenbergOp ε P (heisenbergCurveArg ε v) (by fun_prop)
+        (by fun_prop) hf_base hf_homog
     -- Restrict the complex derivative of the integral to real `t`.
     exact ⟨_, h_diff.hasDerivAt.scomp (0 : ℝ) (hasDerivAt_id 0).ofReal_comp⟩
   obtain rfl : D = (fun x ↦ (heisenbergDeriv ε v P).eval (holomorphicCoord ε x)) * realVac := by
     funext w
-    -- The argument of `P` moves along a line in the direction `-holomorphicCoord ε v`.
-    have h_poly : HasDerivAt (fun t : ℂ ↦ eval (f t (1, w)).1 P)
-        (-∑ i : ι, holomorphicCoord ε v i * eval (holomorphicCoord ε w) (pderiv i P)) 0 := by
-      simpa [f, HasLineDerivAt, mul_comm] using (hasFDerivAt_mvPolynomial_eval P
-        (holomorphicCoord ε w)).hasLineDerivAt (-holomorphicCoord ε v)
-    -- The exponent is a constant plus `t` times a differentiable function of `t`.
-    have h_exp : HasDerivAt (fun t : ℂ ↦ (f t (1, w)).2)
-        (star (holomorphicCoord ε v) ⬝ᵥ holomorphicCoord ε w) 0 := by
-      have h_diff : DifferentiableAt ℂ (fun t : ℂ ↦
-          star (holomorphicCoord ε v) ⬝ᵥ holomorphicCoord ε w - star v ⬝ᵥ v / 2 * t) 0 := by
-        fun_prop
-      simpa [f] using (hasDerivAt_id' (0 : ℂ)).fun_mul h_diff.hasDerivAt
-    -- The product rule for the two factors, at real `t`.
-    have h_deriv : HasDerivAt (fun t : ℝ ↦ eval (f t (1, w)).1 P * exp (f t (1, w)).2)
-        (eval (holomorphicCoord ε w) (heisenbergDeriv ε v P) * realVac w) 0 := by
-      refine (h_poly.mul h_exp.cexp).comp_ofReal.congr_deriv ?_
-      simp [f, realVac, eval_heisenbergDeriv]
-      ring
+    have h_deriv : HasDerivAt
+        (fun t : ℝ ↦
+          eval (heisenbergCurveArg ε v t (1, w)).1 P * exp (heisenbergCurveArg ε v t (1, w)).2)
+        (eval (holomorphicCoord ε w) (heisenbergDeriv ε v P) * realVac w) 0 :=
+      hasDerivAt_eval_mul_exp_heisenbergCurveArg P v w
     -- By `h_val` this is the derivative of the value of the curve at `w`, which is also `D w`.
     simp_rw [← h_val] at h_deriv
     exact (hD.map_clm (valueAt w)).unique h_deriv

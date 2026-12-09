@@ -531,6 +531,60 @@ lemma mem_range_algebraMap_of_forall_apply_eq {A B K Ω : Type*} [CommSemiring A
     χ z ∈ Set.range (algebraMap K Ω) :=
   (InfiniteGalois.mem_bot_iff_fixed _).mpr fun τ ↦ hz ((τ.restrictScalars A).toAlgHom.comp χ)
 
+/-- Let `Spec B` be the pull-back of a Galois covering `c : W ⟶ Z` with group `Δ` along
+`u : Spec A ⟶ Z`, with `B` reduced and finite over `A`, `p : Spec B ⟶ W` a monomorphism, and
+characteristic zero at every field-valued point of `Spec A`. Let `N` be a reduced Artinian
+`A`-algebra in which `A` is integrally closed, with Galois extensions `Ω m` of the residue fields
+`N ⧸ m` for `m : MaximalSpectrum N`, and let `χ : B →ₐ[A] ∀ m, Ω m` be injective on `A`. If `σ`
+acts compatibly with `s` and transitively on `Ω m`-valued points of `B`, then every `σ`-invariant
+`z : B` lies in the image of `algebraMap A B`. -/
+private lemma IsGaloisCovering.exists_algebraMap_eq_of_invariant {R : CommRingCat}
+    {W Z : Over (Spec R)} {c : W ⟶ Z} {Δ : FiniteGrp} {s : Δ →* CategoryTheory.End W}
+    (hG : IsGaloisCovering c s) {A B N : Type} [CommRing A] [CommRing B] [IsReduced B]
+    [Algebra A B] [Module.Finite A B] [CommRing N] [IsArtinianRing N] [IsReduced N] [Algebra A N]
+    [IsIntegrallyClosedIn A N] {Ω : MaximalSpectrum N → Type}
+    [∀ m, Field (Ω m)] [∀ m, Algebra A (Ω m)] [∀ m, Algebra N (Ω m)]
+    [∀ m : MaximalSpectrum N, Algebra (N ⧸ m.asIdeal) (Ω m)]
+    [∀ m : MaximalSpectrum N, IsScalarTower A N (Ω m)]
+    [∀ m : MaximalSpectrum N, IsScalarTower N (N ⧸ m.asIdeal) (Ω m)]
+    [∀ m : MaximalSpectrum N, IsScalarTower A (N ⧸ m.asIdeal) (Ω m)]
+    (h_gal : ∀ m : MaximalSpectrum N,
+      letI : Field (N ⧸ m.asIdeal) := Quotient.field m.asIdeal
+      IsGalois (N ⧸ m.asIdeal) (Ω m))
+    (h_char : ∀ (K : Type) [Field K], (Spec (of K) ⟶ Spec (of A)) → CharZero K)
+    {p : Spec (of B) ⟶ W.left} {u : Spec (of A) ⟶ Z.left} [Mono p]
+    (hp : IsPullback p (specMap (algebraMap A B)) c.left u) {σ : Δ →* (B →ₐ[A] B)ᵐᵒᵖ}
+    (hσ : ∀ g : Δ, specMap (σ g).unop ≫ p = p ≫ (s g).asHom.left)
+    (h_points : ∀ (m : MaximalSpectrum N) (x y : B →ₐ[A] Ω m),
+      ∃ g : Δ, x.comp (σ g).unop = y)
+    (χ : B →ₐ[A] ∀ m : MaximalSpectrum N, Ω m)
+    (hN_inj : Function.Injective (algebraMap N (∀ m : MaximalSpectrum N, Ω m)))
+    (hA_inj : Function.Injective ((χ : B →+* ∀ m, Ω m).comp (algebraMap A B)))
+    {z : B} (hz : ∀ g : Δ, (σ g).unop z = z) :
+    ∃ x : A, algebraMap A B x = z := by
+  have hχ (x : A) : χ (algebraMap A B x) = algebraMap N _ (algebraMap A N x) := by
+    simp [IsScalarTower.algebraMap_apply A N (∀ m, Ω m)]
+  -- All points of `B` in a component `Ω m` agree on the invariant `z`, so `χ z` lies in `N`.
+  have h_mem (m : MaximalSpectrum N) : χ z m ∈ Set.range (algebraMap (N ⧸ m.asIdeal) (Ω m)) := by
+    let : Field (N ⧸ m.asIdeal) := Quotient.field m.asIdeal
+    have : IsGalois (N ⧸ m.asIdeal) (Ω m) := h_gal m
+    let χₘ : B →ₐ[A] Ω m := (evalAlgHom _ _ m).comp χ
+    refine mem_range_algebraMap_of_forall_apply_eq χₘ fun x ↦ ?_
+    obtain ⟨g, hg⟩ := h_points m x χₘ
+    have := AlgHom.congr_fun hg z
+    simpa [hz] using this
+  obtain ⟨v, hv⟩ : ∃ v : N, algebraMap N (∀ m : MaximalSpectrum N, Ω m) v = χ z :=
+    exists_algebraMap_pi_eq h_mem
+  -- `v` is integral over `A`, and `A` is integrally closed in `N`.
+  have hχz_int : IsIntegral A (χ z) := .map χ (.of_finite A z)
+  have hv_int : IsIntegral A v := .tower_bot hN_inj (by rwa [hv])
+  obtain ⟨x, rfl⟩ : ∃ x : A, algebraMap A N x = v := IsIntegrallyClosedIn.isIntegral_iff.mp hv_int
+  -- The invariant `x - z` and its conjugates lie in `ker χ`, so it is nilpotent, hence zero.
+  have h_ker (g : Δ) : (σ g).unop (algebraMap A B x - z) ∈ RingHom.ker χ := by
+    rw [map_sub, AlgHom.commutes, hz, mem_ker, map_sub, hχ, hv, sub_self]
+  have h_bot : (RingHom.ker χ).comap (algebraMap A B) = ⊥ := comap_bot_of_injective _ hA_inj
+  exact ⟨x, sub_eq_zero.mp (hG.isNilpotent_of_forall_mem h_char hp hσ h_bot h_ker).eq_zero⟩
+
 /-- Let `c : W ⟶ Z` be a Galois covering with group `Δ`, with `W` proper and `Z` separated over
 `R`. Let `A` be étale over a normal domain `P` and suppose `K` has characteristic zero for every
 field-valued point `Spec K ⟶ Spec A`. Let `Spec B` be the pull-back of `c` along `u : Spec A ⟶ Z`.
@@ -578,25 +632,11 @@ lemma IsGaloisCovering.etale_of_isPullback {R : CommRingCat} {W Z : Over (Spec R
   have hA_inj : Function.Injective ((χ : B →+* ∀ m, Ω m).comp (algebraMap A B)) :=
     fun x x' h ↦ includeLeft_injective (S := P) (IsFractionRing.injective P F)
       (hN_inj ((hχ x).symm.trans (h.trans (hχ x'))))
-  refine etale_of_simply_transitive (.of_comp (f := χ) hA_inj) σ h_points fun z hz ↦ ?_
-  -- All points of `B` in a component `Ω m` agree on the invariant `z`, so `χ z` lies in `N`.
-  have h_mem (m : MaximalSpectrum N) : χ z m ∈ Set.range (algebraMap (N ⧸ m.asIdeal) (Ω m)) := by
-    let χₘ : B →ₐ[A] Ω m := (evalAlgHom _ _ m).comp χ
-    refine mem_range_algebraMap_of_forall_apply_eq χₘ fun x ↦ ?_
-    obtain ⟨g, hg, -⟩ := h_points (Ω m) x χₘ
-    simpa [hz] using hg z
-  obtain ⟨v, hv⟩ : ∃ v : N, algebraMap N (∀ m : MaximalSpectrum N, Ω m) v = χ z :=
-    exists_algebraMap_pi_eq h_mem
-  -- `v` is integral over `A`, and `A` is integrally closed in `N`, being smooth over normal `P`
+  -- `A` is integrally closed in `N = A ⊗ Frac P`, being smooth over normal `P`
   -- (`TauCeti.Algebra.Smooth.isIntegrallyClosedIn_tensorProduct`).
-  have hχz_int : IsIntegral A (χ z) := .map χ (.of_finite A z)
-  have hv_int : IsIntegral A v := .tower_bot hN_inj (by rwa [hv])
-  obtain ⟨x, rfl⟩ : ∃ x : A, algebraMap A N x = v := IsIntegrallyClosedIn.isIntegral_iff.mp hv_int
-  -- The invariant `x - z` and its conjugates lie in `ker χ`, so it is nilpotent, hence zero.
-  have h_ker (g : Δ) : (σ g).unop (algebraMap A B x - z) ∈ RingHom.ker χ := by
-    rw [map_sub, AlgHom.commutes, hz, mem_ker, map_sub, hχ, hv, sub_self]
-  have h_bot : (RingHom.ker χ).comap (algebraMap A B) = ⊥ := comap_bot_of_injective _ hA_inj
-  exact ⟨x, sub_eq_zero.mp (hG.isNilpotent_of_forall_mem h_char hp hσ h_bot h_ker).eq_zero⟩
+  exact etale_of_simply_transitive (.of_comp (f := χ) hA_inj) σ h_points fun z hz ↦
+    hG.exists_algebraMap_eq_of_invariant (fun _ ↦ inferInstance) h_char hp hσ
+      (fun m x y ↦ let ⟨g, hg, _⟩ := h_points (Ω m) x y; ⟨g, AlgHom.ext hg⟩) χ hN_inj hA_inj hz
 
 /-- If the base change of `c : W ⟶ Z` to the fibre product `Z ×_T E` is smooth of relative dimension
 `0` and `Z ×_T E ⟶ E` of relative dimension `d`, then the base change of `c ≫ f : W ⟶ T` along any

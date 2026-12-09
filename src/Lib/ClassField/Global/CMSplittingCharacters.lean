@@ -360,6 +360,33 @@ places and at infinity (`exists_quadraticIdeleChar_eq_neg_one`). -/
 noncomputable def quadraticIdeleChar (x : (𝔸 E)ˣ) : ℂ :=
   if IsRealTimesNorm E x then 1 else -1
 
+/-- If `χ` cuts out `E` over its maximal real subfield `K = maximalRealSubfield E` and the base
+change of a finite idele `t₀` of `K` (with components `1` at infinity) lies in `IsRealTimesNorm E`,
+then `χ` kills the global Artin symbol of `t₀`. -/
+private lemma abelianLift_artinMap_eq_one_of_isRealTimesNorm [Algebra E Ω]
+    (χ : QZChar Gal(Ω/maximalRealSubfield E)) [IsProGalois (ker χ) E Ω]
+    {t₀ : (𝔸f (maximalRealSubfield E))ˣ}
+    (h_norm : IsRealTimesNorm E (finIdeleIncl (Units.map (finAdeleIncl _ E).toMonoidHom t₀))) :
+    abelianLift χ (artinMap Gal(Ω/maximalRealSubfield E) t₀) = 1 := by
+  -- If `t = a z z̄`, then `a` is positive at infinity, and `χ` kills the symbol of `t₀`: that of
+  -- `a` by the sign law, and that of a norm.
+  obtain ⟨a, z, ha, h_eq⟩ := h_norm
+  obtain ⟨a₀, rfl⟩ := exists_map_unit_of_star_eq ha
+  have h_pos (τ : InfinitePlace E) : 0 < Φ τ (a₀.val : E) := by
+    have h_inf : (1 : ℂ) = Φ τ (a₀.val : E) * ((z : 𝔸 E).1 τ * star ((z : 𝔸 E).1 τ)) :=
+      congrFun (congrArg (fun y : (𝔸 E)ˣ ↦ (y : 𝔸 E).1) h_eq) τ
+    rw [eq_inv_of_mul_eq_one_left h_inf.symm, _root_.inv_pos]
+    exact mul_star_self_pos (IsRegular.of_ne_zero (val_fst_apply_ne_zero z τ))
+  let y : (𝔸f E)ˣ := z.map (MonoidHom.snd (InfinitePlace E → ℂ) (𝔸f E))
+  have h_fin : t₀ = principalIdele a₀ * y.map (adeleNorm (maximalRealSubfield E) E) := by
+    apply map_injective (f := (finAdeleIncl (maximalRealSubfield E) E).toMonoidHom)
+      (adeleMap_injective _)
+    rw [map_finAdeleIncl_principalIdele_mul_adeleNorm]
+    exact Units.ext (congrArg (fun y : (𝔸 E)ˣ ↦ (y : 𝔸 E).2) h_eq)
+  have h_symbol : abelianLift χ (artinMap Gal(Ω/maximalRealSubfield E) (principalIdele a₀)) = 1 :=
+    (abelianLift_artinMap_eq_one_iff_prod_pos a₀).mpr (prod_pos fun τ _ ↦ h_pos τ)
+  rw [h_fin, map_mul, map_mul, h_symbol, abelianLift_artinMap_adeleNorm, mul_one]
+
 /-- Let `w = w̄` be a finite place of `E`, above the place `v` of the maximal real subfield `F`. The
 quadratic character `η` of `E/F` is not trivial on `F_v^×`: it is `-1` at some finite idele `t` that
 is fixed by conjugation and has the component `1` at all finite places other than `w`. Here
@@ -394,25 +421,10 @@ lemma exists_quadraticIdeleChar_eq_neg_one {w : FinPlace E} (hw : star w = w) :
       · exact hu hw
     change finAdeleIncl K E (locIdele (w.below K) x).val u = 1
     rw [adeleMap_apply _ rfl, locIdele_apply_of_ne h_below, map_one]
-  -- If `t = a z z̄`, then `a` is positive at infinity, and `χ` kills the symbol of `x`: that of
-  -- `a` by the sign law, and that of a norm.
-  rintro ⟨a, z, ha, h_eq⟩
-  obtain ⟨a₀, rfl⟩ := exists_map_unit_of_star_eq ha
-  have h_pos (τ : InfinitePlace E) : 0 < Φ τ (a₀.val : E) := by
-    have h_inf : (1 : ℂ) = Φ τ (a₀.val : E) * ((z : 𝔸 E).1 τ * star ((z : 𝔸 E).1 τ)) :=
-      congrFun (congrArg (fun y : (𝔸 E)ˣ ↦ (y : 𝔸 E).1) h_eq) τ
-    rw [eq_inv_of_mul_eq_one_left h_inf.symm, _root_.inv_pos]
-    exact mul_star_self_pos (IsRegular.of_ne_zero (val_fst_apply_ne_zero z τ))
-  let y : (𝔸f E)ˣ := z.map (MonoidHom.snd (InfinitePlace E → ℂ) (𝔸f E))
-  have h_fin : locIdele (w.below K) x = principalIdele a₀ * y.map (adeleNorm K E) := by
-    apply map_injective (f := (finAdeleIncl K E).toMonoidHom) (adeleMap_injective _)
-    rw [map_finAdeleIncl_principalIdele_mul_adeleNorm]
-    exact Units.ext (congrArg (fun y : (𝔸 E)ˣ ↦ (y : 𝔸 E).2) h_eq)
-  have h_symbol : abelianLift χ (artinMap Gal(Ω/K) (principalIdele a₀)) = 1 :=
-    (abelianLift_artinMap_eq_one_iff_prod_pos a₀).mpr (prod_pos fun τ _ ↦ h_pos τ)
+  intro h_norm
   apply hx
-  rw [← artinMap_locIdele, h_fin, map_mul, map_mul, h_symbol, abelianLift_artinMap_adeleNorm,
-    mul_one]
+  rw [← artinMap_locIdele]
+  exact abelianLift_artinMap_eq_one_of_isRealTimesNorm χ h_norm
 
 /-- If `a z z̄` is fixed by conjugation, for `a ∈ E^×` and a finite idele `z`, then so is `a`. -/
 lemma star_eq_of_star_principalIdele_mul_norm {a : Eˣ} {z : (𝔸f E)ˣ}
@@ -603,8 +615,8 @@ end New.Cohomology
 ## Existence of a splitting character
 
 `New.nonempty_splittingChar` constructs a splitting character `New.SplittingChar E` of a CM field
-`E` that contains a primitive 5040-th root of unity (`New.HasPrimitiveRoot5040`) and in which every
-root of unity is `δ / δ̄` for a unit `δ` of `𝓞 E` with `∏ w, Φ w δ = 1`.
+`E` that contains a primitive 5040-th root of unity (`HasEnoughRootsOfUnity E 5040`) and in which
+every root of unity is `δ / δ̄` for a unit `δ` of `𝓞 E` with `∏ w, Φ w δ = 1`.
 
 The adeles `New.𝔸 E` have one factor `ℂ` for each infinite place, in which `E` is embedded by the
 chosen embedding `Φ w` of `New.CMType`.
@@ -619,7 +631,7 @@ open NumberField Units Finset Complex ComplexOrder Embeddings New.Cohomology Cir
 `∏ w, Φ w δ = 1`. Let `x = y b b̄` for `y ∈ E^×` and an idele `b` of `E`, where the finite part
 of `x` is a unit at every finite place. Then `∏_w x_w / |x_w| = 1`, over the infinite places `w`. -/
 private lemma New.prod_div_norm_eq_one_of_mem_idelesUnitOff {E : Type} [Field E] [CMType E]
-    [HasPrimitiveRoot5040 E]
+    [HasEnoughRootsOfUnity E 5040]
     (hE : ∀ y : E, IsOfFinOrder y → ∃ δ : (𝓞 E)ˣ,
       ∏ w : InfinitePlace E, Φ w (δ : E) = 1 ∧ y * star (δ : E) = δ)
     {y : Eˣ} {b x : (𝔸 E)ˣ} (hx_eq : Units.map toAdele.toMonoidHom y * (b * star b) = x)
@@ -674,12 +686,12 @@ private lemma New.prod_div_norm_eq_one_of_mem_idelesUnitOff {E : Type} [Field E]
     _ = 1 := by rw [norm_of_nonneg' h_pos.le, div_self h_pos.ne']
 
 /-- Let `E` be a CM field with a CM type `Φ` (a complex embedding `Φ w` inducing each infinite place
-`w`) that contains a primitive 5040-th root of unity (`New.HasPrimitiveRoot5040`). Suppose every
+`w`) that contains a primitive 5040-th root of unity (`HasEnoughRootsOfUnity E 5040`). Suppose every
 root of unity `y` of `E` (written `IsOfFinOrder y`) equals `δ / δ̄` for some unit `δ` of `𝓞 E` with
 `∏ w, Φ w δ = 1`. Then `E` has a splitting character (`New.SplittingChar`), that is, a unitary Hecke
 character `υ` of `E` with `υ x̄ = (υ x)⁻¹` that equals `∏ x_τ / |x_τ|` (over the infinite places) on
 ideles whose finite part is a unit of `Ô`. -/
-lemma New.nonempty_splittingChar {E : Type} [Field E] [CMType E] [HasPrimitiveRoot5040 E]
+lemma New.nonempty_splittingChar {E : Type} [Field E] [CMType E] [HasEnoughRootsOfUnity E 5040]
     (hE : ∀ y : E, IsOfFinOrder y → ∃ δ : (𝓞 E)ˣ,
       ∏ w : InfinitePlace E, Φ w (δ : E) = 1 ∧ y * star (δ : E) = δ) :
     Nonempty (SplittingChar E) := by

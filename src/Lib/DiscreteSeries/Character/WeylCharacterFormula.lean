@@ -404,10 +404,12 @@ lemma alternant_coeff_of_isKDominant {l : HCParam ε} {ν ν' : n → ℤ} (hl :
     _ = (ν' + δ) j := by rw [← h_eq, Function.comp_apply, hj]
     _ < (ν' + δ) i := h_strict hν' (by simpa [hj] using congrFun hw j) hji
 
+omit [DecidableEq n] in
 /-- Let `l` be injective. Every exponent `γ` can be sorted by a permutation `w` that preserves the
 signs `ε`: the exponent `γ ∘ w` is monotone in `l` on each class of `ε`. -/
 lemma exists_perm_comp_eq_and_apply_le_apply {l : HCParam ε} (hl : l.Injective) (γ : n → ℤ) :
     ∃ w : Perm n, ε ∘ w = ε ∧ ∀ a b : n, ε a = ε b → l a ≤ l b → γ (w a) ≤ γ (w b) := by
+  classical
   -- Order the indices by `l` and let `w` make `γ ∘ w` lexicographically least. An inversion
   -- could be removed by a swap, which makes `γ ∘ w` smaller.
   let : LinearOrder n := LinearOrder.lift' l hl
@@ -879,6 +881,22 @@ representation of highest weight `Λ = λ - ρ`, where `ρ` is half the sum of t
 section WeylDimension
 
 open Complex Nat New Orbital AddCircle HCParam
+
+/-- The exponent `κ` of the numerator in Weyl's character formula for the compact form of `l`. It
+is `paramAddRho l` plus the vector that counts, at `i`, the entries of `l` above `l i`. -/
+def New.Orbital.numeratorExponent {n : Type _} [Fintype n] {ε : n → ℤˣ} (l : HCParam ε) : n → ℤ :=
+  paramAddRho l + (-l).compactForm.lowerCount Eq
+
+/-- The exponent of Weyl's numerator is `(l + n - 1) / 2`. -/
+lemma New.Orbital.two_mul_numeratorExponent {n : Type _} [Fintype n] {ε : n → ℤˣ}
+    {h : ℕ} {l : HCParam ε} (hgap : l.HasGap h) (a : n) :
+    l a + Fintype.card n - 1 = 2 * numeratorExponent l a := by
+  classical
+  have count := card_lt_add_card_gt_add_one hgap.injective a
+  have h_two := two_mul_paramAddRho hgap a
+  simp [numeratorExponent, lowerCount, twoRho] at h_two ⊢
+  lia
+
 /-- For an injective `l` with all signs `1`, the numbers `δ i = l.lowerCount Eq i` of the `j` with
 `l j < l i` run through `0, …, n - 1`, so their Vandermonde product, taken in the order of `l`, is
 `∏_{i < n} i !`. -/
@@ -900,6 +918,59 @@ lemma New.HCParam.prod_prod_lowerCount_sub {n : Type} [Fintype n]
         simp [← e.prod_comp, h_map, h_count, ← Iio_eq_range, ← Fin.map_valEmbedding_Iio]
     _ = _ := by simp only [h_factorial, Fin.prod_univ_eq_prod_range (fun i : ℕ ↦ (i ! : ℂ))]
 
+/-- The Vandermonde product `∏ i, ∏ j with l j < l i, (a i - a j)` ordered by `l`. -/
+private noncomputable abbrev vandermondeProd {n : Type} [Fintype n] (l : HCParam (1 : n → ℤˣ))
+    (a : n → ℂ) : ℂ :=
+  ∏ i : n, ∏ j : n with l j < l i, (a i - a j)
+
+/-- For an injective `l` with all signs `1` and a `K`-dominant weight `Λ` for `-l`, comparing the
+Weyl denominator and character formulas along one-parameter subgroups of the torus as `t → 0` gives
+`vandermondeProd l (δ ·) * (Λ.kTypeNormSq : ℂ)⁻¹ = vandermondeProd l ((Λ + δ) ·)`, where
+`δ = l.lowerCount Eq`. -/
+private lemma vandermondeProd_mul_kTypeNormSq_inv {n : Type} [Fintype n] [DecidableEq n]
+    {l Λ : HCParam (1 : n → ℤˣ)} (hl : l.Injective) (hΛ : IsKDominant (1 : n → ℤˣ) (-l) Λ) :
+    vandermondeProd l (l.lowerCount Eq ·) * (Λ.kTypeNormSq : ℂ)⁻¹ =
+      vandermondeProd l ((Λ + l.lowerCount Eq) ·) := by
+  -- `δ i` counts the `j` with `l j < l i`; `x a t` has entries `exp (I t aᵢ)`; `χ ν` is the
+  -- character on the torus.
+  let δ : n → ℤ := l.lowerCount Eq
+  let x (a : n → ℤ) (t : ℝ) (i : n) : Circle := Circle.exp t ^ a i
+  let χ (ν : HCParam (1 : n → ℤˣ)) (y : n → Circle) : ℂ := ν.kTypeChar (diagTorusK y)
+  have hΔ (y : n → Circle) : Orbital.torusEval y (l.rootProd Eq) = vandermondeProd l (y ·) := by
+    simp [torusEval_rootProd, vandermondeProd]
+  -- Both sides are the determinant of `exp (I t (Λ + δ)ᵢ δⱼ)`, one of them transposed: the left by
+  -- the denominator formula, the right by the character formula.
+  have h_swap (t : ℝ) :
+      vandermondeProd l (x (Λ + δ) t ·) = vandermondeProd l (x δ t ·) * χ Λ (x δ t) := by
+    rw [← hΔ, ← hΔ, torusEval_rootProd_mul_kTypeChar_eq_alternant hl hΛ,
+      weyl_denominator hl, torusEval_alternant, torusEval_alternant, ← det_transpose]
+    simp [x, δ, transpose, zpow_comm]
+  -- Each factor `exp (I t aᵢ) - exp (I t aⱼ)`, divided by `t`, tends to `I (aᵢ - aⱼ)`.
+  have h_lim (a : n → ℤ) : Filter.Tendsto (fun t : ℝ ↦ (∏ i, (t : ℂ) ^ #{j | l j < l i})⁻¹ *
+      vandermondeProd l (x a t ·)) (nhdsWithin 0 {0}ᶜ)
+      (nhds ((∏ i, Complex.I ^ #{j | l j < l i}) * vandermondeProd l (a ·))) := by
+    have h_exp (c : ℂ) : HasDerivAt (fun t : ℝ ↦ cexp (c * (t * Complex.I))) (c * Complex.I) 0 := by
+      simpa using (((hasDerivAt_id 0).ofReal_comp.mul_const Complex.I).const_mul c).cexp
+    have h_slope (i j : n) : Filter.Tendsto (fun t : ℝ ↦ (t : ℂ)⁻¹ * (x a t i - x a t j))
+        (nhdsWithin 0 {0}ᶜ) (nhds (Complex.I * (a i - a j))) := by
+      simpa [exp_intCast_mul, mul_comm _ Complex.I, ← mul_sub, x] using
+        ((h_exp (a i)).sub (h_exp (a j))).tendsto_slope_zero
+    simpa [prod_mul_distrib, vandermondeProd] using
+      tendsto_finsetProd univ fun i _ ↦ tendsto_finsetProd {j | l j < l i} fun j _ ↦ h_slope i j
+  -- The limits of the two sides of `h_swap` agree, and at the identity `χ Λ 1 = Λ.kTypeNormSq⁻¹`.
+  have h_cont : Continuous fun t ↦ χ Λ (x δ t) := by fun_prop
+  have h_scaled : Filter.Tendsto
+      (fun t : ℝ ↦ (∏ i, (t : ℂ) ^ #{j | l j < l i})⁻¹ * vandermondeProd l (x δ t ·) *
+        χ Λ (x δ t))
+      (nhdsWithin 0 {0}ᶜ)
+      (nhds ((∏ i, Complex.I ^ #{j | l j < l i}) * vandermondeProd l ((Λ + δ) ·))) :=
+    (h_lim (Λ + δ)).congr fun t ↦ by rw [h_swap, mul_assoc]
+  have h_id : χ Λ (x δ 0) = (Λ.kTypeNormSq : ℂ)⁻¹ := by
+    simp [χ, kTypeChar, x, diagTorusK, diagTorus]
+  -- cancel the powers of `I`
+  simpa [h_id, prod_eq_zero_iff, mul_assoc] using
+    tendsto_nhds_unique ((h_lim δ).mul h_cont.continuousWithinAt) h_scaled
+
 /-- Weyl's dimension formula for `U(n)`. Let `l = 2λ` be a parameter for all signs `1` (distinct
 entries congruent to `n - 1` mod 2; the gap `h` plays no role as all signs are equal) and
 `Λ = l.lowestKType = λ - ρ`. The number `Λ.kTypeNormSq` is the integral of `|New.weightMinors Λ k|²`
@@ -912,52 +983,18 @@ lemma New.weyl_dimension_formula {n : Type} [Fintype n] [DecidableEq n] {l : HCP
     l.lowestKType.kTypeNormSq⁻¹ = weylDimensionPoly l := by
   -- Compare the denominator formula and the character formula for `Λ` along two one-parameter
   -- subgroups of the torus, divide by a power of `t` and let `t → 0`.
-  -- `δ i` counts the `j` with `l j < l i`; `x a t` has entries `exp (I t aᵢ)`; `χ ν` is the
-  -- character on the torus; `Δ` is the Vandermonde product in the order of `l`.
+  -- `δ i` counts the `j` with `l j < l i`; `vandermondeProd l` is the Vandermonde product in the
+  -- order of `l`.
   set Λ : HCParam (1 : n → ℤˣ) := l.lowestKType
   let δ : n → ℤ := l.lowerCount Eq
-  let x (a : n → ℤ) (t : ℝ) (i : n) : Circle := Circle.exp t ^ a i
-  let χ (ν : HCParam (1 : n → ℤˣ)) (y : n → Circle) : ℂ := ν.kTypeChar (diagTorusK y)
-  let Δ (a : n → ℂ) : ℂ := ∏ i, ∏ j with l j < l i, (a i - a j)
-  have hΔ (y : n → Circle) : Orbital.torusEval y (l.rootProd Eq) = Δ (y ·) := by
-    simp [torusEval_rootProd, Δ]
-  -- Both sides are the determinant of `exp (I t (Λ + δ)ᵢ δⱼ)`, one of them transposed: the left by
-  -- the denominator formula, the right by the character formula.
-  have h_swap (t : ℝ) : Δ (x (Λ + δ) t ·) = Δ (x δ t ·) * χ Λ (x δ t) := by
-    rw [← hΔ, ← hΔ,
-      torusEval_rootProd_mul_kTypeChar_eq_alternant h_gap.injective h_gap.isKDominant_lowestKType,
-      weyl_denominator h_gap.injective, torusEval_alternant, torusEval_alternant, ← det_transpose]
-    simp [x, δ, Λ, transpose, zpow_comm]
-  -- Each factor `exp (I t aᵢ) - exp (I t aⱼ)`, divided by `t`, tends to `I (aᵢ - aⱼ)`.
-  have h_lim (a : n → ℤ) : Filter.Tendsto (fun t : ℝ ↦ (∏ i, (t : ℂ) ^ #{j | l j < l i})⁻¹ *
-      Δ (x a t ·)) (nhdsWithin 0 {0}ᶜ) (nhds ((∏ i, Complex.I ^ #{j | l j < l i}) * Δ (a ·))) := by
-    have h_exp (c : ℂ) : HasDerivAt (fun t : ℝ ↦ cexp (c * (t * Complex.I))) (c * Complex.I) 0 := by
-      simpa using (((hasDerivAt_id 0).ofReal_comp.mul_const Complex.I).const_mul c).cexp
-    have h_slope (i j : n) : Filter.Tendsto (fun t : ℝ ↦ (t : ℂ)⁻¹ * (x a t i - x a t j))
-        (nhdsWithin 0 {0}ᶜ) (nhds (Complex.I * (a i - a j))) := by
-      simpa [exp_intCast_mul, mul_comm _ Complex.I, ← mul_sub, x] using
-        ((h_exp (a i)).sub (h_exp (a j))).tendsto_slope_zero
-    simpa [prod_mul_distrib] using
-      tendsto_finsetProd univ fun i _ ↦ tendsto_finsetProd {j | l j < l i} fun j _ ↦ h_slope i j
-  -- The limits of the two sides of `h_swap` agree, and at the identity `χ Λ 1 = Λ.kTypeNormSq⁻¹`.
-  have h_cont : Continuous fun t ↦ χ Λ (x δ t) := by fun_prop
-  have h_scaled : Filter.Tendsto
-      (fun t : ℝ ↦ (∏ i, (t : ℂ) ^ #{j | l j < l i})⁻¹ * Δ (x δ t ·) * χ Λ (x δ t))
-      (nhdsWithin 0 {0}ᶜ) (nhds ((∏ i, Complex.I ^ #{j | l j < l i}) * Δ ((Λ + δ) ·))) :=
-    (h_lim (Λ + δ)).congr fun t ↦ by rw [h_swap, mul_assoc]
-  have h_limit_eq : Δ (δ ·) * (Λ.kTypeNormSq : ℂ)⁻¹ = Δ ((Λ + δ) ·) := by
-    have h_id : χ Λ (x δ 0) = (Λ.kTypeNormSq : ℂ)⁻¹ := by
-      simp [χ, kTypeChar, x, diagTorusK, diagTorus]
-    -- cancel the powers of `I`
-    simpa [h_id, prod_eq_zero_iff, mul_assoc] using
-      tendsto_nhds_unique ((h_lim δ).mul h_cont.continuousWithinAt) h_scaled
+  have h_limit_eq :
+      vandermondeProd l (δ ·) * (Λ.kTypeNormSq : ℂ)⁻¹ = vandermondeProd l ((Λ + δ) ·) :=
+    vandermondeProd_mul_kTypeNormSq_inv h_gap.injective h_gap.isKDominant_lowestKType
   -- `Λ + δ` differs from `l / 2` by the constant `(n - 1) / 2`.
   have h_shift (i : n) : (2 * (Λ + δ) i + 1 : ℂ) = l i + Fintype.card n := by
-    have h_two : 2 * Λ i = l i - (#{j | l j < l i} - #{j | l i < l j}) := by
-      simpa [twoRho] using two_mul_lowestKType h_gap i
     norm_cast
-    rw [Pi.add_apply, show δ i = #{j | l j < l i} by simp [δ, lowerCount],
-      ← card_lt_add_card_gt_add_one h_gap.injective i]
+    have h := two_mul_numeratorExponent h_gap i
+    simp [Λ, δ, lowestKType, numeratorExponent, lowerCount, twoRho] at h ⊢
     omega
   -- `δ` is a permutation of `0, …, n - 1`, so its Vandermonde product is `∏ i !`.
   rw [weylDimensionPoly, eq_div_iff (by positivity), ← ofReal_inj, mul_comm]

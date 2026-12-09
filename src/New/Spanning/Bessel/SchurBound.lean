@@ -186,6 +186,37 @@ private lemma hasDerivAt_convolve_bump_comp_frameEquiv {E : Type*} [NormedAddCom
     simp only [h_conv, Function.comp_apply, LinearMap.sum_apply, LinearMap.smul_apply, map_sum,
       map_smul, Finset.sum_apply, Pi.smul_apply]
 
+omit h_gap in
+/-- Right-derivative law for a family of kernels `X w = convolve idem (bump w ∘ frameEquiv)`,
+where `bump ((a, b) :: w) = (bumpDeriv.adTwist p.matrix⁻¹).E a b (bump w)` and `idem` is
+integrable. For any bounded measurable `F` fixed by right convolution with `idem`, and any curve `γ`
+with `γ' t = γ t * Z`, `convolve F (X w) ∘ γ` differentiates at `t` to
+`∑ a, ∑ b, Z a b • convolve F (X ((a, b) :: w)) (γ t)`. -/
+private lemma hasDerivAt_convolve_word_kernel {idem : 𝔰.G₁ → ℂ} (idem_int : Integrable idem)
+    (bump : List (𝔰.BesselIndex × 𝔰.BesselIndex) → Bumps ε)
+    (bump_cons : ∀ a b w', (bumpDeriv.adTwist p.matrix⁻¹).E a b (bump w') = bump ((a, b) :: w'))
+    {X : List (𝔰.BesselIndex × 𝔰.BesselIndex) → 𝔰.G₁ → ℂ}
+    (bump_int : ∀ w' : List (𝔰.BesselIndex × 𝔰.BesselIndex),
+      Integrable ((bump w' : USign ε → ℂ) ∘ frameEquiv))
+    (X_eq : ∀ w' : List (𝔰.BesselIndex × 𝔰.BesselIndex),
+      convolve idem ((bump w' : USign ε → ℂ) ∘ frameEquiv) = X w')
+    {F : 𝔰.G₁ → EuclideanSpace ℂ I} (hF : IsBoundedMeasurable F)
+    (F_conv : convolve F idem = F)
+    (w : List (𝔰.BesselIndex × 𝔰.BesselIndex)) {γ : ℝ → 𝔰.G₁}
+    {Z : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ} {t : ℝ}
+    (hZ : HasDerivAt (fun s : ℝ ↦ (γ s : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)) (γ t * Z) t) :
+    HasDerivAt (convolve F (X w) ∘ γ)
+      (∑ a : 𝔰.BesselIndex, ∑ b : 𝔰.BesselIndex,
+        Z a b • convolve F (X ((a, b) :: w)) (γ t)) t := by
+  have F_cont : Continuous F := F_conv ▸ hF.continuous_convolve idem_int
+  -- `F * X w = F * bump w`; differentiate the pullback of `bump w` along `γ`, where `E a b`
+  -- prepends `(a, b)` to `w`.
+  have FX_eq (w' : List (𝔰.BesselIndex × 𝔰.BesselIndex)) :
+      convolve F (X w') = convolve F ((bump w' : USign ε → ℂ) ∘ frameEquiv) := by
+    rw [← X_eq w', ← hF.convolve_assoc idem_int (bump_int w'), F_conv]
+  simp_rw [FX_eq, ← bump_cons]
+  exact hasDerivAt_convolve_bump_comp_frameEquiv F_cont (bump w) hZ
+
 /-- Let `l = 2λ` be a doubled Harish-Chandra parameter of large gap with entries bounded by `L`,
 `c_λ = l.dsCoeffInFrame` the coefficient on `G₁` of its discrete series, `deg = l.formalDegree` the
 formal degree, and `r = 𝔰.r` the size of the matrices of `G₁`. To each word `w` in the matrix units
@@ -244,16 +275,9 @@ theorem exists_derivative_kernels
       rw [h_gap.norm_sq_eq_formalDegree_mul_integral, ← integral_comp_frameEquiv (J := 𝔰.J₁)]
       simp [X, x_eq, field, mul_pow, integral_const_mul]
     grw [← norm_sq, x_le, pow_mul']
-  · -- `F * X w = F * bump w`; differentiate the pullback of `bump w` along `γ`, where `E a b`
-    -- prepends `(a, b)` to `w`.
-    rw [X_nil] at F_conv
-    have F_cont : Continuous F := by
-      simpa only [F_conv] using hF.continuous_convolve idem_int
-    have FX_eq (w : List (𝔰.BesselIndex × 𝔰.BesselIndex)) :
-        convolve F (X w) = convolve F ((bump w : USign ε → ℂ) ∘ π) := by
-      rw [← X_eq, ← hF.convolve_assoc idem_int (bump_int w), F_conv]
-    simp_rw [FX_eq]
-    exact hasDerivAt_convolve_bump_comp_frameEquiv F_cont (bump w) hZ
+  · rw [X_nil] at F_conv
+    exact hasDerivAt_convolve_word_kernel idem_int bump (fun _ _ _ ↦ rfl) bump_int X_eq hF F_conv w
+      hZ
 
 end Kernels
 
@@ -262,6 +286,24 @@ variable [DecidableEq I]
 namespace IsBesselFunction
 
 variable {rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ}
+
+/-- For a Bessel function `F` integrable over `𝖴 ∖ G₁` and fixed by convolution with
+`l.formalDegree * l.dsCoeffInFrame`, the matrix coefficient
+`g ↦ ∫ y, ⟪F y, F (y * g)⟫ ∂besselQuotMeasure` equals `l.dsCoeffInFrame g` times the squared
+`L²`-norm `∫ y, ‖F y‖ ^ 2 ∂besselQuotMeasure`. -/
+private lemma integral_inner_translate_eq_dsCoeffInFrame_mul
+    {l : HCParam ε} {A : ℕ}
+    (h_gap : l.HasLargeGap A) {F : 𝔰.G₁ → EuclideanSpace ℂ I} (hF : IsBesselFunction rep F)
+    (F_int : Integrable F besselQuotMeasure)
+    (F_conv : convolve F (fun g : 𝔰.G₁ ↦ l.formalDegree * l.dsCoeffInFrame g) = F) (g : 𝔰.G₁) :
+    ∫ y : 𝔰.G₁, ⟪F y, F (y * g)⟫_ℂ ∂besselQuotMeasure =
+      l.dsCoeffInFrame g * (∫ y : 𝔰.G₁, ‖F y‖ ^ 2 ∂besselQuotMeasure : ℝ) := by
+  have h_inner : ∫ y, ⟪F (y * 1), F (y * g)⟫_ℂ ∂besselQuotMeasure =
+      l.formalDegree * l.dsCoeffInFrame (1⁻¹ * g) / l.formalDegree *
+        (∫ y, ‖F y‖ ^ 2 ∂besselQuotMeasure : ℝ) :=
+    hF.integral_inner_translate rfl (by simp) hF.map_unipotent_mul F_int
+      (isIdempotentKernel_dsCoeffInFrame h_gap) (by simp [HCParam.dsCoeffInFrame]) F_conv 1 g
+  simpa [(formalDegree_pos h_gap).ne'] using h_inner
 
 /-- Let `l = 2λ` satisfy `l.HasLargeGap A` (gap `500 r³ + A`), with coefficient `c_λ` on `G₁` and
 formal degree `deg`. Let `rep` be a unitary representation of `U(κ)` on `ℂ^I`. Let `F` be a Bessel
@@ -280,13 +322,8 @@ theorem lintegral_enorm_sq_integral_inner_translate
   have h_deg : 0 < l.formalDegree := formalDegree_pos h_gap
   -- The matrix coefficient of `F` is `c_λ` times its squared norm.
   have h_coeff (g : 𝔰.G₁) : ∫ y, ⟪F y, F (y * g)⟫_ℂ ∂besselQuotMeasure =
-      l.dsCoeffInFrame g * (∫ y, ‖F y‖ ^ 2 ∂besselQuotMeasure : ℝ) := by
-    have h_inner : ∫ y, ⟪F (y * 1), F (y * g)⟫_ℂ ∂besselQuotMeasure =
-        l.formalDegree * l.dsCoeffInFrame (1⁻¹ * g) / l.formalDegree *
-          (∫ y, ‖F y‖ ^ 2 ∂besselQuotMeasure : ℝ) :=
-      hF.integral_inner_translate rfl (by simp) hF.map_unipotent_mul F_int
-        (isIdempotentKernel_dsCoeffInFrame h_gap) (by simp [HCParam.dsCoeffInFrame]) F_conv 1 g
-    simpa [h_deg.ne'] using h_inner
+      l.dsCoeffInFrame g * (∫ y, ‖F y‖ ^ 2 ∂besselQuotMeasure : ℝ) :=
+    hF.integral_inner_translate_eq_dsCoeffInFrame_mul h_gap F_int F_conv g
   have h_norm : ∫⁻ g : 𝔰.G₁, ‖l.dsCoeffInFrame g‖ₑ ^ 2 = .ofReal l.formalDegree⁻¹ := by
     have h_int : Integrable (l.dsCoeffInFrame : 𝔰.G₁ → ℂ) := (integrable_const_mul_iff
       (by simp [h_deg.ne']) _).1 (isIdempotentKernel_dsCoeffInFrame h_gap).integrable

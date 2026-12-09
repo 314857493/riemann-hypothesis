@@ -77,6 +77,34 @@ namespace New
 
 open Complex Submodule Set Polynomial AddChar IsIntegrallyClosed
 
+/-- A continuous `ℂ`-linear map `F : V →L[ℂ] W` between finite-dimensional complex spaces is
+bijective if `W` carries a lattice form `B'` on `L'` with nondegenerate Riemann form whose
+pull-back along `F` is also nondegenerate, and every vector in `W` with trivial Riemann phase on
+`F '' L` also has trivial Riemann phase on `L'`. -/
+private lemma bijective_of_riemannPhase_eq_one {V W : Type} [FinComplexSpace V] [FinComplexSpace W]
+    {L : Set V} {L' : Submodule ℤ W} [DiscreteTopology L'] [IsZLattice ℝ L'] {B' : LatticeForm L'}
+    (h_nondeg' : B'.riemannForm.Nondegenerate) {F : V →L[ℂ] W}
+    (h_nondeg : (RealComplexForm.riemannForm (B'.pullForm F)).Nondegenerate)
+    (h_dual : ∀ b : W, (∀ l ∈ L, B'.riemannPhase (F l) b = 1) →
+      ∀ l ∈ L', B'.riemannPhase l b = 1) :
+    Function.Bijective F := by
+  -- With `T b = B'.riemannForm (F ·) b`, the map `T ∘ F` is bijective since the pulled-back form
+  -- is nondegenerate, and `T` is injective: the real subspace `ker T` pairs integrally, hence
+  -- trivially, with `L'`, which spans, and `B'.riemannForm` is nondegenerate.
+  let T : W →ₗ[ℝ] V →ₗ[ℝ] ℝ := (B'.riemannForm ∘ₗ F.toLinearMap.restrictScalars ℝ).flip
+  have hTF : Function.Bijective (T ∘ F) := (BilinForm.toDual _ h_nondeg.flip).bijective
+  have hT : Function.Injective T := by
+    rw [← ker_eq_bot, eq_bot_iff, ← h_nondeg'.flip.ker_eq_bot]
+    refine le_ker_iff_comp_subtype_eq_zero.mpr
+      (flip_inj (ext_on (IsZLattice.span_top (L := L')) fun l hl ↦ ?_))
+    refine eq_zero_of_forall_fourierChar_eq_one _ fun ⟨b, hb⟩ ↦ ?_
+    have hb_dual : ∀ l ∈ L, B'.riemannPhase (F l) b = 1 := fun l _ ↦ by
+      have h0 : B'.riemannForm (F l) b = 0 := LinearMap.congr_fun (mem_ker.mp hb) l
+      rw [RealComplexForm.riemannPhase, h0, map_zero_eq_one]
+      rfl
+    exact h_dual b hb_dual l hl
+  exact .of_comp_left hTF hT
+
 variable {E : Type} [Field E] [CMBase E]
   {D : PEL E} {Z : Scheme} {τ : Z ⟶ Spec (CommRingCat.of (𝓞 E))} {X : ThetaFamily D Z τ}
   {O : Type} [CommRing O] [ValuativeArc O] (y : ThetaObject X (Spec ⟨O⟩))
@@ -261,25 +289,12 @@ lemma ThetaTori.PeriodMap.exists_uniformisation_of_isSeparatingFamily
       (hu.pull_translate (u.atGeneric_add b))
       (fun l' hl' ↦ by rw [hb l' hl', mul_one]; exact hχ' l' hl') l hl
     exact mul_left_cancel₀ (hu.isAppellHumbert.ne_zero hl) (h.trans (mul_one _).symm)
-  -- `F` is bijective: with `T b = B'.riemannForm (F ·) b`, the map `T ∘ F` is bijective since the
-  -- pulled-back form is nondegenerate, and `T` is injective: the real subspace `ker T` pairs
-  -- integrally, hence trivially, with `u.lattice`, which spans, and `B'.riemannForm` is
-  -- nondegenerate.
-  let T : (Fin d → ℂ) →ₗ[ℝ] V →ₗ[ℝ] ℝ := (B'.riemannForm ∘ₗ F.toLinearMap.restrictScalars ℝ).flip
+  -- `F` is bijective since the pulled-back Riemann form is nondegenerate and `h_dual` holds.
   have h_nondeg : (RealComplexForm.riemannForm (B'.pullForm F)).Nondegenerate := by
     simpa only [h_riem] using Y.isPosRiemann.nondegenerate (L := Y.periodLattice)
-  have hTF : Function.Bijective (T ∘ F) := (BilinForm.toDual _ h_nondeg.flip).bijective
-  have hT : Function.Injective T := by
-    rw [← ker_eq_bot, eq_bot_iff, ← h_pos.nondegenerate.flip.ker_eq_bot]
-    refine le_ker_iff_comp_subtype_eq_zero.mpr
-      (flip_inj (ext_on (IsZLattice.span_top (L := u.lattice)) fun l hl ↦ ?_))
-    refine eq_zero_of_forall_fourierChar_eq_one _ fun ⟨b, hb⟩ ↦ ?_
-    have hb_dual : ∀ l ∈ Y.periodLattice, B'.riemannPhase (F l) b = 1 := fun l _ ↦ by
-      have h0 : B'.riemannForm (F l) b = 0 := LinearMap.congr_fun (mem_ker.mp hb) l
-      rw [RealComplexForm.riemannPhase, h0, map_zero_eq_one]
-      rfl
-    exact h_dual b hb_dual l hl
-  let F_equiv : V ≃ₗ[ℂ] (Fin d → ℂ) := .ofBijective F.toLinearMap (.of_comp_left hTF hT)
+  let F_equiv : V ≃ₗ[ℂ] (Fin d → ℂ) :=
+    .ofBijective F.toLinearMap
+      (bijective_of_riemannPhase_eq_one h_pos.nondegenerate h_nondeg h_dual)
   have he : ⇑e = u.expMap ∘ F_equiv := (funext hF).symm
   -- If `e z = 0` then `F z ∈ u.lattice` pairs integrally with `F y` for `y` in the dual of
   -- `Y.periodLattice`; so `z` pairs integrally with that dual, and `z ∈ Y.periodLattice`.
@@ -632,6 +647,49 @@ lemma torsionPoint_comp (m : x.TorusModel Y) (m' : x'.TorusModel Y') {z : GL D.I
   · simpa [← torsionPoint_frameTorsionClass, frameTorsionClass_apply, frameCoords,
       LinearMap.compLeft, comp_def, RingHom.map_mulVec, π] using h_periods (toRealVectors w)
 
+/-- A continuous `ℝ`-linear map `F : V →L[ℝ] V'` between the spaces of two polarised period maps `Y`
+and `Y'` that carries `Y.periodLattice` into `Y'.periodLattice` and commutes with the `𝓞 E`-actions
+`Y.intAction` and `Y'.intAction` is given in period coordinates by a rational matrix
+`z : Matrix D.Index D.Index E`. -/
+private lemma exists_matrix_of_maps_periodLattice (Y : PeriodMap D g ℓ V)
+    (Y' : PeriodMap D g' ℓ' V') (F : V →L[ℝ] V')
+    (hF_mem : ∀ l ∈ Y.periodLattice, F l ∈ Y'.periodLattice)
+    (hF_comm : ∀ (c : 𝓞 E) (v : V), F (Y.intAction c v) = Y'.intAction c (F v)) :
+    ∃ z : Matrix D.Index D.Index E, ∀ w : RealVectors E D.Index,
+      F (Y.realEquiv w) = Y'.realEquiv (realVecAction z w) := by
+  -- A rational point maps to a torsion point of `Y'`, which is again a rational point.
+  have h_rat (y : D.Index → E) :
+      ∃ y', toRealVectors y' = Y'.realEquiv.symm (F (Y.realEquiv (toRealVectors y))) := by
+    obtain ⟨k, hk, hky⟩ := exists_nsmul_adelicTorsion_eq_zero (frameTorsionClass g y)
+    have hy_mem : k • Y.realEquiv (toRealVectors y) ∈ Y.periodLattice :=
+      (Y.nsmul_mem_latticeOver hk).mpr (by rw [Y.mem_latticeOver]; exact hky)
+    have h_ker : k • F (Y.realEquiv (toRealVectors y)) ∈ Y'.periodLattice := by
+      rw [← map_nsmul]
+      exact hF_mem _ hy_mem
+    obtain ⟨y', -, hy'⟩ := (Y'.nsmul_mem_latticeOver hk).mp h_ker
+    exact ⟨y', Y'.realEquiv.eq_symm_apply.mpr hy'⟩
+  choose f hf using h_rat
+  have h_lin (c : 𝓞 E) (w : RealVectors E D.Index) :
+      F (Y.realEquiv (cmEmbedding (algebraMap (𝓞 E) E c) • w)) =
+        Y'.realEquiv (cmEmbedding (algebraMap (𝓞 E) E c) • Y'.realEquiv.symm
+          (F (Y.realEquiv w))) := by
+    have h := hF_comm c (Y.realEquiv w)
+    rw [intAction_realEquiv, intAction_apply] at h
+    exact h
+  -- `f` is `𝓞 E`-linear, hence `E`-linear; rational points are dense, so its matrix gives `F`.
+  let f₀ : (D.Index → E) →ₗ[𝓞 E] D.Index → E :=
+    { toFun := f
+      map_add' a b := toRealVectors_injective <| by
+        rw [map_add, hf, hf, hf, map_add, map_add, map_add, map_add]
+      map_smul' c a := toRealVectors_injective <| by
+        rw [RingHom.id_apply, toRealVectors_smul, hf, hf, toRealVectors_smul, h_lin,
+          ContinuousLinearEquiv.symm_apply_apply] }
+  refine ⟨toMatrix' (f₀.extendScalarsOfIsLocalization (nonZeroDivisors (𝓞 E)) E),
+    denseRange_toRealVectors.eq fun y ↦ ?_⟩
+  rw [realVecAction_toRealVectors, ← Matrix.toLin'_apply, Matrix.toLin'_toMatrix',
+    LinearMap.extendScalarsOfIsLocalization_apply', LinearMap.coe_mk, AddHom.coe_mk, hf,
+    ContinuousLinearEquiv.apply_symm_apply]
+
 /-- Let `x`, `x'` be objects over `O` with torus models `m`, `m'` on the polarised period maps `Y`
 (frame `g`, matrix `ℓ`) and `Y'` (frame `g'`, matrix `ℓ'`), with period maps `m.π`, `m'.π` from
 `(E ⊗ ℝ)ⁿ`. Let `ψ : x.groupScheme ⟶ x'.groupScheme` be an `𝓞 E`-linear homomorphism that pulls the
@@ -674,48 +732,18 @@ lemma exists_matrix_of_hom (m : x.TorusModel Y) (m' : x'.TorusModel Y')
         (Y'.automorphyForm.pullForm F) ∧ _ :=
     (m.hasThetaCoords.pow μ).riemannForm_eq_of_isFrame (m'.hasThetaCoords.pull F h_generic hF_mem)
       h_frame m.uniformisation.holomorphicAt m.uniformisation.atGeneric_add_of_mem
-  -- A rational point maps to a torsion point of `x'`, which is again a rational point.
-  have h_rat (y : D.Index → E) :
-      ∃ y', toRealVectors y' = Y'.realEquiv.symm (F (Y.realEquiv (toRealVectors y))) := by
-    obtain ⟨k, hk, hky⟩ := exists_nsmul_adelicTorsion_eq_zero (frameTorsionClass g y)
-    have h_ker : k • F (Y.realEquiv (toRealVectors y)) ∈ Y'.periodLattice := by
-      rw [← m'.lattice_eq, m'.uniformisation.eq_zero_iff, map_nsmul, hF, ← nsmul_comp]
-      have hy0 : k • m.uniformisation.expMap (Y.realEquiv (toRealVectors y)) = 0 := by
-        rw [← m.torsionPoint_frameTorsionClass y, ← map_nsmul, hky, map_zero]
-      rw [hy0]
-      exact (IsAddMonHom.addMonoidHom ψ _).map_zero
-    obtain ⟨y', -, hy'⟩ := (Y'.nsmul_mem_latticeOver hk).mp h_ker
-    exact ⟨y', Y'.realEquiv.eq_symm_apply.mpr hy'⟩
-  choose f hf using h_rat
-  have h_lin (c : 𝓞 E) (w : RealVectors E D.Index) :
-      F (Y.realEquiv (cmEmbedding (algebraMap (𝓞 E) E c) • w)) =
-        Y'.realEquiv (cmEmbedding (algebraMap (𝓞 E) E c) • Y'.realEquiv.symm
-          (F (Y.realEquiv w))) := by
-    have h_comp : F ∘L Y.intAction c = Y'.intAction c ∘L F :=
-      m'.uniformisation.linear_ext fun v ↦ by
-        obtain ⟨u, rfl⟩ := Y.realEquiv.surjective v
-        rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, intAction_realEquiv,
-          hF, m.equivariant, IsLinear.smul_comp, ← hF, intAction_apply, m'.equivariant,
-          ContinuousLinearEquiv.apply_symm_apply]
-    have h := DFunLike.congr_fun h_comp (Y.realEquiv w)
-    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, intAction_realEquiv,
-      intAction_apply] at h
-    exact h
-  -- `f` is `𝓞 E`-linear, hence `E`-linear; rational points are dense, so its matrix gives `F`.
-  obtain ⟨z, hz⟩ : ∃ z : Matrix D.Index D.Index E, ∀ w,
-    F (Y.realEquiv w) = Y'.realEquiv (realVecAction z w) := by
-    let f₀ : (D.Index → E) →ₗ[𝓞 E] D.Index → E :=
-      { toFun := f
-        map_add' a b := toRealVectors_injective <| by
-          rw [map_add, hf, hf, hf, map_add, map_add, map_add, map_add]
-        map_smul' c a := toRealVectors_injective <| by
-          rw [RingHom.id_apply, toRealVectors_smul, hf, hf, toRealVectors_smul, h_lin,
-            ContinuousLinearEquiv.symm_apply_apply] }
-    refine ⟨toMatrix' (f₀.extendScalarsOfIsLocalization (nonZeroDivisors (𝓞 E)) E),
-      denseRange_toRealVectors.eq fun y ↦ ?_⟩
-    rw [realVecAction_toRealVectors, ← Matrix.toLin'_apply, Matrix.toLin'_toMatrix',
-      LinearMap.extendScalarsOfIsLocalization_apply', LinearMap.coe_mk, AddHom.coe_mk, hf,
-      ContinuousLinearEquiv.apply_symm_apply]
+  -- `F` commutes with the `𝓞 E`-actions, since `ψ` is `𝓞 E`-linear.
+  have hF_comm (c : 𝓞 E) : F ∘L Y.intAction c = Y'.intAction c ∘L F :=
+    m'.uniformisation.linear_ext fun v ↦ by
+      obtain ⟨u, rfl⟩ := Y.realEquiv.surjective v
+      rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, intAction_realEquiv,
+        hF, m.equivariant, IsLinear.smul_comp, ← hF, intAction_apply, m'.equivariant,
+        ContinuousLinearEquiv.apply_symm_apply]
+  -- `F` preserves the period lattices and commutes with `𝓞 E`, so it comes from a rational matrix.
+  obtain ⟨z, (hz : ∀ w, F (Y.realEquiv w) = Y'.realEquiv (realVecAction z w))⟩ :=
+    exists_matrix_of_maps_periodLattice Y Y' (F.restrictScalars ℝ)
+      (fun l hl ↦ m'.lattice_eq ▸ hF_mem l (m.lattice_eq.symm ▸ hl))
+      fun c v ↦ DFunLike.congr_fun (hF_comm c) v
   -- `z` is invertible because it pulls a form back to the nondegenerate form of
   -- `μ • Y.automorphyForm`.
   have hz_inj : Injective z.mulVec := by
@@ -770,76 +798,66 @@ structure IsIsogenyOfMatrix (m : x.TorusModel Y) (m' : x'.TorusModel Y') (z : GL
   /-- `ψ` sends `m.π w` to `m'.π (z w)`. -/
   π_comp (w : RealVectors E D.Index) : m.π w ≫ ψ = m'.π (realVecAction z w)
 
-/-- Let `x`, `x'` be objects over `O` with torus models `m`, `m'` on the polarised period maps `Y`
-(frame `g`, matrix `ℓ`) and `Y'` (frame `g'`, matrix `ℓ'`). Let `z ∈ GL_n(E)` satisfy `z ℓ z⁻¹ = ℓ'`
-(conjugation through `Φ v₀`), and let `k = g'⁻¹ z g` have entries in `Ô E` (the integral finite
-adeles of `E`) with `IsScalarFrame k⁻¹ μ`, i.e. `μ > 0` and `μ (k⁻¹)ᴴ k⁻¹ = ε·1` for a unit `ε` of
-`Ẑ`. Then some `ψ : x.groupScheme ⟶ x'.groupScheme` is an `𝓞 E`-linear isogeny from `x` to `x'` of
-multiplier `μ`, acting by `k` on torsion and by `z` on periods. -/
-lemma exists_isIsogenyOfMatrix (z : GL D.Index E) (hz : ratConj z ℓ = ℓ')
-    (m : x.TorusModel Y) (m' : x'.TorusModel Y') {k : GL D.Index (𝔸f E)} {μ : ℕ}
-    (hk : g'⁻¹ * toFinGL z * g = k) (hk_int : ∀ i j : D.Index, k i j ∈ Ô E)
-    (hμ : IsScalarFrame k⁻¹ μ) :
-    ∃ ψ : x.groupScheme ⟶ x'.groupScheme, IsIsogenyOfMatrix m m' z k μ ψ := by
-  -- `z` defines a complex linear map `F` of the universal covers that respects the lattices and
-  -- multiplies the type of the theta functions by `μ`; `exists_hom_of_hasThetaCoords` makes it a
-  -- homomorphism `ψ`.
-  subst hk
-  have hQ : Function.Surjective Y.realEquiv := Y.realEquiv.surjective
-  -- `F` is complex linear because `z` carries `ℓ` to `ℓ'`.
-  have h_conj : z.map (Φ v₀) * ℓ = ℓ' * z.map (Φ v₀) := (z.map _).mul_inv_eq_iff_eq_mul.mp hz
-  have h_rva (u : RealVectors E D.Index) (i : D.Index) (v : InfinitePlace E) :
-      realVecAction z.val u i v = (z.val.map (Φ v) *ᵥ fun j ↦ u j v) i := by
+/-- If `Q` and `Q'` are period maps for the matrices `ℓ` and `ℓ'`, then any rational matrix
+`z` intertwining `ℓ` and `ℓ'` at `v₀` (`z ℓ = ℓ' z` through `Φ v₀`) induces a continuous
+`ℂ`-linear map `F : V →L[ℂ] V'` with `F (Q w) = Q' (realVecAction z w)`. -/
+private lemma exists_continuousLinearMap_of_isPeriodMap {n : Type} [Fintype n] [DecidableEq n]
+    {ℓ ℓ' : Matrix n n ℂ} {Q : RealVectors E n ≃L[ℝ] V} {Q' : RealVectors E n ≃L[ℝ] V'}
+    (hQ : IsPeriodMap ℓ Q) (hQ' : IsPeriodMap ℓ' Q') {z : Matrix n n E}
+    (hz : z.map (Φ v₀) * ℓ = ℓ' * z.map (Φ v₀)) :
+    ∃ F : V →L[ℂ] V', ∀ w : RealVectors E n, F (Q w) = Q' (realVecAction z w) := by
+  have h_rva (u : RealVectors E n) (i : n) (v : InfinitePlace E) :
+      realVecAction z u i v = (z.map (Φ v) *ᵥ fun j ↦ u j v) i := by
     simp only [realVecAction, Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct,
       Finset.sum_apply, Pi.mul_apply, Matrix.map_apply, RingHom.pi_apply]
-  have hF_I (w : RealVectors E D.Index) :
-      Y'.realEquiv (realVecAction z.val (Complex.I • fun (i : D.Index) (v : InfinitePlace E) ↦
+  have hF_I (w : RealVectors E n) :
+      Q' (realVecAction z (Complex.I • fun (i : n) (v : InfinitePlace E) ↦
           ((if v = v₀ then ℓ else 1) *ᵥ fun j ↦ w j v) i)) =
-        Complex.I • Y'.realEquiv (realVecAction z.val w) := by
-    rw [← Y'.isPeriodMap]
-    refine congrArg Y'.realEquiv ?_
+        Complex.I • Q' (realVecAction z w) := by
+    rw [← hQ']
+    refine congrArg Q' ?_
     funext i v
     rw [h_rva, Pi.smul_apply]
-    change (z.val.map (Φ v) *ᵥ (Complex.I • ((if v = v₀ then ℓ else 1) *ᵥ fun j ↦ w j v))) i =
-      Complex.I * ((if v = v₀ then ℓ' else 1) *ᵥ fun j ↦ realVecAction z.val w j v) i
+    change (z.map (Φ v) *ᵥ (Complex.I • ((if v = v₀ then ℓ else 1) *ᵥ fun j ↦ w j v))) i =
+      Complex.I * ((if v = v₀ then ℓ' else 1) *ᵥ fun j ↦ realVecAction z w j v) i
     rw [mulVec_smul, Pi.smul_apply, smul_eq_mul, mulVec_mulVec]
-    have h_eq : z.val.map (Φ v) * (if v = v₀ then ℓ else 1) =
-        (if v = v₀ then ℓ' else 1) * z.val.map (Φ v) := by
+    have h_eq : z.map (Φ v) * (if v = v₀ then ℓ else 1) =
+        (if v = v₀ then ℓ' else 1) * z.map (Φ v) := by
       split_ifs with hv
-      · subst hv; exact h_conj
+      · subst hv; exact hz
       · rw [Matrix.mul_one, Matrix.one_mul]
     rw [h_eq, ← mulVec_mulVec]
     congr 2
     funext j
     exact (h_rva w j v).symm
   let F_r : V →L[ℝ] V' :=
-    Y.realEquiv.arrowCongr Y'.realEquiv (realVecAction z.val).toContinuousLinearMap
-  have hF_r (w : RealVectors E D.Index) :
-      F_r (Y.realEquiv w) = Y'.realEquiv (realVecAction z.val w) := by
-    change Y'.realEquiv (realVecAction z.val (Y.realEquiv.symm (Y.realEquiv w))) = _
+    Q.arrowCongr Q' (realVecAction z).toContinuousLinearMap
+  have hF_r (w : RealVectors E n) :
+      F_r (Q w) = Q' (realVecAction z w) := by
+    change Q' (realVecAction z (Q.symm (Q w))) = _
     rw [ContinuousLinearEquiv.symm_apply_apply]
   let F : V →L[ℂ] V' :=
     { F_r with
       map_smul' a v := by
-        obtain ⟨w, rfl⟩ := hQ v
-        change F_r (a • Y.realEquiv w) = a • F_r (Y.realEquiv w)
-        rw [smul_eq_re_smul_add_im_smul a, smul_eq_re_smul_add_im_smul a, ← Y.isPeriodMap w,
+        obtain ⟨w, rfl⟩ := Q.surjective v
+        change F_r (a • Q w) = a • F_r (Q w)
+        rw [smul_eq_re_smul_add_im_smul a, smul_eq_re_smul_add_im_smul a, ← hQ w,
           F_r.map_add, F_r.map_smul, F_r.map_smul, hF_r, hF_r, hF_I w] }
-  have hF_Q (w : RealVectors E D.Index) :
-      F (Y.realEquiv w) = Y'.realEquiv (realVecAction z.val w) := hF_r w
-  -- `F` maps lattice to lattice because `g'⁻¹ z g` is integral.
-  have h_lat : ∀ l ∈ m.uniformisation.lattice, F l ∈ m'.uniformisation.lattice := by
-    intro l hl
-    rw [m.lattice_eq, mem_classLattice] at hl
-    obtain ⟨y, hy, rfl⟩ := hl
-    have hP : toRealVectors y ∈ frameLattice g := by
-      rw [frameLattice, Submodule.mem_toAddSubgroup, mem_classLattice]
-      exact ⟨y, hy, rfl⟩
-    have hPz := realVecAction_mem_frameLattice hk_int hP
-    rw [frameLattice, Submodule.mem_toAddSubgroup, mem_classLattice] at hPz
-    obtain ⟨y', hy', hy'_eq⟩ := hPz
-    rw [m'.lattice_eq, mem_classLattice]
-    exact ⟨y', hy', by rw [hF_Q, ← hy'_eq]; rfl⟩
+  exact ⟨F, hF_r⟩
+
+/-- If `F : V →L[ℂ] V'` intertwines the period maps `Y` and `Y'` via `z ∈ GL_n(E)`, maps the
+lattice of `m` into that of `m'`, and `(g'⁻¹ z g)⁻¹` is a scalar frame of multiplier `μ`, then
+the pullback of `m'.θ` along `F` (adjusted by an exponential factor) gives theta coordinates of
+`x'.lineBundle` along `m'.uniformisation.expMap ∘ F` of type `(μ • Y.automorphyForm, m.χ ^ μ)`. -/
+private lemma exists_hasThetaCoords_of_isScalarFrame (m : x.TorusModel Y) (m' : x'.TorusModel Y')
+    {z : GL D.Index E} {μ : ℕ} {F : V →L[ℂ] V'}
+    (hF_Q : ∀ w : RealVectors E D.Index, F (Y.realEquiv w) = Y'.realEquiv (realVecAction z w))
+    (h_lat : ∀ l ∈ m.uniformisation.lattice, F l ∈ m'.uniformisation.lattice)
+    (hμ : IsScalarFrame (g'⁻¹ * toFinGL z * g)⁻¹ μ) :
+    ∃ θ₀ : V → D.dualTorsion → ℂ, HasThetaCoords m.uniformisation.lattice
+      (atGeneric (m'.uniformisation.expMap.comp F.toAddMonoidHom)) x'.lineBundle
+      (μ • Y.automorphyForm) (m.χ ^ μ) θ₀ := by
+  have hQ : Function.Surjective Y.realEquiv := Y.realEquiv.surjective
   -- `z` pulls the form `Y'.formMatrix` back to `μ • Y.formMatrix`, by positivity and `hμ`
   -- (`conjTranspose_mul_mul_eq_smul`).
   have h_riem :
@@ -882,16 +900,52 @@ lemma exists_isIsogenyOfMatrix (z : GL D.Index E) (hz : ratConj z ℓ = ℓ')
     rwa [LineBundle.pull_id] at h
   -- Corrected by an exponential factor, they are theta coordinates of `x'.lineBundle` of type
   -- `(μ • Y.automorphyForm, m.χ ^ μ)`.
+  have h_AH : IsAppellHumbert (L := m.uniformisation.lattice) (μ • Y.automorphyForm) (m.χ ^ μ) :=
+    m.hasThetaCoords.isAppellHumbert.nsmul μ
+  exact ⟨_, h_pull.isLinearSystem, h_AH,
+    fun i ↦ h_pull.isAppellHumbert.exp_mul_mem_thetaSpace h_AH h_riem h_char
+      (h_pull.mem_thetaSpace i),
+    fun w ↦ (m'.hasThetaCoords.hasFieldCoords (F w)).smul (by simp)⟩
+
+/-- Let `x`, `x'` be objects over `O` with torus models `m`, `m'` on the polarised period maps `Y`
+(frame `g`, matrix `ℓ`) and `Y'` (frame `g'`, matrix `ℓ'`). Let `z ∈ GL_n(E)` satisfy `z ℓ z⁻¹ = ℓ'`
+(conjugation through `Φ v₀`), and let `k = g'⁻¹ z g` have entries in `Ô E` (the integral finite
+adeles of `E`) with `IsScalarFrame k⁻¹ μ`, i.e. `μ > 0` and `μ (k⁻¹)ᴴ k⁻¹ = ε·1` for a unit `ε` of
+`Ẑ`. Then some `ψ : x.groupScheme ⟶ x'.groupScheme` is an `𝓞 E`-linear isogeny from `x` to `x'` of
+multiplier `μ`, acting by `k` on torsion and by `z` on periods. -/
+lemma exists_isIsogenyOfMatrix (z : GL D.Index E) (hz : ratConj z ℓ = ℓ')
+    (m : x.TorusModel Y) (m' : x'.TorusModel Y') {k : GL D.Index (𝔸f E)} {μ : ℕ}
+    (hk : g'⁻¹ * toFinGL z * g = k) (hk_int : ∀ i j : D.Index, k i j ∈ Ô E)
+    (hμ : IsScalarFrame k⁻¹ μ) :
+    ∃ ψ : x.groupScheme ⟶ x'.groupScheme, IsIsogenyOfMatrix m m' z k μ ψ := by
+  -- `z` defines a complex linear map `F` of the universal covers that respects the lattices and
+  -- multiplies the type of the theta functions by `μ`; `exists_hom_of_hasThetaCoords` makes it a
+  -- homomorphism `ψ`.
+  subst hk
+  have hQ : Function.Surjective Y.realEquiv := Y.realEquiv.surjective
+  -- `F` is complex linear because `z` carries `ℓ` to `ℓ'`.
+  obtain ⟨F, hF_Q⟩ := exists_continuousLinearMap_of_isPeriodMap Y.isPeriodMap Y'.isPeriodMap
+    ((z.map _).mul_inv_eq_iff_eq_mul.mp hz)
+  -- `F` maps lattice to lattice because `g'⁻¹ z g` is integral.
+  have h_lat : ∀ l ∈ m.uniformisation.lattice, F l ∈ m'.uniformisation.lattice := by
+    intro l hl
+    rw [m.lattice_eq, mem_classLattice] at hl
+    obtain ⟨y, hy, rfl⟩ := hl
+    have hP : toRealVectors y ∈ frameLattice g := by
+      rw [frameLattice, Submodule.mem_toAddSubgroup, mem_classLattice]
+      exact ⟨y, hy, rfl⟩
+    have hPz := realVecAction_mem_frameLattice hk_int hP
+    rw [frameLattice, Submodule.mem_toAddSubgroup, mem_classLattice] at hPz
+    obtain ⟨y', hy', hy'_eq⟩ := hPz
+    rw [m'.lattice_eq, mem_classLattice]
+    exact ⟨y', hy', by rw [hF_Q, ← hy'_eq]; rfl⟩
+  -- Pulled back along `F` and corrected by an exponential factor, the theta coordinates of `x'`
+  -- give theta coordinates of `x'.lineBundle` of type `(μ • Y.automorphyForm, m.χ ^ μ)`.
   obtain ⟨θ₀, h_coords⟩ : ∃ θ₀ : V → D.dualTorsion → ℂ, HasThetaCoords m.uniformisation.lattice
       (atGeneric (m'.uniformisation.expMap.comp F.toAddMonoidHom)) x'.lineBundle
         (μ • Y.automorphyForm) (m.χ ^ μ)
       θ₀ :=
-    have h_AH : IsAppellHumbert (L := m.uniformisation.lattice) (μ • Y.automorphyForm) (m.χ ^ μ) :=
-      m.hasThetaCoords.isAppellHumbert.nsmul μ
-    ⟨_, h_pull.isLinearSystem, h_AH,
-      fun i ↦ h_pull.isAppellHumbert.exp_mul_mem_thetaSpace h_AH h_riem h_char
-        (h_pull.mem_thetaSpace i),
-      fun w ↦ (m'.hasThetaCoords.hasFieldCoords (F w)).smul (by simp)⟩
+    exists_hasThetaCoords_of_isScalarFrame m m' hF_Q h_lat hμ
   -- `F` sends the lattice of `m` into that of `m'`, which the uniformisation of `x'` kills.
   have h_kill : ∀ l ∈ m.uniformisation.lattice, m'.uniformisation.expMap (F l) = 0 :=
     fun l hl ↦ (m'.uniformisation.eq_zero_iff (F l)).mp (h_lat l hl)

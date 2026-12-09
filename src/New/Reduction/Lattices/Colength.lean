@@ -115,24 +115,13 @@ lemma IsOntoUpToColength.prod {s : ℕ} {T : ι → End O V} {t : ι → ℝ} (L
 
 /-! ### The image of a square matrix over a ring with total divisibility -/
 
-/-- Suppose divisibility in the commutative ring `O` is total. The vectors of a submodule `M` on
-which a linear form `f` takes values divisible by `a` have colength dividing `a` in `M`: every
-finite family in `M` is carried into them by a square matrix whose determinant divides `a`. -/
-lemma colengthDvd_inf_comap_span [PreValuationRing O] (M : Submodule O V) (f : V →ₗ[O] O)
-    (a : O) : ColengthDvd M (M ⊓ Submodule.comap f (Ideal.span {a})) a :=
-  Submodule.colengthDvd_iff.mp (Submodule.colengthDvd_inf_comap_span M f a)
-
 /-- The simultaneous divisibility conditions `d j ∣ f j x` on finitely many linear forms
 have colength dividing the product of the moduli. -/
 lemma colengthDvd_iInf_comap_span [PreValuationRing O] (f : ι → V →ₗ[O] O) (d : ι → O)
     (s : Finset ι) : ColengthDvd ⊤ (⨅ j ∈ s, Submodule.comap (f j) (Ideal.span {d j}))
-      (∏ j ∈ s, d j) := by
-  classical
-  induction s using Finset.induction with
-  | empty => exact .of_le (by simp)
-  | insert j s hj ih =>
-    simpa only [Finset.iInf_insert, inf_comm, prod_insert hj, mul_comm] using
-      ih.trans (colengthDvd_inf_comap_span _ (f j) (d j))
+      (∏ j ∈ s, d j) :=
+  colengthDvd_iff_submodule.mpr <| s.colengthDvd_biInf fun j _ ↦
+    (Submodule.colengthDvd_inf_comap_span ⊤ (f j) (d j)).mono le_rfl inf_le_right
 
 /-- Suppose divisibility in `O` is total and the determinant of a square matrix `A` over `O`
 divides `z`. If the submodule `L` of `ι → O` contains the image of `A`, then `L` has colength

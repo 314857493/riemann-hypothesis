@@ -68,6 +68,8 @@ lemma WeilData.charUnramifiedAt_upsilon [SplittingChar E] (v : FinPlace E) :
     CharUnramifiedAt υ.finPart v := by
   simp_all [CharUnramifiedAt, HeckeChar.finPart, upsilon_eq_atUniformizer_zpow v]
 
+/-- Transports `μ.HasWeight` along an equality of weight functions `e = e'`, used in
+`hasWeight_upsilonU1_zpow`, `hasWeight_mul_upsilonU1`, and `ThreeExchanges.lean`. -/
 lemma AutChar.HasWeight.of_weight_eq (h : μ.HasWeight e ψ) {e' : InfinitePlace E → ℤ}
     (he : e = e') : μ.HasWeight e' ψ := by
   rwa [← he]
@@ -358,6 +360,8 @@ def thetaIntegral (g : G E s) : ℂ := ∫ h : G E s', pairTheta S T a b f (g, h
 
 omit [WeilData E]
 
+/-- Integrality of `evalPlaces P x` on `Ô E`, used in `character_apply_of_integral`,
+`pairWeil_stdRowDatum_eq_self`, and `namedVector_det_fromCols_eq_boxProd`. -/
 lemma evalPlaces_mem_O : ∀ x ∈ Ô E, evalPlaces P x ∈ O :=
   fun _ hx ↦ mem_O_locProd.mpr fun i ↦ mem_Ô.mp hx i
 

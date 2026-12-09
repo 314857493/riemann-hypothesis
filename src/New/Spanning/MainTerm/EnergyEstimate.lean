@@ -202,9 +202,7 @@ lemma scaledSiegelConst_mul_decayConst_le [S.IsAdmissible] :
     ⟨√(NumberField.rootDiscr E),
       Real.one_le_sqrt.2 (TauCeti.NumberField.one_le_rootDiscr E),
       (sq_sqrt (rootDiscr_pos E).le).symm⟩
-  obtain ⟨K, hK⟩ : ∃ K : ℕ, 𝔰.k = 𝔰.n ^ 7 + K := exists_add_of_le (by
-    grw [← S.pow_le_k, Nat.pow_le_pow_right 𝔰.ϱ.succ_pos (by norm_num : 7 ≤ 9)]
-    lia)
+  obtain ⟨K, hK⟩ : ∃ K : ℕ, 𝔰.k = 𝔰.n ^ 7 + K := exists_add_of_le S.pow_chain.2.2
   -- `Q ^ f` is the product of the `|κ_v|` and `x` the base of the decay at one place. The power
   -- `S.M ^ D` is an explicit factor of `A`, and its square is a factor of `B`.
   let Q : ℝ := S.M * s ^ 2 / (2 * π)
@@ -279,18 +277,25 @@ lemma pow_mul_identitySecondMoment_le_of_add_le [S.IsAdmissible] {e places : ℕ
       mul_le_mul_of_nonneg_right (pow_le_pow_right₀ hb h_budget) h_id
     _ ≤ S.mainSecondMoment := IsAdmissible.mul_identitySecondMoment_le
 
+/-- The quotient of the product of the Poisson summation constants by the squared normalising
+constant. -/
+private noncomputable def poissonWeight (S : Filling E 𝔰) : ℝ :=
+  volÔ E ^ 𝔰.n * (Fintype.card S.BesselCoord / S.frameScaleProd) ^ 2 /
+    𝔰.openCellConst ^ Core.numInfPlaces E
+
+/-- The main second moment times `unipotentCovolume²`, divided by `b ^ (6 * 𝔰.k * numSieved)`. -/
+private noncomputable def sievedSecondMoment (S : Filling E 𝔰) (numSieved : ℕ) : ℝ :=
+  (S.b ^ (6 * 𝔰.k))⁻¹ ^ numSieved * S.mainSecondMoment * S.unipotentCovolume ^ 2
+
 /-- Let `S` be admissible and `numSieved` at most the number `f` of infinite places. The error
-term of the sieve, `b ^ (2403 𝔰.n⁹ f) * decayConst` times the constant of Siegel's step and of
-Poisson summation, is at most `b⁻¹⁰ b^(-6 𝔰.k numSieved)` times `mainSecondMoment` times
-`unipotentCovolume²`. -/
+term of the sieve, `b ^ (2403 𝔰.n⁹ f) * decayConst` times `scaledSiegelConst * poissonWeight`, is
+at most `b⁻¹⁰` times `sievedSecondMoment numSieved`. -/
 private lemma scaledSiegelConst_mul_error_le [S.IsAdmissible] {numSieved : ℕ}
     (h_numSieved : numSieved ≤ Core.numInfPlaces E) (hb : 1 ≤ S.b)
     (h_id : 0 ≤ S.identitySecondMoment) :
-    S.scaledSiegelConst * (volÔ E ^ 𝔰.n * (Fintype.card S.BesselCoord / S.frameScaleProd) ^ 2 /
-        𝔰.openCellConst ^ Core.numInfPlaces E) *
+    S.scaledSiegelConst * S.poissonWeight *
         (S.b ^ (2403 * 𝔰.n ^ 9 * Core.numInfPlaces E) * S.decayConst) ≤
-      S.b⁻¹ ^ 10 * ((S.b ^ (6 * 𝔰.k))⁻¹ ^ numSieved * S.mainSecondMoment *
-        S.unipotentCovolume ^ 2) := by
+      S.b⁻¹ ^ 10 * S.sievedSecondMoment numSieved := by
   -- The extra ten powers pay for the explicit factor `b⁻¹⁰` in the error bound.
   let e : ℕ := 2403 * 𝔰.n ^ 9 * Core.numInfPlaces E + 𝔰.n ^ 9 * Core.numInfPlaces E +
     2 * 𝔰.k * Core.numInfPlaces E + 10
@@ -302,19 +307,45 @@ private lemma scaledSiegelConst_mul_error_le [S.IsAdmissible] {numSieved : ℕ}
       show 0 < 𝔰.n ^ 9 * Core.numInfPlaces E from
         Nat.mul_pos (by positivity) Fintype.card_pos]
   calc
-    _ = S.b ^ (2403 * 𝔰.n ^ 9 * Core.numInfPlaces E) * (S.scaledSiegelConst *
-        (volÔ E ^ 𝔰.n * (Fintype.card S.BesselCoord / S.frameScaleProd) ^ 2 /
-          𝔰.openCellConst ^ Core.numInfPlaces E) * S.decayConst) := by ring
+    _ = S.b ^ (2403 * 𝔰.n ^ 9 * Core.numInfPlaces E) *
+        (S.scaledSiegelConst * S.poissonWeight * S.decayConst) := by ring
     _ ≤ S.b ^ (2403 * 𝔰.n ^ 9 * Core.numInfPlaces E) * (S.b ^ (𝔰.n ^ 9 * Core.numInfPlaces E) *
         (S.b ^ (2 * 𝔰.k * Core.numInfPlaces E) * S.identitySecondMoment *
           S.unipotentCovolume ^ 2)) := by
+      unfold poissonWeight
       grw [scaledSiegelConst_mul_decayConst_le, IsAdmissible.card_besselCoord_le]
     _ = S.b⁻¹ ^ 10 * (S.b ^ e * S.identitySecondMoment * S.unipotentCovolume ^ 2) := by
       simp only [e, pow_add, inv_pow]
       field_simp
-    _ ≤ S.b⁻¹ ^ 10 * ((S.b ^ (6 * 𝔰.k))⁻¹ ^ numSieved * S.mainSecondMoment *
-        S.unipotentCovolume ^ 2) := by
+    _ ≤ S.b⁻¹ ^ 10 * S.sievedSecondMoment numSieved := by
+      unfold sievedSecondMoment
       grw [pow_mul_identitySecondMoment_le_of_add_le h_exp]
+
+/-- Let `S` be admissible and `numSieved : ℕ`. The main mass term of the sieve,
+`(∏ v, (1 + b⁻¹⁰) / deg v) * ((1 + b⁻⁶) / b ^ (6 𝔰.k * numSieved))` times
+`scaledSiegelConst * poissonWeight`, is at most
+`(1 + b⁻⁹) * (1 + b⁻⁹) * (1 + b⁻⁶)` times `sievedSecondMoment numSieved`. -/
+private lemma scaledSiegelConst_mul_mass_le [S.IsAdmissible] (numSieved : ℕ) (hb : 1 ≤ S.b)
+    (h_main : 0 ≤ S.mainSecondMoment) :
+    S.scaledSiegelConst * S.poissonWeight *
+        ((∏ v : NumberField.InfinitePlace E, (1 + S.b⁻¹ ^ 10) / (S.besselSystem v).deg) *
+          ((1 + S.b⁻¹ ^ 6) / (S.b ^ (6 * 𝔰.k)) ^ numSieved)) ≤
+      (1 + S.b⁻¹ ^ 9) * (1 + S.b⁻¹ ^ 9) * (1 + S.b⁻¹ ^ 6) * S.sievedSecondMoment numSieved := by
+  have h_deg : 0 < S.besselDegree := S.besselDegree_pos
+  have h_cell : 0 < 𝔰.openCellConst := 𝔰.openCellConst_pos
+  have h_const : S.scaledSiegelConst * S.poissonWeight ≤
+      (1 + S.b⁻¹ ^ 9) * S.mainSecondMoment * S.besselDegree * S.unipotentCovolume ^ 2 := by
+    have h_scale : 0 < S.frameScaleProd :=
+      prod_pos fun v _ ↦ prod_pos fun a _ ↦ pow_pos (S.frameScaleSq_pos v a) _
+    unfold poissonWeight
+    grw [IsAdmissible.scaledSiegelConst_le]
+    refine le_of_eq ?_
+    field_simp [volÔ_ne_zero (E := E)]
+  grw [prod_div_distrib, prod_const, card_univ, ← besselDegree, h_const,
+    one_add_inv_pow_ten_pow_le]
+  refine le_of_eq ?_
+  simp only [sievedSecondMoment, inv_pow (S.b ^ (6 * 𝔰.k))]
+  field_simp
 
 /-- Let `S` be admissible with size parameter `b`, `kPred = 𝔰.k - 1`, and let the number `numSieved`
 of places at which vectors are fixed be at most `f`, the number of infinite places. The theorem
@@ -341,47 +372,40 @@ lemma sieve_constant_le [S.IsAdmissible] {kPred numSieved : ℕ} (hk : 𝔰.k = 
   have hb : 1 ≤ S.b := S.one_le_b
   have h_main : 0 ≤ S.mainSecondMoment := mainSecondMoment_nonneg
   have h_id : 0 ≤ S.identitySecondMoment := identitySecondMoment_nonneg
-  have h_deg : 0 < S.besselDegree := S.besselDegree_pos
-  have h_cell : 0 < 𝔰.openCellConst := 𝔰.openCellConst_pos
   rw [prod_poissonConst_eq hk]
   set f : ℕ := Core.numInfPlaces E
   set r : ℝ := S.normalizingConst kPred
-  set w : ℝ := volÔ E ^ 𝔰.n * (card S.BesselCoord / S.frameScaleProd) ^ 2 / 𝔰.openCellConst ^ f
-  set y : ℝ := (S.b ^ (6 * 𝔰.k))⁻¹ ^ numSieved * S.mainSecondMoment * S.unipotentCovolume ^ 2
   -- The masses: the constants make up the main second moment.
-  have h_const : S.scaledSiegelConst * w ≤
-      (1 + S.b⁻¹ ^ 9) * S.mainSecondMoment * S.besselDegree * S.unipotentCovolume ^ 2 := by
-    have h_scale : 0 < S.frameScaleProd :=
-      prod_pos fun v _ ↦ prod_pos fun a _ ↦ pow_pos (S.frameScaleSq_pos v a) _
-    grw [IsAdmissible.scaledSiegelConst_le]
-    refine le_of_eq ?_
-    simp only [w, f]
-    field_simp [volÔ_ne_zero (E := E)]
-  have h_mass : S.scaledSiegelConst * w * ((∏ v, (1 + S.b⁻¹ ^ 10) / (S.besselSystem v).deg) *
-      ((1 + S.b⁻¹ ^ 6) / (S.b ^ (6 * 𝔰.k)) ^ numSieved)) ≤
-        (1 + S.b⁻¹ ^ 9) * (1 + S.b⁻¹ ^ 9) * (1 + S.b⁻¹ ^ 6) * y := by
-    grw [prod_div_distrib, prod_const, card_univ, ← besselDegree, h_const,
-      one_add_inv_pow_ten_pow_le]
-    refine le_of_eq ?_
-    simp only [y, inv_pow (S.b ^ (6 * 𝔰.k))]
-    field_simp
+  have h_mass : S.scaledSiegelConst * S.poissonWeight *
+      ((∏ v, (1 + S.b⁻¹ ^ 10) / (S.besselSystem v).deg) *
+        ((1 + S.b⁻¹ ^ 6) / (S.b ^ (6 * 𝔰.k)) ^ numSieved)) ≤
+      (1 + S.b⁻¹ ^ 9) * (1 + S.b⁻¹ ^ 9) * (1 + S.b⁻¹ ^ 6) * S.sievedSecondMoment numSieved :=
+    scaledSiegelConst_mul_mass_le numSieved hb h_main
   -- The errors: they are at most `b ^ (O(n⁹ f))` times `dim` times the identity second moment,
   -- which is at most `b ^ (-11 𝔰.k f)` times the main second moment.
-  have h_error : S.scaledSiegelConst * w * (S.b ^ (2403 * 𝔰.n ^ 9 * f) * S.decayConst) ≤
-      S.b⁻¹ ^ 10 * y := scaledSiegelConst_mul_error_le h_numSieved hb h_id
+  have h_error : S.scaledSiegelConst * S.poissonWeight *
+      (S.b ^ (2403 * 𝔰.n ^ 9 * f) * S.decayConst) ≤
+      S.b⁻¹ ^ 10 * S.sievedSecondMoment numSieved :=
+    scaledSiegelConst_mul_error_le h_numSieved hb h_id
+  have h_mom_nonneg : 0 ≤ S.sievedSecondMoment numSieved := by unfold sievedSecondMoment; positivity
   calc
     _ = r ^ 2 * ((1 + S.b⁻¹ ^ 6) *
-        (S.scaledSiegelConst * w * ((∏ v, (1 + S.b⁻¹ ^ 10) / (S.besselSystem v).deg) *
+        (S.scaledSiegelConst * S.poissonWeight * ((∏ v, (1 + S.b⁻¹ ^ 10) / (S.besselSystem v).deg) *
           ((1 + S.b⁻¹ ^ 6) / (S.b ^ (6 * 𝔰.k)) ^ numSieved)) +
-        S.scaledSiegelConst * w * (S.b ^ (2403 * 𝔰.n ^ 9 * f) * S.decayConst))) := by ring
+        S.scaledSiegelConst * S.poissonWeight * (S.b ^ (2403 * 𝔰.n ^ 9 * f) * S.decayConst))) := by
+      unfold poissonWeight
+      ring
     _ ≤ r ^ 2 * ((1 + S.b⁻¹ ^ 6) *
-        ((1 + S.b⁻¹ ^ 9) * (1 + S.b⁻¹ ^ 9) * (1 + S.b⁻¹ ^ 6) + S.b⁻¹ ^ 10) * y) := by
+        ((1 + S.b⁻¹ ^ 9) * (1 + S.b⁻¹ ^ 9) * (1 + S.b⁻¹ ^ 6) + S.b⁻¹ ^ 10) *
+        S.sievedSecondMoment numSieved) := by
       grw [h_mass, h_error]
       exact le_of_eq (by ring)
-    _ ≤ r ^ 2 * ((1 + S.b⁻¹ ^ 4) * y) := by
+    _ ≤ r ^ 2 * ((1 + S.b⁻¹ ^ 4) * S.sievedSecondMoment numSieved) := by
       grw [one_add_pow_six_mul_add_pow_ten_le_one_add_pow_four (by positivity)
         (by simpa using inv_anti₀ (by simp) S.thousand_le_b)]
-    _ = _ := by ring
+    _ = _ := by
+      unfold sievedSecondMoment
+      ring
 
 /-- The square of the normalising constant is positive. -/
 lemma normalizingConst_sq_pos (kPred : ℕ) :
@@ -623,7 +647,7 @@ lemma sum_norm_sum_cosetAmplitude_sq_le {ι : Type} [Fintype ι] {c c' : ι → 
   classical
   -- Siegel's step bounds the sum by the top densities, `sieve` bounds these, and
   -- `sieve_constant_le` evaluates the constant.
-  obtain ⟨kPred, hk⟩ : ∃ kPred : ℕ, 𝔰.k = kPred + 1 := ⟨𝔰.k - 1, by grind [S.thousand_mul_le_k]⟩
+  obtain ⟨kPred, hk⟩ := Nat.exists_eq_add_one.2 S.k_pos
   -- at `T`: a filling datum `G`, and a group `Y` that contains the components of the `n i` and
   -- whose normalised forms are a system for the sieve, with the density at the last entry as top
   -- form

@@ -99,6 +99,7 @@ lemma hermite (ι : k ↪ n) (y : Matrix n k A)
         change U⁻¹.val a i * (U.val * y) i j = 0
         rw [hrows i hi j, mul_zero]
 
+omit [DecidableEq n] in
 /-- If (A, R) satisfies `New.IsValuationPair` (any u, v in A are R-multiples of u - e(u - v) for
 some idempotent e of R) and the n × k matrix X over A has a left inverse, there is an invertible
 b, block upper triangular for wt, such that X b has entries in R and a left inverse with entries
@@ -106,6 +107,7 @@ in R. -/
 lemma exists_isPrimitiveMatrix_mul [DecidableEq k]
     {X : Matrix n k A} (hX : HasLeftInv X) (wt : k → α := by exact fun _ ↦ (0 : ℕ)) :
     ∃ b : GL k A, b.val.BlockTriangular wt ∧ IsPrimitiveMatrix R (X * b.val) := by
+  classical
   -- Take the Hermite form of `X` with a zero block below it: `X = U₁₂ * D` for an integral `U`.
   -- `D` is invertible because `X` has a left inverse, so `X * D⁻¹ = U₁₂`; the zero block makes
   -- the lower left block of `U⁻¹` a left inverse of `U₁₂`.
@@ -128,11 +130,13 @@ lemma exists_isPrimitiveMatrix_mul [DecidableEq k]
     ext fun i j ↦ by simpa [toBlocks₂₁, Matrix.mul_apply] using congrFun₂ h_inv i j
   rw [← Matrix.mul_assoc, h_left, Units.mul_inv]
 
+omit [DecidableEq n] in
 /-- Over a valuation pair, a matrix is primitive exactly when it has a left inverse over
 the ambient ring and preserves and reflects integrality of column vectors. -/
 lemma isPrimitiveMatrix_iff_mulVec_mem_intVectors [DecidableEq k] {P : Matrix n k A} :
     IsPrimitiveMatrix R P ↔
       HasLeftInv P ∧ ∀ c : k → A, P *ᵥ c ∈ intVectors R n ↔ c ∈ intVectors R k := by
+  classical
   constructor
   · intro ⟨hP, L, hL, hLP⟩
     exact ⟨⟨L, hLP⟩, fun c ↦ ⟨fun h ↦ by simpa [hLP] using hL.mulVec h, hP.mulVec⟩⟩

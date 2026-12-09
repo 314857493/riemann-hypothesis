@@ -92,6 +92,7 @@ open Matrix «GL»
 variable {T n : Type} [Fintype T] [DecidableEq T] [Fintype n] [DecidableEq n] {κ : T → ℕ → ℕ}
   (σ : ℂ ≃+* ℂ)
 
+omit [DecidableEq n] in
 /-- Duality for the Gram norm `ξ ↦ √(weylNormSq ξ)` after an automorphism `σ` of `ℂ`, on vectors
 indexed by `WeylIndex n κ` (families of basis tableaux): here `weylNormSq ξ` is `Re (ξ* G ξ)` for
 the positive definite integer Gram matrix `G = weylGram n κ` of the Weyl-module basis given by these
@@ -102,6 +103,7 @@ lemma sqrt_weylNormSq_le_of_dual {v : WeylIndex n κ → ℂ} {C : ℝ}
     (h_dual : ∀ c : WeylIndex n κ → ℂ,
       (∀ w : WeylIndex n κ → ℂ, ‖σ (c ⬝ᵥ w)‖ ≤ √(weylNormSq (σ ∘ w))) → ‖σ (c ⬝ᵥ v)‖ ≤ C) :
     √(weylNormSq (σ ∘ v)) ≤ C := by
+  classical
   -- Test with the functional `w ↦ ⟨σ v, σ w⟩ / N` pulled back through `σ`, where `⟨·, ·⟩` is the
   -- Gram pairing and `N = √⟨σ v, σ v⟩`.
   set N : ℝ := √(weylNormSq (σ ∘ v)) with hN
@@ -122,6 +124,7 @@ lemma sqrt_weylNormSq_le_of_dual {v : WeylIndex n κ → ℂ} {C : ℝ}
   refine le_of_eq_of_le ?_ (h_dual c h_norm)
   simp [hc, ← coe_weylNormSq, abs_of_nonneg (weylNormSq_nonneg _), hN]
 
+omit [DecidableEq n] in
 /-- Triangle inequality for the Gram norm `ξ ↦ √(weylNormSq ξ)` on vectors indexed by
 `WeylIndex n κ` (families of basis tableaux, entries in `n`, column multiplicities `κ τ`), where
 `weylNormSq ξ = Re (ξ* G ξ)` for the positive definite integer Gram matrix `G = weylGram n κ`, after

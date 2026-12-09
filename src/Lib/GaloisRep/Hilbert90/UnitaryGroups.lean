@@ -5,6 +5,7 @@ import Mathlib.RingTheory.PiTensorProduct
 public import Lib.GaloisRep.BaseChange.Defs
 import Lib.GaloisRep.Hilbert90.TameActions
 import Lib.General.LinearAlgebra.MatrixPolynomials
+import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
 import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Ideles.Hilbert90
 import TauCeti.RingTheory.Hilbert90.Unitary
@@ -31,7 +32,7 @@ The lemmas before them concern the polynomial `X * (-w) ^ k`, for an inverse `w`
 
 * `New.unitary_hilbert90_at_level`: Hilbert 90 for the unitary group, with a congruence modulo `m`.
 * `New.exists_orthonormal_frame_Ô`, `New.exists_unit_star_mul_self_eq`, `New.Weil.normNegOne`:
-  under `New.HasPrimitiveRoot5040 E`, invertible hermitian matrices over `Ô E` have orthonormal
+  under `HasEnoughRootsOfUnity E 5040`, invertible hermitian matrices over `Ô E` have orthonormal
   frames, conjugation-invariant units of `Ô E` are norms, and `New.Weil.normNegOne` is a chosen
   unit `ε` of `Ô E` with `star ε * ε = -1`.
 * `New.hilbert90_finite_idele`: Hilbert 90 for the finite ideles, for an automorphism of `L/K`.
@@ -160,7 +161,7 @@ private lemma exists_adjoinRoot_involution_commute {m : O}
     have h_char : Yᴴ.charpoly = Y.charpoly.map (starRingEnd O) := by
       change (Yᵀ.map (starRingEnd O)).charpoly = _
       rw [charpoly_map, charpoly_transpose]
-    have h_dvd := charpoly_dvd_charpoly_aeval_comp (Y := Y) (X * (-w) ^ k)
+    have h_dvd := Y.charpoly_dvd_charpoly_aeval_comp (X * (-w) ^ k)
     rwa [h_val, h_char] at h_dvd
   obtain ⟨ρ, hρ⟩ := exists_adjoinRoot_map_comp (starRingEnd O) (X * (-w) ^ k) hQ_dvd
   have hw : mk Q w * (1 + AdjoinRoot.of Q m * root Q) = 1 := by
@@ -195,6 +196,26 @@ private lemma exists_adjoinRoot_involution_commute {m : O}
     · simp [sq, hρ_of]
     · simpa [sq] using hρ_root_sq
   exact ⟨ρ, hρ, h_comm, hρ_sq⟩
+
+/-- For a profinite ring `F` and a ring endomorphism `r` tame of order `2` at level `M`, let `u`
+be a unit of `F` with `M ∣ u - 1` and let `k ≤ 1`. If `r u = u` when `k = 0` and `u * r u = 1`
+when `k = 1`, then there is a unit `g : Fˣ` with `M ∣ g - 1` and
+`g ^ (1 - k) * u * r g = g ^ k`. -/
+private lemma exists_unit_descent_of_isTameAtLevel {F : Type*} [CommRing F]
+    (hF_prof : IsProfiniteRing F) {r : F →+* F} {M u : F} {k : ℕ} (hk : k ≤ 1)
+    (hr_tame : IsTameAtLevel r 2 M) (hu : IsUnit u) (h_lev : M ∣ u - 1)
+    (h0 : k = 0 → r u = u) (h1 : k = 1 → u * r u = 1) :
+    ∃ g : Fˣ, M ∣ (g : F) - 1 ∧ (g : F) ^ (1 - k) * u * r g = (g : F) ^ k := by
+  interval_cases k
+  · obtain ⟨z, -, hz_lev, hz⟩ := hr_tame.exists_prod_range_pow_apply_eq (.inr hF_prof) hu
+      (h0 rfl) h_lev
+    have h_split : ((z⁻¹ : Fˣ) : F) * u * r ((z⁻¹ : Fˣ) : F) = 1 := by
+      simp [← hz, prod_range_succ, ← map_mul]
+    exact ⟨z⁻¹, hz_lev, by simpa using h_split⟩
+  · have h_prod : ∏ i ∈ range 2, (r ^ i) u = 1 := by
+      simpa [prod_range_succ] using h1 rfl
+    obtain ⟨g, hg_lev, hg⟩ := hr_tame.hilbert90_unit (.inr hF_prof) hu h_lev h_prod
+    exact ⟨g, hg_lev, by simpa using hg⟩
 
 /-- Descent along `ρ`. Let `O[X]/Q` be profinite, let `τ` be tame at level `0` and fix `m = star m`
 and some `c` with `c - star c` a unit, and let `θ` and `ρ` act on `O[X]/Q` as in
@@ -238,26 +259,19 @@ private lemma exists_mk_one_add_smul_mul_eq_pow {Q : O[X]}
     exact .of_sq_eq_one_of_isUnit_sub hr_sq hγ_unit hr_N
   have hu : IsUnit (1 + N 0) :=
     .of_map F.subtype _ (.of_mul_eq_one_right _ (by simpa [N] using hw))
-  obtain ⟨g, ⟨y₀, hg_lev⟩, hg_rel⟩ :
-      ∃ g : Fˣ, N k ∣ g - 1 ∧ g ^ (1 - k) * (1 + N 0) * r g = g ^ k := by
+  have h_lev : N k ∣ (1 + N 0) - 1 := by
     interval_cases k
-    · have hr_fix : r (1 + N 0) = 1 + N 0 := by
-        simp [N, hr_val, hρ_of, hρ_root, hm_star, Subtype.ext_iff]
-      obtain ⟨z, -, hz_lev, hz⟩ := hr_tame.exists_prod_range_pow_apply_eq (.inr hF_prof) hu hr_fix
-        (by simp)
-      have h_split : ((z⁻¹ : Fˣ) : F) * (1 + N 0) * r ((z⁻¹ : Fˣ) : F) = 1 := by
-        simp [← hz, prod_range_succ, ← map_mul]
-      exact ⟨z⁻¹, hz_lev, by simpa using h_split⟩
-    · have h_norm_one : (1 + N 0) * r (1 + N 0) = 1 := by
-        suffices h_val : (1 + AdjoinRoot.of Q m * root Q) *
-            (1 + -(AdjoinRoot.of Q m * (root Q * mk Q w))) = 1 by
-          simpa [N, hr_val, hρ_of, hρ_root, hm_star, Subtype.ext_iff] using h_val
-        linear_combination -(AdjoinRoot.of Q m * root Q) * hw
-      have h_lev : N 1 ∣ (1 + N 0) - 1 := ⟨⟨root Q, hθ_root⟩, by simp [N]⟩
-      have h_prod : ∏ i ∈ range 2, (r ^ i) (1 + N 0) = 1 := by
-        simpa [prod_range_succ] using h_norm_one
-      obtain ⟨g, hg_lev, hg⟩ := hr_tame.hilbert90_unit (.inr hF_prof) hu h_lev h_prod
-      exact ⟨g, hg_lev, by simpa using hg⟩
+    · simp
+    · exact ⟨⟨root Q, hθ_root⟩, by simp [N]⟩
+  obtain ⟨g, ⟨y₀, hg_lev⟩, hg_rel⟩ := exists_unit_descent_of_isTameAtLevel hF_prof hk hr_tame hu
+    h_lev
+    (fun hk0 ↦ by subst hk0; simp [N, hr_val, hρ_of, hρ_root, hm_star, Subtype.ext_iff])
+    (fun hk1 ↦ by
+      subst hk1
+      suffices h_val : (1 + AdjoinRoot.of Q m * root Q) *
+          (1 + -(AdjoinRoot.of Q m * (root Q * mk Q w))) = 1 by
+        simpa [N, hr_val, hρ_of, hρ_root, hm_star, Subtype.ext_iff] using h_val
+      linear_combination -(AdjoinRoot.of Q m * root Q) * hw)
   obtain ⟨y, hy⟩ : ∃ y : O[X], mk Q y = y₀ := mk_surjective (y₀ : AdjoinRoot Q)
   refine ⟨y, Units.map F.subtype.toMonoidHom g, ?_, ?_, (g : F).prop, ?_⟩
   · rw [← hθ, hy]
@@ -394,8 +408,8 @@ end UnitaryHilbert90
 ## Orthonormal bases and norms over Ô
 
 Consequences of `E` containing a primitive root of unity of order `7! = 5040`
-(`New.HasPrimitiveRoot5040`), for the ring `New.Ô` of integral finite adeles of a CM field `E`. This
-hypothesis is stronger than `E/E⁺` being unramified at the finite places. It is used through an
+(`HasEnoughRootsOfUnity E 5040`), for the ring `New.Ô` of integral finite adeles of a CM field `E`.
+This hypothesis is stronger than `E/E⁺` being unramified at the finite places. It is used through an
 element `z` of `Ô E` with `z - star z` a unit (`New.exists_isUnit_sub_star_Ô`), which gives
 orthonormal frames over the profinite ring `Ô E` (`New.exists_fixed_orthonormal_frame`).
 
@@ -416,8 +430,8 @@ variable {E n : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype n] [Deci
 
 /-- If the CM field `E` contains a primitive root of unity of order 5040, the ring `Ô E` of its
 integral finite adeles has an element `z` such that `z - star z` is a unit. -/
-lemma exists_isUnit_sub_star_Ô [HasPrimitiveRoot5040 E] : ∃ z : Ô E, IsUnit (z - star z) := by
-  obtain ⟨z, hz⟩ : ∃ z : 𝓞 E, IsUnit (z - star z) := HasPrimitiveRoot5040.exists_isUnit_sub_star
+lemma exists_isUnit_sub_star_Ô [HasEnoughRootsOfUnity E 5040] : ∃ z : Ô E, IsUnit (z - star z) := by
+  obtain ⟨z, hz⟩ : ∃ z : 𝓞 E, IsUnit (z - star z) := HasEnoughRootsOfUnity.exists_isUnit_sub_star
   have h_star : star (algebraMap (𝓞 E) (Ô E) z) = algebraMap (𝓞 E) (Ô E) (star z) := by
     ext v : 3
     simp
@@ -427,7 +441,7 @@ lemma exists_isUnit_sub_star_Ô [HasPrimitiveRoot5040 E] : ∃ z : Ô E, IsUnit 
 /-- Let the CM field `E` contain a primitive root of unity of order 5040. An invertible hermitian
 matrix `b` over the ring `Ô E` of integral finite adeles has an orthonormal frame `g` that is
 congruent to `1` modulo the left ideal generated by `b - 1`. -/
-lemma exists_orthonormal_frame_Ô [HasPrimitiveRoot5040 E] {b : Matrix n n (Ô E)}
+lemma exists_orthonormal_frame_Ô [HasEnoughRootsOfUnity E 5040] {b : Matrix n n (Ô E)}
     (hb_unit : IsUnit b) (hb_herm : bᴴ = b) :
     ∃ g W : Matrix n n (Ô E), g = 1 + W * (b - 1) ∧ gᴴ * b * g = 1 := by
   -- This is `exists_fixed_orthonormal_frame` for the trivial automorphism.
@@ -442,7 +456,7 @@ conjugation-invariant finite adele `u` of `E` that is a local unit at every fini
 
 Units are norms in unramified extensions of local fields (cf. Jacobowitz, Kirschmer). This is the
 quadratic case of conjugation on `E`, at all finite places at once, split places included. -/
-lemma exists_unit_star_mul_self_eq [HasPrimitiveRoot5040 E] {u : 𝔸f E} (hu_star : star u = u)
+lemma exists_unit_star_mul_self_eq [HasEnoughRootsOfUnity E 5040] {u : 𝔸f E} (hu_star : star u = u)
     (hu_val : ∀ w : IsDedekindDomain.HeightOneSpectrum (𝓞 E), Valued.v (u w) = 1) :
     ∃ x : (Ô E)ˣ, star (x : 𝔸f E) * x = u := by
   -- The case of `1 × 1` matrices of `exists_orthonormal_frame_Ô`: some `c` has
@@ -462,7 +476,7 @@ lemma exists_unit_star_mul_self_eq [HasPrimitiveRoot5040 E] {u : 𝔸f E} (hu_st
 `star ε * ε = -1`, as a unit with inverse `-star ε`. It exists by
 `New.exists_unit_star_mul_self_eq`. -/
 noncomputable def Weil.normNegOne {E : Type*} [Field E] [NumberField E] [IsCMField E]
-    [HasPrimitiveRoot5040 E] : (Ô E)ˣ :=
+    [HasEnoughRootsOfUnity E 5040] : (Ô E)ˣ :=
   have h_norm := exists_unit_star_mul_self_eq (u := -1) (by simp) (by simp)
   Units.mkOfMulEqOne h_norm.choose (-star h_norm.choose.val) (by
     ext1
@@ -473,7 +487,7 @@ noncomputable def Weil.normNegOne {E : Type*} [Field E] [NumberField E] [IsCMFie
 /-- The element `normNegOne` satisfies `star ε * ε = -1`. -/
 @[simp]
 lemma star_normNegOne_mul_self {E : Type*} [Field E] [NumberField E] [IsCMField E]
-    [HasPrimitiveRoot5040 E] :
+    [HasEnoughRootsOfUnity E 5040] :
     star Weil.normNegOne.val.val * Weil.normNegOne.val.val = (-1 : 𝔸f E) := by
   simpa [Weil.normNegOne] using (exists_unit_star_mul_self_eq (E := E) (u := -1) (by simp)
     (by simp)).choose_spec

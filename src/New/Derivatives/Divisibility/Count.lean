@@ -4,6 +4,7 @@ public import New.Derivatives.Divisibility.NullFrames
 public import New.Derivatives.FormalGroup.ThetaProducts
 import Lib.GLn.SchurModule.SchurMatrix
 import Lib.General.Algebra.SeriesCongruences
+import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Homogeneous.Basic
 import TauCeti.NumberTheory.Padics.Factorial
 import TauCeti.RingTheory.MvPolynomial.Evaluation.Valuation
 
@@ -135,13 +136,8 @@ degree `h`. -/
 lemma isHomogeneous_det_directionVar {N : ℕ} (τ : Φ) (h : Fin N) (I : Fin h → n') :
     IsHomogeneous (of fun b k : Fin h ↦
       (X (⟨h, k⟩, τ, I b) : MvPolynomial (DirectionVar Φ n' N) R)).det h := by
-  have h_term (σ : Equiv.Perm (Fin h)) : IsHomogeneous
-      (∏ k : Fin h, (X (⟨h, k⟩, τ, I (σ k)) : MvPolynomial (DirectionVar Φ n' N) R)) h := by
-    simpa using IsHomogeneous.prod univ _ (fun _ ↦ 1) fun k _ ↦
-      isHomogeneous_X R ((⟨h, k⟩, τ, I (σ k)) : DirectionVar Φ n' N)
-  rw [det_apply']
-  refine IsHomogeneous.sum univ _ h fun σ _ ↦ ?_
-  simpa only [map_intCast, of_apply] using (h_term σ).C_mul ((Equiv.Perm.sign σ : ℤ) : R)
+  simpa using Matrix.isHomogeneous_det (of fun b k : Fin h ↦
+    (X (⟨h, k⟩, τ, I b) : MvPolynomial (DirectionVar Φ n' N) R)) fun _ _ ↦ isHomogeneous_X R _
 
 variable [Fintype Φ] [Fintype n']
 
@@ -281,7 +277,7 @@ lemma dvd_subst_coupling {α ι : Type} [Fintype α] [Fintype ι] (hπ : π ∣ 
     rw [h_expand]
     exact dvd_sum fun o _ ↦ dvd_sum fun q _ ↦ by
       simpa only [MvPowerSeries.smul_eq_C_mul] using (map_dvd _ (hz o q)).mul_right _
-  rw [subst_coupling (MvPowerSeries.hasSubst_of_constantCoeff_zero (by simp)),
+  rw [MvPowerSeries.subst_coupling (MvPowerSeries.hasSubst_of_constantCoeff_zero (by simp)),
     ← dvd_sub_left h_comb, ← sum_sub_distrib]
   simpa only [← sub_mul] using dvd_sum fun x (_ : x ∈ univ) ↦ (h_pow x).mul_right _
 
@@ -447,6 +443,7 @@ noncomputable def deductionAt [Fact d.Prime] (e : ℕ) : ℝ :=
   if e ∈ partnerExponents d p then ∑ τ : Φ, deductionTerm p κ N ∅ τ (pr e τ) e else 0
 
 omit [Fintype Φ] in
+/-- Shows `eraseHeightOne κ ∅` leaves `κ` unchanged, used in `erasedDivisibilityBound_empty`. -/
 lemma eraseHeightOne_empty : eraseHeightOne κ ∅ = κ := by
   ext τ h
   simp [eraseHeightOne]
@@ -567,11 +564,30 @@ lemma mul_sum_deductionTerm_le [Fact p.Prime] [Fact d.Prime] (marked : Finset Φ
     _ ≤ _ := (summable_deductionAt d p pr _ N).sum_le_tsum (Iic e₀)
       fun e _ ↦ deductionAt_nonneg d p pr _ N e
 
+/-- The loss `f N ^ 3 (1 + log_p max (B, 1))` in the count, for `f` infinite places, `N` rows and
+`B` boxes. -/
+noncomputable abbrev divisibilityLoss (p f N B : ℕ) : ℝ :=
+  f * N ^ 3 * (1 + Real.logb p (max B 1 : ℕ))
+
+/-- The divisibility bound for a set `ev` of places and `f` infinite places: the predicted
+divisibility of the diagrams `κ` without their columns of height one at the places of `ev`, plus
+`γ_p = gammaPrime d p` for each removed box, less `divisibilityLoss p f N B`. Here `B` is the number
+of boxes of `κ` in columns of height below `N`, before the removal. -/
+noncomputable abbrev erasedDivisibilityBound [Fact d.Prime] (ev : Finset Φ) (f : ℕ) : ℝ :=
+  predictedDivisibility d p pr (eraseHeightOne κ ev) N +
+    gammaPrime d p * (boxes κ N - boxes (eraseHeightOne κ ev) N) -
+    divisibilityLoss p f N (boxes κ N)
+
+@[simp] lemma erasedDivisibilityBound_empty [Fact d.Prime] (f : ℕ) :
+    erasedDivisibilityBound d p pr κ N ∅ f =
+      predictedDivisibility d p pr κ N - divisibilityLoss p f N (boxes κ N) := by
+  simp [erasedDivisibilityBound, eraseHeightOne_empty]
+
 end Predicted
 
 namespace Parameters
 variable (P : Parameters) (s : ℕ) {p : ℕ} [Fact p.Prime] [PadicPlace p] {n n' : Type} [Fintype n]
-  [Fintype n'] [DecidableEq n'] {κ : P.Φ s → ℕ → ℕ} {ϖ : ℂ_[p]} {l : ℕ → ℕ → valRingCp p}
+  [Fintype n'] {κ : P.Φ s → ℕ → ℕ} {ϖ : ℂ_[p]} {l : ℕ → ℕ → valRingCp p}
   {F : MvPowerSeries (P.Φ s × n' × n) ℂ_[p]} (hp : chiK P.d p ≠ 1)
   (hϖ : ‖ϖ‖ = p ^ (-varpiValuation P.d p))
   (hF : HasNormalForm (partnerExponents P.d p) (P.partner s p) ϖ l F)
@@ -676,19 +692,17 @@ theorem norm_jet_minorProd_le_of_charges (marked : Finset (P.Φ s)) (w : P.Φ s 
         w τ 1 b ≠ 0 ∨ w (P.partner s p e τ) h b ≠ 0)
     (i' : WeylIndex n' κ) (y : P.Φ s → n → ℕ → valRingCp p) :
     let N : ℕ := card n'
-    let B : ℕ := boxes κ N
     ‖jetPairing (minorProd i' fun (τ : P.Φ s) (a : n) (k : ℕ) ↦ (y τ a k : ℂ_[p])) F‖ ≤
       p ^ (fillingCharge w i' -
-        (predictedDivisibility P.d p (P.partner s p) (eraseHeightOne κ marked) N +
-          gammaPrime P.d p * (B - boxes (eraseHeightOne κ marked) N) -
-          card (P.Φ s) * N ^ 3 * (1 + Real.logb p (max B 1 : ℕ))) : ℝ) := by
-  intro N B
+        erasedDivisibilityBound P.d p (P.partner s p) κ N marked (card (P.Φ s)) : ℝ) := by
+  intro N
+  set B : ℕ := boxes κ N
   -- Heights that do not occur may carry any charge.
   let w' (τ : P.Φ s) (h : ℕ) (b : n') : ℕ := if κ τ h = 0 then 1 else w τ h b
   have hw' (e : ℕ) (he : e ∈ partnerExponents P.d p) :
       IsChargeExponent (P.partner s p e) marked w' := fun τ h b h_exempt ↦ by grind [hw e he τ h b]
   have h_error : (card (P.Φ s) * N ^ 3 * (p.log B + 1) : ℝ) ≤
-      card (P.Φ s) * N ^ 3 * (1 + Real.logb p (max B 1 : ℕ)) := by
+      divisibilityLoss p (card (P.Φ s)) N B := by
     grw [Nat.log_mono_right (le_max_left B 1), Real.natLog_le_logb, add_comm]
   refine (P.norm_jet_minorProd_le_of_isChargeExponent s hp hϖ hF marked w' hw' i' y).trans
     (Real.rpow_le_rpow_of_exponent_le (mod_cast Nat.Prime.one_le Fact.out) ?_)
@@ -717,9 +731,9 @@ theorem norm_jet_minorProd_le_of_hasNormalForm (i' : WeylIndex n' κ)
     let N : ℕ := card n'
     ‖jetPairing (minorProd i' fun (τ : P.Φ s) (a : n) (k : ℕ) ↦ (y τ a k : ℂ_[p])) F‖ ≤
       p ^ (-(predictedDivisibility P.d p (P.partner s p) κ N -
-        card (P.Φ s) * N ^ 3 * (1 + Real.logb p (max (boxes κ N) 1 : ℕ))) : ℝ) := by
+        divisibilityLoss p (card (P.Φ s)) N (boxes κ N)) : ℝ) := by
   -- With no marked places and all charges equal to one, no column is removed.
-  simpa [eraseHeightOne_empty, fillingCharge_zero] using
+  simpa [erasedDivisibilityBound_empty, fillingCharge_zero] using
     P.norm_jet_minorProd_le_of_charges s hp hϖ hF ∅ 0 (by simp) i' y
 
 end Parameters
@@ -747,7 +761,7 @@ lemma exists_norm_le_norm_sum_mul_eval {ι σ : Type} [Fintype ι]
   obtain ⟨y, _, hy⟩ := v.exists_isUnit_eval_and_map_sum_mul_eval_eq_sup b hb 1 (by simp) α
   exact ⟨y, (Finset.le_sup (f := fun t ↦ v (α t)) (mem_univ t₁)).trans_eq hy.symm⟩
 
-omit [DecidableEq n'] in
+omit [DecidableEq n] [DecidableEq n'] in
 /-- Expansion of the product of minors `P_y(z) = minorProd i' y`: the entries of row `i'` of the
 Schur matrix of the variables `z_τ` are its coefficients in the family `nablaBasis i * detPow`
 evaluated at `y`. Here `nablaBasis i` is the product of minors for the filling `i`, and `detPow` is
@@ -761,6 +775,7 @@ lemma minorProd_eq_sum (hκ : FitsRanks (fun _ : Φ ↦ n) (fun _ : Φ ↦ n') �
       ∑ i : WeylIndex n κ, eval y (nablaBasis R (fun _ : Φ ↦ n) κ i *
           detPow R (fun _ : Φ ↦ n) (schurDetExp (fun _ : Φ ↦ n) (fun _ : Φ ↦ n') κ)) •
         schur κ (fun τ : Φ ↦ of fun (b : n') (a : n) ↦ X (τ, b, a)) i' i := by
+  classical
   -- Evaluate at `y` the defining expansion of the Schur matrix of the variables `z`.
   let z (τ : Φ) : Matrix n' n (MvPolynomial (Φ × n' × n) R) := of fun b a ↦ X (τ, b, a)
   calc
@@ -777,7 +792,7 @@ lemma minorProd_eq_sum (hκ : FitsRanks (fun _ : Φ ↦ n) (fun _ : Φ ↦ n') �
       rw [smul_eval, ← map_nablaBasis C, ← map_detPow C, ← map_mul, ← map_eval, smul_eq_C_mul,
         mul_comm]
 
-omit [DecidableEq n'] in
+omit [DecidableEq n] [DecidableEq n'] in
 /-- An entry of the Schur matrix `schur κ z` may be replaced by a product of minors. Suppose
 `card n ≤ card n'` and that `κ` has no column of height strictly between the two (`FitsRanks`). Take
 a power series `F` and standard fillings `i'`, `i`. Let `P` be the polynomial entry of `schur κ z`
@@ -790,6 +805,7 @@ lemma exists_norm_schurJet_le_norm_jet_minorProd
     ∃ y : Φ → n → ℕ → valRingCp p,
       ‖schurJet κ F i' i‖ ≤ ‖jetPairing
         (minorProd i' fun (τ : Φ) (a : n) (k : ℕ) ↦ (y τ a k : ℂ_[p])) F‖ := by
+  classical
   let b (t : WeylIndex n κ) : MatrixPoly (Σ _ : Φ, n) (valRingCp p) :=
     nablaBasis (valRingCp p) (fun _ ↦ n) κ t *
       detPow (valRingCp p) (fun _ ↦ n) (schurDetExp (fun _ ↦ n) (fun _ ↦ n') κ)

@@ -39,6 +39,26 @@ open CategoryTheory AlgebraicGeometry Spec Set IsLocalRing CommRingCat TrivSqZer
   TensorProduct MvPolynomial KaehlerDifferential IsLocalization.Away Localization LinearMap RingHom
   Cardinal New.PointFn HasRingHomProperty IsStandardSmoothOfRelativeDimension
 
+/-- For a standard étale presentation `P` of `R` over `A`, an `A`-algebra map `π : R →ₐ[A] S`,
+and a factorization `P.f = minpoly A y * q` at `y = algHom A S V (π P.x)` where every polynomial
+vanishing at `y` is divisible by `minpoly A y`, the element `q.aeval P.x` kills `ker π`. -/
+private lemma New.Variety.aeval_mul_eq_zero_of_map_eq_zero {A R S V : Type*} [CommRing A]
+    [CommRing R] [CommRing S] [CommRing V] [Algebra A R] [Algebra A S] [Algebra A V] [Algebra S V]
+    [IsScalarTower A S V] (P : StandardEtalePresentation A R) (π : R →ₐ[A] S)
+    {q : Polynomial A}
+    (root_iff : ∀ a : Polynomial A,
+      a.aeval (algHom A S V (π P.x)) = 0 ↔ minpoly A (algHom A S V (π P.x)) ∣ a)
+    (hq : P.f = minpoly A (algHom A S V (π P.x)) * q) {c : R} (hc : π c = 0) :
+    q.aeval P.x * c = 0 := by
+  -- up to a unit, `c` is a polynomial `a(P.x)`; here `a(y) = 0`, so `P.f` divides `q * a`
+  obtain ⟨a, n, ha⟩ := P.exists_mul_aeval_x_g_pow_eq_aeval_x c
+  obtain ⟨b, rfl⟩ : minpoly A (algHom A S V (π P.x)) ∣ a := by
+    simp [← root_iff, a.aeval_algHom_apply, ← ha, hc]
+  rw [← (P.hasMap.2.pow n).mul_left_eq_zero]
+  calc
+    _ = (P.f * b).aeval P.x := by rw [mul_assoc, ha, hq, ← map_mul, mul_left_comm, mul_assoc]
+    _ = 0 := by simp [P.hasMap.1]
+
 /-- Let `S` be a quotient of a standard étale algebra over a normal domain `A`, with a map to a
 domain `V` in which `A` embeds. Then `S` is étale over `A` after inverting some `g` whose image in
 `V` is a unit. -/
@@ -57,14 +77,8 @@ lemma New.Variety.exists_etale_away_of_faithful {A S V : Type*} [CommRing A] [Is
   obtain ⟨q, hq⟩ : minpoly A y ∣ P.f := (root_iff P.f).mp hy.1
   obtain ⟨-, q_unit⟩ : IsUnit ((minpoly A y).derivative.aeval y) ∧ IsUnit (q.aeval y) := by
     simpa [hq] using hy.isUnit_derivative_f
-  have ker_killed (c : C.Ring) (hc : π c = 0) : q.aeval P.x * c = 0 := by
-    -- up to a unit, `c` is a polynomial `a(P.x)`; here `a(y) = 0`, so `P.f` divides `q * a`
-    obtain ⟨a, n, ha⟩ := P.exists_mul_aeval_x_g_pow_eq_aeval_x c
-    obtain ⟨b, rfl⟩ : minpoly A y ∣ a := by simp [← root_iff, y, a.aeval_algHom_apply, ← ha, hc]
-    rw [← (P.hasMap.2.pow n).mul_left_eq_zero]
-    calc
-      _ = (P.f * b).aeval P.x := by rw [mul_assoc, ha, hq, ← map_mul, mul_left_comm, mul_assoc]
-      _ = 0 := by simp [P.hasMap.1]
+  have ker_killed (c : C.Ring) (hc : π c = 0) : q.aeval P.x * c = 0 :=
+    aeval_mul_eq_zero_of_map_eq_zero P π root_iff hq hc
   have bij : Function.Bijective (awayMapₐ π (q.aeval P.x)) :=
     ⟨awayMap_injective_iff.mpr fun c hc ↦ ⟨1, by simpa using ker_killed c hc⟩,
       mapₐ_surjective_of_surjective _ hπ⟩

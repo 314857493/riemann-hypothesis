@@ -458,6 +458,51 @@ open MeasureTheory NumberField Fintype Space Equiv Fock MixedModel Heisenberg Or
 
 variable {E n : Type} [Field E] [CMType E] [WeilData E] [Fintype n] [DecidableEq n] {s : n → ℤˣ}
 
+/-- The coordinate splitting identifying `InfinitePlace E × (r ⊕ n) × n → ℂ` with the product of
+its `r`- and `n`-blocks. -/
+private noncomputable abbrev splitCoordEquiv {r : Type} [Fintype r] [DecidableEq r] {t : r → ℤˣ} :
+    (InfinitePlace E × (r ⊕ n) × n → ℂ) ≃ₜ+
+      (InfinitePlace E × r × n → ℂ) × (InfinitePlace E × n × n → ℂ) :=
+  (realCoordSum (realSigns_comp_split (E := E)
+    (homSigns_sum_target (s' := s) (signs_comp_refl : Sum.elim t s ∘ _ = _)))).equiv.symm
+
+/-- The coherent-state slice of `T : PairFock E s t →L[ℂ] ℂ` along the coordinate splitting
+`splitCoordEquiv`. -/
+private noncomputable abbrev coherentSlice {r : Type} [Fintype r] [DecidableEq r] {t : r → ℤˣ}
+    (T : PairFock E s t →L[ℂ] ℂ) (u : InfinitePlace E × (r ⊕ n) × n → ℂ) : PairFock E s s :=
+  T (realHeisenbergOp (splitCoordEquiv (s := s) (t := t) u).1 Fock.vacVector) •
+    realHeisenbergOp (splitCoordEquiv (s := s) (t := t) u).2 Fock.vacVector
+
+omit [WeilData E] in
+/-- For a continuous linear functional `T : PairFock E s t →L[ℂ] ℂ` and a Schwartz vector
+`w : PairFock E s (Sum.elim t s)`, the coherent-state slice `u ↦ w u • coherentSlice T u` is
+integrable and its integral is a Schwartz vector in `PairFock E s s`. -/
+private lemma integrable_and_isSchwartzVector_coherentSlice {r : Type} [Fintype r] [DecidableEq r]
+    {t : r → ℤˣ} (T : PairFock E s t →L[ℂ] ℂ) {w : PairFock E s (Sum.elim t s)}
+    (hw : IsSchwartzVector w) :
+    Integrable (fun u ↦ w u • coherentSlice T u) (normalizedVolume _) ∧
+      IsSchwartzVector (∫ u, w u • coherentSlice T u ∂normalizedVolume _) := by
+  let C : ℝ := ‖T‖ * ‖(Fock.vacVector : PairFock E s t)‖
+  have h_moment (N : ℕ) (u : InfinitePlace E × (r ⊕ n) × n → ℂ) :
+      fockMoment N (coherentSlice T u) ≤
+        fockMoment N (Fock.vacVector : PairFock E s s) * ENNReal.ofReal C * (1 + ‖u‖ₑ) ^ N := by
+    have h_norm : ‖(splitCoordEquiv (s := s) (t := t) u).2‖ₑ ≤ ‖u‖ₑ :=
+      eNorm_le_iff_norm_le.2 (pi_norm_comp_le u _)
+    have h_coeff :
+        ‖T (realHeisenbergOp (splitCoordEquiv (s := s) (t := t) u).1 Fock.vacVector)‖ₑ ≤
+          ENNReal.ofReal C := by
+      grw [← ofReal_norm, T.le_opNorm, Heisenberg.Rep.norm_map]
+    calc fockMoment N (coherentSlice T u)
+        ≤ ENNReal.ofReal C * ((1 + ‖(splitCoordEquiv (s := s) (t := t) u).2‖ₑ) ^ N *
+            fockMoment N (Fock.vacVector : PairFock E s s)) := by
+          grw [fockMoment_smul, fockMoment_realHeisenbergOp_le, h_coeff]
+      _ ≤ _ := by grw [h_norm, mul_comm, mul_rotate]
+  have h_finite (N : ℕ) :
+      ∫⁻ u, fockMoment N (w u • coherentSlice T u) ∂normalizedVolume _ ≠ ⊤ :=
+    ne_top_of_le_ne_top (by simp [ENNReal.mul_eq_top, isSchwartzVector_vacVector _, hw _])
+      (lintegral_fockMoment_smul_le (h_moment N))
+  exact isSchwartzVector_integral (by fun_prop) h_finite
+
 /-- Let `𝔠` be a tame character, `χ = 𝔠.semilocalChar` and `γ = rankTwist 𝔠.character⁻¹
 n = 𝔠.character⁻¹ υ ^ ⌊rk W / 2⌋`. Suppose that `thetaLarge`, the theta integral of `(W, W)` over
 the second `[U(W)]` with characters `γ`, `γ`, vanishes at the finite datum `χ⁻¹(det)`
@@ -480,37 +525,19 @@ lemma integral_thetaOnRealData_eq_zero (W : Space E n s) {μ : InfinitePlace E �
       (boxProd (homSigns_sum_target signs_comp_refl) f
         (namedVector W W (stdColDatum 𝔠.semilocalChar 1) 𝔠.readsAt))
       (Matrix.fromRows x 0) (g, G.sum (y, l)) w ∂W.quotMeasure = 0 := by
-  -- Expand `w` into coherent states `realHeisenbergOp u vacVector`. The isomorphism `φ` splits `u`
-  -- into its coordinates for `V` and for `W`, and the state is the product of the two coherent
-  -- states. Evaluating the first factor leaves the datum `∫ w u • F u` for `(W, W)`.
+  -- Expand `w` into coherent states `realHeisenbergOp u vacVector`. The isomorphism
+  -- `splitCoordEquiv` splits `u` into its coordinates for `V` and for `W`, and the state is the
+  -- product of the two coherent states. Evaluating the first factor leaves the datum
+  -- `∫ w u • coherentSlice T u` for `(W, W)`.
   let α : AutChar E := rankTwist 𝔠.character⁻¹ n
   let f₀ : 𝒮 (W.hom W) := namedVector W W (stdColDatum 𝔠.semilocalChar 1) 𝔠.readsAt
   let T : PairFock E s t →L[ℂ] ℂ := thetaOnRealData W V α β f x (g, y)
-  let φ : (InfinitePlace E × (r ⊕ n) × n → ℂ) ≃ₜ+
-      (InfinitePlace E × r × n → ℂ) × (InfinitePlace E × n × n → ℂ) :=
-    (realCoordSum (realSigns_comp_split (E := E)
-      (homSigns_sum_target (s' := s) (signs_comp_refl : Sum.elim t s ∘ _ = _)))).equiv.symm
-  let F (u : InfinitePlace E × (r ⊕ n) × n → ℂ) : PairFock E s s :=
-    T (realHeisenbergOp (φ u).1 Fock.vacVector) • realHeisenbergOp (φ u).2 Fock.vacVector
-  let C : ℝ := ‖T‖ * ‖(Fock.vacVector : PairFock E s t)‖
-  have h_moment (N : ℕ) (u : InfinitePlace E × (r ⊕ n) × n → ℂ) : fockMoment N (F u) ≤
-      fockMoment N (Fock.vacVector : PairFock E s s) * ENNReal.ofReal C * (1 + ‖u‖ₑ) ^ N := by
-    have h_norm : ‖(φ u).2‖ₑ ≤ ‖u‖ₑ := eNorm_le_iff_norm_le.2 (pi_norm_comp_le u _)
-    have h_coeff : ‖T (realHeisenbergOp (φ u).1 Fock.vacVector)‖ₑ ≤ ENNReal.ofReal C := by
-      grw [← ofReal_norm, T.le_opNorm, Heisenberg.Rep.norm_map]
-    calc fockMoment N (F u)
-        ≤ ENNReal.ofReal C * ((1 + ‖(φ u).2‖ₑ) ^ N *
-            fockMoment N (Fock.vacVector : PairFock E s s)) := by
-          grw [fockMoment_smul, fockMoment_realHeisenbergOp_le, h_coeff]
-      _ ≤ _ := by grw [h_norm, mul_comm, mul_rotate]
-  have h_finite (N : ℕ) : ∫⁻ u, fockMoment N (w u • F u) ∂normalizedVolume _ ≠ ⊤ :=
-    ne_top_of_le_ne_top (by simp [ENNReal.mul_eq_top, isSchwartzVector_vacVector _, hw _])
-      (lintegral_fockMoment_smul_le (h_moment N))
-  obtain ⟨h_integrable, h_schwartz⟩ := isSchwartzVector_integral (by fun_prop) h_finite
+  obtain ⟨h_integrable, h_schwartz⟩ := integrable_and_isSchwartzVector_coherentSlice T hw
   have h_coherent (u : InfinitePlace E × (r ⊕ n) × n → ℂ) :
       (realHeisenbergOp u Fock.vacVector : PairFock E s (Sum.elim t s)) =
         realBoxProd (realSigns_comp_split (homSigns_sum_target signs_comp_refl))
-          (realHeisenbergOp (φ u).1 Fock.vacVector) (realHeisenbergOp (φ u).2 Fock.vacVector) := by
+          (realHeisenbergOp (splitCoordEquiv (s := s) (t := t) u).1 Fock.vacVector)
+          (realHeisenbergOp (splitCoordEquiv (s := s) (t := t) u).2 Fock.vacVector) := by
     rw [realBoxProd, ← heisenbergOp_tmul, tmul_vacElem]
   -- The integral is `thetaLarge` of that datum: compare the integrands at `l`.
   rw [← h_zero _ h_schwartz g]
@@ -520,13 +547,13 @@ lemma integral_thetaOnRealData_eq_zero (W : Space E n s) {μ : InfinitePlace E �
   let L : PairFock E s s →L[ℂ] ℂ :=
     θ (W.hom W) ∘L pairWeil W W α α (g, l) ∘L (integrated (W.hom W)).flip f₀
   have h_product (u : InfinitePlace E × (r ⊕ n) × n → ℂ) :
-      S (realHeisenbergOp u Fock.vacVector) = L (F u) := by
+      S (realHeisenbergOp u Fock.vacVector) = L (coherentSlice T u) := by
     rw [h_coherent, map_smul]
     exact thetaOnRealData_boxProd_eq_mul V α β f f₀ x g y _ _ l
   calc S w = ∫ u, w u • S (realHeisenbergOp u Fock.vacVector) ∂normalizedVolume _ :=
         IsVacuum.map_eq_integral w S
-    _ = ∫ u, L (w u • F u) ∂normalizedVolume _ := by simp only [h_product, map_smul]
-    _ = L (∫ u, w u • F u ∂normalizedVolume _) := L.integral_comp_comm h_integrable
+    _ = ∫ u, L (w u • coherentSlice T u) ∂normalizedVolume _ := by simp only [h_product, map_smul]
+    _ = L (∫ u, w u • coherentSlice T u ∂normalizedVolume _) := L.integral_comp_comm h_integrable
 
 omit [WeilData E] in
 /-- The real Weil representation `realPairWeil` of a pair of unitary groups with signs `s`, `t` and
@@ -873,6 +900,35 @@ lemma spaceChar_mul_spaceChar_eq_iff {E : Type} [Field E] [CMType E] [WeilData E
   rw [h_mul, ← map_inv, ← spaceChar_rankTwist h_even]
   simp only [AutChar.spaceChar, mul_left_inj, AutChar.baseChange_injective.eq_iff]
 
+/-- A ring homomorphism `π : SemilocalField.O →+* 𝔪.ResidueRing` that is compatible with the
+residue maps at the ramified places of `𝔠` is a local homomorphism and intertwines
+`𝔠.semilocalChar` with `𝔪.charOfTamePart 𝔠.tamePart` on units. -/
+private lemma isLocalHom_and_semilocalChar_eq_of_modulusResidue {E : Type} [Field E] [CMType E]
+    {μ : NumberField.InfinitePlace E → ℤ} (𝔪 : Modulus E) (𝔠 : SplitTameChar E μ)
+    (h_ramified : (𝔠.ramifiedPlaces : Set (FinPlace E)) = 𝔪.places)
+    (π : SemilocalField.O (F := LocProd 𝔠.ramifiedPlaces) →+* 𝔪.ResidueRing)
+    (h_res : ∀ (i : 𝔠.ramifiedPlaces) (u : SemilocalField.O),
+      modulusResidue 𝔪 (h_ramified.le i.property) (π u) = residueAt i u) :
+    IsLocalHom π ∧
+    ∀ u : SemilocalField.O (F := LocProd 𝔠.ramifiedPlaces), IsUnit u →
+      𝔠.semilocalChar u.val = 𝔪.charOfTamePart 𝔠.tamePart (π u) := by
+  -- `π` is compatible with the residue maps, so it detects units.
+  have h_local : IsLocalHom π := by
+    refine ⟨fun u hu ↦ isUnit_iff_residueAt_ne_zero.2 fun i ↦ ?_⟩
+    rw [← h_res]
+    exact (hu.map _).ne_zero
+  -- On units both characters are the product of the residue characters `𝔠.tamePart`.
+  have h_char (u : SemilocalField.O) (hu : IsUnit u) :
+      𝔠.semilocalChar u.val = 𝔪.charOfTamePart 𝔠.tamePart (π u) := calc
+    _ = ∏ i : 𝔠.ramifiedPlaces, 𝔠.tamePart i (residueAt i u) :=
+        𝔠.localChar_apply_of_isUnit _ u hu
+    _ = ∏ᶠ i : 𝔠.ramifiedPlaces, 𝔠.tamePart i (modulusResidue 𝔪 (h_ramified.le i.2) (π u)) := by
+        simp only [h_res, finprod_eq_prod_of_fintype]
+    _ = ∏ᶠ w : 𝔪.places, 𝔠.tamePart w (modulusResidue 𝔪 w.property (π u)) :=
+        finprod_comp_equiv (f := fun w : 𝔪.places ↦ 𝔠.tamePart w (modulusResidue 𝔪 w.2 (π u)))
+          (.subtypeEquivRight (Set.ext_iff.1 h_ramified))
+  exact ⟨h_local, h_char⟩
+
 /-- For a modulus `𝔪` and a tame character `𝔠` ramified exactly at `𝔪.places`, there is a
 reduction ring homomorphism `π : SemilocalField.O →+* 𝔪.ResidueRing` that is local, onto,
 compatible with `𝔠.semilocalChar` and `𝔪.reduction`, together with a continuous right inverse `ρ`
@@ -905,28 +961,18 @@ private lemma exists_semilocalModReduction {E : Type} [Field E] [CMType E]
     exact 𝔪.reduction_congr fun w hw ↦
       congrFun (congrArg Subtype.val hy) ⟨w, h_ramified.ge hw⟩
   let π : SemilocalField.O →+* 𝔪.ResidueRing := ev.liftOfRightInverse sec h_sec ⟨𝔪.reduction, h_ker⟩
-  -- `π` is compatible with the residue maps, so it detects units; it is onto since
-  -- `𝔪.reduction` is onto.
+  -- `π` is compatible with the residue maps, so it is local and intertwines the tame characters;
+  -- it is onto since `𝔪.reduction` is onto.
   have π_res (i : 𝔠.ramifiedPlaces) (u : SemilocalField.O) :
       modulusResidue 𝔪 (h_ramified.le i.property) (π u) = residueAt i u :=
     (modulusResidue_reduction 𝔪 (h_ramified.le i.property) (sec u)).trans
       (congrArg (IsLocalRing.residue (LocInt i.val)) (Subtype.ext (congrFun (ev_ρ u) i)))
-  have π_local : IsLocalHom π := by
-    refine ⟨fun u hu ↦ isUnit_iff_residueAt_ne_zero.2 fun i ↦ ?_⟩
-    rw [← π_res]
-    exact (hu.map _).ne_zero
+  obtain ⟨π_local : IsLocalHom π,
+    π_char : ∀ u : SemilocalField.O, IsUnit u →
+      𝔠.semilocalChar u.val = 𝔪.charOfTamePart 𝔠.tamePart (π u)⟩ :=
+    isLocalHom_and_semilocalChar_eq_of_modulusResidue 𝔪 𝔠 h_ramified π π_res
   have π_surj : Function.Surjective π :=
     𝔪.reduction_surjective.forall.2 fun y ↦ ⟨ev y, liftOfRightInverse_comp_apply ..⟩
-  -- On units both characters are the product of the residue characters `𝔠.tamePart`.
-  have π_char (u : SemilocalField.O) (hu : IsUnit u) :
-      𝔠.semilocalChar u.val = 𝔪.charOfTamePart 𝔠.tamePart (π u) := calc
-    _ = ∏ i : 𝔠.ramifiedPlaces, 𝔠.tamePart i (residueAt i u) :=
-        𝔠.localChar_apply_of_isUnit _ u hu
-    _ = ∏ᶠ i : 𝔠.ramifiedPlaces, 𝔠.tamePart i (modulusResidue 𝔪 (h_ramified.le i.2) (π u)) := by
-        simp only [π_res, finprod_eq_prod_of_fintype]
-    _ = ∏ᶠ w : 𝔪.places, 𝔠.tamePart w (modulusResidue 𝔪 w.property (π u)) :=
-        finprod_comp_equiv (f := fun w : 𝔪.places ↦ 𝔠.tamePart w (modulusResidue 𝔪 w.2 (π u)))
-          (.subtypeEquivRight (Set.ext_iff.1 h_ramified))
   refine ⟨π, ρ, hρ_cont, ev_ρ, π_local, π_surj, π_char, fun z hz ↦ ?_⟩
   exact congrArg 𝔪.reduction (Subtype.ext (ρ_ev z))
 

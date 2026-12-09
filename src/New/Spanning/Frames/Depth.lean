@@ -360,6 +360,25 @@ private lemma lintegral_indicator_sectionPoint_pow_le {φ : (F.FreeIndex → A) 
   rw [one_mul, ← pow_add, ← pow_add]
   grw [pow_le_pow_right₀ Γ.one_le_loss h_exp]
 
+/-- For `n ∈ floorUnipotent a`, the inverse depth weight of length `a + 1` at
+`weylElem (a + 1) p * (n * ν * y)` splits off the inverse depth weight of length `a` at
+`weylElem a p * (ν * y)` times the near-at-`(a + 1)` indicator of
+`F.depth a _ x ^ F.volumeExponent`. -/
+private lemma invDepthWeight_succ_le_mul_indicator {y ν n : T.G} (hn : n ∈ floorUnipotent a) :
+    F.invDepthWeight (a + 1) x (weylElem (a + 1) p * (n * ν * y)) ≤
+      F.invDepthWeight a x (weylElem a p * (ν * y)) * {z : T.G | F.IsNear (a + 1) z}.indicator
+        (fun z : T.G ↦ F.depth a z x ^ F.volumeExponent) (weylElem (a + 1) p * (n * ν) * y) := by
+  rw [← mul_assoc]
+  set z : T.G := weylElem (a + 1) p * (n * ν) * y with hz
+  -- the weight of length `a` does not see the new Weyl and Heisenberg factors
+  have h_lower : F.invDepthWeight a x z = F.invDepthWeight a x (weylElem a p * (ν * y)) := by
+    simp [hz, weylElem_succ, weylElem_mul_left_comm, Subgroup.mem_inf.mp hn, mul_assoc]
+  rw [← h_lower]
+  obtain h_far | h_near := em' (F.IsNear (a + 1) z)
+  · simp [invDepthWeight, h_far]
+  · simp [invDepthWeight, h_near, h_near.anti a.val.le_succ, depthWeight_succ, ENNReal.mul_inv,
+      ENNReal.inv_pow]
+
 section FloorStep
 
 variable {y ν : T.G} (hp : Γ.IsHead (a + 1) p) (hx : x ∈ F.positions) (hy : y ∈ F.boxSet)
@@ -422,17 +441,8 @@ lemma lintegral_invDepthWeight_succ_le :
   have h_split (n : T.G) (hn : n ∈ floorUnipotent a) :
       F.invDepthWeight (a + 1) x (weylElem (a + 1) p * (n * ν * y)) ≤
         F.invDepthWeight a x (weylElem a p * (ν * y)) * {z : T.G | F.IsNear (a + 1) z}.indicator
-          (fun z : T.G ↦ F.depth a z x ^ F.volumeExponent) (weylElem (a + 1) p * (n * ν) * y) := by
-    rw [← mul_assoc]
-    set z : T.G := weylElem (a + 1) p * (n * ν) * y with hz
-    -- the weight of length `a` does not see the new Weyl and Heisenberg factors
-    have h_lower : F.invDepthWeight a x z = F.invDepthWeight a x (weylElem a p * (ν * y)) := by
-      simp [hz, weylElem_succ, weylElem_mul_left_comm, Subgroup.mem_inf.mp hn, mul_assoc]
-    rw [← h_lower]
-    obtain h_far | h_near := em' (F.IsNear (a + 1) z)
-    · simp [invDepthWeight, h_far]
-    · simp [invDepthWeight, h_near, h_near.anti a.val.le_succ, depthWeight_succ, ENNReal.mul_inv,
-        ENNReal.inv_pow]
+          (fun z : T.G ↦ F.depth a z x ^ F.volumeExponent) (weylElem (a + 1) p * (n * ν) * y) :=
+    invDepthWeight_succ_le_mul_indicator a hn
   grw [lintegral_le_of_ae_imp ae_mem_floorUnipotent h_split, lintegral_const_mul _ (by fun_prop),
     Γ.lintegral_depth_pow_section_le a hp hx hy hν]
 
@@ -890,6 +900,22 @@ lemma hasMatrixSize_sub_one_of_forall_stableProducts
       (fun a ha ↦ (isBalanced_of_isNear h_near_y ha).inducedLengthLe) fun a _ ↦ h_dual a
   exact (h_differ.hasMatrixSize_sub_one F.star_levelUnit).mono
 
+/-- If `r` is an adapted head of length `j` (`Γ.IsHead`), `a < j`, and both `z` and
+`(weylElem j r)⁻¹ * z` are near at `j` (`F.IsNear`), then the dual basis vector `e*_a` has length
+at most `8 * 𝔰.ϱ + 7` at `z` (`Γ.LengthLeAt`). -/
+private lemma lengthLeAt_dual_of_isHead {z : T.G} {r : ℕ → Aˣ} (hr : Γ.IsHead j r)
+    (hz : F.IsNear j z) (h_near : F.IsNear j ((weylElem j r)⁻¹ * z)) (ha : a < j) :
+    Γ.LengthLeAt z (8 * 𝔰.ϱ + 7) (Pi.single (eStar a) 1) := by
+  obtain ⟨s, hs, h_box⟩ : ∃ s ∈ partialUnitriangularGroup j, s * z ∈ F.boxSet := hz
+  have h_col : s.val.val *ᵥ Pi.single (eStar a) 1 ∈ Γ.vecsOfSize (8 * 𝔰.ϱ + 1) :=
+    dual_mem_vecsOfSize Γ.hasMatrixSize_boxSet h_near ⟨hs, h_box⟩ hr ha
+  have h_eq : z⁻¹.val.val *ᵥ Pi.single (eStar a) 1 =
+      (s * z)⁻¹.val.val *ᵥ s.val.val *ᵥ Pi.single (eStar a) 1 := by
+    rw [mulVec_mulVec]
+    simp [mul_assoc]
+  rw [LengthLeAt, h_eq]
+  exact mem_vecsOfSize_mono ((Γ.hasMatrixSize_boxSet h_box).inv.mulVec h_col)
+
 /-- Let the heads p, q of length j be adapted (`Γ.IsHead`), and let the inverse of the
 level `F.levelUnit` have size 1 (`Γ.ofSize 1`). Let x, x y, w_p⁻¹ x and w_q⁻¹ x y be near at j
 (`F.IsNear`), where w_p = `weylElem j p` and w_q = `weylElem j q`. Then for a < j the set
@@ -902,18 +928,6 @@ lemma exists_unit_mem_stableProducts_of_isHead {q : ℕ → Aˣ} (hp : Γ.IsHead
     ∃ c : Aˣ, ↑c ∈ F.stableProducts a x y ∧ ↑c⁻¹ ∈ Γ.ofSize (10 * 𝔰.n) := by
   -- At `z = x` and `z = x y` the vector `z⁻¹ e*_a` has size `8 ϱ + 7`, so a small multiple of
   -- `e*_a` is short from both points.
-  have h_len {z : T.G} {r : ℕ → Aˣ} (hr : Γ.IsHead j r) (hz : F.IsNear j z)
-      (h_near : F.IsNear j ((weylElem j r)⁻¹ * z)) :
-      Γ.LengthLeAt z (8 * 𝔰.ϱ + 7) (Pi.single (eStar a) 1) := by
-    obtain ⟨s, hs, h_box⟩ : ∃ s ∈ partialUnitriangularGroup j, s * z ∈ F.boxSet := hz
-    have h_col : s.val.val *ᵥ Pi.single (eStar a) 1 ∈ Γ.vecsOfSize (8 * 𝔰.ϱ + 1) :=
-      dual_mem_vecsOfSize Γ.hasMatrixSize_boxSet h_near ⟨hs, h_box⟩ hr ha
-    have h_eq : z⁻¹.val.val *ᵥ Pi.single (eStar a) 1 =
-        (s * z)⁻¹.val.val *ᵥ s.val.val *ᵥ Pi.single (eStar a) 1 := by
-      rw [mulVec_mulVec]
-      simp [mul_assoc]
-    rw [LengthLeAt, h_eq]
-    exact mem_vecsOfSize_mono ((Γ.hasMatrixSize_boxSet h_box).inv.mulVec h_col)
   obtain ⟨c, hc_size, hc⟩ : ∃ c : Aˣ, ↑c⁻¹ ∈ Γ.ofSize (8 * 𝔰.ϱ + 7 + 2) ∧
       ∀ ω₁ ∈ Γ.vecsOfSize (8 * 𝔰.ϱ + 7), ∀ ω₂ ∈ Γ.vecsOfSize (8 * 𝔰.ϱ + 7),
         (c.val • ω₁, c.val • ω₂) ∈ F.closePairs :=
@@ -921,7 +935,8 @@ lemma exists_unit_mem_stableProducts_of_isHead {q : ℕ → Aˣ} (hp : Γ.IsHead
   let ω : 𝔰.BesselIndex → A := c.val • Pi.single (eStar a) 1
   have h_short : F.IsShortFrom x (x * y) ω := by
     simpa only [ω, IsShortFrom, mulVec_smul] using
-      hc _ (h_len hp hx h_near_x) _ (h_len hq hy h_near_y)
+      hc _ (Γ.lengthLeAt_dual_of_isHead hp hx h_near_x ha) _
+        (Γ.lengthLeAt_dual_of_isHead hq hy h_near_y ha)
   have h_orth : IsOrthogonalBelow a ω := fun b hb ↦ by
     have h_ne : b ≠ a := Fin.ne_of_lt hb
     simp [ω, h_ne]

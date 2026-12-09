@@ -184,6 +184,62 @@ lemma exists_torus_mul_rational_fixes (γ : U W₀.J) :
 
 end RadicalInvariant
 
+/-- If `D` is an automorphic function on `W` right invariant under the elements supported on
+`S ∪ S̄` for a nonempty set `S` of finite places, then `D` is left invariant under the unipotent
+radical of any splitting `H' : W.Splitting W₀ Unit`. -/
+private lemma IsAutFunction.apply_radicalElement_mul {S : Set (FinPlace E)}
+    {D : G E s → ℂ} (hD : IsAutFunction W D) (hS : S.Nonempty)
+    (h_on : HasLevel D (Gf.supportedOn n S)) (H' : W.Splitting W₀ Unit)
+    (c : Matrix m Unit (𝔸 E)) (z : Matrix Unit Unit (𝔸 E)) (g : G E s) :
+    D (H'.radicalElement c z * g) = D g := by
+  -- First, `D` takes the same value at points that agree off `S ∪ S̄`.
+  have h_agree (a b : G E s) (hab : a.adeleMatrix =
+      idemAdele S.conjClosure • a.adeleMatrix + (1 - idemAdele S.conjClosure) • b.adeleMatrix) :
+        D a = D b := by
+    rw [show a = b * closurePart S (b⁻¹ * a) from ext_adeleMatrix
+      (by simpa [-map_mul, ← mul_assoc, ← adeleMatrix_mul b, Matrix.mul_add])]
+    exact h_on _ componentOn_mem_supportedOn b
+  -- In the radical of any splitting `H'` the parameters `(W₀.x⁻¹ Y + y, A + a)` are dense, with
+  -- `Y`, `A` rational and `y`, `a` supported on `S ∪ S̄`; off `S ∪ S̄` such a point is rational.
+  refine ((denseRange_rat_matrix_add (S := S.conjClosure) hS.inl W₀.x).prodMap
+      (denseRange_rat_matrix_add (S := S.conjClosure) hS.inl 1)).eq
+    (f := fun q ↦ D (H'.radicalElement q.1 q.2 * g)) (fun ⟨⟨Y, y⟩, A, a⟩ ↦ ?_)
+    (hD.1.comp (by fun_prop)) continuous_const (c, z)
+  refine (h_agree _ _ ?_).trans (hD.2 _ (H'.radicalElement_mem_Gamma Y ⟨A, rfl⟩) g)
+  simp [radicalElement, smul_sub, mul_left_comm (idemAdele S.conjClosure), Matrix.mul_add,
+    Matrix.add_mul, Matrix.mul_assoc, smul_smul, Matrix.sub_mul]
+  module
+
+/-- If `D` is continuous and left invariant under all unipotent radicals of splittings of `W` with
+complement `W₀`, and on `H.levi` ignores the torus factor, then `D` takes the value `D 1` on every
+element of `H.levi` cut to a finite set `R` of places. -/
+private lemma IsAutFunction.apply_closurePart_levi_eq_apply_one {D : G E s → ℂ}
+    (hD : IsAutFunction W D)
+    (h_rad : ∀ (H' : W.Splitting W₀ Unit) (c : Matrix m Unit (𝔸 E)) (z : Matrix Unit Unit (𝔸 E))
+      (g : G E s), D (H'.radicalElement c z * g) = D g)
+    {F : G E s₀ → ℂ} (hF : ∀ (t : GL Unit (𝔸 E)) (g : G E s₀), D (H.levi (t, g)) = F g)
+    {R : Set (FinPlace E)} (hR : R.Finite) (t : GL Unit (𝔸 E)) (x : G E s₀) :
+    D (closurePart R (H.levi (t, x))) = D 1 := by
+  have h_cut (t : GL Unit (𝔸 E)) (x : G E s₀) :
+      closurePart R (H.levi (t, x)) =
+        H.levi (cutGL (idemAdele_conjClosure_mul_self (S := R)) t, closurePart R x) :=
+    ext_adeleMatrix <| by
+      simp [Splitting.levi, cutGL, ← H.sum_frame_mul_coord_eq_one, -coe_units_inv,
+        Matrix.add_mul, Matrix.mul_add]
+      module
+  -- Weak approximation in `W₀`: up to points trivial on `R`, the rational points are dense.
+  refine (W₀.weak_approximation hR).induction_on x (isClosed_singleton.preimage (hD.1.comp <| by
+    simp only [↓continuous_iff, Splitting.levi, Matrix.mul_assoc, coe_units_inv, inv_subsingleton,
+      diagonal_conjTranspose, MonoidHom.mk'_apply, adeleMatrix_closurePart, adeleMatrix_ofMatrix,
+      smul_add]; fun_prop))
+    fun ⟨⟨_, γ, rfl⟩, k, hk⟩ ↦ ?_
+  obtain ⟨a, ha⟩ := exists_torus_mul_rational_fixes H h_rad R γ
+  have hk' : componentOn m R k = 1 := eq_of_supportedOn componentOn_mem_supportedOn (one_mem _)
+    (by simp +contextual [mem_trivialOn.1 hk])
+  -- Both sides of `ha 1` and of the goal are values of `F`, which ignores the torus.
+  -- The pre-rule `↓h_cut` applies before `closurePart` is unfolded.
+  simpa [hF, ↓h_cut, closurePart, hk', Prod.map] using ha 1
+
 /-- Let `H` split a hyperbolic plane off `W` with complement `W₀`, and let `D` be continuous on the
 adelic unitary group of `W` and left invariant under rational points (`IsAutFunction`). Let `S` be a
 nonempty set of finite places, and let `D` be right invariant (`HasLevel`) under the points
@@ -206,47 +262,10 @@ lemma IsAutFunction.apply_eq_apply_one {S : Set (FinPlace E)}
   -- Strong approximation makes `D` left invariant under both radicals. These generate, with the
   -- torus, the rational points of the Levi factor (Witt), also after cutting to a finite set `R` of
   -- places. Weak approximation and the Iwasawa decomposition reduce to such cut Levi elements.
-  -- First, `D` takes the same value at points that agree off `S ∪ S̄`.
-  have h_agree (a b : G E s) (hab : a.adeleMatrix =
-      idemAdele S.conjClosure • a.adeleMatrix + (1 - idemAdele S.conjClosure) • b.adeleMatrix) :
-        D a = D b := by
-    rw [show a = b * closurePart S (b⁻¹ * a) from ext_adeleMatrix
-      (by simpa [-map_mul, ← mul_assoc, ← adeleMatrix_mul b, Matrix.mul_add])]
-    exact h_on _ componentOn_mem_supportedOn b
-  -- In the radical of any splitting `H'` the parameters `(W₀.x⁻¹ Y + y, A + a)` are dense, with
-  -- `Y`, `A` rational and `y`, `a` supported on `S ∪ S̄`; off `S ∪ S̄` such a point is rational.
   have h_rad (H' : W.Splitting W₀ Unit) (c : Matrix m Unit (𝔸 E)) (z : Matrix Unit Unit (𝔸 E))
-      (g : G E s) : D (H'.radicalElement c z * g) = D g := by
-    refine ((denseRange_rat_matrix_add (S := S.conjClosure) hS.inl W₀.x).prodMap
-        (denseRange_rat_matrix_add (S := S.conjClosure) hS.inl 1)).eq
-      (f := fun q ↦ D (H'.radicalElement q.1 q.2 * g)) (fun ⟨⟨Y, y⟩, A, a⟩ ↦ ?_)
-      (hD.1.comp (by fun_prop)) continuous_const (c, z)
-    refine (h_agree _ _ ?_).trans (hD.2 _ (H'.radicalElement_mem_Gamma Y ⟨A, rfl⟩) g)
-    simp [radicalElement, smul_sub, mul_left_comm (idemAdele S.conjClosure), Matrix.mul_add,
-      Matrix.add_mul, Matrix.mul_assoc, smul_smul, Matrix.sub_mul]
-    module
+      (g : G E s) : D (H'.radicalElement c z * g) = D g :=
+    hD.apply_radicalElement_mul hS h_on H' c z g
   obtain ⟨F, hF⟩ := h_torus (h_rad H)
-  have h_cut (R : Set (FinPlace E)) (t : GL Unit (𝔸 E)) (x : G E s₀) :
-      closurePart R (H.levi (t, x)) =
-        H.levi (cutGL (idemAdele_conjClosure_mul_self (S := R)) t, closurePart R x) :=
-    ext_adeleMatrix <| by
-      simp [Splitting.levi, cutGL, ← H.sum_frame_mul_coord_eq_one, -coe_units_inv,
-        Matrix.add_mul, Matrix.mul_add]
-      module
-  -- Weak approximation in `W₀`: up to points trivial on `R`, the rational points are dense.
-  have h_levi (R : Set (FinPlace E)) (hR : R.Finite) (t : GL Unit (𝔸 E)) (x : G E s₀) :
-      D (closurePart R (H.levi (t, x))) = D 1 := by
-    refine (W₀.weak_approximation hR).induction_on x (isClosed_singleton.preimage (hD.1.comp <| by
-      simp only [↓continuous_iff, Splitting.levi, Matrix.mul_assoc, coe_units_inv, inv_subsingleton,
-        diagonal_conjTranspose, MonoidHom.mk'_apply, adeleMatrix_closurePart, adeleMatrix_ofMatrix,
-        smul_add]; fun_prop))
-      fun ⟨⟨_, γ, rfl⟩, k, hk⟩ ↦ ?_
-    obtain ⟨a, ha⟩ := exists_torus_mul_rational_fixes H h_rad R γ
-    have hk' : componentOn m R k = 1 := eq_of_supportedOn componentOn_mem_supportedOn (one_mem _)
-      (by simp +contextual [mem_trivialOn.1 hk])
-    -- Both sides of `ha 1` and of the goal are values of `F`, which ignores the torus.
-    -- The pre-rule `↓h_cut` applies before `closurePart` is unfolded.
-    simpa [hF, ↓h_cut, closurePart, hk', Prod.map] using ha 1
   -- Weak approximation in `W` leaves points `γ * (1, k)`; here `k` is integral on a cofinite `T`.
   refine (W.weak_approximation finite_empty).eq (fun ⟨γ, k, _⟩ ↦ ?_) hD.1
   -- Iwasawa: `(1, k) * κ = H.radicalElement c z * H.levi (t, x)` with `κ` in the maximal compact
@@ -265,7 +284,7 @@ lemma IsAutFunction.apply_eq_apply_one {S : Set (FinPlace E)}
     _ = D (closurePart Tᶜ ((1, k) * κ)) := by simp [closurePart, mul_assoc, ← hab, Prod.map]
     _ = D (closurePart Tᶜ (H.levi (t, x))) := by
       rw [h_iw, map_mul, closurePart_radicalElement, h_rad]
-    _ = D 1 := h_levi Tᶜ hT t x
+    _ = D 1 := hD.apply_closurePart_levi_eq_apply_one H h_rad hF hT t x
 
 end New.Exchange
 

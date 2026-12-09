@@ -4,6 +4,7 @@ import Mathlib.RingTheory.Coalgebra.CoassocSimps
 import Mathlib.RingTheory.PicardGroup
 import TauCeti.NumberTheory.NumberField.CMField.AdelicLattice
 import TauCeti.LinearAlgebra.Matrix.Range
+import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 public import Lib.Adelic.Reduction.FirstMinimumShortBases
 public import Lib.Adelic.Reduction.MinkowskiTheorems
@@ -45,10 +46,10 @@ Notions from other files:
 
 Known result: Siegel's lemma over number fields (Bombieri–Vaaler). It is stated for lattices in the
 genus of the standard hermitian lattice over a stably unramified CM field
-(`New.HasPrimitiveRoot5040`: `E` contains a primitive `5040`-th root of unity). A subspace is cut
-out by lattice vectors; a power of the product of their norms is bounded by an explicit constant,
-depending on the degree, the codimension and the root discriminant, times its discriminant. Source:
-E. Bombieri, J. Vaaler, On Siegel's lemma, Invent. Math. 73 (1983).
+(`HasEnoughRootsOfUnity E 5040`: `E` contains a primitive `5040`-th root of unity). A subspace is
+cut out by lattice vectors; a power of the product of their norms is bounded by an explicit
+constant, depending on the degree, the codimension and the root discriminant, times its
+discriminant. Source: E. Bombieri, J. Vaaler, On Siegel's lemma, Invent. Math. 73 (1983).
 -/
 
 @[expose] public section
@@ -69,6 +70,8 @@ variable {E P σ τ m n k : Type} [Field E] [NumberField E] [IsCMField E] [Finty
 entry. -/
 abbrev finAdeleMatrix (M : Matrix m n E) : Matrix m n (𝔸f E) := M.map ((↑) : E → 𝔸f E)
 
+/-- Commutes `finAdeleMatrix` with conjugate transpose, used in `classCoord_gram`,
+`exists_isLift`, and `exists_conjTranspose_mul_eq_of_row_mem`. -/
 lemma finAdeleMatrix_conjTranspose (M : Matrix m n E) :
     finAdeleMatrix Mᴴ = (finAdeleMatrix M)ᴴ := by aesop
 
@@ -214,7 +217,7 @@ lemma det_gram_ne_zero {x : Matrix κ (Fin r) E} (hx : HasLeftInv x) : (xᴴ * x
 
 section
 
-variable [HasPrimitiveRoot5040 E]
+variable [HasEnoughRootsOfUnity E 5040]
 
 /-- Let `E` be a CM field with a primitive 5040th root of unity. The generalised index of the Gram
 determinant of the adelic basis `finAdeleMatrix x * a.val` is positive when the columns of `x` are
@@ -281,7 +284,7 @@ lemma exists_integral_sublatticeBasis_factor (hLH : L * H = 1) {V : Submodule E 
   rw [hA, ← Matrix.mul_assoc] at h_int
   simpa only [← Matrix.mul_assoc, hl, Matrix.one_mul] using hl_int.mul h_int
 
-variable [HasPrimitiveRoot5040 E]
+variable [HasEnoughRootsOfUnity E 5040]
 
 /-- Let `E` be a CM field containing a primitive `5040`-th root of unity, and let the finite adelic
 matrix `H` have a left inverse `L`. Let `m = sublatticeBasis hLH V` be the chosen `Ô`-basis of the
@@ -385,37 +388,36 @@ transpose for its complex conjugation. If `x` is a left invertible `κ × t` mat
 `t + s = #κ`, the hermitian orthogonal `ker xᴴ` of its columns has dimension `s`. -/
 lemma finrank_ker_conjTranspose {t s : ℕ} (hts : t + s = Fintype.card κ) {x : Matrix κ (Fin t) E}
     (hx : HasLeftInv x) : Module.finrank E xᴴ.mulVecLin.ker = s := by
-  obtain ⟨k, hk⟩ := hx
-  have h_range : xᴴ.mulVecLin.range = ⊤ :=
-    LinearMap.range_eq_top.2 fun v ↦ ⟨kᴴ *ᵥ v, by simp [← conjTranspose_mul, hk]⟩
-  have h_rank := xᴴ.mulVecLin.finrank_range_add_finrank_ker
-  rw [h_range, finrank_top, Module.finrank_pi, Module.finrank_pi, Fintype.card_fin] at h_rank
-  omega
+  have h := xᴴ.mulVecLin.finrank_range_add_finrank_ker
+  rw [finrank_range_mulVecLin, rank_conjTranspose_of_field, ← finrank_range_mulVecLin,
+    ← colSpan, ← hx.card_eq_finrank_colSpan, Fintype.card_fin, Module.finrank_pi] at h
+  exact Nat.add_left_cancel (h.trans hts.symm)
 
 variable [DecidableEq κ]
 
+omit [DecidableEq κ] in
 /-- Let `E` be a CM field with a chosen CM type (`CMType E`), and let `x`, `y`, `B` be matrices over
 `E`. If the columns of `y` span the hermitian orthogonal `ker xᴴ` of the columns of `x` and `B` is
 invertible, then the hermitian orthogonal of the columns of `y Bᵀ` is the column span of `x`. -/
 lemma ker_conjTranspose_mul_transpose {t s : ℕ} {x : Matrix κ (Fin t) E} {y : Matrix κ (Fin s) E}
     (hy : colSpan y = xᴴ.mulVecLin.ker) {B : Matrix (Fin s) (Fin s) E} (hB : B.det ≠ 0) :
     (y * Bᵀ)ᴴ.mulVecLin.ker = colSpan x := by
+  classical
   have hxy : xᴴ * y = 0 := mul_eq_zero_of_colSpan_le_ker hy.le
   have hyx : yᴴ * x = 0 := by simpa using congrArg conjTranspose hxy
-  obtain ⟨f, g, h_split⟩ := exists_mul_add_mul_eq_one hy.ge
-  have h_split' : fᴴ * yᴴ + x * gᴴ = 1 := by simpa using congrArg conjTranspose h_split
-  refine le_antisymm ?_ ?_
-  · intro v (hv : (y * Bᵀ)ᴴ *ᵥ v = 0)
-    refine ⟨gᴴ *ᵥ v, ?_⟩
-    have hyv : yᴴ *ᵥ v = 0 := by simpa [hB] using congrArg (Bᵀᴴ⁻¹ *ᵥ ·) hv
-    calc x *ᵥ gᴴ *ᵥ v = (fᴴ * yᴴ + x * gᴴ) *ᵥ v := by
-          rw [add_mulVec, ← mulVec_mulVec, hyv, mulVec_zero, zero_add, mulVec_mulVec]
-      _ = v := by rw [h_split', one_mulVec]
+  refine (Submodule.eq_of_le_of_finrank_eq ?_ ?_).symm
   · simp [IsConcreteLE.le_iff, hyx, Matrix.mul_assoc]
+  -- Both spaces have codimension equal to the rank of y.
+  have hx := xᴴ.mulVecLin.finrank_range_add_finrank_ker
+  rw [← hy, add_comm] at hx
+  have hB' : IsUnit Bᵀ.det := by simpa using hB
+  simpa only [colSpan, finrank_range_mulVecLin, rank_conjTranspose_of_field,
+    rank_mul_eq_left_of_isUnit_det _ _ hB', Nat.add_left_cancel_iff] using
+    hx.trans (y * Bᵀ)ᴴ.mulVecLin.finrank_range_add_finrank_ker.symm
 
 /-- In a finite adelic unitary translate of the standard lattice, complementary orthogonal
 subspaces cut out saturated lattices of equal discriminant. -/
-lemma sublatticeDiscriminant_eq_of_orthogonal [HasPrimitiveRoot5040 E] (u : Gf E κ)
+lemma sublatticeDiscriminant_eq_of_orthogonal [HasEnoughRootsOfUnity E 5040] (u : Gf E κ)
     {V W : Submodule E (κ → E)} (hdim : finrank E V + finrank E W = card κ)
     (hVW : ∀ v ∈ V, ∀ w ∈ W, star v ⬝ᵥ w = 0) :
     sublatticeDiscriminant u.val.val_inv V = sublatticeDiscriminant u.val.val_inv W := by
@@ -447,16 +449,15 @@ lemma sublatticeDiscriminant_eq_of_orthogonal [HasPrimitiveRoot5040 E] (u : Gf E
       genIndex ((u.val.inv * m)ᴴ * (u.val.inv * m)).det := by
     set F : Matrix κ (Fin (finrank E V)) (𝔸f E) := u.val.inv * m
     -- Take the extra columns to be zero, with `c = 1`; the Gram matrix is then block diagonal.
-    obtain ⟨-, h_jacobi⟩ := jacobi_perp_discriminant (p := (0 : Matrix κ κ (𝔸f E))) (c := 1)
-      (show IsUnimodular (Ô E) (1 : Matrix κ κ (𝔸f E)) by simp [IsUnimodular]) hm_prim.1 hw_prim
-      (by rwa [Matrix.mul_one]) (by simp [hdim]) rfl (.inl hm_prim.hasLeftInv)
     have h_block : (fromCols F 0)ᴴ * (1 : Matrix κ κ (𝔸f E)) * fromCols F (0 : Matrix κ κ (𝔸f E)) +
         fromBlocks 0 0 0 ((1 : (𝔸f E)ˣ) • 1) =
           fromBlocks (Fᴴ * F) 0 0 (1 : Matrix κ κ (𝔸f E)) := by
       rw [Matrix.mul_one, conjTranspose_fromCols_eq_fromRows_conjTranspose, fromRows_mul_fromCols]
       simp [fromBlocks_add]
-    rw [h_index, h_block] at h_jacobi
-    simpa using h_jacobi
+    simpa [↓h_index, ↓h_block] using genIndex_det_orthogonal_mul_submoduleIndex_sq
+      (show IsUnimodular (Ô E) (1 : Matrix κ κ (𝔸f E)) by simp [IsUnimodular])
+      hm_prim.1 hm_prim.hasLeftInv hw_prim (by rwa [Matrix.mul_one]) (by simp [hdim])
+      (0 : Matrix κ κ (𝔸f E)) 1
   rw [h_gram, h_gram] at h_disc
   exact congrArg Real.sqrt h_disc.symm
 
@@ -569,7 +570,7 @@ lemma exists_det_ne_zero_prod_frameLength_le {s : ℕ} (r : InfinitePlace E → 
 
 end Steps
 
-variable {E : Type} [Field E] [CMType E] [HasPrimitiveRoot5040 E] {κ : Type} [Fintype κ]
+variable {E : Type} [Field E] [CMType E] [HasEnoughRootsOfUnity E 5040] {κ : Type} [Fintype κ]
   [DecidableEq κ]
 
 /-- A form of Siegel's lemma (compare Bombieri–Vaaler). A subspace `T` of `E^κ` of codimension `s`
@@ -679,7 +680,7 @@ lemma exists_inv_sublatticeDiscriminant_pow_le_prod (u : Gf E κ) {T : Submodule
         (by rwa [div_mul_eq_mul_div, one_le_div (by positivity)])
     _ = _ := by simp [P, field, prod_pow, prod_mul_distrib]
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- The nonzero vectors of the moved lattice have norms and mutual distances at least one.
 For `f` infinite places, `k = #κ` and `n = f (k + 1)`, the exponent `2 n` exceeds the real dimension
 `2 f k` by at least two. Their inverse norm powers are summable with sum at most `5 ^ (2 n)`. -/

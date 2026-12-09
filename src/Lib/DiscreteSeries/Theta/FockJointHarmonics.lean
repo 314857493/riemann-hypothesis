@@ -61,6 +61,7 @@ namespace New
 variable {R C ι : Type} [Fintype R] [Fintype C]
   {ε : R → ℤˣ} {ε' : C → ℤˣ} {l : HCParam ε} {l' : HCParam ε'} {T : FockDualPair ε ε' ι}
 
+/-- Every unit of `ℤ` coerces to `1` or `-1`. -/
 @[local grind .] theorem DiscreteSeries.int_unit_val_eq_one_or_neg_one (x : ℤˣ) :
     (x : ℤ) = 1 ∨ (x : ℤ) = -1 :=
   Int.isUnit_iff.1 x.isUnit
@@ -487,6 +488,19 @@ private theorem DiscreteSeries.exists_coeff_pderiv_ne_zero_of_coeff_zero {H : Mv
   · by_contra h_ne
     grind [n_min m (mem_support_iff.2 h_ne), Finsupp.degree_single]
 
+/-- The operators `X u * ∂ v` preserve total degree, so if every monomial of `H` of degree at most
+`t.degree` has zero coefficient, then `(X u * pderiv v H).coeff t = 0`. -/
+private lemma DiscreteSeries.coeff_X_mul_pderiv_eq_zero {H : MvPolynomial ι ℂ} {t : ι →₀ ℕ}
+    (h_low : ∀ m : ι →₀ ℕ, m.degree ≤ t.degree → H.coeff m = 0) (u v : ι) :
+    (X u * pderiv v H).coeff t = 0 := by
+  classical
+  rw [coeff_X_mul']
+  refine ite_eq_right_iff.2 fun hu ↦ ?_
+  have h_deg : (t - Finsupp.single u 1 + Finsupp.single v 1).degree = t.degree := by
+    conv_rhs => rw [← t.sub_add_single_one_cancel (Finsupp.mem_support_iff.1 hu)]
+    simp only [map_add, Finsupp.degree_single]
+  rw [coeff_pderiv, h_low _ h_deg.le, zero_mul]
+
 /-- A nonzero polynomial `F` that vanishes at `x` depends on a variable `i` that is not an
 eigendirection at `x`: `F` is an eigenvector of no linear vector field `∑ k, X (a k) * ∂ (b k)`
 whose only nonzero term at `x` is a multiple of `∂ i`. -/
@@ -502,14 +516,6 @@ theorem DiscreteSeries.exists_not_isEigenDirection {F : MvPolynomial ι ℂ} {x 
     exists_coeff_pderiv_ne_zero_of_coeff_zero H_ne (by simp [hH, ← constantCoeff_eq, hx])
   refine ⟨i, fun h_zero ↦ coeff_pderiv_ne (by simp [hH, h_zero]), ?_⟩
   rintro ⟨κ, S, a, b, j, μ, hj, rfl, only_j, eigen⟩
-  -- The operators `X u * ∂ v` keep the degree, so they do not contribute to the coefficient of `t`.
-  have coeff_X_mul_pderiv (u v : ι) : (X u * pderiv v H).coeff t = 0 := by
-    rw [coeff_X_mul']
-    refine ite_eq_right_iff.2 fun hu ↦ ?_
-    have h_deg : (t - Finsupp.single u 1 + Finsupp.single v 1).degree = t.degree := by
-      conv_rhs => rw [← t.sub_add_single_one_cancel (Finsupp.mem_support_iff.1 hu)]
-      simp only [map_add, Finsupp.degree_single]
-    rw [coeff_pderiv, coeff_low _ h_deg.le, zero_mul]
   refine mul_ne_zero ((only_j j).2 rfl) coeff_pderiv_ne ?_
   calc x (a j) * (pderiv (b j) H).coeff t
       = ∑ k ∈ S, x (a k) * (pderiv (b k) H).coeff t := by
@@ -518,7 +524,7 @@ theorem DiscreteSeries.exists_not_isEigenDirection {F : MvPolynomial ι ℂ} {x 
         rw [of_not_not (mt (only_j k).1 hk), zero_mul]
     _ = (taylor x (∑ k ∈ S, X (a k) * pderiv (b k) F)).coeff t := by
         simp only [map_sum, map_mul, taylor_X, ← pderiv_taylor, ← hH, coeff_sum]
-        simp [add_mul, coeff_X_mul_pderiv]
+        simp [add_mul, coeff_X_mul_pderiv_eq_zero coeff_low]
     _ = 0 := by simp [eigen, ← hH, coeff_low t le_rfl]
 
 namespace IsMatch

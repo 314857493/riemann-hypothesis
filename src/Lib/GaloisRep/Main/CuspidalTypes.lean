@@ -8,6 +8,7 @@ import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Cocharacter
 public import Lib.Shimura.HeckeTower.HeckeData
 public import Lib.GaloisRep.Main.LocalConditions
 public import Lib.GaloisRep.Pseudocharacter.SemisimpleRepresentations
@@ -389,6 +390,16 @@ namespace New.GaloisRep
 
 variable {ℓ : ℕ} [ThePrime ℓ]
 
+/-- The representation `g ↦ f' (s g)` of `Gal(Ω/E)` on the rows `Fin (∑ i, d i)`, for a
+homomorphism `s` to a product `∏ᵢ M_{d i}(ℚ̄_ℓ)` of matrix algebras and a `ℚ̄_ℓ`-algebra map `f'`
+from this product to square matrices of size `∑ i, d i`. -/
+noncomputable abbrev piMatrixRep {E : Type} [Field E] [EmbeddedNumberField E] {b : ℕ}
+    {d : Fin b → ℕ}
+    (f' : PiMatrix (PadicAlgCl ℓ) d →ₐ[PadicAlgCl ℓ]
+      Matrix (Fin (∑ i, d i)) (Fin (∑ i, d i)) (PadicAlgCl ℓ))
+    (s : Gal(Ω/E) →* PiMatrix (PadicAlgCl ℓ) d) : GalRep ℓ E (Fin (∑ i, d i)) :=
+  .toHomUnits (.comp f' s)
+
 /-- Let `ρ τ` be continuous representations of `Gal(Ω/E)` by matrices over `ℚ̄_ℓ = PadicAlgCl ℓ`
 (`(ρ τ).rep`, rows indexed by `(ρ τ).Index`), one for each index `τ` of a finite type. Some
 continuous representation `σ` with non-degenerate trace form has as trace the sum of the traces of
@@ -429,11 +440,11 @@ lemma jump_eq_zero_of_jump_eq_zero_of_trace_eq_one
     (hf : ∀ g : Gal(Ω/E), f (s g) = (σ g).val)
     (f'_trace : ∀ i : Fin b, (f' (piMatrixUnit i)).trace = 1) {A : ClosurePlace}
     [PadicPlaceEmbedding E A ℓ] {γ : PadicAlgCl ℓ →ₐ[ℤ_[ℓ]] ℂ_[ℓ]} {u : ℤ}
-    (h_jump : jump (decompRep (.toHomUnits (.comp f' s) : GalRep ℓ E (Fin (∑ i, d i))) A) γ u = 0) :
+    (h_jump : jump (decompRep (piMatrixRep f' s) A) γ u = 0) :
     jump (decompRep σ A) γ u = 0 := by
   -- Let `r = f' ∘ s`. As `r` has no jump `u`, a period map `ψ` of `σ` vanishes on the images of all
   -- intertwiners from `r` to `σ`, and these images span.
-  let r : GalRep ℓ E (Fin (∑ i, d i)) := .toHomUnits (.comp f' s)
+  let r := piMatrixRep f' s
   rw [jump_eq_zero_iff] at h_jump ⊢
   intro ψ hψ
   refine ψ.ext fun v ↦ ?_
@@ -472,7 +483,7 @@ for all `g` and `trace (f' (piMatrixUnit i)) = 1` for all `i : Fin b`, and let `
 matrices with `proj * incl = 1` and `(σ g).val * incl = incl * f' (s g)` for all `g`. Given a jump
 family `J : (E →+* ℂ) → Multiset ℤ`, a finite place `w` of `E`, and a polynomial
 `P : (PadicAlgCl ℓ)[X]`, if `IsSphericalAbove (ρ τ).rep OccursIn (Set.indicator {τ} J) w P` holds
-for every embedding `τ : E →+* ℂ`, then `IsSphericalAbove (.toHomUnits (.comp f' s)) OccursIn J w P`
+for every embedding `τ : E →+* ℂ`, then `IsSphericalAbove (piMatrixRep f' s) OccursIn J w P`
 holds as well. -/
 private lemma isSphericalAbove_of_trace_eq_sum_retract
     [PadicIso ℓ] {E m : Type} [Field E] [EmbeddedNumberField E] [Fintype m] [DecidableEq m] {b : ℕ}
@@ -489,13 +500,12 @@ private lemma isSphericalAbove_of_trace_eq_sum_retract
     {incl : Matrix m (Fin (∑ i, d i)) (PadicAlgCl ℓ)}
     {proj : Matrix (Fin (∑ i, d i)) m (PadicAlgCl ℓ)}
     (h_proj_incl : proj * incl = 1)
-    (intertwine : ∀ g : Gal(Ω/E), (σ g).val * incl =
-      incl * ((.toHomUnits (.comp f' s) : GalRep ℓ E (Fin (∑ i, d i))) g).val)
+    (intertwine : ∀ g : Gal(Ω/E), (σ g).val * incl = incl * (piMatrixRep f' s g).val)
     {J : (E →+* ℂ) → Multiset ℤ} {w : FinPlace E} {P : (PadicAlgCl ℓ)[X]}
     (h_spherical : ∀ τ : E →+* ℂ, IsSphericalAbove (ρ τ).rep OccursIn (Set.indicator {τ} J) w P) :
-    IsSphericalAbove (.toHomUnits (.comp f' s) : GalRep ℓ E (Fin (∑ i, d i))) OccursIn J w P := by
+    IsSphericalAbove (piMatrixRep f' s) OccursIn J w P := by
   classical
-  let r : GalRep ℓ E (Fin (∑ i, d i)) := .toHomUnits (.comp f' s)
+  let r := piMatrixRep f' s
   -- Fix a place `A` over `w`.
   intro A hA
   -- The clauses for each `ρ τ` at `A`.
@@ -569,7 +579,7 @@ lemma exists_rep_span_diagonal [PadicIso ℓ] {E : Type} [Field E]
   -- Each factor occurs in `f` and occurs once in `f'`, so `f'` is a retract of `f`.
   obtain ⟨incl, proj, h_proj_incl, h_incl⟩ :=
     exists_retract_of_trace_map_piMatrixUnit_eq_one f f' f_ne f'_trace
-  let r : GalRep ℓ E (Fin (∑ i, d i)) := .toHomUnits (.comp f' s)
+  let r := piMatrixRep f' s
   have intertwine (g : Gal(Ω/E)) : (σ g).val * incl = incl * (r g).val :=
     (congrArg (· * incl) (hf g).symm).trans (h_incl (s g))
   refine ⟨_, r, .of_coeHom_comp ?_, diagonal_mem_span_range_blockDiagonal s s_span, ?_⟩
@@ -589,7 +599,7 @@ end MultiplicityFreeSum
 
 section HodgeTateCocharacter
 
-open Finset Matrix LaurentPolynomial
+open LaurentPolynomial
 
 /-- Let `p` be a prime, `x i ∈ ℂ_p` and `κ i` integers. The absolute Galois group `G_p = Gp p` of
 `ℚ_p` (that is, Gal(Q̄_p/Q_p)) acts on `ℂ_p` by `g • ·`, and `χ = cyclotomicGp` is its p-adic
@@ -600,35 +610,16 @@ lemma New.Period.aeval_cocharacter_eq_zero {p : ℕ} [ThePrime p] {n : Type _} [
     (x : n → ℂ_[p]) (F : MvPolynomial n ℂ_[p])
     (h : ∀ᶠ g : Gp p in nhds 1, F.aeval (fun i : n ↦ (cyclotomicGp g ^ (-κ i)).val • g • x i) = 0) :
     F.aeval (fun i : n ↦ T (κ i) * C (x i)) = 0 := by
-  -- View `F` as the vector of its coefficients, indexed by its monomials `ν`. The vectors that
-  -- vanish at the twisted translates form a space `W` stable under the twisted Galois action, so
-  -- by `le_of_hodgeTate_stable` it suffices to treat vectors of pure weight.
-  simp only [F.aeval_def, F.eval₂_eq', ← F.support.sum_coe_sort, ← Algebra.smul_def] at h ⊢
-  obtain ⟨V, hV⟩ := NonarchimedeanGroup.is_nonarchimedean _ h
-  -- `u ν` is the weight of the monomial `ν`; `W` consists of the vectors that vanish at the
-  -- translates by all `g` in the open subgroup `V`, and `W'` of those that vanish at `T ^ κ * x`.
-  let u (ν : F.support) : ℤ := ∑ i, ν.val i * κ i
-  let W : Submodule ℂ_[p] (F.support → ℂ_[p]) := (of fun (ν : F.support) (g : V) ↦
-    ∏ i, ((cyclotomicGp g ^ (-κ i)).val • (g : Gp p) • x i) ^ ν.val i).vecMulLinear.ker
-  let W' : Submodule ℂ_[p] (F.support → ℂ_[p]) := (Fintype.linearCombination ℂ_[p]
-    fun ν : F.support ↦ ∏ i, (T (κ i) * C (x i)) ^ ν.val i).ker
-  refine le_of_hodgeTate_stable le_rfl u W W'
-    (fun a ha ↦ ?_) (fun v ν hv _ h_supp _ _ ↦ ?_) (funext fun g ↦ hV g.prop)
-  · -- Stability: for `k ∈ V`, apply `k` to the equation of `W` at `k⁻¹ * g`.
-    filter_upwards [V.mem_nhds_one] with k hk
-    refine LinearMap.mem_ker.mpr (funext fun g ↦ ?_)
-    have zpow_sum (f : n → ℤ) : cyclotomicGp k ^ ∑ i, f i = ∏ i, cyclotomicGp k ^ f i := by
-      simpa [-map_prod] using map_prod (zpowersHom _ (cyclotomicGp k)) (.ofAdd ∘ f) univ
-    simpa [u, mul_pow, smul_smul, smul_prod', dotProduct, _root_.zpow_mul', vecMul, smul_sum,
-      zpow_sum, mul_zpow, smul_pow, prod_smul, smul_comm k, prod_mul_distrib] using
-      congrArg (k • ·) (congrFun (LinearMap.mem_ker.mp ha) (⟨k, hk⟩⁻¹ * g))
-  · -- For `v` of pure weight `u ν`, the equation of `W'` is that of `W` at `1`, times `T (u ν)`.
-    have h_one : ∑ l, (v l : ℂ_[p]) * ∏ i, x i ^ (l : n →₀ ℕ) i = 0 := by
-      simpa [vecMul, dotProduct] using congrFun (LinearMap.mem_ker.mp hv) 1
-    calc ∑ l, (v l : ℂ_[p]) • ∏ i, (T (κ i) * C (x i)) ^ (l : n →₀ ℕ) i
-        = ∑ l, ((v l : ℂ_[p]) * ∏ i, x i ^ (l : n →₀ ℕ) i) • T (u ν) :=
-          sum_congr rfl fun l _ ↦ (h_supp l).elim
-            (fun hl ↦ by simp [← hl, u, T, C, -single_eq_C_mul_T]) (fun hl ↦ by simp [hl])
-      _ = 0 := by rw [← sum_smul, h_one, zero_smul]
+  -- Translate the cyclotomic twist into Tau Ceti's `PadicComplex.twist`.
+  have h_twist (k : ℤ) (g : Gp p) :
+      PadicComplex.twist k g.toRingEquiv = algebraMap ℤ_[p] ℂ_[p] (cyclotomicGp g ^ k).val := by
+    simp [PadicComplex.twist_def, IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] ℂ_[p],
+      cyclotomicGp, cyclotomicChar]
+  have h' : ∀ᶠ g : Gp p in nhds 1,
+      MvPolynomial.eval (fun i : n ↦ PadicComplex.twist (-κ i) g.toRingEquiv * g • x i) F = 0 :=
+    h.mono fun g hg ↦ by
+      simpa only [h_twist, ← Algebra.smul_def, MvPolynomial.aeval_eq_eval] using hg
+  simpa only [mul_comm (C _)] using
+    PadicComplex.aeval_C_mul_T_eq_zero_of_eventually_eval_twist_eq_zero h'
 
 end HodgeTateCocharacter

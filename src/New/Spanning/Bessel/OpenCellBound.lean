@@ -1,6 +1,7 @@
 module
 
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.OpenCell
+import TauCeti.Analysis.Matrix.DeterminantBound.L2OpNorm
 import TauCeti.Analysis.Matrix.L2OpNorm
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Order.Star.Real
@@ -86,7 +87,7 @@ lemma l2_opNorm_le_pow_four {l : ℕ} {M : ℝ} (hl : l ≤ M) {A : Matrix (Fin 
 
 private lemma norm_det_le_of_entry_bound {l : ℕ} {M : ℝ} (hl : l ≤ M) {A : Matrix (Fin l) (Fin l) ℂ}
     (hA : ∀ a b, ‖A a b‖ ≤ M ^ 2) : ‖A.det‖ ≤ (M ^ 4) ^ l := by
-  refine norm_det_le_norm_pow.trans ?_
+  refine (Matrix.norm_det_le_l2_opNorm_pow _).trans ?_
   rw [card_fin]
   exact pow_le_pow_left₀ (norm_nonneg A) (l2_opNorm_le_pow_four hl hA) l
 
@@ -127,26 +128,13 @@ lemma gramDiscReal_div_two_le_and_isBoundedInCell {M P : ℝ} {Z' : 𝔰.FrameMa
     (hZ : ∀ a b : Fin (𝔰.ϱ + 1), ‖Z a b‖ ≤ M ^ 2) (hP : M ^ (9 * 𝔰.n) ≤ P)
     (hZ' : Z' ∈ ball Z (P ^ 6)⁻¹) :
     gramDiscReal Z / 2 ≤ gramDiscReal Z' ∧ IsBoundedInCell Z' P := by
-  -- The number `P / 2` bounds the sizes at `Z`, and `Z'` is a small perturbation of `Z`.
-  have hnM : 𝔰.n ≤ M := (Nat.cast_succ 𝔰.ϱ).trans_le (by linarith)
-  have hM_one : 1 ≤ M := by linarith
-  have h_pow : M ^ (8 * 𝔰.n) ≤ P / 2 := by
-    have h_succ : M ^ (8 * 𝔰.n + 1) ≤ P :=
-      (pow_le_pow_right₀ hM_one (by dsimp only [Shape.n]; omega)).trans hP
-    nlinarith [pow_pos (one_pos.trans_le hM_one) (8 * 𝔰.n), pow_succ M (8 * 𝔰.n)]
-  have hM_half : M ≤ P / 2 :=
-    (le_self_pow₀ hM_one (by dsimp only [Shape.n]; omega)).trans h_pow
-  have h_cell : IsBoundedInCell Z (P / 2) :=
-    isBoundedInCell_of_inv_le_gramDiscReal h_disc hnM hZ h_pow
-  have hP_pos : 0 < P := by linarith
-  have h_near : Z' ∈ ball Z ((P / 2) ^ 6)⁻¹ :=
-    ball_subset_ball
-      (inv_anti₀ (pow_pos (half_pos hP_pos) 6)
-        (pow_le_pow_left₀ (half_pos hP_pos).le (half_le_self hP_pos.le) 6))
-      hZ'
-  refine ⟨h_cell.gramDiscReal_div_two_le (by linarith) (hnM.trans hM_half) h_near, ?_⟩
-  simpa only [mul_div_cancel₀ P two_ne_zero] using h_cell.of_mem_ball (by linarith) h_near
+  obtain ⟨h_disc', h_cell⟩ := Matrix.gramDisc_div_two_le_and_isBoundedInCell hZ
+    (h_disc.trans_eq (gramDiscReal_eq_gramDisc Z)) hM hP (mem_ball_iff_norm.1 hZ').le
+  rw [gramDiscReal_eq_gramDisc, gramDiscReal_eq_gramDisc]
+  exact ⟨h_disc', isBoundedInCell_of_matrix h_cell⟩
 
+/-- Expands `‖u‖ₑ ^ 2` coordinatewise on `EuclideanSpace ℂ I`, used in
+`sum_enorm_sq_integral_mul_star` and `OpenCellPairing.lean`. -/
 theorem euclidean_enorm_sq_eq_sum {I : Type*} [Fintype I] (u : EuclideanSpace ℂ I) :
     ‖u‖ₑ ^ 2 = ∑ i : I, ‖u i‖ₑ ^ 2 := by
   simp [eNorm_eq_nnNorm, u.nnNorm_eq, ← ENNReal.coe_pow]
@@ -513,6 +501,31 @@ lemma New.BesselSystem.lintegral_indicator_mul_enorm_sq_le
     (measurable_one.indicator hA) h_invariant h_fibre h_frame (one_le_mul_of_one_le_of_one_le hR hR)
   rwa [X.isCutPair.lintegral_sq_full_eq] at h_le
 
+/-- For a measurable set `A`, a measurable function `φ : α → ℂ`, and a measurable function
+`W : α → EuclideanSpace ℂ I`, summing `∫⁻ y, ‖A.indicator φ y * star (W y j)‖ₑ ^ 2 ∂μ` over `j : I`
+equals `∫⁻ y, ‖φ y‖ₑ ^ 2` against `μ.withDensity fun y ↦ A.indicator 1 y * ‖W y‖ₑ ^ 2`. -/
+private lemma New.sum_lintegral_enorm_indicator_mul_star_sq {α I : Type*} [MeasurableSpace α]
+    [Fintype I] {μ : Measure α} {A : Set α} (hA : MeasurableSet A) {φ : α → ℂ} (hφ : Measurable φ)
+    {W : α → EuclideanSpace ℂ I} (hW : Measurable W) :
+    ∑ j : I, ∫⁻ y : α, ‖A.indicator φ y * star (W y j)‖ₑ ^ 2 ∂μ =
+      ∫⁻ y : α, ‖φ y‖ₑ ^ 2 ∂μ.withDensity fun y ↦ A.indicator 1 y * ‖W y‖ₑ ^ 2 := by
+  have h_dens_meas : Measurable fun y : α ↦ A.indicator 1 y * ‖W y‖ₑ ^ 2 :=
+    (measurable_one.indicator hA).mul ((continuous_eNorm.measurable.comp hW).pow_const 2)
+  have h_term_meas (j : I) : Measurable fun y : α ↦ ‖A.indicator φ y * star (W y j)‖ₑ ^ 2 :=
+    ((hφ.indicator hA).mul
+      (continuous_star.measurable.comp
+        ((PiLp.continuous_apply 2 _ j).measurable.comp hW))).eNorm.pow_const 2
+  rw [← lintegral_finsetSum _ fun j _ ↦ h_term_meas j,
+    lintegral_withDensity_eq_lintegral_mul _ h_dens_meas (hφ.eNorm.pow_const 2)]
+  refine lintegral_congr fun y ↦ ?_
+  -- Pull out the scalar weight before summing the squared coordinates of W.
+  simp only [eNorm_mul, mul_pow, Complex.star_def, RCLike.eNorm_conj, ← mul_sum,
+    ← euclidean_enorm_sq_eq_sum, Pi.mul_apply]
+  by_cases hy : y ∈ A
+  · simp only [Set.indicator_of_mem hy, Pi.one_apply, one_mul]
+    exact mul_comm _ _
+  · simp only [Set.indicator_of_notMem hy, eNorm_zero, zero_pow two_ne_zero, zero_mul]
+
 /-- Let `W` be a continuous Bessel function on the unitary group `G₁`. Let `A` be compact, `g`
 measurable, and `s` and all `t x` in the Bessel subgroup `besselS`. Suppose that
 `∫_S ‖∫ β y • W (g x * y)‖² dμ(x) ≤ K ∫ ‖β‖²` for all measurable integrable weights `β` that vanish
@@ -548,21 +561,9 @@ lemma New.isL2Contraction_of_columns {I : Type*} [Fintype I] [DecidableEq I]
       ∫⁻ x in S, ‖∫ y, β j y • W (g x * y)‖ₑ ^ 2 ∂μ ≤ K * ∫⁻ y, ‖β j y‖ₑ ^ 2 :=
     h_bound (β j) (hβ_meas j) (hβ j) fun y hy ↦
       Set.mem_of_indicator_ne_zero (left_ne_zero_of_mul hy)
-  have h_dens_meas : Measurable fun y : 𝔰.G₁ ↦ A.indicator 1 y * ‖W y‖ₑ ^ 2 :=
-    (measurable_one.indicator hA_meas).mul
-      ((continuous_eNorm.comp W.continuous).measurable.pow_const 2)
   have h_weight : ∑ j, ∫⁻ y, ‖β j y‖ₑ ^ 2 =
-      ∫⁻ y, ‖φ y‖ₑ ^ 2 ∂volume.withDensity fun y ↦ A.indicator 1 y * ‖W y‖ₑ ^ 2 := by
-    rw [← lintegral_finsetSum' _ fun j _ ↦ (hβ j).aestronglyMeasurable.eNorm.pow_const 2,
-      lintegral_withDensity_eq_lintegral_mul _ h_dens_meas (hφ.eNorm.pow_const 2)]
-    refine lintegral_congr fun y ↦ ?_
-    -- Pull out the scalar weight before summing the squared coordinates of W.
-    simp only [β, eNorm_mul, mul_pow, Complex.star_def, RCLike.eNorm_conj, ← mul_sum,
-      ← euclidean_enorm_sq_eq_sum, Pi.mul_apply]
-    by_cases hy : y ∈ A
-    · simp only [Set.indicator_of_mem hy, Pi.one_apply, one_mul]
-      exact mul_comm _ _
-    · simp only [Set.indicator_of_notMem hy, eNorm_zero, zero_pow two_ne_zero, zero_mul]
+      ∫⁻ y, ‖φ y‖ₑ ^ 2 ∂volume.withDensity fun y ↦ A.indicator 1 y * ‖W y‖ₑ ^ 2 :=
+    New.sum_lintegral_enorm_indicator_mul_star_sq hA_meas hφ W.continuous.measurable
   have h_col_meas (j : I) : Measurable fun x : T ↦ ‖∫ y : 𝔰.G₁, β j y • W (g x * y)‖ₑ ^ 2 :=
     (continuous_eNorm.measurable.comp <| New.measurable_integral <|
       ((hβ_meas j).comp measurable_snd).smul <|

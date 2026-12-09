@@ -80,10 +80,6 @@ section Ainf
 open MulSemiringAction Variety Polynomial PreTilt IsOfFinOrder nonZeroDivisors WittVector Perfection
   NeZero Ideal.Quotient Fact ZMod ValuationRing Cardinal Complex IsPrimitiveRoot
 
-/-- The complex numbers and the algebraic closure of ℚ_p have the same cardinality. -/
-lemma _root_.New.mk_complex_eq_mk_padicAlgCl {p : ℕ} [Fact p.Prime] : #ℂ = #(PadicAlgCl p) :=
-  mk_complex.trans (TauCeti.Padic.cardinalMk_eq_continuum_of_isAlgebraic p (PadicAlgCl p)).symm
-
 variable {p : ℕ} [ThePrime p]
 
 open TauCeti.Huber TauCeti.Perfectoid in
@@ -113,10 +109,17 @@ def OFlat : Type := PreTilt OC p
 /-- The ring A_inf of p-typical Witt vectors over the tilt O^♭ of the ring of integers of C_p. -/
 abbrev Ainf : Type := WittVector p OFlat
 
+section CFlatDeriving
+
+-- Use the injection into the fraction ring directly to derive faithful scalar action.
+attribute [local instance 2000] IsFractionRing.instFaithfulSMul
+
 /-- The fraction field C^♭ of the tilt O^♭ of the ring of integers of C_p. -/
 @[instance_reducible]
 def CFlat : Type := FractionRing OFlat
   deriving Field, Algebra OFlat, IsFractionRing OFlat, FaithfulSMul OFlat, CharP _ p
+
+end CFlatDeriving
 
 /-- The ring W(C^♭) of p-typical Witt vectors over the fraction field C^♭ of O^♭. -/
 @[instance_reducible]
@@ -738,9 +741,7 @@ lemma tau_dvd_of_theta_frobEnd (h_theta : ∀ j : ℕ, theta (frobEnd^[j + 1] a)
 
 /-- `p` is a prime element of `A_inf`, because `A_inf / p = O^♭` is a domain. -/
 lemma Ainf.prime_p : Prime (p : Ainf) :=
-  -- `p ∣ x` means that the constant coefficient of `x` in the domain `O^♭` is zero
-  (span_singleton_prime (p_ne_zero p OFlat)).mp
-    (ker_constantCoeff (k := OFlat) ▸ ker_isPrime constantCoeff)
+  WittVector.prime_p
 
 /-- If `p` does not divide `δ`, every non-unit of `A_inf` lies in the radical of `(p, δ)`. -/
 lemma Ainf.mem_radical_of_not_isUnit (h : ¬IsUnit a) (hδ : ¬↑p ∣ δ) :
@@ -756,8 +757,8 @@ lemma Ainf.exists_frobEnd_sub_xi_pow_mul_eq (n : ℕ) (x : Ainf) :
   have h_aic : IsAbsIntegrallyClosed OFlat := OFlat.isAbsIntegrallyClosed
   simpa only [frobEnd_eq_frobenius] using artin_schreier_witt (xi ^ n) x
 
-/-- Multiplication by a prime `q` can be cancelled against a power of `q` in the ideal
-`(q ^ (n + 1), d)` when `q` does not divide `d`. -/
+/-- In a domain, when `q` is prime and does not divide `d`, `q * x` lies in the ideal
+`(q ^ (n + 1), d)` if and only if `x` lies in `(q ^ n, d)`. -/
 lemma _root_.Prime.mul_mem_span_pair_pow_succ_iff {R : Type*} [CommRing R] [IsDomain R]
     {q d x : R} (hq : Prime q) (hd : ¬q ∣ d) (n : ℕ) :
     q * x ∈ Ideal.span {q ^ (n + 1), d} ↔ x ∈ Ideal.span {q ^ n, d} := by
@@ -834,6 +835,8 @@ lemma Ainf.isAdicComplete_span_pair (ha : ¬IsUnit a) (hc : ¬IsUnit c) :
   exact @PreTilt.isAdicComplete_span_pair_of_not_isUnit p _ ℂ_[p] _ _ hp_nonunit hcomplete
     (Nat.cast_ne_zero.mpr (Fact.out : Nat.Prime p).ne_zero) a c ha hc
 
+/-- Adic completeness of `Ainf` for nonunit principal ideals `span {a}`, used in
+`exists_chart_of_pow_mul_eq_neg`, `dvd_smul_sub_of_fixesLambda`, and `isUnit_geom_sum`. -/
 lemma Ainf.isAdicComplete_span_singleton (h : ¬IsUnit a) : IsAdicComplete (span {a}) Ainf := by
   simpa using isAdicComplete_span_pair h h
 

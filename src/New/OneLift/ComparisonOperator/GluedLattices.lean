@@ -570,6 +570,22 @@ def productForm (L : DividedLattice O) (h : Gf E N × Gf E m) (y : WeylIndex N O
   classForm O (U.block V.ε h * L.point) ∘ₗ cartanProduct V.ε 1 y
 
 omit [DecidableEq n] [DecidableEq N] [DecidableEq m] in
+/-- If an `r × r` matrix `Y` modulo `ϖ²` satisfies `V.genResidue • Y = 0`, then `Y ^ 2 = 0`. -/
+private lemma sq_eq_zero_of_genResidue_smul_eq_zero {Y : Matrix r r O.chosenModulusSq.ResidueRing}
+    (hY : V.genResidue • Y = 0) : Y ^ 2 = 0 := by
+  -- `ϖ Y = 0` modulo `ϖ²` says that every entry of `Y` is divisible by `ϖ`, so `Y² = 0`.
+  choose X hX using fun i j ↦ reduction_surjective O.chosenModulusSq (Y i j)
+  have h_div (i j : r) : O.genIdele⁻¹.val * (X i j).val ∈ Ô E := by
+    have h_zero : O.chosenModulusSq.reduction (O.genIntAdele * X i j) = 0 := by
+      simpa [hX] using congrFun₂ hY i j
+    simpa [sq, mul_assoc] using reduction_levelModulus_eq_zero_iff.1 h_zero
+  have h_mul (i j k : r) : O.chosenModulusSq.reduction (X i j * X j k) = 0 :=
+    reduction_levelModulus_eq_zero_iff.2
+      (by simpa [sq, mul_mul_mul_comm] using mul_mem (h_div i j) (h_div j k))
+  ext i k
+  simp [sq, Matrix.mul_apply, ← hX, ← map_mul, h_mul]
+
+omit [DecidableEq n] [DecidableEq N] [DecidableEq m] in
 /-- Let `ϖ` generate the product of the chosen places of `O`, with class `V.genResidue` in the
 residue ring modulo `ϖ²`. If an `r × r` matrix `Y` has `ϖ Y = 0` modulo `ϖ²`, then `1 - Y` is the
 inverse of an element of `V.congruenceGroup`, the invertible matrices modulo `ϖ²` that are `1`
@@ -577,19 +593,8 @@ modulo `ϖ`. -/
 lemma exists_congruenceGroup_inv_eq_one_sub {Y : Matrix r r O.chosenModulusSq.ResidueRing}
     (hY : V.genResidue • Y = 0) :
     ∃ A : V.congruenceGroup, A⁻¹.val.val = 1 - Y := by
-  -- `ϖ Y = 0` modulo `ϖ²` says that every entry of `Y` is divisible by `ϖ`. So `Y² = 0`, and
-  -- `1 - Y` is a unit that fixes `ϖ • 1`.
-  have h_sq : Y ^ 2 = 0 := by
-    choose X hX using fun i j ↦ reduction_surjective O.chosenModulusSq (Y i j)
-    have h_div (i j : r) : O.genIdele⁻¹.val * (X i j).val ∈ Ô E := by
-      have h_zero : O.chosenModulusSq.reduction (O.genIntAdele * X i j) = 0 := by
-        simpa [hX] using congrFun₂ hY i j
-      simpa [sq, mul_assoc] using reduction_levelModulus_eq_zero_iff.1 h_zero
-    have h_mul (i j k : r) : O.chosenModulusSq.reduction (X i j * X j k) = 0 :=
-      reduction_levelModulus_eq_zero_iff.2
-        (by simpa [sq, mul_mul_mul_comm] using mul_mem (h_div i j) (h_div j k))
-    ext i k
-    simp [sq, Matrix.mul_apply, ← hX, ← map_mul, h_mul]
+  -- `Y² = 0`, so `1 - Y` is a unit that fixes `ϖ • 1`.
+  have h_sq : Y ^ 2 = 0 := sq_eq_zero_of_genResidue_smul_eq_zero V hY
   obtain ⟨A, hA⟩ : IsUnit (1 - Y) := IsNilpotent.isUnit_one_sub ⟨2, h_sq⟩
   exact ⟨⟨A, by simp [V.mem_congruenceGroup_iff, hA, hY, smul_sub]⟩⁻¹, by simp [hA]⟩
 

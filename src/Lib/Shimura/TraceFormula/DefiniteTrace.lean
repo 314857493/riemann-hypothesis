@@ -275,27 +275,20 @@ lemma New.Variety.exists_star_mul_mul_mem_unitary {n : Type*} [Fintype n] [Decid
     simp [a, star_trivial, cfc_mul, cfc_id', ← cfc_star, finite_real_spectrum.continuousOn, hB]
   exact ⟨a, by rwa [h_conj_eq, cfc_unitary_iff _ B.val]⟩
 
-/-- There is a compact set `B` of adelic matrices such that every frame `x` for an invertible
-rational form `J` (that is, `xᴴ J x` is a unit of `Ẑ` times `1`) can be completed by archimedean
-components `a` to an adelic matrix `g = (a, x)` whose Gram matrix `gᴴ J g` lies in `B`. -/
-private lemma New.Variety.exists_isCompact_gram_mkAdelicGL_mem (E n : Type) [Field E] [CMBase E]
-    [Fintype n] [DecidableEq n] :
-    ∃ B : Set (GL n (𝔸 E)), IsCompact B ∧
-      ∀ (J : GL n E) (x : GL n (𝔸f E)), IsFrameFor J.val x →
-        ∃ a : NumberField.InfinitePlace E → GL n ℂ,
-          star (mkAdelicGL (a, x)) * .map toAdele J * mkAdelicGL (a, x) ∈ B := by
-  -- At infinity the Gram matrices are unitary; at finite places they are integral unit scalars.
-  let s : (Ô ℚ)ˣ →* GL n (𝔸f E) := (Matrix.GeneralLinearGroup.scalar n).comp
-    (Units.map ((finAdeleIncl ℚ E).domRestrict (Ô ℚ)).toMonoidHom)
-  let F (p : (NumberField.InfinitePlace E → unitary (Matrix n n ℂ)) × (Ô ℚ)ˣ) :=
-    mkAdelicGL (fun w ↦ Unitary.toUnits (p.1 w), s p.2)
-  have : CompactSpace (unitary (Matrix n n ℂ)) :=
-    isCompact_iff_compactSpace.mp (TauCeti.Matrix.isCompact_unitaryGroup (n := n) (𝕜 := ℂ))
-  have : CompactSpace (Ô ℚ) := isCompact_iff_compactSpace.mp isCompact_Ô
-  have hval : Continuous (fun p ↦ (F p).val) := by
-    change Continuous
-      (fun p : (NumberField.InfinitePlace E → unitary (Matrix n n ℂ)) × (Ô ℚ)ˣ ↦
-        (Matrix.of fun i j ↦ (fun w ↦ (p.1 w).val i j, (s p.2) i j)) : _ → Matrix n n (𝔸 E))
+/-- The adelic matrix in `GL n (𝔸 E)` with unitary archimedean components `p.1` and finite scalar
+matrix `p.2 ∈ (Ô ℚ)ˣ`. -/
+private noncomputable def New.Variety.unitaryScalarGL (E n : Type) [Field E] [CMBase E]
+    [Fintype n] [DecidableEq n]
+    (p : (NumberField.InfinitePlace E → unitary (Matrix n n ℂ)) × (Ô ℚ)ˣ) : GL n (𝔸 E) :=
+  mkAdelicGL (fun w ↦ Unitary.toUnits (p.1 w),
+    ((Matrix.GeneralLinearGroup.scalar n).comp
+      (Units.map ((finAdeleIncl ℚ E).domRestrict (Ô ℚ)).toMonoidHom)) p.2)
+
+/-- The map `unitaryScalarGL E n` from `(InfinitePlace E → U(n)) × (Ô ℚ)ˣ` to `GL n (𝔸 E)` is
+continuous. -/
+private lemma New.Variety.continuous_unitaryScalarGL (E n : Type) [Field E] [CMBase E]
+    [Fintype n] [DecidableEq n] : Continuous (unitaryScalarGL E n) := by
+  have hval : Continuous (fun p ↦ (unitaryScalarGL E n p).val) := by
     refine continuous_matrix fun i j ↦ (continuous_pi fun w ↦ ?_).prodMk ?_
     · have hc : Continuous (fun u : unitary (Matrix n n ℂ) ↦ (u.val : Matrix n n ℂ)) :=
         continuous_subtypeVal
@@ -307,17 +300,32 @@ private lemma New.Variety.exists_isCompact_gram_mkAdelicGL_mem (E n : Type) [Fie
           (continuous_subtypeVal.comp (Units.continuous_val.comp continuous_snd))
       exact (continuous_pi fun _ : n ↦ h).matrix_diagonal.matrix_elem i j
   have hinv (p : (NumberField.InfinitePlace E → unitary (Matrix n n ℂ)) × (Ô ℚ)ˣ) :
-      F p⁻¹ = (F p)⁻¹ := by
-    dsimp only [F]
+      unitaryScalarGL E n p⁻¹ = (unitaryScalarGL E n p)⁻¹ := by
+    dsimp only [unitaryScalarGL]
     rw [← map_inv]
     congr 1
-    exact Prod.ext (funext fun w ↦ map_inv Unitary.toUnits (p.1 w)) (map_inv s p.2)
-  have hF : Continuous F := Units.continuous_iff.mpr
+    exact Prod.ext (funext fun w ↦ map_inv Unitary.toUnits (p.1 w)) (map_inv _ p.2)
+  exact Units.continuous_iff.mpr
     ⟨hval, by
       have h := hval.comp continuous_inv
-      change Continuous (fun p ↦ (F p⁻¹).val) at h
+      change Continuous (fun p ↦ (unitaryScalarGL E n p⁻¹).val) at h
       simpa only [hinv] using h⟩
-  refine ⟨Set.range F, isCompact_range hF, fun J x h_frame ↦ ?_⟩
+
+/-- There is a compact set `B` of adelic matrices such that every frame `x` for an invertible
+rational form `J` (that is, `xᴴ J x` is a unit of `Ẑ` times `1`) can be completed by archimedean
+components `a` to an adelic matrix `g = (a, x)` whose Gram matrix `gᴴ J g` lies in `B`. -/
+private lemma New.Variety.exists_isCompact_gram_mkAdelicGL_mem (E n : Type) [Field E] [CMBase E]
+    [Fintype n] [DecidableEq n] :
+    ∃ B : Set (GL n (𝔸 E)), IsCompact B ∧
+      ∀ (J : GL n E) (x : GL n (𝔸f E)), IsFrameFor J.val x →
+        ∃ a : NumberField.InfinitePlace E → GL n ℂ,
+          star (mkAdelicGL (a, x)) * .map toAdele J * mkAdelicGL (a, x) ∈ B := by
+  -- At infinity the Gram matrices are unitary; at finite places they are integral unit scalars.
+  have : CompactSpace (unitary (Matrix n n ℂ)) :=
+    isCompact_iff_compactSpace.mp (TauCeti.Matrix.isCompact_unitaryGroup (n := n) (𝕜 := ℂ))
+  have : CompactSpace (Ô ℚ) := isCompact_iff_compactSpace.mp isCompact_Ô
+  refine ⟨Set.range (unitaryScalarGL E n), isCompact_range (continuous_unitaryScalarGL E n),
+    fun J x h_frame ↦ ?_⟩
   have h_unitary (w : NumberField.InfinitePlace E) :
       ∃ a : GL n ℂ, star a.val * J.val.map (Φ w) * a.val ∈ unitary (Matrix n n ℂ) := by
     simpa using exists_star_mul_mul_mem_unitary (.map (Φ w) J) h_frame.isHermitian_map

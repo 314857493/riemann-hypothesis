@@ -45,7 +45,7 @@ lemma eventually_mem_spanOn_atPlace_mem_localIntGL (a : ℂ[Gf E n]) :
   filter_upwards [h_support] with v hv
   exact Submodule.span_mono (Set.image_mono fun g hg ↦ hv g hg) a.mem_span_support_coeff
 
-variable [HasPrimitiveRoot5040 E]
+variable [HasEnoughRootsOfUnity E 5040]
 
 /-- The auxiliary place: let `E` contain the 5040th roots of unity. For an open subgroup `K`, an
 element `a` of the group algebra and a finite set `S` of places, there is a split place `v` outside

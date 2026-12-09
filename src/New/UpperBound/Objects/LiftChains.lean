@@ -187,6 +187,8 @@ def classPoints {m : ℕ} (c : ∀ j : Fin m, StdClasses (K j)) (g : ∀ j : ℕ
   if h : j < m then (c ⟨j, h⟩).out else g j
 
 omit [∀ j, IsLevel (K j)] in
+/-- Shows `classPoints c g j = g j` for `m ≤ j`, used in `gaugeLe_chainCombination`
+(`ChainValuation.lean`) and `IsJointlyInvariant.sum_chain_mem_nsmul`. -/
 lemma classPoints_of_le {m j : ℕ} (c : ∀ j : Fin m, StdClasses (K j)) (g : ∀ j : ℕ, Gf E (n j))
     (h_le : m ≤ j) : classPoints c g j = g j := dite_eq_right h_le.not_gt
 
@@ -216,6 +218,54 @@ lemma sum_classPoints_succ (m : ℕ) (F : (∀ j : ℕ, Gf E (n j)) → M) (g : 
   · simp [classPoints, Fin.last]
   · simp [classPoints, h_gt.not_gt, Nat.not_lt.2 h_gt, h_gt.ne']
 
+/-- Lift a linear map `β` on `TensorChain S j` to `TensorChain S (j + 1)` by acting on the last
+factor through the `j`-th theta kernel at `(a, b)`. -/
+private abbrev liftLastKernel (j : ℕ) (a : Gf E (n j)) (b : Gf E (n (j + 1)))
+    (β : TensorChain S j →ₗ[ℂ] WeylIndex (n j) κ → ℂ) :
+    TensorChain S (j + 1) →ₗ[ℂ] WeylIndex (n (j + 1)) κ → ℂ :=
+  TensorProduct.lift ((k j).jetMap.compl₁₂ ((k j).ω (a, b)) β)
+
+omit [∀ j, IsLevel (K j)] in
+/-- Evaluation of `liftLastKernel` on a pure tensor splits off the last factor. -/
+private lemma liftLastKernel_pure (j : ℕ) (a : Gf E (n j)) (b : Gf E (n (j + 1)))
+    (β : TensorChain S j →ₗ[ℂ] WeylIndex (n j) κ → ℂ) (f : ∀ i : ℕ, S i) :
+    liftLastKernel k j a b β (pure f (j + 1)) =
+      (k j).jetMap ((k j).ω (a, b) (f j)) (β (pure f j)) :=
+  TensorProduct.lift.tmul _ (pure f j)
+
+/-- The integrand of the `(j + 1)`-st lift in a chain with data `Φ` applied to `φ`, evaluated at
+`(a, b)`. -/
+private abbrev lastIntegrand (j : ℕ) (Φ : ∀ i : ℕ, S i) (φ : AlgForm (n 0) κ (e 0))
+    (b : Gf E (n (j + 1))) (a : Gf E (n j)) : WeylIndex (n (j + 1)) κ → ℂ :=
+  (k j).jetMap ((k j).ω (a, b) (Φ j)) ((chain k Φ j φ).val a)
+
+omit [∀ j, IsLevel (K j)] [Module ℚ M] in
+/-- Absorbing the last kernel `(k j).jetMap ((k j).ω (a, b) (Φ x j))` into the linear coefficients
+`L x` turns a jointly invariant family of length `j + 1` into one of length `j`. -/
+private lemma IsJointlyInvariant.comp_last {X : Type*} {j : ℕ} {s : Finset X}
+    {L : X → (WeylIndex (n (j + 1)) κ → ℂ) →ₗ[ℂ] M} {Φ : X → ∀ i : ℕ, S i}
+    (h_inv : IsJointlyInvariant k (j + 1) s L Φ) (a : Gf E (n j)) (b : Gf E (n (j + 1))) :
+    IsJointlyInvariant k j s
+      (fun x ↦ L x ∘ₗ (k j).jetMap ((k j).ω (a, b) (Φ x j))) Φ := fun c hc β ↦ by
+  simpa [liftLastKernel_pure, hc, Prod.mk_one_one] using
+    h_inv c (fun i hi ↦ hc i (by omega)) (liftLastKernel k j a b β)
+
+omit [Module ℚ M] in
+/-- For a jointly invariant family of length `j + 1` and a `K 0`-invariant form `φ`, the summed
+integrand of the last lift at `b` is right `K j`-invariant. -/
+private lemma IsJointlyInvariant.le_rightStabilizer_sum_lastIntegrand {X : Type*} {j : ℕ}
+    {s : Finset X} {L : X → (WeylIndex (n (j + 1)) κ → ℂ) →ₗ[ℂ] M} {Φ : X → ∀ i : ℕ, S i}
+    (h_inv : IsJointlyInvariant k (j + 1) s L Φ) {φ : AlgForm (n 0) κ (e 0)}
+    (hφ : φ ∈ levelSpace (algFormRep κ (e 0)) (K 0)) (b : Gf E (n (j + 1))) :
+    K j ≤ rightStabilizer fun a ↦ ∑ x ∈ s, L x (lastIntegrand k j (Φ x) φ b a) := by
+  intro c hc a
+  -- `β` is the linear map that gives the value at `a` of the chain of length `j`.
+  obtain ⟨β, hβ⟩ := exists_linearMap_chain_eq_apply_pure k j φ a
+  have h_eq := h_inv (Pi.mulSingle j ⟨c, hc⟩) (by simp +contextual [ne_of_gt])
+    (liftLastKernel k j a b β)
+  simp only [liftLastKernel_pure, ← hβ, chain_equivariant k hφ] at h_eq
+  simpa [lastIntegrand, omega_omega] using h_eq
+
 /-- **A chain of lifts is a plain sum.** Let `k j` be theta kernels from stage `j` to stage `j + 1`,
 and let `φ : AlgForm (n 0) κ (e 0)` be an algebraic form of stage `0` fixed by the level `K 0`. Let
 `∑ x ∈ s, L x ⊗ Φ x` be jointly invariant: it is unchanged when elements `a j ∈ K j`, `j < m`, move
@@ -239,30 +289,15 @@ theorem IsJointlyInvariant.sum_chain_eq_sum_kernelProduct
   induction m generalizing g with
   | zero => simp [kernelProduct, classPoints, chain, compUpTo]
   | succ j ih =>
-    -- `T a β` applies `β` to the first `j` factors, then the kernel at `(a, g (j + 1))` with the
-    -- last one.
-    let T (a : Gf E (n j)) (β : TensorChain S j →ₗ[ℂ] WeylIndex (n j) κ → ℂ) :
-        TensorChain S (j + 1) →ₗ[ℂ] WeylIndex (n (j + 1)) κ → ℂ :=
-      lift ((k j).jetMap.compl₁₂ ((k j).ω (a, g (j + 1))) β)
-    have hT (a : Gf E (n j)) (β : TensorChain S j →ₗ[ℂ] WeylIndex (n j) κ → ℂ)
-        (f : ∀ i : ℕ, S i) :
-        T a β (pure f (j + 1)) = (k j).jetMap ((k j).ω (a, g (j + 1)) (f j)) (β (pure f j)) :=
-      lift.tmul _ (pure f j)
     -- `F` is the integrand of the last lift, summed over `x`.
-    let integrand (x : X) (a : Gf E (n j)) : WeylIndex (n (j + 1)) κ → ℂ :=
-      (k j).jetMap ((k j).ω (a, g (j + 1)) (Φ x j)) ((chain k (Φ x) j φ).val a)
-    let F (a : Gf E (n j)) : M := ∑ x ∈ s, L x (integrand x a)
+    let F (a : Gf E (n j)) : M := ∑ x ∈ s, L x (lastIntegrand k j (Φ x) φ (g (j + 1)) a)
     have h_integral : classIntegral stdRatPoints (K j) F =
         ∑ x ∈ s, L x ((chain k (Φ x) (j + 1) φ).val (g (j + 1))) :=
-      classIntegral_sum (f := integrand) s (fun x : X ↦ (L x).toAddMonoidHom) (fun _ ↦ 1)
+      classIntegral_sum (f := fun x ↦ lastIntegrand k j (Φ x) φ (g (j + 1))) s
+        (fun x : X ↦ (L x).toAddMonoidHom) (fun _ ↦ 1)
         (fun x ↦ (k j).integrand_mem_smoothInvariants ..) (by simp [F])
-    -- The integrand is right `K j`-invariant: joint invariance for `b` in the slot `j` alone.
-    have h_const : K j ≤ rightStabilizer F := fun b hb a ↦ by
-      -- `β` is the linear map that gives the value at `a` of the chain of length `j`.
-      obtain ⟨β, hβ⟩ := exists_linearMap_chain_eq_apply_pure k j φ a
-      have h_eq := h_inv (Pi.mulSingle j ⟨b, hb⟩) (by simp +contextual [ne_of_gt]) (T a β)
-      simp only [hT, ← hβ, chain_equivariant k hφ] at h_eq
-      simpa [integrand, omega_omega] using h_eq
+    have h_const : K j ≤ rightStabilizer F :=
+      h_inv.le_rightStabilizer_sum_lastIntegrand k hφ (g (j + 1))
     have h_classes : classIntegral stdRatPoints (K j) F = ∑ r : StdClasses (K j), F r.out := by
       rw [classIntegral_eq_classSum h_const, classSum, finsum_eq_sum_of_fintype]
       exact sum_congr rfl fun r _ ↦ by simp [h_free j]
@@ -270,12 +305,9 @@ theorem IsJointlyInvariant.sum_chain_eq_sum_kernelProduct
       sum_classPoints_succ j fun p ↦ ∑ x ∈ s, L x (kernelProduct k (Φ x) φ p (j + 1))]
     refine sum_congr rfl fun r _ ↦ ?_
     -- The value at `r` is a chain of length `j`, with the kernel absorbed in the coefficients.
-    let L' (x : X) : (WeylIndex (n j) κ → ℂ) →ₗ[ℂ] M :=
-      L x ∘ₗ (k j).jetMap ((k j).ω (r.out, g (j + 1)) (Φ x j))
-    have h_inv' : IsJointlyInvariant k j s L' Φ := fun a ha β ↦ by
-      simpa [L', hT, ha, Prod.mk_one_one] using h_inv a (fun i hi ↦ ha i (by omega)) (T r.out β)
-    simpa [F, integrand, L', kernelProduct, classPoints, compUpTo] using
-      ih h_inv' (fun i hi ↦ h_free i (by omega)) (Function.update g j r.out)
+    simpa [F, lastIntegrand, kernelProduct, classPoints, compUpTo] using
+      ih (h_inv.comp_last k r.out (g (j + 1))) (fun i hi ↦ h_free i (by omega))
+        (Function.update g j r.out)
 
 omit [∀ j, IsLevel (K j)] in
 /-- Let `P j g v` be a property of a point `g` of the group of stage `j` and a vector `v` of the

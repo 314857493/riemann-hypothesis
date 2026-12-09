@@ -186,6 +186,59 @@ lemma sum_imposes_partner (h : ℕ) :
         ∑ _k : Fin h, if c.partnerEntries h then 1 else 0 := Fintype.sum_option _
     _ = c.partnerCount h := by rw [partnerCount, Fin.sum_const, smul_eq_mul]
 
+/-- Columns of height `1` below `N` when the place is not marked (`!isMarked`). -/
+private def oneCols (N : ℕ) (isMarked : Bool) (κ : ℕ → ℕ) : ℕ :=
+  ∑ h ∈ range N, if h = 1 ∧ !isMarked then κ h else 0
+
+/-- Columns of height other than `1` below `N`. -/
+private def neOneCols (N : ℕ) (κ : ℕ → ℕ) : ℕ :=
+  ∑ h ∈ range N, if h = 1 then 0 else κ h
+
+/-- Boxes in columns of height other than `1` below `N`. -/
+private def neOneBoxes (N : ℕ) (κ : ℕ → ℕ) : ℕ :=
+  ∑ h ∈ range N, h * if h = 1 then 0 else κ h
+
+/-- The congruence choice for a pair of places determined by whether the source and partner are
+marked (`σMarked`, `σ'Marked`) and whether the two cost comparisons favour the source
+(`oneAtSource`, `neOneAtSource`). -/
+private def ofSides (σMarked σ'Marked oneAtSource neOneAtSource : Bool) :
+    CongruenceChoice where
+  sourceEntries h := if h = 1 then !σMarked && oneAtSource else neOneAtSource
+  sourcePairing h := decide (h ≠ 1)
+  partnerEntries h := decide (h ≠ 1) && !neOneAtSource
+  partnerPairing h := !oneAtSource && (!decide (h = 1) || !σ'Marked)
+
+/-- The weighted congruence count of `ofSides σMarked σ'Marked oneAtSource neOneAtSource` over
+heights `h < N`, in terms of `oneCols`, `neOneCols`, and `neOneBoxes`. -/
+private lemma cost_ofSides (σMarked σ'Marked oneAtSource neOneAtSource : Bool)
+    (p e N : ℕ) (κ κ' : ℕ → ℕ) :
+    (ofSides σMarked σ'Marked oneAtSource neOneAtSource).cost p e N κ κ' =
+      (((if oneAtSource then oneCols N σMarked κ else 0) + neOneCols N κ +
+        if neOneAtSource then neOneBoxes N κ else 0 : ℕ) : ℝ) / p ^ e +
+      (((if oneAtSource then 0 else neOneCols N κ' + oneCols N σ'Marked κ') +
+        if neOneAtSource then 0 else neOneBoxes N κ' : ℕ) : ℝ) := by
+  let c := ofSides σMarked σ'Marked oneAtSource neOneAtSource
+  -- The number of congruences on all columns at the source and at the partner, height by height.
+  have source_sum : ∑ h ∈ range N, c.sourceCount h * κ h =
+      (if oneAtSource then oneCols N σMarked κ else 0) + neOneCols N κ +
+        if neOneAtSource then neOneBoxes N κ else 0 := by
+    simp only [oneCols, neOneCols, neOneBoxes, ite_sum_zero, ← sum_add_distrib]
+    refine sum_congr rfl fun h _ ↦ ?_
+    by_cases h_one : h = 1 <;> cases σMarked <;>
+      simp [c, ofSides, sourceCount, h_one, add_mul]
+  have partner_sum : ∑ h ∈ range N, c.partnerCount h * κ' h =
+      (if oneAtSource then 0 else neOneCols N κ' + oneCols N σ'Marked κ') +
+        if neOneAtSource then 0 else neOneBoxes N κ' := by
+    simp only [oneCols, neOneCols, neOneBoxes, ite_zero_sum, ← sum_add_distrib]
+    refine sum_congr rfl fun h _ ↦ ?_
+    by_cases h_one : h = 1 <;> cases σ'Marked <;>
+      simp [c, ofSides, partnerCount, h_one, ← Bool.not_eq_true, ite_not, add_mul]
+  have h_cost : c.cost p e N κ κ' =
+      (∑ h ∈ range N, c.sourceCount h * κ h : ℕ) / p ^ e +
+        (∑ h ∈ range N, c.partnerCount h * κ' h : ℕ) := by
+    simp [cost, sum_add_distrib, Finset.sum_div]
+  rw [h_cost, source_sum, partner_sum]
+
 end New.CongruenceChoice
 
 /-- For a place `σ`, a partner `σ'` and an exponent `e` there is a choice of congruences
@@ -202,47 +255,34 @@ lemma New.exists_congruenceChoice_cost_eq_and_covers {Φ : Type*} [DecidableEq �
       ∀ h h' : ℕ, ¬IsExemptPair marked σ σ' h h' → c.Covers h h' := by
   -- The choice always pays for the columns of height other than one at `σ`, and takes the cheaper
   -- side in two comparisons.
-  let oneCols (τ : Φ) : ℕ := ∑ h ∈ range N, if h = 1 ∧ τ ∉ marked then κ τ h else 0
-  let neOneCols (τ : Φ) : ℕ := ∑ h ∈ range N, if h = 1 then 0 else κ τ h
-  let neOneBoxes (τ : Φ) : ℕ := ∑ h ∈ range N, h * if h = 1 then 0 else κ τ h
   have h_deduction : deductionTerm p κ N marked σ σ' e =
-      min (oneCols σ / p ^ e : ℝ) (neOneCols σ' + oneCols σ') + neOneCols σ / p ^ e +
-        min (neOneBoxes σ / p ^ e : ℝ) (neOneBoxes σ') := rfl
+      min (CongruenceChoice.oneCols N (decide (σ ∈ marked)) (κ σ) / p ^ e : ℝ)
+          (CongruenceChoice.neOneCols N (κ σ') +
+            CongruenceChoice.oneCols N (decide (σ' ∈ marked)) (κ σ')) +
+        CongruenceChoice.neOneCols N (κ σ) / p ^ e +
+        min (CongruenceChoice.neOneBoxes N (κ σ) / p ^ e : ℝ)
+          (CongruenceChoice.neOneBoxes N (κ σ')) := by
+    simp only [deductionTerm, CongruenceChoice.oneCols, CongruenceChoice.neOneCols,
+      CongruenceChoice.neOneBoxes, Bool.not_eq_true', decide_eq_false_iff_not]
   -- The first minimum decides between the entries of height one at `σ` and the pairings at `σ'`,
   -- the second between the entries of the heights other than one at `σ` and at `σ'`.
-  let oneAtSource : Prop := (oneCols σ / p ^ e : ℝ) ≤ neOneCols σ' + oneCols σ'
-  let neOneAtSource : Prop := (neOneBoxes σ / p ^ e : ℝ) ≤ neOneBoxes σ'
-  let c : CongruenceChoice :=
-    { sourceEntries h := decide (if h = 1 then σ ∉ marked ∧ oneAtSource else neOneAtSource)
-      sourcePairing h := decide (h ≠ 1)
-      partnerEntries h := decide (h ≠ 1 ∧ ¬neOneAtSource)
-      partnerPairing h := decide (¬oneAtSource ∧ (h = 1 → σ' ∉ marked)) }
-  -- The number of congruences on all columns at `σ` and at `σ'`, computed height by height.
-  have source_sum : ∑ h ∈ range N, c.sourceCount h * κ σ h =
-      (if oneAtSource then oneCols σ else 0) + neOneCols σ +
-        if neOneAtSource then neOneBoxes σ else 0 := by
-    simp only [oneCols, neOneCols, neOneBoxes, ite_sum_zero, ← sum_add_distrib]
-    refine sum_congr rfl fun h _ ↦ ?_
-    by_cases h_one : h = 1 <;> by_cases hσ : σ ∈ marked <;>
-      simp [c, CongruenceChoice.sourceCount, h_one, hσ, add_mul]
-  have partner_sum : ∑ h ∈ range N, c.partnerCount h * κ σ' h =
-      (if oneAtSource then 0 else neOneCols σ' + oneCols σ') +
-        if neOneAtSource then 0 else neOneBoxes σ' := by
-    simp only [oneCols, neOneCols, neOneBoxes, ite_zero_sum, ← sum_add_distrib]
-    refine sum_congr rfl fun h _ ↦ ?_
-    by_cases h_one : h = 1 <;> simp [c, CongruenceChoice.partnerCount, h_one, ite_and, add_mul]
-  refine ⟨c, ?_, fun (h h' : ℕ) not_exempt ↦ ?_⟩
-  · have h_cost : c.cost p e N (κ σ) (κ σ') =
-        (∑ h ∈ range N, c.sourceCount h * κ σ h : ℕ) / p ^ e +
-          (∑ h ∈ range N, c.partnerCount h * κ σ' h : ℕ) := by
-      simp [CongruenceChoice.cost, sum_add_distrib, Finset.sum_div]
-    rw [h_cost, source_sum, partner_sum, h_deduction, min_def, min_def]
+  let oneAtSource : Prop :=
+    (CongruenceChoice.oneCols N (decide (σ ∈ marked)) (κ σ) / p ^ e : ℝ) ≤
+      CongruenceChoice.neOneCols N (κ σ') +
+        CongruenceChoice.oneCols N (decide (σ' ∈ marked)) (κ σ')
+  let neOneAtSource : Prop :=
+    (CongruenceChoice.neOneBoxes N (κ σ) / p ^ e : ℝ) ≤ CongruenceChoice.neOneBoxes N (κ σ')
+  refine ⟨.ofSides (decide (σ ∈ marked)) (decide (σ' ∈ marked))
+      (decide oneAtSource) (decide neOneAtSource), ?_, fun (h h' : ℕ) not_exempt ↦ ?_⟩
+  · rw [CongruenceChoice.cost_ofSides, h_deduction, min_def, min_def]
+    simp only [decide_eq_true_eq]
     push_cast
     -- In each case of the two minima, both sides are the same sum.
     split_ifs <;> ring
   · -- A height `h = 1` is covered by the first minimum, since the places concerned are not marked;
     -- otherwise `h' = 1` is covered by the pairing at `σ`, and `h' ≠ 1` by the second minimum.
-    simp only [c, CongruenceChoice.Covers, decide_eq_true_eq]
+    simp only [CongruenceChoice.ofSides, CongruenceChoice.Covers, Bool.and_eq_true, Bool.or_eq_true,
+      Bool.not_eq_true', decide_eq_false_iff_not, decide_eq_true_eq]
     grind [IsExemptPair]
 
 /-- The moduli of the congruences on the rows of height `h` at the place `τ`, when `c e σ` is the
@@ -337,6 +377,57 @@ def New.congruenceForm {O Φ n : Type*} [Semiring O] [Fintype n] (p : ℕ) (pr :
   | (e, σ, .partner, none) => fun k ↦ ∑ a : n, y σ a 0 ^ p ^ (e : ℕ) * y τ a k
   | (_, _, _, some l) => Pi.single l 1
 
+/-- If every entry of the `k`-th row of `g τ h` is divisible by `d`, then every coordinate of
+`newDirection g y τ h k` is divisible by `d`. -/
+private lemma New.dvd_newDirection_of_forall_dvd {O Φ n : Type} [CommRing O]
+    {g : Φ → ∀ h : ℕ, Matrix (Fin h) (Fin h) O} {y : Φ → n → ℕ → O} {τ : Φ} {h : ℕ} {k : Fin h}
+    {d : O} (h_entry : ∀ j : Fin h, d ∣ g τ h k j) (a : n) :
+    d ∣ newDirection g y τ h k a := by
+  simpa only [newDirection, dotProduct] using dvd_sum fun j _ ↦ (h_entry j).mul_right _
+
+/-- Height-1 source case of `New.dvd_sum_pow_mul_newDirection_of_covers`: when `h = 1` and the
+partner congruence form `none` at `(e, τ)` is divisible by `π`, the pairing
+`∑ a, newDirection g y τ 1 k a ^ p ^ e * newDirection g y (pr e τ) h' k' a` is divisible by `π`. -/
+private lemma New.dvd_sum_pow_mul_newDirection_of_partner_dvd {p : ℕ} {O Φ n : Type} [CommRing O]
+    [Fintype n] {π : O} {pr : ℕ → Φ → Φ} {S : Finset ℕ} {root : ℕ → O → O}
+    {y : Φ → n → ℕ → O} {g : Φ → ∀ h : ℕ, Matrix (Fin h) (Fin h) O}
+    {e : ℕ} (he : e ∈ S) {τ : Φ} {k : Fin 1} {h' : ℕ} {k' : Fin h'}
+    (h_dvd : π ∣ g (pr e τ) h' k' ⬝ᵥ
+      congruenceForm p pr S root y (pr e τ) h' (⟨e, he⟩, τ, .partner, none)) :
+    π ∣ ∑ a : n, newDirection g y τ 1 k a ^ p ^ e * newDirection g y (pr e τ) h' k' a := by
+  -- `newDirection g y τ 1 k` is a multiple of the first direction at `τ`, and `π` divides its
+  -- pairing with `newDirection g y (pr e τ) h' k'`.
+  have h_pair : π ∣ ∑ a : n, y τ a 0 ^ p ^ e * newDirection g y (pr e τ) h' k' a := by
+    simpa only [congruenceForm, newDirection, dotProduct_sum_mul] using h_dvd
+  have h_factor : ∑ a : n, newDirection g y τ 1 k a ^ p ^ e * newDirection g y (pr e τ) h' k' a =
+      g τ 1 k 0 ^ p ^ e * ∑ a : n, y τ a 0 ^ p ^ e * newDirection g y (pr e τ) h' k' a := by
+    simp [newDirection, dotProduct, mul_pow, mul_sum, mul_assoc]
+  simpa only [h_factor] using h_pair.mul_left _
+
+/-- Height-1 partner case of `New.dvd_sum_pow_mul_newDirection_of_covers`: when `h' = 1`, `π ∣ p`,
+`root e` is a `p ^ e`-th root, and the source congruence form `none` at `(e, τ)` is divisible by
+`root e π`, the pairing `∑ a, newDirection g y τ h k a ^ p ^ e * newDirection g y (pr e τ) 1 k' a`
+is divisible by `π`. -/
+private lemma New.dvd_sum_pow_mul_newDirection_of_source_dvd {p : ℕ} [Fact p.Prime] {O Φ n : Type}
+    [CommRing O] [Fintype n] {π : O} (hπ : π ∣ (p : O)) {pr : ℕ → Φ → Φ} {S : Finset ℕ}
+    {root : ℕ → O → O} {e : ℕ} (h_root_e : ∀ x : O, root e x ^ p ^ e = x)
+    {y : Φ → n → ℕ → O} {g : Φ → ∀ h : ℕ, Matrix (Fin h) (Fin h) O}
+    (he : e ∈ S) {τ : Φ} {h : ℕ} {k : Fin h} {k' : Fin 1}
+    (h_dvd : root e π ∣ g τ h k ⬝ᵥ
+      congruenceForm p pr S root y τ h (⟨e, he⟩, τ, .source, none)) :
+    π ∣ ∑ a : n, newDirection g y τ h k a ^ p ^ e * newDirection g y (pr e τ) 1 k' a := by
+  -- `newDirection g y (pr e τ) 1 k'` is a multiple of the first direction at the partner, and its
+  -- pairing with `newDirection g y τ h k` is divisible by `π` through one congruence modulo
+  -- `root e π`.
+  have h_form : root e π ∣ ∑ a : n, root e (y (pr e τ) a 0) * newDirection g y τ h k a := by
+    simpa only [congruenceForm, newDirection, dotProduct_sum_mul] using h_dvd
+  have h_pair : π ∣ ∑ a : n, newDirection g y τ h k a ^ p ^ e * y (pr e τ) a 0 :=
+    dvd_sum_pow_mul_of_root_dvd hπ h_root_e h_form
+  have h_factor : ∑ a : n, newDirection g y τ h k a ^ p ^ e * newDirection g y (pr e τ) 1 k' a =
+      g (pr e τ) 1 k' 0 * ∑ a : n, newDirection g y τ h k a ^ p ^ e * y (pr e τ) a 0 := by
+    simp [newDirection, dotProduct, mul_sum, mul_left_comm]
+  simpa only [h_factor] using h_pair.mul_left _
+
 /-- If the rows of `g τ h` satisfy the congruences of `congruenceForm` modulo `congruenceModulus`
 for the choices `c`, where `π ∣ p` and `root e x` is a `p ^ e`-th root of `x`, then for `e ∈ S`
 every pair of heights `(h, h')` covered by `c e τ` gives new directions whose pairing
@@ -352,9 +443,6 @@ lemma New.dvd_sum_pow_mul_newDirection_of_covers {p : ℕ} [Fact p.Prime] {O Φ 
     {e : ℕ} (he : e ∈ S) {τ : Φ} {h : ℕ} {k : Fin h} {h' : ℕ} {k' : Fin h'}
     (h_cov : (c e τ).Covers h h') :
     π ∣ ∑ a : n, newDirection g y τ h k a ^ p ^ e * newDirection g y (pr e τ) h' k' a := by
-  let β : n → O := newDirection g y τ h k
-  let β' : n → O := newDirection g y (pr e τ) h' k'
-  change π ∣ ∑ a : n, β a ^ p ^ e * β' a
   have source_dvd (form : Option (Fin h)) (h_imposed : (c e τ).imposes h .source form) :
       root e π ∣ g τ h k ⬝ᵥ congruenceForm p pr S root y τ h (⟨e, he⟩, τ, .source, form) := by
     simpa [congruenceModulus, PairingSide.place, PairingSide.rootExponent, h_imposed, mulVec] using
@@ -366,38 +454,18 @@ lemma New.dvd_sum_pow_mul_newDirection_of_covers {p : ℕ} [Fact p.Prime] {O Φ 
     simpa [congruenceModulus, PairingSide.place, PairingSide.rootExponent, h_imposed, h_root_zero,
       mulVec] using h_dvd (pr e τ) h' (⟨e, he⟩, τ, .partner, form) k'
   obtain ⟨h_imposed, rfl⟩ | h_imposed | ⟨h_imposed, rfl⟩ | h_imposed := h_cov
-  · -- `β` is a multiple of the first direction at `τ`, and `π` divides its pairing with `β'`.
-    have h_pair : π ∣ ∑ a, y τ a 0 ^ p ^ e * β' a := by
-      simpa only [congruenceForm, β', newDirection, dotProduct_sum_mul] using
-        partner_dvd none h_imposed
-    have h_factor : ∑ a, β a ^ p ^ e * β' a =
-        g τ 1 k 0 ^ p ^ e * ∑ a, y τ a 0 ^ p ^ e * β' a := by
-      simp [β, newDirection, dotProduct, mul_pow, mul_sum, mul_assoc]
-    simpa only [h_factor] using h_pair.mul_left _
-  · -- All entries of the row at the partner are divisible by `π`, hence so is `β'`.
+  · exact dvd_sum_pow_mul_newDirection_of_partner_dvd he (partner_dvd none h_imposed)
+  · -- All entries of the row at the partner are divisible by `π`, hence so is the new direction.
     have h_entry (j : Fin h') : π ∣ g (pr e τ) h' k' j := by
       simpa [congruenceForm] using partner_dvd (some j) h_imposed
-    have h_direction (a : n) : π ∣ β' a := by
-      simpa only [β', newDirection, dotProduct] using dvd_sum fun j _ ↦ (h_entry j).mul_right _
-    exact dvd_sum fun a _ ↦ (h_direction a).mul_left _
-  · -- `β'` is a multiple of the first direction at the partner, and its pairing with `β` is
-    -- divisible by `π` through one congruence modulo the root of `π`.
-    have h_form : root e π ∣ ∑ a, root e (y (pr e τ) a 0) * β a := by
-      simpa only [congruenceForm, β, newDirection, dotProduct_sum_mul] using
-        source_dvd none h_imposed
-    have h_pair : π ∣ ∑ a, β a ^ p ^ e * y (pr e τ) a 0 :=
-      dvd_sum_pow_mul_of_root_dvd hπ (h_root e) h_form
-    have h_factor : ∑ a, β a ^ p ^ e * β' a =
-        g (pr e τ) 1 k' 0 * ∑ a, β a ^ p ^ e * y (pr e τ) a 0 := by
-      simp [β', newDirection, dotProduct, mul_sum, mul_left_comm]
-    simpa only [h_factor] using h_pair.mul_left _
-  · -- All entries of the row at `τ` are divisible by the root of `π`, hence so is `β`.
+    exact dvd_sum fun a _ ↦ (dvd_newDirection_of_forall_dvd h_entry a).mul_left _
+  · exact dvd_sum_pow_mul_newDirection_of_source_dvd hπ (h_root e) he (source_dvd none h_imposed)
+  · -- All entries of the row at `τ` are divisible by `root e π`, hence so is the source direction.
     have h_entry (j : Fin h) : root e π ∣ g τ h k j := by
       simpa [congruenceForm] using source_dvd (some j) h_imposed
-    have h_direction (a : n) : root e π ∣ β a := by
-      simpa only [β, newDirection, dotProduct] using dvd_sum fun j _ ↦ (h_entry j).mul_right _
-    have h_pow (a : n) : π ∣ β a ^ p ^ e := by
-      simpa only [h_root] using pow_dvd_pow_of_dvd (h_direction a) (p ^ e)
+    have h_pow (a : n) : π ∣ newDirection g y τ h k a ^ p ^ e := by
+      simpa only [h_root] using
+        pow_dvd_pow_of_dvd (dvd_newDirection_of_forall_dvd h_entry a) (p ^ e)
     exact dvd_sum fun a _ ↦ (h_pow a).mul_right _
 
 /-- **Changing the directions.** Let `π` divide `p` in the integers `valRingCp p` of `ℂ_p`, and let

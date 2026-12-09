@@ -1,7 +1,9 @@
 module
 
+public import TauCeti.Algebra.Group.Units.UnitOrOne
 import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
+import TauCeti.NumberTheory.Cyclotomic.RootsOfUnity
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cardinality
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.OfInt
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Parameters
@@ -135,6 +137,13 @@ lemma dvd_d_add_one_div_four_of_dvd_q₁ {p : ℕ} (hp : p.Prime) (hp_dvd : p �
 /-- The prime `d` exceeds `64`, as `2 (d + 1)` is a positive multiple of `q₀ ≥ 18480`. -/
 lemma sixty_four_lt_d : 64 < P.d := P.toTauCeti.sixty_four_lt_d
 
+/-- Every prime factor of `q₁ = P.q₁ s` divides `n = (d + 1) / 4`, so `q₁ ∣ n ^ q₁`. -/
+lemma q₁_dvd_pow_q₁ : P.q₁ s ∣ ((P.d + 1) / 4) ^ P.q₁ s := by
+  have hn : (P.d + 1) / 4 ≠ 0 := by grind [P.sixty_four_lt_d]
+  refine (Nat.dvd_pow_self_iff (NeZero.ne _) hn).2 fun p hp ↦ ?_
+  obtain ⟨h_prime, h_dvd, -⟩ := Nat.mem_primeFactors.1 hp
+  exact h_prime.mem_primeFactors (P.dvd_d_add_one_div_four_of_dvd_q₁ h_prime h_dvd) hn
+
 variable {s} in
 /-- For every natural divisor `p` of `P.q₁ s = q₀ * towerDeg s`, the Legendre symbol
 `chiK d p = (p / d)` is `1`. For prime `p`, this is the criterion for splitting in
@@ -259,7 +268,7 @@ def placeMulEquiv : P.Φ s ≃* (ZMod (P.q₁ s))ˣ :=
 /-- The infinite place of E named by the class of the integer ν modulo q₁ if ν is prime to q₁, and
 the identity place otherwise. -/
 def placeOfInt (ν : ℤ) : P.Φ s :=
-  if h : IsUnit (Int.cast ν) then (P.placeMulEquiv s).symm h.unit else 1
+  (P.placeMulEquiv s).symm (Units.unitOrOne (ν : ZMod (P.q₁ s)))
 
 variable {s} in
 /-- For a divisor m of q₁, the homomorphism from the group of infinite places of E, identified with
@@ -317,6 +326,9 @@ lemma expand_pow_cyclotomic {p N : ℕ} (hp : p.Prime) (hpN : p ∣ N) (k : ℕ)
     rw [pow_succ', expand_mul, ih, cyclotomic_expand_eq_cyclotomic hp (hpN.mul_right _)]
     ring_nf
 
+/-- Substitution identity `cyclotomic q₁ = (cyclotomic q₀)(X ^ towerDeg s)` for
+`q₁ = q₀ * towerDeg s`, proved by factoring `towerDeg s` into powers of `2` and `3`
+dividing `q₀`. -/
 lemma expand_towerDeg_cyclotomic :
     expand ℂ (towerDeg s) (cyclotomic P.q₀ ℂ) = cyclotomic (P.q₁ s) ℂ := by
   -- `towerDeg s` is a power of 3 times a power of 2, and both primes divide `q₀`.
@@ -365,16 +377,15 @@ lemma galOfPlace_zeta (v : P.Φ s) :
     P.galOfPlace s v (P.ζ s) = P.ζ s ^ (P.placeMulEquiv s v : ZMod (P.q₁ s)).val := by
   exact autEquivPow_spec _ (P.irreducible_cyclotomic s) _
 
+/-- Divisibility `2 ^ (s + 1) ∣ P.q₁ s`, used in `ne_two_of_not_dvd_q₁`, `two_pow_le`,
+and `IsExceptional.m_dvd_orderOf`. -/
 lemma two_pow_dvd_q₁ : 2 ^ (s + 1) ∣ P.q₁ s :=
   P.toTauCeti_q₁ s ▸ P.toTauCeti.two_pow_succ_dvd_q₁ s
 
 /-- The `i`-th power of the place named by `ν` is the place named by `ν ^ i`. This holds also for
 `ν` not prime to `q₁`, when both sides are the identity place. -/
 lemma placeOfInt_pow {ν : ℤ} (i : ℕ) : P.placeOfInt s ν ^ i = P.placeOfInt s (ν ^ i) := by
-  by_cases h_unit : IsUnit (ν : ZMod (P.q₁ s))
-  · have h_eq : (h_unit.pow i).unit = h_unit.unit ^ i := Units.ext (by simp)
-    simp [placeOfInt, h_unit, h_unit.pow i, h_eq]
-  · cases i <;> simp [placeOfInt, h_unit]
+  simp [placeOfInt]
 
 /-- For `ν` prime to `q₀`, the place named by `ν` (`New.Parameters.placeOfInt`) corresponds to the
 residue of `ν` under the isomorphism of the group of places with `(ℤ/q₁)ˣ`. -/
@@ -414,11 +425,11 @@ lemma placeClass_placeOfInt_eq_neg_one_iff {ν : ℤ} (h_dvd : P.q₀ ∣ P.q₁
     P.placeClass h_dvd (P.placeOfInt s ν) = -1 ↔ (ν : ZMod P.q₀) = -1 := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · -- If `ν` is no unit mod `q₁` then `P.placeOfInt s ν = 1`, whose class is `1 ≠ -1`.
-    have h_val : (if IsUnit (ν : ZMod (P.q₁ s)) then (ν : ZMod P.q₀) else 1) = -1 := by
-      simpa [placeOfInt, apply_dite, placeClass, Units.ext_iff, unitsMap_val] using h
-    split_ifs at h_val
-    · exact h_val
-    · exact absurd h_val (by simpa using P.d_pow_ne_neg_one 0)
+    by_cases h_unit : IsUnit (ν : ZMod (P.q₁ s))
+    · simpa [placeOfInt, placeClass, Units.ext_iff, unitsMap_val, h_unit] using h
+    · have h_one : (1 : ZMod P.q₀) = -1 := by
+        simpa [placeOfInt, placeClass, Units.ext_iff, Units.unitOrOne_of_not_isUnit h_unit] using h
+      exact absurd h_one (by simpa using P.d_pow_ne_neg_one 0)
   · have h_cop : IsCoprime ν P.q₀ := ((isUnit_intCast_iff_isCoprime ..).1 (by simp [h])).symm
     simp [Units.ext_iff, placeClass_placeOfInt h_cop, h]
 
@@ -435,28 +446,16 @@ variable {P : Parameters} {s : ℕ}
 /-- For parameters `P : Parameters` and a level `s` (both implicit), every root of unity `y`
 (element of finite order) of the field `P.E s` is a power `ζ P s ^ k` with `k < P.q₁ s`. -/
 lemma exists_zeta_pow_eq {y : P.E s} (hy : IsOfFinOrder y) : ∃ k < P.q₁ s, ζ P s ^ k = y := by
-  -- Embed `E` in `ℚ(ζ_{q₁ d})` to get `y ^ (q₁ d) = 1`. If `y ^ q₁ ≠ 1`, then `E` contains
-  -- primitive roots of unity of orders `q₁` and `d`, which is too much for its degree.
-  refine isPrimitiveRoot_zeta.eq_pow_of_pow_eq_one ?_
-  by_contra h_ne
+  refine isPrimitiveRoot_zeta.eq_pow_of_pow_eq_one (orderOf_dvd_iff_pow_eq_one.1 ?_)
   have : NeZero (orderOf y) := ⟨hy.orderOf_pos.ne'⟩
-  -- The roots of unity of `ℚ(ζ_{q₁ d})` form a group of order `q₁ d`, this number being even.
-  have h_dvd : orderOf y ∣ P.q₁ s * P.d := by
-    simpa [IsCyclotomicExtension.Rat.torsionOrder_eq (n := P.q₁ s * P.d), parity_simps,
-      even_iff_two_dvd.2 P.two_dvd_q₀] using NumberField.Units.dvd_torsionOrder_of_isPrimitiveRoot
-        ((IsPrimitiveRoot.orderOf y).map_of_injective toCycloField.injective)
-  -- As `d` is prime and `y ^ q₁ ≠ 1`, the order of `y ^ q₁` is exactly `d`.
-  have h_prim : IsPrimitiveRoot (y ^ P.q₁ s) P.d :=
-    .iff_orderOf.2 (orderOf_eq_prime (by rwa [← pow_mul, ← orderOf_dvd_iff_pow_eq_one]) h_ne)
-  -- `φ(d) φ(q₁) ≤ [E : ℚ] = 2 φ(q₁)`, while `64 < d`.
   have h_finrank : Module.finrank ℚ (P.E s) = 2 * (P.q₁ s).totient := by
     simp [finrank_eq_two_mul_card_infinitePlace, Fintype.card_congr (P.placeMulEquiv s).toEquiv]
-  have h_mul : P.d.totient * (P.q₁ s).totient ≤ 2 * (P.q₁ s).totient :=
-    (totient_mul_totient_le_finrank _ _ (P.coprime_q₁_d s) isPrimitiveRoot_zeta h_prim).trans
-      h_finrank.le
-  rw [Nat.totient_prime P.d_prime] at h_mul
-  have h_le : P.d - 1 ≤ 2 := Nat.le_of_mul_le_mul_right h_mul (Nat.totient_pos.2 (NeZero.pos _))
-  exact absurd P.sixty_four_lt_d (by omega)
+  refine (IsPrimitiveRoot.orderOf y).dvd_of_finrank_lt_totient_mul_prime hy.orderOf_pos.ne'
+    isPrimitiveRoot_zeta toCycloField
+    (((even_iff_two_dvd.2 P.two_dvd_q₀).mul_right _).mul_right _) P.d_prime ?_
+  rw [h_finrank, Nat.totient_mul (P.coprime_q₁_d s), Nat.totient_prime P.d_prime, mul_comm]
+  exact Nat.mul_lt_mul_of_pos_left (by have := P.sixty_four_lt_d; omega)
+    (Nat.totient_pos.2 (NeZero.pos _))
 
 /-- The norm of `ζ` from `E` to `K` is `1`, as `q₁ ≠ 2`. -/
 lemma norm_zeta_eq_one : Algebra.norm P.K (ζ P s) = 1 := by

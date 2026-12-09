@@ -226,19 +226,17 @@ lemma exists_openNormalSubgroup_forall_apply_eq_apply_one (G' : OpenSubgroup Gal
   obtain ⟨u, hu, rfl⟩ := hW_sub (hG'' hg)
   exact ⟨u.property, hu⟩
 
-/-- Let `G'` be an open subgroup of `Gal(Ω/E)`, let `m ≠ 0` and let `S` be a finite set of primes of
-the number field `E`. There is one open normal subgroup `G''` such that, for every abelian group `B`
-killed by `m`, each locally constant `z : Gal(Ω/E) → B` that is additive on `G'` and vanishes on
-`inertiaAbove Sᶜ`, the union of the inertia groups above the primes outside `S`, vanishes on
-`G''`. -/
-lemma exists_openNormalSubgroup_forall_eq_zero (G' : OpenSubgroup Gal(Ω/E)) (m : ℕ) [NeZero m]
-    (hS : S.Finite) :
+/-- The `B = ZMod m` case of `exists_openNormalSubgroup_forall_eq_zero`: there is an open normal
+subgroup `G''` of `Gal(Ω/E)` on which every locally constant function `Gal(Ω/E) → ZMod m` that is
+additive on `G'` and vanishes on `inertiaAbove Sᶜ` vanishes. -/
+private lemma exists_openNormalSubgroup_forall_zmod_eq_zero (G' : OpenSubgroup Gal(Ω/E)) (m : ℕ)
+    [NeZero m] (hS : S.Finite) :
     ∃ G'' : OpenNormalSubgroup Gal(Ω/E),
-      ∀ (B : Type) [AddCommGroup B], (∀ b : B, m • b = 0) → ∀ z : Gal(Ω/E) → B,
-        IsLocallyConstant z →
-        (∀ g ∈ G', ∀ g' ∈ G', z (g * g') = z g + z g') →
-        (∀ g ∈ inertiaAbove Sᶜ, z g = 0) →
-        ∀ g ∈ G'', z g = 0 := by
+      ∀ y : Gal(Ω/E) → ZMod m,
+        IsLocallyConstant y →
+        (∀ g ∈ G', ∀ g' ∈ G', y (g * g') = y g + y g') →
+        (∀ g ∈ inertiaAbove Sᶜ, y g = 0) →
+        ∀ g ∈ G'', y g = 0 := by
   -- The continuous homomorphisms `G' → ℤ / m` that are unramified outside the primes above `S`
   -- form a finite set `Y`.
   let : TopologicalSpace (ZMod m) := ⊥
@@ -255,20 +253,38 @@ lemma exists_openNormalSubgroup_forall_eq_zero (G' : OpenSubgroup Gal(Ω/E)) (m 
   obtain ⟨G'', hG''⟩ := exists_openNormalSubgroup_forall_apply_eq_apply_one G'
     (finite_cocycles_unramified_outside V hS' : Y.Finite)
     fun y ⟨⟨hy_cont, _⟩, _⟩ ↦ (IsLocallyConstant.iff_continuous y).2 hy_cont
+  refine ⟨G'', fun y hy_const hy_add hy_unr g hg ↦ ?_⟩
+  have hy_one : y 1 = 0 := by simpa using hy_add 1 (one_mem G') 1 (one_mem G')
+  have h_cocycle : (fun u : H ↦ y u) ∈ Z1 V.ρ := by
+    refine ⟨hy_const.continuous.comp continuous_subtypeVal, fun u u' ↦ ?_⟩
+    simp [V, hy_add u u.property u' u'.property]
+  have h_mem : (fun u : H ↦ y u) ∈ Y := by
+    refine ⟨h_cocycle, fun w hw A hA u hu ↦ ?_⟩
+    simp [hy_unr u ⟨w.below E, hw, A, hA.isPlaceOver_below, hu⟩]
+  obtain ⟨_, h_const⟩ : ∃ hg : g ∈ H, ∀ f ∈ Y, f ⟨g, hg⟩ = f 1 := hG'' g hg
+  simpa only [Subgroup.coe_one, hy_one] using h_const _ h_mem
+
+/-- Let `G'` be an open subgroup of `Gal(Ω/E)`, let `m ≠ 0` and let `S` be a finite set of primes of
+the number field `E`. There is one open normal subgroup `G''` such that, for every abelian group `B`
+killed by `m`, each locally constant `z : Gal(Ω/E) → B` that is additive on `G'` and vanishes on
+`inertiaAbove Sᶜ`, the union of the inertia groups above the primes outside `S`, vanishes on
+`G''`. -/
+lemma exists_openNormalSubgroup_forall_eq_zero (G' : OpenSubgroup Gal(Ω/E)) (m : ℕ) [NeZero m]
+    (hS : S.Finite) :
+    ∃ G'' : OpenNormalSubgroup Gal(Ω/E),
+      ∀ (B : Type) [AddCommGroup B], (∀ b : B, m • b = 0) → ∀ z : Gal(Ω/E) → B,
+        IsLocallyConstant z →
+        (∀ g ∈ G', ∀ g' ∈ G', z (g * g') = z g + z g') →
+        (∀ g ∈ inertiaAbove Sᶜ, z g = 0) →
+        ∀ g ∈ G'', z g = 0 := by
+  obtain ⟨G'', hG''⟩ := exists_openNormalSubgroup_forall_zmod_eq_zero (S := S) G' m hS
   refine ⟨G'', fun B _ hm z hz_const hz_add hz_unr g hg ↦ ?_⟩
-  have hz_one : z 1 = 0 := by simpa using hz_add 1 (one_mem G') 1 (one_mem G')
-  -- The homomorphisms `χ : B → ℤ / m` separate the points of `B`, and `χ ∘ z` lies in `Y`.
+  -- The homomorphisms `χ : B → ℤ / m` separate the points of `B`, and `χ ∘ z` vanishes on `G''`.
   by_contra h_ne
   obtain ⟨χ, hχ⟩ := TauCeti.exists_addMonoidHom_zmod_apply_ne_zero hm h_ne
-  refine hχ ?_
-  have h_cocycle : (fun u : H ↦ χ (z u)) ∈ Z1 V.ρ := by
-    refine ⟨(hz_const.comp χ).continuous.comp continuous_subtypeVal, fun u u' ↦ ?_⟩
-    simp [V, hz_add u u.property u' u'.property]
-  have h_mem : (fun u : H ↦ χ (z u)) ∈ Y := by
-    refine ⟨h_cocycle, fun w hw A hA u hu ↦ ?_⟩
-    simp [hz_unr u ⟨w.below E, hw, A, hA.isPlaceOver_below, hu⟩]
-  obtain ⟨_, h_const⟩ : ∃ hg : g ∈ H, ∀ y ∈ Y, y ⟨g, hg⟩ = y 1 := hG'' g hg
-  simpa only [Subgroup.coe_one, hz_one, map_zero] using h_const _ h_mem
+  exact hχ (hG'' (fun x ↦ χ (z x)) (hz_const.comp χ)
+    (fun a ha b hb ↦ by rw [hz_add a ha b hb, map_add])
+    (fun a ha ↦ by rw [hz_unr a ha, map_zero]) g hg)
 
 /-- If every element of the Selmer module of `ev ∘ ρ` with relations `mapRel ev '' L` is right
 invariant under an open normal subgroup `G''` of `Gal(Ω/E)`, then the Selmer module is isomorphic

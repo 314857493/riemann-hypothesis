@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Algebra.Order.Star.Real
+import TauCeti.NumberTheory.Padics.Coupling.Scale
 import TauCeti.RingTheory.PowerSeries.Rescale
 public import New.Derivatives.Divisibility.NormalForm
 public import New.Derivatives.FormalGroup.Resolution
@@ -123,20 +124,14 @@ variable (P) in
 lemma norm_pow_succ_div_mul_piPrimeInt (hp : chiK P.d p ≠ 1) {ϖ : ℂ_[p]}
     (hϖ : ‖ϖ‖ = p ^ (-varpiValuation P.d p)) :
     ‖ϖ ^ (p + 1) / p * (piPrimeInt P.d : valRingCp p)‖ = p ^ (-(1 / (p - 1)) : ℝ) := by
-  -- The valuations of `ϖ ^ (p + 1)`, `1 / p` and `π_p` add up to `1 / (p - 1)`.
-  have hp_gt : (1 : ℝ) < p := mod_cast (Fact.out : p.Prime).one_lt
-  have h_exponent :
-      -varpiValuation P.d p * (p + 1) + 1 + -piPrimeValuation P.d p = -(1 / (p - 1)) := by
-    have hp_sub : (p : ℝ) - 1 ≠ 0 := by linarith
-    obtain ⟨rfl, -⟩ | ⟨h_ne, h_split | h_inert⟩ := chiK_cases P.d p
-    · grind [varpiValuation_self, piPrimeValuation_self]
-    · exact absurd h_split hp
-    · have hp_sq : (p : ℝ) ^ 2 - 1 ≠ 0 := by nlinarith
-      rw [varpiValuation_of_inert h_inert, piPrimeValuation_of_ne h_ne]
-      field
-  rw [norm_mul, norm_div, norm_pow, hϖ, norm_p_eq_inv, norm_piPrimeInt, ← h_exponent,
-    Real.rpow_add (by positivity), Real.rpow_add (by positivity), Real.rpow_one, div_inv_eq_mul,
-    ← Real.rpow_mul_natCast (by positivity), Nat.cast_add, Nat.cast_one]
+  rw [one_div]
+  obtain ⟨rfl, -⟩ | ⟨h_ne, h_split | h_inert⟩ := chiK_cases P.d p
+  · exact TauCeti.norm_pow_succ_div_mul_eq_rpow_of_norm_eq_rpow_neg_half
+      (by rw [hϖ, varpiValuation_self]; congr 2; ring)
+      (by simpa [piPrimeValuation_self] using norm_piPrimeInt P.d)
+  · exact absurd h_split hp
+  · rw [varpiValuation_of_inert h_inert] at hϖ
+    simpa [piPrimeInt, piPrime, h_ne] using TauCeti.norm_pow_succ_div_mul_prime_eq_rpow hϖ
 
 /-- Let `E = P.E s` be `K = ℚ(√-d)` (`d = P.d`) with a root of unity of order `q₁ = P.q₁ s`
 adjoined, `s` being the level in the tower of these fields. Let `e` be in
@@ -203,8 +198,9 @@ lemma norm_conj_pow_sub_partner_le {e : ℕ} (he : e ∈ partnerExponents P.d p)
   have h_fermat : piPrimeInt P.d ∣ (N : valRingCp p) ^ p ^ e - N := by
     have h_mod : (p : ℤ) ∣ (N : ℤ) ^ p ^ e - N :=
       (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).1 (by simp [ZMod.pow_card_pow])
+    -- `exact_mod_cast t` elaborates `t` without the goal as expected type, which is faster here
     exact (piPrimeInt_dvd_natCast P.d).trans
-      (mod_cast map_dvd (Int.castRingHom (valRingCp p)) h_mod)
+      (by exact_mod_cast map_dvd (Int.castRingHom (valRingCp p)) h_mod)
   have h_unit : IsUnit ((N : valRingCp p) ^ p ^ e) :=
     (isUnit_integer_iff_norm_eq_one.2 (hN.norm_natCast_eq_one ℂ_[p])).pow _
   have h_mul : piPrimeInt P.d ∣ (N : valRingCp p) ^ p ^ e * (a ^ p ^ e - b) := by
@@ -271,7 +267,8 @@ lemma piPrimeInt_dvd_sum_linearSeries_sub_coupling {n J : Type} [Fintype n] [Fin
   have h_coupling : coupling (P.partner s p) e =
       ∑ j, (m j : MvPowerSeries (P.Φ s × n) (valRingCp p)) *
         ((∑ x, ν j x • X x ^ p ^ e) * linearSeries (μ j)) := by
-    simp only [coupling, ← h_identity, mul_sum, sum_mul, smul_eq_C_mul, map_mul, map_natCast]
+    simp only [coupling, MvPowerSeries.coupling_def, ← h_identity, mul_sum, sum_mul, smul_eq_C_mul,
+      map_mul, map_natCast]
     rw [sum_comm]
     exact sum_congr rfl fun j _ ↦ sum_congr rfl fun x _ ↦ by ring
   rw [h_coupling, ← sum_sub_distrib]

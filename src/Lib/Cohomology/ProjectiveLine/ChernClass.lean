@@ -2,6 +2,8 @@ module
 
 import Mathlib.Algebra.Order.Ring.Opposite
 import Mathlib.Algebra.Order.Star.Rat
+import all TauCeti.Algebra.Category.Ring.ProjectiveLine
+public import TauCeti.Algebra.Category.Ring.ProjectiveLine
 public import Lib.Cohomology.TorsionTheories
 public import Lib.Cohomology.LerayHirsch
 public import Lib.PadicComparison.HodgeTate.ExtCocycles
@@ -142,6 +144,8 @@ lemma compatibleRootsOfUnity_ofAdd_one :
     (compatibleRootsOfUnity (A := A) (ℓ := ℓ)).val (Multiplicative.ofAdd 1) = 1 :=
   compatibleRootsOfUnity.property.left
 
+/-- Ensures that `compatibleRootsOfUnity` at `1 / ℓ` is a primitive `ℓ`-th root of
+unity over `A`. -/
 lemma isRoot_cyclotomic_compatibleRootsOfUnity :
     (cyclotomic ℓ A).IsRoot
       ((compatibleRootsOfUnity (A := A) (ℓ := ℓ)).val (Multiplicative.ofAdd (1 / ℓ))) :=
@@ -561,29 +565,11 @@ variable {C C' : Type _} [Category C] [Category C'] {ℓ : ℕ} {A : Type} [Comm
 
 /-! ### The projective line and the cocycle of `O(1)` -/
 
-/-- The relation on pairs `(u, v)` whose classes are the points of the projective line. The pair
-`(u, v)` stands for the row `(1 + u v, v)`; two pairs are related if the determinant of their rows
-is zero. This gives the points `(a : v)` with a representative such that `a ≡ 1 mod v`. -/
-def projLineSetoid (B : Type) [CommRing.{0} B] : Setoid (B × B) where
-  r (x y : B × B) := (1 + x.1 * x.2) * y.2 = x.2 * (1 + y.1 * y.2)
-  iseqv := by grind [Equivalence.mk]
-
 /-- The projective line as a functor (`PointFunctor`) from commutative rings (`CommRingCat`) to
 `Type 1`: B goes to the set of points (1 + uv : v) with u, v in B, that is, pairs (u, v) modulo
-`New.Variety.projLineSetoid`. -/
-def projLine : PointFunctor where
-  obj B := ULift (Quotient (projLineSetoid B))
-  map f :=
-    ↾fun q ↦ ⟨q.down.map (Prod.map f.hom f.hom) fun x y
-      (h : (1 + x.1 * x.2) * y.2 = x.2 * (1 + y.1 * y.2)) ↦
-        show (1 + f.hom x.1 * f.hom x.2) * f.hom y.2 = f.hom x.2 * (1 + f.hom y.1 * f.hom y.2) by
-          simpa using congrArg f.hom h⟩
-  map_id _ := by
-    ext ⟨⟨⟩⟩
-    rfl
-  map_comp _ _ := by
-    ext ⟨⟨⟩⟩
-    rfl
+`TauCeti.projLineSetoid`. -/
+def projLine : PointFunctor :=
+  TauCeti.projLine ⋙ CategoryTheory.uliftFunctor.{1, 0}
 
 /-- The product of copies of the projective line indexed by `ι`. -/
 def projLinePow (ι : Type) : PointFunctor where
@@ -608,47 +594,26 @@ def unimodularRow : B × B := (1 + q.down.out.1 * q.down.out.2, q.down.out.2)
 
 /-- The row `(1 + u v, v)` of a pair `x = (u, v)` is a unit times the row of its point. -/
 lemma exists_unit_smul_unimodularRow (x : B × B) :
-    ∃ ε : Bˣ, (1 + x.fst * x.snd, x.snd) = ε.val • unimodularRow ⟨⟦x⟧⟩ := by
-  -- The chosen representative `y` of the class of `x` has a row of determinant zero with that of
-  -- `x`. Writing `x = (u, v)` and `y = (u', v')`, the unit is `1 + (u - u') v`, with inverse
-  -- `1 + (u' - u) v'`.
-  let y : B × B := (⟦x⟧ : Quotient (projLineSetoid B)).out
-  have h_det : (1 + y.fst * y.snd) * x.snd = y.snd * (1 + x.fst * x.snd) :=
-    Quotient.mk_out (s := projLineSetoid B) x
-  have h_mul_inv : (1 + (x.fst - y.fst) * x.snd) * (1 + (y.fst - x.fst) * y.snd) = 1 := by
-    linear_combination (x.fst - y.fst) * h_det
-  have h_fst : 1 + x.fst * x.snd = (1 + (x.fst - y.fst) * x.snd) * (1 + y.fst * y.snd) := by
-    linear_combination y.fst * h_det
-  have h_snd : x.snd = (1 + (x.fst - y.fst) * x.snd) * y.snd := by
-    linear_combination h_det
-  have h_row : unimodularRow (⟨⟦x⟧⟩ : projLine B) = (1 + y.fst * y.snd, y.snd) := rfl
-  refine ⟨Units.mkOfMulEqOne _ _ h_mul_inv, ?_⟩
-  simp [h_row, ← h_fst, ← h_snd]
+    ∃ ε : Bˣ, (1 + x.fst * x.snd, x.snd) = ε.val • unimodularRow ⟨⟦x⟧⟩ :=
+  TauCeti.projLine.exists_unit_smul_unimodularRow (B := B) x
 
 /-- Unit multiples of chosen rows determine both the unit and the point. -/
 lemma eq_and_eq_of_smul_unimodularRow_eq {q q' : projLine.obj B} {a b : Bˣ}
     (h_smul : a.val • unimodularRow (B := B) q = b.val • unimodularRow q') :
     a = b ∧ q = q' := by
-  -- Compare the coordinates of the rows of the chosen representatives of `q` and `q'`.
-  obtain ⟨h_fst, h_snd⟩ :
-      a.val * (1 + q.down.out.fst * q.down.out.snd) =
-          b.val * (1 + q'.down.out.fst * q'.down.out.snd) ∧
-        a.val * q.down.out.snd = b.val * q'.down.out.snd := by
-    simpa only [unimodularRow, Prod.smul_mk, smul_eq_mul, Prod.mk.injEq] using h_smul
-  -- Cross-multiplying the two coordinates gives `a` times the relation that defines the line.
-  have h_rel : (1 + q.down.out.fst * q.down.out.snd) * q'.down.out.snd =
-      q.down.out.snd * (1 + q'.down.out.fst * q'.down.out.snd) := by
-    apply a.mul_right_inj.mp
-    linear_combination q'.down.out.snd * h_fst - (1 + q'.down.out.fst * q'.down.out.snd) * h_snd
-  obtain rfl : q = q' := ULift.down_injective (Quotient.out_equiv_out.mp h_rel)
-  -- The coordinates `1 + u v` and `v` of the row of a representative `(u, v)` generate the unit
-  -- ideal, so `a = b`.
-  exact ⟨Units.ext (by linear_combination h_fst - q.down.out.fst * h_snd), rfl⟩
+  obtain ⟨hab, hq⟩ := TauCeti.projLine.eq_and_eq_of_smul_unimodularRow_eq
+    (B := B) (q := q.down) (q' := q'.down) h_smul
+  exact ⟨hab, ULift.down_injective hq⟩
 
 /-- The unit by which `f` rescales the row of a point (`unimodularRow_map`), extended additively
 to the free abelian group on the points. -/
 def rowUnit : FreeAddCommGroup (projLine B) →+ Gm B' :=
   lift fun q : projLine B ↦ ⟨(exists_unit_smul_unimodularRow (q.down.out.map f f)).choose⟩
+
+/-- On a generator, `rowUnit` is the transition unit of the underlying point. -/
+private lemma rowUnit_of :
+    rowUnit f (FreeAddCommGroup.of q) = ⟨TauCeti.projLine.rowUnit f q.down⟩ :=
+  lift_apply_of _ q
 
 /-- The image under `f` of a point `q` is the class of the image of its chosen representative. -/
 lemma map_eq_mk_map_out (f : B ⟶ B') (q : projLine B) :
@@ -660,12 +625,8 @@ the chosen row of the image point of `q`. -/
 lemma unimodularRow_map :
     (unimodularRow q).map f f =
       (rowUnit f (FreeAddCommGroup.of q)).down.toMul.val • unimodularRow (projLine.map f q) := by
-  -- `rowUnit f q` is the unit chosen for the image of the representative of `q`.
-  have h_unit : (rowUnit f (FreeAddCommGroup.of q)).down.toMul =
-      (exists_unit_smul_unimodularRow (q.down.out.map f f)).choose :=
-    congrArg (fun u : Gm B' ↦ u.down.toMul) (lift_apply_of _ q)
-  rw [h_unit, map_eq_mk_map_out, ← (exists_unit_smul_unimodularRow _).choose_spec]
-  simp [unimodularRow]
+  rw [rowUnit_of]
+  exact TauCeti.projLine.unimodularRow_map f q.down
 
 /-- If `f` maps `a` times the row of `q` to `b` times a row, then `b` is the product of `f a` and
 the unit `rowUnit f q`. -/
@@ -697,15 +658,18 @@ lemma isUnit_unimodularRow_affinePt_iff {x : B} :
   rw [← ε.isUnit_units_mul, ← h_fst]
 
 lemma affinePt_injective : Function.Injective (affinePt (B := B)) := by
-  intro x y
-  simp [affinePt, projLine, projLineSetoid, Quotient.eq]
+  intro x y h
+  have h_eq : (⟦(x - 1, 1)⟧ : Quotient (TauCeti.projLineSetoid B)) = ⟦(y - 1, 1)⟧ :=
+    congrArg ULift.down h
+  simpa [Quotient.eq, TauCeti.projLineSetoid_r] using h_eq
 
 /-- If the image of the row of `q` is proportional to `(x, 1)`, then `q` maps to `(x : 1)`. -/
 lemma affinePt_eq_map (x : B')
     (h_ratio : f (unimodularRow q).fst = f (unimodularRow q).snd * x) :
     affinePt x = projLine.map f q := by
   -- The pair `(x - 1, 1)` and the image of the representative of `q` have proportional rows.
-  have h_rel : (projLineSetoid B').r (x - 1, 1) (q.down.out.map f f) := by
+  have h_rel : (TauCeti.projLineSetoid B').r (x - 1, 1) (q.down.out.map f f) := by
+    rw [TauCeti.projLineSetoid_r]
     simp only [unimodularRow, map_add, map_mul, map_one] at h_ratio
     change (1 + (x - 1) * 1) * f q.down.out.snd = 1 * (1 + f q.down.out.fst * f q.down.out.snd)
     linear_combination -h_ratio
@@ -714,11 +678,8 @@ lemma affinePt_eq_map (x : B')
 /-- If `f` sends the first coordinate of the row of `q` to a unit, then the row of the image point
 also has a unit as first coordinate. -/
 lemma isUnit_fst_unimodularRow_map (h_unit : IsUnit (f (unimodularRow q).fst)) :
-    IsUnit (unimodularRow (projLine.map f q)).fst := by
-  rw [show f (unimodularRow q).fst = (rowUnit f (FreeAddCommGroup.of q)).down.toMul.val *
-      (unimodularRow (projLine.map f q)).fst from congrArg Prod.fst (unimodularRow_map f q)]
-    at h_unit
-  exact (IsUnit.mul_iff.mp h_unit).right
+    IsUnit (unimodularRow (projLine.map f q)).fst :=
+  (TauCeti.projLine.isUnit_unimodularRow_map_fst_iff f q.down).mpr h_unit
 
 /-- The complement of `(0 : 1)`: the points whose row has a unit as first coordinate. -/
 def affineChart : Subfunctor projLine where
@@ -735,20 +696,14 @@ unit `New.Variety.projLine.rowUnit` of the chosen rows. -/
 def cocycle : Cocycle (freeAb (projLineAlong g)) (ringOf g ⋙ Gm) where
   component f := ofHom (rowUnit ((ringOf g).map f))
   cocycle_comp f h := by
-    -- Both sides are the unit by which `unimodularRow` changes along the composite map.
+    -- On generators the cocycle condition is the product rule for transition units.
     ext q : 2
-    symm
     let F := (ringOf g).map f
     let H := (ringOf g).map h
-    let q' := projLine.map F q
-    change Gm.map H (rowUnit F (.of q)) + rowUnit H (.of q') =
-      rowUnit ((ringOf g).map (f ≫ h)) (.of q)
-    let K := (ringOf g).map (f ≫ h)
-    apply add_rowUnit_eq (q' := projLine.map K q)
-    change ((rowUnit F (.of q)).down.toMul.val • unimodularRow (projLine.map F q)).map H H =
-      (rowUnit K (.of q)).down.toMul.val • unimodularRow (projLine.map K q)
-    rw [← unimodularRow_map F q, ← unimodularRow_map K q]
-    ext <;> simp [F, H, K]
+    change rowUnit ((ringOf g).map (f ≫ h)) (.of q) =
+      Gm.map H (rowUnit F (.of q)) + rowUnit H (.of (projLine.map F q))
+    rw [(ringOf g).map_comp f h, rowUnit_of, rowUnit_of, rowUnit_of]
+    exact Gm.ext.mpr (congrArg Units.val (TauCeti.projLine.rowUnit_comp F H q.down))
 
 /-- The determinant `a v' - v a'` of the rows `(a, v)` and `(a', v')` of two points `p`, `p'` of the
 projective line. -/
@@ -778,7 +733,8 @@ private lemma map_rowDet (p p' : projLine B) :
 lemma eq_iff_unimodularRow_fst_mul_snd_eq {p p' : projLine B} :
     p = p' ↔ (unimodularRow p).fst * (unimodularRow p').snd =
       (unimodularRow p).snd * (unimodularRow p').fst := by
-  refine ⟨?_, fun h_det ↦ ULift.down_injective (Quotient.out_equiv_out.mp h_det)⟩
+  refine ⟨?_, fun h_det ↦ ULift.down_injective
+    (Quotient.out_equiv_out.mp ((TauCeti.projLineSetoid_r _ _).mpr h_det))⟩
   rintro rfl
   exact mul_comm _ _
 

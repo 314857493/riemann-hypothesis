@@ -225,18 +225,16 @@ lemma exists_conjugate_point (ha₁ : C'.a₁ = σ C.a₁) (z : ℂ) :
   · obtain ⟨u, μ, hμ, h_values⟩ := exists_conjugate_point_of_notMem σ ha₁ hz
     exact ⟨u, μ, hμ, fun hθ ↦ absurd (C'.theta_eq_zero_iff.1 hθ) hz, h_values⟩
 
-/-- If the invariant `a₁` of `C'` is the `σ`-conjugate of that of `C`, a point `z` of `C'` has a
-matching point `u` of `C` and a factor `μ ≠ 0`: every section `f` of degree `m` of `C` (a theta
-function for its lattice) has a conjugate section `g` of `C'`, with Taylor series
-`(θ' / σ θ) ^ m * σ f`, where `θ' / σ θ` is `New.thetaQuotient`, and value `g z = μ ^ m * σ (f u)`.
-If `θ'` vanishes at `z`, then `u` is the point `t` of order two of `C`. -/
-lemma exists_conjugate_section (ha₁ : C'.a₁ = σ C.a₁) (z : ℂ) :
-    ∃ u : ℂ, ∃ μ ≠ (0 : ℂ),
-      (C'.θ z = 0 → u = C.t) ∧
-      ∀ {m : ℕ} {f : ℂ → ℂ}, f ∈ C.sections m → ∃ g ∈ C'.sections m,
-        taylorAtZero g = thetaQuotient C σ C' ^ m * taylorVia σ f ∧ g z = μ ^ m * σ (f u) := by
-  obtain ⟨u, μ, hμ, hu, hθ, hσ, hG⟩ := exists_conjugate_point σ ha₁ z
-  refine ⟨u, μ, hμ, hu, fun {m f} hf ↦ ?_⟩
+/-- Given points `z` of `C'` and `u` of `C` and a factor `μ` such that the three generators `θ`,
+`σ ^ 2` and `translatedYThetaCube` of `C'` at `z` are `μ`, `μ ^ 2`, `μ ^ 3` times the
+`σ`-conjugates of those of `C` at `u`, every section `f ∈ C.sections m` has a conjugate section
+`g ∈ C'.sections m` with Taylor series `(θ' / σ θ) ^ m * σ f` and value `g z = μ ^ m * σ (f u)`. -/
+private lemma exists_conjugate_section_of_point (ha₁ : C'.a₁ = σ C.a₁) {z u μ : ℂ}
+    (hθ : C'.θ z = μ * σ (C.θ u)) (hσ : C'.σ z ^ 2 = μ ^ 2 * σ (C.σ u ^ 2))
+    (hG : C'.translatedYThetaCube z = μ ^ 3 * σ (C.translatedYThetaCube u))
+    {m : ℕ} {f : ℂ → ℂ} (hf : f ∈ C.sections m) :
+    ∃ g ∈ C'.sections m,
+      taylorAtZero g = thetaQuotient C σ C' ^ m * taylorVia σ f ∧ g z = μ ^ m * σ (f u) := by
   -- Sections are spanned by monomials; differentiability is carried along for `taylorAtZero`.
   suffices h_both : Differentiable ℂ f ∧ ∃ g ∈ C'.sections m,
       taylorAtZero g = thetaQuotient C σ C' ^ m * taylorVia σ f ∧ g z = μ ^ m * σ (f u) from
@@ -247,7 +245,9 @@ lemma exists_conjugate_section (ha₁ : C'.a₁ = σ C.a₁) (z : ℂ) :
     obtain ⟨j, ⟨-, rfl⟩, rfl⟩ := hf
     refine ⟨C.differentiable_monomialSection j, C'.monomialSection j, C'.monomialSection_mem j,
       taylorAtZero_monomialSection σ ha₁ j, ?_⟩
-    simp [monomialSection, hθ, hσ, hG, pow_add, mul_pow, pow_mul', field]
+    simp only [monomialSection, Pi.mul_apply, Pi.pow_apply, pow_mul', hθ, hσ, hG, map_mul, map_pow,
+      pow_add, mul_pow]
+    ring
   | zero => exact ⟨by fun_prop, 0, by simp, by simp [Pi.zero_def]⟩
   | add f₁ f₂ _ _ ih₁ ih₂ =>
     obtain ⟨_, g₁, hg₁, hg₁_ser, hg₁_val⟩ := ih₁
@@ -261,6 +261,19 @@ lemma exists_conjugate_section (ha₁ : C'.a₁ = σ C.a₁) (z : ℂ) :
     have hg_diff : Differentiable ℂ g := hg.1
     refine ⟨by fun_prop, σ c • g, smul_mem _ _ hg, ?_, by simp [mul_left_comm, hg_val]⟩
     simp (disch := fun_prop) [Pi.smul_def, taylorVia, mul_left_comm, hg_ser]
+
+/-- If the invariant `a₁` of `C'` is the `σ`-conjugate of that of `C`, a point `z` of `C'` has a
+matching point `u` of `C` and a factor `μ ≠ 0`: every section `f` of degree `m` of `C` (a theta
+function for its lattice) has a conjugate section `g` of `C'`, with Taylor series
+`(θ' / σ θ) ^ m * σ f`, where `θ' / σ θ` is `New.thetaQuotient`, and value `g z = μ ^ m * σ (f u)`.
+If `θ'` vanishes at `z`, then `u` is the point `t` of order two of `C`. -/
+lemma exists_conjugate_section (ha₁ : C'.a₁ = σ C.a₁) (z : ℂ) :
+    ∃ u : ℂ, ∃ μ ≠ (0 : ℂ),
+      (C'.θ z = 0 → u = C.t) ∧
+      ∀ {m : ℕ} {f : ℂ → ℂ}, f ∈ C.sections m → ∃ g ∈ C'.sections m,
+        taylorAtZero g = thetaQuotient C σ C' ^ m * taylorVia σ f ∧ g z = μ ^ m * σ (f u) := by
+  obtain ⟨u, μ, hμ, hu, hθ, hσ, hG⟩ := exists_conjugate_point σ ha₁ z
+  exact ⟨u, μ, hμ, hu, fun hf ↦ exists_conjugate_section_of_point σ ha₁ hθ hσ hG hf⟩
 
 end New
 
@@ -477,6 +490,19 @@ lemma one_lt_norm_quadGen : 1 < ‖quadGen d‖ := by
     norm_num [quadGen, div_pow, Complex.sq_norm, Complex.normSq_apply]
   nlinarith [norm_nonneg (quadGen d)]
 
+omit [PrimeSevenModEight d] in
+/-- If a power series `q ∈ ℂ⟦X⟧` with constant term `1` satisfies `q - 1 = X ^ n * W` (`X ∤ W`)
+and `rescale ω (q - 1) = q ^ N - 1`, then comparing coefficients of `X ^ n` gives `ω ^ n = N`. -/
+private lemma pow_eq_of_rescale_sub_one_eq_pow_sub_one {q W : ℂ⟦X⟧} {ω : ℂ} {n N : ℕ}
+    (hq : constantCoeff q = 1) (hW : ¬X ∣ W) (h_fac : q - 1 = X ^ n * W)
+    (h_rescale : rescale ω (q - 1) = q ^ N - 1) : ω ^ n = N := by
+  have h_series : rescale ω (X ^ n * W) = X ^ n * (W * ∑ i ∈ Finset.range N, q ^ i) := by
+    rw [← mul_assoc, ← h_fac, mul_geom_sum, h_rescale]
+  have h_coeff : ω ^ n * constantCoeff W = constantCoeff W * N := by
+    simpa [coeff_X_pow_mul', hq] using
+      (coeff_rescale ..).symm.trans (congrArg (coeff n) h_series)
+  exact mul_right_cancel₀ (mt X_dvd_iff.2 hW) (h_coeff.trans (mul_comm _ _))
+
 namespace CMLattice
 
 /-- Let `d` be a prime `≡ 7 (mod 8)` and `σ` an automorphism of `ℂ` over `ℚ(√-d)`. Let `C`, `D` be
@@ -503,15 +529,9 @@ lemma thetaQuotient_eq_one (hD : D.a₁ = σ C.a₁) : thetaQuotient C σ D = 1 
       simpa [hω_mem] using ⟨D.mul_mem_of_quadInt hω_mem, by simp [← h_norm]⟩
     simpa [hω_mem] using rescale_thetaQuotient_of_conj_isogeny σ hD hD hN hω_ne h_isog
   -- The coefficients of `X ^ n` are `ω ^ n * W 0` and `W 0 * N`, as `q` has constant term 1.
-  have h_pow : ω ^ n = ω * star ω := by
-    have h_series : rescale ω (X ^ n * W) =
-        X ^ n * (W * ∑ i ∈ Finset.range N, thetaQuotient C σ D ^ i) := by
-      rw [← mul_assoc, ← h_fac, mul_geom_sum, h_rescale]
-    have h_coeff : ω ^ n * constantCoeff W = constantCoeff W * N := by
-      simpa [coeff_X_pow_mul', thetaQuotient] using
-        (coeff_rescale ..).symm.trans (congrArg (coeff n) h_series)
-    rw [h_norm]
-    exact mul_right_cancel₀ (mt X_dvd_iff.2 hW) (h_coeff.trans (mul_comm _ _))
+  have h_pow : ω ^ n = ω * star ω :=
+    (pow_eq_of_rescale_sub_one_eq_pow_sub_one (by simp [thetaQuotient]) hW h_fac h_rescale).trans
+      h_norm.symm
   obtain rfl : n = 2 := by
     have h_moduli : ‖ω‖ ^ n = ‖ω‖ ^ 2 := by rw [← norm_pow, h_pow, norm_mul, norm_star, sq]
     exact pow_right_injective₀ (by positivity) hω_norm.ne' h_moduli

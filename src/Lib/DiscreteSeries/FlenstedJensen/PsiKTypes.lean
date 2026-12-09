@@ -394,6 +394,28 @@ private theorem New.eventually_forall_accretive_circleFactorization {o μ : n �
   exact ⟨fun j ↦ hb_acc k j trivial, hb k, A, C, hAC,
     fun s hs j ↦ hA_acc s (by simpa using hs) j trivial⟩
 
+/-- For an integrable function `H` on `K × K` (with `K = maxCompactU ε`) and a continuous map
+`τ : UnitAddCircle → K`, if the circle average `∫ θ, H j (k * τ θ)` factors as `A j * B k`, then
+`∫ a, ∫ k, H (a * k) k ∂haarK ε ∂haarK ε = (∫ j, A j ∂haarK ε) * (∫ k, B k ∂haarK ε)`. -/
+private lemma New.integral_mul_eq_mul_of_circle_mean {H : maxCompactU ε → maxCompactU ε → ℂ}
+    {A B : maxCompactU ε → ℂ} {τ : UnitAddCircle → maxCompactU ε} (hτ : Continuous τ)
+    (hH_int : Integrable H.uncurry ((haarK ε).prod (haarK ε)))
+    (h_mean : ∀ j k : maxCompactU ε, ∫ θ : UnitAddCircle, H j (k * τ θ) = A j * B k) :
+    ∫ a : maxCompactU ε, ∫ k : maxCompactU ε, H (a * k) k ∂haarK ε ∂haarK ε =
+      (∫ j : maxCompactU ε, A j ∂haarK ε) * ∫ k : maxCompactU ε, B k ∂haarK ε := by
+  -- After averaging over right multiplication by `(1, τ θ)` on `K × K`, the integrand is a function
+  -- of `j` times a function of `k`.
+  have h_average : ∫ p, H.uncurry p ∂(haarK ε).prod (haarK ε) =
+      ∫ p, A p.1 * B p.2 ∂(haarK ε).prod (haarK ε) :=
+    integral_eq_of_probability_mean (T := fun θ p ↦ p * (1, τ θ))
+      (Continuous.measurable (by fun_prop)) (fun θ ↦ measurePreserving_mul_right _ (1, τ θ))
+      hH_int fun (j, k) ↦ by simpa using h_mean j k
+  calc ∫ a : maxCompactU ε, ∫ k : maxCompactU ε, H (a * k) k ∂haarK ε ∂haarK ε
+    _ = ∫ p, H.uncurry p ∂(haarK ε).prod (haarK ε) :=
+      ((measurePreserving_mul_prod ..).fubini hH_int).2
+    _ = ∫ p, A p.1 * B p.2 ∂(haarK ε).prod (haarK ε) := h_average
+    _ = (∫ j, A j ∂haarK ε) * ∫ k, B k ∂haarK ε := integral_prod_mul A B
+
 /-- Pointwise projection formula for a single `b` admitting accretive circle factorizations
 `k* b k` (`IsCircleFactorization`) for all `k ∈ K`. Given an injective order `o` and `N : ℕ` with
 `(N : ℤ) = o ⬝ᵥ (ν - Λ)` vanishing iff `ν = Λ`, averaging the double integral over the circle
@@ -448,23 +470,15 @@ private theorem New.integral_conj_weightMinors_mul_dsCoeff_of_circleFactorizatio
     · simp [H, G, S, c, mul_assoc, ← maxCompactU.coe_inv, Matrix.mul_inv_rev, ne_of_gt,
         weightMinors_unitary_inv, integral_const_mul]
     · simpa [mul_assoc, ← maxCompactU.coe_inv, Matrix.mul_inv_rev] using h_acc 1 a
-  -- After averaging over right multiplication by `(1, τ θ)` on `K × K`, the integrand is a function
-  -- of `j` times a function of `k`.
-  have h_average : ∫ p, H.uncurry p ∂(haarK ε).prod (haarK ε) =
-      ∫ p, G p.1 p.1 1 * F p.2 * (if ν = l.lowestKType then 1 else 0) ∂(haarK ε).prod (haarK ε) :=
-    integral_eq_of_probability_mean (T := fun θ p ↦ p * (1, τ θ))
-      (Continuous.measurable (by fun_prop)) (fun θ ↦ measurePreserving_mul_right _ (1, τ θ))
-      hH_int fun (j, k) ↦ by simpa using h_mean j k
   have hc : c ≠ 0 := by simp [c, ne_of_gt]
   apply mul_right_cancel₀ hc
   calc (∫ a : maxCompactU ε, conj (weightMinors ν a) * l.dsCoeff ↑(x * a * b) ∂haarK ε) * c
     _ = ∫ a, ∫ k, H (a * k) k ∂haarK ε ∂haarK ε := by simp_rw [← integral_mul_const, h_left]
-    _ = ∫ p, H.uncurry p ∂(haarK ε).prod (haarK ε) :=
-      ((measurePreserving_mul_prod ..).fubini hH_int).2
-    _ = (∫ j, G j j 1 ∂haarK ε) * (∫ k, F k ∂haarK ε) * (if ν = l.lowestKType then 1 else 0) := by
-      rw [h_average, integral_mul_const, integral_prod_mul (fun j ↦ G j j 1) F]
+    _ = (∫ j, G j j 1 ∂haarK ε) * ∫ k, (F k * if ν = l.lowestKType then 1 else 0) ∂haarK ε :=
+      integral_mul_eq_mul_of_circle_mean (τ := τ) (by fun_prop) hH_int fun j k ↦ by
+        rw [h_mean, mul_assoc]
     _ = c * (l.dsCoeff x * l.dsCoeff b) * (if ν = l.lowestKType then 1 else 0) * c := by
-      rw [h_x, h_b]
+      rw [integral_mul_const, h_x, h_b]
       field_simp
 
 /-- The projection formula for `b` near `1`. Let `l = 2λ` have a gap and ν be a weight, `K`-dominant

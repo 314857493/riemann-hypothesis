@@ -100,6 +100,48 @@ lemma point_snd_eq_zero_of_section {K R : Type*} [Field K] [CharZero K] [CommRin
   rw [map_sub D, D.map_algebraMap, sub_zero] at h
   simpa only [D, TauCeti.derivationToTrivSqZeroExtEquivLift_symm_apply] using h
 
+/-- In characteristic `0`, any `K`-tangent vector at a `K`-point `c` of a finite flat coset
+`ι : Spec S ⟶ A` vanishes. -/
+private lemma tangent_snd_eq_zero_of_isCoset {K : Type} [Field.{0} K] [CharZero K] [Algebra V K]
+    {S : Type} [CommRing S] [Algebra V S] [Module.Finite V S] {ι : specOver V S ⟶ A}
+    (hι_mono : Mono ι)
+    (h_coset : ∀ {T : Over (Spec (CommRingCat.of V))} (x y z : T ⟶ specOver V S),
+      ∃ w : T ⟶ specOver V S, w ≫ ι = x ≫ ι - y ≫ ι + z ≫ ι)
+    (c : K ⊗[V] S →ₐ[K] K) (v : K ⊗[V] S →ₐ[K] K[ε]) (hv : ∀ r : K ⊗[V] S, (v r).fst = c r)
+    (f : K ⊗[V] S) : (v f).snd = 0 := by
+  -- `K`-algebra maps `R → R[ε]` are the `R[ε]`-points of `Spec S`.
+  let pt : (K ⊗[V] S →ₐ[K] (K ⊗[V] S)[ε]) ≃ (specOver V (K ⊗[V] S)[ε] ⟶ specOver V S) :=
+    (AlgHom.liftEquiv ..).symm.trans (.ofBijective _ map_bijective)
+  -- `μ` is evaluation at `c` and `ν` the structure map, both extended by `ε ↦ ε`.
+  let μ : (K ⊗[V] S)[ε] →ₐ[K] K[ε] := DualNumber.lift ⟨((ofId K K[ε]).comp c, ε), by
+    simp [Commute.all]⟩
+  let ν : K[ε] →ₐ[K] (K ⊗[V] S)[ε] := DualNumber.lift ⟨(ofId .., ε), by simp [Commute.all]⟩
+  -- `ρ` is the universal point minus `c` plus `v`.
+  obtain ⟨ρ, hρ⟩ : ∃ ρ : K ⊗[V] S →ₐ[K] (K ⊗[V] S)[ε],
+      pt ρ ≫ ι = pt (inlAlgHom ..) ≫ ι - pt ((ofId ..).comp c) ≫ ι + pt (ν.comp v) ≫ ι :=
+    pt.surjective.exists.mp (h_coset ..)
+  -- Modulo `ε`, `c` and `v` cancel; at `c` (that is, along `μ`) the first two terms cancel.
+  have h_mod_ε := specOver.map (fstHom V (K ⊗[V] S) (K ⊗[V] S)) ≫= hρ.trans (sub_add ..)
+  have h_along_μ := specOver.map (μ.restrictScalars V) ≫= hρ
+  have h_fst : ∀ x : S, (ρ (1 ⊗ₜ[V] x)).fst = 1 ⊗ₜ[V] x := by
+    simpa +zetaDelta [sub_eq_zero_of_eq, cancel_mono, map_bijective.injective.eq_iff,
+      AlgHom.ext_iff, hv, map_comp_assoc, algebraMap_eq_inl', lift_apply_apply,
+      AddGrpObj.comp_sub] using h_mod_ε
+  -- `TensorProduct.algebraMap_apply` stays out: with it the call no longer reduces `h_along_μ`.
+  have h_at_c : ∀ x : S, inl (c (ρ (1 ⊗ₜ[V] x)).fst) + inl (c (ρ (1 ⊗ₜ[V] x)).snd) * ε =
+      inl (c (1 ⊗ₜ[V] x)) + inl (v (1 ⊗ₜ[V] x)).snd * ε := by
+    simpa +zetaDelta [sub_eq_zero_of_eq, cancel_mono, map_bijective.injective.eq_iff,
+      AlgHom.ext_iff, hv, -TensorProduct.algebraMap_apply, map_comp_assoc, algebraMap_eq_inl',
+      lift_apply_apply, AddGrpObj.comp_sub, comp_add] using h_along_μ
+  -- `ι` is a monomorphism, so these are identities on the elements `1 ⊗ x`: `ρ` is a section of
+  -- `R[ε] → R`, and its value at `c` is `v`.
+  have h_section : (fstHom ..).comp ρ = 1 := ext_ring (AlgHom.ext h_fst)
+  have hv_eq : v = μ.comp ρ := ext_ring (AlgHom.ext fun x ↦ by
+    simp [μ, h_at_c, hv, TrivSqZeroExt.ext_iff, lift_apply_apply, algebraMap_eq_inl'])
+  -- `(v f).snd = c (ρ f).snd`, as `v = μ ∘ ρ`
+  simpa [hv_eq, μ, lift_apply_apply, algebraMap_eq_inl'] using
+    point_snd_eq_zero_of_section c ρ (AlgHom.congr_fun h_section) f
+
 /-- **Cartier's theorem.** Let `V` embed in an algebraically closed field `K` of characteristic
 `0`, let `S` be a finite flat `V`-algebra and `ι : Spec S ⟶ A` a monomorphism to a commutative
 group scheme whose points are stable under `(x, y, z) ↦ x - y + z` (a subgroup or a coset).
@@ -120,43 +162,10 @@ lemma cartier (K : Type) [Field.{0} K] [IsAlgClosed K] [CharZero K] [Algebra V K
   obtain ⟨c, hc⟩ : ∃ c : K ⊗[V] S →ₐ[K] K,
       Ideal.torsionOf (K ⊗[V] S) (K ⊗[V] S) (includeRight s) ≤ RingHom.ker c :=
     nullstellensatz_exists_le_ker h_ann
-  have no_tangent (v : K ⊗[V] S →ₐ[K] K[ε]) (hv : ∀ r : K ⊗[V] S, (v r).fst = c r)
-      (f : K ⊗[V] S) : (v f).snd = 0 := by
-    -- `K`-algebra maps `R → R[ε]` are the `R[ε]`-points of `Spec S`.
-    let pt : (K ⊗[V] S →ₐ[K] (K ⊗[V] S)[ε]) ≃ (specOver V (K ⊗[V] S)[ε] ⟶ specOver V S) :=
-      (AlgHom.liftEquiv ..).symm.trans (.ofBijective _ map_bijective)
-    -- `μ` is evaluation at `c` and `ν` the structure map, both extended by `ε ↦ ε`.
-    let μ : (K ⊗[V] S)[ε] →ₐ[K] K[ε] := DualNumber.lift ⟨((ofId K K[ε]).comp c, ε), by
-      simp [Commute.all]⟩
-    let ν : K[ε] →ₐ[K] (K ⊗[V] S)[ε] := DualNumber.lift ⟨(ofId .., ε), by simp [Commute.all]⟩
-    -- `ρ` is the universal point minus `c` plus `v`.
-    obtain ⟨ρ, hρ⟩ : ∃ ρ : K ⊗[V] S →ₐ[K] (K ⊗[V] S)[ε],
-        pt ρ ≫ ι = pt (inlAlgHom ..) ≫ ι - pt ((ofId ..).comp c) ≫ ι + pt (ν.comp v) ≫ ι :=
-      pt.surjective.exists.mp (h_coset ..)
-    -- Modulo `ε`, `c` and `v` cancel; at `c` (that is, along `μ`) the first two terms cancel.
-    have h_mod_ε := specOver.map (fstHom V (K ⊗[V] S) (K ⊗[V] S)) ≫= hρ.trans (sub_add ..)
-    have h_along_μ := specOver.map (μ.restrictScalars V) ≫= hρ
-    have h_fst : ∀ x : S, (ρ (1 ⊗ₜ[V] x)).fst = 1 ⊗ₜ[V] x := by
-      simpa +zetaDelta [sub_eq_zero_of_eq, cancel_mono, map_bijective.injective.eq_iff,
-        AlgHom.ext_iff, hv, map_comp_assoc, algebraMap_eq_inl', lift_apply_apply,
-        AddGrpObj.comp_sub] using h_mod_ε
-    -- `TensorProduct.algebraMap_apply` stays out: with it the call no longer reduces `h_along_μ`.
-    have h_at_c : ∀ x : S, inl (c (ρ (1 ⊗ₜ[V] x)).fst) + inl (c (ρ (1 ⊗ₜ[V] x)).snd) * ε =
-        inl (c (1 ⊗ₜ[V] x)) + inl (v (1 ⊗ₜ[V] x)).snd * ε := by
-      simpa +zetaDelta [sub_eq_zero_of_eq, cancel_mono, map_bijective.injective.eq_iff,
-        AlgHom.ext_iff, hv, -TensorProduct.algebraMap_apply, map_comp_assoc, algebraMap_eq_inl',
-        lift_apply_apply, AddGrpObj.comp_sub, comp_add] using h_along_μ
-    -- `ι` is a monomorphism, so these are identities on the elements `1 ⊗ x`: `ρ` is a section of
-    -- `R[ε] → R`, and its value at `c` is `v`.
-    have h_section : (fstHom ..).comp ρ = 1 := ext_ring (AlgHom.ext h_fst)
-    have hv_eq : v = μ.comp ρ := ext_ring (AlgHom.ext fun x ↦ by
-      simp [μ, h_at_c, hv, TrivSqZeroExt.ext_iff, lift_apply_apply, algebraMap_eq_inl'])
-    -- `(v f).snd = c (ρ f).snd`, as `v = μ ∘ ρ`
-    simpa [hv_eq, μ, lift_apply_apply, algebraMap_eq_inl'] using
-      point_snd_eq_zero_of_section c ρ (AlgHom.congr_fun h_section) f
   refine ⟨(AlgHom.liftEquiv ..).symm c, fun hcs ↦ ?_⟩
   obtain ⟨b, hb, hcb⟩ : ∃ b ∈ (⊥ : Ideal (K ⊗[V] S)).colon (RingHom.ker c), c b ≠ 0 :=
-    exists_mem_colon_of_tangent (x := c) rfl bot_le fun v hv _ ↦ no_tangent v hv
+    exists_mem_colon_of_tangent (x := c) rfl bot_le fun v hv _ ↦
+      tangent_snd_eq_zero_of_isCoset hι_mono h_coset c v hv
   -- If `1 ⊗ s ∈ ker c`, then `b` kills it, so `b` lies in its annihilator and `c b = 0`.
   exact hcb (hc ((Ideal.mem_torsionOf_iff _ _).mpr
     ((Submodule.mem_bot _).mp (Submodule.mem_colon.mp hb (includeRight s) hcs))))
@@ -695,6 +704,22 @@ private lemma vanishesAlong_of_map_pow_card_eq_zero [Algebra V k] {J : Type} [Fi
     exact zero_dvd_iff.mp (h_pow.symm.dvd.trans (map_dvd G h_dvd))
   simpa [VanishesAlong, eq_zero_iff_factors_zero_section, hz'] using (hI _).mp h_kill
 
+/-- If the torsion sections `e.torsionPoint (c i)` factor through the closed immersion
+`ι : Spec S → y.groupScheme` as `θ i : S →ₐ[V] V` and `z'` is given by `γ : S → B`, then
+`sectionCount` at the closed point `π ∘ γ` equals the number of `θ i` with `φ ∘ θ i = π ∘ γ`. -/
+private lemma sectionCount_eq_card_eq_comp {S : CommAlgCat V}
+    {ι : specOver V S ⟶ y.groupScheme} [IsClosedImmersion ι.left]
+    {B : Type} [CommRing B] [Algebra k B] (π : B →ₐ[k] k)
+    {z' : (Over.map (specMap φ)).obj (specOver k B) ⟶ specOver V S}
+    {γ : of S ⟶ of B} (hz' : z'.left = Spec.map γ) {J : Type}
+    {c : J → AdelicTorsion E D.Index} {θ : J → S →ₐ[V] V}
+    (hθ : ∀ i : J, Spec.map (ofHom (θ i)) ≫ ι.left = (e.torsionPoint (c i)).left) :
+    sectionCount e c ((Over.map (specMap φ)).map (specOver.map π) ≫ z' ≫ ι) =
+      Nat.card {i : J // ∀ a : S, φ (θ i a) = π (γ.hom a)} := by
+  -- `Spec.map_comp` is left out: with `← Spec.map_comp_assoc` it loops.
+  simp [sectionCount, ← hθ, hz', specOver.map, OverMorphism.ext_iff, ← Spec.map_comp_assoc,
+    cancel_mono, Spec.map_inj, CommRingCat.hom_ext_iff, RingHom.ext_iff, -Spec.map_comp]
+
 /-- A local equation for the closure of torsion sections. Let `x` over `k` be the pull-back of `y`
 (`ho`), let `β - b ∈ w = ker x.baseHom` be coprime to `star β - b`, and let `z` be a point of
 `y.groupScheme` killed by `(β - b) ^ M` over a local `k`-algebra `B` with `k`-point `π`. Some
@@ -747,10 +772,8 @@ lemma exists_isLocalEquation_pow_sectionCount (ho : x.IsPullbackAlong (specMap �
   have hS_free : Module.Free V S := free_of_flat_of_isLocalRing
   have hJ_finite : Finite J := .of_injective θ θ_inj
   have h_count : sectionCount e c ((Over.map (specMap φ)).map (specOver.map π) ≫ z' ≫ ι) =
-      Nat.card {i : J // ∀ a : S, φ (θ i a) = o a} := by
-    -- `Spec.map_comp` is left out: with `← Spec.map_comp_assoc` it loops.
-    simp [sectionCount, o, ← hθ, hz', specOver.map, OverMorphism.ext_iff, ← Spec.map_comp_assoc,
-      cancel_mono, Spec.map_inj, CommRingCat.hom_ext_iff, RingHom.ext_iff, -Spec.map_comp]
+      Nat.card {i : J // ∀ a : S, φ (θ i a) = o a} :=
+    sectionCount_eq_card_eq_comp e π hz' hθ
   rw [h_count]
   have hπ_local : IsLocalHom (π : B →+* k) :=
     .of_surjective π fun r : k ↦ ⟨algebraMap k B r, π.commutes r⟩

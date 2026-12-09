@@ -154,7 +154,7 @@ namespace New
 open Matrix schwartzBruhat SemilocalField Finsupp
 
 variable {F : Type} [SemilocalField F]
-  {a b n : Type} [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b] [Fintype n] [DecidableEq n]
+  {a b n : Type} [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b] [Fintype n]
 
 /-- On the complex functions on a type `ι` there is a linear functional equal to `f ↦ ∑ i, f i` on
 the functions with finitely many nonzero values. -/
@@ -186,6 +186,7 @@ variable (F b n) in
 one `q` makes `y * r q` primitive and exactly one makes `y * (r q)⁻¹` primitive
 (`IsCommonCosetRep n r`). -/
 lemma exists_isCommonCosetRep : ∃ r : GL b F ⧸ intGL b O → GL b F, IsCommonCosetRep n r := by
+  classical
   -- Each left coset has a symmetric representative `r q` (`exists_invTransposeGL_inv_eq`). On
   -- these, inversion agrees with the inverse transpose `invTransposeGL`, which permutes the left
   -- cosets.
@@ -288,6 +289,8 @@ lemma localSection_eq_sum (χ : MulChar F ℂ) (y : Matrix n b F) (Ψ : Matrix n
   commonCosetSum_eq_sum (fun g : GL b F ↦ χ g.val.det * Ψ (y * g.val)) t fun q hq ↦
     ht q (right_ne_zero_of_mul hq)
 
+variable [DecidableEq n]
+
 /-- Same-section pairs (compare matched functions, `AreMatched`): pairs `(Φ, Ψ)` of
 Schwartz–Bruhat functions, on the matrices `x` such that `xᵀ` has a left inverse and on the matrices
 with a left inverse, such that for every `k` the section of `y ↦ Φ yᵀ` at `(invLastRows e k)ᵀ` is
@@ -341,6 +344,7 @@ lemma sameSectionPairs.translate_mem (χ : MulChar F ℂ) (e : b ⊕ a ≃ n)
       _ = χ k.val.det * localSection χ (firstCols e k) fun y ↦ Ψ (g⁻¹.val * y) := by
         simp [← mul_firstCols, localSection, Pi.mul_def, Matrix.mul_assoc]
 
+omit [DecidableEq n] in
 /-- Let `y` have a left inverse. There is `g` in `GL b F` such that `y * g` is primitive and, for
 every `Ψ` that vanishes off the primitive matrices, the section of `Ψ` at `y` is the one term
 `χ (det g) * Ψ (y * g)`. -/
@@ -415,6 +419,7 @@ lemma exists_eq_invLastRows_iff_isPrimitiveMatrix (e : b ⊕ a ≃ n) (x : Matri
     (∃ k ∈ intGL n O, x = invLastRows e k) ↔ IsPrimitiveMatrix O xᵀ :=
   (exists_invLastRows_iff_transpose e).trans (isValuationPair.exists_firstCols_iff _)
 
+omit [DecidableEq n] in
 /-- Let `Φ` be locally constant with compact support in the `x` such that `xᵀ` has a left inverse.
 There is a finite set `t` of cosets `q` in `GL_a(F)/GL_a(O)` such that each `x` in the support has
 `xᵀ * (commonCosetRep F a n q)⁻¹` primitive for some `q ∈ t`. -/
@@ -440,6 +445,7 @@ private abbrev primitivePiece (Φ : Matrix a n F → ℂ) (q : GL a F ⧸ intGL 
   open Classical in
   if IsPrimitiveMatrix O (xᵀ * (commonCosetRep F a n q).val⁻¹) then Φ x else 0
 
+omit [DecidableEq n] in
 /-- A Schwartz–Bruhat function `Φ` supported on matrices with left-invertible transpose splits into
 finitely many pieces `primitivePiece Φ q`, each in the same Schwartz–Bruhat space, and the local
 section of `y ↦ Φ yᵀ` at any primitive `xᵀ` is the corresponding finite sum over the same cosets. -/
@@ -538,7 +544,7 @@ matrices `invLastRows e k` and `firstCols e k` respectively, and `Φ (invLastRow
 Ψ (firstCols e k)` for `k` in `intGL n O`. Let `i` be in `intGL n O` and `j` in `GL n R`. Suppose
 `invLastRows e j = invLastRows e i`. Suppose also that `firstCols e j`, the columns of `j` in the
 block `b`, is primitive. Then `Φ (invLastRows e j) = χ (det j) * Ψ (firstCols e j)`. -/
-lemma apply_invLastRows_eq_of_isPrimitiveMatrix {R a b n : Type} [CommRing R] [Fintype a]
+lemma apply_invLastRows_eq_of_isPrimitiveMatrix {R a b n : Type} [CommRing R]
     [Fintype b] [DecidableEq b] [Fintype n] [DecidableEq n] {O : Subring R} {e : b ⊕ a ≃ n}
     {χ : MulChar R ℂ} {Φ : Matrix a n R → ℂ} {Ψ : Matrix n b R → ℂ} (hΦΨ : AreMatched O e χ Φ Ψ)
     {i j : GL n R} (hi : i ∈ intGL n O) (h_rows : invLastRows e j = invLastRows e i)
@@ -565,7 +571,7 @@ lemma isPrimitiveMatrix_of_apply_transpose_ne_zero (hΦΨ : AreMatched O e χ Φ
     (hy : Φ yᵀ ≠ 0) : IsPrimitiveMatrix O y :=
   hΦΨ.transpose.isPrimitiveMatrix_of_apply_ne_zero y hy
 
-omit [Fintype b] in
+omit [DecidableEq a] [Fintype b] in
 /-- Let `F` be a semilocal field with ring of integers `O` (`SemilocalField.O`), and `χ` a tame
 character of `F`. Let `e : b ⊕ a ≃ n` mark `b` as the first and `a` as the last indices. Let `Φ` and
 `Ψ` be matched functions over `O` (`AreMatched`): they vanish off the rows `a` of `k⁻¹`
@@ -573,6 +579,7 @@ character of `F`. Let `e : b ⊕ a ≃ n` mark `b` as the first and `a` as the l
 (invLastRows e k) = χ (det k) * Ψ (firstCols e k)`. If `Ψ` is locally constant, so is `y ↦ Φ yᵀ`. -/
 lemma isLocallyConstant_comp_transpose (hχ : TameLocalChar χ) (hΦΨ : AreMatched O e χ Φ Ψ)
     (hΨ : IsLocallyConstant Ψ) : IsLocallyConstant fun y : Matrix n a F ↦ Φ yᵀ := by
+  classical
   -- The function vanishes off the primitive matrices. These form an open set, the image of the
   -- compact `intGL n O` under `k ↦ (invLastRows e k)ᵀ`, and the pullback of the function to
   -- `intGL n O` is the locally constant `G`.
@@ -581,8 +588,7 @@ lemma isLocallyConstant_comp_transpose (hχ : TameLocalChar χ) (hΦΨ : AreMatc
   have hG : IsLocallyConstant G := (hΨ.comp_continuous (by fun_prop)).div
     (hχ.isLocallyConstant_invOnUnits.comp_continuous Units.continuous_val.matrix_det)
   have hΦG {k : GL n F} (hk : k ∈ intGL n O) : Φ (invLastRows e k) = G k := by
-    have h_unit := (isPrimitiveMatrix_iff_int_and_unit_det.1
-      ((isPrimitiveMatrix_iff_mem_intGL k).2 hk)).2
+    have h_unit := isIntegralUnit_det_of_mem_intGL hk
     simp [G, invOnUnits, ite_eq_left h_unit, hΦΨ.apply_eq k hk, mul_comm]
   -- The preimage of `s` is an open set less the closed set `C` of primitive matrices at which
   -- the value lies outside `s`.

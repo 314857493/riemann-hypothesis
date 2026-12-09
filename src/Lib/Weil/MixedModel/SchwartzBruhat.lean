@@ -3,6 +3,7 @@ module
 import Mathlib.Topology.LocallyConstant.Algebra
 public import Lib.Weil.Construction.FiniteMultiplier
 import Lib.General.Measure.HaarNormalisation
+import TauCeti.Topology.Algebra.AddChar
 
 /-!
 # Schwartz–Bruhat functions on a set of places and the Schrödinger model there
@@ -224,58 +225,17 @@ end
 
 attribute [local grind] IsSchwartzBruhat
 
-variable {E : Type*} [Field E] [CMType E] {n : Type*} [Fintype n]
-  (S : Set (FinPlace E)) (hS : S.IsConjDisjoint) {Ψ : (n → 𝔸f E) → ℂ}
-  [hΨ : IsSchwartzBruhat S Ψ]
+section
 
-/-! ### The Schrödinger model -/
+variable {E : Type*} [Field E] [NumberField E] {n : Type*} {S : Set (FinPlace E)}
+  {Ψ : (n → 𝔸f E) → ℂ} [hΨ : IsSchwartzBruhat S Ψ]
 
-/-- The Schrödinger model at the places of `S`: the vector `y` acts on functions by
-`Ψ ↦ (x ↦ selfDualAddChar E (½ y* (2 x + y)_S) * Ψ (x + y))`, where `z_S = idem S • z` is the part
-of `z` at `S`. -/
-def schrodingerAct [WeilData E] (y : n → 𝔸f E) : Module.End ℂ ((n → 𝔸f E) → ℂ) :=
-  LinearMap.pi fun x ↦ selfDualAddChar E (half * star y ⬝ᵥ idem S • (x + (x + y))) • LinearMap.proj
-    (x + y)
+/-! ### Schwartz–Bruhat functions -/
 
-/-- The value of the Schrödinger operator of `y` on `f` at `x`. -/
-lemma schrodingerAct_apply [WeilData E] (y x : n → 𝔸f E) (f : (n → 𝔸f E) → ℂ) :
-    schrodingerAct S y f x = selfDualAddChar E (half * star y ⬝ᵥ idem S • (x + (x + y))) * f
-      (x + y) :=
-  rfl
-
-/-- The linear map sending finitely supported coefficients c_y to the function ∑ c_y
-`New.schrodingerAct` S y applied to the indicator of vectors integral on S. -/
-abbrev schrodingerCombination [WeilData E] : ((n → 𝔸f E) →₀ ℂ) →ₗ[ℂ] (n → 𝔸f E) → ℂ :=
-  Finsupp.lift ((n → 𝔸f E) → ℂ) ℂ (n → 𝔸f E) (schrodingerAct S · (boxIndicator n S))
-
-/-- The inner product ∫ conj(Ψ) Ψ′ over the finite adelic vectors integral off S, for the Haar
-measure giving Ô^n mass one. -/
-def localInner (Ψ Ψ' : (n → 𝔸f E) → ℂ) : ℂ :=
-  ∫ x : n → 𝔸f E in integralBox n Sᶜ, conj (Ψ x) * Ψ' x ∂latticeMeasure E n
-
-variable {S}
-
-omit [Fintype n] in
 /-- A vector integral off `S` and integral on `S` is integral everywhere. -/
 lemma integralBox_compl_inter :
     SetLike.coe (integralBox n Sᶜ) ∩ integralBox n S = stdLattice E n := by
   grind [mem_integralBox, mem_stdLattice, mem_Ô, SetLike.mem_coe, idem_mul_mem_Ô]
-
-lemma isLocallyConstant_selfDualAddChar [WeilData E] : IsLocallyConstant (selfDualAddChar E) := by
-  -- `selfDualAddChar E` is invariant under translation by the elements of `Ô E`, a neighbourhood of
-  -- `0`.
-  refine isLocallyConstant_of_eventually_add ((isOpen_Ô.eventually_mem (zero_mem _)).mono ?_)
-  simp_all [map_add_eq_mul, selfDualAddChar_eq_one_of_mem]
-
-open scoped Classical in
-/-- The indicator of the vectors integral at every place of `S` is Schwartz–Bruhat above `S`. -/
-instance isSchwartzBruhat_boxIndicator : IsSchwartzBruhat S (boxIndicator n S) where
-  idem_smul := by simp [integralBox, smul_smul, idem_mul_self]
-  -- The box is an open subgroup, hence also closed.
-  locally_constant :=
-    (LocallyConstant.charFn ℂ (isClopen ⟨integralBox n S, isOpen_integralBox⟩)).isLocallyConstant
-  -- Where the box function is not zero, the part at `S` lies in the lattice.
-  compact_support := ⟨stdLattice E n, isCompact_stdLattice, by simp [integralBox]⟩
 
 local notation "facIdele" K:arg i:arg =>
   IsUnit.unit (isUnit_natCast_finAdele (E := K) (Nat.factorial_ne_zero i))
@@ -318,6 +278,52 @@ lemma mem_of_factorial_cosets_on_support {K ι : Type*} [Field K] [NumberField K
 
 namespace IsSchwartzBruhat
 
+/-- For every neighbourhood of the part of `x` at `S`, the parts at `S` of the class
+of `x` modulo `i!` lie in that neighbourhood for all sufficiently large `i`. -/
+private lemma eventually_projected_factorial_coset (x : n → 𝔸f E) {U : Set (n → 𝔸f E)}
+    (hU : U ∈ nhds (idem S • x)) :
+    ∀ᶠ i : ℕ in atTop, ∀ y : n → 𝔸f E, y - x ∈ scaledIntegralBox n S (facIdele E i) →
+      idem S • y ∈ U := by
+  -- A multiple of the compact lattice fits in the neighbourhood translated to zero.
+  have h_nhds : {u : n → 𝔸f E | u + idem S • x ∈ U} ∈ nhds 0 :=
+    (continuous_add_const (idem S • x)).continuousAt.preimage_mem_nhds (by simpa using hU)
+  obtain ⟨N, hN, h_small⟩ :=
+    exists_natCast_smul_mem_of_isCompact E stdLattice.isCompact_stdLattice h_nhds
+  filter_upwards [eventually_ge_atTop N] with i hi y hy
+  obtain ⟨u, hu, heq⟩ := mem_scaledIntegralBox_iff_exists.1 hy
+  change idem S • (y - x) = (i.factorial : 𝔸f E) • u at heq
+  obtain ⟨c, hc⟩ := Nat.dvd_factorial (Nat.pos_of_ne_zero hN) hi
+  have h_project : (N : 𝔸f E) • c • u + idem S • x = idem S • y := by
+    rw [← Nat.cast_smul_eq_nsmul (𝔸f E), ← mul_smul, ← Nat.cast_mul, ← hc, ← heq, ← smul_add,
+      sub_add_cancel]
+  exact h_project ▸ h_small (c • u) (nsmul_mem hu c)
+
+/-- A Schwartz–Bruhat function is constant on the factorial class of each point for all
+sufficiently large levels. -/
+lemma eventually_eq_on_factorial_coset (x : n → 𝔸f E) :
+    ∀ᶠ i : ℕ in atTop, ∀ y : n → 𝔸f E, y - x ∈ scaledIntegralBox n S (facIdele E i) →
+      Ψ y = Ψ x := by
+  have hU : {y | Ψ y = Ψ (idem S • x)} ∈ nhds (idem S • x) :=
+    hΨ.locally_constant.eventually_eq _
+  filter_upwards [eventually_projected_factorial_coset x hU] with i hi y hy
+  simpa only [Set.mem_ofPred_eq, hΨ.idem_smul] using hi y hy
+
+end IsSchwartzBruhat
+
+variable [Fintype n]
+
+open scoped Classical in
+/-- The indicator of the vectors integral at every place of `S` is Schwartz–Bruhat above `S`. -/
+instance isSchwartzBruhat_boxIndicator : IsSchwartzBruhat S (boxIndicator n S) where
+  idem_smul := by simp [integralBox, smul_smul, idem_mul_self]
+  -- The box is an open subgroup, hence also closed.
+  locally_constant :=
+    (LocallyConstant.charFn ℂ (isClopen ⟨integralBox n S, isOpen_integralBox⟩)).isLocallyConstant
+  -- Where the box function is not zero, the part at `S` lies in the lattice.
+  compact_support := ⟨stdLattice E n, isCompact_stdLattice, by simp [integralBox]⟩
+
+namespace IsSchwartzBruhat
+
 /-- Let `Ψ` be Schwartz–Bruhat above `S` (instance `hΨ`), `A` a matrix with a left inverse `B`
 (`B A y = y` for all `y`), and `y` a vector. Then `x ↦ Ψ (A x + y)` is
 Schwartz–Bruhat above `S`. -/
@@ -331,9 +337,9 @@ lemma comp {m : Type*} [Fintype m] {A : Matrix n m (𝔸f E)} (B : Matrix m n (�
   rw [← hΨ.idem_smul (A *ᵥ (idem S • x) + y), ← hΨ.idem_smul (A *ᵥ x + y)]
   simp [smul_add, mulVec_smul, smul_smul, idem_mul_self]
 
-variable [DecidableEq n] in
 /-- A translate of a Schwartz–Bruhat function above `S` is Schwartz–Bruhat above `S`. -/
 instance comp_add (y : n → 𝔸f E) : IsSchwartzBruhat S fun x : n → 𝔸f E ↦ Ψ (x + y) := by
+  classical
   simpa using comp (A := diagonal 1) 1 (by simp) y
 
 variable [DecidableEq n] in
@@ -364,38 +370,6 @@ lemma integrableOn_mul {F : (n → 𝔸f E) → ℂ} (hF : Continuous F) :
     exact ⟨idem S • x, h_supp x (right_ne_zero_of_mul hx), idem Sᶜ • x, hx_box, h_split⟩
   exact .of_inter_support isOpen_integralBox.measurableSet (h_int.mono_set h_subset)
 
-omit [Fintype n] in
-/-- For every neighbourhood of the part of `x` at `S`, the parts at `S` of the class
-of `x` modulo `i!` lie in that neighbourhood for all sufficiently large `i`. -/
-private lemma eventually_projected_factorial_coset (x : n → 𝔸f E) {U : Set (n → 𝔸f E)}
-    (hU : U ∈ nhds (idem S • x)) :
-    ∀ᶠ i : ℕ in atTop, ∀ y : n → 𝔸f E, y - x ∈ scaledIntegralBox n S (facIdele E i) →
-      idem S • y ∈ U := by
-  -- A multiple of the compact lattice fits in the neighbourhood translated to zero.
-  have h_nhds : {u : n → 𝔸f E | u + idem S • x ∈ U} ∈ nhds 0 :=
-    (continuous_add_const (idem S • x)).continuousAt.preimage_mem_nhds (by simpa using hU)
-  obtain ⟨N, hN, h_small⟩ :=
-    exists_natCast_smul_mem_of_isCompact E stdLattice.isCompact_stdLattice h_nhds
-  filter_upwards [eventually_ge_atTop N] with i hi y hy
-  obtain ⟨u, hu, heq⟩ := mem_scaledIntegralBox_iff_exists.1 hy
-  change idem S • (y - x) = (i.factorial : 𝔸f E) • u at heq
-  obtain ⟨c, hc⟩ := Nat.dvd_factorial (Nat.pos_of_ne_zero hN) hi
-  have h_project : (N : 𝔸f E) • c • u + idem S • x = idem S • y := by
-    rw [← Nat.cast_smul_eq_nsmul (𝔸f E), ← mul_smul, ← Nat.cast_mul, ← hc, ← heq, ← smul_add,
-      sub_add_cancel]
-  exact h_project ▸ h_small (c • u) (nsmul_mem hu c)
-
-omit [Fintype n] in
-/-- A Schwartz–Bruhat function is constant on the factorial class of each point for all
-sufficiently large levels. -/
-lemma eventually_eq_on_factorial_coset (x : n → 𝔸f E) :
-    ∀ᶠ i : ℕ in atTop, ∀ y : n → 𝔸f E, y - x ∈ scaledIntegralBox n S (facIdele E i) →
-      Ψ y = Ψ x := by
-  have hU : {y | Ψ y = Ψ (idem S • x)} ∈ nhds (idem S • x) :=
-    hΨ.locally_constant.eventually_eq _
-  filter_upwards [eventually_projected_factorial_coset x hU] with i hi y hy
-  simpa only [Set.mem_ofPred_eq, hΨ.idem_smul] using hi y hy
-
 /-- A Schwartz–Bruhat function Ψ above S (instance `hΨ`) lies in a subspace P if each y with
 Ψ(y) ≠ 0 has a neighbourhood U such that P contains every coset function `cosetIndicator S t z`,
 t an integral idele, whose coset has S-parts in U. -/
@@ -413,13 +387,50 @@ lemma mem_of_cosets (P : Submodule ℂ ((n → 𝔸f E) → ℂ))
 
 end IsSchwartzBruhat
 
-variable [DecidableEq n] in
 open scoped Classical in
 /-- The coset functions are Schwartz–Bruhat above `S`. -/
-instance (t : (𝔸f E)ˣ) (z : n → 𝔸f E) :
+@[instance]
+theorem instIsSchwartzBruhatCosetIndicator (t : (𝔸f E)ˣ) (z : n → 𝔸f E) :
     IsSchwartzBruhat S fun x : n → 𝔸f E ↦ cosetIndicator S t z x := by
   -- `using!`: simp unfolds `boxIndicator` only in the goal, and unfolding it in the term times out.
   simpa [sub_eq_add_neg] using! (isSchwartzBruhat_boxIndicator.comp_add _).comp_mulVec (.scalar _ _)
+
+end
+
+variable {E : Type*} [Field E] [CMType E] {n : Type*} [Fintype n]
+  (S : Set (FinPlace E)) (hS : S.IsConjDisjoint) {Ψ : (n → 𝔸f E) → ℂ}
+  [hΨ : IsSchwartzBruhat S Ψ]
+
+/-! ### The Schrödinger model -/
+
+/-- The Schrödinger model at the places of `S`: the vector `y` acts on functions by
+`Ψ ↦ (x ↦ selfDualAddChar E (½ y* (2 x + y)_S) * Ψ (x + y))`, where `z_S = idem S • z` is the part
+of `z` at `S`. -/
+def schrodingerAct [WeilData E] (y : n → 𝔸f E) : Module.End ℂ ((n → 𝔸f E) → ℂ) :=
+  LinearMap.pi fun x ↦ selfDualAddChar E (half * star y ⬝ᵥ idem S • (x + (x + y))) • LinearMap.proj
+    (x + y)
+
+/-- The value of the Schrödinger operator of `y` on `f` at `x`. -/
+lemma schrodingerAct_apply [WeilData E] (y x : n → 𝔸f E) (f : (n → 𝔸f E) → ℂ) :
+    schrodingerAct S y f x = selfDualAddChar E (half * star y ⬝ᵥ idem S • (x + (x + y))) * f
+      (x + y) :=
+  rfl
+
+/-- The linear map sending finitely supported coefficients c_y to the function ∑ c_y
+`New.schrodingerAct` S y applied to the indicator of vectors integral on S. -/
+abbrev schrodingerCombination [WeilData E] : ((n → 𝔸f E) →₀ ℂ) →ₗ[ℂ] (n → 𝔸f E) → ℂ :=
+  Finsupp.lift ((n → 𝔸f E) → ℂ) ℂ (n → 𝔸f E) (schrodingerAct S · (boxIndicator n S))
+
+/-- The inner product ∫ conj(Ψ) Ψ′ over the finite adelic vectors integral off S, for the Haar
+measure giving Ô^n mass one. -/
+def localInner (Ψ Ψ' : (n → 𝔸f E) → ℂ) : ℂ :=
+  ∫ x : n → 𝔸f E in integralBox n Sᶜ, conj (Ψ x) * Ψ' x ∂latticeMeasure E n
+
+variable {S}
+
+lemma isLocallyConstant_selfDualAddChar [WeilData E] : IsLocallyConstant (selfDualAddChar E) := by
+  exact AddChar.isLocallyConstant_of_setOf_eq_one_mem_nhds_zero
+    ((isOpen_Ô.eventually_mem (zero_mem _)).mono fun _ ↦ selfDualAddChar_eq_one_of_mem)
 
 include hS in
 /-- For `S` disjoint from its conjugate (hypothesis `hS`), the idempotents of `S` and of `S̄` have
@@ -566,9 +577,10 @@ lemma schrodingerAct_star_idem_smul (y : n → 𝔸f E) :
 
 variable [DecidableEq n]
 
-include hS in
+omit [DecidableEq n] in
 /-- The Schrödinger operators keep the Schwartz–Bruhat functions above `S`. -/
 instance (y : n → 𝔸f E) : IsSchwartzBruhat S (schrodingerAct S y Ψ) := by
+  classical
   -- `schrodingerAct S y Ψ` is the translate of `Ψ` by `y` times a locally constant function.
   have h_add : IsSchwartzBruhat S fun x : n → 𝔸f E ↦ Ψ (x + y) := hΨ.comp_add y
   refine ⟨?_, (isLocallyConstant_selfDualAddChar.comp_continuous (by fun_prop)).mul
@@ -587,6 +599,7 @@ instance (y : n → 𝔸f E) : IsSchwartzBruhat S (schrodingerAct S y Ψ) := by
 
 /-! ### Translates of the box function span -/
 
+omit [DecidableEq n] in
 /-- Let `E` be a CM number field with Weil data (instances `CMType E`, `WeilData E`; they fix the
 character in `schrodingerAct`), `n` a finite index type and `S` a set of finite places of `E`
 disjoint from its complex conjugate. Let `Φ` be a function on finite adelic `n`-vectors that is

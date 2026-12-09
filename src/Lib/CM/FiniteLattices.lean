@@ -1,7 +1,6 @@
 module
 
-import Mathlib.RingTheory.PiTensorProduct
-import TauCeti.Analysis.SpecialFunctions.Elliptic.AdditionTheorem
+import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Finite
 public import Lib.CM.GoodReduction
 import Lib.CM.Sigma.ThetaSections
 import Lib.General.NumberTheory.SUnitsAndClassNumber
@@ -37,101 +36,29 @@ classes. Source: Silverman, Advanced topics in the arithmetic of elliptic curves
 
 @[expose] public section
 
-open NumberField PeriodPair ComplexConjugate nonZeroDivisors
+open PeriodPair
 
 namespace New
 
-/-- If multiplication by `c` identifies the two lattices and `z` is congruent to `c * y` modulo
-`L'.lattice`, the inverse-power sum of degree `r` at `z` is `c⁻ʳ` times that at `y`. -/
-lemma sumInvPow_of_mul_mem_iff {L L' : PeriodPair} (r : ℕ) {c y z : ℂ} (hc : c ≠ 0)
-    (hL' : ∀ x : ℂ, c * x ∈ L'.lattice ↔ x ∈ L.lattice) (hz : c * y - z ∈ L'.lattice) :
-    L'.sumInvPow z r = L.sumInvPow y r / c ^ r := by
-  -- The affine map takes lattice points to lattice points and sends the centre `y` to `z`.
-  have hshift : z - c * y ∈ L'.lattice := by simpa only [neg_sub] using L'.lattice.neg_mem hz
-  let e : L.lattice ≃ L'.lattice :=
-    ((Equiv.mulLeft₀ c hc).trans (Equiv.addRight (z - c * y))).subtypeEquiv fun x ↦
-      (hL' x).symm.trans (add_mem_cancel_right hshift).symm
-  rw [sumInvPow, ← e.tsum_eq, sumInvPow, ← tsum_div_const]
-  refine tsum_congr fun x ↦ ?_
-  change (((c * x.val + (z - c * y)) - z) ^ r)⁻¹ = ((x.val - y) ^ r)⁻¹ / c ^ r
-  rw [show c * x.val + (z - c * y) - z = c * (x.val - y) by ring]
-  simp [mul_pow, div_eq_mul_inv]
-
 namespace CMLattice
 
-variable {d : ℕ} {C D : CMLattice d}
-
-/-- The normalisation `℘''(t) = 2` of a CM lattice `C` at its point `t = C.t` of order two (a field
-of `C` fixes `g₂` accordingly), written with the series `℘''(t) = 6 ∑ (l - t)⁻⁴`, where `l` runs
-over the lattice. -/
-lemma six_mul_sumInvPow_t (C : CMLattice d) : 6 * C.sumInvPow C.t 4 = 2 := by
-  rw [← deriv_derivWeierstrassP_eq_sumInvPow C.t_notMem, deriv_derivWeierstrassP _ C.t_notMem,
-    C.g₂_eq]
-  ring
-
-variable [PrimeSevenModEight d]
-
-section LatticeScaling
-
-variable {c : ℂ} (h_mem : ∀ x : ℂ, c * x ∈ D.Λ ↔ x ∈ C.Λ)
-include h_mem
-
-/-- Let `d` be a prime `≡ 7 mod 8` and let `C`, `D` be CM lattices for `ℚ(√-d)`. If multiplication
-by `c` maps the lattice `C.Λ` onto `D.Λ`, then it takes the marked point `C.t` of order two to
-`D.t` modulo `D.Λ`: the marked point is the only point of order two that neither
-`ω = quadGen d = (1 + √-d) / 2` nor `ω̄` multiplies into the lattice. -/
-lemma mul_t_sub_t_mem : c * C.t - D.t ∈ D.Λ := by
-  have h_two : c * C.t + c * C.t ∈ D.Λ := by simpa [← mul_add, h_mem] using C.two_t_mem
-  have h_mul {a : ℂ} (ha : a = quadGen d ∨ a = conj (quadGen d)) (hat : a * C.t ∉ C.Λ) :
-      a * (c * C.t - D.t) ∈ D.Λ :=
-    (D.mul_mem_or_mul_sub_t_mem ha (c * C.t) h_two).resolve_left
-      (by rwa [mul_left_comm, h_mem])
-  obtain ⟨hω, hω_conj⟩ := C.quadGen_mul_t_notMem
-  -- Conclude with `ω + ω̄ = 1`.
-  simpa [← add_mul, conj_quadGen] using add_mem (h_mul (.inl rfl) hω) (h_mul (.inr rfl) hω_conj)
-
-/-- Let `d` be a prime `≡ 7 mod 8`. If multiplication by `c` maps the lattice `C.Λ` of one CM
-lattice onto the lattice `D.Λ` of another, then `c` is a fourth root of unity, as both are scaled
-so that `℘''(t) = 2` at their marked points `t` of order two. -/
-lemma pow_four_eq_one_of_mul_mem_iff : c ^ 4 = 1 := by
-  have hc : c ≠ 0 := fun h ↦ C.t_notMem ((h_mem C.t).1 (by simp [h]))
-  have h_scale : D.sumInvPow D.t 4 = C.sumInvPow C.t 4 / c ^ 4 :=
-    sumInvPow_of_mul_mem_iff 4 hc h_mem (mul_t_sub_t_mem h_mem)
-  rw [eq_div_iff (pow_ne_zero 4 hc)] at h_scale
-  have hC : 6 * C.sumInvPow C.t 4 = 2 := C.six_mul_sumInvPow_t
-  have hD : 6 * D.sumInvPow D.t 4 = 2 := D.six_mul_sumInvPow_t
-  linear_combination 3 * h_scale + (hC - c ^ 4 * hD) / 2
-
-end LatticeScaling
-
-/-- If `C` and `D` lie in the same ideal class `𝒞` (their lattices are complex multiples of ideals
-in `𝒞`), then the lattice of `C` is `c` times that of `D` for a fourth root of unity `c`. -/
-lemma IsInClass.exists_pow_four_eq_one_and_eq_scaledIdeal_mul {𝒞 : ClassGroup (𝓞 (QuadField d))}
-    (hC : C.IsInClass 𝒞) (hD : D.IsInClass 𝒞) :
-    ∃ c : ℂˣ, c ^ 4 = 1 ∧ C.latticeModule = QuadField.scaledIdeal d (c, 1) * D.latticeModule := by
-  obtain ⟨c, hc⟩ : ∃ c : ℂˣ, C.latticeModule = QuadField.scaledIdeal d (c, 1) * D.latticeModule :=
-    hD.exists_eq_scaledIdeal_mul (by rwa [map_one, one_mul])
-  obtain ⟨v, 𝔞, -, hv⟩ := hD
-  have h_mem (x : ℂ) : c * x ∈ C.Λ ↔ x ∈ D.Λ := by
-    change c * x ∈ C.latticeModule ↔ x ∈ D.latticeModule
-    rw [hc, hv, ← map_mul, Prod.mk_mul_mk, one_mul]
-    simp only [QuadField.mem_scaledIdeal, Units.val_mul, mul_assoc, Units.mul_right_inj]
-  exact ⟨c, Units.ext (by simpa using pow_four_eq_one_of_mul_mem_iff h_mem), hc⟩
+variable {d : ℕ} {C D : CMLattice d} [PrimeSevenModEight d]
 
 /-- For a prime `d ≡ 7 mod 8`, only finitely many `𝓞_K`-submodules of `ℂ` are the lattice
 `C.latticeModule` of a CM lattice `C` for `K = ℚ(√-d)`. -/
 lemma finite_range_latticeModule :
     (Set.range fun C : CMLattice d ↦ C.latticeModule).Finite := by
-  -- Take a representative CM lattice `B 𝒞` in each ideal class `𝒞`; every CM lattice
-  -- is a 4th root of unity times one of these.
-  choose B hB using exists_isInClass (d := d)
-  refine (Set.finite_range fun p : rootsOfUnity 4 ℂ × ClassGroup (𝓞 (QuadField d)) ↦
-    QuadField.scaledIdeal d (p.1.val, 1) * (B p.2).latticeModule).subset ?_
-  rintro _ ⟨C, rfl⟩
-  obtain ⟨⟨u, 𝔟⟩, hC⟩ := C.exists_latticeModule_eq_scaledIdeal
-  obtain ⟨c, hc_pow, hc⟩ :=
-    IsInClass.exists_pow_four_eq_one_and_eq_scaledIdeal_mul ⟨u, 𝔟, rfl, hC⟩ (hB _)
-  exact ⟨⟨⟨c, (mem_rootsOfUnity 4 c).2 hc_pow⟩, _⟩, hc.symm⟩
+  -- The underlying `ℤ`-lattices of normalised CM lattices form a finite set, and an
+  -- `𝓞_K`-submodule of `ℂ` is determined by its underlying `ℤ`-submodule.
+  have hω : TauCeti.cmOmega d = quadGen d := by rw [TauCeti.cmOmega_def, quadGen, mul_comm]
+  refine ((PeriodPair.finite_lattices_isCMLattice PrimeSevenModEight.mod_eight
+      (Fact.out : d.Prime).squarefree).subset ?_).of_finite_image
+      (f := Submodule.restrictScalars ℤ) (Submodule.restrictScalars_injective ℤ _ _).injOn
+  rintro _ ⟨_, ⟨C, rfl⟩, rfl⟩
+  refine ⟨C.periodPair, C.t, C.a₁, ⟨⟨C.t_notMem, by simpa [two_mul] using C.two_t_mem,
+    C.g₂_eq, C.a₁_sq⟩, ⟨fun hl ↦ hω ▸ C.mul_mem_of_quadInt quadGen_mem_quadInt hl,
+    by simpa [two_mul] using C.two_t_mem, hω ▸ C.quadGen_mul_t_notMem.1,
+    hω ▸ C.quadGen_mul_t_notMem.2⟩⟩, Submodule.ext fun _ ↦ Iff.rfl⟩
 
 /-- Two CM lattices with the same underlying lattice have the same area of a period
 parallelogram. -/

@@ -238,7 +238,7 @@ lemma card_stdClasses_le_exp_mul_log {n : Type} [Fintype n] [DecidableEq n]
     simp only [← mul_assoc, cast_mul, cast_pow, ne_eq, ne, not_false_eq_true, log_mul,
       Real.log_pow, mul_add, mul_one, NeZero.pos]
   -- The remaining logarithmic terms are controlled by the admissible data.
-  gcongr <;> exact D.le_of_hasLogBound
+  gcongr <;> exact D.le_of_hasLogBound (by scale_split D)
 
 /-- The admissible data `D` give a CM field `E = D.E`, the length `x = D.x` of the prime sum, the
 level primes with product `M = D.M`, a further prime level `N = D.N`, and integers `D.piM`, `D.piN`
@@ -266,6 +266,8 @@ def allowedLoss (p : ℕ) : ℝ :=
   if p ∈ D.smallNonsplitPrimes then 2 * D.loss p else if p = D.N then (2 * D.m * D.f * D.b : ℝ) else
     0
 
+/-- Nonnegativity of `D.allowedLoss p`, used in `indexLe_of_mem_image_normalizedPoincare`
+(`ShortAndEnough.lean`) and `exists_colengthDvd_gaugeLe_compositeLift`. -/
 lemma allowedLoss_nonneg (p : ℕ) : 0 ≤ D.allowedLoss p := by
   unfold allowedLoss loss
   positivity
@@ -285,7 +287,8 @@ private lemma allowedLoss_eq_tauceti (p : ℕ) :
     rw [loss, TauCeti.OneSidedBound.primeLoss_def, ← D.exp_logB, log_exp]
     by_cases h : D.m ∣ p - 1 ∨ D.m ∣ p + 1 <;>
       simp [IsPlusMinusOneModLifts, h] <;> ring
-  simp only [allowedLoss, TauCeti.OneSidedBound.allowedLoss_def, h_small, h_level, h_loss, D.cast_natB]
+  simp only [allowedLoss, TauCeti.OneSidedBound.allowedLoss_def, h_small, h_level, h_loss,
+    D.cast_natB]
 
 /-- The admissible data `D` give a real number `x₁`, integers `x`, `b`, `a = x b`, `m`, a prime `N`
 and a field `D.E` with `f` infinite places that contains `K = ℚ(√-d)`, for the prime `d = P.d`. For
@@ -306,8 +309,8 @@ lemma sum_allowedLoss_mul_log_le (U : Finset ℕ) :
     exact (Real.exp_le_exp.mpr D.log_logX₁_le_log_logB).trans_eq (Real.exp_log h_logB_pos)
   have h_m : D.m ^ 2 ≤ 4 * D.natX := by
     have h_square := pow_le_pow_left₀ (show 0 ≤ (D.m : ℝ) by positivity) D.m_mem.2 2
-    rw [mul_pow, ← Real.exp_natCast_mul, Nat.cast_ofNat, show (2 : ℝ) * (D.logX / 2) = D.logX by ring,
-      D.exp_logX] at h_square
+    rw [mul_pow, ← Real.exp_natCast_mul, Nat.cast_ofNat,
+      show (2 : ℝ) * (D.logX / 2) = D.logX by ring, D.exp_logX] at h_square
     exact_mod_cast (show (D.m : ℝ) ^ 2 ≤ 4 * (D.natX : ℝ) by linarith)
   have h_level : Real.log D.N ≤ 30 * D.m * Real.log D.natB := by
     rw [h_logB]

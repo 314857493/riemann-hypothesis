@@ -5,6 +5,7 @@ import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.GroupTheory.Nilpotent
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+import TauCeti.NumberTheory.Padics.AlgebraicClosure.RootsOfUnity
 import TauCeti.Topology.Algebra.Valued.ResidueField
 import TauCeti.RingTheory.RootsOfUnity.Ultrametric
 public import Lib.PadicHodge.Crystalline.Basic
@@ -38,7 +39,7 @@ determined by the Galois element.
   `p`-adic cyclotomic character on inertia. Inertia permutes the primitive `p ^ (k + 1)`-th roots of
   unity transitively, and `New.Selmer.exists_cyclotomicGp_eq_of_isClosed` passes to the limit by
   compactness.
-* `New.Period.IsWeilPair.eq_pow_of_isFrob`: for a homomorphism `j` from a group `Γ` to the absolute
+* `New.Period.IsWeilPair.eq_pow_of_isFrob`: for a homomorphism `j` from a monoid `Γ` to the absolute
   Galois group of `ℚ_p` and a Weil pair `(j s, m)`, the element `j s` determines `p ^ m`.
 
 Notions from other files:
@@ -411,16 +412,9 @@ lemma apply_eq_pow_of_isFrob (hφ : IsFrob (intQpBar ℓ) q φ) (hM : ¬ℓ ∣ 
 /-- Every element `g` of `G_ℓ` raises an `M`-th root of unity `z`, with `M` prime to `ℓ`, to some
 power `ℓ ^ n`. -/
 lemma exists_apply_eq_pow (hM : ¬ℓ ∣ M) (hz : z ^ M = 1) (g : Gp ℓ) :
-    ∃ n : ℕ, g z = z ^ ℓ ^ n := by
-  -- The condition on `g` is closed, so it is enough to check it on the products `φ ^ n * i` with
-  -- `φ` a Frobenius and `i` in inertia, which are dense; these are Frobenii for `ℓ ^ n`.
-  obtain ⟨⟨φ, hφ⟩, h_dense, -⟩ := (isLocalGalois_padic (p := ℓ)).frobenius_spec
-  refine (h_dense hφ).induction_on g
-    (isClosed_setOf_smul z fun w : PadicAlgCl ℓ ↦ ∃ n : ℕ, w = z ^ ℓ ^ n) ?_
-  rintro ⟨n, i, hi⟩
-  have h_frob : IsFrob (intQpBar ℓ) (ℓ ^ n) (φ ^ n * i) := by
-    simpa [residueCard_padic] using (hφ.pow n).mul_iff.mpr hi
-  exact ⟨n, apply_eq_pow_of_isFrob h_frob hM hz⟩
+    ∃ n : ℕ, g z = z ^ ℓ ^ n :=
+  (TauCeti.PadicAlgCl.exists_forall_apply_eq_pow_prime_pow_of_pow_eq_one hM g).imp
+    fun _ h ↦ h z hz
 
 end FrobeniusOnRoots
 
@@ -487,12 +481,12 @@ end New.Selmer
 
 `New.Period.IsWeilPair s m` says that `s` in the absolute Galois group of `ℚ_p` acts on the residue
 field of `ℚ̄_p` as `x ↦ x ^ (1 / p ^ m)`. The lemmas concern elements `j s`, where `j` is a
-homomorphism from a group `Γ` to this Galois group.
+homomorphism from a monoid `Γ` to this Galois group.
 -/
 
 namespace New.Period.IsWeilPair
 
-variable {p : ℕ} [ι : ThePrime p] {m m' : ℕ} {Γ : Type*} {s t : Γ} [Group Γ] {j : Γ →* Gp p}
+variable {p : ℕ} [ι : ThePrime p] {m m' : ℕ} {Γ : Type*} {s t : Γ} [Monoid Γ] {j : Γ →* Gp p}
 
 /-- Weil pairs multiply: the degrees add. -/
 lemma mul (h : IsWeilPair (j s) m) (h' : IsWeilPair (j t) m') :

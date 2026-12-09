@@ -233,6 +233,23 @@ lemma apply_eq_zero_of_notMem (hS : ∀ v ∈ D.localPrimes, ↑q ∈ v.asIdeal)
   exact hz_unram γ
     ⟨s.v i, not_or_intro hi_notMem_S hi, s.valuationSubring i, s.isPlaceOver i, hγ_inertia⟩
 
+/-- A cocycle in `D.cocycles (range s'.v)` for a split-place family `s'` indexed by `ι ⊕ J` that
+vanishes on a tame generator at every `J`-place is unramified there, so it lies in
+`D.cocycles (range (s'.v ∘ .inl))`. -/
+private lemma mem_cocycles_inl_of_apply_tameGenerator_eq_zero {ι J : Type} {I' : Set Gal(Ω/K)}
+    (s' : SplitPlaces m q I' D.subgroup (ι ⊕ J)) {γ_p : J → Gal(Ω/K)}
+    (hγ_p : ∀ j : J, IsTameGeneratorFor (K := K) m (s'.valuationSubring (.inr j)) (γ_p j))
+    {y : Gal(Ω/K) → M} (hy : y ∈ D.cocycles (range s'.v)) (hy_zero : ∀ j : J, y (γ_p j) = 0) :
+    y ∈ D.cocycles (range (s'.v ∘ .inl)) := by
+  obtain ⟨⟨cocycle, unram⟩, rest⟩ := hy
+  refine ⟨⟨cocycle, fun τ ⟨w, hw, B, hB, hτ⟩ ↦ ?_⟩, rest⟩
+  by_cases hwp : w ∈ range fun j ↦ s'.v (.inr j)
+  · obtain ⟨j, hj⟩ := hwp
+    let : Module (ZMod m) M := AddCommGroup.zmodModule D.nsmul_eq_zero
+    exact s'.apply_inertia_eq_zero (V := M) hB (i := .inr j) hj (hγ_p j) ⟨y, cocycle⟩
+      D.apply_eq_of_mem (hy_zero j) hτ
+  · exact unram τ ⟨w, by simpa [Sum.exists, and_assoc] using And.intro hw hwp, B, hB, hτ⟩
+
 variable [NeZero q]
 
 /-- Let the primes of `S` divide `q`, let the split primes `s` have tame generators `γ n`, and let
@@ -394,16 +411,10 @@ lemma form_sum_eq_zero
     D.exists_cocycle_at_splitPlace hS hO φ_coset hγ hν s' hγ' (fun _ ↦ rfl) j
       (x (p j).tameGenerator)
   -- `x - ∑ j, z j` vanishes at the tame generators of the `p j`, so it is unramified there.
-  have diff_mem : x - ∑ j, z j ∈ D.cocycles (range s.v) := by
-    obtain ⟨⟨cocycle, unram⟩, rest⟩ : x - ∑ j, z j ∈ D.cocycles (range s'.v) :=
-      sub_mem (D.cocycles_mono (by simp [s']) hx) (sum_mem fun j _ ↦ z_mem j)
-    refine ⟨⟨cocycle, fun τ ⟨w, hw, B, hB, hτ⟩ ↦ ?_⟩, rest⟩
-    by_cases hwp : w ∈ range fun j ↦ (p j).prime
-    · obtain ⟨j, hj⟩ := hwp
-      let : Module (ZMod m) M := AddCommGroup.zmodModule D.nsmul_eq_zero
-      exact s'.apply_inertia_eq_zero (V := M) hB (i := .inr j) hj (p j).isTameGeneratorFor
-        ⟨x - ∑ b, z b, cocycle⟩ D.apply_eq_of_mem (by simp [z_at_p]) hτ
-    · exact unram τ ⟨w, by simpa [s', hwp] using hw, B, hB, hτ⟩
+  have diff_mem : x - ∑ j, z j ∈ D.cocycles (range s.v) :=
+    D.mem_cocycles_inl_of_apply_tameGenerator_eq_zero s' (fun j ↦ (p j).isTameGeneratorFor)
+      (sub_mem (D.cocycles_mono (by simp [s']) hx) (sum_mem fun j _ ↦ z_mem j))
+      (fun j ↦ by simp [z_at_p])
   have x_γ (i : Gal(Ω/K) ⧸ O.toSubgroup) : x (γ i) = 0 :=
     D.apply_eq_zero_of_notMem hS s (hγ i) hx fun ⟨j, hj⟩ ↦ p_ne i j hj.symm
   calc ∑ j, ν (p j).frob (x (p j).tameGenerator) = -∑ j, ∑ i, ν i (z j (γ i)) := by
@@ -490,6 +501,7 @@ structure Avoids (p : ℕ) : Prop where
   inertiaGroup_le (v : FinPlace K) (hv : ↑p ∈ v.asIdeal) (B : ClosurePlace)
     (hB : IsPlaceOver B v) : inertiaGroup Gal(Ω/K) B ≤ D.subgroup
 
+/-- The number `1` can always be avoided: it is coprime to `m` and no prime ideal contains it. -/
 lemma avoids_one : D.Avoids 1 :=
   have h_one (v : FinPlace K) : ((1 : ℕ) : 𝓞 K) ∉ v.asIdeal := by
     simpa using (Ideal.ne_top_iff_one _).1 v.isPrime.ne_top

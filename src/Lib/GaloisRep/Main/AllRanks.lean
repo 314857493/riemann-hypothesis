@@ -364,6 +364,30 @@ lemma New.GaloisRep.Attached.twistByChar_of_scaleRoots_eq {ℓ : ℕ} {E m : Typ
   simpa [← hQ_scale, Units.smul_def, charpoly_smul_coeff, hQ_monic.natDegree_eq, ← hν_val,
     mul_comm (ιℓ _), ← mul_sub, hν_norm] using hy_frob
 
+/-- For `t > 0`, the first `m` jumps of the theta-lift weight shifted by the twist
+`hμ.toAlgebraic t t` agree with `jumps κ m`, and the last `t` agree with the jumps of the
+characters `hμ.toAlgebraic (m + t) (t - l)`. -/
+private lemma New.GaloisRep.jumps_add_sum_toAlgebraic {E : Type} [Field E] [EmbeddedNumberField E]
+    [CMType E] [WeilData E] {μ : AutChar E} {c : InfinitePlace E → ℤ} (hμ : μ.HasWeight c 1)
+    {κ : Weight E} (hc : c ≤ κ.2) (m : ℕ) {t : ℕ} (ht : 0 < t) :
+    (jumps κ m + ∑ l : Fin t, fun τ : E →+* ℂ ↦
+        ({-(hμ.toAlgebraic (m + t) (t - l)).val.2.toAdd τ} : Multiset ℤ)) =
+      fun τ : E →+* ℂ ↦
+        (jumps (fun (v : InfinitePlace E) (h : ℕ) ↦ if h < m then κ.1 v h
+            else if h = m then (κ.2 v - c v).toNat else 0, 0) (m + t) τ).map
+          fun v : ℤ ↦ v + -(hμ.toAlgebraic t t).val.2.toAdd τ := by
+  have hc_le (v : InfinitePlace E) : c v ≤ κ.2 v := hc v
+  funext τ
+  simp [jumps, HasWeight.toAlgebraic, IsHeckeOfType.toAlgebraic, sum_ite, hc_le,
+    ← range_val, ← sum_multiset_singleton, ← Multiset.coe_mapAddMonoidHom, sum_range,
+    Fin.sum_univ_add]
+  -- Both sides are now a sum over `Fin m` plus a sum over `Fin t`; compare each.
+  refine congrArg₂ (· + ·) (by grind) ?_
+  -- The last `t` jumps match in the same order if `τ` is in the CM type, reversed otherwise.
+  split
+  · ring_nf
+  · exact sum_equiv Fin.revPerm _ _ (by simp +arith)
+
 /-- Let `μ` be a character of `U(1)(𝔸)` with trivial tame part and weight `c ≤ κ.2`, and let `f` be
 an eigenform of weight `κ` on the standard definite space of rank `card n`, with Hecke polynomials
 `P`. Let `t > card n` with `card n + t` odd, and let `R v` be the product of the `X - z`, where `z`
@@ -431,26 +455,10 @@ private lemma New.GaloisRep.exists_attached_mul_prod_X_sub_C {ℓ : ℕ} {E n : 
       (hμ.charUnramifiedAt_toAlgebraic rfl rfl a l) hA
   have h_twist_val (g : Gal(Ω/E)) : (ρ g).val = (ν.avatar g).val • (σ g).val := rfl
   obtain ⟨-, hρ_good, hρ_jumps, hρ_kill⟩ := localConditions_twist A h_twist_val
-  have hc_le (v : InfinitePlace E) : c v ≤ κ.2 v := hc v
   refine ⟨hρ_good hσ_loc.isGoodAt hχ_good, ?_, fun hw Pw hPw s hs ↦ ?_⟩
-  · -- The first `n` jumps of the lift, of weight `κ'`, shifted by the twist, are those of `κ`, the
-    -- last `t` those of the characters `θ l`.
-    let κ' : Weight E := (fun (v : InfinitePlace E) (h : ℕ) ↦ if h < card n then κ.1 v h
-      else if h = card n then (κ.2 v - c v).toNat else 0, 0)
-    have h_jumps_eq : (jumps κ (card n) + ∑ l : Fin t, fun τ : E →+* ℂ ↦
-        ({-(θ l).val.2.toAdd τ} : Multiset ℤ)) = fun τ : E →+* ℂ ↦
-        (jumps κ' (card n + t) τ).map fun v : ℤ ↦ v + -ν.val.2.toAdd τ := by
-      funext τ
-      simp [κ', θ, ν, jumps, HasWeight.toAlgebraic, IsHeckeOfType.toAlgebraic, sum_ite, hc_le,
-        ← range_val, ← sum_multiset_singleton, ← Multiset.coe_mapAddMonoidHom, sum_range,
-        Fin.sum_univ_add]
-      -- Both sides are now a sum over `Fin (card n)` plus a sum over `Fin t`; compare each.
-      refine congrArg₂ (· + ·) (by grind) ?_
-      -- The last `t` jumps match in the same order if `τ` is in the CM type, reversed otherwise.
-      split
-      · ring_nf
-      · exact sum_equiv Fin.revPerm _ _ (by simp +arith)
-    rw [h_jumps_eq]
+  · -- The first `n` jumps of the lift, shifted by the twist, are those of `κ`, and the last `t`
+    -- are those of the characters `θ l`.
+    rw [jumps_add_sum_toAlgebraic hμ hc (card n) (Nat.zero_lt_of_lt ht)]
     exact hρ_jumps hσ_loc.hasJumpsAt hχ_jumps
   · refine hρ_kill ((hσ_loc.polyKillsAt (hQ hPw.left hPw) hs).of_dvd ?_) (hχ_kill s hs)
     -- By `hQR`, `(Pw * R w)(z X)` is a power of `z` times `Q`, `z` the value of `ν`.
@@ -744,9 +752,9 @@ lemma Isotypic.map_mem (ha : a ∈ localGroupAlgebra v) (hf : f ∈ x.val) : a f
   · rw [← map_heckeSplit _ _ a h_comm, hf_eig j, map_smul]
 
 /-- A nonzero form `f` in the isotypic space `x` is an eigenform for the Hecke polynomials
-`x.heckePolyAt`. The hypothesis `HasPrimitiveRoot5040 E` (`E` contains a primitive 5040th root of
-unity) makes every place of prime norm split. -/
-lemma Isotypic.isEigenform [HasPrimitiveRoot5040 E] (hf : f ∈ x.val) (hf_ne : f ≠ 0) :
+`x.heckePolyAt`. The hypothesis `HasEnoughRootsOfUnity E 5040` (`E` contains a primitive 5040th root
+of unity) makes every place of prime norm split. -/
+lemma Isotypic.isEigenform [HasEnoughRootsOfUnity E 5040] (hf : f ∈ x.val) (hf_ne : f ≠ 0) :
     IsEigenform f.val x.heckePolyAt := by
   exact ⟨by simpa using hf_ne, (mem_iff_eventually.mp hf).mono fun w hf_w hq_prime ↦
     ⟨isSplit_of_q_prime hq_prime, hasHeckePolyAt_of_mem_eigenformsAt hf_w _⟩⟩
@@ -778,6 +786,18 @@ lemma exists_isotypic_of_isSphericalOff {P : FinPlace E → Polynomial ℂ}
 
 namespace Isotypic
 
+/-- Two isotypic subspaces of `V.forms κ` whose Hecke eigenvalues agree at almost all split finite
+places are equal. -/
+private lemma eq_of_eventually_heckeEigenvalues_eq {x y : Isotypic V κ}
+    (h : ∀ᶠ w in cofinite, star w ≠ w → x.heckeEigenvalues w = y.heckeEigenvalues w) :
+    x = y := by
+  have h_ev : ∀ᶠ w in cofinite,
+      eigenformsAt V κ w (x.heckeEigenvalues w) = eigenformsAt V κ w (y.heckeEigenvalues w) :=
+    h.mono fun w hw ↦ iInf_congr fun hw_split ↦ by rw [hw hw_split]
+  refine Subtype.ext (Submodule.ext fun g ↦ ?_)
+  simp only [mem_iff_eventually]
+  exact eventually_congr (h_ev.mono fun w hw ↦ by rw [hw])
+
 /-- Let `s` be a set of isotypic subspaces of `V.forms κ`, where an isotypic subspace is one given
 by a system of Hecke eigenvalues at all finite places: it consists of the forms that are eigenforms
 with those eigenvalues at all but finitely many places. Then these subspaces are independent, so
@@ -800,18 +820,9 @@ lemma iSupIndep_val {s : Set (Isotypic V κ)} : iSupIndep fun x : s ↦ x.val.va
       .iInf (fun j ↦ (T w j).eigenspace) fun j ↦ (T w j).eigenspaces_iSupIndep
   let eigenvalues (x : s) (w : W) : ℕ → ℂ := x.val.heckeEigenvalues w.val
   -- the eigenvalues at the places of `W`, that is at almost all split places, determine `x`
-  have h_inj : eigenvalues.Injective := by
-    intro x y hxy
-    have h_ev : ∀ᶠ w in cofinite,
-        eigenformsAt V κ w (x.val.heckeEigenvalues w) =
-          eigenformsAt V κ w (y.val.heckeEigenvalues w) := by
-      refine good_ev.mono fun w hw ↦ iInf_congr fun hw_split ↦ ?_
-      have h_eq : x.val.heckeEigenvalues w = y.val.heckeEigenvalues w :=
-        congrFun hxy ⟨w, hw_split, hw⟩
-      rw [h_eq]
-    refine Subtype.ext (Subtype.ext (Submodule.ext fun g ↦ ?_))
-    simp only [mem_iff_eventually]
-    exact eventually_congr (h_ev.mono fun w hw ↦ by rw [hw])
+  have h_inj : eigenvalues.Injective := fun x y hxy ↦ Subtype.ext <|
+    eq_of_eventually_heckeEigenvalues_eq <| good_ev.mono fun w hw hw_split ↦
+      congrFun hxy ⟨w, hw_split, hw⟩
   refine (iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero _).mp (joint_indep.comp h_inj) s' φ ?_
   -- each `φ x` lies in the joint eigenspace of the `T_{w,j}` for the eigenvalues of `x`
   intro x hx

@@ -442,6 +442,7 @@ lemma Core.eq_of_add_smul_eq_of_hermitian {θ : E} (hθ : IsUnit (θ - star θ))
 
 variable [Fintype n] [DecidableEq n] (V : Space E n s)
 
+omit [DecidableEq n] in
 /-- For a compact set `B` of adelic matrices there is a finite constant `C` such that, for all
 `x : n → ℤ`, at most `C * (2 ^ numInfPlaces E) ^ ∑ i, ∑ j, (x i + x j)₊` hermitian matrices `T`
 over `E` land in `B` when `T i j` is scaled by `2 ^ (-(x i + x j))` at the infinite places. Here
@@ -452,6 +453,7 @@ lemma Core.encard_hermitian_le {B : Set (Matrix n n (𝔸 E))} (hB : IsCompact B
       {T : Matrix n n E | Tᴴ = T ∧
           (of fun i j : n ↦ ↑(twoAtInfinity E ^ (-(x i + x j))) * toAdele (T i j)) ∈ B}.encard ≤
         C * ENNReal.ofReal ((2 ^ numInfPlaces E) ^ ∑ i : n, ∑ j : n, (x i + x j).toNat) := by
+  classical
   -- For `θ ≠ star θ` the map `(S, T) ↦ S + θ • T` is injective on pairs of hermitian matrices, so
   -- the square of the count is at most a count of arbitrary matrices that scale into `B + θ • B`.
   open Pointwise in
@@ -490,6 +492,8 @@ at the infinite places, integral at the finite places) and determinant of module
 def Core.unitBoxGL : Set (GL n (𝔸 E)) :=
   {A : GL n (𝔸 E) | A.val ∈ (Metric.closedBall 0 1 ×ˢ Ô E).matrix ∧ 1 ≤ ideleAbs A.det}
 
+/-- Compactness of `unitBoxGL E n`, used in `Space.lintegral_encard_ne_top` to bound
+integrals over `M * unitBoxGL E n`. -/
 lemma Core.isCompact_unitBoxGL : IsCompact (unitBoxGL E n) :=
   isCompact_setOf_le_ideleAbs_det isCompact_closedBall_prod_integral.matrix one_pos
 
@@ -748,6 +752,50 @@ lemma Space.exists_encard_le_of_mem_profileBases {t : Type*} [Fintype t] {M : Se
   refine ⟨(A, η), ⟨hY, hξ⟩, funext fun p ↦ ?_⟩
   simp [A, η, Core.dyadicDiag, move, toRatCoords, ← Matrix.map_mul, ← map_inv, Matrix.mul_assoc]
 
+omit [DecidableEq n] in
+/-- For `1 < q`, any finite constant `A < ∞`, and any `P : (n → ℤ) → ℝ≥0∞`, the weighted sum
+`∑' x : n → ℤ, P x * ((∏ i, q⁻¹ ^ (x i).natAbs) * A / P x)` is finite: `P x` cancels the
+denominator, leaving a finite product of geometric series in `q⁻¹ < 1`. -/
+private lemma tsum_mul_div_lt_top {q A : ℝ≥0∞} (hq : 1 < q) (hA : A < ∞)
+    (P : (n → ℤ) → ℝ≥0∞) :
+    ∑' x : n → ℤ, P x * ((∏ i : n, q⁻¹ ^ (x i).natAbs) * A / P x) < ∞ := by
+  have h_geometric : ∑' k : ℤ, q⁻¹ ^ k.natAbs < ∞ :=
+    lt_of_le_of_lt (le_of_add_le_left (tsum_nat_add_neg CompleteLattice.summable).ge)
+      (by simp [tsum_add, hq])
+  -- `P x` cancels the denominator; a product of geometric series in `q⁻¹ < 1` remains.
+  calc
+    _ ≤ (∏ _i : n, ∑' k : ℤ, q⁻¹ ^ k.natAbs) * A := by
+      grw [mul_div_le, ENNReal.tsum_mul_right, ENNReal.prod_tsum]
+    _ < ∞ := by simp [mul_lt_top_iff, hA, ENNReal.pow_lt_top h_geometric]
+
+omit [DecidableEq n] in
+/-- Exponential form of `Core.sum_toNat_neg_add_le` in base `q` with `q ^ 2 = 2 ^ numInfPlaces E`:
+under the rank bound `2 * card t < card n` and pairing `|x (σ i) + x i| ≤ B`, the product of the
+upper-bound factor `ν`, the Gram-matrix count `P x`, and `q ^ ∑ |x i|` is bounded by
+`2 ^ (numInfPlaces E * (3 * ((card n + 1) ^ 2 * B)))` times the basis-count lower bound `T`. -/
+private lemma profile_pow_mul_le {t : Type*} [Fintype t] {q : ℝ≥0∞}
+    (hq : q ^ (2 : ℝ) = 2 ^ numInfPlaces E) (one_lt_q : 1 < q) {B : ℕ}
+    (h_rank : Nonempty n → 2 * card t < card n) {x : n → ℤ} {σ : Equiv.Perm n}
+    (hσ : ∀ i : n, (x (σ i) + x i).natAbs ≤ B) :
+    (2 ^ (numInfPlaces E * ∑ p : t × n, (-x p.2).toNat)) ^ 2 *
+        2 ^ (numInfPlaces E * ∑ i : n, ∑ j : n, (x i + x j).toNat) *
+        q ^ ∑ i : n, (x i).natAbs ≤
+      2 ^ (numInfPlaces E * (3 * ((card n + 1) ^ 2 * B))) *
+        (2 ^ (numInfPlaces E * ∑ p : n × n, (x p.1 - x p.2).toNat)) ^ 2 := by
+  -- Compare exponents of `q`, where `q ^ 2 = 2 ^ numInfPlaces E`.
+  calc
+    _ = q ^ (4 * (card t * ∑ i : n, (-x i).toNat) + 2 * ∑ i : n, ∑ j : n, (x i + x j).toNat +
+          ∑ i : n, (x i).natAbs) := by
+      simp [pow_mul _ (numInfPlaces E), ← hq, sum_prod_type]
+      ring
+    _ ≤ q ^ (4 * ∑ i : n, ∑ j : n, (x i - x j).toNat + 6 * ((card n + 1) ^ 2 * B)) := by
+      grw [sum_toNat_neg_add_le h_rank hσ]
+      exact one_lt_q.le
+    _ = 2 ^ (numInfPlaces E * (3 * ((card n + 1) ^ 2 * B))) *
+          (2 ^ (numInfPlaces E * ∑ p : n × n, (x p.1 - x p.2).toNat)) ^ 2 := by
+      simp [pow_mul _ (numInfPlaces E), ← hq, sum_prod_type]
+      ring
+
 open Pointwise in
 /-- Let `Ω` be a compact set of adelic `n × t` matrices, and suppose `2 * card t < card n` unless
 `n` is empty. For `g` in the adelic unitary group `G E s`, count the rational `n × t` matrices `ξ`
@@ -772,15 +820,8 @@ lemma Space.lintegral_encard_ne_top {t : Type*} [Fintype t] {Ω : Set (Matrix n 
   let R : ℝ≥0∞ := .ofReal (((2 * rootDiscr E) ^ numInfPlaces E) ^ card (n × n))
   let P (x : n → ℤ) : ℝ≥0∞ := 2 ^ (numInfPlaces E * ∑ i, ∑ j, (x i + x j).toNat)
   let ω (x : n → ℤ) : ℝ≥0∞ := (∏ i, q⁻¹ ^ (x i).natAbs) * (C₂ * R) / P x
-  have h_geometric : ∑' k : ℤ, q⁻¹ ^ k.natAbs < ∞ :=
-    lt_of_le_of_lt (le_of_add_le_left (tsum_nat_add_neg CompleteLattice.summable).ge)
-      (by simp [tsum_add, one_lt_q])
-  -- `P x` cancels the denominator of `ω x`; a product of geometric series in `q⁻¹ < 1` remains.
   have hω : ∑' x : n → ℤ, P x * ω x < ∞ :=
-    calc
-      _ ≤ (∏ _i : n, ∑' k : ℤ, q⁻¹ ^ k.natAbs) * (C₂ * R) := by
-        grw [mul_div_le, ENNReal.tsum_mul_right, ENNReal.prod_tsum]
-      _ < ∞ := by simp [C₂, R, mul_lt_top_iff, Ne.lt_top, hC₁, ENNReal.pow_lt_top h_geometric]
+    tsum_mul_div_lt_top one_lt_q (by simp [C₂, R, mul_lt_top_iff, Ne.lt_top, hC₁]) P
   refine V.lintegral_ne_top_of_le_encard_profileBases (hM.mul isCompact_unitBoxGL) hω.ne fun g ↦ ?_
   obtain ⟨x, Y, hY, hx⟩ := exists_basis (V.move g).x
   obtain ⟨σ, hσ⟩ := hB (V.move g) x Y hY (hx (V.move g).ideleAbs_det_x.ge)
@@ -789,19 +830,10 @@ lemma Space.lintegral_encard_ne_top {t : Type*} [Fintype t] {Ω : Set (Matrix n 
   let T : ℝ≥0∞ := (2 ^ (numInfPlaces E * ∑ p : n × n, (x p.1 - x p.2).toNat)) ^ 2
   have many_bases : T ≤ R * (profileBases (M * unitBoxGL E n) x (V.move g).x).encard :=
     two_pow_sq_le_encard_profileBases hY
-  -- Compare exponents of `q`, where `q ^ 2 = 2 ^ numInfPlaces E`.
-  have exponents : C₁ * ν * P x * q ^ ∑ i, (x i).natAbs ≤ C₂ * T :=
-    calc
-      _ = C₁ * q ^ (4 * (card t * ∑ i, (-x i).toNat) + 2 * ∑ i, ∑ j, (x i + x j).toNat +
-            ∑ i, (x i).natAbs) := by
-        simp [ν, P, pow_mul _ (numInfPlaces E), ← hq, sum_prod_type]
-        ring
-      _ ≤ C₁ * q ^ (4 * ∑ i, ∑ j, (x i - x j).toNat + 6 * ((card n + 1) ^ 2 * B)) := by
-        grw [sum_toNat_neg_add_le h_rank hσ]
-        exact one_lt_q.le
-      _ = C₂ * T := by
-        simp [C₂, T, pow_mul _ (numInfPlaces E), ← hq, sum_prod_type]
-        ring
+  have exponents : C₁ * ν * P x * q ^ ∑ i, (x i).natAbs ≤ C₂ * T := by
+    rw [mul_assoc C₁, mul_assoc C₁]
+    exact (mul_le_mul_of_nonneg_left (profile_pow_mul_le (E := E) hq one_lt_q h_rank hσ)
+      zero_le).trans_eq (by simp only [C₂, T, mul_assoc])
   refine ⟨x, ?_⟩
   calc
     _ ≤ C₁ * ν := few_ξ hY

@@ -245,6 +245,8 @@ abbrev blockInlGL (e : b ⊕ a ≃ n) : GL b R →* GL n R :=
   (reindexGL e).toMonoidHom.comp (blockGL (R := R).comp (MonoidHom.inl (GL b R) (GL a R)))
 
 omit [Fintype R] in
+/-- Identifies `blockInlGL (sumEmpty b Empty) g` with `g`, used in `isTurn_innerCorner`
+(`Turns.lean`) at the empty-complement step. -/
 lemma blockInlGL_sumEmpty (g : GL b R) : blockInlGL (sumEmpty b Empty) g = g := by
   simp [Units.ext_iff, ← ext_iff]
 
@@ -256,7 +258,7 @@ def matchOf (χ : MulChar R ℂ) (e : b ⊕ a ≃ n) (Ψ : Matrix n b R → ℂ)
 
 variable {χ : MulChar R ℂ} {e : b ⊕ a ≃ n} {Φ Φ' : Matrix a n R → ℂ} {Ψ : Matrix n b R → ℂ}
 
-omit [DecidableEq a] [Fintype R] in
+omit [Fintype a] [DecidableEq a] [Fintype R] in
 /-- If `Ψ` vanishes off the matrices `firstCols e γ` (the columns `b` of an invertible `γ`) and
 satisfies `χ (det h) Ψ (y h) = Ψ y` for invertible `b × b` matrices `h`, then `Φ = matchOf χ e Ψ` is
 matched with `Ψ`: it vanishes off the matrices `invLastRows e γ` (the rows `a` of `γ⁻¹`) and has
@@ -412,6 +414,39 @@ lemma matrixFourier_nextDatum_fromBlocks {R a b n : Type} [CommRing R] [Fintype 
         exact sum_congr rfl fun s _ ↦ sum_congr rfl fun η _ ↦ by ring
     _ = _ := by simp [h_neg, sum_addChar_trace_mul hψ, ite_div]
 
+/-- The value of `L` at the block matrix `(ι | (η, s; 0, d))` with corner block `d : Matrix T T R`.
+-/
+private abbrev cornerBlockVal {R N M T : Type} [CommRing R] [DecidableEq N] [DecidableEq T]
+    (L : Matrix (N ⊕ T) (N ⊕ M ⊕ T) R → ℂ) (η : Matrix N M R) (s : Matrix N T R)
+    (d : Matrix T T R) : ℂ :=
+  L (fromCols (inclMatrix R .inl) (fromBlocks η s 0 d))
+
+/-- If `L` transforms by `χ ∘ det` on the left and `G` is the Gauss-sum factor of `matrixFourier ψ`
+on `χ ∘ det`-equivariant functions on `Matrix T T R`, then summing
+`cornerBlockVal L η s d * ψ (tr d)` over `d` yields `G * cornerBlockVal L η s 1`. -/
+private lemma sum_cornerBlockVal_mul_trace {R N M T : Type} [CommRing R] [Fintype R]
+    [Fintype N] [DecidableEq N] [Fintype T] [DecidableEq T]
+    {χ : MulChar R ℂ} {ψ : AddChar R ℂ} {G : ℂ}
+    (h_fourier : ∀ S : Matrix T T R → ℂ,
+      (∀ (g : GL T R) (d : Matrix T T R), S (g.val * d) = χ g.val.det * S d) →
+      ∀ y : Matrix T T R, matrixFourier ψ S y = G * χ⁻¹ y.det * S 1)
+    {L : Matrix (N ⊕ T) (N ⊕ M ⊕ T) R → ℂ}
+    (h_left : ∀ (k : GL (N ⊕ T) R) (x : Matrix (N ⊕ T) (N ⊕ M ⊕ T) R),
+      L (k.val * x) = χ k.val.det * L x)
+    (η : Matrix N M R) (s : Matrix N T R) :
+    ∑ d : Matrix T T R, cornerBlockVal L η s d * ψ d.trace = G * cornerBlockVal L η s 1 := by
+  -- Replacing the corner block `d` by `g d` multiplies `cornerBlockVal L η s d` by `χ (det g)`,
+  -- so its Fourier transform at `1` is `G` times the value at `d = 1`.
+  have hK (g : GL T R) (d : Matrix T T R) :
+      cornerBlockVal L η s (g.val * d) = χ g.val.det * cornerBlockVal L η s d := by
+    let u : GL (N ⊕ T) R := blockGL (1, g)
+    have h_mul : fromCols (inclMatrix R .inl) (fromBlocks η s 0 (g.val * d)) =
+        u.val * fromCols (inclMatrix R .inl) (fromBlocks η s 0 d) := by
+      simp [u, inclMatrix_inl, fromBlocks_mul_fromRows, fromBlocks_multiply]
+    have h_det : u.val.det = g.val.det := by simp [u]
+    simp only [cornerBlockVal, h_mul, h_left u, h_det]
+  simpa [matrixFourier] using h_fourier (cornerBlockVal L η s) hK 1
+
 /-- Let the additive character `ψ` and the multiplicative character `χ` of the finite ring `R` be
 primitive. There is `γ`, with `‖γ‖² = #R ^ (#T (#T + 2 #N))`, such that the following holds for all
 `p` and all `L` that transform by `χ ∘ det` on the left. Let `ι = inclMatrix R Sum.inl`, the
@@ -443,24 +478,14 @@ lemma exists_sum_matrixFourier_nextDatum_eq {R : Type} [CommRing R] [Fintype R] 
     rw [norm_mul, mul_pow, h_norm, h_card, Complex.norm_natCast, Nat.cast_pow]
     ring
   set q : Matrix N M R → ℂ := matrixFourier ψ (star p) with hq
-  let K (η : Matrix N M R) (s : Matrix N T R) (d : Matrix T T R) : ℂ :=
-    L (fromCols (inclMatrix R .inl) (fromBlocks η s 0 d))
-  -- Replacing the corner block `d` by `g d` multiplies `K η s d` by `χ (det g)`, so the Fourier
-  -- transform of `K η s`, taken at `1`, is `G` times the value at `d = 1`.
-  have h_corner (η : Matrix N M R) (s : Matrix N T R) : ∑ d, K η s d * ψ d.trace = G * K η s 1 := by
-    have hK (g : GL T R) (d : Matrix T T R) : K η s (g.val * d) = χ g.val.det * K η s d := by
-      let u : GL (N ⊕ T) R := blockGL (1, g)
-      have h_mul : fromCols (inclMatrix R .inl) (fromBlocks η s 0 (g.val * d)) =
-          u.val * fromCols (inclMatrix R .inl) (fromBlocks η s 0 d) := by
-        simp [u, inclMatrix_inl, fromBlocks_mul_fromRows, fromBlocks_multiply]
-      have h_det : u.val.det = g.val.det := by simp [u]
-      simp only [K, h_mul, h_left u, h_det]
-    simpa [matrixFourier] using h_fourier (K η s) hK 1
-  calc _ = ∑ s : Matrix N T R, ∑ η : Matrix N M R, q (-η) * ∑ d, K η s d * ψ d.trace := by
+  calc _ = ∑ s : Matrix N T R, ∑ η : Matrix N M R,
+            q (-η) * ∑ d, cornerBlockVal L η s d * ψ d.trace := by
         rw [star_nextDatum, sum_eq_sum_fromBlocks]
-        simp [matrixFourier_nextDatum_fromBlocks hψ, ← hq, K, mul_sum, mul_assoc, mul_comm (L _)]
-    _ = G * card (Matrix N T R) * ∑ s, ∑ η, q (-η) / card (Matrix N T R) * K η s 1 := by
-        simp only [h_corner, mul_sum]
+        simp [matrixFourier_nextDatum_fromBlocks hψ, ← hq, cornerBlockVal, mul_sum, mul_assoc,
+          mul_comm (L _)]
+    _ = G * card (Matrix N T R) *
+          ∑ s, ∑ η, q (-η) / card (Matrix N T R) * cornerBlockVal L η s 1 := by
+        simp only [sum_cornerBlockVal_mul_trace h_fourier h_left, mul_sum]
         exact sum_congr rfl fun s _ ↦ sum_congr rfl fun η _ ↦ by field [Fintype.card_ne_zero]
     _ = _ := by rw [sum_nextDatum_mul]
 

@@ -605,6 +605,69 @@ theorem smul_top_coeff_mem_ellIntegralForms (hQ : ∀ j : J, D.IsOffLevel (ℓ :
   exact (heckeAction (A ^ (i + 1)) * G - μ' • W).property u (Ψ.property (d • l) hd)
 
 omit [DecidableEq J] in
+/-- Evaluate a polynomial over the Hecke algebra `D.heckeAlgebra Q.place` at each eigensystem,
+giving a family of polynomials over `PadicAlgCl ℓ`. -/
+private noncomputable def evalHeckePoly :
+    MvPolynomial J (D.heckeAlgebra Q.place) →ₐ[EllAdicIntegers]
+      D.Eigensystem Q.place → MvPolynomial J (PadicAlgCl ℓ) :=
+  AlgHom.pi fun x ↦
+    MvPolynomial.mapAlgHom ((evalAlgHom _ _ x).comp (D.heckeAlgebra Q.place).val)
+
+omit [DecidableEq J] in
+/-- The image of `tiedIdeal Q hN H` under `evalHeckePoly Q`, viewed as a submodule over the range of
+`evalHeckePoly Q`. -/
+private noncomputable def mapTiedIdeal (hN : IsGalRepTwist N a) (H : J → EllAdicIntegers[X]) :
+    Submodule (evalHeckePoly (D := D) Q).range
+      (D.Eigensystem Q.place → MvPolynomial J (PadicAlgCl ℓ)) :=
+  ⟨(tiedIdeal Q hN H).toAddSubmonoid.map (evalHeckePoly Q), by
+    rintro ⟨_, s, rfl⟩ _ ⟨F, hF, rfl⟩
+    exact ⟨s * F, smul_mem _ s hF, map_mul ..⟩⟩
+
+omit [DecidableEq J] in
+open Selmer in
+/-- The image `mapTiedIdeal Q hN H` of `tiedIdeal Q hN H` under `evalHeckePoly Q` is a trace ideal
+(`IsTraceIdeal`) for the twisted representations `N x`. -/
+private lemma isTraceIdeal_mapTiedIdeal (hN : IsGalRepTwist N a) (H : J → EllAdicIntegers[X]) :
+    IsTraceIdeal (mapTiedIdeal (D := D) Q hN H)
+      (fun (x : D.Eigensystem Q.place) (g : Gal(Ω/E)) ↦ (N x.val g).val)
+      (ℓ ^ ν : EllAdicIntegers) (fun j : J ↦ (Q.frobData j).isPlaceOver.tameGenerator)
+      (fun j : J ↦ (Q.frobData j).frob) (fun j : J ↦ j) H := by
+  refine ⟨fun j ↦ ?_, fun g i ↦ ?_, fun g ↦ ?_, fun g j ↦ ?_⟩
+  · exact ⟨.X j, by simp [evalHeckePoly, funext_iff]⟩
+  · let val : D.heckeAlgebra Q.place :=
+      ⟨fun x ↦ (N x.val g).val.charpoly.coeff i, charpoly_coeff_mem_heckeAlgebra hN g i⟩
+    exact ⟨.C val, by simp [evalHeckePoly, val, funext_iff]⟩
+  · -- The images of the two kinds of generators of `tiedIdeal`.
+    exact ⟨_, subset_span ⟨g, .inl rfl⟩,
+      by simp [evalHeckePoly, traceElement, map_pow, Algebra.smul_def, funext_iff]⟩
+  · exact ⟨_, subset_span ⟨g, .inr ⟨j, rfl⟩⟩,
+      by simp [evalHeckePoly, traceElement, funext_iff]⟩
+
+omit [DecidableEq J] in
+/-- If the constant family `x ↦ .C (δ₀ x)` lies in the range of `evalHeckePoly Q` and multiplies
+`evalHeckePoly Q f` into `mapTiedIdeal Q hN H`, then `δ₀` comes from an element `β` of the Hecke
+algebra with `.C β * f ∈ tiedIdeal Q hN H`. -/
+private lemma exists_heckeAlgebra_of_mem_mapTiedIdeal (hN : IsGalRepTwist N a)
+    (H : J → EllAdicIntegers[X]) {f : MvPolynomial J (D.heckeAlgebra Q.place)}
+    {δ₀ : D.Eigensystem Q.place → PadicAlgCl ℓ}
+    (h_mem : (fun x ↦ MvPolynomial.C (δ₀ x)) ∈ (evalHeckePoly (D := D) Q).range)
+    (hf_mem : (fun x ↦ evalHeckePoly Q f x * MvPolynomial.C (δ₀ x)) ∈ mapTiedIdeal Q hN H) :
+    ∃ β : D.heckeAlgebra Q.place, β.1 = δ₀ ∧ .C β * f ∈ tiedIdeal Q hN H := by
+  -- `δ₀` is the constant coefficient of an element of `(evalHeckePoly Q).range`.
+  obtain ⟨β, hβ⟩ := h_mem
+  obtain ⟨F, hF, hF_map⟩ := hf_mem
+  have hb : β.constantCoeff.val = δ₀ := funext fun x ↦ by
+    simpa [evalHeckePoly] using congrArg MvPolynomial.constantCoeff (congrFun hβ x)
+  have hF_eq : F = .C β.constantCoeff * f := by
+    refine MvPolynomial.ext _ _ fun d ↦ Subtype.ext (funext fun x ↦ ?_)
+    have h_at : (evalHeckePoly Q F x).coeff d = (.C (δ₀ x) * evalHeckePoly Q f x).coeff d := by
+      rw [mul_comm]
+      exact congrArg (·.coeff d) (congrFun hF_map x)
+    simpa [evalHeckePoly, MvPolynomial.coeff_map, hb] using h_at
+  rw [hF_eq] at hF
+  exact ⟨β.constantCoeff, hb, hF⟩
+
+omit [DecidableEq J] in
 open Function Finset Selmer in
 /-- A trace ideal (`IsTraceIdeal`) is a module `𝒥` of families of polynomials, one for each system,
 over an algebra `S` that contains the variables `α j` and the coefficients of the characteristic
@@ -639,44 +702,11 @@ lemma exists_heckeAlgebra_ribetElement (hN : IsGalRepTwist N a) {ι : Type}
       (∀ x ∈ 𝓧, ∀ d < ∑ j : J, Finsupp.single j 1, (f.coeff d).val x = 0) ∧
       ellVal (m * (f.coeff (∑ j : J, Finsupp.single j 1)).val π) ≤ bound := by
   -- Read polynomials over the Hecke algebra as families of polynomials, one for each system.
-  let ψ : MvPolynomial J (D.heckeAlgebra Q.place) →ₐ[EllAdicIntegers]
-      D.Eigensystem Q.place → MvPolynomial J (PadicAlgCl ℓ) :=
-    AlgHom.pi fun x ↦
-      MvPolynomial.mapAlgHom ((evalAlgHom _ _ x).comp (D.heckeAlgebra Q.place).val)
-  let 𝒥 : Submodule ψ.range (D.Eigensystem Q.place → MvPolynomial J (PadicAlgCl ℓ)) :=
-    ⟨(tiedIdeal Q hN H).toAddSubmonoid.map ψ, by
-      rintro ⟨_, s, rfl⟩ _ ⟨F, hF, rfl⟩
-      exact ⟨s * F, smul_mem _ s hF, map_mul ..⟩⟩
-  have h_ideal : IsTraceIdeal 𝒥 (fun (x : D.Eigensystem Q.place) (g : Gal(Ω/E)) ↦ (N x.val g).val)
-      (ℓ ^ ν : EllAdicIntegers) (fun j : J ↦ (Q.frobData j).isPlaceOver.tameGenerator)
-      (fun j : J ↦ (Q.frobData j).frob) (fun j : J ↦ j) H := by
-    refine ⟨fun j ↦ ?_, fun g i ↦ ?_, fun g ↦ ?_, fun g j ↦ ?_⟩
-    · exact ⟨.X j, by simp [ψ, funext_iff]⟩
-    · let val : D.heckeAlgebra Q.place :=
-        ⟨fun x ↦ (N x.val g).val.charpoly.coeff i, charpoly_coeff_mem_heckeAlgebra hN g i⟩
-      exact ⟨.C val, by simp [ψ, val, funext_iff]⟩
-    · -- The images of the two kinds of generators of `tiedIdeal`.
-      exact ⟨_, subset_span ⟨g, .inl rfl⟩,
-        by simp [ψ, traceElement, map_pow, Algebra.smul_def, funext_iff]⟩
-    · exact ⟨_, subset_span ⟨g, .inr ⟨j, rfl⟩⟩,
-        by simp [ψ, traceElement, funext_iff]⟩
   obtain ⟨_, ⟨h_mem, h_zero, ⟨_, f, rfl⟩, hf_mem, h_low, rfl⟩, h_top⟩ :=
-    h_ribet ψ.range 𝒥 h_ideal
-  -- Each `δ i` is the constant coefficient of an element of `ψ.range`.
-  have h_each (i : ι) : ∃ β : D.heckeAlgebra Q.place, β.1 = δ i ∧ .C β * f ∈ tiedIdeal Q hN H := by
-    obtain ⟨β, hβ⟩ := h_mem i
-    obtain ⟨F, hF, hF_map⟩ := hf_mem i
-    have hb : β.constantCoeff.val = δ i := funext fun x ↦ by
-      simpa [ψ] using congrArg MvPolynomial.constantCoeff (congrFun hβ x)
-    have hF_eq : F = .C β.constantCoeff * f := by
-      refine MvPolynomial.ext _ _ fun d ↦ Subtype.ext (funext fun x ↦ ?_)
-      have h_at : (ψ F x).coeff d = (.C (δ i x) * ψ f x).coeff d := by
-        rw [mul_comm]
-        exact congrArg (·.coeff d) (congrFun hF_map x)
-      simpa [ψ, MvPolynomial.coeff_map, hb] using h_at
-    rw [hF_eq] at hF
-    exact ⟨β.constantCoeff, hb, hF⟩
-  choose β hβ hI using h_each
+    h_ribet (evalHeckePoly Q).range (mapTiedIdeal Q hN H) (isTraceIdeal_mapTiedIdeal Q hN H)
+  -- Each `δ i` is the constant coefficient of an element of `(evalHeckePoly Q).range`.
+  choose β hβ hI using fun i ↦
+    exists_heckeAlgebra_of_mem_mapTiedIdeal Q hN H (h_mem i) (hf_mem i)
   exact ⟨β, f, hβ, hI, fun i x hx ↦ h_zero i ⟨x, hx⟩, fun x hx ↦ h_low ⟨x, hx⟩, h_top⟩
 
 omit [DecidableEq J] in

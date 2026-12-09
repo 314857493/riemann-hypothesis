@@ -31,7 +31,7 @@ trace, the norm, the different and the discriminant.
   `New.norm_maximalRealSubfield_eq_mul_star`: E⁺ is the fixed field of conjugation, and the trace
   and norm from `E` to E⁺ are `x + x̄` and `x x̄`.
 * `New.differentIdeal_eq_top`, `New.abs_discr_eq_discr_maximalRealSubfield_sq`: under
-  `New.HasPrimitiveRoot5040` the relative different is trivial and |disc E| = (disc E⁺)².
+  `HasEnoughRootsOfUnity E 5040` the relative different is trivial and |disc E| = (disc E⁺)².
 * `New.volÔ_eq`: the mass `New.volÔ` of the integral finite adeles in terms of the root
   discriminant.
 * `New.exists_mixedEquiv_maximalRealSubfield`: the Minkowski space of E⁺ as real functions on the
@@ -89,6 +89,8 @@ lemma dvd_differentIdeal_of_mem_sq {P : Ideal (𝓞 L)} {p : ℕ} [Fact p.Prime]
 /-- The number of infinite places of the number field `K`. -/
 noncomputable abbrev Core.numInfPlaces : ℕ := card (InfinitePlace K)
 
+/-- Expresses `[K : ℚ]` as `2 * Core.numInfPlaces K` for totally complex `K`, used in
+`New.genIndex_natCast`, `minkowski_second_theorem`, and `abs_discr_eq_rootDiscr_pow`. -/
 lemma finrank_eq_two_mul_card_infinitePlace [IsTotallyComplex K] :
     finrank ℚ K = 2 * Core.numInfPlaces K := by simp [← sum_mult_eq, mul_comm]
 
@@ -141,16 +143,16 @@ lemma differentIdeal_eq_top_of_add_star_eq_one {i β : 𝓞 E} (hi_sq : i * i = 
 /-- A CM field that contains a primitive root of unity of order `5040` has trivial different over
 its maximal real subfield. -/
 @[simp]
-lemma differentIdeal_eq_top [HasPrimitiveRoot5040 E] :
+lemma differentIdeal_eq_top [HasEnoughRootsOfUnity E 5040] :
     differentIdeal (𝓞 (maximalRealSubfield E)) (𝓞 E) = ⊤ := by
   -- the field contains `i` with `i² = -1`, `ī = -i` and `ω` of trace `1` over the real subfield
   obtain ⟨i, ω, hi_sq, hi_star, hω, -⟩ :=
-    HasPrimitiveRoot5040.exists_mul_self_eq_neg_one_and_mul_star_eq_two (E := E)
+    HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one_and_mul_star_eq_two (E := E)
   exact differentIdeal_eq_top_of_add_star_eq_one hi_sq hi_star hω
 
 /-- If the CM field `E` contains a primitive root of unity of order `5040`, its discriminant is, up
 to sign, the square of that of its maximal real subfield. -/
-lemma abs_discr_eq_discr_maximalRealSubfield_sq [HasPrimitiveRoot5040 E] :
+lemma abs_discr_eq_discr_maximalRealSubfield_sq [HasEnoughRootsOfUnity E 5040] :
     |NumberField.discr E| = NumberField.discr (maximalRealSubfield E) ^ 2 :=
   NumberField.IsCMField.abs_discr_eq_discr_maximalRealSubfield_sq_of_differentIdeal_eq_top
     differentIdeal_eq_top
@@ -164,6 +166,19 @@ lemma volÔ_eq : (volÔ E : ℝ) = ((rootDiscr E / 2) ^ Core.numInfPlaces E)⁻�
   have h_sqrt : √|(NumberField.discr E : ℝ)| = rootDiscr E ^ Core.numInfPlaces E := by
     simp [abs_discr_eq_rootDiscr_pow, (rootDiscr_pos E).le]
   simp [volÔ, Int.norm_eq_abs, h_places, h_sqrt, div_pow]
+
+/-- For an infinite place `v` of a CM field `E`, the real embedding of the place
+`equivInfinitePlace E v` of `maximalRealSubfield E` maps `a` to `(Φ v (a : E)).re`. -/
+private lemma embedding_of_isReal_equivInfinitePlace_eq {E : Type*} [Field E] [CMType E]
+    (v : InfinitePlace E) (a : maximalRealSubfield E) :
+    embedding_of_isReal (isReal (equivInfinitePlace E v)) a = (Φ v (a : E)).re := by
+  let φ : maximalRealSubfield E →+* ℂ := (Φ v).comp (algebraMap (maximalRealSubfield E) E)
+  have h_below : equivInfinitePlace E v = .mk φ := by
+    simp [φ, ← comap_mk, mk_Φ]
+  have h_emb : (equivInfinitePlace E v).embedding = φ := by
+    rw [h_below, embedding_mk_eq_of_isReal (complexEmbedding_isReal φ)]
+  change embedding_of_isReal (isReal (equivInfinitePlace E v)) a = (φ a).re
+  rw [← h_emb, ← embedding_of_isReal_apply (isReal (equivInfinitePlace E v)), Complex.ofReal_re]
 
 open scoped Classical in
 /-- Let `E` be a CM field with a chosen complex embedding `Φ v` at each infinite place `v`. There is
@@ -189,14 +204,7 @@ lemma exists_mixedEquiv_maximalRealSubfield {E : Type*} [Field E] [CMType E] :
           {w : InfinitePlace (maximalRealSubfield E) // w.IsReal} → ℝ) :=
       ⟨measurable_fst, by simp [volume]⟩
     exact ((volume_measurePreserving_piCongrLeft _ σ).symm _).comp h_fst
-  · -- the restriction `φ` of `Φ v` is real, so it is the embedding of the place `σ v` below `v`
-    let φ : maximalRealSubfield E →+* ℂ := (Φ v).comp (algebraMap (maximalRealSubfield E) E)
-    have h_below : (σ v : InfinitePlace (maximalRealSubfield E)) = .mk φ := by
-      simp [φ, σ, ← comap_mk, mk_Φ]
-    have h_emb : (σ v : InfinitePlace (maximalRealSubfield E)).embedding = φ := by
-      rw [h_below, embedding_mk_eq_of_isReal (complexEmbedding_isReal φ)]
-    change embedding_of_isReal (σ v).prop a = (φ a).re
-    rw [← h_emb, ← embedding_of_isReal_apply (σ v).prop, Complex.ofReal_re]
+  · exact embedding_of_isReal_equivInfinitePlace_eq v a
 
 end New
 

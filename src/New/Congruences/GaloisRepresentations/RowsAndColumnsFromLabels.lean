@@ -222,7 +222,9 @@ lemma IsLiftSetting.exists_isCommonRootPower_of_isPrimitivePolynomial (hc : IsLi
       IsPrimitiveRoot roots.prod (Nat.card (ResField (O.chosenPlace i)) - 1) ∧
       ∃ e : ℕ, ∀ ξ ∈ roots, ξ ^ e = roots.prod :=
     h_twisted.isPrimitiveRoot_prod_aroots_and_exists_pow_eq
-  obtain ⟨⟨-, -, h_deg, -⟩, h_irred, η, hη, hη_order⟩ := h_twisted
+  obtain ⟨η, hη, hη_order⟩ := h_twisted.exists_primitiveRoot
+  have h_irred := h_twisted.2.irreducible
+  have h_deg := h_twisted.natDegree_eq
   refine ⟨e, roots.prod,
     { pow_eq := h_pow
       pow_q_pow_card_eq := fun ξ hξ ↦ ?_
@@ -620,8 +622,7 @@ lemma IsRepOfType.isMainSummandLike (hc : IsLiftSetting O c ϑ) {R : GalRep ℓ 
   obtain ⟨e, y, hy⟩ := hc.exists_isCommonRootPower (ℓ := ℓ) h_primitive_or_one h_tamePart
   let w : FinPlace D.E := O.chosenPlace i
   obtain ⟨A, hA⟩ : ∃ A : ClosurePlace, IsPlaceOver A w := ⟨_, w.isPlaceOver_placeOver⟩
-  have hwℓ : w ∉ placesDividing D.E ℓ :=
-    fun hw ↦ hl ((w.natCast_prime_mem_iff_eq hli).mp hw)
+  have hwℓ : w ∉ placesDividing D.E ℓ := w.natCast_prime_notMem_of_ne hli hl
   have hwM : w ∈ placesAboveM D := ⟨l, hli⟩
   have h_val : A.valuation ℓ = 1 := hA.valuation_natCast_eq_one_iff.2 hwℓ
   -- `τ ξ` is an eigenvalue of `R s`

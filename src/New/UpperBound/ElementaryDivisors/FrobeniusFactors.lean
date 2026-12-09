@@ -186,10 +186,7 @@ lemma letterMatrix_inv_apply_eq_zero (h_levi : h ∈ levi W (twoBlock k r)) {b x
     (h_depth : T.deepIndicator r (b, s) ≠ T.deepIndicator r (x, s)) :
     T.letterMatrix s h⁻¹ b x = 0 := by
   have h_ne : twoBlock k r b ≠ twoBlock k r x := by grind [deepIndicator, twoBlock]
-  rw [letterMatrix_apply]
-  split_ifs
-  · rw [map_apply, show h⁻¹.val b x = 0 from inv_mem h_levi b x h_ne, map_zero]
-  · simp [show h.val x b = 0 from h_levi x b h_ne.symm]
+  exact T.letterMatrix_eq_zero_of_mem_levi (inv_mem h_levi) s h_ne
 
 end
 
@@ -242,7 +239,7 @@ lemma substitutionOperator_map_eq_conj (χ : R →+* O) (h_levi : h ∈ levi W (
       T.letterRep n h⁻¹ *
         T.substitutionOperator r ℓ n (fun (s : ZMod N) (d : ℕ) ↦ T.letterConj h s ((ψ s d).map χ)) *
         T.letterRep n h := by
-  simp_rw [letterRep_apply, substitutionOperator, ← kroneckerPi_mul, ← map_mul, ← kroneckerPi_map,
+  simp_rw [letterRep_apply, substitutionOperator, ← kroneckerPi_mul, ← map_mul, map_kroneckerPi,
     ← symPowMatrix_map, T.substitutionLetterMatrix_map χ h_levi]
 
 /-- Applying a ring map to the Frobenius cycle does not change the operator, which uses only the
@@ -390,7 +387,7 @@ lemma substitutionOperator_mem (α : ZMod N → ℕ → Fin k → ℝ) (x : Fin 
       ∑ s : ZMod N, weight (fun b : Fin k ↦ x (b, s) - K) (β s).val := by
     simp [h_letter, h_split, Finset.sum_sub_distrib, K]
     ring
-  rw [h_level, substitutionOperator, kroneckerPi, of_apply]
+  rw [h_level, substitutionOperator, kroneckerPi_apply]
   exact prod_mem_graded G _ _ fun s _ ↦ symPowMatrix_mem G (h_row s) (β s) (γ s)
 
 end RealFiltration
@@ -513,6 +510,8 @@ def conjFrobGenericMatrix (h : GL (Fin k) W) (s : ZMod N) (d : ℕ) :
   (T.map C).letterConj h s
     (((T.map C).letterConj h⁻¹ (s - d) (of fun b c : Fin k ↦ X (s - d, b, c))).map (· ^ T.P ^ d))
 
+/-- Evaluates `T.conjFrobGenericMatrix` at `1` as `T.frobGenericMatrix`, used in
+`map_contractOtherCopies_one` and `contractOtherCopies_one_mem_restrictTotalDegree`. -/
 lemma conjFrobGenericMatrix_one :
     T.conjFrobGenericMatrix (1 : GL (Fin k) W) = T.frobGenericMatrix := by
   ext s d b c : 4

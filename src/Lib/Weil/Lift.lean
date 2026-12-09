@@ -509,7 +509,57 @@ theorem isCuspKernel_typeKernel_neg_of_isJointHarmonic {T : InfinitePlace E → 
     IsCuspKernel 0 (typeKernel (-l) s) :=
   isCuspKernel_typeKernel (l := -l) fun w ↦ ((hΦ w).hasLargeGap (Nat.zero_le _)).neg
 
+omit [DecidableEq ι] in
+/-- Evaluating `typeKernel l s` at `x⁻¹` gives `typeKernel (-l) s x` when each `l w` has a large
+gap. -/
+private lemma typeKernel_inv_eq_neg
+    (h_gap : ∀ w : InfinitePlace E, (toHCParam s (l w)).HasLargeGap 0) (x : GInf E s) :
+    typeKernel l s x⁻¹ = typeKernel (-l) s x := by
+  simp [typeKernel, (h_gap _).isIdempotentKernel_dsKernel.apply_inv,
+    ← conj_dsKernel_neg (h_gap _)]
+
 end
+
+/-- If `x ↦ typeKernel l s x • Θ.ω ((x, 1), 1) φ` is integrable and `y` is a form of type `-l`,
+then integrating `typeKernel l s x * S.lift Θ (Θ.ω ((x, 1), 1) φ) y g` over `GInf E s` moves the
+real convolution onto `y` and recovers `S.lift Θ φ y g`. -/
+private lemma integral_typeKernel_mul_lift_omega_eq {V : Space E ι η} {S : Space E n s}
+    {S' : Space E n' t} {y : G E s → ℂ} (Θ : ThetaKernel (𝒮 V) S S')
+    (h_gap : ∀ w : InfinitePlace E, (toHCParam s (l w)).HasLargeGap 0)
+    (hy : S.IsForm (typeKernel (-l) s) y) (φ : 𝒮 V)
+    (h_orbit : Integrable fun x : GInf E s ↦ typeKernel l s x • Θ.ω ((x, 1), 1) φ)
+    (g : G E t) :
+    ∫ x : GInf E s, typeKernel l s x * S.lift Θ (Θ.ω ((x, 1), 1) φ) y g = S.lift Θ φ y g := by
+  let e : GInf E s → ℂ := typeKernel (-l) s
+  have cusp : IsCuspKernel 0 e := isCuspKernel_typeKernel (l := -l) fun w ↦ (h_gap w).neg
+  have y_cont : Continuous y := hy.continuous
+  obtain ⟨C, A, hC⟩ : ∃ (C : ℝ) (A : ℕ), ∀ (ψ : 𝒮 V) (a : G E s) (g : G E t),
+      ‖Θ.θ (Θ.ω (a, g) ψ) * y a‖ ≤ S'.height g ^ A * |C| * ‖ψ‖ :=
+    Θ.exists_norm_theta_mul_le (hy.mem_rapidFunctions cusp)
+  -- The double integral converges absolutely, as `typeKernel l s x • ω (x, 1) φ` is integrable.
+  let F (x : GInf E s) (a : G E s) : ℂ := e x * (Θ.θ (Θ.ω (a, g) φ) * y (a * (x, 1)))
+  have h_bound (x : GInf E s) (a : G E s) :
+      ‖F x a‖ ≤ S'.height g ^ A * |C| * ‖typeKernel l s x⁻¹ • Θ.ω ((x⁻¹, 1), 1) φ‖ := by
+    refine (hC _ (a * (x, 1)) g).trans' ?_
+    simp [F, e, typeKernel_inv_eq_neg h_gap, Prod.mk_one_one, rep_apply_apply, mul_assoc]
+  have h_int : Integrable F.uncurry (volume.prod S.quotMeasure) :=
+    ((h_orbit.norm.comp_inv.const_mul _).comp_fst _).mono' (by fun_prop)
+      (.of_forall fun p ↦ h_bound p.1 p.2)
+  calc ∫ x : GInf E s, typeKernel l s x * S.lift Θ (Θ.ω ((x, 1), 1) φ) y g
+      = ∫ x : GInf E s, ∫ a : G E s, F x a ∂S.quotMeasure := by
+        -- substitute `x⁻¹` for `x`, then move `(x⁻¹, 1)` from the datum to `y`
+        rw [← integral_inv_eq_self]
+        refine integral_congr_ae (.of_forall fun x ↦ ?_)
+        have h_move : S.lift Θ (Θ.ω ((x⁻¹, 1), 1) φ) y = S.lift Θ φ fun a ↦ y (a * (x, 1)) := by
+          simp [Θ.lift_omega_left hy.toIsAutomorphic]
+        simp only [F, e, typeKernel_inv_eq_neg h_gap, h_move]
+        simp only [Space.lift, integral_const_mul]
+    _ = ∫ a : G E s, (∫ x : GInf E s, F x a) ∂S.quotMeasure := integral_integral_swap h_int
+    _ = S.lift Θ φ (realConv e y) g := by
+        simp only [F, Space.lift, realConv, ← integral_const_mul]
+        exact integral_congr_ae (.of_forall fun _ ↦ integral_congr_ae (.of_forall fun _ ↦
+          mul_left_comm ..))
+    _ = S.lift Θ φ y g := by rw [hy.realConv_eq cusp.integrable]
 
 variable {T : InfinitePlace E → FockDualPair s t ι}
   (hp : ∀ w : InfinitePlace E, OscillatorPair (T w) (π w) (π' w))
@@ -529,51 +579,22 @@ theorem lift_piTensor_integratedRep {V : Space E ι η} {S : Space E n s} {S' : 
     S.lift Θ (V.integrated (piTensor
       fun w : InfinitePlace E ↦ integratedRep (π w) (dsKernel (l w)) (v w)) f) y g =
       S.lift Θ (V.integrated (piTensor v) f) y g := by
-  -- Insert `y = realConv e y` for `e = typeKernel (-l) s` and move the real variable to the datum.
-  let e : GInf E s → ℂ := typeKernel (-l) s
+  -- Insert `y = realConv (typeKernel (-l) s) y` and move the real variable to the datum.
   let φ : 𝒮 V := V.integrated (piTensor v) f
-  have cusp : IsCuspKernel 0 e := isCuspKernel_typeKernel_neg_of_isJointHarmonic hΦ
-  have y_cont : Continuous y := hy.continuous
-  have e_inv (x : GInf E s) : typeKernel l s x⁻¹ = e x := by
-    simp [e, typeKernel, ((hΦ _).hasLargeGap le_rfl).isIdempotentKernel_dsKernel.apply_inv,
-      ← conj_dsKernel_neg (hΦ _).hasGap_row]
+  have h_gap (w : InfinitePlace E) : (toHCParam s (l w)).HasLargeGap 0 :=
+    (hΦ w).hasLargeGap (Nat.zero_le _)
   have h_real (x : GInf E s) : V.integrated (Ω (x, 1) (piTensor v)) f = Θ.ω ((x, 1), 1) φ :=
     (hΘ x 1 (piTensor v) f).symm
-  -- At each point the lift is a continuous functional `L g` of the datum, with bounded integrand.
+  -- At each point the lift is a continuous functional `L g` of the datum.
   obtain ⟨L, hL⟩ : ∃ L : G E t → 𝒮 V →L[ℂ] ℂ, ∀ (ψ : 𝒮 V) (g : G E t), S.lift Θ ψ y g = L g ψ :=
-    Θ.exists_clm_lift (hy.mem_rapidFunctions cusp)
-  obtain ⟨C, A, hC⟩ : ∃ (C : ℝ) (A : ℕ), ∀ (ψ : 𝒮 V) (a : G E s) (g : G E t),
-      ‖Θ.θ (Θ.ω (a, g) ψ) * y a‖ ≤ S'.height g ^ A * |C| * ‖ψ‖ :=
-    Θ.exists_norm_theta_mul_le (hy.mem_rapidFunctions cusp)
-  -- The double integral converges absolutely, as `typeKernel l s x • ω (x, 1) φ` is integrable.
+    Θ.exists_clm_lift (hy.mem_rapidFunctions (isCuspKernel_typeKernel_neg_of_isJointHarmonic hΦ))
   obtain ⟨h_orbit, h_projection⟩ :=
     integral_typeKernel_smul_piTensor hp hΦ hΩ_left v (V.integrated.flip f)
   simp only [ContinuousLinearMap.flip_apply, h_real] at h_orbit h_projection
-  let F (x : GInf E s) (a : G E s) : ℂ := e x * (Θ.θ (Θ.ω (a, g) φ) * y (a * (x, 1)))
-  have h_bound (x : GInf E s) (a : G E s) :
-      ‖F x a‖ ≤ S'.height g ^ A * |C| * ‖typeKernel l s x⁻¹ • Θ.ω ((x⁻¹, 1), 1) φ‖ := by
-    refine (hC _ (a * (x, 1)) g).trans' ?_
-    simp [F, e_inv, Prod.mk_one_one, rep_apply_apply, mul_assoc]
-  have h_int : Integrable F.uncurry (volume.prod S.quotMeasure) :=
-    ((h_orbit.norm.comp_inv.const_mul _).comp_fst _).mono' (by fun_prop)
-      (.of_forall fun p ↦ h_bound p.1 p.2)
   calc _ = ∫ x : GInf E s, typeKernel l s x * S.lift Θ (Θ.ω ((x, 1), 1) φ) y g := by
         simpa only [hL, map_smul, smul_eq_mul] using
           (((L g).integral_comp_comm h_orbit).trans (congrArg (L g) h_projection)).symm
-    _ = ∫ x : GInf E s, ∫ a : G E s, F x a ∂S.quotMeasure := by
-        -- substitute `x⁻¹` for `x`, then move `(x⁻¹, 1)` from the datum to `y`
-        rw [← integral_inv_eq_self]
-        refine integral_congr_ae (.of_forall fun x ↦ ?_)
-        have h_move : S.lift Θ (Θ.ω ((x⁻¹, 1), 1) φ) y = S.lift Θ φ fun a ↦ y (a * (x, 1)) := by
-          simp [Θ.lift_omega_left hy.toIsAutomorphic]
-        simp only [F, e_inv, h_move]
-        simp only [Space.lift, integral_const_mul]
-    _ = ∫ a : G E s, (∫ x : GInf E s, F x a) ∂S.quotMeasure := integral_integral_swap h_int
-    _ = S.lift Θ φ (realConv e y) g := by
-        simp only [F, Space.lift, realConv, ← integral_const_mul]
-        exact integral_congr_ae (.of_forall fun _ ↦ integral_congr_ae (.of_forall fun _ ↦
-          mul_left_comm ..))
-    _ = S.lift Θ φ y g := by rw [hy.realConv_eq cusp.integrable]
+    _ = S.lift Θ φ y g := integral_typeKernel_mul_lift_omega_eq Θ h_gap hy φ h_orbit g
 
 variable [Nonempty n']
 
@@ -651,6 +672,49 @@ theorem integral_fockInner_mul_typeKernel_ne_zero :
     (isCuspKernel_typeKernel_neg_of_isJointHarmonic hΦ).apply_one_ne_zero
   exact ne_zero_of_re_pos ((hp w).re_inner_integratedRep_pos (hΦ w))
 
+/-- For any polynomial `P` in Fock space, there is a continuous compactly supported function `α`
+on `GInf E t` such that the lift with `polyVector (realSigns E η) P` of any form `y` of type `-l`
+is the real convolution with `α` of the lift with `⊗ polyVector η (Φ w)`: local bumps carry
+`p w (Φ w)` to `p w` of each monomial factor, and both sides are linear in `P`. -/
+private lemma exists_lift_eq_realConv_of_oscillatorPair
+    (hΩ_right : ∀ (v : InfinitePlace E → fockSpace η) (y : GInf E t),
+      Ω (1, y) (piTensor v) = piTensor fun w : InfinitePlace E ↦ π' w (y w) (v w))
+    (P : MvPolynomial (InfinitePlace E × ι) ℂ) :
+    ∃ α : C_c(GInf E t, ℂ), ∀ {V : Space E ι η} {S : Space E n s} {S' : Space E n' t}
+      {y : G E s → ℂ} {f : 𝒮 V} (Θ : ThetaKernel (𝒮 V) S S'), Θ.HasRealPart Ω →
+      S.IsForm (typeKernel (-l) s) y →
+      S.lift Θ (V.integrated (polyVector (realSigns E η) P) f) y =
+        realConv α (S.lift Θ (V.integrated (piTensor fun w ↦ polyVector η (Φ w)) f) y) := by
+  -- local bumps `g ↦ α a w g⁻¹` carry `p Φ` to `p` of the factor `v a w` of the monomial `a`
+  let p (w : InfinitePlace E) : fockSpace η →L[ℂ] fockSpace η :=
+    integratedRep (π w) (dsKernel (l w))
+  let v (a : InfinitePlace E × ι →₀ ℕ) (w : InfinitePlace E) : fockSpace η :=
+    polyVector η (monomial (a.curry w) 1)
+  have local_bump (a : InfinitePlace E × ι →₀ ℕ) (w : InfinitePlace E) :
+      ∃ α : DiscreteSeries.Bumps t,
+      p w (v a w) = integratedRep (π' w) (fun g ↦ α.val.val g⁻¹) (p w (polyVector η (Φ w))) :=
+    (hp w).exists_bump_integratedRep_eq (hΦ w) _
+  choose α hα using local_bump
+  refine ⟨∑ a ∈ P.support, P.coeff a • bumpProduct (α a),
+    fun {V S S' y f} Θ hΘ hy ↦ funext fun g ↦ ?_⟩
+  obtain ⟨L, hL⟩ : ∃ L : G E t → 𝒮 V →L[ℂ] ℂ, ∀ (φ : 𝒮 V) (g : G E t), S.lift Θ φ y g = L g φ :=
+    Θ.exists_clm_lift (hy.mem_rapidFunctions (isCuspKernel_typeKernel_neg_of_isJointHarmonic hΦ))
+  let F : G E t → ℂ := S.lift Θ (V.integrated (piTensor fun w ↦ polyVector η (Φ w)) f) y
+  have h_bump (a : InfinitePlace E × ι →₀ ℕ) :
+      Integrable (fun x : GInf E t ↦ bumpProduct (α a) x * F (g * (x, 1))) ∧
+      ∫ x : GInf E t, bumpProduct (α a) x * F (g * (x, 1)) =
+        S.lift Θ (V.integrated (piTensor (v a)) f) y g :=
+    integral_mul_lift_eq_lift_piTensor hp hΦ hΩ_left hΩ_right Θ hΘ hy (by fun_prop)
+      (fun w ↦ DiscreteSeries.integrable_bump_inv_smul _ (α a w)) (fun w ↦ (hα a w).symm) g
+  -- a monomial is a pure tensor, and both sides are linear in `P`
+  calc S.lift Θ (V.integrated (polyVector (realSigns E η) P) f) y g
+      = ∑ a ∈ P.support, P.coeff a * S.lift Θ (V.integrated (piTensor (v a)) f) y g := by
+        conv_lhs => rw [P.as_sum]
+        simp [v, hL, piTensor_polyVector, monomial_eq, C_mul', prod_prod_type]
+    _ = realConv ⇑(∑ a ∈ P.support, P.coeff a • bumpProduct (α a)) F g := by
+        simp [realConv, Finset.sum_mul, mul_assoc, integral_finsetSum, Integrable.const_mul,
+          h_bump, integral_const_mul]
+
 /-- If `Ω` acts on pure tensors place by place through oscillator pairs (commuting oscillator
 representations of the two groups), the tensor product of the Fock vectors of joint harmonics `Φ w`
 for the parameters `l w`, `l' w` (nonzero polynomials, harmonic and highest for both groups) is a
@@ -663,8 +727,6 @@ theorem isHalfEdge_of_oscillatorPair
   -- Let `p w` be the projection by the kernel of `l w`, which is `conj` of the kernel of `-l w`.
   -- Local identities `π' (k) p Φ = p v` make the lift with `v` the mean against `k` of the lift
   -- with `Φ` (`integral_mul_lift_eq_lift_piTensor`), so all reduces to local facts.
-  let p (w : InfinitePlace E) : fockSpace η →L[ℂ] fockSpace η :=
-    integratedRep (π w) (dsKernel (l w))
   have cusp : IsCuspKernel 0 (typeKernel (-l) s) :=
     isCuspKernel_typeKernel_neg_of_isJointHarmonic hΦ
   refine ⟨cusp, integral_fockInner_mul_typeKernel_ne_zero hp hΦ hΩ_left, ?_, ?_⟩
@@ -686,34 +748,8 @@ theorem isHalfEdge_of_oscillatorPair
     exact S'.isForm_realConv (isCuspKernel_typeKernel h_gap)
       ⟨Θ.continuous_lift (hy.mem_rapidFunctions cusp), Θ.fixesLeft_lift, K, hK⟩
       fun g ↦ (h_fix g).left
-  · -- local bumps `g ↦ α a w g⁻¹` carry `p Φ` to `p` of the factor `v a w` of the monomial `a`
-    let v (a : InfinitePlace E × ι →₀ ℕ) (w : InfinitePlace E) : fockSpace η :=
-      polyVector η (monomial (a.curry w) 1)
-    have local_bump (a : InfinitePlace E × ι →₀ ℕ) (w : InfinitePlace E) :
-        ∃ α : DiscreteSeries.Bumps t,
-        p w (v a w) = integratedRep (π' w) (fun g ↦ α.val.val g⁻¹) (p w (polyVector η (Φ w))) :=
-      (hp w).exists_bump_integratedRep_eq (hΦ w) _
-    choose α hα using local_bump
-    rintro _ ⟨P, rfl⟩
-    refine ⟨∑ a ∈ P.support, P.coeff a • bumpProduct (α a),
-      fun {V S S' y f} Θ hΘ hy ↦ funext fun g ↦ ?_⟩
-    obtain ⟨L, hL⟩ : ∃ L : G E t → 𝒮 V →L[ℂ] ℂ, ∀ (φ : 𝒮 V) (g : G E t), S.lift Θ φ y g = L g φ :=
-      Θ.exists_clm_lift (hy.mem_rapidFunctions cusp)
-    let F : G E t → ℂ := S.lift Θ (V.integrated (piTensor fun w ↦ polyVector η (Φ w)) f) y
-    have h_bump (a : InfinitePlace E × ι →₀ ℕ) :
-        Integrable (fun x : GInf E t ↦ bumpProduct (α a) x * F (g * (x, 1))) ∧
-        ∫ x : GInf E t, bumpProduct (α a) x * F (g * (x, 1)) =
-          S.lift Θ (V.integrated (piTensor (v a)) f) y g :=
-      integral_mul_lift_eq_lift_piTensor hp hΦ hΩ_left hΩ_right Θ hΘ hy (by fun_prop)
-        (fun w ↦ DiscreteSeries.integrable_bump_inv_smul _ (α a w)) (fun w ↦ (hα a w).symm) g
-    -- a monomial is a pure tensor, and both sides are linear in `P`
-    calc S.lift Θ (V.integrated (polyVector (realSigns E η) P) f) y g
-        = ∑ a ∈ P.support, P.coeff a * S.lift Θ (V.integrated (piTensor (v a)) f) y g := by
-          conv_lhs => rw [P.as_sum]
-          simp [v, hL, piTensor_polyVector, monomial_eq, C_mul', prod_prod_type]
-      _ = realConv ⇑(∑ a ∈ P.support, P.coeff a • bumpProduct (α a)) F g := by
-          simp [realConv, Finset.sum_mul, mul_assoc, integral_finsetSum, Integrable.const_mul,
-            h_bump, integral_const_mul]
+  · rintro _ ⟨P, rfl⟩
+    exact exists_lift_eq_realConv_of_oscillatorPair hp hΦ hΩ_left hΩ_right P
 
 end Oscillator
 

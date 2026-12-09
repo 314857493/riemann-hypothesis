@@ -6,6 +6,7 @@ public import Lib.Weil.Construction.FiniteMultiplier
 public import Lib.ClassField.Global.CMSplittingCharacters -- shake: keep (needed public by an exposed definition)
 import Lib.ClassField.HeckeCharacter.AlgebraicValues
 import TauCeti.NumberTheory.NumberField.Cyclotomic.ConjugateQuotient
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 
 /-!
 # Weil data of the CM field E = K(ζ) and the number s₀
@@ -189,23 +190,21 @@ variable {E : Type*} [Field E] [NumberField E] (S : Set (FinPlace E))
 
 /-- The multiplicative map `E → 𝔸f E` that puts `x` at the places of `S` and `1` at the other
 places. With `e` the idempotent of `S` it is `x ↦ e x + (1 - e)`. -/
-noncomputable def diagonalAtPlaces : E →* 𝔸f E where
-  toFun x := idem S * algebraMap E (𝔸f E) x + (1 - idem S)
-  map_one' := by simp
-  map_mul' x y := by
-    rw [map_mul]
-    linear_combination
-      -(algebraMap E (𝔸f E) x - 1) * (algebraMap E (𝔸f E) y - 1) * idem_mul_self S
-
-@[simp]
-lemma diagonalAtPlaces_eq (x : E) :
-    diagonalAtPlaces S x = idem S * algebraMap E (𝔸f E) x + (1 - idem S) := rfl
+noncomputable def diagonalAtPlaces : E →* 𝔸f E :=
+  (FiniteAdeleRing.mulIndicator S).comp (algebraMap E (𝔸f E)).toMonoidHom
 
 open scoped Classical in
 /-- The component of `diagonalAtPlaces S x` at `w` is `x` if `w ∈ S` and `1` otherwise. -/
 lemma diagonalAtPlaces_apply (x : E) (w : FinPlace E) :
-    diagonalAtPlaces S x w = if w ∈ S then algebraMap E (𝔸f E) x w else 1 := by
-  by_cases hw : w ∈ S <;> simp [hw]
+    diagonalAtPlaces S x w = if w ∈ S then algebraMap E (𝔸f E) x w else 1 :=
+  FiniteAdeleRing.mulIndicator_apply S _ w
+
+/-- Unfolding lemma for `diagonalAtPlaces S x` in terms of the idempotent `idem S`. -/
+@[simp]
+lemma diagonalAtPlaces_eq (x : E) :
+    diagonalAtPlaces S x = idem S * algebraMap E (𝔸f E) x + (1 - idem S) := by
+  ext w
+  by_cases hw : w ∈ S <;> simp [diagonalAtPlaces_apply, hw]
 
 end New
 
@@ -245,14 +244,9 @@ lemma valuation_star_relDifferentGen (w : FinPlace (P.E s)) :
 lemma betaKInE_mem_or_star_mem {w : FinPlace (P.E s)} (h_mem : P.relDifferentGen s ∈ w.asIdeal) :
     P.betaKInE s ∈ w.asIdeal ∨ star (P.betaKInE s) ∈ w.asIdeal := by
   -- `relDifferentGen` divides `q₁`, whose primes divide `(d + 1) / 4 = betaKInE * star betaKInE`
-  have h_q₁_dvd : P.q₁ s ∣ ((P.d + 1) / 4) ^ P.q₁ s := by
-    have h_ne : (P.d + 1) / 4 ≠ 0 := by grind [P.sixty_four_lt_d]
-    refine (Nat.dvd_pow_self_iff (NeZero.ne _) h_ne).2 fun q hq ↦ ?_
-    obtain ⟨hq_prime, hq_dvd, -⟩ := mem_primeFactors.1 hq
-    exact hq_prime.mem_primeFactors (P.dvd_d_add_one_div_four_of_dvd_q₁ hq_prime hq_dvd) h_ne
   have h_dvd : P.relDifferentGen s ∣ (P.betaKInE s * star (P.betaKInE s)) ^ P.q₁ s := by
     rw [star_betaKInE, betaKInE_mul_one_sub, ← cast_pow]
-    exact relDifferentGen_dvd_q₁.trans (cast_dvd_cast h_q₁_dvd)
+    exact relDifferentGen_dvd_q₁.trans (cast_dvd_cast (P.q₁_dvd_pow_q₁ s))
   exact w.isPrime.mem_or_mem (w.isPrime.mem_of_pow_mem _ (mem_of_dvd _ h_dvd h_mem))
 
 variable (P s) in

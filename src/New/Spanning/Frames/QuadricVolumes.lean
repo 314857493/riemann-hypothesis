@@ -223,6 +223,29 @@ lemma skewMeasure_le_of_sub_mem_ofSize {S : Set (skewAdjoint A)} (u : Aˣ)
     · exact Γ.one_le_loss
     · lia
 
+/-- For fixed `u` and `v`, there is a centre `c : A` (independent of `β`) such that whenever
+`w / u` has size `j` for some `w` congruent below floor `a` to
+`((heisenbergElem a (u • v, β))⁻¹ - 1) e*_a`, the vector `inclMatrix *ᵥ v` has size `j` and
+`(c - β) / u` has size `j`. -/
+private lemma exists_center_of_congrBelow_heisenbergElem (u : Aˣ)
+    (v : {k : 𝔰.BesselIndex // a + 1 ≤ floorOf k} → A) :
+    ∃ c : A, ∀ (β : skewAdjoint A) (w : 𝔰.BesselIndex → A),
+      CongrBelow a
+          (((heisenbergElem (T := T) a (u.val • v, β))⁻¹.val.val - 1) *ᵥ Pi.single (eStar a) 1) w →
+        u⁻¹.val • w ∈ Γ.vecsOfSize j →
+        inclMatrix A Subtype.val *ᵥ v ∈ Γ.vecsOfSize j ∧ u⁻¹ * (c - β) ∈ Γ.ofSize j := by
+  let Q (w : {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → A) : A :=
+    element * star (inclMatrix A Subtype.val *ᵥ w) ⬝ᵥ T.splitGram *ᵥ inclMatrix A Subtype.val *ᵥ w
+  refine ⟨skewPart (Q (u.val • v)) - Q (-(u.val • v)), fun β w h_congr h_short ↦ ?_⟩
+  rw [heisenbergElem_inv] at h_congr
+  obtain ⟨h_vec, h_skew⟩ :
+      u⁻¹.val • inclMatrix A Subtype.val *ᵥ (-(u.val • v)) ∈ Γ.vecsOfSize j ∧
+      u⁻¹ * ((skewPart (Q (u.val • v)) - β).val - Q (-(u.val • v))) ∈ Γ.ofSize j :=
+    -- `(… :)`: matching this term against the stated type unfolds `Finset.sum`
+    (mem_vecsOfSize_of_congrBelow_heisenbergElem h_congr h_short :)
+  exact ⟨by simpa [mulVec_neg, vecsOfSize, mulVec_smul, neg_mem_iff_and_star_mem_iff] using h_vec,
+    by rwa [sub_right_comm]⟩
+
 /-- The integral over the skew variable in the Heisenberg group of floor a, with points
 n = `heisenbergElem a (ω, β)`; a vector part such as ω is extended by zero to the floors at most a
 (`inclMatrix`). Suppose that at each n with Φ(n) ≠ 0, w / u has size j for some w congruent to
@@ -244,24 +267,14 @@ lemma lintegral_heisenbergElem_skewMeasure_le {Φ : T.G → ℝ≥0∞} {Ψ : (�
   let S : Set (skewAdjoint A) := support fun β ↦ Φ (heisenbergElem a (u.val • v, β))
   -- On the support `S` the vector `v` has size `j`, and so has `(c - β) / u`, where `c`
   -- does not depend on `β`.
-  let Q (w : {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → A) : A :=
-    element * star (inclMatrix A Subtype.val *ᵥ w) ⬝ᵥ T.splitGram *ᵥ inclMatrix A Subtype.val *ᵥ w
-  let c : A := skewPart (Q (u.val • v)) - Q (-(u.val • v))
+  obtain ⟨c, hc⟩ := exists_center_of_congrBelow_heisenbergElem (Γ := Γ) (a := a) (j := j) u v
   have h_supp (β : skewAdjoint A) (hβ : β ∈ S) :
       inclMatrix A Subtype.val *ᵥ v ∈ Γ.vecsOfSize j ∧
       u⁻¹ * (c - β) ∈ Γ.ofSize j ∧
       Φ (heisenbergElem a (u.val • v, β)) ≤ C * Ψ (inclMatrix A Subtype.val *ᵥ v) := by
     obtain ⟨⟨w, h_congr, h_short⟩, h_le⟩ := hΦ (u.val • v, β) hβ
-    rw [heisenbergElem_inv] at h_congr
-    obtain ⟨h_vec, _⟩ :
-        u⁻¹.val • inclMatrix A Subtype.val *ᵥ (-(u.val • v)) ∈ Γ.vecsOfSize j ∧
-        u⁻¹ * ((skewPart (Q (u.val • v)) - β).val - Q (-(u.val • v))) ∈ Γ.ofSize j :=
-      -- `(… :)`: matching this term against the stated type unfolds `Finset.sum`
-      (mem_vecsOfSize_of_congrBelow_heisenbergElem h_congr h_short :)
-    refine ⟨?_, ?_, ?_⟩
-    · simpa [mulVec_neg, vecsOfSize, mulVec_smul, neg_mem_iff_and_star_mem_iff] using h_vec
-    · rwa [sub_right_comm]
-    · simpa [smul_smul, mulVec_smul] using h_le
+    obtain ⟨h_vec, h_skew⟩ := hc β w h_congr h_short
+    exact ⟨h_vec, h_skew, by simpa [smul_smul, mulVec_smul] using h_le⟩
   have h_diff (β : skewAdjoint A) (hβ : β ∈ S) (β' : skewAdjoint A) (hβ' : β' ∈ S) :
       u⁻¹ * (β - β').val ∈ Γ.ofSize (j + 1) := by
     obtain ⟨-, h_near, -⟩ := h_supp β hβ
@@ -341,6 +354,7 @@ noncomputable def sectionMeasure (T : 𝔰.Form A) [IsHermitianUnit T.splitGram]
     (heisenbergMeasure a).map (sectionPoint (T := T) a c)
 
 omit [IsHermitianUnit T.splitGram] in
+/-- The section map `n ↦ c • n⁻¹ e*_a` (`sectionPoint a c`) is measurable. -/
 @[fun_prop]
 lemma measurable_sectionPoint (c : A) : Measurable (sectionPoint (T := T) a c) := by
   unfold sectionPoint

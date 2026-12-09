@@ -182,6 +182,40 @@ lemma prod_prod_ite_div_eq_prod_zpow_twoRho_sq (ho : o.Injective) {d : n → ℝ
     _ = (∏ i : n, ∏ j : n, r i j) ^ 2 := by rw [sq, prod_comm (f := fun i j : n ↦ r j i)]
     _ = (∏ i : n, d i ^ twoRho o ⊤ i) ^ 2 := by simp only [h_row]
 
+/-- Entry formula for the Jacobian matrix in `abs_det_lowerLiePart`: for an injective ordering `o`,
+a Borel matrix `b` with diagonal `d : n → ℝ`, signs `ε`, `ε'`, and pairs `(i, j)` and `q` with
+`|o q.1 - o q.2| ≤ |o i - o j|`, the `(i, j)` coordinate of the image of `Matrix.single q.1 q.2 1`
+vanishes unless `q = (i, j)`, and equals `ε j * (ε' j * d j / d i)` if `o i < o j` and
+`ε i * (ε' i * d i / d j)` otherwise. -/
+private lemma skewCoords_lowerLiePart_conj_single (ho : o.Injective) (ε : n → ℤˣ)
+    (hb : IsBorelMatrix o b) {d : n → ℝ} (hd : ∀ i : n, (d i : ℂ) = b i i) (ε' : n → ℤˣ)
+    (i j : n) (q : n × n) (h_dist : |o q.1 - o q.2| ≤ |o i - o j|) :
+    skewCoords (signMatrix ε * lowerLiePart ε 1 o 2⁻¹
+      (b * (signMatrix ε' * skewOfReal (Matrix.single q.1 q.2 1)) * b⁻¹)) i j =
+      (if o i < o j then (ε j : ℝ) * (ε' j * d j / d i) else ε i * (ε' i * d i / d j)) *
+        Matrix.single q.1 q.2 1 i j := by
+  set Y : Matrix n n ℂ := skewOfReal (Matrix.single q.1 q.2 1)
+  set Z : Matrix n n ℂ := b * (signMatrix ε' * Y) * b⁻¹
+  have Z_apply (a c : n) (h_ac : |o q.1 - o q.2| ≤ o a - o c) :
+      Z a c = (ε' a * d a / d c : ℝ) * Y a c := by
+    have h_zero (k l : n) (h_further : o a - o c < o k - o l) : (signMatrix ε' * Y) k l = 0 := by
+      have h_ne : ¬(q.1 = k ∧ q.2 = l) ∧ ¬(q.1 = l ∧ q.2 = k) := by grind
+      simp [Y, signMatrix, skewOfReal, Matrix.single_apply, h_ne]
+    calc Z a c = b a a * (signMatrix ε' * Y) a c * b⁻¹ c c := hb.mul_mul_inv_apply ho h_zero
+      _ = _ := by simp [signMatrix, hb.inv_apply_diag ho, hd, field]
+  rw [skewCoords_signMatrix_mul_lowerLiePart_apply ho]
+  rcases lt_trichotomy (o i) (o j) with h_lt | h_eq | h_gt
+  · rw [ite_eq_right h_lt.not_gt, ite_eq_left h_lt, ite_eq_left h_lt, Z_apply j i (by grind),
+      re_ofReal_mul, im_ofReal_mul,
+      ← im_sub_re_skewOfReal_swap_div (Matrix.single q.1 q.2 1) (ne_of_apply_ne o h_lt.ne)]
+    ring
+  · obtain rfl : i = j := ho h_eq
+    simp [Z_apply i i (by simpa using h_dist), Y, im_skewOfReal_diag, mul_assoc]
+  · rw [ite_eq_left h_gt, ite_eq_right h_gt.not_gt, Z_apply i j (by grind), re_ofReal_mul,
+      im_ofReal_mul, ← re_add_im_skewOfReal_div (Matrix.single q.1 q.2 1)
+        (ne_of_apply_ne o h_gt.ne')]
+    ring
+
 /-- The Jacobian. Let `o` be injective, `b` triangular with positive diagonal, `J = diag ε`,
 `J' = diag ε'`. Take a skew-Hermitian `Y` (real coordinates `New.skewOfReal`), conjugate `J' * Y` by
 `b`, and project to the Lie algebra of `U(J)` by `New.lowerLiePart ε 1 o 2⁻¹`, the map
@@ -203,40 +237,22 @@ lemma abs_det_lowerLiePart (ho : o.Injective) (ε : n → ℤˣ) (hb : IsBorelMa
   choose d hd_pos hd using h_real
   rw [← det_toMatrix (stdBasis ℝ n n)]
   set T : Matrix (n × n) (n × n) ℝ := toMatrix (stdBasis ℝ n n) (stdBasis ℝ n n) _ with hT_def
-  -- Column `q` of `T` holds the coordinates of the image of `Z q = b * (J' * Y q) * b⁻¹`.
-  let Y (q : n × n) : Matrix n n ℂ := skewOfReal (Matrix.single q.1 q.2 1)
-  let Z (q : n × n) : Matrix n n ℂ := b * (signMatrix ε' * Y q) * b⁻¹
+  -- Column `q` of `T` holds the coordinates of the image of `Matrix.single q.1 q.2 1`.
   have T_apply (p q : n × n) :
-      T p q = skewCoords (signMatrix ε * lowerLiePart ε 1 o 2⁻¹ (Z q)) p.1 p.2 := by
-    simp [hT_def, Z, Y, toMatrix_apply, stdBasis, single_eq_of_single_single]
-  have Z_apply (q : n × n) (i j : n) (h_dist : |o q.1 - o q.2| ≤ o i - o j) :
-      Z q i j = (ε' i * d i / d j : ℝ) * Y q i j := by
-    have h_zero (k l : n) (h_further : o i - o j < o k - o l) : (signMatrix ε' * Y q) k l = 0 := by
-      have h_ne : ¬(q.1 = k ∧ q.2 = l) ∧ ¬(q.1 = l ∧ q.2 = k) := by grind
-      simp [Y, signMatrix, skewOfReal, Matrix.single_apply, h_ne]
-    calc Z q i j = b i i * (signMatrix ε' * Y q) i j * b⁻¹ j j := hb.mul_mul_inv_apply ho h_zero
-      _ = _ := by simp [signMatrix, hb.inv_apply_diag ho, hd, field]
-  -- The entries of `T` on and below its diagonal.
-  let x (i j : n) : ℝ := ε i * (ε' i * d i / d j)
+      T p q = skewCoords (signMatrix ε * lowerLiePart ε 1 o 2⁻¹
+        (b * (signMatrix ε' * skewOfReal (Matrix.single q.1 q.2 1)) * b⁻¹)) p.1 p.2 := by
+    simp [hT_def, toMatrix_apply, stdBasis, single_eq_of_single_single]
+  -- The entries of `T` on and below its diagonal follow from `skewCoords_lowerLiePart_conj_single`.
   have hT (i j : n) (q : n × n) (hq : q ≤ (i, j)) :
-      T (i, j) q = (if o i < o j then x j i else x i j) * Matrix.single q.1 q.2 1 i j := by
-    have h_dist : |o q.1 - o q.2| ≤ |o i - o j| := Prod.Lex.monotone_fst _ _ hq
-    rw [T_apply, skewCoords_signMatrix_mul_lowerLiePart_apply ho]
-    rcases lt_trichotomy (o i) (o j) with h_lt | h_eq | h_gt
-    · rw [ite_eq_right h_lt.not_gt, ite_eq_left h_lt, ite_eq_left h_lt, Z_apply q j i (by grind),
-        re_ofReal_mul, im_ofReal_mul,
-        ← im_sub_re_skewOfReal_swap_div (Matrix.single q.1 q.2 1) (ne_of_apply_ne o h_lt.ne)]
-      ring
-    · obtain rfl : i = j := ho h_eq
-      simp [Z_apply q i i (by simpa using h_dist), Y, im_skewOfReal_diag, x, mul_assoc]
-    · rw [ite_eq_left h_gt, ite_eq_right h_gt.not_gt, Z_apply q i j (by grind), re_ofReal_mul,
-        im_ofReal_mul, ← re_add_im_skewOfReal_div (Matrix.single q.1 q.2 1)
-          (ne_of_apply_ne o h_gt.ne')]
-      ring
+      T (i, j) q =
+        (if o i < o j then (ε j : ℝ) * (ε' j * d j / d i) else ε i * (ε' i * d i / d j)) *
+          Matrix.single q.1 q.2 1 i j :=
+    (T_apply (i, j) q).trans
+      (skewCoords_lowerLiePart_conj_single ho ε hb hd ε' i j q (Prod.Lex.monotone_fst _ _ hq))
   have h_tri : T.IsUpperTriangular := fun p q (hq : q < p) ↦ by
     rw [hT p.1 p.2 q hq.le, single_apply_of_ne _ _ _ _ _ (Prod.ext_iff.not.1 hq.ne), mul_zero]
   have h_abs (i j : n) : |T (i, j) (i, j)| = if o i < o j then d j / d i else d i / d j := by
-    simp [hT, x, apply_ite abs, abs_div, abs_mul, abs_unit_intCast, abs_of_pos (hd_pos _)]
+    simp [hT, apply_ite abs, abs_div, abs_mul, abs_unit_intCast, abs_of_pos (hd_pos _)]
   calc |T.det| = ∏ i : n, ∏ j : n, if o i < o j then d j / d i else d i / d j := by
         simp only [det_of_isUpperTriangular h_tri, abs_prod, Fintype.prod_prod_type, h_abs]
     _ = (∏ i : n, d i ^ twoRho o ⊤ i) ^ 2 :=
@@ -489,15 +505,15 @@ section UnitaryIntegrals
 
 open Matrix MeasureTheory Complex ComplexOrder Norms.L2Operator LinearMap Finset U
 
-variable {n : Type} [Fintype n] [DecidableEq n] {o : n → ℤ} (ho : o.Injective)
+variable {n : Type} [Fintype n] [DecidableEq n] {o : n → ℤ} (ho : o.Injective) (ε : n → ℤˣ)
 
 include ho
 
 /-- Let `o` be injective, `B` its triangular group, `f` a real density on flags and `x`
 invertible. Then the integral of the positive part of `g ↦ f (x * g)` over `U(ε)` is that of the
 positive part of `f` over `U(n) ∩ x U(ε) B`. -/
-lemma lintegral_mul_left_eq_setLIntegral_openOrbit (ε : n → ℤˣ)
-    {f : Matrix n n ℂ → ℝ} (hf : IsFlagDensity o f) (x : GL n ℂ) :
+lemma lintegral_mul_left_eq_setLIntegral_openOrbit {f : Matrix n n ℂ → ℝ}
+    (hf : IsFlagDensity o f) (x : GL n ℂ) :
     ∫⁻ g : USign ε, ENNReal.ofReal (f (x * g)) =
       ∫⁻ k in {k : USign (1 : n → ℤˣ) | (x : Matrix n n ℂ)⁻¹ * k ∈ openOrbit ε o},
         ENNReal.ofReal (f k) := by
@@ -512,10 +528,13 @@ lemma lintegral_mul_left_eq_setLIntegral_openOrbit (ε : n → ℤˣ)
   · simpa [h_mem, Set.indicator] using lintegral_openOrbit_le ho 1 ε x f hf
   · simpa [h_mem, Set.indicator, ← mul_assoc] using lintegral_openOrbit_le ho ε 1 x⁻¹ _ hf_translate
 
+variable {F : Matrix n n ℂ → ℂ} (hF_density : IsFlagDensity o F)
+  (hF_cont : Continuous fun y : GL n ℂ ↦ F y)
+include hF_density hF_cont
+
 /-- Let `o` be injective, `F` a density on flags that is continuous on `GL n ℂ`, and `x`
 invertible. Then `g ↦ F (x * g)` is integrable on `U(ε)`. -/
-lemma integrable_mul_left_of_isFlagDensity (ε : n → ℤˣ) {F : Matrix n n ℂ → ℂ}
-    (hF_density : IsFlagDensity o F) (hF_cont : Continuous fun y : GL n ℂ ↦ F y) (x : GL n ℂ) :
+lemma integrable_mul_left_of_isFlagDensity (x : GL n ℂ) :
     Integrable fun g : USign ε ↦ F (x * g) := by
   -- The integral of `‖F (x * g)‖` equals an integral over a part of the compact group `U(n)`.
   have h_norm : IsFlagDensity o fun y : Matrix n n ℂ ↦ ‖F y‖ :=
@@ -529,9 +548,7 @@ lemma integrable_mul_left_of_isFlagDensity (ε : n → ℤˣ) {F : Matrix n n �
 /-- Let `o` be injective, `B` its triangular group, `F` a density on flags that is continuous on
 `GL n ℂ`, and `x` invertible. Then the integral of `g ↦ F (x * g)` over `U(ε)` is that of `F` over
 `U(n) ∩ x U(ε) B`. -/
-lemma integral_mul_left_eq_setIntegral_openOrbit (ε : n → ℤˣ)
-    {F : Matrix n n ℂ → ℂ} (hF_density : IsFlagDensity o F)
-    (hF_cont : Continuous fun y : GL n ℂ ↦ F y) (x : GL n ℂ) :
+lemma integral_mul_left_eq_setIntegral_openOrbit (x : GL n ℂ) :
     ∫ g : USign ε, F (x * g) =
       ∫ k in {k : USign (1 : n → ℤˣ) | (x : Matrix n n ℂ)⁻¹ * k ∈ openOrbit ε o}, F k := by
   have int_K : Integrable fun k : USign (1 : n → ℤˣ) ↦ F k :=
@@ -549,17 +566,14 @@ lemma integral_mul_left_eq_setIntegral_openOrbit (ε : n → ℤˣ)
 
 /-- Let `o` be injective and `F` a density on flags that is continuous on `GL n ℂ`. Then `F` is
 integrable on `U(diag ε)`. -/
-lemma integrable_haar_of_isFlagDensity (ε : n → ℤˣ) {F : Matrix n n ℂ → ℂ}
-    (hF_density : IsFlagDensity o F) (hF_cont : Continuous fun y : GL n ℂ ↦ F y) :
-    Integrable fun g : USign ε ↦ F g := by
+lemma integrable_haar_of_isFlagDensity : Integrable fun g : USign ε ↦ F g := by
   simpa using integrable_mul_left_of_isFlagDensity ho ε hF_density hF_cont 1
 
 /-- Let `G = U(diag ε)`, let `o` be injective, `B` its triangular group and `F` a density on flags
 that is continuous on `GL n ℂ`. Then the integral of `F` over `G` is its integral over the part of
 `U(n)` in `openOrbit ε o = G B`. Both groups carry their Haar measure `volume`, which in Cayley's
 chart has density `cayleyDensity (signMatrix ε) / volU (card n)`, the same rule for every `ε`. -/
-lemma integral_haar_eq_setIntegral_openOrbit (ε : n → ℤˣ) {F : Matrix n n ℂ → ℂ}
-    (hF_density : IsFlagDensity o F) (hF_cont : Continuous fun y : GL n ℂ ↦ F y) :
+lemma integral_haar_eq_setIntegral_openOrbit :
     ∫ g : USign ε, F g =
       ∫ k in {k : USign (1 : n → ℤˣ) | (k : Matrix n n ℂ) ∈ openOrbit ε o}, F k := by
   simpa using integral_mul_left_eq_setIntegral_openOrbit ho ε hF_density hF_cont 1
@@ -567,9 +581,7 @@ lemma integral_haar_eq_setIntegral_openOrbit (ε : n → ℤˣ) {F : Matrix n n 
 /-- Let `o` be injective and `F` a density on flags that is continuous on `GL n ℂ`. Then `F` is
 integrable on `U(diag ε)`, and its integral is the integral over `U(n)` less the integral over the
 part of `U(n)` outside `openOrbit ε o`. -/
-lemma integral_eq_sub_setIntegral_compl_openOrbit (ε : n → ℤˣ)
-    {F : Matrix n n ℂ → ℂ}
-    (hF_density : IsFlagDensity o F) (hF_cont : Continuous fun y : GL n ℂ ↦ F y) :
+lemma integral_eq_sub_setIntegral_compl_openOrbit :
     Integrable (fun g : USign ε ↦ F g) ∧
     ∫ g : USign ε, F g = (∫ k : USign (1 : n → ℤˣ), F k) -
       ∫ k in {k : USign (1 : n → ℤˣ) | (k : Matrix n n ℂ) ∈ openOrbit ε o}ᶜ, F k := by
@@ -581,8 +593,7 @@ lemma integral_eq_sub_setIntegral_compl_openOrbit (ε : n → ℤˣ)
 
 /-- Let `o` be injective and `F` a density on flags that is continuous on `GL n ℂ`. Then its
 integral over `U(n)` is invariant under left translation by any invertible matrix. -/
-lemma integral_unitary_mul_left_of_density {F : Matrix n n ℂ → ℂ}
-    (hF_density : IsFlagDensity o F) (hF_cont : Continuous fun y : GL n ℂ ↦ F y) (x : GL n ℂ) :
+lemma integral_unitary_mul_left_of_density (x : GL n ℂ) :
     ∫ k : USign (1 : n → ℤˣ), F (x * k) = ∫ k : USign (1 : n → ℤˣ), F k := by
   have h_mem (k : USign (1 : n → ℤˣ)) : (x : Matrix n n ℂ)⁻¹ * k ∈ openOrbit 1 o := by
     simpa using mem_openOrbit_one o (x⁻¹ * k)
@@ -718,6 +729,8 @@ noncomputable def signBlocksHom (ε : n → ℤˣ) :
 theorem coe_signBlocksHom (u : USign (1 : PosIndex ε → ℤˣ)) (v : USign (1 : NegIndex ε → ℤˣ)) :
     (signBlocksHom ε (u, v) : Matrix n n ℂ) = signBlocks ε u v := rfl
 
+/-- Continuity of `signBlocksHom ε`, used in `measurePreserving_signBlocksHom` to form the
+measure-preserving homomorphism from product Haar measure. -/
 theorem continuous_signBlocksHom : Continuous (signBlocksHom ε) := by
   rw [continuous_induced_rng, continuous_U_iff_matrix]
   exact continuous_signBlocks (by fun_prop) (by fun_prop)

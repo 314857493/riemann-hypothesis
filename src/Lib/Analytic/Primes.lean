@@ -184,6 +184,44 @@ private lemma New.norm_sub_mul_sum_term_le_of_inv_le_re (ha : ∀ n : ℕ, 0 ≤
       rw [mul_sub, mul_div_cancel₀ _ (ne_zero_of_re_pos h_pos)]
     _ ≤ rexp E * (3 * U) := by grw [norm_mul, h_tail, show ‖z‖ ≤ 1 by linarith, one_mul]
 
+/-- The `re z ≤ 1 / U` case of `New.norm_sub_mul_sum_term_le`. Under the same hypotheses on `a`,
+`b`, `F`, `C`, `X`, `U` (with `200 ≤ X`, `X ^ 2 ≤ U`, `0 < U`), let `z : ℂ` satisfy `‖z‖ ≤ X⁻¹`,
+`‖z‖ ≤ 200⁻¹`, and `z.re ≤ U⁻¹`, and let `E`, `t : ℝ` satisfy `0 ≤ t`, `t * U⁻¹ ≤ 1`, and
+`2 - (U + t) * z.re ≤ E`. Suppose every `n : ℕ` with
+`Real.log n * (U⁻¹ - z.re) ≤ (U + t) * (U⁻¹ - z.re)` satisfies
+`‖term (fun k ↦ (a k : ℂ)) (1 + z) n‖ ≤ rexp E * (‖term (fun k ↦ (a k : ℂ)) (1 + U⁻¹) n‖ +
+‖term b (1 + -4⁻¹) n‖)`. Then `E ≥ 0`, and bounding `F z` and the finite sum `P` separately gives
+`‖F z - z * ∑ n ∈ .range ⌈rexp U⌉₊, term (fun k ↦ (a k : ℂ)) (1 + z) n‖ ≤ rexp E * (3 * U)`. -/
+private lemma New.norm_sub_mul_sum_term_le_of_re_le_inv (ha : ∀ n : ℕ, 0 ≤ a n)
+    (h_series : ∀ z : ℂ, 0 < z.re → LSeriesHasSum (fun n : ℕ ↦ (a n : ℂ)) (1 + z) (F z / z))
+    (hF : ∀ z : ℂ, ‖z‖ ≤ X⁻¹ → ‖F z‖ ≤ 2) (hC : HasSum (fun n : ℕ ↦ ‖term b (1 + -4⁻¹) n‖) C)
+    (hCX : C ≤ X) (hX : 200 ≤ X) (hU : X ^ 2 ≤ U) (hU_pos : 0 < U) (h_unit : U * U⁻¹ = 1)
+    {z : ℂ} {E t : ℝ} (hz_le : ‖z‖ ≤ X⁻¹) (hz_small : ‖z‖ ≤ 200⁻¹) (ht_nonneg : 0 ≤ t)
+    (h_shift : t * U⁻¹ ≤ 1) (hE : 2 - (U + t) * z.re ≤ E) (h_left : z.re ≤ U⁻¹)
+    (h_term_le_sum : ∀ {n : ℕ}, Real.log n * (U⁻¹ - z.re) ≤ (U + t) * (U⁻¹ - z.re) →
+      ‖term (fun n : ℕ ↦ (a n : ℂ)) (1 + z) n‖ ≤ rexp E *
+        (‖term (fun n : ℕ ↦ (a n : ℂ)) (1 + (U⁻¹ : ℝ)) n‖ + ‖term b (1 + -4⁻¹) n‖)) :
+    ‖F z - z * ∑ n ∈ .range ⌈rexp U⌉₊, term (fun n : ℕ ↦ (a n : ℂ)) (1 + z) n‖ ≤
+      rexp E * (3 * U) := by
+  -- If `re z ≤ 1 / U`, then `E ≥ 0`, and we bound `F` and the finite sum `P` separately.
+  set P : ℂ := ∑ n ∈ .range ⌈rexp U⌉₊, term (fun n : ℕ ↦ (a n : ℂ)) (1 + z) n
+  have hU_re : U * z.re ≤ 1 := (mul_le_mul_of_nonneg_left h_left hU_pos.le).trans_eq h_unit
+  have ht_re : t * z.re ≤ 1 := (mul_le_mul_of_nonneg_left h_left ht_nonneg).trans h_shift
+  have hE_nonneg : 0 ≤ E := by linarith
+  have hP : ‖P‖ ≤ rexp E * (3 * U) := by
+    refine norm_le_of_term_le_majorant ha h_series hF hC hCX hX hU (Finset.hasSum ..) fun n hn ↦
+      h_term_le_sum ?_
+    have hn_lt : n < rexp U := Nat.lt_ceil.1 (mem_range.1 hn)
+    have h_log : Real.log n ≤ U := by
+      obtain rfl | hn_pos := n.eq_zero_or_pos
+      · simpa using hU_pos.le
+      · exact ((log_lt_iff_lt_exp (mod_cast hn_pos)).2 hn_lt).le
+    exact mul_le_mul_of_nonneg_right (by linarith) (sub_nonneg.2 h_left)
+  calc
+    ‖F z - z * P‖ ≤ ‖F z‖ + ‖z‖ * ‖P‖ := by grw [norm_sub_le, norm_mul]
+    _ ≤ 2 + 200⁻¹ * (rexp E * (3 * U)) := by grw [hF z hz_le, hz_small, hP]
+    _ ≤ rexp E * (3 * U) := by nlinarith only [E.one_le_exp hE_nonneg, hU, hX]
+
 /-- The bound on the circle in Newman's method. Let `a ≥ 0` have the Dirichlet series `F z / z` at
 `1 + z` for `0 < re z` (here `term a s n` is the summand `a n / n ^ s`), with `‖F‖ ≤ 2` on
 `‖z‖ ≤ 1 / X`. Let the series of `b` at `3 / 4` have absolute sum `C ≤ X`, let `200 ≤ X` and
@@ -202,9 +240,8 @@ lemma New.norm_sub_mul_sum_term_le (ha : ∀ n : ℕ, 0 ≤ a n)
   have hU_pos : 0 < U := (pow_pos hX_pos 2).trans_le hU
   have hz_small : ‖z‖ ≤ 200⁻¹ := hz.trans_le (inv_anti₀ (by simp) hX)
   set E : ℝ := (2 - U * z - 4⁻¹ * X * (1 + X * z) ^ 2 : ℂ).re
-  set P : ℂ := ∑ n ∈ .range ⌈rexp U⌉₊, term (fun n : ℕ ↦ (a n : ℂ)) (1 + z) n
   -- On the circle the Gaussian factor shifts the cut from `U` to a point `U + t` of the window.
-  -- For `re z ≤ 1 / U` we bound `F` and `P` separately; `re z ≥ 1 / U` is handled by
+  -- `re z ≤ 1 / U` is handled by `norm_sub_mul_sum_term_le_of_re_le_inv`, and `re z ≥ 1 / U` by
   -- `norm_sub_mul_sum_term_le_of_inv_le_re`.
   have hz_scaled : ‖(X : ℂ) * z‖ = 1 := by
     rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hX_pos.le, hz, mul_inv_cancel₀ hX_pos.ne']
@@ -229,23 +266,8 @@ lemma New.norm_sub_mul_sum_term_le (ha : ∀ n : ℕ, 0 ≤ a n)
     simp only [Complex.add_re, Complex.one_re, Complex.ofReal_re]
     linarith only [h_move, h_unit, h_shift, hE]
   rcases le_total z.re U⁻¹ with h_left | h_right
-  · -- If `re z ≤ 1 / U`, then `E ≥ 0`, and we bound `F` and the finite sum `P` separately.
-    have hU_re : U * z.re ≤ 1 := (mul_le_mul_of_nonneg_left h_left hU_pos.le).trans_eq h_unit
-    have ht_re : t * z.re ≤ 1 := (mul_le_mul_of_nonneg_left h_left ht_nonneg).trans h_shift
-    have hE_nonneg : 0 ≤ E := by linarith
-    have hP : ‖P‖ ≤ rexp E * (3 * U) := by
-      refine norm_le_of_term_le_majorant ha h_series hF hC hCX hX hU (Finset.hasSum ..) fun n hn ↦
-        h_term_le_sum ?_
-      have hn_lt : n < rexp U := Nat.lt_ceil.1 (mem_range.1 hn)
-      have h_log : Real.log n ≤ U := by
-        obtain rfl | hn_pos := n.eq_zero_or_pos
-        · simpa using hU_pos.le
-        · exact ((log_lt_iff_lt_exp (mod_cast hn_pos)).2 hn_lt).le
-      exact mul_le_mul_of_nonneg_right (by linarith) (sub_nonneg.2 h_left)
-    calc
-      ‖F z - z * P‖ ≤ ‖F z‖ + ‖z‖ * ‖P‖ := by grw [norm_sub_le, norm_mul]
-      _ ≤ 2 + 200⁻¹ * (rexp E * (3 * U)) := by grw [hF z hz.le, hz_small, hP]
-      _ ≤ rexp E * (3 * U) := by nlinarith only [E.one_le_exp hE_nonneg, hU, hX]
+  · exact norm_sub_mul_sum_term_le_of_re_le_inv ha h_series hF hC hCX hX hU hU_pos h_unit hz.le
+      hz_small ht_nonneg h_shift hE h_left h_term_le_sum
   · exact norm_sub_mul_sum_term_le_of_inv_le_re ha h_series hF hC hCX hX hU hU_pos h_window hz_small
       ht_le hE h_right h_term_le_sum
 
@@ -289,6 +311,57 @@ private lemma New.norm_apply_zero_mul_rexp_le_of_norm_le {f : ℂ → ℂ} {X U 
     simp [G, norm_exp, Real.exp_sub, field]
   rwa [h_value] at h_zero
 
+/-- The von Mangoldt function restricted to non-prime natural numbers, as a complex-valued
+arithmetic function. -/
+private noncomputable def New.nonprimeVonMangoldt (n : ℕ) : ℂ :=
+  ↑(if n.Prime then 0 else vonMangoldt n : ℝ)
+
+/-- The Dirichlet series of the von Mangoldt function on non-primes converges absolutely at
+`1 + -4⁻¹ = 3 / 4`. -/
+private lemma New.summable_norm_term_nonprimeVonMangoldt :
+    Summable fun n ↦ ‖term nonprimeVonMangoldt (1 + -4⁻¹) n‖ := by
+  refine (vonMangoldt.summable_nonprime_div_rpow (σ := (1 + -(4 : ℂ)⁻¹).re)
+    (by norm_num [Complex.inv_re, Complex.normSq_apply])).congr fun n ↦ ?_
+  rw [norm_term_eq]
+  by_cases hn : n = 0
+  · simp [hn]
+  simp [nonprimeVonMangoldt, hn, apply_ite, abs_of_nonneg vonMangoldt_nonneg]
+
+/-- Let `200 ≤ X`, `X ^ 2 ≤ U`, and `C ≤ X`, where `C` is the absolute sum of the
+Dirichlet series of `nonprimeVonMangoldt` at `1 + -4⁻¹ = 3 / 4`. If no prime `p ≡ 1 [MOD q]` has
+`Real.log p` in the window `[U, U + X ^ 2]`, and on the disc `‖z‖ ≤ X⁻¹` every `entireL χ (1 + z)`
+is nonzero with `‖logDeriv (entireL χ) (1 + z)‖ ≤ X`, then Newman's maximum-modulus bound forces
+`e ^ (X / 4) / e ^ 2 / φ(q) ≤ 3 * U`. -/
+private lemma New.rexp_div_totient_le_of_no_prime {q : ℕ} [NeZero q] {X U C : ℝ}
+    (hX200 : 200 ≤ X) (hWU : X ^ 2 ≤ U)
+    (hC : HasSum (fun n ↦ ‖term nonprimeVonMangoldt (1 + -4⁻¹) n‖) C) (hXC : C ≤ X)
+    (h_disc : ∀ {z : ℂ}, ‖z‖ ≤ X⁻¹ → ∀ χ : DirichletCharacter ℂ q,
+      entireL χ (1 + z) ≠ 0 ∧ ‖logDeriv (entireL χ) (1 + z)‖ ≤ X)
+    (h_none : ∀ p : ℕ, p.Prime → (p : ZMod q) = 1 → Real.log p ∉ Set.Icc U (U + X ^ 2)) :
+    rexp (4⁻¹ * X) / rexp 2 / q.totient ≤ 3 * U := by
+  have hX : 0 < X := lt_of_lt_of_le (by norm_num) hX200
+  let a (n : ℕ) : ℂ := residueClass (1 : ZMod q) n
+  let F (z : ℂ) : ℂ :=
+    (1 - z * ∑ χ : DirichletCharacter ℂ q, logDeriv (entireL χ) (1 + z)) / q.totient
+  have h_series (z : ℂ) (hz : 0 < z.re) : LSeriesHasSum a (1 + z) (F z / z) :=
+    hasSum_residueClass_one q hz
+  -- For `‖z‖ ≤ 1 / X` each `z * logDeriv (entireL χ)` has norm at most `1`, so `‖F‖ ≤ 2`.
+  have hF (z : ℂ) (hz : ‖z‖ ≤ X⁻¹) : ‖F z‖ ≤ 2 := norm_one_sub_mul_sum_div_totient_le fun χ ↦ by
+    grw [norm_mul, hz, (h_disc hz χ).2, inv_mul_cancel₀ hX.ne']
+  -- The maximum modulus principle bounds the value at zero by the bound on the circle.
+  have h_bound := norm_apply_zero_mul_rexp_le_of_norm_le (B := 3 * U) hX
+    (analyticOnNhd_sub_mul_sum_term q ⌈U.exp⌉₊ fun z hz χ ↦ (h_disc hz χ).1)
+    fun z hz ↦ norm_sub_mul_sum_term_le (residueClass_nonneg _) h_series hF hC hXC hX200 hWU
+      (fun n hn ↦ by
+        -- In the window no `n ≡ 1` is prime, so `Λ` on the class is at most `Λ` on the
+        -- non-primes.
+        by_cases h_prime : n.Prime
+        · have h_class : (n : ZMod q) ≠ 1 := fun h ↦ h_none n h_prime h hn
+          simp [residueClass, h_class]
+        · simpa [nonprimeVonMangoldt, h_prime, abs_of_nonneg, residueClass_nonneg] using
+            residueClass_le (1 : ZMod q) n) hz
+  simpa [div_eq_mul_inv, mul_comm, mul_left_comm, mul_assoc] using h_bound
+
 /-- Let `M ≠ 0` and `A` be fixed. For all large `W` there is a prime `p ≡ 1` mod `M ^ k` with
 `U ≤ log p ≤ U + W`, whenever `1 < k`, `M ^ k ≤ W ^ A` and `W ≤ U ≤ W ^ A`. This is a consequence
 of the Siegel–Walfisz theorem, proved here directly by Newman's contour method. -/
@@ -299,15 +372,7 @@ theorem New.exists_prime_modEq_one_log_mem (M A : ℕ) [NeZero M] :
   -- `1 + z`, and `P` its part with `n < e ^ U`. If the window has no prime, `F z - z P z` over
   -- `exp (2 - U z - X (1 + X z)² / 4)` is at most `3 U` on `‖z‖ = 1 / X`, yet of size
   -- `e ^ (X / 4 - 2) / φ(q)` at `0`.
-  let b (n : ℕ) : ℂ := ↑(if n.Prime then 0 else vonMangoldt n : ℝ)
-  have h_sum : Summable fun n ↦ ‖term b (1 + -4⁻¹) n‖ := by
-    refine (vonMangoldt.summable_nonprime_div_rpow (σ := (1 + -(4 : ℂ)⁻¹).re)
-      (by norm_num [Complex.inv_re, Complex.normSq_apply])).congr fun n ↦ ?_
-    rw [norm_term_eq]
-    by_cases hn : n = 0
-    · simp [hn]
-    simp [b, hn, apply_ite, abs_of_nonneg vonMangoldt_nonneg]
-  obtain ⟨C, hC⟩ := h_sum
+  obtain ⟨C, hC⟩ := summable_norm_term_nonprimeVonMangoldt
   -- Take `X` large: `q, U ≤ X ^ (2 * A)`, so `3 * U * q ≤ 3 * X ^ (4 * A) < e ^ (X / 4 - 2)`.
   -- The substitution `W = X ^ 2` turns "for large `W`" into "for large `X = √W`".
   rw [← comap_sqrt_atTop, eventually_comap]
@@ -321,32 +386,11 @@ theorem New.exists_prime_modEq_one_log_mem (M A : ℕ) [NeZero M] :
   simp only [← pow_mul, rpow_natCast, ← natCast_eq_natCast_iff, Nat.cast_one,
     Set.mem_Icc] at hq hU h_exp ⊢
   have hq_cast : (q : ℝ) ≤ X ^ (2 * A) := by simpa [q] using hq
-  let a (n : ℕ) : ℂ := residueClass (1 : ZMod q) n
-  let F (z : ℂ) : ℂ :=
-    (1 - z * ∑ χ : DirichletCharacter ℂ q, logDeriv (entireL χ) (1 + z)) / q.totient
-  have h_series (z : ℂ) (hz : 0 < z.re) : LSeriesHasSum a (1 + z) (F z / z) :=
-    hasSum_residueClass_one q hz
-  -- For `‖z‖ ≤ 1 / X` each `z * logDeriv (entireL χ)` has norm at most `1`, so `‖F‖ ≤ 2`.
-  have h_disc {z : ℂ} (hz : ‖z‖ ≤ X⁻¹) (χ : DirichletCharacter ℂ q) :
-      entireL χ (1 + z) ≠ 0 ∧ ‖logDeriv (entireL χ) (1 + z)‖ ≤ X :=
-    h_free k χ (1 + z) hq (by simpa)
-  have hF (z : ℂ) (hz : ‖z‖ ≤ X⁻¹) : ‖F z‖ ≤ 2 := norm_one_sub_mul_sum_div_totient_le fun χ ↦ by
-    grw [norm_mul, hz, (h_disc hz χ).2, inv_mul_cancel₀ hX.ne']
   by_contra h_none
-  -- The maximum modulus principle bounds the value at zero by the bound on the circle.
-  have h_le : rexp (4⁻¹ * X) / rexp 2 / q.totient ≤ 3 * U := by
-    have h_bound := norm_apply_zero_mul_rexp_le_of_norm_le (B := 3 * U) hX
-      (analyticOnNhd_sub_mul_sum_term q ⌈U.exp⌉₊ fun z hz χ ↦ (h_disc hz χ).1)
-      fun z hz ↦ norm_sub_mul_sum_term_le (residueClass_nonneg _) h_series hF hC hXC hX200 hWU
-        (fun n hn ↦ by
-          -- In the window no `n ≡ 1` is prime, so `Λ` on the class is at most `Λ` on the
-          -- non-primes.
-          by_cases h_prime : n.Prime
-          · have h_class : (n : ZMod q) ≠ 1 := fun h ↦ h_none ⟨n, h_prime, h, hn⟩
-            simp [residueClass, h_class]
-          · simpa [b, h_prime, abs_of_nonneg, residueClass_nonneg] using
-              residueClass_le (1 : ZMod q) n) hz
-    simpa [div_eq_mul_inv, mul_comm, mul_left_comm, mul_assoc] using h_bound
+  have h_le : rexp (4⁻¹ * X) / rexp 2 / q.totient ≤ 3 * U :=
+    rexp_div_totient_le_of_no_prime hX200 hWU hC hXC
+      (fun hz χ ↦ h_free k χ (1 + _) hq (by simpa))
+      (fun p hp h_class hn ↦ h_none ⟨p, hp, h_class, hn⟩)
   have h_large : 3 * U < rexp (4⁻¹ * X) / rexp 2 / q.totient := by
     rw [lt_div_iff₀ (mod_cast Nat.totient_pos.2 (NeZero.pos q)), lt_div_iff₀ (exp_pos 2)]
     calc

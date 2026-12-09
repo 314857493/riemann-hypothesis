@@ -3,6 +3,7 @@ module
 public import Mathlib.GroupTheory.SemidirectProduct
 public import Lib.General.Groups.CharacterTheory
 import Lib.GaloisRep.Hilbert90.TameActions
+import TauCeti.RepresentationTheory.CharacterTable.InvariantExtension
 public import TauCeti.GroupTheory.SemidirectProduct
 
 /-!
@@ -174,6 +175,35 @@ lemma induceClassFn_mem_virtualChars {Z : Type*} [CommSemiring Z] [Algebra Z ℂ
 
 /-! ### Semidirect products: existence of roots, extension of characters -/
 
+/-- In the group algebra `k'[C]` of a finite commutative additive group `C` over a finite field
+extension `k'/k`, every basis element `single c 1` is the twisted norm of length `orderOf σ` of a
+unit under the coefficient action of `σ ∈ Gal(k'/k)`. -/
+private lemma exists_twistedNorm_eq_single {k k' C : Type*} [Field k] [Field k'] [Algebra k k']
+    [Finite k'] [AddCommGroup C] [Finite C] (σ : Gal(k'/k)) (c : C) :
+    ∃ z : k'[C]ˣ,
+      (↑((Units.map (mapAlgAut k C σ).toRingHom.toMonoidHom).twistedNorm (orderOf σ) z) : k'[C]) =
+        single c (1 : k') := by
+  let s : k'[C] →+* k'[C] := (mapAlgAut k C σ).toRingHom
+  have h_tame : IsTameAtLevel s (orderOf σ) (algebraMap k' k'[C] 1) := by
+    refine (isTameAtLevel_gal σ).of_semiconj (algebraMap k' k'[C]) (by simp [s, Semiconj]) ?_
+    -- `mapAlgAut_apply` is left out: it turns `s` into `mapAlgEquiv k C σ`, whose power simp
+    -- does not evaluate
+    ext <;> simp [s, ← AlgEquiv.coe_pow, ← map_pow, -mapAlgAut_apply]
+  -- `IsTameAtLevel.exists_prod_range_pow_apply_eq`: a σ-fixed unit of the finite ring `k'[C]` is
+  -- the norm of a unit
+  obtain ⟨z, -, -, hz_norm⟩ := h_tame.exists_prod_range_pow_apply_eq
+    (.inl (Module.finite_of_finite k'))
+    ((of k' C).toHomUnits (.ofAdd c)).isUnit (by simp [s]) (one_dvd _)
+  refine ⟨z, ?_⟩
+  let sU := Units.map s.toMonoidHom
+  have h := (Units.coeHom _).map_twistedNorm (τ := sU) (τ' := s.toMonoidHom)
+    (fun _ ↦ rfl) (orderOf σ) z
+  calc
+    _ = (s : k'[C] →* k'[C]).twistedNorm (orderOf σ) (z : k'[C]) := h
+    _ = ∏ i ∈ range (orderOf σ), (s ^ i) (z : k'[C]) :=
+      MonoidHom.twistedNorm_ringHom_eq_prod_pow s _ _
+    _ = _ := hz_norm.trans (by simp only [MonoidHom.coe_toHomUnits, of_apply, toAdd_ofAdd])
+
 /-- Let `S` be an algebra over the finite field `k'`, let `σ ∈ Gal(k'/k)` act on `Sˣ` through a
 `σ`-semilinear ring endomorphism `τ`, and let `j` embed the finite group `G` onto the units fixed by
 `σ`. Then there is `r : G → Sˣ ⋊ Gal(k'/k)` such that (a) `r` is a root choice: each `r γ` lies over
@@ -206,26 +236,9 @@ theorem exists_isRootChoice {k k' S : Type*} [Field k] [Field k'] [Algebra k k']
       rw [hs_single]
       simp only [ev, lift_single, MonoidHom.coe_mk, OneHom.coe_mk, Algebra.smul_def,
         map_mul, hτ.eq, ← hβ, h_fix]
-  have h_tame : IsTameAtLevel s (orderOf σ) (algebraMap k' k'[C] 1) := by
-    refine (isTameAtLevel_gal σ).of_semiconj (algebraMap k' k'[C]) (by simp [s, Semiconj]) ?_
-    -- `mapAlgAut_apply` is left out: it turns `s` into `mapAlgEquiv k C σ`, whose power simp
-    -- does not evaluate
-    ext <;> simp [s, ← AlgEquiv.coe_pow, ← map_pow, -mapAlgAut_apply]
-  -- `IsTameAtLevel.exists_prod_range_pow_apply_eq`: a σ-fixed unit of the finite ring R is the norm
-  -- of a unit
-  obtain ⟨z, -, -, hz_norm⟩ := h_tame.exists_prod_range_pow_apply_eq
-    (.inl (Module.finite_of_finite k'))
-    ((of k' C).toHomUnits (.ofAdd 1)).isUnit (by simp [s]) (one_dvd _)
   -- The twisted norm of z is the generator of the cyclic group algebra.
   let sU := Units.map s.toMonoidHom
-  have h_norm : (↑(sU.twistedNorm (orderOf σ) z) : k'[C]) = single (1 : C) (1 : k') := by
-    have h := (Units.coeHom _).map_twistedNorm (τ := sU) (τ' := s.toMonoidHom)
-      (fun _ ↦ rfl) (orderOf σ) z
-    calc
-      _ = (s : k'[C] →* k'[C]).twistedNorm (orderOf σ) (z : k'[C]) := h
-      _ = ∏ i ∈ range (orderOf σ), (s ^ i) (z : k'[C]) :=
-        MonoidHom.twistedNorm_ringHom_eq_prod_pow s _ _
-      _ = _ := hz_norm.trans (by simp only [MonoidHom.coe_toHomUnits, of_apply, toAdd_ofAdd])
+  obtain ⟨z, h_norm⟩ := exists_twistedNorm_eq_single σ (1 : C)
   -- Evaluation commutes with the action, so it carries this norm to j γ.
   have h_root (γ : G) : (⟨z.map ↑(ev γ), σ⟩ : Sˣ ⋊[β] Gal(k'/k)) ^ orderOf σ = inl (j γ) := by
     let ψ := Units.map (ev γ).toMonoidHom
@@ -277,42 +290,16 @@ lemma finMean_ite [Finite Γ] (u w : G ⋊[α] Γ → ℂ) :
     field, finsum_eq_sum_of_fintype, Fintype.sum_prod_type]
   rfl
 
-open scoped Classical in
-/-- Let `G` and `Γ` be finite groups with an action `α : Γ →* MulAut G`, let `Y : G → ℂ` be an
-irreducible character of `G` (`IsIrreducibleChar Y`, hence a character `IsChar Y`), and let
-`χ : G ⋊[α] Γ → ℂ` be a character of the semidirect product (`IsChar χ`). Let `I : G ⋊[α] Γ → ℂ` be
-the function equal to `Y x.left` when `x.right = 1` and `0` otherwise. If `classInner χ I ≠ 0` and
-`y : G` satisfies `χ 1 * classInner χ (fun x ↦ I (x * inl y)) = classInner χ I * χ (inl y)`, then
-`χ (inl y) = χ 1 / Y 1 * Y y`. -/
-private lemma apply_inl_eq_div_mul_of_convolution [Finite Γ] (hY : IsIrreducibleChar Y)
-    (hY_char : IsChar Y) {χ : G ⋊[α] Γ → ℂ} (hχ : IsChar χ)
-    (h_ne : classInner χ (fun x : G ⋊[α] Γ ↦ if x.right = 1 then Y x.left else 0) ≠ 0) {y : G}
-    (h_conv :
-      χ 1 * classInner χ
-          (fun x : G ⋊[α] Γ ↦ if (x * inl y).right = 1 then Y (x * inl y).left else 0) =
-        classInner χ (fun x : G ⋊[α] Γ ↦ if x.right = 1 then Y x.left else 0) * χ (inl y)) :
-    χ (inl y) = χ 1 / Y 1 * Y y := by
-  -- `IsIrreducibleChar.mul_classInner_translate` for χ|G at y⁻¹, translated by y and conjugated
-  have h_convY : conj (Y 1 * finMean fun t ↦ conj (Y (t * y)) * χ (inl (t * y * y⁻¹))) =
-      conj (classInner Y (χ ∘ inl) * Y y⁻¹) := by
-    rw [← hY.mul_classInner_translate (hχ.comp inl).isClassFunction]
-    congr 2
-    exact (finMean_equiv (.mulRight y) (by simp)).symm
-  have h_conv_g : χ 1 * (finMean fun t : G ↦ conj (χ (inl t)) * Y (t * y)) =
-      (finMean fun t : G ↦ conj (χ (inl t)) * Y t) * χ (inl y) := by
-    simpa [← finMean_conj, ← hY_char.apply_inv, field, classInner] using h_conv
-  have h_convY_g : Y 1 * (finMean fun t : G ↦ conj (χ (inl t)) * Y (t * y)) =
-      (finMean fun t : G ↦ conj (χ (inl t)) * Y t) * Y y := by
-    simp only [mul_comm (conj (χ _))]
-    simpa [← finMean_conj, ← hY_char.apply_inv, classInner] using h_convY
-  have h_pair_ne : (finMean fun t : G ↦ conj (χ (inl t)) * Y t) ≠ 0 := by
-    simpa [← finMean_conj, ← hY_char.apply_inv, field, classInner] using h_ne
-  have hY_one_ne : Y 1 ≠ 0 := fun h_zero ↦ by
-    simpa [h_zero] using hY.re_apply_one_pos
-  -- the two identities share the left mean: eliminate it and cancel the pairing
-  field_simp
-  refine mul_left_cancel₀ h_pair_ne ?_
-  linear_combination χ 1 * h_convY_g - Y 1 * h_conv_g
+/-- On virtual characters over `ℂ`, `TauCeti.ClassFunction.characterPairing` equals `classInner`. -/
+private lemma characterPairing_eq_classInner {H : Type*} [Group H] [Fintype H]
+    (f₁ f₂ : TauCeti.ClassFunction ℂ H)
+    (hf₁ : (f₁ : H → ℂ) ∈ TauCeti.virtualCharacters ℂ H) :
+    TauCeti.ClassFunction.characterPairing f₁ f₂ = classInner f₁.val f₂.val := by
+  rw [TauCeti.ClassFunction.characterPairing_apply, classInner, finMean_eq, div_eq_inv_mul,
+    Nat.card_eq_fintype_card]
+  congr 1
+  exact Fintype.sum_equiv (Equiv.inv H) _ _ fun g ↦ by
+    simp [TauCeti.conj_apply_of_mem_virtualCharacters hf₁]
 
 open scoped Classical in
 /-- Let Y be a Γ-invariant irreducible character of G, Φ a virtual character of G⋊Γ with
@@ -324,67 +311,46 @@ lemma IsIrreducibleChar.extend_semidirect [Finite Γ] (hY : IsIrreducibleChar Y)
     (h_self : Nat.card Γ * classInner Φ Φ = classInner (Φ ∘ inl) (Φ ∘ inl) + (Nat.card Γ - 1))
     (m : ℤ) (h_pair : classInner Y (Φ ∘ inl) = 1 + Nat.card Γ * m) :
     IsIrreducibleChar fun x : G ⋊[α] Γ ↦ if x.right = 1 then Y x.left else Φ x := by
-  -- Apply `IsClassFunction.isIrreducibleChar_of_classInner_eq_intCast` to the function
-  -- f of the statement, with the test function I equal to Y on G and to 0 off G. It asks that f and
-  -- I be class functions, ⟨I, f⟩ ≠ 0, ⟨f, f⟩ = 1, 0 ≤ re f(1), and ⟨χ, f⟩ ∈ ℤ for every character χ
-  -- with ⟨χ, I⟩ ≠ 0 and χ(1) ⟨χ, I(· y)⟩ = ⟨χ, I⟩ χ(y). Means over G ⋊ Γ are split by the simp
-  -- lemma `finMean_ite`.
-  have hY_char := hY.isChar
-  have hY_norm := hY.classInner_self
-  have hf_class : IsClassFunction fun x : G ⋊[α] Γ ↦ if x.right = 1 then Y x.left else Φ x := by
-    simp +contextual [hY_char.isClassFunction, isClassFunction_of_mem_virtualChars hΦ, h_stable]
-  have hI_class : IsClassFunction fun x : G ⋊[α] Γ ↦ if x.right = 1 then Y x.left else 0 := by
-    simp +contextual [hY_char.isClassFunction, h_stable]
-  have h_card_ne : (Nat.card Γ : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
-  refine hf_class.isIrreducibleChar_of_classInner_eq_intCast hI_class ?_ ?_ ?_
-    fun χ hχ h_ne h_conv ↦ ?_
-  · -- the pairing with I is ⟨Y, Y⟩ / |Γ|
-    have h_inner :
-        classInner (fun x : G ⋊[α] Γ ↦ if x.right = 1 then Y x.left else 0)
-            (fun x : G ⋊[α] Γ ↦ if x.right = 1 then Y x.left else Φ x) =
-          classInner Y Y / Nat.card Γ := by
-      simp only [classInner]
-      have h_fun :
-          (fun x : G ⋊[α] Γ ↦
-              conj (if x.right = 1 then Y x.left else 0) *
-                if x.right = 1 then Y x.left else Φ x) =
-            fun x : G ⋊[α] Γ ↦ if x.right = 1 then conj (Y x.left) * Y x.left else 0 := by
-        ext x
-        split_ifs <;> simp
-      rw [h_fun, finMean_ite]
-      simp [finMean_eq]
-    rw [h_inner, hY_norm]
-    exact div_ne_zero one_ne_zero h_card_ne
-  · -- norm one: by `finMean_ite`, ⟨f, f⟩ = ⟨Φ, Φ⟩ + (⟨Y, Y⟩ - ⟨Φ|G, Φ|G⟩) / |Γ|; then `h_self`
-    have h_split : classInner (fun x : G ⋊[α] Γ ↦ if x.right = 1 then Y x.left else Φ x)
-          (fun x : G ⋊[α] Γ ↦ if x.right = 1 then Y x.left else Φ x) =
-        classInner Φ Φ + (classInner Y Y - classInner (Φ ∘ inl) (Φ ∘ inl)) / Nat.card Γ := by
-      simp +contextual [classInner]
-    rw [h_split, hY_norm]
-    field_simp
-    linear_combination h_self
-  · simpa using hY.re_apply_one_pos.le
-  -- χ meets I, so its restriction to G is a multiple of Y (`apply_inl_eq_div_mul_of_convolution`)
-  have h_res (g : G) : χ (inl g) = χ 1 / Y 1 * Y g :=
-    apply_inl_eq_div_mul_of_convolution hY hY_char hχ h_ne (h_conv (inl g))
-  -- with N = ⟨χ|G, Y⟩ and M = ⟨χ, Φ⟩, the pairing is M + N (1 - ⟨Y, Φ|G⟩) / |Γ| = M - N m
-  obtain ⟨N, hN⟩ : ∃ N : ℤ, classInner (χ ∘ inl) Y = algebraMap ℤ ℂ N :=
-    (hχ.comp inl).exists_classInner_eq hY_char.mem_virtualChars
-  obtain ⟨M, hM⟩ : ∃ M : ℤ, classInner χ Φ = algebraMap ℤ ℂ M := hχ.exists_classInner_eq hΦ
-  refine ⟨M - N * m, ?_⟩
-  -- by `finMean_ite`, ⟨χ, f⟩ = ⟨χ, Φ⟩ + (⟨χ|G, Y⟩ - ⟨χ|G, Φ|G⟩) / |Γ|
-  have h_split : classInner χ (fun x : G ⋊[α] Γ ↦ if x.right = 1 then Y x.left else Φ x) =
-      classInner χ Φ + (classInner (χ ∘ inl) Y - classInner (χ ∘ inl) (Φ ∘ inl)) / Nat.card Γ := by
-    simp +contextual [classInner]
-  -- on `G`, `χ` is `χ 1 / Y 1` times `Y`, so pairings with `χ|G` are `conj (χ 1 / Y 1)` times those
-  -- with `Y`
-  have h_scale (ψ : G → ℂ) : classInner (χ ∘ inl) ψ = conj (χ 1 / Y 1) * classInner Y ψ := by
-    simp only [classInner, comp_apply, h_res, map_mul, mul_assoc, finMean_const_mul]
-  have hN_eq : conj (χ 1 / Y 1) = N := by simpa [h_scale, hY_norm] using hN
-  rw [h_split, hM, h_scale, h_scale, hY_norm, h_pair, hN_eq, eq_intCast]
-  field_simp
-  push_cast
-  ring
+  -- Translate `Y` and `Φ` into Tau Ceti's `ClassFunction` and virtual-character API.
+  have hY_mem : Y ∈ TauCeti.irreducibleCharacters ℂ G := by
+    obtain ⟨V, hV, rfl⟩ := hY
+    have : Representation.IsIrreducible V.ρ := (FDRep.simple_iff_isIrreducible V).1 hV
+    exact TauCeti.character_mem_irreducibleCharacters V.ρ
+  have hΦ_mem : Φ ∈ TauCeti.virtualCharacters ℂ (G ⋊[α] Γ) := by
+    have hsub : ∀ f ∈ virtualChars ℤ (G ⋊[α] Γ),
+        f ∈ TauCeti.virtualCharacters ℂ (G ⋊[α] Γ) := by
+      intro f hf
+      induction hf using Submodule.span_induction with
+      | mem _ h => obtain ⟨V, rfl⟩ := h; exact TauCeti.character_mem_virtualCharacters V
+      | zero => exact zero_mem _
+      | add _ _ _ _ ha hb => exact add_mem ha hb
+      | smul n _ _ h => exact zsmul_mem h n
+    exact hsub Φ hΦ
+  let Y' : TauCeti.ClassFunction ℂ G :=
+    ⟨Y, TauCeti.ClassFunction.mem_iff.2 hY.isChar.isClassFunction⟩
+  let Θ : TauCeti.ClassFunction ℂ (G ⋊[α] Γ) :=
+    ⟨Φ, TauCeti.ClassFunction.mem_iff.2 (isClassFunction_of_mem_virtualChars hΦ)⟩
+  have hΘ_comap : (TauCeti.ClassFunction.comap inl Θ).val = Φ ∘ inl :=
+    funext (TauCeti.ClassFunction.comap_apply inl Θ)
+  have h_ext := TauCeti.mem_irreducibleCharacters_semidirectProduct_of_comp_inl_eq (Y := Y')
+    hY_mem (fun s ↦ funext (h_stable s)) (Θ := Θ) hΦ_mem
+    (by
+      rw [characterPairing_eq_classInner Θ Θ hΦ_mem,
+        characterPairing_eq_classInner _ _
+          (TauCeti.ClassFunction.comap_mem_virtualCharacters inl hΦ_mem),
+        hΘ_comap, add_sub_assoc]
+      exact h_self)
+    (m := m)
+    (by
+      rw [characterPairing_eq_classInner Y' _
+        (TauCeti.irreducibleCharacters_subset_virtualCharacters hY_mem), hΘ_comap]
+      exact h_pair)
+    (χ := fun x : G ⋊[α] Γ ↦ if x.right = 1 then Y x.left else Φ x)
+    (funext fun g ↦ by simp [Y']) (fun x hx ↦ ite_eq_right hx)
+  -- Unpack Tau Ceti's irreducible character into an `FDRep` witness.
+  obtain ⟨n, ρ, hρ, hchar⟩ := TauCeti.mem_irreducibleCharacters_iff.1 h_ext
+  exact ⟨FDRep.of ρ, (FDRep.simple_iff_isIrreducible _).2 ((FDRep.of_ρ' ρ).symm ▸ hρ),
+    funext fun x ↦ by rw [FDRep.character, FDRep.of_ρ']; exact congrFun hchar x⟩
 
 namespace IsRootChoice
 
@@ -407,34 +373,42 @@ private noncomputable def conjRoot (z : (π.ker ⧸ R.rangeInKer) × G) : π ⁻
     simp [π.mem_ker.mp z.fst.out.property, R.map_apply]⟩
 
 omit [Finite E] [Finite G] in
+/-- Equal chosen roots have equal powers in the injective image of `j`. -/
+private lemma root_injective : Injective r :=
+  fun a b h ↦ R.injective (by rw [← R.pow_orderOf a, ← R.pow_orderOf b, h])
+
+omit [Finite E] [Finite G] in
 /-- For a choice of roots, the coset of `σ` has as many elements as the kernel of `π`. -/
 private lemma card_preimage_eq :
     Nat.card (π ⁻¹' {σ}) = Nat.card π.ker := by
   rw [← R.map_apply 1]
   exact Nat.card_congr (π.fiberEquivKer _)
 
-/-- For a choice of roots, `IsRootChoice.conjRoot` is a bijection onto the coset of `σ`: it is
-injective by `IsRootChoice.mem_range_of_conj`, and both sides have `|ker π|` elements. -/
-private lemma bijective_conjRoot : Bijective R.conjRoot := by
+omit [Finite E] [Finite G] in
+/-- For a choice of roots, `IsRootChoice.conjRoot` is injective: conjugate roots differ by an
+element of `R.rangeInKer` by `IsRootChoice.mem_range_of_conj`, and equal roots determine equal
+elements of `G`. -/
+private lemma injective_conjRoot : Injective R.conjRoot := by
   have h_ker (x : π.ker) : π x = 1 := π.mem_ker.mp x.property
-  have h_inj : Injective R.conjRoot := by
-    rintro ⟨y, δ⟩ ⟨x, γ⟩ hc
-    have h_val : (R.conjRoot (x, γ) : E) = R.conjRoot (y, δ) := congrArg Subtype.val hc.symm
-    have h_conj : (y.out⁻¹ * x.out : π.ker) * r γ * ((y.out⁻¹ * x.out : π.ker) : E)⁻¹ = r δ := by
-      simpa [IsRootChoice.conjRoot, mul_assoc] using
-        congrArg (fun t : E ↦ (y.out : E)⁻¹ * t * y.out) h_val
-    obtain ⟨a, ha⟩ : ∃ a : G, j a = (y.out⁻¹ * x.out : π.ker) :=
-      R.mem_range_of_conj (y.out⁻¹ * x.out : π.ker) δ γ (h_ker _) h_conj
-    have h_coset : y.out⁻¹ * x.out ∈ R.rangeInKer := ⟨a, Subtype.ext ha⟩
-    obtain rfl : y = x := y.out_equiv_out.mp (QuotientGroup.leftRel_apply.mpr h_coset)
-    -- equal roots have equal powers `j δ = j γ`, and `j` is injective
-    have h_root : r δ = r γ := by simpa [IsRootChoice.conjRoot] using hc
-    have h_j_eq : j δ = j γ := by rw [← R.pow_orderOf δ, ← R.pow_orderOf γ, h_root]
-    rw [R.injective h_j_eq]
+  rintro ⟨y, δ⟩ ⟨x, γ⟩ hc
+  have h_val : (R.conjRoot (x, γ) : E) = R.conjRoot (y, δ) := congrArg Subtype.val hc.symm
+  have h_conj : (y.out⁻¹ * x.out : π.ker) * r γ * ((y.out⁻¹ * x.out : π.ker) : E)⁻¹ = r δ := by
+    simpa [IsRootChoice.conjRoot, mul_assoc] using
+      congrArg (fun t : E ↦ (y.out : E)⁻¹ * t * y.out) h_val
+  obtain ⟨a, ha⟩ : ∃ a : G, j a = (y.out⁻¹ * x.out : π.ker) :=
+    R.mem_range_of_conj (y.out⁻¹ * x.out : π.ker) δ γ (h_ker _) h_conj
+  have h_coset : y.out⁻¹ * x.out ∈ R.rangeInKer := ⟨a, Subtype.ext ha⟩
+  obtain rfl : y = x := y.out_equiv_out.mp (QuotientGroup.leftRel_apply.mpr h_coset)
+  have h_root : r δ = r γ := by simpa [IsRootChoice.conjRoot] using hc
+  rw [R.root_injective h_root]
+
+/-- For a choice of roots, `IsRootChoice.conjRoot` is a bijection onto the coset of `σ`: it is
+injective by `IsRootChoice.injective_conjRoot`, and both sides have `|ker π|` elements. -/
+private lemma bijective_conjRoot : Bijective R.conjRoot := by
   have h_card_le : Nat.card (π ⁻¹' {σ}) ≤ Nat.card ((π.ker ⧸ R.rangeInKer) × G) := by
     rw [R.card_preimage_eq, ← R.rangeInKer.index_mul_card, Nat.card_prod]
     exact mul_le_mul_right (Finite.card_range_le _) _
-  exact h_inj.bijective_of_nat_card_le h_card_le
+  exact R.injective_conjRoot.bijective_of_nat_card_le h_card_le
 
 /-- For a choice of roots `r`, every element `s` of `E` over `σ` is conjugate to some `r γ` by an
 element of the kernel of `π`. -/
@@ -517,14 +491,12 @@ omit [Finite G] in
 `r γ` is the number of `v : G` with `δ = v⁻¹ * γ * v`. -/
 private lemma conjCount_root [Fintype G] [DecidableEq G] (γ δ : G) :
     conjCount π (r γ) (r δ) = ∑ v : G, if δ = (MulAut.conj v)⁻¹ • γ then 1 else 0 := by
-  have h_r_inj : Injective r :=
-    fun a b h_eq ↦ R.injective (by rw [← R.pow_orderOf a, ← R.pow_orderOf b, h_eq])
   -- only the elements of `j G` contribute, by `IsRootChoice.mem_range_of_conj`
   refine (Fintype.sum_of_injective j R.injective _ _ ?_ ?_).symm
   · intro x hx
     exact ite_eq_right fun ⟨hx_ker, hx_conj⟩ ↦ hx (R.mem_range_of_conj x γ δ hx_ker hx_conj)
   · -- `↓`: `eq_inv_smul_iff` must act before the action is unfolded to `v⁻¹ * γ * v`
-    simp [R.apply_emb_eq_one, ← R.map_conj, ↓eq_inv_smul_iff, h_r_inj.eq_iff]
+    simp [R.apply_emb_eq_one, ← R.map_conj, ↓eq_inv_smul_iff, R.root_injective.eq_iff]
 
 end IsRootChoice
 

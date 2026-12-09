@@ -65,7 +65,7 @@ variable {E : Type}
 of unity of order `5040`, and `E'` is a CM field Galois over `E` of prime degree. Some integer of
 `E'` has trace `1`. The character `μ` has open kernel, is trivial on `E^×`, and `μ (z z̄) = 1`
 exactly when `z` is a principal idele times a norm from `E'`. -/
-class IsStep [IsCMField E'] extends HasPrimitiveRoot5040 E, IsGalois E E',
+class IsStep [IsCMField E'] extends HasEnoughRootsOfUnity E 5040, IsGalois E E',
   Fact (Module.finrank E E').Prime where
   /-- The kernel of `μ` is open in the finite ideles of `E`. -/
   isOpen_ker : μ.ker.IsOpen
@@ -292,6 +292,8 @@ def IsOperatorOf (f : G → ℂ) : Prop :=
 
 variable {π K T}
 
+/-- Left `K`-invariance of the indicator of `K`, used in `CommutingHeckeFamilies.lean`
+and `StepMatchingPairs.lean` when verifying `leftTranslation` invariance. -/
 lemma indicator_subgroup_mul_left {k g : G} :
     k ∈ K → indicator K 1 (k * g) = (indicator K 1 g : ℂ) := by
   aesop (add simp [indicator, mul_mem_cancel_left])
@@ -628,6 +630,45 @@ lemma isLocalRetraction_ofSplitPlace (n : Type*) [Fintype n] [DecidableEq n] {w 
     -- what is left: `localIntGL n u` is `GL_n` of the valuation integers at `u`
     exact fun x ↦ Iff.rfl
 
+/-- The set of places of `E` lying outside `S`, `T`, and their conjugates. -/
+private noncomputable def remainingPlaces (S T : Set (FinPlace E)) : Set (FinPlace E) :=
+  (S ∪ T).conjClosureᶜ
+
+omit [CMType E'] in
+/-- A place `u` of `E'` lies above `remainingPlaces S T` iff it lies neither above `S` nor above
+`T`. -/
+private lemma mem_placesAbove_remainingPlaces_iff (u : FinPlace E') :
+    u ∈ placesAbove E' (remainingPlaces S T) ↔ u ∉ placesAbove E' S ∧ u ∉ placesAbove E' T := by
+  simp only [placesAbove, remainingPlaces, mem_preimage, mem_union, mem_compl_iff, star_star]
+  tauto
+
+omit [CMType E'] in
+/-- If `T` avoids `S` and its conjugates, then `(placesAbove E' S)ᶜ` is the union of
+`placesAbove E' T` and `placesAbove E' (remainingPlaces S T)`. -/
+private lemma compl_placesAbove_eq_union_remainingPlaces (H : ∀ w ∈ T, w ∉ S ∧ star w ∉ S) :
+    (placesAbove E' S)ᶜ = placesAbove E' T ∪ placesAbove E' (remainingPlaces S T) := by
+  have h_disj : Disjoint S.conjClosure T := Set.disjoint_left.2 fun w hw hT ↦
+    hw.elim (H w hT).1 (H w hT).2
+  have h_notMem_S (u : FinPlace E') (hu : u ∈ placesAbove E' T) : u ∉ placesAbove E' S :=
+    Set.disjoint_right.1 (disjoint_placesAbove E' h_disj) hu
+  exact (union_sdiff_cancel (t := (placesAbove E' S)ᶜ) h_notMem_S).symm.trans
+    (congrArg (placesAbove E' T ∪ ·) (Set.ext fun u ↦
+      (mem_placesAbove_remainingPlaces_iff (E' := E') (S := S) (T := T) u).symm))
+
+/-- If a local level family `K` equals `localIntGL n u` at every place `u` of `E'` above each
+`w ∈ T`, then `localLevel n (placesAbove E' T) K = localLevel n (placesAbove E' T)`. -/
+private lemma localLevel_placesAbove_eq_of_eq_localIntGL
+    {K : (w : FinPlace E') → Subgroup (GL n (LocField w))}
+    (h_max : ∀ x : T, ∀ u ∈ placesAbove E' {x.val}, K u = localIntGL n u) :
+    localLevel n (placesAbove E' T) K = localLevel n (placesAbove E' T) := by
+  have hK (u : FinPlace E') (hu : u ∈ placesAbove E' T) : K u = localIntGL n u := by
+    rcases hu with hu | hu
+    · exact h_max ⟨u.below E, hu⟩ u (.inl rfl)
+    · exact h_max ⟨star (u.below E), hu⟩ u (.inr rfl)
+  ext g
+  refine forall₂_congr fun u hu ↦ ?_
+  rw [hK u hu]
+
 /-- Let `T` avoid `S ∪ S̄`, and let the level `K` be maximal at the places above `T ∪ T̄`. Then
 there is a set `Y` of places of `E` with these properties. (a) The places of `E'` above `T ∪ T̄`
 and those above `Y ∪ Ȳ` are disjoint. (b) Elements supported above `T ∪ T̄` lie in the
@@ -649,21 +690,11 @@ lemma exists_remaining_places (H : ∀ w ∈ T, w ∉ S ∧ star w ∉ S)
       localLevel n (placesAbove E' S)ᶜ K =
         localLevel n (placesAbove E' T) ⊓ localLevel n (placesAbove E' Y) K := by
   classical
-  -- `Y` is the set of places outside `S`, `T` and their conjugates, so the places not above `S`
-  -- are the disjoint union of those above `T` and those above `Y`.
-  let Y : Set (FinPlace E) := (S ∪ T).conjClosureᶜ
-  have h_mem_Y (u : FinPlace E') :
-      u ∈ placesAbove E' Y ↔ u ∉ placesAbove E' S ∧ u ∉ placesAbove E' T := by
-    simp only [placesAbove, Y, mem_preimage, mem_union, mem_compl_iff, star_star]
-    tauto
-  have h_disj : Disjoint S.conjClosure T := Set.disjoint_left.2 fun w hw hT ↦
-    hw.elim (H w hT).1 (H w hT).2
-  have h_notMem_S (u : FinPlace E') (hu : u ∈ placesAbove E' T) : u ∉ placesAbove E' S :=
-    Set.disjoint_right.1 (disjoint_placesAbove E' h_disj) hu
-  have h_compl : (placesAbove E' S)ᶜ = placesAbove E' T ∪ placesAbove E' Y :=
-    (union_sdiff_cancel (t := (placesAbove E' S)ᶜ) h_notMem_S).symm.trans
-      (congrArg (placesAbove E' T ∪ ·) (Set.ext fun u ↦ (h_mem_Y u).symm))
-  refine ⟨Y, ?_, ?_, ?_, ?_, ?_⟩
+  -- `remainingPlaces S T` is the set of places outside `S`, `T` and their conjugates, so the
+  -- places not above `S` are the disjoint union of those above `T` and those above it.
+  have h_mem_Y := mem_placesAbove_remainingPlaces_iff (E' := E') (S := S) (T := T)
+  have h_compl := compl_placesAbove_eq_union_remainingPlaces (E' := E') H
+  refine ⟨remainingPlaces S T, ?_, ?_, ?_, ?_, ?_⟩
   · refine DFunLike.ext _ _ fun u ↦ ?_
     by_cases hu : u ∈ placesAbove E' T <;> simp [h_mem_Y, hu]
   · refine (Gf.supportedOn_le_trivialOn (fun u hu ↦ ?_)).trans trivialOn_le_localLevel
@@ -676,15 +707,7 @@ lemma exists_remaining_places (H : ∀ w ∈ T, w ∉ S ∧ star w ∉ S)
   · rw [← idem_compl, h_compl]
     refine DFunLike.ext _ _ fun u ↦ ?_
     by_cases hu : u ∈ placesAbove E' T <;> simp [idem_apply, h_mem_Y, hu]
-  · have h_level : localLevel n (placesAbove E' T) K = localLevel n (placesAbove E' T) := by
-      have hK (u : FinPlace E') (hu : u ∈ placesAbove E' T) : K u = localIntGL n u := by
-        rcases hu with hu | hu
-        · exact h_max ⟨u.below E, hu⟩ u (.inl rfl)
-        · exact h_max ⟨star (u.below E), hu⟩ u (.inr rfl)
-      ext g
-      refine forall₂_congr fun u hu ↦ ?_
-      rw [hK u hu]
-    rw [← h_level, h_compl, localLevel_union]
+  · rw [← localLevel_placesAbove_eq_of_eq_localIntGL h_max, h_compl, localLevel_union]
 
 end BaseChangeHeckeFamily
 

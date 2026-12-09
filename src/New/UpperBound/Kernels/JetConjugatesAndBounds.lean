@@ -309,20 +309,18 @@ lemma New.Parameters.exists_intCast_eq_norm_archCoords_sq {P : Parameters} {s : 
   -- in the ideal of `α ᾱ`, which is the inverse different of `E / K` (`relDifferentGen` generates
   -- the different). So the trace is an integer of `K`, and it is real.
   let h : P.E s := star γ ⬝ᵥ W.J.mulVec γ
-  have h_fin : (toAdele h).2 = ∑ i : n, star (W.vecAtPoint γ i).2 * (W.vecAtPoint γ i).2 := by
-    rw [← W.stdForm_vecAtPoint]
-    simp [dotProduct, stdForm, Matrix.mulVec_diagonal, Prod.snd_sum]
   have h_int : IsIntegral ℤ (h * (P.relDifferentGen s).val) := by
-    rw [← algebraMap_mem_Ô, map_mul, ← toAdele_apply_snd h, h_fin, Finset.sum_mul]
+    rw [← algebraMap_mem_Ô, map_mul, ← toAdele_apply_snd h, W.form_apply_snd γ γ, dotProduct,
+      Finset.sum_mul]
     refine sum_mem fun i _ ↦ ?_
-    rw [mul_comm (star _)]
+    rw [Pi.star_apply, mul_comm (star _)]
     exact mul_star_mul_relDifferentGen_mem (hγ i) (hγ i)
   obtain ⟨c, hc⟩ : ∃ c : NumberField.RingOfIntegers P.K,
       (c : P.K) = Algebra.trace P.K (P.E s) h := exists_coe_eq_trace_of_isIntegral h_int
   have h_trace : ((c : P.K) : ℂ) = (‖W.archCoords γ‖ ^ 2 : ℝ) := by
     have h_place (w : P.Φ s) : Φ w h = ∑ i : n, (‖(W.vecAtPoint γ i).1 w‖ ^ 2 : ℝ) := by
-      rw [← toAdele_apply_fst, ← W.stdForm_vecAtPoint]
-      simp [dotProduct, stdForm, Matrix.mulVec_diagonal, Prod.fst_sum, Complex.conj_mul']
+      rw [show Φ w h = _ from W.form_coordsAt w γ γ]
+      simp [dotProduct, signMatrix, Space.coordsAt, Complex.conj_mul']
     rw [hc, coe_trace_eq_sum, EuclideanSpace.norm_sq_eq, sum_prod_type]
     simp [h_place, archCoords]
   obtain ⟨m, hm⟩ := exists_eq_intCast_of_mem_quadInt_of_conj_eq ⟨c, h_trace⟩ (Complex.conj_ofReal _)
@@ -370,6 +368,39 @@ lemma New.sqrt_mul_sq_add_le_of_le {d M δ : ℕ} (hδ : δ ≤ 2 * M) :
   ring_nf
   positivity
 
+/-- The rational vectors whose image in `W` has integral finite coordinates. -/
+private abbrev New.Parameters.integralSupport {P : Parameters} {s : ℕ} {n : Type} [Fintype n]
+    [DecidableEq n] (W : Space (E P s) n 1) : Set (n → P.E s) :=
+  {γ | ∀ i : n, finCoord (W.vecAtPoint γ) i ∈ Ô (P.E s)}
+
+/-- The Heisenberg translate by `y` of the Weil-moved vacuum `V.ω g V.vacElem`. -/
+private noncomputable abbrev New.Parameters.movedVacTranslate {P : Parameters} {s : ℕ} {n : Type}
+    [Fintype n] [DecidableEq n] (V : Space (E P s) n 1) (g : G (P.E s) (1 : n → ℤˣ))
+    (y : n → 𝔸 (P.E s)) : 𝒮 V :=
+  V.ϱ y (V.ω g V.vacElem)
+
+/-- For `f = movedVacTranslate V g y` and any `D : ℝ`, the matrix coefficient
+`‖V.dataInner f (V.ϱ (V.vecAtPoint γ) f)‖` vanishes outside `integralSupport (V.move g)` and is
+bounded on it by `exp (√P.d * D ^ 2) * exp ‖(V.move g).archCoords γ‖ ^ (-D)`. -/
+private lemma New.Parameters.norm_dataInner_rho_omega_vacElem_le {P : Parameters} {s : ℕ} {n : Type}
+    [Fintype n] [DecidableEq n] (V : Space (E P s) n 1) (g : G (P.E s) (1 : n → ℤˣ))
+    (y : n → 𝔸 (P.E s)) (D : ℝ) (γ : n → P.E s) :
+    ‖V.dataInner (movedVacTranslate V g y) (V.ϱ (V.vecAtPoint γ) (movedVacTranslate V g y))‖ ≤
+      extend val
+        (fun γ : integralSupport (V.move g) ↦
+          exp (√P.d * D ^ 2) * exp ‖(V.move g).archCoords γ‖ ^ (-D)) 0 γ := by
+  have h_move :
+      ‖V.dataInner (movedVacTranslate V g y) (V.ϱ (V.vecAtPoint γ) (movedVacTranslate V g y))‖ =
+        ‖vacuumFn ((V.move g).vecAtPoint γ)‖ := by
+    -- The right side is a coefficient of `ω g vacElem`; translation by `y` only gives a phase.
+    rw [vecAtPoint_move, ← V.dataInner_omega_vacElem_rho]
+    simp [movedVacTranslate, rho_swap _ _ y, Heisenberg.norm_eq_one]
+  by_cases hγ : γ ∈ integralSupport (V.move g)
+  · grw [h_move, extend_val_apply hγ, norm_vacuumFn_vecAtPoint_le,
+      exp_neg_pi_div_mul_sq_le (sqrt_pos.2 (Nat.cast_pos.2 (pos P.d))) _ D]
+  · rw [h_move, extend_val_apply' hγ, Pi.zero_apply, norm_le_zero_iff, vacuumFn]
+    exact mul_eq_zero_of_right _ (ite_eq_right hγ)
+
 /-- In a definite space, given by a hermitian matrix and a point, the values of the vacuum moved
 by the Weil operator `ω g` are bounded by `exp ((2 d + 6) (q₁ n + 1)²)`, uniformly in `g` and
 in the argument. Here `n` is the rank, `g` is a point of the adelic unitary group for the signs
@@ -382,7 +413,7 @@ lemma New.Parameters.norm_omega_vac_le {P : Parameters} {s : ℕ} {n : Type} [Fi
   -- are Gaussians supported on a lattice of rational vectors whose squared lengths are integers,
   -- so a packing bound estimates the series.
   let W : Space (E P s) n 1 := V.move g
-  let supp : Set (n → P.E s) := {γ | ∀ i : n, finCoord (W.vecAtPoint γ) i ∈ Ô (P.E s)}
+  let supp : Set (n → P.E s) := integralSupport W
   let dim : ℕ := Module.finrank ℝ (EuclideanSpace ℂ (P.Φ s × n))
   let D : ℝ := dim + 1
   have h_sep : Pairwise fun γ δ : supp ↦ 1 ≤ ‖W.archCoords γ - W.archCoords δ‖ :=
@@ -395,18 +426,10 @@ lemma New.Parameters.norm_omega_vac_le {P : Parameters} {s : ℕ} {n : Type} [Fi
       (by simpa [D, dim] using add_one_le_exp _)
   -- The value at `y` is `θ f`. The matrix coefficients of `f` have the moduli of values of the
   -- vacuum.
-  let f : 𝒮 V := V.ϱ y (V.ω g V.vacElem)
+  let f : 𝒮 V := movedVacTranslate V g y
   have h_coeff (γ : n → P.E s) : ‖V.dataInner f (V.ϱ (V.vecAtPoint γ) f)‖ ≤
-      extend val (fun γ : supp ↦ exp (√P.d * D ^ 2) * exp ‖W.archCoords γ‖ ^ (-D)) 0 γ := by
-    have h_move : ‖V.dataInner f (V.ϱ (V.vecAtPoint γ) f)‖ = ‖vacuumFn (W.vecAtPoint γ)‖ := by
-      -- The right side is a coefficient of `ω g vacElem`; translation by `y` only gives a phase.
-      rw [vecAtPoint_move, ← V.dataInner_omega_vacElem_rho]
-      simp [f, rho_swap _ _ y, Heisenberg.norm_eq_one]
-    by_cases hγ : γ ∈ supp
-    · grw [h_move, extend_val_apply hγ, norm_vacuumFn_vecAtPoint_le,
-        exp_neg_pi_div_mul_sq_le (sqrt_pos.2 (Nat.cast_pos.2 (pos P.d))) _ D]
-    · rw [h_move, extend_val_apply' hγ, Pi.zero_apply, norm_le_zero_iff, vacuumFn]
-      exact mul_eq_zero_of_right _ (ite_eq_right hγ)
+      extend val (fun γ : supp ↦ exp (√P.d * D ^ 2) * exp ‖W.archCoords γ‖ ^ (-D)) 0 γ :=
+    norm_dataInner_rho_omega_vacElem_le V g y D γ
   have h_series : HasSum (fun γ : n → P.E s ↦ V.dataInner f (V.ϱ (V.vecAtPoint γ) f))
       (V.θ f * starRingEnd ℂ (V.θ f)) := hasSum_dataInner ..
   have h_theta : ‖V.θ f‖ ^ 2 ≤ exp (√P.d * D ^ 2) * (exp 2 ^ dim * exp dim) :=
@@ -444,10 +467,8 @@ theorem norm_map_intVacuum_le {P : Parameters} {s : ℕ} {n : Type} [Fintype n] 
       exp (P.constantBound * (P.q₁ s * card n + 1) ^ 2) := by
   -- `L (intVacuum V)` is `a` times a unit vacuum. So `‖a‖²` is its squared norm, which its values
   -- at finite points bound, and the values of unit vacua are bounded by `norm_omega_vac_le`.
-  obtain ⟨c, u, h_vac⟩ : ∃ (c : ℂ) (u : unitary (𝔸f (E P s))),
-      L V.vacElem = c • V.ω (1, scalarFin n u) V.vacElem := by
-    obtain ⟨c, -, u, h_vac, -⟩ := hL.exists_map_schrodingerOp (R := ∅) disjoint_bot_left
-    exact ⟨c, u, h_vac⟩
+  obtain ⟨c, u, h_vac : L V.vacElem = c • V.ω (1, scalarFin n u) V.vacElem, -⟩ :=
+    hL.scalesTranslations.exists_map_schrodingerOp (R := ∅) disjoint_bot_left
   obtain rfl : ε = 1 := hV.signs_eq_one
   let a : ℂ := σ (P.vacuumScale s ^ card n) * c
   -- `C` is a summand of `P.constantBound`.
@@ -854,6 +875,7 @@ noncomputable def schurGrowthExponent (n n' : Type) [Fintype n] [Fintype n'] {Φ
       log (diagramWeight (rankAt fun _ : Φ ↦ n') κ (τ, i)).factorial +
       diagramWeight (rankAt fun _ : Φ ↦ n') κ (τ, i) * u)) / 2
 
+omit [DecidableEq n] [DecidableEq n'] in
 /-- Growth of the matrix coefficients `z ↦ y ⬝ᵥ schur κ z *ᵥ ξ` of the Schur matrix of a lift weight
 `κ`. If the conjugate by `σ` of the covector `y` has dual norm at most one for the Gram norm
 `√(weylNormSq ·)`, the conjugated values are at most that norm of the conjugate of `ξ` times
@@ -868,6 +890,7 @@ lemma Parameters.hasConjugateGrowth_schurCoeffPoly {κ : P.Φ s → ℕ → ℕ}
     (ξ : WeylIndex n κ → ℂ) (L : ℕ+) (u : ℝ) :
     HasConjugateGrowth σ (schurCoeffPoly y ξ) (exp u) L (schurGrowthExponent n n' κ L u)
       √(weylNormSq (σ ∘ ξ)) := by
+  classical
   intro z R hz
   have h_fits : FitsRanks (fun _ : P.Φ s ↦ n) (fun _ : P.Φ s ↦ n') κ := hκ.1
   set l : P.Φ s × ℕ →₀ ℕ := diagramWeight (rankAt fun _ : P.Φ s ↦ n') κ

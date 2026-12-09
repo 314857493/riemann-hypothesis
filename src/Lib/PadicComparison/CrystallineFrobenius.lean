@@ -241,6 +241,34 @@ private lemma map_eq_zero_of_dvd_of_isUnit_ite {ι J D : Type*} [DecidableEq J] 
     hunit.dvd_mul_left.mp ((map_dvd ρ dvd_mul).trans (map_mul ..).dvd)
   rwa [hz, zero_dvd_iff] at dvd_ρ
 
+/-- In a cell `c.Cell i` of a `p`-adic test `c`, let `β : T →+* c.ProdRing` commute with
+`f : R →+* T` and `c.structureMap`. If a product of ideals `∏ l, 𝔮 l` lies in `𝔴.map f`,
+`p ∈ 𝔴`, `p` divides a power of `z : OC`, and `z ^ (#J + 1)` divides the image of every element
+of `𝔴`, then on the `i`-th cell `c.structureMap z i` divides `β r i` for every `r` in some `𝔮 l`.
+-/
+private lemma New.Variety.exists_prime_forall_dvd_cell {p : ℕ} [ThePrime p] {R T : Type}
+    [CommRing R] [CommRing T] [Algebra R OC] {f : R →+* T} {𝔴 : Ideal R} (hp : (p : R) ∈ 𝔴)
+    {J : Type*} [Fintype J] {𝔮 : J → Ideal T} (prod_le : ∏ l : J, 𝔮 l ≤ 𝔴.map f)
+    {z : OC} {j : ℕ} (hj : (p : OC) ∣ z ^ j)
+    (hz : ∀ r ∈ 𝔴, z ^ (Fintype.card J + 1) ∣ algebraMap R OC r)
+    {c : PadicTest} (β : T →+* c.ProdRing)
+    (hβ_comm : ∀ r : R, β (f r) = c.structureMap (algebraMap R OC r)) (i : c.Index) :
+    ∃ l : J, ∀ r ∈ 𝔮 l, c.structureMap z i ∣ β r i := by
+  let σ : OC →+* c.Cell i := (evalRingHom _ i).comp c.structureMap
+  let φ : T →+* c.Cell i := (evalRingHom _ i).comp β
+  refine exists_factor_forall_dvd φ prod_le (fun hz0 ↦ ?_) (fun hz1 ↦ ?_) fun r hr ↦ ?_
+  · -- A power of `z` divides `p ≠ 0`.
+    simpa [σ, hz0, IsCell.p_ne_zero] using map_dvd σ (hz _ hp)
+  · -- The non-unit `p` divides a power of `z`.
+    have h_p_dvd : (p : c.Cell i) ∣ σ z ^ j := by simpa using map_dvd σ hj
+    exact mt (isUnit_of_dvd_unit h_p_dvd) out (hz1.pow j)
+  · -- It suffices to treat the generators of `𝔴.map f`, which come from `𝔴`.
+    have α_le : 𝔴.map f ≤ comap φ (span {σ z ^ (Fintype.card J + 1)}) := by
+      refine map_le_of_le_comap fun r hr ↦ mem_span_singleton.mpr ?_
+      rw [← map_pow]
+      exact (map_dvd σ (hz r hr)).trans (congrFun (hβ_comm r) i).symm.dvd
+    exact mem_span_singleton.mp (α_le hr)
+
 /-- Let R be a noetherian ring with a map to O_C, W and Y proper over R, `u i : W ⟶ Y` maps with
 integer weights `n i`, and p ∈ 𝔴. Suppose `∑ n i [u i(x) ∘ F^{a i}] = 0` as a formal sum of points
 whenever x is a point of W over a field of characteristic p that kills 𝔴, with F the p-th power map
@@ -285,22 +313,7 @@ lemma New.Variety.exists_cancels_frobPow_locally {p : ℕ} [ThePrime p] {R : Typ
   have h_spec_preimage : Spec.map (preimage (t ≫ W.hom) ≫ β) = (Spec.map β ≫ t) ≫ W.hom := by simp
   have β_comm (r : R) : β ((preimage (t ≫ W.hom)).hom r) = c.structureMap (algebraMap R _ r) :=
     ConcreteCategory.congr_hom (map_injective (h_spec_preimage.trans h_over)) r
-  have exists_prime (i : c.Index) : ∃ l, ∀ r ∈ 𝔮 l, c.structureMap z i ∣ β r i := by
-    let σ : OC →+* c.Cell i := (evalRingHom _ i).comp c.structureMap
-    let φ : T →+* c.Cell i := (evalRingHom _ i).comp β.hom
-    refine exists_factor_forall_dvd φ prod_le (fun hz0 ↦ ?_) (fun hz1 ↦ ?_) fun r hr ↦ ?_
-    · -- A power of `z` divides `p ≠ 0`.
-      simpa [σ, hz0, IsCell.p_ne_zero] using map_dvd σ (hz _ hp)
-    · -- The non-unit `p` divides a power of `z`.
-      have h_p_dvd : (p : c.Cell i) ∣ σ z ^ j := by simpa using map_dvd σ hj
-      exact mt (isUnit_of_dvd_unit h_p_dvd) out (hz1.pow j)
-    · -- It suffices to treat the generators of `α`, which come from `𝔴`.
-      have α_le : α ≤ comap φ (span {σ z ^ (Fintype.card J + 1)}) := by
-        refine map_le_of_le_comap fun r hr ↦ mem_span_singleton.mpr ?_
-        rw [← map_pow]
-        exact (map_dvd σ (hz r hr)).trans (congrFun (β_comm r) i).symm.dvd
-      exact mem_span_singleton.mp (α_le hr)
-  choose τ hτ using exists_prime
+  choose τ hτ using exists_prime_forall_dvd_cell hp prod_le hj hz β.hom β_comm
   -- The idempotents `ε l` of the factors with `τ i = l` add up to `1`, so one is outside `m`.
   let ε (l : J) : c.ProdRing := fun i ↦ if τ i = l then 1 else 0
   obtain ⟨l, hl⟩ : ∃ l, ε l ∉ m := exists_ite_notMem_of_isMaximal (A := c.Cell) τ m hm

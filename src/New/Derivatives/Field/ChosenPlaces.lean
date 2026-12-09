@@ -3,6 +3,7 @@ module
 import Mathlib.Data.Pi.Interval
 import Mathlib.Data.Rat.Cast.OfScientific
 import TauCeti.NumberTheory.NumberField.Discriminant.Archimedean
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Expand
 public import New.Reduction.Data.Magnitudes
 
 /-!
@@ -91,10 +92,12 @@ lemma piM_mul_star : D.piM * star D.piM = D.M := by
   rw [star_star, ← h_conj, ← map_mul, mul_comm, D.piMBar_mul_star]
   simp [M]
 
+/-- The integer `D.piMBar` of `K` is non-zero. -/
 @[simp]
 lemma piMBar_ne_zero : D.piMBar ≠ 0 := fun h_zero ↦ by
   simpa [h_zero, NeZero.ne] using D.piMBar_mul_star
 
+/-- The integer `D.piM` of `E` is non-zero. -/
 lemma piM_ne_zero : D.piM ≠ 0 := by simp
 
 /-- The data `D` carry two distinct primes p₀, p₁ and an integer `D.piMBar` of K of norm p₀p₁;
@@ -351,22 +354,15 @@ unity `ζ` and `ζ ^ towerDeg s`, `q₀ = P.q₀` the fixed modulus, and `P.cons
 constants that depend only on `q₀` and `d`. -/
 lemma exists_abs_log_le_and_apply_deltaE_eq (v : P.Φ s) :
     ∃ A : ℝ, 0 < A ∧ |log A| ≤ P.constantBound ∧ v (P.deltaE s).val = A * towerDeg s * √P.d := by
-  -- The cyclotomic polynomial of order `q₁` is `P₀(X ^ towerDeg s)`, `P₀` that of order `q₀`, so
-  -- `A = |P₀'(ξ)|` for the primitive `q₀`-th root of unity `ξ = ζ ^ towerDeg s`.
   have hζ : IsPrimitiveRoot (v.embedding (P.ζ s)) (P.q₁ s) :=
     isPrimitiveRoot_zeta.map_of_injective v.embedding.injective
-  set ξ : ℂ := v.embedding (P.ζ s) ^ towerDeg s
-  have hξ : ξ ∈ primitiveRoots P.q₀ ℂ :=
-    (mem_primitiveRoots one_le).2 (hζ.pow one_le (mul_comm P.q₀ (towerDeg s)))
-  set A : ℝ := ‖(cyclotomic P.q₀ ℂ).derivative.eval ξ‖
-  -- Chain rule for `P₀(X ^ towerDeg s)` at the image of `ζ`, which has absolute value `1`.
+  obtain ⟨A, hA, hder, hlog⟩ := TauCeti.exists_pos_norm_eval_derivative_cyclotomic_mul
+    (n := P.q₀) (m := towerDeg s) (mul_ne_zero (NeZero.ne _) (NeZero.ne _))
+    (P.toTauCeti.primeFactors_towerDeg_subset s) (by simpa [Parameters.q₁, mul_comm] using hζ)
   have h_relDiff : v (P.relDifferentGen s) = A * towerDeg s := by
-    simp [← v.norm_embedding_eq, ← eval_map_apply, ← derivative_map, ← expand_towerDeg_cyclotomic,
-      derivative_expand, hζ.norm'_eq_one NeZero.out, ξ, A]
-  -- `|log A|` is one of the terms of the sum in `P.constantBound`.
-  refine ⟨A, by simpa [h_relDiff, NeZero.pos] using v.pos_iff.2 (P.relDifferentGen_ne_zero s),
-    (single_le_sum (f := fun w : ℂ ↦ |log ‖(cyclotomic P.q₀ ℂ).derivative.eval w‖|)
-      (fun _ _ ↦ abs_nonneg _) hξ).trans ?_, by rw [infinitePlace_apply_deltaE, h_relDiff]⟩
+    simpa [← v.norm_embedding_eq, ← eval_map_apply, ← derivative_map, Parameters.q₁, mul_comm]
+      using hder
+  refine ⟨A, hA, hlog.trans ?_, by rw [infinitePlace_apply_deltaE, h_relDiff]⟩
   rw [constantBound, ← add_assoc]
   exact le_add_of_nonneg_left (by positivity)
 

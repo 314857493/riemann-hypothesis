@@ -354,6 +354,17 @@ private lemma transvectionGL_apply_permGL_swap_inv_eq {a b : Fin N} (h : a ≠ b
     simp [mul_swap_eq_swap_mul σ, -map_inv, transvectionGL_apply_permGL_inv hx h₁, hc, hd]
   · exact transvectionGL_apply_permGL_inv hx h₂ d hd
 
+omit [Valued F ℤᵐ⁰] [IsSmoothRep ρ.ρ] [CompactSpace 𝒪[F]] in
+/-- Swapping adjacent indices `i` and `j = i + 1` in `stepTorus ϖ j` multiplies coordinate `j` by
+`ϖ` and coordinate `i` by `ϖ⁻¹`. -/
+private lemma stepTorus_comp_swap (ϖ : Fˣ) {i j : Fin N} (hcov : i ⋖ j) :
+    stepTorus ϖ j ∘ swap i j = stepTorus ϖ j * mulSingle j ϖ * mulSingle i ϖ⁻¹ := by
+  have hij : i < j := hcov.lt
+  have hne : i ≠ j := hcov.ne
+  ext
+  simp [stepTorus, mulSingle_apply]
+  grind
+
 /-- Sorting an exponent. Let `ϖ` be a uniformiser, let `x` be fixed by `New.proIwahori` (`hx`), let
 the integral torus act on `x` by `τ` (`hτ`), and let every permutation matrix whose permutation
 preserves `τ` on units act on `x` by a scalar (`hP`). Let `l` be an exponent for `torusChar θ` with
@@ -397,10 +408,6 @@ lemma IsExponent.exists_sorted (hϖ : v ϖ.val = exp (-1)) (hx : x ∈ levelSpac
   -- the dominant element whose order drops by one from `i` to `j` and nowhere else
   let w : Fin N → Fˣ := stepTorus ϖ j
   have hw : w ∈ dominantTorus := stepTorus_mem_dominantTorus hϖ j
-  have w_swap : w ∘ swap i j = w * mulSingle j ϖ * mulSingle i ϖ⁻¹ := by
-    ext
-    simp [w, stepTorus, mulSingle_apply]
-    grind
   -- The mean drops out on vectors fixed by the transvections at `(i, j)`.
   have S_eq {z : ρ} (hz : ∀ a : F, v a ≤ 1 → ρ (transvectionGL hne a) z = z) : S z = s z :=
     hl.apply_permGL_swap_compactMean_of_forall_transvectionGL hcov hz
@@ -431,8 +438,8 @@ lemma IsExponent.exists_sorted (hϖ : v ϖ.val = exp (-1)) (hx : x ∈ levelSpac
     -- `S_U` and `h_zero` both evaluate `S (U w y)`
     have h_eq : (θ (σ j) ϖ : ℂ) = θ (σ i) ϖ := by
       -- (`Fin.val_rev` is kept out so that `hrev` applies to `i.rev`)
-      simpa [χ_eq, ξ, w, w_swap, stepTorus, hϖ, hij, hrev, hSy, field, pow_succ, mul_assoc,
-        NeZero.ne, -Fin.val_rev] using (S_U w hw y hly).symm.trans h_zero
+      simpa [χ_eq, ξ, w, stepTorus_comp_swap ϖ hcov, stepTorus, hϖ, hij, hrev, hSy, field,
+        pow_succ, mul_assoc, NeZero.ne, -Fin.val_rev] using (S_U w hw y hly).symm.trans h_zero
     simp [h_eq] at hf
   -- Hence `y` is also a multiple of `ρ (permGL σ⁻¹) x`, so both transvections at `i`, `j` fix it.
   have tv_y {a b : Fin N} (hab : σ a < σ b ∨ π a < π b) (h : a ≠ b) (d : F) (hd : v d ≤ 1) :
@@ -453,8 +460,9 @@ lemma IsExponent.exists_sorted (hϖ : v ϖ.val = exp (-1)) (hx : x ∈ levelSpac
   -- up to a common factor, so `a = q * b`, against `‖a‖ < ‖b‖`.
   have h_root : (θ (σ i) ϖ : ℂ) = q * θ (σ j) ϖ := by
     -- (`Fin.val_rev` is kept out so that `hrev` applies to `i.rev`)
-    simpa [S_eq (tv_y _ hne), hne, h_zero, χ_eq, w_swap, w, stepTorus, hij, hrev, hsy, π, ξ, q, hϖ,
-      field, pow_succ, ← sub_eq_iff_eq_add, -Fin.val_rev, normAbsChar] using h_quad
+    simpa [S_eq (tv_y _ hne), hne, h_zero, χ_eq, stepTorus_comp_swap ϖ hcov, w, stepTorus, hij,
+      hrev, hsy, π, ξ, q, hϖ, field, pow_succ, ← sub_eq_iff_eq_add, -Fin.val_rev,
+      normAbsChar] using h_quad
   simp [NeZero.ne, h_root, q] at hf
 
 /-- Let `x` be fixed by `New.proIwahori`, let `l` be an exponent for `torusChar θ` that vanishes at

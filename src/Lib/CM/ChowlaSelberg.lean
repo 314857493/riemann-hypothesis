@@ -1,16 +1,16 @@
 module
 
-public import Mathlib.NumberTheory.Harmonic.ZetaAsymp
 import Mathlib.Algebra.GroupWithZero.Torsion
 import Mathlib.Algebra.Order.Monoid.Unbundled.Units
 import Mathlib.Algebra.Ring.IsFormallyReal
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 import Mathlib.Topology.UniformSpace.Uniformizable
 import TauCeti.NumberTheory.Multiquadratic.Quadratic.AmbiguousClassNumber
+import TauCeti.NumberTheory.NumberField.Quadratic.ChowlaSelberg
+public import TauCeti.NumberTheory.NumberField.Quadratic.DedekindZeta
 import TauCeti.NumberTheory.NumberField.Quadratic.InfinitePlace
 import TauCeti.NumberTheory.NumberField.Quadratic.TotalRamification
 public import Lib.CM.ConjugateCurve
-public import Lib.ClassField.HeckeL.EulerProduct
 public import Lib.General.Algebra.AdicCompletion
 import Lib.Analytic.EntireLFunction
 import Lib.CM.Integrality.IsogenyIntegrality
@@ -32,8 +32,8 @@ and the formula of Chowla and Selberg for the areas of the conjugate lattices.
 
 * `New.QuadField.classGroup_sq_bijective`: squaring permutes the class group, that is, the class
   number is odd.
-* `New.QuadField.eulerProd_one_eq_zeta_mul`: `ζ_K(s) = ζ(s) L(s, χ)` for real `s > 1`, with `χ` the
-  Legendre symbol modulo `d`.
+* `New.QuadField.dedekindZeta_eq_zeta_mul_legendreTwist`: `ζ_K(s) = ζ(s) L(s, χ)` for
+  `Re(s) > 1`, with `χ` the Legendre symbol modulo `d`.
 * `New.CMLattice.IsComplexMultiplicationData`, `New.CMLattice.complex_multiplication_theta`: the
   action of `σ` on the translates of `θ` by torsion points is given by one finite adele of `K`, if
   the lattice is `Ω₀ 𝓞_K`.
@@ -81,11 +81,8 @@ Multiplication (2020), 9.17.
 /-!
 ## The odd class number and the factorisation of ζ_K
 
-* `New.QuadField.eq_d_of_span_eq_sq`: only `d` ramifies in `K`. Both the oddness of the class number
-  and the factorisation of `ζ_K` use this.
-
-Convention: `New.eulerProd a s` is the Euler product `∏ (1 - a v * q_v ^ (-s))⁻¹` over the primes of
-`K`.
+Only `d` ramifies in `K`, so the class number is odd. The factorisation of the Dedekind zeta
+function uses the identification of the field character with the Legendre symbol modulo `d`.
 -/
 
 section QuadraticZeta
@@ -135,84 +132,17 @@ lemma classGroup_sq_bijective :
   let sq := powMonoidHom (α := ClassGroup (𝓞 (QuadField d))) 2
   exact (sq.ker_eq_bot_iff.mp (sq.ker.eq_bot_of_card_eq h_card)).bijective_of_finite
 
-open scoped Classical in
-/-- Let `w` and `J` be the primes of `K` above the prime number `p`, either equal and of norm
-`p ^ 2` or both of norm `p` with product `(p)`. Then the Euler factors of `ζ` and `L(s, χ)` at `p`,
-with `chiK d` the Legendre symbol `χ` modulo `d` and `v.q` the norm of `v`, multiply to the product
-of the Euler factors over `{w, J}`. -/
-lemma eulerFactor_mul_eq_prod_inv {p : ℕ} [hp : Fact p.Prime] {w J : FinPlace (QuadField d)}
-    (hw : (p : 𝓞 (QuadField d)) ∈ w.asIdeal)
-    (h_split : w = J ∧ w.q = p ^ 2 ∨
-      w.q = p ∧ J.q = p ∧ span {(p : 𝓞 (QuadField d))} = w.asIdeal * J.asIdeal) (s : ℝ) :
-    (1 - (p : ℂ) ^ (-s : ℂ))⁻¹ * (1 - chiK d p * (p : ℂ) ^ (-s : ℂ))⁻¹ =
-      (∏ v ∈ {w, J}, (1 - (v.q : ℂ) ^ (-s : ℂ)))⁻¹ := by
-  have hq : w.q = p ↔ chiK d p ≠ -1 := q_eq_iff_chiK_ne_neg_one w hw
-  obtain ⟨rfl, h_norm⟩ | ⟨hwq, hJq, h_span⟩ := h_split
-  · -- Inert: one prime of norm `p ^ 2`, and the symbol is `-1`.
-    have h_chi : chiK d p = -1 := by grind [hp.out.one_lt, lt_self_pow₀]
-    simp [h_chi, h_norm, sq, Complex.natCast_mul_cpow, ← mul_inv, ← mul_self_sub_mul_self]
-  obtain ⟨rfl, h_chi : chiK p p = 0⟩ | ⟨hp_ne, h_chi⟩ := chiK_cases d p
-  · -- Ramified: `w * J` is a square, so `w = J`, as coprime factors of a square are squares.
-    have h_sq : w.asIdeal * J.asIdeal = span {sqrtNegDInt p} ^ 2 := by
-      simp [← h_span, span_singleton_pow, sqrtNegDInt_sq]
-    have hwJ : w = J := by
-      by_contra hwJ_ne
-      obtain ⟨C, hC⟩ := exists_eq_pow_of_mul_eq_pow_of_coprime (w.isCoprime_of_ne J hwJ_ne) h_sq
-      exact w.prime.not_isSquare (isSquare_iff_exists_sq _ |>.2 ⟨C, hC⟩)
-    rw [h_chi]
-    simp [← hwJ, hwq]
-  · -- Split: `w ≠ J` since only `d` ramifies, and the symbol is `1`.
-    have hwJ_ne : w ≠ J := by grind [eq_d_of_span_eq_sq hp w.asIdeal, sq]
-    simp [h_chi.resolve_right (hq.1 hwq), hwJ_ne, hwq, hJq]
-
-/-- The Euler product over the primes of `K = ℚ(√-d)` with all coefficients `1`, that is, the
-Dedekind zeta function of `K`, is `ζ(s) L(s, χ)` for real `s > 1`. Here
-`legendreTwist (N := 1) 1 d` is the trivial character modulo `1` twisted by the Legendre symbol,
-that is, the character `χ = (· / d)` modulo `1 * d`, and `entireL` is its L-function, continued to
-an entire function. -/
-lemma eulerProd_one_eq_zeta_mul {s : ℝ} (hs : 1 < s) :
-    eulerProd (K := QuadField d) 1 s = riemannZeta s * entireL (legendreTwist (N := 1) 1 d) s := by
-  classical
-  -- Group the primes of `K` by the rational prime `p` below them and compare Euler factors.
-  have hs_re : 1 < (s : ℂ).re := by simpa
-  rw [entireL, ite_eq_right (legendreTwist_ne_one 1 d (by grind [PrimeSevenModEight]) (by simp)),
-    (legendreTwist (N := 1) 1 d).LFunction_eq_LSeries hs_re]
-  let below (v : FinPlace (QuadField d)) : Subtype Nat.Prime :=
-    ⟨ringChar (ResField v), CharP.prime_ringChar (ResField v)⟩
-  -- `h_left`: the product over the primes of `K`, indexed by `p` and a prime above it; `h_right`:
-  -- the product over `p` of the Euler factors of `ζ` and `L(s, χ)`.
-  have h_left : HasProd (fun x : Σ p, {v // below v = p} ↦
-      (1 - (1 : FinPlace (QuadField d) → ℂ) x.2 * ((x.2 : FinPlace (QuadField d)).q : ℂ) ^
-        (-s : ℂ))⁻¹) (eulerProd 1 s) :=
-    -- elaborated without the expected type, which `?f ∘ e` would only match by unfolding `HasProd`
-    ((Equiv.sigmaFiberEquiv below).hasProd_iff.2 (hasProd_eulerProd (a := 1) (by simp) hs) :)
-  have h_right : HasProd (fun p : Nat.Primes ↦ (1 - (p : ℂ) ^ (-s : ℂ))⁻¹ *
-      (1 - legendreTwist (N := 1) 1 d p * (p : ℂ) ^ (-s : ℂ))⁻¹)
-      (riemannZeta s * LSeries (fun n : ℕ ↦ legendreTwist (N := 1) 1 d n) s) :=
-    (riemannZeta_eulerProduct_hasProd hs_re).mul
-      ((legendreTwist (N := 1) 1 d).LSeries_eulerProduct_hasProd hs_re)
-  refine (h_left.sigma fun ⟨p, hp⟩ ↦ ?_).unique h_right
-  have : Fact p.Prime := Fact.mk hp
-  obtain ⟨w, hw⟩ := FinPlace.exists_natCast_mem (QuadField d) p
-  -- The primes above `p` are `w` and `J` (`h_above`); either `w = J` has norm `p ^ 2`, or both have
-  -- norm `p` and `(p) = w * J` (`h_split`).
-  obtain ⟨J, h_above, h_split⟩ := prime_inert_or_eq_mul w hw
-  have h_factor : (1 - (p : ℂ) ^ (-s : ℂ))⁻¹ * (1 - chiK d p * (p : ℂ) ^ (-s : ℂ))⁻¹ =
-      (∏ v ∈ {w, J}, (1 - (v.q : ℂ) ^ (-s : ℂ)))⁻¹ :=
-    eulerFactor_mul_eq_prod_inv hw h_split s
-  have h_char : legendreTwist (N := 1) 1 d p = chiK d p := by
-    simp [Subsingleton.elim (p : ZMod 1) 1, chiK_eq_legendreSym]
-  have h_fibre (v : FinPlace (QuadField d)) : below v = ⟨p, hp⟩ ↔ v ∈ ({w, J} : Finset _) := by
-    simp [below, ringChar.eq_iff, charP_iff_prime_eq_zero hp, ← algebraMap_ResField_eq_zero,
-      ← h_above]
-  -- The fibre over `p` is `{w, J}`.
-  have h_fibre_prod : HasProd
-      (fun v : {v // below v = ⟨p, hp⟩} ↦ ((1 : ℂ) - v.val.q ^ (-s : ℂ))⁻¹)
-      (∏ v ∈ {w, J}, ((1 : ℂ) - v.q ^ (-s : ℂ))⁻¹) :=
-    -- as in `h_left`, elaborated without the expected type
-    ((Equiv.subtypeEquivRight h_fibre).hasProd_iff.2
-      (Finset.hasProd {w, J} fun v ↦ ((1 : ℂ) - v.q ^ (-s : ℂ))⁻¹) :)
-  simpa [h_char, h_factor] using h_fibre_prod
+/-- The Dedekind zeta function of `ℚ(√−d)` factors as `ζ(s) L(s, χ)` for `Re(s) > 1`, where `χ`
+is the twist of the trivial character modulo one by the Legendre symbol modulo `d`. -/
+lemma dedekindZeta_eq_zeta_mul_legendreTwist {s : ℂ} (hs : 1 < s.re) :
+    dedekindZeta (QuadField d) s = riemannZeta s * (legendreTwist (N := 1) 1 d).LFunction s := by
+  rw [TauCeti.NumberField.dedekindZeta_eq_riemannZeta_mul_LFunction (finrank_eq_two d) hs,
+    LFunction_eq_LSeries _ hs, LFunction_eq_LSeries _ hs]
+  congr 2
+  funext n
+  change (↑(TauCeti.Multiquadratic.fundamentalDiscriminantChar _ _ n) : ℂ) = _
+  rw [fundamentalDiscriminantChar_eq_chiK, chiK_eq_legendreSym]
+  simp [Subsingleton.elim (n : ZMod 1) 1]
 
 end New.QuadField
 
@@ -371,59 +301,6 @@ lemma complex_multiplication_theta (C : CMLattice d) (σ : Gal(ℂ/QuadField d))
 
 end CMLattice
 
-/-- Grouping the ideals of a number field by their classes, as for its Dedekind zeta function. Let
-the fractional ideals `𝔟 c` represent each ideal class once, let `f 0 = 0`, let `S c` be the sum of
-`f (|N y| / N (𝔟 c))` over `y ∈ 𝔟 c`. Then `∑ c, S c` is the sum of `#𝓞ˣ · f (N I)` over the
-integral ideals `I`, as the maps `y ↦ (y) / 𝔟 c` together cover each nonzero one `#𝓞ˣ` times.
-Here `Nat.card` gives `#𝓞ˣ = 0` if there are infinitely many units. -/
-lemma hasSum_ideal_classes {K ι : Type*} [Field K] [NumberField K] [Fintype ι]
-    {𝔟 : ι → (FractionalIdeal (nonZeroDivisors (𝓞 K)) K)ˣ} (f : ℚ → ℝ)
-    (h_classes : ∀ C : ClassGroup (𝓞 K), ∃! c : ι, ClassGroup.mk K (𝔟 c) = C)
-    (hf_zero : f 0 = 0) {S : ι → ℝ}
-    (hS : ∀ c : ι,
-      HasSum (fun y : (𝔟 c).val.val ↦ f (|Algebra.norm ℚ y.val| / absNorm (𝔟 c).val)) (S c)) :
-    HasSum (fun I : Ideal (𝓞 K) ↦ Nat.card (𝓞 K)ˣ * f I.absNorm) (∑ c : ι, S c) := by
-  -- For `y ∈ 𝔟 c` let `Φ c y` be the integral ideal `(y) / 𝔟 c`. Group each sum by the fibres of
-  -- `Φ c`: a nonzero `I` is hit for one class `c` only, and there by one orbit of the units.
-  have h_quot (c : ι) (y : (𝔟 c).val.val) : ∃ J : Ideal (𝓞 K), ∀ {I : Ideal (𝓞 K)},
-      J = I ↔ (I : FractionalIdeal _ K) * (𝔟 c).val = spanSingleton _ y.val := by
-    obtain ⟨J, hJ⟩ := le_one_iff_exists_coeIdeal.1
-      (div_le_one_of_le₀ (spanSingleton_le_iff_mem.2 y.property) bot_le)
-    refine ⟨J, fun {I} ↦ ?_⟩
-    rw [← coeIdeal_inj (K := K), hJ, div_eq_iff (by simp), eq_comm]
-  choose Φ hΦ using h_quot
-  have h_norm (c : ι) (y : (𝔟 c).val.val) :
-      |Algebra.norm ℚ y.val| / absNorm (𝔟 c).val = (Φ c y).absNorm := by
-    simpa [coeIdeal_absNorm, div_eq_iff] using (congrArg absNorm ((hΦ c y).1 rfl)).symm
-  have h_fibre (I : Ideal (𝓞 K)) :
-      Nat.card (𝓞 K)ˣ * f I.absNorm = ∑ c, ∑' _ : Φ c ⁻¹' {I}, f I.absNorm := by
-    by_cases hI : I = ⊥
-    · simp [hI, hf_zero]
-    -- `𝔟 c` represents the inverse class of `I` exactly when `I * 𝔟 c` is principal
-    obtain ⟨c, ⟨z, hz⟩, h_unique⟩ :
-        ∃! c, ∃ z, (I : FractionalIdeal _ K) * (𝔟 c).val = spanSingleton _ z := by
-      -- `using!`: the two forms of the invertible ideal of `I` agree only after unfolding
-      simpa [← mul_eq_one_iff_eq_inv', ← map_mul, mk_eq_one_iff, ↓isPrincipal_iff] using!
-        h_classes (.mk K (.mk0 I (by simpa)))⁻¹
-    have h_other (c' : ι) (hc' : c' ≠ c) : ∑' _ : Φ c' ⁻¹' {I}, f I.absNorm = 0 :=
-      have : IsEmpty (Φ c' ⁻¹' {I}) := ⟨fun ⟨y, hy⟩ ↦ hc' (h_unique c' ⟨y.val, (hΦ c' y).1 hy⟩)⟩
-      tsum_empty
-    have hz_mem : z ∈ (𝔟 c).val := by
-      simpa [← spanSingleton_le_iff_mem, ← hz] using mul_le_of_le_one_left' coeIdeal_le_one
-    have hz_ne : (⟨z, hz_mem⟩ : (𝔟 c).val.val) ≠ 0 := fun h_zero ↦ by
-      simp [show z = 0 from congrArg Subtype.val h_zero, hI] at hz
-    -- the generators of `I * 𝔟 c` are the unit multiples of `z`
-    have h_orbit : Φ c ⁻¹' {I} = .range fun u : (𝓞 K)ˣ ↦ u • ⟨z, hz_mem⟩ := by
-      ext y
-      rw [Set.mem_preimage, Set.mem_singleton_iff, hΦ, hz, spanSingleton_eq_spanSingleton]
-      exact exists_congr fun u ↦ .symm Subtype.ext_iff
-    rw [Fintype.sum_eq_single c h_other, h_orbit, tsum_const, nsmul_eq_mul,
-      Nat.card_range_of_injective]
-    exact (smul_left_injective (𝓞 K) hz_ne).comp Units.val_injective
-  -- add up the sums grouped by fibres; on the fibre over `I` the summand is `f (N I)`
-  refine (hasSum_sum fun c _ ↦ (hS c).tsum_fiberwise (Φ c)).congr_fun fun I ↦ (h_fibre I).trans ?_
-  exact sum_congr rfl fun c _ ↦ tsum_congr fun ⟨y, (hy : Φ c y = I)⟩ ↦ by simp [h_norm, hy]
-
 /-- Let `f` be a family of pairs (number, ideal) over the class group such that each
 `scaledIdeal d (f c)`, the module `u 𝔞` for `f c = (u, 𝔞)`, multiplies the lattice of `A c` into
 that of `B c`, and the product of the ideals contains `1`. Then the product of the numbers is
@@ -510,48 +387,33 @@ lemma CMLattice.latticeModule_galConjugate_eq_mul (σ : Gal(ℂ/QuadField d)) {C
     (scaledIdeal_map_mul_galConjugate_le σ ((scaledIdeal_inv_mul_le_iff x).2 h_lattice.le) :)
   exact (scaledIdeal_inv_mul_le_iff _).1 h_inv
 
-/-- Let the lattices of the `E c` be `u c 𝔞 c`, for `v c = (u c, 𝔞 c)`, with ideals that represent
-each class once, and let `F c` be the sum of `(s - 1) (|l|² / (k · area))^(-s)` over the lattice of
-`E c`, `k = 2/√d`, for a real `s` with `1 < s`; the term at `l = 0` is `0`. Then
-`∑ c, F c = (s - 1) ζ(s) #𝓞ˣ L(s, χ)`, where `riemannZeta₁` is `(s - 1) ζ(s)`,
-`entireL (DirichletCharacter.legendreTwist (N := 1) 1 d)` is `L(s, χ)` and `χ` is the Legendre
-symbol modulo `d`. -/
-lemma CMLattice.riemannZeta₁_mul_entireL_eq_sum {E : ClassGroup (𝓞 (QuadField d)) → CMLattice d}
-    {v : ClassGroup (𝓞 (QuadField d)) →
-      ℂˣ × (FractionalIdeal (nonZeroDivisors (𝓞 (QuadField d))) (QuadField d))ˣ}
-    (hE : ∀ c : ClassGroup (𝓞 (QuadField d)), (E c).latticeModule = scaledIdeal d (v c))
-    (hv : ∀ g : ClassGroup (𝓞 (QuadField d)),
-      ∃! c : ClassGroup (𝓞 (QuadField d)), ClassGroup.mk (QuadField d) (v c).2 = g)
-    {s : ℝ} (hs : 1 < s) {F : ClassGroup (𝓞 (QuadField d)) → ℝ}
-    (hF : ∀ c : ClassGroup (𝓞 (QuadField d)), HasSum (fun l : (E c).periodPair.lattice ↦
-      (s - 1) * (‖l.val‖ ^ 2 / (2 / √d) / (E c).periodPair.area) ^ (-s)) (F c)) :
-    riemannZeta₁ s *
-        (Nat.card (𝓞 (QuadField d))ˣ * entireL (DirichletCharacter.legendreTwist (N := 1) 1 d) s) =
-      ↑(∑ c : ClassGroup (𝓞 (QuadField d)), F c) := by
-  have hd_pos : 0 < d := NeZero.pos d
-  -- the lattice `u 𝔞` has area `|u|² N𝔞 √d / 2`, so `|u y|² / (k · area) = |N y| / N𝔞`
-  have h_lattice (c : ClassGroup (𝓞 (QuadField d))) : HasSum (fun y : (v c).2.val.val ↦
-      (s - 1) * ((|Algebra.norm ℚ y.val| / absNorm (v c).2.val : ℚ) : ℝ) ^ (-s)) (F c) := by
-    refine ((latticeEquiv (hE c)).hasSum_iff.mpr (hF c)).congr_fun fun y ↦ ?_
-    change _ = (s - 1) * (‖((v c).1 : ℂ) * y.val‖ ^ 2 / (2 / √d) / (E c).area) ^ (-s)
-    congr 2
-    simp [field, abs_norm_eq_norm_sq, area_eq_of_eq_scaledIdeal (hE c)]
-  have h_ideals : HasSum (fun I : Ideal (𝓞 (QuadField d)) ↦
-      Nat.card (𝓞 (QuadField d))ˣ * ((s - 1) * Ideal.absNorm I ^ (-s))) (∑ c, F c) :=
-    hasSum_ideal_classes (fun r ↦ (s - 1) * r ^ (-s)) hv (by simp [(one_pos.trans hs).ne'])
-      h_lattice
-  -- `f I = (s - 1) #𝓞ˣ N(I)^(-s)`; both sides are the sum of `f`, as `ζ_K(s) = ζ(s) L(s, χ)`
-  let f (I : Ideal (𝓞 (QuadField d))) : ℂ :=
-    (s - 1) * Nat.card (𝓞 (QuadField d))ˣ * Ideal.absNorm I ^ (-(s : ℂ))
-  have h_euler : HasSum f
-      ((s - 1) * Nat.card (𝓞 (QuadField d))ˣ * eulerProd (K := QuadField d) 1 s) := by
-    simpa [f, ← Pi.one_def] using (hasSum_eulerProd (K := QuadField d) 1 (by simp) hs).mul_left
-      ((s - 1) * Nat.card (𝓞 (QuadField d))ˣ : ℂ)
-  have h_terms : HasSum f ↑(∑ c, F c) :=
-    (hasSum_ofReal.mpr h_ideals).congr_fun fun I ↦ by simp [f, ofReal_cpow, field]
-  have hs_ne : (s : ℂ) - 1 ≠ 0 := sub_ne_zero.mpr (mod_cast hs.ne')
-  rw [h_terms.unique h_euler]
-  simp [eulerProd_one_eq_zeta_mul hs, riemannZeta_eq_inv_sub_mul, field, hs.ne']
+/-- If the lattice of `C` is both `u 𝔞` and `a (ℤ τ + ℤ)`, the embedded ideal `𝔞` is
+`(a / u) (ℤ + ℤ τ)`. -/
+private lemma CMLattice.ideal_image_eq_of_eq_mul_tau {C : CMLattice d}
+    {v : ℂˣ × (FractionalIdeal (nonZeroDivisors (𝓞 (QuadField d))) (QuadField d))ˣ}
+    (hC : C.latticeModule = scaledIdeal d v) {a : ℂ} {τ : UpperHalfPlane}
+    {e : ℤ × ℤ ≃ C.periodPair.lattice}
+    (hL : ∀ p : ℤ × ℤ, (e p : ℂ) = a * (p.1 * τ + p.2)) :
+    (algebraMap (QuadField d) ℂ) '' (v.2.val : Set (QuadField d)) =
+      (a / v.1 * ·) '' (Submodule.span ℤ {(1 : ℂ), (τ : ℂ)} : Set ℂ) := by
+  ext z
+  constructor
+  · rintro ⟨y, hy, rfl⟩
+    obtain ⟨⟨m, n⟩, h⟩ := e.surjective (latticeEquiv hC ⟨y, hy⟩)
+    have he : a * (m * (τ : ℂ) + n) = (v.1 : ℂ) * y :=
+      (hL (m, n)).symm.trans (congrArg Subtype.val h)
+    exact ⟨m * (τ : ℂ) + n, Submodule.mem_span_pair.mpr ⟨n, m, by simp [add_comm]⟩, by
+      change a / (v.1 : ℂ) * _ = ↑y
+      rw [div_mul_eq_mul_div, he, mul_div_cancel_left₀ _ v.1.ne_zero]⟩
+  · rintro ⟨w, hw, rfl⟩
+    obtain ⟨n, m, rfl⟩ := Submodule.mem_span_pair.mp hw
+    have hmem : (e (m, n) : ℂ) ∈ scaledIdeal d v := hC.le (e (m, n)).property
+    obtain ⟨y, hy, h⟩ := mem_scaledIdeal.mp hmem
+    refine ⟨y, hy, ?_⟩
+    change (y : ℂ) = _
+    rw [hL] at h
+    simp only [zsmul_eq_mul, mul_one]
+    rw [div_mul_eq_mul_div, add_comm, ← h, mul_div_cancel_left₀ _ v.1.ne_zero]
 
 /-- Kronecker's limit formula summed over CM lattices `E c`, where the lattice of `E c` is `u 𝔞` for
 `v c = (u, 𝔞)` and the ideals represent each class once: the sum of the constant terms
@@ -567,44 +429,44 @@ lemma CMLattice.sum_kronecker_terms {E : ClassGroup (𝓞 (QuadField d)) → CML
         (2 * eulerMascheroniConstant - Real.log ((E c).area / (2 / √d) / π ^ 2) -
           Real.log ‖(E c).a₁ ^ 4 - 64‖ / 6) =
       classNumber (QuadField d) * (2 * eulerMascheroniConstant - chowlaSelbergConst d) := by
-  have hd_pos : 0 < d := NeZero.pos d
-  -- `F c s = (s - 1) ∑ (|l|² / (k · area))^(-s)` over the lattice of `E c`, `k = 2/√d`; at `1`
-  -- its value is `π k` (`hF₁`), its right derivative `π k` times the summand of the claim (`hF`)
-  choose F hF₁ hF hS using
-    fun c ↦ kronecker_limit (E c).periodPair (2 / √d) (by positivity)
-  set L : ℂ → ℂ := entireL (DirichletCharacter.legendreTwist (N := 1) 1 d) with hL
-  set U : ℂ := (Nat.card (𝓞 (QuadField d))ˣ : ℂ)
-  let Z (s : ℝ) : ℂ := riemannZeta₁ s * (U * L s)
-  -- on `(1, 2)` both `Z s` and `∑ c, F c s` are `(s - 1) ζ_K(s)` times the number of units
-  have h_eq : Z =ᶠ[nhdsWithin 1 (Set.Ioi 1)] fun s : ℝ ↦ ((∑ c, F c s : ℝ) : ℂ) := by
-    filter_upwards [Ioo_mem_nhdsGT one_lt_two] with s hs
-    exact riemannZeta₁_mul_entireL_eq_sum hE hv hs.1 fun c ↦ hS c s hs
-  -- compare the values and the right derivatives at `1`
-  set S : ℝ := ∑ c, (2 * eulerMascheroniConstant - Real.log ((E c).area / (2 / √d) / π ^ 2) -
-    Real.log ‖(E c).a₁ ^ 4 - 64‖ / 6) with hS_def
-  have h_sum : HasDerivWithinAt (fun s : ℝ ↦ ((∑ c, F c s : ℝ) : ℂ))
-      ((π * (2 / √d) * S : ℝ) : ℂ) (Set.Ioi 1) 1 := by
-    simpa [hF₁, disc_eq, ← mul_sum, hS_def] using
-      (HasDerivWithinAt.fun_sum (u := univ) fun c _ ↦ hF c).ofReal_comp
-  have hZ : HasDerivAt Z (deriv riemannZeta₁ 1 * (U * L 1) + riemannZeta₁ 1 * (U * deriv L 1)) 1 :=
-    ((differentiable_riemannZeta₁ _).hasDerivAt.mul
-      ((analyticAt_entireL _ 1).differentiableAt.hasDerivAt.const_mul _)).comp_ofReal
-  have h_one : Z 1 = ↑(∑ c, F c 1) :=
-    tendsto_nhds_unique (hZ.continuousAt.continuousWithinAt.congr' h_eq) h_sum.continuousWithinAt
-  -- the values give the class number formula; the number `U` of units cancels at the end
-  have h_val : U * L 1 = (classNumber (QuadField d) * (π * (2 / √d)) : ℝ) := by
-    simpa [Z, hF₁, classNumber, riemannZeta₁_one] using h_one
-  have h_der : eulerMascheroniConstant * (U * L 1) + U * deriv L 1 = (π * (2 / √d) * S : ℝ) := by
-    simpa [riemannZeta₁_one, deriv_riemannZeta₁_one] using (uniqueDiffWithinAt_Ioi 1).eq_deriv _
-      hZ.hasDerivWithinAt (h_sum.congr_of_eventuallyEq h_eq h_one)
-  have h_ne : U * L 1 ≠ 0 := by simp [h_val, classNumber_ne_zero, hd_pos.ne']
-  have h_log : logDeriv L 1 = ↑(S / classNumber (QuadField d) - eulerMascheroniConstant) := by
-    rw [logDeriv_apply, ← mul_div_mul_left _ _ (left_ne_zero_of_mul h_ne),
-      eq_sub_of_add_eq' h_der, h_val]
-    push_cast
-    field [classNumber_ne_zero, hd_pos.ne']
-  rw [chowlaSelbergConst, ← hL, h_log, ofReal_re]
-  field [classNumber_ne_zero]
+  classical
+  have hd : 0 < d := NeZero.pos d
+  -- Index the period ratios by the ideal classes of the given representatives.
+  let e : ClassGroup (𝓞 (QuadField d)) ≃ ClassGroup (𝓞 (QuadField d)) :=
+    Equiv.ofBijective (fun c ↦ ClassGroup.mk (QuadField d) (v c).2)
+      ((Function.bijective_iff_existsUnique _).2 hv)
+  choose a τ b hL ha h_area using fun c ↦ exists_lattice_eq_mul_tau (E c).periodPair
+  have hD : discr (QuadField d) = -((1 * d : ℕ) : ℤ) := by
+    rw [discr_eq_oddPrimeDiscriminant,
+      TauCeti.Multiquadratic.oddPrimeDiscriminant_of_mod_four_eq_three Fact.out, one_mul]
+  have hmean := TauCeti.NumberField.chowlaSelberg_classMean (finrank_eq_two d)
+    (algebraMap (QuadField d) ℂ) (1 * d) hD (DirichletCharacter.legendreTwist (N := 1) 1 d)
+    (fun _ hs ↦ dedekindZeta_eq_zeta_mul_legendreTwist hs) (fun g ↦ τ (e.symm g)) (fun g ↦
+      ⟨(v (e.symm g)).2, e.apply_symm_apply g, _, div_ne_zero (ha _) (v _).1.ne_zero,
+        ideal_image_eq_of_eq_mul_tau (hE _) (hL _)⟩)
+  have h_sum : ∑ c, (τ c).logPeriod = classNumber (QuadField d) *
+      (chowlaSelbergConst d + Real.log (2 * π / √d)) := by
+    have h_re := congrArg Complex.re hmean
+    rw [e.symm.sum_comp (fun c ↦ (τ c).logPeriod)] at h_re
+    simp only [ofReal_re, sub_re, one_mul] at h_re
+    have hχ := DirichletCharacter.legendreTwist_ne_one (N := 1) 1 d
+      (by grind [PrimeSevenModEight]) (by simp)
+    rw [chowlaSelbergConst, entireL, ite_eq_right hχ, logDeriv_apply]
+    field_simp [classNumber_ne_zero] at h_re
+    linarith
+  have hterm (c) : 2 * eulerMascheroniConstant - Real.log ((E c).area / (2 / √d) / π ^ 2) -
+      Real.log ‖(E c).a₁ ^ 4 - 64‖ / 6 =
+      (2 * eulerMascheroniConstant + Real.log (2 * π / √d)) - (τ c).logPeriod := by
+    rw [logPeriod_eq_of_eq_mul_tau (hL c) (ha c) (h_area c), disc_eq]
+    have hA := (area_pos (E c).periodPair).ne'
+    rw [Real.log_div (div_ne_zero hA (by positivity)) (by positivity),
+      Real.log_div hA (by positivity), Real.log_div (by norm_num) (by positivity),
+      Real.log_div (by positivity) (by positivity), Real.log_mul (by norm_num) pi_ne_zero,
+      Real.log_pow]
+    ring
+  simp_rw [hterm]
+  rw [sum_sub_distrib, h_sum, sum_const, Finset.card_univ, nsmul_eq_mul, ← classNumber]
+  ring
 
 /-- There are fractional ideals of `K`, one in each ideal class, whose product is `(1)`. -/
 lemma QuadField.exists_mk_eq_and_prod_eq_one :
@@ -618,6 +480,54 @@ lemma QuadField.exists_mk_eq_and_prod_eq_one :
   choose 𝔟 h𝔟 using h_rep
   refine ⟨fun 𝒞 ↦ 𝔟 (𝒞 ^ 2) / 𝔟 𝒞, fun 𝒞 ↦ by simp [h𝔟, sq], ?_⟩
   rw [prod_div_distrib, classGroup_sq_bijective.prod_comp 𝔟, div_self']
+
+/-- The mean of `log (area · |disc|^(1/6))` over the lattices `E 𝒞` is `log (C.area * ‖v‖ ^ 2)`:
+given `C.latticeModule = scaledIdeal d x`, fractional ideals `𝔠 𝒞` with `∏ 𝒞, 𝔠 𝒞 = 1`, lattices
+`E 𝒞` with `(E 𝒞).latticeModule = scaledIdeal d ((μ 𝒞, 𝔠 𝒞) * x)`, and `v` satisfying
+`v ^ (12 h) = ∏ 𝒞, (μ 𝒞)¹² ((E 𝒞).a₁ ^ 4 - 64)`, the sum of
+`log (E 𝒞).area + log ‖(E 𝒞).a₁ ^ 4 - 64‖ / 6` over the class group equals
+`h * (log C.area + 2 * log ‖v‖)`. -/
+private lemma CMLattice.sum_log_area_add_log_disc_eq (C : CMLattice d)
+    {x : ℂˣ × (FractionalIdeal (nonZeroDivisors (𝓞 (QuadField d))) (QuadField d))ˣ}
+    (hx : C.latticeModule = scaledIdeal d x)
+    {𝔠 : ClassGroup (𝓞 (QuadField d)) →
+      (FractionalIdeal (nonZeroDivisors (𝓞 (QuadField d))) (QuadField d))ˣ}
+    (h_prod : ∏ 𝒞 : ClassGroup (𝓞 (QuadField d)), 𝔠 𝒞 = 1)
+    {E : ClassGroup (𝓞 (QuadField d)) → CMLattice d}
+    {μ : ClassGroup (𝓞 (QuadField d)) → ℂˣ}
+    (hE : ∀ 𝒞 : ClassGroup (𝓞 (QuadField d)),
+      (E 𝒞).latticeModule = scaledIdeal d ((μ 𝒞, 𝔠 𝒞) * x))
+    {v : ℂ} (hv : v ^ (12 * classNumber (QuadField d)) =
+      ∏ 𝒞 : ClassGroup (𝓞 (QuadField d)), (μ 𝒞 : ℂ) ^ 12 * ((E 𝒞).a₁ ^ 4 - 64)) :
+    ∑ 𝒞, (Real.log (E 𝒞).area + Real.log ‖(E 𝒞).a₁ ^ 4 - 64‖ / 6) =
+      classNumber (QuadField d) * (Real.log C.area + 2 * Real.log ‖v‖) := by
+  have h_norm : ∏ 𝒞, (absNorm (𝔠 𝒞).val : ℝ) = 1 := by
+    simp [← Rat.cast_prod, ← map_prod, ← Units.coe_prod, h_prod]
+  have h_norm_ne (𝒞 : ClassGroup (𝓞 (QuadField d))) : (absNorm (𝔠 𝒞).val : ℝ) ≠ 0 :=
+    prod_ne_zero_iff.1 (h_norm.trans_ne one_ne_zero) 𝒞 (mem_univ 𝒞)
+  have h_log_norm : ∑ 𝒞, Real.log (absNorm (𝔠 𝒞).val : ℝ) = 0 := by
+    rw [← Real.log_prod fun 𝒞 _ ↦ h_norm_ne 𝒞, h_norm, Real.log_one]
+  have h_log_area (𝒞 : ClassGroup (𝓞 (QuadField d))) :
+      Real.log (E 𝒞).area = 2 * Real.log ‖(μ 𝒞 : ℂ)‖ + Real.log (absNorm (𝔠 𝒞).val : ℝ) +
+        Real.log C.area := by
+    have h_area : (E 𝒞).area = ‖(μ 𝒞 : ℂ)‖ ^ 2 * absNorm (𝔠 𝒞).val * C.area := by
+      simp [area_eq_of_eq_scaledIdeal (hE 𝒞), area_eq_of_eq_scaledIdeal hx, field]
+    rw [h_area, Real.log_mul (mul_ne_zero (by simp) (h_norm_ne 𝒞)) (area_pos _).ne',
+      Real.log_mul (by simp) (h_norm_ne 𝒞), Real.log_pow, Nat.cast_ofNat]
+  have h_log_v : 12 * (classNumber (QuadField d) : ℝ) * Real.log ‖v‖ =
+      ∑ 𝒞, (12 * Real.log ‖(μ 𝒞 : ℂ)‖ + Real.log ‖(E 𝒞).a₁ ^ 4 - 64‖) := by
+    have h_disc (𝒞 : ClassGroup (𝓞 (QuadField d))) : ‖(E 𝒞).a₁ ^ 4 - 64‖ ≠ 0 :=
+      norm_ne_zero_iff.2 (by simpa [← disc_eq] using weierstrass_disc_ne_zero _)
+    have h_root : ‖v‖ ^ (12 * classNumber (QuadField d)) =
+        ∏ 𝒞, ‖(μ 𝒞 : ℂ)‖ ^ 12 * ‖(E 𝒞).a₁ ^ 4 - 64‖ := by
+      rw [← norm_pow, hv]
+      simp
+    have h_log_root := congrArg Real.log h_root
+    rw [Real.log_prod fun 𝒞 _ ↦ mul_ne_zero (by simp) (h_disc 𝒞)] at h_log_root
+    simpa [Real.log_pow, Real.log_mul, h_disc, mul_assoc] using h_log_root
+  simp only [h_log_area, sum_add_distrib, ← mul_sum, ← sum_div, sum_const, nsmul_eq_mul,
+    Finset.card_univ, classNumber, h_log_norm] at h_log_v ⊢
+  linear_combination -h_log_v / 6
 
 /-- Given a CM lattice `C` for `K = ℚ(√-d)` with `C.latticeModule = scaledIdeal d x`, fractional
 ideals `𝔠 𝒞` representing every ideal class with `∏ 𝒞, 𝔠 𝒞 = 1`, CM lattices `E 𝒞` with
@@ -643,35 +553,7 @@ private lemma CMLattice.area_mul_norm_sq_eq_of_pow_eq (C : CMLattice d)
         classNumber (QuadField d) * (2 * eulerMascheroniConstant - chowlaSelbergConst d) :=
     sum_kronecker_terms hE (by simp [h_class, ← eq_mul_inv_iff_mul_eq])
   -- the mean of `log (area · |disc|^(1/6))` over the `E 𝒞` is `log (area C * ‖v‖ ^ 2)`
-  have h_norm : ∏ 𝒞, (absNorm (𝔠 𝒞).val : ℝ) = 1 := by
-    simp [← Rat.cast_prod, ← map_prod, ← Units.coe_prod, h_prod]
-  have h_norm_ne (𝒞 : ClassGroup (𝓞 (QuadField d))) : (absNorm (𝔠 𝒞).val : ℝ) ≠ 0 :=
-    prod_ne_zero_iff.1 (h_norm.trans_ne one_ne_zero) 𝒞 (mem_univ 𝒞)
-  have h_log_norm : ∑ 𝒞, Real.log (absNorm (𝔠 𝒞).val : ℝ) = 0 := by
-    rw [← Real.log_prod fun 𝒞 _ ↦ h_norm_ne 𝒞, h_norm, Real.log_one]
-  have h_log_area (𝒞 : ClassGroup (𝓞 (QuadField d))) :
-      Real.log (E 𝒞).area = 2 * Real.log ‖(μ 𝒞 : ℂ)‖ + Real.log (absNorm (𝔠 𝒞).val : ℝ) +
-        Real.log C.area := by
-    have h_area : (E 𝒞).area = ‖(μ 𝒞 : ℂ)‖ ^ 2 * absNorm (𝔠 𝒞).val * C.area := by
-      simp [area_eq_of_eq_scaledIdeal (hE 𝒞), area_eq_of_eq_scaledIdeal hx, field]
-    rw [h_area, Real.log_mul (mul_ne_zero (by simp) (h_norm_ne 𝒞)) (area_pos _).ne',
-      Real.log_mul (by simp) (h_norm_ne 𝒞), Real.log_pow, Nat.cast_ofNat]
-  have h_log_v : 12 * (classNumber (QuadField d) : ℝ) * Real.log ‖v‖ =
-      ∑ 𝒞, (12 * Real.log ‖(μ 𝒞 : ℂ)‖ + Real.log ‖(E 𝒞).a₁ ^ 4 - 64‖) := by
-    have h_disc (𝒞 : ClassGroup (𝓞 (QuadField d))) : ‖(E 𝒞).a₁ ^ 4 - 64‖ ≠ 0 :=
-      norm_ne_zero_iff.2 (by simpa [← disc_eq] using weierstrass_disc_ne_zero _)
-    have h_root : ‖v‖ ^ (12 * classNumber (QuadField d)) =
-        ∏ 𝒞, ‖(μ 𝒞 : ℂ)‖ ^ 12 * ‖(E 𝒞).a₁ ^ 4 - 64‖ := by
-      rw [← norm_pow, hv]
-      simp
-    have h_log_root := congrArg Real.log h_root
-    rw [Real.log_prod fun 𝒞 _ ↦ mul_ne_zero (by simp) (h_disc 𝒞)] at h_log_root
-    simpa [Real.log_pow, Real.log_mul, h_disc, mul_assoc] using h_log_root
-  have h_mean : ∑ 𝒞, (Real.log (E 𝒞).area + Real.log ‖(E 𝒞).a₁ ^ 4 - 64‖ / 6) =
-      classNumber (QuadField d) * (Real.log C.area + 2 * Real.log ‖v‖) := by
-    simp only [h_log_area, sum_add_distrib, ← mul_sum, ← sum_div, sum_const, nsmul_eq_mul,
-      Finset.card_univ, classNumber, h_log_norm] at h_log_v ⊢
-    linear_combination -h_log_v / 6
+  have h_mean := C.sum_log_area_add_log_disc_eq hx h_prod hE hv
   have hd_pos : 0 < d := NeZero.pos d
   have h_log : Real.log C.area + 2 * Real.log ‖v‖ =
       chowlaSelbergConst d + Real.log (2 / √d) + 2 * Real.log π := by

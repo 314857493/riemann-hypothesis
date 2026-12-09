@@ -160,6 +160,31 @@ private lemma inv_atPlace_ofSplitPlace_star_mem_basicDoubleCoset_iff (j : ℕ)
     ← mapMatrix_apply, ← map_det]
   aesop
 
+/-- The transport homomorphism `GL_n(E_w̄) →* GL_n(E_w)` sending a matrix embedded at `w̄` to its
+component at `w`. -/
+private noncomputable abbrev splitStarMap : GL n (LocField (star w)) →* GL n (LocField w) :=
+  (atPlace w).comp (ofSplitPlace (n := n) hw.star)
+
+/-- For a split place `w`, `splitStarMap hw : GL_n(E_w̄) →* GL_n(E_w)` is surjective, preserves
+the maximal compact subgroup `localIntGL`, and satisfies
+`ofSplitPlace hw.star g = ofSplitPlace hw (splitStarMap hw g)` for all `g`. -/
+private lemma splitStarMap_surjective_and_eq :
+    Function.Surjective (splitStarMap (n := n) hw) ∧
+    (∀ g : GL n (LocField (star w)),
+      splitStarMap (n := n) hw g ∈ localIntGL n w ↔ g ∈ localIntGL n (star w)) ∧
+    ∀ g : GL n (LocField (star w)),
+      ofSplitPlace hw.star g = ofSplitPlace hw (splitStarMap (n := n) hw g) := by
+  refine ⟨fun g ↦ ?_, fun g ↦ ?_, fun g ↦ ?_⟩
+  · -- `splitStarMap hw` is onto: the groups embedded at `w` and at `w̄` have the same image.
+    obtain ⟨a, ha⟩ := (range_ofSplitPlace hw.star).ge
+      (supportedOn_star.ge (ofSplitPlace_mem_supportedOn (n := n) hw g))
+    exact ⟨a, by simp [splitStarMap, ha]⟩
+  · -- `splitStarMap hw` matches the maximal compact subgroups.
+    simp [splitStarMap, ← atPlace_star_mem_iff]
+  · -- Both elements are supported at `w, w̄` with the same `w`-component.
+    exact eq_of_supportedOn (supportedOn_star.le (ofSplitPlace_mem_supportedOn hw.star g))
+      (ofSplitPlace_mem_supportedOn hw (splitStarMap hw g)) (by simp [splitStarMap])
+
 /-- For `w` split and `v` spherical at `w`, the vector `T_{w̄,j} v` is the action on `v`, through
 `GL_n(E_w)`, of the indicator function of the inverse of the double coset of `diag (ϖ 1_j, 1)`. -/
 lemma heckeSplit_star (j : ℕ) (hv : v ∈ sphericalAt π w) :
@@ -168,28 +193,14 @@ lemma heckeSplit_star (j : ℕ) (hv : v ∈ sphericalAt π w) :
         (fun g : GL n (LocField w) ↦ (basicDoubleCoset n w j).indicator 1 g⁻¹) v := by
   -- Transport the operator along `φ : GL_n(E_w̄) → G_f → GL_n(E_w)`, which by `atPlace_star` is
   -- the conjugate transpose inverse; `heckeFun_comp` asks for the facts below.
-  let φ : GL n (LocField (star w)) →* GL n (LocField w) :=
-    (atPlace w).comp (ofSplitPlace (n := n) hw.star)
+  let φ : GL n (LocField (star w)) →* GL n (LocField w) := splitStarMap hw
+  obtain ⟨h_surj, h_level, h_eq⟩ :
+      Function.Surjective φ ∧
+      (∀ g : GL n (LocField (star w)), φ g ∈ localIntGL n w ↔ g ∈ localIntGL n (star w)) ∧
+      ∀ g : GL n (LocField (star w)), ofSplitPlace hw.star g = ofSplitPlace hw (φ g) :=
+    splitStarMap_surjective_and_eq hw
   have h_right_inv := indicator_basicDoubleCoset_mul_inv (A := A) (n := n) (w := w) j
-  have h_finite : HasFiniteCosets (localIntGL n (star w))
-    ((basicDoubleCoset n (star w) j).indicator (1 : GL n (LocField (star w)) → A)) := by simp
-  -- `φ` is onto: the groups embedded at `w` and at `w̄` have the same image.
-  have h_surj : Function.Surjective φ := by
-    intro g
-    obtain ⟨a, ha⟩ := (range_ofSplitPlace hw.star).ge
-      (supportedOn_star.ge (ofSplitPlace_mem_supportedOn (n := n) hw g))
-    exact ⟨a, by simp [φ, ha]⟩
-  -- `φ` matches the maximal compact subgroups.
-  have h_level (g : GL n (LocField (star w))) :
-    φ g ∈ localIntGL n w ↔ g ∈ localIntGL n (star w) := by
-    simp [φ, ← atPlace_star_mem_iff]
-  -- The two actions agree: both elements are supported at `w, w̄` with the same `w`-component.
-  have h_act (g : GL n (LocField (star w))) :
-      π (ofSplitPlace hw.star g) v = π (ofSplitPlace hw (φ g)) v := by
-    have h_eq : ofSplitPlace hw.star g = ofSplitPlace hw (φ g) :=
-      eq_of_supportedOn (supportedOn_star.le (ofSplitPlace_mem_supportedOn hw.star g))
-        (ofSplitPlace_mem_supportedOn hw (φ g)) (by simp [φ])
-    rw [h_eq]
+  have h_finite := (isHeckeFunction_basicDoubleCoset (A := A) (n := n) (w := star w) j).1
   -- The conditions defining `basicDoubleCoset` are stable under the conjugate transpose.
   have h_fun (g : GL n (LocField (star w))) :
       (basicDoubleCoset n (star w) j).indicator (1 : GL n (LocField (star w)) → A) g =
@@ -197,8 +208,8 @@ lemma heckeSplit_star (j : ℕ) (hv : v ∈ sphericalAt π w) :
     Set.indicator_eq_indicator
       (inv_atPlace_ofSplitPlace_star_mem_basicDoubleCoset_iff hw j g).symm rfl
   rw [heckeSplit_eq_heckeFun]
-  exact heckeFun_comp φ h_right_inv ((mem_sphericalAt_iff hw).mp hv) h_finite h_surj h_level h_act
-    h_fun
+  exact heckeFun_comp φ h_right_inv ((mem_sphericalAt_iff hw).mp hv) h_finite h_surj h_level
+    (fun g ↦ congrArg (π · v) (h_eq g)) h_fun
 
 /-- For a uniformiser `ϖ` of `E_w`, `n = i + j` and `v` spherical at the split place `w`: applying
 `T_{w̄,i}` and then the scalar matrix `ϖ` embedded at `w` gives `T_{w,j} v`. -/
@@ -263,19 +274,6 @@ lemma heckeSplit_mem_levelSpace (j : ℕ) (hv : v ∈ sphericalAt π w) {K : Sub
 
 end SplitPlace
 
-omit [IsCMField E] in
-/-- The function `g ↦ 1_D(g⁻¹)`, for `D` the double coset `New.basicDoubleCoset n w j`, is
-bi-invariant under `GL_n(O_w)` and lives on finitely many cosets. -/
-private lemma isHeckeFunction_basicDoubleCoset_inv (w : FinPlace E) (j : ℕ) :
-    IsHeckeFunction (A := A) (localIntGL n w)
-      (fun g : GL n (LocField w) ↦ (basicDoubleCoset n w j).indicator 1 g⁻¹) := by
-  -- Part (a) of `IsHeckeFunction.heckeFun_adjoint` holds for any pairing: take the zero pairing
-  -- on the trivial representation and the vector `0`.
-  have h_zero : (0 : A) ∈ levelSpace (Representation.trivial A (GL n (LocField w)) A)
-    (localIntGL n w) := zero_mem _
-  exact ((isHeckeFunction_basicDoubleCoset j).heckeFun_adjoint (σ := RingHom.id A) (Z := A) 0
-    h_zero (by simp) h_zero).left
-
 /-- Hecke operators at split places `w` and `u` commute on a vector `v` spherical at both:
 `T_{w,i} T_{u,j} v = T_{u,j} T_{w,i} v`. A case of the commutativity of the spherical Hecke
 algebra. -/
@@ -295,7 +293,7 @@ lemma heckeSplit_comm (hw : w.IsSplit) (hu : u.IsSplit) (i j : ℕ) (hv : v ∈ 
       heckeSplit_mem_levelSpace hw i hv inf_le_left hv
     rw [heckeSplit_star hw j h_Tv_sph, heckeSplit_star hw j hv, heckeSplit_eq_heckeFun π hw i]
     exact (isHeckeFunction_basicDoubleCoset i).heckeFun_comm
-      (isHeckeFunction_basicDoubleCoset_inv w j)
+      ((isHeckeFunction_basicDoubleCoset j).dual (RingHom.id A))
       h_sph
   · -- different pairs of places: elements supported at `u, ū` are trivial at `w`, so commute with
     -- `T_{w,i}` (`heckeSplit_comm_of_trivialOn`)

@@ -707,6 +707,10 @@ namespace New.Space
 variable {E n : Type} {s : n → ℤˣ} [Field E] [CMType E] [Fintype n] [DecidableEq n]
   {V : Space E n s} {e : GInf E s → ℂ} {F : G E s → ℂ} {B : ℕ}
 
+/-- The product over the infinite places of `E` of the operator norms of a real point `z`. -/
+private noncomputable abbrev archNormProd (z : GInf E s) : ℝ :=
+  ∏ w : InfinitePlace E, ‖(z w : Matrix n n ℂ)‖
+
 /-- Conjugation by a real point `z` multiplies the distance to `1` by at most `‖z‖ ^ 2`, where `‖z‖`
 is the product over the infinite places of the operator norms. -/
 lemma dist_conj_one_le [Nonempty n] (z x : GInf E s) :
@@ -721,7 +725,7 @@ lemma dist_conj_one_le [Nonempty n] (z x : GInf E s) :
     _ = ‖(z w : Matrix n n ℂ)‖ ^ 2 * dist (x w) 1 := by
       rw [← dist_eq_norm, mul_right_comm, ← sq]
       rfl
-    _ ≤ (∏ w : InfinitePlace E, ‖(z w : Matrix n n ℂ)‖) ^ 2 * dist x 1 := by
+    _ ≤ archNormProd z ^ 2 * dist x 1 := by
       gcongr
       exacts [(le_prod_opNorm z).2 w, dist_le_pi_dist x 1 w]
 
@@ -746,10 +750,9 @@ lemma exists_norm_sub_le_half (he : IsCuspKernel B e) (j : ℕ) : ∃ δ₀ : �
       (_h_near : dist u 1 ≤ δ₀), ‖f (g * (u, 1)) - f g‖ ≤ C / 2 := by
   -- The bump `α` reproduces `e`, so `f = R(α) f`. The constant `c` bounds the norm on
   -- `Ω = Z_1 · supp α`, and translation by `Z_{δ₀}` moves `α` by at most `c ^ (-j) / 2` in `L¹`.
-  let size (z : GInf E s) : ℝ := ∏ w : InfinitePlace E, ‖(z w : Matrix n n ℂ)‖
   obtain ⟨α, -, hα⟩ := he.exists_realConv_realConv_eq
   let Ω : Set (GInf E s) := image2 (fun u x ↦ u * x) (Metric.closedBall 1 1) (tsupport α)
-  obtain ⟨c, one_le_c, hc⟩ : ∃ c : ℝ, 1 ≤ c ∧ ∀ y ∈ size '' Ω, y ≤ c :=
+  obtain ⟨c, one_le_c, hc⟩ : ∃ c : ℝ, 1 ≤ c ∧ ∀ y ∈ archNormProd '' Ω, y ≤ c :=
     (((isCompact_closedBall 1 1).mul α.hasCompactSupport).bddAbove_image (by fun_prop)).exists_ge 1
   obtain ⟨r, _, h_translate⟩ : ∃ r : ℝ, 0 < r ∧ ∀ ⦃u : GInf E s⦄, dist u 1 ≤ r →
       ∫ x : GInf E s, ‖α (u⁻¹ * x) - α x‖ < (c ^ j)⁻¹ / 2 :=
@@ -759,7 +762,7 @@ lemma exists_norm_sub_le_half (he : IsCuspKernel B e) (j : ℕ) : ∃ δ₀ : �
   have h_fix_α : realConv α f = f := by
     simpa only [h_fix] using hα f (.of_continuous ⟨T, h_bound⟩ h_cont)
   have h_le (v : GInf E s) (hv : α (u⁻¹ * v) ≠ α v) : ‖f (g * (v, 1))‖ ≤ C * c ^ j := by
-    suffices hvΩ : v ∈ Ω by grw [h_growth v, ← hc _ (mem_image_of_mem size hvΩ)]
+    suffices hvΩ : v ∈ Ω by grw [h_growth v, ← hc _ (mem_image_of_mem archNormProd hvΩ)]
     rcases hv.ne_or_ne 0 with h_left | h_right
     · exact ⟨u, h_near.trans inf_le_right, _, subset_closure h_left, mul_inv_cancel_left u v⟩
     · exact ⟨1, Metric.mem_closedBall_self zero_le_one, v, subset_closure h_right, one_mul v⟩
@@ -787,21 +790,22 @@ theorem exists_norm_le_of_radicalCovered (he : IsCuspKernel B e) [Nonempty n] (j
   -- The mean of `f` along the radical vanishes, so `f (g z)` is bounded by an oscillation, which is
   -- small as long as `δ ‖z‖ ^ 2` is; the other real `z` get a small weight. So every bound for
   -- `|f (g z)| ‖z‖ ^ (-2 j)` can be halved until it reaches `(δ / δ₀) ^ j T`.
-  let size (z : GInf E s) : ℝ := ∏ w : InfinitePlace E, ‖(z w : Matrix n n ℂ)‖
-  have one_le_size (z : GInf E s) : 1 ≤ size z := (le_prod_opNorm z).1
-  have size_mul_le (z v : GInf E s) : size (z * v) ≤ size z * size v := prod_opNorm_mul_le z v
-  have weight_pos (z : GInf E s) : 0 < size z ^ (2 * j) := by positivity [one_le_size z]
+  have one_le_size (z : GInf E s) : 1 ≤ archNormProd z := (le_prod_opNorm z).1
+  have size_mul_le (z v : GInf E s) : archNormProd (z * v) ≤ archNormProd z * archNormProd v :=
+    prod_opNorm_mul_le z v
+  have weight_pos (z : GInf E s) : 0 < archNormProd z ^ (2 * j) := by positivity [one_le_size z]
   obtain ⟨δ₀, hδ₀, h_osc⟩ := exists_norm_sub_le_half he (2 * j)
   refine ⟨δ₀, hδ₀, fun J _ W g δ X hX_ne hX h_cover f T h_cont h_bound h_fix h_level h_inv ↦ ?_⟩
   obtain ⟨γ, -, hγ, -⟩ := h_cover 1 ((W.move g).radical X).one_mem
   have hδ : 0 ≤ δ := dist_nonneg.trans hγ
   have hT_nonneg : 0 ≤ T := (norm_nonneg _).trans (h_bound 1)
-  suffices h_weighted : ∀ z : GInf E s, ‖f (g * (z, 1))‖ / size z ^ (2 * j) ≤ (δ / δ₀) ^ j * T by
-    simpa [Prod.mk_one_one, size] using h_weighted 1
+  suffices h_weighted :
+      ∀ z : GInf E s, ‖f (g * (z, 1))‖ / archNormProd z ^ (2 * j) ≤ (δ / δ₀) ^ j * T by
+    simpa [Prod.mk_one_one, archNormProd] using h_weighted 1
   refine le_of_halving (B := T)
     (fun z ↦ (div_le_self (norm_nonneg _) (one_le_pow₀ (one_le_size z))).trans (h_bound _))
     (by positivity) fun C _ hC z ↦ ?_
-  rcases le_total (size z ^ 2 * δ) δ₀ with h_small | _
+  rcases le_total (archNormProd z ^ 2 * δ) δ₀ with h_small | _
   · -- Halving: `g x z = g z u` with `u = z⁻¹ x z` in `Z_{δ₀}`.
     refine .inl ((div_le_iff₀ (weight_pos z)).2 (norm_le_of_oscillation he hX_ne hX h_cover
       h_cont h_bound h_fix h_level h_inv z fun x _ ↦ ?_))
@@ -809,15 +813,15 @@ theorem exists_norm_le_of_radicalCovered (he : IsCuspKernel B e) [Nonempty n] (j
       ((dist_conj_one_le z x).trans (by gcongr)).trans h_small
     have h_conj : g * (x * z, 1) = g * (z, 1) * (z⁻¹ * x * z, 1) := by simp [mul_assoc]
     have h_growth (v : GInf E s) :
-        ‖f (g * (z, 1) * (v, 1))‖ ≤ C * size z ^ (2 * j) * size v ^ (2 * j) :=
+        ‖f (g * (z, 1) * (v, 1))‖ ≤ C * archNormProd z ^ (2 * j) * archNormProd v ^ (2 * j) :=
       calc _ = ‖f (g * (z * v, 1))‖ := by rw [mul_assoc, Prod.mk_mul_mk z, one_mul]
-        _ ≤ C * size (z * v) ^ (2 * j) := (div_le_iff₀ (weight_pos _)).1 (hC _)
-        _ ≤ C * (size z * size v) ^ (2 * j) := by grw [size_mul_le z v]
-        _ = C * size z ^ (2 * j) * size v ^ (2 * j) := by rw [mul_pow, mul_assoc]
+        _ ≤ C * archNormProd (z * v) ^ (2 * j) := (div_le_iff₀ (weight_pos _)).1 (hC _)
+        _ ≤ C * (archNormProd z * archNormProd v) ^ (2 * j) := by grw [size_mul_le z v]
+        _ = C * archNormProd z ^ (2 * j) * archNormProd v ^ (2 * j) := by rw [mul_pow, mul_assoc]
     rw [h_conj, div_mul_eq_mul_div]
     exact h_osc f T _ (g * (z, 1)) _ h_cont h_bound h_fix (by positivity) h_growth h_near
   · -- For the other `z` the weight is at most `(δ / δ₀) ^ j`.
-    have h_weight : 1 ≤ (δ / δ₀) ^ j * size z ^ (2 * j) := by
+    have h_weight : 1 ≤ (δ / δ₀) ^ j * archNormProd z ^ (2 * j) := by
       rw [pow_mul, ← mul_pow]
       exact one_le_pow₀ (by rwa [div_mul_eq_mul_div, one_le_div hδ₀, mul_comm])
     refine .inr ((div_le_iff₀ (weight_pos z)).2 ?_)

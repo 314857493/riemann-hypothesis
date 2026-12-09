@@ -3,6 +3,7 @@ module
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.RingTheory.PiTensorProduct
 import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
+import TauCeti.RingTheory.Valuation.Basic
 public import Lib.Shimura.ThetaModuli.FlatClosure
 public import Lib.Shimura.ThetaNormality.NormalGeneration
 public import Lib.Shimura.Uniformisation.AdelicFrames
@@ -377,6 +378,12 @@ transported through the period map. -/
 def PeriodMap.intAction : 𝓞 E →+* V →L[ℂ] V :=
   x.isPeriodMap.complexMul.comp (cmEmbedding.comp (algebraMap (𝓞 E) E))
 
+/-- Multiplication by `β₁ = |T|β − ⌊|T|/2⌋` (`New.PEL.rescaledBeta`) sends `u` to
+`β (|T| • u) - ⌊|T|/2⌋ • u`. -/
+lemma PeriodMap.intAction_rescaledBeta (u : V) : x.intAction D.rescaledBeta u =
+    x.intAction D.β (Nat.card D.dualTorsion • u) - (Nat.card D.dualTorsion / 2) • u := by
+  simp [PEL.rescaledBeta]
+
 variable (D g ℓ V) in
 /-- A theta torus is a polarised period map in which ℓ is a reflection and multiplication by c̄ is
 adjoint to multiplication by c for B. Also, some isomorphism V ≅ `New.Variety.BallFibre` makes each
@@ -537,10 +544,8 @@ lemma intAction_rescaledBeta_mem_latticeOver (h_le : S ≤ D.dualTorsion) (hu : 
   have h_β : x.intAction D.β (Nat.card D.dualTorsion • u) ∈ x.periodLattice :=
     x.intAction_mem_periodLattice D.β _
       (x.card_nsmul_mem_periodLattice (x.latticeOver_mono h_le hu))
-  have h_eq : x.intAction D.rescaledBeta u =
-      x.intAction D.β (Nat.card D.dualTorsion • u) - (Nat.card D.dualTorsion / 2) • u := by
-        simp [rescaledBeta]
-  simpa only [h_eq] using _root_.sub_mem (x.latticeOver_mono bot_le h_β) (nsmul_mem hu _)
+  simpa only [x.intAction_rescaledBeta u] using
+    _root_.sub_mem (x.latticeOver_mono bot_le h_β) (nsmul_mem hu _)
 
 /-- e(β₁u, w) + e(u, β₁w) = e(u, w) for the Riemann form e of B, where β₁ is `D.rescaledBeta`. -/
 lemma riemannForm_intAction_rescaledBeta (u w : V) :
@@ -646,9 +651,6 @@ lemma riemannPhase_rescaledBeta_eq (hu : u ∈ x.latticeOver D.dualTorsion)
       (x.automorphyForm.riemannForm u (x.periodPoint z - x.periodPoint y)) = 1 :=
     Real.fourierChar_eq_one_iff.mpr <|
       x.dualLattice_periodLattice.ge hu _ (x.sub_mem_periodLattice_iff.mpr hzy)
-  have h_rescaled : x.intAction D.rescaledBeta u =
-      x.intAction D.β (Nat.card D.dualTorsion • u) - (Nat.card D.dualTorsion / 2) • u := by
-    simp [rescaledBeta]
   -- Express `e(β₁ u, y)` as `e(z, ⌊#T / 2⌋ • u)` plus the two integer-valued terms above.
   have h_form : x.automorphyForm.riemannForm (x.intAction D.rescaledBeta u) (x.periodPoint y) =
       -x.automorphyForm.riemannForm (x.periodPoint y)
@@ -656,7 +658,8 @@ lemma riemannPhase_rescaledBeta_eq (hu : u ∈ x.latticeOver D.dualTorsion)
         x.automorphyForm.riemannForm (x.periodPoint z) ((Nat.card D.dualTorsion / 2) • u) +
         (Nat.card D.dualTorsion / 2) •
           x.automorphyForm.riemannForm u (x.periodPoint z - x.periodPoint y) := by
-    simp [h_rescaled, riemannForm_swap (x.periodPoint y), riemannForm_swap u (x.periodPoint z)]
+    simp [x.intAction_rescaledBeta u, riemannForm_swap (x.periodPoint y),
+      riemannForm_swap u (x.periodPoint z)]
   simp only [RealComplexForm.riemannPhase, h_form, map_add_eq_mul, map_neg_eq_inv,
     map_nsmul_eq_pow, h_beta, h_zy, inv_one, one_pow, one_mul, mul_one]
 
@@ -793,6 +796,8 @@ lemma thetaCoord_mem_thetaSpace_lagrangian :
       fun l : V ↦ x.multiplier l * x.automorphyForm.riemannPhase l (x.torsionLift t) :=
   smul_mem _ _ (thetaShift_mem x.lagrangianTheta_mem_thetaSpace_lagrangian (x.torsionLift t))
 
+/-- Shows each `θ_t` is a nonzero element of the theta space, as needed for
+`thetaNorm_pos`, `thetaCoord_vector_ne_zero`, and power arguments in `RiemannRelation.lean`. -/
 lemma thetaCoord_ne_zero : x.thetaCoord t ≠ 0 := by
   -- Translating back by `-x.torsionLift t` gives a nonzero multiple of `x.lagrangianTheta`.
   refine ne_of_apply_ne (x.automorphyForm.thetaShift (-x.torsionLift t)) ?_
@@ -933,7 +938,7 @@ lemma valuation_multiplier_mul_bicharacter_eq_one (v : Valuation ℂ NNReal)
   -- over `T` into `x.periodLattice`.
   have h_val : ∀ {w : V}, w ∈ x.latticeOver D.dualTorsion →
       v (cexp (Real.pi * I * x.automorphyForm.riemannForm (x.intAction D.rescaledBeta u) w)) = 1 :=
-    fun hw ↦ valuation_eq_one_of_pow_eq_one (by simp [Nat.card_pos.ne'])
+    fun hw ↦ v.map_eq_one_of_pow_eq_one (by simp [Nat.card_pos.ne'])
       (x.isAppellHumbert_periodLattice.exp_riemannForm_pow_eq_one
         (x.card_nsmul_mem_periodLattice (x.intAction_rescaledBeta_mem_latticeOver le_rfl hu))
         (x.card_nsmul_mem_periodLattice hw))
@@ -981,10 +986,6 @@ lemma hasGoodReduction_one :
   -- is 1 unless the function is zero; a product of nonzero entire functions is nonzero.
   -- `@` names the theta functions, which are implicit arguments of `LatticeForm.sizes`.
   rintro B C _ _ @⟨_, f, -, hf, -⟩ @⟨_, f', -, hf', -⟩
-  -- A nonzero entire function has theta norm `1`.
-  have h_norm_one : ∀ (B : LatticeForm x.periodLattice) (f : V → ℂ), Differentiable ℂ f →
-      f ≠ 0 → B.thetaNorm 1 f = 1 :=
-    fun B _ hf hf_ne ↦ thetaNorm_one_eq_one x B hf hf_ne
   -- The three sup norms are `0` or `1`.
   rw [← sizeAt_mul]
   change (B + C).thetaNorm 1 (f * f') = B.thetaNorm 1 f * C.thetaNorm 1 f'
@@ -994,8 +995,8 @@ lemma hasGoodReduction_one :
   · simp [hf'_zero, thetaNorm_zero]
   have h_prod_ne : f * f' ≠ 0 := fun h_prod ↦
     hf'_zero (eq_zero_of_differentiable_of_mul_eq_zero hf hf' h_prod hf_zero)
-  rw [h_norm_one (B + C) (f * f') (hf.mul hf') h_prod_ne, h_norm_one B f hf hf_zero,
-    h_norm_one C f' hf' hf'_zero, mul_one]
+  rw [thetaNorm_one_eq_one x (B + C) (hf.mul hf') h_prod_ne, thetaNorm_one_eq_one x B hf hf_zero,
+    thetaNorm_one_eq_one x C hf' hf'_zero, mul_one]
 
 /-- For a valuation `v` on `ℂ`, every theta coordinate `θ_i` has the theta norm of `θ_0`. The theta
 norm of f is the supremum, over torsion points a, of the size v(exp(-B(a, a)/2)·f(a)). -/
@@ -1064,11 +1065,13 @@ lemma thetaCoord_vector_ne_zero (z : V) : (x.thetaCoord · z) ≠ 0 := by
   -- Some theta function of degree `D.paddedNorm` does not vanish at `z`; by `formSpan_eq_normBall`
   -- it lies in the span of degree-`D.paddedNorm` monomials in `x.thetaCoord`, contradiction.
   intro h_zero
+  have hθ := x.thetaCoord_mem_thetaSpace 0
+  have hθ_ne := x.thetaCoord_ne_zero 0
   obtain ⟨f, hf, hfz⟩ :=
-    x.isAppellHumbert_periodLattice.exists_mem_thetaSpace_nsmul_apply_ne_zero z D.paddedNorm
-      x.hasGoodReduction_one.one_lt
+    x.isAppellHumbert_periodLattice.exists_mem_thetaSpace_nsmul_apply_ne_zero_of_ne_zero
+      hθ hθ_ne z D.paddedNorm x.hasGoodReduction_one.one_lt
   obtain ⟨c, f₀, h_ball, rfl, -⟩ := (x.hasGoodReduction_one.pow 1).exists_eq_smul_normBall
-    (pow (x.thetaCoord_mem_thetaSpace 0) (D.paddedNorm ^ 1)) (by simp [thetaCoord_ne_zero])
+    (pow hθ (D.paddedNorm ^ 1)) (by simp [hθ_ne])
     (g := f) (by simpa using hf)
   rw [← x.formSpan_eq_normBall 1 x.hasGoodReduction_one] at h_ball
   set ev := mapHom (Pi.evalAlgHom (1 : Valuation ℂ NNReal).valuationSubring (fun _ : V ↦ ℂ) z)

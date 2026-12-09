@@ -163,44 +163,55 @@ private lemma exists_maximalIdeal_smul_one_of_valuation_lt_one {y : CFlat}
   rw [hc] at h_inv
   exact h_lt ⟨hu.unit.inv, h_inv⟩
 
+section
+
+local instance : Valued CFlat (ValuationRing.ValueGroup OFlat CFlat) :=
+  Valued.mk' (ValuationRing.valuation OFlat CFlat)
+
+/-- For the valuation topology on `C^♭`, each Witt coefficient of `(g • a - a) * d` depends
+continuously on `g : Gp p`. -/
+private lemma WittCFlat.continuous_coeff_smul_sub_mul (a d : WittCFlat) (i : ℕ) :
+    Continuous fun g : Gp p ↦ ((g • a - a) * d).coeff i := by
+  -- Unfold `WittCFlat` to the Witt vectors of `CFlat`.
+  unfold WittCFlat at *
+  -- `Z` is `(g • a - a) * d` as a Witt vector of continuous functions of `g`.
+  let Z : WittVector p C(Gp p, CFlat) :=
+    (WittVector.mk p
+        (fun j ↦ (⟨fun g ↦ g • a.coeff j, continuous_smul_cFlat _⟩ : C(Gp p, CFlat))) - a) * d
+  have eval_Z (g : Gp p) :
+      Z.map (ContinuousMap.evalAlgHom ℤ _ g).toRingHom = (g • a - a) * d := by aesop
+  have h_coeff (g : Gp p) : ((g • a - a) * d).coeff i = Z.coeff i g :=
+    congrArg (·.coeff i) (eval_Z g).symm
+  simpa only [funext h_coeff] using (Z.coeff i).continuous
+
 /-- Continuity of the Galois action on `W(C^♭)`: for `a`, `d` in `W(C^♭)` and `m ≥ 0`, for all `g`
 near `1` in `Gp p` the element `(g • a - a) * d` lies in `W(𝔪^♭) + p ^ m W(C^♭)`. -/
 lemma WittCFlat.eventually_smul_sub_mem (a d : WittCFlat) (m : ℕ) :
     ∀ᶠ g : Gp p in nhds 1, ∃ b ∈ wittOfMaxIdeal, (p : WittCFlat) ^ m ∣ (g • a - a) * d - b := by
-  -- The coefficients of `(g • a - a) * d` are continuous in `g` (`continuous_smul_cFlat`) and
-  -- vanish at `g = 1`; the first `m` of them lie in the maximal ideal for `g` near `1`, and `b`
-  -- is built from these.
+  -- The coefficients of `(g • a - a) * d` are continuous in `g` (`continuous_coeff_smul_sub_mul`)
+  -- and vanish at `g = 1`; the first `m` of them lie in the maximal ideal for `g` near `1`, and
+  -- `b` is built from these.
   -- Unfold `WittCFlat` to the Witt vectors of `CFlat`, which the rest of the proof uses.
   unfold WittCFlat at *
-  let h_valued : Valued CFlat (ValuationRing.ValueGroup OFlat CFlat) :=
-    Valued.mk' (ValuationRing.valuation OFlat CFlat)
-  -- `Z` is `(g • a - a) * d` as a Witt vector of continuous functions of `g`.
-  let Z : WittVector p C(Gp p, CFlat) :=
-    (WittVector.mk p
-        (fun i ↦ (⟨fun g ↦ g • a.coeff i, continuous_smul_cFlat _⟩ : C(Gp p, CFlat))) - a) * d
-  have eval_Z (g : Gp p) :
-      Z.map (ContinuousMap.evalAlgHom ℤ _ g).toRingHom = (g • a - a) * d := by aesop
-  have h_coeff (g : Gp p) (i : ℕ) : ((g • a - a) * d).coeff i = Z.coeff i g :=
-    congrArg (·.coeff i) (eval_Z g).symm
   -- The maximal ideal is the open unit ball, a neighbourhood of `0`.
   have near_one (i : ℕ) : ∀ᶠ g : Gp p in nhds 1, ∃ c : maximalIdeal OFlat,
-      c.val • (1 : CFlat) = Z.coeff i g - Z.coeff i 1 :=
-    ((Z.coeff i).continuous.tendsto 1).eventually
-      (p := fun y ↦ ∃ c : maximalIdeal OFlat, c.val • 1 = y - Z.coeff i 1)
+      c.val • (1 : CFlat) = ((g • a - a) * d).coeff i := by
+    have h_zero : ((1 • a - a) * d).coeff i = 0 := by simp
+    simpa [h_zero] using ((continuous_coeff_smul_sub_mul a d i).tendsto 1).eventually
+      (p := fun y ↦ ∃ c : maximalIdeal OFlat, c.val • 1 = y - ((1 • a - a) * d).coeff i)
       (mem_nhds.mpr ⟨1, fun _ hy ↦ exists_maximalIdeal_smul_one_of_valuation_lt_one hy⟩)
   filter_upwards [(Finset.range m).eventually_all.mpr fun i _ ↦ near_one i] with g hg
   choose! c hc using hg
   refine ⟨WittVector.mk p fun i ↦ c i, mem_wittOfMaxIdeal.mpr fun i ↦ (c i).prop, ?_⟩
-  -- Compare the first `m` coefficients: the `i`-th one of `(g • a - a) * d` is `Z.coeff i g`, and
-  -- that of the Witt vector of the `c i` is `Z.coeff i g - Z.coeff i 1` (`hc`), with
-  -- `Z.coeff i 1 = 0`.
+  -- Compare the first `m` coefficients: the `i`-th one of `(g • a - a) * d` equals `(c i).val • 1`.
   rw [Witt.pow_dvd_sub_iff_coeff_eq]
   intro i hi
-  have h_coeff_one : Z.coeff i 1 = 0 := by simpa using (h_coeff 1 i).symm
-  have h_eq : ((g • a - a) * d).coeff i = (c i).val • (1 : CFlat) := by
-    rw [h_coeff, hc i (Finset.mem_range.mpr hi), h_coeff_one, sub_zero]
+  have h_eq : ((g • a - a) * d).coeff i = (c i).val • (1 : CFlat) :=
+    (hc i (Finset.mem_range.mpr hi)).symm
   -- Both sides are now the image of `c i` in `C^♭`.
   simpa [algebraMap_toAlgebra, Algebra.cast, Algebra.smul_def] using h_eq
+
+end
 
 end New.Lift
 
@@ -343,9 +354,11 @@ noncomputable def smallPart (m : ℕ) :
       (DiagTensor.mk 1 1))
     wittOfMaxIdeal
 
+/-- The second projection of `FrobGroup.inr g` in `ℤ × Γ` is `g`. -/
 @[simp]
 lemma FrobGroup.snd_inr (g : GroupOverGp.G) : snd (FrobGroup.inr g) = g := rfl
 
+/-- The second projection of the Frobenius element `φ` in `ℤ × Γ` is `1`. -/
 @[simp]
 lemma FrobGroup.snd_phi : snd φ = 1 := rfl
 

@@ -77,6 +77,26 @@ lemma map_pairedDetProd {S S' : Type} [CommRing S] [Algebra ℂ S] [CommRing S']
     φ (pairedDetProd Y η) = pairedDetProd (fun (τ : Φ) (i : n) (k : p) ↦ φ (Y τ i k)) η := by
   simp [pairedDetProd, det_apply', Matrix.mul_apply]
 
+omit [Fintype Φ] in
+/-- By the Cauchy–Binet formula, the determinant of a `p × n` complex matrix `c` times the `n × p`
+matrix of the first `card p` columns of variables at `τ` is a combination of maximal minors, so it
+lies in `nabla` with weight `∑ i ∈ Finset.range (card p), Finsupp.single (τ, i) 1`. -/
+private lemma det_map_mul_of_X_mem_nabla (τ : Φ) (c : Matrix p n ℂ) :
+    (c.map (algebraMap ℂ (MatrixPoly (Σ _ : Φ, n) ℂ)) *
+        of fun (i : n) (k : p) ↦
+          (X (⟨τ, i⟩, (equivFin p k : ℕ)) : MatrixPoly (Σ _ : Φ, n) ℂ)).det ∈
+      nabla ℂ (Sigma.fst (β := fun _ : Φ ↦ n))
+        (∑ i ∈ Finset.range (card p), Finsupp.single (τ, i) 1) := by
+  have h_det : (c.map (algebraMap ℂ (MatrixPoly (Σ _ : Φ, n) ℂ)) *
+        of fun (i : n) (k : p) ↦
+          (X (⟨τ, i⟩, (equivFin p k : ℕ)) : MatrixPoly (Σ _ : Φ, n) ℂ)).det =
+      (of fun s t : Fin (card p) ↦ ∑ i : n, c.submatrix (equivFin p).symm id s i •
+        X (R := ℂ) ((⟨τ, i⟩ : Σ _ : Φ, n), (t : ℕ))).det := by
+    rw [← det_submatrix_equiv_self (equivFin p).symm]
+    simp [Matrix.mul_apply, smul_eq_C_mul, Matrix.submatrix]
+  rw [h_det, det_sum_smul_X]
+  exact sum_mem fun I _ ↦ smul_mem _ _ (minor_mem_nabla fun _ ↦ rfl)
+
 /-- Let `card p < card n` and let `Y τ` be the `n × p` matrix formed by the first `card p` columns
 of the variables at `τ`, numbered by `equivFin p`. The product `pairedDetProd Y η` of the
 `det (η τ k * Y τ)` lies in the module `New.nablaFamily` of Borel semi-invariants whose diagram at
@@ -84,19 +104,6 @@ of the variables at `τ`, numbered by `equivFin p`. The product `pairedDetProd Y
 lemma pairedDetProd_mem_nablaFamily (hp : card p < card n) (η : (τ : Φ) → ι τ → Matrix p n ℂ) :
     pairedDetProd (fun (τ : Φ) (i : n) (k : p) ↦ X (⟨τ, i⟩, (equivFin p k : ℕ))) η ∈
       nablaFamily ℂ (fun _ : Φ ↦ n) fun τ : Φ ↦ Pi.single (card p) (card (ι τ)) := by
-  -- By the Cauchy–Binet formula each factor is a combination of maximal minors of `Y τ`.
-  let Y (τ : Φ) (i : n) (k : p) : MatrixPoly (Σ _ : Φ, n) ℂ := X (⟨τ, i⟩, (equivFin p k : ℕ))
-  have h_factor (τ : Φ) (c : Matrix p n ℂ) :
-      (c.map (algebraMap ℂ (MatrixPoly (Σ _ : Φ, n) ℂ)) * of (Y τ)).det ∈
-        nabla ℂ (Sigma.fst (β := fun _ : Φ ↦ n))
-          (∑ i ∈ Finset.range (card p), Finsupp.single (τ, i) 1) := by
-    have h_det : (c.map (algebraMap ℂ (MatrixPoly (Σ _ : Φ, n) ℂ)) * of (Y τ)).det =
-        (of fun s t : Fin (card p) ↦ ∑ i : n, c.submatrix (equivFin p).symm id s i •
-          X (R := ℂ) ((⟨τ, i⟩ : Σ _ : Φ, n), (t : ℕ))).det := by
-      rw [← det_submatrix_equiv_self (equivFin p).symm]
-      simp [Y, Matrix.mul_apply, smul_eq_C_mul, Matrix.submatrix]
-    rw [h_det, det_sum_smul_X]
-    exact sum_mem fun I _ ↦ smul_mem _ _ (minor_mem_nabla fun _ ↦ rfl)
   have h_weight :
       diagramWeight (rankAt fun _ : Φ ↦ n) (fun τ : Φ ↦ Pi.single (card p) (card (ι τ))) =
         ∑ τ : Φ, ∑ _k : ι τ, ∑ i ∈ Finset.range (card p), Finsupp.single (τ, i) 1 := by
@@ -104,7 +111,7 @@ lemma pairedDetProd_mem_nablaFamily (hp : card p < card n) (η : (τ : Φ) → �
   rw [nablaFamily, h_weight]
   -- Semi-invariants multiply and their weights add.
   exact SetLike.prod_mem_graded _ _ _ fun τ _ ↦
-    SetLike.prod_mem_graded _ _ _ fun k _ ↦ h_factor τ (η τ k)
+    SetLike.prod_mem_graded _ _ _ fun k _ ↦ det_map_mul_of_X_mem_nabla τ (η τ k)
 
 /-- Let `Y τ` be the `n × p` matrix formed by the first `card p` columns of the variables at `τ`,
 numbered by `equivFin p`. The substitution `rowSubst z` of `z y` for `y` takes `pairedDetProd Y η`,

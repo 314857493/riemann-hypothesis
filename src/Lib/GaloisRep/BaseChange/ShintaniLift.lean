@@ -275,6 +275,12 @@ private lemma exists_ne_one_and_frobeniusAlgEquivOfAlgebraic_apply_eq
     simpa [sub_eq_zero, ← algebraMap_ResField_eq_zero]
   exact ⟨σ, hσ_ne, (h_unique _).1 (below_comap σ u), h_inertia, hσ⟩
 
+omit h_unique hμ_trivial h_residue h_degree in
+/-- The subgroup of `Gf F m` whose component at `u` lies in `GL m 𝒪_u`. -/
+private noncomputable abbrev integralAtPlace {F m : Type} [Field F] [CMType F] [Fintype m]
+    [DecidableEq m] (u : FinPlace F) : Subgroup (Gf F m) :=
+  (intGL m Valued.v.integer).comap (Gf.atPlace u)
+
 omit hμ_trivial in
 include hμ in
 /-- Let `E'/E` be a step (`New.IsStep`) with a character `μ : (𝔸f E)ˣ →* ℂˣ`, let `w` be a finite
@@ -295,7 +301,7 @@ private lemma isMatchingPairAbove_inflateConj {σ : Gal(E'/E)} {φ : Gal(ResFiel
       φ (algebraMap (𝓞 E') (ResField u) x) = algebraMap (𝓞 E') (ResField u) (σ • x))
     (h_order : orderOf φ = finrank E E') (hφ_ne : φ ≠ 1) (hS : IsClassFunction S)
     (h_lf : DescendsTo S Ξ) :
-    let K : Subgroup (Gf E' n) := (intGL n Valued.v.integer).comap (Gf.atPlace u)
+    let K : Subgroup (Gf E' n) := integralAtPlace u
     IsMatchingPairAbove σ μ {w} K (Set.indicator (K : Set (Gf E' n)) 1 ∘ baseChangeGf)
         (Set.indicator (K : Set (Gf E' n)) 1) →
       IsMatchingPairAbove σ μ {w} K (inflateConj Ξ.evalGL ∘ Gf.atPlace w)
@@ -379,7 +385,7 @@ lemma isLocalMatching_shintani {S : GalSemidirect (ResField w) (ResField u) n �
   -- The place is unramified, so the level `m` of `exists_isBaseChangeLevel` is the maximal level
   -- `K` at `u`. Hence cocycles split at `K` (`h_coh`), and the indicator functions of `K` form a
   -- matching pair (`h_pair`).
-  let K : Subgroup (Gf E' n) := (intGL n Valued.v.integer).comap (Gf.atPlace u)
+  let K : Subgroup (Gf E' n) := integralAtPlace u
   have h_unram : IsStepUnramifiedAt E' μ (u.below E) := fun u' hu' ↦ by
     obtain rfl : u' = u := (h_unique u').1 hu'
     exact ⟨⟨σ, h_inertia⟩, fun x hx ↦ by simp [hμ_trivial]⟩
@@ -415,7 +421,7 @@ and `u` the only place above `w`, split, of residue degree `[E' : E]`. If the fo
 character `Ξ` as label at `w` and `Ξ'` is a lift of `Ξ` (`New.Lift ℕ`), then some eigenform `f'`
 (nonzero, with polynomials `P` at the places of `E'`) over `E'` of weight `κ.baseChange` is a weak
 base change of `f` off `w` and `w̄`, with label `Ξ'` at `u`. -/
-lemma exists_baseChange_hasLabel [HasPrimitiveRoot5040 E'] {κ : Weight E}
+lemma exists_baseChange_hasLabel [HasEnoughRootsOfUnity E' 5040] {κ : Weight E}
     {f : Gf E n → WeylIndex n κ.1 → ℂ} (hf : f ∈ (stdSpace E n).forms κ)
     (hΞ : IsChar (Ξ.evalGL (n := n))) {Ξ' : Hall (ResField u)} (h_shintani : Lift ℕ Ξ Ξ')
     (h_label : HasLabel f hw Ξ.evalGL) :

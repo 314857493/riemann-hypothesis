@@ -96,6 +96,79 @@ lemma New.Fock.norm_sq_le_norm_sq_add_norm_mulVec_add_sq {ι : Type} [Fintype ι
     _ ≤ 2 * ((‖M‖ * ‖toLp 2 (M.mulVec x) + toLp 2 y‖) ^ 2 + (‖M‖ * ‖toLp 2 x‖) ^ 2) := add_sq_le
     _ = _ := by ring
 
+/-- The dilation factor `√(n / A + 1)` used to extract Gaussian decay from a homogeneous Fock
+vector. -/
+private noncomputable abbrev New.Fock.dilateScale (A n : ℕ) : ℝ := √(n / A + 1)
+
+/-- The squared norm of the dilated Fock vector `(c ^ d • v) (c⁻¹ • x)` for
+`c = New.Fock.dilateScale A n`. -/
+private noncomputable abbrev New.Fock.dilateNormSq {ι : Type} [Fintype ι] [DecidableEq ι]
+    {ε : ι → ℤˣ} (v : fockSpace ε) (d A n : ℕ) (x : ι → ℂ) : ℝ :=
+  ‖((dilateScale A n : ℂ) ^ d • v) ((dilateScale A n)⁻¹ • x)‖ ^ 2
+
+/-- The constant `(4 (A + n) (‖σ‖ / |y|)² / e)^n` appearing in the pointwise Gaussian decay bound
+for Fock matrix coefficients. -/
+private noncomputable abbrev New.Fock.decayConst {ι : Type} [Fintype ι] [DecidableEq ι]
+    {ε : ι → ℤˣ} (σ : USign (n := ι) ε) (y : ι → ℂ) (A n : ℕ) : ℝ :=
+  (4 * (A + n) * ((‖(σ : Matrix ι ι ℂ)‖ / ‖toLp 2 y‖) ^ 2 / exp 1)) ^ n
+
+/-- Undoing the dilation `c = √(n / A + 1)` multiplies the `L²`-norm squared of `v` by
+`c ^ (2 (d + |ι|)) ≤ e ^ n` whenever `d + |ι| ≤ A` and `A ≠ 0`. -/
+private lemma New.Fock.integral_dilateNormSq_le {ι : Type} [Fintype ι] [DecidableEq ι]
+    {ε : ι → ℤˣ} (v : fockSpace ε) {d A n : ℕ} (hA : d + card ι ≤ A) (A_ne : A ≠ 0) :
+    ∫ x, dilateNormSq v d A n x ∂normalizedVolume ι ≤
+      exp n * ∫ x, ‖v x‖ ^ 2 ∂normalizedVolume ι := by
+  have exponent_le : ((card ι + d : ℕ) : ℝ) * (n / A) ≤ n := by
+    grw [add_comm, hA]
+    simp [field]
+  have c_pow : (dilateScale A n ^ 2) ^ (card ι + d) ≤ exp n := by
+    grw [dilateScale, sq_sqrt (by positivity), add_one_le_exp, ← exp_natCast_mul, exponent_le]
+  calc _ = (dilateScale A n ^ 2) ^ card ι *
+        ((dilateScale A n ^ 2) ^ d * ∫ x, ‖v x‖ ^ 2 ∂normalizedVolume ι) := by
+        -- ↓ changes variables before simp rewrites inside the integral.
+        simp [↓(normalizedVolume ι).integral_comp_inv_smul
+          (‖((dilateScale A n : ℂ) ^ d • v) ·‖ ^ 2), mul_pow, integral_const_mul, pow_mul,
+          finrank_real_of_complex, pow_right_comm _ d]
+    _ ≤ _ := by grw [← mul_assoc, ← pow_add, c_pow]
+
+/-- Pointwise decay for a homogeneous Fock vector `v = polyVector ε P` of degree `d` and `A ≠ 0`:
+as `x` and `σ x + y` cannot both be small, the product `‖v x‖ ‖v (σ x + y)‖` is bounded by
+`decayConst σ y A n / 2 * (dilateNormSq v d A n x + dilateNormSq v d A n (σ • x + y))`. -/
+private lemma New.Fock.norm_mul_norm_mulVec_add_le_dilateNormSq {ι : Type} [Fintype ι]
+    [DecidableEq ι] [Nonempty ι] {ε : ι → ℤˣ} {P : MvPolynomial ι ℂ} {v : fockSpace ε}
+    {y : ι → ℂ} (σ : USign (n := ι) ε) (hv : v = polyVector ε P) {d A n : ℕ}
+    (hP : ∀ (c : ℝ) (x : ι → ℂ), eval (c • x) P = c ^ d * eval x P) (A_ne : A ≠ 0)
+    (hy : 0 < ‖toLp 2 y‖) (x : ι → ℂ) :
+    ‖v x‖ * ‖v ((σ : Matrix ι ι ℂ).mulVec x + y)‖ ≤
+      decayConst σ y A n / 2 * (dilateNormSq v d A n x + dilateNormSq v d A n (σ • x + y)) := by
+  let v_scaled : fockSpace ε := (dilateScale A n : ℂ) ^ d • v
+  -- Homogeneity of `P`, and `1 - c⁻² = n / (n + A)`.
+  have norm_v (z : ι → ℂ) :
+      ‖v z‖ = ‖v_scaled ((dilateScale A n)⁻¹ • z)‖ /
+        exp (‖toLp 2 z‖ ^ 2 / (n + A) / 2) ^ n := by
+    simp (disch := positivity) [v_scaled, dilateScale, hv, hP, realVac,
+      star_dotProduct_self_eq_norm_sq, sq, ← exp_natCast_mul, mul_assoc, ← exp_add, field,
+      star_trivial, Complex.norm_exp]
+  let e : ℝ := ‖toLp 2 x‖ ^ 2 / (n + A) / 2 +
+    ‖toLp 2 ((σ : Matrix ι ι ℂ).mulVec x) + toLp 2 y‖ ^ 2 / (n + A) / 2
+  have one_le :
+      1 ≤ exp e * (4 * (A + n) * ((‖(σ : Matrix ι ι ℂ)‖ / ‖toLp 2 y‖) ^ 2 / exp 1)) := by
+    grw [← exp_one_mul_le_exp]
+    simp only [e]
+    field_simp
+    linear_combination 2 * (n + A) * norm_sq_le_norm_sq_add_norm_mulVec_add_sq σ x y
+  calc _ = ‖v_scaled ((dilateScale A n)⁻¹ • x)‖ *
+        ‖v_scaled ((dilateScale A n)⁻¹ • (σ • x + y))‖ / exp e ^ n := by
+        simp [norm_v, unitary_smul_eq_mulVec, e, exp_add, mul_pow, div_mul_div_comm]
+    _ ≤ (dilateNormSq v d A n x + dilateNormSq v d A n (σ • x + y)) / 2 / exp e ^ n := by
+        gcongr
+        linarith [two_mul_le_add_sq
+          ‖v_scaled ((dilateScale A n)⁻¹ • x)‖ ‖v_scaled ((dilateScale A n)⁻¹ • (σ • x + y))‖]
+    _ ≤ (dilateNormSq v d A n x + dilateNormSq v d A n (σ • x + y)) / 2 / exp e ^ n *
+        (exp e ^ n * decayConst σ y A n) := by
+        grw [decayConst, ← mul_pow, ← one_le_pow₀ one_le, mul_one]
+    _ = _ := by field_simp
+
 /-- Let ι be nonempty, P a complex polynomial with P(cx) = c^d P(x) for real c, v = v_P its Fock
 vector (`polyVector`), σ in U(ε), and y ≠ 0 in ℂ^ι. For natural numbers A ≥ d + |ι| and n,
 |⟨v, ϱ(y)ω(σ)v⟩| ≤ (4(A + n))^n |y|^{−2n} ‖σ‖^{|ι| + 2n} ⟨v, v⟩.
@@ -115,52 +188,20 @@ theorem New.Fock.norm_fockInner_realHeisenbergOp_le {ι : Type} [Fintype ι] [De
   -- takes a Gaussian factor out of `v`, which is small at `x` or at `σ x + y`; the rest is bounded
   -- by `2ab ≤ a² + b²`, which does the work of the Cauchy–Schwarz inequality as `a²` and `b²` have
   -- the same integral. The dilation costs the factor `c^(2(d + |ι|)) ≤ eⁿ`.
-  have A_ne : A ≠ 0 :=
-    (card_pos.trans_le ((Nat.le_add_left (card ι) d).trans hA)).ne'
-  let c : ℝ := √(n / A + 1)
-  let v_scaled : fockSpace ε := (c : ℂ) ^ d • v
-  let G (x : ι → ℂ) : ℝ := ‖v_scaled (c⁻¹ • x)‖ ^ 2
-  let K : ℝ := (4 * (A + n) * ((‖(σ : Matrix ι ι ℂ)‖ / ‖toLp 2 y‖) ^ 2 / exp 1)) ^ n
-  -- Homogeneity of `P`, and `1 - c⁻² = n / (n + A)`.
-  have norm_v (x : ι → ℂ) :
-      ‖v x‖ = ‖v_scaled (c⁻¹ • x)‖ / exp (‖toLp 2 x‖ ^ 2 / (n + A) / 2) ^ n := by
-    simp (disch := positivity) [v_scaled, *, realVac, star_dotProduct_self_eq_norm_sq, sq, c,
-      ← exp_natCast_mul, mul_assoc, ← exp_add, field, star_trivial, Complex.norm_exp]
+  have A_ne : A ≠ 0 := (card_pos.trans_le ((Nat.le_add_left (card ι) d).trans hA)).ne'
+  let G : (ι → ℂ) → ℝ := dilateNormSq v d A n
+  let K : ℝ := decayConst σ y A n
   have G_int : Integrable G (normalizedVolume ι) :=
-    (integrable_norm_sq v_scaled).comp_smul (by positivity)
+    (integrable_norm_sq ((dilateScale A n : ℂ) ^ d • v)).comp_smul (by positivity)
   have preserving : MeasurePreserving (σ • · + y) (normalizedVolume ι) (normalizedVolume ι) :=
     ((realAction ε).measurePreserving σ).add_right _ y
-  -- Undoing the dilation gives `c^(2d)` from `v_scaled` and the Jacobian `c^(2|ι|)`.
-  have G_le : ∫ x, G x ∂normalizedVolume ι ≤ exp n * ∫ x, ‖v x‖ ^ 2 ∂normalizedVolume ι := by
-    have exponent_le : ((card ι + d : ℕ) : ℝ) * (n / A) ≤ n := by
-      grw [add_comm, hA]
-      simp [field]
-    have c_pow : (c ^ 2) ^ (card ι + d) ≤ exp n := by
-      grw [sq_sqrt (by positivity), add_one_le_exp, ← exp_natCast_mul, exponent_le]
-    calc _ = (c ^ 2) ^ card ι * ((c ^ 2) ^ d * ∫ x, ‖v x‖ ^ 2 ∂normalizedVolume ι) := by
-          -- ↓ changes variables before simp rewrites inside the integral.
-          simp [G, ↓(normalizedVolume ι).integral_comp_inv_smul (‖v_scaled ·‖ ^ 2), v_scaled,
-            mul_pow, integral_const_mul, pow_mul, finrank_real_of_complex, pow_right_comm _ d]
-      _ ≤ _ := by grw [← mul_assoc, ← pow_add, c_pow]
+  -- Undoing the dilation gives `c^(2d)` from the scaled vector and the Jacobian `c^(2|ι|)`.
+  have G_le : ∫ x, G x ∂normalizedVolume ι ≤ exp n * ∫ x, ‖v x‖ ^ 2 ∂normalizedVolume ι :=
+    integral_dilateNormSq_le v hA A_ne
   -- As `x` and `σ x + y` are not both small, the two denominators multiply to at least `K⁻¹`.
   have pointwise (x : ι → ℂ) :
-      ‖v x‖ * ‖v ((σ : Matrix ι ι ℂ).mulVec x + y)‖ ≤ K / 2 * (G x + G (σ • x + y)) := by
-    let e : ℝ := ‖toLp 2 x‖ ^ 2 / (n + A) / 2 +
-      ‖toLp 2 ((σ : Matrix ι ι ℂ).mulVec x) + toLp 2 y‖ ^ 2 / (n + A) / 2
-    have one_le :
-        1 ≤ exp e * (4 * (A + n) * ((‖(σ : Matrix ι ι ℂ)‖ / ‖toLp 2 y‖) ^ 2 / exp 1)) := by
-      grw [← exp_one_mul_le_exp]
-      simp only [e]
-      field_simp
-      linear_combination 2 * (n + A) * norm_sq_le_norm_sq_add_norm_mulVec_add_sq σ x y
-    calc _ = ‖v_scaled (c⁻¹ • x)‖ * ‖v_scaled (c⁻¹ • (σ • x + y))‖ / exp e ^ n := by
-          simp [norm_v, unitary_smul_eq_mulVec, e, exp_add, mul_pow, div_mul_div_comm]
-      _ ≤ (G x + G (σ • x + y)) / 2 / exp e ^ n := by
-          gcongr
-          linarith [two_mul_le_add_sq ‖v_scaled (c⁻¹ • x)‖ ‖v_scaled (c⁻¹ • (σ • x + y))‖]
-      _ ≤ (G x + G (σ • x + y)) / 2 / exp e ^ n * (exp e ^ n * K) := by
-          grw [← mul_pow, ← one_le_pow₀ one_le, mul_one]
-      _ = _ := by field_simp
+      ‖v x‖ * ‖v ((σ : Matrix ι ι ℂ).mulVec x + y)‖ ≤ K / 2 * (G x + G (σ • x + y)) :=
+    norm_mul_norm_mulVec_add_le_dilateNormSq σ hv hP A_ne hy x
   -- By the reproducing property of the vacuum, the integrand below has the norm just bounded.
   have integrand_le (x : ι → ℂ) :
       ‖v x * fockInner (realHeisenbergOp (-y) v)
@@ -790,6 +831,26 @@ lemma integrable_tail_and_integral_le (h_rank : card n ≤ D.t) {v : n → ℤ} 
     integral_tail_le (hg := hl_gap) hl_le (10 * card n ^ 3) eight_mul_card_sq_lt
   exact ⟨hint, hle.trans (D.eight_mul_pow_mul_two_pow_le h_rank hL)⟩
 
+omit [Nonempty n] in
+/-- The doubled Harish-Chandra parameter `2 * v + twoRho (-o) ⊤` attached to a weight `v` for the
+order `o`. -/
+private abbrev holMinorsParam (s : n → ℤˣ) (o v : n → ℤ) : HCParam s :=
+  2 * v + twoRho (-o) ⊤
+
+omit [Nonempty n] [DecidableEq n] in
+/-- The `L²` norm squared `∫ h, ‖holMinorsPi s u h‖ ^ 2` on `GInf D.E s`. -/
+private noncomputable abbrev holMinorsNormSq (s : n → ℤˣ) (u : D.Φ → n → ℤ) : ℝ :=
+  ∫ h : GInf D.E s, ‖holMinorsPi s u h‖ ^ 2
+
+/-- Placewise Harish-Chandra parameters `holMinorsParam s o (u τ)` have large gap `8 * nStar D` and
+their discrete series coefficients agree with `holMinors s (u τ)`. -/
+private lemma hasLargeGap_and_dsCoeff_eq_holMinors_pi (h_rank : card n ≤ D.t)
+    (ho : IsPosFirstOrder s o) (hu_dom : ∀ τ : D.Φ, IsKDominant s o (u τ))
+    (hu_gap : ∀ τ : D.Φ, HasHolGap s (u τ) (300 * nStar D)) :
+    (∀ τ : D.Φ, (holMinorsParam s o (u τ)).HasLargeGap (8 * nStar D)) ∧
+    ∀ (τ : D.Φ) (g : USign s), (holMinorsParam s o (u τ)).dsCoeff g = holMinors s (u τ) g :=
+  forall_and.1 fun τ ↦ hasLargeGap_and_dsCoeff_eq_holMinors h_rank ho (hu_dom τ) (hu_gap τ)
+
 /-- In rank `1 ≤ n ≤ t = D.t` let the order `o` put the signs `+1` first, and let the weights `u' τ`
 be dominant within each sign block, with gap `300 n_*` between the blocks, `n_* = nStar D`. Then
 `|m_u'(h)| |h| ^ (6 n_*) ≤ 2 ^ (6 n_*) ∏_τ (2 / ‖h τ‖) ^ (10 n³)` for `h` in the archimedean group
@@ -806,9 +867,8 @@ lemma norm_holMinorsPi_mul_pow_le (h_rank : card n ≤ D.t) (ho : IsPosFirstOrde
   have ha_ne : ‖(h a : Matrix n n ℂ)‖ ≠ 0 := (one_pos.trans_le (U.one_le_norm (h a))).ne'
   have hdecay (τ : D.Φ) : ‖holMinors s (u' τ) (h τ)‖ ≤
       (2 / ‖(h τ : Matrix n n ℂ)‖) ^ (10 * card n ^ 3 + if τ = a then 6 * nStar D else 0) := by
-    let l : HCParam s := 2 * u' τ + twoRho (-o) ⊤
-    obtain ⟨hgap, hcoeff⟩ : l.HasLargeGap (8 * nStar D) ∧
-        ∀ g : USign s, l.dsCoeff g = holMinors s (u' τ) g :=
+    obtain ⟨hgap, hcoeff⟩ : (holMinorsParam s o (u' τ)).HasLargeGap (8 * nStar D) ∧
+        ∀ g : USign s, (holMinorsParam s o (u' τ)).dsCoeff g = holMinors s (u' τ) g :=
       hasLargeGap_and_dsCoeff_eq_holMinors h_rank ho (hu'_dom τ) (hu'_gap τ)
     rw [← hcoeff]
     exact norm_dsCoeff_le_pow hgap (by lia) (h τ)
@@ -858,10 +918,7 @@ lemma integral_norm_holMinorsPi_sq_pos (h_rank : card n ≤ D.t) (ho : IsPosFirs
     (hu_dom : ∀ τ : D.Φ, IsKDominant s o (u τ))
     (hu_gap : ∀ τ : D.Φ, HasHolGap s (u τ) (300 * nStar D)) :
     0 < ∫ h : GInf D.E s, ‖holMinorsPi s u h‖ ^ 2 := by
-  let l (τ : D.Φ) : HCParam s := 2 * u τ + twoRho (-o) ⊤
-  obtain ⟨hl_gap, hl_coeff⟩ : (∀ τ : D.Φ, (l τ).HasLargeGap (8 * nStar D)) ∧
-      ∀ (τ : D.Φ) (g : USign s), (l τ).dsCoeff g = holMinors s (u τ) g :=
-    forall_and.1 fun τ ↦ hasLargeGap_and_dsCoeff_eq_holMinors h_rank ho (hu_dom τ) (hu_gap τ)
+  obtain ⟨hl_gap, hl_coeff⟩ := hasLargeGap_and_dsCoeff_eq_holMinors_pi h_rank ho hu_dom hu_gap
   simpa only [integral_norm_holMinorsPi_sq_eq_inv_prod hl_coeff, inv_pos] using
     (prod_pos fun τ _ ↦ formalDegree_pos (hl_gap τ))
 
@@ -886,34 +943,37 @@ theorem integral_norm_holMinorsPi_mul_pow_le (h_rank : card n ≤ D.t) (ho : IsP
   -- At each place the factors of `m_u` and `m_u'` are discrete series coefficients. So the
   -- integrand is at most `2 ^ (6 n_*) ∫ |m_u|²` times a product of tails
   -- `deg * (2 / ‖g‖) ^ (10 n³)`; the formal degrees are those of `u`, with product `(∫ |m_u|²)⁻¹`.
-  let l (τ : D.Φ) : HCParam s := 2 * u τ + twoRho (-o) ⊤
-  obtain ⟨hl_gap, hl_coeff⟩ : (∀ τ, (l τ).HasLargeGap (8 * nStar D)) ∧
-      ∀ (τ : D.Φ) (g : USign s), (l τ).dsCoeff g = holMinors s (u τ) g :=
-    forall_and.1 fun τ ↦ hasLargeGap_and_dsCoeff_eq_holMinors h_rank ho (hu_dom τ) (hu_gap τ)
+  obtain ⟨hl_gap, hl_coeff⟩ := hasLargeGap_and_dsCoeff_eq_holMinors_pi h_rank ho hu_dom hu_gap
   let tail (τ : D.Φ) (g : USign s) : ℝ :=
-    (l τ).formalDegree * (2 / ‖(g : Matrix n n ℂ)‖) ^ (10 * card n ^ 3)
+    (holMinorsParam s o (u τ)).formalDegree * (2 / ‖(g : Matrix n n ℂ)‖) ^ (10 * card n ^ 3)
   obtain ⟨htail_int, htail_le⟩ : (∀ τ : D.Φ, Integrable (tail τ)) ∧
       ∀ τ : D.Φ, ∫ g, tail τ g ≤ 2 ^ (13 * D.t ^ 3) * D.b ^ (14 * D.t ^ 2) :=
     forall_and.1 fun τ ↦ integrable_tail_and_integral_le h_rank rfl (hl_gap τ) (hu_le τ)
-  set I : ℝ := ∫ h : GInf D.E s, ‖holMinorsPi s u h‖ ^ 2
-  have hI : I = (∏ τ, (l τ).formalDegree)⁻¹ := integral_norm_holMinorsPi_sq_eq_inv_prod hl_coeff
-  have hdeg_pos (τ : D.Φ) : 0 < (l τ).formalDegree := formalDegree_pos (hl_gap τ)
+  have hI : holMinorsNormSq (D := D) s u =
+      (∏ τ, (holMinorsParam s o (u τ)).formalDegree)⁻¹ :=
+    integral_norm_holMinorsPi_sq_eq_inv_prod hl_coeff
+  have hdeg_pos (τ : D.Φ) : 0 < (holMinorsParam s o (u τ)).formalDegree :=
+    formalDegree_pos (hl_gap τ)
   have hbound (h : GInf D.E s) : ‖‖holMinorsPi s u' h‖ * maxOpNorm h ^ (6 * nStar D)‖ ≤
-      2 ^ (6 * nStar D) * I * ∏ τ, tail τ (h τ) := by
+      2 ^ (6 * nStar D) * holMinorsNormSq (D := D) s u * ∏ τ, tail τ (h τ) := by
     rw [Real.norm_of_nonneg (by positivity), hI, prod_mul_distrib, mul_assoc,
       inv_mul_cancel_left₀ (prod_pos fun τ _ ↦ hdeg_pos τ).ne']
     exact norm_holMinorsPi_mul_pow_le h_rank ho hu'_dom hu'_gap h
-  have hI_pos : 0 < I := integral_norm_holMinorsPi_sq_pos h_rank ho hu_dom hu_gap
-  calc _ ≤ ∫ h : GInf D.E s, 2 ^ (6 * nStar D) * I * ∏ τ, tail τ (h τ) :=
+  have hI_pos : 0 < holMinorsNormSq (D := D) s u :=
+    integral_norm_holMinorsPi_sq_pos h_rank ho hu_dom hu_gap
+  calc _ ≤ ∫ h : GInf D.E s,
+          2 ^ (6 * nStar D) * holMinorsNormSq (D := D) s u * ∏ τ, tail τ (h τ) :=
         (le_abs_self _).trans (norm_integral_le_of_norm_le
           ((Integrable.fintype_prod htail_int).const_mul _) (.of_forall hbound))
-    _ = 2 ^ (6 * nStar D) * (∏ τ, ∫ g, tail τ g) * I := by
+    _ = 2 ^ (6 * nStar D) * (∏ τ, ∫ g, tail τ g) * holMinorsNormSq (D := D) s u := by
         rw [integral_const_mul, integral_fintype_prod_volume_eq_prod, mul_right_comm]
-    _ ≤ 2 ^ (6 * nStar D) * (∏ _τ : D.Φ, 2 ^ (13 * D.t ^ 3) * D.b ^ (14 * D.t ^ 2)) * I := by
+    _ ≤ 2 ^ (6 * nStar D) * (∏ _τ : D.Φ, 2 ^ (13 * D.t ^ 3) * D.b ^ (14 * D.t ^ 2)) *
+          holMinorsNormSq (D := D) s u := by
         gcongr with τ
         exacts [fun τ _ ↦ integral_nonneg fun g ↦ mul_nonneg (hdeg_pos τ).le (by positivity),
           htail_le τ]
-    _ ≤ D.b ^ nStar D * I := by grw [prod_const, card_univ, D.two_pow_mul_pow_f_le_b_pow_nStar]
+    _ ≤ D.b ^ nStar D * holMinorsNormSq (D := D) s u := by
+        grw [prod_const, card_univ, D.two_pow_mul_pow_f_le_b_pow_nStar]
 
 /-- Let `D` be admissible data (`Data P`), `b = D.b`, `t = D.t`, `n_* = nStar D`, and let the index
 type `n` be nonempty with `card n ≤ t`. Let `s` be signs and let the order `o` put the indices of
@@ -932,10 +992,7 @@ theorem integrable_mul_holMinorsPi (h_rank : card n ≤ D.t) (ho : IsPosFirstOrd
     Integrable (A * holMinorsPi s u') ∧
     ‖∫ h : GInf D.E s, A h * holMinorsPi s u' h‖ ≤
       C * D.b ^ nStar D * ∫ h : GInf D.E s, ‖holMinorsPi s u h‖ ^ 2 := by
-  obtain ⟨-, hint, hle⟩ : 0 < ∫ h : GInf D.E s, ‖holMinorsPi s u h‖ ^ 2 ∧
-      Integrable (fun h : GInf D.E s ↦ ‖holMinorsPi s u' h‖ * maxOpNorm h ^ (6 * nStar D)) ∧
-      ∫ h : GInf D.E s, ‖holMinorsPi s u' h‖ * maxOpNorm h ^ (6 * nStar D) ≤
-        D.b ^ nStar D * ∫ h : GInf D.E s, ‖holMinorsPi s u h‖ ^ 2 :=
+  obtain ⟨-, hint, hle⟩ :=
     integral_norm_holMinorsPi_mul_pow_le h_rank ho hu_dom hu'_dom hu_gap hu'_gap hu_le
   have hC : 0 ≤ C := by simpa [maxOpNorm] using (norm_nonneg _).trans (hA_le 1)
   have hcont : Continuous (holMinorsPi s u') := (isHolOfWeight_holMinorsPi ho hu'_dom).continuous
@@ -1017,15 +1074,14 @@ lemma integral_mul_norm_apply_one_mul_le (ho : IsPosFirstOrder s o)
       ‖∫ h : GInf D.E s, f h * W θ h‖ ≤ B) :
     (∫ h : GInf D.E s, ‖holMinorsPi s u h‖ ^ 2) * ‖f 1‖ * ‖c‖ ≤ B := by
   -- Exchange the integrals over `θ` and `h`, then use the reproducing formula for `f`.
-  set I : ℝ := ∫ h : GInf D.E s, ‖holMinorsPi s u h‖ ^ 2 with hI
-  have hI_nonneg : 0 ≤ I := integral_nonneg fun h ↦ sq_nonneg _
+  have hI_nonneg : 0 ≤ holMinorsNormSq (D := D) s u := integral_nonneg fun h ↦ sq_nonneg _
   let A (h : GInf D.E s) : ℂ := f h * starRingEnd ℂ (holMinorsPi s u h)
   have hA (h : GInf D.E s) : ∫ θ, f h * W θ h = A h * starRingEnd ℂ c := by
     rw [integral_const_mul, hW_mean, map_mul, ← mul_assoc]
   have hA_int : Integrable A := by
     simpa [hA, integrable_mul_const_iff, hc] using h_int.integral_prod_right
-  have hrepr : ∫ h, A h = I * f 1 := by
-    simpa [A, ← hI] using hf.integral_mul_conj_holMinorsPi ho hu_dom hA_int
+  have hrepr : ∫ h, A h = holMinorsNormSq (D := D) s u * f 1 := by
+    simpa [A] using hf.integral_mul_conj_holMinorsPi ho hu_dom hA_int
   calc _ = ‖∫ h, ∫ θ, f h * W θ h‖ := by
         simp [hA, integral_mul_const, hrepr, abs_of_nonneg hI_nonneg]
     _ = ‖∫ θ, ∫ h, f h * W θ h‖ := by rw [integral_integral_swap h_int]
@@ -1053,8 +1109,8 @@ private lemma norm_apply_one_le_of_circleMean_and_orth (h_rank : card n ≤ D.t)
     (hW_mean : ∀ h, ∫ θ, W θ h = starRingEnd ℂ (holMinorsPi s u h * c))
     (hW_le : ∀ θ h, ‖W θ h‖ ≤ 2 * ‖c‖) :
     ‖K₀ 1‖ ≤ (4 * D.b ^ nStar D + 1) * δ := by
-  set I : ℝ := ∫ h : GInf D.E s, ‖holMinorsPi s u h‖ ^ 2
-  have hI_pos : 0 < I := integral_norm_holMinorsPi_sq_pos h_rank ho hu_dom hu_gap
+  have hI_pos : 0 < holMinorsNormSq (D := D) s u :=
+    integral_norm_holMinorsPi_sq_pos h_rank ho hu_dom hu_gap
   have hK_le (h : GInf D.E s) : ‖K 0 h‖ ≤ (C + δ) * maxOpNorm h ^ (6 * nStar D) := by
     grw [norm_le_insert' _ (K₀ h), hK_close, hK₀_le, add_mul,
       ← le_mul_of_one_le_right ((norm_nonneg _).trans (hK₀_le h))
@@ -1067,14 +1123,16 @@ private lemma norm_apply_one_le_of_circleMean_and_orth (h_rank : card n ≤ D.t)
     (hK_int.comp_snd volume).mul_bdd (g := W.uncurry) hW_cont.aestronglyMeasurable
       (.of_forall fun x ↦ hW_le x.1 x.2)
   have hslice (θ : UnitAddCircle) (hθ : Integrable fun h ↦ (K 0 * holMinorsPi s u') h * W θ h) :
-      ‖∫ h, (K 0 * holMinorsPi s u') h * W θ h‖ ≤ 2 * δ * (2 * ‖c‖) * D.b ^ nStar D * I :=
+      ‖∫ h, (K 0 * holMinorsPi s u') h * W θ h‖ ≤
+        2 * δ * (2 * ‖c‖) * D.b ^ nStar D * holMinorsNormSq (D := D) s u :=
     norm_integral_mul_holMinorsPi_mul_le h_rank ho hu_dom hu'_dom hu_gap hu'_gap hu_le
       (hW_cont.comp (continuous_const.prodMk continuous_id)) (hK_hol 0).continuous
       (hK_hol θ).continuous (hW_le θ) (hK_close 0) (hK_close θ) (hW_orth θ) hθ
   -- `K 0 * m_u'` is holomorphic of weight `u`, and its value at `1` is `K 0 1`.
   have hhol : IsHolOfWeight s o u (K 0 * holMinorsPi s u') := by
     simpa using (hK_hol 0).mul ho.1 (isHolOfWeight_holMinorsPi ho hu'_dom)
-  have h_le : I * ‖K 0 1‖ * ‖c‖ ≤ 2 * δ * (2 * ‖c‖) * D.b ^ nStar D * I := by
+  have h_le : holMinorsNormSq (D := D) s u * ‖K 0 1‖ * ‖c‖ ≤
+      2 * δ * (2 * ‖c‖) * D.b ^ nStar D * holMinorsNormSq (D := D) s u := by
     simpa using
       integral_mul_norm_apply_one_mul_le ho hu_dom hhol hc hW_mean hprod_int hslice
   have hK_one : ‖K 0 1‖ ≤ 4 * δ * D.b ^ nStar D :=

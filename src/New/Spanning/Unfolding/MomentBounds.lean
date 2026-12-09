@@ -85,8 +85,8 @@ lemma secondMoment_eq_sum_secondMoment_singleton {V : Type} [NormedAddCommGroup 
 /-- If `Ω` is disjoint from the reduction `R̄₀` of the Bessel subgroup, then the terms in the Bessel
 subgroup give `0` over `Ω`, so all terms and the terms off the Bessel subgroup have the same second
 moment over `Ω`. -/
-lemma secondMoment_univ_eq_secondMoment_compl_besselS [HasPrimitiveRoot5040 E] [S.IsAdmissible]
-    {Ω : Set S.ResidueGL} (hΩ : ∀ s ∈ Ω, s ∉ S.reducedImage besselS) :
+lemma secondMoment_univ_eq_secondMoment_compl_besselS [HasEnoughRootsOfUnity E 5040]
+    [S.IsAdmissible] {Ω : Set S.ResidueGL} (hΩ : ∀ s ∈ Ω, s ∉ S.reducedImage besselS) :
     secondMoment (S.amplitudeSum .full Set.univ) Ω =
       secondMoment (S.amplitudeSum .full (S.ratMiddle E).besselSᶜ) Ω := by
   classical
@@ -204,7 +204,7 @@ lemma div_levelPrime_pow_mul_mainSecondMoment_le :
 /-- Suppose `Ω` avoids scalar cosets, is disjoint from `reducedImage besselS`, and satisfies
 `p₀ ^ f ≤ S.meetNorm s` for every `s ∈ Ω`. Then the second moment of the full amplitude sum over `Ω`
 is at most `2 * ((b ^ (2 * f) / p₀ ^ f) ^ k * 𝒟_main + b ^ (-30) * 𝒟_id)`. -/
-private lemma secondMoment_non_coset_le [HasPrimitiveRoot5040 E] [S.IsAdmissible]
+private lemma secondMoment_non_coset_le [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible]
     {Ω : Set S.ResidueGL}
     (h_avoid : S.AvoidsScalarCosets Ω)
     (h_off : ∀ s ∈ Ω, s ∉ S.reducedImage besselS)
@@ -232,32 +232,25 @@ private lemma secondMoment_non_coset_le [HasPrimitiveRoot5040 E] [S.IsAdmissible
     _ ≤ 2 * (linkBound + (S.b ^ 15)⁻¹ ^ 2 * S.identitySecondMoment) := by
       grw [add_sq_le, mul_pow, Real.sq_sqrt h_link_nonneg, Real.sq_sqrt h_id_nonneg]
 
-/-- Let `E` contain a primitive `5040`-th root of unity and let the filling `S` be admissible
-(`IsAdmissible`). Let `D_X = sourceDim` be the number of pairs of a class and a coordinate, and
-suppose `‖P_s‖² ≤ 2 D_X` for all `s`. At each of the `f` chosen places `w` above `p₀`, `vectors w`
-is a `FrameVector`: a nonzero vector in the span of the frame `e₁, …, e_ϱ, z`, taken modulo `w` or
-modulo its conjugate. Then the sum over the group `fixer` of the `s` that fix all these vectors
-satisfies `∑ ‖P_s‖² ≤ b^(-6kf) 𝒟_main`. -/
-lemma secondMoment_fixer_univ_le [HasPrimitiveRoot5040 E] [S.IsAdmissible]
-    (vectors : ∀ w : S.chosenPlaces 0, S.FrameVector w)
-    (h_le : ∀ s : S.ResidueGL, secondMoment (S.amplitudeSum .full Set.univ) {s} ≤ 2 * S.sourceDim) :
-    secondMoment (S.amplitudeSum .full Set.univ) (S.fixer univ vectors) ≤
-      (S.b ^ (6 * 𝔰.k))⁻¹ ^ #(univ : Finset (S.chosenPlaces 0)) * S.mainSecondMoment := by
-  -- The scalar cosets are small. Off them the expansion of the squares applies, and its sums over
-  -- links are small because every `s` in the fixer meets at `f` places above `p₀`.
-  classical
+/-- Elements of `S.fixer univ vectors` that do not lie in any integral scalar coset. -/
+private def fixerOffScalarCosets (S : Filling E 𝔰)
+    (vectors : ∀ w : S.chosenPlaces 0, S.FrameVector w) : Set S.ResidueGL :=
+  {s | s ∈ S.fixer univ vectors ∧ ¬∃ ζ : Ô E, S.InScalarCoset ζ s}
+
+/-- Off the integral scalar cosets, the second moment over `S.fixer univ vectors` is at most half of
+`(S.b ^ (6 * 𝔰.k))⁻¹ ^ #(univ : Finset (S.chosenPlaces 0)) * S.mainSecondMoment`. -/
+private lemma secondMoment_fixerOffScalarCosets_le [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible]
+    (vectors : ∀ w : S.chosenPlaces 0, S.FrameVector w) :
+    secondMoment (S.amplitudeSum .full Set.univ) (fixerOffScalarCosets S vectors) ≤
+      (S.b ^ (6 * 𝔰.k))⁻¹ ^ #(univ : Finset (S.chosenPlaces 0)) * S.mainSecondMoment / 2 := by
+  -- On `fixerOffScalarCosets S vectors` the expansion of squares applies, and its sums over links
+  -- give at most `linkBound ≤ b^(-8kf) 𝒟_main` because every `s` in the fixer meets at `f` places
+  -- above `p₀` (and `b¹⁰ ≤ p₀`).
   have hb : 1 ≤ S.b := S.one_le_b
   have h_id_nonneg : 0 ≤ S.identitySecondMoment := identitySecondMoment_nonneg
-  have h_main_nonneg : 0 ≤ S.mainSecondMoment := mainSecondMoment_nonneg
   set target : ℝ := (S.b ^ (6 * 𝔰.k))⁻¹ ^ #(univ : Finset (S.chosenPlaces 0)) * S.mainSecondMoment
   have h_id_le_target : 8 * S.M ^ Core.numInfPlaces E * S.identitySecondMoment ≤ target :=
     eight_mul_M_pow_mul_identitySecondMoment_le
-  let β (s : S.ResidueGL) : ℝ := secondMoment (S.amplitudeSum .full Set.univ) {s}
-  let Ω : Set S.ResidueGL := {s | s ∈ S.fixer univ vectors ∧ ¬∃ ζ : Ô E, S.InScalarCoset ζ s}
-  -- The scalar cosets have at most `M ^ f #R̄₀` elements, each with `β s ≤ 2 D_X`.
-  have h_cosets : ∑ s : S.ResidueGL with ∃ ζ : Ô E, S.InScalarCoset ζ s, β s ≤ target / 2 :=
-    (sum_secondMoment_inScalarCoset_le h_le).trans (by linarith [show 0 ≤ target by positivity])
-  -- On `Ω` the sums over links give at most `linkBound ≤ b^(-8kf) 𝒟_main`, as `b¹⁰ ≤ p₀`.
   let linkBound : ℝ := (S.b ^ (2 * Core.numInfPlaces E) /
     (S.levelPrime 0 ^ Core.numInfPlaces E : ℕ)) ^ 𝔰.k * S.mainSecondMoment
   have h_links : linkBound ≤ target / 8 := div_levelPrime_pow_mul_mainSecondMoment_le
@@ -266,26 +259,49 @@ lemma secondMoment_fixer_univ_le [HasPrimitiveRoot5040 E] [S.IsAdmissible]
       pow_le_one₀ (by positivity) (inv_le_one_of_one_le₀ (one_le_pow₀ hb))
     grw [h_inv, ← h_id_le_target, ← one_le_pow₀ (Nat.one_le_cast.2 (one_le_two.trans two_le_M))]
     linarith
-  have h_rest : ∑ s : S.ResidueGL with s ∈ Ω, β s ≤ target / 2 := by
-    have h_avoid : S.AvoidsScalarCosets Ω := fun ζ h_int _ _ s hs h ↦ hs.2 ⟨⟨ζ, h_int⟩, h⟩
-    have h_off : ∀ s ∈ Ω, s ∉ S.reducedImage besselS :=
-      fun s hs h ↦ hs.2 ⟨1, inScalarCoset_one h⟩
-    have h_non_coset : secondMoment (S.amplitudeSum .full Set.univ) Ω ≤
-        2 * (linkBound + (S.b ^ 15)⁻¹ ^ 2 * S.identitySecondMoment) :=
-      S.secondMoment_non_coset_le h_avoid h_off
-        fun s hs ↦ levelPrime_pow_le_meetNorm_of_mem_fixer hs.1
-    calc _ = secondMoment (S.amplitudeSum .full Set.univ) Ω :=
-          (secondMoment_eq_sum_secondMoment_singleton _ Ω).symm
-      _ ≤ 2 * (linkBound + (S.b ^ 15)⁻¹ ^ 2 * S.identitySecondMoment) := h_non_coset
-      _ ≤ target / 2 := by linarith [h_links, h_id]
+  have h_avoid : S.AvoidsScalarCosets (fixerOffScalarCosets S vectors) :=
+    fun ζ h_int _ _ s hs h ↦ hs.2 ⟨⟨ζ, h_int⟩, h⟩
+  have h_off : ∀ s ∈ fixerOffScalarCosets S vectors, s ∉ S.reducedImage besselS :=
+    fun s hs h ↦ hs.2 ⟨1, inScalarCoset_one h⟩
+  have h_non_coset : secondMoment (S.amplitudeSum .full Set.univ) (fixerOffScalarCosets S vectors) ≤
+      2 * (linkBound + (S.b ^ 15)⁻¹ ^ 2 * S.identitySecondMoment) :=
+    S.secondMoment_non_coset_le h_avoid h_off
+      fun s hs ↦ levelPrime_pow_le_meetNorm_of_mem_fixer hs.1
+  linarith [h_non_coset, h_links, h_id]
+
+/-- Let `E` contain a primitive `5040`-th root of unity and let the filling `S` be admissible
+(`IsAdmissible`). Let `D_X = sourceDim` be the number of pairs of a class and a coordinate, and
+suppose `‖P_s‖² ≤ 2 D_X` for all `s`. At each of the `f` chosen places `w` above `p₀`, `vectors w`
+is a `FrameVector`: a nonzero vector in the span of the frame `e₁, …, e_ϱ, z`, taken modulo `w` or
+modulo its conjugate. Then the sum over the group `fixer` of the `s` that fix all these vectors
+satisfies `∑ ‖P_s‖² ≤ b^(-6kf) 𝒟_main`. -/
+lemma secondMoment_fixer_univ_le [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible]
+    (vectors : ∀ w : S.chosenPlaces 0, S.FrameVector w)
+    (h_le : ∀ s : S.ResidueGL, secondMoment (S.amplitudeSum .full Set.univ) {s} ≤ 2 * S.sourceDim) :
+    secondMoment (S.amplitudeSum .full Set.univ) (S.fixer univ vectors) ≤
+      (S.b ^ (6 * 𝔰.k))⁻¹ ^ #(univ : Finset (S.chosenPlaces 0)) * S.mainSecondMoment := by
+  -- The scalar cosets are small. Off them `secondMoment_fixerOffScalarCosets_le` bounds the sum
+  -- by half the target.
+  classical
+  set target : ℝ := (S.b ^ (6 * 𝔰.k))⁻¹ ^ #(univ : Finset (S.chosenPlaces 0)) * S.mainSecondMoment
+  have h_target_nonneg : 0 ≤ target :=
+    mul_nonneg (pow_nonneg (inv_nonneg.2 (pow_nonneg b_pos.le _)) _) mainSecondMoment_nonneg
+  let β (s : S.ResidueGL) : ℝ := secondMoment (S.amplitudeSum .full Set.univ) {s}
+  -- The scalar cosets have at most `M ^ f #R̄₀` elements, each with `β s ≤ 2 D_X`.
+  have h_cosets : ∑ s : S.ResidueGL with ∃ ζ : Ô E, S.InScalarCoset ζ s, β s ≤ target / 2 :=
+    (sum_secondMoment_inScalarCoset_le h_le).trans
+      (by linarith [eight_mul_M_pow_mul_identitySecondMoment_le (S := S)])
+  have h_rest : ∑ s : S.ResidueGL with s ∈ fixerOffScalarCosets S vectors, β s ≤ target / 2 :=
+    (secondMoment_eq_sum_secondMoment_singleton _ _).symm.trans_le
+      (secondMoment_fixerOffScalarCosets_le vectors)
   calc _ = ∑ s : S.ResidueGL with s ∈ S.fixer univ vectors ∧ ∃ ζ : Ô E, S.InScalarCoset ζ s, β s +
-        ∑ s : S.ResidueGL with s ∈ Ω, β s := by
+        ∑ s : S.ResidueGL with s ∈ fixerOffScalarCosets S vectors, β s := by
         rw [secondMoment_eq_sum_secondMoment_singleton,
           ← sum_filter_add_sum_filter_not _ fun s : S.ResidueGL ↦ ∃ ζ : Ô E, S.InScalarCoset ζ s,
           filter_filter, filter_filter]
         congr!
-    _ ≤ ∑ s : S.ResidueGL with ∃ ζ : Ô E, S.InScalarCoset ζ s, β s + ∑ s : S.ResidueGL with s ∈ Ω,
-      β s := by
+    _ ≤ ∑ s : S.ResidueGL with ∃ ζ : Ô E, S.InScalarCoset ζ s, β s +
+        ∑ s : S.ResidueGL with s ∈ fixerOffScalarCosets S vectors, β s := by
       gcongr
       · exact fun s _ _ ↦ secondMoment_nonneg
       · exact And.right
@@ -466,6 +482,83 @@ section PositiveType
 variable [S.IsAdmissible] {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [WeilData E]
   (u : S.ResidueGL → V)
 
+open scoped Classical in
+/-- The finite set of elements of `S.ResidueGL` fixing the frame vector `d` at `w`. -/
+private noncomputable abbrev vectorFixerFinset (w : S.chosenPlaces 0) (d : S.FrameVector w) :
+    Finset S.ResidueGL :=
+  univ.filter (· ∈ S.vectorFixer w d)
+
+/-- The finite set of chosen places at which the partial assignment `v` specifies a frame vector. -/
+private abbrev fixedPlaces (v : ∀ w : S.chosenPlaces 0, Option (S.FrameVector w)) :
+    Finset (S.chosenPlaces 0) :=
+  {w | (v w).isSome}
+
+/-- Extend a partial assignment `v` of frame vectors to all chosen places by a default vector. -/
+private noncomputable abbrev fixedVectors (v : ∀ w : S.chosenPlaces 0, Option (S.FrameVector w))
+    (w : S.chosenPlaces 0) : S.FrameVector w :=
+  (v w).getD (true, ⟨1, one_ne_zero⟩)
+
+open scoped Classical in
+omit [S.IsAdmissible] [WeilData E] in
+/-- The partial intersection of `S.vectorFixerFinset` along a partial assignment `v` is the
+stabilizer subgroup `S.fixer (S.fixedPlaces v) (S.fixedVectors v)`. -/
+private lemma partialIntersection_vectorFixerFinset
+    (v : ∀ w : S.chosenPlaces 0, Option (S.FrameVector w)) :
+    univ.partialIntersection S.vectorFixerFinset v =
+      univ.filter (· ∈ S.fixer (S.fixedPlaces v) (S.fixedVectors v)) := by
+  ext s
+  simp only [mem_partialIntersection, mem_filter, mem_univ, true_and, mem_fixer, vectorFixerFinset,
+    fixedPlaces, fixedVectors]
+  refine ⟨fun h w hw ↦ ?_, fun h w d hd ↦ ?_⟩
+  · cases hv : v w with
+    | none => simp [hv] at hw
+    | some d => simpa [hv] using h w d hv
+  · simpa [hd] using h w (by simp [hd])
+
+open scoped Classical in
+omit [S.IsAdmissible] [WeilData E] in
+/-- For a non-negative positive-type function `β` on `S.ResidueGL`, if every frame-vector stabilizer
+at `w` carries at most a `S.b ^ (-6 k)` share of `β` over a partial intersection `I`, then the
+non-open elements in `I` carry at most a `S.b ^ (-4)` share. -/
+private lemma sum_sdiff_isOpenElement_le_of_light {β : S.ResidueGL → ℝ}
+    (h_nonneg : ∀ s : S.ResidueGL, 0 ≤ β s)
+    (h_posType : ∀ a b : S.ResidueGL, ⟪u a, u b⟫_ℂ = β (a⁻¹ * b))
+    (v : ∀ w : S.chosenPlaces 0, Option (S.FrameVector w)) (w : S.chosenPlaces 0)
+    (hlight : ∀ d : S.FrameVector w,
+      S.b ^ (6 * 𝔰.k) *
+          ∑ s ∈ univ.partialIntersection S.vectorFixerFinset v ∩ S.vectorFixerFinset w d, β s ≤
+        ∑ s ∈ univ.partialIntersection S.vectorFixerFinset v, β s) :
+    ∑ s ∈ univ.partialIntersection S.vectorFixerFinset v \ univ.filter S.IsOpenElement, β s ≤
+      (∑ s ∈ univ.partialIntersection S.vectorFixerFinset v, β s) / S.b ^ 4 := by
+  have hb : 1000 ≤ S.b := S.thousand_le_b
+  have h_sub : ∑ s ∈ univ.partialIntersection S.vectorFixerFinset v, β s =
+      ∑ s : S.fixer (S.fixedPlaces v) (S.fixedVectors v), β s.val := by
+    rw [S.partialIntersection_vectorFixerFinset]
+    exact sum_subtype _ (by simp) β
+  have h_sdiff :
+      ∑ s ∈ univ.partialIntersection S.vectorFixerFinset v \ univ.filter S.IsOpenElement, β s =
+        ∑ s : S.fixer (S.fixedPlaces v) (S.fixedVectors v) with ¬S.IsOpenElement s.val,
+          β s.val := by
+    rw [S.partialIntersection_vectorFixerFinset]
+    refine (Finset.sum_congr
+      (s₂ := univ.filter fun s ↦
+        s ∈ S.fixer (S.fixedPlaces v) (S.fixedVectors v) ∧ ¬S.IsOpenElement s)
+      (by ext s; simp) fun _ _ ↦ rfl).trans ?_
+    convert (sum_subgroup_filter _ (fun s ↦ ¬S.IsOpenElement s) β).symm
+  have h_vf (d : S.FrameVector w) :
+      ∑ s : S.fixer (S.fixedPlaces v) (S.fixedVectors v) with s.val ∈ S.vectorFixer w d, β s.val ≤
+        (∑ s : S.fixer (S.fixedPlaces v) (S.fixedVectors v), β s.val) / S.b ^ (6 * 𝔰.k) := by
+    rw [← h_sub, le_div_iff₀' (by positivity), sum_subgroup_filter]
+    have h_eq :
+        ∑ s with s ∈ S.fixer (S.fixedPlaces v) (S.fixedVectors v) ∧ s ∈ S.vectorFixer w d, β s =
+          ∑ s ∈ univ.partialIntersection S.vectorFixerFinset v ∩ S.vectorFixerFinset w d, β s := by
+      rw [S.partialIntersection_vectorFixerFinset]
+      exact sum_congr (by ext s; simp [vectorFixerFinset]) fun _ _ ↦ rfl
+    rw [h_eq]
+    exact hlight d
+  rw [h_sdiff, h_sub, div_eq_inv_mul]
+  exact sum_not_isOpenElement_le h_nonneg h_posType h_vf
+
 /-- Let the filling `S` over the CM field `E` be admissible (`IsAdmissible`) and assume Weil data on
 `E`, which include a primitive `5040`-th root of unity. If `s ↦ ‖P_s‖²` has positive type, that is,
 `‖P_(x⁻¹ y)‖² = ⟪u x, u y⟫` for vectors `u x` of an inner product space, and `‖P_1‖² ≤ 2 D_X`, then
@@ -482,77 +575,43 @@ theorem sum_secondMoment_le
   let β (s : S.ResidueGL) : ℝ := secondMoment (S.amplitudeSum .full Set.univ) {s}
   have h_nonneg (s : S.ResidueGL) : 0 ≤ β s := secondMoment_nonneg
   set stabFactor : ℝ := S.b ^ (6 * 𝔰.k)
-  let A (w : S.chosenPlaces 0) (d : S.FrameVector w) : Finset S.ResidueGL :=
-    univ.filter (· ∈ S.vectorFixer w d)
   let U : Finset S.ResidueGL := univ.filter S.IsOpenElement
-  let places (v : ∀ w : S.chosenPlaces 0, Option (S.FrameVector w)) : Finset (S.chosenPlaces 0) :=
-    {w | (v w).isSome}
-  let vectors (v : ∀ w : S.chosenPlaces 0, Option (S.FrameVector w))
-      (w : S.chosenPlaces 0) : S.FrameVector w :=
-    (v w).getD (true, ⟨1, one_ne_zero⟩)
-  have h_part (v : ∀ w : S.chosenPlaces 0, Option (S.FrameVector w)) :
-      univ.partialIntersection A v = univ.filter (· ∈ S.fixer (places v) (vectors v)) := by
-    ext s
-    simp only [mem_partialIntersection, mem_filter, mem_univ, true_and, mem_fixer, A, places,
-      vectors]
-    refine ⟨fun h w hw ↦ ?_, fun h w d hd ↦ ?_⟩
-    · cases hv : v w with
-      | none => simp [hv] at hw
-      | some d => simpa [hv] using h w d hv
-    · simpa [hd] using h w (by simp [hd])
-  refine TauCeti.Bessel.sum_secondMoment_le A U β (sum_nonneg fun s _ ↦ h_nonneg s)
+  refine TauCeti.Bessel.sum_secondMoment_le S.vectorFixerFinset U β
+    (sum_nonneg fun s _ ↦ h_nonneg s)
     (r := stabFactor) (b := S.b) (C := S.mainSecondMoment) (by positivity)
     (by grw [← hb]; norm_num) (fun v hv ↦ ?_) (fun v _ _ ↦ ?_) (fun v w _ hlight ↦ ?_)
   · -- If every place is fixed, positive type bounds each term by its value at the identity.
-    have h_univ : places v = univ :=
-      eq_univ_iff_forall.2 fun w ↦ by simpa [places] using Option.isSome_iff_ne_none.2 (hv w)
-    have h_le : ∑ s ∈ univ.partialIntersection A v, β s ≤
+    have h_univ : S.fixedPlaces v = univ :=
+      eq_univ_iff_forall.2 fun w ↦ by simpa [fixedPlaces] using Option.isSome_iff_ne_none.2 (hv w)
+    have h_le : ∑ s ∈ univ.partialIntersection S.vectorFixerFinset v, β s ≤
         stabFactor⁻¹ ^ #(univ : Finset (S.chosenPlaces 0)) * S.mainSecondMoment := by
-      rw [h_part, h_univ, show ∑ s with s ∈ S.fixer univ (vectors v), β s =
-          secondMoment (S.amplitudeSum .full Set.univ) (S.fixer univ (vectors v)) from
+      rw [S.partialIntersection_vectorFixerFinset, h_univ,
+        show ∑ s with s ∈ S.fixer univ (S.fixedVectors v), β s =
+          secondMoment (S.amplitudeSum .full Set.univ) (S.fixer univ (S.fixedVectors v)) from
         (secondMoment_eq_sum_secondMoment_singleton _
-          (S.fixer univ (vectors v) : Set S.ResidueGL)).symm]
-      exact secondMoment_fixer_univ_le (vectors v) fun s ↦
+          (S.fixer univ (S.fixedVectors v) : Set S.ResidueGL)).symm]
+      exact secondMoment_fixer_univ_le (S.fixedVectors v) fun s ↦
         (le_apply_one_of_inner_eq (β := β) h_posType s).trans h_one
-    calc stabFactor ^ #(places v) * ∑ s ∈ univ.partialIntersection A v, β s
+    calc stabFactor ^ #(S.fixedPlaces v) * ∑ s ∈ univ.partialIntersection S.vectorFixerFinset v, β s
         ≤ stabFactor ^ #(univ : Finset (S.chosenPlaces 0)) *
             (stabFactor⁻¹ ^ #(univ : Finset (S.chosenPlaces 0)) * S.mainSecondMoment) := by
           rw [h_univ]; gcongr
       _ = S.mainSecondMoment := by rw [inv_pow]; field
   · -- On the open elements, use the open-cell second-moment estimate for `S.fixer`.
-    have h_open : ∑ s ∈ univ.partialIntersection A v ∩ U, β s ≤
-        (1 + 4 / S.b ^ 4) * (stabFactor⁻¹ ^ #(places v) * S.mainSecondMoment) := by
-      refine le_trans (le_of_eq ?_) (secondMoment_fixer_isOpenElement_le (places v) (vectors v))
-      rw [h_part, secondMoment_eq_sum_secondMoment_singleton]
+    have h_open : ∑ s ∈ univ.partialIntersection S.vectorFixerFinset v ∩ U, β s ≤
+        (1 + 4 / S.b ^ 4) * (stabFactor⁻¹ ^ #(S.fixedPlaces v) * S.mainSecondMoment) := by
+      refine le_trans (le_of_eq ?_)
+        (secondMoment_fixer_isOpenElement_le (S.fixedPlaces v) (S.fixedVectors v))
+      rw [S.partialIntersection_vectorFixerFinset, secondMoment_eq_sum_secondMoment_singleton]
       refine sum_congr (by ext s; simp [U]) fun _ _ ↦ rfl
-    calc stabFactor ^ #(places v) * ∑ s ∈ univ.partialIntersection A v ∩ U, β s
-        ≤ stabFactor ^ #(places v) *
-            ((1 + 4 / S.b ^ 4) * (stabFactor⁻¹ ^ #(places v) * S.mainSecondMoment)) := by gcongr
+    calc stabFactor ^ #(S.fixedPlaces v) *
+          ∑ s ∈ univ.partialIntersection S.vectorFixerFinset v ∩ U, β s
+        ≤ stabFactor ^ #(S.fixedPlaces v) *
+            ((1 + 4 / S.b ^ 4) * (stabFactor⁻¹ ^ #(S.fixedPlaces v) * S.mainSecondMoment)) := by
+          gcongr
       _ = (1 + 4 / S.b ^ 4) * S.mainSecondMoment := by rw [inv_pow]; field
   · -- Off the open elements, bound the complement via the smallness of stabilizers at `w`.
-    have h_sub : ∑ s ∈ univ.partialIntersection A v, β s =
-        ∑ s : S.fixer (places v) (vectors v), β s.val := by
-      rw [h_part]
-      exact sum_subtype _ (by simp) β
-    have h_sdiff : ∑ s ∈ univ.partialIntersection A v \ U, β s =
-        ∑ s : S.fixer (places v) (vectors v) with ¬S.IsOpenElement s.val, β s.val := by
-      rw [h_part]
-      refine (Finset.sum_congr
-        (s₂ := univ.filter fun s ↦ s ∈ S.fixer (places v) (vectors v) ∧ ¬S.IsOpenElement s)
-        (by ext s; simp [U]) fun _ _ ↦ rfl).trans ?_
-      convert (sum_subgroup_filter _ (fun s ↦ ¬S.IsOpenElement s) β).symm
-    have h_vf (d : S.FrameVector w) :
-        ∑ s : S.fixer (places v) (vectors v) with s.val ∈ S.vectorFixer w d, β s.val ≤
-          (∑ s : S.fixer (places v) (vectors v), β s.val) / stabFactor := by
-      rw [← h_sub, le_div_iff₀' (by positivity), sum_subgroup_filter]
-      have h_eq : ∑ s with s ∈ S.fixer (places v) (vectors v) ∧ s ∈ S.vectorFixer w d, β s =
-          ∑ s ∈ univ.partialIntersection A v ∩ A w d, β s := by
-        rw [h_part]
-        exact sum_congr (by ext s; simp [A]) fun _ _ ↦ rfl
-      rw [h_eq]
-      exact hlight d
-    rw [h_sdiff, h_sub, div_eq_inv_mul]
-    exact sum_not_isOpenElement_le h_nonneg h_posType h_vf
+    exact S.sum_sdiff_isOpenElement_le_of_light u h_nonneg h_posType v w hlight
 
 end PositiveType
 

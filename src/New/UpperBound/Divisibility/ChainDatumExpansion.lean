@@ -167,6 +167,8 @@ noncomputable def gluingTuple (y : D.GluingClasses) : D.Translations :=
     Pi.single (2 * (i : ℕ) + 1) (poleRow (D.InitIndex (2 * i + 1 + 1)) (y i)))
 
 variable {D} in
+/-- At even lift index `2 * i`, `gluingTuple y` places the pole column `-y i / N` of the
+`i`-th double-lift gluing. -/
 lemma gluingTuple_two_mul (y : D.GluingClasses) (i : Fin (D.ϱ + 1)) :
     gluingTuple y (2 * i) = poleColumn (D.InitIndex (2 * i)) (y i) := by
   rw [gluingTuple, Finset.sum_apply, Fintype.sum_eq_single i]
@@ -175,6 +177,8 @@ lemma gluingTuple_two_mul (y : D.GluingClasses) (i : Fin (D.ϱ + 1)) :
     simp [show (i : ℕ) ≠ i' by lia, show 2 * (i : ℕ) ≠ 2 * i' + 1 by lia]
 
 variable {D} in
+/-- At odd lift index `2 * i + 1`, `gluingTuple y` places the conjugate pole row
+`-ȳ i / N` of the `i`-th double-lift gluing. -/
 lemma gluingTuple_two_mul_add_one (y : D.GluingClasses) (i : Fin (D.ϱ + 1)) :
     gluingTuple y (2 * i + 1) = poleRow (D.InitIndex (2 * i + 1 + 1)) (y i) := by
   rw [gluingTuple, Finset.sum_apply, Fintype.sum_eq_single i]
@@ -377,7 +381,7 @@ lemma exists_isWeakChainDatum_compositeLift_eq :
       ϑ.normQ 1 (ϑ.Q = ∅) (D.M ^ (3 * D.f * D.m * D.n D.m ^ 2)) (gluedTensor Ψ) :=
     ⟨Ψ, hΨ.toIsAdmissibleCoeffs, hΨ.gluedTensor_eq_sum_translates.left⟩
   have h_size : (D.M ^ (3 * D.f * D.m * D.n D.m ^ 2) * D.N ^ (D.f * D.m * D.n D.m) : ℝ) ≤
-      Real.exp (D.x ^ 60) := Real.le_exp_of_log_le D.le_of_hasLogBound
+      Real.exp (D.x ^ 60) := Real.le_exp_of_log_le (D.le_of_hasLogBound (by scale_split D))
   obtain ⟨Ψ', h_adm, h_sum⟩ : IsAdmissibleCombination D.ungluedVacuum
       (D.admissibleTranslations (ϑ.normQ * D.N)) ϑ.normQ 1 (ϑ.Q = ∅)
       (Real.exp (D.x ^ 60)) (gluedTensor Ψ) :=
@@ -392,8 +396,10 @@ lemma exists_isWeakChainDatum_compositeLift_eq :
   have h_inv : (plainTensor Ψ').IsInvariant ϑ := by simpa [← h_eq] using hΨ.isInvariant
   refine ⟨Ψ', ⟨h_adm, isJointlyInvariant_of_plainTensor h_inv⟩, fun φ ↦ ?_⟩
   have h_chain : chainOfTensor ϑ φ (plainTensor Ψ') =
-      chainCombination ϑ Ψ' D.translateDatum (2 * (D.ϱ + 1)) φ := by
-    simp [plainTensor, chain, Finsupp.sum, compUpTo_liftInPairs_tmul]
+      chainCombination ϑ Ψ' D.translateDatum (2 * D.ϱ + 2) φ := by
+    simp only [plainTensor, chain, Finsupp.sum, compUpTo_liftInPairs_tmul, map_sum, map_smul,
+      lift_pure, LinearMap.coe_sum, Finset.sum_apply]
+    rfl
   rw [compositeLift, h_eq, h_chain]
   exact restrictToYOfEq_apply _ fun j ↦ chainCombination ϑ Ψ' D.translateDatum j φ
 

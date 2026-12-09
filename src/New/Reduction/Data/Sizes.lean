@@ -2,6 +2,7 @@ module
 
 import Mathlib.Data.Rat.Cast.OfScientific
 import TauCeti.NumberTheory.EffectiveBounds.ClassNumber.Basic
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SearchModulus
 public import New.Reduction.Data.AdmissibleData
 import New.Reduction.Data.LevelAndTwists
 
@@ -57,18 +58,6 @@ lemma towerExp_ne_zero : D.towerExp ≠ 0 := by
     D.exists_m_eq_two_pow
   omega
 
-/-- The scales `x₁` and `b` of admissible data satisfy `x₁ ^ (3 l₀²) ≤ √b`, where `l₀` is the least
-power of `3` above `27 s` and `s` is the exponent of the tower. -/
-lemma x₁_pow_le_sqrt_b : D.x₁ ^ (3 * l₀ D.towerExp ^ 2) ≤ √D.b := by
-  have hl₀_le : (l₀ D.towerExp : ℝ) ≤ 81 * D.towerExp :=
-    mod_cast TauCeti.OneSidedBound.l₀_le D.towerExp_ne_zero
-  have h_logX₁_pos : 0 < D.logX₁ := HasLogBound.pos D
-  rw [x₁, b, ← exp_natCast_mul, ← exp_half, exp_le_exp]
-  push_cast
-  -- By sizes: `s ≤ 32 log x`, `log x ≤ log x₁`, `(log x₁) ^ 6 ≤ log b`, and `log x₁` is large.
-  calc 3 * (l₀ D.towerExp : ℝ) ^ 2 * D.logX₁ ≤ 3 * (81 * D.towerExp) ^ 2 * D.logX₁ := by gcongr
-    _ ≤ D.logB / 2 := D.le_of_hasLogBound
-
 /-! ### Ranks and invariants of the field
 
 The numbers `m`, `k` are even and `r`, `t` are odd by the imported lemmas `m_even`, `k_even`,
@@ -80,15 +69,6 @@ lemma m_pow_eq_two_pow_towerExp : D.m ^ 22 = 2 ^ D.towerExp := by
   obtain ⟨e, hm, hs⟩ : ∃ e : ℕ, D.m = 2 ^ (e + 1) ∧ D.towerExp = (e + 1) * 22 :=
     D.exists_m_eq_two_pow
   rw [hm, hs, pow_mul]
-
-/-- The number `m` of successive theta lifts of admissible data, a power of `2`, satisfies
-`m ^ 594 ≤ 2 ^ l₀`. Here `s = D.towerExp` is the exponent with `m ^ 22 = 2 ^ s`, and `l₀ = l₀ s` is
-the least power of `3` above `27 s`. -/
-lemma m_pow_le_two_pow_l₀ : D.m ^ 594 ≤ 2 ^ l₀ D.towerExp :=
-  calc D.m ^ 594 = (D.m ^ 22) ^ 27 := by rw [← pow_mul]
-    _ = 2 ^ (27 * D.towerExp) := by rw [m_pow_eq_two_pow_towerExp, ← pow_mul, mul_comm]
-    _ ≤ 2 ^ l₀ D.towerExp :=
-      Nat.pow_le_pow_right two_pos (TauCeti.OneSidedBound.lt_l₀ D.towerExp).le
 
 /-- The number `f` of infinite places of the field `E = K(ζ_{q₁})`, `K = ℚ(√-d)`, satisfies
 `m ^ 22 ≤ f ≤ q₁`. Here `m` is the number of successive theta lifts, a power of `2` with
@@ -114,20 +94,17 @@ lemma f_even : Even D.f := by
 `18480`, and the prime `d` with `K = ℚ(√-d)` are the fixed parameters, `s` is the exponent of the
 tower and `x = exp logX` is the length of the prime sum. -/
 lemma q₂_le : (P.q₂ D.towerExp : ℝ) ≤ D.x ^ (33 * (P.q₀ * P.d)) := by
-  have h_exponent : (D.towerExp + 6 : ℝ) ≤ 33 * D.logX := by
-    linarith [D.towerExp_le, D.constantBound_le, D.mul_log_logB_le_logX,
-      (le_constantBound (P := P)).1]
-  refine pow_le_of_le_log (exp_pos D.logX) ?_
-  calc log (P.q₂ D.towerExp : ℝ) = (D.towerExp + 6 : ℝ) * log (P.q₀ * P.d) := by
-        simp [q₂, log_pow]
-    _ ≤ (D.towerExp + 6 : ℝ) * (P.q₀ * P.d) :=
-      mul_le_mul_of_nonneg_left (log_le_self (by positivity)) (by positivity)
-    _ ≤ 33 * D.logX * (P.q₀ * P.d) :=
-      mul_le_mul_of_nonneg_right h_exponent (by positivity)
-    _ = ((33 * (P.q₀ * P.d) : ℕ) : ℝ) * log D.x := by
-      rw [log_exp]
-      push_cast
-      ring
+  have hx : 1 < D.natX := by
+    exact_mod_cast (show (1 : ℝ) < D.natX by
+      rw [← D.exp_logX]
+      exact Real.one_lt_exp_iff.mpr (by
+        have ht : (0 : ℝ) < D.towerExp := by exact_mod_cast D.towerExp_ne_zero.bot_lt
+        linarith [D.towerExp_le]))
+  have hs : (D.towerExp : ℝ) ≤ 32 * log (D.natX : ℝ) := by
+    rw [← D.exp_logX, log_exp]
+    exact D.towerExp_le
+  rw [Data.x, D.exp_logX, Parameters.q₂]
+  exact_mod_cast (TauCeti.OneSidedBound.primeSearchModulus_le (a := P.q₀ * P.d) hx hs)
 
 /-- The class number `h_E` of the CM field `E` of admissible data satisfies `log h_E ≤ x ^ 30`,
 where `x = exp logX` is the length of the prime sum. -/

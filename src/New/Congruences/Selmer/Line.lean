@@ -287,6 +287,50 @@ lemma length_tiedSelmer_erase_le {d : FinPlace E → AuxPrimeData E (ℓ ^ N) ×
     _ = T.β := by rw [β, localTerms, add_comm, add_assoc]
 
 open scoped Classical in
+/-- For a point `y ∈ O'` with `ellVal (f y) ≥ r` along a divisibility-reflecting map
+`f : O' → ℤ̄_ℓ`, releasing the tie relations at `J.erase P₀` at the line point
+`x v = e (lineDirection P₀ J d i v) * y` increases the length of `selmerAtPoint` by at most
+`addVal O' ((tiePolynomial T.ρ (J.erase P₀) d).eval₂ e y)`. -/
+private lemma relLength_selmerAtPoint_tied_le
+    {d : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)}
+    (h_primes : IsTiedPrimes ℓ S₀ V W N P₀ J d) (hN₀ : N ≠ 0) (i : ι)
+    (hV : ∀ g : Gal(Ω/E), V i g → reduceModPow ℓ M T.ρ g = 1) (hr : r ≤ 1) (hN : M ≤ N * r)
+    {O' : Type} [CommRing O'] [DVR O'] (e : O →+* O') (f : O' →+* intQpBar ℓ)
+    (y : O') (hf_reflects : ∀ z z' : O', f z ∣ f z' → z ∣ z')
+    (hy_val : (r : ℝ≥0) ≤ ellVal (f y).val) (S : Set (FinPlace E))
+    (L : Set (Gal(Ω/E) →₀ Matrix n n O)) :
+    relLength
+      (selmerAtPoint ℓ M (fun v : J ↦ (d v).1.character) T.ρ S L e
+        fun v : J ↦ e (lineDirection P₀ J d i v) * y)
+      (selmerAtPoint ℓ M (fun v : J ↦ (d v).1.character) T.ρ S
+        (L ∪ tieRelations (J.erase P₀) d i) e fun v : J ↦ e (lineDirection P₀ J d i v) * y) ≤
+      addVal O' ((tiePolynomial T.ρ (J.erase P₀) d).eval₂ e y) := by
+  have h_norm (α : O') (hα : y ∣ α - 1) : (ℓ ^ M : O') ∣ ∑ j ∈ range (ℓ ^ N), α ^ j :=
+    pow_dvd_geom_sum f hf_reflects hr hN (hy_val.trans (dvd_iff_ellVal_le.1 (map_dvd f hα)))
+  exact h_primes.relLength_tied_le hN₀ i (fun _ ↦ T.reduceModPow_eq_one) hV e h_norm S L
+
+/-- Given a polynomial `G` bounding the `L₀`-Selmer module at all points and a relative-length
+bound `addVal O' c` between the `L`- and `L₀`-Selmer modules at a point `x`, there is a polynomial
+`P` bounding the `L`-Selmer module whose value at `x` divides `G.eval₂ e x * c` in `O'`. -/
+private lemma exists_sharp_polynomial_and_eval₂_dvd
+    {lam : J → Gal(Ω/E) →* Multiplicative (ZMod (ℓ ^ N))}
+    (h_lam : ∀ v : J, IsLocallyConstant (lam v)) {S : Set (FinPlace E)} (hS : S.Finite)
+    {L L₀ : Set (Gal(Ω/E) →₀ Matrix n n O)} {G : MvPolynomial J O}
+    (hG_bound : BoundsSelmer ℓ M lam T.ρ S L₀ G) {O' : Type} [CommRing O'] [DVR O'] [CharZero O']
+    (e : O →+* O') (x : J → O') (c : O')
+    (h_untie : relLength (selmerAtPoint ℓ M lam T.ρ S L e x)
+      (selmerAtPoint ℓ M lam T.ρ S L₀ e x) ≤ addVal O' c) :
+    ∃ P : MvPolynomial J O,
+      BoundsSelmer ℓ M lam T.ρ S L P ∧ P.eval₂ e x ∣ G.eval₂ e x * c := by
+  obtain ⟨P, hP_sharp, hP_bound⟩ : ∃ P : MvPolynomial J O,
+      addVal O' (P.eval₂ e x) = length O' (selmerAtPoint ℓ M lam T.ρ S L e x) ∧
+      BoundsSelmer ℓ M lam T.ρ S L P :=
+    exists_sharp_polynomial h_lam (T.isLocallyConstant M) hS L e x
+  refine ⟨P, hP_bound, ?_⟩
+  rw [← addVal_le_iff_dvd, addVal_mul, hP_sharp, add_comm]
+  exact length_le_of_relLength_le h_untie (hG_bound O' e x)
+
+open scoped Classical in
 /-- Let `O` be the ring of integers of a finite extension of `ℚ_ℓ` and `T` a Selmer datum: a lattice
 `O ^ n` with an action `ρ` of `Gal(Ω/E)`, unramified outside `T.places ⊆ S₀`, with the relations
 `T.classRelations`. Its number `β_T = T.β` is the sum of a global term, local terms at `T.places`
@@ -342,21 +386,15 @@ lemma exists_boundsSelmer_and_eval_dvd {d : FinPlace E → AuxPrimeData E (ℓ ^
   let x (v : J) : O' := e (a v) * y
   let Sel (L : Set (Gal(Ω/E) →₀ Matrix n n O)) :
       Submodule O' (Gal(Ω/E) → n → QuotSpan (ℓ ^ M : O')) := selmerAtPoint ℓ M lam T.ρ S L e x
-  obtain ⟨P, hP_sharp, hP_bound⟩ : ∃ P : MvPolynomial J O,
-      addVal O' (P.eval₂ e x) = length O' (Sel T.classRelations) ∧
-      BoundsSelmer ℓ M lam T.ρ S T.classRelations P :=
-    exists_sharp_polynomial h_lam (T.isLocallyConstant M) (finite_toSet _) T.classRelations e x
-  have h_norm (α : O') (hα : y ∣ α - 1) : (ℓ ^ M : O') ∣ ∑ j ∈ range (ℓ ^ N), α ^ j :=
-    pow_dvd_geom_sum f hf_reflects hr hN (hy_val.trans (dvd_iff_ellVal_le.1 (map_dvd f hα)))
   have h_untie : relLength (Sel T.classRelations) (Sel L₀) ≤
       addVal O' ((tiePolynomial T.ρ (J.erase P₀) d).eval₂ e y) :=
-    h_primes.relLength_tied_le hN₀ i (fun _ ↦ T.reduceModPow_eq_one) hV e h_norm S T.classRelations
-  have h_dvd : P.eval₂ e x ∣
-      (restrictToLine a G).eval₂ e y * (tiePolynomial T.ρ (J.erase P₀) d).eval₂ e y := by
-    rw [← addVal_le_iff_dvd, addVal_mul, eval₂_restrictToLine, hP_sharp, add_comm]
-    exact length_le_of_relLength_le h_untie (hG_bound O' e x)
+    T.relLength_selmerAtPoint_tied_le h_primes hN₀ i hV hr hN e f y hf_reflects hy_val S
+      T.classRelations
+  obtain ⟨P, hP_bound, h_dvd⟩ :=
+    T.exists_sharp_polynomial_and_eval₂_dvd h_lam (finite_toSet _) hG_bound e x _ h_untie
   -- The claim is the image of `h_dvd` under `f`.
   refine ⟨P, hP_bound, ?_⟩
+  rw [← eval₂_restrictToLine a G e y] at h_dvd
   simpa only [map_mul, Polynomial.hom_eval₂, MvPolynomial.eval₂_comp_left, Polynomial.eval_map,
     MvPolynomial.eval_map, Function.comp_def, RingHom.comp_apply, x, a] using map_dvd f h_dvd
 

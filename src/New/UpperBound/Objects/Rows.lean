@@ -138,6 +138,8 @@ lemma valued_chosenIdele (w : FinPlace D.E) :
     Valued.v (D.chosenIdele.val w) = .exp (-multiplicity w.asIdeal (span {D.piM})) :=
   Modulus.valued_generator _ w
 
+/-- Shows `D.chosenIdele` is `1` away from `D.IsChosen`, used in `GoodDatum.lean`
+(`chosenRatio_apply_of_N_mem` and `v_piM_eq_one_of_N_mem`). -/
 lemma chosenIdele_apply_of_not_isChosen (hw : ¬D.IsChosen w) : D.chosenIdele.val w = 1 := by
   have h_not_le : ¬span {D.piM} ≤ w.asIdeal := by rwa [span_singleton_le_iff_mem]
   exact (Modulus.generator_spec _).right.left w h_not_le
@@ -435,6 +437,33 @@ private lemma pairChar_stdLevel_eq_prod_chainTamePart (k : stdLevel D.E (D.Y j))
   simp [D.hasWeight_liftChar.hasWeight_rankTwist.apply_det_eq_prod
     (D.levelPlaces ϑ).apart.injective h_tame, reduceFamily, chainTamePart, div_eq_mul_inv]
 
+/-- Let `k`, `k'` be integral finite points of `U(Y_j)`, `U(Y_{j+1})`. If their reductions at
+every level place intertwine the inclusion matrix `Y_j → Y_{j+1}`, then `(k, k')` fixes that
+inclusion matrix modulo `D.twistModulus ϑ 1`. -/
+private lemma inclMatrix_eq_reductionGL_inv_mul {k : stdLevel D.E (D.Y j)}
+    {k' : stdLevel D.E (D.Y (j + 1))}
+    (h_incl : ∀ x : (D.levelPlaces ϑ).ChosenIndex ⊕ (D.levelPlaces ϑ).TwistIndex,
+      (reduceFamily (D.levelPlaces ϑ).placeAt k' x).val.submatrix id (D.inclY j) =
+        inclMatrix (ResField ((D.levelPlaces ϑ).placeAt x)) (D.inclY j) *
+          (reduceFamily (D.levelPlaces ϑ).placeAt k x).val) :
+    inclMatrix (D.twistModulus ϑ 1).ResidueRing (D.inclY j) =
+      ((D.twistModulus ϑ 1).reductionGL k')⁻¹.val *
+        inclMatrix (D.twistModulus ϑ 1).ResidueRing (D.inclY j) *
+        ((D.twistModulus ϑ 1).reductionGL k).val := by
+  -- Check that `(k, k')` fixes the inclusion matrix modulo `D.twistModulus ϑ 1` at each place.
+  refine (Modulus.matrix_eq_iff_map_modulusResidue_eq (𝔪 := D.twistModulus ϑ 1)
+    (D.levelPlaces ϑ).apart.injective (D.levelPlaces ϑ).ideal_levelModulus_one).2 fun x ↦ ?_
+  let w : New.FinPlace D.E := (D.levelPlaces ϑ).placeAt x
+  have h_comm :
+      inclMatrix (ResField w) (D.inclY j) * (stdLevel.reduceAt w k).val =
+        (stdLevel.reduceAt w k').val * inclMatrix (ResField w) (D.inclY j) := by
+    rw [mul_inclMatrix]
+    exact (h_incl x).symm
+  have h_place : inclMatrix (ResField w) (D.inclY j) = (stdLevel.reduceAt w k'⁻¹).val *
+      (inclMatrix (ResField w) (D.inclY j) * (stdLevel.reduceAt w k).val) := by
+    simp [h_comm]
+  simpa [← map_inv, map_inclMatrix, Matrix.mul_assoc] using h_place
+
 /-- Let `k`, `k'` be integral finite points of `U(Y_j)`, `U(Y_{j+1})` with reductions `g`, `g'` at
 the level places. Assume `g' ι = ι g` at each of them, where `ι = inclMatrix _ (D.inclY j)` is the
 matrix of the inclusion `Y_j → Y_{j+1}`, so that `g' ι` is the submatrix of the columns of `g'`
@@ -455,32 +484,16 @@ lemma thetaKernelY_omega_pointDatumY_eq_smul {k : stdLevel D.E (D.Y j)}
         pointDatumY ϑ j := by
   subst hk hk'
   let 𝔪 : Modulus D.E := D.twistModulus ϑ 1
-  -- `(k, k')` fixes the inclusion matrix modulo `𝔪`: check it at each place.
-  have h_fixes :
-      inclMatrix 𝔪.ResidueRing (D.inclY j) =
-        (𝔪.reductionGL k')⁻¹.val * inclMatrix 𝔪.ResidueRing (D.inclY j) *
-          (𝔪.reductionGL k).val := by
-    refine (Modulus.matrix_eq_iff_map_modulusResidue_eq (𝔪 := D.twistModulus ϑ 1)
-      (D.levelPlaces ϑ).apart.injective (D.levelPlaces ϑ).ideal_levelModulus_one).2 fun x ↦ ?_
-    let w : New.FinPlace D.E := (D.levelPlaces ϑ).placeAt x
-    have h_comm :
-        inclMatrix (ResField w) (D.inclY j) * (stdLevel.reduceAt w k).val =
-          (stdLevel.reduceAt w k').val * inclMatrix (ResField w) (D.inclY j) := by
-      rw [mul_inclMatrix]
-      exact (h_incl x).symm
-    have h_place : inclMatrix (ResField w) (D.inclY j) = (stdLevel.reduceAt w k'⁻¹).val *
-        (inclMatrix (ResField w) (D.inclY j) * (stdLevel.reduceAt w k).val) := by
-      simp [h_comm]
-    simpa [𝔪, ← map_inv, map_inclMatrix, Matrix.mul_assoc] using h_place
   have h_datum :
       (pointDatumY ϑ j : 𝒮 ((D.spaceY j).hom (D.spaceY (j + 1)))) =
         modDatum (D.spaceY j) (D.spaceY (j + 1)) 𝔪
           (Pi.single (inclMatrix 𝔪.ResidueRing (D.inclY j)) 1) Fock.vacVector :=
     (modDatum_vacVector (D.spaceY j) (D.spaceY (j + 1)) _).symm
   -- On integral points the character of the determinant is the product of the tame parts at the
-  -- level places (`pairChar_stdLevel_eq_prod_chainTamePart`).
+  -- level places (`pairChar_stdLevel_eq_prod_chainTamePart`), and `(k, k')` fixes the inclusion
+  -- matrix modulo `𝔪` (`inclMatrix_eq_reductionGL_inv_mul`).
   rw [← pairChar_stdLevel_eq_prod_chainTamePart ϑ j k k', h_datum]
-  exact Exchange.pairWeil_modDatum_single k k' h_fixes
+  exact Exchange.pairWeil_modDatum_single k k' (inclMatrix_eq_reductionGL_inv_mul ϑ j h_incl)
 
 end ChainData
 
@@ -597,6 +610,8 @@ lemma isHCParam_paramY : IsHCParam D.columnsY (D.lastEntry D.m) (D.paramY D.m) :
     simp [paramY, gridParam, h_even, twiceBlockEntry]
     ring
 
+/-- Computes `card (D.RowIndex ⊕ Fin D.t) = D.r + D.t`, used in
+`two_mul_card_rowIndex_lt`, `conjHolomorphicWeight_eq_add_kernelWeight`, and `GluingMaps.lean`. -/
 lemma card_rowIndex_sum_fin : Fintype.card (D.RowIndex ⊕ Fin D.t) = D.r + D.t := by
   rw [Fintype.card_sum, card_rowIndex, Fintype.card_fin]
 

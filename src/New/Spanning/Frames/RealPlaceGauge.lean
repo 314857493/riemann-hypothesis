@@ -373,7 +373,7 @@ vector `besselFrame l` of floor `l` added; `q` is its set of indices. If the ima
 `g ↦ g E` is at most the fibre measure of the Gram map over the Gram matrix of `E` (`LeGramFiber`),
 then the same holds for `E'` and the image of the product of `m` and `θ_l / 2` under
 `(g, σ) ↦ g σ⁻¹ E'`. -/
-lemma RealPlaceSizes.leGramFibre_mconv_floorMeasure (l : Fin 𝔰.n)
+lemma RealPlaceSizes.leGramFiber_mconv_floorMeasure (l : Fin 𝔰.n)
     {m : Measure 𝔰.G₁} [SFinite m] {q : 𝔰.BesselIndex → Prop} [DecidablePred q]
     (hq : ∀ i : 𝔰.BesselIndex, q i ↔ floorOf i < l ∨ i = 𝔰.besselFrame l)
     (hm : LeGramFiber 𝔰.J₁
@@ -416,7 +416,7 @@ place datum `complexData` at `ℂ`, the measure `partialGroupMeasure 0 l` is the
 `a` and `θ_a` the measure of floor `a`. Its image under `g ↦ g⁻¹ (e_0, e*_0, …, e_(l-1), e*_(l-1))`,
 divided by `2 ^ (2 l)`, is at most the fibre measure of the Gram map on the tuples with the Gram
 matrix of the first `l` hyperbolic pairs. -/
-lemma RealPlaceSizes.leGramFibre_partialGroupMeasure {l : ℕ}
+lemma RealPlaceSizes.leGramFiber_partialGroupMeasure {l : ℕ}
     (hl : l ≤ 𝔰.ϱ) :
     LeGramFiber 𝔰.J₁
       (inclMatrix ℂ (Subtype.val : {i : 𝔰.BesselIndex // floorOf i < l} → 𝔰.BesselIndex))
@@ -445,7 +445,7 @@ lemma RealPlaceSizes.leGramFibre_partialGroupMeasure {l : ℕ}
           (Subtype.val : {i : 𝔰.BesselIndex // floorOf i < a ∨ i = .inl a} → 𝔰.BesselIndex))
         (((2⁻¹ : ℝ≥0∞) ^ (2 * a.val) • (hF.complexData.partialGroupMeasure 0 a).inv) ∗ₘ
           ((2⁻¹ : ℝ≥0∞) • (hF.complexData.floorMeasure a).inv)) :=
-      hF.leGramFibre_mconv_floorMeasure a.castSucc (by simp) (ih a.isLt.le)
+      hF.leGramFiber_mconv_floorMeasure a.castSucc (by simp) (ih a.isLt.le)
     rw [h_split]
     refine h_frame.insert (j := eStar a) (by simp) h_index ?_ ?_
     · have h_zero : (𝔰.J₁ (eStar a) (eStar a)).re = 0 := by simp
@@ -474,7 +474,7 @@ lemma RealPlaceSizes.inv_groupMeasure_le :
     (hF.complexData.partialGroupMeasure 0 𝔰.ϱ).inv) ∗ₘ
     ((2⁻¹ : ℝ≥0∞) • (hF.complexData.floorMeasure 𝔰.ϱ).inv)
   have h_tuple : LeGramFiber 𝔰.J₁ (inclMatrix ℂ (e ∘ inl)) m :=
-    hF.leGramFibre_mconv_floorMeasure 𝔰.top h_index (hF.leGramFibre_partialGroupMeasure le_rfl)
+    hF.leGramFiber_mconv_floorMeasure 𝔰.top h_index (hF.leGramFiber_partialGroupMeasure le_rfl)
   calc hF.complexData.groupMeasure.inv
       = (hF.complexData.partialGroupMeasure 0 𝔰.ϱ).inv ∗ₘ (hF.complexData.floorMeasure 𝔰.ϱ).inv ∗ₘ
           volume.map embedH := by simp [descConv_succ, inv_mconv, mconv_assoc]
@@ -500,18 +500,17 @@ lemma RealPlaceSizes.groupMeasure_eq_haarRatio_smul :
 ratio of volumes of unitary groups. -/
 lemma RealPlaceSizes.haarRatio_le :
     hF.haarRatio ≤ ENNReal.ofReal (volU 𝔰.r / volU 𝔰.k) := by
-  -- Haar measure is invariant under inversion. Compare the measures of a ball.
+  -- Haar measure is invariant under inversion. Evaluate the resulting inequality
+  -- on a compact set with nonempty interior.
   have h_inv : hF.complexData.groupMeasure.inv = hF.haarRatio • volume := by
     simp [hF.groupMeasure_eq_haarRatio_smul, Measure.inv, Measure.map_smul,
       measurable_inv.aemeasurable]
   have h_smul_le : hF.haarRatio • (volume : Measure 𝔰.G₁) ≤
       ENNReal.ofReal (volU 𝔰.r / volU 𝔰.k) • volume := h_inv.symm.trans_le hF.inv_groupMeasure_le
-  let B : Set 𝔰.G₁ := {g | ‖(g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ 2}
-  have hB_ne_zero : volume B ≠ 0 := measure_sublevel_ne_zero volume
-  have hB_ne_top : volume B ≠ ∞ := (isCompact_U_norm_le (J := 𝔰.J₁) 2).measure_ne_top
-  have h_le : hF.haarRatio * volume B ≤ ENNReal.ofReal (volU 𝔰.r / volU 𝔰.k) * volume B :=
-    h_smul_le B
-  exact (ENNReal.mul_le_mul_iff_left hB_ne_zero hB_ne_top).1 h_le
+  let K : TopologicalSpace.PositiveCompacts 𝔰.G₁ := Classical.arbitrary _
+  exact (ENNReal.mul_le_mul_iff_left
+    (measure_pos_of_nonempty_interior volume K.interior_nonempty).ne'
+    K.isCompact.measure_lt_top.ne).1 (h_smul_le K)
 
 open PlaceData Shape in
 /-- A measurable function invariant on the left under `besselU` has the same distribution
@@ -695,6 +694,39 @@ private lemma sphereDensity_mul_complementaryBall_bound (h4 : 4 ≤ L)
     _ ≤ L ^ (2 * (99 * n * (j + 1))) := pow_le_pow_right₀ (by linarith) h_exp
     _ = (L ^ 2) ^ (99 * n * (j + 1)) := pow_mul ..
 
+/-- For a unitary matrix `Q` on `ι` and `D : Finset ι`, map `u : ι → ℂ` to
+`(‖star (Oᴴ *ᵥ u) ⬝ᵥ Oᴴ *ᵥ u‖, (Q.valᴴ *ᵥ u)|_{∉ D})`, where `O = Q.val.submatrix id (↑)` is the
+matrix of the `D`-columns of `Q`. -/
+private noncomputable def unitaryCoordMap {ι : Type} [Fintype ι] [DecidableEq ι]
+    (Q : unitaryGroup ι ℂ) (D : Finset ι) (u : ι → ℂ) : ℝ × ({i : ι // i ∉ D} → ℂ) :=
+  (‖star ((Q.val.submatrix id ((↑) : D → ι))ᴴ *ᵥ u) ⬝ᵥ
+      (Q.val.submatrix id ((↑) : D → ι))ᴴ *ᵥ u‖,
+    fun i ↦ (Q.valᴴ *ᵥ u) i)
+
+/-- If `Q` is a unitary matrix on `ι` with `card ι ≤ L`, `D : Finset ι`, `0 ≤ M`, and `u : ι → ℂ`
+has entries of modulus at most `M`, then `unitaryCoordMap Q D u` lies in
+`Iic (L * (L * M) ^ 2) ×ˢ closedBall 0 (L * M)`. -/
+private lemma unitary_coord_mem_Iic_prod_closedBall {ι : Type} [Fintype ι] [DecidableEq ι]
+    (Q : unitaryGroup ι ℂ) (D : Finset ι) {M : ℝ} (hL : card ι ≤ L) (hM : 0 ≤ M)
+    {u : ι → ℂ} (hu : ∀ i : ι, ‖u i‖ ≤ M) :
+    unitaryCoordMap Q D u ∈
+      Iic (L * (L * M) ^ 2) ×ˢ closedBall (0 : {i : ι // i ∉ D} → ℂ) (L * M) := by
+  have hL_nonneg : 0 ≤ L := (Nat.cast_nonneg _).trans hL
+  have coord_le (i : ι) : ‖(Q.valᴴ *ᵥ u) i‖ ≤ L * M := by
+    grw [norm_unitary_conjTranspose_mulVec_le Q hu i, hL]
+  refine ⟨?_, mem_closedBall_zero_iff.2
+    ((pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦ coord_le i)⟩
+  calc (unitaryCoordMap Q D u).1
+      = ∑ i : D, ‖(Q.valᴴ *ᵥ u) i‖ ^ 2 := by
+        dsimp only [unitaryCoordMap]
+        rw [star_dotProduct_self_eq_norm_sq, norm_pow, norm_real, norm_norm, norm_sq_eq]
+        rfl
+    _ ≤ ∑ _i : D, (L * M) ^ 2 := by
+        gcongr with i
+        exact coord_le i
+    _ = D.card * (L * M) ^ 2 := by simp
+    _ ≤ L * (L * M) ^ 2 := by grw [D.card_le_univ, hL]
+
 /-- Let `Q` be a unitary matrix and `O` the matrix of its columns in a set `D` of `s + 1` indices,
 out of `s + 1 + 3 n ≤ L` (`n = 𝔰.n`). For every `j` the integral of `(36 / |Oᴴ u|²)^s`
 over the `u` with entries of modulus at most `L^j` is at most `(L²)^(99 n (j+1))`. -/
@@ -711,30 +743,19 @@ private lemma setLIntegral_inv_normSq_le {ι : Type} [Fintype ι] [DecidableEq �
   have h4 : 4 ≤ L := h_cols.trans hL
   -- Pass to the basis `Q`; of the coordinates in `D` keep only `|Oᴴ u|²`, of law `μ`. The
   -- integral splits as a product.
-  set O : Matrix ι D ℂ := Q.val.submatrix id (↑)
   have : Nonempty D := (D.card_pos.1 (by lia)).coe_sort
   have hL_pos : 0 < L := by linarith
   let μ : Measure ℝ :=
     (volume.restrict (Ioi 0)).withDensity fun r ↦ ENNReal.ofReal (sphereDensity (s + 1) r / 2)
-  let Φ (u : ι → ℂ) : ℝ × ({i : ι // i ∉ D} → ℂ) :=
-    (‖star (Oᴴ *ᵥ u) ⬝ᵥ Oᴴ *ᵥ u‖, fun i ↦ (Q.valᴴ *ᵥ u) i)
-  have h_coord (u : ι → ℂ) : Oᴴ *ᵥ u = fun i : D ↦ (Q.valᴴ *ᵥ u) i := rfl
+  let Φ : (ι → ℂ) → ℝ × ({i : ι // i ∉ D} → ℂ) := unitaryCoordMap Q D
   have hΦ : MeasurePreserving Φ volume (μ.prod volume) := by
-    simpa only [Φ, μ, h_coord, card_coe, D_card] using measurePreserving_normSq_prod_compl Q D
+    have h := measurePreserving_normSq_prod_compl Q D
+    simp only [card_coe, D_card] at h
+    exact h
   let R : ℝ := L * (L * L ^ j) ^ 2
   let B : Set ({i : ι // i ∉ D} → ℂ) := closedBall 0 (L * L ^ j)
-  have box_subset : {u : ι → ℂ | ∀ i : ι, ‖u i‖ ≤ L ^ j} ⊆ Φ ⁻¹' Iic R ×ˢ B := fun u hu ↦ by
-    have coord_le (i : ι) : ‖(Q.valᴴ *ᵥ u) i‖ ≤ L * L ^ j := by
-      grw [norm_unitary_conjTranspose_mulVec_le Q hu i, hL]
-    refine ⟨?_, mem_closedBall_zero_iff.2
-      ((pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦ coord_le i)⟩
-    calc ‖star (Oᴴ *ᵥ u) ⬝ᵥ Oᴴ *ᵥ u‖ = ∑ i : D, ‖(Q.valᴴ *ᵥ u) i‖ ^ 2 := by
-          rw [star_dotProduct_self_eq_norm_sq, norm_pow, norm_real, norm_norm, norm_sq_eq, h_coord]
-      _ ≤ ∑ _i : D, (L * L ^ j) ^ 2 := by
-          gcongr with i
-          exact coord_le i
-      _ = D.card * (L * L ^ j) ^ 2 := by simp
-      _ ≤ L * (L * L ^ j) ^ 2 := by grw [D.card_le_univ, hL]
+  have box_subset : {u : ι → ℂ | ∀ i : ι, ‖u i‖ ≤ L ^ j} ⊆ Φ ⁻¹' Iic R ×ˢ B := fun _ hu ↦
+    unitary_coord_mem_Iic_prod_closedBall Q D hL (by positivity) hu
   have hB : volume B = ENNReal.ofReal ((π * (L * L ^ j) ^ 2) ^ (3 * 𝔰.n)) := by
     have h_compl : card {i : ι // i ∉ D} = 3 * 𝔰.n := by simp [hcard, D_card]
     rw [New.volume_closedBall_pi_complex (by positivity), h_compl]
@@ -961,6 +982,23 @@ lemma RealPlaceSizes.exists_rank_le_and_fixed_of_mulVec_eq_zero
     rintro g (rfl | rfl)
     exacts [hN _ hx, hN _ hxy]
 
+/-- For `t > 0` and any set `W` of vectors whose image under `w ↦ star u ⬝ᵥ w` contains the closed
+disc of radius `√t / 2`, the set of scalars `c` such that `star (c • u) ⬝ᵥ w` lies in
+`hF.complexData.productDifferences` for every `w ∈ W` has area at most `36 / t`: testing `c` on a
+vector `w ∈ W` with `star u ⬝ᵥ w = √t / 2` forces `‖c‖ ≤ 2 / √t`. -/
+private lemma RealPlaceSizes.volume_le_of_closedBall_subset
+    {W : Set (hF.complexData.FreeIndex → ℂ)} {u : hF.complexData.FreeIndex → ℂ} {t : ℝ} (ht : 0 < t)
+    (h_disc : closedBall 0 (√t / 2) ⊆ (fun w ↦ star u ⬝ᵥ w) '' W) :
+    volume {c : ℂ | ∀ w ∈ W, star (c • u) ⬝ᵥ w ∈ hF.complexData.productDifferences} ≤
+      (ENNReal.ofReal (t / 36))⁻¹ := by
+  refine volume_le_of_subset_closedBall ht fun c hc ↦ ?_
+  -- Test `c` on a vector `w ∈ W` whose product with `u` is `√t / 2`.
+  obtain ⟨w, hw, hw_eq⟩ : ∃ w ∈ W, star u ⬝ᵥ w = √t / 2 := h_disc (by simp [abs_of_nonneg])
+  have h_test : ‖c‖ * (√t / 2) ≤ 1 := by
+    simpa [hw_eq, abs_of_nonneg] using hF.norm_le_of_mem_productDifferences (hc w hw)
+  rw [mem_closedBall_zero_iff, le_div_iff₀ (sqrt_pos.2 ht)]
+  linarith
+
 /-- Let `L ≥ ρ`, and let `S` be the size in which size `j` means modulus at most `L ^ j`. Let
 `W = commonVectors x y v` be the set of the `w` with `v w = 0` and `|x⁻¹ w|² + |(x y)⁻¹ w|² < 1`.
 Then some measurable `φ` is a common bound for `W` with constant `L²`: `φ u` bounds the inverse area
@@ -1014,14 +1052,7 @@ lemma RealPlaceSizes.exists_isCommonBound (hρ : ρ ≤ L)
     · exact inv_volume_le_of_closedBall_subset h_pos (h_disc u h_pos)
   · obtain h_zero | h_pos : 0 = q u ∨ 0 < q u := (norm_nonneg _).eq_or_lt
     · simp [← h_zero]
-    refine volume_le_of_subset_closedBall h_pos fun c hc ↦ ?_
-    -- Test `c` on a common vector `w` whose product with `u` is `√(q u) / 2`.
-    obtain ⟨w, hw, hw_eq⟩ : ∃ w ∈ hF.complexData.commonVectors x y v, star u ⬝ᵥ w = √(q u) / 2 :=
-      h_disc u h_pos (by simp [abs_of_nonneg])
-    have h_test : ‖c‖ * (√(q u) / 2) ≤ 1 := by
-      simpa [hw_eq, abs_of_nonneg] using hF.norm_le_of_mem_productDifferences (hc w hw)
-    rw [mem_closedBall_zero_iff, le_div_iff₀ (sqrt_pos.2 h_pos)]
-    linarith
+    · exact hF.volume_le_of_closedBall_subset h_pos (h_disc u h_pos)
 
 /-- A vector of `𝔰.BesselIndex → ℂ` with entries of modulus at most `R` has squared Euclidean length
 at most `r R²`, where `r` is the rank. -/

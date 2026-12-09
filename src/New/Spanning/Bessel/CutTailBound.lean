@@ -273,10 +273,14 @@ noncomputable def besselCutoff (R t : ℝ) : ℝ := max 0 (min 1 (2 - 2 * t / R)
 lemma besselCutoff_mem_Icc (R t : ℝ) : besselCutoff R t ∈ Icc (0 : ℝ) 1 :=
   ⟨le_max_left .., max_le zero_le_one (min_le_left ..)⟩
 
+/-- Shows `besselCutoff R t = 1` for `t ≤ R / 2`, used in
+`lt_besselLength_of_besselCut_ne` to deduce `R / 2 < besselLength y` outside the cutoff. -/
 lemma besselCutoff_eq_one {R t : ℝ} (hR : 0 < R) (ht : t ≤ R / 2) : besselCutoff R t = 1 := by
   have h_le : 2 * t / R ≤ 1 := (div_le_one hR).2 (by linarith)
   rw [besselCutoff, min_eq_left (by linarith), max_eq_right zero_le_one]
 
+/-- Shows `besselCutoff R t = 0` for `R ≤ t`, used in `inCut_of_besselCut_ne_zero` to
+bound `besselLength y` on the support of `besselCut`. -/
 lemma besselCutoff_eq_zero {R t : ℝ} (hR : 0 < R) (ht : R ≤ t) : besselCutoff R t = 0 := by
   have h_ge : 2 ≤ 2 * t / R := (le_div_iff₀ hR).2 (by linarith)
   exact max_eq_left (min_le_of_right_le (by linarith))
@@ -362,6 +366,28 @@ private lemma IsDecayMajorant.pow_mul_enorm_besselCut_sub_sq_le {f : ℕ} {w : �
   rw [← mul_pow, sq]
   exact mul_le_mul' (h_gain.trans (hw.le_bound y)) h_gain
 
+/-- For `1 ≤ b`, `100 ≤ r`, and `0 < f`, we have `400 r ^ 2 + 2 r ^ 3 f ≤ 6 r ^ 3 f`, so
+`ENNReal.ofReal (b ^ (400 * r ^ 2)) ≤ ENNReal.ofReal (b ^ (3 * r ^ 3 * f)) ^ 2 *
+ENNReal.ofReal (b⁻¹ ^ (r ^ 3 * f)) ^ 2`. -/
+private lemma ofReal_pow_le_mul_pow_sq {b : ℝ} {r f : ℕ} (hb : 1 ≤ b) (hr : 100 ≤ r)
+    (hf : 0 < f) :
+    ENNReal.ofReal (b ^ (400 * r ^ 2)) ≤
+      ENNReal.ofReal (b ^ (3 * r ^ 3 * f)) ^ 2 * ENNReal.ofReal (b⁻¹ ^ (r ^ 3 * f)) ^ 2 := by
+  have hb_pos : 0 < b := zero_lt_one.trans_le hb
+  -- Exponents: `400 r ^ 2 + 2 r ^ 3 f ≤ 6 r ^ 3 f`, as `100 r ^ 2 ≤ r ^ 3 ≤ r ^ 3 f`.
+  have h_exponent : 100 * r ^ 2 ≤ r ^ 3 * f :=
+    ((Nat.mul_le_mul_right (r ^ 2) hr).trans_eq (pow_succ' r 2).symm).trans
+      (Nat.le_mul_of_pos_right _ hf)
+  have h_power : b ^ (400 * r ^ 2) ≤ (b ^ (3 * r ^ 3 * f) * b⁻¹ ^ (r ^ 3 * f)) ^ 2 := by
+    have h_split : b ^ (3 * r ^ 3 * f) * b⁻¹ ^ (r ^ 3 * f) = b ^ (2 * (r ^ 3 * f)) := by
+      rw [mul_assoc 3, show 3 * (r ^ 3 * f) = 2 * (r ^ 3 * f) + r ^ 3 * f by omega, pow_add,
+        mul_assoc, ← mul_pow, mul_inv_cancel₀ hb_pos.ne', one_pow, mul_one]
+    rw [h_split, ← pow_mul]
+    exact pow_le_pow_right₀ hb (by omega)
+  refine (ofReal_le_ofReal h_power).trans_eq ?_
+  rw [ofReal_pow (mul_nonneg (pow_nonneg hb_pos.le _) (pow_nonneg (inv_nonneg.2 hb_pos.le) _)),
+    ofReal_mul (pow_nonneg hb_pos.le _), mul_pow]
+
 omit [DecidableEq I] in
 /-- Let `F♭ = besselCut b F` be the product of `F : G₁ → ℂ^I` with a cutoff of the length
 `besselLength` that is `1` up to `b ^ (6 n + 2) / 2`, where `n = ϱ + 1`, and let `r` be the size of
@@ -378,16 +404,6 @@ lemma IsDecayMajorant.lintegral_sq_besselCut_sub_le {f : ℕ} [NeZero f] {w : �
   -- Where the cut acts the scaled length is at least `b`, so `b ^ (3 r ^ 3 f) ‖F♭ - F‖ ≤ w ≤ a`.
   -- Multiply the two bounds and integrate.
   have hb_pos : 0 < b := two_pos.trans_le hb
-  -- Exponents: `400 r ^ 2 + 2 r ^ 3 f ≤ 6 r ^ 3 f`, as `100 r ^ 2 ≤ r ^ 3 ≤ r ^ 3 f`.
-  have h_exponent : 100 * 𝔰.r ^ 2 ≤ 𝔰.r ^ 3 * f :=
-    ((Nat.mul_le_mul_right (𝔰.r ^ 2) hr).trans_eq (pow_succ' 𝔰.r 2).symm).trans
-      (Nat.le_mul_of_pos_right _ (NeZero.pos f))
-  have h_power : b ^ (400 * 𝔰.r ^ 2) ≤ (b ^ (3 * 𝔰.r ^ 3 * f) * b⁻¹ ^ (𝔰.r ^ 3 * f)) ^ 2 := by
-    have h_split : b ^ (3 * 𝔰.r ^ 3 * f) * b⁻¹ ^ (𝔰.r ^ 3 * f) = b ^ (2 * (𝔰.r ^ 3 * f)) := by
-      rw [mul_assoc 3, show 3 * (𝔰.r ^ 3 * f) = 2 * (𝔰.r ^ 3 * f) + 𝔰.r ^ 3 * f by omega, pow_add,
-        mul_assoc, ← mul_pow, mul_inv_cancel₀ hb_pos.ne', one_pow, mul_one]
-    rw [h_split, ← pow_mul]
-    exact pow_le_pow_right₀ (one_le_two.trans hb) (by omega)
   rw [← ENNReal.mul_le_mul_iff_right (a := .ofReal (b ^ (3 * 𝔰.r ^ 3 * f)) ^ 2)
     (pow_ne_zero 2 (ENNReal.ofReal_pos.2 (pow_pos hb_pos _)).ne') (pow_ne_top ofReal_ne_top)]
   calc .ofReal (b ^ (3 * 𝔰.r ^ 3 * f)) ^ 2 * ∫⁻ y, ‖besselCut b F y - F y‖ₑ ^ 2 ∂besselQuotMeasure
@@ -398,10 +414,7 @@ lemma IsDecayMajorant.lintegral_sq_besselCut_sub_le {f : ℕ} [NeZero f] {w : �
         (lintegral_const_mul _ hw.measurable).trans_le hw.bound_mul_lintegral_le
     _ ≤ .ofReal (b ^ (3 * 𝔰.r ^ 3 * f)) ^ 2 * (.ofReal (b⁻¹ ^ (𝔰.r ^ 3 * f)) ^ 2 * card I) := by
         rw [← mul_assoc]
-        refine mul_le_mul' ((ofReal_le_ofReal h_power).trans_eq ?_) le_rfl
-        rw [ofReal_pow (mul_nonneg (pow_nonneg hb_pos.le _)
-            (pow_nonneg (inv_nonneg.2 hb_pos.le) _)),
-          ofReal_mul (pow_nonneg hb_pos.le _), mul_pow]
+        exact mul_le_mul' (ofReal_pow_le_mul_pow_sq (one_le_two.trans hb) hr (NeZero.pos f)) le_rfl
 
 end Cut
 

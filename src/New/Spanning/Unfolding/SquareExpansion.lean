@@ -48,6 +48,8 @@ noncomputable def scalarIsometry (ζ : R) (hζ : ζ * star ζ = 1) : U J :=
   ⟨⟨ζ • 1, star ζ • 1, by simp [smul_smul, mul_comm, hζ], by simp [smul_smul, hζ]⟩,
     mem_unitaryGroupOf_iff.2 <| show (ζ • 1)ᴴ * J * (ζ • 1) = J by simp [smul_smul, hζ]⟩
 
+/-- Shows `scalarIsometry J 1 h = 1`, used in
+`AvoidsScalarCosets.not_normOnePairOccursFrom_zero` for the trivial scalar factor. -/
 lemma scalarIsometry_one (h : (1 : R) * star 1 = 1) : scalarIsometry J 1 h = 1 := by
   ext : 2
   simp [scalarIsometry]
@@ -406,7 +408,7 @@ lemma besselFn_mul_of_eq_embedH {side : FullOrCut} {u η : S.G E} (hu : u ∈ be
         toEuclideanCLM (𝕜 := ℂ) ((S.besselSystem v).rep h).1 ((S.besselSystem v).besselFn side z) :=
     ((S.besselSystem v).isCutPair.isBesselFunction side).map_unitary_mul h z
   ext
-  simp [besselFn, hk, h_map, kroneckerPi, mulVec, dotProduct, Fintype.prod_sum, prod_mul_distrib]
+  simp [besselFn, hk, h_map, mulVec, dotProduct, Fintype.prod_sum, prod_mul_distrib]
 
 /-- For `side` either the full Bessel function or its cut, an element `γ` of the Bessel subgroup
 `besselS` acts on the values of `besselFn side` by a unitary matrix. That is, there is a unitary `M`
@@ -421,7 +423,7 @@ lemma exists_unitary_besselFn_mul {side : FullOrCut} {γ : S.G E} (hγ : γ ∈ 
   -- A scalar of modulus one times a tensor product of unitary matrices is unitary.
   have h_star : star (kroneckerPi fun v ↦ ((S.besselSystem v).rep (k v)).val) =
       kroneckerPi fun v ↦ star ((S.besselSystem v).rep (k v)).val :=
-    Matrix.ext fun _ _ ↦ by simp [kroneckerPi]
+    Matrix.ext fun _ _ ↦ by simp
   have h_norm : ‖S.unipotentChar (S.ratToFin u)‖ = 1 := norm_selfDualChar
   rw [mem_unitaryGroup_iff, star_smul, smul_mul_smul_comm, h_star, ← kroneckerPi_mul,
     Complex.star_def, mul_conj', norm_inv, h_norm]
@@ -449,7 +451,7 @@ lemma besselKernel_mul_mul_inv {side : FullOrCut} {σ τ : S.G E}
 
 section Admissible
 
-variable [HasPrimitiveRoot5040 E] [S.IsAdmissible]
+variable [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible]
 
 open scoped Classical in
 /-- Let `E` contain a primitive `5040`-th root of unity and let the filling `S` be admissible
@@ -686,7 +688,8 @@ and of the terms in the Bessel subgroup, divided by `unipotentCovolume`, `R̄₀
 the Bessel subgroup, `p_i = levelPrime i`, `b` is the parameter `S.b` of the filling and
 `𝒟_id = identitySecondMoment = #R̄₀ D_X`, with `D_X = sourceDim` the number of pairs of a class and
 a coordinate. -/
-theorem secondMoment_compl_besselS_le [HasPrimitiveRoot5040 E] [hS : S.IsAdmissible] (i : Fin 2) :
+theorem secondMoment_compl_besselS_le [HasEnoughRootsOfUnity E 5040] [hS : S.IsAdmissible]
+    (i : Fin 2) :
     secondMoment (S.amplitudeSum .full (S.ratMiddle E).besselSᶜ)
       {s : S.ResidueGL | ∃ t ∈ S.reducedImage besselS, s i = t i} ≤ (S.b ^ 12)⁻¹ *
         S.identitySecondMoment := by

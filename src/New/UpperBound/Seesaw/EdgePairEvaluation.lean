@@ -392,18 +392,16 @@ lemma exists_omega_vacElem_eq_sum (W : Space E n s) {g : Gf E n} {R : Type*} [Fi
     (hr_rep : ∀ z ∈ (stdLattice E n).map (DistribSMul.toAddMonoidHom (n → 𝔸f E) g),
       ∃! a : R, z - r a ∈ stdLattice E n) :
     ∃ c ≠ (0 : ℂ), W.ω (1, g) W.vacElem = c • ∑ a : R, W.finHeisenbergOp (r a) W.vacElem := by
-  -- Write `r a = g (x a)`. The `x a` represent `Λ` modulo `H = Λ ∩ g⁻¹ Λ`.
-  let H : AddSubgroup (stdLattice E n) :=
-    ((stdLattice E n).comap g.val.val.mulVecLin).addSubgroupOf (stdLattice E n)
+  -- Write `r a = g (x a)`. The `x a` represent `Λ` modulo `keptBy g = Λ ∩ g⁻¹ Λ`.
   have h_preimage : ∀ a : R, ∃ x : stdLattice E n, g.val.val *ᵥ x.val = r a := fun a ↦
     let ⟨x, hx, h_eq⟩ := hr_mem a
     ⟨⟨x, hx⟩, h_eq⟩
   choose x hx using h_preimage
   have h_class (a : R) (z : stdLattice E n) :
-      (x a : stdLattice E n ⧸ H) = z ↔ g.val.val *ᵥ z.val - r a ∈ stdLattice E n := by
+      (x a : stdLattice E n ⧸ keptBy g) = z ↔ g.val.val *ᵥ z.val - r a ∈ stdLattice E n := by
     rw [QuotientAddGroup.eq, ← hx, ← mulVec_sub, sub_eq_neg_add]
     rfl
-  have h_bij : Function.Bijective fun a : R ↦ (x a : stdLattice E n ⧸ H) := by
+  have h_bij : Function.Bijective fun a : R ↦ (x a : stdLattice E n ⧸ keptBy g) := by
     refine (Function.bijective_iff_existsUnique _).2 fun q ↦ ?_
     obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective q
     simp only [h_class]

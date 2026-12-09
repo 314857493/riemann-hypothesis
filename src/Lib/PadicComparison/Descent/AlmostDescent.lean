@@ -821,6 +821,40 @@ lemma exists_tensorPush_ne_zero_and_dvd_total [PerfectRing S p]
     simp [h₁_zero, h₂_zero, -comp_toLinearMap]
   exact h_chart.imp (fun h ↦ h_max i₂ h h₂) fun h ↦ h_max i₁ h h₁
 
+/-- Restrict scalars along `OFlat → b` on perfect algebras. -/
+private def restrictPerfectAlg (b : PerfectAlg p OFlat) :
+    PerfectAlg p b.obj ⥤ PerfectAlg p OFlat :=
+  lift _ (ι _ ⋙ restrictAlg ..) fun A ↦ A.property
+
+/-- The identity of `A`, viewed as a map from `A` to the restriction of scalars of
+`perfectAlgAlong w`. -/
+private def toRestrictPerfectAlg {b A : PerfectAlg p OFlat} (w : b ⟶ A) :
+    A ⟶ (restrictPerfectAlg b).obj (perfectAlgAlong w) :=
+  ⟨ofHom ⟨.id _, fun s ↦ (w.hom.hom.commutes s).symm⟩⟩
+
+/-- Restriction of scalars `restrictPerfectAlg b` has universal points for `reprBy b` and the
+almost-coefficient functor `almostCoeff N`: over a point `w : b ⟶ A`, the universal point is `A`
+with the `b`-algebra structure `w`. -/
+private lemma hasUniversalPoints_restrictPerfectAlg (b : PerfectAlg p OFlat) :
+    HasUniversalPoints (F := ι _ ⋙ moduleCoeff (almostCoeff N))
+      ⟨restrictPerfectAlg b, tensorWith.mk b.obj (1 : b.obj) (perfectAlmostCoeff N)⟩
+      (pointMap (Y := restrictPerfectAlg b ⋙ reprBy b) ⟨toRestrictPerfectAlg (𝟙 b)⟩) := by
+  intro A w
+  refine ⟨perfectAlgAlong w.down, ⟨⟨structureMap⟩⟩, toRestrictPerfectAlg w.down, rfl,
+    fun B x f hf ↦ ?_, ?_⟩
+  · -- `f` is a map of `b`-algebras, and the only one over `f`
+    have hf_comm (s : b.obj) : f.hom.hom (w.down.hom.hom s) = algebraMap b.obj B.obj s :=
+      (congrArg (fun v ↦ v.down.hom.hom s) hf).symm.trans (x.down.hom.hom.commutes s)
+    refine ⟨⟨ofHom ⟨f.hom.hom.toRingHom, hf_comm⟩⟩, ⟨?_, rfl⟩, ?_⟩
+    · -- two maps of `b`-algebras out of `b` agree
+      refine ULift.down_injective (ObjectProperty.hom_ext _ ?_)
+      ext
+    · rintro g' ⟨-, rfl⟩
+      rfl
+  · -- `x ↦ 1 ⊗ x` is bijective onto `b ⊗[b] –`
+    let e_lid := TensorProduct.lid b.obj (perfectAlmostCoeff N (perfectAlgAlong w.down))
+    exact map_bijective.mpr (e_lid.symm.bijective.comp (map_bijective bijective_id bijective_id))
+
 /-- Let y: b → b' be a map of perfect O^♭-algebras, regarded also as a map of perfect b-algebras (b'
 a b-algebra through y; `structureMap` is the map from b, seen as a b-algebra over itself, to b').
 Suppose that for every n and every perfect b-algebra E the relative cohomology H^n(ℤ[h_b]/ℤ[im
@@ -833,37 +867,14 @@ private lemma isCover_reprMap_of_forall_subsingleton {b b' : PerfectAlg p OFlat}
           (moduleCoeff (perfectAlmostCoeff N ⋙ tensorWith b.obj E.obj)) n)) :
     IsCover (ι _ ⋙ moduleCoeff (almostCoeff N)) (reprMap y) := by
   -- Universal points carry the statement from `OFlat`-algebras to `b`-algebras, where it is the
-  -- vanishing of the relative cohomology for `E = b`. `R` restricts scalars from `b` to `OFlat`,
-  -- and `u w` is the identity of `A`, seen as a `b`-algebra through `w`.
-  let R : PerfectAlg p b.obj ⥤ PerfectAlg p OFlat := lift _ (ι _ ⋙ restrictAlg ..) fun A ↦
-      A.property
-  let u {A : PerfectAlg p OFlat} (w : b ⟶ A) : A ⟶ R.obj (perfectAlgAlong w) :=
-    ⟨ofHom ⟨.id _, fun s ↦ (w.hom.hom.commutes s).symm⟩⟩
-  -- Over a point `w : b ⟶ A` the universal point is `A` with the `b`-algebra structure `w`.
-  have h_univ : HasUniversalPoints (F := ι _ ⋙ moduleCoeff (almostCoeff N))
-      ⟨R, tensorWith.mk b.obj (1 : b.obj) (perfectAlmostCoeff N)⟩
-      (pointMap (Y := R ⋙ reprBy b) ⟨u (𝟙 b)⟩) := by
-    intro A w
-    refine ⟨perfectAlgAlong w.down, ⟨⟨structureMap⟩⟩, u w.down, rfl, fun B x f hf ↦ ?_, ?_⟩
-    · -- `f` is a map of `b`-algebras, and the only one over `f`
-      have hf_comm (s : b.obj) : f.hom.hom (w.down.hom.hom s) = algebraMap b.obj B.obj s :=
-        (congrArg (fun v ↦ v.down.hom.hom s) hf).symm.trans (x.down.hom.hom.commutes s)
-      refine ⟨⟨ofHom ⟨f.hom.hom.toRingHom, hf_comm⟩⟩, ⟨?_, rfl⟩, ?_⟩
-      · -- two maps of `b`-algebras out of `b` agree
-        refine ULift.down_injective (ObjectProperty.hom_ext _ ?_)
-        ext
-      · rintro g' ⟨-, rfl⟩
-        rfl
-    · -- `x ↦ 1 ⊗ x` is bijective onto `b ⊗[b] –`
-      let e_lid := TensorProduct.lid b.obj (perfectAlmostCoeff N (perfectAlgAlong w.down))
-      exact map_bijective.mpr (e_lid.symm.bijective.comp (map_bijective bijective_id bijective_id))
-  refine (h_univ.isCohomEquiv_incl_iff _ ?_).mpr
+  -- vanishing of the relative cohomology for `E = b`.
+  refine ((hasUniversalPoints_restrictPerfectAlg (N := N) b).isCohomEquiv_incl_iff _ ?_).mpr
     ((relFreeAb.isCohomEquiv_iff_subsingleton_rel _).mpr fun n ↦ h_van n (perfectAlgAlong (𝟙 b)))
   -- a point of a `b`-algebra factors through `⟨structureMap⟩` if and only if it factors through `y`
   ext B g
   constructor
   · rintro ⟨w, rfl⟩
-    exact ⟨⟨u y ≫ R.map w.down⟩, rfl⟩
+    exact ⟨⟨toRestrictPerfectAlg y ≫ (restrictPerfectAlg b).map w.down⟩, rfl⟩
   · -- `w` is a map of `b`-algebras, by `hw`
     rintro ⟨w, hw⟩
     have hw_comm (s : b.obj) : w.down.hom.hom (y.hom.hom s) = algebraMap b.obj B.obj s :=

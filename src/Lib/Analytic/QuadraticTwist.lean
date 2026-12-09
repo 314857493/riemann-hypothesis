@@ -1,5 +1,7 @@
 module
 
+import TauCeti.NumberTheory.ArithmeticFunction.Moebius
+import TauCeti.NumberTheory.DirichletCharacter.ArithmeticFunction
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Mollifier
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Complex.Hadamard
@@ -7,6 +9,7 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.MeasureTheory.Integral.Bochner.PowerTail
 import TauCeti.Analysis.PSeries.Square
 import TauCeti.NumberTheory.DirichletCharacter.Conductor
+import TauCeti.NumberTheory.DirichletCharacter.Primitive.LegendreTwist
 import TauCeti.NumberTheory.DirichletCharacter.Quadratic
 import TauCeti.NumberTheory.LSeries.PrimesInAP
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.ChangeLevel
@@ -99,8 +102,8 @@ lemma quadraticTwistGaussianThetaTailIntegral_eq_add (hc : ∀ n : ℕ, ‖c n�
   simp_rw [TauCeti.quadraticTwistGaussianThetaTailIntegral_def, add_div]
   exact integral_add
     (TauCeti.integrableOn_norm_gaussianThetaSeries_div (fun n ↦ hc n) (inv_pos.2 hT))
-    (TauCeti.integrableOn_norm_gaussianThetaSeries_div (fun n ↦ norm_mul_moebius_le_one hc n)
-      (inv_pos.2 hT))
+    (TauCeti.integrableOn_norm_gaussianThetaSeries_div
+      (fun n ↦ (ArithmeticFunction.norm_mul_moebius_le n (c n)).trans (hc n)) (inv_pos.2 hT))
 
 lemma integral_norm_gaussianThetaSeries_div_nonneg {r : ℝ} (hr : 0 ≤ r) :
     0 ≤ ∫ u : ℝ in Ioi r, ‖gaussianThetaSeries j c u‖ / u :=
@@ -123,7 +126,8 @@ lemma mollifier_differentiableOn_and_bounded (hc : ∀ n : ℕ, ‖c n‖ ≤ 1)
     by_cases h_cut : u ∈ Ioi T⁻¹
     · calc ‖f u‖ ≤ 3 * rexp (-u) / u := by
             simpa only [f, indicator_of_mem h_cut] using
-              TauCeti.norm_gaussianTheta_le (fun n ↦ norm_mul_moebius_le_one hc n) hu
+              TauCeti.norm_gaussianTheta_le
+                (fun n ↦ (ArithmeticFunction.norm_mul_moebius_le n (c n)).trans (hc n)) hu
         _ ≤ 3 * rexp (-u) / T⁻¹ := by gcongr; exact h_cut.out.le
         _ = 3 * T * rexp (-u) := by field
     · simpa [f, h_cut] using by positivity
@@ -189,7 +193,7 @@ lemma norm_mul_mollifier_sub_le (hT : 0 < T) (hz : z.re = 2) :
       exact DirichletCharacter.LSeries.mul_mu_eq_one χ hz_one
     have h_factorial : j.val.factorial = 1 := by fin_cases j <;> rfl
     have h_bound := TauCeti.norm_integral_gaussianDirichletTheta_sub j.val
-      (fun n _ ↦ norm_mul_moebius_le_one hχ n) (inv_pos.2 hT).le hz
+      (fun n _ ↦ χ.norm_mul_moebius_le_one n) (inv_pos.2 hT).le hz
     rw [mollifier_eq_gaussianMollifier hT, DirichletCharacter.gaussianMollifier_def,
       div_eq_mul_inv, mul_comm (gaussianMellin j z)]
     rw [eq_inv_of_mul_eq_one_right h_inv, ← gaussianMellin_eq (zero_lt_one.trans hz_one),
@@ -634,40 +638,8 @@ lemma sum_quadraticTwistGaussianThetaTailIntegral_le (j : Fin 2) {δ : ℝ} (hδ
   -- The coefficients of `θ_{μc}` are those of `θ_c` with `α` replaced by `α μ`.
   simp_rw [quadraticTwistGaussianThetaTailIntegral_eq_add (norm_mul_jacobiSym_le_one hα _) hT,
     mul_right_comm (α _), sum_add_distrib, add_mul]
-  exact add_le_add (hC T hT α hα) (hC T hT _ (norm_mul_moebius_le_one hα))
-
-/-- The twist `χ.legendreTwist d` of a character `χ` mod `M` by the Legendre symbol of a prime `d`
-is the product of `χ` and the Legendre character mod `d`, both changed to the level `M * d`. -/
-lemma legendreTwist_eq_mul {M d : ℕ} [Fact d.Prime] (χ : DirichletCharacter ℂ M) :
-    χ.legendreTwist d = χ.changeLevel (dvd_mul_right M d) *
-      changeLevel (dvd_mul_left d M) ((chiK d).ringHomComp (algebraMap ℤ ℂ)) := by
-  refine MulChar.ext fun u ↦ ?_
-  obtain ⟨n, hn⟩ := ZMod.intCast_surjective (u : ZMod (M * d))
-  have h_cop : IsCoprime n (M * d : ℕ) :=
-    ((ZMod.isUnit_intCast_iff_isCoprime n (M * d)).1 (hn ▸ u.isUnit)).symm
-  rw [← hn, legendreTwist_apply, MulChar.mul_apply, changeLevel_eq_cast_of_dvd' _ _ h_cop,
-    changeLevel_eq_cast_of_dvd' _ _ h_cop]
-  rfl
-
-/-- Twisting by the Legendre character of an odd prime coprime to the conductor multiplies the
-conductor by that prime. -/
-lemma conductor_legendreTwist {N : ℕ} (χ : DirichletCharacter ℂ N) (d : ℕ) [Fact d.Prime]
-    (hd : d ≠ 2) (hχ : χ.conductor.Coprime d) :
-    (χ.legendreTwist d).conductor = χ.conductor * d := by
-  obtain rfl | hN := eq_zero_or_neZero N
-  · simp [conductor_eq_zero_iff_level_eq_zero.mpr]
-  have hε : (changeLevel (dvd_mul_left d N)
-      ((chiK d).ringHomComp (algebraMap ℤ ℂ))).conductor = d :=
-    conductor_changeLevel_quadraticChar (by norm_num) hd _
-  rw [legendreTwist_eq_mul, conductor_mul_of_coprime, conductor_changeLevel, hε]
-  simpa only [conductor_changeLevel χ, hε] using hχ
-
-/-- The twist `ψ.legendreTwist d` of a primitive character `ψ` mod `M` by the Legendre symbol of an
-odd prime `d` that does not divide `M` is primitive. -/
-lemma isPrimitive_legendreTwist {M d : ℕ} [Fact d.Prime] {ψ : DirichletCharacter ℂ M}
-    (hψ : ψ.IsPrimitive) (h2 : d ≠ 2) (hM : M.Coprime d) : (ψ.legendreTwist d).IsPrimitive := by
-  change (ψ.legendreTwist d).conductor = M * d
-  rw [conductor_legendreTwist ψ d h2 (hM.of_dvd_left ψ.conductor_dvd_level), hψ]
+  exact add_le_add (hC T hT α hα)
+    (hC T hT _ fun n ↦ (ArithmeticFunction.norm_mul_moebius_le n (α n)).trans (hα n))
 
 /-- The number `d` is a prime, and the `L`-function of the twist `ψ (·/d)` (`ψ.legendreTwist d`) has
 a zero in the box `re s ≥ β`, `|im s| ≤ H`. -/
@@ -702,14 +674,12 @@ lemma exists_card_zero_legendreTwist_le {δ : ℝ} (hδ : 0 < δ) (H : ℝ) {M :
     have : Fact d.Prime := h_twist.prime
     obtain ⟨s, h_re, h_im, h_zero⟩ := h_twist.exists_zero
     have h_par : ψ.legendreTwist d (-1) = (-1) ^ j.val := by
-      simpa [hj, legendreSym.at_neg_one (show d ≠ 2 by omega),
-        χ₄_nat_three_mod_four (show d % 4 = 3 by omega)] using legendreTwist_apply ψ d (-1)
-    have h_coeff (n : ℕ+) : ψ.legendreTwist d n = ψ n * J(-d | ordCompl[2] (n : ℕ)) := by
-      simp [legendreSym.to_jacobiSym,
-        TauCeti.jacobiSym_eq_jacobiSym_neg_ordCompl_two h8 n.ne_zero]
+      simpa [hj] using legendreTwist_apply_neg_one ψ d (show d % 4 = 3 by omega)
+    have h_coeff (n : ℕ+) : ψ.legendreTwist d n = ψ n * J(-d | ordCompl[2] (n : ℕ)) :=
+      legendreTwist_apply_natCast_eq_mul_jacobiSym ψ d h8 n.ne_zero
     simpa only [F, TauCeti.quadraticTwistGaussianThetaTailIntegral_def,
       TauCeti.gaussianThetaSeries_def, TauCeti.gaussianTheta_def, h_coeff] using
-      h_lines (isPrimitive_legendreTwist hψ (by omega) hM) (legendreTwist_ne_one ψ d (by omega) hM)
+      h_lines (hψ.legendreTwist (by omega) hM) (legendreTwist_ne_one ψ d (by omega) hM)
         h_par (mod_cast hd) h_re h_im h_zero
   have hF (v : ℕ) : 0 ≤ F v := TauCeti.quadraticTwistGaussianThetaTailIntegral_nonneg T
   -- The number of these primes times `T ^ (3 δ)` is at most `∑ F v`.
@@ -784,7 +754,7 @@ lemma zero_density_legendreTwist {N : ℕ} [NeZero N] {δ : ℝ} (hδ : 0 < δ) 
   have h_level : ξ.legendreTwist d =
       ((ψ ξ).legendreTwist d).changeLevel (Nat.mul_dvd_mul_right (hMN ξ) d) := by
     conv_lhs => rw [← h_induced ξ]
-    simp [legendreTwist_eq_mul, ← changeLevel_trans]
+    exact legendreTwist_changeLevel (hMN ξ) (ψ ξ) d
   have h_zero' : ((ψ ξ).legendreTwist d).LFunction s = 0 := by
     rw [h_level,
       LFunction_changeLevel _ _ (.inl (legendreTwist_ne_one _ d (by omega) h_coprime'))] at h_zero

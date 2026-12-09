@@ -156,6 +156,36 @@ theorem U.principalMinor_sign_ne_zero (σ : ℤˣ) (g : USign ε) : principalMin
   intro h_zero
   simpa [h_zero] using norm_det_blockDiagPart σ g
 
+/-- For `k ∈ maxCompactU ε` and hermitian `z ∈ USign ε`, the determinant of
+`blockDiagPart ε (k * z)` has norm `∏ x, 2⁻¹ * |ev x + (ev x)⁻¹|`, where `ev` are the eigenvalues
+of `z`. -/
+private lemma norm_det_blockDiagPart_mul_of_isHermitian (k : maxCompactU ε) (z : USign ε)
+    (hz : z.val.val.IsHermitian) :
+    ‖(blockDiagPart ε (k * z : USign ε)).det‖ =
+      ∏ x : n, 2⁻¹ * |hz.eigenvalues x + (hz.eigenvalues x)⁻¹| := by
+  have h_block : blockDiagPart ε z = hz.cfc fun x : ℝ ↦ 2⁻¹ * (x + x⁻¹) := by
+    rw [← hz.cfc_eq, cfc_const_mul .., cfc_add .., cfc_id' .., cfc_inv_id _]
+    -- with `J = signMatrix ε`: the left side is `(z + J z J) / 2`, and `z⁻¹ = J zᴴ J = J z J`
+    simp [blockDiagPart_eq, inv_coe_eq_mul_conjTranspose_mul, hz.eq, ← ext_iff]
+  -- the excluded simp lemmas would rewrite the conjugation and casts before `det` is evaluated
+  simp [← mem_maxCompactU, h_block, IsHermitian.cfc, -conjStarAlgAut_apply, -ofReal_mul]
+
+open ComplexOrder in
+/-- For a positive definite matrix `z ∈ USign ε` on a nonempty index set, both `‖z‖` and `‖z‖⁻¹`
+appear among the eigenvalues of `z`. -/
+private lemma norm_and_inv_mem_range_eigenvalues [Nonempty n] (z : USign ε)
+    (hz : z.val.val.PosDef) :
+    ‖z.val.val‖ ∈ Set.range hz.1.eigenvalues ∧ ‖z.val.val‖⁻¹ ∈ Set.range hz.1.eigenvalues := by
+  have h_spec : spectrum ℝ z.val.val = Set.range hz.1.eigenvalues :=
+    hz.1.spectrum_real_eq_range_eigenvalues
+  -- stated once, so that the default `cfc_tac` does not search for it twice below
+  have hz_nonneg : (0 : Matrix n n ℂ) ≤ z.val.val := hz.posSemidef.nonneg
+  refine ⟨h_spec.le (norm_mem_spectrum_of_nonneg _ hz_nonneg), ?_⟩
+  -- `‖z⁻¹‖ = ‖z‖` lies in the spectrum of `z⁻¹`
+  rw [← h_spec, ← norm_inv z]
+  exact spectrum.inv₀_mem
+    (norm_mem_spectrum_of_nonneg _ (CFC.inv_nonneg_of_nonneg _ hz_nonneg))
+
 /-- For `g` in `U(diag ε)`, the determinant of the block diagonal part of `g` has absolute value at
 least `(‖g‖ / 2)²`, where `‖g‖` is the L² operator norm. -/
 theorem sq_le_norm_det_blockDiagPart (g : USign ε) [Nonempty n] :
@@ -164,29 +194,13 @@ theorem sq_le_norm_det_blockDiagPart (g : USign ε) [Nonempty n] :
   -- part of `z` is `(z + z⁻¹) / 2`, so its determinant is the product of `(x + x⁻¹) / 2` over the
   -- eigenvalues `x` of `z`. Each factor is at least 1, and `‖z‖`, `‖z‖⁻¹` are eigenvalues.
   obtain ⟨k, z, hz, rfl, -⟩ := exists_polar g
-  have hz_herm : z.val.val.IsHermitian := hz.1
-  let ev : n → ℝ := hz_herm.eigenvalues
-  have h_block : blockDiagPart ε z = hz_herm.cfc fun x : ℝ ↦ 2⁻¹ * (x + x⁻¹) := by
-    rw [← hz_herm.cfc_eq, cfc_const_mul .., cfc_add .., cfc_id' .., cfc_inv_id _]
-    -- with `J = signMatrix ε`: the left side is `(z + J z J) / 2`, and `z⁻¹ = J zᴴ J = J z J`
-    simp [blockDiagPart_eq, inv_coe_eq_mul_conjTranspose_mul, hz_herm.eq, ← ext_iff]
+  let ev : n → ℝ := hz.1.eigenvalues
   -- the unitary factor `k` changes neither side
   have h_norm : ‖(k * z : USign ε).val.val‖ = ‖z.val.val‖ := by
     simp [norm_mem_unitary_mul, mem_iff, ← maxCompactU.coe_inv, star]
-  have h_det : ‖(blockDiagPart ε (k * z : USign ε)).det‖ = ∏ x : n, 2⁻¹ * |ev x + (ev x)⁻¹| := by
-    -- the excluded simp lemmas would rewrite the conjugation and casts before `det` is evaluated
-    simp [← mem_maxCompactU, h_block, IsHermitian.cfc, -conjStarAlgAut_apply, -ofReal_mul, ev]
-  have h_spec : spectrum ℝ z.val.val = Set.range ev := hz_herm.spectrum_real_eq_range_eigenvalues
-  -- stated once, so that the default `cfc_tac` does not search for it twice below
-  have hz_nonneg : (0 : Matrix n n ℂ) ≤ z.val.val := by
-    open ComplexOrder in exact hz.posSemidef.nonneg
-  obtain ⟨i, _⟩ : ‖z.val.val‖ ∈ Set.range ev :=
-    h_spec.le (norm_mem_spectrum_of_nonneg _ hz_nonneg)
-  -- `‖z⁻¹‖ = ‖z‖` lies in the spectrum of `z⁻¹`
-  obtain ⟨j, _⟩ : ‖z.val.val‖⁻¹ ∈ Set.range ev := by
-    rw [← h_spec, ← norm_inv z]
-    exact spectrum.inv₀_mem
-      (norm_mem_spectrum_of_nonneg _ (CFC.inv_nonneg_of_nonneg _ hz_nonneg))
+  have h_det : ‖(blockDiagPart ε (k * z : USign ε)).det‖ = ∏ x : n, 2⁻¹ * |ev x + (ev x)⁻¹| :=
+    norm_det_blockDiagPart_mul_of_isHermitian k z hz.1
+  obtain ⟨⟨i, _⟩, ⟨j, _⟩⟩ := norm_and_inv_mem_range_eigenvalues z hz
   have h_factor (x : n) : 1 ≤ 2⁻¹ * |ev x + (ev x)⁻¹| := by
     -- `(x + x⁻¹) / 2 = cosh (log x) ≥ 1` for the positive eigenvalue `x`
     have h_cosh := one_le_cosh (log (ev x))
@@ -880,47 +894,55 @@ private lemma exists_hasDerivAt_curve {A : Matrix n n ℂ} (hA : ‖A‖ < 1)
     nlinarith [norm_nonneg A]
   exact ⟨γ', hγ', norm_γ, norm_γ'⟩
 
+omit [Nonempty n] in
+/-- The curve `t ↦ 1 + t A (1 - ((t - 1) / 2) A)⁻¹` in `U(diag ε)` joining `1` to `g`,
+where `A = g - 1` and the inverse of a non-unit is `0`. -/
+private noncomputable def cayleyCurve (g : USign ε) (t : ℝ) : USign ε :=
+  let A : Matrix n n ℂ := g.val.val - 1
+  let u : Matrix n n ℂ := 1 - ((t - 1) * 2⁻¹) • A
+  of IsHermitianInvolution.isUnit (1 + t • A * u⁻¹ʳ) (conjTranspose_mul_signMatrix_mul_curve g t)
+
 section DsCoeffBounds
 
 variable [hg : l.HasLargeGap B] (hL : ∀ a : n, |l a| ≤ L)
 include hg hL
 
+/-- For `g ∈ U(diag ε)` with `‖g - 1‖ < 1` and `t ∈ [0, 1]`, the discrete-series coefficient
+`s ↦ l.dsCoeff (x * cayleyCurve g s)` is differentiable at `t` with derivative bounded by
+`100 * (card n + L + 1) ^ 5 * ‖g - 1‖`. -/
+private lemma exists_hasDerivAt_dsCoeff_cayleyCurve (x g : USign ε) (hA : ‖g.val.val - 1‖ < 1)
+    (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) 1) :
+    ∃ D : ℂ, HasDerivAt (fun s ↦ l.dsCoeff (x * cayleyCurve g s :)) D t ∧
+      ‖D‖ ≤ 100 * (card n + L + 1) ^ 5 * ‖g.val.val - 1‖ := by
+  let A : Matrix n n ℂ := g.val.val - 1
+  obtain ⟨γ', hγ', norm_γ, norm_γ'⟩ :
+      ∃ γ' : Matrix n n ℂ, HasDerivAt (fun s ↦ (cayleyCurve g s).val.val) γ' t ∧
+        ‖(cayleyCurve g t).val.val‖ ≤ 3 ∧ ‖γ'‖ ≤ 4 * ‖A‖ :=
+    exists_hasDerivAt_curve hA ht
+  have hγ' : HasDerivAt (fun s ↦ (x * cayleyCurve g s).val.val) (x * γ') t := hγ'.const_mul x.1.1
+  have direction : x * γ' = (x * cayleyCurve g t).val * ((cayleyCurve g t)⁻¹.val.val * γ') := by
+    simp [mul_assoc]
+  refine ⟨_, hasDerivAt_curve l.dsCoeffSmooth (hγ'.congr_deriv direction), ?_⟩
+  calc _ ≤ (card n + 1) ^ 4 * (card n + L + 1) * ‖(cayleyCurve g t)⁻¹.val.val * γ'‖ :=
+         norm_rightDeriv_dsCoeffSmooth_le hL ..
+    _ ≤ (card n + L + 1) ^ 4 * (card n + L + 1) * (3 * (4 * ‖A‖)) := by
+      grw [norm_mul_le, U.norm_inv, norm_γ, norm_γ']
+      gcongr
+      simp
+    _ = 12 * (card n + L + 1) ^ 5 * ‖A‖ := by ring
+    _ ≤ 100 * (card n + L + 1) ^ 5 * ‖A‖ := by gcongr; norm_num
+
 /-- For l = 2λ a parameter of gap 500n³+B with all |l_a| ≤ L, and x, g in U(diag ε):
 |c_λ(xg) − c_λ(x)| ≤ 100(n+L+1)⁵‖g−1‖, in the operator norm. -/
 theorem norm_dsCoeff_sub_le (x g : USign ε) :
     ‖l.dsCoeff (x * g :) - l.dsCoeff x‖ ≤ 100 * (card n + L + 1) ^ 5 * ‖g.val.val - 1‖ := by
-  -- Join `1` to `g = 1 + A` by a curve `γ` in the group and bound the derivative along `x * γ t`.
-  let A : Matrix n n ℂ := g.val.val - 1
-  by_cases! hA : 1 ≤ ‖A‖
+  -- Join `1` to `g` by `cayleyCurve g` and apply the mean value inequality on `[0, 1]`.
+  by_cases! hA : 1 ≤ ‖g.val.val - 1‖
   · -- Far from `1` the trivial bound `2` suffices.
     grw [norm_sub_le, norm_dsCoeff_le_one hg, norm_dsCoeff_le_one hg, ← hA]
     exact mod_cast by lia
-  -- With `u t = 1 - ((t - 1) / 2) • A`, the curve is `1 + t • A * (u t)⁻¹` (the inverse of a
-  -- non-unit is `0`), which stays in the group.
-  let u (t : ℝ) : Matrix n n ℂ := 1 - ((t - 1) * 2⁻¹) • A
-  let γ (t : ℝ) : USign ε := of IsHermitianInvolution.isUnit (1 + t • A * (u t)⁻¹ʳ)
-    (conjTranspose_mul_signMatrix_mul_curve g t)
-  have deriv_le : ∀ t ∈ Set.Icc (0 : ℝ) 1, ∃ D : ℂ,
-      HasDerivAt (fun t ↦ l.dsCoeff (x * γ t :)) D t ∧ ‖D‖ ≤ 100 * (card n + L + 1) ^ 5 * ‖A‖ := by
-    intro t ht
-    obtain ⟨γ', hγ', norm_γ, norm_γ'⟩ :
-        ∃ γ' : Matrix n n ℂ, HasDerivAt (fun s ↦ (γ s).val.val) γ' t ∧
-          ‖(γ t).val.val‖ ≤ 3 ∧ ‖γ'‖ ≤ 4 * ‖A‖ :=
-      exists_hasDerivAt_curve hA ht
-    have hγ' : HasDerivAt (fun t ↦ (x * γ t).val.val) (x * γ') t := hγ'.const_mul x.1.1
-    have direction : x * γ' = (x * γ t).val * ((γ t)⁻¹.val.val * γ') := by simp [mul_assoc]
-    refine ⟨_, hasDerivAt_curve l.dsCoeffSmooth (hγ'.congr_deriv direction), ?_⟩
-    calc _ ≤ (card n + 1) ^ 4 * (card n + L + 1) * ‖(γ t)⁻¹.val.val * γ'‖ :=
-           norm_rightDeriv_dsCoeffSmooth_le hL ..
-      _ ≤ (card n + L + 1) ^ 4 * (card n + L + 1) * (3 * (4 * ‖A‖)) := by
-        grw [norm_mul_le, U.norm_inv, norm_γ, norm_γ']
-        gcongr
-        simp
-      _ = 12 * (card n + L + 1) ^ 5 * ‖A‖ := by ring
-      _ ≤ 100 * (card n + L + 1) ^ 5 * ‖A‖ := by gcongr; norm_num
-  -- The mean value inequality on `[0, 1]`, with `γ 0 = 1` and `γ 1 = g`.
-  choose! D hD D_le using deriv_le
-  simpa [γ, u, A] using (convex_Icc 0 1).norm_image_sub_le_of_norm_hasDerivWithin_le
+  choose! D hD D_le using exists_hasDerivAt_dsCoeff_cayleyCurve hL x g hA
+  simpa [cayleyCurve] using (convex_Icc 0 1).norm_image_sub_le_of_norm_hasDerivWithin_le
     (fun t ht ↦ (hD t ht).hasDerivWithinAt) D_le zero_mem one_mem
 
 /-- Let `l` have gap 500n³+B, all |l_a| ≤ L, and β ≥ n + L + 1, where n = card n. If g in

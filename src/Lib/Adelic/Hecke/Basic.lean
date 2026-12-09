@@ -255,13 +255,10 @@ lemma map_heckeFun (L : W →ₗ[A] W') (h : HasFiniteCosets K f)
     {π' : Representation A G W'} (hL : ∀ g : G, L (π g v) = π' g (L v)) :
     L (heckeFun π K f v) = heckeFun π' K f (L v) := by simp [heckeFun_eq_sum_toFinset h, hL]
 
+/-- Antitonicity of `levelSpace π K` in the subgroup `K`, used in `cutInclusion`,
+`trace_eq_of_trace_cutLevel_eq`, and `New.GaloisRep.exists_eigenform_rank_one`. -/
 lemma levelSpace_anti (hK : K ≤ K') : levelSpace π K' ≤ levelSpace π K :=
   fun v hv k ↦ by simpa using hv ⟨k, hK k.property⟩
-
-/-- Membership in `J t J` is unchanged by right multiplication with an element of `J`. -/
-lemma mul_mem_doubleCoset_iff_of_mem {J : Subgroup G} {t g k : G} (hk : k ∈ J) :
-    g * k ∈ doubleCoset t J J ↔ g ∈ doubleCoset t J J :=
-  DoubleCoset.mul_mem_doubleCoset_iff_right hk
 
 /-- For a compact open subgroup K of a topological group G and g in G, the indicator function of KgK
 is K-invariant on both sides and supported on finitely many left cosets of K. -/
@@ -302,7 +299,7 @@ lemma heckeCoset_eq_sum {R ι : Type*} [CommSemiring R] [Module R W]
   -- The indicator of `J t J` is right `J`-invariant, and the cosets `r a J` cover its support.
   have h_right (g : G) (k : J) : (doubleCoset t J J).indicator (1 : G → R) (g * k) =
       (doubleCoset t J J).indicator 1 g := by
-    classical simp [Set.indicator_apply, mul_mem_doubleCoset_iff_of_mem k.property]
+    classical simp [Set.indicator_apply, DoubleCoset.mul_mem_doubleCoset_iff_right k.property]
   have h_all (g : G) (hg : (doubleCoset t J J).indicator (1 : G → R) g ≠ 0) :
       ∃ a ∈ s, (r a : G ⧸ J) = g := by
     obtain ⟨j, hj, l, hl, rfl⟩ := mem_doubleCoset.1 (Set.mem_of_indicator_ne_zero hg)

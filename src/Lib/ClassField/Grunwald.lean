@@ -29,7 +29,7 @@ The file studies continuous characters `χ : Γ → ℚ/ℤ` of absolute Galois 
 the algebraic closure; `New.EmbeddedNumberField E`: a number field with an embedding into `Ω`) of CM
 fields `E` that are killed by a prime `p`, and the cyclic extensions of degree `p` they cut out.
 Grunwald's theorem in prime degree produces such characters with prescribed local behaviour. If `E`
-is stably unramified (here: `New.HasPrimitiveRoot5040 E`, a primitive 5040th root of unity lies in
+is stably unramified (here: `HasEnoughRootsOfUnity E 5040`, a primitive 5040th root of unity lies in
 `E`) and the symmetrised character is nonzero and kills inertia above `p`, the field cut out by the
 symmetrised character is a step of degree `p` over `E`. Weil data lift to stably unramified CM
 extensions `L` whose CM type restricts to that of `E` and whose relative different is prime to the
@@ -44,15 +44,15 @@ prescribed completion at a split place.
 * `New.QZChar.symmetrize`, `New.QZChar.abelianLift_symmetrize`: for a CM field, the character
   `g ↦ χ g + χ (gᶜ)`; on the Artin symbol of an idele `a` it is `χ a + χ (star a)`.
 * `New.QZChar.stepField`: the fixed field of the kernel of `New.QZChar.symmetrize χ`. Instances show
-  that it is CM, that a CM type of `E` extends to it (`New.CMTypeOver`) and that it inherits
-  `New.HasPrimitiveRoot5040`.
-* `New.isStep_stepField`: it is a step of degree `p` over `E` if `New.HasPrimitiveRoot5040 E` holds,
-  `χ` is killed by a prime `p`, and `New.QZChar.symmetrize χ` is not zero and kills inertia above
-  `p`.
+  that it is CM, that a CM type of `E` extends to it (`New.CMTypeOver`) and that it has
+  `HasEnoughRootsOfUnity _ 5040` when `E` has.
+* `New.isStep_stepField`: it is a step of degree `p` over `E` if `HasEnoughRootsOfUnity E 5040`
+  holds, `χ` is killed by a prime `p`, and `New.QZChar.symmetrize χ` is not zero and kills inertia
+  above `p`.
 * `New.nonempty_weilData_of_not_dvd_differentIdeal`: if `L` also satisfies
-  `New.HasPrimitiveRoot5040`, then `L` has Weil data; in the construction `j` stays, `υ` is composed
-  with the norm, and a new idele absorbs the relative different, which is assumed prime to the
-  places fixed by conjugation.
+  `HasEnoughRootsOfUnity L 5040`, then `L` has Weil data; in the construction `j` stays, `υ` is
+  composed with the norm, and a new idele absorbs the relative different, which is assumed prime to
+  the places fixed by conjugation.
 * `New.GaloisRep.exists_isStepOfLocalChar`, `New.GaloisRep.exists_step_of_local_char`: given a split
   place `w` below `A` and a nontrivial tame character `χ` of `E_wˣ` killed by a prime `p`, a step
   `E' / E` of degree `p`, again with Weil data, cut out by the symmetrisation of a Galois character
@@ -208,6 +208,27 @@ private lemma locIdele_mem_inf_iInf_pow {p : ℕ} {ι : Type} {S T : Set (FinPla
   rw [ideleAt_locIdele_of_ne (h_ne q) x]
   exact one_mem _
 
+/-- If `x : Eˣ` is not a `p`-th power in `Eˣ` for a prime `p`, and `T` is a finite set of finite
+places, then Chebotarev yields a place `w ∉ T` of prime norm at which `x` is not a local `p`-th
+power. -/
+private lemma exists_place_not_local_pow {p : ℕ} {T : Set (FinPlace E)} (hp : p.Prime)
+    (hT_fin : T.Finite) {x : Eˣ} (hx : ∀ z : Eˣ, z ^ p ≠ x) :
+    ∃ w ∉ T, w.q.Prime ∧ principalIdele x ∉ (powMonoidHom p).range.comap (ideleAt w) := by
+  have h_fact : Fact p.Prime := ⟨hp⟩
+  let H : Subgroup Gal(Ω/E) := (cyclotomicCharMod Ω p).ker
+  -- Choose a `p`-th root `ρ` of `x` in `Ω`; since `x` is no `p`-th power in `E`, some element of
+  -- `H` moves `ρ`.
+  obtain ⟨ρ, hρ⟩ := Variety.IsAbsIntegrallyClosed.exists_pow_eq (A := Ω) p (algebraMap E Ω x)
+  let W : Set Gal(Ω/E) := (H : Set Gal(Ω/E)) \ {g | g • ρ = ρ}
+  have h_nonempty : W.Nonempty :=
+    exists_mem_ker_cyclotomicCharMod_smul_ne_of_forall_pow_ne hx hρ
+  -- `W` is open: `H` is open and the set of elements that fix `ρ` is closed.
+  have h_H_open : IsOpen (H : Set Gal(Ω/E)) := Fact.out
+  obtain ⟨w, hwT, hw_prime, A, hA, σ, ⟨hσ_H, hσ_moves⟩, ⟨hσ_decomp, -⟩, -⟩ :=
+    chebotarev (h_H_open.sdiff (isClosed_setOf_smul ρ fun y ↦ y = ρ)) h_nonempty hT_fin
+  refine ⟨w, hwT, hw_prime, fun h_loc_pow ↦ hσ_moves ?_⟩
+  exact hA.smul_root_eq_of_local_pow h_loc_pow hρ σ hσ_decomp (mem_ker.mp hσ_H)
+
 /-- Grunwald's theorem in prime exponent. Let `E` be totally complex, `p` prime, `S` a finite set of
 finite places, and `ψ` a character of the finite ideles with values in `ℚ/ℤ` (written
 multiplicatively), with open kernel and killed by `p`; it need not be trivial on `Eˣ`. Then some
@@ -239,37 +260,20 @@ lemma grunwald [IsTotallyComplex E] {p : ℕ} {S : Set (FinPlace E)} (hp : p.Pri
   obtain ⟨h_index_ne : N.index ≠ 0, -⟩ :=
     index_range_pow_eq (Y := T.unit E) (n := p) (mod_cast cokerKerIndex_eq_pow_finrank)
   have h_N_fin : N.FiniteIndex := N.finiteIndex_iff.mpr h_index_ne
-  let H : Subgroup Gal(Ω/E) := (cyclotomicCharMod Ω p).ker
-  -- `r a`: a chosen `p`-th root of `a` in `Ω`
-  choose r hr using Variety.IsAbsIntegrallyClosed.exists_pow_eq (A := Ω) p
-  -- An `x` not killed by `ψ` is no `p`-th power in `E`, so some element of `H` moves its root.
-  have h_moves (x : Eˣ) (hx : ψ (principalIdele x) ≠ 1) :
-      ((H : Set Gal(Ω/E)) \ {g | g • r (algebraMap E Ω x) = r (algebraMap E Ω x)}).Nonempty := by
-    have h_not_pow : ∀ z : Eˣ, z ^ p ≠ x := fun z hz ↦
-      hx (by rw [← hz, map_pow, map_pow, hψ_pow])
-    exact exists_mem_ker_cyclotomicCharMod_smul_ne_of_forall_pow_ne h_not_pow (hr _)
   -- `Q`: the classes of `T`-units modulo `p`-th powers whose chosen representative `ψ` does not
-  -- kill; `ρ q`: the chosen root of that representative; `W q`: the elements of `H` that move it
+  -- kill.
   let Q : Type := {q : T.unit E ⧸ N // ψ (principalIdele q.out) ≠ 1}
-  let ρ (q : Q) : Ω := r (algebraMap E Ω (q.val.out : Eˣ))
-  let W (q : Q) : Set Gal(Ω/E) := (H : Set Gal(Ω/E)) \ {g | g • ρ q = ρ q}
-  -- Chebotarev: for each `q` a place `w q ∉ T` of prime norm, a place `A q` of `Ω` over it, and a
-  -- Frobenius `σ q` at `A q` that lies in `W q`.
-  have h_cheb (q : Q) : ∃ w ∉ T, w.q.Prime ∧ ∃ A : ClosurePlace, IsPlaceOver A w ∧
-      ∃ σ ∈ W q, IsFrob A w.q σ ∧ ∀ τ : Gal(Ω/E), IsFrob A w.q τ → τ ∈ W q := by
-    -- `W q` is open: `H` is open and the set of elements that fix `ρ q` is closed
-    have h_H_open : IsOpen (H : Set Gal(Ω/E)) := Fact.out
-    exact chebotarev (h_H_open.sdiff (isClosed_setOf_smul (ρ q) fun y ↦ y = ρ q))
-      (h_moves _ q.prop) hT_fin
-  choose w hwT hw_prime A hA σ hσ h_frob using h_cheb
+  choose w hwT hw_prime hw_not_pow using fun q : Q ↦
+    exists_place_not_local_pow hp hT_fin (x := (q.val.out : Eˣ)) fun z hz ↦
+      q.prop (by rw [← hz, map_pow, map_pow, hψ_pow])
   -- `R q`: the ideles that are `p`-th powers at `w q`; `U`: the ideles in every `R q` that are
   -- units outside `T`
   let R (q : Q) : Subgroup (𝔸f E)ˣ := (powMonoidHom p).range.comap (ideleAt (w q))
   let U : Subgroup (𝔸f E)ˣ := idelesUnitOff T ⊓ iInf R
   have h_principal (x : Eˣ) (hx : principalIdele x ∈ U) : ψ (principalIdele x) = 1 := by
     by_contra h_ne
-    -- The representative of the class of `x` is `x * y ^ p`; it is a `p`-th power at its own place
-    -- `w q`, so the decomposition group in `H` fixes its root, against the choice of `σ q`.
+    -- The representative of the class of `x` is `x * y ^ p`; it would be a `p`-th power at its own
+    -- place `w q`, against the choice of `w q`.
     obtain ⟨hx_units, hx_R : principalIdele x ∈ iInf R⟩ := hx
     let xT : T.unit E := ⟨x, principalIdele_mem_idelesUnitOff.mp hx_units⟩
     obtain ⟨⟨_, y, rfl⟩, h_out : (xT : T.unit E ⧸ N).out = xT * y ^ p⟩ := mk_out_eq_mul N xT
@@ -279,10 +283,7 @@ lemma grunwald [IsTotallyComplex E] {p : ℕ} {S : Set (FinPlace E)} (hp : p.Pri
     have h_loc_pow : principalIdele q.val.out ∈ R q := by
       rw [show (q.val.out : Eˣ) = x * y ^ p from congrArg Subtype.val h_out, map_mul]
       exact mul_mem (Subgroup.mem_iInf.mp hx_R q) (by simp [R])
-    obtain ⟨hσ_H : σ q ∈ H, hσ_moves : σ q • ρ q ≠ ρ q⟩ := hσ q
-    obtain ⟨⟨hσ_decomp : σ q ∈ decompGroup Gal(Ω/E) (A q), -⟩, -⟩ := h_frob q
-    exact hσ_moves
-      ((hA q).smul_root_eq_of_local_pow h_loc_pow (hr _) (σ q) hσ_decomp (mem_ker.mp hσ_H))
+    exact hw_not_pow q h_loc_pow
   have hR_open (q : Q) : (R q).IsOpen :=
     (isOpen_of_forall_pow_mem hp.ne_zero fun y ↦ mem_range.mpr ⟨y, rfl⟩).preimage_of_continuous
   have hU_open : U.IsOpen := by
@@ -324,7 +325,7 @@ end Grunwald
 /-!
 ## The CM field cut out by the symmetrised character, and when it is a step
 
-`New.HasPrimitiveRoot5040 E`: `E` contains a primitive root of unity of order `5040`.
+`HasEnoughRootsOfUnity E 5040`: `E` contains a primitive root of unity of order `5040`.
 `New.IsStep E' μ`: among other things `[E' : E]` is prime and `μ (z z̄) = 1` exactly when `z` is a
 norm from `E'` times an element of `Eˣ`.
 -/
@@ -395,10 +396,11 @@ noncomputable instance [CMType E] (χ : QZChar Gal(Ω/E)) : CMTypeOver E (stepFi
 variable [IsCMField E] (χ : QZChar Gal(Ω/E))
 
 /-- `New.QZChar.stepField χ` contains the image of a primitive `5040`-th root of unity of `E`. -/
-instance [h : HasPrimitiveRoot5040 E] : HasPrimitiveRoot5040 (stepField χ) where
-  exists_primitive_root := by
-    obtain ⟨ζ, hζ : IsPrimitiveRoot ζ 5040⟩ := h.exists_primitive_root
+instance [HasEnoughRootsOfUnity E 5040] : HasEnoughRootsOfUnity (stepField χ) 5040 where
+  prim := by
+    obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot E 5040
     exact ⟨algebraMap E (stepField χ) ζ, hζ.map_of_injective (algebraMap E (stepField χ)).injective⟩
+  cyc := inferInstance
 
 /-- If `New.QZChar.symmetrize χ` kills the inertia groups at the places `A : ClosurePlace` of `Ω`
 (valuation subrings) over (`IsPlaceOver`) the prime of `E` below `u`, then `u` does not divide the
@@ -468,16 +470,16 @@ private lemma finrank_stepField {p : ℕ} (hp : Nat.Prime p) (hχ : p • χ = 0
     exact (QZChar.mem_ker_iff_val_eq_zero (symmetrize χ) g).mp hg_ker
   rw [finrank_fixedFieldOf, (hp.dvd_iff_eq h_ne_one).mp h_dvd]
 
-/-- Let `E` be a CM field containing a primitive 5040th root of unity (`New.HasPrimitiveRoot5040`),
-and let `p` be prime. Write `New.QZChar.symmetrize χ` for the character `g ↦ χ g + χ gᶜ`, where `gᶜ`
-is the conjugate of `g` by complex conjugation. Suppose that (a) `p • χ = 0`, (b)
-`New.QZChar.symmetrize χ` is not zero, and (c) it kills the inertia groups at the places above `p`.
-Then the field `New.QZChar.stepField χ`, the fixed field of the kernel of `symmetrize χ`, has degree
-`p` over `E`. It is a step (`New.IsStep`: a CM field Galois of prime degree over `E`, with an
-integer of trace `1`) for the Hecke character `New.QZChar.ideleChar χ = exp (2πi χ ∘ Art)`. This
-character has open kernel, is trivial on `Eˣ`, and is `1` at `z z̄` exactly when `z` is a principal
-idele times a norm from the field. -/
-lemma isStep_stepField [HasPrimitiveRoot5040 E] {p : ℕ} (hp : Nat.Prime p) (hχ : p • χ = 0)
+/-- Let `E` be a CM field containing a primitive 5040th root of unity
+(`HasEnoughRootsOfUnity E 5040`), and let `p` be prime. Write `New.QZChar.symmetrize χ` for the
+character `g ↦ χ g + χ gᶜ`, where `gᶜ` is the conjugate of `g` by complex conjugation. Suppose that
+(a) `p • χ = 0`, (b) `New.QZChar.symmetrize χ` is not zero, and (c) it kills the inertia groups at
+the places above `p`. Then the field `New.QZChar.stepField χ`, the fixed field of the kernel of
+`symmetrize χ`, has degree `p` over `E`. It is a step (`New.IsStep`: a CM field Galois of prime
+degree over `E`, with an integer of trace `1`) for the Hecke character
+`New.QZChar.ideleChar χ = exp (2πi χ ∘ Art)`. This character has open kernel, is trivial on `Eˣ`,
+and is `1` at `z z̄` exactly when `z` is a principal idele times a norm from the field. -/
+lemma isStep_stepField [HasEnoughRootsOfUnity E 5040] {p : ℕ} (hp : Nat.Prime p) (hχ : p • χ = 0)
     (hχ_sym_ne : symmetrize χ ≠ 0)
     (h_unram : ∀ {A : ClosurePlace} {u : FinPlace E}, IsPlaceOver A u → ↑p ∈ u.asIdeal →
       inertiaGroup Gal(Ω/E) A ≤ ker (symmetrize χ)) :
@@ -702,12 +704,8 @@ private lemma exists_idele_val_mul_star_eq_inv {L : Type} [Field L] [NumberField
       omega
     · rw [ite_eq_right (lt_asymm h), ite_eq_left h]
       omega
-  have hs_ne : v (s.val u) ≠ 0 := by
-    rw [Valuation.ne_zero_iff]
-    intro h
-    have h1 : s.val u * (s⁻¹).val u = 1 := congrArg (fun x : 𝔸f L ↦ x u) s.mul_inv
-    rw [h, zero_mul] at h1
-    exact zero_ne_one h1
+  have hs_ne : v (s.val u) ≠ 0 :=
+    (Valuation.ne_zero_iff _).2 (idele_inv_apply_and_ne_zero u s).2
   rw [← exp_log hs_ne, ← exp_neg, ← h_halves]
   simp [hβ, exp_add]
 
@@ -718,7 +716,7 @@ self-dual for the standard additive character, and a splitting character equal t
 uniformisers of places fixed by conjugation. If no finite prime of `L` fixed by complex conjugation
 divides the relative different ideal of `𝓞 L` over `𝓞 E`, then `L` also carries Weil data. -/
 lemma New.nonempty_weilData_of_not_dvd_differentIdeal {E L : Type} [Field E] [CMType E] [Field L]
-    [Algebra E L] [h : CMTypeOver E L] [WeilData E] [HasPrimitiveRoot5040 L]
+    [Algebra E L] [h : CMTypeOver E L] [WeilData E] [HasEnoughRootsOfUnity L 5040]
     (h_unram : ∀ u : FinPlace L, star u = u → ¬u.asIdeal ∣ differentIdeal (𝓞 E) (𝓞 L)) :
     Nonempty (WeilData L) := by
   -- Keep `j`, compose the splitting character with the norm, and choose a new idele `β`. With `g` a
@@ -828,10 +826,11 @@ private structure New.GaloisRep.IsGrunwaldChar {E : Type} [Field E] [EmbeddedNum
 
 /-- Let `w` be a split finite place of the CM field `E`, `p` a prime, and `χ` a character of `E_wˣ`
 killed by `p` that kills the `(w.q - 1)`-th powers of units (`E` also satisfies
-`New.HasPrimitiveRoot5040`). Then some Galois character of `E` has the local behaviour of
+`HasEnoughRootsOfUnity E 5040`). Then some Galois character of `E` has the local behaviour of
 `New.GaloisRep.IsGrunwaldChar`. -/
 private lemma New.GaloisRep.exists_isGrunwaldChar {E : Type} [Field E] [EmbeddedNumberField E]
-    [CMType E] [HasPrimitiveRoot5040 E] {w : FinPlace E} {p : ℕ} (hw : w.IsSplit) (hp : p.Prime)
+    [CMType E] [HasEnoughRootsOfUnity E 5040] {w : FinPlace E} {p : ℕ} (hw : w.IsSplit)
+    (hp : p.Prime)
     (χ : (LocField w)ˣ →* Multiplicative QZ) (hχ_pow : ∀ x : (LocField w)ˣ, χ x ^ p = 1)
     (h_tame : ∀ x : (LocField w)ˣ, v x.val = 1 → χ (x ^ (w.q - 1)) = 1) :
     ∃ ν : QZChar Gal(Ω/E), IsGrunwaldChar w χ p ν := by
