@@ -906,29 +906,23 @@ private lemma exists_tiedMatrix_det_eq_of_charMatrix [DecidableEq G] {t : ℕ}
       (∀ j : W ⊕ s₀ ⊕ s, M j ∈ tiedRows u (ribetGenerators δ s₀ s) p τ φ ε ρ₀) ∧
       ∀ e : Fin t, (M.map (polyChar J (ξ e))).det =
         .C ((∏ v : W, (o v).eval 1) * C ^ #s) * (B e).det := by
-  let Λ : Type := MvPolynomial J O
-  let η (e : Fin t) : Λ[G] →ₐ[Λ] Λ := polyChar J (ξ e)
-  let N : Submodule Λ[G] (W ⊕ s₀ ⊕ s → Λ[G]) := tiedRows u (ribetGenerators δ s₀ s) p τ φ ε ρ₀
-  -- Without the coordinates of the `δ v`, the rows `ν j` and `B' e j` meet the hypotheses of
-  -- `exists_rows_det_eq_pow_mul_det`.
-  let forget : (W ⊕ s₀ ⊕ s → Λ[G]) →ₗ[Λ[G]] s₀ ⊕ s → Λ[G] := LinearMap.funLeft _ _ inr
-  obtain ⟨M', hM', hM'_det⟩ : ∃ M' : Matrix (s₀ ⊕ s) (s₀ ⊕ s) Λ[G],
-      (∀ k : s₀ ⊕ s, ∃ r ∈ N, forget r = M' k) ∧
-      ∀ e : Fin t, (M'.map (η e)).det = .C C ^ #s * (B e).det := by
-    simpa using exists_rows_det_eq_pow_mul_det η (μ := fun _ ↦ .C C) hq (N.map forget)
-      (fun e j ↦ ⟨forget (ν j), mem_map_of_mem (hν j), hν_eq e j⟩) B
-      fun e j ↦ ⟨forget (B' e j), mem_map_of_mem (hB' e j), hB'_zero e j, congrFun (hB'_eq e j)⟩
-  -- The rows of `M'` come from tied rows `R k`; the relations of the `δ v` complete them.
-  choose R hR hR_eq using hM'
-  let M : Matrix (W ⊕ s₀ ⊕ s) (W ⊕ s₀ ⊕ s) Λ[G] :=
-    of (Sum.elim (fun v ↦ Pi.single (inl v) (aeval (MonoidAlgebra.of Λ G (δ v)) (o v))) R)
-  refine ⟨M, fun j ↦ ?_, fun e ↦ ?_⟩
-  · obtain v | k := j
+  let Λ := MvPolynomial J O
+  -- Use the common unit rows for the first block and the weighted lifts for the second.
+  let R : s₀ ⊕ s → W ⊕ s₀ ⊕ s → Λ[G] := Sum.elim ν fun j ↦ ∑ e, q e • B' e j
+  refine ⟨of (Sum.elim (fun v : W ↦ Pi.single (inl v)
+    (aeval (MonoidAlgebra.of Λ G (δ v)) (o v))) R), fun j ↦ ?_, fun e ↦ ?_⟩
+  · obtain v | (i | j) := j
     · exact single_mem_tiedRows u (fun _ ↦ rfl) hδ_poly v
-    · exact hR k
-  · have forget_R : (of fun k k' : s₀ ⊕ s ↦ R k (inr k')) = M' := funext hR_eq
-    rw [det_map_polyChar_tame_rows (fun v ↦ hξδ v e), forget_R, hM'_det, map_mul, map_pow,
-      mul_assoc]
+    · exact hν i
+    · change (∑ e : Fin t, q e • B' e j) ∈ _
+      exact sum_mem fun e _ ↦ (tiedRows ..).smul_mem _ (hB' e j)
+  · let A := (of fun k k' : s₀ ⊕ s ↦ R k (inr k')).map (polyChar J (ξ e))
+    rw [det_map_polyChar_tame_rows (fun v ↦ hξδ v e), map_mul, map_pow, mul_assoc]
+    congr 1
+    simpa only [Fintype.card_coe] using det_eq_pow_mul_of_unit_block A (.C C) (B e) (hν_eq e)
+      (fun l j ↦ by simp [A, R, Finset.sum_apply, hq, hB'_zero]) fun l k ↦ by
+        simpa [A, R, Finset.sum_apply, hq] using
+          congrArg (MvPolynomial.C C * ·) (congrFun (hB'_eq e l) k)
 
 /-- Let `u x` (`x : Y`) be matrix representations of the group `G` over `O`, let `gen` list the
 `δ v` and the members of `s₀` and of `s` (`ribetGenerators`), with

@@ -128,6 +128,7 @@ noncomputable def coordProjector {n k : Type*} [DecidableEq n] [Zero k] [One k] 
     Matrix n n k :=
   diagonal fun i : n ↦ if i ∈ T then 1 else 0
 
+/-- The diagonal projector `coordProjector T` on the coordinates in `T` is idempotent. -/
 lemma isIdempotentElem_coordProjector {n k : Type*} [Fintype n] [DecidableEq n] [NonAssocSemiring k]
     (T : Finset n) : IsIdempotentElem (coordProjector (k := k) T) := by
   simp [IsIdempotentElem, coordProjector, ← ite_and]

@@ -446,6 +446,26 @@ private lemma integral_dsKernelPolarIntegrand_left (hv : l.IsKHighest ρ l.lowes
   simp only [h_subst, integral_const_mul, h_left, mul_left_comm _ (ofReal Λ.kTypeNormSq), h_right]
   simp [c, field]
 
+omit [CompleteSpace X] [Nonempty n] hu hd in
+/-- For a parameter `l : HCParam ε` with large gap `A`, a representation `π` of `U(diag ε)` on `X`
+with continuous sesquilinear form `B`, a vector `x : X`, `κ : maxCompactU ε`, positive definite
+`z : USign ε`, and `k : maxCompactU ε × maxCompactU ε`, integrating
+`u ↦ dsKernelPolarIntegrand l π B x κ z k u` over `K = maxCompactU ε` recovers
+`B x (l.dsKernel (k.1⁻¹ * (κ * z * k.2)) • π (k.1⁻¹ * (κ * z * k.2)) x)`. -/
+private lemma integral_dsKernelPolarIntegrand_right (x : X) (κ : maxCompactU ε) {z : USign ε}
+    (hz : z.val.val.PosDef) (k : maxCompactU ε × maxCompactU ε) :
+    ∫ u : maxCompactU ε, dsKernelPolarIntegrand l π B x κ z k u ∂haarK ε =
+      B x (l.dsKernel (↑k.1⁻¹ * (κ * z * k.2)) • π (↑k.1⁻¹ * (κ * z * k.2)) x) := by
+  set Λ : HCParam ε := l.lowestKType
+  have h_coeff : conj (l.dsCoeff ↑(↑k.1⁻¹ * (κ * z * k.2) : USign ε)) =
+      (∫ u : maxCompactU ε, weightMinors Λ (u.val.val.valᴴ * κ.val.val.valᴴ * k.1) *
+        weightMinors Λ (k.2.val.val.valᴴ * u) /
+          weightMinors (-paramAddRho l) (u.val.val.valᴴ * z * u) ∂haarK ε) / Λ.kTypeNormSq := by
+    simpa [mul_assoc, maxCompactU.coe_inv, conj_weightMinors, ← integral_conj, hz.1.eq,
+      RingHom.map_mul] using congrArg conj (dsCoeff_polar hg (k.1⁻¹ * κ) k.2⁻¹ hz)
+  simp only [dsKernelPolarIntegrand, dsKernel, h_coeff, map_smul, smul_eq_mul, Λ]
+  simp only [integral_mul_const, integral_const_mul, integral_div, mul_assoc]
+
 omit [CompleteSpace X] in
 /-- Pointwise `K × K`-average positivity for `re_integratedRep_dsKernel_pos`:
 at every `g ∈ U(diag ε)`, the biaverage of
@@ -467,15 +487,8 @@ private lemma re_biaverage_dsKernel_pos (hv : l.IsKHighest ρ l.lowestKType v)
   let Ψ := dsKernelPolarIntegrand l π B x κ z
   have h_polar (k : maxCompactU ε × maxCompactU ε) :
       ∫ u, Ψ k u ∂haarK ε =
-        B x (l.dsKernel (↑k.1⁻¹ * (κ * z * k.2)) • π (↑k.1⁻¹ * (κ * z * k.2)) x) := by
-    have h_coeff : conj (l.dsCoeff ↑(↑k.1⁻¹ * (κ * z * k.2) : USign ε)) =
-        (∫ u : maxCompactU ε, weightMinors Λ (u.val.val.valᴴ * κ.val.val.valᴴ * k.1) *
-          weightMinors Λ (k.2.val.val.valᴴ * u) /
-            weightMinors (-paramAddRho l) (u.val.val.valᴴ * z * u) ∂haarK ε) / Λ.kTypeNormSq := by
-      simpa [mul_assoc, maxCompactU.coe_inv, conj_weightMinors, ← integral_conj, hz.1.eq,
-        RingHom.map_mul] using congrArg conj (dsCoeff_polar hg (k.1⁻¹ * κ) k.2⁻¹ hz)
-    simp only [Ψ, dsKernelPolarIntegrand, dsKernel, h_coeff, map_smul, smul_eq_mul, Λ]
-    simp only [integral_mul_const, integral_const_mul, integral_div, mul_assoc]
+        B x (l.dsKernel (↑k.1⁻¹ * (κ * z * k.2)) • π (↑k.1⁻¹ * (κ * z * k.2)) x) :=
+    integral_dsKernelPolarIntegrand_right hg x κ hz k
   have Ψ_int : Integrable Ψ.uncurry (μ.prod (haarK ε)) :=
     integrable_of_compactSpace (by
       fun_prop (disch := simp [conj_pos, GeneralLinearGroup.det_ne_zero, weightMinors_pos,

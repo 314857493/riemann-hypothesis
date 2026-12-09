@@ -410,6 +410,25 @@ lemma det_paddedLeading [CommRing R] {j : Fin (𝔰.ϱ + 2)}
   -- What is left is to match the piecewise rows and the decidability instances.
   convert! Z.det_piecewise_one_eq_submatrix_det {a : Fin (𝔰.ϱ + 1) | a.val < j} <;> aesop
 
+/-- If `Z *ᵥ x` is supported on the last coordinate `𝔰.top` and `x` agrees with column `b` of `1`
+from index `j ≤ b` onward, then `paddedLeading j Z *ᵥ x = Pi.single b 1`. -/
+private lemma paddedLeading_mulVec_eq_single [Semiring R] {j : Fin (𝔰.ϱ + 2)}
+    {Z : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) R} {b : Fin (𝔰.ϱ + 1)} (hjb : j.val ≤ b.val)
+    {x : Fin (𝔰.ϱ + 1) → R} {c : R} (hZ : Z *ᵥ x = Pi.single 𝔰.top c)
+    (hx : ∀ a : Fin (𝔰.ϱ + 1), j.val ≤ a.val → x a = col 1 b a) :
+    paddedLeading j Z *ᵥ x = Pi.single b 1 := by
+  ext a
+  by_cases ha : a.val < j.val
+  · -- A row of index `< j ≤ b` is a row of `Z`, and it is not the last one.
+    have ha_top : a ≠ 𝔰.top := Fin.ne_of_val_ne (by simp; lia)
+    have hab : a ≠ b := Fin.ne_of_val_ne (by lia)
+    calc (paddedLeading j Z *ᵥ x) a = (Z *ᵥ x) a := by
+          simp [paddedLeading, mulVec, dotProduct, ha]
+      _ = (Pi.single b 1 : Fin (𝔰.ϱ + 1) → R) a := by simp [hZ, ha_top, hab]
+  · -- The rows from `j` on are rows of `1`.
+    simp [paddedLeading, mulVec, dotProduct, ha, hx a (not_lt.1 ha), Matrix.one_apply,
+      Pi.single_apply]
+
 /-! ### Discriminants and indices -/
 
 /-- The middle coordinates of the image of the frame under `γ`: those in `X₀` and along `z`. -/
@@ -545,18 +564,8 @@ lemma exists_shared_frame_vector {b : Fin (𝔰.ϱ + 1)} (hjb : j.val ≤ b.val)
     exists_frameImage_eq_of_normOnePairOccursFrom h.normOnePairOccursFrom (col 1 b)
   have hZ : S.frameProducts γ *ᵥ x = Pi.single 𝔰.top (-↑S.N * w 𝔰.top) :=
     frameProducts_mulVec_of_frameImage_eq hwx
-  have h_col : paddedLeading j (S.frameProducts γ) *ᵥ x = Pi.single b 1 := by
-    ext a
-    by_cases ha : a.val < j.val
-    · -- A row of index `< j ≤ b` is a row of the products, and it is not the last one.
-      have ha_top : a ≠ 𝔰.top := Fin.ne_of_val_ne (by simp; lia)
-      have hab : a ≠ b := Fin.ne_of_val_ne (by lia)
-      calc (paddedLeading j (S.frameProducts γ) *ᵥ x) a = (S.frameProducts γ *ᵥ x) a := by
-            simp [paddedLeading, mulVec, dotProduct, ha]
-        _ = (Pi.single b 1 : Fin (𝔰.ϱ + 1) → E) a := by simp [hZ, ha_top, hab]
-    · -- The rows from `j` on are rows of `1`.
-      simp [paddedLeading, mulVec, dotProduct, ha, hx a (not_lt.1 ha), Matrix.one_apply,
-        Pi.single_apply]
+  have h_col : paddedLeading j (S.frameProducts γ) *ᵥ x = Pi.single b 1 :=
+    paddedLeading_mulVec_eq_single hjb hZ hx
   -- The padded matrix is invertible, its determinant being a nonzero leading minor.
   have hx_col : col (paddedLeading j (S.frameProducts γ))⁻¹ b = x := by
     simp [← mulVec_single_one, ← h_col, h.leadingMinor_ne_zero]
