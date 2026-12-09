@@ -796,11 +796,8 @@ theorem sum_discriminant_inv_le [HasEnoughRootsOfUnity E 5040] {S : Filling E �
   rw [mul_comm_div]
   refine sum_classes_le_of_sum_translates_le (fun φ : S.LatticeStabilizerCoset ↦ φ.out.val) _
     (by positivity) fun u ↦ ?_
-  have h_rep : ∀ φ : S.LatticeStabilizerCoset, ∃ (η : U (stdSpace E 𝔰.κ).J) (y : stdLevel E 𝔰.κ),
-      (y : S.LatticeStabilizerCoset) = φ ∧
-        (⟦u * φ.out⟧ : S.Classes).out = (stdSpace E 𝔰.κ).embFin η * u * y :=
-    exists_mk_out_eq_embFin_mul u
-  choose η y hy h_out using h_rep
+  -- Choose a rational unitary element and an integral representative for each coset.
+  choose η y hy h_out using exists_mk_out_eq_embFin_mul (S := S) u
   calc ∑ φ : S.LatticeStabilizerCoset, ∑' L :
          S.BoundedDiscSublattice r (S.classLatticeX₀ ⟦u * φ.out⟧),
         ENNReal.ofReal (discriminant r L.val ^ 𝔰.k)⁻¹
