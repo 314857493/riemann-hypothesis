@@ -520,12 +520,11 @@ private lemma norm_inv_mul_inv_mul_le {C : ℝ}
     (h_decay : ∀ z : GInf E s, ‖e z‖ * prodOpNorm z ^ B ≤ C) {c : GInf E s}
     (hN_pos : 0 < prodOpNorm c) (y u : GInf E s) :
     ‖e (u⁻¹ * (y⁻¹ * c))‖ ≤ C * (prodOpNorm y * prodOpNorm u) ^ B / prodOpNorm c ^ B := by
-  have hN_mul (w₁ w₂ : GInf E s) : prodOpNorm (w₁ * w₂) ≤ prodOpNorm w₁ * prodOpNorm w₂ :=
-    (prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun _ _ ↦ norm_mul_le _ _).trans_eq prod_mul_distrib
   let z : GInf E s := u⁻¹ * (y⁻¹ * c)
   have hc : prodOpNorm c ≤ prodOpNorm y * prodOpNorm u * prodOpNorm z := calc
     prodOpNorm c = prodOpNorm (y * u * z) := by simp only [z, mul_assoc, mul_inv_cancel_left]
-    _ ≤ prodOpNorm y * prodOpNorm u * prodOpNorm z := by grw [hN_mul, hN_mul]
+    _ ≤ prodOpNorm y * prodOpNorm u * prodOpNorm z := by
+      grw [prodOpNorm, prod_opNorm_mul_le (y * u) z, prod_opNorm_mul_le y u]
   rw [le_div_iff₀ (pow_pos hN_pos B)]
   calc ‖e z‖ * prodOpNorm c ^ B ≤ ‖e z‖ * (prodOpNorm y * prodOpNorm u * prodOpNorm z) ^ B := by
         gcongr
