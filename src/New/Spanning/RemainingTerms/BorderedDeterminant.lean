@@ -696,13 +696,10 @@ determinant by `r ⬝ᵥ y`. -/
 lemma New.det_updateRow_of_mulVec_eq_single {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
     {B : Matrix n n R} {i : n} {y : n → R} (hy : B *ᵥ y = Pi.single i 1) (r : n → R) :
     (B.updateRow i r).det = r ⬝ᵥ y * B.det := by
-  have h_col : B.adjugate *ᵥ Pi.single i 1 = B.det • y := by
-    rw [← hy, mulVec_mulVec, adjugate_mul, smul_mulVec, one_mulVec]
-  calc (B.updateRow i r).det = (r ᵥ* B.adjugate) ⬝ᵥ Pi.single i 1 := by
-        rw [← cramer_transpose_apply, cramer_eq_adjugate_mulVec, ← adjugate_transpose,
-          mulVec_transpose, dotProduct_single, mul_one]
-    _ = r ⬝ᵥ y * B.det := by
-        rw [← dotProduct_mulVec, h_col, dotProduct_smul, smul_eq_mul, mul_comm]
+  calc (B.updateRow i r).det = Bᵀ.cramer r ⬝ᵥ (B *ᵥ y) := by
+        rw [hy, dotProduct_single, mul_one, cramer_transpose_apply]
+    _ = (Bᵀ *ᵥ Bᵀ.cramer r) ⬝ᵥ y := by rw [dotProduct_mulVec, mulVec_transpose]
+    _ = r ⬝ᵥ y * B.det := by rw [mulVec_cramer, det_transpose, smul_dotProduct, smul_eq_mul, mul_comm]
 
 namespace New.Filling
 
