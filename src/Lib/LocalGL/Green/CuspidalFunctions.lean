@@ -120,12 +120,18 @@ lemma blockAverage_mulMoebius (a b : SimClass k) :
     suffices key : F * constOne = F' * constOne from
       congrFun (isUnit_constOne.mul_right_cancel key) a
     ext _ x
-    have h_mackey : (moebius * constOne).blockAverage (simClassOf x) (simClassOf y) =
-        ∑ A : StableSubspace x, (moebius.blockAverage (simClassOf A.endOnSub) *
-          constOne.blockAverage (simClassOf A.endOnQuot)) (simClassOf y) :=
-      blockAverage_mul moebius constOne x y
-    simp_all [F, F', blockAverage_simClassOf, ite_and, ← mul_sum, mul_simClassOf,
-      finsum_eq_sum_of_fintype, sum_moebius_simClassOf_endOnSub]
+    have h_one (c : SimClass k) : constOne.blockAverage c = constOne := by
+      ext _ z; simp [blockAverage]
+    have h_lhs : (F * constOne : Hall k) (simClassOf x) =
+        (1 : Hall k).blockAverage (simClassOf x) (simClassOf y) := by
+      have h_mackey := blockAverage_mul moebius constOne x y
+      simp only [h_one, moebius_mul_constOne] at h_mackey
+      simp [F, mul_simClassOf, finsum_eq_sum_of_fintype, h_mackey]
+    have h_F' : F' = fun c ↦ moebius c * (1 : Hall k) (simClassOf y) := by
+      ext c; simp [F', moebius_mul_constOne]
+    rw [h_lhs, h_F']
+    simp [blockAverage_simClassOf, ite_and, mul_simClassOf, finsum_eq_sum_of_fintype,
+      sum_moebius_simClassOf_endOnSub]
   -- So it suffices that `B` agrees at a block triangular map and at `b ⊕ a` whenever `moebius` does
   -- not vanish at the former.
   have h_mu_ab : moebius a * moebius b = moebius.blockAverage a b := by simp [delta_eq]
@@ -152,11 +158,23 @@ lemma blockAverage_mulMoebius (a b : SimClass k) :
     (.ofInjectiveEndo (.prod (fst k (Fin b.out.fst → k) (Fin a.out.fst → k))
       (snd k (Fin b.out.fst → k) (Fin a.out.fst → k) ∘ₗ projection _ _ hC)) ?_) ?_)
   · -- the map is injective
-    simp_all [injective_iff_map_eq_zero, Prod.ext_iff, mem_prod, DFunLike.ext_iff,
-      projection_apply_of_mem_left]
-  · -- and it conjugates the block triangular map to `b ⊕ a`; `↓`: membership in `⊥.prod ⊤` has
-    -- to be split before the other lemmas act
-    simp_all [Prod.ext_iff, ↓mem_prod, DFunLike.ext_iff, projection_apply_of_mem_left]
+    refine (injective_iff_map_eq_zero _).mpr fun ⟨v₁, v₂⟩ hv ↦ ?_
+    have hv₁ : v₁ = 0 := congrArg Prod.fst hv
+    have hmem : (v₁, v₂) ∈ (⊥ : Submodule k (Fin b.out.fst → k)).prod ⊤ := ⟨hv₁, trivial⟩
+    have hv₂ : v₂ = 0 := by
+      simpa [projection_apply_of_mem_left hC hmem] using congrArg Prod.snd hv
+    exact Prod.ext hv₁ hv₂
+  · -- and it conjugates the block triangular map to `b ⊕ a`
+    intro v
+    have hp : projection _ C hC (blockTriangularEnd a.out.snd b.out.snd x v) =
+        blockTriangularEnd a.out.snd b.out.snd x (projection _ C hC v) := by
+      rw [← LinearMap.comp_apply, ← LinearMap.comp_apply, ← proj_comm]
+      exact projection_apply_of_mem_left hC (h_inv_prod (proj_mem v))
+    refine Prod.ext (by simp) ?_
+    change (projection _ C hC (blockTriangularEnd a.out.snd b.out.snd x v)).2 =
+      a.out.snd (projection _ C hC v).2
+    rw [congrArg Prod.snd hp]
+    simp [(Submodule.mem_bot k).mp (proj_mem v).1]
 
 /-- `μ` takes real values: each value is its own complex conjugate. -/
 @[simp]
