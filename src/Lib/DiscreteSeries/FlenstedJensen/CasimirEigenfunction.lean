@@ -277,12 +277,10 @@ theorem splittingIntegrand_mul_borel {h : ℕ} (hl : l.HasGap h) {g p r y b : Ma
   -- Each of the three products of minors in `F` is multiplied by a character of `b` (or `bᴴ`).
   have h_inj : (-l).Injective := hl.neg.injective
   have h_low : IsKDominant ε (-l) l.lowestKType := hl.isKDominant_lowestKType
-  have h_rho : IsKDominant ε (-l) (paramAddRho l) :=
+  have h_rho : IsKDominant 1 (-l) (paramAddRho l) :=
     fun i j _ hij ↦ (hl.paramAddRho_lt_iff.2 (neg_lt_neg_iff.1 hij)).le
   obtain ⟨⟨hr, -⟩, hp⟩ : (r.det ≠ 0 ∧ g.det ≠ 0) ∧ p.det ≠ 0 := by simpa using h_acc.det_ne_zero
   have hz : (yᴴ * (r * g⁻¹ * p) * y).det ≠ 0 := (h_acc.conjTranspose_mul_mul hy).det_ne_zero
-  have hzb : (yᴴ * (r * g⁻¹ * p) * y * b).det ≠ 0 :=
-    (det_mul _ b).trans_ne (mul_ne_zero hz hb.right)
   have hb'_mem : bᴴ ∈ blockDiagAlg ε := conjTranspose_mem_blockDiagAlg hb_mem
   have hb_adj : IsBorelMatrix (- -l) bᴴ := isBorelMatrix_conjTranspose (by rwa [neg_neg])
   have h_adj (w : n → ℤ) : diagChar w bᴴ = conj (diagChar w b) := by simp [diagChar]
@@ -298,9 +296,9 @@ theorem splittingIntegrand_mul_borel {h : ℕ} (hl : l.HasGap h) {g p r y b : Ma
   have h_denom : weightMinors (paramAddRho l) ((y * b)ᴴ * (r * g⁻¹ * p) * (y * b)) =
       conj (diagChar (paramAddRho l) b) * (weightMinors (paramAddRho l) (yᴴ * (r * g⁻¹ * p) * y) *
         diagChar (paramAddRho l) b) := by
-    rw [← h_rho.weightMinors_mul_borel h_inj hz hb_mem hb, ← h_adj,
-      ← h_rho.weightMinors_oppBorel_mul h_inj hzb hb'_mem hb_adj]
-    simp only [conjTranspose_mul, mul_assoc]
+    simpa only [conjTranspose_mul, Matrix.mul_assoc, h_adj, mul_assoc,
+      mul_comm (diagChar _ b) (weightMinors _ _)]
+      using h_rho.weightMinors_mul_mul_of_isBorelMatrix h_inj hb_adj hz hb
   -- The characters combine because `Λ = (λ + ρ) - 2 ρ_c` with `λ + ρ = paramAddRho l`.
   have h_char : diagChar l.lowestKType b =
       diagChar (paramAddRho l) b * diagChar (-twoRho l fun i j ↦ ε i = ε j) b := by
