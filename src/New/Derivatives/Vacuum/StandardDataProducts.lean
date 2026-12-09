@@ -146,6 +146,7 @@ lemma mem_integralAfter_of_nsmul_mem {δ : 𝓞 P.K} {ν : ℕ} (hν : p.Coprime
 
 variable [Fact p.Prime]
 
+/-- A natural number coprime to a prime `p` is nonzero. -/
 lemma ne_zero_of_prime_coprime {k : ℕ} (hk : p.Coprime k) : k ≠ 0 := by
   rintro rfl
   simp [(Fact.out : p.Prime).ne_one] at hk
