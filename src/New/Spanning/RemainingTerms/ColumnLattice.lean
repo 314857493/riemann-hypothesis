@@ -104,6 +104,8 @@ lemma mem_columnLattice {S : Filling E 𝔰} {c : S.Classes} {x : InfinitePlace 
 
 variable [Fintype ι]
 
+/-- For a finite index type `ι`, the lattice of columns `S.columnLattice ι c` is countable, as it
+is the image of a subset of matrices over the countable number field `E`. -/
 instance {S : Filling E 𝔰} {c : S.Classes} : Countable (S.columnLattice ι c) := by
   exact ((Set.to_countable _).image _).to_subtype
 
