@@ -302,6 +302,7 @@ variable {p : ℕ} [ThePrime p]
   {R : Type*} [CommRing R] [SMul (Gp p) R] [Algebra R BPlus] [SMulDistribClass (Gp p) R BPlus]
   {S : Type*} [CommRing S] [SMul R S]
 
+/-- The Frobenius–Galois action on `Bmax` commutes with scalar multiplication by `ℚ_[p]`. -/
 instance : SMulCommClass FrobGal ℚ_[p] Bmax where
   smul_comm g := map_smul ((toAlgHom ℤ_[p] Bmax g).extendScalarsOfIsLocalization ℚ_[p] ℤ_[p]⁰)
 
@@ -316,6 +317,7 @@ instance actBdRPlus : MulSemiringAction (Gp p) BdRPlus := by
   · exact DFunLike.ext' (map_ext _ fun x ↦ ext_evalₐ (by simp))
   · exact fun a b ↦ DFunLike.ext' (map_ext _ fun x ↦ ext_evalₐ (by simp [mul_smul]))
 
+/-- The action of `Gp p` on `BdRPlus` distributes over scalar multiplication by `R`. -/
 instance : SMulDistribClass (Gp p) R BdRPlus :=
   smulDistribClass_of_tower fun _ : BPlus ↦ by apply adicMap_algebraMap
 
@@ -328,19 +330,23 @@ variable [Algebra R BdRPlus] [Algebra S BdRPlus] [IsScalarTower R S BdRPlus]
   [FaithfulSMul R BdRPlus] in
 deriving instance Algebra R, IsScalarTower R S, IsFractionRing BdRPlus, FaithfulSMul R for @BdR p _
 
+/-- The de Rham period field `BdR` has characteristic zero. -/
 instance : CharZero BdR := charZero_of_charZero ℚ_[p] _
 
 /-- `G_p` acts on `B_dR`. -/
 instance actBdR : MulSemiringAction (Gp p) BdR := mulSemiringAction _ BdRPlus _
 
+/-- The action of `Gp p` on `BdR` distributes over scalar multiplication by `R`. -/
 instance : SMulDistribClass (Gp p) R BdR := smulDistribClass_of_tower fun _ : BdRPlus ↦ by simp
 
 /-- `B = B⁺[1/μ]` maps to `B_dR`, since `μ` is nonzero in the field `B_dR`. -/
 instance : Algebra Bmax BdR :=
   (Away.lift _ ((coe_eq_zero_iff ..).ne.mpr mu_ne_zero).isUnit).toAlgebra
 
+/-- The `R`-algebra structure on `BdR` factors through `Bmax`. -/
 instance : IsScalarTower R Bmax BdR := of_algebraMap_eq fun _ ↦ .symm (lift_eq _ _)
 
+/-- The map from `Bmax` to `BdR` is injective. -/
 instance : FaithfulSMul Bmax BdR :=
   .of_injective (ofId Bmax BdR)
     ((lift_injective_iff _).mpr (by simp [injective_BPlus_Bmax.eq_iff]))
@@ -354,6 +360,7 @@ instance : Algebra (PadicAlgCl p) BdRPlus :=
     (exists_adicCompletionEvalOneₐ_comp_eq (thetaEquiv.symm.toAlgHom.comp (algHom ..))) :
     _ →ₐ[ℚ_[p]] BdRPlus).toAlgebra
 
+/-- Scalar multiplication by `ℤ_[p]` on `BdRPlus` factors through the embedding of `ℚ̄_p`. -/
 instance : IsScalarTower ℤ_[p] (PadicAlgCl p) BdRPlus := to₁₃₄ _ ℚ_[p] ..
 
 /-- In B_dR⁺ the period t (`tPeriod`) equals ξ times a unit.
@@ -395,6 +402,7 @@ lemma thetaBdR_smul (g : Gp p) (x : BdRPlus) : thetaBdR (g • x) = g • thetaB
     simpa [smul_sub, sub_eq_zero] using congrArg (fun y : BdRPlus ↦ g • thetaBdR y) h_approx
   simpa [ne] using h_left.trans h_right.symm
 
+/-- The action of `Gp p` on `BdR` distributes over scalar multiplication by `Bmax`. -/
 instance : SMulDistribClass (Gp p) Bmax BdR := by
   -- two ring maps out of the localisation `Bmax` agree as soon as they agree on `BPlus`
   refine smulDistribClass_of_tower (B := Bmax) (congrFun ?_)
