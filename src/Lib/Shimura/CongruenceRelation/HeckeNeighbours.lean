@@ -208,6 +208,24 @@ lemma torsionClass_inv_mulVec_eq_of_mem_levelTorsion
     obtain ⟨-, h_inv_int⟩ := invHeckeIsogeny_mem_GUPlus w C
     exact sum_mem fun j _ ↦ mul_mem (mem_Ô.mp (h_inv_int i j) u) (hv_int j)
 
+/-- If `D.β` is the image of `betaK d₀`, `D.β - b` and `star D.β - b` are coprime, and `D.β - b`
+lies in both `w` and `u`, then `u` does not lie above the conjugate of the place of `QuadField d₀`
+below `w`. -/
+private lemma below_ne_star_below_of_mem {u : FinPlace E}
+    (hβ : D.β = (algebraMap (𝓞 (QuadField d₀)) (𝓞 E)) (betaK d₀)) {b : ℤ}
+    (h_coprime : IsCoprime (D.β - b) (star D.β - b)) (hb : D.β - b ∈ w.val.asIdeal)
+    (hu_mem : D.β - b ∈ u.asIdeal) :
+    FinPlace.below (QuadField d₀) u ≠ star (w.val.below (QuadField d₀)) := by
+  refine fun h_eq ↦ w.val.isPrime.notMem_of_isCoprime_of_mem h_coprime hb ?_
+  have h_mem_iff : betaK d₀ - b ∈ (FinPlace.below (QuadField d₀) u).asIdeal ↔
+      betaK d₀ - b ∈ (star (FinPlace.below (QuadField d₀) w.val)).asIdeal := by
+    rw [h_eq]
+  -- `using!`: simp leaves `RingOfIntegers.mapRingHom` where the goal has `algebraMap` between
+  -- the rings of integers, which agree only by unfolding
+  have h_iff : D.β - b ∈ u.asIdeal ↔ star D.β - b ∈ w.val.asIdeal := by
+    simpa [hβ, ↓D.star_beta] using! h_mem_iff
+  exact h_iff.mp hu_mem
+
 /-- Let `E` be a CM field containing `ℚ(√-d₀)`, with `D.β` the image of `betaK d₀ = (1 + √-d₀)/2`.
 Let `w` be a split finite place of `E` that is safe for the level `D.level` (`IsSafe`: the place of
 `ℚ(√-d₀)` below `w` is split and prime to the discriminant, and `𝔑` lies neither in `w` nor in any
@@ -242,16 +260,8 @@ lemma mem_torsionBySet_of_pow_smul_eq_zero_of_torsionClass_inv_mulVec_eq_zero
   by_cases hu_mem : D.β - b ∈ u.asIdeal
   · -- The matrix acts trivially at `u`: if `u` lay above the conjugate place, `w` would contain
     -- both `β - b` and its conjugate, which are coprime.
-    have h_below : FinPlace.below (QuadField d₀) u ≠ star (w.val.below (QuadField d₀)) := by
-      refine fun h_eq ↦ w.val.isPrime.notMem_of_isCoprime_of_mem h_coprime hb ?_
-      have h_mem_iff : betaK d₀ - b ∈ (FinPlace.below (QuadField d₀) u).asIdeal ↔
-          betaK d₀ - b ∈ (star (FinPlace.below (QuadField d₀) w.val)).asIdeal := by
-        rw [h_eq]
-      -- `using!`: simp leaves `RingOfIntegers.mapRingHom` where the goal has `algebraMap` between
-      -- the rings of integers, which agree only by unfolding
-      have h_iff : D.β - b ∈ u.asIdeal ↔ star D.β - b ∈ w.val.asIdeal := by
-        simpa [hβ, ↓D.star_beta] using! h_mem_iff
-      exact h_iff.mp hu_mem
+    have h_below : FinPlace.below (QuadField d₀) u ≠ star (w.val.below (QuadField d₀)) :=
+      below_ne_star_below_of_mem hβ h_coprime hb hu_mem
     simpa only [invHeckeIsogeny_inv_mulVec_of_ne hu h_below] using h_zero i u
   · -- `β - b` is a unit at `u`, so `v` is integral there by `hN`.
     simpa [intValuation_eq_one_iff.mpr hu_mem] using hN i u
