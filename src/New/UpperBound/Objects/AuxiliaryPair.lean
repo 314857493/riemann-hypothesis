@@ -689,6 +689,12 @@ lemma DescentPair.omega_blockDatum_eq_smul (k : stdLevel E n) (k' : stdLevel E n
     ← O.charW_mul_charV_inv_mul_prod_tamePart k k']
   ring
 
+/-- An integral element with trivial reduction at the chosen places fixes the block datum. -/
+lemma DescentPair.omega_blockDatum_of_reduceFamily_eq_one (k : stdLevel E n)
+    (hk : reduceFamily O.chosenPlace k = 1) :
+    O.pairThetaKernel.ω ((1, k.val), 1, 1) O.blockDatum.val = O.blockDatum.val := by
+  simpa [hk] using O.omega_blockDatum_eq_smul k 1 1 (by simp [hk])
+
 end AuxDatumLaw
 
 end New
