@@ -95,6 +95,7 @@ theorem expU_zero : expU (0 : unitaryLie J) = (1 : U J) := by ext; simp
 @[fun_prop]
 theorem U.continuous_mat : Continuous fun g : U J ↦ (g.val.val : Matrix n n ℂ) := by fun_prop
 
+/-- The unitary Lie group exponential `expU : unitaryLie J → U J` is continuous. -/
 @[fun_prop]
 theorem continuous_expU [IsHermitianInvolution J] : Continuous (expU (J := J)) := by
   -- The topology of `U J` is induced from the matrices, where `exp` is continuous.
