@@ -374,6 +374,29 @@ lemma isAdmissibleCombination_pointDatumY (k : ℕ) (p : Prop) :
   exact isAdmissibleCombination_schrodingerOp _ _ (D.piM_mul_normQ_mem_ideal ϑ)
     (fun x ↦ by simp [Ψ, Pi.single_apply, ite_mem]) (fun _ ↦ hΨ_size) (projOn_vacElem _)
 
+/-- Moving `pointDatumY ϑ k` by the Weil action of any `g` in `localLevel` away from `ϑ.normQ`
+produces an admissible combination of Heisenberg translates of the vacuum with the same denominator
+and norm bound `1` when `ϑ.Q = ∅`. -/
+private lemma isAdmissibleCombination_weil_pointDatumY {k : ℕ}
+    {g : Gf D.E (D.Y (k + 1) × D.Y k)}
+    (hg : g ∈ localLevel _ {w : FinPlace D.E | ↑ϑ.normQ ∉ w.asIdeal}) :
+    let V := (D.spaceY k).hom (D.spaceY (k + 1))
+    IsAdmissibleCombination (fun z ↦ V.finHeisenbergOp z V.vacElem)
+      (translations (D.Y (k + 1) × D.Y k) ϑ.normQ (star (D.piM : 𝔸f D.E))) ϑ.normQ
+      (absNorm (span {D.piM}) ^ Fintype.card (D.Y (k + 1) × D.Y k)) (ϑ.Q = ∅) 1
+      (V.ω (1, g) (pointDatumY ϑ k)) := by
+  -- Expand the datum in translates of the vacuum and move each translate by `g`.
+  intro V
+  let A : AddSubgroup (D.Y (k + 1) × D.Y k → 𝔸f D.E) :=
+    translations _ ϑ.normQ (star (D.piM : 𝔸f D.E))
+  have h_term (x : D.Y (k + 1) × D.Y k → 𝔸f D.E) (hx : x ∈ A) :
+      IsAdmissibleCombination (fun z ↦ V.finHeisenbergOp z V.vacElem) A ϑ.normQ 1 (ϑ.Q = ∅) 1
+        (V.ω (1, g) (V.finHeisenbergOp x V.vacElem)) :=
+    isAdmissibleCombination_weil_of_mem_localLevel V hg (star_mem_Ô (coe_mem_Ô _)) hx
+      fun hQ ↦ by simp [hQ]
+  exact ((D.isAdmissibleCombination_pointDatumY ϑ k _).map (V.ω (1, g)).toLinearMap).bind 1 1 h_term
+    (mul_one _).dvd fun _ ↦ by simp
+
 /-- Let `ϑ` be a tame character of `U(1)(𝔸)`, with tame part supported on the finite set of places
 `ϑ.Q`, and let `q = ϑ.normQ` be the product of the norms of these places. Let every finite adelic
 point `y k` of the unitary group of `Y k = D.spaceY k` be integral away from `q`. The datum
@@ -411,21 +434,8 @@ lemma isAdmissibleCombination_translatedPointDatumY {y : ∀ k : ℕ, Gf D.E (D.
       localLevel_le_integralAbove_of_coprime hl (hy _)]
   have hc_size (σ : ℂ ≃+* ℂ) : ‖σ c‖ ≤ 1 := by
     simp [c, pair, D.hasWeight_liftChar.hasWeight_rankTwist.norm_map_eq_one, funext_iff]
-  -- Expand the datum in translates of the vacuum and move each translate by `g`.
-  let A : AddSubgroup (D.Y (k + 1) × D.Y k → 𝔸f D.E) :=
-    translations _ ϑ.normQ (star (D.piM : 𝔸f D.E))
-  have h_term (x : D.Y (k + 1) × D.Y k → 𝔸f D.E) (hx : x ∈ A) :
-      IsAdmissibleCombination (fun z ↦ V.finHeisenbergOp z V.vacElem) A ϑ.normQ 1 (ϑ.Q = ∅) 1
-        (V.ω (1, g) (V.finHeisenbergOp x V.vacElem)) :=
-    isAdmissibleCombination_weil_of_mem_localLevel V hg (star_mem_Ô (coe_mem_Ô _)) hx
-      fun hQ ↦ by simp [hQ]
-  have h_moved : IsAdmissibleCombination (fun z ↦ V.finHeisenbergOp z V.vacElem) A ϑ.normQ
-      (absNorm (span {D.piM}) ^ Fintype.card (D.Y (k + 1) × D.Y k)) (ϑ.Q = ∅) 1
-      (V.ω (1, g) (pointDatumY ϑ k)) :=
-    ((D.isAdmissibleCombination_pointDatumY ϑ k _).map (V.ω (1, g)).toLinearMap).bind 1 1 h_term
-      (mul_one _).dvd fun _ ↦ by simp
   rw [h_act]
-  exact h_moved.smul hc_int fun _ ↦ hc_size
+  exact (D.isAdmissibleCombination_weil_pointDatumY ϑ hg).smul hc_int fun _ ↦ hc_size
 
 /-- Let `Y j = D.Y j` and `X j = D.X j` be the basis index sets of the spaces `D.spaceY j` and of
 the standard definite spaces of rank `D.n j`, for `j ≤ D.m = 2 D.ϱ + 2`, and let `i ≤ D.ϱ`. The
