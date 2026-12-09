@@ -559,7 +559,8 @@ theorem IsFrameSet.encard_le (hB : S.IsFrameSet c B)
       D.encard ≤ ENNReal.ofReal (S.b ^ (270 * 𝔰.n ^ 3 * numInfPlaces E)) * count := by
     refine encard_le_of_encard_range_le (fun p : D ↦ S.frameProducts p.val.2)
       (hB.mono hD).encard_range_frameProducts_le
-      (R := fun p q ↦ S.frameProducts p.2 = S.frameProducts q.2) (fun _ _ h ↦ h) ?_
+      (R := fun p q : S.Classes × S.G E ↦ S.frameProducts p.2 = S.frameProducts q.2)
+      (fun _ _ h ↦ h) ?_
     intro C hC p₀ hp₀ hZ
     exact (hB.mono (hC.trans hD)).encard_le_of_frameProducts_eq
       (fun p hp ↦ h_cellRank p (hC hp)) hp₀ (fun p hp ↦ hZ p hp p₀ hp₀) hy h_rank
