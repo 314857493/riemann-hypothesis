@@ -495,6 +495,42 @@ private lemma Modulus.flipCoords_map_vacTranslate {c : (Ô E)ˣ}
   simp [y, vecToMatrix, trace, Matrix.mul_apply, dotProduct, sum_prod_type, mul_left_comm (x _),
     ← Finset.mul_sum, matrixToVec]
 
+/-- If `pairWeil V S a b ((1, u), 1, 1)` carries each vacuum translate `𝔪.vacTranslate (V.hom S) w`
+to `C` times the Schrödinger operator of the indicator at `𝔪.reduction ∘ w` applied to the vacuum,
+where `u = 𝔪.vacTranslateScalar m`, then `C` times `modKernel V S a b 𝔪` of the matrix indicator at
+the reduction of `v` evaluated at `(g, h)` equals `pairTheta V S a b` of the integrated vacuum
+translate by `matrixToVec v` evaluated at `(g * (1, u), h)`. -/
+private lemma Modulus.mul_modKernel_single_eq_pairTheta_vacTranslate
+    (V : Space E m (-t)) (a b : AutChar E) {C : ℂ}
+    (hC : ∀ w : n × m → Ô E,
+      pairWeil V S a b ((1, 𝔪.vacTranslateScalar m), 1, 1) (𝔪.vacTranslate (V.hom S) w) =
+        C • (V.hom S).schrodingerOp 𝔪.places (𝔪.liftFn (Pi.single (𝔪.reduction ∘ w) 1))
+          (V.hom S).vacElem)
+    (P : MvPolynomial (InfinitePlace E × n × m) ℂ) (g : G E (-t)) (h : G E s)
+    (v : Matrix n m (Ô E)) :
+    C * modKernel V S a b 𝔪 (Pi.single (fun i j ↦ 𝔪.reduction (v i j)) 1) P g h =
+      pairTheta V S a b
+        (integrated _ (Fock.polyVector _ P) (𝔪.vacTranslate (V.hom S) (matrixToVec v)))
+        (g * (1, 𝔪.vacTranslateScalar m), h) := by
+  classical
+  -- Identify the matrix indicator in vector coordinates before applying linearity.
+  let v₀ : Matrix n m 𝔪.ResidueRing := fun i j ↦ 𝔪.reduction (v i j)
+  have h_indicator : Pi.single v₀ (1 : ℂ) ∘ vecToMatrix =
+      Pi.single (𝔪.reduction ∘ matrixToVec v) 1 :=
+    Pi.single_comp_equiv (.curry ..) v₀ 1
+  let theta (f : (n × m → 𝔪.ResidueRing) → ℂ) :=
+    pairTheta V S a b
+      (integrated _ (Fock.polyVector _ P)
+        ((V.hom S).schrodingerOp 𝔪.places (𝔪.liftFn f) (V.hom S).vacElem))
+      (g, h)
+  change C * theta (Pi.single v₀ 1 ∘ vecToMatrix) = _
+  rw [h_indicator]
+  dsimp only [theta]
+  rw [← smul_eq_mul C]
+  nth_rw 1 [pairTheta]
+  rw [← map_smul, ← map_smul, ← map_smul, ← hC, ← pairWeil_integrated_fin, ← pairTheta,
+    ← pairTheta_mul, Prod.mk_mul_mk, show h * (1, 1) = h from mul_one h]
+
 /-- Let `E` be a CM field with Weil data (with finite idele `α`), let `𝔪` be a modulus of `E`, and
 let `S`, `T` be hermitian spaces of index types `n`, `m` with signs `s`, `t`. Let `c` be a unit of
 `Ô E` such that `-c` satisfies `star (-c) * (-c) = -1` (hypothesis `hc_neg`), let `V` be a space of
@@ -537,13 +573,14 @@ private lemma Modulus.modKernel_flip_single {c : (Ô E)ˣ}
   -- The scalar `u` carries a translate of the vacuum to `C` times the datum of `Pi.single v 1`;
   -- `h_flip` flips the kernel of that translate, and the flipped translate is the datum of the
   -- character `ρ ↦ ψ (tr (ρ v))`.
-  let u : Gf E m := scalarFin m (divStar (star 𝔪.generator))
+  let u : Gf E m := 𝔪.vacTranslateScalar m
   let l : G E t := (1, scalarFin m (divStar (star α)))
   obtain ⟨v, rfl⟩ := 𝔪.reduction_surjective.comp_left.comp_left v
   have h_mat : (g * (1, 𝔪.flipScalar m)).adeleMatrix = l.adeleMatrix *
     (G.neg g * (1, u)).adeleMatrix := by
     -- `-map_mul` keeps the image of a product whole, in the form that `ring` closes.
-    simp [l, u, flipScalar, -map_mul, smul_smul, adeleMatrix_scalarFin, coe_divStar]
+    simp [l, u, vacTranslateScalar, flipScalar, -map_mul, smul_smul, adeleMatrix_scalarFin,
+      coe_divStar]
     congr 2
     ring
   -- Move `(1, u)` from the datum into the group argument (`hC`, `pairTheta_mul`), then flip.
@@ -551,23 +588,9 @@ private lemma Modulus.modKernel_flip_single {c : (Ô E)ˣ}
     _ = z * pairTheta V S a b
           (integrated _ (Fock.polyVector _ P) (𝔪.vacTranslate (V.hom S) (matrixToVec v)))
           (G.neg g * (1, u), h) := by
-      -- Identify the matrix indicator in vector coordinates before applying linearity.
-      let v₀ : Matrix n m 𝔪.ResidueRing := Matrix.of fun i j ↦ 𝔪.reduction (v i j)
-      have h_indicator : Pi.single v₀ (1 : ℂ) ∘ vecToMatrix =
-          Pi.single (𝔪.reduction ∘ matrixToVec v) 1 :=
-        Pi.single_comp_equiv (.curry ..) v₀ 1
-      let theta (f : (n × m → 𝔪.ResidueRing) → ℂ) :=
-        pairTheta V S a b
-          (integrated _ (Fock.polyVector _ P)
-            ((V.hom S).schrodingerOp 𝔪.places (𝔪.liftFn f) (V.hom S).vacElem))
-          (G.neg g, h)
-      change z * C * theta (Pi.single v₀ 1 ∘ vecToMatrix) = _
-      rw [h_indicator]
-      dsimp only [theta]
-      rw [mul_assoc, ← smul_eq_mul C]
-      nth_rw 1 [pairTheta]
-      rw [← map_smul, ← map_smul, ← map_smul, ← hC, ← pairWeil_integrated_fin, ← pairTheta,
-        ← pairTheta_mul, Prod.mk_mul_mk, show h * (1, 1) = h from mul_one h]
+      rw [mul_assoc]
+      exact congrArg (z * ·)
+        (𝔪.mul_modKernel_single_eq_pairTheta_vacTranslate S V a b hC P (.neg g) h v)
     _ = _ := by
       refine (h_flip _ (G.neg g * (1, u)) h (g * (1, 𝔪.flipScalar m)) h_mat).symm.trans ?_
       rw [map_integrated, realMap_flipCoords_polyVector,
