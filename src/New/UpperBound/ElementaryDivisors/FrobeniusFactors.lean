@@ -186,10 +186,7 @@ lemma letterMatrix_inv_apply_eq_zero (h_levi : h ∈ levi W (twoBlock k r)) {b x
     (h_depth : T.deepIndicator r (b, s) ≠ T.deepIndicator r (x, s)) :
     T.letterMatrix s h⁻¹ b x = 0 := by
   have h_ne : twoBlock k r b ≠ twoBlock k r x := by grind [deepIndicator, twoBlock]
-  rw [letterMatrix_apply]
-  split_ifs
-  · rw [map_apply, show h⁻¹.val b x = 0 from inv_mem h_levi b x h_ne, map_zero]
-  · simp [show h.val x b = 0 from h_levi x b h_ne.symm]
+  exact T.letterMatrix_eq_zero_of_mem_levi (inv_mem h_levi) s h_ne
 
 end
 
