@@ -188,12 +188,9 @@ lemma exists_eq_hodgeMatrix (U : Matrix ι ι BdR) :
 lemma _root_.Matrix.det_mul_apply_eq_mul_det_updateCol_of_mulVec_eq_smul {n R : Type*}
     [Fintype n] [DecidableEq n] [CommRing R] {W : Matrix n n R} {a V : n → R} {c : R} {i : n}
     (h_mulVec : W *ᵥ a = c • V) : W.det * a i = c * (W.updateCol i V).det := by
-  -- Multiply by the identity with column `i` replaced by `a`. Its determinant is `a i`.
-  calc W.det * a i = (W * (1 : Matrix n n R).updateCol i a).det := by
-        rw [det_mul, ← cramer_apply]
-        simp
-    _ = c * (W.updateCol i V).det := by
-      rw [mul_updateCol, Matrix.mul_one, h_mulVec, det_updateCol_smul]
+  -- Expand the determinant along column `i`, using the coefficients of `W *ᵥ a`.
+  simpa only [smul_eq_mul, mul_comm (a _) _, ← mulVec_apply_eq_sum, h_mulVec, det_updateCol_smul]
+    using (W.det_updateCol_sum i a).symm
 
 /-- The column step of the Hodge frame: let `a` be supported where the weight is `k i`, with
 `W a = t V`. Then replacing the column `i` of the identity by `a` turns `W · diag (t ^ k)` into
