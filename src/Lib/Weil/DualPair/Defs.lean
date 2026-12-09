@@ -114,6 +114,7 @@ def G.det : G E s →* unitary (𝔸 E) :=
   (U.det (isUnit_stdForm.map detMonoidHom)).comp (toUnitary : G E s ≃* U (stdForm E s)).toMonoidHom
 
 variable (g : G E s) in
+/-- The underlying adele of `g.det` is the determinant of `g.adeleMatrix`. -/
 @[simp]
 lemma G.coe_det : g.det.val = g.adeleMatrix.det := rfl
 
@@ -157,6 +158,7 @@ def Space.hom : Space E (n' × n) (homSigns s s') where
       conjTranspose_transpose_eq_transpose_conjTranspose, transpose_map, ← mul_kronecker_mul,
       ← transpose_mul]
 
+/-- The space of homomorphisms between two standard spaces is standard. -/
 instance {E : Type} [Field E] [CMType E] {n n' : Type} [Fintype n] [DecidableEq n] [Fintype n']
     [DecidableEq n'] : ((stdSpace E n).hom (stdSpace E n')).IsStd where
   signs_eq_one := rfl
@@ -240,6 +242,7 @@ instance : Fintype 𝔪.ResidueRing :=
   haveI := finiteQuotientOfFreeOfNeBot 𝔪.ideal 𝔪.ne_bot
   Fintype.ofFinite _
 
+/-- Classical decidable equality on the residue ring `O_E / 𝔪`. -/
 instance : DecidableEq 𝔪.ResidueRing := Classical.decEq _
 
 /-- The set of finite places of E that divide 𝔪. -/
