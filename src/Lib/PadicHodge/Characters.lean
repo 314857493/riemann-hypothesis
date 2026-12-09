@@ -663,11 +663,13 @@ lemma exists_unramified_period [Free ℤ_[p] T] [Module.Finite ℤ_[p] T] (a : T
   -- coordinates.
   obtain ⟨y, hy, y_eq⟩ : ∃ y : Ainf ⊗[ℤ_[p]] T, IsUnit y ∧ baseScalar a * frobGen • y = y :=
     exists_isUnit_mul_frobenius_smul_eq a h_nilp
+  -- every `m` fixes `baseScalar a` and commutes with `frobGen`, so `m • y` solves the same
+  -- equation; iterate it
+  have smul_y_eq := baseScalar_pow_mul_frobGen_pow_mul_smul y_eq
   have stable (m : FrobGal) : ∃ o : T, m • y = 1 ⊗ₜ o * y := by
     obtain ⟨z, hz⟩ : y ∣ m • y := hy.dvd
     have z_fixed : frobGen • z = z := by
-      simpa [mul_smul, hz, y_eq, hy.mul_right_inj, ← mul_assoc] using
-        baseScalar_pow_mul_frobGen_pow_mul_smul y_eq 1 m
+      simpa [mul_smul, hz, y_eq, hy.mul_right_inj, ← mul_assoc] using smul_y_eq 1 m
     obtain ⟨o, ho⟩ := exists_one_tmul_eq_of_frobenius_smul_eq z_fixed
     exact ⟨o, by rw [hz, ho, mul_comm]⟩
   refine ⟨y, hy, stable, fun s k hs ↦ ?_⟩
@@ -683,7 +685,7 @@ lemma exists_unramified_period [Free ℤ_[p] T] [Module.Finite ℤ_[p] T] (a : T
   -- `φ ^ k * (1, s) = (ofAdd k, s)` fixes `y`, so `s • y = α ^ k * y`
   have h_mul : frobGen ^ k * ((1, s) : FrobGal) = (ofAdd k, s) := by simp [frobGen, ← ofAdd_nsmul]
   change ((1, s) : FrobGal) • y = _
-  rw [← baseScalar_pow_mul_frobGen_pow_mul_smul y_eq k (1, s), h_mul, weil_fix]
+  rw [← smul_y_eq k (1, s), h_mul, weil_fix]
 
 /-- If `‖1 - b‖ < 1` and `f ≠ 0`, then `b ∈ ℚ̄_p` has an `f`-th root `a` with `‖1 - a‖ < 1`. -/
 lemma exists_root_near_one {b : PadicAlgCl p} {f : ℕ} (hf : f ≠ 0) (hb : ‖1 - b‖ < 1) :
