@@ -732,7 +732,7 @@ private theorem _root_.analyticAt_one_integral_mul_sub_mul_rpow {G : Type*} [Mea
     have hs : 1 < σ + δ := by linarith
     exact hasFiniteIntegral_mul_sub_mul_rpow_of_abs_sub_le hN_pos (h_φ₁ _ hs) (h_φ₂ _ hs) h_le
   -- A Mellin integral that converges at two points is analytic between them.
-  obtain ⟨-, -, h_an⟩ :=
+  obtain ⟨-, h_an⟩ :=
     analyticOnNhd_integral_mul_rpow hN_pos hN_meas hD_fin (hD one_lt_two).1
   exact ⟨h_an 1 ⟨hσ_one, one_lt_two⟩, fun s hs ↦ (hD hs).2⟩
 
@@ -850,7 +850,7 @@ lemma exists_analyticAt_one_mul_eulerProd (h : IsHeckeOfType ψ n) (hψ_ne : ψ 
   obtain ⟨F, hF_an, hF_eq⟩ := exists_analyticAt_one_thetaDiff hX_principal hX_split hc_mod hr
     hr_one h_third (fun ρ hρ ↦ (h_tent ρ hρ).1) h_tate
   have hA_an : AnalyticAt ℝ (fun s ↦ ∫ t, A (r / 3) s t ∂.haar) 1 := by
-    obtain ⟨-, -, h_an⟩ := analyticOnNhd_integral_mul_rpow (fun t ↦ ideleModule_pos (t, 1))
+    obtain ⟨-, h_an⟩ := analyticOnNhd_integral_mul_rpow (fun t ↦ ideleModule_pos (t, 1))
       (by fun_prop) (hA_int 0).hasFiniteIntegral (hA_int 2)
     exact h_an 1 ⟨one_pos, one_lt_two⟩
   -- Take for `F` the difference integral and for `G` its factor in front of the Euler product.

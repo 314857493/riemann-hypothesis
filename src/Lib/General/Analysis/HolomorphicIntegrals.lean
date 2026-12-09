@@ -290,13 +290,12 @@ lemma New.analyticAt_integral {f : E → X → F} {z : E} {g : X → ℝ}
 /-- A Mellin integral that converges at two points converges between them. Let N > 0 be a
 measurable function on X and T a complex-valued function on X. If the norm of T·N^s has finite
 integral and T·N^t is integrable for μ, then T·N^z is integrable for real z in [s, t], and
-z ↦ ∫ T·N^z dμ is continuous on [s, t] and real-analytic on (s, t). -/
+z ↦ ∫ T·N^z dμ is real-analytic on (s, t). -/
 lemma New.analyticOnNhd_integral_mul_rpow {T : X → ℂ} {N : X → ℝ} {s t : ℝ}
     (hN_pos : ∀ a : X, 0 < N a) (hN : Measurable N)
     (hs : HasFiniteIntegral (fun a : X ↦ T a * (N a ^ s : ℝ)) μ)
     (ht : Integrable (fun a : X ↦ T a * (N a ^ t : ℝ)) μ) :
     (∀ z ∈ Icc s t, Integrable (fun a : X ↦ T a * (N a ^ z : ℝ)) μ) ∧
-      ContinuousOn (fun z : ℝ ↦ ∫ a : X, T a * (N a ^ z : ℝ) ∂μ) (Icc s t) ∧
       AnalyticOnNhd ℝ (fun z : ℝ ↦ ∫ a : X, T a * (N a ^ z : ℝ) ∂μ) (Ioo s t) := by
   -- For complex `z` the integrand is entire in `z`; in the strip `s ≤ re z ≤ t` it is dominated
   -- by the sum of the norms of the two integrands at the ends.
@@ -318,13 +317,11 @@ lemma New.analyticOnNhd_integral_mul_rpow {T : X → ℂ} {N : X → ℝ} {s t :
       mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_add_rpow_of_mem_Icc ha hz) (norm_nonneg (T a))
   have h_dom (z : ℝ) (hz : z ∈ Icc s t) : ∀ᵐ a ∂μ, ‖T a * N a ^ (z : ℂ)‖ ≤ bound a :=
     ae_of_all μ fun a ↦ (h_strip z hz a).2
-  refine ⟨fun z hz ↦ h_bound.mono' (h_meas z) (h_dom z hz), ?_, fun z hz ↦ ?_⟩
-  · exact continuousOn_of_dominated (fun z _ ↦ h_meas z) h_dom h_bound
-      (.of_forall fun a ↦ .const_mul (.const_cpow (by fun_prop) (.inl (h_ne a))) (T a))
-  · -- Use holomorphy of dominated integrals, then restrict to the real line.
-    have h_near : ∀ᶠ w in nhds (z : ℂ), w.re ∈ Icc s t := continuous_re.tendsto z (by simpa)
-    exact (analyticAt_integral h_bound h_meas (h_near.mono h_strip)).restrictScalars.comp
-      (ofRealCLM.analyticAt z)
+  refine ⟨fun z hz ↦ h_bound.mono' (h_meas z) (h_dom z hz), fun z hz ↦ ?_⟩
+  -- Use holomorphy of dominated integrals, then restrict to the real line.
+  have h_near : ∀ᶠ w in nhds (z : ℂ), w.re ∈ Icc s t := continuous_re.tendsto z (by simpa)
+  exact (analyticAt_integral h_bound h_meas (h_near.mono h_strip)).restrictScalars.comp
+    (ofRealCLM.analyticAt z)
 
 end HolomorphicIntegral
 
