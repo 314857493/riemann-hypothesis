@@ -944,6 +944,37 @@ private lemma eval_localTerm_eq_mul_det {ν : ℕ} {z : GL D.Index E} {j : D.Ind
     star_inv₀, mul_comm t]
   ring
 
+/-- If `z` is a similitude of `H` with factor `μ * star μ` (`hμ_ne : μ ≠ 0`) and its conjugate
+acts in the chart `χ` as `star μ ⊕ N`, then `ballPeriod` intertwines `a • z` on periods with
+`fibreEnd μ N z a` while mapping the ball coordinate `b` to `(star μ⁻¹ • N) *ᵥ b`. -/
+private lemma ballPeriod_smul_mulVec (χ : (D.Index → ℂ) ≃L[ℂ] ℂ × BallBase D.Index)
+    {H : Matrix D.Index D.Index ℂ} {μ : ℂ}
+    {N : Matrix (Fin (card D.Index - 1)) (Fin (card D.Index - 1)) ℂ} {z : GL D.Index E}
+    (hμ_ne : μ ≠ 0)
+    (hform : ∀ x w : D.Index → ℂ,
+      x ᵥ* (z.val.map (Φ v₀))ᴴ ⬝ᵥ H *ᵥ z.val.map (Φ v₀) *ᵥ w = (μ * star μ) * x ⬝ᵥ H *ᵥ w)
+    (hN : ∀ y : ℂ × BallBase D.Index,
+      χ.conj (z.val.map (Φ v₀))ᴴᵀ.toLin' y = (star μ * y.fst, N *ᵥ y.snd))
+    (b : BallBase D.Index) (a : E) (w : RealVectors E D.Index) :
+    ballPeriod E χ H (1, (star μ⁻¹ • N) *ᵥ b) (cmEmbedding a • z.val.map cmEmbedding *ᵥ w) =
+      fibreEnd μ N z a (ballPeriod E χ H (1, b) w) := by
+  have hconj (y : D.Index → ℂ) :
+      y ᵥ* (z.val.map (Φ v₀))ᴴ = χ.symm (star μ * (χ y).fst, N *ᵥ (χ y).snd) := by
+    simpa [← χ.eq_symm_apply, mulVec_transpose] using hN (χ y)
+  simp only [ballPeriod, ne_eq, Prod.smul_mk, smul_zero, ← Pi.smul_def, mk₂'_apply,
+    Pi.smul_apply, Pi.smul_apply', RingHom.pi_apply, map_cmEmbedding_mulVec_apply, mulVec_smul,
+    dotProduct_smul, smul_assoc, smul_smul, star_smul, star_inv₀, star_def, map_smul, one_mul,
+    Prod.smul_fst, one_smul, Prod.ext_iff, Prod.fst_sub, Prod.fst_add, Prod.snd_sub,
+    Prod.snd_add, Prod.smul_snd, zero_add]
+  simpa only [smul_mulVec, star_inv₀, star_def, map_smul, fibreEnd, ne_eq, mulLeft_mul,
+    prodMap_apply, LinearMap.smul_apply, toLin'_apply, coe_piMap, mulVec_mulVec, smul_eq_mul,
+    mul_one, star_mulVec, hconj, ContinuousLinearEquiv.apply_symm_apply, add_sub_cancel_right,
+    Prod.fst_sub, Prod.fst_add, coe_comp, Function.comp_apply, mulLeft_apply, Prod.snd_sub,
+    Prod.snd_add, zero_add, mulVec_sub, mulVec_smul, LinearMap.coe_smul, mul_eq_mul_left_iff,
+    fieldEq, map_eq_zero, funext_iff, Pi.sub_apply, Pi.smul_apply, implies_true, and_true,
+    Pi.map_apply, Prod.smul_mk, hμ_ne, not_false_eq_true, mul_inv_cancel₀,
+    smul_dotProduct] using Or.inl (hform (star μ⁻¹ • χ.symm (1, b)) _)
+
 /-- Let `f` be an analytic family for `D`, let `β : Matrix D.Index D.Index E`, set
 `H := β.map (Φ v₀)`, and let `u₀` be a positive vector for `H` (`a := star u₀ ⬝ᵥ H *ᵥ u₀ > 0`) such
 that `J₀ := formReflection H u₀` is a reflection (`IsReflection J₀`, of the form `u wᵀ - 1` with
@@ -1032,22 +1063,9 @@ private lemma AnalyticFamily.exists_linear_isLevelIso {ν : ℕ} (f : AnalyticFa
   have h_Q_smul (a : E) (w : RealVectors E D.Index) :
       (f.torus (ballEnd μ N z α p).fst).realEquiv (cmEmbedding a • z.val.map cmEmbedding *ᵥ w) =
         fibreEnd μ N z a ((f.torus p.fst).realEquiv w) := by
-    have hconj (y : D.Index → ℂ) :
-        y ᵥ* (z.val.map (Φ v₀))ᴴ = χ.symm (star μ * (χ y).fst, N *ᵥ (χ y).snd) := by
-      simpa [← χ.eq_symm_apply, mulVec_transpose] using hN (χ y)
-    simp only [hf _ hKp, ballPeriod, ne_eq, Prod.smul_mk, smul_zero, ← Pi.smul_def, mk₂'_apply,
-      Pi.smul_apply, Pi.smul_apply', RingHom.pi_apply, map_cmEmbedding_mulVec_apply, mulVec_smul,
-      dotProduct_smul, smul_assoc, smul_smul, star_smul, star_def, map_smul, one_mul,
-      Prod.smul_fst, one_smul, hf _ hp, Prod.ext_iff, Prod.fst_sub, Prod.fst_add, Prod.snd_sub,
-      Prod.snd_add, Prod.smul_snd, zero_add]
-    simpa only [ballEnd, star_inv₀, star_def, map_smul, fibreEnd, ne_eq, mulLeft_mul, prodMap_apply,
-      LinearMap.smul_apply, toLin'_apply, coe_piMap, mulVec_mulVec, smul_eq_mul, mul_one,
-      star_mulVec, hconj, ContinuousLinearEquiv.apply_symm_apply, add_sub_cancel_right,
-      Prod.fst_sub, Prod.fst_add, coe_comp, Function.comp_apply, mulLeft_apply, Prod.snd_sub,
-      Prod.snd_add, zero_add, mulVec_sub, mulVec_smul, LinearMap.coe_smul, mul_eq_mul_left_iff,
-      fieldEq, map_eq_zero, funext_iff, Pi.sub_apply, Pi.smul_apply, implies_true, and_true,
-      Pi.map_apply, Prod.smul_mk, hμ_ne, not_false_eq_true, mul_inv_cancel₀, ← hμ_norm,
-      smul_dotProduct] using Or.inl (hform (star μ⁻¹ • χ.symm (1, p.fst)) _)
+    rw [hf _ hKp, hf _ hp]
+    exact ballPeriod_smul_mulVec χ hμ_ne (fun x w ↦ (hform x w).trans (by rw [← hμ_norm])) hN
+      p.fst a w
   -- `IsPeriodMap.ratConj_eq`: a complex linear map of periods induced by `z` makes `z` conjugate
   -- the reflections
   refine ⟨h_iso.mem_level, (f.torus _).isPeriodMap.ratConj_eq (f.torus _).isPeriodMap
