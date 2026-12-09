@@ -434,8 +434,10 @@ lemma isAdmissibleCombination_translatedPointDatumY {y : ∀ k : ℕ, Gf D.E (D.
       localLevel_le_integralAbove_of_coprime hl (hy _)]
   have hc_size (σ : ℂ ≃+* ℂ) : ‖σ c‖ ≤ 1 := by
     simp [c, pair, D.hasWeight_liftChar.hasWeight_rankTwist.norm_map_eq_one, funext_iff]
+  -- The moved datum is an admissible combination of vacuum translates, and `c` scales it.
+  have h_moved := D.isAdmissibleCombination_weil_pointDatumY ϑ hg
   rw [h_act]
-  exact (D.isAdmissibleCombination_weil_pointDatumY ϑ hg).smul hc_int fun _ ↦ hc_size
+  exact h_moved.smul hc_int fun _ ↦ hc_size
 
 /-- Let `Y j = D.Y j` and `X j = D.X j` be the basis index sets of the spaces `D.spaceY j` and of
 the standard definite spaces of rank `D.n j`, for `j ≤ D.m = 2 D.ϱ + 2`, and let `i ≤ D.ϱ`. The
