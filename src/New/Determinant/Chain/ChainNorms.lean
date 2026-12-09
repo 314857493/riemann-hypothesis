@@ -115,7 +115,7 @@ lemma negCount_gridSigns_add_lt {i n : ℕ} :
     simpa [negCount_gridSigns_eq_sum] using Finset.card_filter_le (.range (D.r + z.toNat)) _
   have h_block : D.r + z.toNat < D.t - z.toNat := by grind [D.r_add_six_le_t, z.toNat_le]
   rw [card_gridIndex]
-  nlinarith [h_neg i, h_neg (i + 1)]
+  grind [h_neg i, h_neg (i + 1)]
 
 /-- The ranks along a row of the triangle form an arithmetic progression. -/
 lemma card_gridIndex_add_card_gridIndex (n : ℕ) :
