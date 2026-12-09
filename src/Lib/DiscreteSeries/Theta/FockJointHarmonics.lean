@@ -61,6 +61,7 @@ namespace New
 variable {R C ι : Type} [Fintype R] [Fintype C]
   {ε : R → ℤˣ} {ε' : C → ℤˣ} {l : HCParam ε} {l' : HCParam ε'} {T : FockDualPair ε ε' ι}
 
+/-- Every unit of `ℤ` coerces to `1` or `-1`. -/
 @[local grind .] theorem DiscreteSeries.int_unit_val_eq_one_or_neg_one (x : ℤˣ) :
     (x : ℤ) = 1 ∨ (x : ℤ) = -1 :=
   Int.isUnit_iff.1 x.isUnit
