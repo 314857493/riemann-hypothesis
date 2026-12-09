@@ -83,7 +83,6 @@ namespace New.Rows
 
 open Matrix MeasureTheory ComplexConjugate Sum Fintype SiegelWeil Exchange Space DescentPair
   WeilData Fock Gf G ThetaKernel AutChar Prod
-open scoped Classical
 
 variable {E r n N ι l : Type} [Field E] [CMType E] [Fintype r] [DecidableEq r] [Fintype n]
   [DecidableEq n] [Fintype N] [DecidableEq N] [Fintype l] [DecidableEq l] [WeilData E]
@@ -184,6 +183,7 @@ lemma descentsVanish_of_highestVector {m : Type} [Fintype m] [DecidableEq m]
   rw [h_translate]
   exact congrFun (h_top.comp_mul_right (hy ζ₀) (by simp) φ hφ) g
 
+open scoped Classical in
 /-- Let the archimedean parameter `l₀` on `W` correspond to the parameter `O.paramV` on `I_n`,
 compatibly with the weights of `O` (`O.FitsParams`), and let the residue characters
 `χ_v = O.tamePart v` be nontrivial at the twist places. Let the algebraic form `Ξ` on `U(I_n)` be
@@ -354,6 +354,7 @@ lemma integral_pairTheta_mul_eq_zero_of_descentsVanish {s : r → ℤˣ} (W : Sp
   simpa only [y₂, h_factor, mul_assoc, integral_const_mul, mul_eq_zero, hc'', false_or] using
     h_period
 
+open scoped Classical in
 /-- Let the archimedean parameter `l₀` on `W` correspond to the parameter `O.paramV` on `I_n`
 (`O.FitsParams`), and let the residue characters `O.tamePart` be nontrivial at the twist places. A
 false lift is here an algebraic form `Ξ` on the definite group `U(I_n)` with three properties. It is
@@ -404,6 +405,7 @@ theorem integral_conj_pairTheta_mul_algFormCoeff_eq_zero (hO_fits : O.FitsParams
   rw [← star_eq_zero, ← starRingEnd_apply, ← integral_conj, ← h_zero]
   simp [y₁, y]
 
+open scoped Classical in
 /-- Let the archimedean parameter `l₀` on `W` correspond to the parameter `O.paramV` on `I_n`
 (`O.FitsParams`), and let the residue characters `O.tamePart` be nontrivial at the twist places. Let
 the algebraic form `Ξ` on `U(I_n)` be killed by the hyperplane sums at the chosen places. Let `Ξ`
@@ -482,6 +484,7 @@ theorem stdClassSum_gramForm_eq_zero (hO_fits : O.FitsParams l₀)
   simpa [integral_finsetSum _ fun j _ ↦ (hF_int j).const_mul _, integral_const_mul, h_period]
     using h_class
 
+open scoped Classical in
 /-- The case of `stdClassSum_gramForm_eq_zero` in which `ϑ h` is `kernelVector O b 𝔪 Ψ κ g h`, the
 vector of the values at `(g, h)` of the conjugate theta kernels of the pair `O.W, I_l`, one for each
 basis polynomial of weight `κ`, with the finite datum `Ψ` modulo the ideal `𝔪`, whose places lie in
@@ -542,6 +545,7 @@ lemma stdClassSum_gramForm_kernelVector_eq_zero (hO_fits : O.FitsParams l₀)
       congrArg (fun φ : AlgForm n O.columnCount O.detExp ↦ φ.val (U.block ε (h₁, h) * x)) (hΞ k hk)
   simp only [h_kernel, h_form]
 
+open scoped Classical in
 omit [WeilData E] in
 /-- Let `O` be a descent pair `(W, I_n)` with `W` a line (index type `Unit`), and let the residue
 characters `χ_w = O.tamePart w` be nontrivial at the chosen places `w`. The product of the groups
@@ -636,6 +640,7 @@ lemma algFormRep_conj_block_apply_eq_self (Ξ : O.FormV) (ε : N ⊕ l ≃ n) {x
   change _ = _ • Ξ.val at h_act
   simpa [c] using h_act
 
+open scoped Classical in
 /-- Periods against point forms vanish. Let `O` be a descent pair `(W, I_n)`; its level `O.places`
 consists of the chosen places and the twist places. Let the archimedean parameter `l₀` on `W`
 correspond to that on `I_n` (`O.FitsParams`), and let the residue characters `O.tamePart` be
@@ -775,6 +780,7 @@ private lemma conjWeylRep_cartanProduct_star (y : WeylIndex N O.colsPlus → ℂ
     conjTranspose_transpose, V.hasColumnsBelow.2.schur_mul_schur, ← map_inv, h_inv, h_first,
     h_second, -transpose_map_starRingEnd]
 
+open scoped Classical in
 /-- Slices of false lifts are orthogonal to theta kernels. Let `O` be a descent pair `(W, I_n)`, and
 let `V` split `I_n = I_N ⊕ I_l` with the indices of `W` and those of a further index type `ι`
 embedded in `N`. Let `L` be a divided lattice `γ 𝒪ⁿ`, with `γ = L.point` supported at the chosen
