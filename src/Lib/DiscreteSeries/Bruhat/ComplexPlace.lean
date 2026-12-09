@@ -324,7 +324,7 @@ lemma cartan_decomposition {c : ℂ} {σ : (𝔰.middleGram (1 : ℂ)).G} (hσ :
         fromBlocks_multiply, funext_iff,
       Matrix.mul_apply, Pi.single_apply, mulVec_smul] using hu
   -- both lie in `floorGroup ϱ` and their quotient fixes `z`, so it comes from `U(X₀)`
-  have h_mem := inv_mul_mem_of_orbitPoint_eq
+  have h_mem := inv_mul_mem_of_orbitPoint_eq (b := 𝔰.top)
     (mul_mem (embedH_mem_floorGroup u) cellChart_mem_floorGroup) hσ h_eq
   obtain ⟨k', hk' : (embedH u * cellChart 𝔰 𝔰.ϱ c)⁻¹ * σ = embedH k'⟩ :=
     exists_eq_toBesselH (partialUnitriangularGroup_inf_floorGroup_last.le h_mem) isUnit_one

@@ -64,8 +64,7 @@ namespace New.Data.CriticalPair
 
 variable {P : Parameters} {D : Data P}
 
-open scoped Classical
-
+open scoped Classical in
 /-- The properties of a family `F` of values, one for each tame character, by which it interpolates
 ratios of twisted and untwisted `L`-values (`p.ratio`). The set `I` holds the exponents of the
 inverse Euler factors that a new place in the modulus contributes. At a twist the ratio occurs to
@@ -108,6 +107,7 @@ private lemma baseChange_atUniformizer_star_of_notMem (p : D.CriticalPair) (ϑ :
   · exact p.tamePart_mul_tamePart_apply_eq_one_of_notMem ϑ (star v)
       (by simp [places_twistModulus, hv_star, hv_star_chosen])
 
+open scoped Classical in
 /-- Adding a place `v` to the modulus `Q` of a tame character `ϑ` multiplies the partial `L`-value
 `L(z, (ν ϑ)⁻¹)` at `z = p.z ≥ 2` (omitting the chosen places, the modulus, and their conjugates) by
 `(1 - a / q ^ z) * (1 - a⁻¹ / q ^ z)`, where `q` is the norm of `v` and `a` is the value of the
@@ -145,6 +145,7 @@ private lemma L_inv_insert (p : D.CriticalPair) {ϑ ϑ' : D.TameChar} {v : FinPl
   rw [h_coeff, ← h_factors]
   simpa [φ] using h_erase p.z (mod_cast hz)
 
+open scoped Classical in
 /-- For a critical pair `p = (ν, z)`, with `ν = p.character`, let `H` say that `n` has `2 z`
 elements and `z ≥ 2`. Let `ϑ` and `ϑ'` be the same tame character, with moduli `Q` and `Q ∪ {v}`.
 Then `integralAlgebraicPart H`, a fixed multiple of `L(z, (ν ϑ)⁻¹)` without the chosen places, the
@@ -213,13 +214,15 @@ lemma exists_mul_norm_sq_detPeriod_eq {p : D.CriticalPair} (h_ram : p.IsRamified
   set Λ : ℂ := detPeriod (Fin 2) (p.character * ϑ.toAutChar * upsilonU1 ^ 1)
     (fun τ : D.Φ ↦ p.negWeight τ - 1) (D.twistModulus ϑ.toTameChar 2) (p.tamePart * ϑ.tamePart)
   obtain ⟨γ, norm_γ, eq_γ⟩ :=
-    exists_period_inv (isTameFor_of_hasWeight (c := 2) ϑ (hasWeight_mul_upsilonU1 p ϑ.1) h_ram)
+    exists_period_inv
+      (isTameFor_of_hasWeight (c := 2) ϑ (hasWeight_mul_upsilonU1 p ϑ.toTameChar) h_ram)
   have h_norm : ‖γ‖ * ‖Λ‖ = 1 := by rw [← norm_mul, show γ * Λ = 1 from eq_γ 1, norm_one]
   have h_sq : ‖γ‖ ^ 2 =
       C / Exchange.lValueProd ({w | D.IsChosen w} ∪ ϑ.Q) (p.character * ϑ.toAutChar)⁻¹ 1 := by
     simpa [places_twistModulus, inv_mul_cancel_comm] using norm_γ
   grind [norm_zero]
 
+open scoped Classical in
 /-- Let `p = (ν, z)` be a critical pair with `ν = p.character` of weight `-c`. Let `ϑ'` be the tame
 character `ϑ` (same `toAutChar` and `tamePart`) with modulus `Q ∪ {v}` instead of `Q`, where
 `v ∉ Q`. Let `υ = upsilonU1` be the restriction to the norm-one ideles of the fixed splitting Hecke

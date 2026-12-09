@@ -56,10 +56,10 @@ section DirectDatum
 
 open NumberField Finset Parameters Seesaw Ideal Quotient Space Kernel QuadField Real Matrix
   IsSplitLevel
-open scoped Classical
 
 variable {P : Parameters} (D : Data P) (ϑ : D.TameChar) [PadicPlace D.N]
 
+open scoped Classical in
 /-- Let `N` be the level prime, `b` the weight and `m` the number of lifts of `D`, let
 `g = diagPoint j S` and let `i ≤ 2 m`. At an infinite place `τ`, the component `(det g)_τ` (the
 finite part of `det (1, g)` sent to `ℂ_[N]` by `adeleExtension (ιₚ.comp (Φ τ))`) is `N⁻¹` if the
@@ -86,6 +86,7 @@ lemma norm_adeleExtension_det_diagPoint_zpow_le {i : ℕ} (hi : i ≤ 2 * D.m) (
 
 -- Keeps definitional checks from unfolding the finite sums.
 seal Finset.univ in
+open scoped Classical in
 /-- Let `E` be the CM field, `N` the level prime, `b` the weight and `m` the number of lifts of the
 admissible data `D`, and let `ιₚ : ℂ →+* ℂ_[N]` be the chosen embedding. Each infinite place
 `τ : D.Φ` of `E` induces through `ιₚ` a prime `D.inducedPlace τ` above `N`; their complex conjugates
@@ -373,8 +374,7 @@ lemma liftLaw_liftAtN :
 
 end LiftAtN
 
-open scoped Classical
-
+open scoped Classical in
 /-- The factor for rewriting the glued datum of `X_{2i} → X_{2i+1} → X_{2i+2}` in bases of `L_{2i}`
 and `L_{2i+2}^∨`: the product of the values of `liftCharAtN` at `diag (1, …, 1, N)`, taken on
 `X_{2i+2}` at the places of `Σ_N` prime to `π` and on `X_{2i}` at those dividing `π`. -/
@@ -417,6 +417,7 @@ private lemma lift_schrodingerOpAt_mul_diagN (i : ℕ) (v : (D.homX (2 * i)).fin
   -- two scalar multiples of forms through their values.
   rw [h, liftAtN_apply, ρ.inv_self_apply]
 
+open scoped Classical in
 /-- Pulling left multiplication by `diag (1, …, 1, N)` at `Σ_N \ D.piNPlaces` out of the
 Schrödinger operator in the odd step `2 * i + 1` produces a `liftCharAtN` scalar, an action of
 `diagNInv` on the target, and shifts the input by `D.diagPointN (2 * i + 1)`. -/
@@ -445,6 +446,7 @@ private lemma lift_schrodingerOpAt_diagN_mul (i : ℕ) (v : (D.homX (2 * i + 1))
     map_one, div_inv_eq_mul, one_mul, inv_one, one_apply_eq_self, k₂] at h ⊢
   rw [h]
 
+open scoped Classical in
 /-- Let `D.liftKernel ϑ j` be the theta kernel from `X_j` to `X_{j+1}` for the tame character `ϑ`,
 and let `v j` be in the finite part of the Weil representation of `Hom (X_j, X_{j+1})`. Let `π` be
 the integer of `E` with `π π̄ = N`. The places `D.piNPlaces` dividing `π`, like those of

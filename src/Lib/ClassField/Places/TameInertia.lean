@@ -39,7 +39,7 @@ determined by the Galois element.
   `p`-adic cyclotomic character on inertia. Inertia permutes the primitive `p ^ (k + 1)`-th roots of
   unity transitively, and `New.Selmer.exists_cyclotomicGp_eq_of_isClosed` passes to the limit by
   compactness.
-* `New.Period.IsWeilPair.eq_pow_of_isFrob`: for a homomorphism `j` from a group `Γ` to the absolute
+* `New.Period.IsWeilPair.eq_pow_of_isFrob`: for a homomorphism `j` from a monoid `Γ` to the absolute
   Galois group of `ℚ_p` and a Weil pair `(j s, m)`, the element `j s` determines `p ^ m`.
 
 Notions from other files:
@@ -481,12 +481,12 @@ end New.Selmer
 
 `New.Period.IsWeilPair s m` says that `s` in the absolute Galois group of `ℚ_p` acts on the residue
 field of `ℚ̄_p` as `x ↦ x ^ (1 / p ^ m)`. The lemmas concern elements `j s`, where `j` is a
-homomorphism from a group `Γ` to this Galois group.
+homomorphism from a monoid `Γ` to this Galois group.
 -/
 
 namespace New.Period.IsWeilPair
 
-variable {p : ℕ} [ι : ThePrime p] {m m' : ℕ} {Γ : Type*} {s t : Γ} [Group Γ] {j : Γ →* Gp p}
+variable {p : ℕ} [ι : ThePrime p] {m m' : ℕ} {Γ : Type*} {s t : Γ} [Monoid Γ] {j : Γ →* Gp p}
 
 /-- Weil pairs multiply: the degrees add. -/
 lemma mul (h : IsWeilPair (j s) m) (h' : IsWeilPair (j t) m') :

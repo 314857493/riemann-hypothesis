@@ -72,7 +72,6 @@ noncomputable section
 section HeckeContinuation
 
 open NumberField Complex MeasureTheory Valued Function IsDedekindDomain
-open scoped Classical
 
 namespace New
 
@@ -148,6 +147,7 @@ private lemma mul_heckeChar_locIdele_uniformizer_mul {S : Set (FinPlace K)} {f :
     rw [h_same, h_coeff, map_mul, Units.val_mul]
     ring
 
+open scoped Classical in
 open HeightOneSpectrum UniqueFactorizationMonoid FractionalIdeal Set in
 /-- Let `d` be the divisor map on finite ideles (with kernel `Ô^× = idelesUnitOff ∅` and sending
 the local uniformiser at each prime `w` to `w`), and let `Z` be a function on finite ideles that
@@ -297,6 +297,7 @@ lemma exists_monoidHom_asIdeal_eq_heckeCoeff (S : Set (FinPlace K)) :
     obtain ⟨w, rfl⟩ : ∃ w : FinPlace K, w.asIdeal = p := ⟨ofPrime hp, rfl⟩
     grw [map_mul, norm_mul, hJ, mul_one, hχ_prime, hψ.norm_heckeCoeff_le]
 
+open scoped Classical in
 omit [PlaceEmbedding K] hψ in
 open Real HeightOneSpectrum FractionalIdeal Set in
 /-- Given the divisor-fibre decomposition `ht` of `f x * ψ x` in terms of `χ` and translates `t I`,
@@ -332,6 +333,7 @@ private lemma mul_finIdeleAbs_rpow_eq_tsum_ideal {S : Set (FinPlace K)} {f : (�
     ((ideleDivisor_le_one_iff x).mpr hx)
   simp [← hI, coeIdeal_inj]
 
+open scoped Classical in
 open Real HeightOneSpectrum UniqueFactorizationMonoid FractionalIdeal Set in
 /-- Tate's zeta integral over the finite ideles. Let `ψ` be the finite part of a Hecke character of
 type `n`, `μ` a Haar measure on the finite ideles, and `V ∋ 1` open. Let `f` be supported on the
@@ -390,6 +392,7 @@ lemma integral_mul_finIdeleAbs_rpow_eq_eulerProd_mul
   refine ⟨.of_integral_ne_zero ?_, h_value⟩
   simp [h_value, hW_vol, eulerProd_eq_exp hψ.norm_heckeCoeff_le hs]
 
+open scoped Classical in
 /-- Tate's zeta integral with the volume. Let `ψ` satisfy `IsHeckeOfType ψ n`, let `μ` be a Haar
 measure on the finite ideles, and let `V` be an open set containing `1`. Let `f` satisfy three
 conditions: it vanishes unless `x` is integral outside `S` and a unit at the places of `S`;
@@ -498,6 +501,7 @@ lemma exists_idele_character (hψ : IsHeckeOfType ψ n) (hψ_ne : ψ ≠ 1) :
     · -- A positive real number at infinity does not change `X`, so `X (r, a) = ψ a`.
       simpa [X, arg, abs_of_pos h_pos, h_pos.ne', -Prod.algebraMap_apply] using ha
 
+open scoped Classical in
 omit [PlaceEmbedding K] in
 open Units Real ZetaIntegral in
 /-- The zeta integral at infinity. Let `χ` be a continuous function on the units of `K ⊗ ℝ` (the
@@ -657,6 +661,7 @@ lemma integral_tsum_adelicTent_eq_mul [DiscreteTopology (principalIdeles K)]
   refine ⟨h_weil_int, h_weil_eq.trans ?_⟩
   rw [integral_mul_left_eq_self (fun a ↦ A a.fst * B a.snd) g, integral_prod_mul]
 
+open scoped Classical in
 omit [PlaceEmbedding K] in
 open Units Real ZetaIntegral in
 /-- The character-weighted tent integrand factors into its infinite and finite parts. -/
@@ -743,6 +748,7 @@ private theorem _root_.abs_sub_le_mul_rpow_of_forall_exists_abs_sub_le {G : Type
   exact (dist_triangle_left (θ a) (θ b) i).trans
     ((add_le_add (hi a rfl) (hi b h_eq)).trans_eq (mul_add _ _ _).symm)
 
+open scoped Classical in
 omit [PlaceEmbedding K] in
 open Units Real ZetaIntegral in
 /-- Given an idele character `X` trivial on principal ideles splitting as

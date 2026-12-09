@@ -52,12 +52,12 @@ lemma encard_le_of_encard_range_le {α β : Type} {A : Set α} {R : α → α �
   rw [ENNReal.tsum_set_one]
   exact h_class B hB a ha h_pairs
 
-/-- Let `E` be a CM field and let `K` and `K'` be submodules of vectors of finite adeles over
+/-- Let `E` be a number field and let `K` and `K'` be submodules of vectors of finite adeles over
 `Ô E`. Assume `K ∩ K'` has finite index in `K'`. For each `a` in the set `A`, let `f a` be a family
 of vectors in `K'` indexed by the finite type `ι`. Fix a bound `x : ℝ≥0∞`. If every nonempty
 subset of `A` whose families are congruent modulo `K` has at most `x` elements, then
 `A` has at most `[K' : K ∩ K'] ^ card ι * x` elements. -/
-lemma encard_le_of_coloring {E : Type} [Field E] [CMType E]
+lemma encard_le_of_coloring {E : Type} [Field E] [NumberField E]
     {α ι σ : Type} [Fintype ι] {A : Set α} (f : α → ι → σ → 𝔸f E)
     {K K' : Submodule (Ô E) (σ → 𝔸f E)} (h_index : submoduleIndex K K' ≠ 0)
     (hf : ∀ a ∈ A, ∀ i : ι, f a i ∈ K') {x : ℝ≥0∞}
@@ -559,7 +559,8 @@ theorem IsFrameSet.encard_le (hB : S.IsFrameSet c B)
       D.encard ≤ ENNReal.ofReal (S.b ^ (270 * 𝔰.n ^ 3 * numInfPlaces E)) * count := by
     refine encard_le_of_encard_range_le (fun p : D ↦ S.frameProducts p.val.2)
       (hB.mono hD).encard_range_frameProducts_le
-      (R := fun p q ↦ S.frameProducts p.2 = S.frameProducts q.2) (fun _ _ h ↦ h) ?_
+      (R := fun p q : S.Classes × S.G E ↦ S.frameProducts p.2 = S.frameProducts q.2)
+      (fun _ _ h ↦ h) ?_
     intro C hC p₀ hp₀ hZ
     exact (hB.mono (hC.trans hD)).encard_le_of_frameProducts_eq
       (fun p hp ↦ h_cellRank p (hC hp)) hp₀ (fun p hp ↦ hZ p hp p₀ hp₀) hy h_rank

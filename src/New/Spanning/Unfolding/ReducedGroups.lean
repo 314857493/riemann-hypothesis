@@ -150,10 +150,9 @@ variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} (S : Filling E 𝔰)
 
 section ChosenPlaceGlue
 
-open scoped Classical
-
 variable (P : Set (Σ i : Fin 2, S.chosenPlaces i))
 
+open scoped Classical in
 /-- Let `P` be a set of chosen places of the filling data `S`. There is an idempotent `e` of the
 ring `Ô E` of integral finite adeles with `e * star e = 0`, where `star` is complex conjugation.
 Modulo the places of `P`, `e` reduces (`reduceAt`) to `1`, and modulo the other chosen places it
@@ -180,6 +179,7 @@ lemma exists_idempotent_reduceAt_eq_ite :
   · rw [show star e = ⟨idem (star ⁻¹' places), idem_mem_Ô _⟩ from Subtype.ext (star_idem places),
       reduceAt_idem, ite_eq_right (h_star_notMem p)]
 
+open scoped Classical in
 /-- Let `J = (S.latticeMiddle (Ô E)).splitGram` be the Gram matrix in the lattice basis of the
 filling data `S`, let `u` and `u'` be matrices over the integral finite adeles with `uᴴ J u' = J`,
 and let `P` be a set of chosen places. Some `k` in the stabiliser of the lattice agrees with `1` at

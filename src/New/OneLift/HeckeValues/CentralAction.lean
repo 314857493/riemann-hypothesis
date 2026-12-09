@@ -280,8 +280,6 @@ end LValueData
 
 namespace Selmer.DenominatorLe
 
-open scoped Classical
-
 /-- On a line `ℂ ∙ φ`, a denominator bound `DenominatorLe` at `ι` bounds `‖ι ⟪Ξ, P Ξ''⟫‖ ≤ exp β`
 for any forms `Ξ`, `Ξ''` that are integral above `ℓ` when `Ξ''` is orthogonal to the false lifts in
 `(ℂ ∙ φ)ᗮ`. -/
@@ -308,13 +306,14 @@ private lemma norm_inner_starProjection_le_of_span_singleton {ℓ : ℕ} [Fact �
   rwa [Real.exp_neg, inv_mul_le_iff₀ (exp_pos β), mul_one] at h_one
 
 variable {ℓ : ℕ} [Fact ℓ.Prime] {ι : ℂ ≃+* PadicAlgCl ℓ} {β : ℝ}
-  (h_denom : DenominatorLe ι Y.descentPair
+  (h_denom : open scoped Classical in DenominatorLe ι Y.descentPair
     (tupleIdem Unit fun _ : Y.descentPair.ChosenIndex ↦ Polynomial.X - 1) (ℂ ∙ Y.trivialLift) β)
   (h_aut : ∀ g : Gf D.E Unit, classAut stdRatPoints Y.chosenLevel g = ⊥)
   {Ξ Ξ' : Y.descentPair.FormV} (hΞ : Y.descentPair.IsTestForm ℓ Ξ)
   (hΞ' : Y.descentPair.IsTestForm ℓ Ξ')
 include h_denom h_aut hΞ hΞ'
 
+open scoped Classical in
 /-- Let `Y` be data for a theta lift from `U(1)` to the definite `U(n)` over the CM field `D.E`,
 with space of algebraic forms `Y.descentPair.FormV` on `U(n)` and lift `φ = Y.trivialLift`, let `ℓ`
 be a prime and `ι : ℂ ≃ ℚ̄_ℓ`. Let the projection to the line `ℂ φ` have denominator at most `exp β`

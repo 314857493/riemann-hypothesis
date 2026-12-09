@@ -430,13 +430,12 @@ lemma gammaPrime_mul_lowColumns_le (τ : D.Φ) :
         rw [div_mul_eq_mul_div, div_right_comm]
         exact div_le_div_of_nonneg_right D.le_of_hasLogBound p.cast_nonneg
 
-open scoped Classical
-
 section SmallNonsplit
 
 variable (hp : D.IsSmallNonsplit p)
 include hp
 
+open scoped Classical in
 /-- The comparison of the `e`-th terms behind `localPrimeSum_add_le_mul_tsum_partnerTerm_add`,
 after division by `v = piPrimeValuation P.d p`. Let `τ' = (-p ^ e) τ`, `w = D.weight` and
 `I_p = positivePartnerExponents P.d p`. On the left are the gains `(a / p ^ e - w τ')₊` (only for an
@@ -476,6 +475,7 @@ lemma gain_term_le_partnerTerm_add (S : Finset D.Φ) (τ : D.Φ) (e : ℕ) :
       ite_self, mul_zero, add_zero, ← add_assoc, sub_add_cancel]
     positivity
 
+open scoped Classical in
 /-- The bound for the gain `D.gain p` at one infinite place `τ` of `E`. Let `j < m`, let the prime
 `p` be below the cut-off `x₁` and non-split in `K = ℚ(√-d)`, and let `S` be a set of places whose
 long rows are removed. Let `I_p = positivePartnerExponents P.d p`, `v = piPrimeValuation P.d p` and

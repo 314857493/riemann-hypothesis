@@ -123,10 +123,6 @@ lemma isCutoff_chosenCutoff [h_cutoff : HasCutoff ν X] :
 private lemma IsCutoff.toTauCeti {β : X → ENNReal} (hβ : IsCutoff ν β) :
     IsOrbitCutoff ν β := ⟨hβ.1, hβ.2⟩
 
-/-- Shortcut: the `MulAction` instance of a subgroup `N` on its ambient group `G`. -/
-@[to_additive]
-instance (priority := high) mulActionSubgroupSelf : MulAction N G := inferInstance
-
 /-- Shortcut: the `SMul` instance of a subgroup `N` on its ambient group `G`. -/
 @[to_additive]
 instance (priority := high) smulSubgroupSelf : SMul N G := inferInstance

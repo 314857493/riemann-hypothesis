@@ -526,8 +526,7 @@ lemma IntegralFrame.blocks_mul_K (A : IntegralFrame F m n b) (k l : Matrix a b F
     A.blockRelations.dualL_mul_K,
     A.blockRelations.dualI_mul_K]
 
-open scoped Classical
-
+open scoped Classical in
 /-- At the matrix with blocks of coordinates `k`, `w`, `l` in the frame `A`, the function
 `A.stdDatum G` is `G (k, w)` if the three blocks are integral and `0` otherwise. -/
 lemma IntegralFrame.stdDatum_blocks (A : IntegralFrame F m n b) (G : Matrix a (b ⊕ n) F → ℂ)
@@ -545,6 +544,7 @@ lemma IntegralFrame.stdDatum_blocks (A : IntegralFrame F m n b) (G : Matrix a (b
     mul_fromCols,
     A.blocks_mul_K k l w, hI, hL]
 
+open scoped Classical in
 /-- Orthogonality of characters: the integral of `t ↦ h.ψ (c * t)` over `O` is `1` if `c` lies in
 `O` and `0` otherwise, since `h.ψ` has conductor `O` and `O` has volume one. -/
 lemma ReadsAt.setIntegral_psi_mul (h : ReadsAt S π) (c : F) :
@@ -567,6 +567,7 @@ lemma ReadsAt.mem_Ô_iff (h : ReadsAt S π) (c : 𝔸f E) :
   · exact hw.elim (h_on w) (h_conj w)
   · exact h_off w hw
 
+open scoped Classical in
 /-- Multiplying the indicator of integrality off `S.conjClosure` by the product of Fourier
 integrals of `h.ψ (π (star (y i)) * t)` over `O` (cut off to `π (y i) ∈ O`) collapses to the
 indicator of integrality of `y` everywhere. -/
@@ -606,11 +607,13 @@ private lemma ReadsAt.vecToMatrix_frameAt_homSource_mulVec [Fintype a] [Decidabl
     vecToMatrix, sum_prod_type, diagonal, apply_ite, Matrix.one_apply, matrixToVec]
   ac_rfl
 
+open scoped Classical in
 /-- Constant indicator on `a × b` checking whether each entry of `y₀` lies in `O`. -/
 private noncomputable abbrev entryIntIndicator {a b : Type} (O : Subring F) (y₀ : Matrix a b F) :
     a × b → F → ℂ :=
   fun i _ ↦ if matrixToVec y₀ i ∈ O then 1 else 0
 
+open scoped Classical in
 /-- If `Φ` agrees with `A.stdDatum G` on matrices whose first block `w' * A.K` equals `y₀`, then on
 the dual-frame point `y₀ * A.dualK + vecToMatrix z * A.dualL + w * A.dualI` it factors into the
 entrywise integrality indicators of `y₀` and `z` times `G (fromCols y₀ w)` on integral `w`. -/
@@ -629,6 +632,7 @@ private lemma IntegralFrame.eval_blocks_of_stdDatum [Fintype a]
   simp only [ite_mul, one_mul, zero_mul, ← ite_and]
   exact if_congr (by tauto) rfl rfl
 
+open scoped Classical in
 /-- Let `Φ` be a Schwartz–Bruhat function, and write `y` for the finite part of `x`. Suppose that
 on the matrices `w` whose first block in the frame of `D` is `π y`, the function `Φ` is `G` of the
 first two blocks if `w` is integral and `0` otherwise (`stdDatum`). Then `D.homSlice` (translate
