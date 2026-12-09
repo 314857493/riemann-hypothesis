@@ -798,13 +798,12 @@ lemma RealPlace.norm_det_subframeBlock {γ : 𝔰.G₁} {i j : ℕ} {Z : 𝔰.Fr
     obtain rfl : i = j := hij.trans (min_eq_right h_low)
     obtain ⟨x, c, hx, hc, -, h_block_mulVec⟩ :=
       exists_common_vector_of_normOnePairOccursFrom hi_le hZ hγ
-    -- By Cramer's rule, as `c` is `1` at the last index, replacing the last column by the product
-    -- of the block and `c` leaves the determinant unchanged.
+    -- The replacement is a linear combination of the block columns with last coefficient one.
     have h_update :
         ((subframeBlock hi_le Z).updateCol (last i) (Pi.single (last i) (-x 𝔰.top))).det =
           (subframeBlock hi_le Z).det := by
-      rw [← cramer_apply, ← h_block_mulVec, cramer_eq_adjugate_mulVec, mulVec_mulVec, adjugate_mul,
-        smul_mulVec, one_mulVec, Pi.smul_apply, hc, smul_eq_mul, mul_one]
+      simpa only [smul_eq_mul, mul_comm (c _) _, ← mulVec_apply_eq_sum, h_block_mulVec, hc, one_mul]
+        using (subframeBlock hi_le Z).det_updateCol_sum (last i) c
     have h_minor :
         ((subframeBlock hi_le Z).updateCol (last i) (Pi.single (last i) (-x 𝔰.top))).submatrix
           castSucc castSucc = Z.submatrix (castLE hj) (castLE hj) := by
