@@ -172,7 +172,7 @@ structure Coeffs where
 
 attribute [instance] Coeffs.commRing Coeffs.padicIntegerRing
 
--- A ring of coefficients is read as its underlying type.
+/-- A ring of coefficients `Coeffs` is coerced to its underlying type `Coeffs.O`. -/
 instance : CoeSort Coeffs Type := ⟨Coeffs.O⟩
 
 /-- A lattice with jump sets: a finite free O-module with an action of Γ, crystalline over Γ', with,
