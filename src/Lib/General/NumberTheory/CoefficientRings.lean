@@ -118,6 +118,7 @@ private def coeffRingOrderIso : CoeffRing ℓ ≃o TauCeti.PadicAlgCl.CoeffRing 
   ⟨⟨fun O ↦ ⟨O.val, by simpa only [← h] using O.property⟩,
     fun O ↦ ⟨O.val, by simpa only [h] using O.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩, Iff.rfl⟩
 
+/-- The canonical scalar action of `ℤ_[ℓ]` on `PadicAlgCl ℓ` is faithful. -/
 instance : FaithfulSMul ℤ_[ℓ] (PadicAlgCl ℓ) := .trans ℤ_[ℓ] ℚ_[ℓ] (PadicAlgCl ℓ)
 
 /-- A coefficient ring O is cut out by some finite Galois extension K of ℚ_ℓ: its elements are
