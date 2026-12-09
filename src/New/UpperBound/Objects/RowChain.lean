@@ -55,6 +55,8 @@ namespace New.Data
 
 variable {P : Parameters} {D : Data P} (ϑ : D.TameChar)
 
+/-- The basis index type `D.Y j` of the space `Y_j` is nonempty for every `j`, as it contains the
+first block `D.RowIndex` via `BlockIndex.firstBlock j`. -/
 instance (j : ℕ) : Nonempty (D.Y j) := .map (BlockIndex.firstBlock j) inferInstance
 
 /-- The forms on U(Y_j) of the type given by the parameter `New.Data.paramY` and the signs of Y_j,
