@@ -724,7 +724,7 @@ lemma exists_isIntegralAndSmall_leftSideSeries :
   obtain ⟨n, hn, H, H_pos, H_le, h_denom⟩ :=
     exists_isHomogeneousOverEntries_smul_stackedDetProdCoords j
   grw [h_detCount] at hn
-  have hn_le_M : n ≤ D.M := hn.trans D.nat_le_of_hasLogBound
+  have hn_le_M : n ≤ D.M := hn.trans (D.nat_le_of_hasLogBound (by scale_split D))
   -- The constants of the three kernels: by `K₀`, `K₁`, `K₂`, cᵢ times the kernel is integral at
   -- p-integral points and has bounded conjugates.
   obtain ⟨c₀, hc₀, K₀⟩ := exists_ne_zero_isModKernelScale (Fin D.m) D.CarrierIndex D 0

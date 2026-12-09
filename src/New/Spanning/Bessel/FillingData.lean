@@ -399,7 +399,7 @@ private lemma exists_stationary_besselBallVolume_le (v : D.Φ) {l : HCParam (D.s
 
 /-- A cut pair `(F, besselCut D.b F)` for an irreducible representation `rep`, fixed by convolution
 with the discrete-series kernel of `l = toHCParam (D.signsY 0 ·) (D.paramW v)`, satisfies the Schur
-bound for all `P ≥ D.b ^ 5` and admits local bounds (`Floors.HasLocalBounds`). -/
+bound for all `P ≥ D.b ^ 5` and admits local bounds (`New.HasLocalBounds`). -/
 private lemma hasSchurBound_and_exists_hasLocalBounds (v : D.Φ)
     {l : HCParam (fun i : D.shape.BesselIndex ↦ D.signsY 0 i)}
     (hl : l = toHCParam _ (D.paramW v))
