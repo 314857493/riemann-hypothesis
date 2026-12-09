@@ -311,6 +311,24 @@ private lemma New.theta_pairWeil_jointHarmonic_eq {E : Type} [Field E] [CMType E
     rfl
   rw [h_val, h_rhs, ← h_th, liftScale, ← mul_assoc, div_mul_cancel₀ _ (pow_ne_zero _ hc)]
 
+/-- The theta function `jointHarmonicTheta ea eb l l' a b f y z` in the first variable is
+automorphic on `stdSpace E n`, as the finite datum `f` is fixed by an open level `J`. -/
+private lemma New.isAutomorphic_jointHarmonicTheta {E : Type} [Field E] [CMType E]
+    [DecidableEq n'] [DecidableEq n] [WeilData E]
+    (ea eb : InfinitePlace E → ℤ) (l : InfinitePlace E → n → ℤ) (l' : InfinitePlace E → n' → ℤ)
+    (a b : AutChar E) (f : ((stdSpace E n).hom (stdSpace E n')).finitePart)
+    (y : GInf E (1 : n' → ℤˣ)) (z : Gf E n') :
+    (stdSpace E n).IsAutomorphic (jointHarmonicTheta ea eb l l' a b f y z) := by
+  obtain ⟨J, J', hJ⟩ : ∃ (J : OpenSubgroup (Gf E n)) (J' : OpenSubgroup (Gf E n')),
+      ∀ g ∈ J, ∀ g' ∈ J', pairWeil (stdSpace E n) (stdSpace E n') a b ((1, g), 1, g') f = f :=
+    exists_level_pairWeil a b f.property
+  -- An element of `J` acts on the finite part only, and fixes `f`.
+  have Φ_fixed (g : Gf E n) (hg : g ∈ J) :
+      pairWeil (stdSpace E n) (stdSpace E n') a b ((1, g), 1, 1)
+        (jointHarmonicVec ea eb l l' f) = jointHarmonicVec ea eb l l' f := by
+    rw [pairWeil_integrated_fin, hJ g hg 1 (one_mem J')]
+  exact (pairThetaKer (stdSpace E n) (stdSpace E n') a b).isAutomorphic J Φ_fixed (y, z)
+
 /-- The harmonic theta lift is a multiple of the algebraic lift. Let the weight `(κ, ec)` of rank
 `n` go up to rank `n'` along `eb`, let `l`, `l'` be the parameters (twice the Harish-Chandra
 parameters) of `(κ, ec)` and `(κ, ea)`, and let `c ≠ 0` be the scale of the jets, the Taylor
@@ -343,17 +361,9 @@ lemma New.exists_lift_ofAlgForm_eq_smul {E : Type} [Field E] [CMType E]
     thetaKernel hκ c ha hb K with hk
   ext ⟨y, z⟩
   -- The theta function `Θ` of the first variable is automorphic, as `f` has a level `J`.
-  let Φ := jointHarmonicVec ea eb l l' f
   let Θ : G E 1 → ℂ := jointHarmonicTheta ea eb l l' a b f y z
-  obtain ⟨J, J', hJ⟩ : ∃ (J : OpenSubgroup (Gf E n)) (J' : OpenSubgroup (Gf E n')),
-      ∀ g ∈ J, ∀ g' ∈ J', pairWeil (stdSpace E n) (stdSpace E n') a b ((1, g), 1, g') f = f :=
-    exists_level_pairWeil a b f.property
-  -- An element of `J` acts on the finite part only, and fixes `f`.
-  have Φ_fixed (g : Gf E n) (hg : g ∈ J) :
-      pairWeil (stdSpace E n) (stdSpace E n') a b ((1, g), 1, 1) Φ = Φ := by
-    rw [pairWeil_integrated_fin, hJ g hg 1 (one_mem J')]
   have Θ_aut : (stdSpace E n).IsAutomorphic Θ :=
-    (pairThetaKer (stdSpace E n) (stdSpace E n') a b).isAutomorphic J Φ_fixed (y, z)
+    isAutomorphic_jointHarmonicTheta ea eb l l' a b f y z
   -- In the real variable, `Θ` is a coefficient at the highest vector
   -- (`theta_pairWeil_schurCoeffPoly`); rescaling the jets by `c` gives the power of `c` in `d`.
   let L : (WeylIndex n' κ → ℂ) →ₗ[ℂ] ℂ := liftGramForm κ l' ea d y
