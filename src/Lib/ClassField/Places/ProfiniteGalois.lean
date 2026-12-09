@@ -58,6 +58,8 @@ section
 variable {Γ K Ω : Type*} [Group Γ] [TopologicalSpace Γ] [Field K] [Field Ω] [Algebra K Ω]
   (U : Subgroup Γ) [Fact (IsOpen (X := Γ) U)]
 
+/-- The underlying subgroup `U.toSubgroup` of an open subgroup `U : OpenSubgroup Γ` is open,
+recorded as a `Fact` instance. -/
 instance (U : OpenSubgroup Γ) : Fact (IsOpen (X := Γ) U.toSubgroup) := ⟨U.isOpen⟩
 
 /-- The Galois group of a Galois extension `Ω / K`, with its Krull topology, acts on `Ω` as its
