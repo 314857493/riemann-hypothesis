@@ -898,6 +898,44 @@ private lemma isBijective_snd_fiber_of_isPullback (t : E ⟶ Y)
     (h_pasted.isoIsPullback_hom_fst _ _ isPullback_fiberProd)
     fun B ↦ (Iso.app _ B).toEquiv.bijective
 
+/-- The cover of `E` by the representable functors of all its elements. -/
+private abbrev pointCover (E : C ⥤ Type 1) : sigma (fun x : E.Elements ↦ reprBy x.obj) ⟶ E :=
+  desc fun x ↦ pointMap x.val
+
+/-- The cover of `E'` by the fibres of `v : E' ⟶ c.functor ⋙ E` over all elements of `E`. -/
+private abbrev fiberCover {E : C ⥤ Type 1} {E' : C' ⥤ Type 1} (v : E' ⟶ c.functor ⋙ E) :
+    sigma (fun x : E.Elements ↦ fiberProd v (whiskerLeft c.functor (pointMap x.val))) ⟶ E' :=
+  desc fun x ↦ fst v (whiskerLeft _ (pointMap x.val))
+
+/-- The map on disjoint unions induced by the fibre projections over all elements of `E`. -/
+private abbrev fiberCoverMap {E : C ⥤ Type 1} {E' : C' ⥤ Type 1} (v : E' ⟶ c.functor ⋙ E) :
+    sigma (fun x : E.Elements ↦ fiberProd v (whiskerLeft c.functor (pointMap x.val))) ⟶
+      c.functor ⋙ sigma (fun x : E.Elements ↦ reprBy x.obj) :=
+  desc fun x ↦ snd v (whiskerLeft _ (pointMap x.val)) ≫
+    whiskerLeft _ (ι (fun x : E.Elements ↦ reprBy x.obj) x)
+
+/-- The induced map on `m`-th Čech fibre powers of `fiberCover v` over `pointCover E` is a pullback
+of `v`. -/
+private lemma isPullback_cechFunctor_fiberCover {E : C ⥤ Type 1} {E' : C' ⥤ Type 1}
+    (v : E' ⟶ c.functor ⋙ E)
+    (h_sq : fiberCover (c := c) v ≫ v = fiberCoverMap (c := c) v ≫ whiskerLeft _ (pointCover E))
+    (m : ℕ) :
+    IsPullback ((cechFunctor m).map (homMk' (fiberCoverMap (c := c) v) v h_sq.symm))
+      (proj (fiberCover (c := c) v) m 0 ≫ fiberCover (c := c) v)
+      (c.functor.whiskerLeft (proj (pointCover E) m 0 ≫ pointCover E)) v := by
+  refine isPullback_iff.mpr
+    ⟨fun B z ↦ (z.val 0).snd.property.symm, fun B y g hg ↦ ⟨?_, ?_, ?_⟩⟩
+  · -- over a point `y` of `E'` and a tuple `g` lies the tuple that puts `y` beside each
+    -- `g i`: each `g i` has the image of `g 0` in `E`, which is `v y`
+    exact ⟨fun i ↦ ⟨(g.val i).fst, (y, (g.val i).snd), hg.symm.trans (g.property 0 i)⟩,
+      fun _ _ ↦ rfl⟩
+  · -- this tuple lies over `y` and over `g`
+    exact ⟨rfl, rfl⟩
+  · -- it is the only one: the points of `E'` in a tuple of the fibre power are all equal
+    rintro z ⟨⟨⟩, ⟨⟩⟩
+    refine Subtype.ext (funext fun i ↦ ?_)
+    exact Sigma.ext rfl (heq_of_eq (Subtype.ext (Prod.ext (z.property i 0) rfl)))
+
 /-- Let `u : Y' ⟶ c.functor ⋙ Y` and `t : E ⟶ Y`, and let `v : E' ⟶ c.functor ⋙ E`, with
 `p' : E' ⟶ Y'`, be the pull-back of `u` along `t`. Suppose that for every point `x` of `E A` the
 comparison is bijective in all degrees along the projection to `c.functor ⋙ reprBy A` of the fibre
@@ -907,54 +945,36 @@ lemma isBijective_of_fibers (t : E ⟶ Y) (h_pb : IsPullback v p' (c.functor.whi
       c.IsBijective (freeAbMap (snd u (whiskerLeft c.functor (pointMap (t A x)))))) :
     c.IsBijective (freeAbMap v) := by
   -- Induction on the number `r` of conditions, for all base changes at once, by Čech descent
-  -- along the cover `q` of `E` by the representable functors of all its points and the cover `q'`
-  -- of `E'` by the fibres of `v` over these points.
+  -- along the cover `pointCover E` of `E` by the representable functors of all its points and the
+  -- cover `fiberCover v` of `E'` by the fibres of `v` over these points.
   refine allBijective_iff_forall_bijectiveUpTo.mpr fun r ↦ ?_
   induction r generalizing Y Y' E E' with
   | zero => simp [BijectiveUpTo]
   | succ r ih =>
     -- The fibre of `v` over `x` is the fibre of `u` over `t x`, by pasting of pull-backs.
     have h_fib := isBijective_snd_fiber_of_isPullback t h_pb h_fibre
-    let repr (x : E.Elements) : C ⥤ Type 1 := reprBy x.obj
-    let fib (x : E.Elements) : C' ⥤ Type 1 := fiberProd v (whiskerLeft _ (pointMap x.val))
-    let q : sigma repr ⟶ E := desc fun x ↦ pointMap x.val
-    let q' : sigma fib ⟶ E' := desc fun x ↦ fst v (whiskerLeft _ (pointMap x.val))
-    have hq : IsPointwiseSurjective q := fun A y ↦ ⟨⟨⟨y⟩, ⟨𝟙 A⟩⟩, E.map_id_apply A y⟩
+    have hq : IsPointwiseSurjective (pointCover E) := fun A y ↦ ⟨⟨⟨y⟩, ⟨𝟙 A⟩⟩, E.map_id_apply A y⟩
     -- a point `y` of `E'` is hit by the point `(y, 𝟙)` of the fibre of `v` over `v y`
-    have hq' : IsPointwiseSurjective q' := fun B y ↦
+    have hq' : IsPointwiseSurjective (fiberCover (c := c) v) := fun B y ↦
       ⟨⟨⟨v B y⟩, (y, ⟨𝟙 _⟩), (E.map_id_apply ..).symm⟩, rfl⟩
     -- On the disjoint unions the comparison is the product of the bijections `h_fib`
     -- (`sigma_bijective`: cohomology turns disjoint unions into products).
-    let v₁ : sigma fib ⟶ c.functor ⋙ sigma repr :=
-      desc fun x ↦ snd v (whiskerLeft _ (pointMap x.val)) ≫ whiskerLeft _ (ι repr x)
-    have hv₁ : c.IsBijective (freeAbMap v₁) := by
+    have hv₁ : c.IsBijective (freeAbMap (fiberCoverMap (c := c) v)) := by
       intro n
       refine (bijective_iff_of_comm_sq (fun z ↦ funext fun x ↦ (map_pull_eq_pull_map ?_ n z).symm)
         (sigma_bijective ..) (sigma_bijective ..)).mpr (.piMap fun x ↦ h_fib x.obj x.val n)
-      -- on the summand `x`, the map `v₁` is the second projection of the fibre over `x`
+      -- on the summand `x`, the map `fiberCoverMap v` is the second projection of the fibre
+      -- over `x`
       exact freeAb.hom_ext fun _ _ ↦ rfl
-    have h_sq : q' ≫ v = v₁ ≫ whiskerLeft _ q := by
+    have h_sq : fiberCover (c := c) v ≫ v =
+        fiberCoverMap (c := c) v ≫ whiskerLeft _ (pointCover E) := by
       -- a point of a fibre product has the same image under both of its projections
       ext B ⟨x, ⟨_, h_lies⟩⟩
       exact h_lies
     -- The map of the fibre powers is a base change of `v`, so `ih` applies to it.
-    have h_cech_pullback (m : ℕ) :
-        IsPullback ((cechFunctor m).map (homMk' v₁ v h_sq.symm)) (proj q' m 0 ≫ q')
-          (c.functor.whiskerLeft (proj q m 0 ≫ q)) v := by
-      refine isPullback_iff.mpr
-        ⟨fun B z ↦ (z.val 0).snd.property.symm, fun B y g hg ↦ ⟨?_, ?_, ?_⟩⟩
-      · -- over a point `y` of `E'` and a tuple `g` lies the tuple that puts `y` beside each
-        -- `g i`: each `g i` has the image of `g 0` in `E`, which is `v y`
-        exact ⟨fun i ↦ ⟨(g.val i).fst, (y, (g.val i).snd), hg.symm.trans (g.property 0 i)⟩,
-          fun _ _ ↦ rfl⟩
-      · -- this tuple lies over `y` and over `g`
-        exact ⟨rfl, rfl⟩
-      · -- it is the only one: the points of `E'` in a tuple of the fibre power are all equal
-        rintro z ⟨⟨⟩, ⟨⟩⟩
-        refine Subtype.ext (funext fun i ↦ ?_)
-        exact Sigma.ext rfl (heq_of_eq (Subtype.ext (Prod.ext (z.property i 0) rfl)))
     exact bijectiveUpTo_of_cech_pred h_sq hq.isCover hq'.isCover hv₁ fun m ↦
-      ih (proj q m 0 ≫ q) (h_cech_pullback m) fun A z ↦ h_fib A _
+      ih (proj (pointCover E) m 0 ≫ pointCover E)
+        (isPullback_cechFunctor_fiberCover (c := c) v h_sq m) fun A z ↦ h_fib A _
 
 /-! ### Universal points -/
 
