@@ -36,10 +36,10 @@ Kummer chart `New.Lift.KummerChart`. This file passes to lattices.
 * `New.Lift.hasCupExponent_of_isTameType`: an explicit exponent for tame inertial types
   (`New.Lift.IsTameType`).
 
-Jumps lie in windows `New.Lift.FitsWindows` = [−η, η] ∪ ε[b, b + W]. An embedding g of O lies
-over the letter i if g ζ = θ(ω(i)), where ζ is a root of unity in O and ω(i) is the Teichmüller lift
-of i. The jump set `New.Lift.KummerChart.letterJumps` at i collects 0 and the sets U g for the g
-over i.
+Jumps lie in windows `New.Lift.FitsWindows` = [−η, η] ∪ ε[b, b + W], those of the two lattices of a
+pairing in opposite windows (`New.Lift.FitsOppositeWindows`). An embedding g of O lies over the
+letter i if g ζ = θ(ω(i)), where ζ is a root of unity in O and ω(i) is the Teichmüller lift of i.
+The jump set `New.Lift.KummerChart.letterJumps` at i collects 0 and the sets U g for the g over i.
 
 Notions from other files:
 * `New.Lift.KummerChart.LetterRoot`: The elements ζ of O with ζ^q = 1, where q = p^f − 1 is the
@@ -233,8 +233,8 @@ lemma KummerChart.crysCocycles_le_cupOrthogonal_of_no_small_neg_jump [Topologica
     (h_height : ∀ i : k.Letter, b i + W + η ≤ (p - 3) * a)
     (h_gap : ∀ i : k.Letter, NoMultipleNear p n (b i)) (hn : a + max a η + max η W ≤ n)
     (hL : InClass ⊤ ⊥ U' L)
-    (hU : ∀ i : k.Letter, FitsWindows η (-ε i) (b i) W (k.letterJumps ζ U i))
-    (hU' : ∀ i : k.Letter, FitsWindows η (ε i) (b i) W (k.letterJumps ζ U' i))
+    (hU : ∀ i : k.Letter,
+      FitsOppositeWindows η (ε i) (b i) W (k.letterJumps ζ U i) (k.letterJumps ζ U' i))
     (h_small : (∀ (g : O →ₐ[ℤ_[p]] ℂ_[p]) (u : ℤ), u ∈ U g ∨ u ∈ U' g → u ∉ Ico (-a : ℤ) 0) ∨
       ∀ g : O →ₐ[ℤ_[p]] ℂ_[p], U' g ⊆ Icc (-η : ℤ) 0) :
     crysCocycles L.ρ ≤ cupOrthogonal (InClass ⊤ ⊥ U) L := by
@@ -255,7 +255,7 @@ lemma KummerChart.crysCocycles_le_cupOrthogonal_of_no_small_neg_jump [Topologica
     PairingSide.killsCokernel_of_isUnramified 0 a (by simpa using h_le) hk hp
   have tateDual_le (i : k.Letter) : ∀ u ∈ P.tateDualSide.jumpSet i, u ≤ ((p - 3) * a : ℕ) :=
     fun u hu ↦ by
-      have h_near := PairingSide.tateDualSide_jump_near P (hU i) (hU' i) hu
+      have h_near := PairingSide.tateDualSide_jump_near P (hU i).1 (hU i).2 hu
       simp only [abs_eq_max_neg] at h_near
       have h_bound := h_height i
       -- The gap around zero excludes the nonzero multiple p itself.
@@ -273,9 +273,9 @@ lemma KummerChart.crysCocycles_le_cupOrthogonal_of_no_small_neg_jump [Topologica
       exacts [by simp, h_low g hg]
   have differentBound_eq : k.differentBound = 0 := hk.right.right
   refine P.isScaledCupCoboundary_of_killsCokernel (κ := 0) (kills tateDual_le) (kills ?_) (kills ?_)
-    h_gap hn hU hU' h_small_letters (by simp [differentBound_eq]) c ⟨x, hx⟩
-  · exact fun i _ hu ↦ ((hU i).le_add le_rfl hu).trans (height_le i)
-  · exact fun i _ hu ↦ ((hU' i).le_add le_rfl hu).trans (height_le i)
+    h_gap hn hU h_small_letters (by simp [differentBound_eq]) c ⟨x, hx⟩
+  · exact fun i _ hu ↦ ((hU i).1.le_add le_rfl hu).trans (height_le i)
+  · exact fun i _ hu ↦ ((hU i).2.le_add le_rfl hu).trans (height_le i)
 
 /-- Passing to lengths over `ℤ_[p]`: if `V ≤ crysCocycles L.ρ` is a `ℤ_[p]`-submodule lying in
 `cupOrthogonal Q L` with colength at most `n * finrank ℤ_[p] O`, then `dualDefect Q L` is at most
@@ -311,8 +311,8 @@ lemma KummerChart.dualDefect_le_of_few_low_weights [TopologicalSpace Γ] (k : Ku
     (ζ : k.LetterRoot O) (ho : IsOpenEmbedding Γ.overGp.toGp) (hk : k.IsUnramified) (hp : 5 ≤ p)
     {a η W m : ℕ} {b : k.Letter → ℕ} {ε : k.Letter → ℤˣ}
     (hb : ∀ i : k.Letter, IsGenericWindow p a η W (b i)) (hη : 1 ≤ η) (hL : InClass ⊤ ⊥ U' L)
-    (hU : ∀ i : k.Letter, FitsWindows η (-ε i) (b i) W (k.letterJumps ζ U i))
-    (hU' : ∀ i : k.Letter, FitsWindows η (ε i) (b i) W (k.letterJumps ζ U' i))
+    (hU : ∀ i : k.Letter,
+      FitsOppositeWindows η (ε i) (b i) W (k.letterJumps ζ U i) (k.letterJumps ζ U' i))
     (hm : ∀ g : O →ₐ[ℤ_[p]] ℂ_[p], ∑ u ∈ Icc (-η : ℤ) η, jump L.ρ g u ≤ m) :
     dualDefect (InClass ⊤ ⊥ U) L ≤
       (k.f * (m * (8 * a + 1) + finrank O L * (3 * (W + 1))) : ℕ) *
@@ -329,12 +329,12 @@ lemma KummerChart.dualDefect_le_of_few_low_weights [TopologicalSpace Γ] (k : Ku
       (i : k.Letter) : ∑ u ∈ J, k.f * S.jumpMultiplicity i u ≤ k.f * (d i * n) := by
     grw [← mul_sum, k.sum_jumpMultiplicity_le ζ le_top hL hn i]
   obtain ⟨V, V_length, V_cup⟩ :=
-    S.exists_relLength_le_and_isScaledCupCoboundary hk hp hb hU'
+    S.exists_relLength_le_and_isScaledCupCoboundary hk hp hb (fun i ↦ (hU i).2)
       (n := fun i ↦ k.f * (d i * m)) (r := fun i ↦ k.f * (d i * finrank O L))
       (sum_le hm) (fun i ↦ sum_le (hL.sum_jump_le_finrank _) i) hη
   refine dualDefect_le_of_exists_submodule_le_cupOrthogonal (V := V) (fun x hx ↦ ?_) ?_
   · simpa using k.pow_smul_mem_cupOrthogonal_of_isScaledCupCoboundary ζ ho le_top le_rfl hL 0 x
-      fun Y _ P c ↦ V_cup _ P c hU x hx
+      fun Y _ P c ↦ V_cup _ P c (fun i ↦ (hU i).1) x hx
   · calc relLength ⊤ V
         ≤ (k.f * (m * (8 * a + 1) + finrank O L * (3 * (W + 1))) * ∑ i : k.Letter, d i : ℕ) := by
           refine V_length.trans_eq (congrArg _ ?_)
@@ -357,8 +357,8 @@ lemma KummerChart.dualDefect_eq_zero_and_dualDefect_le [TopologicalSpace Γ] (k 
     (ζ : k.LetterRoot O) (ho : IsOpenEmbedding Γ.overGp.toGp) (hk : k.IsUnramified) (hp : 5 ≤ p)
     {a η W : ℕ} {b : k.Letter → ℕ} {ε : k.Letter → ℤˣ}
     (hb : ∀ i : k.Letter, IsGenericWindow p a η W (b i)) (hη : 1 ≤ η) (hL : InClass ⊤ ⊥ U' L)
-    (hU : ∀ i : k.Letter, FitsWindows η (-ε i) (b i) W (k.letterJumps ζ U i))
-    (hU' : ∀ i : k.Letter, FitsWindows η (ε i) (b i) W (k.letterJumps ζ U' i)) :
+    (hU : ∀ i : k.Letter,
+      FitsOppositeWindows η (ε i) (b i) W (k.letterJumps ζ U i) (k.letterJumps ζ U' i)) :
     -- (a) the defect vanishes, if `U` and `U'` avoid `[-a, 0)` or `U'` lies in `[-η, 0]`
     ((∀ (g : O →ₐ[ℤ_[p]] ℂ_[p]) (u : ℤ), u ∈ U g ∨ u ∈ U' g → u ∉ Ico (-a : ℤ) 0) ∨
         (∀ g : O →ₐ[ℤ_[p]] ℂ_[p], U' g ⊆ Icc (-η : ℤ) 0) →
@@ -369,8 +369,8 @@ lemma KummerChart.dualDefect_eq_zero_and_dualDefect_le [TopologicalSpace Γ] (k 
         (k.f * (m * (8 * a + 1) + finrank O L * (3 * (W + 1))) : ℕ) *
           length O (O ⧸ Ideal.span {(p : O)}) :=
   ⟨fun h_small ↦ dualDefect_eq_zero_iff.2 (k.crysCocycles_le_cupOrthogonal_of_no_small_neg_jump
-      ζ ho hk hp (fun i ↦ (hb i).le) (fun i ↦ (hb i).gap) (by omega) hL hU hU' h_small),
-    fun _ hm ↦ k.dualDefect_le_of_few_low_weights ζ ho hk hp hb hη hL hU hU' hm⟩
+      ζ ho hk hp (fun i ↦ (hb i).le) (fun i ↦ (hb i).gap) (by omega) hL hU h_small),
+    fun _ hm ↦ k.dualDefect_le_of_few_low_weights ζ ho hk hp hb hη hL hU hm⟩
 
 /-- Let `Γ → Gp p` be an open embedding, and let the root `ζ` assign the embeddings of `O` to the
 letters of the chart `k`. Let `k` be unramified, `p ≥ 7`, `η ≥ 1` and `V + 4 η ≤ M`. Let `L` be
@@ -383,15 +383,13 @@ lemma KummerChart.hasCupExponent_any_pattern [TopologicalSpace Γ] (k : KummerCh
     (ζ : k.LetterRoot O) (ho : IsOpenEmbedding Γ.overGp.toGp) (hk : k.IsUnramified) (hp : 7 ≤ p)
     {η V M G b K : ℕ} {IsBLetter : k.Letter → Prop} [DecidablePred IsBLetter] {ε : k.Letter → ℤˣ}
     (hη : 1 ≤ η) (hM : V + 4 * η ≤ M) (hL : InClass ⊤ ⊥ U' L)
-    (hU : ∀ i : k.Letter,
-      FitsWindows η (-ε i) (if IsBLetter i then b else G) V (k.letterJumps ζ U i))
-    (hU' : ∀ i : k.Letter,
-      FitsWindows η (ε i) (if IsBLetter i then b else G) V (k.letterJumps ζ U' i))
+    (hU : ∀ i : k.Letter, FitsOppositeWindows η (ε i) (if IsBLetter i then b else G) V
+      (k.letterJumps ζ U i) (k.letterJumps ζ U' i))
     (hG_pos : 0 < G) (hGb : G ≤ b) (hbK : b < K * p ^ 2) (hGK : 2 * G < K * p) (hMK : M ≤ K) :
     HasCupExponent (InClass ⊤ ⊥ U) L (312 * (5 * K + p.log (2 * (b + M))) + 13) :=
   fun x hx ↦ k.pow_smul_mem_cupOrthogonal_of_isScaledCupCoboundary ζ ho le_top le_rfl hL _ ⟨x, hx⟩
     fun _ _ P c ↦
-    P.isScaledCupCoboundary_any_pattern hη hM hU hU' hk hp hG_pos hGb hbK hGK hMK le_rfl c ⟨x, hx⟩
+    P.isScaledCupCoboundary_any_pattern hη hM hU hk hp hG_pos hGb hbK hGK hMK le_rfl c ⟨x, hx⟩
 
 /-- Let `Γ → Gp p` be an open embedding, and let the root `ζ` assign the embeddings of `O` to the
 letters of the chart `k`. Let `η ≥ 1`, and let `L` be crystalline with jumps in `U'`, where `U` and
@@ -409,10 +407,8 @@ lemma KummerChart.hasCupExponent_sparse_thick [TopologicalSpace Γ] (k : KummerC
     (ζ : k.LetterRoot O) (ho : IsOpenEmbedding Γ.overGp.toGp) {η V G b J M δ : ℕ}
     {IsBLetter : k.Letter → Prop} [DecidablePred IsBLetter] {ε : k.Letter → ℤˣ} (hη : 1 ≤ η)
     (hL : InClass ⊤ ⊥ U' L)
-    (hU : ∀ i : k.Letter,
-      FitsWindows η (-ε i) (if IsBLetter i then b else G) V (k.letterJumps ζ U i))
-    (hU' : ∀ i : k.Letter,
-      FitsWindows η (ε i) (if IsBLetter i then b else G) V (k.letterJumps ζ U' i))
+    (hU : ∀ i : k.Letter, FitsOppositeWindows η (ε i) (if IsBLetter i then b else G) V
+      (k.letterJumps ζ U i) (k.letterJumps ζ U' i))
     (hG : G + V ≤ η) (hJ : 1 ≤ J) (h_sparse : k.IsSparse IsBLetter J)
     (h_unramified_or_sign : (k.IsUnramified ∧ 7 ≤ p ∧ 10 * p ^ J * η ≤ b) ∨
       ((∀ i i' : k.Letter, ε i = ε i') ∧ 8 * k.e ≤ p ^ (J + 1)))
@@ -420,7 +416,7 @@ lemma KummerChart.hasCupExponent_sparse_thick [TopologicalSpace Γ] (k : KummerC
     (hM : 20 * (J + 1 + k.differentBound) * η + p.log (2 * (b + 5 * η)) ≤ M) :
     HasCupExponent (InClass ⊤ ⊥ U) L (156 * (δ + (J + 1) * M) + 13) :=
   fun x hx ↦ k.pow_smul_mem_cupOrthogonal_of_isScaledCupCoboundary ζ ho le_top le_rfl hL _ ⟨x, hx⟩
-    fun _ _ P c ↦ P.isScaledCupCoboundary_sparse_thick hη hU hU' hG hJ h_sparse
+    fun _ _ P c ↦ P.isScaledCupCoboundary_sparse_thick hη hU hG hJ h_sparse
       h_unramified_or_sign h_depth hM le_rfl c ⟨x, hx⟩
 
 /-- Let `Γ → Gp p` be injective. Restricting a lattice `Y` to the subgroup `k.subgroup` of a chart
@@ -544,8 +540,7 @@ private lemma TameChart.isScaledCupCoboundary_of_isKilledBy (d : TameChart Γ)
     (hq' : q'.Monic) (hq'_deg : q'.natDegree ≤ N)
     (hKq' : K d.tameGen⁻¹ (q'.map (algebraMap ℤ_[p] O)))
     (he_le : d.e ≤ p ^ r ^ 2) {η W b : ℕ} {ε : ℤˣ}
-    (hU : ∀ g : O →ₐ[ℤ_[p]] ℂ_[p], FitsWindows η (-ε) b W (U g))
-    (hU' : ∀ g : O →ₐ[ℤ_[p]] ℂ_[p], FitsWindows η ε b W (U' g))
+    (hU : ∀ g : O →ₐ[ℤ_[p]] ℂ_[p], FitsOppositeWindows η ε b W (U g) (U' g))
     (hp : b + η + max η W + r ^ 2 * (N + 1) ^ 2 + 2 < p)
     (P : (d.toKummerChart.universalSide ζ le_rfl hY_crys).SidePairing
       (d.toKummerChart.universalSide ζ le_rfl hL_crys))
@@ -557,10 +552,10 @@ private lemma TameChart.isScaledCupCoboundary_of_isKilledBy (d : TameChart Γ)
       IsKilledBy (Y.tensor L).tateDual.ρ d.tameGen 0 (q''.map (algebraMap ℤ_[p] O)) := by
     simpa only [inv_inv] using exists_isKilledBy_tateDual_tensor hY hL
       d.isWeilPair_tameGen.inv hq' hq hKq' (by rwa [inv_inv])
-  have h_window (i : d.Letter) : FitsWindows η (-ε) b W (d.letterJumps ζ U i) :=
-    d.fitsWindows_letterJumps ζ hU i
-  have h_window' (i : d.Letter) : FitsWindows η ε b W (d.letterJumps ζ U' i) :=
-    d.fitsWindows_letterJumps ζ hU' i
+  have h_windows (i : d.Letter) :
+      FitsOppositeWindows η ε b W (d.letterJumps ζ U i) (d.letterJumps ζ U' i) :=
+    ⟨d.fitsWindows_letterJumps ζ (fun g ↦ (hU g).1) i,
+      d.fitsWindows_letterJumps ζ (fun g ↦ (hU g).2) i⟩
   -- All jumps of the three sides are at most `b + η + max η W`.
   have window_le {s : ℤˣ} {V : Finset ℤ} (hV : FitsWindows η s b W V) :
       ∀ u ∈ V, u ≤ (b + η + max η W : ℕ) := fun u hu ↦
@@ -569,7 +564,7 @@ private lemma TameChart.isScaledCupCoboundary_of_isKilledBy (d : TameChart Γ)
   have tateDual_le (i : d.Letter) :
       ∀ u ∈ P.tateDualSide.jumpSet i, u ≤ (b + η + max η W : ℕ) := by
     intro u hu
-    have h_near := PairingSide.tateDualSide_jump_near P (h_window i) (h_window' i) hu
+    have h_near := PairingSide.tateDualSide_jump_near P (h_windows i).1 (h_windows i).2 hu
     simp only [abs_eq_max_neg] at h_near
     omega
   have cost_le {n : ℕ} (hn : n ≤ N * N + N) : r ^ 2 * (n + 1) ≤ r ^ 2 * (N + 1) ^ 2 :=
@@ -580,14 +575,14 @@ private lemma TameChart.isScaledCupCoboundary_of_isKilledBy (d : TameChart Γ)
   -- which asks for a monic `q` killing the tame generator, `e ≤ p ^ r ^ 2` and
   -- `r ^ 2 * (q.natDegree + 1) ≤ κ`.
   refine P.isScaledCupCoboundary_of_killsCokernel (a := 0) (κ := r ^ 2 * (N + 1) ^ 2)
-    (fun i ↦ ?_) (fun i ↦ ?_) (fun i ↦ ?_) (fun _ ↦ h_gap) (by simp) h_window h_window'
-    (.inl (by simp)) ?_ c x
+    (fun i ↦ ?_) (fun i ↦ ?_) (fun i ↦ ?_) (fun _ ↦ h_gap) (by simp)
+    h_windows (.inl (by simp)) ?_ c x
   · exact d.killsCokernel_of_isKilledBy h_killed tateDual_le hq'' he_le hp
       (cost_le ((hq''_deg.trans (Nat.mul_le_mul hq'_deg hq_deg)).trans (Nat.le_add_right _ _)))
   · exact d.killsCokernel_of_isKilledBy (hY.isKilledBy_of_isWeilPair hKq d.isWeilPair_tameGen)
-      (fun i ↦ window_le (h_window i)) hq he_le hp (cost_le (by omega))
+      (fun i ↦ window_le (h_windows i).1) hq he_le hp (cost_le (by omega))
   · exact d.killsCokernel_of_isKilledBy (hL.isKilledBy_of_isWeilPair hKq' d.isWeilPair_tameGen)
-      (fun i ↦ window_le (h_window' i)) hq' he_le hp (cost_le (by omega))
+      (fun i ↦ window_le (h_windows i).2) hq' he_le hp (cost_le (by omega))
   · grw [d.differentBound_le_one]
     omega
 
@@ -605,8 +600,7 @@ lemma hasCupExponent_of_isTameType [TopologicalSpace Γ] (ho : IsOpenEmbedding �
     (h_surj : Surjective Γ.overGp.toGp) {F : Filter Γ} {K : Γ → O[X] → Prop}
     (hL : InClass F (fun s : Γ ↦ K s⁻¹) U' L)
     (hK : ∀ s : Γ, IsWeilPair (toGp s) 0 → IsTameType p r N (K s)) {η W b : ℕ} {ε : ℤˣ}
-    (hU : ∀ g : O →ₐ[ℤ_[p]] ℂ_[p], FitsWindows η (-ε) b W (U g))
-    (hU' : ∀ g : O →ₐ[ℤ_[p]] ℂ_[p], FitsWindows η ε b W (U' g))
+    (hU : ∀ g : O →ₐ[ℤ_[p]] ℂ_[p], FitsOppositeWindows η ε b W (U g) (U' g))
     (hp : b + η + max η W + r ^ 2 * (N + 1) ^ 2 + 2 < p) :
     HasCupExponent (InClass F K U) L (3 * (r ^ 2 * (N + 1) ^ 2) + (8 * η + 2 * W)) := by
   -- Take a tame chart `d` of ramification index `e = lcm (p ^ i - 1)`, `1 ≤ i ≤ r`, over which all
@@ -631,6 +625,6 @@ lemma hasCupExponent_of_isTameType [TopologicalSpace Γ] (ho : IsOpenEmbedding �
   refine fun x hx ↦ d.toKummerChart.pow_smul_mem_cupOrthogonal_of_isScaledCupCoboundary ζ ho le_rfl
     class_le hL_crys _ ⟨x, hx⟩ fun Y hY P c ↦
       d.isScaledCupCoboundary_of_isKilledBy ζ hY hL (class_le Y hY) hL_crys hq hq_deg hKq hq'
-        hq'_deg hKq' he_le hU hU' hp P c ⟨x, hx⟩
+        hq'_deg hKq' he_le hU hp P c ⟨x, hx⟩
 
 end New.Lift
