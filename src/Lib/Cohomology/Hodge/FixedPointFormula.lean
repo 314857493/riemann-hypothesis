@@ -860,7 +860,7 @@ private lemma isPointSum_map_scaledGraph {E : Type} [Field E] [Algebra k E]
       V_le (hJ _ hw) hc_mem_O⟩
 
 /-- The local terms of the diagonal class. If `X` has an atlas of dimension `d`, some `δ` in
-`Hdg^d(X × X)` works for every field `E` of characteristic `0` over `k`, every separated `W` over
+`Hdg^d(X × X)` works for every field extension `E` of `k`, every separated `W` over
 `E` with field points in charts of dimension `d`, every `t : E` and all `u c : W ⟶ X` with reduced
 coincidences `s` and `n w = det((t du − dc)(du − dc)⁻¹)` at `w ∈ s`. (a) Some class relative to
 `offPoints s` (points avoiding `s`) is `n w • [dg/g]` near each `w`, where the functions `g` cut out
@@ -869,7 +869,7 @@ pulls back to `∑ n w • pointClass d w` along `scaledGraph t u c`, the map `w
 square-zero extensions, where `s_t(a, m) = (a, t m)`. -/
 lemma exists_diagonal_local_terms (hX : HasAtlas d X) :
     ∃ δ : HodgeH (freeAb.obj (X ⊗ X)) d,
-      ∀ {E : Type} [Field E] [CharZero E] [Algebra k E] {W : CommAlg E ⥤ Type 1}
+      ∀ {E : Type} [Field E] [Algebra k E] {W : CommAlg E ⥤ Type 1}
         [IsSeparatedFunctor W] [IsChartCovered d W] (u c : W ⟶ restrictAlg k E ⋙ X)
         (s : Finset (W.obj (of E E))) (t : E) (n : W.obj (of E E) → E),
         IsCoincidenceSet u c s → (∀ w ∈ s, HasJacobianRatio u c d t (n w) w) →
@@ -884,7 +884,7 @@ lemma exists_diagonal_local_terms (hX : HasAtlas d X) :
   -- `isPointSum_map_scaledGraph`.
   obtain ⟨δ, hδ⟩ := exists_diagonal_class hX
   refine ⟨.map (relFreeAb.π _) δ, ?_⟩
-  intro E _ _ _ W _ _ u c s t n hs hJ
+  intro E _ _ W _ _ u c s t n hs hJ
   let r : CommAlg E ⥤ CommAlg k := restrictAlg k E
   -- Off `s` there is no coincidence, so `scaledGraph t u c` maps into the complement of the
   -- diagonal.
@@ -914,7 +914,7 @@ back, as `δ.baseChange` (`δ` read on `E`-algebras through `restrictAlg k E`), 
 reduced and form `s`, with Jacobian ratio `n w` at `w ∈ s`. -/
 lemma exists_diagonal_map_scaledGraph_eq_sum_pointClass (hX : HasAtlas d X) :
     ∃ δ : HodgeH (freeAb.obj (X ⊗ X)) d,
-      ∀ {E : Type} [Field E] [CharZero E] [Algebra k E] {W : CommAlg E ⥤ Type 1}
+      ∀ {E : Type} [Field E] [Algebra k E] {W : CommAlg E ⥤ Type 1}
         [IsSeparatedFunctor W] [IsChartCovered d W] (u c : W ⟶ restrictAlg k E ⋙ X)
         (s : Finset (W.obj (of E E))) (t : E) (n : W.obj (of E E) → E),
         IsCoincidenceSet u c s → (∀ w ∈ s, HasJacobianRatio u c d t (n w) w) →
