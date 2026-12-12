@@ -183,17 +183,15 @@ omit o in
 lemma rightRegular_deltaFun (x : G) (v : W) (k : K) :
     rightRegular ℂ G W k (deltaFun e ρ χ x v) = χ k • deltaFun e ρ χ x v := by
   ext y
-  have h_mem (γ : Γ) : x⁻¹ * e γ * (y * k) ∈ K ↔ x⁻¹ * e γ * y ∈ K := by
-    rw [← mul_assoc, K.mul_mem_cancel_right k.property]
   have h_set : transporter K e x (y * k) = transporter K e x y := by
-    simp [Finset.ext_iff, mem_transporter, h_mem]
+    simp [Finset.ext_iff, mem_transporter, ← mul_assoc, K.mul_mem_cancel_right k.property]
   rw [rightRegular_apply_apply, Pi.smul_apply, deltaFun_apply, deltaFun_apply, h_set, smul_sum]
   refine sum_congr rfl fun γ hγ ↦ ?_
-  have h_char : χ ⟨x⁻¹ * e γ * (y * k), (h_mem γ).2 (mem_transporter.1 hγ)⟩ =
-      χ k * χ ⟨x⁻¹ * e γ * y, mem_transporter.1 hγ⟩ := by
-    rw [mul_comm, ← map_mul]
-    exact congrArg χ (Subtype.ext (mul_assoc _ y k.val).symm)
-  simp [mem_transporter.1 hγ, (h_mem γ).2 (mem_transporter.1 hγ), h_char, mul_smul]
+  -- Right multiplication by `k` contributes exactly the factor `χ k`.
+  have h := mem_transporter.mp hγ
+  rw [← mul_assoc, dite_eq_left (K.mul_mem h k.property), dite_eq_left h, smul_comm (χ k),
+    ← mul_smul, ← map_mul]
+  rfl
 
 omit o in
 /-- The function `deltaFun e ρ χ x v` is left equivariant under `Γ`. -/
