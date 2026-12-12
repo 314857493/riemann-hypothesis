@@ -181,12 +181,9 @@ lemma col_rankOneMaps_mem_latticeBall {i : p} {j : q} {x y : ℝ}
   · simpa [h_entry, stdForm] using mul_mem (hd_int k.1) (star_mem_Ô (hc_int k.2))
   -- At each infinite place the squared length of the map is the product of those of `u` and `w`,
   -- and that of `w` at one place is at most its total squared length.
-  have h_place (τ : NumberField.InfinitePlace E) :
-      ∑ k : n, ‖(w k).1 τ‖ ^ 2 ≤ ‖(S.move g).archCoords (c.col j)‖ ^ 2 := by
-    rw [EuclideanSpace.norm_sq_eq, Fintype.sum_prod_type]
-    exact Finset.single_le_sum
-      (f := fun τ' : NumberField.InfinitePlace E ↦ ∑ k : n, ‖(w k).1 τ'‖ ^ 2)
-      (fun _ _ ↦ by positivity) (Finset.mem_univ τ)
+  have h_place (τ : NumberField.InfinitePlace E) : ∑ k : n, ‖(w k).1 τ‖ ^ 2 ≤ y ^ 2 :=
+    (EuclideanSpace.norm_sq_eq ((S.move g).coordsAt τ (c.col j))).symm.trans_le
+      (pow_le_pow_left₀ (norm_nonneg _) (((S.move g).norm_coordsAt_le τ (c.col j)).trans hc_le) 2)
   refine le_of_sq_le_sq ?_ (mul_nonneg ((norm_nonneg _).trans hd_le) ((norm_nonneg _).trans hc_le))
   calc ‖((S.hom T).move (onHom (g, h))).archCoords ((S.rankOneMaps d c).col (i, j))‖ ^ 2
     _ = ∑ τ : NumberField.InfinitePlace E, ∑ k' : n',
@@ -194,12 +191,12 @@ lemma col_rankOneMaps_mem_latticeBall {i : p} {j : q} {x y : ℝ}
       simp [EuclideanSpace.norm_sq_eq, Fintype.sum_prod_type, archCoords, h_entry, stdForm,
         abs_unit_intCast, mul_pow, Finset.mul_sum]
     _ ≤ ∑ τ : NumberField.InfinitePlace E, ∑ k' : n',
-        ‖(u k').1 τ‖ ^ 2 * ‖(S.move g).archCoords (c.col j)‖ ^ 2 := by grw [h_place]
-    _ = ‖(T.move h).archCoords (d.col i)‖ ^ 2 * ‖(S.move g).archCoords (c.col j)‖ ^ 2 := by
+        ‖(u k').1 τ‖ ^ 2 * y ^ 2 := by grw [h_place]
+    _ = ‖(T.move h).archCoords (d.col i)‖ ^ 2 * y ^ 2 := by
       simp only [EuclideanSpace.norm_sq_eq ((T.move h).archCoords _), Fintype.sum_prod_type,
         Finset.sum_mul]
       rfl
-    _ ≤ (x * y) ^ 2 := by grw [hd_le, hc_le, mul_pow]
+    _ ≤ (x * y) ^ 2 := by grw [hd_le, mul_pow]
 
 /-- If the columns of `d`, or those of `c`, span an isotropic subspace, then the maps `dᵢ ⟨cⱼ, ·⟩`
 span an isotropic subspace of Hom(S, T). -/
