@@ -152,6 +152,16 @@ lemma integral_integral_sum_eq {A : Space E n' s'} {U₁ : Space E n₁ s₁} {U
   · simp [integral_const_mul, hF_val i hc]
 
 omit [WeilData E] in
+/-- The height on an orthogonal sum is at most the product of the heights of the two summands,
+as it is the larger of them (`Space.height_sum`) and each height is at least `1`. -/
+private lemma height_sum_le_mul {U₁ : Space E n₁ s₁} {U₂ : Space E n₂ s₂} (g₁ : G E s₁)
+    (g₂ : G E s₂) :
+    (U₁.sum U₂).height (G.sum (g₁, g₂)) ≤ U₁.height g₁ * U₂.height g₂ := by
+  rw [height_sum]
+  exact max_le (le_mul_of_one_le_right (height_pos g₁).le (one_le_height g₂))
+    (le_mul_of_one_le_left (height_pos g₂).le (one_le_height g₁))
+
+omit [WeilData E] in
 /-- Let `s` be any sign vector and `fockSpace s` its Fock space. For `v` in it with finite moment
 `fockMoment N v = ∫ (1 + ‖z‖) ^ N * |v z| dz`, let `K v` be a continuous kernel on `U₁ ⊕ U₂` and
 `A`, bounded by a multiple of that moment times a power of the height on `U₁ ⊕ U₂`, uniformly in the
@@ -184,10 +194,8 @@ lemma exists_integrable_kernel_bound {A : Space E n' s'} {U₁ : Space E n₁ s�
     rintro ⟨⟨g₁, g₂⟩, z⟩
     have h_height₂ : 0 ≤ U₂.height g₂ := by simp [le_of_lt]
     have h_height : 0 ≤ (U₁.sum U₂).height (G.sum (g₁, g₂)) := by simp [le_of_lt]
-    have h_sum : (U₁.sum U₂).height (G.sum (g₁, g₂)) ≤ U₁.height g₁ * U₂.height g₂ := by
-      rw [height_sum]
-      exact max_le (le_mul_of_one_le_right (height_pos g₁).le (one_le_height g₂))
-        (le_mul_of_one_le_left h_height₂ (one_le_height g₁))
+    have h_sum : (U₁.sum U₂).height (G.sum (g₁, g₂)) ≤ U₁.height g₁ * U₂.height g₂ :=
+      height_sum_le_mul g₁ g₂
     have h_K : ‖K v (G.sum (g₁, g₂)) z‖ ≤ |C| * m * (U₁.height g₁ * U₂.height g₂) ^ B := by
       grw [hK_le v _ z hv, le_abs_self C, h_sum]
     simp only [F, norm_mul, Circle.norm_coe, one_mul]
