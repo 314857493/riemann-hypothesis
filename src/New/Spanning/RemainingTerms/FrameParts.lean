@@ -192,10 +192,11 @@ lemma submoduleIndex_colLattice_gram_transpose {κ : Type} [Fintype κ] {r : ℕ
 
 section Saturated
 
-variable {κ P : Type} [Fintype κ] [DecidableEq κ] [Fintype P] {H' : Matrix κ P (𝔸f E)}
-  {H : Matrix P κ (𝔸f E)}
+section
 
-omit [HasEnoughRootsOfUnity E 5040] in
+variable {E : Type} [Field E] [NumberField E] {κ P : Type} [Fintype κ] [DecidableEq κ]
+  [Fintype P] {H' : Matrix κ P (𝔸f E)} {H : Matrix P κ (𝔸f E)}
+
 /-- Let the adelic matrix `H` have a left inverse. A rational vector of the subspace `V` that `H`
 makes integral lies in the saturated lattice of `V`, the lattice of the vectors in the adelic span
 of `V` that `H` makes integral. -/
@@ -218,6 +219,11 @@ lemma coe_mem_saturatedLattice (h_inv : H' * H = 1) {V : Submodule E (κ → E)}
     exact hp_int.mulVec hv_int
   rw [mulVec_mulVec, mulVec_mulVec, Matrix.mul_assoc, hp, one_mulVec] at hs_int
   exact ⟨s, hs_int, hs⟩
+
+end
+
+variable {κ P : Type} [Fintype κ] [DecidableEq κ] [Fintype P] {H' : Matrix κ P (𝔸f E)}
+  {H : Matrix P κ (𝔸f E)}
 
 /-- Let the adelic matrix `H` have the left inverse `H'`, and let `Λ` be the saturated lattice of
 the subspace `V`, the lattice of the vectors in the adelic span of `V` that `H` makes integral. For
