@@ -707,13 +707,11 @@ lemma exists_entry_large_outside_orbit (l : HCParam (n := n) ε) (h : ℕ) :
   obtain ⟨i, j, hij, hne⟩ : ∃ i j : n, ε i ≠ ε j ∧ (k : Matrix n n ℂ) i j ≠ 0 := by
     by_contra! h_block
     rw [← mem_blockDiagAlg, mem_blockDiagAlg_iff_commute] at h_block
-    have h_unitary : (k : Matrix n n ℂ)ᴴ * k = 1 := by
-      simpa only [star_eq_conjTranspose, signMatrix_one, mul_one] using
-        mem_unitaryGroupOf_iff.mp k.prop
-    exact hk ⟨⟨k, by simp only [mem_unitaryGroupOf_iff, star_eq_conjTranspose,
-        h_block.right_comm, h_unitary, one_mul]⟩, 1,
-      by simp only [IsBorelMatrix, blockTriangular_one, det_one, ne_eq, one_ne_zero,
-        not_false_eq_true, and_self, mul_one]⟩
+    have h_unitary : star (k : Matrix n n ℂ) * k = 1 := by
+      simpa only [signMatrix_one, mul_one] using mem_unitaryGroupOf_iff.mp k.prop
+    have h_form : k.val ∈ USign ε := mem_unitaryGroupOf_iff.mpr (by
+      rw [h_block.right_comm, h_unitary, one_mul])
+    exact hk ⟨⟨k, h_form⟩, 1, ⟨blockTriangular_one, by simp⟩, (mul_one _).symm⟩
   -- at `r = 0` the left side vanishes and the right side does not
   refine (ContinuousAt.eventually_lt ?_ (by fun_prop) (by simp [hne])).mono
     fun _ h_lt ↦ ⟨i, j, hij, h_lt⟩
