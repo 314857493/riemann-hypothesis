@@ -168,11 +168,12 @@ theorem sum_frequencies_le (B : ℝ) (k : ℕ) (X : Finset E) (c : InfinitePlace
       grw [h_const, prod_mul_distrib (g := fun _ ↦ S.b ^ 3), prod_const, card_univ]
     _ = _ := prod_congr rfl fun v _ ↦ by ring
 
-/-- Scaling by `r > 0` at the infinite places and projecting to `T` maps the measure on the adeles
-that are integral off `T` to `volÔ E / ∏ v, r v ^ 2` times the product measure, where `volÔ E` is
-the volume of the integral finite adeles. -/
-lemma measurePreserving_scale_evalPlaces {r : InfinitePlace E → ℝ}
-    (hr : ∀ v : InfinitePlace E, 0 < r v) :
+/-- Scale by nonzero real factors `r v` at the infinite places and project to `T` at the finite
+places. This maps the measure on adeles integral off `T` to `volÔ E / ∏ v, r v ^ 2` times the
+product measure, where `volÔ E` is the volume of the integral finite adeles. -/
+lemma measurePreserving_scale_evalPlaces {E : Type} [Field E] [NumberField E]
+    (T : Finset (FinPlace E)) {r : InfinitePlace E → ℝ}
+    (hr : ∀ v : InfinitePlace E, r v ≠ 0) :
     MeasurePreserving (fun z : 𝔸 E ↦ (fun v : InfinitePlace E ↦ r v * z.1 v, evalPlaces T z.2))
       (volume.restrict (Set.univ ×ˢ (integralOff T : Set (𝔸f E))))
       (ENNReal.ofReal (volÔ E / ∏ v : InfinitePlace E, r v ^ 2) • volume) := by
@@ -180,7 +181,7 @@ lemma measurePreserving_scale_evalPlaces {r : InfinitePlace E → ℝ}
   let L : (InfinitePlace E → ℂ) →ₗ[ℝ] InfinitePlace E → ℂ :=
     .pi fun v ↦ (r v • (1 : ℂ →ₗ[ℝ] ℂ)).comp (.proj v)
   have h_det : LinearMap.det L = ∏ v, r v ^ 2 := by simp [L, LinearMap.det_pi]
-  have h_pos : 0 < ∏ v, r v ^ 2 := prod_pos fun v _ ↦ pow_pos (hr v) 2
+  have h_pos : 0 < ∏ v, r v ^ 2 := prod_pos fun v _ ↦ sq_pos_of_ne_zero (hr v)
   have h_inf : MeasurePreserving L volume (ENNReal.ofReal (∏ v, r v ^ 2)⁻¹ • volume) :=
     ⟨by fun_prop, by rw [map_linearMap_addHaar_eq_smul_addHaar _ (h_det.trans_ne h_pos.ne'), h_det,
       abs_of_pos (inv_pos.2 h_pos)]⟩
@@ -299,7 +300,7 @@ lemma extendToAdeles_sub_adeleOfLocal_add {a : 𝔸f E} (ha : a ∈ Ô E) (z : �
 lemma integrable_extendToAdeles (hr : ∀ v : InfinitePlace E, 0 < r v) (hF : Integrable F) :
     Integrable (extendToAdeles T r F) :=
   (integrable_indicator_iff (isOpen_univ.prod (isOpen_integralOff T)).measurableSet).2
-    ((measurePreserving_scale_evalPlaces T hr).integrable_comp_of_integrable
+    ((measurePreserving_scale_evalPlaces T (fun v ↦ (hr v).ne')).integrable_comp_of_integrable
       (hF.smul_measure ofReal_ne_top))
 
 /-- Let `F` be a real function on the product of the infinite places and the completions at `T`, let
@@ -334,7 +335,7 @@ lemma integral_stdAddChar_mul_extendToAdeles (hr : ∀ v : InfinitePlace E, 0 < 
   set c : ℝ := volÔ E / ∏ v, r v ^ 2
   have hU : MeasurableSet U := (isOpen_univ.prod (isOpen_integralOff T)).measurableSet
   have hm : MeasurePreserving m (volume.restrict U) (ENNReal.ofReal c • volume) :=
-    measurePreserving_scale_evalPlaces T hr
+    measurePreserving_scale_evalPlaces T (fun v ↦ (hr v).ne')
   have hψ_cont : Continuous ψ := (S.continuous_globalChar T).comp (continuous_const_mul ξ)
   have h_char {z : 𝔸 E} (hz : z.2 ∈ integralOff T) :
       New.stdAddChar E (toAdele (y / S.deltaE) * -z) = ψ (m z) := by
