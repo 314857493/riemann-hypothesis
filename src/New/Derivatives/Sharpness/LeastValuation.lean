@@ -423,7 +423,7 @@ lemma leastValLE_of_unit_coefficients {μ : J → X → ℂ_[p]} (m : J → ℕ)
   refine leastValLE_of_rescale (δ := fun c ↦ algebraMap ℚ_[p] ℂ_[p] (δ c))
     (fun c ↦ by simpa using (δ c).norm_le_one) hH ?_
   rw [h_prod]
-  set vFactorial : ℝ := ∑ x : X, (padicValNat p (ν x)! : ℝ) with hv_factorial
+  set vFactorial : ℝ := ∑ x : X, (padicValNat p (ν x)! : ℝ)
   calc (p : ℝ) ^ (-(gammaPrime d p * ν.degree - vFactorial))
       = ((p : ℝ) ^ (-gammaPrime d p)) ^ ν.degree * p ^ vFactorial := by
         rw [← Real.rpow_mul_natCast hp.le, ← Real.rpow_add hp]
@@ -434,10 +434,8 @@ lemma leastValLE_of_unit_coefficients {μ : J → X → ℂ_[p]} (m : J → ℕ)
         symm
         rw [coeff_subst_linearSeries, norm_div, norm_mul, norm_prod,
           prod_eq_one fun x _ ↦ by rw [norm_pow, h_unit, one_pow], one_mul,
-          norm_prod, prod_congr rfl fun x _ ↦
-            norm_natCast_eq_inv_pow_padicValNat (factorial_ne_zero (ν x)),
-          prod_pow_eq_pow_sum, inv_pow, div_inv_eq_mul, hv_factorial, ← cast_sum,
-          Real.rpow_natCast]
+          norm_prod_natCast_eq_rpow_neg_sum (fun x ↦ (ν x).factorial_ne_zero),
+          Real.rpow_neg hp.le, div_inv_eq_mul]
 
 omit [PadicPlace p] in
 /-- If a power series `y` over `ℂ_p` has constant coefficient `0` and linear coefficient `1`, and
