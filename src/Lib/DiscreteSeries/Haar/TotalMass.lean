@@ -163,11 +163,7 @@ private theorem measurePreserving_matrixReindex {m n R : Type} [Fintype m] [Fint
     (h.comp ((Matrix.volume_preserving_ofMeasurableEquiv m m R).symm _))
 
 private theorem unitaryGroupVolume_eq_volU (k : ℕ) : TauCeti.unitaryGroupVolume k = volU k := by
-  induction k with
-  | zero => simp [volU]
-  | succ k ih =>
-    rw [TauCeti.unitaryGroupVolume_succ, ih]
-    simp [volU, Finset.prod_range_succ, div_mul_div_comm]
+  simpa [volU, sphereDensity] using TauCeti.unitaryGroupVolume_add 0 k
 
 /-- There is an open set `W` of real `n × n` matrices containing `gramCoords 1 1` on which the Gram
 map `Y ↦ gramCoords 1 Y` has density `volU (card n) / 2 ^ card n`. Here `gramCoords 1 Y` is the
