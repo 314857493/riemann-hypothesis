@@ -115,7 +115,7 @@ class IsFillingData [P : IntegralPlace (LocProd T)]
   levelUnit_eq : F.levelUnit = S.ideleM.map (evalPlaces T)
 
 /-- A finite adele is integral off T for all sufficiently large finite sets T of finite places. -/
-lemma eventually_mem_integralOff (a : 𝔸f E) :
+lemma eventually_mem_integralOff {E : Type} [Field E] [NumberField E] (a : 𝔸f E) :
     ∀ᶠ T : Finset (FinPlace E) in Filter.atTop, a ∈ integralOff T := by
   -- It suffices that `T` contain the finitely many places where `a` is not integral.
   obtain ⟨S, hS⟩ := IsDedekindDomain.FiniteAdeleRing.exists_finset_mem_sIntegralAdeles a
