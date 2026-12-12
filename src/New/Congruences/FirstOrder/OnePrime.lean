@@ -314,16 +314,15 @@ lemma map_top_coeff_mul_C_sub_X_mul_C_eq_zero {N : Finset J → R} {der : J → 
 
 /-- Let `ρ` map the product of finite groups `Γ j` to `R`, `σ : R → R'` be a ring map (writing
 `a ≡ b` for `σ a = σ b`), `Nm = ∑ k, ρ k`, and `Nm j` be the sum over `Γ j`. Suppose `δ'`
-commutes with `d`, `Nm`, and `N (S.erase j)`; for `j ∉ T`, `N T = N' Nm j` and
+commutes with `d * N (S.erase j)` and `Nm`; for `j ∉ T`, `N T = N' Nm j` and
 `N (insert j T) = N' der` for some `N'`; there is `Z` with
 `n der (ρ (Pi.mulSingle j g) - 1) ≡ Nm j Z` and `δ' Nm Z = 0`; and if `j ∈ S` there is `Y` with
 `d N (S.erase j) ≡ Y Nm`. Then `n (δ' d N S) (ρ (Pi.mulSingle j g) - 1) ≡ 0`. -/
 private lemma map_nsmul_mul_family_mul_sub_one_eq_zero {ρ : (∀ j : J, Γ j) →* R}
     {N : Finset J → R} {der δ' d : R} {n : ℕ} (S : Finset J) {j : J} {g : Γ j}
-    (hδ'd : Commute δ' d) (hδ'_norm : Commute δ' (∑ k : (j : J) → Γ j, ρ k))
+    (hδ'dN : Commute δ' (d * N (S.erase j))) (hδ'_norm : Commute δ' (∑ k : (j : J) → Γ j, ρ k))
     (h_factor : ∀ T : Finset J, j ∉ T → ∃ N' : R,
       N T = N' * ∑ k : Γ j, ρ (Pi.mulSingle j k) ∧ N (insert j T) = N' * der)
-    (hδ'N : Commute δ' (N (S.erase j)))
     (h_der : ∃ Z : R,
       σ (n • (der * (ρ (Pi.mulSingle j g) - 1))) =
         σ ((∑ k : Γ j, ρ (Pi.mulSingle j k)) * Z) ∧
@@ -340,7 +339,7 @@ private lemma map_nsmul_mul_family_mul_sub_one_eq_zero {ρ : (∀ j : J, Γ j) �
     obtain ⟨Y, hY⟩ := h_sub hj
     -- `δ'` moves to the right of `N (S.erase j)` first: `Y` need not commute with it.
     have h_move : δ' * d * N (S.erase j) = d * N (S.erase j) * δ' := by
-      rw [mul_assoc, (hδ'd.mul_right hδ'N).eq]
+      rw [mul_assoc, hδ'dN.eq]
     calc σ (n • (δ' * d * N S) * (ρ (Pi.mulSingle j g) - 1))
         = σ (δ' * d * N') * σ (n • (der * (ρ (Pi.mulSingle j g) - 1))) := by
           simp only [h_S, ← map_mul, smul_mul_assoc, mul_smul_comm, mul_assoc]
@@ -389,8 +388,8 @@ lemma exists_map_pow_mul_family_eq_mul_norm {ρ : (∀ j : J, Γ j) →* R} {N :
   obtain ⟨e, rfl⟩ : ∃ e : ℕ, i = e + 1 := ⟨i - 1, by grind [Finset.card_pos]⟩
   set A : R := n • (δ' * δ ^ e * N S) with hA
   have invariant (j : J) (g : Γ j) : σ (A * (ρ (Pi.mulSingle j g) - 1)) = 0 :=
-    map_nsmul_mul_family_mul_sub_one_eq_zero S (hδ'δ.pow_right e) hδ'_norm (h_factor j)
-      (hδ'N (S.erase j)) (h_der j g) fun hj ↦ by
+    map_nsmul_mul_family_mul_sub_one_eq_zero S
+      ((hδ'δ.pow_right e).mul_right (hδ'N (S.erase j))) hδ'_norm (h_factor j) (h_der j g) fun hj ↦ by
         obtain ⟨Y, hY, -⟩ := ih (S.erase j) (erase_ssubset hj) (i := e)
           (by grind [card_erase_of_mem])
         exact ⟨Y, hY⟩
