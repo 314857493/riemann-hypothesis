@@ -69,7 +69,7 @@ open MeasureTheory Set Matrix Fock SiegelWeil MvPolynomial Finset Submodule Numb
   Heisenberg.IsVacuum Fintype ComplexConjugate Space Function Exchange Complex
 
 variable {n n' : Type} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
-variable {s : n → ℤˣ} {O : n → ℤ} {E : Type} [Field E] [CMType E]
+variable {s : n → ℤˣ} {O : n → ℤ} {E : Type} [Field E] [NumberField E]
 variable {p q : Type} [Fintype p] [DecidableEq p] [Fintype q] [DecidableEq q] {s' : n' → ℤˣ}
 
 /-! ### The coefficient of a product of minors -/
@@ -153,6 +153,8 @@ lemma polyMatrixCoeff_eq_of_linSubst_eq_smul (s : n → ℤˣ) (s' : n' → ℤ�
     fockMatrixCoeff_eq_fockInner _ (d := const _ ()) (by simp)
     _ (fun i j _ ↦ harmonic i j) _ (fun i j _ ↦ harmonic i j), scale]
   simp [σ, mul_assoc, Prod.mk_one_one]
+
+variable {E : Type} [Field E] [CMType E]
 
 /-- Let `P` be a polynomial in the variables of sign `1` for `homSigns s s'`, those `(w, r, k)` with
 `s' r * s k = 1`, that the substitution attached to `u⁻¹` multiplies by the powers `ν`, `c` of the
