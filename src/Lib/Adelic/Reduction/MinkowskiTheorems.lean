@@ -211,6 +211,10 @@ lemma isCompact_closedBall_prod_integral (r : ℝ := 1) :
     IsCompact (closedBall 0 r ×ˢ Ô E : Set (𝔸 E)) :=
   (isCompact_closedBall 0 r).prod isCompact_Ô
 
+section
+
+variable {E : Type _} [Field E] [NumberField E] {n : Type _} [Fintype n] [DecidableEq n]
+
 /-- The matrix `dyadicDiag x`, with diagonal entries `2 ^ x i` at the infinite places and `1` at
 the finite ones, has determinant of adelic absolute value `(2 ^ (2 f)) ^ ∑ i, x i`, with `f` the
 number of infinite places. -/
@@ -244,6 +248,8 @@ lemma dyadicDiag_inv_mem (x : n → ℕ) :
 lemma dyadicDiag_inv_mulVec_apply (x : n → ℤ) (v : n → 𝔸 E) (i : n) :
     ((dyadicDiag x)⁻¹.val *ᵥ v) i = (twoAtInfinity E ^ (-x i)).val * v i := by
   simp [dyadicDiag, diagGL, mulVec_diagonal, ← map_inv, -map_zpow]
+
+end
 
 /-- An invertible matrix with entries in `E` has, over the adeles, a determinant of absolute value
 `1`: this is the product formula for `det Y`. -/
