@@ -269,16 +269,12 @@ private lemma lt_pow_ceil_add_one_of_le_two_mul_exp {p n : ℕ} {L : ℝ} (hp3 :
     _ ≤ exp 1 ^ (⌈L⌉₊ + 1) := by grw [_root_.pow_succ', exp_one_pow, ← le_ceil]
     _ ≤ p ^ (⌈L⌉₊ + 1) := by grw [exp_one_lt_three.le, ← hp3, cast_ofNat]
 
-/-- Legendre's formula up to `O(log b)`: for `n ≤ 2 b` and `p ≥ 3`, the `p`-adic valuation
-`v(n!) = padicValNat p n!` lies between `n / (p - 1) - (log b + 2)` and `n / (p - 1)`; here `b` is
-the size parameter of the data `D` and `D.logB = log b`. -/
-lemma padicValNat_factorial_mem_Icc_of_le {p : ℕ} [Fact p.Prime] (hp3 : 3 ≤ p) {n : ℕ}
-    (hn : n ≤ 2 * D.b) :
+/-- If `n` has at most `⌈log b⌉₊ + 1` digits in base `p`, then its factorial valuation lies
+between `n / (p - 1) - (log b + 2)` and `n / (p - 1)`. -/
+lemma padicValNat_factorial_mem_Icc_of_lt_pow {p : ℕ} [Fact p.Prime] {n : ℕ}
+    (h_digits : n < p ^ (⌈D.logB⌉₊ + 1)) :
     (padicValNat p n ! : ℝ) ∈ Set.Icc (n / (p - 1) - (D.logB + 2)) (n / (p - 1) : ℝ) := by
   have h_logB : 0 ≤ D.logB := (HasLogBound.pos D).le
-  -- The number of digits of `n` in base `p ≥ e` is at most `⌈log b⌉ + 1`.
-  have h_digits : n < p ^ (⌈D.logB⌉₊ + 1) :=
-    lt_pow_ceil_add_one_of_le_two_mul_exp hp3 hn -- by the definition of `b`
   refine Set.Icc_subset_Icc_left ?_ (padicValNat_factorial_mem_Icc h_digits)
   push_cast
   linarith only [ceil_lt_add_one h_logB]
@@ -292,12 +288,14 @@ lemma padicValNat_factorial_add_add_le {p : ℕ} [Fact p.Prime] (hp3 : 3 ≤ p)
     {n₁ n₂ n₃ : ℕ} (hn : (n₁ + n₂ + n₃ : ℕ) ≤ 2 * D.b) :
     (padicValNat p (n₁ + n₂ + n₃)! : ℝ) ≤
       padicValNat p n₁ ! + padicValNat p n₂ ! + padicValNat p n₃ ! + 3 * (D.logB + 2) := by
+  have h_digits : n₁ + n₂ + n₃ < p ^ (⌈D.logB⌉₊ + 1) :=
+    lt_pow_ceil_add_one_of_le_two_mul_exp hp3 hn
   -- In Legendre's formula the main terms `n / (p - 1)` cancel.
   have h_lower {n : ℕ} (h_le : n ≤ n₁ + n₂ + n₃) :
       (n / (p - 1) - (D.logB + 2) : ℝ) ≤ padicValNat p n ! :=
-    (D.padicValNat_factorial_mem_Icc_of_le hp3 ((cast_le.2 h_le).trans hn)).1
+    (D.padicValNat_factorial_mem_Icc_of_lt_pow (h_le.trans_lt h_digits)).1
   have h_upper : (padicValNat p (n₁ + n₂ + n₃)! : ℝ) ≤ (n₁ + n₂ + n₃ : ℕ) / (p - 1) :=
-    (D.padicValNat_factorial_mem_Icc_of_le hp3 hn).2
+    (D.padicValNat_factorial_mem_Icc_of_lt_pow h_digits).2
   rw [cast_add, cast_add, add_div, add_div] at h_upper
   linarith [h_lower (n := n₁) (by lia), h_lower (n := n₂) (by lia), h_lower (n := n₃) (by lia)]
 
