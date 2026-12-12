@@ -97,17 +97,14 @@ lemma summable_posPart_sub_weight (D : Data P) (p : ℕ) (y : ℝ) (σ : D.Φ) :
     exact sup_le ((sub_le_self _ (cast_nonneg _)).trans (le_norm_self _)) (norm_nonneg _)
   · simp
 
-/-- Sparseness along the powers of `-p`: for a prime `p ≤ k = D.k` that does not split in
-`K = ℚ(√-d)`, that is `χ_K(p) = chiK P.d p ≠ 1`, and `0 < i < j < l₀`, the places `σ`, `(-p) ^ i σ`,
-`(-p) ^ j σ`, distinct or not, are not all `b`-places. -/
+/-- Sparseness along the powers of `-p`: if `p ≤ k = D.k` is prime and coprime to `q₀`, and
+`0 < i < j < l₀`, the places `σ`, `(-p) ^ i σ`, and `(-p) ^ j σ` cannot all be `b`-places. -/
 lemma notMem_bPlaces_of_two_partners (D : Data P) {p : ℕ} (hp : p.Prime)
-    (h_nonsplit : chiK P.d p ≠ 1)
+    (h_coprime : IsCoprime (-p : ℤ) P.q₀)
     (hk : p ≤ D.k) (σ : D.Φ) (i j : ℕ) (hi : 0 < i) (hij : i < j) (hj : j < l₀ D.towerExp)
     (hσ : σ ∈ D.bPlaces) (hσi : D.placeOfInt (-p) ^ i * σ ∈ D.bPlaces)
     (hσj : D.placeOfInt (-p) ^ j * σ ∈ D.bPlaces) : False := by
   have : Fact p.Prime := ⟨hp⟩
-  have h_not_dvd : ¬p ∣ P.q₁ 0 := fun h ↦ h_nonsplit (P.chiK_eq_one_of_dvd h)
-  have h_coprime : IsCoprime (-p : ℤ) P.q₀ := (isCoprime_q₀_of_not_dvd h_not_dvd).neg_left
   -- The two ratios are `(-p) ^ i = ± p ^ i` and `(-p) ^ j = ± p ^ j`.
   -- Sparseness is stated modulo `ordCompl[p] q₁`, the part of `q₁` prime to `p`.
   have h_ratio (n : ℕ) :
@@ -154,6 +151,13 @@ lemma inert (h : D.IsNearPair p τ e) : chiK P.d p = -1 := h.inert_and_odd.1
 /-- The prime of a near pair does not split in the quadratic extension. -/
 lemma nonsplit (h : D.IsNearPair p τ e) : chiK P.d p ≠ 1 := by norm_num [h.inert]
 
+/-- The negative of the prime of a near pair is coprime to `q₀`. -/
+private lemma isCoprime_neg_q₀ (h : D.IsNearPair p τ e) (hp : p.Prime) :
+    IsCoprime (-p : ℤ) P.q₀ := by
+  have : Fact p.Prime := ⟨hp⟩
+  have h_not_dvd : ¬p ∣ P.q₁ 0 := fun h_dvd ↦ h.nonsplit (P.chiK_eq_one_of_dvd h_dvd)
+  exact (isCoprime_q₀_of_not_dvd h_not_dvd).neg_left
+
 /-- The exponent `e` of any near pair `(τ, e)` is an odd integer. -/
 lemma odd (h : D.IsNearPair p τ e) : Odd e := h.inert_and_odd.2
 
@@ -177,7 +181,7 @@ lemma exponent_unique {e' : ℕ} (hp : p.Prime) (hk : p ≤ D.k) (h : D.IsNearPa
   wlog hlt : e < e' generalizing e e' with h_symm
   · exact h_symm h' h (Ne.symm hne) (by lia)
   -- For `e < e'` the `b`-places `τ`, `-p ^ e τ`, `-p ^ e' τ` are a triple that sparseness excludes.
-  exact D.notMem_bPlaces_of_two_partners hp h.nonsplit hk τ e e' h.pos hlt
+  exact D.notMem_bPlaces_of_two_partners hp (h.isCoprime_neg_q₀ hp) hk τ e e' h.pos hlt
     (by linarith [h'.two_mul_lt]) h.start_mem h.pow_mul_mem h'.pow_mul_mem
 
 /-- For a prime `p ≤ k = D.k`, two near pairs `(τ, e)`, `(τ', e')` with the same end are equal. -/
@@ -194,7 +198,7 @@ lemma eq_and_eq_of_partner_eq {τ' : D.Φ} {e' : ℕ} (hp : p.Prime) (hk : p ≤
   obtain rfl : τ = D.placeOfInt (-p) ^ (e' - e) * τ' := by
     apply mul_left_cancel (a := D.placeOfInt (-p) ^ e)
     rw [← h.partner_eq, h_end, h'.partner_eq, ← mul_assoc, pow_mul_pow_sub _ hlt.le]
-  exact D.notMem_bPlaces_of_two_partners hp h.nonsplit hk τ' (e' - e) e' (Nat.sub_pos_of_lt hlt)
+  exact D.notMem_bPlaces_of_two_partners hp (h.isCoprime_neg_q₀ hp) hk τ' (e' - e) e' (Nat.sub_pos_of_lt hlt)
     (Nat.sub_lt h'.pos h.pos) (by linarith [h'.two_mul_lt]) h'.start_mem h.start_mem h'.pow_mul_mem
 
 /-- For a prime `p ≤ D.k`, the end `-p ^ e τ` of a near pair `(τ, e)` is not the start `τ'`
@@ -205,7 +209,7 @@ lemma end_ne_start {τ' : D.Φ} {e' : ℕ} (hp : p.Prime) (hk : p ≤ D.k) (h : 
   rintro rfl
   have h_end : D.placeOfInt (-p) ^ (e' + e) * τ ∈ D.bPlaces := by
     simpa only [pow_add, mul_assoc, h.partner_eq] using h'.pow_mul_mem
-  exact D.notMem_bPlaces_of_two_partners hp h.nonsplit hk τ e (e' + e) h.pos
+  exact D.notMem_bPlaces_of_two_partners hp (h.isCoprime_neg_q₀ hp) hk τ e (e' + e) h.pos
     (lt_add_of_pos_left e h'.pos) (by linarith [h.two_mul_lt, h'.two_mul_lt]) h.start_mem
       h.pow_mul_mem h_end
 
