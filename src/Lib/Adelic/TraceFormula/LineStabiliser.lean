@@ -469,12 +469,16 @@ private lemma exists_col_reduceGL_eq (i : n) (hz : z ≠ 0) :
     ∃ l : localIntGL n w, (reduceGL l).val.col i = z :=
   (reduceGL_surjective (w := w)).exists.mp (exists_col_eq i hz)
 
-/-- For a vector `y` fixed by the stabiliser `J_line` of the line of `e_i` modulo `w` and `z ≠ 0`,
+/-- For a vector `y` fixed by the stabiliser `J_line` of the line of `e_i` modulo `w`,
 the vector `y[z] = lineTranslate i ρ y z` is the translate of `y` by any `k` in `GL_n(𝒪)` whose
 reduction modulo `w` takes `e_i` to a multiple of `z`. -/
 lemma lineTranslate_eq_apply_of_col_eq_smul (hy : y ∈ levelSpace ρ (lineStabilizer w i))
-    (hz : z ≠ 0) {c : ResField w} (hk : (reduceGL k).val.col i = c • z) :
+    {c : ResField w} (hk : (reduceGL k).val.col i = c • z) :
     lineTranslate i ρ y z = ρ k.val y := by
+  have hz : z ≠ 0 := by
+    apply right_ne_zero_of_smul (a := c)
+    rw [← hk, ← mulVec_single_one]
+    exact (smul_ne_zero_iff_ne (reduceGL k)).2 (by simp)
   set k₀ : localIntGL n w := Function.invFun (fun k : localIntGL n w ↦ (reduceGL k).1.col i) z
   have h_col : (reduceGL k₀).val.col i = z :=
     Function.invFun_eq (f := fun k : localIntGL n w ↦ (reduceGL k).val.col i)
@@ -490,7 +494,7 @@ lemma lineTranslate_eq_self (hy : y ∈ levelSpace ρ (lineStabilizer w i)) (hz 
   have h_col : (reduceGL (1 : localIntGL n w)).val.col i = c⁻¹ • c • Pi.single i 1 := by
     rw [inv_smul_smul₀ (left_ne_zero_of_smul hz), ← mulVec_single_one,
       show reduceGL (1 : localIntGL n w) = 1 from reduceGL.map_one, Units.val_one, one_mulVec]
-  rw [lineTranslate_eq_apply_of_col_eq_smul hy hz h_col, Subgroup.coe_one, map_one,
+  rw [lineTranslate_eq_apply_of_col_eq_smul hy h_col, Subgroup.coe_one, map_one,
     one_apply_eq_self]
 
 /-- For a vector `y` fixed by the stabiliser `J_line` of the line of `e_i` modulo `w`, a vector
@@ -500,13 +504,11 @@ lemma apply_lineTranslate (hy : y ∈ levelSpace ρ (lineStabilizer w i)) (hz : 
     (k : localIntGL n w) :
     ρ k.val (lineTranslate i ρ y z) = lineTranslate i ρ y ((reduceGL k).val *ᵥ z) := by
   obtain ⟨l, rfl⟩ := exists_col_reduceGL_eq i hz
-  have h_ne : (reduceGL k).val *ᵥ (reduceGL l).val.col i ≠ 0 :=
-    (smul_ne_zero_iff_ne (reduceGL k)).2 hz
   have h_col : (reduceGL (k * l)).val.col i =
       (1 : ResField w) • (reduceGL k).val *ᵥ (reduceGL l).val.col i := by
     rw [one_smul, reduceGL_mul, Units.val_mul, col_mul_eq_mulVec_col]
-  rw [lineTranslate_eq_apply_of_col_eq_smul hy hz (one_smul _ _).symm,
-    lineTranslate_eq_apply_of_col_eq_smul hy h_ne h_col, Subgroup.coe_mul,
+  rw [lineTranslate_eq_apply_of_col_eq_smul hy (one_smul _ _).symm,
+    lineTranslate_eq_apply_of_col_eq_smul hy h_col, Subgroup.coe_mul,
     map_mul, mul_apply_eq_comp]
 
 /-- Let `y` be fixed by `J_line`, let `k` be in `GL_n(𝒪)` and let `S`, `S'` be sets of vectors with
@@ -654,8 +656,7 @@ lemma raiseCosetRep_apply_lineLower [Fintype (ResField w)] [DecidableEq (ResFiel
     have hz_one : z i = 1 := (mem_filter.1 hz).2
     have h_col : (reduceGL (liftMatrix (updateCol 1 i z))).val.col i = (1 : ResField w) • z := by
       rw [col_reduceGL_liftMatrix_updateCol hz_one, one_smul]
-    have hz_ne : z ≠ 0 := Function.ne_iff.2 ⟨i, hz_one.trans_ne one_ne_zero⟩
-    rw [lineTranslate_eq_apply_of_col_eq_smul hy hz_ne h_col, lowerCosetRep, ← mul_apply_eq_comp,
+    rw [lineTranslate_eq_apply_of_col_eq_smul hy h_col, lowerCosetRep, ← mul_apply_eq_comp,
       ← map_mul,
       mul_inv_cancel_left]
   have h_move : ρ b.val (∑ z : n → ResField w with ξ ⬝ᵥ z = 1, lineTranslate i ρ y z) =
