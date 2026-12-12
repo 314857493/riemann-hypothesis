@@ -287,12 +287,10 @@ lemma exists_unitary_sub_one_eq_inclMatrix {u : Matrix X X ℂ} {Y : Type}
       signMatrix ε from
     ⟨U.of IsHermitianInvolution.isUnit _ h_form, by simp⟩
   calc (1 + Q * (u - 1) * Qᴴ)ᴴ * signMatrix ε * (1 + Q * (u - 1) * Qᴴ)
-      = signMatrix ε + Q * (uᴴ - 1) * (Qᴴ * signMatrix ε) + signMatrix ε * Q * (u - 1) * Qᴴ +
-          Q * (uᴴ - 1) * (Qᴴ * (signMatrix ε * Q)) * (u - 1) * Qᴴ := by
-        simp [Matrix.add_mul, Matrix.mul_add, Matrix.mul_assoc]
-        abel
-    _ = signMatrix ε + Q * ((uᴴ - 1) + (u - 1) + (uᴴ - 1) * (u - 1)) * Qᴴ := by
-        simp [hQ_sgn, hQ_sgn', hQ_iso, Matrix.add_mul, Matrix.mul_add, Matrix.mul_assoc, add_assoc]
+      = signMatrix ε + Q * ((uᴴ - 1) + (u - 1) + (uᴴ - 1) * (u - 1)) * Qᴴ := by
+        simp [hQ_sgn', Matrix.add_mul, Matrix.mul_add, Matrix.mul_assoc]
+        rw [← Matrix.mul_assoc (signMatrix ε) Q, hQ_sgn, ← Matrix.mul_assoc Qᴴ Q, hQ_iso]
+        simp only [Matrix.one_mul, add_assoc]
     _ = signMatrix ε := by simp [h_expand, hu]
 
 variable {e : X ⊕ Fin M ≃ n} {φ : S → ℂ}
