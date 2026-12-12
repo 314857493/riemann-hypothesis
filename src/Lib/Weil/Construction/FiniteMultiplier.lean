@@ -216,9 +216,9 @@ lemma traceOneAdele_mem : traceOneAdele ∈ Ô E := algebraMap_mem_Ô.mpr isInte
 lemma traceOneAdele_add_star : traceOneAdele + star traceOneAdele = (1 : 𝔸f E) := by
   simp [traceOneAdele, WeilData.traceOne, ← map_add, ← add_div]
 
-omit [WeilData E] in
 /-- Twice the finite adele `½` is `1`. -/
-lemma two_mul_half : 2 * half = (1 : 𝔸f E) := by norm_num [half, two_mul, ← map_add]
+lemma two_mul_half {E : Type*} [Field E] [NumberField E] :
+    2 * half = (1 : 𝔸f E) := by norm_num [half, two_mul, ← map_add]
 
 omit [WeilData E] in
 /-- The finite adele `½` is fixed by the involution `star`. -/
