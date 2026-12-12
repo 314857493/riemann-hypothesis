@@ -1050,10 +1050,8 @@ lemma modKernel_one_of_isEmpty [IsEmpty b] {t : b → ℤˣ} {s : n → ℤˣ} (
   obtain rfl : x = 1 := Subsingleton.eq_one x
   have h_triv : G.onHom ((1 : G E t), g) = 1 := Subsingleton.eq_one _
   -- The datum is the vacuum, and the only lattice vector is `0`.
-  have h_vac : (V'.hom W).vacElem 0 = 1 := by
-    simp [vacElem_apply_eq_prod_lineTheta, funext_iff, Fintype.prod_empty]
-  simp [modKernel, modDatum, pairTheta, pairWeil, h_triv, h_vac, Modulus.liftFn_one,
-    schrodingerOp_boxIndicator, Modulus.isConjDisjoint_places]
+  simp [modKernel, modDatum, pairTheta, pairWeil, h_triv, vacElem_apply_of_isEmpty,
+    Modulus.liftFn_one, schrodingerOp_boxIndicator, Modulus.isConjDisjoint_places]
 
 /-- For a space `V'` of rank zero and a hermitian space `W` with signs `s`, the integral over the
 quotient of `U(V')` by its rational points (`quotMeasure`) of `α (det x)⁻¹` times the theta kernel
