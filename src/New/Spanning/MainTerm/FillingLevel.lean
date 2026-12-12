@@ -394,6 +394,10 @@ lemma forall_charOnPlaces_mul_eq_one_iff (a : LocProd T) :
     _ ↔ adeleOfLocal T a ∈ Ô E := S.forall_selfDualChar_mul_eq_one_iff _
     _ ↔ a ∈ O := by simp [mem_Ô_iff T]
 
+section
+
+variable {E : Type} [Field E] [NumberField E] {T : Finset (FinPlace E)}
+
 open Valued in
 /-- The product over the places `w` of `T` of the functions `1 + √(‖x w‖⁻¹ - 1)` is locally
 integrable. -/
@@ -421,6 +425,8 @@ lemma ofReal_genIndex_le_enorm_prod_sq (x : LocProd T) :
       exact h_real _
     _ ≤ ‖∏ w : T, (1 + √(‖x w‖⁻¹ - 1)) ^ 2‖ₑ := Real.ofReal_le_eNorm _
     _ = _ := by rw [Finset.prod_pow, eNorm_pow]
+
+end
 
 variable [T.StarStable]
 
