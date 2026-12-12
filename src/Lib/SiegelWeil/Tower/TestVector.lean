@@ -486,7 +486,8 @@ variable {E : Type} [Field E] [CMType E] {n n' r r' : Type} [Fintype n]
 
 /-- The component at an infinite place of a product of adelic matrices is the product of the
 components. -/
-lemma atRealPlace_mul {a b c : Type} [Fintype b] (M : Matrix a b (𝔸 E)) (N : Matrix b c (𝔸 E))
+lemma atRealPlace_mul {E : Type} [Field E] [NumberField E] {a b c : Type} [Fintype b]
+    (M : Matrix a b (𝔸 E)) (N : Matrix b c (𝔸 E))
     (w : InfinitePlace E) : atRealPlace (M * N) w = atRealPlace M w * atRealPlace N w := by
   ext i j
   simp [Matrix.mul_apply, Prod.fst_sum]
