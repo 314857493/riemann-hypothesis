@@ -91,10 +91,7 @@ lemma conjTranspose_mul_isotropicShear :
       conjTranspose_conjTranspose, hz, neg_smul, sub_eq_add_neg]
   have h_sq' : z • (x * xᴴ) * (z • (x * xᴴ)) = 0 := by rw [smul_mul_smul_comm, h_sq, smul_zero]
   rw [h_adj, Matrix.mul_one]
-  calc (1 - z • (x * xᴴ)) * (1 + z • (x * xᴴ)) = 1 - z • (x * xᴴ) * (z • (x * xᴴ)) := by
-        rw [sub_mul, one_mul, mul_add, mul_one]
-        abel
-    _ = 1 := by rw [h_sq', sub_zero]
+  rw [← (Commute.one_left _).mul_self_sub_mul_self_eq', one_mul, h_sq', sub_zero]
 
 /-- The shear `1 + z x xᴴ` as an element of the finite unitary group, for `z̄ = -z` and an
 isotropic frame `x` (`xᴴ x = 0`). -/
