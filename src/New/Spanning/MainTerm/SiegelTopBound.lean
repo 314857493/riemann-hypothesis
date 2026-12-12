@@ -350,27 +350,23 @@ lemma siegel_constant_eq (hT_N : (S.N : E)⁻¹ ∈ ratIntegralOff T)
   simp [siegelConst, β, mul_conj', sq, div_pow, ← h_rank, mul_add, Finset.prod_pow]
   field
 
-/-- Let `Ψ` be a function of compact support on the vectors of the whole space over the product
-`LocProd T` of the completions at `T`. For `x` in the definite part `X₀` (basis `𝔰.κ`) let
-`vectorOfLastEntry π τ x` be `x - (π π̄)⁻¹ τ z` in the basis `besselLatticeBasis 𝔰 π`, with `z` the
-last frame vector. Then the function on adelic vectors `y` of `X₀` that is
-`Ψ (vectorOfLastEntry π τ y_T)`, with `y_T` the part of `y` at `T`, times the indicator of the
-vectors integral off `T` has compact support. -/
+/-- If the restriction of `Ψ` along `vectorOfLastEntry π τ` has compact support, then the
+corresponding function on adelic vectors, cut off to vectors integral off `T`, has compact
+support. -/
 lemma hasCompactSupport_testFunction {Ψ : (𝔰.BesselIndex → LocProd T) → ℝ≥0}
-    (hΨ : HasCompactSupport Ψ) (π : (LocProd T)ˣ) (τ : LocProd T) :
+    (π : (LocProd T)ˣ) (τ : LocProd T)
+    (hΨ : HasCompactSupport (Ψ ∘ vectorOfLastEntry π τ)) :
     HasCompactSupport ((intVectors (integralOff T) 𝔰.κ : Set (𝔰.κ → 𝔸f E)).indicator
       fun y : 𝔰.κ → 𝔸f E ↦ Ψ (vectorOfLastEntry π τ (evalPlaces T ∘ y))) := by
-  -- A vector in the support is an integral vector plus the extension by zero of its part at
-  -- `T`, and that part is read off a point of the support of `Ψ`.
-  let part (e : 𝔰.BesselIndex → LocProd T) (i : 𝔰.κ) : 𝔸f E :=
-    adeleOfLocal T (((besselLatticeBasis 𝔰 π).val *ᵥ e) (𝔰.indexX₀ i))
+  -- Subtracting the extension of the components at `T` leaves an integral vector everywhere.
+  let part (e : 𝔰.κ → LocProd T) (i : 𝔰.κ) : 𝔸f E := adeleOfLocal T (e i)
   refine .of_support_subset_isCompact
     ((hΨ.image (f := part) (by fun_prop)).add stdLattice.isCompact_stdLattice) ?_
   rw [support_indicator]
   rintro y ⟨hy_int, hy_supp⟩
-  let e : 𝔰.BesselIndex → LocProd T := vectorOfLastEntry π τ (evalPlaces T ∘ y)
+  let e : 𝔰.κ → LocProd T := evalPlaces T ∘ y
   have h_int : ∀ i : 𝔰.κ, (y - part e) i ∈ Ô E := fun i ↦ by
-    simpa [e, part, vectorOfLastEntry, sub_adeleOfLocal_mem_iff] using hy_int i
+    simpa [e, part, sub_adeleOfLocal_mem_iff] using hy_int i
   exact ⟨part e, ⟨e, subset_closure hy_supp, rfl⟩, y - part e, h_int, add_sub_cancel ..⟩
 
 section Level
@@ -830,7 +826,8 @@ theorem IsFillingData.siegel_sum_le_lintegral_sphere [S.IsAdmissible]
         ℝ≥0) : ℝ) : ℝ) : ℂ) = C * normDensity f β)⟩ :=
     classSum_eq_mul_normDensity (by lia) S.sourceLevel f
       (fun k hk ↦ hF.testFunction_mulVec Ψ_inv t hk)
-      (hasCompactSupport_testFunction Ψ_supp π t') hβ hβ_pos
+      (hasCompactSupport_testFunction π t'
+        (Ψ_supp.comp_isClosedEmbedding isClosedEmbedding_vectorOfLastEntry)) hβ hβ_pos
   set I : ℝ≥0∞ := ∫⁻ y, (Ψ (vectorOfLastEntry π (ratToPlaces T t) y) : ℝ≥0∞)
     ∂P.normFiberMeasure 𝔰.κ (lastEntrySphereIndex π (ratToPlaces T t))
   calc
