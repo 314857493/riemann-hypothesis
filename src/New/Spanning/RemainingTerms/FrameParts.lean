@@ -127,6 +127,10 @@ lemma colLattice_smul {σ ι : Type} [Fintype ι] (a : (𝔸f E)ˣ) (M : Matrix 
   ext w
   simp [colLattice, Submodule.mem_smul_pointwise_iff_exists, Units.smul_def]
 
+section
+
+variable {E : Type} [Field E] [NumberField E]
+
 /-- If the finite adelic image of a rational vector lies in `d • L`, dividing the vector by
 the nonzero rational number represented by `d` puts its image in `L`. -/
 lemma inv_smul_mem_of_finAdele_mem_smul {ι : Type} {v : ι → E}
@@ -146,6 +150,8 @@ lemma isIntMatrix_mul_finAdeleMatrix_inv_smul {σ κ n : Type} [Fintype κ] {H :
     (h_mem : ∀ i : n, ((↑) : E → 𝔸f E) ∘ v.col i ∈ d • preimageLattice (Ô E) H) :
     IsIntMatrix (Ô E) (H * finAdeleMatrix (δ⁻¹ • v)) := by
   exact fun r i ↦ (inv_smul_mem_of_finAdele_mem_smul hδ hd (h_mem i)) r
+
+end
 
 section
 
