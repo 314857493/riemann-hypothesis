@@ -20,6 +20,7 @@ public import TauCeti.RepresentationTheory.Character.Twist
 import TauCeti.RepresentationTheory.Continuous.FromCharacter
 public import TauCeti.RepresentationTheory.OfGL
 import TauCeti.RepresentationTheory.Semisimple.CharacterCancellation
+import TauCeti.RepresentationTheory.Semisimple.Restriction
 import TauCeti.RepresentationTheory.Semisimple.SemiprimeSpan
 import TauCeti.RepresentationTheory.Semisimple.TraceForm
 public import Lib.General.NumberTheory.CoefficientRings
@@ -367,16 +368,22 @@ lemma isTraceNondeg_iff_isSemisimpleRepresentation [CharZero k] (r : G →* GL n
 
 variable {r : G →* GL n k} [Ring B] [Group H] [Algebra k B] [Module.Finite k B] (ρ : G →* B)
 
-variable [IsAlgClosed k] in
-/-- Clifford's theorem for the trace form. Let `k` be algebraically closed of characteristic zero.
-If the trace form of `r : G →* GL n k` is non-degenerate and `f : H →* G` has normal range, then
-the trace form of `r ∘ f` is non-degenerate. -/
+/-- Clifford's theorem for the trace form. Over a field of characteristic zero, if the trace form
+of `r : G →* GL n k` is non-degenerate and `f : H →* G` has normal range, then the trace form of
+`r ∘ f` is non-degenerate. -/
 lemma IsTraceNondeg.comp [CharZero k]
     (h : IsTraceNondeg r) (f : H →* G) (h_normal : f.range.Normal) :
     IsTraceNondeg (r.comp f) := by
-  -- the span of `r (f H)` is the image of a product of matrix algebras
-  obtain ⟨b, d, _, s, F, -, s_span, hF⟩ := exists_wedderburn _ f h.hasSemiprimeSpan h_normal
-  exact of_span_piMatrix F s_span hF
+  let σ := Representation.ofGL r
+  have : σ.IsSemisimpleRepresentation := (isTraceNondeg_iff_isSemisimpleRepresentation r).1 h
+  have h_restrict := σ.isSemisimpleRepresentation_comp_subtype f.range
+  have h_comp : Representation.IsSemisimpleRepresentation
+      ((σ.comp f.range.subtype).comp f.rangeRestrict) :=
+    (MonoidHom.isSemisimpleRepresentation_comp_surjective_iff _ f.rangeRestrict_surjective _).2
+      h_restrict
+  have h_rep : Representation.ofGL (r.comp f) = (σ.comp f.range.subtype).comp f.rangeRestrict :=
+    MonoidHom.ext fun g ↦ by simp [σ, Representation.ofGL_apply]
+  exact (isTraceNondeg_iff_isSemisimpleRepresentation (r.comp f)).2 (h_rep ▸ h_comp)
 
 /-- Brauer–Nesbitt in the form used here: over a field `k` of characteristic
 `0`, let `r` have non-degenerate trace form, `ρ : G →* B` into a finite-dimensional algebra have
