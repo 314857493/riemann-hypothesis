@@ -140,7 +140,7 @@ lemma associated_smul_E (g : Gp p) : Associated c.E.val (g • c.E.val) := by
   -- `E` generates the kernel of `θ`, which every `g` preserves, so `E` divides each translate.
   have h_dvd (g : Gp p) : c.E.val ∣ g • c.E.val := by
     simp [c.associated_E_xi.dvd_iff_dvd_left, ← theta_eq_zero_iff_xi_dvd, theta_E]
-  exact (associated_smul_of_dvd g h_dvd).symm
+  exact (associated_smul_of_dvd g (h_dvd g) (h_dvd g⁻¹)).symm
 
 /-- For every `a`, the element `[ε] ^ p ^ a - 1 = φ^a μ` of `A_inf` is associated to the product
 of `τ = [ε^{1/p}] - 1` and the `φ^b E = c.frobE b` for `b ≤ a`. Here `[ε]` is the Teichmüller lift
