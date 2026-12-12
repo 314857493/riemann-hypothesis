@@ -3,7 +3,9 @@ name: challenge files
 # The Comparator challenge files say what the proof is judged against, so a pull request may not
 # change them. `Challenge.lean` imports `src/Statements.lean`, which defines the propositions that
 # four of the five theorems state, and `src/Main.lean` imports it as well. Comparator would accept
-# a change there, since both sides would see it, so it is a challenge file too.
+# a change there, since both sides would see it, so it is a challenge file too. The second
+# Comparator setup, with formal-conjectures' statements, has its three challenge files in
+# `comparator/`.
 #
 # Comparator builds `Challenge` and `Main` with Lake, so the build configuration decides which files
 # those names stand for and which Mathlib they import. Leaving the three files as they are, a pull
@@ -12,12 +14,15 @@ name: challenge files
 # So this also fails a pull request that
 #
 # - adds or changes `lakefile.lean`;
-# - changes `lakefile.toml` other than in Mathlib's `rev`, `leanOptions`, `defaultTargets`, the
-#   `lean_exe` entries and the `[cache]` block: the libraries, `srcDir`, Lean's arguments and the
-#   rest stay as they are;
+# - changes `lakefile.toml` other than in a requirement's `rev`, `leanOptions`, `defaultTargets`,
+#   the `lean_exe` entries and the `[cache]` block, or by adding a `[[require]]` that gives only
+#   `name`, `git` and `rev`, under a name no other requirement has, with an address the next rule
+#   accepts: the requirements already there, the libraries, `srcDir`, Lean's arguments and the rest
+#   stay as they are;
 # - changes the settings of `lake-manifest.json` other than its packages, changes the address of
 #   Mathlib there, or lists a package that is not a Git repository of leanprover-community or
-#   leanprover on GitHub, nor one of the repositories in `TRUSTED_REPOS` below (Tau Ceti);
+#   leanprover on GitHub, nor one of the repositories in `TRUSTED_REPOS` below (Tau Ceti,
+#   Literature Links);
 # - names a toolchain in `lean-toolchain` other than a release of leanprover/lean4;
 # - adds files under `.lake/`.
 #
@@ -81,7 +86,9 @@ jobs:
                 comparator/FormalConjecturesChallenge.lean comparator/formal-conjectures.json
                 comparator/formal-conjectures-export-targets.txt" ;;
             *)
-              frozen="Challenge.lean comparator.json src/Statements.lean" ;;
+              frozen="Challenge.lean comparator.json src/Statements.lean
+                comparator/FormalConjecturesChallenge.lean comparator/formal-conjectures.json
+                comparator/formal-conjectures-export-targets.txt" ;;
           esac
           git init -q pr
           git -C pr remote add origin "https://github.com/$REPO"
@@ -130,12 +137,16 @@ jobs:
           import json, re, subprocess, sys, tomllib
 
           head, *forks = sys.argv[1:]
-          # What a pull request may change in lakefile.toml, besides the `rev` of a `require`.
+          # What a pull request may change in lakefile.toml, besides the `rev` of a `require` and a
+          # new `require` of a trusted repository.
           FREE = {"leanOptions", "defaultTargets", "lean_exe", "cache"}
-          TRUSTED = ("https://github.com/leanprover-community/", "https://github.com/leanprover/")
+          # The whole address has to match, not a prefix of it: git clones
+          # https://github.com/leanprover/../someone/repository, and gets someone's repository.
+          TRUSTED = re.compile(r"https://github\.com/(leanprover-community|leanprover)/(?!\.\.?$)[A-Za-z0-9._-]+")
           # Repositories outside those two that a maintainer has agreed to depend on, each by its
           # exact address as it appears in lake-manifest.json. See the note at the top of this file.
-          TRUSTED_REPOS = {"https://github.com/TauCetiProject/TauCeti"}
+          TRUSTED_REPOS = {"https://github.com/TauCetiProject/TauCeti",
+                           "https://github.com/mathlib-initiative/literature-links"}
           errors = []
 
           def error(path, message):
@@ -153,12 +164,29 @@ jobs:
               return subprocess.run(["git", "-C", "pr", "cat-file", "blob", found[1]],
                                     capture_output=True, check=True).stdout.decode()
 
+          def trusted(url):
+              return isinstance(url, str) and bool(TRUSTED.fullmatch(url) or url in TRUSTED_REPOS)
+
           def lakefile(text):
+              """What a pull request may not change in lakefile.toml, and its requirements without
+              their `rev`."""
               config = tomllib.loads(text)
-              view = {key: value for key, value in config.items() if key not in FREE}
-              view["require"] = [{key: value for key, value in require.items() if key != "rev"}
-                                 for require in config.get("require", [])]
-              return view
+              requires = [{key: value for key, value in require.items() if key != "rev"}
+                          for require in config.get("require", [])]
+              return {key: value for key, value in config.items() if key not in FREE | {"require"}}, requires
+
+          def added(old, new):
+              """The requirements in `new` that `old` does not have, or None if those of `old` are
+              not all in `new`, unchanged and in the same order."""
+              rest, extra = iter(new), []
+              for require in old:
+                  for other in rest:
+                      if other == require:
+                          break
+                      extra.append(other)
+                  else:
+                      return None
+              return extra + list(rest)
 
           def manifest(text):
               data = json.loads(text)
@@ -168,9 +196,19 @@ jobs:
           try:
               if any(read(fork, "lakefile.lean") != read(head, "lakefile.lean") for fork in forks):
                   error("lakefile.lean", "This pull request adds or changes lakefile.lean, which Lake reads instead of lakefile.toml.")
-              new = lakefile(read(head, "lakefile.toml") or "")
-              if any(lakefile(read(fork, "lakefile.toml") or "") != new for fork in forks):
-                  error("lakefile.toml", "This pull request changes lakefile.toml other than in Mathlib's rev, leanOptions, defaultTargets, lean_exe or [cache].")
+              new, requires = lakefile(read(head, "lakefile.toml") or "")
+              old = [lakefile(read(fork, "lakefile.toml") or "") for fork in forks]
+              extra = [added(old_requires, requires) for _, old_requires in old]
+              if any(view != new for view, _ in old) or None in extra:
+                  error("lakefile.toml", "This pull request changes lakefile.toml other than in a requirement's rev, leanOptions, defaultTargets, lean_exe or [cache], or by adding a requirement.")
+              names = [require.get("name") for require in requires]
+              for require in requires:
+                  if not any(require in (new_ones or []) for new_ones in extra):
+                      continue
+                  name = require.get("name")
+                  if not (set(require) == {"name", "git"} and isinstance(name, str)
+                          and names.count(name) == 1 and trusted(require["git"])):
+                      error("lakefile.toml", f"The added requirement {name} is not a name, git and rev alone, under a name of its own, for a Git repository of leanprover-community or leanprover on GitHub or one listed in TRUSTED_REPOS in challenge-files.yml.")
               settings, packages = manifest(read(head, "lake-manifest.json") or "{}")
               for fork in forks:
                   old_settings, old_packages = manifest(read(fork, "lake-manifest.json") or "{}")
@@ -180,7 +218,7 @@ jobs:
                       error("lake-manifest.json", "This pull request changes where Mathlib comes from.")
               for name, package in packages.items():
                   url = str(package.get("url"))
-                  if package.get("type") != "git" or not (url.startswith(TRUSTED) or url in TRUSTED_REPOS):
+                  if package.get("type") != "git" or not trusted(url):
                       error("lake-manifest.json", f"The package {name} is not a Git repository of leanprover-community or leanprover on GitHub, nor one listed in TRUSTED_REPOS in challenge-files.yml.")
               toolchain = (read(head, "lean-toolchain") or "").strip()
               if not re.fullmatch(r"leanprover/lean4:v[0-9][0-9A-Za-z.+-]*", toolchain):

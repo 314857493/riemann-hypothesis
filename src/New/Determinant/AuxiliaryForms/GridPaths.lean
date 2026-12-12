@@ -70,6 +70,7 @@ def squares : ∀ {a b : ℕ}, GridPath a₀ b₀ a b → Finset (ℕ × ℕ)
   | a, b, down p => p.squares ∪ range a ×ˢ {b}
   | _, _, right p => p.squares
 
+/-- The column path from `(0, m)` to `(0, m)` along the first column is the empty path `nil`. -/
 lemma column_self : column (le_refl m) = nil := by
   rw [column, Nat.decreasingInduction_self]
 
@@ -115,11 +116,14 @@ lemma bounds_of_mem_squares {p : GridPath a₀ b₀ a b} {s : ℕ × ℕ} (hs : 
 lemma squares_row (m a : ℕ) : (row m a).squares = ∅ := by
   induction a <;> simp [row, squares, *]
 
+section CornerSquares
+
+variable {i j : ℕ} (q : GridPath a₀ b₀ i (j + 1)) (r : GridPath (i + 1) j a b)
+
 /-- Let a path follow `q` to `(i, j + 1)`, step down to `(i, j)`, step right to `(i + 1, j)` and
 follow `r`. Then the unit square with lower left corner `(i, j)` is not among the `squares` of the
 path, the unit squares to the left of its steps down. -/
-lemma notMem_squares_down_right_append {i j : ℕ} (q : GridPath a₀ b₀ i (j + 1))
-    (r : GridPath (i + 1) j a b) : (i, j) ∉ (q.down.right.append r).squares := by
+lemma notMem_squares_down_right_append : (i, j) ∉ (q.down.right.append r).squares := by
   have hq : (i, j) ∉ q.squares := fun h ↦ lt_irrefl i (bounds_of_mem_squares h).1
   have hr : (i, j) ∉ r.squares := fun h ↦ lt_irrefl j (bounds_of_mem_squares h).2.2
   simp [squares_append, squares, hq, hr]
@@ -127,10 +131,11 @@ lemma notMem_squares_down_right_append {i j : ℕ} (q : GridPath a₀ b₀ i (j 
 /-- Let a path follow `q` to `(i, j + 1)`, go to `(i + 1, j)` in two steps and follow `r`. If it
 passes through `(i + 1, j + 1)` instead of `(i, j)`, then its set of `squares`, the unit squares to
 the left of its steps down, gains the square with lower left corner `(i, j)`. -/
-lemma squares_right_down_append {i j : ℕ} (q : GridPath a₀ b₀ i (j + 1))
-    (r : GridPath (i + 1) j a b) :
+lemma squares_right_down_append :
     (q.right.down.append r).squares = insert (i, j) (q.down.right.append r).squares := by
   simp [squares_append, squares, product_singleton, range_add_one]
+
+end CornerSquares
 
 /-- A path from `(a₀, b₀)` to `(a, b)` has a corner `(i, j)`, where it comes down and leaves to the
 right, or ends with a step down, or has no step down (`b = b₀`). -/

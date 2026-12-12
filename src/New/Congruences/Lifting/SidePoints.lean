@@ -4,7 +4,7 @@ public import Mathlib.RingTheory.PicardGroup
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Order.Interval.Finset.Box
 import Mathlib.Topology.Sheaves.Presheaf
-public import New.Congruences.Lifting.CupProductBound
+public import New.Congruences.Lifting.KisinCokernelBound
 public import New.Congruences.Lifting.HodgeExpansion
 import Lib.PadicHodge.Kisin.FrameTheorem
 
@@ -13,13 +13,15 @@ import Lib.PadicHodge.Kisin.FrameTheorem
 
 This file defines windows of integers in which the jumps of lattices in a Kummer chart are required
 to lie. It defines the gap condition that `p` divides no non-zero integer near 0, `b` or `-b`, and
-it bounds sums of `p`-adic valuations over two windows. For one side it defines deep elements of
-the extension, operators of a given cost and points of the extension over constants, and moves
-points by Frobenius. It also defines pairings of sides and the standard points, stops and rule
-bound used by the walk.
+the notion of a generic far window; it bounds sums of `p`-adic valuations over two windows. For one
+side it defines deep elements of the extension, operators of a given cost and points of the
+extension over constants, and moves points by Frobenius. It also defines pairings of sides and the
+standard points, stops and rule bound used by the walk.
 
 ## Main definitions and results
 
+* `New.Lift.IsGenericWindow`: the far window `[b, b + W]` ends at least `η` below `(p - 3) a`,
+  starts above `2 (a + η + W)`, and satisfies the gap condition.
 * `New.Lift.KummerChart.PairingSide.pointsOver`: points of the extension over `p ^ e c`, with
   orders and a depth.
 * `New.Lift.KummerChart.PairingSide.pointsOver_nonempty_of_killsCokernel`,
@@ -81,6 +83,17 @@ lemma NoMultipleNear.eq_zero_of_dvd {p n : ℕ} {b y : ℤ} (h_gap : NoMultipleN
   by_contra hy_ne
   exact h_gap y hy_ne (by grind) h_dvd
 
+/-- The far window `[b, b + W]` is generic for the prime `p`, the exponent `a` and the low window
+`[-η, η]`: it ends below `(p - 3) a`, starts far above the low window, and neither it nor the low
+window is near a nonzero multiple of `p`. -/
+structure IsGenericWindow (p a η W b : ℕ) : Prop where
+  /-- The window ends at least `η` below `(p - 3) a`. -/
+  le : b + W + η ≤ (p - 3) * a
+  /-- The window starts above `2 (a + η + W)`. -/
+  far : 2 * (a + η + W) < b
+  /-- No nonzero multiple of `p` lies within `2 (a + η + W)` of `0` or `± b`. -/
+  gap : NoMultipleNear p (2 * (a + η + W)) b
+
 /-- Among the integers within `n` of `c` at most `2 n / q + 1` are multiples of `q`. -/
 lemma card_filter_dvd_Icc_le (c : ℤ) (n : ℕ) {q : ℕ} (hq : 0 < q) :
     #{k ∈ Icc (c - n) (c + n) | (q : ℤ) ∣ k} ≤ 2 * n / q + 1 := by
@@ -101,21 +114,27 @@ lemma card_filter_dvd_Icc_le (c : ℤ) (n : ℕ) {q : ℕ} (hq : 0 < q) :
     simp only [sub_eq_neg_add _ (c - n), add_mul_ediv_left _ _ hq_pos.ne', add_right_inj] at h_eq
     rw [h_eq]
 
+/-- For a prime `p` and an integer `k` with `|k| ≤ H`, the `p`-adic valuation `v_p(k)` is at most
+the number of exponents `i < ⌊log_p H⌋` such that `p ^ (i + 1) ∣ k`. -/
+private lemma padicValInt_le_card_filter_pow_dvd {p H : ℕ} {k : ℤ} (hp : p.Prime)
+    (hk_le : k.natAbs ≤ H) :
+    padicValInt p k ≤ #{i ∈ range (p.log H) | ((p ^ (i + 1) : ℕ) : ℤ) ∣ k} := by
+  have : Fact p.Prime := ⟨hp⟩
+  have h_log : padicValInt p k ≤ p.log H :=
+    (multiplicity_le_nat_log _).trans (Nat.log_mono_right hk_le)
+  refine (card_range _).ge.trans (card_le_card fun i hi ↦ mem_filter.2 ⟨?_, ?_⟩)
+  · exact mem_range.2 ((mem_range.1 hi).trans_le h_log)
+  · exact_mod_cast (padicValInt_dvd_iff _ _).2 (.inr (mem_range.1 hi))
+
 /-- Let `p` be prime, `n ≤ p m` and `|c| + n ≤ H`. The valuations `v_p(k)` of the integers `k`
 within `n` of `c` add up to at most `4 m + ⌊log_p H⌋`, with `v_p(0) = 0`. -/
 lemma sum_padicValInt_Icc_le {n p m H : ℕ} {c : ℤ} (hp : p.Prime) (hn : n ≤ p * m)
     (hH : |c| + n ≤ H) : ∑ k ∈ Icc (c - n) (c + n), padicValInt p k ≤ 4 * m + p.log H := by
   -- The valuation of `k` is at most the number of `i < log_p H` with `p ^ (i + 1) ∣ k`. For each
   -- `i`, count the multiples of `p ^ (i + 1)` in the interval.
-  have : Fact p.Prime := ⟨hp⟩
   have h_val (k : ℤ) (hk : k ∈ Icc (c - n) (c + n)) :
-      padicValInt p k ≤ #{i ∈ range (p.log H) | ((p ^ (i + 1) : ℕ) : ℤ) ∣ k} := by
-    have hk_le : k.natAbs ≤ H := by grind
-    have h_log : padicValInt p k ≤ p.log H :=
-      (multiplicity_le_nat_log _).trans (Nat.log_mono_right hk_le)
-    refine (card_range _).ge.trans (card_le_card fun i hi ↦ mem_filter.2 ⟨?_, ?_⟩)
-    · exact mem_range.2 ((mem_range.1 hi).trans_le h_log)
-    · exact_mod_cast (padicValInt_dvd_iff _ _).2 (.inr (mem_range.1 hi))
+      padicValInt p k ≤ #{i ∈ range (p.log H) | ((p ^ (i + 1) : ℕ) : ℤ) ∣ k} :=
+    padicValInt_le_card_filter_pow_dvd hp (by grind)
   have h_count (i : ℕ) :
       #{k ∈ Icc (c - n) (c + n) | ((p ^ (i + 1) : ℕ) : ℤ) ∣ k} ≤ 2 * m / p ^ i + 1 := by
     refine (card_filter_dvd_Icc_le c n (pow_pos hp.pos _)).trans (Nat.add_le_add_right ?_ 1)
@@ -210,6 +229,7 @@ namespace PairingSide
 
 section Definitions
 
+/-- Stepping back by distance `0` leaves the letter `i` unchanged. -/
 lemma stepBack_zero (i : k.Letter) : i.stepBack 0 = i := rfl
 
 /-! ### The extension, its kernel, and deep elements -/
@@ -345,7 +365,6 @@ lemma isUnit_letterTeich_sub {i j : k.Letter} (h_ne : j ≠ i) :
 
 /-- Vectors of the two extensions that lie at distinct letters are orthogonal under `P`. -/
 lemma wittPairing_wittFst_eq_zero_of_ne {i j : k.Letter} (h_ne : j ≠ i)
-    {x : S.extensionLattice.Ambient} {y : S'.extensionLattice.Ambient}
     (hx : x ∈ S.extensionLattice.letterPart j) (hy : y ∈ S'.extensionLattice.letterPart i) :
       P.wittPairing (S.wittFst x) (S'.wittFst y) = 0 := by
   -- `ζ` acts at a letter by its Teichmüller lift, and the lifts of `j` and `i` differ by a unit.
@@ -377,14 +396,19 @@ lemma isSafe_sum {u : k.Letter → S.extensionLattice.Ambient}
   rw [IsSafe, h_sum, smul_sum]
   exact sum_mem fun i _ ↦ h_safe i
 
+section FormExtension
+
+variable (W : Submodule BdRPlus BdR) {μ : S.Functional} (hμ : μ ∈ S.forms)
+  (hW : ∀ t : S.Carrier, μ (DiagTensor.mk 1 t) ∈ W)
+include hμ hW
+
 /-- Let `S` be a side of the chart `k`: a lattice `Y` (`S.Carrier`) and a lattice `C`
 (`S.paramLattice`) that indexes crystalline cocycles `S.cocycleMap c` with values in `Y`. Let `μ` be
 an invariant form on `Y`: an `Ainf`-linear map from `W(C^♭) ⊗ Y` to `BdR` that is equivariant on
 `1 ⊗ Y` for the subgroup `k.subgroup` of the chart. If its values on `1 ⊗ Y` lie in the
 `BdRPlus`-submodule `W`, then `μ` sends the cocycle of `c`, restricted to `k.subgroup`, to the
 coboundary `g b - b` of an element `b` of `W`. -/
-lemma exists_mem_form_cocycle_eq_coboundary (W : Submodule BdRPlus BdR) {μ : S.Functional}
-    (hμ : μ ∈ S.forms) (hW : ∀ t : S.Carrier, μ (DiagTensor.mk 1 t) ∈ W) (c : S.paramLattice) :
+lemma exists_mem_form_cocycle_eq_coboundary (c : S.paramLattice) :
     ∃ b ∈ W, ∀ g : k.subgroup,
       μ (DiagTensor.mk 1 ((S.cocycleMap c).val g)) = toGp (g : Γ.G) • b - b := by
   -- Extend `μ` to an equivariant `Bmax`-linear form `Λ`. The cocycle is the coboundary of a period
@@ -415,8 +439,7 @@ lemma exists_mem_form_cocycle_eq_coboundary (W : Submodule BdRPlus BdR) {μ : S.
 by the lattice `C = S.paramLattice`, and let `μ : W(C^♭) ⊗ Y → BdR` be an invariant form with values
 in `W` on `1 ⊗ Y`. Then there is a linear map `f` from `C` to `W` such that `μ` sends the cocycle of
 `c`, restricted to `k.subgroup`, to the coboundary `g ↦ g (f c) - f c`. -/
-lemma exists_linearMap_form_cocycle_eq_coboundary (W : Submodule BdRPlus BdR) {μ : S.Functional}
-    (hμ : μ ∈ S.forms) (hW : ∀ t : S.Carrier, μ (DiagTensor.mk 1 t) ∈ W) :
+lemma exists_linearMap_form_cocycle_eq_coboundary :
     ∃ f : S.paramLattice →ₗ[ℤ_[p]] BdR, (∀ c : S.paramLattice, f c ∈ W) ∧
       ∀ (c : S.paramLattice) (g : k.subgroup),
         μ (DiagTensor.mk 1 ((S.cocycleMap c).val g)) = toGp (g : Γ.G) • f c - f c := by
@@ -439,8 +462,7 @@ lemma exists_linearMap_form_cocycle_eq_coboundary (W : Submodule BdRPlus BdR) {�
 Let `μ` be an invariant form on `Y` whose values on `1 ⊗ Y` lie in `W`. Then some invariant form `ν`
 on the extension restricts to `μ` along the inclusion `S.inclKer` of `Y` and has values in `W` on
 `ainfLattice`, the `Ainf`-span of `1 ⊗ (Y × C)`. -/
-lemma exists_extend_form (W : Submodule BdRPlus BdR) {μ : S.Functional} (hμ : μ ∈ S.forms)
-    (hW : ∀ t : S.Carrier, μ (DiagTensor.mk 1 t) ∈ W) :
+lemma exists_extend_form :
     ∃ ν ∈ S.extensionLattice.forms,
       S.extensionLattice.ainfLattice ≤ (W.restrictScalars Ainf).comap ν ∧ ν ∘ₗ S.inclKer.wittMap =
         μ := by
@@ -459,6 +481,8 @@ lemma exists_extend_form (W : Submodule BdRPlus BdR) {μ : S.Functional} (hμ : 
       sub_add_cancel]
   · rintro _ ⟨⟨t, c⟩, rfl⟩
     simpa [ν, hμ'] using add_mem (hW t) (f_mem c)
+
+end FormExtension
 
 /-- Let `x` lie over a constant at the letter `i` and be deep for `o`. An operator of cost `e` sends
 `x` into every submodule `M` that holds `x` and the points over `0` with orders `o`. -/
@@ -605,6 +629,8 @@ def depthOperator (S : PairingSide O) (g : k.galMonoid) (υ : Ainf) :
       (υ • ⟨k.zTauUnit⁻¹ • (g • x.1 - x.1), zTauUnit_inv_smul_sub_mem_kisinLocAinf g x.2⟩))
     (by simp [← map_add, add_sub_add_comm])
 
+/-- The depth operator `S.depthOperator g υ x` evaluates via the coordinate retraction of
+`υ • zTauUnit⁻¹ • (g • x - x)`. -/
 lemma depthOperator_apply (g : k.galMonoid) (υ : Ainf) (x : S.extensionLattice.kisinLoc) :
     S.depthOperator g υ x = S.extensionLattice.coordRetract
       (υ • ⟨k.zTauUnit⁻¹ • (g • x.1 - x.1), zTauUnit_inv_smul_sub_mem_kisinLocAinf g x.2⟩) :=
@@ -679,6 +705,24 @@ lemma exists_isOperatorOfCost_mem_hodgeFil_succ (S : PairingSide O) (a : ℕ) (n
   have Bx_mem : (B x).val ∈ S.extensionLattice.kisinLocAinf := (B x).property.1
   exact valueAt_smul_sub_mem_hodgeFil_of_sub_const_mem Bx_mem hμ hB_const g
 
+/-- If `n` is maximal among the second coordinates in `I` and `insert ⟨a, n⟩ I` contains `⟨b, k⟩`
+for every `k` in `[lo, hi)`, then `I` already contains `⟨b, m⟩` for every `m` in `[lo, hi')`, where
+`hi'` lowers `hi` from `n + 1` to `n` when `b = a`. -/
+private lemma mem_of_insert_max_cover {I : Finset ((_ : ℕ) × ℤ)} {a b : ℕ} {n lo hi m : ℤ}
+    (h_max : ∀ q ∈ I, q.2 ≤ n)
+    (h_cover : ∀ k : ℤ, lo ≤ k → k < hi → (⟨b, k⟩ : Σ _ : ℕ, ℤ) ∈ insert ⟨a, n⟩ I)
+    (h_le : lo ≤ m) (h_lt : m < if b = a ∧ hi = n + 1 then n else hi) :
+    (⟨b, m⟩ : Σ _ : ℕ, ℤ) ∈ I := by
+  refine mem_of_mem_insert_of_ne (h_cover m h_le (h_lt.trans_le (by
+    split_ifs with h; exacts [h.2 ▸ (lt_add_one n).le, le_rfl]))) fun h_eq ↦ ?_
+  obtain ⟨rfl, rfl⟩ : b = a ∧ m = n := by simpa using h_eq
+  -- here `m + 1 < hi`, so the pair `(b, m + 1)` contradicts the choice of `m`
+  have succ_mem : (⟨b, m + 1⟩ : Σ _ : ℕ, ℤ) ∈ I :=
+    mem_of_mem_insert_of_ne (h_cover (m + 1) (h_le.trans (lt_add_one m).le) (by
+      simp only [true_and] at h_lt; split_ifs at h_lt with h
+      exacts [(lt_irrefl m h_lt).elim, (Int.add_one_le_of_lt h_lt).lt_of_ne' h])) (by simp)
+  exact (lt_add_one m).not_ge (h_max _ succ_mem)
+
 /-- Let `S` be a side of the chart `k` and `I` a finite set of steps `(a, n)`, of cost
 `cost a n = v_p(n) + k.differentBound + 3 a` each. Call `x` deep for orders `o` at the letter `i`
 (`deepElements`) if it lies over a constant at `i` and is fixed by `Γ'` modulo the vectors with
@@ -708,16 +752,8 @@ lemma exists_isOperatorOfCost_and_mem_deepElements (I : Finset ((_ : ℕ) × ℤ
     -- Lower `o' a u` from `n + 1` to `n`. Then `I` covers the rest.
     let low (b : ℕ) (u : ℤ) : ℤ := if b = a ∧ o' b u = n + 1 then n else o' b u
     have cover_low (b : ℕ) (u : ℤ) (hu : u ∈ S.jumpSet (i.stepBack b)) (m : ℤ) (h_le : o b u ≤ m)
-        (h_lt : m < low b u) : (⟨b, m⟩ : Σ _ : ℕ, ℤ) ∈ I := by
-      refine mem_of_mem_insert_of_ne (cover b u hu m h_le (h_lt.trans_le (by
-        simp only [low]; split_ifs with h; exacts [h.2 ▸ (lt_add_one n).le, le_rfl]))) fun h_eq ↦ ?_
-      obtain ⟨rfl, rfl⟩ : b = a ∧ m = n := by simpa using h_eq
-      -- here `m + 1 < o' b u`, so the pair `(b, m + 1)` contradicts the choice of `m`
-      have succ_mem : (⟨b, m + 1⟩ : Σ _ : ℕ, ℤ) ∈ I :=
-        mem_of_mem_insert_of_ne (cover b u hu (m + 1) (h_le.trans (lt_add_one m).le) (by
-          simp only [low, true_and] at h_lt; split_ifs at h_lt with h
-          exacts [(lt_irrefl m h_lt).elim, (Int.add_one_le_of_lt h_lt).lt_of_ne' h])) (by simp)
-      exact (lt_add_one m).not_ge (q_max _ succ_mem)
+        (h_lt : m < low b u) : (⟨b, m⟩ : Σ _ : ℕ, ℤ) ∈ I :=
+      mem_of_insert_max_cover q_max (cover b u hu) h_le h_lt
     have deep_low : A x ∈ S.deepElements i low := A_deep hx low cover_low
     -- `B` keeps the depth `low`; it remains to raise the lowered orders
     obtain ⟨B_const, B_deep⟩ : B (A x) ∈ S.deepElements i low := B_cost.mem_deepElements deep_low
@@ -735,9 +771,8 @@ fixed by `Γ'` modulo the vectors with orders `depth`. Let `x` be such a point. 
 steps `(a, n)` from `depth` to `depth'` at all jumps `u` at the letter `a` steps before `i`, and
 `e'` is at least `e` plus their costs `cost a n = v_p(n) + k.differentBound + 3 a`, then there is a
 point over `p ^ e' • c` with depth `depth'` and orders `improvedOrders orders depth'`. -/
-lemma pointsOver_nonempty_of_costs {e e' : ℕ} {depth depth' orders : ℕ → ℤ → ℤ}
-    {x : S.extensionLattice.Ambient} (hx : x ∈ S.pointsOver c i e orders depth)
-    (I : Finset ((_ : ℕ) × ℤ))
+lemma pointsOver_nonempty_of_costs {depth depth' orders : ℕ → ℤ → ℤ}
+    (hx : x ∈ S.pointsOver c i e orders depth) (I : Finset ((_ : ℕ) × ℤ))
     (cover : ∀ a : ℕ, ∀ u ∈ S.jumpSet (i.stepBack a), ∀ n : ℤ,
       depth a u ≤ n → n < depth' a u → ⟨a, n⟩ ∈ I)
     (h_cost : e + ∑ q ∈ I, cost q.1 q.2 ≤ e') :
@@ -816,7 +851,8 @@ and a linear map `P.toZp : O → ℤ_p`, modulo `p ^ P.exponent`. Its Tate dual 
 `Hom(Y ⊗ Y', O(1))`, extended by `O` through the cocycle of `P`. Pair a vector `n` of this
 extension, tensored with `W(C^♭)`, with `w ⊗ y` by `P.extensionForm`, which sends `(λ, o)` to the
 form `p ^ P.exponent • λ + o • ψ`. The value, reduced modulo `p ^ P.exponent` through `P.toZp`, is
-the pairing `P.wittPairing` of `y` with `w` multiplied by the projection of `n` to `W(C^♭) ⊗ O`. -/
+the pairing `P.wittPairing` of the product of the projection of `n` to `W(C^♭) ⊗ O` and `w` with
+`y`. -/
 lemma map_wittPairing_extensionForm (n : P.tateDualSide.extensionLattice.Ambient) (w : S.Ambient)
     (y : S'.Ambient) :
     DiagTensor.map (mkQ (Ideal.span {(p : ℤ_[p]) ^ P.exponent}) ∘ₗ P.toZp)

@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
+import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.BorelSpace
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Dynamics.Ergodic.Action.Regular
@@ -30,9 +31,8 @@ over `E`. The proof uses a fundamental domain built from a fractional ideal.
 
 ## Main definitions and results
 
-* `New.ψf`: the character of the finite adeles that is trivial on `New.Ô` (`New.ψf_eq_one_of_mem`)
-  and is `𝐞 (tr a)` on `a ∈ E` (`New.ψf_coe`), where `𝐞 t = exp (2πi t)`. These two properties
-  define it, since every finite adele is an element of `E` plus an integral one.
+* `New.ψf`: Tau Ceti's additive character on the finite adeles. It is trivial on `New.Ô`
+  (`New.ψf_eq_one_of_mem`) and is `𝐞 (tr a)` on `a ∈ E` (`New.ψf_coe`).
 * `New.stdAddChar`: its product with `𝐞 (-∑_w 2 re x_w)`. Here `x_w` is the component of the adele
   at the infinite place `w`.
 * `New.volume_Ô`: `volume` on the finite adeles gives `New.Ô` the mass `New.volÔ`. On a completion
@@ -136,38 +136,15 @@ variable (E : Type*) [Field E] [NumberField E]
 
 /-! ### The standard additive character and the mass of the integral adeles -/
 
-/-- The character `𝐞 t = exp (2πi t)` is trivial exactly at the integers. -/
-lemma fourierChar_eq_one_iff {t : ℝ} : 𝐞 t = 1 ↔ ∃ n : ℤ, t = n :=
-  Circle.exp_eq_one.trans (by field_simp)
-
 /-- The number 2^{r₂}/√|disc E|, where r₂ is the number of complex places of E. When E is totally
 complex and the infinite places carry Lebesgue measure, it is the volume of the integral finite
 adeles for which the quotient of the adeles by E has total mass one. -/
 def volÔ : NNReal := 2 ^ InfinitePlace.nrComplexPlaces E / ‖NumberField.discr E‖₊.sqrt
 
-/-- Every class of finite adeles modulo `Ô` contains an element of `E`. -/
-lemma mk_algebraMap_surjective :
-    Function.Surjective ((mk' (Ô E).toAddSubgroup).comp (algebraMap E (𝔸f E) : E →+ 𝔸f E)) := by
-  rintro ⟨x⟩
-  exact (exists_sub_mem_Ô x).imp fun a ha ↦ (eq_iff_sub_mem.mpr ha).symm
-
-/-- For an algebraic integer `a` of `E`, the value `𝐞 (tr a) = exp (2πi Tr_{E/ℚ} a)` is one. -/
-lemma fourierChar_trace_eq_one {a : E} (ha : IsIntegral ℤ a) : 𝐞 (trace ℚ E a) = 1 :=
-  -- the trace of an algebraic integer is an integer
-  fourierChar_eq_one_iff.mpr ⟨trace ℤ (𝓞 E) ⟨a, ha⟩, mod_cast (coe_trace_int ⟨a, ha⟩).symm⟩
-
 /-- The standard additive character of the finite adeles: ψ_f(x) = exp(2πi Tr_{E/ℚ}(a)) for any
 a in E with x − a integral. -/
-def ψf : AddChar (𝔸f E) Circle :=
-  -- `𝐞 ∘ tr` on `E` kills the algebraic integers, so it descends along the surjection
-  -- `E → 𝔸f E ⧸ Ô E`; compose with the quotient map `𝔸f E → 𝔸f E ⧸ Ô E`.
-  toAddMonoidHomEquiv.symm <|
-    AddMonoidHom.comp
-      (((mk' (Ô E).toAddSubgroup).comp (algebraMap E (𝔸f E))).liftOfSurjective
-        (mk_algebraMap_surjective E)
-        ⟨AddMonoidHom.mk' (fun a : E ↦ 𝐞 (trace ℚ E a)) (by aesop (add simp map_add_eq_mul)),
-          fun a ha ↦ fourierChar_trace_eq_one E (algebraMap_mem_Ô.1 (by aesop))⟩)
-      (mk' (Ô E).toAddSubgroup)
+@[no_expose] def ψf : AddChar (𝔸f E) Circle :=
+  TauCeti.GlobalNumberFields.finiteAdeleAddChar E
 
 /-- The standard additive character of `New.𝔸 E` (the adele ring when E is totally complex): the
 product of exp(−2πi ∑_w 2 Re x_w) over the infinite places and ψ_f of the finite part. -/
@@ -196,6 +173,7 @@ instance : IsAddHaarMeasure (volume (α := LocField w)) := isAddHaarMeasure_addH
 @[simp]
 lemma volume_LocInt : volume (LocInt w : Set (LocField w)) = 1 := addHaarMeasure_self
 
+/-- The number `volÔ E` is nonzero. -/
 @[simp]
 lemma volÔ_ne_zero : volÔ E ≠ 0 := by simp [volÔ, discr_ne_zero]
 
@@ -219,15 +197,12 @@ lemma volume_Ô : volume (Ô E : Set (𝔸f E)) = volÔ E := by
 
 /-- On an element `a` of `E` the finite character `ψf` takes the value `exp (2πi Tr_{E/ℚ} a)`. -/
 lemma ψf_coe (a : E) : ψf E a = 𝐞 (trace ℚ E a) := by
-  -- `ψf` is defined by descending `𝐞 ∘ tr` along the surjection `π`
-  let π : E →+ 𝔸f E ⧸ (Ô E).toAddSubgroup := (mk' _).comp (algebraMap E (𝔸f E) : E →+ 𝔸f E)
-  simp only [ψf, AddChar.toAddMonoidHomEquiv_symm_apply, AddMonoidHom.coe_comp, Function.comp_apply]
-  exact congrArg Additive.toMul
-    (AddMonoidHom.liftOfRightInverse_comp_apply π _ _ _ a)
+  rw [ψf, TauCeti.GlobalNumberFields.finiteAdeleAddChar_algebraMap,
+    TauCeti.numberFieldTraceChar_apply]
 
 /-- The finite character `ψf` is trivial on the ring `Ô E` of integral finite adeles. -/
-lemma ψf_eq_one_of_mem {x : 𝔸f E} (h : x ∈ Ô E) : ψf E x = 1 := by
-  simp [ψf, (eq_zero_iff (N := (Ô E).toAddSubgroup) x).mpr h]
+lemma ψf_eq_one_of_mem {x : 𝔸f E} (h : x ∈ Ô E) : ψf E x = 1 :=
+  TauCeti.GlobalNumberFields.finiteAdeleAddChar_apply_of_mem_integralAdeles h
 
 instance : SigmaFinite (volume (α := 𝔸f E)) := inferInstance
 
@@ -263,6 +238,15 @@ lemma Φ_mk_eq_or_star_eq {E : Type*} [Field E] [PlaceEmbedding E] (φ : E →+*
     Φ (InfinitePlace.mk φ) = φ ∨ star (Φ (InfinitePlace.mk φ)) = φ :=
   mk_eq_iff.mp (mk_Φ _)
 
+/-- If the complex embeddings `φ` and `ψ` induce the same infinite place, the identity or complex
+conjugation carries `φ` to `ψ` by a volume-preserving `ℝ`-algebra automorphism of `ℂ`. -/
+lemma exists_measurePreserving_algEquiv_of_mk_eq {K : Type*} [Field K] (φ ψ : K →+* ℂ)
+    (h : InfinitePlace.mk φ = InfinitePlace.mk ψ) :
+    ∃ σ : ℂ ≃ₐ[ℝ] ℂ, MeasurePreserving σ ∧ ∀ x : K, σ (φ x) = ψ x := by
+  rcases mk_eq_iff.mp h with h | h
+  · exact ⟨AlgEquiv.refl, MeasurePreserving.id _, fun x ↦ DFunLike.congr_fun h x⟩
+  · exact ⟨Complex.conjAe, Complex.conjLIE.measurePreserving, fun x ↦ DFunLike.congr_fun h x⟩
+
 variable (E : Type*) [Field E] [PlaceEmbedding E] [NumberField E] (m n : Type*)
   {B I : Type*} [AddCommGroup B] [AddCommGroup I] [TopologicalSpace B]
   (f : I →+ B) (C : Set B) [MeasureSpace B]
@@ -293,30 +277,58 @@ class IsCovolOneLattice (Λ : AddSubgroup B) extends DiscreteTopology Λ, Compac
   /-- Some compact set meets every coset of `Λ`. -/
   exists_compact_cover (Λ) : Λ.IsCocompact
 
+variable {f} in
+/-- If the range of `f` is a covolume-one lattice, there is a compact set into which every point
+can be translated by the image of an element of the source of `f`. -/
+lemma IsCovolOneLattice.exists_compact_cover_of_range (Λ : AddSubgroup B) [IsCovolOneLattice Λ]
+    (hf : f.range = Λ) :
+    ∃ K : Set B, IsCompact K ∧ ∀ x : B, ∃ y : I, f y + x ∈ K := by
+  obtain ⟨K, hK, h_cover⟩ := IsCovolOneLattice.exists_compact_cover Λ
+  refine ⟨K, hK, fun x ↦ ?_⟩
+  obtain ⟨g, hg, hx⟩ := h_cover x
+  obtain ⟨y, rfl⟩ := AddMonoidHom.mem_range.mp (hf.symm ▸ hg)
+  exact ⟨y, hx⟩
+
 variable {E m n f C}
 
+/-- A vector of adeles lies in `ratVectors E n` iff every entry lies in `ratAdeles E`. -/
 lemma mem_ratVectors {x : n → 𝔸 E} : x ∈ ratVectors E n ↔ ∀ i : n, x i ∈ ratAdeles E := by
   simp [ratVectors, ratAdeles, funext_iff, Classical.skolem]
 
+/-- A matrix of adeles lies in `ratMatrices E m n` iff every entry lies in `ratAdeles E`. -/
 lemma mem_ratMatrices {x : Matrix m n (𝔸 E)} :
     x ∈ ratMatrices E m n ↔ ∀ (i : m) (j : n), x i j ∈ ratAdeles E := by
   simp [ratMatrices, ratAdeles, ← ext_iff, Classical.skolem, of.exists_congr_left]
 
+/-- The diagonal adele of `2⁻¹` added to itself equals `1`. -/
 @[simp, grind .]
 lemma toAdele_half_add_half : toAdele (2⁻¹ : E) + toAdele (2⁻¹ : E) = 1 := by
   norm_num [← map_add]
 
+/-- The diagonal adele of `x⁻¹` times that of `x` equals `1` for any nonzero `x : E`. -/
 @[grind .]
 lemma toAdele_inv_mul_cancel {x : E} (hx : x ≠ 0) : toAdele x⁻¹ * toAdele x = 1 := by
   simp [← map_mul, hx]
 
 variable [IsTotallyComplex E] [Fintype n] [IsTopologicalAddGroup B]
-  [SecondCountableTopology B] [T2Space B] [LocallyCompactSpace B]
-  [(volume (α := B)).IsAddHaarMeasure]
 
 /-! ### From a fundamental domain to a lattice -/
 
-omit [T2Space B] in
+omit [MeasureSpace B] [IsTopologicalAddGroup B] in
+/-- If every point of `B` can be translated by an element of `H` into a compact set `C`, then the
+quotient `B ⧸ H` is compact. -/
+private lemma compactSpace_quotient_of_exists_add_mem {H : AddSubgroup B} {C : Set B}
+    (hC : IsCompact C) (h_cover : ∀ x : B, ∃ γ ∈ H, γ + x ∈ C) : CompactSpace (B ⧸ H) := by
+  have h_image : ((↑) : B → B ⧸ H) '' C = Set.univ := top_unique fun q _ ↦
+    let ⟨γ, hγ, h_mem⟩ := h_cover q.out
+    ⟨γ + q.out, h_mem, by simp [hγ]⟩
+  rw [← isCompact_univ_iff, ← h_image]
+  exact hC.image continuous_mk
+
+section
+
+variable [SecondCountableTopology B] [LocallyCompactSpace B] [(volume (α := B)).IsAddHaarMeasure]
+
 /-- If a compact set `C` contains a fundamental domain of volume one for `f : I →+ B`
 (`HasFundDomain f C`), then for a finite index type `n` the power `C^n` contains one for the
 coordinatewise map `(n → I) →+ (n → B)`. -/
@@ -329,31 +341,33 @@ lemma HasFundDomain.pi (h : HasFundDomain f C) :
   choose a ha ha_uniq using fun i : n ↦ h_uniq (x i)
   exact ⟨a, fun i _ ↦ ha i, fun b hb ↦ funext fun i ↦ ha_uniq i (b i) (hb i trivial)⟩
 
+/-- If `f : I →+ B` has a measurable fundamental domain of volume one (`HasFundDomain f C`), then
+its image `f.range` is discrete. -/
+private lemma HasFundDomain.discreteTopology_range [BorelSpace B]
+    (h : HasFundDomain f C) : DiscreteTopology f.range := by
+  obtain ⟨-, D, -, hD_meas, hD_vol, h_uniq⟩ := h
+  -- Discreteness: `D - D` is a neighbourhood of `0` (Steinhaus) and meets the image only in `0`.
+  have h_nhds : D - D ∈ nhds (0 : B) :=
+    volume.sub_mem_nhds_zero_of_addHaar_pos D hD_meas (by simp [hD_vol])
+  refine discreteTopology_of_isOpen_singleton_zero ((⊥ : AddSubgroup f.range).isOpen_of_mem_nhds
+    ((mem_nhds_induced ((↑) : f.range → B) 0 _).2 ⟨D - D, h_nhds, ?_⟩))
+  rintro ⟨_, a, rfl⟩ ⟨x, _, y, _, hxy : x - y = f a⟩
+  have ha_mem : f a + y ∈ D := by rwa [← hxy, sub_add_cancel]
+  simp [(h_uniq y).unique ha_mem (show f 0 + y ∈ D by simpa)]
+
+variable [T2Space B] in
 /-- Let `f : I →+ B` be additive, `B` a second countable locally compact Hausdorff abelian group
 with Haar measure. If the compact set `C` contains a measurable `D` of volume one whose translates
 by the `f a` partition `B` (`HasFundDomain f C`), then the image of `f` is a lattice of covolume
 one: it is discrete and cocompact, with quotient measure of mass one. -/
 lemma HasFundDomain.isCovolOneLattice [BorelSpace B]
     (h : HasFundDomain f C) : IsCovolOneLattice f.range := by
+  have h_disc : DiscreteTopology f.range := HasFundDomain.discreteTopology_range h
   obtain ⟨hC, D, hDC, hD_meas, hD_vol, h_uniq⟩ := h
-  -- Discreteness: `D - D` is a neighbourhood of `0` (Steinhaus) and meets the image only in `0`.
-  have h_disc : DiscreteTopology f.range := by
-    have h_nhds : D - D ∈ nhds (0 : B) :=
-      volume.sub_mem_nhds_zero_of_addHaar_pos D hD_meas (by simp [hD_vol])
-    refine discreteTopology_of_isOpen_singleton_zero ((⊥ : AddSubgroup f.range).isOpen_of_mem_nhds
-      ((mem_nhds_induced ((↑) : f.range → B) 0 _).2 ⟨D - D, h_nhds, ?_⟩))
-    rintro ⟨_, a, rfl⟩ ⟨x, hx, y, hy, hxy : x - y = f a⟩
-    have ha_mem : f a + y ∈ D := by rwa [← hxy, sub_add_cancel]
-    simp [(h_uniq y).unique ha_mem (show f 0 + y ∈ D by simpa)]
   -- Every point is moved into `C` by the image; hence the quotient is the image of `C`.
   have h_cover (x : B) : ∃ γ ∈ f.range, γ + x ∈ C := by
     simpa using (h_uniq x).exists.imp fun a ha ↦ hDC ha
-  have h_cpt : CompactSpace (B ⧸ f.range) := by
-    have h_image : ((↑) : B → B ⧸ f.range) '' C = Set.univ := top_unique fun q _ ↦
-      let ⟨γ, hγ, h_mem⟩ := h_cover q.out
-      ⟨γ + q.out, h_mem, by simp [hγ]⟩
-    rw [← isCompact_univ_iff, ← h_image]
-    exact hC.image continuous_mk
+  have h_cpt : CompactSpace (B ⧸ f.range) := compactSpace_quotient_of_exists_add_mem hC h_cover
   -- Each orbit meets `D` exactly once.
   have h_once (x : B) : ∫⁻ γ : f.range, D.indicator 1 (γ +ᵥ x) ∂.count = 1 := by
     obtain ⟨a, ha, ha_uniq⟩ := h_uniq x
@@ -370,6 +384,8 @@ lemma HasFundDomain.isCovolOneLattice [BorelSpace B]
     { toDiscreteTopology := h_disc, toCompactSpace := h_cpt,
       toIsProbabilityMeasure := ⟨h_mass⟩, exists_compact_cover := ⟨C, hC, h_cover⟩ }
 
+end
+
 /-! ### The rational points of the adeles and finiteness in compact sets -/
 
 open scoped Classical in
@@ -381,18 +397,21 @@ lemma exists_mixedEquiv :
       MeasurePreserving e ∧ ∀ x : E, e (mixedEmbedding E x) = fun v : InfinitePlace E ↦ Φ v x := by
   -- No real places, so Minkowski space is its complex factor; conjugate at places where needed.
   have : IsEmpty {v : InfinitePlace E // v.IsReal} := ⟨by simp [isComplex]⟩
-  let σ (v : InfinitePlace E) : ℂ ≃ₗᵢ[ℝ] ℂ := if v.embedding = Φ v then 1 else Complex.conjLIE
+  choose σ hσ hΦ using fun v : InfinitePlace E ↦
+    exists_measurePreserving_algEquiv_of_mk_eq v.embedding (Φ v) (by simp)
   let ι : {v : InfinitePlace E // v.IsComplex} ≃ InfinitePlace E := .subtypeUnivEquiv isComplex
-  refine ⟨.uniqueProd ≪≫ₗ .funCongrLeft ℝ ℂ ι.symm ≪≫ₗ .piCongrRight fun v ↦ (σ v).toLinearEquiv,
-    (volume_preserving_pi fun v ↦ (σ v).measurePreserving).comp <|
+  exact ⟨.uniqueProd ≪≫ₗ .funCongrLeft ℝ ℂ ι.symm ≪≫ₗ .piCongrRight fun v ↦ (σ v).toLinearEquiv,
+    (volume_preserving_pi hσ).comp <|
       (volume_preserving_arrowCongr' ι (.refl ℂ) (.id _)).comp ⟨measurable_snd, by simp [volume]⟩,
-    fun x ↦ funext fun v ↦ ?_⟩
-  by_cases hv : v.embedding = Φ v
-  · simp [σ, ι, hv]
-  · have h_conj : v.embedding = ComplexEmbedding.conjugate (Φ v) := by
-      simpa [mk_Φ, hv] using embedding_mk_eq (Φ v)
-    simp [σ, ι, hv]
-    simp [h_conj]
+    fun x ↦ funext fun v ↦ hΦ v x⟩
+
+/-- For a totally complex number field `E`, its integral basis maps under the embeddings `Φ w`
+to an `ℝ`-basis of `InfinitePlace E → ℂ`. -/
+lemma exists_basis_Φ :
+    ∃ d : Module.Basis (Module.Free.ChooseBasisIndex ℤ (𝓞 E)) ℝ (InfinitePlace E → ℂ),
+      ∀ i, d i = fun w ↦ Φ w (RingOfIntegers.basis E i).val := by
+  obtain ⟨e, -, he⟩ := exists_mixedEquiv (E := E)
+  exact ⟨(mixedEmbedding.latticeBasis E).map e, by simp [he]⟩
 
 open scoped Classical in
 /-- Let `K` be a number field and `φ : K → V` a ring homomorphism. Let `e` be a volume-preserving
@@ -453,8 +472,10 @@ instance isCovolOneLattice_ratVectors : IsCovolOneLattice (ratVectors E n) := by
 a lattice of covolume one in the adelic `m × n` matrices. -/
 instance isCovolOneLattice_ratMatrices [Fintype m] : IsCovolOneLattice (ratMatrices E m n) := by
   obtain ⟨R, -, h_dom⟩ := exists_hasFundDomain_toAdele (E := E)
-  -- a matrix is by definition a family of rows, so the power is taken twice
-  exact h_dom.pi.pi.isCovolOneLattice
+  -- a matrix is a family of rows, and its volume is the product volume, so the power is taken twice
+  apply HasFundDomain.isCovolOneLattice (f := (toAdele (E := E)).toAddMonoidHom.mapMatrix)
+  rw [HasFundDomain, volume_matrix_eq_pi]
+  exact h_dom.pi.pi
 
 /-- An injective additive map `f` into a Hausdorff topological group, with discrete image, sends
 only finitely many points into a given compact set. -/
@@ -465,8 +486,6 @@ lemma finite_preimage_of_discreteTopology_range {B I : Type*} [AddCommGroup B] [
   -- `f` tends to infinity along the cofinite filter
   simpa using f.tendsto_coe_cofinite_of_isDiscrete hf_inj ⟨h_disc⟩ hC.compl_mem_cocompact
 
-omit [SecondCountableTopology B] [LocallyCompactSpace B] [(volume (α := B)).IsAddHaarMeasure]
-    [T2Space B] in
 /-- Let `f : I →+ B` be an injective additive map whose image is a lattice of covolume one in `B`
 (discrete, with compact quotient of measure one). Then for every compact set `C`, only finitely many
 `a` in `I` have `f a ∈ C`. -/
@@ -494,7 +513,7 @@ lemma finite_setOf_map_toAdele_mem [Fintype m] {K : Set (Matrix m n (𝔸 E))} (
   (isCovolOneLattice_ratMatrices (E := E) (m := m) (n := n)).finite_preimage
     (Matrix.map_injective (toAdele (E := E)).injective) hK
 
-variable [StarAddMonoid B] [ContinuousStar B]
+variable [T2Space B] [StarAddMonoid B] [ContinuousStar B]
 
 instance : IsClosed (X := B) (selfAdjoint B) := isClosed_fixedPoints continuous_star
 

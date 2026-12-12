@@ -51,7 +51,7 @@ namespace New.RealPlace
 
 open Matrix MeasureTheory Measure Complex Fintype ENNReal Norms.L2Operator
 
-variable {𝔰 : Shape} {n : Type} [Fintype n] [DecidableEq n]
+variable {𝔰 : Shape} {n : Type} [Fintype n]
 
 /-- The matrix `J₁` of the form fixes the basis vectors `x_i` of `X₀`. -/
 theorem J₁_mul_definiteCols : 𝔰.J₁ * 𝔰.definiteCols = 𝔰.definiteCols := by
@@ -59,7 +59,6 @@ theorem J₁_mul_definiteCols : 𝔰.J₁ * 𝔰.definiteCols = 𝔰.definiteCol
     conjTranspose_definiteCols_mul_self,
     inclMatrix_gram_eq_zero]
 
-omit [DecidableEq n] in
 /-- Let `f` be a measurable map to the unitary group `G₁` whose values all fix the tuple of
 vectors given by the columns of `E`. Then almost every element for the image of `μ` under `f`
 fixes this tuple. -/
@@ -105,7 +104,7 @@ probability measure of `H = U(X₀)`, embedded in `G₁` by `embedH`, is at most
 `vol U(r) / (vol U(k) 2 ^ (2 ϱ + 1))` times Haar measure of `G₁`, normalised through its compact
 dual. Here `inclMatrix ℂ f` has the basis vectors with indices `f j` as columns and `volU j` is
 `vol U(j)`. -/
-theorem _root_.New.LeGramFiber.mconv_embedH_le (e : n ⊕ 𝔰.κ ≃ 𝔰.BesselIndex)
+theorem _root_.New.LeGramFiber.mconv_embedH_le [DecidableEq n] (e : n ⊕ 𝔰.κ ≃ 𝔰.BesselIndex)
     (he : ∀ i : 𝔰.κ, e (Sum.inr i) = 𝔰.indexX₀ i) {m : Measure 𝔰.G₁} [SFinite m]
     (hm : LeGramFiber 𝔰.J₁ (inclMatrix ℂ (e ∘ Sum.inl)) m) :
     m ∗ₘ volume.map embedH ≤ ENNReal.ofReal (volU 𝔰.r / volU 𝔰.k / 2 ^ (2 * 𝔰.ϱ + 1)) • volume := by
@@ -166,19 +165,6 @@ theorem card_frame_add_card_free :
     card (Fin (𝔰.ϱ + 1)) + card (Fin 𝔰.ϱ ⊕ 𝔰.κ) = card 𝔰.BesselIndex := by
   simp +arith
 
-/-- For `q = (b, s)` in `UnipotentParams`, with `b` a complex `ϱ × k` matrix and `s` a real `ϱ × ϱ`
-matrix, and `u = unipotentOf q` the element of 𝖴⁰ with parameters `q`, the tuple `u (e* + e a)` is
-`e* + e (skewOfReal s + a - b bᴴ / 2) - x bᴴ`, where `e`, `x`, `e*` are the matrices
-`isotropicCols`, `definiteCols`, `dualCols` with columns `e_i`, `x_i`, `e*_i`, and `skewOfReal s` is
-the skew-hermitian matrix with real coordinates `s`. -/
-theorem unipotentOf_mul_dualCols_add (q : 𝔰.UnipotentParams) (a : Matrix (Fin 𝔰.ϱ) (Fin 𝔰.ϱ) ℂ) :
-    (unipotentOf q).val.val * (𝔰.dualCols + 𝔰.isotropicCols * a) =
-      𝔰.dualCols + 𝔰.isotropicCols * (skewOfReal q.2 + a - (2⁻¹ : ℂ) • (q.1 * q.1ᴴ)) +
-        𝔰.definiteCols * -q.1ᴴ := by
-  simp [val_unipotentOf_coe, Matrix.mul_add, Matrix.add_mul, Matrix.sub_mul, Matrix.mul_sub,
-    Matrix.mul_assoc, inclMatrix_gram_eq_one, inclMatrix_gram_eq_zero, inclMatrix_gram_mul_eq_zero]
-  abel
-
 /-- Coordinates on the `ϱ`-tuples `e* + e a + x c`, `p = (a, c)`, which are the tuples dual to
 `e_0, …, e_{ϱ-1}` and orthogonal to `z`; `e*` is `dualCols`, `e` is `isotropicCols`, and `(e, x)` is
 `freeCols`. Such a tuple is `u (e* + e T / 2)` with `u = unipotentOf q` in the unipotent group 𝖴⁰
@@ -218,6 +204,46 @@ theorem lintegral_eq_unipotent_coords {K : Matrix 𝔰.BesselIndex (Fin 𝔰.ϱ)
 
 /-! ### Frames -/
 
+/-- Lebesgue measure on the affine subspace `dualCols + freeCols * p` of `ϱ`-tuples with fixed
+products against the frame `frameCols`. -/
+private abbrev dualColsAffineMeasure (𝔰 : Shape) : Measure (Matrix 𝔰.BesselIndex (Fin 𝔰.ϱ) ℂ) :=
+  volume.map fun p : Matrix (Fin 𝔰.ϱ ⊕ 𝔰.κ) (Fin 𝔰.ϱ) ℂ ↦ 𝔰.dualCols + 𝔰.freeCols * p
+
+/-- Acting by `unipotentOf q` on `e* + e (hermOfReal t / 2)` yields a `ϱ`-tuple with Gram
+coordinates `t` for `J₁`. -/
+private lemma gramCoords_unipotentOf_mul_dualCols_add (t : Matrix (Fin 𝔰.ϱ) (Fin 𝔰.ϱ) ℝ)
+    (q : 𝔰.UnipotentParams) :
+    gramCoords 𝔰.J₁
+        ((unipotentOf q).val.val * (𝔰.dualCols + 𝔰.isotropicCols * ((2⁻¹ : ℂ) • hermOfReal t))) =
+      t := by
+  -- `unipotentOf q` preserves the form, and the Gram matrix of `e* + e T / 2` is `T`.
+  rw [gramCoords_U_mul, gramCoords_eq_iff]
+  simp [J₁_eq, Matrix.mul_add, Matrix.add_mul, Matrix.mul_sub, Matrix.mul_assoc,
+    inclMatrix_gram_eq_one, inclMatrix_gram_eq_zero, inclMatrix_gram_mul_eq_zero,
+    inclMatrix_gram_mul_eq_self]
+  module
+
+/-- On the affine measure `dualColsAffineMeasure 𝔰`, the image of `2 ^ (-ϱ)` times Lebesgue measure
+on `UnipotentParams` under `q ↦ unipotentOf q * dualCols` is at most the fibre measure of
+`gramCoords 𝔰.J₁` over `0`. -/
+private lemma leFiberMeasure_gramCoords_dualCols :
+    LeFibreMeasure (dualColsAffineMeasure 𝔰) volume (gramCoords 𝔰.J₁) 0
+      ((volume.withDensity fun _ ↦ (2 ^ 𝔰.ϱ)⁻¹).map
+        fun q : 𝔰.UnipotentParams ↦ (unipotentOf q).val.val * 𝔰.dualCols) := by
+  let ψ (t : Matrix (Fin 𝔰.ϱ) (Fin 𝔰.ϱ) ℝ) (q : 𝔰.UnipotentParams) :
+      Matrix 𝔰.BesselIndex (Fin 𝔰.ϱ) ℂ :=
+    (unipotentOf q).val.val * (𝔰.dualCols + 𝔰.isotropicCols * ((2⁻¹ : ℂ) • hermOfReal t))
+  have hψ_zero : ψ 0 = fun q : 𝔰.UnipotentParams ↦ (unipotentOf q).val.val * 𝔰.dualCols := by
+    ext q i j
+    simp [ψ, hermOfReal]
+  rw [← hψ_zero]
+  refine .of_coordinates (w := fun _ _ ↦ (2 ^ 𝔰.ϱ)⁻¹) (by fun_prop) (by fun_prop)
+    measurable_const Filter.univ_mem
+    (fun t _ ↦ .of_forall fun q _ ↦ gramCoords_unipotentOf_mul_dualCols_add t q)
+    (.of_forall fun q ↦ ⟨Continuous.continuousAt (by fun_prop), continuousAt_const⟩) fun K hK ↦ ?_
+  rw [lintegral_map hK (by fun_prop), lintegral_eq_unipotent_coords hK]
+  simp [lintegral_const_mul', ψ]
+
 /-- The dual vectors `e*_a`, the columns of `dualCols`. On `ϱ`-tuples `y`, the image under
 `u ↦ u (e*_0, …, e*_{ϱ-1})` of `2^(-ϱ)` times Haar measure `New.Shape.besselHaar₀` of the unipotent
 group 𝖴⁰ is at most the fibre measure (`LeFibreMeasure`) of the map that sends `y` to its products
@@ -232,44 +258,23 @@ theorem leFiberMeasure_dualCols :
   -- Fix the products with the frame, then the Gram matrix.
   have h_dual : 𝔰.J₁ * 𝔰.frameCols * (𝔰.frameColsᴴ * 𝔰.J₁ * 𝔰.dualCols) = 𝔰.dualCols := by
     simp [← ext_iff, inclMatrix, Matrix.mul_apply, Matrix.one_apply, Fin.sum_univ_castSucc]
-  let μ : Measure (Matrix 𝔰.BesselIndex (Fin 𝔰.ϱ) ℂ) :=
-    volume.map fun p : Matrix (Fin 𝔰.ϱ ⊕ 𝔰.κ) (Fin 𝔰.ϱ) ℂ ↦ 𝔰.dualCols + 𝔰.freeCols * p
   have h_linear : LeFibreMeasure volume volume (𝔰.frameColsᴴ * 𝔰.J₁ * ·)
-      (𝔰.frameColsᴴ * 𝔰.J₁ * 𝔰.dualCols) μ := by
+      (𝔰.frameColsᴴ * 𝔰.J₁ * 𝔰.dualCols) (dualColsAffineMeasure 𝔰) := by
     simpa only [h_dual] using leFiberMeasure_conjTranspose_mul_mul conjTranspose_frameCols_mul_self
       conjTranspose_freeCols_mul_self
       frameCols_gram_freeCols card_frame_add_card_free (𝔰.frameColsᴴ * 𝔰.J₁ * 𝔰.dualCols)
-  let ψ (t : Matrix (Fin 𝔰.ϱ) (Fin 𝔰.ϱ) ℝ) (q : 𝔰.UnipotentParams) :
-      Matrix 𝔰.BesselIndex (Fin 𝔰.ϱ) ℂ :=
-    (unipotentOf q).val.val * (𝔰.dualCols + 𝔰.isotropicCols * ((2⁻¹ : ℂ) • hermOfReal t))
-  have hψ_gram (t : Matrix (Fin 𝔰.ϱ) (Fin 𝔰.ϱ) ℝ) (q : 𝔰.UnipotentParams) :
-      gramCoords 𝔰.J₁ (ψ t q) = t := by
-    -- `unipotentOf q` preserves the form, and the Gram matrix of `e* + e T / 2` is `T`.
-    rw [gramCoords_U_mul, gramCoords_eq_iff]
-    simp [J₁_eq, Matrix.mul_add, Matrix.add_mul, Matrix.mul_sub, Matrix.mul_assoc,
-      inclMatrix_gram_eq_one, inclMatrix_gram_eq_zero, inclMatrix_gram_mul_eq_zero,
-      inclMatrix_gram_mul_eq_self]
-    module
-  have hψ_zero (q : 𝔰.UnipotentParams) : ψ 0 q = (unipotentOf q).val.val * 𝔰.dualCols := by
-    simp [ψ, hermOfReal]
   have h_base : gramCoords 𝔰.J₁ 𝔰.dualCols = 0 := by
-    simpa [hψ_zero, gramCoords_U_mul] using hψ_gram 0 0
-  have h_gram : LeFibreMeasure μ volume (gramCoords 𝔰.J₁) 0
-      ((volume.withDensity fun _ ↦ (2 ^ 𝔰.ϱ)⁻¹).map (ψ 0)) := by
-    refine .of_coordinates (w := fun _ _ ↦ (2 ^ 𝔰.ϱ)⁻¹) (by fun_prop) (by fun_prop)
-      measurable_const Filter.univ_mem (fun t _ ↦ .of_forall fun q _ ↦ hψ_gram t q)
-      (.of_forall fun q ↦ ⟨Continuous.continuousAt (by fun_prop), continuousAt_const⟩) fun K hK ↦ ?_
-    rw [lintegral_map hK (by fun_prop), lintegral_eq_unipotent_coords hK]
-    simp [lintegral_const_mul', ψ]
-  simpa (disch := fun_prop) only [withDensity_const, funext hψ_zero, h_base, Shape.besselHaar₀,
+    simpa [hermOfReal, gramCoords_U_mul] using gramCoords_unipotentOf_mul_dualCols_add (𝔰 := 𝔰) 0 0
+  simpa (disch := fun_prop) only [withDensity_const, h_base, Shape.besselHaar₀,
     ← Measure.map_smul, Measure.map_map, Function.comp_def, volume_eq_prod]
-    using h_linear.trans h_gram (by fun_prop)
+    using h_linear.trans leFiberMeasure_gramCoords_dualCols (by fun_prop)
 
 /-- The measure `ds = du dh` on the fixer 𝖴⁰ H of the frame, as a measure on `G₁`: the image under
 `(u, h) ↦ u h` of the Haar measure `New.Shape.besselHaar₀` on 𝖴⁰ and the Haar measure of mass one on
 `H = U(X₀)`. -/
 def fixerHaar (𝔰 : Shape) : Measure 𝔰.G₁ := 𝔰.besselHaar₀.map Subtype.val ∗ₘ volume.map embedH
 
+/-- The measure `fixerHaar 𝔰` on `𝔰.G₁` is s-finite. -/
 instance : SFinite (fixerHaar 𝔰) := by
   unfold fixerHaar
   infer_instance
@@ -288,11 +293,8 @@ theorem _root_.New.LeGramFiber.mconv_fixerHaar_le {m : Measure 𝔰.G₁} [SFini
       (bijective_iff_injective_and_card _).2
         ⟨by simp [Function.Injective, Fin.forall_fin_succ'], by simp +arith⟩
   let ν : Measure 𝔰.G₁ := 𝔰.besselHaar₀.map Subtype.val
-  have h_fix : ∀ᵐ g : 𝔰.G₁ ∂ν, g.val.val * 𝔰.frameCols = 𝔰.frameCols := by
-    refine ae_map_mul_eq measurable_subtypeVal fun u ↦ ?_
-    obtain ⟨q, hq⟩ := mem_besselU0_iff_unipotentOf.1 u.property
-    simp [hq, val_unipotentOf_coe, Matrix.add_mul, Matrix.sub_mul, Matrix.mul_assoc,
-      inclMatrix_gram_eq_zero, Fin.forall_fin_succ']
+  have h_fix : ∀ᵐ g : 𝔰.G₁ ∂ν, g.val.val * 𝔰.frameCols = 𝔰.frameCols :=
+    ae_map_mul_eq measurable_subtypeVal fun u ↦ mul_frameCols_of_mem_besselU0 u.property
   have h_pairs : LeGramFiber 𝔰.J₁ (inclMatrix ℂ (e ∘ Sum.inl)) (m ∗ₘ (((2 : ℝ≥0∞) ^ 𝔰.ϱ)⁻¹ • ν)) :=
     hm.append (.refl _) (by ext i (j | j) <;> rfl) leFiberMeasure_dualCols
       (ae_smul_measure h_fix _)
