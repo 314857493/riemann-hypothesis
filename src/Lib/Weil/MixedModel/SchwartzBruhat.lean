@@ -324,11 +324,10 @@ instance isSchwartzBruhat_boxIndicator : IsSchwartzBruhat S (boxIndicator n S) w
 
 namespace IsSchwartzBruhat
 
-/-- Let `Ψ` be Schwartz–Bruhat above `S` (instance `hΨ`), `A` a matrix with a left inverse `B`
-(`B A y = y` for all `y`), and `y` a vector. Then `x ↦ Ψ (A x + y)` is
-Schwartz–Bruhat above `S`. -/
+/-- If `Ψ` is Schwartz–Bruhat above `S` and `B A` fixes every vector projected to `S`,
+then `x ↦ Ψ (A x + y)` is Schwartz–Bruhat above `S` for every `y`. -/
 lemma comp {m : Type*} [Fintype m] {A : Matrix n m (𝔸f E)} (B : Matrix m n (𝔸f E))
-    (h_left_inv : ∀ y : m → 𝔸f E, B *ᵥ A *ᵥ y = y) (y : n → 𝔸f E) :
+    (h_left_inv : ∀ x : m → 𝔸f E, B *ᵥ A *ᵥ (idem S • x) = idem S • x) (y : n → 𝔸f E) :
     IsSchwartzBruhat S fun x : m → 𝔸f E ↦ Ψ (A *ᵥ x + y) := by
   obtain ⟨C, hC, h_supp⟩ := hΨ.compact_support
   refine ⟨fun x ↦ ?_, hΨ.locally_constant.comp_continuous (by fun_prop),
