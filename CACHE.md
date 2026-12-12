@@ -4,12 +4,12 @@ This branch is the readable edition (`grh/`) of https://github.com/lsernau/grh-l
 72fead102f663d5c7a407964a13dc0cf9d977207, moved to the repository root, plus configuration and
 scripts for a shared build cache. No file under `src`, and no `Challenge.lean`, `comparator.json`,
 `lake-manifest.json` or `lean-toolchain`, is changed. The additions are `CACHE.md`, a note at the
-top of `README.md`, the marked lines in `lakefile.toml`, `Cache.lean`, `lake-cache-get.sh`,
+top of `README.md`, the marked lines in `lakefile.toml`, `Cache.lean`, `lake-cache-get.py`,
 `ci-cache-get.py`, `ci-cache-stage.py`, `publish-ci-cache.py`, `ci-github.py`,
 `fetch-artifacts.py`, `tauceti-cache-get.py`, `cache-baseline.json`, `runner/` and `tests/` in
 `scripts`, and the workflows `.github/workflows/build.yml` and
-`.github/workflows/publish-ci-cache.yml`. The Tau Ceti dependency (below) adds one entry to
-`lake-manifest.json`. The scripts are copied or adapted from
+`.github/workflows/publish-ci-cache.yml`. The Tau Ceti and Literature Links dependencies (below)
+add one entry each to `lake-manifest.json`. The scripts are copied or adapted from
 `scripts/` of the earlier `main` branch of https://github.com/leanprover-community/riemann-hypothesis
 (now the branch `alpoge`).
 
@@ -26,8 +26,10 @@ This needs Python 3.11 or newer and curl 7.71 or newer, and no credential. It fe
 cache, then Tau Ceti's, then this project's, and unpacks them. It ends with `lake build --no-build`, which must report
 that nothing needs compiling. `lake exe mathlib/cache get` fetches Mathlib alone.
 
-A change to the sources, `lakefile.toml`, `lake-manifest.json` or `lean-toolchain` gives different
-build inputs; `lake exe cache get` then says that no cache matches.
+Fetch the cache before editing `src`, `lakefile.toml`, `lake-manifest.json` or `lean-toolchain`.
+For an exact or baseline project cache, these inputs on disk must match `HEAD`, and `src`
+must contain no untracked files. If you have already edited the sources, you can build with
+`lake build`, or commit your changes locally on your topic branch and try a baseline.
 
 ## Baseline
 
@@ -41,6 +43,9 @@ map, module manifest and artifacts get the same SHA-256 checks as an exact match
 then compiles only the modules whose inputs differ from the baseline's, and the modules whose
 imports changed as a result; it reuses the rest. The script exits 4 when it has restored a
 baseline. `python3 -I scripts/tests/test_ci_cache_baseline.py` tests the selection.
+
+For a pull request, CI starts this search at the base commit recorded in the event. The test
+merge contains that base even if newer batches land on `main` before a runner picks up the job.
 
 ## CI
 
@@ -70,6 +75,12 @@ the record is computed from the commit's Git objects, the map and manifest must 
 `ci-cache-get.py`'s checks for those inputs, the modules must be exactly the source files under
 `src`, and every artifact (staged, or else downloaded from the public cache) must have the
 manifest's SHA-256, be named by its stock Lake content hash, and extract with stock leantar.
+
+Staging reads `git ls-tree -r -z --name-only HEAD:src`. The publisher reads `src` at the commit
+being checked. Each path ends in a NUL byte (`0x00`, U+0000). Staging selects the `.lean` paths.
+The publisher requires a nonempty listing consisting entirely of Lean files. It drops `.lean`,
+replaces `/` with `.`, and checks the resulting module names.
+
 Only then does the job, in the environment `ci-cache-publish` (deployable from `main` only),
 read `R2_ACCOUNT_TOKEN` and write the new artifacts, the map, the manifest and the record, each
 with `If-None-Match`, so nothing is overwritten. A second fresh runner then runs
@@ -168,10 +179,12 @@ cache:
 - stops if `src/Statements.lean`, `src/Main.lean` or `Challenge.lean` imports a Tau Ceti module,
   so that the five statements keep depending on Mathlib alone;
 - downloads Tau Ceti's mappings for the pinned revision (about 135 MB the first time);
-- runs `lake build` on the Tau Ceti modules imported under `src` together with every Tau Ceti
+- runs `lake build` on the Tau Ceti modules imported under `src`, together with every Tau Ceti
   module they import in turn, publicly or privately, which downloads exactly those oleans into
   `.lake/packages/TauCeti`. Lake restores a cached module without the modules it imports only
-  privately, but a later `lake build --no-build` checks them too.
+  privately, but a later `lake build --no-build` checks them too. On Windows it passes the modules
+  in batches of 50, since a few hundred module names exceed Windows' command-line limit; if a
+  batch fails, the later batches still run.
 
 After adding an import of a new Tau Ceti module, rerun `lake exe cache get`; otherwise Lake
 compiles that module and its Tau Ceti dependencies from source. The Tau Ceti and Mathlib pins move
@@ -179,14 +192,38 @@ together: pick the Tau Ceti tag (or cached main commit) for the new Lean release
 Mathlib commit chosen here. A change of either pin changes the build inputs of every module that
 imports Tau Ceti, directly or not.
 
-Tau Ceti is the one dependency from outside leanprover-community and leanprover. The
-challenge-files check trusts it by its exact address, `TRUSTED_REPOS` in
-`.github/workflows/challenge-files.yml`; moving it to another address fails that check. Another
+If the new import is still uncommitted, run
+`LAKE_CACHE_DIR="$PWD/.lake/cache" python3 scripts/tauceti-cache-get.py` from the project root
+instead. This fetches the Tau Ceti modules imported by your working tree using the same cache directory.
+
+Tau Ceti and Literature Links (below) are the dependencies from outside leanprover-community and
+leanprover. The challenge-files check trusts each by its exact address, `TRUSTED_REPOS` in
+`.github/workflows/challenge-files.yml`; moving either to another address fails that check. Another
 such dependency needs its address added there first, by a maintainer, in a pull request of its own.
 
 For a con-leche `--compare` run, Tau Ceti's `.lake/packages/TauCeti/.lake/build/lib/lean` belongs
 on the untrusted `--search-path`, with the project's, so that its declarations are checked rather
 than trusted.
+
+## Literature Links
+
+The project requires [Literature Links](https://github.com/mathlib-initiative/literature-links),
+pinned in `lakefile.toml` at a commit of its main branch, for its exporter. After `lake build`,
+
+    lake exe export_citations
+
+writes the citations in the docstrings of the library, and its `@[stacks]` tags, as Literature
+Links annotations in `citations.jsonl`. It reads the entries of `docs/references.bib` and the
+places in `docs/literature-links/places`. No module under `src` imports Literature Links, so
+`lake build` does not build it and no cache holds it: `lake exe export_citations` compiles it the
+first time, with this project's Mathlib and Lean. The Mathlib that its own `lakefile.toml` requires
+gives way to this project's, so it adds one entry to `lake-manifest.json` and leaves the others as
+they are. Moving its pin changes `lake-manifest.json`, so that pull request finds no cache baseline
+and CI builds every module.
+
+The repository keeps no copy of `citations.jsonl`: a copy names the commit it was exported from
+on every Lean end and misses each citation added since. The docstrings, `docs/references.bib`
+and the places are the source, and the command exports them at the commit that is checked out.
 
 ## Keys
 
