@@ -225,12 +225,19 @@ lemma Gf.supportedOn_le_trivialOn {T : Set (FinPlace E)} (H : ∀ w ∈ T, w ∉
     supportedOn n S ≤ trivialOn n T :=
   biInf_mono H
 
+section
+
+variable {E E' : Type _} [Field E] [CMType E] [Field E'] [NumberField E'] [Algebra E E']
+  {σ : Gal(E'/E)} {S : Set (FinPlace E)}
+
 /-- The adelic map along `σ` fixes `idem (placesAbove E' S)`. -/
 lemma adeleMap_idem_placesAbove :
     adeleMap σ (idem (placesAbove E' S)) = idem (placesAbove E' S) := by
   -- A place `u` and its pullback under `σ` lie above the same place of `E`.
   ext1 u
   aesop (add simp [adeleMap_apply, idem_apply, placesAbove])
+
+end
 
 namespace IsStep
 
