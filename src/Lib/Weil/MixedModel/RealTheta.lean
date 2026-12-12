@@ -296,11 +296,16 @@ lemma realVec_realCoordSum (x : (InfinitePlace E × n → ℂ) × (InfinitePlace
   funext i
   rcases i with i | i <;> rfl
 
-omit [WeilData E] [Fintype n] [DecidableEq n] [DecidableEq p] in
+section
+
+variable {E : Type _} [Field E] [NumberField E] {n p : Type _} [Fintype p] (A : Matrix n p (𝔸 E))
+
 /-- The block of `realMatrix A` at `w` acts on the coordinates at `w` by the component of `A`. -/
 lemma realMatrix_mulVec_apply (y : InfinitePlace E × p → ℂ) (w : InfinitePlace E) (i : n) :
     (realMatrix A *ᵥ y) (w, i) = ((A.map (evalInf w)) *ᵥ fun j ↦ y (w, j)) i := by
   simp [realMatrix, mulVec, dotProduct, sum_prod_type, blockDiagonal_apply, ite_mul]
+
+end
 
 omit [Fintype n] [DecidableEq n] [DecidableEq p] in
 /-- Acting by `realMatrix A` in Fock's coordinates is acting by `A` on real adelic vectors. -/
