@@ -11,8 +11,8 @@ import TauCeti.RingTheory.PowerSeries.Rescale
 /-!
 # The integrality principle in one variable
 
-* `New.CMLattice.mem_span_monomialSection`: a section of degree `m` that is at most `h ^ m`, where
-  `h` is the naive height, is an integral combination of monomials;
+* `New.CMLattice.mem_span_monomialSection`: a section of degree `m` that is at most `h ^ m`
+  (`IsHeightBounded m`), where `h` is the naive height, is an integral combination of monomials;
   `New.CMLattice.exists_polynomial_of_even` treats even sections.
 * `New.CMLattice.exists_taylorVia_eq_theta_pow_mul`: its Taylor series lies in `θ ^ m 𝒪[[y]]`.
 
