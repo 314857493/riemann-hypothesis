@@ -166,7 +166,7 @@ include hα
 `C.integralSeriesRing = 𝒪[[y]]`, where `y` is the Taylor series of `C.translatedY`. -/
 lemma rescale_translatedY_mem_of_mem_quadInt :
     rescale (ιₚ α) (taylorVia ιₚ C.translatedY) ∈ C.integralSeriesRing := by
-  obtain ⟨_, hν⟩ := exists_isIsogeny_of_mul_mem_lattice (C.mul_mem_of_quadInt hα)
+  obtain ⟨_, hν⟩ := C.exists_isIsogeny_of_mem_quadInt hα
   exact C.rescale_translatedY_mem_integralSeriesRing hν
 
 /-- For `α` in the ring of integers `quadInt d` and `f ∈ C.integralSeriesRing = 𝒪[[y]]`, the reduced
@@ -263,7 +263,7 @@ lemma exists_rescale_sigma_sq_eq {α : ℂ} (hα : α ∈ quadInt d) (hα₀ : �
         taylorVia ιₚ C.θ ^ (2 * ν) * (R.map ιₚ).aeval (taylorVia ιₚ C.translatedX) := by
   -- `σ(α z) ^ 2` is an even section of degree `2 ν`, bounded by the `2 ν`-th power of the naive
   -- height; the monomial section of `(a, b, 0)` is `θ ^ a (σ ^ 2) ^ b`.
-  have h_isog : C.IsIsogeny C.periodPair α ν := ⟨C.mul_mem_of_quadInt hα, by rw [hν]⟩
+  have h_isog : C.IsIsogeny C.periodPair α ν := C.isIsogeny_of_mem_quadInt hα hν
   have h_sec : C.σ ^ 2 ∈ C.sections 2 := by
     simpa [monomialSection] using C.monomialSection_mem (0, 1, 0)
   have h_le : C.IsHeightBounded 2 (C.σ ^ 2) := fun z ↦ by
@@ -292,7 +292,7 @@ lemma exists_rescale_theta_eq_pow_mul_of_mem_quadInt {α : ℂ} (hα : α ∈ qu
     (hν : α * conj α = ν) :
     ∃ v ∈ C.integralSeriesRing, constantCoeff v = 1 ∧
       rescale (ιₚ α) (taylorVia ιₚ C.θ) = taylorVia ιₚ C.θ ^ ν * v := by
-  have h_isog : C.IsIsogeny C.periodPair α ν := ⟨C.mul_mem_of_quadInt hα, by rw [hν]⟩
+  have h_isog : C.IsIsogeny C.periodPair α ν := C.isIsogeny_of_mem_quadInt hα hν
   obtain ⟨v, hv, hθ⟩ := C.exists_rescale_theta_eq_theta_pow_mul (p := p) h_isog
   refine ⟨v, hv, ?_, hθ⟩
   simpa [constantCoeff_rescale, constantCoeff_taylorVia, theta_zero] using
