@@ -217,13 +217,19 @@ lemma coe_map_conj_inv_eq_transpose (u : USign (1 : n → ℤˣ)) :
   change ((u.val⁻¹ : GL n ℂ) : Matrix n n ℂ)ᴴᵀ = uᵀ
   rw [h_inv, conjTranspose_conjTranspose]
 
-omit [DecidableEq n] [DecidableEq n'] in
+section
+
+variable {E n n' : Type} [Field E] [NumberField E] [Fintype n] [Fintype n']
+  {κ : InfinitePlace E → ℕ → ℕ}
+
 /-- For a covector A, a vector ξ and a power series F, A paired with the Schur jet matrix of F
 applied to ξ is the jet of F along the polynomial Aᵀ S_κ(z) ξ. -/
 lemma dotProduct_schurJet_mulVec (A : WeylIndex n' κ → ℂ) (ξ : WeylIndex n κ → ℂ)
     (F : MvPowerSeries (InfinitePlace E × n' × n) ℂ) :
     A ⬝ᵥ schurJet κ F *ᵥ ξ = jetPairing (schurCoeffPoly A ξ) F := by
   simp [schurCoeffPoly, schurJet, dotProduct, mulVec, C_mul', mul_comm]
+
+end
 
 /-- Rewriting the double sum `∑ i, ∑ j, A i b * (B c j * W i j)` as the `(b, c)` entry of
 `Aᵀ * (of W * Bᵀ)`. -/
