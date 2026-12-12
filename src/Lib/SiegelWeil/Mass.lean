@@ -299,26 +299,24 @@ private lemma integral_conj_mul_gauss_add_eq_zero [Fintype n] (b : selfAdjoint (
       starRingEnd ℂ (ψf E ((2⁻¹ : E) * (b.val * (star w ⬝ᵥ w - Γ))) : ℂ) *
         (ψf E ((2⁻¹ : E) * (b.val * (star (w + d) ⬝ᵥ (w + d) - Γ))) : ℂ) = 0 := by
   classical
-  -- Translating `w` by `star v` in the entry `i` multiplies the integral by `ψf E (b * d i * v)`
-  -- and keeps the lattice.
+  -- Polarization gives a constant phase times a lattice character.
   let F (w : n → 𝔸f E) : ℂ := ψf E ((2⁻¹ : E) * (b.val * (star w ⬝ᵥ w - Γ)))
-  let corr (d : n → 𝔸f E) : ℂ :=
-    ∫ w in (stdLattice E n : Set (n → 𝔸f E)), starRingEnd ℂ (F w) * F (w + d)
-  change corr d = 0
-  by_contra h_ne
-  refine hdK fun i _ v ↦ ?_
-  suffices (ψf E (b * d i * v) : ℂ) * corr d = corr d from
-    Circle.ext ((mul_eq_right₀ h_ne).1 this)
-  let t : n → 𝔸f E := star (v : 𝔸f E) • Pi.single i 1
-  have integrand_eq (w : n → 𝔸f E) :
-      (ψf E (b * d i * v) : ℂ) * (starRingEnd ℂ (F w) * F (w + d)) =
-        starRingEnd ℂ (F (t + w)) * F (t + w + d) := by
-    rw [← ψf_inv_two_mul_add_star]
-    simp [t, F, ← coe_inv_eq_conj, ← Circle.coe_mul, ← map_neg_eq_inv, ← map_add_eq_mul]
+  let χ (w : n → 𝔸f E) : ℂ := ψf E (b.val * (star w ⬝ᵥ d))
+  have h_corr (w : n → 𝔸f E) : starRingEnd ℂ (F w) * F (w + d) =
+      χ w * (ψf E ((2⁻¹ : E) * (b.val * (star d ⬝ᵥ d))) : ℂ) := by
+    unfold χ
+    rw [← ψf_inv_two_mul_add_star (b.val * (star w ⬝ᵥ d))]
+    simp [F, ← Matrix.star_dotProduct, ← coe_inv_eq_conj, ← Circle.coe_mul,
+      ← map_neg_eq_inv, ← map_add_eq_mul]
     ring_nf
-  simp only [corr, ← integral_const_mul, integrand_eq]
-  exact setIntegral_add_left_eq_self_of_mem (fun w ↦ starRingEnd ℂ (F w) * F (w + d))
-    (smul_mem_stdLattice (star_mem_Ô v.property) (single_mem_intVectors i))
+  have h_add (x y) : χ (x + y) = χ x * χ y := by
+    simp [χ, add_dotProduct, mul_add, map_add_eq_mul]
+  have h_ne : ¬ ∀ w ∈ stdLattice E n, χ w = 1 := by
+    refine fun h ↦ hdK fun i _ v ↦ Circle.ext ?_
+    simpa [χ, mul_comm, mul_assoc, mul_left_comm] using h _
+      (smul_mem_stdLattice (star_mem_Ô v.property) (single_mem_intVectors i))
+  rw [funext h_corr, integral_mul_const, setIntegral_char isOpen_stdLattice h_add,
+    ite_eq_right h_ne, zero_mul]
 
 /-- Let `E` be a CM field. Take a self-adjoint finite adele `b`, a finite adele `Γ`, and
 `I = conductorIdeal b`, the largest ideal of `Ô` on which `v ↦ ψ_f(b v)` is trivial. Then the Gauss
