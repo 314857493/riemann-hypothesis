@@ -169,7 +169,7 @@ open NumberField Finset Fintype Prod Complex Int Matrix Real Function Metric
 
 namespace New.Core
 
-variable (E : Type _) [Field E] [CMType E] {n : Type _} [Fintype n] [DecidableEq n]
+variable (E : Type _) [Field E] [NumberField E] {n : Type _} [Fintype n] [DecidableEq n]
 
 /-! ### Isometries, determinants and powers of two at infinity -/
 
@@ -199,6 +199,8 @@ lemma ideleAbs_det_mkAdelicGL (a : InfinitePlace E → GL n ℂ) (b : GL n (𝔸
 infinite places and `1` at the finite places. -/
 def dyadicDiag {E : Type _} [Field E] [NumberField E]
     (x : n → ℤ) : GL n (𝔸 E) := diagGL fun i : n ↦ twoAtInfinity E ^ x i
+
+variable {E : Type _} [Field E] [CMType E]
 
 /-- The set of `Y` in `GL n E` with `y⁻¹ Y D⁻¹` in `M`, where `D = dyadicDiag x` is diagonal with
 entries `2 ^ x i` at infinity and `1` at the finite places. -/
