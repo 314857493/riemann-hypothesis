@@ -373,25 +373,23 @@ lemma isUnit_det_and_norm_inv_le (hT : 4 ≤ T) (hY : Y ∈ ball Z (T ^ 6)⁻¹)
     IsUnit Y.det ∧ ‖Y⁻¹‖ ≤ 2 * T ∧ ‖Y⁻¹ - Z⁻¹‖ ≤ 2 * T⁻¹ ^ 4 := by
   -- `Y = Z (1 + Z⁻¹ (Y - Z))` is invertible, and `Y⁻¹ - Z⁻¹ = Y⁻¹ (Z - Y) Z⁻¹` is small.
   rw [mem_ball_iff_norm] at hY
-  have hZ_unit : IsUnit Z.det := (RealPlace.mem_openCell.1 hZ.mem_openCell).1.isUnit
+  have hZ_unit : IsUnit Z :=
+    (isUnit_iff_isUnit_det _).2 (RealPlace.mem_openCell.1 hZ.mem_openCell).1.isUnit
   have h_small : T * (T ^ 6)⁻¹ ≤ 2⁻¹ := by
     grw [show T * (T ^ 6)⁻¹ = (T ^ 5)⁻¹ by field, ← hT]
     norm_num
-  have hY_unit : IsUnit Y.det := by
-    have h_lt : ‖-(Z⁻¹ * (Y - Z))‖ < 1 := by
-      grw [norm_neg, norm_mul_le, hZ.norm_inv_le, hY, h_small]
-      norm_num
-    rw [show Y = Z * (1 - -(Z⁻¹ * (Y - Z))) by
-      simp [Matrix.mul_add, mul_nonsing_inv_cancel_left _ _ hZ_unit], det_mul]
-    exact hZ_unit.mul ((isUnit_iff_isUnit_det _).1 (Units.oneSub _ h_lt).isUnit)
+  have hY_unit : IsUnit Y := by
+    refine (hZ_unit.unit.ofNearby Y ?_).isUnit
+    rw [← one_div, lt_div_iff₀ (Units.norm_pos _), coe_units_inv, IsUnit.unit_spec, mul_comm]
+    grw [hZ.norm_inv_le, hY, h_small]
+    norm_num
   have h_diff : ‖Y⁻¹ - Z⁻¹‖ ≤ ‖Y⁻¹‖ * (T * (T ^ 6)⁻¹) := by
-    rw [Matrix.inv_sub_inv (iff_of_true ((isUnit_iff_isUnit_det _).2 hY_unit)
-      ((isUnit_iff_isUnit_det _).2 hZ_unit)), mul_assoc]
+    rw [Matrix.inv_sub_inv (iff_of_true hY_unit hZ_unit), mul_assoc]
     grw [norm_mul_le, norm_mul_le, norm_sub_rev Z Y, hY, hZ.norm_inv_le, mul_comm T]
   have hY_inv : ‖Y⁻¹‖ ≤ 2 * T := by
     grw [h_small] at h_diff
     linarith [norm_le_insert' Y⁻¹ Z⁻¹, hZ.norm_inv_le]
-  refine ⟨hY_unit, hY_inv, ?_⟩
+  refine ⟨(isUnit_iff_isUnit_det _).1 hY_unit, hY_inv, ?_⟩
   grw [h_diff, hY_inv, show 2 * T * (T * (T ^ 6)⁻¹) = 2 * T⁻¹ ^ 4 by field]
 
 /-- If `T > 0` and `Z` lies in Ω with `‖Z⁻¹‖`, `‖Z‖` and `1 / ν(Z)` at most `T` (`IsBoundedInCell`),
