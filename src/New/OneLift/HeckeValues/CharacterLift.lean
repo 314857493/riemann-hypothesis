@@ -357,7 +357,7 @@ lemma fockPoly_eq_schurCoeffPoly
     ext
     simp +contextual [weylEval, nablaBasis_eq_one, columnCount, mixedWeight]
   -- The left side is the pairing of the translated evaluation vector with `G η`.
-  rw [h_eval_fock, eval_toPoly, eval_schurCoeffPoly X.isLiftWeight]
+  rw [h_eval_fock, eval_toPoly, eval_schurCoeffPoly X.isLiftWeight.1]
   dsimp only [y]
   rw [← schur_mulVec_weylEval X.isLiftWeight.1 (fun τ ↦ of fun a b ↦ z (τ, a, b)) 1]
   have h_gram : η ᵥ* weylGramOver = weylGramOver *ᵥ η :=
@@ -826,7 +826,7 @@ private lemma LValueData.map_kernelForm_eq_schurJet {P : Parameters} {s : ℕ} {
       rfl
     _ = (schurJet X.descentPair.columnCount
           ((jetSeries V (P.jetScale s) f).map (σ : ℂ →+* ℂ)) *ᵥ 1) i := by
-      simp [mulVec, dotProduct, ← map_schurJet X.isLiftWeight]
+      simp [mulVec, dotProduct, ← map_schurJet X.isLiftWeight.1]
     _ = (schurJet (X.descentPair.columnCount ∘ e.symm) (jetSeries V t (L f)) *ᵥ 1)
           fun τ ↦ i (e.symm τ) := by
       rw [hL_jet f f.prop, schurJet_rename_perm X.isLiftWeight.1 e, submatrix_mulVec_equiv]

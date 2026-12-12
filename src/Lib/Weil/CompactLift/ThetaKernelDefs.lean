@@ -235,31 +235,36 @@ private lemma of_sum_mul_mul_eq_transpose_mul_transpose {R : Type*} [CommSemirin
   ext b c
   simp only [of_apply, Matrix.mul_apply, transpose_apply, Finset.mul_sum, mul_comm]
 
-section LiftWeight
+section
 
-variable (hκ : IsLiftWeight n n' κ eb e)
+variable {E n n' : Type} [Field E] [NumberField E] [Fintype n] [Fintype n']
+  {κ : InfinitePlace E → ℕ → ℕ} (hκ : FitsRanks (fun _ ↦ n) (fun _ ↦ n') κ)
+
 include hκ
 
-omit [DecidableEq n] [DecidableEq n'] in
-/-- Assume `IsLiftWeight n n' κ eb e`, i.e. the weight `(κ, e)` of rank `n` goes up to rank `n'`
-along `eb`. Then applying a ring homomorphism `φ` to an entry of the Schur jet matrix of a power
-series `F` gives the same entry of the Schur jet matrix of the power series obtained by applying `φ`
-to the coefficients of `F`. -/
+/-- When the diagram fits both ranks, applying a ring homomorphism to a Schur jet entry
+amounts to applying it to the coefficients of the power series. -/
 lemma map_schurJet {R S : Type} [CommRing R] [CommRing S] (i' : WeylIndex n' κ) (i : WeylIndex n κ)
     (φ : R →+* S) (F : MvPowerSeries (InfinitePlace E × n' × n) R) :
     φ (schurJet κ F i' i) = schurJet κ (F.map φ) i' i := by
   classical
-  simp [schurJet, map_jetPairing, map_schur hκ.1]
+  simp [schurJet, map_jetPairing, map_schur hκ]
 
-omit [DecidableEq n] [DecidableEq n'] in
-/-- Under `IsLiftWeight n n' κ eb e`, evaluating `schurCoeffPoly A ξ` at z gives Aᵀ S_κ(z) ξ, for
-the matrices z_τ with entries z(τ, b, c). -/
+/-- When the diagram fits both ranks, evaluating `schurCoeffPoly A ξ` at z gives Aᵀ S_κ(z) ξ,
+where z_τ has entries z(τ, b, c). -/
 lemma eval_schurCoeffPoly (z : InfinitePlace E × n' × n → ℂ) (A : WeylIndex n' κ → ℂ)
     (ξ : WeylIndex n κ → ℂ) :
     eval z (schurCoeffPoly A ξ) =
       A ⬝ᵥ schur κ (fun τ : InfinitePlace E ↦ of fun (b : n') (c : n) ↦ z ⟨τ, b, c⟩) *ᵥ ξ := by
   classical
-  simp [schurCoeffPoly, dotProduct, mulVec, map_schur hκ.1]
+  simp [schurCoeffPoly, dotProduct, mulVec, map_schur hκ]
+
+end
+
+section LiftWeight
+
+variable (hκ : IsLiftWeight n n' κ eb e)
+include hκ
 
 /-- Let `E` be a CM field, and assume `IsLiftWeight n n' κ eb e`: `card n < card n'`,
 no column has height strictly between them, and `e τ = eb τ + κ τ (card n)`. For real points `x` of
@@ -287,7 +292,7 @@ lemma realPairWeil_schurCoeffPoly (x : GInf E (1 : n → ℤˣ)) (y : GInf E (1 
   -- determinants of transposes are left for the next step. `aeval_def` must act first (`↓`):
   -- otherwise the substitution stays unexpanded. Without `-map_inv` and `-val_map_apply` the
   -- conjugated inverses leave the form that `coe_map_conj_inv_eq_transpose` rewrites.
-  simp [realPairWeil_polyVector, ↓aeval_def, ← eval_assoc, eval_schurCoeffPoly hκ,
+  simp [realPairWeil_polyVector, ↓aeval_def, ← eval_assoc, eval_schurCoeffPoly hκ.1,
     conjWeylRep, weylRep, -map_inv, mul_smul, coe_map_conj_inv_eq_transpose, Units.smul_def,
     -val_map_apply, _root_.zpow_add, -det_transpose, -map_smul, dotProduct_mulVec,
     ← h_schur_mul, prod_mul_distrib, principalMinor_of_forall,
