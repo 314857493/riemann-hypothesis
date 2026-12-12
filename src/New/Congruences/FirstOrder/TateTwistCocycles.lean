@@ -187,12 +187,12 @@ include h_tri he
 /-- Let the places `w j` off `ℓ`, with tame generators `τ j`, elements `φ j` and exponents
 `0 < ty j < t`, form a triangle of primes for `g₀` up to `ℓ ^ h` (`IsPrimeTriangle`), and let
 `0 < e < t`. Let `z` be a cocycle for `O(-e)` modulo `ℓ ^ ν` that is unramified off `ℓ` and
-invariant under `conjGal`, whose value at `g₀` is killed by `cyclotomicInv g₀ ^ e - 1` and whose
+invariant under `conjGal`, whose value at `g₀` is killed by `ℓ ^ h` and whose
 even part `z + z ∘ conjGal` is an even class that vanishes at the `φ j` with `ty j = e`. Then
 `ℓ ^ h` kills the value of `z` at every element of `Gal(Ω/E)`. -/
 private lemma pow_smul_apply_eq_zero_of_comp_conjGal_eq
     {z : Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)}
-    (hz_g₀ : (cyclotomicInv ℓ E O g₀ ^ e.val - 1) • z g₀ = 0)
+    (hz_g₀ : (ℓ ^ h : ↑O) • z g₀ = 0)
     (hz_unr : z ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ) ∅
       (QuotSpan (ℓ ^ ν : ↑O)))
     (hz_even : z + z ∘ conjGal ∈ evenClasses O ∅ ν e)
@@ -208,36 +208,30 @@ private lemma pow_smul_apply_eq_zero_of_comp_conjGal_eq
           module
       _ = (z + z ∘ conjGal) (φ j) := (h_read O _ hz_even).symm
       _ = 0 := hz_φ j (by simp [hj, e'])
-  -- With `d = cyclotomicInv g₀ ^ e - 1`, the cocycle `4 d z` vanishes at `g₀` and at the test
-  -- points, so it is zero, and `4 d` divides `ℓ ^ h`.
-  let d : ↑O := cyclotomicInv ℓ E O g₀ ^ e.val - 1
-  have h_kill : d • (4 : ↑O) • z = 0 := by
-    refine hs O e _ (Submodule.smul_mem _ d (Submodule.smul_mem _ 4 hz_unr)) ?_ fun i hi ↦ ?_
-    · rw [smul_smul, mul_comm, mul_smul, Pi.smul_apply, Pi.smul_apply, hz_g₀, smul_zero]
-    · rw [Pi.smul_apply, h_points i hi, smul_zero]
-  obtain ⟨a, ha⟩ : 4 * d ^ 2 ∣ (ℓ ^ h : ↑O) := h_tri.four_mul_sq_dvd O e'
-  calc (ℓ ^ h : ↑O) • z g = ((a * d) • d • (4 : ↑O) • z) g := by
-        simp only [ha, Pi.smul_apply]
-        module
-    _ = 0 := by rw [h_kill, smul_zero, Pi.zero_apply]
+  -- Since `4` divides `ℓ ^ h`, the cocycle `ℓ ^ h • z` vanishes on all the test points.
+  obtain ⟨a, ha⟩ : (4 : ↑O) ∣ ℓ ^ h := dvd_of_mul_right_dvd (h_tri.four_mul_sq_dvd O e')
+  have h_kill : (ℓ ^ h : ↑O) • z = 0 := by
+    refine hs O e _ (Submodule.smul_mem _ _ hz_unr) hz_g₀ fun i hi ↦ ?_
+    rw [ha, mul_comm, mul_smul, Pi.smul_apply, h_points i hi, smul_zero]
+  exact congrFun h_kill g
 
 /-- Let the places `w j` off `ℓ`, with tame generators `τ j`, elements `φ j` and exponents
 `0 < ty j < t`, form a triangle of primes for `g₀` (`IsPrimeTriangle`). The following is used:
-`4 (cyclotomicInv g₀ ^ e - 1) ^ 2` divides `ℓ ^ h`; there are finitely many test points in the
-Galois group such that a cocycle unramified off `ℓ` that vanishes at them and at `g₀` is zero; and
+`4` divides `ℓ ^ h`; there are finitely many test points in the Galois group such that a cocycle
+unramified off `ℓ` that vanishes at them and at `g₀` is zero; and
 at each test point twice the value of an even class of exponent `e` unramified off `ℓ`
 (`evenClasses`) is its value at some `φ j` with `ty j = e`. Let `0 < e < t`, and let `S` be a module
-of cocycles for `O(-e)` modulo `ℓ^ν`, unramified off `ℓ` and zero on `shaLocalSet ℓ E e`, whose
-values at `g₀` are killed by `cyclotomicInv g₀ ^ e - 1` and whose even parts vanish at the `φ j`
-with `ty j = e`. Then the length of `S` modulo its `ℓ^h`-torsion (`relLength`) is at most that of
-`shaOdd`, the cocycles with the same local conditions that change sign under `conjGal`. -/
+of cocycles for `O(-e)` modulo `ℓ^ν`, unramified off `ℓ` and zero on `shaLocalSet ℓ E e`. For each
+`z ∈ S` fixed by `conjGal`, suppose `ℓ ^ h` kills `z g₀` and `z + z ∘ conjGal`
+vanishes at the `φ j` with `ty j = e`. Then the length of `S` modulo its `ℓ^h`-torsion is at most
+the length of `shaOdd`, the cocycles with those local conditions that change sign under `conjGal`. -/
 lemma relLength_torsionBy_le_length_shaOdd
     {S : Submodule O (Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O))}
-    (hS_g₀ : ∀ z ∈ S, (cyclotomicInv ℓ E O g₀ ^ e.val - 1) • z g₀ = 0)
+    (hS_g₀ : ∀ z ∈ S, z ∘ conjGal = z → (ℓ ^ h : ↑O) • z g₀ = 0)
     (hS_unr : ∀ z ∈ S, z ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ) ∅
       (QuotSpan (ℓ ^ ν : ↑O)))
     (hS_loc : ∀ z ∈ S, ∀ g ∈ shaLocalSet ℓ E e, z g = 0)
-    (hS_φ : ∀ z ∈ S, ∀ j : J, (ty j).val = e → (z + z ∘ conjGal) (φ j) = 0) :
+    (hS_φ : ∀ z ∈ S, z ∘ conjGal = z → ∀ j : J, (ty j).val = e → (z + z ∘ conjGal) (φ j) = 0) :
     relLength S (Submodule.torsionBy O (Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)) (ℓ ^ h)) ≤
       length O (shaOdd ℓ E O e ν) := by
   -- Conjugation preserves the Selmer condition, so subtracting `z` gives the odd class.
@@ -256,8 +250,9 @@ lemma relLength_torsionBy_le_length_shaOdd
           (mem_selmerModule_of_subset (hS_unr z hz) .rfl Set.subset_union_left)) .rfl (by simp)
       exact sub_mem h_conj (hS_unr z hz)
   · -- An even `z` is killed by `ℓ ^ h`, as the `φ j` read the even classes at the test points.
-    exact pow_smul_apply_eq_zero_of_comp_conjGal_eq h_tri he (hS_g₀ z hz) (hS_unr z hz)
-      (h_even z hz) (hS_φ z hz) (sub_eq_zero.1 h_ker) g
+    have h_conj : z ∘ conjGal = z := sub_eq_zero.1 h_ker
+    exact pow_smul_apply_eq_zero_of_comp_conjGal_eq h_tri he (hS_g₀ z hz h_conj) (hS_unr z hz)
+      (h_even z hz) (hS_φ z hz h_conj) h_conj g
 
 end EvenPartBound
 
@@ -338,8 +333,12 @@ private lemma relLength_torsionBy_le_length_shaOdd_of_tame_eq_zero
     rw [← relLength_bot]
     exact relLength_mono
       (fun z hz ↦ mem_shaOdd.2 ⟨hS_loc z hz, fun he' ↦ absurd he he', hS_unr z hz⟩) bot_le
-  refine relLength_torsionBy_le_length_shaOdd h_tri he
-    (fun z hz ↦ hS_g₀ z hz (hS_unr z hz)) hS_unr hS_loc fun z hz j hj ↦ ?_
+  have h_kill (z) (hz : z ∈ S) (_ : z ∘ conjGal = z) : (ℓ ^ h : ↑O) • z g₀ = 0 := by
+    obtain ⟨a, ha⟩ : cyclotomicInv ℓ E O g₀ ^ e.val - 1 ∣ (ℓ ^ h : ↑O) :=
+      (dvd_pow_self _ (by decide : 2 ≠ 0)).trans
+        (dvd_of_mul_left_dvd (h_tri.four_mul_sq_dvd O ⟨e, Nat.pos_of_ne_zero he⟩))
+    rw [ha, mul_comm, mul_smul, hS_g₀ z hz (hS_unr z hz), smul_zero]
+  refine relLength_torsionBy_le_length_shaOdd h_tri he h_kill hS_unr hS_loc fun z hz _ j hj ↦ ?_
   obtain ⟨-, h_φ⟩ := hS_van z hz
   have h_pair : z (φ j) = z (conjGal (φ j))⁻¹ := h_φ j (by simp [hj])
   rw [hS_inv z hz j] at h_pair
