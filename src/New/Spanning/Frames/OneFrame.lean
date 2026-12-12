@@ -528,11 +528,10 @@ lemma Gauge.lintegral_cutSquare_le {k : T.G → T.G → ℂ} {d : T.G} {l : ℕ}
   · -- On the top floor `heisenbergMeasure l` is the unit mass, and Cauchy–Schwarz costs the
     -- constant 1.
     have hl_top : l = 𝔰.ϱ := by lia
-    obtain ⟨-, -, h_mass⟩ := F.measureH_mem_and_invariant_and_le_one
     have h_vol : F.FloorMassLe (l + 1) 1 1 := fun g' ↦ by
-      have h_le : F.measureH {h : T.G | ∃ u ∈ besselU, u * (h * g') ∈ F.boxSet} ≤ 1 := h_mass g'
       -- Without `Subtype.exists` both sets keep the same form.
-      simpa [IsNear, hl_top, -Subtype.exists, Set.univ_inter] using h_le
+      simpa [IsNear, hl_top, -Subtype.exists, Set.univ_inter] using
+        F.measureH_setOf_mul_mem_boxSet_le_one g'
     grw [heisenbergMeasure_eq_dirac_one (by lia),
       ← hK.pivotL1Norm_sq_le_of_floorMassLe_one h_vol, ← hK.enorm_partialCorrelation_le]
     simp
