@@ -132,13 +132,13 @@ lemma New.lintegral_besselU_le_of_frameMatrix_le {𝔰 : Shape} {φ : 𝔰.G₁ 
     _ ≤ _ := mul_le_mul' le_rfl (volume_upperEntries_closedBall_le h_one_le)
 
 /-- The frame is e₁, …, e_ϱ, z and `frameMatrix s` is the block of `s` on its rows and columns. Let
-`w, φ ≥ 0` be measurable functions on `G₁`, `w` left invariant under the Bessel subgroup `besselS`
+`w, φ ≥ 0` be measurable functions on `G₁`, `w` left invariant under the unipotent subgroup `besselU`
 and `φ` of integral at most `K` on each orbit of `𝖴⁰ = besselU0`, the subgroup of the unipotent
 group `𝖴 = besselU` fixing the frame. Suppose that every `s ∈ 𝖴` with `φ y ≠ 0` and `φ (s y) ≠ 0`
 for some `y` has `frameMatrix s` with entries of norm at most `R`, where `1 ≤ R`. Then `∫ φ w` over
 `G₁` is at most `K (2 R) ^ (2 n ^ 2)`, `n = ϱ + 1`, times the integral of `w` over 𝖴∖G₁. -/
 lemma New.lintegral_mul_le_of_frameMatrix_le {𝔰 : Shape} {w φ : 𝔰.G₁ → ENNReal} {K : ENNReal}
-    {R : ℝ} (hw : Measurable w) (hφ : Measurable φ) (hw_inv : besselS.FixesLeft w)
+    {R : ℝ} (hw : Measurable w) (hφ : Measurable φ) (hw_inv : besselU.FixesLeft w)
     (hK : ∀ y : 𝔰.G₁, ∫⁻ u : (𝔰.middleGram (1 : ℂ)).besselU0, φ (u * y) ∂𝔰.besselHaar₀ ≤ K)
     (hR : ∀ y : 𝔰.G₁, φ y ≠ 0 → ∀ s ∈ besselU, φ (s * y) ≠ 0 → ∀ a b : Fin (𝔰.ϱ + 1),
       ‖frameMatrix s a b‖ ≤ R) (h_one_le : 1 ≤ R) :
@@ -159,7 +159,7 @@ lemma New.lintegral_mul_le_of_frameMatrix_le {𝔰 : Shape} {w φ : 𝔰.G₁ �
       rw [← lintegral_mul_const _ h_meas]
       refine lintegral_congr fun u ↦ ?_
       rw [smul_def, smul_eq_mul,
-        hw_inv u.val (mem_besselS.2 ⟨u.val, u.prop, 1, one_mem _, (mul_one _).symm⟩)]
+        hw_inv u.val u.prop]
     _ ≤ _ := by
       grw [New.lintegral_besselU_le_of_frameMatrix_le hK hR h_one_le, lintegral_const_mul _ hw]
 
@@ -380,8 +380,10 @@ lemma New.RealPlace.lintegral_lintegral_gramSection_le {P c : ℝ} (hP : 1 ≤ P
   -- has entries of norm at most `P ^ 2`.
   have unfolding : ∫⁻ γ, χQ γ * w γ ≤
       1 * .ofReal ((2 * P ^ 2) ^ (2 * 𝔰.n ^ 2)) * ∫⁻ γ, w γ ∂besselQuotMeasure :=
-    lintegral_mul_le_of_frameMatrix_le hw χQ_meas hw_inv χQ_orbit (fun y hy s hs hsy ↦
-      norm_frameMatrix_le_of_isBoundedInCell hs (χQ_cell y hy) (χQ_cell _ hsy)) (one_le_pow₀ hP)
+    lintegral_mul_le_of_frameMatrix_le hw χQ_meas
+      (fun u hu ↦ hw_inv u (mem_partialUnitriangularGroup_of_mem_besselU hu)) χQ_orbit
+      (fun y hy s hs hsy ↦
+        norm_frameMatrix_le_of_isBoundedInCell hs (χQ_cell y hy) (χQ_cell _ hsy)) (one_le_pow₀ hP)
   -- The integrand of `∫ χQ w` in the coordinates `γ_Z` of the open cell.
   let J : 𝔰.FrameMatrix → ENNReal := openCellIntegrand fun γ ↦ χQ γ * w γ
   have h_xw : Measurable fun γ : 𝔰.G₁ ↦ χQ γ * w γ := χQ_meas.mul hw
