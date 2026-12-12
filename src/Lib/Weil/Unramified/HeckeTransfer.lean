@@ -190,6 +190,10 @@ lemma qPochhammer_add (q k l : ℕ) (X : ℂ) :
     qPochhammer q (k + l) X = qPochhammer q k X * qPochhammer q l ((q : ℂ) ^ k * X) := by
   simp only [qPochhammer, prod_range_add, pow_add, mul_assoc, mul_left_comm ((q : ℂ) ^ k)]
 
+section
+
+variable {E n m : Type} [Field E] [NumberField E] {w : FinPlace E}
+
 open Classical in
 /-- The `q`-binomial theorem weighted by integrality at `w`. Let `y` be a matrix over `E_w` with
 columns indexed by `ι₂`, `c : ℂ`, and `γ_U = basicCosetRep U`. The sum over the subspaces `U` of
@@ -218,12 +222,13 @@ private lemma sum_heckePolyCoeff_mul_ite_integral_eq {ι₁ ι₂ : Type} [Finty
   · simp only [← h_binom, sum_filter, ite_eq_left hy, and_iff_right hy, mul_one, mul_boole]
   · simp [hy]
 
-omit [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] in
 /-- An adelic matrix lies in the box of vectors integral at w if and only if its component at w has
 integral entries. -/
 lemma matrixToVec_mem_integralBox_singleton (y : Matrix m n (𝔸f E)) :
     matrixToVec y ∈ integralBox (m × n) {w} ↔ ∀ (i : m) (j : n), v (y.map (evalAt w) i j) ≤ 1 := by
   simp [mem_integralBox, idem_mul_mem_Ô, matrixToVec, evalAt_apply]
+
+end
 
 variable [WeilData E]
   {s : n → ℤˣ} {t : m → ℤˣ} {S : Space E n s} {T : Space E m t} {f : 𝒮 (S.hom T)} {p : ℂ → ℂ}
