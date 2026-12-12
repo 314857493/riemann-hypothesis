@@ -518,16 +518,12 @@ lemma IsPosition.gram_fromCols {v : Matrix (n ⊕ Unit) (Fin 1) ℂ} {i₀ : Mat
     (h_norm : (vᴴ * signMatrix (Sum.elim ε (1 : Unit → ℤˣ)) * v) 0 0 = 1) :
     (fromCols i₀ (replicateCol Unit (v.col 0)))ᴴ * signMatrix (Sum.elim ε 1) *
       fromCols i₀ (replicateCol Unit (v.col 0)) = signMatrix (Sum.elim ε 1) := by
-  have h_herm : ((fromCols i₀ (replicateCol Unit (v.col 0)))ᴴ * signMatrix (Sum.elim ε 1) *
-      fromCols i₀ (replicateCol Unit (v.col 0))).IsHermitian :=
-    isHermitian_conjTranspose_mul_mul _ (by simp [IsHermitian, signMatrix])
   refine Eq.trans ?_ (signMatrix_sum ε 1)
   -- The blocks: `i₀` is an isometry, `v₁` is orthogonal to its image (twice), `v₁` has norm `1`.
   ext (a | a) (b | b)
   · exact congrFun₂ hP.isometry a b
   · exact congrFun₂ hP.orthogonal a 0
-  · rw [← h_herm.apply, fromBlocks_apply₂₁, Matrix.zero_apply, star_eq_zero]
-    exact congrFun₂ hP.orthogonal b 0
+  · exact congrFun₂ hP.vec_orthogonal 0 b
   · exact h_norm.trans (by simp)
 
 /-- For `w` in `U(ε ⊕ 1)` and `g` in `U(ε)`: `w (g ⊕ 1) w⁻¹ - 1 = w ((g - 1) ⊕ 0) w⁻¹`. -/
