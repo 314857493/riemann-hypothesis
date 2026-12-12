@@ -764,7 +764,8 @@ lemma mem_localLevel_congruenceLevel {m : Ô E'} {k : 𝔸f E'} (hmk : m * k = 1
 
 /-- The integral adeles are integrally closed in the finite adeles, as each local ring of integers
 is in its field. -/
-lemma isIntegrallyClosedIn_Ô : IsIntegrallyClosedIn (Ô E') (𝔸f E') := by
+lemma isIntegrallyClosedIn_Ô {F : Type*} [Field F] [NumberField F] :
+    IsIntegrallyClosedIn (Ô F) (𝔸f F) := by
   refine Subring.isIntegrallyClosedIn_iff.mpr fun x hx ↦ mem_Ô.mpr fun u ↦ ?_
   exact (Valuation.integer.integers (v.comap (evalAt u))).mem_of_integral
     (hx.map_of_comp_eq (Subring.inclusion fun _ hy ↦ mem_Ô.1 hy u) 1 rfl)
