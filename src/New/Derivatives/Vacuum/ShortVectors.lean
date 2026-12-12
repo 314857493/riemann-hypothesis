@@ -466,10 +466,10 @@ private lemma coprime_sum_add_mul {N n : ℕ} (hN_ne : N ≠ 0)
   have hp_M : p ∣ M ⟨p, hp_mem⟩ := (ZMod.natCast_eq_zero_iff _ p).1 (h_eval.symm.trans h_zero)
   exact (hM_primes ⟨p, hp_mem⟩ p hp_mem).1 hp_M rfl
 
-/-- Let `n = (d + 1) / 4`. If `M ≤ N`, `ℓ ≤ N`, `z < N` and `N e ≤ n z² + z + 1`, then
+/-- Let `n = (d + 1) / 4`. If `M ≤ N`, `ℓ ≤ N²`, `z < N` and `N e ≤ n z² + z + 1`, then
 `N + M (1 + 2 n (z + ℓ M e)) ≤ d ^ 6 N ^ 5`. -/
 private lemma add_mul_le_pow_six_mul_pow_five {N M ℓ z e : ℕ} (hM : M ≤ N)
-    (hℓ_le : ℓ ≤ N) (hz_lt : z < N) (he_le : N * e ≤ (P.d + 1) / 4 * z ^ 2 + z + 1) :
+    (hℓ_le : ℓ ≤ N ^ 2) (hz_lt : z < N) (he_le : N * e ≤ (P.d + 1) / 4 * z ^ 2 + z + 1) :
     N + M * (1 + 2 * ((P.d + 1) / 4) * (z + ℓ * (M * e))) ≤ P.d ^ 6 * N ^ 5 := by
   have hN_pos : 0 < N := (Nat.zero_le z).trans_lt hz_lt
   set n : ℕ := (P.d + 1) / 4
@@ -487,14 +487,10 @@ private lemma add_mul_le_pow_six_mul_pow_five {N M ℓ z e : ℕ} (hM : M ≤ N)
     _ = _ := by ring
   have h_inner2 : z + ℓ * (M * e) ≤ (P.d + 3) * N ^ 4 := by
     calc z + ℓ * (M * e)
-        ≤ N + N * ((P.d + 2) * N ^ 2) :=
+        ≤ N + N ^ 2 * ((P.d + 2) * N ^ 2) :=
           Nat.add_le_add hz_le (Nat.mul_le_mul hℓ_le h_inner1)
-      _ ≤ N ^ 4 + (P.d + 2) * N ^ 4 := by
-          have hN4 : N ≤ N ^ 4 := Nat.le_self_pow (by norm_num) N
-          have hN34 : N ^ 3 ≤ N ^ 4 := Nat.pow_le_pow_right hN_pos (by norm_num)
-          have h_mul : N * ((P.d + 2) * N ^ 2) = (P.d + 2) * N ^ 3 := by ring
-          rw [h_mul]
-          exact Nat.add_le_add hN4 (Nat.mul_le_mul_left _ hN34)
+      _ ≤ N ^ 4 + N ^ 2 * ((P.d + 2) * N ^ 2) :=
+          Nat.add_le_add_right (Nat.le_self_pow (by norm_num) N) _
       _ = (P.d + 3) * N ^ 4 := by ring
   have h_inner3 : 1 + 2 * n * (z + ℓ * (M * e)) ≤ (2 * P.d * (P.d + 3) + 1) * N ^ 4 := by
     calc 1 + 2 * n * (z + ℓ * (M * e))
@@ -531,9 +527,11 @@ private lemma sum_add_mul_le_pow_six {N : ℕ} {M : N.primeFactors → ℕ}
     rw [Fintype.card_coe]
     exact (Finset.card_le_card fun _ hp ↦ Nat.mem_divisors.2 (Nat.mem_primeFactors.1 hp).2).trans
       (Nat.card_divisors_le_self N)
+  have hℓ_le (ℓ : N.primeFactors) : ℓ.val ≤ N ^ 2 :=
+    (Nat.le_of_mem_primeFactors ℓ.property).trans (Nat.le_self_pow (by decide) N)
   have h_term_le (ℓ : N.primeFactors) :
       N + M ℓ * (1 + 2 * n * (z + ℓ.val * (M ℓ * e))) ≤ P.d ^ 6 * N ^ 5 :=
-    add_mul_le_pow_six_mul_pow_five (hM_le ℓ) (Nat.le_of_mem_primeFactors ℓ.property)
+    add_mul_le_pow_six_mul_pow_five (hM_le ℓ) (hℓ_le ℓ)
       hz_lt he_le
   calc c ≤ ∑ _ℓ : N.primeFactors, P.d ^ 6 * N ^ 5 := Finset.sum_le_sum fun ℓ _ ↦ h_term_le ℓ
     _ = Fintype.card N.primeFactors * (P.d ^ 6 * N ^ 5) := by simp
