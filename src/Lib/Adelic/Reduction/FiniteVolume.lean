@@ -426,10 +426,9 @@ open NumberField Matrix MeasureTheory New.Core Set ENNReal Finset Fintype Functi
 
 section
 
-variable {E n : Type*} [Field E] [CMType E] {s : n → ℤˣ}
-
 /-- If `θ - star θ` is invertible, then `S + θ • T` determines the hermitian matrices `S`, `T`. -/
-lemma Core.eq_of_add_smul_eq_of_hermitian {θ : E} (hθ : IsUnit (θ - star θ))
+lemma Core.eq_of_add_smul_eq_of_hermitian {E n : Type*} [CommRing E] [StarRing E]
+    {θ : E} (hθ : IsUnit (θ - star θ))
     {S T S' T' : Matrix n n E} (hS : Sᴴ = S) (hT : Tᴴ = T) (hS' : S'ᴴ = S') (hT' : T'ᴴ = T')
     (h_eq : S + θ • T = S' + θ • T') : (S, T) = (S', T') := by
   -- Subtract the conjugate transpose of the equation and cancel `θ - star θ`.
@@ -440,6 +439,7 @@ lemma Core.eq_of_add_smul_eq_of_hermitian {θ : E} (hθ : IsUnit (θ - star θ))
   obtain rfl : T = T' := hθ.smul_left_cancel.1 h_sub
   rw [add_right_cancel h_eq]
 
+variable {E n : Type*} [Field E] [CMType E] {s : n → ℤˣ}
 variable [Fintype n] [DecidableEq n] (V : Space E n s)
 
 omit [DecidableEq n] in
