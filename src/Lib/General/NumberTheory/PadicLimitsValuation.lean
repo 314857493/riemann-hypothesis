@@ -77,17 +77,16 @@ lemma tendsto_pow_pow_of_norm_sub_one_lt {u : ℂ_[p]} (hu : ‖u - 1‖ < 1) {q
 
 section PowerLimit
 
-variable {q : ℕ} (hq : p ∣ q)
-include hq
-
-/-- A nonzero fixed point of the `q`-th power map, with `p ∣ q`, has norm one. -/
-private lemma norm_eq_one_of_pow_eq_self_of_dvd {y : ℂ_[p]}
+/-- A nonzero fixed point of the `q`-th power map has norm one when `q ≠ 1`. -/
+private lemma norm_eq_one_of_pow_eq_self {q : ℕ} (hq_one : q ≠ 1) {y : ℂ_[p]}
     (hy_ne : y ≠ 0) (hy : y ^ q = y) : ‖y‖ = 1 := by
-  have hq_one : q ≠ 1 := fun h ↦ hp.out.not_dvd_one (h ▸ hq)
   by_contra h_norm
   apply hq_one
   apply pow_right_injective₀ (norm_pos_iff.mpr hy_ne) h_norm
   simpa only [norm_pow, pow_one] using congrArg norm hy
+
+variable {q : ℕ} (hq : p ∣ q)
+include hq
 
 /-- If `x` and `y` have the same residue in the valuation ring of `ℂ_p`, `p ∣ q`, and `y ^ q = y`,
 then the powers `x ^ (q ^ n)` tend to `y`. -/
@@ -103,7 +102,7 @@ lemma tendsto_pow_pow_of_residue_eq {x y : valRingCp p}
     exact (tendsto_pow_atTop_nhds_zero_of_norm_lt_one h_small).comp
       (tendsto_pow_atTop_atTop_of_one_lt hq_gt)
   have hy_val : y.val ≠ 0 := fun h ↦ hy_ne (Subtype.ext h)
-  have hy_norm := norm_eq_one_of_pow_eq_self_of_dvd hq hy_val hy
+  have hy_norm := norm_eq_one_of_pow_eq_self (fun h ↦ hp.out.not_dvd_one (h ▸ hq)) hy_val hy
   have hy_fixed (n : ℕ) : y.val ^ q ^ n = y.val := by
     simpa using Function.iterate_fixed (f := (· ^ q)) hy n
   have h_div : ‖x.val / y.val - 1‖ < 1 := by simpa [div_sub_one hy_val, hy_norm] using h_sub
@@ -205,7 +204,7 @@ lemma mem_normPairClosure_of_pow_eq {ζ : ℂ_[p]} (hζ_pow : ζ ^ primeNorm d p
   · exact subset_closure ⟨0, (quadInt d).zero_mem, by simp⟩
   set q := primeNorm d p
   have hq : p ∣ q := by simp [q, apply_ite]
-  have hζ_norm := norm_eq_one_of_pow_eq_self_of_dvd hq hζ_ne hζ_pow
+  have hζ_norm := norm_eq_one_of_pow_eq_self (fun h ↦ hp.out.not_dvd_one (h ▸ hq)) hζ_ne hζ_pow
   -- Lift the residue of `ζ` to an integer `a` of `K` whose conjugate lifts that of `ζ ^ p`.
   let φ : 𝓞 (QuadField d) →+* valRingCp p :=
     ((ιₚ.domRestrict (QuadField d)).comp (algebraMap _ _)).codRestrict (valRingCp p)
