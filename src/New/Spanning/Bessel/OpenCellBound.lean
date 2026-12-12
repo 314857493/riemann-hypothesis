@@ -31,7 +31,7 @@ provided that some `y` and `γ⁻¹ y` both lie in a frame box of large enough s
 
 * `New.RealPlace.isBoundedInCell_of_inv_le_gramDiscReal`: if `M⁻¹ ≤ 𝗀(Z)` and the entries of `Z` are
   at most `M ^ 2`, a power of `M` bounds the matrix, its inverse and `1 / ν`.
-* `New.RealPlace.gramDiscReal_div_two_le_and_isBoundedInCell`: on a small ball about such a `Z` the
+* `New.RealPlace.gramDiscReal_div_two_le_and_isBoundedInCell`: on a small closed ball about such a `Z` the
   matrix stays in Ω with these bounds, and 𝗀 drops by at most a factor two.
 * `New.BesselSystem.exists_isOpenCellBound`: the family of shifted kernels is a contraction from
   `L²(ν)` to `L²(m)`, with `m` a probability measure and `ν` of total mass at most `pairingBoundSq`
@@ -121,15 +121,15 @@ lemma isBoundedInCell_of_inv_le_gramDiscReal {M T : ℝ}
 
 /-- Sizes near a point of Ω. Let `Z` be a complex matrix of size `n = ϱ + 1` and `M ≥ 8 n`, with
 `M⁻¹ ≤ 𝗀(Z)` and entries of `Z` of norm at most `M ^ 2`; let `P ≥ M ^ (9 n)`. Every `Z'` at operator
-distance less than `(P ^ 6)⁻¹` from `Z` has `𝗀(Z) / 2 ≤ 𝗀(Z')` and satisfies `IsBoundedInCell Z' P`:
+distance at most `(P ^ 6)⁻¹` from `Z` has `𝗀(Z) / 2 ≤ 𝗀(Z')` and satisfies `IsBoundedInCell Z' P`:
 it lies in Ω, and `‖Z'⁻¹‖`, `‖Z'‖`, `1 / ν(Z')` are at most `P`. -/
 lemma gramDiscReal_div_two_le_and_isBoundedInCell {M P : ℝ} {Z' : 𝔰.FrameMatrix}
     (h_disc : M⁻¹ ≤ gramDiscReal Z) (hM : 8 * (𝔰.ϱ + 1) ≤ M)
     (hZ : ∀ a b : Fin (𝔰.ϱ + 1), ‖Z a b‖ ≤ M ^ 2) (hP : M ^ (9 * 𝔰.n) ≤ P)
-    (hZ' : Z' ∈ ball Z (P ^ 6)⁻¹) :
+    (hZ' : Z' ∈ closedBall Z (P ^ 6)⁻¹) :
     gramDiscReal Z / 2 ≤ gramDiscReal Z' ∧ IsBoundedInCell Z' P := by
   obtain ⟨h_disc', h_cell⟩ := Matrix.gramDisc_div_two_le_and_isBoundedInCell hZ
-    (h_disc.trans_eq (gramDiscReal_eq_gramDisc Z)) hM hP (mem_ball_iff_norm.1 hZ').le
+    (h_disc.trans_eq (gramDiscReal_eq_gramDisc Z)) hM hP (mem_closedBall_iff_norm.1 hZ')
   rw [gramDiscReal_eq_gramDisc, gramDiscReal_eq_gramDisc]
   exact ⟨h_disc', isBoundedInCell_of_matrix h_cell⟩
 
@@ -904,7 +904,8 @@ lemma New.BesselSystem.exists_isKernelBound_gramSection {M : ℝ}
         h_pow_le
     rw [funext hg_eq]
     exact X.isL2Contraction_gramSection (by linarith) hBP h_disc_half
-      (gramDiscReal_div_two_le_and_isBoundedInCell h_disc hM_eight hZ (h_le_pow.trans h_pow_le))
+      (fun hY ↦ gramDiscReal_div_two_le_and_isBoundedInCell h_disc hM_eight hZ
+        (h_le_pow.trans h_pow_le) (ball_subset_closedBall hY))
       h_tube.isCompact hA_norm hΩA hs ht rfl rfl
   · have h_lt : (∫⁻ y, A.indicator 1 y * ‖X.besselFn .full y‖ₑ ^ 2) < ∞ :=
       h_mass.trans_lt (mul_lt_top (mul_lt_top (mul_lt_top ofReal_lt_top
