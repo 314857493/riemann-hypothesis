@@ -52,6 +52,8 @@ model that is invariant under the rational vectors `New.Space.ratVectors` and no
   exists, and every invariant functional is a multiple of it.
 * `New.Space.dataInner_eq_quotMean`, `New.Space.hasSum_dataInner`: the inner product as a mean of
   theta functions, and the product of two theta values as a sum of inner products.
+* `New.Space.IsIntegralValued ι f`: the values of `f` at the finite points `New.finVec x` are
+  integral at a place `ι` of `ℂ`.
 
 Notions from other files:
 * `New.adelicHeisenberg`: the Heisenberg datum on adelic n-space with bicharacter β(x,y)=ψ(½ȷ
@@ -1035,6 +1037,12 @@ def integrated : Model (realHeisenberg (realSigns E s)) →L[ℂ] 𝒮 V →L[�
 idele of the Weil data, where c₀ = `traceOneAdele` is integral with c₀ + c̄₀ = 1. The scalar is
 `semichar x`; with it these operators represent the lattice Ô^n. -/
 def finHeisenbergOp (x : n → 𝔸f E) : 𝒮 V →L[ℂ] 𝒮 V := stdLattice.semichar x • V.ϱ (finVec x)
+
+variable {V} in
+/-- The values of `f` at the points `finVec x`, the adelic vectors with finite part `α x` and zero
+archimedean part, are integral at a place `ι : ℂ →+* R`: they have norm at most `1` under `ι`. -/
+def IsIntegralValued {R : Type*} [NormedRing R] (ι : ℂ →+* R) (f : 𝒮 V) : Prop :=
+  ∀ x : n → 𝔸f E, ‖ι (f (finVec x))‖ ≤ 1
 
 /-- For a set S of finite places, the operator P^S on 𝒮(V): the mean over y in Ô^n of
 `New.Space.finHeisenbergOp` at the part of y above S ∪ S̄. -/
