@@ -75,21 +75,22 @@ lemma fderiv_apply_eq_neg_of_eventually_eq_zero {F G : Type*} [NormedAddCommGrou
   exact h_zero.frequently h_ne_seq
 
 open Filter Submodule in
-/-- Let `g : F₁ × F₂ → ℂ` be analytic at `(b, 0)` on a product of complex normed spaces, let
-`L ⊆ F₂` span `F₂` over `ℝ`, and let `T' : F₂ →ₗ[ℝ] F₂` be an `ℝ`-linear map. Suppose that for some
+/-- Let the derivative of `g : F₁ × F₂ → ℂ` be complex differentiable at `(b, 0)` on a product
+of complex normed spaces. Let `L ⊆ F₂` span `F₂` over `ℝ`, and let `T' : F₂ →ₗ[ℝ] F₂` be an `ℝ`-linear map. Suppose that for some
 `v : F₁` and every `l ∈ L`, the derivative of `g` at `(b, k⁻¹ • l)` in the direction
 `(v, k⁻¹ • T' l)` vanishes for all large `k : ℕ`. Then for every `y : F₂`, the derivative of `g` at
 `(b, 0)` vanishes on `(0, T' (Complex.I • y) - Complex.I • T' y)`. -/
 private lemma fderiv_sub_I_smul_eq_zero_of_eventually_eq_zero {F₁ F₂ : Type*}
     [NormedAddCommGroup F₁] [NormedSpace ℂ F₁] [NormedAddCommGroup F₂] [NormedSpace ℂ F₂]
-    {g : F₁ × F₂ → ℂ} {b : F₁} (v : F₁) (h_analytic : AnalyticAt ℂ g (b, 0))
+    {g : F₁ × F₂ → ℂ} {b : F₁} (v : F₁)
+    (h_second : DifferentiableAt ℂ (fderiv ℂ g) (b, 0))
     {L : Set F₂} (hL : span ℝ L = ⊤) (T' : F₂ →ₗ[ℝ] F₂)
     (h_zero : ∀ l ∈ L, ∀ᶠ k : ℕ in atTop,
       fderiv ℂ g (b, (k : ℂ)⁻¹ • l) (v, (k : ℂ)⁻¹ • T' l) = 0)
     (y : F₂) :
     fderiv ℂ g (b, 0) (0, T' (Complex.I • y) - Complex.I • T' y) = 0 := by
   -- `D₂` is the second derivative of `g` at `(b, 0)`.
-  obtain ⟨D₂, hD₂⟩ := h_analytic.fderiv.differentiableAt
+  obtain ⟨D₂, hD₂⟩ := h_second
   set i : F₂ →L[ℂ] F₁ × F₂ := .inr ℂ F₁ F₂
   -- The derivative of `g` along `(0, T' y)` is given by the second derivative `D₂`, linearly in
   -- `y`.
@@ -201,7 +202,7 @@ lemma AnalyticFamily.isHolomorphicImmersionAt_of_holomorphicAt {f : AnalyticFami
   obtain ⟨h_near, h_analytic⟩ : (∀ᶠ w in nhds (b, 0), LandsIn (ψ w) U) ∧
       AnalyticAt ℂ (fun w ↦ PointFn.ofSection r (CommRingCat.of ℂ) (ψ w)) (b, 0) :=
     h_hol 0 (PointFn.isRegularOn_ofSection r) hU
-  refine fderiv_sub_I_smul_eq_zero_of_eventually_eq_zero v h_analytic
+  refine fderiv_sub_I_smul_eq_zero_of_eventually_eq_zero v h_analytic.fderiv.differentiableAt
     (L := (m b).uniformisation.lattice) (by simp [IsZLattice.span_top]) T' (fun l hl ↦ ?_) y
   -- By `h_torsion`, the derivative of `r ∘ ψ` at `(b, k⁻¹ • l)` in the direction
   -- `(v, k⁻¹ • T' l)` vanishes for all large `k`.
