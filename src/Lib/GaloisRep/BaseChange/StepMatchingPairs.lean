@@ -363,6 +363,11 @@ lemma atPlace_iterate_galoisGf_mem_localIntGL (i : ℕ) {k : Gf E' n}
   | zero => exact hk
   | succ i ih => exact ih ((map_locMap_mem_intGL_iff _).2 hk)
 
+section
+
+variable {E E' : Type _} [Field E] [NumberField E] [Field E'] [NumberField E'] [Algebra E E']
+  {u : FinPlace E'}
+
 /-- If every `g ≠ 1` in the Galois group moves `u`, then `E_w → E'_u` is onto, where `w` is the
 place below `u`. -/
 lemma locMap_surjective_of_comap_ne [IsGalois E E']
@@ -380,6 +385,8 @@ lemma locMap_surjective_of_comap_ne [IsGalois E E']
     · simp
     · simp +contextual [h_moved, adeleMap_apply]
   exact ⟨_, (congrArg (evalAt u) h_norm).trans h_prod⟩
+
+end
 
 variable (E) in
 /-- The places of `E'` outside `V` that lie above the same place of `E` as a place of `V`. -/
