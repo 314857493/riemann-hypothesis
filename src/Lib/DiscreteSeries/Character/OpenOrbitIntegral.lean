@@ -175,19 +175,18 @@ private lemma norm_principalMinor_mul_div_det_eq_one {h : ℕ} {l : n → ℤ}
         ‖principalMinor (twoPowDiagConj u fun _ ↦ f c)
           (fun k ↦ l k < t ∧ ¬(t ∈ Ioc (l i - h) (l i) ∧ k = j))‖ /
       ‖(twoPowDiagConj 1 (f ⊓ fun _ : n ↦ f c)).det‖ = 1 := by
-  calc _ = ∏ k : n, (if t ≤ l k then (2 : ℝ) ^ f k else 1) *
-        (if t ∈ Ioc (l i - h) (l i) ∧ k = j then 2 ^ f c else 1) *
-        (if l k < t ∧ ¬(t ∈ Ioc (l i - h) (l i) ∧ k = j) then 2 ^ f c else 1) /
-          2 ^ (f ⊓ fun _ : n ↦ f c) k := by
-        simp only [twoPowDiagConj, Units.val_one, ← diagonal_one, diagonal_conjTranspose,
-          diagonal_mul_diagonal, Pi.star_apply, star_one, one_mul, ← smul_eq_mul_diagonal,
-          one_smul, principalMinor_eq_det, diagonal_sub, ite_mul, zero_mul, sub_ite,
-          sub_sub_cancel, sub_zero, det_diagonal, norm_prod, apply_ite norm, norm_zpow,
-          norm_ofNat, norm_one, ← prod_mul_distrib, mul_ite, mul_one, hu,
-          Algebra.smul_mul_assoc, inv_mul_of_invertible, ← diagonal_smul, Pi.smul_apply,
-          smul_eq_mul, mul_zero, Pi.inf_apply, div_eq_inv_mul, ← prod_inv_distrib,
-          ← mul_assoc]
-    _ = 1 := prod_ite_mul_ite_mul_ite_div_eq_one f hf hct hmin h_gap hij
+  have h_diag (g : n → ℤ) (p : n → Prop) [DecidablePred p] :
+      ‖principalMinor (diagonal fun k ↦ (2 : ℂ) ^ g k) p‖ =
+        ∏ k : n, if p k then (2 : ℝ) ^ g k else 1 := by
+    simp [principalMinor_eq_det, ← diagonal_one, diagonal_sub, diagonal_mul_diagonal,
+      ite_mul, sub_ite, det_diagonal, norm_prod, apply_ite norm]
+  have h_scalar : twoPowDiagConj u (fun _ ↦ f c) = diagonal (fun _ ↦ (2 : ℂ) ^ f c) := by
+    simp [twoPowDiagConj, hu, ← smul_eq_mul_diagonal, Algebra.smul_mul_assoc,
+      inv_mul_of_invertible, ← diagonal_smul, ← diagonal_one]
+  refine Eq.trans ?_ (prod_ite_mul_ite_mul_ite_div_eq_one f hf hct hmin h_gap hij)
+  rw [h_scalar]
+  simp only [twoPowDiagConj, Units.val_one, conjTranspose_one, Matrix.one_mul, Matrix.mul_one,
+    h_diag, det_diagonal, norm_prod, norm_zpow, norm_ofNat, prod_div_distrib, prod_mul_distrib]
 
 /-- For unitary `u`, exponents `f`, an integer `b`, and a decidable proposition `P` implying
 `m ≤ b - f i`, the gain factor `|u i j|² 2^m` (when `P` holds, and `1` otherwise) is at most
