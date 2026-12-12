@@ -597,8 +597,8 @@ Let `8 r ≤ P` and `B ^ 5 ≤ P`, where `r` is the size of the matrices in `G�
 the ball of radius `(P ^ 6)⁻¹` about `Z`, let `c ≤ gramDiscReal Y` and `IsBoundedInCell Y P` hold.
 Let `A` be a compact set of norm at most `P ^ 20` that contains a subset `Ω` of the frame-fixing
 unipotent subgroup `besselU0`, and let `s` and all `t x` lie in the Bessel subgroup. Let `μ` be
-`openCellConst · c ^ (|κ| - 1)` times Haar measure (`fixerMeasure`) on the pairs `x = (h, v)` in
-`U(κ) × besselU0` (`FixerFactors`). Let `K = P ^ (2000 n²) D`.
+dominated by `fixerMeasure`, which is `openCellConst · c ^ (|κ| - 1)` times Haar measure on the
+pairs `x = (h, v)` in `U(κ) × besselU0` (`FixerFactors`). Let `K = P ^ (2000 n²) D`.
 
 For `x` drawn from `m`, which is `μ` conditioned on `v ∈ Ω`, put `k_(i,j)(x, y) = W_i (s γ_Z (v h)⁻¹
 y) · conj (W_j (t x * y))`. Then `IsL2Contraction` says that, for bounded measurable `φ`, the mean
@@ -612,7 +612,7 @@ lemma New.BesselSystem.isL2Contraction_gramSection {P c : ℝ}
     (hA_norm : ∀ y ∈ A, ‖(y : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ P ^ 20)
     {Ω : Set (𝔰.middleGram (1 : ℂ)).besselU0} (hΩ : ∀ v ∈ Ω, (v : 𝔰.G₁) ∈ A) {s : 𝔰.G₁}
     (hs : s ∈ besselS) {t : 𝔰.FixerFactors → 𝔰.G₁} (ht : ∀ x : 𝔰.FixerFactors, t x ∈ besselS)
-    {μ : Measure 𝔰.FixerFactors} (hμ : μ = 𝔰.fixerMeasure c)
+    {μ : Measure 𝔰.FixerFactors} (hμ : μ ≤ 𝔰.fixerMeasure c)
     {K : ℝ≥0∞} (hK : K = .ofReal (P ^ (2000 * 𝔰.n ^ 2)) * (.ofReal X.deg⁻¹ * card X.Index)) :
     IsL2Contraction μ[|.univ ×ˢ Ω] (volume.restrict A)
       (((μ (.univ ×ˢ Ω))⁻¹ * K) •
@@ -631,8 +631,8 @@ lemma New.BesselSystem.isL2Contraction_gramSection {P c : ℝ}
       (hβ_supp : Function.support β ⊆ A) :
       ∫⁻ x in .univ ×ˢ Ω, ‖∫ y, β y • X.besselFn .full (g₀ x * y)‖ₑ ^ 2 ∂μ ≤
         K * ∫⁻ y, ‖β y‖ₑ ^ 2 := by
-    refine (lintegral_mono_set hΩ_ball).trans ?_
-    rw [hμ, hK]
+    refine (lintegral_mono' (Measure.restrict_mono hΩ_ball hμ) le_rfl).trans ?_
+    rw [hK]
     exact lintegral_gramSection_integral_le hP (X.hasSchurBound P hBP) hc
       (fun Y hY ↦ (h_ball hY).1) (fun Y hY ↦ (h_ball hY).2) hβ_meas hβ_int
       fun y hy ↦ hA_norm y (hβ_supp hy)
@@ -905,7 +905,7 @@ lemma New.BesselSystem.exists_isKernelBound_gramSection {M : ℝ}
     rw [funext hg_eq]
     exact X.isL2Contraction_gramSection (by linarith) hBP h_disc_half
       (gramDiscReal_div_two_le_and_isBoundedInCell h_disc hM_eight hZ (h_le_pow.trans h_pow_le))
-      h_tube.isCompact hA_norm hΩA hs ht rfl rfl
+      h_tube.isCompact hA_norm hΩA hs ht le_rfl rfl
   · have h_lt : (∫⁻ y, A.indicator 1 y * ‖X.besselFn .full y‖ₑ ^ 2) < ∞ :=
       h_mass.trans_lt (mul_lt_top (mul_lt_top (mul_lt_top ofReal_lt_top
         h_tube.measure_ne_top.lt_top) ofReal_lt_top) (natCast_lt_top _))
