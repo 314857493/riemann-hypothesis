@@ -812,10 +812,10 @@ lemma glMultiplier_singleGL_uniformizer_zpow (z : ℤ) :
   have h_ord : (-(v y.val.det).log).toNat = (-z).toNat := by cases z <;> simp [y]
   rw [glMultiplier_eq_pow_of_local (by simp +contextual [g]) h_sat, h_ord]
 
-omit [WeilData E] in
 /-- In rank one a point at `w` lies in the integral level `localIntGL Unit w` exactly when its
 determinant has order zero. -/
-lemma mem_localIntGL_unit_iff (g : GL Unit (LocField w)) :
+lemma mem_localIntGL_unit_iff {E : Type} [Field E] [NumberField E] {w : FinPlace E}
+    (g : GL Unit (LocField w)) :
     g ∈ localIntGL Unit w ↔ (v g.val.det).log = 0 := by
   have h_ne : v g.val.det ≠ 0 := by simp [-det_unique, GeneralLinearGroup.det_ne_zero]
   rw [← WithZero.exp_eq_one, WithZero.exp_log h_ne]
