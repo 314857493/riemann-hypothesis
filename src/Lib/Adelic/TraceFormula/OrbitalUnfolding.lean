@@ -132,15 +132,11 @@ lemma mem_U_one_iff_gram_eq {y : GL n (𝔸f E)} {z : GL n E} {β : Matrix n n E
   have h_map : (z.valᴴ * V.J * z.val).map (algebraMap E (𝔸f E)) =
       (toFinGL z).valᴴ * V.J.map (algebraMap E (𝔸f E)) * (toFinGL z).val :=
     map_conjTranspose_mul_mul _ (by simp) _ _
-  refine ⟨fun hz ↦ map_injective (algebraMap E (𝔸f E)).injective (h_map.trans ?_), fun hz ↦ ?_⟩
-  · -- The three factors of `toFinGL z = V.xFin * (V.xFin⁻¹ * toFinGL z * y) * y⁻¹` carry `V.J` to
-    -- `1`, `1` to `1`, and `1` to `β`.
-    simpa [mul_assoc] using
-      gram_mul_of_gram_eq (gram_mul_of_gram_eq V.gram_xFin (mem_unitaryGroupOf_iff.1 hz))
-          (gram_inv_of_gram_eq hy)
-  · -- The factors of `V.xFin⁻¹ * toFinGL z * y` carry `1` to `V.J`, to `β`, then to `1`.
-    exact mem_unitaryGroupOf_iff.2 <| gram_mul_of_gram_eq
-      (gram_mul_of_gram_eq (gram_inv_of_gram_eq V.gram_xFin) (by rw [← h_map, hz])) hy
+  -- Compare both forms in the frame `y`, then cancel the change of basis.
+  simp only [mem_unitaryGroupOf_iff, Units.val_mul, star_eq_conjTranspose, gram_mul,
+    gram_inv_of_gram_eq V.gram_xFin, ← h_map]
+  rw [← hy, y.mul_left_inj, ((isUnit_conjTranspose _).mpr y.isUnit).mul_right_inj]
+  exact (map_injective (algebraMap E (𝔸f E)).injective).eq_iff
 
 /-- For a space `V = (J, x)`, let `V.xFin` be the finite part of `x`. Pairs of a finite adelic frame
 and a rational matrix are identified under `(x, y) ~ (z x, z y z⁻¹)` for rational `z`, with frames
