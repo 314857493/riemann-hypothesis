@@ -113,29 +113,37 @@ lemma IsShort.sub_translate {B : ℝ} {k : Gf E n} {φ : AlgForm n κ e} (hφ : 
     change weylNormSq (σ ∘ (φ.val g - φ.val (g * k))) ≤ 4 * B
     linarith [h_norm σ g, h_norm σ (g * k), weylNormSq_nonneg (σ ∘ (φ.val g + φ.val (g * k)))]
 
+section
+
+variable {Φ n : Type} [Fintype Φ] [DecidableEq Φ] [Fintype n] [DecidableEq n] {κ : Φ → ℕ → ℕ}
+
 omit [DecidableEq n] in
 /-- Let y be an array over ℂ_p with entries of absolute value at most 1. The evaluation vector
 `New.weylEval` at y has norm at most 1: its coordinates are the values at y of the products of
 minors `New.nablaBasis`, which are polynomials with integer coefficients. -/
 lemma norm_weylEval_le_one_of_integral {p : ℕ} [Fact p.Prime]
-    {y : (Σ _ : InfinitePlace E, n) × ℕ → ℂ_[p]}
-    (hy : ∀ x : (Σ _ : InfinitePlace E, n) × ℕ, ‖y x‖ ≤ 1) :
-    ‖weylEval (fun _ : InfinitePlace E ↦ n) κ y‖ ≤ 1 := by
+    {y : (Σ _ : Φ, n) × ℕ → ℂ_[p]}
+    (hy : ∀ x : (Σ _ : Φ, n) × ℕ, ‖y x‖ ≤ 1) :
+    ‖weylEval (fun _ : Φ ↦ n) κ y‖ ≤ 1 := by
   refine (pi_norm_le_iff_of_nonneg zero_le_one).2 fun i ↦ ?_
   rw [weylEval, ← map_nablaBasis (Int.castRingHom ℂ_[p]), eval_map]
   change eval₂ (Int.castRingHom ℂ_[p]) y (nablaBasis ℤ (fun _ ↦ n) κ i) ∈
     NormedField.valuation.integer
   exact eval₂_mem (by simp) hy
 
+variable {e : Φ → ℤ}
+
 /-- The product of the actions of `G` in weight (κ, e) and of `Z` in weight (κ, 0) is the product
 of the powers `(det G_τ) ^ e_τ` times the Schur matrix of `G Z`. The Schur matrix `schur κ z` is the
 map that a family `z` of matrices induces on the Weyl module of the diagram with `κ τ h` columns
 of height `h` at `τ`. -/
-lemma weylRep_mul_weylRep_zero {R : Type} [CommRing R] (G Z : InfinitePlace E → GL n R) :
+lemma weylRep_mul_weylRep_zero {R : Type} [CommRing R] (G Z : Φ → GL n R) :
     weylRep κ e G * weylRep κ 0 Z =
-      (∏ τ : InfinitePlace E, (G τ).det ^ e τ) •
-        schur κ (fun τ : InfinitePlace E ↦ (G τ).val * (Z τ).val) := by
+      (∏ τ : Φ, (G τ).det ^ e τ) •
+        schur κ (fun τ : Φ ↦ (G τ).val * (Z τ).val) := by
   simp [weylRep]
+
+end
 
 /-- Let g lie in G_f = `Gf E n`, the unitary group of rank n over the finite adeles of the CM field
 E. A family h of invertible matrices h_τ, indexed by the infinite places τ, acts in weight (κ, e)
