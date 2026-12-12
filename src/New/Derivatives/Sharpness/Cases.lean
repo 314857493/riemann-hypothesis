@@ -31,6 +31,7 @@ Notions from other files:
   `∑ c_i σ(w_i) conj (τ(w_i)) = M δ_(σ τ)` for all places `σ`, `τ` of the CM type.
 * `C.LeastValLE μ c n ν r`: `val_n(ν) ≤ r`, where `val_n(ν)` is the least valuation of a coefficient
   of degree `ν` in a product of `n` copies of `Θ = ∏ θ(μ_i z) ^ c_i` times integral series.
+* `valFactorial p l`: the valuation `v(l!) = ∑ v(l_τ!)`.
 * `chiK P.d p`: the character of `K = ℚ(√-d)`; it is `1`, `-1`, `0` for split, inert, ramified `p`.
 * `gammaPrime P.d p`, `partnerExponents P.d p`: the rate `γ_p`, and the set `I_p°` of exponents (the
   odd numbers if `p` is inert, all numbers if `p = d`); `I_p` consists of its positive elements.
@@ -337,15 +338,14 @@ lemma padicValNat_factorial_sub_min_le [Fact p.Prime] {l : D.Φ × Unit →₀ �
 `v(ν'! ν''! η!)` by at most `3 f (log b + 2)`, where `f = D.f` is the number of infinite places and
 `log b = D.logB` is the logarithm of the weight `b = D.b` at the `b`-places; the number
 `3 (log b + 2)` bounds the valuation of a multinomial coefficient. -/
-lemma sum_padicValNat_factorial_le_add [Fact p.Prime] {l : D.Φ × Unit →₀ ℕ}
+lemma valFactorial_le_add [Fact p.Prime] {l : D.Φ × Unit →₀ ℕ}
     (h_size : ∀ x : D.Φ × Unit, (l x : ℝ) ≤ 2 * D.b) (hp3 : 3 ≤ p)
     {ν' ν'' η : D.Φ × Unit →₀ ℕ}
     (h_decomp : l = ν' + ν'' + η) :
-    ∑ x : D.Φ × Unit, (padicValNat p (l x)! : ℝ) ≤
-      ∑ x : D.Φ × Unit, (padicValNat p (ν' x)! : ℝ) +
-        ∑ x : D.Φ × Unit, (padicValNat p (ν'' x)! : ℝ) +
-        ∑ x : D.Φ × Unit, (padicValNat p (η x)! : ℝ) + 3 * D.f * (D.logB + 2) := by
+    valFactorial p l ≤
+      valFactorial p ν' + valFactorial p ν'' + valFactorial p η + 3 * D.f * (D.logB + 2) := by
   subst h_decomp
+  unfold valFactorial
   have h_place (x : D.Φ × Unit) : (padicValNat p ((ν' + ν'' + η) x)! : ℝ) ≤
       padicValNat p (ν' x)! + padicValNat p (ν'' x)! + padicValNat p (η x)! + 3 * (D.logB + 2) :=
     D.padicValNat_factorial_add_add_le hp3 (h_size x)
@@ -483,11 +483,11 @@ lemma leastValLE_twelve_of_split (D : Data P) {p : ℕ} [Fact p.Prime] {l : D.Φ
     {i₀ : J} (h_unit : ∀ x : D.Φ × Unit, ‖(P.resolutionForms D.towerExp w i₀ x : ℂ_[p])‖ = 1)
     (h_split : chiK P.d p = 1) :
     P.cmCurve.LeastValLE (p := p) (P.resolutionForms D.towerExp w) c 12 l
-      (D.localPrimeSumTotal p - ∑ x : D.Φ × Unit, (padicValNat p (l x)! : ℝ)) := by
+      (D.localPrimeSumTotal p - valFactorial p l) := by
   have hS : D.localPrimeSumTotal p = 0 := by
     simp [localPrimeSumTotal, localPrimeSum, positivePartnerExponents_of_split h_split]
   have h_six : P.cmCurve.LeastValLE (p := p) (P.resolutionForms D.towerExp w) c 6 l
-      (0 - ∑ x : D.Φ × Unit, (padicValNat p (l x)! : ℝ)) := by
+      (0 - valFactorial p l) := by
     simpa only [gammaPrime_of_split h_split, zero_mul] using
       P.cmCurve.leastValLE_of_unit_coefficients c h_unit l
   simpa only [hS, zero_add] using (leastValLE_zero (n := 6)).add h_six
@@ -501,7 +501,7 @@ lemma leastValLE_twelve_of_lt (D : Data P) {p : ℕ} [Fact p.Prime] {l : D.Φ ×
     (hw : IsTightFrame w c D.M) (h_inert : chiK P.d p = -1) (hk : D.k < p) :
     P.cmCurve.LeastValLE (p := p) (P.resolutionForms D.towerExp w) c 12 l
       (D.localPrimeSumTotal p + 2 * ∑ x : D.Φ × Unit, (padicValNat p (D.lossProduct (l x)) : ℝ) -
-        ∑ x : D.Φ × Unit, (padicValNat p (l x)! : ℝ)) := by
+        valFactorial p l) := by
   let j (τ : D.Φ) : ℕ := min ((l (τ, ()) - D.lossFactorCount) / p)
     (l (P.partner D.towerExp p 1 τ, ()))
   -- All places are coupled with `e_τ = 1`; this is allowed as `τ ↦ -p τ` is a bijection.
@@ -528,7 +528,7 @@ lemma leastValLE_twelve_of_lt (D : Data P) {p : ℕ} [Fact p.Prime] {l : D.Φ ×
       D.localPrimeSumTotal p + 2 * ∑ τ : D.Φ, (padicValNat p (D.lossProduct (l (τ, ()))) : ℝ) := by
     rw [localPrimeSumTotal, mul_sum, ← sum_sub_distrib, ← sum_add_distrib]
     exact sum_le_sum fun τ _ ↦ D.padicValNat_factorial_sub_min_le hl h_inert hk τ
-  simp only [Fintype.sum_prod_type, Fintype.sum_unique]
+  simp only [valFactorial, Fintype.sum_prod_type, Fintype.sum_unique]
   linarith
 
 /-- For primes `p ≠ d`, the Legendre symbol `chiK d p = (p / d)` is `-1` unless it is `1`. -/
@@ -554,12 +554,11 @@ lemma leastValLE_six_of_isNearPair (D : Data P) {p : ℕ} [Fact p.Prime] [PadicP
       (powerDegree p Φ₀ e j + partnerDegree (P.partner D.towerExp p) Φ₀ e j)
       (gammaPrime P.d p *
           (powerDegree p Φ₀ e j + partnerDegree (P.partner D.towerExp p) Φ₀ e j).degree -
-        ∑ τ ∈ Φ₀, (j τ : ℝ) - ∑ x : D.Φ × Unit, (padicValNat p (powerDegree p Φ₀ e j x)! : ℝ) -
-        ∑ x : D.Φ × Unit,
-          (padicValNat p (partnerDegree (P.partner D.towerExp p) Φ₀ e j x)! : ℝ)) := by
+        ∑ τ ∈ Φ₀, (j τ : ℝ) - valFactorial p (powerDegree p Φ₀ e j) -
+        valFactorial p (partnerDegree (P.partner D.towerExp p) Φ₀ e j)) := by
   rcases Φ₀.eq_empty_or_nonempty with rfl | ⟨τ, hτ⟩
   · -- Without near pairs, in particular for `p = d`, the degree is `0`.
-    simpa [powerDegree, partnerDegree, Nat.padicValNat_def] using leastValLE_zero
+    simpa [powerDegree, partnerDegree, valFactorial, Nat.padicValNat_def] using leastValLE_zero
   have h_inert : chiK P.d p = -1 := (he τ hτ).inert
   obtain ⟨ϖ, lam, hϖ, h_lam_unit, h_normal⟩ :=
     D.exists_hasNormalForm_resolutionForms (p := p) hw h_inert
@@ -579,7 +578,7 @@ lemma leastValLE_twelve_localPrimeSumTotal_of_le (D : Data P) {p : ℕ} [hp : Fa
     (h_nonsplit : chiK P.d p ≠ 1) (hk : p ≤ D.k) :
     P.cmCurve.LeastValLE (p := p) (P.resolutionForms D.towerExp w) c 12 l
       (D.localPrimeSumTotal p + ∑ x : D.Φ × Unit, (padicValNat p (D.lossProduct (l x)) : ℝ) -
-        ∑ x : D.Φ × Unit, (padicValNat p (l x)! : ℝ)) := by
+        valFactorial p l) := by
   classical
   have h13 : 13 ≤ p := P.thirteen_le_of_chiK_ne_one hp.out h_nonsplit
   -- `Φ₀` is the set of starts of near pairs `(τ, e τ)`; each is coupled `⌊l_τ / p ^ e τ⌋` times.
@@ -600,13 +599,13 @@ lemma leastValLE_twelve_localPrimeSumTotal_of_le (D : Data P) {p : ℕ} [hp : Fa
   obtain ⟨η, h_decomp⟩ :=
     exists_add_of_le (D.powerDegree_add_partnerDegree_le_of_isNearPair hl hk he hj_mem)
   set γ : ℝ := gammaPrime P.d p
-  let v (ν : D.Φ × Unit →₀ ℕ) : ℝ := ∑ x : D.Φ × Unit, (padicValNat p (ν x)! : ℝ)
   have h_couple : P.cmCurve.LeastValLE (p := p) (P.resolutionForms D.towerExp w) c 6 (ν' + ν'')
-      (γ * (ν' + ν'').degree - ∑ τ ∈ Φ₀, (j τ : ℝ) - v ν' - v ν'') :=
+      (γ * (ν' + ν'').degree - ∑ τ ∈ Φ₀, (j τ : ℝ) - valFactorial p ν' - valFactorial p ν'') :=
     D.leastValLE_six_of_isNearPair hw hk he j
   -- The last six copies supply the remaining degree `η` at the rate `γ`.
   have h_twelve : P.cmCurve.LeastValLE (p := p) (P.resolutionForms D.towerExp w) c 12 l
-      (γ * l.degree - ∑ τ : D.Φ, (j τ : ℝ) - v ν' - v ν'' - v η) := by
+      (γ * l.degree - ∑ τ : D.Φ, (j τ : ℝ) - valFactorial p ν' - valFactorial p ν'' -
+        valFactorial p η) := by
     have h_j : ∑ τ ∈ Φ₀, (j τ : ℝ) = ∑ τ : D.Φ, (j τ : ℝ) :=
       sum_subset (subset_univ _) fun τ _ hτ ↦ cast_eq_zero.2 (ite_eq_right hτ)
     rw [← h_j, h_decomp]
@@ -614,8 +613,9 @@ lemma leastValLE_twelve_localPrimeSumTotal_of_le (D : Data P) {p : ℕ} [hp : Fa
     rw [map_add _ _ η, cast_add]
     ring
   -- Replace `l!` by `ν'! ν''! η!`.
-  have h_legendre : v l ≤ v ν' + v ν'' + v η + 3 * D.f * (D.logB + 2) :=
-    D.sum_padicValNat_factorial_le_add (D.le_two_mul_b hl) (by lia) h_decomp
+  have h_legendre : valFactorial p l ≤
+      valFactorial p ν' + valFactorial p ν'' + valFactorial p η + 3 * D.f * (D.logB + 2) :=
+    D.valFactorial_le_add (D.le_two_mul_b hl) (by lia) h_decomp
   have h_compare : γ * l.degree - ∑ τ : D.Φ, (j τ : ℝ) + 3 * D.f * (D.logB + 2) ≤
       D.localPrimeSumTotal p + ∑ x : D.Φ × Unit, (padicValNat p (D.lossProduct (l x)) : ℝ) := by
     simpa [Fintype.sum_prod_type] using
@@ -631,7 +631,7 @@ lemma leastValLE_twelve (D : Data P) {p : ℕ} [Fact p.Prime] {l : D.Φ × Unit 
     {i₀ : J} (h_unit : ∀ x : D.Φ × Unit, ‖(P.resolutionForms D.towerExp w i₀ x : ℂ_[p])‖ = 1) :
     P.cmCurve.LeastValLE (p := p) (P.resolutionForms D.towerExp w) c 12 l
       (D.localPrimeSumTotal p + 2 * ∑ x : D.Φ × Unit, (padicValNat p (D.lossProduct (l x)) : ℝ) -
-        ∑ x : D.Φ × Unit, (padicValNat p (l x)! : ℝ)) := by
+        valFactorial p l) := by
   have h_nonneg : 0 ≤ ∑ x : D.Φ × Unit, (padicValNat p (D.lossProduct (l x)) : ℝ) := by positivity
   by_cases h_split : chiK P.d p = 1
   · exact (D.leastValLE_twelve_of_split h_unit h_split).mono (by linarith)

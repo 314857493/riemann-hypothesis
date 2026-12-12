@@ -500,7 +500,7 @@ private lemma rpow_neg_le_norm_div_mul_prod {ι : Type} [Fintype ι] (p : ℕ) [
       (∏ i : ι, F i : ℕ) * b) : ℂ_[p])‖ := by
   -- Multiply by `∏ i, F i` and divide by `(m₀ ^ k * ∏ i, L i ^ 2) * c₀`.
   let valLoss : ℝ := ∑ i : ι, (padicValNat p (L i) : ℝ)
-  let valFactorial : ℝ := ∑ i : ι, (padicValNat p (F i) : ℝ)
+  let valSum : ℝ := ∑ i : ι, (padicValNat p (F i) : ℝ)
   set scaledVac : ℂ := (m₀ : ℂ) ^ k * c₀ with h_scaledVac
   have hp_pos : (0 : ℝ) < p := mod_cast hp.out.pos
   have h_normVac : 0 < ‖(ιₚ scaledVac : ℂ_[p])‖ := by
@@ -512,13 +512,13 @@ private lemma rpow_neg_le_norm_div_mul_prod {ι : Type} [Fintype ι] (p : ℕ) [
     ring
   have h_normLoss : ‖(ιₚ (∏ i : ι, L i : ℕ) : ℂ_[p])‖ = p ^ (-valLoss) :=
     norm_natCast_prod_eq_rpow_neg_sum hL
-  have h_normFactorial : ‖(ιₚ (∏ i : ι, F i : ℕ) : ℂ_[p])‖ = p ^ (-valFactorial) :=
+  have h_normFactorial : ‖(ιₚ (∏ i : ι, F i : ℕ) : ℂ_[p])‖ = p ^ (-valSum) :=
     norm_natCast_prod_eq_rpow_neg_sum hF
   calc (p : ℝ) ^ (-S)
-      = (‖(ιₚ scaledVac : ℂ_[p])‖ * (p ^ (-valLoss)) ^ 2)⁻¹ * p ^ (-valFactorial) *
-          (p ^ (-(S + 2 * valLoss - valFactorial)) * ‖(ιₚ scaledVac : ℂ_[p])‖) :=
+      = (‖(ιₚ scaledVac : ℂ_[p])‖ * (p ^ (-valLoss)) ^ 2)⁻¹ * p ^ (-valSum) *
+          (p ^ (-(S + 2 * valLoss - valSum)) * ‖(ιₚ scaledVac : ℂ_[p])‖) :=
         rpow_neg_eq_inv_mul_rpow hp_pos h_normVac.ne'
-    _ ≤ (‖(ιₚ scaledVac : ℂ_[p])‖ * (p ^ (-valLoss)) ^ 2)⁻¹ * p ^ (-valFactorial) *
+    _ ≤ (‖(ιₚ scaledVac : ℂ_[p])‖ * (p ^ (-valLoss)) ^ 2)⁻¹ * p ^ (-valSum) *
           ‖(ιₚ (a * b) : ℂ_[p])‖ := by
         gcongr
     _ = _ := by
@@ -570,12 +570,15 @@ theorem exists_rpow_neg_localPrimeSumTotal_le_norm_coeff {P : Parameters} (D : D
     rify
     linarith [hc i]
   let valLoss : ℝ := ∑ τ : D.Φ, (padicValNat p (D.lossProduct (ν (τ, ()))) : ℝ)
-  let valFactorial : ℝ := ∑ τ : D.Φ, (padicValNat p (ν (τ, ()))! : ℝ)
   have h_leastVal : P.cmCurve.LeastValLE (p := p) (P.resolutionForms D.towerExp w) c 12 ν
-      (D.localPrimeSumTotal p + 2 * valLoss - valFactorial) := by
+      (D.localPrimeSumTotal p + 2 * valLoss - valFactorial p ν) := by
     simpa only [sum_prod_type, Fintype.sum_unique, PUnit.default_eq_unit] using
       D.leastValLE_twelve ⟨fun τ ↦ (hl τ).1, fun τ ↦ (hl τ).2⟩ hw (i₀ := i₀) fun x ↦ hi₀ x.1
   obtain ⟨γ, y₀, hγ, h_coeff⟩ := D.exists_le_norm_coeff_indicatorDatum hw h_degree h_leastVal h𝔪 y
+  -- `v(ν!)` as a sum over the infinite places, as `rpow_neg_le_norm_div_mul_prod` takes it.
+  have h_valFactorial : valFactorial p ν = ∑ τ : D.Φ, (padicValNat p (ν (τ, ()))! : ℝ) := by
+    simp only [valFactorial, sum_prod_type, Fintype.sum_unique, PUnit.default_eq_unit]
+  rw [h_valFactorial] at h_coeff
   exact ⟨γ, y₀, hγ, rpow_neg_le_norm_div_mul_prod p (NeZero.ne D.M) hy
     (fun τ ↦ D.lossProduct_ne_zero _) (fun τ ↦ factorial_ne_zero _) h_coeff⟩
 
