@@ -645,17 +645,17 @@ lemma sub_one_mulVec_mem_colSpan_isotropicFramePair {a : Fin 𝔰.ϱ → 𝔸f E
   rw [h_image, classCoord_mul_isotropicFramePair]
   exact LinearMap.mem_range_self (isotropicFramePair (S.translateByClassReps c c' γ')).mulVecLin _
 
-omit [HasEnoughRootsOfUnity E 5040] in
-/-- For an idele unit `M`, a matrix `m` with `M⁻¹ • (m - 1)` integral, a matrix `A`, a submodule
-`W`, and an integral vector `y` with `(m - 1) *ᵥ y ∈ W` and `A *ᵥ (m *ᵥ y) = 0`, the vector
-`w = -(M⁻¹ • (m - 1)) *ᵥ y` lies in `intVectors ⊓ W` and satisfies `M • (A *ᵥ w) = A *ᵥ y`. -/
-private lemma exists_mem_intVectors_inf_mulVec_eq {ι κ : Type} [Fintype ι] [DecidableEq ι]
-    {M : (𝔸f E)ˣ} {m : Matrix ι ι (𝔸f E)} {A : Matrix κ ι (𝔸f E)}
-    {W : Submodule (𝔸f E) (ι → 𝔸f E)} {y : ι → 𝔸f E}
-    (h_cong : IsIntMatrix (Ô E) (M⁻¹ • (m - 1))) (hy_int : y ∈ intVectors (Ô E) ι)
+/-- Suppose `(m - 1) *ᵥ y` lies in `W`, its quotient by the unit `M` has entries in `O`, and
+`A *ᵥ (m *ᵥ y) = 0`. The negative of that quotient is an integral vector `w` in `W` satisfying
+`M • (A *ᵥ w) = A *ᵥ y`. -/
+private lemma exists_mem_intVectors_inf_mulVec_eq {R : Type*} [CommRing R] {O : Subring R}
+    {ι κ : Type} [Fintype ι] [DecidableEq ι]
+    {M : Rˣ} {m : Matrix ι ι R} {A : Matrix κ ι R}
+    {W : Submodule R (ι → R)} {y : ι → R}
+    (h_int : (M⁻¹ • (m - 1)) *ᵥ y ∈ intVectors O ι)
     (h_span : (m - 1) *ᵥ y ∈ W) (hmy_orth : A *ᵥ (m *ᵥ y) = 0) :
-    ∃ w ∈ intVectors (Ô E) ι ⊓ W.restrictScalars (Ô E), M • (A *ᵥ w) = A *ᵥ y := by
-  refine ⟨-((M⁻¹ • (m - 1)) *ᵥ y), ⟨neg_mem (h_cong.mulVec hy_int), ?_⟩, ?_⟩
+    ∃ w ∈ intVectors O ι ⊓ W.restrictScalars O, M • (A *ᵥ w) = A *ᵥ y := by
+  refine ⟨-((M⁻¹ • (m - 1)) *ᵥ y), ⟨neg_mem h_int, ?_⟩, ?_⟩
   · rw [smul_mulVec]
     exact neg_mem (W.smul_mem M⁻¹.val h_span)
   · rw [smul_mulVec, mulVec_neg, mulVec_smul, smul_neg, smul_inv_smul, sub_mulVec, one_mulVec,
@@ -735,7 +735,7 @@ lemma map_commonPart_le (h_over : γ ∈ S.termsOver c s c') (h_over' : γ' ∈ 
   have hmy_orth : ((frameImage g')ᴴ * J) *ᵥ m *ᵥ y = 0 :=
     frameImage_mulVec_translateByClassReps_eq_zero hy_orth
   obtain ⟨w, hw_mem, hw_products⟩ :=
-    exists_mem_intVectors_inf_mulVec_eq h_cong hy_int h_span hmy_orth
+    exists_mem_intVectors_inf_mulVec_eq (h_cong.mulVec hy_int) h_span hmy_orth
   have h_value : ((frameImage g')ᴴ * J) *ᵥ y =
       -(S.ideleM • (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram g'))ᴴ *ᵥ a) +
         ((frameMiddle g')ᴴ * S.latticeMiddle (𝔸f E) * S.classCoordX₀ c) *ᵥ v := by
