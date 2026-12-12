@@ -333,11 +333,8 @@ private lemma trace_mul_sub_blockDiagPart_eq_zero {Z A : Matrix n n ℂ} (hZ : Z
     (Z * (A - blockDiagPart ε A)).trace = 0 := by
   have hcomm : Z * signMatrix ε = signMatrix ε * Z := (mem_blockDiagAlg_iff_commute.1 hZ).eq.symm
   have h_tr : (Z * (signMatrix ε * (A * signMatrix ε))).trace = (Z * A).trace := by
-    calc (Z * (signMatrix ε * (A * signMatrix ε))).trace
-        = (signMatrix ε * (Z * A * signMatrix ε)).trace := by simp [← mul_assoc, hcomm]
-      _ = (Z * A * (signMatrix ε * signMatrix ε)).trace := by
-          rw [trace_mul_comm (signMatrix ε), mul_assoc]
-      _ = (Z * A).trace := by rw [signMatrix_mul_self, mul_one]
+    rw [← mul_assoc, ← mul_assoc, trace_mul_cycle, hcomm, ← mul_assoc, signMatrix_mul_self,
+      one_mul]
   simp [blockDiagPart_eq, mul_sub, h_tr]
   ring
 
