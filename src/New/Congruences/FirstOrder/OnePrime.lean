@@ -314,15 +314,15 @@ lemma map_top_coeff_mul_C_sub_X_mul_C_eq_zero {N : Finset J → R} {der : J → 
 
 /-- Let `ρ` map the product of finite groups `Γ j` to `R`, `σ : R → R'` be a ring map (writing
 `a ≡ b` for `σ a = σ b`), `Nm = ∑ k, ρ k`, and `Nm j` be the sum over `Γ j`. Suppose `δ'`
-commutes with `d`, `Nm`, and `N (S.erase j)`; for `j ∉ T`, `N T = N' Nm j` and
+commutes with `d`, `Nm`, and `N (S.erase j)`; for `T = S.erase j`, `N T = N' Nm j` and
 `N (insert j T) = N' der` for some `N'`; there is `Z` with
 `n der (ρ (Pi.mulSingle j g) - 1) ≡ Nm j Z` and `δ' Nm Z = 0`; and if `j ∈ S` there is `Y` with
 `d N (S.erase j) ≡ Y Nm`. Then `n (δ' d N S) (ρ (Pi.mulSingle j g) - 1) ≡ 0`. -/
 private lemma map_nsmul_mul_family_mul_sub_one_eq_zero {ρ : (∀ j : J, Γ j) →* R}
     {N : Finset J → R} {der δ' d : R} {n : ℕ} (S : Finset J) {j : J} {g : Γ j}
     (hδ'd : Commute δ' d) (hδ'_norm : Commute δ' (∑ k : (j : J) → Γ j, ρ k))
-    (h_factor : ∀ T : Finset J, j ∉ T → ∃ N' : R,
-      N T = N' * ∑ k : Γ j, ρ (Pi.mulSingle j k) ∧ N (insert j T) = N' * der)
+    (h_factor : ∃ N' : R, N (S.erase j) = N' * ∑ k : Γ j, ρ (Pi.mulSingle j k) ∧
+      N (insert j (S.erase j)) = N' * der)
     (hδ'N : Commute δ' (N (S.erase j)))
     (h_der : ∃ Z : R,
       σ (n • (der * (ρ (Pi.mulSingle j g) - 1))) =
@@ -335,7 +335,7 @@ private lemma map_nsmul_mul_family_mul_sub_one_eq_zero {ρ : (∀ j : J, Γ j) �
   · -- Write `N S = N' ∂ j`, so that `N' Nm j = N (S.erase j)`, to which the induction applies.
     obtain ⟨N', h_erase, h_S⟩ : ∃ N' : R,
         N (S.erase j) = N' * ∑ k : Γ j, ρ (Pi.mulSingle j k) ∧ N S = N' * der := by
-      simpa only [insert_erase hj] using h_factor (S.erase j) (notMem_erase j S)
+      simpa only [insert_erase hj] using h_factor
     obtain ⟨Z, hZ, hZ_zero⟩ := h_der
     obtain ⟨Y, hY⟩ := h_sub hj
     -- `δ'` moves to the right of `N (S.erase j)` first: `Y` need not commute with it.
@@ -351,7 +351,8 @@ private lemma map_nsmul_mul_family_mul_sub_one_eq_zero {ρ : (∀ j : J, Γ j) �
           simp only [mul_assoc]
       _ = 0 := by rw [hZ_zero, mul_zero, map_zero]
   · -- The norm at `j` is a factor of `N S`.
-    obtain ⟨N', h_S, -⟩ := h_factor S hj
+    obtain ⟨N', h_erase, -⟩ := h_factor
+    have h_S := by simpa only [erase_eq_of_notMem hj] using h_erase
     have norm_inv : (∑ k : Γ j, ρ (Pi.mulSingle j k)) * ρ (Pi.mulSingle j g) =
         ∑ k : Γ j, ρ (Pi.mulSingle j k) :=
       sum_monoidHom_mul (ρ.comp (MonoidHom.mulSingle Γ j)) g
@@ -389,7 +390,8 @@ lemma exists_map_pow_mul_family_eq_mul_norm {ρ : (∀ j : J, Γ j) →* R} {N :
   obtain ⟨e, rfl⟩ : ∃ e : ℕ, i = e + 1 := ⟨i - 1, by grind [Finset.card_pos]⟩
   set A : R := n • (δ' * δ ^ e * N S) with hA
   have invariant (j : J) (g : Γ j) : σ (A * (ρ (Pi.mulSingle j g) - 1)) = 0 :=
-    map_nsmul_mul_family_mul_sub_one_eq_zero S (hδ'δ.pow_right e) hδ'_norm (h_factor j)
+    map_nsmul_mul_family_mul_sub_one_eq_zero S (hδ'δ.pow_right e) hδ'_norm
+      (h_factor j (S.erase j) (notMem_erase j S))
       (hδ'N (S.erase j)) (h_der j g) fun hj ↦ by
         obtain ⟨Y, hY, -⟩ := ih (S.erase j) (erase_ssubset hj) (i := e)
           (by grind [card_erase_of_mem])
