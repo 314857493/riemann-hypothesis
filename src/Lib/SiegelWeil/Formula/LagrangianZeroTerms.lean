@@ -927,9 +927,8 @@ end SplitPlace
 
 /-- Let `S` have rank `2 * p > 0` and `T` rank greater than `2 * p`, and let `ℓ` be a continuous
 functional on the function space of `Hom(S, T)` that is invariant under the group of `T` acting by
-`ω(1, h)`, where `ω = splitWeil S T`. Suppose that for every `f` the zero terms along the
-Lagrangians `L` of `S` are summable over `L`; the zero term sends `f` to the mean of `θ (ϱ z f)`
-over the maps `z : S → T` vanishing on `L`, adelic modulo rational. Suppose also that for every `f`
+`ω(1, h)`, where `ω = splitWeil S T`. For each `g`, suppose the norms of the zero terms of the
+translated vacuum `ω(g, 1) vacElem` are summable over the Lagrangians of `S`. Suppose also that for every `f`
 the function `g ↦ ‖ℓ (ω(g, 1) f)‖ - ∑ L, ‖zero term along L of ω(g, 1) vacElem‖` on the group of `S`
 is bounded above, with `vacElem` the vacuum vector; then `ℓ f = 0` for every `f`. -/
 lemma New.SiegelWeil.eq_zero_of_le_tsum_zeroTerm {E n m : Type} {p : ℕ} [Field E] [CMType E]
@@ -937,7 +936,8 @@ lemma New.SiegelWeil.eq_zero_of_le_tsum_zeroTerm {E n m : Type} {p : ℕ} [Field
     {S : Space E n s} {T : Space E m t} [Nonempty n]
     (hn : Fintype.card n = 2 * p) (hm : 2 * p < Fintype.card m) {ℓ : 𝒮 (S.hom T) →L[ℂ] ℂ}
     (hℓ : ∀ (h : G E t) (f : 𝒮 (S.hom T)), ℓ (splitWeil S T (1, h) f) = ℓ f)
-    (h_summable : ∀ f : 𝒮 (S.hom T), Summable fun L : Lagrangian S ↦ Lagrangian.zeroTerm T L f)
+    (h_summable : ∀ g : G E s, Summable fun L : Lagrangian S ↦
+      ‖L.zeroTerm T (splitWeil S T (g, 1) (vacElem (S.hom T)))‖)
     (h_bound : ∀ f : 𝒮 (S.hom T), BddAbove (Set.range fun g : G E s ↦
       ‖ℓ (splitWeil S T (g, 1) f)‖ -
         ∑' L : Lagrangian S, ‖Lagrangian.zeroTerm T L (splitWeil S T (g, 1) (vacElem (S.hom T)))‖))
@@ -971,8 +971,9 @@ lemma New.SiegelWeil.eq_zero_of_le_tsum_zeroTerm {E n m : Type} {p : ℕ} [Field
     ∑' L : Lagrangian S, ‖L.zeroTerm T (splitWeil S T (g, 1) (vacElem (S.hom T)))‖
   have super (g : G E s) :
       ∑ U, ‖c U‖ * σ (g * γ U) ≤ ‖qPochhammer w.q (card m) (-1)‖ * σ g := by
-    refine hasSum_le (fun L ↦ ?_) (hasSum_sum fun U _ ↦ (h_summable _).norm.hasSum.mul_left _)
-      ((h_summable _).norm.hasSum.mul_left _)
+    refine hasSum_le (fun L ↦ ?_)
+      (hasSum_sum fun U _ ↦ (h_summable (g * γ U)).hasSum.mul_left _)
+      ((h_summable g).hasSum.mul_left _)
     have invariant (h : G E t) (f : 𝒮 (S.hom T)) :
         L.zeroTerm T (splitWeil S T (1, h) f) = L.zeroTerm T f := by
       simp [Lagrangian.zeroTerm, mixedValue_splitWeil]
