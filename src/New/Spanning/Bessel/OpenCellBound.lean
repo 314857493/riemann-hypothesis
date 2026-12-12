@@ -526,15 +526,16 @@ private lemma New.sum_lintegral_enorm_indicator_mul_star_sq {α I : Type*} [Meas
     exact mul_comm _ _
   · simp only [Set.indicator_of_notMem hy, eNorm_zero, zero_pow two_ne_zero, zero_mul]
 
-/-- Let `W` be a continuous Bessel function on the unitary group `G₁`. Let `A` be compact, `g`
-measurable, and `s` and all `t x` in the Bessel subgroup `besselS`. Suppose that
+/-- Let `W` be a continuous Bessel function on the unitary group `G₁`. Let `A` be measurable with
+finite volume, let `g` be measurable, and let `s` and all `t x` belong to the Bessel subgroup
+`besselS`. Suppose that
 `∫_S ‖∫ β y • W (g x * y)‖² dμ(x) ≤ K ∫ ‖β‖²` for all measurable integrable weights `β` that vanish
 off `A`. Then the kernel `W (s * g x * y) ⊗ conj (W (t x * y))`, integrated against volume on `A`,
 has operator norm at most one (`IsL2Contraction`) from `L²` of `(μ S)⁻¹ K` times the measure of
 density `‖W‖²` on `A` to `L²` of `μ` conditioned on `S`. -/
 lemma New.isL2Contraction_of_columns {I : Type*} [Fintype I] [DecidableEq I]
     {rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ} {W : C(𝔰.G₁, EuclideanSpace ℂ I)}
-    (hW : IsBesselFunction rep W) {A : Set 𝔰.G₁} (hA : IsCompact A)
+    (hW : IsBesselFunction rep W) {A : Set 𝔰.G₁} (hA_meas : MeasurableSet A) (hA_finite : volume A ≠ ∞)
     {T : Type*} [MeasurableSpace T] {μ : Measure T} {S : Set T} {s : 𝔰.G₁} {g t : T → 𝔰.G₁}
     (hs : s ∈ besselS) (ht : ∀ x : T, t x ∈ besselS) (hg : Measurable g) {K : ℝ≥0∞}
     (h_bound : ∀ β : 𝔰.G₁ → ℂ, Measurable β → Integrable β → Function.support β ⊆ A →
@@ -544,8 +545,7 @@ lemma New.isL2Contraction_of_columns {I : Type*} [Fintype I] [DecidableEq I]
       fun (i : I × I) (x : T) (y : 𝔰.G₁) ↦ W (s * g x * y) i.1 * conj (W (t x * y) i.2) := by
   -- Apply `h_bound` column by column, to the weights `β j`.
   intro φ C hφ hC
-  have hA_meas : MeasurableSet A := hA.measurableSet
-  have hψ : Integrable (A.indicator φ) := (volume.integrableOn_of_bounded hA.measure_ne_top
+  have hψ : Integrable (A.indicator φ) := (volume.integrableOn_of_bounded hA_finite
     hφ.aestronglyMeasurable (.of_forall hC)).integrable_indicator hA_meas
   let β (j : I) (y : 𝔰.G₁) : ℂ := A.indicator φ y * star (W y j)
   have hβ_meas (j : I) : Measurable (β j) :=
@@ -595,9 +595,10 @@ has squared norm at most `P ^ (2 l) D` as a map from `L²(G₁)` to functions of
 
 Let `8 r ≤ P` and `B ^ 5 ≤ P`, where `r` is the size of the matrices in `G₁`, and let `0 < c`. On
 the ball of radius `(P ^ 6)⁻¹` about `Z`, let `c ≤ gramDiscReal Y` and `IsBoundedInCell Y P` hold.
-Let `A` be a compact set of norm at most `P ^ 20` that contains a subset `Ω` of the frame-fixing
-unipotent subgroup `besselU0`, and let `s` and all `t x` lie in the Bessel subgroup. Let `μ` be
-`openCellConst · c ^ (|κ| - 1)` times Haar measure (`fixerMeasure`) on the pairs `x = (h, v)` in
+Let `A` be a measurable set of finite volume and norm at most `P ^ 20` that contains a subset `Ω` of
+the frame-fixing unipotent subgroup `besselU0`, and let `s` and all `t x` lie in the Bessel
+subgroup. Let `μ` be `openCellConst · c ^ (|κ| - 1)` times Haar measure (`fixerMeasure`) on the
+pairs `x = (h, v)` in
 `U(κ) × besselU0` (`FixerFactors`). Let `K = P ^ (2000 n²) D`.
 
 For `x` drawn from `m`, which is `μ` conditioned on `v ∈ Ω`, put `k_(i,j)(x, y) = W_i (s γ_Z (v h)⁻¹
@@ -608,7 +609,7 @@ lemma New.BesselSystem.isL2Contraction_gramSection {P c : ℝ}
     (hP : 8 * 𝔰.r ≤ P) (hBP : B ^ 5 ≤ P) (hc : 0 < c)
     (h_ball : ∀ {Y : 𝔰.FrameMatrix},
       Y ∈ ball Z (P ^ 6)⁻¹ → c ≤ gramDiscReal Y ∧ IsBoundedInCell Y P)
-    {A : Set 𝔰.G₁} (hA : IsCompact A)
+    {A : Set 𝔰.G₁} (hA_meas : MeasurableSet A) (hA_finite : volume A ≠ ∞)
     (hA_norm : ∀ y ∈ A, ‖(y : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ P ^ 20)
     {Ω : Set (𝔰.middleGram (1 : ℂ)).besselU0} (hΩ : ∀ v ∈ Ω, (v : 𝔰.G₁) ∈ A) {s : 𝔰.G₁}
     (hs : s ∈ besselS) {t : 𝔰.FixerFactors → 𝔰.G₁} (ht : ∀ x : 𝔰.FixerFactors, t x ∈ besselS)
@@ -636,7 +637,8 @@ lemma New.BesselSystem.isL2Contraction_gramSection {P c : ℝ}
     exact lintegral_gramSection_integral_le hP (X.hasSchurBound P hBP) hc
       (fun Y hY ↦ (h_ball hY).1) (fun Y hY ↦ (h_ball hY).2) hβ_meas hβ_int
       fun y hy ↦ hA_norm y (hβ_supp hy)
-  exact isL2Contraction_of_columns (X.isCutPair.isBesselFunction .full) hA hs ht hg₀_meas h_schur
+  exact isL2Contraction_of_columns (X.isCutPair.isBesselFunction .full)
+    hA_meas hA_finite hs ht hg₀_meas h_schur
 
 /-- For `1 ≤ M`, `M₀ = M ^ (9 n)` and `P = (M₀ ^ 5) ^ n`, the product `P ^ (2000 n²) · M₀ ^
 5 · (M · P ^ 20 · P ^ 20) ^ (2 n²)` equals `M ^ (93600 n⁴ + 2 n² + 45 n)`, hence is at most
@@ -905,7 +907,7 @@ lemma New.BesselSystem.exists_isKernelBound_gramSection {M : ℝ}
     rw [funext hg_eq]
     exact X.isL2Contraction_gramSection (by linarith) hBP h_disc_half
       (gramDiscReal_div_two_le_and_isBoundedInCell h_disc hM_eight hZ (h_le_pow.trans h_pow_le))
-      h_tube.isCompact hA_norm hΩA hs ht rfl rfl
+      h_tube.isCompact.measurableSet h_tube.isCompact.measure_ne_top hA_norm hΩA hs ht rfl rfl
   · have h_lt : (∫⁻ y, A.indicator 1 y * ‖X.besselFn .full y‖ₑ ^ 2) < ∞ :=
       h_mass.trans_lt (mul_lt_top (mul_lt_top (mul_lt_top ofReal_lt_top
         h_tube.measure_ne_top.lt_top) ofReal_lt_top) (natCast_lt_top _))
