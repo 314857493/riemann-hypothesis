@@ -353,12 +353,12 @@ private lemma two_mul_bernoulliGroupDet_dvd_stickelbergerWitness {O : Type*} [Co
   simpa only [stickelbergerWitness, Nat.cast_mul] using (h_Y.mul_left _).mul_left _
 
 /-- For `N ≥ 1`, `c ≡ 1 [MOD N]`, and a Dirichlet character `χ` mod `N` with
-`χ (-1) = -(-1) ^ e` valued in an integral domain `O` of characteristic `0`, there is `w` in `O`
+`χ (-1) = -(-1) ^ e` valued in a commutative ring `O` without additive torsion, there is `w` in `O`
 such that `(c ^ (e + 1) - 1) * X ≡ 2 * w * ∑ a ∈ range (N * m), ⌊c * a / (N * m)⌋ * (a ^ e * χ a)`
 modulo `m` for every `m ≥ 1` coprime to `c`, where
 `X = stickelbergerWitness N e (stickelbergerCore N e)`. -/
 private lemma exists_natCast_dvd_stickelbergerWitness_sub_mul_sum {c : ℕ}
-    (hc_mod : c ≡ 1 [MOD N]) {O : Type*} [CommRing O] [IsDomain O] [CharZero O]
+    (hc_mod : c ≡ 1 [MOD N]) {O : Type*} [CommRing O] [HasUniqueDiv O]
     (χ : DirichletCharacter O N) (hχ : χ (-1) = -(-1) ^ e) :
     ∃ w : O, ∀ (m : ℕ) [NeZero m], m.Coprime c →
       (m : O) ∣
