@@ -413,7 +413,7 @@ lemma isCouplingFamily_of_isNearPair [hp : Fact p.Prime]
       two_mul_lt := (Nat.mul_le_mul_left 2 he').trans_lt (he τ hτ).two_mul_lt
       start_mem := (he τ₁ hτ₁).start_mem
       end_mem := by simpa only [h_end] using (he τ hτ).end_mem }
-  exact h_pair.eq_and_eq_of_partner_eq hp.out hk (he τ hτ) h_end
+  exact h_pair.eq_and_eq_of_partner_eq hp.out (hk.trans (Nat.le_mul_of_pos_right _ D.t_odd.pos)) (he τ hτ) h_end
 
 /-- Let `p ≤ k = D.k` be a prime and `l` a degree between the weights `κ(τ) = D.weight τ` and
 `κ(τ) + x ^ 42`, `x = D.x`. For each `τ ∈ Φ₀` let `(τ, e τ)` be a
@@ -427,10 +427,12 @@ lemma powerDegree_add_partnerDegree_le_of_isNearPair [hp : Fact p.Prime]
     powerDegree p Φ₀ e j + partnerDegree (P.partner D.towerExp p) Φ₀ e j ≤ l := by
   let src : Φ₀ ↪ D.Φ × Unit := ⟨fun τ ↦ (τ.1, ()), fun _ _ h ↦ Subtype.ext (Prod.mk.inj h).1⟩
   let dst : Φ₀ ↪ D.Φ × Unit := ⟨fun τ ↦ (P.partner D.towerExp p (e τ) τ, ()), fun a b h ↦
-    Subtype.ext ((he a a.2).eq_and_eq_of_partner_eq hp.out hk (he b b.2) (Prod.mk.inj h).1).1⟩
+    Subtype.ext ((he a a.2).eq_and_eq_of_partner_eq hp.out
+      (hk.trans (Nat.le_mul_of_pos_right _ D.t_odd.pos)) (he b b.2) (Prod.mk.inj h).1).1⟩
   -- A partner is never a start, so its entire degree comes from its unique incoming pair.
   have hdisj : Disjoint (Set.range src) (Set.range dst) := Set.disjoint_left.2 fun _ ⟨a, ha⟩
-    ⟨b, hb⟩ ↦ (he b b.2).end_ne_start hp.out hk (he a a.2) (Prod.mk.inj (hb.trans ha.symm)).1
+    ⟨b, hb⟩ ↦ (he b b.2).end_ne_start hp.out (hk.trans (Nat.le_mul_of_pos_right _ D.t_odd.pos))
+      (he a a.2) (Prod.mk.inj (hb.trans ha.symm)).1
   rw [powerDegree, partnerDegree, ← sum_add_distrib, ← sum_coe_sort Φ₀,
     sum_congr rfl fun τ _ ↦ by simp only [hj τ τ.2]; rfl]
   -- Each start satisfies `l ≤ 2 b` and each partner satisfies `b ≤ l`, giving `j τ ≤ b ≤ l`.
@@ -586,7 +588,7 @@ lemma leastValLE_twelve_localPrimeSumTotal_of_le (D : Data P) {p : ℕ} [hp : Fa
   have h_mem {τ : D.Φ} {e' : ℕ} (h_near : D.IsNearPair p τ e') : τ ∈ Φ₀ :=
     mem_filter.2 ⟨mem_univ τ, e', h_near⟩
   have h_exponent (τ : D.Φ) (e' : ℕ) (h_near : D.IsNearPair p τ e') : e' = e τ :=
-    h_near.exponent_unique hp.out hk (he τ (h_mem h_near))
+    h_near.exponent_unique hp.out (hk.trans (Nat.le_mul_of_pos_right _ D.t_odd.pos)) (he τ (h_mem h_near))
   have h_floor (τ : D.Φ) (e' : ℕ) (h_near : D.IsNearPair p τ e') : j τ = l (τ, ()) / p ^ e' := by
     rw [h_exponent τ e' h_near, hj_mem τ (h_mem h_near)]
   set ν' : D.Φ × Unit →₀ ℕ := powerDegree p Φ₀ e j
