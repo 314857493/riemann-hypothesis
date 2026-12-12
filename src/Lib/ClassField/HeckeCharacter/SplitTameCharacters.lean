@@ -361,6 +361,10 @@ def thetaIntegral (g : G E s) : ℂ := ∫ h : G E s', pairTheta S T a b f (g, h
 
 omit [WeilData E]
 
+section
+
+variable {E : Type} [Field E] [NumberField E] {P : Finset (FinPlace E)} (i : P)
+
 lemma evalPlaces_mem_O : ∀ x ∈ Ô E, evalPlaces P x ∈ O :=
   fun _ hx ↦ mem_O_locProd.mpr fun i ↦ mem_Ô.mp hx i
 
@@ -374,7 +378,6 @@ lemma isUnit_iff_residueAt_ne_zero {u : O} : IsUnit u ↔ ∀ i : P, residueAt i
 
 /-- The residue at `i` of an integral `u` is zero exactly when the component `u i` has valuation
 below `1`. -/
-@[local simp]
 lemma residueAt_eq_zero {u : O} : residueAt i u = 0 ↔ Valued.v (u.val i) < 1 :=
   (Valuation.residue_eq_residue_iff_sub_lt_one _).trans (by simp)
 
@@ -390,6 +393,10 @@ lemma isIntegralUnit_iff_v_eq_one {t : LocProd P} :
     exact le_antisymm (mem_O_locProd.mp ht_O i) ((h_unit_iff ht_O).mp ⟨ht_O, ht_inv⟩ i)
   · intro h_val
     exact (h_unit_iff (mem_O_locProd.mpr fun i ↦ (h_val i).le)).mpr fun i ↦ (h_val i).ge
+
+end
+
+attribute [local simp] residueAt_eq_zero
 
 namespace SplitTameChar
 
