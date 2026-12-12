@@ -511,7 +511,8 @@ lemma tsum_schurWeight_fiber_le {B : Set (S.G E)}
     obtain ⟨-, hp₁_eq⟩ := hl p₁ hp₁_mem
     have h_rows : (frameImage p.val.val).toRows₂ = (frameImage p₁.val.val).toRows₂ := by
       rw [hp_eq, hp₁_eq, hp_point, hp₁_point]
-    exact ⟨_, funext₂ fun v _ ↦ (frameVector_sub_eq_sum h_rows ..).symm⟩
+    exact ⟨_, funext₂ fun v b ↦
+      (frameVector_sub_eq_sum (fun j ↦ congr_fun₂ h_rows j b) ..).symm⟩
   have h_lie (p : {p ∈ B | l p = q}) (_ : S.schurWeight c' p i y ≠ 0) :
       p.val ∈ S.termsOver c s c' :=
     termsOver.of_mem_doubleCoset (hB p.property.1) h_over
