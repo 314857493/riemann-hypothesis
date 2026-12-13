@@ -297,16 +297,15 @@ lemma exists_isPrimitiveMatrix_basis :
   -- The string vectors form a basis `S`. Some invertible `b` makes the coordinates of `S * b` in
   -- the frame of `x` primitive.
   let S : Matrix ι (Fin s) (𝔸f E) := inclMatrix (𝔸f E) fun b ↦ Y.indexEquiv (.inr b)
-  have h_left : Sᵀ * S = 1 :=
-    Matrix.ext fun a b ↦ by simp [S, inclMatrix, Matrix.mul_apply, Matrix.one_apply, eq_comm]
-  have h_proj (y : ι → 𝔸f E) : Y.stringProj y = S *ᵥ Sᵀ *ᵥ y := funext fun i ↦ by
+  have h_left : Sᴴ * S = 1 := inclMatrix_gram_eq_one (by simp)
+  have h_proj (y : ι → 𝔸f E) : Y.stringProj y = S *ᵥ Sᴴ *ᵥ y := funext fun i ↦ by
     obtain ⟨a | a, rfl⟩ := Y.indexEquiv.surjective i <;>
-      simp [S, inclMatrix, mulVec, dotProduct, Matrix.one_apply, stringProj_apply_inl,
+      simp [S, apply_ite star, inclMatrix, mulVec, dotProduct, Matrix.one_apply, stringProj_apply_inl,
         stringProj_apply_inr]
   have h_inv : HasLeftInv ((V.xFin * x.val)⁻¹.val * S) :=
-    ⟨Sᵀ * (V.xFin * x.val).val, by simpa [Matrix.mul_assoc] using h_left⟩
+    ⟨Sᴴ * (V.xFin * x.val).val, by simpa [Matrix.mul_assoc] using h_left⟩
   obtain ⟨b, -, hb⟩ := isValuationPair_Ô.exists_isPrimitiveMatrix_mul h_inv
-  refine ⟨S * b.val, by rwa [← Matrix.mul_assoc], fun y ↦ ⟨fun hy ↦ ⟨(b⁻¹.val * Sᵀ) *ᵥ y,
+  refine ⟨S * b.val, by rwa [← Matrix.mul_assoc], fun y ↦ ⟨fun hy ↦ ⟨(b⁻¹.val * Sᴴ) *ᵥ y,
     by simpa [h_proj, mulVec_mulVec, Matrix.mul_assoc] using hy⟩, fun ⟨c, hc⟩ ↦ hc ▸ by
     simp [h_proj, mulVec_mulVec, ← Matrix.mul_assoc, h_left]⟩⟩
 
