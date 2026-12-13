@@ -289,15 +289,12 @@ private def stickelbergerWitness (Y : ℕ) : ℕ :=
   ((1 + N) ^ e - 1) * ((1 + N) ^ (e + 1) - 1) *
     (((1 + N + N) ^ e - 1) * ((1 + N + N) ^ (e + 1) - 1) * Y)
 
-section PosExp
-
-variable (he : e ≠ 0)
-include he
-
-/-- For `N, e ≥ 1`, the Stickelberger witness `stickelbergerWitness N e (stickelbergerCore N e)`
-is at most `2 ^ (N + e + 3) ^ 6`. -/
+/-- For `N ≥ 1` and any exponent `e`, the Stickelberger witness
+`stickelbergerWitness N e (stickelbergerCore N e)` is at most `2 ^ (N + e + 3) ^ 6`. -/
 private lemma stickelbergerWitness_le :
     stickelbergerWitness N e (stickelbergerCore N e) ≤ 2 ^ (N + e + 3) ^ 6 := by
+  rcases eq_or_ne e 0 with rfl | he
+  · simp [stickelbergerWitness]
   -- Bound `e + 2 ≤ (e + 2)!` and the determinant via `TauCeti.abs_bernoulliGroupDet_le`.
   have h_le : e + 2 ≤ (e + 2)! := Nat.self_le_factorial (e + 2)
   have hdet_le := natAbs_bernoulliGroupDet_le N e he
@@ -313,8 +310,6 @@ private lemma stickelbergerWitness_le :
     refine Nat.pow_le_pow_right two_pos ?_
     grw [totient_le]
     lia
-
-end PosExp
 
 /-- For `N ≥ 1` and a Dirichlet character `χ` mod `N` with `χ (-1) = -(-1) ^ e` valued in a
 commutative ring `O`, the twisted primorial Bernoulli sum
@@ -403,7 +398,7 @@ lemma exists_isStickelbergerBound (he : e ≠ 0) :
     TauCeti.bernoulliGroupDet_ne_zero N (by omega)
   let Y : ℕ := stickelbergerCore N e
   let X : ℕ := stickelbergerWitness N e Y
-  refine ⟨X, ?_, stickelbergerWitness_le N e he,
+  refine ⟨X, ?_, stickelbergerWitness_le N e,
     fun {l} hl ↦ exists_modEq_one_coprime_dvd_of_prime N e hl Y,
     fun hc_mod _ _ _ _ χ hχ ↦
       exists_natCast_dvd_stickelbergerWitness_sub_mul_sum N e hc_mod χ hχ⟩
