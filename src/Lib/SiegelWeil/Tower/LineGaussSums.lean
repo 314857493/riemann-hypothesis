@@ -316,12 +316,18 @@ and inverse to each other), the matrix `frameMatrix σ' σ Q.K Q.L Q.I` is primi
 an integral left inverse, which is built from the dual blocks. -/
 lemma isPrimitiveMatrix_frameMatrix (Q : IntegralFrame F r' r Unit) :
     IsPrimitiveMatrix O (frameMatrix σ' σ Q.K Q.L Q.I) := by
-  -- Use the integral blocks and the nine duality identities of the frame.
-  cases Q.blockRelations
-  simp only [IsIntMatrix, ← Matrix.ext_iff, Matrix.mul_apply, Matrix.one_apply] at *
-  refine ⟨?_, (frameMatrix σ' σ Q.dualKᵀ Q.dualLᵀ Q.dualIᵀ)ᵀ, ?_, ?_⟩ <;>
-    simp [frameMatrix, IsIntMatrix, ite_mem, ← ext_iff, reindex_equiv σ, reindex_equiv σ',
-      forall_and, Matrix.mul_apply, Matrix.one_apply, eq_comm, *]
+  have h := Q.blockRelations
+  refine ⟨?_, (frameMatrix σ' σ Q.dualKᵀ Q.dualLᵀ Q.dualIᵀ)ᵀ, ?_, ?_⟩
+  · simp [frameMatrix, ite_mem, IsIntMatrix, reindex_equiv σ, reindex_equiv σ', forall_and,
+      Matrix.one_apply]
+    exact ⟨h.isIntMatrix_K, h.isIntMatrix_I, h.isIntMatrix_L⟩
+  · simp [frameMatrix, ite_mem, IsIntMatrix, reindex_equiv σ, reindex_equiv σ', forall_and,
+      Matrix.one_apply]
+    exact ⟨h.isIntMatrix_dualK, h.isIntMatrix_dualI, h.isIntMatrix_dualL⟩
+  · simp [← ext_iff, frameMatrix, reindex_equiv σ, forall_and, Matrix.mul_apply, Matrix.one_apply]
+    simp [← Matrix.mul_apply, h.dualK_mul_K, h.dualK_mul_I, h.dualK_mul_L, h.dualI_mul_K,
+      h.dualI_mul_I, h.dualI_mul_L, h.dualL_mul_K, h.dualL_mul_I, h.dualL_mul_L,
+      Matrix.one_apply, eq_comm]
 
 /-- If `G` is primitive (integral with an integral left inverse) and `P`, `R` are integral matrices
 inverse to each other, then the standard datum `χ⁻¹ (det ·)` at `G * T * R` is the constant
