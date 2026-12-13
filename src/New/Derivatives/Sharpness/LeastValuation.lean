@@ -263,7 +263,9 @@ lemma LeastValLE.exists_monomial {ν : X →₀ ℕ} {r : ℝ} (hν : C.LeastVal
   refine ⟨α, e, rfl, fun c ↦ (he_deg c).trans ?_, h_le.trans ?_⟩
   · exact Finsupp.degree_mono (single_le_sum (f := α) (fun _ _ ↦ zero_le) (mem_univ c))
   · refine prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun c _ ↦ ?_
-    obtain ⟨G, hG⟩ := C.mem_multiSeriesRing_iff.1 (hH c)
+    obtain ⟨G, hG⟩ : ∃ G : MvPowerSeries J (valRingCp p),
+        (seriesToCp G).subst (fun i ↦ (taylorVia ιₚ C.translatedY).subst (linearSeries (μ i))) =
+          H c := C.mem_multiSeriesRing_iff.1 (hH c)
     rw [← hG]
     exact he_max c G
 
