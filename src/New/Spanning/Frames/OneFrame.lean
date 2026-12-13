@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Topology.Sheaves.Presheaf
+import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import New.Spanning.Frames.Densities
@@ -163,25 +164,19 @@ lemma pivotL1Norm_sq_le (hk : F.IsPairingKernel j k d) {u v : T.G → ENNReal}
       ‖F.partialCorrelation (l + 1) k (σ * g) (σ * y)‖ₑ ^ 2 ≤ u (σ * g) * v σ)
     (hu : Measurable u := by fun_prop) (hv : Measurable v := by fun_prop) :
     F.pivotL1Norm l k g y ^ 2 ≤ K * ∫⁻ σ : T.G, v σ ∂F.floorMeasure l := by
-  -- `F.floorMeasure l` lives on `floorGroup l`, so the integrand may be cut to that group; the cut
-  -- function `f` vanishes outside the set `N` on which `h_mass` bounds the integral of `u`.
-  let f : T.G → ENNReal :=
-    indicator (T.floorGroup l) fun σ ↦ ‖F.partialCorrelation (l + 1) k (σ * g) (σ * y)‖ₑ
+  -- The correlation vanishes outside the near set, where `h_mass` controls the integral of `u`.
+  let f (σ : T.G) := ‖F.partialCorrelation (l + 1) k (σ * g) (σ * y)‖ₑ
   let N : Set T.G := {σ | F.IsNear (l + 1) (σ * g)}
-  have h_supp : f.support ⊆ N := by
-    intro σ hσ
-    obtain ⟨-, h_ne⟩ := indicator_apply_ne_zero.1 hσ
-    exact hk.isNear_of_partialCorrelation_ne_zero (eNorm_ne_zero.1 h_ne)
-  have h_sq (σ : T.G) : f σ ^ 2 ≤ u (σ * g) * v σ := by
-    by_cases hσ : σ ∈ floorGroup l
-    · simpa [f, hσ] using h_bound σ hσ
-    · simp [f, hσ]
+  have h_supp : f.support ⊆ N :=
+    fun _ hσ ↦ hk.isNear_of_partialCorrelation_ne_zero (eNorm_ne_zero.1 hσ)
+  -- Almost every point of the restricted floor measure still belongs to the floor group.
+  have h_sq : ∀ᵐ σ ∂(F.floorMeasure l).restrict N, f σ ^ 2 ≤ u (σ * g) * v σ :=
+    ae_restrict_of_ae (F.ae_floorMeasure_mem.mono h_bound)
   calc
     F.pivotL1Norm l k g y ^ 2 = (∫⁻ σ in N, f σ ∂F.floorMeasure l) ^ 2 := by
-      rw [setLIntegral_eq_of_support_subset h_supp, lintegral_floorMeasure_congr rfl eqOn_indicator,
-        pivotL1Norm]
+      rw [setLIntegral_eq_of_support_subset h_supp, pivotL1Norm]
     _ ≤ (∫⁻ σ in N, u (σ * g) ∂F.floorMeasure l) * ∫⁻ σ in N, v σ ∂F.floorMeasure l :=
-      sq_lintegral_le (by fun_prop) (by fun_prop) h_sq
+      MeasureTheory.sq_lintegral_le (by fun_prop) (by fun_prop) h_sq
     _ ≤ K * ∫⁻ σ, v σ ∂F.floorMeasure l := by grw [h_mass g, setLIntegral_le_lintegral]
 
 /-- Cauchy–Schwarz on floor `l` for a pairing kernel `k`, without a weight: if for every `g` the σ
