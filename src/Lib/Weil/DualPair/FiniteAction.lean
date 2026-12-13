@@ -517,6 +517,7 @@ lemma Space.pairTheta_move (S : Space E n s) (T : Space E n' s') (a b : AutChar 
     (γ' h : G E s') (f : 𝒮 (S.hom T)) :
     pairTheta (S.move γ) (T.move γ') a b f (g, h) =
       b.val γ.det * (a.val γ'.det : ℂ)⁻¹ * pairTheta S T a b f (γ * g, γ' * h) := by
+  -- The two spaces have the same space of data, so `f` may be read on either.
   have h_theta (f' : 𝒮 (S.hom T)) : ((S.move γ).hom (T.move γ')).θ f' =
       (S.hom T).θ ((S.hom T).ω (G.onHom (γ, γ')) f') := by
     rw [Space.hom_move, theta_move]
