@@ -1072,10 +1072,9 @@ lemma isBijective_of_adj {U : C ⥤ C'} (a : φ ⊣ U) :
     -- and this `g` carries the universal point to `z = f y`
     exact ⟨g, ⟨by simpa using hz.symm, rfl⟩, fun g' ⟨_, h_comp⟩ ↦ h_uniq g' h_comp⟩
   · -- the map on coefficients is the identity, by the triangle identity
-    have h_triangle (x : F.obj (φ.obj A)) :
-        F.map (a.counit.app (φ.obj A)) (F.map (φ.map (a.unit.app A)) x) = x := by
-      simp [← F.map_comp_apply]
-    exact bijective_iff_has_inverse.mpr ⟨fun x ↦ x, h_triangle, h_triangle⟩
+    change Bijective fun x ↦ F.map (a.counit.app (φ.obj A)) (F.map (φ.map (a.unit.app A)) x)
+    simp [← F.map_comp_apply]
+    exact bijective_id
 
 /-- If `p` and `p'` are equivalences for `F` and `F'` and `v` lifts `u` along them
 (`w : p' ≫ u = v ≫ p`), the comparisons along `u` and along `v` satisfy the same conditions of
