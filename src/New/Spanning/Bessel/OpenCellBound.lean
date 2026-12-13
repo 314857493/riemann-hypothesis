@@ -91,10 +91,6 @@ private lemma norm_det_le_of_entry_bound {l : ℕ} {M : ℝ} (hl : l ≤ M) {A :
   rw [card_fin]
   exact pow_le_pow_left₀ (norm_nonneg A) (l2_opNorm_le_pow_four hl hA) l
 
-variable (Z) in
-lemma oneSubNormSqInvCorner_le_one : oneSubNormSqInvCorner Z ≤ 1 :=
-  sub_le_self 1 (sq_nonneg _)
-
 /-- The real part of the frame discriminant is the matrix discriminant at level one. -/
 private lemma gramDiscReal_eq_gramDisc (Z : 𝔰.FrameMatrix) :
     gramDiscReal Z = Z.gramDisc 1 := by
