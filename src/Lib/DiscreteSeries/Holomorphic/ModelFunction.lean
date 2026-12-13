@@ -116,8 +116,11 @@ theorem holMinorsPi_diagTorus_mul (t : n → Circle) (h : Φ → USign ε) :
   simp only [holMinorsPi, ← prod_mul_distrib]
   refine prod_congr rfl fun τ _ ↦ ?_
   -- the characters of the numerator and of the denominator differ by that of weight `u τ`
-  have h_ne : ∀ w : n → ℤ, ∏ i, (t i : ℂ) ^ w i ≠ 0 := by simp [prod_ne_zero_iff, zpow_ne_zero]
-  simp only [Pi.mul_apply, holMinors, h_minors, zpow_add₀ (Circle.coe_ne_zero _), prod_mul_distrib]
+  have h_char (w w' : n → ℤ) :
+      ∏ i, (t i : ℂ) ^ (w i + w' i) = (∏ i, (t i : ℂ) ^ w i) * ∏ i, (t i : ℂ) ^ w' i := by
+    simp [zpow_add₀, prod_mul_distrib]
+  have h_ne (w : n → ℤ) : ∏ i, (t i : ℂ) ^ w i ≠ 0 := by simp [prod_ne_zero_iff, zpow_ne_zero]
+  simp only [Pi.mul_apply, holMinors, h_minors, h_char]
   rw [mul_assoc, mul_div_assoc, mul_div_mul_left _ _ (h_ne _)]
 
 omit [DecidableEq n] [Fintype Φ] in
