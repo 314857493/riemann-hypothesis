@@ -202,8 +202,9 @@ lemma exists_coe_eq_trace_of_isIntegral {z : P.E s}
   exact Submodule.mem_one.1
     ((differentialIdeal_le_iff (K := P.K) (L := P.E s) h_bot).1 h_le ⟨z, h_mem, rfl⟩)
 
-/-- If the hermitian product of `α⁻¹ x` and `α⁻¹ y` is integral, then the hermitian product of
-`x` and `y` times the generator of the different is integral. -/
+/-- If the hermitian product of `α⁻¹ x` and `α⁻¹ y` is integral, then so is the hermitian product
+of `x` and `y` times the generator of the different. Indeed, the second is the first multiplied
+by `α ᾱ` times the generator, which is integral at every place. -/
 lemma mul_star_mul_relDifferentGen_mem {x y : 𝔸f (P.E s)}
     (hxy : ((P.α s)⁻¹.val * x) * star ((P.α s)⁻¹.val * y) ∈ Ô (P.E s)) :
     x * star y * (P.relDifferentGen s).val ∈ Ô (P.E s) := by
