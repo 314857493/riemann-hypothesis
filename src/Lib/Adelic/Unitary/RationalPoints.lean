@@ -62,10 +62,9 @@ lemma U.mem_range_sum_left {R : Type*} [CommRing R] [StarRing R] {J : Matrix n n
   · rintro ⟨a, rfl⟩
     simp [sum, ← fromCols_fromRows_eq_fromBlocks]
   -- For `g = (A 0; C 1)`, an off-diagonal block of `gᴴ J'' g = J''` says `J' C = 0`, so `C = 0`.
-  obtain ⟨A, B, C, D, hg⟩ : ∃ A B C D, g.val.val = fromBlocks A B C D :=
-    ⟨_, _, _, _, (fromBlocks_toBlocks _).symm⟩
-  obtain ⟨rfl, rfl⟩ : B = 0 ∧ D = 1 := by
-    simpa [hg, ← fromCols_fromRows_eq_fromBlocks, fromRows_ext_iff] using h_cols
+  obtain ⟨A, C, hg⟩ : ∃ A C, g.val.val = fromBlocks A 0 C 1 := by
+    rw [← g.val.val.fromCols_toCols, h_cols, ← g.val.val.toCols₁.fromRows_toRows]
+    exact ⟨_, _, fromCols_fromRows_eq_fromBlocks ..⟩
   obtain ⟨hA, -, hC⟩ : Aᴴ * J * A + Cᴴ * J' * C = J ∧ Cᴴ * J' = 0 ∧ J' * C = 0 := by
     simpa [hg, fromBlocks_conjTranspose, fromBlocks_multiply, star_eq_conjTranspose] using
       mem_unitaryGroupOf_iff.1 g.property
