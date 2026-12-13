@@ -368,11 +368,13 @@ lemma IsTraceNondeg.exists_conj_of_trace_eq [CharZero k]
 
 /-! ### Continuity -/
 
-/-- Let k be a field with a ring topology. Let r be a representation of a topological group into
-GL_n(k) whose trace form is non-degenerate on the span of its image. If the trace of r is
-continuous, then r is continuous. -/
-lemma IsTraceNondeg.continuous_of_trace [TopologicalSpace k] [IsTopologicalRing k]
-    [TopologicalSpace G] [IsTopologicalGroup G] (h : IsTraceNondeg r)
+/-- Let addition and multiplication by fixed scalars be continuous on the field `k`. Suppose
+right translations and inversion are continuous on `G`. If a representation `r : G →* GL n k`
+has nondegenerate trace form on the span of its image and continuous trace, then it is
+continuous. -/
+lemma IsTraceNondeg.continuous_of_trace [TopologicalSpace k] [ContinuousAdd k]
+    [ContinuousConstSMul k k] [TopologicalSpace G] [ContinuousConstSMul Gᵐᵒᵖ G] [ContinuousInv G]
+    (h : IsTraceNondeg r)
     (h_trace : Continuous fun g : G ↦ (r g).val.trace) :
     Continuous r := by
   have hofGL : ((coeHom ((n → k) →ₗ[k] n → k)).comp
