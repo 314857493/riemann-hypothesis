@@ -561,7 +561,7 @@ lemma IsPotentiallyCrystalline.holdsCorestrictions
         (fun g : (U : Subgroup Γ) ↦ q_equivariant g) q_ker).range
       (h.reducedCocycle hj q_equivariant q_ker).range := by
   -- `s` picks coset representatives, `1` for the trivial coset.
-  obtain ⟨s, s_one, -, s_mem⟩ := exists_coset_section U
+  obtain ⟨s, s_one, -, s_mem⟩ := exists_coset_section U.toSubgroup
   -- A coboundary of `V` is the image of a coboundary of `T`.
   have h_cob (x : T) : V.coboundary (q x) ∈ (h.reducedCocycle hj q_equivariant q_ker).range :=
     ⟨⟨fun g : Γ ↦ ρ g x - x, coboundary_mem x⟩, Subtype.ext <| funext fun g ↦ by
