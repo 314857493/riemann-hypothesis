@@ -549,9 +549,7 @@ lemma norm_zeroTerm_vacElem_pos (g : G E s) :
   have h_zero : D.zeroTerm ((S.hom T).ω g (S.hom T).vacElem) =
       c • ((stdSpace E Empty).hom T).vacElem := by
     simpa [slice_zero, vacuumFn] using h_slice 0
-  have h_vac : ((stdSpace E Empty).hom T).vacElem 0 = 1 := by
-    simp [vacElem_apply_eq_prod_lineTheta (h := fun _ ↦ Subsingleton.elim _ _), Fintype.prod_empty]
-  simpa [h_zero, h_vac] using hc_ne
+  simpa [h_zero, vacElem_apply_of_isEmpty] using hc_ne
 
 /-- The idele norm is bounded on the ideles that lie in a compact set `C` of adeles. -/
 lemma exists_ideleAbs_le_of_isCompact {F : Type} [Field F] [CMType F] {C : Set (𝔸 F)}
