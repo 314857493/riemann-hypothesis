@@ -173,16 +173,12 @@ of g, extended by zero. -/
 @[simp]
 lemma extendGL_mul_inclMatrix :
     (u.extendGL _ g).val * inclMatrix R u = inclMatrix R u * g.val := by
+  rw [mul_inclMatrix]
   ext i j
   rcases em (i ∈ range u) with ⟨k, rfl⟩ | hi
   · simp [inclMatrix, Matrix.mul_apply, Matrix.one_apply]
   · have h_ne (k : r) : i ≠ u k := fun h ↦ hi ⟨k, h.symm⟩
-    rw [Matrix.mul_apply, Finset.sum_eq_single (u j)]
-    · simp [inclMatrix, Matrix.one_apply, Matrix.mul_apply, h_ne,
-        u.coe_extendGL_apply_of_notMem_left g hi]
-    · intro k _ hk
-      simp [inclMatrix, hk]
-    · simp
+    simp [inclMatrix, Matrix.mul_apply, h_ne, u.coe_extendGL_apply_of_notMem_left g hi]
 
 /-- The block of diag(g, 1) with rows and columns in the image of u is g. -/
 lemma submatrix_extendGL :
