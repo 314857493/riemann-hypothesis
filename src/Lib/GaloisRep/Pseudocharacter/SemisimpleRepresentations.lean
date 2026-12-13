@@ -510,13 +510,12 @@ variable {r : G →* GL n (PadicAlgCl ℓ)} {u : G →* Matrix n n O}
 image of that of `u g` under the inclusion `O.val.val` of `O` into `ℚ̄_ℓ`. -/
 lemma Selmer.IsLatticeIn.charpoly_eq_map (h_lattice : IsLatticeIn r u) (g : G) :
     (r g).val.charpoly = (u g).charpoly.map O.val.val := by
-  obtain ⟨P, hP⟩ : ∃ P : GL n (PadicAlgCl ℓ), ∀ g : G, ↑(P⁻¹ * r g * P) = (u g).map O.val.val :=
-    h_lattice
+  obtain ⟨P, hP⟩ := h_lattice
+  rw [← charpoly_map]
+  change _ = ((u g).map O.val.val).charpoly
+  rw [← hP g]
   -- Conjugation by `P` does not change the characteristic polynomial.
-  have h_conj : (↑(P⁻¹ * r g * P) : Matrix n n (PadicAlgCl ℓ)).charpoly = (r g).val.charpoly := by
-    rw [Units.val_mul, Units.val_mul, coe_units_inv, charpoly_units_conj']
-  rw [← h_conj, hP g]
-  simpa using charpoly_map (u g) (O.val.val : O.val →+* PadicAlgCl ℓ)
+  rw [Units.val_mul, Units.val_mul, coe_units_inv, charpoly_units_conj']
 
 /-- Conjugate a continuous representation `r : G →* GL n (PadicAlgCl ℓ)` on a compact
 group `G` via Auerbach's lemma to an equivalent continuous representation `s` whose matrix
