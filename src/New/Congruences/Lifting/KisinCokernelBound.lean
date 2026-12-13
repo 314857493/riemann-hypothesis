@@ -235,7 +235,10 @@ lemma mul_E_pow_mem_liftIdeal_one {S : PairingSide O} {r : ℕ} {i : Letter} {n 
 
 /-- Nakayama step: if p^c lies in the ideal J_l(i) with modulus p^{c+1}
 (`New.Lift.KummerChart.PairingSide.liftIdeal`), then this ideal is contained in J_l(i) with modulus
-0, the ideal of multipliers that lift constants exactly. -/
+0, the ideal of multipliers that lift constants exactly.
+
+The proof uses
+[Stacks Project, Lemma 10.20.1 (4) (Tag 00DV)](https://stacks.math.columbia.edu/tag/00DV). -/
 lemma liftIdeal_le_of_p_pow_mem {S : PairingSide O} {l : ℕ} {i : Letter} {c : ℕ}
     (h_mem : (p : Ainf) ^ c ∈ S.liftIdeal (p ^ (c + 1)) l i) :
     S.liftIdeal (p ^ (c + 1)) l i ≤ S.liftIdeal 0 l i := by
@@ -724,7 +727,10 @@ lemma killsCokernel_zero_zero_of_small_jumps {S : PairingSide O} {ω : ℕ}
 letter `j` all elements of `S.jumpSet j`, the jump set of the lattice Y of `S`, are at most
 `(p - 3) (s + t)`, then `p ^ s * k.E ^ t` kills the cokernel at the letter `i`: it multiplies the
 constants at `i` into the image of the elements of the extension with the standard exponents of
-level `0`. -/
+level `0`.
+
+The proof uses [Legendre, *Essai sur la théorie des nombres*
+(Introduction, §XVII)][legendre1808]. -/
 lemma killsCokernel_of_isUnramified {S : PairingSide O} {i : Letter} (s t : ℕ)
     (h_jumps : ∀ j : Letter, ∀ u ∈ S.jumpSet j, u ≤ ↑((p - 3) * (s + t))) (h_unram : k.IsUnramified)
     (hp : 5 ≤ p) : S.KillsCokernel i s t := by

@@ -341,7 +341,10 @@ private lemma bijective_mapRange_pullbackAlong_sigma {D : Type 1} [Category D] {
 /-- Let θ be a finite family of classes in Ext(G∘φ, F), for a functor φ. If the Leray–Hirsch map
 `New.Variety.lerayHirsch` is bijective at ℤ[h_c], the free abelian functor on h_c = Hom(c, −), for
 every object c of the target of φ, it is bijective at every S. Here `S`, `G` are functors `A ⥤ Ab`,
-`F` is a functor `C ⥤ Ab`, and `I` is the finite index type of the classes. -/
+`F` is a functor `C ⥤ Ab`, and `I` is the finite index type of the classes.
+
+The proof follows [Hatcher, *Algebraic Topology*
+(Theorem 4D.1 (Leray–Hirsch), p. 432)][hatcher2002]. -/
 lemma isLerayHirschBasis_of_reprBy [Finite I] {φ : C ⥤ A}
     {θ : ∀ i : I, H (restrictAlong φ G) F (d i)}
     (h_repr : ∀ c : A, IsLerayHirschBasis θ (freeAb (reprBy c))) (S : AbFunctor A) :

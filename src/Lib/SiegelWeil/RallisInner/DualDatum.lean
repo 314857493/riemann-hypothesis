@@ -91,10 +91,7 @@ lemma conjTranspose_mul_isotropicShear :
       conjTranspose_conjTranspose, hz, neg_smul, sub_eq_add_neg]
   have h_sq' : z • (x * xᴴ) * (z • (x * xᴴ)) = 0 := by rw [smul_mul_smul_comm, h_sq, smul_zero]
   rw [h_adj, Matrix.mul_one]
-  calc (1 - z • (x * xᴴ)) * (1 + z • (x * xᴴ)) = 1 - z • (x * xᴴ) * (z • (x * xᴴ)) := by
-        rw [sub_mul, one_mul, mul_add, mul_one]
-        abel
-    _ = 1 := by rw [h_sq', sub_zero]
+  rw [← (Commute.one_left _).mul_self_sub_mul_self_eq', one_mul, h_sq', sub_zero]
 
 /-- The shear `1 + z x xᴴ` as an element of the finite unitary group, for `z̄ = -z` and an
 isotropic frame `x` (`xᴴ x = 0`). -/
@@ -129,11 +126,7 @@ at `(r, i)`, is `M p r * a * N i k`. -/
 lemma mul_single_mul_apply {R : Type*} [NonUnitalNonAssocSemiring R] (M : Matrix m m R) (r : m)
     (i : n) (a : R) (N : Matrix n n R) (p : m) (k : n) :
     (M * single r i a * N) p k = M p r * a * N i k := by
-  rw [Matrix.mul_apply, Finset.sum_eq_single i]
-  · rw [mul_single_apply_same]
-  · intro c _ hc
-    rw [mul_single_apply_of_ne (hbj := hc), zero_mul]
-  · simp
+  rw [Matrix.mul_apply, Fintype.sum_eq_single i fun c hc ↦ by simp [hc], mul_single_apply_same]
 
 omit [DecidableEq n] [CMType E] in
 /-- Let `u` embed `n` into `m`, and let `F` be the matrix with entry `1` at the places `(u k, k)`

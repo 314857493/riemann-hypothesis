@@ -79,6 +79,10 @@ Hodge theory, 2018, Publ. IHÉS 128, Thm 1.1(i) (first proved in Faltings, Cryst
 p-adic Galois representations, 1989); for the site, Bhatt, Prismatic F-gauges, 2022, Rem. 2.5.12;
 for the line lemma, Andreatta–Brinon, Acyclicité géométrique de B_cris, 2013, Comment. Math. Helv.
 88.
+
+## References
+
+* [Bhatt, *Prismatic F-gauges* (Remark 2.5.12)][bhatt2022]
 -/
 
 @[expose] public section

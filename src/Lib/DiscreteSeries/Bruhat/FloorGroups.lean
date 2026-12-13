@@ -47,6 +47,12 @@ The file belongs to two known theories: isotropic flags in unitary groups (see
 unfolding, for which it supplies the groups. Sources: A. Borel, Introduction to automorphic forms,
 Proc. Sympos. Pure Math. 9 (1966) (Poincaré series); V. Platonov, A. Rapinchuk, Algebraic groups and
 number theory (1994) §7.1; for the set-up, W. T. Gan, B. Gross, D. Prasad, Astérisque 346 (2012).
+
+## References
+
+* [Gan, Gross and Prasad, *Symplectic local root numbers, central critical L-values, and restriction
+  problems in the representation theory of classical groups*
+  (§12, The representation ν of H and generic data, p. 43)][gan-gross-prasad2012]
 -/
 
 @[expose] public section

@@ -116,7 +116,7 @@ def normOneLatticeVectors (g : Gf E κ) : Set (κ → E) :=
   {y : κ → E | star y ⬝ᵥ y = 1 ∧ ∀ i : κ, (g⁻¹.val.val *ᵥ algebraMap E (𝔸f E) ∘ y) i ∈ Ô E}
 
 /-- A vector of norm `1` is a column with Gram matrix `1` for the standard form. -/
-private lemma replicateCol_gram_eq_one {R : Type*} [CommRing R] [StarRing R] {x : κ → R}
+private lemma replicateCol_gram_eq_one {R : Type*} [Semiring R] [Star R] {x : κ → R}
     (hx : star x ⬝ᵥ x = 1) :
     (replicateCol Unit x)ᴴ * (1 : Matrix κ κ R) * replicateCol Unit x = 1 := by
   rw [gram_replicateCol, one_mulVec, hx, map_one]

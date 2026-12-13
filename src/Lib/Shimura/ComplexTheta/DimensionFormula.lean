@@ -156,7 +156,10 @@ Appell–Humbert data (instance `hB`) with `Re B(x, x) > 0` for `x ≠ 0`. The P
 `K(x, y) = ∑_{l ∈ L} exp(B(x, y − x + l) − B(l, y) − B(l, l)/2)/χ(l)` has these properties: (a) it
 converges for all `x, y`; (b) it is jointly continuous in `(x, y)`; (c) for each `x` it is a theta
 function of type (B, χ) in `y`; (d) the diagonal `x ↦ K(x, x)` has mean `(χ 0)⁻¹` over `V ⧸ L`; and
-(e) it does not vanish at some point `(w, w)`. -/
+(e) it does not vanish at some point `(w, w)`.
+
+The proof follows [Bump and Pekker, *On the dimension of the space of theta functions*
+(Theorem 5.2 and its proof, p. 3480)][bump-pekker2002]. -/
 lemma IsAppellHumbert.poincareSeries_mem_thetaSpace_and_quotMean
     (h_pos : ∀ x ≠ (0 : V), 0 < (B x x).re) :
     -- (a)
@@ -316,7 +319,11 @@ lemma IsAppellHumbert.span_range_thetaShiftEnd_eq_top :
 /-- For Appell–Humbert data with positive Riemann form, the square of the dimension of the space of
 theta functions is the index of `L` in its dual lattice.
 
-Known result: Frobenius' dimension formula. -/
+Known result: Frobenius' dimension formula.
+
+References: [Frobenius, *Ueber die Grundlagen der Theorie der Jacobischen Functionen*
+(Satz X, p. 41)][frobenius1884]; [Bump and Pekker, *On the dimension of the space of theta
+functions* (Theorem 1.1 (Frobenius), p. 3474)][bump-pekker2002]. -/
 lemma IsAppellHumbert.finrank_thetaSpace_sq :
     finrank ℂ (B.thetaSpace χ) ^ 2 = L.toAddSubgroup.relIndex B.dualLattice.toAddSubgroup := by
   have := hB.finite_thetaSpace

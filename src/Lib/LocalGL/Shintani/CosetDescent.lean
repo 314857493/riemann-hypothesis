@@ -469,7 +469,12 @@ omit [Finite k] in
 /-- Let S be a finite monoid, α an action of Gal(k'/k) on its unit group Sˣ, and ν : S → ℂ a monoid
 homomorphism. Then there is a function ϑ on Sˣ ⋊ Gal(k'/k) such that (a) ϑ is a character, (b)
 ϑ(s) = ∏_τ ν(α(τ) s₁), with s₁ the component of s in Sˣ, and (c) for σ with fixed field k,
-ϑ(s) = ν(γ) whenever s lies over σ and s^{ord σ} = γ. -/
+ϑ(s) = ν(γ) whenever s lies over σ and s^{ord σ} = γ.
+
+Reference: [Gluck and Isaacs, *Tensor induction of generalized characters and permutation
+characters* (Definition 2.1, p. 515)][gluck-isaacs1983]. This is a special case of [Gluck and
+Isaacs, *Tensor induction of generalized characters and permutation characters*
+(Theorem A (a), p. 514)][gluck-isaacs1983]. -/
 lemma exists_norm_char_semidirect {S : Type*} [Monoid S] (α : Gal(k'/k) →* MulAut Sˣ)
     (ν : S →* ℂ) :
     ∃ ϑ : Sˣ ⋊[α] Gal(k'/k) → ℂ,

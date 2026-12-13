@@ -623,7 +623,10 @@ def residueRep : (∀ j : J, GL (Fin (card n)) (ResField (Q.place j))) →* D.in
 variable {D Q j}
 
 /-- A form of principal level at the auxiliary places has the maximal level `stdLevel` off
-`D.places` and its conjugates exactly when it is fixed by the group ∏_j GL_N(k_{w_j}), N = |n|. -/
+`D.places` and its conjugates exactly when it is fixed by the group ∏_j GL_N(k_{w_j}), N = |n|.
+
+This is a special case of [Clozel, Harris and Taylor, *Automorphy for some l-adic lifts of
+automorphic mod l Galois representations* (§3.3, p. 98)][clozel-harris-taylor2008]. -/
 lemma mem_formsOfLevel_empty_iff_residueRep_fixed {y : ↥(formsOfLevel Q.place)} :
     ↑y ∈ D.formsOfLevel ![] ↔
       ∀ g : (j : J) → GL (Fin (card n)) (ResField (Q.place j)), (D.residueRep Q g).val y = y := by
@@ -891,7 +894,10 @@ private lemma exists_weightMulEnd (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![]
 /-- Higman's criterion up to c, for auxiliary places `w j` off the base level: for a finite group Δ
 embedded by φ in ∏_j GL_N(k_{w_j}), N = |n|, some operator Ψ on forms of principal level that keeps
 the integral forms has ∑_{g∈Δ} g⁻¹Ψg = c, with g acting by `New.Patching.BaseLevel.residueRep` and c
-the common multiple of the stabiliser orders fixed in `D`. -/
+the common multiple of the stabiliser orders fixed in `D`.
+
+The proof follows [Clozel, Harris and Taylor, *Automorphy for some l-adic lifts of automorphic
+mod l Galois representations* (§3.3, Lemma 3.3.1, p. 99)][clozel-harris-taylor2008]. -/
 lemma exists_higman_operator (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (Q.place j))
     {Δ : Type*} [Group Δ] [Fintype Δ]
     (φ : Δ →* ∀ j : J, GL (Fin (card n)) (ResField (Q.place j))) (hφ : Function.Injective φ) :

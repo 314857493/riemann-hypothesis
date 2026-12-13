@@ -339,17 +339,12 @@ lemma isTraceNondeg_iff_ofGL (r : G →* GL n k) :
   have hrg (g : G) : e (r g).val = Representation.ofGL r g := by rw [Representation.ofGL_apply]; rfl
   have hrange : range (Representation.ofGL r) = e.toLinearMap '' range fun g : G ↦ (r g).val := by
     rw [← Set.range_comp]; congr 1; exact funext fun g ↦ (hrg g).symm
-  refine ⟨fun hr f hf htr ↦ e.symm.injective <| (map_zero e.symm).symm ▸ hr _
-    (by
-      simpa [hrange, Set.image_image] using
-        apply_mem_span_image_of_mem_span e.symm.toLinearMap hf)
-    fun g ↦ ?_, fun hr x hx htr ↦ e.injective <| (map_zero e).symm ▸ hr _
-    (by simpa [hrange] using apply_mem_span_image_of_mem_span e.toLinearMap hx) fun g ↦ ?_⟩
-  · have hmul : e (e.symm f * (r g).val) = f * Representation.ofGL r g := by
-      rw [map_mul, e.apply_symm_apply, hrg]
-    exact (Matrix.trace_toLin'_eq _).symm.trans (hmul ▸ htr g)
-  · rw [← hrg, ← map_mul]
-    exact (Matrix.trace_toLin'_eq _).trans (htr g)
+  -- Pull the endomorphism criterion back along the matrix algebra equivalence.
+  have htrace (x : Matrix n n k) : LinearMap.trace k (n → k) (e x) = x.trace :=
+    Matrix.trace_toLin'_eq x
+  rw [hrange, ← Submodule.map_span, e.surjective.forall]
+  simp only [IsTraceNondeg, Submodule.mem_map, AlgEquiv.toLinearMap_apply, e.injective.eq_iff,
+    exists_eq_right, ← hrg, ← map_mul, htrace, map_eq_zero_iff e e.injective]
 
 /-- Over a field of characteristic zero, the trace pairing on the span of a matrix
 representation is nondegenerate exactly when the associated linear representation is semisimple. -/
@@ -510,13 +505,12 @@ variable {r : G →* GL n (PadicAlgCl ℓ)} {u : G →* Matrix n n O}
 image of that of `u g` under the inclusion `O.val.val` of `O` into `ℚ̄_ℓ`. -/
 lemma Selmer.IsLatticeIn.charpoly_eq_map (h_lattice : IsLatticeIn r u) (g : G) :
     (r g).val.charpoly = (u g).charpoly.map O.val.val := by
-  obtain ⟨P, hP⟩ : ∃ P : GL n (PadicAlgCl ℓ), ∀ g : G, ↑(P⁻¹ * r g * P) = (u g).map O.val.val :=
-    h_lattice
+  obtain ⟨P, hP⟩ := h_lattice
+  rw [← charpoly_map]
+  change _ = ((u g).map O.val.val).charpoly
+  rw [← hP g]
   -- Conjugation by `P` does not change the characteristic polynomial.
-  have h_conj : (↑(P⁻¹ * r g * P) : Matrix n n (PadicAlgCl ℓ)).charpoly = (r g).val.charpoly := by
-    rw [Units.val_mul, Units.val_mul, coe_units_inv, charpoly_units_conj']
-  rw [← h_conj, hP g]
-  simpa using charpoly_map (u g) (O.val.val : O.val →+* PadicAlgCl ℓ)
+  rw [Units.val_mul, Units.val_mul, coe_units_inv, charpoly_units_conj']
 
 /-- Conjugate a continuous representation `r : G →* GL n (PadicAlgCl ℓ)` on a compact
 group `G` via Auerbach's lemma to an equivalent continuous representation `s` whose matrix
@@ -610,7 +604,9 @@ private lemma exists_nonempty_interior_mem_coeffRing {X ι : Type*} [Topological
 /-- A continuous representation `r : G →* GL n ℚ̄_ℓ` of a compact group `G` has a lattice over
 every large enough coefficient ring: for all `O` in `CoeffRing ℓ` that contain some fixed one,
 there is a representation `u` with entries in `O` that is a lattice in `r`
-(`Selmer.IsLatticeIn r u`, that is, `u` is conjugate to `r` in `GL n ℚ̄_ℓ`). -/
+(`Selmer.IsLatticeIn r u`, that is, `u` is conjugate to `r` in `GL n ℚ̄_ℓ`).
+
+This generalizes [Conrad, *Compact subgroups of GL_n(ℚ̄_p)* (Theorem 1)][conrad-glnqpbar]. -/
 lemma eventually_exists_isLatticeIn [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
     (hr : Continuous r) :
     ∀ᶠ O : CoeffRing ℓ in atTop, ∃ u : G →* Matrix n n O, Selmer.IsLatticeIn r u := by

@@ -327,7 +327,11 @@ lemma centreCoeff_integral_eq_tsum (h_int : D.HasIntegrableTerms V a b f g y)
 let the terms of the theta kernel at `g` be absolutely integrable against `y`. Let `x` be a rational
 frame with invertible Gram matrix `β`. Then the term of `x` times `y` is integrable modulo the
 rational stabiliser of `x`, and its integral is the Fourier coefficient along the centre of the
-unipotent radical, at `j β` and `g`, of the theta lift of `y`. -/
+unipotent radical, at `j β` and `g`, of the theta lift of `y`.
+
+The proof follows [Walls, *The theta correspondence, periods of automorphic forms and special
+values of standard automorphic L-functions*
+(§2.1, the calculation before Lemma 2.1.1, p. 5)][walls2015]. -/
 lemma centreCoeff_eq_integral_ratStabilizer (h_int : D.HasIntegrableTerms V a b f g y)
     (hy : Continuous y) (hΓ : V.Γ.FixesLeft y) {x : Matrix m p E}
     (h_gram : IsUnit (xᴴ * V.J * x)) :

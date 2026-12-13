@@ -244,8 +244,39 @@ theorem lintegral_neg_single_add_freeCols_mulVec_eq {K : (𝔰.BesselIndex → �
           (-Pi.single 𝔰.z 1 + 𝔰.isotropicCols *ᵥ a + 𝔰.definiteCols *ᵥ x) =
         -Pi.single 𝔰.z 1 + 𝔰.isotropicCols *ᵥ (a + q.1 *ᵥ h.val.val *ᵥ x) +
           𝔰.definiteCols *ᵥ h.val.val *ᵥ x := by
-    simp [funext_iff, val_unipotentOf_coe, val_toBesselH_apply_coe, mulVec, dotProduct,
-      inclMatrix, Matrix.mul_apply, Matrix.one_apply, Pi.single_apply]
+    have hz : Pi.single 𝔰.z (1 : ℂ) = 𝔰.zCol *ᵥ fun _ ↦ 1 := by
+      ext i; simp [inclMatrix, mulVec, dotProduct, Pi.single_apply, Matrix.one_apply]
+    have h_dz : 𝔰.definiteColsᴴ * 𝔰.zCol = 0 := inclMatrix_gram_eq_zero (by simp)
+    have h_di : 𝔰.definiteColsᴴ * 𝔰.isotropicCols = 0 := inclMatrix_gram_eq_zero (by simp)
+    have h_uz : 𝔰.dualColsᴴ * 𝔰.zCol = 0 := inclMatrix_gram_eq_zero (by simp)
+    have h_ui : 𝔰.dualColsᴴ * 𝔰.isotropicCols = 0 := inclMatrix_gram_eq_zero (by simp)
+    have h_ud : 𝔰.dualColsᴴ * 𝔰.definiteCols = 0 := inclMatrix_gram_eq_zero (by simp)
+    have h_emb_z : (embedH h).val.val * 𝔰.zCol = 𝔰.zCol := by
+      simp only [coe_embedH, actOnCols, Matrix.add_mul, Matrix.sub_mul, Matrix.one_mul,
+        Matrix.mul_assoc, h_dz, Matrix.mul_zero, sub_zero, add_zero]
+    have h_emb_iso : (embedH h).val.val * 𝔰.isotropicCols = 𝔰.isotropicCols := by
+      simp only [coe_embedH, actOnCols, Matrix.add_mul, Matrix.sub_mul, Matrix.one_mul,
+        Matrix.mul_assoc, h_di, Matrix.mul_zero, sub_zero, add_zero]
+    have h_uni_z : (unipotentOf q).val.val * 𝔰.zCol = 𝔰.zCol := by
+      simp only [val_unipotentOf_coe, Matrix.add_mul, Matrix.sub_mul, Matrix.one_mul,
+        Matrix.mul_assoc, h_dz, h_uz, Matrix.mul_zero, sub_zero, add_zero]
+    have h_uni_iso : (unipotentOf q).val.val * 𝔰.isotropicCols = 𝔰.isotropicCols := by
+      simp only [val_unipotentOf_coe, Matrix.add_mul, Matrix.sub_mul, Matrix.one_mul,
+        Matrix.mul_assoc, h_di, h_ui, Matrix.mul_zero, sub_zero, add_zero]
+    have h_uni_def : (unipotentOf q).val.val * 𝔰.definiteCols =
+        𝔰.definiteCols + 𝔰.isotropicCols * q.1 := by
+      simp only [val_unipotentOf_coe, Matrix.add_mul, Matrix.sub_mul, Matrix.one_mul,
+        Matrix.mul_assoc, h_ud, conjTranspose_definiteCols_mul_self,
+        Matrix.mul_zero, Matrix.mul_one, sub_zero, add_zero]
+    have h_mul_val : (unipotentOf q * embedH h).val.val =
+        (unipotentOf q).val.val * (embedH h).val.val := rfl
+    rw [hz, mulVec_add, mulVec_add, mulVec_neg, mulVec_mulVec, mulVec_mulVec, mulVec_mulVec,
+      h_mul_val, Matrix.mul_assoc _ _ 𝔰.zCol, h_emb_z, h_uni_z,
+      Matrix.mul_assoc _ _ 𝔰.isotropicCols, h_emb_iso, h_uni_iso,
+      Matrix.mul_assoc _ _ 𝔰.definiteCols, embedH_mul_definiteCols,
+      ← Matrix.mul_assoc _ 𝔰.definiteCols, h_uni_def, Matrix.add_mul, add_mulVec,
+      Matrix.mul_assoc, ← mulVec_mulVec, ← mulVec_mulVec, ← mulVec_mulVec, mulVec_add]
+    abel
   let translated (a : Fin 𝔰.ϱ → ℂ) (x : 𝔰.κ → ℂ) : ℝ≥0∞ :=
     K (-Pi.single 𝔰.z 1 + 𝔰.isotropicCols *ᵥ (a + q.1 *ᵥ x) + 𝔰.definiteCols *ᵥ x)
   calc

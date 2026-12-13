@@ -58,6 +58,8 @@ lemma add_le_of_thirteen_mul_cube_le {n B : ℕ} (hn : 0 < n) (hB : 13 * n ^ 3 �
     8 * n ^ 2 + 1 + 4 * n ^ 3 ≤ B := by
   nlinarith
 
+/-- A bound that is at least thirteen times the cube of a positive natural number exceeds eight
+times its square. -/
 lemma eight_mul_sq_lt_of_thirteen_mul_cube_le {n B : ℕ} (hn : 0 < n) (hB : 13 * n ^ 3 ≤ B) :
     8 * n ^ 2 < B :=
   Nat.le_of_add_right_le (add_le_of_thirteen_mul_cube_le hn hB)

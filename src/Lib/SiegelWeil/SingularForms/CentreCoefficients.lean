@@ -896,6 +896,21 @@ lemma actsOnFrame_radicalCentre_one (z : Matrix Unit Unit (𝔸 E)) :
     D.ActsOnFrame (A.radicalCenter z) 1 := by
   simp [hD, Matrix.add_mul, Matrix.mul_assoc]
 
+omit [Fintype n₁] [DecidableEq n₁] hD in
+/-- The shifts `n₋(b) = A.symm.lineShift B b` act trivially on the frame of `A`, so they commute
+with every element `A.radicalCenter z` of the centre of its radical. -/
+private lemma lineShift_symm_mul_radicalCenter (b : Matrix Unit p (𝔸 E))
+    (z : Matrix Unit Unit (𝔸 E)) :
+    A.symm.lineShift B b * A.radicalCenter z = A.radicalCenter z * A.symm.lineShift B b := by
+  have h_frame : A.ActsOnFrame (A.symm.lineShift B b) 1 := by
+    rw [ActsOnFrame, adeleMatrix_lineShift, symm_lAdelic, symm_iAdelic, symm_kCoord,
+      symm_iCoord]
+    simp only [Matrix.add_mul, Matrix.one_mul, Matrix.sub_mul, Matrix.mul_assoc,
+      A.iCoord_mul_kAdelic, A.lCoord_mul_kAdelic, Matrix.mul_zero, Matrix.mul_one,
+      sub_zero, add_zero]
+  have h := A.mul_radicalCenter h_frame z
+  rwa [Matrix.one_mul, conjTranspose_one, Matrix.mul_one] at h
+
 /-- Let the frame of `D` be the image under `A` of the frame of `B` (`hD`), let `f` be automorphic,
 `T` a p×p matrix over E and `U` a nonempty set of finite places, and let f⁺(x) be the mean, over
 adelic rows b modulo rational rows, of the Fourier coefficient of `f` along `D` at `T` at
@@ -925,15 +940,8 @@ lemma ShearInvariant.partialMean_radicalCentre_mul {f : G E s → ℂ} (hf : IsA
       A.partialMean B D T f (A.radicalCenter (Y.map toAdele) * x) = A.partialMean B D T f x := by
     have h_comm (b : Matrix Unit p (𝔸 E)) :
         A.symm.lineShift B b * A.radicalCenter (Y.map toAdele) =
-          A.radicalCenter (Y.map toAdele) * A.symm.lineShift B b := by
-      have h_frame : A.ActsOnFrame (A.symm.lineShift B b) 1 := by
-        rw [ActsOnFrame, adeleMatrix_lineShift, symm_lAdelic, symm_iAdelic, symm_kCoord,
-          symm_iCoord]
-        simp only [Matrix.add_mul, Matrix.one_mul, Matrix.sub_mul, Matrix.mul_assoc,
-          A.iCoord_mul_kAdelic, A.lCoord_mul_kAdelic, Matrix.mul_zero, Matrix.mul_one,
-          sub_zero, add_zero]
-      have h := A.mul_radicalCenter h_frame (Y.map toAdele)
-      rwa [Matrix.one_mul, conjTranspose_one, Matrix.mul_one] at h
+          A.radicalCenter (Y.map toAdele) * A.symm.lineShift B b :=
+      lineShift_symm_mul_radicalCenter b (Y.map toAdele)
     simp only [partialMean, ← mul_assoc (A.symm.lineShift B _), h_comm]
     have h_mem : A.radicalCenter (Y.map toAdele) ∈ W.Γ := A.radicalCenter_mem ⟨Y, rfl⟩
     simp only [mul_assoc, D.centreCoeff_rat_mul_of_actsOnFrame_one hf h_mem

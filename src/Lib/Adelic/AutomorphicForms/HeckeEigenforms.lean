@@ -247,7 +247,10 @@ lemma sum_deltaForm_apply_rep (h_free : ∀ g : G, classAut e.range K g = ⊥)
 /-- If every stabiliser `classAut e.range K g` is trivial, evaluation at representatives `r c` of
 the double cosets `c` in `e(Γ) \ G / K` is a linear isomorphism from the forms of level `(K, χ)` to
 the `W`-valued functions on the double cosets. The inverse sends `f` to the sum of the forms
-`deltaForm e ρ χ (r c) (f c)`. -/
+`deltaForm e ρ χ (r c) (f c)`.
+
+This is a special case of [Greenberg and Voight, *Lattice methods for algebraic modular forms on
+classical groups* (Lemma 2.3)][greenberg-voight2014]. -/
 noncomputable def freeLevelEquiv (h_free : ∀ g : G, classAut e.range K g = ⊥)
     {r : DoubleCosets e.range K → G}
     (hr : ∀ c : DoubleCosets e.range K, DoubleCoset.mk e.range K (r c) = c) :
@@ -289,7 +292,10 @@ lemma classSum_deltaForm (L : G → W →+ ℂ) {x : G} {v : W}
 /-! ### Dimension -/
 
 /-- Forms embed in the `W`-valued functions on the finite set of classes, by their values at
-representatives, so they span a finite-dimensional space. -/
+representatives, so they span a finite-dimensional space.
+
+This generalizes [Greenberg and Voight, *Lattice methods for algebraic modular forms on classical
+groups* (Lemma 2.3 and the remark after it)][greenberg-voight2014]. -/
 instance finite_levelSpace_smoothFormRep [Module.Finite ℂ W] :
     Module.Finite ℂ (levelSpace (smoothFormRep e ρ) K χ) :=
   .of_injective (evalClassReps e ρ χ Quot.out) (evalClassReps_injective Quot.out_eq)

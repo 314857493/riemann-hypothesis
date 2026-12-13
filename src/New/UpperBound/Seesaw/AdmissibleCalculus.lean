@@ -163,11 +163,12 @@ lemma of_sum {s : Finset α} {c : α → ℂ} (hc : ∀ i ∈ s, (d : ℂ) * c i
 variable (v) in
 /-- The mean `∑ i, (Fintype.card α : ℂ)⁻¹ • v i` is an admissible combination of size `1`,
 with denominator `d` away from `n`, if `Fintype.card α` divides `d * n ^ k`. -/
-lemma of_mean [Fintype α] [Nonempty α] {k : ℕ}
+lemma of_mean [Fintype α] {k : ℕ}
     (h_card : Fintype.card α ∣ d * n ^ k) :
     IsAdmissibleCombination v (Finset.univ : Finset α) n d p 1
       (∑ i, (Fintype.card α : ℂ)⁻¹ • v i) :=
-  of_sum (fun _ _ ↦ div_mem_integralAway h_card) fun _ σ ↦ by simp
+  of_sum (fun _ _ ↦ div_mem_integralAway h_card) fun _ σ ↦ by
+    simpa [nsmul_eq_mul] using mul_inv_le_one (a := (Fintype.card α : ℝ))
 
 /-- A single term `c • v x` with `x ∈ A` is an admissible combination of size `1` if `d · c` is
 integral away from `n` and, under `p`, all conjugates `σ c` have absolute value at most `1`. -/

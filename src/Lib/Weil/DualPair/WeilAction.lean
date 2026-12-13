@@ -407,7 +407,10 @@ positive and `z` on the negative coordinates. The real Weil representation of `u
 vector `polyVector ε P` of a polynomial `P` by `det z⁻¹` times the substitution
 `X i ↦ ∑ j, γ j i • X j` on the positive and `X i ↦ ∑ j, z⁻¹ i j • X j` on the negative variables.
 This is the standard action of the maximal compact subgroup of `U(p, q)` in the Fock model (Folland,
-*Harmonic Analysis in Phase Space*). -/
+*Harmonic Analysis in Phase Space*).
+
+This is a special case of [Davidson, *The harmonic representation of U(p,q) and its connection
+with the generalized unit disk* ((1.9b), p. 39)][davidson1987]. -/
 lemma realWeil_polyVector_of_mem_blockDiagAlg (P : MvPolynomial ι ℂ) :
     realWeil u (polyVector ε P) =
       (principalMinor (u : Matrix ι ι ℂ) fun i : ι ↦ ε i = -1)⁻¹ •
