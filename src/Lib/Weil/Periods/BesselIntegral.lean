@@ -712,6 +712,9 @@ lemma agreesWithStringMap_mul_iff {w : Matrix ι' ι (𝔸 E)} {γ : G E ε} (h�
   simp only [Matrix.sub_apply, Matrix.one_mul, hδ b a ha_pos hba, agrees b a ha_pos hba, sub_self]
 
 omit [Fintype X'] in
+/-- Specialising the surviving-column pairing identity to the `i`-th basis vector shows that the
+`(k, i)` entry of `w* w` agrees with that of `Y.stringMap Y'` under the vanishing hypotheses on
+`w`. -/
 private lemma formAdjoint_mul_self_entry_eq_of_survives {w : Matrix ι' ι (𝔸 E)} {D : ι' → ℤ}
     (survives : Y.Survives Y' D w) (i k : ι) (hi : 1 ⊔ (2 + Y.gradeOf k) ≤ Y.gradeOf i)
     (hcol : ∀ p, D p ≤ Y.gradeOf k ⊔ -1 → w p i = 0)
