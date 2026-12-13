@@ -206,6 +206,7 @@ lemma card_invariants_linHom (hτ : ∀ a : V, ∑ g : Δ, σ g (τ (σ g⁻¹ a
     ext y
     simp_all [π, isIntertwiningMap_iff]
   have π_mem (x : L →ₗ[ℤ] V) : π x ∈ (linHom ρ σ).invariants := fun g ↦ self_norm_apply _ g _
+  -- So the invariants are the generalised eigenspace of `π` for the eigenvalue `1`.
   rw [← charpoly_map, matrix_eq, π.charpoly_toMatrix, ← finrank_maxGenEigenspace_eq,
     ← natCard_eq_pow_finrank]
   congr! 3 with x
