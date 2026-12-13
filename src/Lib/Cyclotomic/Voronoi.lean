@@ -289,8 +289,8 @@ private def stickelbergerWitness (Y : ℕ) : ℕ :=
   ((1 + N) ^ e - 1) * ((1 + N) ^ (e + 1) - 1) *
     (((1 + N + N) ^ e - 1) * ((1 + N + N) ^ (e + 1) - 1) * Y)
 
-/-- For `N ≥ 1` and any exponent `e`, the Stickelberger witness `stickelbergerWitness N e (stickelbergerCore N e)`
-is at most `2 ^ (N + e + 3) ^ 6`. -/
+/-- For `N ≥ 1` and any exponent `e`, the Stickelberger witness
+`stickelbergerWitness N e (stickelbergerCore N e)` is at most `2 ^ (N + e + 3) ^ 6`. -/
 private lemma stickelbergerWitness_le :
     stickelbergerWitness N e (stickelbergerCore N e) ≤ 2 ^ (N + e + 3) ^ 6 := by
   rcases eq_or_ne e 0 with rfl | he
