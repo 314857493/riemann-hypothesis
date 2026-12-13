@@ -300,8 +300,8 @@ lemma exists_isPrimitiveMatrix_basis :
   have h_left : Sᴴ * S = 1 := inclMatrix_gram_eq_one (by simp)
   have h_proj (y : ι → 𝔸f E) : Y.stringProj y = S *ᵥ Sᴴ *ᵥ y := funext fun i ↦ by
     obtain ⟨a | a, rfl⟩ := Y.indexEquiv.surjective i <;>
-      simp [S, apply_ite star, inclMatrix, mulVec, dotProduct, Matrix.one_apply, stringProj_apply_inl,
-        stringProj_apply_inr]
+      simp [S, apply_ite star, inclMatrix, mulVec, dotProduct, Matrix.one_apply,
+        stringProj_apply_inl, stringProj_apply_inr]
   have h_inv : HasLeftInv ((V.xFin * x.val)⁻¹.val * S) :=
     ⟨Sᴴ * (V.xFin * x.val).val, by simpa [Matrix.mul_assoc] using h_left⟩
   obtain ⟨b, -, hb⟩ := isValuationPair_Ô.exists_isPrimitiveMatrix_mul h_inv
