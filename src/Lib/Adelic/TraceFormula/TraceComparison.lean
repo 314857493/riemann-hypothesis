@@ -610,7 +610,8 @@ lemma card_perm_posDef (w : InfinitePlace E) :
     · simp [ε, Complex.lt_def, (hd_re i).le_iff_lt, hd_im i]
   -- By Sylvester's law `ε` is a rearrangement `s ∘ τ` of `s`.
   obtain ⟨k', hk', -⟩ := h_basis ε fun i ↦ (h_sign i _).2 rfl
-  have h_frame := gram_inv_of_gram_eq (V.gram_map_evalInf w)
+  have h_frame : (V.x.map (evalInf w))⁻¹.valᴴ * signMatrix s * (V.x.map (evalInf w))⁻¹.val =
+      V.J.map (Φ w) := gram_inv_of_gram_eq (V.gram_map_evalInf w)
   obtain ⟨τ, hτ⟩ : ∃ τ : Perm n, ∀ i, s (τ i) = ε i :=
     sylvester_law_of_inertia (gram_mul_of_gram_eq h_frame hk')
   -- `σ` counts on the left iff `s ∘ σ⁻¹ = ε = s ∘ τ`, that is, iff `τ σ` fixes `s`.
