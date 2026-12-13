@@ -209,14 +209,15 @@ using the structure maps. -/
 private lemma mapThickening_twist {c d : PadicTest (p := p)} (u : c ⟶ d) :
     ∀ b : c.Thickening,
       PadicTest.mapThickening u b = PadicTest.mapThickening ((PadicTest.twist g).map u) b := by
-  let φ (y : Localization.Away (p : WittVector p c.TiltRing)) :=
-    IsLocalization.map (Localization.Away (p : WittVector p d.TiltRing))
-      (WittVector.map (p := p) (PreTilt.map p u.toRingHom : c.TiltRing →+* d.TiltRing))
+  let φ {c' d' : PadicTest} (v : c' ⟶ d') (y : Localization.Away (p : WittVector p c'.TiltRing)) :=
+    IsLocalization.map (Localization.Away (p : WittVector p d'.TiltRing))
+      (WittVector.map (p := p) (PreTilt.map p v.toRingHom))
       (powers_le_comap_powers p _) y
-  refine Ideal.Quotient.mk_surjective.forall.2 fun y ↦ ?_
-  calc
-    _ = Ideal.Quotient.mk (RingHom.ker d.thetaGeneric ^ 2) (φ y) := rfl
-    _ = _ := rfl
+  have h_can {c' d' : PadicTest} (v : c' ⟶ d') (y) :
+      PadicTest.mapThickening v (Ideal.Quotient.mk _ y) =
+        Ideal.Quotient.mk (RingHom.ker d'.thetaGeneric ^ 2) (φ v y) := rfl
+  exact Ideal.Quotient.mk_surjective.forall.2 fun y ↦
+    (h_can u y).trans (h_can ((PadicTest.twist g).map u) y).symm
 
 /-- The pair algebra functor `pairAlg` viewed as taking values in `E`-algebras. -/
 private abbrev pairAlgE (k E : Type) [Field k] [EmbeddedInQpBar p k] [Field E] [Algebra E k] :
