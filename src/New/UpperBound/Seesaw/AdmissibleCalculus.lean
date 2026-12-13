@@ -209,13 +209,13 @@ lemma bind {v' : α' → Z} {e : ℕ} {C : ℝ} (hz : IsAdmissibleCombination v 
       v x = linearCombination ℂ v' r := fun x hx ↦ hv x (hc.support_subset x hx)
   choose! r hr hv_eq using h_coeffs
   let t : α' →₀ ℂ := ∑ x ∈ c.support, c x • r x
+  have ht (y : α') : t y = ∑ x ∈ c.support, c x * r x y := finsetSum_apply _ _ _
   refine ⟨t, ⟨fun y hy ↦ ?_, fun y ↦ ?_, fun hp σ ↦ ?_⟩, ?_⟩
   · -- A point `y` of the support lies in the support of some `r x`, so `y ∈ A'`.
     obtain ⟨x, hx, hy_mem⟩ := mem_support_finsetSum y hy
     exact (hr x hx).support_subset y (support_smul hy_mem)
   · have h_eq : ↑(d * d' * k) * t y = ∑ x ∈ c.support, k * (d * c x * (d' * r x y)) := by
-      simp only [mul_assoc, Nat.cast_mul, coe_finsetSum, coe_smul, Finset.sum_apply,
-        Pi.smul_apply, smul_eq_mul, Finset.mul_sum, mul_left_comm, t]
+      simp only [ht, Nat.cast_mul, Finset.mul_sum, mul_assoc, mul_left_comm]
     rw [h_eq]
     exact sum_mem fun x hx ↦
       mul_mem (natCast_mem _ k) (mul_mem (hc.integral x) ((hr x hx).integral y))
@@ -229,8 +229,7 @@ lemma bind {v' : α' → Z} {e : ℕ} {C : ℝ} (hz : IsAdmissibleCombination v 
     calc ∑ y ∈ T, ‖σ (t y)‖
       _ ≤ ∑ y ∈ T, ∑ x ∈ c.support, ‖σ (c x)‖ * ‖σ (r x y)‖ :=
         T.sum_le_sum fun y _ ↦ by
-          simpa only [coe_finsetSum, coe_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
-            map_sum, map_mul, Complex.norm_mul, t] using
+          simpa only [ht, map_sum, map_mul, Complex.norm_mul] using
             norm_sum_le c.support fun x ↦ σ (c x * r x y)
       _ = ∑ x ∈ c.support, ‖σ (c x)‖ * ∑ y ∈ T, ‖σ (r x y)‖ := by
         simp only [T.sum_comm, Finset.mul_sum]
