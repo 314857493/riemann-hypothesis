@@ -199,9 +199,7 @@ private lemma New.Period.sum_thetaBdR_mul_apply_eq_ite_of_mem_span {p : ℕ} [Th
   | mem _ h =>
     -- For `β l` the claim is `θ` of coordinate `l` of `h_coord`.
     obtain ⟨l, hl : k l = k', rfl⟩ := h
-    have h_coord_l : thetaBdR (((↑W⁻¹ : Matrix ι ι BdRPlus) *ᵥ z) l) =
-        thetaBdR ((jumpProjector w k *ᵥ (↑W⁻¹ : Matrix ι ι BdRPlus) *ᵥ (↑) ∘ ε.repr x) l) := by
-      rw [h_coord]
+    have h_coord_l := congrArg thetaBdR (congrFun h_coord l)
     rw [← ε.sum_repr x, map_sum]
     simpa [-toRingHom_ofId, hβW, hl, jumpProjector, mulVec, dotProduct, smul_def, diagonal,
       apply_ite, ite_apply, mul_comm] using h_coord_l
