@@ -634,20 +634,19 @@ lemma isPullback_iff :
         p B x = u B w → ∃! z : V.obj B, q B z = w ∧ v B z = x := by
   -- Object by object, a pull-back of sets is a commuting square in which each compatible pair
   -- `(x, w)` has a point over it, and at most one.
-  have h_app : IsPullback v q p u ↔ ∀ B : C,
-      (∀ z : V.obj B, p B (v B z) = u B (q B z)) ∧
-      (∀ z₁ z₂ : V.obj B, v B z₁ = v B z₂ → q B z₁ = q B z₂ → z₁ = z₂) ∧
-      ∀ (x : E.obj B) (w : W.obj B), p B x = u B w → ∃ z : V.obj B, v B z = x ∧ q B z = w := by
-    simp only [IsPullback.iff_app, Types.isPullback_iff, ConcreteCategory.hom_ext_iff,
-      ConcreteCategory.comp_apply, and_imp]
-  refine h_app.trans ⟨fun h ↦ ⟨fun B ↦ (h B).1, fun B w x hx ↦ ?_⟩, fun ⟨hc, hu⟩ B ↦
-    ⟨hc B, fun z₁ z₂ hv hq ↦ ?_, fun x w hx ↦ ?_⟩⟩
-  · obtain ⟨z, hv, hq⟩ := (h B).2.2 x w hx
-    exact ⟨z, ⟨hq, hv⟩, fun z' ⟨hq', hv'⟩ ↦ (h B).2.1 z' z (hv'.trans hv.symm) (hq'.trans hq.symm)⟩
-  · obtain ⟨z, _, huniq⟩ := hu B (q B z₁) (v B z₁) (hc B z₁)
-    exact (huniq z₁ ⟨rfl, rfl⟩).trans (huniq z₂ ⟨hq.symm, hv.symm⟩).symm
-  · obtain ⟨z, ⟨hq, hv⟩, _⟩ := hu B w x hx
-    exact ⟨z, hv, hq⟩
+  rw [IsPullback.iff_app, ← forall_and]
+  refine forall_congr' fun B ↦ ⟨fun h ↦ ⟨ConcreteCategory.congr_hom h.w, ?_⟩, ?_⟩
+  · intro w x hx
+    obtain ⟨z, hv, hq⟩ := Types.exists_of_isPullback h x w hx
+    exact ⟨z, ⟨hq, hv⟩, fun z' ⟨hq', hv'⟩ ↦
+      Types.ext_of_isPullback h (hv'.trans hv.symm) (hq'.trans hq.symm)⟩
+  · rintro ⟨hc, hu⟩
+    refine (Types.isPullback_iff ..).2 ⟨ConcreteCategory.hom_ext_iff.mpr hc, ?_, ?_⟩
+    · rintro z₁ z₂ ⟨hv, hq⟩
+      exact (hu (q B z₁) (v B z₁) (hc z₁)).unique ⟨rfl, rfl⟩ ⟨hq.symm, hv.symm⟩
+    · intro x w hx
+      obtain ⟨z, ⟨hq, hv⟩, _⟩ := hu w x hx
+      exact ⟨z, hv, hq⟩
 
 /-- The preimage of a subfunctor, with its two natural maps, is a pullback of the inclusion. -/
 lemma isPullback_subfunctor_preimage.{w} {D : Type*} [Category D] {X Z : D ⥤ Type w}
