@@ -16,8 +16,8 @@ A lattice `T` is given by matrices `ρ g` over `O`, and `W = (O / a) ^ n` is its
 with `ζ_* ^ 2 - 1` a unit. A class in `H¹(E, W)` is identified with its cocycle that vanishes at
 `γ_*`.
 
-* `New.Selmer.finite_selmerModule`: for finite `S` and `ρ` locally constant modulo `ℓ ^ M`, the
-  Selmer module with coefficients in a finite `O / a`, `a ∣ ℓ ^ M`, is finite.
+* `New.Selmer.finite_selmerModule`: for finite `S` and finite `O / a`, the Selmer module
+  is finite if every orbit map of `ρ` on `(O / a) ^ n` is locally constant.
 * `New.Selmer.SelmerDatum`: a lattice with modules `Z_w` of local cocycles above `ℓ`;
   `New.Selmer.SelmerDatum.β` is the sum of a global term and local terms.
 * `New.Selmer.SelmerDatum.localRelations`,
