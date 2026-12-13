@@ -129,17 +129,14 @@ lemma mulVec_mem_lattice_mul :
 /-- The lattice of `x'` is contained in that of `x` if and only if the change of frame `x⁻¹ * x'`
 is integral, that is, lies in `stdLevel E ι`. -/
 lemma lattice_le_iff : V.lattice x' ≤ V.lattice x ↔ x⁻¹ * x' ∈ stdLevel E ι := by
-  have h_frame : (V.xFin * x.val)⁻¹ = (x⁻¹ * x').val * (V.xFin * x'.val)⁻¹ := by
+  -- Test the inclusion on the columns of the frame of `x'`.
+  have h_prim : IsPrimitiveMatrix (Ô E) ((V.xFin * x'.val)⁻¹.val * (V.xFin * x'.val).val) := by
+    rw [Units.inv_mul]
+    exact isPrimitiveMatrix_iff.2 ⟨1, one_mem _, rfl⟩
+  have h_frame : (V.xFin * x.val)⁻¹ * (V.xFin * x'.val) = (x⁻¹ * x').val := by
     simp [Gf.coe_mul, Gf.coe_inv, mul_assoc]
-  refine ⟨fun h ↦ mem_stdLevel.2 fun i j ↦ ?_, fun h y hy ↦ ?_⟩
-  · -- The column `j` of the frame of `x'` lies in the lattice of `x`.
-    have h_column : (V.xFin * x'.val).val *ᵥ Pi.single j 1 ∈ V.lattice x :=
-      h (mulVec_mem_lattice.2 (single_mem_intVectors j))
-    rw [mem_lattice, mulVec_mulVec, ← Units.val_mul, h_frame, inv_mul_cancel_right,
-      mulVec_single_one] at h_column
-    exact h_column i
-  · rw [mem_lattice, h_frame, Units.val_mul, ← mulVec_mulVec]
-    exact IsIntMatrix.mulVec (mem_stdLevel.1 h) hy
+  rw [lattice, h_prim.preimageLattice_eq_colLattice, mem_stdLevel, ← h_frame, Units.val_mul]
+  exact ⟨fun h i j ↦ h (col_mem_colLattice j) i, fun h ↦ colLattice_le fun j i ↦ h i j⟩
 
 /-- Two points have the same lattice if and only if they differ by an integral unitary matrix. -/
 lemma lattice_eq_iff : V.lattice x = V.lattice x' ↔ x⁻¹ * x' ∈ stdLevel E ι := by
