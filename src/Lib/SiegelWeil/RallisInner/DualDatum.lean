@@ -69,11 +69,10 @@ lemma exists_skew_adele [WeilData E] {A : Set (FinPlace E)} (hA : A.Finite) :
       ((map_ne_zero φ).2 j_ne_zero)) (N : 𝔸f E)).1 (h_int ⟨w, hw⟩)
     rw [finAdele_natCast_apply, map_mul, v_uniformizer] at h_w
     rw [FiniteAdeleRing.mul_apply, idem_of_mem hw, one_mul, h_coe, map_div₀, map_natCast]
-    have hJ : v (φ j) ≠ 0 := (Valuation.ne_zero_iff _).2 ((map_ne_zero φ).2 j_ne_zero)
-    have hN' : v (N : LocField w) ≠ 0 := (Valuation.ne_zero_iff _).2 (by
-      rw [← map_natCast φ]; exact (map_ne_zero φ).2 (Nat.cast_ne_zero.2 hN))
-    rw [map_div₀, lt_div_iff₀ (pos_iff_ne_zero.2 hN'), one_mul]
-    exact h_w.trans_lt (mul_lt_of_lt_one_left (pos_iff_ne_zero.2 hJ) (by decide))
+    have hJ : 0 < v (φ j) := (Valuation.pos_iff _).2 ((map_ne_zero φ).2 j_ne_zero)
+    have hN' : 0 < v (N : LocField w) := (Valuation.pos_iff _).2 (Nat.cast_ne_zero.2 hN)
+    rw [map_div₀, lt_div_iff₀ hN', one_mul]
+    exact h_w.trans_lt (mul_lt_of_lt_one_left hJ (by decide))
 
 section IsotropicShear
 
