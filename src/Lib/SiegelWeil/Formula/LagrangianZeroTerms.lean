@@ -695,14 +695,17 @@ def New.SiegelWeil.transferPoint (s : n → ℤˣ) (hw : w.IsSplit)
 
 /-- The Hecke transfer at `-1`. Let `S` have rank `2 * p` and `T` rank `2 * p + k`, let `f` be
 fixed by the projection on the vacua at the split place `w` of norm `q = w.q`, and let `Λ` be a
-functional invariant under the group of `T`. Then, in norm, `Λ (splitWeil S T (g, 1) f)` times
+functional invariant under the finite adelic group of `T` on the translates of `f` by the group
+of `S`. Then, in norm, `Λ (splitWeil S T (g, 1) f)` times
 `qPochhammer q (card m) (-1) = ∏ l < card m, (1 + q ^ l)` is the sum, over the subspaces `U` of
 `𝔽_w ^ n`, of the values of `Λ` at the translates by the points `transferPoint s hw U`, with the
 weights `transferWeight p k (card m) U`. -/
 lemma New.SiegelWeil.norm_qPochhammer_mul_norm_eq_norm_sum {p k : ℕ}
     (hn : Fintype.card n = 2 * p) (hk : Fintype.card m = 2 * p + k) (hw : w.IsSplit)
     {f : 𝒮 (S.hom T)} (hf : (S.hom T).projOn {w} f = f) {Λ : 𝒮 (S.hom T) →L[ℂ] ℂ}
-    (hΛ : ∀ (h : G E t) (f : 𝒮 (S.hom T)), Λ (splitWeil S T (1, h) f) = Λ f) (g : G E s) :
+    (hΛ : ∀ (h : Gf E m) (g' : G E s),
+      Λ (splitWeil S T (1, (1, h)) (splitWeil S T (g', 1) f)) =
+        Λ (splitWeil S T (g', 1) f)) (g : G E s) :
     ‖qPochhammer w.q (Fintype.card m) (-1)‖ * ‖Λ (splitWeil S T (g, 1) f)‖ =
       ‖∑ U : Submodule (ResField w) (n → ResField w), transferWeight p k (Fintype.card m) U *
         Λ (splitWeil S T (g * transferPoint s hw U, 1) f)‖ := by
@@ -712,7 +715,7 @@ lemma New.SiegelWeil.norm_qPochhammer_mul_norm_eq_norm_sum {p k : ℕ}
   have equivariant (x : Gf E n) (h : Gf E m) :
       coeff (pairWeil S T (upsilonU1 ^ p) 1 ((1, x), 1, h) f) = finRightRep E s x (coeff f) := by
     funext g
-    simpa [coeff, splitWeil, hn, rep_apply_apply] using hΛ (1, h) (splitWeil S T (g * (1, x), 1) f)
+    simpa [coeff, splitWeil, hn, rep_apply_apply] using hΛ h (g * (1, x))
   obtain ⟨h_sph, -, h_hecke⟩ :=
     hecke_transfer_of_equivariant (hk.trans (by rw [hn]))
       ((hasWeight_upsilonU1_pow p).charUnramifiedAt rfl rfl)
@@ -977,13 +980,15 @@ lemma New.SiegelWeil.eq_zero_of_le_tsum_zeroTerm {E n m : Type} {p : ℕ} [Field
         L.zeroTerm T (splitWeil S T (1, h) f) = L.zeroTerm T f := by
       simp [Lagrangian.zeroTerm, mixedValue_splitWeil]
     exact (sum_norm_mul_norm_zeroTerm_le p k hw L g).trans_eq
-      (norm_qPochhammer_mul_norm_eq_norm_sum hn hk hw (projOn_vacElem _) invariant g).symm
+      (norm_qPochhammer_mul_norm_eq_norm_sum hn hk hw (projOn_vacElem _)
+        (fun h _ ↦ invariant (1, h) _) g).symm
   -- The maximum principle bounds `ℓ` by `σ` on the translates of each `f` that is vacuum at `w`.
   have h_le {f : 𝒮 (S.hom T)} (hf : (S.hom T).projOn {w} f = f) (g : G E s) :
       ‖ℓ (splitWeil S T (g, 1) f)‖ - σ g ≤ 0 := by
     refine maximum_principle (h_bound f) c (fun g U ↦ g * γ U)
       (sum_norm_transferWeight_lt hn hk hp hk_pos) (fun g ↦ ?_) g
-    have sub := (norm_qPochhammer_mul_norm_eq_norm_sum hn hk hw hf hℓ g).trans_le
+    have sub := (norm_qPochhammer_mul_norm_eq_norm_sum hn hk hw hf
+      (fun h _ ↦ hℓ (1, h) _) g).trans_le
       (norm_sum_le_of_le _ fun U _ ↦ norm_mul_le (c U) (ℓ (splitWeil S T (g * γ U, 1) f)))
     simpa only [mul_sub, sum_sub_distrib] using sub_le_sub sub (super g)
   -- If `ℓ φ ≠ 0`, a large multiple of `φ` violates this bound at `g = 1`.
