@@ -622,18 +622,22 @@ lemma isLocalRetraction_ofSplitPlace (n : Type*) [Fintype n] [DecidableEq n] {w 
     IsLocalRetraction (n := n) (ofSplitPlace hu) (atPlace u) (placesAbove E' {w}) ∧
     -- (c) integral above `w` and its conjugate means integral at `u`
     localLevel n (placesAbove E' {w}) = (intGL n Valued.v.integer).comap (atPlace u) := by
-  -- The same pair of places controls both the kernel and the integral level.
+  -- As `u` is the only place above `w`, the set `placesAbove E' {w}` is `{u, star u}`, and the
+  -- component of a unitary element at `star u` is determined by that at `u`.
   have h_above : placesAbove E' {w} = {u, star u} := by
     ext v
     simp [placesAbove, ← below_star, h_unique, star_eq_iff_star_eq]
     rw [eq_comm (a := star u)]
   rw [h_above]
   refine ⟨?_, ?_, ?_⟩
-  · simp [IsLocalRetraction, SetLike.ext_iff]
-  · refine ⟨fun g ↦ Gf.supportedOn_mono (by simp) (ofSplitPlace_mem_supportedOn hu g),
+  · -- (a) `atPlace w` is a retraction of the embedding at `w`
+    simp [IsLocalRetraction, SetLike.ext_iff]
+  · -- (b) the places above `w` and `w̄` are `u` and `ū`
+    refine ⟨fun g ↦ Gf.supportedOn_mono (by simp) (ofSplitPlace_mem_supportedOn hu g),
       atPlace_ofSplitPlace hu, ?_⟩
     simp [SetLike.ext_iff, atPlace_star_eq_one_iff]
-  · change localLevel n {u, star u} = (localIntGL n u).comap (atPlace u)
+  · -- (c) the component at `ū` is integral exactly when that at `u` is
+    change localLevel n {u, star u} = (localIntGL n u).comap (atPlace u)
     simp [SetLike.ext_iff, localLevel]
 
 /-- The set of places of `E` lying outside `S`, `T`, and their conjugates. -/
