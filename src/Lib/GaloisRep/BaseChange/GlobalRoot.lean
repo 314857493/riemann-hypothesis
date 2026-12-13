@@ -84,12 +84,7 @@ lemma New.exists_isSelfAdjoint_principalIdele_mul {L : Type*} [Field L] [NumberF
   have h_mul : (principalIdele hz.star.unit : (𝔸f L)ˣ) * w =
       star (z : 𝔸f L) * w + (z : 𝔸f L) * star w := by
     -- with `star w = star x * w`, both sides are `(star z + star x * z) * w`
-    have h_ring : (algebraMap L (𝔸f L) (star z) +
-          algebraMap L (𝔸f L) (star x) * algebraMap L (𝔸f L) z) * w =
-        algebraMap L (𝔸f L) (star z) * w +
-          algebraMap L (𝔸f L) z * (algebraMap L (𝔸f L) (star x) * w) := by
-      ring
-    simpa [← h_star] using h_ring
+    simp [← h_star, add_mul, mul_assoc, mul_left_comm]
   refine ⟨hz.star.unit, ?_⟩
   rw [h_mul]
   simp [IsSelfAdjoint, add_comm, mul_comm]
