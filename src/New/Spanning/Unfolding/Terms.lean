@@ -298,8 +298,8 @@ theorem mul_dotProduct_comp_indexX₀_eq_sub
   -- so only the definite part and the z-coordinate contribute.
   have h_norm : star (t ∘ 𝔰.indexX₀) ⬝ᵥ (t ∘ 𝔰.indexX₀) - S.N * (star (t 𝔰.z) * t 𝔰.z) =
       -(S.N * (star (c 𝔰.top) * c 𝔰.top)) := by
-    have h_form := form_frameImage_mulVec γ c
-    change star t ⬝ᵥ S.ratGram *ᵥ t = _ at h_form
+    have h_form : star t ⬝ᵥ S.ratGram *ᵥ t =
+        star (frameImage 1 *ᵥ c) ⬝ᵥ S.ratGram *ᵥ frameImage 1 *ᵥ c := form_frameImage_mulVec γ c
     rw [form_frameImage_one, frameImage_one_mulVec] at h_form
     simpa [middleGram, h_dual, dotProduct, mulVec, splitGram, Matrix.one_apply, sub_eq_add_neg,
       mul_left_comm _ (S.N : E)] using h_form
