@@ -670,18 +670,13 @@ lemma exists_conjTranspose_mul_gradedGram_mul_eq_signMatrix (e : (X ⊕ Unit) �
     exists_equiv_comp_eq_of_negCount_eq (card_congr e.symm) (hε.trans h_card.symm)
   refine ⟨gradedBlocks e f.symm 1 (stringFrame s N), ?_, fun hN1 ↦ ?_⟩
   · rw [map_gradedGram, map_natCast, gradedGram]
-    simp only [conjTranspose_submatrix, fromBlocks_conjTranspose, conjTranspose_one,
-      conjTranspose_zero, Equiv.symm_symm, submatrix_mul_equiv, fromBlocks_multiply, mul_one,
-      Matrix.mul_zero, add_zero, Matrix.zero_mul, Matrix.mul_one, zero_add,
-      gram_stringFrame_eq_signMatrix hN, signMatrix]
-    rw [← Matrix.diagonal_one, Matrix.fromBlocks_diagonal, Matrix.submatrix_diagonal_equiv]
-    congr 1
-    funext i
-    cases h : f i <;> simp [σ, Function.comp_apply, h]
-  · simp only [hN1, conjTranspose_submatrix, fromBlocks_conjTranspose, conjTranspose_one,
-      conjTranspose_zero, Equiv.symm_symm, submatrix_mul_equiv, fromBlocks_multiply, mul_one,
-      Matrix.mul_zero, add_zero, Matrix.zero_mul, Matrix.mul_one,
-      conjTranspose_stringFrame_one_mul_self, zero_add, fromBlocks_one, submatrix_one_equiv]
+    have h_sign : signMatrix (σ ∘ f) = (signMatrix σ).submatrix f f :=
+      (Matrix.submatrix_diagonal_equiv (fun i ↦ (σ i : ℂ)) f).symm
+    rw [h_sign, ← signMatrix_sum, signMatrix_one]
+    simp [conjTranspose_submatrix, submatrix_mul_equiv, fromBlocks_conjTranspose,
+      fromBlocks_multiply, gram_stringFrame_eq_signMatrix hN]
+  · simp [hN1, conjTranspose_submatrix, submatrix_mul_equiv, fromBlocks_conjTranspose,
+      fromBlocks_multiply, conjTranspose_stringFrame_one_mul_self]
 
 end New.Seesaw
 
