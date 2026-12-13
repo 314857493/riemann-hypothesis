@@ -233,12 +233,11 @@ lemma besselTranslate_mul [HasEnoughRootsOfUnity E 5040] {s t : S.ResidueGL}
       S.besselFn .full (S.ratToInf (γ * δ) * y) = (M * N) *ᵥ S.besselFn .full y := by
     rw [S.ratToInf.map_mul, mul_assoc, hM, hN, mulVec_mulVec]
   have h_matrix : S.besselTranslate (s * t) φ (c, i) =
-      ∑ k : S.BesselCoord, star ((M * N) i k) * φ (c'', k) :=
+      ((starRingEnd ℂ).mapMatrix (M * N) *ᵥ fun k ↦ φ (c'', k)) i :=
     besselTranslate_apply (mul_mem hγ hδ) (termsOver.mul hγ_over hδ_over) hMN φ i
-  rw [h_matrix, mul_apply_eq_comp, besselTranslate_apply hγ hγ_over hM]
-  simp only [besselTranslate_apply hδ hδ_over hN, Matrix.mul_apply, star_sum, star_mul', sum_mul,
-    mul_sum, mul_assoc]
-  exact sum_comm
+  rw [h_matrix, map_mul, ← mulVec_mulVec, mul_apply_eq_comp, besselTranslate_apply hγ hγ_over hM]
+  simp only [besselTranslate_apply hδ hδ_over hN]
+  rfl
 
 /-- Let `S` be admissible filling data for a unitary group `G` over the CM field `E`, which contains
 a primitive `5040`-th root of unity, and let `Ḡ = S.ResidueGL` be the product of the general linear
