@@ -337,9 +337,7 @@ lemma formAdjoint_fromRows (A : Matrix ι ι' (𝔸 E)) (B : Matrix ι'' ι' (�
       (-V'.formAdjoint V A).fromCols (V'.formAdjoint V'' B) := by
   have hJ : (flipSum V V'').J.map toAdele =
       (-(V.J.map toAdele)).fromBlocks 0 0 (V''.J.map toAdele) := by
-    refine Matrix.ext fun a b ↦ ?_
-    rcases a with a | a <;> rcases b with b | b <;>
-      simp [flipSum, flipSpace, Space.sum]
+    simp [flipSum, flipSpace, Space.sum, Matrix.fromBlocks_map, Matrix.map_neg]
   rw [formAdjoint, formAdjoint, formAdjoint, hJ,
     Matrix.conjTranspose_fromRows_eq_fromCols_conjTranspose, Matrix.mul_fromCols,
     Matrix.fromCols_mul_fromBlocks]
