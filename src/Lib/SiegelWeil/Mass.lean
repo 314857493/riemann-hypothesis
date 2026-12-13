@@ -240,8 +240,8 @@ lemma le_two_of_pow_le_ofReal {x : ℝ≥0∞}
     _ ≤ 2 ^ (μ + 1) := by simpa [one_add_one_eq_two] using le_self_pow₀ one_le_two μ.succ_ne_zero
 
 /-- Summation over ideals: suppose that `idealZeta R μ` is finite. If almost every `x` in `s` lies
-in a set `S I`, `I` an ideal of finite index, with `[R : I] ^ μ * f x * ρ (S I) ≤ V`, then the integral of
-`f` over `s` is at most `idealZeta R μ * V`. -/
+in a set `S I`, `I` an ideal of finite index, with `[R : I] ^ μ * f x * ρ (S I) ≤ V`, then the
+integral of `f` over `s` is at most `idealZeta R μ * V`. -/
 lemma lintegral_le_idealZeta_mul (hμ : idealZeta R μ ≠ ∞) {α : Type*} [MeasurableSpace α]
     {ρ : Measure α} {f : α → ℝ≥0∞} {V : ℝ≥0∞} {s : Set α} (S : Ideal R → Set α)
     (h_cover : ∀ᵐ x : α ∂ρ, x ∈ s → ∃ I : Ideal R,
