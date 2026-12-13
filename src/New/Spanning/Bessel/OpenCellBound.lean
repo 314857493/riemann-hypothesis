@@ -31,8 +31,8 @@ provided that some `y` and `γ⁻¹ y` both lie in a frame box of large enough s
 
 * `New.RealPlace.isBoundedInCell_of_inv_le_gramDiscReal`: if `M⁻¹ ≤ 𝗀(Z)` and the entries of `Z` are
   at most `M ^ 2`, a power of `M` bounds the matrix, its inverse and `1 / ν`.
-* `New.RealPlace.gramDiscReal_div_two_le_and_isBoundedInCell`: on a small closed ball about such a `Z` the
-  matrix stays in Ω with these bounds, and 𝗀 drops by at most a factor two.
+* `New.RealPlace.gramDiscReal_div_two_le_and_isBoundedInCell`: on a small closed ball about
+  such a `Z` the matrix stays in Ω with these bounds, and 𝗀 drops by at most a factor two.
 * `New.BesselSystem.exists_isOpenCellBound`: the family of shifted kernels is a contraction from
   `L²(ν)` to `L²(m)`, with `m` a probability measure and `ν` of total mass at most `pairingBoundSq`
   (`New.BesselSystem.IsOpenCellBound`).
