@@ -9,7 +9,8 @@ public import New.Derivatives.Vacuum.IntegralVacuum
 * `New.Space.jet_jetSeries_of_isHomogeneous`: the derivative of the Taylor series along a
   homogeneous polynomial is a theta value times a power of the scale.
 * `New.Parameters.norm_periodFactor_mul_daggerForms_le_one`: the scaled linear form of a vector `y`
-  is integral at `p` if `α⁻¹ y` is integral above `p`.
+  is integral at `p` if the corresponding coordinate of `α⁻¹ y` is integral at the finite
+  place induced by the weight embedding.
 
 The period scale is `jetScale` times an integer `π_M` of `K` of norm `M`. The statement with this
 factor is `New.Data.norm_taylorScale_eq_one_of_not_dvd`.
