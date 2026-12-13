@@ -226,17 +226,12 @@ lemma New.IsStep.exists_isSelfAdjoint_of_mem_kerCompNorm {E E' L : Type} [Field 
     have h_tower : (adeleNorm E K).comp (adeleNorm K L) = adeleNorm E L :=
       MonoidHom.ext adeleNorm_adeleNorm
     -- the norm of u to E is that of w * star w times principal ideles, which μ kills
-    have h_eq : u.map (adeleNorm K L) =
-        (principalIdele y)⁻¹ * (principalIdele a * (w * star w)) :=
-      eq_inv_mul_of_mul_eq hw
     have h_u : μ ((u.map (adeleNorm K L)).map (adeleNorm E K)) = 1 := by
       change μ (u.map (adeleNorm E L)) = 1 at hu
       rwa [← h_tower, Units.map_comp] at hu
-    rw [h_eq, map_mul, map_inv, map_mul, map_mul, map_mul, map_inv, map_mul,
-      map_adeleNorm_principalIdele, map_adeleNorm_principalIdele,
-      hμ.apply_principal, inv_one, one_mul, hμ.apply_principal, one_mul,
-      units_map_adeleNorm_star] at h_u
-    exact h_u
+    simpa only [map_mul, map_adeleNorm_principalIdele, hμ.apply_principal, h_u, one_mul,
+      units_map_adeleNorm_star] using
+      (congrArg (fun v ↦ μ (v.map (adeleNorm E K))) hw).symm
   -- so `w = b * N s` with `b` in `Kˣ` and `s` an idele of `L`, and `N (s * star s / u)` is in `Kˣ`
   obtain ⟨b, s, rfl⟩ := hμ.exists_eq_principalIdele_mul_adeleNorm K x hL w h_ww
   obtain ⟨k, hk⟩ : ∃ k : Kˣ, principalIdele k = (s * star s / u).map (adeleNorm K L) := by
@@ -246,13 +241,7 @@ lemma New.IsStep.exists_isSelfAdjoint_of_mem_kerCompNorm {E E' L : Type} [Field 
     have h_sb : star (principalIdele b) = principalIdele (star b) :=
       Units.ext (star_algebraMap_finAdele (b : K))
     rw [h_sb]
-    set S := (Units.map (adeleNorm K L)) s
-    rw [mul_comm (star S) (principalIdele (star b)),
-      ← mul_assoc (principalIdele b * S), mul_assoc (principalIdele b) S,
-      mul_comm S (principalIdele (star b)), ← mul_assoc (principalIdele b),
-      mul_assoc (principalIdele b * principalIdele (star b)),
-      ← mul_assoc (principalIdele a), ← mul_assoc (principalIdele a),
-      mul_comm (principalIdele a * principalIdele b * principalIdele (star b))]
+    ac_rfl
   obtain ⟨z, c, hc, h_cob⟩ : ∃ (z : Lˣ) (c : 𝔸f L), IsUnit c ∧
       ↑(principalIdele z / (s * star s / u)) * adeleMap (g : L →+* L) c = c :=
     exists_principalIdele_div_mul_adeleMap_eq (isTotallyPositive_of_isTotallyComplex _) hk
@@ -261,9 +250,8 @@ lemma New.IsStep.exists_isSelfAdjoint_of_mem_kerCompNorm {E E' L : Type} [Field 
     rw [div_div_eq_mul_div, mul_div_cancel]
   refine ⟨z, c, hc, ?_⟩
   rw [h_split, Units.val_mul, mul_assoc, h_cob]
-  -- `star c * (s * star s * c)` is its own adjoint, as `𝔸f L` is commutative
-  simp only [IsSelfAdjoint, star_mul, star_star, Units.val_mul, Units.coe_star]
-  ring
+  simpa only [mul_assoc, Units.val_mul, Units.coe_star] using
+    (IsSelfAdjoint.mul_star_self (s : 𝔸f L)).conjugate' c
 
 end IdeleHassePrinciple
 
