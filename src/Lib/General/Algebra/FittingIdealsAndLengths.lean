@@ -173,6 +173,7 @@ lemma relLength_bot : relLength S ⊥ = length A S := by rw [← ker_id, relLeng
 
 variable {R B S T Z}
 
+/-- Any multiple `p` of `a` annihilates `QuotSpan a` (`p • b = 0`). -/
 lemma smul_quot_eq_zero_of_dvd (h_dvd : a ∣ p) (b : QuotSpan a) : p • b = 0 := by
   simp [Algebra.smul_def, (Ideal.Quotient.eq_zero_iff_dvd a p).2 h_dvd]
 
@@ -584,6 +585,7 @@ ideal `I`, the Fitting ideal of `N ⊔ I • ⊤` is contained in `fittingIdeal 
 
 This is one inclusion of the base change property of Fitting ideals along `R → R ⧸ I`, stated
 inside `R`. -/
+@[stacks 07ZA "(3), a special case"]
 lemma fittingIdeal.sup_smul_top_le {I : Ideal R} :
     fittingIdeal (N ⊔ I • ⊤) ≤ fittingIdeal N ⊔ I := by
   -- Write each row of `B` as `n i + m i` with `n i ∈ N` and `m i ≡ 0` modulo `I`; then

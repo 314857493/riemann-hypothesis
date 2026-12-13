@@ -56,6 +56,7 @@ by a character χ mod N, takes c ≡ 1 mod N and uses the primorial-scaled value
 
 open Finset DirichletCharacter Nat Polynomial NeZero ZMod
 
+/-- If `a ≡ 1 [MOD b]`, then `a` and `b` are coprime. -/
 lemma Nat.ModEq.coprime_of_modEq_one {a b : ℕ} (h : a ≡ 1 [MOD b]) : a.Coprime b := by
   simpa using h.gcd_eq
 

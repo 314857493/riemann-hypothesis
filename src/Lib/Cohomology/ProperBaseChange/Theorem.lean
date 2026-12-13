@@ -72,6 +72,12 @@ criterion. The proof reduces to spaces of places of a field and then uses Zorn's
 with a Mayer–Vietoris splitting, together with Kummer theory. Source: Artin, SGA 4 Exp. XII 5.1,
 5.4, 5.5 (1973); Stacks Project Tag 095S; reduction to spaces of places as in Scholze, Étale
 cohomology of diamonds (2017), Thm 19.2 and Lemma 19.4, after Huber, Math. Ann. 295 (1993).
+
+## References
+
+* [Artin, *Théorème de changement de base pour un morphisme propre*
+  (Exposé XII, Théorème 5.1)][sga4-xii]
+* [Scholze, *Étale cohomology of diamonds* (Theorem 19.2)][scholze2017diamonds]
 -/
 
 @[expose] public section
@@ -661,7 +667,10 @@ lemma New.Variety.ResiduePlace.isTestCohomEquiv_closedFiber {ℓ : ℕ} [ThePrim
 ring (`PreValuationRing`: of any two elements one divides the other) and in which the prime `ℓ` is
 invertible, and let `s : Y ⟶ reprBy A` be proper. Then the inclusion of the closed fibre of `Y` (the
 points whose structure map kills the maximal ideal of `A`) into `Y` induces isomorphisms on
-cohomology with coefficients in `ZMod ℓ` on test rings, in every degree. -/
+cohomology with coefficients in `ZMod ℓ` on test rings, in every degree.
+
+This is a special case of [Artin, *Théorème de changement de base pour un morphisme propre*
+(Exposé XII, Corollaire 5.5 (iii))][sga4-xii]. -/
 lemma New.Variety.IsProperOver.proper_base_change {ℓ : ℕ} [ThePrime ℓ] {Y : CommRingCat ⥤ Type 1}
     {A : Type} [CommRing A] [IsAbsIntegrallyClosedLocal A] [PreValuationRing A] {s : Y ⟶ reprBy ⟨A⟩}
     (hs : IsProperOver s) (hℓ : IsUnit (ℓ : A)) :
@@ -860,7 +869,11 @@ algebraically closed fields), and `ℓ` a prime invertible in `R` (`hℓ`). Let 
 are absolutely integrally closed, that is, algebraically closed, with ring maps `a : R ⟶ S`,
 `b : R ⟶ T` and `φ : S ⟶ T` over `R` (`h_comp`). Then the map `W_T → W_S` of base changes induced by
 `φ` is an isomorphism on cohomology with coefficients `ℤ/ℓ` in every degree, where cohomology of
-functors on rings is computed on test rings with locally constant coefficients. -/
+functors on rings is computed on test rings with locally constant coefficients.
+
+This is a special case of [Artin, *Théorème de changement de base pour un morphisme propre*
+(Exposé XII, Corollaire 5.4 (iii))][sga4-xii]. -/
+@[stacks 0DDG "a special case"]
 lemma IsProperOver.isTestCohomEquiv_field_extension (hs : IsProperOver s) (hℓ : IsUnit (ℓ : R))
     {a : R ⟶ S} {b : R ⟶ T} {φ : S ⟶ T} (h_comp : a ≫ φ = b) (hS : IsField S) (hT : IsField T)
     (hS_aic : IsAbsIntegrallyClosed S) (hT_aic : IsAbsIntegrallyClosed T) :

@@ -135,7 +135,10 @@ variable {R G M H N : Type*} [CommRing R] [Group G] [TopologicalSpace G] [AddCom
 instance (priority := 100) : ContinuousConstSMul R M := ⟨by fun_prop⟩
 
 /-- The continuous 1-cocycles of `ρ`: the `R`-submodule of continuous `f : G → M` with
-`f (g * h) = f g + ρ g (f h)`. -/
+`f (g * h) = f g + ρ g (f h)`.
+
+Reference: [Neukirch, Schmidt and Wingberg, *Cohomology of Number Fields*
+(Chapter I, §2, the group H^1(G, A), p. 15)][neukirch-schmidt-wingberg2008]. -/
 def Z1 : Submodule R (G → M) :=
   Submodule.mk (R := R)
     { carrier := {f : G → M | Continuous f ∧ ∀ g h : G, f (g * h) = f g + ρ g (f h)}
@@ -149,7 +152,10 @@ to `g ↦ ρ g m - m`. -/
 abbrev coboundaryMap : M →ₗ[R] G → M := LinearMap.pi fun g ↦ ρ g - LinearMap.id
 
 /-- The 1-coboundaries of `ρ`, as a submodule of the continuous 1-cocycles: the cocycles of the form
-`g ↦ ρ g m - m` for some `m : M`. -/
+`g ↦ ρ g m - m` for some `m : M`.
+
+Reference: [Neukirch, Schmidt and Wingberg, *Cohomology of Number Fields*
+(Chapter I, §2, the group H^1(G, A), p. 15)][neukirch-schmidt-wingberg2008]. -/
 def B1 : Submodule R (Z1 ρ) := (LinearMap.range (coboundaryMap ρ)).comap (Z1 ρ).subtype
 
 variable {ρ} in
@@ -186,7 +192,10 @@ continuous 1-cochains `G → M`.
 For a discrete module `A`, this explicit quotient is identified with the cohomology `A.H 2`,
 Mathlib's `continuousCohomology 2`, by `New.DiscreteModule.H2EquivH`. It stays a separate definition
 until the class field theory built on it (`cyclicClass`, `IsLocalArtin`, `localArtin`) moves onto Tau
-Ceti's, which waits on Tau Ceti. -/
+Ceti's, which waits on Tau Ceti.
+
+Reference: [Neukirch, Schmidt and Wingberg, *Cohomology of Number Fields*
+(Chapter I, §2, inhomogeneous cochains, p. 14)][neukirch-schmidt-wingberg2008]. -/
 @[instance_reducible]
 def H2 : Type _ := Z2 ρ ⧸ (B2 ρ).comap (Z2 ρ).subtype
   deriving AddCommGroup, Module R

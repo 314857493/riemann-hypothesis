@@ -88,7 +88,10 @@ def IsTameType (K : O[X] → Prop) : Prop :=
   ∃ q : ℤ_[p][X], q.Monic ∧ q.natDegree ≤ N ∧ K (q.map (algebraMap ℤ_[p] O))
 
 /-- The length of `O / p` over `O` times the residue degree of `O` is the rank of `O` over
-`ℤ_[p]`. -/
+`ℤ_[p]`.
+
+This is a special case of [Milne, *Algebraic Number Theory*
+(Corollary 7.42, p. 124)][milne-ant2020]. -/
 lemma length_quotient_mul_length_residueField :
     length O (O ⧸ Ideal.span {(p : O)}) * length (ResidueField ℤ_[p]) (ResidueField O) =
       finrank ℤ_[p] O := by

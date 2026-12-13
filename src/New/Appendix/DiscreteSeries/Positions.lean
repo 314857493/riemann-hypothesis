@@ -115,6 +115,7 @@ lemma formAdjoint_mul {p : Type} [Fintype p] {κ : p → ℤˣ} [DecidableEq p] 
     (A' : Matrix m p ℂ) : formAdjoint ε κ (A * A') = formAdjoint η κ A' * formAdjoint ε η A := by
   simp only [← formAdjoint_signMatrix, Matrix.formAdjoint_mul (signMatrix_det_isUnit η)]
 
+/-- The form adjoint is additive: it sends `A - A'` to the difference of the form adjoints. -/
 lemma formAdjoint_sub (A A' : Matrix n m ℂ) :
     formAdjoint ε η (A - A') = formAdjoint ε η A - formAdjoint ε η A' := by
   simp only [← formAdjoint_signMatrix, Matrix.formAdjoint_sub]

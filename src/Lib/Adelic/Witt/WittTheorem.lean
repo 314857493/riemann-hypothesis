@@ -630,6 +630,8 @@ on x, u, ς that make it an isometry. -/
 noncomputable def eichlerMap (J : Matrix n n A) (x : n → A) (u : n → A) (ς : A) : Matrix n n A :=
   1 + vecMulVec x (star u ᵥ* J) - vecMulVec (u + ς • x) (star x ᵥ* J)
 
+/-- Applying the Eichler map to `v` adds the `J`-pairing of `u` with `v` times `x`, and subtracts
+the `J`-pairing of `x` with `v` times `u + ς • x`. -/
 lemma eichlerMap_mulVec {J : Matrix n n A} {x u : n → A} {ς : A} (v : n → A) :
     eichlerMap J x u ς *ᵥ v = v + (star u ⬝ᵥ J *ᵥ v) • x - (star x ⬝ᵥ J *ᵥ v) • (u + ς • x) := by
   simp [eichlerMap, sub_mulVec, add_mulVec, vecMulVec_mulVec, dotProduct_mulVec]

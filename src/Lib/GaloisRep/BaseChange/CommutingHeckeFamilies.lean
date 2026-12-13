@@ -292,6 +292,7 @@ def IsOperatorOf (f : G → ℂ) : Prop :=
 
 variable {π K T}
 
+/-- For `k ∈ K`, left translation by `k` preserves `indicator K 1`. -/
 lemma indicator_subgroup_mul_left {k g : G} :
     k ∈ K → indicator K 1 (k * g) = (indicator K 1 g : ℂ) := by
   aesop (add simp [indicator, mul_mem_cancel_left])

@@ -132,6 +132,7 @@ lemma IsTameAtLevel.of_sq_eq_one_of_isUnit_sub (hσ : σ ^ 2 = 1) (hx : IsUnit (
     have h_mem : x - σ x ∈ P := sub_mem_comm_iff.mp (by simpa using h_triv x)
     exact P.mem_of_dvd hx.dvd h_mem
 
+/-- If `σ ^ p = 1`, the norm `∏ i ∈ range p, (σ ^ i) x` is fixed by `σ`. -/
 lemma isFixedPt_prod_range_pow_apply (hσ : σ ^ p = 1) : IsFixedPt σ (∏ i ∈ range p, (σ ^ i) x) :=
   Finset.map_prod_range_eq_self_of_periodic (σ : R →* R) (fun i ↦ (σ ^ i) x)
     (by rw [hσ, pow_zero])
@@ -517,7 +518,10 @@ lemma IsTameAtLevel.exists_norm_of_finite (h_tame : IsTameAtLevel σ p m) [Finit
 /-- Norms for a tame action at level `m`, meaning that `σ m = m`, `σ ^ p = 1` with `0 < p`, some `e`
 has trace `∑ i < p, (σ ^ i) e ≡ 1 mod m`, and for `0 < i < p` every prime modulo which `σ ^ i` is
 the identity contains `m`. If the commutative ring `R` is finite or profinite, every `σ`-fixed unit
-`x ≡ 1 mod m` is the norm `z · σ z ⋯ σ^(p-1) z` of a unit `z` with `z ≡ 1` and `z⁻¹ ≡ 1 mod m`. -/
+`x ≡ 1 mod m` is the norm `z · σ z ⋯ σ^(p-1) z` of a unit `z` with `z ≡ 1` and `z⁻¹ ≡ 1 mod m`.
+
+This generalizes [Scholze, *The Langlands-Kottwitz approach for some simple Shimura varieties*
+(Lemma 2.2, p. 6 (arXiv v2))][scholze2013]. -/
 lemma IsTameAtLevel.exists_prod_range_pow_apply_eq (h_tame : IsTameAtLevel σ p m)
     (hR : Finite R ∨ IsProfiniteRing R) (hx : IsUnit x) (hσx : σ x = x) (hx_one : m ∣ x - 1) :
     ∃ z : Rˣ, m ∣ z - 1 ∧ m ∣ z⁻¹ - 1 ∧ ∏ i ∈ range p, (σ ^ i) z = x := by

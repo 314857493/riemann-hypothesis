@@ -441,11 +441,13 @@ lemma submoduleIndex_smul_intVectors (hc : ↑c ∈ Ô E) :
   simpa [colLattice, c.smul_def] using!
     submoduleIndex_colLattice_intVectors (n := ι) (M := c • 1) (.smul hc .one)
 
-/-- For a unit `c` of the finite adeles that lies in `Ô`, the index of `c Ô^ι` in `Ô^ι` is not
-zero. -/
-lemma submoduleIndex_smul_ne_zero (hc : (c : 𝔸f E) ∈ Ô E) :
-    submoduleIndex (c • intVectors (Ô E) ι) (intVectors (Ô E) ι) ≠ 0 :=
-  mod_cast (submoduleIndex_smul_intVectors hc).trans_ne (pow_pos (genIndex_pos c) _).ne'
+omit [IsCMField E] [HasEnoughRootsOfUnity E 5040] in
+/-- The relative index of a unit multiple of the integral lattice in the integral lattice is
+nonzero, since the former is open and the latter is compact. -/
+lemma submoduleIndex_smul_ne_zero :
+    submoduleIndex (c • intVectors (Ô E) ι) (intVectors (Ô E) ι) ≠ 0 := by
+  exact (isCompact_pi_infinite fun _ : ι ↦ isCompact_Ô).relIndex_ne_zero_add
+    ((isOpen_intVectors isOpen_Ô).smul c)
 
 end ColouringCounts
 

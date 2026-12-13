@@ -682,6 +682,7 @@ def weightedSum (c : Γ →* Multiplicative (ZMod m)) : (ZMod m → ℤ) →+ R 
 lemma weightedSum_apply (c : Γ →* Multiplicative (ZMod m)) (f : ZMod m → ℤ) :
     weightedSum ρ c f = ∑ g : Γ, f (c g).toAdd • ρ g := rfl
 
+/-- The weighted sum at the trivial weight `1` is the plain sum `∑ g : Γ, ρ g`. -/
 lemma weightedSum_one (c : Γ →* Multiplicative (ZMod m)) : weightedSum ρ c 1 = ∑ g : Γ, ρ g := by
   simp [weightedSum_apply]
 

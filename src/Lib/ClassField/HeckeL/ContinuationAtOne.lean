@@ -916,7 +916,9 @@ lemma continuousOn_eulerProd (h : IsHeckeOfType ψ n) (hS : S.Finite) (hψ_ne : 
 If `m = 0`, the partial `L`-function `eulerProd (heckeCoeff ψ S)` has no zero on real `s ≥ 1`, where
 its value at `s = 1` is the limit of the Euler product as `s → 1⁺`. In the proof, `m` is the order
 of vanishing at `1` of a function analytic at `1` that agrees with the `L`-function for `s > 1` near
-`1`. -/
+`1`.
+
+The proof follows [Milne, *Class Field Theory* (Chapter VI, Theorem 4.8)][milne-cft2020]. -/
 lemma exists_hasPrimeDensity_neg_natCast (h : IsHeckeOfType ψ n) (hS : S.Finite) (hψ_ne : ψ ≠ 1) :
     ∃ m : ℕ, (m = 0 → ∀ s : ℝ, 1 ≤ s → eulerProd (heckeCoeff ψ S) s ≠ 0) ∧
       HasPrimeDensity (heckeCoeff ψ S) (-m) := by

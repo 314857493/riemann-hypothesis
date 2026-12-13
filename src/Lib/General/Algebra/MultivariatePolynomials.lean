@@ -115,7 +115,10 @@ section Nullstellensatz
 open Algebra Ideal Quotient
 
 /-- Nullstellensatz: in an algebra `A` of finite type over an algebraically closed field `k`,
-every proper ideal lies in the kernel of some `k`-algebra homomorphism `A → k`. -/
+every proper ideal lies in the kernel of some `k`-algebra homomorphism `A → k`.
+
+The proof uses
+[Stacks Project, Theorem 10.34.1 (1) (Tag 00FV)](https://stacks.math.columbia.edu/tag/00FV). -/
 lemma New.nullstellensatz_exists_le_ker {k A : Type*} [Field k] [IsAlgClosed k] [CommRing A]
     [Algebra k A] [FiniteType k A] {J : Ideal A} (hJ : J ≠ ⊤) :
     ∃ φ : A →ₐ[k] k, J ≤ RingHom.ker φ := by
@@ -156,7 +159,10 @@ open IsLocalization.Away IsLocalRing MvPolynomial Algebra Localization PreSubmer
 
 /-- Hensel's lemma in several variables. Over a Henselian local ring `A`, if the polynomials
 `p i` in finitely many variables have all their coefficients in the maximal ideal, the system
-`x i = p i (x)` has a solution. -/
+`x i = p i (x)` has a solution.
+
+The proof uses
+[Stacks Project, Lemma 10.153.3 (7) (Tag 04GG)](https://stacks.math.columbia.edu/tag/04GG). -/
 lemma New.Variety.multivariate_hensel {A : Type*} [CommRing A] [HenselianLocalRing A]
     {ι : Type} [Fintype ι] {p : ι → MvPolynomial ι A}
     (hp : ∀ (i : ι) (m : ι →₀ ℕ), (p i).coeff m ∈ maximalIdeal A) :

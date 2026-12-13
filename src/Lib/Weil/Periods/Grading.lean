@@ -635,6 +635,7 @@ lemma continuous_besselProj : Continuous Y.besselProj := by
   simp only [G.continuous_iff, Function.comp_def, adeleMatrix_besselProj]
   fun_prop
 
+/-- The Bessel projection undoes `Y.inclX`: `Y.besselProj ⟨Y.inclX a, _⟩ = a`. -/
 lemma besselProj_inclX (a : G E (1 : X → ℤˣ)) :
     Y.besselProj ⟨Y.inclX a, Y.inclX_mem_besselGroup a⟩ = a :=
   (stdSpace E X).isEmbedding_ratCoordMatrix.injective <| by

@@ -166,7 +166,11 @@ residue ring `R = O / ϖ`, and let `ψ` be a continuous additive character of co
 `ψ` is trivial on `t O` exactly when `t ∈ O`. Then there is `γ` such that (a)
 `‖γ‖ ^ 2 = (card R)⁻¹`, and (b) for every `t`, the integral over `O` of the product of
 `invOnUnits χ x` (which is `χ⁻¹` on the units and `0` elsewhere) and `ψ (t x)` equals `γ χ(ϖ t)`
-if `ϖ t` is a unit of `O`, and `0` otherwise. -/
+if `ϖ t` is a unit of `O`, and `0` otherwise.
+
+The proof uses [Conrad, *Gauss and Jacobi sums on finite fields and Z/mZ*
+(§4, Theorem 4.17)][conrad-gauss-jacobi]; [Conrad, *Gauss and Jacobi sums on finite fields and
+Z/mZ* (§4, Lemma 4.16)][conrad-gauss-jacobi]. -/
 lemma exists_local_gauss_sum {χ : MulChar F ℂ} (hχ : TameLocalChar χ) {ψ : AddChar F ℂ}
     (hψ : HasIntegralConductor ψ) :
     ∃ γ : ℂ,

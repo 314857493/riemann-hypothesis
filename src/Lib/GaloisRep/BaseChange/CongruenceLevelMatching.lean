@@ -455,7 +455,10 @@ the levels `0` and `m = u * M` (`star m = m`), commute with `star`, and fix some
 unitary `g` over `R` with `v • (g - 1)` over `O`, where `m * v = u` and `u * v = v`. Then (a) the
 cocycles in `L` split on the support of `u`, and (b) for any map `j : A → U 1`, the indicator of `L`
 and its pull-back along `j` form a matching pair (`New.IsMatchingPair`) for every `D` that holds the
-units `1 + ι (M * y)`. -/
+units `1 + ι (M * y)`.
+
+The proof follows [Scholze, *The Langlands-Kottwitz approach for some simple Shimura varieties*
+(Proposition 2.1, p. 5 (arXiv v2))][scholze2013]. -/
 lemma New.cocyclesSplit_and_isMatchingPair_of_congruence {O R n : Type} [CommRing O] [CommRing R]
     [Algebra O R] [StarRing O] {τ : O →+* O} {p : ℕ} {m c : O} (u : O) (hO : IsProfiniteRing O)
     (hτ_tame : IsTameAtLevel τ p 0) (hc : τ c = c) (h_unit : IsUnit (c - star c))

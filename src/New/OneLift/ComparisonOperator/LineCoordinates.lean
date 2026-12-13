@@ -152,7 +152,10 @@ lemma New.eval_weylKernel_single_eq_det {N : Type} [Fintype N] (τ : Φ) {h : �
     h_lt, RingHom.map_det, Matrix.map]
 
 open Matrix Finset in
-/-- The real part of a Gram determinant is bounded by the product of the squared column norms. -/
+/-- The real part of a Gram determinant is bounded by the product of the squared column norms.
+
+Reference: [Hadamard, *Résolution d'une question relative aux déterminants*
+(§4, p. 242)][hadamard1893]. -/
 private lemma re_det_gram_le_prod_col_norm_sq {L c : Type} [Fintype L] [Fintype c] [DecidableEq c]
     (Z : Matrix L c ℂ) :
     (Zᴴ * Z).det.re ≤ ∏ b : c, ∑ x : L, ‖Z x b‖ ^ 2 := by
@@ -212,7 +215,10 @@ private lemma det_fromCols_fromRows_eq_mul {a N r c : Type}
 
 open Matrix in
 /-- The squared modulus of `U.det * C.det` is the real part of the Gram determinant of the
-fixed columns `Z`. Hadamard's inequality bounds it by the product of their squared norms. -/
+fixed columns `Z`. Hadamard's inequality bounds it by the product of their squared norms.
+
+The proof uses [Hadamard, *Résolution d'une question relative aux déterminants*
+(§4, p. 242)][hadamard1893]. -/
 private lemma norm_det_mul_det_sq_le_prod_col_norm_sq {m r c : Type}
     [Fintype m] [Fintype r] [Fintype c] [DecidableEq m] [DecidableEq c]
     (e : m ≃ r ⊕ c) {U : Matrix m m ℂ} (hU : U ∈ unitaryGroup m ℂ)
@@ -240,7 +246,10 @@ private lemma norm_det_mul_det_sq_le_prod_col_norm_sq {m r c : Type}
 
 open Matrix Finset in
 /-- If the columns of `U` are orthonormal, restricting rows of `Uᴴ` to the indices in `N` gives
-rows of squared norm at most `1`. Hadamard bounds the real part of their Gram determinant by `1`. -/
+rows of squared norm at most `1`. Hadamard bounds the real part of their Gram determinant by `1`.
+
+The proof uses [Hadamard, *Résolution d'une question relative aux déterminants*
+(§4, p. 242)][hadamard1893]. -/
 private lemma re_det_gram_projected_rows_le_one {a N r : Type} [Fintype a] [Fintype N] [Fintype r]
     [DecidableEq a] [DecidableEq N] [DecidableEq r] {U : Matrix (a ⊕ N) (a ⊕ N) ℂ}
     (hU : Uᴴ * U = 1) (ι : r → a ⊕ N) :

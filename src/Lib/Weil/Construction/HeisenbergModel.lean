@@ -529,6 +529,7 @@ lemma modelInner_heisenbergOp_vacElem : modelInner (heisenbergOp x vacElem) v = 
   exact v.integral_mul_beta_mul_eq x
 
 omit [μ.IsAddHaarMeasure] in
+/-- The inner product of `v` with itself is the integral of `‖v x‖ ^ 2` over `W`. -/
 lemma modelInner_self : modelInner v v = ∫ x : W, ‖v x‖ ^ 2 ∂μ := by
   simp only [modelInner_apply, RCLike.conj_mul]
   -- The integrand is the real function `‖v x‖ ^ 2`, cast to `ℂ`.

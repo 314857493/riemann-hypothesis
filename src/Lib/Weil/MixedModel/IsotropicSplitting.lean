@@ -475,6 +475,7 @@ lemma lCoord_mul_lAdelic : D.lCoord * D.lAdelic = 1 :=
 lemma lCoord_mul_iAdelic : D.lCoord * D.iAdelic = 0 :=
   D.symm.kCoord_mul_iAdelic
 
+/-- The coordinate matrix `iCoord` times the adelic embedding `kAdelic` is zero. -/
 lemma iCoord_mul_kAdelic : D.iCoord * D.kAdelic = 0 := by
   simpa [iCoord, kAdelic, iAdelic, ratMap, Matrix.mul_assoc, D.gram_ik] using
     congrArg (fun M ↦ stdForm E s₀ * (V₀.x.valᴴ * M)) (V.gram_at_point_eq_map D.i D.k)

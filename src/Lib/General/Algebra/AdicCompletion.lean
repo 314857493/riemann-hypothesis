@@ -409,6 +409,8 @@ lemma eq_zero_of_forall_pow_dvd (h_dvd : ∀ n : ℕ, (π : AdicCompletion (span
     x = 0 :=
   ext_evalₐ fun n ↦ by simpa using (pow_dvd_iff_evalₐ_eq_zero x n).1 (h_dvd n)
 
+/-- The principal completion `PrincipalCompletion R π` is adically complete for the ideal generated
+by `π`. -/
 lemma isAdicComplete :
     IsAdicComplete (span {(π : PrincipalCompletion R π)}) (PrincipalCompletion R π) := by
   simpa [map_span] using isAdicComplete_self (span {π}) ⟨{π}, by simp⟩

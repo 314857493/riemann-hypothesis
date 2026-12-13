@@ -836,6 +836,7 @@ lemma Ainf.isAdicComplete_span_pair (ha : ¬IsUnit a) (hc : ¬IsUnit c) :
   exact @PreTilt.isAdicComplete_span_pair_of_not_isUnit p _ ℂ_[p] _ _ hp_nonunit hcomplete
     (Nat.cast_ne_zero.mpr (Fact.out : Nat.Prime p).ne_zero) a c ha hc
 
+/-- `Ainf` is complete for the `a`-adic topology when `a` is not a unit. -/
 lemma Ainf.isAdicComplete_span_singleton (h : ¬IsUnit a) : IsAdicComplete (span {a}) Ainf := by
   simpa using isAdicComplete_span_pair h h
 

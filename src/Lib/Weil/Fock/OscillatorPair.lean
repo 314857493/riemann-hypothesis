@@ -66,6 +66,11 @@ the coefficients between harmonic polynomials. Source: M. G. Davidson, The harmo
 of U(p,q) and its connection with the generalized unit disk, Pacific J. Math. 129 (1987), §1 and
 Prop. 2.2; G. B. Folland, Harmonic Analysis in Phase Space (1989), ch. 1, 4; H. Reiter, Metaplectic
 Groups and Segal Algebras, LNM 1382 (1989).
+
+## References
+
+* [Davidson, *The harmonic representation of U(p,q) and its connection with the generalized unit
+  disk* (Theorem 1.12, p. 40)][davidson1987]
 -/
 
 @[expose] public section
@@ -262,7 +267,10 @@ Then ⟨v_Q, ω₀(u) v_P⟩ = (det z)⁻¹ ⟨v_Q′, v_P⟩. Here v_P = `polyV
 z is the block of u on the coordinates with εᵢ = −1 (its determinant is the `principalMinor`), and
 Q′ = `linSubst A Q` is Q after the substitution X_j ↦ Σ_i A_ij X_i, with A = C⁻¹ for
 C = `New.Fock.complexLinearPart` u = P₊uP₊ + P₋ūP₋ (P₊, P₋ the projections on the positive and
-negative coordinates, ū the entrywise conjugate). -/
+negative coordinates, ū the entrywise conjugate).
+
+This is a special case of [Davidson, *The harmonic representation of U(p,q) and its connection
+with the generalized unit disk* (Proposition 2.2, p. 41)][davidson1987]. -/
 lemma fockMatrixCoeff_eq_fockInner (Q : MvPolynomial ι ℂ)
     (hQ : ∀ i j : ι, d i = d j → ε i ≠ ε j → pderiv i (pderiv j Q) = 0)
     (P : MvPolynomial ι ℂ) (hP : ∀ i j : ι, d i = d j → ε i ≠ ε j → pderiv i (pderiv j P) = 0) :

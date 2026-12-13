@@ -985,6 +985,7 @@ since `ϱ 0` is the identity. The factor `ϱ 0` makes `V.θ f = f 0` hold by def
 `f x = V.rawTheta (ϱ x f)` is the theta function of `f`. -/
 def θ : 𝒮 V →L[ℂ] ℂ := V.rawTheta ∘L V.ϱ 0
 
+/-- The normalised theta functional `V.θ` equals `V.rawTheta`. -/
 lemma theta_eq_rawTheta : V.θ = V.rawTheta := by
   ext
   simp [θ]

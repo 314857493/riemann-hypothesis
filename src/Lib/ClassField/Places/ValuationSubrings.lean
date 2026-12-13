@@ -618,7 +618,10 @@ variable [IsGalois K L] (w : FinPlace L)
 
 /-- For a Galois extension `L / K` of number fields and a finite place `w` of `L`: the number of
 places of `L` over the place of `K` below `w`, times the ramification index and the inertia
-degree of `w`, is `[L : K]`. -/
+degree of `w`, is `[L : K]`.
+
+This is a special case of [Milne, *Algebraic Number Theory*
+(Theorem 3.34, (11), p. 59)][milne-ant2020]. -/
 lemma New.FinPlace.ncard_mul_ramificationIdx_mul_inertiaDeg :
     {u : FinPlace L | u.below K = w.below K}.ncard *
         (w.asIdeal.ramificationIdx (𝓞 K) * w.asIdeal.inertiaDeg (𝓞 K)) =

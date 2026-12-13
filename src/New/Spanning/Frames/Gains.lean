@@ -65,6 +65,18 @@ variable {A : Type} [CommRing A] [StarRing A] [TopologicalSpace A] [MeasureSpace
 
 variable {j p q W x}
 
+/-- Replacing a head by its conjugate inverts the Weyl element and preserves each modulus. -/
+private lemma Gauge.lintegral_inv_weylElem_le {B : T.G → ℝ≥0∞}
+    (hj : j ≤ 𝔰.ϱ) (hp : Γ.IsHead j p) (hx : x ∈ F.positions)
+    (hB : (partialUnitriangularGroup j).FixesLeft B ∧ ∀ g : T.G, ¬F.IsNear j g → B g = 0)
+    (h_meas : Measurable B) :
+    ∫⁻ g, B g * F.invDepthWeight j x ((weylElem j p)⁻¹ * g) ∂F.partialGroupMeasure 0 j ≤
+      (∏ a ∈ range j, F.floorModulus a (p a)⁻¹) * Γ.floorsConst *
+        ∫⁻ g, B g ∂descConv F.floorMeasure 0 j := by
+  grw [← weylElem_star, partialGroupMeasure_zero_eq,
+    Γ.lintegral_mul_invDepthWeight_le hj hp.star_head hx .refl hB h_meas]
+  simp [floorModulus]
+
 /-- **Separating the frames.** Let `p` be a head of length j ≤ ϱ with Weyl element
 w_p = `weylElem j p`, let `x` be a position and `F.groupMeasure` a Haar measure. Let `B`, `B'` be
 measurable, left invariant under `partialUnitriangularGroup j` and zero off the points near at `j`.
@@ -113,13 +125,7 @@ theorem Gauge.sq_lintegral_le_mul_lintegral (hj : j ≤ 𝔰.ϱ) (hp : Γ.IsHead
       _ ≤ D * ∫⁻ g, B' g ∂descConv F.floorMeasure 0 j := by
           rw [partialGroupMeasure_zero_eq]
           exact Γ.lintegral_mul_invDepthWeight_le hj hp hx .refl hB' hB'_meas
-  -- In the second, `w_p⁻¹` is the Weyl element of the head `star p`.
-  have h_second : ∫⁻ g, B g * F.invDepthWeight j x ((weylElem j p)⁻¹ * g) ∂F.partialGroupMeasure 0 j
-    ≤
-      D * ∫⁻ g, B g ∂descConv F.floorMeasure 0 j := by
-    grw [← weylElem_star, partialGroupMeasure_zero_eq,
-      Γ.lintegral_mul_invDepthWeight_le hj hp.star_head hx .refl hB hB_meas]
-    simp [D, floorModulus]
+  have h_second := Γ.lintegral_inv_weylElem_le hj hp hx hB hB_meas
   calc (∫⁻ g, f g ∂F.partialGroupMeasure 0 j) ^ 2
       ≤ (∫⁻ g, B' ((weylElem j p)⁻¹ * g) * F.invDepthWeight j x g ∂F.partialGroupMeasure 0 j) *
           ∫⁻ g, K * (B g * F.invDepthWeight j x ((weylElem j p)⁻¹ * g)) ∂F.partialGroupMeasure 0
@@ -889,14 +895,7 @@ theorem Gauge.sq_lintegral_mul_comp_weylElem_inv_le_of_section (hx : x ∈ F.pos
   have h_cross (g : T.G) : (φ₁ g * φ₂ (w⁻¹ * g)) ^ 2 ≤
       F.depthWeight i g x * φ₁ g ^ 2 * F.invDepthWeight (i + 1) x (w⁻¹ * g) * u (w⁻¹ * g) :=
     PlaceData.sq_mul_comp_weylElem_inv_le hφ₁.2 hφ₂_zero g
-  -- In the first integral, `w⁻¹` is the Weyl element of the head `star p`.
-  have h_first : ∫⁻ g, F.depthWeight i g x * φ₁ g ^ 2 * F.invDepthWeight (i + 1) x (w⁻¹ * g)
-        ∂F.partialGroupMeasure 0 (i + 1) ≤
-      (∏ a ∈ range (i + 1), F.floorModulus a (p a)⁻¹) * Γ.floorsConst *
-        ∫⁻ g, F.depthWeight i g x * φ₁ g ^ 2 ∂descConv F.floorMeasure 0 (i + 1) := by
-    grw [← weylElem_star, partialGroupMeasure_zero_eq,
-      Γ.lintegral_mul_invDepthWeight_le hi hp.star_head hx .refl hφ₁ (by fun_prop)]
-    simp [floorModulus]
+  have h_first := Γ.lintegral_inv_weylElem_le hi hp hx hφ₁ (by fun_prop)
   have h_second : ∫⁻ g, u (w⁻¹ * g) ∂F.partialGroupMeasure 0 (i + 1) ≤
       K * F.floorModulus i (p i)⁻¹ * Γ.floorsConst *
         ((∏ a ∈ range i, F.floorModulus a (p a)⁻¹) * Γ.floorsConst *

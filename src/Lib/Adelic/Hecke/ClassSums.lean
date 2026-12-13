@@ -689,6 +689,8 @@ lemma classSum_comm (f : G → G' → W) :
       classSum Γ' K' fun g' : G' ↦ classSum Γ K fun g : G ↦ f g g' := by
   simpa only [classSum, finsum_eq_sum_of_fintype, smul_sum, smul_smul, mul_comm] using sum_comm
 
+/-- Left multiplication distributes into `classSum Γ K`: `a * classSum Γ K f` equals `classSum Γ K
+(a * f ·)`. -/
 lemma mul_classSum (a : A) (f : G → A) :
     a * classSum Γ K f = classSum Γ K fun g : G ↦ a * f g := by
   simp only [classSum, finsum_eq_sum_of_fintype, mul_sum, mul_smul_comm]

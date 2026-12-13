@@ -152,6 +152,11 @@ private theorem shiftMinors_ne_zero (u : Φ → n → ℤ) (h : Φ → USign ε)
   simp [Matrix.GeneralLinearGroup.det_ne_zero, sum_nonneg, weightMinors_ite_eq_zpow,
     prod_ne_zero_iff, zpow_ne_zero]
 
+private theorem isHolOfWeight_weightMinors_one (ε : n → ℤˣ) (ho : o.Injective) (w : Φ → n → ℤ)
+    (hw : ∀ τ, IsKDominant 1 o (w τ)) :
+    IsHolOfWeight ε o w fun g ↦ ∏ τ, weightMinors (w τ) (g τ) := by
+  simpa only [one_mul] using isHolOfWeight_weightMinors ho 1 hw (by simp) (ε := ε)
+
 section PosFirstKDominant
 
 variable (ho : IsPosFirstOrder ε o) (hu : ∀ τ : Φ, IsKDominant ε o (u τ))
@@ -167,13 +172,9 @@ theorem isHolOfWeight_holMinorsPi : IsHolOfWeight ε o u (holMinorsPi ε u) := b
   -- where `c` is constant on the indices of sign `1` and zero elsewhere;
   -- `isHolOfWeight_weightMinors` gives analytic extensions `G₁` and `G₂` of the two.
   let c (τ : Φ) (i : n) : ℤ := if ε i = 1 then 2 * ∑ j : n, |u τ j| else 0
-  obtain ⟨G₁, hG₁⟩ :
-      IsHolOfWeight ε o (u + c) fun g ↦ ∏ τ : Φ, weightMinors (u τ + c τ) (g τ) := by
-    simpa only [one_mul, c, Pi.add_def] using
-      isHolOfWeight_weightMinors ho.1 1 (fun τ ↦ (ho.isKDominant_shift hu τ).1) (by simp)
-  obtain ⟨G₂, hG₂⟩ : IsHolOfWeight ε o c fun g ↦ ∏ τ : Φ, weightMinors (c τ) (g τ) := by
-    simpa only [one_mul] using
-      isHolOfWeight_weightMinors ho.1 1 (fun τ ↦ (ho.isKDominant_shift hu τ).2) (by simp)
+  obtain ⟨G₁, hG₁⟩ :=
+    isHolOfWeight_weightMinors_one ε ho.1 (u + c) fun τ ↦ (ho.isKDominant_shift hu τ).1
+  obtain ⟨G₂, hG₂⟩ := isHolOfWeight_weightMinors_one ε ho.1 c fun τ ↦ (ho.isKDominant_shift hu τ).2
   refine ⟨G₁ / G₂, fun h b hb h_block ↦ ?_⟩
   let z (τ : Φ) : Matrix n n ℂ := h τ * b τ
   obtain ⟨h_an₁, h_eq₁⟩ : AnalyticAt ℂ G₁ z ∧
@@ -208,9 +209,7 @@ theorem IsHolOfWeight.circle_mean_holMinorsPi
   -- Multiply `F` by the denominator of `holMinorsPi`, of weight `c`: the product has the weight
   -- `u + c`, dominant for the whole order, so `IsHolOfWeight.circle_mean_weightMinors` applies.
   let c (τ : Φ) (i : n) : ℤ := if ε i = 1 then 2 * ∑ j : n, |u τ j| else 0
-  have h_den : IsHolOfWeight ε o c fun g ↦ ∏ τ : Φ, weightMinors (c τ) (g τ) := by
-    simpa only [one_mul] using
-      isHolOfWeight_weightMinors ho.1 1 (fun τ ↦ (ho.isKDominant_shift hu τ).2) (by simp)
+  have h_den := isHolOfWeight_weightMinors_one ε ho.1 c fun τ ↦ (ho.isKDominant_shift hu τ).2
   have h_dom (τ : Φ) : IsKDominant 1 o ((u + c) τ) := (ho.isKDominant_shift hu τ).1
   let r (θ : UnitAddCircle) : Φ → USign ε := fun _ ↦ diagTorus ε fun i : n ↦ θ.toCircle ^ o i
   let χ (w : Φ → n → ℤ) (θ : UnitAddCircle) : ℂ := ∏ τ, ∏ i, ((θ.toCircle : ℂ) ^ o i) ^ w τ i

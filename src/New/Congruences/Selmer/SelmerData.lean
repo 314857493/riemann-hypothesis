@@ -577,7 +577,10 @@ lemma bijective_γ_smul_sub (T : SelmerDatum ℓ S₀ g₀ O n) :
   simpa [T.ρ_γ, sub_smul] using T.isUnit_ζ_sub_one.smul_bijective (β := n → B)
 
 /-- A cocycle `z` with values in `B ^ n` that vanishes at `γ_* = T.γ` and on the group
-`H = T.sahGroup` is zero, by Sah's identity. -/
+`H = T.sahGroup` is zero, by Sah's identity.
+
+The proof follows [Baker and Ribet, *Galois theory and torsion points on curves*
+(Appendix A, Lemma A.2 (Sah's lemma), p. 29)][baker-ribet2003]. -/
 lemma cocycle_eq_zero_of_sahGroup {z : Gal(Ω/E) → n → B}
     (hz : ∀ g h : Gal(Ω/E), z (g * h) = z g + T.ρ g • z h) (hγ : z T.γ = 0)
     (hH : ∀ h ∈ T.sahGroup, z h = 0) : z = 0 := by

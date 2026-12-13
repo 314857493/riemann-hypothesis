@@ -294,10 +294,8 @@ theorem Gauge.hasMatrixSize_of_ne_zero {p : ℕ → Aˣ} {W : T.G → EuclideanS
   have h_near : F.IsNear 𝔰.ϱ ((weylElem 𝔰.ϱ p)⁻¹ * y) :=
     h_near_mul.of_floorGroup_mul (inv_mem hx_top)
   have hu_below : u ∈ unipotentBelow 𝔰.ϱ := (unipotentBelow_eq_besselU .refl).ge hu
-  have hu_unitri : u ∈ partialUnitriangularGroup 𝔰.ϱ :=
-    mem_partialUnitriangularGroup_of_mem_besselU hu
   obtain ⟨hy_size, -⟩ :=
-    Size.hasMatrixSize_of_isHead Γ.hasMatrixSize_boxSet .refl h_near ⟨hu_unitri, hu_box⟩ hp hu_below
+    Size.hasMatrixSize_of_isHead Γ.hasMatrixSize_boxSet .refl h_near hu_box hp hu_below
   exact hy_size
 
 /-- The inner product of two orbital integrals as an integral over two copies of the group. Let Γ be

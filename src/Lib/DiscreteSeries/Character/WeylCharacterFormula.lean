@@ -679,6 +679,7 @@ lemma kTypeChar_diagTorusK_eq_trace_schur {κ : ℤˣ → ℕ → ℕ} {e : ℤ�
       A ∈ Set.range (scalar (WeylIndexFamily m κ)) :=
     mem_range_scalar_of_commute_schur fun g hg ↦ by
       obtain ⟨y, -, hy⟩ := exists_maxCompactU_of_blocks g hg
+      -- the two sides differ from those of `A * R y = R y * A` by a nonzero scalar
       have h_blk_y : (fun τ ↦ (blocks y τ : Matrix (m τ) (m τ) ℂ)) = g := by
         rw [← hy]
         ext τ i j
@@ -1069,7 +1070,10 @@ lemma det_zpow_add {K m : Type*} [Field K] [Fintype m] [DecidableEq m]
 sum of the κ v h for k < h < a (`rankAt fun _ ↦ Fin a` gives every block the size a), and λ the
 weight `New.diagramWeight` of κ.
 
-Known result: Weyl's character formula for GL_a. -/
+Known result: Weyl's character formula for GL_a.
+
+This generalizes [Etingof et al., *Introduction to representation theory*
+(Theorem 4.63 (Weyl character formula), p. 67)][etingof-et-al2011]. -/
 lemma trace_weylRep [DecidableEq ι] (κ : ι → ℕ → ℕ) (e : ι → ℤ) {g : ι → GL (Fin a) ℂ}
     {x : ι → Fin a ↪ ℂ} (hg : ∀ (v : ι) (i : Fin a), (g v).val.charpoly.IsRoot (x v i)) :
     (weylRep κ e g).trace * ∏ v : ι, (vandermonde (x v)).det =

@@ -376,6 +376,7 @@ lemma ordRat_eq_one :
 
 end IsUniformizer
 
+/-- Existence of a uniformizer `π : kˣ` (`IsUniformizer A π.val`) for `IsLocalGalois`. -/
 lemma IsLocalGalois.exists_isUniformizer (L : IsLocalGalois Γ k A) :
     ∃ π : kˣ, IsUniformizer A π.val := by
   have h_dvr : IsDiscreteValuationRing (valRingBelow k A) := L.isDiscreteValuationRing

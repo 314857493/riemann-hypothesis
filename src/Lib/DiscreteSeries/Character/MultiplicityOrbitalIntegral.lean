@@ -655,12 +655,7 @@ lemma torusEval_rootProd_mul (p : ℂ[n → ℤ]) (x : n → Circle) :
       rw [sum_comm]
       simp [torusEval, lift_apply', Finsupp.sum, mul_sum, mul_left_comm]
 
-section
-
-variable (hl : l.Injective)
-include hl
-
-/-- Let `X`, `Y` satisfy Weyl's formula and let `l` be injective. If the antisymmetrisation of
+/-- Let `X`, `Y` satisfy Weyl's formula. If the antisymmetrisation of
 `p` over the Weyl group of K is the Weyl denominator times `q` on the torus, then the combination
 of the `X γ` with the coefficients of `p` is `q` on the torus. -/
 lemma linearCombination_apply_conj {p q : ℂ[n → ℤ]}
@@ -668,10 +663,9 @@ lemma linearCombination_apply_conj {p q : ℂ[n → ℤ]}
       torusEval x (l.rootProd Eq * q))
     (y : maxCompactU ε) (x : n → Circle) :
     Finsupp.linearCombination ℂ X p.coeff (y * diagTorusK x * y⁻¹) = torusEval x q := by
-  have zero_dominant : IsKDominant ε (-l) 0 := fun _ _ _ _ ↦ le_rfl
   have denominator_ne : l.rootProd Eq ≠ 0 := fun h_zero ↦ by
-    simpa [hXY.alternant_eq, h_zero] using
-      alternant_coeff_of_isKDominant hl zero_dominant zero_dominant
+    have h_top := rootProd_mem_leadingMonomials l Eq l fun _ _ h ↦ h
+    simpa [h_zero] using ((mem_leadingMonomials_iff l).mp h_top).1
   have q_eq : Finsupp.linearCombination ℂ Y p.coeff = q := mul_left_cancel₀ denominator_ne <|
     eq_of_torusEval_eq fun x ↦ (hXY.torusEval_rootProd_mul p x).trans (hpq x)
   simp [Finsupp.linearCombination_apply, hXY.apply_conj, ← q_eq, Finsupp.sum]
@@ -679,12 +673,12 @@ lemma linearCombination_apply_conj {p q : ℂ[n → ℤ]}
 /-- Let `X`, `Y` satisfy Weyl's formula and let `l` be injective. The combination of the `X γ`
 with the coefficients of `l.rootProd Eq * p` is, on the torus, the symmetrisation of `p` over the
 Weyl group of K, because the Weyl denominator is antisymmetric. -/
-lemma linearCombination_rootProd_mul_apply_conj
+lemma linearCombination_rootProd_mul_apply_conj (hl : l.Injective)
     (p : ℂ[n → ℤ]) (y : maxCompactU ε) (x : n → Circle) :
     Finsupp.linearCombination ℂ X (l.rootProd Eq * p).coeff (y * diagTorusK x * y⁻¹) =
       ∑ w : {w : Perm n // ε ∘ w = ε}, torusEval (x ∘ w.val) p := by
   simp_rw [torusEval_comp_perm, ← map_sum]
-  refine hXY.linearCombination_apply_conj hl (fun x ↦ ?_) y x
+  refine hXY.linearCombination_apply_conj (fun x ↦ ?_) y x
   have denominator_comp (w : {w : Perm n // ε ∘ w = ε}) :
       torusEval (x ∘ w.val) (alternant ε (l.lowerCount Eq)) =
         w.val.sign * torusEval x (alternant ε (l.lowerCount Eq)) :=
@@ -695,7 +689,7 @@ lemma linearCombination_rootProd_mul_apply_conj
 /-- Let `X`, `Y` satisfy Weyl's formula and let `l` be injective. A Laurent polynomial `D` that
 is symmetric under the Weyl group of K extends from the torus to a continuous class function
 on K. -/
-lemma exists_apply_conj_eq {D : ℂ[n → ℤ]}
+lemma exists_apply_conj_eq (hl : l.Injective) {D : ℂ[n → ℤ]}
     (hD : ∀ w : Perm n, ε ∘ w = ε → ∀ x : n → Circle, torusEval (x ∘ w) D = torusEval x D) :
     ∃ d : C(maxCompactU ε, ℂ), ∀ (y : maxCompactU ε) (x : n → Circle),
       d (y * diagTorusK x * y⁻¹) = torusEval x D := by
@@ -704,7 +698,7 @@ lemma exists_apply_conj_eq {D : ℂ[n → ℤ]}
   refine ⟨Finsupp.linearCombination ℂ X (l.rootProd Eq * (card W : ℂ)⁻¹ • D).coeff, fun y x ↦ ?_⟩
   simp [W, hXY.linearCombination_rootProd_mul_apply_conj hl, fun w : W ↦ hD w.val w.property x]
 
-/-- Brauer's rule. Let `l` be injective, and let `X`, `Y` be a Weyl family for `l`: each `X γ` is a
+/-- Brauer's rule. Let `X`, `Y` be a Weyl family for `l`: each `X γ` is a
 continuous class function on K = U(diag ε) ∩ U(n) that equals the Laurent polynomial `Y γ` on the
 diagonal torus, and the Weyl denominator of `l` times `Y γ` is the alternant of `γ`. If a continuous
 `d` on K satisfies `d (y diag(x) y⁻¹) = D(x)` for a Laurent polynomial `D = ∑ a_β x ^ β`, then
@@ -726,7 +720,7 @@ lemma inner_toLp_mul {d : C(maxCompactU ε, ℂ)} {D : ℂ[n → ℤ]}
   have S_apply (y : maxCompactU ε) (x : n → Circle) :
       Finsupp.linearCombination ℂ X (S * .single γ 1).coeff (y * diagTorusK x * y⁻¹) =
         torusEval x (S * Y γ) := by
-    refine hXY.linearCombination_apply_conj hl (fun x ↦ ?_) y x
+    refine hXY.linearCombination_apply_conj (fun x ↦ ?_) y x
     rw [mul_left_comm, map_mul _ S, alternant_sum, mul_sum]
     exact sum_congr rfl fun w _ ↦ by
       simp [hS, apply_comp_perm_of_conj_invariant _ w.property hd, mul_left_comm]
@@ -743,7 +737,7 @@ lemma inner_toLp_mul {d : C(maxCompactU ε, ℂ)} {D : ℂ[n → ℤ]}
 /-- Completeness. Let `X`, `Y` satisfy Weyl's formula, let `l` be injective and let `e` be an
 orthonormal family in L²(K) whose span contains every `X γ`. A continuous class function with
 finitely many coefficients `a i` against `e` is `∑ a i • e i`. -/
-lemma eq_linearCombination {ι : Type*}
+lemma eq_linearCombination (hl : l.Injective) {ι : Type*}
     {e : ι → C(maxCompactU ε, ℂ)} (he : Orthonormal ℂ (toL2K ε ∘ e))
     (hX : ∀ γ : n → ℤ, X γ ∈ Submodule.span ℂ (Set.range e)) {h : C(maxCompactU ε, ℂ)}
     (h_class : ∀ (y : maxCompactU ε) (x : n → Circle),
@@ -771,8 +765,6 @@ lemma eq_linearCombination {ι : Type*}
   have A_r : A r = 0 := sub_mem h_mem (by simp [Finsupp.linearCombination_apply, A_e, Finsupp.sum])
   have L_r : toL2K ε r = 0 := inner_self_eq_zero.1 A_r
   exact sub_eq_zero.1 ((map_eq_zero_iff (toL2K ε) (toLp_injective _)).1 L_r)
-
-end
 
 /-- Let `X`, `Y` satisfy Weyl's formula. On the torus, a combination of alternants is the Weyl
 denominator times the same combination of the class functions `X γ`. -/
@@ -846,7 +838,7 @@ lemma inner_virtualChar (γ μ : n → ℤ) :
   calc
     _ = (Y μ).coeff.sum fun (β : n → ℤ) (c : ℂ) ↦
         c * (alternant ε (l.lowerCount Eq)).coeff (-β + γ) := by
-      rw [← mul_one (virtualChar ε s ν μ), hY.inner_toLp_mul hl (hY.apply_conj μ)]
+      rw [← mul_one (virtualChar ε s ν μ), hY.inner_toLp_mul (hY.apply_conj μ)]
       simp only [inner_one]
     _ = _ := by rw [hY.alternant_eq μ, weyl_denominator hl, mul_comm, coeff_mul_apply_left]
 
@@ -888,11 +880,11 @@ lemma New.Orbital.integral_mul_dsCoeff_apply_conj {d : C(maxCompactU ε, ℂ)} {
 
 /-- Let `ψ g k = l.dsCoeff (g⁻¹ k g)`, let `d` be a class function on K that equals `D` on the
 torus, with `g ↦ d * ψ g` integrable, and let `m γ` be the formal degree times the integral over G
-of the coefficient of `ψ g` against the character of `ν γ`, assumed integrable. Let `l` be
-injective and let the virtual characters of `s`, `ν` satisfy Weyl's formula. Then the inner product
+of the coefficient of `ψ g` against the character of `ν γ`, assumed integrable. Let
+the virtual characters of `s`, `ν` satisfy Weyl's formula. Then the inner product
 in L²(K) of the virtual character of γ with `l.formalDegree • ∫ d * ψ g` is
 `∑ D_β s (-β + γ) m (-β + γ)`, by Brauer's rule. -/
-lemma New.Orbital.inner_virtualChar_formalDegree_smul_integral (hl : l.Injective)
+lemma New.Orbital.inner_virtualChar_formalDegree_smul_integral
     {s : (n → ℤ) → ℤ} {ν : (n → ℤ) → n → ℤ} {Y : (n → ℤ) → ℂ[n → ℤ]}
     (hXY : IsWeylFamily l (virtualChar ε s ν) Y) {d : C(maxCompactU ε, ℂ)} {D : ℂ[n → ℤ]}
     (hd : ∀ (y : maxCompactU ε) (x : n → Circle), d (y * diagTorusK x * y⁻¹) = torusEval x D)
@@ -916,7 +908,7 @@ lemma New.Orbital.inner_virtualChar_formalDegree_smul_integral (hl : l.Injective
       ∫ g, ⟪toL2K ε (virtualChar ε s ν γ), toL2K ε (d * ψ g)⟫_ℂ :=
     ((innerSL ℂ _ ∘L toL2K ε).integral_comp_comm h_int).symm
   rw [(toL2K ε).map_smul_of_tower, inner_smul_right_eq_smul, swap]
-  simp only [hXY.inner_toLp_mul hl hd, Finsupp.sum] at inner_ψ ⊢
+  simp only [hXY.inner_toLp_mul hd, Finsupp.sum] at inner_ψ ⊢
   simp only [inner_ψ]
   rw [integral_finsetSum _ fun _ _ ↦ ((int_m _).const_mul _).const_mul _]
   -- termwise: pull the constants out of the integral and insert `hm`
@@ -979,7 +971,7 @@ lemma New.Orbital.exists_classFun_orbital_integral [Nonempty n]
   -- character of `ν γ`.
   choose int_m m hm m_top m_cone using fun γ ↦ exists_kType_multiplicity (hs.isKDominant γ)
   refine ⟨l.formalDegree • ∫ g, d * ψ g, m, fun y x ↦ ?_,
-    inner_virtualChar_formalDegree_smul_integral l hg.injective hXY hd hψ integrable int_m hm,
+    inner_virtualChar_formalDegree_smul_integral l hXY hd hψ integrable int_m hm,
     m_top, m_cone⟩
   simp [integral_mul_dsCoeff_apply_conj l hd hψ integrable, mul_left_comm]
 

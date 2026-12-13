@@ -314,7 +314,10 @@ theorem exists_hasGramDensity :
       by simpa only [h_const] using hW.succ e φ_vol (apply_gramCoords_joinCol e φ_apply)⟩
 
 /-- The compact unitary group `U(n)` has total mass one for the measure `New.haarU 1`, which is
-the `volume` of `U 1`. -/
+the `volume` of `U 1`.
+
+This is a special case of [Macdonald, *The volume of a compact Lie group*
+(§1, formulas (1) and (2), p. 93)][macdonald1980]. -/
 instance isProbabilityMeasure_haarU :
     IsProbabilityMeasure (volume : Measure (U (1 : Matrix n n ℂ))) where
   measure_univ := by
@@ -377,6 +380,7 @@ instance : ProperSpace (U J) where
   isCompact_closedBall x r :=
     isClosedEmbedding_U.isCompact_preimage (isCompact_closedBall (x : Matrix n n ℂ) r)
 
+/-- Norm-bounded subsets `{y : U J | ‖(y : Matrix n n ℂ)‖ ≤ T}` are compact. -/
 theorem New.isCompact_U_norm_le (T : ℝ) : IsCompact {y : U J | ‖(y : Matrix n n ℂ)‖ ≤ T} := by
   simpa [Set.preimage] using
     isClosedEmbedding_U.isCompact_preimage (isCompact_closedBall (0 : Matrix n n ℂ) T)

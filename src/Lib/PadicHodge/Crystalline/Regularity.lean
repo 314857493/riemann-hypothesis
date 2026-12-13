@@ -232,7 +232,11 @@ admissible along `F`, that is, the elements of `Bmax ⊗ T` fixed by `F`-almost 
 
 A form, over `Bmax` and for invariants along `F`, of the statement in Fontaine's admissibility
 formalism that the period module of an admissible representation has a basis of invariant
-elements. -/
+elements.
+
+This is a special case of [Brinon and Conrad, *CMI Summer School notes on p-adic Hodge theory
+(preliminary version)* (Theorem 5.2.1(1), p. 68)][brinon-conrad2009]; [Fontaine, *Représentations
+p-adiques semi-stables* (Exposé III, Proposition 1.4.2, p. 123)][fontaine1994-semistables]. -/
 lemma IsAdmissible.exists_basis (hF : nearOne Γ ≤ F) (h : IsAdmissible ρ F) :
     ∃ s : Set (fixedPeriods ρ Bmax F), ∃ v : Basis s Bmax (Bmax ⊗[ℤ_[p]] T), ∀ i : s,
       v i ∈ fixedPeriods ρ Bmax F := by
@@ -295,7 +299,10 @@ representation `ρ` on `T` is admissible along `F` when the elements of `Bmax �
 equivariant for `F`-almost all `g` (`hf`), then `ρ'` is admissible along `F`.
 
 A form of Fontaine's stability of admissible representations under finite direct sums and
-subrepresentations. -/
+subrepresentations.
+
+This is a special case of [Brinon and Conrad, *CMI Summer School notes on p-adic Hodge theory
+(preliminary version)* (Theorem 5.2.1(2), p. 68)][brinon-conrad2009]. -/
 lemma IsAdmissible.of_jointly_injective : IsAdmissible ρ' F := by
   obtain ⟨Ψ, hΨ⟩ := exists_leftInverse_baseChange f hi
   refine .of_retraction hF hA (fun i ↦ (f i).baseChange Bmax) (fun i ↦ ?_) Ψ hΨ
@@ -526,7 +533,10 @@ the identity. This is the `Bmax`-linear endomorphism of `Bmax ⊗ T` that agrees
 on `Dpcris ρ`.
 
 This is one direction of Fontaine's criterion that a potentially crystalline representation is
-crystalline exactly when inertia acts trivially on its Weil–Deligne representation. -/
+crystalline exactly when inertia acts trivially on its Weil–Deligne representation.
+
+This is a special case of [Fontaine, *Représentations ℓ-adiques potentiellement semi-stables*
+(Exposé VIII, 2.3.3 (c), p. 337)][fontaine1994-potentiellement]. -/
 lemma IsCrystalline.linearFrob_eq_one (h : IsCrystalline ρ) (hs : IsWeilPair (toGp s) 0) :
     linearFrob ρ s 0 = 1 := by
   refine ext_on h fun d hd ↦ ?_
@@ -600,7 +610,10 @@ whose values span `T'` over `ℤ_[p]` (`h_surj`). If `σ` and `ρ` are admissibl
 elements of `Bmax ⊗ T''` and `Bmax ⊗ T` fixed along `F` span them over `Bmax`), then so is `ρ'`.
 
 A form of the stability of admissible representations under tensor products and quotients in
-Fontaine's formalism. -/
+Fontaine's formalism.
+
+This is a special case of [Brinon and Conrad, *CMI Summer School notes on p-adic Hodge theory
+(preliminary version)* (Theorem 5.2.1(2), (3), p. 68)][brinon-conrad2009]. -/
 lemma IsAdmissible.of_bilinear (hσ : IsAdmissible σ F) (hρ : IsAdmissible ρ F)
     (h_surj : Surjective (TensorProduct.lift B)) :
     IsAdmissible ρ' F := by
@@ -697,7 +710,10 @@ polynomial that kills `s` on `T` (its value at `linearFrob ρ s 0` vanishes on `
 
 Proves the form of Fontaine's stability of admissible representations under twisted duals that is
 used here, and, for inertia only, of the compatibility of Weil–Deligne representations with duals
-and Tate twists. -/
+and Tate twists.
+
+This is a special case of [Brinon and Conrad, *CMI Summer School notes on p-adic Hodge theory
+(preliminary version)* (Theorem 5.2.1(3), p. 68)][brinon-conrad2009]. -/
 lemma IsAdmissible.of_pairing [Module.Finite R T] [Free.{0} R T]
     (h_adm : IsAdmissible ρ F) (b : T'' ≃ₗ[R] T →ₗ[R] R)
     (h_equiv : ∀ (g : Γ) (x : T'') (y : T), b (σ g x) (ρ g y) = (χ g ^ c).val • b x y) :

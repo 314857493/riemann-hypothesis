@@ -62,6 +62,11 @@ Algebra 319 (2008) 4147-4176, Thm 5.1; for tensor induction, Gluck-Isaacs, Illin
 (1983).
 
 See also `Lib.LocalGL.Green.TauFunctions`.
+
+## References
+
+* [Shintani, *Two remarks on irreducible characters of finite general linear groups*
+  (Theorem 1, p. 396)][shintani1976]
 -/
 
 @[expose] public section
@@ -777,7 +782,10 @@ private lemma lift_labelChar_of_not_isRoot_one {P : k[X]} {m : ℕ} (hL : IsLabe
 /-- Shintani lifting: let `k'/k` be an extension of finite fields of prime degree (`hp`), `T`
 injective (`IsFaithfulMulChar`) and `c` a label over `k` (`IsLabel`: monic, squarefree,
 `c(0) ≠ 0`). Then `Ξ_c = labelChar T c` lifts by characters (`New.Lift ℕ`) to `Ξ_c` formed over
-`k'`. -/
+`k'`.
+
+This is a special case of [Shintani, *Two remarks on irreducible characters of finite general
+linear groups* (Lemma 2-11, p. 405)][shintani1976]. -/
 lemma shintani_lift_labelChar (hc : IsLabel r c) :
     Lift ℕ (labelChar T c) (labelChar T (c.map (algebraMap k k'))) := by
   -- Lifts multiply, so it is enough to treat an irreducible label `P`, with a root `x`.
