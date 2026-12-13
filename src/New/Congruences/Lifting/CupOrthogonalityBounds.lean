@@ -88,7 +88,10 @@ def IsTameType (K : O[X] → Prop) : Prop :=
   ∃ q : ℤ_[p][X], q.Monic ∧ q.natDegree ≤ N ∧ K (q.map (algebraMap ℤ_[p] O))
 
 /-- The length of `O / p` over `O` times the residue degree of `O` is the rank of `O` over
-`ℤ_[p]`. -/
+`ℤ_[p]`.
+
+This is a special case of [Milne, *Algebraic Number Theory*
+(Corollary 7.42, p. 124)][milne-ant2020]. -/
 lemma length_quotient_mul_length_residueField :
     length O (O ⧸ Ideal.span {(p : O)}) * length (ResidueField ℤ_[p]) (ResidueField O) =
       finrank ℤ_[p] O := by
@@ -410,9 +413,7 @@ lemma KummerChart.hasCupExponent_sparse_thick [TopologicalSpace Γ] (k : KummerC
       FitsWindows η (-ε i) (if IsBLetter i then b else G) V (k.letterJumps ζ U i))
     (hU' : ∀ i : k.Letter,
       FitsWindows η (ε i) (if IsBLetter i then b else G) V (k.letterJumps ζ U' i))
-    (hG : G + V ≤ η) (hJ : 1 ≤ J)
-    (h_sparse : ∀ i : k.Letter, ∀ s ∈ Icc 1 J, ∀ t ∈ Icc 1 J,
-      IsBLetter i → IsBLetter ((k.letterFrob ^ s) i) → ¬IsBLetter ((k.letterFrob ^ (s + t)) i))
+    (hG : G + V ≤ η) (hJ : 1 ≤ J) (h_sparse : k.IsSparse IsBLetter J)
     (h_unramified_or_sign : (k.IsUnramified ∧ 7 ≤ p ∧ 10 * p ^ J * η ≤ b) ∨
       ((∀ i i' : k.Letter, ε i = ε i') ∧ 8 * k.e ≤ p ^ (J + 1)))
     (h_depth : k.e * (2 * (b + 5 * η)) ≤ p ^ (J + 1) * δ)

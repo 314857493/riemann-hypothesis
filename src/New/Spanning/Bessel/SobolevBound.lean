@@ -656,12 +656,8 @@ lemma New.RealPlace.measurable_convolutionWeight (R : ℝ) {φ : 𝔰.G₁ → �
   induction i with
   | nil => exact hφ
   | cons l i ih =>
-    have hM : Continuous fun y : 𝔰.G₁ ↦ (y : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) :=
-      Units.continuous_val.comp continuous_subtypeVal
     have h_fac : Continuous fun y : 𝔰.G₁ ↦
-        y⁻¹.val l.1.1 l.2.2 * y.val l.2.1 l.1.2 / (R : ℂ) ^ 2 :=
-      (((continuous_apply l.2.2).comp ((continuous_apply l.1.1).comp (hM.comp continuous_inv))).mul
-        ((continuous_apply l.1.2).comp ((continuous_apply l.2.1).comp hM))).div_const _
+        y⁻¹.val l.1.1 l.2.2 * y.val l.2.1 l.1.2 / (R : ℂ) ^ 2 := by fun_prop
     exact ih.mul h_fac.measurable
 
 /-- Let `0 < R` and let the function `φ` on `G₁` vanish at every `y` of operator norm greater than

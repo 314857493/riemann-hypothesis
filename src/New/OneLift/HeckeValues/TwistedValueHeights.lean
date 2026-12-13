@@ -123,7 +123,7 @@ lemma exists_root_prod_integralAlgebraicPart {n : Type} [Fintype n] [DecidableEq
   obtain ⟨φ, χ, -, h_le : ‖σ L‖ ≤
       ‖σ ((q₃ φ).integralAlgebraicPart (hq₃ φ).hasLiftRank .one *
         (q₁ χ).integralAlgebraicPart (hq₁ χ).hasLiftRank .one)‖⟩ :=
-    exists_mul_eq_norm_map_le_norm_map_mul (σ : ℂ →+* ℂ) hL_pow 1
+    exists_mul_eq_norm_map_le_norm_map_mul (σ : ℂ →+* ℂ) (congrArg (fun z : ℂ ↦ ‖σ z‖) hL_pow).le 1
   grw [h_le, map_mul, norm_mul, norm_map_integralAlgebraicPart_le (hq₃ φ),
     norm_map_integralAlgebraicPart_le (hq₁ χ), sq]
 
@@ -208,7 +208,8 @@ theorem exists_isTestForm_le_norm_inner_trivialLift {j : D.LiftIndex} {p q₂ : 
     D.finite_isChosen.mem_toFinset.2 (D.isChosen_levelPlaces_chosenPlace ϑ i)
   obtain ⟨z, ψ, h_avg⟩ := exists_norm_le_norm_twisted_classSum (D.levelPlaces ϑ).chosenPlace _
     h_chosen ιₚ s le_rfl le_rfl h_free
-  obtain ⟨ψ₃, ψ₁, hψ, hL_l⟩ := exists_mul_eq_norm_map_le_norm_map_mul ιₚ hL_pow ψ
+  obtain ⟨ψ₃, ψ₁, hψ, hL_l⟩ :=
+    exists_mul_eq_norm_map_le_norm_map_mul ιₚ (congrArg (fun z : ℂ ↦ ‖ιₚ z‖) hL_pow).le ψ
   -- The characters of the four blocks multiply to that of the lift data of `p`, as `ψ = ψ₃ ψ₁`.
   obtain ⟨Ξ, h_pair, h_test⟩ := exists_isTestForm_inner_kernelForm_eq (hq₁ ψ₁) hq₂ (hq₃ ψ₃)
     (χ := χ₀ / ψ.val.1) hp ϑ hl x₀ hα

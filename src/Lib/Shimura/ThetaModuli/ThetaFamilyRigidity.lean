@@ -272,7 +272,8 @@ lemma isGroupBaseChange : IsGroupBaseChange b h.schemeMap := by
   let e := hx'_baseChange.pointEquiv ≪≫ₗ (x.isGroupBaseChange.pointEquiv (T := map b T)).symm
   have he u : (Over.map b).map u ≫ h.schemeMap = e u :=
     x.isGroupBaseChange.pointEquiv.eq_symm_apply.mpr (ext (u.left ≫= h.comp_toFamily))
-  exact ⟨fun u v ↦ by rw [he, he, he, e.map_add], fun c u ↦ by rw [he, he, e.map_smul]⟩
+  rw [funext he]
+  exact e.isLinear
 
 /-- The line bundle of the pull-back `x'` is the pull-back of `x.lineBundle` along
 `h.schemeMap.left`. -/

@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Algebra.Azumaya.Basic
+import Mathlib.Data.Set.Card.Arithmetic
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
@@ -246,20 +247,16 @@ primes `p₀`, `p₁` of `D`) has at most `4 * D.f` elements, where `D.f` is the
 places of `E`. -/
 lemma card_le_of_subset_placesAboveM {T : Finset (FinPlace D.E)} (hT : ↑T ⊆ placesAboveM D) :
     #T ≤ 4 * D.f := by
-  -- A place above `p_i` is chosen or the conjugate of a chosen one, and `f` places above each
-  -- `p_i` are chosen. The `Fin 2` part of `x` says whether to conjugate.
-  let place (x : Fin 2 × Sigma D.ChosenPlace) : FinPlace D.E := star^[x.1] x.2.snd.val
-  have surj : Set.SurjOn place (SetLike.coe univ) T := fun v hv ↦ by
-    obtain ⟨i, hi⟩ : ∃ i : Fin 2, (D.levelPrime i : NumberField.RingOfIntegers D.E) ∈ v.asIdeal :=
-      hT hv
-    by_cases hG : D.IsChosen v
-    · exact ⟨⟨0, i, v, hG, hi⟩, by simp [place]⟩
-    · exact ⟨⟨1, i, star v, (D.isChosen_star_iff hi).2 hG, by simpa⟩, by simp [place]⟩
-  have card_chosen (i : Fin 2) : Fintype.card (D.ChosenPlace i) = D.f := by
-    simpa using D.card_chosenPlace i
-  have h_le : #T ≤ #(univ : Finset (Fin 2 × Sigma D.ChosenPlace)) :=
-    card_le_card_of_surjOn place surj
-  simpa [card_chosen, ← mul_assoc, ← two_mul] using h_le
+  -- Each of the two primes has at most [E : ℚ] places above it.
+  have hsub : ↑T ⊆ ⋃ i, placesDividing D.E (D.levelPrime i) :=
+    fun v hv ↦ Set.mem_iUnion.mpr (hT hv)
+  rw [← Set.ncard_coe_finset]
+  refine (Set.ncard_le_ncard hsub).trans ((Set.ncard_iUnion_le_of_fintype _).trans ?_)
+  have h (i : Fin 2) : (placesDividing D.E (D.levelPrime i)).ncard ≤ Module.finrank ℚ D.E := by
+    have : ThePrime (D.levelPrime i) := ⟨⟩
+    exact ncard_placesDividing_le_finrank _ _
+  simpa [finrank_eq_two_mul_card_infinitePlace, ← mul_assoc] using
+    Finset.sum_le_sum (s := univ) (fun i _ ↦ h i)
 
 /-- Let `p₀ = D.levelPrime 0` and `p₁ = D.levelPrime 1` be the two primes of the data `D`, and `ℓ`
 a prime. Some finite place `w` of `D.E` is chosen (`New.Data.IsChosen`: it divides the integer

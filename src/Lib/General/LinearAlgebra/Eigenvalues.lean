@@ -63,16 +63,8 @@ open Matrix Polynomial IsAlgClosed
 
 namespace New
 
-variable {k n : Type*} [Field k] [IsAlgClosed k] [Fintype n] [DecidableEq n] (A : Matrix n n k)
+variable {k n : Type*} [Field k] [Fintype n] [DecidableEq n] (A : Matrix n n k)
 
-/-- For a square matrix A over an algebraically closed field and a polynomial q, det q(−A) is
-the product of q(−x) over the roots x of the characteristic polynomial of A, counted with
-multiplicity. -/
-lemma det_aeval_neg_eq_prod_roots (q : k[X]) :
-    (aeval (-A) q).det = (A.charpoly.roots.map fun a : k ↦ q.eval (-a)).prod := by
-  simpa [aeval_comp] using det_aeval_eq_prod_roots_charpoly A (q.comp (-X))
-
-omit [IsAlgClosed k] in
 /-- Over a field of characteristic 0, if tr A^m = tr B^m + ∑_{e∈S} α_e^m
 for all m ≥ 0, with S finite, then the characteristic polynomial of A is that of B times
 ∏_{e∈S} (X − α_e). -/
@@ -107,8 +99,7 @@ multiplicity. -/
 lemma New.det_one_sub_smul_eq_prod_roots_of_isAlgClosed {k ι : Type*} [Field k] [IsAlgClosed k]
     [Fintype ι] [DecidableEq ι] (N : Matrix ι ι k) (c : k) :
     (1 - c • N).det = (N.charpoly.roots.map fun x : k ↦ 1 - c * x).prod := by
-  -- Evaluate the polynomial `1 + c X` at `-N` and at `-x`.
-  simpa [sub_eq_add_neg] using (det_aeval_neg_eq_prod_roots N (1 + c • Polynomial.X) :)
+  simpa using (Matrix.det_aeval_eq_prod_roots_charpoly N (1 - c • Polynomial.X) :)
 
 /-- For a complex square matrix N and a complex number c, det (1 − c N) is the product of 1 − c x
 over the roots x of the characteristic polynomial of N, counted with multiplicity. -/

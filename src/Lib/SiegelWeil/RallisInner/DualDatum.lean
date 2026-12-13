@@ -69,11 +69,10 @@ lemma exists_skew_adele [WeilData E] {A : Set (FinPlace E)} (hA : A.Finite) :
       ((map_ne_zero φ).2 j_ne_zero)) (N : 𝔸f E)).1 (h_int ⟨w, hw⟩)
     rw [finAdele_natCast_apply, map_mul, v_uniformizer] at h_w
     rw [FiniteAdeleRing.mul_apply, idem_of_mem hw, one_mul, h_coe, map_div₀, map_natCast]
-    have hJ : v (φ j) ≠ 0 := (Valuation.ne_zero_iff _).2 ((map_ne_zero φ).2 j_ne_zero)
-    have hN' : v (N : LocField w) ≠ 0 := (Valuation.ne_zero_iff _).2 (by
-      rw [← map_natCast φ]; exact (map_ne_zero φ).2 (Nat.cast_ne_zero.2 hN))
-    rw [map_div₀, lt_div_iff₀ (pos_iff_ne_zero.2 hN'), one_mul]
-    exact h_w.trans_lt (mul_lt_of_lt_one_left (pos_iff_ne_zero.2 hJ) (by decide))
+    have hJ : 0 < v (φ j) := (Valuation.pos_iff _).2 ((map_ne_zero φ).2 j_ne_zero)
+    have hN' : 0 < v (N : LocField w) := (Valuation.pos_iff _).2 (Nat.cast_ne_zero.2 hN)
+    rw [map_div₀, lt_div_iff₀ hN', one_mul]
+    exact h_w.trans_lt (mul_lt_of_lt_one_left hJ (by decide))
 
 section IsotropicShear
 
@@ -91,10 +90,7 @@ lemma conjTranspose_mul_isotropicShear :
       conjTranspose_conjTranspose, hz, neg_smul, sub_eq_add_neg]
   have h_sq' : z • (x * xᴴ) * (z • (x * xᴴ)) = 0 := by rw [smul_mul_smul_comm, h_sq, smul_zero]
   rw [h_adj, Matrix.mul_one]
-  calc (1 - z • (x * xᴴ)) * (1 + z • (x * xᴴ)) = 1 - z • (x * xᴴ) * (z • (x * xᴴ)) := by
-        rw [sub_mul, one_mul, mul_add, mul_one]
-        abel
-    _ = 1 := by rw [h_sq', sub_zero]
+  rw [← (Commute.one_left _).mul_self_sub_mul_self_eq', one_mul, h_sq', sub_zero]
 
 /-- The shear `1 + z x xᴴ` as an element of the finite unitary group, for `z̄ = -z` and an
 isotropic frame `x` (`xᴴ x = 0`). -/
@@ -129,11 +125,7 @@ at `(r, i)`, is `M p r * a * N i k`. -/
 lemma mul_single_mul_apply {R : Type*} [NonUnitalNonAssocSemiring R] (M : Matrix m m R) (r : m)
     (i : n) (a : R) (N : Matrix n n R) (p : m) (k : n) :
     (M * single r i a * N) p k = M p r * a * N i k := by
-  rw [Matrix.mul_apply, Finset.sum_eq_single i]
-  · rw [mul_single_apply_same]
-  · intro c _ hc
-    rw [mul_single_apply_of_ne (hbj := hc), zero_mul]
-  · simp
+  rw [Matrix.mul_apply, Fintype.sum_eq_single i fun c hc ↦ by simp [hc], mul_single_apply_same]
 
 omit [DecidableEq n] [CMType E] in
 /-- Let `u` embed `n` into `m`, and let `F` be the matrix with entry `1` at the places `(u k, k)`

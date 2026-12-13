@@ -290,7 +290,10 @@ transvection `1 - a y y^* J` along an isotropic vector `y`, with `a` purely imag
 
 The bound is that of Schwarz's lemma for the extension of `F` along the complexified transvections
 `1 - a (z - i) y y^* J`, `im z > 0`. As a function of `q = exp (2 π i z)` on the unit disc it is
-bounded by `C exp 2`, vanishes at `0` and takes the value `F 1` at `q = exp (-2 π)`. -/
+bounded by `C exp 2`, vanishes at `0` and takes the value `F 1` at `q = exp (-2 π)`.
+
+The proof follows [Poor and Yuen, *Linear dependence among Siegel modular forms*
+(Theorem 1.2 (Semihull Theorem))][poor-yuen2000]. -/
 lemma norm_le_of_transvection_invariant {o : n → ℤ} {u : InfinitePlace E → n → ℤ}
     {F : GInf E s → ℂ} {A C : ℝ} {a : InfinitePlace E → ℂ} {y : InfinitePlace E → n → ℂ}
     {t : GInf E s} (ho : IsPosFirstOrder s o)
@@ -476,7 +479,10 @@ invariant under the principal level `p`, where `p = -p̄` and `im (Φ w p) ∈ (
 embedding `Φ w` at each infinite place `w`, `A' ≥ 1`. Then at a peak `g` of `F` (where `|F g|`
 exceeds half the supremum of `|F|`), the first minimum of the moved space `V.move g` is at least
 `(A A')^(-1/2)`. This first minimum is the length, in the norm of `archCoords`, of the shortest
-nonzero vector of `baseLattice`, cut off at `1`. -/
+nonzero vector of `baseLattice`, cut off at `1`.
+
+The proof follows [Poor and Yuen, *Linear dependence among Siegel modular forms*
+(Theorem 1.3 (Main Result))][poor-yuen2000]. -/
 theorem New.Rows.IsPeak.le_firstMinimum {E n : Type} [Field E] [CMType E] [Fintype n]
     [DecidableEq n] {s : n → ℤˣ} {V : Space E n s} {o : n → ℤ}
     {u : InfinitePlace E → n → ℤ} {F : G E s → ℂ} {g : G E s} (hg : IsPeak F g) (A A' : ℝ)

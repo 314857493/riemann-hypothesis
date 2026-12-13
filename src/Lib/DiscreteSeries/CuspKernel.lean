@@ -121,13 +121,9 @@ theorem New.DiscreteSeries.exists_conj_mem_dilationGroup {n m : Type} [Fintype n
       dist (y : Matrix n n ℂ) 1 ≤ c ∧
       (x * y * x⁻¹, Units.mk0 (1 + c : ℂ) (mod_cast (add_pos one_pos hc).ne')) ∈
         dilationGroup A := by
-  -- Choose finitely many columns of `A` spanning the column space, so Tau Ceti's `[Finite m]`
-  -- dilation theorem applies.
-  obtain ⟨s, hs_sub, hs_span⟩ :=
-    (Submodule.fg_span_iff_fg_span_finset_subset (R := ℂ) (Set.range A.col)).1
-      (Module.Finite.iff_fg.1 inferInstance)
-  let f : s → m := fun v ↦ Classical.choose (hs_sub v.2)
-  have hf (v : s) : A.col (f v) = v.1 := Classical.choose_spec (hs_sub v.2)
+  -- Choose a basis from the columns of `A`. It is finite, so Tau Ceti's dilation theorem applies.
+  obtain ⟨s, f, -, hs_span, hs_indep⟩ := exists_linearIndependent' ℂ A.col
+  have : Finite s := hs_indep.finite
   let B : Matrix n s ℂ := A.submatrix id f
   have hB : Bᴴ * J * B = 0 := by
     rw [Matrix.mul_assoc]
@@ -137,11 +133,10 @@ theorem New.DiscreteSeries.exists_conj_mem_dilationGroup {n m : Type} [Fintype n
       hJ.isHermitian hJ.mul_self hB hc.le x
   refine ⟨y, by simpa [dist_eq_norm] using hy_norm, ?_, fun v w hv hw ↦ ?_⟩
   · -- The dilation scales each column of `B`, hence every column in their span, including `A`.
-    have h_range : Set.range B.col = (s : Set (n → ℂ)) := by
-      rw [show B.col = (Subtype.val : s → n → ℂ) from funext hf, Subtype.range_coe]
     have h_span (j : m) : A.col j ∈ Submodule.span ℂ (Set.range B.col) := by
-      rw [h_range]
-      exact hs_span ▸ Submodule.subset_span ⟨j, rfl⟩
+      change A.col j ∈ Submodule.span ℂ (Set.range (A.col ∘ f))
+      rw [hs_span]
+      exact Submodule.subset_span ⟨j, rfl⟩
     exact mul_eq_smul_of_submatrix_eq_smul h_span hy_dil
   · -- Every column of `v` and `w` is `J`-orthogonal to the columns of `B`.
     have h_orth (z : Matrix n n ℂ) (hz : Aᴴ * (J * z) = 0) (k : n) : (Bᴴ * J) *ᵥ z.col k = 0 := by

@@ -87,14 +87,10 @@ private lemma det_map_mul_of_X_mem_nabla (τ : Φ) (c : Matrix p n ℂ) :
           (X (⟨τ, i⟩, (equivFin p k : ℕ)) : MatrixPoly (Σ _ : Φ, n) ℂ)).det ∈
       nabla ℂ (Sigma.fst (β := fun _ : Φ ↦ n))
         (∑ i ∈ Finset.range (card p), Finsupp.single (τ, i) 1) := by
-  have h_det : (c.map (algebraMap ℂ (MatrixPoly (Σ _ : Φ, n) ℂ)) *
-        of fun (i : n) (k : p) ↦
-          (X (⟨τ, i⟩, (equivFin p k : ℕ)) : MatrixPoly (Σ _ : Φ, n) ℂ)).det =
-      (of fun s t : Fin (card p) ↦ ∑ i : n, c.submatrix (equivFin p).symm id s i •
-        X (R := ℂ) ((⟨τ, i⟩ : Σ _ : Φ, n), (t : ℕ))).det := by
-    rw [← det_submatrix_equiv_self (equivFin p).symm]
+  have h_det := det_sum_smul_X (n := fun _ : Φ ↦ n) τ (c.submatrix (equivFin p).symm id)
+  refine Set.mem_of_eq_of_mem (Eq.trans ?_ h_det) ?_
+  · rw [← det_submatrix_equiv_self (equivFin p).symm]
     simp [Matrix.mul_apply, smul_eq_C_mul, Matrix.submatrix]
-  rw [h_det, det_sum_smul_X]
   exact sum_mem fun I _ ↦ smul_mem _ _ (minor_mem_nabla fun _ ↦ rfl)
 
 /-- Let `card p < card n` and let `Y τ` be the `n × p` matrix formed by the first `card p` columns
@@ -218,15 +214,11 @@ lemma mem_span_rowSubst_unitary {f g : MatrixPoly (Σ _ : Φ, n) ℂ}
   rw [← range_toPoly] at hf hg
   obtain ⟨v, rfl⟩ := hf
   obtain ⟨w, rfl⟩ := hg
-  have h_translate (x : Φ → USign (1 : n → ℤˣ)) :
-      toPoly (fun _ : Φ ↦ n) κ (conjWeylRep κ 0 x v) =
-        rowSubst (fun τ : Φ ↦ (conjUnitary (x τ)).val.valᵀ) (toPoly (fun _ : Φ ↦ n) κ v) :=
-    toPoly_conjWeylRep x v
   have hw : w ∈ span ℂ (Set.range fun x : Φ → USign (1 : n → ℤˣ) ↦ conjWeylRep κ 0 x v) := by
     simp [span_conjWeylRep_eq_top 0 (ne_zero_of_map hf_ne)]
-  refine span_mono ?_ (apply_mem_span_image_of_mem_span (toPoly (fun _ : Φ ↦ n) κ) hw)
-  rintro _ ⟨-, ⟨x, rfl⟩, rfl⟩
-  exact ⟨conjUnitary ∘ x, (h_translate x).symm⟩
+  refine mapsTo_span (f := toPoly (fun _ : Φ ↦ n) κ) ?_ hw
+  rintro _ ⟨x, rfl⟩
+  exact ⟨conjUnitary ∘ x, (toPoly_conjWeylRep x v).symm⟩
 
 /-- For an injective map `r : p → n`, the polynomial `pairedDetProd` on the first `card p` columns
 of variables at the constant family `(1 : Matrix n n ℂ).submatrix r id` is nonzero. -/

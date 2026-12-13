@@ -887,7 +887,10 @@ lemma fockPoly_highestVector_descentPair (ϑ ϑ' : D.TameChar) (j : ℕ) :
 `γ` runs over the finite points (`Gf`) of `U(W_j)` modulo the subgroup `localLevel` of those that
 are integral away from the places of `π_M Q` and their conjugates. The coefficient is
 `mc(γ) = (charV(det γ) · finMultiplier(γ) ^ (r + t))⁻¹`, with `r + t` the rank of `V_j` and
-`#matrices` the number of `(r + t) × r` matrices modulo `π_M Q`. -/
+`#matrices` the number of `(r + t) × r` matrices modulo `π_M Q`.
+
+The proof uses [Li, *Non-vanishing theorems for the cohomology of certain arithmetic quotients*
+(§2, Theorem 2.1, p. 184)][li1992]. -/
 theorem exists_hasSum_rallisTerm_inner_singleLift (j : D.LiftIndex) :
     ∃ A : ℂ, A ≠ 0 ∧ ∀ (ϑ : D.TameChar) (x y : D.principalForms (D.spaceW j)),
       HasSum (fun γ : Gf D.E D.RowIndex ⧸ localLevel D.RowIndex

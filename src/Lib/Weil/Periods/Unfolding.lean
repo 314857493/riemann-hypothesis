@@ -478,7 +478,10 @@ lemma exists_equiv_agreeingTranslates :
 
 /-- For `W` equivariant and every `h`, the period of `W` against the theta kernel at `h` is the sum
 of the values of the unfolded function `Y.unfoldStep Y' α Φ W` at `γ h`, over `γ` in
-`Y'.ratBessel \ V'.Γ`. Here `γ` is the inverse of the chosen representative of a left coset `q`. -/
+`Y'.ratBessel \ V'.Γ`. Here `γ` is the inverse of the chosen representative of a left coset `q`.
+
+The proof follows [Wang, *Global theta lifting and automorphic periods associated to nilpotent
+orbits* (Proposition 3.2, p. 17 (arXiv v1))][wang2025]. -/
 lemma hasSum_unfoldStep (h : G E ε') :
     HasSum (fun q : V'.Γ ⧸ Y'.ratBessel.subgroupOf V'.Γ ↦
         Y.unfoldStep Y' α Φ W ((q.out : G E ε')⁻¹ * h))
@@ -627,7 +630,10 @@ automorphic function of rapid decay on `U(V')(𝔸)`. Write `Y.unfoldStep Y' α 
 of `W r * Y.constTermAtStringMap Y' α Φ r h` over the Bessel group of `Y` modulo its rational
 points. Then `h ↦ Y.unfoldStep Y' α Φ W h * y h` is integrable over `Y'.ratBessel \ U(V')(𝔸)`, and
 its integral there equals `∫ W(r) ∫ θ(ω(r, h) Φ) y(h) dh dr`, where `ω = twistedPairWeil α`, `h`
-runs over `V'.Γ \ U(V')(𝔸)` and `r` over the Bessel group of `Y` modulo its rational points. -/
+runs over `V'.Γ \ U(V')(𝔸)` and `r` over the Bessel group of `Y` modulo its rational points.
+
+The proof follows [Wang, *Global theta lifting and automorphic periods associated to nilpotent
+orbits* (Theorem 4.5, p. 22 (arXiv v1))][wang2025]. -/
 lemma integral_besselGroup_unfold {y : G E ε' → ℂ} (hy : V'.IsAutomorphic y)
     (hy_rapid : V'.IsRapid y) :
     Integrable (fun h : G E ε' ↦ Y.unfoldStep Y' α Φ W h * y h) Y'.ratBessel.quotMeasure ∧

@@ -247,9 +247,8 @@ lemma edgeStep_mem_basicDoubleCoset (q : n ≃ Fin k) (hp : l.valuation E p = ex
     edgeStep q p r g β ∈ basicDoubleCoset n l r := by
   have h_left : (g.atPlace l)⁻¹ * localGL l (latticeGL q l β) ∈ localIntGL n l :=
     mul_mem (inv_mem hg) (localGL_latticeGL_mem_localIntGL q l β)
-  rw [basicDoubleCoset_eq (blockScaling_mem_basicDoubleCoset q hp hr), edgeStep, map_mul,
-    ← mul_assoc]
-  exact DoubleCoset.mem_doubleCoset.2 ⟨_, h_left, 1, one_mem _, (mul_one _).symm⟩
+  simpa only [edgeStep, map_mul, ← mul_assoc, mul_one] using
+    mul_mul_mem_basicDoubleCoset (blockScaling_mem_basicDoubleCoset q hp hr) h_left (one_mem _)
 
 /-- Let `p` be a uniformizer at `l`, and recall that `edgeStep q p r g β = g_l⁻¹ β d`. These
 elements for `β` and `β'` lie in the same coset of the maximal compact subgroup at `l` exactly if

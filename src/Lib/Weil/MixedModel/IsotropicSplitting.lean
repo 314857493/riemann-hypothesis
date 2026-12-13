@@ -64,6 +64,8 @@ namespace New
 
 open NumberField Matrix stdLattice Prod Weil
 
+section Hyperbolic
+
 variable (E : Type _) [Field E] [CMType E] {n : Type _} [DecidableEq n]
   (p : Type _) [Fintype p] [DecidableEq p] {m q : Type _} [DecidableEq q] [Fintype m]
 
@@ -159,7 +161,14 @@ lemma Exchange.isOrthoIntegral_hyperbolicSpace [WeilData E] :
     IsOrthoIntegral (hyperbolicSpace E p).x.val ∧ IsOrthoIntegral (hyperbolicSpace E p).x⁻¹.val :=
   ⟨isOrthoIntegral_hyperbolicSpace_x, isOrthoIntegral_hyperbolicSpace_x_inv⟩
 
+end Hyperbolic
+
 namespace Exchange.IsOrthoIntegral
+
+attribute [local simp] IsOrthoIntegral
+
+variable {E : Type _} [Field E] [NumberField E] {n : Type _} [DecidableEq n]
+  {p : Type _} [Fintype p] [DecidableEq p] {m q : Type _} [DecidableEq q] [Fintype m]
 
 /-- The diagonal Gram matrix `stdForm E s` is orthonormal at infinity and
 integral (`IsOrthoIntegral`). -/
@@ -853,6 +862,7 @@ lemma radicalElement_mul (c' : Matrix n₀ p (𝔸 E)) (b' : Matrix p p (𝔸 E)
     radicalElement, adeleMatrix_ofMatrix, radicalElement, adeleMatrix_ofMatrix]
   set R := toAdele (2⁻¹ : E) • (toAdele (j⁻¹ : E) • (b + bᴴ) + cᴴ * stdForm E s₀ * c)
   set R' := toAdele (2⁻¹ : E) • (toAdele (j⁻¹ : E) • (b' + b'ᴴ) + c'ᴴ * stdForm E s₀ * c')
+  -- The coefficients agree by `j⁻¹ j = 1` and `2⁻¹ + 2⁻¹ = 1`.
   have hj : toAdele (j⁻¹ : E) * toAdele (j : E) = 1 := by
     rw [← toAdele.map_mul, inv_mul_cancel₀ j_ne_zero, toAdele.map_one]
   have hR : R + R' + cᴴ * stdForm E s₀ * c' =
@@ -928,6 +938,7 @@ lemma exists_levi_mul_radicalElement_eq :
     rw [Matrix.add_mul, Matrix.one_mul, ← add_smul, toAdele_half_add_half, one_smul]
   refine ⟨two, toAdele (3⁻¹ : E) • b, ?_⟩
   rw [levi_conj_radicalElement, radicalElement_mul]
+  -- Both sides are a unipotent element times `levi (two, 1)`; compare the unipotent factors.
   refine congrArg (· * D.levi (two, 1)) (ext_adeleMatrix ?_)
   have h_two : two.val = 1 + 1 := rfl
   have hc : (1 : G E s₀).adeleMatrix * c * two.valᴴ = c + c := by

@@ -50,6 +50,10 @@ genus of the standard hermitian lattice over a stably unramified CM field
 cut out by lattice vectors; a power of the product of their norms is bounded by an explicit
 constant, depending on the degree, the codimension and the root discriminant, times its
 discriminant. Source: E. Bombieri, J. Vaaler, On Siegel's lemma, Invent. Math. 73 (1983).
+
+## References
+
+* [Bombieri and Vaaler, *On Siegel's Lemma* (Theorem 9, p. 27)][bombieri-vaaler1983]
 -/
 
 @[expose] public section
@@ -163,12 +167,11 @@ lemma exists_isPrimitiveMatrix_mul_finAdeleMatrix (hLH : L * H = 1) (V : Submodu
       HasLeftInv y ∧ colSpan y = V ∧ IsPrimitiveMatrix (Ô E) (H * (finAdeleMatrix y * a.val)) := by
   classical
   subst hs
-  obtain ⟨y, ⟨l, hl⟩, hy⟩ := exists_hasLeftInv_colSpan_eq V
-  have h_left : finAdeleMatrix l * L * (H * finAdeleMatrix y) = 1 := by
-    simp [← L.mul_assoc, hLH, hl, ← Matrix.map_mul, Matrix.mul_assoc]
-  obtain ⟨a, -, ha⟩ := isValuationPair_Ô.exists_isPrimitiveMatrix_mul
-    ⟨finAdeleMatrix l * L, h_left⟩
-  exact ⟨y, a, ⟨l, hl⟩, hy, by rwa [← H.mul_assoc]⟩
+  obtain ⟨y, hY, hy⟩ := exists_hasLeftInv_colSpan_eq V
+  have h_left : HasLeftInv (H * finAdeleMatrix y) :=
+    HasLeftInv.mul ⟨L, hLH⟩ (hY.map (algebraMap E (𝔸f E)))
+  obtain ⟨a, -, ha⟩ := isValuationPair_Ô.exists_isPrimitiveMatrix_mul h_left
+  exact ⟨y, a, hY, hy, by rwa [← H.mul_assoc]⟩
 
 open scoped Classical in
 /-- Let `H` have a left inverse `L`. This is a chosen matrix `m = y a`, with the columns of `y` a
@@ -566,10 +569,13 @@ end Steps
 variable {E : Type} [Field E] [CMType E] [HasEnoughRootsOfUnity E 5040] {κ : Type} [Fintype κ]
   [DecidableEq κ]
 
-/-- A form of Siegel's lemma (compare Bombieri–Vaaler). A subspace `T` of `E^κ` of codimension `s`
+/-- A form of Siegel's lemma. A subspace `T` of `E^κ` of codimension `s`
 is (a) the hermitian orthogonal of `s` vectors `X i` that are (b) nonzero and in `E^κ ∩ u Ô^κ`, with
 (c) `(∏ ‖X i‖) ^ (2 f) ≤ (8 f s rd) ^ (f s) * d`. The length is Euclidean over all `f` infinite
-places together and `rd` is the root discriminant. -/
+places together and `rd` is the root discriminant.
+
+The proof follows [Bombieri and Vaaler, *On Siegel's Lemma*
+(Theorem 8, p. 26)][bombieri-vaaler1983]. -/
 lemma siegel_lemma (u : Gf E κ) {T : Submodule E (κ → E)} {s : ℕ}
     (hs : Module.finrank E T + s = Fintype.card κ) :
     ∃ X : Matrix (Fin s) κ E,

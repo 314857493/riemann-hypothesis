@@ -124,13 +124,12 @@ lemma cokerKerIndex_mul_of_exact (hf : Function.Injective f) (h_exact : Exact f 
   obtain ⟨hA_quot, hA_torsion⟩ : Finite (QuotSMulTop (l : ℤ) A) ∧ Finite (torsionBy ℤ A (l : ℤ)) :=
     natCard_div_ne_zero_iff.mp hA
   simp only [cokerKerIndex_natCast]
-  by_cases hC : Finite (torsionBy ℤ C (l : ℤ))
+  obtain hC | hC := finite_or_infinite (torsionBy ℤ C (l : ℤ))
   · exact TauCeti.natCard_quotSMulTop_div_natCard_torsionBy_of_exact _ h_exact hf hg
   · -- The connecting map to the finite quotient of `A` shows that `B[l]` is infinite too.
-    have hB : ¬ Finite (torsionBy ℤ B (l : ℤ)) := fun h_fin ↦
-      hC (TauCeti.exact_torsionByMap_torsionByδ (r := (l : ℤ)) h_exact hf hg).finite
-    have : Infinite (torsionBy ℤ B (l : ℤ)) := not_finite_iff_infinite.mp hB
-    have : Infinite (torsionBy ℤ C (l : ℤ)) := not_finite_iff_infinite.mp hC
+    have hB : Infinite (torsionBy ℤ B (l : ℤ)) :=
+      ⟨fun h_fin ↦ hC.not_finite
+        (TauCeti.exact_torsionByMap_torsionByδ (r := (l : ℤ)) h_exact hf hg).finite⟩
     simp only [Nat.card_eq_zero_of_infinite, Nat.cast_zero, div_zero, mul_zero]
 
 /-- If `f : A → B` has finite kernel and cokernel, then `#(A/lA) / #A[l] = #(B/lB) / #B[l]`, each

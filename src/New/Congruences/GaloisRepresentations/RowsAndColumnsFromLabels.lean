@@ -6,7 +6,7 @@ import Mathlib.Data.Rat.Cast.OfScientific
 public import New.Congruences.Selmer.AuxiliaryPrimes
 public import New.Congruences.GaloisRepresentations.SelmerHypotheses
 import Lib.GaloisRep.Pseudocharacter.Pseudorepresentations
-import Lib.General.LinearAlgebra.Eigenvalues
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import Lib.General.NumberTheory.FrobeniusOrbits
 import Lib.PadicComparison.ToricTower
 import New.Congruences.GaloisRepresentations.AttachedRepresentations
@@ -122,8 +122,7 @@ lemma ellVal_det_sub_one_le_card_mul {i : Fin 2} {μ : Multiset (PadicAlgCl ℓ)
   have h_root : ∀ x ∈ Z.charpoly.roots, ellVal (x - 1) ≤ padicValNat ℓ D.chosenGroupOrder :=
     fun x hx ↦ ellVal_sub_one_le_of_mem_roots_charpoly hμ h_kill hx
   have h_det : (Z - 1).det = (Z.charpoly.roots.map (· - 1)).prod := by
-    simpa only [aeval_sub, aeval_neg, aeval_X, neg_neg, map_one, eval_sub, eval_neg, eval_X,
-      eval_one] using (det_aeval_neg_eq_prod_roots Z (-X - 1) :)
+    simpa using (Matrix.det_aeval_eq_prod_roots_charpoly Z (X - 1) :)
   rw [h_det]
   calc _ ≤ ((Z.charpoly.roots.map (· - 1)).map ellVal).sum :=
         apply_prod_le_sum_map _ ellVal (ellVal_eq_zero_iff.2 norm_one.ge).le fun _ _ ↦ ellVal_mul_le
