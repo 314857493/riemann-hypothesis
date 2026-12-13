@@ -324,8 +324,7 @@ lemma orbit_col_inclMatrix (k : Type*) [Field k] (u : r ↪ n) :
   simp only [MulAction.mem_orbit_iff, h_smul, mem_ofPred_eq]
   constructor
   · rintro ⟨g, rfl⟩
-    rw [← mulVec_injective_iff, ← coe_mulVecLin, mulVecLin_mul]
-    exact (mulVec_injective_iff_isUnit.2 g.isUnit).comp (inclMatrix_mulVecLin_injective u k)
+    simpa only [mul_inclMatrix] using! (linearIndependent_cols_of_isUnit g.isUnit).comp u u.inj'
   · intro hs
     obtain ⟨g, hg⟩ := exists_GL_mul_inclMatrix u (b := (of s)ᵀ) (mulVec_injective_iff.2 hs)
     exact ⟨g, congrArg col hg⟩

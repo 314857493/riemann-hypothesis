@@ -200,12 +200,9 @@ def columnSpace (a : Matrix n n k) : Set (Matrix n n k) := Set.range fun M : Mat
 /-- If `a u = g b` with `u` and `g` invertible, then `g` moves the image of `b` onto that of `a`. -/
 lemma columnSpace_eq_smul (g u : GL n k) (h_eq : a * u.val = g.val * b) :
     columnSpace a = g • columnSpace b := by
-  ext M
-  constructor
-  · rintro ⟨N, rfl⟩
-    exact ⟨b * (u⁻¹.val * N), Set.mem_range_self _, by simp [← mul_assoc, ← h_eq]⟩
-  · rintro ⟨M', ⟨N, rfl⟩, rfl⟩
-    exact ⟨u.val * N, by simp [← mul_assoc, h_eq]⟩
+  rw [columnSpace, columnSpace, Set.smul_set_range,
+    ← u.mulLeft_bijective.surjective.range_comp (a * ·)]
+  simp [Function.comp_def, ← mul_assoc, h_eq]
 
 omit [DecidableEq n] in
 /-- An idempotent fixes the columns of every matrix with the same image. -/

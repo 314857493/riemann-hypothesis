@@ -228,12 +228,10 @@ lemma map_le_and_rowVanishesModPiN_of_out_eq {c : S.Classes} {η : U (stdSpace E
       unimodularLattice u ∧
     S.RowVanishesModPiN u y
       (L.map ((finAdeleMatrix (η⁻¹ : GL 𝔰.κ E).val).mulVecLin.restrictScalars (Ô E))) := by
-  constructor
-  · rintro _ ⟨v, hv, rfl⟩
-    exact (mulVec_mem_intVectors_iff (inv_mem y.property)).1
-      (mem_intVectors_and_row_mem_span_piN_of_mem_classLatticeX₀ hc (h_le hv)).left
-  · rintro _ ⟨v, hv, rfl⟩
-    exact (mem_intVectors_and_row_mem_span_piN_of_mem_classLatticeX₀ hc (h_le hv)).right
+  refine forall_and.mp fun _ ↦ forall_and.mp ?_
+  rintro ⟨v, hv, rfl⟩
+  exact (mem_intVectors_and_row_mem_span_piN_of_mem_classLatticeX₀ hc (h_le hv)).imp_left
+    (mulVec_mem_intVectors_iff (inv_mem y.property)).1
 
 /-- Let `S` be filling data over `E`, and let the chosen representative of the class `c` be `η u y`
 with `η` rational and `y` integral. The sum of

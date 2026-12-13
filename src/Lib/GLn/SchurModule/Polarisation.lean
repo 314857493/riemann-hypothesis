@@ -218,15 +218,11 @@ lemma mem_span_rowSubst_unitary {f g : MatrixPoly (Σ _ : Φ, n) ℂ}
   rw [← range_toPoly] at hf hg
   obtain ⟨v, rfl⟩ := hf
   obtain ⟨w, rfl⟩ := hg
-  have h_translate (x : Φ → USign (1 : n → ℤˣ)) :
-      toPoly (fun _ : Φ ↦ n) κ (conjWeylRep κ 0 x v) =
-        rowSubst (fun τ : Φ ↦ (conjUnitary (x τ)).val.valᵀ) (toPoly (fun _ : Φ ↦ n) κ v) :=
-    toPoly_conjWeylRep x v
   have hw : w ∈ span ℂ (Set.range fun x : Φ → USign (1 : n → ℤˣ) ↦ conjWeylRep κ 0 x v) := by
     simp [span_conjWeylRep_eq_top 0 (ne_zero_of_map hf_ne)]
-  refine span_mono ?_ (apply_mem_span_image_of_mem_span (toPoly (fun _ : Φ ↦ n) κ) hw)
-  rintro _ ⟨-, ⟨x, rfl⟩, rfl⟩
-  exact ⟨conjUnitary ∘ x, (h_translate x).symm⟩
+  refine mapsTo_span (f := toPoly (fun _ : Φ ↦ n) κ) ?_ hw
+  rintro _ ⟨x, rfl⟩
+  exact ⟨conjUnitary ∘ x, (toPoly_conjWeylRep x v).symm⟩
 
 /-- For an injective map `r : p → n`, the polynomial `pairedDetProd` on the first `card p` columns
 of variables at the constant family `(1 : Matrix n n ℂ).submatrix r id` is nonzero. -/
