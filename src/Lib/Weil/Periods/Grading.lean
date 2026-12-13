@@ -531,11 +531,11 @@ lemma mem_besselGroup_iff {g : G E ε} :
     cases Y.indexEquiv.symm i <;> rfl
   refine of_dual (dual ?_ ?_)
   · rw [hi_rev, gradeOf_stringReversal]
-    have hlt := hle.trans_lt (lt_of_not_ge hk)
-    split
+    have hlt : Y.gradeOf i < (if (Y.indexEquiv.symm k).isRight then 0 else 1) :=
+      hle.trans_lt (lt_of_not_ge hk)
+    split_ifs with hi
     · exact neg_nonneg.mpr (Int.lt_add_one_iff.mp (hlt.trans_le (by split <;> decide)))
-    · rename_i hi
-      rw [ite_eq_left (h_string.resolve_left hi)] at hlt
+    · rw [ite_eq_left (h_string.resolve_left hi)] at hlt
       exact Int.add_one_le_iff.mpr (neg_pos.mpr hlt)
   · rw [gradeOf_stringReversal, gradeOf_stringReversal]
     exact neg_le_neg hle
