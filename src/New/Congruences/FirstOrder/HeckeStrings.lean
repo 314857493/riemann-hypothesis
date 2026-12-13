@@ -255,14 +255,12 @@ lemma norm_coeff_comp_sub_charpoly_smul_lt_one {K n : Type*} [NormedField K] [Fi
     {i : ℕ} (h_lt : ‖(M.charpoly - H).coeff i‖ < 1) :
     ‖(C (u ^ card n) * H.comp (C u⁻¹ * X) - (u • M).charpoly).coeff i‖ < 1 := by
   have hu_ne : u ≠ 0 := norm_pos_iff.1 (one_pos.trans_eq hu.symm)
-  have h_smul : (u • M).charpoly = C (u ^ card n) * M.charpoly.comp (C u⁻¹ * X) := by
-    have h := congrArg (fun p : K[X] ↦ p.comp (C u⁻¹ * X))
-      (Matrix.charpoly_smul_comp_C_mul_X M u)
-    simpa only [comp_assoc, mul_comp, C_comp, X_comp, ← mul_assoc, ← C_mul,
-      mul_inv_cancel₀ hu_ne, C_1, one_mul, comp_X] using h
-  rw [h_smul, ← mul_sub, ← sub_comp, ← neg_sub M.charpoly H, neg_comp, mul_neg, coeff_neg,
-    coeff_C_mul, comp_C_mul_X_coeff]
-  simpa only [norm_neg, norm_mul, norm_pow, norm_inv, hu, inv_one, one_pow, one_mul, mul_one]
+  have h_coeff : (u • M).charpoly.coeff i * u ^ i = u ^ card n * M.charpoly.coeff i := by
+    simpa only [comp_C_mul_X_coeff, coeff_C_mul] using
+      congrArg (fun P : K[X] ↦ P.coeff i) (Matrix.charpoly_smul_comp_C_mul_X M u)
+  rw [coeff_sub, coeff_C_mul, comp_C_mul_X_coeff, inv_pow, ← mul_assoc,
+    ← div_eq_mul_inv, (eq_div_iff (pow_ne_zero i hu_ne)).2 h_coeff, ← sub_div, ← mul_sub]
+  simpa [norm_div, norm_mul, norm_pow, hu, norm_sub_rev] using h_lt
 
 /-- If `S : K[X]` mapped by an injective ring homomorphism `φ : K →+* L` annihilates a matrix
 `M : Matrix n n L`, and `(u • M).charpoly` has `1` as a root where `u : Lˣ` equals `φ a⁻¹`, then

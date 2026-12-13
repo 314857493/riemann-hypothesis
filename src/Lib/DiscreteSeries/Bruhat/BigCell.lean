@@ -246,19 +246,26 @@ lemma heisenbergElem_mem_intGL [IsHermitianUnit T.splitGram]
   exact add_mem (add_mem (he a) (mul_mem (he _) (hw a)))
     (mul_mem (sub_mem (mul_mem hμ (he _)) h_form) (single_mem_intVectors (inl j) a))
 
-/-- Let the form be unimodular over `R`. If `x a` and its inverse lie in `R` for every `a` with
-`P a` (`Ring.inverse` is `0` at non-units), then `weylOn P x` lies in `GL(R)`: this is the isometry
-that sends `e_a` to `x a • e*_a` and `e*_a` to `(star (x a))⁻¹ • e_a` on those floors `a` where
-`P a` holds and `x a` is a unit and fixes all other basis vectors. -/
-lemma weylOn_mem_intGL {R : Subring A} [IsStarStable R] (hT : IsUnimodular R T.splitGram)
+/-- If `x a` and its inverse lie in `R` for every `a` with `P a` (`Ring.inverse` is `0` at
+non-units), then `weylOn P x` lies in `GL(R)`: this is the isometry that sends `e_a` to
+`x a • e*_a` and `e*_a` to `(star (x a))⁻¹ • e_a` on those floors `a` where `P a` holds
+and `x a` is a unit and fixes all other basis vectors. -/
+lemma weylOn_mem_intGL {R : Subring A} [IsStarStable R]
     {P : ℕ → Prop} {x : ℕ → A} (hx : ∀ a : ℕ, P a → x a ∈ R ∧ Ring.inverse (x a) ∈ R) :
     (weylOn P x : T.G).val ∈ intGL 𝔰.BesselIndex R := by
-  refine mem_intGL_of_isIntMatrix hT fun a b ↦ ?_
-  simp only [weylOn, of_apply]
-  split_ifs with h_swap
-  exacts [(hx _ h_swap.1).1,
-    by rw [Ring.inverse_star]; exact IsStarStable.star_mem (hx _ h_swap.1).2,
-    zero_mem R, one_mem R, zero_mem R]
+  have h_integral (v : ℕ → A) (hv : ∀ a : ℕ, P a → v a ∈ R ∧ Ring.inverse (v a) ∈ R) :
+      IsIntMatrix R (weylOn P v : T.G).val.val := by
+    intro a b
+    simp only [weylOn, of_apply]
+    split_ifs with h_swap
+    exacts [(hv _ h_swap.1).1,
+      by rw [Ring.inverse_star]; exact IsStarStable.star_mem (hv _ h_swap.1).2,
+      zero_mem R, one_mem R, zero_mem R]
+  refine mem_intGL.2 ⟨h_integral x hx, ?_⟩
+  change IsIntMatrix R (weylOn P (star x) : T.G).val.val
+  exact h_integral (star x) fun a ha ↦
+    ⟨IsStarStable.star_mem (hx a ha).1,
+      by rw [Pi.star_apply, Ring.inverse_star]; exact IsStarStable.star_mem (hx a ha).2⟩
 
 omit [StarRing A] in
 /-- If the last column of a `(j + 1) × (j + 1)` matrix `M` has entry `x` at the bottom corner
@@ -383,7 +390,7 @@ lemma exists_eq_mul_floorWeyl_mul_of_mem_intGL {j : Fin 𝔰.ϱ} (hσ : σ ∈ f
     exists_besselU_mul_floorWeyl_of_mem_intGL hT hσ σ_int x hx x_int.2
   let g : T.G := σ⁻¹ * (a * floorWeyl j x.val)
   have g_int : g.val ∈ intGL 𝔰.BesselIndex R :=
-    mul_mem (inv_mem σ_int) (mul_mem a_int (weylOn_mem_intGL hT fun _ _ ↦ by
+    mul_mem (inv_mem σ_int) (mul_mem a_int (weylOn_mem_intGL fun _ _ ↦ by
       rw [Ring.inverse_unit]; exact x_int))
   obtain ⟨v', hv'⟩ : ∃ v', g⁻¹ * TraceOne.heisenbergElem j v' ∈ T.floorGroup (j + 1) :=
     exists_heisenbergElem_mem_floorGroup h_fix
@@ -427,7 +434,7 @@ theorem exists_integral_big_cell_decomp (hγ : γ.val ∈ intGL 𝔰.BesselIndex
     -- `w_p σ` is integral and has the same minors as `γ`, so the pivot is a unit of `R`
     rw [leadingMinor_frameGram_besselU_mul hu hu'] at h_one
     have w_int : (weylElem j p : T.G).val ∈ intGL 𝔰.BesselIndex R :=
-      weylOn_mem_intGL hT fun a ha ↦ by rw [Ring.inverse_unit]; exact p_int a ha
+      weylOn_mem_intGL fun a ha ↦ by rw [Ring.inverse_unit]; exact p_int a ha
     obtain ⟨y, hy, h_pivot⟩ : ∃ y ∈ R, σ.val (eStar j) (inl j) * y = 1 :=
       exists_pivot_mul_eq_one hT.isIntMatrix hσ (mul_mem w_int σ_int).isIntMatrix hd h_one
     let x : Aˣ := Units.mkOfMulEqOne (σ.val (eStar j) (inl j)) y h_pivot

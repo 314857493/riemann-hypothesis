@@ -408,9 +408,7 @@ lemma isClopen_setOf_isPrimitiveMatrix : IsClopen {y : Matrix n a F | IsPrimitiv
     have h_det : IsOpen {z : Matrix n a F | IsIntegralUnit (L * z).det} :=
       isOpen_setOf_isIntegralUnit.preimage (by fun_prop)
     filter_upwards [h_int.mem_nhds y_int, h_det.mem_nhds (by simp [hL])] with z z_int hz
-    obtain ⟨-, L', L'_int, hL'⟩ : IsPrimitiveMatrix O (L * z) :=
-      isPrimitiveMatrix_iff_int_and_unit_det.2 ⟨L_int.mul z_int, hz⟩
-    exact ⟨z_int, L' * L, L'_int.mul L_int, by rwa [L'.mul_assoc]⟩
+    exact (isPrimitiveMatrix_iff_int_and_unit_det.2 ⟨L_int.mul z_int, hz⟩).of_mul L_int z_int
 
 omit [Fintype a] [Fintype b] [DecidableEq b] in
 /-- A matrix `x` consists of the rows `a` of `k⁻¹` (`invLastRows`) for some `k` in `GL n O` exactly

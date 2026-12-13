@@ -242,14 +242,8 @@ lemma forall_ψf_mul_eq_one_iff {x : 𝔸f E} :
 
 /-- A finite adele all of whose multiples are integral is zero. -/
 lemma eq_zero_of_forall_mul_integral {a : 𝔸f E} (h_int : ∀ x : 𝔸f E, x * a ∈ Ô E) : a = 0 := by
-  -- `a` lies in every neighbourhood `U` of zero: `U` contains some `N * Ô E`, and `N⁻¹ * a ∈ Ô E`
-  suffices h_nhds : ∀ U ∈ nhds (0 : 𝔸f E), a ∈ U from pure_le_nhds_iff.1 h_nhds
-  intro U hU
-  obtain ⟨N, hN, h_sub⟩ : ∃ N : ℕ, N ≠ 0 ∧ ∀ x ∈ Ô E, (N : 𝔸f E) * x ∈ U :=
-    mem_nhds_zero_finAdele_iff.1 hU
-  obtain ⟨u, hu⟩ : ∃ u : (𝔸f E)ˣ, u = (N : 𝔸f E) := isUnit_natCast_finAdele hN
-  have h_mem : (N : 𝔸f E) * (↑u⁻¹ * a) ∈ U := h_sub _ (h_int _)
-  rwa [← hu, u.mul_inv_cancel_left] at h_mem
+  exact IsDedekindDomain.FiniteAdeleRing.eq_zero_of_forall_algebraMap_mul_mem_integralAdeles
+    (fun x ↦ h_int (algebraMap E (𝔸f E) x))
 
 /-- The pairing given by `ψf E`, the finite part of the standard additive character, separates
 finite adeles: if `ψf E (t * a) = ψf E (t * b)` for all finite adeles `t`, then `a = b`. -/

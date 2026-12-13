@@ -3,8 +3,9 @@ module
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.Topology.Separation.CompletelyRegular
+import TauCeti.GroupTheory.Index.DvdPow
 import TauCeti.NumberTheory.Padics.Complex.Basic
-public import New.Congruences.Lifting.CupProductBound
+public import New.Congruences.Lifting.KisinCokernelBound
 public import Lib.PadicComparison.Descent.TestCategory
 import Lib.ClassField.Places.TameInertia
 import Lib.PadicHodge.Crystalline.Regularity
@@ -569,13 +570,11 @@ lemma exists_normal_fixer_index_coprime {e : ℕ} {f : ℕ+} (hf : ¬p ∣ f)
   -- Every `g` raises a root of unity `ζ` to some power `p ^ n`, and `p ^ f ≡ 1`, so `g ^ f ∈ V`.
   have pow_mem_V (g : Gp p) : g ^ f.val ∈ V :=
     mem_V.mpr fun _ hζ ↦ pow_apply_eq_self_of_pow_sub_one hN g hζ
-  -- `f * N` kills the finite group `G_p / U`, whose order then divides a power of `f * N`.
-  have h_pgroup : IsPGroup (f * N) (Gp p ⧸ U.toSubgroup) := fun x ↦ ⟨1, by
-    obtain ⟨g, rfl⟩ := mk_surjective x
-    rw [pow_one, ← mk_pow, eq_one_iff, pow_mul]
-    exact pow_mem_U (pow_mem_V g)⟩
-  obtain ⟨m, hm⟩ : ∃ m, U.index ∣ (f * N) ^ m := by
-    simpa [Subgroup.index_eq_card] using h_pgroup.exists_card_dvd_pow
+  -- Every (f * N)-th power lies in U, so its index divides a power of f * N.
+  have : U.toSubgroup.FiniteIndex := ⟨Subgroup.index_ne_zero_of_finite⟩
+  obtain ⟨m, hm⟩ : ∃ m, U.index ∣ (f * N) ^ m :=
+    U.toSubgroup.exists_index_dvd_pow_of_forall_exists_pow_pow_mem fun g ↦
+      ⟨1, by rw [pow_one, pow_mul]; exact pow_mem_U (pow_mem_V g)⟩
   exact ⟨U, fun g ↦ by rw [mem_U, mem_V, fixes_roots_iff_fixesLambda], U_normal, .of_dvd_left hm
     ((hp.out.coprime_iff_not_dvd.2 (hp.out.not_dvd_mul hf hN)).symm.pow_left m)⟩
 
@@ -594,9 +593,9 @@ lemma exists_inertia_smul_z_eq_teichmuller (c : Chart)
     (hc_untilt_pow : c.varpiFlat.untilt ^ c.e = p) {x : OFlat}
     (hx_untilt_pow : x.untilt ^ c.e = p) :
     ∃ s ∈ inertiaGroup (Gp p) (intQpBar p), s • c.z.val = teichmuller p x := by
-  have h_trans {a b : PadicAlgCl p} {n : ℕ} (hn : 0 < n) (ha : a ^ n = p) (hb : b ^ n = a ^ n) :
+  have h_trans {a b : PadicAlgCl p} {n : ℕ} (ha : a ^ n = p) (hb : b ^ n = a ^ n) :
       ∃ g ∈ inertiaGroup (Gp p) (intQpBar p), g • a = b :=
-    isLocalGalois_padic.exists_inertia_smul_eq_of_pow_eq isUniformizer_ell hn (by simpa) hb
+    isLocalGalois_padic.exists_inertia_smul_eq_of_pow_eq isUniformizer_ell (by simpa) hb
   rw [c.z_eq_teichmuller]
   exact exists_smul_teichmuller_eq _ h_trans c.varpiFlat x c.e (by simp [hc_untilt_pow])
     (hx_untilt_pow.trans hc_untilt_pow.symm)
@@ -631,9 +630,14 @@ lemma pow_smul_z_eq_pow_mul {c : Chart} {g : Gp p} {ξ : WittFq c.f}
   | zero => simp
   | succ n ih => rw [pow_succ', mul_smul, ih, smul_mul', hg, hz, pow_succ, map_mul, mul_assoc]
 
-/-- An `e`-th root `ϖ` of `p` in `ℚ̄_p`, `e ≠ 0`, is an element of the ring of integers of `ℂ_p`. -/
-lemma exists_coe_eq_of_pow_eq_p {e : ℕ} (he : e ≠ 0) {ϖ : PadicAlgCl p}
+/-- An `e`-th root `ϖ` of `p` in `ℚ̄_p` belongs to the ring of integers of `ℂ_p`.
+The exponent is nonzero because `p` has norm less than one. -/
+lemma exists_coe_eq_of_pow_eq_p {e : ℕ} {ϖ : PadicAlgCl p}
     (hϖ : ϖ ^ e = p) : ∃ ϖ' : OC, ϖ'.val = ϖ ∧ ϖ' ^ e = p := by
+  have he : e ≠ 0 := by
+    rintro rfl
+    have hp_one : (p : PadicAlgCl p) = 1 := by simpa using hϖ.symm
+    simpa [hp_one] using PadicAlgCl.norm_p_lt_one p
   have h_norm : ‖ϖ‖ ≤ 1 := by
     simpa [← pow_le_one_iff_of_nonneg (norm_nonneg ϖ) he, ← norm_pow, hϖ] using
       (PadicAlgCl.norm_p_lt_one p).le
@@ -676,7 +680,7 @@ lemma exists_tameChart {e : ℕ} [Γ : GroupOverGp p]
   obtain ⟨ϖ, hϖ⟩ := IsSepClosed.exists_pow_nat_eq (p : PadicAlgCl p) e
   obtain ⟨a, ha⟩ := (HasEnoughRootsOfUnity.of_dvd (flatFq f) he).prim
   obtain ⟨U, hU, U_normal, index_coprime⟩ := exists_normal_fixer_index_coprime hf he hϖ
-  obtain ⟨ϖ', h_coe, hϖ'⟩ := exists_coe_eq_of_pow_eq_p (NeZero.ne e) hϖ
+  obtain ⟨ϖ', h_coe, hϖ'⟩ := exists_coe_eq_of_pow_eq_p hϖ
   obtain ⟨c, rfl, rfl, h_untilt⟩ := exists_chart_untilt_varpiFlat_eq f hϖ'
   have hc_untilt_pow : c.varpiFlat.untilt ^ c.e = p := h_untilt ▸ hϖ'
   have mem_U {g : Gp p} : g ∈ U ↔ c.FixesThetaZ g :=

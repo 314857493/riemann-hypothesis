@@ -96,7 +96,7 @@ lemma exists_isTameGeneratorFor (h : IsPlaceOver B v) : ∃ γ : G, IsTameGenera
     mod_cast by simp [ζ, mul_pow, (isPrimitiveRoot_rootPowHom_one ..).pow_eq_one]
   have h_galois := h.isLocalGalois_decompGroup G
   -- so some `γ` in inertia carries `y` to `ζ * y`
-  obtain ⟨γ, hγ, hγy⟩ := h_galois.exists_inertia_smul_eq_of_pow_eq hπ_local (pos m) hy_pow same_pow
+  obtain ⟨γ, hγ, hγy⟩ := h_galois.exists_inertia_smul_eq_of_pow_eq hπ_local hy_pow same_pow
   have h_act : unitsRep (γ : G) y = ζ + y := Additive.toMul.injective (Units.ext hγy)
   exact ⟨γ, hγ, π, y, h.isUniformizer_iff.2 hπ, hy, by rw [h_act, add_sub_cancel_right]⟩
 

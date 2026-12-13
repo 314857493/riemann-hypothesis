@@ -582,27 +582,19 @@ lemma mulVec_adjugate_top_eq_zero (hj : 𝔰.ϱ < j.val) (h_minor : leadingMinor
     μ *ᵥ (paddedLeading j Z).adjugate.col 𝔰.top = 0 := by
   set Y : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) E := paddedLeading j Z with hY
   set P : Matrix (Fin 𝔰.ϱ) (Fin (𝔰.ϱ + 1)) E := isotropicRows Z with hP_def
-  let α : Matrix (Fin (𝔰.ϱ + 1)) (Fin 𝔰.ϱ) E := Y.adjugate.submatrix id castSucc
-  have hP_adj (a : Fin 𝔰.ϱ) (b : Fin (𝔰.ϱ + 1)) :
-      (P * Y.adjugate) a b = if a.castSucc = b then Y.det else 0 :=
-    calc (P * Y.adjugate) a b = (Y * Y.adjugate) a.castSucc b := by
-          simp [hP_def, hY, Matrix.mul_apply, paddedLeading, a.is_lt.trans hj]
-      _ = _ := by simp [mul_adjugate, Matrix.one_apply]
+  have h_rows : P = isotropicRows Y := by
+    ext i k
+    simp [hP_def, hY, isotropicRows, paddedLeading, i.is_lt.trans hj]
   have h_last : P *ᵥ Y.adjugate.col 𝔰.top = 0 := by
-    ext a
-    exact (hP_adj a 𝔰.top).trans (ite_eq_right (castSucc_lt_last a).ne)
-  have hPα : P * α = Y.det • 1 := by
-    ext a b
-    exact (hP_adj a b.castSucc).trans (by simp [Matrix.one_apply])
+    ext i
+    rw [h_rows]
+    change (Y * Y.adjugate) i.castSucc 𝔰.top = 0
+    simp [mul_adjugate, castSucc_ne_last]
   have h_kill : (Pᴴ * μ) *ᵥ Y.adjugate.col 𝔰.top = 0 := by
     rw [← neg_eq_zero, ← neg_mulVec, ← h_gram, ← mulVec_mulVec, h_last, mulVec_zero]
-  have h_det : star Y.det ≠ 0 := by simpa [hY] using h_minor
-  have h_smul : star Y.det • μ *ᵥ Y.adjugate.col 𝔰.top = 0 :=
-    calc _ = ((P * α)ᴴ * μ) *ᵥ Y.adjugate.col 𝔰.top := by simp [hPα, smul_mulVec]
-      _ = αᴴ *ᵥ (Pᴴ * μ) *ᵥ Y.adjugate.col 𝔰.top := by
-        rw [conjTranspose_mul, mulVec_mulVec, Matrix.mul_assoc]
-      _ = 0 := by rw [h_kill, mulVec_zero]
-  exact (smul_eq_zero_iff_right h_det).1 h_smul
+  have h_inv : Y * Y⁻¹ = 1 := by simp [hY, h_minor]
+  apply (hasLeftInv_isotropicRows_conjTranspose h_inv).injective_mulVec
+  rw [← h_rows, mulVec_mulVec, h_kill, mulVec_zero]
 
 /-- The products of the isotropic vectors `e₁, …, e_ϱ` (the columns of `inclMatrix E Sum.inl`) with
 the frame `γ f` for the Gram matrix `S.ratGram` are the first `ϱ` rows of `S.frameProducts γ`. -/

@@ -220,12 +220,13 @@ lemma lintegral_fockMoment_smul_le {κ : Type*} [Fintype κ] [DecidableEq κ] {�
 /-! ### Approximation by polynomial vectors -/
 
 omit [DecidableEq ι] in
-/-- For reals s, t ≥ 0 and u in ℂ^ι with s ≤ (‖u‖ + 1)t, where ‖u‖ is the sup norm, the
-Gaussian absorbs the factor: s^N · ‖realVac u‖ ≤ exp(N²) · t^N, where
+/-- For real numbers `s, t` and `u` in ℂ^ι with `0 ≤ s ≤ (‖u‖ + 1)t`, where ‖u‖ is the sup
+norm, the Gaussian absorbs the factor: s^N · ‖realVac u‖ ≤ exp(N²) · t^N, where
 ‖realVac u‖ = exp(−Σ |u_i|² / 2). -/
-lemma pow_mul_realVac_le {s t : ℝ} {u : ι → ℂ} (h_le_mul : s ≤ (‖u‖ + 1) * t) (hs_nonneg : 0 ≤ s)
-    (ht_nonneg : 0 ≤ t) :
+lemma pow_mul_realVac_le {s t : ℝ} {u : ι → ℂ} (h_le_mul : s ≤ (‖u‖ + 1) * t) (hs_nonneg : 0 ≤ s) :
     s ^ N * ‖realVac u‖ ≤ Real.exp (N ^ 2) * t ^ N := by
+  have ht_nonneg : 0 ≤ t :=
+    nonneg_of_mul_nonneg_right (hs_nonneg.trans h_le_mul) (by positivity)
   -- Use `‖u‖ + 1 ≤ exp ‖u‖`; the exponents compare because `‖u‖ ^ 2 ≤ (star u ⬝ᵥ u).re`.
   have h_exp : -(Star.star u ⬝ᵥ u).re / 2 + N * ‖u‖ ≤ N ^ 2 := by
     nlinarith only [norm_sq_le_re_star_dotProduct_self u]
@@ -261,7 +262,7 @@ lemma pow_mul_realVac_mul_realVac_mul_exp_le (y w : ι → ℂ) :
     have h_norm_w_le : ‖w‖ ≤ ‖y‖ + ‖u‖ := by
       simpa [u, Pi.norm_def, ← ofReal_sub] using norm_le_insert (‖y ·‖) (‖w ·‖)
     nlinarith [norm_nonneg y, norm_nonneg u]
-  grw [h_sq, pow_mul_realVac_le N h_tri (by positivity) (by positivity)]
+  grw [h_sq, pow_mul_realVac_le N h_tri (by positivity)]
 
 /-- The monomial `∏ j, X (p j)` of a word `p : Fin k → ι`. -/
 private noncomputable def prodX {k : ℕ} (p : Fin k → ι) : MvPolynomial ι ℂ := ∏ j, .X (p j)

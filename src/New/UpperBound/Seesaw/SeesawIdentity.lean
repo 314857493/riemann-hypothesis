@@ -230,16 +230,7 @@ lemma integral_mul_liftY {j : ℕ} (hj : j < D.m) (z : D.ConjFormY (j + 1))
     ∫ h : New.G D.E (D.signsY (j + 1)), z h * liftY ϑ j f h ∂(D.spaceY (j + 1)).quotMeasure =
       ∫ g : New.G D.E (D.signsY j), transposedLiftY ϑ j z g * f g ∂(D.spaceY j).quotMeasure := by
   obtain ⟨h_up, h_down⟩ := isArrow_datumY ϑ hj
-  have h1 : ∀ h, z h * liftY ϑ j f h =
-      stdLevelIndex (levelY ϑ j) *
-        (z h * formLift (thetaKernelY ϑ j) _ _ (datumY ϑ j) f h) :=
-    fun _ => mul_left_comm _ _ _
-  have h2 : ∀ g, transposedLiftY ϑ j z g * f g =
-      stdLevelIndex (levelY ϑ j) *
-        (f g * formLift (thetaKernelY ϑ j).swap _ _ (datumY ϑ j) z g) :=
-    fun _ => (mul_assoc _ _ _).trans (congrArg _ (mul_comm _ _))
-  simp_rw [h1, h2, integral_const_mul]
-  rw [h_up.integral_mul_formLift_swap h_down]
+  exact h_up.integral_mul_smul_formLift_swap h_down (stdLevelIndex (levelY ϑ j)) f z
 
 /-- Let `ϑ` be a tame character and `u` an element of its level `levelY ϑ j`: an integral finite
 adelic point of `G_j = U(Y_j)` that reduces to `1` at the chosen places and at the places of the

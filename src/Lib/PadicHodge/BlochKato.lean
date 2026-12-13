@@ -483,12 +483,14 @@ lemma nsmul_zmodPowToUnits (x : QuotSpan ((p : ℤ_[p]) ^ m)) : p ^ m • zmodPo
 
 include hj h
 
+omit [IsTopologicalGroup Γ] in
 /-- Let j: Γ → G_p be an open embedding and T potentially crystalline, finite free over ℤ_p. For an
 additive map q from T to an additive group with any topology, with values killed by p^m, and x in
 `crysCocycles ρ`, the map q∘x is continuous. -/
 lemma crysCocycles.continuous_comp [TopologicalSpace μ] (q : T →+ μ) (hq : ∀ y : T, p ^ m • q y = 0)
     {x : Γ → T} (hx : x ∈ crysCocycles ρ) :
     Continuous (q ∘ x) := by
+  have := hj.isInducing.isTopologicalGroup 𝒥.toGp
   -- For `u` near `1`, `p ^ m` divides `x u` (`eventually_eq_pow_smul`), so `q` kills
   -- `x (g * u) - x g = ρ g (x u)`: the function `q ∘ x` is locally constant.
   refine (isLocallyConstant_of_eventually_mul ?_).continuous
@@ -499,6 +501,7 @@ lemma crysCocycles.continuous_comp [TopologicalSpace μ] (q : T →+ μ) (hq : �
 variable (e : ∀ (g : Γ) (x : T), q (ρ g x) = V.ρ g (q x))
   (k : q.ker = pPowMultiples T m)
 
+omit [IsTopologicalGroup Γ] in
 include e k in
 /-- For an additive map `q : T → V` that is equivariant (`e`) and has kernel `p ^ m T` (`k`), the
 reduction `q ∘ c` of a crystalline cocycle `c` is a continuous cocycle of `V`. Here `𝒥.toGp` is an
@@ -514,6 +517,7 @@ lemma IsPotentiallyCrystalline.comp_mem_Z1 {c : Γ → T} (hc : c ∈ crysCocycl
   intro g g'
   simp [apply_mul hc, e]
 
+omit [IsTopologicalGroup Γ] in
 /-- For an additive map q: T → V that is equivariant (`e`) and has kernel p^m T (`k`), the additive
 map sending a crystalline cocycle c to the continuous cocycle q∘c in Z¹(V). Here `𝒥.toGp` is an
 open embedding (`hj`) and `T` is potentially crystalline (`h`). -/
@@ -521,6 +525,7 @@ abbrev IsPotentiallyCrystalline.reducedCocycle : crysCocycles ρ →+ Z1 V.ρ :=
   AddMonoidHom.codRestrict ((q.compLeft Γ).domRestrict (crysCocycles ρ)) (Z1 V.ρ) fun ⟨_, hx⟩ ↦
     h.comp_mem_Z1 hj e k hx
 
+omit [IsTopologicalGroup Γ] in
 /-- The kernel of `New.Period.IsPotentiallyCrystalline.reducedCocycle` is `p ^ m` times the
 crystalline cocycles: a crystalline cocycle that is `p ^ m` times a function is `p ^ m` times a
 crystalline cocycle. Here `ρ` is the action of `Γ` on `T`, `q : T →+ V` maps to a discrete
@@ -779,11 +784,10 @@ lemma rank_comap_frob_sub_prod_eq {ι : Type} {k : ι → ℤ}
   let neg : Z × (ι → localFieldOf Γ) →ₗ[ℤ_[p]] Z × ({i // k i < 0} → localFieldOf Γ) :=
     id.prodMap (funLeft _ _ Subtype.val)
   have h_ker : (Z.subtype.prodMap (P.mkQ ∘ₗ w)).ker = neg.ker := by
-    ext ⟨z, a⟩
-    rw [mem_ker, mem_ker, prodMap_apply, prodMap_apply, Prod.mk_eq_zero, Prod.mk_eq_zero]
-    change (z : ι → Bmax) = 0 ∧ P.mkQ (w a) = 0 ↔ z = 0 ∧ (fun i : {i // k i < 0} ↦ a i.val) = 0
-    rw [ZeroMemClass.coe_eq_zero, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-    refine and_congr_right fun _ ↦ ?_
+    simp only [neg, ker_prodMap, Submodule.ker_subtype, ker_id]
+    congr 1
+    ext a
+    rw [mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, mem_ker]
     change (∃ x : ι → BdRPlus, N ((↑) ∘ x) = w a) ↔ (fun i : {i // k i < 0} ↦ a i.val) = 0
     rw [hP (w a), funext_iff]
     refine ⟨fun hi ⟨i, hk⟩ ↦ Subtype.ext ((coe_mem_hodgeFil_iff.mp (hi i)) (neg_pos.mpr hk)),
@@ -1105,18 +1109,11 @@ private lemma apply_eq_zero_of_add_eq_smul_bmax {c : Γ → ℤ_[p]} {y : Bmax}
     exact ⟨b, z, eq_add_of_sub_eq (by simpa [eq_comm, Algebra.smul_def] using hz)⟩
   -- Thus `p ^ n * y - x` is fixed by `φ` and lies in `BdRPlus`: it is a `p`-adic number `r`.
   have h_phi : frobEnd (p ^ n * y - x : Bmax) = p ^ n * y - x := by
-    have hx' : algebraMap Ainf Bmax (frobEnd x) - algebraMap Ainf Bmax x =
-        p ^ n * frobEnd y - p ^ n * y := by
-      have h1 : (frobEnd x - x : Ainf) = w := by rwa [pow_zero, one_mul] at hx
-      calc algebraMap Ainf Bmax (frobEnd x) - algebraMap Ainf Bmax x
-          = algebraMap Ainf Bmax (frobEnd x - x) := (map_sub ..).symm
-        _ = algebraMap Ainf Bmax w := congrArg (algebraMap Ainf Bmax) h1
-        _ = p ^ n * (frobEnd y - y) := by rw [← mul_one (algebraMap Ainf Bmax w), ← hw]
-        _ = p ^ n * frobEnd y - p ^ n * y := mul_sub ..
-    have h_fx : frobEnd (x : Bmax) = algebraMap Ainf Bmax (frobEnd x) :=
-      frobEnd_algebraMap x
-    rw [map_sub, map_mul, map_pow, map_natCast, h_fx, sub_eq_sub_iff_sub_eq_sub]
-    exact hx'.symm
+    have h_witt : frobEnd x - x = (w : Ainf) := by simpa using hx
+    have h_diff : p ^ n * (frobEnd y - y) = algebraMap Ainf Bmax (frobEnd x - x) := by
+      simpa only [h_witt, mul_one] using hw
+    rw [map_sub, map_mul, map_pow, map_natCast, frobEnd_algebraMap, sub_eq_sub_iff_sub_eq_sub]
+    simpa only [mul_sub, map_sub] using h_diff
   obtain ⟨r, hr⟩ : ∃ r : ℚ_[p], (r : Bmax) = p ^ n * y - x :=
     exists_padic_eq_of_frobEnd_fixed h_phi (x := p ^ n * (z + b) - x) <| by
       change algebraMap Bmax BdR (p ^ n * y - algebraMap Ainf Bmax x) =

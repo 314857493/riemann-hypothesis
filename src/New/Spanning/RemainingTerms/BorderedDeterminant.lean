@@ -392,6 +392,14 @@ abbrev IndexBelow : Type := {a : Fin 𝔰.ϱ // a.val < j}
 /-- The rows of `Z` that belong to the isotropic vectors of the frame. -/
 abbrev isotropicRows : Matrix (Fin 𝔰.ϱ) (Fin (𝔰.ϱ + 1)) R := Z.submatrix (castSucc (n := 𝔰.ϱ)) id
 
+/-- A right inverse of the full matrix gives a left inverse of the adjoint of its first rows. -/
+lemma hasLeftInv_isotropicRows_conjTranspose [CommRing R] [StarRing R]
+    {Y X : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) R} (h : Y * X = 1) :
+    HasLeftInv (isotropicRows Y)ᴴ := by
+  refine ⟨Xᴴ.submatrix castSucc id, ?_⟩
+  change (Xᴴ * Yᴴ).submatrix castSucc castSucc = 1
+  rw [← conjTranspose_mul, h, conjTranspose_one, submatrix_one _ (castSucc_injective _)]
+
 /-- The first `j` rows of `Z`, completed by rows of the identity matrix. -/
 def paddedLeading [Zero R] [One R] : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) R :=
   of fun a b ↦ if a.val < ↑j then Z a b else if a = b then 1 else 0

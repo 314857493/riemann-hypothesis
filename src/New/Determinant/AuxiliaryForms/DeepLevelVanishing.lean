@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Analysis.Normed.Ring.ProdSubProd
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Data.Rat.Cast.OfScientific
 import Mathlib.MeasureTheory.Integral.Pi
@@ -112,18 +113,16 @@ lemma norm_prod_conj_dsCoeff_inv_mul_sub_le {β δ : ℝ}
       _ ≤ β * δ := by
         gcongr
         exact (dist_eq_norm _ _).symm.trans_le ((dist_le_pi_dist u 1 w).trans hu)
-  have sub_le : ‖c (u⁻¹ * z) - c z‖ ≤ β * δ := (pi_norm_le_iff_of_nonempty _).2 factor_le
-  have norm_le_one (g : GInf D.E s) : ‖c g‖ ≤ 1 :=
-    (pi_norm_le_iff_of_nonempty _).2 fun w ↦ by simp [c, norm_dsCoeff_le_one (h_gap w)]
-  -- `prodMap` is the product map `c ↦ ∏ w, c w`, multilinear of norm `1`.
-  let prodMap : ContinuousMultilinearMap ℂ (fun _ : NumberField.InfinitePlace D.E ↦ ℂ) ℂ :=
-    .mkPiAlgebra ℂ (NumberField.InfinitePlace D.E) ℂ
-  calc ‖prodMap (c (u⁻¹ * z)) - prodMap (c z)‖
-    _ ≤ ‖prodMap‖ * D.f * max ‖c (u⁻¹ * z)‖ ‖c z‖ ^ (D.f - 1) * ‖c (u⁻¹ * z) - c z‖ :=
-      prodMap.norm_image_sub_le _ _
-    _ ≤ ‖prodMap‖ * β * 1 ^ (D.f - 1) * (β * δ) := by
-      grw [norm_le_one, norm_le_one, max_self, hfβ, sub_le]
-    _ = β * (β * δ) := by simp [prodMap]
+  have norm_le_one (g : GInf D.E s) (w : NumberField.InfinitePlace D.E) : ‖c g w‖ ≤ 1 := by
+    simp [c, norm_dsCoeff_le_one (h_gap w)]
+  calc ‖∏ w, c (u⁻¹ * z) w - ∏ w, c z w‖
+    _ ≤ ∑ w, ‖c (u⁻¹ * z) w - c z w‖ :=
+      TauCeti.norm_prod_sub_prod_le_sum_norm_sub univ
+        (fun w _ ↦ norm_le_one _ w) (fun w _ ↦ norm_le_one _ w)
+    _ ≤ ∑ _ : NumberField.InfinitePlace D.E, β * δ := sum_le_sum fun w _ ↦ factor_le w
+    _ ≤ β * (β * δ) := by
+      simpa [nsmul_eq_mul] using
+        mul_le_mul_of_nonneg_right hfβ (mul_nonneg β_nonneg (dist_nonneg.trans hu))
 
 variable {n A} {β m : ℝ}
 
@@ -441,8 +440,8 @@ lemma norm_realConv_translatedCoeff_le
         vol * sliceConst A α ω * S * (10 / m) := by
     rw [← poincare_period_translatedCoeff_eq_zero h_gap' h_orth x α]
     exact norm_poincare_period_sub_le hy hS Fact.out hy_level h_size.pow_le_norm_gridLevelGen
-      h_size.dim_le
-      h_size.rank_sq_lt h_gap' (by positivity) x h_large (h_size.places_le.trans h_size.beta_le_m)
+      h_size.dim_le h_size.rank_sq_lt h_gap' x h_large
+      (h_size.places_le.trans h_size.beta_le_m)
       (by linarith) ω α
   -- The positive volume `vol` of the level cancels.
   simpa [vol, measureReal_pos_of_isLevel, abs_of_pos, mul_assoc] using key

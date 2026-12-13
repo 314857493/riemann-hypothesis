@@ -428,10 +428,10 @@ lemma exists_stdLevel_eq_columns [HasEnoughRootsOfUnity E 5040] (g : Gf E n) (f 
   classical
   let X := inclMatrix (𝔸f E) f
   have hX : Xᴴ * (1 : Matrix n n (𝔸f E)) * X = 1 := by
-    simp [X, inclMatrix, Matrix.mul_apply, ← Matrix.ext_iff, Matrix.one_apply]
+    simpa [X] using (inclMatrix_gram_eq_one (R := 𝔸f E) (e := ⇑f) fun _ _ h ↦ f.injective h)
   have h_int : IsIntMatrix (Ô E) (g.val.val * X) := by
-    simpa [X, IsIntMatrix, inclMatrix, Matrix.mul_apply, Matrix.one_apply] using h
-  simpa [X, ← Matrix.ext_iff, inclMatrix, Matrix.mul_apply, Matrix.one_apply] using
+    simpa [X, mul_inclMatrix, IsIntMatrix] using h
+  simpa [X, mul_inclMatrix, ← Matrix.ext_iff] using
     witt_Ô_of_orthonormal hX ((U.gram_invariant g X X).trans hX)
       (by simp [X, IsIntMatrix, inclMatrix, ite_mem, Matrix.one_apply]) h_int
 

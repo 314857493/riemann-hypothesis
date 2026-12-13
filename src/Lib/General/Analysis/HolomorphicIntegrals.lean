@@ -239,21 +239,16 @@ lemma New.eq_fderiv_of_smul {𝕜 V W : Type*} [NontriviallyNormedField 𝕜]
     (P : V → W) (hP : DifferentiableAt 𝕜 P 0) {a : 𝕜} (ha : 1 < ‖a‖)
     (h_scale : ∀ x, P (a • x) = a • P x) (w : V) : P w = fderiv 𝕜 P 0 w := by
   have ha₀ : a ≠ 0 := norm_pos_iff.mp (zero_lt_one.trans ha)
-  have ha₁ : a ≠ 1 := by
-    intro h
-    simp [h] at ha
   have h_zero : P 0 = 0 := by
-    have h : (a - 1) • P 0 = 0 := by
-      rw [sub_smul, one_smul, ← h_scale, smul_zero, sub_self]
-    exact (smul_eq_zero.mp h).resolve_left (sub_ne_zero.mpr ha₁)
-  have h_inverse (x : V) : a • P (a⁻¹ • x) = P x := by
-    rw [← h_scale, smul_inv_smul₀ ha₀]
+    by_contra h
+    have ha₁ : a = 1 := (smul_left_inj h).mp (by rw [← h_scale, smul_zero, one_smul])
+    simp [ha₁] at ha
+  have h : Function.Semiconj P (a • ·) (a • ·) := h_scale
+  have h_pow (n : ℕ) (x : V) : P (a ^ n • x) = a ^ n • P x := by
+    simpa only [smul_iterate] using h.iterate_right n x
   -- The difference quotients along the shrinking vectors `(a ^ n)⁻¹ • w` all equal `P w`.
   have quotient_eq (n : ℕ) : a ^ n • (P (0 + (a ^ n)⁻¹ • w) - P 0) = P w := by
-    rw [zero_add, h_zero, sub_zero]
-    induction n with
-    | zero => simp
-    | succ n ih => rw [pow_succ, mul_inv_rev, mul_smul, mul_smul, h_inverse, ih]
+    rw [zero_add, h_zero, sub_zero, ← h_pow, smul_inv_smul₀ (pow_ne_zero n ha₀)]
   have h_norm : Filter.Tendsto (fun n : ℕ ↦ ‖a ^ n‖) .atTop .atTop := by
     simpa only [norm_pow] using tendsto_pow_atTop_atTop_of_one_lt ha
   exact tendsto_const_nhds_iff.1 ((hP.hasFDerivAt.lim w h_norm).congr quotient_eq)
@@ -370,11 +365,14 @@ run through `ℂ ^ κ` and `#κ ≥ 7`, and let `G` be positive definite. The in
 `C |det (G + vᴴ v)| ^ (-(#κ + #ι))` is at most `C |det S| ^ (-2 #κ) |det G| ^ (-#κ)`. -/
 lemma New.lintegral_norm_det_add_inv_pow_le {ι κ : Type} [Fintype ι] [DecidableEq ι] [Fintype κ]
     [DecidableEq κ] {S : Matrix ι ι ℂ} (hS : S.det ≠ 0) (c : Matrix ι κ ℂ) {G : Matrix κ κ ℂ}
-    (hG : G.PosDef) {C : ℝ} (hC : 0 ≤ C) (hκ : 7 ≤ card κ) :
+    (hG : G.PosDef) {C : ℝ} (hκ : 7 ≤ card κ) :
     ∫⁻ A : ι → κ → ℂ,
         ENNReal.ofReal (C * ‖(G + (S * of A + c)ᴴ * (S * of A + c)).det‖⁻¹ ^ (card κ + card ι)) ≤
       ENNReal.ofReal (C * (‖S.det‖⁻¹ ^ (2 * card κ) * ‖G.det‖⁻¹ ^ card κ)) := by
-  simp_rw [ENNReal.ofReal_mul hC]
+  have ofReal_mul_factor (x : ℝ) (hx : 0 ≤ x) :
+      ENNReal.ofReal (C * x) = ENNReal.ofReal C * ENNReal.ofReal x := by
+    rw [mul_comm C, ENNReal.ofReal_mul hx, mul_comm]
+  simp (disch := positivity) only [ofReal_mul_factor]
   rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   gcongr
   exact hG.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le_of_seven_le_card hS c hκ

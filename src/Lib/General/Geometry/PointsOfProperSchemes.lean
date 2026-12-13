@@ -375,7 +375,7 @@ lemma exists_etale_coordinates_of_smooth (d : ℕ) {Y : Scheme} (f : Y ⟶ Spec 
   rwa [MvPolynomial.aeval_unique g] at hg
 
 /-- Given a natural identification `t` of `PointsIn W A` with `A`-points of the base change `Wₖ`,
-an open immersion `j : Spec B ⟶ Wₖ` over `Spec k` (`hj`), and a `B`-point `y` of `W` with
+an open immersion `j : Spec B ⟶ Wₖ`, and a `B`-point `y` of `W` with
 `t y = j` (`hy`), an `A`-point `x` of `W` lies in the range of `pointMap y` if and only if `t x`
 lands in `j.opensRange`. -/
 private lemma mem_range_pointMap_iff_landsIn
@@ -389,11 +389,11 @@ private lemma mem_range_pointMap_iff_landsIn
       t (x.map φ) = specMap φ.hom ≫ t x)
     {B : CommAlg k} {j : Spec (.of B) ⟶ Limits.pullback W.hom (specMap (algebraMap R k))}
     [IsOpenImmersion j]
-    (hj : j ≫ snd W.hom (specMap (algebraMap R k)) = specMap (algebraMap k B))
     {y : PointsIn (R := R) W B} (hy : t y = j) (A : CommAlg k) (x : PointsIn W A) :
     x ∈ (Subfunctor.range (pointMap y)).obj A ↔ LandsIn (t x) j.opensRange := by
   have t_inj {A : CommAlg k} {x x' : PointsIn W A} (h_eq : t x = t x') : x = x' :=
     PointsIn.eq_of_left_eq (by rw [← t_fst, h_eq, t_fst])
+  have hj : j ≫ snd W.hom (specMap (algebraMap R k)) = specMap (algebraMap k B) := hy ▸ t_snd y
   rw [landsIn_opensRange]
   constructor
   · rintro ⟨⟨φ⟩, hφ : y.map φ = x⟩
@@ -434,7 +434,7 @@ lemma exists_etaleChart_of_smooth (d : ℕ)
   -- A point is the image of `y` under an algebra map iff it factors through `j`.
   have h_range (A : CommAlg k) (x : PointsIn W A) :
       x ∈ (Subfunctor.range (pointMap y)).obj A ↔ LandsIn (t x) j.opensRange :=
-    mem_range_pointMap_iff_landsIn t t_fst t_snd t_map hj hy A x
+    mem_range_pointMap_iff_landsIn t t_fst t_snd t_map hy A x
   have h_inj (A : CommAlg k) : Function.Injective fun φ : B ⟶ A ↦ y.map φ := by
     intro φ ψ (h_eq : y.map φ = y.map ψ)
     have h_spec : specMap (φ.hom : B →+* A) ≫ j = specMap (ψ.hom : B →+* A) ≫ j := by

@@ -100,14 +100,15 @@ lemma eventually_coeff_smul_eq (x : OFlat) (g : Gp p) (n : ℕ) :
   rw [OFlat.coeff_smul_eq, OFlat.coeff_smul_eq, Ideal.Quotient.eq]
   simpa [mem_span_singleton, valRingCp.dvd_iff_norm_le, dist_eq_norm] using h_dist.le
 
+section
+
+local instance : Valued CFlat (ValuationRing.ValueGroup OFlat CFlat) :=
+  Valued.mk' (ValuationRing.valuation OFlat CFlat)
+
 /-- For a prime `p` and the valuation topology on `C^♭`, the orbit map `g ↦ g • (x : CFlat)` of an
 integral element `x : OFlat` is continuous for the action of `Gp p`. -/
 private lemma continuous_smul_cFlat_of_oFlat (x : OFlat) :
-    letI : Valued CFlat (ValuationRing.ValueGroup OFlat CFlat) :=
-      mk' (ValuationRing.valuation OFlat CFlat)
     Continuous fun g : Gp p ↦ g • (x : CFlat) := by
-  let h_valued : Valued CFlat (ValuationRing.ValueGroup OFlat CFlat) :=
-    mk' (ValuationRing.valuation OFlat CFlat)
   refine continuous_iff_continuousAt.mpr fun g s hs ↦ ?_
   -- The type of this ball is left to Lean: written out, it is too slow to elaborate.
   obtain ⟨γ, h_ball⟩ := mem_nhds.mp hs
@@ -136,11 +137,7 @@ private lemma continuous_smul_cFlat_of_oFlat (x : OFlat) :
 
 /-- For the valuation topology on `C^♭`, the orbit map `g ↦ g • y` of each `y` is continuous. -/
 private lemma continuous_smul_cFlat (y : CFlat) :
-    letI : Valued CFlat (ValuationRing.ValueGroup OFlat CFlat) :=
-      mk' (ValuationRing.valuation OFlat CFlat)
     Continuous fun g : Gp p ↦ g • y := by
-  let h_valued : Valued CFlat (ValuationRing.ValueGroup OFlat CFlat) :=
-    mk' (ValuationRing.valuation OFlat CFlat)
   -- It is enough to treat an integral `x`, since every element is a quotient of two such.
   have cont_int (x : OFlat) : Continuous fun g : Gp p ↦ g • (x : CFlat) :=
     continuous_smul_cFlat_of_oFlat x
@@ -162,11 +159,6 @@ private lemma exists_maximalIdeal_smul_one_of_valuation_lt_one {y : CFlat}
   have h_inv : hu.unit⁻¹ • c • (1 : CFlat) = 1 := inv_smul_smul hu.unit 1
   rw [hc] at h_inv
   exact h_lt ⟨hu.unit.inv, h_inv⟩
-
-section
-
-local instance : Valued CFlat (ValuationRing.ValueGroup OFlat CFlat) :=
-  Valued.mk' (ValuationRing.valuation OFlat CFlat)
 
 /-- For the valuation topology on `C^♭`, each Witt coefficient of `(g • a - a) * d` depends
 continuously on `g : Gp p`. -/

@@ -1,7 +1,7 @@
 module
 
 import Mathlib.Data.Rat.Cast.OfScientific
-import TauCeti.NumberTheory.EffectiveBounds.ClassNumber.Basic
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ClassNumber
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SearchModulus
 public import New.Reduction.Data.AdmissibleData
 import New.Reduction.Data.LevelAndTwists
@@ -106,16 +106,13 @@ lemma q₂_le : (P.q₂ D.towerExp : ℝ) ≤ D.x ^ (33 * (P.q₀ * P.d)) := by
   rw [Data.x, D.exp_logX, Parameters.q₂]
   exact_mod_cast (TauCeti.OneSidedBound.primeSearchModulus_le (a := P.q₀ * P.d) hx hs)
 
-/-- The class number `h_E` of the CM field `E` of admissible data satisfies `log h_E ≤ x ^ 30`,
-where `x = exp logX` is the length of the prime sum. -/
+/-- The number of infinite places and the root discriminant of `E` are both at most `x¹²`.
+Tau Ceti's class number estimate at this scale gives `log h_E ≤ x³⁰`. -/
 lemma log_classNumber_le : log (NumberField.classNumber D.E) ≤ D.x ^ 30 := by
-  -- Tau Ceti bounds `h_E` by `|d_E| · 4^[E : ℚ]`, with `[E : ℚ] = 2 f`.
-  have h_classNumber := NumberField.classNumber_le_bound D.E
-  rw [abs_discr_eq_rootDiscr_pow, finrank_eq_two_mul_card_infinitePlace] at h_classNumber
-  -- The last step compares sizes: `f ≤ x¹²` and `log rd_E ≤ 12 log x`.
-  calc _ ≤ log ((D.rootDisc ^ D.f) ^ 2 * 4 ^ (2 * D.f)) :=
-        log_le_log (mod_cast NumberField.classNumber_pos D.E) h_classNumber
-    _ ≤ D.x ^ 30 := D.le_of_hasLogBound (by scale_grind D)
+  have h_places : (D.f : ℝ) ≤ D.x ^ 12 := D.le_of_hasLogBound
+  have h_root : D.rootDisc ≤ D.x ^ 12 := D.rootDisc_mem_Icc.2
+  rw [Data.x, D.exp_logX] at h_places h_root ⊢
+  exact TauCeti.OneSidedBound.log_classNumber_le D.E (by exact_mod_cast h_places) h_root
 
 /-! ### Weights
 

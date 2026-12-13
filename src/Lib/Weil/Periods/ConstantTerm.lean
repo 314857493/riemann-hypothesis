@@ -707,6 +707,28 @@ lemma constTerm_mul_of_zeroTerm_eq {n₀ : Type} [Fintype n₀] [DecidableEq n�
   rw [constTerm_eq_theta_zeroTerm D hD, constTerm_eq_theta_zeroTerm D hD, h_move]
   exact h_zero (homHeisenbergOp w' Ψ)
 
+omit [WeilData E] in
+/-- For `γ ∈ Y.ratBessel` and `δ ∈ V'.ratParabolic d`, the element `G.onHom (γ⁻¹, δ⁻¹)` acts on
+the positive-degree frame `D` by a rational matrix over `E`. -/
+private lemma exists_rat_actsOnFrame_onHom_inv {n₀ : Type} [Fintype n₀] [DecidableEq n₀]
+    {t₀ : n₀ → ℤˣ} {U : Space E n₀ t₀} (D : (V.hom V').Splitting U {r // 0 < Y.mapDegree d r})
+    (h_frame : D.k = inclMatrix E val) {γ : G E ε} {δ : G E ε'} (hγ : γ ∈ Y.ratBessel)
+    (hδ : δ ∈ V'.ratParabolic d) :
+    ∃ c : Matrix {r // 0 < Y.mapDegree d r} {r // 0 < Y.mapDegree d r} E,
+      D.ActsOnFrame (G.onHom (γ⁻¹, δ⁻¹)) (c.map toAdele) := by
+  obtain ⟨c, hc⟩ :=
+    ratCoordMatrix_mem_ratMatrices (G.onHom_mem_Gamma _ _ (inv_mem hγ).1 (inv_mem hδ).1)
+  have δ_tri : (V'.ratCoordMatrix δ⁻¹).BlockTriangular (-d ·) := (inv_mem hδ).2
+  have h_block (i l : ι' × ι) (hi : Y.mapDegree d i < 1) (hl : 0 < Y.mapDegree d l) :
+      (V.hom V').ratCoordMatrix (G.onHom (γ⁻¹, δ⁻¹)) i l = 0 := by
+    obtain h_lt | h_lt : d i.1 < d l.1 ∨ Y.gradeOf l.2 < Y.gradeOf i.2 := by lia
+    · simp [δ_tri (show -d l.1 < -d i.1 by lia)]
+    · simp [Y.hasDegreeGe_zero_of_mem_besselGroup hγ.2 l.2 i.2 (by lia)]
+  refine ⟨c.toSquareBlockProp (0 < Y.mapDegree d ·), ?_⟩
+  convert actsOnFrame_submatrix_ratCoordMatrix D h_frame h_block
+  rw [← hc]
+  rfl
+
 /-- Substitution law of the constant term for rational points. Let the weights `d` on `V'` be odd
 under the string reversal of `Y'`, let `γ` be a rational point of the Bessel group of `Y` and `δ`
 one of `V'.ratParabolic d`, that is, `δ` rational and, in rational coordinates, not lowering the
@@ -720,27 +742,14 @@ lemma constTerm_mul_of_mem_ratBessel (hd : ∀ b : ι', d (Y'.stringReversal b) 
         (V'.ratCoordMatrix δ⁻¹ * (w * V.ratCoordMatrix γ)) := by
   obtain ⟨m, s₀, U, D, h_frame⟩ := Y.exists_splitting_k_eq_inclMatrix hd
   refine constTerm_mul_of_zeroTerm_eq D h_frame (fun Ψ ↦ ?_) g h w
-  -- The substitution has a rational matrix `c` that keeps the maps of positive degree, so it is a
+  -- The substitution acts on the positive-degree frame by a rational matrix `c`, giving a
   -- rational change of variable in the mean.
-  obtain ⟨c, hc⟩ :=
-    ratCoordMatrix_mem_ratMatrices (G.onHom_mem_Gamma _ _ (inv_mem hγ).1 (inv_mem hδ).1)
-  have δ_tri : (V'.ratCoordMatrix δ⁻¹).BlockTriangular (-d ·) := (inv_mem hδ).2
-  have h_block (i l : ι' × ι) (hi : Y.mapDegree d i < 1) (hl : 0 < Y.mapDegree d l) :
-      (V.hom V').ratCoordMatrix (G.onHom (γ⁻¹, δ⁻¹)) i l = 0 := by
-    obtain h_lt | h_lt : d i.1 < d l.1 ∨ Y.gradeOf l.2 < Y.gradeOf i.2 := by lia
-    · simp [δ_tri (show -d l.1 < -d i.1 by lia)]
-    · simp [Y.hasDegreeGe_zero_of_mem_besselGroup hγ.2 l.2 i.2 (by lia)]
-  -- `cpos` is the block of `c` on the coordinates of positive degree.
-  let cpos : Matrix {r // 0 < Y.mapDegree d r} {r // 0 < Y.mapDegree d r} (𝔸 E) :=
-    (c.toSquareBlockProp (0 < Y.mapDegree d ·)).map toAdele
-  have h_acts : D.ActsOnFrame (G.onHom (γ⁻¹, δ⁻¹)) cpos := by
-    convert actsOnFrame_submatrix_ratCoordMatrix D h_frame h_block
-    rw [← hc]
-    rfl
-  have h_mean : (quotMean (ratVectors E _) fun v ↦ Ψ (D.kAdelic *ᵥ (cpos *ᵥ v))) =
+  obtain ⟨c, h_acts⟩ := exists_rat_actsOnFrame_onHom_inv D h_frame hγ hδ
+  have h_mean : (quotMean (ratVectors E _) fun v ↦ Ψ (D.kAdelic *ᵥ (c.map toAdele *ᵥ v))) =
       quotMean (ratVectors E _) fun v ↦ Ψ (D.kAdelic *ᵥ v) := by
-    simpa using quotMean_comp _ (toLin' cpos).toAddMonoidHom (D.isContPeriodic_along_k Ψ 0)
-      (map_mulVec_mem_ratVectors _) (mulVec_surjective_iff_isUnit.2 h_acts.isUnit)
+    simpa using quotMean_comp _ (toLin' (c.map toAdele)).toAddMonoidHom
+      (D.isContPeriodic_along_k Ψ 0) (map_mulVec_mem_ratVectors _)
+      (mulVec_surjective_iff_isUnit.2 h_acts.isUnit)
   simpa [D.zeroTerm_apply, ← h_acts, pairWeil_of_mem_Gamma _ _ _ _ hγ.1 hδ.1] using h_mean
 
 omit [Fintype X] [WeilData E] in

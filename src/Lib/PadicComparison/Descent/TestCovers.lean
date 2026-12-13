@@ -113,7 +113,7 @@ lemma isTest : IsTest c.ProdRing :=
 instance : IsAbsIntegrallyClosed c.ProdRing := c.isTest.toIsAbsIntegrallyClosed
 
 /-- Each cell of a `p`-adic test is integral perfectoid, hence so is its product ring. -/
-private lemma isIntegralPerfectoid_prodRing :
+lemma isIntegralPerfectoid_prodRing :
     TauCeti.Perfectoid.IsIntegralPerfectoid p c.ProdRing := by
   have (i : c.Index) : TauCeti.IsAbsolutelyIntegrallyClosed (c.Cell i) :=
     ⟨IsAbsIntegrallyClosed.exists_root⟩

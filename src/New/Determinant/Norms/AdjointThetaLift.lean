@@ -445,16 +445,13 @@ lemma DescentPair.blockFn_normSq : star O.blockFn ⬝ᵥ O.blockFn =
   have h_sq (x : Matrix n r (O.levelModulus 1).ResidueRing) :
       star (O.blockFn x) * O.blockFn x = ∏ i, ind i (e x i) := by
     rw [blockFn, residueBlockDatum, prod_sum_type]
-    split_ifs with h_chosen
-    · have h_one : ∏ i, ind (.inl i) (e x (.inl i)) = 1 :=
-        Finset.prod_eq_one fun i _ ↦ ite_eq_left (h_chosen i)
-      rw [h_one, one_mul, star_prod, ← prod_mul_distrib]
+    rw [show (∏ i : O.ChosenIndex, ind (.inl i) (e x (.inl i))) =
+      (if ∀ i : O.ChosenIndex, x.map (levelResidueAt (.inl i)) = inclMatrix _ O.incl
+       then 1 else 0) from Fintype.prod_boole]
+    split_ifs
+    · rw [one_mul, star_prod, ← prod_mul_distrib]
       exact Finset.prod_congr rfl fun i _ ↦ star_mulChar_det_mul_self _ _
-    · obtain ⟨i, hi⟩ : ∃ i : O.ChosenIndex, e x (.inl i) ≠ inclMatrix _ O.incl :=
-        not_forall.1 h_chosen
-      have h_zero : ∏ i, ind (.inl i) (e x (.inl i)) = 0 :=
-        prod_eq_zero (mem_univ i) (ite_eq_right hi)
-      rw [mul_zero, h_zero, zero_mul]
+    · rw [mul_zero, zero_mul]
   have h_chosen (i : O.ChosenIndex) : ∑ X, ind (.inl i) X = 1 := Fintype.sum_ite_eq' _ fun _ ↦ 1
   have h_twist (i : O.TwistIndex) : ∑ X, ind (.inr i) X =
       Nat.card (GL r (ResField (O.twistPlace i))) * (O.twistPlace i).q ^ (O.rankDiff * card r) := by

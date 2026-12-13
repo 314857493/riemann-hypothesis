@@ -372,7 +372,7 @@ lemma encard_le_of_vecMul_mem_smul {α π : Type} [Fintype π] {r l : ℕ} {B : 
   have h_class (C : Set α) (hC : C ⊆ B)
       (h_rows : ∀ a ∈ C, ∀ b ∈ C, W a - W b ∈ colLattice (Ô E) A.valᵀ) :
       C.encard ≤ ENNReal.ofReal (genIndex d.val ^ l) := by
-    refine (encard_le_of_coloring (fun a (_ : Unit) ↦ rest a) (submoduleIndex_smul_ne_zero hd)
+    refine (encard_le_of_coloring (fun a (_ : Unit) ↦ rest a) (submoduleIndex_smul_ne_zero (c := d))
       (fun a ha _ ↦ h_rest_int a (hC ha)) (x := 1) fun D hD _ _ h_rest ↦ ?_).trans_eq ?_
     · have h_single : D.encard ≤ 1 := Set.encard_le_one_iff.2 fun a b ha hb ↦
         h_unique a (hC (hD ha)) b (hC (hD hb)) (h_rows a (hD ha) b (hD hb)) (h_rest a ha b hb ())

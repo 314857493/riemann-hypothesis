@@ -115,6 +115,7 @@ abbrev Lagrangian : Type :=
 
 variable {S p} (D₁ : S.Splitting S₁ r) {A : Matrix n r E}
 
+/-- The slice at `0` is the zero term: `D₁.homSlice T 0 = (D₁.homSource T).zeroTerm`. -/
 lemma homSlice_zero : D₁.homSlice T 0 = (D₁.homSource T).zeroTerm := by
   ext
   simp [homSlice]

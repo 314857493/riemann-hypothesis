@@ -413,7 +413,7 @@ lemma exists_length_cocycles_le (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x)
       Nat.card (D.cocycles ∅) * Nat.card (n → QuotSpan a) ^ d ≤
         Nat.card (D.relations R) * Nat.card (n → QuotSpan a) *
           ∏ v ∈ D.localPrimes, Nat.card (D.localCocycles v)⟩ :=
-    D.exists_card_cocycles_le hN.ne_bot T.cyclotomicChar_γ h_comm h_fix
+    D.exists_card_cocycles_le T.cyclotomicChar_γ h_comm h_fix
       (T.tiedSetting_avoids hp hV hN ha A)
   have hP₀ : P₀ ∈ placesDividing E P₀.q := P₀.asIdeal.absNorm_mem
   have hR : R \ {P₀, star P₀} = R := by

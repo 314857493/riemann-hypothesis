@@ -231,13 +231,13 @@ attribute [local instance low] Fintype.ofFinite
 variable {p : outParam ℕ} [ThePrime p] (Γ : outParam (GroupOverGp p))
 
 /-- Let C be a closed subgroup of G_p that is transitive on the n-th roots of π ∈ Q̄_p for every
-n > 0 (`h_transitive`). Let u, v ∈ O^♭ and e > 0 be such that the untilt u^♯ of u satisfies
+exponent n (`h_transitive`). Let u, v ∈ O^♭ and e > 0 be such that the untilt u^♯ of u satisfies
 (u^♯)^e = π and the untilt of v has the same e-th power. Then some g in C sends the Teichmüller
 lift [u] to [v]. -/
 lemma exists_smul_teichmuller_eq (C : Subgroup (Gp p)) [hC : IsClosed (C : Set (Gp p))]
     {π : PadicAlgCl p}
     (h_transitive :
-      ∀ {x y : PadicAlgCl p} {n : ℕ}, 0 < n → x ^ n = π → y ^ n = x ^ n → ∃ g ∈ C, g • x = y)
+      ∀ {x y : PadicAlgCl p} {n : ℕ}, x ^ n = π → y ^ n = x ^ n → ∃ g ∈ C, g • x = y)
     (u v : OFlat) (e : ℕ) [NeZero e] (hu : (u.untilt ^ e).val = π)
     (hv : v.untilt ^ e = u.untilt ^ e) :
     ∃ g ∈ C, g • teichmuller p u = teichmuller p v := by
@@ -267,7 +267,7 @@ lemma exists_smul_teichmuller_eq (C : Subgroup (Gp p)) [hC : IsClosed (C : Set (
   have hX_ne (n : ℕ) : (X n).Nonempty := by
     have h_pow_eq : b v n ^ (p ^ n * e) = b u n ^ (p ^ n * e) := by simp [hb_pow, hv]
     obtain ⟨g, hg_C, hg_smul⟩ : ∃ g ∈ C, g • b u n = b v n :=
-      h_transitive (pos _) (hb_pow u rfl n) h_pow_eq
+      h_transitive (hb_pow u rfl n) h_pow_eq
     have hg_root : ((g • b u n : PadicAlgCl p) : ℂ_[p]) = (v.untiltRoot n).val := by
       rw [hg_smul, hb v hv n]
     exact ⟨g, hg_C, hg_root⟩
@@ -334,11 +334,11 @@ lemma chart_isChartOf : k.chart.IsChartOf Γ.overGp.toGp := by
 end KummerChart
 
 /-- Let Γ act on Q̄_p through j : Γ → G_p, and let c be a chart whose element ϖ^♭ of O^♭ has untilt
-π₀ ∈ Q̄_p. If j(Γ) is transitive on the n-th roots of π₀ for every n > 0, then for every l some
+π₀ ∈ Q̄_p. If j(Γ) is transitive on the n-th roots of π₀ for every exponent n, then for every l some
 g ∈ Γ moves z = [ϖ^♭] to [ε]^l z. -/
 lemma Chart.exists_smul_z_eq_of_transitive (c : Chart) (Γ : Type) [Group Γ] [𝒥 : OverGp Γ p]
     {π₀ : PadicAlgCl p}
-    (h_transitive : ∀ {x y : PadicAlgCl p} {n : ℕ}, 0 < n → x ^ n = π₀ → y ^ n = x ^ n →
+    (h_transitive : ∀ {x y : PadicAlgCl p} {n : ℕ}, x ^ n = π₀ → y ^ n = x ^ n →
       ∃ g ∈ 𝒥.toGp.range, g • x = y)
     (h_untilt : (c.varpiFlat.untilt : ℂ_[p]) = π₀) (l : ℕ) :
     ∃ g : Γ, 𝒥.toGp g • (c.z : Ainf) = teichmuller p epsTilt ^ l * c.z := by
@@ -480,12 +480,12 @@ private lemma exists_kummerChart_of_chart (Γ : Type) [Group Γ] [𝒥 : OverGp 
     · obtain ⟨n, hn⟩ := h_lift ⟨_, h⟩
       simpa [hn, hκ, ← coe_eq, Subtype.ext_iff] using c.smul_theta_of_fixesThetaZ hσ ⟨_, n, rfl⟩
   -- the inertia group of `K`, inside `toGp.range`, is transitive on the roots of `π`
-  have h_roots {x y : PadicAlgCl p} {n : ℕ} (hn : 0 < n)
+  have h_roots {x y : PadicAlgCl p} {n : ℕ}
       (hx : x ^ n = ((π : localFieldOf Γ) : PadicAlgCl p)) (hy : y ^ n = x ^ n) :
       ∃ g ∈ 𝒥.toGp.range, g • x = y := by
     obtain ⟨g, -, hg_smul⟩ := L.exists_inertia_smul_eq_of_pow_eq
       (π := .mk0 π.val (mod_cast hπ.ne_zero)) (isUniformizer_iff_irreducible.mpr ⟨_, hπ⟩)
-      hn hx hy
+      hx hy
     exact ⟨g, g.prop, hg_smul⟩
   have h_kummer (l : ℕ) : ∃ g : Γ, 𝒥.toGp g • (c.z : Ainf) = teichmuller p epsTilt ^ l * c.z :=
     c.exists_smul_z_eq_of_transitive Γ h_roots (by simp [hu, hκ, coe_eq]) l

@@ -10,6 +10,7 @@ import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import Mathlib.Topology.Separation.Connected
 import TauCeti.NumberTheory.Padics.PrincipalUnits
 public import TauCeti.Topology.Algebra.Group.Generation.ModKer
+import TauCeti.Topology.CompactOpen
 public import Lib.Speed
 
 /-!
@@ -65,15 +66,11 @@ lemma New.exists_openNormalSubgroup_apply_eq {Γ Y X : Type*} [Group Γ] [Topolo
     [IsTopologicalGroup Γ] [CompactSpace Γ] [TopologicalSpace Y]
     [CompactSpace Y] [TopologicalSpace X] [DiscreteTopology X] {f : Γ × Y → X} (hf : Continuous f) :
     ∃ U : OpenNormalSubgroup Γ, ∀ u ∈ U, ∀ y : Y, f (u, y) = f (1, y) := by
-  -- Project the clopen set of failures to `Γ`. The projection is open and, since `Y` is compact,
-  -- closed, so its complement is a clopen neighbourhood of `1`.
-  have h_bad : IsClopen {p : Γ × Y | f p ≠ f (1, p.snd)} :=
-    (isClopen_discrete {x : X × X | x.fst ≠ x.snd}).preimage (hf.prodMk (by fun_prop))
-  have h_good : IsClopen (Prod.fst '' {p : Γ × Y | f p ≠ f (1, p.snd)})ᶜ :=
-    ⟨(isOpenMap_fst _ h_bad.isOpen).isClosed_compl,
-      (isClosedMap_fst_of_compactSpace _ h_bad.isClosed).isOpen_compl⟩
-  simpa [Set.subset_def] using
-    IsTopologicalGroup.exist_openNormalSubgroup_sub_clopen_nhds_of_one h_good (by simp)
+  -- Since Y is compact and X is discrete, the map u ↦ f(u, ·) has a clopen fiber at 1.
+  let g := (⟨f, hf⟩ : C(Γ × Y, X)).curry
+  obtain ⟨U, hU⟩ := IsTopologicalGroup.exist_openNormalSubgroup_sub_clopen_nhds_of_one
+    ((isClopen_discrete {g 1}).preimage g.continuous) (show 1 ∈ g ⁻¹' {g 1} from rfl)
+  exact ⟨U, fun u hu y ↦ DFunLike.congr_fun (hU hu) y⟩
 
 /-- Two elements x and y have the same class modulo the principal ideal (a) if and only if a divides
 x − y. -/

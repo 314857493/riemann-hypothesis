@@ -12,6 +12,7 @@ import TauCeti.RingTheory.MvPolynomial.Rescale
 import Std.Tactic.BVDecide.Normalize.Bool
 public import TauCeti.MeasureTheory.Measure.Lebesgue.PieriCone
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 public import New.UpperBound.ElementaryDivisors.RootLemma
 import Lib.General.Measure.IntegralOperators
 import Lib.LocalGL.Green.CuspidalFunctions
@@ -222,11 +223,10 @@ lemma FrobeniusCycle.sum_eq_of_coeff_polyAction_monomial
   have h_linear (x : Fin k × ZMod N) : IsWeightedHomogeneous c (T.polyAction g (X x)) (c x) := by
     rw [polyAction_X]
     exact .sum _ _ _ fun b _ ↦ (isWeightedHomogeneous_X K c (b, x.2)).C_mul _
-  have h_homogeneous : IsWeightedHomogeneous c (T.polyAction g (monomial γ 1))
-      (∑ x : Fin k × ZMod N, γ x • c x) := by
-    simpa [monomial_eq, Finsupp.prod_pow] using
-      IsWeightedHomogeneous.prod univ _ _ fun x _ ↦ (h_linear x).pow (γ x)
-  simpa [c, weight_eq_sum, sum_prod_type] using h_homogeneous hε
+  have h_deg : weight c ε = weight c γ := by
+    rw [aeval_unique (T.polyAction g)] at hε
+    exact IsWeightedHomogeneous.aeval (isWeightedHomogeneous_monomial c γ 1 rfl) h_linear hε
+  simpa [c, weight_eq_sum, sum_prod_type] using h_deg
 
 /-! ### Powers -/
 

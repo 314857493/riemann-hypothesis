@@ -564,25 +564,25 @@ private lemma isPrime_ker_of_dvd_total {S₀ R B : Type*} [CommRing S₀] [CommR
   exact (h_total x y).elim (fun h ↦ .inr (eq_zero_of_dvd h h_mul))
     (fun h ↦ .inl (eq_zero_of_dvd h ((mul_comm _ _).trans h_mul)))
 
-/-- For a map `f : R →ₐ[S₀] A` of perfect `S₀`-algebras with `(p : A) = 0`, the saturation of the
-image of `f` by its nonzerodivisors in `A` is again a perfect ring. -/
+omit [ThePrime p] in
+/-- The saturation of the image of a map between perfect rings by the nonzerodivisors in the
+image is perfect. -/
 private lemma perfectRing_saturation_range {S₀ R A : Type} [CommRing S₀] [CommRing R] [CommRing A]
     [Algebra S₀ R] [Algebra S₀ A] [hR : PerfectRing R p] [hA : PerfectRing A p]
-    (hA_char : (p : A) = 0) (f : R →ₐ[S₀] A) :
+    (f : R →ₐ[S₀] A) :
     PerfectRing (f.range.saturation (f.range.toSubmonoid ⊓ nonZeroDivisors A) inf_le_left) p := by
-  have : IsReduced A := isReduced_of_perfectRing hA
-  have : IsReduced (f.range.saturation (f.range.toSubmonoid ⊓ nonZeroDivisors A) inf_le_left) :=
-    ⟨fun ⟨x, _⟩ ⟨n, hn⟩ ↦ Subtype.ext (IsReduced.eq_zero x ⟨n, congrArg Subtype.val hn⟩)⟩
-  have hV_char :
-      (p : f.range.saturation (f.range.toSubmonoid ⊓ nonZeroDivisors A) inf_le_left) = 0 :=
-    Subtype.ext hA_char
-  refine perfectRing_of_pow_surjective hV_char fun ⟨y, hy⟩ ↦ ?_
+  have h_inj : Function.Injective
+      (fun x : f.range.saturation (f.range.toSubmonoid ⊓ nonZeroDivisors A) inf_le_left ↦ x ^ p) :=
+    fun x y h ↦ Subtype.ext (hA.bijective_frobenius.injective (congrArg Subtype.val h))
+  refine ⟨⟨h_inj, fun ⟨y, hy⟩ ↦ ?_⟩⟩
   obtain ⟨y, rfl⟩ := hA.bijective_frobenius.surjective y
+  obtain rfl | hp := Nat.eq_zero_or_pos p
+  · exact ⟨1, Subtype.ext (by simp)⟩
   obtain ⟨v, ⟨hv_range, hv_nzd⟩, hvy⟩ := hy
   obtain ⟨x, hx : f x = v ^ (p - 1) * (v * y ^ p)⟩ := mul_mem (pow_mem hv_range (p - 1)) hvy
   obtain ⟨x, rfl⟩ : ∃ r : R, r ^ p = x := hR.bijective_frobenius.surjective x
   have h_pow : f x ^ p = (v * y) ^ p := by
-    rw [← map_pow, hx, ← mul_assoc, pow_sub_one_mul out, mul_pow]
+    rw [← map_pow, hx, ← mul_assoc, pow_sub_one_mul hp.ne', mul_pow]
   exact ⟨⟨y, v, ⟨hv_range, hv_nzd⟩, x, hA.bijective_frobenius.injective h_pow⟩, rfl⟩
 
 /-- Let `f : R →ₐ[S₀] A` map into an integral domain `A`, and let `y`, `z` lie in the saturation of
@@ -651,7 +651,7 @@ lemma exists_perfect_valuationRing_factor {ψ : a.obj →ₐ[S] d.obj} {k : d.ob
   let V : Subalgebra S (d.obj ⧸ RingHom.ker k) :=
     f.range.saturation (f.range.toSubmonoid ⊓ nonZeroDivisors _) inf_le_left
   have hV_perf : PerfectRing V p :=
-    perfectRing_saturation_range natCast_eq_zero_of_algebra_oFlat f
+    perfectRing_saturation_range f
   have hV_val : ValuationRing V := valuationRing_saturation_range f fun x y ↦
     (hψ_total x y).imp (map_dvd (mkₐ S (RingHom.ker k))) (map_dvd (mkₐ S (RingHom.ker k)))
   -- `α` is `f` with values in `V`, and `β` is `k` on `V`; `k ∘ ψ = β ∘ α` by definition.

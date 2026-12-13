@@ -292,6 +292,7 @@ def IsOperatorOf (f : G → ℂ) : Prop :=
 
 variable {π K T}
 
+/-- For `k ∈ K`, left translation by `k` preserves `indicator K 1`. -/
 lemma indicator_subgroup_mul_left {k g : G} :
     k ∈ K → indicator K 1 (k * g) = (indicator K 1 g : ℂ) := by
   aesop (add simp [indicator, mul_mem_cancel_left])
@@ -605,8 +606,7 @@ lemma exists_isHeckeFunctionRelation (h_retract : IsLocalRetraction a r S)
       isHeckeFunction_basicDoubleCoset m
     refine (hs i).heckeFun_mul h_finite (map_heckeSplit (hu x) m
       (mulLeft ℂ (F i ∘ r) * mulRight ℂ (indicator C 1)) fun g hg ↦ ?_)
-    have h_subset : {u x} ⊆ S.conjClosureᶜ := singleton_subset_iff.2 (h_off x)
-    have h_trivial : r g = 1 := h_ker.ge (supportedOn_compl.le (supportedOn_mono h_subset hg))
+    have h_trivial : r g = 1 := h_ker.ge (supportedOn_singleton_le_trivialOn (h_off x) hg)
     simp [indicator_subgroup_mul_left, hx hg, h_trivial, leftTranslation, funext_iff]
 
 end Family

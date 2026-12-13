@@ -423,7 +423,7 @@ lemma Gauge.exists_center_of_isNear (a : Fin 𝔰.ϱ) {g y n₀ ν₀ : T.G}
     exists_floorGroup_mul_unipotentBelow (partialUnitriangularGroup_anti a.val.le_succ hξ)
   have ht_mem : t ∈ partialUnitriangularGroup (a + 1) ⊓ floorGroup a :=
     ⟨(mul_mem_cancel_right (unipotentBelow_le_partialUnitriangularGroup hν)).1 hξ, ht⟩
-  have hν_succ : ν ∈ unipotentBelow (a + 1) := by grind
+  have hν_succ : ν ∈ unipotentBelow (a + 1) := unipotentBelow_le_succ hν
   refine ⟨t, ht_mem, ν, hν_succ, Γ.hasMatrixSize_boxSet h_box, ?_⟩
   rintro n hn ⟨μ, hμ, hy⟩
   -- Put `δ = n n₀⁻¹`; the translating element is `t δ t⁻¹`.
@@ -435,17 +435,20 @@ lemma Gauge.exists_center_of_isNear (a : Fin 𝔰.ϱ) {g y n₀ ν₀ : T.G}
     have h_inner : r * δ * r⁻¹ ∈ floorUnipotent a := mul_mem (mul_mem hr hδ) (inv_mem hr)
     have h_outer : s * (r * δ * r⁻¹) * s⁻¹ ∈ floorUnipotent a :=
       conj_mem_floorUnipotent h_inner s hs
-    simpa [δ, mul_assoc] using h_outer
+    exact (show s * r * n * (s * r * n₀)⁻¹ = s * (r * δ * r⁻¹) * s⁻¹ by
+      dsimp only [δ]; group) ▸ h_outer
   -- The translate is `t δ ν ν₀ n₀ y`, and `κ = t ν μ δ (ν ν₀)⁻¹ δ⁻¹ t⁻¹` moves it to `t ν μ n y`.
   let κ : T.G := t * (ν * μ * (δ * (ν * ν₀)⁻¹ * δ⁻¹)) * t⁻¹
   have h_conj : δ * (ν * ν₀)⁻¹ * δ⁻¹ ∈ unipotentBelow a :=
     conj_mem_unipotentBelow hδ.1 (inv_mem (mul_mem hν hν₀))
   have hκ : κ ∈ unipotentBelow a := conj_mem_unipotentBelow ht (mul_mem (mul_mem hν hμ) h_conj)
   have h_close : t * n * (t * n₀)⁻¹ * (t * ν * (ν₀ * (n₀ * y))) ∈ Γ.closeBelow a (t * ν * g) :=
-    ⟨κ, hκ, by simpa [κ, δ, mul_assoc] using hy⟩
+    ⟨κ, hκ, by convert hy using 1; dsimp only [κ, δ]; group⟩
   have h_start : (t * ν * g)⁻¹ * (t * ν * (ν₀ * (n₀ * y))) ∈ Γ.positionsOfSize := by
-    simpa [mul_assoc] using hy₀
-  simpa [mul_assoc] using Γ.exists_lift_of_mem_closeBelow a h_box h_start h_move h_close
+    convert hy₀ using 1; group
+  have h_inv : (t * n * (t * n₀)⁻¹)⁻¹ = t * n₀ * (t * n)⁻¹ := by group
+  rw [← h_inv]
+  exact Γ.exists_lift_of_mem_closeBelow a h_box h_start h_move h_close
 
 /-- One floor up. Let `Γ` be a gauge (size bounds for the place data `F`), `k` a pairing kernel for
 `F` whose twist `d` commutes with G^(j) = `floorGroup j`, and `j ≤ l ≤ ϱ`. The cut square
@@ -469,8 +472,8 @@ lemma Gauge.lintegral_cutSquare_le {k : T.G → T.G → ℂ} {d : T.G} {l : ℕ}
       unfold closeMass
       fun_prop
     have h_zero : ∫⁻ n : T.G, Γ.closeMass l g (n * y) ∂heisenbergMeasure l = 0 := by
-      simpa (disch := fun_prop) [closeMass, ascConv, lintegral_mconv_symm, mul_assoc]
-        using h_closeMass
+      rw [closeMass, ascConv, lintegral_mconv_symm (by fun_prop)] at h_closeMass
+      simpa only [closeMass, mul_assoc] using h_closeMass
     calc ∫⁻ n : T.G, Γ.cutSquare k l g (n * y) ∂heisenbergMeasure l
         ≤ ∫⁻ n : T.G, ∞ * Γ.closeMass l g (n * y) ∂heisenbergMeasure l :=
           lintegral_mono fun n ↦ inf_le_left

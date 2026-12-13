@@ -352,6 +352,21 @@ lemma EtaleChart.exists_linearEquiv_coordinate_jetTangent :
 
 end
 
+/-- Normalizing the tangent polynomial at `1` divides out both its constant factor and
+`det S`: evaluation at `1` gives `P 0 * det S`. Composing with `S⁻¹` accounts for the
+same determinant factor before coordinates are chosen. -/
+private lemma det_tangent_normalization {T : Type} [AddCommGroup T] [Module k T]
+    (S : T ≃ₗ[k] T) {P : Polynomial k} (hP_one : P.eval 1 ≠ 0)
+    (hP_eval : ∀ r : k, P.eval r = P.eval 0 * (1 - r • (1 - S.toLinearMap)).det) (t : k) :
+    ((1 - t • (1 - S.toLinearMap)) ∘ₗ S.symm.toLinearMap).det = P.eval t / P.eval 1 := by
+  have hP_one_eq : P.eval 1 = P.eval 0 * S.toLinearMap.det := by
+    rw [hP_eval 1, one_smul, sub_sub_cancel]
+  have hP_zero : P.eval 0 ≠ 0 := left_ne_zero_of_mul (hP_one_eq.symm.trans_ne hP_one)
+  have h_det : ((1 - t • (1 - S.toLinearMap)) ∘ₗ S.symm.toLinearMap).det =
+      (1 - t • (1 - S.toLinearMap)).det / S.toLinearMap.det := by
+    rw [LinearMap.det_comp, S.det_coe_symm, div_eq_mul_inv]
+  rw [h_det, hP_eval t, hP_one_eq, mul_div_mul_left _ _ hP_zero]
+
 /-- Given a coordinate identification `D : T ≃ₗ[k] (Fin d → k)`, an invertible endomorphism `S` of
 `T`, and a polynomial `P` with `P r = P 0 * det (1 - r (1 - S))` and `P 1 ≠ 0`, there is a `d × d`
 matrix `M` with `det M = P t / P 1` and `t • D (φ - S φ) - D φ = M *ᵥ (D (φ - S φ) - D φ)` for
@@ -363,14 +378,8 @@ private lemma exists_matrix_det_eq_eval_div {T : Type} [AddCommGroup T] [Module 
       ∀ φ : T, t • D (φ - S φ) - D φ = M *ᵥ (D (φ - S φ) - D φ) := by
   let N : Module.End k T := (1 - t • (1 - S.toLinearMap)) ∘ₗ S.symm.toLinearMap
   refine ⟨(D.toLinearMap ∘ₗ N ∘ₗ D.symm.toLinearMap).toMatrix', ?_, fun φ ↦ ?_⟩
-  · -- The determinant is `det (1 - t (1 - S)) / det S = P t / P 1`.
-    have hP_one_eq : P.eval 1 = P.eval 0 * S.toLinearMap.det := by
-      rw [hP_eval 1, one_smul, sub_sub_cancel]
-    have hP_zero : P.eval 0 ≠ 0 := left_ne_zero_of_mul (hP_one_eq.symm.trans_ne hP_one)
-    have hN_det : N.det = (1 - t • (1 - S.toLinearMap)).det / S.toLinearMap.det := by
-      rw [LinearMap.det_comp, S.det_coe_symm, div_eq_mul_inv]
-    rw [LinearMap.det_toMatrix', LinearMap.det_conj, hN_det, hP_eval t, hP_one_eq,
-      mul_div_mul_left _ _ hP_zero]
+  · rw [LinearMap.det_toMatrix', LinearMap.det_conj]
+    exact det_tangent_normalization S hP_one hP_eval t
   · have h_N : N (-S φ) = t • (φ - S φ) - φ := by
       simp only [N, LinearMap.comp_apply, LinearEquiv.coe_coe, map_neg,
         LinearEquiv.symm_apply_apply, LinearMap.sub_apply, LinearMap.smul_apply,

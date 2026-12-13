@@ -588,14 +588,17 @@ open MeasureTheory ENNReal New
 variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
   {s : n → ℤˣ} {V : Space E n s} {e : GInf E s → ℂ}
 
-/-- For integrable measurable `e` and measurable `W i` with `∑' i, ‖W i x‖ₑ ≤ M < ⊤` for all `x`,
+/-- For integrable `e` and measurable `W i` with `∑' i, ‖W i x‖ₑ ≤ M < ⊤` for all `x`,
 right convolution by `e` commutes at every `g` with their countable sum. -/
-lemma New.tsum_realConv_eq (he : Integrable e) (he_meas : Measurable e) {ι : Type*} [Countable ι]
+lemma New.tsum_realConv_eq (he : Integrable e) {ι : Type*} [Countable ι]
     {W : ι → G E s → ℂ} (hW_meas : ∀ i, Measurable (W i)) {M : ℝ≥0∞} (hM : M ≠ ⊤)
     (h_le : ∀ g : G E s, ∑' i : ι, ‖W i g‖ₑ ≤ M) (g : G E s) :
     ∑' i : ι, realConv e (W i) g = realConv e (fun x ↦ ∑' i : ι, W i x) g := by
   simp only [realConv, ← tsum_mul_left]
-  refine (hasSum_integral_of_lintegral_tsum_lt_top ?_).tsum_eq
+  have h_meas (i : ι) :
+      AEStronglyMeasurable (fun x : GInf E s ↦ e x * W i (g * (x, 1))) :=
+    he.aestronglyMeasurable.mul (((hW_meas i).comp (by fun_prop)).aestronglyMeasurable)
+  refine (hasSum_integral_of_lintegral_tsum_lt_top ?_ h_meas).tsum_eq
   calc ∫⁻ x : GInf E s, ∑' i : ι, ‖e x * W i (g * (x, 1))‖ₑ
       ≤ ∫⁻ x : GInf E s, ‖e x‖ₑ * M := by
         simp only [eNorm_mul, ENNReal.tsum_mul_left]
@@ -621,7 +624,7 @@ theorem New.Space.exists_form_eq_tsum_of_fixesLeft (he : IsIdempotentKernel e)
     simpa using toReal_mono hM (eNorm_tsum_le_tsum_eNorm.trans (h_le g))
   -- Convolve term by term.
   have h_termwise (g : G E s) : ∑' i, realConv e (W i) g = realConv e (fun x ↦ ∑' i, W i x) g :=
-    tsum_realConv_eq he.integrable he.continuous.measurable hW_meas hM h_le g
+    tsum_realConv_eq he.integrable hW_meas hM h_le g
   simp only [h_termwise]
   exact exists_form_eq_realConv K
     ⟨(Measurable.tsum hW_meas).stronglyMeasurable, M.toReal, h_bounded⟩ h_invariant h_level he

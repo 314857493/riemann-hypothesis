@@ -317,15 +317,13 @@ lemma IsIrreducibleChar.extend_semidirect [Finite Γ] (hY : IsIrreducibleChar Y)
     have : Representation.IsIrreducible V.ρ := (FDRep.simple_iff_isIrreducible V).1 hV
     exact TauCeti.character_mem_irreducibleCharacters V.ρ
   have hΦ_mem : Φ ∈ TauCeti.virtualCharacters ℂ (G ⋊[α] Γ) := by
-    have hsub : ∀ f ∈ virtualChars ℤ (G ⋊[α] Γ),
-        f ∈ TauCeti.virtualCharacters ℂ (G ⋊[α] Γ) := by
-      intro f hf
-      induction hf using Submodule.span_induction with
-      | mem _ h => obtain ⟨V, rfl⟩ := h; exact TauCeti.character_mem_virtualCharacters V
-      | zero => exact zero_mem _
-      | add _ _ _ _ ha hb => exact add_mem ha hb
-      | smul n _ _ h => exact zsmul_mem h n
-    exact hsub Φ hΦ
+    -- Both definitions generate virtual characters from the genuine characters over `ℤ`.
+    have h_span : Submodule.span ℤ {f : (G ⋊[α] Γ) → ℂ | IsChar f} ≤
+        (TauCeti.virtualCharacters ℂ (G ⋊[α] Γ)).toIntSubmodule := by
+      apply Submodule.span_le.mpr
+      rintro _ ⟨V, rfl⟩
+      exact TauCeti.character_mem_virtualCharacters V
+    exact h_span hΦ
   let Y' : TauCeti.ClassFunction ℂ G :=
     ⟨Y, TauCeti.ClassFunction.mem_iff.2 hY.isChar.isClassFunction⟩
   let Θ : TauCeti.ClassFunction ℂ (G ⋊[α] Γ) :=
@@ -402,14 +400,17 @@ private lemma injective_conjRoot : Injective R.conjRoot := by
   have h_root : r δ = r γ := by simpa [IsRootChoice.conjRoot] using hc
   rw [R.root_injective h_root]
 
+omit [Finite G] in
 /-- For a choice of roots, `IsRootChoice.conjRoot` is a bijection onto the coset of `σ`: it is
 injective by `IsRootChoice.injective_conjRoot`, and both sides have `|ker π|` elements. -/
 private lemma bijective_conjRoot : Bijective R.conjRoot := by
+  let : Finite G := Finite.of_injective _ R.injective
   have h_card_le : Nat.card (π ⁻¹' {σ}) ≤ Nat.card ((π.ker ⧸ R.rangeInKer) × G) := by
     rw [R.card_preimage_eq, ← R.rangeInKer.index_mul_card, Nat.card_prod]
     exact mul_le_mul_right (Finite.card_range_le _) _
   exact R.injective_conjRoot.bijective_of_nat_card_le h_card_le
 
+omit [Finite G] in
 /-- For a choice of roots `r`, every element `s` of `E` over `σ` is conjugate to some `r γ` by an
 element of the kernel of `π`. -/
 lemma exists_conj_eq_of_map_eq {s : E} (hs : π s = σ) :
@@ -417,6 +418,7 @@ lemma exists_conj_eq_of_map_eq {s : E} (hs : π s = σ) :
   obtain ⟨⟨x, γ⟩, hc⟩ := R.bijective_conjRoot.surjective ⟨s, hs⟩
   exact ⟨x.out, γ, π.mem_ker.mp x.out.property, congrArg Subtype.val hc⟩
 
+omit [Finite G] in
 open scoped Classical in
 /-- For a choice of roots `r`, let `h` and `g` descend on the coset of `σ` to `f` and `f'` and be
 invariant under conjugation by the kernel of `π`. Then the index of the kernel times the mean of
@@ -427,6 +429,7 @@ lemma index_mul_finMean_eq_classInner {h g : E → ℂ} {f f' : G → ℂ}
     (hg_conj : ∀ s x : E, π x = 1 → g (x * s * x⁻¹) = g s) :
     π.ker.index * finMean (fun s : E ↦ if π s = σ then conj (h s) * g s else 0) =
       classInner f f' := by
+  let : Finite G := Finite.of_injective _ R.injective
   classical
   have h_index : (π.ker.index : ℂ) ≠ 0 := mod_cast index_ne_zero_of_finite
   calc
@@ -462,6 +465,7 @@ lemma restrict_subgroup (H : Subgroup E) {H₀ : Subgroup G}
   obtain ⟨a, ha⟩ : ∃ a : G, j a = u := R.mem_range_of_conj u γ δ hu (congrArg Subtype.val h_conj)
   exact ⟨⟨a, h_comap.le (by simp [mem_comap, ha])⟩, Subtype.ext ha⟩
 
+omit [Finite G] in
 /-- Given a choice of roots `r`, a function `g` on `E` that is invariant under conjugation by the
 kernel of `π` descends on the coset over `σ` to `g ∘ r`. -/
 lemma descendsOnCoset_comp (h_inv : ∀ s x : E, π x = 1 → g (x * s * x⁻¹) = g s) :
@@ -503,6 +507,7 @@ end IsRootChoice
 private lemma conj_classInner {X : Type*} (u v : X → ℂ) :
     conj (classInner u v) = classInner v u := by
   simp [classInner, ← finMean_conj, mul_comm]
+omit [Finite G] [Finite G'] in
 /-- Descent commutes with induction. Let `ρ₀ : G' → G` be compatible with `ρ : E' →* E`, with
 choices of roots on both sides. If the class function `h` descends to `f`, and the class function
 `F` is induced from `f` along `ρ₀` in the sense of Frobenius reciprocity (`hF`), then
@@ -515,6 +520,7 @@ lemma DescendsOnCoset.induce
     {F : G → ℂ} (hF_class : IsClassFunction F)
     (hF : ∀ χ : G → ℂ, IsClassFunction χ → classInner F χ = classInner f (χ ∘ ρ₀)) :
     DescendsOnCoset π σ j (induceClassFn π ρ h) F := by
+  let : Finite G := Finite.of_injective _ R.injective
   classical
   -- By `IsRootChoice.index_mul_finMean_eq_classInner` for the roots r', the value of the induced
   -- function at s is the pairing on G' of the count `δ ↦ conjCount π s (r δ)`, pulled back by ρ₀,

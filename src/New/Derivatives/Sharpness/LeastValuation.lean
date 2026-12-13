@@ -6,7 +6,7 @@ import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.Data.Finsupp.Prod
 import TauCeti.RingTheory.MvPowerSeries.CopySubst
 import TauCeti.RingTheory.MvPowerSeries.Derivative
-import TauCeti.RingTheory.MvPowerSeries.LowestTerm
+public import TauCeti.RingTheory.MvPowerSeries.LowestTerm
 import TauCeti.RingTheory.MvPowerSeries.Rescale
 import TauCeti.RingTheory.PowerSeries.Rescale
 import TauCeti.NumberTheory.Padics.FourSquares
@@ -70,33 +70,7 @@ open MvPowerSeries Finset Nat
 namespace New
 
 section LowestTerm
-variable {X R : Type} [Semiring R]
-
-/-- `c z ^ m` is the lowest term of `f` for the weight `w`: in weight at most that of `m`, the
-coefficients of `f` are those of the monomial `c z ^ m` (here `c = 0` is allowed). -/
-def IsLowestTerm (w : X → ℕ) (f : MvPowerSeries X R) (m : X →₀ ℕ) (c : R) : Prop :=
-  ∀ d : X →₀ ℕ, d.weight w ≤ m.weight w → coeff d f = (monomial m c).coeff d
-
-/-- The lowest term of a product is the product of the lowest terms: if `f` has lowest term
-`c * z ^ D` and `g` has lowest term `d * z ^ D'` for the weights `w`, then `f * g` has lowest term
-`(c * d) * z ^ (D + D')`. -/
-lemma IsLowestTerm.mul {w : X → ℕ} {f g : MvPowerSeries X R} {D D' : X →₀ ℕ} {c d : R}
-    (hf : IsLowestTerm w f D c) (hg : IsLowestTerm w g D' d) :
-    IsLowestTerm w (f * g) (D + D') (c * d) := by
-  classical
-  intro e he
-  -- Compare the coefficients of the two products at `e` term by term, over all `x + y = e`.
-  rw [← monomial_mul_monomial, coeff_mul, coeff_mul]
-  refine Finset.sum_congr rfl fun ⟨x, y⟩ hxy ↦ ?_
-  obtain rfl : x + y = e := mem_antidiagonal.1 hxy
-  rw [map_add, map_add] at he
-  by_cases hx : x.weight w ≤ D.weight w
-  · by_cases hy : y.weight w ≤ D'.weight w
-    · rw [hf x hx, hg y hy]
-    · -- `y` is heavier than `D'`, so `x` is lighter than `D` and both first factors vanish.
-      rw [hf x hx, coeff_monomial_ne (fun h ↦ by subst h; omega), zero_mul, zero_mul]
-  · -- `x` is heavier than `D`, so `y` is lighter than `D'` and both second factors vanish.
-    rw [hg y (by omega), coeff_monomial_ne (fun h ↦ by subst h; omega), mul_zero, mul_zero]
+variable {X R : Type} [CommSemiring R]
 
 /-- If `c z^m` is the lowest term of `f` for `w`, the coefficient at `m` after right
 multiplication by `g` is `c` times the constant coefficient of `g`. -/
@@ -113,25 +87,10 @@ lemma IsLowestTerm.coeff_mul_right {w : X → ℕ}
       have ha : a.weight w ≤ m.weight w := by
         rw [← hsum, map_add]
         exact Nat.le_add_right _ _
-      rw [hf a ha]
+      rw [isLowestTerm_iff.mp hf a ha]
     _ = c * g.constantCoeff := by simp [coeff_monomial_mul, coeff_zero_eq_constantCoeff_apply]
 
 end LowestTerm
-
-/-- If each factor `f i` has lowest term `c i * z ^ α i` for the weights `w`, then the product of
-the `f i` has lowest term `(∏ c i) * z ^ (∑ α i)`. -/
-lemma IsLowestTerm.prod {X R ι : Type} [CommSemiring R] {w : X → ℕ} {s : Finset ι}
-    {f : ι → MvPowerSeries X R} {α : ι → X →₀ ℕ} {c : ι → R}
-    (hf : ∀ i ∈ s, IsLowestTerm w (f i) (α i) (c i)) :
-    IsLowestTerm w (∏ i ∈ s, f i) (∑ i ∈ s, α i) (∏ i ∈ s, c i) :=
-  MvPowerSeries.isLowestTerm_iff.mp
-    (MvPowerSeries.IsLowestTerm.prod fun i hi ↦ MvPowerSeries.isLowestTerm_iff.mpr (hf i hi))
-
-/-- If `f` has lowest term `c * z ^ α`, then `f ^ k` has lowest term `c ^ k * z ^ (k • α)`. -/
-lemma IsLowestTerm.pow {X R : Type} [CommSemiring R] {w : X → ℕ} {f : MvPowerSeries X R}
-    {α : X →₀ ℕ} {c : R} (hf : IsLowestTerm w f α c) (k : ℕ) :
-    IsLowestTerm w (f ^ k) (k • α) (c ^ k) := by
-  simpa using IsLowestTerm.prod (s := range k) fun _ _ ↦ hf
 
 /-- The substitution `F ↦ F (∑ a_k z_k)` of a linear combination of copies `z_k` of the variables
 `z`, with the same coefficients `a_k` for all variables. The copy `k` of the variable `x` is the
@@ -489,6 +448,7 @@ private lemma isLowestTerm_sum_smul_subst_linearSeries [DecidableEq X]
     {μ : J → X → ℂ_[p]} {c : J → ℂ_[p]} {x : X} {s : ℂ_[p]}
     (hc : ∀ x' : X, ∑ i : J, c i * μ i x' = if x = x' then s else 0) :
     IsLowestTerm (fun _ : X ↦ 1) (∑ i, c i • y.subst (linearSeries (μ i))) (.single x 1) s := by
+  rw [isLowestTerm_iff]
   intro β hβ
   have hβ_deg : β.degree ≤ 1 := by
     rwa [← Finsupp.degree_eq_weight_one, Finsupp.degree_single] at hβ
@@ -551,7 +511,7 @@ lemma leastValLE_zero_of_span [DecidableEq X] {μ : J → X → ℂ_[p]}
   have h_one_copy : C.LeastValLE μ m 1 ν 0 :=
     ⟨fun _ ↦ ∏ x, G x ^ ν x, fun _ ↦ prod_mem fun x _ ↦ pow_mem (hG_mem x) _, fun _ ↦ ν,
       Fin.sum_univ_one _, by
-        rw [neg_zero, Real.rpow_zero, Fin.prod_univ_one, h_low.coeff_mul_right,
+        rw [neg_zero, Real.rpow_zero, Fin.prod_univ_one, IsLowestTerm.coeff_mul_right h_low _,
           constantCoeff_thetaProd, mul_one, norm_prod,
           prod_eq_one fun x _ ↦ by rw [norm_pow, hs, one_pow]]⟩
   rw [← add_zero ν, ← add_zero (0 : ℝ)]

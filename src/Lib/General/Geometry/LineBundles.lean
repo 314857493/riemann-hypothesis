@@ -469,17 +469,24 @@ lemma ofSection_fromSpecStalk {x : X} (hx : x ∈ U) (s : Γ(X, U)) :
       Subsingleton.elim _ (𝟙 _)]
   rw [ofSection_eq (landsIn_fromSpecStalk hx), h_eval]
 
-/-- A point of `U` lands in the basic open of the section `s` exactly when the value of `s` there
+/-- A point lands in the basic open of the section `s` exactly when the value of `s` there
 is a unit. -/
-lemma landsIn_basicOpen (h : LandsIn t U) (s : Γ(X, U)) :
-    LandsIn t (X.basicOpen s) ↔ IsUnit (ofSection s A t) := by
-  -- The preimage of the basic open of `s` is the basic open of its value `a` in `A`, and the
-  -- latter is all of `Spec A` exactly when `a` generates the unit ideal.
-  have h_preimage : t ⁻¹ᵁ X.basicOpen s = PrimeSpectrum.basicOpen (evalSection t h s) := by
-    rw [← top_inf_eq (t ⁻¹ᵁ X.basicOpen s), ← basicOpen_appLE t ⊤ U h s]
-    exact basicOpen_eq_of_affine' (t.appLE U ⊤ h s)
-  rw [LandsIn, top_le_iff, h_preimage, ofSection_eq h]
-  exact PrimeSpectrum.basicOpen_eq_top_iff _
+lemma landsIn_basicOpen (s : Γ(X, U)) : LandsIn t (X.basicOpen s) ↔ IsUnit (ofSection s A t) := by
+  by_cases h : LandsIn t U
+  · -- The inverse image is the basic open of the value of `s` in `A`.
+    have h_preimage : t ⁻¹ᵁ X.basicOpen s = PrimeSpectrum.basicOpen (evalSection t h s) := by
+      rw [← top_inf_eq (t ⁻¹ᵁ X.basicOpen s), ← basicOpen_appLE t ⊤ U h s]
+      exact basicOpen_eq_of_affine' (t.appLE U ⊤ h s)
+    rw [LandsIn, top_le_iff, h_preimage, ofSection_eq h]
+    exact PrimeSpectrum.basicOpen_eq_top_iff _
+  · have : Nontrivial A := by
+      rcases subsingleton_or_nontrivial A with hA | hA
+      · let : Subsingleton A := hA
+        exact (h fun y _ ↦ isEmptyElim (show PrimeSpectrum A from y)).elim
+      · exact hA
+    rw [ofSection_eq_zero h]
+    exact ⟨fun ht ↦ (h (ht.mono (X.basicOpen_le s))).elim,
+      fun h_unit ↦ (not_isUnit_zero h_unit).elim⟩
 
 /-- The value at `t` of the pull-back of a global section `c` along `p : Y ⟶ X` is the value of `c`
 at `t ≫ p`. -/
@@ -496,21 +503,26 @@ lemma ofSection_topIso_hom (c : Γ(U, ⊤)) (x : Spec A ⟶ U.toScheme) :
 /-- The affine line `Spec ℤ[T]` used to turn regular functions into scheme morphisms. -/
 private abbrev affineLine : Scheme := Spec (CommRingCat.of (FreeCommRing (Fin 1)))
 
+/-- The first projection from the pullback of an open inclusion lands in that open after
+composing with `p`. -/
+private lemma landsIn_pullback_fst (p : Y ⟶ X) {Z : Scheme} (r : Z ⟶ Limits.pullback p U.ι) :
+    LandsIn ((r ≫ fst p U.ι) ≫ p) U := by
+  simpa only [assoc, condition] using landsIn_comp_incl (t := r ≫ snd p U.ι)
+
 /-- Glue local regular functions `f a` on `p ⁻¹ᵁ U ⊓ V a` that agree on the fibres of `p` into a
 morphism `q : Limits.pullback p U.ι ⟶ affineLine` evaluating to `f a` on `fst p U.ι ⁻¹ᵁ V a`. -/
 private lemma exists_hom_affineLine_pullback (p : Y ⟶ X) {V : κ → Y.Opens} (hV : IsOpenCover V)
     (f : κ → PointFn Y) (hf : ∀ a : κ, IsRegularOn (f a) (p ⁻¹ᵁ U ⊓ V a))
     (h : ∀ (a b : κ) (A : CommRingCat) (t s : Spec A ⟶ Y), t ≫ p = s ≫ p → LandsIn (t ≫ p) U →
-      LandsIn t (V a) → LandsIn s (V b) → f a A t = f b A s)
-    (in_U : ∀ {Z : Scheme} (r : Z ⟶ Limits.pullback p U.ι), LandsIn ((r ≫ fst p U.ι) ≫ p) U) :
+      LandsIn t (V a) → LandsIn s (V b) → f a A t = f b A s) :
     ∃ q : Limits.pullback p U.ι ⟶ affineLine,
       ∀ (a : κ) (A : CommRingCat) (t : Spec A ⟶ Limits.pullback p U.ι),
         LandsIn t (fst p U.ι ⁻¹ᵁ V a) →
         t ≫ q = specMap (FreeCommRing.lift ![f a A (t ≫ fst p U.ι)]) := by
   refine exists_hom_of_cover (isOpenCover_preimage hV _) _ fun i j A B φ t hi hj ↦ ?_
   have natural : f j B ((map φ ≫ t) ≫ fst p U.ι) = φ (f i A (t ≫ fst p U.ι)) := by
-    rw [← hf i φ _ (landsIn_inf.2 ⟨in_U t, landsIn_preimage.1 hi⟩), ← assoc]
-    exact h j i B _ _ rfl (in_U _) hj (landsIn_preimage.1 (hi.comp _))
+    rw [← hf i φ _ (landsIn_inf.2 ⟨landsIn_pullback_fst p t, landsIn_preimage.1 hi⟩), ← assoc]
+    exact h j i B _ _ rfl (landsIn_pullback_fst p _) hj (landsIn_preimage.1 (hi.comp _))
   rw [← map_comp]
   -- both ring maps send the variable to the value in `natural`
   refine congrArg Spec.map (CommRingCat.hom_ext (FreeCommRing.hom_ext fun k ↦ ?_))
@@ -529,13 +541,11 @@ lemma exists_ofSection_glue (p : Y ⟶ X) [Flat p] [Surjective p] [QuasiCompact 
   -- A function is a morphism to the affine line `affineLine = Spec ℤ[T]`. Glue the `f a` to a
   -- morphism `q` on `p ⁻¹ᵁ U`, descend it along the effective epimorphism `p ⁻¹ᵁ U → U`, and pull
   -- back `T`.
-  have in_U {Z : Scheme} (r : Z ⟶ Limits.pullback p U.ι) : LandsIn ((r ≫ fst p U.ι) ≫ p) U := by
-    simpa only [assoc, condition] using landsIn_comp_incl (t := r ≫ snd p U.ι)
   obtain ⟨q, hq⟩ : ∃ q : Limits.pullback p U.ι ⟶ affineLine,
       ∀ (a : κ) (A : CommRingCat) (t : Spec A ⟶ Limits.pullback p U.ι),
         LandsIn t (fst p U.ι ⁻¹ᵁ V a) →
         t ≫ q = specMap (FreeCommRing.lift ![f a A (t ≫ fst p U.ι)]) :=
-    exists_hom_affineLine_pullback p hV f hf h in_U
+    exists_hom_affineLine_pullback p hV f hf h
   -- By `h`, the morphism `q` is constant on the fibres of `p`.
   have descends {Z : Scheme} (a b : Z ⟶ Limits.pullback p U.ι)
       (hab : a ≫ snd p U.ι = b ≫ snd p U.ι) : a ≫ q = b ≫ q := by
@@ -547,7 +557,8 @@ lemma exists_ofSection_glue (p : Y ⟶ X) [Flat p] [Surjective p] [QuasiCompact 
         LandsIn ((r ≫ b) ≫ fst p U.ι) (V i.2) := by simpa using hr
     have h_image : ((r ≫ a) ≫ fst p U.ι) ≫ p = ((r ≫ b) ≫ fst p U.ι) ≫ p := by
       simp [condition, reassoc_of% hab]
-    rw [← assoc, ← assoc, hq i.1 A _ ha, hq i.2 A _ hb, h i.1 i.2 A _ _ h_image (in_U _) ha hb]
+    rw [← assoc, ← assoc, hq i.1 A _ ha, hq i.2 A _ hb,
+      h i.1 i.2 A _ _ h_image (landsIn_pullback_fst p _) ha hb]
   let d : U.toScheme ⟶ affineLine := desc (snd p U.ι) q descends
   let T : Γ(affineLine, ⊤) := (ΓSpecIso _).inv (FreeCommRing.of 0)
   refine ⟨U.topIso.hom (d.appTop T), fun a A t ht hta ↦ ?_⟩
@@ -780,11 +791,11 @@ lemma IsSection.isFrame_of_eq_mul [Surjective p] {r : κ → PointFn X}
     refine le_of_cover (L.pull p).isOpenCover fun a B x ha hx ↦ ?_
     have hxa : LandsIn (x ≫ p) (L.opens a) := by simpa using ha
     have hxi : LandsIn (x ≫ p) (M.opens i) := by simpa using hx
-    rw [landsIn_preimage, landsIn_basicOpen hxi, hc B _ hxi, h_eq i a B x hxi hxa]
+    rw [landsIn_preimage, landsIn_basicOpen, hc B _ hxi, h_eq i a B x hxi hxa]
     exact (u_unit (i, a) B x (by simp [hxi, hxa])).mul (s_unit a B (x ≫ p) hxa)
   have h_le : M.opens i ≤ X.basicOpen c := p.surjective.forall.2 h_preimage
   rw [← hc A t ht]
-  exact (landsIn_basicOpen ht c).1 (ht.mono h_le)
+  exact (landsIn_basicOpen c).1 (ht.mono h_le)
 
 /-- Let `π : Y ⟶ X` be flat, surjective and quasi-compact, and let `u` be a section of the
 pullback of `M ⊗ L⁻¹` along `π` whose value at a point of `Y` depends only on its image in `X`.

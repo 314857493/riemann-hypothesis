@@ -5,10 +5,11 @@ import Mathlib.RingTheory.Coalgebra.IsFrobenius
 import Mathlib.RingTheory.HopfAlgebra.Basic
 import Mathlib.RingTheory.PiTensorProduct
 import TauCeti.Algebra.BigOperators.Finset.Periodic
+import TauCeti.Algebra.Group.Hom.TwistedNorm
 import TauCeti.LinearAlgebra.Matrix.Determinant.IdealDivisibility
 public import Lib.GaloisRep.BaseChange.Defs
 import Lib.Adelic.Adeles.AdditiveCharacter
-import TauCeti.RingTheory.ProfiniteRing
+import TauCeti.RingTheory.Hilbert90.Profinite
 
 /-!
 # Hilbert 90 for GL_n and units under tame actions on Artinian, finite or profinite rings
@@ -28,10 +29,9 @@ natural number `M ≠ 0`, for `N` in a set of the hyperfilter.
   coboundary of an element `≡ 1 mod m`, for `GL n` and for units.
 * `New.IsTameAtLevel.exists_prod_range_pow_apply_eq`: a fixed unit `≡ 1 mod m` is the norm of a unit
   `≡ 1 mod m`.
-* `New.IsProfiniteRing.exists_algHom_semiconj`, `New.IsProfiniteRing.finite_quotient_natCast`,
-  `New.isTameAtLevel_quotientNatMap`, bundled in
-  `New.IsTameAtLevel.exists_algHom_semiconj_quotientNatMap`: a limit map from the finite quotients
-  `R ⧸ (N !)` reduces the profinite case to the finite one.
+
+The profinite cases of matrix Hilbert 90 and norm surjectivity use Tau Ceti's results for
+tame actions on profinite rings, which pass to the limit over the finite quotients.
 
 ## Relation to the literature
 
@@ -88,15 +88,9 @@ lemma IsTameAtLevel.mem_of_forall_sub_mem (h_tame : IsTameAtLevel σ p m) {i : �
 `y ↦ m * σ y` sends `x` to the norm `∏ i < p, (σ ^ i) m` times `(σ ^ p) x`. -/
 lemma iterate_mul_apply :
     ∀ x : R, (fun y : R ↦ m * σ y)^[p] x = (∏ i ∈ range p, (σ ^ i) m) * (σ ^ p) x := by
-  -- one more step multiplies by `m` and shifts every factor of the norm by `σ`
-  induction p with
-  | zero => simp
-  | succ p ih =>
-    intro x
-    rw [iterate_succ_apply', ih, map_mul, map_prod, prod_range_succ', pow_zero, RingHom.coe_one,
-      id_eq]
-    simp only [RingHom.coe_pow, iterate_succ_apply']
-    ring
+  intro x
+  simpa only [MonoidHom.twistedNorm_ringHom_eq_prod_pow, RingHom.coe_pow] using!
+    MonoidHom.iterate_mul_map_eq_twistedNorm_mul (σ : R →* R) m p x
 
 /-- If Gal(L/K) is finite, every K-automorphism σ of the field L is tame (`New.IsTameAtLevel`) at
 level 1, with exponent the order of σ. -/
@@ -138,6 +132,7 @@ lemma IsTameAtLevel.of_sq_eq_one_of_isUnit_sub (hσ : σ ^ 2 = 1) (hx : IsUnit (
     have h_mem : x - σ x ∈ P := sub_mem_comm_iff.mp (by simpa using h_triv x)
     exact P.mem_of_dvd hx.dvd h_mem
 
+/-- If `σ ^ p = 1`, the norm `∏ i ∈ range p, (σ ^ i) x` is fixed by `σ`. -/
 lemma isFixedPt_prod_range_pow_apply (hσ : σ ^ p = 1) : IsFixedPt σ (∏ i ∈ range p, (σ ^ i) x) :=
   Finset.map_prod_range_eq_self_of_periodic (σ : R →* R) (fun i ↦ (σ ^ i) x)
     (by rw [hσ, pow_zero])
@@ -152,7 +147,6 @@ lemma isProfiniteRing_intAdeles {E : Type*} [Field E] [NumberField E] : IsProfin
   -- `M • Ô E`, `M ≠ 0`, are a basis of neighbourhoods of `0`, so this is the limit in
   -- `IsProfiniteRing`.
   intro x
-  have h_compact : CompactSpace (Ô E) := isCompact_iff_compactSpace.mp isCompact_Ô
   have h_basis :
       (nhds (0 : 𝔸f E)).HasBasis (fun M : ℕ ↦ M ≠ 0) fun M : ℕ ↦ (fun y : 𝔸f E ↦ M • y) '' Ô E :=
     ⟨fun U ↦ by aesop (add simp mem_nhds_zero_finAdele_iff)⟩
@@ -202,58 +196,6 @@ lemma IsTameAtLevel.of_semiconj (h_tame : IsTameAtLevel σ p m) (f : R →+* B) 
     fun i hi P _ h_triv ↦ ?_⟩
   have h_comap (y : R) : (σ ^ i) y - y ∈ P.comap f := by simpa [h_pow] using h_triv (f y)
   exact h_tame.mem_of_forall_sub_mem hi (P.comap f) h_comap
-
-lemma span_natCast_le_comap (σ : R →+* R) (N : ℕ) : span {(N : R)} ≤ (span {(N : R)}).comap σ := by
-  simp [span_le]
-
-/-- The ring endomorphism of `R ⧸ (N)` induced by `σ`, for a natural number `N`. -/
-def quotientNatMap (σ : R →+* R) (N : ℕ) : R ⧸ span {(N : R)} →+* R ⧸ span {(N : R)} :=
-  quotientMap (span {(N : R)}) σ (span_natCast_le_comap σ N)
-
-/-- Let `R` be profinite (`New.IsProfiniteRing`) and `σ` a ring endomorphism of `R`. Some
-`R`-algebra map `Λ` from the families of residues modulo `N !` to `R` carries the maps
-`quotientNatMap σ (N !)` to `σ`. -/
-lemma IsProfiniteRing.exists_algHom_semiconj (hR : IsProfiniteRing R) (σ : R →+* R) :
-    ∃ Λ : (∀ N : ℕ, R ⧸ span {((N ! : ℕ) : R)}) →ₐ[R] R,
-      Semiconj Λ (Pi.map fun N : ℕ ↦ quotientNatMap σ N !) σ := by
-  have : TauCeti.IsProfiniteRing R := isProfiniteRing_iff_tauCeti.mp hR
-  -- The ring map respects the diagonal copy of `R`, so it is also an `R`-algebra map.
-  refine ⟨{ TauCeti.IsProfiniteRing.ultralimRingHom with
-    commutes' := TauCeti.IsProfiniteRing.ultralimRingHom_mk }, ?_⟩
-  intro a
-  exact (σ.map_ultralimRingHom a).symm
-
-/-- Each quotient `R ⧸ (N)` of a profinite ring `R` by a natural number `N ≠ 0` is finite. -/
-lemma IsProfiniteRing.finite_quotient_natCast (hR : IsProfiniteRing R) {N : ℕ} (hN : N ≠ 0) :
-    Finite (R ⧸ span {(N : R)}) := by
-  have : TauCeti.IsProfiniteRing R := isProfiniteRing_iff_tauCeti.mp hR
-  exact TauCeti.IsProfiniteRing.finite_quotient hN
-
-/-- If `σ` is tame at level `m`, the map `quotientNatMap σ N` it induces on `R ⧸ (N)` is tame at
-the residue of `m`. -/
-lemma isTameAtLevel_quotientNatMap (h_tame : IsTameAtLevel σ p m) (N : ℕ) :
-    IsTameAtLevel (quotientNatMap σ N) p (mk (span {(N : R)}) m) := by
-  have hq : Semiconj (mk (span {(N : R)})) σ (quotientNatMap σ N) := fun _ ↦ rfl
-  have h_per (y : R) : IsPeriodicPt σ p y := by
-    change σ^[p] y = y
-    simp [← RingHom.coe_pow, h_tame.pow_eq_one]
-  have hq_pow : quotientNatMap σ N ^ p = 1 :=
-    ringHom_ext (RingHom.ext fun y ↦ (h_per y).map hq)
-  exact h_tame.of_semiconj _ hq hq_pow
-
-/-- Let `R` be profinite (`New.IsProfiniteRing`) and `σ` tame at level `m`. Then some
-`R`-algebra map `Λ` from the families of residues modulo `N !` to `R` carries the maps
-`quotientNatMap σ (N !)` to `σ`, and each quotient `R ⧸ (N !)` is finite, with
-`quotientNatMap σ (N !)` tame at the residue of `m`. -/
-lemma IsTameAtLevel.exists_algHom_semiconj_quotientNatMap (h_tame : IsTameAtLevel σ p m)
-    (hR : IsProfiniteRing R) :
-    ∃ Λ : (∀ N : ℕ, R ⧸ span {((N ! : ℕ) : R)}) →ₐ[R] R,
-      Semiconj Λ (Pi.map fun N : ℕ ↦ quotientNatMap σ N !) σ ∧
-      ∀ N : ℕ, Finite (R ⧸ span {((N ! : ℕ) : R)}) ∧
-        IsTameAtLevel (quotientNatMap σ N !) p (mk (span {((N ! : ℕ) : R)}) m) := by
-  obtain ⟨Λ, hΛ⟩ := hR.exists_algHom_semiconj σ
-  exact ⟨Λ, hΛ, fun N ↦
-    ⟨hR.finite_quotient_natCast (factorial_ne_zero N), isTameAtLevel_quotientNatMap h_tame _⟩⟩
 
 /-- Galois descent at a prime. Let `σ` be tame at level `m`, meaning `σ m = m`, `σ ^ p = 1` with
 `0 < p`, some `e` has `∑ i < p, (σ ^ i) e ≡ 1 mod m`, and for `0 < i < p` every prime ideal modulo
@@ -467,6 +409,11 @@ lemma IsTameAtLevel.hilbert90_gl_of_isArtinianRing (h_tame : IsTameAtLevel σ p 
     simpa [← eq_zero_iff_mem, RingHom.map_det, g.map_sub, hN_one, map_smul'] using hvM
   exact hmax ⟨h_fixed, _, h_cong⟩ h_le h_mem hgM
 
+private lemma IsTameAtLevel.toTauCeti (h : IsTameAtLevel σ p m) :
+    TauCeti.TameHilbert90.IsTameAtLevel σ p m := by
+  obtain ⟨hm, he, hp, hpos, hinertia⟩ := h
+  exact ⟨hm, he, hp, hpos, fun {_} hi ↦ hinertia _ hi⟩
+
 /-- Hilbert 90 for `GL n` at level `m`. Let `R` be Artinian or profinite, and let `σ` be tame at
 level `m`, meaning `σ m = m`, `σ ^ p = 1` with `0 < p`, some `e` has `∑ i < p, (σ ^ i) e ≡ 1 mod m`,
 and for `0 < i < p` every prime ideal modulo which `σ ^ i` is the identity contains `m`. If
@@ -478,43 +425,11 @@ lemma IsTameAtLevel.hilbert90_gl (h_tame : IsTameAtLevel σ p m)
     ∃ k : GL n R, ∃ W : Matrix n n R, c * k.val.map σ = k ∧ k.val = 1 + m • W := by
   rcases hR with hart | hR
   · exact h_tame.hilbert90_gl_of_isArtinianRing hart c hY hc
-  -- Profinite case: solve in each finite quotient `R ⧸ N !` and apply the limit map entrywise.
-  let q (N : ℕ) : R ⧸ span {(N : R)} →+* R ⧸ span {(N : R)} := quotientNatMap σ N
-  have h_lim : ∃ Λ : (∀ N : ℕ, R ⧸ span {(N ! : R)}) →ₐ[R] R,
-      Semiconj Λ (Pi.map fun N : ℕ ↦ q N !) σ ∧
-      ∀ N : ℕ, Finite (R ⧸ span {(N ! : R)}) ∧ IsTameAtLevel (q N !) p m :=
-    h_tame.exists_algHom_semiconj_quotientNatMap hR
-  choose Λ hΛ hfin htame using h_lim
-  let π (N : ℕ) : R →+* R ⧸ span {(N ! : R)} := mk (span {(N ! : R)})
-  have hY_map (N : ℕ) : (GeneralLinearGroup.map (π N) c).val = 1 + π N m • Y.map (π N) := by
-    ext
-    simp_all [Matrix.one_apply]
-  -- reduction modulo `N !` turns `σ` into `q N !`, so it keeps the twisted norm `1`
-  have h_comm (N : ℕ) (δ : GL n R) : GeneralLinearGroup.map (π N) (GeneralLinearGroup.map σ δ) =
-      GeneralLinearGroup.map (q N !) (GeneralLinearGroup.map (π N) δ) :=
-    GeneralLinearGroup.ext fun _ _ ↦ rfl
-  have hc_map (N : ℕ) :
-      twistedNorm (GeneralLinearGroup.map (q N !)) p (GeneralLinearGroup.map (π N) c) = 1 := by
-    rw [← map_twistedNorm _ (h_comm N), hc, map_one]
-  choose k W hk hW using fun N ↦
-    (htame N).hilbert90_gl_of_isArtinianRing inferInstance _ (hY_map N) (hc_map N)
-  -- `L` is the `R`-algebra map from families of matrices over the quotients to matrices over `R`
-  let L : (∀ N : ℕ, Matrix n n (R ⧸ span {(N ! : R)})) →ₐ[R] Matrix n n R :=
-    Λ.mapMatrix.comp (piAlgEquiv (n := n) R).symm.toAlgHom
-  refine ⟨(piUnits.symm k).map L, L W, ?_, ?_⟩
-  · -- apply `L` to the equations `hk`: `L` fixes the constant `c` and commutes with `σ`
-    have h_const : L (fun N ↦ (GeneralLinearGroup.map (π N) c).val) = c :=
-      ext fun i j ↦ Λ.commutes (c i j)
-    have h_σ : L (fun N ↦ (k N).val.map (q N !)) = (L fun N ↦ (k N).val).map σ :=
-      ext fun i j ↦ hΛ _
-    calc (c : Matrix n n R) * (L fun N ↦ (k N).val).map σ
-        = L ((fun N ↦ (GeneralLinearGroup.map (π N) c).val) * fun N ↦ (k N).val.map (q N !)) := by
-          rw [map_mul, h_const, h_σ]
-      _ = L fun N ↦ (k N).val := congrArg L (funext hk)
-  · -- apply `L` to the congruences `hW`
-    calc _ = L (fun N ↦ (k N : Matrix n n (R ⧸ span {(N ! : R)}))) := rfl
-      _ = L (1 + m • W) := congrArg L (funext hW)
-      _ = 1 + m • L W := by rw [map_add, map_one, map_smul]
+  have : TauCeti.IsProfiniteRing R := isProfiniteRing_iff_tauCeti.mp hR
+  obtain ⟨k, W, hk, hW⟩ :=
+    h_tame.toTauCeti.exists_mul_map_eq_of_twistedNorm_eq_one_of_isProfiniteRing c hY
+      (by rwa [MonoidHom.twistedNorm_eq_list_prod_iterate])
+  exact ⟨k, W, congrArg Units.val hk, hW⟩
 
 /-- Hilbert 90 for units at level `m`: let the commutative ring `R` be Artinian or profinite
 (`IsProfiniteRing`: every sequence has a unique limit along the hyperfilter for the topology of the
@@ -612,34 +527,8 @@ lemma IsTameAtLevel.exists_prod_range_pow_apply_eq (h_tame : IsTameAtLevel σ p 
     ∃ z : Rˣ, m ∣ z - 1 ∧ m ∣ z⁻¹ - 1 ∧ ∏ i ∈ range p, (σ ^ i) z = x := by
   rcases hR with hfin | hR
   · exact h_tame.exists_norm_of_finite hx hσx hx_one
-  -- Profinite case: solve in each finite quotient `R ⧸ N !` and apply the limit map `Λ`.
-  let q (N : ℕ) : R ⧸ span {(N : R)} →+* R ⧸ span {(N : R)} := quotientNatMap σ N
-  obtain ⟨Λ, hΛ, h_quotient⟩ : ∃ Λ : (∀ N : ℕ, R ⧸ span {(N ! : R)}) →ₐ[R] R,
-      Semiconj Λ (Pi.map fun N : ℕ ↦ q N !) σ ∧
-      ∀ N : ℕ, Finite (R ⧸ span {(N ! : R)}) ∧ IsTameAtLevel (q N !) p m :=
-    h_tame.exists_algHom_semiconj_quotientNatMap hR
-  choose h_finite h_tame_quotient using h_quotient
-  have hx_fixed (N : ℕ) : q N ! (Ideal.Quotient.mk _ x) = Ideal.Quotient.mk _ x := by
-    change Ideal.Quotient.mk _ (σ x) = Ideal.Quotient.mk _ x
-    rw [hσx]
-  choose z hz hz_inv hz_norm using fun N ↦
-    (h_tame_quotient N).exists_norm_of_finite (hx.map _) (hx_fixed N) (map_dvd _ hx_one)
-  -- `Λ` keeps congruences modulo `m`
-  have h_cong (y : ∀ N : ℕ, R ⧸ span {(N ! : R)})
-      (hy : ∀ N : ℕ, mk (span {(N ! : R)}) m ∣ y N - 1) : m ∣ Λ y - 1 := by
-    simpa using map_dvd Λ (pi_dvd_iff.mpr hy : algebraMap R _ m ∣ y - 1)
-  use (piUnits.symm z).map Λ, h_cong _ hz, h_cong _ hz_inv
-  -- `Λ` intertwines the powers of `σ`, is multiplicative and sends the residues of `x` to `x`
-  have h_iter (i : ℕ) (y : ∀ N : ℕ, R ⧸ span {(N ! : R)}) :
-      (σ ^ i) (Λ y) = Λ (fun N ↦ (q N ! ^ i) (y N)) := by
-    rw [RingHom.coe_pow, ← (hΛ.iterate_right i).eq y, Pi.map_iterate]
-    rfl
-  have h_norms : Λ (fun N ↦ ∏ i ∈ range p, (q N ! ^ i) (z N : R ⧸ span {(N ! : R)})) = x :=
-    (congrArg Λ (funext hz_norm)).trans (Λ.commutes x)
-  calc ∏ i ∈ range p, (σ ^ i) (Λ fun N ↦ (z N : R ⧸ span {(N ! : R)}))
-      = ∏ i ∈ range p, Λ (fun N ↦ (q N ! ^ i) (z N : R ⧸ span {(N ! : R)})) :=
-        prod_congr rfl fun i _ ↦ h_iter i _
-    _ = x := by rw [← map_prod, prod_fn, h_norms]
+  have : TauCeti.IsProfiniteRing R := isProfiniteRing_iff_tauCeti.mp hR
+  exact h_tame.toTauCeti.exists_prod_range_pow_eq_of_isProfiniteRing (x := hx.unit) hσx hx_one
 
 end New
 

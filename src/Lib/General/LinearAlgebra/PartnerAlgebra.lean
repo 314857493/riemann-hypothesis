@@ -140,13 +140,10 @@ lemma isIntMatrix_mul_iff :
 primitive if and only if `x` is. -/
 lemma mul_iff [DecidableEq a] :
     IsPrimitiveMatrix O (y * x) ↔ IsPrimitiveMatrix O x := by
-  have h_int := hy.isIntMatrix_mul_iff (x := x)
+  refine ⟨fun h ↦ h.of_mul hy.1 (hy.isIntMatrix_mul_iff.mp h.1), fun ⟨hx, M, hM_int, hM⟩ ↦ ?_⟩
   obtain ⟨hy_int, L, hL_int, hL⟩ := hy
-  refine ⟨fun ⟨hyx, M, hM_int, hM⟩ ↦ ?_, fun ⟨hx, M, hM_int, hM⟩ ↦ ?_⟩
-  · -- Multiplication by `y` reflects integrality, and `M * y` is a left inverse of `x`.
-    exact ⟨h_int.1 hyx, M * y, hM_int.mul hy_int, by rwa [M.mul_assoc]⟩
-  · -- `M * L` is a left inverse of `y * x`.
-    exact ⟨h_int.2 hx, M * L, hM_int.mul hL_int, by simp [← L.mul_assoc, hL, hM, Matrix.mul_assoc]⟩
+  -- M * L is a left inverse of y * x.
+  exact ⟨hy_int.mul hx, M * L, hM_int.mul hL_int, by simp [← L.mul_assoc, hL, hM, Matrix.mul_assoc]⟩
 
 end IsPrimitiveMatrix
 

@@ -8,6 +8,7 @@ import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
 import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Cocharacter
 public import Lib.Shimura.HeckeTower.HeckeData
 public import Lib.GaloisRep.Main.LocalConditions
@@ -104,20 +105,13 @@ some indices but not for all, some entry in a row with `p` and a column without 
 lemma exists_ne_zero_of_irreducible_charpoly {F : Type*} [Field F] {A : Matrix n n F}
     (hA : Irreducible A.charpoly) {p : n → Prop} (h₁ : ∃ j : n, p j) (h₂ : ∃ i : n, ¬p i) :
     ∃ j i : n, p j ∧ ¬p i ∧ A j i ≠ 0 := by
-  let := Prop.linearOrder
+  classical
   by_contra! h_zero
-  have h_block : A.BlockTriangular p := by
-    -- On `Prop`, `p i' < p j'` says that `p j'` holds and `p i'` does not.
-    intro j' i' (h_lt : p i' < p j')
-    obtain ⟨hj', hi'⟩ : p j' ∧ ¬p i' := Classical.not_imp.mp h_lt.not_ge
-    exact h_zero j' i' hj' hi'
-  -- The characteristic polynomial factors along the two blocks, and neither block is empty.
-  -- `h_factor`: `det (charmatrix A)` is the product of the determinants of its blocks on and off
-  -- `p`. Untyped: a written type gets other decidability instances than `det_fintype`.
-  have h_factor := h_block.charmatrix.det_fintype.trans (Fintype.prod_Prop _)
-  -- A block with at least one row has a characteristic polynomial of positive degree, not a unit.
+  -- The characteristic polynomial factors along the two nonempty blocks, neither a unit.
+  have h_factor := A.twoBlockTriangular_charpoly (¬p ·) fun j hj i hi ↦
+    h_zero j i (not_not.mp hj) hi
   rcases hA.isUnit_or_isUnit h_factor with h_unit | h_unit <;>
-    simp_all [← charmatrix_toSquareBlock, ← charpoly.eq_1, card_subtype, isUnit_iff_degree_eq_zero]
+    simp_all [charpoly_degree_eq_dim, card_subtype, isUnit_iff_degree_eq_zero]
 
 /-- Given an integral `N × N` matrix `b`, an integral unit `k` with image `K`, an invertible matrix
 `q`, a diagonal vector `d` with `d j = 0`, `i ≠ j`, and `t` with `v (d i * t) = exp (-1)`, the

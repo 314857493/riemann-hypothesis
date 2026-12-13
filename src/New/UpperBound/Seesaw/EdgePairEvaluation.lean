@@ -499,9 +499,8 @@ lemma mem_map_stdLattice_iff_selfDualAddChar (g : Gf E n) {w : n → 𝔸f E} :
         selfDualAddChar E (star x ⬝ᵥ w) = 1 := by
   -- The standard lattice is its own dual, and `g` keeps the pairing.
   obtain ⟨v, rfl⟩ : ∃ v : n → 𝔸f E, g • v = w := MulAction.surjective g w
-  have h_dot (y : n → 𝔸f E) : star (g • y) ⬝ᵥ g • v = star y ⬝ᵥ v := by
-    change star ((g : Matrix n n (𝔸f E)) *ᵥ y) ⬝ᵥ (g : Matrix n n (𝔸f E)) *ᵥ v = star y ⬝ᵥ v
-    simp [star_mulVec, ← dotProduct_mulVec, ← U.inv_val_eq_conjTranspose]
+  have h_dot (y : n → 𝔸f E) : star (g • y) ⬝ᵥ g • v = star y ⬝ᵥ v :=
+    star_mulVec_dotProduct_mulVec g y v
   have h_mem : g • v ∈ (stdLattice E n).map (DistribSMul.toAddMonoidHom (n → 𝔸f E) g) ↔
       v ∈ stdLattice E n :=
     AddSubgroup.mem_map_iff_mem (MulAction.injective g)

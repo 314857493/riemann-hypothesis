@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
+import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.BorelSpace
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Dynamics.Ergodic.Action.Regular
@@ -11,7 +12,6 @@ import Mathlib.Order.CompletePartialOrder
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Tactic.Linter.Style
 import Mathlib.Topology.Separation.CompletelyRegular
-import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
@@ -31,9 +31,8 @@ over `E`. The proof uses a fundamental domain built from a fractional ideal.
 
 ## Main definitions and results
 
-* `New.ψf`: the character of the finite adeles that is trivial on `New.Ô` (`New.ψf_eq_one_of_mem`)
-  and is `𝐞 (tr a)` on `a ∈ E` (`New.ψf_coe`), where `𝐞 t = exp (2πi t)`. These two properties
-  define it, since every finite adele is an element of `E` plus an integral one.
+* `New.ψf`: Tau Ceti's additive character on the finite adeles. It is trivial on `New.Ô`
+  (`New.ψf_eq_one_of_mem`) and is `𝐞 (tr a)` on `a ∈ E` (`New.ψf_coe`).
 * `New.stdAddChar`: its product with `𝐞 (-∑_w 2 re x_w)`. Here `x_w` is the component of the adele
   at the infinite place `w`.
 * `New.volume_Ô`: `volume` on the finite adeles gives `New.Ô` the mass `New.volÔ`. On a completion
@@ -142,29 +141,10 @@ complex and the infinite places carry Lebesgue measure, it is the volume of the 
 adeles for which the quotient of the adeles by E has total mass one. -/
 def volÔ : NNReal := 2 ^ InfinitePlace.nrComplexPlaces E / ‖NumberField.discr E‖₊.sqrt
 
-/-- Every class of finite adeles modulo `Ô` contains an element of `E`. -/
-lemma mk_algebraMap_surjective :
-    Function.Surjective ((mk' (Ô E).toAddSubgroup).comp (algebraMap E (𝔸f E) : E →+ 𝔸f E)) := by
-  rintro ⟨x⟩
-  exact (exists_sub_mem_Ô x).imp fun a ha ↦ (eq_iff_sub_mem.mpr ha).symm
-
-/-- For an algebraic integer `a` of `E`, the value `𝐞 (tr a) = exp (2πi Tr_{E/ℚ} a)` is one. -/
-lemma fourierChar_trace_eq_one {a : E} (ha : IsIntegral ℤ a) : 𝐞 (trace ℚ E a) = 1 :=
-  -- the trace of an algebraic integer is an integer
-  Real.fourierChar_eq_one_iff.mpr ⟨trace ℤ (𝓞 E) ⟨a, ha⟩, mod_cast (coe_trace_int ⟨a, ha⟩).symm⟩
-
 /-- The standard additive character of the finite adeles: ψ_f(x) = exp(2πi Tr_{E/ℚ}(a)) for any
 a in E with x − a integral. -/
-def ψf : AddChar (𝔸f E) Circle :=
-  -- `𝐞 ∘ tr` on `E` kills the algebraic integers, so it descends along the surjection
-  -- `E → 𝔸f E ⧸ Ô E`; compose with the quotient map `𝔸f E → 𝔸f E ⧸ Ô E`.
-  toAddMonoidHomEquiv.symm <|
-    AddMonoidHom.comp
-      (((mk' (Ô E).toAddSubgroup).comp (algebraMap E (𝔸f E))).liftOfSurjective
-        (mk_algebraMap_surjective E)
-        ⟨AddMonoidHom.mk' (fun a : E ↦ 𝐞 (trace ℚ E a)) (by aesop (add simp map_add_eq_mul)),
-          fun a _ ↦ fourierChar_trace_eq_one E (algebraMap_mem_Ô.1 (by aesop))⟩)
-      (mk' (Ô E).toAddSubgroup)
+@[no_expose] def ψf : AddChar (𝔸f E) Circle :=
+  TauCeti.GlobalNumberFields.finiteAdeleAddChar E
 
 /-- The standard additive character of `New.𝔸 E` (the adele ring when E is totally complex): the
 product of exp(−2πi ∑_w 2 Re x_w) over the infinite places and ψ_f of the finite part. -/
@@ -217,15 +197,12 @@ lemma volume_Ô : volume (Ô E : Set (𝔸f E)) = volÔ E := by
 
 /-- On an element `a` of `E` the finite character `ψf` takes the value `exp (2πi Tr_{E/ℚ} a)`. -/
 lemma ψf_coe (a : E) : ψf E a = 𝐞 (trace ℚ E a) := by
-  -- `ψf` is defined by descending `𝐞 ∘ tr` along the surjection `π`
-  let π : E →+ 𝔸f E ⧸ (Ô E).toAddSubgroup := (mk' _).comp (algebraMap E (𝔸f E) : E →+ 𝔸f E)
-  simp only [ψf, AddChar.toAddMonoidHomEquiv_symm_apply, AddMonoidHom.coe_comp, Function.comp_apply]
-  exact congrArg Additive.toMul
-    (AddMonoidHom.liftOfRightInverse_comp_apply π _ _ _ a)
+  rw [ψf, TauCeti.GlobalNumberFields.finiteAdeleAddChar_algebraMap,
+    TauCeti.numberFieldTraceChar_apply]
 
 /-- The finite character `ψf` is trivial on the ring `Ô E` of integral finite adeles. -/
-lemma ψf_eq_one_of_mem {x : 𝔸f E} (h : x ∈ Ô E) : ψf E x = 1 := by
-  simp [ψf, (eq_zero_iff (N := (Ô E).toAddSubgroup) x).mpr h]
+lemma ψf_eq_one_of_mem {x : 𝔸f E} (h : x ∈ Ô E) : ψf E x = 1 :=
+  TauCeti.GlobalNumberFields.finiteAdeleAddChar_apply_of_mem_integralAdeles h
 
 instance : SigmaFinite (volume (α := 𝔸f E)) := inferInstance
 

@@ -336,9 +336,8 @@ instance : FiniteDimensional ℂ (D.formsOfLevel L) := by
     have h_split : componentOn n D.places k * componentOn n (.conjClosure D.places)ᶜ k = k := by
       refine Gf.ext fun w ↦ ?_
       -- At `w` one factor keeps the component of `k` and the other is `1`.
-      simp only [map_mul, atPlace_componentOn, Set.mem_union, Set.mem_preimage, Set.mem_compl_iff,
-        Finset.mem_coe, star_star]
-      grind
+      by_cases hw : w ∈ D.places <;> by_cases hsw : star w ∈ D.places <;>
+        simp [map_mul, atPlace_componentOn, hw, hsw]
     have h_fix : V.formTranslation κ (componentOn n (.conjClosure D.places)ᶜ k) f = f := by
       simpa using mem_levelSpace.mp hf_lev ⟨k, hk_lev⟩
     have h_char : V.formTranslation κ (componentOn n D.places k) f = χ ⟨k, hk_K⟩ • f :=
@@ -607,7 +606,9 @@ def residueRep : (∀ j : J, GL (Fin (card n)) (ResField (Q.place j))) →* D.in
   { toFun g :=
       ⟨(D.repOff (liftResidue ((reindexResidueGL Q).toMonoidHom g))).restrict fun y hy ↦
           -- the type `D.forms` is kept, as `D.repOff` commutes with the components at `D.places`
-          ⟨D.map_mem_forms _ (fun _ ↦ Commute.map (Gf.ext (by aesop)) (V.formTranslation κ)) hy.1,
+          ⟨D.map_mem_forms _ (fun _ ↦ Commute.map (Gf.ext fun w ↦ by
+            by_cases hw : w ∈ D.places <;> by_cases hsw : star w ∈ D.places <;>
+              simp [map_mul, atPlace_componentOn, hw, hsw]) (V.formTranslation κ)) hy.1,
             (R g ⟨y, hy.2⟩).property⟩,
         -- integral forms are kept, as the lift is integral above `ℓ`
         fun y hy x hx ↦ hy _ (mul_mem hx (stdLevel_le_localLevel
@@ -796,11 +797,8 @@ private lemma card_comap_map_stabilizer_dvd {G H Δ : Type*} [Group G] [Group H]
   -- The stabiliser of `g Γ` in `K` has the same order as `classAut Γ K g⁻¹` by conjugation.
   have h_stab : Nat.card (stabilizer K p) ∣ m := by
     obtain ⟨g, rfl⟩ : ∃ a : G, (a : G ⧸ Γ) = p := QuotientGroup.mk_surjective p
-    have h_classAut : TauCeti.mackeySubgroup g⁻¹ K Γ = classAut Γ K g⁻¹ := by
-      ext δ
-      simp
     have h_card := TauCeti.natCard_mackeySubgroup_inv_subgroupOf Γ K g⁻¹
-    rw [inv_inv, h_classAut] at h_card
+    rw [inv_inv, ← classAut_eq_mackeySubgroup Γ K g⁻¹] at h_card
     rw [TauCeti.stabilizer_eq_mackeySubgroup_subgroupOf, h_card]
     exact h_aut g⁻¹
   calc Nat.card (((stabilizer K p).map π).comap ψ)

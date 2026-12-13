@@ -6,6 +6,7 @@ public import Lib.CM.Integrality.TorsionValues
 import Lib.CM.GoodReduction
 import Lib.General.Algebra.SeriesBounds
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Uniformization
+import TauCeti.RingTheory.PowerSeries.Rescale
 
 /-!
 # The integrality principle in one variable
@@ -49,6 +50,12 @@ Duke Math. J. 153 (2010), 229-295, after Norman and Mazur–Tate.
 open PowerSeries
 
 namespace New
+
+/-- Pulling a function back along `z ↦ a * z` rescales its Taylor series by the image of `a`
+under the fixed embedding into `ℂ_[p]`. -/
+lemma taylorVia_comp_mul_rescale {p : ℕ} [Fact p.Prime] [PadicPlace p] (f : ℂ → ℂ) (a : ℂ) :
+    taylorVia ιₚ (fun z ↦ f (a * z)) = (taylorVia ιₚ f).rescale (ιₚ a) := by
+  simp only [taylorVia, taylorAtZero_comp_mul, rescale_map]
 
 namespace CMLattice
 variable {d : ℕ} (C : CMLattice d) {p : ℕ} [Fact p.Prime] [PadicPlace p] {f : ℂ → ℂ} {m : ℕ}

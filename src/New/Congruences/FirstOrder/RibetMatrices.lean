@@ -807,13 +807,14 @@ structure CharacterRows [DVR O] [Fintype J] [LinearOrder J] [DecidableEq G] {t :
 `s`, there is a tied row `w` whose `s₀`-coordinates under `polyChar J χ` equal the `i`-th
 standard basis vector. -/
 private lemma exists_unit_row_mem_tiedRows [DVR O] [DecidableEq G] {χ : G →* O}
-    [Fintype W] [DecidableEq W] {δ : W → G} {s₀ s : Finset G} {z : G → W ⊕ s₀ ⊕ s → O}
+    [Fintype W] {δ : W → G} {s₀ s : Finset G} {z : G → W ⊕ s₀ ⊕ s → O}
     (hz : AreCoordinates u (ribetGenerators δ s₀ s) z) {γ a : G} (hχγ : χ γ = 1) (c₁ : O)
     (hp : p ≠ 0)
     (h_detect : ∀ Z : Submodule O (G → Unit → QuotSpan p),
       (∀ c ∈ Z, IsCharacterCocycle u χ δ γ a c) → IsDetectedBy Z s) (i : s₀) :
     ∃ w ∈ tiedRows u (ribetGenerators δ s₀ s) p τ φ ε (tiedNormalizer J γ a c₁),
       ∀ j : s₀, polyChar J χ (w (inr (inl j))) = if j = i then 1 else 0 := by
+  let : DecidableEq W := Classical.decEq W
   let N : Submodule (MvPolynomial J O)[G] (W ⊕ s₀ ⊕ s → (MvPolynomial J O)[G]) :=
     tiedRows u (ribetGenerators δ s₀ s) p τ φ ε (tiedNormalizer J γ a c₁)
   -- The forms modulo `p` that kill the image of `N` give cocycles, so `s` detects them.

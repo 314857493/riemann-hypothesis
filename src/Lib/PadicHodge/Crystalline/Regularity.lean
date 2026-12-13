@@ -585,6 +585,15 @@ lemma IsPotentiallyCrystalline.eventually_linearFrob_eq_one [Module.Finite R T] 
 
 include hB_equiv
 
+/-- Pairing with a fixed period in the second variable intertwines the actions along `F`. -/
+lemma baseChangePairing_map_of_mem_fixedPeriods {y : Bmax ⊗[ℤ_[p]] T}
+    (hy : y ∈ fixedPeriods ρ Bmax F) :
+    ∀ᶠ g in F, ∀ x : Bmax ⊗[ℤ_[p]] T'', baseChangePairing B (tensorAction Bmax (toGp g) (σ g) x) y =
+      tensorAction Bmax (toGp g) (ρ' g) (baseChangePairing B x y) := by
+  filter_upwards [hy] with g hg x
+  conv_lhs => rw [← hg]
+  exact baseChangePairing_map B (hB_equiv g) x y (smul_mul' (toGp g))
+
 /-- For `B` equivariant (`hB_equiv`), the base change of `B` to `Bmax` sends a pair of elements
 fixed along `F` to an element fixed along `F`, for the actions `toGp g ⊗ σ g`, `toGp g ⊗ ρ g`,
 `toGp g ⊗ ρ' g` on `Bmax ⊗ T''`, `Bmax ⊗ T`, `Bmax ⊗ T'`. -/
@@ -593,12 +602,8 @@ lemma baseChangePairing_mem_fixedPeriods {x : Bmax ⊗[ℤ_[p]] T''} {y : Bmax �
     y ∈ fixedPeriods ρ Bmax F →
     baseChangePairing B x y ∈ fixedPeriods ρ' Bmax F := by
   intro hx hy
-  filter_upwards [hx, hy] with g x_fix y_fix
-  have h_map : baseChangePairing B (tensorAction Bmax (toGp g) (σ g) x)
-      (tensorAction Bmax (toGp g) (ρ g) y) =
-      tensorAction Bmax (toGp g) (ρ' g) (baseChangePairing B x y) :=
-    baseChangePairing_map B (hB_equiv g) x y (smul_mul' (toGp g))
-  rw [← h_map, x_fix, y_fix]
+  filter_upwards [hx, baseChangePairing_map_of_mem_fixedPeriods B hB_equiv hy] with g hxg h_map
+  simpa only [hxg] using (h_map x).symm
 
 /-- Let `B : T'' → T → T'` be a `ℤ_[p]`-bilinear map, equivariant for `σ`, `ρ`, `ρ'` (`hB_equiv`),
 whose values span `T'` over `ℤ_[p]` (`h_surj`). If `σ` and `ρ` are admissible along `F` (the
@@ -736,13 +741,7 @@ lemma IsAdmissible.of_pairing [Module.Finite R T] [Free.{0} R T]
     refine of_retraction hF (fun _ ↦ adm_char)
       (fun i : Σ l, Fin (n l) ↦ (baseChangePairing B).flip (d i.fst i.snd)) (fun i ↦ ?_)
       (Ψ ∘ₗ pi fun l ↦ ∑ k, a l k • proj ⟨l, k⟩) fun x ↦ ?_
-    · filter_upwards [(d i.fst i.snd).prop] with g hg x
-      have h_map : baseChangePairing B (tensorAction Bmax (toGp g) (σ g) x)
-          (tensorAction Bmax (toGp g) (ρ g) (d i.fst i.snd)) =
-          tensorAction Bmax (toGp g) (charRep R (χ ^ c) g)
-            (baseChangePairing B x (d i.fst i.snd)) :=
-        baseChangePairing_map B (h_equiv g) x (d i.fst i.snd) (smul_mul' (toGp g))
-      rwa [hg] at h_map
+    · exact baseChangePairing_map_of_mem_fixedPeriods B h_equiv (d i.fst i.snd).prop
     · simpa [← hd, LinearMap.pi, ↓h_coef] using hΨ (coeffEnd R _ 1 x)
   exact ⟨hσ, fun _ _ hs h_killed ↦
     isKilledBy_inv_of_pairing c (hσ.mono hF) b h_equiv v hΨ h_coef adm_char hs h_killed⟩

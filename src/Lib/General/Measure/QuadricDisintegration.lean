@@ -351,6 +351,12 @@ lemma map_smul_volume_pi (ι : Type) [Fintype ι] (u : Aˣ) :
   simpa [smul_mulVec] using P.map_mulVec_volume ι
     (u.val • (1 : Matrix ι ι A)) (by simp [u.isUnit.pow])
 
+/-- Change variables by scaling every coordinate by the same unit. -/
+lemma lintegral_scale_pi (ι : Type) [Fintype ι] (u : Aˣ) (f : (ι → A) → ℝ≥0∞) :
+    ∫⁻ x, f x = P.modulus u ^ Fintype.card ι * ∫⁻ x, f (u.val • x) := by
+  rw [lintegral_eq_mul_lintegral_map (P.map_smul_volume_pi ι u) (by simp) (by simp)]
+  exact congrArg _ (lintegral_map_equiv f (Homeomorph.smul u).toMeasurableEquiv)
+
 @[simp]
 lemma star_skewUnit_inv : star P.skewUnit⁻¹.val = -P.skewUnit⁻¹.val := by
   have h_star : star P.skewUnit = -P.skewUnit := Units.ext star_skewUnit

@@ -326,16 +326,20 @@ private lemma fockInner_polyVector_lowerOp (P Q : MvPolynomial ι ℂ) (i : ι) 
       fockInner (polyVector ε (raiseOp ε i Q)) (polyVector ε P) := by
   simpa [Matrix.one_apply] using fockMatrixCoeff_lowerOp (ε := ε) 1 P Q i
 
+omit [DecidableEq ι] in
 /-- Commutator of the infinitesimal Weil action `weilDeriv ε Y` with `raiseOp ε j`. -/
 private lemma weilDeriv_raiseOp (Y : Matrix ι ι ℂ) (j : ι) (P : MvPolynomial ι ℂ) :
     weilDeriv ε Y (raiseOp ε j P) =
       raiseOp ε j (weilDeriv ε Y P) + ∑ a : ι, Y a j • raiseOp ε a P := by
+  classical
   simp [weilDeriv, glOp, canonical_commutation, apply_ite (DFunLike.coe _), sum_add_distrib]
 
+omit [DecidableEq ι] in
 /-- Commutator of the infinitesimal Weil action `weilDeriv ε Y` with `lowerOp ε j`. -/
 private lemma weilDeriv_lowerOp (Y : Matrix ι ι ℂ) (j : ι) (P : MvPolynomial ι ℂ) :
     weilDeriv ε Y (lowerOp ε j P) =
       lowerOp ε j (weilDeriv ε Y P) - ∑ b : ι, Y j b • lowerOp ε b P := by
+  classical
   simp [weilDeriv, glOp, canonical_commutation, sum_add_distrib]
 
 omit [Fintype ι] [DecidableEq ι] in

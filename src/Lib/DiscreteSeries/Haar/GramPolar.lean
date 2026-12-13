@@ -8,6 +8,7 @@ import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Gram.Section
+import TauCeti.LinearAlgebra.Prod
 import TauCeti.MeasureTheory.Measure.Haar.Matrix.Complex
 import TauCeti.Topology.Instances.Matrix
 public import Lib.DiscreteSeries.Haar.GramCoordinates
@@ -202,8 +203,10 @@ theorem abs_det_skewAddHerm_symm_comp (hσ : IsGramSection J V σ) {t y : Matrix
       simp [hT, h_skew, ← two_smul ℂ, smul_smul, W]
     simp [B, W, skewAddHerm_symm_apply, h_half,
       skewOfReal_skewCoords (conjTranspose_logDerivU h_diff v)]
-  rw [Haar.det_eq_mul_of_fst_eq_of_snd_eq LinearMap.id B h_herm h_second, LinearMap.det_id,
-    one_mul, ← h_density]
+  have h_det : (skewAddHerm.symm.toLinearMap ∘ₗ T).det = B.det := by
+    rw [LinearMap.det_eq_det_snd_comp_comp_inr (g := skewAddHerm.symm.toLinearMap ∘ₗ T) h_herm]
+    exact congrArg LinearMap.det (LinearMap.ext h_second)
+  rw [h_det, ← h_density]
   exact abs_det_skew_congruence (.refl ℝ (Matrix ι ι ℝ)) (σ t)
     (skewCoords ∘ₗ logDerivU (cayleyChart J) y)
 

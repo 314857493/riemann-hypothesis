@@ -514,19 +514,14 @@ lemma New.GaloisRep.exists_periodTensorMap_eq_linearFrob {ℓ : ℕ} [ThePrime �
         linearFrob (σ o) s k (periodTensorMap Amax Bmax (applyVec (u o) v) y) := by
   -- On invariant elements `linearFrob` acts by φ ^ k s on periods and by s on `T`, which keeps
   -- `Amax ⊗ T`; extend by linearity.
-  induction hy using span_induction with
-  | mem y hy =>
-    exact ⟨_, fun o v ↦ .symm <| (linearFrob_apply (hσ o) hs
-      (fixedPeriods.periodTensorMap_mem (.of_forall (h_equiv o v))
-        ((nearOne _).univ_mem' hy))).trans
-      (tensorAction_periodTensorMap (h_equiv o v _) ..)⟩
-  | zero => exact ⟨0, by simp⟩
-  | add y₁ y₂ _ _ h₁ h₂ =>
-    obtain ⟨⟨y₁', h₁'⟩, ⟨y₂', h₂'⟩⟩ := And.intro h₁ h₂
-    exact ⟨y₁' + y₂', fun o v ↦ by simp [h₁', h₂']⟩
-  | smul t y₀ _ h =>
-    obtain ⟨y₀', h'⟩ := h
-    exact ⟨t • y₀', fun o v ↦ by simp [h', map_smul_of_tower]⟩
+  obtain ⟨c, rfl⟩ := (Finsupp.mem_span_iff_linearCombination Amax _ _).1 hy
+  refine ⟨∑ t ∈ c.support, c t • tensorAction Amax
+    ((Multiplicative.ofAdd k, toGp s) : FrobGal) (lat s) t.val, fun o v ↦ ?_⟩
+  simp only [Finsupp.linearCombination_apply, Finsupp.sum, map_sum, map_smul_of_tower]
+  refine sum_congr rfl fun t _ ↦ congrArg (c t • ·) ?_
+  exact .symm <| (linearFrob_apply (hσ o) hs
+    (fixedPeriods.periodTensorMap_mem (.of_forall (h_equiv o v))
+      ((nearOne _).univ_mem' t.property))).trans (tensorAction_periodTensorMap (h_equiv o v _) ..)
 
 namespace New.GaloisRep
 

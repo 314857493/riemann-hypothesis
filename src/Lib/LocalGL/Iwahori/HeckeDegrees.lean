@@ -129,9 +129,10 @@ private lemma existsUnique_inv_mul_mem_proIwahori {t : Fin N → (LocField w)ˣ}
     {r : UnitriangularClasses t ht → GL (Fin N) (LocField w)}
     (hr_mem : ∀ c : UnitriangularClasses t ht, r c ∈ proIwahori)
     (hr : ∀ c : UnitriangularClasses t ht, (r c).val = unitriangularOfClasses c)
-    (hr_tri : ∀ c : UnitriangularClasses t ht, r c ∈ unitriangular id (LocField w))
     {k : GL (Fin N) (LocField w)} (hk : k ∈ proIwahori) :
     ∃! c : UnitriangularClasses t ht, (k * diagGL t)⁻¹ * (r c * diagGL t) ∈ proIwahori := by
+  have hr_tri (c : UnitriangularClasses t ht) : r c ∈ unitriangular id (LocField w) := by
+    simp +contextual [hr, unitriangularOfClasses, not_lt_of_ge, apply_ite, Matrix.one_apply]
   -- Replace `k` by an upper unitriangular `u` with `k t K = u t K`, and let `Ψ c` be the classes
   -- of the entries of `u⁻¹ * r c` above the diagonal.
   obtain ⟨u, ⟨hu_tri, hu_mem⟩, huk⟩ : ∃ u ∈ unitriangular id (LocField w) ⊓ proIwahori,
@@ -228,11 +229,9 @@ over `i < j`, the number of cosets in `K t K / K`. -/
       (fun i j ↦ (if h : i < j then (c ⟨(i, j), h⟩).out else diagonal 1 i j : 𝒪[LocField w]).2)
       (hM_tri c)
   choose r hr_mem hr using h_lift
-  have hr_tri (c : C) : r c ∈ unitriangular id (LocField w) := by
-    simp +contextual [hr, unitriangularOfClasses, not_lt_of_ge, apply_ite, Matrix.one_apply]
   have h_unique (k : GL (Fin N) (LocField w)) (hk : k ∈ proIwahori) :
       ∃! c : C, (k * diagGL t)⁻¹ * (r c * diagGL t) ∈ proIwahori :=
-    existsUnique_inv_mul_mem_proIwahori ht hr_mem hr hr_tri hk
+    existsUnique_inv_mul_mem_proIwahori ht hr_mem hr hk
   rw [heckeFun_iwahoriDoubleCoset_eq_card_smul hr_mem h_unique hx, h_card,
     Fintype.card_eq_nat_card, Complex.ofReal_natCast]
 

@@ -144,6 +144,12 @@ lemma volumeRatio_mul_left {u : 𝔰.G₁} (hu : u ∈ besselU0) (y : 𝔰.G₁)
 @[fun_prop]
 lemma measurable_volumeRatio : Measurable (volumeRatio γ) := by fun_prop [volumeRatio]
 
+/-- The form on the span of the frame is minus the squared modulus of the coefficient of `z`. -/
+lemma RealPlace.frameCols_J₁_gram :
+    𝔰.frameColsᴴ * 𝔰.J₁ * 𝔰.frameCols = diagonal (Pi.single 𝔰.top (-1)) := by
+  rw [conjTranspose_inclMatrix_mul_mul_inclMatrix,
+    middleGram_submatrix_besselFrame, diagonal_single]
+
 /-- For `γ ∈ G₁`, the form `J₁` is negative semidefinite on the span of the frame `γ f`, where
 `f = (e₁, …, e_ϱ, z)` is given by the columns of `frameCols`: for any matrix `a` of coefficients,
 minus the Gram matrix for `J₁` of the columns of `γ f a` is positive semidefinite. -/
@@ -151,12 +157,11 @@ lemma RealPlace.posSemidef_neg_gram_mul_frameCols (γ : 𝔰.G₁) {m : Type}
     (a : Matrix (Fin 𝔰.n) m ℂ) :
     (-((γ.val.val * (𝔰.frameCols * a))ᴴ * 𝔰.J₁ *
       (γ.val.val * (𝔰.frameCols * a)))).PosSemidef := by
-  have h_gram : (𝔰.frameCols * a)ᴴ * 𝔰.J₁ * (𝔰.frameCols * a) =
-      -((𝔰.zColᴴ * 𝔰.frameCols * a)ᴴ * (𝔰.zColᴴ * 𝔰.frameCols * a)) := by
-    simp [J₁_eq, Matrix.mul_sub, Matrix.mul_add, Matrix.mul_assoc, forall_fin_succ',
-      inclMatrix_gram_mul_eq_zero, Matrix.sub_mul]
-  rw [U.gram_invariant, h_gram, neg_neg]
-  exact posSemidef_conjTranspose_mul_self _
+  rw [U.gram_invariant]
+  have h : (-(𝔰.frameColsᴴ * 𝔰.J₁ * 𝔰.frameCols)).PosSemidef := by
+    rw [frameCols_J₁_gram, diagonal_neg, posSemidef_diagonal_iff]
+    intro i; by_cases hi : i = 𝔰.top <;> simp [hi]
+  simpa [Matrix.mul_assoc] using h.conjTranspose_mul_mul_same a
 
 /-- Let `X₀` be the positive definite part of the form `J₁`; its basis vectors are the columns of
 `definiteCols`, so `definiteColsᴴ * Y` holds the coordinates in `X₀` of the columns of `Y`. If
@@ -189,12 +194,6 @@ the basis given by the projection of `f`. -/
 lemma RealPlace.volumeRatio_eq_norm_det (y : 𝔰.G₁) :
     volumeRatio γ y = ‖(frameLeftInverse y * γ.val.val * 𝔰.frameCols).det‖ := by
   simp [volumeRatio, frameVolume, frameLeftInverse, Matrix.mul_assoc, div_eq_inv_mul]
-
-/-- The form on the span of the frame is minus the squared modulus of the coefficient of `z`. -/
-lemma RealPlace.frameCols_J₁_gram :
-    𝔰.frameColsᴴ * 𝔰.J₁ * 𝔰.frameCols = diagonal (Pi.single 𝔰.top (-1)) := by
-  rw [conjTranspose_inclMatrix_mul_mul_inclMatrix,
-    middleGram_submatrix_besselFrame, diagonal_single]
 
 /-- If the vector `frameCols x = γ frameCols x'` lies in the span of the frame `f` and in the span
 of `γ f`, then its products with the frame `γ f` are `(0, …, 0, -x' top)`. That is,
@@ -993,9 +992,8 @@ private lemma lintegral_majorant_le (h : IsTriangularBasis hi y Z ω L) {ρ θ :
   have h_hua : ∫⁻ A : Fin i → 𝔰.κ → ℂ, majorant hi Z L G c A ≤
       ENNReal.ofReal (majorantConst hi Z L *
         (‖(leadingBlock L).det‖⁻¹ ^ (2 * 𝔰.k) * ‖G.det‖⁻¹ ^ 𝔰.k)) := by
-    have hC : 0 ≤ majorantConst hi Z L := by unfold majorantConst; positivity
     have hL₁_star : (leadingBlock L)ᴴ.det ≠ 0 := by simpa using hL₁
-    simpa [majorant] using lintegral_norm_det_add_inv_pow_le hL₁_star c hG hC hk
+    simpa [majorant] using lintegral_norm_det_add_inv_pow_le hL₁_star c hG hk
   refine h_hua.trans (ENNReal.ofReal_le_ofReal ?_)
   calc
     _ = (2 ^ (i + 1) * ‖L.det‖ ^ 2) ^ i *

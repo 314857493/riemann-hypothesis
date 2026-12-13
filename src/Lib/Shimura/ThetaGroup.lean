@@ -585,13 +585,14 @@ finite group `H` of odd order and the same subgroup `Lg`. Assume that global fun
 constant on the fibres over `R` (`h_const`) and that the coordinates of `N` span `H⁰(N)` (`h_span`).
 If a homomorphism `f: A ⟶ A'` carries `η` to `η'` and `[N] = f^* [N']` in the Picard group, then
 `f^* N' = N` as linear systems: `f` matches the coordinates. -/
-lemma pull_eq_of_picClass_eq [Finite H] (h_const : HasConstFunctions A.hom)
+lemma pull_eq_of_picClass_eq (h_const : HasConstFunctions A.hom)
     (h_span : span R (range (coordSection hN)) = ⊤) {A' : Over (Spec (CommRingCat.of R))}
     [AddObj A'] {η' : H →+ (𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ A')}
     {N' : LineBundle A'.left H} {hN' : N'.IsLinearSystem} {c' : H → AddChar H R}
     (h' : IsThetaStructure Lg η' hN' c') (h_odd : Odd (card H)) (f : A ⟶ A') [IsAdditive f]
     (hη : ∀ s : H, η s ≫ f = η' s) (h_cls : N.picClass = N'.picClass.pull f.left) :
     N'.pull f.left = N := by
+  have : Finite H := Nat.finite_of_card_ne_zero (by rintro h_zero; simp [h_zero] at h_odd)
   -- Take a lift `T` of `f`. It intertwines the lifts `U' m s` and `U m s` up to scalars, which
   -- cancel in the relation `mul_neg_one_zero_mul` between `U 1 (s + s)`, `U 1 s`, and `U (-1) 0`.
   -- As `card H` is odd, every element of `H` is some `s + s`, and `pull_eq_of_intertwines`

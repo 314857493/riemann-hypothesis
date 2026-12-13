@@ -187,10 +187,8 @@ theorem LValueData.trivialLift_eq_smul_thetaLift [WeilData E] :
   have h_lift : inner ℂ (X.descentPair.thetaLift X.fitsParams_descentPair X.constForm) y =
       (stdLevelIndex X.chosenLevel : ℂ)⁻¹ * stdClassSum X.chosenLevel f :=
     calc _ = ∫ g, X.descentPair.normalizedDescent y g ∂X.descentPair.W.quotMeasure := by
-          rw [DescentPair.thetaLift_eq_integral, ← inner_conj_symm, ← integral_inner
-            (X.descentPair.integrable_smul_vectorKernelForm X.fitsParams_descentPair X.constForm),
-            ← integral_conj]
-          simp [constForm, DescentPair.normalizedDescent_eq_inner_vectorKernelForm]
+          rw [DescentPair.inner_thetaLift]
+          simp [Space.petersson, constForm]
       _ = _ := integral_quotMeasure_eq_classSum h_descent.rat_mul h_avg _ h_level
         h_descent.continuous
   rw [inner_smul_left, map_natCast, h_lift, h_sum, mul_inv_cancel_left₀ (by simp)]

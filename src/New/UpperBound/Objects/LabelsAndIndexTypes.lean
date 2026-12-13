@@ -178,7 +178,7 @@ lemma mem_goodTuples {M r : ℕ} {c : ∀ w : ι, (k w)[X]} :
   refine mem_filter.trans <| and_iff_right_of_imp fun ⟨h_allowed, _⟩ ↦
     Fintype.mem_piFinset.2 fun w ↦ ?_
   obtain ⟨h_monic, -, h_deg, -⟩ := (h_allowed w).isLabel
-  simp [monicsOfDegree, h_monic, h_deg]
+  exact TauCeti.Polynomial.mem_monicsOfDegree.2 ⟨h_monic, h_deg⟩
 
 end
 

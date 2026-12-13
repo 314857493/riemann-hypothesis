@@ -1,5 +1,6 @@
 module
 
+import TauCeti.LinearAlgebra.Matrix.UnitaryTransvection
 public import New.UpperBound.Objects.LiftLawsModuloN
 public import New.UpperBound.Seesaw.AdmissibleCombinations
 public import New.UpperBound.Seesaw.EdgePairEvaluation -- shake: keep (needed public by an exposed definition)
@@ -196,15 +197,11 @@ orthogonal complement is unitary. -/
 lemma conjTranspose_mul_one_add_smul_vecMulVec {R n : Type*} [CommRing R] [StarRing R] [Fintype n]
     [DecidableEq n] {ρ : n → R} {A : R} (hρ : star ρ ⬝ᵥ ρ = 1) (hA : star (1 + A) * (1 + A) = 1) :
     (1 + A • vecMulVec ρ (star ρ))ᴴ * (1 + A • vecMulVec ρ (star ρ)) = 1 := by
-  -- The projection `Q = ρ ρ*` is hermitian and idempotent.
-  set Q : Matrix n n R := vecMulVec ρ (star ρ) with hQ
-  have h_adj : Qᴴ = Q := by rw [hQ, conjTranspose_vecMulVec, star_star]
-  have h_sq : Q * Q = Q := by rw [hQ, vecMulVec_mul_vecMulVec, hρ, one_smul]
-  have h_sum : star A + A + star A * A = 0 := by grind [star_one]
-  calc (1 + A • Q)ᴴ * (1 + A • Q)
-    _ = 1 + (star A + A + star A * A) • Q := by
-      simp [h_adj, add_mul, mul_add, smul_smul, h_sq, add_smul, add_assoc, mul_comm]
-    _ = 1 := by simp [h_sum]
+  have h : A + star A + A * star A = 0 := by grind [star_one]
+  have hs : starRingEnd R ∘ ρ = star ρ := rfl
+  simpa [Matrix.unitaryTransvection_def, hs, Matrix.star_eq_conjTranspose] using
+    Matrix.star_unitaryTransvection_mul_mul_self_of_eq_zero (v := ρ) (a := A)
+      (Matrix.isHermitian_one : (1 : Matrix n n R).IsHermitian) (by simpa [hρ] using h)
 
 /-- If `π` is split squarefree for `N` at the places `P`,
 then `P` does not meet its set of complex conjugate places. -/

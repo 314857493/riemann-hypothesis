@@ -88,19 +88,13 @@ lemma tilting {O m B : Type*} [CommRing O] [DVR O] [Fintype m] [AddCommGroup B]
   obtain ⟨bad, hbad_card, hbad⟩ := LinearMap.exists_finset_length_ker_smul_sub_le f g length_ne_top
     (I.mkQ.compLeft m) I.mkQ_surjective.comp_left
   refine ⟨bad.toList, by simpa using hbad_card, fun a ha ↦ ?_⟩
-  have h_len (S : Submodule O B) : length O ↥(C ⊓ S) = length O ↥(S.comap C.subtype) := by
-    rw [← top_inf_eq (S.comap C.subtype), ← Submodule.comap_subtype_self C, ← Submodule.comap_inf]
-    exact (Submodule.comapSubtypeEquivOfLe (inf_le_left : C ⊓ S ≤ C)).length_eq.symm
-  have h_ker : ((a • evγ - evφ).ker).comap C.subtype = (a • f - g).ker := by
-    ext x
-    simp only [Submodule.mem_comap, LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.smul_apply,
-      Submodule.coe_subtype, LinearMap.domRestrict_apply, f, g]
+  have h_len (S : Submodule O B) : length O ↥(C ⊓ S) = length O ↥(S.comap C.subtype) :=
+    (S.submoduleOfEquivInf C).length_eq.symm
+  have h_ker : ((a • evγ - evφ).ker).comap C.subtype = (a • f - g).ker := rfl
   have h_rhs : (evγ.ker ⊓ (C.map evγ).comap evφ).comap C.subtype =
       f.ker ⊓ (LinearMap.range f).comap g := by
     rw [LinearMap.range_domRestrict]
-    ext x
-    simp only [Submodule.mem_comap, Submodule.mem_inf, LinearMap.mem_ker,
-      Submodule.coe_subtype, LinearMap.domRestrict_apply, f, g]
+    rfl
   rw [h_len, h_ker, inf_assoc, h_len, h_rhs]
   exact hbad a (by simpa using ha)
 

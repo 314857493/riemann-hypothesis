@@ -322,15 +322,13 @@ multiplier of the Weil representation `ω`, and `multiplierRatio σ g` is this f
 lemma map_omega_of_unit (g : Gf E n) (hf : f ∈ V.finitePart) :
     L (V.ω (1, g) f) = multiplierRatio σ g • V.ω (1, g) (L f) := by
   -- Both sides turn the translation by `x` into that by `a g x`, and the translates span.
-  induction hf using span_induction with
-  | mem _ h_gen =>
-    obtain ⟨x, rfl⟩ := h_gen
-    rw [omega_finHeisenbergOp, hL.map_finHeisenbergOp
-      (omega_mem_finitePart g vacElem_mem_finitePart), hL.map_omega_vacElem_of_unit g,
-      hL.map_finHeisenbergOp vacElem_mem_finitePart, omega_finHeisenbergOp, map_smul, mulVec_smul]
-  | zero => simp
-  | add x y _ _ hx hy => simp [hx, hy]
-  | smul r x _ hx => simp [hx, smul_comm (σ r)]
+  refine LinearMap.eqOn_span (f := L ∘ₛₗ (V.ω (1, g)).toLinearMap)
+    (g := multiplierRatio σ g • ((V.ω (1, g)).toLinearMap ∘ₛₗ L)) ?_ hf
+  rintro _ ⟨x, rfl⟩
+  dsimp
+  rw [omega_finHeisenbergOp, hL.map_finHeisenbergOp
+    (omega_mem_finitePart g vacElem_mem_finitePart), hL.map_omega_vacElem_of_unit g,
+    hL.map_finHeisenbergOp vacElem_mem_finitePart, omega_finHeisenbergOp, map_smul, mulVec_smul]
 
 end UnitScale
 

@@ -487,15 +487,9 @@ private lemma vecAtPoint_neg_add_eq_finVec (p : n → P.E s × 𝔸f (P.E s)) :
     simp only [vecAtPoint, IsStd.point_eq_one, inv_one, Units.val_one,
       LinearMap.comp_apply, Matrix.mulVecLin_apply, Matrix.one_mulVec]
     rfl
-  rw [hvec]
-  ext i : 1
-  refine Prod.ext ?_ ?_
-  · change RingHom.pi Φ (-(p i).1) + RingHom.pi Φ (p i).1 = 0
-    rw [map_neg (RingHom.pi (Φ (E := P.E s))), neg_add_cancel]
-  · change (algebraMap (P.E s) (𝔸f (P.E s)) (-(p i).1) + (p i).2) =
-      (WeilData.α (E := P.E s)).val * ((WeilData.α (E := P.E s))⁻¹.val *
-        (algebraMap (P.E s) (𝔸f (P.E s)) (-(p i).1) + (p i).2))
-    rw [← mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mul]
+  rw [hvec, finVec_finCoord]
+  funext i
+  exact Prod.ext (add_eq_zero_iff_eq_neg.mpr (map_neg (RingHom.pi Φ) _)) rfl
 
 /-- Let a vector `f` of a standard space be read as the function `f y = θ(ϱ(y) f)` of an adelic
 vector `y`, with `θ` the theta functional. If `|f|` is at most `M` at all points `finVec x`, whose

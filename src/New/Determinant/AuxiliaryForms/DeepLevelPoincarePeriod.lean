@@ -401,7 +401,7 @@ private lemma IsLastColumn.mem_baseLattice_of_smul_eq_sub {V : Space E n s}
 
 /-- Separation of last columns, for `E` with a primitive root of unity of order `5040`. Let
 `y ≠ y'` be the last columns of `γ` and `γ'`, and let `(x ⊕ 1)⁻¹ γ (k ⊕ 1)` and
-`(x ⊕ 1)⁻¹ γ' (k' ⊕ 1)` have finite part of level `a`. If `|a| ≥ R ≥ 0` at all infinite
+`(x ⊕ 1)⁻¹ γ' (k' ⊕ 1)` have finite part of level `a`. If `|a| ≥ R` at all infinite
 places, the distance of `y` and `y'` at the point `x ⊕ 1` is at least `R` times the first minimum
 of `V` at `x`: the least length of a nonzero lattice vector there, cut off at `1`. -/
 lemma IsLastColumn.le_norm_archCoords_sub {V : Space E n s}
@@ -410,9 +410,13 @@ lemma IsLastColumn.le_norm_archCoords_sub {V : Space E n s}
     {a : NumberField.RingOfIntegers E} {x k k' : G E s}
     (hk : ((inlLine E s x)⁻¹ * γ * inlLine E s k).2 ∈ principalLevel (n ⊕ Unit) a)
     (hk' : ((inlLine E s x)⁻¹ * γ' * inlLine E s k').2 ∈ principalLevel (n ⊕ Unit) a) {R : ℝ}
-    (hR_nonneg : 0 ≤ R) (hR_le : ∀ w : NumberField.InfinitePlace E, R ≤ ‖Φ w (a : E)‖) :
+    (hR_le : ∀ w : NumberField.InfinitePlace E, R ≤ ‖Φ w (a : E)‖) :
     R * (V.move x).firstMinimum ≤
       ‖(V.sumOneAt x).archCoords (y - y')‖ := by
+  by_cases hR_neg : R < 0
+  · exact (mul_nonpos_of_nonpos_of_nonneg hR_neg.le
+      (V.move x).firstMinimum_pos.le).trans (norm_nonneg _)
+  have hR_nonneg : 0 ≤ R := le_of_not_gt hR_neg
   by_cases ha : a = 0
   · obtain ⟨w⟩ : Nonempty (NumberField.InfinitePlace E) := inferInstance
     have hR_zero : R = 0 := le_antisymm (by simpa [ha] using hR_le w) hR_nonneg
@@ -798,7 +802,7 @@ private lemma New.Exchange.integral_poincareKernel_inlLine_mul_eq_smul_realConv 
 have a primitive root of unity of order `5040` and let `F` be automorphic on `V` of level `a ≠ 0`
 and bounded by `S`. Let the parameters `l w` for `V ⊕ ⟨1⟩` have a large gap for `2 A`, and let
 `φ = translatedCoeff l α ω`, the product over the infinite places `w` of their conjugated discrete
-series coefficients at `(α w)⁻¹ * g w * ω w`. Let `|a| ≥ R ≥ 0` at all infinite places and
+series coefficients at `(α w)⁻¹ * g w * ω w`. Let `|a| ≥ R` at all infinite places and
 `d² ≤ R λ`, where `λ = (V.move x).firstMinimum` is the least length of a nonzero lattice vector at
 the point `x`, cut off at `1`. Let `d ≥ 10` be at least the number `f` of infinite places,
 `A ≥ 2 f (N + 1) + 2` and `A > 8 (N + 1)²` for `N = card n`. Then the function `ψ : r ↦ φ (r ⊕ 1)`
@@ -813,7 +817,7 @@ lemma New.Exchange.norm_poincare_period_sub_le {E n : Type} {s : n → ℤˣ} [F
     (hF_level : HasLevel F (principalLevel n a))
     (hR_le : ∀ w : NumberField.InfinitePlace E, R ≤ ‖Φ w (a : E)‖)
     (hA : 2 * Core.numInfPlaces E * (card n + 1) + 2 ≤ A) (hA_sq : 8 * (card n + 1) ^ 2 < A)
-    (h_gap : ∀ w : NumberField.InfinitePlace E, (l w).HasLargeGap (2 * A)) (hR_nonneg : 0 ≤ R)
+    (h_gap : ∀ w : NumberField.InfinitePlace E, (l w).HasLargeGap (2 * A))
     (x : G E s) (h_sep : d ^ 2 ≤ R * (V.move x).firstMinimum) (hd : Core.numInfPlaces E ≤ d)
     (hd_ten_le : 10 ≤ d) (ω α : GInf E (s ⊕ᵥ (1 : Unit → ℤˣ))) :
     Integrable (fun r : GInf E s ↦ translatedCoeff l α ω (inl s 1 ∘ r)) ∧
@@ -862,7 +866,7 @@ lemma New.Exchange.norm_poincare_period_sub_le {E n : Type} {s : n → ℤˣ} [F
         (QuotientGroup.eq.2 ((hy γ).inv_mul_mem_range hγ'))))
     rw [← map_sub]
     exact h_sep.trans
-      ((hy γ).le_norm_archCoords_sub (hy γ') y_ne (hk γ) (hk γ') hR_nonneg hR_le)
+      ((hy γ).le_norm_archCoords_sub (hy γ') y_ne (hk γ) (hk γ') hR_le)
   have norm_base_le : ‖col base‖ ≤ d := ((hy 1).norm_archCoords_one_le x).trans hd
   obtain ⟨summable, tsum_le⟩ : Summable (fun γ : Elem {base}ᶜ ↦ (d / ‖col γ‖) ^ A) ∧
       ∑' γ : Elem {base}ᶜ, (d / ‖col γ‖) ^ A ≤ 10 / d :=

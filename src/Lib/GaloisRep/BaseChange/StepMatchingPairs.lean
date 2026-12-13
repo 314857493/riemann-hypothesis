@@ -614,9 +614,8 @@ lemma isHeckeStableAt_biInvariantPairs
         rintro v (hv | hv) ⟨h_below, h_not⟩
         · exact h_not hv
         · exact hV_side _ h_below ⟨star v, hv, below_star v⟩
-      rw [← supportedOn_compl]
-      exact supportedOn_mono <| singleton_subset_iff.2 <|
-        Set.disjoint_left.1 h_disj.conjClosure_right hu_conj
+      exact supportedOn_singleton_le_trivialOn
+        (Set.disjoint_left.1 h_disj.conjClosure_right hu_conj)
     have h_off (g : GL n (LocField u)) : ofSplitPlace hu g ∈ localLevel n (otherConjugates E V) :=
       trivialOn_le_localLevel (h_away (ofSplitPlace_mem_supportedOn hu g))
     simp [heckeSplit, heckeGL, heckeFun_eq_sum_toFinset, Finset.mul_sum, h_off, leftTranslation,

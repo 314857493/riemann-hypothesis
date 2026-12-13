@@ -432,20 +432,16 @@ lemma map_mulMu (d : PadicTest) (f : c ⟶ d) :
 /-- `ξ` is not a zero divisor in `W(R♭)[1/p]`. -/
 lemma isLeftRegular_xi {p : ℕ} [ThePrime p] (c : PadicTest) :
     IsLeftRegular (algebraMap Ainf (Localization.Away (p : WittVector p c.TiltRing)) xi) := by
-  -- `ξ` is distinguished in `A_inf`, hence also in `W(R♭)`, and its zeroth coordinate vanishes
-  -- modulo `p`; so `ξ` is a nonzerodivisor in `W(R♭)`, hence also after inverting `p`.
+  -- The image of ξ generates the kernel of θ, so it is regular before inverting p.
+  have := c.isIntegralPerfectoid_prodRing
   let ξ : WittVector p c.TiltRing := WittVector.map (PreTilt.map p c.structureMap) xi
-  have h_dist : ξ.IsDistinguished :=
-    (TauCeti.Perfectoid.IsIntegralPerfectoid.isDistinguished_of_ker_fontaineTheta_eq_span
-      ker_theta_eq_span_xi).map (PreTilt.map p c.structureMap)
-  have h_coeff : PreTilt.coeff 0 (ξ.coeff 0) = 0 := by
-    rw [← mk_fontaineTheta, WittVector.theta_natural, theta_xi, map_zero, map_zero]
-  have : IsHausdorff (span {ξ.coeff 0}) c.TiltRing :=
-    Perfection.isHausdorff_span_singleton_of_coeff_zero_eq_zero h_coeff
+  have hξ : ξ ∈ nonZeroDivisors (WittVector p c.TiltRing) :=
+    TauCeti.Perfectoid.IsIntegralPerfectoid.mem_nonZeroDivisors_of_ker_fontaineTheta_eq_span
+      c.ker_theta
   have h_mem : algebraMap _ (Localization.Away (p : WittVector p c.TiltRing)) ξ ∈
       nonZeroDivisors (Localization.Away (p : WittVector p c.TiltRing)) :=
     IsLocalization.nonZeroDivisors_le_comap (Submonoid.powers (p : WittVector p c.TiltRing))
-      (Localization.Away _) (h_dist.mem_nonZeroDivisors (le_radical (mem_span_singleton_self _)))
+      (Localization.Away _) hξ
   exact (isRegular_iff_mem_nonZeroDivisors.mpr h_mem).left
 
 /-- For a `p`-adic test `c`, `mulMu c a` equals the class of `xi * y` in `c.Thickening` if and

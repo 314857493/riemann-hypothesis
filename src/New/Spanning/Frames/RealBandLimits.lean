@@ -152,7 +152,7 @@ lemma inner_normalizedCellIntegral_eq_of_last_entry [Nonempty I]
   obtain ⟨L, _, head_p, head_q, -⟩ := hF.exists_gauge_isHead 𝔰.ϱ p q 0
   obtain ⟨k, k', rfl⟩ : ∃ k k' : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ),
       σ = embedH k * cellChart 𝔰 𝔰.ϱ (p 𝔰.ϱ) * embedH k' :=
-    cartan_decomposition hσ hp norm_p
+    cartan_decomposition hσ hp
   -- Both sides have the same normalising factors and are double integrals.
   simp only [normalizedCellIntegral, normalizedOrbitalIntegral, hq, inner_smul_left_eq_smul,
     inner_smul_right_eq_smul, hσ, cellChart_mem_floorGroup,

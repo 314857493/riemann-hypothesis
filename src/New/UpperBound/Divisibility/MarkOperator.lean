@@ -100,26 +100,14 @@ theorem three_mul_divisorConstant_le {P : Parameters} (D : Data P) {N ℓ : ℕ}
     (hℓ : ℓ + ℓ = N) :
     3 * T.divisorConstant D.k D.a (D.ceilLogLifts T.p) ≤ 12 * (D.a * ℓ : ℕ) / (D.m * T.p) := by
   have : Fact T.p.Prime := ⟨T.prime⟩
-  let cycle : TauCeti.FrobeniusCycle W O N :=
-    { p := T.p
-      prime := T.prime
-      e := T.frobExp
-      five_le_pow := T.five_le_P
-      ι := T.embedding
-      isEven := T.isEven
-      isEven_add_one := T.isEven_succ
-      w := T.sqrtPrime
-      w_sq := T.sqrtPrime_sq
-      card_residueField := T.card_residueField
-      dvd_ι_add_one_sub_pow := T.frobenius_congr }
   have hm : 1 < D.m := lt_of_lt_of_le (by decide) D.ten_thousand_le_m
   have hk : D.m * (D.ceilLogLifts T.p) ^ 2 ≤ D.k := D.nat_le_of_hasLogBound
   -- Tau Ceti bounds each term in the divisor constant's bracket by `1 / (m p)`.
   calc 3 * T.divisorConstant D.k D.a (D.ceilLogLifts T.p)
       ≤ 6 * (N : ℝ) * D.a / (D.m * T.p) := by
         simpa only [FrobeniusCycle.divisorConstant, TauCeti.FrobeniusCycle.divisorConstant_def,
-          TauCeti.FrobeniusCycle.P_def, ceilLogLifts] using
-          cycle.three_mul_divisorConstant_le D.a hm hk
+          TauCeti.FrobeniusCycle.P_def, FrobeniusCycle.toTauCeti, ceilLogLifts] using
+          T.toTauCeti.three_mul_divisorConstant_le D.a hm hk
     _ = 12 * (D.a * ℓ : ℕ) / (D.m * T.p) := by
       rw [show (N : ℝ) = ℓ + ℓ by exact_mod_cast hℓ.symm]
       push_cast

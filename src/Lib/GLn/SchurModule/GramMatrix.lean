@@ -323,6 +323,7 @@ noncomputable def weylNormSq : ℝ :=
 lemma weylNormSq_nonneg : 0 ≤ weylNormSq ξ := weylGramOver_posDef.posSemidef.re_dotProduct_nonneg ξ
 
 omit [(τ : Φ) → DecidableEq (n τ)] in
+/-- Scaling `ξ` by `t` multiplies `weylNormSq` by `‖t‖ ^ 2`. -/
 lemma weylNormSq_smul (t : ℂ) : weylNormSq (t • ξ) = ‖t‖ ^ 2 * weylNormSq ξ := by
   simp [weylNormSq, mulVec_smul, ← mul_assoc, mul_conj', sq]
 

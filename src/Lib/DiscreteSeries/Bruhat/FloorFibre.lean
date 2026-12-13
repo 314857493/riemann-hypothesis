@@ -409,22 +409,20 @@ private lemma lintegral_heisenbergCoordMap (a : Fin 𝔰.ϱ) {K : (𝔰.BesselIn
     ∫⁻ t : ℝ in Set.univ, ∫⁻ p, 2⁻¹ * K (heisenbergCoordMap a t p)
         ∂volume.prod complexPlace.skewMeasure =
       ∫⁻ y, K y ∂volume.map (dualPoint a) := by
-  have hψ : Continuous (heisenbergCoordMap a).uncurry := by fun_prop
-  calc ∫⁻ t : ℝ in Set.univ, ∫⁻ p, 2⁻¹ * K (heisenbergCoordMap a t p)
-          ∂volume.prod complexPlace.skewMeasure
-      = 2⁻¹ * ∫⁻ t : ℝ, ∫⁻ v : {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → ℂ,
+  calc
+    _ = 2⁻¹ * ∫⁻ t : ℝ, ∫⁻ v : {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → ℂ,
           ∫⁻ β, K (heisenbergCoordMap a t (v, β)) ∂complexPlace.skewMeasure := by
         simp (disch := first | fun_prop | finiteness) only [restrict_univ, lintegral_const_mul',
           lintegral_prod]
+    -- Fubini exchanges the level t and the vector v, leaving the skew coordinate β innermost.
     _ = 2⁻¹ * ∫⁻ v : {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → ℂ, ∫⁻ t : ℝ,
-          ∫⁻ β, K (heisenbergCoordMap a t (v, β)) ∂complexPlace.skewMeasure := by
-        rw [lintegral_lintegral_swap (by fun_prop)]
+          ∫⁻ β, K (heisenbergCoordMap a t (v, β)) ∂complexPlace.skewMeasure :=
+        congrArg (2⁻¹ * ·) (lintegral_lintegral_swap (by fun_prop))
     _ = ∫⁻ v, ∫⁻ p : ℝ × skewAdjoint ℂ, K (heisenbergCoordMap a p.1 (v, p.2))
           ∂((2 : ENNReal)⁻¹ • volume).prod complexPlace.skewMeasure := by
         simp (disch := first | fun_prop | finiteness) only [prod_smul_left,
           lintegral_const_mul', lintegral_prod, lintegral_smul_measure, smul_eq_mul]
-    _ = ∫⁻ y, K y ∂volume.map (dualPoint a) :=
-        (lintegral_map_dualPoint a (q := heisenbergShift a) hK).symm
+    _ = _ := (lintegral_map_dualPoint a (q := heisenbergShift a) hK).symm
 
 /-- On the image under `dualPoint a (μ, v) = e*_a + v + μ e_a` of `dμ dv`, half the image of the
 measure of the Heisenberg group of floor `a` under `u ↦ u e*_a` is at most the fibre measure
@@ -472,12 +470,10 @@ lemma leFiberMeasure_dualVector (a : Fin 𝔰.ϱ) :
 convolution of their images in the opposite order. -/
 lemma inv_mconv {G : Type*} [Group G] [MeasurableSpace G] [MeasurableMul₂ G] [MeasurableInv G]
     (μ ν : Measure G) [SFinite μ] [SFinite ν] : (μ ∗ₘ ν).inv = ν.inv ∗ₘ μ.inv := by
-  refine ext_of_lintegral _ fun f hf ↦ ?_
-  rw [Measure.inv, lintegral_map hf measurable_inv, lintegral_mconv (by fun_prop),
-    lintegral_lintegral_swap (by fun_prop), lintegral_mconv hf]
-  -- Both sides are now double integrals; unfold the two inverted measures.
-  simp (disch := fun_prop) only [Measure.inv, lintegral_map, _root_.mul_inv_rev]
-  rw [lintegral_map (by fun_prop) measurable_inv]
+  simp only [Measure.mconv, Measure.inv_def, Measure.map_prod_map _ _ measurable_inv measurable_inv]
+  rw [← Measure.prod_swap (μ := μ) (ν := ν)]
+  simp (disch := fun_prop) only [Measure.map_map, Function.comp_def, _root_.mul_inv_rev]
+  rfl
 
 /-- The Haar measure of the unitary group of the span of the vectors `x_i`, carried into `G₁` by
 `embedH`, is invariant under inversion. -/

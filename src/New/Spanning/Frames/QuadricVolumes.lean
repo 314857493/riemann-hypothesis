@@ -310,10 +310,6 @@ lemma lintegral_heisenbergMeasure_le {Φ : T.G → ℝ≥0∞} {Ψ : (𝔰.Besse
     ∫⁻ n : T.G, Φ n ∂heisenbergMeasure a ≤ C * B := by
   -- Scale the coordinates `ω` of `V_(a+1)` by `u`, and integrate first over the skew variable.
   set r : ℕ := 𝔰.k + 1 + 2 * (𝔰.ϱ - (a + 1))
-  have h_scale : (volume : Measure ({k : 𝔰.BesselIndex // a + 1 ≤ floorOf k} → A)).map
-      (u.val • ·) = (Place.modulus u.val ^ r)⁻¹ • volume := by
-    simpa only [r, card_subtype_succ_le_floorOf_eq] using
-      Place.map_smul_volume_pi {k : 𝔰.BesselIndex // a + 1 ≤ floorOf k} u
   let χ : (𝔰.BesselIndex → A) → ℝ≥0∞ := (Γ.vecsOfSize j).indicator (C * Ψ ·)
   have hχ : Measurable χ := .indicator (by fun_prop) measurableSet_vecsOfSize
   have h_integral : ∫⁻ v : {k : 𝔰.BesselIndex // a + 1 ≤ floorOf k} → A,
@@ -324,9 +320,9 @@ lemma lintegral_heisenbergMeasure_le {Φ : T.G → ℝ≥0∞} {Ψ : (𝔰.Besse
       ≤ ∫⁻ ω, ∫⁻ β, Φ (heisenbergElem a (ω, β)) ∂skewMeasure := by
         rw [heisenbergMeasure, dite_eq_left a.isLt]
         grw [lintegral_map_le _ (by fun_prop), lintegral_prod_le]
-    _ ≤ Place.modulus u.val ^ r * ∫⁻ v, ∫⁻ β, Φ (heisenbergElem a (u.val • v, β)) ∂skewMeasure := by
-        grw [lintegral_eq_mul_lintegral_map h_scale (by simp) (by simp),
-          lintegral_map_le _ (by fun_prop)]
+    _ = Place.modulus u.val ^ r * ∫⁻ v, ∫⁻ β, Φ (heisenbergElem a (u.val • v, β)) ∂skewMeasure := by
+        simpa only [r, card_subtype_succ_le_floorOf_eq] using
+          Place.lintegral_scale_pi _ u fun v ↦ ∫⁻ β, Φ (heisenbergElem a (v, β)) ∂skewMeasure
     _ ≤ Place.modulus u.val ^ r * ∫⁻ v : {k : 𝔰.BesselIndex // a + 1 ≤ floorOf k} → A,
           Place.modulus u.val ^ (2⁻¹ : ℝ) *
             (Γ.loss ^ (j + 2) * χ (inclMatrix A Subtype.val *ᵥ v)) := by

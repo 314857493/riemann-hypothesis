@@ -112,11 +112,8 @@ lemma Gf.supportedOn_star : supportedOn n {star w} = supportedOn n {w} := by aes
 elements of K₀ with component 1 at all places of S is spherical at w. -/
 lemma levelSpace_le_sphericalAt {S : Finset (FinPlace E)} (hw : w ∉ S) (hw' : star w ∉ S) :
     levelSpace π (stdLevel E n ⊓ trivialOn n S) ≤ sphericalAt π w := by
-  -- An element supported at `w, w̄` has component 1 at the places of `S`.
-  have h_supp : supportedOn n {w} ≤ trivialOn n S := by
-    rw [← supportedOn_compl]
-    exact supportedOn_mono (Set.singleton_subset_iff.2 (by simp [Set.conjClosure, hw, hw']))
-  exact levelSpace_anti (inf_le_inf_left (stdLevel E n) h_supp)
+  exact levelSpace_anti (inf_le_inf_left _ (supportedOn_singleton_le_trivialOn
+    (by simp [Set.conjClosure, hw, hw'])))
 
 section SplitPlace
 
@@ -441,11 +438,7 @@ lemma eventually_maxCompactAt_le {K : Subgroup (Gf E n)} (hK : K.IsOpen) :
     ∀ᶠ v : FinPlace E in Filter.cofinite, maxCompactAt n v ≤ K := by
   obtain ⟨S, -, hS⟩ := exists_inf_trivialOn_le hK
   filter_upwards [S.finite_toSet.conjClosure.eventually_cofinite_notMem] with v hv
-  -- Elements supported at `v` and its conjugate are trivial at every place of `S`.
-  have h_trivial : supportedOn n {v} ≤ trivialOn n (S : Set (FinPlace E)) := by
-    rw [← supportedOn_compl]
-    exact supportedOn_mono (Set.singleton_subset_iff.2 hv)
-  exact le_trans (inf_le_inf_left (stdLevel E n) h_trivial) hS
+  exact (inf_le_inf_left _ (supportedOn_singleton_le_trivialOn hv)).trans hS
 
 end OpenSubgroups
 

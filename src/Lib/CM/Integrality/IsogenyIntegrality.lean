@@ -60,7 +60,7 @@ lemma exists_rescale_eq_theta_pow_mul {N n : ℕ} {G : ℂ → ℂ}
   -- `h ^ (n N)`.
   have h_le (z : ℂ) : ‖ιₚ (G (a * z))‖ ≤ C.naiveHeight z ^ (n * N) :=
     C.norm_comp_mul_le_naiveHeight_pow h_isog hG_le z
-  simpa only [taylorVia, taylorAtZero_comp_mul, rescale_map, pow_mul'] using
+  simpa only [taylorVia_comp_mul_rescale (p := p) G a, pow_mul'] using
     C.exists_taylorVia_eq_theta_pow_mul (C.comp_mul_mem_sections h_isog hG_mem) h_le
 
 /-- Let multiplication by `a` be an isogeny of degree `N` from the lattice `Λ` of `C` to the lattice
@@ -151,8 +151,7 @@ lemma exists_rescale_twistedTranslate_eq_theta_pow_mul {δ v : ℂ} {N : ℕ}
   have h_le (z : ℂ) : ‖ιₚ (C.twistedTranslate 1 v C.θ (conj δ * z))‖ ≤ C.naiveHeight z ^ N := by
     simpa only [one_mul] using C.norm_twistedTranslate_mul_le (m := 1) h_isog h_torsion
       (fun w ↦ by simpa only [pow_one] using C.norm_theta_le_naiveHeight w) z
-  -- The Taylor series of `z ↦ f (c z)` is that of `f` rescaled by `c`.
-  simpa only [taylorVia, taylorAtZero_comp_mul, rescale_map] using
+  simpa only [taylorVia_comp_mul_rescale (p := p) (C.twistedTranslate 1 v C.θ) (conj δ)] using
     C.exists_taylorVia_eq_theta_pow_mul (C.twistedTranslate_comp_mem h_isog hv) h_le
 
 end New.CMLattice

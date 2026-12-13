@@ -103,17 +103,15 @@ lemma exists_factor_charpoly [IsDomain R] [IsIntegrallyClosed R]
   have h_monic : (minpoly F z).Monic := minpoly.monic z.isIntegral
   have h_dvd : minpoly F z ∣ y.charpoly.map (algebraMap R F) :=
     z.minpoly_dvd_charpoly.trans (charpoly_map y (algebraMap R F)).dvd
-  have h_lifts : minpoly F z ∈ lifts (algebraMap R F) := by
-    obtain ⟨g, hg⟩ := IsIntegrallyClosed.eq_map_mul_C_of_dvd F y.charpoly_monic h_dvd
-    exact (mem_lifts _).mpr ⟨g, by simpa [h_monic.leadingCoeff] using hg⟩
-  obtain ⟨p, hp, hp_deg, hp_monic⟩ := lifts_and_natDegree_eq_and_monic h_lifts h_monic
-  obtain ⟨q, hq⟩ : p ∣ y.charpoly :=
-    (map_dvd_map (algebraMap R F) (IsFractionRing.injective R F) hp_monic).mp (by rwa [hp])
+  obtain ⟨p, hp⟩ := IsIntegrallyClosed.eq_map_mul_C_of_dvd F y.charpoly_monic h_dvd
+  rw [h_monic.leadingCoeff, map_one, mul_one] at hp
+  have hi := IsFractionRing.injective R F
+  simp only [← hp, ← hi.monic_map_iff, natDegree_map_eq_of_injective hi] at h_monic h_lt h_dvd
+  obtain ⟨q, hq⟩ : p ∣ y.charpoly := (map_dvd_map (algebraMap R F) hi h_monic).mp h_dvd
   -- The image of `p(y)` over `F` is `p(z)`, a value of the minimal polynomial of `z`.
   have hz_root : (ofId R F).mapMatrix (p.aeval y) = 0 := by
     rw [← aeval_algHom_apply, ← Polynomial.aeval_map_algebraMap F, hp, minpoly.aeval]
-  exact ⟨p, q, hq, by lia, Matrix.map_injective (IsFractionRing.injective R F)
-    (by simpa [ofId] using hz_root)⟩
+  exact ⟨p, q, hq, h_lt, Matrix.map_injective hi (by simpa [ofId] using hz_root)⟩
 
 /-- Let `c : N → Fin n` and let `x` be a matrix over `k`. Each minor `powMinor` of order `m` of
 the product of the diagonal matrix with entries `X (c a)` and `x`, over the polynomials in the
@@ -226,16 +224,20 @@ private lemma totalDegree_charpoly_diagonalXMul_le (c : N → Fin n) (x : Matrix
     totalDegree_finsetProd, totalDegree_sub, totalDegree_mul]
   simp [ite_apply, apply_ite]
 
-/-- If `p` and `q` are nonzero polynomials over `MvPolynomial (Fin n) k` whose product has total
+/-- If the product of `p` and a nonzero polynomial `q` over `MvPolynomial (Fin n) k` has total
 degree in all variables (polynomial variable plus `X i`) at most its degree in the polynomial
 variable, then every monomial `α` appearing in `p.coeff 0` has degree `∑ i, α i ≤ p.natDegree`. -/
 private lemma sum_le_natDegree_of_totalDegree_mul_le {p q : (MvPolynomial (Fin n) k)[X]}
-    (hp : p ≠ 0) (hq : q ≠ 0)
+    (hq : q ≠ 0)
     (h_total : ((optionEquivLeft k (Fin n)).symm (p * q)).totalDegree ≤ (p * q).natDegree)
     {α : Fin n →₀ ℕ} (hα : (p.coeff 0).coeff α ≠ 0) :
     ∑ i, α i ≤ p.natDegree := by
   set Φ : (MvPolynomial (Fin n) k)[X] ≃ₐ[k] MvPolynomial (Option (Fin n)) k :=
     (optionEquivLeft k (Fin n)).symm with hΦ
+  -- The nonzero coefficient of `p.coeff 0` forces `p` to be nonzero.
+  have hp : p ≠ 0 := by
+    rintro rfl
+    exact hα (by simp)
   have hp_ne : Φ p ≠ 0 := by aesop
   have hq_ne : Φ q ≠ 0 := by aesop
   -- Total degrees add, that of `α` is at most that of `p`, and that of `q` is at least
@@ -288,8 +290,7 @@ lemma inv_scalar_on_blocks (hm_le : m ≤ n + 1)
     rw [← hq, y.charpoly_natDegree_eq_dim]
     exact totalDegree_charpoly_diagonalXMul_le c x.val
   have hα_le : ∑ i, α i ≤ p.natDegree :=
-    sum_le_natDegree_of_totalDegree_mul_le (by rintro rfl; simp at hp_const)
-      (by rintro rfl; simp at hq_const) h_total hα
+    sum_le_natDegree_of_totalDegree_mul_le (by rintro rfl; simp at hq_const) h_total hα
   -- Write `0 = p(y) = y * (r(y) * y + p₁) + p₀` with `r = p.divX.divX`. Row `a` of `y` is
   -- divisible by `X (c a)`, so `p₀` is, and every variable occurs in `α`.
   have hp_split : p = Polynomial.X * (p.divX.divX * Polynomial.X + Polynomial.C (p.divX.coeff 0)) +

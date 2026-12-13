@@ -8,7 +8,7 @@ import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 public import Lib.GLn.Branching.IntegralMap
 public import New.UpperBound.Objects.LiftChains
 public import New.UpperBound.Objects.Weights
-public import New.UpperBound.Seesaw.AdmissibleCombinations
+public import New.UpperBound.Seesaw.AdmissibleCalculus
 public import New.UpperBound.Objects.LiftLawsModuloN
 public import Lib.General.LinearAlgebra.BlockEmbeddings
 public import Lib.SiegelWeil.SingularForms.CentreCoefficients

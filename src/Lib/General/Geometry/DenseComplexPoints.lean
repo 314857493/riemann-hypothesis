@@ -154,7 +154,7 @@ lemma pointFn_ext {Z : Type} {X : Scheme} {ξ : Z → (Spec (CommRingCat.of ℂ)
   -- By density some `ξ z` lies in it: there `s - s'` is a unit, but `f` and `g` agree.
   obtain ⟨z, hz⟩ := h_dense.exists_mem_open (X.basicOpen (s - s')).isOpen h_nonempty
   have hz_U : LandsIn (ξ z) U := (landsIn_iff_mem.2 hz).mono (X.basicOpen_le _)
-  exact ((landsIn_basicOpen hz_U _).1 (landsIn_iff_mem.2 hz)).ne_zero
+  exact ((landsIn_basicOpen _).1 (landsIn_iff_mem.2 hz)).ne_zero
     (by simp [hs _ _ hz_U, hs' _ _ hz_U, h_agree z hz_U])
 
 /-- Let `e z` be complex points of the `S`-scheme `X` over the points `η z` of `S`, with `X` reduced
@@ -224,19 +224,28 @@ lemma isPrime_map_C_mvPolynomial {A σ : Type*} [CommRing A] (p : Ideal A) [p.Is
   rw [← p.mk_ker, ← ker_map]
   exact RingHom.ker_isPrime _
 
+/-- Extension to a multivariable polynomial ring preserves minimality over an ideal. A
+smaller prime would contract to a prime between the original ideal and its minimal prime;
+faithful flatness identifies the contraction of the extended prime with the original prime. -/
+private lemma map_C_mem_minimalPrimes {A σ : Type*} [CommRing A] {I p : Ideal A}
+    (hp : p ∈ I.minimalPrimes) :
+    p.map (C : A →+* MvPolynomial σ A) ∈ (I.map C).minimalPrimes := by
+  obtain ⟨⟨hp_prime, hIp⟩, hp_min⟩ := hp
+  have : Nontrivial A := (Ideal.Quotient.mk p).domain_nontrivial
+  refine ⟨⟨isPrime_map_C_mvPolynomial p, map_mono hIp⟩, fun J ⟨hJ_prime, hIJ⟩ hJp ↦ ?_⟩
+  apply map_le_of_le_comap
+  exact hp_min ⟨hJ_prime.comap C, le_comap_of_map_le hIJ⟩
+    ((comap_mono hJp).trans_eq p.comap_map_eq_self_of_faithfullyFlat)
+
 /-- A prime of a noetherian ring that is minimal over one element extends to a prime of height at
 most one in a polynomial ring in finitely many variables. -/
 lemma height_map_C_le_one {A σ : Type*} [CommRing A] [IsNoetherianRing A] [Finite σ] {x : A}
     {p : Ideal A} (hp : p ∈ (span {x} : Ideal A).minimalPrimes) :
     (p.map (C : A →+* MvPolynomial σ A)).height ≤ 1 := by
-  obtain ⟨⟨_, hxp⟩, hp_min⟩ := hp
+  have : p.IsPrime := hp.1.1
   have : Nontrivial A := (Ideal.Quotient.mk p).domain_nontrivial
   -- The extension is minimal over `x`, so Krull's principal ideal theorem applies.
-  have h_min : p.map (C : A →+* MvPolynomial σ A) ∈ ((span {x}).map C).minimalPrimes :=
-    ⟨⟨isPrime_map_C_mvPolynomial p, map_mono hxp⟩, fun J ⟨hJ_prime, hxJ⟩ hJp ↦
-      map_le_of_le_comap (hp_min ⟨hJ_prime.comap C, le_comap_of_map_le hxJ⟩
-        ((comap_mono hJp).trans_eq p.comap_map_eq_self_of_faithfullyFlat))⟩
-  exact height_le_one_of_isPrincipal_of_mem_minimalPrimes _ _ h_min
+  exact height_le_one_of_isPrincipal_of_mem_minimalPrimes _ _ (map_C_mem_minimalPrimes hp)
 
 /-- Let `p` be a prime of a noetherian domain `A` that is minimal over one element. A nonzero prime
 `J` of a polynomial ring over `A` that lies in the extension of `p` equals that extension. -/

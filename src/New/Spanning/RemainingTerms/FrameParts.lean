@@ -241,18 +241,6 @@ variable {𝔰 : Shape} {S : Filling E 𝔰}
 frame vectors. -/
 def framePartX₀ (γ : S.G E) : Matrix 𝔰.κ (Fin (𝔰.ϱ + 1)) E := (frameMiddle γ.val.val).toRows₁
 
-/-- The product of an isotropic frame vector with the image of a frame vector is the coordinate of
-the image at the dual isotropic vector. -/
-lemma frameProducts_castSucc_apply (γ : S.G E) (i : Fin 𝔰.ϱ) (a : Fin (𝔰.ϱ + 1)) :
-    S.frameProducts γ i.castSucc a = γ.val.val (.inr (.inr i)) (𝔰.besselFrame a) := by
-  simp [frameGram, Matrix.mul_apply]
-
-/-- The product of `z` with the image of a frame vector is `-N` times the coordinate of the image
-along `z`. -/
-lemma frameProducts_top_apply (γ : S.G E) (a : Fin (𝔰.ϱ + 1)) :
-    S.frameProducts γ 𝔰.top a = -(S.N : E) * γ.val.val 𝔰.z (𝔰.besselFrame a) := by
-  simp [frameGram, Shape.Form.splitGram, Shape.middleGram, Matrix.mul_apply]
-
 /-- Two frames with the same products and the same part in `X₀` agree outside the isotropic
 space. -/
 lemma apply_inr_besselFrame_eq {γ γ' : S.G E} (hZ : S.frameProducts γ' = S.frameProducts γ)
@@ -334,23 +322,32 @@ lemma frameMiddle_translateByClassReps_mul_classCoordX₀ (c c' : S.Classes) (γ
     Matrix.mul_assoc _ _ (S.latticeMiddle (𝔸f E)), Matrix.mul_assoc, h_gram]
   exact Matrix.ext fun _ _ ↦ by simp [framePartX₀, middleGram, Matrix.mul_apply, Matrix.one_apply]
 
+/-- Two terms with the same matrix of products differ, in the middle part of the frame, by vectors
+of `X₀`: in the basis of the lattice of `c`, the difference is `S.classCoordX₀ c` times the
+difference of the rational coordinates in `X₀`, taken as finite adeles. -/
+lemma frameMiddle_translateByClassReps_sub {c c' c'' : S.Classes} {p p' : S.G E}
+    (hZ : S.frameProducts p' = S.frameProducts p) :
+    frameMiddle (S.translateByClassReps c c'' p') - frameMiddle (S.translateByClassReps c c' p) =
+      S.classCoordX₀ c * finAdeleMatrix
+        (frameMiddle (p' : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) -
+          frameMiddle (p : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E)).toRows₁ := by
+  have hz_eq (b : Fin (𝔰.ϱ + 1)) :
+      (p' : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) 𝔰.z (𝔰.besselFrame b) =
+        (p : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) 𝔰.z (𝔰.besselFrame b) := by
+    simpa [frameProducts_top_apply, S.N_prime.ne_zero] using congrFun₂ hZ 𝔰.top b
+  ext r b
+  simp [frameMiddle_translateByClassReps, hz_eq, Matrix.mul_apply, mul_sub]
+
 /-- Let `Λ` be the lattice of the class `c`. The parts in `X₀` of two frames of terms over `c` with
 the same matrix of products differ by vectors of `Λ ∩ X₀`. -/
 lemma col_framePartX₀_sub_mem {c c' c'' : S.Classes} {s s' : S.ResidueGL} {γ γ' : S.G E}
     (h_over : γ ∈ S.termsOver c s c') (h_over' : γ' ∈ S.termsOver c s' c'')
     (hZ : S.frameProducts γ' = S.frameProducts γ) (i : Fin (𝔰.ϱ + 1)) :
     ((↑) : E → 𝔸f E) ∘ (framePartX₀ γ' - framePartX₀ γ).col i ∈ S.classLatticeX₀ c := by
-  -- Both frames lie in `Λ`, and they have the same part along `z`.
-  have hz_eq : γ'.val.val 𝔰.z (𝔰.besselFrame i) = γ.val.val 𝔰.z (𝔰.besselFrame i) := by
-    simpa [frameProducts_top_apply, S.N_prime.ne_zero] using congrFun₂ hZ 𝔰.top i
   intro k
-  have h_entry : (S.classCoordX₀ c *ᵥ ((↑) : E → 𝔸f E) ∘ (framePartX₀ γ' - framePartX₀ γ).col i) k =
-      frameMiddle (S.translateByClassReps c c'' γ').val.val k i -
-        frameMiddle (S.translateByClassReps c c' γ).val.val k i := by
-    rw [frameMiddle_translateByClassReps, frameMiddle_translateByClassReps]
-    simp [framePartX₀, hz_eq, Matrix.mul_apply, mulVec, dotProduct, mul_sub]
-  change (S.classCoordX₀ c *ᵥ ((↑) : E → 𝔸f E) ∘ (framePartX₀ γ' - framePartX₀ γ).col i) k ∈ Ô E
-  rw [h_entry]
+  change (S.classCoordX₀ c * finAdeleMatrix
+    (frameMiddle γ'.val.val - frameMiddle γ.val.val).toRows₁) k i ∈ Ô E
+  rw [← frameMiddle_translateByClassReps_sub (c' := c') (c'' := c'') hZ]
   exact sub_mem (termsOver.isIntMatrix_translateByClassReps h_over' _ _)
     (termsOver.isIntMatrix_translateByClassReps h_over _ _)
 
@@ -438,15 +435,14 @@ lemma exists_conjTranspose_mul_eq_of_row_mem {c : S.Classes} {r : ℕ} {y : Matr
     rw [← transpose_transpose (finAdeleMatrix w * a.val), ← hT, transpose_mul, transpose_transpose,
       conjTranspose_mul m, conjTranspose_conjTranspose, Matrix.mul_assoc, Matrix.mul_assoc]
   let η : Matrix 𝔰.κ (Fin 𝔰.ϱ) E := y * (yᴴ * y)⁻¹ * wᴴ
-  have h_adelic : finAdeleMatrix η = m * t :=
-    calc finAdeleMatrix η
-        = finAdeleMatrix (y * (yᴴ * y)⁻¹) * ((finAdeleMatrix y)ᴴ * (m * t)) := by
-          rw [finAdeleMatrix_mul, finAdeleMatrix_conjTranspose w, h_products, conjTranspose_mul,
-            conjTranspose_conjTranspose]
-      _ = finAdeleMatrix (y * ((yᴴ * y)⁻¹ * (yᴴ * y))) * a.val * t := by
-        -- regroup, as `m = y a`
-        simp only [m, Matrix.map_mul, finAdeleMatrix_conjTranspose, Matrix.mul_assoc]
-      _ = m * t := by rw [nonsing_inv_mul _ h_unit, Matrix.mul_one]
+  have h_adelic : finAdeleMatrix η = m * t := by
+    -- The Gram projection fixes y, hence also every column of m t = y a t.
+    have h_proj : finAdeleMatrix (y * (yᴴ * y)⁻¹ * (yᴴ * y)) * a.val * t =
+        finAdeleMatrix y * a.val * t := by
+      rw [Matrix.nonsing_inv_mul_cancel_right _ _ h_unit]
+    rw [finAdeleMatrix_mul, finAdeleMatrix_conjTranspose w, h_products, conjTranspose_mul,
+      conjTranspose_conjTranspose]
+    simpa only [m, Matrix.map_mul, finAdeleMatrix_conjTranspose, Matrix.mul_assoc] using h_proj
   refine ⟨η, ?_, ?_⟩
   · rw [h_adelic, ← Matrix.mul_assoc]
     exact (colLattice_le_preimageLattice_iff.1 h_le).mul hT_int.transpose.conjTranspose

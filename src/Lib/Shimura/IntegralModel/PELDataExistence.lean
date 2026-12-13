@@ -258,15 +258,8 @@ lemma exists_cmBase_restrict_ne {d : ℕ} {E : Type} [Field E] [NumberField E] [
     · exact h1.symm
     · exact (mk_eq_iff.mpr (.inr rfl)).symm.trans (mk_embedding v)
     · exact mk_embedding v
-  have h_star_ne (f : E →+* ℂ) : (star f).comp i ≠ f.comp i := fun h ↦ by
-    have hval : star (f (i (sqrtNegD d))) = f (i (sqrtNegD d)) := DFunLike.congr_fun h (sqrtNegD d)
-    rw [← map_star_complex f, ← map_star_CM i] at hval
-    have hq : star (sqrtNegD d) = sqrtNegD d := i.injective (f.injective hval)
-    rw [star_sqrtNegD] at hq
-    have h0 : sqrtNegD d = 0 := by linear_combination -hq / 2
-    have hsq := sqrtNegD_sq d
-    rw [h0, zero_pow two_ne_zero] at hsq
-    exact neg_ne_zero.mpr (Nat.cast_ne_zero.mpr (NeZero.ne d)) hsq.symm
+  have h_star_ne (f : E →+* ℂ) : (star f).comp i ≠ f.comp i :=
+    IsTotallyComplex.complexEmbedding_not_isReal (f.comp i)
   refine ⟨{ v₀ := mk σ, Φ := Φfun, mk_Φ := hmk }, ite_eq_left rfl, fun v hv ↦ ?_⟩
   change (Φfun v).comp i ≠ (Φfun (mk σ)).comp i
   dsimp only [Φfun]

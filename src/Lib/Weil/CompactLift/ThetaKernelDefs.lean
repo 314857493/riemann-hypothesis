@@ -4,8 +4,7 @@ public import Lib.Weil.DualPair.WeilAction
 public import Lib.Adelic.Reduction.DefiniteClassSums -- shake: keep (needed public by an exposed definition)
 import Lib.Cohomology.Etale.Basic
 import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
-import Mathlib.Topology.Algebra.MvPolynomial
-import TauCeti.RingTheory.MvPolynomial.DirectionalOrder
+import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
 # The jet matrix of a definite pair is a kernel for algebraic forms
@@ -54,20 +53,12 @@ lemma isHomogeneous_iff_aeval_smul_X {𝕜 σ : Type*} [RCLike 𝕜] {Q : MvPoly
     Q.IsHomogeneous d ↔ ∀ t : 𝕜, t ≠ 0 → Q.aeval (fun x : σ ↦ t • X x) = t ^ d • Q := by
   refine ⟨fun hQ t _ ↦ ?_, fun hQ ↦ ?_⟩
   · simpa [aeval_X_left_apply, Pi.smul_def] using hQ.aeval_smul t (X (R := 𝕜))
-  · apply isHomogeneous_iff_forall_eval_smul.mpr
-    intro t x
-    -- The scaling identity extends from nonzero scalars to all scalars by continuity.
-    have h_eval : Set.EqOn (fun a : 𝕜 ↦ eval (a • x) Q)
-        (fun a ↦ a ^ d • eval x Q) ({0}ᶜ : Set 𝕜) := by
-      intro a ha
-      have h := congrArg (eval x) (hQ a (by simpa using ha))
-      rw [aeval_def, MvPolynomial.algebraMap_eq, ← eval_assoc] at h
-      simpa [Function.comp_def, Pi.smul_def] using h
-    have h_left : Continuous (fun a : 𝕜 ↦ eval (a • x) Q) :=
-      Q.continuous_eval.comp (continuous_id.smul continuous_const)
-    have h_right : Continuous (fun a : 𝕜 ↦ a ^ d • eval x Q) :=
-      (continuous_id.pow d).smul continuous_const
-    exact congrFun (Continuous.ext_on (dense_compl_singleton 0) h_left h_right h_eval) t
+  · -- Scaling by 2 distinguishes the degrees of all monomials.
+    have h_inj : Function.Injective fun n : ℕ ↦ (2 : 𝕜) ^ n := by
+      simpa [Function.comp_def] using
+        (Nat.cast_injective (R := 𝕜)).comp (Nat.pow_right_injective (by decide : 2 ≤ 2))
+    apply isWeightedHomogeneous_of_aeval_C_pow_mul_X_eq h_inj
+    simpa only [Pi.one_apply, pow_one, C_mul'] using hQ 2 (by norm_num)
 
 /-- The weight `(κ, e)` of rank `n` goes up to rank `n'` along the exponent `eb`. Here `κ τ h` is
 the number of columns of height `h` at the place `τ`. There are three conditions: no column has

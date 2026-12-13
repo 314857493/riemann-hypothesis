@@ -587,13 +587,9 @@ lemma exists_theta_boxProd_eq_mul (y : 𝒮 V') :
     rintro _ ⟨x, rfl⟩ (f : 𝒮 V)
     have h_act : boxProd signs_comp_refl (V.ϱ (V.vecAtPoint x) f) y =
         (V.sum V').ϱ ((V.sum V').vecAtPoint (x ⊕ᵥ 0)) (boxProd signs_comp_refl f y) := by
-      rw [sum_vecAtPoint, rho_boxProd]
-      simp [Function.comp_def, ← Pi.zero_def]
-    calc ℓ (V.ϱ (V.vecAtPoint x) f)
-      _ = (V.sum V').rawTheta
-            ((V.sum V').ϱ ((V.sum V').vecAtPoint (x ⊕ᵥ 0)) (boxProd signs_comp_refl f y)) :=
-        congrArg (V.sum V').rawTheta h_act
-      _ = ℓ f := h_sum _ ⟨x ⊕ᵥ 0, rfl⟩ _
+      simpa [sum_vecAtPoint] using
+        (V.sum V').boxProd_rho signs_comp_refl (V.vecAtPoint x) 0 f y
+    exact (congrArg (V.sum V').rawTheta h_act).trans (h_sum _ ⟨x ⊕ᵥ 0, rfl⟩ _)
   obtain ⟨c, hc⟩ : ∃ c : ℂ, ℓ = c • V.rawTheta := V.isThetaFunctional_rawTheta.eq_smul h_inv
   exact ⟨c, fun f ↦ by simpa [ℓ, theta_eq_rawTheta] using DFunLike.congr_fun hc f⟩
 

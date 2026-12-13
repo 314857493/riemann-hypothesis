@@ -162,6 +162,7 @@ variable {E n : Type} [Field E] [CMType E] [WeilData E] (γ : n → E)
 Im τ(ȷ))·τ(γ_i) at (τ, i), where τ(c) is written `Φ τ c`. -/
 noncomputable def realImage (p : InfinitePlace E × n) : ℂ := realCoord (toAdele ∘ γ) p
 
+/-- `finiteImage : (n → E) → (n → 𝔸f E)` has dense range. -/
 lemma denseRange_finiteImage : DenseRange (α := n → E) finiteImage :=
   -- In each coordinate: `E` is dense in the finite adeles, and multiplication by `α⁻¹` is onto.
   DenseRange.piMap fun _ ↦
@@ -242,6 +243,19 @@ lemma finiteImage_smul_apply (c : E) (j : n) :
     finiteImage (c • γ) j = algebraMap E (𝔸f E) c * finiteImage γ j := by
   simp [finiteImage, mul_left_comm]
 
+/-- For rational vectors `γ, γ'` with finite images `x, x'`, the adelic Heisenberg cocycle, which is
+the product of the real cocycle `β` of `realHeisenberg` at the real images (which is
+`exp (-π i ratRiemannForm γ γ')`; see `exp_ratRiemannForm`) and of the finite character
+`ψ₀ (x'* x / 2)`, is `1`. -/
+lemma realHeisenberg_beta_mul_selfDualAddChar_eq_one (γ γ' : n → E) :
+    (Fock.realHeisenberg fun _ : InfinitePlace E × n ↦ 1).β (realImage γ) (realImage γ') *
+      selfDualAddChar E (half * star (finiteImage γ') ⬝ᵥ finiteImage γ) = 1 := by
+  have h_adelic : (adelicHeisenberg E (1 : n → ℤˣ)).β ((stdSpace E n).vecAtPoint γ)
+      ((stdSpace E n).vecAtPoint γ') = 1 :=
+    beta_vecAtPoint_eq_one (stdSpace E n) γ γ'
+  simp only [vecAtPoint_eq_adelicSum, OrthogonalSum.beta_equiv] at h_adelic
+  exact h_adelic
+
 section ProductFormula
 
 variable {b : (InfinitePlace E × n → ℂ) →L[ℂ] InfinitePlace E × n → ℂ}
@@ -294,13 +308,9 @@ lemma semichar_finiteImage :
     refine congrArg (selfDualAddChar E) ?_
     simp [stdLattice.traceOneAdele, dotProduct, mul_sum, finiteImage_smul_apply, mul_assoc,
       mul_comm]
-  have h_product : (realHeisenberg (realSigns E (1 : n → ℤˣ))).β (realImage ((traceOne : E) • γ))
-      (realImage γ) * (stdLattice.finHeisenberg E n).β (finiteImage ((traceOne : E) • γ))
-      (finiteImage γ) = 1 := by
-    simpa only [vecAtPoint_eq_adelicSum, OrthogonalSum.beta_equiv] using
-      beta_vecAtPoint_eq_one (stdSpace E n) ((traceOne : E) • γ) γ
   rw [real_part, finite_part]
-  exact eq_inv_of_mul_eq_one_right h_product
+  exact eq_inv_of_mul_eq_one_right
+    (realHeisenberg_beta_mul_selfDualAddChar_eq_one ((traceOne : E) • γ) γ)
 
 end ProductFormula
 

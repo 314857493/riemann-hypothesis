@@ -750,9 +750,14 @@ lemma IsResolutionProduct.norm_iota_apply_le_one {F : 𝒮 V} {x : I × n → �
   rw [← hx]
   exact C.hasIntegralValues_monomialSection (x i) _ ⟨N * L, mul_ne_zero hN_ne hL, h_torsion⟩
 
+/-- The area formula for a lattice forces the frame length `M` to be nonzero. -/
+private lemma frameLength_ne_zero_of_area {M : ℕ}
+    (h_area : C.area = ‖b‖ ^ 2 * M * √P.d / 2) : M ≠ 0 :=
+  fun h_zero ↦ (area_pos C.periodPair).ne' (by simp [h_area, h_zero])
+
 /-- If the area of `C` is `|b|² M √d / 2`, with `d = P.d`, then `π / C.area` times
 `|b / P.areaScale|²` is `1 / M`. -/
-private lemma pi_div_area_mul_conj_eq_inv {M : ℕ} (hM : M ≠ 0)
+private lemma pi_div_area_mul_conj_eq_inv {M : ℕ}
     (h_area : C.area = ‖b‖ ^ 2 * M * √P.d / 2) :
     Real.pi / C.area * (b / P.areaScale * conj (b / P.areaScale)) = (M : ℂ)⁻¹ := by
   have hb : b ≠ 0 := fun h_zero ↦ (area_pos C.periodPair).ne' (by simp [h_area, h_zero])
@@ -766,14 +771,14 @@ private lemma pi_div_area_mul_conj_eq_inv {M : ℕ} (hM : M ≠ 0)
   have h_sqd : (√(P.d : ℝ) : ℂ) ≠ 0 :=
     ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 (Nat.cast_pos.2 P.d_prime.pos))
   have h_nb : (‖b‖ : ℂ) ≠ 0 := ofReal_ne_zero.2 (norm_ne_zero_iff.2 hb)
-  have h_M' : (M : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hM
+  have h_M' : (M : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (frameLength_ne_zero_of_area h_area)
   field_simp
 
 omit [DecidableEq n] [Fintype I] in
-/-- For a single frame index `(j, k)` and lattice `C` of area `|b|² M √d / 2` (`M ≠ 0`), pulling
+/-- For a single frame index `(j, k)` and lattice `C` of area `|b|² M √d / 2`, pulling
 back `m j • C.hermitianForm` along `resolutionLinearForm (b / P.areaScale) w (j, k)` expands as a
 double sum over infinite places weighted by `1 / M`. -/
-private lemma pullForm_resolutionLinearForm_apply {M : ℕ} (hM : M ≠ 0)
+private lemma pullForm_resolutionLinearForm_apply {M : ℕ}
     (h_area : C.area = ‖b‖ ^ 2 * M * √P.d / 2) (j : I) (k : n)
     (u v : InfinitePlace (P.E s) × n → ℂ) :
     pullForm (resolutionLinearForm (b / P.areaScale) w (j, k)) (m j • C.hermitianForm) u v =
@@ -789,7 +794,7 @@ private lemma pullForm_resolutionLinearForm_apply {M : ℕ} (hM : M ≠ 0)
   rw [mul_sum, mul_sum, mul_sum]
   refine sum_congr rfl fun τ _ ↦ ?_
   simp only [map_mul, starRingEnd_self_apply]
-  rw [div_eq_mul_inv _ (M : ℂ), ← pi_div_area_mul_conj_eq_inv hM h_area]
+  rw [div_eq_mul_inv _ (M : ℂ), ← pi_div_area_mul_conj_eq_inv h_area]
   ring
 
 omit [DecidableEq n] in
@@ -810,7 +815,7 @@ of the frame at scale `b / P.areaScale`, sum to the standard hermitian form. -/
 lemma sum_pullForm_resolutionLinearForm_apply {M : ℕ} (hw : IsTightFrame w m M)
     (h_area : C.area = ‖b‖ ^ 2 * M * √P.d / 2) (u v : InfinitePlace (P.E s) × n → ℂ) :
     sumPullForm C m (resolutionLinearForm (b / P.areaScale) w) u v = star u ⬝ᵥ v := by
-  have hM : M ≠ 0 := fun h_zero ↦ (area_pos C.periodPair).ne' (by simp [h_area, h_zero])
+  have hM := frameLength_ne_zero_of_area h_area
   -- Multiply the frame identity at `(τ, σ)` by `conj (u (τ, k)) * v (σ, k) / M` and sum.
   calc _
     _ = ∑ k : n, ∑ j : I,
@@ -819,7 +824,7 @@ lemma sum_pullForm_resolutionLinearForm_apply {M : ℕ} (hw : IsTightFrame w m M
     _ = ∑ k, ∑ σ, ∑ τ, conj (u (τ, k)) * v (σ, k) / M *
         ∑ j, m j * (Φ τ (w j) * conj (Φ σ (w j))) := by
       refine sum_congr rfl fun k _ ↦ ?_
-      simp_rw [pullForm_resolutionLinearForm_apply hM h_area]
+      simp_rw [pullForm_resolutionLinearForm_apply h_area]
       rw [sum_comm]
       refine sum_congr rfl fun σ _ ↦ ?_
       rw [sum_comm]

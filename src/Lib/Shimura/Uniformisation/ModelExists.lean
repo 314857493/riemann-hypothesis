@@ -131,7 +131,9 @@ lemma exists_map_eq_and_eq_polarisationForm_of_fourierChar_eq
   have h_rat (z y : D.Index → E) : ∃ q : ℚ, q = R (toRealVectors y) (toRealVectors z) := by
     obtain ⟨a, j, hj⟩ : ∃ (a : ℚ) (j : ℤ), R (toRealVectors y) (toRealVectors z) - a = j := by
       simp only [← Real.fourierChar_eq_one_iff, AddChar.map_sub_eq_div, div_eq_one]
-      exact ⟨_, h_weil y z⟩
+      obtain ⟨q, hq⟩ := exists_ψf_eq_fourierChar (xiForm D.ξ (M *ᵥ frameCoords 1 y)
+        (frameCoords 1 z))
+      exact ⟨q, (h_weil y z).trans hq⟩
     exact ⟨j + a, mod_cast (eq_add_of_sub_eq hj).symm⟩
   choose r hr using h_rat
   -- Trace duality: the `ℚ`-linear form `t ↦ R (ξ⁻¹ t e_j, e_i)` is `t ↦ tr (β i j * t)`.

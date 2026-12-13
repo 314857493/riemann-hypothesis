@@ -1,5 +1,7 @@
 module
 
+import TauCeti.RingTheory.Valuation.ValuationSubring
+
 public import Lib.Adelic.Adeles.SemilocalProducts
 public import Lib.Weil.DualPair.Defs
 public import Lib.Adelic.Reduction.FiniteVolume
@@ -68,6 +70,7 @@ lemma WeilData.charUnramifiedAt_upsilon [SplittingChar E] (v : FinPlace E) :
     CharUnramifiedAt υ.finPart v := by
   simp_all [CharUnramifiedAt, HeckeChar.finPart, upsilon_eq_atUniformizer_zpow v]
 
+/-- Rewrites the weight exponent in `μ.HasWeight e ψ` along `e = e'`. -/
 lemma AutChar.HasWeight.of_weight_eq (h : μ.HasWeight e ψ) {e' : InfinitePlace E → ℤ}
     (he : e = e') : μ.HasWeight e' ψ := by
   rwa [← he]
@@ -373,7 +376,7 @@ lemma isUnit_iff_residueAt_ne_zero {u : O} : IsUnit u ↔ ∀ i : P, residueAt i
 below `1`. -/
 @[local simp]
 lemma residueAt_eq_zero {u : O} : residueAt i u = 0 ↔ Valued.v (u.val i) < 1 :=
-  residue_eq_iff_valuation_sub_lt_one.trans (by simp)
+  (Valuation.residue_eq_residue_iff_sub_lt_one _).trans (by simp)
 
 /-- An element of ∏_{w∈P} E_w is an integral unit exactly when each component has valuation 1. -/
 lemma isIntegralUnit_iff_v_eq_one {t : LocProd P} :

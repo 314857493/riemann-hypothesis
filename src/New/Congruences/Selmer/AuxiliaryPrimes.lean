@@ -1,5 +1,7 @@
 module
 
+import TauCeti.RingTheory.Valuation.ValuationSubring
+
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.RingTheory.Valuation.Discrete.UnitPart
 public import Lib.ClassField.Global.CMSplittingCharacters
@@ -149,7 +151,7 @@ lemma exists_discreteLog [NumberField E] {P : FinPlace E} {q k : ℕ} (hk : P.q 
     have ht_unit : v t.val = 1 := by simpa using v.map_one_add_of_lt ht
     have hu' := (v.mem_unitGroup_iff _ t).2 ht_unit
     exact (v.unitPartResidue_coe _ _ ⟨t, hu'⟩).trans
-      (Units.ext (residue_eq_iff_valuation_sub_lt_one.mpr ht))
+      (Units.ext ((Valuation.residue_eq_residue_iff_sub_lt_one _).mpr ht))
   have h_order : orderOf g = q * k := by
     rw [orderOf_eq_card_of_forall_mem_zpowers h_gen, card_units, ← tsub_eq_of_eq_add_rev hk,
       ← card_ResField P]

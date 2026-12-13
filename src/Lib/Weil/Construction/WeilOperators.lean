@@ -2,6 +2,7 @@ module
 
 import Mathlib.Topology.Compactness.Paracompact
 import Mathlib.Topology.Sheaves.Presheaf
+import TauCeti.Algebra.Group.Pointwise.Set.Card
 public import Lib.Weil.Construction.HeisenbergModel
 import Lib.General.Analysis.HolomorphicIntegrals
 import Lib.General.Measure.HaarNormalisation
@@ -405,20 +406,6 @@ variable (R : Rep H X) [IsVacuum H₁ μ₁ e₁] [IsVacuum H₂ μ₂ e₂]
 
 /-! ### Wiener's bound -/
 
-/-- If `B ⊆ W₁` contains `-a + b` for all `a, b ∈ K` and `φ : I →+ W₁` is an additive group
-homomorphism, then every point `y : W₁` lies in at most `(φ ⁻¹' B).encard` of the translates
-`(· - φ i) ⁻¹' K`. -/
-private lemma encard_preimage_sub_le {W₁ I : Type*} [AddCommGroup W₁] [AddGroup I]
-    {K B : Set W₁} (mem_B : ∀ a ∈ K, ∀ b ∈ K, -a + b ∈ B) (φ : I →+ W₁) (y : W₁) :
-    {i : I | y ∈ (· - φ i) ⁻¹' K}.encard ≤ (φ ⁻¹' B).encard := by
-  -- If `y` lies in the translates of `K` by `φ i` and `φ i₀`, then `φ (i - i₀)` lies in `B`.
-  obtain h_empty | ⟨i₀, hi₀⟩ := {i : I | y ∈ (· - φ i) ⁻¹' K}.eq_empty_or_nonempty
-  · rw [h_empty, encard_empty]
-    exact zero_le
-  · have h_mem (i : I) (hi : y - φ i ∈ K) : φ (i - i₀) ∈ B := by
-      simpa using mem_B (y - φ i) hi (y - φ i₀) hi₀
-    exact encard_le_encard_of_injOn (f := (· - i₀)) h_mem sub_left_injective.injOn
-
 /-- For a bounded linear map `T : Model H →L[ℂ] X`, vectors `u, v₀ : Model H`, and `x, y : W`,
 `‖u (-x)‖ₑ * ‖T (heisenbergOp y v₀)‖ₑ ≤ ∫⁻ z, ‖v₀ z‖ₑ * ‖T (heisenbergOp (z + (y + x)) u)‖ₑ ∂μ`. -/
 private lemma IsVacuum.enorm_mul_enorm_heisenbergOp_le (T : Model H →L[ℂ] X) (u v₀ : Model H)
@@ -459,6 +446,7 @@ private lemma IsVacuum.lintegral_lintegral_enorm_heisenbergOp [LocallyCompactSpa
       exact lintegral_const_mul' _ _ coe_ne_top
     _ = M * ‖v₀‖ₑ := by rw [← h_norm_toL1, Integrable.eNorm_toL1]
 
+open scoped Pointwise in
 /-- For a Heisenberg group `H` on `W` (with Haar measure `μ`) with vacuum `e`, a complex Banach
 space `X`, a bounded linear map `T : Model H →L[ℂ] X` on its model space, a locally compact
 Hausdorff topological group `W₁` (with Haar measure `μ₁`), and a continuous homomorphism
@@ -480,8 +468,11 @@ private lemma IsVacuum.tsum_enorm_heisenbergOp_le [LocallyCompactSpace W] [Local
   -- Put `G s = ∫ ‖v₀ z‖ ‖T heisenbergOp(z + κ s) u‖ dz`, so that `∫ G = M ‖v₀‖`. The value at `y`
   -- is bounded by a multiple of the integral of `G` over `y + K`, and a point lies in at most
   -- `N = #φ⁻¹(B)` of the translates `φ i + K`.
+  have h_sub : -K + K ⊆ B :=
+    Set.add_subset_iff.2 fun a ha b hb ↦ neg_neg a ▸ mem_B (-a) (Set.mem_neg.1 ha) b hb
   have h_encard_le (y : W₁) : {i : I | y ∈ (· - φ i) ⁻¹' K}.encard ≤ N :=
-    hN ▸ encard_preimage_sub_le mem_B φ y
+    (Set.encard_setOf_sub_mem_le φ K y).trans
+      (hN ▸ Set.encard_le_encard (Set.preimage_mono h_sub))
   let G (s : W₁) : ℝ≥0∞ := ∫⁻ z : W, ‖v₀ z‖ₑ * ‖T (heisenbergOp (z + κ s) u)‖ₑ ∂μ
   have G_int : ∫⁻ s : W₁, G s ∂μ₁ = M * ‖v₀‖ₑ :=
     lintegral_lintegral_enorm_heisenbergOp T κ t h_enorm_eq hM v₀

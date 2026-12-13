@@ -226,6 +226,7 @@ lemma IsCouplingFamily.isLowestTerm_pderiv_couplingSum {pr : ℕ → Φ → Φ} 
       (.single (τ, ()) (p ^ e τ)) (residue (valRingCp p) (l (e τ) 0)) := by
   have hp : 1 < p := Fact.out (p := p.Prime).one_lt
   have h_zero : 0 ∉ {a : ℕ | Odd a} := by simp
+  rw [isLowestTerm_iff]
   intro d hd
   rw [coeff_rescale, coeff_map]
   by_cases hd_eq : d = .single (τ, ()) (p ^ e τ)
@@ -274,7 +275,7 @@ lemma IsCouplingFamily.norm_coeff_powerDegree {pr : ℕ → Φ → Φ} {Φ₀ : 
       coeff (powerDegree p Φ₀ e j) (Z ((g * U).map (residue (valRingCp p)))) = lead := by
     have hU_const : (Z (U.map (residue (valRingCp p)))).constantCoeff = 1 := by
       simp [← coeff_zero_eq_constantCoeff_apply, Z, hU]
-    rw [map_mul, map_mul, hg_low.coeff_mul_right, hU_const, mul_one]
+    rw [map_mul, map_mul, IsLowestTerm.coeff_mul_right hg_low _, hU_const, mul_one]
   rw [coeff_rescale, coeff_map] at h_coeff
   rw [coeff_map, Subring.coe_subtype, ← isUnit_integer_iff_norm_eq_one]
   exact (residue_ne_zero_iff_isUnit _).1 (right_ne_zero_of_mul (h_coeff.trans_ne h_lead))

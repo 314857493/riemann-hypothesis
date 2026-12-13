@@ -189,14 +189,17 @@ open scoped Classical
 
 variable {E : Type} [Field E] [EmbeddedNumberField E] {b c : Ω} {x : E}
 
+private lemma sqrtSign_spec (hc : c ^ 2 = algebraMap E Ω x) (g : Gal(Ω/E)) :
+    (((if g c = c then 1 else -1 : ℤˣ) : ℤ) : Ω) * c = g c := by
+  split_ifs with h
+  · simp [h]
+  · simp [(apply_sqrt_eq_or_eq_neg g hc).resolve_left h]
+
 /-- The Kummer sign homomorphism `Gal(Ω/E) →* ℤˣ` (`{±1}`) sending `g` to `g c / c`. -/
 private noncomputable def sqrtSign (hc : c ^ 2 = algebraMap E Ω x) (hc_ne : c ≠ 0) :
     Gal(Ω/E) →* ℤˣ :=
   let ε (g : Gal(Ω/E)) : ℤˣ := if g c = c then 1 else -1
-  have hε (g : Gal(Ω/E)) : ((ε g : ℤ) : Ω) * c = g c := by
-    by_cases h : g c = c
-    · simp [ε, h]
-    · dsimp only [ε]; rw [ite_eq_right h]; simp [(apply_sqrt_eq_or_eq_neg g hc).resolve_left h]
+  have hε (g : Gal(Ω/E)) : ((ε g : ℤ) : Ω) * c = g c := sqrtSign_spec hc g
   MonoidHom.mk' ε fun g h ↦
       Units.ext <| Int.cast_injective (α := Ω) <| mul_right_cancel₀ hc_ne <| by
     calc ((ε (g * h) : ℤ) : Ω) * c = g (h c) := hε (g * h)
@@ -205,11 +208,7 @@ private noncomputable def sqrtSign (hc : c ^ 2 = algebraMap E Ω x) (hc_ne : c �
       _ = ((↑(ε g * ε h) : ℤ) : Ω) * c := by push_cast; ring
 
 private lemma sqrtSign_mul_self (hc : c ^ 2 = algebraMap E Ω x) (hc_ne : c ≠ 0) (g : Gal(Ω/E)) :
-    ((sqrtSign hc hc_ne g : ℤ) : Ω) * c = g c := by
-  by_cases h : g c = c
-  · simp [sqrtSign, h]
-  · rw [sqrtSign, MonoidHom.mk'_apply, ite_eq_right h]
-    simp [(apply_sqrt_eq_or_eq_neg g hc).resolve_left h]
+    ((sqrtSign hc hc_ne g : ℤ) : Ω) * c = g c := sqrtSign_spec hc g
 
 private lemma sqrtSign_conjGal [IsCMField E] (hb : b ^ 2 = algebraMap E Ω x)
     (hb_conj : cmConj b ^ 2 = algebraMap E Ω (star x)) (hb_ne : b ≠ 0) (g : Gal(Ω/E)) :
@@ -484,7 +483,7 @@ lemma exists_isQuadraticStep (E : Type) [Field E] [EmbeddedNumberField E] [IsCMF
   obtain ⟨σ, hσ_inertia, hσ⟩ := h_local.exists_inertia_smul_eq_of_pow_eq
     (h_unif (π := .mk0 ((-D : 𝓞 E) : E) (by simp [NeZero.ne]))
       (P.isPlaceOver_placeOver.isUniformizer_iff.mpr hP))
-    two_pos hy (neg_sq y)
+    hy (neg_sq y)
   have hσ_sym : (symmetrize χ).val σ ≠ 0 :=
     mt (h_sym σ).mp (hσ.trans_ne (by simpa [neg_eq_self] using hy_ne))
   have h_sym_ne : symmetrize χ ≠ 0 := fun h_zero ↦ hσ_sym (by simp [h_zero])

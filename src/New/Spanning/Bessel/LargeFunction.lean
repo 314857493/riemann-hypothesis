@@ -272,22 +272,22 @@ section BesselPairHom
 
 variable (s : 𝔰.besselGraph) (x : 𝔰.G₁)
 
+/-- Subtracting the identity commutes with conjugation into the frame of signs. -/
+private lemma frameEquiv_conj_sub_one (g : 𝔰.G₁) :
+    ((frameEquiv (ε := ε) (x⁻¹ * g * x)).val.val - 1) =
+      (x.val * p.matrix)⁻¹.val * (g.val.val - 1) * (x.val * p.matrix).val := by
+  change p.matrix⁻¹.val * (x⁻¹.val.val * g.val.val * x.val.val) * p.matrix.val - 1 = _
+  rw [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one, Units.inv_mul]
+  simp only [_root_.mul_inv_rev, Units.val_mul, Matrix.mul_assoc]
+  rfl
+
 /-- The first entry of `subOnePair (besselPairHom x) s`, the first component minus one, is the
 conjugate of `s - 1` by `x p`, where `p` is the frame of signs `ε`. -/
 lemma subOnePair_besselPairHom_fst :
     (subOnePair (besselPairHom x) s).fst =
       (x.val * p.matrix)⁻¹.val * ((s.val.fst : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) - 1) *
         (x.val * p.matrix).val := by
-  change p.matrix⁻¹.val * (x⁻¹.val.val * s.val.fst.val.val * x.val.val) * p.matrix.val - 1 = _
-  rw [_root_.mul_inv_rev, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one, Units.val_mul,
-    Units.val_mul]
-  have h1 : p.matrix⁻¹.val * x.val⁻¹.val * (x.val.val * p.matrix.val) = 1 := by
-    rw [Matrix.mul_assoc p.matrix⁻¹.val, ← Matrix.mul_assoc x.val⁻¹.val,
-      show x.val⁻¹.val * x.val.val = 1 from x.val.inv_mul, Matrix.one_mul, Units.inv_mul]
-  rw [h1]
-  refine congrArg (· - 1) ?_
-  simp only [Matrix.mul_assoc]
-  rfl
+  exact frameEquiv_conj_sub_one x s.val.fst
 
 /-- The second component of `besselPairHom x s` has the matrix of the image of `s` in `H`. -/
 lemma besselPairHom_snd_val :
@@ -490,12 +490,8 @@ private lemma sub_one_eq_conj_of_frameEquiv_eq {g₁ : 𝔰.G₁} {g : USign ε}
     (g₁ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) - 1 =
       (x.val * p.matrix).val * ((g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) - 1) *
         (x.val * p.matrix)⁻¹.val := by
-  have h_conj : (x.val * p.matrix) * (p.matrix⁻¹ * (x⁻¹.val * g₁.val * x.val) * p.matrix) *
-      (x.val * p.matrix)⁻¹ = g₁.val := by
-    rw [_root_.mul_inv_rev, Subgroup.coe_inv]
-    simp only [mul_assoc, mul_inv_cancel_left, mul_inv_cancel, mul_one]
-  rw [← hg₁, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one, Units.mul_inv]
-  exact congrArg (fun z ↦ Units.val z - 1) h_conj.symm
+  rw [← hg₁, frameEquiv_conj_sub_one x g₁]
+  simp only [Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one, Units.mul_inv_cancel_left]
 
 /-- Let `x` be in `G₁` and `p.matrix` the unitary matrix of `UnitarySignFrame`, with
 `p.matrixᴴ J₁ p.matrix = diag(ε)`. Suppose `x * p.matrix` takes the columns of `v` to `frameCols`,

@@ -1,5 +1,7 @@
 module
 
+import TauCeti.RingTheory.Valuation.ValuationSubring
+
 public import Mathlib.NumberTheory.Padics.AddChar
 import Mathlib.Algebra.Ring.IsFormallyReal
 public import Mathlib.Topology.Algebra.Ring.Compact -- shake: keep (needed public by an exposed definition)
@@ -92,7 +94,7 @@ then the powers `x ^ (q ^ n)` tend to `y`. -/
 lemma tendsto_pow_pow_of_residue_eq {x y : valRingCp p}
     (hxy : residue (valRingCp p) x = residue (valRingCp p) y) (hy : y.val ^ q = y.val) :
     Filter.Tendsto (fun n : ℕ ↦ x.val ^ q ^ n) Filter.atTop (nhds y.val) := by
-  have h_sub : ‖x.val - y.val‖ < 1 := residue_eq_iff_valuation_sub_lt_one.1 hxy
+  have h_sub : ‖x.val - y.val‖ < 1 := (Valuation.residue_eq_residue_iff_sub_lt_one _).1 hxy
   obtain rfl | hy_ne := eq_or_ne y 0
   · -- A lift of zero has norm less than one, and the exponents tend to infinity.
     have hq_ne : q ≠ 0 := fun h ↦ by simp [h] at hy

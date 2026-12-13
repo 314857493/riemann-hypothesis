@@ -300,9 +300,8 @@ lemma exists_algHom :
     (MulAction.injective Q).comp (map_injective Subtype.coe_injective),
     fun g ↦ (eq_inv_smul_iff (g := Q)).1 (hQ g).symm, fun A ↦ ?_⟩
   let q : GL n (PadicAlgCl ℓ) := ConjAct.ofConjAct Q
-  change (q.val * A.map O.val.val * q⁻¹.val).det = _ ∧ (q.val * A.map O.val.val * q⁻¹.val).trace = _
-  rw [det_units_conj, trace_units_conj]
-  simp [trace, det_apply]
+  exact ⟨(det_units_conj q _).trans (O.val.val.map_det A).symm,
+    (trace_units_conj q _).trans (AddMonoidHom.map_trace O.val.val A).symm⟩
 
 /-- A lattice in a continuous representation is continuous. -/
 lemma continuous (hR : Continuous R) : Continuous u := by

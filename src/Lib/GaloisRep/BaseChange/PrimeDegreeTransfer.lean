@@ -152,28 +152,20 @@ lemma exists_mem_inf_galoisGf_eq_inv_mul_of_cocyclesSplit {σ : Gal(E'/E)} {S : 
     rwa [idem_compl, sub_sub_cancel, idem_smul_eq_iff_mem_trivialOn] at t'_off
   have ht_triv : t⁻¹ * s * galoisGf σ t ∈ trivialOn n S := idem_smul_eq_iff_mem_trivialOn.mp ht
   have ht'_triv : t'⁻¹ * s * galoisGf σ t' ∈ trivialOn n Sᶜ := idem_smul_eq_iff_mem_trivialOn.mp ht'
-  -- At a place where `r⁻¹ * s * σ r` is `1`, the component of `σ r` is that of `s⁻¹ * r`.
-  have galoisGf_atPlace_eq (r : Gf E' n) (w : FinPlace E')
-      (hr : (r⁻¹ * s * galoisGf σ r).atPlace w = 1) :
-      (galoisGf σ r).atPlace w = (s.atPlace w)⁻¹ * r.atPlace w := by
-    rw [map_mul, map_mul, map_inv, mul_assoc, inv_mul_eq_one] at hr
-    rw [hr, ← mul_assoc, inv_mul_cancel, one_mul]
-  refine ⟨t * t', mul_mem ⟨t_mem, hN t_triv⟩ ⟨hK t'_triv, t'_mem⟩, Gf.ext fun w ↦ ?_⟩
+  refine ⟨t * t', mul_mem ⟨t_mem, hN t_triv⟩ ⟨hK t'_triv, t'_mem⟩, ?_⟩
+  -- Test the coboundary equation in the same form as `ht_triv` and `ht'_triv`.
+  rw [eq_inv_mul_iff_mul_eq, eq_comm, ← inv_mul_eq_one, ← mul_assoc]
+  refine Gf.ext fun w ↦ ?_
+  rw [map_mul, map_mul, map_inv, atPlace_galoisGf σ (t * t') rfl, map_mul, map_mul, map_one]
   by_cases hw : w ∈ S
   · -- `t'` is `1` at `w` and at `w.comap σ`.
-    have h_t' : atPlace w t' = 1 := mem_trivialOn.mp t'_triv w hw
-    have h_σt' : atPlace w (galoisGf σ t') = 1 := by
-      rw [atPlace_galoisGf σ t' rfl, mem_trivialOn.mp t'_triv _ ((S_σ w).mpr hw), map_one]
-    have h_σt : atPlace w (galoisGf σ t) = (atPlace w s)⁻¹ * atPlace w t :=
-      galoisGf_atPlace_eq t w (mem_trivialOn.mp ht_triv w hw)
-    simp only [map_mul, map_inv, h_t', h_σt', h_σt, mul_one]
-  · -- `t` is `1` at `w` and at `w.comap σ`.
-    have h_t : atPlace w t = 1 := mem_trivialOn.mp t_triv w hw
-    have h_σt : atPlace w (galoisGf σ t) = 1 := by
-      rw [atPlace_galoisGf σ t rfl, mem_trivialOn.mp t_triv _ (fun h ↦ hw ((S_σ w).mp h)), map_one]
-    have h_σt' : atPlace w (galoisGf σ t') = (atPlace w s)⁻¹ * atPlace w t' :=
-      galoisGf_atPlace_eq t' w (mem_trivialOn.mp ht'_triv w hw)
-    simp only [map_mul, map_inv, h_t, h_σt, h_σt', one_mul]
+    rw [mem_trivialOn.mp t'_triv w hw, mem_trivialOn.mp t'_triv _ ((S_σ w).mpr hw),
+      mul_one, mul_one, ← atPlace_galoisGf σ t rfl]
+    simpa only [map_mul, map_inv] using mem_trivialOn.mp ht_triv w hw
+  · -- `t` is `1` at both places.
+    rw [mem_trivialOn.mp t_triv w hw, mem_trivialOn.mp t_triv _ (mt (S_σ w).mp hw),
+      one_mul, one_mul, ← atPlace_galoisGf σ t' rfl]
+    simpa only [map_mul, map_inv] using mem_trivialOn.mp ht'_triv w hw
 
 /-- Let `t` be a linear map with `t (π g x) = π (σ g) (t x)`, and let `u` and `u.comap σ` be split.
 On a vector `x` such that `t x` is spherical at `u`, `t` carries the Hecke operator `T_j` at

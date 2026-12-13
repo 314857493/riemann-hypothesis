@@ -595,16 +595,17 @@ private lemma thetaShift_pow_mul_mem_pow_normBall {n : ℕ} {g : V → ℂ}
   exact mul_mem_mul (pow_mem_pow _ (G.thetaShift_mem_normBall hu' hf_mem) n)
     (G.thetaShift_mem_normBall hu' hg_mem)
 
-/-- Under good reduction `G` for `(B, χ)` at `v` with level `r` and `G_nsmul` for
-`(r • B, χ ^ r)`, if `f` is a theta function for `(L, B, χ)` (`hf`) and for an Appell–Humbert
+/-- Under good reduction `G` for `(B, χ)` at `v` with level `r`, if `f` is a theta function
+for `(L, B, χ)` (`hf`) and for an Appell–Humbert
 datum `(L₀, B, ζ)` (`hAH`, `hf_L₀`) such that `r • u ∈ L` implies `u ∈ L₀` (`h_div`), then for
 every `b` in `(r • B).dualLattice`, the translate `(r • B).thetaShift b (f ^ r)` belongs to
 `normBall B χ v f ^ r`. -/
 private lemma thetaShift_pow_mem_pow_normBall [IsFullRankLattice L₀]
     (hAH : IsAppellHumbert (L := L₀) B ζ) (hf_L₀ : f ∈ B.thetaSpace (L := L₀) ζ)
-    (h_div : ∀ u : V, r • u ∈ L → u ∈ L₀) (G_nsmul : HasGoodReduction (r • B) (χ ^ r) v r)
+    (h_div : ∀ u : V, r • u ∈ L → u ∈ L₀)
     {b : V} (hb : b ∈ (r • B).dualLattice) :
     (r • B).thetaShift b (f ^ r) ∈ normBall B χ v f ^ r := by
+  have G_nsmul : HasGoodReduction (r • B) (χ ^ r) v r := by simpa only [pow_one] using G.pow 1
   -- Write `r = n + 1` and apply `mem_of_mem_normBall` over `L₀` to
   -- `t = f ^ n * B.thetaShift ((n + 1) • b) f`.
   obtain ⟨n, rfl⟩ : ∃ n : ℕ, r = n + 1 := le_iff_exists_add'.mp G.one_lt.le
@@ -641,21 +642,22 @@ include G in
 `v(N) = 1` for some `N` mapping the dual lattice of `L` into `L`, `r > 1` with `v(r) = 1`, and a
 multiplicative sup norm. Let `f` be a theta function for `(L, B, χ)` (`hf`) and also for an
 Appell–Humbert datum `(L₀, B, ζ)` (`hAH`, `hf_L₀`) with `L₀` containing `r⁻¹L` (`h_div`), and let
-`G_nsmul` be good reduction for `(r • B, χ ^ r)`. Here `normBall f` is the module, over the
-valuation ring of `v`, of theta functions `g` whose shifted values at every torsion point have
+the ball `normBall f` be the module, over the valuation ring of `v`, of theta functions `g`
+whose shifted values at every torsion point have
 valuation at most `‖f‖`. Then the `r`-th power of this module for `f` equals the corresponding
 module for `f ^ r` in degree `r • B`. -/
 lemma normBall_pow [IsFullRankLattice L₀] (hAH : IsAppellHumbert (L := L₀) B ζ)
     (hf_L₀ : f ∈ B.thetaSpace (L := L₀) ζ)
-    (h_div : ∀ u : V, r • u ∈ L → u ∈ L₀) (G_nsmul : HasGoodReduction (r • B) (χ ^ r) v r) :
+    (h_div : ∀ u : V, r • u ∈ L → u ∈ L₀) :
     normBall B χ v f ^ r = normBall (r • B) (χ ^ r) v (f ^ r) := by
   refine le_antisymm (pow_normBall_le r) fun x hx ↦ ?_
+  have G_nsmul : HasGoodReduction (r • B) (χ ^ r) v r := by simpa only [pow_one] using G.pow 1
   -- For the reverse inclusion, `mem_of_mem_normBall` for `L₀ = L` reduces the claim to shifts of
   -- `f ^ r` by vectors in the dual lattice for `r • B` (`thetaShift_pow_mem_pow_normBall`).
   have hf_pow : f ^ r ∈ (r • B).thetaSpace (χ ^ r) := thetaSpace.pow hf r
   exact G_nsmul.mem_of_mem_normBall hf_pow le_rfl G_nsmul.isAppellHumbert hf_pow
     (G_nsmul.mem_normBall.mp hx).left
-    (fun _ hb ↦ G.thetaShift_pow_mem_pow_normBall hf hAH hf_L₀ h_div G_nsmul hb) hx
+    (fun _ hb ↦ G.thetaShift_pow_mem_pow_normBall hf hAH hf_L₀ h_div hb) hx
 
 include G in
 /-- Integral normal generation: assume good reduction (`G`), and let f be a theta function for (L,
@@ -678,10 +680,8 @@ lemma normBall_pow_pow [IsFullRankLattice L₀] (hAH : IsAppellHumbert (L := L�
     have hB_eq : r • (r ^ j • B) = r ^ (j + 1) • B := by rw [← mul_nsmul, ← pow_succ]
     have hχ_eq : (χ ^ r ^ j) ^ r = χ ^ r ^ (j + 1) := by rw [← pow_mul, ← pow_succ]
     have hf_eq : (f ^ r ^ j) ^ r = f ^ r ^ (j + 1) := by rw [← pow_mul, ← pow_succ]
-    have G' : HasGoodReduction (r • (r ^ j • B)) ((χ ^ r ^ j) ^ r) v r :=
-      hB_eq ▸ hχ_eq ▸ G.pow (j + 1)
     have h_step := (G.pow j).normBall_pow (thetaSpace.pow hf (r ^ j)) (hAH.nsmul (r ^ j))
-      (thetaSpace.pow hf_L₀ (r ^ j)) h_div G'
+      (thetaSpace.pow hf_L₀ (r ^ j)) h_div
     have h_congr : ∀ {B₁ B₂ : LatticeForm L} {χ₁ χ₂ : V → ℂ} {g₁ g₂ : V → ℂ},
         B₁ = B₂ → χ₁ = χ₂ → g₁ = g₂ → normBall B₁ χ₁ v g₁ = normBall B₂ χ₂ v g₂ := by
       rintro _ _ _ _ _ _ rfl rfl rfl

@@ -236,31 +236,21 @@ private lemma New.Selmer.exists_sign_reading_letters [PadicIso ℓ] {letter : Gp
       (∀ g : Gp ℓ, InfinitePlace.mk (complexEmbeddingOf e g) ∈ D.bPlaces ∨ D.k * D.t < ℓ →
         cmSign (complexEmbeddingOf e g) = s (letter g)) ∧
       ((U ∧ 7 ≤ ℓ) ∨ (ℓ ≤ D.k * D.t ∧ ∀ z z' : ℂ_[ℓ], s z = s z')) := by
-  -- The sign of a letter `z` is read at a chosen `g` with `reads z g`.
-  let reads (z : ℂ_[ℓ]) (g : Gp ℓ) : Prop :=
-    if ℓ ∣ D.cyclotomicConductor then .mk (complexEmbeddingOf e g) ∈ D.bPlaces else letter g = z
-  refine ⟨fun z ↦ cmSign (complexEmbeddingOf e (Classical.epsilon (reads z))),
-    fun g hg ↦ ?_, ?_⟩
-  · -- The letters read the sign.
-    by_cases h_cond : ℓ ∣ D.cyclotomicConductor
-    · -- Here `ℓ` is small, so `g` is a b-place, and b-place embeddings have one sign.
-      have h_thick : InfinitePlace.mk (complexEmbeddingOf e g) ∈ D.bPlaces :=
-        hg.resolve_right (h_small h_cond).not_gt
-      have h_reads : reads (letter g) (Classical.epsilon (reads (letter g))) :=
-        Classical.epsilon_spec ⟨g, (ite_eq_left h_cond).mpr h_thick⟩
-      exact cmSign_eq_of_mem_bPlaces h_thick ((ite_eq_left h_cond).mp h_reads) h_cond
-    · -- Here the letter determines the embedding.
-      have h_reads : reads (letter g) (Classical.epsilon (reads (letter g))) :=
-        Classical.epsilon_spec ⟨g, (ite_eq_right h_cond).mpr rfl⟩
-      exact congrArg cmSign (h_emb h_cond _ g ((ite_eq_right h_cond).mp h_reads)).symm
-  · -- `U` holds with `7 ≤ ℓ`, or all letters have one sign.
-    by_cases h_cond : ℓ ∣ D.cyclotomicConductor
-    · -- Here `reads z` does not depend on `z`.
-      exact .inr ⟨h_small h_cond, by simp [reads, h_cond]⟩
-    · -- The primes up to 7 divide the conductor.
-      refine .inl ⟨h_un h_cond, le_of_not_ge fun h_le ↦ h_cond ?_⟩
-      have h_dvd : ℓ ∣ P.q₀ := (hp.out.dvd_primorial_iff.mpr h_le).trans (.trans (by cbv) P.dvd_q₀)
-      exact (h_dvd.mul_right _).mul_right _
+  by_cases h_cond : ℓ ∣ D.cyclotomicConductor
+  · -- Here only b-places matter, and their embeddings all have the same sign.
+    let atB (g : Gp ℓ) := InfinitePlace.mk (complexEmbeddingOf e g) ∈ D.bPlaces
+    refine ⟨fun _ ↦ cmSign (complexEmbeddingOf e (Classical.epsilon atB)), fun g hg ↦ ?_,
+      .inr ⟨h_small h_cond, fun _ _ ↦ rfl⟩⟩
+    have hg' : atB g := hg.resolve_right (h_small h_cond).not_gt
+    exact cmSign_eq_of_mem_bPlaces hg' (Classical.epsilon_spec (p := atB) ⟨g, hg'⟩) h_cond
+  · -- The embedding, hence its sign, factors through the letter.
+    have h_sign : Function.FactorsThrough (fun g ↦ cmSign (complexEmbeddingOf e g)) letter :=
+      fun _ _ h ↦ congrArg cmSign (h_emb h_cond _ _ h)
+    obtain ⟨s, hs⟩ := (Function.factorsThrough_iff _).mp h_sign
+    refine ⟨s, fun g _ ↦ congrFun hs g, .inl ⟨h_un h_cond, le_of_not_ge fun h_le ↦ h_cond ?_⟩⟩
+    -- The primes up to 7 divide the conductor.
+    have h_dvd : ℓ ∣ P.q₀ := (hp.out.dvd_primorial_iff.mpr h_le).trans (.trans (by cbv) P.dvd_q₀)
+    exact (h_dvd.mul_right _).mul_right _
 
 /-- Let `P : Parameters`, `D : Data P`, and `ℓ : ℕ` be a prime with a fixed `ℓ`-adic isomorphism
 `PadicIso ℓ`. Let `Γ : Type` be a group with a topology over `Gp ℓ` (`𝒥 : OverGp Γ ℓ`) and

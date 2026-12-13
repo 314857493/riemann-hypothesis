@@ -528,12 +528,8 @@ lemma coe_phi_apply (r : c.S) : (c.φ r).val = frobEnd r.val := rfl
 /-- The n-th power of the Frobenius `c.φ` of S is the n-th iterate of the Frobenius of A_inf on
 values. -/
 lemma coe_phi_pow (n : ℕ) : ∀ r : c.S, ((c.φ ^ n) r).val = frobEnd^[n] ↑r := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    intro r
-    rw [pow_succ, RingHom.mul_def, RingHom.comp_apply, ih, Function.iterate_succ_apply,
-      coe_phi_apply]
+  rw [RingHom.coe_pow]
+  exact Function.Semiconj.iterate_right (f := fun r : c.S ↦ r.val) c.coe_phi_apply n
 
 /-- The coordinate z is a Teichmüller lift, so φ^n z = z^(p^n). -/
 lemma phi_pow_z (n : ℕ) : (c.φ ^ n) c.z = c.z ^ p ^ n := by

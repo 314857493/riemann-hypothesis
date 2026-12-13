@@ -978,15 +978,14 @@ lemma etaAt_naturality (b : freeAb (onePointFunctor C) ⟶ freeAb (projLineAlong
       comp T (M'.etaAt (φ.whiskerLeft b)).toTotalH := by
   -- `T` commutes with `tateAction`, and `etaTensorClass` is compatible with restriction along `φ`.
   calc mapThenComp (restrictAlong φ) T (K.etaAt b).toTotalH
-      = comp (map (restrictAlong φ) (comp (homClass (tensorPoint b K.functor))
-          (comp (etaTensorClass g K.functor).toTotalH K.tateAction.toTotalH))) T :=
-        congrArg (fun x ↦ comp (map (restrictAlong φ) x) T) (toTotalH_etaAt K b)
+      = mapThenComp (restrictAlong φ) T (comp (homClass (tensorPoint b K.functor))
+          (comp (etaTensorClass g K.functor).toTotalH K.tateAction.toTotalH)) :=
+        congrArg (mapThenComp (restrictAlong φ) T) (toTotalH_etaAt K b)
     _ = comp (homClass (tensorPoint (φ.whiskerLeft b) (φ ⋙ K.functor)))
           (comp (etaTensorClass (φ ⋙ g) (φ ⋙ K.functor)).toTotalH
             (mapThenComp (restrictAlong φ) T K.tateAction.toTotalH)) := by
-        simp only [mapThenComp, AddMonoidHom.coe_comp, Function.comp_apply, AddMonoidHom.flip_apply]
-        rw [map_comp_assoc, map_comp_assoc, map_homClass,
-          map_restrictAlong_etaTensorClass]
+        rw [mapThenComp_comp map_homClass,
+          mapThenComp_comp (map_restrictAlong_etaTensorClass (g := g) (S := K.functor) φ)]
         -- the sides differ only in implicit objects, `(restrictAlong φ).obj F` against `φ ⋙ F`
         rfl
     _ = comp (homClass (tensorPoint (φ.whiskerLeft b) (φ ⋙ K.functor)))

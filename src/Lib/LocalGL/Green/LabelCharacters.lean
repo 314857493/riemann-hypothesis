@@ -9,6 +9,7 @@ import Mathlib.RingTheory.PicardGroup
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import TauCeti.RepresentationTheory.Character.Basic
 import TauCeti.RepresentationTheory.CharacterTable.CentralIdempotent
+import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.DetTwist
 import TauCeti.RepresentationTheory.Simple.Basic
 public import Lib.LocalGL.Green.TauFunctions
 public import Lib.LocalGL.Shintani.CosetDescent
@@ -683,31 +684,26 @@ private lemma labelChar_scaleRoots_of_irreducible [Algebra k K] {P : k[X]} {y : 
       ← range_val, thetaChar_eq_apply_norm_pow T one_lt_card _ _ rfl (pow_one _),
       prod_pow_eq_pow_sum, root_pow_card_pow_eq_self_iff (irreducible_X_sub_C a.val)]
 
-/-- For a faithful character `T`, a label `c` of degree `r`, and `a : kˣ`, scaling the roots of `c`
-by `a` multiplies `labelChar T c` at each similarity class `x` by `scaleThetaChar T a` evaluated at
-the product of the eigenvalues of `x` in `K`. -/
-private lemma labelChar_scaleRoots [Algebra k K] (hc : IsLabel r c) :
-    labelChar T (c.scaleRoots a) = fun x : SimClass k ↦ labelChar T c x *
-      scaleThetaChar T a (x.charpoly.aroots K).prod := by
-  let θ : MulChar K ℂ := scaleThetaChar T a
-  let w (x : SimClass k) : ℂ := θ (x.charpoly.aroots K).prod
-  change labelChar T (c.scaleRoots a) = fun x ↦ labelChar T c x * w x
-  -- `w` is multiplicative in stable subspace and quotient, so by induction on `c` it is enough to
-  -- twist each irreducible factor (`labelChar_scaleRoots_of_irreducible`).
-  have h_w_mul {m : ℕ} {f : Module.End k (Fin m → k)} (W : StableSubspace f) :
-      w (simClassOf f) = w (simClassOf W.endOnSub) * w (simClassOf W.endOnQuot) := by
-    simp [w, ← charpoly_endOnSub_mul_endOnQuot _ W, aroots_mul,
-      (LinearMap.charpoly_monic _).ne_zero]
-  refine hc.induction_irreducible_mul K ?_ fun P _ c y hP_monic hP_irred hP_coeff hy ih ↦
-    Hall.ext fun _ f ↦ ?_
-  · -- The constant `1`: both sides are read in dimension `0`.
-    funext x
-    simp_all [w, eq_simClassOf_zero_of_dim_eq_zero]
-  simp only [mul_scaleRoots_of_noZeroDivisors, map_mul, ih, mul_simClassOf, finsum_mul]
-  refine finsum_congr fun W ↦ ?_
-  rw [show labelChar T (P.scaleRoots a) = fun x ↦ labelChar T P x * w x from
-    labelChar_scaleRoots_of_irreducible a hP_monic hP_irred hP_coeff hy, h_w_mul W,
-    mul_mul_mul_comm]
+/-- For a faithful character `T`, a label `c` of degree `r`, and `χ : MulChar k ℂ`, scaling the
+roots of `c` by `charName T χ` applies `χ.detTwist` to `labelChar T c` in the Hall algebra. -/
+private lemma labelChar_scaleRoots [Algebra k K] (χ : MulChar k ℂ) (hc : IsLabel r c) :
+    hallEquiv (labelChar T (c.scaleRoots (charName T χ))) =
+      χ.detTwist (hallEquiv (labelChar T c)) := by
+  -- Since `χ.detTwist` is a Hall-algebra endomorphism, by induction on `c` it is enough to twist
+  -- each irreducible factor (`labelChar_scaleRoots_of_irreducible`).
+  refine hc.induction_irreducible_mul K (by simp) fun P _ c y hPm hPi hP0 hy ih ↦ ?_
+  simp only [mul_scaleRoots_of_noZeroDivisors, map_mul, hallEquiv_mul, ih]
+  refine congrArg (· * _) (hallEquiv.symm.injective (Hall.ext fun _ f ↦ ?_))
+  obtain ⟨M, rfl⟩ := Matrix.toLin'.surjective f
+  -- `scaleThetaChar T (charName T χ)` extends `χ` to `K` (`thetaChar_charName`), so `χ (det M)`
+  -- is its value at the product of the eigenvalues of `M` in `K`.
+  have h_det : χ M.det =
+      scaleThetaChar T (charName T χ) ((simClassOf M.toLin').charpoly.aroots K).prod := by
+    rw [← thetaChar_charName T, RingHom.map_det, det_eq_prod_roots_charpoly,
+      RingHom.mapMatrix_apply, charpoly_map, ← charpoly_toLin', ← charpoly_simClassOf]
+  rw [Equiv.symm_apply_apply, hallEquiv_symm_apply, MulChar.detTwist_apply, hallEquiv_apply,
+    Equiv.symm_apply_apply, simClassEquiv_simClassOf, MulChar.detChar_ofEnd, LinearMap.det_toLin',
+    labelChar_scaleRoots_of_irreducible (charName T χ) hPm hPi hP0 hy, h_det, mul_comm]
 
 /-- Let T be faithful, let c be a label of degree r (monic squarefree, with nonzero constant term)
 and let χ be a multiplicative character of k. Then Ξ_c(g)·χ(det g) = Ξ_{c'}(g) for g in GL_n(k), for
@@ -719,14 +715,8 @@ lemma evalGL_labelChar_mul_det [Algebra k K]
     [DecidableEq n] (hc : IsLabel r c) (χ : MulChar k ℂ) (g : GL n k) :
     (labelChar T c).evalGL g * χ g.val.det =
       (labelChar T (c.scaleRoots (charName T χ))).evalGL g := by
-  -- `θ` extends `χ` to `K` (`thetaChar_charName`), so `χ (det g)` is the value of `θ` at the
-  -- product of the eigenvalues of `g` in `K`.
-  let a : kˣ := charName T χ
-  let θ : MulChar K ℂ := scaleThetaChar T a
-  have h_det_eq : χ g.val.det = θ ((simClassOf g.val.toLin').charpoly.aroots K).prod := by
-    rw [← thetaChar_charName T, RingHom.map_det, det_eq_prod_roots_charpoly,
-      RingHom.mapMatrix_apply, charpoly_map, ← charpoly_toLin', ← charpoly_simClassOf]
-  simp [h_det_eq, labelChar_scaleRoots a hc, θ, a, Hall.evalGL]
+  have h := congrFun (labelChar_scaleRoots (T := T) χ hc) (simClassEquiv (simClassOf g.val.toLin'))
+  simpa [Hall.evalGL, LinearMap.det_toLin', mul_comm] using h.symm
 
 end LabelTwist
 

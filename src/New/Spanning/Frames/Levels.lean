@@ -440,11 +440,9 @@ lemma measurePreserving_orbitPoint :
         exact lintegral_sub_left_eq_self (fun β : skewAdjoint A ↦ Φ (χ t (t.val • u) β)) c
     _ = ∫⁻ u : V, ∫⁻ β : skewAdjoint A, Φ (χ t u β) ∂P.skewMeasure := by
       -- scaling the higher floors by `t` has modulus `modulus t` to the power of their dimension
-      have h_scale : (volume : Measure V).map (t.val • ·) = (modulus t.val ^ d)⁻¹ • volume := by
-        simpa only [card_subtype_succ_le_floorOf_eq] using
-          Place.map_smul_volume_pi {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} t
-      rw [eq_comm, lintegral_eq_mul_lintegral_map h_scale (by simp) (by simp),
-        lintegral_map (by fun_prop) (by fun_prop)]
+      simpa only [d, card_subtype_succ_le_floorOf_eq] using
+        (Place.lintegral_scale_pi _ t fun u : V ↦
+          ∫⁻ β : skewAdjoint A, Φ (χ t u β) ∂P.skewMeasure).symm
 
 /-- For a floor `b : Fin 𝔰.n`, that is b ≤ ϱ, and s in G^(b) = `floorGroup b`, the map σ ↦ s σ⁻¹ f,
 with f the frame vector of floor b, carries the floor measure `F.floorMeasure b` to the quadric

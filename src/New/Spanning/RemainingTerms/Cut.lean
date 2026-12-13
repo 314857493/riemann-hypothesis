@@ -5,7 +5,7 @@ import Mathlib.RingTheory.PicardGroup
 public import New.Spanning.RemainingTerms.LinkLattice
 public import New.Spanning.RemainingTerms.LinkVectors
 public import New.Spanning.RemainingTerms.Data
-public import New.Spanning.Unfolding.Climbing
+public import New.Spanning.Unfolding.FrameCommonVectors
 import Lib.General.LinearAlgebra.MatrixPolynomials
 import TauCeti.LinearAlgebra.LinearIndependent.Evaluation
 import TauCeti.LinearAlgebra.Matrix.DotProduct

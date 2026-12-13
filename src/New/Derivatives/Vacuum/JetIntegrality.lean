@@ -4,7 +4,7 @@ public import New.Derivatives.FormalGroup.Resolution
 public import New.Derivatives.Vacuum.IntegralVacuum
 public import Lib.Adelic.AutomorphicForms.SmoothAlgebraicForms
 import Lib.CM.Integrality.IsogenyIntegrality
-import New.UpperBound.Seesaw.AdmissibleCombinations
+import New.UpperBound.Seesaw.AdmissibleCalculus
 
 /-!
 # Integrality of jets of theta products and stability of standard data
@@ -277,13 +277,10 @@ lemma map_mem_standardData {T : 𝒮 V →L[ℂ] 𝒮 V}
     (hT : ∀ x ∈ integralAfter δ fun w : FinPlace (P.E s) ↦ ↑p ∈ w.asIdeal,
       T (V.finHeisenbergOp x (intVacuum V)) ∈ standardData V δ)
     (hf : f ∈ standardData V δ) : T f ∈ standardData V δ := by
-  induction hf using span_induction with
-  | mem _ h_gen =>
-    obtain ⟨x, hx, rfl⟩ := h_gen
-    exact hT x hx
-  | zero => simp
-  | add f f' _ _ hf hf' => simpa using add_mem hf hf'
-  | smul c f _ hf => simpa using smul_mem _ c hf
+  refine (span_le (p := (standardData V δ).comap (T.toLinearMap.restrictScalars embValRing))).2
+    ?_ hf
+  rintro _ ⟨x, hx, rfl⟩
+  exact hT x hx
 
 /-- The standard data `standardData V δ` are the span of the translates of the integral vacuum by
 the points that `δ` makes integral above `p`. The integral vacuum is the vacuum of `𝒮 V` times

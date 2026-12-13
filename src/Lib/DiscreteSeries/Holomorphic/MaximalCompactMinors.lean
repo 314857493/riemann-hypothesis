@@ -315,6 +315,10 @@ private lemma weightMinors_eq_principalMinorProd {x : Matrix n n ℂ} (hx : x.de
     zpow_natCast, div_eq_mul_inv, mul_comm]
   exact congrArg (· * (x.det ^ N)⁻¹) (prod_congr rfl fun t _ ↦ h_minor t)
 
+private lemma det_mul_ne_zero {x y : Matrix n n ℂ} (hx : x.det ≠ 0) (hy : y.det ≠ 0) :
+    (x * y).det ≠ 0 :=
+  (det_mul x y).trans_ne (mul_ne_zero hx hy)
+
 /-- Let `o` be injective and `w` dominant within each block of `ε` (`New.IsKDominant ε o w`:
 `w j ≤ w i` whenever `ε i = ε j` and `o i < o j`). Here `weightMinors w g` is the product over
 integers `t` of the principal minor of `g` on `{i | t ≤ w i}`, divided by `det g` when `t ≤ 0`.
@@ -325,7 +329,7 @@ theorem IsKDominant.weightMinors_mul_borel (ho : o.Injective) (hw : IsKDominant 
     {x b : Matrix n n ℂ} (hx : x.det ≠ 0) (hb : b ∈ blockDiagAlg ε)
     (hb_borel : IsBorelMatrix o b) :
     weightMinors w (x * b) = weightMinors w x * diagChar w b := by
-  rw [weightMinors_eq_principalMinorProd ((det_mul x b).trans_ne (mul_ne_zero hx hb_borel.2)),
+  rw [weightMinors_eq_principalMinorProd (det_mul_ne_zero hx hb_borel.2),
     weightMinors_eq_principalMinorProd hx]
   exact TauCeti.IsKDominant.principalMinorProd_mul_right (TauCeti.isKDominant_iff.2 hw)
     ho (mem_blockDiagAlg.mp hb) hb_borel.1 (hb_borel.diag_ne_zero ho) x
@@ -341,7 +345,7 @@ lemma IsKDominant.weightMinors_oppBorel_mul (ho : o.Injective) (hw : IsKDominant
     weightMinors w (b * x) = diagChar w b * weightMinors w x := by
   have hb_dual : b.BlockTriangular (OrderDual.toDual ∘ o) :=
     fun i j hij ↦ hb_borel.1 (neg_lt_neg (OrderDual.toDual_lt_toDual.mp hij))
-  rw [weightMinors_eq_principalMinorProd ((det_mul b x).trans_ne (mul_ne_zero hb_borel.2 hx)),
+  rw [weightMinors_eq_principalMinorProd (det_mul_ne_zero hb_borel.2 hx),
     weightMinors_eq_principalMinorProd hx]
   exact TauCeti.IsKDominant.principalMinorProd_mul_left (TauCeti.isKDominant_iff.2 hw)
     ho (mem_blockDiagAlg.mp hb) hb_dual (hb_borel.diag_ne_zero (neg_injective.comp ho)) x
@@ -354,8 +358,7 @@ theorem IsKDominant.weightMinors_mul_mul_of_isBorelMatrix {v : n → ℤ} (ho : 
     (hv : IsKDominant 1 o v) {b' y b : Matrix n n ℂ} (hb' : IsBorelMatrix (-o) b')
     (hy : y.det ≠ 0) (hb : IsBorelMatrix o b) :
     weightMinors v (b' * y * b) = diagChar v b' * diagChar v b * weightMinors v y := by
-  rw [hv.weightMinors_mul_borel ho ((det_mul b' y).trans_ne (mul_ne_zero hb'.2 hy))
-      mem_blockDiagAlg_one hb,
+  rw [hv.weightMinors_mul_borel ho (det_mul_ne_zero hb'.2 hy) mem_blockDiagAlg_one hb,
     hv.weightMinors_oppBorel_mul ho hy mem_blockDiagAlg_one hb', mul_right_comm]
 
 end MinorEquivariance

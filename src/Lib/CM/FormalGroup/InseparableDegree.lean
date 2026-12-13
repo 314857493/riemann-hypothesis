@@ -274,7 +274,7 @@ lemma exists_rescale_sigma_sq_eq {α : ℂ} (hα : α ∈ quadInt d) (hα₀ : �
       C.IsIntegralEvenExpansion (2 * ν) (fun z : ℂ ↦ (C.σ ^ 2) (α * z)) R :=
     C.exists_polynomial_of_even_comp_mul h_isog h_sec h_le h_even
   exact ⟨R, hR.norm_coeff_le_one, C.exists_norm_coeff_eq_one h_isog hα₀ hR,
-    by rw [← hR.taylorVia_eq, taylorVia, taylorVia, taylorAtZero_comp_mul, rescale_map]⟩
+    by rw [← hR.taylorVia_eq, taylorVia_comp_mul_rescale (p := p) (C.σ ^ 2) α]⟩
 
 omit [PrimeSevenModEight d] in
 /-- The Taylor series of `σ ^ 2` is `x θ ^ 2`. Here `σ` is the sigma function of the lattice, `θ`

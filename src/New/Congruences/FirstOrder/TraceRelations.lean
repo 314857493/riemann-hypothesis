@@ -919,21 +919,16 @@ lemma eventually_exists_inClass_sum_dualDefect_le
   let G (v : placesDividing D.E ℓ) : Subgroup (AbsGal D) := decompGroup (AbsGal D) (placeOver v.val)
   let L (v : placesDividing D.E ℓ) (i : Option (Fin t)) : GalLattice O (G v) :=
     summandLocalLattice T v i
-  -- `σ v g`: the complex embeddings of `E` that belong to `v`. In the class at `v` the jumps are
-  -- those of the representations of a type. Above `p₀ p₁` the lattices are potentially crystalline,
-  -- and `C v s Q` says that `Q` kills `s` on every representation of the given type; elsewhere they
-  -- are crystalline (`F v = ⊤`) and `C v` is empty.
-  let σ (v : placesDividing D.E ℓ) : Gp ℓ → D.E →+* ℂ :=
-    complexEmbeddingOf ((localChart ℓ D.E v).e.comp (algebraMap D.E Ω))
-  let F (v : placesDividing D.E ℓ) : Filter (G v) := ⨅ _ : v.val ∈ placesAboveM D, ⊥
-  let C (v : placesDividing D.E ℓ) (s : G v) (Q : O[X]) : Prop := v.val ∈ placesAboveM D ∧
-    ∀ R₀ : GalRep ℓ D.E n,
-      IsRepOfType V t J' (fun i ↦ scaledTypePoly V c i * (X - 1) ^ t) S R₀ →
-      IsKilledBy (decompRep R₀ (placeOver v.val)) s 0 (Q.map O.val.val)
-  let U (v : placesDividing D.E ℓ) : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Finset ℤ :=
-    Multiset.toFinset ∘ (fun g ↦ J' (σ v g)) ∘ surjInv coefficientEmbedding_surjective
+  -- Use the local class of the given type. Above `p₀ p₁` the lattices are potentially
+  -- crystalline and `C` records the common annihilating polynomials. Elsewhere they are
+  -- crystalline and `C` is empty.
+  let F (v : placesDividing D.E ℓ) := crystallinityFilter v
+  let C (v : placesDividing D.E ℓ) := KillsAboveM (O := O) (n := n)
+    (IsRepOfType V t J' (fun i ↦ scaledTypePoly V c i * (X - 1) ^ t) S) v
+  let U (v : placesDividing D.E ℓ) := jumpSetAt (O := O) J' v
   have hu (v : placesDividing D.E ℓ) (x : Y) :
-      (∀ g : Gp ℓ, HasJumps (localLattice (u x) v).ρ (coefficientEmbedding O g) (J' (σ v g))) ∧
+      (∀ g : Gp ℓ, HasJumps (localLattice (u x) v).ρ (coefficientEmbedding O g)
+        (J' (complexEmbeddingAt v g))) ∧
       InClass (F v) (C v) (U v) (localLattice (u x) v) :=
     hasJumps_and_inClass_localLattice v (h_type x).toIsConjSelfDualOfLevel (h_type x) (hu_lat x)
   -- a summand embeds equivariantly in `u π`, so it belongs to the class
@@ -942,10 +937,10 @@ lemma eventually_exists_inClass_sum_dualDefect_le
   -- every jump of `u π` is a jump of some summand
   have h_jump_from (v : placesDividing D.E ℓ) (γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) (a : ℤ) (ha : a ∈ U v γ) :
       ∃ i : Option (Fin t), jump (L v i).ρ γ a ≠ 0 := by
-    obtain ⟨g, rfl, ha'⟩ : ∃ g : Gp ℓ, coefficientEmbedding O g = γ ∧ a ∈ J' (σ v g) :=
-      ⟨_, surjInv_eq coefficientEmbedding_surjective γ, by simpa [U] using ha⟩
-    have h_jump : jump (localLattice (u π) v).ρ (coefficientEmbedding O g) a ≠ 0 :=
-      ((hu v π).1 g a).trans_ne (by simpa using ha')
+    have h_jump : jump (localLattice (u π) v).ρ γ a ≠ 0 := by
+      dsimp only [U] at ha
+      rwa [jumpSetAt, Multiset.mem_toFinset, ← Multiset.count_ne_zero, ← (hu v π).1 _ a,
+        surjInv_eq coefficientEmbedding_surjective γ] at ha
     exact exists_jump_localLattice_summandRep hπ (fun i ↦ (hL v i).isPotentiallyCrystalline) h_jump
   have h_defect (i : Option (Fin t)) (v : placesDividing D.E ℓ) :
       O.normLength (dualDefect (InClass (F v) (C v) (U v)) (L v i).tateDual) ≤
@@ -961,7 +956,7 @@ lemma eventually_exists_inClass_sum_dualDefect_le
     -- the class is tame above `p₀ p₁` and crystalline elsewhere
     by_cases hv : v.val ∈ placesAboveM D
     · exact .inl (isTameType_of_mem_placesAboveM hc h_summand.t_le v hv)
-    · exact .inr (by simp [F, C, hv, funext_iff])
+    · exact .inr (by simp [F, C, crystallinityFilter, KillsAboveM, hv, funext_iff])
   refine ⟨F, C, U, fun v x ↦ (hu v x).2, hL, ?_⟩
   exact (sum_le_sum fun i _ ↦ sum_le_sum fun v _ ↦ h_defect i v).trans
     (sum_index_mul_defectBound_le h_summand.rank_mem.1 h_summand.t_le)

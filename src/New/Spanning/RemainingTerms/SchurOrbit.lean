@@ -80,12 +80,8 @@ lemma frameProducts_eq_of_mem_doubleCoset {δ : S.G E}
     (hδ : δ ∈ doubleCoset γ (S.classUnipotent₀ c) (S.classUnipotent₀ c')) :
     S.frameProducts δ = S.frameProducts γ := by
   obtain ⟨u, ⟨-, hu_frame⟩, x, ⟨-, hx_frame⟩, rfl⟩ := mem_doubleCoset.1 hδ
-  obtain ⟨hu_bessel, hu_matrix⟩ := mem_besselU0_iff.1 (inv_mem hu_frame)
-  obtain ⟨hx_bessel, hx_matrix⟩ := mem_besselU0_iff.1 hx_frame
-  have h_gram : S.frameProducts (u⁻¹⁻¹ * γ * x) =
-      (frameMatrix u⁻¹)ᴴ * S.frameProducts γ * frameMatrix x :=
-    frameGram_inv_mul_mul hu_bessel hx_bessel
-  simpa [hu_matrix, hx_matrix] using h_gram
+  rw [mul_assoc, frameProducts_mul_of_mem_besselU0 hu_frame]
+  simp only [frameProducts, frameGram_eq_frameImage, frameImage_mul_of_mem_besselU0 hx_frame]
 
 /-- The terms of an orbit lie over the same block `(c, s, c')`: if `γ ∈ S.termsOver c s c'` (its
 translate by the class representatives is integral with residue `s`), then so is every `δ` in the
@@ -309,23 +305,6 @@ lemma frameX₀Part_eichlerShift_inv_mul {p p₀ : S.G E} (hp : S.frameProducts 
   rw [h_moved, h_base, hq.frameX₀Part_eq, Pi.add_apply, ← of_add_of, Matrix.mul_add,
     conjTranspose_add, Matrix.add_mul]
   abel
-
-/-- Two terms with the same matrix of products differ, in the middle part of the frame, by vectors
-of `X₀`: in the basis of the lattice of `c`, the difference is `S.classCoordX₀ c` times the
-difference of the rational coordinates in `X₀`, taken as finite adeles. -/
-lemma frameMiddle_translateByClassReps_sub {p p' : S.G E}
-    (hZ : S.frameProducts p' = S.frameProducts p) :
-    frameMiddle (S.translateByClassReps c c' p') - frameMiddle (S.translateByClassReps c c' p) =
-      S.classCoordX₀ c * finAdeleMatrix
-        (frameMiddle (p' : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) -
-          frameMiddle (p : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E)).toRows₁ := by
-  have hz_eq (b : Fin (𝔰.ϱ + 1)) :
-      (p' : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) 𝔰.z (𝔰.besselFrame b) =
-        (p : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) 𝔰.z (𝔰.besselFrame b) := by
-    simpa [frameGram, splitGram, middleGram, Matrix.mul_apply, Nat.Prime.ne_zero] using
-      congrFun₂ hZ 𝔰.top b
-  ext r b
-  simp [frameMiddle_translateByClassReps, hz_eq, Matrix.mul_apply, mul_sub]
 
 /-- If `γ` has cell rank `j`, the products of `e₁, …, e_i, z` (`i = min ϱ j`) with their images
 form an invertible matrix at every infinite place. -/

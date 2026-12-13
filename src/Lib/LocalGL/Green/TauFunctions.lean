@@ -8,6 +8,7 @@ import Mathlib.Tactic.Linter.Style
 import TauCeti.FieldTheory.Finite.CharpolyMulLeft
 import TauCeti.FieldTheory.Finite.Irreducible
 public import TauCeti.NumberTheory.MulChar.ThetaChar
+public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 public import Lib.LocalGL.Green.FaithfulCharacter
 public import Lib.LocalGL.Green.HallAlgebra
 import Lib.General.NumberTheory.FrobeniusOrbits
@@ -95,9 +96,7 @@ variable (k : Type*) [Field k] [Finite k]
   (Q r : ℕ) (P c : k[X]) (χ : MulChar k ℂ)
 
 /-- The finite set of monic polynomials of degree r over the finite field k. -/
-def monicsOfDegree : Finset k[X] :=
-  @Set.toFinset k[X] {c : k[X] | c.Monic ∧ c.natDegree = r}
-    (Fintype.ofEquiv (Fin r → k) ((monicEquivDegreeLT r).trans (degreeLTEquiv k r).toEquiv).symm)
+def monicsOfDegree : Finset k[X] := TauCeti.Polynomial.monicsOfDegree k r
 
 variable {k}
 

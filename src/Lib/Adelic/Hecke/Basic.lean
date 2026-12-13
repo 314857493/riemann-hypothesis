@@ -3,7 +3,7 @@ module
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.RepresentationTheory.HeckeOperator
-import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
+public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
 import TauCeti.Topology.Algebra.Group.DoubleCoset
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 public import TauCeti.GroupTheory.DoubleCoset.Basic
@@ -116,6 +116,10 @@ lemma map_mem_levelSpace_of_commute {χ : K →* A} {v : W} {a : W →ₗ[A] W}
 @[simp]
 lemma mem_classAut {g γ : G} : γ ∈ classAut Γ K g ↔ γ ∈ Γ ∧ g⁻¹ * γ * g ∈ K := by simp [classAut]
 
+/-- The stabiliser of the coset `gK` in `Γ` is the Mackey subgroup. -/
+lemma classAut_eq_mackeySubgroup {G : Type*} [Group G] (Γ K : Subgroup G) (g : G) :
+    classAut Γ K g = TauCeti.mackeySubgroup g K Γ := Subgroup.ext (by simp)
+
 /-- If `r` is a system of representatives of the double cosets `e(Δ) \ G / K`, every `g` is
 `e γ * r c * k` with `γ ∈ Δ`, `c` a double coset and `k ∈ K`. -/
 lemma exists_eq_map_mul_rep_mul (e : Δ →* G) (K : Subgroup G)
@@ -152,10 +156,7 @@ def classSum [Module ℚ W] (Γ K : Subgroup G) (f : G → W) : W :=
 /-- The order of the stabiliser Γ ∩ gKg⁻¹ depends only on the double coset ΓgK. -/
 lemma card_classAut_mul_mul {γ k : G} (hγ : γ ∈ Γ) (hk : k ∈ K) (g : G) :
     Nat.card (classAut Γ K (γ * g * k)) = Nat.card (classAut Γ K g) := by
-  have hAut (x : G) : classAut Γ K x = TauCeti.mackeySubgroup x K Γ := by
-    ext δ
-    simp [mem_classAut]
-  rw [hAut, hAut]
+  simp only [classAut_eq_mackeySubgroup]
   exact Nat.card_congr (TauCeti.mackeySubgroupCongr hγ hk g).symm.toEquiv
 
 variable [TopologicalSpace G] [IsTopologicalGroup G]
@@ -255,6 +256,7 @@ lemma map_heckeFun (L : W →ₗ[A] W') (h : HasFiniteCosets K f)
     {π' : Representation A G W'} (hL : ∀ g : G, L (π g v) = π' g (L v)) :
     L (heckeFun π K f v) = heckeFun π' K f (L v) := by simp [heckeFun_eq_sum_toFinset h, hL]
 
+/-- Fixed-vector subspaces `levelSpace π` are antitone in the level (`K ≤ K'`). -/
 lemma levelSpace_anti (hK : K ≤ K') : levelSpace π K' ≤ levelSpace π K :=
   fun v hv k ↦ by simpa using hv ⟨k, hK k.property⟩
 

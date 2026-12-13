@@ -670,7 +670,7 @@ lemma isDenseFamily_of_isChartPresentation {J W : Type} {X : Scheme} {L : LineBu
     have h_value : ofSection (u c f) _ (x v) = MvPolynomial.eval (θ v · / θ v c) f := by
       simp [(hu c).ofSection_eq h_in, hx_over, h_ratio, hv, div_eq_mul_inv]
     have h_basic : LandsIn (x v) (X.basicOpen (u c f)) := by
-      rw [landsIn_basicOpen h_in, h_value]
+      rw [landsIn_basicOpen, h_value]
       exact Ne.isUnit hf_v
     exact hf_sub (landsIn_iff_mem.1 h_basic) (subset_closure ⟨v, rfl⟩)
   have hf_zero : u c f = 0 := h_ideal c (by simpa using hf_vanish)

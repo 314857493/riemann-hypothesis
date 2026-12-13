@@ -264,6 +264,28 @@ lemma artinMap_locIdele (v : FinPlace K) (x : (LocField v)ˣ) :
   -- In the product formula only the factor at `v` can differ from `1`.
   abelianization_ext fun χ ↦ by simp_all [finprod_eq_single _ v]
 
+/-- On an idele supported at one place, norm compatibility of the global Artin symbols follows
+from local reciprocity. -/
+private lemma abelianLift_artinMap_norm_locIdele {Γ' : Type} [Group Γ'] [TopologicalSpace Γ']
+    [MulSemiringAction Γ' Ω] [IsProGalois Γ' L Ω] (φ : Γ' →ₜ* Γ) (j : Ω →+* Ω)
+    (hφ : ∀ (s : Γ') (z : Ω), j (φ s • z) = s • j z)
+    (hj : ∀ x : K, j (algebraMap K Ω x) = algebraMap L Ω (algebraMap K L x))
+    (w : FinPlace L) (x : (LocField w)ˣ) :
+    abelianLift χ (artinMap Γ ((locIdele w x).map (adeleNorm K L))) =
+      abelianLift (comap φ χ) (artinMap Γ' (locIdele w x)) := by
+  have hw : IsPlaceOver (placeOver w) w := w.isPlaceOver_placeOver
+  obtain ⟨s, hs⟩ := QuotientGroup.mk_surjective (localArtin Γ' (placeOver w) w x)
+  have hv : IsPlaceOver ((placeOver w).comap j) (w.below K) := by
+    simp [IsPlaceOver, hj, comap_apply_lt_one_iff, ← hw _]
+  -- Local norm compatibility: the norm of `x` has symbol `φ s` if `x` has symbol `s`.
+  have h_norm : artinMap Γ ((locIdele w x).map (adeleNorm K L)) = φ s := by
+    rw [adeleNorm_locIdele, artinMap_locIdele]
+    exact hv.artinAt_eq_of_localArtin_eq
+      ((hw.isNormCompatible φ.toMonoidHom j hφ hj).localArtin_localNorm hs.symm)
+  -- So both homomorphisms take the value `χ (φ s)`.
+  refine (congrArg (abelianLift χ) h_norm).trans ?_
+  simp [hw.artinAt_eq_of_localArtin_eq hs.symm, abelianLift_mk, QZChar.comap]
+
 /-- Norm compatibility of the Artin map. Let `L / K` be an extension of number fields embedded in
 `Ω`, let `Γ` and `Γ'` be their absolute Galois groups (topological groups acting on `Ω`), let `j` be
 an endomorphism of `Ω` that extends `K → L`, and let `j` carry the action of `g ∈ Γ` to that of
@@ -288,19 +310,8 @@ lemma artinMap_map_adeleNorm {Γ' : Type} [Group Γ'] [TopologicalSpace Γ'] [Mu
   -- Both homomorphisms are continuous.
   have H_closed : IsClosed H.carrier := by
     refine isClosed_eq ?_ ?_ <;> simp only [MonoidHom.coe_comp] <;> fun_prop
-  have loc_mem (w : FinPlace L) (x : (LocField w)ˣ) : locIdele w x ∈ H := by
-    have hw : IsPlaceOver (placeOver w) w := w.isPlaceOver_placeOver
-    obtain ⟨s, hs⟩ := QuotientGroup.mk_surjective (localArtin Γ' (placeOver w) w x)
-    have hv : IsPlaceOver ((placeOver w).comap j) (w.below K) := by
-      simp [IsPlaceOver, hj, comap_apply_lt_one_iff, ← hw _]
-    -- Local norm compatibility: the norm of `x` has symbol `φ s` if `x` has symbol `s`.
-    have h_norm : artinMap Γ ((locIdele w x).map (adeleNorm K L)) = φ s := by
-      rw [adeleNorm_locIdele, artinMap_locIdele]
-      exact hv.artinAt_eq_of_localArtin_eq
-        ((hw.isNormCompatible φ.toMonoidHom j hφ hj).localArtin_localNorm hs.symm)
-    -- So both homomorphisms take the value `χ (φ s)`.
-    refine (congrArg (abelianLift χ) h_norm).trans ?_
-    simp [hw.artinAt_eq_of_localArtin_eq hs.symm, abelianLift_mk, QZChar.comap]
+  have loc_mem (w : FinPlace L) (x : (LocField w)ˣ) : locIdele w x ∈ H :=
+    abelianLift_artinMap_norm_locIdele χ φ j hφ hj w x
   have hy_mem : y ∈ H := mem_of_locIdele_mem H_closed fun w ↦ loc_mem w (ideleAt w y)
   calc abelianLift χ (artinMap Γ (y.map (adeleNorm K L)))
       = abelianLift (comap φ χ) (artinMap Γ' y) := hy_mem

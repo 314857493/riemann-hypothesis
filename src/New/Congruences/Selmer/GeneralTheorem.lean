@@ -252,12 +252,8 @@ lemma ellVal_twist_tameGenerator_sub_one_le (v : X.auxPrimes) {w : FinPlace E}
       (X.twist_pow_eq_one hζ) hA (by simp [hA.valuation_natCast_eq_one_iff.2 hwℓ]) hγ hg
   have h_fin : IsOfFinOrder (X.twist hζ γ) := isOfFinOrder_iff_pow_eq_one.2
     ⟨ℓ ^ N, NeZero.pos _, DFunLike.congr_fun (X.twist_pow_eq_one hζ) _⟩
-  refine ellVal_le_ellVal ?_
-  calc
-    ‖(ζ v - 1).val‖ = ‖X.twist hζ γ ^ a - 1‖ := by
-      rw [← ha, h_value, AddSubgroupClass.coe_sub, OneMemClass.coe_one]
-    _ ≤ ‖X.twist hζ γ - 1‖ :=
-      TauCeti.norm_pow_sub_one_le_norm_sub_one h_fin.norm_eq_one.le a
+  simpa only [zpow_natCast, ← ha, h_value, AddSubgroupClass.coe_sub, OneMemClass.coe_one] using
+    ellVal_sub_one_le_ellVal_zpow_sub_one h_fin.norm_eq_one (a : ℤ)
 
 open scoped Classical in
 /-- Let `X` be twist polynomials, with a set `X.auxPrimes` of at most `s₀ / 2` auxiliary primes and

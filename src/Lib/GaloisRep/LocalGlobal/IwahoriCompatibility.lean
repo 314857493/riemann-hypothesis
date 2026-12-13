@@ -1,5 +1,7 @@
 module
 
+import TauCeti.RingTheory.Valuation.ValuationSubring
+
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
@@ -118,11 +120,12 @@ lemma IsIwahoriEigen.char_pow_q_sub_one_eq_one
   -- Fermat's little theorem in the residue field: `y ^ (w.q - 1)` is `1` modulo `w`,
   -- so `IsIwahoriEigen.apply_eq_one_of_principal_unit` applies to it.
   let a : (ResField w)ˣ :=
-    .mk0 ⟦⟨y.val, hy.le⟩⟧ (mt residue_eq_iff_valuation_sub_lt_one.1 (by simp [hy]))
+    .mk0 ⟦⟨y.val, hy.le⟩⟧ (mt (Valuation.residue_eq_residue_iff_sub_lt_one _).1 (by simp [hy]))
   have h_pow : (a : ResField w) ^ (w.q - 1) = 1 := by
     rw [← card_ResField]
     exact algebraMap_pow_card_pred_eq_one a
-  exact hf_iwahori.apply_eq_one_of_principal_unit (residue_eq_iff_valuation_sub_lt_one.1 h_pow)
+  exact hf_iwahori.apply_eq_one_of_principal_unit
+    ((Valuation.residue_eq_residue_iff_sub_lt_one _).1 h_pow)
 
 omit [PadicIso ℓ] [CMType E] in
 /-- Let `s`, `φ` lie in the decomposition group of a place `A` above `w`, with `φ` a Frobenius. If

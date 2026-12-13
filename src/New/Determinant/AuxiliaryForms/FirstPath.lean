@@ -187,18 +187,9 @@ lemma integral_transposedChain_mul_weightedChain (z : Bool) (ϑ : D.MFoldTwist) 
       (i := ϑ) (S := D.gridSpace 0 z 0 i) (T := D.gridSpace 0 z 0 (i + 1))
       (Ψ := Exchange.pointDatum (triangleModulus z ϑ).ResidueRing)
   -- The lift and the transposed lift along the edge carry the same weight.
-  have h_transpose (x : D.GridForm z 0 (i + 1)) (w : D.TriangleForm z 0 i) :
-      ∫ g, x g * ((triangleGLCard z ϑ i : ℂ) • D.triangleLift z ϑ 0 i w) g
-          ∂(D.gridSpace 0 z 0 (i + 1)).quotMeasure =
-        ∫ g, pointTransposedLift ϑ z i x g * w g ∂(D.gridSpace 0 z 0 i).quotMeasure := by
-    -- Move the weight inside the lift, transpose, and regroup it with the transposed lift.
-    rw [← map_smul]
-    refine (h_lift.integral_mul_formLift_swap h_transposed
-      ((triangleGLCard z ϑ i : ℂ) • w) x).trans ?_
-    congr 1 with g
-    exact mul_right_comm (triangleGLCard z ϑ i : ℂ) (w g) _
-  rw [weightedChain_succ_apply, RCLike.ofReal_natCast, h_transpose, ← ih (Nat.le_of_succ_le hi_le),
+  rw [weightedChain_succ_apply, RCLike.ofReal_natCast, ← ih (Nat.le_of_succ_le hi_le),
     transposedChain_of_lt ϑ hi_le, LinearMap.comp_apply]
+  exact h_lift.integral_mul_smul_formLift_swap h_transposed (triangleGLCard z ϑ i) _ _
 
 /-- The grid of the `Ỹ` (the Boolean `true`) has the weight of the `Y` with the opposite sign, so
 its `TriangleForm`s are conjugate forms; `D.triangleBase true` consists of those on `Ỹ^0_0` of level
@@ -371,17 +362,6 @@ private lemma conjForm_transposedChain_mem_levelSpace (ϑ : D.MFoldTwist)
         ⟨k.val, (mem_levelOf.1 k.property).1⟩
         ((LevelPlaces.ker_reductionGL_eq _).ge (mem_levelOf.1 k.property).2)
     exact h_fix.trans (one_smul ℂ _).symm
-
-/-- On forms `f` of level `J_M` on `Y₀`, the chain of theta lifts `lowerChainUpTo ϑ D.m f` agrees
-with `weightedChain` using the level-group orders `triangleGLCard` as weights. -/
-private lemma lowerChainUpTo_eq_weightedChain (ϑ : D.MFoldTwist)
-    (f : D.principalForms (D.spaceY 0)) :
-    D.lowerChainUpTo ϑ D.m f =
-      weightedChain (fun ϑ n ↦ (D.triangleGLCard false ϑ n : ℝ))
-        (D.triangleLift false) ϑ 0 D.m f.val := by
-  simp +unfoldPartialApp [liftY, lowerChainUpTo, Exchange.weightedChain_eq_compUpTo,
-    ← LevelPlaces.card_GL_levelModulus]
-  rfl
 
 variable {D} in
 /-- Let `r` be a restriction map at `g` (`IsFlatRestriction`): it sends a form `φ` of level `𝔟` on

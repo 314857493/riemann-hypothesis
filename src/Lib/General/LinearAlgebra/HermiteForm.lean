@@ -117,8 +117,7 @@ lemma exists_isPrimitiveMatrix_mul [DecidableEq k]
   obtain ⟨U, hU, D, hD, (h_form : X.fromRows 0 = U.val.submatrix id Sum.inr * D),
     (h_inv : U⁻¹.val.submatrix Sum.inr id * X.fromRows 0 = D)⟩ :=
     hR.hermite .inr (X.fromRows 0) rank
-  obtain rfl : X = U.val.toBlocks₁₂ * D :=
-    ext fun i j ↦ by simpa [toBlocks₁₂, Matrix.mul_apply] using congrFun₂ h_form (.inl i) j
+  obtain rfl : X = U.val.toBlocks₁₂ * D := congrArg Matrix.toRows₁ h_form
   obtain ⟨b, rfl⟩ : IsUnit D := .of_mul_eq_one_right (L * U.val.toBlocks₁₂) (by rwa [L.mul_assoc])
   obtain ⟨hU_int, hU_inv_int⟩ := mem_intGL.1 hU
   have h_inv_tri : b⁻¹.val.BlockTriangular rank := by
@@ -126,8 +125,9 @@ lemma exists_isPrimitiveMatrix_mul [DecidableEq k]
   refine ⟨b⁻¹, fun i j hij ↦ h_inv_tri (hrank j i hij),
     by simp [IsIntMatrix, toBlocks₁₂, hU_int], U⁻¹.val.toBlocks₂₁, fun i j ↦ hU_inv_int _ _, ?_⟩
   -- of the product in `h_inv` only the lower left block of `U⁻¹` meets a non-zero row
-  have h_left : U⁻¹.val.toBlocks₂₁ * (U.val.toBlocks₁₂ * b.val) = b.val :=
-    ext fun i j ↦ by simpa [toBlocks₂₁, Matrix.mul_apply] using congrFun₂ h_inv i j
+  have h_left : U⁻¹.val.toBlocks₂₁ * (U.val.toBlocks₁₂ * b.val) = b.val := by
+    rwa [← fromCols_toCols (U⁻¹.val.submatrix Sum.inr id), fromCols_mul_fromRows,
+      mul_zero, add_zero] at h_inv
   rw [← Matrix.mul_assoc, h_left, Units.mul_inv]
 
 omit [DecidableEq n] in

@@ -120,14 +120,6 @@ variable {E : Type} [Field E] [CMBase E] {D : PEL E}
   {R : Subalgebra (𝓞 E) E} {ν : ℕ} [NeZero ν] {U : UniversalFamily D R} {J : Type} [Finite J]
   {γ : J → nonZeroDivisors (𝓞 E) × GUPlus E D.Index}
 
-/-- Two invertible finite adelic matrices that induce the same map on torsion classes are equal. -/
-lemma eq_of_forall_torsionClass_mulVec_eq {A B : GL D.Index (𝔸f E)}
-    (h_tors : ∀ w : D.Index → 𝔸f E, torsionClass (A.val.mulVec w) = torsionClass (B.val.mulVec w)) :
-    A = B := by
-  refine Units.ext (funext₂ fun k l ↦ sub_eq_zero.mp (eq_zero_of_forall_mul_integral fun a ↦ ?_))
-  -- Compare the classes of the torsion points of `a` times the `l`-th basis vector.
-  simpa [mul_comm, mul_sub] using torsionClass_eq_iff.mp (h_tors (Pi.single l a)) k
-
 omit [NeZero ν] in
 /-- Let `a`, `a'` be points and `g` an element of `GUPlus E D.Index`. Suppose `z` carries the
 reflection of `a` to that of `a'` and the marked points of `a` to those of `a'`, and

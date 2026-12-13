@@ -4,7 +4,7 @@ import TauCeti.Analysis.Matrix.L2OpNorm
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.RingTheory.PiTensorProduct
-public import New.Spanning.Frames.RealPlaceGauge
+public import New.Spanning.Frames.RealPlaceDepth
 public import New.Spanning.Frames.Shells
 import Lib.General.Analysis.GaussianIntegral
 import New.Spanning.Bessel.Orthonormality

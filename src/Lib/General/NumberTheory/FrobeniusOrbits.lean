@@ -79,15 +79,12 @@ lemma New.exists_sq_eq_q_of_star_eq {i : 𝓞 E} (hi_sq : i * i = -1) (hi_star :
     (h_two : 2 ∉ w.asIdeal) (hw : star w = w) :
     ∃ r : ℕ, r ^ 2 = w.q ∧ r % 4 = 3 := by
   have := w.isMaximal
-  have h_star (x : 𝓞 E) : IsCMField.ringOfIntegersComplexConj E x ∈ w.asIdeal ↔ x ∈ w.asIdeal := by
-    change star x ∈ w.asIdeal ↔ x ∈ w.asIdeal
-    rw [← mem_star_place, hw]
   have hw_map : w.asIdeal.map (IsCMField.ringOfIntegersComplexConj E) = w.asIdeal :=
-    le_antisymm (Ideal.map_le_iff_le_comap.2 fun x hx ↦ (h_star x).2 hx) fun x hx ↦
-      star_star x ▸ Ideal.mem_map_of_mem (IsCMField.ringOfIntegersComplexConj E) ((h_star x).2 hx)
+    (Ideal.map_comap_of_equiv (I := w.asIdeal) (starRingAut : 𝓞 E ≃+* 𝓞 E)).trans
+      (congrArg (fun v : FinPlace E ↦ v.asIdeal) hw)
   have hi2 : i ^ 2 = -1 := by rwa [sq]
-  -- Conjugation moves `i` modulo `w`, since `conj i - i = -(2 * i)` and neither `2` nor `i` lies
-  -- in `w`.
+  -- Conjugation moves `i` modulo `w`: `conj i - i = -(2 * i)`, where `2 ∉ w` and `i` is a unit.
+  have hi_unit : IsUnit i := .of_mul_eq_one (-i) (by simp [hi_sq])
   have hne : ∃ x, IsCMField.ringOfIntegersComplexConj E x - x ∉ w.asIdeal := by
     refine ⟨i, fun h ↦ ?_⟩
     have h_mul : 2 * i ∈ w.asIdeal := by
@@ -96,11 +93,8 @@ lemma New.exists_sq_eq_q_of_star_eq {i : 𝓞 E} (hi_sq : i * i = -1) (hi_star :
         rw [hi_star]
         ring
       rwa [h_eq, neg_mem_iff] at h
-    rcases w.isPrime.mem_or_mem h_mul with h2 | hi
-    · exact h_two h2
-    · exact w.isPrime.one_notMem (by
-        convert w.asIdeal.mul_mem_left (-i) hi using 1
-        linear_combination hi_sq)
+    have hi_notMem : i ∉ w.asIdeal := w.asIdeal.notMem_of_isUnit hi_unit
+    exact h_two ((w.isPrime.mem_or_mem h_mul).resolve_right hi_notMem)
   rw [FinPlace.q, absNorm_apply, Submodule.cardQuot_apply]
   exact ⟨_, (IsCMField.natCard_quotient_eq_sq w.asIdeal hw_map hne).symm,
     IsCMField.natCard_quotient_under_mod_four_eq_three w.asIdeal hw_map hi2 h_two⟩
@@ -202,12 +196,14 @@ private lemma minimalPeriod_frobenius_of_root :
 
 end RootPeriod
 
+omit [Finite k] in
 /-- If `P` over `k` and `Q` over a finite extension `k'` are irreducible with a common root,
 the degree of `Q` is the degree of `P` divided by its gcd with `[k' : k]`. -/
 lemma natDegree_eq_div_gcd_of_common_root (k' : Type*) [Field k'] [Finite k'] [Algebra k k']
     [Algebra k' K] {P : k[X]} {Q : k'[X]} (hP : Irreducible P) (hQ : Irreducible Q)
     {x : K} (hxP : aeval x P = 0) (hxQ : aeval x Q = 0) :
     Q.natDegree = P.natDegree / Nat.gcd P.natDegree (Module.finrank k k') := by
+  let : Finite k := Finite.of_injective _ (algebraMap k k').injective
   have h_iterate :
       (fun y : K ↦ y ^ Nat.card k)^[Module.finrank k k'] = fun y ↦ y ^ Nat.card k' := by
     funext y

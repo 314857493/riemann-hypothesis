@@ -439,28 +439,28 @@ end CMLattice
 
 omit [PrimeSevenModEight d] in
 variable (C) in
-/-- A section is fixed by its zeros up to a constant. Let `a ≠ 0` and let `g(z) = (T_u θ)(a z)`,
+/-- A section is fixed by its zeros up to a constant. Let `g(z) = (T_u θ)(a z)`,
 with `θ` and the twisted translation `T_u` formed for a CM datum `E`, be a section of degree `m` of
 `C`. A section `f` of degree `m` of `C` that vanishes at the zeros of `g` is a constant multiple of
 `g`. -/
 lemma CMLattice.exists_eq_const_mul_twistedTranslate_theta {e m : ℕ}
-    (E : CMLattice e) {f : ℂ → ℂ} {u : ℂ} (ha : a ≠ 0)
+    (E : CMLattice e) {f : ℂ → ℂ} {u : ℂ}
     (hg : (fun z : ℂ ↦ E.twistedTranslate 1 u E.θ (a * z)) ∈ C.sections m) (hf : f ∈ C.sections m)
     (h_zero : ∀ z : ℂ, E.twistedTranslate 1 u E.θ (a * z) = 0 → f z = 0) :
     ∃ c : ℂ, ∀ z : ℂ, f z = c * E.twistedTranslate 1 u E.θ (a * z) := by
   -- The quotient `q`, with `q * g = f`, is a section of degree `0`, hence constant.
-  obtain ⟨q, hq_const, hq⟩ := C.exists_mul_eq_of_mem_sections E u C.sections_zero_le_const hg hf ha
-    rfl h_zero
+  obtain ⟨q, hq_const, hq⟩ :=
+    C.exists_mul_eq_of_mem_sections E u C.sections_zero_le_const hg hf rfl h_zero
   obtain ⟨c, rfl⟩ := Submodule.mem_one.1 hq_const
   exact ⟨c, fun z ↦ by simp [← hq]⟩
 
-/-- Let `a ≠ 0` be an isogeny from `C` to `D` of degree `N`, let the invariants `a₁` of `C'`, `D'`
+/-- Let `a` give an isogeny from `C` to `D` of degree `N`, let the invariants `a₁` of `C'`, `D'`
 be the `σ`-conjugates of those of `C`, `D`, and let `σ a` be an isogeny from `C'` to `D'` of
 degree `N` (the classes `PrimeSevenModEight` say that `d`, `d'` are primes ≡ 7 mod 8). Then the
 quotient `θ' / σ θ` of Taylor series of theta functions (`thetaQuotient`) for `D` and `D'`, taken
 at `σ a * z`, is the `N`-th power of that for `C` and `C'`. -/
 lemma rescale_thetaQuotient_of_conj_isogeny [PrimeSevenModEight d'] {N : ℕ}
-    (hC : C'.a₁ = σ C.a₁) (hD : D'.a₁ = σ D.a₁) (ha : C.IsIsogeny D.periodPair a N) (ha₀ : a ≠ 0)
+    (hC : C'.a₁ = σ C.a₁) (hD : D'.a₁ = σ D.a₁) (ha : C.IsIsogeny D.periodPair a N)
     (h_isog : C'.IsIsogeny D'.periodPair (σ a) N) :
     rescale (σ a) (thetaQuotient D σ D') = thetaQuotient C σ C' ^ N := by
   obtain ⟨A, -, B, hB, -, hB_zero, -, hB_ser, h_quot⟩ := exists_conj_isogeny_sections σ hC hD ha
@@ -473,7 +473,7 @@ lemma rescale_thetaQuotient_of_conj_isogeny [PrimeSevenModEight d'] {N : ℕ}
   have hB_eq : B = fun z ↦ D'.θ (σ a * z) := by
     obtain ⟨c, hc⟩ : ∃ c : ℂ, ∀ z : ℂ, B z = c * D'.θ (σ a * z) := by
       simpa using C'.exists_eq_const_mul_twistedTranslate_theta D' (u := 0) (a := σ a)
-        (by simpa using ha₀) (by simpa using C'.comp_mul_mem_sections h_isog D'.theta_mem) hB
+        (by simpa using C'.comp_mul_mem_sections h_isog D'.theta_mem) hB
         (by simpa using h_zero)
     obtain rfl : 1 = c := by simpa [hB_zero] using hc 0
     simpa [funext_iff] using hc
@@ -530,7 +530,7 @@ lemma thetaQuotient_eq_one (hD : D.a₁ = σ C.a₁) : thetaQuotient C σ D = 1 
   have h_rescale : rescale ω (thetaQuotient C σ D - 1) = thetaQuotient C σ D ^ N - 1 := by
     have h_isog : D.IsIsogeny D.periodPair (σ ω) N := by
       simpa [hω_mem] using ⟨D.mul_mem_of_quadInt hω_mem, by simp [← h_norm]⟩
-    simpa [hω_mem] using rescale_thetaQuotient_of_conj_isogeny σ hD hD hN hω_ne h_isog
+    simpa [hω_mem] using rescale_thetaQuotient_of_conj_isogeny σ hD hD hN h_isog
   -- The coefficients of `X ^ n` are `ω ^ n * W 0` and `W 0 * N`, as `q` has constant term 1.
   have h_pow : ω ^ n = ω * star ω :=
     (pow_eq_of_rescale_sub_one_eq_pow_sub_one (by simp [thetaQuotient]) hW h_fac h_rescale).trans
@@ -758,7 +758,7 @@ private lemma taylorVia_twistedTranslate_theta_eq {n : ℤ} {s w w' μ : ℂ} (h
   have h_sec := D.twistedTranslate_theta_comp_intCast_mul_mem hs hv
   -- `g` is the transport of the translate by `s v` of `D.θ`, taken at `n z`.
   obtain ⟨g, hg, hg_ser, -⟩ := transport h_sec
-  obtain ⟨c, hc⟩ := C.exists_eq_const_mul_twistedTranslate_theta C (Int.cast_ne_zero.2 hn)
+  obtain ⟨c, hc⟩ := C.exists_eq_const_mul_twistedTranslate_theta C
     (C.twistedTranslate_theta_comp_intCast_mul_mem hs hΩ) hg fun z hz ↦ by
       obtain ⟨b, hb, rfl⟩ := C.exists_quadInt_of_twistedTranslate_theta_eq_zero hΛ hz
       have h_pt (u : ℂ) :

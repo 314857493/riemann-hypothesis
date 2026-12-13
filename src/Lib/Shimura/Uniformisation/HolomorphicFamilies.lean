@@ -317,11 +317,11 @@ lemma of_affine (hU : IsAffineOpen U) (h_near : ∀ᶠ w : T in 𝓝 w₀, Lands
   let p (w : T) (i : Fin 2) : ℂ := PointFn.ofSection (![G, H] i) _ (φ w)
   obtain ⟨p_cont, p_comp⟩ := hQ.comp (p := p) fun i ↦ h_sec _
   have H_ne : p w₀ 1 ≠ 0 := by
-    simpa [p, h_near.self_of_nhds, landsIn_basicOpen] using landsIn_iff_mem.mpr mem_basic
+    simpa [p, landsIn_basicOpen] using landsIn_iff_mem.mpr mem_basic
   have quotient : ∀ᶠ w : T in 𝓝 w₀, LandsIn (φ w) W ∧ p w 0 / p w 1 ^ n = f _ (φ w) := by
-    filter_upwards [h_near, (p_cont.apply_nhds 1).eventually_ne H_ne] with w hw H_ne_w
+    filter_upwards [(p_cont.apply_nhds 1).eventually_ne H_ne] with w H_ne_w
     have in_basic : LandsIn (φ w) (X.basicOpen H) :=
-      (landsIn_basicOpen hw H).mpr H_ne_w.isUnit
+      (landsIn_basicOpen H).mpr H_ne_w.isUnit
     -- Evaluate `G = H ^ n * a`, an equation on the basic open set of `H`, at the point `φ w`.
     have h_eval := congrArg (evalSection (φ w) in_basic) hG
     rw [map_mul, map_pow] at h_eval
@@ -905,6 +905,7 @@ lemma Uniformisation.atGeneric_add_of_mem (l : V) (hl : l ∈ u.lattice) (z : V)
     atGeneric u.expMap (z + l) = atGeneric u.expMap z :=
   atGeneric_add_of_map_eq_zero u.expMap ((u.eq_zero_iff l).mp hl) z
 
+/-- The uniformisation map `atGeneric u.expMap` is holomorphic at every `z : V`. -/
 lemma Uniformisation.holomorphicAt (z : V) : HolomorphicAt (atGeneric u.expMap) z :=
   (u.immersive z).1
 

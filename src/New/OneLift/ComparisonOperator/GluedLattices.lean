@@ -794,6 +794,7 @@ lemma exists_mul_glueMatrix_eq {B D : Matrix N N (Ô E)} (hBD : B * D = O.genInt
   · ext i j
     by_cases i ∈ Set.range z <;> simp_all [diagonal_apply, Matrix.one_apply]
 
+omit [DecidableEq N] in
 /-- If `L` is a divided lattice whose `reducedInverse` is `glueMatrix O z V.fixedEmb D` reindexed by
 `ε'` and `V.ε`, with `ε' (inr (z i)) = O.incl i`, and `L.reducedInverse * x = ϖ • ι_{O.incl}`, then
 the `z`-submatrix of `x` is `1` modulo `ϖ` and hence equals `Y⁻¹` for some `Y` in
@@ -805,6 +806,7 @@ private lemma exists_congruenceGroup_inv_eq_submatrix {D : Matrix N N (Ô E)} {�
     {x : Matrix n r O.chosenModulusSq.ResidueRing}
     (hx : L.reducedInverse * x = V.genResidue • inclMatrix O.chosenModulusSq.ResidueRing O.incl) :
     ∃ Y : V.congruenceGroup, Y⁻¹.val.val = x.submatrix (V.ε ∘ inr ∘ z) id := by
+  classical
   have h_one : V.genResidue • (1 - x.submatrix (V.ε ∘ inr ∘ z) id) = 0 := by
     ext i j
     simpa [glueMatrix, apply_ite, Matrix.mul_apply, inclMatrix, diagonal_apply, mul_sub,

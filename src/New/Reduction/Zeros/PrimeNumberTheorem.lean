@@ -90,7 +90,7 @@ lemma primeRemainder_eq_integral_countError_sub {y : ℝ} (hy : 1 ≤ y) :
     simp [countError, Icc_eq_cons_Ioc (Nat.zero_le _), ← Icc_add_one_left_eq_Ioc,
       lambdaKResidueClass, residueClass, div_eq_inv_mul]
   apply Complex.ofReal_injective
-  rw [primeRemainder_eq_normalized_rieszSum (zero_lt_one.trans_le hy),
+  rw [primeRemainder_eq_normalized_rieszSum,
     TauCeti.rieszSum_div_sub_log_eq_integral _ _ hy, Complex.ofReal_sub,
     intervalIntegral.integral_of_le hy]
   simp_rw [← integral_complex_ofReal, Complex.ofReal_div, Complex.ofReal_pow, count]

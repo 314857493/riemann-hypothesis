@@ -640,6 +640,7 @@ variable [IsTopologicalGroup Γ] (hj : IsOpenEmbedding 𝒥.toGp)
   (hb : ∀ (g : Γ) (x : L') (y : L), b (L'.ρ g x) (L.ρ g y) = χ g • b x y)
 include hj hL hL' b hb
 
+omit [IsTopologicalGroup Γ] in
 /-- Suppose `𝒥.toGp` is an open embedding, `L` and `L'` are potentially crystalline, and `b`
 identifies `L'` with the `ℤ_[ℓ]`-dual of `L` so that `b (g x) (g y) = χ g • b x y`. If every
 Hodge–Tate jump `k` of `L'` with nonzero multiplicity (over `ℤ_[ℓ]`, at the inclusion into `ℂ_[ℓ]`)
@@ -666,6 +667,7 @@ lemma cup_mem_B2_of_jump_pos
   rw [← map_cyclotomicGp_smul E hE_tors]
   simpa [apply_mul hw, sub_add, hE, hb, Units.smul_def] using h_cob
 
+omit [IsTopologicalGroup Γ] in
 /-- Suppose `𝒥.toGp` is an open embedding, `L` and `L'` are potentially crystalline, and `b`
 identifies `L'` with the `ℤ_[ℓ]`-dual of `L` so that `b (g x) (g y) = χ g • b x y`. Let `q : L → V`
 and `r : L' → V'` be `Γ`-equivariant additive maps into discrete modules, with kernels `ℓ^m L` and

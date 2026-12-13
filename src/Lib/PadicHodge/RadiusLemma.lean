@@ -60,7 +60,18 @@ private lemma exists_E_dvd_xi_sub_p_mul : ∃ b : Ainf, c.E.val ∣ xi - p * b :
 `Ainf`. -/
 lemma tau_dvd_of_dvd_E_pow_mul {h : ℕ} {a : Ainf}
     (h_dvd : ainfToBPlus tau ∣ ainfToBPlus (c.E ^ h * a)) : tau ∣ a :=
-  c.dvd_of_dvd_E_pow_mul not_p_dvd_tau exists_tau_dvd_xi_sub_p_mul theta_tau_ne_zero h_dvd
+  c.dvd_of_dvd_E_pow_mul exists_tau_dvd_xi_sub_p_mul theta_tau_ne_zero h_dvd
+
+/-- Let `tau` be the element τ = [ε^{1/p}] − 1 of `Ainf` = W(O^♭), the Witt vectors of the tilt of
+O_{C_p}. Let `c` be a chart, with the image `c.S` of Λ⟦X⟧ in `Ainf`, and let `c.E` be its element
+of `c.S` that is ξ times a unit, seen in `Ainf`. If the image of `tau ^ m` under the structure map
+`ainfToBPlus : Ainf → BPlus` divides the image of `c.E ^ h * a`, for some `a` in `Ainf`, then
+`tau ^ m` already divides `a` in `Ainf`. -/
+lemma tau_pow_dvd_of_dvd_E_pow_mul {m h : ℕ} {a : Ainf}
+    (h_dvd : ainfToBPlus (tau ^ m) ∣ ainfToBPlus (c.E ^ h * a)) : tau ^ m ∣ a := by
+  apply pow_dvd_of_map (T := fun x ↦ ainfToBPlus (c.E ^ h * x)) (ϖ := ainfToBPlus tau)
+    (by simp [mul_left_comm]) (by simp) (fun _ ↦ tau_dvd_of_dvd_E_pow_mul)
+  simpa only [map_pow] using h_dvd
 
 /-- Let `c` be a chart with z = `c.z` and E = `c.E` (the image in A_inf of the series
 X^e·(unit) + p, ξ times a unit), and let τ = [ε^{1/p}] − 1. If τ^m·z^n divides E^h·a in `BPlus`,
@@ -70,13 +81,8 @@ lemma tau_pow_mul_z_pow_dvd_of_dvd_E_pow_mul {m n h : ℕ} {a : Ainf}
     tau ^ m * c.z ^ n ∣ a := by
   -- Remove the factors `tau` one at a time, cancel `tau ^ m` in the domain `BPlus`, and remove
   -- the factors `c.z` one at a time.
-  obtain ⟨b, rfl⟩ : tau ^ m ∣ a := by
-    refine pow_dvd_of_map (T := fun x ↦ ainfToBPlus (c.E ^ h * x)) (ϖ := ainfToBPlus tau)
-      ?_ ?_ (fun _ ↦ tau_dvd_of_dvd_E_pow_mul) ?_
-    · simp [mul_left_comm]
-    · simp
-    · rw [← map_pow]
-      exact (map_dvd ainfToBPlus (dvd_mul_right _ _)).trans h_dvd
+  obtain ⟨b, rfl⟩ := tau_pow_dvd_of_dvd_E_pow_mul
+    ((map_dvd ainfToBPlus (dvd_mul_right _ _)).trans h_dvd)
   refine mul_dvd_mul_left _ (pow_dvd_of_map (T := fun x ↦ ainfToBPlus (c.E ^ h * x))
     (ϖ := ainfToBPlus c.z) ?_ ?_ (fun _ ↦ c.z_dvd_of_dvd_E_pow_mul) ?_)
   · simp [mul_left_comm]
@@ -88,16 +94,6 @@ in `Ainf`. -/
 lemma tau_mul_z_pow_dvd_of_dvd_E_pow_mul {n h : ℕ} {a : Ainf}
     (h_dvd : ainfToBPlus (tau * c.z ^ n) ∣ ainfToBPlus (c.E ^ h * a)) : tau * c.z ^ n ∣ a := by
   rw [← pow_one tau] at h_dvd ⊢
-  exact tau_pow_mul_z_pow_dvd_of_dvd_E_pow_mul h_dvd
-
-/-- Let `tau` be the element τ = [ε^{1/p}] − 1 of `Ainf` = W(O^♭), the Witt vectors of the tilt of
-O_{C_p}. Let `c` be a chart, with the image `c.S` of Λ⟦X⟧ in `Ainf`, and let `c.E` be its element
-of `c.S` that is ξ times a unit, seen in `Ainf`. If the image of `tau ^ m` under the structure map
-`ainfToBPlus : Ainf → BPlus` divides the image of `c.E ^ h * a`, for some `a` in `Ainf`, then
-`tau ^ m` already divides `a` in `Ainf`. -/
-lemma tau_pow_dvd_of_dvd_E_pow_mul {m h : ℕ} {a : Ainf}
-    (h_dvd : ainfToBPlus (tau ^ m) ∣ ainfToBPlus (c.E ^ h * a)) : tau ^ m ∣ a := by
-  rw [← mul_one (tau ^ m), ← pow_zero (c.z : Ainf)] at h_dvd ⊢
   exact tau_pow_mul_z_pow_dvd_of_dvd_E_pow_mul h_dvd
 
 /-- `φ ^ l` on `BPlus` restricts on `S` to the Frobenius `c.φ ^ l` of the chart. -/
@@ -378,15 +374,18 @@ private lemma exists_frobEnd_pow_approx_step {l : ℕ} {ev : c.S⟦X⟧ →ₐ[c
 
 /-- Let `c` be a chart with z = `c.z`, S = `c.S` and S_B = `c.bicommutant`, and let t ∈ G_p fix Λ
 and θ(z) (`c.FixesThetaZ t`) with t•z = [ε]z. Let `ev` : S⟦X⟧ → B⁺ be an S-algebra map with
-z^{p^l} = p²·ev(X) and z ∣ ev(X). Let Y, W be matrices over B⁺ and G a matrix over A_inf with
+z^{p^l} = p²·ev(X). Let Y, W be matrices over B⁺ and G a matrix over A_inf with
 t•Y = YG, with τ·z dividing every entry of G − 1 (τ = [ε^{1/p}] − 1), W over S_B and Y = 1 + z·W.
 Then every entry p²·φ^l(W_ij), with φ = `frobEnd`, equals ev(f) for some f ∈ S⟦X⟧. -/
 lemma exists_ev_eq_frobEnd_pow {l : ℕ}
     {ev : c.S⟦X⟧ →ₐ[c.S] BPlus} (hX : ainfToBPlus c.z ^ p ^ l = p ^ 2 * ev X)
-    (hz : ainfToBPlus c.z ∣ ev X) {G : Matrix d d Ainf} {Y W : Matrix d d BPlus}
+    {G : Matrix d d Ainf} {Y W : Matrix d d BPlus}
     (hY : t • Y = Y * G.map ainfToBPlus) (hG : ∀ i j : d, tau * c.z ∣ (G - 1) i j)
     (hW : ∀ i j : d, W i j ∈ c.bicommutant) (hYW : Y = 1 + ainfToBPlus c.z • W) (i j : d) :
     ∃ f : c.S⟦X⟧, ev f = p ^ 2 * (frobEnd ^ l) (W i j) := by
+  have hz : ainfToBPlus c.z ∣ ev X := by
+    simpa [hX, (isUnit_p.pow 2).dvd_mul_left, -isUnit_map_iff] using
+      dvd_pow_self (ainfToBPlus c.z) (NeZero.ne (p ^ l))
   -- Successive approximation in powers of `ev X`, for which `BPlus` is separated as `z ∣ ev X`.
   have h_hausdorff : IsHausdorff (span {ev X}) BPlus := by
     refine ⟨fun x hx ↦ c.eq_zero_of_z_pow_dvd fun n ↦ ?_⟩
@@ -547,15 +546,12 @@ lemma radius_lemma (ht_fixes : c.FixesThetaZ t)
   obtain ⟨ev₀, h₀⟩ := exists_algHom_z_pow_eq_p_pow_two_mul hl
   let ev : c.S⟦X⟧ →ₐ[c.S] BPlus := (IsScalarTower.toAlgHom _ _ BPlus).comp ev₀
   have hX : ainfToBPlus c.z ^ p ^ l = p ^ 2 * ev X := by simpa [ev] using h₀
-  have hz : ainfToBPlus c.z ∣ ev X := by
-    simpa [hX, (isUnit_p.pow 2).dvd_mul_left, -isUnit_map_iff] using
-      dvd_pow_self (ainfToBPlus c.z) (NeZero.ne (p ^ l))
   obtain ⟨B, W, hB_fix, hW_mem, hW⟩ := exists_mul_eq_one_add_z_smul hZ hZ'
   have hBZ : t • (B * Z) = B * Z * G.map ainfToBPlus := by
     rw [Matrix.mul_assoc, ← hG]
     ext i j
     simp [Matrix.mul_apply, smul_sum, smul_mul', hB_fix t ht_fixes.left]
-  choose F hF using fun i j ↦ exists_ev_eq_frobEnd_pow ht_fixes ht_z hX hz hBZ
+  choose F hF using fun i j ↦ exists_ev_eq_frobEnd_pow ht_fixes ht_z hX hBZ
     (tau_mul_z_dvd_sub_one_apply ht_fixes hZ hZ' hG) hW_mem hW i j
   obtain ⟨V', hV'⟩ : IsUnit (1 + (X : c.S⟦X⟧) • of F) := by
     simp [isUnit_iff_isUnit_det, det_one_add_smul X, isUnit_iff_constantCoeff, -smul_of]

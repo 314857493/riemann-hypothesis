@@ -6,6 +6,7 @@ import Mathlib.Algebra.Order.Star.Real
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Topology.Algebra.ProperConstSMul
+import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.NumberTheory.GeometryOfNumbers.MinkowskiSecond
 import TauCeti.Algebra.Module.ZLattice.Covolume
@@ -354,16 +355,19 @@ lemma stdForm_dotProduct_fst (a b : n → 𝔸 E) (w : NumberField.InfinitePlace
       star (fun i : n ↦ (a i).1 w) ⬝ᵥ signMatrix s *ᵥ fun i : n ↦ (b i).1 w := by
   simp [dotProduct, stdForm, mulVec_diagonal, fst_sum, signMatrix]
 
+/-- Multiplying the archimedean coordinates by the frame recovers the embedded rational vector. -/
+private lemma sum_mul_archCoords (ξ : n → E) (w : NumberField.InfinitePlace E) (i : n) :
+    ∑ j, (V.x.val i j).1 w * V.archCoords ξ (w, j) = Φ w (ξ i) := by
+  simpa [mulVec, dotProduct, fst_sum, archCoords] using congrArg (fun v : n → 𝔸 E ↦ (v i).1 w)
+    (show V.x.val *ᵥ V.vecAtPoint ξ = toAdele ∘ ξ by simp [vecAtPoint])
+
 /-- A rational vector `a` is zero if its adelic coordinates `V.vecAtPoint a = x⁻¹ a` (`x` the point
 of `V`) vanish at one infinite place `w`; `z.1 w` is the component at `w` of an adele `z`. -/
 lemma eq_zero_of_vecAtPoint_fst_eq_zero {a : n → E} {w : NumberField.InfinitePlace E}
     (h : (fun i : n ↦ (V.vecAtPoint a i).1 w) = 0) :
     a = 0 := by
-  -- Multiply by the point `V.x`, which takes `V.vecAtPoint a` back to the rational vector `a`.
-  have h_vec : V.x.val *ᵥ V.vecAtPoint a = toAdele ∘ a := by simp [vecAtPoint]
   ext i
-  have h_place := congrArg (fun v : n → 𝔸 E ↦ (v i).1 w) h_vec
-  simpa [mulVec, dotProduct, fst_sum, fun j ↦ congrFun h j] using h_place.symm
+  simpa [archCoords, fun j ↦ congrFun h j] using (sum_mul_archCoords (V := V) a w i).symm
 
 /-- Moving the point `x` of `V` to `x g`, for `g` in the adelic unitary group, multiplies the adelic
 coordinates `x⁻¹ ξ` of a rational vector `ξ` by the matrix of `g⁻¹`. -/
@@ -373,18 +377,22 @@ lemma vecAtPoint_move (g : G E s) (ξ : n → E) :
     (toAdele ∘ ξ)
   rw [mulVec_mulVec]
 
+/-- A rational isometry `γ` takes coordinates at `x'` to coordinates at `x` by the adelic
+matrix of `x⁻¹ γ x'`, with `γ` embedded by `ratEmbed`. -/
+lemma vecAtPoint_move_mulVec (V : Space E n s) (x' x : G E s) (γ : U V.J) (b : n → E) :
+    (V.move x).vecAtPoint ((γ : Matrix n n E) *ᵥ b) =
+      (x⁻¹ * V.ratEmbed γ * x').adeleMatrix *ᵥ (V.move x').vecAtPoint b := by
+  rw [vecAtPoint_move, vecAtPoint_move, ← ratEmbed_mulVec_vecAtPoint, mulVec_mulVec, mulVec_mulVec,
+    ← G.adeleMatrix_mul, ← G.adeleMatrix_mul, mul_inv_cancel_right]
+
 /-- For a rational isometry `γ` of `V` and `g` in `G`, the coordinates of `γ y` at `γ g` are the
 coordinates of `y` at `g`. Here `γ` enters `G` as x⁻¹γx, with x the point of `V`
 (`New.Space.ratEmbed`), and the coordinates at `g` are those in the moved space `V.move g`. -/
 lemma move_ratEmbed_mul_vecAtPoint_mulVec (γ : U V.J) (g : G E s) (y : n → E) :
     (V.move (V.ratEmbed γ * g)).vecAtPoint ((γ : Matrix n n E) *ᵥ y) =
-      (V.move g).vecAtPoint y :=
-  calc (V.move (V.ratEmbed γ * g)).vecAtPoint ((γ : Matrix n n E) *ᵥ y)
-    _ = (V.ratEmbed γ * g)⁻¹.adeleMatrix *ᵥ (V.ratEmbed γ).adeleMatrix *ᵥ V.vecAtPoint y := by
-      rw [vecAtPoint_move, ratEmbed_mulVec_vecAtPoint]
-    _ = g⁻¹.adeleMatrix *ᵥ V.vecAtPoint y := by
-      rw [mulVec_mulVec, ← G.adeleMatrix_mul, _root_.mul_inv_rev, inv_mul_cancel_right]
-    _ = (V.move g).vecAtPoint y := (vecAtPoint_move g y).symm
+      (V.move g).vecAtPoint y := by
+  rw [V.vecAtPoint_move_mulVec g, mul_assoc, inv_mul_cancel]
+  simp
 
 /-- For a space `V` = (J, x), a rational isometry `γ` of J (an element of `U V.J`), and `g` in the
 adelic unitary group `G E s` of the standard form (diag(s) at the infinite places, 1 at the finite
@@ -471,17 +479,12 @@ lemma norm_archCoords_le_of_vecAtPoint_eq [DecidableEq m] {ξ : n → E}
   -- At each infinite place, `‖k v‖ ≤ ‖k‖ * ‖v‖` for the operator norm.
   have h_place (w : NumberField.InfinitePlace E) :
       ∑ i, ‖(V.vecAtPoint ξ i).1 w‖ ^ 2 ≤ N ^ 2 * c ^ 2 * ∑ j, ‖(W.vecAtPoint η j).1 w‖ ^ 2 := by
-    let A : Matrix n m ℂ := k.map fun a : 𝔸 E ↦ a.1 w
-    let v : EuclideanSpace ℂ m := .toLp 2 fun j ↦ (W.vecAtPoint η j).1 w
-    calc ∑ i, ‖(V.vecAtPoint ξ i).1 w‖ ^ 2
-      _ = N ^ 2 * ‖(WithLp.toLp 2 (A *ᵥ v.ofLp) : EuclideanSpace ℂ n)‖ ^ 2 := by
-        simp [A, v, h_crd, mulVec, norm_sq_eq, ← mul_sum, mul_pow, dotProduct, fst_sum]
-      _ ≤ N ^ 2 * (c * ‖v‖) ^ 2 := by
-        grw [← hk_norm w]
-        gcongr
-        exact l2_opNorm_mulVec A v
-      _ = N ^ 2 * c ^ 2 * ∑ j, ‖(W.vecAtPoint η j).1 w‖ ^ 2 := by
-        rw [mul_pow, norm_sq_eq, mul_assoc]
+    have h : ∑ i, ‖((k.map fun a : 𝔸 E ↦ a.1 w) *ᵥ fun j ↦ (W.vecAtPoint η j).1 w) i‖ ^ 2 ≤
+        c ^ 2 * ∑ j, ‖(W.vecAtPoint η j).1 w‖ ^ 2 := by
+      grw [← hk_norm w]
+      exact Matrix.sum_norm_sq_mulVec_le _ _
+    simpa [h_crd, mulVec, ← mul_sum, mul_pow, dotProduct, fst_sum, mul_assoc] using
+      mul_le_mul_of_nonneg_left h (sq_nonneg (N : ℝ))
   -- Square both sides and sum over the places.
   refine le_of_sq_le_sq ?_ (by positivity)
   simpa [mul_pow, norm_sq_eq, Fintype.sum_prod_type, ← mul_sum, archCoords] using
@@ -520,7 +523,7 @@ lemma exists_smul_mulVec_mem_latticeBall {Ω : Set (Gf E n)} (hΩ : IsCompact Ω
   let k := (g⁻¹ * V.ratEmbed γ * g').adeleMatrix
   have h_crd : (V.move g).vecAtPoint ((c : E) • γ *ᵥ y) =
       c • k *ᵥ (V.move g').vecAtPoint y := by
-    simp [k, vecAtPoint_move, ← ratEmbed_mulVec_vecAtPoint, ← G.adeleMatrix_mul, funext_iff]
+    simp [k, V.vecAtPoint_move_mulVec g', funext_iff]
   have h_entries : ∀ i j : n, (c : 𝔸f E) * (k i j).2 ∈ Ô E :=
     h_integral _ ⟨_, h_mem, rfl⟩
   obtain ⟨h_lattice, h_length⟩ := mem_and_norm_le_of_vecAtPoint _ _ _ k c h_norm h_crd
@@ -862,12 +865,9 @@ lemma span_eq_top_of_span_archCoords {S : Set (n → E)}
       map_add' u v := by simp [mul_add, add_mul, sum_add_distrib]
       map_smul' t u := by simp [mul_sum, sum_mul, mul_assoc, mul_left_comm] }
   have h_extend (ξ : n → E) : ψ (V.archCoords ξ) = Φ w (φ ξ) := by
-    have h_frame (i : n) : ∑ j : n, (V.x.val i j).1 w * V.archCoords ξ (w, j) = Φ w (ξ i) := by
-      simpa [mulVec, dotProduct, fst_sum, archCoords] using congrArg (fun v : n → 𝔸 E ↦ (v i).1 w)
-        (show V.x.val *ᵥ V.vecAtPoint ξ = toAdele ∘ ξ by simp [vecAtPoint])
     have h_sum : φ ξ = ∑ i : n, ξ i * φ (Pi.single i 1) := by
       simpa using congrArg φ (pi_eq_sum_univ' ξ)
-    simp [ψ, h_frame, h_sum]
+    simp [ψ, sum_mul_archCoords (V := V), h_sum]
   have hψ : ψ = 0 := LinearMap.ext_on h_span <| Set.forall_mem_image.2 fun ξ hξ ↦ by
     simp [h_extend, LinearMap.mem_ker.1 (hφ (subset_span hξ))]
   exact hφ_ne (LinearMap.ext fun ξ ↦ by simpa [hψ] using (h_extend ξ).symm)

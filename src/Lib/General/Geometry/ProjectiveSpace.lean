@@ -152,7 +152,7 @@ lemma ProjSpace.landsIn_chart_iff_isUnit {t : Spec A ⟶ ProjSpace ι}
   -- The prime ideal of `y` in the ring of sections over the chart does not contain `X j / X i`.
   have h_prime : y ∈ Scheme.Opens.toSpecΓ _ ⁻¹ᵁ PrimeSpectrum.basicOpen (coordSection i j) :=
     (Scheme.Opens.toSpecΓ_preimage_basicOpen _ _).ge
-      ((landsIn_basicOpen ht (coordSection i j)).2 h_unit hx)
+      ((landsIn_basicOpen (coordSection i j)).2 h_unit hx)
   -- A fraction lies in that prime exactly when its numerator lies in the homogeneous prime `y`.
   change .X j ∉ (t x).asHomogeneousIdeal
   rw [← pow_one (MvPolynomial.X j)]
@@ -398,13 +398,11 @@ lemma _root_.New.ProjSpace.surjective_eval₂Hom_coordFraction (i : ι) :
       (castRingHom (HomogeneousLocalization.Away (homogeneousSubmodule ι ℤ) (MvPolynomial.X i)))
       fun j : ι ↦ coordFraction i j) := by
   have h := TauCeti.MvPolynomial.adjoin_range_awayXRatio (R := ℤ) i
-  rw [Algebra.adjoin_range_eq_range_aeval] at h
-  intro x
-  obtain ⟨p, rfl⟩ := (SetLike.ext_iff.1 h x).2 trivial
-  refine ⟨p, ?_⟩
-  simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, aeval_eq_eval₂Hom, coordFraction,
-    TauCeti.MvPolynomial.isLocalizationElem_X]
-  exact congrArg (eval₂Hom · _ p) (Subsingleton.elim _ _)
+  rw [Algebra.adjoin_range_eq_range_aeval, AlgHom.range_eq_top] at h
+  have hcast : algebraMap ℤ _ = castRingHom (HomogeneousLocalization.Away
+      (homogeneousSubmodule ι ℤ) (X i)) := Subsingleton.elim _ _
+  simpa only [Function.Surjective, aeval_eq_eval₂Hom, coordFraction,
+    TauCeti.MvPolynomial.isLocalizationElem_X, hcast] using h
 
 /-- Two ring maps from the sections over the chart D₊(X_i) that agree on all X_j/X_i are equal. -/
 lemma _root_.New.ProjSpace.hom_ext_of_coordSection_eq
@@ -512,7 +510,7 @@ lemma exists_landsIn_opens_iff_isUnit (p : Y ⟶ X) [hp : Surjective p] {s : κ 
     -- On `L.opens i` the function `s j i` is that of the section `σ`; take its basic open.
     refine ⟨X.basicOpen σ, fun {A t} ↦ ?_⟩
     rw [← and_iff_right_of_imp fun ht : LandsIn t _ ↦ ht.mono (X.basicOpen_le σ)]
-    exact and_congr_right fun ht ↦ by rw [landsIn_basicOpen ht, hσ A t ht]
+    exact and_congr_right fun ht ↦ by rw [landsIn_basicOpen, hσ A t ht]
   choose W hW using h_open
   -- At the residue field of a point `y` of `Y` some `s j i` is nonzero, so a unit.
   have h_mem (y : Y) : ∃ (i : ι) (j : κ), p y ∈ W i j := by

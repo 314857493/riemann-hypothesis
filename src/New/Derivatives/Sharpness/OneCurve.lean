@@ -173,14 +173,7 @@ lemma maxDerivNorm_add_le (m n : ℕ) :
     C.maxDerivNorm (p := p) (m + n) ≤ C.maxDerivNorm (p := p) m * C.maxDerivNorm (p := p) n := by
   let y : ℂ_[p]⟦X⟧ := taylorVia ιₚ C.translatedY
   -- The addition law in the coordinate `y` has integral coefficients.
-  obtain ⟨G, hG⟩ := C.mem_multiSeriesRing_iff.1 C.translatedY_add_mem_multiSeriesRing
-  have hadd : y.subst (MvPowerSeries.X (R := ℂ_[p]) (0 : Fin 2) + MvPowerSeries.X (1 : Fin 2)) =
-      (seriesToCp G).subst (fun i ↦ y.subst (MvPowerSeries.X i)) := by
-    have hlinear (i : Fin 2) : linearSeries (!![1, 0; 0, 1] i : Fin 2 → ℂ_[p]) =
-        MvPowerSeries.X i := by
-      fin_cases i <;> simp [linearSeries, Fin.sum_univ_two]
-    simp only [hlinear] at hG
-    simpa [y, linearSeries, Fin.sum_univ_two] using hG.symm
+  obtain ⟨G, hadd⟩ := C.exists_translatedY_add (p := p)
   rw [C.maxDerivNorm_eq_finiteMax, C.maxDerivNorm_eq_finiteMax,
     C.maxDerivNorm_eq_finiteMax]
   exact y.maxDerivNorm_add_le (by simp [y]) _ (fun e ↦ (G.coeff e).property) hadd m n

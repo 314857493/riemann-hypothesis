@@ -245,6 +245,9 @@ lemma algHom_eq_of_mk_eq {φ ψ : P.E s →ₐ[P.K] ℂ}
 /-- The infinite places of E form a commutative group. The law is transported from Gal(E/K) along
 the bijection that sends g to the place of a fixed embedding of E over K composed with g. -/
 instance : CommGroup (P.Φ s) :=
+  -- Bind locally to avoid slow fallback searches for `Module.IsTorsionFree`.
+  have : Module.IsTorsionFree P.K (P.E s) := DivisionSemiring.to_moduleIsTorsionFree
+  have : Module.IsTorsionFree P.K ℂ := DivisionSemiring.to_moduleIsTorsionFree
   (Equiv.ofBijective (fun g : Gal(P.E s/P.K) ↦ InfinitePlace.mk (lift.comp g.toAlgHom).toRingHom)
     (by
       refine ⟨fun g g' h ↦ AlgEquiv.ext fun x ↦ ?_, fun w ↦ ?_⟩
@@ -281,9 +284,12 @@ def ζ : P.E s := zeta (P.q₁ s) P.K (P.E s)
 
 /-- The CM type of E: the embedding at the place v is a fixed embedding of E over K composed with
 the automorphism `New.Parameters.galOfPlace` s v. -/
-instance : CMType (P.E s) where
-  Φ v := (lift.comp (P.galOfPlace s v).toAlgHom).toRingHom
-  mk_Φ := (P.galOfPlace s).left_inv
+instance : CMType (P.E s) :=
+  -- Bind locally to avoid slow fallback searches for `Module.IsTorsionFree`.
+  have : Module.IsTorsionFree P.K (P.E s) := DivisionSemiring.to_moduleIsTorsionFree
+  have : Module.IsTorsionFree P.K ℂ := DivisionSemiring.to_moduleIsTorsionFree
+  { Φ v := (lift.comp (P.galOfPlace s v).toAlgHom).toRingHom
+    mk_Φ := (P.galOfPlace s).left_inv }
 
 /-- For each infinite place `v` of `E`, the embedding `Φ v` of `E` into `ℂ` chosen at `v` restricts
 on `K` to the inclusion of `K` in `ℂ`: `Φ v (algebraMap K E x) = x`. -/

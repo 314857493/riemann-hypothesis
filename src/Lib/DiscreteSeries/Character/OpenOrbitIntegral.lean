@@ -108,11 +108,17 @@ lemma det_twoPowDiagConj (hu : uᴴ = u.val⁻¹) :
 
 /-- For unitary `u`, the inverse of `u* diag(2^f) u` is `u* diag(2^(-f)) u`. -/
 lemma inv_twoPowDiagConj (hu : uᴴ = u.val⁻¹) :
-    (twoPowDiagConj u f)⁻¹ = twoPowDiagConj u (-f) :=
-  inv_eq_left_inv (by simp only [twoPowDiagConj, hu, Pi.neg_apply, _root_.zpow_neg,
-    mul_assoc, mul_inv_cancel_left_of_invertible, ← mul_assoc (diagonal _),
-    diagonal_mul_diagonal, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zpow_ne_zero,
-    inv_mul_cancel₀, diagonal_one, one_mul, inv_mul_of_invertible])
+    (twoPowDiagConj u f)⁻¹ = twoPowDiagConj u (-f) := by
+  have h_diag : (diagonal fun k : n ↦ (2 : ℂ) ^ f k)⁻¹ =
+      diagonal (fun k : n ↦ (2 : ℂ) ^ (-f) k) := by
+    apply inv_eq_left_inv
+    have h_entry (k : n) : (2 : ℂ) ^ (-f) k * 2 ^ f k = 1 := by
+      rw [Pi.neg_apply, _root_.zpow_neg,
+        inv_mul_cancel₀ (zpow_ne_zero _ (two_ne_zero : (2 : ℂ) ≠ 0))]
+    simp only [diagonal_mul_diagonal, h_entry, diagonal_one]
+  let := u.invertible
+  rw [twoPowDiagConj, twoPowDiagConj, hu, Matrix.mul_inv_rev, Matrix.mul_inv_rev,
+    h_diag, Matrix.inv_inv_of_invertible, mul_assoc]
 
 /-- The `(i, i)` entry of `u* diag(2^(-f)) u` is the sum of `‖u k i‖² * 2 ^ (-f k)` over `k`, which
 for unitary `u` is the `(i, i)` entry of the inverse of `u* diag(2^f) u`. -/
@@ -296,12 +302,8 @@ lemma le_norm_weightMinors_twoPowDiagConj (h : ℕ) (u : GL n ℂ) (l f : n → 
   have expand (v : GL n ℂ) (hv : vᴴ = v.val⁻¹) :
       ‖weightMinors l (twoPowDiagConj v f)‖ = ‖(twoPowDiagConj 1 f).det ^ l a‖ *
         ∏ t ∈ Ioc (l a) b, ‖principalMinor (twoPowDiagConj v f) (t ≤ l ·)‖ := by
-    simp (disch := simp only [twoPowDiagConj, det_twoPowDiagConj v f hv, Units.val_one,
-        conjTranspose_one, one_mul, mul_one, det_diagonal, ne_eq, prod_eq_zero_iff, mem_univ,
-        OfNat.ofNat_ne_zero, not_false_eq_true, zpow_ne_zero, and_false, exists_false,
-        ha, hb, and_self, implies_true])
-      only [weightMinors_eq_det_zpow_mul_prod _ (l a) b, det_twoPowDiagConj v f hv,
-        norm_mul, norm_prod]
+    rw [weightMinors_eq_det_zpow_mul_prod (posDef_twoPowDiagConj v f).det_pos.ne' (l a) b
+      (fun k ↦ ⟨ha.2 k (mem_univ k), hb k⟩), det_twoPowDiagConj v f hv, norm_mul, norm_prod]
   -- expand both sides; the powers of the determinant agree, so compare the minors for each `t`
   rw [expand u hu, expand 1 (by simp only [Units.val_one, conjTranspose_one, inv_one]),
     card_eq, ← prod_const, ← prod_ite_mem, mul_assoc,

@@ -8,6 +8,7 @@ import Lib.General.LinearAlgebra.MatrixPolynomials
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
 import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Ideles.Hilbert90
+import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.Hilbert90.Unitary
 
 /-!
@@ -337,9 +338,9 @@ lemma exists_isTwistedRoot_of_charpoly_eq (hO : IsProfiniteRing O) {m c : O}
     exists_mk_smul_prod_range_pow_apply_eq h_prof hθ ht hg_fix hg_lev
   refine ⟨y, z, z', fun A _ _ _ _ B hB ↦ ?_⟩
   -- Evaluate at the root `B` of `Q`, through the map `f` from `O[X]/Q` to `A`.
-  let f : AdjoinRoot Q →ₐ[O] A :=
-    Quotient.liftₐ _ (aeval B) (by simp [mem_span_singleton', hB])
-  have hf (q : O[X]) : f (mk Q q) = q.aeval B := rfl
+  let f : AdjoinRoot Q →ₐ[O] A := (AdjoinRoot.algHomEquiv A Q).symm ⟨B, hB⟩
+  have hf_root : f (root Q) = B := AdjoinRoot.algHomEquiv_symm_apply_root _
+  have hf (q : O[X]) : f (mk Q q) = q.aeval B := by rw [AdjoinRoot.algHom_mk, hf_root]
   refine ⟨?_, fun ht ↦ ?_, fun ht ↦ ?_, fun h_rel ↦ ?_⟩
   · rw [← hf, ← hf, hy_fix]
   · simp [← hf, ← hz ht, ← hz' ht]
@@ -349,14 +350,9 @@ lemma exists_isTwistedRoot_of_charpoly_eq (hO : IsProfiniteRing O) {m c : O}
       aeval_X_mul_neg_pow_eq_of_mul_one_add_smul_pow_eq hw₀ hk hB h_rel
     have hf_ρ (q : O[X]) : f (ρ (mk Q q)) = star (q.aeval B) := by
       rw [hρ, hf, aeval_comp, h_star_root, star_aeval]
-    have hf_g : f (g : AdjoinRoot Q) = aeval B (1 + m • (X ^ (1 - k) * y)) := by
-      rw [hg_mk, hf]
-    have hf_ρ_g : f (ρ (g : AdjoinRoot Q)) = star (aeval B (1 + m • (X ^ (1 - k) * y))) := by
-      rw [hg_mk, hf_ρ]
-    have h_rel_f := congrArg f hg_rel
-    have hf_of (a : O) : f (AdjoinRoot.of Q a) = algebraMap O A a := by rw [← mk_C, hf, aeval_C]
-    have hf_root : f (root Q) = B := by rw [← mk_X, hf, aeval_X]
-    simpa [hf_g, hf_ρ_g, hf_of, hf_root, ← Algebra.smul_def] using h_rel_f
+    rw [hg_mk] at hg_rel
+    simpa [hf_ρ, hf, hf_root, ← AdjoinRoot.algebraMap_eq, ← Algebra.smul_def] using
+      congrArg f hg_rel
 
 /-- Orthonormal frame. Let `O` be profinite, let `τ` be tame at level `0` (`τ ^ p = 1`, `0 < p`,
 and some element has trace `1`), commute with `star` and fix `c`, with `c - star c` a unit. Then an

@@ -379,16 +379,24 @@ private lemma exists_trace_lie_sq_sub_two_mul_offDiag (g : USign ε)
         (norm_mul_le_of_le le_rfl hV)) hsAs.le
     linarith [mul_nonneg (norm_nonneg X) (sq_nonneg ‖A‖)]
 
+/-- Keeping only the off-block-diagonal entries does not increase the Frobenius norm. -/
+private lemma norm_sub_blockDiagPart_le (A : Matrix n n ℂ) :
+    ‖A - blockDiagPart ε A‖ ≤ ‖A‖ := by
+  have h_mask : A - blockDiagPart ε A = entryMask (fun i j ↦ ε i ≠ ε j) A := by
+    ext i j
+    by_cases h : ε i = ε j <;> simp [blockDiagPart, h]
+  rw [h_mask]
+  exact norm_entryMask_le
+
 /-- For `X = g - 1` with `‖X‖ ≤ 1 / 2` and `A = [coordProj p, X]`, the off-block-diagonal part
-`A - blockDiagPart ε A` has norm at most `3 * ‖A‖`, and it agrees with the commutator of
+`A - blockDiagPart ε A` agrees with the commutator of
 `coordProj p` with `(1 - lowerMask ε (-l) X) * g * (1 - lowerMask ε l X) - 1` up to an error of
 norm at most `8 * ‖X‖ * ‖A‖`. -/
-private lemma norm_offDiag_le_and_norm_lie_sub_le (g : Matrix n n ℂ) (hg : ‖g - 1‖ ≤ 2⁻¹)
+private lemma norm_lie_sub_offDiag_le (g : Matrix n n ℂ) (hg : ‖g - 1‖ ≤ 2⁻¹)
     (p : n → Prop) [DecidablePred p] (hp : ∀ i j, p i → ¬p j → l i < l j) :
     let A : Matrix n n ℂ := ⁅coordProj p, g - 1⁆
-    ‖A - blockDiagPart ε A‖ ≤ 3 * ‖A‖ ∧
-      ‖⁅coordProj p, (1 - lowerMask ε (-l) (g - 1)) * g * (1 - lowerMask ε l (g - 1)) - 1⁆ -
-        (A - blockDiagPart ε A)‖ ≤ 8 * ‖g - 1‖ * ‖A‖ := by
+    ‖⁅coordProj p, (1 - lowerMask ε (-l) (g - 1)) * g * (1 - lowerMask ε l (g - 1)) - 1⁆ -
+      (A - blockDiagPart ε A)‖ ≤ 8 * ‖g - 1‖ * ‖A‖ := by
   dsimp only
   set X : Matrix n n ℂ := g - 1
   set P : Matrix n n ℂ := coordProj p
@@ -402,19 +410,16 @@ private lemma norm_offDiag_le_and_norm_lie_sub_le (g : Matrix n n ℂ) (hg : ‖
     grind
   have hB_le : ‖⁅P, u⁆‖ ≤ ‖A‖ := hB_mask ▸ norm_entryMask_le
   have hC_le : ‖⁅P, v⁆‖ ≤ ‖A‖ := hC_mask ▸ norm_entryMask_le
-  refine ⟨?_, h_off ▸ norm_lie_one_sub_mul_mul_one_sub_sub_le hg norm_entryMask_le
-    norm_entryMask_le hB_le hC_le⟩
-  rw [← h_off]
-  linarith [norm_sub_le_of_le (norm_sub_le_of_le (le_refl ‖A‖) hB_le) hC_le]
+  exact h_off ▸ norm_lie_one_sub_mul_mul_one_sub_sub_le hg norm_entryMask_le
+    norm_entryMask_le hB_le hC_le
 
-/-- Let `P = coordProj p` and `A_off = A - blockDiagPart ε A`. If `‖y - 1‖ ≤ δ ≤ 1 / 2`,
-`‖A_off‖ ≤ 3 ‖A‖`, and `‖[P, y - 1] - A_off‖ ≤ 2 δ ‖A‖`, then for every `κ ∈ maxCompactU ε`, the
+/-- Let `P = coordProj p` and `A_off = A - blockDiagPart ε A`. If `‖y - 1‖ ≤ δ ≤ 1 / 2`
+and `‖[P, y - 1] - A_off‖ ≤ 2 δ ‖A‖`, then for every `κ ∈ maxCompactU ε`, the
 principal minor of `κᴴ y κ` on `p` is `exp (tr (P logOneAdd (y - 1)) - tr (A_off ^ 2) / 4 + t)`
 with `‖t‖ ≤ 100 δ (4 (‖A‖ + ‖[P, κ]‖)) ^ 2`. -/
 private lemma exists_principalMinor_conj_eq_exp {A y : Matrix n n ℂ} {δ : ℝ} (hδ : δ ≤ 2⁻¹)
     (hy : ‖y - 1‖ ≤ δ) (p : n → Prop) [DecidablePred p]
     (hP : IsStarProjection (coordProj p)) (hA_nonneg : 0 ≤ ‖A‖)
-    (hA_off : ‖A - blockDiagPart ε A‖ ≤ 3 * ‖A‖)
     (h_lie : ‖⁅coordProj p, y - 1⁆ - (A - blockDiagPart ε A)‖ ≤ 2 * δ * ‖A‖)
     (κ : maxCompactU ε) :
     ∃ t : ℂ, principalMinor ((κ : Matrix n n ℂ)ᴴ * y * (κ : Matrix n n ℂ)) p =
@@ -425,6 +430,7 @@ private lemma exists_principalMinor_conj_eq_exp {A y : Matrix n n ℂ} {δ : ℝ
   set k : Matrix n n ℂ := (κ : Matrix n n ℂ)
   set P : Matrix n n ℂ := coordProj p
   set A_off : Matrix n n ℂ := A - blockDiagPart ε A
+  have hA_off : ‖A_off‖ ≤ ‖A‖ := norm_sub_blockDiagPart_le A
   let Q : Matrix n n ℂ := k * P * kᴴ
   have hk : kᴴ * k = 1 := (U_one_mem_unitaryGroup ⟨_, κ.property⟩).1
   have hk' : k * kᴴ = 1 := mul_eq_one_symm hk
@@ -458,7 +464,7 @@ private lemma exists_principalMinor_conj_eq_exp {A y : Matrix n n ℂ} {δ : ℝ
 
 /-- If `y` satisfies `‖y - 1‖ ≤ 4 ‖X‖` (where `X = g - 1` and `4 ‖X‖ ≤ 2⁻¹`), has the same
 `exp (tr (logOneAdd (· - 1)))` and complementary minor on `¬p` as `g`, and satisfies the
-off-block-diagonal commutator bounds for `P = coordProj p`, then the principal minor of `κᴴ y κ` on
+off-block-diagonal commutator bound for `P = coordProj p`, then the principal minor of `κᴴ y κ` on
 `p` equals `exp (tr (P logOneAdd X) + ‖[P, X]‖² / 4 + r)` with
 `‖r‖ ≤ 200000 ‖X‖ (‖[P, X]‖² + ‖[P, κ]‖²)`. -/
 private lemma exists_principalMinor_conj_eq_exp_of_compl (g : USign ε) {y : Matrix n n ℂ}
@@ -467,9 +473,6 @@ private lemma exists_principalMinor_conj_eq_exp_of_compl (g : USign ε) {y : Mat
     (h_det : cexp (logOneAdd (y - 1)).trace = cexp (logOneAdd ((g : Matrix n n ℂ) - 1)).trace)
     (p : n → Prop) [DecidablePred p]
     (h_compl : principalMinor y (¬p ·) = principalMinor (g : Matrix n n ℂ) (¬p ·))
-    (hA_off_le : ‖⁅coordProj p, (g : Matrix n n ℂ) - 1⁆ -
-        blockDiagPart ε ⁅coordProj p, (g : Matrix n n ℂ) - 1⁆‖ ≤
-      3 * ‖⁅coordProj p, (g : Matrix n n ℂ) - 1⁆‖)
     (h_lie : ‖⁅coordProj p, y - 1⁆ - (⁅coordProj p, (g : Matrix n n ℂ) - 1⁆ -
         blockDiagPart ε ⁅coordProj p, (g : Matrix n n ℂ) - 1⁆)‖ ≤
       8 * ‖(g : Matrix n n ℂ) - 1‖ * ‖⁅coordProj p, (g : Matrix n n ℂ) - 1⁆‖)
@@ -486,6 +489,7 @@ private lemma exists_principalMinor_conj_eq_exp_of_compl (g : USign ε) {y : Mat
   set P : Matrix n n ℂ := coordProj p
   set A : Matrix n n ℂ := ⁅P, X⁆
   set A_off : Matrix n n ℂ := A - blockDiagPart ε A
+  have hA_off_le : ‖A_off‖ ≤ ‖A‖ := norm_sub_blockDiagPart_le A
   have hX_nonneg : 0 ≤ ‖X‖ := norm_nonneg X
   have hP : IsStarProjection P := isStarProjection_coordProj p
   have hP_compl : IsStarProjection (1 - P) := hP.one_sub
@@ -506,7 +510,7 @@ private lemma exists_principalMinor_conj_eq_exp_of_compl (g : USign ε) {y : Mat
   obtain ⟨z, hz_eq, hz⟩ := exists_det_compress_eq_exp_logOneAdd (Y := -A_off) hP_compl hP_compl
     hX_four hy_near (by simp) h_near_compl (by rw [norm_neg]; linarith) (by simp)
   obtain ⟨t, ht_eq, ht⟩ := exists_principalMinor_conj_eq_exp hX_four hy_near p hP hA_nonneg
-    hA_off_le (by linarith) κ
+    (by linarith) κ
   rw [h_det_compl, h_compl, ← h_det_compl, hx_eq] at hz_eq
   obtain ⟨e, he_eq, he⟩ := exists_trace_lie_sq_sub_two_mul_offDiag g hX_half p
   refine ⟨t + z - x + e, ?_, ?_⟩
@@ -552,9 +556,9 @@ lemma exists_principalMinor_eq_exp (hl : l.HasGap h) (g : USign ε)
     rw [← det_one_add_eq_exp_trace_logOneAdd (hy_near.trans hX_four), h_det_y,
       det_one_add_eq_exp_trace_logOneAdd hX_half]
   refine ⟨y, dsCoeff_eq_flenstedJensen_shift hl g (hg.trans (by norm_num)), fun p _ hp κ ↦ ?_⟩
-  obtain ⟨hA_off_le, h_lie⟩ := norm_offDiag_le_and_norm_lie_sub_le (g : Matrix n n ℂ) hX_half p hp
+  have h_lie := norm_lie_sub_offDiag_le (g : Matrix n n ℂ) hX_half p hp
   exact exists_principalMinor_conj_eq_exp_of_compl g hX_four hy_near h_det p
-    (principalMinor_one_sub_lowerMask_mul_mul hl X g _ (by tauto)) hA_off_le h_lie κ
+    (principalMinor_one_sub_lowerMask_mul_mul hl X g _ (by tauto)) h_lie κ
 
 end New.DiscreteSeries
 

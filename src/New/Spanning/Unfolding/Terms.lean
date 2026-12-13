@@ -213,6 +213,18 @@ lemma form_frameImage_one
   rw [star_mulVec, ← dotProduct_mulVec, S.frameImage_one_conjTranspose_mulVec_ratGram]
   simp [dotProduct, sum_univ_castSucc, sub_eq_add_neg, mul_left_comm]
 
+/-- The product of an isotropic frame vector with the image of a frame vector is the coordinate of
+the image at the dual isotropic vector. -/
+lemma frameProducts_castSucc_apply (γ : S.G E) (i : Fin 𝔰.ϱ) (a : Fin (𝔰.ϱ + 1)) :
+    S.frameProducts γ i.castSucc a = γ.val.val (.inr (.inr i)) (𝔰.besselFrame a) := by
+  simp [frameGram, Matrix.mul_apply]
+
+/-- The product of `z` with the image of a frame vector is `-N` times the coordinate of the image
+along `z`. -/
+lemma frameProducts_top_apply (γ : S.G E) (a : Fin (𝔰.ϱ + 1)) :
+    S.frameProducts γ 𝔰.top a = -(S.N : E) * γ.val.val 𝔰.z (𝔰.besselFrame a) := by
+  simp [frameGram, Shape.Form.splitGram, Shape.middleGram, Matrix.mul_apply]
+
 /-- The Gram matrix of the frame sends the coefficients of a translated frame vector
 to its pairings with the standard frame. -/
 private lemma frameProducts_mulVec :
@@ -461,6 +473,13 @@ lemma frameImage_translateByClassReps :
   rw [coe_translateByClassReps]
   exact frameImage_mul_of_mem_agreeWithOneOn (by simp [classBasis, toBesselH, besselLatticeBasis,
     Matrix.mul_apply, Matrix.one_apply]) _
+
+/-- Changing to the class lattice bases preserves the first-block coordinates of the frame. -/
+lemma translateByClassReps_inl_besselFrame (a : Fin 𝔰.ϱ) (b : Fin (𝔰.ϱ + 1)) :
+    (S.translateByClassReps c c' γ).val (.inl a) (𝔰.besselFrame b) =
+      algebraMap E (𝔸f E) (γ.val (.inl a) (𝔰.besselFrame b)) := by
+  simpa [classCoord, classBasis, toBesselH, besselLatticeBasis, Matrix.mul_apply, Matrix.one_apply]
+    using congrFun₂ (frameImage_translateByClassReps (c := c) (c' := c') (γ := γ)) (.inl a) b
 
 /-- The Gram matrix of the adelic element `h_c⁻¹ γ h_c'` in the lattice basis is that of `γ`. -/
 lemma frameGram_translateByClassReps :

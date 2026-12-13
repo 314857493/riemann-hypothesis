@@ -37,10 +37,10 @@ namespace New
 section LatticeScaling
 
 variable {L : PeriodPair} {a : ℂ} {τ : UpperHalfPlane} {e : ℤ × ℤ ≃ L.lattice}
-  (hL : ∀ p : ℤ × ℤ, (e p : ℂ) = a * (p.1 * τ + p.2)) (ha : a ≠ 0)
+  (hL : ∀ p : ℤ × ℤ, (e p : ℂ) = a * (p.1 * τ + p.2))
   (h_area : L.area = ‖a‖ ^ 2 * τ.im)
 
-include hL ha h_area
+include hL h_area
 
 /-- If the lattice of `L` is `a (ℤ τ + ℤ)`, enumerated by `e`, then the logarithmic period of `τ` is
 `log A - log π + log |g₂³ - 27 g₃²| / 6`, `A` being the area of `L`. This uses
@@ -50,6 +50,9 @@ The proof uses [Siegel, *On Advanced Analytic Number Theory* (Chapter I, §2, p.
 lemma logPeriod_eq_of_eq_mul_tau :
     UpperHalfPlane.logPeriod τ =
       Real.log L.area - Real.log π + Real.log ‖L.g₂ ^ 3 - 27 * L.g₃ ^ 2‖ / 6 := by
+  have ha : a ≠ 0 := by
+    rintro rfl
+    exact (area_pos L).ne' (by simpa using h_area)
   have hy := τ.im_pos
   let P : ℂ := ∏' j : ℕ, (1 - eta_q j (τ : ℂ))
   have hP : P ≠ 0 := eta_tprod_ne_zero hy

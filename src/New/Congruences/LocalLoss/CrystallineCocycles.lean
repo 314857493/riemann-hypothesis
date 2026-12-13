@@ -499,6 +499,22 @@ lemma New.Selmer.CrystallineSizes.noMultipleNear {ℓ Q m h G b δ η W v a : �
   have h_lt : G + δ + 2 * (2 * (v + 1) + η + W) < ℓ := by omega
   exact noMultipleNear_of_forall_not_dvd h_lt (by omega) h_not ha
 
+/-- Under the size conditions `h_sizes`, let `2 b < ℓ (v + 1)` with `v < h³`, and let `ℓ` divide no
+integer in `(b - 5 h³, b + 5 h³]`. Then the far window starting at `a = b + δ` or `a = G + δ` is
+generic for `ℓ`, the exponent `2 (v + 1)` and the low window `[-η, η]`. -/
+lemma New.Selmer.CrystallineSizes.isGenericWindow {ℓ Q m h G b δ η W v a : ℕ}
+    (h_sizes : CrystallineSizes Q m h G b δ η W) (h_loss : 2 * b < ℓ * (v + 1)) (hv : v < h ^ 3)
+    (h_not : ∀ u ∈ Ioc (b - 5 * h ^ 3) (b + 5 * h ^ 3), ¬ℓ ∣ u) (ha : a = b + δ ∨ a = G + δ) :
+    IsGenericWindow ℓ (2 * (v + 1)) η W a := by
+  have ⟨_, (hQ : 99 * (Q * Q + (W + 1) * Q + Q + W + m) ≤ h), (hG : 99 * h ^ 3 ≤ G),
+    (hb : 99 * (G * h ^ 3 + G) ≤ b), _, (hδ : δ < η),
+    (hη : 99 * ((η + W) * Q + η + h) ≤ h ^ 3)⟩ := h_sizes
+  refine ⟨?_, ?_, h_sizes.noMultipleNear h_loss hv h_not ha⟩
+  · have h_le : a ≤ b + δ := by omega
+    grw [h_le, mul_left_comm, tsub_mul]
+    omega
+  · omega
+
 /-- Under `CrystallineSizes`, if `h / 5 ≤ v`, `2 * v < K * Q + Q`, and `1 ≤ m`, then the defect
 bound `μ * (8 * (2 * (v + 1)) + 1) + r * (3 * (W + 1))` is at most
 `3200 * (r * (K * m)) + 33 * (μ * v)` for any `μ, r : ℕ`. -/
@@ -537,14 +553,15 @@ embeddings `g : O → ℂ_ℓ` such that `g ζ` is the Teichmüller root of unit
   `a = G + δ` otherwise;
 * `h_jumps`: either the negative members of all `U g` and `U' g` are at most `-h / 2` and at most
   `μ` jumps of `L` at each `g` lie in `[-η, η]`, or every `U' g` lies in `[-η, 0]`;
-* `2 b < ℓ (v + 1)`, `v < h³` and `2 v < (K + 1) Q`;
-* `h_gap`: `ℓ` divides no nonzero integer within `2 (2 (v + 1) + η + W)` of `0` or `± a`.
+* `2 v < (K + 1) Q`;
+* `h_win`: the far windows `[a, a + W]` are generic for `ℓ`, the exponent `2 (v + 1)` and the low
+  window `[-η, η]` (`IsGenericWindow`).
 
 Then the defect of `L` for the class of `U`, the length of the crystalline cocycles modulo those
 orthogonal, under cup products, to the crystalline cocycles of the lattices in the class, normalised
 so that `O / ℓ` has length `1`, is at most `[G_ℓ : Γ] · y` for any
 `y ≥ 3200 rank L · K m + 33 μ v`. -/
-lemma New.Selmer.normLength_dualDefect_le_of_noMultipleNear {Q m h μ G b δ η W v K : ℕ}
+lemma New.Selmer.normLength_dualDefect_le_of_isGenericWindow {Q m h μ G b δ η W v K : ℕ}
     {U U' : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Finset ℤ} (h_sizes : CrystallineSizes Q m h G b δ η W)
     {k : KummerChart Γ} (h_un : k.IsUnramified) (h_seven : 7 ≤ ℓ)
     (h_index : k.f = Γ.overGp.toGp.range.index) (ζ : k.LetterRoot O)
@@ -555,27 +572,18 @@ lemma New.Selmer.normLength_dualDefect_le_of_noMultipleNear {Q m h μ G b δ η 
     (hU' : ∀ i : k.Letter,
       FitsWindows η (s i) (if T i then b + δ else G + δ) W (k.letterJumps ζ U' i))
     (h_jumps : HasFewLowJumps L h μ η U U' ∨ ∀ g : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ], U' g ⊆ Icc (-η : ℤ) 0)
-    (h_loss : 2 * b < ℓ * (v + 1)) (hv : v < h ^ 3) (hK : 2 * v < K * Q + Q)
-    (h_gap : ∀ i : k.Letter,
-      NoMultipleNear ℓ (2 * (2 * (v + 1) + η + W)) (if T i then b + δ else G + δ : ℕ))
+    (hK : 2 * v < K * Q + Q)
+    (h_win : ∀ i : k.Letter, IsGenericWindow ℓ (2 * (v + 1)) η W (if T i then b + δ else G + δ))
     {y : NNReal} (hy : (3200 * (finrank O L * (K * m)) + 33 * (μ * v) : ℕ) ≤ y) :
     O.normLength (dualDefect (InClass ⊤ ⊥ U) L) ≤ Γ.overGp.toGp.range.index * y := by
-  have ⟨_, (hQ : 99 * (Q * Q + (W + 1) * Q + Q + W + m) ≤ h), (hG : 99 * h ^ 3 ≤ G),
-    (hb : 99 * (G * h ^ 3 + G) ≤ b), _, (hδ : δ < η),
-    (hη : 99 * ((η + W) * Q + η + h) ≤ h ^ 3)⟩ := h_sizes
-  have h_height (i : k.Letter) :
-      (if T i then b + δ else G + δ) + W + η ≤ (ℓ - 3) * (2 * (v + 1)) := by
-    grw [ite_le_sup, mul_left_comm, tsub_mul]
-    omega
-  have h_far (i : k.Letter) : 2 * (2 * (v + 1) + η + W) < if T i then b + δ else G + δ := by
-    split_ifs <;> omega
+  have hδ : δ < η := h_sizes.shift_lt
   -- The two bounds of `dualDefect_eq_zero_and_dualDefect_le`, for the length `2 (v + 1)`. The
   -- defect vanishes if `U` and `U'` avoid `[-2 (v + 1), 0)` or `U'` lies in `[-η, 0]`. If at most
   -- `n` jumps lie in `[-η, η]`, it is at most `f (n (16 (v + 1) + 1) + 3 rank L · (W + 1))` times
   -- the length of `O / ℓ`.
   obtain ⟨h_zero, h_defect_le⟩ :=
     k.dualDefect_eq_zero_and_dualDefect_le ζ h_open h_un (by omega)
-      (fun i ↦ ⟨h_height i, h_far i, h_gap i⟩) (by omega) hL hU hU'
+      h_win (by omega) hL hU hU'
   by_cases h_few : h / 5 ≤ v ∧ HasFewLowJumps L h μ η U U'
   · -- At most `μ` low jumps, and `⌊h / 5⌋ ≤ v`: the bound `h_defect_le` is at most
     -- `f (33 μ v + 3 rank L · K)` times the length of `O / ℓ`, and `f` is the index.
@@ -636,7 +644,7 @@ lemma New.Selmer.normLength_dualDefect_le_of_crystallineSizes (Q m h μ : ℕ) {
     O.normLength (dualDefect (InClass ⊤ ⊥ U) L) ≤ Γ.overGp.toGp.range.index * y := by
   -- If `ℓ ≤ Q` or `v ≥ h³`, a power `ℓ ^ (1600 K x)` with `x ≤ m` carries
   -- `crysCocycles` into the annihilator. Otherwise `ℓ` divides no nonzero integer near the windows,
-  -- so `normLength_dualDefect_le_of_noMultipleNear` applies.
+  -- so the far windows are generic and `normLength_dualDefect_le_of_isGenericWindow` applies.
   have hQ : 99 * (Q * Q + (W + 1) * Q + Q + W + m) ≤ h := h_sizes.sq_le
   have hG : 99 * h ^ 3 ≤ G := h_sizes.cube_le
   have hb : 99 * (G * h ^ 3 + G) ≤ b := h_sizes.mul_cube_le
@@ -677,14 +685,14 @@ lemma New.Selmer.normLength_dualDefect_le_of_crystallineSizes (Q m h μ : ℕ) {
   · exact normLength_dualDefect_le_of_hasCupExponent hL.isPotentiallyCrystalline (h_exp le_rfl)
       (h_sizes.hasCupExponent_of_cube_le h_un h_seven (not_le.1 hℓ) ζ h_open hL h_winU h_winU'
         h_loss hv hK)
-  have h_gap (z : ℂ_[ℓ]) :
-      NoMultipleNear ℓ (2 * (2 * (v + 1) + η + W)) (if T z then b + δ else G + δ : ℕ) :=
-    h_sizes.noMultipleNear h_loss (not_le.1 hv) (fun u hu h_dvd ↦ hv (h_cube hu h_dvd))
+  have h_win (z : ℂ_[ℓ]) :
+      IsGenericWindow ℓ (2 * (v + 1)) η W (if T z then b + δ else G + δ) :=
+    h_sizes.isGenericWindow h_loss (not_le.1 hv) (fun u hu h_dvd ↦ hv (h_cube hu h_dvd))
       (ite_eq_or_eq (T z) (b + δ) (G + δ))
   have h_index : k.f = Γ.overGp.toGp.range.index := by
     obtain ⟨-, he_one : k.e = 1, -⟩ := h_un
     rw [← h_chart.e_mul_f_eq_index, he_one, one_mul]
-  exact normLength_dualDefect_le_of_noMultipleNear h_sizes h_un h_seven h_index ζ h_open hL
-    h_winU h_winU' h_jumps h_loss (not_le.1 hv) hK (fun i ↦ h_gap (theta (k.letterTeich i))) hy
+  exact normLength_dualDefect_le_of_isGenericWindow h_sizes h_un h_seven h_index ζ h_open hL
+    h_winU h_winU' h_jumps hK (fun i ↦ h_win (theta (k.letterTeich i))) hy
 
 end CrystallineBound

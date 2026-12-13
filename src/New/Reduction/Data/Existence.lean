@@ -95,19 +95,16 @@ lemma Parameters.exists_isSparse (P : Parameters) {s n L : ℕ} {W : ℝ} (hn : 
     (P.placeMulEquiv s).trans (Units.mapEquiv (ZMod.ringEquivCongr hq.symm).toMulEquiv)
   refine ⟨S.map e.symm.toEquiv.toEmbedding, ?_, by simpa using h_card, ?_⟩
   · intro σ hσ
-    obtain ⟨a, ha, rfl⟩ := Finset.mem_map.1 hσ
     apply Units.ext
     have h := unitsMap_congr_val hq.symm (rfl : P.q₀ = P.q₀)
-      (P.q₀.dvd_mul_right (towerDeg s)) (P.placeMulEquiv s (e.symm a))
-    change (ZMod.unitsMap (Q.q₀_dvd_q₁ s) (e (e.symm a)) : ZMod Q.q₀) = _ at h
-    rw [e.apply_symm_apply, h_class a ha, ZMod.ringEquivCongr_refl_apply] at h
+      (P.q₀.dvd_mul_right (towerDeg s)) (P.placeMulEquiv s σ)
+    change (ZMod.unitsMap (Q.q₀_dvd_q₁ s) (e σ) : ZMod Q.q₀) = _ at h
+    rw [h_class (e σ) (Finset.mem_map_equiv.1 hσ), ZMod.ringEquivCongr_refl_apply] at h
     exact h.symm
   · intro p hp hpL i j hi hij hj
     dsimp only
     rintro ⟨σ, hσ, τ, hτ, ρ, hρ, ε, ε', hτ_ratio, hρ_ratio⟩
-    have label_mem {ν : P.Φ s} (hν : ν ∈ S.map e.symm.toEquiv.toEmbedding) : e ν ∈ S := by
-      obtain ⟨a, ha, rfl⟩ := Finset.mem_map.1 hν
-      exact (e.apply_symm_apply a).symm ▸ ha
+    simp only [Finset.mem_map_equiv] at hσ hτ hρ
     let d := Nat.ordCompl_dvd (P.q₁ s) p
     let d' := Nat.ordCompl_dvd (Q.q₁ s) p
     let hm : ordCompl[p] (P.q₁ s) = ordCompl[p] (Q.q₁ s) :=
@@ -125,7 +122,7 @@ lemma Parameters.exists_isSparse (P : Parameters) {s n L : ℕ} {W : ℝ} (hn : 
         rw [← h, ← Units.val_mul, ← map_mul, div_mul_cancel]
       rw [h_label, h_label, h_mul, map_mul, map_mul, map_pow, map_intCast, map_natCast]
     exact (TauCeti.OneSidedBound.Parameters.isSparse_iff.1 h_sparse) hp hpL hi hij hj
-      (e σ) (label_mem hσ) (e τ) (label_mem hτ) (e ρ) (label_mem hρ)
+      (e σ) hσ (e τ) hτ (e ρ) hρ
       ⟨ε, ε', h_return hτ_ratio, h_return hρ_ratio⟩
 
 /-- The conditions on each of the two primes `p₀`, `p₁` of admissible data, whose product
@@ -169,13 +166,8 @@ lemma exists_prime_pair_norm :
       P.IsPrincipalLevelPrime s L p₁ ∧
       α * star α = p₀ * p₁ := by
   have hdiscr : (discr P.K).natAbs = P.d := by
-    have h : ((discr P.K).natAbs : 𝓞 P.K) = P.d := by
-      rw [← absNorm_differentIdeal P.K (𝓞 P.K), (different_eq_span_and_adjoin_betaK P.d).1,
-        absNorm_span_eq_mul_star]
-      have hsq := sqrtNegDInt_sq P.d
-      simp only [sqrtNegDInt, star_sub, star_mul, star_ofNat, star_betaK, star_one] at hsq ⊢
-      linear_combination -hsq
-    exact Nat.cast_injective h
+    rw [QuadField.discr_eq_oddPrimeDiscriminant P.d,
+      TauCeti.Multiquadratic.oddPrimeDiscriminant_natAbs]
   have hQ : (discr P.K).natAbs ∣ P.q₂ s ^ 2 := by
     rw [hdiscr]
     exact (dvd_mul_left P.d (P.q₁ s)).trans (P.q₁_mul_d_dvd_q₂.trans (dvd_pow_self _ two_ne_zero))

@@ -8,7 +8,7 @@ public import Lib.Weil.Fock.OscillatorPair
 public import Lib.Weil.Periods.Grading
 import Lib.Adelic.Unitary.RationalPoints
 import Lib.Adelic.Unitary.WeakApproximation
-import Lib.DiscreteSeries.FlenstedJensen.SquareIntegrability
+import Lib.DiscreteSeries.FlenstedJensen.CoefficientDecay
 import Lib.DiscreteSeries.Haar.TotalMass
 import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
 import Lib.Weil.MixedModel.ThetaInvariance

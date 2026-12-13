@@ -6,7 +6,7 @@ import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Algebra.Ring.Int.Units
 public import Lib.SiegelWeil.Tower.RealConeIntegral
-import Lib.DiscreteSeries.FlenstedJensen.SquareIntegrability
+import Lib.DiscreteSeries.FlenstedJensen.CoefficientDecay
 import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
 import Lib.SiegelWeil.Tower.PrincipalIdeles
 
@@ -720,10 +720,9 @@ theorem exists_integral_coneIntegrand_detVector (β : Bool) {z : ℝ} (hz : 0 < 
     rw [h_integrand] at h_cone
     exact (integrable_smul_const h_zero).1 h_cone
   have h_pos : 0 < ∫ p, ρ p ∂Measure.haar.prod Measure.haar := by
-    have h_exp : ρ = fun p ↦ Real.exp (Real.log (ρ p)) :=
-      funext fun p ↦ (Real.exp_log (hρ_pos p)).symm
-    rw [h_exp]
-    exact integral_exp_pos (by rwa [← h_exp])
+    refine (integral_pos_iff_support_of_nonneg (fun p ↦ (hρ_pos p).le) h_integrable).2 ?_
+    rw [Function.support_eq_univ (fun p ↦ (hρ_pos p).ne'), Measure.measure_univ_pos]
+    exact NeZero.ne _
   refine ⟨c * ((∫ p, ρ p ∂Measure.haar.prod Measure.haar : ℝ) : ℂ)⁻¹, ?_⟩
   simp only [h_smul, h_integrand]
   rw [integral_smul, integral_smul_const, ← Complex.coe_smul, smul_smul, mul_assoc,

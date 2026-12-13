@@ -191,6 +191,10 @@ instance : Fact (toHom χ).ker.IsOpen :=
 /-- The kernel of a character `χ : G → ℚ/ℤ` is open. -/
 lemma isOpen_ker : (ker χ).IsOpen := out
 
+/-- The index of the kernel annihilates every character value. -/
+lemma toHom_pow_index_ker (g : G) : toHom χ g ^ (ker χ).index = 1 := by
+  simpa using (ker χ).pow_index_mem g
+
 end Character
 
 /-- Let `G` be a nonarchimedean group and `f : G →* C` a homomorphism to a commutative group
@@ -239,12 +243,9 @@ variable [CompactSpace G]
 its open kernel. -/
 lemma isOfFinAddOrder_of_compactSpace (χ : QZChar G) : IsOfFinAddOrder χ := by
   have h_fin : Finite (G ⧸ ker χ) := quotient_finite_of_isOpen (ker χ) (isOpen_ker χ)
-  refine isOfFinAddOrder_iff_nsmul_eq_zero.2
-    ⟨(ker χ).index, Nat.pos_of_ne_zero index_ne_zero_of_finite, ?_⟩
+  refine isOfFinAddOrder_iff_nsmul_eq_zero.2 ⟨(ker χ).index, h_fin.card_pos, ?_⟩
   ext g
-  change (ker χ).index • (toHom χ g).toAdd = 0
-  rw [← _root_.toAdd_pow, ← map_pow, toAdd_eq_zero, ← mem_ker]
-  exact (ker χ).pow_index_mem g
+  exact congrArg Multiplicative.toAdd (toHom_pow_index_ker χ g)
 
 /-- A subgroup `E` of the dual `T →+ ℚ/ℤ` of a finite abelian group `T` that separates points of
 `T` is the whole dual `⊤`. -/

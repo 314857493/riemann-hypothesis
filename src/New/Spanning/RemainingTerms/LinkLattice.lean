@@ -57,13 +57,10 @@ lemma IsOrthogonalLift.exists_basis_orthogonal {v : Matrix (𝔰.MiddleIndex ⊕
       card 𝔰.BesselIndex = card (IndexNotBelow j ⊕ Fin r) + card (IndexNotBelow j) := by
   -- The pairing with `u₁` is onto, as the vectors `e*_b`, `b ≥ j`, are dual to `u₁`, so its kernel
   -- `I^⊥` has the codimension `card (IndexNotBelow j)`. It contains the columns of `u₁`.
-  let φ : (𝔰.BesselIndex → E) →ₗ[E] IndexNotBelow j → E :=
-    (u.toCols₁ᴴ * S.ratGram).mulVecLin
   have h_dual : (eStarCols E j)ᴴ * S.ratGram * u.toCols₁ = 1 := congrArg toCols₁ hu.dual
   have h_self : u.toCols₁ᴴ * S.ratGram * u.toCols₁ = 0 := congrArg toCols₁ hu.toCols₁_mul_self
-  have h_le : colSpan u.toCols₁ ≤ φ.ker := by
-    rintro _ ⟨x, rfl⟩
-    simp [φ, mulVec_mulVec, ← Matrix.mul_assoc, h_self]
+  have h_le : colSpan u.toCols₁ ≤ (u.toCols₁ᴴ * S.ratGram).mulVecLin.ker := by
+    rw [colSpan, LinearMap.range_le_ker_iff, ← mulVecLin_mul, h_self, mulVecLin_zero]
   have h_det : ((eStarCols E j)ᴴ * S.ratGram * u.toCols₁).det ≠ 0 := by simp [h_dual]
   obtain ⟨r, y, h⟩ := exists_isKernelExtension h_det h_le
   refine ⟨r, y, h.hasLeftInv, mul_eq_zero_of_colSpan_le_ker h.colSpan_fromCols.le, ?_⟩
@@ -164,6 +161,11 @@ lemma IsOrthogonalLift.exists_mul_classOf_eq_and_linkMatrix_mul_eq [Fintype τ]
   · rw [hu.linkMatrix_mul, finAdeleMatrix, fromCols_map, fromCols_mul_fromRows]
     simp
 
+private lemma IsOrthogonalLift.classCoord_toCols₁ (hu : IsOrthogonalLift j γ v u) :
+    S.classCoord c * finAdeleMatrix u.toCols₁ = fromRows (finAdeleMatrix u.toCols₁.toRows₁) 0 := by
+  rw [hu.toCols₁_eq_fromRows, classCoord_eq_fromBlocks]
+  simp [finAdeleMatrix, fromRows_map, fromBlocks_mul_fromRows]
+
 /-- Let `u` be an orthogonal lift of `v` at `j`. Its first columns `u₁ = u.toCols₁`, one for each
 `b ≥ j`, then lie in `A`. Let `a` be an invertible matrix over the finite adeles `𝔸f E`. Write the
 columns of `u₁ a` in the basis of the lattice of `c`, by `S.classCoord c`, and suppose that their
@@ -179,8 +181,7 @@ lemma IsOrthogonalLift.col_mem_colLattice_isotropicFramePair (hu : IsOrthogonalL
   set ι : Matrix 𝔰.BesselIndex (IndexNotBelow j) (𝔸f E) :=
     S.classCoord c * finAdeleMatrix u.toCols₁ * a.val with hι
   have h_rows (b : 𝔰.MiddleIndex ⊕ Fin 𝔰.ϱ) : ι (inr b) x = 0 := by
-    rw [hι, hu.toCols₁_eq_fromRows, classCoord_eq_fromBlocks]
-    simp [Matrix.mul_apply]
+    simp [hι, hu.classCoord_toCols₁, fromRows_mul]
   let y : Fin 𝔰.ϱ ⊕ Fin 𝔰.ϱ → 𝔸f E := Sum.elim (fun b ↦ ι (inl b) x) 0
   have hy_int : y ∈ intVectors (Ô E) (Fin 𝔰.ϱ ⊕ Fin 𝔰.ϱ) := by
     rintro (b | b)
@@ -737,14 +738,10 @@ lemma IsOrthogonalLift.eq_mul_of_isotropicRows_mul_eq_zero {σ : Type}
     by_cases hx : x.val < j
     · simp [Y, paddedLeading, hx]
     · simp [h_above x hx]
-  have h_left : (finAdeleMatrix Y⁻¹)ᴴ.submatrix castSucc id * (isotropicRows (finAdeleMatrix Y))ᴴ =
-    1 := by
-    have h_inv : (finAdeleMatrix Y⁻¹)ᴴ * (finAdeleMatrix Y)ᴴ = 1 := by
-      rw [← conjTranspose_mul, ← Matrix.map_mul, hj.paddedLeading_mul_inv]
-      simp
-    calc
-      _ = ((finAdeleMatrix Y⁻¹)ᴴ * (finAdeleMatrix Y)ᴴ).submatrix castSucc castSucc := rfl
-      _ = 1 := by rw [h_inv, submatrix_one _ (castSucc_injective _)]
+  have h_inv : finAdeleMatrix Y * finAdeleMatrix Y⁻¹ = 1 := by
+    rw [← Matrix.map_mul, hj.paddedLeading_mul_inv]
+    simp
+  obtain ⟨_, h_left⟩ := hasLeftInv_isotropicRows_conjTranspose h_inv
   rw [← sub_eq_zero, ← hd, ← Matrix.one_mul d, ← h_left, Matrix.mul_assoc, h_padded,
     Matrix.mul_zero]
 
@@ -779,16 +776,11 @@ lemma hasLevelLifts_of_col_mem (hj : S.HasCellRank j γ) {ρ : Type} [Fintype ρ
     refine hu.eq_mul_of_isotropicRows_mul_eq_zero hj (ext_col fun b ↦ ?_)
     change P *ᵥ (n.toRows₁.col b - S.ideleM • ω b) = 0
     rw [mulVec_sub, h_products b, mulVec_smul, sub_self]
-  have h_shared :
-      S.classCoord c * finAdeleMatrix u.toCols₁ = fromRows (finAdeleMatrix u.toCols₁.toRows₁)
-        0 := by
-    rw [hu.toCols₁_eq_fromRows, classCoord_eq_fromBlocks]
-    ext (a | a) b <;> simp [Matrix.mul_apply, Matrix.one_apply]
   have h_new : S.classCoord c * finAdeleMatrix (fromCols t u.toCols₁) *
       fromRows w (-ι.submatrix (fun a : IndexNotBelow j ↦ a.val) id) =
         fromRows (S.ideleM • (of ω)ᵀ) n.toRows₂ := by
-    rw [finAdeleMatrix, fromCols_map, mul_fromCols, fromCols_mul_fromRows, h_shared, ← hn,
-      fromRows_mul, Matrix.mul_neg, ← hι, Matrix.zero_mul]
+    rw [finAdeleMatrix, fromCols_map, mul_fromCols, fromCols_mul_fromRows, hu.classCoord_toCols₁,
+      ← hn, fromRows_mul, Matrix.mul_neg, ← hι, Matrix.zero_mul]
     ext (a | a) b <;> simp [ι]
   have hω_int : IsIntMatrix (Ô E) (of ω)ᵀ := fun a b ↦ hω b a
   refine ⟨ρ ⊕ IndexNotBelow j, inferInstance, fromCols t u.toCols₁,

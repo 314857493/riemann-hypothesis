@@ -117,19 +117,10 @@ private lemma quadricShift_hermitian_pair (c : Aˣ) (v r : σ → A) (hrv : r �
     (x : skewAdjoint A) :
     star (quadricShift c r x) ⬝ᵥ v + star v ⬝ᵥ quadricShift c r x =
       P.skewUnit⁻¹.val * x.val := by
-  let y : A := P.element * P.skewUnit⁻¹.val * x.val * c⁻¹.val
-  have h_star : star (quadricShift c r x) = y • r := by
-    ext j
-    simp [quadricShift, y]
-  have hx : star x.val = -x.val := skewAdjoint.star_val_eq
-  have hy : y * c = P.element * P.skewUnit⁻¹.val * x.val := by
-    simp only [y]
-    linear_combination (P.element * P.skewUnit⁻¹.val * x.val) * c.inv_mul
-  have h_conj : star v ⬝ᵥ quadricShift c r x = star (y * c) := by
-    rw [quadricShift, dotProduct_smul, star_dotProduct_star, hrv, smul_eq_mul]
-    exact (star_mul' _ _).symm
-  rw [h_star, smul_dotProduct, hrv, smul_eq_mul, h_conj, hy, star_mul, star_mul,
-    P.star_skewUnit_inv, hx]
+  have h_pair : star (quadricShift c r x) ⬝ᵥ v = P.element * P.skewUnit⁻¹.val * x.val := by
+    simp [quadricShift, smul_dotProduct, hrv, mul_assoc]
+  rw [star_dotProduct v (quadricShift c r x), h_pair, star_mul, star_mul,
+    P.star_skewUnit_inv, skewAdjoint.star_val_eq]
   linear_combination (P.skewUnit⁻¹.val * x.val) * P.element_add_star
 
 omit [DecidableEq ν] in

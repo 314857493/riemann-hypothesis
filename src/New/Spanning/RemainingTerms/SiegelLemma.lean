@@ -74,6 +74,8 @@ variable {E P σ τ m n k : Type} [Field E] [NumberField E] [IsCMField E] [Finty
 entry. -/
 abbrev finAdeleMatrix (M : Matrix m n E) : Matrix m n (𝔸f E) := M.map ((↑) : E → 𝔸f E)
 
+/-- `finAdeleMatrix` commutes with conjugate transpose (`finAdeleMatrix Mᴴ = (finAdeleMatrix M)ᴴ`).
+-/
 lemma finAdeleMatrix_conjTranspose (M : Matrix m n E) :
     finAdeleMatrix Mᴴ = (finAdeleMatrix M)ᴴ := by aesop
 
@@ -217,12 +219,8 @@ lemma det_gram_ne_zero {x : Matrix κ (Fin r) E} (hx : HasLeftInv x) : (xᴴ * x
   exact NumberField.IsCMField.det_transpose_map_complexConj_mul_ne_zero
     (Matrix.mulVec_injective_iff.1 hx.injective_mulVec)
 
-section
-
-variable [HasEnoughRootsOfUnity E 5040]
-
-/-- Let `E` be a CM field with a primitive 5040th root of unity. The generalised index of the Gram
-determinant of the adelic basis `finAdeleMatrix x * a.val` is positive when the columns of `x` are
+/-- The generalised index of the Gram determinant of the adelic basis
+`finAdeleMatrix x * a.val` is positive when the columns of `x` are
 independent and `a` is invertible. -/
 lemma genIndex_det_gram_finAdeleMatrix_mul_pos {x : Matrix κ (Fin r) E} (hx : HasLeftInv x)
     (a : GL (Fin r) (𝔸f E)) :
@@ -230,8 +228,8 @@ lemma genIndex_det_gram_finAdeleMatrix_mul_pos {x : Matrix κ (Fin r) E} (hx : H
   have h_unit : IsUnit (finAdeleMatrix (xᴴ * x)).det := by
     simpa only [RingHom.map_det, RingHom.mapMatrix_apply] using
       (det_gram_ne_zero hx).isUnit.map (algebraMap E (𝔸f E))
-  rw [gram_finAdeleMatrix_mul_self, genIndex_det_conj]
-  exact mul_pos (genIndex_pos h_unit.unit) (pow_pos (genIndex_pos a.det) 2)
+  rw [gram_finAdeleMatrix_mul_self, det_mul, det_mul, det_conjTranspose]
+  exact genIndex_pos ((a.det.isUnit.star.mul h_unit).mul a.det.isUnit).unit
 
 /-- The discriminant of the lattice of integral adelic points of a subspace is positive. -/
 lemma sublatticeDiscriminant_pos (hLH : L * H = 1) (V : Submodule E (σ → E)) :
@@ -239,8 +237,6 @@ lemma sublatticeDiscriminant_pos (hLH : L * H = 1) (V : Submodule E (σ → E)) 
   obtain ⟨y, a, hy, -, hm⟩ := exists_sublatticeBasis_eq_finAdeleMatrix_mul hLH V
   rw [sublatticeDiscriminant, hm]
   exact Real.sqrt_pos.2 (genIndex_det_gram_finAdeleMatrix_mul_pos hy a)
-
-end
 
 omit [IsCMField E] in
 /-- The index of `K ∩ M` in `M` (`0` if infinite), where `M` is the `Ô`-span of the columns of
@@ -390,10 +386,9 @@ transpose for its complex conjugation. If `x` is a left invertible `κ × t` mat
 `t + s = #κ`, the hermitian orthogonal `ker xᴴ` of its columns has dimension `s`. -/
 lemma finrank_ker_conjTranspose {t s : ℕ} (hts : t + s = Fintype.card κ) {x : Matrix κ (Fin t) E}
     (hx : HasLeftInv x) : Module.finrank E xᴴ.mulVecLin.ker = s := by
-  have h := xᴴ.mulVecLin.finrank_range_add_finrank_ker
-  rw [finrank_range_mulVecLin, rank_conjTranspose_of_field, ← finrank_range_mulVecLin,
-    ← colSpan, ← hx.card_eq_finrank_colSpan, Fintype.card_fin, Module.finrank_pi] at h
-  exact Nat.add_left_cancel (h.trans hts.symm)
+  rw [Matrix.finrank_ker_mulVecLin, rank_conjTranspose_of_field,
+    (x.rank_eq_card_iff_mulVec_injective).2 hx.injective_mulVec, Fintype.card_fin, ← hts,
+    Nat.add_sub_cancel_left]
 
 variable [DecidableEq κ]
 
@@ -410,12 +405,12 @@ lemma ker_conjTranspose_mul_transpose {t s : ℕ} {x : Matrix κ (Fin t) E} {y :
   refine (Submodule.eq_of_le_of_finrank_eq ?_ ?_).symm
   · simp [IsConcreteLE.le_iff, hyx, Matrix.mul_assoc]
   -- Both spaces have codimension equal to the rank of y.
-  have hx := xᴴ.mulVecLin.finrank_range_add_finrank_ker
-  rw [← hy, add_comm] at hx
+  have h_rank : finrank E (colSpan y) = finrank E xᴴ.mulVecLin.ker :=
+    congrArg (fun V : Submodule E (κ → E) ↦ finrank E V) hy
   have hB' : IsUnit Bᵀ.det := by simpa using hB
-  simpa only [colSpan, finrank_range_mulVecLin, rank_conjTranspose_of_field,
-    rank_mul_eq_left_of_isUnit_det _ _ hB', Nat.add_left_cancel_iff] using
-    hx.trans (y * Bᵀ)ᴴ.mulVecLin.finrank_range_add_finrank_ker.symm
+  simp only [colSpan, finrank_range_mulVecLin, Matrix.finrank_ker_mulVecLin,
+    rank_conjTranspose_of_field] at h_rank ⊢
+  rw [rank_mul_eq_left_of_isUnit_det _ _ hB', h_rank, Nat.sub_sub_self (rank_le_card_height x)]
 
 /-- In a finite adelic unitary translate of the standard lattice, complementary orthogonal
 subspaces cut out saturated lattices of equal discriminant. -/

@@ -1032,7 +1032,7 @@ private lemma exists_mem_inertiaGroup_isPrimitiveRoot {π : Kˣ} (hπ : IsUnifor
   -- Inertia permutes the `N`-th roots of `π` transitively.
   obtain ⟨s, hs, hs_root⟩ : ∃ s ∈ inertiaGroup (decompGroup Gal(Ω/K) A) A, s • y N = ζ * y N :=
     (h.isLocalGalois_decompGroup Gal(Ω/K)).exists_inertia_smul_eq_of_pow_eq
-      (h.isUniformizer_map_fixedFieldOf_decompGroup Gal(Ω/K) hπ) hN_pos (hy N)
+      (h.isUniformizer_map_fixedFieldOf_decompGroup Gal(Ω/K) hπ) (hy N)
       (by rw [mul_pow, hζ.pow_eq_one, one_mul])
   refine ⟨s, hs, fun n hn ↦ ?_⟩
   -- With `N = k n`, `y N ^ k` is another `n`-th root of `π`, and `s` multiplies both by `ζ ^ k`.
@@ -1174,7 +1174,7 @@ lemma exists_isTameUnit : ∃ u : (LocField w)ˣ, h.IsTameUnit u := by
   let r : (ResField w)ˣ := (LocInt w).unitGroupToResidueFieldUnits ⟨u, hu_mem⟩
   let d : ℕ := orderOf r
   have u_cong : v ((u ^ d).val - algebraMap K (LocField w) 1) < 1 :=
-    residue_eq_iff_valuation_sub_lt_one.mp (val_inj.mpr (pow_orderOf_eq_one r))
+    (Valuation.residue_eq_residue_iff_sub_lt_one _).mp (val_inj.mpr (pow_orderOf_eq_one r))
   have root_cong : A.valuation ((γ • y / y) ^ d - 1) < 1 := by
     rw [← inertia_pow_smul_div (s := γ) h.tameGenerator.property hq hy d,
       ← map_one (algebraMap K Ω)]

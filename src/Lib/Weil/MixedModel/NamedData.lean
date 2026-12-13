@@ -101,10 +101,8 @@ lemma commute_schrodingerOp {A : 𝒮 V →L[ℂ] 𝒮 V}
     refine DFunLike.congr_fun (h_comm _ (fun _ ↦ rfl) fun i w hw ↦ ?_).eq f
     simp [finVec, idem_of_notMem hw]
   have h_proj (f : 𝒮 V) : A (V.projOn S f) = V.projOn S (A f) := by
-    have h_mean : A (V.projOn S f) = ∫ y : n → 𝔸f E in stdLattice E n,
-        V.finHeisenbergOp (idem S.conjClosure • y) (A f) ∂latticeMeasure E n :=
-      V.map_projOn A fun y _ ↦ by simp [finHeisenbergOp, h_shift]
-    exact h_mean.trans (V.map_projOn (ContinuousLinearMap.id ℂ (𝒮 V)) fun _ _ ↦ rfl).symm
+    rw [V.projOn_eq_integral (A f)]
+    exact V.map_projOn A fun y _ ↦ by simp [finHeisenbergOp, h_shift]
   ext f : 1
   simp [schrodingerOp, heisenbergCombination, Finsupp.sum, h_shift, h_proj]
 
@@ -133,13 +131,10 @@ lemma projOn_schrodingerOp_vacElem {T : Set (FinPlace E)} (hT : Disjoint S.conjC
     V.projOn T (V.schrodingerOp S Ψ V.vacElem) = V.schrodingerOp S Ψ V.vacElem := by
   -- The projection commutes with translations by vectors that vanish at `T` and its conjugate
   -- (`projOn_rho`), and it fixes the vacuum.
-  have h_comm (y : n → 𝔸f E) (f : 𝒮 V) :
-      V.projOn T (V.ϱ (finVec (idem S.conjClosure • y)) f) =
-        V.ϱ (finVec (idem S.conjClosure • y)) (V.projOn T f) :=
-    V.projOn_rho (fun i w hw ↦ by
-      have hw_not := Set.disjoint_right.1 hT.conjClosure_right hw
-      simp [finVec, idem_of_notMem hw_not]) f
-  simp [schrodingerOp, h_comm, heisenbergCombination, Finsupp.sum]
+  have h_comm : Commute (V.projOn T) (V.schrodingerOp S Ψ) := by
+    refine V.commute_schrodingerOp (fun y _ hy ↦ ContinuousLinearMap.ext fun f ↦ ?_) Ψ
+    exact V.projOn_rho (fun i w hw ↦ hy i w (Set.disjoint_right.1 hT.conjClosure_right hw)) f
+  simpa using DFunLike.congr_fun h_comm.eq V.vacElem
 
 /-- For g ∈ GL_n(𝔸_f), take `localInner S` (∫ conj(Ψ) Ψ′ over the finite adelic vectors integral off
 S, for the Haar measure giving Ô^n mass one) of the indicator of vectors integral at S against its

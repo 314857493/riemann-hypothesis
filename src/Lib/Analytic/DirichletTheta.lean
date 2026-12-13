@@ -7,7 +7,7 @@ public import Mathlib.NumberTheory.LSeries.DirichletContinuation
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Complex.HalfPlane
 import Mathlib.Analysis.Real.Pi.Bounds
-import TauCeti.Analysis.Complex.HalfPlaneIdentity
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.Completed.GaussianTheta
 import Mathlib.NumberTheory.LSeries.Nonvanishing
 import Mathlib.NumberTheory.MulChar.Lemmas
 import Mathlib.RingTheory.PiTensorProduct
@@ -25,10 +25,10 @@ studies the theta series `θ(u) = u ^ (1/2) ∑_{n ≥ 1} c(n) w(n u)`. The weig
 `∑_{n ≥ 1} c(n) w(n u)`, the series `θ` and the Mellin transform `Γ_j` of `w` are Tau Ceti's
 `gaussianMonomial`, `gaussianTheta`, `gaussianThetaSeries` and `gaussianMellin`, which also supply
 the trivial bounds on the sum and on `θ`. This file expresses the Mellin transform of `θ` through
-the Dirichlet series of `c`. For a Dirichlet character `χ ≠ 1` of parity `j`, Poisson summation
-bounds the series near `0` and so gives the formula for `L(s, χ)` in `re s > 0`
-(`hasMellin_gaussianThetaSeries_char`); if `χ` is also primitive, it gives the transformation
-formula of `|θ|` (`norm_gaussianThetaSeries_inv`).
+the Dirichlet series of `c`. For a Dirichlet character `χ ≠ 1` of parity `j`, Tau Ceti's
+formula for the completed L-function gives the Mellin transform of `θ` in `re s > 0`
+(`hasMellin_gaussianThetaSeries_char`). Poisson summation bounds the series near `0` and,
+if `χ` is primitive, gives the transformation formula of `|θ|` (`norm_gaussianThetaSeries_inv`).
 
 ## Relation to the literature
 
@@ -329,24 +329,6 @@ lemma norm_gaussianTheta_char_le (hχ_ne : χ ≠ 1) (hχ_parity : χ (-1) = (-1
         exact (neg_nonpos.mpr (by positivity)).trans (sub_nonneg.mpr h)
       _ = 3 * q * rexp 1 * rexp (-t) := by simp only [sub_eq_add_neg, Real.exp_add, mul_assoc]
 
-/-- For `χ ≠ 1` of parity `j` and `re s > 0`, the Mellin transform of `∑_{n ≥ 1} χ(n) w(n u)` at `s`
-is `Γ_j(s) L(s, χ)`, where `Γ_j` is the Mellin transform of `w(z) = z ^ j e^(-π z²)`. This extends
-`mellin_gaussianTheta` by analytic continuation. -/
-lemma mellin_gaussianTheta_char (hχ_ne : χ ≠ 1) (hχ_parity : χ (-1) = (-1) ^ j.val)
-    (hs : 0 < s.re) :
-    mellin (gaussianTheta j fun n : ℕ ↦ χ n) s = gaussianMellin j s * χ.LFunction s := by
-  -- Both sides are holomorphic for `re s > 0` and agree for `re s > 1` by `mellin_gaussianTheta`.
-  let f : ℂ → ℂ := mellin (gaussianTheta j fun n : ℕ ↦ χ n)
-  let g (z : ℂ) : ℂ := gaussianMellin j z * χ.LFunction z
-  have hf : DifferentiableOn ℂ f {z : ℂ | 0 < z.re} :=
-    (mellin_differentiableOn_and_bounded
-      (fun _ ↦ norm_gaussianTheta_char_le hχ_ne hχ_parity) TauCeti.measurable_gaussianTheta).1
-  have hg : DifferentiableOn ℂ g {z : ℂ | 0 < z.re} :=
-    gaussianMellin_differentiableOn_and_bdd.1.mul (by fun_prop)
-  have h_agree : EqOn f g {z : ℂ | 1 < z.re} := fun z hz ↦ by
-    simp only [f, g, mellin_gaussianTheta (fun n ↦ χ.norm_le_one n) hz, χ.LFunction_eq_LSeries hz]
-  exact hf.eqOn_of_eqOn_re_gt hg h_agree hs
-
 /-- **Riemann's formula.** For `χ ≠ 1` with `χ(-1) = (-1) ^ j` and `re s > 0` the
 identity `∫_0^∞ θ_χ(u) u ^ (s - 1/2) du / u = Γ_j(s) L(s, χ)` holds with absolute convergence
 (`HasMellin`), where `θ_χ` is `gaussianThetaSeries` and `Γ_j` the Mellin transform of
@@ -358,23 +340,40 @@ theorem hasMellin_gaussianThetaSeries_char (hχ_ne : χ ≠ 1) (hχ_parity : χ 
     (hs : 0 < s.re) :
     HasMellin (gaussianThetaSeries j fun n : ℕ ↦ χ n) (s - 2⁻¹)
       (gaussianMellin j s * χ.LFunction s) := by
-  have h_conv : MellinConvergent (gaussianTheta j fun n : ℕ ↦ χ n) s :=
-    (mellinConvergent_and_differentiableAt (fun _ ↦ norm_gaussianTheta_char_le hχ_ne hχ_parity)
-      TauCeti.measurable_gaussianTheta hs).1
-  refine ⟨h_conv.congr_fun (fun _ ht ↦ (cpow_smul_gaussianThetaSeries s ht).symm)
-    measurableSet_Ioi, ?_⟩
-  rw [mellin_gaussianThetaSeries_sub_half, mellin_gaussianTheta_char hχ_ne hχ_parity hs]
+  have h_gamma : χ.gammaFactor s = Gammaℝ (s + j.val) := by
+    fin_cases j
+    · have h_even : χ.Even := by simpa [DirichletCharacter.Even] using hχ_parity
+      simpa using h_even.gammaFactor_def s
+    · have h_odd : χ.Odd := by simpa [DirichletCharacter.Odd] using hχ_parity
+      simpa using h_odd.gammaFactor_def s
+  have h_nonzero : χ.gammaFactor s ≠ 0 := by
+    rw [h_gamma]
+    apply Gammaℝ_ne_zero_of_re_pos
+    simpa using hs.trans_le (le_add_of_nonneg_right (Nat.cast_nonneg _ : 0 ≤ (j.val : ℝ)))
+  have h_value : χ.completedLFunction s / 2 = gaussianMellin j s * χ.LFunction s := by
+    rw [gaussianMellin_eq hs, ← h_gamma,
+      χ.LFunction_eq_completed_div_gammaFactor s (.inl (by rintro rfl; simp at hs))]
+    field_simp
+  simpa only [one_div, h_value] using
+    χ.hasMellin_gaussianThetaSeries_completedLFunction hχ_ne hχ_parity s
+
+/-- For `χ ≠ 1` of parity `j` and `re s > 0`, the Mellin transform of the unnormalized theta sum
+`∑_{n ≥ 1} χ(n) w(n u)` at `s` is `Γ_j(s) L(s, χ)`, where `Γ_j` is the Mellin transform of
+`w(z) = z ^ j e^(-π z²)`. -/
+lemma mellin_gaussianTheta_char (hχ_ne : χ ≠ 1) (hχ_parity : χ (-1) = (-1) ^ j.val)
+    (hs : 0 < s.re) :
+    mellin (gaussianTheta j fun n : ℕ ↦ χ n) s = gaussianMellin j s * χ.LFunction s := by
+  rw [← mellin_gaussianThetaSeries_sub_half]
+  exact (hasMellin_gaussianThetaSeries_char hχ_ne hχ_parity hs).2
 
 /-- On an upper ray in the positive half-line, integrating against `dt / t` amounts to
 dividing the integrand by `t`. -/
 private lemma integral_multHaar_Ioi {a : ℝ} (ha : 0 ≤ a) (f : ℝ → ℝ) :
     ∫ t in Ioi a, f t ∂TauCeti.multHaar = ∫ t in Ioi a, f t / t := by
-  rw [TauCeti.multHaar_def,
-    setIntegral_withDensity_eq_setIntegral_toReal_smul measurable_inv.ennreal_ofReal
-      (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top) f measurableSet_Ioi,
-    Measure.restrict_restrict_of_subset (Ioi_subset_Ioi ha)]
-  refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : a < t) ↦ ?_
-  rw [ENNReal.toReal_ofReal (inv_nonneg.mpr (ha.trans ht.le)), smul_eq_mul, div_eq_inv_mul]
+  rw [← integral_indicator measurableSet_Ioi, TauCeti.integral_multHaar_eq_setIntegral,
+    ← indicator_smul, setIntegral_indicator measurableSet_Ioi,
+    inter_eq_right.2 (Ioi_subset_Ioi ha)]
+  simp_rw [smul_eq_mul, ← div_eq_inv_mul]
 
 open TauCeti (multHaar integral_multHaar_eq_setIntegral integral_multHaar_eq_two_smul_of_sq_div) in
 /-- The fold: for primitive `χ ≠ 1` of conductor `q` with `χ(-1) = (-1) ^ j`,

@@ -208,8 +208,7 @@ instance hasFiniteType_of_isLevel {K : Subgroup (Gf E n)} [hK : IsLevel K] :
   -- Apply Tau Ceti's finiteness theorem and identify its Mackey subgroup with `classAut`.
   have h := V.Γf.hasFiniteType_of_compactSpace_quotient K hK.isOpen hK.isCompact
   exact ⟨h.finite_doubleCoset, fun g ↦
-    (show TauCeti.mackeySubgroup g K V.Γf = classAut V.Γf K g from Subgroup.ext (by simp)) ▸
-      h.finite_mackeySubgroup g, hK.isOpen, hK.isCompact⟩
+    (classAut_eq_mackeySubgroup V.Γf K g).symm ▸ h.finite_mackeySubgroup g, hK.isOpen, hK.isCompact⟩
 
 end New.Space
 
@@ -255,6 +254,7 @@ lemma measureReal_eq_inv_stdLevelIndex (K : Subgroup (Gf E n)) [hK : IsLevel K] 
     measure_inter_eq_inv_relIndex isCompact_stdLevel hK.isOpen volume volume_stdLevel,
     ENNReal.toReal_inv, ENNReal.toReal_natCast]
 
+/-- Every level subgroup `K` has positive finite volume `0 < volume.real (K : Set (Gf E n))`. -/
 lemma measureReal_pos_of_isLevel (K : Subgroup (Gf E n)) [hK : IsLevel K] :
     0 < volume.real (K : Set (Gf E n)) :=
   ENNReal.toReal_pos (hK.isOpen.measure_ne_zero _ ⟨1, K.one_mem⟩) hK.isCompact.measure_ne_top

@@ -115,7 +115,7 @@ lemma MixedModel.exists_fockMoment_slice_le (N M : ℕ) :
         mul_self_nonneg]
     grw [← ofReal_norm (Complex.exp _), h_half]
     simpa (disch := bound) [ENNReal.ofReal_add] using
-      ofReal_le_ofReal (pow_mul_realVac_le M h_tri (by positivity) (by positivity))
+      ofReal_le_ofReal (pow_mul_realVac_le M h_tri (by positivity))
   set C : ℝ≥0∞ :=
     .ofReal (.exp (M ^ 2)) * (1 + ‖A‖ₑ) ^ M *
       ((1 + ‖W‖ₑ) ^ N * fockMoment N (vacVector : fockSpace ε))
@@ -184,13 +184,14 @@ lemma exists_smooth_exponent_coherent {A : EuclideanSpace ℂ p → (ι → ℂ)
     have hr_ne : (r : ℂ) ≠ 0 := mod_cast hr.ne'
     simp [mulVec_smul, star_trivial, field]
 
-/-- Pointwise Gaussian decay for a coherent state centred at `A y` when `‖A‖ ≤ B` (`0 ≤ B`): for
+/-- Pointwise Gaussian decay for a coherent state centred at `A y` when `‖A‖ ≤ B`: for
 every `m : ℕ`, `y`, and `w`, the value of `realHeisenbergOp (A y) vacVector` at `w` has norm at
 most `rexp (m ^ 2) * (1 + B) ^ m * (1 + ‖y‖) ^ m / (1 + ‖y‖ + ‖w‖) ^ m`. -/
 private lemma norm_realHeisenbergOp_vacVector_le {A : (ι → ℂ) →L[ℝ] ι' → ℂ} {B : ℝ}
-    (hB_nonneg : 0 ≤ B) (hA : ‖A‖ ≤ B) (m : ℕ) (y : ι → ℂ) (w : ι' → ℂ) :
+    (hA : ‖A‖ ≤ B) (m : ℕ) (y : ι → ℂ) (w : ι' → ℂ) :
     ‖(realHeisenbergOp (A y) vacVector : fockSpace ε') w‖ ≤
       rexp (m ^ 2) * (1 + B) ^ m * (1 + ‖y‖) ^ m / (1 + ‖y‖ + ‖w‖) ^ m := by
+  have hB_nonneg : 0 ≤ B := (norm_nonneg A).trans hA
   set ρ : ℝ := 1 + ‖y‖ + ‖w‖
   have ρ_pos : 0 < ρ := by positivity
   have h_rho_le : ρ ≤ (‖w - A y‖ + 1) * ((1 + B) * (1 + ‖y‖)) := by
@@ -198,7 +199,7 @@ private lemma norm_realHeisenbergOp_vacVector_le {A : (ι → ℂ) →L[ℝ] ι'
     grw [norm_le_norm_sub_add w (A y), le_opNorm, hA]
     nlinarith [norm_nonneg y, norm_nonneg (w - A y), mul_nonneg hB_nonneg (norm_nonneg y)]
   simpa [le_div_iff₀, mul_comm _ (ρ ^ m), mul_assoc, ← mul_pow, ρ_pos, norm_eq_one] using
-    pow_mul_realVac_le m h_rho_le ρ_pos.le (by positivity)
+    pow_mul_realVac_le m h_rho_le ρ_pos.le
 
 omit [DecidableEq ι'] in
 /-- Rescaling step of non-stationary phase: if `q` is homogeneous of degree two in `t = (y, w)`
@@ -248,7 +249,7 @@ lemma exists_norm_fourier_coherent_le {d : EuclideanSpace ℂ p → ℂ} (d_smoo
               d x * (realHeisenbergOp (A x y) vacVector : fockSpace ε') w)
             b‖ ≤
         C * (1 + ‖y‖) ^ (2 * M + n) := by
-  obtain ⟨B, B_pos, hB⟩ := (d_supp.image hA.continuous).isBounded.exists_pos_norm_le
+  obtain ⟨B, -, hB⟩ := (d_supp.image hA.continuous).isBounded.exists_pos_norm_le
   -- The coherent state at `A x y` takes the value `exp (q ((y, w), x))` at `w`.
   obtain ⟨q, exp_q, q_smooth, q_homog⟩ := exists_smooth_exponent_coherent (ε' := ε') hA
   -- Non-stationary phase, for the functions `d x * exp (q (s, x) / a)`.
@@ -269,7 +270,7 @@ lemma exists_norm_fourier_coherent_le {d : EuclideanSpace ℂ p → ℂ} (d_smoo
   have h_gauss (x : EuclideanSpace ℂ p) (hx : x ∈ tsupport d) :
       ‖cexp (q ((y, w), x))‖ ≤ D / ρ ^ m := by
     rw [exp_q]
-    exact norm_realHeisenbergOp_vacVector_le B_pos.le (hB _ ⟨x, hx, rfl⟩) m y w
+    exact norm_realHeisenbergOp_vacVector_le (hB _ ⟨x, hx, rfl⟩) m y w
   -- Non-stationary phase at the rescaled point `ρ⁻¹ • (y, w)`, with parameter `a = ρ⁻¹ ^ 2`.
   have h_decay : (ρ⁻¹ ^ 2 * (1 + ‖b‖)) ^ M * ‖f‖ ≤ C * (D / ρ ^ m) :=
     rescaled_fourier_decay_of_homog q_homog hC b y w h_gauss

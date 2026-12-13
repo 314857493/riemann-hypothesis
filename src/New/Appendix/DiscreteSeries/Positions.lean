@@ -104,21 +104,25 @@ structure IsStationary {ε : n → ℤˣ} {η : m → ℤˣ} (l : HCParam ε) (k
 
 variable {ε : n → ℤˣ} {η : m → ℤˣ} {d : ℕ} {v : Matrix n (Fin (d + 1)) ℂ} {i₀ : Matrix n m ℂ}
 
+private lemma signMatrix_det_isUnit {ι : Type*} [Fintype ι] [DecidableEq ι] (s : ι → ℤˣ) :
+    IsUnit (signMatrix s).det :=
+  isUnit_det_of_left_inverse (signMatrix_mul_self s)
+
 section Adjoint
 
 /-- The adjoint for the forms reverses products: `(A A')† = A'† A†`. -/
 lemma formAdjoint_mul {p : Type} [Fintype p] {κ : p → ℤˣ} [DecidableEq p] (A : Matrix n m ℂ)
     (A' : Matrix m p ℂ) : formAdjoint ε κ (A * A') = formAdjoint η κ A' * formAdjoint ε η A := by
-  simp only [formAdjoint, conjTranspose_mul, Matrix.mul_assoc]
-  rw [← Matrix.mul_assoc (signMatrix η) (signMatrix η), signMatrix_mul_self, Matrix.one_mul]
+  simp only [← formAdjoint_signMatrix, Matrix.formAdjoint_mul (signMatrix_det_isUnit η)]
 
 lemma formAdjoint_sub (A A' : Matrix n m ℂ) :
     formAdjoint ε η (A - A') = formAdjoint ε η A - formAdjoint ε η A' := by
-  simp only [formAdjoint, conjTranspose_sub, Matrix.mul_sub, Matrix.sub_mul]
+  simp only [← formAdjoint_signMatrix, Matrix.formAdjoint_sub]
 
 lemma formAdjoint_formAdjoint (A : Matrix n m ℂ) : formAdjoint η ε (formAdjoint ε η A) = A := by
-  simp [formAdjoint, conjTranspose_mul, IsHermitianInvolution.isHermitian.eq, Matrix.mul_assoc,
-    signMatrix_mul_self, ← Matrix.mul_assoc (signMatrix ε) (signMatrix ε)]
+  simp only [← formAdjoint_signMatrix, Matrix.formAdjoint_formAdjoint
+    IsHermitianInvolution.isHermitian IsHermitianInvolution.isHermitian
+    (signMatrix_det_isUnit η) (signMatrix_det_isUnit ε)]
 
 /-- An integer diagonal matrix `intDiagonal w` is fixed by
 `formAdjoint ε ε`. -/
@@ -129,7 +133,7 @@ lemma formAdjoint_intDiagonal (w : n → ℤ) : formAdjoint ε ε (intDiagonal w
 
 /-- Applying `formAdjoint ε ε` to the identity matrix gives `1`. -/
 lemma formAdjoint_one : formAdjoint ε ε (1 : Matrix n n ℂ) = 1 := by
-  rw [formAdjoint, conjTranspose_one, Matrix.mul_one, signMatrix_mul_self]
+  simp only [← formAdjoint_signMatrix, Matrix.formAdjoint_one (signMatrix_det_isUnit ε)]
 
 /-- On the group `U(ε)` the adjoint for the form is the inverse. -/
 lemma formAdjoint_val (g : USign ε) :
@@ -158,10 +162,6 @@ lemma formAdjoint_inclMatrix [Fintype X] [DecidableEq X] {τ : X → n} (hτ : �
   · simp [formAdjoint, signMatrix, inclMatrix, hi, hi.symm]
 
 end Adjoint
-
-private lemma signMatrix_det_isUnit {ι : Type*} [Fintype ι] [DecidableEq ι] (s : ι → ℤˣ) :
-    IsUnit (signMatrix s).det :=
-  isUnit_det_of_left_inverse (signMatrix_mul_self s)
 
 namespace IsPosition
 

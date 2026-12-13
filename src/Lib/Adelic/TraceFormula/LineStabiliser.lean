@@ -464,21 +464,23 @@ lemma lineLower_mem (hy : y ∈ levelSpace ρ (lineStabilizer w i)) :
     lineLower i ρ y ∈ levelSpace ρ (lineStabilizer w i) :=
   (isHeckeFunction_indicator_doubleCoset w i (lineElement w i)⁻¹).heckeFun_mem hy
 
+/-- A nonzero residue vector lifts to a column of an integral invertible matrix. -/
+private lemma exists_col_reduceGL_eq (i : n) (hz : z ≠ 0) :
+    ∃ l : localIntGL n w, (reduceGL l).val.col i = z :=
+  (reduceGL_surjective (w := w)).exists.mp (exists_col_eq i hz)
+
 /-- For a vector `y` fixed by the stabiliser `J_line` of the line of `e_i` modulo `w` and `z ≠ 0`,
 the vector `y[z] = lineTranslate i ρ y z` is the translate of `y` by any `k` in `GL_n(𝒪)` whose
 reduction modulo `w` takes `e_i` to a multiple of `z`. -/
 lemma lineTranslate_eq_apply_of_col_eq_smul (hy : y ∈ levelSpace ρ (lineStabilizer w i))
     (hz : z ≠ 0) {c : ResField w} (hk : (reduceGL k).val.col i = c • z) :
     lineTranslate i ρ y z = ρ k.val y := by
-  obtain ⟨g, hg⟩ := exists_col_eq i hz
-  obtain ⟨l, rfl⟩ : ∃ l : localIntGL n w, reduceGL l = g := reduceGL_surjective g
-  set k₀ : localIntGL n w := Function.invFun (fun k : localIntGL n w ↦ (reduceGL k).1.col i) z with
-    hk₀
+  set k₀ : localIntGL n w := Function.invFun (fun k : localIntGL n w ↦ (reduceGL k).1.col i) z
   have h_col : (reduceGL k₀).val.col i = z :=
-    Function.invFun_eq (f := fun k : localIntGL n w ↦ (reduceGL k).val.col i) ⟨l, hg⟩
-  have h_mem : k₀.val⁻¹ * k.val ∈ lineStabilizer w i :=
-    inv_mul_mem_lineStabilizer.2 ⟨c, by rw [hk, h_col]⟩
-  rw [lineTranslate, ← hk₀, apply_eq_of_inv_mul_mem hy h_mem]
+    Function.invFun_eq (f := fun k : localIntGL n w ↦ (reduceGL k).val.col i)
+      (exists_col_reduceGL_eq i hz)
+  refine (apply_eq_of_inv_mul_mem hy (inv_mul_mem_lineStabilizer.2 ⟨c, ?_⟩)).symm
+  rw [hk, h_col]
 
 /-- For a vector `y` fixed by `J_line` and `z ≠ 0` on the line of `e_i`, the translate
 `y[z] = lineTranslate i ρ y z` is `y` itself. -/
@@ -497,10 +499,9 @@ lemma lineTranslate_eq_self (hy : y ∈ levelSpace ρ (lineStabilizer w i)) (hz 
 lemma apply_lineTranslate (hy : y ∈ levelSpace ρ (lineStabilizer w i)) (hz : z ≠ 0)
     (k : localIntGL n w) :
     ρ k.val (lineTranslate i ρ y z) = lineTranslate i ρ y ((reduceGL k).val *ᵥ z) := by
-  obtain ⟨g, rfl⟩ := exists_col_eq i hz
-  obtain ⟨l, rfl⟩ : ∃ l : localIntGL n w, reduceGL l = g := reduceGL_surjective g
-  have h_ne : (reduceGL k).val *ᵥ (reduceGL l).val.col i ≠ 0 := by
-    simpa only [mulVec_zero] using (mulVec_injective_iff_isUnit.2 (reduceGL k).isUnit).ne hz
+  obtain ⟨l, rfl⟩ := exists_col_reduceGL_eq i hz
+  have h_ne : (reduceGL k).val *ᵥ (reduceGL l).val.col i ≠ 0 :=
+    (smul_ne_zero_iff_ne (reduceGL k)).2 hz
   have h_col : (reduceGL (k * l)).val.col i =
       (1 : ResField w) • (reduceGL k).val *ᵥ (reduceGL l).val.col i := by
     rw [one_smul, reduceGL_mul, Units.val_mul, col_mul_eq_mulVec_col]
@@ -516,7 +517,7 @@ lemma apply_sum_lineTranslate (hy : y ∈ levelSpace ρ (lineStabilizer w i)) (k
     (h_iff : ∀ z : n → ResField w, z ∈ S ↔ (reduceGL k).val *ᵥ z ∈ S') :
     ρ k.val (∑ z ∈ S, lineTranslate i ρ y z) = ∑ z ∈ S', lineTranslate i ρ y z := by
   rw [map_sum]
-  exact sum_bijective _ (mulVec_injective_iff_isUnit.2 (reduceGL k).isUnit).bijective_of_finite
+  exact sum_bijective _ (MulAction.bijective (reduceGL k))
     h_iff fun z hz ↦ apply_lineTranslate hy (ne_of_mem_of_not_mem hz hS) k
 
 /-- On a vector fixed by `J_line`, the chosen lift of `g` to `GL_n(𝒪)` acts as any other lift
@@ -682,9 +683,8 @@ lemma sum_lineTranslate [Fintype (ResField w)] [DecidableEq (ResField w)]
     refine mem_levelSpace.2 fun k ↦ ?_
     rw [MonoidHom.one_apply, one_smul]
     refine apply_sum_lineTranslate hy k (by simp) fun z ↦ ?_
-    have h_inj : Function.Injective (reduceGL k).val.mulVec :=
-      mulVec_injective_iff_isUnit.2 (reduceGL k).isUnit
-    simpa only [mem_filter_univ, mulVec_zero] using (h_inj.ne_iff (x := z) (y := 0)).symm
+    simp only [mem_filter_univ]
+    exact (smul_ne_zero_iff_ne (reduceGL k)).symm
   have h_term (z : n → ResField w) :
       sphericalMean ρ (lineTranslate i ρ y z) = sphericalMean ρ y := by
     simpa [lineTranslate] using apply_sphericalMean_apply hy 1 _

@@ -46,8 +46,12 @@ open Matrix MeasureTheory Measure ProbabilityTheory ENNReal Fintype Set Sum
 μ(S) times the integral of its square over S. -/
 lemma enorm_integral_sq_le {Y E : Type*} [MeasurableSpace Y] [NormedAddCommGroup E]
     [NormedSpace ℝ E] {μ : Measure Y} {g : Y → E} {S : Set Y}
-    (hg_meas : AEStronglyMeasurable g μ) (hg_supp : ∀ y : Y, g y ≠ 0 → y ∈ S) :
+    (hg_supp : ∀ y : Y, g y ≠ 0 → y ∈ S) :
     ‖∫ y : Y, g y ∂μ‖ₑ ^ 2 ≤ μ S * ∫⁻ y : Y in S, ‖g y‖ₑ ^ 2 ∂μ := by
+  -- The Bochner integral of a nonintegrable function is zero.
+  by_cases! hg_int : ¬ Integrable g μ
+  · simp [integral_undef hg_int]
+  have hg_meas := hg_int.aestronglyMeasurable
   have h_supp : Function.support (fun y : Y ↦ ‖g y‖ₑ) ⊆ S :=
     fun y hy ↦ hg_supp y (eNorm_ne_zero.1 hy)
   have h_cs : (∫⁻ y : Y in S, ‖g y‖ₑ ∂μ) ^ 2 ≤
@@ -85,8 +89,7 @@ lemma lintegral_enorm_integral_kernel_sq_le {E : Type*} [NormedAddCommGroup E] [
   refine lintegral_mono fun w ↦ ?_
   have h_cs : ‖∫ z : Z, f (w, z) ∂ζ w‖ₑ ^ 2 ≤
       ζ w V * ∫⁻ z : Z in V, ‖f (w, z)‖ₑ ^ 2 ∂ζ w :=
-    enorm_integral_sq_le (hf.comp measurable_prodMk_left).aestronglyMeasurable
-      fun z ↦ h_supp (w, z)
+    enorm_integral_sq_le fun z ↦ h_supp (w, z)
   grw [h_cs, h_fibre w, setLIntegral_le_lintegral]
 
 /-- The integral over the fibres of an integrable function is integrable. -/
@@ -117,7 +120,7 @@ lemma enorm_integral_prod_compProd_sq_le {Y E : Type*} [MeasurableSpace Y] [Norm
     obtain ⟨z, hz⟩ := exists_ne_zero_of_integral_ne_zero hw
     exact h_supp ((y, w), z) hz
   rw [Measure.integral_compProd hf_int, integral_prod _ h_fibre]
-  grw [enorm_integral_sq_le h_fibre.integral_prod_left.aestronglyMeasurable h_supp',
+  grw [enorm_integral_sq_le h_supp',
     setLIntegral_le_lintegral]
 
 end Fibres
@@ -575,14 +578,14 @@ theorem IsSolvedIn.fourierSqNormLe [DecidableEq κ] (h' : IsSolvedIn blk' ρ' R'
         (P.kernelBound / P.modulus ξ) ^ card ι) := by
   classical
   -- Build compatible block charts for `ρ'` and `ρ` sharing the inner coordinates and locate `blk'`.
-  have h_inj' : Function.Injective (inner ⊕ᵥ blk') := by
+  have h_inj_block {D : Type} (j : D → B' ⊕ B) (hj : Function.Injective j) :
+      Function.Injective (inner ⊕ᵥ ((blk' ⊕ᵥ blk) ∘ j)) := by
     simpa [Sum.elim_comp_map] using
-      h_inj.comp (Sum.map_injective.2 ⟨Function.injective_id, inl_injective⟩)
+      h_inj.comp (Sum.map_injective.2 ⟨Function.injective_id, hj⟩)
+  have h_inj' : Function.Injective (inner ⊕ᵥ blk') := h_inj_block inl inl_injective
   obtain ⟨η', _, e', ζ', _, h_inner', rfl, h_card', h_chart', h_mass'⟩ :=
     h'.exists_blockChart h_inj'
-  have h_inj_blk : Function.Injective (inner ⊕ᵥ blk) := by
-    simpa [Sum.elim_comp_map] using
-      h_inj.comp (Sum.map_injective.2 ⟨Function.injective_id, inr_injective⟩)
+  have h_inj_blk : Function.Injective (inner ⊕ᵥ blk) := h_inj_block inr inr_injective
   obtain ⟨η, _, e, ζ, _, rfl, rfl, h_card, h_chart, h_mass⟩ := h.exists_blockChart h_inj_blk
   -- The block of `v` consists of outer coordinates of `y`.
   have h_outer : ∀ i : B', ∃ k : η, e (inl (inl k)) = e' (inr i) :=

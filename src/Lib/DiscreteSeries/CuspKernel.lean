@@ -99,20 +99,15 @@ private lemma mul_eq_smul_of_submatrix_eq_smul {n m s : Type*} [Fintype n]
     (h_span : ∀ j : m, A.col j ∈ Submodule.span ℂ (Set.range (A.submatrix id f).col))
     (h_dil : g * A.submatrix id f = μ • A.submatrix id f) :
     g * A = μ • A := by
-  have h_col_eq (M : Matrix n m ℂ) (j : m) : (g * M).col j = g *ᵥ M.col j := by
-    ext i; simp [Matrix.mul_apply, Matrix.mulVec, dotProduct]
-  have h_col_B (u : s) : g *ᵥ (A.submatrix id f).col u = μ • (A.submatrix id f).col u := by
-    ext i
-    simpa [Matrix.mul_apply, Matrix.mulVec, dotProduct] using
-      congrFun (congrArg (fun M : Matrix n s ℂ ↦ M.col u) h_dil) i
-  rw [Matrix.ext_col_iff]
+  -- Every column belongs to the eigenspace containing the selected columns.
+  simp only [Matrix.ext_col_iff, col_mul_eq_mulVec_col, col_smul, Pi.smul_apply] at h_dil ⊢
+  have h : Submodule.span ℂ (Set.range (A.submatrix id f).col) ≤
+      Module.End.eigenspace g.mulVecLin μ := by
+    refine span_le.2 (Set.forall_mem_range.2 fun u ↦ ?_)
+    apply (Module.End.mem_eigenspace_iff ..).2
+    simpa only [mulVecLin_apply] using h_dil u
   intro j
-  have h_col : g *ᵥ A.col j = μ • A.col j :=
-    Submodule.span_induction (p := fun u _ ↦ g *ᵥ u = μ • u)
-      (by rintro _ ⟨u, rfl⟩; exact h_col_B u) (by simp)
-      (fun _ _ _ _ h₁ h₂ ↦ by simp [mulVec_add, h₁, h₂])
-      (fun a _ _ h₁ ↦ by rw [mulVec_smul, h₁, smul_comm]) (h_span j)
-  simpa [h_col_eq] using h_col
+  simpa only [Module.End.mem_eigenspace_iff, mulVecLin_apply] using h (h_span j)
 
 /-- Dilations near `1`. Let `J` be a hermitian involution, let the columns of `A` be isotropic for
 `J`, and let `c > 0` and `x ∈ U J`, the group of `g` with `gᴴ * J * g = J`. Then some `y ∈ U J` is
@@ -136,28 +131,22 @@ theorem New.DiscreteSeries.exists_conj_mem_dilationGroup {n m : Type} [Fintype n
   let B : Matrix n s ℂ := A.submatrix id f
   have hB : Bᴴ * J * B = 0 := by
     rw [Matrix.mul_assoc]
-    ext u v
-    simpa [B, Matrix.mul_apply] using congrFun (congrFun hA (f u)) (f v)
+    exact congrArg (fun M ↦ M.submatrix f f) hA
   obtain ⟨y, hy_norm, hy_dil, hy_form⟩ :=
     Matrix.unitaryGroupOf.exists_norm_sub_one_le_and_conj_dilates
       hJ.isHermitian hJ.mul_self hB hc.le x
   refine ⟨y, by simpa [dist_eq_norm] using hy_norm, ?_, fun v w hv hw ↦ ?_⟩
   · -- The dilation scales each column of `B`, hence every column in their span, including `A`.
     have h_range : Set.range B.col = (s : Set (n → ℂ)) := by
-      ext v
-      exact ⟨fun ⟨u, hu⟩ ↦ hu ▸ hf u ▸ u.2, fun hv ↦ ⟨⟨v, hv⟩, hf ⟨v, hv⟩⟩⟩
+      rw [show B.col = (Subtype.val : s → n → ℂ) from funext hf, Subtype.range_coe]
     have h_span (j : m) : A.col j ∈ Submodule.span ℂ (Set.range B.col) := by
       rw [h_range]
       exact hs_span ▸ Submodule.subset_span ⟨j, rfl⟩
     exact mul_eq_smul_of_submatrix_eq_smul h_span hy_dil
   · -- Every column of `v` and `w` is `J`-orthogonal to the columns of `B`.
     have h_orth (z : Matrix n n ℂ) (hz : Aᴴ * (J * z) = 0) (k : n) : (Bᴴ * J) *ᵥ z.col k = 0 := by
-      have hBz : (Bᴴ * J) * z = 0 := by
-        rw [Matrix.mul_assoc]
-        ext u r
-        simpa [B, Matrix.mul_apply] using congrFun (congrFun hz (f u)) r
-      ext u
-      simpa [Matrix.mul_apply, Matrix.mulVec, dotProduct] using congrFun (congrFun hBz u) k
+      rw [← col_mul_eq_mulVec_col, Matrix.mul_assoc]
+      exact congrArg (fun M ↦ (M.submatrix f id).col k) hz
     ext i j
     simpa [Matrix.mul_apply, Matrix.mulVec, dotProduct] using
       hy_form (v.col j) (w.col i) (h_orth v hv j) (h_orth w hw i)

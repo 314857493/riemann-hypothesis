@@ -85,9 +85,7 @@ lemma isUnit_geom_sum {x : Ainf} {m : ℕ} (hx : ¬IsUnit (x - 1)) (hm : ¬p ∣
   have h_complete : IsAdicComplete (span {x - 1}) Ainf := isAdicComplete_span_singleton hx
   have hm_unit : IsUnit (m : Ainf) := by
     simp [Ainf.isUnit_iff_isUnit_constantCoeff, CharP.isUnit_natCast_iff (out : p.Prime), hm]
-  have h_sum : x - 1 ∣ ∑ i ∈ .range m, x ^ i - m := by
-    simpa using (Finset.range m).dvd_sum fun i _ ↦ sub_one_dvd_pow_sub_one x i
-  exact isUnit_of_dvd_sub hm_unit h_sum
+  exact isUnit_of_dvd_sub hm_unit (sub_one_dvd_geom_sum_sub x m)
 
 /-- Lifting the exponent. Let f: A_inf → R be a surjective ring map, v a non-unit dividing x − 1,
 with p·f(x − 1)·f(v) dividing f(x − 1)^p. For n ≠ 0, f(x^n − 1) divides p^{v_p(n)} f(x − 1). -/

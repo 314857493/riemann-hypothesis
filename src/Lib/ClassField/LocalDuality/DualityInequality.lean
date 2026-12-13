@@ -62,8 +62,7 @@ lemma Cohomology.char_eq_zero_of_cyclicClass_eq_zero {χ : QZChar Γ}
   -- The class with invariant `χ g` dies over the fixed field of `ker χ`, since restriction
   -- multiplies the invariant by the index. So it is a symbol `(χ, w)`, hence zero.
   have h_index : (ker χ).index • χ.val g = 0 :=
-    congrArg Multiplicative.toAdd
-      (by simpa using (ker χ).pow_index_mem g : toHom χ g ^ (ker χ).index = 1)
+    congrArg Multiplicative.toAdd (toHom_pow_index_ker χ g)
   obtain ⟨w, hw⟩ : ∃ w : kˣ, classOfInvariant Γ k A (χ.val g) = cyclicClass _ χ
     (ofBase Γ Ω (.ofMul w)) :=
     ((cyclicClass_spec χ).1 _).mp (resH2_classOfInvariant_eq_zero _ h_index)

@@ -1024,6 +1024,16 @@ lemma integral_mul_formLift_swap (hφ : IsArrow K e e' φ) {ε : GInf E s → �
   simpa only [hφ.coe_formLift, h_swap.coe_formLift] using
     K.integral_mul_lift_eq_integral_mul_lift_swap (hφ y).left (h_swap z).left
 
+/-- Multiplying the lift by a scalar gives its transpose the same weight. -/
+lemma integral_mul_smul_formLift_swap (hφ : IsArrow K e e' φ) {ε : GInf E s → ℂ} {ε' : GInf E t → ℂ}
+    (h_swap : IsArrow K.swap ε' ε φ) (c : ℂ) (y : S.Form e) (z : T.Form ε') :
+    ∫ g : G E t, z g * (c • formLift K e e' φ y) g ∂T.quotMeasure =
+      ∫ g : G E s, (c • formLift K.swap ε' ε φ z) g * y g ∂S.quotMeasure := by
+  rw [← map_smul]
+  refine (hφ.integral_mul_formLift_swap h_swap (c • y) z).trans ?_
+  congr 1 with g
+  exact mul_right_comm c (y g) _
+
 /-- If φ is an arrow e → e' and, for the swapped kernel, an arrow between the conjugate types, then
 ⟨L_φ y, x⟩ = ⟨y, conj(Lᵗ_φ conj(x))⟩, where L_φ is the lift and Lᵗ_φ the transposed lift by φ. So
 the adjoint of the lift is the descent x ↦ conj(Lᵗ_φ conj(x)). -/

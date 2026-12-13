@@ -242,16 +242,6 @@ lemma descentPairing_levelTranslate (h : O.levelGroup) (Ψ : (n × r → 𝔸f E
     _ = descentPairing u P g Ψ' (O.levelChar h • y) := by simp
     _ = descentPairing u P g Ψ y := descentPairing_translate u P g k Ψ h_level
 
-/-- The block datum `O.blockDatum` is the vector `Ψ_bl ⊗ vac` with the function
-`Ψ_bl = residueDatum O.placeAt O.residueBlockDatum` at the places of `O` and the vacuum
-elsewhere. -/
-lemma blockDatum_val :
-    O.blockDatum.val = schrodingerOp (O.W.hom (stdSpace E n)) O.places
-      (residueDatum O.placeAt O.residueBlockDatum) (vacElem (O.W.hom (stdSpace E n))) := by
-  have h_places : (O.levelModulus 2).places = O.places := places_levelModulus
-  rw [← liftFn_eq_residueDatum h_places, ← h_places]
-  rfl
-
 /-- Let `O` be a descent pair, `W = O.W` its hermitian space of rank `r` and `V = stdSpace E n` the
 standard space of rank `n`. The group `U(W) × U(V)` acts by the Weil representation `pairWeil`,
 twisted by the character `O.charW` of `U(1)`, on data on `Hom(W, V)`; the argument `((1, A), 1, 1)`
@@ -467,11 +457,12 @@ lemma sum_blockAction_eq_zero {y : O.FormV} [DecidableEq O.TwistIndex]
     simp_rw [blockAction_mulSingle_inr]
     rw [← sum_smul, sum_inv_det_hyperplaneGroup_eq_zero hχ hl, zero_smul]
 
+omit [DecidableEq O.ChosenIndex] in
 /-- Given a row `l` at the place `O.placeAt j` and an element `s = 1 + v₀ λ` in its hyperplane
 group over the residue field, there is an integral lift `v` of `v₀` and an element `h` of
 `stdLevel E n` whose local component is `rowShear O.incl v l` at `O.placeAt j` and `1` at the
 other places of `O`, with the corresponding reductions modulo the maximal ideals. -/
-private lemma exists_stdLevel_rowShear [DecidableEq O.TwistIndex]
+private lemma exists_stdLevel_rowShear
     {j : O.ChosenIndex ⊕ O.TwistIndex} {l : n → LocInt (O.placeAt j)}
     {s : GL r (ResField (O.placeAt j))}
     (hs : s ∈ hyperplaneGroup fun b : r ↦ residue (LocInt (O.placeAt j)) (l (O.incl b))) :
@@ -483,6 +474,7 @@ private lemma exists_stdLevel_rowShear [DecidableEq O.TwistIndex]
       (∀ i : O.ChosenIndex ⊕ O.TwistIndex, i ≠ j → h.val.atPlace (O.placeAt i) = 1) ∧
       (stdLevel.reduceAt (O.placeAt j) h).val = rowShear O.incl (res ∘ v) (res ∘ l) ∧
       ∀ i : O.ChosenIndex ⊕ O.TwistIndex, i ≠ j → stdLevel.reduceAt (O.placeAt i) h = 1 := by
+  classical
   intro res
   obtain ⟨v₀, hs⟩ : ∃ v₀, s.val = 1 + vecMulVec v₀ ((res ∘ l) ∘ O.incl) := hs
   obtain ⟨v, rfl⟩ : ∃ v, res ∘ v = v₀ := residue_surjective.comp_left _

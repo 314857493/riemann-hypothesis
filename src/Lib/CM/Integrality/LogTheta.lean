@@ -572,6 +572,18 @@ lemma subst_mem_multiSeriesRing (μ : I → X → ℂ_[p]) {v : PowerSeries ℂ_
 
 variable (C)
 
+/-- The integral formal group law in the parameter `y = translatedY`, in two variables. -/
+lemma exists_translatedY_add [PrimeSevenModEight d] :
+    let y := taylorVia ιₚ C.translatedY
+    ∃ G : MvPowerSeries (Fin 2) (valRingCp p),
+      y.subst (MvPowerSeries.X (R := ℂ_[p]) (0 : Fin 2) + MvPowerSeries.X 1) =
+        (seriesToCp G).subst (fun i ↦ y.subst (MvPowerSeries.X i)) := by
+  obtain ⟨G, hG⟩ := (valRingCp p).subtype.exists_map_subst_eq_subst_add_of_cubic_series
+    ⟨ιₚ C.a₁, C.norm_a₁_le_one⟩ (C.constantCoeff_taylorVia_translatedX (p := p))
+    C.isSeriesGenerator_translatedY.constantCoeff_eq_zero (C.taylorVia_curve_eq ιₚ)
+    (C.derivative_taylorVia_translatedY ιₚ)
+  exact ⟨G, hG.symm.trans (congrArg (seriesToCp G).subst (by funext i; fin_cases i <;> rfl))⟩
+
 /-- Let `d` be a prime that is 7 modulo 8 and `ιₚ : ℂ → ℂ_[p]` a `p`-adic place. Let `y(z)` be the
 Taylor series at `0` of `translatedY`, `y(z) = ½(℘′(z + t) − a₁x(z))` with `x(z) = ℘(z + t) − ℘(t)`,
 with coefficients mapped to `ℂ_[p]` by `ιₚ`. The group law is integral: `y(z₀ + z₁)` lies in
@@ -581,19 +593,13 @@ the integrality of the formal group law of a Weierstrass curve (Silverman, The A
 Elliptic Curves, IV.1 and IV.2) for the cubic of `C`, proved by Euler's addition formula. -/
 lemma translatedY_add_mem_multiSeriesRing [PrimeSevenModEight d] :
     (taylorVia ιₚ C.translatedY).subst (linearSeries 1) ∈ C.multiSeriesRing !![1, 0; 0, 1] := by
-  obtain ⟨G, hG⟩ := (valRingCp p).subtype.exists_map_subst_eq_subst_add_of_cubic_series
-    ⟨ιₚ C.a₁, C.norm_a₁_le_one⟩ (C.constantCoeff_taylorVia_translatedX (p := p))
-    C.isSeriesGenerator_translatedY.constantCoeff_eq_zero (C.taylorVia_curve_eq ιₚ)
-    (C.derivative_taylorVia_translatedY ιₚ)
-  have h_sum : linearSeries (1 : Fin 2 → ℂ_[p]) = MvPowerSeries.X 0 + MvPowerSeries.X 1 := by
-    simp [linearSeries, Fin.sum_univ_two]
-  have h_args : (fun i : Fin 2 ↦ (taylorVia ιₚ C.translatedY).subst
-      (linearSeries (!![1, 0; 0, 1] i))) =
-      ![(taylorVia ιₚ C.translatedY).subst (MvPowerSeries.X 0 : MvPowerSeries (Fin 2) ℂ_[p]),
-        (taylorVia ιₚ C.translatedY).subst (MvPowerSeries.X 1)] := by
-    funext i
+  obtain ⟨G, hG⟩ := C.exists_translatedY_add (p := p)
+  have h_args (i : Fin 2) : linearSeries (!![1, 0; 0, 1] i : Fin 2 → ℂ_[p]) =
+      MvPowerSeries.X i := by
     fin_cases i <;> simp [linearSeries, Fin.sum_univ_two]
-  exact C.mem_multiSeriesRing_iff.2 ⟨G, by simpa only [h_sum, h_args] using hG⟩
+  refine C.mem_multiSeriesRing_iff.2 ⟨G, ?_⟩
+  simp only [h_args]
+  simpa [linearSeries, Fin.sum_univ_two] using hG.symm
 
 end CMLattice
 

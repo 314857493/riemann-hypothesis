@@ -380,19 +380,23 @@ lemma New.Variety.CutsOutLocus.exists_lift_near_prime {k A B σ : Type} [Field k
   · simpa only [θ, q, aevalTower_C, aeval_X, Function.comp_apply] using h_fac (.C (X j))
   · simpa only [surjInv_eq h_surj x, Function.comp_apply] using h_fac (surjInv h_surj x)
 
-/-- Suppose that some solution `v` of the homogeneous equations of `g` has `v i ≠ 0`. Then every
-solution `u` whose coordinate `u i` is a unit is a coordinate vector of a point of `Y`. -/
+/-- A solution of the homogeneous equations of `g` with a unit coordinate is a coordinate
+vector of a point of `Y`. -/
 lemma New.Variety.CutsOutLocus.exists_point_of_isUnit_coord {k ι F : Type} [Field k] [Field F]
     {R : CommRingCat} [Algebra R k] [Finite ι] [Algebra k F] {Y : Over (AlgebraicGeometry.Spec R)}
     {L : LineBundle Y.left ι} [Fact (L.IsProjEmbedding Y.hom)] {ξ : PointsIn Y (CommAlgCat.of k F)}
-    {g : ι → F} (hξ : IsCoordsWithUnit L ξ g) {A C : CommAlg k} {v : ι → A} {u : ι → C} {i : ι}
-    (hv : IsHomogeneousSolution k g v) (hi : v i ≠ 0) (hu : IsHomogeneousSolution k g u)
-    (h_unit : IsUnit (u i)) :
+    {g : ι → F} (hξ : IsCoordsWithUnit L ξ g) {C : CommAlg k} {u : ι → C} {i : ι}
+    (hu : IsHomogeneousSolution k g u) (h_unit : IsUnit (u i)) :
     ∃ y : PointsIn Y C, IsCoordsWithUnit L y u := by
-  -- the point is the image of the universal point of `IsCoordsWithUnit.exists_universal_chart`
-  obtain ⟨D, y, j, G, -, h_rep⟩ := hξ.exists_universal_chart hv hi
-  obtain ⟨φ, -, hφ⟩ := h_rep hu h_unit
-  exact ⟨y.map φ, hφ⟩
+  rcases subsingleton_or_nontrivial C with hC | hC
+  · -- Over the zero ring, transport the given point along the unique algebra map.
+    let f : CommAlgCat.of k F ⟶ C := ConcreteCategory.ofHom (Classical.arbitrary _)
+    have h_coords : (fun j ↦ f (g j)) = u := Subsingleton.elim _ _
+    exact ⟨ξ.map f, h_coords ▸ hξ.comp f⟩
+  · -- The unit coordinate is nonzero, so the solution itself selects the universal chart.
+    obtain ⟨D, y, j, G, -, h_rep⟩ := hξ.exists_universal_chart hu h_unit.ne_zero
+    obtain ⟨φ, -, hφ⟩ := h_rep hu h_unit
+    exact ⟨y.map φ, hφ⟩
 
 /-- The Galois cover of a Noether normalisation, as a functor on `k`-algebras. A point over `A` is
 a family `y` of points of `Y` indexed by `G` with a map `v : B → A` of `k`-algebras, such that
@@ -417,14 +421,14 @@ private def New.Variety.CutsOutLocus.galoisCover {k ι G : Type} [Field k] {R : 
 ideal of `A`, and let `v` from `B` to the residue field of `m` be the reduction of a map of sets
 `s : B → A`, with `v ∘ f ∘ X` the reduction of `w`. If the forms `Λ` take `c` to `f ∘ X`, then for
 some `i` the entry `(v ∘ c) i` is nonzero, and so `s (c i) ∉ m`. -/
-private lemma New.Variety.CutsOutLocus.exists_coord_ne_zero_and_notMem {k ι : Type} [Field k]
+private lemma New.Variety.CutsOutLocus.exists_coord_notMem {k ι : Type} [Field k]
     {d : ℕ} {Λ : Fin (d + 1) → ↥(homogeneousSubmodule ι k 1)} {B : CommAlg k}
     {f : MvPolynomial (Fin (d + 1)) k →ₐ[k] B} {c : ι → B} (hc : evalForms Λ c = f ∘ X)
     {A : CommAlg k} (m : Ideal A) [hm : m.IsPrime] {w : Fin (d + 1) → A}
     (hw : span (Set.range w) = ⊤) {s : B → A} {v : B →ₐ[k] m.ResidueField}
     (hv : v ∘ f ∘ X = algebraMap A m.ResidueField ∘ w)
     (hv_s : ∀ y : B, v y = algebraMap A m.ResidueField (s y)) :
-    ∃ i : ι, (v ∘ c) i ≠ 0 ∧ s (c i) ∉ m := by
+    ∃ i : ι, s (c i) ∉ m := by
   -- `v ∘ c` does not vanish: otherwise the forms `Λ` vanish there, so the entries of `w` lie
   -- in `m`.
   have h_ne : v ∘ c ≠ 0 := by
@@ -438,7 +442,7 @@ private lemma New.Variety.CutsOutLocus.exists_coord_ne_zero_and_notMem {k ι : T
       exact fun j ↦ algebraMap_residueField_eq_zero.mp (congrFun h_forms j)
     exact hm.ne_top (eq_top_mono h_le hw)
   obtain ⟨i, hi⟩ := ne_iff.mp h_ne
-  exact ⟨i, hi, fun h_mem ↦ hi ((hv_s _).trans (algebraMap_residueField_eq_zero.mpr h_mem))⟩
+  exact ⟨i, fun h_mem ↦ hi ((hv_s _).trans (algebraMap_residueField_eq_zero.mpr h_mem))⟩
 
 /-- Let `L` embed `Y` in projective space, and let `ξ` be an `F`-point of `Y` with coordinates `g`,
 some `g i` a unit. Take a prime `m` of a test ring `A`, i.e. `A` is reduced and absolutely
@@ -472,8 +476,8 @@ lemma New.Variety.CutsOutLocus.exists_cover_point_near_prime {k ι F G : Type} [
       (isUnit_iff_ne_zero.mpr (mt algebraMap_residueField_eq_zero.mp ha))
   -- In the residue field each `v ∘ b σ` has a nonzero entry, at an index `i σ`; the lift of that
   -- entry does not lie in `m`.
-  choose i hi h_notMem using fun σ : G ↦
-    exists_coord_ne_zero_and_notMem (hb_forms σ) m hw hv hv_s
+  choose i h_notMem using fun σ : G ↦
+    exists_coord_notMem (hb_forms σ) m hw hv hv_s
   refine ⟨a * ∏ σ : G, s (b σ (i σ)), m.primeCompl.mul_mem ha (prod_mem fun σ _ ↦ h_notMem σ),
     fun C ψ h_unit ↦ ?_⟩
   rw [map_mul, map_prod, IsUnit.mul_iff, IsUnit.prod_univ_iff] at h_unit
@@ -481,8 +485,7 @@ lemma New.Variety.CutsOutLocus.exists_cover_point_near_prime {k ι F G : Type} [
   obtain ⟨v', hv', hv'_s⟩ := h_lift C ψ.hom ha_unit
   have h_unit' (σ : G) : IsUnit (v' (b σ (i σ))) := (hv'_s _).symm ▸ h_unit_s σ
   have h_point (σ : G) : ∃ y : PointsIn Y C, IsCoordsWithUnit L y (v' ∘ b σ) :=
-    exists_point_of_isUnit_coord (A := .of k m.ResidueField) (v := v ∘ b σ) (u := v' ∘ b σ) hξ
-      ((hb_hom σ).map v) (hi σ) ((hb_hom σ).map v') (h_unit' σ)
+    exists_point_of_isUnit_coord hξ ((hb_hom σ).map v') (h_unit' σ)
   choose y hy using h_point
   exact ⟨y, v', hy, hv'⟩
 

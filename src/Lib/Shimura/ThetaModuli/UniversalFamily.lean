@@ -138,16 +138,15 @@ private lemma valuation_thetaCoord_torsionLift_le (l i k : D.dualTorsion)
     let ω : D.levelTorsion := ⟨l, D.dualTorsion_le_levelTorsion l.property⟩
     v (x.thetaCoord i (x.torsionLift ω)) ≤ v (x.thetaCoord k (x.torsionLift ω)) := by
   intro ω
-  -- Up to a factor `e` that does not depend on `j`, the coordinate `j` of the level point `ω = l`
-  -- has the size of the theta constant at `l + j`: the shift formula, evaluated at `0`, under `v`.
-  let e : ℂ := Complex.exp (-(x.automorphyForm (x.torsionLift ω) (x.torsionLift ω) / 2))
-  have h_law (j : D.dualTorsion) :
-      v e * v (x.thetaCoord j (x.torsionLift ω)) = v (x.thetaCoord (l + j) 0) := by
-    simpa [e, ω, thetaShift, valuation_multiplier_mul_bicharacter_eq_one, PeriodMap.torsionLift]
-      using
-      congrArg (fun f ↦ v (f 0)) (x.thetaShift_thetaCoord (frameTorsionClass_ratLift l.val) j)
-  rw [← mul_le_mul_iff_right₀ (a := v e) (by simp [e, pos_iff_ne_zero]), h_law, h_law]
-  exact h_const
+  -- At zero the translation law scales both theta constants by the same valuation.
+  have h_shift (j : D.dualTorsion) : v (x.thetaCoord j (x.torsionLift ω)) =
+      v (Complex.exp (x.automorphyForm (x.torsionLift ω) 0 +
+        x.automorphyForm (x.torsionLift ω) (x.torsionLift ω) / 2)) *
+        v (x.thetaCoord (l + j) 0) := by
+    simpa only [zero_add, map_mul, x.valuation_multiplier_mul_bicharacter_eq_one, one_mul] using
+      congrArg v (x.thetaCoord_add_torsionLift l j 0)
+  rw [h_shift i, h_shift k]
+  exact mul_le_mul_of_nonneg_left h_const zero_le
 
 /-- The peak pattern at the closed point of an arc. Let `x` have good reduction for `v`, with
 `v (#T) = 1`. Let `p ω` be the theta coordinates of the level point `ω` of `x`, taken at its lift

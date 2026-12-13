@@ -331,20 +331,29 @@ lemma exists_frobE_dvd_smul_sum_sub_sum :
       simp only [h_avg, smul_sum, h_term]
     simpa [avg, frobE_dvd_iff, sub_eq_zero] using h_fix
   intro m
+  have h_smul_term (γ : k.subgroup) (r : Ainf) :
+      toGp γ.val • thetaPhiInv a (w m • r) = thetaPhiInv a (w m • (toGp γ.val • r)) := by
+    rw [← thetaPhiInv_smul, smul_def', smul_def', smul_mul', (fixes γ).1 (w m)]
   by_cases h_dvd : p ^ a ∣ m
   · -- `z ^ p ^ a = φ ^ a z` has image `θ z`, which all of `k.galMonoid` fixes
     obtain ⟨n, hn⟩ := h_dvd
-    simp only [avg, term, hn, pow_mul, ← phi_pow_smul_z]
-    simp [smul_def', ← thetaPhiInv_smul, fixes]
+    have h_fix_term (γ : k.subgroup) : toGp γ.val • term m = term m := by
+      rw [show term m = thetaPhiInv a (w m • k.z.val ^ m.val) from rfl, h_smul_term, hn, pow_mul,
+        ← phi_pow_smul_z]
+      simp only [smul_pow', smul_def', map_mul, map_pow, thetaPhiInv_smul, thetaPhiInv_phi_pow,
+        (fixes γ).2]
+    simp only [avg, smul_sum, h_fix_term]
   · -- `ζ ^ m ≠ 1` and `a ≤ cost a 0`, so the geometric sum vanishes, and both sides with it
     let ζ : OC := thetaPhiInv a (WittVector.teichmuller p epsTilt)
     have h_geom : ∑ l : Fin (p ^ cost a 0), (ζ ^ m.val) ^ l.val = 0 :=
       sum_pow_eq_zero_of_isPrimitiveRoot (isPrimitiveRoot_thetaPhiInv_teichmuller_epsTilt a)
         (pow_dvd_pow p (by simp +arith [cost])) h_dvd
     have h_eigen (l : ℕ) : toGp (t l).val • term m = (ζ ^ m.val) ^ l * term m := by
-      simp [ht, ζ, term, pow_right_comm _ _ m.val, ← thetaPhiInv_smul, mul_pow, smul_def', fixes,
-        mul_left_comm]
-    simp [avg, h_eigen, ← sum_mul, h_geom]
+      rw [show term m = thetaPhiInv a (w m • k.z.val ^ m.val) from rfl, h_smul_term, smul_pow',
+        ht l]
+      simp only [ζ, mul_pow, smul_def', map_mul, map_pow]
+      ring
+    simp only [avg, h_eigen, ← sum_mul, h_geom, zero_mul, smul_zero]
 
 namespace JumpLattice
 
@@ -722,7 +731,10 @@ lemma span_kisinLoc : span Ainf (L.kisinLoc : Set L.Ambient) = L.kisinLocAinf :=
     let f : L.Ambient →ₗ[Ainf] L.Ambient := k.frobEUnit a ^ (-1 : ℤ) • LinearMap.id
     have h_maps : MapsTo f L.kisinLoc L.kisinLoc :=
       fun z hz ↦ frobEUnit_zpow_smul_mem_kisinLoc_iff.2 hz
-    simpa [f, ← frobEUnit_smul] using mapsTo_span h_maps hy
+    have h_mem : f ((k.frobE a).val • y) ∈ span Ainf (L.kisinLoc : Set L.Ambient) :=
+      mapsTo_span h_maps hy
+    rwa [LinearMap.smul_apply, LinearMap.id_apply, ← frobEUnit_smul, zpow_neg_one,
+      inv_smul_smul] at h_mem
   exact span_eq_of_le _ (fun x ↦ mem_kisinLocAinf_of_mem_kisinLoc)
     fun x hx ↦ saturateBy_induction hx h_base h_step
 
@@ -754,10 +766,12 @@ lemma valueAt_mem_valueField (hμ : μ ∈ L.forms) (hx : x ∈ L.kisinLoc) :
   -- be solved for `valueAt a μ x` in the field `valueField a`.
   obtain ⟨r, hr, hrx⟩ : ∃ r ∈ nonZeroDivisors Ainf, r • (φ ^ a)⁻¹ • x ∈ L.ainfLattice :=
     smul_mem_fracSpan (φ ^ a)⁻¹ (kisinLocAinf_le_fracSpan (mem_kisinLocAinf_of_mem_kisinLoc hx))
+  have h_mem : tau ^ L.jumpBound • r • (φ ^ a)⁻¹ • x ∈ L.kisinLocAinf :=
+    mem_saturateBy_of_mem (tau_pow_jumpBound_smul_mem_kisinAinf_of_mem_ainfLattice hrx)
+  rw [← span_kisinLoc] at h_mem
   obtain ⟨n, t, v, hv⟩ : ∃ (n : ℕ) (t : Fin n → Ainf) (v : Fin n → L.kisinLoc),
       ∑ l : Fin n, t l • (v l).val = tau ^ L.jumpBound • r • (φ ^ a)⁻¹ • x :=
-    mem_span_set'.1 (span_kisinLoc.ge
-      (mem_saturateBy_of_mem (tau_pow_jumpBound_smul_mem_kisinAinf_of_mem_ainfLattice hrx)))
+    mem_span_set'.1 h_mem
   let ρ : Ainf := φ ^ a • (tau ^ L.jumpBound * r)
   have hρx : ρ • x = ∑ l : Fin n, (φ ^ a • t l) • φ ^ a • (v l).val := by
     simpa [ρ, smul_sum, frobGroup_smul_smul, smul_smul] using
@@ -771,13 +785,17 @@ lemma valueAt_mem_valueField (hμ : μ ∈ L.forms) (hx : x ∈ L.kisinLoc) :
     let b : Option (Fin n) → Ainf := fun l ↦ l.elim (-ρ) fun l ↦ φ ^ a • t l
     have hw : ∀ l : Option (Fin n), w l ∈ L.kisinLoc :=
       Option.forall.2 ⟨hx, fun l ↦ phi_pow_smul_mem_kisinLoc (v l).prop⟩
-    have h_zero : ∑ l, b l • w l = 0 := by simpa [b, w, neg_add_eq_zero] using hρx
-    simpa [b, w, neg_add_eq_zero] using sum_map_smul_eq_zero_of_mem_kisinLoc f hw h_zero
+    have h_zero : ∑ l, b l • w l = 0 := by
+      simpa only [Fintype.sum_option, b, w, Option.elim, neg_smul, neg_add_eq_zero] using hρx
+    simpa only [Fintype.sum_option, b, w, Option.elim, map_neg, neg_smul, neg_add_eq_zero] using
+      sum_map_smul_eq_zero_of_mem_kisinLoc f hw h_zero
   have h_val : valueAt a μ x =
       (phiInvToBdR a (f ρ))⁻¹ * ∑ l : Fin n, phiInvToBdR a (f (φ ^ a • t l)) * μ (v l) := by
-    have h_phi (y : L.Ambient) : valueAt a μ (φ ^ a • y) = μ y := by simp [valueAt]
+    have h_phi (y : L.Ambient) : valueAt a μ (φ ^ a • y) = μ y := by
+      rw [valueAt_def, inv_smul_smul]
     rw [eq_inv_mul_iff_mul_eq₀ (by simpa using hf)]
-    simpa [smul_eq_val_smul, h_phi] using congrArg (valueAt a μ) h_rel
+    simpa only [smul_eq_val_smul, map_smulₛₗ, map_sum, smul_eq_mul, h_phi] using
+      congrArg (valueAt a μ) h_rel
   have h_field (l : Fin n) : μ (v l) ∈ valueField a := by
     obtain ⟨-, h_values⟩ := (v l).prop
     exact valueField_zero_le (h_values μ hμ)

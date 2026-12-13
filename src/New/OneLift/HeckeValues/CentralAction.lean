@@ -214,10 +214,8 @@ private lemma sum_normalizedCentralOp_inv_kernelForm
   have h_rep (c : StdClasses Y.chosenLevel) : Y.kernelForm c.out = Y.kernelForm (s c) := by
     simpa [hs] using Y.kernelForm_invariant.elim apply_doubleCoset_out (s c)
   have h_lift : Y.trivialLift = ∑ c : StdClasses Y.chosenLevel, Y.kernelForm (s c) := by
-    rw [trivialLift, stdClassSum, classSum, finsum_eq_sum_of_fintype]
-    refine Finset.sum_congr rfl fun c _ ↦ ?_
-    rw [h_aut, h_rep]
-    simp
+    rw [trivialLift, stdClassSum, classSum_eq_sum_of_free h_aut]
+    exact Finset.sum_congr rfl fun c _ ↦ h_rep c
   rw [← Y.normalizedCentralOp_trivialLift g⁻¹, h_lift, map_sum]
   simp only [normalizedCentralOp_kernelForm, mul_comm' g]
 

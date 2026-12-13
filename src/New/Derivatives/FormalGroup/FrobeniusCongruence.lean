@@ -166,7 +166,8 @@ lemma exists_rescale_theta_eq_pow_mul_aeval (hp : chiK d p ≠ 1) :
   · obtain ⟨k, _⟩ : Odd (primeNorm d p) := odd_primeNorm hp
     have h_deg : 2 * R.natDegree ≤ primeNorm d p := hR.two_mul_natDegree_le
     grind [Polynomial.natDegree_map]
-  · rw [← hR.taylorVia_eq, taylorVia, taylorVia, taylorAtZero_comp_mul, rescale_map]
+  · rw [← hR.taylorVia_eq]
+    exact (taylorVia_comp_mul_rescale (p := p) C.θ (piPrime d p)).symm
 
 /-- Let `d ≡ 7` modulo `8` be a prime and `p` any prime. Then
 `|π_p| |g_n| ≤ 1` for the `n`-th coefficient `g_n` of `g` and `n < q_p`. -/

@@ -387,6 +387,14 @@ lemma IsIntMatrix.mul {N : Matrix n l A} (hM : IsIntMatrix R M) (hN : IsIntMatri
     IsIntMatrix R (M * N) :=
   fun i j ↦ R.sum_mem fun k _ ↦ R.mul_mem (hM i k) (hN k j)
 
+/-- Right multiplication by an integral matrix with an integral right inverse preserves and
+reflects integrality. -/
+lemma IsIntMatrix.mul_right_iff [Fintype l] [DecidableEq n] {P : Matrix n l A} {Q : Matrix l n A}
+    (hP : IsIntMatrix R P) (hQ : IsIntMatrix R Q) (hPQ : P * Q = 1) (M : Matrix m n A) :
+    IsIntMatrix R (M * P) ↔ IsIntMatrix R M := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.mul hP⟩
+  simpa only [Matrix.mul_assoc, hPQ, Matrix.mul_one] using h.mul hQ
+
 variable [DecidableEq n] (R M) (g : Aˣ) [StarRing A] [TopologicalSpace A]
 
 /-- The subring R is stable under the involution of A. -/
@@ -517,6 +525,13 @@ lemma HasLeftInv.of_mul {l : Type*} [Fintype l] {Y : Matrix l n R} {X : Matrix n
 
 /-- The matrix X has entries in the subring O and a left inverse with entries in O. -/
 def IsPrimitiveMatrix : Prop := IsIntMatrix O X ∧ ∃ L : Matrix k n R, IsIntMatrix O L ∧ L * X = 1
+
+/-- If `L` is an integral left inverse of `Y * X`, then `L * Y` is one of `X`. -/
+lemma IsPrimitiveMatrix.of_mul {l : Type*} [Fintype l] {O : Subring R} {Y : Matrix l n R}
+    {X : Matrix n k R} (h : IsPrimitiveMatrix O (Y * X)) (hY : IsIntMatrix O Y)
+    (hX : IsIntMatrix O X) : IsPrimitiveMatrix O X := by
+  obtain ⟨-, L, hL, hLX⟩ := h
+  exact ⟨hX, L * Y, hL.mul hY, (Matrix.mul_assoc L Y X).trans hLX⟩
 
 /-- A primitive matrix has a left inverse over the ambient ring. -/
 lemma IsPrimitiveMatrix.hasLeftInv {O : Subring R} {X : Matrix n k R}

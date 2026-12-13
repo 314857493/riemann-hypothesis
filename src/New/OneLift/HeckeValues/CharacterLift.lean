@@ -637,11 +637,10 @@ lemma LValueData.map_blockDatum {E n : Type} [Field E] [CMType E] [WeilData E] [
   -- are the same function with values `0` and `1`, which `σ` fixes.
   let ΨX : (n × Unit → 𝔸f E) → ℂ := residueDatum X.placeAt X.descentPair.residueBlockDatum
   let ΨY : (n × Unit → 𝔸f E) → ℂ := residueDatum Y.placeAt Y.descentPair.residueBlockDatum
-  have hX_block : X.descentPair.blockDatum.val = V.schrodingerOp X.places ΨX V.vacElem := by
-    simp only [DescentPair.blockDatum, places_levelModulus, liftFn_eq_residueDatum, V, ΨX]
+  have hX_block : X.descentPair.blockDatum.val = V.schrodingerOp X.places ΨX V.vacElem :=
+    DescentPair.blockDatum_val
   have hY_block : Y.descentPair.blockDatum.val = V.schrodingerOp X.places ΨY V.vacElem := by
-    rw [← hY_places]
-    simp only [DescentPair.blockDatum, places_levelModulus, liftFn_eq_residueDatum, V, ΨY]
+    rw [← hY_places, DescentPair.blockDatum_val]
   have hΨ_conj : σ ∘ ΨX = ΨY := by
     obtain ⟨S, d, μ, ψ, hμ_weight, h_card, hψ_unramified⟩ := Y
     obtain rfl : S = X.toLevelPlaces := hY_places

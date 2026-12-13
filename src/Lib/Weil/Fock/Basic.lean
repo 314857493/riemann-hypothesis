@@ -617,24 +617,18 @@ def polyVector (ε : ι → ℤˣ) : MvPolynomial ι ℂ →ₗ[ℂ] fockSpace �
   LinearMap.codRestrict (modelSubmodule (realHeisenberg ε))
     (LinearMap.pi fun x ↦ (aeval (holomorphicCoord ε x)).toLinearMap.smulRight (realVac x))
     fun P ↦ by
-      induction P using induction_on with
-      | C c =>
-        convert (c • vacVector).property
-        ext
-        simp
-      | add => aesop
-      | mul_X P i hP =>
-        -- The derivative along `holomorphicCoord ε (Pi.single i c)` is the vector of the polynomial
-        -- `conj c • X i * P - c • pderiv i P`, for either sign of `i`. Multiply by `c / 2` and add
-        -- the cases `c = 1` and `c = I`: the terms `pderiv i P` cancel.
-        have h_deriv (c : ℂ) : (c / 2) • ((fun x : ι → ℂ ↦ eval (holomorphicCoord ε x)
-            (heisenbergDeriv ε (holomorphicCoord ε (Pi.single i c)) P)) * realVac) ∈
-              modelSubmodule (realHeisenberg ε) :=
-          (modelSubmodule _).smul_mem _ (exists_hasDerivAt_realHeisenbergOp _ hP).1
-        convert add_mem (h_deriv 1) (h_deriv I)
-        ext
-        simp_all [heisenbergDeriv, holomorphicCoord_eq, sum_eq_single i]
-        split <;> simp_all [units_ne_iff_eq_neg, raiseOp, lowerOp] <;> grind [I_sq]
+      -- Tau Ceti's polynomial vector satisfies the same reproducing identity.
+      have h_coord (x : ι → ℂ) : TauCeti.Fock.holomorphicCoord ε x = holomorphicCoord ε x := by
+        funext i
+        simp [holomorphicCoord_eq, TauCeti.Fock.holomorphicCoord_apply, Complex.star_def]
+      let v := TauCeti.Fock.polyVector ε P
+      change (fun x ↦ eval (holomorphicCoord ε x) P * realVac x) ∈ modelSubmodule (realHeisenberg ε)
+      have h_poly (x : ι → ℂ) : v x = eval (holomorphicCoord ε x) P * realVac x := by
+        simp only [v, TauCeti.Fock.polyVector_apply, h_coord, gaussian_eq_realVac]
+      rw [← funext h_poly]
+      exact ⟨by simpa only [measure_eq_normalizedVolume] using v.integrable, fun x ↦ by
+        simpa only [measure_eq_normalizedVolume, gaussian_eq_realVac, heisenbergDatum_apply_eq_beta]
+          using v.integral_mul_kernel x⟩
 
 instance : Coe (MvPolynomial ι ℂ) (fockSpace ε) := ⟨polyVector ε⟩
 

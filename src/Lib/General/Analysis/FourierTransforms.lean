@@ -322,6 +322,12 @@ lemma fderiv_mul_exp_div_apply {E : Type*} [NormedAddCommGroup E] [NormedSpace �
   rw [(hg.hasFDerivAt.fun_mul (hh.hasFDerivAt.mul_const a⁻¹).cexp).fderiv]
   simp [add_comm, mul_comm]
 
+/-- The amplitude after one integration by parts: the scaled first-order operator differentiates
+the old amplitude and the phase separately, after factoring out the exponential. -/
+private noncomputable def fourierPartsAmplitude {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (c q : E → ℂ) (a : ℂ) (v x : E) : ℂ :=
+  a * (I * c x + fderiv ℝ c x v) + c x * fderiv ℝ q x v
+
 universe u
 
 variable {V : Type u} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
@@ -349,7 +355,7 @@ omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] hK in
 private lemma schwartz_mul_exp_div_lineDeriv {c q : V → ℂ} (hc : ContDiff ℝ ∞ c)
     (hq : ContDiff ℝ ∞ q) {a : ℂ} (ha : a ≠ 0) {F : 𝓢(V, ℂ)}
     (hF : (F : V → ℂ) = fun y ↦ c y * (q y / a).exp) (v x : V) :
-    (a * (I * c x + fderiv ℝ c x v) + c x * fderiv ℝ q x v) * (q x / a).exp =
+    fourierPartsAmplitude c q a v x * (q x / a).exp =
       (a • (I • F + ∂_{v} F)) x := by
   have hc_diff : Differentiable ℝ c := hc.differentiable (by simp)
   have hq_diff : Differentiable ℝ q := hq.differentiable (by simp)
@@ -359,7 +365,7 @@ private lemma schwartz_mul_exp_div_lineDeriv {c q : V → ℂ} (hc : ContDiff �
     rw [hF]
     exact fderiv_mul_exp_div_apply (by fun_prop) (by fun_prop) a v
   change _ = a * (I * (F : V → ℂ) x + ∂_{v} F x)
-  rw [hF, h_leibniz]
+  rw [hF, h_leibniz, fourierPartsAmplitude]
   field
 
 /-- One integration by parts in the direction `v = ‖b‖⁻¹ • b`: for smooth `c, q : V → ℂ` with `c`
@@ -370,8 +376,8 @@ private lemma New.mul_norm_fourier_le_of_contDiff {c q : V → ℂ}
     (hc : ContDiff ℝ ∞ c) (hq : ContDiff ℝ ∞ q) (h_zero : ∀ x : V, x ∉ K → c x = 0)
     (b : V) {a : ℂ} :
     ‖a‖ * (1 + ‖b‖) * ‖𝓕 (fun x : V ↦ c x * Complex.exp (q x / a)) b‖ ≤
-      ‖𝓕 (fun x : V ↦ (a * (I * c x + fderiv ℝ c x (‖b‖⁻¹ • b)) +
-        c x * fderiv ℝ q x (‖b‖⁻¹ • b)) * Complex.exp (q x / a)) b‖ := by
+      ‖𝓕 (fun x : V ↦ fourierPartsAmplitude c q a (‖b‖⁻¹ • b) x *
+        Complex.exp (q x / a)) b‖ := by
   rcases eq_or_ne a 0 with rfl | _
   · simp
   let v : V := ‖b‖⁻¹ • b
@@ -381,7 +387,7 @@ private lemma New.mul_norm_fourier_le_of_contDiff {c q : V → ℂ}
   -- With `F = c · exp (q / a)` one has
   -- `a • (I • F + ∂_{v} F) = (a * (I * c + ∂_{v} c) + c * ∂_{v} q) · exp (q / a)`.
   have h_parts (x : V) :
-      (a * (I * c x + fderiv ℝ c x v) + c x * fderiv ℝ q x v) * (q x / a).exp =
+      fourierPartsAmplitude c q a v x * (q x / a).exp =
         (a • (I • F + ∂_{v} F)) x :=
     schwartz_mul_exp_div_lineDeriv hc hq (by assumption) rfl v x
   -- On the Fourier side the operator is multiplication by `a * (I + 2 π I ⟪b, v⟫)`.
@@ -425,15 +431,15 @@ lemma New.exists_pow_mul_norm_fourier_le {T : Type u} [NormedAddCommGroup T]
     -- The new amplitude `c'` after one integration by parts is smooth in `x` and in the parameters
     -- `(s, v, a)`, and vanishes off `K`.
     let c' : (T × V × ℂ) × V → ℂ := fun ((s, v, a), x) ↦
-      a * (I * c (s, x) + fderiv ℝ (fun y ↦ c (s, y)) x v) +
-        c (s, x) * fderiv ℝ (fun y ↦ q (s, y)) x v
+      fourierPartsAmplitude (fun y ↦ c (s, y)) (fun y ↦ q (s, y)) a v x
     have h_supp : ∀ (p : T × V × ℂ) (x : V), x ∉ K →
         c' (p, x) = 0 := fun (s, v, a) x hx ↦ by
       have h_near : (fun y ↦ c (s, y)) =ᶠ[nhds x] fun _ ↦ 0 :=
         Filter.eventuallyEq_of_mem (hK.isClosed.compl_mem_nhds hx) (h_zero s)
-      simp [c', h_near.fderiv_eq, h_zero s x hx]
+      simp [c', fourierPartsAmplitude, h_near.fderiv_eq, h_zero s x hx]
     obtain ⟨C, hC⟩ :=
-      ih (c := c') (q := fun ((s, _), x) ↦ q (s, x)) (by fun_prop) (by fun_prop) h_supp
+      ih (c := c') (q := fun ((s, _), x) ↦ q (s, x))
+        (by simp only [c', fourierPartsAmplitude]; fun_prop) (by fun_prop) h_supp
     refine ⟨C, fun b s a D hs ha_le hD ↦ ?_⟩
     let v : V := ‖b‖⁻¹ • b
     -- Absorb one factor `‖a‖ * (1 + ‖b‖)` by integration by parts, then apply `ih` to `c'`.

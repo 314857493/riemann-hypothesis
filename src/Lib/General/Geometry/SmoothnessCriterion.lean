@@ -313,15 +313,14 @@ lemma New.Variety.eq_zero_of_eventually_ofSection_eq_zero {R : Type*} [CommRing 
     (ker_eq_bot_iff_range_eq_top.1 (bot_unique Z_imm)) ?_
   filter_upwards [h_eval Q, hQ] with w hev hw using hev.symm.trans hw
 
-/-- If a section over `U` vanishes at a complex point `x` in `U`, it vanishes at every complex
-point in `U` to which `x` specialises. -/
+/-- If a section over `U` vanishes at a complex point `x`, its value is zero at every
+specialisation of `x`. Outside `U`, the section's value is defined to be zero. -/
 lemma New.Variety.ofSection_eq_zero_of_specializes {X : Scheme} {U : X.Opens} {q : Γ(X, U)}
-    {x y : Spec (of ℂ) ⟶ X} (hx : LandsIn x U) (hy : LandsIn y U)
-    (hxy : x (closedPoint ℂ) ⤳ y (closedPoint ℂ))
+    {x y : Spec (of ℂ) ⟶ X} (hxy : x (closedPoint ℂ) ⤳ y (closedPoint ℂ))
     (hq : PointFn.ofSection q (of ℂ) x = 0) : PointFn.ofSection q (of ℂ) y = 0 := by
   have generise : LandsIn y (X.basicOpen q) → LandsIn x (X.basicOpen q) := by
     simpa [landsIn_iff_mem] using hxy.mem_open (X.basicOpen q).is_open'
-  simpa [landsIn_basicOpen, hx, hy, hq] using generise
+  simpa [landsIn_basicOpen, hq] using generise
 
 namespace New.Variety
 
@@ -359,12 +358,16 @@ lemma eq_zero_of_ofSection_eq_zero [Algebra (MvPolynomial (Fin d) R) Γ(X, W)] {
     (hz : ∀ Q : MvPolynomial (Fin d) R,
       algebraMap (MvPolynomial (Fin d) R) Γ(X, W) Q = eval₂Hom ρ.hom z Q)
     (hρ : Spec.map ρ = hW.fromSpec ≫ s) (hs : ∀ w : Fin d → ℂ, φ w ≫ s = Spec.map u)
-    (hu : Function.Injective u) (h_imm : IsHolomorphicImmersionAt φ b) (hb : LandsIn (φ b) W)
+    (hu : Function.Injective u) (h_imm : IsHolomorphicImmersionAt φ b)
     (hb_f : LandsIn (φ b) (specMap (algebraMap Γ(X, W) (Away f)) ≫ hW.fromSpec).opensRange)
     (h_spec : ∀ᶠ w : Fin d → ℂ in nhds b, φ b (closedPoint ℂ) ⤳ φ w (closedPoint ℂ))
     {Q : MvPolynomial (Fin d) R}
     (hQ : PointFn.ofSection (algebraMap (MvPolynomial (Fin d) R) Γ(X, W) Q) (of ℂ) (φ b) = 0) :
     Q = 0 := by
+  have hb : LandsIn (φ b) W := by
+    obtain ⟨lift, hlift⟩ := landsIn_opensRange.1 hb_f
+    rw [← hlift, ← Category.assoc]
+    exact landsIn_fromSpec hW _
   have φ_hol : HolomorphicAt φ b := h_imm.1
   have h_near : ∀ᶠ w : Fin d → ℂ in nhds b, LandsIn (φ w) W :=
     (φ_hol (isRegularOn_ofSection 0) hb).1
@@ -372,8 +375,8 @@ lemma eq_zero_of_ofSection_eq_zero [Algebra (MvPolynomial (Fin d) R) Γ(X, W)] {
     .pi fun i ↦ (φ_hol (isRegularOn_ofSection (z i)) hb).2
   refine eq_zero_of_eventually_ofSection_eq_zero hW h_imm hb hb_f hu Z_an
     (fun P ↦ by simpa only [hz] using ofSection_eval₂Hom_eventuallyEq hW hρ hs h_near z P) ?_
-  filter_upwards [h_near, h_spec] with w hw hspec
-  exact ofSection_eq_zero_of_specializes hb hw hspec hQ
+  filter_upwards [h_spec] with w hspec
+  exact ofSection_eq_zero_of_specializes hspec hQ
 
 end ChartEval
 
@@ -440,13 +443,10 @@ private lemma New.Variety.injective_algebraMap_mvPolynomial_of_isHolomorphicImme
     (h_emb_inj : Function.Injective emb) (h_imm : IsHolomorphicImmersionAt φ w₀)
     (h_spec : ∀ᶠ w : Fin d → ℂ in nhds w₀, φ w₀ (closedPoint ℂ) ⤳ φ w (closedPoint ℂ))
     {β : of (Away f) ⟶ of V}
-    (h_arc_W : LandsIn (Spec.map (ofHom (algebraMap Γ(X, W) (Away f)) ≫ β) ≫ hW.fromSpec) W)
     (h_arc_extends :
       specMap V.subtype ≫ Spec.map (ofHom (algebraMap Γ(X, W) (Away f)) ≫ β) ≫ hW.fromSpec =
         φ w₀) :
     Function.Injective (β.hom.comp (algebraMap (MvPolynomial (Fin d) R) (Away f))) := by
-  have w₀_W : LandsIn (φ w₀) W := by
-    simpa only [h_arc_extends] using h_arc_W.comp (specMap V.subtype)
   have w₀_f : LandsIn (φ w₀) (specMap (algebraMap Γ(X, W) (Away f)) ≫ hW.fromSpec).opensRange :=
     landsIn_opensRange.2 ⟨β ≫ ofHom V.subtype, by simpa using h_arc_extends⟩
   refine (injective_iff_map_eq_zero _).2 fun Q hQ ↦ ?_
@@ -454,7 +454,7 @@ private lemma New.Variety.injective_algebraMap_mvPolynomial_of_isHolomorphicImme
       0 := by
     rw [← h_arc_extends, ← map_comp_assoc, ofSection_map_fromSpec]
     simpa [IsScalarTower.algebraMap_apply (MvPolynomial (Fin d) R) Γ(X, W) (Away f)] using hQ
-  exact eq_zero_of_ofSection_eq_zero hW hz hρ h_over h_emb_inj h_imm w₀_W w₀_f h_spec Q_w₀
+  exact eq_zero_of_ofSection_eq_zero hW hz hρ h_over h_emb_inj h_imm w₀_f h_spec Q_w₀
 
 /-- Let `s : X ⟶ Spec R` be locally of finite type, `R` a normal domain, `φ` a family of complex
 points of `X` and `arc` a point with values in a valuation subring `V` of `ℂ`. Assume:
@@ -490,7 +490,7 @@ lemma New.Variety.exists_landsIn_smoothOfRelativeDimension {d : ℕ} {X : Scheme
   -- In an affine chart `Spec B`, `d` functions `z` give a map to affine `d`-space over `R` that is
   -- unramified at the closed point of the arc. On the family `φ` it is a submersion at `w₀`, hence
   -- it is dominant, hence étale near the arc because `R` is normal.
-  obtain ⟨W, hW, arc_W⟩ := exists_isAffineOpen_landsIn arc
+  obtain ⟨W, hW, _⟩ := exists_isAffineOpen_landsIn arc
   let B : CommRingCat := Γ(X, W)
   -- On the chart, `s` and the arc are given by ring maps `ρ : R ⟶ B` and `α : B ⟶ V`.
   obtain ⟨ρ, hρ⟩ : ∃ ρ : R ⟶ B, Spec.map ρ = hW.fromSpec ≫ s := map_surjective _
@@ -523,7 +523,7 @@ lemma New.Variety.exists_landsIn_smoothOfRelativeDimension {d : ℕ} {X : Scheme
   -- on the image of the submersion given by the values of the `z i`, so `Q = 0`.
   have A_inj : Function.Injective (algebraMap A V) :=
     injective_algebraMap_mvPolynomial_of_isHolomorphicImmersionAt hW (fun _ ↦ rfl) hρ h_over
-      h_emb_inj h_imm h_spec arc_W h_arc_extends
+      h_emb_inj h_imm h_spec h_arc_extends
   -- By normality some `B[1/f][1/g]` is étale over `A`, so smooth of dimension `d` over `R`.
   obtain ⟨g, g_unit, g_smooth⟩ : ∃ g : Away f, IsUnit (algebraMap (Away f) V g) ∧
       Algebra.IsStandardSmoothOfRelativeDimension d R (Away g) :=

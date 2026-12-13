@@ -8,6 +8,7 @@ public import Lib.General.Geometry.GaloisCovers
 public import Lib.Shimura.HeckeTower.Model
 public import Lib.Shimura.Uniformisation.TorusModel
 public import Lib.Shimura.Uniformisation.BallModel
+import Lib.Adelic.Adeles.StrongApproximation
 import Lib.General.Geometry.SerreTheorem
 import Lib.Shimura.AbelianScheme.Pairings
 import Lib.Shimura.ArcExtension
@@ -308,6 +309,7 @@ private noncomputable abbrev nsmulPullSections :
     y.lineBundle.H0 O →ₗ[O] (y.lineBundle.pull (c • 𝟙 y.groupScheme).left).H0 O :=
   pullSections (RingHom.id O) (by simp) rfl
 
+omit hv_eq in
 /-- If the pull-back of a section `w` along multiplication `[c]` equals `β • ω` with `β` a
 non-unit of `O`, then `w` vanishes modulo the maximal ideal on every translate of `expMap 0` by
 `expMap b`. -/
@@ -317,15 +319,16 @@ private lemma New.ThetaObject.TorusModel.val_residue_translation_eq_zero_of_pull
     w.val i (CommRingCat.of (ResidueField O))
       ((specMap (residue O) ≫ (a.uniformisation.expMap 0).left) ≫
         (translation (a.uniformisation.expMap b)).left) = 0 := by
-  have hv (z : W) : c • v z = a.uniformisation.expMap z := by
-    simp [hv_eq, ← cast_smul_eq_nsmul ℂ, hc0, ← map_nsmul]
-  -- the translate of `expMap 0 = 0` by `expMap b` is `[c]` of `v b`
+  let z := a.uniformisation.expMap ((c : ℂ)⁻¹ • b)
+  have hz : c • z = a.uniformisation.expMap b := by
+    simp [z, ← cast_smul_eq_nsmul ℂ, hc0, ← map_nsmul]
+  -- the translate of `expMap 0 = 0` by `expMap b` is `[c]` of `z`
   have h_point : (a.uniformisation.expMap 0).left ≫ (translation (a.uniformisation.expMap b)).left =
-      (v b).left ≫ (c • 𝟙 y.groupScheme).left := by
-    simp [hv, ← Over.comp_left, comp_add, comp_nsmul]
+      z.left ≫ (c • 𝟙 y.groupScheme).left := by
+    simp [hz, ← Over.comp_left, comp_add, comp_nsmul]
   -- `β` reduces to `0` in the residue field
   have h_smul_zero :
-      (β • ω).val i (CommRingCat.of (ResidueField O)) (specMap (residue O) ≫ (v b).left) = 0 := by
+      (β • ω).val i (CommRingCat.of (ResidueField O)) (specMap (residue O) ≫ z.left) = 0 := by
     simp [H0_smul, (residue_eq_zero_iff β).mpr hβ]
   rw [Category.assoc, h_point, ← Category.assoc, ← h_smul_zero, ← h_eq]
   simp [nsmulPullSections]
@@ -401,7 +404,7 @@ lemma New.ThetaObject.TorusModel.mem_map_span_of_periodic
     have h_eq : Λ (w ()) = β • ω :=
       a.pullSections_eq_smul_of_theta hc0 v hv_eq ω hωf (w ()) β hw_β
     obtain ⟨b, -, _j, i, h_ne⟩ := h_orbit _ (specMap (residue O) ≫ (a.uniformisation.expMap 0).left)
-    exact h_ne (a.val_residue_translation_eq_zero_of_pullSections_eq_smul hc0 v hv_eq ω (w ())
+    exact h_ne (a.val_residue_translation_eq_zero_of_pullSections_eq_smul hc0 ω (w ())
       (h_nonunit (w ()) β h_eq) h_eq b i)
   · -- `γ⁻¹ = β`: then `β • w` has theta function `1 • f`, so `1` would be no unit.
     exact h_nonunit (β • w ()) 1
@@ -409,17 +412,25 @@ lemma New.ThetaObject.TorusModel.mem_map_span_of_periodic
 
 end
 
+/-- The pullback along multiplication by `c` is invariant under translation by a
+`c`-torsion section. -/
+lemma New.ThetaObject.pull_nsmul_eq_pull_translation {R : Type} [CommRing R]
+    (x : ThetaObject X (Spec (CommRingCat.of R))) {c : ℕ}
+    (z : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ x.groupScheme) (hz : c • z = 0) :
+    x.lineBundle.pull (c • 𝟙 x.groupScheme).left =
+      (x.lineBundle.pull (c • 𝟙 x.groupScheme).left).pull (translation z).left := by
+  simp [← pull_comp _, ← comp_nsmul _, hz, ← Over.comp_left, comp_nsmul]
+
 /-- Let `a` model `y` over `O` on a complex torus, `c ≠ 0`, `F` an enumeration of the sections
-`z` with `c • z = 0`, and `M = [c]^* N` (`N = y.lineBundle`), which `h_transl` identifies with its
-pull-backs along the translations by these sections. The trace of a section of `M`, the sum of these
+`z` with `c • z = 0`, and `M = [c]^* N` (`N = y.lineBundle`), which is invariant under
+translation by these sections. The trace of a section of `M`, the sum of these
 pull-backs, is the pull-back along `[c]` of an `O`-linear combination of the coordinates of `N`. -/
 lemma New.ThetaObject.TorusModel.sum_pullSections_translation_mem_map_span
     (a : y.TorusModel Y) {c : ℕ} (hc0 : c ≠ 0) {n : ℕ}
     (F : Fin n ≃ {z : 𝟙_ (Over (Spec (CommRingCat.of O))) ⟶ y.groupScheme // c • z = 0})
-    (h_transl : ∀ i : Fin n, y.lineBundle.pull (c • 𝟙 y.groupScheme).left =
-      (y.lineBundle.pull (c • 𝟙 y.groupScheme).left).pull (translation (F i).val).left)
     (s : (y.lineBundle.pull (c • 𝟙 y.groupScheme).left).H0 O) :
-    (∑ i : Fin n, pullSections (RingHom.id O) (by simp) (h_transl i)) s ∈
+    (∑ i : Fin n, pullSections (RingHom.id O) (by simp)
+        (y.pull_nsmul_eq_pull_translation (F i).val (F i).prop)) s ∈
       Submodule.map (pullSections (RingHom.id O) (by simp) rfl)
         (span O (range (coordSection y.isProjEmbedding.isLinearSystem))) := by
   -- The trace is periodic along `z ↦ expMap (z / c)`: adding a period `l` there adds the
@@ -543,14 +554,14 @@ lemma New.ThetaObject.TorusModel.span_coordSection_eq_top_of_isPullbackAlong
   have h_transl {R : Type} [CommRing R] {x : ThetaObject X (Spec (CommRingCat.of R))}
       (j : (𝟙_ _ ⟶ y.groupScheme) →+ (𝟙_ _ ⟶ x.groupScheme)) (i : Fin (Nat.card Tors)) :
       M x = (M x).pull (translation (j (F i).val)).left := by
-    simp [M, ← pull_comp _, ← comp_nsmul _, (F i).prop, ← Over.comp_left, comp_nsmul, ← map_nsmul]
+    exact x.pull_nsmul_eq_pull_translation (j (F i).val) (by simp [← map_nsmul, (F i).prop])
   let trace {R : Type} [CommRing R] {x : ThetaObject X (Spec (CommRingCat.of R))}
       (j : (𝟙_ _ ⟶ y.groupScheme) →+ (𝟙_ _ ⟶ x.groupScheme)) : (M x).H0 R →ₗ[R] (M x).H0 R :=
     ∑ i, pullSections (.id R) (by simp) (h_transl j i)
   -- Over `O`, a trace lies in `S y`; base change along `hx.schemeMap` maps `S y` into `S x` and
   -- commutes with the trace.
   have h_trace (s : (M y).H0 O) : trace (AddMonoidHom.id _) s ∈ S y :=
-    a.sum_pullSections_translation_mem_map_span hc0 F (h_transl (AddMonoidHom.id _)) s
+    a.sum_pullSections_translation_mem_map_span hc0 F s
   have hQS : S y ≤ comap Q (S x) := by
     refine (map_span_le ..).mpr (forall_mem_range.mpr fun j ↦
       ⟨coordSection x.isProjEmbedding.isLinearSystem j, subset_span ⟨j, rfl⟩, ?_⟩)
@@ -793,13 +804,28 @@ lemma mem_Ô_of_torsionClass_mulVec_eq_zero {n : Type} [Fintype n]
   simpa using torsionClass_eq_zero.mp (h_zero (Pi.single j 1)
     (torsionClass_eq_zero.mpr fun k ↦ by simp [Pi.single_apply, ite_mem])) i
 
+/-- Two invertible finite adelic matrices that induce the same map on torsion classes are equal. -/
+lemma Variety.eq_of_forall_torsionClass_mulVec_eq {n : Type} [Fintype n]
+    [DecidableEq n] {A B : GL n (𝔸f E)}
+    (h_tors : ∀ w : n → 𝔸f E, torsionClass (A.val.mulVec w) = torsionClass (B.val.mulVec w)) :
+    A = B := by
+  refine Units.ext (funext₂ fun k l ↦ sub_eq_zero.mp (eq_zero_of_forall_mul_integral fun a ↦ ?_))
+  -- Compare the classes of the torsion points of `a` times the `l`-th basis vector.
+  simpa [mul_comm, mul_sub] using torsionClass_eq_iff.mp (h_tors (Pi.single l a)) k
+
 /-- Let `k` be an adelic similitude (a member of `GU`) with integral entries and integral inverse,
-and `𝔞` a non-zero integer of E. If `k` fixes the class in (𝔸f / Ô)ⁿ of every vector whose class is
+and `𝔞` an integer of E. If `k` fixes the class in (𝔸f / Ô)ⁿ of every vector whose class is
 killed by `𝔞`, then `k` is congruent to 1 modulo `𝔞`: it lies in the level group `levelGU n 𝔞`. -/
 lemma mem_levelGU_of_torsionClass_mulVec_eq {n : Type} [Fintype n] [DecidableEq n]
-    {k : GL n (𝔸f E)} {𝔞 : 𝓞 E} (h𝔞 : 𝔞 ≠ 0) (h_sim : k ∈ GU E n) (h_int : k ∈ intGL n (Ô E))
+    {k : GL n (𝔸f E)} {𝔞 : 𝓞 E} (h_sim : k ∈ GU E n) (h_int : k ∈ intGL n (Ô E))
     (h_fix : ∀ y : n → 𝔸f E, 𝔞 • torsionClass y = 0 → torsionClass (k.val *ᵥ y) = torsionClass y) :
     k ∈ levelGU n 𝔞 := by
+  by_cases h𝔞 : 𝔞 = 0
+  · -- Every class is killed by zero, so the action on all torsion classes determines `k = 1`.
+    have hk : k = 1 := eq_of_forall_torsionClass_mulVec_eq fun y ↦ by
+      simpa using h_fix y (by simp [h𝔞])
+    rw [hk]
+    exact (levelGU n 𝔞).one_mem
   refine ⟨h_sim, h_int, fun i j ↦ mem_span_singleton_iff_exists_mul.mpr ?_⟩
   -- Test `h_fix` on the vector `y = 𝔞⁻¹ e_j`, whose class is killed by `𝔞`: the difference
   -- `k y - y = 𝔞⁻¹ (k - 1) e_j` is integral.
@@ -971,13 +997,13 @@ private lemma ThetaObject.TorusModel.exists_mem_levelGU_of_comp_toFamily_eq
   have h_int : k ∈ intGL D.Index (Ô E) := m.mem_intGL_of_torsionPoint_eq m' hz_tor
   -- If the two models agree on the 𝔞-torsion, k fixes every class killed by 𝔞, so it is
   -- congruent to 1 modulo 𝔞.
-  have h_level {𝔞 : 𝓞 E} (h𝔞 : 𝔞 ≠ 0)
+  have h_level {𝔞 : 𝓞 E}
       (h_ev : ∀ s : AdelicTorsion E D.Index, 𝔞 • s = 0 →
         m.fullStructure.torsionPoint s = m'.fullStructure.torsionPoint s) :
       k ∈ levelGU D.Index 𝔞 :=
-    mem_levelGU_of_torsionClass_mulVec_eq h𝔞 h_sim h_int fun y hy ↦
+    mem_levelGU_of_torsionClass_mulVec_eq h_sim h_int fun y hy ↦
       m'.fullStructure.injective ((hz_tor y).symm.trans (h_ev _ hy))
-  refine ⟨z, ⟨h_level D.level_ne_zero fun s hs ↦ ?_, h_level (by simp) fun s hs ↦ ?_⟩, hz,
+  refine ⟨z, ⟨h_level fun s hs ↦ ?_, h_level fun s hs ↦ ?_⟩, hz,
     fun i ↦ ?_⟩
   -- On the 𝔑-torsion both models extend the level points of x.
   · exact (m.fullStructure.levelPoints_eq ⟨s, hs⟩).symm.trans

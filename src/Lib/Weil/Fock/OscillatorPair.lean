@@ -7,6 +7,7 @@ import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.Analysis.HeisenbergModel.Fock.ComplexLinearPart
 import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.RingTheory.MvPolynomial.PoincareLemma
 public import Lib.Weil.Fock.PolynomialVectors
 public import Lib.DiscreteSeries.Theta.FockDualPair
@@ -193,30 +194,6 @@ lemma fockMatrixCoeff_pderiv (P : MvPolynomial ι ℂ) {Q : MvPolynomial ι ℂ}
     · simpa [complexLinearPart_apply, lowerOp, hi, hk] using h_other k
     · simp [complexLinearPart_apply, lowerOp, hi, hk]
 
-omit [Fintype ι] [DecidableEq ι] u hd in
-/-- Whether the index `i` has the same label `d` and sign `ε` as `j`. -/
-private abbrev sameLabelSign (d : ι → κ) (ε : ι → ℤˣ) (j i : ι) : Prop :=
-  d i = d j ∧ ε i = ε j
-
-/-- For `u ∈ U(diag ε)` block diagonal with respect to `d`, the inverse of `(complexLinearPart u)ᴴ`
-vanishes at `(j, i)` whenever `i` does not have the same label and sign as `j`. -/
-private lemma conjTranspose_complexLinearPart_inv_eq_zero {j i : ι}
-    (hi : ¬sameLabelSign d ε j i) :
-    (complexLinearPart u)ᴴ⁻¹ j i = 0 := by
-  -- The indices outside `sameLabelSign d ε j` do not enter row `j` of the inverse:
-  -- `(complexLinearPart u)ᴴ` is block triangular for `sameLabelSign d ε j`, with the order
-  -- `False < True` on propositions.
-  let := Prop.linearOrder
-  have h_block : (complexLinearPart u)ᴴ.BlockTriangular (sameLabelSign d ε j) := fun k l hkl ↦ by
-    obtain ⟨⟨hk_label, hk_sign⟩, hl⟩ : sameLabelSign d ε j k ∧ ¬sameLabelSign d ε j l := by
-      simpa [sameLabelSign, lt_iff_le_not_ge, and_assoc] using hkl.not_ge
-    by_cases h_label : d l = d k
-    · have h_sign : ε l ≠ ε k := fun h_eq ↦ hl ⟨h_label.trans hk_label, h_eq.trans hk_sign⟩
-      simp [complexLinearPart_apply, h_sign]
-    · simp [complexLinearPart_apply, hd l k h_label]
-  exact blockTriangular_inv_of_blockTriangular h_block
-    (by simp [sameLabelSign, lt_iff_le_not_ge, hi])
-
 /-- Let u ∈ U(diag ε) satisfy u_ij = 0 whenever d_i ≠ d_j. Let A = (`New.Fock.complexLinearPart`
 u)⁻¹, where `complexLinearPart u` = P₊ u P₊ + P₋ ū P₋, with P₊ and P₋ the projections onto the
 positive and negative coordinates and ū the entrywise conjugate of u. If ∂_i Q = 0 for all i with
@@ -229,19 +206,26 @@ lemma fockMatrixCoeff_X_mul (P : MvPolynomial ι ℂ) {Q : MvPolynomial ι ℂ} 
       ∑ i : ι, (complexLinearPart u)ᴴ⁻¹ j i * fockMatrixCoeff u Q (pderiv i P) := by
   -- Solve the equations `fockMatrixCoeff_pderiv` for the indices with the label and sign of `j`.
   let w (k : ι) : ℂ := fockMatrixCoeff u (X k * Q) P
-  let b : ι → Prop := sameLabelSign d ε j
-  have h_row (i : ι) (hi : b i) :
+  let s : Set ι := {k | d k = d j ∧ ε k = ε j}
+  have h_row (i : ι) (hi : i ∈ s) :
       ((complexLinearPart u)ᴴ *ᵥ w) i = fockMatrixCoeff u Q (pderiv i P) := by
     obtain ⟨hi_label, hi_sign⟩ := hi
     rw [fockMatrixCoeff_pderiv u hd P fun k hk_label hk_sign ↦
       hQ k (hk_label.trans hi_label) (hk_sign.trans_eq hi_sign)]
     simp [mulVec, dotProduct, w]
-  have h_zero (i : ι) (hi : ¬b i) : (complexLinearPart u)ᴴ⁻¹ j i = 0 :=
-    conjTranspose_complexLinearPart_inv_eq_zero u hd hi
+  -- `(complexLinearPart u)ᴴ` has no entries from columns outside `s` to rows in `s`, so
+  -- neither does its inverse.
+  have h_zero (i : ι) (hi : i ∉ s) : (complexLinearPart u)ᴴ⁻¹ j i = 0 :=
+    (complexLinearPart u)ᴴ.inv_apply_eq_zero_of_notMem_of_mem (s := sᶜ) (fun k l hk hl ↦ by
+      obtain ⟨hk_label, hk_sign⟩ : d k = d j ∧ ε k = ε j := by simpa [s] using hk
+      by_cases h_label : d l = d k
+      · have h_sign : ε l ≠ ε k := fun h ↦ hl ⟨h_label.trans hk_label, h.trans hk_sign⟩
+        simp [complexLinearPart_apply, h_sign]
+      · simp [complexLinearPart_apply, hd l k h_label]) (by simp [s]) hi
   calc w j = ((complexLinearPart u)ᴴ⁻¹ *ᵥ (complexLinearPart u)ᴴ *ᵥ w) j := by simp
     _ = ∑ i : ι, (complexLinearPart u)ᴴ⁻¹ j i * fockMatrixCoeff u Q (pderiv i P) := by
       refine sum_congr rfl fun i _ ↦ ?_
-      by_cases hi : b i <;> simp [h_row, h_zero, hi]
+      by_cases hi : i ∈ s <;> simp [h_row, h_zero, hi]
 
 /-- Let u in U(ε) be block diagonal for the labels d, and let P be killed by ∂_i∂_j whenever
 d_i = d_j and ε_i ≠ ε_j. Then ⟨v_1, ω₀(u) v_P⟩ = (det z)⁻¹ ⟨v_1, v_P⟩. Here ω₀ is the Weil

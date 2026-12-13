@@ -442,6 +442,7 @@ lemma exists_hasEmptyRow (n : Type) [Fintype n] (h_four_le : 4 ≤ card n) (h_le
   have h_rank : p.HasLiftRank n := ⟨hz, show 2 ≤ z by lia⟩
   exact ⟨p, ⟨h_twist, rfl⟩, fun _ ↦ rfl, h_rank⟩
 
+/-- Extracts `p.HasLiftRank n` from `p.HasEmptyRow n`. -/
 lemma CriticalPair.HasEmptyRow.hasLiftRank {p : D.CriticalPair} {n : Type} [Fintype n]
     (h_flat : p.HasEmptyRow n) :
     p.HasLiftRank n :=

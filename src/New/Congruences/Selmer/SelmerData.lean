@@ -468,10 +468,9 @@ lemma eq_top_of_stable_of_isUnit {O n : Type} [CommRing O] [Fintype n] [Decidabl
   obtain ⟨w, hw⟩ := hu_unit.exists_left_inv
   choose c hc using fun k ↦ Ideal.Quotient.mk_surjective (m k * w)
   -- The matrix whose only nonzero column, the `j`-th, lifts `m / u j` takes `u` to `m`.
-  convert Submodule.span_induction (p := fun B _ ↦ B • u ∈ X) (fun B hB ↦ h_stable B hB u hu)
-    (by simp) (fun _ _ _ _ hB hC ↦ by simpa only [add_smul] using X.add_mem hB hC)
-    (fun t _ _ hB ↦ by simpa only [smul_assoc] using X.smul_mem t hB)
-    (Submodule.eq_top_iff'.1 hs (Matrix.of fun k k' ↦ if k' = j then c k else 0))
+  convert (Submodule.span_le (p := X)).2 (Set.smul_subset_iff.2 h_stable)
+    (Submodule.smul_mem_span_smul_of_mem
+      (Submodule.eq_top_iff'.1 hs (Matrix.of fun k k' ↦ if k' = j then c k else 0)) hu)
   ext k
   simp [Matrix.Module.smul_apply, ite_smul, Algebra.smul_def (c k), hc, mul_assoc, hw]
 

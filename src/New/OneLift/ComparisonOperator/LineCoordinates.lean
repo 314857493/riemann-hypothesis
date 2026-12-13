@@ -755,12 +755,18 @@ number of rows of variables, indexed by `FirstFactorIndex j`, and `κ` the weigh
 `(untwistedDescentPair j).colsPlus`. -/
 lemma aeval_smul_X_stackedDetProdCoords (j : D.LiftIndex) (i : D.RowChoice)
     (Y : Matrix D.FlatIndex D.FlatIndex D.E)
-    (l : WeylIndex (FirstFactorIndex j) (untwistedDescentPair j).colsPlus) {c : ℂ} (hc : c ≠ 0) :
+    (l : WeylIndex (FirstFactorIndex j) (untwistedDescentPair j).colsPlus) {c : ℂ} :
     aeval (fun x : D.Φ × FirstFactorIndex j × AddedIndex j ↦ c • MvPolynomial.X x)
         (stackedDetProdCoords j i Y l) =
       c ^ (∑ τ : D.Φ, ∑ h ∈ range (card (FirstFactorIndex j)),
           (card (FirstFactorIndex j) - h) * (untwistedDescentPair j).colsPlus τ h) •
         stackedDetProdCoords j i Y l := by
+  suffices hQ : (stackedDetProdCoords j i Y l).IsHomogeneous
+      (∑ τ : D.Φ, ∑ h ∈ range (card (FirstFactorIndex j)),
+        (card (FirstFactorIndex j) - h) * (untwistedDescentPair j).colsPlus τ h) by
+    simpa [aeval_X_left_apply, Pi.smul_def] using hQ.aeval_smul c (MvPolynomial.X (R := ℂ))
+  refine isHomogeneous_iff_aeval_smul_X.2 ?_
+  intro c hc
   -- The product of determinants is multiplied by `c ^ (N ∑ κ(h))` and the Schur matrix of `c • 1`
   -- is the scalar `c ^ ∑ h κ(h)`; the quotient of the two is `c ^ d`.
   let κ : D.Φ → ℕ → ℕ := (untwistedDescentPair j).colsPlus
@@ -900,9 +906,9 @@ lemma exists_isHomogeneousOverEntries_smul_stackedDetProdCoords (j : D.LiftIndex
     simp only [↓card_detIndex_eq_sum, mul_sum]
     exact sum_le_sum fun τ _ ↦ sum_le_sum fun h _ ↦ h_factor τ h
   have hH_le : H ≤ (d ^ d) ^ 3 := hookNumber_rev_le κ N
-  refine ⟨d, hd_le, H, hookNumber_pos, hH_le, fun i Y l ↦ ⟨fun c hc ↦ ?_, fun _ hA ↦ ?_⟩⟩
+  refine ⟨d, hd_le, H, hookNumber_pos, hH_le, fun i Y l ↦ ⟨fun c _ ↦ ?_, fun _ hA ↦ ?_⟩⟩
   · -- Homogeneity.
-    rw [map_zsmul, aeval_smul_X_stackedDetProdCoords j i Y l hc, smul_comm]
+    rw [map_zsmul, aeval_smul_X_stackedDetProdCoords j i Y l, smul_comm]
   · exact hookNumber_smul_stackedDetProdCoords_mem_range j i Y l hA
 
 end LineCoordinates

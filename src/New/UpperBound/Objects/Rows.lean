@@ -373,6 +373,14 @@ variable {P : Parameters} {D : Data P} (ϑ : D.TameChar) (j : ℕ)
 /-- The inclusion of the basis index set of Y_j in that of Y_{j+1} as the first summand. -/
 abbrev inclY : D.Y j ↪ D.Y (j + 1) := Function.Embedding.inl
 
+/-- The tame part of a tame character `ϑ` is trivial at every chosen place
+(`New.Data.IsChosen`). -/
+lemma TameChar.tamePart_eq_one_of_isChosen
+    {v : FinPlace D.E} (hv : D.IsChosen v) : ϑ.tamePart v = 1 := by
+  refine ϑ.tamePart_eq_one v fun hQ ↦ ?_
+  -- The places of the modulus `ϑ.Q` are not chosen.
+  obtain ⟨-, h_not_chosen, -⟩ := D.normQ_mem_and_notMem_of_mem_Q ϑ (.inl hQ)
+  exact h_not_chosen hv
 /-- At a place w of the modulus Q of ϑ the character `D.liftTamePart ϑ j w` = ω_w^j ψ_w equals the
 tame part ψ_w = `ϑ.tamePart w` of ϑ, since w is not chosen and ω = `D.chiMLocal` is trivial at such
 places. -/

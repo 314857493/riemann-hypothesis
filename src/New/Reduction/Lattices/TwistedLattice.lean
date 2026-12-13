@@ -2,6 +2,7 @@ module
 
 import Mathlib.RingTheory.PiTensorProduct
 import TauCeti.Analysis.InnerProductSpace.Gram.NormDet
+import TauCeti.NumberTheory.Height.GramOverPairs
 public import TauCeti.NumberTheory.GeometryOfNumbers.Covolume.Basic
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.NumberTheory.Height.FamilyOverPairs.ProductFormula
@@ -26,7 +27,7 @@ from the definition of the number `Z(ξ)` on.
 * `New.TwistedLattice.IndexLe`, `New.TwistedLattice.CovolumeLe`, `New.TwistedLattice.volume`: index
   and covolume of a family in `V`, and the number `Z(ξ) = det (Θ_ξ* Θ_ξ)`.
 * `New.TwistedLattice.CovolumeLe.norm_map_det_gram_le`, `New.TwistedLattice.CovolumeLe.sumElim`,
-  `New.TwistedLattice.norm_det_mul_det_gram_le_one`: conjugates of Gram determinants, adjoining
+  `New.TwistedLattice.norm_pow_mul_det_gram_le`: scaled Gram determinants, adjoining
   vectors, and valuations of Gram determinants.
 * `New.TwistedLattice.heightLe_volume_div`: height of the forward ratio `Z(ξ_ι) / Z(1)` from the
   covolume of a completed basis and its denominator bounds.
@@ -363,43 +364,6 @@ section
 
 omit [Module.Finite ℂ V]
 
-/-- **Gram determinants, valuations.** Let `L` be a twisted lattice on `V` with maps
-`Θ_ξ = L.lift ξ`. Let `ι` consist of a prime `l` and an isomorphism `ι.iso : ℂ ≃ ℚ̄_l`, and let
-`ῑ z = ι z̄`. Let `ξ` be allowed at `l`. If `u` takes the vectors `Θ_ξ w_i` to vectors integral at
-`ι` and `u'` takes them to vectors integral at `ῑ`, then
-`‖ι (conj (det u') · Gram(ξ) · det u)‖ ≤ 1`, where `Gram(ξ) = det ⟨Θ_ξ w_i, Θ_ξ w_k⟩`. -/
-lemma norm_det_mul_det_gram_le_one {ι : PrimePadicIso} {ξ : T} (hξ : L.IsAllowed ι.prime ξ)
-    {S : Type} [Fintype S] [DecidableEq S] {w : S → V} {u u' : Matrix S S ℂ}
-    (hu : ∀ i : S, ∑ k : S, u i k • L.lift ξ (w k) ∈ L.lattice ξ ι)
-    (hu' : ∀ i : S, ∑ k : S, u' i k • L.lift ξ (w k) ∈ L.lattice ξ ι.bar) :
-    ‖ι.bar.iso u'.det‖ * ‖ι.iso (gram ℂ (L.lift ξ ∘ w)).det‖ * ‖ι.iso u.det‖ ≤ 1 := by
-  rw [ι.bar_snd_apply]
-  exact norm_det_mul_det_gram_mul_det_le_one ι.iso.toRingHom fun i k ↦
-    L.norm_inner_le_one ι hξ _ (hu' i) _ (hu k)
-
-/-- Let `L` be a twisted lattice with maps `Θ_ξ = L.lift ξ`, let `ι ∣ l`, and let the twist `ξ` be
-allowed at `l`. Let `u` take `y` into `L.integralVectors ι`, and let the vectors `γ Θ_ξ z_i` be
-integral at `ι`. Then a matrix `v` with `det v = det u · γ ^ n'` takes
-`Θ_ξ y_1, …, Θ_ξ y_n, Θ_ξ z_1, …, Θ_ξ z_n'` to vectors integral at `ι`. -/
-lemma exists_matrix_elim_mem_lattice {n n' : ℕ} {y : Fin n → V} {z : Fin n' → V}
-    {ι : PrimePadicIso} {ξ : T} (hξ : L.IsAllowed ι.prime ξ)
-    {u : Matrix (Fin n) (Fin n) ι.valuationSubring}
-    (hu : ∀ i : Fin n, ∑ k : Fin n, u i k • y k ∈ L.integralVectors ι) {γ : ℂ}
-    (hz : ∀ i : Fin n', γ • L.lift ξ (z i) ∈ L.lattice ξ ι) :
-    ∃ v : Matrix (Fin n ⊕ Fin n') (Fin n ⊕ Fin n') ℂ,
-      v.det = u.det * γ ^ n' ∧
-      ∀ i : Fin n ⊕ Fin n',
-        ∑ k : Fin n ⊕ Fin n', v i k • L.lift ξ (Sum.elim y z k) ∈ L.lattice ξ ι := by
-  -- Take the block diagonal matrix with blocks `u` and `γ`.
-  have hu_coe : (u.map (↑) : Matrix (Fin n) (Fin n) ℂ).det = u.det :=
-    (ι.valuationSubring.subtype.map_det u).symm
-  refine ⟨fromBlocks (u.map (↑)) 0 0 (γ • 1), by simp [hu_coe], ?_⟩
-  rintro (i | i)
-  · have h_lift : L.lift ξ (∑ k : Fin n, u i k • y k) ∈ L.lattice ξ ι :=
-      mem_integralVectors.1 (hu i) ξ hξ
-    simpa [← ValuationSubring.algebraMap_apply] using h_lift
-  · simpa [Matrix.one_apply] using hz i
-
 /-- Let `L` be a twisted lattice with maps `Θ_ξ = L.lift ξ`. Let `l = ι.prime`, so that
 `‖ι x‖ = ‖ι.iso x‖` is the `l`-adic absolute value of `x` under `ι.iso : ℂ ≃ ℚ̄_l`, and let
 `ῑ z = ι z̄`. Let `ξ` be allowed at `l`, let `u` carry `y` into the vectors integral at `ι` and `u'`
@@ -416,30 +380,38 @@ lemma norm_pow_mul_det_gram_le {n n' : ℕ} {y : Fin n → V}
     (hz' : ∀ i : Fin n', γ • L.lift ξ (z i) ∈ L.lattice ξ ι.bar) :
     ‖ι.iso (((‖γ‖ : ℂ) ^ 2) ^ n' * (gram ℂ (L.lift ξ ∘ Sum.elim y z)).det)‖ ≤
       exp (2 * (a * log ι.prime)) := by
-  -- Correct the two families separately at the conjugate places. Each correction has loss `a`.
-  obtain ⟨v, hv_det, hv_mem⟩ := exists_matrix_elim_mem_lattice hξ hu.sum_smul_mem hz
-  obtain ⟨v', hv'_det, hv'_mem⟩ :=
-    exists_matrix_elim_mem_lattice (ι := ι.bar) hξ hu'.sum_smul_mem hz'
-  set Gram : ℂ := (gram ℂ (L.lift ξ ∘ Sum.elim y z)).det
-  have h_integral_gram : ‖ι.bar.iso v'.det‖ * ‖ι.iso Gram‖ * ‖ι.iso v.det‖ ≤ 1 :=
-    norm_det_mul_det_gram_le_one hξ hv_mem hv'_mem
-  -- The two determinant lower bounds turn local integrality into the loss `2 a log l`.
-  set β : ℝ := a * log ι.prime with hβ
-  have h_exp_loss : exp (-β) = ((ι.prime : ℕ) : ℝ) ^ (-a) := by
-    rw [rpow_def_of_pos (mod_cast ι.fact_prime.out.pos), mul_neg, mul_comm, hβ]
-  have h_det_lower : exp (-β) ≤ ‖ι.iso (u.det : ℂ)‖ := h_exp_loss.trans_le hu.le_norm_det
-  have hu'_det : exp (-β) ≤ ‖ι.bar.iso (u'.det : ℂ)‖ := h_exp_loss.trans_le hu'.le_norm_det
-  calc ‖ι.iso (((‖γ‖ : ℂ) ^ 2) ^ n' * Gram)‖
-      = ‖ι.bar.iso γ‖ ^ n' * ‖ι.iso Gram‖ * ‖ι.iso γ‖ ^ n' := by
-        simp [← Complex.conj_mul', mul_pow, mul_right_comm]
-    _ = exp (2 * β) *
-          (exp (-β) * ‖ι.bar.iso γ‖ ^ n' * ‖ι.iso Gram‖ * (exp (-β) * ‖ι.iso γ‖ ^ n')) := by
-        rw [two_mul, Real.exp_add, Real.exp_neg]
-        field_simp
-    _ ≤ exp (2 * β) * (‖ι.bar.iso v'.det‖ * ‖ι.iso Gram‖ * ‖ι.iso v.det‖) := by
-        simp only [hv_det, hv'_det, map_mul, map_pow, norm_mul, norm_pow]
-        gcongr
-    _ ≤ exp (2 * β) := mul_le_of_le_one_right (exp_nonneg _) h_integral_gram
+  -- The corrections at the two conjugate places each have determinant loss `a`.
+  let U : Matrix (Fin n) (Fin n) ℂ := u'.map (↑)
+  let W : Matrix (Fin n) (Fin n) ℂ := u.map (↑)
+  have hU : (ι.prime : ℝ) ^ (-a) ≤ ‖ι.iso (star U.det)‖ := by
+    have hdet : U.det = (u'.det : ℂ) := (ι.bar.valuationSubring.subtype.map_det u').symm
+    simpa [hdet] using hu'.le_norm_det
+  have hW : (ι.prime : ℝ) ^ (-a) ≤ ‖ι.iso W.det‖ := by
+    have hdet : W.det = (u.det : ℂ) := (ι.valuationSubring.subtype.map_det u).symm
+    simpa [hdet] using hu.le_norm_det
+  have hleft : ∀ i, ∑ k, U i k • L.lift ξ (y k) ∈ L.lattice ξ ι.bar := by
+    intro i
+    simpa [U, ← ValuationSubring.algebraMap_apply] using
+      mem_integralVectors.1 (hu'.sum_smul_mem i) ξ hξ
+  have hright : ∀ i, ∑ k, W i k • L.lift ξ (y k) ∈ L.lattice ξ ι := by
+    intro i
+    simpa [W, ← ValuationSubring.algebraMap_apply] using
+      mem_integralVectors.1 (hu.sum_smul_mem i) ξ hξ
+  -- Pairings of the corrected vectors and the scaled new vectors are integral in all four cases.
+  have h_bound := ι.norm_map_scaled_det_gram_le (L.lift ξ ∘ y) (L.lift ξ ∘ z) γ U W hU hW (by
+    rintro (i | i) (j | j)
+    exacts [L.norm_inner_le_one ι hξ _ (hleft i) _ (hright j),
+      L.norm_inner_le_one ι hξ _ (hleft i) _ (hz j),
+      L.norm_inner_le_one ι hξ _ (hz' i) _ (hright j),
+      L.norm_inner_le_one ι hξ _ (hz' i) _ (hz j)])
+  have hfamily : Sum.elim (L.lift ξ ∘ y) (L.lift ξ ∘ z) = L.lift ξ ∘ Sum.elim y z := by
+    funext i
+    cases i <;> rfl
+  rw [hfamily, Fintype.card_fin, pow_mul, Complex.ofReal_pow, Complex.ofReal_pow] at h_bound
+  change _ ≤ (↑(ι.prime : ℕ) : ℝ) ^ (a + a) at h_bound
+  rw [Real.rpow_def_of_pos (mod_cast ι.fact_prime.out.pos)] at h_bound
+  convert h_bound using 2
+  ring
 
 /-- Let `L` be a twisted lattice with maps `Θ_ξ = L.lift ξ`. Let `y` have index at most `δ`, let
 `ξ_ι = θ ι` be allowed at the prime of `ι`, and let the vectors `γ_ι Θ_{ξ_ι} z_i` be integral both

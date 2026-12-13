@@ -20,6 +20,7 @@ import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.BorelSpace
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
+import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 public import Lib.Speed
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
@@ -588,19 +589,12 @@ open NumberField IsDedekindDomain HeightOneSpectrum WithZero WithZeroTopology Is
 
 variable {E : Type*} [Field E] [NumberField E] (w : FinPlace E)
 
-/-- Two elements of the valuation ring of v have the same residue exactly when the valuation of
-their difference is less than 1. -/
-lemma residue_eq_iff_valuation_sub_lt_one {F Γ : Type*} [Field F] [LinearOrderedCommGroupWithZero Γ]
-    {v : Valuation F Γ} {a b : v.valuationSubring} :
-    residue v.valuationSubring a = residue v.valuationSubring b ↔ v (a - b) < 1 :=
-  Ideal.Quotient.eq.trans v.mem_maximalIdeal_iff
-
 /-! ### The completions at finite places -/
 
 /-- An algebraic integer x maps to 0 in the residue field at w exactly when x lies in w. -/
 @[simp] lemma algebraMap_ResField_eq_zero {w : FinPlace E} {x : 𝓞 E} :
     algebraMap (𝓞 E) (ResField w) x = 0 ↔ x ∈ w.asIdeal :=
-  residue_eq_iff_valuation_sub_lt_one.trans (by simp [valuation_lt_one_iff_mem])
+  (Valuation.residue_eq_residue_iff_sub_lt_one _).trans (by simp [valuation_lt_one_iff_mem])
 
 lemma isOpen_v_lt (γ : WithZero (Multiplicative ℤ)) : IsOpen {x : LocField w | v x < γ} :=
   isOpen_lt continuous_v (by fun_prop)
@@ -638,6 +632,8 @@ deriving instance PolishSpace for LocField
 lemma isCompact_Ô : IsCompact (Ô E : Set (𝔸f E)) :=
   FiniteAdeleRing.isCompact_integralAdeles (R := 𝓞 E) (K := E)
 
+instance compactSpace_Ô : CompactSpace (Ô E) := isCompact_iff_compactSpace.mp isCompact_Ô
+
 lemma isOpen_Ô : IsOpen (Ô E : Set (𝔸f E)) := FiniteAdeleRing.isOpen_integralAdeles (𝓞 E) E
 
 @[fun_prop]
@@ -671,7 +667,6 @@ lemma exists_natCast_smul_mem_of_isCompact {M : Type*} [AddCommMonoid M] [Module
     (hU : U ∈ nhds 0) : ∃ N : ℕ, N ≠ 0 ∧ ∀ x ∈ K, (N : 𝔸f E) • x ∈ U := by
   -- Small elements `a` of `Ô E` satisfy `a • K ⊆ U`, and in the compact group `Ô E` the multiples
   -- `N • 1` come close to `0` for arbitrarily large `N`.
-  have : CompactSpace (Ô E) := isCompact_iff_compactSpace.1 isCompact_Ô
   have h_cont : Continuous fun p : Ô E × M ↦ (p.1 : 𝔸f E) • p.2 := by fun_prop
   have h_small : ∀ᶠ a : Ô E in nhds 0, ∀ x ∈ K, a.val • x ∈ U :=
     hK.eventually_forall_of_forall_eventually fun x _ ↦ h_cont.tendsto' (0, x) 0 (by simp) hU
@@ -696,12 +691,16 @@ lemma exists_forall_mul_mem_Ô {ι : Sort*} [Finite ι] (x : ι → 𝔸f E) :
   simpa using exists_natCast_smul_mem_of_isCompact E (finite_range x).isCompact
     (isOpen_Ô.mem_nhds (zero_mem _))
 
-/-- Let `c ≠ 0` be a natural number. Every finite adele `y₀` of a number field `E` has a
+/-- For a natural number `c`, every finite adele `y₀` of a number field `E` has a
 neighbourhood `U` such that `(x - x') / c` is integral for any two elements `x`, `x'` of `E` whose
 images lie in `U`. -/
-lemma exists_mem_nhds_isIntegral_sub_div (y₀ : 𝔸f E) {c : ℕ} (hc : c ≠ 0) :
+lemma exists_mem_nhds_isIntegral_sub_div (y₀ : 𝔸f E) {c : ℕ} :
     ∃ U ∈ nhds y₀, ∀ x x' : E, algebraMap E (𝔸f E) x ∈ U → algebraMap E (𝔸f E) x' ∈ U →
       IsIntegral ℤ ((x - x') / c) := by
+  by_cases hc : c = 0
+  · subst c
+    refine ⟨univ, Filter.univ_mem, fun x x' _ _ ↦ ?_⟩
+    simpa only [Nat.cast_zero, div_zero] using (isIntegral_zero : IsIntegral ℤ (0 : E))
   -- Take for `U` the adeles `y₀ + c z` with `z` integral.
   let U : Set (𝔸f E) := {y | ∃ z ∈ Ô E, y - y₀ = c * z}
   have h_zero : {y : 𝔸f E | ∃ z ∈ Ô E, y = c * z} ∈ nhds 0 :=
@@ -951,10 +950,10 @@ lemma idem_mul_mem_Ô : idem S * x ∈ Ô E ↔ ∀ w ∈ S, v (x w) ≤ 1 := by
 has valuation less than 1. -/
 @[simp]
 lemma reduceAt_eq_zero {x : Ô E} : reduceAt w x = 0 ↔ v (x.val w) < 1 := by
-  -- Unfolding `reduceAt` first lets `residue_eq_iff_valuation_sub_lt_one` match directly.
+  -- Unfolding `reduceAt` identifies the reduction with the residue map.
   have h_residue : reduceAt w x = reduceAt w 0 ↔ v (x.val w - (0 : Ô E).val w) < 1 := by
     rw [reduceAt, RingHom.comp_apply, RingHom.comp_apply]
-    exact residue_eq_iff_valuation_sub_lt_one
+    exact Valuation.residue_eq_residue_iff_sub_lt_one _
   simpa using h_residue
 
 /-- An element `x` of `Ô E`, the ring of finite adeles integral at every finite place, is a unit of

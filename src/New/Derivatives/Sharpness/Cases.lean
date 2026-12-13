@@ -326,19 +326,7 @@ lemma padicValNat_factorial_sub_min_le [Fact p.Prime] {l : D.Φ × Unit →₀ �
     simpa [w, partner] using hl.weight_le (P.partner D.towerExp p 1 τ)
   have h_legendre : legendreSym P.d p = -1 := by
     rwa [← chiK_eq_legendreSym]
-  have h_unramified : p ≠ P.d := ne_of_chiK_eq_neg_one h_inert
-  -- At an inert prime both local sums run over the odd exponents.
-  have h_localSum :
-      TauCeti.OneSidedBound.localPrimeSum P.d p (fun a ↦ ((D.weight τ : ℝ) / a - w a)⁺) =
-        D.localPrimeSum p (D.weight τ) τ := by
-    rw [TauCeti.OneSidedBound.localPrimeSum_eq_tsum_of_legendreSym_eq_neg_one h_legendre,
-      localPrimeSum, piPrimeValuation_of_ne h_unramified, one_mul]
-    exact tsum_congr fun e ↦ by
-      have h_odd : e ∈ positivePartnerExponents P.d p ↔ Odd e := by
-        simp [mem_positivePartnerExponents, mem_partnerExponents, h_unramified, h_inert,
-          and_iff_right_of_imp Odd.pos]
-      simp [w, h_odd]
-  simpa [lossProduct, Nat.padicValNat_def, ← posPart_def, h_localSum] using
+  simpa [lossProduct, Nat.padicValNat_def, ← posPart_def, w, D.localPrimeSum_eq_legendreSum] using
     TauCeti.OneSidedBound.multiplicity_factorial_sub_min_le h_legendre
       (D.div_le_lossFactorCount hl hk (τ, ())) h_degree (w := w) (fun _ ↦ Nat.cast_nonneg _)
       h_partner
@@ -469,17 +457,17 @@ lemma powerDegree_add_partnerDegree_le_of_k_lt (D : Data P) {p : ℕ}
     (hj : ∀ τ : D.Φ, j τ = min ((l (τ, ()) - D.lossFactorCount) / p)
       (l (P.partner D.towerExp p 1 τ, ()))) :
     powerDegree p univ 1 j + partnerDegree (P.partner D.towerExp p) univ 1 j ≤ l := by
-  -- At `t = -p τ` the two degrees add up to `p j_t + j_τ ≤ (l_t - n♯)₊ + min n♯ l_t = l_t`.
+  -- At `σ τ` the outgoing degree is `p * j (σ τ)` and the incoming degree is `j τ`.
+  let σ := Equiv.ofBijective _ (D.partner_bijective p 1)
   rintro ⟨t, ⟨⟩⟩
-  obtain ⟨τ, rfl⟩ := (D.partner_bijective p 1).surjective t
-  have h_power : p * j (P.partner D.towerExp p 1 τ) ≤
-      l (P.partner D.towerExp p 1 τ, ()) - D.lossFactorCount := by grw [hj, min_le_left, mul_div_le]
-  have h_partner : j τ ≤ min D.lossFactorCount (l (P.partner D.towerExp p 1 τ, ())) := by
-    grw [hj, D.div_le_lossFactorCount hl hk (τ, ())]
-  have h_end : partnerDegree (P.partner D.towerExp p) univ 1 j (P.partner D.towerExp p 1 τ, ()) =
-      j τ := partnerDegree_apply_of_injOn (D.partner_bijective p 1).injective.injOn (mem_univ τ)
-  rw [Finsupp.add_apply, powerDegree_apply_of_mem (mem_univ _), h_end, Pi.one_apply, pow_one]
-  lia
+  obtain ⟨τ, rfl⟩ := σ.surjective t
+  have h_end : partnerDegree (P.partner D.towerExp p) univ 1 j (σ τ, ()) = j τ :=
+    partnerDegree_apply_of_injOn σ.injective.injOn (mem_univ τ)
+  rw [Finsupp.add_apply, powerDegree_apply_of_mem (mem_univ _), h_end,
+    Pi.one_apply, pow_one, hj, hj]
+  simpa only [σ.symm_apply_apply] using!
+    TauCeti.OneSidedBound.mul_min_div_add_min_div_le_of_perm (σ := σ) (fun v ↦ l (v, ()))
+      (fun v ↦ D.div_le_lossFactorCount hl hk (v, ())) (σ τ)
 
 /-- Let `D` be admissible data for the parameters `P`, `p` a prime that splits in `ℚ(√-d)`
 (`d = P.d`), `w` vectors of `D.E` with multiplicities `c`, and suppose that the linear form of

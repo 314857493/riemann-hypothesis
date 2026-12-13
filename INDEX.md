@@ -243,7 +243,6 @@ The prime number theorem in this table is known (Montgomery and Vaughan, Multipl
 | Elementary facts on power series in characteristic `p` | `Lib/General/Algebra/SeriesCongruences` |  |  |
 | Elementary facts on formal power series with the topology of coefficientwise convergence | `Lib/General/Algebra/SeriesCongruences` |  | Bourbaki, Algebra II, Chapter IV |
 | The Cartan map has finite cokernel | `Lib/General/Algebra/CartanMap` |  | J.-P. Serre, Linear Representations of Finite Groups (1977), Thm 35; for the route by induction from cyclic subgroups in the local Euler characteristic formula, Milne, Arithmetic Duality Theorems, I 2.10-2.12 |
-| Weighted Combinatorial Nullstellensatz with multiplicity over any field | `Lib/General/Algebra/MultivariatePolynomials` |  | Alon, Combinatorial Nullstellensatz (1999); Ball–Serra, Punctured combinatorial Nullstellensätze (2009) |
 | Flat base change in functor cohomology; base change of algebras is left adjoint to restriction | `Lib/General/Algebra/CohomologyBaseChange` |  |  |
 | Chain rule and exponential functional equation for formal power series; Legendre's formula | `Lib/General/Algebra/IntegralPowerSeries` |  |  |
 | Fitting ideals: one inclusion of base change (fixed generators) | `Lib/General/Algebra/FittingIdealsAndLengths` |  | Stacks Project, Tag 07ZA |

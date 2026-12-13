@@ -196,7 +196,7 @@ private lemma sub_mem_baseLattice_and_norm_le_of_norm_sub_one_le {x : G E s} {γ
     rcases eq_or_ne i j with rfl | hij <;> simp [one_mem, zero_mem, *]
   have h_coords : (V.move x).vecAtPoint (γ.val.val *ᵥ y - y) =
       1 • (t.adeleMatrix - 1) *ᵥ (V.move x).vecAtPoint y := by
-    rw [one_smul, sub_mulVec, one_mulVec, map_sub, vecAtPoint_move_mulVec]
+    rw [one_smul, sub_mulVec, one_mulVec, map_sub, V.vecAtPoint_move_mulVec x]
   obtain ⟨h_mem_of_integral, h_norm⟩ :=
     (V.move x).mem_and_norm_le_of_vecAtPoint _ (V.move x) y (t.adeleMatrix - 1) 1 h_arch h_coords
   rw [Nat.cast_one, one_mul] at h_norm

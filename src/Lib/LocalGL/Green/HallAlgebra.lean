@@ -306,30 +306,6 @@ lemma simClassOf_endOnSub_comap (p : V →ₗ[k] V') (hp : ∀ x : V, p (g x) = 
   simClassOf_eq_of_equiv (comap_equiv_self_of_inj_of_le (ker_eq_bot.mp h_ker) h_le)
     fun x ↦ Subtype.ext (hp x)
 
-open scoped Classical in
-/-- For `p` intertwining `g` and `g'`, the sum of `F` over the `g`-stable subspaces containing
-`ker p` equals the sum of `F (p⁻¹ W)` over the `g'`-stable subspaces `W` contained in the image of
-`p`. -/
-lemma StableSubspace.sum_comap [Finite k] (p : V →ₗ[k] V') (hp : ∀ x : V, p (g x) = g' (p x))
-    (F : StableSubspace g → ℂ) :
-    ∑ W : StableSubspace g with p.ker ≤ W.val, F W =
-      ∑ W : StableSubspace g' with W.val ≤ p.range, F (comap p hp W) := by
-  -- Image and preimage under `p` are inverse bijections between the two index sets.
-  have h_map_stable (W : StableSubspace g) : ∀ y ∈ W.val.map p, g' y ∈ W.val.map p := by
-    rintro _ ⟨x, hx, rfl⟩
-    exact ⟨g x, W.prop x hx, hp x⟩
-  refine sum_nbij' (fun W ↦ ⟨W.val.map p, h_map_stable W⟩) (comap p hp) ?_ ?_ ?_ ?_ ?_
-  · -- The image of `W` lies in the range of `p`.
-    simp [map_le_range]
-  · -- The preimage of `U` contains `ker p`.
-    simp [comap, ker_le_comap]
-  · -- For `W` containing `ker p`, the preimage of the image of `W` is `W`.
-    simp +contextual [comap, comap_map_eq]
-  · -- For `U` in the range of `p`, the image of the preimage of `U` is `U`.
-    simp +contextual [comap, map_comap_eq]
-  · -- The summands match.
-    simp +contextual [comap, comap_map_eq]
-
 /-- For surjective `p` intertwining `g` and `g'`, `g` on `V / p⁻¹(U)` has the class of `g'` on
 `V' / U`. -/
 @[simp]
@@ -378,14 +354,8 @@ lemma hallEquiv_mul : hallEquiv (f * h) = hallEquiv f * hallEquiv h := by
     rw [← simClassEquiv_simClassOf, simClassOf_out]
   rw [hallEquiv_apply, Equiv.symm_apply_apply, Hall.mul_apply, h_class,
     TauCeti.HallAlgebra.mul_ofEnd]
-  let e : StableSubspace c.out.2 ≃ c.out.2.invtSubmodule :=
-    { toFun W := ⟨W.1, (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem c.out.2).2 W.2⟩
-      invFun W := ⟨W.1, (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem c.out.2).1 W.2⟩
-      left_inv _ := rfl
-      right_inv _ := rfl }
-  rw [← finsum_comp_equiv e.symm]
   refine finsum_congr fun W ↦ ?_
-  simp [e, StableSubspace.endOnSub, StableSubspace.endOnQuot, Module.End.invtRestrict_def,
+  simp [StableSubspace.endOnSub, StableSubspace.endOnQuot, Module.End.invtRestrict_def,
     Module.End.invtQuot_def]
 
 /-- If `f` vanishes in dimensions below `m` and `h` in dimensions below `n`, then the induction
@@ -407,18 +377,23 @@ lemma Hall.mul_apply_eq_zero_of_dim_lt {m n : ℕ} (hf : ∀ c : SimClass k, c.d
 
 variable [Finite k]
 
+omit [Finite k] in
 /-- The product f * h at the class of an endomorphism g is the sum, over the g-stable subspaces
 W, of f at g on W times h at g on V/W. -/
 @[local simp]
 lemma Hall.mul_simClassOf :
     (f * h) (simClassOf g) =
       ∑ᶠ W : StableSubspace g, f (simClassOf W.endOnSub) * h (simClassOf W.endOnQuot) := by
-  -- The product is defined through the chosen representative of `simClassOf g`; an isomorphism
-  -- `e` intertwining it with `g` matches the stable subspaces and their classes.
-  obtain ⟨e, he⟩ := exists_equiv_simClassOf_out g
-  rw [Hall.mul_apply, finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype]
-  simpa using
-    sum_comap e.toLinearMap he fun W ↦ f (simClassOf W.endOnSub) * h (simClassOf W.endOnQuot)
+  calc
+    (f * h) (simClassOf g) =
+        (hallEquiv f * hallEquiv h) (TauCeti.SimilarityClass.ofEnd g) := by
+      rw [← hallEquiv_mul, hallEquiv_apply, simClassEquiv_symm_ofEnd]
+    _ = _ := by
+      rw [TauCeti.HallAlgebra.mul_ofEnd]
+      refine finsum_congr fun W ↦ ?_
+      simp only [hallEquiv_apply, simClassEquiv_symm_ofEnd]
+      rw [Module.End.invtRestrict_def, Module.End.invtQuot_def]
+      rfl
 
 /-- For finite `k`, the induction product makes the class functions a commutative ring. -/
 instance : CommRing (Hall k) where
@@ -581,14 +556,13 @@ lemma blockAverage_mul :
           (simClassOf b) := by
   classical
   let _ := Fintype.ofFinite k
-  let e : StableSubspace a ≃ a.invtSubmodule :=
-    Equiv.subtypeEquivRight fun _ ↦ (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem a).symm
+  let _ : Fintype a.invtSubmodule := inferInstanceAs (Fintype (StableSubspace a))
   have mackey := TauCeti.HallAlgebra.blockAverage_mul a b (hallEquiv F) (hallEquiv H)
   rw [← hallEquiv_mul, ← simClassEquiv_simClassOf, ← hallEquiv_blockAverage, hallEquiv_apply,
-    simClassEquiv_symm_ofEnd, ← finsum_comp_equiv e, finsum_eq_sum_of_fintype] at mackey
+    simClassEquiv_symm_ofEnd, finsum_eq_sum_of_fintype] at mackey
   refine mackey.trans (Finset.sum_congr rfl fun A _ ↦ ?_)
-  rw [← simClassEquiv_simClassOf (g := a.invtRestrict (e A).prop),
-    ← simClassEquiv_simClassOf (g := a.invtQuot (e A).prop),
+  rw [← simClassEquiv_simClassOf (g := a.invtRestrict A.prop),
+    ← simClassEquiv_simClassOf (g := a.invtQuot A.prop),
     ← hallEquiv_blockAverage, ← hallEquiv_blockAverage, ← hallEquiv_mul,
     hallEquiv_apply, simClassEquiv_symm_ofEnd]
   rw [Module.End.invtRestrict_def, Module.End.invtQuot_def]
@@ -738,13 +712,20 @@ lemma rankInner_mul_eq_rankInner_skew (hf : ∀ c : SimClass k, c.dim ≠ d → 
     (fun c hc ↦ hf _ (by simpa only [← dim_simClassEquiv, Equiv.apply_symm_apply] using hc))
     (hallEquiv H) (hallEquiv F)
 
+omit [Finite k] in
 @[simp]
 lemma mul_apply_of_dim_zero (h_dim : o.dim = 0) : (F * H) o = F o * H o := by
-  -- In size zero an average has one term, so `rankInner_mul_eq_sum_skew` against `1` is the
-  -- conjugate of the claim.
-  simpa [eq_simClassOf_zero_of_dim_eq_zero, h_dim, rankInner, skew, blockAverage_of_dim_eq_zero]
-    using
-    star_inj.2 (rankInner_mul_eq_sum_skew 0 1 F H)
+  -- In dimension zero the sum has exactly one stable subspace.
+  rw [eq_simClassOf_zero_of_dim_eq_zero h_dim, Hall.mul_simClassOf]
+  let g : End k (Fin 0 → k) := 0
+  let W : StableSubspace g := ⟨⊥, fun _ _ ↦ by simp [g]⟩
+  have : Subsingleton (StableSubspace g) := inferInstance
+  rw [finsum_eq_single _ W (fun U hU ↦ (hU (Subsingleton.elim U W)).elim)]
+  have hs : simClassOf W.endOnSub = simClassOf g :=
+    eq_simClassOf_zero_of_dim_eq_zero (by rw [dim_simClassOf]; exact finrank_zero_of_subsingleton)
+  have hq : simClassOf W.endOnQuot = simClassOf g :=
+    eq_simClassOf_zero_of_dim_eq_zero (by rw [dim_simClassOf]; exact finrank_zero_of_subsingleton)
+  rw [hs, hq]
 
 include hc hd
 

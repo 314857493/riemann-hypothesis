@@ -88,15 +88,13 @@ lemma charpoly_eq_mul_of_trace_pow_add [CharZero k] {r ι : Type*} [Fintype r] [
     simpa [Fintype.card_sum, Nat.cast_add] using h_trace 0
   have hD : A.charpoly = D.charpoly :=
     Matrix.charpoly_eq_of_trace_pow_eq hcard fun m _ _ ↦ by
-      change (A ^ m).trace = (fromBlocks B 0 0 (diagonal fun e : S ↦ α e) ^ m).trace
-      rw [fromBlocks_diagonal_pow, trace_fromBlocks, diagonal_pow, trace_diagonal]
-      change (A ^ m).trace = (B ^ m).trace + ∑ e : S, α e ^ m
-      rw [Finset.sum_coe_sort S (fun e ↦ α e ^ m)]
+      have h_D : (D ^ m).trace = (B ^ m).trace + ∑ e ∈ S, α e ^ m := by
+        simp only [D, fromBlocks_diagonal_pow, trace_fromBlocks, diagonal_pow, trace_diagonal,
+          Pi.pow_apply, Finset.sum_coe_sort S (fun e ↦ α e ^ m)]
+      rw [h_D]
       exact h_trace m
   rw [hD]
-  change (fromBlocks B 0 0 (diagonal fun e : S ↦ α e)).charpoly =
-    B.charpoly * ∏ e ∈ S, (X - C (α e))
-  rw [charpoly_fromBlocks_zero₂₁, charpoly_diagonal,
+  simp only [D, charpoly_fromBlocks_zero₂₁, charpoly_diagonal,
     Finset.prod_coe_sort S (fun e ↦ X - C (α e))]
 
 end New
@@ -354,20 +352,33 @@ lemma apply_mem_inf_iInf_maxGenEigenspace_of_commute_restrict
   obtain ⟨u, hu, rfl⟩ := hv
   exact ⟨g.restrict hg_maps u, apply_mem_iInf_maxGenEigenspace_of_commute h_comm θ u hu, rfl⟩
 
+/-- If `g` preserves the part in `p` of a joint generalised eigenspace, then its restriction
+to `p` preserves the corresponding joint generalised eigenspace of the restrictions. -/
+lemma restrict_preserves_iInf_maxGenEigenspace (θ : I → K)
+    (h_stable : ∀ v ∈ p ⊓ ⨅ a : I, maxGenEigenspace (f a) (θ a),
+      g v ∈ p ⊓ ⨅ a : I, maxGenEigenspace (f a) (θ a)) :
+    ∀ v ∈ ⨅ a : I, maxGenEigenspace ((f a).restrict (hf_maps a)) (θ a),
+      g.restrict hg_maps v ∈ ⨅ a : I, maxGenEigenspace ((f a).restrict (hf_maps a)) (θ a) := by
+  -- Transfer invariance along the inclusion of the eigenspace in `V`.
+  rw [inf_iInf_maxGenEigenspace_of_forall_mapsTo f p hf_maps] at h_stable
+  intro v hv
+  obtain ⟨w, hw, hw_eq⟩ := h_stable v ⟨v, hv, rfl⟩
+  have he : w = g.restrict hg_maps v := Subtype.ext hw_eq
+  exact he ▸ hw
+
 /-- Let the operators `f a` and `g` on `V` preserve a subspace `p`. Suppose that `g` preserves the
 part in `p` of the joint generalised `θ`-eigenspace of the `f a` and has non-zero trace on it. Then
 the restriction of `g` to `p` has non-zero trace on the joint generalised `θ`-eigenspace of the
-restrictions of the `f a`. The hypothesis `h_stable_restrict` serves to state the conclusion; it is
-equivalent to `h_stable`. -/
+restrictions of the `f a`. -/
 lemma trace_restrict_iInf_maxGenEigenspace_ne_zero (θ : I → K)
     (h_stable : ∀ v ∈ p ⊓ ⨅ a : I, maxGenEigenspace (f a) (θ a),
       g v ∈ p ⊓ ⨅ a : I, maxGenEigenspace (f a) (θ a))
     (h_trace_ne :
-      trace K ↥(p ⊓ ⨅ a : I, maxGenEigenspace (f a) (θ a)) (g.restrict h_stable) ≠ 0)
-    (h_stable_restrict : ∀ v ∈ ⨅ a : I, maxGenEigenspace ((f a).restrict (hf_maps a)) (θ a),
-      g.restrict hg_maps v ∈ ⨅ a : I, maxGenEigenspace ((f a).restrict (hf_maps a)) (θ a)) :
+      trace K ↥(p ⊓ ⨅ a : I, maxGenEigenspace (f a) (θ a)) (g.restrict h_stable) ≠ 0) :
     trace K ↥(⨅ a : I, maxGenEigenspace ((f a).restrict (hf_maps a)) (θ a))
-      ((g.restrict hg_maps).restrict h_stable_restrict) ≠ 0 := by
+      ((g.restrict hg_maps).restrict
+        (restrict_preserves_iInf_maxGenEigenspace hf_maps hg_maps θ h_stable)) ≠ 0 := by
+  let h_stable_restrict := restrict_preserves_iInf_maxGenEigenspace hf_maps hg_maps θ h_stable
   -- The eigenspace in `V` is the image of `U`, on which `g` is conjugate to its restriction.
   let U : Submodule K p := ⨅ a : I, maxGenEigenspace ((f a).restrict (hf_maps a)) (θ a)
   have h_image : p ⊓ ⨅ a : I, maxGenEigenspace (f a) (θ a) = U.map p.subtype :=
@@ -669,14 +680,11 @@ lemma exists_eigenvector_of_trace_identity [IsAlgClosed K] {p : Submodule K V}
       v = A' i w ∧ v ≠ 0 ∧ ∀ a : I', A' a v = Θ a • v := by
   -- Pass to the restrictions `A a` to `p` and their joint generalised `θ`-eigenspace `U`.
   let A (a : J) : End K p := (B a).restrict (hB_maps a)
-  let U : Submodule K p := ⨅ a : I, maxGenEigenspace (A (k a)) (θ a)
-  have hU_stable : ∀ v ∈ U, A b v ∈ U :=
-    apply_mem_iInf_maxGenEigenspace_of_commute (fun a ↦ hB_comm b (k a)) θ
   have h_stable := apply_mem_inf_iInf_maxGenEigenspace_of_commute_restrict
     (fun a ↦ hB_maps (k a)) (hB_maps b) (fun a ↦ hB_comm b (k a)) θ
   exact exists_eigenvector_of_trace_mul_eq (A := A) hB_comm hA' k j b i θ
     (trace_restrict_iInf_maxGenEigenspace_ne_zero (fun a ↦ hB_maps (k a)) (hB_maps b) θ h_stable
-      h_trace_ne hU_stable) hc hQ_mem hQ_trace hQ_stable
+      h_trace_ne) hc hQ_mem hQ_trace hQ_stable
 
 end New
 

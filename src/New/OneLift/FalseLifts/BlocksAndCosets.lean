@@ -1,6 +1,6 @@
 module
 
-import Lib.General.LinearAlgebra.BlockEmbeddings
+public import Lib.General.LinearAlgebra.BlockEmbeddings
 public import Lib.LocalGL.Green.TauFunctions
 public import Lib.Weil.MixedModel.SchwartzBruhat
 
@@ -8,7 +8,7 @@ public import Lib.Weil.MixedModel.SchwartzBruhat
 # Block matrices, hyperplane sums, block ratios and small cosets
 
 Helper lemmas for `New.OneLift.FalseLifts.BottomOfTower`:
-* Block-matrix completions `completeColumns` and shears `rowShear` along an embedding `ι : r ↪ n`.
+* Block-matrix shears `rowShear` along an embedding `ι : r ↪ n`.
 * Hyperplane groups `hyperplaneGroup` and sums `hyperplaneSum` over finite fields.
 * Local integral block ratios (`HasIntegralBlockRatio`) and annihilating rows
   (`IsAnnihilatingRow`), showing that any matrix without an integral block ratio admits an
@@ -59,39 +59,6 @@ lemma inclMatrix_mulVec_vecMul [Fintype n] (μ : r → R) (x : Matrix n r R) :
     (inclMatrix R ι *ᵥ μ) ᵥ* x = μ ᵥ* x.submatrix ι id := by
   rw [← vecMul_transpose, vecMul_vecMul, inclMatrix_transpose_mul]
 
-/-- The square matrix `(u' 0; u'' 1)`: its columns `ι` are the columns of `u`, and its other columns
-are those of the identity matrix. -/
-def completeColumns (u : Matrix n r R) : Matrix n n R :=
-  1 + (u - inclMatrix R ι) * (inclMatrix R ι)ᵀ
-
-/-- The columns `ι` of `(u' 0; u'' 1)` are the columns of `u`. -/
-lemma completeColumns_mul_inclMatrix [Fintype n] (u : Matrix n r R) :
-    completeColumns ι u * inclMatrix R ι = u := by
-  let : DecidableEq r := Classical.decEq r
-  simp [completeColumns, Matrix.add_mul, Matrix.mul_assoc]
-
-/-- The determinant of `completeColumns ι u = (u' 0; u'' 1)` is that of `u' = u.submatrix ι id`, the
-block of the rows `ι` of `u`. -/
-lemma det_completeColumns [DecidableEq r] [Fintype n] (u : Matrix n r R) :
-    (completeColumns ι u).det = (u.submatrix ι id).det := by
-  rw [completeColumns, det_one_add_mul_comm, Matrix.mul_sub, inclMatrix_transpose_mul_self,
-    add_sub_cancel, inclMatrix_transpose_mul]
-
-/-- The upper right block of `completeColumns ι u = (u' 0; u'' 1)` is zero: its entry at row `ι a`
-and column `b` outside the range of `ι` is `0`. -/
-lemma completeColumns_apply_of_notMem
-    (u : Matrix n r R) (a : r) {b : n} (hb : b ∉ Set.range ι) :
-    completeColumns ι u (ι a) b = 0 := by
-  let : DecidableEq r := Classical.decEq r
-  have h_ne (c : r) : ι c ≠ b := fun h ↦ hb ⟨c, h⟩
-  simp [completeColumns, inclMatrix, Matrix.mul_apply, Matrix.one_apply, h_ne]
-
-/-- Completing matrix columns commutes with scalar ring homomorphisms `f`. -/
-lemma map_completeColumns (f : R →+* R') (u : Matrix n r R) :
-    (completeColumns ι u).map f = completeColumns ι (u.map f) := by
-  ext a b
-  simp [completeColumns, inclMatrix, Matrix.mul_apply, Matrix.one_apply, apply_ite f]
-
 variable [Fintype n]
 
 omit [Fintype r] in
@@ -124,16 +91,14 @@ lower triangular with first block `1 + v λ`, where `λ = l ∘ ι` and `inclMat
 lemma transpose_rowShear_mul_inclMatrix [DecidableEq r] (v : r → R) {l : n → R}
     (hl : ∀ a : n, a ∉ Set.range ι → l a = 0) :
     (rowShear ι v l)ᵀ * inclMatrix R ι = inclMatrix R ι * (1 + vecMulVec v (l ∘ ι))ᵀ := by
-  have h_col : (inclMatrix R ι *ᵥ v) ᵥ* inclMatrix R ι = v := by
-    rw [inclMatrix_mulVec_vecMul, submatrix_inclMatrix, vecMul_one]
   have h_row : inclMatrix R ι *ᵥ (l ∘ ι) = l := by
     ext a
     obtain ⟨b, rfl⟩ | ha : a ∈ Set.range ι ∨ a ∉ Set.range ι := Classical.em _
     · simp [inclMatrix_mulVec_apply_embedding]
     · rw [inclMatrix_mulVec_apply_of_notMem_range ι _ ha, hl a ha]
-  calc
-    _ = inclMatrix R ι + vecMulVec l v := by simp [rowShear, Matrix.add_mul, vecMulVec_mul, h_col]
-    _ = _ := by simp [Matrix.mul_add, mul_vecMulVec, h_row]
+  have h_col : (inclMatrix R ι *ᵥ v) ∘ ι = v := funext (inclMatrix_mulVec_apply_embedding ι v)
+  simpa [rowShear, h_row, h_col] using
+    rowShear_mul_inclMatrix ι (l ∘ ι) (inclMatrix R ι *ᵥ v)
 
 /-- The determinant of `rowShear ι v l` is that of its first block `1 + v λ`, where `λ = l ∘ ι`. -/
 lemma det_rowShear [DecidableEq r] (v : r → R) (l : n → R) :

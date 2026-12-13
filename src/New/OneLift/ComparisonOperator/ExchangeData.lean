@@ -38,6 +38,7 @@ character `ν_η` of weight 1 and trivial tame part. The letter `ϑ` denotes a t
   coordinates.
 * `New.Rows.carrierCoeff`: the coefficients 𝖺 times a character, a class sum of theta kernels
   between two definite spaces.
+* `New.Data.flatDetProd`: the product `P♭` of determinants on `W♭` formed with the rows of a choice.
 * `New.Data.choiceFn`: the function `𝖥_i` on `U(W_j)`, the integral of the carrier against a theta
   kernel.
 * `New.Data.isTameFor_of_hasWeight`, `New.Data.isTameFor_twistedChiMPow`: let `ϑ` be a twist,
@@ -161,6 +162,7 @@ the factor Q, the product of the places of the character). -/
 abbrev untwistedModulus : ℕ → Modulus D.E := fun c : ℕ ↦
   placesPowModulus D.chosenPlace (fun i j ↦ D.isConjApart_chosenPlace.star_ne i j) c
 
+/-- Identifies `(D.untwistedModulus c).ideal` with `span {D.piM ^ c}`. -/
 lemma ideal_untwistedModulus_eq_span {c : ℕ} :
     (D.untwistedModulus c).ideal = span {D.piM ^ c} := by
   rw [← span_singleton_pow, span_piM]
@@ -299,6 +301,13 @@ which is a class at level ϖ² of U(W♭) with selections of rows. -/
 abbrev ChoiceIndex : Type :=
   Matrix D.CarrierIndex (FirstFactorIndex j) (D.untwistedModulus 2).ResidueRing × D.RowChoice
 
+/-- The product `P♭ = New.pairedDetProd` of determinants on `W♭` for the rows `r.2` of a choice: it
+pairs the rows `r.2 τ k` of the short basis `D.shortRows r`, read at `τ` by the embedding `Φ τ`,
+with the variables in the positive columns. -/
+def flatDetProd (r : D.RowChoice) : MvPolynomial (D.Φ × D.FlatIndex × D.CarrierIndex) ℂ :=
+  pairedDetProd (fun τ a b ↦ .X (τ, a, inl b)) fun τ k ↦
+    ((D.shortRows r).map (Φ τ)).submatrix (r.2 τ k) id
+
 /-- The function `𝖥_i(g)` on `U(W_j)`, for a choice `i`: a matrix `Λ = i.1` modulo `ϖ²`, and a class
 and rows `i.2`. It is the integral, for the measure `New.Space.quotMeasure` on the unitary group
 of the space `S` of signature `(2m, m)` modulo its rational points, of the carrier
@@ -307,8 +316,7 @@ of the space `S` of signature `(2m, m)` modulo its rational points, of the carri
 `carrierChar j = ν♭ υ^m`, so the kernel is that with standard characters divided by `ν♭` on `U(S)`.
 The finite datum is the additive character `traceChar Λ` of the matrices modulo `ϖ²`. The
 polynomial is `P = New.Data.paddedMinorProd` on the padded `W_j` times the product of determinants
-`P♭ = New.pairedDetProd` on `W♭`, which pairs the chosen rows of `New.Data.shortRows` with the
-variables in the positive columns. -/
+`P♭ = New.Data.flatDetProd` on `W♭`. -/
 def choiceFn (i : ChoiceIndex j) (g : New.G D.E (D.signsW j)) : ℂ :=
   ∫ x : New.G D.E (1 ⊕ᵥ -1), carrierForm D.E D.m x *
     modKernel (signedSpace D.E (1 ⊕ᵥ -1))
@@ -317,9 +325,7 @@ def choiceFn (i : ChoiceIndex j) (g : New.G D.E (D.signsW j)) : ℂ :=
           ((stdSpace D.E (Fin j)).neg.sum (stdSpace D.E (Fin (2 * D.m + (D.m - j)))))).sum
         (stdSpace D.E D.FlatIndex))
       (upsilonU1 ^ D.m) (carrierChar j) (D.untwistedModulus 2) (traceChar i.1)
-      (renameRowsCols inl id (paddedMinorProd j) * renameRowsCols inr id
-        (pairedDetProd (fun τ r c ↦ MvPolynomial.X ⟨τ, r, inl c⟩) fun w k ↦
-          ((D.shortRows i.2).map (Φ w)).submatrix (i.2.2 w k) id))
+      (renameRowsCols inl id (paddedMinorProd j) * renameRowsCols inr id (flatDetProd i.2))
       x (G.sum (G.sum (g, 1), i.2.1.out)) ∂(signedSpace D.E (1 ⊕ᵥ -1)).quotMeasure
 
 end New.Data

@@ -187,20 +187,22 @@ lemma Cohomology.exists_inertia_smul_eq_of_orbit_subset {x y : Ω} {T : Finset �
 
 /-- Let `Γ` be the Galois group of `Ω / k`, where `Ω` is algebraically closed of characteristic 0,
 `Γ` stabilises the valuation subring `A`, and `A ∩ k` is a discrete valuation ring with finite
-residue field (`IsLocalGalois`), and let `π` be a uniformiser of `k` for `A`. For `n > 0`, if
+residue field (`IsLocalGalois`), and let `π` be a uniformiser of `k` for `A`. If
 `x ^ n = π` and `y ^ n = x ^ n`, then some element `g` of the inertia group of `A` satisfies
 `g • x = y`, so inertia acts transitively on the `n`-th roots of `π`.
 
 This is the surjectivity in the structure theorem for tame inertia, at each finite level `n > 0`, in
 characteristic 0. -/
-lemma IsLocalGalois.exists_inertia_smul_eq_of_pow_eq {x y : Ω} (hn_pos : 0 < n)
+lemma IsLocalGalois.exists_inertia_smul_eq_of_pow_eq {x y : Ω}
     (hx : x ^ n = algebraMap k Ω π) (hy : y ^ n = x ^ n) :
     ∃ g ∈ inertiaGroup Γ A, g • x = y := by
   classical
+  have h_val : valuationVia k A π = A x ^ n := by simp [valuationVia, ← hx]
+  have hn_pos : 0 < n := Nat.pos_of_ne_zero fun hn ↦
+    hπ.valuationVia_lt_one.ne (by simpa [hn] using h_val)
   -- The orbit of `x` lies in the set of the at most `n` roots of `X ^ n - x ^ n`.
   let R := (nthRoots n (x ^ n)).toFinset
   have card_le : #R ≤ n := (Multiset.toFinset_card_le _).trans (card_nthRoots n (x ^ n))
-  have h_val : valuationVia k A π = A x ^ n := by simp [valuationVia, ← hx]
   have h_orbit (g : inertiaGroup Γ A) : (g : Γ) • x ∈ R := by simp [R, hn_pos, hx, ← smul_pow']
   exact exists_inertia_smul_eq_of_orbit_subset hπ card_le h_val h_orbit (by simp [R, hn_pos, hy])
 
@@ -283,7 +285,7 @@ lemma IsLocalGalois.stabilizer_le_ker_of_pow_eq_one (hπ : IsUniformizer A π.va
   obtain ⟨y₁, rfl⟩ := exists_pow_nat_eq y (n ^ M)
   rw [← pow_mul] at hy
   have hN : A.valuation ↑(n ^ M * n) = 1 := by aesop
-  obtain ⟨y₁_ne, ⟨N_ne⟩⟩ := ne_zero_of_tame_root hN hy
+  obtain ⟨y₁_ne, -⟩ := ne_zero_of_tame_root hN hy
   -- An `r` that fixes `y₁` fixes every `x` in the fixed field of `f.ker`, so by Galois theory it
   -- lies in `f.ker`.
   have deep : stabilizer (inertiaGroup Γ A) y₁ ≤ f.ker :=
@@ -293,7 +295,7 @@ lemma IsLocalGalois.stabilizer_le_ker_of_pow_eq_one (hπ : IsUniformizer A π.va
   obtain ⟨ξ, hξ⟩ : ∃ ξ : Ω, ξ ^ n = r • y₁ / y₁ := exists_pow_nat_eq _ n
   have h_pow_eq : (ξ * y₁) ^ (n ^ M * n) = y₁ ^ (n ^ M * n) := by
     simp_all [mul_pow, pow_mul' ξ, div_pow]
-  obtain ⟨t, t_ine, ht⟩ := G.exists_inertia_smul_eq_of_pow_eq hπ N_ne.pos hy h_pow_eq
+  obtain ⟨t, t_ine, ht⟩ := G.exists_inertia_smul_eq_of_pow_eq hπ hy h_pow_eq
   -- Then `r` and `t ^ n` move `y₁` alike, so `f r = f t ^ n = 1`.
   have same : f r = f (⟨t, t_ine⟩ ^ n) := by
     refine f.eq_iff.mpr (deep ?_)

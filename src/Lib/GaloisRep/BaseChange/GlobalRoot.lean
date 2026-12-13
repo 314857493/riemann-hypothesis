@@ -491,16 +491,18 @@ lemma New.U.mul_star_eq_one_of_isRoot_charpoly {K n : Type} [Field K] [NumberFie
   exact Unitary.mul_star_self_of_mem (spectrum_subset_unitary_of_mem_unitary h_unitary h_eigen)
 
 open scoped Classical in
+/-- Distinct prime factors of a polynomial remain coprime after changing coefficients. -/
+private lemma coprime_map_primeFactors {K S : Type} [Field K] [CommRing S] {f : K →+* S}
+    {P : K[X]} : (primeFactors P : Set K[X]).Pairwise fun q q' ↦ IsCoprime (q.map f) (q'.map f) :=
+  pairwise_primeFactors_isRelPrime.imp fun _ _ h ↦ h.isCoprime.map (mapRingHom f)
+
+open scoped Classical in
 /-- The Chinese remainder theorem for the prime factors of `P`, after a change of coefficients. -/
 lemma New.exists_forall_map_dvd_sub {K S : Type} [Field K] [CommRing S] (f : K →+* S) (P : K[X])
     (x : primeFactors P → S[X]) : ∃ r : S[X], ∀ q : primeFactors P, q.val.map f ∣ r - x q := by
-  have h_coprime : Pairwise fun q q' : primeFactors P ↦
-      IsCoprime (span {q.val.map f}) (span {q'.val.map f}) := by
-    intro q q' h_ne
-    have h_rel : IsRelPrime q.val q'.val :=
-      pairwise_primeFactors_isRelPrime q.property q'.property (Subtype.coe_injective.ne h_ne)
-    rw [isCoprime_span_singleton_iff]
-    exact h_rel.isCoprime.map (mapRingHom f)
+  have h_coprime : Pairwise (IsCoprime on fun q : primeFactors P ↦ span {q.1.map f}) :=
+    fun i j h ↦ (isCoprime_span_singleton_iff _ _).2
+      (coprime_map_primeFactors i.2 j.2 (Subtype.val_injective.ne h))
   obtain ⟨r, hr⟩ : ∃ r : S[X], ∀ q : primeFactors P, r - x q ∈ span {q.val.map f} :=
     exists_forall_sub_mem_ideal h_coprime x
   exact ⟨r, fun q ↦ mem_span_singleton.mp (hr q)⟩
@@ -510,15 +512,12 @@ open scoped Classical in
 radical of `P`. -/
 lemma New.aeval_eq_of_forall_map_dvd_sub {K S A : Type} [Field K] [CommRing S] [Ring A]
     [Algebra S A] (f : K →+* S) {P : K[X]} {a : A}
-    (ha : aeval a ((UniqueFactorizationMonoid.radical P).map f) = 0) {g g' : S[X]}
+    (ha : aeval a ((radical P).map f) = 0) {g g' : S[X]}
     (hg : ∀ q ∈ primeFactors P, q.map f ∣ g - g') : aeval a g = aeval a g' := by
-  have h_coprime : (primeFactors P : Set K[X]).Pairwise fun q q' ↦ IsCoprime (q.map f) (q'.map f) :=
-    pairwise_primeFactors_isRelPrime.imp fun q q' h_rel ↦ h_rel.isCoprime.map (mapRingHom f)
-  have h_dvd : ∏ q ∈ primeFactors P, q.map f ∣ g - g' := Finset.prod_dvd_of_coprime h_coprime hg
+  have h_dvd : ∏ q ∈ primeFactors P, q.map f ∣ g - g' :=
+    Finset.prod_dvd_of_coprime coprime_map_primeFactors hg
   -- the radical of `P` is the product of its prime factors
-  have h_rad_dvd : (radical P).map f ∣ g - g' := by
-    rw [UniqueFactorizationMonoid.radical, Polynomial.map_prod]
-    exact h_dvd
+  have h_rad_dvd : (radical P).map f ∣ g - g' := by rwa [← Polynomial.map_prod] at h_dvd
   have h_zero : aeval a (g - g') = 0 := aeval_eq_zero_of_dvd_aeval_eq_zero h_rad_dvd ha
   rwa [map_sub, sub_eq_zero] at h_zero
 

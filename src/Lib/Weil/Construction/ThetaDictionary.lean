@@ -176,19 +176,6 @@ lemma ratShift_comm (γ γ' : n → E) :
 
 variable [DecidableEq n]
 
-/-- For rational vectors `γ, γ'` with finite images `x, x'`, the adelic Heisenberg cocycle, which is
-the product of the real cocycle `β` of `realHeisenberg` at the real images (which is
-`exp (-π i ratRiemannForm γ γ')`; see `exp_ratRiemannForm`) and of the finite character
-`ψ₀ (x'* x / 2)`, is `1`. -/
-lemma realHeisenberg_beta_mul_selfDualAddChar_eq_one (γ γ' : n → E) :
-    (Fock.realHeisenberg fun _ : InfinitePlace E × n ↦ 1).β (realImage γ) (realImage γ') *
-      selfDualAddChar E (half * star (finiteImage γ') ⬝ᵥ finiteImage γ) = 1 := by
-  have h_adelic : (adelicHeisenberg E (1 : n → ℤˣ)).β ((stdSpace E n).vecAtPoint γ)
-      ((stdSpace E n).vecAtPoint γ') = 1 :=
-    beta_vecAtPoint_eq_one (stdSpace E n) γ γ'
-  simp only [vecAtPoint_eq_adelicSum, Heisenberg.OrthogonalSum.beta_equiv] at h_adelic
-  exact h_adelic
-
 /-- The product formula for the Heisenberg cocycle: for rational vectors `γ, γ'` with finite
 images `x, x'`, the value `exp (π i {γ, γ'})`, which is inverse to the real cocycle, equals
 `ψ₀ (x'* x / 2)`. Here `{γ, γ'}` is `ratRiemannForm γ γ'` and `half` is the adelic `1/2`. -/

@@ -27,7 +27,7 @@ other places not dividing `N`.
   injective on `V` and with `z • r − n • r` fixed by `U` for every unit `r` fixed by all `s.φ i`
   with `l • r` a `U`-fixed `N`-unit, at most `#V ^ (#ι + 1)` trivialised cocycles, with equality
   under further hypotheses.
-* `New.IsLargeLevel.SplitPlaces.hasFewCocycles_of_central`: let `K` be totally complex and `r ≠ 0`.
+* `New.IsLargeLevel.SplitPlaces.hasFewCocycles_of_central`: let `K` be totally complex.
   Suppose some `z`, central modulo `U` and with `l`-adic cyclotomic character `1`, satisfies
   `V.FiniteKilledFixedInj (l ^ r) U z 1`. Suppose also that the Frobenii of the split places detect
   roots. Then `V` has at most `#V ^ (#ι + 1)` trivialised cocycles.
@@ -906,7 +906,7 @@ private lemma New.IsLargeLevel.SplitPlaces.map_range_eq_top_of_central {K R ι :
   have hπB (m : W) : πB m = π m := rfl
   exact map_range_eq_top_of_restrictTo hI hcopB hsurj hI_fix hkill hπB hliftB
 
-/-- Let `K` be totally complex and `r ≠ 0`, and let `s` be split places for `U` indexed by the
+/-- Let `K` be totally complex, and let `s` be split places for `U` indexed by the
 finite type `ι`, at levels `l ^ r` and `N`: distinct primes prime to `N` with Frobenii `s.φ i` in
 `U`, where `I` is the union of the inertia groups above the other primes prime to `N`. Let `V` be
 finite, killed by `l ^ r`, fixed by `U`, with `ρ(z) − 1` injective; let `z` have `l`-adic cyclotomic
@@ -921,10 +921,20 @@ Selmer group. -/
 theorem New.IsLargeLevel.SplitPlaces.hasFewCocycles_of_central {K R ι : Type} [Field K]
     [EmbeddedNumberField K] [CommRing R] {l r N : ℕ} [Fact l.Prime] [NeZero N] {I : Set Gal(Ω/K)}
     {V : DiscreteModule R Gal(Ω/K)} [Fintype ι] [IsTotallyComplex K]
-    {U : OpenNormalSubgroup Gal(Ω/K)} (s : SplitPlaces (l ^ r) N I U ι) (hr : r ≠ 0) {z : Gal(Ω/K)}
+    {U : OpenNormalSubgroup Gal(Ω/K)} (s : SplitPlaces (l ^ r) N I U ι) {z : Gal(Ω/K)}
     (hV : V.FiniteKilledFixedInj (l ^ r) U z 1) (hcyc : cyclotomicChar Ω l z = 1)
     (hcentral : ∀ g : Gal(Ω/K), ⁅z, g⁆ ∈ U) (hdetect : s.FrobeniiDetectRoots) :
     V.HasFewCocycles (PlaceAboveLevel N) I (Fintype.card ι + 1) := by
+  by_cases hr : r = 0
+  · -- A module killed by `l ^ 0 = 1` is trivial, as is its group of cocycles.
+    let : Subsingleton V := ⟨fun x y ↦ by
+      have h_zero (v : V) : v = 0 := by simpa [hr] using hV.nsmul_eq_zero v
+      exact (h_zero x).trans (h_zero y).symm⟩
+    change Nat.card (V.trivializedCocycles (PlaceAboveLevel N) I) ∈ Set.Ioc 0
+      (Nat.card V ^ (Fintype.card ι + 1))
+    have h_cocycles : Nat.card (V.trivializedCocycles (PlaceAboveLevel N) I) = 1 := Nat.card_unique
+    rw [h_cocycles, Nat.card_unique]
+    simp
   -- Reduce the split places from `l ^ r` to `l`, then filter `V` by modules killed by `l`; for
   -- those, cocycles lift (`map_range_eq_top_of_central`), so the count is multiplicative and hence
   -- exact by `IsMultiplicative.eq_one_of_eq_one_on_isHigmanProjective`.

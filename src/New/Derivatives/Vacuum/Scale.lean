@@ -88,11 +88,8 @@ private lemma norm_adeleExtension_finiteImage_le_one {P : Parameters} {s : ℕ} 
       finiteImage y ∈ integralAfter (1 : 𝓞 P.K) fun w : FinPlace (P.E s) ↦ ↑p ∈ w.asIdeal)
     (σ : P.E s →+* ℂ_[p]) (i : n) :
     ‖adeleExtension σ (finiteImage y i)‖ ≤ 1 := by
-  have h_val : Valued.v (evalAt (placeOfEmb σ)
-      (algebraMap (P.E s) (𝔸f (P.E s)) (algebraMap P.K (P.E s) ((1 : 𝓞 P.K) : P.K)) *
-        finiteImage y i)) ≤ 1 := h_integral i _ (natCast_mem_placeOfEmb σ)
-  rw [RingOfIntegers.coe_eq_algebraMap, map_one, map_one, map_one, one_mul] at h_val
-  exact (norm_adeleExtension_le_one_iff σ).2 h_val
+  apply (norm_adeleExtension_le_one_iff σ).2
+  simpa using h_integral i _ (natCast_mem_placeOfEmb σ)
 
 /-- Let `y = u j` be a vector over the field `E = P.E s` of the parameters at the index `s`, a
 cyclotomic extension of `K = P.K = ℚ(i√d)`, and `α = P.α s` their idele. Let `ιₚ : ℂ → ℂ_p` be the

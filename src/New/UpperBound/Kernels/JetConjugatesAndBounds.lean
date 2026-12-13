@@ -3,7 +3,7 @@ module
 import Mathlib.Algebra.Ring.IsFormallyReal
 public import Lib.Weil.CompactLift.ThetaKernelDefs
 public import Lib.Weil.DualPair.GaloisLaw
-public import New.UpperBound.Seesaw.AdmissibleCombinations
+public import New.UpperBound.Seesaw.AdmissibleCalculus
 public import Lib.GLn.SchurModule.GramMatrix
 public import New.Reduction.Data.AdmissibleData
 import Lib.Adelic.Unitary.RationalPoints
@@ -340,11 +340,8 @@ lemma New.Parameters.one_le_norm_archCoords_sub {P : Parameters} {s : ℕ} {n : 
   obtain ⟨m, hm⟩ : ∃ m : ℤ, (m : ℝ) = ‖W.archCoords (γ - δ)‖ ^ 2 :=
     exists_intCast_eq_norm_archCoords_sq W fun i ↦ by
       simpa [finCoord, mul_sub] using sub_mem (hγ i) (hδ i)
-  have h_pos : 0 < ‖W.archCoords (γ - δ)‖ := by
-    obtain ⟨w⟩ : Nonempty (P.Φ s) := inferInstance
-    exact norm_pos_iff.2 fun h_zero ↦ sub_ne_zero.2 h_ne <|
-      W.eq_zero_of_vecAtPoint_fst_eq_zero (w := w)
-      (funext fun i ↦ congrArg (fun z : EuclideanSpace ℂ _ ↦ z (w, i)) h_zero)
+  have h_pos : 0 < ‖W.archCoords (γ - δ)‖ :=
+    W.norm_archCoords_pos (sub_ne_zero.2 h_ne)
   rw [← map_sub, ← one_le_sq_iff₀ h_pos.le, ← hm]
   exact_mod_cast (pow_pos h_pos 2).trans_eq hm.symm
 

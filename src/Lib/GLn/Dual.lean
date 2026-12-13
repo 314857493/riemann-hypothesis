@@ -384,9 +384,9 @@ structure GL.IsDualIsometry (e : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ))
   exists_inv : ∃ K : Matrix (WeylIndexFamily n κ') (WeylIndexFamily n κ) ℤ, J * K = 1 ∧ K * J = 1
   /-- `J` is an isometry for the Gram matrices: `Jᵀ G_κ J = G_κ'`. -/
   gram_eq : Jᵀ * weylGram n κ * J = weylGram n κ'
-  /-- Over a field of characteristic zero, `J` sends the evaluation vector at the frame `e` to
+  /-- Over any field, `J` sends the evaluation vector at the frame `e` to
   that at the reversed frame. -/
-  mulVec_weylEval (R : Type) [Field R] [CharZero R] :
+  mulVec_weylEval (R : Type) [Field R] :
     J.map (Int.cast : ℤ → R) *ᵥ weylEval n κ' (permArray e) =
       weylEval n κ (permArray fun (τ : Φ) (a : n τ) ↦ (e τ a).rev)
   /-- Over a field of characteristic zero, `S_κ(g⁻¹ᵀ) J = ∏_τ det (g_τ)^(-d_τ) J S_κ'(g)` for
@@ -438,7 +438,7 @@ lemma exists_isDualIsometry (e : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ))
     simp +contextual [hJ, h_exp, Units.smul_def, Matrix.mul_inv_rev, -Nat.cast_sum,
       GeneralLinearGroup.det_ne_zero, weylRep, mul_pow, prod_mul_distrib, smul_smul,
       prod_eq_zero_iff]
-  refine ⟨J, ⟨K, hJK, hKJ⟩, ?_, fun R _ _ ↦ by simpa only [h_rev] using h_ev R, h_rule _⟩
+  refine ⟨J, ⟨K, hJK, hKJ⟩, ?_, fun R _ ↦ by simpa only [h_rev] using h_ev R, h_rule _⟩
   -- Isometry: the Gram matrices are restricted from tensors, and `J` is the restriction of `P`,
   -- which has `Pᵀ P = 1`.
   rw [← fillingMatrix_transpose_mul_self, ← fillingMatrix_transpose_mul_self]
@@ -548,11 +548,11 @@ structure GL.MixedCartanEmbedding where
   gram_eq :
     matrixᵀ * weylGram (fun _ : Φ ↦ n) kp ⊗ₖ weylGram (fun _ : Φ ↦ n) km * matrix =
       weylGram (fun _ : Φ ↦ n) l
-  /-- Over a field of characteristic zero, M ev₁ = ev₁ ⊗ ev_{w₀}: `M` sends the evaluation vector
+  /-- Over any field, M ev₁ = ev₁ ⊗ ev_{w₀}: `M` sends the evaluation vector
   `New.GL.weylEvalAt` of weight `l` at the identity to the tensor of that of weight `kp` at the
   identity and that of weight `km` at the reversal w₀. Here `(vecMulVec x y).vec` has the entry
   `x j * y i` at `(i, j)`. -/
-  top (R : Type) [Field R] [CharZero R] :
+  top (R : Type) [Field R] :
       matrix.map ((↑) : ℤ → R) *ᵥ weylEvalAt n R l Fin.val =
         (vecMulVec (weylEvalAt n R km fun i : Fin (Fintype.card n) ↦ (i.rev : ℕ))
           (weylEvalAt n R kp Fin.val)).vec
@@ -570,8 +570,8 @@ structure GL.MixedCartanEmbedding where
 `kp τ i + km τ (card n - i)` columns of height `i` (truncated subtraction). Then there is an integer
 matrix embedding its lattice into the tensor product of the lattices of weights `kp` and `km`, in
 the sense of `New.GL.MixedCartanEmbedding`. That is, the matrix has an integral left inverse, is an
-isometry for the Gram matrices, and over every field of characteristic zero matches the evaluation
-vectors and intertwines the Schur matrices up to a power of the determinant. -/
+isometry for the Gram matrices and matches the evaluation vectors over every field. Over fields of
+characteristic zero it intertwines the Schur matrices up to a power of the determinant. -/
 lemma nonempty_mixedCartanEmbedding :
     Nonempty (MixedCartanEmbedding n kp km (mixedWeight n kp km)) := by
   -- Let `kc` be `km` with reversed columns, so that `mixedWeight n kp km` is `kp + kc`. A witness
@@ -606,7 +606,7 @@ lemma nonempty_mixedCartanEmbedding :
         refine .trans ?_ comulMatrix_isometry
         simp [K, ← (_ ⊗ₖ _).mul_assoc, ← mul_kronecker_mul, ← kroneckerMap_transpose, h_cast,
           ← hJ.gram_eq, Matrix.mul_assoc]
-      top R _ _ := by
+      top R _ := by
         -- `comulMatrix` splits the evaluation vector, and `J` reverses the second factor.
         rw [hK_map R]
         simp [K, weylEvalAt, comulMatrix_mulVec_weylEval, ← mulVec_mulVec (weylEval _ _ _),

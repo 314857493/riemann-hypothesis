@@ -7,7 +7,7 @@ import TauCeti.Analysis.Analytic.Uniqueness
 import Mathlib.Algebra.Azumaya.Basic
 import Mathlib.Algebra.Central.End
 import Mathlib.Algebra.Module.StablyFree.Basic
-import Mathlib.Algebra.Module.ZLattice.Summable
+import TauCeti.Algebra.Module.ZLattice.Summable
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 import Mathlib.Analysis.Convex.Contractible
@@ -94,8 +94,8 @@ lemma IsAppellHumbert.summable_and_analyticAt_tsum {P : Type*} {b : P} [FinCompl
     let term (q : P × StrongDual ℂ V × V × V) (l : L) : ℂ := (exponent q l).exp / χ l
     Summable (term (b, p)) ∧ AnalyticAt ℂ (fun q : P × StrongDual ℂ V × V × V ↦ tsum (term q))
       (b, p) := by
-  -- Near `(b, p)` the terms are bounded by a constant times `exp (-‖l‖)`, which is summable
-  -- over the lattice; then differentiate under the sum.
+  -- Near `(b, p)` the terms are bounded by a constant times a summable Gaussian
+  -- on the lattice. Then differentiate under the sum.
   intro exponent term
   have T_cont : ContinuousAt T b :=
     continuousAt_clm_apply.2 fun x ↦ (hT.self_of_nhds x).continuousAt
@@ -104,7 +104,7 @@ lemma IsAppellHumbert.summable_and_analyticAt_tsum {P : Type*} {b : P} [FinCompl
   -- says `-Re (B x (T b x)) / 2 < s ^ 2`, true as `(s, x) ≠ 0`; it persists nearby.
   have on_sphere :
       ∀ᶠ r : ℝ × P × StrongDual ℂ V × V × V in nhds (0, b, p), ∀ y ∈ Metric.sphere (0 : ℝ × V) 1,
-        (exponent (r.2.1, (y.1 * r.1) • r.2.2) y.2).re + y.1 * r.1 * ‖y.2‖ < y.1 ^ 2 := by
+        (exponent (r.2.1, (y.1 * r.1) • r.2.2) y.2).re + r.1 * ‖y.2‖ ^ 2 < y.1 ^ 2 := by
     refine (isCompact_sphere 0 1).eventually_forall_of_forall_eventually fun (s, x) hx ↦
       ContinuousAt.eventually_lt (by fun_prop) (by fun_prop) ?_
     -- At `r = (0, b, p)` the left side is `-Re (B x (T b x)) / 2`: negative if `x ≠ 0`, and zero
@@ -118,33 +118,27 @@ lemma IsAppellHumbert.summable_and_analyticAt_tsum {P : Type*} {b : P} [FinCompl
   obtain ⟨scale, h_scale_pos, near⟩ :
       ∃ scale > (0 : ℝ), ∀ᶠ q : P × StrongDual ℂ V × V × V in nhds (b, p),
       ∀ y ∈ Metric.sphere (0 : ℝ × V) 1,
-        (exponent (q.1, (y.1 * scale) • q.2) y.2).re + y.1 * scale * ‖y.2‖ < y.1 ^ 2 :=
+        (exponent (q.1, (y.1 * scale) • q.2) y.2).re + scale * ‖y.2‖ ^ 2 < y.1 ^ 2 :=
     on_sphere.curry_nhds.exists_gt
-  -- `exp (-‖l‖)` decays faster than the power `‖l‖ ^ (-rank L - 1)`, which is summable over `L`.
-  have norm_tendsto : Filter.Tendsto (fun l : L ↦ ‖(l : V)‖) Filter.cofinite Filter.atTop :=
-    tendsto_norm_cocompact_atTop.comp
-      (L.toAddSubgroup.tendsto_coe_cofinite_of_isDiscrete
-        ⟨inferInstanceAs (DiscreteTopology L)⟩)
-  have h_isBigO : (fun l : L ↦ Real.exp (-1 * ‖(l : V)‖)) =O[Filter.cofinite]
-      fun l : L ↦ ‖(l : V)‖ ^ (-(Module.finrank ℤ L : ℝ) - 1) :=
-    (isLittleO_exp_neg_mul_rpow_atTop one_pos _).isBigO.comp_tendsto norm_tendsto
-  let g (l : L) : ℝ := Real.exp (scale⁻¹ ^ 2) * Real.exp (-1 * ‖(l : V)‖)
-  have g_summable : Summable g :=
-    (summable_of_isBigO (ZLattice.summable_norm_rpow L _ (sub_one_lt _)) h_isBigO).mul_left _
+  let g (l : L) : ℝ := Real.exp (scale⁻¹ ^ 2) * Real.exp (-scale * ‖(l : V)‖ ^ 2)
+  have g_summable : Summable g := by
+    simpa only [g, zero_add] using
+      (ZLattice.summable_exp_neg_mul_norm_add_sq L h_scale_pos 0).mul_left (Real.exp (scale⁻¹ ^ 2))
   -- At the point of the sphere in the direction `(scale⁻¹, l)` all terms are homogeneous of degree
-  -- two, and the bound reads `Re (exponent q l) + ‖l‖ < scale⁻¹ ^ 2`.
+  -- two, and the bound reads `Re (exponent q l) + scale * ‖l‖ ^ 2 < scale⁻¹ ^ 2`.
   have bound : ∀ᶠ q in nhds (b, p), ∀ l, ‖term q l‖ ≤ g l := by
     filter_upwards [near] with q hq l
     have h_unit : NormedSpace.normalize (scale⁻¹, (l : V)) ∈ Metric.sphere (0 : ℝ × V) 1 := by
       simp [h_scale_pos.ne']
     -- Multiply the bound at this unit vector by the square of the norm of `(scale⁻¹, l)`.
-    have h_re : (exponent q l).re + ‖(l : V)‖ ≤ scale⁻¹ ^ 2 := by
+    have h_re : (exponent q l).re + scale * ‖(l : V)‖ ^ 2 ≤ scale⁻¹ ^ 2 := by
       simpa [exponent, -Prod.norm_mk, h_scale_pos.ne', NormedSpace.normalize, norm_smul, fieldLe]
         using (hq _ h_unit).le
     calc ‖term q l‖
       _ = Real.exp (exponent q l).re := by simp [term, norm_exp, hB.norm_eq_one _ l.prop]
-      _ ≤ Real.exp (scale⁻¹ ^ 2 - ‖(l : V)‖) := Real.exp_le_exp.mpr (by linarith)
-      _ = g l := by simp [g, sub_eq_add_neg, Real.exp_add]
+      _ ≤ Real.exp (scale⁻¹ ^ 2 - scale * ‖(l : V)‖ ^ 2) :=
+        Real.exp_le_exp.mpr (le_sub_iff_add_le.mpr h_re)
+      _ = g l := by simp [g, sub_eq_add_neg, Real.exp_add, neg_mul]
   refine ⟨g_summable.of_norm_bounded bound.self_of_nhds, ?_⟩
   -- The sum is an integral against counting measure.
   borelize V
@@ -481,6 +475,18 @@ section CanonicalMultiplier
 variable (adj : ∀ u w : V, B.riemannForm (b u) w = B.riemannForm u w - B.riemannForm u (b w))
 include adj
 
+/-- The defect in the semicharacter law is the phase of `E(b x, y)`. -/
+private lemma canonicalMultiplier_add (x y : V) :
+    canonicalMultiplier B b (x + y) = canonicalMultiplier B b x * canonicalMultiplier B b y *
+      exp (Real.pi * I * B.riemannForm y x) * B.riemannPhase (b x) y := by
+  have cross : B.riemannForm (b y) x = B.riemannForm y x + B.riemannForm (b x) y := by
+    rw [adj, riemannForm_swap (B := B) (b x) y, sub_neg_eq_add]
+  simp only [canonicalMultiplier, RealComplexForm.riemannPhase, coe_fourierChar_eq_exp,
+    ← exp_add, map_add, LinearMap.add_apply, cross]
+  congr 1
+  push_cast
+  ring
+
 /-- Let E be the Riemann form of `B`. If b + b* = 1 for E, that is E(bu, w) + E(u, bw) = E(u, w)
 (hypothesis `adj`), the real part of `B` is symmetric and E(b L, L) is integral, then `B` and the
 canonical multiplier are Appell–Humbert data for L. -/
@@ -491,40 +497,22 @@ lemma ThetaTori.isAppellHumbert_canonicalMultiplier
   refine ⟨re_symm, fun l _ ↦ ?_, fun l hl m hm ↦ ?_⟩
   · -- The multiplier is the exponential of an imaginary number.
     simp [norm_exp, canonicalMultiplier]
-  -- By `adj`, `E(b l, m) + E(b m, l) = E(m, l) + 2 E(b l, m)`, and `E(b l, m)` is an integer.
-  obtain ⟨n, hn⟩ : ∃ n : ℤ, B.riemannForm (b l) m = n := h_int l hl m hm
-  have h_riemannForm_add :
-      B.riemannForm (b (l + m)) (l + m) =
-        B.riemannForm (b l) l + B.riemannForm (b m) m + B.riemannForm m l + 2 * n := by
-    simp only [map_add, LinearMap.add_apply]
-    linear_combination adj m l - riemannForm_swap (B := B) (b l) m + 2 * hn
-  simp only [canonicalMultiplier, ← exp_add, h_riemannForm_add]
-  refine exp_eq_exp_iff_exists_int.mpr ⟨n, ?_⟩
-  simp [fieldEq]
+  -- On lattice points the extra phase is trivial.
+  obtain ⟨n, hn⟩ := h_int l hl m hm
+  rw [canonicalMultiplier_add adj]
+  simp [hn, mul_comm _ (n : ℂ)]
 
 /-- Heisenberg law: if (L, B, χ) are Appell–Humbert data and E(bu, w) + E(u, bw) = E(u, w), the
 normalised translation by y followed by that by x is exp(2πi E(bx, y)) times that by x + y. -/
 lemma IsAppellHumbert.normalizedShift_normalizedShift {χ : V → ℂ} (h : IsAppellHumbert B χ) :
     normalizedShift B b x (normalizedShift B b y f) =
       B.riemannPhase (b x) y • normalizedShift B b (x + y) f := by
-  -- The translations compose with the factor `exp (π i E(x, y))` (`thetaShift_thetaShift`); the
-  -- multipliers at `x`, `y` and `x + y` contribute `exp (π i (E(b x, y) + E(b y, x)))`, and by
-  -- `adj` `E(b y, x) = E(b x, y) - E(x, y)`.
-  have h_exponent : B.riemannForm (b y) x = B.riemannForm (b x) y - B.riemannForm x y := by
-    linear_combination adj y x - riemannForm_swap (B := B) (b x) y + riemannForm_swap (B := B) x y
-  -- The scalar in front of `thetaShift B (x + y) f` on each side.
-  have h_mult :
-      (canonicalMultiplier B b y)⁻¹ *
-          ((canonicalMultiplier B b x)⁻¹ * exp (Real.pi * I * B.riemannForm x y)) =
-        B.riemannPhase (b x) y * (canonicalMultiplier B b (x + y))⁻¹ := by
-    simp only [canonicalMultiplier, RealComplexForm.riemannPhase, coe_fourierChar_eq_exp,
-      ← exp_neg, ← exp_add, map_add, LinearMap.add_apply]
-    congr 1
-    simp only [h_exponent]
-    push_cast
-    ring
+  -- The shifts compose with exp (π i E(x, y)); the multiplier addition law supplies
+  -- this factor and the phase of E(b x, y).
   simp only [normalizedShift, LinearMap.smul_apply, map_smul, h.thetaShift_thetaShift x y,
-    smul_smul, h_mult]
+    smul_smul, canonicalMultiplier_add adj, riemannForm_swap (B := B) x y]
+  congr 1
+  simp [canonicalMultiplier, RealComplexForm.riemannPhase, coe_fourierChar_eq_exp, exp_neg, fieldEq]
 
 end CanonicalMultiplier
 

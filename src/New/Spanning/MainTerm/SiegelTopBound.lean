@@ -494,8 +494,8 @@ lemma IsFillingData.classes_eq_and_eq_of_inv_mul_mem_congruenceSubgroup [S.IsAdm
   have same_z : FloorGroups.orbitPoint 𝔰.top γ₁⁻¹ = FloorGroups.orbitPoint 𝔰.top γ₂⁻¹ := by
     simpa [funext_iff, Unique.forall_iff, FloorGroups.orbitPoint,
       apply_eq_one_apply_of_mem_floorGroup hγ₁,
-      apply_eq_one_apply_of_mem_floorGroup hγ₂, h_col, frameGram, splitGram, Matrix.mul_apply,
-      middleGram, Nat.Prime.ne_zero] using h_tail
+      apply_eq_one_apply_of_mem_floorGroup hγ₂, h_col, frameProducts_top_apply,
+      Nat.Prime.ne_zero] using h_tail
   have fixes : γ₁⁻¹ * γ₂ ∈ floorGroup 𝔰.n :=
     partialUnitriangularGroup_inf_floorGroup_last.le (inv_mul_mem_of_orbitPoint_eq hγ₁ hγ₂ same_z)
   have level : S.translateByClassReps c₁' c₂' (γ₁⁻¹ * γ₂) ∈ S.principalLevel := by
@@ -893,9 +893,10 @@ semidefinite and let `ρ p` times the head density be `r * √G`. Let `Ψ` be, o
 `∑ p q, R p q * F.fiberPairing Z (ω p) (ω q)`, where `ω p` is `a p` read at `T`, and let
 `Z.massRatio ≤ μ_H K(M) * (μ K(M) ^ 2 * card Z.Cosets) * D`, as in
 `IsFillingData.exists_scaledSiegelConst_eq_and_massRatio_le`. A term `i` gives the point of Siegel's
-sum made of the class `c i` and the `X₀`-part of `γ i z`. Then `G * (Z.massRatio / D)` times the
-sum, over the terms with the same point as `i₀`, of the squared norms of the sums over `p` of
-`S.cosetAmplitude` at `w_p γ i`, times `r ^ 2`, is at most the value of `Ψ` at
+sum made of the class `c i` and the `X₀`-part of `γ i z`. Then
+`ENNReal.ofReal G * (Z.massRatio / D)` times the sum over the terms with the same point as `i₀`
+of the squared norms of the sums over `p` of `S.cosetAmplitude` at `w_p γ i`, times `r ^ 2`,
+is at most the value of `Ψ` at
 `vectorOfLastEntry S.piN t x`. Here `x` is the `X₀`-part of `γ i₀ z`, moved by the inverse of the
 representative of `c i₀`. -/
 lemma IsFillingData.mul_sum_norm_sum_cosetAmplitude_sq_le_step [S.IsAdmissible]
@@ -912,7 +913,7 @@ lemma IsFillingData.mul_sum_norm_sum_cosetAmplitude_sq_le_step [S.IsAdmissible]
     {a : J → ℕ → Eˣ}
     (h_head : ∀ p : J, ∀ l < 𝔰.ϱ,
       (a p l : E) ∈ ratIntegralOff T ∧ ((a p l)⁻¹ : Eˣ).val ∈ ratIntegralOff T)
-    {R : Matrix J J ℂ} (R_psd : R.PosSemidef) {ρ : J → ℝ} {r G : ℝ} (hG : 0 ≤ G)
+    {R : Matrix J J ℂ} (R_psd : R.PosSemidef) {ρ : J → ℝ} {r G : ℝ}
     (hR : ∀ i : j, R = .gram ℂ fun p : J ↦ ρ p • besselOrbitalIntegral volume
       (fun g : InfinitePlace E → 𝔰.G₁ ↦ .toLp 2 (S.besselFn side g))
       (S.ratToInf (weylElem 𝔰.ϱ (a p) * γ i)))
@@ -932,6 +933,8 @@ lemma IsFillingData.mul_sum_norm_sum_cosetAmplitude_sq_le_step [S.IsAdmissible]
       (Ψ (evalPlaces T ∘ vectorOfLastEntry S.piN t.val
         ((c i₀).out⁻¹.val.val *ᵥ algebraMap E (𝔸f E) ∘ fun l ↦ (γ i₀).val.val (𝔰.indexX₀ l) 𝔰.z)) :
           ℝ≥0∞) := by
+  by_cases! hG : G < 0
+  · simp [ENNReal.ofReal_eq_zero.mpr hG.le]
   let g (i : j) : S.Classes × (𝔰.κ → E) := siegelPoint (c i) (γ i)
   let y (i : j) : ℝ := r ^ 2 * ‖∑ p : J, S.cosetAmplitude side (c i) (S.reduction (n i)) (c' i)
     (weylElem 𝔰.ϱ (a p) * γ i)‖ ^ 2
@@ -1110,7 +1113,6 @@ theorem IsFillingData.sum_mul_norm_sum_cosetAmplitude_sq_le_lastEntryDensity [S.
     (weylElem 𝔰.ϱ (a p) * γ i)‖ ^ 2
   let g (i : j) : S.Classes × (𝔰.κ → E) := siegelPoint (c i) (γ i)
   have R_psd : R.PosSemidef := by simpa only [hR i₀] using posSemidef_gram ℂ _
-  have G_pos : 0 < siegelSphereFactor S t.val := siegelSphereFactor_pos ht
   -- The translate of a term by the class representatives moves `z` to the vector with last entry
   -- `t` over `g i`, which has norm `(t t̄ - N²) / N` and is integral off `T`.
   have norm_eq (i : j) : S.N * star (g i).2 ⬝ᵥ (g i).2 = t.val * star t.val - S.N ^ 2 := by
@@ -1131,7 +1133,7 @@ theorem IsFillingData.sum_mul_norm_sum_cosetAmplitude_sq_le_lastEntryDensity [S.
       .ofReal (siegelSphereFactor S t.val) * (Z.massRatio / .ofReal D) *
           ∑ k with g k = g k₀, .ofReal (y k) ≤
         (Ψ (evalPlaces T ∘ vectorOfLastEntry S.piN t.val (siegelCoord (g k₀))) : ℝ≥0∞) :=
-    hF.mul_sum_norm_sum_cosetAmplitude_sq_le_step h_inj hγ h_tail hn h_off h_head R_psd G_pos.le
+    hF.mul_sum_norm_sum_cosetAmplitude_sq_le_step h_inj hγ h_tail hn h_off h_head R_psd
       hR h_weight Ψ_eq h_unit k₀
   exact hF.sum_le_lastEntryDensity_of_fiber_le hT_N ht (fun p ↦ by simp [ω, h_last]) R_psd
     Ψ_supp Ψ_unif Ψ_inv Ψ_eq hD h_const (fun _ ↦ by positivity) norm_eq x_int le_Ψ

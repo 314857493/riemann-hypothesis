@@ -160,7 +160,7 @@ lemma indicator_comp_eq_and_inv_mul_mem_of_mem_imp_mem {G A : Type*} [Group G] {
 (`ι = algebraMap O R`). Let `O` be profinite and integrally closed in `R`. Let `τ` commute with
 `star`, be tame at levels `0` and `m = star m`, fix a `c` with `c - star c` a unit, and satisfy
 `ι ∘ τ = σ ∘ ι`. Let `v` be `star`- and `σ`-fixed with `ι m * v = ι u` and `ι u * v = v`. If
-`ι Y = v • (g - 1)`, `1 + m • Y` is a unit and `σ` fixes the characteristic polynomial of `g`, then
+`ι Y = v • (g - 1)` and `σ` fixes the characteristic polynomial of `g`, then
 there are polynomials `z`, `z'` over `O` with the following property at `B' = v • (B - 1)`, for each
 root `B` of that polynomial: `1 + m z'` inverts `1 + m z`, and the twisted norm
 `T = (1 + m z) ⋯ τ^{p-1}(1 + m z)` has `(1 + m • B') * star T = T` if
@@ -174,7 +174,7 @@ lemma New.exists_twisted_root_of_smul_sub_one {O R n : Type} [CommRing O] [CommR
     (hιτ : ∀ x : O, algebraMap O R (τ x) = σ (algebraMap O R x))
     (hmv : algebraMap O R m * v = algebraMap O R u) (huv : algebraMap O R u * v = v)
     (hv_star : star v = v) (hσv : σ v = v) {Y : Matrix n n O} {g : U (1 : Matrix n n R)}
-    (hY : Matrix.map Y (algebraMap O R) = v • (g.val.val - 1)) (hY_unit : IsUnit (1 + m • Y))
+    (hY : Matrix.map Y (algebraMap O R) = v • (g.val.val - 1))
     (hP : g.val.val.charpoly.map σ = g.val.val.charpoly) :
     ∃ z z' : O[X], ∀ {k : Type} [Fintype k] [DecidableEq k] {B : Matrix k k R},
       aeval B g.val.val.charpoly = 0 →
@@ -187,17 +187,20 @@ lemma New.exists_twisted_root_of_smul_sub_one {O R n : Type} [CommRing O] [CommR
   have h_inj : (⇑ι).Injective := h_closed.algebraMap_injective
   -- The hypotheses of `exists_isTwistedRoot_of_charpoly_eq` for `Y` can be checked after applying
   -- `ι`.
-  have h_rel : Yᴴ * (1 + m • Y) ^ 1 = (-1) ^ 1 * Y := by
-    rw [pow_one, pow_one, neg_one_mul]
+  have h_rel : Yᴴ * (1 + m • Y) = -Y := by
     apply map_injective h_inj
     dsimp only
     rw [← RingHom.mapMatrix_apply, ← RingHom.mapMatrix_apply, map_mul, map_add, map_one, map_neg]
     simp only [RingHom.mapMatrix_apply]
     rw [conjTranspose_map _ hι, map_smul' (hf := map_mul ι), hY]
     exact star_smul_sub_one_mul_one_add_smul_eq_neg (a := ι m) (by rw [hmv, huv]) hv_star g
+  have hY_unit : IsUnit (1 + m • Y) := by
+    refine IsUnit.of_mul_eq_one_right (1 + m • Y)ᴴ ?_
+    simp [conjTranspose_smul, hm_star, add_mul, h_rel]
   obtain ⟨y, z, z', h_roots⟩ := exists_isTwistedRoot_of_charpoly_eq hO hτ_tame hc h_unit hτ hm_star
     hm_tame.left rfl
-    (charpoly_map_eq_self_of_smul_sub_one h_inj hιτ hσv hY hP) le_rfl h_rel hY_unit
+    (charpoly_map_eq_self_of_smul_sub_one h_inj hιτ hσv hY hP) le_rfl
+    (by simpa only [pow_one, neg_one_mul] using h_rel) hY_unit
   refine ⟨z, z', fun {k} _ _ B hB ↦ ?_⟩
   -- `B' = v • (B - 1)` is a root of the characteristic polynomial of `Y`.
   have h_root : aeval (v • (B - 1)) Y.charpoly = 0 := by
@@ -240,7 +243,7 @@ lemma New.exists_det_one_add_smul_aeval_eq_of_smul_sub_one {O R n k : Type} [Com
 /-- The root for one characteristic polynomial in
 `New.cocyclesSplit_and_isMatchingPair_of_congruence`, in its setting, with `u` and `v` `star`-fixed,
 `σ v = v` and `u * m = m`. Suppose `Y s` over `O` has `ι (Y s) = v • (s - 1)` for each `s ∈ L`, and
-one `g ∈ L` has `1 + m • Y g` a unit and a `σ`-fixed characteristic polynomial `P`. Then some root
+one `g ∈ L` has a `σ`-fixed characteristic polynomial `P`. Then some root
 `z` for `P` (`New.IsNormRoot`; among its conditions, its value at each matrix root `B` of `P` has
 determinant in `D`) has `γ ∈ L → a ∈ L` for unitary `γ` of characteristic polynomial `P` and
 `a * (u • z)(γ)ᴴ = (u • z)(γ)`. -/
@@ -262,7 +265,7 @@ lemma New.exists_isNormRoot_and_mem_of_mem {O R n : Type} [CommRing O] [CommRing
     (Y : ∀ s : U (1 : Matrix n n R), s ∈ L → Matrix n n O)
     (hY : ∀ (s : U (1 : Matrix n n R)) (hs : s ∈ L),
       Matrix.map (Y s hs) (algebraMap O R) = v • (s.val.val - 1))
-    {g : U (1 : Matrix n n R)} (hg : g ∈ L) (hg_unit : IsUnit (1 + m • Y g hg))
+    {g : U (1 : Matrix n n R)} (hg : g ∈ L)
     (hP : g.val.val.charpoly.map σ = g.val.val.charpoly) :
     ∃ z : Polynomial R, IsNormRoot n σ p (algebraMap O R u) D g.val.val.charpoly z ∧
       ∀ γ a : U (1 : Matrix n n R), γ.val.val.charpoly = g.val.val.charpoly →
@@ -272,7 +275,7 @@ lemma New.exists_isNormRoot_and_mem_of_mem {O R n : Type} [CommRing O] [CommRing
   -- `q r` is `r` read in the coordinate `v • (X - 1)`
   let q : O[X] →+* R[X] := (compRingHom (v • (X - 1))).comp (mapRingHom ι)
   obtain ⟨z, z', h_at⟩ := exists_twisted_root_of_smul_sub_one hO hτ_tame hc h_unit hm_star hm_tame
-    hτ h_closed hιτ hmv huv hv_star hσv (hY g hg) hg_unit hP
+    hτ h_closed hιτ hmv huv hv_star hσv (hY g hg) hP
   have h_self (γ : U (1 : Matrix n n R)) (hγ : γ.val.val.charpoly = g.val.val.charpoly) :
       aeval γ.val.val g.val.val.charpoly = 0 := by rw [← hγ, aeval_self_charpoly]
   -- The root is `q (1 + m z)`: first the conditions of `IsNormRoot`, then `a ∈ L`.
@@ -476,12 +479,9 @@ lemma New.cocyclesSplit_and_isMatchingPair_of_congruence {O R n : Type} [CommRin
     -- (b)
     IsMatchingPair (A := A) hσ p (algebraMap O R u) D j L (indicator L 1 ∘ j) (indicator L 1) := by
   classical
-  -- An element `s ∈ L` has `v • (s - 1) = ι Y` with `Y` over `O`, and `1 + m • Y` is a unitary
-  -- matrix over `O` that lifts the `u`-part `cutAt s` of `s`. Both claims are transported from `O`:
-  -- the first is Hilbert 90 at level `m`, the second uses the root that
-  -- `New.exists_isNormRoot_and_mem_of_mem` gives.
+  -- Choose integral coordinates `Y` for `v • (s - 1)` on `L`, then use Hilbert 90 and
+  -- the root supplied by `New.exists_isNormRoot_and_mem_of_mem`.
   set ι : O →+* R := algebraMap O R
-  have h_inj : (⇑ι).Injective := h_closed.algebraMap_injective
   -- `ι u` is an idempotent with `ι u * ι m = ι m`. The relations with `ι m` determine `ι u` and
   -- `v`, so `star` and `σ`, which fix `ι m`, fix them too.
   have hu : ι u * ι u = ι u := by linear_combination (1 - ι u) * hmv + ι m * huv
@@ -491,8 +491,6 @@ lemma New.cocyclesSplit_and_isMatchingPair_of_congruence {O R n : Type} [CommRin
       (by rw [starRingEnd_apply, ← algebraMap_star_comm, hm_star])
   obtain ⟨-, hσv⟩ := apply_eq_self_of_mul_eq hm_eq hmv huv (by rw [← hιτ, hm_tame.apply_eq_self])
   choose Y hY using fun s ↦ (hL s).mp
-  choose S hS _ using fun s hs ↦
-    exists_eq_one_add_smul_and_map_eq_cutAt h_inj hmv hu hu_star (hY s hs)
   have h_norm_mem {δ : U (1 : Matrix n n R)} : δ ∈ L → twistedNorm (mapEnd hσ) p δ ∈ L :=
     twistedNorm_mem (mapEnd hσ) p hL_tw
   refine ⟨cocyclesSplit_of_congruence u hO hτ_tame hc h_unit hm_star hm_tame hτ h_starModule
@@ -506,8 +504,7 @@ lemma New.cocyclesSplit_and_isMatchingPair_of_congruence {O R n : Type} [CommRin
     · simpa using hx_supp
     · exact h_norm_mem (by simpa using hδ_supp)
   obtain ⟨z, hz_root, hz_mem⟩ := exists_isNormRoot_and_mem_of_mem u hO hτ_tame hc h_unit hm_star
-    hm_tame hτ h_closed hm_eq hιτ hmv huv hL hD hu_star hv_star hum hσv Y hY hg
-    ⟨(S g hg).val, hS g hg⟩ hP
+    hm_tame hτ h_closed hm_eq hιτ hmv huv hL hD hu_star hv_star hum hσv Y hY hg hP
   exact ⟨z, hz_root, fun γ a hγ ha ↦
     indicator_comp_eq_and_inv_mul_mem_of_mem_imp_mem j h_norm_mem (hz_mem γ a hγ ha)⟩
 

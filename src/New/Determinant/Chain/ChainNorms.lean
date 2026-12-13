@@ -806,6 +806,17 @@ lemma exists_stdLevelIndex_lastLevel_eq :
   -- The factors at the chosen places for `ϑ` and for the trivial twist agree by definition.
   ring!
 
+/-- On forms `f` of level `J_M` on `Y₀`, the chain of theta lifts `lowerChainUpTo ϑ D.m f` agrees
+with `weightedChain` using the level-group orders `triangleGLCard` as weights. -/
+lemma lowerChainUpTo_eq_weightedChain (ϑ : D.MFoldTwist)
+    (f : D.principalForms (D.spaceY 0)) :
+    D.lowerChainUpTo ϑ D.m f =
+      weightedChain (fun ϑ n ↦ (D.triangleGLCard false ϑ n : ℝ))
+        (D.triangleLift false) ϑ 0 D.m f.val := by
+  simp +unfoldPartialApp [liftY, lowerChainUpTo, Exchange.weightedChain_eq_compUpTo,
+    ← LevelPlaces.card_GL_levelModulus]
+  rfl
+
 /-- Let m = `D.m` be the number of lifts of the data `D`, let ϑ be an m-fold twist, and let x, y be
 forms on Y₀ = `spaceY 0` fixed by J_M, the principal level at the prime divisors of `D.piM`
 (`principalForms`). Their images ι_ϑ x and ι_ϑ y (`lowerChainAtLevel`) are algebraic forms on the
@@ -827,9 +838,8 @@ lemma inner_lowerChainAtLevel (ϑ : D.MFoldTwist)
   -- weights of the lifts, indices of principal levels, are the orders `D.triangleGLCard false ϑ`.
   have h_chain (v : D.principalForms (D.spaceY 0)) :
       ofAlgForm (D.paramY D.m) (D.signsY D.m) (D.lowerChainAtLevel ϑ v).val = (u v.val).val := by
-    simpa [u, weightedChain_eq_compUpTo, triangleGLCard, triangleModulus,
-      LevelPlaces.card_GL_levelModulus]
-      using! Space.ofAlgForm_toAlgForm D.isHCParam_paramY _
+    exact (Space.ofAlgForm_toAlgForm D.isHCParam_paramY (D.lowerChainUpTo ϑ D.m v)).trans
+      (congrArg Subtype.val (D.lowerChainUpTo_eq_weightedChain ϑ v))
   simp_rw [h_chain, Space.inner_eq_petersson]
   -- `stdLevelIndex` is by definition the relative index of the level in K₀
   rfl

@@ -1,5 +1,7 @@
 module
 
+import TauCeti.RingTheory.Valuation.ValuationSubring
+
 import Mathlib.Algebra.Ring.IsFormallyReal
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
@@ -507,8 +509,8 @@ lemma exists_isScalingAt_valuation_pow_iff {P : Parameters} (D : Data P) (w : D.
       D.N - 1 ∣ i := by
     rw [← D.isSplitLevel_piNPlaces.q_eq w w.property, ← card_ResField, ← Nat.card_units, ← hx,
       orderOf_dvd_iff_pow_eq_one]
-    exact ⟨fun h ↦ Units.ext (residue_eq_iff_valuation_sub_lt_one.2 h),
-      fun h ↦ residue_eq_iff_valuation_sub_lt_one.1 (Units.ext_iff.1 h)⟩
+    exact ⟨fun h ↦ Units.ext ((Valuation.residue_eq_residue_iff_sub_lt_one _).2 h),
+      fun h ↦ (Valuation.residue_eq_residue_iff_sub_lt_one _).1 (Units.ext_iff.1 h)⟩
   refine ⟨divStar (locIdele w x), ⟨?_, fun u hu hu_star ↦ ?_⟩, fun i ↦ ?_⟩
   · rw [divStar_locIdele_mem_Ô_iff]
     exact fun _ ↦ (v.mem_unitGroup_iff _ _).1 x.property
@@ -809,12 +811,12 @@ lemma le_finrank_ramifiedSourceForms :
   exact (le_inv_mul_iff₀ (sub_pos.2 (Nat.one_lt_cast.2 D.N_prime.one_lt))).1
     (D.finrank_ker_one_sub_scalingGenerator_le w)
 
-/-- The proportion `f / (N - 1)` is at most `b⁻⁸`, because `f ≤ b` and `b⁹ + 1 ≤ N`. -/
+/-- Since `f ≤ b`, a denominator of at least `b⁹` keeps the loss `f / (N - 1)` at most `b⁻⁸`.
+The level bound `b¹⁰¹ ≤ N` supplies Tau Ceti's hypothesis `b¹⁰ ≤ N`. -/
 lemma f_div_N_sub_one_le : D.f / (D.N - 1 : ℝ) ≤ (D.b ^ 8)⁻¹ := by
-  have hf : D.f ≤ D.b := D.le_of_hasLogBound
-  have hN : D.b ^ 9 ≤ D.N - 1 := le_sub_iff_add_le.2 D.le_of_hasLogBound
-  calc D.f / (D.N - 1 : ℝ) ≤ D.b / D.b ^ 9 := by gcongr
-    _ = (D.b ^ 8)⁻¹ := by field
+  have hf : D.f ≤ D.natB := D.nat_le_of_hasLogBound
+  have hN : D.natB ^ 10 ≤ D.N := D.nat_le_of_hasLogBound
+  simpa only [D.cast_natB, one_div] using TauCeti.OneSidedBound.f_div_N_sub_one_le hf hN
 
 /-- If the source form `φ` is `B`-short, then `D.ramifyingOp s φ`, its image under the product of
 the operators `1 - z_w` over `w ∈ s`, with `z_w = D.scalingGenerator w` acting by its scalar matrix,

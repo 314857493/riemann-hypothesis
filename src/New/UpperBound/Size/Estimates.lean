@@ -5,7 +5,6 @@ public import New.UpperBound.Objects.Columns
 public import New.UpperBound.Size.PrimeMeasures
 import New.UpperBound.Size.ClassCount
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AllowedLoss
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LocalPrimeSum
 
 /-!
 # Numerical inequalities between the parameters of the data
@@ -58,15 +57,6 @@ variable {P : Parameters} (D : Data P)
 /-- The set of primes `p < x₁` with Legendre symbol `(p / d) ≠ 1`, that is the primes below `x₁`
 that do not split in `K = ℚ(√-d)`. -/
 abbrev smallNonsplitPrimes : Finset ℕ := {p ∈ range ⌈D.x₁⌉₊ | Nat.Prime p ∧ chiK P.d p ≠ 1}
-
-/-- The local prime sum is Tau Ceti's Legendre-weighted sum for the positive-part kernel. -/
-private lemma localPrimeSum_eq_legendreSum (p : ℕ) (y : ℝ) (σ : D.Φ) :
-    D.localPrimeSum p y σ = TauCeti.OneSidedBound.localPrimeSum P.d p
-      (fun n ↦ (y / n - D.weight (D.placeOfInt (-n) * σ))⁺) := by
-  classical
-  simp [localPrimeSum, TauCeti.OneSidedBound.localPrimeSum_eq_mul_tsum_indicator,
-    TauCeti.ComplexMultiplication.piPrimeValuation_def, piPrimeValuation, Set.indicator_apply,
-    mem_positivePartnerExponents, mem_partnerExponents, chiK_eq_legendreSym, and_comm]
 
 /-- For a natural number `p ≥ x₁` and `y ≤ a` the local term `D.localPrimeSum p y σ` vanishes,
 since every weight is at least `a / x₁`. -/

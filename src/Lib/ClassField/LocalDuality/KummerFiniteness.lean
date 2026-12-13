@@ -53,11 +53,14 @@ section LocalPowerIndex
 open Ideal Quotient Nat Polynomial Valuation IsLocalRing Function.Exact Module LinearMap
 
 /-- Let `A` be a valuation subring of an algebraically closed field `Ω`, with absolute value
-`|x| = A.valuation x`. If `r ≠ 0` and `|a - 1| ≤ |l| r`, then `a` has an `l`-th root `z` with
+`|x| = A.valuation x`. If `|a - 1| ≤ |l| r`, then `a` has an `l`-th root `z` with
 `|z - 1| ≤ r`. -/
 lemma New.exists_root_near_one {Ω : Type*} [Field Ω] [IsAlgClosed Ω] (A : ValuationSubring Ω)
-    {l : ℕ} {a : Ω} {r : A.ValueGroup} (hr : r ≠ 0) (ha : A.valuation (a - 1) ≤ A.valuation l * r) :
+    {l : ℕ} {a : Ω} {r : A.ValueGroup} (ha : A.valuation (a - 1) ≤ A.valuation l * r) :
     ∃ z : Ω, a = z ^ l ∧ A.valuation (z - 1) ≤ r := by
+  by_cases hr : r = 0
+  · have ha_one : a = 1 := by simpa [hr, sub_eq_zero] using ha
+    exact ⟨1, by simpa using ha_one, by simp [hr]⟩
   by_contra! far
   have ha_ne : a ≠ 1 := by simpa using far 1
   -- The logarithmic derivative of `a - X ^ l` at `1` is `-l / (a - 1) = ∑ z, 1 / (1 - z)`, the sum
@@ -80,15 +83,15 @@ lemma New.exists_root_near_one {Ω : Type*} [Field Ω] [IsAlgClosed Ω] (A : Val
   exact ha.not_gt h_lt
 
 /-- Hensel's lemma for `l`-th roots in a local field `L` with absolute Galois group `Γ`
-(`New.IsLocalGalois Γ L A`), where `|x| = A.valuation x`: if `0 < r < |l|` and `|a - 1| ≤ |l| r`,
+(`New.IsLocalGalois Γ L A`), where `|x| = A.valuation x`: if `r < |l|` and `|a - 1| ≤ |l| r`,
 then `a = x ^ l` for some `x` in `L` with `|x - 1| ≤ r`. -/
 lemma New.exists_local_root_near_one (Γ : Type*) {L Ω : Type} [Group Γ] [TopologicalSpace Γ]
     [Field L] [Field Ω] [Algebra L Ω] [MulSemiringAction Γ Ω] (A : ValuationSubring Ω)
-    [hLocal : IsLocalGalois Γ L A] {l : ℕ} {a : L} {r : A.ValueGroup} (hr : r ≠ 0)
+    [hLocal : IsLocalGalois Γ L A] {l : ℕ} {a : L} {r : A.ValueGroup}
     (hr_lt : r < A.valuation l) (ha : A.valuation (algebraMap L Ω a - 1) ≤ A.valuation l * r) :
     ∃ x : L, a = x ^ l ∧ A.valuation (algebraMap L Ω x - 1) ≤ r := by
   have h_alg_closed : IsAlgClosed Ω := hLocal.toIsAlgClosed
-  obtain ⟨z, hz_pow, hz⟩ := exists_root_near_one A hr ha
+  obtain ⟨z, hz_pow, hz⟩ := exists_root_near_one A ha
   have val_z : A.valuation z = 1 := by
     simpa using map_eq_of_sub_lt _ ((hz.trans_lt hr_lt).trans_le (by simp))
   -- Both roots are within `r` of `1`, so their difference has valuation less than `|l|`.
@@ -282,8 +285,7 @@ private lemma New.exact_localUnitSubgroupRed
       simpa [w, div_le_iff₀, NeZero.ne, valuationVia, pos_iff] using
         dvd_iff_valuationVia_le.mp ((eq_zero_iff_dvd (l : valRingBelow L A) _).mp ha)
     obtain ⟨x, hx_pow, hx⟩ :=
-      exists_local_root_near_one Γ A (by simp [NeZero.ne]) (valuation_mul_uniformizer_lt hπ l)
-        h_near
+      exists_local_root_near_one Γ A (valuation_mul_uniformizer_lt hπ l) h_near
     refine ⟨localUnitSubgroupOneAdd hπ l y h_ker h_val (x - 1) (by simpa [w] using hx),
       Subtype.ext (Subtype.ext (y.injective ?_))⟩
     ext

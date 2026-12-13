@@ -740,9 +740,8 @@ private lemma tamePart_twistPlace_eq (hc : IsLiftSetting O c ϑ) {i : O.TwistInd
     (hw : O.twistPlace i ∈ ϑ.Q) :
     O.tamePart (O.twistPlace i) = ϑ.tamePart (O.twistPlace i) := by
   obtain ⟨j, -, hj⟩ := hc.exists_tamePart_eq_chiMLocal_zpow_mul
-  obtain ⟨-, h_not_chosen, -⟩ := D.normQ_mem_and_notMem_of_mem_Q _ (.inl hw)
-  simp only [hj, zpow_natCast, Pi.mul_apply, Pi.pow_apply,
-    D.chiMLocal_eq_one_of_not_isChosen h_not_chosen, one_pow, one_mul]
+  rw [hj]
+  exact New.Data.liftTamePart_eq_of_mem_Q ϑ.toTameChar j ⟨O.twistPlace i, hw⟩
 
 /-- Block `0` is empty, so its label idempotent `labelIdem Empty 1` is `1` and does not kill a
 nonzero `f`. -/

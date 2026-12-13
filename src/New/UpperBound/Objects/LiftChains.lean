@@ -297,8 +297,7 @@ theorem IsJointlyInvariant.sum_chain_eq_sum_kernelProduct
     have h_const : K j ≤ rightStabilizer F :=
       h_inv.le_rightStabilizer_sum_lastIntegrand k hφ (g (j + 1))
     have h_classes : classIntegral stdRatPoints (K j) F = ∑ r : StdClasses (K j), F r.out := by
-      rw [classIntegral_eq_classSum h_const, classSum, finsum_eq_sum_of_fintype]
-      exact sum_congr rfl fun r _ ↦ by simp [h_free j]
+      rw [classIntegral_eq_classSum h_const, classSum_eq_sum_of_free (h_free j (by omega))]
     rw [← h_integral, h_classes,
       sum_classPoints_succ j fun p ↦ ∑ x ∈ s, L x (kernelProduct k (Φ x) φ p (j + 1))]
     refine sum_congr rfl fun r _ ↦ ?_

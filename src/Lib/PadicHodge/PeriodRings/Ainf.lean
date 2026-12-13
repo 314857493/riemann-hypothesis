@@ -595,6 +595,13 @@ lemma theta_mu : theta mu = 0 := by simpa using theta_iterate_frobEnd_mu 0
 lemma theta_xi : theta xi = 0 := by
   exact (mul_eq_zero.mp (by rw [← map_mul, xi_mul_tau, theta_mu])).resolve_right theta_tau_ne_zero
 
+/-- Distinct residues make the constant coefficient of the difference a unit. -/
+private lemma isUnit_teichmuller_sub_of_residue_ne {x y : OFlat}
+    (h : residue OFlat x ≠ residue OFlat y) :
+    IsUnit (teichmuller p x - teichmuller p y) := by
+  rw [isUnit_iff_isUnit_constantCoeff, map_sub]
+  exact (residue_ne_zero_iff_isUnit _).mp (by rwa [map_sub, sub_ne_zero])
+
 /-- `τ` reduces to zero in the Witt vectors of the residue field of `O^♭`. -/
 lemma toWittResidue_tau : toWittResidue tau = 0 := by
   -- `τ` is not a unit: otherwise `μ = φ τ` and `θ μ` are units, but `θ μ = 0`.
@@ -602,13 +609,11 @@ lemma toWittResidue_tau : toWittResidue tau = 0 := by
     intro h_unit
     have h_mu : IsUnit mu := by simpa using h_unit.map frobEnd
     exact (h_mu.map theta).ne_zero theta_mu
-  -- so the constant coefficient `ε^{1/p} - 1` of `τ` is not a unit, and `ε^{1/p}` has residue `1`
-  have h_coeff : ¬IsUnit (constantCoeff tau) := mt isUnit_iff_isUnit_constantCoeff.mpr h_tau
-  rw [tau, map_sub, map_one, constantCoeff_apply, teichmuller_coeff_zero] at h_coeff
+  -- Otherwise τ = [ε^{1/p}] - [1] would be a unit.
   have h_res : residue OFlat epsRoot = 1 := by
-    have h_zero : residue OFlat (epsRoot - 1) = 0 := by
-      rwa [← residue_ne_zero_iff_isUnit, not_not] at h_coeff
-    rwa [map_sub, map_one, sub_eq_zero] at h_zero
+    rw [← map_one (residue OFlat)]
+    by_contra h_ne
+    exact h_tau (by simpa only [tau, map_one] using isUnit_teichmuller_sub_of_residue_ne h_ne)
   have h_teich : toWittResidue (teichmuller p epsRoot) = teichmuller p (residue OFlat epsRoot) :=
     map_teichmuller p (residue OFlat) epsRoot
   simp [tau, h_teich, h_res]
@@ -632,15 +637,11 @@ lemma toWittResidue_smul_of_isFrob {n : ℕ} (h_isFrob : IsFrob (intQpBar p) (p 
       simpa [↓UniformSpace.Completion.algEquiv_smul_coe, coe_eq, ← map_pow, ← map_sub] using h_norm
   refine WittVector.ext fun i ↦ ?_
   let x : OFlat := a.coeff i
-  -- the `i`-th coordinates are the residues of `(φ ^ n g) • x` and `x`; suppose that their
-  -- difference is a unit of `O^♭`
+  -- Distinct residues would make the difference of the Teichmüller lifts a unit.
   suffices h_res : residue OFlat ((ofAdd n, g) • x) = residue OFlat x from h_res
-  rw [← sub_eq_zero, ← map_sub]
   by_contra h_ne
-  have h_unit : IsUnit ((ofAdd n, g) • x - x) := (residue_ne_zero_iff_isUnit _).mp h_ne
-  -- it is the constant coefficient of a difference of Teichmüller lifts, which is then a unit
-  have hx : IsUnit (teichmuller p ((ofAdd n, g) • x) - teichmuller p x) := by
-    rwa [isUnit_iff_isUnit_constantCoeff, map_sub]
+  have hx : IsUnit (teichmuller p ((ofAdd n, g) • x) - teichmuller p x) :=
+    isUnit_teichmuller_sub_of_residue_ne h_ne
   -- so its image under `θ` has norm at least `1`, against `h_frob` at the point `y₀ = g • x^♯`
   let y₀ : ℂ_[p] := ((g • x.untilt : OC) : ℂ_[p])
   have h_norm_ge : 1 ≤ dist (g⁻¹ • y₀ - y₀ ^ p ^ n) 0 := by
@@ -835,6 +836,7 @@ lemma Ainf.isAdicComplete_span_pair (ha : ¬IsUnit a) (hc : ¬IsUnit c) :
   exact @PreTilt.isAdicComplete_span_pair_of_not_isUnit p _ ℂ_[p] _ _ hp_nonunit hcomplete
     (Nat.cast_ne_zero.mpr (Fact.out : Nat.Prime p).ne_zero) a c ha hc
 
+/-- `Ainf` is complete for the `a`-adic topology when `a` is not a unit. -/
 lemma Ainf.isAdicComplete_span_singleton (h : ¬IsUnit a) : IsAdicComplete (span {a}) Ainf := by
   simpa using isAdicComplete_span_pair h h
 

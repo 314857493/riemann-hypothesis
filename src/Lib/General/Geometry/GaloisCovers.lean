@@ -189,9 +189,9 @@ lemma exists_mem_eventually_specializes {P : Type} [FinComplexSpace P] {U : Set 
     specializes_iff_forall_open.2 fun O hO heO ↦ ?_⟩
   obtain ⟨-, heW⟩ := hN e he
   obtain ⟨f, hfO, hef⟩ := hW.exists_basicOpen_le (V := ⟨O, hO⟩) ⟨_, heO⟩ (landsIn_iff_mem.1 heW)
-  have hfe : val f e ≠ 0 := ((landsIn_basicOpen heW f).1 (landsIn_iff_mem.2 hef)).ne_zero
+  have hfe : val f e ≠ 0 := ((landsIn_basicOpen f).1 (landsIn_iff_mem.2 hef)).ne_zero
   have hb_lands : LandsIn (φ b) (X.basicOpen f) :=
-    (landsIn_basicOpen (hN b hbN).2 f).2 (h_ne f e he hfe).isUnit
+    (landsIn_basicOpen f).2 (h_ne f e he hfe).isUnit
   exact hfO (landsIn_iff_mem.1 hb_lands)
 
 /-- Let `X` be locally of finite type over a countable ring and `φ` a family of complex points of

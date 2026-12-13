@@ -151,31 +151,16 @@ lemma exists_orthogonal_lift [Fintype τ] (hj : S.HasCellRank j γ)
     {v : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) τ E} (hL : colSpan v = link γ) :
     ∃ u : Matrix 𝔰.BesselIndex (IndexNotBelow j ⊕ τ) E, IsOrthogonalLift j γ v u := by
   classical
-  let m : Matrix 𝔰.BesselIndex (Fin 𝔰.ϱ ⊕ Fin 𝔰.ϱ) E := isotropicFramePair γ
-  let s : Matrix 𝔰.BesselIndex (IndexNotBelow j) E := eStarCols E j
-  -- The three conditions form one linear system, solved column by column.
-  have hcol (b : IndexNotBelow j ⊕ τ) :
-      ((fromRows 0 (fromCols 0 v)).fromRows (fromCols (diagonal 1) 0)).col b ∈
-        colSpan (((mᴴ * S.ratGram).fromRows (linkMatrix γ)).fromRows (sᴴ * S.ratGram)) := by
-    have hv_col : (fromCols 0 v).col b ∈ colSpan v :=
-      b.rec (fun _ ↦ zero_mem _) (col_mem_range_mulVecLin v)
-    obtain ⟨u, h_orth, h_link, h_dual⟩ : ∃ u : 𝔰.BesselIndex → E,
-        (mᴴ * S.ratGram) *ᵥ u = 0 ∧
-        linkMatrix γ *ᵥ u = (fromCols 0 v).col b ∧
-        (sᴴ * S.ratGram) *ᵥ u = (fromCols (diagonal 1) 0).col b :=
-      hj.exists_orthogonal_lift_vec (hL.le hv_col) ((fromCols (diagonal 1) 0).col b)
-    use u
-    rw [mulVecLin_apply, fromRows_mulVec, fromRows_mulVec, h_orth, h_link, h_dual]
-    ext ((a | a) | a) <;> rfl
-  obtain ⟨u, hu⟩ : ∃ u : Matrix 𝔰.BesselIndex (IndexNotBelow j ⊕ τ) E,
-      ((mᴴ * S.ratGram).fromRows (linkMatrix γ)).fromRows (sᴴ * S.ratGram) * u =
-        (fromRows 0 (fromCols 0 v)).fromRows (fromCols (diagonal 1) 0) :=
-    exists_mul_eq_of_range_le hcol
-  obtain ⟨⟨h_orth, h_link⟩, h_dual⟩ :
-      (mᴴ * S.ratGram * u = 0 ∧ linkMatrix γ * u = fromCols 0 v) ∧
-        sᴴ * S.ratGram * u = fromCols (diagonal 1) 0 := by
-    simpa only [fromRows_mul, fromRows_ext_iff] using hu
-  exact ⟨u, h_orth, h_link, h_dual⟩
+  -- Choose the lift of each column with the prescribed link image and dual coordinates.
+  have h_col (b : IndexNotBelow j ⊕ τ) : (fromCols 0 v).col b ∈ link γ := by
+    apply hL.le
+    exact b.rec (fun _ ↦ zero_mem _) (col_mem_range_mulVecLin v)
+  choose u h_orth h_link h_dual using fun b ↦
+    hj.exists_orthogonal_lift_vec (h_col b) ((fromCols 1 0).col b)
+  refine ⟨of fun i b ↦ u b i, ?_, ?_, ?_⟩
+  · ext i b; exact congrFun (h_orth b) i
+  · ext i b; exact congrFun (h_link b) i
+  · ext i b; exact congrFun (h_dual b) i
 
 section OrthogonalLift
 

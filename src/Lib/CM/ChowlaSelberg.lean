@@ -226,8 +226,7 @@ lemma exists_finAdele_taylorVia_twistedTranslate_theta (C : CMLattice d)
   -- modulo `2 m e`.
   obtain ⟨m, hm_ne, hm⟩ : ∃ m : ℕ, m ≠ 0 ∧ IsIntegral ℤ ((m : QuadField d) * x) := by
     simpa [← algebraMap_mem_Ô] using exists_forall_mul_mem_Ô ![ι x]
-  obtain ⟨U, hU, hU_int⟩ := exists_mem_nhds_isIntegral_sub_div (β * ι x)
-    (show 2 * m * e ≠ 0 by positivity)
+  obtain ⟨U, hU, hU_int⟩ := exists_mem_nhds_isIntegral_sub_div (β * ι x) (c := 2 * m * e)
   refine ⟨U, hU, fun x' hx' ↦ ?_⟩
   have h_freq : ∃ᶠ S in .atTop, ι (b S) * ι x ∈ U :=
     hβ.frequently ((continuous_mul_const (ι x)).continuousAt.preimage_mem_nhds hU)
@@ -469,7 +468,7 @@ lemma CMLattice.sum_kronecker_terms {E : ClassGroup (𝓞 (QuadField d)) → CML
   have hterm (c) : 2 * eulerMascheroniConstant - Real.log ((E c).area / (2 / √d) / π ^ 2) -
       Real.log ‖(E c).a₁ ^ 4 - 64‖ / 6 =
       (2 * eulerMascheroniConstant + Real.log (2 * π / √d)) - (τ c).logPeriod := by
-    rw [logPeriod_eq_of_eq_mul_tau (hL c) (ha c) (h_area c), disc_eq]
+    rw [logPeriod_eq_of_eq_mul_tau (hL c) (h_area c), disc_eq]
     have hA := (area_pos (E c).periodPair).ne'
     rw [Real.log_div (div_ne_zero hA (by positivity)) (by positivity),
       Real.log_div hA (by positivity), Real.log_div (by norm_num) (by positivity),

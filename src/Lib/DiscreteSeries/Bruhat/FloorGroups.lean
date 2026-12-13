@@ -281,12 +281,8 @@ omit [StarRing A] in
 coordinate of `e` at the other index of the pair. -/
 lemma splitGram_mulVec_apply (i : 𝔰.BesselIndex) (hi : floorOf i < 𝔰.ϱ) :
     (T.splitGram *ᵥ e) i = e (oppositeIndex i) := by
-  revert i
-  simp only [splitGram, fromBlocks_mulVec, zero_mulVec, fromCols_mulVec, one_mulVec,
-    zero_add, fromRows_mulVec, add_zero, Sum.forall, floorOf, Fin.is_lt, elim_inl,
-    Function.comp_apply, oppositeIndex, imp_self, implies_true, elim_inr, Pi.add_apply,
-    Pi.zero_apply, add_lt_iff_neg_left, not_lt_zero, IsEmpty.forall_iff,
-    lt_self_iff_false, and_self]
+  classical
+  simp [mulVec, dotProduct, hi, ite_mul]
 
 /-- Read row `i` of `J g = (g⁻¹)ᴴ J`. On a hyperbolic pair the left side picks out the opposite
 row of `g`. On the right, only the nonzero entries of the Gram column contribute. -/
@@ -613,12 +609,8 @@ lemma splitGram_mul_apply_inl (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) (
 coordinate of `e` at the other index of the pair. -/
 lemma vecMul_splitGram_apply (i : 𝔰.BesselIndex) (hi : floorOf i < 𝔰.ϱ) :
     (e ᵥ* T.splitGram) i = e (oppositeIndex i) := by
-  revert i
-  simp only [splitGram, vecMul_fromBlocks, vecMul_zero, vecMul_fromRows, vecMul_one,
-    zero_add, vecMul_fromCols, add_zero, Sum.forall, floorOf, Fin.is_lt, elim_inl,
-    Function.comp_apply, oppositeIndex, imp_self, implies_true, elim_inr, Pi.add_apply,
-    Pi.zero_apply, add_lt_iff_neg_left, not_lt_zero, IsEmpty.forall_iff,
-    lt_self_iff_false, and_self]
+  change e ⬝ᵥ T.splitGram.col i = _
+  rw [splitGram_col i hi, dotProduct_single_one]
 
 /-- Multiplication by `T.splitGram` on either side exchanges the two coordinates of a hyperbolic
 pair. -/

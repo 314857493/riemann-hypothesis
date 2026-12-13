@@ -89,6 +89,10 @@ lemma dvd_differentIdeal_of_mem_sq {P : Ideal (𝓞 L)} {p : ℕ} [Fact p.Prime]
 /-- The number of infinite places of the number field `K`. -/
 noncomputable abbrev Core.numInfPlaces : ℕ := card (InfinitePlace K)
 
+/-- A totally complex field of degree `[K : ℚ]` has `[K : ℚ]` embeddings into `ℂ`, none of them
+real. Complex conjugation pairs each embedding with a different one, and the two embeddings of a
+pair define the same infinite place, so there are exactly half as many infinite places as
+embeddings. -/
 lemma finrank_eq_two_mul_card_infinitePlace [IsTotallyComplex K] :
     finrank ℚ K = 2 * Core.numInfPlaces K := by simp [← sum_mult_eq, mul_comm]
 
@@ -229,10 +233,19 @@ the infinite places `v` of the factors at the embedding `Φ v` chosen at `v` and
 lemma prod_embeddings_eq_prod_pairs [IsTotallyComplex E] [NumberField E] [PlaceEmbedding E]
     {M : Type*} [CommMonoid M] (F : (E →+* ℂ) → M) :
     ∏ σ : E →+* ℂ, F σ = ∏ v : InfinitePlace E, F (Φ v) * F (conjugate (Φ v)) := by
-  -- Group the embeddings by places: above `v` lie exactly `Φ v` and its conjugate, which differ.
+  classical
   rw [← prod_fiberwise _ mk F]
   refine prod_congr rfl fun v _ ↦ ?_
-  apply prod_eq_mul <;> grind [mk_Φ, mk_eq_iff]
+  -- The fibre of the infinite place consists of exactly two conjugate embeddings.
+  have h_fibre : univ.filter (fun σ : E →+* ℂ ↦ mk σ = v) = {Φ v, conjugate (Φ v)} := by
+    ext σ
+    simp only [mem_filter, mem_univ, true_and, mem_insert, mem_singleton]
+    calc
+      mk σ = v ↔ mk (Φ v) = mk σ := by rw [mk_Φ]; exact eq_comm
+      _ ↔ σ = Φ v ∨ σ = conjugate (Φ v) :=
+        mk_eq_iff.trans (or_congr eq_comm eq_comm)
+  rw [h_fibre]
+  exact prod_pair (conjugate_ne_self (Φ v)).symm
 
 /-- For a polynomial `P` over a totally complex field, the roots of `P` under the conjugate of an
 embedding `σ` are the complex conjugates of its roots under `σ`, with multiplicity. -/

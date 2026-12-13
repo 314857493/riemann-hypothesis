@@ -1,5 +1,6 @@
 module
 
+import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import Mathlib.RingTheory.PicardGroup
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
@@ -113,6 +114,45 @@ lemma inclMatrix_transpose_mul_cancel_left (u : r ↪ n) (A : Matrix r n' R) :
     (inclMatrix R u)ᵀ * (inclMatrix R u * A) = A := by
   classical
   rw [← Matrix.mul_assoc, inclMatrix_transpose_mul_self, Matrix.one_mul]
+
+section
+
+variable {R R' r n : Type} [CommRing R] [CommRing R'] [DecidableEq n] (ι : r ↪ n) [Fintype r]
+
+/-- The square matrix `(u' 0; u'' 1)`: its columns `ι` are the columns of `u`, and its other columns
+are those of the identity matrix. -/
+def completeColumns (u : Matrix n r R) : Matrix n n R :=
+  1 + (u - inclMatrix R ι) * (inclMatrix R ι)ᵀ
+
+/-- The columns `ι` of `(u' 0; u'' 1)` are the columns of `u`. -/
+lemma completeColumns_mul_inclMatrix [Fintype n] (u : Matrix n r R) :
+    completeColumns ι u * inclMatrix R ι = u := by
+  let : DecidableEq r := Classical.decEq r
+  simp [completeColumns, Matrix.add_mul, Matrix.mul_assoc]
+
+/-- The determinant of `completeColumns ι u = (u' 0; u'' 1)` is that of `u' = u.submatrix ι id`, the
+block of the rows `ι` of `u`. -/
+lemma det_completeColumns [DecidableEq r] [Fintype n] (u : Matrix n r R) :
+    (completeColumns ι u).det = (u.submatrix ι id).det := by
+  rw [completeColumns, det_one_add_mul_comm, Matrix.mul_sub, inclMatrix_transpose_mul_self,
+    add_sub_cancel, inclMatrix_transpose_mul]
+
+/-- The upper right block of `completeColumns ι u = (u' 0; u'' 1)` is zero: its entry at row `ι a`
+and column `b` outside the range of `ι` is `0`. -/
+lemma completeColumns_apply_of_notMem
+    (u : Matrix n r R) (a : r) {b : n} (hb : b ∉ Set.range ι) :
+    completeColumns ι u (ι a) b = 0 := by
+  let : DecidableEq r := Classical.decEq r
+  have h_ne (c : r) : ι c ≠ b := fun h ↦ hb ⟨c, h⟩
+  simp [completeColumns, inclMatrix, Matrix.mul_apply, Matrix.one_apply, h_ne]
+
+/-- Completing matrix columns commutes with scalar ring homomorphisms `f`. -/
+lemma map_completeColumns (f : R →+* R') (u : Matrix n r R) :
+    (completeColumns ι u).map f = completeColumns ι (u.map f) := by
+  ext a b
+  simp [completeColumns, inclMatrix, Matrix.mul_apply, Matrix.one_apply, apply_ite f]
+
+end
 
 open scoped Classical in
 /-- For a family of places `w i` of E, the function on finite adelic matrices x
@@ -341,8 +381,15 @@ lemma cast_index_stabilizer_inclMatrix (u : r ↪ n) :
       ((q ^ N - q ^ i : ℕ) : ℂ) = q ^ N * (1 - (q : ℂ)⁻¹ ^ (N - i)) :=
     cast_pow_sub_pow_eq hq_pos ((Finset.mem_range.1 hi).le.trans h_le)
   have h_reindex : ∏ i ∈ Finset.range M, (1 - (q : ℂ)⁻¹ ^ (N - i)) =
-      ∏ i ∈ Finset.Icc (N - M + 1) N, (1 - (q : ℂ)⁻¹ ^ i) :=
-    Finset.prod_nbij' (N - ·) (N - ·) (by grind) (by grind) (by grind) (by grind) fun _ _ ↦ rfl
+      ∏ i ∈ Finset.Icc (N - M + 1) N, (1 - (q : ℂ)⁻¹ ^ i) := by
+    -- Reflect the range of column indices about `N`.
+    have h_lower : N + 1 - M = N - M + 1 := by omega
+    have h_interval : Finset.Ico (N - M + 1) (N + 1) = Finset.Icc (N - M + 1) N := by
+      ext i
+      simp only [Finset.mem_Ico, Finset.mem_Icc, Nat.lt_succ_iff]
+    simpa only [Nat.Ico_zero_eq_range, Nat.sub_zero, h_lower, h_interval] using
+      Finset.prod_Ico_reflect (fun i : ℕ ↦ 1 - (q : ℂ)⁻¹ ^ i) 0 (m := M) (n := N)
+        (Nat.le_succ_of_le h_le)
   rw [Nat.cast_prod, Finset.prod_congr rfl h_factor, Finset.prod_mul_distrib, Finset.prod_const,
     Finset.card_range, pow_mul, h_reindex]
 

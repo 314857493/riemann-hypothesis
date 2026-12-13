@@ -2,7 +2,6 @@ module
 
 import Mathlib.Algebra.Order.Star.Real
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FiniteIndexIdeal
-import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Lattice
 import TauCeti.LinearAlgebra.Submodule.Prod.Index
 public import TauCeti.LinearAlgebra.Submodule.Zeta
@@ -100,69 +99,56 @@ def IsLatticeOfRank (r : ℕ) (L : Submodule (Ô E) (κ → 𝔸f E)) : Prop :=
   ∃ (x : Matrix κ (Fin r) E) (a : GL (Fin r) (𝔸f E)),
     HasLeftInv x ∧ colLattice (Ô E) (finAdeleMatrix x * a.val) = L
 
-open scoped Classical in
 /-- The discriminant of a lattice `L` of rank `r`: the square root of `genIndex (det (Bᴴ * B))` for
 some chosen basis `B = x a`. Here `ᴴ` is the conjugate transpose and `genIndex u` is the inverse of
 the factor by which a unit `u` scales Haar measure on the finite adeles (`0` for a non-unit). The
 value is `0` if `L` is not a lattice of rank `r`. -/
-def discriminant [IsCMField E] (r : ℕ) (L : Submodule (Ô E) (κ → 𝔸f E)) : ℝ :=
-  if h : IsLatticeOfRank r L then
-    √(genIndex ((finAdeleMatrix h.choose * h.choose_spec.choose.val)ᴴ *
-      (finAdeleMatrix h.choose * h.choose_spec.choose.val)).det)
-  else 0
-
-/-- If `x` has a left inverse over `E` and `a` is an invertible matrix over the finite adeles
-`𝔸f E`, then `finAdeleMatrix x * a` (with `x` read over `𝔸f E`) has a left inverse over `𝔸f E`. -/
-lemma hasLeftInv_finAdeleMatrix_mul {x : Matrix κ (Fin r) E} (hx : HasLeftInv x)
-    (a : GL (Fin r) (𝔸f E)) : HasLeftInv (finAdeleMatrix x * a.val) := by
-  exact Matrix.exists_mul_map_mul_eq_one_of_linearIndependent_col
-    (Matrix.mulVec_injective_iff.1 hx.injective_mulVec) a
+@[no_expose] def discriminant [IsCMField E] (r : ℕ) (L : Submodule (Ô E) (κ → 𝔸f E)) : ℝ :=
+  NumberField.IsCMField.latticeDiscriminant r L
 
 section
 
 variable [IsCMField E] [HasEnoughRootsOfUnity E 5040]
 
-/-- Let `E` be a CM field with a primitive 5040th root of unity, `𝔸f E` its finite adeles and `Ô E`
-the integral ones. Let `B`, `C` be matrices over `𝔸f E` whose columns have the same `Ô E`-span, and
-let `B` have a left inverse. Then the Gram determinants `det (Bᴴ * B)` and `det (Cᴴ * C)`, with `ᴴ`
-the conjugate transpose, have the same generalised index: `genIndex a` is the inverse of the factor
-by which a unit `a` scales Haar measure, and `0` for a non-unit. -/
-lemma genIndex_det_gram_eq_of_colLattice_eq {B C : Matrix κ (Fin r) (𝔸f E)} (hB : HasLeftInv B)
-    (h_eq : colLattice (Ô E) B = colLattice (Ô E) C) :
-    genIndex (Bᴴ * B).det = genIndex (Cᴴ * C).det := by
-  -- The bases differ by an integral matrix with integral inverse.
-  obtain ⟨U, hU_int, rfl⟩ : ∃ U : Matrix (Fin r) (Fin r) (𝔸f E),
-      IsIntMatrix (Ô E) U ∧ B * U = C :=
-    exists_isIntMatrix_mul_eq h_eq.ge
-  obtain ⟨V, hV_int, hV⟩ : ∃ V : Matrix (Fin r) (Fin r) (𝔸f E),
-      IsIntMatrix (Ô E) V ∧ B * U * V = B :=
-    exists_isIntMatrix_mul_eq h_eq.le
-  have hUV : U * V = 1 := Matrix.mul_left_cancel_of_mulVec_injective hB.injective_mulVec
-    (by simpa only [← Matrix.mul_assoc, Matrix.mul_one] using hV)
-  rw [gram_mul_standard]
-  exact genIndex_det_conj_of_isIntMatrix hU_int hV_int (mul_eq_one_comm.1 hUV) hUV
+omit [IsCMField E] [HasEnoughRootsOfUnity E 5040] in
+/-- The Haar index of a finite idele is the absolute norm of its fractional ideal. For an integral
+idele `x`, both indices count the elements of `Ô E / x Ô E`. -/
+private lemma genIndex_eq_finiteAdeleGenIndex (a : 𝔸f E) :
+    genIndex a = (NumberField.FiniteAdeleRing.genIndex E a : ℝ) := by
+  by_cases ha : IsUnit a
+  · obtain ⟨x, rfl⟩ := ha
+    have h_divisor : ideleDivisor x = IsDedekindDomain.FiniteAdeleRing.toFractionalIdeal x :=
+      FractionalIdeal.units_ext_count fun w ↦ by
+        rw [count_ideleDivisor, IsDedekindDomain.FiniteAdeleRing.count_coe_toFractionalIdeal,
+          IsDedekindDomain.FiniteAdeleRing.adicOrd_def]
+    rw [genIndex_eq_absNorm_ideleDivisor x, h_divisor, NumberField.FiniteAdeleRing.genIndex_units]
+  · rw [MulChar.map_nonunit _ ha, NumberField.FiniteAdeleRing.genIndex_of_not_isUnit ha,
+      Rat.cast_zero]
 
-/-- Let `E` be a CM field with a primitive 5040th root of unity, `𝔸f E` its finite adeles and `Ô E`
-the integral ones. Let `x` be a matrix over `E` with a left inverse, `a` an invertible matrix over
+omit [HasEnoughRootsOfUnity E 5040] in
+/-- Let `E` be a CM field, `𝔸f E` its finite adeles and `Ô E` the integral ones. Let `x` be
+a matrix over `E` with a left inverse and `a` an invertible matrix over
 `𝔸f E`, and `B = finAdeleMatrix x * a`, with `x` read over `𝔸f E`. The discriminant of the
 `Ô E`-span of the columns of `B`, defined from a chosen basis of this form, can be computed from
 `B`: it is `√(genIndex (Bᴴ * B).det)`. -/
 lemma discriminant_colLattice {x : Matrix κ (Fin r) E} (hx : HasLeftInv x) (a : GL (Fin r) (𝔸f E)) :
     discriminant r (colLattice (Ô E) (finAdeleMatrix x * a.val)) =
       √(genIndex ((finAdeleMatrix x * a.val)ᴴ * (finAdeleMatrix x * a.val)).det) := by
-  have hL : IsLatticeOfRank r (colLattice (Ô E) (finAdeleMatrix x * a.val)) := ⟨x, a, hx, rfl⟩
-  rw [discriminant, dite_eq_left hL]
-  -- The discriminant is defined by a chosen basis `y b`, which spans the same lattice as `x a`.
-  set y : Matrix κ (Fin r) E := hL.choose
-  set b : GL (Fin r) (𝔸f E) := hL.choose_spec.choose
-  obtain ⟨-, h_chosen⟩ : HasLeftInv y ∧
-      colLattice (Ô E) (finAdeleMatrix y * b.val) = colLattice (Ô E) (finAdeleMatrix x * a.val) :=
-    hL.choose_spec.choose_spec
-  rw [genIndex_det_gram_eq_of_colLattice_eq (hasLeftInv_finAdeleMatrix_mul hx a) h_chosen.symm]
+  have h_star : (⇑(NumberField.IsCMField.finiteAdeleConj E)) = (star : 𝔸f E → 𝔸f E) := by
+    refine (adeleMap_eq_of_continuous (starRingEnd E) _ ?_
+      NumberField.IsCMField.finiteAdeleConj_algebraMap).symm
+    rw [NumberField.IsCMField.finiteAdeleConj_def]
+    fun_prop
+  simpa only [discriminant, colLattice_eq_span, genIndex_eq_finiteAdeleGenIndex, finAdeleMatrix, Ô,
+    NumberField.IsCMField.gramDet_def, h_star, Matrix.conjTranspose, Matrix.transpose_map] using!
+    NumberField.IsCMField.latticeDiscriminant_span_col
+      (Matrix.mulVec_injective_iff.1 hx.injective_mulVec) a
 
+omit [HasEnoughRootsOfUnity E 5040] in
 open ComplexOrder in
-/-- Let `E` be a CM field with a primitive 5040th root of unity, `𝔸f E` its finite adeles and `Ô E`
-the integral ones. Let `L` be a lattice of rank `r` in `(𝔸f E) ^ κ`: the `Ô E`-span of the columns
+/-- Let `E` be a CM field, `𝔸f E` its finite adeles and `Ô E` the integral ones.
+Let `L` be a lattice
+of rank `r` in `(𝔸f E) ^ κ`, the `Ô E`-span of the columns
 of `x a`, where `x` has `r` independent columns over `E` and `a` is invertible over `𝔸f E`. Then
 the discriminant of `L`, the square root of the generalised index `genIndex` of the Gram
 determinant of such a basis, is positive. -/
@@ -183,17 +169,6 @@ lemma sqrt_genIndex_det_gram_mul (B : Matrix κ (Fin r) (𝔸f E)) (A : GL (Fin 
 
 end
 
-/-- The Haar index of a finite idele is the absolute norm of its fractional ideal. For an integral
-idele `x`, both indices count the elements of `Ô E / x Ô E`. -/
-private lemma genIndex_eq_finiteAdeleGenIndex {a : 𝔸f E} (ha : IsUnit a) :
-    genIndex a = (NumberField.FiniteAdeleRing.genIndex E a : ℝ) := by
-  obtain ⟨x, rfl⟩ := ha
-  have h_divisor : ideleDivisor x = IsDedekindDomain.FiniteAdeleRing.toFractionalIdeal x :=
-    FractionalIdeal.units_ext_count fun w ↦ by
-      rw [count_ideleDivisor, IsDedekindDomain.FiniteAdeleRing.count_coe_toFractionalIdeal,
-        IsDedekindDomain.FiniteAdeleRing.adicOrd_def]
-  rw [genIndex_eq_absNorm_ideleDivisor x, h_divisor, NumberField.FiniteAdeleRing.genIndex_units]
-
 omit [Fintype κ] in
 /-- If `M` has finite index in the `Ô E`-span of the columns of an adelic matrix `B` over a number
 field `E`, then `M` is spanned by the columns of `B * A` for some invertible `A`, and its index is
@@ -211,7 +186,7 @@ lemma exists_colLattice_mul_eq_of_le {B : Matrix κ (Fin r) (𝔸f E)}
   refine ⟨((isUnit_iff_isUnit_det C).2 hC).unit, ?_, ?_⟩
   · rw [colLattice_eq_span]
     exact hM
-  · rw [IsUnit.unit_spec, genIndex_eq_finiteAdeleGenIndex hC, colLattice_eq_span]
+  · rw [IsUnit.unit_spec, genIndex_eq_finiteAdeleGenIndex C.det, colLattice_eq_span]
     exact_mod_cast hdet.symm
 
 /-- A finite-index submodule of the integral vectors over a number field is the column lattice
@@ -312,6 +287,7 @@ section
 
 variable [IsCMField E] [HasEnoughRootsOfUnity E 5040]
 
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- An isometry `η` of the standard hermitian form over `E` (`ηᴴ * η = 1`) keeps the discriminant
 of a lattice of rank `r`, that is, the square root of the generalised index of the Gram determinant
 of a basis of the lattice. -/
@@ -328,6 +304,7 @@ lemma IsLatticeOfRank.discriminant_map_of_unitary [DecidableEq κ] {L : Submodul
   rw [map_colLattice_finAdeleMatrix_mul, discriminant_colLattice h_inv,
     discriminant_colLattice hx, h_gram]
 
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- An isometry `η` of the standard hermitian form over `E` (`ηᴴ * η = 1`) maps a lattice of rank
 `r` to a lattice of rank `r` with the same discriminant. -/
 lemma IsLatticeOfRank.map_of_unitary [DecidableEq κ] {L : Submodule (Ô E) (κ → 𝔸f E)}
@@ -362,6 +339,7 @@ lemma isLatticeOfRank_saturatedLattice :
   obtain ⟨y, a, hy_inv, -, h_basis⟩ := exists_sublatticeBasis_eq_finAdeleMatrix_mul h_left_inv V
   exact ⟨y, a, hy_inv, by rw [saturatedLattice, h_basis]⟩
 
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- The discriminant of the saturated lattice of `V` is `sublatticeDiscriminant h_left_inv V`, the
 square root of the generalised index of the Gram determinant of its chosen basis. -/
 lemma discriminant_saturatedLattice :

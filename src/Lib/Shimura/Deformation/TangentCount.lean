@@ -536,15 +536,18 @@ private lemma finrank_le_of_semilinear_and_dual (h_ker : RingHom.ker x.baseHom �
   have h_const (y : placeTorsion x k) : g y l = 0 := LinearMap.congr_fun (congrArg Prod.fst hl) y
   exact h_zero l h_const fun j hj hj_lt ↦ congrFun (congrArg Prod.snd hl) ⟨⟨j, hj_lt⟩, hj⟩
 
-/-- Let `F` be a finite field of order `q`, `V` a finite `F`-vector space, and `ν : A →+ V` a
+/-- Let `F` be a finite field of order `q`, `V` an `F`-vector space, and `ν : A →+ V` a
 surjective homomorphism from an additive group of order `q ^ n`. If `τ ^ #ker ν = 0` in a monoid
 with zero `B`, then every `i` with `τ ^ q ^ i ≠ 0` satisfies `i < n - finrank F V`. -/
 private lemma lt_sub_finrank_of_pow_ne_zero {F V A B : Type*} [Field F] [_root_.Finite F]
-    [AddCommGroup V] [Module F V] [_root_.Finite V] [AddCommGroup A]
+    [AddCommGroup V] [Module F V] [AddCommGroup A]
     [MonoidWithZero B] {n : ℕ} {ν : A →+ V} (hν : Function.Surjective ν)
     (hA : Nat.card A = Nat.card F ^ n) {τ : B} (hτ : τ ^ Nat.card {t : A // ν t = 0} = 0)
     {i : ℕ} (hi : τ ^ Nat.card F ^ i ≠ 0) :
     i < n - Module.finrank F V := by
+  have hA_ne : Nat.card A ≠ 0 := hA.trans_ne (pow_ne_zero n Nat.card_pos.ne')
+  let : Finite A := Nat.finite_of_card_ne_zero hA_ne
+  let : Finite V := Finite.of_surjective ν hν
   have h_count : Nat.card F ^ n = Nat.card ν.ker * Nat.card F ^ finrank F V := by
     rw [← natCard_eq_pow_finrank, AddSubgroup.card_ker_mul_card_of_surjective hν, hA]
   have h_lt_card : Nat.card F ^ i < Nat.card ν.ker := by

@@ -41,16 +41,6 @@ section MovedPoint
 
 variable (x : G E s) (γ : U V.J)
 
-/-- For `x` in the adelic unitary group `G E s` and a rational point `γ` of the unitary group of
-the form `V.J`, the adelic coordinates `vecAtPoint` of `γ b` in `V.move x` (the space `V` with its
-basis moved by `x`) are those of `b` multiplied by the matrix `adeleMatrix` of `x⁻¹ γ x`, where `γ`
-is embedded in `G E s` by `ratEmbed`. -/
-lemma vecAtPoint_move_mulVec (b : n → E) :
-    (V.move x).vecAtPoint ((γ : Matrix n n E) *ᵥ b) =
-      (x⁻¹ * V.ratEmbed γ * x).adeleMatrix *ᵥ (V.move x).vecAtPoint b := by
-  rw [vecAtPoint_move, vecAtPoint_move, ← ratEmbed_mulVec_vecAtPoint, mulVec_mulVec, mulVec_mulVec,
-    ← G.adeleMatrix_mul, ← G.adeleMatrix_mul, mul_inv_cancel_right]
-
 /-- Let `x` lie in the adelic unitary group `G E s` (first factor: the part at infinity) and let
 `γ` be a rational point of `U V.J`, embedded by `ratEmbed`. At an infinite place `w` the length of
 `γ b` in the coordinates `coordsAt w` of `V.move x` (the space `V` with its basis moved by `x`) is
@@ -61,7 +51,7 @@ lemma norm_coordsAt_mulVec_le (w : InfinitePlace E) (b : n → E) :
   set t : G E s := x⁻¹ * V.ratEmbed γ * x
   have h_mulVec : (V.move x).coordsAt w ((γ : Matrix n n E) *ᵥ b) =
       WithLp.toLp 2 ((t.1 w : Matrix n n ℂ) *ᵥ WithLp.ofLp ((V.move x).coordsAt w b)) := by
-    rw [coordsAt, V.vecAtPoint_move_mulVec]
+    rw [coordsAt, V.vecAtPoint_move_mulVec x]
     ext i
     exact (evalInf w).map_mulVec t.adeleMatrix ((V.move x).vecAtPoint b) i
   rw [h_mulVec]

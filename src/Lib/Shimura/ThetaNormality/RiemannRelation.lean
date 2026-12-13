@@ -141,10 +141,7 @@ private lemma prod_riemannPhase_intAction (ht : ∑ l : K, star (a l) • μ l =
     simpa [map_smul, h_coe_smul] using congrArg Subtype.val ht
   have h_mem : ∑ l, x.intAction (star (a l)) (x.torsionLift (μ l)) - x.torsionLift t ∈
       x.periodLattice := by
-    have h_smul (c : 𝓞 E) (q : D.Index → E) :
-        x.intAction c (x.periodPoint q) = x.periodPoint (c • q) := by
-      simp [intAction, ← toRealVectors_smul]
-    simp only [torsionLift, h_smul, ← map_sum]
+    simp only [torsionLift, x.intAction_periodPoint, ← map_sum]
     exact x.sub_mem_periodLattice_iff.mpr h_class
   -- The phases agree because the period difference pairs integrally with `y`.
   have h : Real.fourierChar (x.automorphyForm.riemannForm y
@@ -225,12 +222,10 @@ lemma thetaShift_periodPoint_thetaProduct {y : D.Index → E}
     (x.intAction_rescaledBeta_mem_latticeOver le_rfl (x.mem_latticeOver.mpr hy)) (fun k ↦ ?_) z
   -- `a_k u` is the image of the rational vector `a_k • y`, whose class is `a_k [y]`; the theta law
   -- (`PeriodMap.thetaShift_thetaCoord`) for it gives the factor for `k`.
-  have h_act : x.intAction (p k).1 (x.periodPoint y) = x.periodPoint ((p k).1 • y) := by
-    simp [intAction, ← toRealVectors_smul]
   have h_class : frameTorsionClass g ((p k).1 • y) =
       (((p k).1 • ⟨frameTorsionClass g y, hy⟩ : D.dualTorsion) : AdelicTorsion E D.Index) :=
         map_smul ..
-  rw [h_act]
+  rw [x.intAction_periodPoint]
   simpa [intAction, smul_comm (cmEmbedding (p k).1.val), add_comm, bicharacter] using
     x.thetaShift_thetaCoord h_class (μ k)
 
