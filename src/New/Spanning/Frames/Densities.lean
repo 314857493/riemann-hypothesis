@@ -444,12 +444,17 @@ lemma PlaceData.partialCorrelationProduct_eq {W : T.G → EuclideanSpace ℂ I} 
     F.partialCorrelationProduct j W x (weylRatio j p q) (weylElem j p) = F.formIntegrand j p q W x
       1 := by
   -- With weight 1 the double integral splits into the averages of the two kernels over floor `j`.
-  have h_plain := Γ.isPairingKernel_frameCorrelation_one hW j
-  have h_twisted := Γ.isPairingKernel_frameCorrelation hW j p q
+  have h_plain (y z : T.G) : F.partialCorrelation j (frameCorrelation W 1) y z =
+      ∫ σ : T.G, F.partialCorrelation (j + 1) (frameCorrelation W 1) (σ * y) (σ * z) ∂F.floorMeasure
+        j :=
+    (Γ.isPairingKernel_frameCorrelation_one hW j).partialCorrelation_eq_integral_floorMeasure
+  have h_twisted (y z : T.G) : F.partialCorrelation j (frameCorrelation W (weylRatio j p q)) y z =
+      ∫ σ : T.G, F.partialCorrelation (j + 1) (frameCorrelation W (weylRatio j p q)) (σ * y) (σ * z)
+        ∂F.floorMeasure j :=
+    (Γ.isPairingKernel_frameCorrelation hW j p q).partialCorrelation_eq_integral_floorMeasure
   funext g
-  simp [← h_plain.partialCorrelation_eq_integral_floorMeasure,
-    ← h_twisted.partialCorrelation_eq_integral_floorMeasure, integral_conj,
-    partialCorrelationProduct, mul_assoc, formIntegrand, integral_const_mul, integral_mul_const]
+  simp [← h_plain, ← h_twisted, integral_conj, partialCorrelationProduct, mul_assoc, formIntegrand,
+    integral_const_mul, integral_mul_const]
 
 /-- The mass. For a place datum `F` with a gauge and a cut Bessel function `W`, the form of floor
 `0` for the weight `1` is the integral of `|k₀(1, z)|²` in `z` against `F.groupMeasure`. Here
