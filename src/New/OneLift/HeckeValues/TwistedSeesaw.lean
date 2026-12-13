@@ -123,20 +123,24 @@ theorem _root_.New.exists_norm_le_norm_twisted_classSum {l : ℕ} [Fact l.Prime]
   rw [← map_sum, h_orth] at hψ
   exact ⟨z, χ ψ, hψ⟩
 
-/-- Multiplicative pigeonhole. Let `V^{|G|} = ∏_χ a(χ)b(χ)` over a finite group `G`, and let `ι` be
-a ring homomorphism into a normed field. Then every `ψ` has a factorisation `ψ = φχ` with
+/-- Multiplicative pigeonhole. Let `G` be a finite group and `ι` a ring homomorphism into a normed
+field. If the norm of `ι (V^{|G|})` is bounded by the norm of `ι (∏_χ a(χ)b(χ))`, then every
+`ψ` has a factorisation `ψ = φχ` with
 `‖ι V‖ ≤ ‖ι(a(φ)b(χ))‖`. -/
 theorem exists_mul_eq_norm_map_le_norm_map_mul {G F : Type*} [Group G] [Fintype G] [NormedField F]
-    (ι : ℂ →+* F) {a b : G → ℂ} {V : ℂ} (hV : V ^ Fintype.card G = ∏ χ : G, a χ * b χ) (ψ : G) :
+    (ι : ℂ →+* F) {a b : G → ℂ} {V : ℂ}
+    (hV : ‖ι (V ^ Fintype.card G)‖ ≤ ‖ι (∏ χ : G, a χ * b χ)‖) (ψ : G) :
     ∃ φ χ : G, φ * χ = ψ ∧ ‖ι V‖ ≤ ‖ι (a φ * b χ)‖ := by
   -- Take `χ` with `‖ι (a (ψ / χ) * b χ)‖` largest; `χ ↦ ψ / χ` permutes `G`, so the product of
-  -- these sizes is `‖ι V‖ ^ card G`.
+  -- these sizes bounds `‖ι V‖ ^ card G` from above.
   obtain ⟨χ, -, h_max⟩ :=
     exists_max_image univ (fun χ ↦ ‖ι (a (ψ / χ) * b χ)‖) univ_nonempty
   refine ⟨ψ / χ, χ, div_mul_cancel ..,
     le_of_pow_le_pow_left₀ (n := card G) card_ne_zero (norm_nonneg _) ?_⟩
-  calc ‖ι V‖ ^ card G = ∏ χ, ‖ι (a (ψ / χ) * b χ)‖ := by
-        simp [← norm_pow, ← map_pow, hV, ← (Equiv.divLeft ψ).prod_comp a, prod_mul_distrib]
+  calc ‖ι V‖ ^ card G = ‖ι (V ^ card G)‖ := by rw [map_pow, norm_pow]
+    _ ≤ ‖ι (∏ χ : G, a χ * b χ)‖ := hV
+    _ = ∏ χ, ‖ι (a (ψ / χ) * b χ)‖ := by
+      simp [← (Equiv.divLeft ψ).prod_comp a, prod_mul_distrib]
     _ ≤ ∏ _, ‖ι (a (ψ / χ) * b χ)‖ := prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) h_max
     _ = ‖ι (a (ψ / χ) * b χ)‖ ^ card G := prod_const _
 
