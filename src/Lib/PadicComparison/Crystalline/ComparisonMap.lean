@@ -822,15 +822,10 @@ lemma Comparison.IsBijective.isBijectiveOn_of_compatibleRoots {n : ℕ} {U : Com
       rintro A ⟨⟨⟨s₀⟩, y⟩, hs₀⟩ s hs
       -- A root system `s₀` of `t 0` and root systems `s` of the others are one tuple `cons s₀ s`.
       refine (existsUnique_congr fun f ↦ ?_).1 (h_rep A y (cons s₀ s) (cases hs₀ hs))
-      constructor
-      · rintro ⟨hy, h_roots⟩
-        have h_first : MonoidHom.comp f.down.hom (r 0) = s₀ := h_roots 0
-        refine ⟨Subtype.ext (Prod.ext (congrArg ULift.up h_first) hy), ?_⟩
-        exact fun i ↦ h_roots i.succ
-      · rintro ⟨h_point, h_tail⟩
-        have h_pair := congrArg Subtype.val h_point
-        refine ⟨congrArg Prod.snd h_pair, Fin.cases ?_ h_tail⟩
-        exact congrArg (fun z ↦ z.1.down) h_pair
+      rw [Fin.forall_fin_succ, and_left_comm, ← and_assoc]
+      refine and_congr (Iff.symm ?_) .rfl
+      refine Subtype.ext_iff.trans (Prod.ext_iff.trans ?_)
+      exact ULift.up_inj.and .rfl
     let c' : Comparison (TimesBNat.fst C ⋙ F) (TimesBNat.fst C' ⋙ F') :=
       ⟨c.functor.prod (𝟭 _), (TimesBNat.fst C').whiskerLeft c.coeffHom⟩
     -- The comparison `c'` over `C × Bℕ` is bijective on `Y × ℕ`, which on both sides has the
