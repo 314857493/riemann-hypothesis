@@ -397,17 +397,18 @@ lemma IsEdgePairing.pairingMap_mul_nearInverse_one {H Ed ι : Type*} [Fintype H]
     {R' : Matrix ι ((H × Ed) × Exponents N k n) O} (hR' : R' * Q' = 1) :
     pairingMap u b Q' * nearInverse u 1 b' R' =
       (T.p : O) ^ (N * T.multinomialExponent k) • (1 : Matrix ι ι O) := by
-  ext i j
   set a : O := (T.p : O) ^ (N * T.multinomialExponent k)
-  calc (pairingMap u b Q' * nearInverse u 1 b' R') i j
-      = ∑ x : H × Ed, (fun β : Exponents N k n ↦ Q' (x, β) i) ⬝ᵥ
-          (b * (b' * fun β : Exponents N k n ↦ R' j (x, β))) := by
-        simp only [pairingMap_mul_nearInverse_apply, one_mulVec]
-    _ = ∑ x : H × Ed, a * ∑ β : Exponents N k n, R' j (x, β) * Q' (x, β) i := by
-        refine sum_congr rfl fun x _ ↦ ?_
-        rw [hb.pairing_mul_eq_pow_mul_dotProduct, dotProduct_comm, dotProduct]
-    _ = a * (R' * Q') j i := by rw [Matrix.mul_apply, Fintype.sum_prod_type (α₁ := H × Ed), mul_sum]
-    _ = (a • (1 : Matrix ι ι O)) i j := by simp [hR', Matrix.one_apply, eq_comm]
+  calc
+    _ = a • (R' * Q')ᵀ := by
+      ext i j
+      calc
+        _ = ∑ x : H × Ed, a * ∑ β : Exponents N k n, R' j (x, β) * Q' (x, β) i := by
+          rw [pairingMap_mul_nearInverse_apply]
+          refine sum_congr rfl fun x _ ↦ ?_
+          rw [one_mulVec, hb.pairing_mul_eq_pow_mul_dotProduct, dotProduct_comm, dotProduct]
+        _ = a * (R' * Q') j i := by
+          rw [Matrix.mul_apply, Fintype.sum_prod_type (α₁ := H × Ed), mul_sum]
+    _ = _ := by rw [hR', Matrix.transpose_one]
 
 end ValuationRing
 

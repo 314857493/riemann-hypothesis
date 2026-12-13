@@ -238,6 +238,33 @@ protected def reduction : S.latticeStabilizer →* S.ResidueGL :=
   MonoidHom.pi fun _ ↦ MonoidHom.pi fun v ↦
     (intGL.map (reduceAt v.val)).comp (S.GFin.subtype.subgroupComap (intGL 𝔰.BesselIndex (Ô E)))
 
+open scoped Classical in
+/-- Let `P` be a set of chosen places of the filling data `S`. There is an idempotent `e` of the
+ring `Ô E` of integral finite adeles with `e * star e = 0`, where `star` is complex conjugation.
+Modulo the places of `P`, `e` reduces (`reduceAt`) to `1`, and modulo the other chosen places it
+reduces to `0`. `star e` reduces to `0` modulo all the chosen places. -/
+lemma exists_idempotent_reduceAt_eq_ite (P : Set (Σ i : Fin 2, S.chosenPlaces i)) :
+    ∃ e : Ô E, e * e = e ∧ e * star e = 0 ∧
+      ∀ p : Σ i : Fin 2, S.chosenPlaces i,
+        reduceAt (p.2 : FinPlace E) e = (if p ∈ P then 1 else 0) ∧
+        reduceAt (p.2 : FinPlace E) (star e) = 0 := by
+  let places : Set (FinPlace E) := (fun p ↦ (p.2 : FinPlace E)) '' P
+  let e : Ô E := ⟨idem places, idem_mem_Ô places⟩
+  have h_star_notMem : ∀ p : Σ i : Fin 2, S.chosenPlaces i,
+      (p.2 : FinPlace E) ∉ star ⁻¹' places := by
+    rintro ⟨i, w, hw⟩ ⟨⟨j, v, hv⟩, -, rfl : v = star w⟩
+    exact S.star_notMem_chosenPlaces hw hv
+  refine ⟨e, Subtype.ext (idem_mul_self places), ?_, fun p ↦ ⟨?_, ?_⟩⟩
+  · refine Subtype.ext (IsDedekindDomain.FiniteAdeleRing.ext _ fun w ↦ ?_)
+    change idem places w * star (idem places) w = 0
+    by_cases hw : w ∈ places
+    · obtain ⟨p, -, rfl⟩ := hw
+      rw [star_idem, idem_of_notMem (h_star_notMem p), mul_zero]
+    · rw [idem_of_notMem hw, zero_mul]
+  · simp only [e, places, reduceAt_idem, S.chosenPlaces_injective.mem_set_image]
+  · rw [show star e = ⟨idem (star ⁻¹' places), idem_mem_Ô _⟩ from Subtype.ext (star_idem places),
+      reduceAt_idem, ite_eq_right (h_star_notMem p)]
+
 /-- The principal congruence subgroup K(M): the kernel of the reduction from K to `ResidueGL`, as a
 subgroup of the finite adelic unitary group. -/
 def principalLevel : Subgroup S.GFin := S.reduction.ker.map S.latticeStabilizer.subtype

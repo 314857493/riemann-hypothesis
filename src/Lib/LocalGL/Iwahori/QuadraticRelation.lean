@@ -85,11 +85,9 @@ lemma swap_mul_transvectionGL (h : a ≠ b) (u : Fˣ) :
     permGL (Equiv.swap a b) * transvectionGL h u.val =
       transvectionGL h u.val⁻¹ * diagGL (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u) *
         transvectionGL h.symm u.val⁻¹ := by
-  -- Compare entries: after unfolding, the entry `(i, j)` is a case split on `i, j ∈ {a, b}`.
-  ext i j
-  simp [PEquiv.toMatrix_mul_apply, transvection, mul_add, add_mul, single_apply, Matrix.one_apply,
-    diagonal_apply, apply_ite Units.val, Pi.mulSingle_apply]
-  grind
+  simpa only [permGL_eq_tauCeti, diagGL_eq_tauCeti, transvectionGL,
+    TauCeti.transvectionUnit_eq_transvection, Units.val_inv_eq_inv_val] using
+    TauCeti.permutationGL_swap_mul_transvectionUnit h u
 
 variable [Valued F ℤᵐ⁰]
 
