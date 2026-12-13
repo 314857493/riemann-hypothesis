@@ -386,14 +386,12 @@ private lemma frob_sub_one_smul_tameGenerator_eq_of_selmerOnLine
   let γ : Gal(Ω/E) := idOrConjInv b (d v).1.tameGenerator
   -- We have `ψ_x(γ) = 1 + s y` and `ψ_x(φ) = 1 + y`. At the first prime `y = 0`, and both values
   -- are `1`.
-  have hψγ : MvPolynomial.eval x (universalChar lam γ) = 1 + e ((d v).2 i) * y := by
+  obtain ⟨hψγ, hψφ⟩ : MvPolynomial.eval x (universalChar lam γ) = 1 + e ((d v).2 i) * y ∧
+      MvPolynomial.eval x (universalChar lam φ) = 1 + y := by
     by_cases hvP : ↑v = P₀
     · simp [universalChar, x, hy_zero_of_eq_first hvP]
-    · simp [γ, lam, hp.universalChar_tame_gen hN v, x, lineDirection, hvP]
-  have hψφ : MvPolynomial.eval x (universalChar lam φ) = 1 + y := by
-    by_cases hvP : ↑v = P₀
-    · simp [universalChar, x, hy_zero_of_eq_first hvP]
-    · simp [φ, lam, hp.universalChar_frob hN v.property hvP, x, lineDirection]
+    · simp [γ, φ, lam, hp.universalChar_tame_gen hN v, hp.universalChar_frob hN v.property hvP,
+        x, lineDirection, hvP]
   obtain ⟨hv_off, -, -, hv_star_off⟩ := hp.auxiliary v v.property
   have hγ : reduceModPow ℓ M ρ γ = 1 :=
     have hd : IsAuxPrimeDataAt (placesDividing E ℓ) v (d v).1 := hp.isAuxPrimeDataAt v v.property
