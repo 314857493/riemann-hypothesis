@@ -513,13 +513,12 @@ lemma RealPlace.exists_isTriangularBasis {i : ℕ} {Z : 𝔰.FrameMatrix} (hi_le
   obtain ⟨L, h_triangular, hL⟩ :=
     exists_orthonormal_mul (OrderDual.toDual : Fin (i + 1) → (Fin (i + 1))ᵒᵈ) ⟨_, h_left⟩
   have hL_gram : L.valᴴ * (Wᴴ * W) * L.val = 1 := by
-    simpa only [conjTranspose_mul, Matrix.mul_assoc] using hL
+    rwa [← gram_mul_standard]
   refine ⟨ω₀ * L.val, L.val,
     { J₁_mul := ?_, gram_eq_neg_one := ?_, products_eq := ?_,
       triangular := fun _ _ h ↦ h_triangular h, det_ne_zero := (isUnits_det_units L).ne_zero }⟩
   · rw [← Matrix.mul_assoc y⁻¹.val.val, ← Matrix.mul_assoc, hW, Matrix.neg_mul]
-  · rw [← hL_gram, ← Matrix.neg_mul, ← Matrix.mul_neg, ← h_gram]
-    simp only [conjTranspose_mul, Matrix.mul_assoc]
+  · rw [gram_mul, h_gram, Matrix.mul_neg, Matrix.neg_mul, hL_gram]
   · simp [← Matrix.mul_assoc, h_products]
 
 section TriangularBasis
