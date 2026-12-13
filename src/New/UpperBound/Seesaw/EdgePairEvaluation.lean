@@ -669,18 +669,17 @@ def GradeZeroPart.splitting (Z : GradeZeroPart V V'' w) :
   l := V.J⁻¹ * inclMatrix E (Subtype.val : {i // 0 < w i} → ι)
   i := Z.incl
   gram_kk := by
-    simp [inclMatrix, ← Matrix.ext_iff, Matrix.mul_apply, Matrix.one_apply]
-    grind [→ Z.grade_add_eq_zero]
+    rw [conjTranspose_inclMatrix_mul_mul_inclMatrix]
+    exact Matrix.ext fun a b ↦ Z.J_eq_zero_of_add_ne_zero (add_pos a.prop b.prop).ne'
   gram_ll := by
-    simpa [Matrix.mul_assoc, V.isHermitian_J.inv.eq, ← ext_iff, inclMatrix, Matrix.mul_apply,
-      Matrix.one_apply] using fun a _ b _ ↦
-        Z.inv_J_apply_eq_zero_of_add_ne_zero (a := a) (b := b) (by omega)
+    simp [← Matrix.mul_assoc, V.isHermitian_J.inv.eq, conjTranspose_inclMatrix_mul_mul_inclMatrix]
+    exact Matrix.ext fun a b ↦ Z.inv_J_apply_eq_zero_of_add_ne_zero (add_pos a.prop b.prop).ne'
   gram_lk := by
-    simp [Matrix.mul_assoc, V.isHermitian_J.inv.eq, inclMatrix, ← Matrix.ext_iff, Matrix.mul_apply,
-      Matrix.one_apply]
+    simp [Matrix.mul_assoc, V.isHermitian_J.inv.eq]
+    exact inclMatrix_gram_eq_one fun _ _ ↦ Subtype.ext
   gram_ii := Z.gram_incl
   gram_ik := by
-    simp [inclMatrix, ← Matrix.ext_iff, Matrix.mul_apply, Matrix.one_apply]
+    simp [mul_inclMatrix, ← Matrix.ext_iff, Matrix.mul_apply]
     grind +splitImp [→ Z.grade_add_eq_zero, Z.incl_eq_zero, star_zero, Finset.sum_eq_zero]
   gram_il := by
     simp [Matrix.mul_assoc, inclMatrix, ← Matrix.ext_iff, Matrix.mul_apply, Matrix.one_apply]
