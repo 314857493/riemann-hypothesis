@@ -129,11 +129,7 @@ at `(r, i)`, is `M p r * a * N i k`. -/
 lemma mul_single_mul_apply {R : Type*} [NonUnitalNonAssocSemiring R] (M : Matrix m m R) (r : m)
     (i : n) (a : R) (N : Matrix n n R) (p : m) (k : n) :
     (M * single r i a * N) p k = M p r * a * N i k := by
-  rw [Matrix.mul_apply, Finset.sum_eq_single i]
-  · rw [mul_single_apply_same]
-  · intro c _ hc
-    rw [mul_single_apply_of_ne (hbj := hc), zero_mul]
-  · simp
+  rw [Matrix.mul_apply, Fintype.sum_eq_single i fun c hc ↦ by simp [hc], mul_single_apply_same]
 
 omit [DecidableEq n] [CMType E] in
 /-- Let `u` embed `n` into `m`, and let `F` be the matrix with entry `1` at the places `(u k, k)`

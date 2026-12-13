@@ -14,7 +14,8 @@ written `E`. Letters `i : k.Letter` are permuted by Frobenius `k.letterFrob`. Th
 with opposite far windows, and `V + 4η ≤ W`. A cut a bounded number of letters back from each
 letter then gives the bound for the exponent in `New.Lift.Pairing.IsScaledCupCoboundary`; two
 choices of cuts treat the cases of two sizes of far windows: one where the thick letters, those
-with the larger size, are sparse, and one where they form any pattern.
+with the larger size, are sparse (`New.Lift.KummerChart.IsSparse`), and one where they form any
+pattern.
 
 ## Main definitions and results
 
@@ -125,9 +126,8 @@ If `i.stepBack r` satisfies `T` and does not have thin successors, that is, one 
 after it satisfies `T` too, then `i.stepBack (r + (J + 1))` has thin successors: none of the `J`
 letters before `i.stepBack r` satisfies `T`. -/
 lemma hasThinSuccessors_stepBack_add {T : k.Letter → Prop} {J : ℕ}
-    (h_sparse : ∀ i : k.Letter, ∀ s ∈ Icc 1 J, ∀ t ∈ Icc 1 J,
-      T i → T ((k.letterFrob ^ s) i) → ¬T ((k.letterFrob ^ (s + t)) i))
-    (i : k.Letter) (r : ℕ) (h_after : ¬(i.stepBack r).HasThinSuccessors T J)
+    (h_sparse : k.IsSparse T J) (i : k.Letter) (r : ℕ)
+    (h_after : ¬(i.stepBack r).HasThinSuccessors T J)
     (h_thick : T (i.stepBack r)) :
     (i.stepBack (r + (J + 1))).HasThinSuccessors T J := by
   refine fun n _ hn h_before ↦ h_after fun t ht_pos ht ↦ ?_
@@ -741,8 +741,7 @@ lemma _root_.New.Lift.KummerChart.Letter.hasSignBefore_or_isLongGap {T : k.Lette
 /-- Suppose that no three letters with `T` follow one another with both gaps between `1` and `J`.
 Then one of the `2 J + 1` letters before `i` is followed by `J` letters without `T`. -/
 lemma _root_.New.Lift.KummerChart.Letter.exists_hasThinSuccessors_stepBack {T : k.Letter → Prop}
-    {J : ℕ} (h_sparse : ∀ i : k.Letter, ∀ s ∈ Icc 1 J, ∀ t ∈ Icc 1 J,
-      T i → T ((k.letterFrob ^ s) i) → ¬T ((k.letterFrob ^ (s + t)) i)) (i : k.Letter) :
+    {J : ℕ} (h_sparse : k.IsSparse T J) (i : k.Letter) :
     ∃ l ∈ Set.Ioc 0 (2 * J + 1), (i.stepBack l).HasThinSuccessors T J := by
   -- If the letter `J + 1` steps back fails, then a letter `r` steps back has `T`, with `1 ≤ r ≤ J`.
   -- That letter or the one `J + 1` steps before it has the property.
@@ -764,8 +763,7 @@ Then a letter `i.stepBack r` with `T` and `r < l` is `i` itself or lies `J + 1` 
 lemma _root_.New.Lift.KummerChart.Letter.IsNearestCut.eq_zero_or_add_eq_of_hasThinSuccessors
     {T : k.Letter → Prop} {J l r : ℕ} {i : k.Letter}
     (h_nearest : i.IsNearestCut (fun i' : k.Letter ↦ i'.HasThinSuccessors T J) l)
-    (h_sparse : ∀ i : k.Letter, ∀ s ∈ Icc 1 J, ∀ t ∈ Icc 1 J,
-      T i → T ((k.letterFrob ^ s) i) → ¬T ((k.letterFrob ^ (s + t)) i))
+    (h_sparse : k.IsSparse T J)
     (hr : r < l) (h_thick : T (i.stepBack r)) : r = 0 ∨ r + (J + 1) = l := by
   refine r.eq_zero_or_pos.imp_right fun hr_pos ↦ le_antisymm ?_ ?_
   · -- The letter with `T` is not among the `J` letters after `i.stepBack l`.
@@ -796,8 +794,7 @@ lemma SidePairing.isScaledCupCoboundary_sparse_thick {T : k.Letter → Prop} [De
     {ε : k.Letter → ℤˣ} {η V X δ b J G : ℕ} (h : S.SidePairing S') (hη : 1 ≤ η)
     (hU : ∀ i : k.Letter, FitsWindows η (-ε i) (if T i then b else G) V (S.jumpSet i))
     (hU' : ∀ i : k.Letter, FitsWindows η (ε i) (if T i then b else G) V (S'.jumpSet i))
-    (hG : G + V ≤ η) (hJ : 1 ≤ J) (h_sparse : ∀ i : k.Letter, ∀ s ∈ Icc 1 J, ∀ t ∈ Icc 1 J,
-      T i → T ((k.letterFrob ^ s) i) → ¬T ((k.letterFrob ^ (s + t)) i))
+    (hG : G + V ≤ η) (hJ : 1 ≤ J) (h_sparse : k.IsSparse T J)
     (h_unramified_or_constSign : k.IsUnramified ∧ 7 ≤ p ∧ 10 * p ^ J * η ≤ b ∨
       (∀ i i' : k.Letter, ε i = ε i') ∧ 8 * k.e ≤ p ^ (J + 1))
     (h_depth : k.e * (2 * (b + 5 * η)) ≤ p ^ (J + 1) * δ)

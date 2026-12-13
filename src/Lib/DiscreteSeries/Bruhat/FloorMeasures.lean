@@ -134,13 +134,52 @@ basis vector of floor below a. -/
 lemma heisenbergElem_mem_floorUnipotent : heisenbergElem (T := T) a p ∈ floorUnipotent a := by
   -- The matrix differs from `1` only in row `e_a` and in column `e*_a`, and the entries of `v`
   -- vanish on the floors at most `a`: compare the entries with those of `1`.
-  refine Subgroup.mem_inf.2 ⟨?_, ?_⟩
-  · simp [mem_floorGroup, heisenbergElem, eichlerMap, vecMulVec, Pi.single_apply,
-      inclMatrix_val_mulVec, sub_eq_zero, -mulVec_mulVec]
-    grind [star_zero]
-  · simp [mem_unipotentBelow, heisenbergElem, eichlerMap, vecMulVec, Pi.single_apply,
-      inclMatrix_val_mulVec, BesselIndex.level, sub_eq_zero, -mulVec_mulVec]
-    grind [star_zero]
+  set v : 𝔰.BesselIndex → A := inclMatrix A (↑) *ᵥ p.1 with hv
+  have hv_zero {k : 𝔰.BesselIndex} (hk : floorOf k ≤ a) : v k = 0 := by
+    rw [hv, inclMatrix_val_mulVec, dite_eq_right (by lia)]
+  have h_orth {j : 𝔰.BesselIndex} (hj : floorOf j ≤ a) :
+      star v ⬝ᵥ T.splitGram *ᵥ Pi.single j 1 = 0 := by
+    rw [mulVec_single_one, splitGram_col j (lt_of_le_of_lt hj a.isLt), dotProduct_single, mul_one,
+      Pi.star_apply, hv_zero (by rw [floorOf_oppositeIndex]; exact hj), star_zero]
+  have h_entry (i j : 𝔰.BesselIndex) :
+      (heisenbergElem (T := T) a p).val.val i j = (1 : Matrix _ _ A) i j +
+        (if j = eStar a then v i else 0) +
+        (if i = inl a then
+          (if j = eStar a then p.2 - element * star v ⬝ᵥ T.splitGram *ᵥ v else 0) -
+          star v ⬝ᵥ T.splitGram *ᵥ Pi.single j 1 else 0) := by
+    have h := congrFun (heisenbergElem_mulVec (T := T) (a := a) (p := p) (Pi.single j 1)) i
+    rw [mulVec_single_one, col_apply] at h
+    rw [h]
+    simp only [Pi.add_apply, Pi.smul_apply, Pi.single_apply, smul_eq_mul,
+      Matrix.one_apply, eq_comm (a := i), eq_comm (a := eStar a)]
+    split_ifs <;> ring
+  refine Subgroup.mem_inf.2 ⟨mem_floorGroup.2 fun i j hj ↦ ?_,
+    mem_unipotentBelow.2 fun i j hij ↦ ?_⟩
+  · have hne : j ≠ eStar a := fun h ↦ by simp [h] at hj
+    rw [h_entry, ite_eq_right hne, ite_eq_right hne, h_orth hj.le]
+    simp
+  · rw [h_entry]
+    by_cases hje : j = eStar a
+    · subst hje
+      have hi_ne : i ≠ inl a := by
+        rintro rfl
+        simp only [floorOf, BesselIndex.level, elim_inl, elim_inr, Nat.lt_add_one,
+          ↓reduceIte] at hij
+        lia
+      have hi_fl : floorOf i ≤ a := le_of_not_gt fun hlt ↦ by
+        rw [ite_eq_right (Nat.not_lt.2 hlt)] at hij
+        simp only [floorOf, BesselIndex.level, elim_inr, Nat.lt_add_one, ↓reduceIte] at hij
+        lia
+      rw [ite_eq_left rfl, ite_eq_right hi_ne, hv_zero hi_fl, add_zero, add_zero]
+    · rw [ite_eq_right hje, ite_eq_right hje, add_zero]
+      split_ifs with hia
+      · subst hia
+        have hj_fl : floorOf j ≤ a := le_of_not_gt fun hlt ↦ by
+          rw [ite_eq_right (Nat.not_lt.2 hlt)] at hij
+          simp only [floorOf, BesselIndex.level, elim_inl, Nat.lt_add_one, ↓reduceIte] at hij
+          lia
+        rw [h_orth hj_fl, sub_self, add_zero]
+      · rw [add_zero]
 
 variable {a p q}
 
@@ -251,7 +290,27 @@ lemma inv_mul_mem_floorGroup_succ (h : g⁻¹ * s ∈ partialUnitriangularGroup 
   · rw [h_star]
     simpa [Pi.single_apply, Matrix.one_apply] using congrFun h_fix i
   · -- the other columns of floor at most `a` are those of the identity matrix by `h`
-    grind [level_le_or_exists_eq_eStar, mem_inf, Fin.ext_iff]
+    by_cases hlt : floorOf j < a
+    · exact mem_floorGroup.1 h.2 i j hlt
+    · have hjeq : floorOf j = a := by lia
+      have hj_le : BesselIndex.level j ≤ 𝔰.ϱ :=
+        (level_le_or_exists_eq_eStar j).resolve_right fun ⟨b, hjb, hfb⟩ ↦
+          h_star (hjb.trans (congrArg eStar (Fin.ext (by lia))))
+      have hj_lvl : BesselIndex.level j = a := by
+        rcases j with b | m | b
+        · simp only [floorOf] at hjeq ⊢; exact hjeq
+        · simp only [floorOf] at hjeq; lia
+        · simp only [BesselIndex.level, elim_inr] at hj_le; lia
+      by_cases hle : BesselIndex.level j ≤ BesselIndex.level i
+      · exact mem_partialUnitriangularGroup.1 h.1 i j hle (Or.inl ⟨hj, by lia⟩)
+      · rw [hj_lvl] at hle
+        have hi_fl : floorOf i < a := by
+          rcases i with b | m | b
+          · simp only [floorOf, BesselIndex.level, elim_inl] at hle ⊢; lia
+          · simp only [BesselIndex.level, elim_inr, elim_inl] at hle; lia
+          · simp only [BesselIndex.level, elim_inr] at hle; lia
+        exact apply_eq_one_apply_of_mem_floorGroup h.2 i j
+          (Or.inl ⟨hi_fl, lt_trans hi_fl a.isLt⟩)
 
 /-- For a < ϱ and g in Q_{a+1} ∩ G_a, there is a Heisenberg element ν(v, β) of floor a such that
 g⁻¹ν(v, β) lies in G_{a+1}. -/
@@ -568,9 +627,43 @@ lemma HyperbolicBasis.map_floorBasis_volume :
   let order : Fin 2 ⊕ FloorPairs b m ⊕ ι ⊕ FloorPairs b m → (Fin 2 ⊕ SplitIndex m ι) ⊕ S ⊕ S :=
     inl ∘ inl ⊕ᵥ
       (Sum.map (inr ∘ inl) inl ⊕ᵥ (inl ∘ inr ∘ inr ∘ inl ⊕ᵥ Sum.map (inr ∘ inr ∘ inr) inr))
+  have h_incl_inj : Injective incl := by
+    rintro (x | x | x) (y | y | y) h <;>
+      simp only [incl, elim_inl, elim_inr, Sum.map_inl, Sum.map_inr, Function.comp_apply,
+        inl.injEq, inr.injEq, reduceCtorEq] at h ⊢
+    · exact h
+    · exact Subtype.ext h
+    · exact Subtype.ext h
+  have h_incl_range (i : 𝔰.BesselIndex) : i ∈ Set.range incl ↔ b.val ≤ floorOf i := by
+    rcases i with a | m | a
+    · refine ⟨?_, fun h ↦ ⟨inr (inl ⟨a, h⟩), rfl⟩⟩
+      rintro ⟨x | x | x, hx⟩
+      · cases hx
+      · simp only [incl, elim_inr, Sum.map_inl, inl.injEq] at hx
+        exact hx ▸ x.2
+      · cases hx
+    · exact iff_of_true ⟨inl m, rfl⟩
+        (by rcases m with m | m <;> simp only [floorOf]; exact b.isLt.le; exact b.is_le)
+    · refine ⟨?_, fun h ↦ ⟨inr (inr ⟨a, h⟩), rfl⟩⟩
+      rintro ⟨x | x | x, hx⟩
+      · cases hx
+      · cases hx
+      · simp only [incl, elim_inr, Sum.map_inr, Function.comp_apply, inr.injEq] at hx
+        exact hx ▸ x.2
   have h_incl : volume.map (inclMatrix A incl *ᵥ ·) = FloorGroups.floorVolume b :=
-    map_inclMatrix_eq_floorVolume incl (by simp [incl, S, Injective]) (by simp [incl, S, b.is_le])
-  have h_order : Bijective order := by simp [order, S, Bijective, Injective, Surjective]
+    map_inclMatrix_eq_floorVolume incl h_incl_inj h_incl_range
+  let orderInv : (Fin 2 ⊕ SplitIndex m ι) ⊕ S ⊕ S → Fin 2 ⊕ FloorPairs b m ⊕ ι ⊕ FloorPairs b m
+    | inl (inl i) => inl i
+    | inl (inr (inl i)) => inr (inl (inl i))
+    | inl (inr (inr (inl i))) => inr (inr (inl i))
+    | inl (inr (inr (inr i))) => inr (inr (inr (inl i)))
+    | inr (inl i) => inr (inl (inr i))
+    | inr (inr i) => inr (inr (inr (inr i)))
+  have h_order : Bijective order :=
+    ⟨Function.LeftInverse.injective (f := order) (g := orderInv) (by
+        rintro (x | (x | x) | x | (x | x)) <;> rfl),
+      Function.RightInverse.surjective (f := order) (g := orderInv) (by
+        rintro ((x | (x | (x | x))) | (x | x)) <;> rfl)⟩
   simp only [floorBasis, diagonal_one', ← mulVec_mulVec, fromBlocks_mulVec, zero_mulVec, add_zero,
     one_mulVec, zero_add]
   -- The map permutes the coordinates, splits off those of the pairs `e_a`, `e*_a` with `b ≤ a`,
@@ -731,7 +824,14 @@ def ascConv : ℕ → Measure T.G
   | 0 => dirac 1
   | j + 1 => ascConv j ∗ₘ σ j
 
-instance (a i : ℕ) : SFinite (descConv σ a i) := by fun_induction descConv <;> infer_instance
+instance (a i : ℕ) : SFinite (descConv σ a i) := by
+  induction i generalizing a with
+  | zero =>
+    have h1 : IsFiniteMeasure (dirac (1 : T.G)) := ⟨by simp⟩
+    exact @instSFiniteOfSigmaFinite _ _ _ h1.toSigmaFinite
+  | succ i ih =>
+    have : SFinite (descConv σ (a + 1) i) := ih (a + 1)
+    exact Measure.sfinite_mconv_of_sfinite (descConv σ (a + 1) i) (σ a)
 
 instance : SFinite (ascConv σ j) := by fun_induction ascConv <;> infer_instance
 
@@ -933,7 +1033,8 @@ lemma ae_ascConv_mem_unipotentBelow :
   induction j with
   | zero => simp [ascConv]
   | succ j ih =>
-    exact ae_mem_mconv (ih.mono (by grind)) (ae_mem_floorUnipotent.mono fun _ hx ↦ hx.2)
+    exact ae_mem_mconv (ih.mono fun _ hx ↦ unipotentBelow_le_succ hx)
+      (ae_mem_floorUnipotent.mono fun _ hx ↦ hx.2)
       (isClosed_of_entries_eq_one mem_unipotentBelow).measurableSet
 
 omit [DecidableEq ι] in

@@ -255,22 +255,11 @@ lemma integral_theta_tripleWeil_eq_lift_comp {κ : NumberField.InfinitePlace E �
     rw [← integral_const_mul]
     refine integral_congr_ae (.of_forall fun x ↦ ?_)
     dsimp only
-    have h_integrand :
-        z * θ ((stdSpace E X').hom (stdSpace E X''))
-            (twistedPairWeil (rankTwist (b o)) (r, g)
-              (integrated ((stdSpace E X').hom (stdSpace E X'')) (polyVector _ Q) Φ')) *
-            (θ ((stdSpace E X).hom (stdSpace E X'))
-              (twistedPairWeil (rankTwist (a o)) (x, r)
-                (integrated ((stdSpace E X).hom (stdSpace E X')) (polyVector _ P) Φ)) *
-              algFormCoeff 1 t φ x) =
-          algFormCoeff 1 t φ x *
-            θ ((stdSpace E X').hom (flipSum (stdSpace E X) (stdSpace E X'')))
-              (tripleWeil (V'' := stdSpace E X'') (a o) (b o) (x, r, g)
-                (arrowProduct
-                  (integrated ((stdSpace E X).hom (stdSpace E X')) (polyVector _ P) Φ)
-                  (integrated ((stdSpace E X').hom (stdSpace E X'')) (polyVector _ Q) Φ'))) :=
-      mul_theta_twistedPairWeil_mul_eq hz _ _ x r g _
-    exact h_integrand.trans (by rw [arrowProduct_integrated_polyVector]; rfl)
+    have h_integrand := mul_theta_twistedPairWeil_mul_eq (a := a o) (b := b o) hz
+      (integrated ((stdSpace E X).hom (stdSpace E X')) (polyVector _ P) Φ)
+      (integrated ((stdSpace E X').hom (stdSpace E X'')) (polyVector _ Q) Φ')
+      x r g (algFormCoeff 1 t φ x)
+    simpa only [arrowProduct_integrated_polyVector] using! h_integrand
   | add y y' ih ih' =>
     rw [map_add, LinearMap.add_apply, map_add, Pi.add_apply, ih, ih']
     simp [J]

@@ -327,7 +327,7 @@ private lemma eq_sum_orbit_indicator_coset {V : Space E n 1} {F : G E (1 : n →
     forall_mem_range.2 fun γ ↦ ⟨⟨V.ratEmbed γ, γ, rfl⟩, rfl⟩
   -- `T g h : Finset V.Γ` is the set of `γ` with `g⁻¹ * finPart γ * h ∈ K`; it has
   -- `#(classAut V.Γf K g)` elements if `g` and `h` lie in one class, and none otherwise.
-  choose T hT card_T using exists_transporter V.Γf h_inj h_surj K
+  choose T hT card_T using fun g h ↦ exists_transporter V.Γf h_inj h_surj K g h
   let Φ (u : Gf E n) : G E (1 : n → ℤˣ) → W := (univ ×ˢ ((u * ·) '' K)).indicator F
   -- The `γ` that move `g` into `G_∞ × u K` form the finite set `T u g.2`, and `F (γ * g) = F g`.
   have h_orbit (u : Gf E n) :

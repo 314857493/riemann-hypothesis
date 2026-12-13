@@ -247,20 +247,16 @@ theorem CriticalPair.smul_apply_trivialLiftClassSum {ϑ : D.TameChar}
       starRingEnd ℂ (gramForm 1 (evalForm h Y.trivialLift)) * L (F h) =
         B * starRingEnd ℂ (gramForm (evalForm h (Y.kernelForm g)) (evalForm h Y.trivialLift)) *
           A := by
-    simp only [gramForm_apply, dot_mulVec_eq_sum_sum, map_sum, map_mul, Pi.star_apply,
-      Pi.one_apply, map_one, one_mul, sum_mul, mul_sum, Complex.star_def, Complex.conj_conj]
-    refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [show L (F h) = B * (A * evalForm h (Y.kernelForm g) j) from h_pair h j]
-    ring
+    rw [conj_gramForm, conj_gramForm, mul_comm _ (L (F h)), mul_right_comm B,
+      ← smul_eq_mul, ← map_smul, ← smul_eq_mul (B * A), ← map_smul]
+    congr 1; funext j
+    simpa only [Pi.smul_apply, Pi.one_apply, smul_eq_mul, mul_one, mul_assoc] using! h_pair h j
   have h_inner_eq : starRingEnd ℂ (inner ℂ (Y.kernelForm g) Y.trivialLift) =
       stdClassSum Y.descentPair.levelGroup fun h ↦
         starRingEnd ℂ (gramForm (evalForm h (Y.kernelForm g)) (evalForm h Y.trivialLift)) := by
-    have h_eq : inner ℂ (Y.kernelForm g) Y.trivialLift =
-        stdClassSum Y.descentPair.levelGroup fun h ↦
-          gramForm (evalForm h (Y.kernelForm g)) (evalForm h Y.trivialLift) :=
-      LevelPlaces.LevelForm.innerAt_eq_stdClassSum (RingEquiv.refl ℂ)
-        (Y.kernelForm g) Y.trivialLift
-    rw [h_eq, map_classSum (starRingEnd ℂ)]
+    rw [LevelPlaces.LevelForm.inner_eq_stdClassSum (Y.kernelForm g) Y.trivialLift,
+      map_classSum (starRingEnd ℂ)]
+    rfl
   have h_norm_eq : (‖Y.trivialLift‖ : ℂ) ^ 2 = stdClassSum Y.chosenLevel 1 *
       stdClassSum Y.descentPair.levelGroup fun h ↦
         starRingEnd ℂ (gramForm (evalForm h (Y.kernelForm g)) (evalForm h Y.trivialLift)) := by
@@ -529,9 +525,9 @@ theorem inner_pointForm_kernelForm (hq : q.HasEmptyRow (Fin (2 * p.z - 20)))
 
 open scoped Classical in
 open MvPolynomial Ideal.Quotient Selmer Nat LevelPlaces in
-/-- Every form `y` of `(lValueData hp.hasLiftRank ϑ).descentPair` annihilated by the hyperplane
-sums, by the Hecke polynomial at `liftHeckeRoot w`, and by `normalizedDescent` has vanishing period
-against the `U(2 p.z - 20)`-class sum of `X₁.kernelForm g` paired with `testPointForm`. -/
+/-- Every form `y` of `(lValueData hp.hasLiftRank ϑ).descentPair` annihilated at a place `w`
+(`New.DescentPair.IsAnnihilatedAt`) has vanishing period against the `U(2 p.z - 20)`-class sum of
+`X₁.kernelForm g` paired with `testPointForm`. -/
 private lemma stdClassSum_kernelForm_inner_testPointForm_eq_zero
     (hq : q.HasEmptyRow (Fin (2 * p.z - 20))) {j : ℕ} (hp : p.IsMainPair j) (ϑ : D.Twist)
     (x₀ : Matrix (Fin 12) Unit ((lValueData hp.hasLiftRank ϑ).levelModulus 1 false).ResidueRing)
@@ -542,13 +538,9 @@ private lemma stdClassSum_kernelForm_inner_testPointForm_eq_zero
       weylRep (lValueData hp.hasLiftRank ϑ).descentPair.columnCount
         (lValueData hp.hasLiftRank ϑ).descentPair.detExp
         g *ᵥ ((↑) ∘ c) = (↑) ∘ c)
-    (h₂ h₃ : Gf D.E (Fin 4)) {w : FinPlace D.E} {hw : star w ≠ w}
-    {hS : w ∉ (lValueData hp.hasLiftRank ϑ).descentPair.places.conjClosure}
+    (h₂ h₃ : Gf D.E (Fin 4)) {w : FinPlace D.E}
     {y : (lValueData hp.hasLiftRank ϑ).descentPair.FormV}
-    (h_reflect : (lValueData hp.hasLiftRank ϑ).descentPair.HyperplaneSumsAnnihilate y)
-    (h_hecke : (lValueData hp.hasLiftRank ϑ).descentPair.heckePolyOnForms hw hS
-      ((lValueData hp.hasLiftRank ϑ).descentPair.liftHeckeRoot w) y = 0)
-    (h_theta : (lValueData hp.hasLiftRank ϑ).descentPair.normalizedDescent y = 0)
+    (h_ann : (lValueData hp.hasLiftRank ϑ).descentPair.IsAnnihilatedAt w y)
     (g : Gf D.E Unit) :
     stdClassSum (lValueData hq.2 TameChar.one).descentPair.levelGroup (fun x ↦
       starRingEnd ℂ (gramForm 1 (evalForm x ((lValueData hq.2 TameChar.one).kernelForm g))) *
@@ -566,8 +558,7 @@ private lemma stdClassSum_kernelForm_inner_testPointForm_eq_zero
   let e : Unit ↪ RankOneIndex p.z := twistRow p.z
   refine stdClassSum_period_eq_zero X.fitsParams_descentPair
     (by simpa [X, tamePart_eq_one, h_not_chosen] using! fun i ↦ ϑ.tamePart_ne_one _ i.property)
-    h_reflect h_theta
-    h_hecke (by simpa using by omega) (.refl _) (testColumn_injective hq hp ϑ x₀)
+    h_ann (by simpa using by omega) (.refl _) (testColumn_injective hq hp ϑ x₀)
     (.toSpanSingleton _ _ ((↑) ∘ c) ∘ₛₗ (gramForm (κ := X₁.descentPair.columnCount)).flip 1)
     (fun g g' ζ hg ↦ ?_) (b := X₁.descentPair.charV) (𝔪 := X₁.levelModulus 2) ?_ (e' := e)
     (Ψ := fun T ↦ X₁.descentPair.residueBlockDatum fun i ↦ T.map (Rows.levelResidueAt i))
@@ -675,24 +666,23 @@ theorem isTestForm_trivialLiftClassSum_pointForm {l : ℕ} [Fact l.Prime]
   -- Pair the sum with a `y` in the image of the idempotent that the Hecke polynomial and the
   -- descent kill.
   -- Expanding `trivialLift` over `U(1)` gives a sum of periods, and these vanish.
-  obtain ⟨⟨⟨y₀, h_good⟩, h_hecke⟩, h_theta⟩ := hy
   -- `y` is killed by the hyperplane sums, since a main pair is ramified at the chosen places
-  let := Classical.decEq X.descentPair.ChosenIndex
-  have h_reflect : X.descentPair.HyperplaneSumsAnnihilate y := by
-    have h_chosen (i : X.descentPair.ChosenIndex) :
-        X.descentPair.tamePart (X.descentPair.chosenPlace i) ≠ 1 := by
-      have h_place : D.IsChosen (X.descentPair.chosenPlace i) :=
-        D.isChosen_levelPlaces_chosenPlace ϑ i
-      simpa [X, ϑ.toTameChar.tamePart_eq_one_of_isChosen h_place] using (hp.isRamified _).2
-        h_place
-    exact hyperplaneSum_apply_eq_zero_of_rank_one h_chosen ⟨y₀, h_good⟩
+  have h_chosen (i : X.descentPair.ChosenIndex) :
+      X.descentPair.tamePart (X.descentPair.chosenPlace i) ≠ 1 := by
+    have h_place : D.IsChosen (X.descentPair.chosenPlace i) :=
+      D.isChosen_levelPlaces_chosenPlace ϑ i
+    simpa [X, ϑ.toTameChar.tamePart_eq_one_of_isChosen h_place] using (hp.isRamified _).2
+      h_place
+  have h_ann : X.descentPair.IsAnnihilatedAt w y :=
+    .of_mem_falseLiftsAt (fun _ ↦ hyperplaneSumsAnnihilate_of_rank_one h_chosen)
+      (fun _ _ h_theta ↦ h_theta) hy
   let X₁ : LValueData D.E (Fin (2 * p.z - 20)) := lValueData hq.2 u
   have h_period (g : Gf D.E Unit) :
       stdClassSum X₁.descentPair.levelGroup (fun x ↦
         starRingEnd ℂ (gramForm 1 (evalForm x (X₁.kernelForm g))) *
           innerSLFlip ℂ y (F x)) = 0 :=
     stdClassSum_kernelForm_inner_testPointForm_eq_zero hq hp ϑ x₀ h_fix h₂ h₃
-      h_reflect h_hecke h_theta g
+      h_ann g
   -- Pull out the scalars and exchange the two class sums; the inner sums are the periods.
   let sc : ℂ := starRingEnd ℂ ((q.denomBound : ℂ) / u.normQ ^ (2 * p.z - 20 - 1)) *
     starRingEnd ℂ (q.denomBound : ℂ) *
