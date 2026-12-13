@@ -409,13 +409,12 @@ lemma two_le_card_letters : 2 ≤ N :=
 `w ^ c` that are imposed on the value of a function at an edge. -/
 def congruencePrecision (k : ℕ) : ℕ := 5 * (N * T.multinomialExponent k)
 
-/-- For rank `k ≥ 2` one has `N c₀ ≥ 2`, where `N` is the number of letters and
+/-- For positive rank `k` one has `N c₀ ≥ 2`, where `N` is the number of letters and
 `c₀ = T.multinomialExponent k = k ^ 2 * (frobExp * N)` with `P = p ^ frobExp`. -/
-lemma two_le_mul_multinomialExponent (hk : 2 ≤ k) : 2 ≤ N * T.multinomialExponent k := by
-  have hN : 0 < N := NeZero.pos N
-  calc 2 ≤ k ^ 2 := hk.trans (Nat.le_self_pow two_ne_zero k)
-    _ ≤ k ^ 2 * (T.frobExp * N) := Nat.le_mul_of_pos_right _ (Nat.mul_pos T.frobExp_pos hN)
-    _ ≤ N * T.multinomialExponent k := Nat.le_mul_of_pos_left _ hN
+lemma two_le_mul_multinomialExponent (hk : 0 < k) : 2 ≤ N * T.multinomialExponent k := by
+  have h_exponent : 0 < T.multinomialExponent k :=
+    Nat.mul_pos (pow_pos hk _) (Nat.mul_pos T.frobExp_pos (NeZero.pos N))
+  exact T.two_le_card_letters.trans (Nat.le_mul_of_pos_right _ h_exponent)
 
 omit [NeZero N] in
 /-- Let `T` be a Frobenius cycle with `N` letters and prime `p = T.p`, and let
