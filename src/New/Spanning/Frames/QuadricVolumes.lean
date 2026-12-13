@@ -150,11 +150,9 @@ lemma setLIntegral_map_floorBasis_le
     ∫⁻ v : 𝔰.BesselIndex → A in Γ.vecsOfSize j, Φ v ∂ρ.map (F.floorBasis b *ᵥ ·) ≤
       ∫⁻ x : Fin 2 ⊕ FloorPairs b m ⊕ ι ⊕ FloorPairs b m → A in Γ.vecsOfSize (j + 4),
         Φ (F.floorBasis b *ᵥ x) ∂ρ := by
-  simp only [← lintegral_indicator measurableSet_vecsOfSize]
-  refine (lintegral_map_le _ (by fun_prop)).trans (lintegral_mono fun x ↦ ?_)
-  by_cases hx : F.floorBasis b *ᵥ x ∈ Γ.vecsOfSize j
-  · rw [indicator_of_mem hx, indicator_of_mem (mem_vecsOfSize_of_floorBasis_mulVec hx)]
-  · simp [indicator_of_notMem hx]
+  rw [Measure.restrict_map (by fun_prop) measurableSet_vecsOfSize]
+  refine (lintegral_map_le _ (by fun_prop)).trans (lintegral_mono_set ?_)
+  exact fun _ hx ↦ mem_vecsOfSize_of_floorBasis_mulVec hx
 
 /-- Let ρ be the volume of V_b, the span of the basis vectors of floor at least b, or the measure
 `F.floorQuadricMeasure b` of a quadric in V_b. Let Λ = `Γ.loss`, n = `𝔰.n`, and let X' be the span
