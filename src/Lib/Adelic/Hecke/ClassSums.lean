@@ -128,13 +128,14 @@ lemma surjective_doubleCoset_mk_mul :
 def smoothInvariants : Set (G → W) :=
   {f : G → W | Γ.FixesLeft f ∧ IsOpen (rightStabilizer f : Set G)}
 
+omit [TopologicalSpace G] in
 open scoped Classical in
 /-- Let `u` be an injection into `G` whose range contains `Γ` (for example `id`, or the inclusion of
-a group that contains `Γ`), and let `(Γ, K)` have finite type. The `γ` with `u γ ∈ Γ` and
+a group that contains `Γ`), and assume `Γ ∩ g K g⁻¹` is finite. The `γ` with `u γ ∈ Γ` and
 `g⁻¹ (u γ) h ∈ K` form a finite set, with as many elements as `Γ ∩ g K g⁻¹` if `g` and `h` lie in
 one class of `Γ \ G / K` and with none otherwise. -/
 lemma exists_transporter {Δ : Type*} {u : Δ → G} (hu : Injective u)
-    (hΓ : (Γ : Set G) ⊆ Set.range u) (K : Subgroup G) [HasFiniteType Γ K] (g h : G) :
+    (hΓ : (Γ : Set G) ⊆ Set.range u) (K : Subgroup G) (g h : G) [Finite (classAut Γ K g)] :
     ∃ s : Finset Δ, (∀ γ : Δ, γ ∈ s ↔ u γ ∈ Γ ∧ g⁻¹ * u γ * h ∈ K) ∧
       #s = if mk Γ K g = mk Γ K h then Nat.card (classAut Γ K g) else 0 := by
   split_ifs with h_class
