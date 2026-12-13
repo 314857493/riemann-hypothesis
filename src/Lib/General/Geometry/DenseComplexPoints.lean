@@ -294,8 +294,8 @@ lemma exists_valuation_le_pow_of_maximalIdeal_le
   obtain ⟨n, hn⟩ := mem_radical_iff.1 (h_rad hy_max)
   -- Since `y⁻¹ ^ n * z` lies in `V`, its valuation is at most one.
   obtain ⟨w, hw⟩ : ∃ w : V, (w : K) = y⁻¹ ^ n * z := (h_mem_iff _).1 hn
-  exact ⟨n, by simpa [hw, inv_pow, inv_mul_le_one₀ (pow_pos (zero_lt_one.trans hy) n)]
-    using V.valuation_le_one w⟩
+  have h_le : V.valuation (y⁻¹ ^ n * z) ≤ 1 := hw ▸ V.valuation_le_one w
+  exact ⟨n, by simpa [inv_pow, inv_mul_le_one₀ (pow_pos (zero_lt_one.trans hy) n)] using h_le⟩
 
 /-- A valuation subring `V` of a field, in which every prime ideal with a nonzero element `c`
 contains the maximal ideal, is the ring of a valuation with values in `ℝ≥0`. -/
