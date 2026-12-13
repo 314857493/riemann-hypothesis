@@ -136,6 +136,7 @@ def rootExponent (side : PairingSide) (e : ℕ) : ℕ :=
   | source => e
   | partner => 0
 
+/-- A sum over `PairingSide` splits as `f source + f partner`. -/
 lemma sum_univ {M : Type*} [AddCommMonoid M] (f : PairingSide → M) :
     ∑ side : PairingSide, f side = f source + f partner :=
   sum_pair (by decide : source ≠ partner)

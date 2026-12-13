@@ -235,12 +235,12 @@ lemma map_le_and_rowVanishesModPiN_of_out_eq {c : S.Classes} {η : U (stdSpace E
   · rintro _ ⟨v, hv, rfl⟩
     exact (mem_intVectors_and_row_mem_span_piN_of_mem_classLatticeX₀ hc (h_le hv)).right
 
-/-- Let `E` contain a primitive 5040th root of unity, let `S` be filling data over `E`, and let the
-chosen representative of the class `c` be `η u y` with `η` rational and `y` integral. The sum of
+/-- Let `S` be filling data over `E`, and let the chosen representative of the class `c` be `η u y`
+with `η` rational and `y` integral. The sum of
 `(disc L) ^ (-k)`, `k = #κ`, over the lattices `L` of rank `r` and discriminant at most
 `S.discriminantBound` in `Λ ∩ X₀` is at most the same sum over those in `u Ô ^ κ` on which the form
 "row `𝔰.k₀` of `y⁻¹ u⁻¹`" vanishes modulo `S.piN`. -/
-lemma tsum_discriminant_inv_le_of_out_eq [HasEnoughRootsOfUnity E 5040] {c : S.Classes}
+lemma tsum_discriminant_inv_le_of_out_eq {c : S.Classes}
     {η : U (stdSpace E 𝔰.κ).J} {u : Gf E 𝔰.κ} {y : stdLevel E 𝔰.κ}
     (hc : c.out = (stdSpace E 𝔰.κ).embFin η * u * y) (r : ℕ) :
     ∑' L : S.BoundedDiscSublattice r (S.classLatticeX₀ c),
