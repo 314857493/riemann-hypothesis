@@ -664,8 +664,10 @@ lemma IsSaturating.exists_isSaturating :
   refine ⟨u, fun i j ↦ hu (.inl i) j, fun i j ↦ hu (.inr i) j,
     L.toCols₁, fun i j ↦ hL i (.inl j), L.toCols₂, fun i j ↦ hL i (.inr j), ?_⟩
   apply u.inv_eq_of_mul_eq_one_left
-  have h_split := fromCols_mul_fromRows L.toCols₁ L.toCols₂ (1 : Matrix ι ι (𝔸f E)) g.val
-  rw [fromCols_toCols, Matrix.mul_one] at h_split
+  have h_split : L * (1 : Matrix ι ι (𝔸f E)).fromRows g.val =
+      L.toCols₁ + L.toCols₂ * g.val := by
+    simpa only [fromCols_toCols, Matrix.mul_one] using
+      fromCols_mul_fromRows L.toCols₁ L.toCols₂ (1 : Matrix ι ι (𝔸f E)) g.val
   simpa only [← Matrix.mul_assoc, h_split] using hLu
 
 /-- For g in GL_ι(𝔸_f), a chosen u in GL_ι(𝔸_f) that saturates g over integral matrices
