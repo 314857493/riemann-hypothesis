@@ -439,9 +439,6 @@ lemma exists_measurePreserving_linearEquiv_freeEntries :
     simpa [Module.finrank_matrix, mul_assoc, Module.finrank_pi_fintype] using
       (sum_isFreeEntry₀_add_sum_diag (𝔰 := 𝔰) (fun _ ↦ 2) (fun _ _ ↦ 1)
         fun _ _ _ ↦ one_add_one_eq_two.symm).symm
-  have : (volume (α := (Subtype (IsFreeEntry₀ (𝔰 := 𝔰)) → ℂ) × (Fin 𝔰.ϱ → ℝ))).IsAddHaarMeasure :=
-    prod.instIsAddHaarMeasure ..
-  have : (volume (α := 𝔰.UnipotentParams)).IsAddHaarMeasure := prod.instIsAddHaarMeasure ..
   exact ⟨E₀.linearEquivOfInjective h_inj h_dim, HasGaussianIntegral.measurePreserving _ h_isometry,
     fun q ↦ rfl⟩
 
