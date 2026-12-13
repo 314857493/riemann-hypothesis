@@ -983,10 +983,8 @@ private lemma integral_conj_mul_inner_besselAverage (h_cont : Continuous rep) (h
     -- Move `π(s)` to the other side of the inner product, as `π(s)⁻¹ = π(s)*`.
     have h_wave_conj : conj (wave (-simpleRootSum s.val.fst)) =
         wave (simpleRootSum s.val.fst) := by
-      rw [wave, wave, ← Complex.exp_conj]
-      congr 1
-      simp only [map_sub, map_neg, RingHomCompTriple.comp_apply, RingHom.id_apply]
-      ring
+      simp only [wave, ← Complex.exp_conj, map_sub, map_neg, starRingEnd_self_apply,
+        neg_sub_neg]
     dsimp only [besselIntegrand]
     rw [besselAverage_mul x h_cont hv_norm h_gap s y, inner_smul_right, inner_smul_right,
       inner_smul_right, map_mul, map_mul, map_mul, Complex.conj_ofReal, h_wave_conj,
@@ -1064,10 +1062,7 @@ private lemma integral_laplaceIntegrand_eq_inner_besselAverage (h_cont : Continu
       ⟪v, (besselValueRep rep s.val.snd).val v⟫_ℂ := (hv s.val.snd).symm
   have h_exp : cexp (-(simpleRootSum s.val.fst - conj (simpleRootSum s.val.fst))) =
       wave (-simpleRootSum s.val.fst) := by
-    rw [wave]
-    congr 1
-    rw [map_neg]
-    ring
+    rw [wave, map_neg, neg_sub_neg, neg_sub]
   dsimp only [laplaceIntegrand, besselIntegrand]
   rw [h_fst, ← dsCoeffInFrame, h_snd, conj_inner_besselValueRep, h_exp, inner_smul_right,
     inner_smul_right]
