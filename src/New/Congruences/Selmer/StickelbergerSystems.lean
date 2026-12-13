@@ -315,12 +315,14 @@ lemma groupRingEval_element_union
   | empty => rw [union_empty, prod_empty, mul_one]
   | insert v I hv ih =>
     obtain ⟨hvQ, h_disj'⟩ := disjoint_insert_right.1 h_disj
-    obtain ⟨hAv, hA⟩ := (forall_mem_insert ..).1 hA
-    obtain ⟨hφv, hφ⟩ := (forall_mem_insert ..).1 hφ
+    rw [forall_mem_insert] at hA hφ
     rw [union_insert] at h_aux ⊢
-    have h_insert := Y.element_insert (Q ∪ I) v (notMem_union.2 ⟨hvQ, hv⟩) h_aux ψ
-      (hψ.mono (coe_subset.2 subset_union_left)) (A v) hAv (φ v) hφv
-    rw [h_insert, prod_insert hv, ih h_disj' (h_aux.mono (subset_insert _ _)) hA hφ,
+    have h_insert : groupRingEval ψ (Y.element (insert v (Q ∪ I))) =
+        groupRingEval ψ (Y.element (Q ∪ I)) *
+          eulerFactor Y.exponents ((Y.twistChar (φ v) : PadicAlgCl ℓ) * ψ (φ v)) v.q :=
+      Y.element_insert (Q ∪ I) v (notMem_union.2 ⟨hvQ, hv⟩) h_aux ψ
+        (hψ.mono (coe_subset.2 subset_union_left)) (A v) hA.1 (φ v) hφ.1
+    rw [h_insert, prod_insert hv, ih h_disj' (h_aux.mono (subset_insert _ _)) hA.2 hφ.2,
       mul_right_comm, mul_assoc]
 
 end StickelbergerSystem
