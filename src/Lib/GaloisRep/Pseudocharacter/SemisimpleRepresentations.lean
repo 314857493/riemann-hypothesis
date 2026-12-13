@@ -538,7 +538,10 @@ private lemma exists_conj_continuous_norm_le_one {ℓ : ℕ} [Fact ℓ.Prime] {G
     refine continuous_sigma fun i ↦ ?_
     change Continuous fun g : G ↦ ∑ j : n, (r g).val i j * v j
     fun_prop
-  obtain ⟨c, z, hz, h_norm⟩ :=
+  obtain ⟨c, z, hz, h_norm⟩ : ∃ (c : n → Σ _ : n, G)
+      (z : Module.Basis n (PadicAlgCl ℓ) (n → PadicAlgCl ℓ)),
+      (∀ k : n, z.coord k = forms (c k)) ∧
+      ∀ (x : Σ _ : n, G) (k : n), ‖RingHom.id (PadicAlgCl ℓ) (forms x (z k))‖ ≤ 1 :=
     exists_auerbach (Pi.basisFun (PadicAlgCl ℓ) n) forms h_sep (.id _) h_forms_cont
   -- The rows of `P` are the forms chosen by `c`, the columns of `P⁻¹` are the vectors `z k`. An
   -- entry of `s g = P * r g * P⁻¹` is the value of a form of the family at some `z k`.
