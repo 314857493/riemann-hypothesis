@@ -158,6 +158,30 @@ lemma exists_enum_prod_le {ι : Type*} (d : ι → NNReal) (S : Finset ι) :
       rw [← prod_erase_mul A d hb, ← card_erase_add_one hb, prod_range_succ']
       exact mul_le_mul' (h_prod _ h_sub) h_le
 
+/-- Product of the diagonal entries `d τ a` along the rows selected by a column filling `T`. -/
+private noncomputable abbrev fillingDiagonalEntry (d : ∀ τ : Φ, n τ → NNReal)
+    (T : ColumnFilling n κ) : NNReal :=
+  ∏ τ : Φ, ∏ h : Fin (rankAt n τ), ∏ j : Fin (κ τ h), ∏ s : Fin h, d τ (fillingRows T τ h j s)
+
+/-- The quadratic form `η* G S(D) η` for diagonal matrices `D τ` with entries `d τ a ≥ 0`
+diagonalises in the filling basis `F = fillingMatrixOver ℂ n κ`: the Gram matrix factors as
+`G = Fᴴ * F`, and in the filling basis `S(D)` acts diagonally with entries
+`fillingDiagonalEntry d T`. -/
+private lemma dotProduct_weylGram_schur_diagonal (d : ∀ τ : Φ, n τ → NNReal)
+    (η : WeylIndexFamily n κ → ℂ) :
+    star η ⬝ᵥ (weylGramOver * schur κ fun τ : Φ ↦ diagonal fun a : n τ ↦ (d τ a : ℂ)) *ᵥ η =
+      ∑ T : ColumnFilling n κ,
+        (fillingDiagonalEntry d T : ℂ) * (‖(fillingMatrixOver ℂ n κ *ᵥ η) T‖ : ℂ) ^ 2 := by
+  let F : Matrix (ColumnFilling n κ) (WeylIndexFamily n κ) ℂ := fillingMatrixOver ℂ n κ
+  have h_gram : (weylGramOver : Matrix (WeylIndexFamily n κ) (WeylIndexFamily n κ) ℂ) = Fᴴ * F := by
+    simp [weylGramOver_eq_transpose_mul, F, conjTranspose, transpose_map, fillingMatrixOver,
+      Function.comp_def]
+  rw [h_gram, Matrix.mul_assoc, fillingMatrixOver_mul_schur, minorsMatrix_diagonal,
+    ← mulVec_mulVec, dotProduct_mulVec, ← star_mulVec, ← mulVec_mulVec, dotProduct]
+  refine sum_congr rfl fun T _ ↦ ?_
+  rw [mulVec_diagonal, Pi.star_apply, Complex.star_def, mul_left_comm, conj_mul']
+  simp only [fillingDiagonalEntry, NNReal.coe_prod, ofReal_prod, F]
+
 /-- Let `d τ a ≥ 0`, and let `ρ τ 0 ⋯ ρ τ (h - 1)` bound every product of `h` of the `d τ a`. For
 the diagonal matrices `D τ` with entries `d τ a`, the form `η* G S(D) η` is at most `η* G η` times
 the product of these bounds over the columns of the diagram of height `h < #(n τ)`, each taken at
@@ -170,27 +194,20 @@ lemma dotProduct_weylGram_schur_diagonal_le (d : ∀ τ : Φ, n τ → NNReal) (
       (∏ τ : Φ, ∏ h : Fin (rankAt n τ), (∏ i ∈ range h, ρ τ i) ^ κ τ h : NNReal) *
         weylNormSq η := by
   -- The form is restricted from tensors, where `D` acts diagonally in an orthonormal basis.
-  let F : Matrix (ColumnFilling n κ) (WeylIndexFamily n κ) ℂ := fillingMatrixOver ℂ n κ
-  let entry (T : ColumnFilling n κ) : NNReal :=
-    ∏ τ : Φ, ∏ h : Fin (rankAt n τ), ∏ j : Fin (κ τ h), ∏ s : Fin h, d τ (fillingRows T τ h j s)
-  have h_gram : (weylGramOver : Matrix (WeylIndexFamily n κ) (WeylIndexFamily n κ) ℂ) = Fᴴ * F := by
-    simp [weylGramOver_eq_transpose_mul, F, conjTranspose, transpose_map, fillingMatrixOver,
-      Function.comp_def]
   have h_form :
       star η ⬝ᵥ (weylGramOver * schur κ fun τ : Φ ↦ diagonal fun a : n τ ↦ (d τ a : ℂ)) *ᵥ η =
-        ∑ T : ColumnFilling n κ, (entry T : ℂ) * (‖(F *ᵥ η) T‖ : ℂ) ^ 2 := by
-    rw [h_gram, Matrix.mul_assoc, fillingMatrixOver_mul_schur, minorsMatrix_diagonal,
-      ← mulVec_mulVec, dotProduct_mulVec, ← star_mulVec, ← mulVec_mulVec, dotProduct]
-    refine sum_congr rfl fun T _ ↦ ?_
-    rw [mulVec_diagonal, Pi.star_apply, Complex.star_def, mul_left_comm, conj_mul']
-    simp only [entry, NNReal.coe_prod, ofReal_prod, F]
-  have h_norm : (weylNormSq η : ℂ) = ∑ T : ColumnFilling n κ, (‖(F *ᵥ η) T‖ : ℂ) ^ 2 := by
-    rw [coe_weylNormSq, h_gram, ← mulVec_mulVec, dotProduct_mulVec, ← star_mulVec]
-    simp [dotProduct, conj_mul']
+        ∑ T : ColumnFilling n κ,
+          (fillingDiagonalEntry d T : ℂ) * (‖(fillingMatrixOver ℂ n κ *ᵥ η) T‖ : ℂ) ^ 2 :=
+    dotProduct_weylGram_schur_diagonal d η
+  have h_norm : (weylNormSq η : ℂ) =
+      ∑ T : ColumnFilling n κ, (‖(fillingMatrixOver ℂ n κ *ᵥ η) T‖ : ℂ) ^ 2 := by
+    simpa [coe_weylNormSq, fillingDiagonalEntry] using
+      dotProduct_weylGram_schur_diagonal (fun _ _ ↦ 1) η
   -- A column of height `h` has `h` distinct rows.
   have h_entry (T : ColumnFilling n κ) :
-      entry T ≤ ∏ τ : Φ, ∏ h : Fin (rankAt n τ), (∏ i ∈ range h, ρ τ i) ^ κ τ h := by
-    simp only [entry, ← Fin.prod_const]
+      fillingDiagonalEntry d T ≤
+        ∏ τ : Φ, ∏ h : Fin (rankAt n τ), (∏ i ∈ range h, ρ τ i) ^ κ τ h := by
+    simp only [fillingDiagonalEntry, ← Fin.prod_const]
     gcongr with τ _ h _ j
     simpa [prod_image (fillingRows_injective T τ h j).injOn,
       card_image_of_injective _ (fillingRows_injective T τ h j)] using
