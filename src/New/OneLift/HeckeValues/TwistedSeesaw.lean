@@ -247,20 +247,16 @@ theorem CriticalPair.smul_apply_trivialLiftClassSum {ϑ : D.TameChar}
       starRingEnd ℂ (gramForm 1 (evalForm h Y.trivialLift)) * L (F h) =
         B * starRingEnd ℂ (gramForm (evalForm h (Y.kernelForm g)) (evalForm h Y.trivialLift)) *
           A := by
-    simp only [gramForm_apply, dot_mulVec_eq_sum_sum, map_sum, map_mul, Pi.star_apply,
-      Pi.one_apply, map_one, one_mul, sum_mul, mul_sum, Complex.star_def, Complex.conj_conj]
-    refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [show L (F h) = B * (A * evalForm h (Y.kernelForm g) j) from h_pair h j]
-    ring
+    rw [conj_gramForm, conj_gramForm, mul_comm _ (L (F h)), mul_right_comm B,
+      ← smul_eq_mul, ← map_smul, ← smul_eq_mul (B * A), ← map_smul]
+    congr 1; funext j
+    simpa only [Pi.smul_apply, Pi.one_apply, smul_eq_mul, mul_one, mul_assoc] using! h_pair h j
   have h_inner_eq : starRingEnd ℂ (inner ℂ (Y.kernelForm g) Y.trivialLift) =
       stdClassSum Y.descentPair.levelGroup fun h ↦
         starRingEnd ℂ (gramForm (evalForm h (Y.kernelForm g)) (evalForm h Y.trivialLift)) := by
-    have h_eq : inner ℂ (Y.kernelForm g) Y.trivialLift =
-        stdClassSum Y.descentPair.levelGroup fun h ↦
-          gramForm (evalForm h (Y.kernelForm g)) (evalForm h Y.trivialLift) :=
-      LevelPlaces.LevelForm.innerAt_eq_stdClassSum (RingEquiv.refl ℂ)
-        (Y.kernelForm g) Y.trivialLift
-    rw [h_eq, map_classSum (starRingEnd ℂ)]
+    rw [LevelPlaces.LevelForm.inner_eq_stdClassSum (Y.kernelForm g) Y.trivialLift,
+      map_classSum (starRingEnd ℂ)]
+    rfl
   have h_norm_eq : (‖Y.trivialLift‖ : ℂ) ^ 2 = stdClassSum Y.chosenLevel 1 *
       stdClassSum Y.descentPair.levelGroup fun h ↦
         starRingEnd ℂ (gramForm (evalForm h (Y.kernelForm g)) (evalForm h Y.trivialLift)) := by
