@@ -139,10 +139,8 @@ lemma sixty_four_lt_d : 64 < P.d := P.toTauCeti.sixty_four_lt_d
 
 /-- Every prime factor of `q₁ = P.q₁ s` divides `n = (d + 1) / 4`, so `q₁ ∣ n ^ q₁`. -/
 lemma q₁_dvd_pow_q₁ : P.q₁ s ∣ ((P.d + 1) / 4) ^ P.q₁ s := by
-  have hn : (P.d + 1) / 4 ≠ 0 := by grind [P.sixty_four_lt_d]
-  refine (Nat.dvd_pow_self_iff (NeZero.ne _) hn).2 fun p hp ↦ ?_
-  obtain ⟨h_prime, h_dvd, -⟩ := Nat.mem_primeFactors.1 hp
-  exact h_prime.mem_primeFactors (P.dvd_d_add_one_div_four_of_dvd_q₁ h_prime h_dvd) hn
+  rw [← P.toTauCeti_q₁]
+  exact P.toTauCeti.q₁_dvd_norm_pow s
 
 variable {s} in
 /-- For every natural divisor `p` of `P.q₁ s = q₀ * towerDeg s`, the Legendre symbol
