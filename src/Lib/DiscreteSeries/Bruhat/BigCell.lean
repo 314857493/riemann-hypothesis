@@ -350,14 +350,10 @@ private lemma exists_besselU_mul_floorWeyl_of_mem_intGL {j : Fin 𝔰.ϱ} (hσ :
   let a : T.G := TraceOne.heisenbergElem j v
   have a_int : a.val ∈ intGL 𝔰.BesselIndex R :=
     heisenbergElem_mem_intGL hT <| Set.mem_of_eq_of_mem hv.symm <|
-      σ_int.isIntMatrix.mulVec fun i ↦ by
-        rw [Pi.single_apply]
-        split_ifs
-        exacts [hx_inv, zero_mem R]
+      σ_int.isIntMatrix.mulVec fun i ↦ by simp [Pi.single_apply, ite_mem, hx_inv]
   have h_cols (i : 𝔰.BesselIndex) : σ.val i (inl j) = a.val i (eStar j) * x := by
-    have h1 := congrFun hv i
-    rw [mulVec_single, mulVec_single_one, Pi.smul_apply, op_smul_eq_mul, col_apply, col_apply] at h1
-    rw [← h1, mul_assoc, x.inv_mul, mul_one]
+    simpa only [mulVec_single, mul_one, Pi.smul_apply, op_smul_eq_mul, col_apply,
+      Units.mul_inv_eq_iff_eq_mul] using congrFun hv i
   -- so `σ` and `a w_j(x)` send `e_j` to the same vector, and `σ⁻¹ (a w_j(x))` fixes `e_j`
   have h_fix : σ⁻¹ * (a * floorWeyl j x.val) ∈
       T.partialUnitriangularGroup (j + 1) ⊓ T.floorGroup j := by
