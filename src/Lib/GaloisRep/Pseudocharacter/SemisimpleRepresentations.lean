@@ -1,7 +1,6 @@
 module
 
 import Mathlib.Algebra.Algebra.Subalgebra.Matrix
-import Mathlib.Algebra.AlgebraicCard
 import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 public import Mathlib.LinearAlgebra.Matrix.Rank
@@ -15,7 +14,6 @@ import Mathlib.Topology.Algebra.Group.Matrix
 import Mathlib.Topology.Baire.LocallyCompactRegular
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
-import TauCeti.Analysis.Normed.Field.Approximation
 import TauCeti.LinearAlgebra.Trace.Idempotent
 import TauCeti.RepresentationTheory.Character.OfGL
 public import TauCeti.RepresentationTheory.Character.Twist
@@ -573,22 +571,21 @@ private lemma exists_finset_mem_adjoin_of_mem_closure {D : Set (PadicAlgCl ℓ)}
   exact EqOn.closure (fun z hz ↦ σ.prop ⟨z, subset_adjoin ℚ_[ℓ] _ hz⟩) (by fun_prop) continuous_id
     hy
 
-/-- For a finite family of continuous functions `f : ι → X → PadicAlgCl ℓ` on a nonempty Baire
-space `X` whose values have norm at most `1`, there is a coefficient ring `O₀ : CoeffRing ℓ`
+/-- For a finite family of continuous functions `f : ι → X → PadicAlgCl ℓ` on a nonempty compact
+Baire space `X` whose values have norm at most `1`, there is a coefficient ring `O₀ : CoeffRing ℓ`
 such that `{x : X | ∀ p, f p x ∈ O₀.val}` has nonempty interior. -/
 private lemma exists_nonempty_interior_mem_coeffRing {X ι : Type*} [TopologicalSpace X]
-    [Nonempty X] [BaireSpace X] [Fintype ι] (f : ι → X → PadicAlgCl ℓ)
+    [Nonempty X] [CompactSpace X] [BaireSpace X] [Fintype ι] (f : ι → X → PadicAlgCl ℓ)
     (hf_norm : ∀ (x : X) (p : ι), ‖f p x‖ ≤ 1) (hf_cont : ∀ p : ι, Continuous (f p)) :
     ∃ O₀ : CoeffRing ℓ, (interior {x : X | ∀ p : ι, f p x ∈ O₀.val}).Nonempty := by
-  -- The elements algebraic over ℚ form a countable dense subset of ℚ̄_ℓ.
-  let D : Set (PadicAlgCl ℓ) := {y | IsAlgebraic ℚ y}
-  have hD_count : D.Countable := Algebraic.countable ℚ (PadicAlgCl ℓ)
-  have hD_dense (y : PadicAlgCl ℓ) : y ∈ closure D :=
-    (Algebra.IsAlgebraic.isAlgebraic (R := ℚ_[ℓ]) y).mem_closure_setOf_isAlgebraic
-      (Padic.denseRange_ratCast ℓ)
+  -- The union of the compact images has a countable dense subset. Finitely many elements
+  -- of this subset suffice to generate a subfield containing any given value.
+  have h_ranges : IsCompact (⋃ p : ι, Set.range (f p)) :=
+    isCompact_iUnion fun p ↦ isCompact_range (hf_cont p)
+  obtain ⟨D, hD_count, hD_dense⟩ := h_ranges.isSeparable
   have h_gen (x : X) (p : ι) : ∃ S : Finset (PadicAlgCl ℓ),
       ↑S ⊆ D ∧ f p x ∈ adjoin ℚ_[ℓ] (S : Set (PadicAlgCl ℓ)) :=
-    exists_finset_mem_adjoin_of_mem_closure (hD_dense (f p x))
+    exists_finset_mem_adjoin_of_mem_closure (hD_dense (mem_iUnion_of_mem p ⟨x, rfl⟩))
   have h_coeff (S : Finset (PadicAlgCl ℓ)) : ∃ R : CoeffRing ℓ,
       ∀ y ∈ adjoin ℚ_[ℓ] (S : Set (PadicAlgCl ℓ)), ‖y‖ ≤ 1 → y ∈ R.val :=
     CoeffRing.exists_mem_of_mem_adjoin S
@@ -615,7 +612,9 @@ private lemma exists_nonempty_interior_mem_coeffRing {X ι : Type*} [Topological
 /-- A continuous representation `r : G →* GL n ℚ̄_ℓ` of a compact group `G` has a lattice over
 every large enough coefficient ring: for all `O` in `CoeffRing ℓ` that contain some fixed one,
 there is a representation `u` with entries in `O` that is a lattice in `r`
-(`Selmer.IsLatticeIn r u`, that is, `u` is conjugate to `r` in `GL n ℚ̄_ℓ`). -/
+(`Selmer.IsLatticeIn r u`, that is, `u` is conjugate to `r` in `GL n ℚ̄_ℓ`).
+
+This generalizes [Conrad, *Compact subgroups of GL_n(ℚ̄_p)* (Theorem 1)][conrad-glnqpbar]. -/
 lemma eventually_exists_isLatticeIn [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
     (hr : Continuous r) :
     ∀ᶠ O : CoeffRing ℓ in atTop, ∃ u : G →* Matrix n n O, Selmer.IsLatticeIn r u := by
