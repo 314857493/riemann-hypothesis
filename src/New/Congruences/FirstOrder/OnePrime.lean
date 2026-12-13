@@ -352,7 +352,8 @@ private lemma map_nsmul_mul_family_mul_sub_one_eq_zero {ρ : (∀ j : J, Γ j) �
       _ = 0 := by rw [hZ_zero, mul_zero, map_zero]
   · -- The norm at `j` is a factor of `N S`.
     obtain ⟨N', h_erase, -⟩ := h_factor
-    have h_S := by simpa only [erase_eq_of_notMem hj] using h_erase
+    have h_S : N S = N' * ∑ k : Γ j, ρ (Pi.mulSingle j k) := by
+      simpa only [erase_eq_of_notMem hj] using h_erase
     have norm_inv : (∑ k : Γ j, ρ (Pi.mulSingle j k)) * ρ (Pi.mulSingle j g) =
         ∑ k : Γ j, ρ (Pi.mulSingle j k) :=
       sum_monoidHom_mul (ρ.comp (MonoidHom.mulSingle Γ j)) g
