@@ -107,11 +107,10 @@ lemma New.Exchange.exists_unit_dotProduct_col_eq_zero {a b n : Type} [Fintype a]
     have h_count : card b + card {j // t j = -1} = card {k // s k = -1} := h_negCount
     simp [h_count, Nat.add_sub_cancel' (card_subtype_le _)]
   obtain ⟨r, hr⟩ : ∃ r : n → ℂ, f r = (0, 1) := (f.linearEquivOfInjective f_inj h_rank).surjective _
-  obtain ⟨⟨r_x, -⟩, r_eq_one⟩ : (r ᵥ* x = 0 ∧ ∀ j : a, t j = -1 → (r ⬝ᵥ fun k ↦ y k j) = 0) ∧
-      ∀ k : n, s k ≠ -1 → r k = 1 := by
-    simpa [f, funext_iff, vecMul] using hr
+  have r_x : r ᵥ* x = 0 := congrArg (fun t ↦ t.1.1) hr
+  have r_eq_one : r i = 1 := congrFun (congrArg Prod.snd hr) ⟨i, by simp [hs_pos]⟩
   have h_coord : r i = r ᵥ* x ⬝ᵥ v := by simp [← dotProduct_mulVec, hv]
-  simp [r_x, r_eq_one i (by simp [hs_pos])] at h_coord
+  simp [r_x, r_eq_one] at h_coord
 
 /-- Let `s` be a vector of signs and `U (signMatrix s)` the unitary group of the diagonal Hermitian
 form with entries `s`; its maximal compact subgroup `maxCompactU s` consists of its elements that

@@ -623,14 +623,14 @@ def NaturalOp.integrate (r : NaturalOp (d + 1) N N') : NaturalOp d N N' where
     -- This is `lineBasis_naturality` for the class `1`, which is the identity.
     exact (congrArg _ comp_id).symm.trans ((lineBasis_naturality b true x).symm.trans comp_id)
 
-/-- If `K → I → P` is exact at `I`, with `f` any map and `g` additive, and `K` and `P` are finite,
+/-- If `f : K → I` and the additive map `g : I → P` are exact at `I` and both images are finite,
 then `I` is finite. -/
 lemma finite_of_exact {K I P : Type*} [AddGroup I] [AddGroup P] {f : K → I} {g : I →+ P}
-    (h : Exact f g) [Finite K] [Finite P] :
+    (h : Exact f g) [Finite (Set.range f)] [Finite (Set.range g)] :
     Finite I := by
-  -- The kernel of `g` lies in the finite image of `f`, and its range lies in `P`.
-  refine g.finite_iff_finite_ker_range.mpr ⟨?_, inferInstance⟩
-  exact (Set.finite_range f).subset fun x hx ↦ (h x).mp hx
+  -- The kernel of `g` lies in the finite image of `f`.
+  refine g.finite_iff_finite_ker_range.mpr ⟨?_, inferInstanceAs (Finite (Set.range g))⟩
+  exact (Set.toFinite (Set.range f)).subset fun x hx ↦ (h x).mp hx
 
 namespace ComparedTheory
 

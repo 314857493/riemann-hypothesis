@@ -758,20 +758,15 @@ lemma partialGroupMeasure_ne_zero : F.partialGroupMeasure l i ≠ 0 := by
     · rw [heisenbergMeasure_eq_dirac_one ha]
       exact dirac_ne_zero
   -- the total mass of a convolution is the product of the total masses
-  have h_univ (μ μ' : Measure T.G) [SFinite μ] [SFinite μ'] :
-      (μ ∗ₘ μ') Set.univ = μ Set.univ * μ' Set.univ := by
-    simp [mconv_apply_eq_lintegral .univ]
-  rw [← measure_univ_ne_zero]
+  have h_conv {μ ν : Measure T.G} [SFinite μ] [SFinite ν] (hμ : μ ≠ 0) (hν : ν ≠ 0) :
+      μ ∗ₘ ν ≠ 0 := by
+    rw [← measure_univ_ne_zero]
+    simp [mconv_apply_eq_lintegral .univ, hμ, hν]
   induction i generalizing l with
   | zero => simp [descConv]
   | succ i ih =>
-    have h_mass : F.partialGroupMeasure l (i + 1) Set.univ = F.partialGroupMeasure (l + 1) i
-      Set.univ *
-        (heisenbergMeasure (T := T) l Set.univ * F.floorMeasure l Set.univ) := by
-      rw [partialGroupMeasure, descConv, h_univ, h_univ]
-    rw [h_mass]
-    refine mul_ne_zero ih ?_
-    simp [h_heis, floorMeasure_ne_zero]
+    rw [partialGroupMeasure, descConv]
+    exact h_conv ih (h_conv (h_heis l) (F.floorMeasure_ne_zero l))
 
 omit [IsHermitianUnit T.splitGram] in
 /-- For a nonzero `SFinite` measure `ρ` carried by a subgroup `S` and right invariant under `S`,

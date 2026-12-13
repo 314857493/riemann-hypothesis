@@ -265,6 +265,7 @@ def allowedLoss (p : ℕ) : ℝ :=
   if p ∈ D.smallNonsplitPrimes then 2 * D.loss p else if p = D.N then (2 * D.m * D.f * D.b : ℝ) else
     0
 
+/-- The allowed loss `D.allowedLoss p` is nonnegative. -/
 lemma allowedLoss_nonneg (p : ℕ) : 0 ≤ D.allowedLoss p := by
   unfold allowedLoss loss
   positivity

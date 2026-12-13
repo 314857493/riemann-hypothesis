@@ -828,7 +828,10 @@ and the first `h j` columns.
 
 This is an existence form of the standard basis theorem for Schur modules (Akin–Buchsbaum–Weyman),
 stated for products of minors with coloured rows; the index type is not identified with the
-semistandard tableaux. -/
+semistandard tableaux.
+
+This generalizes [DeConcini, Eisenbud and Procesi, *Young diagrams and determinantal varieties*
+(§3, Theorem 3.3 (0), p. 147)][deconcini-eisenbud-procesi1980]. -/
 lemma exists_isStdMinorFamily {Φ J m : Type} [Fintype m] [Fintype J] (c : m → Φ)
     (τ : J → Φ) (h : J → ℕ) :
     ∃ (ι : Type) (_ : Fintype ι) (I : ι → ColoredTableau c τ h), IsStdMinorFamily I := by

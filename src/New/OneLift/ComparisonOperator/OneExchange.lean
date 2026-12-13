@@ -313,6 +313,21 @@ lemma mul_stdClassSum_eq_integral_mul_modKernel {a β β' : AutChar E}
   congr 1 with h'
   linear_combination c₀ * coef h' * (h_one h').right
 
+/-- For a character `β'` with trivial tame part, right-translating the finite datum `ψ` of
+`modKernel V' W' a β' 𝔪 ψ P` by `γ ∈ GL_b (𝒪 / 𝔪)` equals right-translating the first argument `x`
+by the finite lift `(1, (liftMod γ).val)`. -/
+private lemma modKernel_translate_right (a : AutChar E) {β' : AutChar E} {wt : InfinitePlace E → ℤ}
+    (hβ' : β'.HasWeight wt 1) (ψ : Matrix n b 𝔪.ResidueRing → ℂ)
+    (P : MvPolynomial (InfinitePlace E × n × b) ℂ) (x : G E t) (g : G E s)
+    (γ : GL b 𝔪.ResidueRing) :
+    modKernel V' W' a β' 𝔪 (fun y ↦ ψ (y * γ.val)) P x g =
+      modKernel V' W' a β' 𝔪 ψ P (x * (1, (liftMod γ).val)) g := by
+  have h_char : (β'.val (detFin t (liftMod γ).val) : ℂ) = 1 := by
+    rw [hβ'.apply_det_eq_charOfTamePart (𝔪 := 𝔪) (by simp)]
+    exact finprod_eq_one_of_forall_eq_one fun w ↦
+      MulChar.one_apply (((isUnit_iff_isUnit_det _).1 (Units.isUnit _)).map _)
+  simp [modKernel_mul_stdLevel_left, h_char]
+
 /-- Right translating the finite modulus datum `ψ` by `γ ∈ GL_b (𝒪 / 𝔪)` leaves the quotient
 integral of `F * modKernel V' W' a β' 𝔪 ψ P · g` unchanged and preserves integrability, when `F`
 is rapidly decreasing of full level `stdLevel` and `β'` has trivial tame part. -/
@@ -335,12 +350,8 @@ private lemma integral_mul_modKernel_translate_right (a : AutChar E) {β' : AutC
       hF_rapid.mul ((pairThetaKer V' W' a β').isModerate _ g)
   -- The integrand for `ψ (· γ)` is that for `ψ`, translated by a lift of `γ`.
   have I_translate : I (fun y ↦ ψ (y * γ.val)) = fun x ↦ I ψ (x * (1, (liftMod γ).val)) := by
-    have h_char : (β'.val (detFin t (liftMod γ).val) : ℂ) = 1 := by
-      rw [hβ'.apply_det_eq_charOfTamePart (𝔪 := 𝔪) (by simp)]
-      exact finprod_eq_one_of_forall_eq_one fun w ↦
-        MulChar.one_apply (((isUnit_iff_isUnit_det _).1 (Units.isUnit _)).map _)
     ext x
-    simp [I, modKernel_mul_stdLevel_left, h_char, hF_level _ (liftMod γ).property]
+    simp [I, modKernel_translate_right V' W' a hβ', hF_level _ (liftMod γ).property]
   simpa [I, I_translate, I_rapid.integrable I_cont] using
     V'.integral_comp_mul_right (1, (liftMod γ).val) I_rat I_cont
 

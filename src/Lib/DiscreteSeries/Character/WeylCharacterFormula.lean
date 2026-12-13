@@ -327,7 +327,7 @@ lemma apply_comp_perm_of_conj_invariant {w : Perm n} (x : n → Circle) (hw : ε
   have h_form : (g : Matrix n n ℂ)ᴴ * signMatrix ε * g = signMatrix ε := by
     simp [g, ← Matrix.ext_iff, signMatrix, diagonal, Matrix.mul_apply, sum_ite, hw_apply]
   have h_unitary : (g : Matrix n n ℂ)ᴴ * 1 * g = 1 := by
-    simp [g, ← Matrix.ext_iff, Matrix.mul_apply, sum_ite, Matrix.one_apply]
+    simp [g, ← permMatrix_mul]
   let y : maxCompactU ε :=
     ⟨⟨g, mem_unitaryGroupOf_iff.2 h_form⟩, mem_unitaryGroupOf_iff.2 h_unitary⟩
   have h_conj : y * diagTorusK (x ∘ w) * y⁻¹ = diagTorusK x := by
@@ -1034,7 +1034,10 @@ lemma det_zpow_add {K m : Type*} [Field K] [Fintype m] [DecidableEq m]
 sum of the κ v h for k < h < a (`rankAt fun _ ↦ Fin a` gives every block the size a), and λ the
 weight `New.diagramWeight` of κ.
 
-Known result: Weyl's character formula for GL_a. -/
+Known result: Weyl's character formula for GL_a.
+
+This generalizes [Etingof et al., *Introduction to representation theory*
+(Theorem 4.63 (Weyl character formula), p. 67)][etingof-et-al2011]. -/
 lemma trace_weylRep [DecidableEq ι] (κ : ι → ℕ → ℕ) (e : ι → ℤ) {g : ι → GL (Fin a) ℂ}
     {x : ι → Fin a ↪ ℂ} (hg : ∀ (v : ι) (i : Fin a), (g v).val.charpoly.IsRoot (x v i)) :
     (weylRep κ e g).trace * ∏ v : ι, (vandermonde (x v)).det =

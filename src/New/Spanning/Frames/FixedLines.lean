@@ -654,17 +654,11 @@ lemma mem_unitaryLevel_iff_toFibers {u : (LocProd T)ˣ}
   have h_cong (i : ι) : (u⁻¹ • (x.val.val - 1)).map (evalFiber T blk i) =
       (u.map (evalFiber T blk i) : (LocProd (placeFiber T blk i))ˣ)⁻¹ •
         ((S.toFibers T blk x i).val.val - 1) := by
-    ext a b : 1
-    simp only [Matrix.map_apply, Matrix.smul_apply, Matrix.sub_apply, Units.smul_def, smul_eq_mul,
-      map_mul, map_sub, Units.coe_map_inv, MonoidHom.coe_ofClass, toFibers_apply, Matrix.one_apply,
-      apply_ite (evalFiber T blk i), map_one, map_zero]
-  have h_map (y : U (S.latticeMiddle (LocProd T)).splitGram) (i : ι) :
-      (S.toFibers T blk y i).val.val = y.val.val.map (evalFiber T blk i) := rfl
-  have h_map_inv (i : ι) :
-      (S.toFibers T blk x i).val⁻¹.val = x.val⁻¹.val.map (evalFiber T blk i) := h_map x⁻¹ i
+    rw [Units.smul_def, Matrix.map_smul' _ _ _ (map_mul _), Matrix.map_sub _ (map_sub _),
+      Matrix.map_one _ (map_zero _) (map_one _)]
+    rfl
   simp only [mem_unitaryLevel_def, mem_intGL, forall_and, ← h_cong, ← h_int]
-  simp only [h_map, h_map_inv]
-  -- The congruences agree; `x` and `x⁻¹` are integral when they are so on every fibre.
+  -- The matrices of `x` and `x⁻¹` on a fibre are their entrywise images by definition.
   exact and_congr_left' (and_congr (h_int x.val.val) (h_int x⁻¹.val.val))
 
 /-- The group `unitaryLevel SemilocalField.O u` for the Gram matrix `splitGram` over the completions

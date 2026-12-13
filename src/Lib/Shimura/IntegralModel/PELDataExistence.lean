@@ -508,16 +508,11 @@ lemma Φ_algebraMap_betaK_eq_of_comp_ne {d : ℕ} {E : Type} [Field E] [CMBase E
     (h_ne : (Φ v).comp (algebraMap (QuadField d) E) ≠ (Φ v₀).comp (algebraMap (QuadField d) E)) :
     Φ v (algebraMap (𝓞 (QuadField d)) (𝓞 E) (betaK d) : E) =
       Φ v₀ (star ((algebraMap (𝓞 (QuadField d)) (𝓞 E) (betaK d) : 𝓞 E) : E)) := by
-  let incl : QuadField d →+* E := algebraMap (QuadField d) E
-  have hβ : ((algebraMap (𝓞 (QuadField d)) (𝓞 E) (betaK d) : 𝓞 E) : E) =
-      incl ((1 + sqrtNegD d) / 2) := rfl
-  -- Two distinct embeddings of the quadratic field `QuadField d` are conjugate.
-  have hc := DFunLike.congr_fun (conjugate_comp_eq_of_comp_ne h_ne) (star ((1 + sqrtNegD d) / 2))
-  rw [hβ, ← map_star_CM incl]
-  change ((Φ v).comp incl) _ = ((Φ v₀).comp incl) _
-  rw [← hc]
-  change (Φ v) (incl _) = starRingEnd ℂ ((Φ v) (incl (star _)))
-  rw [← Complex.star_def, ← map_star_complex (Φ v), ← map_star_CM incl, star_star]
+  -- The two restrictions are conjugate. Evaluate this at β itself.
+  rw [map_star_complex (Φ v₀)]
+  apply star_injective
+  rw [star_star]
+  exact DFunLike.congr_fun (conjugate_comp_eq_of_comp_ne h_ne) (betaK d).val
 
 /-- A subgroup of `m → 𝔸f E` that contains the integral vectors is the preimage under
 `torsionClass` of its image. -/

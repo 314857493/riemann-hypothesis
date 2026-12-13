@@ -152,6 +152,16 @@ lemma integral_integral_sum_eq {A : Space E n' s'} {U₁ : Space E n₁ s₁} {U
   · simp [integral_const_mul, hF_val i hc]
 
 omit [WeilData E] in
+/-- The height on an orthogonal sum is at most the product of the heights of the two summands,
+as it is the larger of them (`Space.height_sum`) and each height is at least `1`. -/
+private lemma height_sum_le_mul {U₁ : Space E n₁ s₁} {U₂ : Space E n₂ s₂} (g₁ : G E s₁)
+    (g₂ : G E s₂) :
+    (U₁.sum U₂).height (G.sum (g₁, g₂)) ≤ U₁.height g₁ * U₂.height g₂ := by
+  rw [height_sum]
+  exact max_le (le_mul_of_one_le_right (height_pos g₁).le (one_le_height g₂))
+    (le_mul_of_one_le_left (height_pos g₂).le (one_le_height g₁))
+
+omit [WeilData E] in
 /-- Let `s` be any sign vector and `fockSpace s` its Fock space. For `v` in it with finite moment
 `fockMoment N v = ∫ (1 + ‖z‖) ^ N * |v z| dz`, let `K v` be a continuous kernel on `U₁ ⊕ U₂` and
 `A`, bounded by a multiple of that moment times a power of the height on `U₁ ⊕ U₂`, uniformly in the
@@ -182,19 +192,18 @@ lemma exists_integrable_kernel_bound {A : Space E n' s'} {U₁ : Space E n₁ s�
   set m : ℝ := (fockMoment N v).toReal
   have h_bound : ∀ q : (G E s₁ × G E s₂) × G E s', ‖F q‖ ≤ |C| * |D| * D' * m := by
     rintro ⟨⟨g₁, g₂⟩, z⟩
-    have h_height₂ : 0 ≤ U₂.height g₂ := by simp [le_of_lt]
     have h_height : 0 ≤ (U₁.sum U₂).height (G.sum (g₁, g₂)) := by simp [le_of_lt]
-    have h_sum : (U₁.sum U₂).height (G.sum (g₁, g₂)) ≤ U₁.height g₁ * U₂.height g₂ := by
-      rw [height_sum]
-      exact max_le (le_mul_of_one_le_right (height_pos g₁).le (one_le_height g₂))
-        (le_mul_of_one_le_left h_height₂ (one_le_height g₁))
+    have h_sum : (U₁.sum U₂).height (G.sum (g₁, g₂)) ≤ U₁.height g₁ * U₂.height g₂ :=
+      height_sum_le_mul g₁ g₂
     have h_K : ‖K v (G.sum (g₁, g₂)) z‖ ≤ |C| * m * (U₁.height g₁ * U₂.height g₂) ^ B := by
       grw [hK_le v _ z hv, le_abs_self C, h_sum]
     simp only [F, norm_mul, Circle.norm_coe, one_mul]
     calc
       _ ≤ ‖φ₁ g₁‖ * ‖φ₂ g₂‖ * (|C| * m * (U₁.height g₁ * U₂.height g₂) ^ B) := by gcongr
       _ = |C| * (‖φ₁ g₁‖ * U₁.height g₁ ^ B) * (‖φ₂ g₂‖ * U₂.height g₂ ^ B) * m := by ring
-      _ ≤ |C| * |D| * D' * m := by grw [(hD g₁).trans (le_abs_self D), hD' g₂]
+      _ ≤ |C| * |D| * D' * m := by
+        grw [(hD g₁).trans (le_abs_self D), hD' g₂]
+        exact mul_nonneg (norm_nonneg _) (pow_nonneg (height_pos g₂).le _)
   have h_cont : Continuous F := by fun_prop
   exact ⟨.of_bound h_cont.aestronglyMeasurable _ (.of_forall h_bound), h_bound⟩
 
@@ -408,10 +417,7 @@ private lemma integral_prod_mul_of_kernel_eq_mul {X Y : Type*}
     ∫ g : X × Y, F₁ g.1 * F₂ g.2 * K g.1 g.2 ∂μ.prod ν =
       (∫ x, K₁ x * F₁ x ∂μ) * (∫ y, K₂ y * F₂ y ∂ν) := by
   rw [← integral_prod_mul]
-  refine integral_congr_ae (.of_forall fun ⟨x, y⟩ ↦ ?_)
-  dsimp only
-  rw [hK]
-  ac_rfl
+  simp only [hK, mul_left_comm, mul_comm]
 
 /-- Let `b₂ * ν₀ = b₁`, let `x` be a matrix modulo `𝔪` and let `P₁`, `P₂` be polynomials on the
 pairs `(U₁, A)`, `(U₂, A)`. `upIntegrand` is `f₁ g₁ * f₂ g₂ * ν₀ (det g₂)` times the theta kernel of

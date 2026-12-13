@@ -67,6 +67,11 @@ Segal Algebras, LNM 1382 (1989) (space of data, after H. Feichtinger, On a new S
 Monatsh. Math. 92 (1981)); E. Zelenov, p-adic Heisenberg group and Maslov index, Comm. Math. Phys.
 155 (1993) 489-502, Prop. 4 (cocycle of three lattices); Robinson and Rawnsley, Mem. AMS 410 (1989)
 (real normalisation).
+
+## References
+
+* [Weil, *Sur certains groupes d'opérateurs unitaires*
+  (Chapitre I, n° 19, Théorème 4, p. 168)][weil1964]
 -/
 
 @[expose] public section
@@ -606,7 +611,10 @@ variable (γ : U V.J) (f : 𝒮 V)
 rational unitary group of V and every f in 𝒮(V), where ω is the Weil representation.
 
 A case of Weil's invariance of the theta distribution under rational points, for the unitary group
-of a hermitian space V with a point, with the representation ω and the functional θ on 𝒮(V). -/
+of a hermitian space V with a point, with the representation ω and the functional θ on 𝒮(V).
+
+This is a special case of [Weil, *Sur certains groupes d'opérateurs unitaires*
+(Chapitre III, n° 41, Théorème 6, p. 193)][weil1964]. -/
 lemma theta_omega_ratEmbed : V.θ (V.ω (V.ratEmbed γ) f) = V.θ f := by
   -- Doubling. The space `V ⊕ V⁻` is split, so `(γ, 1)` fixes its theta functional, and with it
   -- the functionals `θ (· ⊠ y)`. These are multiples of the `θ` of `V`, not all zero.

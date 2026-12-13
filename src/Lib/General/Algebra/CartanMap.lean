@@ -256,11 +256,9 @@ lemma exists_normal_pow_mem_not_dvd_card (l : ℕ) [hl : Fact l.Prime] (U : Open
   let S : Subgroup (G ⧸ (U : Subgroup G)) := zpowers (z ^ l ^ j)
   have hS_card : Nat.card S = n := by
     simp [S, Fintype.card_zpowers, orderOf_pow, h_order, hl.out.pos]
-  have central (g : G) : Commute (z : G ⧸ (U : Subgroup G)) g :=
-    commutatorElement_eq_one_iff_commute.1 ((eq_one_iff _).2 (hz_central g))
-  refine ⟨S, j, ⟨?_⟩, mem_zpowers _, by rwa [hS_card]⟩
-  rintro _ ⟨i, rfl⟩ ⟨g⟩
-  exact ⟨i, eq_mul_inv_of_mul_eq (((central g).pow_left _).zpow_left i)⟩
+  have hz : (z : G ⧸ (U : Subgroup G)) ∈ Subgroup.center (G ⧸ (U : Subgroup G)) :=
+    (upperCentralSeriesStep_eq_comap_center (U : Subgroup G)).le hz_central
+  exact ⟨S, j, normal_of_le_center (zpowers_le.2 (pow_mem hz _)), mem_zpowers _, by rwa [hS_card]⟩
 
 /-- Let `l` be prime and let `A` be finite, killed by `l` and fixed by `U`, with `ρ z - 1`
 injective. If `S` contains the image of a power `z ^ l ^ j`, the functions `Y → A` on a finite

@@ -64,6 +64,8 @@ namespace New
 
 open NumberField Matrix stdLattice Prod Weil
 
+section Hyperbolic
+
 variable (E : Type _) [Field E] [CMType E] {n : Type _} [DecidableEq n]
   (p : Type _) [Fintype p] [DecidableEq p] {m q : Type _} [DecidableEq q] [Fintype m]
 
@@ -159,7 +161,14 @@ lemma Exchange.isOrthoIntegral_hyperbolicSpace [WeilData E] :
     IsOrthoIntegral (hyperbolicSpace E p).x.val ∧ IsOrthoIntegral (hyperbolicSpace E p).x⁻¹.val :=
   ⟨isOrthoIntegral_hyperbolicSpace_x, isOrthoIntegral_hyperbolicSpace_x_inv⟩
 
+end Hyperbolic
+
 namespace Exchange.IsOrthoIntegral
+
+attribute [local simp] IsOrthoIntegral
+
+variable {E : Type _} [Field E] [NumberField E] {n : Type _} [DecidableEq n]
+  {p : Type _} [Fintype p] [DecidableEq p] {m q : Type _} [DecidableEq q] [Fintype m]
 
 /-- The diagonal Gram matrix `stdForm E s` is orthonormal at infinity and
 integral (`IsOrthoIntegral`). -/

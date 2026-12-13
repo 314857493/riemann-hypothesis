@@ -302,7 +302,10 @@ lemma realFrameGram_cellChart {c : ℂ} (hc : 1 ≤ ‖c‖) :
 X₀, indexed by κ, and −1 at z). Let `σ` fix the basis vectors of the floors below the top
 (`σ ∈ floorGroup ϱ`) and let `c = h(z, σ z)` be the last diagonal entry of `realFrameGram σ`.
 Then `σ = k w_ϱ(c) k'` for some `k`, `k'` in `U(X₀)`, embedded by `embedH` (identity off
-X₀), where `w_ϱ(c)` is the boost `cellChart 𝔰 ϱ c`. -/
+X₀), where `w_ϱ(c)` is the boost `cellChart 𝔰 ϱ c`.
+
+This is a special case of [Knapp, *Lie Groups Beyond an Introduction*
+(Chapter VII, Theorem 7.39 (KAK decomposition), p. 459)][knapp2002]. -/
 lemma cartan_decomposition {c : ℂ} {σ : (𝔰.middleGram (1 : ℂ)).G} (hσ : σ ∈ floorGroup 𝔰.ϱ)
     (hZ : realFrameGram σ 𝔰.top 𝔰.top = c) :
     ∃ k k' : U 1, σ = embedH k * cellChart 𝔰 𝔰.ϱ c * embedH k' := by

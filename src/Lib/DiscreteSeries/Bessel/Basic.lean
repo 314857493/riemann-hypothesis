@@ -801,7 +801,11 @@ For `h` in `U(κ)` = `U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)` (written `U 1` below),
 `New.RealPlace.embedH`, `F (h y) = rep h (F y)`.
 
 Here `ψ(n)` is `New.wave` of the sum of the entries just above the diagonal of `n` on the frame
-`New.Shape.besselFrame`. -/
+`New.Shape.besselFrame`.
+
+Reference: [Gan, Gross and Prasad, *Symplectic local root numbers, central critical L-values, and
+restriction problems in the representation theory of classical groups*
+(§12, Orthogonal and Hermitian Cases (Bessel Models), p. 45)][gan-gross-prasad2012]. -/
 structure IsBesselFunction (F : 𝔰.G₁ → EuclideanSpace ℂ I) extends IsBoundedMeasurable F where
   /-- `F` transforms by the fixed character `n ↦ wave (simpleRootSum n)` under the unipotent
   group. -/

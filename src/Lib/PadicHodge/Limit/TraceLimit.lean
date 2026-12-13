@@ -834,8 +834,7 @@ private lemma lift_lsmul_sum_lTensor {T : Type} [Ring T] [Algebra ℤ_[ℓ] T] {
       (∑ N ∈ range n, Q'.coeff N • groupRingHom σ
         (surjInv hq (lift (lsmul ℤ_[ℓ] T ∘ₗ f) (Y N)))) *ᵥ v := by
   choose G hG using fun N ↦ (Y N).exists_finset
-  have h_rel (N : ℕ) : q (surjInv hq (lift (lsmul ℤ_[ℓ] T ∘ₗ f) (Y N))) = _ := surjInv_eq hq _
-  simp only [← hu, h_rel]
+  simp only [← hu, surjInv_eq hq]
   simp [hG, sum_mulVec, smul_mulVec, smul_sum, smul_comm (Q'.coeff _)]
 
 /-- Passing period-tensor polynomial relations to the trace limit. Suppose `h` is a trace limit

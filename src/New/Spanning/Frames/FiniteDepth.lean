@@ -442,16 +442,12 @@ theorem mem_positions_of_formMajorant_ne_zero {p q : ℕ → Aˣ}
   rw [one_mul] at h_pair
   obtain ⟨u, hu, v, hv, -, h_lev⟩ :=
     exists_mem_congruenceSubgroup_of_inner_ne_zero Z h_pair
-  have h_positions (z : T.G) : z ∈ F.positions ↔
-      ∃ a : T.G, (∃ s : T.G, ∃ w ∈ besselU, s⁻¹ * w * s = a) ∧ ∃ k ∈ F.congruenceSubgroup,
-        a * k = z := by
-    obtain ⟨-, -, -, -, h_eq⟩ := h.volume_le_and_boxSet_closePairs_positions_eq
-    rw [h_eq]
-    exact Set.mem_mul
   have h_factor :
       (σ * y)⁻¹ * (v⁻¹ * u) * (σ * y) * ((u * (σ * y))⁻¹ * (v * (σ * (y * x)))) = x := by
     simp [mul_assoc]
-  exact (h_positions x).2 ⟨_, ⟨σ * y, v⁻¹ * u, mul_mem (inv_mem hv) hu, rfl⟩, _, h_lev, h_factor⟩
+  obtain ⟨-, -, -, -, h_positions⟩ := h.volume_le_and_boxSet_closePairs_positions_eq
+  rw [h_positions, ← h_factor]
+  exact Set.mul_mem_mul ⟨σ * y, v⁻¹ * u, mul_mem (inv_mem hv) hu, rfl⟩ h_lev
 
 /-- Let `d i`, `i < ϱ`, be units of `A` lying in `integers`, and let `σ ≤ 1` satisfy `σ ^ 2 ≤ |d i|`
 for `j ≤ i`. Then the `d i` with `j ≤ i` have a common multiple `C` in `integers`, a unit of `A`

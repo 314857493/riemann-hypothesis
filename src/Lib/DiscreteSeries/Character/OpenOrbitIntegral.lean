@@ -175,19 +175,18 @@ private lemma norm_principalMinor_mul_div_det_eq_one {h : ℕ} {l : n → ℤ}
         ‖principalMinor (twoPowDiagConj u fun _ ↦ f c)
           (fun k ↦ l k < t ∧ ¬(t ∈ Ioc (l i - h) (l i) ∧ k = j))‖ /
       ‖(twoPowDiagConj 1 (f ⊓ fun _ : n ↦ f c)).det‖ = 1 := by
-  calc _ = ∏ k : n, (if t ≤ l k then (2 : ℝ) ^ f k else 1) *
-        (if t ∈ Ioc (l i - h) (l i) ∧ k = j then 2 ^ f c else 1) *
-        (if l k < t ∧ ¬(t ∈ Ioc (l i - h) (l i) ∧ k = j) then 2 ^ f c else 1) /
-          2 ^ (f ⊓ fun _ : n ↦ f c) k := by
-        simp only [twoPowDiagConj, Units.val_one, ← diagonal_one, diagonal_conjTranspose,
-          diagonal_mul_diagonal, Pi.star_apply, star_one, one_mul, ← smul_eq_mul_diagonal,
-          one_smul, principalMinor_eq_det, diagonal_sub, ite_mul, zero_mul, sub_ite,
-          sub_sub_cancel, sub_zero, det_diagonal, norm_prod, apply_ite norm, norm_zpow,
-          norm_ofNat, norm_one, ← prod_mul_distrib, mul_ite, mul_one, hu,
-          Algebra.smul_mul_assoc, inv_mul_of_invertible, ← diagonal_smul, Pi.smul_apply,
-          smul_eq_mul, mul_zero, Pi.inf_apply, div_eq_inv_mul, ← prod_inv_distrib,
-          ← mul_assoc]
-    _ = 1 := prod_ite_mul_ite_mul_ite_div_eq_one f hf hct hmin h_gap hij
+  have h_diag (g : n → ℤ) (p : n → Prop) [DecidablePred p] :
+      ‖principalMinor (diagonal fun k ↦ (2 : ℂ) ^ g k) p‖ =
+        ∏ k : n, if p k then (2 : ℝ) ^ g k else 1 := by
+    simp [principalMinor_eq_det, ← diagonal_one, diagonal_sub, diagonal_mul_diagonal,
+      ite_mul, sub_ite, det_diagonal, norm_prod, apply_ite norm]
+  have h_scalar : twoPowDiagConj u (fun _ ↦ f c) = diagonal (fun _ ↦ (2 : ℂ) ^ f c) := by
+    simp [twoPowDiagConj, hu, ← smul_eq_mul_diagonal, Algebra.smul_mul_assoc,
+      inv_mul_of_invertible, ← diagonal_smul, ← diagonal_one]
+  refine Eq.trans ?_ (prod_ite_mul_ite_mul_ite_div_eq_one f hf hct hmin h_gap hij)
+  rw [h_scalar]
+  simp only [twoPowDiagConj, Units.val_one, conjTranspose_one, Matrix.one_mul, Matrix.mul_one,
+    h_diag, det_diagonal, norm_prod, norm_zpow, norm_ofNat, prod_div_distrib, prod_mul_distrib]
 
 /-- For unitary `u`, exponents `f`, an integer `b`, and a decidable proposition `P` implying
 `m ≤ b - f i`, the gain factor `|u i j|² 2^m` (when `P` holds, and `1` otherwise) is at most
@@ -707,13 +706,11 @@ lemma exists_entry_large_outside_orbit (l : HCParam (n := n) ε) (h : ℕ) :
   obtain ⟨i, j, hij, hne⟩ : ∃ i j : n, ε i ≠ ε j ∧ (k : Matrix n n ℂ) i j ≠ 0 := by
     by_contra! h_block
     rw [← mem_blockDiagAlg, mem_blockDiagAlg_iff_commute] at h_block
-    have h_unitary : (k : Matrix n n ℂ)ᴴ * k = 1 := by
-      simpa only [star_eq_conjTranspose, signMatrix_one, mul_one] using
-        mem_unitaryGroupOf_iff.mp k.prop
-    exact hk ⟨⟨k, by simp only [mem_unitaryGroupOf_iff, star_eq_conjTranspose,
-        h_block.right_comm, h_unitary, one_mul]⟩, 1,
-      by simp only [IsBorelMatrix, blockTriangular_one, det_one, ne_eq, one_ne_zero,
-        not_false_eq_true, and_self, mul_one]⟩
+    have h_unitary : star (k : Matrix n n ℂ) * k = 1 := by
+      simpa only [signMatrix_one, mul_one] using mem_unitaryGroupOf_iff.mp k.prop
+    have h_form : k.val ∈ USign ε := mem_unitaryGroupOf_iff.mpr (by
+      rw [h_block.right_comm, h_unitary, one_mul])
+    exact hk ⟨⟨k, h_form⟩, 1, ⟨blockTriangular_one, by simp⟩, (mul_one _).symm⟩
   -- at `r = 0` the left side vanishes and the right side does not
   refine (ContinuousAt.eventually_lt ?_ (by fun_prop) (by simp [hne])).mono
     fun _ h_lt ↦ ⟨i, j, hij, h_lt⟩
@@ -756,13 +753,11 @@ lemma exists_norm_offOrbitIntegral_le (hg : l.HasGap h) {o : n → ℤ}
   have apart : (h : ℤ) ≤ |(-μ) i - (-μ) j| := by grind [paramAddRho, hg.gap i j hij, Pi.neg_apply]
   have diag_eq : ‖weightMinors (-μ) (twoPowDiagConj 1 (-(s • o + e)))‖ =
       2 ^ (s * (o ⬝ᵥ μ) + e ⬝ᵥ μ) := by
-    simp only [twoPowDiagConj, Units.val_one, conjTranspose_one, nsmul_eq_mul, Pi.neg_apply,
-      Pi.add_apply, Pi.mul_apply, Pi.natCast_apply, neg_add_rev, ne_eq, OfNat.ofNat_ne_zero,
-      not_false_eq_true, zpow_add₀, _root_.zpow_neg, _root_.zpow_mul, zpow_natCast, one_mul,
-      mul_one, mul_eq_zero, inv_eq_zero, zpow_ne_zero, pow_eq_zero_iff', false_and,
-      or_self, implies_true, weightMinors_diagonal, mul_zpow, _root_.inv_zpow',
-      _root_.mul_inv_rev, inv_inv, prod_mul_distrib, Complex.norm_mul, norm_prod, norm_zpow,
-      norm_pow, norm_ofNat, dotProduct, zpow_sum_of_ne_zero]
+    rw [← nsmul_eq_mul, ← smul_dotProduct, ← add_dotProduct]
+    simp only [twoPowDiagConj, Units.val_one, conjTranspose_one, one_mul, mul_one]
+    rw [weightMinors_diagonal (fun _ ↦ zpow_ne_zero _ two_ne_zero)]
+    simp only [Pi.neg_apply, ← _root_.zpow_mul, neg_mul_neg, norm_prod, norm_zpow, norm_ofNat,
+      dotProduct, zpow_sum_of_ne_zero (by norm_num : (2 : ℝ) ≠ 0)]
   have denom : 2 ^ (s * (o ⬝ᵥ μ) + e ⬝ᵥ μ) * (‖(k : Matrix n n ℂ) i j‖ ^ 2 * 2 ^ (s - C)) ^ h ≤
       ‖weightMinors (-μ) ((k : Matrix n n ℂ)ᴴ * A * k)‖ := by
     simpa only [← diag_eq, twoPowDiagConj, Units.val_one, conjTranspose_one, nsmul_eq_mul,

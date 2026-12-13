@@ -271,7 +271,10 @@ lemma divStar_eq_of_eq_mul_star {y : (𝔸 E)ˣ} {u : unitary (𝔸 E)}
 
 /-- Hilbert's Theorem 90 for a field with an involution that negates some nonzero element `j`: an
 element `a` with `a * star a = 1` satisfies `b = a * star b`, that is `a = b / star b`, for some
-nonzero `b`. -/
+nonzero `b`.
+
+This is a special case of [Milne, *Class Field Theory*
+(Chapter II, Corollary 1.23)][milne-cft2020]. -/
 theorem exists_eq_mul_star {K : Type*} [Field K] [StarRing K] {j : K} (hj_ne : j ≠ 0)
     (hj_star : star j = -j) {a : K} (ha_norm : a * star a = 1) :
     ∃ b : K, b ≠ 0 ∧ b = a * star b := by
@@ -428,7 +431,9 @@ lemma norm_unitary_fst (v : InfinitePlace E) : ‖(u : 𝔸 E).fst v‖ = 1 := b
   exact norm_of_mem_unitary (mem_iff_star_mul_self.mpr h_mul)
 
 /-- Every complex embedding sends a unitary element to the unit circle. If the element is integral,
-Kronecker's theorem gives it finite order. -/
+Kronecker's theorem gives it finite order.
+
+The proof uses [Milne, *Algebraic Number Theory* (Corollary 5.6, p. 87)][milne-ant2020]. -/
 lemma isOfFinOrder_of_isIntegral_unitary (γ : unitary E) (h : IsIntegral ℤ (γ : E)) :
     IsOfFinOrder (γ : E) := by
   obtain ⟨n, hn, h_pow⟩ := NumberField.Embeddings.pow_eq_one_of_norm_eq_one E ℂ h

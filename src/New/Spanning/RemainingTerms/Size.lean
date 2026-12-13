@@ -576,13 +576,9 @@ private lemma doubleCoset_out_mem_inter_termsOver (hT : S.IsStable T) {c : S.Cla
       T ∩ S.termsOver c s c' := by
   obtain ⟨u, hu, v, hv, h_eq⟩ :=
     DoubleCoset.mk_out_eq_mul (S.classUnipotent₀ c) (S.classUnipotent₀ c') γ
-  obtain ⟨hγT, hγ_over⟩ := hγ
-  -- An element of `U⁰_c` lies in the unipotent group and over the block `(c, 1, c)`.
-  obtain ⟨⟨hu_mem, hu_over⟩, -⟩ := hu
-  obtain ⟨⟨hv_mem, hv_over⟩, -⟩ := hv
   rw [h_eq]
-  exact ⟨(hT u⁻¹ (inv_mem hu_mem) _ hv_mem _).2 hγT,
-    by simpa using termsOver.mul (termsOver.mul hu_over hγ_over) hv_over⟩
+  simpa only [inv_inv] using
+    mul_mul_inv_mem_inter_termsOver hT ⟨u, hu.1⟩ ⟨v⁻¹, inv_mem hv.1⟩ hγ
 
 omit [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040] in
 /-- If `γ` is near (`IsNear`), then the chosen representative of its double coset

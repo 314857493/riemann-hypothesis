@@ -533,11 +533,8 @@ lemma range_goodLift_le {ϑ : D.TameChar} {j : D.LiftIndex}
   -- with `y` an eigenform. Split `e₀` into the idempotents of the good tuples `c`: each piece of
   -- `y` is a good eigenform, and its lift lies in the range of the same idempotent
   -- (`singleLift_asAlgebraHom`).
-  suffices h_top_le : ⊤ ≤ N.comap
-      (D.singleLift ϑ j ∘ₗ (D.principalRep (D.spaceW j)).asAlgebraHom D.e₀) by
-    rintro _ ⟨⟨_, y, rfl⟩, rfl⟩
-    exact h_top_le (Submodule.mem_top (x := y))
-  rw [← D.iSup_eigenPart_eq_top]
+  rw [goodLift, range_comp, Submodule.range_subtype, goodForms, ← range_comp,
+    range_le_iff_comap, eq_top_iff, ← D.iSup_eigenPart_eq_top]
   refine iSup_le fun p y hy ↦ ?_
   change D.singleLift ϑ j ((D.principalRep (D.spaceW j)).asAlgebraHom D.e₀ y) ∈ N
   simp only [e₀, map_sum, LinearMap.coe_sum, Finset.sum_apply]

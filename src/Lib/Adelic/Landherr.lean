@@ -61,6 +61,11 @@ Hasse-Minkowski. Source: W.
 Landherr, Äquivalenz Hermitescher Formen über einem beliebigen algebraischen Zahlkörper, Abh. Math.
 Sem. Hamburg 11 (1936) 245-248; M. Kneser, Lectures on Galois cohomology of classical groups, TIFR
 47 (1969), §5.5.
+
+## References
+
+* [Kneser, *Lectures on Galois Cohomology of Classical Groups*
+  (§5.5, Landherr's theorem (Form I), pp. 76-77)][kneser1969]
 -/
 
 @[expose] public section
@@ -421,7 +426,10 @@ lemma Core.exists_rat_frame_of_adelic (t : Finset n) {J : Matrix n n E} {X : Mat
 order `5040`, and let a `Space E n s` be a Hermitian matrix `J` over `E` together with an adelic
 `x : GL n (𝔸 E)` such that `xᴴ J x` is `diag(s)` at the infinite places and `1` at the finite
 places. Then any two such spaces `V`, `W` with the same signs `s` are equivalent over `E`: there is
-`a : GL n E` with `aᴴ V.J a = W.J`. -/
+`a : GL n E` with `aᴴ V.J a = W.J`.
+
+This is a special case of [Kneser, *Lectures on Galois Cohomology of Classical Groups*
+(§5.5, Landherr's theorem (2nd formulation), p. 77)][kneser1969]. -/
 lemma Space.landherr (V W : Space E n s) : ∃ a : GL n E, a.valᴴ * V.J * a = W.J := by
   -- The matrix of a space with signs `s` is adelically, so rationally, equivalent to `diag(s)`.
   have h_diag (Y : Space E n s) : ∃ a : GL n E, a.valᴴ * Y.J * a = (signedSpace E s).J := by

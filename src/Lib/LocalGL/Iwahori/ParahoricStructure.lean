@@ -375,7 +375,12 @@ lemma proIwahori_eq_map_iwahoriOne {m : Type*} [Fintype m] [LinearOrder m] :
 linearly ordered index type and `F` a field with a `ℤᵐ⁰`-valued valuation. For `g` in `GL n F` there
 is an upper unitriangular `u` over `F` such that (a) `g = u t σ k` with `t` diagonal, `σ` a
 permutation matrix and `k` in the pro-`p` Iwahori subgroup `I₁`, stated as `(t σ)⁻¹ u⁻¹ g ∈ I₁`; and
-(b) if `g` is in `I₁`, then so is `u`, and `u⁻¹ g` is lower triangular. -/
+(b) if `g` is in `I₁`, then so is `u`, and `u⁻¹ g` is lower triangular.
+
+Reference: [Casselman, *Introduction to admissible representations of p-adic groups: The
+structure of GL(n)* (§13, Proposition 13.3)][casselman-gln]. This is a special case of
+[Casselman, *Introduction to admissible representations of p-adic groups: The structure of GL(n)*
+(§13, Proposition 13.1)][casselman-gln]. -/
 lemma exists_iwasawa_bruhat (g : GL n F) :
     ∃ u ∈ unitriangular id F,
       -- (a)

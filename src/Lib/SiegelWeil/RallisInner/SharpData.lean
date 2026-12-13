@@ -480,7 +480,10 @@ depending only on these real data and the spaces, with the following property. L
 characters of weights `γ`, `γ'`, let the finite datum `F` be sharp for `J`
 off `S₀`, of mass `c` (see `IsSharp`), and let `L` be the lift by `v ⊗ F`. On the forms `y` of type
 `e` fixed by `J` the lift is injective, and `⟨L y', L y⟩` is `C c` times the Petersson product of
-`y'` with the series `rallisSeries` of `y` off `S₀`, for all forms `y'` of type `e`. -/
+`y'` with the series `rallisSeries` of `y` off `S₀`, for all forms `y'` of type `e`.
+
+The proof follows [Rallis, *Injectivity properties of liftings associated to Weil
+representations* (Proposition 1.1, p. 149)][rallis1984b]. -/
 theorem exists_petersson_formLift_eq_rallisSeries {γ : NumberField.InfinitePlace E → ℤ}
     {v : PairFock E s t} {e : GInf E s → ℂ} {e' : GInf E t → ℂ}
     (h_edge : IsEdge (realPairWeil γ γ') e e' v) (h_rank : 2 * card n < card m) :
