@@ -845,11 +845,13 @@ lemma lintegral_partialGroupMeasure_weylElem_inv_mul [F.groupMeasure.IsHaarMeasu
   obtain ⟨i, hij⟩ : ∃ i : ℕ, 𝔰.ϱ + 2 = j + i := Nat.exists_eq_add_of_le hj
   have hM : F.groupMeasure = F.partialGroupMeasure j i ∗ₘ F.partialGroupMeasure 0 j := by
     rw [groupMeasure, hij, partialGroupMeasure, descConv_add, zero_add]
-  refine lintegral_mul_left_eq_of_factor hM ae_partialGroupMeasure_mem
-    (fun _ ht ↦ partialGroupMeasure_mconv_dirac hij.symm ht) ?_ hΦ hΦ_inv
-  rw [dirac_mconv, mconv_dirac]
-  exact Measure.map_congr (ae_partialGroupMeasure_mem.mono fun s hs ↦
-    (commute_weylElem hs).inv_left.eq)
+  have h_comm : dirac (weylElem j p)⁻¹ ∗ₘ F.partialGroupMeasure j i =
+      F.partialGroupMeasure j i ∗ₘ dirac (weylElem j p)⁻¹ := by
+    rw [dirac_mconv, mconv_dirac]
+    exact Measure.map_congr (ae_partialGroupMeasure_mem.mono fun s hs ↦
+      (commute_weylElem hs).inv_left.eq)
+  exact lintegral_mul_left_eq_of_factor hM ae_partialGroupMeasure_mem
+    (fun _ ht ↦ partialGroupMeasure_mconv_dirac hij.symm ht) h_comm hΦ hΦ_inv
 
 end PlaceData
 
