@@ -341,6 +341,49 @@ private lemma circleAverage_frameTorus_polyVector (j : m ⊕ l ≃ n) (e : p ⊕
   change _ = scaled 0
   simp [h_torus, ← h_diff.diffContOnCl.circleAverage (c := 0) (R := 1), circleAverage, circleMap]
 
+/-- Restricting a polynomial `P` to the columns `frameTorusCols j e`, setting all other variables
+to zero. -/
+private noncomputable abbrev restrictFrameTorusCols (j : m ⊕ l ≃ n) (e : p ⊕ a ≃ m)
+    (P : MvPolynomial (InfinitePlace E × a × n) ℂ) : MvPolynomial (InfinitePlace E × a × a) ℂ :=
+  aeval (fun (τ, i, k) ↦ extend (frameTorusCols j e) (fun k' ↦ X (τ, i, k')) 0 k) P
+
+/-- Evaluating a polynomial in square matrices placed in the columns `frameTorusCols j e` through a
+continuous linear functional `ℓ` on `PairFock`. -/
+private noncomputable abbrev evalFrameTorusCols (j : m ⊕ l ≃ n) (e : p ⊕ a ≃ m)
+    (ℓ : PairFock E (blockSigns j) (1 : a → ℤˣ) →L[ℂ] ℂ) :
+    MvPolynomial (InfinitePlace E × a × a) ℂ →ₗ[ℂ] ℂ :=
+  ℓ.toLinearMap ∘ₗ polyVector _ ∘ₗ (renameRowsCols id (frameTorusCols j e)).toLinearMap
+
+omit [Fintype p] in
+/-- Since `ℓ` is invariant under `realPairWeil γ 0 (1, u)`, its value on the `u`-translate of
+`restrictFrameTorusCols j e P` in the columns `frameTorusCols j e` is the `s = 0` value
+`ℓ (polyVector _ (scaledFramePoly j e P 0))` times `∏ τ, det (u τ) ^ card (ι τ)`: moving `u`
+through `realPairWeil` mixes those columns by `u` and pulls out the determinant powers while
+killing all variables outside `frameTorusCols j e`. -/
+private lemma evalCols_unitary_translate_eq (j : m ⊕ l ≃ n) (e : p ⊕ a ≃ m)
+    {ι : InfinitePlace E → Type} [∀ τ : InfinitePlace E, Fintype (ι τ)] {γ : InfinitePlace E → ℤ}
+    (hγ : γ = fun τ : InfinitePlace E ↦ (Fintype.card l - Fintype.card (ι τ) : ℤ))
+    (P : MvPolynomial (InfinitePlace E × a × n) ℂ)
+    (ℓ : PairFock E (blockSigns j) (1 : a → ℤˣ) →L[ℂ] ℂ)
+    (hℓ : ∀ (u : GInf E (1 : a → ℤˣ)) (w : PairFock E (blockSigns j) (1 : a → ℤˣ)),
+      ℓ (realPairWeil γ 0 (1, u) w) = ℓ w)
+    (u : InfinitePlace E → USign (1 : a → ℤˣ)) :
+    evalFrameTorusCols j e ℓ
+        (aeval (fun ((τ, r, k) : InfinitePlace E × a × a) ↦
+          ∑ i : a, (u τ).val.val i r • X (τ, i, k)) (restrictFrameTorusCols j e P)) =
+      ℓ (polyVector _ (scaledFramePoly j e P 0)) *
+        ∏ τ : InfinitePlace E, (u τ).val.val.det ^ card (ι τ) := by
+  rw [← hℓ u]
+  have h_det : ∏ τ, (u τ : Matrix a a ℂ).det ^ card (ι τ) ≠ 0 :=
+    prod_ne_zero_iff.2 fun τ _ ↦ pow_ne_zero _ (GeneralLinearGroup.det_ne_zero _)
+  simp [hγ, field, rename_eq_aeval, principalMinor_of_forall,
+    DiscreteSeries.principalMinor_of_forall_not, ↓comp_aeval_apply,
+    ↓realPairWeil_polyVector, ↓prod_pair, ↓Nat.card_eq_fintype_card, Matrix.one_apply]
+  -- Both substitutions keep the columns `frameTorusCols j e`, mixed by `u`, and kill the other
+  -- variables.
+  congr
+  simp [reindex_equiv j, reindex_equiv e, frameTorusCols, extend, ↓_root_.funext_iff]
+
 /-- Given bijections `j : m ⊕ l ≃ n` and `e : p ⊕ a ≃ m`, finite index types `ι τ` at each infinite
 place `τ` of `E`, `γ τ = card l - card (ι τ)`, and a polynomial
 `P : MvPolynomial (InfinitePlace E × a × n) ℂ`, there is `κ : ℂ` such that for every continuous
@@ -364,35 +407,18 @@ private lemma exists_mul_eq_circle_mean_polyVector (j : m ⊕ l ≃ n) (e : p �
               (diagTorus 1 (const a (Circle.exp θ)⁻¹) : Matrix a a ℂ).det ^ card (ι τ)) •
             realPairWeil γ 0 (posBlockEmb j (frameTorus E e (Circle.exp θ)),
               fun _ ↦ diagTorus 1 (const a (Circle.exp θ)⁻¹)) (polyVector _ P)) := by
-  -- `P₀` is `P` with variables outside the columns `frameTorusCols j e` set to zero. Averaged over
-  -- U(`a`) with the weight `∏ τ, det (u τ) ^ (-card (ι τ))`, it is `κ` times
-  -- `∏ τ, det ^ card (ι τ)`.
-  let P₀ : MvPolynomial (InfinitePlace E × a × a) ℂ :=
-    aeval (fun (τ, i, k) ↦ extend (frameTorusCols j e) (fun k' ↦ X (τ, i, k')) 0 k) P
-  obtain ⟨κ, hκ⟩ := exists_forall_eq_mul_map_det_pow (fun τ ↦ card (ι τ)) P₀
+  -- Averaging `restrictFrameTorusCols j e P` over U(`a`) with weight
+  -- `∏ τ, det (u τ) ^ (-card (ι τ))` produces `κ` times `∏ τ, det ^ card (ι τ)`.
+  obtain ⟨κ, hκ⟩ :=
+    exists_forall_eq_mul_map_det_pow (fun τ ↦ card (ι τ)) (restrictFrameTorusCols j e P)
   refine ⟨κ, fun ℓ hℓ ↦ ?_⟩
-  -- `evalCols` reads a polynomial in square matrices in the columns `frameTorusCols j e` and
-  -- applies `ℓ`. As `ℓ` is invariant, its value at the translate of `P₀` by `u` is the `s = 0`
-  -- value times powers of `det u`.
-  let evalCols : MvPolynomial (InfinitePlace E × a × a) ℂ →ₗ[ℂ] ℂ :=
-    ℓ.toLinearMap ∘ₗ polyVector _ ∘ₗ (renameRowsCols id (frameTorusCols j e)).toLinearMap
   have h_average : ℓ (polyVector _ (scaledFramePoly j e P 0)) =
-      κ * evalCols (∏ τ, variableMinor τ id id ^ card (ι τ)) := by
-    refine hκ evalCols (ℓ (polyVector _ (scaledFramePoly j e P 0))) fun u ↦ ?_
-    rw [← hℓ u]
-    have h_det : ∏ τ, (u τ : Matrix a a ℂ).det ^ card (ι τ) ≠ 0 :=
-      prod_ne_zero_iff.2 fun τ _ ↦ pow_ne_zero _ (GeneralLinearGroup.det_ne_zero _)
-    simp [hγ, field, rename_eq_aeval, evalCols, P₀, principalMinor_of_forall,
-      DiscreteSeries.principalMinor_of_forall_not, ↓comp_aeval_apply,
-      ↓realPairWeil_polyVector, ↓prod_pair, ↓Nat.card_eq_fintype_card, Matrix.one_apply]
-    -- Both substitutions keep the columns `frameTorusCols j e`, mixed by `u`, and kill the other
-    -- variables.
-    congr
-    simp [reindex_equiv j, reindex_equiv e, frameTorusCols, extend, ↓_root_.funext_iff]
+      κ * evalFrameTorusCols j e ℓ (∏ τ, variableMinor τ id id ^ card (ι τ)) :=
+    hκ (evalFrameTorusCols j e ℓ) _ (evalCols_unitary_translate_eq j e hγ P ℓ hℓ)
   -- For the standard frame, `det (standardFrame e; x)` is the minor of `x` in the columns
   -- `e ∘ inr`.
   rw [circleAverage_frameTorus_polyVector j e hγ P ℓ]
-  simpa [stackedDet_standardFrame, stackedDetProd, det_apply', evalCols, frameTorusCols,
+  simpa [stackedDet_standardFrame, stackedDetProd, det_apply', evalFrameTorusCols, frameTorusCols,
     ↓variableMinor] using h_average.symm
 
 /-- Let `γ τ = card l - card (ι τ)` and let `y` lie in `PairFock`, the Fock space of the pair
