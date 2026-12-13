@@ -410,7 +410,8 @@ lemma encard_rowVanishesModPiN_le (u : Gf E 𝔰.κ) {y : S.LatticeStabilizerCos
   have h_kills (φ : S.LatticeStabilizerCoset) (hφ : φ ∈ B) : row φ ᵥ* (u.val.inv * m * A.val) ∈
       S.piN • intVectors (Ô E) (Fin (finrank E V)) := by
     rw [Matrix.mul_assoc]
-    have h_entry (i : Fin (finrank E V)) :=
+    have h_entry (i : Fin (finrank E V)) : ∃ a ∈ Ô E,
+        (row φ ᵥ* (u.val.inv * (m * A.val))) i = S.piN * a :=
       mem_span_singleton_iff_exists_mul.1 (hφ _ (col_mem_colLattice i))
     choose a ha h_value using h_entry
     exact ⟨a, ha, (funext h_value).symm⟩
