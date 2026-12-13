@@ -387,9 +387,8 @@ private lemma exists_eq_of_powMinor_diagonal_eq_zero (he_inj : e.Injective) {κ 
     apply det_vandermonde_eq_zero_iff.mp
     simpa [powMinor, diagonal_pow, flip_def, uncurry, vandermonde, comp_def] using
       h_minor (Function.diag ∘ a)
-  -- `T` is unfolded to compare monomials; `single_eq_C_mul_T` would fold it back, a loop.
-  have hκ_eq : κ (a i) = κ (a i') := by
-    simpa [T, AddMonoidAlgebra.single_inj, -single_eq_C_mul_T] using h_T_eq
+  have hκ_eq : κ (a i) = κ (a i') :=
+    AddMonoidAlgebra.single_left_injective (one_ne_zero : (1 : k) ≠ 0) h_T_eq
   -- The equal weights are at `j` and some `l i`, or at two `l i`, which `e` injective rules out.
   have h_not_inj : ¬Injective (cons (κ j) e : Fin (n + 1) → ℤ) := by
     rw [← show κ ∘ l = e from funext hl, ← comp_cons]
