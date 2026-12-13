@@ -338,12 +338,13 @@ lemma isIdempotentElem_aeval_of_charpoly_eq (huv : u * A + v * B = 1) (hy : y.ch
 of coordinates has `deg A` elements. -/
 lemma exists_finset_card_eq_natDegree (hA : ¬IsUnit A) (hB : ¬IsUnit B) (hy : y.charpoly = A * B) :
     ∃ T : Finset n, T ≠ ∅ ∧ T ≠ Finset.univ ∧ T.card = A.natDegree := by
-  obtain ⟨hA_ne, hB_ne⟩ : A ≠ 0 ∧ B ≠ 0 := by simpa [hy] using y.charpoly_monic.ne_zero
-  have hA_pos := natDegree_pos_of_not_isUnit_of_dvd_monic y.charpoly_monic hA ⟨B, hy⟩
-  have hB_pos := natDegree_pos_of_not_isUnit_of_dvd_monic y.charpoly_monic hB
-    ⟨A, hy.trans (mul_comm _ _)⟩
+  have hA_pos : 0 < A.natDegree :=
+    natDegree_pos_of_not_isUnit_of_dvd_monic y.charpoly_monic hA ⟨B, hy⟩
+  have hB_pos : 0 < B.natDegree :=
+    natDegree_pos_of_not_isUnit_of_dvd_monic y.charpoly_monic hB ⟨A, hy.trans (mul_comm _ _)⟩
   have h_sum : A.natDegree + B.natDegree = (Finset.univ : Finset n).card := by
-    rw [← natDegree_mul hA_ne hB_ne, ← hy, charpoly_natDegree_eq_dim, Finset.card_univ]
+    rw [← natDegree_mul (ne_zero_of_natDegree_gt hA_pos) (ne_zero_of_natDegree_gt hB_pos), ← hy,
+      charpoly_natDegree_eq_dim, Finset.card_univ]
   obtain ⟨T, -, hT⟩ := Finset.exists_subset_card_eq (Nat.le.intro h_sum)
   exact ⟨T, by grind, by grind, hT⟩
 
