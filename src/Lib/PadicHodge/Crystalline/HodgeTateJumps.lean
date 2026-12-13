@@ -589,11 +589,15 @@ private lemma exists_weight_of_jump_ne_zero {w : ι → ℤ} {f : ι → T →�
     (hw : ∀ i, f i ∈ hodgeTateMaps ρ γ (w i))
     (hs : ∀ F ∈ hodgeTateMaps ρ γ u, F ∈ span ℂ_[p] (Set.range f))
     (hu : jump ρ γ u ≠ 0) : ∃ i, w i = u ∧ f i ≠ 0 := by
-  -- Forms of weight `u` are spanned by the `f i` of that weight, so vanish if those all vanish.
+  obtain ⟨F, hF, hF_ne⟩ : ∃ F ∈ hodgeTateMaps ρ γ u, F ≠ 0 := by
+    by_contra! h_zero
+    exact hu (jump_eq_zero_iff.2 h_zero)
+  -- A form of weight `u` lies in the span of the forms of that weight.
+  have h_mem := hodgeTateMaps.mem_span_same_weight hw hF (hs F hF)
   by_contra! hz
-  refine hu (finrank_eq_zero.2 ?_)
-  rw [hodgeTateMaps.eq_span_same_weight hw hs]
-  exact span_eq_bot.2 fun _ ⟨i, hi, heq⟩ ↦ heq ▸ hz i hi
+  have h_zero : span (PadicAlgCl p) (f '' {i | w i = u}) = ⊥ :=
+    span_eq_bot.2 fun _ ⟨i, hi, heq⟩ ↦ heq ▸ hz i hi
+  exact hF_ne (by simpa only [h_zero, Submodule.mem_bot] using h_mem)
 
 /-- For `toGp` with open image and T finitely generated over R, there is a natural number a such
 that every jump k of T at γ (nonzero multiplicity) satisfies −a ≤ k ≤ a. -/
