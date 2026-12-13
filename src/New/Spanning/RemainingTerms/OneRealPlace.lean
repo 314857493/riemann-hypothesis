@@ -227,10 +227,8 @@ lemma RealPlace.J₁_mul_one_sub_J₁_mul :
 /-- An element `y` preserves the form `J₁`, so `J₁ (y⁻¹)ᴴ = y J₁`. -/
 lemma RealPlace.J₁_mul_inv_conjTranspose (y : 𝔰.G₁) :
     𝔰.J₁ * y⁻¹.val.valᴴ = y.val.val * 𝔰.J₁ := by
-  calc
-    _ = 𝔰.J₁ * (y⁻¹.val.valᴴ * 𝔰.J₁) * 𝔰.J₁ := by
-      rw [Matrix.mul_assoc, Matrix.mul_assoc, mul_self, Matrix.mul_one]
-    _ = y.val.val * 𝔰.J₁ := by rw [← J₁_mul_coe, ← Matrix.mul_assoc 𝔰.J₁, mul_self, Matrix.one_mul]
+  rw [U.coe_inv mul_self y]
+  simp [isHermitian.eq, ← Matrix.mul_assoc, mul_self]
 
 /-- The columns of `J₁ Bᴴ`, `B = frameLeftInverse y`, are combinations of the columns of
 `y (1 - J₁) frameCols`, which form a basis of the negative space `y V₋`. -/
