@@ -52,12 +52,9 @@ variable {P : Parameters} (D : Data P)
 noncomputable def chosenRatio : 𝔸f D.E := star (↑D.chosenIdele⁻¹ : 𝔸f D.E) * D.chosenIdele
 
 /-- The adele `D.chosenRatio = c / c̄` has norm one. -/
-lemma chosenRatio_mul_star : D.chosenRatio * star D.chosenRatio = 1 :=
-  calc D.chosenRatio * star D.chosenRatio
-    _ = D.chosenIdele * ↑D.chosenIdele⁻¹ * star (D.chosenIdele * ↑D.chosenIdele⁻¹ : 𝔸f D.E) := by
-      simp only [chosenRatio, star_mul', star_star]
-      ring
-    _ = 1 := by rw [Units.mul_inv, star_one, mul_one]
+lemma chosenRatio_mul_star : D.chosenRatio * star D.chosenRatio = 1 := by
+  rw [chosenRatio, mul_comm (star _), ← coe_divStar]
+  exact (divStar D.chosenIdele).property.2
 
 section AboveN
 
