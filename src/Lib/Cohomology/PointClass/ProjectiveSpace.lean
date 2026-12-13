@@ -619,7 +619,10 @@ projective space by `L`, `ξ` a point of `Y` over a field with coordinates `g`, 
 normalisation of `g`. Let `O ⊆ Γ ⊆ Y × ℙ^d` contain `(x, [Λ(v)])` for every coordinate vector `v` of
 `x` solving the homogeneous equations of `g` (`hO`). Then pull-back along `O → ℙ^d` is injective on
 `H^n` on `p`-adic tests with coefficients `genericCoeff` (a test with ring R ↦ R[1/p]), taking the
-free abelian groups on points with values in `genericOver` (R ↦ R[1/p] as a `k`-algebra). -/
+free abelian groups on points with values in `genericOver` (R ↦ R[1/p] as a `k`-algebra).
+
+The proof follows [Suslin and Voevodsky, *Singular homology of abstract algebraic varieties*
+(§5, transfer map Tr_{X/S}, p. 70)][suslin-voevodsky1996]. -/
 lemma New.Variety.CutsOutLocus.IsNoetherNormalization.pullback_injective {p : ℕ} {k ι F : Type}
     [Field k] [EmbeddedInQpBar p k] [Field F] {R : CommRingCat} [Algebra R.carrier k] [Finite ι]
     [Algebra k F] {g : ι → CommAlgCat.of k F} {d n : ℕ} {Y : Over (AlgebraicGeometry.Spec R)}

@@ -173,16 +173,12 @@ of g, extended by zero. -/
 @[simp]
 lemma extendGL_mul_inclMatrix :
     (u.extendGL _ g).val * inclMatrix R u = inclMatrix R u * g.val := by
+  rw [mul_inclMatrix]
   ext i j
   rcases em (i ∈ range u) with ⟨k, rfl⟩ | hi
   · simp [inclMatrix, Matrix.mul_apply, Matrix.one_apply]
   · have h_ne (k : r) : i ≠ u k := fun h ↦ hi ⟨k, h.symm⟩
-    rw [Matrix.mul_apply, Finset.sum_eq_single (u j)]
-    · simp [inclMatrix, Matrix.one_apply, Matrix.mul_apply, h_ne,
-        u.coe_extendGL_apply_of_notMem_left g hi]
-    · intro k _ hk
-      simp [inclMatrix, hk]
-    · simp
+    simp [inclMatrix, Matrix.mul_apply, h_ne, u.coe_extendGL_apply_of_notMem_left g hi]
 
 /-- The block of diag(g, 1) with rows and columns in the image of u is g. -/
 lemma submatrix_extendGL :
@@ -328,8 +324,7 @@ lemma orbit_col_inclMatrix (k : Type*) [Field k] (u : r ↪ n) :
   simp only [MulAction.mem_orbit_iff, h_smul, mem_ofPred_eq]
   constructor
   · rintro ⟨g, rfl⟩
-    rw [← mulVec_injective_iff, ← coe_mulVecLin, mulVecLin_mul]
-    exact (mulVec_injective_iff_isUnit.2 g.isUnit).comp (inclMatrix_mulVecLin_injective u k)
+    simpa only [mul_inclMatrix] using! (linearIndependent_cols_of_isUnit g.isUnit).comp u u.inj'
   · intro hs
     obtain ⟨g, hg⟩ := exists_GL_mul_inclMatrix u (b := (of s)ᵀ) (mulVec_injective_iff.2 hs)
     exact ⟨g, congrArg col hg⟩
@@ -383,11 +378,8 @@ lemma cast_index_stabilizer_inclMatrix (u : r ↪ n) :
   have h_reindex : ∏ i ∈ Finset.range M, (1 - (q : ℂ)⁻¹ ^ (N - i)) =
       ∏ i ∈ Finset.Icc (N - M + 1) N, (1 - (q : ℂ)⁻¹ ^ i) := by
     -- Reflect the range of column indices about `N`.
-    have h_lower : N + 1 - M = N - M + 1 := by omega
-    have h_interval : Finset.Ico (N - M + 1) (N + 1) = Finset.Icc (N - M + 1) N := by
-      ext i
-      simp only [Finset.mem_Ico, Finset.mem_Icc, Nat.lt_succ_iff]
-    simpa only [Nat.Ico_zero_eq_range, Nat.sub_zero, h_lower, h_interval] using
+    simpa only [Nat.Ico_zero_eq_range, Nat.sub_zero, Nat.succ_sub h_le,
+      Finset.Ico_add_one_right_eq_Icc] using
       Finset.prod_Ico_reflect (fun i : ℕ ↦ 1 - (q : ℂ)⁻¹ ^ i) 0 (m := M) (n := N)
         (Nat.le_succ_of_le h_le)
   rw [Nat.cast_prod, Finset.prod_congr rfl h_factor, Finset.prod_mul_distrib, Finset.prod_const,

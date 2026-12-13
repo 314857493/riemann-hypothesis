@@ -493,7 +493,10 @@ the rational `ξ` with `z⁻¹ ξ` integral at the finite places, contains a bas
 of `E ^ n`, ordered by length, with `|det z| * ∏ j, ‖y j‖ ^ (2 f) ≤ (2 f n rd) ^ (f n)`. Here
 `‖ξ‖ = frameLength z ξ` is the Euclidean norm of `z⁻¹ ξ` at all infinite places together, `f` is
 the number of infinite places, `n` stands for `card n`, `rd` is the root discriminant and
-`|det z|` the adelic absolute value. Only the upper bound of the theorem is proved. -/
+`|det z|` the adelic absolute value. Only the upper bound of the theorem is proved.
+
+This is a special case of [Bombieri and Vaaler, *On Siegel's Lemma*
+(Theorem 3, p. 18)][bombieri-vaaler1983]. -/
 theorem minkowski_second_theorem :
     ∃ y : Fin (Fintype.card n) → n → E,
       LinearIndependent E y ∧

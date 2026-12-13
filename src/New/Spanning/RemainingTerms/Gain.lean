@@ -542,10 +542,7 @@ lemma exists_sub_one_mul_eq_isotropicFramePair_mul_add {r : ℕ} {p : Matrix �
       ((m - 1) * P * y).col i ∈ colSpan (isotropicFramePair γ') := by
     have h_mem_ker : y.col i ∈ Q.mulVecLin.ker := hy.le ⟨_, y.mulVec_single_one i⟩
     have h_ker : Q *ᵥ y.col i = 0 := LinearMap.mem_ker.1 h_mem_ker
-    have h_eq : ((m - 1) * P * y).col i = (m - 1) *ᵥ P *ᵥ y.col i := by
-      rw [mulVec_mulVec]
-      rfl
-    rw [h_eq]
+    rw [col_mul_eq_mulVec_col, ← mulVec_mulVec]
     exact sub_one_mul_mulVec_mem_colSpan_isotropicFramePair hp hP h_ker
   obtain ⟨w, hw : isotropicFramePair γ' * w = (m - 1) * P * y⟩ :=
     exists_mul_eq_of_range_le h_col

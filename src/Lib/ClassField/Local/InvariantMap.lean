@@ -308,7 +308,10 @@ lemma pairMapH2_classOfInvariant (φ : Γ' →ₜ* Γ) (j : Ω →+* Ω') (hA : 
 `fixedFieldOf V`, sends the class of `r` to the class of `[Γ : V] • r`.
 
 Part of the functoriality of the local invariant: in characteristic 0, restriction to an open
-subgroup multiplies the invariant by the degree, expressed through the inverse map ℚ/ℤ → H². -/
+subgroup multiplies the invariant by the degree, expressed through the inverse map ℚ/ℤ → H².
+
+Reference: [Milne, *Class Field Theory*
+(Chapter III, Theorem 2.1 (diagram (28)))][milne-cft2020]. -/
 lemma _root_.New.Cohomology.resH2_classOfInvariant {r : QZ} :
     (unitsModule Γ).resH2 V (classOfInvariant Γ k A r) =
       classOfInvariant V.toSubgroup (fixedFieldOf V.toSubgroup) A (V.index • r) := by
@@ -340,7 +343,9 @@ lemma resH2_classOfInvariant_eq_zero {r : QZ} (h_kill : V.index • r = 0) :
 is `ℚ/ℤ`.
 
 This is the invariant isomorphism, stated for the inverse map ℚ/ℤ → H²(Γ, Ωˣ) and for `k` henselian
-and discretely valued with finite residue field, complete or not. -/
+and discretely valued with finite residue field, complete or not.
+
+Reference: [Milne, *Class Field Theory* (Chapter III, Theorem 2.1)][milne-cft2020]. -/
 lemma classOfInvariant_bijective : Bijective (classOfInvariant Γ k A) := by
   -- Injectivity is part of `isClassOfInvariant_classOfInvariant`. For surjectivity, a cocycle `x`
   -- is split by an open normal subgroup `W`, and the class of `1 / [Γ : W]` generates the classes

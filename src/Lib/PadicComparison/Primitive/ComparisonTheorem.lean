@@ -56,6 +56,11 @@ primitive comparison. Source: SGA 4, Exp. XIV (Artin), finiteness for proper mor
 Thm 1.1; by duality, Zavyalov arXiv 2301.03821 Appl. 1.3.4.
 
 See also `Lib.PadicComparison.HodgeTate.PeriodMap`.
+
+## References
+
+* [Zavyalov, *Poincaré duality in abstract 6-functor formalisms*
+  (Application 1.3.4 (4))][zavyalov2023]
 -/
 
 @[expose] public section

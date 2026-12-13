@@ -490,7 +490,10 @@ private lemma petersson_constThetaLift_self [WeilData E] (h_rank : 2 < Fintype.c
 * the sum `vacuumSum` of the coefficients `(b(det g) * finMultiplier g ^ N)⁻¹` of the vacuum, with
   `b = charV = X.u1Char * upsilonU1 ^ (N / 2)` and `finMultiplier` the multiplier of the Weil
   representation. Here `g` runs over representatives of the finite points of `U(1)` modulo those
-  integral at every place other than the places of `X` and their conjugates. -/
+  integral at every place other than the places of `X` and their conjugates.
+
+The proof uses [Li, *Non-vanishing theorems for the cohomology of certain arithmetic quotients*
+(§2, Theorem 2.1, p. 184)][li1992]. -/
 theorem inner_thetaLift_constForm_self [WeilData E] (h_rank : 2 < Fintype.card n) :
     inner ℂ (X.descentPair.thetaLift X.fitsParams_descentPair X.constForm)
         (X.descentPair.thetaLift X.fitsParams_descentPair X.constForm) =
@@ -565,7 +568,10 @@ the product of the numbers `q - 1` of the places `X.chosenPlace`, the hook numbe
 `X.descentPair.columnCount`, its dimension, the value `L(k)` and `N(Q) ^ (card n - 1)`. Here
 `L = X.u1Char⁻¹.L X.places` is the `L`-function of the character `x ↦ μ(x / x̄)⁻¹` of `E`, without
 the factors at the places of `X` and their conjugates, and `N(Q)` is the product of the norms of the
-places `X.twistPlace`. -/
+places `X.twistPlace`.
+
+The proof uses [Li, *Non-vanishing theorems for the cohomology of certain arithmetic quotients*
+(§2, Theorem 2.1, p. 184)][li1992]. -/
 lemma LValueData.inner_trivialLift_self_eq_L [WeilData E]
     {k : ℕ} (h_rank : 2 * k = card n) (hk : 1 < k) :
     let C : ℂ := (stdSpace E n).quotMeasure.real ⊤ * (stdSpace E Unit).quotMeasure.real ⊤ /

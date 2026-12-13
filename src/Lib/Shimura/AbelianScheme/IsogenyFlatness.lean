@@ -109,7 +109,10 @@ private lemma comp_eq_zero_of_comp_isIsogeny_eq_zero {k : Type} [CommRing k] [Is
 /-- Let `A` be a commutative group scheme and `B`, `C` abelian schemes over an Artinian ring `k`.
 Let `f : A ⟶ B` be an isogeny and `g : A ⟶ C` a homomorphism that kills every point of the
 kernel of `f` with values in a finite local Noetherian `k`-algebra `S`. Then `g` factors through `f`
-by a homomorphism. -/
+by a homomorphism.
+
+This is a special case of [Edixhoven, van der Geer and Moonen, *Abelian Varieties*
+(Chapter IV, (4.37))][edixhoven-vandergeer-moonen]. -/
 lemma exists_isAdditive_comp_eq_of_isIsogeny {k : Type} [CommRing k] [IsArtinianRing k]
     {A B C : Over (Spec (of k))} [AddObj A] [IsAbelianScheme B] [IsAbelianScheme C] (f : A ⟶ B)
     [f_isog : IsIsogeny f] (g : A ⟶ C) [IsAdditive g]
@@ -314,7 +317,10 @@ private lemma exists_flat_specOver_map_maximalIdeal_eq (B : Over (Spec ⟨R⟩))
   exact ⟨D, inferInstance, inferInstance, inferInstance, u, u_flat, max_eq, D_surj⟩
 
 /-- A locally quasi-finite surjective homomorphism of abelian schemes over a local ring is finite
-and flat, that is, an isogeny. -/
+and flat, that is, an isogeny.
+
+This generalizes [Edixhoven, van der Geer and Moonen, *Abelian Varieties*
+(Chapter V, Proposition (5.2))][edixhoven-vandergeer-moonen]. -/
 lemma isIsogeny_of_locallyQuasiFinite {A B : Over (Spec ⟨R⟩)} [IsAbelianScheme A]
     [IsAbelianScheme B] (f : A ⟶ B) [IsAdditive f]
     (hf_quasi : LocallyQuasiFinite f.left) (hf_surj : Surjective f.left) :

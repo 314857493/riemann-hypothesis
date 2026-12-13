@@ -331,13 +331,12 @@ lemma submoduleIndex_colLattice_dvd_preimageLattice {μ : Type}
     submoduleIndex (colLattice (Ô E) M)
         (intVectors (Ô E) μ ⊓ (colSpan P).restrictScalars (Ô E)) ∣
       submoduleIndex (intVectors (Ô E) α) (preimageLattice (Ô E) M) := by
-  -- Factor `P = M * G` so that `colSpan P ≤ colSpan M`.
-  obtain ⟨G, rfl⟩ := exists_mul_eq_of_range_le h_span
-  refine submoduleIndex_dvd_of_le (M.mulVecLin.restrictScalars (Ô E))
-    (fun x hx ↦ ⟨x, hx, rfl⟩) ?_
-  rintro _ ⟨hx_int, y, rfl⟩
-  exact mem_sup_left ⟨G *ᵥ y, by simpa [preimageLattice, mulVec_mulVec] using hx_int,
-    by simp [mulVec_mulVec]⟩
+  have h_le : colSpan P ≤ colSpan M := by
+    rwa [colSpan, range_mulVecLin, span_le, Set.range_subset_iff]
+  refine submoduleIndex_dvd_of_le (M.mulVecLin.restrictScalars (Ô E)) (fun x hx ↦ ⟨x, hx, rfl⟩) ?_
+  rintro x ⟨hx, hxP⟩
+  obtain ⟨y, rfl⟩ := h_le hxP
+  exact mem_sup_left ⟨y, hx, rfl⟩
 
 /-- Let `k` be finite-adelic, acting on the standard lattice with Gram matrix
 `latticeMiddle.splitGram`. The products of the vectors `k e₁, …, k e_ϱ, k z` with the `e_a` form the

@@ -114,19 +114,17 @@ lemma exists_eichler_mem_latticeStabilizer (a : Fin (𝔰.ϱ + 1)) (r : Ô E) (x
     fun w hw ↦ ?_⟩
   change u.val.val.map (S.reduceAboveM w) = _
   -- The last term of `eichlerMap` carries the factor `star x`, so it vanishes modulo `w`.
-  have h_x (k) : S.reduceAboveM w (star (r • frameImage 1 *ᵥ x) k) = 0 := by
-    simp only [Pi.star_apply, Pi.smul_apply, smul_eq_mul, frameImage_one_mulVec]
+  have h_x : S.reduceAboveM w ∘ star (r • frameImage 1 *ᵥ x) = 0 := by
+    funext k
+    simp only [Function.comp_apply, Pi.star_apply, Pi.smul_apply, frameImage_one_mulVec]
     rcases k with k | ((k | k) | k) <;> simp [Fin.init, hw]
   have h_mul : S.reduceAboveM w ∘
       (star (r • frameImage 1 *ᵥ x) ᵥ* (S.latticeMiddle (Ô E)).splitGram) = 0 := by
-    ext j
-    simp only [Function.comp_apply, Pi.zero_apply, vecMul, dotProduct, map_sum,
-      (S.reduceAboveM w).map_mul, h_x, zero_mul, Finset.sum_const_zero]
+    funext j; rw [Function.comp_apply, RingHom.map_vecMul, h_x, zero_vecMul]
   have h_frame : S.reduceAboveM w ∘ (r • frameImage 1 *ᵥ x) =
       S.reduceAboveM w r • (frameImage 1 *ᵥ S.reduceAboveM w ∘ x) := by
-    ext i
-    simp only [Function.comp_apply, Pi.smul_apply, smul_eq_mul, frameImage_one_mulVec]
-    rcases i with i | ((i | i) | i) <;> simp [Fin.init]
+    funext i
+    simp [RingHom.map_mulVec, frameImage, ← submatrix_map, ← RingHom.mapMatrix_apply]
   have map_vmv (a b : 𝔰.BesselIndex → Ô E) :
       (vecMulVec a b).map (S.reduceAboveM w) =
         vecMulVec (S.reduceAboveM w ∘ a) (S.reduceAboveM w ∘ b) := by

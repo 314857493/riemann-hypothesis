@@ -488,7 +488,10 @@ a split place and to depth-zero types.
 
 Clause (c) is a weak form of what this compatibility (Barnet-Lamb–Gee–Geraghty–Taylor, Caraiani)
 gives together with the description of the inertial parameters of depth-zero representations of
-`GL_n` (see Emerton–Gee–Herzig). -/
+`GL_n` (see Emerton–Gee–Herzig).
+
+This is a special case of [Barnet-Lamb, Gee, Geraghty and Taylor, *Local-global compatibility for
+l=p, II* (Theorem 1.1, p. 170)][barnet-lamb-gee-geraghty-taylor2014]. -/
 lemma New.GaloisRep.Attached.isLabelledAt (hf : f ∈ (stdSpace E n).forms κ) (he : IsEigenform f P)
     (hr : Attached P r) (h_prod_label : HasProductLabel f hw T d c χ t) (hA : IsPlaceOver A w) :
     IsFiniteTypeAt r A ∧
