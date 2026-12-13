@@ -476,20 +476,17 @@ private lemma gluing_comp_sectionOfMaps (c : PadicTest)
   have h_GU {b b' : CommAlg OFlat} (g : b ⟶ b') : G.map (ψc.map g) = U.map (L.map g) := rfl
   apply freeAb.hom_ext
   rintro A ⟨b, ⟨t⟩⟩
-  have h_disc (b : ULift.{1} Bool) (s : ψc (monoidAlg ℚ≥0) ⟶ tilt A) :
-      (sectionOfMaps c _ (fun b ↦ pairProj b.down) x).app A (ofDisc b s) =
-        G.map s (U.map (pairProj b.down) x) :=
-    freeAb.desc_of (Y := twoDiscs ψc) _ _ A ⟨b, ⟨s⟩⟩
-  have h_glue (b : ULift.{1} Bool) (s : ψc (pointOrTorus b) ⟶ tilt A) :
-      (sectionOfMaps c pointOrTorus glueLinear x).app A (FreeAddCommGroup.of ⟨b, ⟨s⟩⟩) =
-        G.map s (U.map (glueLinear b) x) :=
-    freeAb.desc_of (Y := tiltPointsSum pointOrTorus ψc) _ _ A ⟨b, ⟨s⟩⟩
+  have h_section {B : ULift.{1} Bool → CommAlg OFlat}
+      (f : ∀ b, ModuleCat.of OFlat (monoidAlg ℚ≥0 × monoidAlg ℚ≥0) ⟶ L (B b))
+      (b : ULift.{1} Bool) (s : ψc (B b) ⟶ tilt A) :
+      (sectionOfMaps c B f x).app A (FreeAddCommGroup.of ⟨b, ⟨s⟩⟩) = G.map s (U.map (f b) x) :=
+    freeAb.desc_of (Y := tiltPointsSum B ψc) _ _ A ⟨b, ⟨s⟩⟩
   rcases b with ⟨_ | _⟩
   · let t' : ψc (CommAlgCat.of OFlat OFlat) ⟶ tilt A := t
     change (sectionOfMaps c _ (fun b ↦ pairProj b.down) x).app A
         ((gluing ψc).app A (ofPoint t')) =
       (sectionOfMaps c pointOrTorus glueLinear x).app A (ofPoint t')
-    rw [gluing_ofPoint, h_disc, ofPoint, h_glue ⟨false⟩ t', G.map_comp, h_GU]
+    rw [gluing_ofPoint, ofDisc, h_section, ofPoint, h_section, G.map_comp, h_GU]
     change G.map t' (U.map (L.map (evalZero (CommAlgCat.of OFlat OFlat)))
         (U.map (pairProj false) x)) =
       G.map t' (U.map (pairProj false ≫ L.map (evalZero (CommAlgCat.of OFlat OFlat))) x)
@@ -499,7 +496,7 @@ private lemma gluing_comp_sectionOfMaps (c : PadicTest)
     change (sectionOfMaps c _ (fun b ↦ pairProj b.down) x).app A
         ((gluing ψc).app A (ofTorus t')) =
       (sectionOfMaps c pointOrTorus glueLinear x).app A (ofTorus t')
-    rw [gluing_ofTorus, map_sub, h_disc, h_disc, ofTorus, h_glue ⟨true⟩ t',
+    rw [gluing_ofTorus, map_sub, ofDisc, ofDisc, h_section, h_section, ofTorus, h_section,
       G.map_comp, G.map_comp, h_GU, h_GU]
     change G.map t' (U.map (L.map (discToTorus (-coeHom))) (U.map (pairProj false) x)) -
         G.map t' (U.map (L.map (discToTorus coeHom)) (U.map (pairProj true) x)) =
