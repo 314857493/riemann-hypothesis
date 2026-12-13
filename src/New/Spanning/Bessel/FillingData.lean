@@ -393,7 +393,7 @@ private lemma exists_stationary_besselBallVolume_le (v : D.Φ) {l : HCParam (D.s
     (h_rank := D.rank_add_le_cube) (h_excess := D.rank_sq_mul_log_le)
   refine ⟨x, hx, ?_⟩
   rw [pow_mul]
-  exact besselBallVolume_le_of_period x h_cont h_gap (by positivity) h_coef h_period
+  exact besselBallVolume_le_of_period x h_cont h_gap h_coef h_period
 
 /-- A cut pair `(F, besselCut D.b F)` for an irreducible representation `rep`, fixed by convolution
 with the discrete-series kernel of `l = toHCParam (D.signsY 0 ·) (D.paramW v)`, satisfies the Schur
