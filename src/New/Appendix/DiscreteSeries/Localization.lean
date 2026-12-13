@@ -135,14 +135,10 @@ lemma norm_sq_add_re_trace_le (g : USign ε) (a C : ℝ) (v w : n → ℤ)
 lemma norm_sub_one_sq (g : USign ε) :
     ‖(g : Matrix n n ℂ) - 1‖ ^ 2 =
       2 * ‖noncompactPart ε g‖ ^ 2 - 2 * ((g : Matrix n n ℂ) - 1).trace.re := by
-  set x : Matrix n n ℂ := (g : Matrix n n ℂ) - 1
-  set y : Matrix n n ℂ := noncompactPart ε g
-  have h_row (i : n) : ∑ j : n, ‖x i j‖ ^ 2 = 2 * ∑ j : n, ‖y i j‖ ^ 2 - 2 * (x i i).re := by
-    linarith only [two_mul_re_sub_one_apply g i]
-  calc ‖x‖ ^ 2 = ∑ i : n, ∑ j : n, ‖x i j‖ ^ 2 := frobenius_norm_sq_eq_sum_norm_sq x
-    _ = ∑ i : n, (2 * ∑ j : n, ‖y i j‖ ^ 2 - 2 * (x i i).re) := sum_congr rfl fun i _ ↦ h_row i
-    _ = 2 * ‖y‖ ^ 2 - 2 * x.trace.re := by
-      simp [frobenius_norm_sq_eq_sum_norm_sq, trace, re_sum, mul_sum, sum_sub_distrib]
+  -- Sum the diagonal relations for all rows.
+  have h_trace := congrArg (fun f : n → ℝ ↦ ∑ i, f i) (funext (two_mul_re_sub_one_apply g))
+  simp only [sum_sub_distrib, ← mul_sum, ← re_sum, ← frobenius_norm_sq_eq_sum_norm_sq] at h_trace
+  simp only [trace, diag_apply, h_trace, sub_sub_cancel]
 
 /-- Left multiplication by `signMatrix ε` preserves the Frobenius norm of a matrix. -/
 lemma norm_signMatrix_mul (A : Matrix n n ℂ) : ‖signMatrix ε * A‖ = ‖A‖ :=
