@@ -798,7 +798,8 @@ lemma Hom.card_eq_card_comap_mul_card_map (hι : Injective ι) (h_exact : Exact 
     Subtype.ext (hι.comp_left (congrArg Subtype.val h))
   have h_exact_Z1 : Exact ⇑ι.mapZ1 ⇑π.mapZ1 := by
     refine Exact.of_comp_of_mem_range ?_ ?_
-    · exact funext fun a ↦ Subtype.ext (funext fun x ↦ h_exact.apply_apply_eq_zero (a.val x))
+    · -- A cocycle `ι ∘ a` goes to `π ∘ ι ∘ a = 0`.
+      exact funext fun a ↦ Subtype.ext (funext fun x ↦ h_exact.apply_apply_eq_zero (a.val x))
     · -- If `π ∘ c = 0`, every value of `c` comes from `M`, and the chosen preimages form a cocycle.
       intro c h_zero
       have h_pt (x : Γ) : ∃ m : M, ι m = (c : Γ → N) x :=
