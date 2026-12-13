@@ -289,13 +289,6 @@ theorem card_reducedImage_besselU : Nat.card (S.reducedImage besselU) = S.unipot
         simp [S.card_chosenPlaces, mul_pow, ← pow_mul, mul_comm (besselUnitriangularExp 𝔰)]
     _ = S.unipotentOrder := rfl
 
-/-- If the image `S.inclHFin k` of an element `k` of the unitary group of `X₀` preserves the
-lattice, then its reduction lies in `H̄ = S.reducedImage besselH`. -/
-lemma reduction_inclHFin_mem_reducedImage_besselH {k : Gf E 𝔰.κ}
-    (hk : S.inclHFin k ∈ S.latticeStabilizer) :
-    S.reduction ⟨S.inclHFin k, hk⟩ ∈ S.reducedImage besselH :=
-  ⟨⟨S.inclHFin k, hk⟩, inclHFin_mem_besselH k, rfl⟩
-
 /-- An element of the stabiliser of the lattice lies in the principal congruence subgroup
 `S.principalLevel` if and only if it reduces to `1` at all chosen places. -/
 lemma coe_mem_principalLevel_iff_reduction_eq_one {k : S.latticeStabilizer} :
@@ -308,16 +301,12 @@ lemma coe_mem_principalLevel_iff_reduction_eq_one {k : S.latticeStabilizer} :
 theorem relIndex_comap_principalLevel :
     (S.principalLevel.comap S.inclHFin).relIndex (S.latticeStabilizer.comap S.inclHFin) =
       Nat.card (S.reducedImage besselH) := by
-  -- The subgroup is the kernel of the reduction, whose image is `H̄`.
-  let reduce := S.reduction.comp (S.inclHFin.subgroupComap S.latticeStabilizer)
-  refine (congrArg Subgroup.index (a₂ := reduce.ker) (Subgroup.ext fun k ↦
-    S.coe_mem_principalLevel_iff_reduction_eq_one (k := ⟨S.inclHFin k, k.property⟩))).trans ?_
-  suffices reduce.range = S.reducedImage besselH by rw [Subgroup.index_ker, this]
-  ext s
-  refine ⟨fun ⟨k, hk⟩ ↦ hk ▸ S.reduction_inclHFin_mem_reducedImage_besselH k.property, ?_⟩
-  rintro ⟨⟨x, hx⟩, hx_mem, rfl⟩
-  obtain ⟨k, rfl⟩ : x ∈ S.inclHFin.range := range_inclHFin.ge hx_mem
-  exact ⟨⟨k, hx⟩, rfl⟩
+  -- Intersect the lattice stabilizer with the image of `inclHFin`, then take its reduction.
+  rw [Subgroup.relIndex_comap, Subgroup.map_comap_eq, range_inclHFin,
+    ← Subgroup.subgroupOf_map_subtype, principalLevel,
+    Subgroup.relIndex_map_map_of_injective _ _ S.latticeStabilizer.subtype_injective,
+    Subgroup.relIndex_ker]
+  rfl
 
 /-- The reductions `Ū` and `H̄` of the integral points of `besselU` and `besselH` at the chosen
 places meet in the identity only. -/
