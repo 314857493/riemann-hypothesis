@@ -772,16 +772,14 @@ lemma _root_.New.gramForm_mem_embValRing {g : Gf E n} {u v : WeylIndex n κ → 
     simpa only [weylGauge, map_inv_weightEmbedding_comp_conj, x, a] using hu
   have hy : ‖y‖ ≤ 1 := by simpa [weylGauge, a, y, Pi.inv_def] using hv
   -- The two matrices cancel in the pairing, because they are adjoint for `G`.
-  have h_pairing : x ⬝ᵥ G *ᵥ y = j.ιₚ (gramForm u v) :=
-    calc x ⬝ᵥ G *ᵥ y
-      _ = (j.ιₚ.comp conj ∘ u) ⬝ᵥ
-          ((weylRep κ e fun τ ↦ transposeGL (a τ))ᵀ * G * weylRep κ e a⁻¹) *ᵥ (j.ιₚ ∘ v) := by
-        simp [x, y, ← vecMul_transpose, ← dotProduct_mulVec, Matrix.mul_assoc]
-      _ = (j.ιₚ.comp conj ∘ u) ⬝ᵥ G *ᵥ (j.ιₚ ∘ v) := by
-        rw [← weylGramOver_mul_weylRep, Matrix.mul_assoc, ← map_mul, mul_inv_cancel, map_one,
-          mul_one]
-      -- `j` passes through the pairing, since `G` has integer entries.
-      _ = j.ιₚ (gramForm u v) := by simp [G, gramForm_apply, dotProduct, mulVec]
+  have h_cancel : (weylRep κ e fun τ ↦ transposeGL (a τ))ᵀ * G * weylRep κ e a⁻¹ = G := by
+    rw [← weylGramOver_mul_weylRep, Matrix.mul_assoc, ← map_mul, mul_inv_cancel, map_one,
+      mul_one]
+  have h_pairing : x ⬝ᵥ G *ᵥ y = j.ιₚ (gramForm u v) := by
+    unfold x y
+    rw [← vecMul_transpose, ← dotProduct_mulVec, mulVec_mulVec, mulVec_mulVec, h_cancel]
+    -- `j` passes through the pairing, since `G` has integer entries.
+    simp [G, gramForm_apply, dotProduct, mulVec]
   -- The vectors `x`, `y` and the Gram matrix have integral entries.
   change j.ιₚ (gramForm u v) ∈ NormedField.valuation.integer
   rw [← h_pairing]
