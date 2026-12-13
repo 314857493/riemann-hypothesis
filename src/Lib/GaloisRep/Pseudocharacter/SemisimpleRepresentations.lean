@@ -463,7 +463,8 @@ lemma New.IsTraceNondeg.exists_cancel_chars [DecidableEq n] [CharZero k]
     (fun g ↦ by simp [ρ, h_trace])
   -- Put the subrepresentation with character `T` in coordinates indexed by `n`.
   let e : σ.toSubmodule ≃ₗ[k] (n → k) := LinearEquiv.ofFinrankEq _ _ (by
-    simp only [Representation.finrank_semisimplification, Module.finrank_fintype_fun_eq_card] at hdim ⊢
+    simp only [Representation.finrank_semisimplification,
+      Module.finrank_fintype_fun_eq_card] at hdim ⊢
     omega)
   let action : Representation k G (n → k) := (e.conjAlgEquiv k).toMonoidHom.comp σ.toRepresentation
   have equiv : σ.toRepresentation.Equiv action := .mk e fun g ↦ by
