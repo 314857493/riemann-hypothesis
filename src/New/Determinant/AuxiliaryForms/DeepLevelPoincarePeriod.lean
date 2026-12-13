@@ -657,9 +657,9 @@ lemma New.Exchange.tsum_div_norm_pow_le_of_separated {ι X : Type*} [NormedAddCo
 
 /-- Integrability and decay bound for one coset term of a Poincaré series of deep level against a
 measurable function `F` with an almost-everywhere bound. If `y` is the last column of `γ` and some
-translate of `γ` meets the principal level `a ≠ 0`, then the `γ`-term is integrable and its `L¹` norm is
-at most the volume of `principalLevel n a` times `sliceConst A α ω * S * (d / ‖c‖) ^ A`, where `c` is the
-archimedean coordinate vector of `y` after moving by `x ⊕ 1`. -/
+translate of `γ` meets the principal level `a ≠ 0`, then the `γ`-term is integrable and its `L¹`
+norm is at most the volume of `principalLevel n a` times `sliceConst A α ω * S * (d / ‖c‖) ^ A`,
+where `c` is the archimedean coordinate vector of `y` after moving by `x ⊕ 1`. -/
 private lemma New.Exchange.integral_norm_poincareKernel_mul_le {E n : Type} {s : n → ℤˣ} [Field E]
     [CMType E] [Fintype n] [DecidableEq n] {V : Space E n s} [HasEnoughRootsOfUnity E 5040]
     {F : G E s → ℂ} {S : ℝ} {a : NumberField.RingOfIntegers E} {A : ℕ} {d : ℝ}
@@ -700,16 +700,14 @@ private lemma New.Exchange.integral_norm_poincareKernel_mul_le {E n : Type} {s :
     grw [div_le_iff₀ hd_pos, column_le, hd]
   obtain ⟨kernel_int, kernel_le⟩ :=
     integral_norm_poincareKernel_le ha hA_sq h_gap ω α hk (div_pos col_pos hd_pos) norm_transl_ge
-  obtain ⟨g, hg⟩ := hS.exists
-  have S_nonneg : 0 ≤ S := (norm_nonneg (F g)).trans hg
+  have S_nonneg : 0 ≤ S := hS.exists.elim fun g hg ↦ (norm_nonneg _).trans hg
   have term_int : Integrable fun h : G E s ↦ kernel h * F h :=
     kernel_int.mul_bdd hF_meas hS
   refine ⟨term_int, ?_⟩
   calc
     ∫ h, ‖kernel h * F h‖ ≤ ∫ h, ‖kernel h‖ * S :=
-      integral_mono_ae term_int.norm (kernel_int.norm.mul_const S) (by
-        filter_upwards [hS] with h hh
-        grw [norm_mul, hh])
+      integral_mono_ae term_int.norm (kernel_int.norm.mul_const S) <|
+        hS.mono fun h hh ↦ (norm_mul _ _).trans_le (mul_le_mul_of_nonneg_left hh (norm_nonneg _))
     _ ≤ volume.real (principalLevel n a : Set (Gf E n)) * sliceConst A α ω * S *
         (d / ‖col‖) ^ A := by
       grw [integral_mul_const, kernel_le, inv_div, mul_right_comm]
@@ -877,8 +875,8 @@ lemma New.Exchange.norm_poincare_period_sub_le {E n : Type} {s : n → ℤˣ} [F
   -- the decay: the product of the local operator norms of `transl γ h` is at least `‖col γ‖ / d`
   have term_bound (γ : supp) :
       Integrable (term γ) ∧ ∫ h, ‖term γ h‖ ≤ vol * sliceConst A α ω * S * (d / ‖col γ‖) ^ A :=
-    integral_norm_poincareKernel_mul_le hF.continuous.aestronglyMeasurable (.of_forall hS) ha hA_sq h_gap hd
-      d_pos ω α x (hy γ) (hk γ)
+    integral_norm_poincareKernel_mul_le hF.continuous.aestronglyMeasurable (.of_forall hS) ha hA_sq
+      h_gap hd d_pos ω α x (hy γ) (hk γ)
   -- the sum over `Z.Γ` is a sum over cosets in `supp` and elements of `V.Γ`
   have tsum_eq (h : G E s) : ∑' γ : Z.Γ, term γ h = ∑' q : supp × V.Γ, term q.1 (q.2 * h) :=
     tsum_poincareKernel_mul_eq_cosets hF (translatedCoeff l α ω) a x hC h
