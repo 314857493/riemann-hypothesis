@@ -211,7 +211,7 @@ lemma lineFinFactor_congr {a a' : 𝔸f E} (ha : a ∈ Ô E) (ha' : a' ∈ Ô E)
     h_eq w (by simp)
   have h_eval_star : evalPlaces 𝔠.ramifiedPlaces (star a') = evalPlaces 𝔠.ramifiedPlaces (star a) :=
     funext fun w ↦ by simp [evalPlaces, evalAt_apply, finAdele_star_apply, h_eq]
-  have h_int := idem_mem_Ô (conjClosure (𝔠.ramifiedPlaces : Set (FinPlace E)))ᶜ
+  have h_int : idem (conjClosure (𝔠.ramifiedPlaces : Set (FinPlace E)))ᶜ ∈ Ô E := idem_mem_Ô _
   rw [lineFinFactor, lineFinFactor, ite_eq_left (mul_mem h_int ha), ite_eq_left (mul_mem h_int ha'),
     h_eval, h_eval_star]
 
