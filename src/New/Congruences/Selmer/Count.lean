@@ -383,7 +383,10 @@ primes, `len Z(∅) + (#S' + f) len (T / a) ≤ len Sel^* + len (T / a) + ∑_{v
 the local conditions `T.localRelations` and the ties on `J`, and `Z(∅)` is the module of cocycles
 with values in `T / a`, unramified outside `S'`, whose restriction at `A v` lies in `L_v` for all
 `v ∈ S'`. Further, `f` is the number of infinite places of `E` and `Sel^*` is the dual Selmer module
-`T.dualSelmer` of relations off `R \ {P₀, P̄₀}`. -/
+`T.dualSelmer` of relations off `R \ {P₀, P̄₀}`.
+
+This is a special case of [Darmon, Diamond and Taylor, *Fermat's Last Theorem*
+(Theorem 2.19)][darmon-diamond-taylor1995]. -/
 lemma exists_length_cocycles_le (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x)
     (hV : ∀ g : Gal(Ω/E), V i g ↔ reduceModPow ℓ M T.ρ g = 1) (hN : M < N) (ha : a ∣ ℓ ^ M)
     (A : ∀ v : FinPlace E, {A : ClosurePlace // IsPlaceOver A v}) :

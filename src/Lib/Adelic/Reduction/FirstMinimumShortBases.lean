@@ -68,6 +68,13 @@ forms in Banaszczyk, Math. Ann. 296 (1993), and Miller-Stephens-Davidowitz, Kiss
 transference theorems from generalized tail bounds, SIAM J. Discrete Math. 33 (2019).
 
 See also `Lib.Adelic.AutomorphicForms.Cuspidality` and `Lib.Adelic.Reduction.FiniteVolume`.
+
+## References
+
+* [Banaszczyk, *New bounds in some transference theorems in the geometry of numbers*
+  (§2, (2.2) Theorem, p. 632)][banaszczyk1993]
+* [Miller and Stephens-Davidowitz, *Kissing numbers and transference theorems from generalized tail
+  bounds* (Theorem 3.2 (ℓ2 transference bound))][miller-stephens-davidowitz2019]
 -/
 
 @[expose] public section
@@ -168,7 +175,11 @@ vectors of its dual (the `y` with `⟪y, x⟫ ∈ ℤ` for all `x ∈ Λ`) have 
 every vector `u` lies within distance `m ^ 2 / ρ` of some vector of `Λ`.
 
 Known result: the Lagarias–Lenstra–Schnorr transference theorem for the covering radius of a
-lattice against its dual's first minimum, here with a weaker constant. -/
+lattice against its dual's first minimum, here with a weaker constant.
+
+This is a special case of [Lagarias, Lenstra and Schnorr, *Korkin-Zolotarev bases and successive
+minima of a lattice and its reciprocal lattice*
+(Theorem 2.5, p. 337)][lagarias-lenstra-schnorr1990]. -/
 lemma weak_transference_covering_radius (Λ : Submodule ℤ E) [Module.Finite ℝ E] {ρ : ℝ}
     (hρ : 0 < ρ) (h_dual : ∀ y ∈ dualSubmodule (innerₗ E) Λ, y ≠ 0 → ρ ≤ ‖y‖) (u : E) :
     ∃ x ∈ Λ, ‖u - x‖ ≤ finrank ℝ E ^ 2 / ρ := by

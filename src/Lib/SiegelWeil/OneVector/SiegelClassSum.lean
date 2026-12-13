@@ -72,6 +72,11 @@ a splitting character and a self-dual rank-one lattice. It is derived from Siege
 vectors of norm one and a Gauss sum bound. Source: W. T. Gan, J. Hanke, J.-K. Yu, On an exact mass
 formula of Shimura, Duke Math. J. 107 (2001); M. Kirschmer, Definite quadratic and hermitian forms
 with small class number (2016), 4.2.7, 4.2.9.
+
+## References
+
+* [Kirschmer, *Definite quadratic and hermitian forms with small class number*
+  (Proposition 4.2.7 (Siegel's mass formula))][kirschmer2016]
 -/
 
 @[expose] public section
@@ -179,7 +184,10 @@ The zero terms along the isotropic lines of `l + j⁻¹ β k` (the splittings `s
 Schrödinger function `Ψ` (slices for `hyperbolicSplitting`), the integral over the unitary quotient
 (for `quotMeasure`) of the theta value of `ω(1, h) f`, which is `splitWeil (1, h) f`, equals the
 total measure times the sum of `Ψ(0)` and these zero terms, which are computed in
-`zeroTerm_shearSplitting`. -/
+`zeroTerm_shearSplitting`.
+
+This is a special case of [Weil, *Sur la formule de Siegel dans la théorie des groupes
+classiques* (n° 52, Théorème 5, pp. 76–77)][weil1965]. -/
 lemma New.SiegelWeil.siegel_weil_one_vector [WeilData E] [DecidableEq κ] (h_card : 3 ≤ card κ) :
     (Summable fun β : maximalRealSubfield E ↦
       ‖(lagrangian (shearSplitting β)).zeroTerm (stdSpace E κ)‖) ∧
@@ -805,7 +813,10 @@ of `Φ₀(x) ψ_f(z (x* x - α) / 2)` over the finite vectors `x` and the self-a
 with the codifferent of volume `1` and `Ô` of volume `volÔ E`.
 
 This is Siegel's formula for the mean number of vectors of given norm (Weil's Siegel–Weil formula
-for one vector, value by value), for the definite form `x* x` of rank at least 3 over a CM field. -/
+for one vector, value by value), for the definite form `x* x` of rank at least 3 over a CM field.
+
+This is a special case of [Weil, *Sur la formule de Siegel dans la théorie des groupes
+classiques* (n° 52, Théorème 5, formula (41), p. 77)][weil1965]. -/
 lemma New.classSum_eq_mul_normDensity [WeilData E] [DecidableEq κ] (h_card : 3 ≤ card κ)
     (K : Subgroup (Gf E κ)) [hK : IsLevel K]
     (Φ₀ : LocallyConstant (κ → 𝔸f E) NNReal)

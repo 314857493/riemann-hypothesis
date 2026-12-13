@@ -288,9 +288,10 @@ lemma PolyKillsAt.of_dvd {s : Gal(Ω/E)} {P Q : (PadicAlgCl ℓ)[X]} (hP : PolyK
 of finite type (trivial on inertia near `1` away from `ℓ`, potentially crystalline above `ℓ`) and
 `X - 1` kills every element of inertia.
 
-A case of the Weil–Deligne criterion for unramified, resp. crystalline, representations (Fontaine;
-Brinon–Conrad). Here finite type replaces vanishing monodromy, and `X - 1` killing each inertial
-element replaces trivial inertia action. -/
+A case of the Weil–Deligne criterion for unramified, resp. crystalline, representations
+([Fontaine, *Représentations ℓ-adiques potentiellement semi-stables* (Exposé VIII, 2.3.3 (c),
+p. 337)][fontaine1994-potentiellement]; Brinon–Conrad). Here finite type replaces vanishing
+monodromy, and `X - 1` killing each inertial element replaces trivial inertia action. -/
 lemma isGoodAt_iff : IsGoodAt r A ↔
     IsFiniteTypeAt r A ∧ ∀ s ∈ inertiaGroup Gal(Ω/E) A, PolyKillsAt r A s (X - 1) := by
   refine ⟨fun ⟨h_unr, h_crys⟩ ↦ ?_, fun ⟨h_fin, h_kill⟩ ↦ ?_⟩
@@ -895,7 +896,10 @@ include h_emb hν hν_inertia hρ
 
 /-- Let `𝒥.toGp` be an open embedding and `ν` a continuous character of `Γ`, trivial on inertia near
 `1`. If `ρ` acts on a commutative `ℚ̄_p`-algebra `T` by the scalars `ν g`, then `ρ` is potentially
-crystalline. -/
+crystalline.
+
+This is a special case of [Conrad, *Lifting global representations with local properties*
+(Proposition B.4(i), p. 35)][conrad2011]. -/
 lemma IsPotentiallyCrystalline.of_unramified_char : IsPotentiallyCrystalline ρ := by
   obtain ⟨O, y, hy, -, h_near⟩ := exists_period_of_character h_emb hν hν_inertia
   exact isPotentiallyCrystalline_of_period hρ hy h_near
@@ -903,7 +907,10 @@ lemma IsPotentiallyCrystalline.of_unramified_char : IsPotentiallyCrystalline ρ 
 omit [Algebra ℤ_[p] T] [IsScalarTower ℤ_[p] (PadicAlgCl p) T] in
 /-- Let `𝒥.toGp` be an open embedding and `ν` a continuous character of `Γ`, trivial on inertia near
 `1`. If `ρ` acts on a commutative `ℚ̄_p`-algebra `T` by the scalars `ν g`, then `ρ` has the jumps
-(Hodge–Tate weights with multiplicity) of the trivial representation on `T`. -/
+(Hodge–Tate weights with multiplicity) of the trivial representation on `T`.
+
+This is a special case of [Conrad, *Lifting global representations with local properties*
+(Proposition B.3, p. 33)][conrad2011]. -/
 lemma jump_eq_jump_one_of_unramified_char : jump ρ = jump (1 : Γ →* End (PadicAlgCl p) T) := by
   obtain ⟨O, y, hy, -, h_near⟩ := exists_period_of_character h_emb hν hν_inertia
   exact jump_eq_jump_one_of_period hρ hy h_near

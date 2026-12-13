@@ -520,7 +520,10 @@ omit [DecidableEq n] in
 /-- Suppose that the linear map `b` multiplies the coordinates at the place `w` by
 `conj (Φ w traceOne)`, where `traceOne` is `c₀ : E` with `c₀ + c̄₀ = 1`. The theta functions for
 the image `realLattice E n` of `𝔞₀ⁿ` in `ℂ^(Φ × n)`, the standard Hermitian form and the canonical
-multiplier of `b` form a space of dimension `1`, as this lattice is unimodular. -/
+multiplier of `b` form a space of dimension `1`, as this lattice is unimodular.
+
+This is a special case of [Beauville, *Theta functions, old and new*
+(§3.4, Theorem 3.5, p. 112)][beauville2013]. -/
 lemma finrank_thetaSpace_realLattice
     {b : (InfinitePlace E × n → ℂ) →L[ℂ] InfinitePlace E × n → ℂ}
     (hb : ∀ (u : InfinitePlace E × n → ℂ) (x : InfinitePlace E × n),
@@ -541,7 +544,11 @@ lemma finrank_thetaSpace_realLattice
 /-- Let `V` be a standard space over the CM field `E` (all signs `+1`, point the identity matrix).
 A function `F` on `ℂ^(Φ × n)` is a theta function for the lattice `𝔞₀ⁿ` of `Eⁿ`, that is, entire
 and fixed by its signed translations, exactly when it is a multiple of the theta function of the
-vacuum vector of `V`. -/
+vacuum vector of `V`.
+
+This is a special case of [Beauville, *Theta functions, old and new*
+(§3.5 (Comments), p. 114)][beauville2013]. The proof uses [Beauville, *Theta functions, old and
+new* (§3.4, Theorem 3.5, p. 112)][beauville2013]. -/
 theorem Space.isThetaFunction_iff_exists_smul_entireTheta :
     IsThetaFunction (idealLattice E n) F ↔ ∃ c : ℂ, c • entireTheta V.vacElem = F := by
   -- The theta functions are those of the Hermitian form `B` on `ℂ^(Φ × n)` for the image of `𝔞₀ⁿ`.

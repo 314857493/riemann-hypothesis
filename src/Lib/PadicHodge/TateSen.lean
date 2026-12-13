@@ -55,7 +55,10 @@ namespace New.Period
 
 /-- Tate's theorem: if `χ(g) ^ u • g • x = χ(g) ^ v • x` for all `g` near `1` in `Gal(ℚ̄_p/ℚ_p)`,
 with `χ` the cyclotomic character and integers `u ≠ v`, then `x = 0` in `ℂ_p`. This is
-`H⁰(U, ℂ_p(u - v)) = 0` for every open subgroup `U`, as the relation is asked only near `1`. -/
+`H⁰(U, ℂ_p(u - v)) = 0` for every open subgroup `U`, as the relation is asked only near `1`.
+
+This is a special case of [Brinon and Conrad, *CMI Summer School notes on p-adic Hodge theory
+(preliminary version)* (Theorem 2.2.7 (Tate–Sen), p. 15)][brinon-conrad2009]. -/
 lemma tate_eq_zero_of_cyclotomicGp_twist {p : ℕ} [ThePrime p] {x : ℂ_[p]} {u v : ℤ}
     (hu : u ≠ v)
     (hx : ∀ᶠ g : Gp p in nhds 1, (cyclotomicGp g ^ u).val • g • x = (cyclotomicGp g ^ v).val • x) :
@@ -202,7 +205,11 @@ lemma eq_zero_of_twist_fixed_nearOne {x : ℂ_[p]} {u : ℤ} (hu : u ≠ 0)
       exact hg)))
 
 /-- Ax–Sen–Tate: if `j : Γ → G_p` has open image, an element of `ℂ_p` fixed by every `j(g)` lies
-in the subfield `K` of `ℚ̄_p` fixed by that image. -/
+in the subfield `K` of `ℚ̄_p` fixed by that image.
+
+This is a special case of [Brinon and Conrad, *CMI Summer School notes on p-adic Hodge theory
+(preliminary version)* (Theorem 2.2.7 (Tate–Sen), p. 15)][brinon-conrad2009]; [Fontaine and
+Ouyang, *Theory of p-adic Galois representations* (Proposition 3.8, p. 43)][fontaine-ouyang]. -/
 lemma exists_mem_localFieldOf_of_forall_smul_eq {x : ℂ_[p]}
     (hx : ∀ g : Γ, 𝒥.toGp g • x = x) : ∃ a ∈ localFieldOf Γ, x = a := by
   -- by Ax's theorem `x` is algebraic
@@ -213,7 +220,10 @@ lemma exists_mem_localFieldOf_of_forall_smul_eq {x : ℂ_[p]}
 open BdRPlus Algebra IsDiscreteValuationRing IsFractionRing Submodule algebraMap
 
 /-- The period `tPeriod` is a prime element of B_dR⁺: it is associated to the prime `ξ = xi` of
-B_dR⁺, which divides exactly the `y` with `thetaBdR y = 0`. -/
+B_dR⁺, which divides exactly the `y` with `thetaBdR y = 0`.
+
+Reference: [Brinon and Conrad, *CMI Summer School notes on p-adic Hodge theory (preliminary
+version)* (Proposition 4.4.8, p. 62)][brinon-conrad2009]. -/
 lemma prime_tPeriod : Prime tPeriod := associated_xi_tPeriod.prime prime_xi
 
 /-- The period `tPeriod` as a unit of the field `B_dR`. -/
@@ -343,7 +353,10 @@ lemma BdR.exists_sub_mem_of_smul_sub_mem (S : Submodule BdRPlus BdR) {x : BdR}
   simpa [h_res] using isUnit_iff.mp h_unit
 
 /-- The `toGp : Γ →* G_p` invariants in `B_dR` are images from `localFieldOf Γ`, the fixed field
-of `toGp Γ` in `ℚ̄_p`. -/
+of `toGp Γ` in `ℚ̄_p`.
+
+Reference: [Brinon and Conrad, *CMI Summer School notes on p-adic Hodge theory (preliminary
+version)* (Theorem 4.4.13, p. 64)][brinon-conrad2009]. -/
 lemma BdR.exists_eq_of_forall_smul_eq (hx : ∀ g : Γ, toGp g • x = x) :
     ∃ a : localFieldOf Γ, x = (a.val : BdR) :=
   (BdR.exists_sub_mem_of_smul_sub_mem Γ ⊥ fun g ↦ sub_eq_zero.mpr (hx g)).imp

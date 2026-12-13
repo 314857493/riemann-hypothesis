@@ -118,7 +118,10 @@ first are the multiset `J` at the second. Then the rank of the module of crystal
 is `rank L` plus the number of negative jumps, summed over the distinct embeddings `ι⁻¹ ∘ g⁻¹ ∘ e`
 of `E`.
 
-A case of the Bloch–Kato rank formula for crystalline cocycles. -/
+A case of the Bloch–Kato rank formula for crystalline cocycles.
+
+The proof uses [Bellaïche, *An introduction to the conjecture of Bloch and Kato*
+(Proposition 2.8, p. 24)][bellaiche2009]. -/
 lemma finrank_crysCocycles_eq_add_neg_jumps {E : Type*} [Field E] [CMFieldWithRoot5040 E]
     {e : E →+* PadicAlgCl ℓ} [PadicIso ℓ] (h_group : IsCompletionGroup e 𝒥.toGp)
     (h_crys : IsPotentiallyCrystalline L.ρ) {J : (E →+* ℂ) → Multiset ℤ}

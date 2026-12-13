@@ -314,7 +314,10 @@ theorem exists_hasGramDensity :
       by simpa only [h_const] using hW.succ e φ_vol (apply_gramCoords_joinCol e φ_apply)⟩
 
 /-- The compact unitary group `U(n)` has total mass one for the measure `New.haarU 1`, which is
-the `volume` of `U 1`. -/
+the `volume` of `U 1`.
+
+This is a special case of [Macdonald, *The volume of a compact Lie group*
+(§1, formulas (1) and (2), p. 93)][macdonald1980]. -/
 instance isProbabilityMeasure_haarU :
     IsProbabilityMeasure (volume : Measure (U (1 : Matrix n n ℂ))) where
   measure_univ := by

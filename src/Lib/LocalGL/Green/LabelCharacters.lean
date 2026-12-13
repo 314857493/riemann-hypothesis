@@ -218,7 +218,10 @@ irreducible and distinct: the class functions Ξ_c attached to labels of one deg
 
 This corresponds to the Deligne–Lusztig orthogonality formula, restricted to GL_r and to the class
 functions Ξ_c of labels of degree r, which are defined by Green's formula rather than by
-Deligne–Lusztig induction. -/
+Deligne–Lusztig induction.
+
+This is a special case of [Green, *The characters of the finite general linear groups*
+(Theorem 14, p. 443)][green1955]. -/
 lemma rankInner_labelChar (c' : k[X]) (hc' : IsLabel r c') :
     rankInner r (labelChar T c) (labelChar T c') = if c = c' then 1 else 0 := by
   -- Induct on the factors of `c`. A factor `greenTau T P` moves to the right as the derivation
@@ -254,7 +257,10 @@ end Label
 k, with an injective multiplicative character T : K → ℂ. Let c be a label of degree |n|, i.e. a
 monic squarefree polynomial of degree |n| with nonzero constant term. Then Green's class function
 Ξ_c, evaluated on GL_n(k), is an irreducible character. Ξ_c is the parabolic-induction product of
-τ_P over the monic irreducible factors P of c. -/
+τ_P over the monic irreducible factors P of c.
+
+This is a special case of [Green, *The characters of the finite general linear groups*
+(Theorem 13, p. 439)][green1955]. -/
 lemma IsLabel.isIrreducibleChar_labelChar (hc : IsLabel (Fintype.card n) c) :
     IsIrreducibleChar ((labelChar T c).evalGL (n := n)) := by
   -- `labelChar T c` is a virtual character, as it has a lift over `ℤ` along `k/k`: the Brauer lift

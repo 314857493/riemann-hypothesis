@@ -846,7 +846,10 @@ lemma Space.lintegral_encard_ne_top {t : Type*} [Fintype t] {Ω : Set (Matrix n 
 /-- The quotient `V.Γ \ G` of the adelic unitary group by its rational points has finite volume.
 
 This is the finite volume theorem for adelic quotients in the case of unitary groups over CM
-fields of hermitian forms with an adelic orthonormal frame, of any rank and signs. -/
+fields of hermitian forms with an adelic orthonormal frame, of any rank and signs.
+
+This is a special case of [Borel, *Some finiteness properties of adele groups over number fields*
+(Theorem 5.6 (i), p. 21)][borel1963]. -/
 instance Space.isFiniteMeasure_quotMeasure : IsFiniteMeasure V.quotMeasure := by
   -- The case `t = Empty`: there is exactly one matrix `ξ`, so the integrand is `1`.
   simpa [isFiniteMeasure_iff, lt_top_iff_ne_top, ENat.card, Cardinal.mk_eq_one] using

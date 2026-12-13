@@ -387,7 +387,9 @@ a primitive root of unity of order 5040: for every point `x` of the finite adeli
 there is a `u` such that `(1, u)`, the adelic element that is `1` at the infinite places, lies in
 `Y.unipotent` (its matrix in rational coordinates, minus `1`, raises grades) and the lattice
 `V.lattice (u * x)` of the point `u * x` is graded, that is, contains the part in each grade of each
-of its vectors. -/
+of its vectors.
+
+This is a special case of [Tits, *Reductive groups over local fields* (3.3.2, p. 51)][tits1979]. -/
 lemma exists_isGraded [Fintype X] [HasEnoughRootsOfUnity E 5040] (x : Gf E ι) :
     ∃ u : Gf E ι, ((1, u) : G E ε) ∈ Y.unipotent ∧ Y.IsGraded (V.lattice (u * x)) := by
   -- The lattice has a basis `b * n` with the Gram matrix of the part `d` of degree `0` of `b`. So

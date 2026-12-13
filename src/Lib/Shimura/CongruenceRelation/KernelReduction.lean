@@ -146,6 +146,7 @@ private lemma tangent_snd_eq_zero_of_isCoset {K : Type} [Field.{0} K] [CharZero 
 `0`, let `S` be a finite flat `V`-algebra and `ι : Spec S ⟶ A` a monomorphism to a commutative
 group scheme whose points are stable under `(x, y, z) ↦ x - y + z` (a subgroup or a coset).
 Then every nonzero `s : S` is nonzero at some `V`-algebra map `S → K`. -/
+@[stacks 047N "a special case"]
 lemma cartier (K : Type) [Field.{0} K] [IsAlgClosed K] [CharZero K] [Algebra V K] [FaithfulSMul V K]
     {S : Type} [CommRing S] [Algebra V S] [Module.Finite V S] [Flat V S] {ι : specOver V S ⟶ A}
     (hι_mono : Mono ι)

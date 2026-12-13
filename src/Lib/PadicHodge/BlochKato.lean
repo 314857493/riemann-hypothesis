@@ -249,7 +249,9 @@ B_dR^+; (d) for some invertible matrix W over B_dR^+, with `hodgeMatrix W k` = W
 the period `tUnit`, the matrix of ρ(g) in e times j(g) applied to `hodgeMatrix W k` equals
 `hodgeMatrix W k`, for all g.
 
-This is a case of the existence of bases adapted to the Hodge filtration (Brinon–Conrad 6.3.7). -/
+This is a case of the existence of bases adapted to the Hodge filtration,
+[Brinon and Conrad, *CMI Summer School notes on p-adic Hodge theory (preliminary version)*
+(Proposition 6.3.7, p. 79)][brinon-conrad2009]. -/
 lemma IsPotentiallyCrystalline.exists_hodge_basis {ι : Type*} [Fintype ι] [DecidableEq ι]
     (h : IsPotentiallyCrystalline ρ) (e : Module.Basis ι ℤ_[p] T) :
     ∃ (k : ι → ℤ) (N : (ι → BdR) ≃ₗ[ℤ_[p]] ι → BdR),
@@ -972,7 +974,10 @@ lemma rank_ker_coboundaryMap_lt_aleph0 {ι : Type} [Fintype ι] [DecidableEq ι]
 /-- Bloch–Kato: for a potentially crystalline lattice `T` with Hodge–Tate jumps `J` (`hJ`: the jumps
 with multiplicity of `T` over ℤ_p, `overZp ρ`, at the inclusion `ofId ℤ_[p] ℂ_[p]`), the crystalline
 cocycles are finitely generated over ℤ_p of rank `d + n d⁻`. Here `d` is the rank of `T`, `n` is the
-index of the image of `𝒥.toGp`, and `d⁻` is the number of negative jumps. -/
+index of the image of `𝒥.toGp`, and `d⁻` is the number of negative jumps.
+
+This is a special case of [Bellaïche, *An introduction to the conjecture of Bloch and Kato*
+(Proposition 2.8, p. 24)][bellaiche2009]. -/
 lemma crysCocycles.finrank_eq (h : IsPotentiallyCrystalline ρ) {J : Multiset ℤ}
     (hJ : HasJumps (overZp ρ) (ofId ℤ_[p] ℂ_[p]) J) :
     Module.Finite ℤ_[p] (crysCocycles ρ) ∧
@@ -1024,7 +1029,10 @@ lemma crysCocycles.fg (h : IsPotentiallyCrystalline ρ) : Module.Finite R (crysC
 
 /-- If `ρ` is potentially crystalline and all Hodge–Tate jumps of `ρ` (read over ℤ_p) are positive,
 a crystalline cocycle `c` is torsion modulo coboundaries: there are `t ≠ 0` in ℤ_p and `x` in `T`
-with `ρ g x - x = t • c g` for all `g`. -/
+with `ρ g x - x = t • c g` for all `g`.
+
+This is a special case of [Bellaïche, *An introduction to the conjecture of Bloch and Kato*
+(Exercise 2.17, p. 25)][bellaiche2009]. -/
 lemma IsPotentiallyCrystalline.exists_coboundary_eq_smul (h : IsPotentiallyCrystalline ρ)
     (h_pos : ∀ u : ℤ, jump (overZp ρ) (ofId ℤ_[p] ℂ_[p]) u ≠ 0 → 0 < u) {c : Γ → T}
     (hc : c ∈ crysCocycles ρ) :
