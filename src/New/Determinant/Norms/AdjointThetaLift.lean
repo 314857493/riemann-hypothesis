@@ -373,9 +373,7 @@ lemma card_isUnit_submatrix {R : Type} [CommRing R] (ι : r ↪ n) :
   let blocks : Matrix n r R ≃ Matrix r r R × ({a : n // a ∉ Set.range ι} → r → R) :=
     (rows.symm.arrowCongr (.refl (r → R))).trans (Equiv.sumArrowEquivProdArrow r _ (r → R))
   have card_rows : Nat.card {a : n // a ∉ Set.range ι} = card n - card r := by
-    have h_sum := Nat.card_congr rows
-    rw [Nat.card_sum, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card (α := n)] at h_sum
-    lia
+    rw [Nat.card_eq_fintype_card, card_subtype_compl, Set.card_range_of_injective ι.injective]
   calc Nat.card {x : Matrix n r R // IsUnit (x.submatrix ι id)}
       = Nat.card ({x' : Matrix r r R // IsUnit x'} × ({a : n // a ∉ Set.range ι} → r → R)) :=
         Nat.card_congr ((blocks.subtypeEquiv fun _ ↦ Iff.rfl).trans
