@@ -628,27 +628,17 @@ lemma sum_tsum_discWeightIfRowVanishes_le [HasEnoughRootsOfUnity E 5040]
       submoduleIndex M (saturatedLattice u.val.val_inv V) ≠ 0}
   let w (V : Submodule E (𝔰.κ → E)) (M : Sub V) : ℝ≥0∞ :=
     (submoduleIndex M.1 (saturatedLattice u.val.val_inv V) : ℝ≥0∞)⁻¹ ^ (finrank E V + (2 * 𝔰.ϱ + 4))
-  have h_span (L : S.BoundedDiscSublattice r (unimodularLattice u)) :
-      ∃ (V : Submodule E (𝔰.κ → E)) (M : Sub V), M.val = L.val ∧
-        ∑ φ : S.LatticeStabilizerCoset, S.discWeightIfRowVanishes u (y φ) r L.val ≤ C *
-          (subspaceDiscWeight u l V * w V M) := by
-    obtain ⟨V, h_sub, h_term⟩ := exists_sum_discWeightIfRowVanishes_le u hy h_rank (2 * 𝔰.ϱ + 4) L
-    exact ⟨V, ⟨L.val, h_sub⟩, rfl, h_term⟩
-  choose span M hM h_term using h_span
-  let sort (L : S.BoundedDiscSublattice r (unimodularLattice u)) : Σ V : Submodule E (𝔰.κ → E),
-    Sub V :=
-    ⟨span L, M L⟩
-  have h_sort : Function.Injective sort := by
-    intro L L' h
-    have h_eq : (sort L).snd.val = (sort L').snd.val := by rw [h]
-    exact Subtype.ext (by rwa [← hM L, ← hM L'])
+  choose span h_sub h_term using exists_sum_discWeightIfRowVanishes_le u hy h_rank (2 * 𝔰.ϱ + 4)
+  let sort (L : S.BoundedDiscSublattice r (unimodularLattice u)) : Σ V, Sub V :=
+    ⟨span L, L.val, h_sub L⟩
+  have h_sort : Function.Injective sort := fun _ _ h ↦
+    Subtype.ext (congrArg (fun p : Σ V, Sub V ↦ p.2.val) h)
   calc _ = ∑' L : S.BoundedDiscSublattice r (unimodularLattice u), ∑ φ : S.LatticeStabilizerCoset,
           S.discWeightIfRowVanishes u (y φ) r L.val :=
       (Summable.tsum_finsetSum fun _ _ ↦ CompleteLattice.summable).symm
-    _ ≤ ∑' L : S.BoundedDiscSublattice r (unimodularLattice u),
-          C * (subspaceDiscWeight u l (span L) * w (span L) (M L)) := tsum_le_tsum h_term
     _ ≤ ∑' p : Σ V : Submodule E (𝔰.κ → E), Sub V, C * (subspaceDiscWeight u l p.1 * w p.1 p.2) :=
-      tsum_comp_le_tsum_of_injective h_sort fun p ↦ C * (subspaceDiscWeight u l p.1 * w p.1 p.2)
+      Summable.tsum_le_tsum_of_inj sort h_sort (fun _ _ ↦ zero_le) h_term
+        CompleteLattice.summable CompleteLattice.summable
     _ = C * ∑' V : Submodule E (𝔰.κ → E), subspaceDiscWeight u l V * ∑' M : Sub V, w V M := by
       simp only [tsum_sigma', ENNReal.tsum_mul_left]
     _ ≤ C * ((∑' V : Submodule E (𝔰.κ → E), subspaceDiscWeight u l V) * 2 ^ 𝔰.k) := by
