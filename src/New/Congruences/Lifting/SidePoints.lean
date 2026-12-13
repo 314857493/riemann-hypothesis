@@ -22,6 +22,8 @@ standard points, stops and rule bound used by the walk.
 
 * `New.Lift.IsGenericWindow`: the far window `[b, b + W]` ends at least `η` below `(p - 3) a`,
   starts above `2 (a + η + W)`, and satisfies the gap condition.
+* `New.Lift.KummerChart.IsSparse`: no three letters with `T` follow one another under Frobenius
+  with both gaps between `1` and `J`.
 * `New.Lift.KummerChart.PairingSide.pointsOver`: points of the extension over `p ^ e c`, with
   orders and a depth.
 * `New.Lift.KummerChart.PairingSide.pointsOver_nonempty_of_killsCokernel`,
@@ -193,6 +195,12 @@ namespace New.Lift.KummerChart
 open Period Submodule FrobGroup Module Finset JumpLattice Pairing Equiv Fintype LinearMap Algebra
 
 variable {p : ℕ} [ThePrime p] [Γ : GroupOverGp p] {k : KummerChart Γ} {O : k.Coeffs}
+
+/-- The letters with `T` are sparse: no three of them follow one another under Frobenius with both
+gaps between `1` and `J`. -/
+def IsSparse (k : KummerChart Γ) (T : k.Letter → Prop) (J : ℕ) : Prop :=
+  ∀ i : k.Letter, ∀ s ∈ Icc 1 J, ∀ t ∈ Icc 1 J,
+    T i → T ((k.letterFrob ^ s) i) → ¬T ((k.letterFrob ^ (s + t)) i)
 
 /-- The lattice datum O(1), on which Γ acts through the cyclotomic character, with jump set {−1}
 at every letter and at every embedding of O in ℂ_p (`embJumps`). The field `inClass` says that it is

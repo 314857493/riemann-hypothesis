@@ -19,17 +19,19 @@ import New.OneLift.FalseLifts.HyperbolicPlaneStep
 # The tower of descents and the periods of false lifts
 
 This file applies the inductive step of `New.OneLift.FalseLifts.HyperbolicPlaneStep` to false lifts
-`Ξ` on a definite space `I_n`. Such a `Ξ` is killed by the descent `O.normalizedDescent` to `W`, by
-the hyperplane sums at the chosen places, and by one Hecke polynomial. The file builds the tower of
-vanishing descents to `W ⊕ ℍ^N` and deduces that the periods of `Ξ` over the block `I_l` of
-`I_n = I_N ⊕ I_l` vanish, written as class sums. Here `O` is a descent pair `(W, I_n)`
-(`New.DescentPair`) of ranks `r < n`. It carries two finite families of finite places, the chosen
-places `O.chosenPlace` and the twist places `O.twistPlace`, which together form the level
-`O.places`, and a character `O.tamePart w` of each residue field; the results on the tower and on
-periods assume `2 r + 2 N + 3 < n`.
+`Ξ` on a definite space `I_n` (`New.DescentPair.IsAnnihilatedAt`). Such a `Ξ` is killed by the
+descent `O.normalizedDescent` to `W`, by the hyperplane sums at the chosen places, and by one Hecke
+polynomial. The file builds the tower of vanishing descents to `W ⊕ ℍ^N` and deduces that the
+periods of `Ξ` over the block `I_l` of `I_n = I_N ⊕ I_l` vanish, written as class sums. Here `O` is
+a descent pair `(W, I_n)` (`New.DescentPair`) of ranks `r < n`. It carries two finite families of
+finite places, the chosen places `O.chosenPlace` and the twist places `O.twistPlace`, which together
+form the level `O.places`, and a character `O.tamePart w` of each residue field; the results on the
+tower and on periods assume `2 r + 2 N + 3 < n`.
 
 ## Main definitions and results
 
+* `New.DescentPair.IsAnnihilatedAt`: The Hecke polynomial at a split place `w`, the descent to `W`
+  and the hyperplane sums kill the form `Ξ`.
 * `New.Rows.stdClassSum_gramForm_eq_zero`: Periods of false lifts vanish, as class sums.
 
 ## The steps of the argument
@@ -76,6 +78,39 @@ representations of unitary groups I, 2016; Rallis, On the Howe duality conjectur
 -/
 
 @[expose] public section
+
+open scoped Classical in
+/-- The place `w` is split and off the level, and three operators kill the form `Ξ` on `I_n`: the
+Hecke polynomial at `w`, taken at the number `O.liftHeckeRoot w`, the theta descent to `W`, and the
+hyperplane sums at the chosen places. The forms in `New.DescentPair.falseLiftsAt`, for suitable `e₀`
+and `Z`, have this property: the Hecke condition is the same, the image of the idempotent `e₀` is
+killed by the hyperplane sums, and the descent kills the forms of `Z` in the image of `e₀`; see
+`New.DescentPair.IsAnnihilatedAt.of_mem_falseLiftsAt`. -/
+structure New.DescentPair.IsAnnihilatedAt {E r n : Type} [Field E] [CMType E] [Fintype r]
+    [DecidableEq r] [Fintype n] [DecidableEq n] [WeilData E] (O : DescentPair E r n)
+    (w : FinPlace E) (Ξ : O.FormV) : Prop where
+  /-- The place `w` is split over the maximal real subfield. -/
+  star_ne : star w ≠ w
+  /-- Neither `w` nor its conjugate is a place of the level. -/
+  notMem_places : w ∉ O.places.conjClosure
+  /-- The Hecke polynomial at `w`, taken at the number `O.liftHeckeRoot w`, kills `Ξ`. -/
+  heckePoly_eq_zero : O.heckePolyOnForms star_ne notMem_places (O.liftHeckeRoot w) Ξ = 0
+  /-- The theta descent of `Ξ` to `W` is zero. -/
+  descent_eq_zero : O.normalizedDescent Ξ = 0
+  /-- The hyperplane sums at the chosen places kill `Ξ`. -/
+  hyperplaneSums : O.HyperplaneSumsAnnihilate Ξ
+
+open scoped Classical in
+/-- The forms in `O.falseLiftsAt hw hS e₀ Z` are annihilated at `w`, when the hyperplane sums kill
+the image of `e₀` and the descent kills the forms of `Z` in that image. -/
+lemma New.DescentPair.IsAnnihilatedAt.of_mem_falseLiftsAt {E r n : Type} [Field E] [CMType E]
+    [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n] [WeilData E] {O : DescentPair E r n}
+    {e₀ : MonoidAlgebra ℂ (O.ChosenGL r)} {Z : Submodule ℂ O.FormV}
+    (h_sums : ∀ y ∈ (O.groupAlgAction e₀).range, O.HyperplaneSumsAnnihilate y)
+    (h_desc : ∀ y ∈ (O.groupAlgAction e₀).range, y ∈ Z → O.normalizedDescent y = 0)
+    {w : FinPlace E} {hw : star w ≠ w} {hS : w ∉ O.places.conjClosure} {Ξ : O.FormV}
+    (hΞ : Ξ ∈ O.falseLiftsAt hw hS e₀ Z) : O.IsAnnihilatedAt w Ξ :=
+  ⟨hw, hS, hΞ.1.2, h_desc _ hΞ.1.1 hΞ.2, h_sums _ hΞ.1.1⟩
 
 section MemberOrthogonality
 
@@ -185,14 +220,10 @@ lemma descentsVanish_of_highestVector {m : Type} [Fintype m] [DecidableEq m]
 
 open scoped Classical in
 /-- Let the archimedean parameter `l₀` on `W` correspond to the parameter `O.paramV` on `I_n`,
-compatibly with the weights of `O` (`O.FitsParams`), and let the residue characters
-`χ_v = O.tamePart v` be nontrivial at the twist places. Let the algebraic form `Ξ` on `U(I_n)` be
-killed by
-* each product over the chosen places `v` of the sums `∑ χ_v(det s)⁻¹ s` over the invertible
-  `s = 1 + u λ_v`, for rows `λ_v` that are not all zero,
-* the theta descent `O.normalizedDescent` to `W`,
-* the Hecke polynomial at the number `O.liftHeckeRoot w`, for a split place `w` of norm `q` off the
-  level.
+compatibly with the weights of `O` (`O.FitsParams`), and let the residue characters `O.tamePart` be
+nontrivial at the twist places. Let the algebraic form `Ξ` on `U(I_n)` be annihilated at the place
+`w` (`O.IsAnnihilatedAt`): the Hecke polynomial at `w`, the theta descent to `W` and the hyperplane
+sums at the chosen places kill it.
 
 If `2 card r + 2 card N + 3 < card n`, then the theta descents to `W ⊕ ℍ^N` of the conjugate matrix
 coefficient of `Ξ` at any vector `ζ` vanish, for all data of the Weil representation that are the
@@ -200,10 +231,7 @@ vacuum at the finite places other than those of the level and their conjugates
 (`DescentsVanish`). -/
 lemma descentsVanish_hyperbolicSum {l₀ : NumberField.InfinitePlace E → r → ℤ} [Nonempty r]
     (h_fits : O.FitsParams l₀) (h_ramified : ∀ i : O.TwistIndex, O.tamePart (O.twistPlace i) ≠ 1)
-    {Ξ : O.FormV} (h_hyperplane : O.HyperplaneSumsAnnihilate Ξ)
-    (h_theta : O.normalizedDescent Ξ = 0) {w : FinPlace E} {hw : star w ≠ w}
-    {hw_off : w ∉ O.places.conjClosure}
-    (h_hecke : O.heckePolyOnForms hw hw_off (O.liftHeckeRoot w) Ξ = 0)
+    {w : FinPlace E} {Ξ : O.FormV} (h_ann : O.IsAnnihilatedAt w Ξ)
     (h_rank : 2 * card r + 2 * card N + 3 < card n) (ζ : WeylIndex n O.columnCount → ℂ) :
     DescentsVanish (hyperbolicSum N O.W) (stdSpace E n) (O.charW * upsilonU1 ^ card N)
       O.places.conjClosureᶜ (star (algFormCoeff 1 (gramForm ζ) Ξ.val)) := by
@@ -212,18 +240,19 @@ lemma descentsVanish_hyperbolicSum {l₀ : NumberField.InfinitePlace E → r →
   -- First take the highest vector `ζ₀`. The descents to `W` vanish, and
   -- `descentsVanish_add_planes` applies at `w`, to the conjugate of the point `O.liftHeckeRoot w`.
   have h_bottom : DescentsVanish O.W (stdSpace E n) O.charW O.places.conjClosureᶜ y₀ :=
-    descentsVanish_of_hyperplaneSumsAnnihilate _ h_ramified h_hyperplane
-      (lift_polyVector_blockDatum_eq_zero h_fits h_theta)
-  have h_sph : y₀ ∈ sphericalAt (finRightRep E 1) w := star_algFormCoeff_mem_sphericalAt hw_off ζ₀
+    descentsVanish_of_hyperplaneSumsAnnihilate _ h_ramified h_ann.hyperplaneSums
+      (lift_polyVector_blockDatum_eq_zero h_fits h_ann.descent_eq_zero)
+  have h_sph : y₀ ∈ sphericalAt (finRightRep E 1) w :=
+    star_algFormCoeff_mem_sphericalAt h_ann.notMem_places ζ₀
   have h_norm : ‖conj (O.liftHeckeRoot w)‖ = (√w.q ^ card r * w.q ^ (card n - card r - 1))⁻¹ := by
     simp [liftHeckeRoot, frobValue]
-  have hy_hecke : heckePolyOp (finRightRep E 1) hw (conj (O.liftHeckeRoot w)) y₀ = 0 :=
-    heckePolyOp_star_algFormCoeff_eq_zero h_hecke ζ₀
+  have hy_hecke : heckePolyOp (finRightRep E 1) h_ann.star_ne (conj (O.liftHeckeRoot w)) y₀ = 0 :=
+    heckePolyOp_star_algFormCoeff_eq_zero h_ann.heckePoly_eq_zero ζ₀
   have h_top : DescentsVanish (hyperbolicSum N O.W) (stdSpace E n) (O.charW * upsilonU1 ^ card N)
       O.places.conjClosureᶜ y₀ :=
     descentsVanish_add_planes O.isConjDisjoint_places h_bottom (removePlanes N O.W)
-      (isAutomorphic_star_algFormCoeff _ Ξ) hw hw_off (HasWeight.charUnramifiedAt rfl rfl)
-      h_sph h_norm hy_hecke h_rank
+      (isAutomorphic_star_algFormCoeff _ Ξ) h_ann.star_ne h_ann.notMem_places
+      (HasWeight.charUnramifiedAt rfl rfl) h_sph h_norm hy_hecke h_rank
   exact descentsVanish_of_highestVector Ξ h_top ζ
 
 variable {l₀ : NumberField.InfinitePlace E → r → ℤ} [Nonempty r]
@@ -356,21 +385,18 @@ lemma integral_pairTheta_mul_eq_zero_of_descentsVanish {s : r → ℤˣ} (W : Sp
 
 open scoped Classical in
 /-- Let the archimedean parameter `l₀` on `W` correspond to the parameter `O.paramV` on `I_n`
-(`O.FitsParams`), and let the residue characters `O.tamePart` be nontrivial at the twist places. A
-false lift is here an algebraic form `Ξ` on the definite group `U(I_n)` with three properties. It is
-killed by the hyperplane sums at the chosen places. It is killed by the theta descent
-`O.normalizedDescent` to `W`. It is killed by the Hecke polynomial at a split place `w` off the
-level, taken at the number `O.liftHeckeRoot w` of modulus `q^(1 - n + r / 2)`, `q` the norm of `w`.
-Let `ε` split `I_n = I_N ⊕ I_l` with `2 r + 2 N + 3 < n`. Then the integral over `h₂` in the adelic
-quotient of `U(I_l)` of the conjugate theta kernel of the pair `O.W, I_l` times the matrix
-coefficient `algFormCoeff 1 (gramForm ζ) Ξ` at `(h₁, h₂) γ` is zero. This holds for every vector
-`ζ`, every character `b` of `U(1)` twisting the kernel, all `g` and `h₁`, every finite `γ` supported
-on `O.places`, and all data `φ` that are the vacuum off these places and their conjugates. -/
+(`O.FitsParams`), and let the residue characters `O.tamePart` be nontrivial at the twist places. Let
+the algebraic form `Ξ` on the definite group `U(I_n)` be annihilated at `w` (`O.IsAnnihilatedAt`);
+the Hecke polynomial at `w` is taken at the number `O.liftHeckeRoot w` of modulus
+`q^(1 - n + r / 2)`, `q` the norm of `w`. Let `ε` split `I_n = I_N ⊕ I_l` with `2 r + 2 N + 3 < n`.
+Then the integral over `h₂` in the adelic quotient of `U(I_l)` of the conjugate theta kernel of the
+pair `O.W, I_l` times the matrix coefficient `algFormCoeff 1 (gramForm ζ) Ξ` at `(h₁, h₂) γ` is
+zero. This holds for every vector `ζ`, every character `b` of `U(1)` twisting the kernel, all `g`
+and `h₁`, every finite `γ` supported on `O.places`, and all data `φ` that are the vacuum off these
+places and their conjugates. -/
 theorem integral_conj_pairTheta_mul_algFormCoeff_eq_zero (hO_fits : O.FitsParams l₀)
-    (h_twist : ∀ i : O.TwistIndex, O.tamePart (O.twistPlace i) ≠ 1) {Ξ : O.FormV}
-    (h_reflect : O.HyperplaneSumsAnnihilate Ξ) (hθ : O.normalizedDescent Ξ = 0)
-    {w : FinPlace E} {hw : star w ≠ w} {hw_off : w ∉ O.places.conjClosure}
-    (h_hecke : O.heckePolyOnForms hw hw_off (O.liftHeckeRoot w) Ξ = 0)
+    (h_twist : ∀ i : O.TwistIndex, O.tamePart (O.twistPlace i) ≠ 1)
+    {w : FinPlace E} {Ξ : O.FormV} (h_ann : O.IsAnnihilatedAt w Ξ)
     (h_rank : 2 * card r + 2 * card N + 3 < card n) (ε : N ⊕ l ≃ n)
     (ζ : WeylIndex n O.columnCount → ℂ) (b : AutChar E) (g : G E O.signs) (h₁ : G E (1 : N → ℤˣ))
     {γ : Gf E n} (hγ : γ ∈ supportedOn n O.places) {φ : 𝒮 (O.W.hom (stdSpace E l))}
@@ -388,7 +414,7 @@ theorem integral_conj_pairTheta_mul_algFormCoeff_eq_zero (hO_fits : O.FitsParams
   have hy₁ : (stdSpace E n).IsAutomorphic y₁ := hy.comp_mul_right (1, γ)
   have hy₁_desc : DescentsVanish (hyperbolicSum N O.W) (stdSpace E n)
       (O.charW * upsilonU1 ^ card N) T y₁ :=
-    (descentsVanish_hyperbolicSum hO_fits h_twist h_reflect hθ h_hecke h_rank ζ).comp_mul_right hy
+    (descentsVanish_hyperbolicSum hO_fits h_twist h_ann h_rank ζ).comp_mul_right hy
       fun v hv ↦ by simp [mem_supportedOn.1 hγ v (hv ∘ .inl) (hv ∘ .inr)]
   -- The level off the places of `O.places` fixes `y₁`, as it fixes `Ξ` and commutes with `γ`.
   have hy₁_level : HasLevel y₁ (stdLevel E n ⊓ supportedOn n T) := by
@@ -408,22 +434,18 @@ theorem integral_conj_pairTheta_mul_algFormCoeff_eq_zero (hO_fits : O.FitsParams
 open scoped Classical in
 /-- Let the archimedean parameter `l₀` on `W` correspond to the parameter `O.paramV` on `I_n`
 (`O.FitsParams`), and let the residue characters `O.tamePart` be nontrivial at the twist places. Let
-the algebraic form `Ξ` on `U(I_n)` be killed by the hyperplane sums at the chosen places. Let `Ξ`
-also be killed by the theta descent `O.normalizedDescent` to `W`, and by the Hecke polynomial at the
-number `O.liftHeckeRoot w` for a split place `w` off the level. Let `ε` split `I_n = I_N ⊕ I_l` with
-`2 #r + 2 #N + 3 < #n`, and let `x` be supported on `O.places`. Let `ϑ` be a function on the finite
-points of `U(I_l)` whose coordinates, moved by the real points, are multiples of conjugate theta
-kernels of the pair `O.W, I_l` with data that are the vacuum off `O.places` and their conjugates.
-Let the conjugate-linear map `C` carry its values to the space of values of `Ξ`, equivariantly for
-the real points of `U(I_l)` acting by `conjWeylRep`, the representation of the given weight. Then
-the invariant inner product `gramForm` of `C (ϑ h)` with `Ξ ((h₁, h) x)`, the block point being
-`U.block ε (h₁, h)`, is left invariant under the rational points. Its class sum `stdClassSum` is
-zero at every level `K` that fixes it. -/
+the algebraic form `Ξ` on `U(I_n)` be annihilated at `w` (`O.IsAnnihilatedAt`). Let `ε` split
+`I_n = I_N ⊕ I_l` with `2 #r + 2 #N + 3 < #n`, and let `x` be supported on `O.places`. Let `ϑ` be a
+function on the finite points of `U(I_l)` whose coordinates, moved by the real points, are multiples
+of conjugate theta kernels of the pair `O.W, I_l` with data that are the vacuum off `O.places` and
+their conjugates. Let the conjugate-linear map `C` carry its values to the space of values of `Ξ`,
+equivariantly for the real points of `U(I_l)` acting by `conjWeylRep`, the representation of the
+given weight. Then the invariant inner product `gramForm` of `C (ϑ h)` with `Ξ ((h₁, h) x)`, the
+block point being `U.block ε (h₁, h)`, is left invariant under the rational points. Its class sum
+`stdClassSum` is zero at every level `K` that fixes it. -/
 theorem stdClassSum_gramForm_eq_zero (hO_fits : O.FitsParams l₀)
-    (h_twist : ∀ i : O.TwistIndex, O.tamePart (O.twistPlace i) ≠ 1) {Ξ : O.FormV}
-    (h_reflect : O.HyperplaneSumsAnnihilate Ξ) (hθ : O.normalizedDescent Ξ = 0)
-    {w : FinPlace E} {hw : star w ≠ w} {hw_off : w ∉ O.places.conjClosure}
-    (h_hecke : O.heckePolyOnForms hw hw_off (O.liftHeckeRoot w) Ξ = 0)
+    (h_twist : ∀ i : O.TwistIndex, O.tamePart (O.twistPlace i) ≠ 1)
+    {w : FinPlace E} {Ξ : O.FormV} (h_ann : O.IsAnnihilatedAt w Ξ)
     (h_rank : 2 * card r + 2 * card N + 3 < card n) (ε : N ⊕ l ≃ n) {κ : InfinitePlace E → ℕ → ℕ}
     (C : (WeylIndex l κ → ℂ) →ₗ⋆[ℂ] WeylIndex n O.columnCount → ℂ)
     (hC : ∀ (g : GInf E (1 : n → ℤˣ)) (y : GInf E (1 : l → ℤˣ)) (ζ : WeylIndex l κ → ℂ),
@@ -479,7 +501,7 @@ theorem stdClassSum_gramForm_eq_zero (hO_fits : O.FitsParams l₀)
     integral_quotMeasure_eq_classSum (fun δ hδ h₂ ↦ by simp only [hF_rat _ δ hδ h₂])
       (by simp [h_sum]) K hK (continuous_finsetSum _ fun j _ ↦ (hF_cont j).const_mul _)
   have h_period (j : WeylIndex l κ) : ∫ h₂, F j h₂ ∂(stdSpace E l).quotMeasure = 0 :=
-    integral_conj_pairTheta_mul_algFormCoeff_eq_zero hO_fits h_twist h_reflect hθ h_hecke h_rank
+    integral_conj_pairTheta_mul_algFormCoeff_eq_zero hO_fits h_twist h_ann h_rank
       ε _ (b j) (g j) (1, h₁) hx (hφ j)
   simpa [integral_finsetSum _ fun j _ ↦ (hF_int j).const_mul _, integral_const_mul, h_period]
     using h_class
@@ -490,17 +512,14 @@ vector of the values at `(g, h)` of the conjugate theta kernels of the pair `O.W
 basis polynomial of weight `κ`, with the finite datum `Ψ` modulo the ideal `𝔪`, whose places lie in
 the level `O.places`. Let the archimedean parameter `l₀` on `W = O.W` correspond to that on `I_n`
 (`O.FitsParams`), and let the residue characters `O.tamePart` be nontrivial at the twist places. Let
-the form `Ξ` on `U(I_n)` be killed by the hyperplane sums at the chosen places, by the theta descent
-to `W`, and by the Hecke polynomial at the number `O.liftHeckeRoot w` for a split place `w` off the
-level. Let `ε` split `I_n = I_N ⊕ I_l` with `2 #r + 2 #N + 3 < #n`, let `C` be conjugate-linear and
-equivariant for the real points of the block `I_l` acting by `conjWeylRep`, and let `x` be supported
-on `O.places`. If the level `K` fixes `Ψ` and its conjugate by `x` fixes `Ξ`, then the class sum
-over `K` of the invariant inner product `gramForm` of `C (ϑ h)` with `Ξ ((h₁, h) x)` is zero. -/
+the form `Ξ` on `U(I_n)` be annihilated at `w` (`O.IsAnnihilatedAt`). Let `ε` split
+`I_n = I_N ⊕ I_l` with `2 #r + 2 #N + 3 < #n`, let `C` be conjugate-linear and equivariant for the
+real points of the block `I_l` acting by `conjWeylRep`, and let `x` be supported on `O.places`. If
+the level `K` fixes `Ψ` and its conjugate by `x` fixes `Ξ`, then the class sum over `K` of the
+invariant inner product `gramForm` of `C (ϑ h)` with `Ξ ((h₁, h) x)` is zero. -/
 lemma stdClassSum_gramForm_kernelVector_eq_zero (hO_fits : O.FitsParams l₀)
-    (h_twist : ∀ i : O.TwistIndex, O.tamePart (O.twistPlace i) ≠ 1) {Ξ : O.FormV}
-    (h_reflect : O.HyperplaneSumsAnnihilate Ξ) (hθ : O.normalizedDescent Ξ = 0)
-    {w : FinPlace E} {hw : star w ≠ w} {hw_off : w ∉ O.places.conjClosure}
-    (h_hecke : O.heckePolyOnForms hw hw_off (O.liftHeckeRoot w) Ξ = 0)
+    (h_twist : ∀ i : O.TwistIndex, O.tamePart (O.twistPlace i) ≠ 1)
+    {w : FinPlace E} {Ξ : O.FormV} (h_ann : O.IsAnnihilatedAt w Ξ)
     (h_rank : 2 * card r + 2 * card N + 3 < card n) (ε : N ⊕ l ≃ n) {κ : InfinitePlace E → ℕ → ℕ}
     (C : (WeylIndex l κ → ℂ) →ₗ⋆[ℂ] WeylIndex n O.columnCount → ℂ)
     (hC : ∀ (g : GInf E (1 : n → ℤˣ)) (y : GInf E (1 : l → ℤˣ)) (ζ : WeylIndex l κ → ℂ),
@@ -533,7 +552,7 @@ lemma stdClassSum_gramForm_kernelVector_eq_zero (hO_fits : O.FitsParams l₀)
     simp [h_def, pairTheta, datum, modDatum, weylRep, schur_map, -map_inv, mulVec,
       dotProduct]
   -- It remains to show that `K` fixes the pairing: it fixes the kernel and the value of `Ξ`.
-  refine (stdClassSum_gramForm_eq_zero hO_fits h_twist h_reflect hθ h_hecke h_rank ε C hC _
+  refine (stdClassSum_gramForm_eq_zero hO_fits h_twist h_ann h_rank ε C hC _
     (fun j ↦ ⟨1, g, b, datum j, h_vacuum j, by simp [h_coord]⟩) h₁ hx).2 K fun k hk h ↦ ?_
   lift k to stdLevel E l using hK.le hk
   have h_kernel : kernelVector O b 𝔪 Ψ κ g (h * k) = kernelVector O b 𝔪 Ψ κ g h := by
@@ -550,17 +569,15 @@ omit [WeilData E] in
 /-- Let `O` be a descent pair `(W, I_n)` with `W` a line (index type `Unit`), and let the residue
 characters `χ_w = O.tamePart w` be nontrivial at the chosen places `w`. The product of the groups
 `GL_1(k_w)` acts on the forms on `U(I_n)` by `O.formAction`. Let `Ξ` lie in the image of the mean
-over this product, which is the idempotent `tupleIdem` of the labels `X - 1`. Then `Ξ` is killed by
-every tensor product (`piTensorElem`) of hyperplane sums `∑ χ_w(det s)⁻¹ s`, over the invertible
-`s = 1 + u (v w)`, in which one row `v i` is not `0`. -/
-lemma hyperplaneSum_apply_eq_zero_of_rank_one {O : DescentPair E Unit n}
+over this product, which is the idempotent `tupleIdem` of the labels `X - 1`. Then the hyperplane
+sums annihilate `Ξ` (`HyperplaneSumsAnnihilate`): `Ξ` is killed by every tensor product
+(`piTensorElem`) of hyperplane sums `∑ χ_w(det s)⁻¹ s`, over the invertible `s = 1 + u (v w)`, in
+which one row `v i` is not `0`. -/
+lemma hyperplaneSumsAnnihilate_of_rank_one {O : DescentPair E Unit n}
     (h_chosen : ∀ i : O.ChosenIndex, O.tamePart (O.chosenPlace i) ≠ 1) {Ξ : O.FormV}
-    (hΞ : Ξ ∈ (O.groupAlgAction (tupleIdem Unit fun _ : O.ChosenIndex ↦ Polynomial.X - 1)).range)
-    (i : O.ChosenIndex) (v : ∀ i : O.ChosenIndex, Unit → ResField (O.chosenPlace i))
-    (hv : v i ≠ 0) :
-    O.formAction.asAlgebraHom
-      (piTensorElem fun i : O.ChosenIndex ↦ hyperplaneSum (O.tamePart (O.chosenPlace i)) (v i)) Ξ =
-      0 := by
+    (hΞ : Ξ ∈ (O.groupAlgAction (tupleIdem Unit fun _ : O.ChosenIndex ↦ Polynomial.X - 1)).range) :
+    O.HyperplaneSumsAnnihilate Ξ := by
+  intro i v hv
   obtain ⟨y, rfl⟩ := hΞ
   have h_not_root : ¬(Polynomial.X - 1 : Polynomial (ResField (O.chosenPlace i))).IsRoot
       (charName (faithfulChar (ResField (O.chosenPlace i))) (O.tamePart (O.chosenPlace i))) := by
@@ -644,26 +661,21 @@ open scoped Classical in
 /-- Periods against point forms vanish. Let `O` be a descent pair `(W, I_n)`; its level `O.places`
 consists of the chosen places and the twist places. Let the archimedean parameter `l₀` on `W`
 correspond to that on `I_n` (`O.FitsParams`), and let the residue characters `O.tamePart` be
-nontrivial at the twist places. Let the form `Ξ` on `U(I_n)` be killed by three things: the
-hyperplane sums (character sums over the matrices `1 + u λ`) at the chosen places, the theta descent
-`O.normalizedDescent` to `W`, and the Hecke polynomial `O.heckePolyOnForms` at the number
-`O.liftHeckeRoot w` for a split place `w` off the level. Let `ε` split `I_n = I_N ⊕ I_l` with
-`2 #r + 2 #N + 3 < #n`. Let `C`, from vectors of weight `κ` to vectors of weight `O.columnCount`, be
-conjugate-linear and equivariant (`conjWeylRep`) for the real points of the second block. Let `x` be
-supported at the chosen places. Let the level `K` fix the datum `Ψ` modulo the ideal `𝔪`, and after
-conjugation by `x` fix the matrices `Y i`, each with independent columns. The places of `𝔪` lie in
-`O.places` and the rows `e'` in the block `I_N`. Let `f h` be the inner product of `Ξ` with the
-point form at `(h₁, h) x`. This form is supported on the class of `(h₁, h) x A` with value
-`C (kernelVector O b 𝔪 Ψ κ g h)` there. Here `A = pointLift hY e'` is an integral point with columns
-`Y` at the chosen places. The vector `kernelVector O b 𝔪 Ψ κ g h` lists the values at `(g, h)` of
-the conjugate theta kernels of the pair `W, I_l` with datum `Ψ`, twisted by `b`, one for each basis
-polynomial of weight `κ`. Then the class sum of `f` over `K` (the sum over the double cosets
-weighted by `1 / #Aut`) is zero. -/
+nontrivial at the twist places. Let the form `Ξ` on `U(I_n)` be annihilated at `w`
+(`O.IsAnnihilatedAt`). Let `ε` split `I_n = I_N ⊕ I_l` with `2 #r + 2 #N + 3 < #n`. Let `C`, from
+vectors of weight `κ` to vectors of weight `O.columnCount`, be conjugate-linear and equivariant
+(`conjWeylRep`) for the real points of the second block. Let `x` be supported at the chosen places.
+Let the level `K` fix the datum `Ψ` modulo the ideal `𝔪`, and after conjugation by `x` fix the
+matrices `Y i`, each with independent columns. The places of `𝔪` lie in `O.places` and the rows `e'`
+in the block `I_N`. Let `f h` be the inner product of `Ξ` with the point form at `(h₁, h) x`. This
+form is supported on the class of `(h₁, h) x A` with value `C (kernelVector O b 𝔪 Ψ κ g h)` there.
+Here `A = pointLift hY e'` is an integral point with columns `Y` at the chosen places. The vector
+`kernelVector O b 𝔪 Ψ κ g h` lists the values at `(g, h)` of the conjugate theta kernels of the pair
+`W, I_l` with datum `Ψ`, twisted by `b`, one for each basis polynomial of weight `κ`. Then the class
+sum of `f` over `K` (the sum over the double cosets weighted by `1 / #Aut`) is zero. -/
 lemma stdClassSum_period_eq_zero (hO_fits : O.FitsParams l₀)
-    (h_twist : ∀ i : O.TwistIndex, O.tamePart (O.twistPlace i) ≠ 1) {Ξ : O.FormV}
-    (h_reflect : O.HyperplaneSumsAnnihilate Ξ) (hθ : O.normalizedDescent Ξ = 0)
-    {w : FinPlace E} {hw : star w ≠ w} {hw_off : w ∉ O.places.conjClosure}
-    (h_hecke : O.heckePolyOnForms hw hw_off (O.liftHeckeRoot w) Ξ = 0)
+    (h_twist : ∀ i : O.TwistIndex, O.tamePart (O.twistPlace i) ≠ 1)
+    {w : FinPlace E} {Ξ : O.FormV} (h_ann : O.IsAnnihilatedAt w Ξ)
     (h_rank : 2 * card r + 2 * card N + 3 < card n) (ε : N ⊕ l ≃ n) {κ : InfinitePlace E → ℕ → ℕ}
     {Y : ∀ i : O.ChosenIndex, Matrix n r (ResField (O.placeAt (inl i)))} {e' : r ↪ n}
     (hY : ∀ i : O.ChosenIndex, Function.Injective (Y i).mulVec)
@@ -703,7 +715,7 @@ lemma stdClassSum_period_eq_zero (hO_fits : O.FitsParams l₀)
     obtain ⟨-, h_mem, h_fixY⟩ := hK_fix k hk
     exact algFormRep_conj_block_apply_eq_self Ξ ε hx he' hA_col hA_row k h_mem h_fixY
   rw [funext h_value]
-  exact stdClassSum_gramForm_kernelVector_eq_zero hO_fits h_twist h_reflect hθ h_hecke h_rank
+  exact stdClassSum_gramForm_kernelVector_eq_zero hO_fits h_twist h_ann h_rank
     ε C hC b h𝔪 g h₁ h_supp hΨ hΞ
 
 namespace DividedSplitting
@@ -786,19 +798,16 @@ let `V` split `I_n = I_N ⊕ I_l` with the indices of `W` and those of a further
 embedded in `N`. Let `L` be a divided lattice `γ 𝒪ⁿ`, with `γ = L.point` supported at the chosen
 places. Let the archimedean parameter `l₀` on `W` correspond to that on `I_n` (`O.FitsParams`), and
 let the residue characters `O.tamePart` be nontrivial at the twist places. Let the form `Ξ` on
-`U(I_n)` be killed by the hyperplane sums at the chosen places, by the theta descent to `W` and by
-the Hecke polynomial at the number `O.liftHeckeRoot w`, for a split place `w` off the level, and let
-`2 #r + 2 #N + 3 < #n`. Let `ϖ` generate the square of the product of the chosen places. The product
-form `V.productForm L (x, h) y η` is supported on the class of `(x, h) γ`, with value the Cartan
-product of `y`, of weight `O.colsPlus`, and `η`, of weight `O.colsMinus`. Take for `η` the conjugate
-of `kernelVector … g h`, the vector of the conjugate theta kernels at `(g, h)` of the pair `W, I_l`
+`U(I_n)` be annihilated at `w` (`O.IsAnnihilatedAt`), and let `2 #r + 2 #N + 3 < #n`. Let `ϖ`
+generate the square of the product of the chosen places. The product form
+`V.productForm L (x, h) y η` is supported on the class of `(x, h) γ`, with value the Cartan product
+of `y`, of weight `O.colsPlus`, and `η`, of weight `O.colsMinus`. Take for `η` the conjugate of
+`kernelVector … g h`, the vector of the conjugate theta kernels at `(g, h)` of the pair `W, I_l`
 with any datum `Ψ` modulo `ϖ`. Then the class sum over `h`, at the principal level `ϖ` of `U(I_l)`,
 of the inner product of this form with `Ξ` is zero. -/
 lemma stdClassSum_inner_productForm_eq_zero (hO_fits : O.FitsParams l₀)
-    (h_twist : ∀ i : O.TwistIndex, O.tamePart (O.twistPlace i) ≠ 1) {Ξ : O.FormV}
-    (h_reflect : O.HyperplaneSumsAnnihilate Ξ) (hθ : O.normalizedDescent Ξ = 0)
-    {w : FinPlace E} {hw : star w ≠ w} {hw_off : w ∉ O.places.conjClosure}
-    (h_hecke : O.heckePolyOnForms hw hw_off (O.liftHeckeRoot w) Ξ = 0)
+    (h_twist : ∀ i : O.TwistIndex, O.tamePart (O.twistPlace i) ≠ 1)
+    {w : FinPlace E} {Ξ : O.FormV} (h_ann : O.IsAnnihilatedAt w Ξ)
     (h_rank : 2 * card r + 2 * card N + 3 < card n) {ϖ : RingOfIntegers E} [Fact (ϖ ≠ 0)]
     (hϖ : O.chosenModulusSq.ideal = Ideal.span {ϖ}) (L : DividedLattice O)
     (x : Gf E N) (y : WeylIndex N O.colsPlus → ℂ) (b : AutChar E)
@@ -815,7 +824,7 @@ lemma stdClassSum_inner_productForm_eq_zero (hO_fits : O.FitsParams l₀)
     conjWeylRep_cartanProduct_star V y g u ζ hg
   have C_apply (ζ : WeylIndex l O.colsMinus → ℂ) : C ζ = cartanProduct V.ε 1 y (star ζ) := rfl
   simp_rw [DividedSplitting.productForm, LinearMap.comp_apply, inner_classForm, ← C_apply]
-  refine stdClassSum_gramForm_kernelVector_eq_zero hO_fits h_twist h_reflect hθ h_hecke h_rank V.ε
+  refine stdClassSum_gramForm_kernelVector_eq_zero hO_fits h_twist h_ann h_rank V.ε
     C hC b (by simp [places_levelModulus_false]) g x (supportedOn_mono (by simp) L.mem_supportedOn)
     (fun k hk ↦ by simp [(Modulus.mem_principalLevel_iff hϖ k).1 hk]) fun k hk ↦ ?_
   lift k to stdLevel E l using principalLevel_le_stdLevel hk

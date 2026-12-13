@@ -149,12 +149,12 @@ lemma smul_top_le_of_le_sup_smul_top {a u w : O} {G : Submodule O (E → O)}
     (IsLocalRing.ringJacobson_eq_maximalIdeal _).ge (h_le.trans (sup_le_sup_left h_small G))
 
 omit [IsDomain O] [ValuationRing O] in
-/-- Let `B` be a near inverse of `A`: `A * B ≡ a` modulo `u`. If `A` maps the span of the images
-of `Q` and `B` into `G + u • O ^ E`, then `a • O ^ E` lies in `G + u • O ^ E`. -/
-lemma smul_top_le_sup_smul_top_of_map_le [Fintype X] [Fintype I] {Q B : Matrix (X × I) E O}
+/-- Let `B` be a near inverse of `A`: `A * B ≡ a` modulo `u`. If `A` maps the image of `B` into
+`G + u • O ^ E`, then `a • O ^ E` lies in `G + u • O ^ E`. -/
+lemma smul_top_le_sup_smul_top_of_map_le [Fintype X] [Fintype I] {B : Matrix (X × I) E O}
     {A : Matrix E (X × I) O} {a u : O} {G : Submodule O (E → O)}
     (h_near : ∀ i j : E, u ∣ (A * B - a • (1 : Matrix E E O)) i j)
-    (h_map : Submodule.map A.mulVecLin (Q.mulVecLin.range ⊔ B.mulVecLin.range) ≤ G ⊔ u • ⊤) :
+    (h_map : Submodule.map A.mulVecLin B.mulVecLin.range ≤ G ⊔ u • ⊤) :
     a • (⊤ : Submodule O (E → O)) ≤ G ⊔ u • ⊤ := by
   rintro _ ⟨η, -, rfl⟩
   choose Y hY using h_near
@@ -166,19 +166,19 @@ lemma smul_top_le_sup_smul_top_of_map_le [Fintype X] [Fintype I] {Q B : Matrix (
   change a • η ∈ G ⊔ u • ⊤
   rw [h_eq]
   have h_image : A *ᵥ B *ᵥ η ∈ G ⊔ u • ⊤ :=
-    h_map (mem_map_of_mem (mem_sup_right (LinearMap.mem_range_self _ η)))
+    h_map (mem_map_of_mem (LinearMap.mem_range_self _ η))
   exact sub_mem h_image (mem_sup_right (smul_mem_pointwise_smul _ u ⊤ mem_top))
 
 /-- If `u` is a multiple of `a * w` with `w` in the maximal ideal, `B` is a near inverse of `A`
-modulo `u`, and `Q.mulVecLin.range ⊔ B.mulVecLin.range` is generated over `Q.mulVecLin.range` by
-the scaled columns `t j • U.val.col j` with `u ∣ t j` outside `J`, then `a • O ^ E` lies in the
+modulo `u`, and the image of `B` is contained in the span of the image of `Q` and the scaled
+columns `t j • U.val.col j` with `u ∣ t j` outside `J`, then `a • O ^ E` lies in the
 span of the image of `A * Q` and the columns `A *ᵥ U.val.col j` for `j ∈ J`. -/
 private lemma smul_top_le_range_mul_sup_span_image [Fintype X] [Fintype I]
     [DecidableEq X] [DecidableEq I]
     {Q B : Matrix (X × I) E O} {A : Matrix E (X × I) O} {U : GL (X × I) O} {t : X × I → O}
     {a u w : O} (hw : w ∈ maximalIdeal O) (hu : a * w ∣ u)
     (h_near : ∀ i j : E, u ∣ (A * B - a • (1 : Matrix E E O)) i j)
-    (h_span : Q.mulVecLin.range ⊔ B.mulVecLin.range =
+    (h_span : B.mulVecLin.range ≤
       Q.mulVecLin.range ⊔ span O (Set.range fun j : X × I ↦ t j • U.val.col j))
     (J : Set (X × I)) (h_dvd : ∀ j : X × I, j ∉ J → u ∣ t j) :
     a • (⊤ : Submodule O (E → O)) ≤
@@ -188,7 +188,8 @@ private lemma smul_top_le_range_mul_sup_span_image [Fintype X] [Fintype I]
   -- Apply `A` to the module spanned by the images of `Q` and `B`.
   have h_map : Submodule.map A.mulVecLin (Q.mulVecLin.range ⊔ B.mulVecLin.range) ≤
       G ⊔ u • ⊤ := by
-    rw [h_span, Submodule.map_sup, ← LinearMap.range_comp, ← mulVecLin_mul, map_span, sup_le_iff,
+    refine (Submodule.map_mono (sup_le le_sup_left h_span)).trans ?_
+    rw [Submodule.map_sup, ← LinearMap.range_comp, ← mulVecLin_mul, map_span, sup_le_iff,
       span_le]
     refine ⟨le_sup_of_le_left le_sup_left, ?_⟩
     rintro _ ⟨_, ⟨j, rfl⟩, rfl⟩
@@ -199,7 +200,7 @@ private lemma smul_top_le_range_mul_sup_span_image [Fintype X] [Fintype I]
       rw [hv, mul_smul]
       exact mem_sup_right (smul_mem_pointwise_smul _ u ⊤ mem_top)
   have h_mod : a • (⊤ : Submodule O (E → O)) ≤ G ⊔ u • ⊤ :=
-    smul_top_le_sup_smul_top_of_map_le h_near h_map
+    smul_top_le_sup_smul_top_of_map_le h_near ((Submodule.map_mono le_sup_right).trans h_map)
   exact smul_top_le_of_le_sup_smul_top hw hu h_mod
 
 /-- Let `O` be a valuation domain. Let the matrix `Q` have the left inverse `R`, so that its columns
@@ -230,7 +231,8 @@ lemma exists_finset_card_le_smul_top_le_sup_span [Fintype X] [Fintype I]
     grind [ValuationRing.dvd_total u (t j), dvd_zero]
   refine ⟨J.image fun j ↦ A *ᵥ U.val.col j, ?_, by
     simpa only [Finset.coe_image] using
-      smul_top_le_range_mul_sup_span_image hw hu h_near h_span (J : Set (X × I)) h_dvd⟩
+      smul_top_le_range_mul_sup_span_image hw hu h_near
+        (le_sup_right.trans h_span.le) (J : Set (X × I)) h_dvd⟩
   -- The columns of `Q` and the exceptional columns of `U` reduce into `S`.
   have h_reduce {φ : X × I → O} (hφ : u • φ ∈ valuedIn X C) (x : X) :
       (fun i : I ↦ residue O (φ (x, i))) ∈ S :=

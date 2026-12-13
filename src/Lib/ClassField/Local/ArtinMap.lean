@@ -179,7 +179,9 @@ open QuotientGroup
 
 /-- Let `F` be a local Artin map of the local field `k` (`New.IsLocalArtin`) and `π` a uniformiser
 of `k`. Then `F π` is the class of `φ⁻¹` for some arithmetic Frobenius `φ` (`New.IsFrob` for
-the order of the residue field of `k`). -/
+the order of the residue field of `k`).
+
+Reference: [Milne, *Class Field Theory* (Chapter III, Theorem 3.4(a))][milne-cft2020]. -/
 lemma New.IsLocalArtin.exists_frob_of_isUniformizer {Γ k Ω : Type} [Group Γ] [TopologicalSpace Γ]
     [Field k] [Field Ω] [Algebra k Ω] [MulSemiringAction Γ Ω] {A : ValuationSubring Ω}
     [L : IsLocalGalois Γ k A] {π : kˣ} {F : kˣ →* TopologicalAbelianization Γ}
@@ -319,7 +321,9 @@ in `ℚ̄_p`, relative to its valuation ring `intQpBar p`; (b) for `x` in `K^×`
 the fixed field of the decomposition group.
 
 This is the characterisation of the local Artin map by invariants from the local reciprocity law,
-for completions of number fields. -/
+for completions of number fields.
+
+Reference: [Milne, *Class Field Theory* (Chapter III, Proposition 3.6)][milne-cft2020]. -/
 lemma isLocalArtin_localArtin {p : ℕ} [Fact p.Prime] [Algebra (LocField w) (PadicAlgCl p)]
     {j : Ω →+* PadicAlgCl p} (emb : IsCompletionEmb w p Γ A j) :
     let f := localArtin Γ A w

@@ -88,9 +88,8 @@ lemma prod_range_corank_one_sub_q_pow (v : FinPlace E) (x : Matrix n n (ResField
     ∏ l ∈ .range (card n - x.rank), (1 - v.q ^ l : ℂ) = (1 : MulChar (ResField v) ℂ) x.det := by
   by_cases hx : IsUnit x
   · simp [rank_of_isUnit, hx, MulChar.one_apply ((isUnit_iff_isUnit_det x).1 hx)]
-  · have h_corank : 0 < card n - x.rank := by
-      simp [← finrank_ker_mulVecLin, pos_iff_ne_zero, coe_mulVecLin, LinearMap.ker_eq_bot, hx,
-        mulVec_injective_iff_isUnit]
+  · have h_corank : 0 < card n - x.rank := Nat.sub_pos_of_lt (x.rank_le_card_width.lt_of_ne
+      (by simp [rank_eq_card_iff_mulVec_injective, mulVec_injective_iff_isUnit, hx]))
     rw [MulChar.map_nonunit _ (mt (isUnit_iff_isUnit_det x).2 hx)]
     -- the factor at `l = 0` vanishes
     exact prod_eq_zero (i := 0) (Finset.mem_range.2 h_corank) (by simp)

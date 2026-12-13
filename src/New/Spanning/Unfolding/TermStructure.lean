@@ -184,11 +184,11 @@ lemma mem_framePerp :
   have h_split : y ∈ framePerp γ ↔
       (∀ x : Fin (𝔰.ϱ + 1) → E, star (frameImage 1 *ᵥ x) ⬝ᵥ S.ratGram *ᵥ y = 0) ∧
       ∀ x : Fin (𝔰.ϱ + 1) → E, star (frameImage γ.val.val *ᵥ x) ⬝ᵥ S.ratGram *ᵥ y = 0 := by
-    rw [mem_framePerp_iff_orthogonal, frameSum]
-    refine ⟨fun h ↦ ⟨fun x ↦ h _ (Submodule.mem_sup_left ⟨x, rfl⟩),
-      fun x ↦ h _ (Submodule.mem_sup_right ⟨x, rfl⟩)⟩, fun ⟨h_one, h_coe⟩ w hw ↦ ?_⟩
-    obtain ⟨_, ⟨a, rfl⟩, _, ⟨b, rfl⟩, rfl⟩ := Submodule.mem_sup.1 hw
-    simp [add_dotProduct, h_one, h_coe]
+    let φ := ((dotProductBilin E E).flip (S.ratGram *ᵥ y)).comp (starLinearEquiv E).toLinearMap
+    rw [mem_framePerp_iff_orthogonal]
+    change frameSum γ ≤ φ.ker ↔ _
+    simp only [frameSum, sup_le_iff, colSpan, LinearMap.range_le_ker_iff, LinearMap.ext_iff]
+    rfl
   simp only [h_split, form_frameImage_coe, orthogonal_frame_iff, mem_isotropicPerp]
   exact and_and_and_comm
 

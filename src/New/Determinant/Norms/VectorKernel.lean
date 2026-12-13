@@ -70,12 +70,10 @@ Gram pairing `⟨ζ, θ_W(g, h)⟩` is the theta kernel `New.pairTheta` of `O.fo
 lemma gramForm_vectorKernel (ζ : WeylIndex n O.columnCount → ℂ) :
     gramForm ζ (O.vectorKernel g h) =
       pairTheta O.W (stdSpace E n) O.charW O.charV (O.fockDatum (star ζ)) (g, 1, h) := by
-  have isUnit_det_gram : IsUnit (weylGramOver : Matrix (WeylIndex n O.columnCount)
-    (WeylIndex n O.columnCount) ℂ).det :=
-    (isUnit_iff_isUnit_det _).1 weylGramOver_posDef.isUnit
+  let gramInv := (weylGramOver_posDef (n := fun _ ↦ n) (κ := O.columnCount)).isUnit.invertible
   calc gramForm ζ (O.vectorKernel g h)
       = conj (∑ i : WeylIndex n O.columnCount, ζ i * O.conjKernel g h (Pi.single i 1)) := by
-        simp [gramForm_apply, vectorKernel, mul_nonsing_inv _ isUnit_det_gram, dotProduct]
+        simp [gramForm_apply, vectorKernel, Matrix.mul_inv_of_invertible, dotProduct]
     _ = conj (O.conjKernel g h ζ) := by
         conv_rhs => rw [pi_eq_sum_univ' ζ, map_sum]
         simp only [map_smul, smul_eq_mul]

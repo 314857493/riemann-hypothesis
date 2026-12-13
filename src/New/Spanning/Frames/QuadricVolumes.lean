@@ -69,13 +69,9 @@ lemma mem_vecsOfSize_of_floorBasis_mulVec {x : Fin 2 ⊕ FloorPairs b m ⊕ ι �
   have h_pair := (h_basis.mul Γ.splitGram_and_inv_mem.1).mulVec h
   rw [mulVec_mulVec, gram_floorBasis, show 3 + j + 1 = j + 4 by lia] at h_pair
   -- The Gram matrix of the basis swaps the two entries of each pair and fixes the others.
-  rintro (i | i | i | i)
-  · fin_cases i
-    · simpa [fromBlocks_mulVec, dotProduct] using h_pair (inl 1)
-    · simpa [fromBlocks_mulVec, dotProduct] using h_pair (inl 0)
-  · simpa [fromBlocks_mulVec] using h_pair (inr (inr (inr i)))
-  · simpa [fromBlocks_mulVec] using h_pair (inr (inr (inl i)))
-  · simpa [fromBlocks_mulVec] using h_pair (inr (inl i))
+  simp [vecsOfSize, Sum.forall, Fin.forall_fin_two, fromBlocks_mulVec, dotProduct] at h_pair ⊢
+  obtain ⟨⟨h₁, h₀⟩, h_last, h_mid, h_first⟩ := h_pair
+  exact ⟨⟨h₀, h₁⟩, h_first, h_mid, h_last⟩
 
 /-- The orthonormal basis vectors, indexed by ι, contain two blocks `blk₁`, `blk₂` of `F.blockRank`
 distinct vectors each, disjoint from each other and from the basis of X', which `F.freeIndex`
@@ -154,11 +150,9 @@ lemma setLIntegral_map_floorBasis_le
     ∫⁻ v : 𝔰.BesselIndex → A in Γ.vecsOfSize j, Φ v ∂ρ.map (F.floorBasis b *ᵥ ·) ≤
       ∫⁻ x : Fin 2 ⊕ FloorPairs b m ⊕ ι ⊕ FloorPairs b m → A in Γ.vecsOfSize (j + 4),
         Φ (F.floorBasis b *ᵥ x) ∂ρ := by
-  simp only [← lintegral_indicator measurableSet_vecsOfSize]
-  refine (lintegral_map_le _ (by fun_prop)).trans (lintegral_mono fun x ↦ ?_)
-  by_cases hx : F.floorBasis b *ᵥ x ∈ Γ.vecsOfSize j
-  · rw [indicator_of_mem hx, indicator_of_mem (mem_vecsOfSize_of_floorBasis_mulVec hx)]
-  · simp [indicator_of_notMem hx]
+  rw [Measure.restrict_map (by fun_prop) measurableSet_vecsOfSize]
+  refine (lintegral_map_le _ (by fun_prop)).trans (lintegral_mono_set ?_)
+  exact fun _ hx ↦ mem_vecsOfSize_of_floorBasis_mulVec hx
 
 /-- Let ρ be the volume of V_b, the span of the basis vectors of floor at least b, or the measure
 `F.floorQuadricMeasure b` of a quadric in V_b. Let Λ = `Γ.loss`, n = `𝔰.n`, and let X' be the span

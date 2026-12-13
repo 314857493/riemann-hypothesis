@@ -386,14 +386,12 @@ private lemma frob_sub_one_smul_tameGenerator_eq_of_selmerOnLine
   let γ : Gal(Ω/E) := idOrConjInv b (d v).1.tameGenerator
   -- We have `ψ_x(γ) = 1 + s y` and `ψ_x(φ) = 1 + y`. At the first prime `y = 0`, and both values
   -- are `1`.
-  have hψγ : MvPolynomial.eval x (universalChar lam γ) = 1 + e ((d v).2 i) * y := by
+  obtain ⟨hψγ, hψφ⟩ : MvPolynomial.eval x (universalChar lam γ) = 1 + e ((d v).2 i) * y ∧
+      MvPolynomial.eval x (universalChar lam φ) = 1 + y := by
     by_cases hvP : ↑v = P₀
     · simp [universalChar, x, hy_zero_of_eq_first hvP]
-    · simp [γ, lam, hp.universalChar_tame_gen hN v, x, lineDirection, hvP]
-  have hψφ : MvPolynomial.eval x (universalChar lam φ) = 1 + y := by
-    by_cases hvP : ↑v = P₀
-    · simp [universalChar, x, hy_zero_of_eq_first hvP]
-    · simp [φ, lam, hp.universalChar_frob hN v.property hvP, x, lineDirection]
+    · simp [γ, φ, lam, hp.universalChar_tame_gen hN v, hp.universalChar_frob hN v.property hvP,
+        x, lineDirection, hvP]
   obtain ⟨hv_off, -, -, hv_star_off⟩ := hp.auxiliary v v.property
   have hγ : reduceModPow ℓ M ρ γ = 1 :=
     have hd : IsAuxPrimeDataAt (placesDividing E ℓ) v (d v).1 := hp.isAuxPrimeDataAt v v.property
@@ -595,11 +593,11 @@ lemma IsTiedPrimes.relLength_tieRelations_le_sum_addVal_det [ThePrime ℓ] [DVR 
     LinearMap.ker ((A - 1) • 1 : End O (n → QuotSpan (ℓ ^ M : O)))
   let Φ (b : Bool) : Matrix n n O :=
     (1 + 0 : O) • (ρ (idOrConjInv b (d P₀).1.frob)).map (RingHom.id O)
-  have h_ker (b : Bool) : K (Φ b) ≤ K (ρ (idOrConjInv b g₀)) := by
-    intro u hu
-    have h_eq : ρ (idOrConjInv b (d P₀).1.frob) • u = ρ (idOrConjInv b g₀) • u := by
-      simpa using map_smul_eq_of_reduceModPow_eq (h_frob_first b) (RingHom.id O) u
-    simpa [K, Φ, sub_smul, h_eq] using hu
+  have h_ker (b : Bool) : K (Φ b) = K (ρ (idOrConjInv b g₀)) := by
+    ext u
+    have h_eq : Φ b • u = ρ (idOrConjInv b g₀) • u := by
+      simpa [Φ] using map_smul_eq_of_reduceModPow_eq (h_frob_first b) (RingHom.id O) u
+    simp [K, sub_smul, h_eq]
   calc
     _ ≤ ∑ b : Bool, length O (K (Φ b)) := by
       -- At `y = 0`, where the point of the line is `0`, the two tie maps take their values in the
@@ -607,8 +605,8 @@ lemma IsTiedPrimes.relLength_tieRelations_le_sum_addVal_det [ThePrime ℓ] [DVR 
       simpa [K, Φ, selmerOnLine_zero] using
         hp.relLength_tied_le_sum_ker hN i h_unr h_triv_of_V (RingHom.id O) h_geom_sum S L
           (singleton_subset_iff.2 hp.first_mem) fun _ ↦ rfl
-    _ ≤ ∑ b : Bool, length O (K (ρ (idOrConjInv b g₀))) :=
-      sum_le_sum fun b _ ↦ length_mono (h_ker b)
+    _ = ∑ b : Bool, length O (K (ρ (idOrConjInv b g₀))) :=
+      sum_congr rfl fun b _ ↦ by rw [h_ker]
     _ ≤ _ := sum_le_sum fun b _ ↦ length_ker_le_addVal_det _ _
 
 end Line

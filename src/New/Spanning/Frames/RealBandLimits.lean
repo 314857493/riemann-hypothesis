@@ -120,12 +120,7 @@ lemma continuous_normalizedCellIntegral :
     refine (PiLp.continuous_toLp ..).comp_continuousOn (continuousOn_pi.2 fun i ↦
       continuousOn_integral_of_compact_support Γ.isCompact_orbitalSupport
         (Continuous.continuousOn (by fun_prop)) fun c y hc y_large ↦ ?_)
-    -- Off the compact set one of the two values of `F` in the integrand is zero.
-    have h_zero : F y = 0 ∨ F ((weylElem 𝔰.ϱ c * cellChart 𝔰 𝔰.ϱ (c 𝔰.ϱ))⁻¹ * y) = 0 := by
-      by_contra! ⟨hy, hy'⟩
-      exact y_large
-        (Γ.hasMatrixSize_of_ne_zero hF.isCut_complexData hc cellChart_mem_floorGroup hy hy')
-    rcases h_zero with h | h <;> rw [h] <;> simp
+    exact Γ.orbitalIntegrand_eq_zero hF.isCut_complexData hc cellChart_mem_floorGroup y_large i
   -- `normalizedCellIntegral` is `besselOrbitalIntegral` times a continuous real factor.
   exact .smul (M := ℝ) (by fun_prop) (J_cont.continuousAt heads)
 

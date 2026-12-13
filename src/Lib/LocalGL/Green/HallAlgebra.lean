@@ -545,7 +545,10 @@ lemma hallEquiv_blockAverage [Fintype k] (F : Hall k) (a : SimClass k) :
 block. The claim is that δ(F * H) at the classes of `a` and `b` equals a sum over the `a`-stable
 subspaces `A`, with `A.endOnSub` and `A.endOnQuot` the maps `a` induces on `A` and on `V ⧸ A`. Each
 term is the Hall product of the functions δF(class of `A.endOnSub`, ·) and δH(class of
-`A.endOnQuot`, ·), taken in the second variable and evaluated at the class of `b`. -/
+`A.endOnQuot`, ·), taken in the second variable and evaluated at the class of `b`.
+
+This is a special case of [Chen, *Hopf algebra and the duality operation for 𝔤𝔩_n(𝔽_q)*
+(Proposition 3.2)][chen2024]. -/
 lemma blockAverage_mul :
     (F * H).blockAverage (simClassOf a) (simClassOf b) =
       ∑ A : StableSubspace a,

@@ -138,8 +138,7 @@ lemma isPrimitiveMatrix_iff_mulVec_mem_intVectors [DecidableEq k] {P : Matrix n 
       HasLeftInv P ∧ ∀ c : k → A, P *ᵥ c ∈ intVectors R n ↔ c ∈ intVectors R k := by
   classical
   constructor
-  · intro ⟨hP, L, hL, hLP⟩
-    exact ⟨⟨L, hLP⟩, fun c ↦ ⟨fun h ↦ by simpa [hLP] using hL.mulVec h, hP.mulVec⟩⟩
+  · exact fun hP ↦ ⟨hP.hasLeftInv, SetLike.ext_iff.mp hP.preimageLattice_eq_intVectors⟩
   · intro ⟨h_inv, h_int⟩
     -- Make the columns primitive by a change of basis. Reflection of integrality makes that
     -- change of basis integral as well.
@@ -148,8 +147,7 @@ lemma isPrimitiveMatrix_iff_mulVec_mem_intVectors [DecidableEq k] {P : Matrix n 
     have hP : IsIntMatrix R P := fun i j ↦ by
       simpa using (h_int (Pi.single j 1)).2 (single_mem_intVectors j) i
     have hb : IsIntMatrix R b.val := fun i j ↦ by
-      have h_col : P *ᵥ b.val.col j ∈ intVectors R n := fun row ↦ by
-        simpa [← col_mul_eq_mulVec_col] using hPb_int row j
+      have h_col : P *ᵥ b.val.col j ∈ intVectors R n := fun row ↦ hPb_int row j
       exact (h_int (b.val.col j)).1 h_col i
     refine ⟨hP, b.val * L, hb.mul hL_int, ?_⟩
     calc b.val * L * P = b.val * (L * (P * b.val)) * b⁻¹.val := by simp [Matrix.mul_assoc]

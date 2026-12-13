@@ -54,6 +54,11 @@ rapidly decreasing rather than cuspidal. The boundary orbits are removed by the 
 S. Rallis, L-functions and the oscillator representation, LNM 1245 (1987); J.-S. Li, Crelle 428
 (1992); the unitary unfolding is written out in Y. Liu (2011) Prop 2.3 and
 Eischen–Harris–Li–Skinner 4.1.4.
+
+## References
+
+* [Liu, *Arithmetic theta lifting and L-derivatives for unitary groups, I*
+  (Proposition 2.3)][liu2011]
 -/
 
 @[expose] public section
@@ -594,7 +599,10 @@ characters that twist the Weil representation `ω`. For automorphic `y`, `y'` of
 (`rapidFunctions`), the Petersson product of the theta lifts `⟨Θ_{f'} y', Θ_f y⟩` (`lift`,
 `petersson`) is the volume of `[U(T)]` times `∫ ⟨f', ω(g) f⟩ ⟨y', R(g) y⟩ dg` over the adelic
 points of `U(S)`, with `⟨f', ω(g) f⟩ = weilMatrixCoeff b f f' g` and `R` the right translation,
-and this integral converges absolutely. -/
+and this integral converges absolutely.
+
+The proof follows [Li, *Non-vanishing theorems for the cohomology of certain arithmetic
+quotients* (§2, Theorem 2.1, p. 184)][li1992]. -/
 theorem inner_product_formula (h_rank : 2 * card n < card m) (a b : AutChar E)
     {f : 𝒮 (S.hom T)} (hf : IsClean f) {y y' : G E s → ℂ} (hy : y ∈ S.rapidFunctions)
     (hy' : y' ∈ S.rapidFunctions) (f' : 𝒮 (S.hom T) := f) :

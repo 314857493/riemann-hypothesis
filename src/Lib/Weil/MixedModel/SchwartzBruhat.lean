@@ -598,9 +598,10 @@ instance (y : n → 𝔸f E) : IsSchwartzBruhat S (schrodingerAct S y Ψ) := by
 omit [DecidableEq n] in
 open scoped Classical in
 /-- Averaging a pairing character over a finite quotient of the standard lattice detects
-integrality of the paired vector. The character descends because it is trivial on the subgroup. -/
+integrality of the paired vector if the character is trivial on the subgroup. -/
 private lemma average_selfDualAddChar_quotient (a : n → 𝔸f E) (H : AddSubgroup (stdLattice E n))
-    [Fintype (stdLattice E n ⧸ H)] (hH : ∀ u ∈ H, star a ⬝ᵥ (u : n → 𝔸f E) ∈ Ô E) :
+    [Fintype (stdLattice E n ⧸ H)]
+    (hH : ∀ u ∈ H, selfDualAddChar E (star a ⬝ᵥ (u : n → 𝔸f E)) = 1) :
     (Fintype.card (stdLattice E n ⧸ H) : ℂ)⁻¹ *
         ∑ q : stdLattice E n ⧸ H, selfDualAddChar E (star a ⬝ᵥ (q.out : n → 𝔸f E)) =
       if a ∈ stdLattice E n then 1 else 0 := by
@@ -610,9 +611,8 @@ private lemma average_selfDualAddChar_quotient (a : n → 𝔸f E) (H : AddSubgr
   have h_triv : χ = 0 ↔ a ∈ stdLattice E n := by
     simp [AddChar.eq_zero_iff, hχ, Subtype.forall, star_dotProduct a, selfDualAddChar_star,
       map_neg_eq_inv, ← mem_stdLattice_iff_selfDualAddChar]
-  have hHχ (u) (hu : u ∈ H) : χ u = 1 := selfDualAddChar_eq_one_of_mem (hH u hu)
   simp_rw [← hχ]
-  simp only [χ.sum_quotient_out_eq_ite H hHχ, h_triv]
+  simp only [χ.sum_quotient_out_eq_ite H hH, h_triv]
   split <;> simp
 
 omit [DecidableEq n] in
@@ -674,6 +674,7 @@ lemma _root_.New.Space.mem_range_schrodingerCombination {S : Set (FinPlace E)}
     apply (average_selfDualAddChar_quotient (idem S • t⁻¹.val • x)
       (B.toAddSubgroup.addSubgroupOf (stdLattice E n)) ?_).symm
     intro u hu
+    apply selfDualAddChar_eq_one_of_mem
     have h_int : star (idem S • x) ⬝ᵥ star t⁻¹.val • (u : n → 𝔸f E) ∈ Ô E :=
       star_dotProduct_mem (AddSubgroup.mem_addSubgroupOf.1 hu) hx
     simpa [star_smul, smul_dotProduct, dotProduct_smul, mul_left_comm] using h_int

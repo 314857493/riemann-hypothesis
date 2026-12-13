@@ -225,6 +225,12 @@ lemma continuous_lintegral_and_lt_top {X Z : Type*} [TopologicalSpace X]
     lintegral_lt_top_of_hasCompactSupport (hF.uncurry_left x)
       (.of_support_subset_isCompact hk (h_supp x))⟩
 
+/-- Combining pairs of vectors via sum elimination `p.1 ⊕ᵥ p.2` is measurable. -/
+@[fun_prop]
+lemma measurable_sumElim_pair {X : Type} [MeasurableSpace X] {α : Type} {β : Type*} :
+    Measurable fun p : (α → X) × (β → X) ↦ p.1 ⊕ᵥ p.2 :=
+  (MeasurableEquiv.sumPiEquivProdPi (fun _ : α ⊕ β ↦ X)).symm.measurable
+
 section
 
 omit [DecidableEq ι]
@@ -233,11 +239,6 @@ omit [DecidableEq ι]
 from A^ι × A^κ to A^(ι ⊔ κ). -/
 lemma measurePreserving_sumElim : MeasurePreserving fun p : (ι → A) × (κ → A) ↦ p.1 ⊕ᵥ p.2 :=
   volume_measurePreserving_sumPiEquivProdPi_symm fun _ ↦ A
-
-/-- Combining pairs of vectors via sum elimination `p.1 ⊕ᵥ p.2` is measurable. -/
-@[fun_prop]
-lemma measurable_sumElim_pair : Measurable fun p : (ι → A) × (κ → A) ↦ p.1 ⊕ᵥ p.2 :=
-  measurePreserving_sumElim.measurable
 
 /-- For a place A and a finite index set ι, the map (s, t, w) ↦ (s, t) ⊕ w from A × A × A^ι to
 vectors indexed by the disjoint union of Fin 2 and ι preserves the volume. -/

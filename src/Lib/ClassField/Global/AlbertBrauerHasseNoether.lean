@@ -358,7 +358,9 @@ lemma New.frequently_prime_uniformizer_div_mem_of_adeleNorm_mem
 `W` an open subgroup of the finite ideles of `K` (`hW_open`) containing the principal ideles of the
 totally positive elements (`hW_pos`) and the norms of finite ideles of `L` (`h_norm`). Then (a)
 `W` has finite index at most `[L : K]`, and (b) each coset `a W` contains the uniformiser ideles of
-infinitely many primes of prime norm: `frequently_prime_uniformizer_div_mem_of_adeleNorm_mem`. -/
+infinitely many primes of prime norm: `frequently_prime_uniformizer_div_mem_of_adeleNorm_mem`.
+
+Reference: [Milne, *Class Field Theory* (Chapter VI, Theorem 4.9)][milne-cft2020]. -/
 lemma New.second_inequality (h_norm : ∀ y : (𝔸f L)ˣ, Units.map (adeleNorm K L) y ∈ W) :
     FiniteIndex W ∧
     W.index ≤ finrank K L ∧
@@ -514,7 +516,10 @@ open TauCeti TauCeti.GlobalNumberFields in
 /-- Hasse's norm theorem in prime degree. Let `L / K` be Galois of prime degree, cut out by `χ`, and
 let `χ` kill every complex conjugation. If `x` in `Kˣ` has trivial local symbol
 `χ (artinAt Γ v x)` at every finite place `v` of `K`, then `x` is the norm of some `z` in
-`Lˣ`. -/
+`Lˣ`.
+
+This is a special case of [Milne, *Class Field Theory*
+(Chapter VIII, Theorem 3.1 (Hasse Norm Theorem))][milne-cft2020]. -/
 lemma exists_map_norm_eq_of_abelianLift_artinAt_eq_one [IsGalois K L]
     (hl : (Module.finrank K L).Prime) (hc : ∀ c : Γ, IsComplexConj c → c ∈ ker χ) {x : Kˣ}
     (hx : ∀ v : FinPlace K, abelianLift χ (artinAt Γ v (ideleAt v (principalIdele x))) = 1) :
@@ -562,7 +567,11 @@ private lemma albert_brauer_hasse_noether_of_normal_prime (α : (unitsModule Γ)
 `New.Ω` (the algebraic closure of ℚ) over the number field K. If α restricts to zero on the
 decomposition group of every place of Ω over a finite place of K (`h_dec`) and on an open subgroup
 U of Γ containing all complex conjugations (`h_conj`, `h_res`: over an extension in which the real
-places stay real), then α = 0. -/
+places stay real), then α = 0.
+
+This is a special case of [Milne, *Class Field Theory*
+(Chapter VII, Theorem 7.1)][milne-cft2020]; [Milne, *Class Field Theory*
+(Chapter VIII, Theorem 4.2)][milne-cft2020]. -/
 lemma albert_brauer_hasse_noether (α : (unitsModule Γ).H2)
     (h_dec : ∀ {A : ClosurePlace} {v : FinPlace K}, IsPlaceOver A v →
       (unitsModule Γ).resH2 (decompGroup Γ A) α = 0)

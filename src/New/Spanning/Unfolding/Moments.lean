@@ -233,12 +233,11 @@ lemma besselTranslate_mul [HasEnoughRootsOfUnity E 5040] {s t : S.ResidueGL}
       S.besselFn .full (S.ratToInf (γ * δ) * y) = (M * N) *ᵥ S.besselFn .full y := by
     rw [S.ratToInf.map_mul, mul_assoc, hM, hN, mulVec_mulVec]
   have h_matrix : S.besselTranslate (s * t) φ (c, i) =
-      ∑ k : S.BesselCoord, star ((M * N) i k) * φ (c'', k) :=
+      ((starRingEnd ℂ).mapMatrix (M * N) *ᵥ fun k ↦ φ (c'', k)) i :=
     besselTranslate_apply (mul_mem hγ hδ) (termsOver.mul hγ_over hδ_over) hMN φ i
-  rw [h_matrix, mul_apply_eq_comp, besselTranslate_apply hγ hγ_over hM]
-  simp only [besselTranslate_apply hδ hδ_over hN, Matrix.mul_apply, star_sum, star_mul', sum_mul,
-    mul_sum, mul_assoc]
-  exact sum_comm
+  rw [h_matrix, map_mul, ← mulVec_mulVec, mul_apply_eq_comp, besselTranslate_apply hγ hγ_over hM]
+  simp only [besselTranslate_apply hδ hδ_over hN]
+  rfl
 
 /-- Let `S` be admissible filling data for a unitary group `G` over the CM field `E`, which contains
 a primitive `5040`-th root of unity, and let `Ḡ = S.ResidueGL` be the product of the general linear
@@ -322,14 +321,11 @@ lemma HasAmplitudeBlocks.adjoint_comp_rep_mul_right [HasEnoughRootsOfUnity E 504
   obtain ⟨N, -, hN⟩ := exists_unitary_besselFn_mul (side := .full) hδ
   have h_col : S.besselTranslate t (.single (d, j) 1) =
       ∑ k : S.BesselCoord, N j k • EuclideanSpace.single (d', k) 1 := by
-    ext ⟨e, k⟩
-    have h_block : starRingEnd ℂ (S.amplitudeSum .full (S.ratMiddle E).besselS e t d (k, j)) =
-        if d' = e then S.unipotentCovolume * N j k else 0 := by
-      rw [← Complex.star_def, ← amplitudeSum_besselS_inv, amplitudeSum_besselS_apply hδ hδ_over hN]
-    by_cases h : d' = e
-    · simp [besselTranslate, h_block, h, S.unipotentCovolume_pos.ne', Pi.single_apply,
-        Function.swap]
-    · simp [besselTranslate, h_block, h, Ne.symm h]
+    refine ext_inner_right_basis (basisFun _ ℂ).toBasis ?_
+    rintro ⟨e, k⟩
+    simp only [OrthonormalBasis.coe_toBasis, basisFun_apply, ← LinearMap.adjoint_inner_right,
+      adjoint_besselTranslate, inner_single_left, besselTranslate_apply hδ hδ_over hN]
+    simp [sum_inner, inner_smul_left, inner_single_left]
   -- The blocks of all terms transform in the same way, as the set of all terms is stable.
   have h_move : S.amplitudeSum .full .univ c (s * t) d (i, j) =
       ∑ k : S.BesselCoord, star (N j k) * S.amplitudeSum .full .univ c s d' (i, k) := by
@@ -469,6 +465,20 @@ lemma le_sourceDim_div_of_card_nsmul_le {y : ℝ}
     ← div_eq_inv_mul] at h_le
   exact le_of_mul_le_mul_left h_le (Nat.cast_pos.2 Nat.card_pos)
 
+omit ok in
+/-- If `f` is constant on the reduced Bessel subgroup, its second moment on any larger set
+bounds the square of that constant after dividing by the order of the subgroup. -/
+private lemma sq_le_sourceDim_of_const_on_besselS {y : ℝ} {f : S.ResidueGL → ℝ}
+    {t : Finset S.ResidueGL} (h_sum : ∑ s ∈ t, f s ^ 2 ≤ (S.b ^ 12)⁻¹ * S.identitySecondMoment)
+    (ht : ∀ s ∈ S.reducedImage besselS, s ∈ t)
+    (h_eq : ∀ s ∈ S.reducedImage besselS, f s = y) :
+    y ^ 2 ≤ S.sourceDim / S.b ^ 12 := by
+  classical
+  refine le_sourceDim_div_of_card_nsmul_le (le_trans ?_ h_sum)
+  refine le_trans (card_nsmul_le_sum _ (fun s ↦ f s ^ 2) _ ?_)
+    (sum_le_sum_of_subset_of_nonneg (fun s hs ↦ ht s (mem_filter.1 hs).2) fun _ _ _ ↦ sq_nonneg _)
+  exact fun s hs ↦ by rw [h_eq s (mem_filter.1 hs).2]
+
 /-- Suppose `HasAmplitudeBlocks`. For `s` in `S.reducedImage besselS` we have
 `P* ρ(s) P - r_ψ(s) = (P* P - 1) r_ψ(s)` with `r_ψ(s) = S.besselTranslate s`, so this operator has
 the Hilbert–Schmidt norm of `P* P - 1`. -/
@@ -503,21 +513,10 @@ theorem HasAmplitudeBlocks.hilbertSchmidtNorm_sub_one_sq_le [HasEnoughRootsOfUni
     hilbertSchmidtNorm (P.adjoint ∘ₗ P - 1) ^ 2 ≤ S.sourceDim / S.b ^ 12 := by
   classical
   -- For `s ∈ R̄₀` we have `P_s - r_ψ(s) = (P* P - 1) r_ψ(s)`, which has the norm of `P* P - 1`.
-  set D : End ℂ (EuclideanSpace ℂ (S.Classes × S.BesselCoord)) := P.adjoint ∘ₗ P - 1
-  have h_eq (s : S.ResidueGL) (hs : s ∈ S.reducedImage besselS) :
-      hilbertSchmidtNorm D = hilbertSchmidtNorm (P.adjoint ∘ₗ ρ s ∘ₗ P - S.besselTranslate s) :=
-    hP.hilbertSchmidtNorm_sub_one_eq hs
-  refine le_sourceDim_div_of_card_nsmul_le ?_
-  calc #{s : S.ResidueGL | s ∈ S.reducedImage besselS} • hilbertSchmidtNorm D ^ 2
-    _ ≤ ∑ s with s ∈ S.reducedImage besselS,
-        hilbertSchmidtNorm (P.adjoint ∘ₗ ρ s ∘ₗ P - S.besselTranslate s) ^ 2 :=
-      card_nsmul_le_sum _ _ _ fun s hs ↦ by rw [h_eq s (mem_filter.1 hs).2]
-    _ ≤ ∑ s with ∃ t ∈ S.reducedImage besselS, s (0 + 1) = t (0 + 1),
-        hilbertSchmidtNorm (P.adjoint ∘ₗ ρ s ∘ₗ P - S.besselTranslate s) ^ 2 :=
-      sum_le_sum_of_subset_of_nonneg (monotone_filter_right _ fun s _ hs ↦ ⟨s, hs, rfl⟩)
-        fun s _ _ ↦ sq_nonneg _
-    _ ≤ (S.b ^ 12)⁻¹ * S.identitySecondMoment :=
-      hP.sum_hilbertSchmidtNorm_sub_besselTranslate_sq_le 0
+  exact sq_le_sourceDim_of_const_on_besselS
+    (hP.sum_hilbertSchmidtNorm_sub_besselTranslate_sq_le 0)
+    (fun s hs ↦ mem_filter.mpr ⟨mem_univ _, s, hs, rfl⟩)
+    (fun _ hs ↦ (hP.hilbertSchmidtNorm_sub_one_eq hs).symm)
 
 omit ok in
 /-- The identity of the source has squared Hilbert–Schmidt norm `D_X = sourceDim`. -/
@@ -660,14 +659,9 @@ lemma HasAmplitudeBlocks.hilbertSchmidtNorm_sum_smul_sub_besselTranslate_sq_le
         simp
       _ ≤ ∑ s : S.ResidueGL, ‖f s⁻¹‖ ^ 2 := hx.sum_norm_sq_conv_le φ fun s ↦ f s⁻¹
       _ = ∑ s : S.ResidueGL, ‖f s‖ ^ 2 := Equiv.sum_comp (Equiv.inv S.ResidueGL) fun s ↦ ‖f s‖ ^ 2
-  refine le_sourceDim_div_of_card_nsmul_le ?_
-  calc #{s : S.ResidueGL | s ∈ S.reducedImage besselS} • hilbertSchmidtNorm
-         (∑ t : G i, x.coeff t • P' (φ t)) ^ 2
-    _ ≤ ∑ s : S.ResidueGL with s ∈ S.reducedImage besselS, ‖∑ t : G i,
-      x.coeff t • f (s * φ t)‖ ^ 2 :=
-      card_nsmul_le_sum _ _ _ fun s hs ↦ by rw [h_value (mem_filter.1 hs).2]
-    _ ≤ ∑ s : S.ResidueGL, ‖∑ t : G i, x.coeff t • f (s * φ t)‖ ^ 2 := by grw [← subset_univ]
-    _ ≤ ∑ s : S.ResidueGL, ‖f s‖ ^ 2 := h_conv
+  refine sq_le_sourceDim_of_const_on_besselS (h_conv.trans ?_)
+    (fun s _ ↦ mem_univ s) (fun _ hs ↦ h_value hs)
+  calc
     _ = ∑ s : S.ResidueGL with s ∈ Ω, hilbertSchmidtNorm (P' s) ^ 2 := by
       simp [f, sum_filter, apply_ite (‖·‖), ite_pow, norm_hilbertSchmidtVector]
     _ ≤ (S.b ^ 12)⁻¹ * S.identitySecondMoment :=

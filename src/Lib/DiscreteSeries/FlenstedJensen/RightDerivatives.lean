@@ -136,20 +136,14 @@ through `M ⧸ ker ι ≃ range ι`: `X` sends `ι x` to `ι (X x)` (see `GlModu
 @[irreducible] def GlModule.onRange (ρ : GlModule n M) (ι : M →ₗ[ℂ] N)
     (h_ker : ∀ X : Matrix n n ℂ, ι.ker ≤ ι.ker.comap (ρ X)) :
     GlModule n ι.range where
-  ρ :=
-    { toFun X := ι.quotKerEquivRange.conj (ι.ker.mapQ ι.ker (ρ X) (h_ker X))
-      map_add' X Y := by
-        ext y
-        obtain ⟨x, rfl⟩ := ι.surjective_rangeRestrict y
-        simp [LinearMap.codRestrict, ι.quotKerEquivRange_symm_apply_image]
-      map_smul' c X := by
-        ext y
-        obtain ⟨x, rfl⟩ := ι.surjective_rangeRestrict y
-        simp [LinearMap.codRestrict, ι.quotKerEquivRange_symm_apply_image] }
+  ρ := ι.quotKerEquivRange.conj.toLinearMap ∘ₗ
+    Submodule.mapQLinear ι.ker ι.ker ∘ₗ ρ.ρ.codRestrict _ h_ker
   map_bracket X Y := by
     ext y
     obtain ⟨x, rfl⟩ := ι.surjective_rangeRestrict y
-    simp [LinearMap.codRestrict, ι.quotKerEquivRange_symm_apply_image, map_bracket]
+    simp [Submodule.mapQLinear, LinearMap.codRestrict, ι.quotKerEquivRange_symm_apply_image,
+      map_bracket]
+    rfl
 
 omit [DecidableEq n] in
 /-- The action induced by `ρ` on the range of `ι` sends `ι x` to `ι (X x)`. -/
@@ -157,7 +151,8 @@ theorem GlModule.onRange_apply (ρ : GlModule n M) (ι : M →ₗ[ℂ] N)
     (h_ker : ∀ X : Matrix n n ℂ, ι.ker ≤ ι.ker.comap (ρ X)) (X : Matrix n n ℂ) (x : M) :
     ρ.onRange ι h_ker X (ι.rangeRestrict x) = ι.rangeRestrict (ρ X x) := by
   ext
-  simp [onRange, LinearMap.codRestrict, ι.quotKerEquivRange_symm_apply_image]
+  simp [onRange, Submodule.mapQLinear, LinearMap.codRestrict, ι.quotKerEquivRange_symm_apply_image]
+  rfl
 
 omit [DecidableEq n] in
 /-- If the kernel of a linear map `ι` on a `gl_n`-module `ρ` is stable under the action, the action

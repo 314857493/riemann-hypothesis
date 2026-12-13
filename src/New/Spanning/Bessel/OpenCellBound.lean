@@ -422,15 +422,15 @@ lemma New.sum_enorm_sq_integral_mul_star {I : Type*} [Fintype I] [DecidableEq I]
       ∑ j, ‖∫ y, ψ y * star (W y j) * W (s * g * y) i‖ₑ ^ 2 := by
     have h_int : Integrable fun y ↦ star (ψ y * W (s * g * y) i) :=
       Complex.conjCLE.integrable_comp_iff.mpr ((hW.integrable_smul hψ (s * g)).eval_piLp i)
-    have h_conj : ∑ j, ‖∫ y, conj (star (ψ y * W (s * g * y) i) * W (t * 1 * y) j)‖ₑ ^ 2 =
-        ∑ j, ‖∫ y, conj (star (ψ y * W (s * g * y) i) * W (1 * y) j)‖ₑ ^ 2 := by
-      simp only [integral_conj, RCLike.eNorm_conj, h_invariant h_int ht 1]
-    have row_mul (a b c : ℂ) : conj (star (a * b) * c) = a * (b * star c) := by
-      rw [map_mul, Complex.star_def, RingHomCompTriple.comp_apply, RingHom.id_apply, mul_assoc]
+    have h_conj (f : 𝔰.G₁ → ℂ) :
+        ‖∫ y, star (ψ y * W (s * g * y) i) * f y‖ₑ =
+          ‖∫ y, ψ y * (W (s * g * y) i * star (f y))‖ₑ := by
+      rw [← RCLike.eNorm_conj, ← integral_conj]
+      simp [Complex.star_def, mul_assoc]
     have row_swap (y : 𝔰.G₁) (j : I) :
         ψ y * star (W y j) * W (s * g * y) i = ψ y * (W (s * g * y) i * star (W y j)) := by
       rw [mul_right_comm, mul_assoc]
-    simpa only [mul_one, one_mul, row_mul, row_swap] using h_conj
+    simpa only [h_conj, mul_one, one_mul, row_swap] using h_invariant h_int ht 1
   -- each column: remove `s`
   have h_int (j : I) : Integrable fun y ↦ ψ y * star (W y j) :=
     hψ.mul_of_top_left (hW.memLp_top.eval_piLp j).star
@@ -452,12 +452,12 @@ lemma New.gramDiscReal_le_pow {ρ : ℝ} (hZ : 0 < gramDiscReal Z)
     _ = ρ ^ (8 * 𝔰.n) := by
         rw [mul_one, ← pow_mul, ← pow_mul, show 4 * (𝔰.n * 2) = 8 * 𝔰.n by omega]
 
-/-- If `0 < 𝗀(Z)` and `1 ≤ ρ`, then `(ρ ^ N / 𝗀(Z))⁻¹ ≤ 𝗀(Z)`; here 𝗀(Z) is `gramDiscReal Z`, the
+/-- If `0 ≤ 𝗀(Z)` and `1 ≤ ρ`, then `(ρ ^ N / 𝗀(Z))⁻¹ ≤ 𝗀(Z)`; here 𝗀(Z) is `gramDiscReal Z`, the
 number |det Z|² − |D_ϱ|² with D_ϱ the leading principal minor of order ϱ. -/
 lemma New.inv_pow_div_gramDiscReal_le {ρ : ℝ}
-    (hZ : 0 < gramDiscReal Z) (hρ_one : 1 ≤ ρ) (N : ℕ) :
+    (hZ : 0 ≤ gramDiscReal Z) (hρ_one : 1 ≤ ρ) (N : ℕ) :
     (ρ ^ N / gramDiscReal Z)⁻¹ ≤ gramDiscReal Z :=
-  (inv_div _ _).trans_le (div_le_self hZ.le (one_le_pow₀ hρ_one))
+  (inv_div _ _).trans_le (div_le_self hZ (one_le_pow₀ hρ_one))
 
 /-- Let `0 < 𝗀(Z)`, where 𝗀(Z) = |det Z|² − |D_ϱ|² is `gramDiscReal`, D_ϱ the leading principal
 minor of order ϱ. Let `n ≤ ρ` with `n = ϱ + 1`, and let the entries of `Z` have norm at
@@ -597,10 +597,9 @@ has squared norm at most `P ^ (2 l) D` as a map from `L²(G₁)` to functions of
 Let `8 r ≤ P` and `B ^ 5 ≤ P`, where `r` is the size of the matrices in `G₁`, and let `0 < c`. On
 the ball of radius `(P ^ 6)⁻¹` about `Z`, let `c ≤ gramDiscReal Y` and `IsBoundedInCell Y P` hold.
 Let `A` be a measurable set of finite volume and norm at most `P ^ 20` that contains a subset `Ω` of
-the frame-fixing unipotent subgroup `besselU0`, and let `s` and all `t x` lie in the Bessel
-subgroup. Let `μ` be `openCellConst · c ^ (|κ| - 1)` times Haar measure (`fixerMeasure`) on the
-pairs `x = (h, v)` in
-`U(κ) × besselU0` (`FixerFactors`). Let `K = P ^ (2000 n²) D`.
+the frame-fixing unipotent subgroup `besselU0`, and let `s` and all `t x` lie in the Bessel subgroup.
+Let `μ` be dominated by `fixerMeasure`, which is `openCellConst · c ^ (|κ| - 1)` times Haar measure
+on the pairs `x = (h, v)` in `U(κ) × besselU0` (`FixerFactors`). Let `K = P ^ (2000 n²) D`.
 
 For `x` drawn from `m`, which is `μ` conditioned on `v ∈ Ω`, put `k_(i,j)(x, y) = W_i (s γ_Z (v h)⁻¹
 y) · conj (W_j (t x * y))`. Then `IsL2Contraction` says that, for bounded measurable `φ`, the mean
@@ -614,7 +613,7 @@ lemma New.BesselSystem.isL2Contraction_gramSection {P c : ℝ}
     (hA_norm : ∀ y ∈ A, ‖(y : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ P ^ 20)
     {Ω : Set (𝔰.middleGram (1 : ℂ)).besselU0} (hΩ : ∀ v ∈ Ω, (v : 𝔰.G₁) ∈ A) {s : 𝔰.G₁}
     (hs : s ∈ besselS) {t : 𝔰.FixerFactors → 𝔰.G₁} (ht : ∀ x : 𝔰.FixerFactors, t x ∈ besselS)
-    {μ : Measure 𝔰.FixerFactors} (hμ : μ = 𝔰.fixerMeasure c)
+    {μ : Measure 𝔰.FixerFactors} (hμ : μ ≤ 𝔰.fixerMeasure c)
     {K : ℝ≥0∞} (hK : K = .ofReal (P ^ (2000 * 𝔰.n ^ 2)) * (.ofReal X.deg⁻¹ * card X.Index)) :
     IsL2Contraction μ[|.univ ×ˢ Ω] (volume.restrict A)
       (((μ (.univ ×ˢ Ω))⁻¹ * K) •
@@ -633,8 +632,8 @@ lemma New.BesselSystem.isL2Contraction_gramSection {P c : ℝ}
       (hβ_supp : Function.support β ⊆ A) :
       ∫⁻ x in .univ ×ˢ Ω, ‖∫ y, β y • X.besselFn .full (g₀ x * y)‖ₑ ^ 2 ∂μ ≤
         K * ∫⁻ y, ‖β y‖ₑ ^ 2 := by
-    refine (lintegral_mono_set hΩ_ball).trans ?_
-    rw [hμ, hK]
+    refine (lintegral_mono' (Measure.restrict_mono hΩ_ball hμ) le_rfl).trans ?_
+    rw [hK]
     exact lintegral_gramSection_integral_le hP (X.hasSchurBound P hBP) hc
       (fun Y hY ↦ (h_ball hY).1) (fun Y hY ↦ (h_ball hY).2) hβ_meas hβ_int
       fun y hy ↦ hA_norm y (hβ_supp hy)
@@ -908,7 +907,7 @@ lemma New.BesselSystem.exists_isKernelBound_gramSection {M : ℝ}
     rw [funext hg_eq]
     exact X.isL2Contraction_gramSection (by linarith) hBP h_disc_half
       (gramDiscReal_div_two_le_and_isBoundedInCell h_disc hM_eight hZ (h_le_pow.trans h_pow_le))
-      h_tube.isCompact.measurableSet h_tube.isCompact.measure_ne_top hA_norm hΩA hs ht rfl rfl
+      h_tube.isCompact.measurableSet h_tube.isCompact.measure_ne_top hA_norm hΩA hs ht le_rfl rfl
   · have h_lt : (∫⁻ y, A.indicator 1 y * ‖X.besselFn .full y‖ₑ ^ 2) < ∞ :=
       h_mass.trans_lt (mul_lt_top (mul_lt_top (mul_lt_top ofReal_lt_top
         h_tube.measure_ne_top.lt_top) ofReal_lt_top) (natCast_lt_top _))
@@ -962,7 +961,7 @@ lemma New.BesselSystem.exists_isOpenCellBound {ρ : ℝ} {γ y : 𝔰.G₁}
     exists_mul_eq_mul_gramSection_mul (mem_openCell_iff.2 hγ)
   obtain ⟨A, ν, m, h_bound⟩ : ∃ (A : Set 𝔰.G₁) (ν : Measure 𝔰.G₁) (m : Measure 𝔰.FixerFactors),
       X.IsKernelBound (fun x ↦ γ * t x) t M (pairingBoundSq γ X.deg ρ (card X.Index)) A ν m :=
-    X.exists_isKernelBound_gramSection (hρ.trans hρM) (inv_pow_div_gramDiscReal_le hγ hρ_one _)
+    X.exists_isKernelBound_gramSection (hρ.trans hρM) (inv_pow_div_gramDiscReal_le hγ.le hρ_one _)
       hZM hs (fun x ↦ mem_besselS_of_mem_besselFixer (h_fixer x)) h_shift
   refine ⟨A, ν, m, t, { toIsKernelBound := ?_, measurable := h_meas, mem_besselFixer := h_fixer }⟩
   exact { h_bound with

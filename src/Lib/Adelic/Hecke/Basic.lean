@@ -163,15 +163,18 @@ variable [TopologicalSpace G] [IsTopologicalGroup G]
 
 /-! ### Open and compact subgroups of a topological group -/
 
-/-- A function on a topological group that is invariant under right translation by all elements
-of a neighbourhood of 1 is locally constant. -/
+omit [IsTopologicalGroup G] in
+/-- In a group with separately continuous multiplication, a function invariant under right
+translation by all elements of a neighbourhood of `1` is locally constant. -/
 @[to_additive]
-lemma isLocallyConstant_of_eventually_mul {X : Type*} {f : G → X}
+lemma isLocallyConstant_of_eventually_mul [SeparatelyContinuousMul G] {X : Type*} {f : G → X}
     (h_fix : ∀ᶠ k : G in nhds 1, ∀ x : G, f (x * k) = f x) :
     IsLocallyConstant f :=
   -- The neighbourhoods of `x` are the left translates by `x` of those of `1`.
   (iff_eventually_eq f).2 fun x ↦ by
-    rw [← map_mul_left_nhds_one x, Filter.eventually_map]
+    have h_translate : Filter.map (x * ·) (nhds 1) = nhds x := by
+      simpa only [Homeomorph.coe_mulLeft, mul_one] using (Homeomorph.mulLeft x).map_nhds_eq (1 : G)
+    rw [← h_translate, Filter.eventually_map]
     filter_upwards [h_fix] with k hk using hk x
 
 /-- For a compact subgroup `K` and an open subgroup `H` of a topological group, the index
