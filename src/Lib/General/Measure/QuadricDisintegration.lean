@@ -331,18 +331,6 @@ lemma modulus_ne_zero : P.modulus u ≠ 0 := (modulus_ne_zero_and_ne_top u).left
 
 lemma modulus_ne_top : P.modulus u ≠ ∞ := (modulus_ne_zero_and_ne_top u).right
 
-/-- Multiplication by a unit u maps the volume of A to (`modulus` u)⁻¹ times itself. -/
-lemma map_mul_volume : volume.map (u.val * ·) = (P.modulus u)⁻¹ • volume := by
-  -- The case of a `1 × 1` matrix in `map_mulVec_volume`, carried along `(Fin 1 → A) ≃ A`.
-  let e : (Fin 1 → A) ≃ᵐ A := MeasurableEquiv.funUnique (Fin 1) A
-  have h_eval : MeasurePreserving e := volume_preserving_funUnique (Fin 1) A
-  have h_det : MeasurePreserving (!![u.val] *ᵥ ·) volume ((P.modulus u)⁻¹ • volume) :=
-    ⟨by fun_prop, by simpa using P.map_mulVec_volume (Fin 1) !![u.val] (by simp)⟩
-  have h_conj : (u.val * ·) = e ∘ (!![u.val] *ᵥ ·) ∘ e.symm :=
-    funext fun x ↦ by simp [e, dotProduct]
-  rw [h_conj]
-  exact ((h_eval.smul_measure _).comp (h_det.comp (h_eval.symm e))).map_eq
-
 /-- Scaling each of `card ι` coordinates by a unit multiplies the pushforward volume by the
 inverse modulus to that power. -/
 lemma map_smul_volume_pi (ι : Type) [Fintype ι] (u : Aˣ) :
@@ -350,6 +338,14 @@ lemma map_smul_volume_pi (ι : Type) [Fintype ι] (u : Aˣ) :
   classical
   simpa [smul_mulVec] using P.map_mulVec_volume ι
     (u.val • (1 : Matrix ι ι A)) (by simp [u.isUnit.pow])
+
+/-- Multiplication by a unit u maps the volume of A to (`modulus` u)⁻¹ times itself. -/
+lemma map_mul_volume : volume.map (u.val * ·) = (P.modulus u)⁻¹ • volume := by
+  -- Evaluate the one-dimensional scaling law at the unique coordinate.
+  have h_eval := volume_preserving_funUnique (Fin 1) A
+  have h_scale : MeasurePreserving (u.val • ·) (volume : Measure (Fin 1 → A))
+      ((P.modulus u)⁻¹ • volume) := ⟨by fun_prop, by simpa using P.map_smul_volume_pi (Fin 1) u⟩
+  exact ((h_eval.smul_measure _).comp (h_scale.comp (h_eval.symm _))).map_eq
 
 /-- Change variables by scaling every coordinate by the same unit. -/
 lemma lintegral_scale_pi (ι : Type) [Fintype ι] (u : Aˣ) (f : (ι → A) → ℝ≥0∞) :
@@ -396,13 +392,9 @@ lemma map_skewMeasure_hermitianMul (hu : star u.val = u) :
   have h_prod : (skewMeasure.map mul).prod (skewMeasure.map mul) =
       (P.modulus u)⁻¹ • skewMeasure.prod skewMeasure := by
     refine (h_split.measurable.measurableEmbedding h_inj).map_injective ?_
-    calc ((skewMeasure.map mul).prod (skewMeasure.map mul)).map skewSplit
-        = (skewMeasure.prod skewMeasure).map (skewSplit ∘ Prod.map mul mul) := by
-          rw [map_prod_map _ _ h_mul h_mul, Measure.map_map h_split.measurable (by fun_prop)]
-      _ = volume.map (u.val * ·) := by
-          rw [h_comm, ← Measure.map_map (by fun_prop) h_split.measurable, h_split.map_eq]
-      _ = ((P.modulus u)⁻¹ • skewMeasure.prod skewMeasure).map skewSplit := by
-          rw [map_mul_volume, (h_split.smul_measure _).map_eq]
+    rw [map_prod_map _ _ h_mul h_mul, Measure.map_map h_split.measurable (by fun_prop),
+      h_comm, (h_split.smul_measure _).map_eq]
+    exact (MeasurePreserving.comp ⟨by fun_prop, map_mul_volume u⟩ h_split).map_eq
   apply eq_smul_of_prod_self_eq_sq_smul
   simpa [← rpow_mul_natCast, rpow_neg_one] using h_prod
 
