@@ -634,9 +634,8 @@ lemma New.SiegelWeil.exists_mixedValue_eq_gaussian_mul [WeilData E] [DecidableEq
       theta_apply]
     simpa only [smul_eq_mul, inv_mul_cancel_left₀ hc, mul_assoc] using h_norm
   -- The vacuum is the indicator of `Ô` at the finite places and a Gaussian at infinity.
-  have hvac0 : ((stdSpace E Empty).hom (stdSpace E κ)).vacElem 0 = 1 := by
-    rw [vacElem_apply_eq_prod_lineTheta (fun _ ↦ Subsingleton.elim _ _), univ_eq_empty,
-      Finset.prod_empty]
+  have hvac0 : ((stdSpace E Empty).hom (stdSpace E κ)).vacElem 0 = 1 :=
+    vacElem_apply_of_isEmpty _ _
   rw [hvac0, mul_one]
   simp only [vacuumFn, ht, mul_assoc, _root_.mul_inv_rev, inv_pos, im_pos, le_of_lt, sqrt_mul,
     sqrt_inv, pi_pos, ofReal_mul, ofReal_inv, Units.val_mul, Pi.smul_apply, Pi.add_apply,

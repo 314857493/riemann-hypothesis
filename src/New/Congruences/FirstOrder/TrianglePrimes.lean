@@ -594,6 +594,29 @@ private lemma union_conjClosure_range_subset {J : Type} [LinearOrder J] (A : Set
   simp only [h_range, Set.conjClosure, Set.preimage_union, Set.subset_def, Set.mem_union]
   tauto
 
+/-- An even class allowed to ramify at `ℓ`, at the places of `f`, and at their conjugates that
+vanishes on the tame generators of all places strictly before `j` is unramified at those earlier
+places, so it belongs to the even classes ramified only from `j` onward. -/
+private lemma TriangleEntry.mem_evenClasses_Ici_of_tame_eq_zero {ν e : ℕ}
+    {J : Type} [Fintype J] [LinearOrder J] {f : J → TriangleEntry ℓ E ν}
+    {O : CoeffRing ℓ} {j : J} {z : Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)}
+    (hz : z ∈ evenClasses O (Set.range fun i : J ↦ (f i).frobeniusDatum.place) ν e)
+    (hz_tame : ∀ i : J, i < j → z (f i).frobeniusDatum.isPlaceOver.tameGenerator = 0) :
+    z ∈ evenClasses O (.range fun i : Set.Ici j ↦ (f i).frobeniusDatum.place) ν e := by
+  have h_subset : placesDividing E ℓ ∪ Set.conjClosure
+    (.range fun i : J ↦ (f i).frobeniusDatum.place) ⊆
+      placesDividing E ℓ ∪ Set.conjClosure (.range fun i : Set.Ici j ↦ (f i).frobeniusDatum.place) ∪
+        Set.conjClosure (.range fun i : Set.Iio j ↦ (f i).frobeniusDatum.place) :=
+    union_conjClosure_range_subset _ _ j
+  obtain ⟨hz_mem, hz_even⟩ := hz
+  have h_tame : ∀ i : Set.Iio j × Bool,
+      z (withConjInv (fun i : Set.Iio j ↦ (f i).frobeniusDatum.isPlaceOver.tameGenerator.val) i) =
+        0 := by
+    simp +contextual [idOrConjInv, cocycle_apply_inv (mem_selmerModule_iff.1 hz_mem).1,
+      hz_even.1, hz_tame, -smul_eq_zero]
+  exact ⟨(isTameGeneratorFamily fun i : Set.Iio j ↦ f i).mem_selmerModule_of_tame_eq_zero hz_mem
+    h_tame h_subset fun _ _ ↦ tateTwist_eq_one_of_cyclotomicChar_eq_one, hz_even⟩
+
 /-- Let the entries `f j`, of exponents `ty j`, be indexed by a finite linear order `J`, and suppose
 that each may follow the earlier ones with test element `g j`, loss `n` and Frobenius data in `W`.
 Let `z` be an even class of exponent `ty j`: a cocycle on `Gal(Ω/E)` in `(O/ℓ^ν)(-ty j)`, written as
@@ -614,22 +637,9 @@ lemma TriangleEntry.nsmul_tameGenerator_eq_zero_of_mayFollow {ν t n : ℕ}
     n • z (f j).frobeniusDatum.isPlaceOver.tameGenerator = 0 := by
   -- As `z` kills the earlier tame generators, it is unramified at the earlier places, so the
   -- reciprocity law of the `j`-th Kummer map applies at the places from `j` on.
-  have h_subset : placesDividing E ℓ ∪ Set.conjClosure
-    (.range fun i : J ↦ (f i).frobeniusDatum.place) ⊆
-      placesDividing E ℓ ∪ Set.conjClosure (.range fun i : Set.Ici j ↦ (f i).frobeniusDatum.place) ∪
-        Set.conjClosure (.range fun i : Set.Iio j ↦ (f i).frobeniusDatum.place) :=
-    union_conjClosure_range_subset _ _ j
-  obtain ⟨hz_mem, hz_even⟩ := hz
-  have h_tame : ∀ i : Set.Iio j × Bool,
-      z (withConjInv (fun i : Set.Iio j ↦ (f i).frobeniusDatum.isPlaceOver.tameGenerator.val) i) =
-        0 := by
-    simp +contextual [idOrConjInv, cocycle_apply_inv (mem_selmerModule_iff.1 hz_mem).1,
-      hz_even.1, hz_tame, -smul_eq_zero]
   have hz_later : z ∈ evenClasses O (.range fun i : Set.Ici j ↦ (f i).frobeniusDatum.place) ν
-    (ty j) :=
-    ⟨(isTameGeneratorFamily fun i : Set.Iio j ↦ f i).mem_selmerModule_of_tame_eq_zero hz_mem h_tame
-      h_subset
-      fun _ _ ↦ tateTwist_eq_one_of_cyclotomicChar_eq_one, hz_even⟩
+      (ty j) :=
+    mem_evenClasses_Ici_of_tame_eq_zero hz hz_tame
   have h_allowed : ∀ i : Set.Ici j, primeBelowPlus (f i).frobeniusDatum.place ∉
     (f j).avoidedPrimes := fun ⟨i, hji⟩ ↦ by
     obtain rfl | hlt := eq_or_lt_of_le (α := J) hji

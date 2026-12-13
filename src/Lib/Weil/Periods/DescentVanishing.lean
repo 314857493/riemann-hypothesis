@@ -725,9 +725,7 @@ lemma exists_theta_homSlice_eq_mul_frameChar (T : Set (FinPlace E)) (u : n × n�
       A.homSlice V ((scaleIdele E).val • x) ((hyperbolicSpace E n₁).hom V).vacElem := by
     simp [homSlice_eq_adapted_slice, f, V, adelicHeisenberg, star_mulVec, dotProduct_mulVec,
       ← conjTranspose_mul, ← add_mul, h_half, frameChar, invDifferentIdele, mul_assoc]
-  have h_one : ((stdSpace E Empty).hom V).θ ((stdSpace E Empty).hom V).vacElem = 1 := by
-    simp [vacElem_apply_eq_prod_lineTheta, Finset.univ_eq_empty, funext_iff]
-  simp [h_shift, h_slice, h_one, mul_left_comm]
+  simp [h_shift, h_slice, vacElem_apply_of_isEmpty, mul_left_comm]
 
 /-- Let `Y` be a continuous function on `[U(n)]` whose descents to the split space
 `hyperbolicSpace E n₁` vanish for all data that are vacuum at `T`. Then `ψ_u(x) · vac[α₀ x] · Y(g)`,

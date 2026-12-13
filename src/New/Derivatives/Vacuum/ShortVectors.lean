@@ -99,7 +99,7 @@ private lemma phi_betaKInE (τ : P.Φ s) : Φ τ (P.betaKInE s : P.E s) = quadGe
 /-- Let `N = l * r` and `r = l ^ a * M` with `l` prime not dividing `M`, and let `ζ` be a root of
 the cyclotomic polynomial `Φ_N`. Then `N` divides `Φ_N'(ζ) * (ζ ^ r - 1) * M`, by expanding
 `Φ_M(X ^ l) = Φ_{M l}(X) * Φ_M(X)` by `l ^ a` and differentiating at `ζ`. -/
-private lemma natCast_dvd_eval_derivative_cyclotomic_mul {R : Type*} [CommRing R] [CharZero R]
+private lemma natCast_dvd_eval_derivative_cyclotomic_mul {R : Type*} [CommRing R]
     {N l r a M : ℕ} {ζ : R} (hl_prime : l.Prime) (hl_ndvd_M : ¬ l ∣ M) (hN_eq : N = l * r)
     (hr_eq : r = l ^ a * M) (h_root : (cyclotomic N R).eval ζ = 0) :
     (N : R) ∣ (cyclotomic N R).derivative.eval ζ * (ζ ^ r - 1) * M := by
@@ -118,7 +118,8 @@ private lemma natCast_dvd_eval_derivative_cyclotomic_mul {R : Type*} [CommRing R
       eval_X, expand_eval, h_root, zero_mul, add_zero] at h_eq
     have h_mul := congrArg (fun x : R ↦ (M : R) * x) h_eq
     have hN_cast : (M : R) * ((l ^ a * l : ℕ) : R) = (N : R) := by
-      exact_mod_cast (show M * (l ^ a * l) = N by rw [hN_eq, hr_eq]; ring)
+      rw [← Nat.cast_mul]
+      exact congrArg (fun m : ℕ ↦ (m : R)) (by rw [hN_eq, hr_eq]; ring)
     calc (N : R) * ((cyclotomic M R).derivative.eval (ζ ^ (l ^ a * l)) * ζ ^ (l ^ a * l - 1))
         = (M : R) * ((cyclotomic M R).derivative.eval (ζ ^ (l ^ a * l)) *
             (((l ^ a * l : ℕ) : R) * ζ ^ (l ^ a * l - 1))) := by
@@ -135,11 +136,11 @@ private lemma natCast_dvd_eval_derivative_cyclotomic_mul {R : Type*} [CommRing R
     h1.trans (mul_dvd_mul_left (M : R) (mul_dvd_mul_left _ h_dvd_exp))
   simpa [mul_assoc, mul_left_comm, mul_comm] using h2
 
-/-- Let `ζ` be a primitive `N`-th root of unity in a characteristic-zero domain `R`, and let `ℓ`
+/-- Let `ζ` be a primitive `N`-th root of unity in a domain `R`, and let `ℓ`
 be a prime factor of `N = ℓ * r`. Writing `r = ℓ ^ a * M` with `ℓ ∤ M`, we have `M ≤ N`, the prime
 factors of `N` dividing `M` are precisely those different from `ℓ`, and there exists `V ∈ R` with
 `V ∣ M` and `Φ_N'(ζ) * (ζ ^ r - 1) * M = N * V`. -/
-lemma exists_cyclotomic_different_factor {R : Type*} [CommRing R] [IsDomain R] [CharZero R]
+lemma exists_cyclotomic_different_factor {R : Type*} [CommRing R] [IsDomain R]
     {N : ℕ} {ζ : R} (hζ : IsPrimitiveRoot ζ N) (ℓ : N.primeFactors) :
     ∃ r M : ℕ, M ≤ N ∧ N = ℓ.val * r ∧ (∀ p ∈ N.primeFactors, p ∣ M ↔ p ≠ ℓ.val) ∧
       ∃ V : R, V ∣ (M : R) ∧
@@ -171,8 +172,11 @@ lemma exists_cyclotomic_different_factor {R : Type*} [CommRing R] [IsDomain R] [
   -- `N` divides `Φ_N'(ζ) * (ζ ^ r - 1) * M`, by expanding `Φ_M` at `ζ ^ l ^ a`.
   obtain ⟨V, hV_eq⟩ :=
     natCast_dvd_eval_derivative_cyclotomic_mul hl_prime hl_ndvd_M hN_eq hr_eq h_root
+  -- The characteristic cannot divide the order of a root of unity in a domain.
+  have : NeZero N := ⟨hN_ne⟩
+  have hN_cast : (N : R) ≠ 0 := hζ.neZero'.out
   have hV_dvd_M : V ∣ (M : R) :=
-    ⟨q.eval ζ * ζ, mul_left_cancel₀ (Nat.cast_ne_zero.2 hN_ne)
+    ⟨q.eval ζ * ζ, mul_left_cancel₀ hN_cast
       (by linear_combination (q.eval ζ * ζ) * hV_eq + (M : R) * h_deriv_N)⟩
   exact ⟨r, M, hM_le, hN_eq, hM_primes, V, hV_dvd_M, hV_eq⟩
 

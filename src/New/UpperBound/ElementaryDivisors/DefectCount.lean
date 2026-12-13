@@ -346,11 +346,9 @@ lemma FrobeniusCycle.exists_eq_add_of_coeff_polyAction_powerPacking
         T.polyAction g (monomial (residueExponent a u) 1)).coeff α ≠ 0 := by
     by_contra! h_zero
     simp [T.polyAction_powerPacking hm, h_zero] at hα
-  obtain ⟨ε, rfl⟩ : ∃ ε, α = m • exponentOf δ + ε := le_iff_exists_add.1 <| by
-    by_contra h_not_le
-    simp [coeff_monomial_mul', h_not_le] at hδ
-  rw [coeff_monomial_mul] at hδ
-  refine ⟨u, δ, ε, rfl, left_ne_zero_of_mul hδ, fun s ↦ ?_⟩
+  rw [coeff_monomial_mul', ite_ne_right_iff] at hδ
+  obtain ⟨h_le, hδ⟩ := hδ
+  refine ⟨u, δ, _, (add_tsub_cancel_of_le h_le).symm, left_ne_zero_of_mul hδ, fun s ↦ ?_⟩
   rw [T.sum_eq_of_coeff_polyAction_monomial (right_ne_zero_of_mul hδ) s]
   exact sum_residueExponent_mem_Icc a u s
 

@@ -653,8 +653,7 @@ theorem exists_norm_modKernel_sub_fockInner_le [Nonempty n] [Nonempty n']
   refine ⟨𝔼 t, conj (modKernel S T a b 𝔪 (traceChar t) Q g h) • traceChar t, fun u u' ↦ ?_⟩
   let p : G E (homSigns s s') := G.onHom (g, h)
   let V : Space E (n' × n) (homSigns s s') := (S.hom T).move p
-  rw [show (S.move g).hom (T.move h) = V by
-    simp [V, p, move, Space.hom, Units.ext_iff, mul_kronecker_mul, G.onHom]] at hm
+  rw [Space.hom_move] at hm
   let L : Set (n' × n → E) := {y | c • y ∈ V.baseLattice ∧ y ≠ 0}
   let len (y : n' × n → E) : ℝ := ‖WithLp.toLp 2 (realCoord (V.vecAtPoint y))‖
   obtain ⟨h_far, h_summable, h_tsum⟩ : (∀ y : L, m ≤ len y) ∧
