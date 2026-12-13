@@ -714,9 +714,9 @@ theorem exists_embedH_eq_of_fix_frameCols {s : 𝔰.G₁}
   obtain ⟨q, _⟩ : ∃ q, (s * unipotentOf q).val.val * 𝔰.dualCols = 𝔰.dualCols := by
     -- The dual columns are dual to the frame, which `s` fixes, and span an isotropic space.
     refine exists_mul_unipotentOf_dualCols_eq ?_ ?_
-    · rw [h_fix]
-      simp [inclMatrix, ← ext_iff, Matrix.mul_apply, Matrix.one_apply, forall_fin_succ', ne_of_gt]
-    · simp [inclMatrix, ← ext_iff, Matrix.mul_apply]
+    rw [h_fix]
+    all_goals simp [↓conjTranspose_inclMatrix_mul_mul_inclMatrix, inclMatrix, ← ext_iff,
+      forall_fin_succ', Matrix.one_apply, ne_of_gt]
   suffices h_mem : s * unipotentOf q ∈ besselH from ⟨q, exists_eq_toBesselH h_mem isUnit_one⟩
   -- `s` and `unipotentOf q` both fix the frame.
   have h_frame := mem_besselFixer_of_mem_besselU0 (unipotentOf_mem_besselU0 q)
