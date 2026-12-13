@@ -334,12 +334,8 @@ lemma normUnit_smul {C : ℂ} (a : ℂ) (hd : d ≠ 0)
     simp only [mul_comm, smul_smul, smul_sum, mul_left_comm, mul_assoc, z₀]
   rw [h_vec]
   by_cases haC : a * C = 0
-  · simpa only [haC, zero_div, normUnit_zero, Units.val_one, mul_zero, zero_smul] using
-      h_comb.smul (zero_mem _) (c := 0) (by simp only [map_zero, norm_zero, zero_le_one,
-        implies_true])
-  · simpa only [normUnit, div_eq_zero_iff, haC, Nat.cast_eq_zero, hd, or_self, ↓reduceDIte,
-      Units.val_inv_eq_inv_val, Units.val_mk0, inv_div, isUnit_iff_ne_zero, ne_eq,
-      not_false_eq_true, IsUnit.div_mul_cancel] using h_comb
+  · simpa [haC] using h_comb.smul_of_eq_zero_or_isOfFinOrder (ζ := 0) (.inl rfl)
+  · simpa [normUnit, haC, hd] using h_comb
 
 end New.Seesaw.IsAdmissibleCombination
 
