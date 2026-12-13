@@ -392,9 +392,13 @@ lemma map_skewMeasure_hermitianMul (hu : star u.val = u) :
   have h_prod : (skewMeasure.map mul).prod (skewMeasure.map mul) =
       (P.modulus u)⁻¹ • skewMeasure.prod skewMeasure := by
     refine (h_split.measurable.measurableEmbedding h_inj).map_injective ?_
-    rw [map_prod_map _ _ h_mul h_mul, Measure.map_map h_split.measurable (by fun_prop),
-      h_comm, (h_split.smul_measure _).map_eq]
-    exact (MeasurePreserving.comp ⟨by fun_prop, map_mul_volume u⟩ h_split).map_eq
+    calc ((skewMeasure.map mul).prod (skewMeasure.map mul)).map skewSplit
+        = (skewMeasure.prod skewMeasure).map (skewSplit ∘ Prod.map mul mul) := by
+          rw [map_prod_map _ _ h_mul h_mul, Measure.map_map h_split.measurable (by fun_prop)]
+      _ = volume.map (u.val * ·) := by
+          rw [h_comm, ← Measure.map_map (by fun_prop) h_split.measurable, h_split.map_eq]
+      _ = ((P.modulus u)⁻¹ • skewMeasure.prod skewMeasure).map skewSplit := by
+          rw [map_mul_volume, (h_split.smul_measure _).map_eq]
   apply eq_smul_of_prod_self_eq_sq_smul
   simpa [← rpow_mul_natCast, rpow_neg_one] using h_prod
 
