@@ -318,12 +318,12 @@ lemma isPrimitiveMatrix_frameMatrix (Q : IntegralFrame F r' r Unit) :
     IsPrimitiveMatrix O (frameMatrix σ' σ Q.K Q.L Q.I) := by
   have h := Q.blockRelations
   refine ⟨?_, (frameMatrix σ' σ Q.dualKᵀ Q.dualLᵀ Q.dualIᵀ)ᵀ, ?_, ?_⟩
-  · simp [frameMatrix, ite_mem, IsIntMatrix, reindex_equiv σ, reindex_equiv σ', forall_and,
-      Matrix.one_apply]
-    exact ⟨h.isIntMatrix_K, h.isIntMatrix_I, h.isIntMatrix_L⟩
-  · simp [frameMatrix, ite_mem, IsIntMatrix, reindex_equiv σ, reindex_equiv σ', forall_and,
-      Matrix.one_apply]
-    exact ⟨h.isIntMatrix_dualK, h.isIntMatrix_dualI, h.isIntMatrix_dualL⟩
+  · simpa [frameMatrix, ite_mem, IsIntMatrix, reindex_equiv σ, reindex_equiv σ', forall_and,
+      Matrix.one_apply] using
+      And.intro h.isIntMatrix_K (And.intro h.isIntMatrix_I h.isIntMatrix_L)
+  · simpa [frameMatrix, ite_mem, IsIntMatrix, reindex_equiv σ, reindex_equiv σ', forall_and,
+      Matrix.one_apply] using
+      And.intro h.isIntMatrix_dualK (And.intro h.isIntMatrix_dualI h.isIntMatrix_dualL)
   · simp [← ext_iff, frameMatrix, reindex_equiv σ, forall_and, Matrix.mul_apply, Matrix.one_apply]
     simp [← Matrix.mul_apply, h.dualK_mul_K, h.dualK_mul_I, h.dualK_mul_L, h.dualI_mul_K,
       h.dualI_mul_I, h.dualI_mul_L, h.dualL_mul_K, h.dualL_mul_I, h.dualL_mul_L,
