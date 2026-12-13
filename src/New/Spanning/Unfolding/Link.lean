@@ -716,14 +716,11 @@ viewed inside `isotropicPerp γ`. -/
 lemma ker_perpToPositive (γ : S.G E) :
     (perpToPositive γ).ker = (commonIsotropic γ).submoduleOf (isotropicPerp γ) := by
   ext ⟨y, hy⟩
-  -- A pair in the link vanishes exactly when its image under `linkSource` vanishes.
-  have h_zero : linkSource E 𝔰 (linkMatrix γ *ᵥ y) = 0 ↔ linkMatrix γ *ᵥ y = 0 :=
-    ⟨fun h ↦ eq_zero_of_linkSource_or_linkTarget_eq_zero (linkMatrix_mulVec_mem_link hy) (.inl h),
-      fun h ↦ by rw [h, map_zero]⟩
-  calc (⟨y, hy⟩ : isotropicPerp γ) ∈ (perpToPositive γ).ker
-    _ ↔ linkMatrix γ *ᵥ y = 0 := by rw [LinearMap.mem_ker, perpToPositive_apply, h_zero]
-    _ ↔ y ∈ commonIsotropic γ := by rw [mem_commonIsotropic, and_iff_right hy]
-    _ ↔ (⟨y, hy⟩ : isotropicPerp γ) ∈ (commonIsotropic γ).submoduleOf (isotropicPerp γ) := Iff.rfl
+  -- The source projection is an equivalence on the link, so it detects zero.
+  change linkSourceEquiv γ ⟨linkMatrix γ *ᵥ y, linkMatrix_mulVec_mem_link hy⟩ = 0 ↔
+    y ∈ commonIsotropic γ
+  rw [LinearEquiv.map_eq_zero_iff, mem_commonIsotropic, and_iff_right hy]
+  exact Subtype.ext_iff
 
 /-- The map `perpToPositive γ`, `y ↦ y₀ + λ z⁺`, sends `isotropicPerp γ = (A + γ A)^⊥` onto
 `X₀ ⊥ E z⁺`, where `A` is the span of `e_1, …, e_ϱ`. -/
