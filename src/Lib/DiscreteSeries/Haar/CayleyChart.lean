@@ -195,7 +195,7 @@ theorem conjTranspose_logDerivU (h_diff : DifferentiableAtU Φ p) (v : V) :
 /-! ### Determinants -/
 
 /-- Real matrix coordinates on the skew-Hermitian matrices. -/
-private def skewCoordEquiv {ι : Type*} [Fintype ι] [DecidableEq ι] :
+private def skewCoordEquiv {ι : Type*} [DecidableEq ι] :
     skewAdjoint.submodule ℝ (Matrix ι ι ℂ) ≃ₗ[ℝ] Matrix ι ι ℝ :=
   .ofLinearMap (skewCoords.domRestrict _)
     (skewOfReal.codRestrict _ fun y ↦ conjTranspose_skewOfReal y)
