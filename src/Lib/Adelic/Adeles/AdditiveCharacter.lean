@@ -12,6 +12,7 @@ import Mathlib.Order.CompletePartialOrder
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Tactic.Linter.Style
 import Mathlib.Topology.Separation.CompletelyRegular
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Annihilator
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
@@ -145,6 +146,29 @@ def volÔ : NNReal := 2 ^ InfinitePlace.nrComplexPlaces E / ‖NumberField.discr
 a in E with x − a integral. -/
 @[no_expose] def ψf : AddChar (𝔸f E) Circle :=
   TauCeti.GlobalNumberFields.finiteAdeleAddChar E
+
+variable {E} in
+/-- Continuity holds because `ψf E` is a group character trivial on the open subring
+`Ô E`. -/
+@[fun_prop]
+lemma continuous_ψf : Continuous (ψf E) :=
+  TauCeti.GlobalNumberFields.continuous_finiteAdeleAddChar
+
+variable {E} in
+/-- Every value of `ψf E` is `exp (2πi q)` for a rational number `q`. -/
+lemma exists_ψf_eq_fourierChar (x : 𝔸f E) : ∃ q : ℚ, ψf E x = Real.fourierChar q :=
+  TauCeti.GlobalNumberFields.exists_finiteAdeleAddChar_eq_fourierChar x
+
+variable {E} in
+/-- The pairing given by `ψf E`, the finite part of the standard additive character, separates
+finite adeles: if `ψf E (t * a) = ψf E (t * b)` for all finite adeles `t`, then `a = b`. -/
+lemma eq_of_forall_ψf_mul_eq {a b : 𝔸f E} (hab : ∀ t : 𝔸f E, ψf E (t * a) = ψf E (t * b)) :
+    a = b := by
+  refine eq_of_sub_eq_zero
+    (TauCeti.GlobalNumberFields.eq_zero_of_forall_finiteAdeleAddChar_algebraMap_mul_eq_one ?_)
+  intro t
+  change ψf E ((t : 𝔸f E) * (a - b)) = 1
+  rw [mul_sub, map_sub_eq_div, hab (t : 𝔸f E), div_self']
 
 /-- The standard additive character of `New.𝔸 E` (the adele ring when E is totally complex): the
 product of exp(−2πi ∑_w 2 Re x_w) over the infinite places and ψ_f of the finite part. -/
