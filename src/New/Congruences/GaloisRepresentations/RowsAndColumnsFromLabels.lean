@@ -189,14 +189,15 @@ structure IsCommonRootPower (i : O.ChosenIndex) (j e : ℕ)
 /-- Let `c` be a lift setting for the descent pair `O` and the twist `ϑ`, so that `c i` is a type
 polynomial over the residue field, of order `q`, of the place `O.chosenPlace i` above the level, and
 let `O.tamePart = D.chiMLocal ^ j * ϑ.tamePart`, where `D.chiMLocal` has order `N = P.q₂ D.towerExp`
-at the chosen places (`P`: the parameters of the data `D`). Let `card r` be a power of `3` and `c i` a
-primitive polynomial: monic irreducible of degree `card r` with a root of order `q ^ card r - 1`.
+at the chosen places (`P`: the parameters of the data `D`). Let `card r` be a power of `3` other
+than `1` and `c i` a primitive polynomial: monic irreducible of degree `card r` with a root of
+order `q ^ card r - 1`.
 Then the roots `ξ` of the scaled type polynomial `scaledTypePoly O c i` have a common `e`-th power
 `y` such that, for every `x : ℕ`, `y ^ x = 1` forces `N ∣ j * x`; moreover (`IsCommonRootPower`)
 `ξ ^ q ^ card r = ξ`, and for each `u` the powers `(ξ ^ q ^ a) ^ ℓ ^ u`, `a < card r`, are
 distinct. -/
 lemma IsLiftSetting.exists_isCommonRootPower_of_isPrimitivePolynomial (hc : IsLiftSetting O c ϑ)
-    {i : O.ChosenIndex} (h_card : ∃ r_exp : ℕ, card r = 3 ^ r_exp)
+    {i : O.ChosenIndex} (h_card : ∃ r_exp : ℕ, card r = 3 ^ (r_exp + 1))
     (h_primitive : IsPrimitivePolynomial (card r) (c i)) {j : ℕ}
     (h_tamePart : O.tamePart = D.chiMLocal ^ (j : ℤ) * ϑ.tamePart) :
     ∃ (e : ℕ) (y : AlgebraicClosure (ResField (O.chosenPlace i))),
@@ -235,16 +236,10 @@ lemma IsLiftSetting.exists_isCommonRootPower_of_isPrimitivePolynomial (hc : IsLi
   · -- `ξ` is a Frobenius conjugate of the primitive root `η`; as `9 ∣ q - 1` and `card r` is a
     -- power of `3`, the conjugates of `η ^ ℓ ^ u` are distinct
     obtain ⟨d, -, rfl⟩ := exists_pow_card_pow_eq_of_root h_irred (mem_aroots.mp hξ).2 hη
-    cases r_exp with
-    | zero =>
-      simp only [hr_exp, pow_zero, Set.mem_Iio] at ha hb
-      omega
-    | succ r_exp =>
-      rw [hr_exp] at hη_order ha hb
-      apply injOn_Iio_pow_card_pow_of_isPrimitiveRoot u h_nine hη_order hp.out ha hb
-      have h_comm (q a : ℕ) : ((ξ ^ q ^ d) ^ ℓ ^ u) ^ q ^ a = ((ξ ^ q ^ a) ^ ℓ ^ u) ^ q ^ d := by
-        ring
-      simp only [h_comm, card_ResField, hab]
+    rw [hr_exp] at hη_order ha hb
+    apply injOn_Iio_pow_card_pow_of_isPrimitiveRoot u h_nine hη_order hp.out ha hb
+    have h_comm (q a : ℕ) : ((ξ ^ q ^ d) ^ ℓ ^ u) ^ q ^ a = ((ξ ^ q ^ a) ^ ℓ ^ u) ^ q ^ d := by ring
+    simp only [h_comm, card_ResField, hab]
   · -- `y` has order `q - 1`, a multiple of `q₂ ^ 2`
     grw [dvd_pow_self (P.q₂ D.towerExp) two_ne_zero, h_Mω_sq, h_prod.dvd_of_pow_eq_one x hx]
     exact dvd_mul_left x j
@@ -308,9 +303,8 @@ lemma IsLiftSetting.exists_isCommonRootPower (hc : IsLiftSetting O c ϑ) {i : O.
     ∃ (e : ℕ) (y : AlgebraicClosure (ResField (O.chosenPlace i))),
       IsCommonRootPower ℓ O c i j e y := by
   obtain ⟨h_card, h_primitive⟩ | ⟨h_card, h_eq⟩ := h_primitive_or_one
-  · obtain ⟨r_exp, hr_exp⟩ := D.exists_r_eq_three_pow
-    exact hc.exists_isCommonRootPower_of_isPrimitivePolynomial ⟨r_exp + 1, h_card.trans hr_exp⟩
-      h_primitive h_tamePart
+  · exact hc.exists_isCommonRootPower_of_isPrimitivePolynomial
+      (D.exists_r_eq_three_pow.imp fun _ ↦ h_card.trans) h_primitive h_tamePart
   · exact hc.exists_isCommonRootPower_of_eq_X_sub_one h_card h_eq h_tamePart
 
 end
