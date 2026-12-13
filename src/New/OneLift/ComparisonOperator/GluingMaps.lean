@@ -137,7 +137,8 @@ lemma card_padIndex_sum_flatIndex_sum_secondFactorIndex :
 /-- The splitting of the indices of `V_j` keeps the initial rows and numbers the rest. -/
 def splittingEquiv : (FirstFactorIndex j ⊕ D.SecondFactorIndex) ≃ (D.RowIndex ⊕ Fin D.t) :=
   (Equiv.sumAssoc ..).trans <| (Equiv.sumAssoc ..).trans <|
-    Equiv.sumCongr 1 (Fintype.equivFinOfCardEq (card_padIndex_sum_flatIndex_sum_secondFactorIndex j))
+    Equiv.sumCongr 1
+      (Fintype.equivFinOfCardEq (card_padIndex_sum_flatIndex_sum_secondFactorIndex j))
 
 /-- The rank `r + 9 m + 1` of `V″` is at most `2 n_m`. -/
 lemma card_firstFactorIndex_le_two_mul_n : card (FirstFactorIndex j) ≤ 2 * D.n D.m :=
