@@ -734,14 +734,12 @@ lemma isSignedFrame_iff_hasSignType {x : GL n (𝔸f E)} {y : GL n E} {ν : ℚ}
   have h_fix : ratConj y (eigenReflection ε y μ) = eigenReflection ε y μ := by
     rw [ratConj_eigenReflection, mul_inv_cancel_right]
   -- For a form `β`, both sides have the same frame condition and the same positivity conditions.
-  constructor
-  · rintro ⟨β, h_frame, h_pos⟩
-    obtain ⟨h_form, h_root⟩ :=
-      IsSignedFrameFor.similitude_and_root_norm ⟨h_frame, h_pos⟩ (by rwa [h_inv]) h_fix
-    exact ⟨β, ⟨h_irr, hν.1.ne', h_form, h_root⟩, h_frame,
-      by simpa only [ite_eigenReflection_eq] using h_pos⟩
-  · rintro ⟨β, -, h_frame, h_pos⟩
-    exact ⟨β, h_frame, by simpa only [ite_eigenReflection_eq] using h_pos⟩
+  simp only [HasSignType, ← ite_eigenReflection_eq]
+  refine exists_congr fun β ↦ (and_iff_right_of_imp ?_).symm
+  intro h
+  obtain ⟨h_form, h_root⟩ :=
+    IsSignedFrameFor.similitude_and_root_norm h (by rwa [h_inv]) h_fix
+  exact ⟨h_irr, hν.1.ne', h_form, h_root⟩
 
 /-- The term of the marked count: `countTerm` with the sign condition on the class of
 `(xK, y, μ)` taken for the reflection attached to the marked root `μ` of `y`. -/
