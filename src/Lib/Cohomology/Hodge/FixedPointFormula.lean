@@ -242,8 +242,8 @@ private lemma EtaleChart.jetTangentMap_comp_fst {X : CommAlg E ⥤ Type 1} (A : 
   simp only [jetTangentMap, Category.assoc, ← Functor.map_comp, h_fst_map]
 
 /-- Given a `k ⊕ T*`-morphism `γ` from the coordinate ring of an étale chart `A` with `d`
-coordinates, where `T` has dimension `d` and the tangent vectors of `X.map γ A.point` in distinct
-directions are distinct, the `ε`-coordinates of `A.jetTangentMap γ φ` define a linear isomorphism
+coordinates, suppose `T` has dimension `d` and distinct directions `φ` give distinct maps
+`A.jetTangentMap γ φ`. Then their `ε`-coordinates define a linear isomorphism
 `D : T ≃ₗ[k] (Fin d → k)`. -/
 private lemma EtaleChart.exists_linearEquiv_of_map_point_eq {X : CommAlg E ⥤ Type 1}
     (A : EtaleChart d X) {T : FGModuleCat k} (hT : finrank k T = d)
