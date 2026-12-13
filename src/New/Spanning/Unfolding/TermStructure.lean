@@ -61,13 +61,8 @@ lemma mem_colSpan_submatrix {F m n n' : Type} [CommRing F] [Fintype n] [Fintype 
   · rintro ⟨c, rfl⟩
     exact ⟨extend e c 0, fun a ha ↦ extend_apply' c _ a ha, mulVec_extend_zero he P c⟩
   · rintro ⟨x, hx, rfl⟩
-    have h_ext : extend e (x ∘ e) 0 = x := by
-      funext a
-      by_cases ha : a ∈ Set.range e
-      · obtain ⟨i, rfl⟩ := ha
-        simp [he]
-      · simp only [extend_apply' _ _ _ ha, hx a ha, Pi.zero_apply]
-    exact ⟨x ∘ e, (mulVec_extend_zero he P (x ∘ e)).symm.trans (congrArg (P *ᵥ ·) h_ext)⟩
+    refine ⟨x ∘ e, funext fun i ↦ ?_⟩
+    exact Fintype.sum_of_injective e he _ _ (fun a ha ↦ by simp [hx a ha]) fun _ ↦ rfl
 
 namespace Filling
 
