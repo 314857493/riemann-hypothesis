@@ -164,7 +164,8 @@ lemma galUnitsRep_conj_of_nsmul_eq_zero (γ g : Gal(Ω/ℚ)) {u : DiscreteUnits 
   have h_pow : (u.toMul : Ω) ^ m = 1 := congrArg Units.val hu
   apply Units.ext
   change γ • (u.toMul : Ω) = (g * γ * g⁻¹) • (u.toMul : Ω)
-  simp [smul_eq_pow_cyclotomicCharMod _ h_pow, mul_comm]
+  have h_exp : cyclotomicCharMod Ω m (g * γ * g⁻¹) = cyclotomicCharMod Ω m γ := by simp [mul_comm]
+  rw [smul_eq_pow_cyclotomicCharMod _ h_pow, smul_eq_pow_cyclotomicCharMod _ h_pow, h_exp]
 
 section Derivative
 
