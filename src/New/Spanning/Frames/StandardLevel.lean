@@ -264,7 +264,7 @@ lemma IntegralPlace.exists_isIntMatrix_hyperbolicBasis {N : A} (hN : N ∈ P.int
   let E : Matrix 𝔰.MiddleIndex (Fin 2 ⊕ SplitIndex m ι) A :=
     inclMatrix A coords * fromBlocks !![-1, -N * P.element; 0, 1] 0 0 C
   have E_int : IsIntMatrix P.integers E :=
-    .mul (by simp [IsIntMatrix, inclMatrix, Matrix.one_apply, ite_mem]) (by
+    .mul (fun i j ↦ IsIntMatrix.one i (coords j)) (by
       rintro (i | i) (j | j)
       · fin_cases i <;> fin_cases j <;> simp [hN, mul_mem, P.element_mem]
       · simp
@@ -292,9 +292,9 @@ lemma IntegralPlace.isIntMatrix_floorBasis {B : HyperbolicBasis ι T m}
     (hB : IsIntMatrix P.integers B.basisMatrix) (b : Fin 𝔰.n) :
       IsIntMatrix P.integers (B.floorBasis b) := by
   refine .mul (.mul ?_ ?_) ?_
-  · simp [IsIntMatrix, inclMatrix, Matrix.one_apply, ite_mem]
+  · exact fun i _ ↦ IsIntMatrix.one i _
   · simp [IsIntMatrix, hB _, diagonal, ite_mem]
-  · simp [IsIntMatrix, inclMatrix, Matrix.one_apply, ite_mem]
+  · exact fun i _ ↦ IsIntMatrix.one i _
 
 /-- A combination of the columns of `B.floorBasis b`, the basis of the space of the floor `b`,
 vanishes at every basis index whose floor (`floorOf`) is below `b`. -/
