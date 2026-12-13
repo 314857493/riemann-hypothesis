@@ -667,7 +667,7 @@ private lemma New.Exchange.integral_norm_poincareKernel_mul_le {E n : Type} {s :
     {l : NumberField.InfinitePlace E → HCParam (s ⊕ᵥ (1 : Unit → ℤˣ))}
     (hA_sq : 8 * (card n + 1) ^ 2 < A)
     (h_gap : ∀ w : NumberField.InfinitePlace E, (l w).HasLargeGap (2 * A))
-    (hd : Core.numInfPlaces E ≤ d) (hd_pos : 0 < d) (ω α : GInf E (s ⊕ᵥ (1 : Unit → ℤˣ)))
+    (hd : Core.numInfPlaces E ≤ d) (ω α : GInf E (s ⊕ᵥ (1 : Unit → ℤˣ)))
     (x : G E s) {γ : G E (s ⊕ᵥ (1 : Unit → ℤˣ))} {y : n ⊕ Unit → E}
     (hy : V.IsLastColumn γ y) {k : G E s}
     (hk : ((inlLine E s x)⁻¹ * γ * inlLine E s k).2 ∈ principalLevel (n ⊕ Unit) a) :
@@ -687,6 +687,9 @@ private lemma New.Exchange.integral_norm_poincareKernel_mul_le {E n : Type} {s :
     intro h0
     have h1 := congr_fun (hy 1 γ) (.inr ())
     simp [h0] at h1
+  have hd_pos : 0 < d := by
+    have h_places : 0 < Core.numInfPlaces E := Fintype.card_pos
+    exact (Nat.cast_pos.mpr h_places).trans_le hd
   have col_pos : 0 < ‖col‖ :=
     (V.sumOneAt x).norm_archCoords_pos hy_ne
   have norm_transl_ge (h : G E s) :
@@ -841,7 +844,6 @@ lemma New.Exchange.norm_poincare_period_sub_le {E n : Type} {s : n → ℤˣ} [F
     (integrable_translatedCoeff_and_integral_norm_le hA_sq h_gap ω α g one_pos
       fun r ↦ (le_prod_opNorm fun w ↦ g w * inl s 1 (r w)).1).1
   refine ⟨by simpa only [one_mul] using slice_int 1, ?_⟩
-  have d_pos : 0 < d := by linarith
   have S_nonneg : 0 ≤ S := (norm_nonneg _).trans (hS x)
   -- `reps` represents the cosets, `supp` those meeting the level condition, `base` is that of `1`
   obtain ⟨reps, hC, one_mem⟩ := ((inlLine E s).range.subgroupOf Z.Γ).exists_isComplement_left 1
@@ -876,7 +878,7 @@ lemma New.Exchange.norm_poincare_period_sub_le {E n : Type} {s : n → ℤˣ} [F
   have term_bound (γ : supp) :
       Integrable (term γ) ∧ ∫ h, ‖term γ h‖ ≤ vol * sliceConst A α ω * S * (d / ‖col γ‖) ^ A :=
     integral_norm_poincareKernel_mul_le hF.continuous.aestronglyMeasurable hS ha hA_sq h_gap hd
-      d_pos ω α x (hy γ) (hk γ)
+      ω α x (hy γ) (hk γ)
   -- the sum over `Z.Γ` is a sum over cosets in `supp` and elements of `V.Γ`
   have tsum_eq (h : G E s) : ∑' γ : Z.Γ, term γ h = ∑' q : supp × V.Γ, term q.1 (q.2 * h) :=
     tsum_poincareKernel_mul_eq_cosets hF (translatedCoeff l α ω) a x hC h
