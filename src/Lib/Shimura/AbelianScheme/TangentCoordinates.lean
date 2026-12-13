@@ -479,17 +479,14 @@ private lemma IsLieChart.of_tangentCoords_smul_add {b : O → Fin g → Fin g �
           fun k ↦ φ ∘ b c k ⬝ᵥ (tangentCoords zg y ⊕ᵥ tangentCoords zg y'))
     {φ : B ⟶ C} (ht : Spec.map φ ≫ s = t) :
     IsLieChart A t V zg fun a : O ↦ (toCols₁ (b a)).map φ := by
-  refine IsLieChart.of_isEtaleChart hz ?_ ?_ ?_
-  · intro C₁ φ₁ t₁ ht₁
-    obtain rfl : map (φ ≫ φ₁) ≫ s = t₁ := by rw [map_comp_assoc, ht, ht₁]
-    exact h_in
-  · intro C₁ φ₁ t₁ ht₁ D ψ _ y hy a
-    obtain rfl : map (φ ≫ φ₁) ≫ s = t₁ := by rw [map_comp_assoc, ht, ht₁]
+  refine IsLieChart.of_isEtaleChart hz ?_ ?_ ?_ <;> intro C₁ φ₁ t₁ ht₁
+  all_goals obtain rfl : map (φ ≫ φ₁) ≫ s = t₁ := by rw [map_comp_assoc, ht, ht₁]
+  · exact h_in
+  · intro D ψ _ y hy a
     -- Take `y' = 0`: only the first `g` columns of `b a` remain.
     -- `using!`: the sum matches `mulVec` of the first `g` columns only up to unfolding.
     simpa [dotProduct] using! h_coords_smul_add a hy (comp_zero _)
-  · intro C₁ φ₁ t₁ ht₁ D ψ _ y x hy hx
-    obtain rfl : map (φ ≫ φ₁) ≫ s = t₁ := by rw [map_comp_assoc, ht, ht₁]
+  · intro D ψ _ y x hy hx
     -- The linear form for `c = 1` at `(y, x)` is the sum of those at `(y, 0)`, `(0, x)`.
     have h_split : tangentCoords zg ((1 : O) • (y + x)) =
         tangentCoords zg ((1 : O) • (y + 0)) + tangentCoords zg ((1 : O) • (0 + x)) := by

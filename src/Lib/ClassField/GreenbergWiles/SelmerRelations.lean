@@ -212,11 +212,10 @@ theorem card_mul_pow_le (hu : ∀ g ∈ inertiaAbove (S : Set (FinPlace K))ᶜ, 
   have : ∀ v : FinPlace K, Finite (localZ1 L v) := fun v ↦
     .inter_of_right (((hA v).isLocalGalois_and_residueCard_eq_and_isUniformizer _).1.finite_Z1
       (M.restrictTo _)) _
-  have h_index : F.ker.index ≤ Nat.card ((∀ v : S, localZ1 L v) × (↥(T \ S) → M)) :=
-    (AddSubgroup.index_ker F).trans_le F.range.card_le_card_addGroup
   have h_count : Nat.card (Y × (T ⊕ InfinitePlace K → M)) ≤
       Nat.card M ^ k * Nat.card ((∀ v : S, localZ1 L v) × (↥(T \ S) → M)) :=
-    F.ker.card_mul_index.ge.trans (mul_le_mul' h_ker h_index)
+    (AddSubgroup.card_ker_mul_card_range F).ge.trans
+      (mul_le_mul' h_ker F.range.card_le_card_addGroup)
   -- As `#T = #(T \ S) + #S`, the factor `#M ^ #(T \ S)` cancels from both sides.
   have h_split : (T \ ↑S).ncard + #S = T.ncard := by
     simpa using ncard_sdiff_add_ncard_of_subset (t := T) hT

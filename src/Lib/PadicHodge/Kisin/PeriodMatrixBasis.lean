@@ -993,11 +993,7 @@ private lemma mulVec_extendToBPlus_eq_of_hodge_frame {M : GL ι Bmax}
   simp [hU_dR, hM_dR, ← mul_assoc, hodgeMatrix, smul_mulVec]
   -- Both sides have the outer factor (E τ)^a W. Commute the diagonal factors on the left,
   -- then use h_rows to identify the two vectors.
-  have h_diag : (diagonal fun j ↦ algebraMap BdRPlus BdR (s j) * (tUnit : BdR) ^ k j) =
-      (diagonal fun j ↦ (tUnit : BdR) ^ k j) * diagonal fun j ↦ algebraMap BdRPlus BdR (s j) := by
-    rw [diagonal_mul_diagonal]
-    exact congrArg diagonal (funext fun j ↦ mul_comm _ _)
-  rw [h_diag]
+  rw [← diagonal_mul_diagonal, (commute_diagonal _ _).eq]
   simp only [← mulVec_mulVec, h_rows]
 
 /-- Let `c` be a chart of `𝒥.toGp : Γ →* G_p` (`hc`), let `M` be invertible over `Bmax` with columns

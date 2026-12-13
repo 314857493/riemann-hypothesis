@@ -152,10 +152,7 @@ lemma exists_orthogonal_lift [Fintype τ] (hj : S.HasCellRank j γ)
     exact b.rec (fun _ ↦ zero_mem _) (col_mem_range_mulVecLin v)
   choose u h_orth h_link h_dual using fun b ↦
     hj.exists_orthogonal_lift_vec (h_col b) ((fromCols 1 0).col b)
-  refine ⟨of fun i b ↦ u b i, ?_, ?_, ?_⟩
-  · ext i b; exact congrFun (h_orth b) i
-  · ext i b; exact congrFun (h_link b) i
-  · ext i b; exact congrFun (h_dual b) i
+  exact ⟨of fun i b ↦ u b i, ext_col h_orth, ext_col h_link, ext_col h_dual⟩
 
 section OrthogonalLift
 

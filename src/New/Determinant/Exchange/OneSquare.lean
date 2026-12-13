@@ -408,10 +408,7 @@ private lemma integral_prod_mul_of_kernel_eq_mul {X Y : Type*}
     ∫ g : X × Y, F₁ g.1 * F₂ g.2 * K g.1 g.2 ∂μ.prod ν =
       (∫ x, K₁ x * F₁ x ∂μ) * (∫ y, K₂ y * F₂ y ∂ν) := by
   rw [← integral_prod_mul]
-  refine integral_congr_ae (.of_forall fun ⟨x, y⟩ ↦ ?_)
-  dsimp only
-  rw [hK]
-  ac_rfl
+  simp only [hK, mul_left_comm, mul_comm]
 
 /-- Let `b₂ * ν₀ = b₁`, let `x` be a matrix modulo `𝔪` and let `P₁`, `P₂` be polynomials on the
 pairs `(U₁, A)`, `(U₂, A)`. `upIntegrand` is `f₁ g₁ * f₂ g₂ * ν₀ (det g₂)` times the theta kernel of

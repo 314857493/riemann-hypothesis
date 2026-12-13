@@ -210,13 +210,8 @@ private lemma isPrimitiveRoot_tateRoot_tateGen {c : C} {K : Type} [CommRing K] [
   have h_ne_zero : NeZero (ℓ : K) := ⟨h_unit.ne_zero⟩
   have h_val : ((tateRoot ψ (tateGen g c (.of ⟨⟩))).val : K) =
       φ ((compatibleRootsOfUnity (A := A)).val (.ofAdd (1 / ℓ))) := by
-    have h_gen : tateGen g c (.of ⟨⟩) =
-        ⟨AddMonoidHom.comp (AddMonoidHom.mk' ULift.up fun _ _ ↦ rfl)
-            ((Units.map (algebraMap A (g c).1).1).comp compatibleRootsOfUnity.1).toAdditiveRight,
-          Gm.ext.2 ((congrArg (fun x : Aˣ ↦ algebraMap A (g c).obj x)
-            compatibleRootsOfUnity_ofAdd_one).trans (map_one _))⟩ :=
-      freeAb.desc_of (Y := onePointFunctor C) _ _ c ⟨⟩
-    exact congrArg (fun x : tateModule g c ↦ ((tateRoot ψ x).val : K)) h_gen
+    exact congrArg (fun x : tateModule g c ↦ ((tateRoot ψ x).val : K))
+      (freeAb.desc_of (Y := onePointFunctor C) (F := tateModule g) _ _ c ⟨⟩)
   have h_root : (cyclotomic ℓ K).IsRoot ((tateRoot ψ (tateGen g c (.of ⟨⟩))).val : K) := by
     rw [h_val, ← map_cyclotomic ℓ φ]
     exact isRoot_cyclotomic_compatibleRootsOfUnity.map φ

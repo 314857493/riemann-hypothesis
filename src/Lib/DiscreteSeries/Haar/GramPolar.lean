@@ -395,8 +395,7 @@ theorem lintegral_eq {K : Matrix ι ι ℂ → ℝ≥0∞} (hK : Measurable K) :
   have h_const (x : ℝ) : (2 ^ card ι)⁻¹ * ENNReal.ofReal x =
       ENNReal.ofReal (volU (card ι) / 2 ^ card ι) * ENNReal.ofReal (x / volU (card ι)) := by
     have h_vol : 0 < volU (card ι) := volU_pos _
-    rw [← ENNReal.ofReal_mul (by positivity),
-      show volU (card ι) / 2 ^ card ι * (x / volU (card ι)) = x / 2 ^ card ι by field_simp,
+    rw [← ENNReal.ofReal_mul (by positivity), div_mul_div_cancel₀' h_vol.ne',
       ENNReal.ofReal_div_of_pos (by positivity)]
     simp [ENNReal.div_eq_inv_mul]
   have h_inner (t : Matrix ι ι ℝ) :
