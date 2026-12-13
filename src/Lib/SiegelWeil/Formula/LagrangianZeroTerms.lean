@@ -928,8 +928,9 @@ end SplitPlace
 /-- Let `S` have rank `2 * p > 0` and `T` rank greater than `2 * p`, and let `ℓ` be a continuous
 functional on the function space of `Hom(S, T)` that is invariant under the group of `T` acting by
 `ω(1, h)`, where `ω = splitWeil S T`. For each `g`, suppose the norms of the zero terms of the
-translated vacuum `ω(g, 1) vacElem` are summable over the Lagrangians of `S`. Suppose also that for every `f`
-the function `g ↦ ‖ℓ (ω(g, 1) f)‖ - ∑ L, ‖zero term along L of ω(g, 1) vacElem‖` on the group of `S`
+translated vacuum `ω(g, 1) vacElem` are summable over the Lagrangians of `S`. Suppose also that
+for every `f` the function
+`g ↦ ‖ℓ (ω(g, 1) f)‖ - ∑ L, ‖zero term along L of ω(g, 1) vacElem‖` on the group of `S`
 is bounded above, with `vacElem` the vacuum vector; then `ℓ f = 0` for every `f`. -/
 lemma New.SiegelWeil.eq_zero_of_le_tsum_zeroTerm {E n m : Type} {p : ℕ} [Field E] [CMType E]
     {s : n → ℤˣ} {t : m → ℤˣ} [WeilData E] [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m]
