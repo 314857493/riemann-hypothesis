@@ -597,7 +597,7 @@ has squared norm at most `P ^ (2 l) D` as a map from `L²(G₁)` to functions of
 Let `8 r ≤ P` and `B ^ 5 ≤ P`, where `r` is the size of the matrices in `G₁`, and let `0 < c`. On
 the ball of radius `(P ^ 6)⁻¹` about `Z`, let `c ≤ gramDiscReal Y` and `IsBoundedInCell Y P` hold.
 Let `A` be a measurable set of finite volume and norm at most `P ^ 20` that contains a subset `Ω` of
-the frame-fixing unipotent subgroup `besselU0`, and let `s` and all `t x` lie in the Bessel subgroup.
+the frame-fixing unipotent subgroup `besselU0`. Let `s` and all `t x` lie in the Bessel subgroup.
 Let `μ` be dominated by `fixerMeasure`, which is `openCellConst · c ^ (|κ| - 1)` times Haar measure
 on the pairs `x = (h, v)` in `U(κ) × besselU0` (`FixerFactors`). Let `K = P ^ (2000 n²) D`.
 
