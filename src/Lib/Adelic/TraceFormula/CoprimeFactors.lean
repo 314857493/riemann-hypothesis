@@ -339,10 +339,9 @@ of coordinates has `deg A` elements. -/
 lemma exists_finset_card_eq_natDegree (hA : ¬IsUnit A) (hB : ¬IsUnit B) (hy : y.charpoly = A * B) :
     ∃ T : Finset n, T ≠ ∅ ∧ T ≠ Finset.univ ∧ T.card = A.natDegree := by
   obtain ⟨hA_ne, hB_ne⟩ : A ≠ 0 ∧ B ≠ 0 := by simpa [hy] using y.charpoly_monic.ne_zero
-  have hA_pos : 0 < A.natDegree := natDegree_pos_iff_degree_pos.2 <|
-    degree_pos_of_ne_zero_of_nonunit hA_ne hA
-  have hB_pos : 0 < B.natDegree := natDegree_pos_iff_degree_pos.2 <|
-    degree_pos_of_ne_zero_of_nonunit hB_ne hB
+  have hA_pos := natDegree_pos_of_not_isUnit_of_dvd_monic y.charpoly_monic hA ⟨B, hy⟩
+  have hB_pos := natDegree_pos_of_not_isUnit_of_dvd_monic y.charpoly_monic hB
+    ⟨A, hy.trans (mul_comm _ _)⟩
   have h_sum : A.natDegree + B.natDegree = (Finset.univ : Finset n).card := by
     rw [← natDegree_mul hA_ne hB_ne, ← hy, charpoly_natDegree_eq_dim, Finset.card_univ]
   obtain ⟨T, -, hT⟩ := Finset.exists_subset_card_eq (Nat.le.intro h_sum)
