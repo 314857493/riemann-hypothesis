@@ -189,6 +189,8 @@ lemma posProj_mul_self :
   ⟨posProj_mul_posProj, conjTranspose_posProj, conjTranspose_signMatrix⟩
 
 omit [Fintype ι] in
+/-- Both sides are diagonal matrices with `+1` where `ε i = 1` and `-1` where `ε i = -1`, splitting
+the sign matrix into its positive and negative orthogonal projections. -/
 theorem signMatrix_eq_posProj_sub : signMatrix ε = posProj ε - (1 - posProj ε) := by
   -- Both sides are diagonal; compare the entries where εᵢ = 1 and where εᵢ = -1.
   rw [signMatrix, posProj, ← diagonal_one, diagonal_sub, diagonal_sub]
