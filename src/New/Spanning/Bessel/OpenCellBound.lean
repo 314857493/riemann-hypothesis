@@ -91,10 +91,6 @@ private lemma norm_det_le_of_entry_bound {l : ℕ} {M : ℝ} (hl : l ≤ M) {A :
   rw [card_fin]
   exact pow_le_pow_left₀ (norm_nonneg A) (l2_opNorm_le_pow_four hl hA) l
 
-variable (Z) in
-lemma oneSubNormSqInvCorner_le_one : oneSubNormSqInvCorner Z ≤ 1 :=
-  sub_le_self 1 (sq_nonneg _)
-
 /-- The real part of the frame discriminant is the matrix discriminant at level one. -/
 private lemma gramDiscReal_eq_gramDisc (Z : 𝔰.FrameMatrix) :
     gramDiscReal Z = Z.gramDisc 1 := by
@@ -437,20 +433,18 @@ lemma New.sum_enorm_sq_integral_mul_star {I : Type*} [Fintype I] [DecidableEq I]
   rw [sum_prod_type, sum_congr rfl fun i _ ↦ h_row i, Finset.sum_comm]
   exact sum_congr rfl fun j _ ↦ (h_invariant (h_int j) hs g).trans (h_coord (h_int j) g).symm
 
-/-- Let `0 < 𝗀(Z)`, where 𝗀(Z) = |det Z|² − |D_ϱ|² is `gramDiscReal`, D_ϱ the leading principal
-minor of order ϱ. If the entries of `Z` have norm at most `ρ ^ 2` and `n ≤ ρ`, where `n = ϱ + 1` is
-the size of `Z`, then `𝗀(Z) ≤ ρ ^ (8 n)`. -/
-lemma New.gramDiscReal_le_pow {ρ : ℝ} (hZ : 0 < gramDiscReal Z)
+/-- The discriminant `𝗀(Z) = |det Z|² − |D_ϱ|²` is at most `ρ ^ (8 n)` if the matrix
+has size `n = ϱ + 1 ≤ ρ` and entries of norm at most `ρ ^ 2`. Here `D_ϱ` is the leading
+principal minor of order `ϱ`. -/
+lemma New.gramDiscReal_le_pow {ρ : ℝ}
     (hρ_n : 𝔰.n ≤ ρ) (hZρ : ∀ a c : Fin (𝔰.ϱ + 1), ‖Z a c‖ ≤ ρ ^ 2) :
     gramDiscReal Z ≤ ρ ^ (8 * 𝔰.n) := by
-  calc gramDiscReal Z = ‖Z.det‖ ^ 2 * oneSubNormSqInvCorner Z :=
-         gramDiscReal_eq_norm_det_sq_mul (mem_openCell_iff.2 hZ).1
-    _ ≤ ((ρ ^ 4) ^ 𝔰.n) ^ 2 * 1 :=
-        mul_le_mul (pow_le_pow_left₀ (norm_nonneg _) (norm_det_le_of_entry_bound hρ_n hZρ) 2)
-          (oneSubNormSqInvCorner_le_one Z)
-          (oneSubNormSqInvCorner_pos (mem_openCell_iff.2 hZ)).le (sq_nonneg _)
+  calc gramDiscReal Z ≤ ‖Z.det‖ ^ 2 := by
+         simp [gramDiscReal, frameDisc, Complex.mul_conj', ← Complex.ofReal_pow]
+    _ ≤ ((ρ ^ 4) ^ 𝔰.n) ^ 2 :=
+       pow_le_pow_left₀ (norm_nonneg _) (norm_det_le_of_entry_bound hρ_n hZρ) 2
     _ = ρ ^ (8 * 𝔰.n) := by
-        rw [mul_one, ← pow_mul, ← pow_mul, show 4 * (𝔰.n * 2) = 8 * 𝔰.n by omega]
+        rw [← pow_mul, ← pow_mul, show 4 * (𝔰.n * 2) = 8 * 𝔰.n by omega]
 
 /-- If `0 ≤ 𝗀(Z)` and `1 ≤ ρ`, then `(ρ ^ N / 𝗀(Z))⁻¹ ≤ 𝗀(Z)`; here 𝗀(Z) is `gramDiscReal Z`, the
 number |det Z|² − |D_ϱ|² with D_ϱ the leading principal minor of order ϱ. -/
@@ -468,7 +462,7 @@ lemma New.le_pow_div_gramDiscReal {ρ : ℝ} (hZ : 0 < gramDiscReal Z)
   have hρ_one : 1 ≤ ρ := le_trans (by exact_mod_cast Nat.succ_pos 𝔰.ϱ) hρ_n
   rw [le_div_iff₀ hZ]
   calc ρ * gramDiscReal Z ≤ ρ * ρ ^ (8 * 𝔰.n) :=
-        mul_le_mul_of_nonneg_left (gramDiscReal_le_pow hZ hρ_n hZρ) (zero_le_one.trans hρ_one)
+        mul_le_mul_of_nonneg_left (gramDiscReal_le_pow hρ_n hZρ) (zero_le_one.trans hρ_one)
     _ = ρ ^ (8 * 𝔰.n + 1) := (pow_succ' ρ _).symm
     _ ≤ ρ ^ (9 * 𝔰.n) := pow_le_pow_right₀ hρ_one (by dsimp only [Shape.n]; omega)
 
