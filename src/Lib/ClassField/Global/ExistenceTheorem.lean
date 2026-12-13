@@ -553,9 +553,8 @@ private lemma dvd_natCard_ker_powMonoidHom_of_cyclotomicCharMod_eq_one (S : Set 
     (Representation.mem_invariants _ ζ).mpr fun g ↦
       cyclotomicCharMod_eq_one_iff.mp (h_fix g) ζ hζ_nsmul
   obtain ⟨x, hx⟩ := (ofBase_bijective (K := K) Γ).surjective ⟨ζ, hζ_inv⟩
-  let f := Units.map (algebraMap K Ω).toMonoidHom
-  have hζ_eq : f x.toMul = ζ.toMul := Units.ext (by
-    simpa [f] using congrArg (fun z ↦ ((Subtype.val z).toMul : Ω)) hx)
+  have hζ_eq : Units.map (algebraMap K Ω).toMonoidHom x.toMul = ζ.toMul :=
+    congrArg Subtype.val hx
   have h_x : IsPrimitiveRoot x.toMul n :=
     (hζ_eq.symm ▸ hζ).of_map_of_injective (Units.map_injective (algebraMap K Ω).injective)
   rw [Set.natCard_ker_powMonoidHom_unit, h_x.card_rootsOfUnity']
