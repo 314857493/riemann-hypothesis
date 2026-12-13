@@ -78,6 +78,13 @@ lemma memLp_top : MemLp F ∞ μ :=
 
 end IsBoundedMeasurable
 
+/-- A bounded measurable function that is integrable for `ν` is square integrable for `ν`. -/
+theorem IsBoundedMeasurable.memLp_two {G E : Type*} [MeasureSpace G] [NormedAddCommGroup E]
+    {ν : Measure G} {f : G → E} (hf : IsBoundedMeasurable f)
+    (h_int : Integrable f ν) : MemLp f 2 ν :=
+  (memLp_two_iff_integrable_sq_norm h_int.1).2
+    ((h_int.norm.mul_of_top_left hf.memLp_top.norm).congr (.of_forall fun _ ↦ (sq _).symm))
+
 /-- If `F` is strongly measurable and bounded, `c` is `ν`-integrable and `j` is measurable, then
 `a ↦ c a * F (j a)` is `ν`-integrable. -/
 lemma IsBoundedMeasurable.integrable_mul_comp {𝕜 : Type*} [NormedRing 𝕜]

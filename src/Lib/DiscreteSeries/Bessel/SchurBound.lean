@@ -618,15 +618,6 @@ end Orbit
 
 /-! ### Schur's bound in `L²(S ∖ G)` -/
 
-omit [SFinite ν] [CompleteSpace E] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [(volume : Measure G).IsMulRightInvariant] [LocallyCompactSpace G] [PolishSpace G] [BorelSpace G]
-  [(volume : Measure G).IsHaarMeasure] [InnerProductSpace ℂ E] in
-/-- A bounded measurable function that is integrable for `ν` is square integrable for `ν`. -/
-theorem IsBoundedMeasurable.memLp_two {f : G → E} (hf : IsBoundedMeasurable f)
-    (h_int : Integrable f ν) : MemLp f 2 ν :=
-  (memLp_two_iff_integrable_sq_norm h_int.1).2
-    ((h_int.norm.mul_of_top_left hf.memLp_top.norm).congr (.of_forall fun _ ↦ (sq _).symm))
-
 omit [IsTopologicalGroup G] [(volume : Measure G).IsMulRightInvariant] [LocallyCompactSpace G]
   [PolishSpace G] [BorelSpace G] [(volume : Measure G).IsHaarMeasure] in
 /-- The value at `1` of an idempotent kernel, if real, is nonnegative: it is the integral of the
