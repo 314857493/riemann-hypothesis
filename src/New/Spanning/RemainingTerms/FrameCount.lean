@@ -116,6 +116,14 @@ lemma col_eq_zero_of_norm_lt_one {n : Type} {l : Matrix 𝔰.κ n E}
       _ < 1 := by simpa [← sq] using h_short v
   exact eq_zero_of_star_dotProduct_self (eq_zero_of_forall_norm_lt_one h_int h_small)
 
+/-- Left multiplication by a move for `c` preserves the terms over `(c, s, c')`. -/
+lemma termsOver.mul_of_mem_classUnipotent₀ {u : S.G E} {s : S.ResidueGL} {c' : S.Classes}
+    (hu : u ∈ S.classUnipotent₀ c) (hγ : γ ∈ S.termsOver c s c') :
+    u * γ ∈ S.termsOver c s c' := by
+  -- The principal level condition on `h_c⁻¹ u h_c` puts `u` over `(c, 1, c)`.
+  have h_one : u ∈ S.termsOver c 1 c := hu.1.2
+  simpa using termsOver.mul h_one hγ
+
 /-- Let `S` satisfy the standing hypotheses `S.IsAdmissible` on the level and the sizes. Let `u` and
 `u'` be in `U⁰_c = S.classUnipotent₀ c`, the rational unipotent elements of level `S.M` for the
 class `c` that fix the standard frame. Let `p = (c', γ)` and `p' = (c'', γ')` be near terms for `c`
@@ -129,9 +137,8 @@ lemma IsNearTermAt.eq_of_frameImage_eq [S.IsAdmissible]
     p = p' := by
   obtain ⟨⟨⟨-, hp_rep⟩, -⟩, s, hs, rfl⟩ := hp
   obtain ⟨⟨⟨-, hp'_rep⟩, -⟩, s', hs', h_label⟩ := hp'
-  have h_one {w : S.G E} (hw : w ∈ S.classUnipotent₀ c) : w ∈ S.termsOver c 1 c := hw.1.2
-  have h_over : u * p.2 ∈ S.termsOver c s p.1 := by simpa using termsOver.mul (h_one hu) hs
-  have h_over' : u' * p'.2 ∈ S.termsOver c s' p'.1 := by simpa using termsOver.mul (h_one hu') hs'
+  have h_over : u * p.2 ∈ S.termsOver c s p.1 := termsOver.mul_of_mem_classUnipotent₀ hu hs
+  have h_over' : u' * p'.2 ∈ S.termsOver c s' p'.1 := termsOver.mul_of_mem_classUnipotent₀ hu' hs'
   -- Equal frames put `s` and `s'` in one coset; their labels are equal too, so `s' = s`.
   obtain rfl : s' = s := by
     have h_coset : s'⁻¹ * s ∈ S.reducedImage besselS :=

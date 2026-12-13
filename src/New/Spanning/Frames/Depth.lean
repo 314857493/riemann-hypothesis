@@ -831,8 +831,7 @@ lemma exists_hasMatrixSize_of_isNear (hj : j ≤ 𝔰.ϱ) (hp : Γ.IsHead j p) (
   rw [← isNear_mul_iff (mem_partialUnitriangularGroup_of_mem_floorGroup hσ), h_comm] at h_near
   refine ⟨σ, hσ, ?_⟩
   rw [h_comm]
-  exact hasMatrixSize_of_isHead Γ.hasMatrixSize_boxSet hj h_near
-    ⟨unipotentBelow_le_partialUnitriangularGroup h_conj, h_conj_box⟩ hp h_conj
+  exact hasMatrixSize_of_isHead Γ.hasMatrixSize_boxSet hj h_near h_conj_box hp h_conj
 
 /-- Let the unit c lie in 𝔡_a = `F.stableProducts a x y`, the set of products ⟨e_a, ω⟩ with the
 vectors ω that are stable at x and x y, and let c⁻¹ have size 1. Then e_a has a short dual of size 5
