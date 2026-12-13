@@ -756,13 +756,11 @@ lemma exists_norm_offOrbitIntegral_le (hg : l.HasGap h) {o : n → ℤ}
   have apart : (h : ℤ) ≤ |(-μ) i - (-μ) j| := by grind [paramAddRho, hg.gap i j hij, Pi.neg_apply]
   have diag_eq : ‖weightMinors (-μ) (twoPowDiagConj 1 (-(s • o + e)))‖ =
       2 ^ (s * (o ⬝ᵥ μ) + e ⬝ᵥ μ) := by
-    simp only [twoPowDiagConj, Units.val_one, conjTranspose_one, nsmul_eq_mul, Pi.neg_apply,
-      Pi.add_apply, Pi.mul_apply, Pi.natCast_apply, neg_add_rev, ne_eq, OfNat.ofNat_ne_zero,
-      not_false_eq_true, zpow_add₀, _root_.zpow_neg, _root_.zpow_mul, zpow_natCast, one_mul,
-      mul_one, mul_eq_zero, inv_eq_zero, zpow_ne_zero, pow_eq_zero_iff', false_and,
-      or_self, implies_true, weightMinors_diagonal, mul_zpow, _root_.inv_zpow',
-      _root_.mul_inv_rev, inv_inv, prod_mul_distrib, Complex.norm_mul, norm_prod, norm_zpow,
-      norm_pow, norm_ofNat, dotProduct, zpow_sum_of_ne_zero]
+    rw [← nsmul_eq_mul, ← smul_dotProduct, ← add_dotProduct]
+    simp only [twoPowDiagConj, Units.val_one, conjTranspose_one, one_mul, mul_one]
+    rw [weightMinors_diagonal (fun _ ↦ zpow_ne_zero _ two_ne_zero)]
+    simp only [Pi.neg_apply, ← _root_.zpow_mul, neg_mul_neg, norm_prod, norm_zpow, norm_ofNat,
+      dotProduct, zpow_sum_of_ne_zero (by norm_num : (2 : ℝ) ≠ 0)]
   have denom : 2 ^ (s * (o ⬝ᵥ μ) + e ⬝ᵥ μ) * (‖(k : Matrix n n ℂ) i j‖ ^ 2 * 2 ^ (s - C)) ^ h ≤
       ‖weightMinors (-μ) ((k : Matrix n n ℂ)ᴴ * A * k)‖ := by
     simpa only [← diag_eq, twoPowDiagConj, Units.val_one, conjTranspose_one, nsmul_eq_mul,
