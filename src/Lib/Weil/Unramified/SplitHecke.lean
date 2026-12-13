@@ -248,14 +248,12 @@ lemma heckeSplit_adjoint (j : ℕ) {Z : Type*} [AddCommMonoid Z] [Module A Z]
     B (heckeSplit π hw j v) v' = B v (heckeSplit π' hw.star j v') := by
   -- The adjoint is the action at `w` of the inverse double coset, which is `T_{w̄,j}` by
   -- `heckeSplit_star`.
-  have h_adj : B (heckeSplit π hw j v) v' = B v (heckeFun (π'.comp (ofSplitPlace hw))
-    (localIntGL n w) (fun g ↦ σ ((basicDoubleCoset n w j).indicator 1 g⁻¹)) v') :=
-    ((isHeckeFunction_basicDoubleCoset j).heckeFun_adjoint B ((mem_sphericalAt_iff hw).mp hv)
-      (fun g ↦ hB (ofSplitPlace hw g)) ((mem_sphericalAt_iff hw).mp hv')).right
-  -- `σ` fixes the values `0` and `1` of the indicator function.
-  have h_sigma : (fun g : GL n (LocField w) ↦ σ ((basicDoubleCoset n w j).indicator 1 g⁻¹)) =
-      fun g ↦ (basicDoubleCoset n w j).indicator 1 g⁻¹ := funext fun g ↦ by simp [indicator]
-  rw [h_adj, h_sigma, heckeSplit_star hw j hv']
+  have h_adj := ((isHeckeFunction_basicDoubleCoset j).heckeFun_adjoint B
+    ((mem_sphericalAt_iff hw).mp hv) (fun g ↦ hB (ofSplitPlace hw g))
+    ((mem_sphericalAt_iff hw).mp hv')).right
+  -- σ fixes the values 0 and 1 of the indicator function.
+  rw [heckeSplit_star hw j hv']
+  simpa only [map_indicator, Function.comp_def, Pi.one_apply, map_one] using! h_adj
 
 /-- Let w be split, K a subgroup of K₀ and χ a character of K. If v is spherical at w and of
 level (K, χ), then T_{w,j} v is of level (K, χ). -/
