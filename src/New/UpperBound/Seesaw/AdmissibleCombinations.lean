@@ -296,12 +296,9 @@ omit [DecidableEq X] in
 private lemma star_unitary_mul_inv_star_mul_inv [StarRing R] (π : Rˣ) (u : unitary R) :
     star (u : R) * (((star π)⁻¹ : Rˣ).val * (π⁻¹ : Rˣ).val) *
       -((π : R) * star (π : R)) * (u : R) = -1 := by
-  have hu : star (u : R) * u = 1 := Unitary.coe_star_mul_self u
-  have hπ1 : ((star π)⁻¹ : Rˣ).val * star (π : R) = 1 := (star π).inv_mul
-  have hπ2 : (π⁻¹ : Rˣ).val * (π : R) = 1 := π.inv_mul
-  calc _ = -(star (u : R) * (u : R)) *
-        (((star π)⁻¹ : Rˣ).val * star (π : R)) * ((π⁻¹ : Rˣ).val * (π : R)) := by ring
-    _ = -1 := by rw [hu, hπ1, hπ2]; ring
+  have hπ := (π * star π).inv_mul
+  rw [_root_.mul_inv_rev, Units.val_mul, Units.val_mul, Units.coe_star] at hπ
+  rw [mul_neg, mul_assoc, hπ, mul_one, neg_mul, Unitary.coe_star_mul_self]
 
 /-- The `(X ⊕ Unit) × (X ⊕ Unit)` block of `Bᴴ J B` for `New.gradedLatticeBasis`: the identity on
 `X`, and on `Unit` it is `0` for odd `s` (by `N = π π̄`) and `1` for even `s`. -/
