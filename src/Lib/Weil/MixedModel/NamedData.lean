@@ -236,7 +236,8 @@ lemma dataInner_heisenbergCombination (c c' : (n → 𝔸f E) →₀ ℂ) (f f' 
   -- Expand both sides as double sums over the supports of `c` and `c'`, and compare the terms of
   -- the translates by `y` and `y + z`.
   simp [mul_mul_mul_comm,
-    (integrableOn_mul (continuous_conj.comp' (locally_constant S).continuous)).const_mul,
+    (integrableOn_mul
+      (continuous_conj.comp' (locally_constant S).continuous).locallyIntegrable).const_mul,
     heisenbergCombination, ← heisenbergRep_right_rho, Finsupp.sum, mul_sum, localInner, sum_mul,
     integrable_finsetSum, integral_finsetSum, integral_const_mul]
   congr! 2 with y' - y
