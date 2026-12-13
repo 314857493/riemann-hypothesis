@@ -346,69 +346,6 @@ noncomputable def offOrbitIntegral (l : HCParam (n := n) ε) (A : Matrix n n ℂ
     weightMinors (-l.compactForm.lowestKType) ((k : Matrix n n ℂ)ᴴ * signMatrix ε * k) /
       weightMinors (-paramAddRho l) ((k : Matrix n n ℂ)ᴴ * A * k)
 
-/-- The orbital integral as an integral over `G = U(diag ε)`: let `l = 2λ` have gap `h` (distinct
-entries congruent to `card n - 1` mod 2, with `|λ i - λ j| ≥ h` whenever `ε i ≠ ε j`), and let `x`
-lie on the torus with `A = J x` accretive (`J = diag ε`). If the integrand
-`m_{-(λ-ρ)}(gᴴ J g) / m_{-(λ+ρ)}(gᴴ A g)` is integrable, then `σ ∫_G c_λ(g⁻¹ x g) dg` equals its
-integral over `G`. Here `ρ` is the half sum of roots positive for `l`, `m_w = weightMinors w` is the
-product of principal minors of weight `w`, `c_λ = l.dsCoeff` is `g ↦ Ξ(a, a⁻¹g)` with `a` the
-block-diagonal part of `g` and `Ξ` the normalised integral `flenstedJensen`, and
-`σ = m_{-(λ-ρ) - Λ}(J)` with `Λ = l.lowestKType = λ + ρ - 2ρ_c`. -/
-lemma sign_mul_orbital_eq_integral_weightMinors_div (hg : l.HasGap h) (x : n → Circle)
-    (hA : (signMatrix ε * diagTorus ε x).IsAccretive)
-    (h_int : Integrable fun g : USign ε ↦
-      weightMinors (-l.compactForm.lowestKType) ((g : Matrix n n ℂ)ᴴ * signMatrix ε * g) /
-        weightMinors (-paramAddRho l) ((g : Matrix n n ℂ)ᴴ * (signMatrix ε * diagTorus ε x) * g)) :
-    weightMinors (-l.compactForm.lowestKType - l.lowestKType) (signMatrix ε) *
-        ∫ g : USign ε, l.dsCoeff (g⁻¹ * diagTorus ε x * g :) =
-      ∫ g : USign ε,
-        weightMinors (-l.compactForm.lowestKType) ((g : Matrix n n ℂ)ᴴ * signMatrix ε * g) /
-          weightMinors (-paramAddRho l)
-            ((g : Matrix n n ℂ)ᴴ * (signMatrix ε * diagTorus ε x) * g) := by
-  -- Expand `dsCoeff` as an integral over `K` and absorb `k` into `g` by invariance.
-  let F (y : Matrix n n ℂ) : ℂ :=
-    weightMinors (-l.compactForm.lowestKType) (yᴴ * signMatrix ε * y) /
-      weightMinors (-paramAddRho l) (yᴴ * (signMatrix ε * diagTorus ε x) * y)
-  let w (k : maxCompactU ε) : ℂ :=
-    ofReal (‖weightMinors l.lowestKType k‖ ^ 2 / l.lowestKType.kTypeNormSq)
-  have expand (g : USign ε) :
-      weightMinors (-l.compactForm.lowestKType - l.lowestKType) (signMatrix ε) *
-        l.dsCoeff (g⁻¹ * diagTorus ε x * g :) = ∫ k, w k * F (g * k : USign ε) ∂haarK ε := by
-    have h_acc : ((signMatrix ε)⁻¹ * (g⁻¹ * diagTorus ε x * g :)).IsAccretive := by
-      simpa only [mul_assoc, Subgroup.coe_mul, InvMemClass.coe_inv, Units.val_mul,
-        coe_units_inv, U.inv_coe_eq_mul_conjTranspose_mul, isUnit_iff_ne_zero, ne_eq,
-        IsHermitianInvolution.det_ne_zero, not_false_eq_true, nonsing_inv_mul_cancel_left]
-        using
-        hA.conjTranspose_mul_mul (k := g) (GeneralLinearGroup.det_ne_zero _)
-    -- `dsCoeff` may be computed with any block diagonal `a` (here `J`) making `a⁻¹ * g` accretive
-    rw [dsCoeff_eq_flenstedJensen hg (mem_blockDiagAlg_iff_commute.2 rfl) h_acc, flenstedJensen,
-      ← integral_div, ← integral_const_mul]
-    congr with k
-    -- the numerator of `F (g * k)` is constant, as `(g * k)ᴴ J (g * k) = J`
-    simp only [w, F, show ((g * k : U (signMatrix ε)) : Matrix n n ℂ)ᴴ * signMatrix ε *
-      (g * k : U (signMatrix ε)) = signMatrix ε from mem_unitaryGroupOf_iff.1 (g * k).property]
-    push_cast
-    simp only [signMatrix, ne_eq, Int.cast_eq_zero, Units.ne_zero, not_false_eq_true,
-      implies_true, weightMinors_diagonal, Pi.sub_apply, Pi.neg_apply, zpow_sub₀,
-      _root_.zpow_neg, prod_div_distrib, prod_inv_distrib, GeneralLinearGroup.det_ne_zero,
-      weightMinors_diagonal_mul, mul_assoc, mul_conj', U.inv_coe_eq_mul_conjTranspose_mul,
-      det_diagonal, isUnit_iff_ne_zero, prod_eq_zero_iff, mem_univ, and_false, exists_false,
-      nonsing_inv_mul_cancel_left, conjTranspose_mul, fieldEq]
-  calc _ = ∫ g : USign ε, ∫ k, w k * F (g * k : USign ε) ∂haarK ε := by
-        simp_rw [← integral_const_mul, expand]
-    -- exchange the integrals; right translation by `k` preserves the measure of `G`
-    _ = ∫ k, ∫ g : USign ε, w k * F g ∂volume ∂haarK ε :=
-        integral_integral_skew_product (T := fun (k : maxCompactU ε) (g : USign ε) ↦ g * k)
-          (f := fun z ↦ w z.1 * F z.2) (fun k ↦ map_mul_right_eq_self _ k.val)
-          ((integrable_of_compactSpace (f := w) (by
-            fun_prop (disch := simp only [GeneralLinearGroup.det_ne_zero, ne_eq,
-              not_false_eq_true, implies_true]))).mul_prod h_int)
-    -- `w` has integral one
-    _ = ∫ g : USign ε, F g := by
-        simp only [ofReal_div, integral_const_mul, integral_mul_const, integral_div,
-          integral_complex_ofReal, ne_eq, ofReal_eq_zero, (kTypeNormSq_pos _).ne',
-          not_false_eq_true, div_self, one_mul, w]
-
 /-- Schur orthogonality for the coefficient `m_Λ = weightMinors Λ` on `U(n)`, where `l` has gap `h`
 and `Λ = l.compactForm.lowestKType = λ - ρ` (`l.compactForm` is `l` with all signs `1`; this is not
 the `Λ` of `dsCoeff`): for invertible `a` the integral of `m_Λ(u⁻¹ a) m_Λ(u)` is `N m_Λ(a)`, with
@@ -561,6 +498,96 @@ lemma diagChar_div_diagChar_eq_twoRho (hl : l.Injective) {b : Matrix n n ℂ}
   simp only [Pi.neg_apply, lowestKType, paramAddRho, twoRho, Pi.top_apply, «Prop».top_eq_true,
     true_and, Pi.one_apply, neg_sub, sub_neg_eq_add, sub_add_cancel]
 
+/-- The quotient of weighted minors integrated over the open orbit. -/
+private noncomputable def orbitalWeightQuotient (l : HCParam (n := n) ε) (x : n → Circle)
+    (y : Matrix n n ℂ) : ℂ :=
+  weightMinors (-l.compactForm.lowestKType) (yᴴ * signMatrix ε * y) /
+    weightMinors (-paramAddRho l) (yᴴ * (signMatrix ε * diagTorus ε x) * y)
+
+/-- The weight-minor quotient used for orbital integration is a continuous flag density. -/
+private lemma orbitalWeightQuotient_isFlagDensity_and_continuous (hg : l.HasGap h)
+    (x : n → Circle) (hx : (signMatrix ε * diagTorus ε x).IsAccretive) :
+    IsFlagDensity l (orbitalWeightQuotient l x) ∧
+      Continuous (fun y : GL n ℂ ↦ orbitalWeightQuotient l x y) := by
+  -- Triangular `b` acts on both minors by a character; the quotient is that of `μ - Λ = 2ρ`.
+  have F_mul (y : GL n ℂ) (b : Matrix n n ℂ) (hb : IsBorelMatrix l b) :
+      orbitalWeightQuotient l x (y * b) =
+        ‖diagChar (twoRho l ⊤) b‖ ^ 2 * orbitalWeightQuotient l x y := by
+    unfold orbitalWeightQuotient
+    rw [weightMinors_conjTranspose_mul_mul_borel hg.injective
+        (isKDominant_neg_compactForm_lowestKType hg) y hb (IsHermitianInvolution.det_ne_zero _),
+      weightMinors_conjTranspose_mul_mul_borel hg.injective hg.isKDominant_neg_paramAddRho y hb
+        hx.det_ne_zero, ← diagChar_div_diagChar_eq_twoRho hg.injective hb]
+    simp only [Complex.norm_div, ofReal_div, div_pow, div_mul_div_comm]
+  have F_cont : Continuous (fun y : GL n ℂ ↦ orbitalWeightQuotient l x y) := by
+    -- both arguments are invertible, and the denominator is a minor of an accretive matrix
+    unfold orbitalWeightQuotient
+    fun_prop (disch := simp (disch := simp [*, GeneralLinearGroup.det_ne_zero])
+      [GeneralLinearGroup.det_ne_zero, IsHermitianInvolution.det_ne_zero])
+  exact ⟨fun y b hb ↦ by simpa only [real_smul, ofReal_pow] using F_mul y b hb, F_cont⟩
+
+/-- The orbital integral as an integral over `G = U(diag ε)`: let `l = 2λ` have gap `h` (distinct
+entries congruent to `card n - 1` mod 2, with `|λ i - λ j| ≥ h` whenever `ε i ≠ ε j`), and let `x`
+lie on the torus with `A = J x` accretive (`J = diag ε`). The expression `σ ∫_G c_λ(g⁻¹ x g) dg`
+equals the integral of `m_{-(λ-ρ)}(gᴴ J g) / m_{-(λ+ρ)}(gᴴ A g)` over `G`.
+Here `ρ` is the half sum of roots positive for `l`, `m_w = weightMinors w` is the
+product of principal minors of weight `w`, `c_λ = l.dsCoeff` is `g ↦ Ξ(a, a⁻¹g)` with `a` the
+block-diagonal part of `g` and `Ξ` the normalised integral `flenstedJensen`, and
+`σ = m_{-(λ-ρ) - Λ}(J)` with `Λ = l.lowestKType = λ + ρ - 2ρ_c`. -/
+lemma sign_mul_orbital_eq_integral_weightMinors_div (hg : l.HasGap h) (x : n → Circle)
+    (hA : (signMatrix ε * diagTorus ε x).IsAccretive) :
+    weightMinors (-l.compactForm.lowestKType - l.lowestKType) (signMatrix ε) *
+        ∫ g : USign ε, l.dsCoeff (g⁻¹ * diagTorus ε x * g :) =
+      ∫ g : USign ε,
+        weightMinors (-l.compactForm.lowestKType) ((g : Matrix n n ℂ)ᴴ * signMatrix ε * g) /
+          weightMinors (-paramAddRho l)
+            ((g : Matrix n n ℂ)ᴴ * (signMatrix ε * diagTorus ε x) * g) := by
+  -- Expand `dsCoeff` as an integral over `K` and absorb `k` into `g` by invariance.
+  let F := orbitalWeightQuotient l x
+  obtain ⟨F_density, F_cont⟩ := orbitalWeightQuotient_isFlagDensity_and_continuous hg x hA
+  have h_int : Integrable fun g : USign ε ↦ F g :=
+    integrable_haar_of_isFlagDensity hg.injective ε F_density F_cont
+  let w (k : maxCompactU ε) : ℂ :=
+    ofReal (‖weightMinors l.lowestKType k‖ ^ 2 / l.lowestKType.kTypeNormSq)
+  have expand (g : USign ε) :
+      weightMinors (-l.compactForm.lowestKType - l.lowestKType) (signMatrix ε) *
+        l.dsCoeff (g⁻¹ * diagTorus ε x * g :) = ∫ k, w k * F (g * k : USign ε) ∂haarK ε := by
+    have h_acc : ((signMatrix ε)⁻¹ * (g⁻¹ * diagTorus ε x * g :)).IsAccretive := by
+      simpa only [mul_assoc, Subgroup.coe_mul, InvMemClass.coe_inv, Units.val_mul,
+        coe_units_inv, U.inv_coe_eq_mul_conjTranspose_mul, isUnit_iff_ne_zero, ne_eq,
+        IsHermitianInvolution.det_ne_zero, not_false_eq_true, nonsing_inv_mul_cancel_left]
+        using
+        hA.conjTranspose_mul_mul (k := g) (GeneralLinearGroup.det_ne_zero _)
+    -- `dsCoeff` may be computed with any block diagonal `a` (here `J`) making `a⁻¹ * g` accretive
+    rw [dsCoeff_eq_flenstedJensen hg (mem_blockDiagAlg_iff_commute.2 rfl) h_acc, flenstedJensen,
+      ← integral_div, ← integral_const_mul]
+    congr with k
+    -- the numerator of `F (g * k)` is constant, as `(g * k)ᴴ J (g * k) = J`
+    simp only [w, F, orbitalWeightQuotient,
+      show ((g * k : U (signMatrix ε)) : Matrix n n ℂ)ᴴ * signMatrix ε *
+        (g * k : U (signMatrix ε)) = signMatrix ε from mem_unitaryGroupOf_iff.1 (g * k).property]
+    push_cast
+    simp only [signMatrix, ne_eq, Int.cast_eq_zero, Units.ne_zero, not_false_eq_true,
+      implies_true, weightMinors_diagonal, Pi.sub_apply, Pi.neg_apply, zpow_sub₀,
+      _root_.zpow_neg, prod_div_distrib, prod_inv_distrib, GeneralLinearGroup.det_ne_zero,
+      weightMinors_diagonal_mul, mul_assoc, mul_conj', U.inv_coe_eq_mul_conjTranspose_mul,
+      det_diagonal, isUnit_iff_ne_zero, prod_eq_zero_iff, mem_univ, and_false, exists_false,
+      nonsing_inv_mul_cancel_left, conjTranspose_mul, fieldEq]
+  calc _ = ∫ g : USign ε, ∫ k, w k * F (g * k : USign ε) ∂haarK ε := by
+        simp_rw [← integral_const_mul, expand]
+    -- exchange the integrals; right translation by `k` preserves the measure of `G`
+    _ = ∫ k, ∫ g : USign ε, w k * F g ∂volume ∂haarK ε :=
+        integral_integral_skew_product (T := fun (k : maxCompactU ε) (g : USign ε) ↦ g * k)
+          (f := fun z ↦ w z.1 * F z.2) (fun k ↦ map_mul_right_eq_self _ k.val)
+          ((integrable_of_compactSpace (f := w) (by
+            fun_prop (disch := simp only [GeneralLinearGroup.det_ne_zero, ne_eq,
+              not_false_eq_true, implies_true]))).mul_prod h_int)
+    -- `w` has integral one
+    _ = ∫ g : USign ε, F g := by
+        simp only [ofReal_div, integral_const_mul, integral_mul_const, integral_div,
+          integral_complex_ofReal, ne_eq, ofReal_eq_zero, (kTypeNormSq_pos _).ne',
+          not_false_eq_true, div_self, one_mul, w]
+
 /-- The orbital integral is the part of Weyl's character over the open orbit. For `l = 2λ` of gap
 `h` there is `σ` of modulus one such that, at every point `x` of the torus with `J x` accretive
 (`J = diag ε`), `σ ∫_G c_λ(g⁻¹ x g) dg` is `N · χ(x)` minus `offOrbitIntegral l (J x)`. Here `c_λ`
@@ -583,27 +610,11 @@ lemma orbital_eq_char_sub_offOrbitIntegral (hg : l.HasGap h) :
       implies_true, weightMinors_diagonal, Pi.sub_apply, Pi.neg_apply, norm_prod, norm_zpow,
       norm_intCast, abs_unit_intCast, _root_.one_zpow, prod_const_one],
     fun x hx ↦ ?_⟩
-  let F (y : Matrix n n ℂ) : ℂ :=
-    weightMinors (-l.compactForm.lowestKType) (yᴴ * signMatrix ε * y) /
-      weightMinors (-paramAddRho l) (yᴴ * (signMatrix ε * diagTorus ε x) * y)
-  -- Triangular `b` acts on both minors by a character; the quotient is that of `μ - Λ = 2ρ`.
-  have F_mul (y : GL n ℂ) (b : Matrix n n ℂ) (hb : IsBorelMatrix l b) :
-      F (y * b) = ‖diagChar (twoRho l ⊤) b‖ ^ 2 * F y := by
-    unfold F
-    rw [weightMinors_conjTranspose_mul_mul_borel hg.injective
-        (isKDominant_neg_compactForm_lowestKType hg) y hb (IsHermitianInvolution.det_ne_zero _),
-      weightMinors_conjTranspose_mul_mul_borel hg.injective hg.isKDominant_neg_paramAddRho y hb
-        hx.det_ne_zero, ← diagChar_div_diagChar_eq_twoRho hg.injective hb]
-    simp only [Complex.norm_div, ofReal_div, div_pow, div_mul_div_comm]
-  have F_cont : Continuous (F · : GL n ℂ → ℂ) := by
-    -- both arguments are invertible, and the denominator is a minor of an accretive matrix
-    unfold F
-    fun_prop (disch := simp (disch := simp [*, GeneralLinearGroup.det_ne_zero])
-      [GeneralLinearGroup.det_ne_zero, IsHermitianInvolution.det_ne_zero])
-  obtain ⟨F_int, F_orbit⟩ : Integrable (fun g : USign ε ↦ F g) ∧ ∫ g : USign ε, F g =
+  let F := orbitalWeightQuotient l x
+  obtain ⟨F_density, F_cont⟩ := orbitalWeightQuotient_isFlagDensity_and_continuous hg x hx
+  have F_orbit : ∫ g : USign ε, F g =
       (∫ k : USign (1 : n → ℤˣ), F k) - offOrbitIntegral l (signMatrix ε * diagTorus ε x) :=
-    integral_eq_sub_setIntegral_compl_openOrbit hg.injective ε
-      (fun y b hb ↦ by simpa only [real_smul, ofReal_pow] using F_mul y b hb) F_cont
+    (integral_eq_sub_setIntegral_compl_openOrbit hg.injective ε F_density F_cont).2
   -- For the signs `1` the group `K` is all of `U(n)`, with the same measure.
   have h_meas : MeasurePreserving (maxCompactU (1 : n → ℤˣ)).subtype (haarK 1) volume :=
     MonoidHom.measurePreserving (by fun_prop)
@@ -611,8 +622,12 @@ lemma orbital_eq_char_sub_offOrbitIntegral (hg : l.HasGap h) :
       (by simp only [measure_univ])
   have K_eq_U : ∫ k : maxCompactU (1 : n → ℤˣ), F k ∂haarK 1 = ∫ k : USign (1 : n → ℤˣ), F k :=
     h_meas.hasLaw.integral_comp (F_cont.comp continuous_subtypeVal).aestronglyMeasurable
-  rw [sign_mul_orbital_eq_integral_weightMinors_div hg x hx F_int,
-    kTypeNormSq_mul_kTypeChar_eq_integral hg x hx, F_orbit, K_eq_U]
+  rw [sign_mul_orbital_eq_integral_weightMinors_div hg x hx,
+    kTypeNormSq_mul_kTypeChar_eq_integral hg x hx]
+  change (∫ g : USign ε, F g) =
+    (∫ k : maxCompactU (1 : n → ℤˣ), F k ∂haarK 1) -
+      offOrbitIntegral l (signMatrix ε * diagTorus ε x)
+  rw [F_orbit, K_eq_U]
 
 attribute [local fun_prop] AnalyticAt.fun_zpow
 
