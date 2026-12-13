@@ -360,10 +360,9 @@ private lemma exists_trace_lie_sq_sub_two_mul_offDiag (g : USign ε)
   have hP_star : Pᴴ = P := hP.isSelfAdjoint
   have hsP : Commute s P := commute_diagonal ..
   have hV : ‖V‖ ≤ 2 * ‖X‖ := norm_inv_one_add_sub_one_le hg
-  have hg_inv : (g : Matrix n n ℂ)⁻¹ = s * (g : Matrix n n ℂ)ᴴ * s := by
-    simp [s, ← U.coe_inv (signMatrix_mul_self ε)]
   have hg_star : (g : Matrix n n ℂ)ᴴ = s * (g : Matrix n n ℂ)⁻¹ * s := by
-    grind [signMatrix_mul_self]
+    simpa [s, conjTranspose_signMatrix, Matrix.mul_assoc] using
+      congrArg Matrix.conjTranspose (U.coe_inv (signMatrix_mul_self ε) g⁻¹)
   have hsAs : ‖s * A * s‖ = ‖A‖ := norm_signMatrix_conj ε A
   refine ⟨-((4⁻¹ : ℝ) • (V * (A * V + A) + A * V) * (s * A * s)).trace, ?_, ?_⟩
   · simp [V, s, hg_star, hP_star, blockDiagPart_eq, hsP.eq, trace_mul_comm P,
