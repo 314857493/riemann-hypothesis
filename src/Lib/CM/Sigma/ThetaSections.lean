@@ -233,12 +233,15 @@ lemma translatedX_neg (z : ℂ) : C.translatedX (-z) = C.translatedX z := by
   rw [translatedX, translatedX, show -z + C.t = -(z + C.t) + (C.t + C.t) by ring,
     C.weierstrassP_add_coe _ ⟨C.t + C.t, C.two_t_mem⟩, weierstrassP_neg]
 
+lemma deriv_translatedX_eq (z : ℂ) : deriv C.translatedX z = ℘'[C.periodPair] (z + C.t) := by
+  simp [translatedX.eq_unfold, deriv_comp_add_const]
+
 /-- The derivative of x is 2y + a₁x, with x(z) = ℘(z + t) − ℘(t) (`translatedX`) and
 y(z) = ½(℘′(z + t) − a₁x(z)) (`translatedY`). -/
 @[simp]
 lemma deriv_translatedX (z : ℂ) :
     deriv C.translatedX z = 2 * C.translatedY z + C.a₁ * C.translatedX z := by
-  simp [translatedX.eq_unfold, translatedY, deriv_comp_add_const, fieldEq]
+  simp [C.deriv_translatedX_eq, translatedY, fieldEq]
 
 section OffShiftLattice
 
@@ -266,8 +269,7 @@ lemma deriv_translatedX_sq :
     deriv C.translatedX z ^ 2 =
       C.translatedX z * (4 * C.translatedX z ^ 2 + C.a₁ ^ 2 * C.translatedX z + 4) := by
   -- Expand ℘′² = 4℘³ − g₂℘ − g₃ at the root ℘(t), where 12℘(t) = a₁² and 12℘(t)² − g₂ = 4.
-  rw [show deriv C.translatedX z = ℘'[C.periodPair] (z + C.t) by simp [translatedY, fieldEq],
-    derivWeierstrassP_sq _ _ hz, g₃_eq, g₂_eq, a₁_sq, translatedX]
+  rw [C.deriv_translatedX_eq, derivWeierstrassP_sq _ _ hz, g₃_eq, g₂_eq, a₁_sq, translatedX]
   ring
 
 /-- For the lattice `Λ` of `C`, with Weierstrass function ℘ of `Λ`, let `t` be the point of order

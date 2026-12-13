@@ -27,8 +27,8 @@ of a ring.
   (`HasEnoughRootsOfUnity E 5040`: `E` contains a primitive root of unity of order `5040`, so it is
   unramified over its maximal real subfield at all finite places). Then the class sum in rank
   `j + 1` of the number of lattice vectors of norm `1` is the mass in rank `j`.
-* `New.lintegral_le_idealZeta_mul`: let ζ_R(μ) ≤ 2. An integral is at most ζ_R(μ)·V if almost every
-  point x of the domain lies in some set S(I), for an ideal I of finite index, with
+* `New.lintegral_le_idealZeta_mul`: let ζ_R(μ) be finite. An integral is at most ζ_R(μ)·V
+  if almost every point x of the domain lies in some set S(I), for an ideal I of finite index, with
   [R : I]^μ · f(x) · (measure of S(I)) ≤ V, for the integrand f.
 * `New.lintegral_gauss_sum_le_idealZeta`: if ζ_Ô(μ) ≤ 2 and 2(μ + 1) ≤ n, the integral over b of
   |∫_{Ô^n} ψ_f(b(w*w − Γ)/2) dw| is at most ζ_Ô(μ)·vol(Ô^n).
@@ -239,17 +239,17 @@ lemma le_two_of_pow_le_ofReal {x : ℝ≥0∞}
   calc x ^ (μ + 1) ≤ ENNReal.ofReal (1 + 1) := by grw [h_pow, pow_le_one₀ (by simp) (by norm_num)]
     _ ≤ 2 ^ (μ + 1) := by simpa [one_add_one_eq_two] using le_self_pow₀ one_le_two μ.succ_ne_zero
 
-/-- Summation over ideals: let `idealZeta R μ ≤ 2`. If almost every `x` in `s` lies in a set
-`S I`, `I` an ideal of finite index, with `[R : I] ^ μ * f x * ρ (S I) ≤ V`, then the integral of
-`f` over `s` is at most `idealZeta R μ * V`. -/
-lemma lintegral_le_idealZeta_mul (hμ : idealZeta R μ ≤ 2) {α : Type*} [MeasurableSpace α]
+/-- Summation over ideals: suppose that `idealZeta R μ` is finite. If almost every `x` in `s` lies
+in a set `S I`, `I` an ideal of finite index, with `[R : I] ^ μ * f x * ρ (S I) ≤ V`, then the
+integral of `f` over `s` is at most `idealZeta R μ * V`. -/
+lemma lintegral_le_idealZeta_mul (hμ : idealZeta R μ ≠ ∞) {α : Type*} [MeasurableSpace α]
     {ρ : Measure α} {f : α → ℝ≥0∞} {V : ℝ≥0∞} {s : Set α} (S : Ideal R → Set α)
     (h_cover : ∀ᵐ x : α ∂ρ, x ∈ s → ∃ I : Ideal R,
       I.cardQuot ≠ 0 ∧ x ∈ S I ∧ I.cardQuot ^ μ * (f x * ρ (S I)) ≤ V) :
     ∫⁻ x : α in s, f x ∂ρ ≤ idealZeta R μ * V := by
   have hζ : Module.submoduleZeta R R μ = idealZeta R μ := Module.submoduleZeta_def R R μ
   have : Countable {I : Submodule R R // I.cardQuot ≠ 0} :=
-    Module.countable_of_submoduleZeta_ne_top (hζ ▸ (hμ.trans_lt ofNat_lt_top).ne)
+    Module.countable_of_submoduleZeta_ne_top (hζ ▸ hμ)
   rw [← hζ]
   exact Module.setLIntegral_le_submoduleZeta_mul (S := S)
     (h_cover.mono fun x hx hxs ↦ by simpa only [mul_assoc] using hx hxs)
@@ -381,7 +381,8 @@ lemma lintegral_gauss_sum_le_idealZeta (hμ : idealZeta (Ô E) μ ≤ 2) [Fintyp
   -- `S I` has, for each character `χ` of `Ô ⧸ I`, a coset that holds all `b` with `ξ b = χ`.
   let S (I : Ideal (Ô E)) : Set (selfAdjoint (𝔸f E)) := ⋃ χ : AddChar (Ô E ⧸ I.toAddSubgroup) ℂ,
     (fun b ↦ -Function.invFun ξ (fun v ↦ χ v) + b) ⁻¹' selfAdjointCodifferent E 1
-  refine (setLIntegral_univ _).ge.trans (lintegral_le_idealZeta_mul hμ S (.of_forall fun b _ ↦ ?_))
+  refine (setLIntegral_univ _).ge.trans
+    (lintegral_le_idealZeta_mul (hμ.trans_lt ofNat_lt_top).ne S (.of_forall fun b _ ↦ ?_))
   let I : Ideal (Ô E) := conductorIdeal b.val
   have index_ne : I.cardQuot ≠ 0 := cardQuot_conductorIdeal_ne_zero b.val
   let : Fintype (Ô E ⧸ I.toAddSubgroup) := fintypeOfIndexNeZero index_ne

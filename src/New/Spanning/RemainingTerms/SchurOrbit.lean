@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Tactic.Monotonicity.Lemmas
+import TauCeti.GroupTheory.DoubleCoset.Inv
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Measure.Haar.Matrix.Complex
 import TauCeti.Topology.Algebra.Group.Units
@@ -906,7 +907,7 @@ theorem sq_tsum_amplitudeMajorant_doubleCoset_le [S.IsAdmissible] [HasEnoughRoot
   have hN : 0 < S.N := S.N_prime.pos
   have hV : 0 < S.unipotentCovolume := S.unipotentCovolume_pos
   have hb : 0 < S.b := b_pos
-  set orbit : Set (S.G E) := doubleCoset γ (S.classUnipotent₀ c) (S.classUnipotent₀ c') with h_orbit
+  set orbit : Set (S.G E) := doubleCoset γ (S.classUnipotent₀ c) (S.classUnipotent₀ c')
   have h_schur : (∑' δ : orbit, S.amplitudeMajorant .cut c c' δ) ^ 2 ≤
       (∑' δ : orbit, S.schurIntegral c c' δ (min 𝔰.ϱ j)) *
         ∑' δ : orbit, S.schurIntegral c' c δ.val⁻¹ (min 𝔰.ϱ j) := by
@@ -914,13 +915,12 @@ theorem sq_tsum_amplitudeMajorant_doubleCoset_le [S.IsAdmissible] [HasEnoughRoot
     let : MeasurableSpace (S.G E) := ⊤
     simp only [← lintegral_count]
     exact sq_lintegral_le .of_discrete .of_discrete fun δ ↦ amplitudeMajorant_sq_le _
-  -- Inversion maps the orbit of `γ` into that of `γ⁻¹`, which has the same cell rank and minor.
-  have h_inverse : ∑' δ : orbit, S.schurIntegral c' c δ.val⁻¹ (min 𝔰.ϱ j) ≤
+  -- Inversion maps the orbit of `γ` onto that of `γ⁻¹`, which has the same cell rank and minor.
+  have h_inverse : ∑' δ : orbit, S.schurIntegral c' c δ.val⁻¹ (min 𝔰.ϱ j) =
       ∑' δ : doubleCoset γ⁻¹ (S.classUnipotent₀ c') (S.classUnipotent₀ c),
         S.schurIntegral c' c δ (min 𝔰.ϱ j) := by
-    rw [← tsum_image (S.schurIntegral c' c · (min 𝔰.ϱ j)) inv_injective.injOn]
-    refine tsum_mono_subtype (S.schurIntegral c' c · (min 𝔰.ϱ j)) ?_
-    simp [h_orbit, doubleCoset, mul_assoc, -Set.mul_singleton, -Set.singleton_mul]
+    rw [← tsum_image (S.schurIntegral c' c · (min 𝔰.ϱ j)) inv_injective.injOn,
+      Set.image_inv_eq_inv, doubleCoset_inv]
   have h_translate_inv : S.translateByClassReps c' c γ⁻¹ = (S.translateByClassReps c c' γ)⁻¹ := by
     simp [translateByClassReps, mul_assoc]
   have h_ratio : S.N ^ numInfPlaces E / S.minorGauge j c c' γ =
@@ -931,7 +931,8 @@ theorem sq_tsum_amplitudeMajorant_doubleCoset_le [S.IsAdmissible] [HasEnoughRoot
   grw [h_schur, h_inverse, tsum_schurIntegral_le h_over h_rank hj,
     tsum_schurIntegral_le (termsOver.inv h_over) h_rank.inv hj, minorNorm_inv, h_translate_inv,
     ← ofReal_mul (by positivity), h_ratio, mul_pow _ _ 𝔰.k]
-  exact ofReal_le_ofReal (le_of_eq (by ring))
+  simp only [← mul_assoc S.unipotentCovolume, sq (_ * _)]
+  exact ofReal_le_ofReal (mul_mul_mul_comm ..).le
 
 /-- At cell rank `j ≥ 1`, the second moment `cellRankSecondMoment j` is at least `α ^ (8 - 32 i)`
 times `identitySecondMoment`. Here `identitySecondMoment` is the order of the reduced image of the

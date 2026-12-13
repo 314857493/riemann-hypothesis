@@ -555,9 +555,8 @@ variable (N) in
 /-- The entries of `stringFrame s N` are real. -/
 private lemma star_stringFrame_apply (i b : Fin s) :
     star (stringFrame s N i b) = stringFrame s N i b := by
-  simp only [stringFrame, Complex.ofReal_div, Complex.ofReal_intCast, Real.sqrt_inv,
-    Complex.ofReal_add, Complex.ofReal_inv, of_apply, star_add, apply_ite star, star_div₀,
-    star_intCast, Complex.star_def, Complex.conj_ofReal, star_zero, star_inv₀]
+  simp only [stringFrame_apply, star_add, apply_ite star, star_mul', star_intCast,
+    Complex.star_def, Complex.conj_ofReal, star_zero]
 
 /-- Entrywise Gram pairing of columns `a` and `b` of `stringFrame s N` for the string form pairing
 `e_i` and `e_{i.rev}` to `1` (or `-N` when `i = i.rev`): it equals `stringSign s a` when `a = b`

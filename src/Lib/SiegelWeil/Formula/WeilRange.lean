@@ -891,7 +891,8 @@ theorem New.SiegelWeil.siegel_weil (P : SiegelWeil.CompleteSplitting S p)
     rw [hℓ, ← (σ.trans (.subtypeUnivEquiv (by simp [isometrySplitting, colSpan]))).tsum_eq]
     simp [hℓ, hσ, zeroTerm_isometrySplitting, rep_apply_apply, h_aut, -theta_apply, Prod.mk_one_one]
   rw [eq_comm, ← sub_eq_zero, ← hℓ]
-  exact eq_zero_of_le_tsum_zeroTerm (by simp [P.card_eq]) hm h_invT (fun g ↦ (h_sum g).summable)
+  exact eq_zero_of_le_tsum_zeroTerm (by simp [P.card_eq]) hm h_invT
+    (fun g ↦ (h_sum _).summable.norm)
     (bddAbove_norm_sub_tsum_norm_zeroTerm T P h_invS h_lim fun g ↦ (h_sum g).summable.norm)
 
 end SiegelWeilFormula

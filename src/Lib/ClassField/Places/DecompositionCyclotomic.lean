@@ -339,14 +339,11 @@ variable {Γ' Ω' : Type*} [Group Γ'] [Field Ω'] [MulSemiringAction Γ' Ω'] [
 intertwines `g` and `g'` (`h_comm`), the characters modulo `N` agree at `g` and `g'`. -/
 lemma cyclotomicCharMod_eq_of_equivariant (h_comm : ∀ x : Ω, j (g • x) = g' • j x) :
     cyclotomicCharMod Ω N g = cyclotomicCharMod Ω' N g' := by
-  -- If `ζ` is an `N`-th root of unity then so is `j ζ`, and `j (g • ζ) = g' • j ζ` is `j ζ` raised
-  -- to the exponent given by `g'`.
-  have h_val_eq : (cyclotomicCharMod Ω N g : ZMod N) =
-      (cyclotomicCharMod Ω' N g' : ZMod N).val := by
-    refine cyclotomicCharMod_eq_iff.mpr fun ζ hζ ↦ j.injective ?_
-    have hζ' : j ζ ^ N = 1 := by rw [← map_pow, hζ, map_one]
-    rw [h_comm, smul_eq_pow_cyclotomicCharMod (N := N) g' hζ', map_pow]
-  exact ext (h_val_eq.trans (ZMod.natCast_zmod_val _))
+  -- A single primitive root determines the character, and its image under `j` is still primitive.
+  obtain ⟨ζ, hζ⟩ : ∃ ζ : Ω, IsPrimitiveRoot ζ N := prim
+  refine Units.ext ((cyclotomicCharMod_eq_of_isPrimitiveRoot (g := g')
+    (hζ.map_of_injective j.injective) ?_).trans (ZMod.natCast_zmod_val _)).symm
+  rw [← h_comm, smul_eq_pow_cyclotomicCharMod g hζ.pow_eq_one, map_pow]
 
 /-- Let `Γ`, `Γ'` act on algebraically closed fields `Ω`, `Ω'` of characteristic `0`, and let
 `j : Ω → Ω'` be a ring homomorphism with `j (g • x) = g' • j x` for all `x` (`h_comm`). Then the

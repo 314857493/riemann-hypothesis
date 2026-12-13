@@ -193,10 +193,9 @@ lemma mul_heisenbergElem (h : s ∈ floorGroup (a + 1)) :
       inclMatrix A (↑) *ᵥ s.val.val.toSquareBlockProp (a + 1 ≤ floorOf ·) *ᵥ p.1 = s.val.val *ᵥ v :=
     inclMatrix_mulVec_floor_block a.isLt h p.1
   have h_fix : s.val.val *ᵥ Pi.single (inl a) (1 : A) = Pi.single (inl a) 1 := by
-    have h_point : orbitPoint a.castSucc s = Pi.single (𝔰.besselFrame a.castSucc) 1 :=
-      (mem_partialUnitriangularGroup_succ_iff (by grind)).1
-        (mem_partialUnitriangularGroup_of_mem_floorGroup h)
-    simpa using orbitPoint_eq_iff.1 h_point
+    ext i
+    simpa [Pi.single_apply, Matrix.one_apply] using
+      mem_floorGroup.1 h i (inl a) (Nat.lt_succ_self _)
   have h_coord (w : 𝔰.BesselIndex → A) : (s.val.val *ᵥ w) (eStar a) = w (eStar a) := by
     simpa [h_fix, -mulVec_mulVec] using form_mulVec_mulVec s (Pi.single (inl a) 1) w
   refine Subtype.ext (Units.ext ?_)

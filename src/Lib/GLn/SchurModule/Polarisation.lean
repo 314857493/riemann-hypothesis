@@ -227,12 +227,10 @@ private lemma pairedDetProd_X_submatrix_one_ne_zero {r : p → n} (hr : r.Inject
       (fun (τ : Φ) (i : n) (k : p) ↦ X (⟨τ, i⟩, (equivFin p k : ℕ)))
       (fun (τ : Φ) (_ : ι τ) ↦ (1 : Matrix n n ℂ).submatrix r id) ≠ 0 := by
   -- Its value at the transpose of `(1 : Matrix n n ℂ).submatrix r id` is `1`.
-  obtain ⟨φ, hφ⟩ :=
-    exists_aeval_pairedDetProd_X fun (_ : Φ) (i : n) (k : p) ↦ (1 : Matrix n n ℂ) i (r k)
-  have h_frame : (1 : Matrix n n ℂ).submatrix r id *
-      (of fun (i : n) (k : p) ↦ (1 : Matrix n n ℂ) i (r k)) = 1 := by
-    ext
-    simp [Matrix.mul_apply, Matrix.one_apply, hr.eq_iff]
+  let Y := (1 : Matrix n n ℂ).submatrix id r
+  obtain ⟨φ, hφ⟩ := exists_aeval_pairedDetProd_X fun _ : Φ ↦ Y
+  have h_frame : (1 : Matrix n n ℂ).submatrix r id * of Y = 1 :=
+    (one_submatrix_mul r (.refl n) _).trans (submatrix_one r hr)
   refine ne_zero_of_map (f := φ) ?_
   rw [hφ]
   simp [pairedDetProd, h_frame]

@@ -210,7 +210,7 @@ lemma exists_mem_isotropicPerp_comp_eq (γ : S.G E) (v : 𝔰.κ → E) :
     ∃ y ∈ isotropicPerp γ, y ∘ 𝔰.indexX₀ = v ∧ (γ⁻¹.val.val *ᵥ y) 𝔰.z = 0 ∧
       linkIsometry γ (v ⊕ᵥ 0) (inr ()) = y 𝔰.z := by
   obtain ⟨⟨y, hy⟩, h_source⟩ : ∃ y : isotropicPerp γ, perpToPositive γ y = v ⊕ᵥ 0 :=
-    (ker_perpToPositive_and_surjective γ).2.2 _
+    perpToPositive_surjective γ _
   rw [perpToPositive_apply] at h_source
   have h_link : linkIsometry γ (v ⊕ᵥ 0) = linkTarget E 𝔰 (linkMatrix γ *ᵥ y) := by
     rw [← h_source, linkIsometry_linkSource (linkMatrix_mulVec_mem_link hy)]
@@ -244,7 +244,6 @@ theorem ker_framePerpToX₀ (γ : S.G E) :
     (framePerpToX₀ γ).ker = (commonIsotropic γ).submoduleOf (framePerp γ) := by
   ext ⟨y, hy⟩
   obtain ⟨hy_perp, -, hγy_z⟩ := mem_framePerp.1 hy
-  obtain ⟨-, h_ker, -⟩ := ker_perpToPositive_and_surjective γ
   -- As `λ = 0`, the image `y₀ + λ z⁺` of `y` vanishes if and only if `y₀` does.
   calc (⟨y, hy⟩ : framePerp γ) ∈ (framePerpToX₀ γ).ker
     _ ↔ (⟨y, hy_perp⟩ : isotropicPerp γ) ∈ (perpToPositive γ).ker := by
@@ -252,7 +251,7 @@ theorem ker_framePerpToX₀ (γ : S.G E) :
         linkSource_linkMatrix_mulVec, hγy_z]
       simp [funext_iff]
     _ ↔ (⟨y, hy⟩ : framePerp γ) ∈ (commonIsotropic γ).submoduleOf (framePerp γ) := by
-      simp [h_ker, Submodule.submoduleOf]
+      simp [ker_perpToPositive, Submodule.submoduleOf]
 
 omit [CMType E] in
 /-- The space `M A`, spanned by `M e_1, …, M e_ϱ`, lies in `M A⁺`, the span of the columns of

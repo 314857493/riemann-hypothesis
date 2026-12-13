@@ -199,10 +199,6 @@ private lemma dense_span_range_char (c : AddChar I C(B ⧸ B₀, ℂ))
   have star_c (i : I) : c (-i) = star (c i) := by simp [ext_iff, c_apply, hχ.conj_apply]
   have h_separates (p q : B ⧸ B₀) (hpq : ∀ i : I, c i p = c i q) : p = q :=
     hχ.eq_of_forall_apply_out_eq fun i ↦ by simpa [c_apply] using hpq (-i)
-  have h_span_eq : (span ℂ (range ⇑c) : Set C(B ⧸ B₀, ℂ)) =
-      span ℂ (MonoidHom.mrange c.toMonoidHom : Set C(B ⧸ B₀, ℂ)) := by
-    congr 2
-  rw [h_span_eq]
   exact stone_weierstrass_span (MonoidHom.mrange c.toMonoidHom)
     (by simpa using fun i ↦ ⟨-i, star_c i⟩) (by simpa using h_separates)
 

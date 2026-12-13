@@ -79,11 +79,9 @@ lemma polyAction_aeval {n : Type} [Fintype n] [DecidableEq n] (ρ : G →* Matri
     (P : O[X]) :
     polyAction J ρ (aeval (MonoidAlgebra.single g (1 : MvPolynomial J O)) P) =
       (Algebra.ofId O (MvPolynomial J O)).mapMatrix (aeval (ρ g) P) := by
-  have h_single : (polyAction J ρ).restrictScalars O (MonoidAlgebra.single g 1) =
-      (Algebra.ofId O (MvPolynomial J O)).mapMatrix (ρ g) := by
-    simp [polyAction_single]
-  rw [← aeval_algHom_apply (Algebra.ofId O (MvPolynomial J O)).mapMatrix, ← h_single,
-    aeval_algHom_apply, AlgHom.restrictScalars_apply]
+  change (polyAction J ρ).restrictScalars O (aeval _ P) = _
+  rw [← aeval_algHom_apply, AlgHom.restrictScalars_apply, polyAction_single, one_smul,
+    aeval_algHom_apply]
 
 /-- The action of `O[X j][G]` that extends a character `ξ` of `G` over `O`. -/
 noncomputable def polyChar (J : Type) (ξ : G →* O) :
