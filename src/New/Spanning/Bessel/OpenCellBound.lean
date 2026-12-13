@@ -488,8 +488,10 @@ lemma New.BesselSystem.lintegral_indicator_mul_enorm_sq_le
     (norm_apply_le_l2_opNorm _ (𝔰.besselFrame a) (𝔰.besselFrame b)).trans <| by
       simpa using norm_mul_le_of_le (hA_norm _ (Set.mem_of_indicator_ne_zero hsy))
         ((U.norm_inv y).trans_le (hA_norm y (Set.mem_of_indicator_ne_zero hy)))
-  have h_invariant : besselS.FixesLeft fun y : 𝔰.G₁ ↦ ‖X.besselFn .full y‖ₑ ^ 2 :=
-    fun s hs y ↦ by dsimp only; rw [hW.enorm_besselS_mul hs]
+  have h_invariant : besselU.FixesLeft fun y : 𝔰.G₁ ↦ ‖X.besselFn .full y‖ₑ ^ 2 :=
+    fun s hs y ↦ by
+      dsimp only
+      rw [hW.enorm_besselS_mul (mem_partialUnitriangularGroup_of_mem_besselU hs)]
   -- unfold along `besselU0` (`h_fibre`), then along the frame entries, which lie in discs
   have h_le := lintegral_mul_le_of_frameMatrix_le (hW.stronglyMeasurable.eNorm.pow_const 2)
     (measurable_one.indicator hA) h_invariant h_fibre h_frame (one_le_mul_of_one_le_of_one_le hR hR)
