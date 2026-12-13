@@ -300,13 +300,8 @@ conjugate is `1`. -/
 lemma star_one_add_neighbourScale_mul (hπ : IsSplitSquarefree P (N : E) π) :
     star (1 + neighbourScale P π) * (1 + neighbourScale P π) = 1 := by
   simp only [neighbourScale, star_add, star_sub, star_mul', star_one, star_star]
-  linear_combination
-    ((π : 𝔸f E) - 1) * ((↑π⁻¹ : 𝔸f E) - 1) * idem_mul_self (P : Set (FinPlace E)) +
-    (star (π : 𝔸f E) - 1) * (star (↑π⁻¹ : 𝔸f E) - 1) * star_idem_mul_self (P : Set (FinPlace E)) +
-    (((π : 𝔸f E) - 1) * (star (π : 𝔸f E) - 1) +
-      ((↑π⁻¹ : 𝔸f E) - 1) * (star (↑π⁻¹ : 𝔸f E) - 1)) * idem_mul_star hπ.isConjDisjoint +
-    idem (P : Set (FinPlace E)) * π.mul_inv +
-    star (idem (P : Set (FinPlace E))) * star_mul_star_inv π
+  grind [idem_mul_self (P : Set (FinPlace E)), star_idem_mul_self (P : Set (FinPlace E)),
+    idem_mul_star hπ.isConjDisjoint, π.mul_inv, star_mul_star_inv π]
 
 lemma normNegOne_mem : (normNegOne (E := E) : 𝔸f E) ∈ Ô E :=
   SetLike.coe_mem _
