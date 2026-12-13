@@ -129,13 +129,8 @@ private lemma HasCellRank.exists_orthogonal_lift_vec (hj : S.HasCellRank j γ)
     rw [mulVec_add, hframe]
     simpa [frameImage_one_mulVec, ht_eStar] using ht_inv_eStar
   · have h_link_zero : linkMatrix γ *ᵥ (frameImage 1 *ᵥ x) = 0 := by
-      rw [linkMatrix, fromRows_mulVec]
-      ext (i | i)
-      · change ((1 : S.G E).val.val *ᵥ frameImage 1 *ᵥ x) (inr (inl i)) = 0
-        rcases i with i | i <;> simp [frameImage_one_mulVec, hx_top]
-      · change (γ⁻¹.val.val *ᵥ frameImage 1 *ᵥ x) (inr (inl i)) = 0
-        rw [hframe]
-        rcases i with i | i <;> simp [frameImage_one_mulVec, hy_top]
+      rw [linkMatrix_mulVec, hframe]
+      simp [frameImage_one_mulVec, hx_top, hy_top, funext_iff, Sum.forall]
     rw [mulVec_add, h_link_zero, ht_link, add_zero]
   · ext a
     -- The product with `e*_a` reads off the coordinate at `e_a`, where `x` is `d - t`.
