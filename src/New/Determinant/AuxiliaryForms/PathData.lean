@@ -692,12 +692,16 @@ abbrev rowEdge (z : Bool) (a b : ℕ) : GridNode × GridNode := ((z, a, b), z, a
 
 end Data
 
-open Data Exchange Space
+end New
+
+section PathEdges
+
+open Finset New New.Data New.Exchange New.Space
 
 variable {P : Parameters} {D : Data P} {ϑ : D.MFoldTwist} {S S' : EdgeTuple ϑ}
   {z : Bool} {a₀ b₀ a b a' b' m : ℕ}
 
-namespace GridPath
+namespace TauCeti.GridPath
 
 /-- The edges in the grid `z` of a monotone path from the node `(a₀, b₀)` to `(a, b)`: a step `down`
 from `(a, b + 1)` to `(a, b)` gives `columnEdge z a b`, and a step `right` from `(a, b)` to
@@ -719,15 +723,15 @@ def formMap (S : EdgeTuple ϑ) (z : Bool) :
 lemma edges_append (p : GridPath a₀ b₀ a b) (q : GridPath a b a' b') :
     (p.append q).edges z = p.edges z ∪ q.edges z := by
   induction q with
-  | nil => simp [append, edges]
-  | down q ih | right q ih => simp [append, edges, ih]
+  | nil => simp [edges]
+  | down q ih | right q ih => simp [edges, ih]
 
 /-- The map on forms along a concatenation of two paths is the composite of the two maps. -/
 lemma formMap_append (p : GridPath a₀ b₀ a b) (q : GridPath a b a' b') :
     (p.append q).formMap S z = q.formMap S z ∘ₗ p.formMap S z := by
   induction q with
-  | nil => simp [append, formMap]
-  | down q ih | right q ih => simp [append, formMap, ih, LinearMap.comp_assoc]
+  | nil => simp [formMap]
+  | down q ih | right q ih => simp [formMap, ih, LinearMap.comp_assoc]
 
 /-- The map on forms along a path depends only on the matrices at the edges of the path. -/
 lemma formMap_congr (p : GridPath a₀ b₀ a b) (h_edges : ∀ e ∈ p.edges z, S e = S' e) :
@@ -793,20 +797,43 @@ lemma disjoint_edges_of_ne {c₀ d₀ c d : ℕ} (p : GridPath a₀ b₀ a b) (q
   rintro ⟨u, v⟩ hp hq
   exact hz ((eq_and_le_of_mem_edges hp).1.symm.trans (eq_and_le_of_mem_edges hq).1)
 
-end GridPath
+end TauCeti.GridPath
+
+namespace TauCeti.TwoGridPath
+
+open New New.Data
 
 /-- The edges of a path `Γ` through the two grids: those of its halves `Γ.half z`, each a path in
 the grid `z` from the node `(0, m)` to the diagonal node `(Γ.diagonalIndex, Γ.diagonalIndex)`. -/
-def TwoGridPath.edges (Γ : TwoGridPath m) : Finset (GridNode × GridNode) :=
+def edges (Γ : TwoGridPath m) : Finset (GridNode × GridNode) :=
   (Γ.half false).edges false ∪ (Γ.half true).edges true
 
 /-- Each half has `m` edges, whichever diagonal node it ends at. -/
-lemma TwoGridPath.card_edges (Γ : TwoGridPath m) : #Γ.edges = 2 * m := by
-  rw [TwoGridPath.edges, card_union_of_disjoint
+lemma card_edges (Γ : TwoGridPath m) : #Γ.edges = 2 * m := by
+  rw [edges, card_union_of_disjoint
     ((Γ.half false).disjoint_edges_of_ne (Γ.half true) Bool.false_ne_true)]
   have h₀ := (Γ.half false).card_edges (z := false)
   have h₁ := (Γ.half true).card_edges (z := true)
   omega
+
+end TauCeti.TwoGridPath
+
+end PathEdges
+
+namespace New
+
+open Finset Data Exchange Space
+
+variable {P : Parameters} {D : Data P} {ϑ : D.MFoldTwist}
+
+namespace GridPath
+export TauCeti.GridPath (edges formMap edges_append formMap_append formMap_congr
+  eq_and_le_of_mem_edges card_edges disjoint_edges_of_ne)
+end GridPath
+
+namespace TwoGridPath
+export TauCeti.TwoGridPath (edges card_edges)
+end TwoGridPath
 
 namespace Data
 
