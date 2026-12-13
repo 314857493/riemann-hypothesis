@@ -77,10 +77,6 @@ theorem leadingMinor_mem_ofSize {l : ℕ} {γ g ξ ξ' : T.G} (hξ : ξ ∈ part
   have h_minor : leadingMinor (T.frameGram γ) j = leadingMinor (T.frameGram X) j := by
     have hx : ξ⁻¹ * x * ξ' = γ := by simp [x, mul_assoc]
     rw [← leadingMinor_frameGram_partialUnitriangularGroup_mul hξ hξ' x hj, hx]
-  -- In `J x`, with `J = T.splitGram`, the row of `e_a` is the row of `e*_a` in `x`.
-  have h_row (i k : 𝔰.BesselIndex) (hi : floorOf i < 𝔰.ϱ) :
-      (T.splitGram * X) i k = X (oppositeIndex i) k :=
-    splitGram_mulVec_apply (e := fun m ↦ X m k) i hi
   have h_all : S.HasMatrixSize 9 (T.splitGram * X) := hasMatrixSize_splitGram.mul h_size
   rw [h_minor, leadingMinor]
   obtain ⟨_ | j, _⟩ := j
@@ -90,8 +86,9 @@ theorem leadingMinor_mem_ofSize {l : ℕ} {γ g ξ ξ' : T.G} (hξ : ξ ∈ part
   have hj_le : j ≤ 𝔰.ϱ := by lia
   refine mem_ofSize_mono (i := 9 * (j + 1)) ?_ (by lia)
   refine det_mem_ofSize_of_last_row _ hj_le (fun a b ↦ ?_) fun b ↦ h_all _ _
-  rw [submatrix_apply, submatrix_apply, frameGram, submatrix_apply,
-    h_row _ _ (floorOf_besselFrame.trans_lt (a.is_lt.trans_le hj_le))]
+  -- In `J x`, with `J = T.splitGram`, the row of `e_a` is the row of `e*_a` in `x`.
+  rw [submatrix_apply, submatrix_apply, frameGram, submatrix_apply]
+  erw [besselFrame_castSucc (a.castLE hj_le), splitGram_mul_apply_inl]
   exact h_size _ _
 
 omit [IsHermitianUnit T.splitGram] in
