@@ -358,8 +358,8 @@ private lemma exists_star_eq_scale {g β γ : Aˣ} (hg : g.val ∈ integers)
   have h_dvd_left (u : Aˣ) := h_dvd β γ u rfl hγ
   have h_dvd_right (u : Aˣ) := h_dvd γ β u (mul_comm β γ) hβ
   have h_dvd_g : α.val * g⁻¹.val ∈ integers := by
-    rw [← Units.val_mul, mul_comm]
-    simp only [α, inv_mul_cancel_left]
+    have h_quot : α * g⁻¹ = star (β * γ) * (β * γ) := by rw [mul_comm, inv_mul_cancel_left]
+    rw [← Units.val_mul, h_quot]
     exact mul_mem h_star (mul_mem hβ hγ)
   -- The involution keeps the modulus.
   have h_modulus : P.modulus α = P.modulus g * (P.modulus β * P.modulus γ) ^ 2 := by
