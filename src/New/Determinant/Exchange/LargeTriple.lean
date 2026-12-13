@@ -219,8 +219,8 @@ lemma namedVector_det_fromCols_eq_boxProd (ε : ℂ) {x : GL b (𝔸f E)} (hx : 
     have h_blocks : fromCols ((fromRows x.val 0).map π) y =
         fromBlocks (x.val.map π) y.toRows₁ 0 y.toRows₂ := by
       simp [fromRows_map, ← fromCols_fromRows_eq_fromBlocks]
-    erw [h_blocks, det_fromBlocks_zero₂₁, ← π.map_det]
-    exact invOnUnits_mul (evalPlaces_mem_O _ hx.det_mem) hy.det_mem
+    rw [h_blocks, det_fromBlocks_zero₂₁, ← invOnUnits_mul (evalPlaces_mem_O _ hx.det_mem)
+      hy.det_mem, RingHom.map_det, RingHom.mapMatrix_apply]
   rw [← (W₁.hom V').projOn_vacElem, ← schrodingerOp_boxIndicator 𝔠.readsAt.disjoint_star,
     boxProd_schrodingerOp _ 𝔠.readsAt.disjoint_star
       (hΨ' := 𝔠.readsAt.isSchwartzBruhat (stdColDatum_mem_schwartzBruhat _ .one)) rfl,
