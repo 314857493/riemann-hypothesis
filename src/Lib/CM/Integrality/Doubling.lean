@@ -154,12 +154,9 @@ lemma sigma_two_mul_eq {z : ℂ} (hz : z + C.t ∉ C.Λ) :
   have h_fourth : C.σ (z + C.t) ^ 4 = C.shiftExp z ^ 4 * C.θ z ^ 4 := by
     rw [C.sigma_add_t, mul_pow, mul_pow, C.twistedTranslate_t_sigma_zero_pow_four, one_mul,
       shiftExp]
-  have h_deriv : deriv C.translatedX z = ℘'[C.periodPair] (z + C.t) := by
-    rw [deriv_translatedX, translatedY]
-    ring
   have h_double : C.σ (2 * (z + C.t)) = -℘'[C.periodPair] (z + C.t) * C.σ (z + C.t) ^ 4 :=
     sigma_two_mul C.periodPair hz
-  rw [C.sigma_two_mul_add_t z, h_fourth, ← h_deriv] at h_double
+  rw [C.sigma_two_mul_add_t z, h_fourth, ← C.deriv_translatedX_eq] at h_double
   refine mul_left_cancel₀ (a := C.shiftExp z ^ 4) (pow_ne_zero 4 (exp_ne_zero _)) ?_
   linear_combination -h_double
 

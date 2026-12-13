@@ -701,17 +701,14 @@ lemma length_torsionBy_characterModule_eq {ℓ : ℕ} [ThePrime ℓ] [PadicInteg
     [AddCommGroup X] [Module O X] [Finite X] (ε : O) :
     length O (torsionBy O (CharacterModule X) ε) = length O (torsionBy O X ε) := by
   let δ : X →ₗ[O] X := LinearMap.lsmul O X ε
-  let pullback := CharacterModule.opDual δ.range.mkQ
-  have descends (χ : CharacterModule X) :
-      χ ∈ torsionBy O (CharacterModule X) ε ↔ χ ∈ Set.range pullback :=
-    mem_torsionBy_characterModule_iff_mem_range_opDual ε χ
-  have h_injective : Function.Injective pullback :=
-    CharacterModule.opDual_injective_of_surjective _ δ.range.mkQ_surjective
+  have descends : (torsionBy O (CharacterModule X) ε : Set (CharacterModule X)) =
+      Set.range (CharacterModule.opDual δ.range.mkQ) :=
+    Set.ext (mem_torsionBy_characterModule_iff_mem_range_opDual ε)
   -- The dual has the same cardinality as the quotient, which has the cardinality of `X[ε]`.
-  have : Finite (X ⧸ δ.range) := .of_surjective _ δ.range.mkQ_surjective
   have h_card : Nat.card (torsionBy O (CharacterModule X) ε) = Nat.card (torsionBy O X ε) := calc
-    _ = Nat.card (CharacterModule (X ⧸ δ.range)) := Nat.card_congr
-      ((Equiv.subtypeEquivRight descends).trans (Equiv.ofInjective pullback h_injective).symm)
+    _ = Nat.card (CharacterModule (X ⧸ δ.range)) := by
+      rw [← SetLike.coe_sort_coe, descends, Nat.card_range_of_injective
+        (CharacterModule.opDual_injective_of_surjective _ δ.range.mkQ_surjective)]
     _ = _ := (card_hom_QZ _).trans (AddSubgroup.index_range (f := δ.toAddMonoidHom))
   exact le_antisymm (length_le_of_card_dvd h_card.dvd) (length_le_of_card_dvd h_card.symm.dvd)
 
