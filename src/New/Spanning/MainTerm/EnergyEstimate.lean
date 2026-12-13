@@ -132,15 +132,15 @@ lemma one_add_pow_six_mul_add_pow_ten_le_one_add_pow_four {u : ℝ} (hu : 0 ≤ 
   set s : ℝ := u ^ 4 / 100 with hs_def
   have hs : 0 ≤ s := by positivity
   have hs_one : s ≤ 1 := by linarith [pow_le_one₀ hu hu_one (n := 4)]
-  have h_six : u ^ 6 ≤ s := by
+  have h_pow {n : ℕ} (hn : 6 ≤ n) : u ^ n ≤ s := by
     have h_sq : u ^ 2 ≤ 1 / 100 := by nlinarith
-    calc u ^ 6 = u ^ 4 * u ^ 2 := by ring
+    calc u ^ n ≤ u ^ 6 := pow_le_pow_of_le_one hu hu_one hn
+      _ = u ^ 4 * u ^ 2 := pow_add u 4 2
       _ ≤ u ^ 4 * (1 / 100) := by gcongr
-      _ = s := by ring
-  have h_nine : u ^ 9 ≤ s := (pow_le_pow_of_le_one hu hu_one (by norm_num)).trans h_six
-  have h_ten : u ^ 10 ≤ s := (pow_le_pow_of_le_one hu hu_one (by norm_num)).trans h_six
+      _ = s := (div_eq_mul_one_div _ _).symm
   calc
-    _ ≤ (1 + s) * ((1 + s) * (1 + s) * (1 + s) + s) := by gcongr
+    _ ≤ (1 + s) * ((1 + s) * (1 + s) * (1 + s) + s) := by
+      gcongr <;> exact h_pow (by decide)
     _ = 1 + s * (5 + 7 * s + 4 * s ^ 2 + s ^ 3) := by ring
     _ ≤ 1 + s * (5 + 7 * 1 + 4 * 1 ^ 2 + 1 ^ 3) := by gcongr
     _ ≤ 1 + u ^ 4 := by linarith
