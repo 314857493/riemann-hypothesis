@@ -306,6 +306,8 @@ lemma IsOrthogonalBelow.mulVec (hω : IsOrthogonalBelow l ω) (hs : s ∈ partia
   rw [partialUnitriangularGroup_mulVec_eStar hs (hb.trans_le hl) h_below, hω b hb]
 
 omit [StarRing A] in
+/-- Vectors congruent below `l` agree at every index of level at least `l`, while `v` vanishes on
+all `inl b` with `b < l`, so the dot product with `v` cannot distinguish `ω'` from `ω`. -/
 private lemma CongrBelow.dotProduct_eq (h : CongrBelow l ω ω') (hl : l ≤ 𝔰.ϱ)
     {v : 𝔰.BesselIndex → A} (hv : ∀ b : Fin 𝔰.ϱ, b.val < l → v (inl b) = 0) :
     v ⬝ᵥ ω' = v ⬝ᵥ ω := by
