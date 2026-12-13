@@ -401,11 +401,13 @@ lemma IsEdgePairing.pairingMap_mul_nearInverse_one {H Ed ι : Type*} [Fintype H]
   calc
     _ = a • (R' * Q')ᵀ := by
       ext i j
-      simp only [pairingMap_mul_nearInverse_apply, one_mulVec, Matrix.smul_apply,
-        Matrix.transpose_apply, smul_eq_mul]
-      rw [Matrix.mul_apply, Fintype.sum_prod_type (α₁ := H × Ed), mul_sum]
-      refine sum_congr rfl fun x _ ↦ ?_
-      rw [hb.pairing_mul_eq_pow_mul_dotProduct, dotProduct_comm, dotProduct]
+      calc
+        _ = ∑ x : H × Ed, a * ∑ β : Exponents N k n, R' j (x, β) * Q' (x, β) i := by
+          rw [pairingMap_mul_nearInverse_apply]
+          refine sum_congr rfl fun x _ ↦ ?_
+          rw [one_mulVec, hb.pairing_mul_eq_pow_mul_dotProduct, dotProduct_comm, dotProduct]
+        _ = a * (R' * Q') j i := by
+          rw [Matrix.mul_apply, Fintype.sum_prod_type (α₁ := H × Ed), mul_sum]
     _ = _ := by rw [hR', Matrix.transpose_one]
 
 end ValuationRing
