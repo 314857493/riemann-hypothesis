@@ -163,6 +163,12 @@ omit [DecidableEq n]
 lemma sixteen_le (h_size : HasDeepLevelSizes D n A L N β m) : 16 ≤ β :=
   h_size.rank_pow_le.trans' (mod_cast by lia)
 
+/-- The lower bound on `β` in the deep-level size data also bounds the Lipschitz constant
+for the individual discrete-series coefficients. -/
+lemma lipschitzConst_le (h_size : HasDeepLevelSizes D n A L N β m) :
+    (100 * (card n + L + 1) ^ 5 : ℝ) ≤ β :=
+  h_size.rank_pow_le.trans' (mod_cast by lia)
+
 /-- The size conditions for the deep level force the constant `β` to be at most the radius `m`,
 which is at least a power of `β`. -/
 lemma beta_le_m (h_size : HasDeepLevelSizes D n A L N β m) :
@@ -282,10 +288,9 @@ lemma norm_typeKernel_inv_mul_sub_le {u : GInf D.E s} (hu : dist u 1 ≤ m⁻¹ 
         gcongr with w
         exact norm_dsCoeff_le_pow (h_gap w) le_add_self (g w)
       _ = decay g ^ 2 := by simp only [decay, ← prod_pow, ← pow_mul]; ring_nf
-  have lip_const_le : (100 * (card n + L + 1) ^ 5 : ℝ) ≤ β :=
-    h_size.rank_pow_le.trans' (mod_cast by lia)
   have lipschitz : ‖ψ (u⁻¹ * z) - ψ z‖ ≤ β * (β * m⁻¹ ^ 2) :=
-    norm_prod_conj_dsCoeff_inv_mul_sub_le n A h_gap hl lip_const_le h_size.places_le hu z
+    norm_prod_conj_dsCoeff_inv_mul_sub_le n A h_gap hl h_size.lipschitzConst_le
+      h_size.places_le hu z
   have ψ_sub_le : ‖ψ (u⁻¹ * z) - ψ z‖ ≤ (decay (u⁻¹ * z) + decay z) * (β / m) := by
     refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).1 ?_
     calc ‖ψ (u⁻¹ * z) - ψ z‖ ^ 2
