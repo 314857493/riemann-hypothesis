@@ -317,13 +317,13 @@ theorem splittingIntegral_mul_conjTranspose_mul {h : ℕ} (hl : l.HasGap h) {g p
   obtain ⟨⟨hr, -⟩, hp⟩ : (r.det ≠ 0 ∧ g.det ≠ 0) ∧ p.det ≠ 0 := by simpa using h_acc.det_ne_zero
   have h_cont : ContinuousOn (l.splittingIntegrand g p r) {y | y ∈ blockDiagAlg ε ∧ y.det ≠ 0} := by
     rw [continuousOn_iff_continuous_domRestrict]
+    have hz (y : {y : Matrix n n ℂ // y ∈ blockDiagAlg ε ∧ y.det ≠ 0}) :
+        (y.valᴴ * (r * g⁻¹ * p) * y.val).IsAccretive := h_acc.conjTranspose_mul_mul y.property.2
     unfold Set.domRestrict HCParam.splittingIntegrand
-    refine Continuous.div (.mul ?_ ?_) ?_ ?_
-    · exact DiscreteSeries.continuous_weightMinors (by fun_prop) fun y ↦ by simp [hp, y.property.2]
-    · exact DiscreteSeries.continuous_weightMinors (by fun_prop) fun y ↦ by simp [hr, y.property.2]
-    · exact DiscreteSeries.continuous_weightMinors (by fun_prop) fun y ↦
-        (h_acc.conjTranspose_mul_mul y.property.2).det_ne_zero
-    · exact fun y ↦ (h_acc.conjTranspose_mul_mul y.property.2).weightMinors_ne_zero _
+    refine Continuous.div (.mul ?_ ?_) ?_ fun y ↦ (hz y).weightMinors_ne_zero _
+    · exact continuous_weightMinors (by fun_prop) fun y ↦ by simp [hp, y.property.2]
+    · exact continuous_weightMinors (by fun_prop) fun y ↦ by simp [hr, y.property.2]
+    · exact continuous_weightMinors (by fun_prop) fun y ↦ (hz y).det_ne_zero
   -- Replacing `(p, r)` by `(p x, xᴴ r)` replaces `F(y)` by `F(x y)`.
   have h_shift (y : Matrix n n ℂ) :
       l.splittingIntegrand g (p * x) (xᴴ * r) y = l.splittingIntegrand g p r (x * y) := by
