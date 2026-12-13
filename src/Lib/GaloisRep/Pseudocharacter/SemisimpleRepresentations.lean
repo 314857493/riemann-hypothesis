@@ -393,7 +393,8 @@ lemma IsTraceNondeg.exists_conj_of_trace_eq [CharZero k]
 
 /-- Let addition and multiplication by fixed scalars be continuous on the field `k`. Suppose
 right translations and inversion are continuous on `G`. If a representation `r : G →* GL n k`
-has nondegenerate trace form on the span of its image and continuous trace, then it is continuous. -/
+has nondegenerate trace form on the span of its image and continuous trace, then it is
+continuous. -/
 lemma IsTraceNondeg.continuous_of_trace [TopologicalSpace k] [ContinuousAdd k]
     [ContinuousConstSMul k k] [TopologicalSpace G] [ContinuousConstSMul Gᵐᵒᵖ G] [ContinuousInv G]
     (h : IsTraceNondeg r)
