@@ -99,15 +99,12 @@ private lemma mul_eq_smul_of_submatrix_eq_smul {n m s : Type*} [Fintype n]
     (h_span : ∀ j : m, A.col j ∈ Submodule.span ℂ (Set.range (A.submatrix id f).col))
     (h_dil : g * A.submatrix id f = μ • A.submatrix id f) :
     g * A = μ • A := by
-  -- Every column belongs to the eigenspace containing the selected columns.
+  -- Multiplication by `g` and scaling by `μ` agree on the selected columns, hence on their span.
   simp only [Matrix.ext_col_iff, col_mul_eq_mulVec_col, col_smul, Pi.smul_apply] at h_dil ⊢
-  have h : Submodule.span ℂ (Set.range (A.submatrix id f).col) ≤
-      Module.End.eigenspace g.mulVecLin μ := by
-    refine span_le.2 (Set.forall_mem_range.2 fun u ↦ ?_)
-    apply (Module.End.mem_eigenspace_iff ..).2
-    simpa only [mulVecLin_apply] using h_dil u
   intro j
-  simpa only [Module.End.mem_eigenspace_iff, mulVecLin_apply] using h (h_span j)
+  refine LinearMap.eqOn_span (f := g.mulVecLin) (g := μ • LinearMap.id) ?_ (h_span j)
+  rintro _ ⟨u, rfl⟩
+  exact h_dil u
 
 /-- Dilations near `1`. Let `J` be a hermitian involution, let the columns of `A` be isotropic for
 `J`, and let `c > 0` and `x ∈ U J`, the group of `g` with `gᴴ * J * g = J`. Then some `y ∈ U J` is
