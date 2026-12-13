@@ -531,11 +531,10 @@ private lemma exists_conj_continuous_norm_le_one {ℓ : ℕ} [Fact ℓ.Prime] {G
   have hs_norm (g : G) (p : n × n) : ‖s g p.fst p.snd‖ ≤ 1 := by
     -- the entry is the value of the form `forms ⟨(c p.fst).fst, (c p.fst).snd * g⟩` at `z p.snd`
     simpa [forms] using! h_norm ⟨(c p.fst).fst, (c p.fst).snd * g⟩ p.snd
-  have hs_cont (p : n × n) : Continuous fun g : G ↦ s g p.fst p.snd := by
-    suffices Continuous fun g : G ↦ (P.val * (r g).val * (P⁻¹).val) p.fst p.snd by
-      simpa [s] using this
+  have hs : Continuous s := by
+    change Continuous fun g ↦ P * r g * P⁻¹
     fun_prop
-  refine ⟨s, P⁻¹, fun g ↦ by simp [s, MulAut.conj_apply, mul_assoc], hs_norm, hs_cont⟩
+  refine ⟨s, P⁻¹, fun g ↦ by simp [s, MulAut.conj_apply, mul_assoc], hs_norm, fun p ↦ by fun_prop⟩
 
 /-- Every element of `PadicAlgCl ℓ` lying in the closure of a set `D` belongs to the subfield
 generated over `ℚ_[ℓ]` by a finite subset of `D`. -/
