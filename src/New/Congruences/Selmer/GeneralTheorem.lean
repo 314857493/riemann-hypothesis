@@ -60,14 +60,13 @@ lemma exists_map_eq_map_pow_of_isTameGenerator {C : Type} [CommMonoid C] {ψ : G
   -- The inertia groups above `w` are conjugate, and `ψ` is constant on conjugacy classes.
   obtain ⟨w', rfl, A', hA', hg⟩ := hg
   obtain ⟨s, rfl⟩ : ∃ s : Gal(Ω/E), s • A' = A := hA'.exists_smul Gal(Ω/E) hA
-  have h_conj : ψ (s * g * s⁻¹) = ψ g := by
-    rw [map_mul, map_mul, mul_right_comm, ← map_mul, mul_inv_cancel, map_one, one_mul]
+  have h_conj : ψ g = ψ (s * g * s⁻¹) := isConj_iff_eq.1 (ψ.map_isConj (isConj_iff.2 ⟨s, rfl⟩))
   have h_near : ∀ᶠ u : Gal(Ω/E) in nhds 1, u ∈ inertiaGroup Gal(Ω/E) (s • A') → ψ u = 1 :=
     (hψ.eventually_eq 1).mono fun u hu _ ↦ hu.trans (map_one ψ)
   have h_power : ∃ a : ℕ, ψ (s * g * s⁻¹) = ψ γ ^ a :=
     (hA.exists_eq_pow_and_apply_conj_eq_pow hγ ψ h_near hqA (fun u _ ↦ DFunLike.congr_fun hq u)
       ⟨s * g * s⁻¹, hg.conj s⟩).left
-  rwa [h_conj] at h_power
+  rwa [← h_conj] at h_power
 
 variable [NumberField.IsCMField E] {S₀ : Finset (FinPlace E)}
   {g₀ : Gal(Ω/E)} {ι κ : Type} {n : ι → Type} [∀ i : ι, Fintype (n i)] [∀ i : ι, DecidableEq (n i)]
