@@ -192,7 +192,6 @@ lemma exists_integrable_kernel_bound {A : Space E n' s'} {U₁ : Space E n₁ s�
   set m : ℝ := (fockMoment N v).toReal
   have h_bound : ∀ q : (G E s₁ × G E s₂) × G E s', ‖F q‖ ≤ |C| * |D| * D' * m := by
     rintro ⟨⟨g₁, g₂⟩, z⟩
-    have h_height₂ : 0 ≤ U₂.height g₂ := by simp [le_of_lt]
     have h_height : 0 ≤ (U₁.sum U₂).height (G.sum (g₁, g₂)) := by simp [le_of_lt]
     have h_sum : (U₁.sum U₂).height (G.sum (g₁, g₂)) ≤ U₁.height g₁ * U₂.height g₂ :=
       height_sum_le_mul g₁ g₂
@@ -202,7 +201,9 @@ lemma exists_integrable_kernel_bound {A : Space E n' s'} {U₁ : Space E n₁ s�
     calc
       _ ≤ ‖φ₁ g₁‖ * ‖φ₂ g₂‖ * (|C| * m * (U₁.height g₁ * U₂.height g₂) ^ B) := by gcongr
       _ = |C| * (‖φ₁ g₁‖ * U₁.height g₁ ^ B) * (‖φ₂ g₂‖ * U₂.height g₂ ^ B) * m := by ring
-      _ ≤ |C| * |D| * D' * m := by grw [(hD g₁).trans (le_abs_self D), hD' g₂]
+      _ ≤ |C| * |D| * D' * m := by
+        grw [(hD g₁).trans (le_abs_self D), hD' g₂]
+        exact mul_nonneg (norm_nonneg _) (pow_nonneg (height_pos g₂).le _)
   have h_cont : Continuous F := by fun_prop
   exact ⟨.of_bound h_cont.aestronglyMeasurable _ (.of_forall h_bound), h_bound⟩
 
