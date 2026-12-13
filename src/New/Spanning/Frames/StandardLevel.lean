@@ -301,18 +301,15 @@ vanishes at every basis index whose floor (`floorOf`) is below `b`. -/
 lemma HyperbolicBasis.floorBasis_mulVec_eq_zero (B : HyperbolicBasis ι T m) {b : Fin 𝔰.n}
     (v : Fin 2 ⊕ FloorPairs b m ⊕ ι ⊕ FloorPairs b m → A) {i : 𝔰.BesselIndex}
     (hi : floorOf i < b) : (B.floorBasis b *ᵥ v) i = 0 := by
-  have hb : (b : ℕ) < 𝔰.ϱ + 1 := b.is_lt
-  -- the columns of `floorBasis b` involve only basis indices of floor at least `b`
+  -- Each column index has floor at least b, including z at floor ϱ and X₀ at ϱ + 1.
   simp only [floorBasis, ← mulVec_mulVec]
   refine sum_eq_zero fun j _ ↦ mul_eq_zero_of_left (one_apply_ne ?_) _
   rintro rfl
-  rcases j with (j | j) | ⟨j, hj⟩ | ⟨j, hj⟩
-  · -- an index of X₀ has floor `ϱ + 1`
-    exact absurd (hi.trans hb) (lt_irrefl (𝔰.ϱ + 1))
-  · -- the index of z has floor `ϱ`
-    exact absurd hb (Nat.not_lt.2 hi)
-  · exact absurd hi (Nat.not_lt.2 hj)
-  · exact absurd hi (Nat.not_lt.2 hj)
+  apply hi.not_ge
+  rcases j with (_ | _) | j | j
+  · exact b.is_lt.le
+  · exact b.is_le
+  all_goals exact j.property
 
 omit [DecidableEq ι] in
 /-- An integral form `J` takes values in `P.integers` on integral vectors. -/
