@@ -256,8 +256,8 @@ lemma exists_normal_pow_mem_not_dvd_card (l : ℕ) [hl : Fact l.Prime] (U : Open
   let S : Subgroup (G ⧸ (U : Subgroup G)) := zpowers (z ^ l ^ j)
   have hS_card : Nat.card S = n := by
     simp [S, Fintype.card_zpowers, orderOf_pow, h_order, hl.out.pos]
-  have hz : z ∈ upperCentralSeriesStep (U : Subgroup G) := hz_central
-  rw [upperCentralSeriesStep_eq_comap_center, Subgroup.mem_comap] at hz
+  have hz : (z : G ⧸ (U : Subgroup G)) ∈ Subgroup.center (G ⧸ (U : Subgroup G)) :=
+    (upperCentralSeriesStep_eq_comap_center (U : Subgroup G)).le hz_central
   exact ⟨S, j, normal_of_le_center (zpowers_le.2 (pow_mem hz _)), mem_zpowers _, by rwa [hS_card]⟩
 
 /-- Let `l` be prime and let `A` be finite, killed by `l` and fixed by `U`, with `ρ z - 1`
