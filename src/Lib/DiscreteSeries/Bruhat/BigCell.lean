@@ -80,6 +80,9 @@ end GroupIdentities
 variable {A : Type} [CommRing A] [StarRing A] {𝔰 : Shape} {T : 𝔰.Form A} {γ σ : T.G} {p q : ℕ → Aˣ}
 
 omit [StarRing A] in
+/-- In the block decomposition `(e, (middle, e*))` of `T.splitGram`, the middle row block has `T`
+on the middle columns and zeros on the isotropic blocks, restricting the matrix product sum to
+`MiddleIndex`. -/
 private lemma splitGram_mul_apply_inr_inl (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A)
     (m : 𝔰.MiddleIndex) (j : 𝔰.BesselIndex) :
     (T.splitGram * M) (inr (inl m)) j = ∑ m' : 𝔰.MiddleIndex, T m m' * M (inr (inl m')) j := by
