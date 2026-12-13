@@ -835,19 +835,15 @@ lemma exists_frameImage_eq_of_frameProducts_mulVec_eq_zero {γ : S.G E} {c : Fin
       (by simp [linkIsometry_frameImage_mulVec h_products, funext_iff])
   exact (exists_frameImage_eq_iff h_products).2 (funext fun i ↦ congrFun h_zero (inl i))
 
-/-- Let `S` be a filling over the CM field `E`, with the prime `N = S.N`. Let `f = frameImage 1` be
-the frame `(e_1, …, e_ϱ, z)`, and let `frameImage γ` be its image `γ f`. Let `δ` be the determinant
-of the matrix of products of `f` with `γ f`, and `δ'` its leading minor of size `ϱ`. Then
-`S.termDisc γ = |δ|² - N² |δ'|²` vanishes if and only if there are coefficient vectors `x` and
-`y ≠ 0` with `frameImage 1 *ᵥ x = frameImage γ *ᵥ y`. -/
-lemma termDisc_eq_zero_iff_exists {γ : S.G E} :
+/-- When `S.frameProducts γ` has nonzero determinant, let `c` be the last column of its adjugate
+and `y₀` the `X₀`-part of `γ f · c`. Then `S.termDisc γ = N ⟨y₀, y₀⟩`: if `S.termDisc γ = 0`,
+anisotropy gives `y₀ = 0`, so `γ f · c` lies in the span of `f`, yielding `x` and `y = c ≠ 0`;
+conversely, any common vector forces `y` to be a nonzero multiple of `c`, so `y₀ = 0` and
+`S.termDisc γ = 0`. -/
+private lemma termDisc_eq_zero_iff_exists_of_det_ne_zero {γ : S.G E}
+    (h_det : (S.frameProducts γ).det ≠ 0) :
     S.termDisc γ = 0 ↔
       ∃ x y : Fin (𝔰.ϱ + 1) → E, y ≠ 0 ∧ frameImage 1 *ᵥ x = frameImage γ *ᵥ y := by
-  by_cases h_det : (S.frameProducts γ).det = 0
-  · -- Here `termDisc γ = 0`, and a nonzero vector of the kernel is shared.
-    obtain ⟨y, hy, h_ker⟩ := exists_mulVec_eq_zero_iff.2 h_det
-    obtain ⟨x, hxy⟩ := exists_frameImage_eq_of_frameProducts_mulVec_eq_zero h_ker
-    exact iff_of_true (termDisc_eq_zero_of_det_eq_zero h_det) ⟨x, y, hy, hxy⟩
   -- The last column `c` of the adjugate has the products `(0, …, 0, δ)` and the last entry `δ'`,
   -- so `termDisc γ` is `N ⟨y₀, y₀⟩` for the `X₀`-part `y₀` of `γ f · c`.
   obtain ⟨c, h_products, hc_top⟩ := exists_mulVec_eq_single_det (S.frameProducts γ)
@@ -873,6 +869,21 @@ lemma termDisc_eq_zero_iff_exists {γ : S.G E} :
       (exists_frameImage_eq_iff h_products').1 ⟨x, hxy⟩
     rwa [h_multiple, mulVec_smul, Pi.smul_comp,
       smul_eq_zero_iff_right fun ht ↦ hy (by rw [h_multiple, ht, zero_smul])] at h_zero
+
+/-- Let `S` be a filling over the CM field `E`, with the prime `N = S.N`. Let `f = frameImage 1` be
+the frame `(e_1, …, e_ϱ, z)`, and let `frameImage γ` be its image `γ f`. Let `δ` be the determinant
+of the matrix of products of `f` with `γ f`, and `δ'` its leading minor of size `ϱ`. Then
+`S.termDisc γ = |δ|² - N² |δ'|²` vanishes if and only if there are coefficient vectors `x` and
+`y ≠ 0` with `frameImage 1 *ᵥ x = frameImage γ *ᵥ y`. -/
+lemma termDisc_eq_zero_iff_exists {γ : S.G E} :
+    S.termDisc γ = 0 ↔
+      ∃ x y : Fin (𝔰.ϱ + 1) → E, y ≠ 0 ∧ frameImage 1 *ᵥ x = frameImage γ *ᵥ y := by
+  by_cases h_det : (S.frameProducts γ).det = 0
+  · -- Here `termDisc γ = 0`, and a nonzero vector of the kernel is shared.
+    obtain ⟨y, hy, h_ker⟩ := exists_mulVec_eq_zero_iff.2 h_det
+    obtain ⟨x, hxy⟩ := exists_frameImage_eq_of_frameProducts_mulVec_eq_zero h_ker
+    exact iff_of_true (termDisc_eq_zero_of_det_eq_zero h_det) ⟨x, y, hy, hxy⟩
+  · exact termDisc_eq_zero_iff_exists_of_det_ne_zero h_det
 
 /-- A linear combination `frameImage γ *ᵥ y` of the columns `γ e_1, …, γ e_ϱ, γ z` vanishes if
 and only if `y = 0`. -/
