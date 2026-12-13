@@ -289,32 +289,6 @@ theorem IsHolOfWeight.mul {Φ : Type} [Fintype Φ] {u v : Φ → n → ℤ} {F G
   simp_rw [Pi.mul_apply, hF_eq, hG_eq, h_char, prod_mul_distrib]
   ring
 
-/-- For any decidable predicate `p` on `n`, `New.principalMinor x p` agrees with Tau Ceti's
-`Matrix.principalMinor` on the finset `{a | p a}`. -/
-lemma principalMinor_eq_matrix_principalMinor (x : Matrix n n ℂ) (p : n → Prop)
-    [DecidablePred p] :
-    New.principalMinor x p = x.principalMinor {a | p a} := by
-  let e : {a : n // p a} ≃ ({a | p a} : Finset n) :=
-    Equiv.subtypeEquivRight fun a ↦ by simp
-  rw [New.principalMinor, toSquareBlockProp, toBlock, Matrix.principalMinor_def]
-  exact det_submatrix_equiv_self e (x.submatrix Subtype.val Subtype.val)
-
-/-- For an invertible matrix, `weightMinors w x` agrees with Tau Ceti's `x.principalMinorProd w`. -/
-private lemma weightMinors_eq_principalMinorProd {x : Matrix n n ℂ} (hx : x.det ≠ 0) :
-    weightMinors w x = x.principalMinorProd w := by
-  let N : ℕ := univ.sup fun a ↦ (w a).natAbs
-  have h_minor (t : ℤ) : New.principalMinor x (t ≤ w ·) = x.principalMinor {a | t ≤ w a} :=
-    principalMinor_eq_matrix_principalMinor x (t ≤ w ·)
-  have h_bound (a : n) : -(N : ℤ) ≤ w a ∧ w a ≤ N := by
-    have ha : (w a).natAbs ≤ N := le_sup (f := fun a ↦ (w a).natAbs) (mem_univ a)
-    omega
-  -- The nonpositive levels contribute exactly N factors of the determinant.
-  rw [weightMinors_eq_det_zpow_mul_prod hx _ _ h_bound, principalMinorProd_def,
-    prod_div_distrib, ← prod_filter, Ioc_filter_le_of_le_right (Int.natCast_nonneg N), prod_const]
-  rw [Int.card_Ioc, sub_neg_eq_add, zero_add, Int.toNat_natCast, _root_.zpow_neg,
-    zpow_natCast, div_eq_mul_inv, mul_comm]
-  exact congrArg (· * (x.det ^ N)⁻¹) (prod_congr rfl fun t _ ↦ h_minor t)
-
 private lemma det_mul_ne_zero {x y : Matrix n n ℂ} (hx : x.det ≠ 0) (hy : y.det ≠ 0) :
     (x * y).det ≠ 0 :=
   (det_mul x y).trans_ne (mul_ne_zero hx hy)
