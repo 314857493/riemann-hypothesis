@@ -113,11 +113,9 @@ lemma measurePreserving_append_last {Z : Type} [MeasurableSpace Z] (ζ : Measure
       ((P.modulus u • volume).prod (volume.prod ζ)) (volume.prod ζ) := by
   let ν : Measure A := P.modulus u • volume
   have h_scale : MeasurePreserving (fun t : A ↦ u * t) ν volume := by
-    refine ⟨by fun_prop, ?_⟩
-    calc
-      ν.map (fun t : A ↦ u * t) = P.modulus u • (P.modulus u)⁻¹ • volume := by
-        simp [ν, (measurable_const_mul (u : A)).aemeasurable, P.map_mul_volume]
-      _ = volume := by simp [smul_smul, ENNReal.mul_inv_cancel]
+    simpa [smul_smul, ENNReal.mul_inv_cancel] using
+      (show MeasurePreserving (u.val * ·) volume ((P.modulus u)⁻¹ • volume) from
+        ⟨by fun_prop, P.map_mul_volume u⟩).smul_measure (P.modulus u)
   have h_last : MeasurePreserving (fun (t : A) (_ : Unit) ↦ u * t) ν volume :=
     (volume_preserving_funUnique Unit A).symm.comp h_scale
   have h_join : MeasurePreserving (fun p : (κ → A) × A ↦ p.1 ⊕ᵥ fun _ : Unit ↦ u * p.2)
