@@ -915,6 +915,20 @@ lemma map_nablaBasis_eq_map_weylKernel_mul_weylEval
   have h_mem : (i τ).val k j s ∈ A := (sum_tableauWeight_le i τ A).2 h_ge k j s (by simp [A])
   exact h_le.not_gt (by simpa [A] using h_mem)
 
+/-- The weight of a one-row diagram at one place: only the `a` columns of height one count, so the
+weight is `a` at the first row `((), 0)` and zero elsewhere. -/
+private lemma diagramWeight_one_row {a : ℕ} {m : Type} [Fintype m] {k : ℕ → ℕ}
+    (h_card : 1 < Fintype.card m)
+    (h_k_eq : ∀ i : ℕ, i > 0 → i < Fintype.card m → k i = if i = 1 then a else 0) :
+    diagramWeight (rankAt fun _ : Unit ↦ m) (fun () ↦ k) = Finsupp.single ((), 0) a := by
+  simp only [diagramWeight, Fintype.sum_unique, PUnit.default_eq_unit]
+  rw [sum_eq_ite 1]
+  · simp [h_card, h_k_eq 1 one_pos h_card]
+  · intro h h_mem_range h_ne_one
+    rcases Nat.eq_zero_or_pos h with h_zero | h_pos
+    · simp [h_zero]
+    · simp [h_k_eq h h_pos (mem_range.mp h_mem_range), h_ne_one]
+
 /-- For one place with row type `m` (`1 < |m|`), a bijection `q : σ ≃ m`, and one-row column
 multiplicities `k` (`k 1 = a` and `k h = 0` for `1 < h < |m|`), any map `φ` sending each basis
 index `i` to a degree-`a` monomial in `σ` whose evaluation at the first-column variables
@@ -933,14 +947,8 @@ private lemma surjective_of_nablaBasis_eq_monomial_one_row {a : ℕ} {m σ : Typ
       nablaFamily ℂ (fun _ ↦ m) fun () ↦ k := by
     -- Only columns of height `1` count, `k 1 = a` of them: the weight is `a` at `((), 0)`.
     have h_wt : diagramWeight (rankAt fun _ : Unit ↦ m) (fun () ↦ k) =
-        Finsupp.single ((), 0) a := by
-      simp only [diagramWeight, Fintype.sum_unique, PUnit.default_eq_unit]
-      rw [sum_eq_ite 1]
-      · simp [h_card, h_k_eq 1 one_pos h_card]
-      · intro h h_mem_range h_ne_one
-        rcases Nat.eq_zero_or_pos h with h_zero | h_pos
-        · simp [h_zero]
-        · simp [h_k_eq h h_pos (mem_range.mp h_mem_range), h_ne_one]
+        Finsupp.single ((), 0) a :=
+      diagramWeight_one_row h_card h_k_eq
     simp_all [mem_nabla, monomial_eq, borelMul, mul_pow, prod_pow_eq_pow_sum,
       prod_mul_distrib, mul_comm]
   -- so it is a combination `Σ_i c_i b_i` of the basis vectors, which are the monomials `φ i`.
