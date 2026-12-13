@@ -559,10 +559,10 @@ lemma exists_eq_radicalElement_mul_actsOnFrame {g : G E s} {α : Matrix Unit Uni
   obtain ⟨c, z, t, g₀, hg_eq, -, hg₀⟩ := A.exists_eq_radicalElement_mul_levi h_line
   have h_compl :
       (A.levi (t, g₀)).adeleMatrix * (A.iAdelic * B.kAdelic) = A.iAdelic * (B.kAdelic * γ) := by
-    simp [Splitting.levi, hg₀, h_rest, Matrix.mul_assoc, Matrix.add_mul, Matrix.mul_add]
-  obtain ⟨h_k, h_l⟩ : A.ActsOnFrame (A.levi (t, g₀)) t.val ∧
-      A.symm.ActsOnFrame (A.levi (t, g₀)) (t⁻¹).valᴴ := by
-    constructor <;> simp [Splitting.levi, Matrix.mul_assoc, Matrix.add_mul]
+    rw [← Matrix.mul_assoc, A.levi_mul_iAdelic]
+    simp [hg₀, h_rest, Matrix.mul_assoc, Matrix.mul_add]
+  have h_k : A.ActsOnFrame (A.levi (t, g₀)) t.val := A.actsOnFrame_levi t g₀
+  have h_l : A.symm.ActsOnFrame (A.levi (t, g₀)) (t⁻¹).valᴴ := A.levi_mul_lAdelic t g₀
   refine ⟨c, z, t.val, (t⁻¹).valᴴ, A.levi (t, g₀), hg_eq, ?_, ?_,
     by rw [conjTranspose_conjTranspose, t.inv_mul]⟩ <;>
     (simp only [ActsOnFrame, comp_kAdelic, mul_fromCols, h_k, h_l]
