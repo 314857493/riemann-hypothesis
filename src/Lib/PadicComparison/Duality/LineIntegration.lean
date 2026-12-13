@@ -630,8 +630,7 @@ lemma finite_of_exact {K I P : Type*} [AddGroup I] [AddGroup P] {f : K → I} {g
     Finite I := by
   -- The kernel of `g` lies in the finite image of `f`.
   refine g.finite_iff_finite_ker_range.mpr ⟨?_, inferInstanceAs (Finite (Set.range g))⟩
-  have h_image : (Set.range f).Finite := Set.toFinite _
-  exact h_image.subset fun x hx ↦ (h x).mp hx
+  exact (Set.toFinite (Set.range f)).subset fun x hx ↦ (h x).mp hx
 
 namespace ComparedTheory
 
