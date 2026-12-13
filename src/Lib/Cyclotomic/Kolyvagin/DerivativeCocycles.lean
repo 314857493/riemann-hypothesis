@@ -155,6 +155,8 @@ lemma cyclotomicPowDirichlet_smul (hg : (cyclotomicCharMod Ω (N * m) g).val = a
   rw [h_scalar]
   linear_combination (norm := module) ψ a • (hb • x + b • hx)
 
+/-- Since `m` annihilates `x`, scaling by `a` preserves annihilation by `m`, allowing one step of
+`cyclotomicPowDirichlet` at `e + 1` to pull out the cyclotomic value `a` of `g`. -/
 private lemma cyclotomicPowDirichlet_succ_smul
     (hg : (cyclotomicCharMod Ω (N * m) g).val = a) {V : Type*} [AddCommGroup V] [Module O V]
     {x : V} (hx : m • x = 0) :
