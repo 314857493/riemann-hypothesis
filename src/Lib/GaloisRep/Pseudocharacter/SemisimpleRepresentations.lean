@@ -158,31 +158,6 @@ lemma isIdempotentElem_map_piMatrixUnit (f : PiMatrix k d →ₐ[k] B) (i : Fin 
     IsIdempotentElem (f (piMatrixUnit i)) :=
   IsIdempotentElem.map (by simp [IsIdempotentElem, ← Pi.single_mul]) f
 
-omit [∀ i, NeZero (d i)] in
-/-- Let `k` have characteristic zero. If `r = f' ∘ s`, where the image of
-`s` spans a finite product of matrix algebras and `f'` is an algebra map to `M_n(k)`, then the
-trace form on the span of `r(G)` is non-degenerate. -/
-lemma IsTraceNondeg.of_span_piMatrix [CharZero k]
-    {s : G → PiMatrix k d} (s_span : span k (Set.range s) = ⊤) (hr : ∀ g : G, f' (s g) = r g) :
-    IsTraceNondeg r := by
-  -- Write `x = f' a`. The left ideal spanned by `a` is spanned by an idempotent `c * a`. Its image
-  -- has trace zero, so it is zero (characteristic zero), and `a` is a multiple of `c * a`.
-  intro x hx h_trace
-  obtain ⟨a, rfl⟩ : ∃ a : PiMatrix k d, f' a = x :=
-    mem_span.1 hx f'.range.toSubmodule (range_subset_iff.2 fun g ↦ ⟨s g, hr g⟩)
-  obtain ⟨c, idem, b, hb⟩ :
-      ∃ c : PiMatrix k d, IsIdempotentElem (c * a) ∧ ∃ b : PiMatrix k d, b * (c * a) = a := by
-    simpa [le_antisymm_iff, mem_span_singleton] using
-      IsSemisimpleRing.ideal_eq_span_idempotent (PiMatrix k d ∙ a)
-  -- The trace of `f' (y * a)` is linear in `y` and vanishes on the spanning family `s`.
-  have trace_zero (y : PiMatrix k d) : (f' (y * a)).trace = 0 := by
-    have h_lin : traceLinearMap n k k ∘ₗ f'.toLinearMap ∘ₗ .mulRight k a = 0 :=
-      LinearMap.ext_on_range s_span fun g ↦ by simp [hr, Matrix.trace_mul_comm _ (f' a), h_trace]
-    simpa using LinearMap.congr_fun h_lin y
-  have idem_zero : f' (c * a) = 0 :=
-    Matrix.IsIdempotentElem.eq_zero_of_trace_eq_zero (idem.map f') (trace_zero c)
-  rw [← hb, map_mul, idem_zero, mul_zero]
-
 /-! ### Intertwiners between algebra maps -/
 
 section Intertwiner
