@@ -377,15 +377,12 @@ theorem orbitalIntegral_unfold (hB : 13 * card n ^ 3 ≤ B) (φ : TestFunction (
       V.orbitalIntegral k φ γ := by
   have : Nonempty n := Matrix.nonempty_of_irreducible_charpoly hγ
   -- The fibre of `frameClass` through `γ` is its conjugacy class, an orbit of `ConjAct`.
-  have h_equivariant (t : ConjAct (U V.J)) (δ : U V.J) (x : G E s) :
-      V.polyTerm k φ {γ.val.val.charpoly} (t • δ) (V.ratEmbed (ofConjAct t) * x) =
-        V.polyTerm k φ {γ.val.val.charpoly} δ x := by
-    simp [kernelTerm, ConjAct.smul_def, mul_assoc, charpoly_mul_comm _ (_ * _⁻¹)]
   obtain ⟨h_int, -, h_sum⟩ := integral_tsum_orbit_of_lt_top_or_integrable
     (i := V.ratEmbed.comp ofConjAct.toMonoidHom)
     (Γ := V.Γ) (μ := volume) (S := (centralizer {γ}).map V.ratEmbed)
     (D := {δ : U V.J | frameClass (V.xFin, δ.val) = frameClass (V.xFin, γ.val)})
-    (k := V.polyTerm k φ {γ.val.val.charpoly}) V.ratEmbed_injective rfl (by fun_prop) h_equivariant
+    (k := V.polyTerm k φ {γ.val.val.charpoly}) V.ratEmbed_injective rfl (by fun_prop)
+    (fun t ↦ V.polyTerm_conj_ratEmbed_mul φ _ (ofConjAct t))
     (congrArg _ (stabilizer_eq_centralizer γ)) (V.frameClass_eq_iff_mem_orbit γ)
     (.inl (V.lintegral_tsum_polyTerm_lt_top hB φ hk hγ))
   rw [polyTerm_charpoly] at h_int

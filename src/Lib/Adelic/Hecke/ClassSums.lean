@@ -584,12 +584,12 @@ class IsSmoothRep (ρ : Representation ℂ G V) : Prop where
   eventually_fixed (x : V) : ∀ᶠ g : G in 𝓝 1, ρ g x = x
 
 /-- `New.IsSmoothRep ρ` is equivalent to Tau Ceti's `Representation.IsSmooth ρ`. -/
-lemma isSmoothRep_iff_isSmooth [IsTopologicalGroup G] : IsSmoothRep ρ ↔ ρ.IsSmooth :=
+lemma isSmoothRep_iff_isSmooth [SeparatelyContinuousMul G] : IsSmoothRep ρ ↔ ρ.IsSmooth :=
   ⟨fun h ↦ ⟨fun x ↦ Subgroup.isOpen_of_mem_nhds _ (g := 1) (h.eventually_fixed x)⟩,
    fun h ↦ ⟨fun x ↦ (h.isOpen_stabilizer x).mem_nhds (ρ.stabilizer x).one_mem⟩⟩
 
 /-- Every `New.IsSmoothRep` representation is smooth in the sense of Tau Ceti. -/
-instance IsSmoothRep.isSmooth [IsTopologicalGroup G] [IsSmoothRep ρ] : ρ.IsSmooth :=
+instance IsSmoothRep.isSmooth [SeparatelyContinuousMul G] [IsSmoothRep ρ] : ρ.IsSmooth :=
   (isSmoothRep_iff_isSmooth ρ).1 ‹_›
 
 variable [IsTopologicalGroup G] [IsSmoothRep ρ] [CompactSpace H]

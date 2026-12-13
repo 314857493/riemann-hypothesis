@@ -188,7 +188,7 @@ is the size parameter of the data `S`, those of its adjugate have norm at most `
 lemma norm_adjugate_le_pow {e : ℕ} {A : 𝔰.FrameMatrix}
     (hA : ∀ i j : Fin (𝔰.ϱ + 1), ‖A i j‖ ≤ S.b ^ e) (i j : Fin (𝔰.ϱ + 1)) :
     ‖A.adjugate i j‖ ≤ S.b ^ ((2 + e) * 𝔰.ϱ) := by
-  have hb : 0 ≤ S.b := by linarith [S.one_le_b]
+  have hb : 0 ≤ S.b := b_pos.le
   have hϱ : (𝔰.ϱ : ℝ) ≤ S.b := (Nat.cast_le.2 𝔰.ϱ.le_succ).trans S.succ_le_b
   calc ‖A.adjugate i j‖ ≤ (𝔰.ϱ ^ 2 * S.b ^ e) ^ 𝔰.ϱ := norm_adjugate_le hA i j
     _ ≤ (S.b ^ 2 * S.b ^ e) ^ 𝔰.ϱ := by gcongr
@@ -205,7 +205,7 @@ lemma norm_coeff_le_norm_sum_frameVector {y : 𝔰.G₁} (h_box : y ∈ frameBox
     ‖x a‖ ≤ S.b ^ (46 * 𝔰.n ^ 2) * ‖∑ l : Fin (𝔰.ϱ + 1), x l • frameVector y l‖ := by
   -- Take `u` unipotent with `u y` small, and let `T` be its unitriangular matrix on the frame. As
   -- `u f = (u y) (y⁻¹ f)`, both `T` and `T x` are small, and `x = adj T (T x)`.
-  have hb : 0 ≤ S.b := by linarith [S.one_le_b]
+  have hb : 0 ≤ S.b := b_pos.le
   obtain ⟨u, hu, h_small⟩ : ∃ u ∈ besselU, ‖(u * y).val.val‖ ≤ S.b ^ (7 * 𝔰.n) :=
     RealPlace.exists_norm_le_of_besselLength_le h_size
   set T : 𝔰.FrameMatrix := frameMatrix u
@@ -280,7 +280,7 @@ private lemma norm_div_basisScale_smul_frameVector_le [S.IsAdmissible] {z : 𝔰
     (B : ℝ) (hx : ∀ k : Fin (𝔰.ϱ + 1), ‖x k‖ ≤ B) (a k : Fin (𝔰.ϱ + 1)) :
     ‖(x k / S.basisScale v (𝔰.besselFrame k)) • frameVector z k‖ ≤
       B * (S.b ^ (23 * 𝔰.ϱ) / ‖S.basisScale v (𝔰.besselFrame a)‖) * S.b ^ (37 * 𝔰.n) := by
-  have hb : 0 ≤ S.b := by linarith [S.one_le_b]
+  have hb : 0 ≤ S.b := b_pos.le
   have hB : 0 ≤ B := (norm_nonneg _).trans (hx a)
   have h_scale : ‖S.basisScale v (𝔰.besselFrame k)‖⁻¹ ≤
       S.b ^ (23 * 𝔰.ϱ) / ‖S.basisScale v (𝔰.besselFrame a)‖ := by
@@ -301,7 +301,7 @@ lemma norm_sum_div_basisScale_smul_frameVector_le [S.IsAdmissible] {z : 𝔰.G�
     (hx : ∀ k : Fin (𝔰.ϱ + 1), ‖x k‖ ≤ B) (a : Fin (𝔰.ϱ + 1)) :
     ‖∑ k : Fin (𝔰.ϱ + 1), (x k / S.basisScale v (𝔰.besselFrame k)) • frameVector z k‖ ≤
       B * S.b ^ (1 + 23 * 𝔰.ϱ + 37 * 𝔰.n) / ‖S.basisScale v (𝔰.besselFrame a)‖ := by
-  have hb : 0 ≤ S.b := by linarith [S.one_le_b]
+  have hb : 0 ≤ S.b := b_pos.le
   have hB : 0 ≤ B := (norm_nonneg _).trans (hx a)
   have h_term (k : Fin (𝔰.ϱ + 1)) :
       ‖(x k / S.basisScale v (𝔰.besselFrame k)) • frameVector z k‖ ≤

@@ -673,10 +673,8 @@ end Forms
 
 /-- The number `S.tailScale = b ^ (k f / 4)` is nonnegative, as the size parameter `b` is. Here
 `k = |κ|` and `f` is the number of infinite places of `E`. -/
-lemma tailScale_nonneg (S : Filling E 𝔰) : 0 ≤ S.tailScale := by
-  have hb : 0 < S.b := by linarith [S.thousand_le_b]
-  rw [tailScale]
-  positivity
+lemma tailScale_nonneg (S : Filling E 𝔰) : 0 ≤ S.tailScale :=
+  zero_le_one.trans one_le_tailScale
 
 /-- For every natural number `ϱ`, with `n = ϱ + 1`, the number `1 + n ^ 3 (2 ϱ + 6) + 1` is at
 most `10 ^ 5 n ^ 9`. This bounds an exponent of the size parameter in
@@ -697,7 +695,7 @@ of `S`, `k = #κ`, `f` is the number of infinite places of `E`, and
 `H = discriminantBound = b ^ (n ^ 3 f)` with `n = ϱ + 1`. -/
 lemma pow_mul_discriminantBound_pow_le (S : Filling E 𝔰) :
     S.b ^ numInfPlaces E * S.discriminantBound ^ (2 * 𝔰.ϱ + 4 + 2) * 2 ^ 𝔰.k ≤ S.tailScale := by
-  have hb : 2 ≤ S.b := by linarith [S.thousand_le_b]
+  have hb : 2 ≤ S.b := two_le_b
   have discriminantBound_nonneg : 0 ≤ S.discriminantBound := pow_nonneg (zero_le_two.trans hb) _
   have h_two : (2 : ℝ) ^ 𝔰.k ≤ S.b ^ numInfPlaces E :=
     (by gcongr : (2 : ℝ) ^ 𝔰.k ≤ S.b ^ 𝔰.k).trans (pow_le_pow_right₀ S.one_le_b S.k_le_f)
@@ -720,7 +718,7 @@ lemma pow_mul_mul_rootDiscr_pow_le_tailScale (S : Filling E 𝔰) [S.IsAdmissibl
       (200 * (numInfPlaces E * 𝔰.k) * rootDiscr E) ^ (numInfPlaces E * (𝔰.k + 1)) ≤
       S.tailScale := by
   -- Compare the thousandth powers, which are bounded by powers of `b`.
-  have hb : 0 < S.b := by linarith [S.thousand_le_b]
+  have hb : 0 < S.b := b_pos
   have h_exponent : 60 * 𝔰.n * 1000 + (𝔰.k + 1) ≤ 250 * 𝔰.k := by
     have hk : 1000 * (2 * 𝔰.ϱ + 2) ≤ 𝔰.k := S.thousand_mul_le_k
     lia
@@ -751,7 +749,7 @@ lemma mul_rootDiscr_pow_le_tailScale_pow_div (S : Filling E 𝔰) [S.IsAdmissibl
         ((200 * (numInfPlaces E * 𝔰.k) * rootDiscr E) ^ (numInfPlaces E * (𝔰.k + 1) * l) *
           2 ^ 𝔰.k) ≤
       S.tailScale ^ (l + 1) / S.b ^ numInfPlaces E := by
-  have hb : 0 < S.b := by linarith [S.thousand_le_b]
+  have hb : 0 < S.b := b_pos
   have h_rd : 0 < rootDiscr E := rootDiscr_pos E
   have hτ : 0 ≤ S.tailScale := S.tailScale_nonneg
   rw [le_div_iff₀ (by positivity)]
@@ -783,7 +781,7 @@ theorem sum_discriminant_inv_le [HasEnoughRootsOfUnity E 5040] {S : Filling E �
       .ofReal (card S.Classes / S.N ^ (𝔰.k * numInfPlaces E) * S.tailScale ^ (l + 1)) := by
   -- The mean over the classes is a mean over `u` of the mean over the lattice stabilizer cosets
   -- `φ`, of which there are at least `(N ^ k / b) ^ f`.
-  have hb : 0 < S.b := by linarith [S.thousand_le_b]
+  have hb : 0 < S.b := b_pos
   have hN : (0 : ℝ) < S.N := by linarith [S.five_le_N]
   have hτ : 0 ≤ S.tailScale := S.tailScale_nonneg
   have discriminantBound_nonneg : 0 ≤ S.discriminantBound := pow_nonneg hb.le _
