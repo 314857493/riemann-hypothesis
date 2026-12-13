@@ -169,12 +169,12 @@ def middleBasisMatrix : Matrix 𝔰.MiddleIndex (𝔰.κ ⊕ Unit) A :=
 
 /-- Scale `z` by `π⁻¹` in the middle block, then express it in lattice coordinates. -/
 private lemma incl_mul_middleBasisMatrix :
-    let ι₀ : Matrix 𝔰.BesselIndex 𝔰.MiddleIndex A := inclMatrix A (inr ∘ inl)
-    ι₀ * middleBasisMatrix 𝔰 π =
-      (besselLatticeBasis 𝔰 π)⁻¹.val * (ι₀ * fromBlocks 1 0 0 (scalar Unit (↑π⁻¹ : A))) := by
-  intro ι₀
+    inclMatrix A (inr ∘ inl : 𝔰.MiddleIndex → 𝔰.BesselIndex) * middleBasisMatrix 𝔰 π =
+      (besselLatticeBasis 𝔰 π)⁻¹.val *
+        (inclMatrix A (inr ∘ inl : 𝔰.MiddleIndex → 𝔰.BesselIndex) *
+          fromBlocks 1 0 0 (scalar Unit (↑π⁻¹ : A))) := by
   ext (a | (k | ⟨⟩) | a) (j | ⟨⟩) <;>
-    simp [ι₀, middleBasisMatrix, besselLatticeBasis, inclMatrix, Matrix.mul_apply, Matrix.one_apply]
+    simp [middleBasisMatrix, besselLatticeBasis, inclMatrix, Matrix.mul_apply, Matrix.one_apply]
 
 /-- Let `X₀`, of index set `𝔰.κ`, have the orthonormal basis `x_i`, let `z` be orthogonal to `X₀` of
 norm `-N`, where `π π̄ = N`, and let `k₀ = 𝔰.k₀` be the marked index. The form
