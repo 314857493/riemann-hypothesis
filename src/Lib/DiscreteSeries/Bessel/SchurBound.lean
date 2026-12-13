@@ -363,15 +363,15 @@ omit [(volume : Measure G).IsMulRightInvariant] [LocallyCompactSpace G] [PolishS
 private lemma IsIdempotentKernel.isBoundedMeasurable (hψ : IsIdempotentKernel ψ) :
     IsBoundedMeasurable ψ := by
   let f (z : G) : ℝ := ‖ψ z‖ ^ 2
-  have hf : Integrable f :=
-    (memLp_two_iff_integrable_sq_norm hψ.integrable.aestronglyMeasurable).1 hψ.toTauCeti.memLp_two
+  have hf : Integrable f := hψ.toTauCeti.memLp_two.norm.integrable_sq
   refine ⟨hψ.continuous.stronglyMeasurable, ∫ z, f z, fun y ↦ ?_⟩
   have h_bound : ‖∫ z, ψ z * ψ (z⁻¹ * y)‖ ≤ ∫ z, (f z + f (y⁻¹ * z)) / 2 := by
     refine norm_integral_le_of_norm_le ((hf.add (hf.comp_mul_left y⁻¹)).div_const 2)
       (.of_forall fun z ↦ ?_)
     have h_inv : (z⁻¹ * y)⁻¹ = y⁻¹ * z := by simp
     simp only [f, norm_mul, ← h_inv, hψ.apply_inv, Complex.norm_conj]
-    nlinarith [sq_nonneg (‖ψ z‖ - ‖ψ (z⁻¹ * y)‖)]
+    rw [le_div_iff₀' (by norm_num), ← mul_assoc]
+    exact two_mul_le_add_sq ..
   rw [hψ.convolution_self, integral_div, integral_add hf (hf.comp_mul_left y⁻¹),
     integral_mul_left_eq_self f y⁻¹, add_div, add_halves] at h_bound
   exact h_bound
