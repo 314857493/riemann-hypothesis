@@ -75,11 +75,10 @@ lemma card_block_inter_orbit {π : X → Set X} (h_block : ∀ p q : X, p ∈ π
     rwa [hp, Subgroup.mem_bot, inv_mul_eq_one] at h_mem
   have h_image : (fun z : Γ ↦ z • p) '' stabilizer Γ (π p) =
       {s ∈ π p | (⟦s⟧ : orbitRel.Quotient Γ X) = ⟦p⟧} := by
-    refine subset_antisymm ?_ fun s ⟨hs, h_orbit⟩ ↦ ?_
-    · rintro _ ⟨z, hz, rfl⟩
-      exact ⟨(h_block _ p).2 ((h_smul z p).trans hz), orbitRel.Quotient.quotient_smul_eq⟩
-    · obtain ⟨z, rfl⟩ : s ∈ orbit Γ p := Quotient.exact h_orbit
-      exact ⟨z, (h_smul z p).symm.trans ((h_block _ p).1 hs), rfl⟩
+    ext s
+    simp only [mem_image, mem_ofPred_eq, Quotient.eq, orbitRel_apply, mem_orbit_iff,
+      ← exists_and_left]
+    exact exists_congr fun z ↦ and_congr_left fun hz ↦ by simp [← hz, h_block, h_smul]
   rw [← h_image, Nat.card_image_of_injective h_inj, SetLike.coe_sort_coe]
 
 /-- Let `Γ` permute the blocks `π p` of a partition of `X`. An orbit `a` meets the block of `s` if
