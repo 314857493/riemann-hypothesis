@@ -769,12 +769,10 @@ lemma card_eq_mul_of_exact {A B C : Type*} [AddGroup A] [AddGroup B] [AddGroup C
 `π : N → P`, the number of elements of `N` is that of `M` times that of `P`. -/
 lemma IsShortExact.card_eq_card_mul_card {ι : M.Hom N} (h : M.IsShortExact ι π) :
     Nat.card N = Nat.card M * Nat.card P := by
-  obtain ⟨h_inj, h_exact, h_surj⟩ : Injective ι ∧ Exact ι π ∧ Surjective π := h
-  -- Count along `W = ⊤`: its preimage is all of `M` and, as `π` is onto, its image all of `P`.
-  have h_card : Nat.card (⊤ : AddSubgroup N) =
-      Nat.card (comap (ι : M →+ N) ⊤) * Nat.card (map (π : N →+ P) ⊤) :=
-    card_eq_mul_of_exact (ι : M →+ N) (π : N →+ P) h_inj h_exact ⊤
-  rwa [comap_top, map_top_of_surjective (π : N →+ P) h_surj, card_top, card_top, card_top] at h_card
+  obtain ⟨h_inj, h_exact, h_surj⟩ :
+      Injective (ι : M →+ N) ∧ Exact (ι : M →+ N) (π : N →+ P) ∧ Surjective (π : N →+ P) := h
+  rw [← card_ker_mul_card_of_surjective h_surj, h_exact.addMonoidHom_ker_eq,
+    ← Nat.card_congr (AddMonoidHom.ofInjective h_inj).toEquiv]
 
 /-- For an injective equivariant map `ι : M → N`, a function `f : Γ → M` is a continuous 1-cocycle
 as soon as `ι ∘ f` is one. -/

@@ -325,11 +325,10 @@ lemma mem_latticePlus_iff_formFin (hz : Y.stringProj z = z) :
   set g : GL ι (𝔸f E) := V.xFin * x.val
   obtain ⟨hB_int : IsIntMatrix (Ô E) (g⁻¹.val * B), L, hL_int : IsIntMatrix (Ô E) L,
     hLB : L * (g⁻¹.val * B) = 1⟩ := hB
-  let J : Matrix ι ι (𝔸f E) := V.J.map (algebraMap E (𝔸f E))
   have h_basis (c : Fin s → 𝔸f E) (w : ι → 𝔸f E) :
-      V.formFin (B *ᵥ c) w = star c ⬝ᵥ (Bᴴ * J) *ᵥ w := by
-    rw [Space.formFin, star_mulVec, ← dotProduct_mulVec, mulVec_mulVec]
-  let t : Fin s → 𝔸f E := (Bᴴ * J) *ᵥ z
+      V.formFin (B *ᵥ c) w = star c ⬝ᵥ (g⁻¹.val * B)ᴴ *ᵥ g⁻¹.val *ᵥ w := by
+    rw [Space.formFin_eq_dotProduct x, mulVec_mulVec, star_mulVec, ← dotProduct_mulVec]
+  let t : Fin s → 𝔸f E := (g⁻¹.val * B)ᴴ *ᵥ g⁻¹.val *ᵥ z
   have ht : t ∈ intVectors (Ô E) (Fin s) := fun j ↦ by
     have h_col : B *ᵥ Pi.single j 1 ∈ Y.latticeMinus x := by
       rw [mem_latticeMinus, Space.mem_lattice, mulVec_mulVec]
@@ -337,14 +336,13 @@ lemma mem_latticePlus_iff_formFin (hz : Y.stringProj z = z) :
     simpa only [h_basis, Pi.star_single, star_one, single_one_dotProduct] using h _ h_col
   let w : ι → 𝔸f E := g.val *ᵥ Lᴴ *ᵥ t
   have hw : w ∈ V.lattice x := Space.mulVec_mem_lattice.2 (hL_int.conjTranspose.mulVec ht)
-  have h_gram : g⁻¹.valᴴ * g⁻¹.val = J := Space.gram_frame_inv x
-  have h_adj : Bᴴ * J * g.val * Lᴴ = 1 :=
-    calc _ = Bᴴ * (g⁻¹.valᴴ * (g⁻¹.val * g.val * Lᴴ)) := by simp only [← h_gram, Matrix.mul_assoc]
-      _ = (L * (g⁻¹.val * B))ᴴ := by simp [Matrix.mul_assoc]
-      _ = 1 := by rw [hLB, conjTranspose_one]
+  have h_coord : g⁻¹.val *ᵥ w = Lᴴ *ᵥ t := by
+    unfold w
+    rw [mulVec_mulVec, Units.inv_mul, one_mulVec]
+  have h_adj : (g⁻¹.val * B)ᴴ * Lᴴ = 1 := by rw [← conjTranspose_mul, hLB, conjTranspose_one]
   have h_products (y : ι → 𝔸f E) (hy : Y.stringProj y = y) : V.formFin y w = V.formFin y z := by
     obtain ⟨c, rfl⟩ := (hB_span y).1 hy
-    rw [h_basis, h_basis, mulVec_mulVec, mulVec_mulVec, h_adj, one_mulVec]
+    rw [h_basis, h_basis, h_coord, mulVec_mulVec, h_adj, one_mulVec]
   exact mem_latticePlus.2 ⟨w, hw, (stringProj_eq_of_formFin_eq h_products).trans hz⟩
 
 /-- Let `Λ'⁻` and `Λ'⁺` be the intersection with `X^⊥` and the projection to `X^⊥` of the lattice

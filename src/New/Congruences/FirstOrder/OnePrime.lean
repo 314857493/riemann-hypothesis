@@ -362,12 +362,12 @@ ring map. Write `g` for `ρ g`, `Nm = ∑ g` for the norm, `Nm j` for the sum ov
 `∂ j = der j`, and `a ≡ b` for `σ a = σ b`. Let `N S ∈ R` be indexed by the subsets `S` of `J`, with
 `N ∅ = Nm`, and for `j ∉ S` let `N S = N' Nm j` and `N (insert j S) = N' ∂ j` for some `N'`, as for
 the coefficients of `∏ (Nm j + α j ∂ j)` in variables `α j`. Let `∑ g⁻¹ Ψ g = n` and `δ = n² δ'`,
-where `δ'` commutes with the group and with all `N S`. Suppose that each `g ∈ Γ j` has a `Z` with
+where `δ'` commutes with all `N S`. Suppose that each `g ∈ Γ j` has a `Z` with
 `n ∂ j (g - 1) ≡ Nm j Z` and `δ' Nm Z = 0`. Then for `i ≥ #S` there is a `Y` with
 `δ ^ i N S ≡ Y Nm`, and `Y = δ ^ i` if `S` is empty. -/
 lemma exists_map_pow_mul_family_eq_mul_norm {ρ : (∀ j : J, Γ j) →* R} {N : Finset J → R}
     {der : J → R} {Ψ δ' : R} {n : ℕ} (hΨ : ∑ g : (j : J) → Γ j, ρ g⁻¹ * Ψ * ρ g = n)
-    (hδ'ρ : ∀ g : (j : J) → Γ j, Commute δ' (ρ g)) (hδ'N : ∀ S : Finset J, Commute δ' (N S))
+    (hδ'N : ∀ S : Finset J, Commute δ' (N S))
     (h_empty : N ∅ = ∑ g : (j : J) → Γ j, ρ g)
     (h_factor : ∀ (j : J) (S : Finset J), j ∉ S → ∃ N' : R,
       N S = N' * ∑ g : Γ j, ρ (Pi.mulSingle j g) ∧ N (insert j S) = N' * der j)
@@ -382,7 +382,7 @@ lemma exists_map_pow_mul_family_eq_mul_norm {ρ : (∀ j : J, Γ j) →* R} {N :
   -- `A (g - 1) ≡ 0`, and `n A = δ ^ (e + 1) N S` factors through the norm.
   set δ : R := n ^ 2 • δ'
   have hδ'δ : Commute δ' δ := (Commute.refl δ').smul_right (n ^ 2)
-  have hδ'_norm : Commute δ' (∑ g, ρ g) := .sum_right univ ρ δ' fun g _ ↦ hδ'ρ g
+  have hδ'_norm : Commute δ' (∑ g, ρ g) := h_empty ▸ hδ'N ∅
   induction S using Finset.strongInduction generalizing i with | _ S ih
   rcases S.eq_empty_or_nonempty with rfl | hS
   · exact ⟨δ ^ i, by rw [h_empty], fun _ ↦ rfl⟩
