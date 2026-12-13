@@ -406,9 +406,11 @@ variable [Fintype m] {S : Set (FinPlace E)}
   (Ψ : (m → 𝔸f E) → ℂ) [hΨ : IsSchwartzBruhat S Ψ]
 
 /-- Let `P` be a subspace of functions. If for each point `x` in the support of `Ψ` the indicator
-of the class of `x` modulo `i!` at the places of `S` lies in `P` for large `i`, then `P` contains `Ψ`. -/
+of the class of `x` modulo `i!` at the places of `S` lies in `P` for large `i`, then `P`
+contains `Ψ`. -/
 lemma mem_of_eventually_coset (P : Submodule ℂ ((m → 𝔸f E) → ℂ))
-    (h_small : ∀ x : m → 𝔸f E, Ψ x ≠ 0 → ∀ᶠ i : ℕ in atTop, cosetIndicator S (factorialIdele E i) x ∈ P) :
+    (h_small : ∀ x : m → 𝔸f E, Ψ x ≠ 0 → ∀ᶠ i : ℕ in atTop,
+      cosetIndicator S (factorialIdele E i) x ∈ P) :
     Ψ ∈ P :=
   mem_of_factorial_cosets_on_support P hΨ.compact_support (eventually_const Ψ) h_small
 
