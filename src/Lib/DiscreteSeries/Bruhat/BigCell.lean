@@ -273,12 +273,8 @@ and `0` elsewhere, then `M.det = x * (M.submatrix castSucc castSucc).det`. -/
 private lemma det_eq_mul_submatrix_of_last_col {j : ℕ} {M : Matrix (Fin (j + 1)) (Fin (j + 1)) A}
     {x : A} (h_col : ∀ b : Fin (j + 1), M b (last j) = if b = last j then x else 0) :
     M.det = x * (M.submatrix castSucc castSucc).det := by
-  rw [det_succ_column M (last j), Finset.sum_eq_single (last j)]
-  · rw [h_col, ite_eq_left rfl, ← two_mul, pow_mul, neg_one_sq, one_pow, one_mul]
-    simp only [succAbove_last]
-  · intro b _ hb
-    rw [h_col, ite_eq_right hb, mul_zero, zero_mul]
-  · intro h; exact absurd (Finset.mem_univ _) h
+  rw [det_succ_column M (last j), Fin.sum_univ_castSucc]
+  simp [h_col, ← two_mul, pow_mul]
 
 /-- Let the form be integral over `R`, let `σ` fix the first `j` hyperbolic pairs and let `w_p`
 exchange `e_a` and `e*_a` on them up to the scalars `p a`. Let `w_p σ` be integral, and let the
