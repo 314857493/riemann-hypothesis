@@ -1116,6 +1116,40 @@ lemma Place.lintegral_damped_fourier_le (ξ : A) {G : A → ℝ} (hG : Continuou
       rw [lintegral_mul_const _ (by fun_prop), card, ← Finset.prod_const (lintegral ..),
         ← TauCeti.lintegral_fintype_prod_eq_prod _ (by fun_prop), volume_pi]
 omit [DecidableEq ι] in
+/-- The damped squared Fourier norm integrand `‖‖∫ ψ(η v*w) f(w)‖² ∏ i, G(x* vᵢ)‖ₑ`. -/
+private noncomputable abbrev Place.dampedFourierNorm (η : Aˣ) (G : A → ℝ) (f : (ι → A) → ℂ)
+    (x : A) (v : ι → A) : ℝ≥0∞ :=
+  ‖(‖∫ w, P.ψ (η * star v ⬝ᵥ w) * f w‖ ^ 2 * ∏ i, G (star x * v i) : ℂ)‖ₑ
+
+omit [DecidableEq ι] in
+/-- Plancherel's inequality for the damped integrand at the scale of a unit `u`: damping by the
+kernel `G` dilated by `u` costs nothing beyond the constant of `Place.plancherel_inequality`. It
+follows from Plancherel's inequality with damping, `Place.lintegral_damped_fourier_le`, after a
+change of variables by `u` on both sides. -/
+private lemma Place.lintegral_dampedFourierNorm_le (η : Aˣ) {G : A → ℝ} (hG : Continuous G)
+    (hG_int : Integrable G) (hG_pos : 0 ≤ G)
+    (hG_mass : ∫⁻ a : A, ‖∫ v : A, G v * P.ψ (star v * a)‖ₑ ≤ P.kernelBound)
+    {f : (ι → A) → ℂ} (hf : Integrable f) (hf_meas : Measurable f) (u : Aˣ) :
+    ∫⁻ v : ι → A, Place.dampedFourierNorm η G f u v ≤
+      (P.kernelBound / P.modulus η) ^ card ι * ∫⁻ w : ι → A, ‖f w‖ₑ ^ 2 := by
+  classical
+  -- Substitute `v ↦ (star u)⁻¹ • v` on the left and `z ↦ η * u⁻¹ * z` in the mass of the kernel;
+  -- both sides acquire the factor `(modulus u)⁻¹ ^ card ι`.
+  grw [lintegral_eq_mul_lintegral_map (map_mulVec_volume _ (star u⁻¹.1 • 1) _), lintegral_map_le,
+      ← hG_mass,
+      lintegral_eq_mul_lintegral_map (map_mul_volume (η * u⁻¹)) (modulus_ne_zero _)
+        (modulus_ne_top _),
+      lintegral_map]
+  · have h_cancel (a : A) : star u.val * (star u⁻¹.val * a) = a := by simp [← mul_assoc, ← star_mul]
+    simpa [dampedFourierNorm, smul_mulVec, mul_pow, ENNReal.mul_div_right_comm, ENNReal.div_self,
+      mul_assoc, h_cancel] using
+      mul_le_mul_right (lintegral_damped_fourier_le (η.val * u⁻¹.val) hG hG_int hG_pos hf hf_meas)
+        ((P.modulus u)⁻¹ ^ card ι)
+  -- the side goals: measurability, and the determinant is a unit
+  any_goals fun_prop
+  all_goals simp [IsUnit.pow]
+
+omit [DecidableEq ι] in
 /-- Plancherel's inequality at a place A: for a unit η and f measurable and integrable on A^ι,
 ∫ |∫ ψ(η v*w) f(w) dw|² dv ≤ (c/md η)^{|ι|} ∫ |f|². Here v*w is `star v ⬝ᵥ w`, ψ is the additive
 character of the place, and md is its `modulus`. The constant c = `kernelBound` is part of the data
@@ -1125,33 +1159,16 @@ lemma Place.plancherel_inequality (η : Aˣ) {f : (ι → A) → ℂ} (hf : Inte
     (hf_meas : Measurable f) :
     ∫⁻ v : ι → A, ‖∫ w : ι → A, P.ψ (η * star v ⬝ᵥ w) * f w‖ₑ ^ 2 ≤
       (P.kernelBound / P.modulus η) ^ card ι * ∫⁻ w : ι → A, ‖f w‖ₑ ^ 2 := by
-  classical
   -- Damp the integrand by `∏ i, G (star x * v i)`, which tends to `1` as `x → 0`. By Fatou's lemma
   -- it suffices to bound the damped integral for units `x`, which accumulate at `0`.
   obtain ⟨G, hG, hG_int, hG_pos, hG_zero, hG_mass⟩ := P.exists_plancherel_kernel
-  let damped (x : A) (v : ι → A) : ℝ≥0∞ :=
-    ‖(‖∫ w, P.ψ (η * star v ⬝ᵥ w) * f w‖ ^ 2 * ∏ i, G (star x * v i) : ℂ)‖ₑ
   have h_limit (v : ι → A) :
-      Tendsto (damped · v) (nhds 0) (nhds (‖∫ w, P.ψ (η * star v ⬝ᵥ w) * f w‖ₑ ^ 2)) :=
-    Continuous.tendsto' (by fun_prop) 0 _ (by simp [damped, eNorm, hG_zero])
-  have h_unit (u : Aˣ) : ∫⁻ v : ι → A, damped u v ≤
-      (P.kernelBound / P.modulus η) ^ card ι * ∫⁻ w : ι → A, ‖f w‖ₑ ^ 2 := by
-    -- Substitute `v ↦ (star u)⁻¹ • v` on the left and `z ↦ η * u⁻¹ * z` in the mass of the kernel;
-    -- both sides acquire the factor `(modulus u)⁻¹ ^ card ι`.
-    grw [lintegral_eq_mul_lintegral_map (map_mulVec_volume _ (star u⁻¹.1 • 1) _), lintegral_map_le,
-        ← hG_mass,
-        lintegral_eq_mul_lintegral_map (map_mul_volume (η * u⁻¹)) (modulus_ne_zero _)
-          (modulus_ne_top _),
-        lintegral_map]
-    · have h_cancel (a : A) : star u.val * (star u⁻¹.val * a) = a := by simp [← mul_assoc,
-      ← star_mul]
-      simpa [damped, smul_mulVec, mul_pow, ENNReal.mul_div_right_comm, ENNReal.div_self,
-        mul_assoc, h_cancel] using
-        mul_le_mul_right (lintegral_damped_fourier_le (η.val * u⁻¹.val) hG hG_int hG_pos hf hf_meas)
-          ((P.modulus u)⁻¹ ^ card ι)
-    -- the side goals: measurability, and the determinant is a unit
-    any_goals fun_prop
-    all_goals simp [IsUnit.pow]
+      Tendsto (Place.dampedFourierNorm η G f · v) (nhds 0)
+        (nhds (‖∫ w, P.ψ (η * star v ⬝ᵥ w) * f w‖ₑ ^ 2)) :=
+    Continuous.tendsto' (by fun_prop) 0 _ (by simp [dampedFourierNorm, eNorm, hG_zero])
+  have h_unit (u : Aˣ) : ∫⁻ v : ι → A, Place.dampedFourierNorm η G f u v ≤
+      (P.kernelBound / P.modulus η) ^ card ι * ∫⁻ w : ι → A, ‖f w‖ₑ ^ 2 :=
+    Place.lintegral_dampedFourierNorm_le η hG hG_int hG_pos hG_mass hf hf_meas u
   grw [lintegral_mono fun v ↦ (h_limit v).liminf_eq.ge, lintegral_liminf_le (by fun_prop)]
   exact liminf_le_of_frequently_le'
     ((mem_closure_iff_frequently.1 (dense_of_ae ae_isUnit 0)).mono (Set.forall_mem_range.2 h_unit))
