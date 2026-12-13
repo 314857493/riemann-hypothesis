@@ -439,6 +439,8 @@ lemma iCoord_mul_lAdelic : D.iCoord * D.lAdelic = 0 := by
   rw [← Matrix.mul_assoc D.iᴴ V.J, D.gram_il]
   simp
 
+/-- Pulls back the Gram identity `V₀.xᴴ J₀ V₀.x = stdForm E s₀` along the isometric embedding
+`D.i`, showing that `D.iCoord` is a left inverse to `D.iAdelic`. -/
 lemma iCoord_mul_iAdelic : D.iCoord * D.iAdelic = 1 := by
   have h_point₀ : V₀.x.valᴴ * (V₀.J.map toAdele * V₀.x.val) = stdForm E s₀ := by
     rw [← Matrix.mul_assoc, V₀.gram_point]
