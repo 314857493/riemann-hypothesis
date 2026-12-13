@@ -8,7 +8,7 @@ import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Analysis.Complex.UpperHalfPlane.Schwarz
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.TransvectionFactorization.Basic
-import TauCeti.Analysis.Normed.Group.Basic
+public import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.LinearAlgebra.Matrix.Triangular
 public import Lib.Weil.DualPair.HolomorphicData
 import Lib.Adelic.Unitary.RationalPoints
@@ -171,37 +171,14 @@ lemma norm_I_le_of_periodic {f : ℍ → ℂ} {M : ℝ} (f_per : Periodic (f ∘
   simpa using TauCeti.UpperHalfPlane.norm_sub_le_mul_exp_of_periodic (c := 0) one_pos f_per f_hol
     f_zero (by simpa using f_bdd) UpperHalfPlane.I
 
-/-- A peak of a bounded function is a point where its modulus exceeds half of its supremum. -/
-structure IsPeak {X : Type} (F : X → ℂ) (x : X) : Prop where
-  /-- The function is bounded. -/
-  bddAbove : BddAbove (Set.range fun y : X ↦ ‖F y‖)
-  /-- The modulus at `x` exceeds half of the supremum. -/
-  half_lt : (⨆ y : X, ‖F y‖) / 2 < ‖F x‖
-
-namespace IsPeak
-
-variable {X : Type} {F : X → ℂ} {x : X} (hx : IsPeak F x)
-include hx
-
-/-- At a peak `x` of `F`, every value `‖F y‖` is at most twice `‖F x‖`. -/
-lemma norm_le (y : X) : ‖F y‖ ≤ 2 * ‖F x‖ := by
-  linarith [le_ciSup hx.bddAbove y, hx.half_lt]
-
-/-- A function `F` does not vanish at a peak `x`. -/
-lemma ne_zero : F x ≠ 0 :=
-  norm_pos_iff.1 (by linarith [le_ciSup hx.bddAbove x, hx.half_lt])
-
-/-- Any point `y` where `‖F y‖ ≥ ‖F x‖` for a peak `x` is also a peak of `F`. -/
-lemma of_norm_le {y : X} (hxy : ‖F x‖ ≤ ‖F y‖) : IsPeak F y :=
-  ⟨hx.bddAbove, hx.half_lt.trans_le hxy⟩
-
-end IsPeak
+/-- A peak of a bounded complex-valued function is a point where its modulus exceeds half of its
+supremum. -/
+abbrev IsPeak {X : Type*} (F : X → ℂ) (x : X) : Prop := TauCeti.IsPeak F x
 
 /-- A nonzero bounded function has a peak. -/
 lemma exists_isPeak {X : Type} {F : X → ℂ} {C : ℝ} (hF : ∀ x : X, ‖F x‖ ≤ C)
-    (hF₀ : F ≠ 0) : ∃ x : X, IsPeak F x := by
-  obtain ⟨x, hx⟩ := TauCeti.exists_isPeak ⟨C, Set.forall_mem_range.2 hF⟩ hF₀
-  exact ⟨x, hx.bddAbove, hx.half_lt⟩
+    (hF₀ : F ≠ 0) : ∃ x : X, IsPeak F x :=
+  TauCeti.exists_isPeak ⟨C, Set.forall_mem_range.2 hF⟩ hF₀
 
 variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] {s : n → ℤˣ}
 
