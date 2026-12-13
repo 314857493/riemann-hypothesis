@@ -65,7 +65,8 @@ Below, `B` is an action of `G` on `W` with multiplier `Δ` and cocycle `c`
 
 * `New.Heisenberg.IsVacuum.weilOp`: the operator v ↦ Δ(g) ∫ v(y) ρ(gy) vac dμ(y).
 * `New.Heisenberg.IsVacuum.integrated_moveBy_vacElem_eq_smul`: a nonzero overlap with the vacuum
-  determines a unitary intertwining operator.
+  determines an intertwining operator that has the vacuum in its image and preserves its pairings
+  with the vacuum.
 * `New.Heisenberg.IsVacuum.cocycleRadical`: the elements s with c(g, s) = 1 for all g, a subgroup.
 -/
 
