@@ -115,6 +115,8 @@ namespace DiscreteSeries
 
 variable {𝔰 : Shape} {ε : 𝔰.BesselIndex → ℤˣ}
 
+/-- Because `isotropicCols` embeds the `ϱ` isotropic coordinates via the identity and puts zeros
+elsewhere, left-multiplying `N` keeps row `a` unchanged and zeros out all non-isotropic rows. -/
 private lemma isotropicCols_mul_apply {m : Type*} (N : Matrix (Fin 𝔰.ϱ) m ℂ)
     (i : 𝔰.BesselIndex) (b : m) :
     (𝔰.isotropicCols * N) i b = match i with
