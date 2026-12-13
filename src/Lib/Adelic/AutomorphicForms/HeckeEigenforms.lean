@@ -187,11 +187,10 @@ lemma rightRegular_deltaFun (x : G) (v : W) (k : K) :
     simp [Finset.ext_iff, mem_transporter, ← mul_assoc, K.mul_mem_cancel_right k.property]
   rw [rightRegular_apply_apply, Pi.smul_apply, deltaFun_apply, deltaFun_apply, h_set, smul_sum]
   refine sum_congr rfl fun γ hγ ↦ ?_
-  -- Right multiplication by `k` contributes exactly the factor `χ k`.
   have h := mem_transporter.mp hγ
-  rw [← mul_assoc, dite_eq_left (K.mul_mem h k.property), dite_eq_left h, smul_comm (χ k),
-    ← mul_smul, ← map_mul]
-  rfl
+  have h_char : χ ⟨x⁻¹ * e γ * y * k, K.mul_mem h k.property⟩ = χ k * χ ⟨x⁻¹ * e γ * y, h⟩ :=
+    (map_mul χ ⟨_, h⟩ k).trans (mul_comm _ _)
+  rw [← mul_assoc, dite_eq_left (K.mul_mem h k.property), dite_eq_left h, h_char, mul_smul]
 
 omit o in
 /-- The function `deltaFun e ρ χ x v` is left equivariant under `Γ`. -/
