@@ -370,19 +370,18 @@ private lemma gram_mul_fromCols_eq :
         using hP.gram_eq_zero a b (not_and_or.1 h)
   rw [gram_mul, p.gram_eq]
   simp only [conjTranspose_fromCols_eq_fromRows_conjTranspose, fromRows_mul, mul_fromCols]
-  rw [hP.isometry, hP.orthogonal, hP.vec_orthogonal, h_frame, signMatrix_one]
-  refine congrArg₂ fromCols (congrArg₂ fromRows ?_ ?_) (congrArg₂ fromRows ?_ rfl)
-  · rw [Matrix.mul_assoc 𝔰.definiteColsᴴ, mul_inclMatrix, conjTranspose_inclMatrix_mul]
-    ext i j
-    simp [Shape.J₁, splitGram, middleGram, Matrix.one_apply]
-  · rw [Matrix.mul_assoc 𝔰.frameColsᴴ, mul_inclMatrix, conjTranspose_inclMatrix_mul]
-    ext a j
-    refine Fin.lastCases ?_ (fun c ↦ ?_) a <;>
-      simp [Shape.besselFrame, Shape.J₁, splitGram, middleGram]
-  · rw [Matrix.mul_assoc 𝔰.definiteColsᴴ, mul_inclMatrix, conjTranspose_inclMatrix_mul]
+  have h_orth : 𝔰.definiteColsᴴ * 𝔰.J₁ * 𝔰.frameCols = 0 := by
+    rw [Matrix.mul_assoc 𝔰.definiteColsᴴ, mul_inclMatrix, conjTranspose_inclMatrix_mul]
     ext i b
     refine Fin.lastCases ?_ (fun c ↦ ?_) b <;>
       simp [Shape.besselFrame, Shape.J₁, splitGram, middleGram]
+  rw [hP.isometry, hP.orthogonal, hP.vec_orthogonal, h_frame, signMatrix_one]
+  refine congrArg₂ fromCols
+    (congrArg₂ fromRows ?_ (orthogonal_symm IsHermitianInvolution.isHermitian.eq h_orth).symm)
+    (congrArg₂ fromRows h_orth.symm rfl)
+  rw [Matrix.mul_assoc 𝔰.definiteColsᴴ, mul_inclMatrix, conjTranspose_inclMatrix_mul]
+  ext i j
+  simp [Shape.J₁, splitGram, middleGram, Matrix.one_apply]
 
 /-- For a position (`IsPosition`) of `H = U(X₀)` in `U(ε)` given by `v` and `i₀` in which the
 last column of `v` has norm `-1` for `signMatrix ε`, there is an element `x` in `G₁` such that
