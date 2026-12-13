@@ -553,9 +553,11 @@ private lemma exists_spanning_matrix_of_basis {P : Submodule c.S (d → Ainf)} {
     Submodule.span_mono (Set.range_comp_subset_range e q) h_span_b
   obtain ⟨s, hs⟩ : ∃ s : d → c.S, ∑ i : d, s i • q i = j :=
     (Submodule.mem_span_range_iff_exists_fun _).mp h_span
+  have h_vals : ∑ i : d, s i • ((q i : P) : d → Ainf) = j.val := by
+    simpa using congrArg Subtype.val hs
   refine ⟨s, ?_⟩
   rw [mulVec_transpose, vecMul_eq_sum]
-  simpa using! congrArg Subtype.val hs
+  simpa using! h_vals
 
 /-- Let `U` over `B⁺` be a period matrix of height `h` with Frobenius factor `v`. The `x` over
 `A_inf` for which `U y = E ^ h x` has a solution `y` with entries in `S_B` (`c.bicommutant`) form
