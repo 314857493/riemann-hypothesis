@@ -410,6 +410,7 @@ lemma IsChainDatum.gaugeLe_compositeLift_of_isFullMark (hΨ : IsChainDatum ϑ Ψ
     GaugeLe 1 (p ^ (2 * D.loss p - D.gain p)) (compositeLift ϑ Ψ φ) := by
   have h_loss : 0 ≤ D.loss p := le_trans (by positivity) (D.le_loss p)
   obtain ⟨Ψ', hΨ', h_eq⟩ := hΨ.exists_isWeakChainDatum_compositeLift_eq
+  -- Write `φ = Y ^ m u + p ^ j_p • v` with integral source forms `u` and `v`.
   obtain ⟨_, ⟨u, hu, rfl⟩, _, ⟨v, hv, rfl⟩, rfl⟩ := mem_sup.1 hφ
   rw [h_eq, map_add]
   have h_mark := hΨ'.gaugeLe_restrictedChain_of_isMarked hQ hu hΛ.toIsMarked
