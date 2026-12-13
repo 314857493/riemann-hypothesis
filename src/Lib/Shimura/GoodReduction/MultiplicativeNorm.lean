@@ -103,6 +103,7 @@ lemma normShift_comm (x y : V) :
   simp [normalizedShift, h.isAppellHumbert.thetaShift_comm x]
   module
 
+/-- The multiplier squares to one on the lattice: `h.multiplier l ^ 2 = 1` for `l ∈ L`. -/
 lemma multiplier_sq (l : V) (hl : l ∈ L) : h.multiplier l ^ 2 = 1 :=
   h.isAppellHumbert.exp_riemannForm_pow_eq_one (nsmul_mem (h.map_mem β l hl) 1) (nsmul_mem hl 1)
 
