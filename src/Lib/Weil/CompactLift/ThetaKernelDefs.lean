@@ -213,10 +213,9 @@ lemma coe_map_conj_inv_eq_transpose (u : USign (1 : n → ℤˣ)) :
     (u.val⁻¹.map (starRingEnd ℂ)).val = uᵀ := by
   -- For the identity form the inverse of `u` is its conjugate transpose.
   have h_inv : ((u.val⁻¹ : GL n ℂ) : Matrix n n ℂ) = ((u.val : GL n ℂ) : Matrix n n ℂ)ᴴ := by
-    simpa [signMatrix_one] using U.coe_inv (signMatrix_mul_self (ε := (1 : n → ℤˣ))) u
-  change ((u.val⁻¹ : GL n ℂ) : Matrix n n ℂ).map (starRingEnd ℂ) = uᵀ
-  ext i j
-  simp [h_inv]
+    simpa [signMatrix_one] using U.form_mul_inv_eq u
+  change ((u.val⁻¹ : GL n ℂ) : Matrix n n ℂ)ᴴᵀ = uᵀ
+  rw [h_inv, conjTranspose_conjTranspose]
 
 omit [DecidableEq n] [DecidableEq n'] in
 /-- For a covector A, a vector ξ and a power series F, A paired with the Schur jet matrix of F
@@ -234,8 +233,7 @@ private lemma of_sum_mul_mul_eq_transpose_mul_transpose {R : Type*} [CommSemirin
     (of fun (b : m₁) (c : m₂) ↦ ∑ i : m₁, ∑ j : m₂, A i b * (B c j * W i j)) =
       Aᵀ * (of W * Bᵀ) := by
   ext b c
-  simp only [of_apply, Matrix.mul_apply, transpose_apply, Finset.mul_sum]
-  exact sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ by ring
+  simp only [of_apply, Matrix.mul_apply, transpose_apply, Finset.mul_sum, mul_comm]
 
 section LiftWeight
 
