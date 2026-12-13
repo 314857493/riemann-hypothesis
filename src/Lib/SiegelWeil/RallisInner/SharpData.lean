@@ -192,11 +192,13 @@ private lemma mem_and_vacuumCoeff_eq {k : Gf E n} (hk : k ∈ stdLevel E n ⊓ G
     hF.weilMatrixCoeff_integrated_mul 0 vacVector 1 (one_mem _) (stdLevel_le_localLevel hk.1)
   rw [mul_one, ite_eq_left (one_mem _)] at h₁
   rw [one_mul] at h₂
-  have h := h₁.symm.trans h₂
+  have h : r * vacuumCoeff (card m) b k * dataInner (S.hom T) F F =
+      r * vacuumCoeff (card m) b (1 : Gf E n) *
+        (if k ∈ J ⊓ stdLevel E n then dataInner (S.hom T) F F else 0) := h₁.symm.trans h₂
   have h_real : r ≠ 0 := by simp [r, Prod.mk_one_one, Fock.realVac]
   split_ifs at h with hJ
   · exact ⟨hJ.1, mul_left_cancel₀ h_real (mul_right_cancel₀ hF.self_ne_zero h)⟩
-  · simp [r, Prod.mk_one_one, Fock.realVac, vacuumCoeff, finMultiplier_ne_zero, hF.self_ne_zero] at h
+  · simp [h_real, vacuumCoeff, finMultiplier_ne_zero, hF.self_ne_zero] at h
 
 /-- Let `b` have weight `γ'` and tame part `ψ`, and let `F` be sharp for `J` off `S₀` (see
 `IsSharp`). Then `J` contains every point of `stdLevel E n`, the stabiliser in `G_f` of `Ô ^ n`,
