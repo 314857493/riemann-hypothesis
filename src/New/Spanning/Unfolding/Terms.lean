@@ -433,9 +433,14 @@ lemma _root_.New.NormOnePairOccursFrom.ratToInf (v : InfinitePlace E) {j : ℕ}
   have hd : d (𝔰.besselFrame a) = 1 := by simp [d, basisScale_ne_zero]
   refine ⟨d ∘ 𝔰.besselFrame * Φ v ∘ x, d ∘ 𝔰.besselFrame * Φ v ∘ y, ?_, ?_⟩
   · ext i
-    refine Eq.trans ?_ (frameImage_ratToInf_mulVec γ v (𝔰.besselFrame a) i y).symm
-    simpa [d, Function.comp_def, Pi.mul_def, hxy] using
-      frameImage_ratToInf_mulVec (S := S) 1 v (𝔰.besselFrame a) i x
+    calc (frameImage (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) *ᵥ
+          (d ∘ 𝔰.besselFrame * Φ v ∘ x)) i
+        = d i * Φ v ((frameImage (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) *ᵥ x) i) := by
+          simpa [d, Function.comp_def, Pi.mul_def] using
+            frameImage_ratToInf_mulVec (S := S) 1 v (𝔰.besselFrame a) i x
+      _ = d i * Φ v ((frameImage γ.val.val *ᵥ y) i) := by rw [hxy]
+      _ = (frameImage (S.ratToInf γ v).val.val *ᵥ (d ∘ 𝔰.besselFrame * Φ v ∘ y)) i :=
+          (frameImage_ratToInf_mulVec γ v (𝔰.besselFrame a) i y).symm
   · simp +contextual [hd, hxa, hya, h_above]
 
 /-- If γ is a term over (c, r, c'), then the matrix of h_c⁻¹ γ h_c' in the lattice basis is
