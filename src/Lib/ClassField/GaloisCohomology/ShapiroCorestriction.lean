@@ -151,7 +151,10 @@ lemma shapiro_H0 (F : (M.funModule U).H0) :
 
 /-- Shapiro's lemma in degree one, injectivity. If the restriction to `U` of a 1-cocycle `F` with
 values in the functions `Γ ⧸ U → M`, evaluated at the coset `U`, is the coboundary of `m`, then
-`F` is a coboundary. -/
+`F` is a coboundary.
+
+This is a special case of [Neukirch, Schmidt and Wingberg, *Cohomology of Number Fields*
+(Chapter I, §6, Proposition (1.6.4) (Shapiro's lemma))][neukirch-schmidt-wingberg2008]. -/
 lemma shapiro_H1 (F : Z1 (M.funModule U).ρ) (m : M.V)
     (h_cob : ∀ u : U.toSubgroup, F.val u ⟦1⟧ = M.ρ u m - m) :
     ∃ n : (M.funModule U).V, ∀ g : Γ, F.val g = ρ (M.funModule U) g n - n := by
@@ -170,7 +173,10 @@ lemma shapiro_H1 (F : Z1 (M.funModule U).ρ) (m : M.V)
 
 /-- Shapiro's lemma in degree two, injectivity: for U open in the compact group Γ, the map
 H²(Γ, Fun(Γ/U, M)) → H²(U, M), restriction followed by evaluation at the trivial coset, is
-injective. -/
+injective.
+
+This is a special case of [Neukirch, Schmidt and Wingberg, *Cohomology of Number Fields*
+(Chapter I, §6, Proposition (1.6.4) (Shapiro's lemma))][neukirch-schmidt-wingberg2008]. -/
 lemma shapiroH2_injective : Injective (M.shapiroH2 U) := by
   -- With a section `s` of `Γ → Γ ⧸ U`, let `t x g = (s x)⁻¹ * g * s (g⁻¹ • x)` in `U`. If the
   -- image of the cocycle `F` is the coboundary of `c`, then `F` is the coboundary of `b` below.
@@ -213,7 +219,10 @@ lemma index_smul_eq_sum_const (m : M.V) : U.index • m = M.sum U fun _ : Γ ⧸
 
 /-- Corestriction after restriction is multiplication by the index. If `β` is a class with values
 in the functions `Γ ⧸ U → M` whose Shapiro image is the restriction of `α` to `U`, then summing
-`β` over the cosets gives `[Γ : U] α`. -/
+`β` over the cosets gives `[Γ : U] α`.
+
+This is a special case of [Neukirch, Schmidt and Wingberg, *Cohomology of Number Fields*
+(Chapter I, §5, Corollary (1.5.7))][neukirch-schmidt-wingberg2008]. -/
 lemma mapH2_sum_eq_index_smul (β : New.H2 (M.funModule U).ρ) (α : M.H2) :
     M.resH2 U α = M.shapiroH2 U β → (M.sum U).mapH2 β = U.index • α := by
   refine α.ind' fun x h_res ↦ ?_

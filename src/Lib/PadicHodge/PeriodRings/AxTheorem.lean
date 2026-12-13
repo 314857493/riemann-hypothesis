@@ -232,7 +232,10 @@ lemma pow_le_norm_aeval {K L : Type*} [Field K] [IsAlgClosed K] [NormedField L] 
 
 /-- Ax's theorem (a known result), the nontrivial inclusion of the Ax–Sen–Tate theorem: let `J` be
 a subgroup of `G_p`. Every `x ∈ ℂ_p` fixed by `J` lies in the closure of the image, under the
-inclusion `coe'` of `ℚ̄_p` into its completion `ℂ_p`, of the fixed field of `J` in `ℚ̄_p`. -/
+inclusion `coe'` of `ℚ̄_p` into its completion `ℂ_p`, of the fixed field of `J` in `ℚ̄_p`.
+
+This is a special case of [Fontaine and Ouyang, *Theory of p-adic Galois representations*
+(Proposition 3.8, p. 43)][fontaine-ouyang]. -/
 lemma ax_mem_closure_fixedField (J : Subgroup (Gp p)) {x : ℂ_[p]} (hx : ∀ g ∈ J, g • x = x) :
     x ∈ closure (coe' '' fixedField J) := by
   -- this is Tau Ceti's `PadicComplex.fixedPoints_eq_closure_fixedField`

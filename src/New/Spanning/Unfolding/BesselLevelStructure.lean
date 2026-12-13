@@ -635,6 +635,7 @@ lemma forall_selfDualChar_mul_eq_one_iff (a : 𝔸f E) :
   simp [← IsScalarTower.algebraMap_apply]
   exact ⟨fun h ↦ by simpa using h 1, fun ha r ↦ mul_mem (coe_mem_Ô r) ha⟩
 
+/-- The self-dual character `S.selfDualChar` is trivial on `Ô E`. -/
 lemma selfDualChar_eq_one_of_mem (x : 𝔸f E) (hx : x ∈ Ô E) : S.selfDualChar x = 1 := by
   simpa using (S.forall_selfDualChar_mul_eq_one_iff x).2 hx 1
 

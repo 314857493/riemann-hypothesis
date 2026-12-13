@@ -891,7 +891,6 @@ lemma sum_slice_eq_zero_of_mem_falseLiftsAt {w : FinPlace D.E} {hw : star w ≠ 
       (cartanProduct (splittingV j ϑ).ε 1 y (star (kernelVector (D.descentPair ϑ j) b
         (D.descentPair ϑ j).chosenModulusSq Ψ (D.descentPair ϑ j).colsMinus g c.out)))
       (Ξ (U.block (splittingV j ϑ).ε (h, c.out) * L.point)) = 0 := by
-  obtain ⟨⟨hΞ_range, hΞ_ker⟩, hΞ_orth⟩ := hΞ
   have h_gap : 2 * card D.RowIndex + 2 * card (FirstFactorIndex j) + 3 < card
     (D.RowIndex ⊕ Fin D.t) := by
     rw [D.card_rowIndex_sum_fin, D.card_rowIndex, card_firstFactorIndex]
@@ -903,9 +902,10 @@ lemma sum_slice_eq_zero_of_mem_falseLiftsAt {w : FinPlace D.E} {hw : star w ≠ 
         (star (kernelVector (D.descentPair ϑ j) b (D.descentPair ϑ j).chosenModulusSq Ψ
           (D.descentPair ϑ j).colsMinus g h'))) Ξ) = 0 :=
     (splittingV j ϑ).stdClassSum_inner_productForm_eq_zero (D.fitsParams_descentPair ϑ j)
-      (tamePart_twistPlace_ne_one j ϑ) (hyperplaneSum_apply_eq_zero j ϑ hΞ_range)
-      (normalizedDescent_eq_zero_of_mem_orthogonal j ϑ hΞ_range hΞ_orth) hΞ_ker h_gap
-      D.ideal_untwistedModulus_eq_span L h y b Ψ g
+      (tamePart_twistPlace_ne_one j ϑ)
+      (.of_mem_falseLiftsAt (fun _ ↦ hyperplaneSum_apply_eq_zero j ϑ)
+        (fun _ ↦ normalizedDescent_eq_zero_of_mem_orthogonal j ϑ) hΞ)
+      h_gap D.ideal_untwistedModulus_eq_span L h y b Ψ g
   -- The level `J (ϖ²)` on `V°` is sufficiently small, so the class sum is a plain sum.
   have h_small (h' : Gf D.E D.SecondFactorIndex) :
       classAut stdRatPoints (principalLevel D.SecondFactorIndex (D.piM ^ 2)) h' = ⊥ :=

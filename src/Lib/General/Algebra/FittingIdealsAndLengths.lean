@@ -585,6 +585,7 @@ ideal `I`, the Fitting ideal of `N ⊔ I • ⊤` is contained in `fittingIdeal 
 
 This is one inclusion of the base change property of Fitting ideals along `R → R ⧸ I`, stated
 inside `R`. -/
+@[stacks 07ZA "(3), a special case"]
 lemma fittingIdeal.sup_smul_top_le {I : Ideal R} :
     fittingIdeal (N ⊔ I • ⊤) ≤ fittingIdeal N ⊔ I := by
   -- Write each row of `B` as `n i + m i` with `n i ∈ N` and `m i ≡ 0` modulo `I`; then

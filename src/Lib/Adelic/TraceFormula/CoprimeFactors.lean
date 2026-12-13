@@ -200,12 +200,9 @@ def columnSpace (a : Matrix n n k) : Set (Matrix n n k) := Set.range fun M : Mat
 /-- If `a u = g b` with `u` and `g` invertible, then `g` moves the image of `b` onto that of `a`. -/
 lemma columnSpace_eq_smul (g u : GL n k) (h_eq : a * u.val = g.val * b) :
     columnSpace a = g • columnSpace b := by
-  ext M
-  constructor
-  · rintro ⟨N, rfl⟩
-    exact ⟨b * (u⁻¹.val * N), Set.mem_range_self _, by simp [← mul_assoc, ← h_eq]⟩
-  · rintro ⟨M', ⟨N, rfl⟩, rfl⟩
-    exact ⟨u.val * N, by simp [← mul_assoc, h_eq]⟩
+  rw [columnSpace, columnSpace, Set.smul_set_range,
+    ← u.mulLeft_bijective.surjective.range_comp (a * ·)]
+  simp [Function.comp_def, ← mul_assoc, h_eq]
 
 omit [DecidableEq n] in
 /-- An idempotent fixes the columns of every matrix with the same image. -/
@@ -419,13 +416,13 @@ lemma ofSplitPlace_conj_eq_mul {y : Gf E n} {a b : GL n (LocField w)}
   set c : Gf E n := y * (ofSplitPlace hw g)⁻¹ with hc
   have hc_trivial : c ∈ Gf.trivialOn n {w} :=
     Gf.mem_trivialOn.2 <| by simp [hc, hg, atPlace_ofSplitPlace]
-  have h_comm : Commute (ofSplitPlace hw a⁻¹) c :=
-    Gf.commute_supportedOn_trivialOn (ofSplitPlace_mem_supportedOn hw a⁻¹) hc_trivial
+  have h_comm : Commute (ofSplitPlace hw a) c :=
+    Gf.commute_supportedOn_trivialOn (ofSplitPlace_mem_supportedOn hw a) hc_trivial
   have hy : y = c * ofSplitPlace hw g := (inv_mul_cancel_right y _).symm
-  calc (ofSplitPlace hw a)⁻¹ * y * ofSplitPlace hw a = c * ofSplitPlace hw (a⁻¹ * (g * a)) := by
-        rw [hy, ← map_inv, ← mul_assoc, h_comm.eq, map_mul, map_mul, mul_assoc, mul_assoc]
-    _ = y * ofSplitPlace hw b := by
-        rw [← h_semiconj.eq, inv_mul_cancel_left, map_mul, ← mul_assoc, ← hy]
+  -- Combine the local semiconjugacy with commutation away from w.
+  rw [mul_assoc, inv_mul_eq_iff_eq_mul]
+  simpa only [map_mul, ← mul_assoc c, ← hy] using
+    (SemiconjBy.mul_right h_comm (h_semiconj.map (ofSplitPlace hw))).eq.symm
 
 variable (n) in
 /-- The elements of `Gf E n` whose component at `w` has characteristic polynomial `P`. -/

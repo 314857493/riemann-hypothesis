@@ -297,7 +297,9 @@ end LocalUnitSubgroup
 characteristic 0 and `O = New.valRingBelow L A` a discrete valuation ring with finite residue field
 (`New.IsLocalGalois Γ L A`). Let `l ≠ 0` and let `Y` be an additive group isomorphic to `Lˣ` (by
 `y`). For multiplication by `l` on `Y`, the index `#(Y / l Y) / #Y[l]` (a) is not `0`, that is, both
-groups are finite; (b) equals `l · #(O / l O)`. -/
+groups are finite; (b) equals `l · #(O / l O)`.
+
+Reference: [Milne, *Class Field Theory* (Chapter VII, Proposition 6.8)][milne-cft2020]. -/
 lemma New.cokerKerIndex_local_units (hLocal : IsLocalGalois Γ L A) (l : ℕ) [NeZero l]
     {Y : Type} [AddCommGroup Y]
     (y : Y ≃+ Additive Lˣ) :

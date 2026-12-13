@@ -135,7 +135,10 @@ variable {R G M H N : Type*} [CommRing R] [Group G] [TopologicalSpace G] [AddCom
 instance (priority := 100) : ContinuousConstSMul R M := ⟨by fun_prop⟩
 
 /-- The continuous 1-cocycles of `ρ`: the `R`-submodule of continuous `f : G → M` with
-`f (g * h) = f g + ρ g (f h)`. -/
+`f (g * h) = f g + ρ g (f h)`.
+
+Reference: [Neukirch, Schmidt and Wingberg, *Cohomology of Number Fields*
+(Chapter I, §2, the group H^1(G, A), p. 15)][neukirch-schmidt-wingberg2008]. -/
 def Z1 : Submodule R (G → M) :=
   Submodule.mk (R := R)
     { carrier := {f : G → M | Continuous f ∧ ∀ g h : G, f (g * h) = f g + ρ g (f h)}
@@ -149,7 +152,10 @@ to `g ↦ ρ g m - m`. -/
 abbrev coboundaryMap : M →ₗ[R] G → M := LinearMap.pi fun g ↦ ρ g - LinearMap.id
 
 /-- The 1-coboundaries of `ρ`, as a submodule of the continuous 1-cocycles: the cocycles of the form
-`g ↦ ρ g m - m` for some `m : M`. -/
+`g ↦ ρ g m - m` for some `m : M`.
+
+Reference: [Neukirch, Schmidt and Wingberg, *Cohomology of Number Fields*
+(Chapter I, §2, the group H^1(G, A), p. 15)][neukirch-schmidt-wingberg2008]. -/
 def B1 : Submodule R (Z1 ρ) := (LinearMap.range (coboundaryMap ρ)).comap (Z1 ρ).subtype
 
 variable {ρ} in
@@ -186,7 +192,10 @@ continuous 1-cochains `G → M`.
 For a discrete module `A`, this explicit quotient is identified with the cohomology `A.H 2`,
 Mathlib's `continuousCohomology 2`, by `New.DiscreteModule.H2EquivH`. It stays a separate definition
 until the class field theory built on it (`cyclicClass`, `IsLocalArtin`, `localArtin`) moves onto Tau
-Ceti's, which waits on Tau Ceti. -/
+Ceti's, which waits on Tau Ceti.
+
+Reference: [Neukirch, Schmidt and Wingberg, *Cohomology of Number Fields*
+(Chapter I, §2, inhomogeneous cochains, p. 14)][neukirch-schmidt-wingberg2008]. -/
 @[instance_reducible]
 def H2 : Type _ := Z2 ρ ⧸ (B2 ρ).comap (Z2 ρ).subtype
   deriving AddCommGroup, Module R
@@ -760,12 +769,10 @@ lemma card_eq_mul_of_exact {A B C : Type*} [AddGroup A] [AddGroup B] [AddGroup C
 `π : N → P`, the number of elements of `N` is that of `M` times that of `P`. -/
 lemma IsShortExact.card_eq_card_mul_card {ι : M.Hom N} (h : M.IsShortExact ι π) :
     Nat.card N = Nat.card M * Nat.card P := by
-  obtain ⟨h_inj, h_exact, h_surj⟩ : Injective ι ∧ Exact ι π ∧ Surjective π := h
-  -- Count along `W = ⊤`: its preimage is all of `M` and, as `π` is onto, its image all of `P`.
-  have h_card : Nat.card (⊤ : AddSubgroup N) =
-      Nat.card (comap (ι : M →+ N) ⊤) * Nat.card (map (π : N →+ P) ⊤) :=
-    card_eq_mul_of_exact (ι : M →+ N) (π : N →+ P) h_inj h_exact ⊤
-  rwa [comap_top, map_top_of_surjective (π : N →+ P) h_surj, card_top, card_top, card_top] at h_card
+  obtain ⟨h_inj, h_exact, h_surj⟩ :
+      Injective (ι : M →+ N) ∧ Exact (ι : M →+ N) (π : N →+ P) ∧ Surjective (π : N →+ P) := h
+  rw [← card_ker_mul_card_of_surjective h_surj, h_exact.addMonoidHom_ker_eq,
+    ← Nat.card_congr (AddMonoidHom.ofInjective h_inj).toEquiv]
 
 /-- For an injective equivariant map `ι : M → N`, a function `f : Γ → M` is a continuous 1-cocycle
 as soon as `ι ∘ f` is one. -/

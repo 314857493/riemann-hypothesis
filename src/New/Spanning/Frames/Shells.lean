@@ -162,9 +162,8 @@ theorem Gauge.IsShell.setLIntegral_le {S : Set T.G} {height : ℝ≥0∞}
   have h_piece (Γ' : 𝒢) :
       F.headDensity j p q * ∫⁻ x in S ∩ Γ'.val.positionsOfSize, f x ∂F.groupMeasure ≤ B :=
     Γ.headDensity_mul_setLIntegral_inter_le Γ'.val hW hj hq (h_lambda Γ' Γ'.prop) h_gain
-  have h_cover : S ⊆ ⋃ Γ' : 𝒢, S ∩ Γ'.val.positionsOfSize := fun x hx ↦ by
-    obtain ⟨Γ', hΓ', h_close⟩ := Set.mem_iUnion₂.1 (h_subset hx)
-    exact Set.mem_iUnion.2 ⟨⟨Γ', hΓ'⟩, hx, h_close⟩
+  have h_cover : S ⊆ ⋃ Γ' : 𝒢, S ∩ Γ'.val.positionsOfSize := by
+    rw [← Set.inter_iUnion, Set.iUnion_subtype, Set.inter_eq_self_of_subset_left h_subset]
   have h_scale : Γ.loss ^ (1500000 * 𝔰.n ^ 3) * Γ.loss ^ (25000 * 𝔰.n ^ 2) * Γ.loss * Γ.loss ≤
       Γ.loss ^ (2 * 10 ^ 6 * 𝔰.n ^ 3) := by
     rw [← pow_add, ← pow_succ, ← pow_succ]

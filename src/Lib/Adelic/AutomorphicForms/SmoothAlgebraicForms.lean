@@ -208,7 +208,10 @@ variable {E : Type} {n : Type} [Field E] [CMType E] [Fintype n]
   [DecidableEq n] (V : Space E n 1) (κ : Weight E)
 
 /-- Algebraic modular forms of weight κ on a definite space V: functions f on G_f with open
-right stabiliser and f(γg) = ρ_κ(γ)f(g) for rational γ, ρ_κ = `New.Space.weightRep`. -/
+right stabiliser and f(γg) = ρ_κ(γ)f(g) for rational γ, ρ_κ = `New.Space.weightRep`.
+
+Reference: [Greenberg and Voight, *Lattice methods for algebraic modular forms on classical
+groups* (Definition 2.1)][greenberg-voight2014]. -/
 def Space.forms : Submodule ℂ (Gf E n → WeylIndex n κ.1 → ℂ) :=
   SmoothForm V.embFin (V.weightRep κ.1 κ.2)
 

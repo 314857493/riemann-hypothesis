@@ -126,17 +126,13 @@ lemma New.star_smul_sub_one_mul_one_add_smul_eq_neg {R n : Type} [CommRing R] [S
     [Fintype n] [DecidableEq n] {a v : R} (hav : a * v * v = v) (hv_star : star v = v)
     (γ : U (1 : Matrix n n R)) :
     star (v • (γ.val.val - 1)) * (1 + a • v • (γ.val.val - 1)) = -(v • (γ.val.val - 1)) := by
-  -- Expand with `γᴴ = γ⁻¹`, using `a * v * v = v` and `star v = v`.
-  have hgg : γ.val.valᴴ * γ.val.val = 1 := by
-    rw [← inv_val_eq_conjTranspose, ← Units.val_mul, ← Subgroup.coe_mul, inv_mul_cancel]
-    rfl
+  -- Use unitarity and absorb the extra scalar via `v * (a * v) = v`.
+  have hgg : star γ.val.val * γ.val.val = 1 := by
+    simpa using mem_unitaryGroupOf_iff.mp γ.prop
   have hvav : v * (a * v) = v := by rw [← mul_assoc, mul_comm v a, hav]
-  change (v • (γ.val.val - 1))ᴴ * (1 + a • v • (γ.val.val - 1)) = -(v • (γ.val.val - 1))
-  rw [conjTranspose_smul, conjTranspose_sub, conjTranspose_one, hv_star, smul_smul,
-    mul_add, mul_one, smul_mul_smul_comm, hvav, ← smul_add, sub_mul, mul_sub, one_mul, mul_one,
-    hgg, ← smul_neg]
-  congr 1
-  abel
+  rw [star_smul, hv_star, star_sub, star_one, smul_smul, mul_add, mul_one,
+    smul_mul_smul_comm, hvav, ← smul_add, mul_sub, mul_one, add_sub_cancel,
+    sub_mul, one_mul, hgg, ← neg_sub, smul_neg]
 
 /-- The two support conditions of `New.IsMatchingPair` for the indicator functions of a subgroup
 `L` of `G`. Let `Nm : G → G` map `L` into itself, and let `γ ∈ L` imply `a ∈ L`. Then the
@@ -455,7 +451,10 @@ the levels `0` and `m = u * M` (`star m = m`), commute with `star`, and fix some
 unitary `g` over `R` with `v • (g - 1)` over `O`, where `m * v = u` and `u * v = v`. Then (a) the
 cocycles in `L` split on the support of `u`, and (b) for any map `j : A → U 1`, the indicator of `L`
 and its pull-back along `j` form a matching pair (`New.IsMatchingPair`) for every `D` that holds the
-units `1 + ι (M * y)`. -/
+units `1 + ι (M * y)`.
+
+The proof follows [Scholze, *The Langlands-Kottwitz approach for some simple Shimura varieties*
+(Proposition 2.1, p. 5 (arXiv v2))][scholze2013]. -/
 lemma New.cocyclesSplit_and_isMatchingPair_of_congruence {O R n : Type} [CommRing O] [CommRing R]
     [Algebra O R] [StarRing O] {τ : O →+* O} {p : ℕ} {m c : O} (u : O) (hO : IsProfiniteRing O)
     (hτ_tame : IsTameAtLevel τ p 0) (hc : τ c = c) (h_unit : IsUnit (c - star c))

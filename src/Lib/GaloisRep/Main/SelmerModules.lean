@@ -1,5 +1,7 @@
 module
 
+import Mathlib.RingTheory.Ideal.Int
+import TauCeti.NumberTheory.RamificationInertia.Tower
 public import Mathlib.NumberTheory.DirichletCharacter.Basic
 public import Lib.General.Algebra.FittingIdealsAndLengths
 public import Lib.Adelic.Unitary.ComponentsAndBlockSums
@@ -82,6 +84,16 @@ def placesDividing (N : ℕ) : Set (FinPlace E) := {v : FinPlace E | ↑N ∈ v.
 
 /-- Only finitely many places of `E` divide the prime `ℓ`. -/
 instance : Fintype (placesDividing E ℓ) := (finite_natCast_mem ℓ).fintype
+
+open NumberField Ideal IsDedekindDomain.HeightOneSpectrum in
+/-- A number field `K` has at most `[K : ℚ]` places above a prime `l`. -/
+lemma ncard_placesDividing_le_finrank (K : Type) [Field K] [EmbeddedNumberField K] (l : ℕ)
+    [ThePrime l] : (placesDividing K l).ncard ≤ Module.finrank ℚ K := by
+  have hl : span {(l : ℤ)} ≠ ⊥ := by simp [NeZero.ne l]
+  grw [← RingOfIntegers.rank,
+    ← TauCeti.RamificationInertia.ncard_primesOver_le_finrank (span {(l : ℤ)})]
+  refine (Set.ncard_congr' (.trans (.subtypeEquivRight fun P ↦ ?_) (equivPrimesOver _ hl))).le
+  simp [placesDividing, map_span]
 
 variable {E} {G O O' n : Type _} [CommRing O] [CommRing O'] [Fintype n] [DecidableEq n] [Monoid G]
 

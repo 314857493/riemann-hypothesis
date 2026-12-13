@@ -61,6 +61,13 @@ character of the algebraic closure, with cuspidality, orthonormality, independen
 root and a degree bound. Hall polynomials are not covered. Source: J. A. Green, The characters of
 the finite general linear groups, Trans. AMS 80 (1955), Thms 2, 9, 12-14; for the ring on all
 matrices, Z. Chen, arXiv 2408.06191, Prop. 3.2.
+
+## References
+
+* [Chen, *Hopf algebra and the duality operation for 𝔤𝔩_n(𝔽_q)* (Proposition 3.2)][chen2024]
+* [Green, *The characters of the finite general linear groups* (Theorem 12, p. 439)][green1955]
+* [Green, *The characters of the finite general linear groups* (Theorem 13, p. 439)][green1955]
+* [Green, *The characters of the finite general linear groups* (Theorem 14, p. 443)][green1955]
 -/
 
 @[expose] public section

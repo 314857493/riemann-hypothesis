@@ -74,7 +74,10 @@ variable {k V K : Type*} [Field k] [Finite k] [AddCommGroup V] [Module k V] [Mod
 /-! ### The inverse of the constant function -/
 
 /-- `μ` is inverse to `New.Hall.constOne`; at `g` this reads: the sum of `μ (g|W)` over the stable
-subspaces `W` is `1` in dimension `0` and `0` otherwise. -/
+subspaces `W` is `1` in dimension `0` and `0` otherwise.
+
+Reference: [Krasula, *Möbius function and modules with finitely many submodules*
+(Definition 20)][krasula2024]. -/
 lemma moebius_mul_constOne : moebius * constOne = (1 : Hall k) := by grind [isUnit_constOne]
 
 private lemma hallEquiv_moebius :
@@ -90,7 +93,10 @@ private lemma hallEquiv_mulMoebius :
   rw [← hallEquiv_moebius]
   rfl
 
-/-- An endomorphism at whose class `μ` does not vanish is semisimple. -/
+/-- An endomorphism at whose class `μ` does not vanish is semisimple.
+
+Reference: [Krasula, *Möbius function and modules with finitely many submodules*
+(Lemma 23)][krasula2024]. -/
 lemma isSemisimple_of_moebius_ne_zero (h_mu_ne : moebius (simClassOf g) ≠ 0) : g.IsSemisimple := by
   apply Module.End.isSemisimple_of_moebius_ne_zero g
   rwa [← hallEquiv_moebius, hallEquiv_apply, simClassEquiv_symm_ofEnd]
@@ -143,7 +149,10 @@ private lemma hallEquiv_greenCuspidal :
     simp [mulMoebius, ← hβ, ← hallEquiv_moebius]).symm
 
 /-- The induction product of `New.Hall.greenCuspidal k η` with the constant function
-`New.Hall.constOne` is minus the eigenvalue sum `New.Hall.brauerLift k η`. -/
+`New.Hall.constOne` is minus the eigenvalue sum `New.Hall.brauerLift k η`.
+
+Reference: [Springer, *Relèvement de Brauer et représentations paraboliques de GL_n(𝔽_q) (d'après
+G. Lusztig)* (1.6 Théorème, formula (2), p. 92)][springer1975]. -/
 @[simp]
 lemma greenCuspidal_mul_constOne : greenCuspidal k η * constOne = -brauerLift k η := by
   refine hallEquiv.injective ?_
@@ -258,7 +267,10 @@ lemma moebius_and_greenCuspidal_lsmul (η : K → ℂ) :
     simpa [← Hall.hallEquiv_greenCuspidal] using h
 
 /-- Let F = k[z] have Q elements and let V be an F-space of dimension d. At multiplication by z
-on V, μ = 𝟙⁻¹ takes the value N(0), where N = ∏_{0≤i<d} (X − Q^i). -/
+on V, μ = 𝟙⁻¹ takes the value N(0), where N = ∏_{0≤i<d} (X − Q^i).
+
+This is a special case of [Krasula, *Möbius function and modules with finitely many submodules*
+(Lemma 27)][krasula2024]. -/
 lemma moebius_simClassOf_lsmul :
     moebius (simClassOf (lsmul k k V z.gen)) =
       (nodal (range (finrank F V)) fun i : ℕ ↦ ((Nat.card F ^ i : ℕ) : ℂ)).eval 0 :=

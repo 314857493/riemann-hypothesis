@@ -235,7 +235,10 @@ multiplicatively), with open kernel and killed by `p`; it need not be trivial on
 continuous character `χ` of the absolute Galois group, killed by `p`, has `χ ∘ Art = ψ` on the
 ideles `New.locIdele u x` with single component `x` at `u`. This holds for all `x` if `u ∈ S`, and
 for local units `x` (`v x = 1`) if the norm `u.q` of `u` (the size of its residue field) is not
-prime. -/
+prime.
+
+This is a special case of [Milne, *Class Field Theory*
+(Chapter VIII, Theorem 2.4 (Grunwald-Wang))][milne-cft2020]. -/
 lemma grunwald [IsTotallyComplex E] {p : ℕ} {S : Set (FinPlace E)} (hp : p.Prime)
     (hS : Set.Finite S) (ψ : (𝔸f E)ˣ →* Multiplicative QZ) (hψ_open : ψ.ker.IsOpen)
     (hψ_pow : ∀ a : (𝔸f E)ˣ, ψ a ^ p = 1) :

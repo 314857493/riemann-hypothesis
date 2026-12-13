@@ -49,11 +49,8 @@ lemma exists_auerbach {K U A L ι : Type*} [Field K] [AddCommGroup U] [Module K 
     ∃ (S : ι → A) (z : Basis ι K U),
       (∀ k : ι, z.coord k = ℓ (S k)) ∧ ∀ (a : A) (k : ι), ‖φ (ℓ a (z k))‖ ≤ 1 := by
   classical
-  have : Finite ι := Module.Finite.finite_basis b
-  let := Fintype.ofFinite ι
   obtain ⟨a, z₀, h_dual, h_bound⟩ := φ.exists_auerbachBasis ℓ hℓ_cont h_sep
-  let e : Fin (Module.finrank K U) ≃ ι :=
-    (Fintype.equivFinOfCardEq (Module.finrank_eq_card_basis b).symm).symm
+  let e := z₀.indexEquiv b
   refine ⟨a ∘ e.symm, z₀.reindex e, fun k ↦ ?_, fun x k ↦ ?_⟩
   · refine (z₀.reindex e).ext fun j ↦ ?_
     simp [h_dual, Finsupp.single_apply, eq_comm]

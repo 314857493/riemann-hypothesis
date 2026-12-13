@@ -52,6 +52,13 @@ multiplicative map into the part of weight h is built, from the torsor of lifts 
 the kernel of Fontaine's map, and bijectivity is not proved. Source: Scholze, p-adic Hodge theory
 for rigid-analytic varieties, Forum Math. Pi 1 (2013), Cor. 1.8; the construction follows Bhatt, The
 Hodge–Tate decomposition via perfectoid spaces, Arizona Winter School 2017, §3.4.
+
+## References
+
+* [Zavyalov, *Poincaré duality in abstract 6-functor formalisms* (Theorem 3.3.3)][zavyalov2023]
+* [Zavyalov, *Poincaré duality in abstract 6-functor formalisms*
+  (Application 1.3.4 (4))][zavyalov2023]
+* [Bhatt, *The Hodge-Tate decomposition via perfectoid spaces* (§3.4)][bhatt2017]
 -/
 
 @[expose] public section

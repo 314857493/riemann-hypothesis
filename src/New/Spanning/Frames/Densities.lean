@@ -294,11 +294,18 @@ theorem Gauge.hasMatrixSize_of_ne_zero {p : ℕ → Aˣ} {W : T.G → EuclideanS
   have h_near : F.IsNear 𝔰.ϱ ((weylElem 𝔰.ϱ p)⁻¹ * y) :=
     h_near_mul.of_floorGroup_mul (inv_mem hx_top)
   have hu_below : u ∈ unipotentBelow 𝔰.ϱ := (unipotentBelow_eq_besselU .refl).ge hu
-  have hu_unitri : u ∈ partialUnitriangularGroup 𝔰.ϱ :=
-    mem_partialUnitriangularGroup_of_mem_besselU hu
   obtain ⟨hy_size, -⟩ :=
-    Size.hasMatrixSize_of_isHead Γ.hasMatrixSize_boxSet .refl h_near ⟨hu_unitri, hu_box⟩ hp hu_below
+    Size.hasMatrixSize_of_isHead Γ.hasMatrixSize_boxSet .refl h_near hu_box hp hu_below
   exact hy_size
+
+/-- Each coordinate of the orbital integrand vanishes outside the gauge's compact set. -/
+lemma Gauge.orbitalIntegrand_eq_zero {p : ℕ → Aˣ} {W : T.G → EuclideanSpace ℂ I} {x y : T.G}
+    (Γ : Gauge F) (hk : F.IsCut W) (hp : Γ.IsHead 𝔰.ϱ p) (hx : x ∈ floorGroup 𝔰.ϱ)
+    (hy : y ∉ Γ.orbitalSupport) (i : I × I) :
+    W y i.1 * conj (W ((weylElem 𝔰.ϱ p * x)⁻¹ * y) i.2) = 0 := by
+  by_contra h
+  exact hy (Γ.hasMatrixSize_of_ne_zero hk hp hx (fun e ↦ h (by simp [e]))
+    (fun e ↦ h (by rw [e]; simp)))
 
 /-- The inner product of two orbital integrals as an integral over two copies of the group. Let Γ be
 a gauge for the place datum F and μ a Haar measure. Let W be a continuous cut Bessel function, that
@@ -323,12 +330,7 @@ theorem Gauge.inner_besselOrbitalIntegral {p q : ℕ → Aˣ} {W : T.G → Eucli
   have h_integrable {r : ℕ → Aˣ} (hr : Γ.IsHead 𝔰.ϱ r) (i : I × I) : Integrable (f r i) μ := by
     have h_support : HasCompactSupport (f r i) := by
       refine .intro Γ.isCompact_orbitalSupport fun y hy ↦ ?_
-      by_contra h_ne
-      obtain ⟨h_left, h_right⟩ :
-          W y i.1 ≠ 0 ∧ conj (W ((weylElem 𝔰.ϱ r * x)⁻¹ * y) i.2) ≠ 0 := mul_ne_zero_iff.1 h_ne
-      refine hy (Γ.hasMatrixSize_of_ne_zero hk hr hx_top (fun h_zero ↦ ?_) fun h_zero ↦ ?_)
-      · exact h_left (by rw [h_zero, PiLp.zero_apply])
-      · exact h_right (by rw [h_zero, PiLp.zero_apply, map_zero])
+      exact Γ.orbitalIntegrand_eq_zero hk hr hx_top hy i
     exact h_support.integrable
   have h_integrable_prod (i : I × I) :
       Integrable (fun z : T.G × T.G ↦ conj (f p i z.1) * f q i z.2) (μ.prod μ) :=
