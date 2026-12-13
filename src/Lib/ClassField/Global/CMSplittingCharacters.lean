@@ -873,6 +873,7 @@ private lemma eq_one_of_artinAt {x : (LocField v)ˣ} (hx : artinAt Gal(Ω/E) v x
         ideleAt_locIdele_div_star_eq_one a a' (ne_of_mem_of_not_mem (Or.inl hv) hw).symm
           (ne_of_mem_of_not_mem (Or.inr (by simpa using hv)) hw).symm
       simp +contextual [idelesUnitOff, h_at_one]
+    -- For a unit, the quotient is a unit everywhere and is 1 on I since v ∉ I.conjClosure.
     · exact div_mem (locIdele_mem_idelesUnitOff hu) (locIdele_mem_idelesUnitOff (by simpa using hu))
   · rintro w ⟨hw, hw'⟩
     have h₁ : w ≠ v := by
