@@ -246,7 +246,12 @@ omit [DecidableEq n]
 
 /-- Evaluation of a Laurent polynomial on the torus is continuous. -/
 @[fun_prop]
-lemma continuous_torusEval : Continuous fun x : n → Circle ↦ torusEval x P := by continuity
+lemma continuous_torusEval : Continuous fun x : n → Circle ↦ torusEval x P := by
+  simp_rw [torusEval_eq_sum]
+  refine continuous_finsetSum _ fun γ _ ↦ continuous_const.mul <|
+    continuous_finsetProd _ fun i _ ↦ ?_
+  exact (continuous_subtypeVal.comp (continuous_apply i)).zpow₀ _
+    fun x ↦ .inl (Circle.coe_ne_zero _)
 
 /-- A Laurent polynomial is determined by its values on the torus. -/
 lemma eq_of_torusEval_eq (h_eval : ∀ x : n → Circle, torusEval x P = torusEval x Q) : P = Q := by
@@ -386,7 +391,9 @@ lemma alternant_coeff_of_isKDominant {l : HCParam ε} {ν ν' : n → ℤ} (hl :
       (hji : l j < l i) : (μ + δ) j < (μ + δ) i := by
     -- `δ j < δ i`: the indices below `j` are below `i`, and `j` is below `i` but not below itself.
     exact add_lt_add_of_le_of_lt (hμ i j hε (neg_lt_neg hji)) (ofNat_lt.2 (card_lt_card
-      ((ssubset_iff_of_subset (by grind)).2 ⟨j, by simp [hε, hji], by simp⟩)))
+      ((ssubset_iff_of_subset fun b hb ↦ by
+        simp only [mem_filter, mem_univ, true_and] at hb ⊢
+        exact ⟨hε.trans hb.1, hb.2.trans hji⟩).2 ⟨j, by simp [hε, hji], by simp⟩)))
   rw [alternant_apply, sum_eq_single 1 (fun w _ h_ne ↦ ite_eq_right ?_) (by simp)]
   · simp [comm]
   rintro ⟨hw, h_eq⟩
@@ -397,7 +404,9 @@ lemma alternant_coeff_of_isKDominant {l : HCParam ε} {ν ν' : n → ℤ} (hl :
   have hwi_ne : w i ≠ i := Perm.mem_support.1 hi
   have hwi : l (w i) < l i :=
     (h_max (w i) (Perm.apply_mem_support.2 hi)).lt_of_ne (hl.ne hwi_ne)
-  have hji : l j < l i := (h_max j (by grind [Perm.mem_support])).lt_of_ne (hl.ne (by grind))
+  have hj_ne_i : j ≠ i := fun h ↦ hwi_ne (h ▸ hj)
+  have hj_supp : j ∈ w.support := Perm.mem_support.2 fun h ↦ hj_ne_i (h.symm.trans hj)
+  have hji : l j < l i := (h_max j hj_supp).lt_of_ne (hl.ne hj_ne_i)
   apply lt_irrefl ((ν' + δ) i)
   calc (ν' + δ) i = (ν + δ) (w i) := (congrFun h_eq i).symm
     _ < (ν + δ) i := h_strict hν (congrFun hw i).symm hwi
@@ -646,17 +655,41 @@ lemma kTypeChar_diagTorusK_eq_trace_schur {κ : ℤˣ → ℕ → ℕ} {e : ℤ�
     rw [← dotProduct_mulVec, ← prod_weightMinors_toSquareBlock k]
     refine (weylRep_coeff_eq_prod_weightMinors p (blocks k)).trans (prod_congr rfl fun τ _ ↦ ?_)
     exact congrArg₂ weightMinors (funext fun i ↦ (hν τ i).symm) rfl
+  have h_blk_eq (k : maxCompactU ε) (τ : ℤˣ) (i j : m τ) :
+      (blocks k τ : Matrix (m τ) (m τ) ℂ) i j = (k.1 : Matrix n n ℂ) i.1 j.1 := by
+    simp [blocks, toParabolic, blockHom, toSquareBlock_def]
+  have h_blk : Continuous fun k : maxCompactU ε ↦
+      fun τ : ℤˣ ↦ (blocks k τ : Matrix (m τ) (m τ) ℂ) := by
+    refine continuous_pi fun τ ↦ continuous_pi fun i ↦ continuous_pi fun j ↦ ?_
+    simp_rw [h_blk_eq]
+    exact (continuous_apply j.1).comp ((continuous_apply i.1).comp
+      (continuous_U_iff_matrix.1 continuous_subtypeVal))
+  have h_det (τ : ℤˣ) : Continuous fun k : maxCompactU ε ↦
+      ((blocks k τ : Matrix (m τ) (m τ) ℂ).det) ^ e τ :=
+    (Continuous.matrix_det ((continuous_apply τ).comp h_blk)).zpow₀ _
+      fun k ↦ .inl (blocks k τ).det_ne_zero
   have h_cont : Continuous fun k : maxCompactU ε ↦ R k := by
-    simp [R, blocks, toParabolic, weylRep, Units.smul_def, blockHom, toSquareBlock_def]
-    -- `try` is needed as the discharger is run on other side conditions as well
-    fun_prop (disch := try exact fun k ↦ .inl (blocks k _).det_ne_zero)
+    simp only [R, MonoidHom.comp_apply, weylRep, MonoidHom.coe_mk, OneHom.coe_mk,
+      Units.smul_def, Units.coe_prod, Units.val_zpow_eq_zpow_val,
+      GeneralLinearGroup.val_det_apply]
+    exact continuous_smul.comp
+      ((continuous_finsetProd _ fun τ _ ↦ h_det τ).prodMk (continuous_schur.comp h_blk))
   have h_comm (A : Matrix (WeylIndexFamily m κ) (WeylIndexFamily m κ) ℂ)
       (hA : ∀ k : maxCompactU ε, A * R k = R k * A) :
       A ∈ Set.range (scalar (WeylIndexFamily m κ)) :=
     mem_range_scalar_of_commute_schur fun g hg ↦ by
-      obtain ⟨y, -, rfl⟩ := exists_maxCompactU_of_blocks g hg
+      obtain ⟨y, -, hy⟩ := exists_maxCompactU_of_blocks g hg
       -- the two sides differ from those of `A * R y = R y * A` by a nonzero scalar
-      simpa [R, weylRep, Units.smul_def, GeneralLinearGroup.det_ne_zero, zpow_ne_zero] using! hA y
+      have h_blk_y : (fun τ ↦ (blocks y τ : Matrix (m τ) (m τ) ℂ)) = g := by
+        rw [← hy]
+        ext τ i j
+        exact (h_blk_eq y τ i j).trans (by simp [toSquareBlock_def])
+      have h_comm : A * R y = R y * A := hA y
+      dsimp only [R, MonoidHom.comp_apply, weylRep, MonoidHom.coe_mk, OneHom.coe_mk] at h_comm
+      rw [h_blk_y, mul_smul_comm, smul_mul_assoc] at h_comm
+      replace h_comm := congrArg ((∏ τ : ℤˣ, (blocks y τ).det ^ e τ)⁻¹ • ·) h_comm
+      simp only [inv_smul_smul] at h_comm
+      exact h_comm
   have h_trace (k : maxCompactU ε) : ν.kTypeChar k = (R k).trace :=
     kTypeChar_eq_trace_of_coeff R h_cont h_coeff h_comm k
   have h_blocks (τ : ℤˣ) :
@@ -665,7 +698,10 @@ lemma kTypeChar_diagTorusK_eq_trace_schur {κ : ℤˣ → ℕ → ℕ} {e : ℤ�
     simp [m, blocks, toParabolic, blockHom, toSquareBlock_def, diagTorus, diagonal_apply,
       Subtype.val_inj]
   rw [h_trace]
-  simp [R, weylRep, Units.smul_def, GeneralLinearGroup.val_det_apply, h_blocks, m, prod_zpow]
+  dsimp only [R, MonoidHom.comp_apply, weylRep, MonoidHom.coe_mk, OneHom.coe_mk]
+  simp only [Units.smul_def, Units.coe_prod, Units.val_zpow_eq_zpow_val,
+    GeneralLinearGroup.val_det_apply, h_blocks, det_diagonal, trace_smul, smul_eq_mul, prod_zpow]
+  rfl
 
 omit [DecidableEq n] in
 /-- If `q τ` enumerates the block of sign `τ` by increasing `l`, then the indices of this block at
