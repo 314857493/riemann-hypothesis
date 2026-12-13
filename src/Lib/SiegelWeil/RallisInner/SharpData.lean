@@ -177,20 +177,26 @@ theorem weilMatrixCoeff_integrated_mul
     weilMatrixCoeff_integrated hF.mem_finitePart γ, hF.weilMatrixCoeff_eq g hg, mul_left_comm,
     mul_assoc]
 
+open scoped Classical in
 /-- Compare the coefficient of `vac ⊗ F` at `k = k * 1 = 1 * k`. The first expression never
 vanishes, so the second forces `k ∈ J`. Cancelling the common factors gives the vacuum identity. -/
 private lemma mem_and_vacuumCoeff_eq {k : Gf E n} (hk : k ∈ stdLevel E n ⊓ Gf.supportedOn n S₀ᶜ) :
     k ∈ J ∧ vacuumCoeff (card m) b k = vacuumCoeff (card m) b (1 : Gf E n) := by
-  have h₁ := hF.weilMatrixCoeff_integrated_mul 0 vacVector 1 hk.2 (one_mem _)
-  have h₂ := hF.weilMatrixCoeff_integrated_mul 0 vacVector 1 (one_mem _) (stdLevel_le_localLevel hk.1)
+  let φ := integrated (S.hom T) vacVector F
+  let r := fockInner (vacVector : PairFock E s t) (realPairWeil 0 γ' (1, 1) vacVector)
+  have h₁ : weilMatrixCoeff b φ φ (1, k * 1) = r * vacuumCoeff (card m) b k *
+      (if (1 : Gf E n) ∈ J ⊓ stdLevel E n then dataInner (S.hom T) F F else 0) :=
+    hF.weilMatrixCoeff_integrated_mul 0 vacVector 1 hk.2 (one_mem _)
+  have h₂ : weilMatrixCoeff b φ φ (1, 1 * k) = r * vacuumCoeff (card m) b (1 : Gf E n) *
+      (if k ∈ J ⊓ stdLevel E n then dataInner (S.hom T) F F else 0) :=
+    hF.weilMatrixCoeff_integrated_mul 0 vacVector 1 (one_mem _) (stdLevel_le_localLevel hk.1)
   rw [mul_one, ite_eq_left (one_mem _)] at h₁
   rw [one_mul] at h₂
   have h := h₁.symm.trans h₂
-  have h_real : fockInner (vacVector : PairFock E s t) (realPairWeil 0 γ' (1, 1) vacVector) ≠ 0 :=
-    by simp [Prod.mk_one_one, Fock.realVac]
+  have h_real : r ≠ 0 := by simp [r, Prod.mk_one_one, Fock.realVac]
   split_ifs at h with hJ
   · exact ⟨hJ.1, mul_left_cancel₀ h_real (mul_right_cancel₀ hF.self_ne_zero h)⟩
-  · simp [Prod.mk_one_one, Fock.realVac, vacuumCoeff, finMultiplier_ne_zero, hF.self_ne_zero] at h
+  · simp [r, Prod.mk_one_one, Fock.realVac, vacuumCoeff, finMultiplier_ne_zero, hF.self_ne_zero] at h
 
 /-- Let `b` have weight `γ'` and tame part `ψ`, and let `F` be sharp for `J` off `S₀` (see
 `IsSharp`). Then `J` contains every point of `stdLevel E n`, the stabiliser in `G_f` of `Ô ^ n`,
