@@ -168,12 +168,8 @@ lemma lintegral_unfold_besselGraphMeasure {x : 𝔰.G₁} (f : 𝔰.G₁ → ENN
         f (x * (embedH k * (u.val * y))) ∂volume ∂𝔰.besselHaar := by
     have hf_s : Measurable fun s : 𝔰.besselGraph ↦ f (x * (s.val.fst * y)) := by fun_prop
     rw [Shape.besselGraphMeasure, lintegral_map hf_s 𝔰.besselGraphChart.measurable]
-    simp only [Shape.besselGraphChart_apply_coe]
-    rw [lintegral_prod
-      (fun p : (𝔰.middleGram (1 : ℂ)).besselU × U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) ↦
-        f (x * (embedH p.2 * p.1.val * y)))
-      (hf_s.comp 𝔰.besselGraphChart.measurable).aemeasurable]
-    simp only [mul_assoc]
+    refine (lintegral_prod _ (hf_s.comp 𝔰.besselGraphChart.measurable).aemeasurable).trans ?_
+    simp only [Function.comp_apply, Shape.besselGraphChart_apply_coe, mul_assoc]
   simp_rw [h_inner]
   rw [h_orbit, lintegral_lintegral_swap hf_kg.aemeasurable]
   have h_const (k : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) :
