@@ -146,6 +146,8 @@ theorem IsPosFirstOrder.isKDominant_shift (ho : IsPosFirstOrder ε o)
   · simp [h_same]
   · simp [hi, hj, sum_nonneg]
 
+/-- At each place `τ`, `weightMinors` reduces to an integer power of the nonzero determinant `det
+(h τ)`, so their product over `Φ` never vanishes. -/
 private theorem shiftMinors_ne_zero (u : Φ → n → ℤ) (h : Φ → USign ε) :
     let c (τ : Φ) (i : n) : ℤ := if ε i = 1 then 2 * ∑ j : n, |u τ j| else 0
     ∏ τ : Φ, weightMinors (c τ) (h τ) ≠ 0 := by
