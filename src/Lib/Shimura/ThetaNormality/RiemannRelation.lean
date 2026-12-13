@@ -397,13 +397,11 @@ private lemma valuation_thetaCoord_le_of_le_inf {s u o : D.dualTorsion}
   obtain ⟨η, hη⟩ := x.exists_thetaCoord_sign_smul (-1)
   have h_symm (t : D.dualTorsion) : x.thetaCoord t 0 = η * x.thetaCoord (-t) 0 := by
     simpa using hη 0 t
-  refine List.forall_mem_cons.mpr ⟨fun t ↦ ?_,
-    List.forall_mem_cons.mpr ⟨fun t ↦ (ho t).trans (h_best.trans inf_le_right),
-      List.forall_mem_cons.mpr ⟨fun t ↦ (ho t).trans (h_best.trans inf_le_left),
-        fun _ h ↦ nomatch h⟩⟩⟩
-  calc v (x.thetaCoord t 0) = v η * v (x.thetaCoord (-t) 0) := by rw [h_symm, map_mul]
-    _ ≤ v η * v (x.thetaCoord (-u) 0) := by grw [ho (-t), h_best.trans inf_le_right]
-    _ = v (x.thetaCoord u 0) := by rw [h_symm u, map_mul]
+  have h_neg (t : D.dualTorsion) := (ho t).trans (h_best.trans inf_le_right)
+  simp only [List.forall_mem_cons]
+  refine ⟨fun t ↦ ?_, h_neg, fun t ↦ (ho t).trans (h_best.trans inf_le_left), by simp⟩
+  rw [h_symm t, h_symm u, map_mul, map_mul]
+  exact mul_le_mul_right (h_neg (-t)) _
 
 /-- Let `r = D.paddedNorm = 2 + n + 1` (`hr_eq`), let `θ_o(0)` have the largest valuation among
 the theta constants `θ_t(0)` (`ho`), and let `u` maximize `min (v (θ_{s - t}(0))) (v (θ_{-t}(0)))`
