@@ -339,17 +339,12 @@ lemma isTraceNondeg_iff_ofGL (r : G →* GL n k) :
   have hrg (g : G) : e (r g).val = Representation.ofGL r g := by rw [Representation.ofGL_apply]; rfl
   have hrange : range (Representation.ofGL r) = e.toLinearMap '' range fun g : G ↦ (r g).val := by
     rw [← Set.range_comp]; congr 1; exact funext fun g ↦ (hrg g).symm
-  refine ⟨fun hr f hf htr ↦ e.symm.injective <| (map_zero e.symm).symm ▸ hr _
-    (by
-      simpa [hrange, Set.image_image] using
-        apply_mem_span_image_of_mem_span e.symm.toLinearMap hf)
-    fun g ↦ ?_, fun hr x hx htr ↦ e.injective <| (map_zero e).symm ▸ hr _
-    (by simpa [hrange] using apply_mem_span_image_of_mem_span e.toLinearMap hx) fun g ↦ ?_⟩
-  · have hmul : e (e.symm f * (r g).val) = f * Representation.ofGL r g := by
-      rw [map_mul, e.apply_symm_apply, hrg]
-    exact (Matrix.trace_toLin'_eq _).symm.trans (hmul ▸ htr g)
-  · rw [← hrg, ← map_mul]
-    exact (Matrix.trace_toLin'_eq _).trans (htr g)
+  -- Pull the endomorphism criterion back along the matrix algebra equivalence.
+  have htrace (x : Matrix n n k) : LinearMap.trace k (n → k) (e x) = x.trace :=
+    Matrix.trace_toLin'_eq x
+  rw [hrange, ← Submodule.map_span, e.surjective.forall]
+  simp only [IsTraceNondeg, Submodule.mem_map, AlgEquiv.toLinearMap_apply, e.injective.eq_iff,
+    exists_eq_right, ← hrg, ← map_mul, htrace, map_eq_zero_iff e e.injective]
 
 /-- Over a field of characteristic zero, the trace pairing on the span of a matrix
 representation is nondegenerate exactly when the associated linear representation is semisimple. -/
