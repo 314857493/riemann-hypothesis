@@ -105,12 +105,9 @@ lemma heisenbergElem_mulVec (w : SplitIndex 𝔰.ϱ 𝔰.MiddleIndex → A) :
       w + w (eStar a) • v +
         ((p.2 - element * star v ⬝ᵥ T.splitGram *ᵥ v) * w (eStar a) - star v ⬝ᵥ T.splitGram *ᵥ w) •
           Pi.single (inl a) 1 := by
-  have h_coe : (heisenbergElem (T := T) a p).val.val =
-      eichlerMap T.splitGram (Pi.single (inl a) 1) (-(inclMatrix A (↑) *ᵥ p.1))
-        (element * star (inclMatrix A (↑) *ᵥ p.1) ⬝ᵥ T.splitGram *ᵥ inclMatrix A (↑) *ᵥ p.1 -
-          p.2) := rfl
   have h_pair : star (Pi.single (inl a) (1 : A)) ⬝ᵥ T.splitGram *ᵥ w = w (eStar a) := by simp
-  rw [h_coe, eichlerMap_mulVec, h_pair]
+  change eichlerMap _ _ _ _ *ᵥ w = _
+  rw [eichlerMap_mulVec, h_pair]
   simp only [star_neg, neg_dotProduct]
   module
 
