@@ -383,11 +383,8 @@ lemma cast_index_stabilizer_inclMatrix (u : r ↪ n) :
   have h_reindex : ∏ i ∈ Finset.range M, (1 - (q : ℂ)⁻¹ ^ (N - i)) =
       ∏ i ∈ Finset.Icc (N - M + 1) N, (1 - (q : ℂ)⁻¹ ^ i) := by
     -- Reflect the range of column indices about `N`.
-    have h_lower : N + 1 - M = N - M + 1 := by omega
-    have h_interval : Finset.Ico (N - M + 1) (N + 1) = Finset.Icc (N - M + 1) N := by
-      ext i
-      simp only [Finset.mem_Ico, Finset.mem_Icc, Nat.lt_succ_iff]
-    simpa only [Nat.Ico_zero_eq_range, Nat.sub_zero, h_lower, h_interval] using
+    simpa only [Nat.Ico_zero_eq_range, Nat.sub_zero, Nat.succ_sub h_le,
+      Finset.Ico_add_one_right_eq_Icc] using
       Finset.prod_Ico_reflect (fun i : ℕ ↦ 1 - (q : ℂ)⁻¹ ^ i) 0 (m := M) (n := N)
         (Nat.le_succ_of_le h_le)
   rw [Nat.cast_prod, Finset.prod_congr rfl h_factor, Finset.prod_mul_distrib, Finset.prod_const,
