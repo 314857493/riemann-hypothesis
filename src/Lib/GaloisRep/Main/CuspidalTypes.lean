@@ -8,6 +8,7 @@ import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+import TauCeti.Algebra.Algebra.Quasiregular
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
 import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Cocharacter
 public import Lib.Shimura.HeckeTower.HeckeData
@@ -227,12 +228,10 @@ lemma exists_isCuspidalType (N : ℕ) [NeZero N] :
   · -- Multiplicativity: `xy - 1 = (x - 1) + (y - 1) + (x - 1)(y - 1)`, the last term being `O(ϖ²)`.
     have hx : ∀ i j : Fin N, v ((mat x - 1) i j) ≤ .exp (-1) := x.prop.right
     have hy : ∀ i j : Fin N, v ((mat y - 1) i j) ≤ .exp (-1) := y.prop.right
-    have h_xy : mat (x * y) - 1 = (mat x - 1) + (mat y - 1) + (mat x - 1) * (mat y - 1) := by
-      simp only [mat, Subgroup.coe_mul, Units.val_mul]
-      noncomm_ring
     have h_cross : u (b.map Subtype.val * ((mat x - 1) * (mat y - 1))).trace = 0 :=
       h_small (v_matrix_mul_le hx hy)
-    simp only [h_xy, mul_add, trace_add, mk_add, map_add, h_cross, add_zero, ofAdd_add]
+    rw [show mat (x * y) = mat x * mat y from rfl, TauCeti.mul_sub_one_eq_add_add_mul]
+    simp only [mul_add, trace_add, mk_add, map_add, h_cross, add_zero, ofAdd_add]
   · -- Cuspidality: the test element for `ε` has `θ ≠ 1`.
     obtain ⟨k, Y, hY, h_trace_ne⟩ :=
       exists_eq_one_add_mul_mul_and_map_trace_ne_zero w N ha hb hu h_idem hε₀ hε₁
