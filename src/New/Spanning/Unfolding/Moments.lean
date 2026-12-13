@@ -322,14 +322,11 @@ lemma HasAmplitudeBlocks.adjoint_comp_rep_mul_right [HasEnoughRootsOfUnity E 504
   obtain ⟨N, -, hN⟩ := exists_unitary_besselFn_mul (side := .full) hδ
   have h_col : S.besselTranslate t (.single (d, j) 1) =
       ∑ k : S.BesselCoord, N j k • EuclideanSpace.single (d', k) 1 := by
-    ext ⟨e, k⟩
-    have h_block : starRingEnd ℂ (S.amplitudeSum .full (S.ratMiddle E).besselS e t d (k, j)) =
-        if d' = e then S.unipotentCovolume * N j k else 0 := by
-      rw [← Complex.star_def, ← amplitudeSum_besselS_inv, amplitudeSum_besselS_apply hδ hδ_over hN]
-    by_cases h : d' = e
-    · simp [besselTranslate, h_block, h, S.unipotentCovolume_pos.ne', Pi.single_apply,
-        Function.swap]
-    · simp [besselTranslate, h_block, h, Ne.symm h]
+    refine ext_inner_right_basis (basisFun _ ℂ).toBasis ?_
+    rintro ⟨e, k⟩
+    simp only [OrthonormalBasis.coe_toBasis, basisFun_apply, ← LinearMap.adjoint_inner_right,
+      adjoint_besselTranslate, inner_single_left, besselTranslate_apply hδ hδ_over hN]
+    simp [sum_inner, inner_smul_left, inner_single_left]
   -- The blocks of all terms transform in the same way, as the set of all terms is stable.
   have h_move : S.amplitudeSum .full .univ c (s * t) d (i, j) =
       ∑ k : S.BesselCoord, star (N j k) * S.amplitudeSum .full .univ c s d' (i, k) := by
