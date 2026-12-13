@@ -389,7 +389,8 @@ lemma exists_map_pow_mul_family_eq_mul_norm {ρ : (∀ j : J, Γ j) →* R} {N :
   set A : R := n • (δ' * δ ^ e * N S) with hA
   have invariant (j : J) (g : Γ j) : σ (A * (ρ (Pi.mulSingle j g) - 1)) = 0 :=
     map_nsmul_mul_family_mul_sub_one_eq_zero S
-      ((hδ'δ.pow_right e).mul_right (hδ'N (S.erase j))) hδ'_norm (h_factor j) (h_der j g) fun hj ↦ by
+      ((hδ'δ.pow_right e).mul_right (hδ'N (S.erase j)))
+      hδ'_norm (h_factor j) (h_der j g) fun hj ↦ by
         obtain ⟨Y, hY, -⟩ := ih (S.erase j) (erase_ssubset hj) (i := e)
           (by grind [card_erase_of_mem])
         exact ⟨Y, hY⟩
