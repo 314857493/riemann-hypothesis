@@ -572,7 +572,8 @@ lemma localInner_liftFn (Ψ' : (n → 𝔪.ResidueRing) → ℂ) :
         simp [(AddGroup.addRight_bijective _).sum_comp, mem_integralBox, liftFn_apply]
       _ = ∑ y, ∫ x, 𝔪.liftFn (fun z ↦ F (y + z)) x ∂μ := integral_finsetSum _ fun y _ ↦ by
         simpa [IntegrableOn, μ] using
-          (isSchwartzBruhat_liftFn 𝔪 _).integrableOn_mul (continuous_const (y := 1))
+          (isSchwartzBruhat_liftFn 𝔪 _).integrableOn_mul
+            (continuous_const (y := (1 : ℂ))).locallyIntegrable
       _ = _ := sum_eq_card_nsmul fun y _ ↦ by
         obtain ⟨z, rfl⟩ := 𝔪.reduction_surjective.comp_left y
         simpa [𝔪.liftFn_reduction_add F z] using setIntegral_add_left_eq_self_of_mem (𝔪.liftFn F)
