@@ -88,19 +88,13 @@ private lemma map_functionModule_eq_formsMod {O R G n ι : Type} [CommRing O] [C
         formsMod Φ z N p := by
   let e := LinearEquiv.funUnique Unit O (QuotSpan p)
   ext c
-  constructor
-  · rintro ⟨d, hd, rfl⟩
-    obtain ⟨Ψ, hΨ, heval⟩ := Submodule.mem_functionModule.mp hd
-    refine mem_formsMod.mpr ⟨e.symm.toLinearMap.comp Ψ, fun v hv ↦ ?_, ?_⟩
-    · simp [hΨ v hv]
-    · exact funext fun g ↦ funext fun _ ↦ heval g
-  · intro h
-    obtain ⟨Ψ, hΨ, rfl⟩ := mem_formsMod.mp h
-    refine ⟨fun g ↦ Ψ (z g) (), Submodule.mem_functionModule.mpr
-      ⟨(LinearMap.proj ()).comp Ψ, fun v hv ↦ congrFun (hΨ hv) (), fun _ ↦ rfl⟩, ?_⟩
-    ext g u
-    cases u
-    rfl
+  refine (Submodule.mem_map_equiv _ (e := LinearEquiv.piCongrRight fun _ : G ↦ e.symm)).trans ?_
+  rw [Submodule.mem_functionModule, mem_formsMod]
+  refine ((LinearEquiv.refl O (n → O)).arrowCongr e.symm).toEquiv.exists_congr fun Ψ ↦ ?_
+  refine and_congr (forall_congr' fun v ↦ imp_congr_right fun _ ↦ ?_) ?_
+  · exact (map_eq_zero_iff e.symm e.symm.injective).symm
+  · rw [funext_iff]
+    exact forall_congr' fun g ↦ e.symm_apply_eq.symm
 
 /-- An injective linear map reflects the elements killed by a scalar. -/
 private lemma comap_torsionBy {R M P : Type*} [CommRing R] [AddCommGroup M]
