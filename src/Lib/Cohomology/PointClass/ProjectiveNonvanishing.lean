@@ -889,6 +889,8 @@ private lemma eq_zero_of_cup_eq_zero_of_isTodaCancellation {B K : AbFunctor Padi
   rw [pullbackAlong_tensorPoint_comp_eq_self x.toTotalH h_unit] at h_vanish
   exact DirectSum.of_injective n (h_vanish.trans (map_zero _).symm)
 
+/-- Multiplying the `epsPow`-twisted Teichmüller coordinate by `1 - mulMu c 1` cancels the
+`epsTilt` twist factor, recovering the untwisted Teichmüller coordinate. -/
 private lemma teichmullerCoordinate_cancel_twist (c : PadicTest)
     (t : monoidAlg ℚ ⟶ tilt.obj c) :
     (1 - mulMu c (1 : genericOver (k := k) |>.obj c)) *
