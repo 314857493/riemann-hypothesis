@@ -142,6 +142,8 @@ lemma hasAmplitudeBlocks_smul_of_inner_eq {c : ℝ} (hc : 0 < c)
 
 open scoped Classical in
 omit ok in
+/-- Expands the squared Hilbert-Schmidt norm in the standard orthonormal basis and regroups the sum
+by `(Classes, BesselCoord)` blocks to match the single-element second moment at `s`. -/
 private lemma hilbertSchmidtNorm_sq_of_entries
     {L : Module.End ℂ (EuclideanSpace ℂ (S.Classes × S.BesselCoord))}
     {A : S.Classes → S.ResidueGL → S.Classes → EuclideanSpace ℂ (S.BesselCoord × S.BesselCoord)}
