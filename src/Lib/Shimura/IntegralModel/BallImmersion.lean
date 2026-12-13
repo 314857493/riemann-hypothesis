@@ -76,10 +76,11 @@ lemma fderiv_apply_eq_neg_of_eventually_eq_zero {F G : Type*} [NormedAddCommGrou
 
 open Filter Submodule in
 /-- Let the derivative of `g : F₁ × F₂ → ℂ` be complex differentiable at `(b, 0)` on a product
-of complex normed spaces. Let `L ⊆ F₂` span `F₂` over `ℝ`, and let `T' : F₂ →ₗ[ℝ] F₂` be an `ℝ`-linear map. Suppose that for some
-`v : F₁` and every `l ∈ L`, the derivative of `g` at `(b, k⁻¹ • l)` in the direction
-`(v, k⁻¹ • T' l)` vanishes for all large `k : ℕ`. Then for every `y : F₂`, the derivative of `g` at
-`(b, 0)` vanishes on `(0, T' (Complex.I • y) - Complex.I • T' y)`. -/
+of complex normed spaces. Let `L ⊆ F₂` span `F₂` over `ℝ`, and let `T' : F₂ →ₗ[ℝ] F₂` be an
+`ℝ`-linear map. Suppose that for some `v : F₁` and every `l ∈ L`, the derivative of `g` at
+`(b, k⁻¹ • l)` in the direction `(v, k⁻¹ • T' l)` vanishes for all large `k : ℕ`. Then for every
+`y : F₂`, the derivative of `g` at `(b, 0)` vanishes on
+`(0, T' (Complex.I • y) - Complex.I • T' y)`. -/
 private lemma fderiv_sub_I_smul_eq_zero_of_eventually_eq_zero {F₁ F₂ : Type*}
     [NormedAddCommGroup F₁] [NormedSpace ℂ F₁] [NormedAddCommGroup F₂] [NormedSpace ℂ F₂]
     {g : F₁ × F₂ → ℂ} {b : F₁} (v : F₁)
