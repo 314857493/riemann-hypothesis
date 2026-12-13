@@ -415,10 +415,9 @@ lemma frameImage_ratToInf_mulVec (γ : S.G E) (v : InfinitePlace E) (a i : 𝔰.
     (frameImage (S.ratToInf γ v).val.val *ᵥ fun l : Fin (𝔰.ϱ + 1) ↦
         S.basisScale v a / S.basisScale v (𝔰.besselFrame l) * Φ v (y l)) i =
       S.basisScale v a / S.basisScale v i * Φ v ((frameImage γ.val.val *ᵥ y) i) := by
-  have h := congrFun (congrArg (fun z : 𝔰.BesselIndex → ℂ ↦ S.basisScale v a • z)
-    (frameImage_ratToInf_mulVec_div γ v y)) i
-  rw [← Matrix.mulVec_smul] at h
-  simpa [Pi.smul_def, smul_eq_mul, div_eq_mul_inv, mul_assoc, mul_left_comm, mul_comm] using h
+  simp only [div_mul_eq_mul_div, mul_div_assoc]
+  exact congrFun ((Matrix.mulVec_smul _ (S.basisScale v a) _).trans
+    (congrArg (S.basisScale v a • ·) (frameImage_ratToInf_mulVec_div γ v y))) i
 
 /-- The property that a norm-one pair occurs from `j` passes from a rational element γ to its
 rescaled image `S.ratToInf γ v` at any infinite place `v`. -/
@@ -434,14 +433,9 @@ lemma _root_.New.NormOnePairOccursFrom.ratToInf (v : InfinitePlace E) {j : ℕ}
   have hd : d (𝔰.besselFrame a) = 1 := by simp [d, basisScale_ne_zero]
   refine ⟨d ∘ 𝔰.besselFrame * Φ v ∘ x, d ∘ 𝔰.besselFrame * Φ v ∘ y, ?_, ?_⟩
   · ext i
-    calc (frameImage (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) *ᵥ
-          (d ∘ 𝔰.besselFrame * Φ v ∘ x)) i
-        = d i * Φ v ((frameImage (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) *ᵥ x) i) := by
-          simpa [d, Function.comp_def, Pi.mul_def] using
-            frameImage_ratToInf_mulVec (S := S) 1 v (𝔰.besselFrame a) i x
-      _ = d i * Φ v ((frameImage γ.val.val *ᵥ y) i) := by rw [hxy]
-      _ = (frameImage (S.ratToInf γ v).val.val *ᵥ (d ∘ 𝔰.besselFrame * Φ v ∘ y)) i :=
-          (frameImage_ratToInf_mulVec γ v (𝔰.besselFrame a) i y).symm
+    refine Eq.trans ?_ (frameImage_ratToInf_mulVec γ v (𝔰.besselFrame a) i y).symm
+    simpa [d, Function.comp_def, Pi.mul_def, hxy] using
+      frameImage_ratToInf_mulVec (S := S) 1 v (𝔰.besselFrame a) i x
   · simp +contextual [hd, hxa, hya, h_above]
 
 /-- If γ is a term over (c, r, c'), then the matrix of h_c⁻¹ γ h_c' in the lattice basis is
