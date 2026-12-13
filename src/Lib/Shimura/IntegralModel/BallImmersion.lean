@@ -54,9 +54,9 @@ for sources.
 
 open Filter in
 /-- Let `g` be a function between complex normed spaces whose derivative has the derivative `D₂` at
-`w₀`. Suppose that, for arbitrarily large `k`, the derivative of `g` at `w₀ + k⁻¹ • a` vanishes in the
-direction `u + k⁻¹ • c`. Then the derivative of `g` at `w₀` sends `c` to `-D₂ a u`. -/
-lemma fderiv_apply_eq_neg_of_eventually_eq_zero {F G : Type*} [NormedAddCommGroup F]
+`w₀`. Suppose that, for arbitrarily large `k`, the derivative of `g` at `w₀ + k⁻¹ • a` vanishes
+in the direction `u + k⁻¹ • c`. Then the derivative of `g` at `w₀` sends `c` to `-D₂ a u`. -/
+lemma fderiv_apply_eq_neg_of_frequently_eq_zero {F G : Type*} [NormedAddCommGroup F]
     [NormedSpace ℂ F] [NormedAddCommGroup G] [NormedSpace ℂ G]
     {g : F → G} {D₂ : F →L[ℂ] F →L[ℂ] G} {w₀ a u c : F}
     (hD₂ : HasFDerivAt (fderiv ℂ g) D₂ w₀)
@@ -99,7 +99,7 @@ private lemma fderiv_sub_I_smul_eq_zero_of_eventually_eq_zero {F₁ F₂ : Type*
     have h_span : y ∈ span ℝ L := hL.symm ▸ mem_top
     induction h_span using span_induction with
     | mem l hl =>
-      refine fderiv_apply_eq_neg_of_eventually_eq_zero hD₂ ?_
+      refine fderiv_apply_eq_neg_of_frequently_eq_zero hD₂ ?_
       simpa [i] using (h_zero l hl).frequently
     | zero => simp
     | add y y' _ _ hy hy' =>
