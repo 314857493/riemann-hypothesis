@@ -823,12 +823,10 @@ lemma map_restrictAlong_etaClass :
 `S ⊗ -`. -/
 lemma etaTensorClass_of_hasFlatValues [HasFlatValues S] :
     (etaTensorClass g S).toTotalH = map (abTensor S) (etaClass g).toTotalH := by
-  have h_restrict : (etaTensorClass g S).toTotalH =
-      map (abTensor S) (map (restrictAlong g) (etaClass (𝟭 (TestOver A))).toTotalH) :=
-    TorsionCoeff.isTensorClass_etaTensor.eq_of_flat C g S
-  rw [h_restrict, map_restrictAlong_etaClass]
+  have h_restrict := TorsionCoeff.isTensorClass_etaTensor.eq_of_flat C g S
+  rw [map_restrictAlong_etaClass] at h_restrict
   -- `g ⋙ 𝟭 _` is `g` by definition
-  rfl
+  exact h_restrict
 
 /-- If the cocycle of `O(1)`, pulled back along `b`, is the coboundary of a family of units `u`,
 then `η` pulls back to zero along `b`. -/
