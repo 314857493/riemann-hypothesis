@@ -136,8 +136,8 @@ omit [DecidableEq n] in
 is the dimension of `L`: `x` has a left inverse and its column space is `L`. -/
 lemma Filling.exists_hasLeftInv_colSpan_eq (L : Submodule R (n → R)) :
     ∃ x : Matrix n (Fin (Module.finrank R L)) R, HasLeftInv x ∧ colSpan x = L := by
-  let e := (Module.finBasis R L).equivFun.symm
-  let f := L.subtype ∘ₗ e.toLinearMap
+  let e : (Fin (Module.finrank R L) → R) ≃ₗ[R] L := (Module.finBasis R L).equivFun.symm
+  let f : (Fin (Module.finrank R L) → R) →ₗ[R] n → R := L.subtype ∘ₗ e.toLinearMap
   have h_lin : f.toMatrix'.mulVecLin = f := toLin'_toMatrix' f
   have h_ker : f.ker = ⊥ := by simp [f, LinearMap.ker_comp]
   have h_range : f.range = L := by simp [f]
