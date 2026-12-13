@@ -122,10 +122,12 @@ lemma gram_linkMatrix_mul {S : Filling E 𝔰} {γ γ' : S.G E} {t : Matrix 𝔰
   ext i j
   let x : 𝔰.BesselIndex → E := t.col i
   let y : 𝔰.BesselIndex → E := t'.col j
-  obtain ⟨hx, hγx⟩ := (orthogonal_isotropicFramePair_iff (γ := γ) (t := x)).1
-    (congrArg (Matrix.col · i) ht)
-  obtain ⟨hy, hγy⟩ := (orthogonal_isotropicFramePair_iff (γ := γ') (t := y)).1
-    (congrArg (Matrix.col · j) ht')
+  obtain ⟨hx, hγx⟩ :
+      (∀ l : Fin 𝔰.ϱ, x (eStar l) = 0) ∧ ∀ l : Fin 𝔰.ϱ, (γ⁻¹.val.val *ᵥ x) (eStar l) = 0 :=
+    orthogonal_isotropicFramePair_iff.1 (congrArg (Matrix.col · i) ht)
+  obtain ⟨hy, hγy⟩ :
+      (∀ l : Fin 𝔰.ϱ, y (eStar l) = 0) ∧ ∀ l : Fin 𝔰.ϱ, (γ'⁻¹.val.val *ᵥ y) (eStar l) = 0 :=
+    orthogonal_isotropicFramePair_iff.1 (congrArg (Matrix.col · j) ht')
   change star (linkMatrix γ *ᵥ x) ᵥ* (a • S.ratMiddle E).fromBlocks 0 0 (-b • S.ratMiddle E) ⬝ᵥ
       linkMatrix γ' *ᵥ y =
     a * star x ᵥ* S.ratGram ⬝ᵥ y - b * star x ᵥ* S.ratGram ⬝ᵥ (γ * γ'⁻¹).val.val *ᵥ y
