@@ -432,8 +432,7 @@ lemma IsSolvedIn.exists_blockChart (h : IsSolvedIn blk ρ R M)
   let e : (η ⊕ ι) ⊕ B ≃ κ := (f.sumCongr (.refl B)).trans e₀
   let join (q : (η → A) × (ι → A)) : η₀ → A := (q.1 ⊕ᵥ q.2) ∘ f.symm
   have h_join : MeasurePreserving join (volume.prod volume) volume :=
-    ((volume_measurePreserving_piCongrLeft (fun _ : η ⊕ ι ↦ A) f.symm).symm _).comp
-      measurePreserving_sumElim
+    measurePreserving_sumElim_comp_symm f
   have h_base : MeasurePreserving (Prod.map join id)
       ((volume.prod volume) ⊗ₘ ζ.comap join h_join.measurable) (volume ⊗ₘ ζ) :=
     ⟨h_join.measurable.prodMap measurable_id, by
