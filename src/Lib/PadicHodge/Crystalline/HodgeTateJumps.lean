@@ -586,19 +586,20 @@ when there is no non-zero form of weight u. -/
 lemma jump_eq_zero_iff : jump ρ γ u = 0 ↔ ∀ f ∈ hodgeTateMaps ρ γ u, f = 0 :=
   finrank_eq_zero.trans eq_bot_iff
 
-omit [Module.Finite R T] in
-/-- A nonzero form of weight `u` in the span of weight forms forces one of the spanning forms
-of weight `u` to be nonzero. -/
+/-- A nonzero jump occurs among the weights of the nonzero spanning forms. -/
 private lemma exists_weight_of_jump_ne_zero {w : ι → ℤ} {f : ι → T →ₛₗ[toRingHom γ] ℂ_[p]}
     (hw : ∀ i, f i ∈ hodgeTateMaps ρ γ (w i))
-    (h_witness : ∃ F ∈ hodgeTateMaps ρ γ u, F ∈ span ℂ_[p] (Set.range f) ∧ F ≠ 0) :
-    ∃ i, w i = u ∧ f i ≠ 0 := by
-  obtain ⟨F, hF, h_span, h_ne⟩ := h_witness
-  have h_mem := hodgeTateMaps.mem_span_same_weight hw hF h_span
+    (hs : ∀ F ∈ hodgeTateMaps ρ γ u, F ∈ span ℂ_[p] (Set.range f))
+    (hu : jump ρ γ u ≠ 0) : ∃ i, w i = u ∧ f i ≠ 0 := by
+  obtain ⟨F, hF, hF_ne⟩ : ∃ F ∈ hodgeTateMaps ρ γ u, F ≠ 0 := by
+    by_contra! h_zero
+    exact hu (jump_eq_zero_iff.2 h_zero)
+  -- A form of weight `u` lies in the span of the forms of that weight.
+  have h_mem := hodgeTateMaps.mem_span_same_weight hw hF (hs F hF)
   by_contra! hz
   have h_zero : span (PadicAlgCl p) (f '' {i | w i = u}) = ⊥ :=
     span_eq_bot.2 fun _ ⟨i, hi, heq⟩ ↦ heq ▸ hz i hi
-  exact h_ne (by simpa only [h_zero, Submodule.mem_bot] using h_mem)
+  exact hF_ne (by simpa only [h_zero, Submodule.mem_bot] using h_mem)
 
 /-- For `toGp` with open image and T finitely generated over R, there is a natural number a such
 that every jump k of T at γ (nonzero multiplicity) satisfies −a ≤ k ≤ a. -/
@@ -762,11 +763,8 @@ lemma exists_jump_of_linearIndependent : jump σ γ' u ≠ 0 → ∃ i : ι, jum
       b y.fst y.snd ∘ₛₗ f y.fst ∈ hodgeTateMaps σ γ' (k y.fst y.snd) :=
     (pull (f y.fst) (h_equiv y.fst) ⟨b y.fst y.snd, hb y.fst y.snd⟩).property
   -- Some nonzero pull-back has weight `u`, so its source form contributes that jump.
-  obtain ⟨F, hF, hF_ne⟩ : ∃ F ∈ hodgeTateMaps σ γ' u, F ≠ 0 := by
-    by_contra! h_zero
-    exact h_ne (jump_eq_zero_iff.2 h_zero)
   obtain ⟨⟨i, l⟩, rfl, h⟩ := exists_weight_of_jump_ne_zero h_weight
-    ⟨F, hF, top_le_span_pullback e f h_indep b trivial, hF_ne⟩
+    (fun F _ ↦ top_le_span_pullback e f h_indep b trivial) h_ne
   exact ⟨i, fun hz ↦ h (by simp [jump_eq_zero_iff.1 hz (b i l) (hb i l)])⟩
 
 include h_potCrys in
