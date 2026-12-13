@@ -359,9 +359,8 @@ lemma vacuumSum_eq_tsum (hb : IsUnramifiedOn b n A) (M : ℕ) {ι : Type*} {r : 
     (h_rep : ∀ g : Gf E n, ∃! γ : ι, (r γ)⁻¹ * g ∈ localLevel n A) :
     vacuumSum n M b A = ∑' γ : ι, vacuumCoeff M b (r γ) := by
   have h_bij : Function.Bijective fun γ : ι ↦ (r γ : Gf E n ⧸ localLevel n A) := by
-    refine (Function.bijective_iff_existsUnique _).2 fun q ↦ ?_
-    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
-    simpa only [QuotientGroup.eq] using h_rep g
+    rw [Function.bijective_iff_existsUnique, QuotientGroup.forall_mk]
+    simpa only [QuotientGroup.eq] using h_rep
   rw [vacuumSum, ← (Equiv.ofBijective _ h_bij).tsum_eq]
   exact tsum_congr fun γ ↦ vacuumCoeff_cosetRep_mk hb M (h_supp γ)
 
