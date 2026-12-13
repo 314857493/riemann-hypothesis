@@ -5,6 +5,7 @@ import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 import TauCeti.NumberTheory.NumberField.Countable
 public import Lib.Shimura.IntegralModel.UniversalFamily
 import Lib.Adelic.Adeles.StrongApproximation
+import Lib.General.Algebra.ComplexEmbeddings
 import Lib.General.Geometry.SerreTheorem
 import Lib.Shimura.TraceFormula.DefiniteTrace
 import Lib.Shimura.Uniformisation.ModelExists
@@ -52,25 +53,62 @@ for sources.
 @[expose] public section
 
 open Filter in
-/-- Let `g` be a function on a complex normed space whose derivative has the derivative `D₂` at
+/-- Let `g` be a function between complex normed spaces whose derivative has the derivative `D₂` at
 `w₀`. Suppose that, for all large `k`, the derivative of `g` at `w₀ + k⁻¹ • a` vanishes in the
 direction `u + k⁻¹ • c`. Then the derivative of `g` at `w₀` sends `c` to `-D₂ a u`. -/
-lemma fderiv_apply_eq_neg_of_eventually_eq_zero {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℂ F] {g : F → ℂ} {D₂ : F →L[ℂ] F →L[ℂ] ℂ} {w₀ a u c : F}
+lemma fderiv_apply_eq_neg_of_eventually_eq_zero {F G : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℂ F] [NormedAddCommGroup G] [NormedSpace ℂ G]
+    {g : F → G} {D₂ : F →L[ℂ] F →L[ℂ] G} {w₀ a u c : F}
     (hD₂ : HasFDerivAt (fderiv ℂ g) D₂ w₀)
     (h_zero : ∀ᶠ k : ℕ in atTop, fderiv ℂ g (w₀ + (k : ℂ)⁻¹ • a) (u + (k : ℂ)⁻¹ • c) = 0) :
     fderiv ℂ g w₀ c = -D₂ a u := by
   -- `δ t` is the derivative of `g` at `w₀ + t • a` in the direction `u + t • c`. It vanishes at
   -- `t = k⁻¹` for large `k`, so its derivative at `0` is zero.
-  let δ (t : ℂ) : ℂ := fderiv ℂ g (w₀ + t • a) (u + t • c)
+  let δ (t : ℂ) : G := fderiv ℂ g (w₀ + t • a) (u + t • c)
   have hδ : HasDerivAt δ (D₂ a u + fderiv ℂ g w₀ c) 0 :=
     ((hD₂.hasLineDerivAt a).clm_apply ((hasFDerivAt_id u).hasLineDerivAt c)).congr_deriv (by simp)
   -- Otherwise `δ` has no zero in a punctured neighbourhood of `0`.
-  by_contra h_ne
+  by_contra
   have h_ne_seq : ∀ᶠ k : ℕ in atTop, δ (↑k)⁻¹ ≠ 0 :=
     tendsto_natCast_atTop_cobounded
       (tendsto_inv₀_cobounded' (hδ.eventually_ne (by rwa [Ne, add_eq_zero_iff_eq_neg'])))
   exact h_zero.frequently h_ne_seq
+
+open Filter Submodule in
+/-- Let `g : F₁ × F₂ → ℂ` be analytic at `(b, 0)` on a product of complex normed spaces, let
+`L ⊆ F₂` span `F₂` over `ℝ`, and let `T' : F₂ →ₗ[ℝ] F₂` be an `ℝ`-linear map. Suppose that for some
+`v : F₁` and every `l ∈ L`, the derivative of `g` at `(b, k⁻¹ • l)` in the direction
+`(v, k⁻¹ • T' l)` vanishes for all large `k : ℕ`. Then for every `y : F₂`, the derivative of `g` at
+`(b, 0)` vanishes on `(0, T' (Complex.I • y) - Complex.I • T' y)`. -/
+private lemma fderiv_sub_I_smul_eq_zero_of_eventually_eq_zero {F₁ F₂ : Type*}
+    [NormedAddCommGroup F₁] [NormedSpace ℂ F₁] [NormedAddCommGroup F₂] [NormedSpace ℂ F₂]
+    {g : F₁ × F₂ → ℂ} {b : F₁} (v : F₁) (h_analytic : AnalyticAt ℂ g (b, 0))
+    {L : Set F₂} (hL : span ℝ L = ⊤) (T' : F₂ →ₗ[ℝ] F₂)
+    (h_zero : ∀ l ∈ L, ∀ᶠ k : ℕ in atTop,
+      fderiv ℂ g (b, (k : ℂ)⁻¹ • l) (v, (k : ℂ)⁻¹ • T' l) = 0)
+    (y : F₂) :
+    fderiv ℂ g (b, 0) (0, T' (Complex.I • y) - Complex.I • T' y) = 0 := by
+  -- `D₂` is the second derivative of `g` at `(b, 0)`.
+  obtain ⟨D₂, hD₂⟩ := h_analytic.fderiv.differentiableAt
+  set i : F₂ →L[ℂ] F₁ × F₂ := .inr ℂ F₁ F₂
+  -- The derivative of `g` along `(0, T' y)` is given by the second derivative `D₂`, linearly in
+  -- `y`.
+  have h_fderiv_T'_eq (y : F₂) :
+      fderiv ℂ g (b, 0) (i (T' y)) = -D₂ (i y) (v, 0) := by
+    -- Both sides are real-linear in `y`, and `L` spans.
+    have h_span : y ∈ span ℝ L := hL.symm ▸ mem_top
+    induction h_span using span_induction with
+    | mem l hl =>
+      refine fderiv_apply_eq_neg_of_eventually_eq_zero hD₂ ?_
+      simpa [i] using h_zero l hl
+    | zero => simp
+    | add y y' _ _ hy hy' =>
+      simp only [map_add, add_apply, neg_add, hy, hy']
+    | smul a y _ hy =>
+      simp [hy]
+  -- The right side of `h_fderiv_T'_eq` is `ℂ`-linear in `y`.
+  change fderiv ℂ g (b, 0) (i (T' (Complex.I • y) - Complex.I • T' y)) = 0
+  simp [h_fderiv_T'_eq]
 
 namespace New.Variety
 
@@ -81,14 +119,6 @@ open CategoryTheory Over OverMorphism AlgebraicGeometry NumberField IsLocalRing 
 variable {E : Type} [Field E] [CMBase E] {D : PEL E}
   {R : Subalgebra (𝓞 E) E} {ν : ℕ} [NeZero ν] {U : UniversalFamily D R} {J : Type} [Finite J]
   {γ : J → nonZeroDivisors (𝓞 E) × GUPlus E D.Index}
-
-/-- Two invertible finite adelic matrices that induce the same map on torsion classes are equal. -/
-lemma eq_of_forall_torsionClass_mulVec_eq {A B : GL D.Index (𝔸f E)}
-    (h_tors : ∀ w : D.Index → 𝔸f E, torsionClass (A.val.mulVec w) = torsionClass (B.val.mulVec w)) :
-    A = B := by
-  refine Units.ext (funext₂ fun k l ↦ sub_eq_zero.mp (eq_zero_of_forall_mul_integral fun a ↦ ?_))
-  -- Compare the classes of the torsion points of `a` times the `l`-th basis vector.
-  simpa [mul_comm, mul_sub] using torsionClass_eq_iff.mp (h_tors (Pi.single l a)) k
 
 omit [NeZero ν] in
 /-- Let `a`, `a'` be points and `g` an element of `GUPlus E D.Index`. Suppose `z` carries the
@@ -130,9 +160,13 @@ lemma AnalyticFamily.isHolomorphicImmersionAt_of_holomorphicAt {f : AnalyticFami
   -- enough that `T'` commutes with `I`.
   let T (y : BallFibre E D.Index) (b' : BallBase D.Index) : BallFibre E D.Index :=
     (f.torus b').realEquiv ((f.torus b).realEquiv.symm y)
-  let T' (y : BallFibre E D.Index) : BallFibre E D.Index := fderiv ℂ (T y) b v
   have h_an (w : RealVectors E D.Index) : AnalyticAt ℂ (fun b' ↦ (f.torus b').realEquiv w) b :=
     f.analyticAt b hb w
+  -- `T'` is additive and real-linear, because the periods are.
+  let T' : BallFibre E D.Index →ₗ[ℝ] BallFibre E D.Index :=
+    { toFun y := fderiv ℂ (T y) b v
+      map_add' y y' := by simp (disch := fun_prop) [T, fderiv_fun_add]
+      map_smul' a y := by simp (disch := fun_prop) [T, fderiv_fun_const_smul] }
   -- The torsion sections `b' ↦ ψ (b', k⁻¹ • T l b')`, `l` in the lattice, are still: their `k`-th
   -- multiple is the zero section over the base point, and multiplication by `k` is an immersion.
   have h_torsion (l : BallFibre E D.Index) (hl : l ∈ (m b).uniformisation.lattice) (k : ℕ)
@@ -163,40 +197,18 @@ lemma AnalyticFamily.isHolomorphicImmersionAt_of_holomorphicAt {f : AnalyticFami
   refine f.eq_zero_of_linear b hb v fun y ↦ sub_eq_zero.mp (h_fibre_still _ ?_)
   refine (isJet_comp_iff (hasFDerivAt_prodMk_right b 0) (h_hol 0)).mpr
     (isFirstOrderConst_iff.mpr fun U r hU ↦ ?_)
-  -- `r ∘ ψ` is analytic at `(b, 0)`; `D₂` is its second derivative there.
+  -- `r ∘ ψ` is analytic at `(b, 0)`.
   obtain ⟨h_near, h_analytic⟩ : (∀ᶠ w in nhds (b, 0), LandsIn (ψ w) U) ∧
       AnalyticAt ℂ (fun w ↦ PointFn.ofSection r (CommRingCat.of ℂ) (ψ w)) (b, 0) :=
     h_hol 0 (PointFn.isRegularOn_ofSection r) hU
-  obtain ⟨D₂, hD₂⟩ := h_analytic.fderiv.differentiableAt
-  set i : BallFibre E D.Index →L[ℂ] BallBase D.Index × BallFibre E D.Index := .inr ℂ _ _
-  -- The derivative of `r ∘ ψ` along `T' y` is given by the second derivative `D₂`, linearly in `y`.
-  have h_fderiv_T'_eq (y : BallFibre E D.Index) :
-      fderiv ℂ (fun q ↦ PointFn.ofSection r _ (ψ q)) (b, 0) (i (T' y)) = -D₂ (i y) (v, 0) := by
-    -- Both sides are real-linear in `y`, and the lattice spans.
-    have h_span : y ∈ span ℝ ((m b).uniformisation.lattice : Set (BallFibre E D.Index)) := by
-      simp [IsZLattice.span_top]
-    induction h_span using span_induction with
-    | mem l hl =>
-      -- By `h_torsion`, the derivative of `r ∘ ψ` at `(b, k⁻¹ • l)` in the direction
-      -- `(v, k⁻¹ • T' l)` vanishes for all large `k`.
-      refine fderiv_apply_eq_neg_of_eventually_eq_zero hD₂ ?_
-      have h_curve_lim : Tendsto (fun k : ℕ ↦ (b, (k : ℂ)⁻¹ • T l b)) atTop (nhds (b, 0)) :=
-        tendsto_const_nhds.prodMk_nhds (tendsto_inv_atTop_nhds_zero_nat.zero_smul_const _)
-      filter_upwards [eventually_ne_atTop 0, h_curve_lim.eventually h_near] with k hk h_in
-      simpa [i, T] using isFirstOrderConst_iff.mp (h_torsion l hl k hk) U r h_in
-    | zero => simp [T, T']
-    | add y y' _ _ hy hy' =>
-      -- `T'` is additive and real-linear, because the periods are.
-      have h_T'_add : T' (y + y') = T' y + T' y' := by
-        simp (disch := fun_prop) [T', T, fderiv_fun_add]
-      simp only [h_T'_add, map_add, add_apply, neg_add, hy, hy']
-    | smul a y _ hy =>
-      have h_T'_smul : T' (a • y) = a • T' y := by
-        simp (disch := fun_prop) [T', T, fderiv_fun_const_smul]
-      simp [h_T'_smul, hy]
-  -- The right side of `h_fderiv_T'_eq` is `ℂ`-linear in `y`.
-  dsimp only [T, T'] at h_fderiv_T'_eq
-  simp [h_fderiv_T'_eq]
+  refine fderiv_sub_I_smul_eq_zero_of_eventually_eq_zero v h_analytic
+    (L := (m b).uniformisation.lattice) (by simp [IsZLattice.span_top]) T' (fun l hl ↦ ?_) y
+  -- By `h_torsion`, the derivative of `r ∘ ψ` at `(b, k⁻¹ • l)` in the direction
+  -- `(v, k⁻¹ • T' l)` vanishes for all large `k`.
+  have h_curve_lim : Tendsto (fun k : ℕ ↦ (b, (k : ℂ)⁻¹ • T l b)) atTop (nhds (b, 0)) :=
+    tendsto_const_nhds.prodMk_nhds (tendsto_inv_atTop_nhds_zero_nat.zero_smul_const _)
+  filter_upwards [eventually_ne_atTop 0, h_curve_lim.eventually h_near] with k hk h_in
+  simpa [T, T'] using isFirstOrderConst_iff.mp (h_torsion l hl k hk) U r h_in
 
 /-- For `𝔪 ≠ 0` there are finitely many analytic families `f k`, `k : κ`, with this property: every
 point `a : ModuliPoint E D.Index ν` is isomorphic at level `levelGU D.Index 𝔪`, by some
@@ -238,16 +250,13 @@ lemma ModuliPoint.exists_finite_analyticFamily_isLevelIso (D : PEL E) (ν : ℕ)
   rw [h_pt]
   simpa [a', isLevelIso_iff, mul_assoc]
 
-/-- Let `f` be an analytic family and `P` marked vectors. The map sending a parameter `p` to the
-point `U.datumPoint 𝔪 (f.ballPoint P p)` of the fibre power of the universal family `U` (the member
-of `f` at `p`, with its non-zero `𝔪`-torsion points and the points `P` translated by `p.2`) is a
-holomorphic immersion at every `p` whose base coordinate `p.1` lies in the domain of `f`. -/
-lemma UniversalFamily.isHolomorphicImmersionAt_datumPoint {f : AnalyticFamily D}
+/-- Let `f` be an analytic family and `P` marked vectors. The map sending a parameter `q` to the
+point `U.datumPoint 𝔪 (f.ballPoint P q)` of the fibre power of the universal family `U` is
+holomorphic at every `p` whose base coordinate `p.1` lies in the domain of `f`. -/
+private lemma UniversalFamily.holomorphicAt_datumPoint {f : AnalyticFamily D}
     {P : Fin ν → RealVectors E D.Index} {𝔪 : nonZeroDivisors (𝓞 E)}
     (p : BallBase D.Index × (Fin ν → BallFibre E D.Index)) (hp : p.1 ∈ f.domain) :
-    IsHolomorphicImmersionAt (fun q ↦ (U.datumPoint 𝔪 (f.ballPoint P q)).left) p := by
-  obtain ⟨h_base_hol, h_base_imm⟩ : IsHolomorphicImmersionAt (fun b ↦ (U.obj (f, b)).left) p.1 :=
-    f.isHolomorphicImmersionAt_of_holomorphicAt (U.model ⟨f, ·⟩) hp (U.holomorphic f _ hp)
+    HolomorphicAt (fun q ↦ (U.datumPoint 𝔪 (f.ballPoint P q)).left) p := by
   have h_an (w : RealVectors E D.Index) : ContDiffAt ℂ ⊤ (fun q ↦ (f.torus q.1).realEquiv w) p :=
     (f.analyticAt _ hp w).contDiffAt.fst''
   -- The uniformisation of the family at an analytic fibre coordinate `k` is holomorphic.
@@ -259,21 +268,33 @@ lemma UniversalFamily.isHolomorphicImmersionAt_datumPoint {f : AnalyticFamily D}
       (ContDiffAt.analyticAt (by fun_prop))
   -- Describe the points by the models of the family `f`; holomorphy is tested on the projections
   -- to the factors of the fibre power.
-  have h_hol : HolomorphicAt (fun q ↦ (U.datumPoint 𝔪 (f.ballPoint P q)).left) p := by
-    simp_rw [← IsPointOf.eq_datumPoint (a := f.ballPoint P _) ⟨U.model (f, _), rfl⟩]
-    refine HasGermAt.of_jointly_mono (fun l ↦ (Over.map U.base.hom).map (Limits.Pi.π _ l))
-      (fun h_eq ↦ ext (fibrePower_ext_iff.mpr ⟨?_, fun l ↦ congrArg (·.left) (h_eq l)⟩)) ?_
-      -- over the base point: `simp` leaves `Spec.map _ = ?b`, and `rfl` fixes the implicit `b`
-      (by simp; rfl)
-    · -- The projections separate points: there is at least one factor, and it sees the base.
-      simpa using congrArg (·.left ≫ U.family.total.hom) (h_eq Classical.ofNonempty)
-    · -- The torsion points and the marked points have analytic fibre coordinates.
-      rintro (l | i)
-      · -- `using!`: a torsion point is the exponential of its period only after unfolding.
-        simpa using! h_unif
-          (fun q ↦ (f.torus q.1).realEquiv (toRealVectors (ThetaTori.ratLift f.frame l.val.val)))
-            (h_an _)
-      · simpa [π] using h_unif (fun q ↦ q.2 i + (f.torus q.1).realEquiv (P i)) (by fun_prop)
+  simp_rw [← IsPointOf.eq_datumPoint (a := f.ballPoint P _) ⟨U.model (f, _), rfl⟩]
+  refine HasGermAt.of_jointly_mono (fun l ↦ (Over.map U.base.hom).map (Limits.Pi.π _ l))
+    (fun h_eq ↦ ext (fibrePower_ext_iff.mpr ⟨?_, fun l ↦ congrArg (·.left) (h_eq l)⟩)) ?_
+    -- over the base point: `simp` leaves `Spec.map _ = ?b`, and `rfl` fixes the implicit `b`
+    (by simp; rfl)
+  · -- The projections separate points: there is at least one factor, and it sees the base.
+    simpa using congrArg (·.left ≫ U.family.total.hom) (h_eq Classical.ofNonempty)
+  · -- The torsion points and the marked points have analytic fibre coordinates.
+    rintro (l | i)
+    · -- `using!`: a torsion point is the exponential of its period only after unfolding.
+      simpa using! h_unif
+        (fun q ↦ (f.torus q.1).realEquiv (toRealVectors (ThetaTori.ratLift f.frame l.val.val)))
+          (h_an _)
+    · simpa [π] using h_unif (fun q ↦ q.2 i + (f.torus q.1).realEquiv (P i)) (by fun_prop)
+
+/-- Let `f` be an analytic family and `P` marked vectors. The map sending a parameter `p` to the
+point `U.datumPoint 𝔪 (f.ballPoint P p)` of the fibre power of the universal family `U` (the member
+of `f` at `p`, with its non-zero `𝔪`-torsion points and the points `P` translated by `p.2`) is a
+holomorphic immersion at every `p` whose base coordinate `p.1` lies in the domain of `f`. -/
+lemma UniversalFamily.isHolomorphicImmersionAt_datumPoint {f : AnalyticFamily D}
+    {P : Fin ν → RealVectors E D.Index} {𝔪 : nonZeroDivisors (𝓞 E)}
+    (p : BallBase D.Index × (Fin ν → BallFibre E D.Index)) (hp : p.1 ∈ f.domain) :
+    IsHolomorphicImmersionAt (fun q ↦ (U.datumPoint 𝔪 (f.ballPoint P q)).left) p := by
+  obtain ⟨h_base_hol, h_base_imm⟩ : IsHolomorphicImmersionAt (fun b ↦ (U.obj (f, b)).left) p.1 :=
+    f.isHolomorphicImmersionAt_of_holomorphicAt (U.model ⟨f, ·⟩) hp (U.holomorphic f _ hp)
+  have h_hol : HolomorphicAt (fun q ↦ (U.datumPoint 𝔪 (f.ballPoint P q)).left) p :=
+    U.holomorphicAt_datumPoint p hp
   refine ⟨h_hol, fun (v, y) hv ↦ ?_⟩
   -- Project to the base to get `v = 0`, then to the `i`-th marked point to get `y i = 0`.
   have h_base_still : IsFirstOrderConst (fun b ↦ (U.obj (f, b)).left) p.1
@@ -310,7 +331,7 @@ lemma holomorphicAt_point (C : U.GraphClosure γ ν) {f : AnalyticFamily D}
     (p : BallBase D.Index × (Fin ν → BallFibre E D.Index)) (hp : p.1 ∈ f.domain) :
     HolomorphicAt (fun q ↦ (C.point (f.ballPoint P q)).left) p := by
   -- Test on the components of the cover; each is given by a translated family, so
-  -- `isHolomorphicImmersionAt_datumPoint` applies.
+  -- `holomorphicAt_datumPoint` applies.
   refine .of_jointly_mono _ C.hom_ext (fun j ↦ ?_) fun q ↦ Over.w (C.point (f.ballPoint P q))
   -- The translate by `(γ j).2` of a point of `f` is the point of the translated family.
   have h_act (q : BallBase D.Index × (Fin ν → BallFibre E D.Index)) :
@@ -320,9 +341,8 @@ lemma holomorphicAt_point (C : U.GraphClosure γ ν) {f : AnalyticFamily D}
       (C.point (f.ballPoint P q)).left ≫ (ReducedClosure.proj C j).left =
         (U.datumPoint (γ j).1 ((f.heckeTranslate (γ j).2).ballPoint P q)).left := by
     rw [← comp_left, C.point_comp_proj, h_act]
-  obtain ⟨h_hol, -⟩ := isHolomorphicImmersionAt_datumPoint (U := U) (𝔪 := (γ j).1)
+  simpa only [h_component] using U.holomorphicAt_datumPoint (𝔪 := (γ j).1)
     (f := f.heckeTranslate (γ j).2) (P := P) p hp
-  simpa only [h_component] using h_hol
 
 /-- Let `C` be the cover (the reduced closure of the points `C.point a`) and `z` a point of
 `C.scheme`. There are a valuation subring `V` of `ℂ`, an arc `α : Spec V ⟶ C.scheme`, a point `b`
@@ -355,11 +375,9 @@ lemma exists_arc (C : U.GraphClosure γ ν) (z : C.scheme.left) :
     ((f k).isConnected.prod isConnected_univ)
     fun p hp ↦ C.holomorphicAt_point 0 p (Set.mem_prod.1 hp).1
   have h_dense : IsDenseFamily fun k ↦ (C.point ((f k).ballPoint 0 (b k))).left := by
-    intro w
-    refine C.isSeparatingFamily.right.induction_on w isClosed_closure fun a ↦ ?_
+    refine C.isSeparatingFamily.right.of_specializes fun a ↦ ?_
     obtain ⟨k, q, hq, z_iso, h_rel⟩ := h_meet a
-    simpa only [h_level h_rel] using
-      (hb k q hq).mem_closed isClosed_closure (subset_closure (mem_range_self k))
+    exact ⟨k, (h_level h_rel).symm ▸ hb k q hq⟩
   -- So an arc `α` starts at one of these points and has its centre at `z`.
   obtain ⟨k, V, α, h_start, rfl⟩ := New.exists_valuative_arc_of_isDenseFamily _ h_dense z
   -- The closed point of `V` is the image of the point of its residue field.
@@ -406,6 +424,50 @@ lemma exists_arc_centre_eq (C : U.GraphClosure γ ν)
     _ = specMap φ ≫ specMap ρ ≫ C.scheme.left.fromSpecResidueField s := by rw [h_centre_ρ]
     _ = t.left := by simpa [specMap] using hφ₀
 
+/-- Every element `g` of `GUPlus E n` is a scalar frame for some positive natural number `μ`. -/
+private lemma exists_pos_isScalarFrame_of_mem_GUPlus {n : Type} [Fintype n] [DecidableEq n]
+    [Nonempty n] {g : GL n (𝔸f E)} (hg : g ∈ GUPlus E n) :
+    ∃ μ : ℕ, 0 < μ ∧ IsScalarFrame g μ := by
+  obtain ⟨c₀, h_pos, h_frame⟩ := hg.1
+  obtain ⟨μ, rfl⟩ := h_frame.exists_intCast_eq hg
+  lift μ to ℕ using mod_cast h_pos.le
+  exact ⟨μ, mod_cast h_pos, h_pos, h_frame⟩
+
+/-- If `x` and `x'` are pull-backs of `y` and `y'` along `s`, and a morphism `ψ` between their
+group schemes commutes with `χ` via the pull-back maps, then `χ` pulling back the Picard class of
+`y'` to `μ` times that of `y` implies `ψ` pulls back the Picard class of `x'` to `μ` times that of
+`x`. -/
+private lemma picClass_pull_of_isPullbackAlong {Z S S' : Scheme}
+    {τ : Z ⟶ Spec (CommRingCat.of (𝓞 E))} {X : ThetaFamily D Z τ} {s : S' ⟶ S}
+    {x x' : ThetaObject X S'} {y y' : ThetaObject X S}
+    (h_pb : x.IsPullbackAlong s y) (h_pb' : x'.IsPullbackAlong s y')
+    {χ : y.groupScheme ⟶ y'.groupScheme} {ψ : x.groupScheme ⟶ x'.groupScheme}
+    (h_left : ψ.left ≫ h_pb'.schemeMap.left = h_pb.schemeMap.left ≫ χ.left) {μ : ℕ}
+    (h_cls : y'.lineBundle.picClass.pull χ.left = μ • y.lineBundle.picClass) :
+    x'.lineBundle.picClass.pull ψ.left = μ • x.lineBundle.picClass := by
+  rw [h_pb.lineBundle_eq_pull, h_pb'.lineBundle_eq_pull, ← Pic.pull_picClass,
+    ← Pic.pull_picClass, ← Pic.pull_comp, h_left, Pic.pull_comp, h_cls, map_nsmul]
+
+/-- If a morphism `ψ` between objects with torus models `m` (frame `g`) and `m'` (frame `g'`) acts
+on periods by `z ∈ GL_n(E)` and on torsion points by an adelic matrix `A`, then
+`A = g'⁻¹ * toFinGL z * g`. -/
+private lemma eq_inv_mul_toFinGL_mul_of_torsionPoint {Z : Scheme}
+    {τ : Z ⟶ Spec (CommRingCat.of (𝓞 E))} {X : ThetaFamily D Z τ}
+    {O : Type} [CommRing O] [ValuativeArc O]
+    {g g' : GL D.Index (𝔸f E)} {ℓ ℓ' : Matrix D.Index D.Index ℂ}
+    {V V' : Type} [FinComplexSpace V] [FinComplexSpace V']
+    {x x' : ThetaObject X (Spec ⟨O⟩)} {Y : ThetaTori.PeriodMap D g ℓ V}
+    {Y' : ThetaTori.PeriodMap D g' ℓ' V'}
+    (m : x.TorusModel Y) (m' : x'.TorusModel Y')
+    {ψ : x.groupScheme ⟶ x'.groupScheme} {z : GL D.Index E} {A : GL D.Index (𝔸f E)}
+    (hz_π : ∀ w : RealVectors E D.Index, m.π w ≫ ψ = m'.π (realVecAction z.val w))
+    (h_tor : ∀ w : D.Index → 𝔸f E,
+      m.fullStructure.torsionPoint (torsionClass w) ≫ ψ =
+        m'.fullStructure.torsionPoint (torsionClass (A.val.mulVec w))) :
+    A = g'⁻¹ * toFinGL z * g :=
+  eq_of_forall_torsionClass_mulVec_eq fun w ↦
+    m'.fullStructure.injective ((h_tor w).symm.trans (torsionPoint_comp m m' hz_π w))
+
 /-- Let `C` be the graph closure for the pairs γ_j = (𝔪_j, g_j) and ν. Here `C.scheme` is the
 reduced closure, in a product of fibre powers of the universal family `U`, of the tuples over j of
 `U.datumPoint 𝔪_j (a.act g_j)`, and `C.point a` is its complex point for a point a = (x, ℓ, P) at
@@ -445,39 +507,29 @@ lemma point_surjective (C : U.GraphClosure γ ν)
   refine ⟨{ frame := g, reflection := ℓ, markedPoint := P ∘ b.markedPoint,
             isSignedFrame := ⟨_, Y.isSignedFrameFor⟩, isReflection := h_refl },
     C.hom_ext fun i ↦ ?_⟩
-  -- `(γ i).2` is a frame for a positive scalar `μ`, an integer since `(γ i).2⁻¹` is integral.
-  obtain ⟨⟨c₀, h_pos, h_frame⟩, h_inv_int⟩ :
-      (γ i).2.val ∈ GU E D.Index ∧ ∀ k l : D.Index, (γ i).2.val⁻¹ k l ∈ Ô E :=
-    (γ i).2.prop
-  obtain ⟨μ, rfl⟩ := h_frame.exists_intCast_eq (γ i).2.prop
-  lift μ to ℕ using mod_cast h_pos.le
+  -- `(γ i).2` is a frame for a positive natural scalar `μ`, and `(γ i).2⁻¹` is integral.
+  obtain ⟨μ, hμ_pos, h_scalar⟩ := exists_pos_isScalarFrame_of_mem_GUPlus (γ i).2.prop
   -- Along the arc an isogeny `χ` inducing `(γ i).2⁻¹` on torsion maps `y` to the component `y'`.
   -- Its pull-back `ψ` comes from a rational matrix `z` between the models.
   obtain @⟨y', V_y', h_V_y', Y_y', e', he'⟩ := h_arc (C.point_comp_proj b i)
   have h_refl_b : ratConj (1 : GL D.Index E) b.reflection = (b.act (γ i).2).reflection := by
     simp [ratConj, act]
   have h_level : (b.act (γ i).2).frame⁻¹ * toFinGL 1 * b.frame = (γ i).2.val⁻¹ := by simp [act]
-  have h_scalar : IsScalarFrame (γ i).2.val⁻¹⁻¹ μ := by simpa using And.intro h_pos h_frame
   obtain ⟨hρ, χ, hχ_isog, hχ_lin, h_cls, h_tor, hχ⟩ :=
-    exists_isogeny (μ := μ) 1 h_refl_b e e' h_level h_inv_int h_scalar
+    exists_isogeny (μ := μ) 1 h_refl_b e e' h_level (γ i).2.prop.2 (by simpa using h_scalar)
   obtain ⟨ψ, hψ_pt, hψ_lin, hψ_sec⟩ :=
     (h_pb y).isGroupBaseChange.exists_hom_baseChange (h_pb y').isGroupBaseChange (𝟙 _) χ
   have h_struct' (r : 𝓞 E) : (x y').baseHom r = Φ v₀ r.val := by
     simp [(h_pb _).baseHom_eq_comp, hρ, ← m.baseHom_eq]
   obtain ⟨g', ℓ', d', Y', m', hm', h_refl'⟩ := exists_torusModel (f y' e'.fullStructure) h_struct'
-  have hψ_cls : (x y').lineBundle.picClass.pull ψ.left = μ • (x y).lineBundle.picClass := by
-    -- Over the centre, `ψ` followed by the pull-back map of `y'` is the pull-back map of `y`
-    -- followed by `χ`.
-    have h_left : ψ.left ≫ (h_pb y').schemeMap.left = (h_pb y).schemeMap.left ≫ χ.left := by
-      simpa [pointEquiv_apply] using congrArg Hom.left (hψ_pt (𝟙 _))
-    rw [(h_pb _).lineBundle_eq_pull, (h_pb _).lineBundle_eq_pull, ← Pic.pull_picClass,
-      ← Pic.pull_picClass, ← Pic.pull_comp, h_left, Pic.pull_comp, h_cls, map_nsmul]
-  obtain ⟨z, hz_π, -, hz_ℓ⟩ := exists_matrix_of_hom m m' ψ (mod_cast h_pos.ne') hψ_cls
+  -- Over the centre, `ψ` pulls back the Picard class of `x y'` to `μ` times that of `x y`.
+  have hψ_cls : (x y').lineBundle.picClass.pull ψ.left = μ • (x y).lineBundle.picClass :=
+    picClass_pull_of_isPullbackAlong (h_pb y) (h_pb y')
+      (by simpa [pointEquiv_apply] using congrArg Hom.left (hψ_pt (𝟙 _))) h_cls
+  obtain ⟨z, hz_π, -, hz_ℓ⟩ := exists_matrix_of_hom m m' ψ hμ_pos.ne' hψ_cls
   -- Both descriptions of `ψ` on torsion agree, and torsion determines an adelic matrix.
-  have h_matrix : (γ i).2.val⁻¹ = g'⁻¹ * toFinGL z * g := by
-    refine eq_of_forall_torsionClass_mulVec_eq fun w ↦ m'.fullStructure.injective ?_
-    refine .trans ?_ (torsionPoint_comp _ _ hz_π w)
-    simp [hm, hm', hf, h_tor, hψ_sec]
+  have h_matrix : (γ i).2.val⁻¹ = g'⁻¹ * toFinGL z * g :=
+    eq_inv_mul_toFinGL_mul_of_torsionPoint m m' hz_π fun w ↦ by simp [hm, hm', hf, h_tor, hψ_sec]
   -- The component `i` of `t` is the point with frame `g'`, reflection `ℓ'` and the images under `z`
   -- of the marked vectors `P ∘ b.markedPoint`. By `z` it is isomorphic to the translate of our
   -- candidate by `(γ i).2`.

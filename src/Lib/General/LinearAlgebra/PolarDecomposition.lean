@@ -1,6 +1,7 @@
 module
 
-import TauCeti.Analysis.Matrix.LDL
+import TauCeti.Analysis.InnerProductSpace.GramSchmidt.BlockTriangular
+import TauCeti.Analysis.Matrix.PosDef
 import Mathlib.Analysis.Matrix.Order
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.ExpLog.Basic
 import Mathlib.RingTheory.Etale.Weakly
@@ -22,7 +23,7 @@ The last gives a condition under which a Hermitian form takes the value `1` on a
 
 ## Main definitions and results
 
-* `New.exists_orthonormal_mul`: the columns of a complex matrix with a left inverse
+* `New.exists_orthonormal_mul`: the columns of a real or complex matrix with a left inverse
   (`New.HasLeftInv`) become orthonormal after right multiplication by an invertible matrix `b` that
   is block triangular for a given weight `wt` on the columns: `b i j = 0` whenever `wt j < wt i`.
 * `New.IsTightFrame`: vectors of `𝔞₀`, with multiplicities, that form a tight frame of `ℂ^Φ`.
@@ -47,27 +48,15 @@ Notions from other files:
 
 section GramSchmidt
 
-open Matrix InnerProductSpace ComplexOrder
+open Matrix
 
-/-- Gram–Schmidt: if the complex n × k matrix X has a left inverse and wt is a weight on its
-columns with values in a linear order, then there is an invertible matrix b, block upper triangular
+/-- Gram–Schmidt: if a real or complex n × k matrix X has a left inverse and wt is a weight on its
+columns with values in a preorder, then there is an invertible matrix b, block upper triangular
 for wt, such that the columns of X b are orthonormal. -/
-lemma New.exists_orthonormal_mul {n k α : Type*} [Fintype n] [Fintype k] [DecidableEq k]
-    [LinearOrder α] (wt : k → α) {X : Matrix n k ℂ} (hX : HasLeftInv X) :
-    ∃ b : GL k ℂ, b.val.BlockTriangular wt ∧ (X * b.val)ᴴ * (X * b.val) = 1 := by
-  -- Refine `wt` to a linear order on `k` and normalise the positive-definite Gram matrix `Xᴴ * X`
-  -- by an upper-triangular change of basis.
-  obtain ⟨L, hL⟩ := hX
-  let _ : LinearOrder k :=
-    .lift' (fun i : k ↦ toLex (wt i, embeddingToCardinal i)) (fun _ _ _ ↦ by simp_all)
-  have hS : (Xᴴ * X).PosDef := PosDef.conjTranspose_mul_self X
-    (Function.LeftInverse.injective (g := (L *ᵥ ·)) fun v ↦ by simp [hL])
-  obtain ⟨G, hG_tri, hG_orth⟩ := hS.exists_isUpperTriangular_conjTranspose_mul_mul_eq_one
-  have h_orth : (X * G)ᴴ * (X * G) = 1 := by
-    simpa only [conjTranspose_mul, Matrix.mul_assoc] using
-      (show Gᴴ * (Xᴴ * X) * G = 1 by convert hG_orth)
-  have h_tri : G.BlockTriangular wt := fun _ _ hij ↦ hG_tri (Prod.Lex.toLex_lt_toLex.2 (.inl hij))
-  exact ⟨(Units.mkOfMulEqOne ((X * G)ᴴ * X) G (by rw [Matrix.mul_assoc, h_orth]))⁻¹, h_tri, h_orth⟩
+lemma New.exists_orthonormal_mul {n k α 𝕜 : Type*} [RCLike 𝕜] [Fintype n] [Fintype k]
+    [DecidableEq k] [Preorder α] (wt : k → α) {X : Matrix n k 𝕜} (hX : HasLeftInv X) :
+    ∃ b : GL k 𝕜, b.val.BlockTriangular wt ∧ (X * b.val)ᴴ * (X * b.val) = 1 :=
+  Matrix.exists_blockTriangular_conjTranspose_mul_self_eq_one_of_injective wt hX.injective_mulVec
 
 end GramSchmidt
 
@@ -155,17 +144,14 @@ theorem New.exists_polar {ε : n → ℤˣ} (g : USign ε) :
 
 /-- The accretive matrices, those with `z + zᴴ` positive definite, form a neighbourhood of each
 accretive matrix `z`. -/
-theorem Matrix.IsAccretive.setOf_mem_nhds {z : Matrix n n ℂ} (hz : z.IsAccretive) :
+theorem Matrix.IsAccretive.setOf_mem_nhds {n : Type*} [Finite n]
+    {z : Matrix n n ℂ} (hz : z.IsAccretive) :
     {y : Matrix n n ℂ | y.IsAccretive} ∈ nhds z := by
-  -- `y` is accretive exactly when the real spectrum of `y + star y` lies in the open set
-  -- `(0, ∞)`, and the spectrum is upper hemicontinuous.
-  have h_spec : UpperHemicontinuous fun y : Matrix n n ℂ ↦ spectrum ℝ (y + star y) :=
-    (upperHemicontinuous_spectrum ℝ _).comp (continuous_id.add continuous_star)
-  have h_iff (y : Matrix n n ℂ) : y.IsAccretive ↔ spectrum ℝ (y + star y) ⊆ Set.Ioi 0 := by
-    simp [IsAccretive, ← star_eq_conjTranspose, ← isStrictlyPositive_iff_posDef, Set.subset_def,
-      CStarAlgebra.isStrictlyPositive_iff_isSelfAdjoint_and_spectrum_pos]
-  filter_upwards [h_spec z (Set.Ioi 0) (isOpen_Ioi.mem_nhdsSet.2 ((h_iff z).1 hz))] with y hy
-  exact (h_iff y).2 (isOpen_Ioi.mem_nhdsSet.1 hy)
+  let hermitianSum (y : Matrix n n ℂ) : selfAdjoint (Matrix n n ℂ) :=
+    ⟨y + star y, IsSelfAdjoint.add_star_self y⟩
+  have hcont : Continuous hermitianSum :=
+    (continuous_id.add continuous_star).subtype_mk _
+  exact (Matrix.isOpen_setOfPred_posDef_selfAdjoint.preimage hcont).mem_nhds hz
 
 /-- If `z` is accretive (`z + zᴴ` positive definite) and `w` assigns integer weights to the indices,
 then `weightMinors w z` is non-zero. Here `weightMinors w z` is the product over `t : ℤ` of the
@@ -173,7 +159,7 @@ principal minor of `z` on `{i | t ≤ w i}`, each factor with `t ≤ 0` divided 
 @[simp]
 theorem Matrix.IsAccretive.weightMinors_ne_zero {z : Matrix n n ℂ} (hz : z.IsAccretive)
     (w : n → ℤ) : weightMinors w z ≠ 0 := by
-  have h_minor (t : ℤ) : principalMinor z (fun i ↦ t ≤ w i) ≠ 0 :=
+  have h_minor (t : ℤ) : New.principalMinor z (fun i ↦ t ≤ w i) ≠ 0 :=
     det_ne_zero (hz.submatrix (by simp))
   have h_denom (t : ℤ) : (if t ≤ 0 then z.det else 1) ≠ 0 := by grind [det_ne_zero]
   exact finprod_ne_zero fun t ↦ div_ne_zero (h_minor t) (h_denom t)
