@@ -93,6 +93,9 @@ lemma IsNearPairOverAgreeingBlock.pairDiscriminant_sq_le {E : Type} [Field E] [C
     Filling.pairDiscriminant_sq_le h_agrees (one_le_meetNorm s) h_over h_over' h_cell h_cell'
 
 -- Absorb the congruence gain into the discriminant before comparing the two gauges.
+/-- Absorbs the congruence gain `(M / 2) ^ (linkCorank γ γ' * numInfPlaces E)` into
+`pairDiscriminant` so the squared scaled discriminant is bounded directly by the product of the two
+level gauges. -/
 private lemma IsNearPairOverAgreeingBlock.scaled_pairDiscriminant_sq_le
     {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Filling E 𝔰} [HasPrimitiveRoot5040 E]
     {c c' : S.Classes} {γ γ' : S.G E}
