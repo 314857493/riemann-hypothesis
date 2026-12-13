@@ -531,9 +531,8 @@ theorem sectionMatrix_isometry {Z : 𝔰.FrameMatrix} (hZ : Z ∈ 𝔰.openCell)
   have hdet : det Z ≠ 0 := (mem_openCell.1 hZ).1
   have hν_pos : 0 < oneSubNormSqInvCorner Z := oneSubNormSqInvCorner_pos hZ
   have hC : Cᴴ * C = 1 := by
-    have h_symm (i j : Fin 𝔰.ϱ) : (if j = i then (1 : ℂ) else 0) = if i = j then 1 else 0 := by lia
-    simpa [ι, C, ← ext_iff, inclMatrix, Matrix.one_apply, Matrix.mul_apply, forall_fin_succ',
-      Fin.ne_of_gt] using h_symm
+    simp [ι, C, conjTranspose_fromCols_eq_fromRows_conjTranspose,
+      inclMatrix_gram_eq_one, inclMatrix_gram_eq_zero, forall_fin_succ']
   have hJ : 𝔰.J₁ = actOnCols C J := by
     simp [ι, C, J, ← ext_iff, splitGram, middleGram, actOnCols, inclMatrix, Matrix.one_apply,
       Matrix.mul_apply, sum_univ_castSucc]

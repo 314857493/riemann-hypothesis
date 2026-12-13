@@ -196,12 +196,8 @@ theorem principalMinor_sign_eq_det (u : Matrix ι ι ℂ) :
   -- The minor is `det (1 - D * (1 - u))`, with `D` the projection on the negative indices;
   -- since `D = 1 - P₊`, this matrix is `P₊ + (1 - P₊) * u`.
   have h_neg_proj : diagonal (fun i : ι ↦ if ε i = -1 then (1 : ℂ) else 0) = 1 - posProj ε := by
-    ext i j
-    rcases Int.units_eq_one_or (ε i) with h_sign | h_sign <;>
-      simp [posProj, diagonal_apply, Matrix.one_apply, h_sign]
-  rw [principalMinor_eq_det, h_neg_proj]
-  congr 1
-  noncomm_ring
+    simp [posProj, ← diagonal_one, diagonal_sub, ← Int.units_ne_iff_eq_neg, ite_not, apply_ite]
+  simp [principalMinor_eq_det, h_neg_proj, mul_sub, ← sub_add]
 
 /-- For u in the unitary group U(ε), the complex conjugate of the determinant of the block of u on
 the indices of sign −1. -/

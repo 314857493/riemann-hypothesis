@@ -317,11 +317,8 @@ lemma thickeningOver.teichmullerLift_epsTilt (c : PadicTest) :
   have h_mu : mulMu c (1 : genericOver.obj c) = algebraMap Ainf c.Thickening mu :=
     (congrArg (mulMu c) c.thickeningProj.map_one).symm.trans
       ((mulMu_thickeningProj c 1).trans (mul_one _))
-  refine h_lift.trans (Eq.trans ?_ (congrArg (fun z : c.Thickening ↦ 1 + z) h_mu).symm)
-  simp only [mu_eq, _root_.map_sub, map_one]
-  let x : c.Thickening := algebraMap Ainf c.Thickening (teichmuller p epsTilt)
-  change x = 1 + (x - 1)
-  rw [add_comm, sub_add_cancel]
+  rw [h_lift, h_mu, mu_eq, _root_.map_sub, map_one]
+  exact eq_add_of_sub_eq' rfl
 
 /-- Let `V` be covered by charts of dimension one (`New.Variety.IsChartCovered 1 V`) and `U` an
 open subfunctor of `V`. Then restriction from `p`-adic tests to Hodge–Tate pairs is bijective

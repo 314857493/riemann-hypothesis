@@ -46,16 +46,17 @@ open ENNReal Fin Matrix Module Set Norms.L2Operator Subgroup
 namespace New.Filling
 
 variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Filling E 𝔰}
-/-- Let `γ`, `γ'` be rational elements of the unitary group whose images `γ f`, `γ' f` of the frame
-`f = (e₁, …, e_ϱ, z)` differ only in the coordinates along the `e_a`. At an infinite place `v`, the
+/-- Let `γ`, `γ'` be rational elements of the unitary group whose images `γ f_b`, `γ' f_b` of the
+`b`-th frame vector differ only in the coordinates along the `e_a`. At an infinite place `v`, the
 `b`-th frame vectors of `γ⁻¹ y` and `γ'⁻¹ y` then differ by a combination of the vectors `y⁻¹ e_a`.
 The coefficient of `y⁻¹ e_a` is the difference of the coordinates along `e_a`, embedded by `Φ v` and
 multiplied by the ratio of the scales of `f_b` and `e_a` in the normalised basis at `v`
 (`S.basisScale v`). -/
 lemma frameVector_sub_eq_sum {γ γ' : S.G E}
-    (h_rows : (frameImage (γ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E)).toRows₂ =
-      (frameImage (γ' : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E)).toRows₂)
-    (y : 𝔰.G₁) (v : NumberField.InfinitePlace E) (b : Fin (𝔰.ϱ + 1)) :
+    {b : Fin (𝔰.ϱ + 1)}
+    (h_rows : ∀ j : 𝔰.MiddleIndex ⊕ Fin 𝔰.ϱ,
+      γ.val (Sum.inr j) (𝔰.besselFrame b) = γ'.val (Sum.inr j) (𝔰.besselFrame b))
+    (y : 𝔰.G₁) (v : NumberField.InfinitePlace E) :
     frameVector ((S.ratToInf γ v)⁻¹ * y) b - frameVector ((S.ratToInf γ' v)⁻¹ * y) b =
       ∑ a : Fin 𝔰.ϱ,
         (Φ v ((γ - γ' : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) (Sum.inl a) (𝔰.besselFrame b)) *
@@ -67,11 +68,8 @@ lemma frameVector_sub_eq_sum {γ γ' : S.G E}
       ∑ j : 𝔰.BesselIndex, y⁻¹.val i j * (Φ v (u.val j (𝔰.besselFrame b)) *
         (S.basisScale v (𝔰.besselFrame b) / S.basisScale v j)) := by
     simp [frameVector, Matrix.mul_apply]
-  have h_lower (j : 𝔰.MiddleIndex ⊕ Fin 𝔰.ϱ) :
-      γ.val (Sum.inr j) (𝔰.besselFrame b) = γ'.val (Sum.inr j) (𝔰.besselFrame b) :=
-    congr_fun₂ h_rows j b
   rw [PiLp.sub_apply, h_coord, h_coord, Fintype.sum_sum_type, Fintype.sum_sum_type]
-  simp only [h_lower]
+  simp only [h_rows]
   simp [frameVector, mul_sub, mul_comm]
 
 /-- The indicator of the reduced points for the chosen set of representatives is a partition of
@@ -242,16 +240,16 @@ lemma one_le_pow_mul_norm_basisScale_div [S.IsAdmissible]
         exact le_mul_of_one_le_right (pow_nonneg (zero_le_one.trans S.one_le_b) _)
           (one_le_pow₀ h_realM)
 
-/-- Let `f = (e₁, …, e_ϱ, z)` be the frame. Suppose that `γ f` and `γ' f` differ only along the
+/-- Let `f = (e₁, …, e_ϱ, z)` be the frame. Suppose that `γ f_b` and `γ' f_b` differ only along the
 `e_x`, and that `γ f_b` and `γ' f_b` have the same coordinates along `e_x` for `x > a`. Then the
 difference of their coordinates along `e_a`, times the ratio of the scales of `f_b` and `e_a` in
 the normalised basis at `v` (`S.basisScale v`), is at most the operator norm `‖w y‖` times the
 distance of the `b`-th frame vectors of `γ⁻¹ y` and `γ'⁻¹ y`, for every `w` in the unipotent
 subgroup `besselU`, whose rows along the `e_a` are unitriangular. -/
 lemma norm_Φ_sub_mul_norm_basisScale_div_le {γ γ' : S.G E}
-    (h_rows : (frameImage (γ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E)).toRows₂ =
-      (frameImage (γ' : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E)).toRows₂)
     {a : Fin 𝔰.ϱ} {b : Fin (𝔰.ϱ + 1)}
+    (h_rows : ∀ j : 𝔰.MiddleIndex ⊕ Fin 𝔰.ϱ,
+      γ.val (Sum.inr j) (𝔰.besselFrame b) = γ'.val (Sum.inr j) (𝔰.besselFrame b))
     (h_later : ∀ x : Fin 𝔰.ϱ, a < x →
       γ.val (Sum.inl x) (𝔰.besselFrame b) = γ'.val (Sum.inl x) (𝔰.besselFrame b))
     {w : 𝔰.G₁} (hw : w ∈ besselU) (y : 𝔰.G₁) (v : NumberField.InfinitePlace E) :
@@ -335,7 +333,8 @@ private lemma norm_Φ_inl_besselFrame_sub_le {g : S.G E}
         ‖S.basisScale v (𝔰.besselFrame b) / S.basisScale v (𝔰.besselFrame a.castSucc)‖) :=
         le_mul_of_one_le_right (norm_nonneg _) (one_le_pow_mul_norm_basisScale_div v _ b)
     _ ≤ S.b ^ (23 * 𝔰.ϱ) * (S.b ^ (6 * 𝔰.n + 2) * R * frameVectorDist g z v b) := by
-        grw [mul_left_comm, norm_Φ_sub_mul_norm_basisScale_div_le h_lower h_later hw (z v),
+        grw [mul_left_comm,
+          norm_Φ_sub_mul_norm_basisScale_div_le (fun j ↦ congr_fun₂ h_lower j b) h_later hw (z v),
           hw_norm]
     _ = S.b ^ (23 * 𝔰.ϱ) * S.b ^ (6 * 𝔰.n + 2) * R * frameVectorDist g z v b := by ring
     _ ≤ S.N * (S.frameBoxRadius * R) * frameVectorDist g z v b := by

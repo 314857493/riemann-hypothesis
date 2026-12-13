@@ -440,14 +440,12 @@ open Representation Module Valued Subgroup
 lemma not_isChosen_of_N_mem {P : Parameters} (D : Data P) {w : FinPlace D.E}
     (hw : ↑D.N ∈ w.asIdeal) :
     ¬D.IsChosen w ∧ ¬D.IsChosen (star w) := by
-  -- A chosen place has norm a prime `D.levelPrime i < D.N`; `w` and `star w` have norm `D.N`.
-  have h_norm : w.q = D.N := P.q_eq_of_modEq_one D.N_modEq_one hw
-  have h_not_chosen (u : FinPlace D.E) (hu : u.q = D.N) (h_chosen : D.IsChosen u) : False := by
-    obtain ⟨i, -, h_above⟩ := D.isChosen_iff.1 h_chosen
+  -- A chosen place lies over a level prime strictly smaller than `D.N`.
+  have h_not_chosen (u : FinPlace D.E) (hu : ↑D.N ∈ u.asIdeal) (hc : D.IsChosen u) : False := by
+    obtain ⟨i, hi⟩ := D.exists_levelPrime_mem_of_isChosen hc
     have h_lt : D.levelPrime i < D.N := Nat.cast_lt.1 (D.levelPrime_mem_Ioo i).2
-    have h_eq : D.levelPrime i = D.N := by rw [← D.q_eq_levelPrime h_above, hu]
-    exact h_lt.ne h_eq
-  exact ⟨h_not_chosen w h_norm, h_not_chosen (star w) (by rw [q_star, h_norm])⟩
+    exact u.natCast_prime_notMem_of_ne hi h_lt.ne hu
+  exact ⟨h_not_chosen w hw, h_not_chosen (star w) (by simpa [mem_star_place])⟩
 
 /-- Let `D` be admissible data, with CM field `E = D.E` and integer `π = D.piN` of `E` with `π π̄`
 prime. The chain of theta lifts passes through hermitian spaces `X_j` of rank `D.n j`, with basis

@@ -62,13 +62,8 @@ private lemma group_step_eq {u u' w a fw τ b w' : G}
 private lemma group_cancel_sides {y y' v v' w₁ w₂ σ τ : G}
     (h : (y * v)⁻¹ * (w₁ * σ) * (y' * v') = v⁻¹ * (w₂ * τ) * v') :
     w₁ * (σ * y') = y * (w₂ * τ) := by
-  rw [_root_.mul_inv_rev] at h
-  simp only [mul_assoc] at h
-  replace h := mul_left_cancel h
-  rw [inv_mul_eq_iff_eq_mul] at h
-  simp only [← mul_assoc] at h
-  replace h := mul_right_cancel h
-  rwa [mul_assoc w₁, mul_assoc y] at h
+  rw [mul_assoc, inv_mul_eq_iff_eq_mul] at h
+  simpa only [← mul_assoc, mul_inv_cancel_right, mul_left_inj] using h
 
 private lemma group_eq_inv_mul_of_one_mul {w₁ w₂ σ τ y' : G}
     (hw : w₁ = w₂) (h : w₁ * (σ * y') = 1 * (w₂ * τ)) : y' = σ⁻¹ * τ := by
@@ -80,6 +75,9 @@ end GroupIdentities
 variable {A : Type} [CommRing A] [StarRing A] {𝔰 : Shape} {T : 𝔰.Form A} {γ σ : T.G} {p q : ℕ → Aˣ}
 
 omit [StarRing A] in
+/-- In the block decomposition `(e, (middle, e*))` of `T.splitGram`, the middle row block has `T`
+on the middle columns and zeros on the isotropic blocks, restricting the matrix product sum to
+`MiddleIndex`. -/
 private lemma splitGram_mul_apply_inr_inl (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A)
     (m : 𝔰.MiddleIndex) (j : 𝔰.BesselIndex) :
     (T.splitGram * M) (inr (inl m)) j = ∑ m' : 𝔰.MiddleIndex, T m m' * M (inr (inl m')) j := by
