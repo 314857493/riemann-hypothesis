@@ -535,7 +535,8 @@ has operator norm at most one (`IsL2Contraction`) from `L²` of `(μ S)⁻¹ K` 
 density `‖W‖²` on `A` to `L²` of `μ` conditioned on `S`. -/
 lemma New.isL2Contraction_of_columns {I : Type*} [Fintype I] [DecidableEq I]
     {rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ} {W : C(𝔰.G₁, EuclideanSpace ℂ I)}
-    (hW : IsBesselFunction rep W) {A : Set 𝔰.G₁} (hA_meas : MeasurableSet A) (hA_finite : volume A ≠ ∞)
+    (hW : IsBesselFunction rep W) {A : Set 𝔰.G₁}
+    (hA_meas : MeasurableSet A) (hA_finite : volume A ≠ ∞)
     {T : Type*} [MeasurableSpace T] {μ : Measure T} {S : Set T} {s : 𝔰.G₁} {g t : T → 𝔰.G₁}
     (hs : s ∈ besselS) (ht : ∀ x : T, t x ∈ besselS) (hg : Measurable g) {K : ℝ≥0∞}
     (h_bound : ∀ β : 𝔰.G₁ → ℂ, Measurable β → Integrable β → Function.support β ⊆ A →
