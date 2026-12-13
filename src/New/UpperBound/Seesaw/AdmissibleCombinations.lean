@@ -540,9 +540,16 @@ private lemma stringFrame_apply (i b : Fin s) : stringFrame s N i b =
     (if i = b then ((stringSign s b : ℤ) : ℂ) * ((√2⁻¹ : ℝ) : ℂ) else 0) +
       if i = b.rev then ((√2⁻¹ : ℝ) : ℂ) + (if b = b.rev then ((√N⁻¹ : ℝ) : ℂ) else 0)
       else 0 := by
-  simp only [stringFrame, of_apply, div_eq_mul_inv, Complex.ofReal_mul, Complex.ofReal_intCast,
-    Real.sqrt_inv, Complex.ofReal_add, apply_ite Complex.ofReal, Complex.ofReal_zero]
-  split_ifs <;> first | rfl | grind
+  by_cases hi : i = b
+  · subst i
+    simp only [stringFrame, of_apply, div_eq_mul_inv, Complex.ofReal_mul,
+      Complex.ofReal_intCast, Real.sqrt_inv, Complex.ofReal_inv]
+    split_ifs <;> simp only [Complex.ofReal_add, Complex.ofReal_inv, add_zero]
+  · by_cases hj : i = b.rev
+    · have hb : b ≠ b.rev := fun e ↦ hi (hj.trans e.symm)
+      simp only [stringFrame, of_apply, ite_eq_right hi, ite_eq_left hj, ite_eq_right hb,
+        add_zero]
+    · simp only [stringFrame, of_apply, ite_eq_right hi, ite_eq_right hj]
 
 variable (N) in
 /-- The entries of `stringFrame s N` are real. -/
