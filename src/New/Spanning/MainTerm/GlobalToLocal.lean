@@ -230,22 +230,24 @@ integral at every finite place outside `T`. Let `u`, `u'` be rational points of 
 `besselU`. Let `σ` fix the vectors `e_a`, `e*_a` of the `ϱ = 𝔰.ϱ` hyperbolic pairs
 (`floorGroup 𝔰.ϱ`). Let the inverses of the entries `p a`, `a < ϱ`, be integral off `T`. Suppose
 `γ = u⁻¹ (w_p σ) u'` is a term over `(c, s, c')` (`S.termsOver c s c'`): `h_c⁻¹ γ h_c'` lies in `K`
-and has reduction `s`. Then the translates `h_c⁻¹ u h_c` and `h_c⁻¹ σ h_c'` (`translateByClassReps`)
-are integral off `T`. -/
+and has reduction `s`. Then the three translates
+`h_c⁻¹ u h_c`, `h_c⁻¹ σ h_c'` and `h_c'⁻¹ u' h_c'` are integral off `T`. -/
 lemma isIntegralOff_of_mem_termsOver {c c' : S.Classes} {s : S.ResidueGL} {u u' σ : S.G E}
     {p : ℕ → Eˣ} (hu : u ∈ besselU) (hu' : u' ∈ besselU) (hσ : σ ∈ floorGroup 𝔰.ϱ)
     (hp : ∀ a : Fin 𝔰.ϱ, (p a)⁻¹.val ∈ ratIntegralOff T)
     (hγ : u⁻¹ * (weylElem 𝔰.ϱ p * σ) * u' ∈ S.termsOver c s c') :
     S.IsIntegralOff T (S.translateByClassReps c c u) ∧
-      S.IsIntegralOff T (S.translateByClassReps c c' σ) := by
+      S.IsIntegralOff T (S.translateByClassReps c c' σ) ∧
+      S.IsIntegralOff T (S.translateByClassReps c' c' u') := by
   obtain ⟨k, -, hk⟩ : ∃ k : S.latticeStabilizer, S.reduction k = s ∧
       k.val = S.translateByClassReps c c' (u⁻¹ * (weylElem 𝔰.ϱ p * σ) * u') := hγ
   have h_int : S.IsIntegralOff T k.val := (mem_latticeStabilizer_iff.1 k.prop).1
   rw [hk, translateByClassReps_inv_mul_mul, translateByClassReps_weylElem_mul] at h_int
-  obtain ⟨h_left, h_mid, -⟩ := big_cell_factors_mem_intGL S.isUnimodular_latticeMiddle.splitGram
+  obtain ⟨h_left, h_mid, h_right⟩ := big_cell_factors_mem_intGL
+    S.isUnimodular_latticeMiddle.splitGram
     (hu.translateByClassReps_mem_besselU c) (hu'.translateByClassReps_mem_besselU c')
     (translateByClassReps_mem_floorGroup hσ c c') hp h_int
-  exact ⟨h_left, h_mid⟩
+  exact ⟨h_left, h_mid, h_right⟩
 
 /-- Suppose the entries `p a`, `a < ϱ`, and their inverses are integral off `T`, and `h_c⁻¹ σ h_c'`
 (`translateByClassReps c c' σ`) is integral off `T`. Then so is `h_c⁻¹ (w_p σ) h_c'`, where
@@ -469,7 +471,7 @@ lemma exists_amplitudeSum_eq_sum_cosetAmplitude [HasEnoughRootsOfUnity E 5040] [
     hasSum_amplitude_bigCell hσ rfl h_link h_minors
   obtain ⟨h_head₀, ht⟩ := head_and_last_mem_entrySet (t := t) hσ rfl hu₀ hu₀' hγ₀ h_amp₀
   have h_off : S.IsIntegralOff T (S.translateByClassReps c c' σ) :=
-    (isIntegralOff_of_mem_termsOver hu₀ hu₀' hσ (fun a ↦ (h_entry_units _ (h_head₀ a)).2) hγ₀).2
+    (isIntegralOff_of_mem_termsOver hu₀ hu₀' hσ (fun a ↦ (h_entry_units _ (h_head₀ a)).2) hγ₀).2.1
   obtain ⟨k, hk, -⟩ := hγ₀
   refine ⟨t, σ, k,
     { mem_floorGroup := hσ, frameProducts_top_top := rfl,
@@ -905,23 +907,6 @@ lemma besselOrbitalIntegral_ratToInf_besselU_mul {side : FullOrCut} {u u' : S.G 
 
 variable [WeilData E]
 
-omit P [WeilData E] in
-/-- If `u⁻¹ * (w_p * σ) * u'` lies in `S.termsOver c (S.reduction k) c'` with `h_c⁻¹ (w_p σ) h_c'`
-integral off `T`, then both `h_c⁻¹ u h_c` and `h_c'⁻¹ u' h_c'` are integral off `T`. -/
-private lemma isIntegralOff_pair_of_mem_termsOver {σ u u' : S.G E}
-    {p : ℕ → Eˣ} {c c' : S.Classes} (k : S.latticeStabilizer)
-    (hσ : σ ∈ floorGroup 𝔰.ϱ) (hp : ∀ a : Fin 𝔰.ϱ, (p a)⁻¹.val ∈ ratIntegralOff T)
-    (h_off : S.IsIntegralOff T (S.translateByClassReps c c' (weylElem 𝔰.ϱ p * σ)))
-    (hu : u ∈ besselU) (hu' : u' ∈ besselU)
-    (h_over : u⁻¹ * (weylElem 𝔰.ϱ p * σ) * u' ∈ S.termsOver c (S.reduction k) c') :
-    S.IsIntegralOff T (S.translateByClassReps c c u) ∧
-      S.IsIntegralOff T (S.translateByClassReps c' c' u') := by
-  obtain ⟨h_left, -⟩ := isIntegralOff_of_mem_termsOver hu hu' hσ hp h_over
-  obtain ⟨l, -, hl⟩ := h_over
-  have h_all : S.IsIntegralOff T l.val := (mem_latticeStabilizer_iff.1 l.property).1
-  rw [hl, translateByClassReps_inv_mul_mul] at h_all
-  exact ⟨h_left, (mul_mem_cancel_left (mul_mem (inv_mem h_left) h_off)).1 h_all⟩
-
 omit [WeilData E] in
 /-- For unipotent representatives `u, u'` integral off `T` representing cosets `w, w'` of
 `F.UnipotentCosets`, `u⁻¹ * γ * u'` lies in `S.termsOver c (S.reduction k) c'` if and only if
@@ -990,9 +975,10 @@ theorem IsFillingData.cosetAmplitude_eq_kloostermanSum_smul [hF : S.IsFillingDat
     hF.exists_injective_mem_besselU_and_isIntegralOff c'
   -- Unfolding: each double coset gives one orbital integral at the infinite places.
   have h_sum := hasSum_besselOrbitalIntegral_cosetAmplitude (side := side) hσ p hr hr' r_inj r'_inj
-    fun u hu u' hu' h_over ↦
-      (isIntegralOff_pair_of_mem_termsOver k hσ hp h_off hu hu' h_over).imp
-        (r_rep u hu) (r'_rep u' hu')
+    fun u hu u' hu' h_over ↦ by
+      obtain ⟨hu_off, -, hu'_off⟩ :=
+        isIntegralOff_of_mem_termsOver (s := S.reduction k) hu hu' hσ hp h_over
+      exact ⟨r_rep u hu hu_off, r'_rep u' hu' hu'_off⟩
   ext i
   rw [PiLp.smul_apply, smul_eq_mul, PlaceData.kloostermanSum, ← tsum_mul_right]
   refine ((EuclideanSpace.proj i).hasSum h_sum).tsum_eq.symm.trans (tsum_congr fun w ↦ ?_)
