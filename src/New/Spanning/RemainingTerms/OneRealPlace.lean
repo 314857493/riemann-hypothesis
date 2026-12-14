@@ -567,10 +567,8 @@ lemma norm_dotProduct_J₁_mul_col_le_norm (h : IsTriangularBasis hi y Z ω L)
     refine orthonormal_iff_ite.mpr fun j k ↦ ?_
     rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
     exact (congrFun₂ h_orthonormal j k).trans Matrix.one_apply
-  have h_product : star x.ofLp ⬝ᵥ (𝔰.J₁ * W).col l = -inner ℂ x w := by
-    rw [h.J₁_mul, EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm w.ofLp]
-    exact dotProduct_neg _ _
-  grw [h_product, norm_neg, norm_inner_le_norm, h_cols.norm_eq_one l, mul_one]
+  rw [dotProduct_comm, col_mul_eq_mulVec_col]
+  exact (norm_inner_J₁_le (v := x) (w := w)).trans (by rw [h_cols.norm_eq_one l, mul_one])
 
 /-- If the block of `Z` at the subframe `e₁, …, e_i, z` is invertible, the entry `L a l` of a
 triangular basis is the product for the form `J₁` of the `a`-th vector of the subframe with `ω_l`,
@@ -582,11 +580,10 @@ lemma apply_eq_frameVector_dotProduct (h : IsTriangularBasis hi y Z ω L)
   have h_col : (y⁻¹.val.val * subframeCols hi).col a =
       (frameVector y (subframeIndex hi a)).ofLp := by
     rw [← Matrix.mul_assoc, mul_inclMatrix, mul_inclMatrix]
-    ext b
-    simp [frameVector]
+    rfl
   rw [← h.conjTranspose_subframeCols_mul_J₁_mul_eq hδ, ← U.gram_invariant y⁻¹, Matrix.mul_assoc,
     ← h_col]
-  simp only [Matrix.mul_apply, conjTranspose_apply, dotProduct, col_apply, Pi.star_apply]
+  rfl
 
 /-- If the frame vectors `y⁻¹ f_a` have length at most `ρ` and the block of `Z` at the subframe
 `e₁, …, e_i, z` is invertible, then `|det L| ≤ ρ ^ (i + 1)` for every triangular basis `(ω, L)`
