@@ -420,7 +420,7 @@ lemma det_paddedLeading [CommRing R] {j : Fin (𝔰.ϱ + 2)}
 
 /-- If `Z *ᵥ x` is supported on the last coordinate `𝔰.top` and `x` agrees with column `b` of `1`
 from index `j ≤ b` onward, then `paddedLeading j Z *ᵥ x = Pi.single b 1`. -/
-private lemma paddedLeading_mulVec_eq_single [Semiring R] {j : Fin (𝔰.ϱ + 2)}
+private lemma paddedLeading_mulVec_eq_single [NonAssocSemiring R] {j : Fin (𝔰.ϱ + 2)}
     {Z : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) R} {b : Fin (𝔰.ϱ + 1)} (hjb : j.val ≤ b.val)
     {x : Fin (𝔰.ϱ + 1) → R} {c : R} (hZ : Z *ᵥ x = Pi.single 𝔰.top c)
     (hx : ∀ a : Fin (𝔰.ϱ + 1), j.val ≤ a.val → x a = col 1 b a) :
