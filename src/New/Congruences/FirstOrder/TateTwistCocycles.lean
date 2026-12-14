@@ -250,9 +250,11 @@ lemma relLength_torsionBy_le_length_shaOdd
   · obtain ⟨-, -, h_van⟩ := h_even z hz
     refine mem_shaOdd.2 ⟨fun g hg ↦ ?_, fun _ g ↦ by simp [oddPart], ?_⟩
     · simpa [oddPart, hS_loc z hz g hg] using h_van g (by simpa [shaLocalSet, he] using hg)
-    · have h_conj := comp_conjGal_mem_selmerModule (S := ∅)
-        (mem_selmerModule_of_subset (hS_unr z hz) .rfl Set.subset_union_left)
-      exact sub_mem (mem_selmerModule_of_subset h_conj .rfl (by simp)) (hS_unr z hz)
+    · have h_conj : z ∘ conjGal ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ) ∅
+          (QuotSpan (ℓ ^ ν : ↑O)) :=
+        mem_selmerModule_of_subset (comp_conjGal_mem_selmerModule (S := ∅)
+          (mem_selmerModule_of_subset (hS_unr z hz) .rfl Set.subset_union_left)) .rfl (by simp)
+      exact sub_mem h_conj (hS_unr z hz)
   · -- An even `z` is killed by `ℓ ^ h`, as the `φ j` read the even classes at the test points.
     exact pow_smul_apply_eq_zero_of_comp_conjGal_eq h_tri he (hS_g₀ z hz) (hS_unr z hz)
       (h_even z hz) (hS_φ z hz) (sub_eq_zero.1 h_ker) g
