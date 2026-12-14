@@ -474,6 +474,8 @@ lemma taylor_line_eq_subst_jetSeries (hf : f ∈ V.finitePart) (a : ℂ)
   rw [taylorAtZero, PowerSeries.coeff_mk, funext h_line, iteratedDeriv_integral_exp_mul_realVac,
     ← h_jet, mul_div_cancel_left₀ _ (Nat.cast_ne_zero.2 k.factorial_ne_zero)]
 
+/-- Substituting `v p • X` for each variable `X p` restricts a series to the line through `v`.
+The linear forms have zero constant term, so this substitution is defined. -/
 private lemma hasSubst_line {σ : Type*} [Fintype σ] (v : σ → ℂ) :
     HasSubst fun p ↦ linearSeries fun _ : Unit ↦ v p :=
   hasSubst_of_constantCoeff_zero fun _ ↦ constantCoeff_linearSeries _
@@ -548,7 +550,8 @@ lemma jetSeries_eq_prod_of_entireTheta_smul (hf : f ∈ V.finitePart) {I : Type*
   -- Two series agree if their restrictions to all lines through `0` agree. On the line spanned
   -- by `v` both sides are the Taylor series of `x ↦ ∏ i, G i (μ i ⬝ᵥ v * x)`.
   refine mvPowerSeries_eq_of_forall_line fun v ↦ ?_
-  let line := substAlgHom (R := ℂ) (hasSubst_line v)
+  let line : MvPowerSeries (InfinitePlace E × n) ℂ →ₐ[ℂ] PowerSeries ℂ :=
+    substAlgHom (hasSubst_line v)
   have h_line (U : MvPowerSeries (InfinitePlace E × n) ℂ) :
       rename (fun _ ↦ ()) (rescale v U) = line U := by
     rw [rename_eq_subst, substAlgHom_apply, subst_rescale v U (.X_comp _)]
