@@ -570,12 +570,6 @@ lemma isAdmissibleCombination_vacuumDatum_indicator (y₀ : Matrix n' n 𝔪.Res
       (A := Set.univ) (n := 0) (d := 0) (p := True) 1
       (P.vacuumScale s ^ card (n' × n) •
         (vacuumDatum (stdSpace (E P s) n) (stdSpace (E P s) n') 𝔪 (Pi.single y₀ 1)).val) := by
-  refine isAdmissibleCombination_vacuumDatum_of_sum_le fun σ ↦ le_of_eq ?_
-  -- Only the vector of the entries of `y₀` contributes to the sum.
-  have h_other (x : n' × n → 𝔪.ResidueRing) (hx : x ≠ matrixToVec y₀) : vecToMatrix x ≠ y₀ := by
-    rintro rfl
-    exact hx (matrixToVec_vecToMatrix x).symm
-  rw [sum_eq_single (matrixToVec y₀) fun x hx ↦ by simp [h_other x hx]]
-  simp [vecToMatrix_matrixToVec]
+  exact isAdmissibleCombination_vacuumDatum_of_sum_le fun σ ↦ (sum_norm_single_vecToMatrix y₀ σ).le
 
 end New.Parameters

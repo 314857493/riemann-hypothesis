@@ -356,18 +356,14 @@ lemma isAdmissibleCombination_pointDatumY (k : ℕ) (p : Prop) :
   let R : Type := (D.twistModulus ϑ 1).ResidueRing
   let M : Matrix (D.Y (k + 1)) (D.Y k) R := inclMatrix _ (D.inclY k)
   let Ψ : (D.Y (k + 1) × D.Y k → R) → ℂ := Pi.single M 1 ∘ vecToMatrix
-  have hΨ_zero (x : D.Y (k + 1) × D.Y k → R) (hx : x ≠ matrixToVec M) : Ψ x = 0 :=
-    Pi.single_eq_of_ne (fun h : vecToMatrix x = M ↦ hx (congrArg matrixToVec h)) 1
-  have hΨ_size (σ : ℂ ≃+* ℂ) : ∑ x, ‖σ (Ψ x)‖ ≤ 1 := by
-    rw [Fintype.sum_eq_single (matrixToVec M) fun x hx ↦ by simp [hΨ_zero x hx]]
-    simp [Ψ]
   have h_datum : (pointDatumY ϑ k : 𝒮 ((D.spaceY k).hom (D.spaceY (k + 1)))) =
       ((D.spaceY k).hom (D.spaceY (k + 1))).schrodingerOp (D.twistModulus ϑ 1).places
         ((D.twistModulus ϑ 1).liftFn Ψ)
         (vacElem _) := rfl
   rw [h_datum]
   exact isAdmissibleCombination_schrodingerOp _ _ (D.piM_mul_normQ_mem_ideal ϑ)
-    (fun x ↦ by simp [Ψ, Pi.single_apply, ite_mem]) (fun _ ↦ hΨ_size) (projOn_vacElem _)
+    (fun x ↦ by simp [Ψ, Pi.single_apply, ite_mem])
+    (fun _ σ ↦ (sum_norm_single_vecToMatrix M σ).le) (projOn_vacElem _)
 
 /-- Moving `pointDatumY ϑ k` by the Weil action of any `g` in `localLevel` away from `ϑ.normQ`
 produces an admissible combination of Heisenberg translates of the vacuum with the same denominator
