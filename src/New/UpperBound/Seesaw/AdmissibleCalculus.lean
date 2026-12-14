@@ -130,7 +130,7 @@ section AdmissibleComb
 
 open Finsupp Function
 
-variable {α α' Z Z' : Type*} [AddCommGroup Z] [Module ℂ Z] [AddCommGroup Z'] [Module ℂ Z']
+variable {α α' Z Z' : Type*} [AddCommMonoid Z] [Module ℂ Z] [AddCommMonoid Z'] [Module ℂ Z']
   (v : α → Z)
 
 /-- The statement that `z = ∑ r x • v x` for some finitely supported `r` with support in `A`,
@@ -287,7 +287,7 @@ one of the `v' y`, `y ∈ A'`, with denominator `d'` and size `B'`. For a biline
 `b z z'` is an admissible combination of the `b (v x) (v' y)`, `(x, y) ∈ A × A'`, with denominator
 `d d'` and size `B |B'|`. -/
 lemma map_bilinear {v' : α' → Z'} {d' : ℕ} {B' : ℝ} {z' : Z'}
-    (hz : IsAdmissibleCombination v A n d p B z) {W : Type*} [AddCommGroup W] [Module ℂ W]
+    (hz : IsAdmissibleCombination v A n d p B z) {W : Type*} [AddCommMonoid W] [Module ℂ W]
     (b : Z →ₗ[ℂ] Z' →ₗ[ℂ] W) (hz' : IsAdmissibleCombination v' A' n d' p B' z') :
     IsAdmissibleCombination (fun x : α × α' ↦ b (v x.1) (v' x.2)) (A ×ˢ A') n (d * d') p (B * |B'|)
       (b z z') := by
