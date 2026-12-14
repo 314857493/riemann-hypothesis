@@ -388,10 +388,10 @@ lemma inclMatrix_mulVec_flatChart_eq_heisenbergElem_mulVec (a : Fin 𝔰.ϱ) (t 
   rw [h_chart, h_incl, mulVec_smul, h_weyl, heisenbergElem_mulVec, h_form]
   simp [inclMatrix_val_mulVec, ↓splitGram_col]
 
-/-- On the fibre over a unit `t : Aˣ` at floor `a < ϱ`, inverting `heisenbergElem a (u, β)` maps
+/-- On the fiber over a unit `t : Aˣ` at floor `a < ϱ`, inverting `heisenbergElem a (u, β)` maps
 `(u, β)` to `(-u, c - β)` with `c` independent of `β` (preserving both measures), and scaling the
-higher-floor coordinate `u` by `t` absorbs `modulus t ^ d` and turns the orbit point into the
-flat-chart point at `((t, u), β)`. -/
+higher-floor coordinate `u` by `t` absorbs the factor `modulus t` to the power of the number of
+higher-floor coordinates and turns the orbit point into the flat-chart point at `((t, u), β)`. -/
 private lemma lintegral_orbitPoint_floorWeyl_heisenberg (a : Fin 𝔰.ϱ) (t : Aˣ)
     (Φ : (𝔰.BesselIndex → A) → ℝ≥0∞) :
     modulus t.val ^ (𝔰.k + 1 + 2 * (𝔰.ϱ - (a + 1))) *
