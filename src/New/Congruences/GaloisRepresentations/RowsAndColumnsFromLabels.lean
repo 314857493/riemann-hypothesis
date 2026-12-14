@@ -80,9 +80,8 @@ lemma norm_pow_sub_pow_eq_one {x : PadicAlgCl ℓ} (hx : IsOfFinOrder x) (a b : 
     rw [← pow_mul, ← h_ord, pow_right_comm, pow_orderOf_eq_one, one_pow]
   let z : NormedField.valuation.integer := ⟨x, hx.norm_eq_one.le⟩
   refine le_antisymm (z ^ a - z ^ b).prop ?_
-  calc 1 ≤ ‖(k : PadicAlgCl ℓ)‖ := by
-        simpa only [← Padic.norm_natCast_lt_one_iff, ← PadicAlgCl.norm_extends, map_natCast,
-          not_lt] using hk
+  calc 1 = ‖(k : PadicAlgCl ℓ)‖ :=
+        ((Nat.Prime.coprime_iff_not_dvd out).2 hk).norm_natCast_eq_one _ |>.symm
     _ ≤ ‖(x ^ a) ^ ℓ ^ u - (x ^ b) ^ ℓ ^ u‖ :=
       norm_natCast_le_norm_sub_of_pow_eq_one (h_root a) (h_root b) (h_ne u)
     _ ≤ ‖x ^ a - x ^ b‖ :=
