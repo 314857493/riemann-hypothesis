@@ -88,12 +88,6 @@ structure IsNearestCut (i : k.Letter) (cut : k.Letter → Prop) (l : ℕ) : Prop
   /-- No letter strictly between it and `i` is a cut. -/
   not_cut : ∀ a ∈ Set.Ioo 0 l, ¬cut (i.stepBack a)
 
-/-- Each of the `l` letters `i.stepBack a` with `a < l` has the sign `ρ`, or its far window
-`[β, β + V]` ends at or below `η`. -/
-def HasSignBefore (i : k.Letter) (ε : k.Letter → ℤˣ) (β : k.Letter → ℕ) (η V l : ℕ)
-    (ρ : ℤˣ) : Prop :=
-  ∀ a < l, ε (i.stepBack a) = ρ ∨ β (i.stepBack a) + V ≤ η
-
 /-- A long gap at the pivot `i.stepBack t`, one of the `l` letters after `i.stepBack l` up to `i`:
 the far window of the pivot starts far out, and the other letters have the opposite sign or small
 far windows. The number `ω` bounds the low window and the far windows before the pivot. -/

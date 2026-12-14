@@ -373,28 +373,20 @@ def thetaSum (ρ : ℝ) (b : (mixedSpace K)ˣ × (𝔸f K)ˣ) : ℝ :=
   ∑' γ : principalIdeles K, adelicTent ρ d ((γ.val * b).map val val)
 
 open scoped Classical in
-/-- Given a volume-one fundamental domain `F` and `n` with `1 < n * volume (adelicBox d (r / 6))`,
-any idele `b` of module `l` admits a principal idele `γ` such that `b * γ` has infinite part of norm
-less than `((n * l) ^ [K : ℚ]⁻¹) * r / 3` and `d` times its finite part integral. -/
-private lemma exists_principal_mul_small {F : Set (mixedSpace K × 𝔸f K)} {n : ℕ} {l : ℝ}
+/-- Scale the radius of the adelic box by `t` so its preimage under multiplication by `b` has
+`n` times the original volume. If this exceeds the volume of `F`, Blichfeldt gives a principal
+idele `γ` such that `b * γ` has infinite part of norm less than `t * r / 3` and `d` times its
+finite part integral. -/
+private lemma exists_principal_mul_small {F : Set (mixedSpace K × 𝔸f K)} {n : ℕ} {t : ℝ}
     (hF : IsAddFundamentalDomain (diagonalEmbedding K).range F)
-    (hF_vol : volume F = 1) (hn_vol : 1 < (n : ℝ≥0∞) * volume (adelicBox d (r / 6)))
-    {b : (mixedSpace K)ˣ × (𝔸f K)ˣ} (hb : ideleModule b = l) :
+    (hn_vol : volume F < (n : ℝ≥0∞) * volume (adelicBox d (r / 6)))
+    {b : (mixedSpace K)ˣ × (𝔸f K)ˣ} (ht : 0 < t)
+    (h_scale : (ideleModule b)⁻¹ * t ^ finrank ℚ K = n) :
     ∃ γ : principalIdeles K,
-      ‖((b * γ.val).map val val).fst‖ < ((n : ℝ) * l) ^ (finrank ℚ K : ℝ)⁻¹ * r / 3 ∧
+      ‖((b * γ.val).map val val).fst‖ < t * r / 3 ∧
         d.val * ((b * γ.val).map val val).snd ∈ Ô K := by
-  have hn : 0 < n := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hn_vol
-  have hl : 0 < l := hb ▸ ideleModule_pos b
-  let t : ℝ := ((n : ℝ) * l) ^ (finrank ℚ K : ℝ)⁻¹
-  have ht : 0 < t := by positivity
-  -- Blichfeldt: as `t ^ [K : ℚ] = n * l`, the preimage of the box of radius `t * (r / 6)` under
-  -- multiplication by `b` has `n` times the volume of the box of radius `r / 6`, which is more
-  -- than the volume of `F`.
-  have h_scale : (ideleModule b)⁻¹ * t ^ finrank ℚ K = n := by
-    rw [hb, Real.rpow_inv_natCast_pow (by positivity) finrank_pos.ne']
-    field_simp
   have h_vol : volume F < volume ((b.map val val * ·) ⁻¹' adelicBox d (t * (r / 6))) := by
-    rwa [hF_vol, volume_preimage_idele_mul_adelicBox d ht b, h_scale, ENNReal.ofReal_natCast]
+    rwa [volume_preimage_idele_mul_adelicBox d ht b, h_scale, ENNReal.ofReal_natCast]
   obtain ⟨γ, _, hγ_fin⟩ := exists_principal_mul_mem_box d b hF h_vol
   exact ⟨γ, by linarith, hγ_fin⟩
 
@@ -472,10 +464,15 @@ lemma exists_abs_sub_thetaSum_le (hr_pos : 0 < r) (hr : r < 1) :
   refine ⟨discreteTopology_principalIdeles h_disc, (finrank ℚ K : ℝ)⁻¹, by simp [finrank_pos],
     R * (n : ℝ) ^ (finrank ℚ K : ℝ)⁻¹, fun l hl ↦ ?_⟩
   let t : ℝ := ((n : ℝ) * l) ^ (finrank ℚ K : ℝ)⁻¹
+  have ht : 0 < t := by positivity
   refine ⟨∫ x, adelicTent ((r - R * t * r) / 3) d x ∂(ENNReal.ofReal l⁻¹ • volume), fun b hb ↦ ?_⟩
-  obtain ⟨γ, hγ_small, hγ_fin⟩ := exists_principal_mul_small r d hF hF_vol hn_vol hb
+  have h_scale : (ideleModule b)⁻¹ * t ^ finrank ℚ K = n := by
+    rw [hb, Real.rpow_inv_natCast_pow (by positivity) finrank_pos.ne', mul_comm _ l,
+      inv_mul_cancel_left₀ hl.ne']
+  obtain ⟨γ, hγ_small, hγ_fin⟩ :=
+    exists_principal_mul_small r d hF (hF_vol.trans_lt hn_vol) ht h_scale
   rw [mul_assoc R ((n : ℝ) ^ _), ← Real.mul_rpow n.cast_nonneg hl.le]
-  exact abs_integral_sub_thetaSum_le r d hr_pos.le hr.le hR.le (by positivity) h_disc hF_sub
+  exact abs_integral_sub_thetaSum_le r d hr_pos.le hr.le hR.le ht.le h_disc hF_sub
     hF_meas hF_vol hF hb hγ_small.le hγ_fin
 
 end New.ZetaIntegral

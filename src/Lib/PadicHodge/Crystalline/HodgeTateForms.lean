@@ -95,6 +95,7 @@ lemma hodgeTateMaps_eq_tauceti (u : ℤ) :
     hodgeTateMaps ρ γ u = PadicComplex.hodgeTateMaps (toGp : Γ →* Gp p) ρ (toRingHom γ) u := by
   ext f
   rw [PadicComplex.mem_hodgeTateMaps]
+  change (∀ x, ∀ᶠ g : Γ in nearOne Γ, f (ρ g x) = (χ g ^ (-u)).val • toGp g • f x) ↔ _
   simp only [twist_eq_algebraMap_chi, ← Algebra.smul_def]
   rfl
 
