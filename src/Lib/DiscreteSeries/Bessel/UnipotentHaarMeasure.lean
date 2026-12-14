@@ -787,11 +787,10 @@ theorem besselHaar₀_homogeneousBall {ρ : ℝ} (hρ : 0 < ρ) :
     ← addHaar_image_linearMap, Set.image_preimage_eq _ h_surj]
 
 /-- Because `eichlerVectors` and `eichlerScalars` vanish at `1` and vary continuously, every
-homogeneous ball of positive radius `ρ` is a neighbourhood of `1` and hence has nonzero Haar
+homogeneous ball of positive radius `ρ` is a neighborhood of `1` and hence has nonzero Haar
 measure. -/
 lemma besselHaar₀_homogeneousBall_ne_zero {ρ : ℝ} (hρ : 0 < ρ) :
     𝔰.besselHaar₀ (homogeneousBall ρ) ≠ 0 := by
-  -- The ball is a neighbourhood of `1`, where ω and μ vanish.
   have h_nhds : homogeneousBall ρ ∈ nhds (1 : (𝔰.middleGram (1 : ℂ)).besselU0) := by
     apply Filter.Eventually.and <;> apply (ContinuousAt.tendsto (by fun_prop)).eventually_le_const
     · simpa [eichlerVectors, inclMatrix_gram_eq_zero]
