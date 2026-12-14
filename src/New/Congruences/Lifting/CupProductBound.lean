@@ -199,6 +199,42 @@ lemma Pairing.smul_wittPairing (x : DiagTensor (Rep.of (overZp S.ρ)))
     n • P.wittPairing x y = P.wittPairing (n • x) (n • y) :=
   (baseChangePairing_map _ (P.modPairing_rho (FrobGroup.snd n)) x y).symm
 
+/-- The discrete `Γ`-module `ℚ̄_p^×` obtained by restricting `unitsModule` along an open
+embedding `Γ → G_p`. -/
+private noncomputable abbrev unitsModuleOn [TopologicalSpace Γ]
+    (hj : IsOpenEmbedding Γ.overGp.toGp) : DiscreteModule ℤ Γ :=
+  (unitsModule (Gp p) (K := ℚ_[p]) (Ω := PadicAlgCl p)).restrictAlong ⟨toGp, hj.continuous⟩
+
+/-- The mod-`p^m` cup product `(g, h) ↦ P.modPairing (a g) (S'.ρ g (a' h))` of two cochains. -/
+private noncomputable abbrev Pairing.modCup (a : Γ → S.Carrier) (a' : Γ → S'.Carrier)
+    (q : Γ × Γ) : QuotSpan ((p : ℤ_[p]) ^ P.exponent) :=
+  P.modPairing (a q.1) (S'.ρ q.1 (a' q.2))
+
+/-- The mod-`p^m` cup product of two crystalline cocycles `a` and `a'`, mapped into `ℚ̄_p^×` via
+`zmodPowToUnits`, is a continuous 2-cocycle on `Γ`. Near `1` crystalline cocycles take values in
+`p ^ m` times the lattice (`h_dvd`), so moving the arguments a little changes the cup product only
+by multiples of `p ^ m`, which vanish mod `p ^ m`: the cup product is locally constant. The cocycle
+identity comes from those of `a` and `a'` and the `Γ`-equivariance of the pairing. -/
+private lemma Pairing.modCup_mem_Z2 [TopologicalSpace Γ] [IsTopologicalGroup Γ]
+    (hj : IsOpenEmbedding Γ.overGp.toGp)
+    {a : Γ → S.Carrier} {a' : Γ → S'.Carrier} (ha : a ∈ crysCocycles S.ρ)
+    (ha' : a' ∈ crysCocycles S'.ρ)
+    (h_dvd : ∀ {T : PairingSide O} {z : Γ → T.Carrier}, z ∈ crysCocycles T.ρ →
+      ∀ᶠ g in 𝓝 (1 : Γ), ∃ v : T.Carrier, z g = p ^ P.exponent • v) :
+    zmodPowToUnits P.exponent ∘ P.modCup a a' ∈ Z2 (unitsModuleOn hj).ρ := by
+  -- `P.modCup a a'` is locally constant, as all changes near `1` are multiples of `p ^ m`, and is a
+  -- cocycle.
+  refine ⟨((iff_eventually_eq _).2 fun q ↦ ?_).continuous, ?_⟩
+  · rw [← map_mul_left_nhds_one q]
+    refine (((h_dvd ha).and (h_dvd (coboundary_mem (a' q.2)))).prod_nhds (h_dvd ha')).mono ?_
+    rintro ⟨g, h⟩ ⟨⟨⟨z, hz⟩, u, hu⟩, z', hz'⟩
+    -- `↓`, as the multiples would otherwise become products first.
+    simp [Pairing.modCup, apply_mul ha, apply_mul ha', hz, hz', eq_add_of_sub_eq hu,
+      ↓nsmul_quot_eq_zero]
+  · -- `nsmul_eq_mul` would hide the multiples that `nsmul_zmodPowToUnits` removes.
+    simp [unitsModuleOn, Pairing.modCup, map_cyclotomicGp_smul _ nsmul_zmodPowToUnits, apply_mul ha,
+      apply_mul ha', modPairing_rho, Units.smul_def, -nsmul_eq_mul]
+
 /-- Let `Γ` map to G_p by an open embedding (`hj`), and let `a` and `a'` be crystalline cocycles of
 the lattices Y and Y' of the sides `S` and `S'`. If on `k.subgroup` their cup product under `P` is
 the coboundary of a function `κ` that vanishes near `1`, then `P.IsCupCoboundary a a'`: on all of
@@ -211,8 +247,8 @@ lemma Pairing.isCupCoboundary_of_eq_coboundary [TopologicalSpace Γ]
       P.modPairing ((a : Γ → S.Carrier) g) (S'.ρ g ((a' : Γ → S'.Carrier) h)) =
         charRep (QuotSpan ((p : ℤ_[p]) ^ P.exponent)) χ (g : Γ) (κ h) - κ (g * h) + κ g) :
     P.IsCupCoboundary a a' := by
-  -- The class of the cup product `b` on `Γ` is killed by the index of `k.subgroup`; it is also
-  -- killed by `p ^ m`, and the two are coprime.
+  -- The class of the cup product on `Γ` is killed by the index of `k.subgroup`; it is also killed
+  -- by `p ^ m`, and the two are coprime.
   have h_local := isLocalGalois_of_isOpenEmbedding hj
   have h_dvd {T : PairingSide O} {z : Γ → T.Carrier} (hz : z ∈ crysCocycles T.ρ) :
       ∀ᶠ g in 𝓝 (1 : Γ), ∃ v : T.Carrier, z g = p ^ P.exponent • v :=
@@ -222,24 +258,11 @@ lemma Pairing.isCupCoboundary_of_eq_coboundary [TopologicalSpace Γ]
   have h_open : IsOpen (k.subgroup : Set Γ) :=
     k.subgroup.isOpen_of_mem_nhds (g := 1)
       ((nearOne_eq_nhds_one hj).ge (k.nearOne_le Subtype.property))
-  let b (q : Γ × Γ) : QuotSpan ((p : ℤ_[p]) ^ P.exponent) :=
-    P.modPairing (a q.1) (S'.ρ q.1 (a' q.2))
-  -- The cocycle `b` is read in `ℚ̄_p^×` as a discrete `Γ`-module, through `zmodPowToUnits`.
-  let D : DiscreteModule ℤ Γ :=
-    (unitsModule (Gp p) (K := ℚ_[p]) (Ω := PadicAlgCl p)).restrictAlong ⟨toGp, hj.continuous⟩
-  -- `b` is locally constant, as all changes near `1` are multiples of `p ^ m`, and is a cocycle.
-  have h_cocycle : zmodPowToUnits P.exponent ∘ b ∈ Z2 D.ρ := by
-    refine ⟨((iff_eventually_eq _).2 fun q ↦ ?_).continuous, ?_⟩
-    · rw [← map_mul_left_nhds_one q]
-      refine (((h_dvd ha).and (h_dvd (coboundary_mem (a' q.2)))).prod_nhds (h_dvd ha')).mono ?_
-      rintro ⟨g, h⟩ ⟨⟨⟨z, hz⟩, u, hu⟩, z', hz'⟩
-      -- `↓`, as the multiples would otherwise become products first.
-      simp [b, apply_mul ha, apply_mul ha', hz, hz', eq_add_of_sub_eq hu, ↓nsmul_quot_eq_zero]
-    · -- `nsmul_eq_mul` would hide the multiples that `nsmul_zmodPowToUnits` removes.
-      simp [D, b, map_cyclotomicGp_smul _ nsmul_zmodPowToUnits, apply_mul ha, apply_mul ha',
-        modPairing_rho, Units.smul_def, -nsmul_eq_mul]
-  let cls : D.H2 := ⟦⟨zmodPowToUnits P.exponent ∘ b, h_cocycle⟩⟧
-  -- Near `1` both `κ h` and `b (g, h)` vanish, so `κ` is locally constant.
+  -- The cocycle is read in `ℚ̄_p^×` as a discrete `Γ`-module, through `zmodPowToUnits`.
+  have h_cocycle : zmodPowToUnits P.exponent ∘ P.modCup a a' ∈ Z2 (unitsModuleOn hj).ρ :=
+    P.modCup_mem_Z2 hj ha ha' h_dvd
+  let cls : (unitsModuleOn hj).H2 := ⟦⟨zmodPowToUnits P.exponent ∘ P.modCup a a', h_cocycle⟩⟧
+  -- Near `1` both `κ h` and the cup product at `(g, h)` vanish, so `κ` is locally constant.
   have h_cont : Continuous (zmodPowToUnits P.exponent ∘ κ) := by
     refine (isLocallyConstant_of_eventually_mul
       (.mono (hκ_near.and (continuousAt_subtypeVal (h_dvd ha'))) ?_)).continuous
@@ -248,19 +271,19 @@ lemma Pairing.isCupCoboundary_of_eq_coboundary [TopologicalSpace Γ]
       simpa [hz', ↓nsmul_quot_eq_zero, hκ_zero, eq_neg_add_iff_add_eq] using h_coboundary g h
     simp [h_eq]
   -- On `k.subgroup` the cocycle is the coboundary of `zmodPowToUnits P.exponent ∘ κ`.
-  have h_units (g h : k.subgroup) : zmodPowToUnits P.exponent (b (g, h)) = D.ρ g
-    (zmodPowToUnits P.exponent (κ h)) -
-      zmodPowToUnits P.exponent (κ (g * h)) + zmodPowToUnits P.exponent (κ g) := by
-    simpa [D, b, charRep, map_cyclotomicGp_smul _ nsmul_zmodPowToUnits] using
-      congrArg (zmodPowToUnits P.exponent) (h_coboundary g h)
+  have h_units (g h : k.subgroup) : zmodPowToUnits P.exponent (P.modCup a a' (g, h)) =
+      (unitsModuleOn hj).ρ g (zmodPowToUnits P.exponent (κ h)) -
+        zmodPowToUnits P.exponent (κ (g * h)) + zmodPowToUnits P.exponent (κ g) := by
+    simpa [unitsModuleOn, Pairing.modCup, charRep, map_cyclotomicGp_smul _ nsmul_zmodPowToUnits]
+      using congrArg (zmodPowToUnits P.exponent) (h_coboundary g h)
   -- The class restricts to zero on `k.subgroup`, so the index kills it (corestriction).
   have h_index : k.subgroup.index • cls = 0 := by
-    have h_res : D.resH2 k.subgroup cls = 0 :=
+    have h_res : (unitsModuleOn hj).resH2 k.subgroup cls = 0 :=
       (Submodule.Quotient.mk_eq_zero _).2 ⟨_, h_cont, h_units⟩
-    exact D.index_smul_eq_zero_of_resH2 ⟨k.subgroup, h_open⟩ h_res
+    exact (unitsModuleOn hj).index_smul_eq_zero_of_resH2 ⟨k.subgroup, h_open⟩ h_res
   have h_pow : p ^ P.exponent • cls = 0 := by
-    have h_kill : p ^ P.exponent • (⟨_, h_cocycle⟩ : Z2 D.ρ) = 0 := by
-      exact Subtype.ext (funext fun q ↦ nsmul_zmodPowToUnits (b q))
+    have h_kill : p ^ P.exponent • (⟨_, h_cocycle⟩ : Z2 (unitsModuleOn hj).ρ) = 0 := by
+      exact Subtype.ext (funext fun q ↦ nsmul_zmodPowToUnits (P.modCup a a' q))
     exact congrArg (Quotient.mk _) h_kill
   have h_zero : cls = 0 :=
     (nsmul_eq_zero_iff_of_coprime (k.index_coprime.pow_right _)).1 ⟨h_index, h_pow⟩
