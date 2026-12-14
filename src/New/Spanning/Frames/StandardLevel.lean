@@ -831,8 +831,9 @@ private lemma heisenbergElem_mem_unitaryLevel (hg : g.val ∈ integers ∧ star 
   have h_eichler : eichlerMap T.splitGram e (-(g • w)) (g * s) - 1 =
       g • (vecMulVec (w - s • e) (star e ᵥ* T.splitGram) -
         vecMulVec e (star w ᵥ* T.splitGram)) := by
-    simp [eichlerMap, Units.smul_def, hg_star, neg_vecMul, smul_vecMul, add_vecMulVec,
-      sub_vecMulVec, mul_smul, smul_sub]
+    simp only [eichlerMap, Units.smul_def, star_neg, star_smul, hg_star, neg_vecMul, smul_vecMul,
+      vecMulVec_neg, vecMulVec_smul, mul_smul, add_vecMulVec, neg_vecMulVec, smul_vecMulVec,
+      sub_vecMulVec, smul_sub]
     abel
   refine h.isUnimodular_splitGram.mem_unitaryLevel hg_mem ?_
   simp only [TraceOne.heisenbergElem, ← hw]
