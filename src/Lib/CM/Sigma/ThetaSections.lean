@@ -345,8 +345,8 @@ lemma exists_mul_sigma_sq_eq_translatedX_mul_theta_sq :
 lemma isOpen_setOf_add_t_notMem : IsOpen {w : ℂ | w + C.t ∉ C.Λ} :=
   C.isClosed_lattice.isOpen_compl.preimage_of_continuous
 
-/-- The derivative of an identity Kσ² = xθ² that holds off t + Λ, with K a constant: off t + Λ,
-2Kσσ′ = (2y + a₁x)θ² + 2xθθ′. -/
+/-- If `Kσ² = xθ²` holds off `t + Λ` for a constant `K` and `z + t ∉ Λ`, then differentiating it
+at `z` gives `2Kσσ′ = (2y + a₁x)θ² + 2xθθ′`, since `x′ = 2y + a₁x`. -/
 lemma mul_sigma_mul_deriv_sigma_eq_of_mul_sigma_sq_eq {K : ℂ}
     (hK : ∀ w : ℂ, w + C.t ∉ C.Λ → K * C.σ w ^ 2 = C.translatedX w * C.θ w ^ 2)
     {z : ℂ} (hz : z + C.t ∉ C.Λ) :
