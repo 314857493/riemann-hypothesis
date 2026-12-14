@@ -514,13 +514,12 @@ theorem exists_perm_signedClasses {ε ε' : InfinitePlace E → n → ℤˣ}
   · simp only [_root_.mul_inv_rev, mul_assoc, (h_comm y a ha).left_comm, inv_mul_cancel_left]
 
 omit [DecidableEq n] in
-/-- If the number of infinite places is even, a family of signs that is a rearrangement of the same
-`s` at each place has product `1`. -/
-lemma prod_prod_comp_symm_eq_one (hE : Even (Core.numInfPlaces E)) (s : n → ℤˣ)
-    (σ : InfinitePlace E → Perm n) :
-    ∏ w : InfinitePlace E, ∏ i : n, (s ∘ (σ w).symm) i = 1 := by
-  obtain ⟨m, hm⟩ : ∃ m : ℕ, card (InfinitePlace E) = m + m := hE
-  have h_place (w : InfinitePlace E) : ∏ i, (s ∘ (σ w).symm) i = ∏ i, s i := (σ w).symm.prod_comp s
+/-- An even number of rearrangements of the same family of signs has total product `1`. -/
+lemma prod_prod_comp_symm_eq_one {ι : Type} [Fintype ι] (hι : Even (card ι)) (s : n → ℤˣ)
+    (σ : ι → Perm n) :
+    ∏ w : ι, ∏ i : n, (s ∘ (σ w).symm) i = 1 := by
+  obtain ⟨m, hm⟩ : ∃ m : ℕ, card ι = m + m := hι
+  have h_place (w : ι) : ∏ i, (s ∘ (σ w).symm) i = ∏ i, s i := (σ w).symm.prod_comp s
   simp only [h_place, prod_const, card_univ, hm, pow_add, Int.units_mul_self]
 
 /-- Let `E` contain the 5040th roots of unity and have an even number of infinite places, and let

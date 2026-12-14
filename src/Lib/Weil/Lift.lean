@@ -854,7 +854,7 @@ lemma coe_conjForm {e' : GInf E s → ℂ} (he' : e' = star e) (y : S.Form e) :
 lemma formRep_conjForm {e' : GInf E s → ℂ} (h : e' = star e) (k : Gf E n) (y : S.Form e) :
     S.formRep e' k (conjForm h y) = conjForm h (S.formRep e k y) := rfl
 
-/-- Complex conjugation preserves membership in the forms of a given level `K`. -/
+/-- The complex conjugate of a form has level `K` if and only if the form itself has level `K`. -/
 lemma conjForm_mem_levelSpace_iff {e' : GInf E s → ℂ} (h : e' = star e) {K : Subgroup (Gf E n)}
     {y : S.Form e} :
     conjForm h y ∈ levelSpace (S.formRep e') K ↔ y ∈ levelSpace (S.formRep e) K := by
