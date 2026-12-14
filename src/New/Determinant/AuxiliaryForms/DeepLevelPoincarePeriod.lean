@@ -803,6 +803,36 @@ private lemma New.Exchange.integral_poincareKernel_inlLine_mul_eq_smul_realConv 
     (isOpen_principalLevel ha).measurableSet hF_level]
   simp only [kernel_base]
 
+/-- Distinct coset representatives in a left complement of `V.Γ` inside `(V ⊕ ⟨1⟩).Γ` have
+`d ^ 2`-separated last-column archimedean coordinates at `x ⊕ 1`: equal last columns would put
+`γ⁻¹ * γ'` in the image of `inlLine`, contradicting the complement, and distinct integral
+columns are `d ^ 2`-separated by `le_norm_archCoords_sub`. -/
+private lemma New.Exchange.pairwise_le_norm_archCoords_sub {E n : Type} {s : n → ℤˣ}
+    [Field E] [CMType E] [Fintype n] [DecidableEq n] {V : Space E n s}
+    [HasEnoughRootsOfUnity E 5040] {a : NumberField.RingOfIntegers E} {R d : ℝ}
+    (hR_le : ∀ w : NumberField.InfinitePlace E, R ≤ ‖Φ w (a : E)‖)
+    {x : G E s} (h_sep : d ^ 2 ≤ R * (V.move x).firstMinimum)
+    {reps : Set (V.sum (signedSpace (n := Unit) E 1)).Γ}
+    (hC : Subgroup.IsComplement reps
+      ((inlLine E s).range.subgroupOf (V.sum (signedSpace (n := Unit) E 1)).Γ))
+    {supp : Set reps} {k : supp → G E s}
+    (hk : ∀ γ : supp,
+      ((inlLine E s x)⁻¹ * γ.val.val.val * inlLine E s (k γ)).2 ∈ principalLevel (n ⊕ Unit) a)
+    {y : (V.sum (signedSpace (n := Unit) E 1)).Γ → n ⊕ Unit → E}
+    (hy : ∀ γ : (V.sum (signedSpace (n := Unit) E 1)).Γ, V.IsLastColumn γ (y γ)) :
+    Pairwise fun γ γ' : supp ↦
+      d ^ 2 ≤ ‖((V.sum (signedSpace (n := Unit) E 1)).move (inlLine E s x)).archCoords (y γ) -
+        ((V.sum (signedSpace (n := Unit) E 1)).move (inlLine E s x)).archCoords (y γ')‖ := by
+  intro γ γ' h_ne
+  -- if the columns agreed, `γ⁻¹ * γ'` would lie in the image of `inlLine E s`, so `γ = γ'`
+  have y_ne : y γ ≠ y γ' := by
+    intro y_eq
+    have hγ' : V.IsLastColumn γ' (y γ) := by simpa only [y_eq] using hy γ'
+    exact h_ne (Subtype.ext (hC.leftQuotientEquiv.symm.injective
+      (QuotientGroup.eq.2 ((hy γ).inv_mul_mem_range hγ'))))
+  rw [← map_sub]
+  exact h_sep.trans ((hy γ).le_norm_archCoords_sub (hy γ') y_ne (hk γ) (hk γ') hR_le)
+
 /-- The period of a Poincaré series of deep level is its main term, up to a small error. Let `E`
 have a primitive root of unity of order `5040` and let `F` be automorphic on `V` of level `a ≠ 0`
 and bounded by `S`. Let the parameters `l w` for `V ⊕ ⟨1⟩` have a large gap for `2 A`, and let
@@ -860,17 +890,8 @@ lemma New.Exchange.norm_poincare_period_sub_le {E n : Type} {s : n → ℤˣ} [F
     Classical.skolem.1 V.exists_isLastColumn
   let col (γ : supp) : EuclideanSpace ℂ (NumberField.InfinitePlace E × (n ⊕ Unit)) :=
     (Z.move (inlLine E s x)).archCoords (y γ)
-  have separated : Pairwise fun γ γ' : supp ↦ d ^ 2 ≤ ‖col γ - col γ'‖ := by
-    intro γ γ' h_ne
-    -- if the columns agreed, `γ⁻¹ * γ'` would lie in the image of `inlLine E s`, so `γ = γ'`
-    have y_ne : y γ ≠ y γ' := by
-      intro y_eq
-      have hγ' : V.IsLastColumn γ' (y γ) := by simpa only [y_eq] using hy γ'
-      exact h_ne (Subtype.ext (hC.leftQuotientEquiv.symm.injective
-        (QuotientGroup.eq.2 ((hy γ).inv_mul_mem_range hγ'))))
-    rw [← map_sub]
-    exact h_sep.trans
-      ((hy γ).le_norm_archCoords_sub (hy γ') y_ne (hk γ) (hk γ') hR_le)
+  have separated : Pairwise fun γ γ' : supp ↦ d ^ 2 ≤ ‖col γ - col γ'‖ :=
+    New.Exchange.pairwise_le_norm_archCoords_sub hR_le h_sep hC hk hy
   have norm_base_le : ‖col base‖ ≤ d := ((hy 1).norm_archCoords_one_le x).trans hd
   obtain ⟨summable, tsum_le⟩ : Summable (fun γ : Elem {base}ᶜ ↦ (d / ‖col γ‖) ^ A) ∧
       ∑' γ : Elem {base}ᶜ, (d / ‖col γ‖) ^ A ≤ 10 / d :=
