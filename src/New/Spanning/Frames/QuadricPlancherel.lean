@@ -343,11 +343,9 @@ private noncomputable abbrev conjHeisenbergElem (t : T.G)
 private lemma conjHeisenbergElem_mem_floorUnipotent (ht : t ∈ floorGroup (a + 1))
     (w z v : ({i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → A) × skewAdjoint A) :
     conjHeisenbergElem a t w z v ∈ floorUnipotent a := by
-  simp only [conjHeisenbergElem, mul_heisenbergElem (inv_mem ht), inv_mul_cancel_right]
-  exact mul_mem
-    (mul_mem (inv_mem (heisenbergElem_mem_floorUnipotent a w))
-      (heisenbergElem_mem_floorUnipotent a _))
-    (mul_mem (heisenbergElem_mem_floorUnipotent a w) (heisenbergElem_mem_floorUnipotent a z))
+  have h_mem := heisenbergElem_mem_floorUnipotent (T := T) a
+  refine mul_mem (mul_mem (inv_mem (h_mem w)) ?_) (mul_mem (h_mem w) (h_mem z))
+  simpa only [inv_inv] using conj_mem_floorUnipotent (h_mem v) t⁻¹ (inv_mem ht)
 
 /-- Multiplying `t * heisenbergElem a w * heisenbergElem a z` on the right by the inverse of
 `t * heisenbergElem a w * conjHeisenbergElem a t w z v` cancels `t`, `w`, and `z`, leaving
