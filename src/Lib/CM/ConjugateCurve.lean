@@ -681,7 +681,9 @@ lemma exists_quadInt_of_twistedTranslate_theta_eq_zero {n : ℤ} {s w z : ℂ}
   have hp : p + C.t ∈ C.Λ := by simpa [p, thetaShift_apply] using hz
   -- Twice a point congruent to `C.t` modulo the lattice is a period.
   have h_period : p + p ∈ C.Λ := by
-    convert add_mem hp (sub_mem hp C.two_t_mem) using 1 <;> ring
+    have h_cancel : (p + C.t) + ((p + C.t) - (C.t + C.t)) = p + p := by ring
+    rw [← h_cancel]
+    exact add_mem hp (sub_mem hp C.two_t_mem)
   obtain ⟨b, hb, hb_eq⟩ := hΛ.1 (zsmul_mem h_period n)
   refine ⟨b, hb, mul_left_cancel₀ (a := (2 * n ^ 2 : ℂ)) (by simp [hn]) ?_⟩
   rw [zsmul_eq_mul] at hb_eq
