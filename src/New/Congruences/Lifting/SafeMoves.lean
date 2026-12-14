@@ -76,21 +76,6 @@ variable {c' : S'.paramLattice} {l κ s e e' : ℕ} {o o' o₁ o₂ o₃ : ℕ �
 
 /-! ### Safe pairs and the walk -/
 
-/-- The constant `1` of the Tate dual side of `P` at the letter `i` acts on `S.Ambient` as the
-projector to the letter `i`, and the pairing of `n` with `w ⊗ y` by `P.extensionForm`, reduced
-modulo `p ^ P.exponent` through `P.toZp`, is the pairing of the product of the projection of `n` and
-`w` with `y`. -/
-lemma wittPairing_constantAt_and_extensionForm (i : k.Letter) :
-    letI B := JumpLattice.wittPairing (C := S.kerLattice) (.lsmul O S.Carrier)
-    (∀ w : S.Ambient, B (P.tateDualSide.constantAt i 1) w = S.letterProj i w) ∧
-    ∀ (n : P.tateDualSide.extensionLattice.Ambient) (w : S.Ambient) (y : S'.Ambient),
-      DiagTensor.map (mkQ (Ideal.span {(p : ℤ_[p]) ^ P.exponent}) ∘ₗ P.toZp)
-          (JumpLattice.wittPairing (C := tateLattice O) P.extensionForm n
-            (JumpLattice.wittPairing (C := S.tensorLattice S')
-              (TensorProduct.mk O S.Carrier S'.Carrier) w y)) =
-        P.wittPairing (B (P.tateDualSide.projTrivial.wittMap n) w) y :=
-  ⟨wittPairing_constantAt_one i, map_wittPairing_extensionForm⟩
-
 /-- If the orders `o` are antitone in the jump at every level, so is `shiftedOrders l n o`, which is
 `n` at the levels below `l` and `o` shifted up by `l` levels from there on. -/
 lemma antitone_shiftedOrders (h_anti : ∀ a : ℕ, Antitone (o a)) (l : ℕ) (n : ℤ) (a : ℕ) :
@@ -205,7 +190,8 @@ lemma SidePairing.isSafe_of_orders {wOrders yOrders : ℕ → ℤ → ℤ}
   have w_letter : S.letterProj i w = w := mem_letterPart_iff_letterProj.1 w_mem_letter
   have h_ξ : DiagTensor.map (mkQ (Ideal.span {(p : ℤ_[p]) ^ P.exponent}) ∘ₗ P.toZp) ξ =
       p ^ κ • P.wittPairing w y := by
-    simp [ξ, wy, w_letter, wittPairing_constantAt_and_extensionForm i, ν_over, -nsmul_eq_mul]
+    simp [ξ, wy, w_letter, wittPairing_constantAt_one (P := P) i,
+      map_wittPairing_extensionForm (P := P), ν_over, -nsmul_eq_mul]
   -- multiplied by `tau` and `k.z`, whose product is `k.zTau`, this value becomes small
   have h_small : k.zTau • p ^ κ • P.wittPairing w y ∈ smallPart P.exponent := by
     simpa [zTau, mul_comm tau, mul_smul, map_smul_of_tower, h_ξ, -nsmul_eq_mul] using
