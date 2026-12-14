@@ -48,14 +48,13 @@ section IdelicThetaSum
 open NumberField MeasureTheory Measure Metric mixedEmbedding Set ENNReal Module Algebra AddSubgroup
   ContinuousLinearMap Units Continuous Real
 
-/-- Lowering a tent changes it little. Let `0 ≤ r` and `0 ≤ ε`, and let `D'` be within `ε * r / 3`
+/-- Lowering a tent changes it little. Let `0 ≤ ε`, and let `D'` be within `ε * r / 3`
 of `D`. Then the tent of height `(r - ε * r) / 3` at distance `D'` is within `ε * max (r - D) 0` of
 the tent of height `r / 3` at distance `D`. -/
 lemma abs_max_sub_max_le_mul_max {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
-    {r ε D D' : R} (hr : 0 ≤ r) (hε : 0 ≤ ε) (hD : |D' - D| ≤ ε * r / 3) :
+    {r ε D D' : R} (hε : 0 ≤ ε) (hD : |D' - D| ≤ ε * r / 3) :
     |max ((r - ε * r) / 3 - D') 0 - max (r / 3 - D) 0| ≤ ε * max (r - D) 0 := by
   obtain ⟨_, _⟩ := abs_le.mp hD
-  have h_εr : 0 ≤ ε * r := mul_nonneg hε hr
   rcases le_or_gt (r / 3) D with _ | hD_lt
   · -- Both tents vanish.
     have h_max_low : max ((r - ε * r) / 3 - D') 0 = 0 := max_eq_right (by linarith)
@@ -180,7 +179,7 @@ lemma hasCompactSupport_adelicTent_mul :
 open scoped Classical in
 /-- Moving `x` by `w` with `‖w.1‖ ≤ ε * r / 3` and `d * w.2` integral, and lowering the tent from
 `r / 3` to `(r - ε * r) / 3`, changes `adelicTent` by at most `ε * adelicTent r d x`. -/
-lemma abs_adelicTent_add_sub_le {ε : ℝ} (hr : 0 ≤ r) (hε : 0 ≤ ε) (x w : mixedSpace K × 𝔸f K)
+lemma abs_adelicTent_add_sub_le {ε : ℝ} (hε : 0 ≤ ε) (x w : mixedSpace K × 𝔸f K)
     (hw_norm : ‖w.fst‖ ≤ ε * r / 3) (hw_mem : d.val * w.snd ∈ Ô K) :
     |adelicTent ((r - ε * r) / 3) d (x + w) - adelicTent (r / 3) d x| ≤ ε * adelicTent r d x := by
   -- The finite conditions of the three tents agree, as `d * w.2` is integral; at the infinite
@@ -191,7 +190,7 @@ lemma abs_adelicTent_add_sub_le {ε : ℝ} (hr : 0 ≤ r) (hε : 0 ≤ ε) (x w 
     rw [add_sub_right_comm, mul_add, add_mem_cancel_right hw_mem]
   simp only [adelicTent, Prod.fst_add, Prod.snd_add, h_mem_iff]
   split_ifs
-  · exact abs_max_sub_max_le_mul_max hr hε h_dist
+  · exact abs_max_sub_max_le_mul_max hε h_dist
   · simp
 
 open scoped Classical in
@@ -339,7 +338,7 @@ open scoped Classical Pointwise in
 integral, and let `y` be in the image of `K`. Then the mean over `y + F` of the tent of radius
 `(r - R * t * r) / 3` at `c * x` is within `R * t` times the tent of radius `r` at `c * y` of
 the tent of radius `r / 3` at `c * y`. -/
-lemma norm_setIntegral_vadd_sub_adelicTent_le {R t : ℝ} (hR : 0 ≤ R) (ht : 0 ≤ t) (hr : 0 ≤ r)
+lemma norm_setIntegral_vadd_sub_adelicTent_le {R t : ℝ} (hR : 0 ≤ R) (ht : 0 ≤ t)
     {F : Set (mixedSpace K × 𝔸f K)}
     (hF_sub : F ⊆ closedBall (0 : mixedSpace K) R ×ˢ (Ô K : Set (𝔸f K)))
     (hF_meas : MeasurableSet F) (hF_vol : volume F = 1) {c : (mixedSpace K)ˣ × (𝔸f K)ˣ}
@@ -365,7 +364,7 @@ lemma norm_setIntegral_vadd_sub_adelicTent_le {R t : ℝ} (hR : 0 ≤ R) (ht : 0
   change |adelicTent ((r - R * t * r) / 3) d (c.map val val * ((y : mixedSpace K × 𝔸f K) + z)) -
       adelicTent (r / 3) d (c.map val val * y)| ≤ R * t * adelicTent r d (c.map val val * y)
   rw [mul_add]
-  exact abs_adelicTent_add_sub_le r d hr (mul_nonneg hR ht) _ (c.map val val * z) h_inf h_fin
+  exact abs_adelicTent_add_sub_le r d (mul_nonneg hR ht) _ (c.map val val * z) h_inf h_fin
 
 /-- The theta sum of radius `ρ` at an idele `b`: the sum of the tent `adelicTent ρ d` over the coset
 of `b` modulo the principal ideles. -/
@@ -395,7 +394,7 @@ open scoped Classical Pointwise in
 making `b * γ` have infinite part of norm at most `t * r / 3` and `d` times its finite part
 integral, the Riemann sum `thetaSum d (r / 3) b` is within `R * t * |thetaSum d r b|` of the
 `(ideleModule b)⁻¹`-scaled integral of the lowered tent. -/
-private lemma abs_integral_sub_thetaSum_le {R t l : ℝ} (hr₀ : 0 ≤ r) (hr : r ≤ 1)
+private lemma abs_integral_sub_thetaSum_le {R t l : ℝ} (hr : r ≤ 1)
     (hR : 0 ≤ R) (ht : 0 ≤ t) {F : Set (mixedSpace K × 𝔸f K)}
     (h_disc : DiscreteTopology (diagonalEmbedding K).range)
     (hF_sub : F ⊆ closedBall (0 : mixedSpace K) R ×ˢ (Ô K : Set (𝔸f K)))
@@ -422,7 +421,7 @@ private lemma abs_integral_sub_thetaSum_le {R t l : ℝ} (hr₀ : 0 ≤ r) (hr :
   have h_bound : ‖(∫ x, f ρ x) - thetaSum d (r / 3) b‖ ≤ R * t * thetaSum d r b :=
     (h_cells.sub (h_sum (r / 3) (by linarith))).norm_le_of_bounded
       ((h_sum r hr).mul_left (R * t)) <|
-      norm_setIntegral_vadd_sub_adelicTent_le r d hR ht hr₀ hF_sub hF_meas hF_vol hγ_small hγ_fin
+      norm_setIntegral_vadd_sub_adelicTent_le r d hR ht hF_sub hF_meas hF_vol hγ_small hγ_fin
   -- Change variables by `b * γ`, of module `l`.
   have h_module : ideleModule (b * γ.val) = l := by
     rw [map_mul, ideleModule_principal_eq_one, mul_one, hb]
@@ -472,7 +471,7 @@ lemma exists_abs_sub_thetaSum_le (hr_pos : 0 < r) (hr : r < 1) :
   obtain ⟨γ, hγ_small, hγ_fin⟩ :=
     exists_principal_mul_small r d hF (hF_vol.trans_lt hn_vol) ht h_scale
   rw [mul_assoc R ((n : ℝ) ^ _), ← Real.mul_rpow n.cast_nonneg hl.le]
-  exact abs_integral_sub_thetaSum_le r d hr_pos.le hr.le hR.le ht.le h_disc hF_sub
+  exact abs_integral_sub_thetaSum_le r d hr.le hR.le ht.le h_disc hF_sub
     hF_meas hF_vol hF hb hγ_small.le hγ_fin
 
 end New.ZetaIntegral
