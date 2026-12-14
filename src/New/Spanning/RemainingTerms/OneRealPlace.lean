@@ -574,7 +574,7 @@ lemma norm_dotProduct_J₁_mul_col_le_norm (h : IsTriangularBasis hi y Z ω L)
   have h_product : star x.ofLp ⬝ᵥ (𝔰.J₁ * W).col l = -inner ℂ x w := by
     rw [h.J₁_mul, EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm w.ofLp]
     exact dotProduct_neg _ _
-  grw [h_product, norm_neg, norm_inner_le_norm, h_cols.1 l, mul_one]
+  grw [h_product, norm_neg, norm_inner_le_norm, h_cols.norm_eq_one l, mul_one]
 
 /-- If the block of `Z` at the subframe `e₁, …, e_i, z` is invertible, the entry `L a l` of a
 triangular basis is the product for the form `J₁` of the `a`-th vector of the subframe with `ω_l`,
