@@ -35,12 +35,11 @@ Chebyshev's conjecture, arXiv 2411.07436, 2024; Montgomery–Vaughan, Multiplica
 
 open Complex Filter Nat Real Set MeasureTheory Topology
 
-/-- On the closed half-plane `re s ≥ 1`, no `entireL` vanishes, so the sum of analytic zero orders
-of any finite family of Dirichlet characters is `0`. -/
+/-- A zero-free family has total order zero, since each order vanishes separately. -/
 private lemma New.sum_analyticOrderNatAt_entireL_eq_zero {ι : Type*} [Fintype ι] {q : ℕ} [NeZero q]
-    (f : ι → DirichletCharacter ℂ q) {s : ℂ} (hs : 1 ≤ s.re) :
+    (f : ι → DirichletCharacter ℂ q) {s : ℂ} (h : ∀ i, entireL (f i) s ≠ 0) :
     ∑ i : ι, analyticOrderNatAt (entireL (f i)) s = 0 :=
-  Finset.sum_eq_zero fun _ _ ↦ (analyticOrderNatAt_entireL_eq_zero_iff _ s).2 (entireL_ne_zero _ hs)
+  Finset.sum_eq_zero fun i _ ↦ (analyticOrderNatAt_entireL_eq_zero_iff _ s).2 (h i)
 
 /-- Passing from `x → ∞` to `x = exp v` turns a power bound `g x ≤ A * x ^ c` into an exponential
 bound `g (exp v) ≤ A * exp (c * v)`. -/
@@ -86,9 +85,8 @@ theorem New.sum_entireL_orders_eq_twisted_of_primeRemainder_le
   let twisted (s : ℂ) :=
     ∑ χ : DirichletCharacter ℂ q, analyticOrderNatAt (entireL (χ.legendreTwist d)) s
   have vanish (s : ℂ) (hs : 1 ≤ s.re) : untwisted s = 0 ∧ twisted s = 0 :=
-    ⟨sum_analyticOrderNatAt_entireL_eq_zero id hs,
-      sum_analyticOrderNatAt_entireL_eq_zero (fun χ : DirichletCharacter ℂ q ↦ χ.legendreTwist d)
-        hs⟩
+    ⟨sum_analyticOrderNatAt_entireL_eq_zero id fun χ ↦ entireL_ne_zero χ hs,
+      sum_analyticOrderNatAt_entireL_eq_zero _ fun _ ↦ entireL_ne_zero _ hs⟩
   obtain rfl | hρ₁ := eq_or_ne ρ 1
   · exact (vanish 1 le_rfl).1.trans (vanish 1 le_rfl).2.symm
   -- The difference of orders gives a nonnegative residue for real x > β. Landau's lemma
@@ -134,8 +132,7 @@ theorem New.LFunction_ne_zero_of_primeRemainder_le {q₀ : ℕ} [NeZero q₀] (h
   -- contribute zero throughout the box, including its real points and the target ρ.
   have twisted_order (s : ℂ) (hs : β ≤ s.re) (him : |s.im| ≤ |ρ.im|) :
       (∑ χ : DirichletCharacter ℂ q₀, analyticOrderNatAt (entireL (χ.legendreTwist d)) s) = 0 :=
-    Finset.sum_eq_zero fun χ _ ↦
-      (analyticOrderNatAt_entireL_eq_zero_iff _ s).2 (h_twist χ s hs him)
+    sum_analyticOrderNatAt_entireL_eq_zero _ fun χ ↦ h_twist χ s hs him
   obtain ⟨A, hA⟩ := h_bound d (h_mod d hd)
   have hd_ne : (d : ℕ) ≠ 2 := by omega
   have counts := sum_entireL_orders_eq_twisted_of_primeRemainder_le hd_ne hd_cop
