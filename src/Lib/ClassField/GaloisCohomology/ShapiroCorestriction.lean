@@ -69,9 +69,11 @@ variable {R Γ : Type} {H : Type*} [CommRing R] [Group Γ] [TopologicalSpace Γ]
 characters of Γ to those of H, χ ↦ χ∘φ. -/
 def New.QZChar.comap : QZChar Γ →+ QZChar H := pairMapZ1 φ LinearMap.id
 
-/-- An open normal subgroup `U` of the compact group `Γ` with cyclic quotient is the kernel of a
-continuous character `Γ → ℚ/ℤ`. -/
-lemma New.QZChar.exists_ker_eq_of_isCyclic [U.Normal] (h_cyclic : IsCyclic (Γ ⧸ U.toSubgroup)) :
+omit [CompactSpace Γ] in
+/-- An open normal subgroup `U` with finite cyclic quotient is the kernel of a continuous
+character `Γ → ℚ/ℤ`. -/
+lemma New.QZChar.exists_ker_eq_of_isCyclic [U.Normal] [Finite (Γ ⧸ U.toSubgroup)]
+    (h_cyclic : IsCyclic (Γ ⧸ U.toSubgroup)) :
     ∃ χ : ↥(QZChar Γ), ker χ = U.toSubgroup := by
   -- Compose `Γ → Γ ⧸ U`, an isomorphism with `ZMod n` for `n = [Γ : U]`, and the embedding of
   -- `ZMod n` in `ℚ/ℤ`.
