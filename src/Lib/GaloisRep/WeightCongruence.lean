@@ -552,17 +552,18 @@ attribute [local fun_prop] Continuous.if_const
 /-- A linear map that is bounded for the uniform norms and sends `S` into the span of `D` sends
 uniform limits from the span of `S` to uniform limits from the span of `D`. -/
 lemma map_mem_uniformClosure_of_bound {X Y k : Type} [NormedField k] {S : Set (X → k)}
-    {D : Set (Y → k)} (L : (X → k) →ₗ[k] Y → k) {C : ℝ} (hC : 0 < C)
+    {D : Set (Y → k)} (L : (X → k) →ₗ[k] Y → k) {C : ℝ}
     (h_bound : ∀ (φ : X → k) (δ : ℝ), 0 < δ → (∀ x : X, ‖φ x‖ ≤ δ) → ∀ y : Y, ‖L φ y‖ ≤ C * δ)
     (hS : ∀ φ ∈ S, L φ ∈ span k D) {φ : X → k} (hφ : φ ∈ uniformClosure S) :
     L φ ∈ uniformClosure D := by
   refine mem_uniformClosure.mpr fun ε hε ↦ ?_
-  obtain ⟨ψ, hψ, h_near⟩ : ∃ g ∈ span k S, ∀ x : X, ‖φ x - g x‖ ≤ ε / C :=
-    mem_uniformClosure.mp hφ (ε / C) (div_pos hε hC)
+  obtain ⟨δ, hδ, h_small⟩ := exists_pos_mul_lt hε C
+  obtain ⟨ψ, hψ, h_near⟩ : ∃ g ∈ span k S, ∀ x : X, ‖φ x - g x‖ ≤ δ :=
+    mem_uniformClosure.mp hφ δ hδ
   refine ⟨L ψ, (map_span_le ..).mpr hS ⟨ψ, hψ, rfl⟩, fun y ↦ ?_⟩
   calc ‖L φ y - L ψ y‖ = ‖L (φ - ψ) y‖ := by simp
-    _ ≤ C * (ε / C) := h_bound _ _ (div_pos hε hC) h_near y
-    _ = ε := by field
+    _ ≤ C * δ := h_bound _ _ hδ h_near y
+    _ ≤ ε := h_small.le
 
 open scoped Classical in
 /-- Splitting a finite index type into `T` and its complement writes `weylRep` as a Kronecker
@@ -763,7 +764,7 @@ lemma padicModel_mem_uniformClosure {K : Subgroup (Gf E (Fin N))} (hK : IsLevel 
   -- free shifted weights. `offPlaceTwist` is bounded on the compact `K`, so `transporterLinearMap`
   -- is bounded by the ultrametric inequality.
   obtain ⟨B, hB, hR_le⟩ := (isCompact_range hR).isBounded.exists_pos_norm_le
-  refine map_mem_uniformClosure_of_bound (transporterLinearMap κ θ T c y) hB
+  refine map_mem_uniformClosure_of_bound (transporterLinearMap κ θ T c y) (C := B)
     (fun φ δ _ hφ x ↦ ?_) ?_
     (mem_uniformClosure_weylRep_coeff z _
       (fun k τ i j ↦ padicComponents_apply_mem_iSup_adjoin T (c * k.val)⁻¹ τ i j)
