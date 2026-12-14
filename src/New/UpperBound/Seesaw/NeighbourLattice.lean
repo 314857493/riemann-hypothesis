@@ -72,9 +72,7 @@ lemma conjTranspose_mulVec_mem_weightedTranslations {M : Matrix n n₀ (𝔸f E)
       v (d i w) ≠ v (d' j w) → M i j (star w) = 0) :
     Mᴴ *ᵥ y ∈ weightedTranslations q d' := by
   -- `Mᴴ y` is the sum over the rows `i` of the conjugate of row `i` times `y i`.
-  have h_rows : Mᴴ *ᵥ y = ∑ i, fun j ↦ star (M i j) * y i :=
-    funext fun j ↦ by simp [mulVec, dotProduct]
-  rw [h_rows]
+  rw [Matrix.mulVec_eq_sum]
   refine sum_mem fun i _ ↦ mem_weightedTranslations.2 fun j w hw ↦ ?_
   by_cases h_val : v (d i w) = v (d' j w)
   · calc v (d' j w) * v ((star (M i j) * y i) w)

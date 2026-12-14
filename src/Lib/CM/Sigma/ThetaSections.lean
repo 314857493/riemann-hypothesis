@@ -233,12 +233,15 @@ lemma translatedX_neg (z : ℂ) : C.translatedX (-z) = C.translatedX z := by
   rw [translatedX, translatedX, show -z + C.t = -(z + C.t) + (C.t + C.t) by ring,
     C.weierstrassP_add_coe _ ⟨C.t + C.t, C.two_t_mem⟩, weierstrassP_neg]
 
+lemma deriv_translatedX_eq (z : ℂ) : deriv C.translatedX z = ℘'[C.periodPair] (z + C.t) := by
+  simp [translatedX.eq_unfold, deriv_comp_add_const]
+
 /-- The derivative of x is 2y + a₁x, with x(z) = ℘(z + t) − ℘(t) (`translatedX`) and
 y(z) = ½(℘′(z + t) − a₁x(z)) (`translatedY`). -/
 @[simp]
 lemma deriv_translatedX (z : ℂ) :
     deriv C.translatedX z = 2 * C.translatedY z + C.a₁ * C.translatedX z := by
-  simp [translatedX.eq_unfold, translatedY, deriv_comp_add_const, fieldEq]
+  simp [C.deriv_translatedX_eq, translatedY, fieldEq]
 
 section OffShiftLattice
 
@@ -266,8 +269,7 @@ lemma deriv_translatedX_sq :
     deriv C.translatedX z ^ 2 =
       C.translatedX z * (4 * C.translatedX z ^ 2 + C.a₁ ^ 2 * C.translatedX z + 4) := by
   -- Expand ℘′² = 4℘³ − g₂℘ − g₃ at the root ℘(t), where 12℘(t) = a₁² and 12℘(t)² − g₂ = 4.
-  rw [show deriv C.translatedX z = ℘'[C.periodPair] (z + C.t) by simp [translatedY, fieldEq],
-    derivWeierstrassP_sq _ _ hz, g₃_eq, g₂_eq, a₁_sq, translatedX]
+  rw [C.deriv_translatedX_eq, derivWeierstrassP_sq _ _ hz, g₃_eq, g₂_eq, a₁_sq, translatedX]
   ring
 
 /-- For the lattice `Λ` of `C`, with Weierstrass function ℘ of `Λ`, let `t` be the point of order
@@ -316,6 +318,12 @@ point `t` of order two of the CM lattice `C`, has derivative `1` at `0`. -/
 lemma deriv_translatedY_zero : deriv C.translatedY 0 = 1 := by
   simp [deriv_translatedY_eq, translatedX, t_notMem]
 
+/-- The midpoint between `-t` and zero avoids both the lattice and its translate. -/
+lemma exists_notMem_and_add_t_notMem : ∃ z : ℂ, z ∉ C.Λ ∧ z + C.t ∉ C.Λ := by
+  refine ⟨-(C.t / 2), ?_⟩
+  simp only [neg_mem_iff, neg_add_eq_sub, sub_half, and_self]
+  exact fun h ↦ C.t_notMem (by simpa using add_mem h h)
+
 /-- Let `C` be a lattice `Λ` with a point `t` of order two modulo `Λ` (with the normalisations of
 `CMLattice d`). Let `σ` be the sigma function of `Λ`, and let `θ` (`C.θ`) be the translate of `σ` by
 `t` multiplied by an exponential factor, normalised so that `θ(0) = 1`. Then there is a constant `K`
@@ -323,11 +331,8 @@ with `K σ(z)² = x(z) θ(z)²` for all `z ∉ Λ − t`, where `x(z) = ℘(z + 
 lemma exists_mul_sigma_sq_eq_translatedX_mul_theta_sq :
     ∃ K : ℂ, ∀ z : ℂ, z + C.t ∉ C.Λ → K * C.σ z ^ 2 = C.translatedX z * C.θ z ^ 2 := by
   -- Evenness of θ makes the left side of the addition formula symmetric in its two arguments.
-  -- Fix one argument at −t/2, where σ is nonzero and the formula is valid.
-  let u := -(C.t / 2)
-  have half_notMem : C.t / 2 ∉ C.Λ := fun h ↦ C.t_notMem (by simpa using add_mem h h)
-  have hu : u + C.t ∉ C.Λ := by rwa [show u + C.t = C.t / 2 by dsimp [u]; ring]
-  have hσ : C.σ u ≠ 0 := fun h ↦ half_notMem (by simpa [u] using (sigma_eq_zero_iff.mp h))
+  obtain ⟨u, hu₀, hu⟩ := C.exists_notMem_and_add_t_notMem
+  have hσ : C.σ u ≠ 0 := mt sigma_eq_zero_iff.mp hu₀
   refine ⟨C.translatedX u * C.θ u ^ 2 / C.σ u ^ 2, fun z hz ↦ ?_⟩
   have hzu := C.theta_add_mul_theta_sub hz u
   have huz := C.theta_add_mul_theta_sub hu z

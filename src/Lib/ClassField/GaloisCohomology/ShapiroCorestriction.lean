@@ -116,24 +116,24 @@ abbrev corestrictH0 (y : (M.restrictTo U).H0) : M.V := M.sum U fun x ↦ M.ρ x.
 
 /-! ### Shapiro's lemma -/
 
-omit [IsTopologicalGroup Γ] [CompactSpace Γ] in
-/-- A section of `Γ → Γ ⧸ U` adapted to `U`: for `U` open in `Γ` there is `s : Γ ⧸ U → Γ` that
+omit [TopologicalSpace Γ] [IsTopologicalGroup Γ] [CompactSpace Γ] in
+/-- A section of `Γ → Γ ⧸ U` adapted to `U`: for a subgroup `U` of `Γ` there is `s : Γ ⧸ U → Γ` that
 sends the coset `U` to `1` (first clause), with `s x` in the coset `x` (second clause), and with
 `(s x)⁻¹ g s (g⁻¹ x) ∈ U` for all `x` and `g` (third clause). -/
-lemma exists_coset_section :
-    ∃ s : Γ ⧸ U.toSubgroup → Γ,
-      (∀ g ∈ U.toSubgroup, s g = 1) ∧
-      (∀ x : Γ ⧸ (U : Subgroup Γ), (s x)⁻¹ • x = ⟦1⟧) ∧
-      ∀ (x : Γ ⧸ (U : Subgroup Γ)) (g : Γ), (s x)⁻¹ * g * s (g⁻¹ • x) ∈ U.toSubgroup := by
+lemma exists_coset_section (U : Subgroup Γ) :
+    ∃ s : Γ ⧸ U → Γ,
+      (∀ g ∈ U, s g = 1) ∧
+      (∀ x : Γ ⧸ U, (s x)⁻¹ • x = ⟦1⟧) ∧
+      ∀ (x : Γ ⧸ U) (g : Γ), (s x)⁻¹ * g * s (g⁻¹ • x) ∈ U := by
   -- Choose a left transversal through `1`, the desired representative of the trivial coset.
-  obtain ⟨S, hS, h1⟩ := U.toSubgroup.exists_isComplement_left (1 : Γ)
-  let T : U.toSubgroup.LeftTransversal := ⟨S, hS⟩
-  let s := U.toSubgroup.leftTransversalRep T
-  have hs := U.toSubgroup.leftTransversalRep_mk T
+  obtain ⟨S, hS, h1⟩ := U.exists_isComplement_left (1 : Γ)
+  let T : U.LeftTransversal := ⟨S, hS⟩
+  let s := U.leftTransversalRep T
+  have hs := U.leftTransversalRep_mk T
   refine ⟨s, fun g hg ↦ ?_, fun x ↦ inv_smul_of_mk_eq (hs x), fun x g ↦ ?_⟩
   · rw [mk_eq_one_iff.mpr hg]
-    exact U.toSubgroup.leftTransversalRep_mk_of_mem T h1
-  · exact TauCeti.lWord_def U.toSubgroup s x g ▸ TauCeti.lWord_mem U.toSubgroup s hs x g
+    exact U.leftTransversalRep_mk_of_mem T h1
+  · exact TauCeti.lWord_def U s x g ▸ TauCeti.lWord_mem U s hs x g
 
 /-- Shapiro's lemma in degree zero. A `Γ`-invariant element `F` of the module of functions
 `Γ ⧸ U → M` (an equivariant function) is `x ↦ x.out y` for some `U`-invariant `y` in `M`, where
@@ -180,7 +180,7 @@ This is a special case of [Neukirch, Schmidt and Wingberg, *Cohomology of Number
 lemma shapiroH2_injective : Injective (M.shapiroH2 U) := by
   -- With a section `s` of `Γ → Γ ⧸ U`, let `t x g = (s x)⁻¹ * g * s (g⁻¹ • x)` in `U`. If the
   -- image of the cocycle `F` is the coboundary of `c`, then `F` is the coboundary of `b` below.
-  obtain ⟨s, -, hs_inv, hs_mem⟩ := exists_coset_section U
+  obtain ⟨s, -, hs_inv, hs_mem⟩ := exists_coset_section U.toSubgroup
   let t (x : Γ ⧸ U.toSubgroup) (g : Γ) : U := ⟨(s x)⁻¹ * g * s (g⁻¹ • x), hs_mem x g⟩
   rw [injective_iff_map_eq_zero]
   rintro ⟨F, _, h_cocycle⟩ h_zero

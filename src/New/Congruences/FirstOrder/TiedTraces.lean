@@ -137,6 +137,7 @@ noncomputable def diamond : GL (Fin N) (ResField (Q.place j)) :=
 lemma transfer_indLine : (P.indLine (N := N)).transfer = P.indDet :=
   transfer_comp_firstEntry P.ind
 
+/-- The character `P.indDet` sends `P.diamond` to `.ofAdd 1`. -/
 lemma indDet_diamond : P.indDet (P.diamond (N := N)) = .ofAdd 1 := by
   rw [MonoidHom.comp_apply, show Matrix.GeneralLinearGroup.det (P.diamond (N := N)) =
     residueUnit P.tameUnit.val from Units.ext (by simp [diamond, ← Units.coe_prod]), P.ind_tameUnit]
@@ -726,7 +727,7 @@ lemma exists_aevalHecke_weightedSum (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) !
       (b.1 y).1 = aevalHecke V κ P a p ((weightedSum (D.lineRep Q j) P.indLine f).1 y).1 := by
     have norm_mem : weightedSum (D.lineRep Q j) P.indLine f ∈ D.localOperators Q j :=
       sum_mem fun k _ ↦ zsmul_mem (residueRep_mem_localOperators hQ k.val) _
-    exact exists_localOperators_aeval_hecke hQ norm_mem (diagGL (mulSingle 0 P.ϖ))
+    exact exists_localOperators_aeval_hecke (hQ j) norm_mem (diagGL (mulSingle 0 P.ϖ))
       (p.comp (C (a (Q.frobData j).frob) * X)) (weightedSum_indLine_mem_levelSpace hQ P f)
   choose B B_mem B_apply using exists_op
   have B_add (f f' : ZMod (ℓ ^ ν) → ℤ) : B (f + f') = B f + B f' := by

@@ -610,7 +610,7 @@ private lemma sliceDatum_sum_smul {ι : Type*} (I : Finset ι) (c : ι → ℂ)
     mul_left_comm (selfDualAddChar E _), ← mul_assoc] using!
     (IsSchwartzBruhat.comp ((t⁻¹.val * D.kCoord * g.adeleMatrix).map snd)
       (by simp [← coe_snd, G.adeleMatrix, Matrix.mul_assoc, ← Matrix.map_mul]) _).integrableOn_mul
-      (by fun_prop)
+      (Continuous.locallyIntegrable (by fun_prop))
 
 /-- Let `S` be disjoint from its conjugate `S̄`, `Ψ` Schwartz–Bruhat above `S` and `g` adapted to
 `t`. The value of `ω(g) (Ψ ⊗ f)` at the finite point `x` is `Ψ_x ⊗` applied to the value of

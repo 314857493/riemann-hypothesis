@@ -27,8 +27,8 @@ of a ring.
   (`HasEnoughRootsOfUnity E 5040`: `E` contains a primitive root of unity of order `5040`, so it is
   unramified over its maximal real subfield at all finite places). Then the class sum in rank
   `j + 1` of the number of lattice vectors of norm `1` is the mass in rank `j`.
-* `New.lintegral_le_idealZeta_mul`: let ζ_R(μ) ≤ 2. An integral is at most ζ_R(μ)·V if almost every
-  point x of the domain lies in some set S(I), for an ideal I of finite index, with
+* `New.lintegral_le_idealZeta_mul`: let ζ_R(μ) be finite. An integral is at most ζ_R(μ)·V
+  if almost every point x of the domain lies in some set S(I), for an ideal I of finite index, with
   [R : I]^μ · f(x) · (measure of S(I)) ≤ V, for the integrand f.
 * `New.lintegral_gauss_sum_le_idealZeta`: if ζ_Ô(μ) ≤ 2 and 2(μ + 1) ≤ n, the integral over b of
   |∫_{Ô^n} ψ_f(b(w*w − Γ)/2) dw| is at most ζ_Ô(μ)·vol(Ô^n).
@@ -116,7 +116,7 @@ def normOneLatticeVectors (g : Gf E κ) : Set (κ → E) :=
   {y : κ → E | star y ⬝ᵥ y = 1 ∧ ∀ i : κ, (g⁻¹.val.val *ᵥ algebraMap E (𝔸f E) ∘ y) i ∈ Ô E}
 
 /-- A vector of norm `1` is a column with Gram matrix `1` for the standard form. -/
-private lemma replicateCol_gram_eq_one {R : Type*} [CommRing R] [StarRing R] {x : κ → R}
+private lemma replicateCol_gram_eq_one {R : Type*} [Semiring R] [Star R] {x : κ → R}
     (hx : star x ⬝ᵥ x = 1) :
     (replicateCol Unit x)ᴴ * (1 : Matrix κ κ R) * replicateCol Unit x = 1 := by
   rw [gram_replicateCol, one_mulVec, hx, map_one]
@@ -239,17 +239,17 @@ lemma le_two_of_pow_le_ofReal {x : ℝ≥0∞}
   calc x ^ (μ + 1) ≤ ENNReal.ofReal (1 + 1) := by grw [h_pow, pow_le_one₀ (by simp) (by norm_num)]
     _ ≤ 2 ^ (μ + 1) := by simpa [one_add_one_eq_two] using le_self_pow₀ one_le_two μ.succ_ne_zero
 
-/-- Summation over ideals: let `idealZeta R μ ≤ 2`. If almost every `x` in `s` lies in a set
-`S I`, `I` an ideal of finite index, with `[R : I] ^ μ * f x * ρ (S I) ≤ V`, then the integral of
-`f` over `s` is at most `idealZeta R μ * V`. -/
-lemma lintegral_le_idealZeta_mul (hμ : idealZeta R μ ≤ 2) {α : Type*} [MeasurableSpace α]
+/-- Summation over ideals: suppose that `idealZeta R μ` is finite. If almost every `x` in `s` lies
+in a set `S I`, `I` an ideal of finite index, with `[R : I] ^ μ * f x * ρ (S I) ≤ V`, then the
+integral of `f` over `s` is at most `idealZeta R μ * V`. -/
+lemma lintegral_le_idealZeta_mul (hμ : idealZeta R μ ≠ ∞) {α : Type*} [MeasurableSpace α]
     {ρ : Measure α} {f : α → ℝ≥0∞} {V : ℝ≥0∞} {s : Set α} (S : Ideal R → Set α)
     (h_cover : ∀ᵐ x : α ∂ρ, x ∈ s → ∃ I : Ideal R,
       I.cardQuot ≠ 0 ∧ x ∈ S I ∧ I.cardQuot ^ μ * (f x * ρ (S I)) ≤ V) :
     ∫⁻ x : α in s, f x ∂ρ ≤ idealZeta R μ * V := by
   have hζ : Module.submoduleZeta R R μ = idealZeta R μ := Module.submoduleZeta_def R R μ
   have : Countable {I : Submodule R R // I.cardQuot ≠ 0} :=
-    Module.countable_of_submoduleZeta_ne_top (hζ ▸ (hμ.trans_lt ofNat_lt_top).ne)
+    Module.countable_of_submoduleZeta_ne_top (hζ ▸ hμ)
   rw [← hζ]
   exact Module.setLIntegral_le_submoduleZeta_mul (S := S)
     (h_cover.mono fun x hx hxs ↦ by simpa only [mul_assoc] using hx hxs)
@@ -299,26 +299,24 @@ private lemma integral_conj_mul_gauss_add_eq_zero [Fintype n] (b : selfAdjoint (
       starRingEnd ℂ (ψf E ((2⁻¹ : E) * (b.val * (star w ⬝ᵥ w - Γ))) : ℂ) *
         (ψf E ((2⁻¹ : E) * (b.val * (star (w + d) ⬝ᵥ (w + d) - Γ))) : ℂ) = 0 := by
   classical
-  -- Translating `w` by `star v` in the entry `i` multiplies the integral by `ψf E (b * d i * v)`
-  -- and keeps the lattice.
+  -- Polarization gives a constant phase times a lattice character.
   let F (w : n → 𝔸f E) : ℂ := ψf E ((2⁻¹ : E) * (b.val * (star w ⬝ᵥ w - Γ)))
-  let corr (d : n → 𝔸f E) : ℂ :=
-    ∫ w in (stdLattice E n : Set (n → 𝔸f E)), starRingEnd ℂ (F w) * F (w + d)
-  change corr d = 0
-  by_contra h_ne
-  refine hdK fun i _ v ↦ ?_
-  suffices (ψf E (b * d i * v) : ℂ) * corr d = corr d from
-    Circle.ext ((mul_eq_right₀ h_ne).1 this)
-  let t : n → 𝔸f E := star (v : 𝔸f E) • Pi.single i 1
-  have integrand_eq (w : n → 𝔸f E) :
-      (ψf E (b * d i * v) : ℂ) * (starRingEnd ℂ (F w) * F (w + d)) =
-        starRingEnd ℂ (F (t + w)) * F (t + w + d) := by
-    rw [← ψf_inv_two_mul_add_star]
-    simp [t, F, ← coe_inv_eq_conj, ← Circle.coe_mul, ← map_neg_eq_inv, ← map_add_eq_mul]
+  let χ (w : n → 𝔸f E) : ℂ := ψf E (b.val * (star w ⬝ᵥ d))
+  have h_corr (w : n → 𝔸f E) : starRingEnd ℂ (F w) * F (w + d) =
+      χ w * (ψf E ((2⁻¹ : E) * (b.val * (star d ⬝ᵥ d))) : ℂ) := by
+    unfold χ
+    rw [← ψf_inv_two_mul_add_star (b.val * (star w ⬝ᵥ d))]
+    simp [F, ← Matrix.star_dotProduct, ← coe_inv_eq_conj, ← Circle.coe_mul,
+      ← map_neg_eq_inv, ← map_add_eq_mul]
     ring_nf
-  simp only [corr, ← integral_const_mul, integrand_eq]
-  exact setIntegral_add_left_eq_self_of_mem (fun w ↦ starRingEnd ℂ (F w) * F (w + d))
-    (smul_mem_stdLattice (star_mem_Ô v.property) (single_mem_intVectors i))
+  have h_add (x y) : χ (x + y) = χ x * χ y := by
+    simp [χ, add_dotProduct, mul_add, map_add_eq_mul]
+  have h_ne : ¬ ∀ w ∈ stdLattice E n, χ w = 1 := by
+    refine fun h ↦ hdK fun i _ v ↦ Circle.ext ?_
+    simpa [χ, mul_comm, mul_assoc, mul_left_comm] using h _
+      (smul_mem_stdLattice (star_mem_Ô v.property) (single_mem_intVectors i))
+  rw [funext h_corr, integral_mul_const, setIntegral_char isOpen_stdLattice h_add,
+    ite_eq_right h_ne, zero_mul]
 
 /-- Let `E` be a CM field. Take a self-adjoint finite adele `b`, a finite adele `Γ`, and
 `I = conductorIdeal b`, the largest ideal of `Ô` on which `v ↦ ψ_f(b v)` is trivial. Then the Gauss
@@ -383,7 +381,8 @@ lemma lintegral_gauss_sum_le_idealZeta (hμ : idealZeta (Ô E) μ ≤ 2) [Fintyp
   -- `S I` has, for each character `χ` of `Ô ⧸ I`, a coset that holds all `b` with `ξ b = χ`.
   let S (I : Ideal (Ô E)) : Set (selfAdjoint (𝔸f E)) := ⋃ χ : AddChar (Ô E ⧸ I.toAddSubgroup) ℂ,
     (fun b ↦ -Function.invFun ξ (fun v ↦ χ v) + b) ⁻¹' selfAdjointCodifferent E 1
-  refine (setLIntegral_univ _).ge.trans (lintegral_le_idealZeta_mul hμ S (.of_forall fun b _ ↦ ?_))
+  refine (setLIntegral_univ _).ge.trans
+    (lintegral_le_idealZeta_mul (hμ.trans_lt ofNat_lt_top).ne S (.of_forall fun b _ ↦ ?_))
   let I : Ideal (Ô E) := conductorIdeal b.val
   have index_ne : I.cardQuot ≠ 0 := cardQuot_conductorIdeal_ne_zero b.val
   let : Fintype (Ô E ⧸ I.toAddSubgroup) := fintypeOfIndexNeZero index_ne

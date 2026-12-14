@@ -708,12 +708,9 @@ private lemma star_realConv_eq_mul_indicator {E n : Type} [Field E] [CMType E] [
     (hc : ∀ u : G E s, c u = starRingEnd ℂ (α (x.1 * u.1)) * Set.indicator K 1 (x.2 * u.2))
     (u : G E s) :
     starRingEnd ℂ (realConv e c u) = e (x * u).1 * Set.indicator K 1 (x * u).2 := by
-  by_cases hy : (x * u).2 ∈ K
-  · simp only [Prod.snd_mul] at hy
-    simpa [realConv, hc, Set.indicator, mul_assoc, hy] using
-      star_integral_mul_star_eq_of_reproducing he hα (x * u).1
-  · simp only [Prod.snd_mul] at hy
-    simp [realConv, hc, Set.indicator, hy]
+  simp only [realConv, hc, Prod.fst_mul, Prod.snd_mul, mul_one, ← mul_assoc]
+  rw [integral_mul_const, map_mul, star_integral_mul_star_eq_of_reproducing he hα]
+  simp [Set.indicator, apply_ite (starRingEnd ℂ)]
 
 /-- Projecting a compactly supported bump that reproduces `e` gives the level kernel as a form.
 This construction uses properness of the rational action to bound the number of nonzero terms. -/

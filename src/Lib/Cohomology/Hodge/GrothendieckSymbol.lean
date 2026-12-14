@@ -545,14 +545,12 @@ abbrev unimodularSup : Subfunctor (affineSpace k d ⊗ affineSpace k 1) :=
 the entries of v, and the entry of x, are among its entries. -/
 lemma unimodularSup_le_preimage_snoc :
     unimodularSup k d ≤ unimodular.preimage (affineSpace.snoc k d) := by
-  rintro A ⟨v, x⟩ (hv | hx)
-  · refine eq_top_mono (span_mono ?_) hv
-    rintro _ ⟨i, rfl⟩
-    exact ⟨i.castSucc, snoc_castSucc (α := fun _ ↦ A) (x.down 0) v.down i⟩
-  · refine eq_top_mono (span_mono ?_) hx
-    rintro _ ⟨i, rfl⟩
-    obtain rfl : i = 0 := Subsingleton.elim i 0
-    exact ⟨last d, snoc_last (α := fun _ ↦ A) (x.down 0) v.down⟩
+  rintro A ⟨v, x⟩ h
+  change span (Set.range (Fin.snoc v.down (x.down 0))) = ⊤
+  rw [Fin.range_snoc]
+  rcases h with hv | hx
+  · exact eq_top_mono (span_mono (Set.subset_insert _ _)) hv
+  · exact eq_top_mono (span_mono (show Set.range x.down ⊆ _ by simp [Set.range_unique])) hx
 
 /-- For a test (A, M) and a pair (v, x) ∈ 𝔸^d × 𝔸^1 with entries in A ⊕ M, the subfunctor of the
 pairs ((v, x), l) in which l ∈ A^(d+1) has dot product 1 with the A-part of the tuple (v, x) and

@@ -343,8 +343,8 @@ private lemma exists_star_eq_scale {g β γ : Aˣ} (hg : g.val ∈ integers)
       α.val * g⁻¹.val ∈ integers ∧
       P.modulus α = P.modulus g * (P.modulus β * P.modulus γ) ^ 2 := by
   have h_star : (star (β * γ)).val ∈ integers := isAdelic.toIsStarStable.star_mem (mul_mem hβ hγ)
-  let α : Aˣ := g * star (β * γ) * β * γ
-  have hα_mem : α.val ∈ integers := mul_mem (mul_mem (mul_mem hg h_star) hβ) hγ
+  let α : Aˣ := g * (star (β * γ) * (β * γ))
+  have hα_mem : α.val ∈ integers := mul_mem hg (mul_mem h_star (mul_mem hβ hγ))
   have hα_star : star α.val = α.val := by
     simp [α, hg_star, mul_comm, mul_left_comm, mul_assoc]
   -- A unit that divides `β` or `γ` divides `α`, and so does `g`.
@@ -352,18 +352,15 @@ private lemma exists_star_eq_scale {g β γ : Aˣ} (hg : g.val ∈ integers)
       (hw : w.val ∈ integers) (hu : (v / u).val ∈ integers) :
       α.val * u⁻¹.val ∈ integers := by
     have h_quot : α * u⁻¹ = g * star (β * γ) * w * (v / u) := by
-      rw [show α = g * star (β * γ) * (β * γ) by simp [α, mul_assoc], hvw]
-      simp [div_eq_mul_inv, mul_assoc, mul_left_comm]
+      simp [α, hvw, div_eq_mul_inv, mul_assoc, mul_left_comm]
     rw [← Units.val_mul, h_quot]
     exact mul_mem (mul_mem (mul_mem hg h_star) hw) hu
   have h_dvd_left (u : Aˣ) := h_dvd β γ u rfl hγ
   have h_dvd_right (u : Aˣ) := h_dvd γ β u (mul_comm β γ) hβ
   have h_dvd_g : α.val * g⁻¹.val ∈ integers := by
-    have h_quot : α * g⁻¹ = star (β * γ) * β * γ := by
-      rw [mul_comm]
-      simp only [α, mul_assoc, inv_mul_cancel_left]
+    have h_quot : α * g⁻¹ = star (β * γ) * (β * γ) := by rw [mul_comm, inv_mul_cancel_left]
     rw [← Units.val_mul, h_quot]
-    exact mul_mem (mul_mem h_star hβ) hγ
+    exact mul_mem h_star (mul_mem hβ hγ)
   -- The involution keeps the modulus.
   have h_modulus : P.modulus α = P.modulus g * (P.modulus β * P.modulus γ) ^ 2 := by
     simp only [α, Units.val_mul, Units.coe_star, map_mul, modulus_star, sq, mul_assoc]
@@ -442,16 +439,12 @@ theorem mem_positions_of_formMajorant_ne_zero {p q : ℕ → Aˣ}
   rw [one_mul] at h_pair
   obtain ⟨u, hu, v, hv, -, h_lev⟩ :=
     exists_mem_congruenceSubgroup_of_inner_ne_zero Z h_pair
-  have h_positions (z : T.G) : z ∈ F.positions ↔
-      ∃ a : T.G, (∃ s : T.G, ∃ w ∈ besselU, s⁻¹ * w * s = a) ∧ ∃ k ∈ F.congruenceSubgroup,
-        a * k = z := by
-    obtain ⟨-, -, -, -, h_eq⟩ := h.volume_le_and_boxSet_closePairs_positions_eq
-    rw [h_eq]
-    exact Set.mem_mul
   have h_factor :
       (σ * y)⁻¹ * (v⁻¹ * u) * (σ * y) * ((u * (σ * y))⁻¹ * (v * (σ * (y * x)))) = x := by
     simp [mul_assoc]
-  exact (h_positions x).2 ⟨_, ⟨σ * y, v⁻¹ * u, mul_mem (inv_mem hv) hu, rfl⟩, _, h_lev, h_factor⟩
+  obtain ⟨-, -, -, -, h_positions⟩ := h.volume_le_and_boxSet_closePairs_positions_eq
+  rw [h_positions, ← h_factor]
+  exact Set.mul_mem_mul ⟨σ * y, v⁻¹ * u, mul_mem (inv_mem hv) hu, rfl⟩ h_lev
 
 /-- Let `d i`, `i < ϱ`, be units of `A` lying in `integers`, and let `σ ≤ 1` satisfy `σ ^ 2 ≤ |d i|`
 for `j ≤ i`. Then the `d i` with `j ≤ i` have a common multiple `C` in `integers`, a unit of `A`

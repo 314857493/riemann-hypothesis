@@ -101,21 +101,12 @@ lemma exists_reduceAt_eq_and_reduceAt_star_eq
   -- Lift each `u p` to an integer of `E`, cut it off by the idempotent of `p`, and add up.
   let lift (p : Σ i : Fin 2, S.chosenPlaces i) : NumberField.RingOfIntegers E :=
     surjInv (algebraMap_ResField_surjective _) (u p)
-  let e (p : Σ i : Fin 2, S.chosenPlaces i) : Ô E := ⟨idem {(p.snd : FinPlace E)}, idem_mem_Ô _⟩
-  -- The chosen places are distinct, and no conjugate of one is chosen: one term survives.
-  have h_idem (p q : Σ i : Fin 2, S.chosenPlaces i) :
-      New.reduceAt (p.snd : FinPlace E) (e q) = if p = q then 1 else 0 := by
-    simp [e, S.chosenPlaces_injective.eq_iff]
-  have h_star_idem (p q : Σ i : Fin 2, S.chosenPlaces i) :
-      New.reduceAt (p.snd : FinPlace E) (star (e q)) = 0 := by
-    have h_star : star (e q) = ⟨idem (star ⁻¹' {(q.snd : FinPlace E)}), idem_mem_Ô _⟩ :=
-      Subtype.ext (star_idem _)
-    have h_ne : star (p.snd : FinPlace E) ≠ q.snd :=
-      (ne_of_mem_of_not_mem q.snd.property (S.star_notMem_chosenPlaces p.snd.property)).symm
-    simp [h_star, h_ne]
+  -- A singleton idempotent selects one residue and vanishes at all conjugate places.
+  choose e _ _ h_red using fun q : Σ i : Fin 2, S.chosenPlaces i ↦
+    S.exists_idempotent_reduceAt_eq_ite {q}
   refine ⟨∑ q : Σ i : Fin 2, S.chosenPlaces i, lift q • e q, fun p ↦ ⟨?_, ?_⟩⟩
-  · simp [lift, Algebra.smul_def, h_idem, surjInv_eq]
-  · simp [Algebra.smul_def, h_star_idem]
+  · simp [lift, Algebra.smul_def, h_red, surjInv_eq]
+  · simp [Algebra.smul_def, h_red]
 
 /-- Residues may be prescribed at all the places above `M`, the product of the two level primes, at
 once. Such a place is a pair `x` of a chosen place `w` and a Boolean; `S.reduceAboveM x y` is the

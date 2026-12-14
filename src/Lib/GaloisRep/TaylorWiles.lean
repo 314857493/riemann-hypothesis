@@ -717,7 +717,7 @@ private lemma reindexGL_atPlace_mem_proIwahori_of_mem_levelOf {k : Gf E n}
   grind
 
 omit [Fintype J] in
-/-- Let `w j = Q.place j` be the Taylor–Wiles places, all off the base level
+/-- Let `w j = Q.place j` be a Taylor–Wiles place off the base level
 (`D.IsOffLevel (ℓ := ℓ) ![]`).
 Let `a` be an operator at `w j`, i.e. an element of `D.localOperators Q j`: an endomorphism of the
 forms `formsOfLevel Q.place` that keeps the integral forms and agrees with an
@@ -727,7 +727,7 @@ forms `formsOfLevel Q.place` that keeps the integral forms and agrees with an
 `(Q.frobData j).place`, which is `Q.place j` by definition) and G in `EllAdicIntegers[X]` there is
 an operator `b` at `w j` with b(y) = G([I₁gI₁])(a(y)) for all y, where
 [I₁gI₁] = `heckeCoset ρ.ρ proIwahori g` is the Hecke operator of the double coset I₁gI₁. -/
-lemma exists_localOperators_aeval_hecke (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (Q.place j))
+lemma exists_localOperators_aeval_hecke (hQ : D.IsOffLevel (ℓ := ℓ) ![] (Q.place j))
     {a : D.integralEnd Q.place} (ha : a ∈ D.localOperators Q j)
     (g : GL (Fin (card n)) (LocField (Q.frobData j).place)) (G : EllAdicIntegers[X]) :
     let ρ := localFormRep V κ (Q.apart.star_ne j j)
@@ -739,7 +739,7 @@ lemma exists_localOperators_aeval_hecke (hQ : ∀ j : J, D.IsOffLevel (ℓ := �
   -- `D.forms`, and on forms fixed by I₁ at `w j` it commutes with the principal level; so `T ∘ a`
   -- keeps the forms of principal level, and it is an operator at `w j`.
   intro ρ ha_fix
-  obtain ⟨h_w_notMem, h_star_w_notMem, h_ell_notMem, -⟩ := hQ j
+  obtain ⟨h_w_notMem, h_star_w_notMem, h_ell_notMem, -⟩ := hQ
   -- a polynomial in the Hecke operator comes from the group at `w j` and keeps the forms fixed
   -- by `proIwahori`, since the Hecke operator does
   obtain ⟨T_local, T_fix⟩ :

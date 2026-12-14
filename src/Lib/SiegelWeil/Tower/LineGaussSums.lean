@@ -316,21 +316,18 @@ and inverse to each other), the matrix `frameMatrix σ' σ Q.K Q.L Q.I` is primi
 an integral left inverse, which is built from the dual blocks. -/
 lemma isPrimitiveMatrix_frameMatrix (Q : IntegralFrame F r' r Unit) :
     IsPrimitiveMatrix O (frameMatrix σ' σ Q.K Q.L Q.I) := by
-  obtain ⟨basis_int, dual_int, -, h_dual⟩ := Q.isIntMatrix_and_mul_eq_one
-  have basis_blocks : (∀ i j, Q.K i j ∈ O) ∧ (∀ i j, Q.I i j ∈ O) ∧ ∀ i j, Q.L i j ∈ O := by
-    simpa [IsIntMatrix, forall_and] using basis_int
-  have dual_blocks : (∀ i j, Q.dualK i j ∈ O) ∧ (∀ i j, Q.dualI i j ∈ O) ∧ ∀ i j,
-    Q.dualL i j ∈ O := by
-    simpa [IsIntMatrix, forall_and] using dual_int
+  have h := Q.blockRelations
   refine ⟨?_, (frameMatrix σ' σ Q.dualKᵀ Q.dualLᵀ Q.dualIᵀ)ᵀ, ?_, ?_⟩
-  · simp [frameMatrix, ite_mem, IsIntMatrix, reindex_equiv σ, reindex_equiv σ', forall_and,
-      basis_blocks, Matrix.one_apply]
-  · simp [frameMatrix, ite_mem, IsIntMatrix, reindex_equiv σ, reindex_equiv σ', forall_and,
-      dual_blocks, Matrix.one_apply]
-  · -- Entry by entry, this follows from the nine block equations in `h_dual`.
-    simp [← ext_iff, forall_and, Matrix.mul_apply, Matrix.one_apply] at h_dual
-    simp [← ext_iff, frameMatrix, eq_comm, reindex_equiv σ, forall_and, h_dual,
-      Matrix.mul_apply, Matrix.one_apply]
+  · simpa [frameMatrix, ite_mem, IsIntMatrix, reindex_equiv σ, reindex_equiv σ', forall_and,
+      Matrix.one_apply] using
+      And.intro h.isIntMatrix_K (And.intro h.isIntMatrix_I h.isIntMatrix_L)
+  · simpa [frameMatrix, ite_mem, IsIntMatrix, reindex_equiv σ, reindex_equiv σ', forall_and,
+      Matrix.one_apply] using
+      And.intro h.isIntMatrix_dualK (And.intro h.isIntMatrix_dualI h.isIntMatrix_dualL)
+  · simp [← ext_iff, frameMatrix, reindex_equiv σ, forall_and, Matrix.mul_apply, Matrix.one_apply]
+    simp [← Matrix.mul_apply, h.dualK_mul_K, h.dualK_mul_I, h.dualK_mul_L, h.dualI_mul_K,
+      h.dualI_mul_I, h.dualI_mul_L, h.dualL_mul_K, h.dualL_mul_I, h.dualL_mul_L,
+      Matrix.one_apply, eq_comm]
 
 /-- If `G` is primitive (integral with an integral left inverse) and `P`, `R` are integral matrices
 inverse to each other, then the standard datum `χ⁻¹ (det ·)` at `G * T * R` is the constant

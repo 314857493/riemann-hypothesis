@@ -468,13 +468,12 @@ lemma liftFn_single (x₀ : n → Ô E) :
     have h_not_mem : 𝔪.generator⁻¹.val • (x - fun i : n ↦ (x₀ i : 𝔸f E)) ∉
         integralBox n 𝔪.places := by
       refine fun h_mem ↦ hx fun i ↦ ?_
-      have h_eq : idem 𝔪.places * x i =
-          𝔪.generator.val * (idem 𝔪.places * (𝔪.generator⁻¹.val * (x i - x₀ i))) +
-            idem 𝔪.places * x₀ i := by
-        linear_combination -idem 𝔪.places * 𝔪.generator.mul_inv_cancel_left (x i - x₀ i)
-      rw [h_eq]
-      exact add_mem (mul_mem 𝔪.generator_mem (mem_integralBox.1 h_mem i))
-        (mul_mem (idem_mem_Ô _) (x₀ i).property)
+      have h_sub : idem 𝔪.places * x i - idem 𝔪.places * x₀ i ∈ Ô E := by
+        have h := mul_mem 𝔪.generator_mem (mem_integralBox.1 h_mem i)
+        rwa [Pi.smul_apply, smul_eq_mul, mul_left_comm, Units.mul_inv_cancel_left, Pi.sub_apply,
+          mul_sub] at h
+      simpa only [sub_add_cancel] using
+        add_mem h_sub (mul_mem (idem_mem_Ô 𝔪.places) (x₀ i).property)
     rw [liftFn_apply, dite_eq_right hx, cosetIndicator, boxIndicator_apply, ite_eq_right h_not_mem]
 
 /-- Translating a function modulo `𝔪` by the class of an integral vector `z` translates its lift
@@ -573,7 +572,8 @@ lemma localInner_liftFn (Ψ' : (n → 𝔪.ResidueRing) → ℂ) :
         simp [(AddGroup.addRight_bijective _).sum_comp, mem_integralBox, liftFn_apply]
       _ = ∑ y, ∫ x, 𝔪.liftFn (fun z ↦ F (y + z)) x ∂μ := integral_finsetSum _ fun y _ ↦ by
         simpa [IntegrableOn, μ] using
-          (isSchwartzBruhat_liftFn 𝔪 _).integrableOn_mul (continuous_const (y := 1))
+          (isSchwartzBruhat_liftFn 𝔪 _).integrableOn_mul
+            (continuous_const (y := (1 : ℂ))).locallyIntegrable
       _ = _ := sum_eq_card_nsmul fun y _ ↦ by
         obtain ⟨z, rfl⟩ := 𝔪.reduction_surjective.comp_left y
         simpa [𝔪.liftFn_reduction_add F z] using setIntegral_add_left_eq_self_of_mem (𝔪.liftFn F)

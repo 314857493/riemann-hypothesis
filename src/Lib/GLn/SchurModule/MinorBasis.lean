@@ -416,6 +416,90 @@ private lemma coeff_eval₂_eq_coeff_degree {A : Type*} [CommSemiring A]
 variable {Φ m : Type} [DecidableEq m] {R : Type} [CommRing R]
   {c : m → Φ} {x : m} {l : Φ × ℕ →₀ ℕ} {f : MatrixPoly m R}
 
+/-- The substitution on rows other than `x` replacing column `i` of colour `c x` by
+`v + T v'`, with coefficients in polynomials in `s` and `T` (`T = Polynomial.X`, `s = .C .X`). -/
+private def rowShiftTheta [DecidableEq Φ] (c : m → Φ) (x : m) (i : ℕ) :
+    MatrixPoly {a // a ≠ x} R →ₐ[R] Polynomial (Polynomial (MatrixPoly {a // a ≠ x} R)) :=
+  aeval fun y ↦ .CC (X y) + .X * .CC (single (c x, i) (X (y.1, i + 1)) (c y.1, y.2))
+
+/-- The algebra homomorphism extending `rowShiftTheta` to all rows by applying `shiftVar` in row
+`x`. -/
+private def rowShiftMap [DecidableEq Φ] (c : m → Φ) (x : m) (i : ℕ) :
+    MatrixPoly m R →ₐ[R] MvPolynomial ℕ (Polynomial (Polynomial (MatrixPoly {a // a ≠ x} R))) :=
+  (aevalTower
+      ((algHom R (Polynomial (Polynomial (MatrixPoly {a // a ≠ x} R)))
+          (MvPolynomial ℕ (Polynomial (Polynomial (MatrixPoly {a // a ≠ x} R))))).comp
+        (rowShiftTheta (R := R) c x i))
+      (shiftVar _ i)).comp
+    (rowExpansion x).toAlgHom
+
+/-- The identity matrix except for the `2 × 2` block `!![s, -1; 0, T]` in columns `i` and `i + 1`
+of colour `c x`. -/
+private def rowShiftBlock [DecidableEq Φ] (c : m → Φ) (x : m) (i : ℕ) :
+    Φ × ℕ × ℕ → MvPolynomial ℕ (Polynomial (Polynomial (MatrixPoly {a // a ≠ x} R))) :=
+  fun (τ, j, k) ↦
+    single j (C (.C .X ^ single (c x, i) 1 (τ, j) * .X ^ single (c x, i + 1) 1 (τ, j))) k -
+      single (c x, i) (single (j + 1) 1 k) (τ, j)
+
+/-- The endomorphism `T ↦ s T` on `Polynomial (Polynomial (MatrixPoly {a // a ≠ x} R))`. -/
+private def rowShiftScale (x : m) :
+    Polynomial (Polynomial (MatrixPoly {a // a ≠ x} R)) →ₐ[R]
+      Polynomial (Polynomial (MatrixPoly {a // a ≠ x} R)) :=
+  .restrictScalars R
+    (Polynomial.aeval (R := Polynomial (MatrixPoly {a // a ≠ x} R)) (.C .X * .X))
+
+/-- Applying `borelMul c (rowShiftBlock c x i)` to `rowShiftMap c x i ∘ X` factors through the
+scaling `rowShiftScale x` (`T ↦ s T`): each entry of `y b` is `rowShiftScale x` of the entry of `y`
+plus the value at `T = 0` of the entry of `y b - y`. -/
+private lemma aeval_borelMul_rowShift_eq_comp_scale [DecidableEq Φ] (c : m → Φ) (x : m) (i : ℕ) :
+    aeval (borelMul c (rowShiftBlock (R := R) c x i) (rowShiftMap (R := R) c x i ∘ X)) =
+      (mapAlgHom (rowShiftScale (R := R) x)).comp
+        (aeval (mapAlgHom (Polynomial.aeval 0) ∘
+            (borelMul c (rowShiftBlock (R := R) c x i) (rowShiftMap (R := R) c x i ∘ X) -
+              rowShiftMap (R := R) c x i ∘ X) +
+          rowShiftMap (R := R) c x i ∘ X)) := by
+  -- Multiplying by `rowShiftBlock` scales columns `i` and `i + 1` of colour `c x` by `s` and `T`,
+  -- and subtracts column `i` from column `i + 1`.
+  have h_mul
+      (Y : m × ℕ → MvPolynomial ℕ (Polynomial (Polynomial (MatrixPoly {a // a ≠ x} R))))
+      (y : m) (j : ℕ) :
+      borelMul c (rowShiftBlock (R := R) c x i) Y (y, j) =
+        Y (y, j) * C (.C .X ^ single (c x, i) 1 (c y, j) * .X ^ single (c x, i + 1) 1 (c y, j)) -
+          if (c x, i + 1) = (c y, j) then Y (y, i) else 0 := by
+    rcases eq_or_ne (i + 1) j with rfl | hj
+    · simp [borelMul, rowShiftBlock, mul_sub, sum_sub_distrib, single_apply, ite_and]
+    · simp [borelMul, rowShiftBlock, mul_sub, sum_sub_distrib, single_apply, ite_and, hj]
+  -- The values of `rowShiftMap` on the variables of row `x` and of another row `y`.
+  have hΨx (j : ℕ) : rowShiftMap (R := R) c x i (X (x, j)) = shiftVar _ i j := by
+    simp [rowShiftMap, rowExpansion]
+  have hΨy (y : m) (hy : y ≠ x) (j : ℕ) :
+      rowShiftMap (R := R) c x i (X (y, j)) = C (rowShiftTheta (R := R) c x i (X (⟨y, hy⟩, j))) :=
+    by simp [rowShiftMap, rowExpansion, hy, algHom]
+  refine algHom_ext fun ⟨y, j⟩ ↦ ?_
+  rcases eq_or_ne y x with rfl | hy
+  · -- Row `x`: casework on the column `j` against `i` and `i + 1`; each case is a ring identity.
+    by_cases hj : j = i
+    · simp [h_mul, hΨx, shiftVar, rowShiftScale, hj]
+      ring
+    by_cases hj' : j = i + 1
+    · simp [h_mul, hΨx, shiftVar, rowShiftScale, hj']
+      ring
+    · simp [h_mul, hΨx, shiftVar, rowShiftScale, Ne.symm hj, Ne.symm hj']
+  · -- Another row: the entries are constants `C p`, so this is an identity in coefficients.
+    -- Casework on `(c y, j)` against `(c x, i)` and `(c x, i + 1)`.
+    simp only [aeval_X, AlgHom.comp_apply, mapAlgHom_apply, Pi.add_apply, Pi.sub_apply,
+      Function.comp_apply, h_mul, hΨy _ hy, ← apply_ite C, ← C_0, ← C_mul, ← C_sub, ← C_add,
+      map_C]
+    refine congrArg C ?_
+    by_cases hα : (c x, i) = (c y, j)
+    · obtain ⟨hc, rfl⟩ := Prod.mk.inj hα
+      simp [rowShiftTheta, rowShiftScale, hc]
+      ring
+    by_cases hβ : (c x, i + 1) = (c y, j)
+    · obtain ⟨hc, rfl⟩ := Prod.mk.inj hβ
+      simp [rowShiftTheta, rowShiftScale, hc]
+    · simp [rowShiftTheta, rowShiftScale, hα, hβ]
+
 /-- Let `f` be a Borel semi-invariant of weight `l` for the row colouring `c` (`f ∈ nabla R c l`),
 and let `γ` be the leading exponent of `f` in the variables `X (x, i)` of the row `x`, for the order
 `columnOrder` (which compares the highest column first). Then `γ i ≤ l (c x, i) - l (c x, i + 1)`
@@ -440,71 +524,30 @@ lemma degree_rowExpansion_mem_interlacing (hf : f ∈ nabla R c l) :
   -- Coefficients lie in `P`, polynomials in `s` and `T`: `T` is `Polynomial.X` and `s` is `.C .X`.
   -- `θ` replaces `v` by `v + T v'` in the rows other than `x`.
   let P : Type _ := Polynomial (Polynomial (MatrixPoly {a // a ≠ x} R))
-  let θ : MatrixPoly {a // a ≠ x} R →ₐ[R] P :=
-    aeval fun y ↦ .CC (X y) + .X * .CC (single (c x, i) (X (y.1, i + 1)) (c y.1, y.2))
+  let θ : MatrixPoly {a // a ≠ x} R →ₐ[R] P := rowShiftTheta c x i
   have hθ (p : MatrixPoly {a // a ≠ x} R) : (θ p).coeff 0 = .C p := by
     induction p using MvPolynomial.induction_on with
-    | C r => simp [P, θ, Polynomial.algebraMap_apply]
+    | C r => simp [P, θ, rowShiftTheta, Polynomial.algebraMap_apply]
     | add p q hp hq => rw [map_add, Polynomial.coeff_add, hp, hq, map_add]
     | mul_X p y hp =>
-      have h_X : (θ (X y)).coeff 0 = .C (X y) := by simp [P, θ]
+      have h_X : (θ (X y)).coeff 0 = .C (X y) := by simp [P, θ, rowShiftTheta]
       rw [map_mul, Polynomial.mul_coeff_zero, hp, h_X, map_mul]
   -- `Ψ` does the same in row `x`, at `v = 0` and `v' = X i * X (i + 1)`.
-  let Ψ : MatrixPoly m R →ₐ[R] MvPolynomial ℕ P :=
-    (aevalTower ((algHom R P (MvPolynomial ℕ P)).comp θ) (shiftVar _ i)).comp
-      (rowExpansion x).toAlgHom
+  let Ψ : MatrixPoly m R →ₐ[R] MvPolynomial ℕ P := rowShiftMap c x i
   -- `b` is the identity matrix but for the block `!![s, -1; 0, T]`.
-  let b : Φ × ℕ × ℕ → MvPolynomial ℕ P := fun (τ, j, k) ↦
-    single j (C (.C .X ^ single (c x, i) 1 (τ, j) * .X ^ single (c x, i + 1) 1 (τ, j))) k -
-      single (c x, i) (single (j + 1) 1 k) (τ, j)
+  let b : Φ × ℕ × ℕ → MvPolynomial ℕ P := rowShiftBlock c x i
   -- `Ψ` sends `X_x ^ γ` to `T ^ γ i` times the monomial of exponent `δ`.
   let δ : ℕ →₀ ℕ := shiftExponent i γ
   -- Left side: the substitution factors through `scale : T ↦ s T`. An entry of `y b` (`y = Ψ ∘ X`)
   -- is `scale` of the entry of `y` plus the value at `T = 0` of the entry of `y b - y`.
-  let scale : P →ₐ[R] P :=
-    .restrictScalars R (Polynomial.aeval (R := Polynomial (MatrixPoly {a // a ≠ x} R)) (.C .X * .X))
+  let scale : P →ₐ[R] P := rowShiftScale x
   have h_factor : aeval (borelMul c b (Ψ ∘ X)) = (mapAlgHom scale).comp
-      (aeval (mapAlgHom (Polynomial.aeval 0) ∘ (borelMul c b (Ψ ∘ X) - Ψ ∘ X) + Ψ ∘ X)) := by
-    -- Multiplying by `b` scales the columns `i` and `i + 1` of the colour of `x` by `s` and `T`,
-    -- and subtracts column `i` from column `i + 1`.
-    have h_mul (Y : m × ℕ → MvPolynomial ℕ P) (y : m) (j : ℕ) : borelMul c b Y (y, j) =
-        Y (y, j) * C (.C .X ^ single (c x, i) 1 (c y, j) * .X ^ single (c x, i + 1) 1 (c y, j)) -
-          if (c x, i + 1) = (c y, j) then Y (y, i) else 0 := by
-      rcases eq_or_ne (i + 1) j with rfl | hj
-      · simp [borelMul, b, mul_sub, sum_sub_distrib, single_apply, ite_and]
-      · simp [borelMul, b, mul_sub, sum_sub_distrib, single_apply, ite_and, hj]
-    -- The values of `Ψ` on the variables of the row `x` and of another row `y`.
-    have hΨx (j : ℕ) : Ψ (X (x, j)) = shiftVar _ i j := by
-      simp [Ψ, rowExpansion]
-    have hΨy (y : m) (hy : y ≠ x) (j : ℕ) : Ψ (X (y, j)) = C (θ (X (⟨y, hy⟩, j))) := by
-      simp [Ψ, rowExpansion, hy, algHom]
-    refine algHom_ext fun ⟨y, j⟩ ↦ ?_
-    by_cases hy : y = x
-    · -- Row `x`: casework on the column `j` against `i` and `i + 1`; each case is a ring identity.
-      by_cases hj : j = i
-      · simp [h_mul, hΨx, shiftVar, scale, P, hy, hj]
-        ring
-      by_cases hj' : j = i + 1
-      · simp [h_mul, hΨx, shiftVar, scale, P, hy, hj']
-        ring
-      · simp [h_mul, hΨx, shiftVar, scale, P, hy, Ne.symm hj, Ne.symm hj']
-    · -- Another row: the entries are constants `C p`, so this is an identity in `P`. Casework on
-      -- `(c y, j)` against `(c x, i)` and `(c x, i + 1)`.
-      simp only [aeval_X, AlgHom.comp_apply, mapAlgHom_apply, Pi.add_apply, Pi.sub_apply,
-        Function.comp_apply, h_mul, hΨy _ hy, ← apply_ite C, ← C_0, ← C_mul, ← C_sub, ← C_add,
-        map_C]
-      refine congrArg C ?_
-      by_cases hα : (c x, i) = (c y, j)
-      · obtain ⟨hc, rfl⟩ := Prod.mk.inj hα
-        simp [θ, scale, P, hc]
-        ring
-      by_cases hβ : (c x, i + 1) = (c y, j)
-      · obtain ⟨hc, rfl⟩ := Prod.mk.inj hβ
-        simp [θ, scale, P, hc]
-      · simp [θ, scale, P, hα, hβ]
+      (aeval (mapAlgHom (Polynomial.aeval 0) ∘ (borelMul c b (Ψ ∘ X) - Ψ ∘ X) + Ψ ∘ X)) :=
+    aeval_borelMul_rowShift_eq_comp_scale c x i
   -- After `T ↦ s T` the coefficient of `T ^ a` is divisible by `s ^ a`.
   have h_scale (p : P) {a k : ℕ} (hk : k < a) : ((scale p).coeff a).coeff k = 0 := by
-    simp [P, scale, ← Polynomial.comp_eq_aeval, Polynomial.coeff_mul_X_pow', hk.not_ge]
+    simp [P, scale, rowShiftScale, ← Polynomial.comp_eq_aeval, Polynomial.coeff_mul_X_pow',
+      hk.not_ge]
   have h_left : (((aeval (borelMul c b (Ψ ∘ X)) f).coeff δ).coeff (l (c x, i + 1) + γ i)).coeff
       (l (c x, i)) = 0 := by
     have h_deg_lt : l (c x, i) < l (c x, i + 1) + γ i := by lia
@@ -515,8 +558,8 @@ lemma degree_rowExpansion_mem_interlacing (hf : f ∈ nabla R c l) :
       (l.prod fun p k ↦ b (p.1, p.2, p.2) ^ k) = C (.C .X ^ l (c x, i) * .X ^ l (c x, i + 1)) := by
     -- The flags stop `simp` from splitting the powers `s ^ [p = (c x, i)]` into cases, and from
     -- rewriting `C (a ^ n)` as `C a ^ n`.
-    simp [b, prod_mul_distrib, -pow_ite, -Prod.mk.injEq, prod_pow_eq_pow_sum, ↓if_mem_support, prod,
-      single_apply, mul_pow, ← pow_mul, -C_pow]
+    simp [b, rowShiftBlock, prod_mul_distrib, -pow_ite, -Prod.mk.injEq, prod_pow_eq_pow_sum,
+      ↓if_mem_support, prod, single_apply, mul_pow, ← pow_mul, -C_pow]
   -- Expand `f` along row `x` and apply `Ψ` term by term; only the term of `γ` contributes.
   have h_top : (((Ψ f).coeff δ).coeff (γ i)).coeff 0 = (rowExpansion x f).coeff γ :=
     coeff_eval₂_eq_coeff_degree θ.toRingHom hθ (rowExpansion x f) i

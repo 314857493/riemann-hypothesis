@@ -284,7 +284,7 @@ lemma finite_tiedSelmer (ha : a ∣ ℓ ^ M) (R J : Finset (FinPlace E))
     (x : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)) (i : ι) :
     Finite (T.tiedSelmer R J x i a) :=
   have : NeZero a := ⟨ne_zero_of_dvd_ne_zero (NeZero.ne _) ha⟩
-  finite_selmerModule ha (T.isLocallyConstant M) (Finset.finite_toSet _) _
+  finite_selmerModule (T.isLocallyConstant_smul ha) (Finset.finite_toSet _) _
 
 variable {V : ι → Gal(Ω/E) → Prop} {W : Set Gal(Ω/E)} {P₀ : FinPlace E} {J : Finset (FinPlace E)}
   {x : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)} {i j : ι}
@@ -623,8 +623,8 @@ lemma exists_totalTiedLength_le [Fintype ι] (V : ι → Gal(Ω/E) → Prop) (W 
   have h_fin (i : ι) (k : ℕ) (hk : k ∈ Icc 1 e) :
       length O (selmerModule (T i).ρ (T i).places (T i).classRelations (QuotSpan (ϖ ^ k))) ≠ ⊤ :=
     have : NeZero (ϖ ^ k) := ⟨ne_zero_of_dvd_ne_zero (NeZero.ne _) (h_dvd k hk)⟩
-    have := finite_selmerModule (h_dvd k hk) ((T i).isLocallyConstant M) (T i).places.finite_toSet
-      (T i).classRelations
+    have := finite_selmerModule ((T i).isLocallyConstant_smul (h_dvd k hk))
+      (T i).places.finite_toSet (T i).classRelations
     length_ne_top
   obtain ⟨b, hb⟩ : ∃ b : ℕ, b = ∑ p ∈ (univ : Finset ι) ×ˢ Icc 1 e,
       length O (selmerModule (T p.1).ρ (T p.1).places (T p.1).classRelations

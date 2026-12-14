@@ -406,10 +406,8 @@ lemma integral_theta_mul_algFormCoeff_add [DecidableEq n'] [DecidableEq n] (a b 
   have h_rapid (L : (WeylIndex n κ → ℂ) →ₗ[ℂ] ℂ) :
       algFormCoeff 1 L φ ∈ (stdSpace E n).rapidFunctions :=
     (isAutomorphic_algFormCoeff φ).mem_rapidFunctions fun _ _ ↦ rfl
-  rw [← integral_add ((pairThetaKer _ _ a b).integrable_theta_mul (h_rapid s) v h)
-    ((pairThetaKer _ _ a b).integrable_theta_mul (h_rapid t) v h)]
-  refine integral_congr_ae (.of_forall fun g ↦ ?_)
-  simp only [algFormCoeff_apply, LinearMap.add_apply, mul_add]
+  exact congrFun (map_add ((pairThetaKer (stdSpace E n) (stdSpace E n') a b).liftBilin v)
+    ⟨_, h_rapid s⟩ ⟨_, h_rapid t⟩) h
 
 omit [WeilData E] in
 /-- For a continuous function `α` on `GInf E (1 : n → ℤˣ)` and a scalar `r : ℂ`, there is a

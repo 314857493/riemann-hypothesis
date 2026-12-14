@@ -225,6 +225,12 @@ lemma continuous_lintegral_and_lt_top {X Z : Type*} [TopologicalSpace X]
     lintegral_lt_top_of_hasCompactSupport (hF.uncurry_left x)
       (.of_support_subset_isCompact hk (h_supp x))⟩
 
+/-- Combining pairs of vectors via sum elimination `p.1 ⊕ᵥ p.2` is measurable. -/
+@[fun_prop]
+lemma measurable_sumElim_pair {X : Type} [MeasurableSpace X] {α : Type} {β : Type*} :
+    Measurable fun p : (α → X) × (β → X) ↦ p.1 ⊕ᵥ p.2 :=
+  (MeasurableEquiv.sumPiEquivProdPi (fun _ : α ⊕ β ↦ X)).symm.measurable
+
 section
 
 omit [DecidableEq ι]
@@ -233,11 +239,6 @@ omit [DecidableEq ι]
 from A^ι × A^κ to A^(ι ⊔ κ). -/
 lemma measurePreserving_sumElim : MeasurePreserving fun p : (ι → A) × (κ → A) ↦ p.1 ⊕ᵥ p.2 :=
   volume_measurePreserving_sumPiEquivProdPi_symm fun _ ↦ A
-
-/-- Combining pairs of vectors via sum elimination `p.1 ⊕ᵥ p.2` is measurable. -/
-@[fun_prop]
-lemma measurable_sumElim_pair : Measurable fun p : (ι → A) × (κ → A) ↦ p.1 ⊕ᵥ p.2 :=
-  measurePreserving_sumElim.measurable
 
 /-- For a place A and a finite index set ι, the map (s, t, w) ↦ (s, t) ⊕ w from A × A × A^ι to
 vectors indexed by the disjoint union of Fin 2 and ι preserves the volume. -/
@@ -331,18 +332,6 @@ lemma modulus_ne_zero : P.modulus u ≠ 0 := (modulus_ne_zero_and_ne_top u).left
 
 lemma modulus_ne_top : P.modulus u ≠ ∞ := (modulus_ne_zero_and_ne_top u).right
 
-/-- Multiplication by a unit u maps the volume of A to (`modulus` u)⁻¹ times itself. -/
-lemma map_mul_volume : volume.map (u.val * ·) = (P.modulus u)⁻¹ • volume := by
-  -- The case of a `1 × 1` matrix in `map_mulVec_volume`, carried along `(Fin 1 → A) ≃ A`.
-  let e : (Fin 1 → A) ≃ᵐ A := MeasurableEquiv.funUnique (Fin 1) A
-  have h_eval : MeasurePreserving e := volume_preserving_funUnique (Fin 1) A
-  have h_det : MeasurePreserving (!![u.val] *ᵥ ·) volume ((P.modulus u)⁻¹ • volume) :=
-    ⟨by fun_prop, by simpa using P.map_mulVec_volume (Fin 1) !![u.val] (by simp)⟩
-  have h_conj : (u.val * ·) = e ∘ (!![u.val] *ᵥ ·) ∘ e.symm :=
-    funext fun x ↦ by simp [e, dotProduct]
-  rw [h_conj]
-  exact ((h_eval.smul_measure _).comp (h_det.comp (h_eval.symm e))).map_eq
-
 /-- Scaling each of `card ι` coordinates by a unit multiplies the pushforward volume by the
 inverse modulus to that power. -/
 lemma map_smul_volume_pi (ι : Type) [Fintype ι] (u : Aˣ) :
@@ -350,6 +339,14 @@ lemma map_smul_volume_pi (ι : Type) [Fintype ι] (u : Aˣ) :
   classical
   simpa [smul_mulVec] using P.map_mulVec_volume ι
     (u.val • (1 : Matrix ι ι A)) (by simp [u.isUnit.pow])
+
+/-- Multiplication by a unit u maps the volume of A to (`modulus` u)⁻¹ times itself. -/
+lemma map_mul_volume : volume.map (u.val * ·) = (P.modulus u)⁻¹ • volume := by
+  -- Evaluate the one-dimensional scaling law at the unique coordinate.
+  have h_eval := volume_preserving_funUnique (Fin 1) A
+  have h_scale : MeasurePreserving (u.val • ·) (volume : Measure (Fin 1 → A))
+      ((P.modulus u)⁻¹ • volume) := ⟨by fun_prop, by simpa using P.map_smul_volume_pi (Fin 1) u⟩
+  exact ((h_eval.smul_measure _).comp (h_scale.comp (h_eval.symm _))).map_eq
 
 /-- Change variables by scaling every coordinate by the same unit. -/
 lemma lintegral_scale_pi (ι : Type) [Fintype ι] (u : Aˣ) (f : (ι → A) → ℝ≥0∞) :
@@ -626,21 +623,22 @@ lemma lintegral_form_eq_lintegral_flatChart (hT : Tᴴ = T)
       lintegral_lintegral_swap (by fun_prop)
     _ = _ := by simp only [G, h_point, form_flatChart hT, t.isUnit]
 
-/-- For T hermitian, f ≥ 0 continuous of compact support and a base point p = (t, w) with t a
-unit, the integral of f over the fibre of the flat chart at p is continuous in b. -/
-lemma continuous_lintegral_flatChart (hT : Tᴴ = T) {f : (Fin 2 ⊕ ι → A) → NNReal}
+/-- For f ≥ 0 continuous of compact support and a base point p = (t, w) with t a unit,
+the integral of f over the fibre of the flat chart at p is continuous in b. -/
+lemma continuous_lintegral_flatChart {f : (Fin 2 ⊕ ι → A) → NNReal}
     (hf : Continuous f) (hf_supp : HasCompactSupport f) {p : A × (ι → A)} (hp : IsUnit p.1) :
     Continuous fun b : skewAdjoint A ↦
       ∫⁻ a : skewAdjoint A, f (flatChart T b (p, a)) ∂skewMeasure := by
-  -- The coordinate `a` is recovered from the chart point by `π`, free of `b`, so it stays in
-  -- the compact set `π '' tsupport f`.
-  let π (x : Fin 2 ⊕ ι → A) : skewAdjoint A := skewPart (star P.element * p.1⁻¹ʳ * x (inl 0))
+  -- Subtract the fixed chart origin before recovering `a`. The resulting map `π` is
+  -- independent of `b`, so `a` stays in the image of the compact support under `π`.
+  let origin := flatChart T 0 (p, 0) (inl 0)
+  let π (x : Fin 2 ⊕ ι → A) : skewAdjoint A :=
+    skewPart (star P.element * p.1⁻¹ʳ * (x (inl 0) - origin))
   refine continuous_lintegral_of_compact_support (hf_supp.image_of_continuous π) (hf.comp ?_)
     fun b a h_ne ↦ ⟨flatChart T b (p, a), subset_closure h_ne, ?_⟩
   · simp only [flatChart, continuous_pi_iff, Sum.forall, elim_inl, elim_inr]
     exact ⟨by fun_prop, by fun_prop⟩
-  · simp [Subtype.ext_iff, π, flatChart, inverse_star,
-      IsHermitian.star_dotProduct_mulVec_comm hT p.2 p.2]
+  · simp [Subtype.ext_iff, π, origin, flatChart, inverse_star]
     have h_inv := inverse_mul_cancel p.1 hp
     have h_inv_star : star p.1⁻¹ʳ * star p.1 = 1 := by rw [← star_mul', h_inv, star_one]
     linear_combination a.val * (star P.element * h_inv + P.element * h_inv_star +
@@ -680,7 +678,7 @@ lemma isDisintegration_quadricMeasure (hT : Tᴴ = T) :
     exact ⟨continuous_iff_continuousAt.2 fun b ↦
       tendsto_lintegral_filter_of_dominated_convergence bound (.of_forall (by fun_prop))
         (.of_forall fun β ↦ .of_forall (lintegral_flatChart_le hf hf_supp β)) h_fin.ne
-        (h_unit.mono fun p hp ↦ (continuous_lintegral_flatChart hT hf hf_supp hp).continuousAt),
+        (h_unit.mono fun p hp ↦ (continuous_lintegral_flatChart hf hf_supp hp).continuousAt),
       fun b ↦ (lintegral_mono (lintegral_flatChart_le hf hf_supp b)).trans_lt h_fin⟩
   · -- The disintegration formula, in coordinates `x = (s, t, w)`, for fixed `w` and unit `t`.
     let Φ (x : Fin 2 ⊕ ι → A) := f (star x ⬝ᵥ planeSumGram T *ᵥ x, x)

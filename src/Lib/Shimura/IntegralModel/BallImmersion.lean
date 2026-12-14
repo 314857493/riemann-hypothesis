@@ -54,16 +54,16 @@ for sources.
 
 open Filter in
 /-- Let `g` be a function between complex normed spaces whose derivative has the derivative `D₂` at
-`w₀`. Suppose that, for all large `k`, the derivative of `g` at `w₀ + k⁻¹ • a` vanishes in the
-direction `u + k⁻¹ • c`. Then the derivative of `g` at `w₀` sends `c` to `-D₂ a u`. -/
-lemma fderiv_apply_eq_neg_of_eventually_eq_zero {F G : Type*} [NormedAddCommGroup F]
+`w₀`. Suppose that, for arbitrarily large `k`, the derivative of `g` at `w₀ + k⁻¹ • a` vanishes
+in the direction `u + k⁻¹ • c`. Then the derivative of `g` at `w₀` sends `c` to `-D₂ a u`. -/
+lemma fderiv_apply_eq_neg_of_frequently_eq_zero {F G : Type*} [NormedAddCommGroup F]
     [NormedSpace ℂ F] [NormedAddCommGroup G] [NormedSpace ℂ G]
     {g : F → G} {D₂ : F →L[ℂ] F →L[ℂ] G} {w₀ a u c : F}
     (hD₂ : HasFDerivAt (fderiv ℂ g) D₂ w₀)
-    (h_zero : ∀ᶠ k : ℕ in atTop, fderiv ℂ g (w₀ + (k : ℂ)⁻¹ • a) (u + (k : ℂ)⁻¹ • c) = 0) :
+    (h_zero : ∃ᶠ k : ℕ in atTop, fderiv ℂ g (w₀ + (k : ℂ)⁻¹ • a) (u + (k : ℂ)⁻¹ • c) = 0) :
     fderiv ℂ g w₀ c = -D₂ a u := by
   -- `δ t` is the derivative of `g` at `w₀ + t • a` in the direction `u + t • c`. It vanishes at
-  -- `t = k⁻¹` for large `k`, so its derivative at `0` is zero.
+  -- `t = k⁻¹` for arbitrarily large `k`, so its derivative at `0` is zero.
   let δ (t : ℂ) : G := fderiv ℂ g (w₀ + t • a) (u + t • c)
   have hδ : HasDerivAt δ (D₂ a u + fderiv ℂ g w₀ c) 0 :=
     ((hD₂.hasLineDerivAt a).clm_apply ((hasFDerivAt_id u).hasLineDerivAt c)).congr_deriv (by simp)
@@ -72,24 +72,26 @@ lemma fderiv_apply_eq_neg_of_eventually_eq_zero {F G : Type*} [NormedAddCommGrou
   have h_ne_seq : ∀ᶠ k : ℕ in atTop, δ (↑k)⁻¹ ≠ 0 :=
     tendsto_natCast_atTop_cobounded
       (tendsto_inv₀_cobounded' (hδ.eventually_ne (by rwa [Ne, add_eq_zero_iff_eq_neg'])))
-  exact h_zero.frequently h_ne_seq
+  exact h_zero h_ne_seq
 
 open Filter Submodule in
-/-- Let `g : F₁ × F₂ → ℂ` be analytic at `(b, 0)` on a product of complex normed spaces, let
-`L ⊆ F₂` span `F₂` over `ℝ`, and let `T' : F₂ →ₗ[ℝ] F₂` be an `ℝ`-linear map. Suppose that for some
-`v : F₁` and every `l ∈ L`, the derivative of `g` at `(b, k⁻¹ • l)` in the direction
-`(v, k⁻¹ • T' l)` vanishes for all large `k : ℕ`. Then for every `y : F₂`, the derivative of `g` at
-`(b, 0)` vanishes on `(0, T' (Complex.I • y) - Complex.I • T' y)`. -/
+/-- Let the derivative of `g : F₁ × F₂ → ℂ` be complex differentiable at `(b, 0)` on a product
+of complex normed spaces. Let `L ⊆ F₂` span `F₂` over `ℝ`, and let `T' : F₂ →ₗ[ℝ] F₂` be an
+`ℝ`-linear map. Suppose that for some `v : F₁` and every `l ∈ L`, the derivative of `g` at
+`(b, k⁻¹ • l)` in the direction `(v, k⁻¹ • T' l)` vanishes for all large `k : ℕ`. Then for every
+`y : F₂`, the derivative of `g` at `(b, 0)` vanishes on
+`(0, T' (Complex.I • y) - Complex.I • T' y)`. -/
 private lemma fderiv_sub_I_smul_eq_zero_of_eventually_eq_zero {F₁ F₂ : Type*}
     [NormedAddCommGroup F₁] [NormedSpace ℂ F₁] [NormedAddCommGroup F₂] [NormedSpace ℂ F₂]
-    {g : F₁ × F₂ → ℂ} {b : F₁} (v : F₁) (h_analytic : AnalyticAt ℂ g (b, 0))
+    {g : F₁ × F₂ → ℂ} {b : F₁} (v : F₁)
+    (h_second : DifferentiableAt ℂ (fderiv ℂ g) (b, 0))
     {L : Set F₂} (hL : span ℝ L = ⊤) (T' : F₂ →ₗ[ℝ] F₂)
     (h_zero : ∀ l ∈ L, ∀ᶠ k : ℕ in atTop,
       fderiv ℂ g (b, (k : ℂ)⁻¹ • l) (v, (k : ℂ)⁻¹ • T' l) = 0)
     (y : F₂) :
     fderiv ℂ g (b, 0) (0, T' (Complex.I • y) - Complex.I • T' y) = 0 := by
   -- `D₂` is the second derivative of `g` at `(b, 0)`.
-  obtain ⟨D₂, hD₂⟩ := h_analytic.fderiv.differentiableAt
+  obtain ⟨D₂, hD₂⟩ := h_second
   set i : F₂ →L[ℂ] F₁ × F₂ := .inr ℂ F₁ F₂
   -- The derivative of `g` along `(0, T' y)` is given by the second derivative `D₂`, linearly in
   -- `y`.
@@ -99,8 +101,8 @@ private lemma fderiv_sub_I_smul_eq_zero_of_eventually_eq_zero {F₁ F₂ : Type*
     have h_span : y ∈ span ℝ L := hL.symm ▸ mem_top
     induction h_span using span_induction with
     | mem l hl =>
-      refine fderiv_apply_eq_neg_of_eventually_eq_zero hD₂ ?_
-      simpa [i] using h_zero l hl
+      refine fderiv_apply_eq_neg_of_frequently_eq_zero hD₂ ?_
+      simpa [i] using (h_zero l hl).frequently
     | zero => simp
     | add y y' _ _ hy hy' =>
       simp only [map_add, add_apply, neg_add, hy, hy']
@@ -201,7 +203,7 @@ lemma AnalyticFamily.isHolomorphicImmersionAt_of_holomorphicAt {f : AnalyticFami
   obtain ⟨h_near, h_analytic⟩ : (∀ᶠ w in nhds (b, 0), LandsIn (ψ w) U) ∧
       AnalyticAt ℂ (fun w ↦ PointFn.ofSection r (CommRingCat.of ℂ) (ψ w)) (b, 0) :=
     h_hol 0 (PointFn.isRegularOn_ofSection r) hU
-  refine fderiv_sub_I_smul_eq_zero_of_eventually_eq_zero v h_analytic
+  refine fderiv_sub_I_smul_eq_zero_of_eventually_eq_zero v h_analytic.fderiv.differentiableAt
     (L := (m b).uniformisation.lattice) (by simp [IsZLattice.span_top]) T' (fun l hl ↦ ?_) y
   -- By `h_torsion`, the derivative of `r ∘ ψ` at `(b, k⁻¹ • l)` in the direction
   -- `(v, k⁻¹ • T' l)` vanishes for all large `k`.

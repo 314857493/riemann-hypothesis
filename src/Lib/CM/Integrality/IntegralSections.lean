@@ -226,13 +226,12 @@ lemma exists_norm_coeff_le_norm_eval {n : ℕ} (F : Fin n → Polynomial ℂ) :
   rw [MvPolynomial.coeff_uniqueAlgEquiv_symm, Finsupp.single_eq_same, h_eval] at h_le
   exact h_le
 
-/-- Let `f z = θ z ^ m · F z` whenever `z + t ∉ Λ`, and let `‖ιₚ (f z)‖ ≤ h(z) ^ m` for all `z`,
-where `h` is the naive height `max (‖ιₚ (σ z)‖, ‖ιₚ (θ z)‖)`. At a point `w` with `w + t ∉ Λ` at
-which `x = translatedX` is integral, the height is `‖ιₚ (θ w)‖` (as `σ² = x θ²`), so `F w` is
-integral. -/
-lemma norm_le_one_of_norm_le_naiveHeight_pow {F : ℂ → ℂ}
+/-- Let `f z = θ z ^ m · F z` whenever `z + t ∉ Λ`, and let `f` be bounded by the `m`-th power of
+the naive height `max (‖ιₚ (σ z)‖, ‖ιₚ (θ z)‖)`. At a point `w` with `w + t ∉ Λ` at which
+`x = translatedX` is integral, the height is `‖ιₚ (θ w)‖` (as `σ² = x θ²`), so `F w` is integral. -/
+lemma norm_le_one_of_isHeightBounded {F : ℂ → ℂ}
     (h_eq : ∀ z : ℂ, z + C.t ∉ C.Λ → f z = C.θ z ^ m * F z)
-    (h_le : ∀ z : ℂ, ‖ιₚ (f z)‖ ≤ C.naiveHeight z ^ m) {w : ℂ} (hw : w + C.t ∉ C.Λ)
+    (h_le : C.IsHeightBounded m f) {w : ℂ} (hw : w + C.t ∉ C.Λ)
     (hx : ‖ιₚ (C.translatedX w)‖ ≤ 1) : ‖ιₚ (F w)‖ ≤ 1 := by
   have h_sq : ‖ιₚ (C.σ w)‖ ^ 2 ≤ ‖ιₚ (C.θ w)‖ ^ 2 := by
     rw [← norm_pow, ← map_pow, C.sigma_sq_eq_translatedX_mul_theta_sq hw, map_mul, norm_mul,
@@ -286,13 +285,13 @@ lemma norm_cubic_eq_one {c : ℂ} (hc : ‖ιₚ c‖ ≤ 1)
 /-- Let `C` be a CM lattice with point `t` of order two, lattice `Λ`, theta function `θ` and
 coefficient `a₁`, let `ιₚ : ℂ → ℂ_p` be a `p`-adic place, and let `f : ℂ → ℂ` and `m : ℕ` satisfy
 `f z = θ z ^ m (P₀(x z) + y z · P₁(x z))` whenever `z + t ∉ Λ`, with `x = translatedX` and
-`y = translatedY`, and `‖ιₚ (f z)‖ ≤ h(z) ^ m` for the naive height `h`. At a point `z` with
-`z + t ∉ Λ` where `x z` is integral and `x z (4 (x z) ^ 2 + a₁ ^ 2 x z + 4)` is a unit, the values
-`P₀(x z)` and `P₁(x z)` are integral. -/
+`y = translatedY`, and let `f` be bounded by the `m`-th power of the naive height. At a point `z`
+with `z + t ∉ Λ` where `x z` is integral and `x z (4 (x z) ^ 2 + a₁ ^ 2 x z + 4)` is a unit, the
+values `P₀(x z)` and `P₁(x z)` are integral. -/
 private lemma norm_eval_translatedX_le_one {P₀ P₁ : Polynomial ℂ}
     (h_eq : ∀ z : ℂ, z + C.t ∉ C.Λ → f z = C.θ z ^ m *
       (P₀.eval (C.translatedX z) + C.translatedY z * P₁.eval (C.translatedX z)))
-    (h_le : ∀ z : ℂ, ‖ιₚ (f z)‖ ≤ C.naiveHeight z ^ m) {z : ℂ} (hz : z + C.t ∉ C.Λ)
+    (h_le : C.IsHeightBounded m f) {z : ℂ} (hz : z + C.t ∉ C.Λ)
     (hc : ‖ιₚ (C.translatedX z)‖ ≤ 1)
     (h_unit : ‖ιₚ (C.translatedX z *
       (4 * C.translatedX z ^ 2 + C.a₁ ^ 2 * C.translatedX z + 4))‖ = 1) :
@@ -300,9 +299,9 @@ private lemma norm_eval_translatedX_le_one {P₀ P₁ : Polynomial ℂ}
   have hz_neg : -z + C.t ∉ C.Λ := by rwa [← theta_eq_zero_iff, theta_neg, theta_eq_zero_iff]
   -- Where `x` is integral and finite, the height is `‖ιₚ θ‖`, so the bracket is integral.
   let F (w : ℂ) : ℂ := P₀.eval (C.translatedX w) + C.translatedY w * P₁.eval (C.translatedX w)
-  have hFz : ‖ιₚ (F z)‖ ≤ 1 := C.norm_le_one_of_norm_le_naiveHeight_pow h_eq h_le hz hc
+  have hFz : ‖ιₚ (F z)‖ ≤ 1 := C.norm_le_one_of_isHeightBounded h_eq h_le hz hc
   have hFz_neg : ‖ιₚ (F (-z))‖ ≤ 1 :=
-    C.norm_le_one_of_norm_le_naiveHeight_pow h_eq h_le hz_neg (by rwa [translatedX_neg])
+    C.norm_le_one_of_isHeightBounded h_eq h_le hz_neg (by rwa [translatedX_neg])
   -- The difference of the brackets at `z` and `-z` is `x' P₁(x)`, and `x'²` is a unit.
   have h_deriv : ‖ιₚ (deriv C.translatedX z)‖ = 1 := by
     have h_sq : ‖ιₚ (deriv C.translatedX z)‖ ^ 2 = 1 := by
@@ -328,13 +327,12 @@ private lemma norm_eval_translatedX_le_one {P₀ P₁ : Polynomial ℂ}
 /-- Let `C` be a CM lattice for a prime `d ≡ 7 mod 8`, with point `t` of order two, and let
 `ιₚ : ℂ → ℂ_p` be a `p`-adic place. Suppose `f z = θ z ^ m (P₀(x z) + y z · P₁(x z))` whenever
 `z + t ∉ Λ`, where `x = translatedX` is `℘(z + t) - ℘(t)` and `y = translatedY` is
-`½(℘'(z + t) - a₁ x(z))`. Suppose also that `‖ιₚ (f z)‖ ≤ h(z) ^ m` for all `z`, where `h` is the
-naive height `max (‖ιₚ (σ z)‖, ‖ιₚ (θ z)‖)`. Then every coefficient of `P₀` and `P₁` has image under
-`ιₚ` of norm at most `1`. -/
-lemma norm_coeff_le_one_of_norm_le_naiveHeight_pow {P₀ P₁ : Polynomial ℂ}
+`½(℘'(z + t) - a₁ x(z))`. Suppose also that `f` is bounded by the `m`-th power of the naive height.
+Then every coefficient of `P₀` and `P₁` has image under `ιₚ` of norm at most `1`. -/
+lemma norm_coeff_le_one_of_isHeightBounded {P₀ P₁ : Polynomial ℂ}
     (h_eq : ∀ z : ℂ, z + C.t ∉ C.Λ → f z = C.θ z ^ m *
       (P₀.eval (C.translatedX z) + C.translatedY z * P₁.eval (C.translatedX z)))
-    (h_le : ∀ z : ℂ, ‖ιₚ (f z)‖ ≤ C.naiveHeight z ^ m) :
+    (h_le : C.IsHeightBounded m f) :
     (∀ n : ℕ, ‖ιₚ (P₀.coeff n)‖ ≤ 1) ∧ ∀ n : ℕ, ‖ιₚ (P₁.coeff n)‖ ≤ 1 := by
   -- Take an integral `c` at which `P₀`, `P₁` and the cubic `Q` with `x'² = Q(x)` are at least as
   -- large as their coefficients. It suffices to show that `P₀(c)` and `P₁(c)` are integral.
@@ -360,17 +358,15 @@ lemma norm_coeff_le_one_of_norm_le_naiveHeight_pow {P₀ P₁ : Polynomial ℂ}
   exact ⟨fun n ↦ (h_general 0 n).trans h₀, fun n ↦ (h_general 1 n).trans h₁⟩
 
 /-- Let `d` be a prime `≡ 7 (mod 8)` and fix a `p`-adic place `ιₚ`. Let `f` be a section of degree
-`m` (a theta function for `Λ` of degree `m`) with `‖ιₚ (f z)‖ ≤ h(z) ^ m` for all `z`, where `h` is
-the naive height `max (‖ιₚ (σ z)‖, ‖ιₚ (θ z)‖)`. Then `f` is a combination, with coefficients
-integral in `ℂ_p`, of the monomials of the triples `(a, b, c)` with `c ≤ 1` and degree
-`a + 2 b + 3 c = m` (the set `spanningExponents m`); off `t + Λ` these monomials are
-`θ ^ m translatedX ^ b translatedY ^ c`. The scalars are the complex numbers whose image under `ιₚ`
-lies in the valuation ring `valRingCp p`. -/
-lemma mem_span_monomialSection (hf : f ∈ C.sections m)
-    (h_le : ∀ z : ℂ, ‖ιₚ (f z)‖ ≤ C.naiveHeight z ^ m) :
+`m` (a theta function for `Λ` of degree `m`) that is bounded by the `m`-th power of the naive
+height. Then `f` is a combination, with coefficients integral in `ℂ_p`, of the monomials of the
+triples `(a, b, c)` with `c ≤ 1` and degree `a + 2 b + 3 c = m` (the set `spanningExponents m`); off
+`t + Λ` these monomials are `θ ^ m translatedX ^ b translatedY ^ c`. The scalars are the complex
+numbers whose image under `ιₚ` lies in the valuation ring `valRingCp p`. -/
+lemma mem_span_monomialSection (hf : f ∈ C.sections m) (h_le : C.IsHeightBounded m f) :
     f ∈ Submodule.span ((valRingCp p).comap ιₚ) (C.monomialSection '' spanningExponents m) := by
   obtain ⟨P₀, P₁, h_deg₀, h_deg₁, h_eq⟩ := C.exists_eq_theta_pow_mul_eval hf
-  obtain ⟨h_int₀, h_int₁⟩ := C.norm_coeff_le_one_of_norm_le_naiveHeight_pow h_eq h_le
+  obtain ⟨h_int₀, h_int₁⟩ := C.norm_coeff_le_one_of_isHeightBounded h_eq h_le
   -- The summands `θ ^ m P₀(x)` and `θ ^ m y P₁(x)` extend to entire `g₀` and `g₁` in the span.
   obtain ⟨g₀, hg₀_mem, hg₀_diff, hg₀⟩ :=
     C.exists_mem_span_monomialSection_eq_theta_pow_mul_eval zero_le_one h_deg₀ h_int₀
@@ -398,20 +394,19 @@ structure IsIntegralEvenExpansion (m : ℕ) (f : ℂ → ℂ) (R : Polynomial �
 
 /-- Let `C` be a CM lattice for a prime `d ≡ 7 mod 8`, with point `t` of order two, and let `ιₚ` be
 a `p`-adic place. Let `f` be an even section of degree `m` (a theta function for `Λ` with hermitian
-form `m H` and multiplier `χ ^ m`) with `‖ιₚ (f z)‖ ≤ h(z) ^ m` for all `z`, where `h` is the naive
-height `max (‖ιₚ (σ z)‖, ‖ιₚ (θ z)‖)`. Then
+form `m H` and multiplier `χ ^ m`) that is bounded by the `m`-th power of the naive height. Then
 `f = ∑ Rᵢ θ ^ (m - 2 i) σ ^ (2 i)` for a polynomial `R` with `ιₚ`-integral coefficients and degree
 at most `m / 2`, and the Taylor series of `f` at `0` is that of `θ ^ m R(x)`, where
 `x(z) = ℘(z + t) - ℘(t)` is `translatedX`; these are the clauses of `IsIntegralEvenExpansion`. -/
 lemma exists_polynomial_of_even (hf : f ∈ C.sections m)
-    (h_le : ∀ z : ℂ, ‖ιₚ (f z)‖ ≤ C.naiveHeight z ^ m) (hf_even : f.Even) :
+    (h_le : C.IsHeightBounded m f) (hf_even : f.Even) :
     ∃ R : Polynomial ℂ, C.IsIntegralEvenExpansion m f R := by
   obtain ⟨R, h_deg, h_eq⟩ : ∃ R : Polynomial ℂ, (∀ i : ℕ, R.coeff i ≠ 0 → 2 * i ≤ m) ∧
       ∀ z : ℂ, z + C.t ∉ C.Λ → f z = C.θ z ^ m * R.eval (C.translatedX z) :=
     C.exists_eq_theta_pow_mul_eval_of_even hf hf_even
   -- This is the form `θ ^ m (P₀(x) + y P₁(x))` with `P₀ = R` and `P₁ = 0`.
   have hR_int : ∀ i : ℕ, ‖ιₚ (R.coeff i)‖ ≤ 1 :=
-    (C.norm_coeff_le_one_of_norm_le_naiveHeight_pow (P₁ := 0) (by simpa using h_eq) h_le).left
+    (C.norm_coeff_le_one_of_isHeightBounded (P₁ := 0) (by simpa using h_eq) h_le).left
   have h_natDegree : 2 * R.natDegree ≤ m := by
     rcases eq_or_ne R 0 with rfl | hR
     · simp
@@ -424,10 +419,10 @@ lemma exists_polynomial_of_even (hf : f ∈ C.sections m)
     C.taylorVia_eq_of_eq_theta_pow_mul_eval h_eq⟩
 
 /-- A degree-`N` isogeny pulls a height bound of degree `n` back to one of degree `n * N`. -/
-lemma norm_comp_mul_le_naiveHeight_pow {C' : CMLattice d} {a : ℂ} {N n : ℕ}
-    (h : C.IsIsogeny C'.periodPair a N)
-    (hf : ∀ w : ℂ, ‖ιₚ (f w)‖ ≤ C'.naiveHeight w ^ n) (z : ℂ) :
-    ‖ιₚ (f (a * z))‖ ≤ C.naiveHeight z ^ (n * N) := by
+lemma IsHeightBounded.comp_mul {C C' : CMLattice d} {a : ℂ} {N n : ℕ}
+    (hf : C'.IsHeightBounded n f) (h : C.IsIsogeny C'.periodPair a N) :
+    C.IsHeightBounded (n * N) fun z : ℂ ↦ f (a * z) := by
+  intro z
   refine (hf (a * z)).trans ?_
   rw [mul_comm n N, pow_mul]
   exact pow_le_pow_left₀ (C'.naiveHeight_pos _).le (C.naiveHeight_mul_le h z) n
@@ -436,12 +431,12 @@ lemma norm_comp_mul_le_naiveHeight_pow {C' : CMLattice d} {a : ℂ} {N n : ℕ}
 expansion in degree `n * N`, where `n` is the degree of the section and `N` that of the isogeny. -/
 lemma exists_polynomial_of_even_comp_mul {C' : CMLattice d} {a : ℂ} {N n : ℕ}
     (h : C.IsIsogeny C'.periodPair a N) (hf : f ∈ C'.sections n)
-    (h_le : ∀ w : ℂ, ‖ιₚ (f w)‖ ≤ C'.naiveHeight w ^ n) (h_even : f.Even) :
+    (h_le : C'.IsHeightBounded n f) (h_even : f.Even) :
     ∃ R : Polynomial ℂ, C.IsIntegralEvenExpansion (n * N) (fun z : ℂ ↦ f (a * z)) R := by
   have h_mem : (fun z : ℂ ↦ f (a * z)) ∈ C.sections (n * N) := C.comp_mul_mem_sections h hf
   have h_comp_even : Function.Even fun z : ℂ ↦ f (a * z) := fun z ↦ by
     simpa only [mul_neg] using h_even (a * z)
-  exact C.exists_polynomial_of_even h_mem (C.norm_comp_mul_le_naiveHeight_pow h h_le) h_comp_even
+  exact C.exists_polynomial_of_even h_mem (h_le.comp_mul h) h_comp_even
 
 /-- Let `f` be a combination, with coefficients integral in `ℂ_p`, of monomials of degree `m`.
 Then `f` is analytic at `0` and its Taylor series lies in `θ ^ m 𝒪[[y]]`, where
@@ -475,14 +470,12 @@ lemma exists_taylorVia_eq_theta_pow_mul_of_mem_span {s : Set (ℕ × ℕ × ℕ)
       taylorAtZero_mul analyticAt_const hg, taylorAtZero_const, map_mul, map_C, smul_eq_C_mul]
 
 /-- Let `d` be a prime congruent to 7 mod 8. Let `f` be a section of degree `m` (a theta function
-for `Λ` with hermitian form `m H` and multiplier `χ ^ m`) with `‖ιₚ (f z)‖ ≤ h(z) ^ m` for all `z`,
-where `h` is the naive height `max (‖ιₚ (σ z)‖, ‖ιₚ (θ z)‖)`. Then the Taylor series of `f` at `0`,
-with `ιₚ` applied to its coefficients, is the `m`-th power of that of the degree-one theta function
-`θ` times an element of `integralSeriesRing`, the ring `𝒪[[y]]` of integral power series in the
-series of `y(z) = ½(℘′(z + t) − a₁ x(z))` (`translatedY`), where `x(z) = ℘(z + t) − ℘(t)` and `t` is
-the chosen point of order two. -/
-lemma exists_taylorVia_eq_theta_pow_mul (hf : f ∈ C.sections m)
-    (h_le : ∀ z : ℂ, ‖ιₚ (f z)‖ ≤ C.naiveHeight z ^ m) :
+for `Λ` with hermitian form `m H` and multiplier `χ ^ m`) that is bounded by the `m`-th power of the
+naive height. Then the Taylor series of `f` at `0`, with `ιₚ` applied to its coefficients, is the
+`m`-th power of that of the degree-one theta function `θ` times an element of `integralSeriesRing`,
+the ring `𝒪[[y]]` of integral power series in the series of `y(z) = ½(℘′(z + t) − a₁ x(z))`
+(`translatedY`), where `x(z) = ℘(z + t) − ℘(t)` and `t` is the chosen point of order two. -/
+lemma exists_taylorVia_eq_theta_pow_mul (hf : f ∈ C.sections m) (h_le : C.IsHeightBounded m f) :
     ∃ u ∈ C.integralSeriesRing, taylorVia ιₚ f = taylorVia ιₚ C.θ ^ m * u :=
   (C.exists_taylorVia_eq_theta_pow_mul_of_mem_span
     (fun ⟨_, _, _⟩ hx ↦ (mk_mem_spanningExponents.1 hx).right)

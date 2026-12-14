@@ -583,13 +583,6 @@ lemma blockAverage_of_dim_eq_zero {o : SimClass k} (h_dim : o.dim = 0) (a : SimC
     simClassOf_eq_of_equiv .uniqueProd (by simp [Subsingleton.elim x 0])
   simp [blockAverage, h_left, h_right]
 
-omit [Finite k] in
-/-- For an `a`-stable subspace `U`, the characteristic polynomial of `a` is the product of those of
-its restriction to `U` and of the induced map on `V ⧸ U`. -/
-lemma charpoly_endOnSub_mul_endOnQuot (U : StableSubspace a) :
-    U.endOnSub.charpoly * U.endOnQuot.charpoly = a.charpoly :=
-  (LinearMap.charpoly_eq_charpoly_restrict_mul_charpoly_mapQ U.val a U.prop).symm
-
 end MackeyFormula
 
 /-!

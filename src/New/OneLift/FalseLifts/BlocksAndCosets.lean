@@ -412,7 +412,8 @@ lemma mem_of_eventually_coset (P : Submodule ℂ ((m → 𝔸f E) → ℂ))
     (h_small : ∀ x : m → 𝔸f E, Ψ x ≠ 0 → ∀ᶠ i : ℕ in atTop,
       cosetIndicator S (factorialIdele E i) x ∈ P) :
     Ψ ∈ P :=
-  mem_of_factorial_cosets_on_support P hΨ.compact_support (eventually_const Ψ) h_small
+  mem_of_factorial_cosets_on_support P hΨ.compact_support (eventually_const Ψ) fun x hx ↦
+    (h_small x hx).frequently
 
 end IsSchwartzBruhat
 

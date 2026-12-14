@@ -94,7 +94,8 @@ theorem New.sum_entireL_orders_eq_twisted_of_primeRemainder_le
   -- then makes the residue at ρ vanish, so the two orders agree there.
   let r (s : ℂ) : ℂ := ((untwisted s : ℂ) - twisted s) / φ q / (s * (1 - s))
   have polar : IsPolar (fun v : ℝ ↦ primeRemainder d q v.exp) r := by
-    simpa [r, untwisted, twisted, Finset.sum_sub_distrib] using isPolar_primeRemainder hd hcop
+    simpa [r, untwisted, twisted, Finset.sum_sub_distrib] using
+      isPolar_primeRemainder (by omega : d ≠ 2) hcop
   have nonneg (x : ℝ) (hx : β < x) : 0 ≤ (r x).re :=
     re_sub_div_mul_one_sub_nonneg hβ hx (hreal x hx) (vanish x)
   have exp_bound : ∀ᶠ v : ℝ in atTop, primeRemainder d q v.exp ≤ A * Real.exp ((β - 1) * v) :=
