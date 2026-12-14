@@ -418,13 +418,13 @@ variable {Φ m : Type} [DecidableEq m] {R : Type} [CommRing R]
 
 /-- The substitution on rows other than `x` replacing column `i` of colour `c x` by
 `v + T v'`, with coefficients in polynomials in `s` and `T` (`T = Polynomial.X`, `s = .C .X`). -/
-private def rowShiftTheta [DecidableEq Φ] (c : m → Φ) (x : m) (i : ℕ) :
+private def rowShiftTheta (c : m → Φ) (x : m) (i : ℕ) :
     MatrixPoly {a // a ≠ x} R →ₐ[R] Polynomial (Polynomial (MatrixPoly {a // a ≠ x} R)) :=
   aeval fun y ↦ .CC (X y) + .X * .CC (single (c x, i) (X (y.1, i + 1)) (c y.1, y.2))
 
 /-- The algebra homomorphism extending `rowShiftTheta` to all rows by applying `shiftVar` in row
 `x`. -/
-private def rowShiftMap [DecidableEq Φ] (c : m → Φ) (x : m) (i : ℕ) :
+private def rowShiftMap (c : m → Φ) (x : m) (i : ℕ) :
     MatrixPoly m R →ₐ[R] MvPolynomial ℕ (Polynomial (Polynomial (MatrixPoly {a // a ≠ x} R))) :=
   (aevalTower
       ((algHom R (Polynomial (Polynomial (MatrixPoly {a // a ≠ x} R)))
@@ -435,7 +435,7 @@ private def rowShiftMap [DecidableEq Φ] (c : m → Φ) (x : m) (i : ℕ) :
 
 /-- The identity matrix except for the `2 × 2` block `!![s, -1; 0, T]` in columns `i` and `i + 1`
 of colour `c x`. -/
-private def rowShiftBlock [DecidableEq Φ] (c : m → Φ) (x : m) (i : ℕ) :
+private def rowShiftBlock (c : m → Φ) (x : m) (i : ℕ) :
     Φ × ℕ × ℕ → MvPolynomial ℕ (Polynomial (Polynomial (MatrixPoly {a // a ≠ x} R))) :=
   fun (τ, j, k) ↦
     single j (C (.C .X ^ single (c x, i) 1 (τ, j) * .X ^ single (c x, i + 1) 1 (τ, j))) k -
