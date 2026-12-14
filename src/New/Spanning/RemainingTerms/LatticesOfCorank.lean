@@ -283,9 +283,8 @@ lemma exists_mk_out_eq_embFin_mul [S.IsAdmissible] (u : Gf E 𝔰.κ) (φ : S.La
     ∃ (η : U (stdSpace E 𝔰.κ).J) (y : stdLevel E 𝔰.κ),
       (y : S.LatticeStabilizerCoset) = φ ∧
       (⟦u * φ.out⟧ : S.Classes).out = (stdSpace E 𝔰.κ).embFin η * u * y := by
-  obtain ⟨_, ⟨η, rfl⟩, g, hg, h_out⟩ : ∃ γ ∈ stdRatPoints (E := E), ∃ g ∈ S.sourceLevel,
-      (⟦u * φ.out⟧ : S.Classes).out = γ * (u * φ.out : Gf E 𝔰.κ) * g :=
-    (DoubleCoset.eq ..).1 (DoubleCoset.out_eq' ..).symm
+  obtain ⟨_, ⟨η, rfl⟩, g, hg, h_out⟩ :=
+    DoubleCoset.mk_out_eq_mul stdRatPoints S.sourceLevel (u * φ.out)
   have hg_level : S.inclHFin g ∈ S.principalLevel := IsAdmissible.sourceLevel_eq.le hg
   have hg_stab : S.inclHFin g ∈ S.latticeStabilizer :=
     (S.principalLevel_eq_unitaryLevel.le hg_level).1
