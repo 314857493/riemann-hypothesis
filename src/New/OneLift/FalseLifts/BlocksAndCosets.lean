@@ -30,42 +30,7 @@ open Matrix Finset IsLocalRing Valued Filter
 section Blocks
 
 variable {R R' r n : Type} [CommRing R] [CommRing R'] [DecidableEq n] (ι : r ↪ n)
-
-/-- The rows `ι` of the matrix `inclMatrix R ι = (1, 0)ᵀ` form the identity matrix. -/
-lemma submatrix_inclMatrix [DecidableEq r] [Fintype n] : (inclMatrix R ι).submatrix ι id = 1 := by
-  rw [← inclMatrix_transpose_mul, inclMatrix_transpose_mul_self]
-
-/-- Evaluation of `inclMatrix R ι a b` is zero when the row index `a` is outside `range ι`. -/
-lemma inclMatrix_apply_of_notMem_range {a : n} (ha : a ∉ Set.range ι) (b : r) :
-    inclMatrix R ι a b = 0 :=
-  one_apply_ne fun h : a = ι b ↦ ha ⟨b, h.symm⟩
-
-variable [Fintype r]
-
-/-- The vector `inclMatrix R ι *ᵥ μ = (μ, 0)` has the entry `μ b` at the index `ι b`. -/
-lemma inclMatrix_mulVec_apply_embedding (μ : r → R) (b : r) :
-    (inclMatrix R ι *ᵥ μ) (ι b) = μ b := by
-  let : DecidableEq r := Classical.decEq r
-  simp [inclMatrix, mulVec, dotProduct, Matrix.one_apply]
-
-/-- Matrix-vector product with `inclMatrix` vanishes on indices outside the range of `ι`. -/
-lemma inclMatrix_mulVec_apply_of_notMem_range (μ : r → R) {a : n} (ha : a ∉ Set.range ι) :
-    (inclMatrix R ι *ᵥ μ) a = 0 := by
-  simp [mulVec, dotProduct, inclMatrix_apply_of_notMem_range ι ha]
-
-/-- The row `inclMatrix R ι *ᵥ μ`, which is `μ` at the indices `ι` and `0` elsewhere, times `x`
-equals `μ` times the rows `ι` of `x`, that is, `μ ᵥ* x.submatrix ι id`. -/
-lemma inclMatrix_mulVec_vecMul [Fintype n] (μ : r → R) (x : Matrix n r R) :
-    (inclMatrix R ι *ᵥ μ) ᵥ* x = μ ᵥ* x.submatrix ι id := by
-  rw [← vecMul_transpose, vecMul_vecMul, inclMatrix_transpose_mul]
-
-variable [Fintype n]
-
-omit [Fintype r] in
-/-- Row-vector multiplication by `inclMatrix` restricts the vector to the indices `ι`. -/
-lemma vecMul_inclMatrix (l : n → R) : l ᵥ* inclMatrix R ι = l ∘ ι := by
-  ext b
-  simp [inclMatrix, vecMul, dotProduct, Matrix.one_apply]
+  [Fintype r] [Fintype n]
 
 /-- The matrix `h_v = (1 + v λ, v λ'; 0, 1)` of a column `v` and a row `l = (λ, λ')`, where `λ` has
 the entries of `l` indexed by `ι` and `λ'` has the other entries. -/
