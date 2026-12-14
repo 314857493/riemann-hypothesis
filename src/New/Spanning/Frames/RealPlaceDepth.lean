@@ -354,13 +354,11 @@ lemma RealPlaceSizes.exists_rank_le_and_fixed_of_mulVec_eq_zero
             g.val.val *ᵥ hF.complexData.orthonormalPart *ᵥ w := by
   -- The `n` rows of `N` cut out the space on which `J₁` is the identity.
   let N : Matrix (Fin 𝔰.ϱ ⊕ Unit) 𝔰.BesselIndex ℂ :=
-    (1 - 𝔰.J₁).submatrix (Sum.map id (inl ∘ inr)) id
+    ((1 - 𝔰.J₁) * 𝔰.frameCols)ᴴ.submatrix (Sum.elim Fin.castSucc (fun _ ↦ Fin.last _)) id
   let e : Matrix 𝔰.BesselIndex hF.complexData.FreeIndex ℂ := hF.complexData.orthonormalPart
   have hN (u : 𝔰.BesselIndex → ℂ) (hu : N *ᵥ u = 0) : 𝔰.J₁ *ᵥ u = u := by
-    refine J₁_mulVec_eq_self_of_apply_eq (fun a ↦ ?_) ?_
-    · simpa [N, mulVec_eq_sum, splitGram, Matrix.one_apply, ← sub_eq_add_neg, sub_eq_zero]
-        using congrFun hu (inl a)
-    · simpa [N, mulVec_eq_sum, splitGram, middleGram, Matrix.one_apply] using congrFun hu (inr ())
+    apply RealPlace.J₁_mulVec_eq_self
+    exact funext (Fin.lastCases (congrFun hu (inr ())) fun a ↦ congrFun hu (inl a))
   refine ⟨fromRows v (fromRows (N * x⁻¹.val.val * e) (N * (x * y)⁻¹.val.val * e)), ?_,
     fun w hw ↦ ?_⟩
   · grw [rank_le_card_height]
