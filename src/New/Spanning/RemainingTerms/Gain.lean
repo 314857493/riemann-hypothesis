@@ -432,12 +432,11 @@ lemma frameImage_conjTranspose_mulVec {R : Type} [CommRing R] [StarRing R] {T : 
       (isotropicRows (T.frameGram k))ᴴ *ᵥ a + ((frameMiddle k)ᴴ * T) *ᵥ m := by
   have h_form : T.splitGram *ᵥ (a ⊕ᵥ (m ⊕ᵥ 0)) = (0 : Fin 𝔰.ϱ → R) ⊕ᵥ (T *ᵥ m ⊕ᵥ a) :=
     splitGram_mulVec _
-  rw [← mulVec_mulVec, ← mulVec_mulVec m, h_form]
+  rw [← mulVec_mulVec, ← mulVec_mulVec m, h_form, add_comm (_ *ᵥ a)]
   generalize T *ᵥ m = m'
   ext b
-  simp [mulVec, dotProduct, frameGram, splitGram, Matrix.mul_apply,
-    fromBlocks_conjTranspose, conjTranspose_fromCols_eq_fromRows_conjTranspose, Matrix.one_apply]
-  ring
+  simp [mulVec, dotProduct, frameGram, -conjTranspose_submatrix,
+    Floors.FloorGroups.splitGram_mul_apply_inl]
 
 /-- Let `t` be a vector of `A ⊕ X₀` whose part `v` in `X₀` lies in `commonLink γ γ'`, the vectors of
 `X₀` that are the first entry of a pair, orthogonal to `z`, lying in the links of both `γ` and `γ'`.
