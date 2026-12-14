@@ -161,10 +161,11 @@ private lemma cyclotomicPowDirichlet_succ_smul
 /-- An `m`-th root of unity `u` of `Ω` is moved alike by `γ` and by its conjugate `g γ g⁻¹`. -/
 lemma galUnitsRep_conj_of_nsmul_eq_zero (γ g : Gal(Ω/ℚ)) {u : DiscreteUnits Ω} (hu : m • u = 0) :
     galUnitsRep γ u = galUnitsRep (g * γ * g⁻¹) u := by
-  have h_ker : γ⁻¹ * conj g γ ∈ cycloGalGroup m := by simp [mul_comm]
-  have h_fix : galUnitsRep (γ⁻¹ * conj g γ) u = u := cyclotomicCharMod_eq_one_iff.mp h_ker u hu
-  calc galUnitsRep γ u = galUnitsRep γ (galUnitsRep (γ⁻¹ * conj g γ) u) := by rw [h_fix]
-    _ = galUnitsRep (g * γ * g⁻¹) u := by simp
+  have h_pow : (u.toMul : Ω) ^ m = 1 := congrArg Units.val hu
+  apply Units.ext
+  change γ • (u.toMul : Ω) = (g * γ * g⁻¹) • (u.toMul : Ω)
+  have h_exp : cyclotomicCharMod Ω m (g * γ * g⁻¹) = cyclotomicCharMod Ω m γ := by simp [mul_comm]
+  rw [smul_eq_pow_cyclotomicCharMod _ h_pow, smul_eq_pow_cyclotomicCharMod _ h_pow, h_exp]
 
 section Derivative
 
@@ -555,12 +556,12 @@ private lemma rootPowHom_commutatorLog_of_isJacobiFamily
     (hJ : IsJacobiFamily p B c M (l ^ n • y)) {x : QZ} (hx : M • x = 0) (g : Gal(Ω/ℚ)) :
     (rootPowHom Ω (l ^ n)).val (commutatorLog (l ^ n) γ (y x) g) =
       galUnitsRep γ (y x) - galUnitsRep (g * γ * g⁻¹) (y x) := by
-  -- The commutator `γ⁻¹ g γ g⁻¹` fixes the `M`-th roots of unity.
-  have h_comm : (cyclotomicCharMod Ω M (γ⁻¹ * conj g γ)).val = (1 : ℕ) := by simp [mul_comm]
-  have h_fixed : l ^ n • (galUnitsRep (γ⁻¹ * conj g γ) (y x) - y x) = 0 := by
-    simpa using nsmul_galUnitsRep_sub_eq_zero_of_isJacobiFamily hJ hx (γ⁻¹ * conj g γ) 1 h_comm
+  -- Conjugation preserves the cyclotomic character, so the two actions agree on the Jacobi family.
   have h_root : l ^ n • (galUnitsRep γ (y x) - galUnitsRep (g * γ * g⁻¹) (y x)) = 0 := by
-    simpa [smul_sub] using congr_arg (fun z : DiscreteUnits Ω ↦ -galUnitsRep γ z) h_fixed
+    rw [smul_sub, ← map_nsmul, ← map_nsmul, sub_eq_zero]
+    let a := (cyclotomicCharMod Ω M γ).val.val
+    exact (hJ.galUnitsRep_apply hx γ a (by simp [a])).trans
+      (hJ.galUnitsRep_apply hx (g * γ * g⁻¹) a (by simp [a, mul_comm])).symm
   exact invFun_eq (((rootPowHom Ω (l ^ n)).prop.2 _).mpr h_root)
 
 /-- Let `lⁿ • y` be a Jacobi family at level `M`, and let `r` be a prime dividing `M` with
