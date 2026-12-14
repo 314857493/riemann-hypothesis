@@ -13,7 +13,7 @@ import New.Reduction.Data.Sizes
 For admissible data `D` this file defines the main amount (`D.mainAmount`), the expected value
 `s_main` (`D.mainPrimeSum`) and the total remainder `rem` (`D.totalRemainder`). It expresses the
 total remainder through the remainders `R_q` of prime sums (`totalRemainder_eq`) and bounds `s_fin`,
-`s_∞`, the direction amount and the main amount (`primeSum_le`,
+`s_∞`, the direction amount and the main amount (`primeSum_mem_Icc_logX₁`,
 `directionAmount_mem_Icc`, `le_mainAmount`). The modulus `q₀` is `P.q₀`.
 
 Notions from other files:
@@ -209,22 +209,21 @@ lemma primeSum_sub_primeSum_mem_Icc {z y : ℝ} (hzy : z ≤ y) (hya : y ≤ D.a
     (fun n _ ↦ Nat.cast_nonneg _) (fun n _ ↦ hcap n)
   simpa only [primeSum, w, posPart_def, ← Icc_add_one_left_eq_Ioc, zero_add, log_exp] using h_sum
 
-/-- For `0 ≤ y ≤ a = D.a` and every place `τ` (an element of `D.Φ`) the prime sum `s_fin(y,
-τ) = ∑_{1 ≤ n ≤ a} Λ_K(n) (y / n - κ(-n τ))₊` is at most `4 y log x₁`, as only `n ≤ x₁` count. -/
-lemma primeSum_le {y : ℝ} (hy : 0 ≤ y) (hya : y ≤ D.a) (τ : D.Φ) :
-    D.primeSum y τ ≤ 4 * y * D.logX₁ := by
+/-- For `0 ≤ y ≤ a = D.a` and each place `τ`, only `n ≤ x₁` contribute, giving
+`0 ≤ s_fin(y, τ) = ∑_{1 ≤ n ≤ a} Λ_K(n) (y / n - κ(-n τ))₊ ≤ 4 y log x₁`. -/
+lemma primeSum_mem_Icc_logX₁ {y : ℝ} (hy : 0 ≤ y) (hya : y ≤ D.a) (τ : D.Φ) :
+    D.primeSum y τ ∈ Set.Icc 0 (4 * y * D.logX₁) := by
   have h₀ : D.primeSum 0 τ = 0 := by simp [primeSum]
-  simpa only [h₀, sub_zero] using (D.primeSum_sub_primeSum_mem_Icc hy hya τ).2
+  simpa only [h₀, sub_zero] using D.primeSum_sub_primeSum_mem_Icc hy hya τ
 
 /-- For `0 ≤ y ≤ a` and every place `τ` the prime sum `D.primeSum y τ = ∑_{1 ≤ n ≤ a} Λ_K(n)
 (y / n - κ(-n τ))₊` lies between `0` and `y log b`. -/
 lemma primeSum_mem_Icc {y : ℝ} (hy : 0 ≤ y) (hya : y ≤ D.a) (τ : D.Φ) :
     D.primeSum y τ ∈ Set.Icc 0 (y * D.logB) := by
   have h_scale : 4 * D.logX₁ ≤ D.logB := D.le_of_hasLogBound
-  refine ⟨sum_nonneg fun n _ ↦ mul_nonneg (lambdaKResidueClass_nonneg P.d 1 n) (posPart_nonneg _),
-    ?_⟩
-  grw [D.primeSum_le hy hya, ← h_scale]
-  linarith
+  refine Set.Icc_subset_Icc_right ?_ (D.primeSum_mem_Icc_logX₁ hy hya τ)
+  rw [mul_comm 4, mul_assoc]
+  exact mul_le_mul_of_nonneg_left h_scale hy
 
 /-- The direction amount `D.directionAmount = ∑_τ (s_∞(κ(τ)) - s_fin(κ(τ), τ))`, summed over all `f`
 places with weights `κ`, lies between `b #Φ_a` and `25 f b log b`. -/
