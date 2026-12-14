@@ -211,14 +211,10 @@ lemma isCompact_closedBall_prod_integral (r : ℝ := 1) :
     IsCompact (closedBall 0 r ×ˢ Ô E : Set (𝔸 E)) :=
   (isCompact_closedBall 0 r).prod isCompact_Ô
 
-section
-
-variable {E : Type _} [Field E] [NumberField E] {n : Type _} [Fintype n] [DecidableEq n]
-
 /-- The matrix `dyadicDiag x`, with diagonal entries `2 ^ x i` at the infinite places and `1` at
 the finite ones, has determinant of adelic absolute value `(2 ^ (2 f)) ^ ∑ i, x i`, with `f` the
 number of infinite places. -/
-lemma ideleAbs_det_dyadicDiag (x : n → ℤ) :
+lemma ideleAbs_det_dyadicDiag {E : Type _} [Field E] [NumberField E] (x : n → ℤ) :
     ideleAbs (dyadicDiag x : GL n (𝔸 E)).det = (2 ^ (2 * numInfPlaces E)) ^ ∑ i : n, x i := by
   have h_two : ideleAbs (twoAtInfinity E) = 2 ^ (2 * numInfPlaces E) := by
     simp [ideleAbs, twoAtInfinity, pow_mul]
@@ -228,7 +224,7 @@ lemma ideleAbs_det_dyadicDiag (x : n → ℤ) :
 
 /-- The matrix `dyadicDiag x` for natural exponents `x i` has determinant of adelic absolute value
 `((2 ^ f) ^ ∑ i, x i) ^ 2`, with `f` the number of infinite places. -/
-lemma ideleAbs_det_dyadicDiag_natCast (x : n → ℕ) :
+lemma ideleAbs_det_dyadicDiag_natCast {E : Type _} [Field E] [NumberField E] (x : n → ℕ) :
     ideleAbs (dyadicDiag fun i : n ↦ (x i : ℤ) : GL n (𝔸 E)).det =
       ((2 ^ numInfPlaces E) ^ ∑ i : n, x i) ^ 2 := by
   rw [ideleAbs_det_dyadicDiag, ← Nat.cast_sum, zpow_natCast]
@@ -237,7 +233,7 @@ lemma ideleAbs_det_dyadicDiag_natCast (x : n → ℕ) :
 /-- For natural exponents `x i`, all entries of the inverse of `dyadicDiag x` (the diagonal matrix
 with entries `2 ^ x i` at the infinite places and `1` at the finite ones) have absolute value at
 most `1` at the infinite places and lie in the ring `Ô E` of integral finite adeles. -/
-lemma dyadicDiag_inv_mem (x : n → ℕ) :
+lemma dyadicDiag_inv_mem {E : Type _} [Field E] [NumberField E] (x : n → ℕ) :
     (dyadicDiag fun i : n ↦ (x i : ℤ) : GL n (𝔸 E))⁻¹.val ∈
       Set.matrix (closedBall (0 : InfinitePlace E → ℂ) 1 ×ˢ Ô E) := by
   simpa [dyadicDiag, diagonal_mem_matrix_iff, Pi.pow_def, twoAtInfinity, ← map_inv] using
@@ -245,11 +241,10 @@ lemma dyadicDiag_inv_mem (x : n → ℕ) :
 
 /-- The inverse of `dyadicDiag x` multiplies the `i`-th entry of an adelic vector by
 `twoAtInfinity E ^ (-x i)`. -/
-lemma dyadicDiag_inv_mulVec_apply (x : n → ℤ) (v : n → 𝔸 E) (i : n) :
+lemma dyadicDiag_inv_mulVec_apply {E : Type _} [Field E] [NumberField E] (x : n → ℤ) (v : n → 𝔸 E)
+    (i : n) :
     ((dyadicDiag x)⁻¹.val *ᵥ v) i = (twoAtInfinity E ^ (-x i)).val * v i := by
   simp [dyadicDiag, diagGL, mulVec_diagonal, ← map_inv, -map_zpow]
-
-end
 
 /-- An invertible matrix with entries in `E` has, over the adeles, a determinant of absolute value
 `1`: this is the product formula for `det Y`. -/
