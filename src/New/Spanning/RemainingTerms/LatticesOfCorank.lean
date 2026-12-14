@@ -53,9 +53,10 @@ private lemma sum_classes_le_of_sum_translates_le_real {A : Type} [Fintype A] [N
     ∑ c : S.Classes, f c ≤ card S.Classes * b := by
   -- The defect `δ = b - f` is a function on the double cosets.
   let δ (g : Gf E 𝔰.κ) : ℝ := b - f ⟦g⟧
-  have δ_inv : ∀ γ ∈ stdRatPoints, ∀ k ∈ S.sourceLevel, ∀ g : Gf E 𝔰.κ, δ (γ * g * k) = δ g :=
-    fun γ hγ k hk g ↦ congrArg (fun q : S.Classes ↦ b - f q)
-      (DoubleCoset.eq.mpr ⟨γ, hγ, k, hk, rfl⟩).symm
+  have δ_inv : ∀ γ ∈ stdRatPoints, ∀ k ∈ S.sourceLevel, ∀ g : Gf E 𝔰.κ, δ (γ * g * k) = δ g := by
+    intro γ hγ k hk g
+    have same_class : (⟦g⟧ : S.Classes) = ⟦γ * g * k⟧ := DoubleCoset.eq.mpr ⟨γ, hγ, k, hk, rfl⟩
+    exact congrArg (fun q ↦ b - f q) same_class.symm
   have δ_fixed : S.sourceLevel ≤ rightStabilizer δ := fun k hk g ↦ by
     simpa using δ_inv 1 (one_mem _) k hk g
   have δ_smooth : δ ∈ smoothInvariants stdRatPoints :=
