@@ -646,22 +646,18 @@ lemma mem_unipotent_iff_besselProj_eq_one (r : Y.besselGroup) :
   -- Off the `X`-block, the conditions for the unipotent and the Bessel group are the same.
   have hr := Y.mem_besselGroup_iff.1 r.property
   rw [← (stdSpace E X).isEmbedding_ratCoordMatrix.injective.eq_iff, ratCoordMatrix_stdSpace,
-    map_one, adeleMatrix_besselProj]
+    map_one, adeleMatrix_besselProj, ← Matrix.submatrix_one (Y.indexEquiv ∘ Sum.inl)
+      (Y.indexEquiv.injective.comp Sum.inl_injective), ← Matrix.ext_iff]
   constructor
-  · intro h
-    refine Matrix.ext fun x y ↦ ?_
+  · intro h x y
     have hxy := Y.mem_unipotent.1 h (Y.indexEquiv (.inl x)) (Y.indexEquiv (.inl y))
       (by simp only [gradeOf_inl]; omega)
-    rw [Matrix.sub_apply, sub_eq_zero] at hxy
-    simpa only [submatrix_apply, Function.comp_apply, Matrix.one_apply,
-      Equiv.apply_eq_iff_eq, Sum.inl.injEq] using hxy
+    exact sub_eq_zero.1 hxy
   · intro h
     refine Y.mem_unipotent.2 fun i k hlt ↦ sub_eq_zero.2 ?_
     obtain ⟨x | a, rfl⟩ := Y.indexEquiv.surjective i <;>
       obtain ⟨y | b, rfl⟩ := Y.indexEquiv.surjective k
-    · have hxy := congr_fun (congr_fun h x) y
-      simpa only [submatrix_apply, Function.comp_apply, Matrix.one_apply,
-        Equiv.apply_eq_iff_eq, Sum.inl.injEq] using hxy
+    · exact h x y
     all_goals exact hr _ _ (by omega) (by simp)
 
 /-- An element `r` of the Bessel group agrees with the embedding of its projection to U(X) up to a
