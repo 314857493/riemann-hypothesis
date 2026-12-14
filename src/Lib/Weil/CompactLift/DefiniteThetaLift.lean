@@ -176,7 +176,7 @@ private lemma New.eval_detPow_mul_eval_schurCoeffPoly {E : Type} [Field E] [CMTy
         eval (fun v : n' × n ↦ x (w, v))
           (staircaseBlock (1 : n → ℤˣ) (decreasingPosition (l w)) (l' w) 1 p)ᵀ.det ^ κ w p := by
   classical
-  rw [highestVector.eq_def κ l, eval_schurCoeffPoly hκ, ← smul_eq_mul, ← dotProduct_smul,
+  rw [highestVector.eq_def κ l, eval_schurCoeffPoly hκ.1, ← smul_eq_mul, ← dotProduct_smul,
     schur_mulVec_weylEval hκ.1, highestVector, ← dotProduct_mulVec, ← GL.eval_toPoly,
     toPoly_weylEval, weylKernel, highestPoly, map_prod, map_prod]
   refine prod_congr rfl fun w _ ↦ ?_
