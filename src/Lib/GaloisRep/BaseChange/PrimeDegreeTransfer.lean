@@ -278,15 +278,14 @@ lemma baseChangeGf_mem_localLevel_univ {Z : Set (FinPlace E)}
     {m : (u : FinPlace E') → Subgroup (GL n (LocField u))} {g : Gf E n} (g_off : g ∈ trivialOn n Z)
     (g_level : baseChangeGf g ∈ localLevel n (placesAbove E' Z)ᶜ m) :
     baseChangeGf g ∈ localLevel n univ m := by
-  refine mem_localLevel.mpr fun u _ ↦ ?_
-  by_cases hu : u ∈ placesAbove E' Z
-  · -- Above `Z ∪ Z̄` the image has the component of `g` at a place of `Z ∪ Z̄`, which is `1`.
-    have hg_below : g.atPlace (u.below E) = 1 := by
-      obtain h | h : u.below E ∈ Z ∨ star (u.below E) ∈ Z := by simpa [placesAbove] using hu
-      · exact mem_trivialOn.mp g_off _ h
-      · exact atPlace_star_eq_one_iff.mp (mem_trivialOn.mp g_off _ h)
-    simp [atPlace_baseChangeGf, hg_below]
-  · exact mem_localLevel.mp g_level u hu
+  rw [← Set.union_compl_self (placesAbove E' Z), localLevel_union]
+  refine ⟨trivialOn_le_localLevel ?_, g_level⟩
+  rw [← supportedOn_compl] at g_off
+  -- The support avoids places above `Z`.
+  have hd : ∀ ⦃u : FinPlace E'⦄, u ∈ placesAbove E' Z → u ∉ placesAbove E' Z.conjClosureᶜ :=
+    Set.disjoint_left.mp (disjoint_placesAbove E' (S := Z) disjoint_compl_right)
+  exact supportedOn_le_trivialOn (fun u hu ↦ ⟨hd hu, hd (star_mem_placesAbove.mpr hu)⟩)
+    (baseChangeGf_mem_supportedOn g_off)
 
 /-- Let `(f₁, φ₁)`, `(f₂, φ₂)`, `(f₃, φ₃)` be matching pairs above `Z`, `X`, `Y` at levels `K`, `B`,
 `C`. If the places of `E'` above `X` and above `Y` are disjoint and together are the places not
