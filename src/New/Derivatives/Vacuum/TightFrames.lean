@@ -746,9 +746,9 @@ lemma IsResolutionProduct.isIntegralValued {F : 𝒮 V} {x : I × n → ℕ × �
     mul_sum_mul_conj_mem_lattice hbδ_mem h_integral (hw i.1)
   have h_torsion : (N * L : ℕ) * resolutionShift b w γ i ∈ C.Λ := by
     rw [show (N * L : ℕ) * resolutionShift b w γ i = δ * -(b * conj (δ : ℂ) * t) by
-      simp only [t, resolutionShift, Nat.cast_mul, ← hN, map_mul, map_natCast]
-      rw [mul_neg, mul_neg, mul_neg, mul_sum, mul_sum, mul_sum, mul_sum]
-      exact congrArg Neg.neg (sum_congr rfl fun τ _ ↦ by ring)]
+      simp only [t, resolutionShift, Nat.cast_mul, ← hN, map_mul, map_natCast,
+        mul_assoc, ← mul_sum]
+      ring]
     exact C.mul_mem_of_quadInt ⟨δ, rfl⟩ (neg_mem h_period)
   rw [← hx]
   exact (C.isHeightBounded_monomialSection (x i)).hasIntegralValues _
