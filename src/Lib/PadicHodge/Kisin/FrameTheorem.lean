@@ -480,11 +480,10 @@ private lemma tau_dvd_of_forall_crysForms (F : Frame L) (t : Fin (finrank ℤ_[p
       k.frobE (m + 1) ^ (L.jumpBound + L.jumpBound) * φ ^ (m + 1) • t i :=
     phiInvToBdR_mem_hodgeFil_one_iff.mp h_fil
   -- At index `0`, `thetaPhiInv` is `θ`; and `θ` does not kill `frobE (m + 1)`.
-  have h_theta (r : Ainf) : thetaPhiInv 0 r = theta r := by simp [thetaPhiInv]
   have h_E_ne : theta (k.frobE (m + 1)).val ≠ 0 := by
-    rw [← h_theta, Ne, ← frobE_dvd_iff]
+    rw [← thetaPhiInv_zero, Ne, ← frobE_dvd_iff]
     exact not_frobE_dvd_frobE_of_ne m.succ_pos.ne
-  simpa [frobE_dvd_iff, phi_pow_smul, h_theta, h_E_ne] using h_dvd
+  simpa [frobE_dvd_iff, phi_pow_smul, thetaPhiInv_zero, h_E_ne] using h_dvd
 
 /-- Let `x ∈ L.kisinAinf`. If `τ ^ N • x` is a combination `F.comb 0 t` of the `F.n i`, then so is
 `x`: the powers of `τ` are removed one at a time by the test for `τ`. -/

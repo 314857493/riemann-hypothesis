@@ -191,7 +191,7 @@ the image under `θ` divides `p ^ (2 a)` times the image under `thetaPhiInv a = 
 lemma theta_zTau_dvd_pow_mul_thetaPhiInv :
     theta k.zTau ∣ p ^ (2 * a) * thetaPhiInv a k.zTau := by
   cases a with
-  | zero => simp [thetaPhiInv]
+  | zero => simp [thetaPhiInv_zero]
   | succ a =>
     have h_sq : theta k.zTau ∣ p ^ 2 := by
       grw [zTau, map_mul, k.theta_z_dvd_p, tau_dvd_xi_sub_p]
