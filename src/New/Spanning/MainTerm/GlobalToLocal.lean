@@ -126,17 +126,15 @@ lemma orbitPoint_top_translateByClassReps_inv {σ : S.G E} (hσ : σ ∈ floorGr
   have h_column : orbitPoint 𝔰.top (S.translateByClassReps c c' σ)⁻¹ =
       S.latticeBasis⁻¹.val *ᵥ
         fromBlocks 1 0 0 (fromBlocks (fromBlocks c.out⁻¹.val.val 0 0 1) 0 0 1) *ᵥ
-        fun i : 𝔰.BesselIndex ↦ algebraMap E (𝔸f E) (σ.val.val i 𝔰.z) := by
-    have h_map : σ.val.val.map (algebraMap E (𝔸f E)) *ᵥ Pi.single 𝔰.z 1 =
-        fun i : 𝔰.BesselIndex ↦ algebraMap E (𝔸f E) (σ.val.val i 𝔰.z) := mulVec_single_one _ 𝔰.z
-    rw [← h_map, ← h_fix]
-    simp [orbitPoint, coe_translateByClassReps, classBasis, toBesselH, ← mulVec_mulVec,
-      -mulVec_single]
+        (σ.val.val.map (algebraMap E (𝔸f E))).col 𝔰.z := by
+    simp only [orbitPoint, inv_inv, coe_translateByClassReps, Units.val_mul, ← mulVec_mulVec,
+      besselFrame_top, h_fix]
+    simp [classBasis, toBesselH, ← mulVec_mulVec]
   rw [h_column, vectorOfLastEntry]
   -- Both sides are the inverse of the lattice basis applied to a vector; compare the vectors.
   congr 1
-  simp [funext_iff, Sum.forall, frameGram, splitGram, middleGram, mulVec, ← piN_mul_star,
-    ← mul_assoc, ← star_mul, apply_eq_one_apply_of_mem_floorGroup hσ, dotProduct, Matrix.mul_apply]
+  simp [funext_iff, Sum.forall, frameProducts_top_apply, mulVec, ← piN_mul_star,
+    ← mul_assoc, ← star_mul, apply_eq_one_apply_of_mem_floorGroup hσ, dotProduct]
 
 /-- The norm equation. Let `σ` be an isometry of the hermitian form `h` over `E`, and let it fix the
 vectors `e_a`, `e*_a` of the `ϱ = 𝔰.ϱ` hyperbolic pairs (`floorGroup 𝔰.ϱ`). Let `z` be the basis

@@ -384,7 +384,7 @@ open scoped Classical in
 rows e_a and the imaginary parts (real numbers) of its entries at (e_a, e*_a), at all infinite
 places of `E`. It carries the product over the infinite places of the Haar measure `besselHaar` to
 Lebesgue measure on these coordinates. -/
-lemma measurePreserving_rowCoords :
+lemma measurePreserving_rowCoords {E : Type} [Field E] [NumberField E] {𝔰 : Shape} :
     MeasurePreserving (rowCoords (E := E) (𝔰 := 𝔰)) (.pi fun _ ↦ 𝔰.besselHaar)
       (volume.prod volume) := by
   -- Use `measurePreserving_freeEntries_besselHaar` at each place, then regroup the coordinates by
