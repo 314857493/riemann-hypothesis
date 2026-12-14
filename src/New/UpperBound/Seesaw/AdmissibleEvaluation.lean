@@ -354,9 +354,9 @@ lemma zeroTermLattice_splitting_eq (hP : IsSplitLevel P N)
     zeroTermLattice D.splitting = neighbourLattice (X' ⊕ Unit) hπ hκ := by
   -- The neighbour lattice lies in the image of `L ∩ I^⊥`, and both lattices are their own duals.
   have h_le : neighbourLattice (X' ⊕ Unit) hπ hκ ≤ zeroTermLattice D.splitting :=
-    map_stdLattice_le_zeroTermLattice (D.latticeLift_eq_latticeUnitary_add_isotropic hP hπ hκ)
+    smul_stdLattice_le_zeroTermLattice (D.latticeLift_eq_latticeUnitary_add_isotropic hP hπ hκ)
       (D.isIntMatrix_latticeLift hP hπ hκ hL h_lift)
-  exact zeroTermLattice_eq_map_of_le D.splitting h_le
+  exact zeroTermLattice_eq_smul_of_le D.splitting h_le
 
 section
 

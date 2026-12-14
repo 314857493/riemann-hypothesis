@@ -571,11 +571,11 @@ that is the neighbour above `N` and has its rows scaled by `κ` elsewhere. -/
 def latticeUnitary : Gf E (PairIndex X X'' × X') :=
   kroneckerOne X' (PairIndex X X'') (neighbourUnitary X X'' hπ * scalingUnitary hκ)
 
+open scoped Pointwise in
 /-- The image of the standard lattice under `latticeUnitary`. For a pair of edges it is the lattice
 `zeroTermLattice` of their splitting, by `DoubleLiftData.zeroTermLattice_splitting_eq`. -/
 def neighbourLattice : AddSubgroup (PairIndex X X'' × X' → 𝔸f E) :=
-  (stdLattice E (PairIndex X X'' × X')).map
-    (DistribSMul.toAddMonoidHom (PairIndex X X'' × X' → 𝔸f E) (latticeUnitary X' hπ hκ))
+  latticeUnitary X' hπ hκ • stdLattice E (PairIndex X X'' × X')
 
 /-- The elements of the lattice that vanish above `N`. -/
 def awayLattice : AddSubgroup (PairIndex X X'' × X' → 𝔸f E) :=
@@ -772,7 +772,7 @@ instance (hπ : IsSplitSquarefree P (N : E) π) (hκ : IsScalingAtM N β δ κ) 
     Fintype (AwayLatticeQuotient X' hπ hκ) := by
   -- The integral points have finite index in the whole lattice.
   refine AddSubgroup.fintypeOfIndexNeZero fun h_zero ↦ ?_
-  exact relIndex_map_stdLattice_ne_zero (latticeUnitary X' hπ hκ)
+  exact relIndex_smul_stdLattice_ne_zero (latticeUnitary X' hπ hκ)
     (AddSubgroup.relIndex_eq_zero_of_le_right inf_le_left h_zero)
 
 end Unitary
@@ -889,13 +889,14 @@ lemma neighbourTranslation_mem_neighbourLattice [Fact N.Prime] (hP : IsSplitLeve
   set x := γ⁻¹ • (-neighbourTranslation X X'' y)
   have hx : γ • x = -neighbourTranslation X X'' y := smul_inv_smul γ _
   obtain ⟨_, hy₀⟩ := exists_add_neighbourTranslation_mem_iff hP hπ x
-  refine ⟨fun i ↦ -(star (idem P) * x i), fun i ↦ neg_mem ?_, ?_⟩
+  refine AddSubgroup.mem_smul_pointwise_iff_exists .. |>.2
+    ⟨fun i ↦ -(star (idem P) * x i), fun i ↦ neg_mem ?_, ?_⟩
   · simpa [star_idem] using mem_integralBox.1 ((hy₀ y).1 (by simp [γ, hx])).1 i
   · have h_scaled : (fun i ↦ κ i.1 * -(star (idem P) * x i)) = -(star (idem P : 𝔸f E) • x) :=
       funext fun i ↦ by simp [mul_left_comm (κ i.1), ← mul_assoc, hκ.star_idem_mul_apply hP i.1]
     have h_comm : γ • star (idem P : 𝔸f E) • x = star (idem P : 𝔸f E) • γ • x := mulVec_smul ..
-    rw [DistribSMul.toAddMonoidHom_apply, latticeUnitary_smul, h_scaled, smul_neg, h_comm, hx,
-      smul_neg, neg_neg, star_idem_smul_neighbourTranslation]
+    rw [latticeUnitary_smul, h_scaled, smul_neg, h_comm, hx, smul_neg, neg_neg,
+      star_idem_smul_neighbourTranslation]
 
 /-- Let `N = π π̄` with `π` a uniformiser on `P` and a unit elsewhere, and let `P` be disjoint from
 its conjugate (`IsSplitSquarefree`). An adele is integral at `P` if its product with `idem P`,
