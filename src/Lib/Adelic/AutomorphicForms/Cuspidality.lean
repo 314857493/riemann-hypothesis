@@ -729,11 +729,11 @@ lemma dist_conj_one_le [Nonempty n] (z x : GInf E s) :
       gcongr
       exacts [(le_prod_opNorm z).2 w, dist_le_pi_dist x 1 w]
 
-/-- The product over the infinite places of the operator norms is submultiplicative. -/
-lemma prod_opNorm_mul_le (z v : GInf E s) :
-    ∏ w : InfinitePlace E, ‖((z * v) w : Matrix n n ℂ)‖ ≤
-      (∏ w : InfinitePlace E, ‖(z w : Matrix n n ℂ)‖) *
-        ∏ w : InfinitePlace E, ‖(v w : Matrix n n ℂ)‖ := by
+/-- The product of operator norms is submultiplicative on a finite family of unitary groups. -/
+lemma prod_opNorm_mul_le {ι : Type} [Fintype ι] (z v : ι → USign s) :
+    ∏ w : ι, ‖((z * v) w : Matrix n n ℂ)‖ ≤
+      (∏ w : ι, ‖(z w : Matrix n n ℂ)‖) *
+        ∏ w : ι, ‖(v w : Matrix n n ℂ)‖ := by
   rw [← Finset.prod_mul_distrib]
   gcongr with w
   exact norm_mul_le _ _
