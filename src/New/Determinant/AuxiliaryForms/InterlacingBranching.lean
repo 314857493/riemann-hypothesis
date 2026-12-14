@@ -226,7 +226,7 @@ property comes from one property of `b` together with `A`: `b` turns `diag (g, u
 power of `u`, and `A` is invariant under `g`; Cauchy–Schwarz for `A` and the norm bound for `b`
 give the norm bound; and multiplicity one for `b` makes the period integral a multiple of the
 pairing. -/
-private lemma isBranchingPairing_mul [DecidableEq n'] [DecidableEq n] [Nonempty n]
+private lemma isBranchingPairing_mul [DecidableEq n'] [DecidableEq n]
     {κ₀ γ κ₁ : InfinitePlace E → ℕ → ℕ} {e₀ : InfinitePlace E → ℤ}
     {l : InfinitePlace E → n → ℤ} {l' : InfinitePlace E → n' → ℤ}
     {σ : n ⊕ Unit ≃ n'} (hσ : ((1 : n → ℤˣ) ⊕ᵥ (1 : Unit → ℤˣ)) ∘ σ.symm = 1)
