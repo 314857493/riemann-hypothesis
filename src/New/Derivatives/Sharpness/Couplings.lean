@@ -1,6 +1,6 @@
 module
 
-import TauCeti.NumberTheory.Padics.Coupling.Substitution
+public import TauCeti.NumberTheory.Padics.Coupling.Substitution
 import TauCeti.RingTheory.Derivation.Basic
 public import New.Derivatives.Sharpness.LeastValuation
 public import New.Derivatives.Divisibility.NormalForm
@@ -282,14 +282,13 @@ lemma IsCouplingFamily.norm_coeff_powerDegree {pr : ℕ → Φ → Φ} {Φ₀ : 
 /-- The coefficients of the substitution `z_0 = δ_0 z' + z''`, `z_c = δ_c z'` for `c ≠ 0`, in two
 copies `z'`, `z''` of the variables. -/
 noncomputable def couplingSubst {R : Type} [CommRing R] {n : ℕ} (δ : Fin (n + 1) → R)
-    (c : Fin (n + 1)) : Fin 2 → R :=
-  ![δ c, if c = 0 then 1 else 0]
+    (c : Fin (n + 1)) : Fin 2 → R := TauCeti.couplingSubst δ 0 c
 
 /-- The coefficients of `couplingSubst δ` are integral if the `δ_c` are. -/
 lemma norm_couplingSubst_le_one {n : ℕ} {δ : Fin (n + 1) → ℂ_[p]}
     (hδ : ∀ c : Fin (n + 1), ‖δ c‖ ≤ 1) (c : Fin (n + 1)) (k : Fin 2) :
-    ‖couplingSubst δ c k‖ ≤ 1 := by
-  fin_cases k <;> simp [couplingSubst, hδ, apply_ite (‖·‖), ite_le_one]
+    ‖couplingSubst δ c k‖ ≤ 1 :=
+  TauCeti.nnNorm_couplingSubst_le_one (δ := δ) (c := c) (hδ c) (by simp) 0 k
 
 /-- Let `δ 0 = 1` and let `G = ∏_c copySubst (couplingSubst δ c) F`, that is,
 `G(z', z'') = F(z' + z'') ∏_(c ≠ 0) F(δ_c z')` in two copies `z'`, `z''` of the variables. Only the
@@ -303,9 +302,8 @@ lemma pderiv_prod_copySubst_couplingSubst {X R : Type} [Fintype X] [CommRing R] 
   have h_first : couplingSubst δ 0 = 1 := by
     simp [funext_iff, Fin.forall_fin_two, couplingSubst, hδ]
   rw [← h_first]
-  simpa only [TauCeti.couplingSubst_def, couplingSubst] using
-    TauCeti.pderiv_prod_copySubst_couplingSubst_of_pderiv_eq_mul δ
-      (Finset.mem_univ (0 : Fin (n + 1))) (F := fun _ ↦ F) hF
+  exact TauCeti.pderiv_prod_copySubst_couplingSubst_of_pderiv_eq_mul δ
+    (Finset.mem_univ (0 : Fin (n + 1))) (F := fun _ ↦ F) hF
 
 omit [Fintype Φ] in
 /-- The monomial `z' ^ ν'` times the product, over `τ ∈ Φ₀`, of `j τ` copies of `z''_(τ⁺)`, where
