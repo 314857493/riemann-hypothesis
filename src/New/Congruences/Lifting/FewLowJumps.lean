@@ -835,11 +835,10 @@ then the jumps of the Tate dual side are at most `(p - 3) a`. -/
 lemma tateDualSide_jump_le {k : KummerChart Γ} {O : k.Coeffs} {S : k.PairingSide O} {a η W : ℕ}
     {b : Letter → ℕ} {ε : Letter → ℤˣ}
     (hb_le : ∀ i : Letter, b i + W + η ≤ (p - 3) * a) (hb_gt : ∀ i : Letter, 2 * (a + η + W) < b i)
-    (hS_window : ∀ i : Letter, FitsWindows η (ε i) (b i) W (S.jumpSet i))
     {T : PairingSide O} (P : SidePairing T S)
-    (hT_window : ∀ j : Letter, FitsWindows η (-ε j) (b j) W (T.jumpSet j)) (j : Letter) (u : ℤ)
-    (hu : u ∈ P.tateDualSide.jumpSet j) : u ≤ ((p - 3) * a : ℕ) := by
-  have h := tateDualSide_jump_near P (hT_window j) (hS_window j) hu
+    (h_window : ∀ j : Letter, FitsOppositeWindows η (ε j) (b j) W (T.jumpSet j) (S.jumpSet j))
+    (j : Letter) (u : ℤ) (hu : u ∈ P.tateDualSide.jumpSet j) : u ≤ ((p - 3) * a : ℕ) := by
+  have h := tateDualSide_jump_near P (h_window j) hu
   simp only [abs_eq_max_neg] at h
   grind [hb_le j, hb_gt j]
 
@@ -852,8 +851,8 @@ of the dual point and `min (-u) (e (2a + η) u)` of the move and of the depth
 `negativeWindowDepth a η W β' 1 v` of the resting point is positive. -/
 lemma improvedOrders_add_negativeWindowDepth_one_pos {a η W : ℕ} {σ : ℤˣ} {β β' : ℕ}
     {U V : Finset ℤ}
-    {u v : ℤ} (h_far : 2 * (a + η + W) < β) (hU_window : FitsWindows η (-σ) β W U) (hu : u ∈ U)
-    (hV_window : FitsWindows η σ β W V) (hv : v ∈ V) :
+    {u v : ℤ} (h_far : 2 * (a + η + W) < β) (h_window : FitsOppositeWindows η σ β W U V)
+    (hu : u ∈ U) (hv : v ∈ V) :
     0 < improvedOrders (raisedOrdersAtZero (-a)) (raisedOrdersAtZero a) 0 (-u - v - 1) +
       min (-u) (improvedOrders (raisedOrdersAtZero (-a)) (raisedOrdersAtZero (2 * a + η)) 0 u) +
       negativeWindowDepth a η W β' 1 v := by
@@ -868,7 +867,7 @@ lemma improvedOrders_add_negativeWindowDepth_one_pos {a η W : ℕ} {σ : ℤˣ}
   obtain hv_low | ⟨hv_far, hu_low⟩ | ⟨hv_far, hu_far, h_close⟩ :
       (-η ≤ v ∧ v ≤ η) ∨ ((β ≤ v ∨ β ≤ -v) ∧ -η ≤ u ∧ u ≤ η) ∨
         (β ≤ v ∨ β ≤ -v) ∧ (β ≤ u ∨ β ≤ -u) ∧ -W ≤ u + v ∧ u + v ≤ W := by
-    grind [hU_window u hu, hV_window v hv, Units.val_neg]
+    grind [h_window.1 u hu, h_window.2 v hv, Units.val_neg]
   · have h_depth : negativeWindowDepth a η W β' 1 v = W + 1 - v + 2 * a := by
       simp [negativeWindowDepth, abs_le, hv_low]
     have h_dual_ge : -a - (-u - v - 1) ≤ dualExp := by omega
@@ -892,10 +891,10 @@ components in the lattices of `T` and `S` of `φ x₀ - x` and `g • x' - x'` i
 `W(𝔪^♭)`, the Witt vectors of the maximal ideal of the tilt. -/
 lemma isSafeMoveFst_of_negativeWindowDepth {k : KummerChart Γ} {O : k.Coeffs} {S : k.PairingSide O}
     (hk : k.IsUnramified) (hp : 5 ≤ p) {a η W : ℕ} {b : k.Letter → ℕ} {ε : k.Letter → ℤˣ}
-    (hb : ∀ j : k.Letter, IsGenericWindow p a η W (b j))
-    (hS_window : ∀ j : k.Letter, FitsWindows η (ε j) (b j) W (S.jumpSet j))
-    (hη : 1 ≤ η) {T : k.PairingSide O} (P : T.SidePairing S)
-    (hT_window : ∀ j : k.Letter, FitsWindows η (-ε j) (b j) W (T.jumpSet j)) {c : T.paramLattice}
+    (hb : ∀ j : k.Letter, IsGenericWindow p a η W (b j)) (hη : 1 ≤ η) {T : k.PairingSide O}
+    (P : T.SidePairing S)
+    (h_window : ∀ j : k.Letter,
+      FitsOppositeWindows η (ε j) (b j) W (T.jumpSet j) (S.jumpSet j)) {c : T.paramLattice}
     {d : S.paramLattice} {i : k.Letter} {o' : ℕ → ℤ → ℤ} {x₀ x : T.extensionLattice.Ambient}
     {x' : S.extensionLattice.Ambient}
     (hx : x ∈ T.pointsOver c i 0
@@ -916,10 +915,10 @@ lemma isSafeMoveFst_of_negativeWindowDepth {k : KummerChart Γ} {O : k.Coeffs} {
       1 (i.stepBack 1) 0 a a
       (by
         simpa only [zero_add] using
-          tateDualSide_jump_le (fun j ↦ (hb j).le) (fun j ↦ (hb j).far) hS_window P hT_window)
+          tateDualSide_jump_le (fun j ↦ (hb j).le) (fun j ↦ (hb j).far) P h_window)
       fun u hu y hy_ge hy_lt ↦ ?_
     rw [mem_twoWindows_union_iff]
-    have h := tateDualSide_jump_near P (hT_window _) (hS_window _) hu
+    have h := tateDualSide_jump_near P (h_window _) hu
     simp only [abs_eq_max_neg] at h
     omega
   have h_anti (l : ℕ) : Antitone (z l) := fun u v h_le ↦ by
@@ -937,11 +936,10 @@ lemma isSafeMoveFst_of_negativeWindowDepth {k : KummerChart Γ} {O : k.Coeffs} {
     change 0 < 0 + min (o 0 u) 0 + (b i + W + a + η)
     have h_far : 2 * (a + η + W) < b i := (hb i).far
     simp only [o, improvedOrders, raisedOrdersAtZero, ite_true]
-    obtain h_low | h_pos | h_neg := low_or_far_of_fitsWindows (hT_window i) hu <;> omega
+    obtain h_low | h_pos | h_neg := low_or_far_of_fitsWindows (h_window i).1 hu <;> omega
   · change 0 < z 0 (-u - v - 1) + min (o (0 + 1) u) (o 0 u) + negativeWindowDepth a η W (b i) 1 v
     rw [show o (0 + 1) u = -u from h_standard _ _ 0 u]
-    exact improvedOrders_add_negativeWindowDepth_one_pos (hb _).far (hT_window _) hu
-      (hS_window _) hv
+    exact improvedOrders_add_negativeWindowDepth_one_pos (hb _).far (h_window _) hu hv
   · -- At the higher levels the three orders are the standard ones.
     change 0 < z (m + 1) (-u - v - 1) + min (o (m + 2) u) (o (m + 1) u) + -v
     simp only [z, o, h_standard]
@@ -1004,11 +1002,10 @@ and `S.cocycleMap d` is a continuous coboundary (`P.IsScaledCupCoboundary 0 c d`
 private lemma isScaledCupCoboundary_of_mem_deepConstants {k : KummerChart Γ} {O : k.Coeffs}
     {S : k.PairingSide O} (hk : k.IsUnramified) (hp : 5 ≤ p) {a η W : ℕ}
     {b : k.Letter → ℕ} {ε : k.Letter → ℤˣ}
-    (hb : ∀ i : k.Letter, IsGenericWindow p a η W (b i))
-    (h_window : ∀ i : k.Letter, FitsWindows η (ε i) (b i) W (S.jumpSet i)) (hη : 1 ≤ η)
-    {T : k.PairingSide O} (P : T.SidePairing S) (c : T.paramLattice)
-    (hT_window : ∀ i : k.Letter, FitsWindows η (-ε i) (b i) W (T.jumpSet i))
-    {d : S.paramLattice}
+    (hb : ∀ i : k.Letter, IsGenericWindow p a η W (b i)) (hη : 1 ≤ η) {T : k.PairingSide O}
+    (P : T.SidePairing S) (c : T.paramLattice)
+    (h_window : ∀ i : k.Letter,
+      FitsOppositeWindows η (ε i) (b i) W (T.jumpSet i) (S.jumpSet i)) {d : S.paramLattice}
     (hd : d ∈ ⨅ i : k.Letter,
       (S.deepConstants i 0 (fewLowJumpsDepth a η W (b i) (ε i))).comap (S.constantAt i)) :
     P.IsScaledCupCoboundary 0 c d := by
@@ -1027,37 +1024,37 @@ private lemma isScaledCupCoboundary_of_mem_deepConstants {k : KummerChart Γ} {O
         (raisedOrdersAtZero (2 * a + η)) := by
     simpa only [Set.Nonempty, Nat.sub_zero] using
       pointsOver_raisedOrdersAtZero_nonempty_of_fitsWindows hk hp (fun j ↦ (hb j).le)
-        (fun j ↦ (hb j).gap) hT_window 0 c
+        (fun j ↦ (hb j).gap) (fun j ↦ (h_window j).1) 0 c
   have h_kill (i : Letter) : P.tateDualSide.KillsCokernel i 0 a :=
     killsCokernel_of_isUnramified 0 a
       (by
         simpa only [zero_add] using
-          tateDualSide_jump_le (fun j ↦ (hb j).le) (fun j ↦ (hb j).far) h_window P hT_window) hk hp
+          tateDualSide_jump_le (fun j ↦ (hb j).le) (fun j ↦ (hb j).far) P h_window) hk hp
   choose x hx using h_left
   choose x' hx' using h_right
   -- No jump of `T` lies in `[-a, -η)`, so its points have a pole of order at most `η`.
   have hx_plain (i : Letter) : x i ∈ T.pointsOver c i 0 (raisedOrdersAtZero (-η))
     (plainDepth a η 1 0) := by
-    refine mem_pointsOver_plainDepth_of_fitsWindows (hT_window i)
+    refine mem_pointsOver_plainDepth_of_fitsWindows (h_window i).1
       (.inr (by have := (hb i).far; omega)) (hx i) fun l u ↦ ?_
     grind [plainDepth, standardDepth, raisedOrdersAtZero]
   have hx'_standard (i : Letter) : x' i ∈ S.standardPoints d i 0 a η 1 :=
-    mem_standardPoints_of_fewLowJumpsDepth (hb i).far (h_window i) (hx' i)
+    mem_standardPoints_of_fewLowJumpsDepth (hb i).far (h_window i).2 (hx' i)
   refine P.isScaledCupCoboundary_of_stops_at_all_letters x x' h_kill
     (fun i ↦ mem_standardPoints_of_plainDepth (hx_plain i)) hx'_standard (fun i ↦ ?_) le_rfl
   obtain hε | hε := units_eq_one_or (ε i)
   · have h_down : ∀ u ∈ T.jumpSet i, u ≤ η :=
-      jump_le_of_fitsWindows (hT_window i) (.inl (neg_inj.2 hε))
-    have h_up : ∀ u ∈ S.jumpSet i, -η ≤ u := neg_le_jump_of_fitsWindows (h_window i) (.inl hε)
+      jump_le_of_fitsWindows (h_window i).1 (.inl (neg_inj.2 hε))
+    have h_up : ∀ u ∈ S.jumpSet i, -η ≤ u := neg_le_jump_of_fitsWindows (h_window i).2 (.inl hε)
     exact .inl (P.exists_mem_stopPoints_isSafeMoveSnd one_pos (h_kill i)
       (forall_mem_U_stepBack_of_lt_one h_down)
       (forall_mem_U_stepBack_of_lt_one h_up) (hx_plain i) (hx'_standard i) (hx' (i.stepBack 1)))
-  · have h_down : ∀ u ∈ S.jumpSet i, u ≤ η := jump_le_of_fitsWindows (h_window i) (.inl hε)
+  · have h_down : ∀ u ∈ S.jumpSet i, u ≤ η := jump_le_of_fitsWindows (h_window i).2 (.inl hε)
     have hx'_deep : x' i ∈ S.pointsOver d i 0 (raisedOrdersAtZero 0)
       (negativeWindowDepth a η W (b i)) := by
       simpa [δ, fewLowJumpsDepth, hε] using hx' i
     have h_safe : P.IsSafeMoveFst 0 (FrobGroup.φ ^ 1 • x (i.stepBack 1) - x i) (x' i) :=
-      isSafeMoveFst_of_negativeWindowDepth hk hp hb h_window hη P hT_window (hx i)
+      isSafeMoveFst_of_negativeWindowDepth hk hp hb hη P h_window (hx i)
         (hx (i.stepBack 1)) hx'_deep
     exact .inr ⟨x' i, mem_stopPoints_of_down one_pos (forall_mem_U_stepBack_of_lt_one h_down)
       (hx'_standard i), h_safe⟩
@@ -1100,7 +1097,8 @@ lemma exists_relLength_le_and_isScaledCupCoboundary {k : KummerChart Γ} {O : k.
   ⟨⨅ i : Letter, (S.deepConstants i 0 (fewLowJumpsDepth a η W (b i) (ε i))).comap (S.constantAt i),
     relLength_iInf_comap_deepConstants_le hk hp hb h_window hn_low hr_all,
     fun _ P c hT_window _ hd ↦
-      isScaledCupCoboundary_of_mem_deepConstants hk hp hb h_window hη P c hT_window hd⟩
+      isScaledCupCoboundary_of_mem_deepConstants hk hp hb hη P c
+        (fun i ↦ ⟨hT_window i, h_window i⟩) hd⟩
 
 end New.Lift.KummerChart.PairingSide
 

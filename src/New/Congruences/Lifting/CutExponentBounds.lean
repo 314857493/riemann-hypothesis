@@ -10,8 +10,8 @@ import New.Congruences.Lifting.SafeMoves
 
 This file concerns two paired sides `S`, `S'` over a Kummer chart, whose distinguished element is
 written `E`. Letters `i : k.Letter` are permuted by Frobenius `k.letterFrob`. The jumps
-`S.jumpSet i`, `S'.jumpSet i` lie in `[-η, η] ∪ ∓ε i • [β i, β i + V]` (`New.Lift.FitsWindows`),
-with opposite far windows, and `V + 4η ≤ W`. A cut a bounded number of letters back from each
+`S.jumpSet i`, `S'.jumpSet i` lie in `[-η, η] ∪ ∓ε i • [β i, β i + V]`, with opposite far windows
+(`New.Lift.FitsOppositeWindows`), and `V + 4η ≤ W`. A cut a bounded number of letters back from each
 letter then gives the bound for the exponent in `New.Lift.Pairing.IsScaledCupCoboundary`; two
 choices of cuts treat the cases of two sizes of far windows: one where the thick letters, those
 with the larger size, are sparse (`New.Lift.KummerChart.IsSparse`), and one where they form any
@@ -480,29 +480,31 @@ lemma ruleBound_le_inf_add_longGapDepth {η l l₀ t r s a : ℕ} {u : ℤ} (ht 
   omega
 
 /-- Let the side `R`, which moves first to a stop and rests there, have jumps in `[-η, η]` and in
-far windows `σ j • [β j, β j + V]`, and let the other side `R'` have those of signs `-σ`. Let
-`η ≥ 1`, `V + 4 η ≤ W`, `s i + W ≤ p n`, let the size conditions hold, and let the letter
-`l ≤ 2 J + 1` steps before `i` be a cut at which the cokernel is killed, followed by a long gap with
-pivot `i.stepBack t` where `σ` is `-1`. Let the far windows at the levels `a ≠ t` below `l` be small
-or of the sign opposite to that at the pivot. Then `R` has a point `q` over `p ^ H c` for any
-`H ≥ 6 κ`, with orders `stopOrders η l` and depth `longGapDepth l t (2 b)` that has this property:
-`R'` moves from `φ ^ l` of its standard point at that cut, whose own cut before is any `l₀` letters
-back, to its standard point at `i`, so the move has the minimum of the two systems `cutOrders`; at
-each jump `u` of `R'` this order and the depth at any `v` add up to at least `ruleBound l 0`. -/
+far windows `σ j • [β j, β j + V]`, and let the other side `R'` have those of signs `-σ`
+(`FitsOppositeWindows`, with `R'` first). Let `η ≥ 1`, `V + 4 η ≤ W`, `s i + W ≤ p n`, let the size
+conditions hold, and let the letter `l ≤ 2 J + 1` steps before `i` be a cut at which the cokernel is
+killed, followed by a long gap with pivot `i.stepBack t` where `σ` is `-1`. Let the far windows at
+the levels `a ≠ t` below `l` be small or of the sign opposite to that at the pivot. Then `R` has a
+point `q` over `p ^ H c` for any `H ≥ 6 κ`, with orders `stopOrders η l` and depth
+`longGapDepth l t (2 b)` that has this property: `R'` moves from `φ ^ l` of its standard point at
+that cut, whose own cut before is any `l₀` letters back, to its standard point at `i`, so the move
+has the minimum of the two systems `cutOrders`; at each jump `u` of `R'` this order and the depth at
+any `v` add up to at least `ruleBound l 0`. -/
 lemma exists_mem_pointsOver_ruleBound_le_of_isLongGap {ε : k.Letter → ℤˣ} {s β : k.Letter → ℕ}
     {η V W X δ κ H b n J s₀ G ω : ℕ} {R R' : PairingSide O} {σ : k.Letter → ℤˣ} (hη : 1 ≤ η)
-    (hW : V + 4 * η ≤ W) (hR : ∀ i : k.Letter, FitsWindows η (σ i) (β i) V (R.jumpSet i))
+    (hW : V + 4 * η ≤ W)
+    (h_window : ∀ i : k.Letter, FitsOppositeWindows η (σ i) (β i) V (R'.jumpSet i) (R.jumpSet i))
     (h_sizes : k.CutSizes s β W X δ κ b n J s₀ G) (hH : 6 * κ ≤ H) {i : k.Letter}
     (h_shift : s i + W ≤ p * n)
     {l l₀ t : ℕ} (hl : l ≤ 2 * J + 1) (h_cut : (i.stepBack l).IsKillingCut s β W J G s₀ κ)
     (h_gap : i.IsLongGap ε s β η V J s₀ ω l t) (h_pivot : σ (i.stepBack t) = -1)
-    (hR' : ∀ i : k.Letter, FitsWindows η (-σ i) (β i) V (R'.jumpSet i))
     (h_sign : ∀ a < l, a ≠ t →
       σ (i.stepBack a) ≠ σ (i.stepBack t) ∨ β (i.stepBack a) + V ≤ η) (c : R.paramLattice) :
     ∃ q ∈ R.pointsOver c i H (stopOrders η l) (longGapDepth l t (2 * b)),
       ∀ a : ℕ, ∀ u ∈ R'.jumpSet (i.stepBack a), ∀ v : ℤ, ruleBound l 0 a (u + v) ≤
         (cutOrders (s i) η l ⊓ JumpLattice.shiftedOrders l 0 (cutOrders 0 η l₀)) a u +
           longGapDepth l t (2 * b) a v := by
+  obtain ⟨hR', hR⟩ := forall_and.1 h_window
   have ht : t < l := by grind [h_gap.pivot_add]
   have h_far : β (i.stepBack t) + s (i.stepBack t) + W ≤ 2 * b := h_sizes.far_le _
   have h_opposite (a : ℕ) (ha : a < l) (hat : a ≠ t) :
@@ -531,8 +533,7 @@ side moves from `φ ^ l` of its point at `i.stepBack l` to its point at `i`, and
 `p ^ κ` times its pairing with all `g • q - q` (`q` the stop) lies in the image of `W(𝔪^♭)`. -/
 lemma SidePairing.exists_stop_of_isLongGap {ε : k.Letter → ℤˣ} {s β : k.Letter → ℕ}
     {η V W X δ κ e H b n J s₀ G ω : ℕ} (h : S.SidePairing S') (hη : 1 ≤ η) (hW : V + 4 * η ≤ W)
-    (hU : ∀ i : k.Letter, FitsWindows η (-ε i) (β i) V (S.jumpSet i))
-    (hU' : ∀ i : k.Letter, FitsWindows η (ε i) (β i) V (S'.jumpSet i))
+    (hU : ∀ i : k.Letter, FitsOppositeWindows η (ε i) (β i) V (S.jumpSet i) (S'.jumpSet i))
     (h_sizes : k.CutSizes s β W X δ κ b n J s₀ G) (hH : 6 * κ ≤ H) {i : k.Letter}
     (h_shift : s i + W ≤ p * n)
     {l l₀ t : ℕ} (hl : l ≤ 2 * J + 1) (h_cut : (i.stepBack l).IsKillingCut s β W J G s₀ κ)
@@ -551,15 +552,13 @@ lemma SidePairing.exists_stop_of_isLongGap {ε : k.Letter → ℤˣ} {s β : k.L
   · have h_sign : ∀ a < l, a ≠ t →
         -ε (i.stepBack a) ≠ -ε (i.stepBack t) ∨ β (i.stepBack a) + V ≤ η := by
       simpa only [ne_eq, neg_inj] using h_gap.sign_ne_or_far_le
-    obtain ⟨q, hq, h_rule⟩ := exists_mem_pointsOver_ruleBound_le_of_isLongGap (R' := S') (l₀ := l₀)
-      hη hW hU
-      h_sizes hH h_shift hl h_cut h_gap (neg_inj.2 hε) (by simpa only [neg_neg] using hU') h_sign c
+    obtain ⟨q, hq, h_rule⟩ := exists_mem_pointsOver_ruleBound_le_of_isLongGap (l₀ := l₀)
+      hη hW (fun j ↦ (hU j).swap) h_sizes hH h_shift hl h_cut h_gap (neg_inj.2 hε) h_sign c
     exact .inl ⟨q, mem_stopPoints_of_mem_pointsOver hq, h.isSafeMoveSnd_of_killsCokernel h_kill
       (sub_mem_kerWithOrders_of_pointsOver hx' (phi_pow_smul_mem_pointsOver hx₀')) hq
       fun a u hu v _ ↦ h_rule a u hu v⟩
-  · obtain ⟨q', hq', h_rule⟩ := exists_mem_pointsOver_ruleBound_le_of_isLongGap (R' := S) (l₀ := l₀)
-      hη hW hU'
-      h_sizes hH h_shift hl h_cut h_gap hε hU h_gap.sign_ne_or_far_le c'
+  · obtain ⟨q', hq', h_rule⟩ := exists_mem_pointsOver_ruleBound_le_of_isLongGap (l₀ := l₀)
+      hη hW hU h_sizes hH h_shift hl h_cut h_gap hε h_gap.sign_ne_or_far_le c'
     exact .inr ⟨q', mem_stopPoints_of_mem_pointsOver hq', h.isSafeMoveFst_of_killsCokernel h_kill
       (sub_mem_kerWithOrders_of_pointsOver hx (phi_pow_smul_mem_pointsOver hx₀)) hq'
       fun a u hu v _ ↦ h_rule a u hu v⟩
@@ -577,8 +576,8 @@ the sign of some `i.stepBack t`, up to small far windows, or have a long gap wit
 sides, the cup product of the cocycles of `c` and `p ^ e c'` is a coboundary. -/
 lemma SidePairing.isScaledCupCoboundary_of_cut_windows {cut : k.Letter → Prop} {ε : k.Letter → ℤˣ}
     {s β : k.Letter → ℕ} {η V W X δ κ b n J s₀ G ω e : ℕ} (h : S.SidePairing S') (hη : 1 ≤ η)
-    (hW : V + 4 * η ≤ W) (hU : ∀ i : k.Letter, FitsWindows η (-ε i) (β i) V (S.jumpSet i))
-    (hU' : ∀ i : k.Letter, FitsWindows η (ε i) (β i) V (S'.jumpSet i))
+    (hW : V + 4 * η ≤ W)
+    (h_window : ∀ i : k.Letter, FitsOppositeWindows η (ε i) (β i) V (S.jumpSet i) (S'.jumpSet i))
     (h_sizes : k.CutSizes s β W X δ κ b n J s₀ G) (h_shift : ∀ i : k.Letter, s i + W ≤ p * n)
     (h_killing : ∀ i : k.Letter, cut i → i.IsKillingCut s β W J G s₀ κ)
     (h_cut_before : ∀ i : k.Letter, ∃ l ∈ Set.Ioc 0 (2 * J + 1), cut (i.stepBack l))
@@ -586,6 +585,7 @@ lemma SidePairing.isScaledCupCoboundary_of_cut_windows {cut : k.Letter → Prop}
       i.HasSignBefore ε β η V l (ε (i.stepBack t)) ∨ i.IsLongGap ε s β η V J s₀ ω l t)
     (he : 13 * κ ≤ e) (c : S.paramLattice) (c' : S'.paramLattice) :
     h.IsScaledCupCoboundary e c c' := by
+  obtain ⟨hU, hU'⟩ := forall_and.1 h_window
   -- Apply the walk. At each cut both sides get a standard point over `p ^ (6 κ)`. The side whose
   -- far window at the pivot is negative leads; its stop is its own point at a plain cut, and comes
   -- from the long gap at the other cuts.
@@ -601,7 +601,7 @@ lemma SidePairing.isScaledCupCoboundary_of_cut_windows {cut : k.Letter → Prop}
       le_of_not_gt fun ha_lt ↦ (hl_nearest i).not_cut a ⟨ha_pos, ha_lt⟩ ha_cut⟩
   have h_kill (i : k.Letter) (hi : cut i) : h.tateDualSide.KillsCokernel i κ (s i) := by
     refine killsCokernel_of_isKillingCut h_sizes (fun j w hw ↦ ?_) (h_killing i hi)
-    have h_near := tateDualSide_jump_near h (hU j) (hU' j) hw
+    have h_near := tateDualSide_jump_near h (h_window j) hw
     simp only [abs_eq_max_neg] at h_near
     omega
   -- The standard points of a side `R`; they also have the depth that a plain cut asks.
@@ -624,15 +624,17 @@ lemma SidePairing.isScaledCupCoboundary_of_cut_windows {cut : k.Letter → Prop}
     (fun i hi ↦ mem_standardPoints_of_plainDepth (hx'_plain i hi)) (fun i hi ↦ ?_) (by omega)
   have h_before : cut (i.stepBack (l i)) := (hl_nearest i).cut_stepBack
   obtain ⟨t, h_plain | h_long⟩ := h_gap i (l i) (hl_nearest i)
-  · exact h.exists_stop_of_aligned_windows hU hU' (hl_nearest i).pos (h_kill i hi) h_plain
-      (hx_plain i hi) (hx'_plain i hi) (hx_plain _ h_before) (hx'_plain _ h_before)
+  · exact h.exists_stop_of_aligned_windows h_window (hl_nearest i).pos
+      (h_kill i hi) h_plain (hx_plain i hi) (hx'_plain i hi) (hx_plain _ h_before)
+      (hx'_plain _ h_before)
   · -- The cut before a long gap has shift `0`.
     have h_kill_before := h_kill _ h_before
     have hx_before := hx _ h_before
     have hx'_before := hx' _ h_before
     rw [h_long.shift_eq_zero] at h_kill_before hx_before hx'_before
-    exact h.exists_stop_of_isLongGap hη hW hU hU' h_sizes le_rfl (h_shift i) (hl_le i)
-      (h_killing _ h_before) h_kill_before h_long (hx i hi) (hx' i hi) hx_before hx'_before
+    exact h.exists_stop_of_isLongGap hη hW h_window h_sizes le_rfl (h_shift i)
+      (hl_le i) (h_killing _ h_before) h_kill_before h_long (hx i hi) (hx' i hi) hx_before
+      hx'_before
 
 /-- The size conditions `CutSizes` of the scheme of cuts (letters at which the exponent bound is
 anchored) with all shifts `0`, for far windows of the jumps that start at `β i ≤ max b W` at each
@@ -786,8 +788,8 @@ Then for `c` in `S.paramLattice` and `c'` in `S'.paramLattice`, the cup product 
 `H ≥ 156 (δ + (J + 1) X) + 13` (`IsScaledCupCoboundary`). -/
 lemma SidePairing.isScaledCupCoboundary_sparse_thick {T : k.Letter → Prop} [DecidablePred T]
     {ε : k.Letter → ℤˣ} {η V X δ b J G : ℕ} (h : S.SidePairing S') (hη : 1 ≤ η)
-    (hU : ∀ i : k.Letter, FitsWindows η (-ε i) (if T i then b else G) V (S.jumpSet i))
-    (hU' : ∀ i : k.Letter, FitsWindows η (ε i) (if T i then b else G) V (S'.jumpSet i))
+    (hU : ∀ i : k.Letter,
+      FitsOppositeWindows η (ε i) (if T i then b else G) V (S.jumpSet i) (S'.jumpSet i))
     (hG : G + V ≤ η) (hJ : 1 ≤ J) (h_sparse : k.IsSparse T J)
     (h_unramified_or_constSign : k.IsUnramified ∧ 7 ≤ p ∧ 10 * p ^ J * η ≤ b ∨
       (∀ i i' : k.Letter, ε i = ε i') ∧ 8 * k.e ≤ p ^ (J + 1))
@@ -827,8 +829,9 @@ lemma SidePairing.isScaledCupCoboundary_sparse_thick {T : k.Letter → Prop} [De
       fun _ ↦ h_nearest.eq_zero_or_add_eq_of_hasThinSuccessors h_sparse
   -- The sparse cut requires the exponent 13κ.
   have h_exponent : 13 * κ ≤ H := by dsimp only [κ]; omega
-  exact h.isScaledCupCoboundary_of_cut_windows hη hW hU hU' h_sizes (fun _ ↦ h_width) h_killing
-    (Letter.exists_hasThinSuccessors_stepBack h_sparse) h_gap h_exponent c c'
+  exact h.isScaledCupCoboundary_of_cut_windows hη hW hU h_sizes
+    (fun _ ↦ h_width) h_killing (Letter.exists_hasThinSuccessors_stepBack h_sparse) h_gap
+    h_exponent c c'
 
 /-- The size conditions `CutSizes` of the scheme of cuts with `J = 1`, on an unramified chart with
 `p ≥ 7`. Here `β i` is the start of the far window of the jumps at the letter `i` and `s i` its
@@ -997,8 +1000,8 @@ opposite far windows of signs `∓ε i` and width `V`, which start at `b` at the
 is a coboundary for any `H ≥ 312 (5 K + ⌊log_p (2 (b + W))⌋) + 13`. -/
 lemma SidePairing.isScaledCupCoboundary_any_pattern {T : k.Letter → Prop} [DecidablePred T]
     {ε : k.Letter → ℤˣ} {η V W b G K : ℕ} (h : S.SidePairing S') (hη : 1 ≤ η) (hW : V + 4 * η ≤ W)
-    (hU : ∀ i : k.Letter, FitsWindows η (-ε i) (if T i then b else G) V (S.jumpSet i))
-    (hU' : ∀ i : k.Letter, FitsWindows η (ε i) (if T i then b else G) V (S'.jumpSet i))
+    (hU : ∀ i : k.Letter,
+      FitsOppositeWindows η (ε i) (if T i then b else G) V (S.jumpSet i) (S'.jumpSet i))
     (hk : k.IsUnramified) (hp : 7 ≤ p) (hG_pos : 0 < G) (hGb : G ≤ b) (hbK : b < K * p ^ 2)
     (hGK : 2 * G < K * p) (hWK : W ≤ K) {H : ℕ} (hH : 312 * (5 * K + p.log (2 * (b + W))) + 13 ≤ H)
     (c : S.paramLattice) (c' : S'.paramLattice) :
@@ -1042,8 +1045,8 @@ lemma SidePairing.isScaledCupCoboundary_any_pattern {T : k.Letter → Prop} [Dec
       h_cut_thick h_cut_thin_succ hG_pos hbK hW hWK⟩
   -- Substituting X into 13κ gives the stated bound on H.
   have h_exponent : 13 * κ ≤ H := by dsimp only [κ, X]; omega
-  exact h.isScaledCupCoboundary_of_cut_windows hη hW hU hU' h_sizes h_shift h_killing h_cut_before
-    h_gap h_exponent c c'
+  exact h.isScaledCupCoboundary_of_cut_windows hη hW hU h_sizes
+    h_shift h_killing h_cut_before h_gap h_exponent c c'
 
 end PairingSide
 
