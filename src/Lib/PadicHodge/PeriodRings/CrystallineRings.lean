@@ -343,17 +343,14 @@ lemma thetaBPlus_ainf : thetaBPlus a = (theta a).val :=
 /-- The map `thetaBPlus` : B⁺ → ℂ_p is onto. It is Fontaine's θ on the period ring B⁺ = A[1/p],
 where A is `Amax`, and it extends θ on `Amax`. -/
 lemma thetaBPlus_surjective : Surjective thetaBPlus := by
-  -- Write `x = a / p ^ n` with `a` in `OC` and lift `a` to `b` along `theta`; then `b / p ^ n` maps
-  -- to `x`.
-  refine (lift_surjective_iff _).2 fun x ↦ ?_
-  obtain ⟨n, a, ha⟩ : ∃ (n : ℕ) (a : OC),
-      x * algebraMap OC ℂ_[p] (p : OC) ^ n = algebraMap OC ℂ_[p] a :=
-    surj (p : OC) x
-  obtain ⟨b, rfl⟩ : ∃ b : Ainf, theta b = a := theta_surjective a
-  let d : Submonoid.powers (p : Amax) := ⟨p ^ n, n, rfl⟩
-  have h_frac : x * OC.toPadicIntAlgHom thetaAmax d = OC.toPadicIntAlgHom thetaAmax b := by
-    simpa [d] using ha
-  exact ⟨((b : Amax), d), h_frac⟩
+  -- Surjectivity of Fontaine's θ extends to A, then passes to the localizations at p.
+  have : IsLocalization.Away (thetaAmax (p : Amax)) ℂ_[p] := by
+    rw [map_natCast]
+    infer_instance
+  refine map_surjective_of_surjective (.powers (p : Amax)) BPlus ℂ_[p] (g := thetaAmax) ?_
+  intro a
+  obtain ⟨b, rfl⟩ := theta_surjective a
+  exact ⟨b, thetaAmax_algebraMap b⟩
 
 end New.Period
 
