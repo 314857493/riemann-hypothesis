@@ -431,6 +431,11 @@ private lemma phi_smul_oneTmul (x : WittCFlat) :
     φ • oneTmul (Γ := Γ) m x = oneTmul m (frobenius x) :=
   (DiagTensor.smul_mk ..).trans (by simp [oneTmul, phi_smul_wittCFlat])
 
+/-- The Artin–Schreier difference on `x ⊗ 1` comes from the Witt-vector factor. -/
+private lemma phi_smul_oneTmul_sub (x : WittCFlat) :
+    φ • oneTmul (Γ := Γ) m x - oneTmul m x = oneTmul m (frobenius x - x) := by
+  rw [phi_smul_oneTmul, oneTmul_sub_oneTmul]
+
 /-- A constant `1 ⊗ c`, for `c` in `ℤ_p`, is `c ⊗ 1`. -/
 private lemma mk_one_mk_eq_oneTmul (c : ℤ_[p]) :
     .mk 1 (mk (span {(p : ℤ_[p]) ^ m}) c) =
@@ -458,7 +463,7 @@ lemma exists_eq_phi_smul_sub
     ∃ e : DiagTensor (Rep.of (charRep (QuotSpan ((p : ℤ_[p]) ^ m)) χ)), d = φ • e - e := by
   obtain ⟨x, rfl⟩ := oneTmul_surjective m d
   obtain ⟨y, rfl⟩ := artin_schreier_witt 1 x
-  exact ⟨oneTmul m y, by rw [phi_smul_oneTmul, oneTmul_sub_oneTmul, one_mul]⟩
+  exact ⟨oneTmul m y, by rw [phi_smul_oneTmul_sub, one_mul]⟩
 
 /-- If `φ d - d` lies in `W(𝔪^♭) • (1 ⊗ 1)` (`New.Lift.smallPart`), then `d` is a constant `1 ⊗ k`
 modulo that submodule. -/
@@ -468,7 +473,7 @@ lemma exists_sub_mk_one_mem_smallPart_of_phi_smul_sub_mem
     ∃ k : (Rep.of (charRep (QuotSpan ((p : ℤ_[p]) ^ m)) χ) : Type),
       d - DiagTensor.mk 1 k ∈ smallPart m := by
   obtain ⟨x, rfl⟩ := oneTmul_surjective m d
-  rw [phi_smul_oneTmul, oneTmul_sub_oneTmul, oneTmul_mem_smallPart_iff] at hd
+  rw [phi_smul_oneTmul_sub, oneTmul_mem_smallPart_iff] at hd
   obtain ⟨a, ha, h_dvd⟩ := hd
   -- `x` is a constant `c` modulo `W(𝔪)` and `p ^ m`
   obtain ⟨c, _⟩ := exists_const_of_frobenius_sub x ha h_dvd

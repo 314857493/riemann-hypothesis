@@ -37,6 +37,7 @@ Notions from other files:
 * `α` is the finite idele of the Weil data of `D.E`, `𝔞₀ = E ∩ α Ô` its lattice, `finVec x` the
   adelic vector `(0, α x)` with zero part at infinity, and `D.f` the number of infinite places
   of `D.E`.
+* `Space.IsIntegralValued ιₚ F` says that the values `F (finVec x)` are integral at `ιₚ`.
 
 ## Relation to the literature
 
@@ -258,7 +259,7 @@ lemma exists_integral_isThetaFunction_twelveTaylor_eq {P : Parameters} {p : ℕ}
       ((∏ i : J, (taylorVia ιₚ P.cmCurve.translatedY).subst
         (linearSeries (P.resolutionForms (p := p) D.towerExp w i)) ^ e b i) *
         P.cmCurve.thetaProd (P.resolutionForms D.towerExp w) c) ∧
-    (∀ x : Fin 12 × Unit → 𝔸f D.E, ‖(ιₚ (F (finVec x)) : ℂ_[p])‖ ≤ 1) ∧
+    Space.IsIntegralValued ιₚ F ∧
     IsThetaFunction (star (algebraMap P.K D.E D.piMBar) • idealLattice D.E (Fin 12 × Unit))
       (Space.entireTheta F) := by
   -- `y ^ e θ ^ c = (y θ ^ 3) ^ e θ ^ (c - 3 e)` is a monomial section of degree `c`.
@@ -275,17 +276,16 @@ lemma exists_integral_isThetaFunction_twelveTaylor_eq {P : Parameters} {p : ℕ}
 /-- Expanding a periodic vector `F ∈ 𝒮 D.twelveSpace` with integral finite values by Fourier
 inversion and decomposing each translate of the vacuum into indicator data modulo `𝔪 = (D.piM)`
 writes `D.M ^ (D.f * 12) • F` as a finite combination of `D.indicatorDatum 𝔪 y₀` with coefficients
-`selfDualAddChar (z i y₀) * c i` where `‖ιₚ (c i * vac(finVec y))‖ ≤ 1` for every `y`. -/
+`selfDualAddChar (z i y₀) * c i` where the values of `c i • vac` are integral at `ιₚ`. -/
 private lemma exists_smul_eq_sum_indicatorDatum {P : Parameters} {p : ℕ} [Fact p.Prime]
     [PadicPlace p] (D : Data P) {F : 𝒮 D.twelveSpace}
-    (hF_int : ∀ x : Fin 12 × Unit → 𝔸f D.E, ‖(ιₚ (F (finVec x)) : ℂ_[p])‖ ≤ 1)
+    (hF_int : Space.IsIntegralValued ιₚ F)
     (h_periods : IsThetaFunction
       (star (algebraMap P.K D.E D.piMBar) • idealLattice D.E (Fin 12 × Unit)) (Space.entireTheta F))
     {𝔪 : Modulus D.E} (h𝔪 : 𝔪.ideal = .span {D.piM}) :
     ∃ (Y : Type) (_ : Fintype Y) (c : Y → ℂ)
       (z : Y → Matrix (Fin 12) Unit 𝔪.ResidueRing → 𝔸f D.E),
-      (∀ (i : Y) (y : Fin 12 × Unit → 𝔸f D.E),
-        ‖(ιₚ (c i * D.twelveSpace.vacElem (finVec y)) : ℂ_[p])‖ ≤ 1) ∧
+      (∀ i : Y, Space.IsIntegralValued ιₚ (c i • D.twelveSpace.vacElem)) ∧
       (D.M : ℂ) ^ (D.f * 12) • F =
         ∑ x : Y × Matrix (Fin 12) Unit 𝔪.ResidueRing,
           (stdLattice.selfDualAddChar D.E (z x.1 x.2) * c x.1) • D.indicatorDatum 𝔪 x.2 := by
@@ -310,7 +310,7 @@ private lemma exists_smul_eq_sum_indicatorDatum {P : Parameters} {p : ℕ} [Fact
     exact hk
   choose z hz using h_translate
   refine ⟨Y, inferInstance, c, z,
-    fun i y ↦ D.twelveSpace.norm_mul_vacElem_le_one_of_eq_sum hF_int (h_average i) y, ?_⟩
+    fun i ↦ D.twelveSpace.isIntegralValued_smul_vacElem_of_eq_sum hF_int (h_average i), ?_⟩
   calc (D.M : ℂ) ^ (D.f * 12) • F
       = (D.M : ℂ) ^ card (D.Φ × Fin 12 × Unit) • F := by
         rw [Fintype.card_prod, Fintype.card_prod, Fintype.card_fin,
@@ -335,7 +335,7 @@ every vector `y` over `𝔸f E` there is a class `y₀` modulo `𝔪` such that 
 `finVec y`. -/
 lemma exists_norm_le_norm_indicatorDatum {P : Parameters} {p : ℕ} [Fact p.Prime] [PadicPlace p]
     (D : Data P) {F : 𝒮 D.twelveSpace}
-    (hF_int : ∀ x : Fin 12 × Unit → 𝔸f D.E, ‖(ιₚ (F (finVec x)) : ℂ_[p])‖ ≤ 1)
+    (hF_int : Space.IsIntegralValued ιₚ F)
     (h_periods : IsThetaFunction
       (star (algebraMap P.K D.E D.piMBar) • idealLattice D.E (Fin 12 × Unit)) (Space.entireTheta F))
     {𝔪 : Modulus D.E} (h𝔪 : 𝔪.ideal = .span {D.piM}) (L : 𝒮 D.twelveSpace →ₗ[ℂ] ℂ)
@@ -359,6 +359,7 @@ lemma exists_norm_le_norm_indicatorDatum {P : Parameters} {p : ℕ} [Fact p.Prim
   rw [h_sum, map_sum ιₚ]
   refine norm_sum_le_of_forall_le_of_nonneg (norm_nonneg _) fun x _ ↦ ?_
   rw [map_mul, map_mul, norm_mul, norm_mul, norm_map_selfDualAddChar, one_mul]
+  rw [← Space.smul_apply]
   exact (mul_le_mul_of_nonneg_right (hc x.1 y) (norm_nonneg _)).trans
     (by rw [one_mul]; exact h_max x.2)
 

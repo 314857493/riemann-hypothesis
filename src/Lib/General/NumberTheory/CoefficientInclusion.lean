@@ -65,7 +65,7 @@ lemma CoeffRing.dvd_of_toIntQpBar_dvd (O : CoeffRing ℓ) (z z' : O.val)
 in `O'`. The exponent of a uniformiser `ϖ` in `P(x) ∈ O'`, rescaled by `normLength` (that is,
 multiplied by `v(ϖ)`), is the normalised valuation `v = ellVal` of the value in `ℤ̄_ℓ` that is
 obtained by mapping `P` and `x` there with the inclusions `toIntQpBar`. -/
-lemma CoeffRing.normLength_addVal_eval₂ {O O' : CoeffRing ℓ} (hO : O ≤ O') {σ : Type}
+lemma CoeffRing.normLength_addVal_eval₂ {O O' : CoeffRing ℓ} (hO : O ≤ O') {σ : Type*}
     (P : MvPolynomial σ O.val) (x : σ → O'.val) :
     O'.normLength (addVal O'.val (P.eval₂ (Subalgebra.inclusion hO).toRingHom x)) =
       ellVal (MvPolynomial.eval (fun j : σ ↦ O'.toIntQpBar (x j)) (P.map O.toIntQpBar)).val := by
@@ -75,7 +75,7 @@ lemma CoeffRing.normLength_addVal_eval₂ {O O' : CoeffRing ℓ} (hO : O ≤ O')
 /-- Finitely many elements of `ℤ̄_ℓ` lie in all sufficiently large coefficient rings `O` (rings of
 integers of finite Galois extensions of `ℚ_ℓ` in `ℚ̄_ℓ`, ordered by inclusion), that is, they are
 in the image of the inclusion `O.toIntQpBar`. -/
-lemma CoeffRing.eventually_exists_toIntQpBar_eq {σ : Type} [Finite σ] (x : σ → intQpBar ℓ) :
+lemma CoeffRing.eventually_exists_toIntQpBar_eq {σ : Type*} [Finite σ] (x : σ → intQpBar ℓ) :
     ∀ᶠ O : CoeffRing ℓ in Filter.atTop,
       ∃ x' : σ → O.val, ∀ j : σ, O.toIntQpBar (x' j) = x j := by
   have h_norm (j : σ) : ‖(x j).val‖ ≤ 1 :=

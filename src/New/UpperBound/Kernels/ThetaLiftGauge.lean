@@ -304,7 +304,7 @@ lemma omega_mem_raises_of_jet_minorProd_le {B : ℝ}
   obtain ⟨w, hw⟩ : ∃ w : P.Φ s → n → ℕ → valRingCp p, ‖schurJet κ (F.map ιₚ) i' i‖ ≤
       ‖jetPairing (minorProd i' fun τ col l ↦ (w τ col l : ℂ_[p])) (F.map ιₚ)‖ :=
     exists_norm_schurJet_le_norm_jet_minorProd hκ.1 (F.map ιₚ) i' i
-  rw [map_schurJet hκ]
+  rw [map_schurJet hκ.1]
   exact (mul_le_mul_of_nonneg_left hw (diagonalWeight_nonneg ea u i')).trans (h_bound f hf i' w)
 
 end DiagonalPoint
