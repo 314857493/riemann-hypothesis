@@ -523,9 +523,7 @@ theorem integral_floorQuadricMeasure_top {f : (𝔰.BesselIndex → A) → ℂ} 
     exact integral_map h_chart_meas (by fun_prop)
   have G_int : Integrable G := by
     have h_smul : Integrable G ((P.modulus π)⁻¹ • volume) := h_int.integral_prod_left
-    have h_ne_zero : (P.modulus π)⁻¹ ≠ 0 := by simp
-    have h_ne_top : (P.modulus π)⁻¹ ≠ ∞ := by simp
-    exact (integrable_smul_measure h_ne_zero h_ne_top).1 h_smul
+    exact (integrable_inv_smul_measure (P.modulus_ne_zero π) (P.modulus_ne_top π)).1 h_smul
   simp only [h_sphere]
   refine ⟨G_int.const_mul _, ?_⟩
   rw [integral_const_mul, ← Complex.real_smul, ← integral_smul_measure]
