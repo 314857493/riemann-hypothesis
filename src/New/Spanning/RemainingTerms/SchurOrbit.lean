@@ -371,9 +371,8 @@ lemma HasCellRank.exists_isLatticeTranslate (h_rank : S.HasCellRank j γ) {p₀ 
   rw [← hξ, ← h_rational]
   ext (⟨i | i⟩ | i) b
   · simp [hx]
-  · simpa [frameGram, splitGram, middleGram, Matrix.mul_apply, S.N_prime.ne_zero] using
-      congrFun₂ h_eq 𝔰.top b
-  · simpa [frameGram, Matrix.mul_apply, Matrix.one_apply] using congrFun₂ h_eq i.castSucc b
+  · simpa [frameProducts_top_apply, S.N_prime.ne_zero] using congrFun₂ h_eq 𝔰.top b
+  · simpa [frameProducts_castSucc_apply] using congrFun₂ h_eq i.castSucc b
 
 /-- Change in the middle part of the frame from `γ` to `p` after translating by the class
 representatives `(c, c')`. -/
