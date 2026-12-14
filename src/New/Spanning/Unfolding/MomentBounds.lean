@@ -102,9 +102,13 @@ matter. -/
 lemma card_inScalarCoset_le : #{s : S.ResidueGL | ∃ ζ : Ô E, S.InScalarCoset ζ s} ≤
     S.M ^ Core.numInfPlaces E * Nat.card (S.reducedImage besselS) := by
   -- An element `s = ζ t` is determined by the residues of `ζ` and by `t`.
+  let Matrices :=
+    ∀ (i : Fin 2) (w : S.chosenPlaces i), Matrix 𝔰.BesselIndex 𝔰.BesselIndex (ResField w.val)
   let eval (p : (∀ (i : Fin 2) (w : S.chosenPlaces i), ResField w.val) ×
-      S.reducedImage besselS) := fun i w ↦ p.1 i w • (p.2.val i w).val
-  let entry (s : {s : S.ResidueGL // ∃ ζ : Ô E, S.InScalarCoset ζ s}) := fun i w ↦ (s.val i w).val
+      S.reducedImage besselS) : Matrices :=
+    fun i w ↦ p.1 i w • (p.2.val i w).val
+  let entry (s : {s : S.ResidueGL // ∃ ζ : Ô E, S.InScalarCoset ζ s}) : Matrices :=
+    fun i w ↦ (s.val i w).val
   have h_inj : entry.Injective := fun _ _ h ↦
     Subtype.ext (funext₂ fun i w ↦ Units.ext (congrFun₂ h i w))
   have h_le : Set.range entry ⊆ Set.range eval := by
