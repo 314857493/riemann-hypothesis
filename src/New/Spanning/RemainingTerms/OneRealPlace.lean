@@ -266,12 +266,13 @@ eigenspace `V₋` of `J₁`, then `ω` is `J₁ Bᴴ` times the matrix `fᴴ J�
 lemma RealPlace.eq_mul_of_J₁_mul_eq_neg {m : Type} {y : 𝔰.G₁} {ω : Matrix 𝔰.BesselIndex m ℂ}
     (hω : 𝔰.J₁ * (y⁻¹.val.val * ω) = -(y⁻¹.val.val * ω)) :
     ω = 𝔰.J₁ * (frameLeftInverse y)ᴴ * (𝔰.frameColsᴴ * 𝔰.J₁ * ω) := by
-  -- Write `y⁻¹ ω = (1 - J₁) f a`; both sides equal `y (1 - J₁) f a`.
-  let F := (1 - 𝔰.J₁) * 𝔰.frameCols
-  obtain ⟨a, ha⟩ : ∃ a, y⁻¹.val.val * ω = F * a := exists_eq_one_sub_J₁_mul hω
+  -- Both sides equal `y (F a)` for `y⁻¹ ω = F a`.
+  let F : Matrix 𝔰.BesselIndex (Fin 𝔰.n) ℂ := (1 - 𝔰.J₁) * 𝔰.frameCols
+  obtain ⟨a, ha⟩ : ∃ a : Matrix (Fin 𝔰.n) m ℂ, y⁻¹.val.val * ω = F * a :=
+    exists_eq_one_sub_J₁_mul hω
   obtain rfl : ω = y.val.val * (F * a) := by
     rwa [InvMemClass.coe_inv, Matrix.coe_units_inv, inv_mul_eq_iff_eq_mul_of_invertible] at ha
-  let M := Fᴴ * y⁻¹.val.val * 𝔰.frameCols
+  let M : 𝔰.FrameMatrix := Fᴴ * y⁻¹.val.val * 𝔰.frameCols
   have hM_det : IsUnit Mᴴ.det := by
     rw [det_conjTranspose]
     exact (norm_pos_iff.1 (frameVolume_pos y)).isUnit.star
