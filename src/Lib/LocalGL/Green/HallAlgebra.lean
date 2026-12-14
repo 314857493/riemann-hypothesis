@@ -711,14 +711,11 @@ lemma mul_apply_of_dim_zero (h_dim : o.dim = 0) : (F * H) o = F o * H o := by
   -- In dimension zero the sum has exactly one stable subspace.
   rw [eq_simClassOf_zero_of_dim_eq_zero h_dim, Hall.mul_simClassOf]
   let g : End k (Fin 0 → k) := 0
-  let W : StableSubspace g := ⟨⊥, fun _ _ ↦ by simp [g]⟩
-  have : Subsingleton (StableSubspace g) := inferInstance
-  rw [finsum_eq_single _ W (fun U hU ↦ (hU (Subsingleton.elim U W)).elim)]
-  have hs : simClassOf W.endOnSub = simClassOf g :=
-    eq_simClassOf_zero_of_dim_eq_zero (by rw [dim_simClassOf]; exact finrank_zero_of_subsingleton)
-  have hq : simClassOf W.endOnQuot = simClassOf g :=
-    eq_simClassOf_zero_of_dim_eq_zero (by rw [dim_simClassOf]; exact finrank_zero_of_subsingleton)
-  rw [hs, hq]
+  let : Unique (StableSubspace g) :=
+    ⟨⟨⟨⊥, fun _ _ ↦ by simp [g]⟩⟩, fun _ ↦ Subsingleton.elim _ _⟩
+  rw [finsum_unique]
+  -- The restriction and the quotient both represent the unique class of dimension zero.
+  congr 2 <;> exact eq_simClassOf_zero_of_dim_eq_zero (by simp [finrank_zero_of_subsingleton])
 
 include hc hd
 
