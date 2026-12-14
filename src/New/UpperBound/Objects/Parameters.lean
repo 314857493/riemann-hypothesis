@@ -516,9 +516,10 @@ lemma gridBlocks_subset (z : Bool) (hi : i ≤ D.m) (hj : o + j ≤ D.m) :
 
 end Nodes
 
-/-- Replacing the centre set of `D.gridCentres τ z` by any `B` still gives a `(D.gap - D.t -
-2)`-separated centre system: `D.r` and `D.t` are odd, and `D.k + D.t + 1 ≤ D.halfGap` keeps both
-the stem and block centres separated. -/
+/-- Each condition holds at every index of `ℕ ⊕ ℕ`, not only at the centres of the grid, so
+it holds for any set `B` of centres. The parity conditions hold because `D.r` and `D.t` are odd.
+The centres `±w_(l+1)` are at least `D.gap` apart and far from the stem, and `D.k + D.t + 1 ≤
+D.halfGap` leaves room for the blocks between them. -/
 private lemma isSeparated_gridCentres_on {P : Parameters} (D : Data P) (τ : D.Φ) (z : Bool)
     (B : Finset (ℕ ⊕ ℕ)) :
     ({ D.gridCentres τ z with centres := B } : CentreSystem (ℕ ⊕ ℕ)).IsSeparated
