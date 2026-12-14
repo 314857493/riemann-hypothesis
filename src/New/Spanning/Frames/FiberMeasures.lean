@@ -365,10 +365,8 @@ lemma HyperbolicBasis.measurePreserving_inclMatrix_flatChart {T : 𝔰.Form A}
     F.isDisintegration_floorVolume 𝔰.top map_inclMatrix_middle_eq_floorVolume
   rw [h_floor.unique h_chart]
   -- The chart is followed by the basis map `E` and the inclusion `ι₀`.
-  refine ⟨by fun_prop, ?_⟩
-  rw [quadricMeasure, Measure.map_map (by fun_prop) (by fun_prop),
-    Measure.map_map (by fun_prop) (by fun_prop)]
-  rfl
+  exact .comp (g := (ι₀ *ᵥ ·)) ⟨by fun_prop, rfl⟩
+    (.comp (g := (E *ᵥ ·)) ⟨by fun_prop, rfl⟩ ⟨by fun_prop, rfl⟩)
 
 /-- Let `π π̄ = N` and `b = -δ N`, where `δ = P.skewUnit`. The form `fromBlocks 1 0 0 (-1)` is an
 orthonormal part on `κ` plus a vector of norm `-1`, and its `flatChart` parametrises the quadric of
