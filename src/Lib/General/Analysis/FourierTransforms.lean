@@ -216,22 +216,16 @@ private lemma dense_toLp_span_char (c : AddChar I C(B ⧸ B₀, ℂ))
   exact (toLp_denseRange ℂ μ ℂ (by simp)).dense_span_range_comp
     (f := toL2.toLinearMap) toL2.continuous h_dense
 
-/-- Fourier inversion for a dual family `χ` of characters of `B` modulo `B₀` (characters `χ i`
-trivial on `B₀`, with `i ↦ χ i` an injective homomorphism, separating `B ⧸ B₀`): if `F` is
-continuous and `B₀`-periodic and its Fourier coefficients `a i` (the means of `χ i * F` over
-`B ⧸ B₀`) are summable, then the series `∑' i, χ (-i) x * a i` has sum `F x` for every `x`. -/
-lemma fourier_inversion (hF : IsContPeriodic B₀ F) {a : I → ℂ}
-    (ha : Summable a) (h_coef : ∀ i : I, a i = quotMean B₀ fun y : B ↦ χ i y * F y) (x : B) :
-    HasSum (fun i : I ↦ χ (-i) x * a i) (F x) := by
+/-- The `L²` Fourier expansion on the compact quotient `B ⧸ B₀`: the conjugate characters `c` are
+orthonormal and, by Stone–Weierstrass, span a dense subspace, forming a Hilbert basis of
+`L²(B ⧸ B₀)` for its probability Haar measure. Hence the series of `a i • c i` converges in `L²` to
+`F'` when `a i` is the mean of `χ i * F'`. -/
+private lemma hasSum_toLp_of_quotMean (c : AddChar I C(B ⧸ B₀, ℂ))
+    (c_apply : ∀ i q, c i q = χ (-i) q.out) {F' : C(B ⧸ B₀, ℂ)} {a : I → ℂ}
+    (h_coef : ∀ i : I, a i = ∫ q : B ⧸ B₀, χ i q.out * F' q ∂Measure.addHaarMeasure ⊤) :
+    HasSum (fun i ↦ toLp 2 (Measure.addHaarMeasure ⊤) ℂ (a i • c i))
+      (toLp 2 (Measure.addHaarMeasure ⊤) ℂ F') := by
   classical
-  -- The conjugate characters `c i` on the compact quotient are orthonormal and, by
-  -- Stone–Weierstrass, span a dense subspace: a Hilbert basis of `L²`. The `L²` expansion of `F`
-  -- converges uniformly, as the coefficients are summable.
-  let c : AddChar I C(B ⧸ B₀, ℂ) :=
-    { toFun i := star ⟨fun q ↦ χ i q.out, (hχ.periodic i).continuous_out⟩
-      map_zero_eq_one' := by simp [ext_iff, hχ.zero_apply]
-      map_add_eq_mul' i j := by simp [ext_iff, hχ.add_left] }
-  have c_apply (i : I) (q : B ⧸ B₀) : c i q = χ (-i) q.out := hχ.conj_apply i q.out
   let μ : Measure (B ⧸ B₀) := .addHaarMeasure ⊤
   let toL2 : C(B ⧸ B₀, ℂ) →L[ℂ] Lp ℂ 2 μ := toLp 2 μ ℂ
   -- The inner product with `c i` is the Fourier coefficient of index `i`.
@@ -244,15 +238,33 @@ lemma fourier_inversion (hF : IsContPeriodic B₀ F) {a : I → ℂ}
       quotMean_eq_ite (B₀ := B₀) (i + -j)
   have h_dense_L2 : ⊤ ≤ (span ℂ (range (toL2 ∘ c))).topologicalClosure :=
     dense_toLp_span_char c c_apply
+  have h_inner (i : I) : inner ℂ (toL2 (c i)) (toL2 F') = a i := by
+    simp [inner_c, h_coef, μ]
+  simpa [HilbertBasis.repr_apply_apply, h_inner] using
+    (HilbertBasis.mk h_orthonormal h_dense_L2).hasSum_repr (toL2 F')
+
+/-- Fourier inversion for a dual family `χ` of characters of `B` modulo `B₀` (characters `χ i`
+trivial on `B₀`, with `i ↦ χ i` an injective homomorphism, separating `B ⧸ B₀`): if `F` is
+continuous and `B₀`-periodic and its Fourier coefficients `a i` (the means of `χ i * F` over
+`B ⧸ B₀`) are summable, then the series `∑' i, χ (-i) x * a i` has sum `F x` for every `x`. -/
+lemma fourier_inversion (hF : IsContPeriodic B₀ F) {a : I → ℂ}
+    (ha : Summable a) (h_coef : ∀ i : I, a i = quotMean B₀ fun y : B ↦ χ i y * F y) (x : B) :
+    HasSum (fun i : I ↦ χ (-i) x * a i) (F x) := by
+  classical
+  -- The conjugate characters `c i` on the compact quotient form a Hilbert basis of `L²`, so the
+  -- `L²` expansion of `F` converges uniformly as the coefficients are summable.
+  let c : AddChar I C(B ⧸ B₀, ℂ) :=
+    { toFun i := star ⟨fun q ↦ χ i q.out, (hχ.periodic i).continuous_out⟩
+      map_zero_eq_one' := by simp [ext_iff, hχ.zero_apply]
+      map_add_eq_mul' i j := by simp [ext_iff, hχ.add_left] }
+  have c_apply (i : I) (q : B ⧸ B₀) : c i q = χ (-i) q.out := hχ.conj_apply i q.out
   -- `F` as a function on the quotient; the terms of its Fourier series are `a i • c i`.
   let F' : C(B ⧸ B₀, ℂ) := ⟨fun q ↦ F q.out, hF.continuous_out⟩
   have h_summable : Summable fun i ↦ a i • c i :=
     .of_norm (by simp [c_apply, hχ.norm_eq_one, norm_eq_iSup_norm, ha.norm])
-  have h_inner (i : I) : inner ℂ (toL2 (c i)) (toL2 F') = a i := by
-    simp [inner_c, h_coef, quotMean, F', μ]
-  have h_sum_L2 : HasSum (fun i ↦ toL2 (a i • c i)) (toL2 F') := by
-    simpa [HilbertBasis.repr_apply_apply, h_inner] using
-      (HilbertBasis.mk h_orthonormal h_dense_L2).hasSum_repr (toL2 F')
+  have h_sum_L2 : HasSum (fun i ↦ toLp 2 (Measure.addHaarMeasure ⊤) ℂ (a i • c i))
+      (toLp 2 (Measure.addHaarMeasure ⊤) ℂ F') :=
+    hasSum_toLp_of_quotMean c c_apply h_coef
   simpa [F', c_apply, (hχ.periodic _).apply_out_mk, hF.apply_out_mk, mul_comm] using
     hasSum_apply (hasSum_of_hasSum_Lp h_summable h_sum_L2) (x : B ⧸ B₀)
 
