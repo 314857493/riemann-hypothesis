@@ -876,21 +876,14 @@ private lemma sum_coeff_smul_groupRingHom_eq_zero (h : IsTraceLimit r A F a ρ) 
   refine h.eq_zero_of_relation (n := n) h_coeff relElt
     (fun θ x ↦ ext_iff_mulVec.mpr fun v ↦ ?_) fun θ ↦ ext_iff_mulVec.mpr fun v ↦ ?_
   · -- The `Q θ x`-weighted tensor sum vanishes in `Bmax`, hence in `Amax`.
-    have hMx : ∑ N ∈ range n,
-        lTensor Amax ((Q θ x).coeff N • applyVec (u₁ θ x) v) (Y θ N) = 0 :=
-      periodTensorMap_injective ((hM₁ θ x v).trans (map_zero _).symm)
+    have hMx := periodTensorMap_injective ((hM₁ θ x v).trans (map_zero _).symm)
     have h_read_x := lift_lsmul_sum_lTensor (n := n) (hq θ) (hu₁ θ x) (Y θ) (Q θ x) v f
-    rw [hMx, map_zero] at h_read_x
-    rw [zero_mulVec]
-    exact h_read_x.symm
+    simpa only [hMx, map_zero, zero_mulVec] using h_read_x.symm
   · -- For `r` the weighted sum does not depend on `θ`.
-    have h_indep :
-        ∑ N ∈ range n, lTensor Amax (P.coeff N • applyVec (u₀ θ) v) (Y θ N) =
-          ∑ N ∈ range n, lTensor Amax (P.coeff N • applyVec (u₀ t₀) v) (Y t₀ N) :=
-      periodTensorMap_injective (hM₀ θ v)
+    have h_indep := periodTensorMap_injective (hM₀ θ v)
+    have h_read (i : I) := lift_lsmul_sum_lTensor (σ := ⟨r⟩) (n := n) (hq i) (hu₀ i) (Y i) P v f
     dsimp only [relElt]
-    rw [← lift_lsmul_sum_lTensor (σ := ⟨r⟩) (n := n) (hq θ) (hu₀ θ) (Y θ) P v f,
-      ← lift_lsmul_sum_lTensor (σ := ⟨r⟩) (n := n) (hq t₀) (hu₀ t₀) (Y t₀) P v f, h_indep]
+    rw [← h_read θ, ← h_read t₀, h_indep]
 
 omit [PadicIso ℓ] in
 /-- Uniform-denominator Frobenius representatives for a family of representations `τ θ o`. If each
