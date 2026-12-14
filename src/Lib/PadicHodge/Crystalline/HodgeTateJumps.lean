@@ -566,7 +566,7 @@ lemma jump_twist_of_period (a : Γ → R) {v : ℤ} {y : ℂ_[p]} (hy : y ≠ 0)
     jump ρ' γ (u + v) = jump ρ γ u := by
   rw [jump_eq_padicComplex, jump_eq_padicComplex]
   exact PadicComplex.hodgeTateJump_twist_of_period a hy
-    (h_period.mono fun g hg ↦ by simpa [twist_eq_algebraMap_chi, Algebra.smul_def] using hg)
+    (h_period.mono fun g hg ↦ by simpa [twist_eq_algebraMap_chi, Algebra.smul_def] using! hg)
     (fun x ↦ .of_forall fun g ↦ h_twist g x) u
 
 variable [Module.Finite R T]

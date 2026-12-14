@@ -302,6 +302,41 @@ lemma sum_pow_eq_zero_of_isPrimitiveRoot {R : Type*} [CommRing R] [IsDomain R] {
   rw [← sum_range, TauCeti.geom_sum_eq_zero_iff_pow_eq_one h_ne, pow_right_comm,
     (hζ.pow_eq_one_iff_dvd N).mpr hN, one_pow]
 
+/-- Averaging the `thetaPhiInv a`-image of a monomial `w • k.z ^ m` over the `p ^ cost a 0`
+Galois elements `t l` (`t l • k.z = [ε] ^ l * k.z`) produces a `k.subgroup`-invariant element of
+`OC`: if `p ^ a ∣ m`, `thetaPhiInv a (k.z ^ m)` is already fixed by `k.subgroup`; otherwise `t l`
+scales the monomial by `(ζ ^ m) ^ l` for a primitive `p ^ a`-th root of unity `ζ`, so the sum
+vanishes. -/
+private lemma smul_sum_thetaPhiInv_z_pow {t : ℕ → k.subgroup}
+    (ht : ∀ l : ℕ, toGp (t l).val • k.z.val = WittVector.teichmuller p epsTilt ^ l * k.z.val)
+    (g : k.subgroup) (w : WittFq k.f) (m : ℕ) :
+    toGp g.val • ∑ l : Fin (p ^ cost a 0), toGp (t l).val • thetaPhiInv a (w • k.z.val ^ m) =
+      ∑ l : Fin (p ^ cost a 0), toGp (t l).val • thetaPhiInv a (w • k.z.val ^ m) := by
+  have h_smul_term (γ : k.subgroup) (r : Ainf) :
+      toGp γ.val • thetaPhiInv a (w • r) = thetaPhiInv a (w • (toGp γ.val • r)) := by
+    rw [← thetaPhiInv_smul, smul_def', smul_def', smul_mul', (fixes γ).1 w]
+  by_cases h_dvd : p ^ a ∣ m
+  · -- `z ^ p ^ a = φ ^ a z` has image `θ z`, which all of `k.galMonoid` fixes
+    obtain ⟨n, hn⟩ := h_dvd
+    have h_fix_term (γ : k.subgroup) :
+        toGp γ.val • thetaPhiInv a (w • k.z.val ^ m) = thetaPhiInv a (w • k.z.val ^ m) := by
+      rw [h_smul_term, hn, pow_mul, ← phi_pow_smul_z]
+      simp only [smul_pow', smul_def', map_mul, map_pow, thetaPhiInv_smul, thetaPhiInv_phi_pow,
+        (fixes γ).2]
+    simp only [smul_sum, h_fix_term]
+  · -- `ζ ^ m ≠ 1` and `a ≤ cost a 0`, so the geometric sum vanishes, and both sides with it
+    let ζ : OC := thetaPhiInv a (WittVector.teichmuller p epsTilt)
+    have h_geom : ∑ l : Fin (p ^ cost a 0), (ζ ^ m) ^ l.val = 0 :=
+      sum_pow_eq_zero_of_isPrimitiveRoot (isPrimitiveRoot_thetaPhiInv_teichmuller_epsTilt a)
+        (pow_dvd_pow p (by simp +arith [cost])) h_dvd
+    have h_eigen (l : ℕ) :
+        toGp (t l).val • thetaPhiInv a (w • k.z.val ^ m) =
+          (ζ ^ m) ^ l * thetaPhiInv a (w • k.z.val ^ m) := by
+      rw [h_smul_term, smul_pow', ht l]
+      simp only [ζ, mul_pow, smul_def', map_mul, map_pow]
+      ring
+    simp only [h_eigen, ← sum_mul, h_geom, zero_mul, smul_zero]
+
 /-- The Galois elements for the step n = 0 of the depth lemma. There are p^c elements t_l of the
 Galois group Γ' of the chart (`k.galMonoid`) such that for every s in the ring S of the chart and
 every g in Γ' one has g(∑_l t_l s) ≡ ∑_l t_l s modulo p_a = φ^a(E) (`k.frobE a`). The exponent
@@ -323,37 +358,12 @@ lemma exists_frobE_dvd_smul_sum_sub_sum :
       thetaPhiInv a s = ∑ m : Fin (p ^ a * k.e), thetaPhiInv a (w m • k.z.val ^ m.val) := by
     simpa [frobE_dvd_iff, k.dvd_iff_coe_dvd, sub_eq_zero] using k.exists_dvd_sub_sum_z_pow a rfl s
   let avg (y : OC) : OC := ∑ l : Fin (p ^ cost a 0), toGp (t l).val • y
-  let term (m : Fin (p ^ a * k.e)) : OC := thetaPhiInv a (w m • k.z.val ^ m.val)
-  suffices h_term : ∀ m : Fin (p ^ a * k.e), toGp g.val • avg (term m) = avg (term m) by
-    have h_avg : avg (thetaPhiInv a s) = ∑ m : Fin (p ^ a * k.e), avg (term m) := by
-      simpa only [avg, hw, smul_sum] using sum_comm
-    have h_fix : toGp g.val • avg (thetaPhiInv a s) = avg (thetaPhiInv a s) := by
-      simp only [h_avg, smul_sum, h_term]
-    simpa [avg, frobE_dvd_iff, sub_eq_zero] using h_fix
-  intro m
-  have h_smul_term (γ : k.subgroup) (r : Ainf) :
-      toGp γ.val • thetaPhiInv a (w m • r) = thetaPhiInv a (w m • (toGp γ.val • r)) := by
-    rw [← thetaPhiInv_smul, smul_def', smul_def', smul_mul', (fixes γ).1 (w m)]
-  by_cases h_dvd : p ^ a ∣ m
-  · -- `z ^ p ^ a = φ ^ a z` has image `θ z`, which all of `k.galMonoid` fixes
-    obtain ⟨n, hn⟩ := h_dvd
-    have h_fix_term (γ : k.subgroup) : toGp γ.val • term m = term m := by
-      rw [show term m = thetaPhiInv a (w m • k.z.val ^ m.val) from rfl, h_smul_term, hn, pow_mul,
-        ← phi_pow_smul_z]
-      simp only [smul_pow', smul_def', map_mul, map_pow, thetaPhiInv_smul, thetaPhiInv_phi_pow,
-        (fixes γ).2]
-    simp only [avg, smul_sum, h_fix_term]
-  · -- `ζ ^ m ≠ 1` and `a ≤ cost a 0`, so the geometric sum vanishes, and both sides with it
-    let ζ : OC := thetaPhiInv a (WittVector.teichmuller p epsTilt)
-    have h_geom : ∑ l : Fin (p ^ cost a 0), (ζ ^ m.val) ^ l.val = 0 :=
-      sum_pow_eq_zero_of_isPrimitiveRoot (isPrimitiveRoot_thetaPhiInv_teichmuller_epsTilt a)
-        (pow_dvd_pow p (by simp +arith [cost])) h_dvd
-    have h_eigen (l : ℕ) : toGp (t l).val • term m = (ζ ^ m.val) ^ l * term m := by
-      rw [show term m = thetaPhiInv a (w m • k.z.val ^ m.val) from rfl, h_smul_term, smul_pow',
-        ht l]
-      simp only [ζ, mul_pow, smul_def', map_mul, map_pow]
-      ring
-    simp only [avg, h_eigen, ← sum_mul, h_geom, zero_mul, smul_zero]
+  have h_avg : avg (thetaPhiInv a s) =
+      ∑ m : Fin (p ^ a * k.e), avg (thetaPhiInv a (w m • k.z.val ^ m.val)) := by
+    simpa only [avg, hw, smul_sum] using sum_comm
+  have h_fix : toGp g.val • avg (thetaPhiInv a s) = avg (thetaPhiInv a s) := by
+    simp only [h_avg, smul_sum, avg, smul_sum_thetaPhiInv_z_pow a ht g]
+  simpa [avg, frobE_dvd_iff, sub_eq_zero] using h_fix
 
 namespace JumpLattice
 

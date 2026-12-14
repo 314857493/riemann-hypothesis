@@ -181,9 +181,9 @@ lemma norm_sub_one_le_norm_mul_self_sub_one {z : Matrix X X ℂ} (hz : z.PosSemi
     exact h_pos.trace_nonneg
   exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1 (real_le_real.1 (sub_nonneg.1 h_trace))
 
-/-- A matrix `a` with `‖aᴴ * a - 1‖ ≤ 6 r ^ 2` for `0 < r ≤ 1 / 6` is a unitary matrix `k₁` times
+/-- A matrix `a` with `‖aᴴ * a - 1‖ ≤ 6 r ^ 2` for `0 ≤ r ≤ 1 / 6` is a unitary matrix `k₁` times
 a matrix `z₁` with `‖z₁ - 1‖ ≤ r`, in Frobenius norm. -/
-private lemma exists_unitary_mul_norm_sub_one_le {a : Matrix X X ℂ} {r : ℝ} (hr_pos : 0 < r)
+private lemma exists_unitary_mul_norm_sub_one_le {a : Matrix X X ℂ} {r : ℝ} (hr : 0 ≤ r)
     (hr_small : r ≤ 6⁻¹) (h_gram : ‖aᴴ * a - 1‖ ≤ 6 * r ^ 2) :
     ∃ k₁ ∈ unitaryGroup X ℂ, ∃ z₁ : Matrix X X ℂ, a = k₁ * z₁ ∧ ‖z₁ - 1‖ ≤ r := by
   -- `a` is invertible as `aᴴ * a` is near `1`; its polar decomposition `a = k₁ * z₁` has
@@ -705,13 +705,13 @@ weights `μ`, `μ'` of the lowest `K`-types, and let `j : S →* U(ε) × U(η)`
 its image contains `U(X)` diagonally on indices of weight `0`; for `(g, g') = j s` the traces of
 `g - 1` and `g' - 1` agree and `φ s = tr (μ (g - 1)) - tr (μ' (g' - 1))` is imaginary and additive
 in `s`; `μ` lies in `[-3 B, -B]` off `X` and `μ'` is nonnegative and, if `η` takes both signs, at
-most `3 B`. Let `1 ≤ B`, so that `μ` is negative off `X`, and `0 < r ≤ 1 / 6`. If the noncompact
+most `3 B`. Let `1 ≤ B`, so that `μ` is negative off `X`, and `0 ≤ r ≤ 1 / 6`. If the noncompact
 parts `y`, `y'` of the components of `j s` have `‖y‖² + ‖y'‖² ≤ r²`, then `laplaceIntegrand` has the
 same value at `s` and at some `t` such that both components of `subOnePair j t = j t - 1` have
 Frobenius norm at most `4 r`. -/
 lemma IsLaplaceDatum.exists_laplaceIntegrand_eq_and_norm_subOnePair_le
     (hj : IsLaplaceDatum l k j τ B e φ) (r : ℝ) (hB : 1 ≤ B)
-    (hr_pos : 0 < r) (hr_small : r ≤ 6⁻¹) (s : S)
+    (hr : 0 ≤ r) (hr_small : r ≤ 6⁻¹) (s : S)
     (hs : ‖noncompactPart ε (j s).1‖ ^ 2 + ‖noncompactPart η (j s).2‖ ^ 2 ≤ r ^ 2) :
     ∃ t : S, l.laplaceIntegrand k j φ s = l.laplaceIntegrand k j φ t ∧
       ‖(subOnePair j t).1‖ ≤ 4 * r ∧
@@ -727,7 +727,7 @@ lemma IsLaplaceDatum.exists_laplaceIntegrand_eq_and_norm_subOnePair_le
       _ ≤ 6 * r ^ 2 := by linarith [hj.norm_intDiagonal_mul_subOnePair_sq_le hB s]
   -- Write `a = k₁ * z₁` with `k₁` unitary and `z₁` within `r` of `1`.
   obtain ⟨k₁, hk₁, z₁, h_polar, hz₁_near⟩ :=
-    exists_unitary_mul_norm_sub_one_le hr_pos hr_small h_gram
+    exists_unitary_mul_norm_sub_one_le hr hr_small h_gram
   have hk₁_inv : k₁ᴴ * k₁ = 1 := mem_unitaryGroup_iff'.1 hk₁
   obtain ⟨t, h_value, h_block, hy, hy'⟩ :
       ∃ t : S, l.laplaceIntegrand k j φ s = l.laplaceIntegrand k j φ t ∧
@@ -740,7 +740,7 @@ lemma IsLaplaceDatum.exists_laplaceIntegrand_eq_and_norm_subOnePair_le
       _ = k₁ᴴ * (k₁ * z₁) - 1 := by rw [h_block, ← h_polar, star_eq_conjTranspose]
       _ = z₁ - 1 := by rw [← mul_assoc, hk₁_inv, one_mul]
   rw [← hy, ← hy'] at hs
-  exact ⟨t, h_value, hj.norm_subOnePair_le_four_mul hB hr_pos.le t hs (by rwa [h_on])⟩
+  exact ⟨t, h_value, hj.norm_subOnePair_le_four_mul hB hr t hs (by rwa [h_on])⟩
 
 end New.DiscreteSeries
 
