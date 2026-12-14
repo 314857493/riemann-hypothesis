@@ -404,10 +404,7 @@ lemma formsOfLevel_le_levelSpace :
   have hk_lev : k ∈ levelOf L ⊥ := inf_trivialOn_le_levelOf (by simp_all [trivialOn])
   have h_fix : D.repOff k f = f := by simpa using mem_levelSpace.mp hf_lev ⟨k, hk_lev⟩
   -- The level acts through the trivial character: the right side is `1 • f`.
-  calc
-    V.formTranslation κ k f = D.repOff k f := by rw [D.repOff_eq_of_mem_trivialOn k hk_off]
-    _ = f := h_fix
-    _ = _ := by simp
+  simpa [D.repOff_eq_of_mem_trivialOn k hk_off] using h_fix
 
 /-! ### Functions on systems as operators -/
 
