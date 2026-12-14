@@ -163,7 +163,8 @@ lemma New.exists_equiv_hyperbolicSigns {n p : Type*} [Fintype n] [Fintype p] {s 
   let f (ε : ℤˣ) : p ↪ s ⁻¹' {ε} := (Function.Embedding.nonempty_of_card_le (h_card ε)).some
   have hf (ε : ℤˣ) (i : p) : s (f ε i) = ε := (f ε i).prop
   let φ : p ⊕ p → n := Sum.elim (fun i ↦ f 1 i) (fun i ↦ f (-1) i)
-  have inj (ε : ℤˣ) := Subtype.val_injective.comp (f ε).injective
+  have inj (ε : ℤˣ) : Function.Injective fun i : p ↦ (f ε i : n) :=
+    Subtype.val_injective.comp (f ε).injective
   have hφ : φ.Injective :=
     (inj 1).sumElim (inj (-1)) fun i j h_eq ↦ by simpa [hf] using congrArg s h_eq
   let e : (p ⊕ p) ⊕ Fin (card {a : n // a ∉ Set.range φ}) ≃ n :=
