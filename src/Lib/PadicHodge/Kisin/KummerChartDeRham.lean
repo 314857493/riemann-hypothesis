@@ -105,10 +105,8 @@ private lemma exists_eq_smul_of_dvd_theta {m : ℕ} {Q : (WittFq k.f)[X]}
   choose rem h_rem h_uniq using k.weierstrass_division 0 (one_mul k.e)
   -- the quotient can be taken in `S` modulo `E`: apply `exists_frobE_dvd_sub_of_dvd` to an
   -- `S`-linear retraction of `A_inf` onto `S`
-  have h_theta_zero (r : Ainf) : thetaPhiInv 0 r = theta r := by
-    simpa using thetaPhiInv_phi_pow 0 r
   have h_dvd_zero : thetaPhiInv 0 ((p ^ m : k.S) : Ainf) ∣ thetaPhiInv 0 (aeval k.z Q).val := by
-    simpa [h_theta_zero] using h_dvd
+    simpa [thetaPhiInv_zero] using h_dvd
   -- (the type of `hx` is left to the elaborator: stated, it sends the check into long unfolding)
   obtain ⟨x, hx⟩ := k.exists_frobE_dvd_sub_of_dvd 0 k.coord₀ (p ^ m) _ h_dvd_zero
   rw [k.coord₀_coe] at hx
