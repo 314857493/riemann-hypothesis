@@ -240,22 +240,19 @@ lemma relLength_torsionBy_le_length_shaOdd
     (hS_φ : ∀ z ∈ S, ∀ j : J, (ty j).val = e → (z + z ∘ conjGal) (φ j) = 0) :
     relLength S (Submodule.torsionBy O (Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)) (ℓ ^ h)) ≤
       length O (shaOdd ℓ E O e ν) := by
-  -- `z ↦ z ∘ conjGal - z` maps `S` to the odd classes, as it equals `(z + z ∘ conjGal) - z - z`.
+  -- Conjugation preserves the Selmer condition, so subtracting `z` gives the odd class.
   -- Its kernel is killed by `ℓ ^ h`, as the `φ j` read the even classes at the test points.
   have h_even z (hz : z ∈ S) : z + z ∘ conjGal ∈ evenClasses O ∅ ν e := add_conjGal_mem_evenClasses
     he (mem_selmerModule_of_subset (hS_unr z hz) .rfl Set.subset_union_left) (hS_loc z hz)
   let oddPart := funLeft O (Unit → QuotSpan (ℓ ^ ν : ↑O)) (conjGal : Gal(Ω/E) → Gal(Ω/E)) - 1
   rw [← relLength_bot]
   refine relLength_le_of_mapsTo oddPart (fun z hz ↦ ?_) fun z hz h_ker ↦ funext fun g ↦ ?_
-  · obtain ⟨h_sel, -, h_van⟩ := h_even z hz
-    have h_sum : z + z ∘ conjGal ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ) ∅
-        (QuotSpan (ℓ ^ ν : ↑O)) :=
-      mem_selmerModule_of_subset h_sel .rfl (by simp)
-    have h_eq : oddPart z = z + z ∘ conjGal - z - z := funext fun g ↦ by simp [oddPart]
+  · obtain ⟨-, -, h_van⟩ := h_even z hz
     refine mem_shaOdd.2 ⟨fun g hg ↦ ?_, fun _ g ↦ by simp [oddPart], ?_⟩
     · simpa [oddPart, hS_loc z hz g hg] using h_van g (by simpa [shaLocalSet, he] using hg)
-    · rw [h_eq]
-      exact sub_mem (sub_mem h_sum (hS_unr z hz)) (hS_unr z hz)
+    · have h_conj := comp_conjGal_mem_selmerModule (S := ∅)
+        (mem_selmerModule_of_subset (hS_unr z hz) .rfl Set.subset_union_left)
+      exact sub_mem (mem_selmerModule_of_subset h_conj .rfl (by simp)) (hS_unr z hz)
   · -- An even `z` is killed by `ℓ ^ h`, as the `φ j` read the even classes at the test points.
     exact pow_smul_apply_eq_zero_of_comp_conjGal_eq h_tri he (hS_g₀ z hz) (hS_unr z hz)
       (h_even z hz) (hS_φ z hz) (sub_eq_zero.1 h_ker) g
