@@ -154,6 +154,25 @@ lemma exists_algHom_X_eq (Λ : Type*) {R : Type*} [CommRing Λ] [CommRing R] [Al
   have h_smul : ContinuousSMul Λ R := DiscreteTopology.instContinuousSMul Λ R
   exact ⟨aeval (isTopologicallyNilpotent_of_mem hz), by simp [coe_aeval]⟩
 
+/-- The untilt of the reduction modulo `p` of `ev (X ^ e * A + p)` divides `p` in `OC`. Modulo
+`p`, `ev (X ^ e * A + p)` reduces to `u ^ e` times a unit, so its untilt is `x ^ e` times a unit,
+which divides `p` since `x ^ e * v = -p`. -/
+private lemma untilt_constantCoeff_pow_mul_add_p_dvd {f : ℕ+}
+    {ev : (WittFq f)⟦X⟧ →ₐ[WittFq f] Ainf} {u : OFlat} {x : OC} {e : ℕ} {v : OCˣ}
+    (hev : ev X = teichmuller p u) (hu : u.untilt = x) (h : x ^ e * v = -p)
+    (A : (WittFq f)⟦X⟧ˣ) :
+    (WittVector.constantCoeff (ev (X ^ e * A.val + p.cast))).untilt ∣ p := by
+  have h_u : WittVector.constantCoeff (teichmuller p u) = u := by simp
+  -- Without `-constantCoeff_apply`, simp turns `constantCoeff` into `coeff 0` and stops there.
+  have h_coeff : (WittVector.constantCoeff (ev (X ^ e * A.val + p.cast))).untilt =
+      x ^ e * (WittVector.constantCoeff (ev A.val)).untilt := by
+    simp [hev, h_u, hu, -constantCoeff_apply, p_dvd_iff.mp]
+  -- `IsUnit.map` through `untilt`, `constantCoeff` and `ev` needs a discharger depth of 4.
+  have hA_unit : IsUnit (WittVector.constantCoeff (ev A.val)).untilt := by
+    simp (maxDischargeDepth := 4) [-constantCoeff_apply, IsUnit.map]
+  rw [h_coeff]
+  exact hA_unit.mul_right_dvd.mpr ⟨-(v : OC), by simp [h]⟩
+
 /-- Existence of charts. A chart consists of `f`, a `Λ`-algebra map `ev : Λ⟦X⟧ → Ainf` with
 `Λ = WittFq f`, an exponent `e`, a unit series `A` and `ϖ^♭ ∈ O^♭` (the field `varpiFlat`), such
 that `ev X = [ϖ^♭]` is a non-unit and `ev (X ^ e * A + p)` is a generator ξ of `ker θ` times a unit.
@@ -189,21 +208,11 @@ lemma exists_chart_of_pow_mul_eq_neg (f : ℕ+) {x : OC} {e : ℕ} (v : OCˣ) (h
   refine ⟨ev, by simp [hev, hu], fun A hA ↦ ?_⟩
   let E₀ : (WittFq f)⟦X⟧ := X ^ e * A.val + p.cast
   have h_ker : theta (ev E₀) = 0 := by simp [E₀, hev, hu, hA, h]
-  -- Modulo `p` the element `ev E₀` is `u ^ e` times a unit, and `x ^ e` divides `p`.
-  have h_dvd : (WittVector.constantCoeff (ev E₀)).untilt ∣ p := by
-    have h_u : WittVector.constantCoeff (teichmuller p u) = u := by simp
-    -- Without `-constantCoeff_apply`, simp turns `constantCoeff` into `coeff 0` and stops there.
-    have h_coeff : (WittVector.constantCoeff (ev E₀)).untilt =
-        x ^ e * (WittVector.constantCoeff (ev A.val)).untilt := by
-      simp [E₀, hev, h_u, hu, -constantCoeff_apply, p_dvd_iff.mp]
-    -- `IsUnit.map` through `untilt`, `constantCoeff` and `ev` needs a discharger depth of 4.
-    have hA_unit : IsUnit (WittVector.constantCoeff (ev A.val)).untilt := by
-      simp (maxDischargeDepth := 4) [-constantCoeff_apply, IsUnit.map]
-    rw [h_coeff]
-    exact hA_unit.mul_right_dvd.mpr ⟨-(v : OC), by simp [h]⟩
   -- An element of `ker θ` whose reduction modulo `p` has an untilt dividing `p` generates `ker θ`.
   have h_assoc : Associated (ev E₀) xi :=
-    associated_of_dvd_dvd (dvd_of_theta_eq_zero_of_untilt_dvd h_ker h_dvd (by simp))
+    associated_of_dvd_dvd
+      (dvd_of_theta_eq_zero_of_untilt_dvd h_ker
+        (untilt_constantCoeff_pow_mul_add_p_dvd hev hu h A) (by simp))
       (theta_eq_zero_iff_xi_dvd.mp h_ker)
   let chart : Chart :=
     { f := f, seriesMap := ev, unitSeries := A, not_isUnit_z := by rwa [hev]

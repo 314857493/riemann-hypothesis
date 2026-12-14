@@ -322,10 +322,10 @@ lemma centreCoeff_mul_radicalCentre (hf : IsAutFunction W f) {T : Matrix p p E} 
 
 /-! ### The index of a lattice in its dual -/
 
-omit [WeilData E] in
 /-- The denominator of a finite adele `a` (the index in `Ô` of the group of the `x` with `a x ∈ Ô`)
 is smaller than that of `b`, if `a = u b` with `u ∈ Ô` and some `y ∈ Ô` has `a y ∈ Ô`, `b y ∉ Ô`. -/
-lemma denomIndex_lt_of_mul_mem_of_mul_notMem {a b u y : 𝔸f E} (hu : u ∈ Ô E) (h_eq : a = u * b)
+lemma denomIndex_lt_of_mul_mem_of_mul_notMem {E : Type} [Field E] [NumberField E]
+    {a b u y : 𝔸f E} (hu : u ∈ Ô E) (h_eq : a = u * b)
     (hy : y ∈ Ô E) (hay : a * y ∈ Ô E) (hby : b * y ∉ Ô E) :
     denomIndex (Ô E) a < denomIndex (Ô E) b := by
   let H (c : 𝔸f E) : AddSubgroup (Ô E).toAddSubgroup :=
