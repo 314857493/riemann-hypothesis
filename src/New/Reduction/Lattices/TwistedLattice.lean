@@ -79,8 +79,6 @@ abbrev place : PadicPlace ι.prime := ⟨complexToCp ι.iso⟩
 abbrev valuationSubring : ValuationSubring ℂ :=
   (NormedField.valuation.comap ι.place.ιₚ).valuationSubring
 
-lemma bar_snd_apply (z : ℂ) : ι.bar.iso z = ι.iso (starRingEnd ℂ z) := rfl
-
 /-- The embedding `ℂ → ℂ_l` given by `ι ∣ l` induces the same absolute value on `ℂ` as `ι`. -/
 lemma norm_place (x : ℂ) : ‖ι.place.ιₚ x‖ = ‖ι.iso x‖ := norm_algebraMap' ℂ_[ι.prime] (ι.iso x)
 
