@@ -772,7 +772,7 @@ under the rank bound `2 * card t < card n` and pairing `|x (σ i) + x i| ≤ B`,
 upper-bound factor `ν`, the Gram-matrix count `P x`, and `q ^ ∑ |x i|` is bounded by
 `2 ^ (f * (3 * ((card n + 1) ^ 2 * B)))` times the basis-count lower bound `T`. -/
 private lemma profile_pow_mul_le {t : Type*} [Fintype t] {f : ℕ} {q : ℝ≥0∞}
-    (hq : q ^ (2 : ℝ) = 2 ^ f) {B : ℕ}
+    (hq : q ^ (2 : ℝ) = 2 ^ f) (one_lt_q : 1 < q) {B : ℕ}
     (h_rank : Nonempty n → 2 * card t < card n) {x : n → ℤ} {σ : Equiv.Perm n}
     (hσ : ∀ i : n, (x (σ i) + x i).natAbs ≤ B) :
     (2 ^ (f * ∑ p : t × n, (-x p.2).toNat)) ^ 2 *
@@ -788,7 +788,7 @@ private lemma profile_pow_mul_le {t : Type*} [Fintype t] {f : ℕ} {q : ℝ≥0�
       ring
     _ ≤ q ^ (4 * ∑ i : n, ∑ j : n, (x i - x j).toNat + 6 * ((card n + 1) ^ 2 * B)) := by
       grw [sum_toNat_neg_add_le h_rank hσ]
-      exact (rpow_le_rpow_iff two_pos).1 (by rw [one_rpow, hq]; exact one_le_pow₀ (by norm_num))
+      exact one_lt_q.le
     _ = 2 ^ (f * (3 * ((card n + 1) ^ 2 * B))) *
           (2 ^ (f * ∑ p : n × n, (x p.1 - x p.2).toNat)) ^ 2 := by
       simp [pow_mul _ f, ← hq, sum_prod_type]
@@ -830,7 +830,7 @@ lemma Space.lintegral_encard_ne_top {t : Type*} [Fintype t] {Ω : Set (Matrix n 
     two_pow_sq_le_encard_profileBases hY
   have exponents : C₁ * ν * P x * q ^ ∑ i, (x i).natAbs ≤ C₂ * T := by
     rw [mul_assoc C₁, mul_assoc C₁]
-    exact (mul_le_mul_of_nonneg_left (profile_pow_mul_le hq h_rank hσ)
+    exact (mul_le_mul_of_nonneg_left (profile_pow_mul_le hq one_lt_q h_rank hσ)
       zero_le).trans_eq (by simp only [C₂, T, mul_assoc])
   refine ⟨x, ?_⟩
   calc
