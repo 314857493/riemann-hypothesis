@@ -103,14 +103,16 @@ lemma funModule_apply_one [Finite (Γ ⧸ U.toSubgroup)] (u : U.toSubgroup) (F :
 omit [CompactSpace Γ] in
 /-- The Shapiro map on continuous 1-cocycles, Z¹(Γ, Fun(Γ/U, M)) → Z¹(U, M): restrict to U and
 evaluate at the trivial coset. -/
-abbrev shapiroZ1 [Finite (Γ ⧸ U.toSubgroup)] : ↥(Z1 (M.funModule U).ρ) →+ ↥(Z1 (M.restrictTo U).ρ) :=
+abbrev shapiroZ1 [Finite (Γ ⧸ U.toSubgroup)] :
+    ↥(Z1 (M.funModule U).ρ) →+ ↥(Z1 (M.restrictTo U).ρ) :=
   pairMapZ1 (ρ := (M.funModule U).ρ) (subgroupIncl U.toSubgroup) (LinearMap.proj ⟦1⟧)
     (M.funModule_apply_one U)
 
 omit [CompactSpace Γ] in
 /-- The linear map H²(Γ, Fun(Γ/U,M)) → H²(U,M) given by restriction to U followed by evaluation
 at the identity coset. -/
-abbrev shapiroH2 [Finite (Γ ⧸ U.toSubgroup)] : New.H2 (M.funModule U).ρ →ₗ[R] New.H2 (M.restrictTo U).ρ :=
+abbrev shapiroH2 [Finite (Γ ⧸ U.toSubgroup)] :
+    New.H2 (M.funModule U).ρ →ₗ[R] New.H2 (M.restrictTo U).ρ :=
   pairMapH2 (ρ := (M.funModule U).ρ) (subgroupIncl U.toSubgroup) (LinearMap.proj ⟦1⟧)
     (M.funModule_apply_one U)
 
