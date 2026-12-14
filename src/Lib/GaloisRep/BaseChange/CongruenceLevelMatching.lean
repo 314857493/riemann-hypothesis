@@ -730,7 +730,8 @@ noncomputable def congruenceLevel {F : Type} [Field F] [NumberField F] (n : Type
 
 /-- An element `g` of `GL_n` of the completion at `u` lies in `congruenceLevel n k u` exactly when
 it lies in `GL_n(O_u)` and `k * (g - 1)` has integral entries at `u`. -/
-lemma mem_congruenceLevel {k : 𝔸f E'} {u : FinPlace E'} {g : GL n (LocField u)} :
+lemma mem_congruenceLevel {E' n : Type} [Field E'] [NumberField E'] [Fintype n] [DecidableEq n]
+    {k : 𝔸f E'} {u : FinPlace E'} {g : GL n (LocField u)} :
     g ∈ congruenceLevel n k u ↔ g ∈ localIntGL n u ∧ ∀ i j : n, k u * (g.val - 1) i j ∈ LocInt u :=
   .rfl
 
