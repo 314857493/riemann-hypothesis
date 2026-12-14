@@ -300,8 +300,7 @@ lemma reducedOrder_aeval_translatedX_le {R : Polynomial ℂ} (hR : ∀ j : ℕ, 
   have h_unit : IsUnit (coeff i S) := isUnit_integer_iff_norm_eq_one.2 (by rw [h_coeff, hi])
   have h_order : (S.map (residue (valRingCp p))).order ≤ i :=
     order_le i (h_unit.map (residue (valRingCp p))).ne_zero
-  have hx₀ : constantCoeff (taylorVia ιₚ C.translatedX) = 0 := by
-    simp [translatedX, constantCoeff_taylorVia]
+  have hx₀ := C.constantCoeff_taylorVia_translatedX (p := p)
   rw [← subst_coe (.of_constantCoeff_zero' hx₀), ← hS,
     C.reducedOrder_subst C.taylorVia_translatedX_mem_integralSeriesRing hx₀,
     C.reducedOrder_translatedX, mul_comm]
@@ -318,7 +317,7 @@ private lemma rescale_translatedX_mul_sq_eq_aeval {α : ℂ} {ν : ℕ} {R : Pol
     rescale (ιₚ α) (taylorVia ιₚ C.translatedX) * (v * v) =
       (R.map ιₚ).aeval (taylorVia ιₚ C.translatedX) := by
   have hθ_unit : IsUnit (taylorVia ιₚ C.θ) :=
-    isUnit_iff_constantCoeff.2 (by simp [constantCoeff_taylorVia, theta_zero])
+    isUnit_iff_constantCoeff.2 (by rw [C.constantCoeff_taylorVia_theta]; exact isUnit_one)
   refine (hθ_unit.pow (2 * ν)).mul_left_cancel ?_
   rw [← hR, taylorVia_sigma_sq, map_mul, map_pow, hθ]
   ring
