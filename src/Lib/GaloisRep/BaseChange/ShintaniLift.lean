@@ -109,14 +109,13 @@ private lemma heckeFun_inflateConj_eq_sum {V : Type*} [AddCommGroup V] [Module �
       ∃ x ∈ (⊤ : Finset (GL n (ResField w))),
         (reduceGLLift x : GL n (LocField w) ⧸ localCongruence n w 0) = g := by
     intro g hg
-    have hg_mem := mem_of_inflateConj_ne hg
-    refine ⟨reduceGL ⟨g, hg_mem⟩, by simp, ?_⟩
+    have hg_mem : g ∈ intGL n Valued.v.integer := mem_of_inflateConj_ne hg
+    let k : intGL n Valued.v.integer := ⟨g, hg_mem⟩
+    refine ⟨reduceGL k, by simp, ?_⟩
     simp only [QuotientGroup.eq, mem_localCongruence_zero]
     refine ⟨mul_mem (inv_mem (reduceGLLift_mem _)) hg_mem, ?_⟩
-    have : (⟨(reduceGLLift (reduceGL ⟨g, hg_mem⟩))⁻¹ * g,
-        mul_mem (inv_mem (reduceGLLift_mem _)) hg_mem⟩ : intGL n Valued.v.integer) =
-        ⟨reduceGLLift (reduceGL ⟨g, hg_mem⟩), reduceGLLift_mem _⟩⁻¹ * ⟨g, hg_mem⟩ := rfl
-    simp [this, reduceGL_reduceGLLift]
+    change reduceGL ((⟨_, reduceGLLift_mem (reduceGL k)⟩ : intGL n Valued.v.integer)⁻¹ * k) = 1
+    simp [reduceGL_reduceGLLift]
   obtain ⟨-, h_eq⟩ := heckeFun_eq_sum (r := reduceGLLift) (s := ⊤) h_right hv h_inj h_cover
   simpa [inflateConj, reduceGLLift_mem, reduceGL_reduceGLLift] using h_eq
 
@@ -354,7 +353,8 @@ private lemma isMatchingPairAbove_inflateConj {σ : Gal(E'/E)} {φ : Gal(ResFiel
         simp [h_int, ha, h_value, -SemidirectProduct.mk_eq_inl_mul_inr, inflateConj]
       · simp [h_int, ha, inflateConj]
     · obtain ⟨-, h_coset⟩ := h_root γ a hγ h_rt
-      exact h_coset δ hδ (by simpa [K] using mem_of_inflateConj_ne h_ne)
+      have hδ_int : Gf.atPlace u δ ∈ intGL n Valued.v.integer := mem_of_inflateConj_ne h_ne
+      exact h_coset δ hδ (by simpa [K] using hδ_int)
 
 /-- Let `E'/E` be a step with `μ` (`New.IsStep`) and let `w` be split with `μ` trivial on its
 ideles. Let `u` be the only place above `w`, split, with residue field of degree `[E' : E]` over
