@@ -210,8 +210,9 @@ private lemma sqrtSign_mul_self (hc : c ^ 2 = algebraMap E Ω x) (hc_ne : c ≠ 
   · rw [sqrtSign, MonoidHom.mk'_apply, ite_eq_right h]
     simp [(apply_sqrt_eq_or_eq_neg g hc).resolve_left h]
 
-/-- Because `cmConj` commutes with `g` and sends `b` to a square root of `star x`, comparing the
-action of `conjGal g` on `b` with that of `g` on `cmConj b` shows the two quadratic signs agree. -/
+/-- Let `b ≠ 0` be a square root of `x` such that `cmConj b` is a square root of `star x`. Since
+`conjGal g` is `g` conjugated by `cmConj`, it sends `b` to `cmConj (g (cmConj b))`, so the Kummer
+sign of `conjGal g` on `b` is the sign of `g` on `cmConj b`. -/
 private lemma sqrtSign_conjGal [IsCMField E] (hb : b ^ 2 = algebraMap E Ω x)
     (hb_conj : cmConj b ^ 2 = algebraMap E Ω (star x)) (hb_ne : b ≠ 0) (g : Gal(Ω/E)) :
     sqrtSign hb hb_ne (conjGal g) = sqrtSign hb_conj (by simpa using hb_ne) g :=
