@@ -892,16 +892,18 @@ lemma Theory.isCohomDense_botLocus : IsCohomDense (I.zerosCoeff Θ.functor) I.bo
       -- Yoneda, `u` is a section of `I.zerosCoeff Θ.functor` over `c`, the class of a section `x`
       -- of `Θ.functor`
       refine (injective_iff_map_eq_zero _).2 fun a hx ↦ ?_
-      obtain ⟨x, rfl⟩ := (mk₀_bijective _ _).surjective.comp
-        ((homReprEquiv c (I.zerosCoeff Θ.functor)).symm.surjective.comp
-          QuotientAddGroup.mk_surjective) a
+      obtain ⟨u, rfl⟩ : ∃ u : freeAb (reprBy c) ⟶ I.zerosCoeff Θ.functor, mk₀ u = a :=
+        (mk₀_bijective _ _).surjective a
+      obtain ⟨z, rfl⟩ : ∃ z : (I.zerosCoeff Θ.functor).obj c,
+          (homReprEquiv c (I.zerosCoeff Θ.functor)).symm z = u :=
+        (homReprEquiv c (I.zerosCoeff Θ.functor)).symm.surjective u
+      obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective z
       have h_zero {M' Z : AbFunctor C} (v : M' ⟶ Z) : (mk₀ v : H M' Z 0) = 0 ↔ v = 0 :=
         mk₀_eq_zero_iff v
-      simp only [Function.comp_apply, H.map, bilinearComp_apply_apply, mk₀_comp_mk₀, h_zero] at hx ⊢
+      simp only [H.map, bilinearComp_apply_apply, mk₀_comp_mk₀, h_zero] at hx ⊢
       -- `x` dies in `I.zerosCoeff Θ.functor` where `I` is zero, and there `I.zerosCoeff Θ.functor`
       -- is `Θ.functor`
-      apply (homReprEquiv c (I.zerosCoeff Θ.functor)).injective
-      refine (AddEquiv.apply_symm_apply _ _).trans (Eq.trans ?_ (map_zero _).symm)
+      refine (homReprEquiv c (I.zerosCoeff Θ.functor)).symm.map_eq_zero_iff.mpr ?_
       refine (eq_zero_iff x).2 ?_
       change ∀ (d : C) (f : c ⟶ d), I.ideal d = ⊥ → Θ.functor.map f x = 0
       intro d f hd
