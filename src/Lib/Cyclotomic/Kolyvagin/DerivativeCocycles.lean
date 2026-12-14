@@ -155,8 +155,10 @@ lemma cyclotomicPowDirichlet_smul (hg : (cyclotomicCharMod Ω (N * m) g).val = a
   rw [h_scalar]
   linear_combination (norm := module) ψ a • (hb • x + b • hx)
 
-/-- Since `m` annihilates `x`, scaling by `a` preserves annihilation by `m`, allowing one step of
-`cyclotomicPowDirichlet` at `e + 1` to pull out the cyclotomic value `a` of `g`. -/
+/-- If `g` raises the `(N m)`-th roots of unity to the power `a` and `m x = 0`, then
+`cyclotomicPowDirichlet l (e + 1) ψ g` acts on `x` as `cyclotomicPowDirichlet l e ψ g` acts on
+`a • x`. Both sides are given by `cyclotomicPowDirichlet_smul`, which applies to `a • x` because
+`m` kills it too. -/
 private lemma cyclotomicPowDirichlet_succ_smul
     (hg : (cyclotomicCharMod Ω (N * m) g).val = a) {V : Type*} [AddCommGroup V] [Module O V]
     {x : V} (hx : m • x = 0) :
