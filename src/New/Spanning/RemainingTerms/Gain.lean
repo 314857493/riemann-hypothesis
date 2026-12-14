@@ -4,6 +4,7 @@ import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.RingTheory.PicardGroup
 import TauCeti.LinearAlgebra.Matrix.Range
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 public import New.Spanning.RemainingTerms.Cut
 import Lib.Base
 import Lib.General.LinearAlgebra.HermitianMatrices
@@ -159,14 +160,6 @@ def sourceCols {σ : Type} (y : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) �
     Matrix 𝔰.MiddleIndex σ E :=
   (of fun a : σ ↦ linkSource E 𝔰 (y.col a))ᵀ
 
-/-- The entries of `yᴴ Q y'` are the values of the form with matrix `Q` on the columns of `y` and
-`y'`. -/
-lemma conjTranspose_mul_mul_apply_eq_dotProduct {m σ : Type} [Fintype m] (Q : Matrix m m E)
-    (y y' : Matrix m σ E) (a a' : σ) :
-    (yᴴ * Q * y') a a' = star (y.col a) ⬝ᵥ Q *ᵥ y'.col a' := by
-  rw [Matrix.mul_assoc]
-  rfl
-
 /-- Let `y` be a matrix whose columns span a submodule of `link γ`. Its Gram matrix for
 `S.linkMetric`, the positive form on pairs of middle vectors, equals the Gram matrix for
 `S.positiveGram` of the vectors `sourceCols y` of `X₀ ⊥ E z⁺`. -/
@@ -174,7 +167,7 @@ lemma gram_linkMetric_eq_gram_sourceCols {i : ℕ}
     {y : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) (Fin i) E} (hy : colSpan y ≤ link γ) :
     yᴴ * S.linkMetric * y = (sourceCols y)ᴴ * S.positiveGram * sourceCols y := by
   ext a a'
-  simp only [conjTranspose_mul_mul_apply_eq_dotProduct]
+  simp only [Matrix.conjTranspose_mul_mul_apply]
   exact linkMetric_form_of_mem_link (col_mem_of_colSpan_le hy a) (col_mem_of_colSpan_le hy a')
 
 /-- A pair of middle vectors `(y₀ + λ' z, y₀' + λ z)` has the source `y₀ + λ z⁺` and the target
@@ -189,7 +182,7 @@ lemma gram_linkForm_eq_gram_sourceCols_sub {i : ℕ}
     yᴴ * S.linkForm * y' = (sourceCols y)ᴴ * S.positiveGram * (sourceCols y' - b') := by
   rw [Matrix.mul_sub]
   ext l l'
-  simp only [Matrix.sub_apply, conjTranspose_mul_mul_apply_eq_dotProduct]
+  simp only [Matrix.sub_apply, Matrix.conjTranspose_mul_mul_apply]
   have h_col : (sourceCols y).col l = linkSource E 𝔰 (y.col l) := rfl
   have h_col' : (sourceCols y').col l' = linkSource E 𝔰 (y'.col l') := rfl
   rw [dotProduct_linkForm_mulVec_eq_sub, ← dotProduct_positiveGram_mulVec_linkIsometry γ _
@@ -202,7 +195,7 @@ columns and adelic bases. Suppose that `S.linkForm`, the difference of the forms
 vectors of a pair, pairs `y` with `y'` nondegenerately and the lattices with values in `M Ô`, for
 the level `M = S.M`. Then the product of their squared discriminants `S.linkDiscSq` is at least
 `(M / 2) ^ (4 i f)`, where `f` is the number of infinite places. -/
-lemma one_le_mul_linkDiscSq [HasPrimitiveRoot5040 E] {i : ℕ}
+lemma one_le_mul_linkDiscSq [HasEnoughRootsOfUnity E 5040] {i : ℕ}
     {y y' : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) (Fin i) E}
     (hy : colSpan y ≤ link γ) (hy' : colSpan y' ≤ link γ') {v v' : GL (Fin i) (𝔸f E)}
     (h_det : (yᴴ * S.linkForm * y').det ≠ 0)
@@ -220,7 +213,7 @@ lemma one_le_mul_linkDiscSq [HasPrimitiveRoot5040 E] {i : ℕ}
     (linkIsometry γ).apply_symm_apply _
   have h_isometry : ubᴴ * S.positiveGram * ub = bᴴ * S.positiveGram * b := by
     ext l l'
-    simp only [conjTranspose_mul_mul_apply_eq_dotProduct]
+    simp only [Matrix.conjTranspose_mul_mul_apply]
     rw [← dotProduct_positiveGram_mulVec_linkIsometry γ, h_ub, h_ub,
       dotProduct_positiveGram_mulVec_linkIsometry]
   have h_form : yᴴ * S.linkForm * y' = aᴴ * S.positiveGram * (b - ub) :=
@@ -278,15 +271,13 @@ lemma det_conjTranspose_mul_linkForm_mul_ne_zero {ρ : Type} [Fintype ρ] {i : �
     exists_mulVec_eq_zero_iff.2 h_zero
   have h_mem' : y' *ᵥ t ∈ link γ' := hy' ⟨t, rfl⟩
   suffices h_mem : y' *ᵥ t ∈ link γ from ht_ne (hy'_indep t ⟨h_mem', h_mem⟩)
-  have h_orth_m : mᴴ *ᵥ S.linkForm *ᵥ y' *ᵥ t = 0 := by
-    rw [mulVec_mulVec, mulVec_mulVec, gram_linkForm_eq_zero_of_le_link hm hy', zero_mulVec]
-  have h_orth_y : yᴴ *ᵥ S.linkForm *ᵥ y' *ᵥ t = 0 := by
-    rw [mulVec_mulVec, mulVec_mulVec, ht]
+  have h_orth : ((fromCols m y)ᴴ * S.linkForm * y') *ᵥ t = 0 := by
+    simp [conjTranspose_fromCols_eq_fromRows_conjTranspose, fromRows_mul, fromRows_mulVec,
+      gram_linkForm_eq_zero_of_le_link hm hy', ht]
   rw [mem_link_iff_orthogonal, ← hmy]
   rintro _ ⟨w, rfl⟩
-  rw [mulVecLin_apply, star_mulVec_dotProduct, conjTranspose_fromCols_eq_fromRows_conjTranspose,
-    fromRows_mulVec, h_orth_m, h_orth_y]
-  simp
+  rw [mulVecLin_apply, star_mulVec_dotProduct, mulVec_mulVec, mulVec_mulVec, h_orth,
+    dotProduct_zero]
 
 /-- Let `a w` and `b w'` be adelic combinations of the rational columns `a` and `b`. Their matrix
 of products for the form `r B` is `wᴴ (r aᴴ B b) w'`, with `finAdeleMatrix` the diagonal embedding
@@ -305,7 +296,7 @@ two lattices are paired nondegenerately by `S.linkForm`, the difference of the f
 middle vectors of a pair, with values in `M Ô` for `M = S.M`. So the product of their squared
 discriminants `S.linkDiscSq` is at least `(M / 2) ^ (4 i f)`, where `f = numInfPlaces E` is the
 number of infinite places. -/
-lemma LinkSplitting.one_le_mul_linkDiscSq [HasPrimitiveRoot5040 E] {x' i : ℕ}
+lemma LinkSplitting.one_le_mul_linkDiscSq [HasEnoughRootsOfUnity E 5040] {x' i : ℕ}
     (D : S.LinkSplitting c c' j x γ γ' i)
     (D' : S.LinkSplitting c c' j' x' γ' γ i) (h_over : γ ∈ S.termsOver c s c')
     (h_over' : γ' ∈ S.termsOver c s c') :
@@ -340,7 +331,7 @@ lemma LinkSplitting.one_le_mul_linkDiscSq [HasPrimitiveRoot5040 E] {x' i : ℕ}
 
 /-- If `γ` is a term over `(c, s, c')` (it lies in `S.termsOver c s c'`) and has cell rank `j`, then
 its gauge `S.levelGauge j c c' γ` is positive. -/
-lemma levelGauge_pos [HasPrimitiveRoot5040 E] (h_over : γ ∈ S.termsOver c s c')
+lemma levelGauge_pos [HasEnoughRootsOfUnity E 5040] (h_over : γ ∈ S.termsOver c s c')
     (h_cell : S.HasCellRank j γ) : 0 < S.levelGauge j c c' γ := by
   have h_gauge : 0 < S.maxGauge j c c' γ := maxGauge_pos h_over h_cell
   have hM : 0 < S.M := Nat.pos_of_ne_zero (by simp [Nat.Prime.ne_zero])
@@ -361,8 +352,8 @@ isotropic row indices, times `M ^ (2 min(ϱ, j) f)`, `j'` for `γ'`. Here `M = S
 `c⁺ = S.linkCorank γ γ'` is the codimension of the intersection of the links in each and `f` is the
 number of infinite places. The bound may be divided by `x ^ 2` if `c⁺ = 0` and `γ` has the top rank
 `𝔰.ϱ < j`. -/
-lemma torsionIndex_mul_discriminant_commonPart_le [HasPrimitiveRoot5040 E] (h_agrees : S.Agrees s)
-    (h_meet : x ≤ S.meetNorm s) (h_over : γ ∈ S.termsOver c s c')
+lemma torsionIndex_mul_discriminant_commonPart_le [HasEnoughRootsOfUnity E 5040]
+    (h_agrees : S.Agrees s) (h_meet : x ≤ S.meetNorm s) (h_over : γ ∈ S.termsOver c s c')
     (h_over' : γ' ∈ S.termsOver c s c')
     (h_cell : S.HasCellRank j γ) (h_cell' : S.HasCellRank j' γ') :
     S.torsionIndex (S.translateByClassReps c c' γ) *
@@ -549,10 +540,7 @@ lemma exists_sub_one_mul_eq_isotropicFramePair_mul_add {r : ℕ} {p : Matrix �
       ((m - 1) * P * y).col i ∈ colSpan (isotropicFramePair γ') := by
     have h_mem_ker : y.col i ∈ Q.mulVecLin.ker := hy.le ⟨_, y.mulVec_single_one i⟩
     have h_ker : Q *ᵥ y.col i = 0 := LinearMap.mem_ker.1 h_mem_ker
-    have h_eq : ((m - 1) * P * y).col i = (m - 1) *ᵥ P *ᵥ y.col i := by
-      rw [mulVec_mulVec]
-      rfl
-    rw [h_eq]
+    rw [col_mul_eq_mulVec_col, ← mulVec_mulVec]
     exact sub_one_mul_mulVec_mem_colSpan_isotropicFramePair hp hP h_ker
   obtain ⟨w, hw : isotropicFramePair γ' * w = (m - 1) * P * y⟩ :=
     exists_mul_eq_of_range_le h_col
@@ -600,9 +588,9 @@ private lemma frameImage_mulVec_translateByClassReps_eq_zero {y : 𝔰.BesselInd
     ← Matrix.mul_assoc mᴴ, hm_isometry]
   exact hy
 
-variable [HasPrimitiveRoot5040 E]
+variable [HasEnoughRootsOfUnity E 5040]
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- The adelic form of `mulVec_sub_mem_colSpan_isotropicFramePair`, in the coordinates of the
 lattice of `c`. Let `y` be a vector of `A ⊕ X₀` whose part in `X₀` is an adelic vector `v` of the
 lattice of `commonLink γ γ'`. If `y` is orthogonal to the frame of `γ`, then `(γ' γ⁻¹ - 1) y` lies
@@ -657,23 +645,53 @@ lemma sub_one_mulVec_mem_colSpan_isotropicFramePair {a : Fin 𝔰.ϱ → 𝔸f E
   rw [h_image, classCoord_mul_isotropicFramePair]
   exact LinearMap.mem_range_self (isotropicFramePair (S.translateByClassReps c c' γ')).mulVecLin _
 
-omit [HasPrimitiveRoot5040 E] in
-/-- For an idele unit `M`, a matrix `m` with `M⁻¹ • (m - 1)` integral, a matrix `A`, a submodule
-`W`, and an integral vector `y` with `(m - 1) *ᵥ y ∈ W` and `A *ᵥ (m *ᵥ y) = 0`, the vector
-`w = -(M⁻¹ • (m - 1)) *ᵥ y` lies in `intVectors ⊓ W` and satisfies `M • (A *ᵥ w) = A *ᵥ y`. -/
-private lemma exists_mem_intVectors_inf_mulVec_eq {ι κ : Type} [Fintype ι] [DecidableEq ι]
-    {M : (𝔸f E)ˣ} {m : Matrix ι ι (𝔸f E)} {A : Matrix κ ι (𝔸f E)}
-    {W : Submodule (𝔸f E) (ι → 𝔸f E)} {y : ι → 𝔸f E}
-    (h_cong : IsIntMatrix (Ô E) (M⁻¹ • (m - 1))) (hy_int : y ∈ intVectors (Ô E) ι)
+/-- Suppose `(m - 1) *ᵥ y` lies in `W`, its quotient by the unit `M` has entries in `O`, and
+`A *ᵥ (m *ᵥ y) = 0`. The negative of that quotient is an integral vector `w` in `W` satisfying
+`M • (A *ᵥ w) = A *ᵥ y`. -/
+private lemma exists_mem_intVectors_inf_mulVec_eq {R : Type*} [CommRing R] {O : Subring R}
+    {ι κ : Type} [Fintype ι] [DecidableEq ι]
+    {M : Rˣ} {m : Matrix ι ι R} {A : Matrix κ ι R}
+    {W : Submodule R (ι → R)} {y : ι → R}
+    (h_int : (M⁻¹ • (m - 1)) *ᵥ y ∈ intVectors O ι)
     (h_span : (m - 1) *ᵥ y ∈ W) (hmy_orth : A *ᵥ (m *ᵥ y) = 0) :
-    ∃ w ∈ intVectors (Ô E) ι ⊓ W.restrictScalars (Ô E), M • (A *ᵥ w) = A *ᵥ y := by
-  refine ⟨-((M⁻¹ • (m - 1)) *ᵥ y), ⟨neg_mem (h_cong.mulVec hy_int), ?_⟩, ?_⟩
+    ∃ w ∈ intVectors O ι ⊓ W.restrictScalars O, M • (A *ᵥ w) = A *ᵥ y := by
+  refine ⟨-((M⁻¹ • (m - 1)) *ᵥ y), ⟨neg_mem h_int, ?_⟩, ?_⟩
   · rw [smul_mulVec]
     exact neg_mem (W.smul_mem M⁻¹.val h_span)
   · rw [smul_mulVec, mulVec_neg, mulVec_smul, smul_neg, smul_inv_smul, sub_mulVec, one_mulVec,
       mulVec_sub, hmy_orth, zero_sub, neg_neg]
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
+/-- Given a vector `v : 𝔰.κ → 𝔸f E` whose image under `S.classCoordX₀ c` is integral and whose
+products with the frame of `g = S.translateByClassReps c c' γ` lie in `M` times the isotropic
+column lattice, there is an integral vector `a : Fin 𝔰.ϱ → 𝔸f E` such that the lifted vector
+`-(S.ideleM • a) ⊕ᵥ (S.classCoordX₀ c *ᵥ v ⊕ᵥ 0)` is integral and orthogonal to the frame of `γ`. -/
+private lemma exists_lift_orthogonal_frameImage {v : 𝔰.κ → 𝔸f E}
+    (hv_int : S.classCoordX₀ c *ᵥ v ∈ intVectors (Ô E) 𝔰.MiddleIndex)
+    (hv_products :
+      ((frameMiddle (S.translateByClassReps c c' γ :
+          Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E)))ᴴ *
+        S.latticeMiddle (𝔸f E) * S.classCoordX₀ c) *ᵥ v ∈
+      S.ideleM • colLattice (Ô E)
+        (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram
+          (S.translateByClassReps c c' γ)))ᴴ) :
+    ∃ a ∈ intVectors (Ô E) (Fin 𝔰.ϱ),
+      -(S.ideleM • a) ⊕ᵥ (S.classCoordX₀ c *ᵥ v ⊕ᵥ 0) ∈ intVectors (Ô E) 𝔰.BesselIndex ∧
+      ((frameImage (S.translateByClassReps c c' γ :
+          Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E)))ᴴ *
+        (S.latticeMiddle (𝔸f E)).splitGram) *ᵥ
+        (-(S.ideleM • a) ⊕ᵥ (S.classCoordX₀ c *ᵥ v ⊕ᵥ 0)) = 0 := by
+  obtain ⟨_, ⟨a, ha, rfl⟩, h_products⟩ :=
+    (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hv_products
+  refine ⟨a, ha, ?_, ?_⟩
+  · rintro (i | i | i)
+    · exact neg_mem (mul_mem S.ideleM_mem (ha i))
+    · exact hv_int i
+    · exact zero_mem _
+  · rw [frameImage_conjTranspose_mulVec, mulVec_mulVec, mulVec_neg, mulVec_smul, neg_add_eq_zero]
+    exact h_products
+
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- Let `γ` and `γ'` lie in `S.termsOver c s c'`: rational elements with `h_c⁻¹ γ h_c'` in `K` that
 reduce to `s`. Work in the coordinates in which the lattice `Λ` of `c` is that of the integral
 vectors and `γ'` acts by `k = S.translateByClassReps c c' γ'`. Take `v` in `S.commonPart c c' γ γ'`,
@@ -700,27 +718,14 @@ lemma map_commonPart_le (h_over : γ ∈ S.termsOver c s c') (h_over' : γ' ∈ 
   -- `γ'`. So `v = M a + M w + m y` with `w = -M⁻¹ (m - 1) y` integral.
   rintro _ ⟨v, h_mem, rfl⟩
   obtain ⟨hv, hv_int, hv_products⟩ := h_mem
-  let g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E) := S.translateByClassReps c c' γ
   let g' : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E) := S.translateByClassReps c c' γ'
   let m : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E) := S.translateByClassReps c c (γ' * γ⁻¹)
-  obtain ⟨a, ha, h_products⟩ : ∃ a ∈ intVectors (Ô E) (Fin 𝔰.ϱ),
-      S.ideleM • (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram g))ᴴ *ᵥ a =
-        ((frameMiddle g)ᴴ * S.latticeMiddle (𝔸f E) * S.classCoordX₀ c) *ᵥ v := by
-    obtain ⟨_, ⟨a, ha, rfl⟩, h_products⟩ :=
-      (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hv_products
-    exact ⟨a, ha, h_products⟩
   let J : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E) := (S.latticeMiddle (𝔸f E)).splitGram
   have hJ : J = (S.latticeMiddle (𝔸f E)).splitGram := rfl
+  -- Lift `v` to an integral vector `y = -(M a) ⊕ (classCoordX₀ c v ⊕ 0)` orthogonal to the frame
+  -- of `γ`.
+  obtain ⟨a, ha, hy_int, hy_orth⟩ := exists_lift_orthogonal_frameImage hv_int hv_products
   set y : 𝔰.BesselIndex → 𝔸f E := -(S.ideleM • a) ⊕ᵥ (S.classCoordX₀ c *ᵥ v ⊕ᵥ 0) with hy
-  have hy_int : y ∈ intVectors (Ô E) 𝔰.BesselIndex := by
-    rintro (i | i | i)
-    · exact neg_mem (mul_mem S.ideleM_mem (ha i))
-    · exact hv_int i
-    · exact zero_mem _
-  have hy_orth : ((frameImage g)ᴴ * J) *ᵥ y = 0 := by
-    rw [hy, hJ, frameImage_conjTranspose_mulVec, mulVec_mulVec, mulVec_neg, mulVec_smul,
-      neg_add_eq_zero]
-    exact h_products
   have h_one : γ' * γ⁻¹ ∈ S.termsOver c 1 c := by
     simpa using termsOver.mul h_over' (termsOver.inv h_over)
   have h_cong : IsIntMatrix (Ô E) (S.ideleM⁻¹ • (m - 1)) :=
@@ -730,7 +735,7 @@ lemma map_commonPart_le (h_over : γ ∈ S.termsOver c s c') (h_over' : γ' ∈ 
   have hmy_orth : ((frameImage g')ᴴ * J) *ᵥ m *ᵥ y = 0 :=
     frameImage_mulVec_translateByClassReps_eq_zero hy_orth
   obtain ⟨w, hw_mem, hw_products⟩ :=
-    exists_mem_intVectors_inf_mulVec_eq h_cong hy_int h_span hmy_orth
+    exists_mem_intVectors_inf_mulVec_eq (h_cong.mulVec hy_int) h_span hmy_orth
   have h_value : ((frameImage g')ᴴ * J) *ᵥ y =
       -(S.ideleM • (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram g'))ᴴ *ᵥ a) +
         ((frameMiddle g')ᴴ * S.latticeMiddle (𝔸f E) * S.classCoordX₀ c) *ᵥ v := by
@@ -741,12 +746,12 @@ lemma map_commonPart_le (h_over : γ ∈ S.termsOver c s c') (h_over' : γ' ∈ 
   rw [hw_products, h_value]
   abel
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 lemma pairLattice_eq_commonPart_inf :
     S.pairLattice c c' γ γ' = S.commonPart c c' γ γ' ⊓ S.termLattice c c' γ' := by
   rw [pairLattice, commonPart, inf_assoc]
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- **The index.** Let `γ`, `γ'` both lie in `S.termsOver c s c'`, with lattices `L_γ`, `L_γ'` given
 by `S.termLattice`. The part of `L_γ` in `commonLink γ γ'` is `S.commonPart c c' γ γ'`, and it
 contains the common lattice `L₁₂ = S.pairLattice c c' γ γ'`, the part of `L_γ ∩ L_γ'` in that space.
@@ -857,11 +862,11 @@ lemma one_le_pairDiscriminant : 1 ≤ S.pairDiscriminant c c' γ γ' := by
 
 end PairLattice
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 lemma pairLattice_comm : S.pairLattice c c' γ γ' = S.pairLattice c c' γ' γ := by
   rw [pairLattice, pairLattice, commonLink_comm, inf_comm (S.termLattice c c' γ)]
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 lemma pairDiscriminant_comm : S.pairDiscriminant c c' γ γ' = S.pairDiscriminant c c' γ' γ := by
   rw [pairDiscriminant, pairDiscriminant, commonLink_comm, pairLattice_comm]
 

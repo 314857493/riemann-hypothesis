@@ -358,28 +358,25 @@ lemma mem_range_seriesToCp_of_rescale_eq {π : ℂ_[p]} (hπ₀ : π ≠ 0) (hπ
     hG₁ hY₀ ⟨1, by simp [hY₁]⟩ (h_subst ▸ h_rescale) n
   exact hc ▸ c.prop
 
-/-- Let `m ≠ 0` and let `π ≠ 0` lie in the valuation ring `𝔬` of `ℂ_[p]`. Let
-`g = π z + b₁ z ^ (1 + m) + ∑_{i ≥ 2} bᵢ z ^ (1 + i m)` have coefficients in `𝔬`, with `b₁` a unit,
-and let `ϖ ^ m = -π / b₁`. Then `g(ϖ z) = ϖ π (z - z ^ (1 + m) + π E)` for an integral series `E`
-of order at least two. -/
-lemma exists_rescale_eq_smul_X_sub_X_pow {m : ℕ} (hm : m ≠ 0) {π : valRingCp p} (hπ₀ : π ≠ 0)
-    {g : (valRingCp p)⟦X⟧} (h_degree : ∀ n : ℕ, coeff n g ≠ 0 → ∃ i : ℕ, n = 1 + i * m)
-    (hg₁ : coeff 1 g = π) {b₁ : (valRingCp p)ˣ} (hb₁ : coeff (1 + m) g = b₁) {ϖ : ℂ_[p]}
-    (hϖ : ϖ ^ m = (π * -b₁⁻¹ : valRingCp p)) :
-    ∃ E : (valRingCp p)⟦X⟧,
-      X ^ 2 ∣ E ∧
-      rescale ϖ (seriesToCp g) = (ϖ * π) • seriesToCp (X - X ^ (1 + m) + C π * E) := by
-  -- The coefficient of `E` in degree `1 + i m`, `i ≥ 2`, is `bᵢ (-b₁) ^ (-i) π ^ (i - 2)`.
-  let E : (valRingCp p)⟦X⟧ := mk fun n : ℕ ↦ if 1 + m < n then
+/-- The integral remainder series `E` in `g(ϖ z) = ϖ π (z - z ^ (1 + m) + π E)`, whose
+coefficient in degree `n > 1 + m` is `coeff n g * (-b₁⁻¹) ^ ((n - 1) / m) * π ^ ((n - 1) / m - 2)`
+and `0` in degrees `≤ 1 + m`. -/
+private noncomputable def rescaleRemainder (m : ℕ) (π : valRingCp p) (b₁ : (valRingCp p)ˣ)
+    (g : (valRingCp p)⟦X⟧) : (valRingCp p)⟦X⟧ :=
+  mk fun n : ℕ ↦ if 1 + m < n then
     coeff n g * (-b₁⁻¹) ^ ((n - 1) / m) * π ^ ((n - 1) / m - 2) else 0
-  refine ⟨E, X_pow_dvd_iff.2 fun n hn ↦ by rw [coeff_mk, ite_eq_right (by omega)], ext fun n ↦ ?_⟩
-  -- In degree `n` the identity is an equation in `ℂ_[p]` between elements of `𝔬`.
-  suffices h_coeff : ϖ ^ n * coeff n g = ϖ * π * ((if n = 1 then 1 else 0) -
-      (if n = 1 + m then 1 else 0) + (π * coeff n E : valRingCp p)) by
-    simp only [coeff_rescale, coeff_smul, coeff_seriesToCp, map_add, map_sub, coeff_X, coeff_X_pow,
-      coeff_C_mul, smul_eq_mul]
-    simpa [apply_ite (Subtype.val : valRingCp p → ℂ_[p])] using h_coeff
-  rw [coeff_mk]
+
+/-- Degree-by-degree coefficient identity matching `rescale ϖ (seriesToCp g)` with
+`(ϖ * π) • seriesToCp (X - X ^ (1 + m) + C π * rescaleRemainder m π b₁ g)`. -/
+private lemma coeff_rescale_eq_rescaleRemainder {m : ℕ} (hm : m ≠ 0) {π : valRingCp p}
+    (hπ₀ : π ≠ 0) {g : (valRingCp p)⟦X⟧}
+    (h_degree : ∀ n : ℕ, coeff n g ≠ 0 → ∃ i : ℕ, n = 1 + i * m)
+    (hg₁ : coeff 1 g = π) {b₁ : (valRingCp p)ˣ} (hb₁ : coeff (1 + m) g = b₁) {ϖ : ℂ_[p]}
+    (hϖ : ϖ ^ m = (π * -b₁⁻¹ : valRingCp p)) (n : ℕ) :
+    ϖ ^ n * coeff n g = ϖ * π * ((if n = 1 then 1 else 0) -
+      (if n = 1 + m then 1 else 0) +
+        (π * coeff n (rescaleRemainder m π b₁ g) : valRingCp p)) := by
+  rw [rescaleRemainder, coeff_mk]
   by_cases hn : coeff n g = 0
   · have hn₁ : n ≠ 1 := fun h ↦ hπ₀ (by rw [← hg₁, ← h, hn])
     have hn₂ : n ≠ 1 + m := fun h ↦ b₁.ne_zero (by rw [← hb₁, ← h, hn])
@@ -396,6 +393,25 @@ lemma exists_rescale_eq_smul_X_sub_X_pow {m : ℕ} (hm : m ≠ 0) {π : valRingC
     have h_lt : 1 + m < 1 + (i + 1 + 1) * m := by nlinarith [hm.bot_lt]
     simp [h_lt, hm]
     ring
+
+/-- Let `m ≠ 0` and let `π ≠ 0` lie in the valuation ring `𝔬` of `ℂ_[p]`. Let
+`g = π z + b₁ z ^ (1 + m) + ∑_{i ≥ 2} bᵢ z ^ (1 + i m)` have coefficients in `𝔬`, with `b₁` a unit,
+and let `ϖ ^ m = -π / b₁`. Then `g(ϖ z) = ϖ π (z - z ^ (1 + m) + π E)` for an integral series `E`
+of order at least two. -/
+lemma exists_rescale_eq_smul_X_sub_X_pow {m : ℕ} (hm : m ≠ 0) {π : valRingCp p} (hπ₀ : π ≠ 0)
+    {g : (valRingCp p)⟦X⟧} (h_degree : ∀ n : ℕ, coeff n g ≠ 0 → ∃ i : ℕ, n = 1 + i * m)
+    (hg₁ : coeff 1 g = π) {b₁ : (valRingCp p)ˣ} (hb₁ : coeff (1 + m) g = b₁) {ϖ : ℂ_[p]}
+    (hϖ : ϖ ^ m = (π * -b₁⁻¹ : valRingCp p)) :
+    ∃ E : (valRingCp p)⟦X⟧,
+      X ^ 2 ∣ E ∧
+      rescale ϖ (seriesToCp g) = (ϖ * π) • seriesToCp (X - X ^ (1 + m) + C π * E) := by
+  refine ⟨rescaleRemainder m π b₁ g,
+    X_pow_dvd_iff.2 fun n hn ↦ by rw [rescaleRemainder, coeff_mk, ite_eq_right (by omega)],
+    ext fun n ↦ ?_⟩
+  simp only [coeff_rescale, coeff_smul, coeff_seriesToCp, map_add, map_sub, coeff_X, coeff_X_pow,
+    coeff_C_mul, smul_eq_mul]
+  simpa [apply_ite (Subtype.val : valRingCp p → ℂ_[p])] using
+    coeff_rescale_eq_rescaleRemainder hm hπ₀ h_degree hg₁ hb₁ hϖ n
 
 /-- Let `π ≠ 0` be an element of a domain. If `S = z + ⋯` and
 `S(π z) = π (S - S ^ q + π E(S))`, then `S - S ^ q ≡ z` modulo `π`. -/

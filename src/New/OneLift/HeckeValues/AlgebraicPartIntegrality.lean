@@ -169,9 +169,8 @@ lemma trivialLift_apply (h : Gf D.E n) :
     D.classAut_eq_bot_of_le_chosenLevel le_rfl (by simpa using D.nat_le_of_hasLogBound) g
   have lift_eq : (lValueData H ϑ).trivialLift =
       ∑ c : StdClasses (n := Unit) D.chosenLevel, (lValueData H ϑ).kernelForm c.out := by
-    change classSum (stdSpace D.E Unit).Γf D.chosenLevel (lValueData H ϑ).kernelForm = _
-    rw [classSum, ← finsum_eq_sum_of_fintype]
-    exact finsum_congr fun c ↦ by simp [classAut_eq]
+    apply classSum_eq_sum_of_free
+    exact classAut_eq
   rw [sum_prod_type, trivialLift, lift_eq]
   simp only [← smul_kernelForm_apply, apply_eq_evalForm, map_smul, map_sum, smul_sum]
 

@@ -409,6 +409,8 @@ lemma eq_zero_of_forall_pow_dvd (h_dvd : ∀ n : ℕ, (π : AdicCompletion (span
     x = 0 :=
   ext_evalₐ fun n ↦ by simpa using (pow_dvd_iff_evalₐ_eq_zero x n).1 (h_dvd n)
 
+/-- The principal completion `PrincipalCompletion R π` is adically complete for the ideal generated
+by `π`. -/
 lemma isAdicComplete :
     IsAdicComplete (span {(π : PrincipalCompletion R π)}) (PrincipalCompletion R π) := by
   simpa [map_span] using isAdicComplete_self (span {π}) ⟨{π}, by simp⟩
@@ -466,14 +468,12 @@ lemma exists_adic_extension (I : Ideal S) [IsAdicComplete I C] (β : F →ₗ[S]
       (Submodule.Quotient.mk_eq_zero _).1 (congrArg (·.val (n + n)) ha)
     exact calc
       g (a n) ≡ g (a (n + n)) [SMOD I ^ n • ⊤] := (a.map I g).property le_add_self
-      _ ≡ 0 [SMOD I ^ n • ⊤] := zero.2 (mem_comap.1 (h_cont n hβ))
-  -- `e` identifies the completion of `M` with a quotient of that of `F`; `G` is the induced map.
-  let e : (AdicCompletion I F ⧸ LinearMap.ker (AdicCompletion.map I β)) ≃ₗ[AdicCompletion I S]
-      AdicCompletion I M := LinearMap.quotKerEquivOfSurjective _ hsurj
+      _ ≡ 0 [SMOD I ^ n • ⊤] := zero.2 (Submodule.mem_comap.1 (h_cont n hβ))
+  -- Descend the completed map of `g` along the surjection on completions.
   let G : AdicCompletion I M →ₗ[AdicCompletion I S] AdicCompletion I C :=
-    liftQ _ (AdicCompletion.map I g) hker ∘ₗ e.symm.toLinearMap
+    (AdicCompletion.map I β).liftOfSurjective hsurj ⟨AdicCompletion.map I g, hker⟩
   exact ⟨(ofLinearEquiv I C).symm.toLinearMap ∘ₗ G.restrictScalars S ∘ₗ of I M, fun _ ↦ by
-    simp [G, e, ← map_of, LinearEquiv.symm_apply_eq]⟩
+    simp [G, ← map_of, LinearEquiv.symm_apply_eq]⟩
 
 /-- An element lies in `(a, b) M` if and only if it has the form `a • u + b • v`. -/
 lemma mem_span_pair_smul_top {a b : S} {x : M} :
@@ -522,6 +522,30 @@ lemma eq_zero_or_exists_pow_smul_eq {p z : S}
     · exact .inl h
     exact (ih c w hc).imp_right fun ⟨c', _⟩ ↦ ⟨c', by grind [sub_eq_zero, pow_succ', mul_smul]⟩
 
+/-- Let `I = (p, z)` be an ideal of `S`, with `z` regular on `M / p M` and `p` zero or regular on
+`M`. If a linear map `β : N →ₗ[S] M` satisfies `comap β (I • ⊤) ≤ I • ⊤`, then
+`comap β (I ^ (n + n) • ⊤) ≤ I ^ n • ⊤` for every `n : ℕ`. -/
+private lemma comap_pow_add_smul_le {N : Type*} [AddCommGroup N] [Module S N] {I : Ideal S}
+    {p z : S} (hI : I = Ideal.span {p, z}) (β : N →ₗ[S] M)
+    (hz : ∀ a b : M, z • a = p • b → ∃ c : M, a = p • c)
+    (hp : ∀ a : M, p • a = 0 → p = 0 ∨ a = 0) (h₁ : comap β (I • ⊤) ≤ I • ⊤) (n : ℕ) :
+    comap β (I ^ (n + n) • ⊤) ≤ I ^ n • ⊤ := by
+  -- Pass from `(p, z) M` to `(z ^ n, p) M`, then to `(p ^ n, z ^ n) M`, and compare with `I ^ n`.
+  have coef₁ : comap β (span {p, z} • ⊤) ≤ span {p, z} • ⊤ := hI ▸ h₁
+  have coef₂ : comap β (span {z ^ n, p} • ⊤) ≤ span {z ^ n, p} • ⊤ :=
+    comap_span_pow_smul_le β z coef₁ (by grind) n
+  -- The hypothesis of `comap_span_pow_smul_le` for the pair `z ^ n`, `p`, from `hp` and `hz`.
+  have regular : ∀ y w : M, z ^ n • w = p • y → p = 0 ∨ ∃ c : M, z ^ n • c = y :=
+    eq_zero_or_exists_pow_smul_eq hz hp n
+  have coef₃ : comap β (span {p ^ n, z ^ n} • ⊤) ≤ span {p ^ n, z ^ n} • ⊤ :=
+    comap_span_pow_smul_le β p coef₂ regular n
+  have le₁ : I ^ (n + n) ≤ span {p ^ n, z ^ n} := by
+    simp [hI, ← span_singleton_pow, sup_pow_add_le_pow_sup_pow, Ideal.span_insert]
+  have le₂ : span {p ^ n, z ^ n} ≤ I ^ n := by
+    simp [hI, ← span_singleton_pow, pow_right_mono, Ideal.span_insert]
+  intro f hf
+  exact smul_mono_left le₂ (coef₃ (smul_mono_left le₁ hf))
+
 /-- A topological basis of `M` over `S` for the `I`-adic topology: vectors `b i` whose finite
 combinations are dense, with linear forms `coord i` on `M` that read off the coefficients of a
 finite combination. -/
@@ -560,33 +584,17 @@ lemma Lift.exists_adicBasis {I : Ideal S} {p z : S} (hI : I = Ideal.span {p, z})
       (restrictScalars_span S _ mk_surjective _).le
         (h_span (Set.mem_image_of_mem _ (Set.mem_univ y)))
     simpa [mem_span_iff_linearCombination] using! h_mem
-  -- Coefficients of a combination in `(p, z) M`, then `(z ^ n, p) M`, then `(p ^ n, z ^ n) M`.
-  have coef₁ : comap β (span {p, z} • ⊤) ≤ span {p, z} • ⊤ := by
-    -- This is the linear independence of `s` modulo `I M`.
-    rw [← hI]
+  -- Linear independence of `s` modulo `I M` forces coefficients of a combination in `I M` into `I`.
+  have coef₁ : comap β (I • ⊤) ≤ I • ⊤ := by
     intro x hx
     have h_sum : ∑ i ∈ x.support, mkQ (I • ⊤ : Submodule S M) (x i • (i : M)) = 0 :=
       (map_sum (mkQ _) _ _).symm.trans (zero.2 hx)
     have h_coef : ∀ i : s, Ideal.Quotient.mk I (x i) = 0 :=
       linearIndependent_iff''.1 h_indep _ (x ·) (by simp_all) h_sum
     simpa [← submodule_top, ← submodule_smul, Quotient.eq_zero_iff_mem] using h_coef
-  have coef₂ (n : ℕ) : comap β (span {z ^ n, p} • ⊤) ≤ span {z ^ n, p} • ⊤ :=
-    comap_span_pow_smul_le β z coef₁ (by grind) n
-  -- The hypothesis of `comap_span_pow_smul_le` for the pair `z ^ n`, `p`, from `hp` and `hz`.
-  have regular (n : ℕ) : ∀ y w : M, z ^ n • w = p • y → p = 0 ∨ ∃ c : M, z ^ n • c = y :=
-    eq_zero_or_exists_pow_smul_eq hz hp n
-  have coef₃ (n : ℕ) : comap β (span {p ^ n, z ^ n} • ⊤) ≤ span {p ^ n, z ^ n} • ⊤ :=
-    comap_span_pow_smul_le β p (coef₂ n) (regular n) n
   have cont (i : s) (n : ℕ) :
-      comap β (I ^ (n + n) • ⊤) ≤ Submodule.comap (lapply i) (I ^ n • (⊤ : Submodule S S)) := by
-    intro f hf
-    have le₁ : I ^ (n + n) ≤ span {p ^ n, z ^ n} := by
-      simp [hI, ← span_singleton_pow, sup_pow_add_le_pow_sup_pow, Ideal.span_insert]
-    have le₂ : span {p ^ n, z ^ n} ≤ I ^ n := by
-      simp [hI, ← span_singleton_pow, pow_right_mono, Ideal.span_insert]
-    have hf_coef : f ∈ I ^ n • (⊤ : Submodule S (s →₀ S)) :=
-      smul_mono_left le₂ (coef₃ n (smul_mono_left le₁ hf))
-    exact smul_top_le_comap_smul_top _ _ hf_coef
+      comap β (I ^ (n + n) • ⊤) ≤ Submodule.comap (lapply i) (I ^ n • (⊤ : Submodule S S)) :=
+    fun _ hf ↦ smul_top_le_comap_smul_top _ _ (comap_pow_add_smul_le hI β hz hp coef₁ n hf)
   choose coord h_coord using fun i : s ↦ exists_adic_extension I β (lapply i) dense (cont i)
   exact ⟨⟨s, (↑), coord, dense, h_coord⟩, by simpa⟩
 
@@ -599,12 +607,14 @@ end New
 /-- Let `S` be complete for the maximal ideal `I = (p, z)`, and let `M` be an `I`-adically separated
 `S`-module of finite rank. Suppose that `p` is zero or acts injectively on `M` (`hp`), and that `z`
 acts injectively on `M / p M` (`hz`). Then `M` is free and finitely generated. -/
-lemma New.free_finite_of_rank_le {S M : Type} [CommRing S] [Nontrivial S] [AddCommGroup M]
+lemma New.free_finite_of_rank_le {S M : Type} [CommRing S] [AddCommGroup M]
     [Module S M] {I : Ideal S} {p z : S} (hI : I = Ideal.span {p, z}) [I.IsMaximal]
     [IsAdicComplete I S] (h_sep : IsHausdorff I M)
     (hz : ∀ x y : M, z • x = p • y → ∃ w : M, x = p • w) (d : ℕ) (h_rank : Module.rank S M ≤ d)
     (hp : ∀ x : M, p • x = 0 → p = 0 ∨ x = 0) :
     Module.Free S M ∧ Module.Finite S M := by
+  let : Nontrivial S := nontrivial_of_ne 1 0 fun h ↦
+    (inferInstance : I.IsMaximal).ne_top ((Ideal.eq_top_iff_one I).2 (h.symm ▸ I.zero_mem))
   -- `M` has a topological basis `c.b` with coordinate forms dual to it (`c.dual`). It is linearly
   -- independent, so finite by the bound on the rank; it spans `M` modulo `I` (`c.dense`), so it
   -- spans `M` (`S` is complete and `M` is separated).
@@ -726,26 +736,26 @@ open IsHausdorff Submodule
 variable {R R' N M : Type*} [CommRing R] [CommRing R'] [AddCommGroup N] [Module R N]
   [AddCommGroup M] [Module R' M] {π : R} {π' : R'}
 
+private lemma shiftDiff_eq_telescope : shiftDiff N π = ⇑(TauCeti.telescope N π) := by
+  funext x j
+  rw [shiftDiff_apply, TauCeti.telescope_apply]
+
 /-- On a `π`-adically separated module, `(x_j) ↦ (x_j - π • x_{j+1})` is injective. -/
 instance [IsHausdorff (Ideal.span {π}) N] : Fact (shiftDiff N π).Injective := by
-  -- Iterating `step` puts `x m - y m` in `π ^ k N` for every `k`, and `N` is Hausdorff.
-  refine ⟨fun x y h ↦ IsHausdorff.funext (.span {π}) fun k m ↦ (Submodule.Quotient.eq _).mpr ?_⟩
-  have step (j : ℕ) : x j - y j = π • (x (j + 1) - y (j + 1)) := by
-    simpa [shiftDiff, smul_sub, sub_eq_sub_iff_sub_eq_sub] using congrFun h j
-  induction k generalizing m with
-  | zero => simp
-  | succ k ih =>
-    rw [step m, pow_succ', mul_smul]
-    exact smul_mem_smul (mem_span_singleton_self π) (ih (m + 1))
+  -- Every term of a sequence killed by the telescope lies in every power of (π).
+  rw [shiftDiff_eq_telescope]
+  refine ⟨(injective_iff_map_eq_zero _).2 fun z hz ↦ funext fun m ↦ ?_⟩
+  refine IsHausdorff.haus (inferInstance : IsHausdorff (Ideal.span {π}) N) _ fun k ↦ ?_
+  rw [TauCeti.eq_sum_range_add_pow_smul_of_telescope_eq hz m k]
+  simpa [SModEq.sub_mem] using
+    smul_mem_smul (Ideal.pow_mem_pow (Ideal.mem_span_singleton_self π) k)
+      (show z (m + k) ∈ (⊤ : Submodule R N) from trivial)
 
 /-- On a `π`-adically complete module, `(x_j) ↦ (x_j - π • x_{j+1})` is surjective. -/
 instance [IsAdicComplete (Ideal.span {π}) N] : Fact (shiftDiff N π).Surjective := by
   have h_complete : TauCeti.IsDerivedComplete (Ideal.span {π}) N :=
     TauCeti.IsDerivedComplete.of_isAdicComplete
-  have h_shift : shiftDiff N π = ⇑(TauCeti.telescope N π) := by
-    funext x j
-    rw [shiftDiff_apply, TauCeti.telescope_apply]
-  rw [h_shift]
+  rw [shiftDiff_eq_telescope]
   exact ⟨(h_complete.bijective (mem_span_singleton_self π)).surjective⟩
 
 /-- Successive approximation: let `New.shiftDiff`, the operator `(x_j) ↦ (x_j - π • x_{j+1})` on

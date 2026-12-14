@@ -1,5 +1,7 @@
 module
 
+import TauCeti.RingTheory.Valuation.ValuationSubring
+
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
@@ -118,11 +120,12 @@ lemma IsIwahoriEigen.char_pow_q_sub_one_eq_one
   -- Fermat's little theorem in the residue field: `y ^ (w.q - 1)` is `1` modulo `w`,
   -- so `IsIwahoriEigen.apply_eq_one_of_principal_unit` applies to it.
   let a : (ResField w)ˣ :=
-    .mk0 ⟦⟨y.val, hy.le⟩⟧ (mt residue_eq_iff_valuation_sub_lt_one.1 (by simp [hy]))
+    .mk0 ⟦⟨y.val, hy.le⟩⟧ (mt (Valuation.residue_eq_residue_iff_sub_lt_one _).1 (by simp [hy]))
   have h_pow : (a : ResField w) ^ (w.q - 1) = 1 := by
     rw [← card_ResField]
     exact algebraMap_pow_card_pred_eq_one a
-  exact hf_iwahori.apply_eq_one_of_principal_unit (residue_eq_iff_valuation_sub_lt_one.1 h_pow)
+  exact hf_iwahori.apply_eq_one_of_principal_unit
+    ((Valuation.residue_eq_residue_iff_sub_lt_one _).1 h_pow)
 
 omit [PadicIso ℓ] [CMType E] in
 /-- Let `s`, `φ` lie in the decomposition group of a place `A` above `w`, with `φ` a Frobenius. If
@@ -173,7 +176,7 @@ private lemma heckeFun_eq_smul_of_isUnitary {m : Type} [Fintype m] [DecidableEq 
   -- spherical vectors.
   let T : Module.End ℂ ρ := heckeFun ρ.ρ K c
   let T' : Module.End ℂ ρ := heckeFun ρ.ρ K fun a ↦ starRingEnd ℂ (c a⁻¹)
-  have hbi' : IsHeckeFunction K _ := (hbi.heckeFun_adjoint B hg hB.map_map_eq hg).1
+  have hbi' : IsHeckeFunction K _ := hbi.dual (starRingEnd ℂ)
   have adjoint (y : ρ) (hy : y ∈ levelSpace ρ.ρ K) : B (T g) y = B g (T' y) :=
     (hbi.heckeFun_adjoint B hg hB.map_map_eq hy).2
   have normal : B (T g) (T g) = μ * B (T g) g := by
@@ -772,7 +775,8 @@ private lemma hecke_eq_frob_on_parahoricEigenspace_degree_one (hA : IsPlaceOver 
       (fun i hi ↦ by simp only [(χ_slot i).2 hi, map_one])
       (by simpa using hχ) (by simpa using (ιℓ.injective.ne_iff' (map_one ιℓ)).2 hζ) (by simp)
       comm τ_roots (by simpa only [map_mul, map_pow] using sτ_roots)
-  exact lz_ne (by simp [z, l_U, mul_assoc B F T, F_mul_T, mul_left_comm, mul_assoc])
+  exact lz_ne (by
+    simp [z, l_U, mul_assoc B F T, F_mul_T, mul_left_comm (ιℓ.symm _), mul_assoc])
 
 /-- Let `A` lie above `w ∤ ℓ`. Let the local Artin map send the uniformiser `ϖ` to `s`, the inverse
 of a Frobenius element, and the unit `u` to the inertia element `τ`. Let `y` in the isotypic space

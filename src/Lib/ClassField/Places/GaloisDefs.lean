@@ -166,8 +166,8 @@ maximal ideal of `A'`. -/
 lemma comap_apply_lt_one_iff {x : Ω} : (comap A' j) x < 1 ↔ A' (j x) < 1 :=
   isEquiv_comap.lt_one_iff_lt_one
 
-/-- Translating both the place `A` and the element `x` by `g` preserves membership in the
-maximal ideal (`< 1`). -/
+/-- For `g : Γ` and `x : Ω`, `g • x` lies in the maximal ideal of `g • A` (`< 1`) if and only if
+`x` lies in the maximal ideal of `A`. -/
 lemma smul_apply_smul_lt_one_iff (g : Γ) {x : Ω} : (g • A) (g • x) < 1 ↔ A x < 1 := by
   rw [pointwise_smul_eq_comap, comap_apply_lt_one_iff]
   simp

@@ -23,7 +23,8 @@ to the data `D`. A table of the sizes is in `New.Reduction.Data.Sizes`.
   `scale_arith` decides from `New.Data.scale_inequalities'`. So `D.le_of_hasLogBound` or
   `D.nat_le_of_hasLogBound` alone proves such an inequality; where `scale_arith` does not apply,
   `D.le_of_hasLogBound (by scale_grind D)`. (`grind` with the numerals of
-  `New.Data.scale_inequalities` gives proofs the kernel cannot check outside a `module`.)
+  `New.Data.scale_inequalities` gives proofs the kernel cannot check outside a `module`.) Where the
+  exponents nest many `max` and `scale_arith` is slow, `D.le_of_hasLogBound (by scale_split D)`.
 * `New.Data.k_add_t_add_one_le_halfGap`: at the end, inequalities and parities of the ranks `m`,
   `k`, `r`, `t`, `n j` and of `halfGap`.
 
@@ -197,6 +198,28 @@ macro_rules
       try split_ifs
       all_goals linarith))
 
+/-- `scale_split D` proves the comparison of exponents in `New.Data.le_of_hasLogBound` and its
+variants, like their default argument `scale_arith D`, for exponents with many nested `max` and
+`min`. `scale_arith` splits each of them into two cases, so the number of cases grows exponentially.
+`scale_split` first moves sums inside `max` and `min`, so that a `max` on the smaller side or a
+`min` on the larger side splits the goal into several goals, and only splits what is left into
+cases. -/
+syntax "scale_split " ident : tactic
+
+macro_rules
+  | `(tactic| scale_split $D) => `(tactic| (
+      clear_aux_decl
+      clear * - $D
+      repeat clear ‹_›
+      obtain ⟨⟨_, _, _, _⟩, _, _, _, _, _⟩ := New.Data.scale_inequalities' $D
+      try simp only [Bool.false_eq_true, ↓reduceIte, Nat.cast_zero, Nat.cast_one, Nat.cast_ofNat]
+      try simp only [← max_add_add_right, ← max_add_add_left, ← min_add_add_right,
+        ← min_add_add_left, max_lt_iff, max_le_iff, lt_min_iff, le_min_iff]
+      repeat' apply And.intro
+      all_goals try simp only [max_def, min_def]
+      all_goals try split_ifs
+      all_goals linarith))
+
 /-- The inequalities of `New.Data.scale_inequalities'` that `scale_grind` uses, with numerals of
 at most `1000`. -/
 lemma scale_inequalities_small :
@@ -285,6 +308,10 @@ instance : HasLogBound D u 1 0 := ⟨by cases u <;> simp⟩
 
 /-- The exponent of `exp c` is `c`, in both directions. -/
 instance : HasLogBound D u (Real.exp c) c := ⟨by cases u <;> simp⟩
+
+/-- A positive `F` has the exponent `log F`, in both directions. -/
+lemma hasLogBound_log (hF : 0 < F) : HasLogBound D u F (Real.log F) := by
+  simpa only [exp_log hF] using (inferInstance : HasLogBound D u (exp (Real.log F)) (Real.log F))
 
 variable [HasLogBound D u F l]
 
@@ -381,16 +408,12 @@ instance [D.HasLogUpper (|F| + 1) c] : HasLogBound D u ⌈F⌉₊ (if u then c e
   grind [HasLogBound, one_le_cast, ceil_lt_add_one, le_ceil, ceil_eq_zero]
 
 /-- `log b` has the exponent `log log b`, in both directions. -/
-instance : HasLogBound D u D.logB (Real.log D.logB) := by
-  have h_pos : 0 < D.logB := by scale_arith D
-  simpa only [exp_log h_pos] using
-    (inferInstance : HasLogBound D u (exp (Real.log D.logB)) (Real.log D.logB))
+instance : HasLogBound D u D.logB (Real.log D.logB) :=
+  D.hasLogBound_log (by scale_arith D)
 
 /-- `log x₁` has the exponent `log log x₁`, in both directions. -/
-instance : HasLogBound D u D.logX₁ (Real.log D.logX₁) := by
-  have h_pos : 0 < D.logX₁ := by scale_arith D
-  simpa only [exp_log h_pos] using
-    (inferInstance : HasLogBound D u (exp (Real.log D.logX₁)) (Real.log D.logX₁))
+instance : HasLogBound D u D.logX₁ (Real.log D.logX₁) :=
+  D.hasLogBound_log (by scale_arith D)
 
 /-- The exponent `s = D.towerExp`, which satisfies `2 ^ s = m ^ 22`, is at most `log x₁`, since
 `s ≤ 32 log x` and `1000 log x ≤ log x₁`. -/

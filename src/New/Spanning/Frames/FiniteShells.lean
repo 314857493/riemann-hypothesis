@@ -188,6 +188,31 @@ theorem two_pow_clog_le_two_mul {N : ℕ} (hN : N ≠ 0) : 2 ^ Nat.clog 2 N ≤ 
     rw [← Nat.succ_pred_eq_of_pos (Nat.clog_pos one_lt_two h_one), pow_succ']
     omega
 
+/-- If `idealZeta P.integers m ≤ 2`, then there is a finite set `S` of ideals of `P.integers` with
+nonzero quotient cardinality such that `#S ≤ 2 * (2 ^ t) ^ m` and an ideal `J` belongs to `S` if
+and only if `J.val.cardQuot ≤ 2 ^ t`. -/
+private lemma exists_finset_ideal_cardQuot_le (h_zeta_two : idealZeta P.integers m ≤ 2) (t : ℕ) :
+    ∃ S : Finset {J : Ideal P.integers // J.cardQuot ≠ 0},
+      (#S : ℝ≥0∞) ≤ 2 * (2 ^ t) ^ m ∧
+      ∀ J : {J : Ideal P.integers // J.cardQuot ≠ 0}, J ∈ S ↔ J.val.cardQuot ≤ 2 ^ t := by
+  classical
+  have h_ne_zero : ((2 : ℝ≥0∞) ^ t)⁻¹ ^ m ≠ 0 := by simp
+  obtain ⟨h_finite, h_card⟩ :
+      ∃ h_finite : {J : {J : Ideal P.integers // J.cardQuot ≠ 0} |
+          ((2 : ℝ≥0∞) ^ t)⁻¹ ^ m ≤ (J.val.cardQuot : ℝ≥0∞)⁻¹ ^ m}.Finite,
+        (#h_finite.toFinset : ℝ≥0∞) ≤ 2 / ((2 : ℝ≥0∞) ^ t)⁻¹ ^ m :=
+    ENNReal.finset_card_const_le_le_of_tsum_le ofNat_ne_top h_zeta_two h_ne_zero
+  let S : Finset {J : Ideal P.integers // J.cardQuot ≠ 0} :=
+    {J ∈ h_finite.toFinset | J.val.cardQuot ≤ 2 ^ t}
+  refine ⟨S, ?_, fun J ↦ ?_⟩
+  · calc (#S : ℝ≥0∞) ≤ #h_finite.toFinset := Nat.cast_le.2 (card_filter_le _ _)
+      _ ≤ 2 / ((2 : ℝ≥0∞) ^ t)⁻¹ ^ m := h_card
+      _ = 2 * (2 ^ t) ^ m := by rw [div_eq_mul_inv, ← ENNReal.inv_pow, inv_inv]
+  · refine ⟨fun hJ ↦ (mem_filter.1 hJ).2, fun h_le ↦ mem_filter.2 ⟨?_, h_le⟩⟩
+    rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
+    gcongr
+    exact_mod_cast h_le
+
 variable [h : IsLargeLatticeData F]
 
 /-- Let `F` be a large lattice datum and `Γ` a gauge. Then the dyadic shell `F.dyadicShell t` lies
@@ -202,37 +227,22 @@ private theorem exists_cover_dyadicShell (t : ℕ) (Γ : Gauge F) :
   -- Take one gauge `G J` for each of the finitely many ideals of index at most `2 ^ t`.
   obtain ⟨h_zeta, hm : m < 9 * 𝔰.n, -⟩ := h.zeta_le_and_le_card
   -- As `idealZeta P.integers m ≤ 2`, at most `2 (2 ^ t) ^ m` ideals have index at most `2 ^ t`.
-  have h_zeta_two : idealZeta P.integers m ≤ 2 := le_two_of_pow_le_ofReal h_zeta
-  have h_ne_zero : ((2 : ℝ≥0∞) ^ t)⁻¹ ^ m ≠ 0 := by simp
-  obtain ⟨h_finite, h_card⟩ :
-      ∃ h_finite : {J : {J : Ideal P.integers // J.cardQuot ≠ 0} |
-          ((2 : ℝ≥0∞) ^ t)⁻¹ ^ m ≤ (J.val.cardQuot : ℝ≥0∞)⁻¹ ^ m}.Finite,
-        (#h_finite.toFinset : ℝ≥0∞) ≤ 2 / ((2 : ℝ≥0∞) ^ t)⁻¹ ^ m :=
-    ENNReal.finset_card_const_le_le_of_tsum_le ofNat_ne_top h_zeta_two h_ne_zero
+  obtain ⟨S, hS_card, hS_mem⟩ :=
+    exists_finset_ideal_cardQuot_le (le_two_of_pow_le_ofReal h_zeta) t
   have h_gauge (J : {J : Ideal P.integers // J.cardQuot ≠ 0}) :
       ∃ Γ' : Gauge F, F.idealShell J.val ⊆ Γ'.positionsOfSize ∧
         Γ'.loss ≤ Γ.loss * J.val.cardQuot ^ 2 :=
     exists_gauge_idealShell_subset Γ J.prop
   choose G hG_subset hG_scale using h_gauge
-  let S : Finset {J : Ideal P.integers // J.cardQuot ≠ 0} :=
-    {J ∈ h_finite.toFinset | J.val.cardQuot ≤ 2 ^ t}
-  have hS_card : (#S : ℝ≥0∞) ≤ 2 * (2 ^ t) ^ m :=
-    calc (#S : ℝ≥0∞) ≤ #h_finite.toFinset := Nat.cast_le.2 (card_filter_le _ _)
-      _ ≤ 2 / ((2 : ℝ≥0∞) ^ t)⁻¹ ^ m := h_card
-      _ = 2 * (2 ^ t) ^ m := by rw [div_eq_mul_inv, ← ENNReal.inv_pow, inv_inv]
   have hS_cover : F.dyadicShell t ⊆ ⋃ Γ' ∈ S.image G, Γ'.positionsOfSize := by
     intro x hx
     obtain ⟨J, ⟨hJ, rfl⟩, hxJ⟩ := Set.mem_iUnion₂.1 hx
-    have h_le : J.cardQuot ≤ 2 ^ Nat.clog 2 J.cardQuot := Nat.le_pow_clog one_lt_two _
-    have h_mem : (⟨J, hJ⟩ : {J : Ideal P.integers // J.cardQuot ≠ 0}) ∈ h_finite.toFinset := by
-      rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
-      gcongr
-      exact_mod_cast h_le
-    exact Set.mem_biUnion (mem_image_of_mem G (mem_filter.2 ⟨h_mem, h_le⟩))
+    exact Set.mem_biUnion
+      (mem_image_of_mem G ((hS_mem ⟨J, hJ⟩).2 (Nat.le_pow_clog one_lt_two _)))
       (hG_subset ⟨J, hJ⟩ hxJ)
   have hS_scale (Γ' : Gauge F) (hΓ' : Γ' ∈ S.image G) : Γ'.loss ≤ Γ.loss * (2 ^ t) ^ 2 := by
     obtain ⟨J, hJ, rfl⟩ := mem_image.1 hΓ'
-    have h_le : (J.val.cardQuot : ℝ≥0∞) ≤ 2 ^ t := by exact_mod_cast (mem_filter.1 hJ).2
+    have h_le : (J.val.cardQuot : ℝ≥0∞) ≤ 2 ^ t := by exact_mod_cast (hS_mem J).1 hJ
     grw [hG_scale J, h_le]
   have h_few : (#(S.image G) : ℝ≥0∞) ≤ 2 * (2 ^ t) ^ (9 * 𝔰.n) := by
     grw [card_image_le, hS_card, pow_le_pow_right₀ h_one_le hm.le]
@@ -469,6 +479,51 @@ theorem min_sqrt_genIndex_pow_le {ξ η w : Aˣ} {L : ℝ≥0∞} (t : ℕ) (hw 
         (min 1 (ENNReal.ofReal √(genIndex η.val)) ^ 2) ^ 6 := by ring
     _ ≤ _ := by grw [h_sq, modulus_le_inv_denomIndex hw hξw, min_le_right, h_index]
 
+/-- Square root of the generator index of `x`, viewed in `ℝ≥0∞`. -/
+private abbrev sqrtGenIndex (x : A) : ℝ≥0∞ := ENNReal.ofReal √(genIndex x)
+
+/-- Inverse of the denominator index `[R : R ∩ x⁻¹ R]`, viewed in `ℝ≥0∞`. -/
+private abbrev invDenomIndex (x : A) : ℝ≥0∞ := (denomIndex integers x : ℝ≥0∞)⁻¹
+
+/-- Given a gauge `Γ = h.gauge α hα hα_star` adapted to the heads `p`, `q`, combine
+`exists_unit_formIntegrandL1Norm_sq_le` and `min_sqrt_genIndex_pow_le` to obtain a shell gain `e`
+bounding `F.formIntegrandL1Norm ^ 2` on `F.positions` with
+`min 1 e ^ (t + 12) ≤ √(genIndex ξ) ^ t * ((denomIndex integers ξ)⁻¹ * Γ.loss ^ (200 n²)) ^ 6`. -/
+private lemma exists_shell_gain_le {F : PlaceData ι T (m + 1)} (Z : F.IntermediateGroup)
+    [h : IsLargeLatticeData F] {j : ℕ} (t : ℕ) {p q : ℕ → Aˣ} {ξ : Aˣ} (hj : j ≤ 𝔰.ϱ) {α : Aˣ}
+    (hα : (α : A) ∈ integers) (hα_star : star (α : A) = (α : A)) {ω : T.G → ℂ}
+    (hp_head : (h.gauge α hα hα_star).IsHead j p)
+    (hg_size : j ≠ 0 → F.levelUnit⁻¹.val ∈ (h.gauge α hα hα_star).ofSize 1)
+    (h_close : ∀ i < j, (p i)⁻¹.val - (q i)⁻¹.val ∈ (h.gauge α hα hα_star).ofSize 1)
+    (hω :
+      (ω = fun x : T.G ↦ P.ψ (ξ * (T.frameGram x.val.val).diag ⟨j, Nat.lt_succ_of_le hj⟩)) ∨
+      ∃ i : ℕ, j = i + 1 ∧ ω = 1 ∧ ξ.val = F.levelUnit⁻¹.val * ((p i)⁻¹.val - (q i)⁻¹.val)) :
+    ∃ e : ℝ≥0∞,
+      (e < 1 → ∀ x ∈ F.positions,
+        F.formIntegrandL1Norm j p q Z.besselVector x ω ^ 2 ≤
+          (e ^ F.volumeExponent) ^ 2 *
+            (h.gauge α hα hα_star).weightedSquareProduct j p q Z.besselVector x) ∧
+      min 1 e ^ (t + 12) ≤
+        sqrtGenIndex ξ.val ^ t *
+          (invDenomIndex ξ.val * (h.gauge α hα hα_star).loss ^ (200 * 𝔰.n ^ 2)) ^ 6 := by
+  let Γ : Gauge F := h.gauge α hα hα_star
+  let β : Aˣ := α ^ (200 * 𝔰.n ^ 2)
+  obtain ⟨η, w, hw, hξw, hξη, h_local, h_md⟩ :=
+    exists_unit_formIntegrandL1Norm_sq_le Z hj hα hα_star hp_head hg_size h_close hω
+  set e : ℝ≥0∞ := sqrtGenIndex η.val
+  -- `P.kernelBound = 1`, so `P.kernelBound / modulus η = e ^ 2`.
+  have h_gain (he_lt : e < 1) (x : T.G) (hx : x ∈ F.positions) :
+      F.formIntegrandL1Norm j p q Z.besselVector x ω ^ 2 ≤
+        (e ^ F.volumeExponent) ^ 2 * Γ.weightedSquareProduct j p q Z.besselVector x := by
+    have h_kernel : P.kernelBound = 1 := by simp [data_normalised]
+    have h_exp : F.volumeExponent ≤ card F.FreeIndex := tsub_le_self
+    grw [h_local x hx, h_kernel, one_div, inv_modulus_eq_sqrt_genIndex_sq, pow_right_comm]
+    exact mul_le_mul_left (pow_le_pow_left' (pow_le_pow_right_of_le_one' he_lt.le h_exp) 2) _
+  have hβ_md : P.modulus β⁻¹.val ≤ Γ.loss ^ (200 * 𝔰.n ^ 2) := by
+    have h_one : β.val * β⁻¹.val ∈ integers := by simp
+    exact Γ.modulus_le (200 * 𝔰.n ^ 2) β⁻¹ h_one
+  exact ⟨e, h_gain, min_sqrt_genIndex_pow_le t hw hξw hξη (h_md.trans (by grw [hβ_md]))⟩
+
 /-- The bound for the form of floor `j ≤ 𝔰.ϱ`. Let `F` be a large lattice datum with level unit
 `g = F.levelUnit`, let `Z` be an integral group that contains the congruence subgroup
 K(g) = `F.congruenceSubgroup`, let `R` = `integers` be the ring of integers of `A`, let `p`, `q` be
@@ -494,48 +549,20 @@ theorem enorm_floorForm_le {F : PlaceData ι T (m + 1)} [h : IsLargeLatticeData 
           (2 / P.modulus F.levelUnit) ^ K *
           ENNReal.ofReal (finHeadWeight K j p * finHeadWeight K j q)) := by
   -- Apply `lintegral_shells_le` in the gauge of `exists_gauge_of_formMajorant_ne_zero`, with the
-  -- gain `e = √(genIndex η)` that the local theorems give for a suitable unit `η` dividing `ξ`;
-  -- then trade `min 1 e ^ 12` for `(denomIndex R ξ)⁻¹ ^ 6`.
+  -- gain `e` from `exists_shell_gain_le`.
   have h_major {x : T.G} :
       F.formIntegrandL1Norm j p q Z.besselVector x ω ≤ F.formMajorant j p q Z.besselVector x :=
     (isCut_besselVector Z).formIntegrandL1Norm_le_formMajorant (by bound)
   by_cases! h_ne : ∀ x : T.G, F.formMajorant j p q Z.besselVector x = 0
   · grw [PlaceData.enorm_floorForm_le, h_major]
     simp [h_ne]
-  obtain ⟨α, hα_mem, hα_star, hp_head, hq_head, hg_size, h_close, h_Lambda_pow⟩ :
-      ∃ (α : Aˣ) (hα_mem : α.val ∈ integers) (hα_star : star α.val = α.val),
-        let Γ : Gauge F := h.gauge α hα_mem hα_star
-        Γ.IsHead j p ∧ Γ.IsHead j q ∧ (j ≠ 0 → F.levelUnit⁻¹.val ∈ Γ.ofSize 1) ∧
-        (∀ i : ℕ, i < j → (p i)⁻¹.val - (q i)⁻¹.val ∈ Γ.ofSize 1) ∧
-        ∀ E : ℕ, 4 * E ≤ K → Γ.loss ^ E ≤
-          (2 / P.modulus F.levelUnit) ^ K * ENNReal.ofReal
-            (finHeadWeight K j p * finHeadWeight K j q) :=
+  obtain ⟨α, hα_mem, hα_star, hp_head, hq_head, hg_size, h_close, h_loss_pow⟩ :=
     exists_gauge_of_formMajorant_ne_zero Z hj K p q h_ne
   set Γ : Gauge F := h.gauge α hα_mem hα_star
-  let β : Aˣ := α ^ (200 * 𝔰.n ^ 2)
-  obtain ⟨η, w, hw, hξw, hξη, h_local, h_md⟩ :
-      ∃ η w : Aˣ, w.val ∈ integers ∧ ξ * w.val ∈ integers ∧ ξ * η⁻¹.val ∈ integers ∧
-        (∀ x ∈ F.positions, F.formIntegrandL1Norm j p q Z.besselVector x ω ^ 2 ≤
-          (P.kernelBound / P.modulus η) ^ card F.FreeIndex *
-            Γ.weightedSquareProduct j p q Z.besselVector x) ∧
-        min 1 (ENNReal.ofReal √(genIndex η.val)) ^ 2 ≤ P.modulus w * P.modulus β⁻¹.val :=
-    exists_unit_formIntegrandL1Norm_sq_le Z hj hα_mem hα_star hp_head hg_size h_close hω
-  set e : ℝ≥0∞ := ENNReal.ofReal √(genIndex η.val) with he
-  set s : ℝ≥0∞ := ENNReal.ofReal √(genIndex ξ.val)
-  set d : ℝ≥0∞ := (denomIndex integers ξ.val : ℝ≥0∞)⁻¹
-  -- `P.kernelBound = 1`, so `P.kernelBound / modulus η = e ^ 2`.
-  have h_gain (he_lt : e < 1) (x : T.G) (hx : x ∈ F.positions) :
-      F.formIntegrandL1Norm j p q Z.besselVector x ω ^ 2 ≤
-        (e ^ F.volumeExponent) ^ 2 * Γ.weightedSquareProduct j p q Z.besselVector x := by
-    have h_kernel : P.kernelBound = 1 := by simp [data_normalised]
-    have h_exp : F.volumeExponent ≤ card F.FreeIndex := tsub_le_self
-    grw [h_local x hx, h_kernel, one_div, inv_modulus_eq_sqrt_genIndex_sq, pow_right_comm, ← he,
-      pow_le_pow_right_of_le_one' he_lt.le h_exp]
-  have hβ_md : P.modulus β⁻¹.val ≤ Γ.loss ^ (200 * 𝔰.n ^ 2) := by
-    have h_one : β.val * β⁻¹.val ∈ integers := by simp
-    exact Γ.modulus_le (200 * 𝔰.n ^ 2) β⁻¹ h_one
-  have h_pow : min 1 e ^ (t + 12) ≤ s ^ t * (d * Γ.loss ^ (200 * 𝔰.n ^ 2)) ^ 6 :=
-    min_sqrt_genIndex_pow_le t hw hξw hξη (h_md.trans (by grw [hβ_md]))
+  obtain ⟨e, h_gain, h_pow⟩ :=
+    exists_shell_gain_le Z t hj hα_mem hα_star hp_head hg_size h_close hω
+  set s : ℝ≥0∞ := sqrtGenIndex ξ.val
+  set d : ℝ≥0∞ := invDenomIndex ξ.val
   -- The exponents of `Γ.loss` add up to at most `K / 4`.
   let E : ℕ := 200 * 𝔰.n ^ 2 * 6 + 10 ^ 9 * 𝔰.n ^ 4
   have hE : 4 * E ≤ K := by
@@ -552,7 +579,7 @@ theorem enorm_floorForm_le {F : PlaceData ι T (m + 1)} [h : IsLargeLatticeData 
     _ = Z.massRatio * (s ^ t * d ^ 6 * Γ.loss ^ E) := by ring
     _ ≤ Z.massRatio * (s ^ t * d ^ 6 * (2 / P.modulus F.levelUnit) ^ K *
           ENNReal.ofReal (finHeadWeight K j p * finHeadWeight K j q)) := by
-        grw [h_Lambda_pow E hE, ← mul_assoc (s ^ t * d ^ 6)]
+        grw [h_loss_pow E hE, ← mul_assoc (s ^ t * d ^ 6)]
 
 /-- Let `Q` be at most the index of every proper ideal of finite index of the ring of integers `R`.
 A unit `c` of `A` with `c ∈ R` and `c⁻¹ ∉ R` has modulus at most `Q⁻¹`: it generates a proper ideal

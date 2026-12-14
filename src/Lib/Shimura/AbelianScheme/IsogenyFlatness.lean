@@ -87,16 +87,15 @@ private lemma eq_zero_of_forall_local_eq_zero {k : Type} [CommRing k] [IsArtinia
     exact (hI _).mpr (eq_zero_iff_factors_zero_section.mp (h_loc _ φ)) hs
   simpa [eq_zero_iff_factors_zero_section] using (hI (.id S)).mp I_zero
 
-/-- Let `A` be a commutative group scheme and `B`, `C` abelian schemes over an Artinian ring `k`.
-Let `f : A ⟶ B` be an isogeny and `g : A ⟶ C` a homomorphism that kills every point of the
-kernel of `f` with values in a finite local Noetherian `k`-algebra `S`. Then `g` factors through `f`
-by a homomorphism. -/
-lemma exists_isAdditive_comp_eq_of_isIsogeny {k : Type} [CommRing k] [IsArtinianRing k]
+/-- Over an Artinian ring `k`, if `f : A ⟶ B` is an isogeny to an abelian scheme `B` and
+`g : A ⟶ C` to an abelian scheme `C` kills every point of `ker f` with values in a finite local
+Noetherian `k`-algebra, then `g` kills every `T`-valued point of `ker f`. -/
+private lemma comp_eq_zero_of_comp_isIsogeny_eq_zero {k : Type} [CommRing k] [IsArtinianRing k]
     {A B C : Over (Spec (of k))} [AddObj A] [IsAbelianScheme B] [IsAbelianScheme C] (f : A ⟶ B)
-    [f_isog : IsIsogeny f] (g : A ⟶ C) [IsAdditive g]
+    [f_isog : IsIsogeny f] (g : A ⟶ C)
     (h_loc : ∀ (S : Type) [CommRing S] [IsLocalRing S] [Algebra k S] [Module.Finite k S]
-      [IsNoetherianRing S] (y : specOver k S ⟶ A), y ≫ f = 0 → y ≫ g = 0) :
-    ∃ j : B ⟶ C, IsAdditive j ∧ f ≫ j = g := by
+      [IsNoetherianRing S] (y : specOver k S ⟶ A), y ≫ f = 0 → y ≫ g = 0)
+    {T : Over (Spec (of k))} (a : T ⟶ A) (ha : a ≫ f = 0) : a ≫ g = 0 := by
   -- The kernel of `f`: a closed subscheme `ι : Spec S ⟶ A` with `S` finite over `k`.
   obtain ⟨S, ι, S_fin, -, ι_closed, ι_ker, ι_lift⟩ :=
     exists_finite_kernel_ring (f := f) inferInstance
@@ -104,16 +103,30 @@ lemma exists_isAdditive_comp_eq_of_isIsogeny {k : Type} [CommRing k] [IsArtinian
   have g_ker : ι ≫ g = 0 := eq_zero_of_forall_local_eq_zero (ι ≫ g) fun S' _ _ _ _ _ φ ↦ by
     rw [← assoc]
     exact h_loc S' (φ ≫ ι) (by simp [ι_ker])
-  have g_zero {T : Over (Spec (of k))} (a : T ⟶ A) (ha : a ≫ f = 0) : a ≫ g = 0 := by
-    obtain ⟨z, rfl⟩ := ι_lift a ha
-    simp [g_ker]
+  obtain ⟨z, rfl⟩ := ι_lift a ha
+  simp [g_ker]
+
+/-- Let `A` be a commutative group scheme and `B`, `C` abelian schemes over an Artinian ring `k`.
+Let `f : A ⟶ B` be an isogeny and `g : A ⟶ C` a homomorphism that kills every point of the
+kernel of `f` with values in a finite local Noetherian `k`-algebra `S`. Then `g` factors through `f`
+by a homomorphism.
+
+This is a special case of [Edixhoven, van der Geer and Moonen, *Abelian Varieties*
+(Chapter IV, (4.37))][edixhoven-vandergeer-moonen]. -/
+lemma exists_isAdditive_comp_eq_of_isIsogeny {k : Type} [CommRing k] [IsArtinianRing k]
+    {A B C : Over (Spec (of k))} [AddObj A] [IsAbelianScheme B] [IsAbelianScheme C] (f : A ⟶ B)
+    [f_isog : IsIsogeny f] (g : A ⟶ C) [IsAdditive g]
+    (h_loc : ∀ (S : Type) [CommRing S] [IsLocalRing S] [Algebra k S] [Module.Finite k S]
+      [IsNoetherianRing S] (y : specOver k S ⟶ A), y ≫ f = 0 → y ≫ g = 0) :
+    ∃ j : B ⟶ C, IsAdditive j ∧ f ≫ j = g := by
   -- Descend `g` along the fpqc cover `f`; the relation, the graph `a ≫ f = b`, is stable.
   have h_nat {T' T : Over (Spec (of k))} {a : T ⟶ A} {b : T ⟶ B} (t : T' ⟶ T) (h_ab : a ≫ f = b) :
       (t ≫ a) ≫ f = t ≫ b := by rw [assoc, h_ab]
   have h_sub {T : Over (Spec (of k))} {a a' : T ⟶ A} {b b' : T ⟶ B} (h_ab : a ≫ f = b)
       (h_ab' : a' ≫ f = b') : (a - a') ≫ f = b - b' := by rw [AddGrpObj.sub_comp, h_ab, h_ab']
   have h_cover : Presieve.singleton f.left ∈ Scheme.fpqcPrecoverage B.left := by simp
-  obtain ⟨j, j_add, hj⟩ := exists_hom_of_rel g (fun a b ↦ a ≫ f = b) h_nat h_sub g_zero
+  obtain ⟨j, j_add, hj⟩ := exists_hom_of_rel g (fun a b ↦ a ≫ f = b) h_nat h_sub
+    (fun a ha ↦ comp_eq_zero_of_comp_isIsogeny_eq_zero f g h_loc a ha)
     (.singleton f.left) h_cover fun Z a h_mem ↦ by cases h_mem; exact ⟨homMk (𝟙 _), rfl⟩
   -- Applied to the point `𝟙 A`, related to `f`, the factorisation gives `f ≫ j = g`.
   exact ⟨j, j_add, (hj A (𝟙 A) f (id_comp f)).trans (id_comp g)⟩
@@ -261,6 +274,15 @@ private lemma exists_isOpenImmersion_specOver_ne_top_isReduced {B : Over (Spec �
     exact isReduced_of_injective _ (quotIdealMapEquivTensorQuot L (maximalIdeal R)).injective
   exact ⟨L, inferInstance, inferInstance, homMk i hτ.symm, i_open, proper, reduced⟩
 
+omit [IsLocalRing R] in
+/-- If `u : specOver R D ⟶ B` is a flat morphism to a flat scheme `B` over `Spec R`, then the
+structure map `(specOver R D).hom : Spec D ⟶ Spec R` is generalizing. -/
+private lemma generalizingMap_specOver_hom_of_flat {D : Type} [CommRing D] [Algebra R D]
+    {B : Over (Spec ⟨R⟩)} [Flat B.hom] (u : specOver R D ⟶ B) [Flat u.left] :
+    GeneralizingMap (specOver R D).hom := by
+  rw [← u.w]
+  exact generalizingMap (u.left ≫ B.hom)
+
 /-- For an abelian scheme `B` over a local ring `R`, there exists a local `R`-algebra `D` with a
 flat morphism `u : specOver R D ⟶ B` such that the maximal ideal of `R` generates the maximal ideal
 of `D` and the structure map `Spec D ⟶ Spec R` is surjective. -/
@@ -289,15 +311,16 @@ private lemma exists_flat_specOver_map_maximalIdeal_eq (B : Over (Spec ⟨R⟩))
     inferInstanceAs (Flat (Spec.map (ofHom (algebraMap L D)) ≫ i.left))
   -- The image of `Spec D` in `Spec R` is stable under generalisation and has the closed point.
   have D_surj : Surjective (specOver R D).hom := by
-    have lifts : GeneralizingMap (specOver R D).hom := by
-      rw [← u.w]
-      exact generalizingMap (u.left ≫ B.hom)
+    have lifts : GeneralizingMap (specOver R D).hom := generalizingMap_specOver_hom_of_flat u
     exact ⟨fun x ↦ lifts.stableUnderGeneralization_range (specializes_closedPoint x)
       ⟨closedPoint D, top_unique (α := PrimeSpectrum R) (le_comap_of_map_le max_eq.le)⟩⟩
   exact ⟨D, inferInstance, inferInstance, inferInstance, u, u_flat, max_eq, D_surj⟩
 
 /-- A locally quasi-finite surjective homomorphism of abelian schemes over a local ring is finite
-and flat, that is, an isogeny. -/
+and flat, that is, an isogeny.
+
+This generalizes [Edixhoven, van der Geer and Moonen, *Abelian Varieties*
+(Chapter V, Proposition (5.2))][edixhoven-vandergeer-moonen]. -/
 lemma isIsogeny_of_locallyQuasiFinite {A B : Over (Spec ⟨R⟩)} [IsAbelianScheme A]
     [IsAbelianScheme B] (f : A ⟶ B) [IsAdditive f]
     (hf_quasi : LocallyQuasiFinite f.left) (hf_surj : Surjective f.left) :

@@ -148,11 +148,14 @@ lemma New.eval_weylKernel_single_eq_det {N : Type} [Fintype N] (τ : Φ) {h : �
     (weylKernel (fun _ : Φ ↦ N) (Pi.single τ (Pi.single h 1)) y).eval x =
       (of fun a b : Fin h ↦ ∑ u : N, y (⟨τ, u⟩, a) * x (⟨τ, u⟩, b)).det := by
   -- Of the leading minors in `highestPoly`, only the one of size `h` at `τ` has nonzero exponent.
-  simp [weylKernel, highestPoly, tableauPoly, minor, det_apply, rowSubst,
-    Fin.val_eq_val _ ⟨h, h_lt⟩, Pi.single_apply, ite_apply, apply_ite]
+  simp [weylKernel, GL.rowSubst_highestPoly, Pi.single_apply, ite_apply, apply_ite,
+    h_lt, RingHom.map_det, Matrix.map]
 
 open Matrix Finset in
-/-- The real part of a Gram determinant is bounded by the product of the squared column norms. -/
+/-- The real part of a Gram determinant is bounded by the product of the squared column norms.
+
+Reference: [Hadamard, *Résolution d'une question relative aux déterminants*
+(§4, p. 242)][hadamard1893]. -/
 private lemma re_det_gram_le_prod_col_norm_sq {L c : Type} [Fintype L] [Fintype c] [DecidableEq c]
     (Z : Matrix L c ℂ) :
     (Zᴴ * Z).det.re ≤ ∏ b : c, ∑ x : L, ‖Z x b‖ ^ 2 := by
@@ -212,7 +215,10 @@ private lemma det_fromCols_fromRows_eq_mul {a N r c : Type}
 
 open Matrix in
 /-- The squared modulus of `U.det * C.det` is the real part of the Gram determinant of the
-fixed columns `Z`. Hadamard's inequality bounds it by the product of their squared norms. -/
+fixed columns `Z`. Hadamard's inequality bounds it by the product of their squared norms.
+
+The proof uses [Hadamard, *Résolution d'une question relative aux déterminants*
+(§4, p. 242)][hadamard1893]. -/
 private lemma norm_det_mul_det_sq_le_prod_col_norm_sq {m r c : Type}
     [Fintype m] [Fintype r] [Fintype c] [DecidableEq m] [DecidableEq c]
     (e : m ≃ r ⊕ c) {U : Matrix m m ℂ} (hU : U ∈ unitaryGroup m ℂ)
@@ -240,7 +246,10 @@ private lemma norm_det_mul_det_sq_le_prod_col_norm_sq {m r c : Type}
 
 open Matrix Finset in
 /-- If the columns of `U` are orthonormal, restricting rows of `Uᴴ` to the indices in `N` gives
-rows of squared norm at most `1`. Hadamard bounds the real part of their Gram determinant by `1`. -/
+rows of squared norm at most `1`. Hadamard bounds the real part of their Gram determinant by `1`.
+
+The proof uses [Hadamard, *Résolution d'une question relative aux déterminants*
+(§4, p. 242)][hadamard1893]. -/
 private lemma re_det_gram_projected_rows_le_one {a N r : Type} [Fintype a] [Fintype N] [Fintype r]
     [DecidableEq a] [DecidableEq N] [DecidableEq r] {U : Matrix (a ⊕ N) (a ⊕ N) ℂ}
     (hU : Uᴴ * U = 1) (ι : r → a ⊕ N) :
@@ -531,21 +540,30 @@ structure IsSmallSpecialization (j : D.LiftIndex) (Y : Matrix D.FlatIndex D.Flat
   /-- `φ` of every value of `z` has norm at most `M ^ 4`. -/
   norm_value_le (x : D.Φ × FirstFactorIndex j × AddedIndex j) : ‖φ (z x)‖ ≤ D.M ^ 4
 
-/-- Let `P : Parameters`, `D : Data P`, `j : D.LiftIndex`, `i : D.RowChoice`,
-`Y : Matrix D.FlatIndex D.FlatIndex D.E`, `φ : ℂ →+* ℂ`,
-`z : D.Φ × FirstFactorIndex j × AddedIndex j → ℂ`, `τ : D.Φ`, and `l : DetIndex j τ` have column
-height `h : ℕ` (`Sum.elim (fun y ↦ (y.fst : ℕ)) (fun _ ↦ D.posRank j) l = h`, where `y` ranges over
-`Σ a : Fin (D.posRank j), Fin ((untwistedDescentPair j).colsPlus τ a)`) with `h ≤ D.posRank j` and
-`D.posRank j - h ≤ j`. Split `Fin (D.posRank j)` into `Fin h ⊕ Fin (D.posRank j - h)` via
-`firstCols`, giving the column equivalence `colSplit` on `Fin (D.posRank j) ⊕ AddedIndex j`, and
-let `Z` be the `φ`-image of the trailing columns of
-`(constantRows j i Y τ l).fromRows (fromCols 0 (of fun (u : FirstFactorIndex j)
-(c : AddedIndex j) ↦ z (τ, u, c)))` indexed by `Fin (D.posRank j - h) ⊕ AddedIndex j`. Then for
-every `x : (Σ _ : D.Φ, FirstFactorIndex j) × ℕ → ℂ`, evaluating
-`MvPolynomial.map (φ.comp (eval z))` of
-`inFirstCols (stackedDet τ (constantRows j i Y τ l) (posEquiv j))` at `x` equals the determinant
-of `((fromRows 0 (of fun (u : FirstFactorIndex j) (c : Fin h) ↦ x (⟨τ, u⟩, c))).fromCols Z)` with
-columns reindexed by `(posEquiv j).trans colSplit`. -/
+/-- Split the first `h` columns off the positive columns of the stacked determinant, leaving
+the remaining positive columns followed by the columns of `AddedIndex j`. -/
+private def splitDetColumns (j : D.LiftIndex) {h : ℕ} (h_le : h ≤ D.posRank j) :
+    Fin (D.posRank j) ⊕ AddedIndex j ≃ Fin h ⊕ Fin (D.posRank j - h) ⊕ AddedIndex j :=
+  let firstCols : Fin (D.posRank j) ≃ Fin h ⊕ Fin (D.posRank j - h) :=
+    (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le h_le))).symm
+  (firstCols.sumCongr (.refl _)).trans (.sumAssoc ..)
+
+/-- The trailing block selected by `colSplit` from the constant rows stacked over `(0, z)`,
+with `φ` applied entrywise. -/
+private def trailingDetColumns (j : D.LiftIndex) (i : D.RowChoice)
+    (Y : Matrix D.FlatIndex D.FlatIndex D.E) (φ : ℂ →+* ℂ)
+    (z : D.Φ × FirstFactorIndex j × AddedIndex j → ℂ) (τ : D.Φ) (l : DetIndex j τ) {h : ℕ}
+    (colSplit : Fin (D.posRank j) ⊕ AddedIndex j ≃
+      Fin h ⊕ Fin (D.posRank j - h) ⊕ AddedIndex j) :
+    Matrix (Fin (2 * D.m) ⊕ FirstFactorIndex j) (Fin (D.posRank j - h) ⊕ AddedIndex j) ℂ :=
+  of fun a b ↦
+    φ ((constantRows j i Y τ l).fromRows (fromCols 0 (of fun u c ↦ z (τ, u, c))) a
+      (colSplit.symm (.inr b)))
+
+/-- For a column `l` of height `h` at `τ`, evaluate the stacked determinant at `x` after
+specialising the added columns by `z` and applying `φ` to the coefficients. Clearing the variables
+after the first `h` columns gives the same determinant with the first `h` columns of `x` below
+zero rows, followed by `trailingDetColumns` and reindexed by `posEquiv j` and `splitDetColumns`. -/
 private lemma eval_map_inFirstCols_stackedDet (j : D.LiftIndex) (i : D.RowChoice)
     (Y : Matrix D.FlatIndex D.FlatIndex D.E) (φ : ℂ →+* ℂ)
     (z : D.Φ × FirstFactorIndex j × AddedIndex j → ℂ) (τ : D.Φ) (l : DetIndex j τ) {h : ℕ}
@@ -554,22 +572,14 @@ private lemma eval_map_inFirstCols_stackedDet (j : D.LiftIndex) (i : D.RowChoice
       (fun _ : Fin D.reducedHalfGap ↦ D.posRank j) l = h)
     (h_le : h ≤ D.posRank j) (h_rest : D.posRank j - h ≤ j)
     (x : (Σ _ : D.Φ, FirstFactorIndex j) × ℕ → ℂ) :
-    let firstCols : Fin (D.posRank j) ≃ Fin h ⊕ Fin (D.posRank j - h) :=
-      (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le h_le))).symm
-    let colSplit : Fin (D.posRank j) ⊕ AddedIndex j ≃
-        Fin h ⊕ Fin (D.posRank j - h) ⊕ AddedIndex j :=
-      (firstCols.sumCongr (.refl _)).trans (.sumAssoc ..)
-    let Z : Matrix (Fin (2 * D.m) ⊕ FirstFactorIndex j)
-        (Fin (D.posRank j - h) ⊕ AddedIndex j) ℂ :=
-      of fun a b ↦
-        φ ((constantRows j i Y τ l).fromRows (fromCols 0 (of fun u c ↦ z (τ, u, c))) a
-          (colSplit.symm (.inr b)))
+    let colSplit := splitDetColumns j h_le
+    let Z := trailingDetColumns j i Y φ z τ l colSplit
     eval x (MvPolynomial.map (φ.comp (eval z))
       (inFirstCols (stackedDet τ (constantRows j i Y τ l) (posEquiv j)))) =
     (((fromRows 0 (of fun u (c : Fin h) ↦ x (⟨τ, u⟩, c))).fromCols Z).submatrix id
       ((posEquiv j).trans colSplit)).det := by
   classical
-  intro firstCols colSplit Z
+  intro colSplit Z
   simp only [stackedDet, constantRows, inclMatrix, transpose_submatrix, transpose_one,
     AlgHom.map_det, AlgHom.mapMatrix_apply, RingHom.map_det, RingHom.mapMatrix_apply,
     Matrix.map_map, Equiv.coe_trans]
@@ -592,9 +602,9 @@ private lemma eval_map_inFirstCols_stackedDet (j : D.LiftIndex) (i : D.RowChoice
   -- Compare entries, by the kind of the factor and of the row.
   cases l <;> cases a
   all_goals
-    simp [T, Z, Matrix.one_apply, ↓ Matrix.mul_apply, ↓ constantRows, ↓ inclMatrix,
-      fromCols_map] at h_height ⊢
-    simp +contextual [colSplit, firstCols, inFirstCols, h_height, Fin.cast, h_single]
+    simp [T, Z, trailingDetColumns, Matrix.one_apply, ↓ Matrix.mul_apply, ↓ constantRows,
+      ↓ inclMatrix, fromCols_map] at h_height ⊢
+    simp +contextual [colSplit, splitDetColumns, inFirstCols, h_height, Fin.cast, h_single]
   · -- an upper row vanishes in the first `h` columns
     lia
   · -- if `h = posRank j` there is no cleared column
@@ -626,29 +636,18 @@ lemma hasWeightNormSqLeIf_stackedDet (j : D.LiftIndex) (i : D.RowChoice)
     cases l <;> grind [Fin, Sigma, descentPair, targetParameter_eq]
   have h_lt : h < card (FirstFactorIndex j) := by
     grind [card_sum, Fintype.card_fin, card_rowIndex, targetParameter_eq]
-  -- `colSplit` splits off the first `h` columns; `Z` is the rest after clearing.
-  let firstCols : Fin (D.posRank j) ≃ Fin h ⊕ Fin (D.posRank j - h) :=
-    (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le h_le))).symm
-  let colSplit : Fin (D.posRank j) ⊕ AddedIndex j ≃ Fin h ⊕ Fin (D.posRank j - h) ⊕ AddedIndex j :=
-    (firstCols.sumCongr (.refl _)).trans (.sumAssoc ..)
-  let Z : Matrix (Fin (2 * D.m) ⊕ FirstFactorIndex j) (Fin (D.posRank j - h) ⊕ AddedIndex j) ℂ :=
-    of fun a b ↦
-      φ ((constantRows j i Y τ l).fromRows (fromCols 0 (of fun u c ↦ z (τ, u, c))) a
-        (colSplit.symm (.inr b)))
-  have h_clear (x : (Σ _ : D.Φ, FirstFactorIndex j) × ℕ → ℂ) :
-      eval x (MvPolynomial.map (φ.comp (eval z))
-        (inFirstCols (stackedDet τ (constantRows j i Y τ l) (posEquiv j)))) =
-      (((fromRows 0 (of fun u (c : Fin h) ↦ x (⟨τ, u⟩, c))).fromCols Z).submatrix id
-        ((posEquiv j).trans colSplit)).det :=
-    eval_map_inFirstCols_stackedDet j i Y φ z τ l h_height h_le h_rest x
+  let colSplit := splitDetColumns j h_le
+  let Z := trailingDetColumns j i Y φ z τ l colSplit
+  have h_clear := eval_map_inFirstCols_stackedDet j i Y φ z τ l h_height h_le h_rest
   obtain ⟨ξ, h_eval, h_norm⟩ := exists_toPoly_eq_det_and_weylNormSq_le τ h_lt
     ((posEquiv j).trans colSplit) Z
   refine ⟨ξ, funext fun x ↦ by rw [h_eval, h_clear], ?_⟩
   rintro ⟨hY_small, hz_small⟩
   have hZ : ∀ a b, ‖Z a b‖ ≤ D.M ^ 4 := by
     -- Each entry is `0`, `1`, an entry of `Y` or a value of `z`.
-    cases l <;> simp [Z, colSplit, firstCols, apply_ite, hY_small, hz_small, NeZero.one_le,
-      one_le_pow₀, ↓ constantRows, ↓ inclMatrix, Matrix.one_apply, ↓ ite_apply]
+    cases l <;> simp [Z, trailingDetColumns, colSplit, splitDetColumns, apply_ite, hY_small,
+      hz_small, NeZero.one_le, one_le_pow₀, ↓ constantRows, ↓ inclMatrix, Matrix.one_apply,
+      ↓ ite_apply]
   exact h_norm.trans (prod_sum_norm_sq_le_M_pow j h_rest hZ)
 
 /-- At the `j`-th lift, take the product of the determinants of the constant rows
@@ -756,12 +755,18 @@ number of rows of variables, indexed by `FirstFactorIndex j`, and `κ` the weigh
 `(untwistedDescentPair j).colsPlus`. -/
 lemma aeval_smul_X_stackedDetProdCoords (j : D.LiftIndex) (i : D.RowChoice)
     (Y : Matrix D.FlatIndex D.FlatIndex D.E)
-    (l : WeylIndex (FirstFactorIndex j) (untwistedDescentPair j).colsPlus) {c : ℂ} (hc : c ≠ 0) :
+    (l : WeylIndex (FirstFactorIndex j) (untwistedDescentPair j).colsPlus) {c : ℂ} :
     aeval (fun x : D.Φ × FirstFactorIndex j × AddedIndex j ↦ c • MvPolynomial.X x)
         (stackedDetProdCoords j i Y l) =
       c ^ (∑ τ : D.Φ, ∑ h ∈ range (card (FirstFactorIndex j)),
           (card (FirstFactorIndex j) - h) * (untwistedDescentPair j).colsPlus τ h) •
         stackedDetProdCoords j i Y l := by
+  suffices hQ : (stackedDetProdCoords j i Y l).IsHomogeneous
+      (∑ τ : D.Φ, ∑ h ∈ range (card (FirstFactorIndex j)),
+        (card (FirstFactorIndex j) - h) * (untwistedDescentPair j).colsPlus τ h) by
+    simpa [aeval_X_left_apply, Pi.smul_def] using hQ.aeval_smul c (MvPolynomial.X (R := ℂ))
+  refine isHomogeneous_iff_aeval_smul_X.2 ?_
+  intro c hc
   -- The product of determinants is multiplied by `c ^ (N ∑ κ(h))` and the Schur matrix of `c • 1`
   -- is the scalar `c ^ ∑ h κ(h)`; the quotient of the two is `c ^ d`.
   let κ : D.Φ → ℕ → ℕ := (untwistedDescentPair j).colsPlus
@@ -855,6 +860,27 @@ private lemma hookNumber_smul_stackedDetProdCoords_mem_range (j : D.LiftIndex) (
   change H • stackedDetProdCoords j i Y l ∈ (map A.subtype).range
   simpa [← diagonal_intCast] using h_mem
 
+/-- The total complementary degree `∑ τ, ∑ h ∈ range N, (N - h) * κ τ h` of a weight family `κ`
+below `N`. -/
+private abbrev revWeightDegree {ι : Type} [Fintype ι] (κ : ι → ℕ → ℕ) (N : ℕ) : ℕ :=
+  ∑ τ : ι, ∑ h ∈ range N, (N - h) * κ τ h
+
+/-- For a finite family of weights `κ : ι → ℕ → ℕ` and a bound `N : ℕ`, the hook number of the
+complementary weights `h ↦ κ τ (N - h)` at `N` is at most `(d ^ d) ^ 3`, where
+`d = revWeightDegree κ N`. -/
+private lemma hookNumber_rev_le {ι : Type} [Fintype ι] (κ : ι → ℕ → ℕ) (N : ℕ) :
+    hookNumber (fun τ h ↦ κ τ (N - h)) (fun _ ↦ N) ≤
+      (revWeightDegree κ N ^ revWeightDegree κ N) ^ 3 := by
+  -- Count the boxes at each place, reversing the order of summation.
+  refine hookNumber_le (sum_mono fun τ ↦ ?_)
+  calc
+    _ ≤ ∑ h ∈ range (N + 1), h * κ τ (N - h) := by
+      grw [range_mono le_self_add]
+    _ = ∑ h ∈ range (N + 1), (N - h) * κ τ (N - (N - h)) := by
+      rw [← sum_flip]
+    _ ≤ ∑ h ∈ range N, (N - h) * κ τ h := by
+      grind only [sum_range_succ]
+
 /-- There are a degree `d`, at most `10 m + 1` times the number of determinants over the infinite
 places `D.Φ` of the CM field `D.E`, and an integer `0 < H ≤ (d ^ d) ^ 3`, both independent of `i`
 and `Y`, such that every `H • stackedDetProdCoords j i Y l` is homogeneous of degree `d` and has its
@@ -870,7 +896,7 @@ lemma exists_isHomogeneousOverEntries_smul_stackedDetProdCoords (j : D.LiftIndex
   -- which has at most `d` boxes.
   let N : ℕ := card (FirstFactorIndex j)
   let κ : D.Φ → ℕ → ℕ := (untwistedDescentPair j).colsPlus
-  let d : ℕ := ∑ τ, ∑ h ∈ range N, (N - h) * κ τ h
+  let d : ℕ := revWeightDegree κ N
   let H : ℤ := hookNumber (fun τ h ↦ κ τ (N - h)) fun _ ↦ N
   have h_factor (τ : D.Φ) (h : ℕ) : (N - h) * κ τ h ≤ (10 * D.m + 1) * κ τ h := by
     -- `N - h ≤ 10 m + 1` whenever `κ(h) ≠ 0`.
@@ -879,19 +905,10 @@ lemma exists_isHomogeneousOverEntries_smul_stackedDetProdCoords (j : D.LiftIndex
   have hd_le : d ≤ (10 * D.m + 1) * ∑ τ : D.Φ, card (DetIndex j τ) := by
     simp only [↓card_detIndex_eq_sum, mul_sum]
     exact sum_le_sum fun τ _ ↦ sum_le_sum fun h _ ↦ h_factor τ h
-  have hH_le : H ≤ (d ^ d) ^ 3 := by
-    -- Count the boxes at each place, reversing the order of summation.
-    refine hookNumber_le (sum_mono fun τ ↦ ?_)
-    calc
-      _ ≤ ∑ h ∈ range (N + 1), h * κ τ (N - h) := by
-        grw [range_mono le_self_add]
-      _ = ∑ h ∈ range (N + 1), (N - h) * κ τ (N - (N - h)) := by
-        rw [← sum_flip]
-      _ ≤ ∑ h ∈ range N, (N - h) * κ τ h := by
-        grind only [sum_range_succ]
-  refine ⟨d, hd_le, H, hookNumber_pos, hH_le, fun i Y l ↦ ⟨fun c hc ↦ ?_, fun _ hA ↦ ?_⟩⟩
+  have hH_le : H ≤ (d ^ d) ^ 3 := hookNumber_rev_le κ N
+  refine ⟨d, hd_le, H, hookNumber_pos, hH_le, fun i Y l ↦ ⟨fun c _ ↦ ?_, fun _ hA ↦ ?_⟩⟩
   · -- Homogeneity.
-    rw [map_zsmul, aeval_smul_X_stackedDetProdCoords j i Y l hc, smul_comm]
+    rw [map_zsmul, aeval_smul_X_stackedDetProdCoords j i Y l, smul_comm]
   · exact hookNumber_smul_stackedDetProdCoords_mem_range j i Y l hA
 
 end LineCoordinates

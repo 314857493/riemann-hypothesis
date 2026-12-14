@@ -61,6 +61,26 @@ open LinearMap Module Finset
 
 variable {ℓ : ℕ} [ThePrime ℓ] {E J : Type} [Field E] [CMFieldWithRoot5040 E] {O : CoeffRing ℓ}
 
+/-- Precomposition with `conjGal` preserves the Selmer module of the Tate twist `(O/ℓ^ν)(-e)`
+unramified outside `ℓ` and `S ∪ S̄`, since conjugation fixes `cyclotomicChar` and permutes both
+`placesDividing E ℓ` and `S.conjClosure`. -/
+private lemma comp_conjGal_mem_selmerModule {e ν : ℕ} {S : Set (FinPlace E)}
+    {c : Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)}
+    (hc_sel : c ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ ∪ S.conjClosure) ∅
+      (QuotSpan (ℓ ^ ν : ↑O))) :
+    c ∘ conjGal ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ ∪ S.conjClosure) ∅
+      (QuotSpan (ℓ ^ ν : ↑O)) := by
+  obtain ⟨h_cocycle, h_unram, -, h_locConst⟩ := mem_selmerModule_iff.1 hc_sel
+  refine mem_selmerModule_iff.2 ⟨fun g g' ↦ ?_, fun g hg ↦ ?_, by simp [mem_obeying],
+    h_locConst.comp_continuous continuous_conjGal⟩
+  · -- the cocycle identity: `g` and `conjGal g` act alike on the twist
+    simp [h_cocycle, tateTwist, cyclotomicInv]
+  · -- `conjGal g` lies in the inertia group of the conjugate place, which is again outside
+    let ⟨v, hv, A, hA, hgA⟩ := hg
+    have hv_star : star v ∉ placesDividing E ℓ ∪ S.conjClosure := by
+      simpa [star_mem_placesDividing, and_comm] using hv
+    exact h_unram _ ⟨star v, hv_star, conjPlace A, hA.conjPlace_star, hgA.conjPlace_conjGal⟩
+
 /-- Let `e ≠ 0`, and let `c` be a continuous cocycle with values in `(O/ℓ^ν)(-e)` that is unramified
 outside `ℓ` and `S ∪ S̄` and vanishes on `shaLocalSet ℓ E e`. Then the even part `c + c ∘ conjGal`,
 with `conjGal` conjugation by complex conjugation, is an even class (`evenClasses`): a cocycle with
@@ -70,30 +90,16 @@ lemma add_conjGal_mem_evenClasses {e ν : ℕ} {S : Set (FinPlace E)}
     (hc_sel : c ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ ∪ S.conjClosure) ∅
       (QuotSpan (ℓ ^ ν : ↑O)))
     (hc_local : ∀ g ∈ shaLocalSet ℓ E e, c g = 0) : c + c ∘ conjGal ∈ evenClasses O S ν e := by
-  -- Conjugation fixes `cyclotomicChar` and permutes the places above `ℓ` and those of
-  -- `S.conjClosure`; so `c ∘ conjGal` has the properties assumed of `c`, and the sum is invariant
-  -- under `conjGal`.
-  obtain ⟨h_cocycle, h_unram, -, h_locConst⟩ := mem_selmerModule_iff.1 hc_sel
   -- for `e ≠ 0` the set `shaLocalSet ℓ E e` does not depend on `e`
   have h_loc : ∀ g ∈ shaLocalSet ℓ E 1, c g = 0 := by simpa [shaLocalSet, he] using hc_local
-  refine ⟨mem_selmerModule_iff.2 ⟨fun g g' ↦ ?_, fun g hg ↦ ?_, by simp [mem_obeying],
-    h_locConst.add (h_locConst.comp_continuous continuous_conjGal)⟩,
+  refine ⟨Submodule.add_mem _ hc_sel (comp_conjGal_mem_selmerModule hc_sel),
     fun g ↦ by simp [add_comm], fun g hg ↦ ?_⟩
-  · -- the cocycle identity: `g` and `conjGal g` act alike on the twist
-    simpa [h_cocycle, tateTwist, cyclotomicInv] using add_add_add_comm ..
-  · -- `conjGal g` lies in the inertia group of the conjugate place, which is again outside
-    let ⟨v, hv, A, hA, hgA⟩ := hg
-    have hv_star : star v ∉ placesDividing E ℓ ∪ S.conjClosure := by
-      simpa [star_mem_placesDividing, and_comm] using hv
-    have h_conj : c (conjGal g) = 0 :=
-      h_unram _ ⟨star v, hv_star, conjPlace A, hA.conjPlace_star, hgA.conjPlace_conjGal⟩
-    simp [h_unram g hg, h_conj]
-  · -- `conjGal g` lies in the kernel of `cyclotomicChar` and in the decomposition group of the
-    -- conjugate place
-    let ⟨A, hA, hgA, h_cyc⟩ := hg
-    have h_conj_mem : conjGal g ∈ shaLocalSet ℓ E 1 := ⟨conjPlace A, comap_apply_lt_one_iff.2
-      (by simpa using hA), decompGroup.map cmConj_conjGal_smul hgA, by simpa using h_cyc⟩
-    simp [h_loc g hg, h_loc _ h_conj_mem]
+  -- `conjGal g` lies in the kernel of `cyclotomicChar` and in the decomposition group of the
+  -- conjugate place
+  let ⟨A, hA, hgA, h_cyc⟩ := hg
+  have h_conj_mem : conjGal g ∈ shaLocalSet ℓ E 1 := ⟨conjPlace A, comap_apply_lt_one_iff.2
+    (by simpa using hA), decompGroup.map cmConj_conjGal_smul hgA, by simpa using h_cyc⟩
+  simp [h_loc g hg, h_loc _ h_conj_mem]
 
 open Matrix.Module in
 /-- Let `τ j` be tame generators at places `w j` off `ℓ`, and let the `φ j` fix the `ℓ ^ ν`-th roots
@@ -221,46 +227,46 @@ private lemma pow_smul_apply_eq_zero_of_comp_conjGal_eq
 Galois group such that a cocycle unramified off `ℓ` that vanishes at them and at `g₀` is zero; and
 at each test point twice the value of an even class of exponent `e` unramified off `ℓ`
 (`evenClasses`) is its value at some `φ j` with `ty j = e`. Let `0 < e < t`, and let `S` be a module
-of cocycles for `O(-e)` modulo `ℓ^ν`, unramified off `ℓ` and zero on `shaLocalSet ℓ E e`, whose
-values at `g₀` are killed by `cyclotomicInv g₀ ^ e - 1` and whose even parts vanish at the `φ j`
-with `ty j = e`. Then the length of `S` modulo its `ℓ^h`-torsion (`relLength`) is at most that of
-`shaOdd`, the cocycles with the same local conditions that change sign under `conjGal`. -/
+of cocycles for `O(-e)` modulo `ℓ^ν`, unramified off `ℓ` and zero on `shaLocalSet ℓ E e`. For each
+`z ∈ S` fixed by `conjGal`, suppose its value at `g₀` is killed by `cyclotomicInv g₀ ^ e - 1`
+and `z + z ∘ conjGal` vanishes at the `φ j` with `ty j = e`. Then the length of `S` modulo its
+`ℓ^h`-torsion is at most the length of `shaOdd`, the cocycles with those local conditions that
+change sign under `conjGal`. -/
 lemma relLength_torsionBy_le_length_shaOdd
     {S : Submodule O (Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O))}
-    (hS_g₀ : ∀ z ∈ S, (cyclotomicInv ℓ E O g₀ ^ e.val - 1) • z g₀ = 0)
+    (hS_g₀ : ∀ z ∈ S, z ∘ conjGal = z → (cyclotomicInv ℓ E O g₀ ^ e.val - 1) • z g₀ = 0)
     (hS_unr : ∀ z ∈ S, z ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ) ∅
       (QuotSpan (ℓ ^ ν : ↑O)))
     (hS_loc : ∀ z ∈ S, ∀ g ∈ shaLocalSet ℓ E e, z g = 0)
-    (hS_φ : ∀ z ∈ S, ∀ j : J, (ty j).val = e → (z + z ∘ conjGal) (φ j) = 0) :
+    (hS_φ : ∀ z ∈ S, z ∘ conjGal = z → ∀ j : J, (ty j).val = e → (z + z ∘ conjGal) (φ j) = 0) :
     relLength S (Submodule.torsionBy O (Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)) (ℓ ^ h)) ≤
       length O (shaOdd ℓ E O e ν) := by
-  -- `z ↦ z ∘ conjGal - z` maps `S` to the odd classes, as it equals `(z + z ∘ conjGal) - z - z`.
+  -- Conjugation preserves the Selmer condition, so subtracting `z` gives the odd class.
   -- Its kernel is killed by `ℓ ^ h`, as the `φ j` read the even classes at the test points.
   have h_even z (hz : z ∈ S) : z + z ∘ conjGal ∈ evenClasses O ∅ ν e := add_conjGal_mem_evenClasses
     he (mem_selmerModule_of_subset (hS_unr z hz) .rfl Set.subset_union_left) (hS_loc z hz)
   let oddPart := funLeft O (Unit → QuotSpan (ℓ ^ ν : ↑O)) (conjGal : Gal(Ω/E) → Gal(Ω/E)) - 1
   rw [← relLength_bot]
   refine relLength_le_of_mapsTo oddPart (fun z hz ↦ ?_) fun z hz h_ker ↦ funext fun g ↦ ?_
-  · obtain ⟨h_sel, -, h_van⟩ := h_even z hz
-    have h_sum : z + z ∘ conjGal ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ) ∅
-        (QuotSpan (ℓ ^ ν : ↑O)) :=
-      mem_selmerModule_of_subset h_sel .rfl (by simp)
-    have h_eq : oddPart z = z + z ∘ conjGal - z - z := funext fun g ↦ by simp [oddPart]
+  · obtain ⟨-, -, h_van⟩ := h_even z hz
     refine mem_shaOdd.2 ⟨fun g hg ↦ ?_, fun _ g ↦ by simp [oddPart], ?_⟩
     · simpa [oddPart, hS_loc z hz g hg] using h_van g (by simpa [shaLocalSet, he] using hg)
-    · rw [h_eq]
-      exact sub_mem (sub_mem h_sum (hS_unr z hz)) (hS_unr z hz)
+    · have h_conj : z ∘ conjGal ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ) ∅
+          (QuotSpan (ℓ ^ ν : ↑O)) :=
+        mem_selmerModule_of_subset (comp_conjGal_mem_selmerModule (S := ∅)
+          (mem_selmerModule_of_subset (hS_unr z hz) .rfl Set.subset_union_left)) .rfl (by simp)
+      exact sub_mem h_conj (hS_unr z hz)
   · -- An even `z` is killed by `ℓ ^ h`, as the `φ j` read the even classes at the test points.
-    exact pow_smul_apply_eq_zero_of_comp_conjGal_eq h_tri he (hS_g₀ z hz) (hS_unr z hz)
-      (h_even z hz) (hS_φ z hz) (sub_eq_zero.1 h_ker) g
+    have h_conj : z ∘ conjGal = z := sub_eq_zero.1 h_ker
+    exact pow_smul_apply_eq_zero_of_comp_conjGal_eq h_tri he (hS_g₀ z hz h_conj) (hS_unr z hz)
+      (h_even z hz) (hS_φ z hz h_conj) h_conj g
 
 end EvenPartBound
 
 /-- Let the places `w j`, with tame generators `τ j` and elements `φ j`, form a triangle of primes
 for `g₀` up to `ℓ ^ h`, let `ty j = e`, and let `z` be a cocycle with values in `(O/ℓ^ν)(-e)`,
-unramified off `ℓ`, the `w j` and their conjugates, that vanishes on `shaLocalSet ℓ E e`, and let
-the values of `z` at `(conjGal (τ i))⁻¹` and `(conjGal (φ i))⁻¹` be the negatives of those at
-`conjGal (τ i)` and `conjGal (φ i)` for every `i`. If `z` agrees at `τ i` and `(conjGal (τ i))⁻¹`
+unramified off `ℓ`, the `w j` and their conjugates, that vanishes on `shaLocalSet ℓ E e`.
+If `z` agrees at `τ i` and `(conjGal (τ i))⁻¹`
 for `i < j`, and at `φ i` and `(conjGal (φ i))⁻¹` for those `i < j` with `ty i = e`, then
 `ℓ ^ h • z` agrees at `τ j` and `(conjGal (τ j))⁻¹`. -/
 private lemma pow_smul_apply_eq_of_isPrimeTriangle (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h c)
@@ -268,11 +274,13 @@ private lemma pow_smul_apply_eq_of_isPrimeTriangle (h_tri : IsPrimeTriangle ν w
     (hz : z ∈ selmerModule (tateTwist ℓ E O e)
       (placesDividing E ℓ ∪ Set.conjClosure (Set.range w)) ∅ (QuotSpan (ℓ ^ ν : ↑O)))
     (hzL : ∀ g ∈ shaLocalSet ℓ E e, z g = 0)
-    (h_inv : ∀ i, z (conjGal (τ i))⁻¹ = -z (conjGal (τ i)) ∧
-      z (conjGal (φ i))⁻¹ = -z (conjGal (φ i)))
     (h_prev : ∀ i < j, z (τ i) = z (conjGal (τ i))⁻¹ ∧
       (i ∈ ({k : J | (ty k).val = e} : Finset J) → z (φ i) = z (conjGal (φ i))⁻¹)) :
     (ℓ ^ h : ↑O) • z (τ j) = (ℓ ^ h : ↑O) • z (conjGal (τ j))⁻¹ := by
+  have h_inv (i : J) : z (conjGal (τ i))⁻¹ = -z (conjGal (τ i)) ∧
+      z (conjGal (φ i))⁻¹ = -z (conjGal (φ i)) :=
+    apply_withConjInv_false_eq_neg (e := e) h_tri.isTameGeneratorFamily
+      (mem_selmerModule_iff.1 hz).1 i
   -- By `h_inv`, the values of `z` at `τ i` and `(conjGal (τ i))⁻¹` agree exactly when
   -- `z + z ∘ conjGal` kills `τ i`, and likewise for `φ i`; the triangle is then
   -- `IsPrimeTriangle.pow_smul_eq_zero` for the even part `z + z ∘ conjGal`.
@@ -286,11 +294,29 @@ private lemma pow_smul_apply_eq_of_isPrimeTriangle (h_tri : IsPrimeTriangle ν w
   have h_step : ℓ ^ h • (z + z ∘ conjGal) (τ j) = 0 := h_tri.pow_smul_eq_zero O j _ h_even h_prev'
   simpa [← Nat.cast_smul_eq_nsmul O, eq_neg_iff_add_eq_zero] using h_step
 
+/-- A cocycle `z` in `(O/ℓ^ν)(-e)` that is unramified off `ℓ`, the places `w j` of a prime
+triangle, and their conjugates, and vanishes at every tame generator `τ j` and its conjugate
+inverse `(conjGal (τ j))⁻¹`, is unramified off `ℓ`. -/
+private lemma mem_selmerModule_of_tame_pair_eq_zero
+    (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h c)
+    {z : Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)}
+    (hz_sel : z ∈ selmerModule (tateTwist ℓ E O e)
+      (placesDividing E ℓ ∪ Set.conjClosure (Set.range w)) ∅ (QuotSpan (ℓ ^ ν : ↑O)))
+    (hz_tame : ∀ j : J, z (τ j) = 0 ∧ z (conjGal (τ j))⁻¹ = 0) :
+    z ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ) ∅ (QuotSpan (ℓ ^ ν : ↑O)) := by
+  have h_tame : ∀ k : J × Bool, z (withConjInv τ k) = 0 := by
+    rintro ⟨j, copy⟩
+    obtain ⟨h_τ, h_τ'⟩ : z (τ j) = 0 ∧ z (conjGal (τ j))⁻¹ = 0 := hz_tame j
+    cases copy
+    exacts [h_τ', h_τ]
+  exact h_tri.isTameGeneratorFamily.mem_selmerModule_of_tame_eq_zero hz_sel h_tame .rfl
+    fun _ _ ↦ tateTwist_eq_one_of_cyclotomicChar_eq_one
+
 /-- Let `w j`, `τ j`, `φ j`, `ty j` form a triangle of primes for `g₀` up to `ℓ ^ h`, and let `S`
 be a submodule of cocycles in `(O/ℓ^ν)(-e)` unramified off `ℓ`, the `w j` and their conjugates,
 vanishing on `shaLocalSet ℓ E e` and at every `τ j` and `(conjGal (τ j))⁻¹`. Assume that for
 `z ∈ S` the value at `g₀` is killed by `cyclotomicInv g₀ ^ e - 1` whenever `z` is unramified off
-`ℓ`, that `z (conjGal (φ j))⁻¹ = -z (conjGal (φ j))`, and that `z (φ j) = z (conjGal (φ j))⁻¹`
+`ℓ`, and that `z (φ j) = z (conjGal (φ j))⁻¹`
 when `ty j = e`. Then the length of `S` modulo its `ℓ ^ h`-torsion is at most `length O shaOdd`. -/
 private lemma relLength_torsionBy_le_length_shaOdd_of_tame_eq_zero
     (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h c)
@@ -301,31 +327,27 @@ private lemma relLength_torsionBy_le_length_shaOdd_of_tame_eq_zero
     (hS_g₀ : ∀ z ∈ S,
       z ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ) ∅ (QuotSpan (ℓ ^ ν : ↑O)) →
       (cyclotomicInv ℓ E O g₀ ^ e.val - 1) • z g₀ = 0)
-    (hS_inv : ∀ z ∈ S, ∀ j : J, z (conjGal (φ j))⁻¹ = -z (conjGal (φ j)))
     (hS_van : ∀ z ∈ S, (∀ j : J, z (τ j) = 0 ∧ z (conjGal (τ j))⁻¹ = 0) ∧
       ∀ j ∈ ({k : J | (ty k).val = e} : Finset J), z (φ j) = z (conjGal (φ j))⁻¹) :
     relLength S (Submodule.torsionBy O (Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)) (ℓ ^ h)) ≤
       length O (shaOdd ℓ E O e ν) := by
   -- The cocycles in `S` kill the tame generators, so they are unramified off `ℓ`.
-  have hS_tame z (hz : z ∈ S) : ∀ k : J × Bool, z (withConjInv τ k) = 0 := by
-    rintro ⟨j, copy⟩
-    obtain ⟨h_τ, h_τ'⟩ : z (τ j) = 0 ∧ z (conjGal (τ j))⁻¹ = 0 := (hS_van z hz).1 j
-    cases copy
-    exacts [h_τ', h_τ]
   have hS_unr z (hz : z ∈ S) : z ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ) ∅
       (QuotSpan (ℓ ^ ν : ↑O)) :=
-    h_tri.isTameGeneratorFamily.mem_selmerModule_of_tame_eq_zero (hS_sel z hz) (hS_tame z hz) .rfl
-      fun _ _ ↦ tateTwist_eq_one_of_cyclotomicChar_eq_one
+    mem_selmerModule_of_tame_pair_eq_zero h_tri (hS_sel z hz) (hS_van z hz).1
   by_cases he : e.val = 0
   · -- For `e = 0` there is no sign condition, and `S ≤ shaOdd`.
     rw [← relLength_bot]
     exact relLength_mono
       (fun z hz ↦ mem_shaOdd.2 ⟨hS_loc z hz, fun he' ↦ absurd he he', hS_unr z hz⟩) bot_le
   refine relLength_torsionBy_le_length_shaOdd h_tri he
-    (fun z hz ↦ hS_g₀ z hz (hS_unr z hz)) hS_unr hS_loc fun z hz j hj ↦ ?_
+    (fun z hz _ ↦ hS_g₀ z hz (hS_unr z hz)) hS_unr hS_loc fun z hz _ j hj ↦ ?_
   obtain ⟨-, h_φ⟩ := hS_van z hz
   have h_pair : z (φ j) = z (conjGal (φ j))⁻¹ := h_φ j (by simp [hj])
-  rw [hS_inv z hz j] at h_pair
+  have h_inv : z (conjGal (φ j))⁻¹ = -z (conjGal (φ j)) :=
+    (apply_withConjInv_false_eq_neg (e := e) h_tri.isTameGeneratorFamily
+      (mem_selmerModule_iff.1 (hS_unr z hz)).1 j).2
+  rw [h_inv] at h_pair
   simpa [eq_neg_iff_add_eq_zero] using h_pair
 
 /-- Let the places `w j` off `ℓ`, with tame generators `τ j`, elements `φ j` and monotone exponents
@@ -356,26 +378,22 @@ lemma hasTriangleCost_tateTwist (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h 
         length O (shaOdd ℓ E O e ν) ≤ b) :
     HasTriangleCost Z τ (fun j : J ↦ (conjGal (τ j))⁻¹) φ (fun j : J ↦ (conjGal (φ j))⁻¹)
       {j : J | (ty j).val = e} (ℓ ^ h) b := by
-  -- Take `L = shaLocalSet ℓ E e`. The triangle is `pow_smul_apply_eq_of_isPrimeTriangle`, given
-  -- `h_inv`. Modulo the cocycles vanishing on `L` the cost is at most the local loss, and the rest
+  -- Take `L = shaLocalSet ℓ E e`. The triangle is `pow_smul_apply_eq_of_isPrimeTriangle`.
+  -- Modulo the cocycles vanishing on `L` the cost is at most the local loss, and the rest
   -- costs at most the length of `shaOdd`.
   open Matrix.Module in
   have h_coc {z : Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)} (hz : z ∈ Z) :
       ∀ g g' : Gal(Ω/E), z (g * g') = z g + tateTwist ℓ E O e g • z g' :=
     (mem_selmerModule_iff.1 (hZ_sel hz)).1
-  have h_inv {z : Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)} (hz : z ∈ Z) (j : J) :
-      z (conjGal (τ j))⁻¹ = -z (conjGal (τ j)) ∧ z (conjGal (φ j))⁻¹ = -z (conjGal (φ j)) :=
-    apply_withConjInv_false_eq_neg h_tri.isTameGeneratorFamily (h_coc hz) j
   refine ⟨shaLocalSet ℓ E e, fun j hj z ⟨hz, hzL⟩ h_prev ↦
-    pow_smul_apply_eq_of_isPrimeTriangle h_tri (mem_filter.1 hj).2 (hZ_sel hz) hzL (h_inv hz)
-      h_prev,
+    pow_smul_apply_eq_of_isPrimeTriangle h_tri (mem_filter.1 hj).2 (hZ_sel hz) hzL h_prev,
     fun S hS h_van ↦ h_loss_add_shaOdd.trans' (add_le_add ?_ ?_)⟩
   · -- The loss: a cocycle that obeys the local crystalline relations vanishes on `L`.
     exact relLength_anti_right_of_inf_le fun z hz g hg ↦
       apply_eq_zero_of_mem_obeying_crysRelations (h_coc hz.1) hz.2 hg
   · exact relLength_torsionBy_le_length_shaOdd_of_tame_eq_zero h_tri
       (fun z hz ↦ hZ_sel (hS hz).1) (fun z hz ↦ (hS hz).2)
-      (fun z hz ↦ hZ_g₀ z (hS hz).1) (fun z hz j ↦ (h_inv (hS hz).1 j).2) h_van
+      (fun z hz ↦ hZ_g₀ z (hS hz).1) h_van
 
 end TateTwistSteps
 

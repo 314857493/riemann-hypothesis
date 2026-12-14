@@ -1,5 +1,7 @@
 module
 
+import TauCeti.RingTheory.Valuation.ValuationSubring
+
 public import Lib.Adelic.Adeles.SemilocalProducts
 public import Lib.Weil.DualPair.Defs
 public import Lib.Adelic.Reduction.FiniteVolume
@@ -68,6 +70,7 @@ lemma WeilData.charUnramifiedAt_upsilon [SplittingChar E] (v : FinPlace E) :
     CharUnramifiedAt υ.finPart v := by
   simp_all [CharUnramifiedAt, HeckeChar.finPart, upsilon_eq_atUniformizer_zpow v]
 
+/-- Rewrites the weight exponent in `μ.HasWeight e ψ` along `e = e'`. -/
 lemma AutChar.HasWeight.of_weight_eq (h : μ.HasWeight e ψ) {e' : InfinitePlace E → ℤ}
     (he : e = e') : μ.HasWeight e' ψ := by
   rwa [← he]
@@ -373,7 +376,7 @@ lemma isUnit_iff_residueAt_ne_zero {u : O} : IsUnit u ↔ ∀ i : P, residueAt i
 below `1`. -/
 @[local simp]
 lemma residueAt_eq_zero {u : O} : residueAt i u = 0 ↔ Valued.v (u.val i) < 1 :=
-  residue_eq_iff_valuation_sub_lt_one.trans (by simp)
+  (Valuation.residue_eq_residue_iff_sub_lt_one _).trans (by simp)
 
 /-- An element of ∏_{w∈P} E_w is an integral unit exactly when each component has valuation 1. -/
 lemma isIntegralUnit_iff_v_eq_one {t : LocProd P} :
@@ -497,12 +500,12 @@ lemma apply_det_eq_prod (h : μ.HasWeight e ψ) {ι : Type*} [Fintype ι] {w : �
   -- Reduction modulo a place is a ring homomorphism on `Ô E`, so it commutes with `det`.
   have h_red (u : FinPlace E) (h_int : (G.adeleMatrix (s := s) (1, k.val)).det.snd ∈ Ô E) :
       reduceAt u ⟨_, h_int⟩ = (stdLevel.reduceAt u k).val.det := by
-    -- `convert!` matches `RingHom.map_det` across the coercions between `Ô E`, `𝔸f E` and the
-    -- finite part of `(1, k)`; the remaining goal is the finite part of the determinant.
-    convert! RingHom.map_det ..
-    -- `simp` reduces both sides to the entries of `k`; they agree up to the coercion into `Ô E`.
-    simp [det_apply', snd_sum, snd_prod]
-    rfl
+    -- The inclusion into the finite adeles also commutes with the determinant.
+    let M := intGL.toMatrix (⟨k.val.val, k.property⟩ : intGL n (Ô E))
+    refine (congrArg (reduceAt u) ?_).trans ((reduceAt u).map_det M)
+    apply Subtype.ext
+    simp only [snd_det]
+    exact ((Ô E).subtype.map_det M).symm
   -- `μ (det k)` is the archimedean part, which is `1`, times the tame product, which is a product
   -- over the places `w i` because `ψ` is trivial elsewhere.
   have hψ_map : ∀ u : FinPlace E, u ∉ Finset.univ.map ⟨w, hw⟩ → ψ u = 1 := by simpa using hψ

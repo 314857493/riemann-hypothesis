@@ -44,7 +44,10 @@ private lemma two_pow_omega_le_two_mul_sqrt {r : ℕ} (hr0 : r ≠ 0) :
 
 open scoped ArithmeticFunction.omega in
 /-- The **Pólya–Vinogradov inequality** for initial intervals: for a non-principal Dirichlet
-character `χ` mod `q` one has `|∑_{1 ≤ v ≤ X} χ v| ≤ 2 √q (1 + log q)` for all `X`. -/
+character `χ` mod `q` one has `|∑_{1 ≤ v ≤ X} χ v| ≤ 2 √q (1 + log q)` for all `X`.
+
+This is a special case of [Strömbergsson, *Analytic Number Theory -- Lecture Notes Based on
+Davenport's Book* (§17, Theorem 17.1, p. 245)][strombergsson2023]. -/
 theorem polya_vinogradov (hχ : χ ≠ 1) (X : ℕ) :
     ‖∑ v ∈ Ioc 0 X, χ v‖ ≤ 2 * √q * (1 + Real.log q) := by
   -- Apply Tau Ceti's bound for the primitive `ψ` mod `M` that induces `χ`.

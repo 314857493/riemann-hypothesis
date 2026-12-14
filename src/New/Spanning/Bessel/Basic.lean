@@ -2,8 +2,10 @@ module
 
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Unitriangular
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.CosetNorm
 import TauCeti.LinearAlgebra.Matrix.Determinant.FromBlocks
 public import Mathlib.Analysis.CStarAlgebra.Module.Constructions
+import Mathlib.Algebra.Order.Group.CompleteLattice
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 import Mathlib.Topology.Algebra.Group.Matrix
@@ -190,16 +192,11 @@ lemma besselLength_le_norm_inv_mul_mul_besselLength (x y : 𝔰.G₁) :
 subgroup `besselS`, is a continuous function of `y` in the unitary group `𝔰.G₁`. -/
 @[fun_prop]
 lemma continuous_besselLength : Continuous (besselLength : 𝔰.G₁ → ℝ) := by
-  -- Squeeze: both bounds below tend to `besselLength y` as `x → y`.
-  refine continuous_iff_continuousAt.2 fun y ↦ ?_
-  have h_div_le (x : 𝔰.G₁) : besselLength y / ‖(x⁻¹ * y).val.val‖ ≤ besselLength x :=
-    (div_le_iff₀' (Units.norm_pos _)).2 (besselLength_le_norm_inv_mul_mul_besselLength x y)
-  have h_lower : ContinuousAt (fun x : 𝔰.G₁ ↦ besselLength y / ‖(x⁻¹ * y).val.val‖) y := by
-    fun_prop (disch := simp)
-  have h_upper : ContinuousAt (fun x : 𝔰.G₁ ↦ ‖(y⁻¹ * x).val.val‖ * besselLength y) y := by
-    fun_prop
-  exact Filter.Tendsto.squeeze (by simpa using h_lower.tendsto) (by simpa using h_upper.tendsto)
-    h_div_le (besselLength_le_norm_inv_mul_mul_besselLength y)
+  refine (besselS.continuous_rightCosetOpNorm.add (continuous_const (y := (1 : ℝ)))).congr
+    fun y ↦ ?_
+  change besselS.rightCosetOpNorm y + 1 = besselLength y
+  rw [Subgroup.rightCosetOpNorm_def, besselLength]
+  exact ciInf_add ⟨0, by rintro _ ⟨s, rfl⟩; positivity⟩ 1
 
 end New
 
@@ -339,14 +336,6 @@ lemma norm_realFrameGram_le_mul :
 
 /-! ### Gram–Schmidt for the frame -/
 
-/-- Gram–Schmidt gives the same vectors for `v` and `w` if each `v a - w a` is a combination of the
-`w b` with `b < a`. -/
-lemma gramSchmidt_eq_of_sub_mem_span {ι V : Type*} [LinearOrder ι] [LocallyFiniteOrderBot ι]
-    [NormedAddCommGroup V] [InnerProductSpace ℂ V] {v w : ι → V}
-    (h_sub : ∀ a : ι, v a - w a ∈ Submodule.span ℂ (w '' Set.Iio a)) :
-    gramSchmidt ℂ v = gramSchmidt ℂ w :=
-  gramSchmidt_eq_iff_sub_mem_span_Iio.mpr h_sub
-
 /-- The vectors obtained from the frame `y⁻¹ e₁, …, y⁻¹ e_ϱ, y⁻¹ z` by the Gram–Schmidt process for
 the Euclidean product; they are pairwise orthogonal and are not normalised. -/
 noncomputable def orthoFrame : Fin (𝔰.ϱ + 1) → EuclideanSpace ℂ 𝔰.BesselIndex :=
@@ -392,7 +381,7 @@ e_ϱ, z) to itself plus a combination of the earlier ones. -/
 theorem orthoFrame_besselS_mul (y : 𝔰.G₁) {s : 𝔰.G₁} (hs : s ∈ besselS) :
     orthoFrame (s * y) = orthoFrame y := by
   rw [orthoFrame, orthoFrame]
-  refine (gramSchmidt_eq_of_sub_mem_span fun a ↦ ?_).symm
+  refine (gramSchmidt_eq_iff_sub_mem_span_Iio.mpr fun a ↦ ?_).symm
   -- The frame matrix of `s` is unitriangular.
   rw [frameVector_eq_sum_of_mem_besselS a hs, ← add_sum_erase _ _ (mem_univ a),
     frameMatrix_unitriangular_of_mem_besselS hs a a le_rfl, one_apply_eq, one_smul,
@@ -517,6 +506,31 @@ private lemma exists_mul_unipotentOf_dualCols_eq_of_inner {g : 𝔰.G₁}
     exact (dotProduct_comm ..).trans (inner_eq_zero_symm.1 (hv_iso i j))
   exact exists_mul_unipotentOf_dualCols_eq h_dual_cols h_isotropic
 
+/-- If the moved frame `frameVector z` of `z : 𝔰.G₁` is pairwise orthogonal and consists of nonzero
+vectors, then there is `q : 𝔰.UnipotentParams` such that `z⁻¹ * unipotentOf q` carries `𝔰.dualCols`
+to the matrix with columns `J₁ (‖frameVector z j.castSucc‖⁻¹ ^ 2 • frameVector z j.castSucc)`. -/
+private lemma exists_mul_unipotentOf_dualCols_eq_of_orthogonal (z : 𝔰.G₁)
+    (h_orth : ∀ {a b : Fin (𝔰.ϱ + 1)}, a ≠ b → ⟪frameVector z a, frameVector z b⟫_ℂ = 0)
+    (h_pos : ∀ a : Fin (𝔰.ϱ + 1), 0 < ‖frameVector z a‖) :
+    ∃ q : 𝔰.UnipotentParams,
+      (z⁻¹ * unipotentOf q).val.val * 𝔰.dualCols =
+        𝔰.J₁ * (of fun (a : Fin 𝔰.ϱ) i ↦
+          (‖frameVector z a.castSucc‖⁻¹ ^ 2 • frameVector z a.castSucc) i)ᵀ := by
+  -- The vectors `J (v a)` are isotropic and dual to the frame `frameVector z`.
+  let v (a : Fin 𝔰.ϱ) : EuclideanSpace ℂ 𝔰.BesselIndex :=
+    ‖frameVector z a.castSucc‖⁻¹ ^ 2 • frameVector z a.castSucc
+  have hv_dual (a : Fin (𝔰.ϱ + 1)) (b : Fin 𝔰.ϱ) :
+      ⟪frameVector z a, v b⟫_ℂ = if a = b.castSucc then 1 else 0 := by
+    split_ifs with hab <;> simp [v, hab, h_orth, norm_pos_iff.1 (h_pos _)]
+  have hv_iso (a b : Fin 𝔰.ϱ) : ⟪v b, toEuclideanLin 𝔰.J₁ (v a)⟫_ℂ = 0 := by
+    -- The `frameVector z a` are the image of the frame under an isometry, and the `e_a` span an
+    -- isotropic space.
+    have h_zero : realFrameGram (1 : 𝔰.G₁) b.castSucc a.castSucc = 0 := by simp [frameGram]
+    have h_iso : ⟪frameVector z b.castSucc, toEuclideanLin 𝔰.J₁ (frameVector z a.castSucc)⟫_ℂ = 0 :=
+      by simpa [realFrameGram_eq_inner 1 z] using h_zero
+    simp [v, h_iso]
+  exact exists_mul_unipotentOf_dualCols_eq_of_inner hv_dual hv_iso
+
 /-- If `1 ≤ M` and the vectors `orthoFrame y a` have Euclidean length between `M⁻¹` and `M`, then
 `besselLength y ≤ 8 (ϱ + 1) M`. -/
 theorem besselLength_le_of_norm_orthoFrame (y : 𝔰.G₁) {M : ℝ} (hM : 1 ≤ M)
@@ -533,35 +547,27 @@ theorem besselLength_le_of_norm_orthoFrame (y : 𝔰.G₁) {M : ℝ} (hM : 1 ≤
   generalize orthoFrame y = f at h_frame h_orth h_len
   have hM_pos : 0 < M := one_pos.trans_le hM
   have h_pos (a : Fin (𝔰.ϱ + 1)) : 0 < ‖f a‖ := (inv_pos.2 hM_pos).trans_le (h_len a).1
-  -- The vectors `J (v a)` are isotropic and dual to the frame `f`.
-  let v (a : Fin 𝔰.ϱ) : EuclideanSpace ℂ 𝔰.BesselIndex :=
-    ‖f a.castSucc‖⁻¹ ^ 2 • f a.castSucc
-  have hv_dual (a : Fin (𝔰.ϱ + 1)) (b : Fin 𝔰.ϱ) :
-      ⟪frameVector (u * y) a, v b⟫_ℂ = if a = b.castSucc then 1 else 0 := by
-    split_ifs with hab <;> simp [v, h_frame, hab, h_orth, norm_pos_iff.1 (h_pos _)]
-  have hv_iso (a b : Fin 𝔰.ϱ) : ⟪v b, toEuclideanLin 𝔰.J₁ (v a)⟫_ℂ = 0 := by
-    -- the `f a` are the image of the frame under an isometry, and the `e_a` span an isotropic space
-    have h_zero : realFrameGram (1 : 𝔰.G₁) b.castSucc a.castSucc = 0 := by simp [frameGram]
-    have h_iso : ⟪f b.castSucc, toEuclideanLin 𝔰.J₁ (f a.castSucc)⟫_ℂ = 0 := by
-      simpa [realFrameGram_eq_inner 1 (u * y), h_frame] using h_zero
-    simp [v, h_iso]
-  -- such a system is the image of `(e*_a)` under `(u * y)⁻¹ * unipotentOf q` for some `q`
-  obtain ⟨q, hq⟩ := exists_mul_unipotentOf_dualCols_eq_of_inner hv_dual hv_iso
+  -- The scaled vectors `J (f a) / ‖f a‖ ^ 2` are the image of `(e*_a)` under
+  -- `(u * y)⁻¹ * unipotentOf q` for some `q`.
+  obtain ⟨q, hq⟩ := exists_mul_unipotentOf_dualCols_eq_of_orthogonal (u * y)
+    (fun hab ↦ by simpa [h_frame] using h_orth hab) (fun a ↦ by simpa [h_frame] using h_pos a)
   have h_mem : (unipotentOf q)⁻¹ ∈ besselU0 := inv_mem (unipotentOf_mem_besselU0 q)
   have h_box : (unipotentOf q)⁻¹ * (u * y) ∈ frameBox M := fun a ↦ by
     simpa [frameVector_mul_of_mem_besselFixer (mem_besselFixer_of_mem_besselU0 h_mem), h_frame]
       using (h_len a).2
   have h_norm : ‖((unipotentOf q)⁻¹ * (u * y)).val.val‖ + 1 ≤ 8 * (𝔰.ϱ + 1) * M := by
     refine norm_add_one_le_of_mem_frameBox _ h_box hM fun j ↦ ?_
-    -- the column is `J (v j)`, of length `‖f j‖⁻¹ ≤ M`
+    -- the column is `J (f j / ‖f j‖ ^ 2)`, of length `‖f j‖⁻¹ ≤ M`
     have h_col (i : 𝔰.BesselIndex) :
-        ((u * y)⁻¹ * unipotentOf q).val i (eStar j) = (𝔰.J₁ *ᵥ v j) i := by
-      rw [mul_inclMatrix] at hq
+        ((u * y)⁻¹ * unipotentOf q).val i (eStar j) =
+          (𝔰.J₁ *ᵥ (‖f j.castSucc‖⁻¹ ^ 2 • f j.castSucc)) i := by
+      rw [mul_inclMatrix, h_frame] at hq
       exact congrFun₂ hq i j
     calc
-      _ = ‖toLp 2 (𝔰.J₁ *ᵥ v j)‖ := by rw [← funext h_col, _root_.mul_inv_rev, inv_inv]
-      _ ≤ ‖𝔰.J₁‖ * ‖v j‖ := l2_opNorm_mulVec _ _
-      _ = ‖f j.castSucc‖⁻¹ := by simp [v, norm_smul, field]
+      _ = ‖toLp 2 (𝔰.J₁ *ᵥ (‖f j.castSucc‖⁻¹ ^ 2 • f j.castSucc))‖ := by
+        rw [← funext h_col, _root_.mul_inv_rev, inv_inv]
+      _ ≤ ‖𝔰.J₁‖ * ‖‖f j.castSucc‖⁻¹ ^ 2 • f j.castSucc‖ := l2_opNorm_mulVec _ _
+      _ = ‖f j.castSucc‖⁻¹ := by simp [norm_smul, field]
       _ ≤ M := inv_le_of_inv_le₀ hM_pos (h_len _).1
   grw [besselLength_le_norm_mul_add_one (mem_partialUnitriangularGroup_of_mem_besselU
     (mul_mem (mem_besselU0_iff.1 h_mem).1 hu)), mul_assoc, h_norm]

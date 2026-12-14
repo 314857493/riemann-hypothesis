@@ -172,7 +172,7 @@ structure Coeffs where
 
 attribute [instance] Coeffs.commRing Coeffs.padicIntegerRing
 
--- A ring of coefficients is read as its underlying type.
+/-- A ring of coefficients `Coeffs` is coerced to its underlying type `Coeffs.O`. -/
 instance : CoeSort Coeffs Type := ⟨Coeffs.O⟩
 
 /-- A lattice with jump sets: a finite free O-module with an action of Γ, crystalline over Γ', with,
@@ -504,6 +504,7 @@ lemma phi_pow_smul_mem_letterPart_iff :
 
 /-! ### Small facts on the Kisin module and the constants -/
 
+/-- The `0`-th Frobenius twist `L.frobKisinAinf 0` is the Kisin lattice `L.kisinAinf`. -/
 lemma frobKisinAinf_zero : L.frobKisinAinf 0 = L.kisinAinf := by
   simp [frobKisinAinf, Submodule.ext_iff]
 
@@ -602,6 +603,7 @@ lemma valueAt_frobEUnit_zpow_smul :
     -- `↓`: `smul_smul` must join the unit and its inverse before `frobEUnit_pow_smul` applies.
     simp [↓smul_smul, frobEUnit_pow_smul]
 
+/-- Every elementary tensor `1 ⊗ t` lies in `L.ainfLattice`. -/
 lemma mk_one_mem_ainfLattice (t : Rep.of (overZp L.ρ)) : no_index (.mk 1 t) ∈ L.ainfLattice :=
   subset_span ⟨t, rfl⟩
 
@@ -622,6 +624,7 @@ lemma comp_letterProj_mem_forms (h : μ ∈ L.forms) : μ ∘ₗ L.letterProj i 
   rw [← h_mk, ← gal_smul_letterProj γ]
   exact form_gal_smul γ h (mem_saturateBy_of_mem (letterProj_mk_mem_ainfLattice t))
 
+/-- Evaluating `μ ∘ₗ F.wittMap` via `valueAt a` agrees with evaluating `μ` at `F.wittMap x`. -/
 lemma valueAt_comp_wittMap {μ : L'.Ambient →ₗ[Ainf] BdR} :
     valueAt a (μ ∘ₗ F.wittMap) x = valueAt a μ (F.wittMap x) := by simp [valueAt]
 

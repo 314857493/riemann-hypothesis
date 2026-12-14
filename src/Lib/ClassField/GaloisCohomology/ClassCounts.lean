@@ -224,9 +224,7 @@ variable [IsTopologicalGroup Γ]
 `continuousCohomology 1` of `A`, through Tau Ceti's explicit `H¹`. -/
 def classMap : Z1 A.ρ →+ continuousCohomology 1 A.toTopRep :=
   (explicitH1AddEquivContinuousCohomology Γ A).toAddMonoidHom.comp <| (H1pi Γ A).comp
-    { toFun z := ⟨z, A.Z1_toAddSubgroup ▸ z.property⟩
-      map_zero' := rfl
-      map_add' _ _ := rfl }
+    (AddSubgroup.inclusion A.Z1_toAddSubgroup.le)
 
 /-- The class map `A.classMap` from continuous 1-cocycles `Z1 A.ρ` to
 `continuousCohomology 1 A.toTopRep` is surjective. -/

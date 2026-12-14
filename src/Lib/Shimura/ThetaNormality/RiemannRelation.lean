@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.RingTheory.PiTensorProduct
+import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 import TauCeti.RingTheory.MvPolynomial.Homogeneous
 public import Lib.Shimura.ThetaModuli.PELThetaTori
 
@@ -113,12 +114,12 @@ private lemma prod_multiplier_intAction {r : ℕ} (ha : ∑ l : K, star (a l) * 
       (x.intAction (D.rescaledBeta * ∑ l, star (a l) * a l) u) u =
       x.automorphyForm.riemannForm (x.intAction (D.rescaledBeta * r) u) u := by
     rw [ha]
+  simp only [mul_sum, mul_left_comm D.rescaledBeta] at h_chi
   -- `exp (π i r c) = exp (π i c) ^ r`.
   have h_pow (c : ℂ) : cexp (Real.pi * I * (r * c)) = cexp (Real.pi * I * c) ^ r := by
     simp [← exp_natCast_mul, mul_left_comm]
   -- By adjunction and `h_chi`, the multipliers give `x.multiplier u ^ r`.
-  simp [← ofReal_inj, riemannForm_def, mul_sum, mul_left_comm, adjoint, div_eq_inv_mul,
-    canonicalMultiplier] at h_chi ⊢
+  simp [← ofReal_inj, riemannForm_def, adjoint, div_eq_inv_mul, canonicalMultiplier] at h_chi ⊢
   simp only [← mul_sum] at h_chi
   simp only [← exp_sum, ← mul_sum, h_chi, h_pow]
 
@@ -140,22 +141,15 @@ private lemma prod_riemannPhase_intAction (ht : ∑ l : K, star (a l) • μ l =
     simpa [map_smul, h_coe_smul] using congrArg Subtype.val ht
   have h_mem : ∑ l, x.intAction (star (a l)) (x.torsionLift (μ l)) - x.torsionLift t ∈
       x.periodLattice := by
-    have h_smul (c : 𝓞 E) (q : D.Index → E) :
-        x.intAction c (x.periodPoint q) = x.periodPoint (c • q) := by
-      simp [intAction, ← toRealVectors_smul]
-    simp only [torsionLift, h_smul, ← map_sum]
+    simp only [torsionLift, x.intAction_periodPoint, ← map_sum]
     exact x.sub_mem_periodLattice_iff.mpr h_class
-  obtain ⟨m, hm⟩ : ∃ m : ℤ, x.automorphyForm.riemannForm y
-      (∑ l, x.intAction (star (a l)) (x.torsionLift (μ l)) - x.torsionLift t) = m :=
-    x.dualLattice_periodLattice.ge hy_mem _ h_mem
-  -- `exp (2 π i m) = 1` drops out.
-  have h_int (c : ℂ) : cexp (2 * Real.pi * I * (c + m)) = cexp (2 * Real.pi * I * c) := by
-    simp [mul_add, exp_add, mul_comm _ (m : ℂ)]
-  -- By `hm`, the phases give `riemannPhase y (x.torsionLift t)`, since `exp (2 π i m) = 1`.
-  simp [← ofReal_inj, sub_eq_iff_eq_add', map_sub, riemannForm_def,
-    torsionLift, periodPoint, adjoint, div_eq_inv_mul] at hm ⊢
-  simp only [← mul_sum] at hm
-  simp only [← exp_sum, ← mul_sum, hm, h_int]
+  -- The phases agree because the period difference pairs integrally with `y`.
+  have h : Real.fourierChar (x.automorphyForm.riemannForm y
+      (∑ l, x.intAction (star (a l)) (x.torsionLift (μ l)) - x.torsionLift t)) = 1 :=
+    Real.fourierChar_eq_one_iff.mpr (x.dualLattice_periodLattice.ge hy_mem _ h_mem)
+  rw [map_sub, AddChar.map_sub_eq_div, div_eq_one] at h
+  simpa [riemannForm_def, adjoint, ← exp_sum, ← mul_sum]
+    using congrArg (fun z : Circle ↦ (z : ℂ)) h
 
 variable {p}
 
@@ -228,12 +222,10 @@ lemma thetaShift_periodPoint_thetaProduct {y : D.Index → E}
     (x.intAction_rescaledBeta_mem_latticeOver le_rfl (x.mem_latticeOver.mpr hy)) (fun k ↦ ?_) z
   -- `a_k u` is the image of the rational vector `a_k • y`, whose class is `a_k [y]`; the theta law
   -- (`PeriodMap.thetaShift_thetaCoord`) for it gives the factor for `k`.
-  have h_act : x.intAction (p k).1 (x.periodPoint y) = x.periodPoint ((p k).1 • y) := by
-    simp [intAction, ← toRealVectors_smul]
   have h_class : frameTorsionClass g ((p k).1 • y) =
       (((p k).1 • ⟨frameTorsionClass g y, hy⟩ : D.dualTorsion) : AdelicTorsion E D.Index) :=
         map_smul ..
-  rw [h_act]
+  rw [x.intAction_periodPoint]
   simpa [intAction, smul_comm (cmEmbedding (p k).1.val), add_comm, bicharacter] using
     x.thetaShift_thetaCoord h_class (μ k)
 
@@ -405,12 +397,12 @@ private lemma valuation_thetaCoord_le_of_le_inf {s u o : D.dualTorsion}
   obtain ⟨η, hη⟩ := x.exists_thetaCoord_sign_smul (-1)
   have h_symm (t : D.dualTorsion) : x.thetaCoord t 0 = η * x.thetaCoord (-t) 0 := by
     simpa using hη 0 t
-  refine List.forall_mem_cons.mpr ⟨fun t ↦ ?_,
-    List.forall_mem_cons.mpr ⟨fun t ↦ (ho t).trans (h_best.trans inf_le_right),
-      List.forall_mem_cons.mpr ⟨fun t ↦ (ho t).trans (h_best.trans inf_le_left),
-        fun _ h ↦ nomatch h⟩⟩⟩
+  have h_neg (t) : v (x.thetaCoord t 0) ≤ v (x.thetaCoord (-u) 0) :=
+    (ho t).trans (h_best.trans inf_le_right)
+  simp only [List.forall_mem_cons]
+  refine ⟨fun t ↦ ?_, h_neg, fun t ↦ (ho t).trans (h_best.trans inf_le_left), by simp⟩
   calc v (x.thetaCoord t 0) = v η * v (x.thetaCoord (-t) 0) := by rw [h_symm, map_mul]
-    _ ≤ v η * v (x.thetaCoord (-u) 0) := by grw [ho (-t), h_best.trans inf_le_right]
+    _ ≤ v η * v (x.thetaCoord (-u) 0) := by grw [h_neg (-t)]
     _ = v (x.thetaCoord u 0) := by rw [h_symm u, map_mul]
 
 /-- Let `r = D.paddedNorm = 2 + n + 1` (`hr_eq`), let `θ_o(0)` have the largest valuation among
@@ -701,17 +693,15 @@ private lemma isSmallForm_iff_forall_eval_map_eq_zero_of_ne_zero
   simp [f', he_pos.ne', or_iff_not_imp_right]
 
 /-- Under good reduction at `v`, the space of degree-`r ^ j` homogeneous forms over `k` modulo an
-ideal `J` whose pullback to `v.valuationSubring` consists of the small forms at `c` has dimension
-`thetaRanks D.dualTorsion D.paddedNorm j`. -/
-private lemma finrank_imageMod_eq_thetaRanks (c : D.dualTorsion) (j : ℕ)
+ideal `J` whose pullback to `v.valuationSubring` consists of the small forms at `c` has the same
+dimension over `k` as the degree-`r ^ j` theta space over `ℂ`. -/
+private lemma finrank_imageMod_eq_finrank_thetaSpace (c : D.dualTorsion) (j : ℕ)
     (J : Ideal (MvPolynomial D.dualTorsion k))
-    (h_dual : (D.paddedNorm ^ j • x.automorphyForm).dualLattice =
-      x.latticeOver (D.dualTorsion.comap (nsmulAddMonoidHom (D.paddedNorm ^ j))))
     (h_ideal : ∀ f : homogeneousSubmodule D.dualTorsion v.valuationSubring (D.paddedNorm ^ j),
       f.val.map φ ∈ J ↔ x.IsSmallForm c j f) :
     finrank k (imageMod J (homogeneousSubmodule D.dualTorsion k (D.paddedNorm ^ j))) =
-      thetaRanks D.dualTorsion D.paddedNorm j := by
-  -- The rank is the dimension of the theta space, whose square is an index of lattices.
+      finrank ℂ ((D.paddedNorm ^ j • x.automorphyForm).thetaSpace
+        (x.multiplier ^ D.paddedNorm ^ j)) := by
   let red : homogeneousSubmodule D.dualTorsion v.valuationSubring (D.paddedNorm ^ j) →ₛₗ[φ]
     MvPolynomial D.dualTorsion k ⧸ J :=
     { toFun f := Ideal.Quotient.mk J (f.val.map φ)
@@ -732,7 +722,6 @@ private lemma finrank_imageMod_eq_thetaRanks (c : D.dualTorsion) (j : ℕ)
           (x.thetaCoord c ^ D.paddedNorm ^ j) := by
     rw [thetaNorm_pow]
     exact Ideal.Quotient.eq_zero_iff_mem.trans (h_ideal f)
-  -- The rank is the dimension of the theta space of degree `r ^ j` ...
   have h_ball : ((aeval x.thetaCoord).toLinearMap.domRestrict
         (homogeneousSubmodule D.dualTorsion v.valuationSubring (D.paddedNorm ^ j))).range =
       HasGoodReduction.normBall (D.paddedNorm ^ j • x.automorphyForm)
@@ -741,6 +730,20 @@ private lemma finrank_imageMod_eq_thetaRanks (c : D.dualTorsion) (j : ℕ)
     x.range_aeval_thetaCoord_eq_normBall h_good c j
   rw [h_range, (h_good.pow j).finrank_reduction_eq (pow (x.thetaCoord_mem_thetaSpace c) _)
     (pow_ne_zero _ (x.thetaCoord_ne_zero c)) h_ball hφ h_zero]
+
+/-- Under good reduction at `v`, the space of degree-`r ^ j` homogeneous forms over `k` modulo an
+ideal `J` whose pullback to `v.valuationSubring` consists of the small forms at `c` has dimension
+`thetaRanks D.dualTorsion D.paddedNorm j`. -/
+private lemma finrank_imageMod_eq_thetaRanks (c : D.dualTorsion) (j : ℕ)
+    (J : Ideal (MvPolynomial D.dualTorsion k))
+    (h_dual : (D.paddedNorm ^ j • x.automorphyForm).dualLattice =
+      x.latticeOver (D.dualTorsion.comap (nsmulAddMonoidHom (D.paddedNorm ^ j))))
+    (h_ideal : ∀ f : homogeneousSubmodule D.dualTorsion v.valuationSubring (D.paddedNorm ^ j),
+      f.val.map φ ∈ J ↔ x.IsSmallForm c j f) :
+    finrank k (imageMod J (homogeneousSubmodule D.dualTorsion k (D.paddedNorm ^ j))) =
+      thetaRanks D.dualTorsion D.paddedNorm j := by
+  -- The rank is the dimension of the theta space of degree `r ^ j` ...
+  rw [x.finrank_imageMod_eq_finrank_thetaSpace hφ h_good c j J h_ideal]
   -- ... whose square is the index of `x.periodLattice` in the dual lattice.
   rw [← Nat.sqrt_eq' (finrank ..),
     (h_good.pow j).finrank_thetaSpace_sq (hp := (h_good.pow j).isPosRiemann), h_dual,

@@ -7,6 +7,7 @@ public import Mathlib.Algebra.Star.Subsemiring
 public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.RegularLocalRing.Defs
+public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import Mathlib.Topology.Algebra.Group.SubmonoidClosure
@@ -19,6 +20,7 @@ import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.BorelSpace
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
+import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 public import Lib.Speed
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
@@ -73,9 +75,10 @@ noncomputable section
   fields). The diagonal embedding `New.toAdele` depends on the choice of embeddings
   `New.PlaceEmbedding`; `New.CMType` is a CM number field with such a choice.
 * For a CM field, `star` is complex conjugation on the integers and the places, and `New.conjLoc`
-  is the map that it induces between the completions at conjugate places;
-  `New.HasPrimitiveRoot5040` is the class of CM fields that contain a primitive root of unity of
-  order `5040`.
+  is the map that it induces between the completions at conjugate places. Lemmas such as
+  `HasEnoughRootsOfUnity.exists_isUnit_sub_star` are about CM fields `E` with
+  `HasEnoughRootsOfUnity E 5040`, that is, fields that contain a primitive root of unity of order
+  `5040`.
 -/
 
 section AdeleDefs
@@ -451,20 +454,30 @@ abbrev FinPlace.IsSplit (w : FinPlace E) : Prop := star w ≠ w
 @[simp]
 lemma mem_star_place {w : FinPlace E} {x : 𝓞 E} : x ∈ (star w).asIdeal ↔ star x ∈ w.asIdeal := .rfl
 
+/-- Conjugation acts trivially on the residue field of a self-conjugate place of prime norm. -/
+lemma FinPlace.sub_star_mem_of_prime_norm {w : FinPlace E} (hq : w.q.Prime) (hw : star w = w)
+    (y : 𝓞 E) : y - star y ∈ w.asIdeal := by
+  have : Fact w.q.Prime := ⟨hq⟩
+  obtain ⟨n, hn⟩ : ∃ n : ℤ, n • (1 : 𝓞 E ⧸ w.asIdeal) = Ideal.Quotient.mk w.asIdeal y :=
+    mem_zmultiples_of_prime_card (p := w.q) (Ideal.absNorm_eq_natCard _).symm one_ne_zero
+  have hy : y - n ∈ w.asIdeal := Ideal.Quotient.eq.1 (by simp [← hn])
+  have hstar : star (y - n) ∈ w.asIdeal := mem_star_place.1 (by rwa [hw])
+  simpa using w.asIdeal.sub_mem hy hstar
+
 variable {u w : FinPlace E} (h : star u = w)
 
-variable (E) in
-/-- The CM field `E` contains a primitive root of unity of order `7! = 5040`. Then the integers of
-`E` contain an element `i` with `i² = -1` and `ī = -i`
-(`New.HasPrimitiveRoot5040.exists_mul_self_eq_neg_one`), and an element `ω` with `ω + ω̄ = 1` and
-`ω ω̄ = 2` (`New.HasPrimitiveRoot5040.exists_add_star_eq_one_mul_star_eq_two`).
+/-!
+Let the CM field `E` contain a primitive root of unity of order `7! = 5040`, which Mathlib states
+as `HasEnoughRootsOfUnity E 5040` (Mathlib's class also asks that the roots of unity of order
+`5040` form a cyclic group, which holds in every field). Then the integers of `E` contain an
+element `i` with `i² = -1` and `ī = -i` (`HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one`),
+and an element `ω` with `ω + ω̄ = 1` and `ω ω̄ = 2`
+(`HasEnoughRootsOfUnity.exists_add_star_eq_one_mul_star_eq_two`).
 So `y = i ω` has `y - ȳ = i`, a unit
-(`New.HasPrimitiveRoot5040.exists_isUnit_sub_star`), and `E` is unramified at the finite places
+(`HasEnoughRootsOfUnity.exists_isUnit_sub_star`), and `E` is unramified at the finite places
 over its maximal real subfield `E⁺`. In the comments such a field `E` is called stably unramified.
-A place over `2` divides exactly one of `ω`, `ω̄`, so it is not fixed by conjugation. -/
-class HasPrimitiveRoot5040 [IsCMField E] : Prop where
-  /-- `E` contains a primitive root of unity of order `7! = 5040`. -/
-  exists_primitive_root : ∃ ζ : E, IsPrimitiveRoot ζ 5040
+A place over `2` divides exactly one of `ω`, `ω̄`, so it is not fixed by conjugation.
+-/
 
 /-- Complex conjugation `star` inverts the roots of unity in the ring of integers `𝓞 E` of a CM
 number field `E`. -/
@@ -476,19 +489,21 @@ lemma star_mul_self_of_isPrimitiveRoot {n : ℕ} {y : 𝓞 E} (hn : n ≠ 0)
   calc star y * y = (unitsComplexConj E u * u : (𝓞 E)ˣ) := rfl
     _ = 1 := by rw [h_conj, inv_mul_cancel, Units.val_one]
 
-/-- If the CM field `E` contains a primitive 5040-th root of unity, then its integers contain a
+omit [NumberField E] [IsCMField E] in
+/-- If the field `E` contains a primitive 5040-th root of unity, then its integers contain a
 primitive `n`-th root of unity for each divisor `n` of `5040`. -/
-lemma HasPrimitiveRoot5040.exists_isPrimitiveRoot_of_dvd [HasPrimitiveRoot5040 E] {n : ℕ}
-    (hn : n ∣ 5040) : ∃ y : 𝓞 E, IsPrimitiveRoot y n := by
-  obtain ⟨ζ, hζ⟩ : ∃ ζ : E, IsPrimitiveRoot ζ 5040 := exists_primitive_root
+lemma _root_.HasEnoughRootsOfUnity.exists_isPrimitiveRoot_of_dvd [HasEnoughRootsOfUnity E 5040]
+    {n : ℕ} (hn : n ∣ 5040) : ∃ y : 𝓞 E, IsPrimitiveRoot y n := by
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot E 5040
   obtain ⟨d, hd⟩ : ∃ d : ℕ, 5040 = d * n := exists_eq_mul_left_of_dvd hn
   exact ⟨hζ.toInteger ^ d, hζ.toInteger_isPrimitiveRoot.pow (by norm_num) hd⟩
 
 /-- If the CM field `E` contains a primitive 5040-th root of unity, then its integers contain a
 square root of `-1`, and conjugation negates it. -/
-lemma HasPrimitiveRoot5040.exists_mul_self_eq_neg_one [HasPrimitiveRoot5040 E] :
+lemma _root_.HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one [HasEnoughRootsOfUnity E 5040] :
     ∃ i : 𝓞 E, i * i = -1 ∧ star i = -i := by
-  obtain ⟨i, hi⟩ : ∃ i : 𝓞 E, IsPrimitiveRoot i 4 := exists_isPrimitiveRoot_of_dvd (by norm_num)
+  obtain ⟨i, hi⟩ : ∃ i : 𝓞 E, IsPrimitiveRoot i 4 :=
+    HasEnoughRootsOfUnity.exists_isPrimitiveRoot_of_dvd (by norm_num)
   have hi_sq : i ^ 2 = -1 := (hi.pow (by norm_num) rfl).eq_neg_one_of_two_right
   have h_inv : star i * i = 1 := star_mul_self_of_isPrimitiveRoot (by norm_num) hi
   exact ⟨i, by grind, by grind⟩
@@ -496,10 +511,12 @@ lemma HasPrimitiveRoot5040.exists_mul_self_eq_neg_one [HasPrimitiveRoot5040 E] :
 /-- If the CM field `E` contains a primitive 5040-th root of unity, then its integers contain an
 element of trace `1` and norm `2` over the maximal real subfield, that is, one of the numbers
 `(1 ± √-7) / 2`. -/
-lemma HasPrimitiveRoot5040.exists_add_star_eq_one_mul_star_eq_two [HasPrimitiveRoot5040 E] :
+lemma _root_.HasEnoughRootsOfUnity.exists_add_star_eq_one_mul_star_eq_two
+    [HasEnoughRootsOfUnity E 5040] :
     ∃ ω : 𝓞 E, ω + star ω = 1 ∧ ω * star ω = 2 := by
   -- `ω = -(η + η ^ 2 + η ^ 4)`, minus a Gaussian period of a primitive 7th root of unity `η`.
-  obtain ⟨η, hη⟩ : ∃ η : 𝓞 E, IsPrimitiveRoot η 7 := exists_isPrimitiveRoot_of_dvd (by norm_num)
+  obtain ⟨η, hη⟩ : ∃ η : 𝓞 E, IsPrimitiveRoot η 7 :=
+    HasEnoughRootsOfUnity.exists_isPrimitiveRoot_of_dvd (by norm_num)
   have h_pow : η ^ 7 = 1 := hη.pow_eq_one
   have h_sum : 1 + η + η ^ 2 + η ^ 3 + η ^ 4 + η ^ 5 + η ^ 6 = 0 := by
     simpa [Finset.sum_range_succ] using hη.geom_sum_eq_zero (by norm_num)
@@ -515,18 +532,22 @@ lemma HasPrimitiveRoot5040.exists_add_star_eq_one_mul_star_eq_two [HasPrimitiveR
 /-- If the CM field `E` contains a primitive 5040-th root of unity, then its ring of integers `𝓞 E`
 contains a square root `i` of `-1`, negated by complex conjugation `star`, and an element `ω` of
 trace `1` and norm `2` over the maximal real subfield of `E`. -/
-lemma HasPrimitiveRoot5040.exists_mul_self_eq_neg_one_and_mul_star_eq_two [HasPrimitiveRoot5040 E] :
+lemma _root_.HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one_and_mul_star_eq_two
+    [HasEnoughRootsOfUnity E 5040] :
     ∃ i ω : 𝓞 E, i * i = -1 ∧ star i = -i ∧ ω + star ω = 1 ∧ ω * star ω = 2 := by
-  obtain ⟨i, hi_sq, hi_star⟩ := exists_mul_self_eq_neg_one (E := E)
-  obtain ⟨ω, hω_trace, hω_norm⟩ := exists_add_star_eq_one_mul_star_eq_two (E := E)
+  obtain ⟨i, hi_sq, hi_star⟩ := HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one (E := E)
+  obtain ⟨ω, hω_trace, hω_norm⟩ :=
+    HasEnoughRootsOfUnity.exists_add_star_eq_one_mul_star_eq_two (E := E)
   exact ⟨i, ω, hi_sq, hi_star, hω_trace, hω_norm⟩
 
 /-- If the CM field `E` contains a primitive 5040-th root of unity, then some algebraic integer `y`
 of `E` differs from its complex conjugate `star y` by a unit. -/
-lemma HasPrimitiveRoot5040.exists_isUnit_sub_star [HasPrimitiveRoot5040 E] :
+lemma _root_.HasEnoughRootsOfUnity.exists_isUnit_sub_star [HasEnoughRootsOfUnity E 5040] :
     ∃ y : 𝓞 E, IsUnit (y - star y) := by
-  obtain ⟨i, hi_sq, hi_star⟩ : ∃ i : 𝓞 E, i * i = -1 ∧ star i = -i := exists_mul_self_eq_neg_one
-  obtain ⟨ω, hω_trace : ω + star ω = 1, -⟩ := exists_add_star_eq_one_mul_star_eq_two (E := E)
+  obtain ⟨i, hi_sq, hi_star⟩ : ∃ i : 𝓞 E, i * i = -1 ∧ star i = -i :=
+    HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one
+  obtain ⟨ω, hω_trace : ω + star ω = 1, -⟩ :=
+    HasEnoughRootsOfUnity.exists_add_star_eq_one_mul_star_eq_two (E := E)
   -- `i * ω - star (i * ω) = i * (ω + star ω) = i`, with inverse `-i`
   have h_sub : i * ω - star (i * ω) = i := by
     rw [star_mul', hi_star]
@@ -568,19 +589,12 @@ open NumberField IsDedekindDomain HeightOneSpectrum WithZero WithZeroTopology Is
 
 variable {E : Type*} [Field E] [NumberField E] (w : FinPlace E)
 
-/-- Two elements of the valuation ring of v have the same residue exactly when the valuation of
-their difference is less than 1. -/
-lemma residue_eq_iff_valuation_sub_lt_one {F Γ : Type*} [Field F] [LinearOrderedCommGroupWithZero Γ]
-    {v : Valuation F Γ} {a b : v.valuationSubring} :
-    residue v.valuationSubring a = residue v.valuationSubring b ↔ v (a - b) < 1 :=
-  Ideal.Quotient.eq.trans v.mem_maximalIdeal_iff
-
 /-! ### The completions at finite places -/
 
 /-- An algebraic integer x maps to 0 in the residue field at w exactly when x lies in w. -/
 @[simp] lemma algebraMap_ResField_eq_zero {w : FinPlace E} {x : 𝓞 E} :
     algebraMap (𝓞 E) (ResField w) x = 0 ↔ x ∈ w.asIdeal :=
-  residue_eq_iff_valuation_sub_lt_one.trans (by simp [valuation_lt_one_iff_mem])
+  (Valuation.residue_eq_residue_iff_sub_lt_one _).trans (by simp [valuation_lt_one_iff_mem])
 
 lemma isOpen_v_lt (γ : WithZero (Multiplicative ℤ)) : IsOpen {x : LocField w | v x < γ} :=
   isOpen_lt continuous_v (by fun_prop)
@@ -618,6 +632,8 @@ deriving instance PolishSpace for LocField
 lemma isCompact_Ô : IsCompact (Ô E : Set (𝔸f E)) :=
   FiniteAdeleRing.isCompact_integralAdeles (R := 𝓞 E) (K := E)
 
+instance compactSpace_Ô : CompactSpace (Ô E) := isCompact_iff_compactSpace.mp isCompact_Ô
+
 lemma isOpen_Ô : IsOpen (Ô E : Set (𝔸f E)) := FiniteAdeleRing.isOpen_integralAdeles (𝓞 E) E
 
 @[fun_prop]
@@ -651,7 +667,6 @@ lemma exists_natCast_smul_mem_of_isCompact {M : Type*} [AddCommMonoid M] [Module
     (hU : U ∈ nhds 0) : ∃ N : ℕ, N ≠ 0 ∧ ∀ x ∈ K, (N : 𝔸f E) • x ∈ U := by
   -- Small elements `a` of `Ô E` satisfy `a • K ⊆ U`, and in the compact group `Ô E` the multiples
   -- `N • 1` come close to `0` for arbitrarily large `N`.
-  have : CompactSpace (Ô E) := isCompact_iff_compactSpace.1 isCompact_Ô
   have h_cont : Continuous fun p : Ô E × M ↦ (p.1 : 𝔸f E) • p.2 := by fun_prop
   have h_small : ∀ᶠ a : Ô E in nhds 0, ∀ x ∈ K, a.val • x ∈ U :=
     hK.eventually_forall_of_forall_eventually fun x _ ↦ h_cont.tendsto' (0, x) 0 (by simp) hU
@@ -676,12 +691,16 @@ lemma exists_forall_mul_mem_Ô {ι : Sort*} [Finite ι] (x : ι → 𝔸f E) :
   simpa using exists_natCast_smul_mem_of_isCompact E (finite_range x).isCompact
     (isOpen_Ô.mem_nhds (zero_mem _))
 
-/-- Let `c ≠ 0` be a natural number. Every finite adele `y₀` of a number field `E` has a
+/-- For a natural number `c`, every finite adele `y₀` of a number field `E` has a
 neighbourhood `U` such that `(x - x') / c` is integral for any two elements `x`, `x'` of `E` whose
 images lie in `U`. -/
-lemma exists_mem_nhds_isIntegral_sub_div (y₀ : 𝔸f E) {c : ℕ} (hc : c ≠ 0) :
+lemma exists_mem_nhds_isIntegral_sub_div (y₀ : 𝔸f E) {c : ℕ} :
     ∃ U ∈ nhds y₀, ∀ x x' : E, algebraMap E (𝔸f E) x ∈ U → algebraMap E (𝔸f E) x' ∈ U →
       IsIntegral ℤ ((x - x') / c) := by
+  by_cases hc : c = 0
+  · subst c
+    refine ⟨univ, Filter.univ_mem, fun x x' _ _ ↦ ?_⟩
+    simpa only [Nat.cast_zero, div_zero] using (isIntegral_zero : IsIntegral ℤ (0 : E))
   -- Take for `U` the adeles `y₀ + c z` with `z` integral.
   let U : Set (𝔸f E) := {y | ∃ z ∈ Ô E, y - y₀ = c * z}
   have h_zero : {y : 𝔸f E | ∃ z ∈ Ô E, y = c * z} ∈ nhds 0 :=
@@ -931,10 +950,10 @@ lemma idem_mul_mem_Ô : idem S * x ∈ Ô E ↔ ∀ w ∈ S, v (x w) ≤ 1 := by
 has valuation less than 1. -/
 @[simp]
 lemma reduceAt_eq_zero {x : Ô E} : reduceAt w x = 0 ↔ v (x.val w) < 1 := by
-  -- Unfolding `reduceAt` first lets `residue_eq_iff_valuation_sub_lt_one` match directly.
+  -- Unfolding `reduceAt` identifies the reduction with the residue map.
   have h_residue : reduceAt w x = reduceAt w 0 ↔ v (x.val w - (0 : Ô E).val w) < 1 := by
     rw [reduceAt, RingHom.comp_apply, RingHom.comp_apply]
-    exact residue_eq_iff_valuation_sub_lt_one
+    exact Valuation.residue_eq_residue_iff_sub_lt_one _
   simpa using h_residue
 
 /-- An element `x` of `Ô E`, the ring of finite adeles integral at every finite place, is a unit of
@@ -1006,6 +1025,13 @@ omit [NumberField K] in
 @[simp]
 lemma FinPlace.mem_comap {w : FinPlace L} {x : 𝓞 K} :
     x ∈ (comap f w).asIdeal ↔ RingOfIntegers.mapRingHom f x ∈ w.asIdeal := .rfl
+
+omit [NumberField K] in
+/-- A natural number lies in a finite place `w` of `L` if and only if it lies in the place of `K`
+below `w`. -/
+lemma FinPlace.natCast_mem_iff_mem_below [Algebra K L] {w : FinPlace L} {n : ℕ} :
+    (n : 𝓞 L) ∈ w.asIdeal ↔ (n : 𝓞 K) ∈ (w.below K).asIdeal := by
+  simp
 
 /-- The induced map on finite adeles is the unique continuous extension of `f`. -/
 lemma adeleMap_eq_of_continuous [NumberField L] (φ : 𝔸f K → 𝔸f L)

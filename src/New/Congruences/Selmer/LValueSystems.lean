@@ -104,6 +104,21 @@ noncomputable def _root_.New.Data.CriticalPair.stickelbergerChar (p : D.Critical
     AbsGal D →* (PadicAlgCl ℓ)ˣ :=
   ((p.hasWeight.zpow (-δ : ℤˣ)).toAlgebraic 0 0).avatar
 
+/-- For a chosen place `w` not above `ℓ` and a tame unit `x` for `w.isPlaceOver_placeOver`, the
+Stickelberger character `p.stickelbergerChar δ` evaluates at the tame generator of `w` to
+`ιℓ (p.tamePart w γ) ^ (-δ)`, where `γ` is the residue of `x` in `(ResField w)ˣ`. -/
+private lemma stickelbergerChar_tameGenerator_eq {w : FinPlace D.E} (hw : D.IsChosen w)
+    (hℓ : w ∉ placesDividing D.E ℓ) (p : D.CriticalPair) (δ : ℤˣ) {x : (LocField w)ˣ}
+    (hx : w.isPlaceOver_placeOver.IsTameUnit x) :
+    (p.stickelbergerChar (ℓ := ℓ) δ w.isPlaceOver_placeOver.tameGenerator).val =
+      ιℓ (p.tamePart w ((LocInt w).unitGroupToResidueFieldUnits ⟨x, hx.1⟩)) ^ (-δ).val := by
+  have h_base : p.character.baseChange.finPart (locIdele w x) =
+      p.tamePart w ((LocInt w).unitGroupToResidueFieldUnits ⟨x, hx.1⟩) :=
+    p.hasWeight.baseChange_finPart_locIdele (fun h ↦ hw.not_star (h.substr hw))
+      (p.tamePart_eq_one _ hw.not_star) hx.valuation_eq_one
+  simp [CriticalPair.stickelbergerChar,
+    avatar_localArtin _ w.isPlaceOver_placeOver (.inl hℓ) hx.2, toAlgebraic, h_base]
+
 /-- Let `p = (ν, z)` be a ramified pair: the residue characters of `ν` are nontrivial exactly at the
 chosen places, which divide a fixed integer of norm `p₀ p₁`. Let `w` be a chosen place not above
 `ℓ`, let `δ` be a sign and let `ϑ = p.stickelbergerChar δ` be the `ℓ`-adic Galois character attached
@@ -116,17 +131,11 @@ lemma stickelbergerChar_tameGenerator_ne_one_and_pow_eq_one {w : FinPlace D.E} (
   -- `x` is a local unit with Artin symbol the tame generator; its residue `γ` generates the units
   -- of the residue field.
   obtain ⟨x, hx⟩ := w.isPlaceOver_placeOver.exists_isTameUnit
-  have hx_unit := hx.valuation_eq_one
-  obtain ⟨hx_mem, hx_art, hx_gen⟩ := hx
-  set γ : (ResField w)ˣ := (LocInt w).unitGroupToResidueFieldUnits ⟨x, hx_mem⟩
-  have h_base : p.character.baseChange.finPart (locIdele w x) = p.tamePart w γ :=
-    p.hasWeight.baseChange_finPart_locIdele (fun h ↦ hw.not_star (h.substr hw))
-      (p.tamePart_eq_one _ hw.not_star) hx_unit
+  have hx_gen := hx.3
+  set γ : (ResField w)ˣ := (LocInt w).unitGroupToResidueFieldUnits ⟨x, hx.1⟩
   have h_value : (p.stickelbergerChar (ℓ := ℓ) δ w.isPlaceOver_placeOver.tameGenerator).val =
-      ιℓ (p.tamePart w γ) ^ (-δ).val := by
-    simp [CriticalPair.stickelbergerChar,
-      avatar_localArtin _ w.isPlaceOver_placeOver (.inl hℓ) hx_art,
-      toAlgebraic, h_base]
+      ιℓ (p.tamePart w γ) ^ (-δ).val :=
+    stickelbergerChar_tameGenerator_eq hw hℓ p δ hx
   have hγ_ne : p.tamePart w γ ≠ 1 := by simpa [MulChar.eq_iff hx_gen] using (hp w).2 hw
   have hγ_pow : p.tamePart w γ ^ (w.q - 1) = 1 := by
     simp [← map_pow, ← Units.val_pow_eq_pow_val, ← card_ResField, ← Nat.card_units]
@@ -178,6 +187,24 @@ lemma exists_finPart_baseChange_eq (x : unitary (𝔸 D.E)) :
   change (τ.toAutChar.val x).val = (τ.toAutChar.val (divStar (finIdeleIncl y))).val
   simpa [field] using h_one
 
+/-- For a tame character `τ` supported on an auxiliary set `I` with `IsFromU1` avatar, if `y` is a
+finite idele representing `u` on all tame characters, then `τ.invAvatar` evaluates at the Galois
+lift of `divStarClass I (y ^ (-δ))` to `ιℓ ((τ ^ δ)(u))`. -/
+private lemma invAvatar_galoisLift_divStarClass_zpow {I : Finset (FinPlace D.E)}
+    (hI : IsAuxiliary (badPlaces D ℓ) I) (δ : ℤˣ) {τ : D.TameChar}
+    (hτ : ∀ v : FinPlace D.E, v ∉ I → τ.tamePart v = 1)
+    (hψ : IsFromU1 (placesDividing D.E ℓ) I τ.invAvatar) {u : unitary (𝔸 D.E)}
+    {y : (𝔸f D.E)ˣ}
+    (hy : ∀ τ' : D.TameChar, τ'.toAutChar.val u = (τ'.toAutChar.baseChange.finPart y).val) :
+    τ.invAvatar (galoisLift (divStarClass I (y ^ (-δ.val)))) =
+      ιℓ ((τ.zpowOfAuxiliary δ hI hτ).toAutChar.val u).val := by
+  have h_lift (z : (𝔸f D.E)ˣ) : τ.invAvatar (galoisLift (divStarClass I z)) =
+      ιℓ (τ.toAutChar.baseChange.finPart z)⁻¹ :=
+    (hψ.apply_galoisLift (Quotient.out_eq _).symm).trans
+      (invAvatar_eq_of_artinMap_eq (Quotient.out_eq _).symm)
+  rw [h_lift, hy]
+  simp
+
 /-- At a single auxiliary modulus `I`, an integral measure `F` and sign `δ` give an element `Θ` of
 the group ring of `Cl_I` over `ℤ̄_ℓ` whose evaluation at the trivial character gives `ιℓ (F τ)`
 whenever `τ` has modulus `I` and trivial automorphic character, and whose evaluation at
@@ -209,16 +236,8 @@ private lemma exists_groupRingEval_eq_at_auxiliary {F : D.TameChar → ℂ}
     simp only [Θ, groupRingEval_sum_single]
     rfl
   refine ⟨Θ, fun τ hQ h1 ↦ by simp [hΘ, h_sum τ hQ, h1], fun τ hτ hψ ↦ ?_⟩
-  have h_lift (z : (𝔸f D.E)ˣ) : τ.invAvatar (galoisLift (divStarClass I z)) =
-      ιℓ (τ.toAutChar.baseChange.finPart z)⁻¹ :=
-    (hψ.apply_galoisLift (Quotient.out_eq _).symm).trans
-      (invAvatar_eq_of_artinMap_eq (Quotient.out_eq _).symm)
-  have h_char (j : J) : τ.invAvatar (galoisLift (divStarClass I (y (u j) ^ (-δ.val)))) =
-      ιℓ ((τ.zpowOfAuxiliary δ hI hτ).toAutChar.val (u j)).val := by
-    rw [h_lift, hy]
-    simp
   rw [hΘ, h_sum _ rfl]
-  simp only [map_sum, map_mul, h_char]
+  simp only [map_sum, map_mul, invAvatar_galoisLift_divStarClass_zpow hI δ hτ hψ (hy _)]
 
 /-- Let `F` be a function on tame characters `τ` that is an integral measure: on each modulus `I` it
 is `τ ↦ ∑ j, α j τ(u j)` for finitely many points `u j` and coefficients `α j` that are integral

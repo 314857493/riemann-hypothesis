@@ -38,6 +38,7 @@ character `ν_η` of weight 1 and trivial tame part. The letter `ϑ` denotes a t
   coordinates.
 * `New.Rows.carrierCoeff`: the coefficients 𝖺 times a character, a class sum of theta kernels
   between two definite spaces.
+* `New.Data.flatDetProd`: the product `P♭` of determinants on `W♭` formed with the rows of a choice.
 * `New.Data.choiceFn`: the function `𝖥_i` on `U(W_j)`, the integral of the carrier against a theta
   kernel.
 * `New.Data.isTameFor_of_hasWeight`, `New.Data.isTameFor_twistedChiMPow`: let `ϑ` be a twist,
@@ -161,6 +162,7 @@ the factor Q, the product of the places of the character). -/
 abbrev untwistedModulus : ℕ → Modulus D.E := fun c : ℕ ↦
   placesPowModulus D.chosenPlace (fun i j ↦ D.isConjApart_chosenPlace.star_ne i j) c
 
+/-- Identifies `(D.untwistedModulus c).ideal` with `span {D.piM ^ c}`. -/
 lemma ideal_untwistedModulus_eq_span {c : ℕ} :
     (D.untwistedModulus c).ideal = span {D.piM ^ c} := by
   rw [← span_singleton_pow, span_piM]
@@ -299,6 +301,13 @@ which is a class at level ϖ² of U(W♭) with selections of rows. -/
 abbrev ChoiceIndex : Type :=
   Matrix D.CarrierIndex (FirstFactorIndex j) (D.untwistedModulus 2).ResidueRing × D.RowChoice
 
+/-- The product `P♭ = New.pairedDetProd` of determinants on `W♭` for the rows `r.2` of a choice: it
+pairs the rows `r.2 τ k` of the short basis `D.shortRows r`, read at `τ` by the embedding `Φ τ`,
+with the variables in the positive columns. -/
+def flatDetProd (r : D.RowChoice) : MvPolynomial (D.Φ × D.FlatIndex × D.CarrierIndex) ℂ :=
+  pairedDetProd (fun τ a b ↦ .X (τ, a, inl b)) fun τ k ↦
+    ((D.shortRows r).map (Φ τ)).submatrix (r.2 τ k) id
+
 /-- The function `𝖥_i(g)` on `U(W_j)`, for a choice `i`: a matrix `Λ = i.1` modulo `ϖ²`, and a class
 and rows `i.2`. It is the integral, for the measure `New.Space.quotMeasure` on the unitary group
 of the space `S` of signature `(2m, m)` modulo its rational points, of the carrier
@@ -307,8 +316,7 @@ of the space `S` of signature `(2m, m)` modulo its rational points, of the carri
 `carrierChar j = ν♭ υ^m`, so the kernel is that with standard characters divided by `ν♭` on `U(S)`.
 The finite datum is the additive character `traceChar Λ` of the matrices modulo `ϖ²`. The
 polynomial is `P = New.Data.paddedMinorProd` on the padded `W_j` times the product of determinants
-`P♭ = New.pairedDetProd` on `W♭`, which pairs the chosen rows of `New.Data.shortRows` with the
-variables in the positive columns. -/
+`P♭ = New.Data.flatDetProd` on `W♭`. -/
 def choiceFn (i : ChoiceIndex j) (g : New.G D.E (D.signsW j)) : ℂ :=
   ∫ x : New.G D.E (1 ⊕ᵥ -1), carrierForm D.E D.m x *
     modKernel (signedSpace D.E (1 ⊕ᵥ -1))
@@ -317,9 +325,7 @@ def choiceFn (i : ChoiceIndex j) (g : New.G D.E (D.signsW j)) : ℂ :=
           ((stdSpace D.E (Fin j)).neg.sum (stdSpace D.E (Fin (2 * D.m + (D.m - j)))))).sum
         (stdSpace D.E D.FlatIndex))
       (upsilonU1 ^ D.m) (carrierChar j) (D.untwistedModulus 2) (traceChar i.1)
-      (renameRowsCols inl id (paddedMinorProd j) * renameRowsCols inr id
-        (pairedDetProd (fun τ r c ↦ MvPolynomial.X ⟨τ, r, inl c⟩) fun w k ↦
-          ((D.shortRows i.2).map (Φ w)).submatrix (i.2.2 w k) id))
+      (renameRowsCols inl id (paddedMinorProd j) * renameRowsCols inr id (flatDetProd i.2))
       x (G.sum (G.sum (g, 1), i.2.1.out)) ∂(signedSpace D.E (1 ⊕ᵥ -1)).quotMeasure
 
 end New.Data
@@ -421,6 +427,8 @@ def kernelWeight : D.RowIndex → ℤ :=
   staircaseWeight D.SecondFactorIndex (D.signsW j) (untwistedDescentPair j).numbering
     (Pi.single (-1) ((untwistedDescentPair j).colsMinus τ)) (-(D.m / 2 - j))
 
+/-- Shows `kernelWeight j τ c` is the shift `j - D.m / 2` when `D.signsW j c = 1`, used in
+`conjHolomorphicWeight_eq_add_kernelWeight` and `isKDominant_kernelWeight`. -/
 lemma kernelWeight_of_eq_one {c : D.RowIndex} (hc : D.signsW j c = 1) :
     kernelWeight j τ c = j - D.m / 2 := by
   simp [kernelWeight, staircaseWeight_of_eq_one hc]
@@ -779,6 +787,29 @@ private lemma New.Rows.monomial_mem_nablaFamily {P : Parameters} {D : Data P} {n
   rw [weight_eq, aeval_monomial, aeval_monomial, hδ, hδ]
   simpa [borelMul, mul_pow] using mul_comm _ _
 
+/-- Over a field `R` of characteristic zero, every family of matrices `g : Φ → Matrix n n R` whose
+columns `e` are those of the identity fixes the integer coefficient vector
+`(·.coeff δ) ∘ nablaBasis ℤ (fun _ ↦ n) κ` (cast to `R`) under `schur κ g`, when `δ` is supported
+on variables in column `0` and rows `e`. -/
+private lemma New.Rows.schur_mulVec_int_coeff_nablaBasis {Φ n R : Type} [Fintype Φ] [DecidableEq Φ]
+    [Fintype n] [DecidableEq n] [Field R] [CharZero R] {r : ℕ} (e : Fin r ↪ n)
+    {α : Φ × Fin r × Unit →₀ ℕ} {δ : (Σ _ : Φ, n) × ℕ →₀ ℕ}
+    (hδ : ∀ {M : Type} [CommMonoid M] (f : (Σ _ : Φ, n) × ℕ → ℕ → M),
+      δ.prod f = α.prod fun c k ↦ f (⟨c.1, e c.2.1⟩, 0) k)
+    {κ : Φ → ℕ → ℕ} {g : Φ → Matrix n n R}
+    (hg : ∀ (τ : Φ) (a : Fin r) (b : n), g τ b (e a) = if b = e a then 1 else 0) :
+    schur κ g *ᵥ
+        ((↑) ∘ (·.coeff δ) ∘ nablaBasis ℤ (fun _ ↦ n) κ : WeylIndex n κ → R) =
+      ((↑) ∘ (·.coeff δ) ∘ nablaBasis ℤ (fun _ ↦ n) κ : WeylIndex n κ → R) := by
+  -- the transpose of `g` fixes the monomial
+  have fixed : rowSubst (fun τ ↦ (g τ)ᵀ) (monomial δ 1) = monomial δ (1 : R) := by
+    simp [monomial_eq, hδ, rowSubst, hg]
+  have cast_eq : (Int.cast ∘ (·.coeff δ) ∘ nablaBasis ℤ (fun _ ↦ n) κ : WeylIndex n κ → R) =
+      (·.coeff δ) ∘ nablaBasis R (fun _ ↦ n) κ :=
+    funext fun i ↦ by simp only [comp_def, ← map_nablaBasis (Int.castRingHom R), coeff_map,
+      eq_intCast]
+  simpa [cast_eq] using schur_mulVec_coeff_nablaBasis (κ := κ) fixed
+
 /-- Let `X` be lift data from `U(1)` to a definite unitary group with index set `n`. They give a
 natural number `X.rowLength τ` for each infinite place `τ`, and the weight of the lift at `τ` is the
 partition with one row of that length. Let `α` be the exponent of a monomial in `r` rows, placed in
@@ -822,14 +853,8 @@ theorem New.Rows.exists_int_weylRep_invariant_fockPoly_eq_smul_monomial {P : Par
     rw [← X.toPoly_eq_rename_fockPoly, star_eq, toPoly_coeff_nablaBasis mem, prod_δ, map_smul,
       rename_monomial, rename_monomial]
     simp [κ, δ, X.hookNumber_eq_prod_factorial]
-  · -- the transpose of `g` fixes the monomial, and `X.descentPair.detExp` vanishes
-    have fixed : rowSubst (fun τ ↦ (g τ).val.transpose) (monomial δ 1) = monomial δ (1 : R) := by
-      simp [monomial_eq, prod_δ, rowSubst, hg]
-    have cast_eq : (Int.cast ∘ (·.coeff δ) ∘ nablaBasis ℤ (fun _ ↦ n) κ : WeylIndex n κ → R) =
-        (·.coeff δ) ∘ nablaBasis R (fun _ ↦ n) κ :=
-      funext fun i ↦ by simp only [comp_def, ← map_nablaBasis (Int.castRingHom R), coeff_map,
-        eq_intCast]
-    simpa [cast_eq, weylRep] using schur_mulVec_coeff_nablaBasis (κ := κ) fixed
+  · -- `X.descentPair.detExp` vanishes, so `weylRep` reduces to `schur`
+    simpa [weylRep] using schur_mulVec_int_coeff_nablaBasis e prod_δ (κ := κ) hg
 
 end MonomialCoefficientVector
 

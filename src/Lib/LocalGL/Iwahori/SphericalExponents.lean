@@ -202,23 +202,40 @@ private lemma map_colVector_eq_sum
     -- with `p⁻¹ m r` and `p r m` units; `r < m` is excluded as `p⁻¹ ∈ blockParahoric (min m)`.
     have not_column : ¬∃ p, residueCol m p = c := fun ⟨p, hp⟩ ↦ by
       simp [← hp, residueCol, reduceParahoric, Subgroup.inclusion] at h_vanish
-      grind [exists_v_entry_eq_one_of_mem_intGL (mem_blockParahoric.mp p.property).left m,
-        mem_blockParahoric.mp (inv_mem p.property)]
-    grind [colVector_eq_zero_of_not_exists, sum_eq_zero]
+      obtain ⟨r, hr_inv, hr⟩ :=
+        exists_v_entry_eq_one_of_mem_intGL (mem_blockParahoric.mp p.property).1 m
+      rcases le_or_gt m r with hmr | hrm
+      · exact (h_vanish r hmr).ne hr
+      · exact ((mem_blockParahoric.mp (inv_mem p.property)).2 m r (by omega)).ne hr_inv
+    rw [colVector_eq_zero_of_not_exists not_column, map_zero, eq_comm]
+    exact sum_eq_zero fun j hj ↦
+      absurd (h_vanish j (mem_Ici.mp (mem_filter.mp hj).1)) (mem_filter.mp hj).2.1
   obtain ⟨c, rfl⟩ : ∃ c' : Fin N → 𝒪[F], residue _ ∘ c' = c := residue_surjective.comp_left c
   obtain ⟨j, hj, j_max⟩ := exists_maximal_of_wellFoundedGT _ h_vanish
   -- In terms of `v`: `c j` is a unit, and `j` is the last index `≥ m` with this property.
   simp only [Function.comp_apply, ne_eq, residue_eq_zero_iff_valuation_lt_one, not_lt] at hj j_max ⊢
   obtain ⟨hj_ge, hj_unit⟩ := hj
-  have h_below : ∀ r > j, v (c r : F) < 1 := by grind
+  have h_below : ∀ r > j, v (c r : F) < 1 := fun r hr ↦
+    by_contra fun h ↦ (j_max ⟨hj_ge.trans hr.le, not_lt.mp h⟩ hr.le).not_gt hr
   -- `c` is column `m` of `u * swap m j`, where `u` is the unit matrix with column `j` replaced
   -- by `c`, an element of the Iwahori group.
   obtain ⟨u, hu_mem, hu_val⟩ := exists_mem_blockParahoric_updateCol hj_unit h_below
   have column : residue _ ∘ c = residueCol m
-      (⟨u, by grind⟩ * ⟨_, permGL_swap_mem_blockParahoric_min hj_ge⟩) := by
-    simp [funext_iff, residueCol, reduceParahoric, hu_val, PEquiv.mul_toMatrix_toPEquiv]
-  rw [column, colVector_residueCol hx, sum_eq_single j (by grind) (by grind)]
-  simpa using hφ u hu_mem (ρ (permGL (swap m j)) x)
+      (⟨u, ⟨hu_mem.1, fun i r h ↦ hu_mem.2 i r (by omega)⟩⟩ *
+        ⟨_, permGL_swap_mem_blockParahoric_min hj_ge⟩) := by
+    simp [funext_iff, residueCol, reduceParahoric, Subgroup.inclusion, hu_val,
+      PEquiv.mul_toMatrix_toPEquiv]
+  rw [column, colVector_residueCol hx, sum_eq_single j]
+  · simpa using hφ u hu_mem (ρ (permGL (swap m j)) x)
+  · intro k hk hkj
+    obtain ⟨-, hk_unit, hk_max⟩ := by simpa [mem_filter] using hk
+    rcases lt_or_gt_of_ne hkj with hlt | hgt
+    · exact absurd hj_unit (hk_max j hlt).not_ge
+    · exact absurd (h_below k hgt) (not_lt_of_ge hk_unit)
+  · intro h_not
+    simp only [mem_filter, mem_Ici, not_and, not_forall, not_lt] at h_not
+    obtain ⟨r, hr, hru⟩ := h_not hj_ge hj_unit
+    exact absurd (h_below r hr) (not_lt_of_ge hru)
 
 /-- `blockParahoric (min m)` permutes the vectors `colVector m x c` through its action on the
 columns `c`. -/
@@ -250,13 +267,17 @@ private lemma apply_sum_colVector
   -- `(κ k *ᵥ c) i ≠ 0 ↔ c a ≠ 0`; the entry at `a` is not `0` since `κ k` is invertible.
   have entry (a : Fin N) (ha : a ∈ I) (c : Fin N → 𝓀[F]) :
       (reduceParahoric m k *ᵥ c) i = 0 ↔ c a = 0 := by
-    have h_entry_ne : reduceParahoric m k i a ≠ 0 := by
-      grind [(reduceParahoric m k).det_ne_zero, det_eq_zero_of_row_eq_zero i]
-    rw [mulVec, dotProduct, sum_eq_single a] <;> grind
+    have h_entry_ne : reduceParahoric m k i a ≠ 0 := fun h0 ↦
+      (reduceParahoric m k).det_ne_zero <| det_eq_zero_of_row_eq_zero i fun r ↦
+        if hr : r = a then hr ▸ h0 else h_row a ha r hr
+    rw [mulVec, dotProduct, sum_eq_single a (fun r _ hr ↦ by rw [h_row a ha r hr, zero_mul])
+      (fun h ↦ absurd (mem_univ a) h)]
+    exact mul_eq_zero.trans (or_iff_right h_entry_ne)
   simp only [map_sum, apply_colVector hx]
-  refine sum_equiv (reduceParahoric m k).toLin.toLinearEquiv ?_ fun _ _ ↦ rfl
-  simp
-  grind
+  refine sum_equiv (reduceParahoric m k).toLin.toLinearEquiv (fun c ↦ ?_) fun _ _ ↦ rfl
+  simp only [mem_filter, mem_univ, true_and, mem_image, forall_exists_index, and_imp,
+    forall_apply_eq_imp_iff₂]
+  exact forall₂_congr fun a ha ↦ (entry a ha c).not.symm
 
 /-- Let `F` be a field valued in `ℤᵐ⁰` with compact `𝒪[F]`, `ρ` a smooth representation of
 `GL_N(F)`, `φ : ρ →ₗ[ℂ] ℂ`, `m : Fin N`, `P = blockParahoric (min m)` (the `p` in `GL_N(𝒪)` with
@@ -343,15 +364,28 @@ lemma exists_clear_first_row (hg : g ∈ blockParahoric (min 1)) :
   obtain ⟨hg_int, hg_below_small⟩ := mem_blockParahoric.mp hg
   have h_int (j : Fin N) : v (g⁻¹ 0 j) ≤ 1 := (v.mem_integer_iff _).mp (hg_int.isIntMatrix_inv 0 j)
   -- some `g⁻¹ 0 r` and `g r 0` are both units, and `g r 0` is not a unit for `r ≠ 0`
-  have h_unit : v (g⁻¹ 0 0) = 1 := by grind [exists_v_entry_eq_one_of_mem_intGL hg_int 0]
-  have h_ne : g⁻¹ 0 0 ≠ 0 := by grind [one_ne_zero]
+  have h_unit : v (g⁻¹ 0 0) = 1 := by
+    obtain ⟨r, hr_inv, hr⟩ := exists_v_entry_eq_one_of_mem_intGL hg_int 0
+    have hr0 : r = 0 := by_contra fun h ↦
+      (hg_below_small r 0 (by simp [Fin.pos_iff_ne_zero.mpr h])).ne hr
+    exact hr0 ▸ hr_inv
+  have h_ne : g⁻¹ 0 0 ≠ 0 := fun h ↦ by simp [h] at h_unit
   -- `u` is the identity with first row replaced by that of `g⁻¹`, scaled to have corner entry `1`
   let u : Matrix (Fin N) (Fin N) (LocField w) := updateRow 1 0 ((g⁻¹ 0 0)⁻¹ • g⁻¹ 0)
   have hu : IsUnit u.det := by simpa [u, ← cramer_transpose_apply] using h_ne
   refine ⟨.mk'' u hu, ?_, fun j hj ↦ ?_⟩
   · -- `-coe_units_inv` keeps the entries of `g⁻¹` in the form of `h_unit` and `h_int`
-    simp [u, mem_proIwahori, h_unit, Matrix.one_apply, apply_ite v, updateRow_apply, -coe_units_inv]
-    grind [one_pos, sub_self]
+    simp [u, mem_proIwahori, h_unit, Matrix.one_apply, apply_ite v, updateRow_apply,
+      -coe_units_inv]
+    refine ⟨fun i j ↦ ?_, fun i j hij ↦ ?_, fun i ↦ ?_⟩
+    · by_cases hi : i = 0
+      · simpa [hi, coe_units_inv] using h_int j
+      · simp only [hi, ↓reduceIte]; split_ifs <;> simp
+    · have hi0 : i ≠ 0 := ((Fin.zero_le j).trans_lt hij).ne'
+      simp [hi0, hij.ne']
+    · by_cases hi : i = 0
+      · simp [hi, -coe_units_inv, h_ne]
+      · simp [hi]
   · -- the first row of `u g` is a multiple of the first row of `g⁻¹ g = 1`
     simp [u, updateRow_mul, smul_vecMul, ← mul_apply_eq_vecMul, hj.symm]
 
@@ -475,6 +509,78 @@ lemma New.IsExponent.apply_swap_diagGL_mulSingle (hl : IsExponent ρ (torusChar 
   rw [← mul_apply_eq_comp, ← map_mul, h_prod, ← h_char]
   exact hl.apply_monomial_translate hϖ hz And.left σ h_val_le
 
+omit [Valued F ℤᵐ⁰] [CompactSpace 𝒪[F]] [New.IsSmoothRep ρ.ρ] in
+/-- If `l x ≠ 0` and the swapped values above `j` all vanish, then `m ≤ j`, since
+the swap `(m m)` acts as the identity. -/
+private lemma New.le_of_swap_eq_zero_above {m j : Fin N} {x : ρ} (h_ne : l x ≠ 0)
+    (h_swap : ∀ i : Fin N, j.succ ≤ i.castSucc → l (ρ.ρ (permGL (Equiv.swap m i)) x) = 0) :
+    m ≤ j :=
+  le_of_not_gt fun h_lt ↦ h_ne (by
+    simpa [← Perm.one_def] using h_swap m (Fin.succ_le_castSucc_iff.mpr h_lt))
+
+/-- Single descent step for `New.IsExponent.eq_zero_of_apply_permGL_swap_eq_zero`: if `l x ≠ 0`
+while `l ((m i) x) = 0` for all `i > j` with `m ≤ j`, and the descent property holds at level `j`
+(`ih`), then `θ_j(ϖ) = q · θ_m(ϖ)` where `q = Nat.card 𝓀[F]`. -/
+private lemma New.IsExponent.char_eq_card_mul_of_apply_permGL_swap_eq_zero
+    (hl : IsExponent ρ (torusChar θ) l) (hϖ : v ϖ.val = exp (-1))
+    (h_invariant : ∀ k ∈ blockParahoric (min N), ∀ z : ρ, l (ρ k z) = l z) {m j : Fin N}
+    (h_mean_eq_zero : ∀ y : ρ, l (compactMean ρ.ρ (blockParahoric (min m)) y) = 0)
+    (hmj : m ≤ j) {x : ρ}
+    (hx : ∀ p ∈ blockParahoric (min m), (∀ r ≠ m, v (p r m) < 1) → ρ p x = x)
+    (h_swap : ∀ i : Fin N, j.succ ≤ i.castSucc → l (ρ (permGL (Equiv.swap m i)) x) = 0)
+    (ih : ∀ y : ρ, (∀ p ∈ blockParahoric (min m), (∀ r ≠ m, v (p r m) < 1) → ρ p y = y) →
+      (∀ i : Fin N, j.castSucc ≤ i.castSucc → l (ρ (permGL (Equiv.swap m i)) y) = 0) → l y = 0)
+    (h_ne : l x ≠ 0) (hq_lt : 1 < Nat.card 𝓀[F]) :
+    (θ j ϖ).val = (Nat.card 𝓀[F] : ℂ) * (θ m ϖ).val := by
+  -- Put `a i = (q - 1) q ^ i l_i x`. There are an average over `P` on which `l` is
+  -- `∑_{i ≥ m} a i`, and a vector `z` fixed by the `p ∈ P` with row `m` in `𝔭` off the diagonal,
+  -- with `l_i z = a i + (1 - 1 / q) ∑_{i' > i} a i'` for `i ≥ m`.
+  set q : ℂ := ↑(Nat.card 𝓀[F]) with hq
+  let a (i : Fin N) : ℂ := q ^ N * ((1 - q⁻¹) / q ^ i.rev.val) * l (ρ (permGL (Equiv.swap m i)) x)
+  obtain ⟨y, z, hz, hy_sum, hz_sum⟩ :
+      ∃ y : ρ, ∃ z ∈ levelSpace ρ.ρ (blockParahoric (update (min m) m N)),
+        l (compactMean ρ.ρ (blockParahoric (min m)) y) = ∑ i ≥ m, a i ∧
+        ∀ i ≥ m, l (ρ (permGL (Equiv.swap m i)) z) = (1 - q⁻¹) * ∑ i' > i, a i' + a i :=
+    exists_compactMean_and_swap_eq_sum hx h_invariant
+  have hq_zero : q ≠ 0 := Nat.cast_ne_zero.mpr hq_lt.ne_bot
+  have hq_one : q - 1 ≠ 0 := by simpa [hq, sub_eq_zero] using hq_lt.ne'
+  let b : GL (Fin N) F := diagGL (mulSingle m ϖ⁻¹)
+  have h_shift (i : Fin N) : l (ρ (permGL (Equiv.swap m i)) (ρ b z)) =
+      (θ i ϖ).val⁻¹ * q ^ i.rev.val * l (ρ (permGL (Equiv.swap m i)) z) :=
+    hl.apply_swap_diagGL_mulSingle hϖ hz i
+  let x' : ρ := (θ j ϖ).val • ρ b z - q ^ N • (1 - q⁻¹) • x
+  -- Conjugation by `b⁻¹` carries the group fixing `x` into the group fixing `z`.
+  have hx' (p : GL (Fin N) F) (hp : p ∈ blockParahoric (min m))
+      (hp_col : ∀ r ≠ m, v (p r m) < 1) : ρ p x' = x' := by
+    simpa [x', b, hx p hp hp_col, Representation.inv_apply_eq_iff] using
+      hz ⟨b⁻¹ * p * b, New.conj_diagGL_mulSingle_mem_blockParahoric hϖ hp hp_col⟩
+  -- For `i ≥ j` the terms beyond `i` vanish; the two parts of `l_i x'` cancel if `i = j` and are
+  -- both zero if `i > j`.
+  have h_swap' (i : Fin N) (hi : j.castSucc ≤ i.castSucc) :
+      l (ρ (permGL (Equiv.swap m i)) x') = 0 := by
+    have h_beyond : ∑ i' > i, a i' = 0 :=
+      sum_eq_zero fun i' hi' ↦ by
+        simp [a, h_swap i' (Fin.succ_le_castSucc_iff.mpr
+          (lt_of_le_of_lt hi (mem_Ioi.mp hi')))]
+    have hz_i : l (ρ (permGL (Equiv.swap m i)) z) = a i := by
+      rw [hz_sum i (hmj.trans hi), h_beyond, mul_zero, zero_add]
+    obtain rfl | h_lt : j = i ∨ j < i := j.eq_or_lt_of_le hi
+    · simp [x', h_shift, hz_i, a, field]
+    · simp [x', h_shift, hz_i, a, h_swap i h_lt]
+  have hx'_zero :
+      (θ j ϖ).val * l (ρ (permGL (Equiv.swap m m)) (ρ b z)) = q ^ N * ((1 - q⁻¹) * l x) := by
+    simpa [x', sub_eq_zero, ← Perm.one_def] using ih x' hx' h_swap'
+  -- By `h_mean_eq_zero` the terms beyond `m` add up to `-a m`, so `l z = a m / q`.
+  have hz_m : l (ρ (permGL (Equiv.swap m m)) z) = a m / q := by
+    rw [h_mean_eq_zero y, ← sum_Ioi_add_eq_sum_Ici, eq_comm, add_eq_zero_iff_eq_neg] at hy_sum
+    rw [hz_sum m le_rfl, hy_sum]
+    ring
+  -- Both sides of `hx'_zero` are now multiples of `q ^ N * (1 - 1 / q) * l x ≠ 0`.
+  rw [h_shift, hz_m] at hx'_zero
+  simp only [a, swap_self, ← Perm.one_def, map_one, one_apply_eq_self] at hx'_zero
+  field_simp at hx'_zero
+  rw [hx'_zero, mul_comm]
+
 /-- The descent step, for an exponent `(torusChar θ, l)` with `‖θ_i(ϖ)‖` non-increasing in `i`. Let
 `l` be Iwahori-invariant and vanish on the averages over the parahoric `P = blockParahoric (min m)`,
 and let `x` be fixed by the `p ∈ P` whose column `m` lies in `𝔭` off the diagonal. Write `(m i)` for
@@ -494,57 +600,36 @@ lemma New.IsExponent.eq_zero_of_apply_permGL_swap_eq_zero (hl : IsExponent ρ (t
   | zero => simpa [← Perm.one_def] using h_swap m bot_le
   | succ j ih =>
     by_contra h_ne
-    have hmj : m ≤ j :=
-      le_of_not_gt fun h_lt ↦ h_ne (by simpa [← Perm.one_def] using h_swap m (by grind))
-    -- Put `a i = (q - 1) q ^ i l_i x`. There are an average over `P` on which `l` is
-    -- `∑_{i ≥ m} a i`, and a vector `z` fixed by the `p ∈ P` with row `m` in `𝔭` off the diagonal,
-    -- with `l_i z = a i + (1 - 1 / q) ∑_{i' > i} a i'` for `i ≥ m`.
-    set q : ℂ := ↑(Nat.card 𝓀[F]) with hq
-    let a (i : Fin N) : ℂ := q ^ N * ((1 - q⁻¹) / q ^ i.rev.val) * l (ρ (permGL (Equiv.swap m i)) x)
-    obtain ⟨y, z, hz, hy_sum, hz_sum⟩ :
-        ∃ y : ρ, ∃ z ∈ levelSpace ρ.ρ (blockParahoric (update (min m) m N)),
-          l (compactMean ρ.ρ (blockParahoric (min m)) y) = ∑ i ≥ m, a i ∧
-          ∀ i ≥ m, l (ρ (permGL (Equiv.swap m i)) z) = (1 - q⁻¹) * ∑ i' > i, a i' + a i :=
-      exists_compactMean_and_swap_eq_sum hx h_invariant
+    have hmj : m ≤ j := le_of_swap_eq_zero_above h_ne h_swap
     have hq_lt : 1 < Nat.card 𝓀[F] := Finite.one_lt_card
-    have hq_zero : q ≠ 0 := Nat.cast_ne_zero.mpr hq_lt.ne_bot
-    have hq_one : q - 1 ≠ 0 := by simpa [hq, sub_eq_zero] using hq_lt.ne'
-    let b : GL (Fin N) F := diagGL (mulSingle m ϖ⁻¹)
-    have h_shift (i : Fin N) : l (ρ (permGL (Equiv.swap m i)) (ρ b z)) =
-        (θ i ϖ).val⁻¹ * q ^ i.rev.val * l (ρ (permGL (Equiv.swap m i)) z) :=
-      hl.apply_swap_diagGL_mulSingle hϖ hz i
-    let x' : ρ := (θ j ϖ).val • ρ b z - q ^ N • (1 - q⁻¹) • x
-    -- Conjugation by `b⁻¹` carries the group fixing `x` into the group fixing `z`.
-    have hx' (p : GL (Fin N) F) (hp : p ∈ blockParahoric (min m))
-        (hp_col : ∀ r ≠ m, v (p r m) < 1) : ρ p x' = x' := by
-      simpa [x', b, hx p hp hp_col, Representation.inv_apply_eq_iff] using
-        hz ⟨b⁻¹ * p * b, New.conj_diagGL_mulSingle_mem_blockParahoric hϖ hp hp_col⟩
-    -- For `i ≥ j` the terms beyond `i` vanish; the two parts of `l_i x'` cancel if `i = j` and are
-    -- both zero if `i > j`.
-    have h_swap' (i : Fin N) (hi : j.castSucc ≤ i.castSucc) :
-        l (ρ (permGL (Equiv.swap m i)) x') = 0 := by
-      have h_beyond : ∑ i' > i, a i' = 0 :=
-        sum_eq_zero fun i' hi' ↦ by simp [a, h_swap i' (by grind)]
-      have hz_i : l (ρ (permGL (Equiv.swap m i)) z) = a i := by
-        rw [hz_sum i (hmj.trans hi), h_beyond, mul_zero, zero_add]
-      obtain rfl | h_lt : j = i ∨ j < i := j.eq_or_lt_of_le hi
-      · simp [x', h_shift, hz_i, a, field]
-      · simp [x', h_shift, hz_i, a, h_swap i h_lt]
-    have hx'_zero :
-        (θ j ϖ).val * l (ρ (permGL (Equiv.swap m m)) (ρ b z)) = q ^ N * ((1 - q⁻¹) * l x) := by
-      simpa [x', sub_eq_zero, ← Perm.one_def] using ih x' hx' h_swap'
-    -- By `h_mean_eq_zero` the terms beyond `m` add up to `-a m`, so `l z = a m / q`.
-    have hz_m : l (ρ (permGL (Equiv.swap m m)) z) = a m / q := by
-      rw [h_mean_eq_zero y, ← sum_Ioi_add_eq_sum_Ici, eq_comm, add_eq_zero_iff_eq_neg] at hy_sum
-      rw [hz_sum m le_rfl, hy_sum]
-      ring
-    -- Both sides of `hx'_zero` are now multiples of `q ^ N * (1 - 1 / q) * l x ≠ 0`.
-    have h_root : θ j ϖ = q * θ m ϖ := by
-      rw [h_shift, hz_m] at hx'_zero
-      simp only [a, swap_self, ← Perm.one_def, map_one, one_apply_eq_self] at hx'_zero
-      field_simp at hx'_zero
-      grind
-    simpa [h_root, hq, hq_lt.not_ge] using hθ_anti hmj
+    -- Applying `ih` to the shifted vector built from `x` forces `θ_j(ϖ) = q θ_m(ϖ)`.
+    have h_root : (θ j ϖ).val = (Nat.card 𝓀[F] : ℂ) * (θ m ϖ).val :=
+      hl.char_eq_card_mul_of_apply_permGL_swap_eq_zero hϖ h_invariant h_mean_eq_zero hmj
+        hx h_swap ih h_ne hq_lt
+    simpa [h_root, hq_lt.not_ge] using hθ_anti hmj
+
+/-- An exponent `l` with character `torusChar θ` where every `θ i` is trivial on units of `𝒪[F]`
+is invariant under the Iwahori subgroup `blockParahoric (min N)`. -/
+private lemma New.IsExponent.apply_blockParahoric_eq (hl : IsExponent ρ (torusChar θ) l)
+    (hθ_unit : ∀ y : Fˣ, v y.val = 1 → ∀ i : Fin N, (θ i y).val = 1)
+    {k : GL (Fin N) F} (hk : k ∈ blockParahoric (min N)) (z : ρ) :
+    l (ρ k z) = l z := by
+  -- An Iwahori element is a diagonal matrix of units times a pro-`p` Iwahori element, and `θ` is
+  -- trivial on units.
+  have hk_int : k ∈ intGL (Fin N) 𝒪[F] := (mem_blockParahoric.mp hk).left
+  have h_val_diag (i : Fin N) : v (k i i) = 1 := by
+    grind [exists_v_entry_eq_one_of_mem_intGL hk_int i, inv_mem hk, one_pos]
+  have h_diag_ne (i : Fin N) : k i i ≠ 0 := fun h_zero ↦ by simpa [h_zero] using h_val_diag i
+  let d (i : Fin N) : Fˣ := (Units.mk0 (k i i) (h_diag_ne i))⁻¹
+  have h_dk_mem : diagGL d * k ∈ proIwahori := by
+    simp_all [d, mem_intGL_iff_det, mem_proIwahori_iff_blockParahoric, mem_blockParahoric]
+  -- `θ` is trivial on the unit entries of `d`, so `diagGL d` does not change the values of `l`
+  have h_char_d : (torusChar θ d : ℂ) = 1 := by
+    simp [d, torusChar, monoidHomMulEquiv, hθ_unit, h_val_diag, normAbsChar]
+  calc l (ρ k z) = l (ρ (diagGL d) (ρ k z)) := by
+        rw [hl.apply_diagGL_unit (by simp [d, h_val_diag]), h_char_d, one_mul]
+    _ = l (ρ (diagGL d * k) z) := by rw [map_mul, mul_apply_eq_comp]
+    _ = l z := hl.apply_proIwahori _ h_dk_mem z
 
 /-- Let `l` be an exponent of the smooth representation `ρ` with character `torusChar θ`. That is,
 `l` is `proIwahori`-invariant and `l (ρ t x) = ∏ i, θ i (t i) |t i| ^ (N - 1 - i) · l x` for
@@ -562,24 +647,9 @@ lemma New.IsExponent.eq_zero_of_eq_zero_on_spherical {x : ρ} (hϖ : v ϖ.val = 
     (hθ_anti : Antitone fun i : Fin N ↦ ‖(θ i ϖ).val‖)
     (h_sph : ∀ y ∈ levelSpace ρ.ρ (intGL (Fin N) 𝒪[F]), l y = 0) :
     l x = 0 := by
-  -- `l` is invariant under the Iwahori group `blockParahoric (min N)`: an element of it is a
-  -- diagonal matrix of units times a pro-`p` Iwahori element, and `θ` is trivial on units.
   have h_invariant (k : GL (Fin N) F) (hk : k ∈ blockParahoric (min N)) (z : ρ) :
-      l (ρ k z) = l z := by
-    have hk_int : k ∈ intGL (Fin N) 𝒪[F] := (mem_blockParahoric.mp hk).left
-    have h_val_diag (i : Fin N) : v (k i i) = 1 := by
-      grind [exists_v_entry_eq_one_of_mem_intGL hk_int i, inv_mem hk, one_pos]
-    have h_diag_ne (i : Fin N) : k i i ≠ 0 := fun h_zero ↦ by simpa [h_zero] using h_val_diag i
-    let d (i : Fin N) : Fˣ := (Units.mk0 (k i i) (h_diag_ne i))⁻¹
-    have h_dk_mem : diagGL d * k ∈ proIwahori := by
-      simp_all [d, mem_intGL_iff_det, mem_proIwahori_iff_blockParahoric, mem_blockParahoric]
-    -- `θ` is trivial on the unit entries of `d`, so `diagGL d` does not change the values of `l`
-    have h_char_d : (torusChar θ d : ℂ) = 1 := by
-      simp [d, torusChar, monoidHomMulEquiv, hθ_unit, h_val_diag, normAbsChar]
-    calc l (ρ k z) = l (ρ (diagGL d) (ρ k z)) := by
-          rw [hl.apply_diagGL_unit (by simp [d, h_val_diag]), h_char_d, one_mul]
-      _ = l (ρ (diagGL d * k) z) := by rw [map_mul, mul_apply_eq_comp]
-      _ = l z := hl.apply_proIwahori _ h_dk_mem z
+      l (ρ k z) = l z :=
+    hl.apply_blockParahoric_eq hθ_unit hk z
   -- By induction on `m`, `l` vanishes on the averages over each parahoric `blockParahoric (min m)`.
   have h_mean_eq_zero (m : Fin (N + 1)) (y : ρ) :
       l (compactMean ρ.ρ (blockParahoric (min m)) y) = 0 := by

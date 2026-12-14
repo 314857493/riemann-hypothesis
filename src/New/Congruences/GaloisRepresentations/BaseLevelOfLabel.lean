@@ -59,6 +59,29 @@ open Patching Subgroup Representation MonoidAlgebra Gf stdLevel Set Matrix Polyn
 variable {ℓ : ℕ} [ThePrime ℓ] {P : Parameters} {D : Data P}
   {r n : Type} [Fintype r] [DecidableEq r] [Fintype n]
 
+/-- If `Q` is auxiliary for `badPlaces D ℓ`, every `U k` avoids `badPlaces D ℓ`, and `v` avoids
+`(Q.conjClosure ∪ (range U).conjClosure) \ (placesDividing D.E ℓ ∪ placesAboveM D)`, then `v`
+avoids `Q.conjClosure ∪ (range U).conjClosure` altogether. -/
+private lemma notMem_conjClosure_union_of_notMem_diff {Q : Finset (FinPlace D.E)}
+    (hQ : IsAuxiliary (badPlaces D ℓ) Q) {K : Type} {U : K → FinPlace D.E}
+    (hU : ∀ k : K, U k ∉ badPlaces D ℓ) {v : FinPlace D.E}
+    (h_exc : v ∉ ((Q : Set (FinPlace D.E)).conjClosure ∪ (range U).conjClosure) \
+      (placesDividing D.E ℓ ∪ placesAboveM D)) :
+    v ∉ (Q : Set (FinPlace D.E)).conjClosure ∪ (range U).conjClosure := by
+  intro h_mem
+  -- The places above `ℓ` or a level prime are bad, and they are stable under conjugation.
+  have h_above : v ∈ placesDividing D.E ℓ ∪ placesAboveM D := by
+    by_contra h_not
+    exact h_exc ⟨h_mem, h_not⟩
+  have hv_bad : v ∈ badPlaces D ℓ := placesDividing_union_subset_badPlaces D ℓ h_above
+  have h_star_bad : star v ∈ badPlaces D ℓ := placesDividing_union_subset_badPlaces D ℓ
+    (h_above.imp star_mem_placesDividing.2 star_mem_placesAboveM.2)
+  obtain (hv_mem | h_star_mem) | ⟨k, rfl⟩ | ⟨k, hk⟩ := h_mem
+  · exact (hQ v hv_mem).left hv_bad
+  · exact (hQ (star v) h_star_mem).left h_star_bad
+  · exact hU k hv_bad
+  · exact hU k (by rwa [hk])
+
 /-- Let the labels `c` form a lift setting for `O` and `ϑ`. Let `ϑ.Q` be auxiliary: its places have
 prime norm, neither they nor their conjugates are bad, and the conjugates are not in `ϑ.Q`. Let `U`
 be a family of places that are not bad. Suppose that neither `v` nor its conjugate is a chosen
@@ -78,20 +101,8 @@ lemma notMem_and_star_notMem_range_union_places {O : DescentPair D.E r n} {ϑ : 
     exact Subtype.range_coe
   have h_places : O.places = range O.chosenPlace ∪ range O.twistPlace := Sum.elim_range ..
   -- `ϑ.Q` and `range U` avoid the bad places, so `v` and its conjugate avoid both.
-  have h_off : v ∉ (ϑ.Q : Set (FinPlace D.E)).conjClosure ∪ (range U).conjClosure := by
-    intro h_mem
-    -- The places above `ℓ` or a level prime are bad, and they are stable under conjugation.
-    have h_above : v ∈ placesDividing D.E ℓ ∪ placesAboveM D := by
-      by_contra h_not
-      exact h_exc ⟨h_mem, h_not⟩
-    have hv_bad : v ∈ badPlaces D ℓ := placesDividing_union_subset_badPlaces D ℓ h_above
-    have h_star_bad : star v ∈ badPlaces D ℓ := placesDividing_union_subset_badPlaces D ℓ
-      (h_above.imp star_mem_placesDividing.2 star_mem_placesAboveM.2)
-    obtain (hv_mem | h_star_mem) | ⟨k, rfl⟩ | ⟨k, hk⟩ := h_mem
-    · exact (hQ v hv_mem).left hv_bad
-    · exact (hQ (star v) h_star_mem).left h_star_bad
-    · exact hU k hv_bad
-    · exact hU k (by rwa [hk])
+  have h_off : v ∉ (ϑ.Q : Set (FinPlace D.E)).conjClosure ∪ (range U).conjClosure :=
+    notMem_conjClosure_union_of_notMem_diff hQ hU h_exc
   simp only [h_places, h_range, mem_union, mem_preimage, not_or] at h_off h_chosen ⊢
   exact ⟨⟨h_off.2.1, h_chosen.1, h_off.1.1⟩, h_off.2.2, h_chosen.2, h_off.1.2⟩
 
@@ -251,10 +262,8 @@ lemma toSmoothForm_mem_levelSpace_componentOn (y : O.FormV) :
   -- It suffices that `k₀` and `k` have the same reduction at each place `O.placeAt j`.
   refine levelSpace_levelOf_apply y.property k₀ _ (funext fun j ↦ ?_)
   have h_eq : atPlace (O.placeAt j) (k₀ : Gf D.E n) = atPlace (O.placeAt j) (k : Gf D.E n) := by
-    -- Splitting the range of `O.placeAt` would hide that `O.placeAt j` lies in it.
-    simp only [toFinset_range, Finset.coe_image, Finset.coe_univ, image_univ, atPlace_componentOn,
-      mem_union, mem_range, exists_apply_eq_apply, star_preimage, mem_star, Sum.exists,
-      Sum.elim_inl, Sum.elim_inr, true_or, ↓reduceIte, k₀]
+    have hj : O.placeAt j ∈ O.places.toFinset := Set.mem_toFinset.mpr (Set.mem_range_self j)
+    exact (atPlace_componentOn ..).trans (ite_eq_left (Or.inl hj))
   exact (stdLevel.reduceAt _).div_mem_ker_iff.1 (reduceAt_eq_one_of_atPlace (by
     simp only [SubgroupClass.coe_div, Subgroup.coe_inclusion, _root_.map_div, h_eq, div_self']))
 
@@ -377,8 +386,7 @@ lemma apply_ofSplitPlace_eq_formTranslation
     simp only [singleton_subset_iff, mem_range,
       exists_apply_eq_apply]) (ofSplitPlace_mem_supportedOn _ k))
 
-open scoped Classical
-
+open scoped Classical in
 /-- Let the labels `c` form a lift setting for `O` and `ϑ`. Let `π` be a representation on forms of
 weight `(O.columnCount, O.detExp)` that agrees with right translation (`formTranslation`) on the
 elements supported at the places of `O`, and let `u` have the level and character of `O` under `π`.
@@ -470,6 +478,7 @@ lemma hasTwistParahoricType_levelSpace
     cons_val_fin_one, Fin.succ_one_eq_two, one_mul, coe_det_isEmpty, Function.const_apply,
     one_ne_zero, one_smul]
 
+open scoped Classical in
 /-- Let `B` be base data at the places of `O`. The maximal level (`levelOf` of the empty family),
 acting through its components off these places and their conjugates (`B.repOff`), fixes every form
 of `O`. -/
@@ -513,6 +522,7 @@ lemma exists_mem_levelSpace_chosenGLRep_map_eq {W : Type*} [AddCommGroup W] [Mod
   simp only [coe_asAlgebraHom_chosenGLRep_apply, h_comm, map_sum, map_smul]
 
 variable (O) in
+open scoped Classical in
 /-- Right translation of forms of weight `(O.columnCount, O.detExp)` by the components of an element
 at the places of `O` and their conjugates (`componentOn`, which puts `1` at all other places). -/
 noncomputable abbrev translationAtPlaces :
@@ -527,6 +537,7 @@ lemma translationAtPlaces_apply_of_mem_supportedOn (k : Gf D.E n)
   simp only [translationAtPlaces, MonoidHom.comp_apply, Set.coe_toFinset, Gf.componentOn_eq_self hk]
 
 variable (O) in
+open scoped Classical in
 /-- A `(c, S)`-form, for labels `c` at the chosen places of the descent pair `O` and a set `S` of
 places: an eigenform `f` on the larger space of `O`, of the weight `(O.columnCount, O.detExp)` of
 the pair and of type `c`, with the level and character of the forms of `O` off `S` and its

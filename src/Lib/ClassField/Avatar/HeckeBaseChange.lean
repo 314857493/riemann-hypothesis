@@ -279,6 +279,7 @@ noncomputable def AlgHeckeChar.baseChange [Algebra K₀ E] (ω : AlgHeckeChar K�
       _ = ∏ s : K₀ →+* ℂ, s (Algebra.norm K₀ x.val) ^ (-ω.val.2.toAdd s) := ω.property.2 _
       _ = _ := prod_norm_zpow x.val _
 
+/-- The `ℓ`-adic cyclotomic character on `Gal(Ω/E)` valued in `(PadicAlgCl ℓ)ˣ` is continuous. -/
 @[fun_prop]
 lemma Selmer.continuous_cyclotomicCharIn :
   Continuous (cyclotomicCharIn (Γ := Gal(Ω/E)) (PadicAlgCl ℓ) Ω ℓ) :=

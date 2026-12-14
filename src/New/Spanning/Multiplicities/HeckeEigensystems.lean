@@ -132,12 +132,9 @@ embedding `ofSplitPlace` of `GL(E_w)` in the finite adelic unitary group `G_f`, 
 and `star w`, has its image in the group `G^M = D.offLevelGroup` of the elements that are `1` at
 every chosen place. -/
 lemma IsSplitOffLevel.ofSplitPlace_mem {D : Data P} {w : FinPlace D.E} (hw : D.IsSplitOffLevel w)
-    (g : GL D.RowIndex (LocField w)) : ofSplitPlace hw.isSplit g ∈ D.offLevelGroup := by
-  obtain ⟨hw_off, hw_star_off⟩ : w ∉ Set.range D.chosenPlace ∧ star w ∉ Set.range
-    D.chosenPlace := by
-    simpa only [Set.mem_union, Set.mem_preimage, not_or] using hw.notMem_conjClosure
-  exact mem_trivialOn.2 fun u hu ↦ atPlace_ofSplitPlace_of_ne hw.isSplit g
-    (ne_of_mem_of_not_mem hu hw_off) fun h_eq ↦ hw_star_off (by simpa [← h_eq] using hu)
+    (g : GL D.RowIndex (LocField w)) : ofSplitPlace hw.isSplit g ∈ D.offLevelGroup :=
+  supportedOn_singleton_le_trivialOn hw.notMem_conjClosure
+    (ofSplitPlace_mem_supportedOn hw.isSplit g)
 
 section SplitOffLevel
 
@@ -381,6 +378,7 @@ lemma coe_principalRep_apply (g : D.chosenGL) (y : D.principalForms V) :
 def liftGroupAlgebra (x : ℂ[D.chosenGL]) : ℂ[Gf D.E D.RowIndex] :=
   mapDomain (fun g ↦ (liftResidue g).val) x
 
+/-- Lifting elements of the finite group algebra via `D.liftGroupAlgebra` is additive. -/
 lemma liftGroupAlgebra_add (x x' : ℂ[D.chosenGL]) :
     D.liftGroupAlgebra (x + x') = D.liftGroupAlgebra x + D.liftGroupAlgebra x' := mapDomain_add ..
 
@@ -434,11 +432,8 @@ lemma commute_heckeAlgebra_principalRep (T : D.heckeAlgebra) (x : ℂ[D.chosenGL
   have h_comm : Commute (ρ (liftResidue g).val) A :=
     commute_asAlgebraHom_mapDomain_trivialOn ρ (liftResidue_mem_supportedOn g) a
   ext y : 2
-  calc ((T.val V * D.principalRep V g) y).val = A (ρ (liftResidue g).val y) := by
-        rw [mul_apply_eq_comp, ha, D.coe_principalRep_apply]
-    _ = ρ (liftResidue g).val (A y) := by rw [← mul_apply_eq_comp, ← h_comm.eq, mul_apply_eq_comp]
-    _ = ((D.principalRep V g * T.val V) y).val := by
-        rw [mul_apply_eq_comp, D.coe_principalRep_apply, ha]
+  simpa only [mul_apply_eq_comp, D.coe_principalRep_apply, ha] using
+    LinearMap.congr_fun h_comm.symm.eq y.val
 
 /-- A spherical Hecke operator away from `M` preserves the good forms of `V`, the image of the
 idempotent `D.e₀` in the forms of principal level. This is the resulting action of the Hecke
@@ -460,9 +455,9 @@ lemma coe_heckeOnGood_apply (T : D.heckeAlgebra) (y : D.goodForms V) :
 lemma principalRep_mem_eigenPart {p : FinPlace D.E × ℕ → ℂ} {y : D.principalForms V}
     (hy : y ∈ D.eigenPart V p) (x : ℂ[D.chosenGL]) :
     (D.principalRep V).asAlgebraHom x y ∈ D.eigenPart V p := by
-  refine (D.mem_eigenPart V).2 fun z ↦ ?_
-  rw [← mul_apply_eq_comp, (D.commute_heckeAlgebra_principalRep V _ x).eq, mul_apply_eq_comp,
-    (D.mem_eigenPart V).1 hy z, map_smul]
+  simp only [eigenPart, Submodule.mem_iInf] at hy ⊢
+  exact fun z ↦ Module.End.mapsTo_genEigenspace_of_comm
+    (D.commute_heckeAlgebra_principalRep V (D.heckeOperator z) x) (p z) 1 (hy z)
 
 /-- The parts of the forms of principal level for the Hecke eigensystems are independent, so their
 sum is direct. -/

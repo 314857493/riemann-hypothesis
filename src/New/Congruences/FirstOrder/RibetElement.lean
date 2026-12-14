@@ -109,6 +109,7 @@ section CoeffRingValuation
 
 variable {O : CoeffRing ℓ}
 
+/-- The normalised length `O.normLength` of the additive valuation of `ℓ ^ m` in `O` is `m`. -/
 lemma normLength_addVal_pow (m : ℕ) :
     O.normLength (addVal O (ℓ ^ m)) = m := by
   simp [normLength_addVal]

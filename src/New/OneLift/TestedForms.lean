@@ -188,6 +188,7 @@ noncomputable def pointLift
     (hY : ∀ i : O.ChosenIndex, (Y i).mulVec.Injective) (e : r ↪ n) : stdLevel E n :=
   (exists_isPointLift hY e).choose
 
+/-- The chosen element `pointLift hY e` of `New.stdLevel` satisfies `IsPointLift Y e`. -/
 lemma isPointLift_pointLift
     (hY : ∀ i : O.ChosenIndex, (Y i).mulVec.Injective) (e : r ↪ n) :
     IsPointLift Y e (pointLift hY e) :=
@@ -224,6 +225,22 @@ noncomputable def pointFormDatum (e : r ↪ n)
   else
     0
 
+/-- For a point lift `A` (`IsPointLift Y e A`), left multiplication by the inverse reduction of `A`
+at a twist place `i` pulls the rows `O.incl` back to the rows `e`. -/
+private lemma IsPointLift.submatrix_inv_reduceAt_mul {e : r ↪ n} {A : stdLevel E n}
+    (hA : IsPointLift Y e A) (i : O.TwistIndex)
+    (X : Matrix n r (ResField (O.placeAt (.inr i)))) :
+    ((stdLevel.reduceAt (O.placeAt (.inr i)) A⁻¹).val * X).submatrix O.incl id =
+      X.submatrix e id := by
+  -- Rows are selected by transposed inclusion matrices, and those for `O.incl` and `e` differ
+  -- by the reduction of `A`, which cancels against that of `A⁻¹`.
+  have h_incl : (inclMatrix (ResField (O.placeAt (.inr i))) O.incl)ᵀ =
+      (inclMatrix (ResField (O.placeAt (.inr i))) e)ᵀ *
+        (stdLevel.reduceAt (O.placeAt (.inr i)) A).val := by
+    rw [← hA.rows_eq, transpose_mul, transpose_transpose]
+  rw [← inclMatrix_transpose_mul, ← inclMatrix_transpose_mul, h_incl, Matrix.mul_assoc, map_inv,
+    Matrix.coe_units_inv, mul_inv_cancel_left_of_invertible]
+
 /-- Let `Y i` be matrices of full column rank at the places of M = `O.ChosenIndex` and `e` an
 injection choosing `r` rows. Let `A = pointLift hY e` be the chosen integral element whose
 reductions have the columns `Y i` at `O.incl` over M, and unit vectors in the rows `e` over
@@ -247,15 +264,8 @@ lemma residueBlockDatum_inv_pointLift_mul
     rw [← hA.columns_eq, map_inv, Matrix.coe_units_inv, inv_mul_eq_iff_eq_mul_of_invertible]
   have h_twist (i : O.TwistIndex) :
       ((stdLevel.reduceAt (O.placeAt (.inr i)) A⁻¹).val * X (.inr i)).submatrix O.incl id =
-        (X (.inr i)).submatrix e id := by
-    -- Rows are selected by transposed inclusion matrices, and those for `O.incl` and `e` differ
-    -- by the reduction of `A`, which cancels against that of `A⁻¹`.
-    have h_incl : (inclMatrix (ResField (O.placeAt (.inr i))) O.incl)ᵀ =
-        (inclMatrix (ResField (O.placeAt (.inr i))) e)ᵀ *
-          (stdLevel.reduceAt (O.placeAt (.inr i)) A).val := by
-      rw [← hA.rows_eq, transpose_mul, transpose_transpose]
-    rw [← inclMatrix_transpose_mul, ← inclMatrix_transpose_mul, h_incl, Matrix.mul_assoc, map_inv,
-      Matrix.coe_units_inv, mul_inv_cancel_left_of_invertible]
+        (X (.inr i)).submatrix e id :=
+    hA.submatrix_inv_reduceAt_mul i (X (.inr i))
   simp only [DescentPair.residueBlockDatum, pointFormDatum, h_chosen, h_twist]
 
 /-- Let `Y i` be matrices of full column rank at the places of M = `O.ChosenIndex`, `e` a choice of
@@ -448,14 +458,10 @@ lemma innerAt_formAction (σ : ℂ ≃+* ℂ) (g : O.ChosenGL r) (x y : O.FormV)
 lemma range_groupAlgAction_mem_invtSubmodule {e₀ : MonoidAlgebra ℂ (O.ChosenGL r)}
     {f : End ℂ O.FormV} (h_comm : ∀ g : O.ChosenGL r, Commute f (O.formAction g)) :
     (O.groupAlgAction e₀).range ∈ End.invtSubmodule f := by
-  let : Fintype (O.ChosenGL r) := Fintype.ofFinite _
+  -- Commutation with the group action extends to the whole group algebra.
+  have h := Representation.commute_asAlgebraHom_of_forall_commute O.formAction h_comm e₀
   rintro _ ⟨y, rfl⟩
-  have h_apply (g : O.ChosenGL r) : f (O.formAction g y) = O.formAction g (f y) :=
-    LinearMap.congr_fun (h_comm g).eq y
-  -- `O.groupAlgAction e₀` is a linear combination of the `O.formAction g`.
-  have h_alg : O.groupAlgAction e₀ (f y) = f (O.groupAlgAction e₀ y) := by
-    simp [Representation.asAlgebraHom_eq_sum, h_apply]
-  exact ⟨f y, h_alg⟩
+  exact ⟨f y, LinearMap.congr_fun h.symm.eq y⟩
 
 /-- The Hecke polynomial operators `New.DescentPair.heckePolyOnForms` at two split places w and u
 off the level commute: H_w(X) H_u(Y) y = H_u(Y) H_w(X) y for all complex X, Y and all forms y on V.

@@ -77,6 +77,22 @@ lemma map_pairedDetProd {S S' : Type} [CommRing S] [Algebra ℂ S] [CommRing S']
     φ (pairedDetProd Y η) = pairedDetProd (fun (τ : Φ) (i : n) (k : p) ↦ φ (Y τ i k)) η := by
   simp [pairedDetProd, det_apply', Matrix.mul_apply]
 
+omit [Fintype Φ] in
+/-- By the Cauchy–Binet formula, the determinant of a `p × n` complex matrix `c` times the `n × p`
+matrix of the first `card p` columns of variables at `τ` is a combination of maximal minors, so it
+lies in `nabla` with weight `∑ i ∈ Finset.range (card p), Finsupp.single (τ, i) 1`. -/
+private lemma det_map_mul_of_X_mem_nabla (τ : Φ) (c : Matrix p n ℂ) :
+    (c.map (algebraMap ℂ (MatrixPoly (Σ _ : Φ, n) ℂ)) *
+        of fun (i : n) (k : p) ↦
+          (X (⟨τ, i⟩, (equivFin p k : ℕ)) : MatrixPoly (Σ _ : Φ, n) ℂ)).det ∈
+      nabla ℂ (Sigma.fst (β := fun _ : Φ ↦ n))
+        (∑ i ∈ Finset.range (card p), Finsupp.single (τ, i) 1) := by
+  have h_det := det_sum_smul_X (n := fun _ : Φ ↦ n) τ (c.submatrix (equivFin p).symm id)
+  refine Set.mem_of_eq_of_mem (Eq.trans ?_ h_det) ?_
+  · rw [← det_submatrix_equiv_self (equivFin p).symm]
+    simp [Matrix.mul_apply, smul_eq_C_mul, Matrix.submatrix]
+  exact sum_mem fun I _ ↦ smul_mem _ _ (minor_mem_nabla fun _ ↦ rfl)
+
 /-- Let `card p < card n` and let `Y τ` be the `n × p` matrix formed by the first `card p` columns
 of the variables at `τ`, numbered by `equivFin p`. The product `pairedDetProd Y η` of the
 `det (η τ k * Y τ)` lies in the module `New.nablaFamily` of Borel semi-invariants whose diagram at
@@ -84,19 +100,6 @@ of the variables at `τ`, numbered by `equivFin p`. The product `pairedDetProd Y
 lemma pairedDetProd_mem_nablaFamily (hp : card p < card n) (η : (τ : Φ) → ι τ → Matrix p n ℂ) :
     pairedDetProd (fun (τ : Φ) (i : n) (k : p) ↦ X (⟨τ, i⟩, (equivFin p k : ℕ))) η ∈
       nablaFamily ℂ (fun _ : Φ ↦ n) fun τ : Φ ↦ Pi.single (card p) (card (ι τ)) := by
-  -- By the Cauchy–Binet formula each factor is a combination of maximal minors of `Y τ`.
-  let Y (τ : Φ) (i : n) (k : p) : MatrixPoly (Σ _ : Φ, n) ℂ := X (⟨τ, i⟩, (equivFin p k : ℕ))
-  have h_factor (τ : Φ) (c : Matrix p n ℂ) :
-      (c.map (algebraMap ℂ (MatrixPoly (Σ _ : Φ, n) ℂ)) * of (Y τ)).det ∈
-        nabla ℂ (Sigma.fst (β := fun _ : Φ ↦ n))
-          (∑ i ∈ Finset.range (card p), Finsupp.single (τ, i) 1) := by
-    have h_det : (c.map (algebraMap ℂ (MatrixPoly (Σ _ : Φ, n) ℂ)) * of (Y τ)).det =
-        (of fun s t : Fin (card p) ↦ ∑ i : n, c.submatrix (equivFin p).symm id s i •
-          X (R := ℂ) ((⟨τ, i⟩ : Σ _ : Φ, n), (t : ℕ))).det := by
-      rw [← det_submatrix_equiv_self (equivFin p).symm]
-      simp [Y, Matrix.mul_apply, smul_eq_C_mul, Matrix.submatrix]
-    rw [h_det, det_sum_smul_X]
-    exact sum_mem fun I _ ↦ smul_mem _ _ (minor_mem_nabla fun _ ↦ rfl)
   have h_weight :
       diagramWeight (rankAt fun _ : Φ ↦ n) (fun τ : Φ ↦ Pi.single (card p) (card (ι τ))) =
         ∑ τ : Φ, ∑ _k : ι τ, ∑ i ∈ Finset.range (card p), Finsupp.single (τ, i) 1 := by
@@ -104,7 +107,7 @@ lemma pairedDetProd_mem_nablaFamily (hp : card p < card n) (η : (τ : Φ) → �
   rw [nablaFamily, h_weight]
   -- Semi-invariants multiply and their weights add.
   exact SetLike.prod_mem_graded _ _ _ fun τ _ ↦
-    SetLike.prod_mem_graded _ _ _ fun k _ ↦ h_factor τ (η τ k)
+    SetLike.prod_mem_graded _ _ _ fun k _ ↦ det_map_mul_of_X_mem_nabla τ (η τ k)
 
 /-- Let `Y τ` be the `n × p` matrix formed by the first `card p` columns of the variables at `τ`,
 numbered by `equivFin p`. The substitution `rowSubst z` of `z y` for `y` takes `pairedDetProd Y η`,
@@ -176,6 +179,22 @@ lemma span_conjWeylRep_eq_top (e : Φ → ℤ) {v : WeylIndex n κ → ℂ} (hv 
 
 end
 
+/-- Entrywise complex conjugation on the unitary group `USign (1 : n → ℤˣ)`. -/
+private noncomputable abbrev conjUnitary : USign (1 : n → ℤˣ) →* USign (1 : n → ℤˣ) :=
+  U.map (starRingEnd ℂ)
+
+/-- The map `toPoly` intertwines the conjugate Weyl representation `conjWeylRep κ 0` of
+`U(n)^Φ` with row substitution by the transpose of the entrywise complex conjugate. -/
+private lemma toPoly_conjWeylRep [DecidableEq Φ] (x : Φ → USign (1 : n → ℤˣ))
+    (v : WeylIndex n κ → ℂ) :
+    toPoly (fun _ : Φ ↦ n) κ (conjWeylRep κ 0 x v) =
+      rowSubst (fun τ : Φ ↦ (conjUnitary (x τ)).val.valᵀ) (toPoly (fun _ : Φ ↦ n) κ v) := by
+  have h_rep : conjWeylRep κ 0 x v =
+      schur κ (fun τ : Φ ↦ (conjUnitary (x τ)).val.val) *ᵥ v := by
+    simp [conjWeylRep, weylRep, conjUnitary, U.map]
+  rw [h_rep, toPoly_schur FitsRanks.refl]
+  simp [schurDetExp, detPow]
+
 /-- The module `New.nablaFamily` of Borel semi-invariant polynomials of weight `κ` is irreducible
 under U(n)^Φ: if `f` is a non-zero member (a polynomial in `MatrixPoly (Σ _ : Φ, n) ℂ`, whose
 variables are `X (⟨τ, i⟩, t)` with row `(τ, i)` and column `t : ℕ`), each member `g` is a linear
@@ -195,19 +214,11 @@ lemma mem_span_rowSubst_unitary {f g : MatrixPoly (Σ _ : Φ, n) ℂ}
   rw [← range_toPoly] at hf hg
   obtain ⟨v, rfl⟩ := hf
   obtain ⟨w, rfl⟩ := hg
-  let bar : USign (1 : n → ℤˣ) →* USign (1 : n → ℤˣ) := U.map (starRingEnd ℂ)
-  have h_translate (x : Φ → USign (1 : n → ℤˣ)) :
-      toPoly (fun _ : Φ ↦ n) κ (conjWeylRep κ 0 x v) =
-        rowSubst (fun τ : Φ ↦ (bar (x τ)).val.valᵀ) (toPoly (fun _ : Φ ↦ n) κ v) := by
-    have h_rep : conjWeylRep κ 0 x v = schur κ (fun τ : Φ ↦ (bar (x τ)).val.val) *ᵥ v := by
-      simp [conjWeylRep, weylRep, bar, U.map]
-    rw [h_rep, toPoly_schur FitsRanks.refl]
-    simp [schurDetExp, detPow]
   have hw : w ∈ span ℂ (Set.range fun x : Φ → USign (1 : n → ℤˣ) ↦ conjWeylRep κ 0 x v) := by
     simp [span_conjWeylRep_eq_top 0 (ne_zero_of_map hf_ne)]
-  refine span_mono ?_ (apply_mem_span_image_of_mem_span (toPoly (fun _ : Φ ↦ n) κ) hw)
-  rintro _ ⟨-, ⟨x, rfl⟩, rfl⟩
-  exact ⟨bar ∘ x, (h_translate x).symm⟩
+  refine mapsTo_span (f := toPoly (fun _ : Φ ↦ n) κ) ?_ hw
+  rintro _ ⟨x, rfl⟩
+  exact ⟨conjUnitary ∘ x, (toPoly_conjWeylRep x v).symm⟩
 
 /-- For an injective map `r : p → n`, the polynomial `pairedDetProd` on the first `card p` columns
 of variables at the constant family `(1 : Matrix n n ℂ).submatrix r id` is nonzero. -/
@@ -216,12 +227,10 @@ private lemma pairedDetProd_X_submatrix_one_ne_zero {r : p → n} (hr : r.Inject
       (fun (τ : Φ) (i : n) (k : p) ↦ X (⟨τ, i⟩, (equivFin p k : ℕ)))
       (fun (τ : Φ) (_ : ι τ) ↦ (1 : Matrix n n ℂ).submatrix r id) ≠ 0 := by
   -- Its value at the transpose of `(1 : Matrix n n ℂ).submatrix r id` is `1`.
-  obtain ⟨φ, hφ⟩ :=
-    exists_aeval_pairedDetProd_X fun (_ : Φ) (i : n) (k : p) ↦ (1 : Matrix n n ℂ) i (r k)
-  have h_frame : (1 : Matrix n n ℂ).submatrix r id *
-      (of fun (i : n) (k : p) ↦ (1 : Matrix n n ℂ) i (r k)) = 1 := by
-    ext
-    simp [Matrix.mul_apply, Matrix.one_apply, hr.eq_iff]
+  let Y := (1 : Matrix n n ℂ).submatrix id r
+  obtain ⟨φ, hφ⟩ := exists_aeval_pairedDetProd_X fun _ : Φ ↦ Y
+  have h_frame : (1 : Matrix n n ℂ).submatrix r id * of Y = 1 :=
+    (one_submatrix_mul r (.refl n) _).trans (submatrix_one r hr)
   refine ne_zero_of_map (f := φ) ?_
   rw [hφ]
   simp [pairedDetProd, h_frame]

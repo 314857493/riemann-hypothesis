@@ -8,9 +8,11 @@ import Mathlib.Analysis.Convex.Measure
 import Mathlib.RingTheory.Etale.Weakly
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block
 import TauCeti.MeasureTheory.Measure.Lebesgue.Weighted.Orthant
+import TauCeti.RingTheory.MvPolynomial.Rescale
 import Std.Tactic.BVDecide.Normalize.Bool
 public import TauCeti.MeasureTheory.Measure.Lebesgue.PieriCone
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 public import New.UpperBound.ElementaryDivisors.RootLemma
 import Lib.General.Measure.IntegralOperators
 import Lib.LocalGL.Green.CuspidalFunctions
@@ -221,11 +223,10 @@ lemma FrobeniusCycle.sum_eq_of_coeff_polyAction_monomial
   have h_linear (x : Fin k × ZMod N) : IsWeightedHomogeneous c (T.polyAction g (X x)) (c x) := by
     rw [polyAction_X]
     exact .sum _ _ _ fun b _ ↦ (isWeightedHomogeneous_X K c (b, x.2)).C_mul _
-  have h_homogeneous : IsWeightedHomogeneous c (T.polyAction g (monomial γ 1))
-      (∑ x : Fin k × ZMod N, γ x • c x) := by
-    simpa [monomial_eq, Finsupp.prod_pow] using
-      IsWeightedHomogeneous.prod univ _ _ fun x _ ↦ (h_linear x).pow (γ x)
-  simpa [c, weight_eq_sum, sum_prod_type] using h_homogeneous hε
+  have h_deg : weight c ε = weight c γ := by
+    rw [aeval_unique (T.polyAction g)] at hε
+    exact IsWeightedHomogeneous.aeval (isWeightedHomogeneous_monomial c γ 1 rfl) h_linear hε
+  simpa [c, weight_eq_sum, sum_prod_type] using h_deg
 
 /-! ### Powers -/
 
@@ -345,11 +346,9 @@ lemma FrobeniusCycle.exists_eq_add_of_coeff_polyAction_powerPacking
         T.polyAction g (monomial (residueExponent a u) 1)).coeff α ≠ 0 := by
     by_contra! h_zero
     simp [T.polyAction_powerPacking hm, h_zero] at hα
-  obtain ⟨ε, rfl⟩ : ∃ ε, α = m • exponentOf δ + ε := le_iff_exists_add.1 <| by
-    by_contra h_not_le
-    simp [coeff_monomial_mul', h_not_le] at hδ
-  rw [coeff_monomial_mul] at hδ
-  refine ⟨u, δ, ε, rfl, left_ne_zero_of_mul hδ, fun s ↦ ?_⟩
+  rw [coeff_monomial_mul', ite_ne_right_iff] at hδ
+  obtain ⟨h_le, hδ⟩ := hδ
+  refine ⟨u, δ, _, (add_tsub_cancel_of_le h_le).symm, left_ne_zero_of_mul hδ, fun s ↦ ?_⟩
   rw [T.sum_eq_of_coeff_polyAction_monomial (right_ne_zero_of_mul hδ) s]
   exact sum_residueExponent_mem_Icc a u s
 
@@ -445,26 +444,17 @@ lemma FrobeniusCycle.coeff_polyAction_of_mem_parahoric [CharP K T.p]
   -- Compare `g` with its diagonal part `diag`; the two differ by terms of greater height.
   let d (u : Fin k × ZMod N) : K := T.letterMatrix u.2 g u.1 u.1
   let diag : MvPolynomial (Fin k × ZMod N) K →ₐ[K] MvPolynomial (Fin k × ZMod N) K :=
-    aeval fun u ↦ C (d u) * X u
-  have h_diag (f' : MvPolynomial (Fin k × ZMod N) K) :
-      (diag f').coeff α = (∏ u : Fin k × ZMod N, d u ^ α u) * f'.coeff α := by
-    induction f' using MvPolynomial.induction_on' with
-    | monomial γ c =>
-      have h_monomial : diag (monomial γ c) = monomial γ ((∏ u, d u ^ γ u) * c) := by
-        simp [diag, monomial_eq, Finsupp.prod_pow, mul_pow, prod_mul_distrib, mul_comm,
-          mul_left_comm]
-      rw [h_monomial, coeff_monomial, coeff_monomial]
-      split_ifs with h_eq <;> simp [h_eq]
-    | add f₁ f₂ ih₁ ih₂ => simp [ih₁, ih₂, mul_add]
+    MvPolynomial.rescale d
   have h_level (u : Fin k × ZMod N) :
       diag (X u) ∈ gaussFiltration (adicFiltration T.sqrtPrime) height (height u) := by
-    rw [aeval_X, C_mul_X_eq_monomial]
+    rw [MvPolynomial.rescale_X, C_mul_X_eq_monomial]
     exact monomial_mem_gaussFiltration
       (mem_adicFiltration_of_nonpos fun _ ↦ by simp [weight_single])
   -- Each off-diagonal term raises height by at least one, and substitution preserves that gain.
   have h_higher (u : Fin k × ZMod N) : T.polyAction g (X u) - diag (X u) ∈
       gaussFiltration (adicFiltration T.sqrtPrime) height (height u + 1) := by
-    simpa only [diag, aeval_X] using T.polyAction_X_sub_mem_gaussFiltration hg h_height u
+    simpa only [diag, MvPolynomial.rescale_X] using
+      T.polyAction_X_sub_mem_gaussFiltration hg h_height u
   have h_gain : T.polyAction g f - diag f ∈
       gaussFiltration (adicFiltration T.sqrtPrime) height (weight height α + 1) :=
     (algHom_sub_mem_gaussFiltration_of_gain zero_le_one diag _ hf h_level _ h_higher
@@ -474,7 +464,7 @@ lemma FrobeniusCycle.coeff_polyAction_of_mem_parahoric [CharP K T.p]
     (T.sqrtPrime_sq.trans (CharP.cast_eq_zero K _))
   have h_dvd : T.sqrtPrime ∣ (T.polyAction g f - diag f).coeff α := by
     simpa using mem_adicFiltration_iff.1 (mem_gaussFiltration_iff.1 h_gain α)
-  simpa [sqrtPrime_eq_zero, sub_eq_zero, h_diag] using h_dvd
+  simpa [sqrtPrime_eq_zero, sub_eq_zero, diag] using h_dvd
 
 /-- Let `L = levi W τ` be the group of matrices whose entry `(b, c)` vanishes for `τ b ≠ τ c`, and
 let `R` represent the right cosets in `L` of its intersection with the lower Iwahori subgroup

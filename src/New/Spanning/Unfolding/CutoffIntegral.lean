@@ -87,11 +87,16 @@ lemma enorm_besselKernel (y : InfinitePlace E → 𝔰.G₁) :
         ∏ v : InfinitePlace E, ‖(S.besselSystem v).besselFn side (((S.ratToInf γ)⁻¹ * y) v)‖ₑ := by
   -- Square both sides: the sum over pairs of tuples of indices of the squared coordinates factors
   -- as a product over the places, for each of the two tensor factors.
+  have h_sq (z : InfinitePlace E → 𝔰.G₁) :
+      ∏ v : InfinitePlace E, ‖(S.besselSystem v).besselFn side (z v)‖₊ ^ 2 =
+        ∑ i : S.BesselCoord, ‖S.besselFn side z i‖₊ ^ 2 := by
+    simp only [EuclideanSpace.nnNorm_eq, NNReal.sq_sqrt, Fintype.prod_sum, besselFn, nnNorm_prod,
+      Finset.prod_pow]
   simp only [eNorm_eq_nnNorm]
   norm_cast
-  rw [← sq_eq_sq₀ zero_le zero_le]
-  simp [EuclideanSpace.nnNorm_eq, besselKernel, besselFn, mul_pow, ← Finset.prod_pow, sum_prod_type,
-    prod_sum, sum_mul_sum]
+  rw [← sq_eq_sq₀ zero_le zero_le, EuclideanSpace.nnNorm_eq, NNReal.sq_sqrt, mul_pow,
+    ← Finset.prod_pow, ← Finset.prod_pow, h_sq, h_sq, Fintype.sum_prod_type, Finset.sum_mul_sum]
+  simp only [besselKernel, WithLp.ofLp_toLp, nnNorm_mul, nnNorm_star, mul_pow]
 
 /-- Let `S` be data of the filling theorem over the CM field `E`, let `γ` be a rational element of
 the unitary group and `y` a point at the infinite places. If the cut Bessel kernel of `γ`, the
@@ -240,12 +245,21 @@ lemma besselU_mul_apply_eq_add {𝔰 : Shape} (x u : (𝔰.middleGram (1 : ℂ))
   · simpa [h_col] using h_unitary
   · simpa [h_col, Matrix.one_apply] using h_unitary
 
+/-- The generalised index of `S.piN` is `N ^ f`, where `N = π π̄` and `f` is the number of
+infinite places of `E`. -/
+lemma genIndex_piN_eq_pow {E : Type} [Field E] [CMType E] {𝔰 : Shape}
+    [HasEnoughRootsOfUnity E 5040] (S : Filling E 𝔰) :
+    genIndex S.piN.val = S.N ^ numInfPlaces E := by
+  have h_sq : genIndex S.piN.val ^ 2 = (S.N ^ numInfPlaces E) ^ 2 := by
+    rw [← genIndex_natCast, ← S.piN_mul_star, map_mul, genIndex_star, sq]
+  exact (pow_left_inj₀ (genIndex_pos _).le (by positivity) two_ne_zero).1 h_sq
+
 /-- Let `S` be a filling over a CM field `E` containing a primitive 5040th root of unity. The basis
 matrix `classBasis c` of the lattice of the class `c` differs from the identity only in its middle
 block `M`, and the generalised index (`genIndex`, the inverse Haar modulus) of `det M` is
 `N ^ (-f)`. Here `N = S.N` is the prime `π π̄` of `S` and `f` is the number
 of infinite places of `E`. -/
-lemma exists_classBasis_eq_fromBlocks {E : Type} [Field E] [CMType E] [HasPrimitiveRoot5040 E]
+lemma exists_classBasis_eq_fromBlocks {E : Type} [Field E] [CMType E] [HasEnoughRootsOfUnity E 5040]
     {𝔰 : Shape} {S : Filling E 𝔰} (c : S.Classes) :
     ∃ M : Matrix 𝔰.MiddleIndex 𝔰.MiddleIndex (𝔸f E),
       (classBasis c).val = fromBlocks 1 0 0 (fromBlocks M 0 0 1) ∧
@@ -258,19 +272,14 @@ lemma exists_classBasis_eq_fromBlocks {E : Type} [Field E] [CMType E] [HasPrimit
   have h_unitary : genIndex c.out.val.val.det = 1 := by
     simpa only [GeneralLinearGroup.val_det_apply, Gf.finIdeleAbs_det c.out, inv_one] using
       genIndex_eq_inv_finIdeleAbs c.out.val.det
-  -- Apply the index to π π̄ = N and take the positive square root.
-  have h_norm : genIndex (S.piN : 𝔸f E) = S.N ^ numInfPlaces E := by
-    have h_sq : genIndex (S.piN * star S.piN.val : 𝔸f E) = genIndex (S.N : 𝔸f E) :=
-      congrArg genIndex S.piN_mul_star
-    simpa [genIndex_natCast, ← sq, (genIndex_pos S.piN).le] using h_sq
-  simp [h_unitary, h_norm]
+  simp [h_unitary, S.genIndex_piN_eq_pow]
 
 /-- Let `E` contain a primitive 5040th root of unity and let `S` be admissible. Let `γ` lie in
 `S.classUnipotent c`, the rational unipotent elements that the representative of the class `c`
 conjugates into the principal congruence subgroup of level `S.M`. Then the row of γ − 1 at e_a,
 divided by `S.M`, has integral coordinates in the basis `classBasis c` of the lattice of `c`. -/
 lemma classUnipotent_sub_one_div_M_row_integral {E : Type} [Field E] [CMType E]
-    [HasPrimitiveRoot5040 E] {𝔰 : Shape} {S : Filling E 𝔰} {c : S.Classes}
+    [HasEnoughRootsOfUnity E 5040] {𝔰 : Shape} {S : Filling E 𝔰} {c : S.Classes}
     (γ : S.classUnipotent c) (a : Fin 𝔰.ϱ) (j : 𝔰.BesselIndex) :
     (finAdeleMatrix ((S.M : E)⁻¹ • ((γ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) - 1)) (inl a) ᵥ*
       (classBasis c).val) j ∈ Ô E := by
@@ -336,7 +345,8 @@ variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Filling E 𝔰}
 infinite places of the Bessel unipotent group of G₁. -/
 noncomputable def classUnipotentToInf (c : S.Classes) :
     S.classUnipotent c →* InfinitePlace E → (𝔰.middleGram (1 : ℂ)).besselU :=
-  .mk' (fun γ v ↦ ⟨S.ratToInf γ v, γ.property.1.ratToInf_mem_agreeWithOneOn v⟩) (by aesop)
+  .mk' (fun γ v ↦ ⟨S.ratToInf γ v, γ.property.1.ratToInf_mem_agreeWithOneOn v⟩)
+    fun x y ↦ funext fun v ↦ Subtype.ext (congrFun (S.ratToInf.map_mul x.val y.val) v)
 
 /-- The component at `v` of `classUnipotentToInf c γ`, seen in `G₁`, is
 `S.ratToInf γ v`. -/
@@ -394,8 +404,8 @@ group 𝖴_∞ that meets each coset `u Γ` of the image `Γ` of `S.classUnipote
 `classUnipotentToInf c` in exactly one point. Then the integral over 𝖴_∞ of
 `u ↦ S.classCutoff c (u y)` is the measure of `B`, both for the product of the Haar measures
 `𝔰.besselHaar`. -/
-lemma lintegral_classCutoff_eq_measure [HasPrimitiveRoot5040 E] [S.IsAdmissible] (c : S.Classes)
-    (y : InfinitePlace E → 𝔰.G₁)
+lemma lintegral_classCutoff_eq_measure [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible]
+    (c : S.Classes) (y : InfinitePlace E → 𝔰.G₁)
     {B : Set (InfinitePlace E → (𝔰.middleGram (1 : ℂ)).besselU)} (hB_meas : MeasurableSet B)
     (hB_unique : ∀ u : InfinitePlace E → (𝔰.middleGram (1 : ℂ)).besselU,
       ∃! γ : (classUnipotentToInf c).range, u * γ ∈ B) :
@@ -420,8 +430,8 @@ lemma lintegral_classCutoff_eq_measure [HasPrimitiveRoot5040 E] [S.IsAdmissible]
       (.pi fun _ ↦ 𝔰.besselHaar) :=
     ⟨fun γ s _ ↦ measure_preimage_mul _ γ.val s⟩
   -- The translates of the cutoff add up to 1, and the measure is inversion invariant.
-  rw [h_fund.lintegral_eq_tsum'', ← lintegral_tsum (by fun_prop), lintegral_congr h_sum]
-  simp [Set.univ_inter]
+  rw [h_fund.lintegral_eq_tsum'', ← lintegral_tsum (by fun_prop), lintegral_congr h_sum,
+    setLIntegral_one, Measure.measure_inv]
 
 /-- Let `γ ∈ S.classUnipotent c`. If, at an infinite place `v`, right multiplication by `γ` adds the
 (e_a, e*_a) entry of `γ` to that of every unipotent `x`, then the (e_a, e*_a) entry of `γ` divided
@@ -447,7 +457,7 @@ lemma star_inv_mul_apply_eStar_eq_neg {c : S.Classes} (γ : S.classUnipotent c) 
 
 /-- For admissible `S` and `γ ∈ S.classUnipotent c`, the (e_a, e*_a) entry of `γ` is the level
 `S.M` times an algebraic integer. -/
-lemma isIntegral_inv_mul_apply_eStar [HasPrimitiveRoot5040 E] {c : S.Classes}
+lemma isIntegral_inv_mul_apply_eStar [HasEnoughRootsOfUnity E 5040] {c : S.Classes}
     (γ : S.classUnipotent c) (a : Fin 𝔰.ϱ) :
     IsIntegral ℤ
       ((S.M : E)⁻¹ * (γ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) (inl a) (eStar a)) := by
@@ -552,7 +562,7 @@ section Lattices
 
 open scoped Classical
 
-variable [HasPrimitiveRoot5040 E]
+variable [HasEnoughRootsOfUnity E 5040]
 
 /-- The transpose of the square block of the lattice basis `classBasis c` on the free columns
 (`IsFreeEntry`) of the row e_a, as an invertible matrix. -/
@@ -577,7 +587,7 @@ lemma genIndex_det_freeBlock (c : S.Classes) (a : Fin 𝔰.ϱ) :
     det_toSquareBlockProp_isFreeEntry h_basis, h_basis]
   simp
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 variable (S) in
 /-- For each `a`, the scales `S.M / S.basisScale v (inl a) * S.basisScale v j` are nonzero for all
 infinite places `v` and all `j` with `IsFreeEntry (a, j)`. Here `inl a` indexes the basis vector
@@ -661,7 +671,8 @@ lemma exists_rowCoords_fst_eq (c : S.Classes) (a : Fin 𝔰.ϱ)
   refine ⟨γ, ?_, fun d hd ↦ ?_, fun d hd ↦ ?_⟩
   · simp [funext_iff, mul_assoc, ← hxl, freeRowCoords, coe_classUnipotentToInf_apply, basisScale,
       field, inl_ne_coe_isFreeEntry, coe_isFreeEntry_ne_eStar, hγ]
-  · have h_col (j : {j : 𝔰.BesselIndex // IsFreeEntry (d, j)}) : j.val ≠ eStar a := by grind
+  · have h_col (j : {j : 𝔰.BesselIndex // IsFreeEntry (d, j)}) : j.val ≠ eStar a :=
+      fun h ↦ hd.not_gt (by simpa [h] using j.property)
     simp [funext_iff, freeRowCoords, coe_classUnipotentToInf_apply, inl_ne_coe_isFreeEntry, hγ,
       h_col, hd.ne']
   · simp [funext_iff, imRowCoords, coe_classUnipotentToInf_apply, hγ, hd.ne']
@@ -721,7 +732,7 @@ entries of each row e_a and the imaginary parts of the entries at (e_a, e*_a), a
 places. There are measurable sets `F a` and `F' a` such that each coset `u Γ` has exactly one point
 with coordinates in the box over them. The product of the volumes of all `F a` and `F' a` is the
 explicit number `S.unipotentCovolume`, which does not depend on `c`. -/
-lemma exists_box_existsUnique_rowCoords_mem [HasPrimitiveRoot5040 E]
+lemma exists_box_existsUnique_rowCoords_mem [HasEnoughRootsOfUnity E 5040]
     (c : S.Classes) :
     ∃ (F : ∀ a : Fin 𝔰.ϱ, Set ({j : 𝔰.BesselIndex // IsFreeEntry (a, j)} → InfinitePlace E → ℂ))
       (F' : Fin 𝔰.ϱ → Set (InfinitePlace E → ℝ)),
@@ -757,13 +768,17 @@ lemma exists_box_existsUnique_rowCoords_mem [HasPrimitiveRoot5040 E]
   have h_low_inl {x : InfinitePlace E → (𝔰.middleGram (1 : ℂ)).besselU} {a : Fin 𝔰.ϱ}
       (h_low : ∀ i, deg i < deg (inl a) → coord x i = coord 1 i) :
       (∀ d, a < d → freeRowCoords x d = 0) ∧ ∀ d, a < d → imRowCoords x d = 0 :=
-    ⟨fun d hd ↦ (h_low (inl d) (by grind)).trans (h_coord_one_inl d),
-      fun d hd ↦ (h_low (inr d) (by grind)).trans (h_coord_one_inr d)⟩
+    ⟨fun d hd ↦ (h_low (inl d) (by dsimp [deg]; have := Fin.rev_lt_rev.2 hd; omega)).trans
+        (h_coord_one_inl d),
+      fun d hd ↦ (h_low (inr d) (by dsimp [deg]; have := Fin.rev_lt_rev.2 hd; omega)).trans
+        (h_coord_one_inr d)⟩
   have h_low_inr {x : InfinitePlace E → (𝔰.middleGram (1 : ℂ)).besselU} {a : Fin 𝔰.ϱ}
       (h_low : ∀ i, deg i < deg (inr a) → coord x i = coord 1 i) :
       (∀ d, a ≤ d → freeRowCoords x d = 0) ∧ ∀ d, a < d → imRowCoords x d = 0 :=
-    ⟨fun d hd ↦ (h_low (inl d) (by grind)).trans (h_coord_one_inl d),
-      fun d hd ↦ (h_low (inr d) (by grind)).trans (h_coord_one_inr d)⟩
+    ⟨fun d hd ↦ (h_low (inl d) (by dsimp [deg]; have := Fin.rev_le_rev.2 hd; omega)).trans
+        (h_coord_one_inl d),
+      fun d hd ↦ (h_low (inr d) (by dsimp [deg]; have := Fin.rev_lt_rev.2 hd; omega)).trans
+        (h_coord_one_inr d)⟩
   refine (existsUnique_congr fun _ ↦ Sum.forall).1
     (existsUnique_mul_mem_box deg coord h_coord_inj (classUnipotentToInf c).range
       (Sum.rec (freeLattice c)
@@ -785,9 +800,14 @@ lemma exists_box_existsUnique_rowCoords_mem [HasPrimitiveRoot5040 E]
     rintro (a | a) l hl
     · obtain ⟨γ, hγ, h_free, h_im⟩ := exists_rowCoords_fst_eq c a hl
       refine ⟨⟨_, γ, rfl⟩, hγ, ?_⟩
-      rintro (d | d) h_ne _
-      · exact (h_free d (by grind)).trans (h_coord_one_inl d).symm
-      · exact (h_im d (by grind)).trans (h_coord_one_inr d).symm
+      rintro (d | d) h_ne h_deg
+      · simp only [deg, Sum.elim_inl] at h_deg
+        refine (h_free d ?_).trans (h_coord_one_inl d).symm
+        exact lt_of_le_of_ne (Fin.rev_le_rev.1 (Fin.le_def.2 (by omega))) fun h ↦
+          h_ne (congrArg inl h.symm)
+      · simp only [deg, Sum.elim_inl, Sum.elim_inr] at h_deg
+        refine (h_im d ?_).trans (h_coord_one_inr d).symm
+        exact Fin.rev_lt_rev.1 (Fin.lt_def.2 (by omega))
     · obtain ⟨γ, hγ, h_free, h_im⟩ := exists_rowCoords_snd_eq c a hl
       refine ⟨⟨_, γ, rfl⟩, hγ, ?_⟩
       rintro (d | d) h_ne -
@@ -804,7 +824,7 @@ unipotent group 𝖴_∞, for the product of the Haar measures `New.Shape.bessel
 A case of the covolume computation for Heisenberg radicals, with a fixed product Haar measure in
 place of Tate's self-dual measures. -/
 lemma lintegral_classCutoff_eq_unipotentCovolume {E : Type} [Field E] [CMType E]
-    [HasPrimitiveRoot5040 E] {𝔰 : Shape} (S : Filling E 𝔰) (c : S.Classes) [S.IsAdmissible]
+    [HasEnoughRootsOfUnity E 5040] {𝔰 : Shape} (S : Filling E 𝔰) (c : S.Classes) [S.IsAdmissible]
     (y : InfinitePlace E → 𝔰.G₁) :
     ∫⁻ u : InfinitePlace E → (𝔰.middleGram (1 : ℂ)).besselU,
         S.classCutoff c (fun v : InfinitePlace E ↦ u v * y v) ∂(.pi fun _ ↦ 𝔰.besselHaar) =
