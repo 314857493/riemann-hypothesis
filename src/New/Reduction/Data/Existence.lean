@@ -203,13 +203,12 @@ lemma Parameters.exists_mul_star_eq_prime (P : Parameters) (s : ℕ) {N : ℕ} (
 `q ^ e < z`. -/
 lemma exists_isLeast_pow {q : ℕ} {z : ℝ} (hq : 1 < q) (hz : 1 < z) :
     ∃ e : ℕ, IsLeast {n : ℕ | (∃ j : ℕ, n = q ^ j) ∧ z ≤ n} (q ^ (e + 1)) ∧ (q : ℝ) ^ e < z := by
-  have h_exists : ∃ j : ℕ, z ≤ (q : ℝ) ^ j :=
-    (pow_unbounded_of_one_lt z (mod_cast hq)).imp fun _ ↦ le_of_lt
-  obtain ⟨e, he⟩ := Nat.exists_eq_succ_of_ne_zero (n := Nat.find h_exists) (by simpa using hz)
-  have h_le : z ≤ (q : ℝ) ^ (e + 1) := by simpa [he] using Nat.find_spec h_exists
-  refine ⟨e, ⟨⟨⟨_, rfl⟩, mod_cast h_le⟩, ?_⟩, not_le.1 (Nat.find_min h_exists (by omega))⟩
-  rintro _ ⟨⟨j, rfl⟩, hj⟩
-  exact Nat.pow_le_pow_right hq.le (he.ge.trans (Nat.find_min' h_exists (mod_cast hj)))
+  have hz' : 1 < ⌈z⌉₊ := Nat.lt_ceil.mpr (by simpa using hz)
+  obtain ⟨e, he⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.clog_pos hq hz').ne'
+  refine ⟨e, ⟨⟨⟨_, rfl⟩, Nat.ceil_le.mp ((Nat.clog_le_iff_le_pow hq).mp he.le)⟩, ?_⟩, ?_⟩
+  · rintro _ ⟨⟨j, rfl⟩, hj⟩
+    exact Nat.pow_le_pow_right hq.le (he.ge.trans (Nat.clog_le_of_le_pow (Nat.ceil_le.mpr hj)))
+  · rw [← Nat.cast_pow, ← Nat.lt_ceil, ← Nat.lt_clog_iff_pow_lt hq, he]; omega
 
 /-- The ranks at `x = exp y`, `y ≥ 2`. The least power `m` of `2` with `m ≥ √x` is at most `2 √x`,
 and the least power `r` of `3` with `r ≥ x⁵` is at most `3 x⁵`. Both have a positive exponent, and
