@@ -282,23 +282,16 @@ lemma inv_mul_mem_floorGroup_succ (h : g⁻¹ * s ∈ partialUnitriangularGroup 
     rw [Subgroup.coe_mul, Units.val_mul, ← mulVec_mulVec, ← h_eq]
     simp [mulVec_mulVec, -mulVec_single]
   refine mem_floorGroup.2 fun i j hj ↦ ?_
-  by_cases h_star : j = eStar a
-  · rw [h_star]
-    simpa [Pi.single_apply, Matrix.one_apply] using congrFun h_fix i
-  · -- the other columns of floor at most `a` are those of the identity matrix by `h`
-    by_cases hlt : floorOf j < a
-    · exact mem_floorGroup.1 h.2 i j hlt
-    · have hjeq : floorOf j = a := by lia
-      have hj_le : BesselIndex.level j ≤ 𝔰.ϱ :=
-        (level_le_or_exists_eq_eStar j).resolve_right fun ⟨b, hjb, hfb⟩ ↦
-          h_star (hjb.trans (congrArg eStar (Fin.ext (by lia))))
-      have hj_lvl : BesselIndex.level j = a := by have := floorOf_level_cases j; lia
-      by_cases hle : BesselIndex.level j ≤ BesselIndex.level i
-      · exact mem_partialUnitriangularGroup.1 h.1 i j hle (Or.inl ⟨hj, by lia⟩)
-      · rw [hj_lvl] at hle
-        have hi_fl : floorOf i < a := by have := floorOf_level_cases i; lia
-        exact apply_eq_one_apply_of_mem_floorGroup h.2 i j
-          (Or.inl ⟨hi_fl, lt_trans hi_fl a.isLt⟩)
+  obtain hlt | hfloor := Nat.lt_or_eq_of_le (Nat.le_of_lt_succ hj)
+  · exact mem_floorGroup.1 h.2 i j hlt
+  -- On floor `a` the two columns are `e_a` and `e*_a`.
+  have hcols : j = inl a ∨ j = eStar a := by
+    obtain b | (b | b) | b := j <;> simp [floorOf, eStar, Fin.ext_iff] at hfloor ⊢ <;> lia
+  rcases hcols with rfl | rfl
+  · by_cases hi : floorOf i < a
+    · exact floorGroup_apply_row h.2 i _ hi (hi.trans a.isLt)
+    · simpa [hi] using floorGroup_apply_besselFrame (b := a.castSucc) h.2 (inv_mem h.1) i
+  · simpa [Pi.single_apply, Matrix.one_apply] using congrFun h_fix i
 
 /-- For a < ϱ and g in Q_{a+1} ∩ G_a, there is a Heisenberg element ν(v, β) of floor a such that
 g⁻¹ν(v, β) lies in G_{a+1}. -/
