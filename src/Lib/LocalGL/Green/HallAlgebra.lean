@@ -696,13 +696,13 @@ lemma mul_apply_of_dim_zero (h_dim : o.dim = 0) : (F * H) o = F o * H o := by
   rw [eq_simClassOf_zero_of_dim_eq_zero h_dim, Hall.mul_simClassOf]
   let g : End k (Fin 0 → k) := 0
   let W : StableSubspace g := ⟨⊥, fun _ _ ↦ by simp [g]⟩
-  have : Subsingleton (StableSubspace g) := inferInstance
-  rw [finsum_eq_single _ W (fun U hU ↦ (hU (Subsingleton.elim U W)).elim)]
+  let : Unique (StableSubspace g) := uniqueOfSubsingleton W
+  rw [finsum_unique]
   have hs : simClassOf W.endOnSub = simClassOf g :=
     eq_simClassOf_zero_of_dim_eq_zero (by rw [dim_simClassOf]; exact finrank_zero_of_subsingleton)
   have hq : simClassOf W.endOnQuot = simClassOf g :=
     eq_simClassOf_zero_of_dim_eq_zero (by rw [dim_simClassOf]; exact finrank_zero_of_subsingleton)
-  rw [hs, hq]
+  exact congrArg₂ (F · * H ·) hs hq
 
 include hc hd
 

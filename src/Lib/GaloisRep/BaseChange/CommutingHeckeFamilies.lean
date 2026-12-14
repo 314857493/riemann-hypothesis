@@ -253,7 +253,8 @@ end IsStep
 
 /-- Raising `adeleMap (σ : E' →+* E')` to the power `finrank E E'` gives
 `1` when `E'` is Galois over `E`. -/
-lemma adeleMap_pow_finrank_eq_one [IsGalois E E'] :
+lemma adeleMap_pow_finrank_eq_one {E E' : Type _} [Field E] [NumberField E] [Field E']
+    [NumberField E'] [Algebra E E'] {σ : Gal(E'/E)} [IsGalois E E'] :
     adeleMap (σ : E' →+* E') ^ finrank E E' = 1 := by
   change galAdeleHom σ ^ finrank E E' = 1
   rw [← map_pow, ← card_aut_eq_finrank, Nat.card_eq_fintype_card, pow_card_eq_one, map_one]
