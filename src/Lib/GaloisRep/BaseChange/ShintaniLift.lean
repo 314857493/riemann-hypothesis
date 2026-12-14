@@ -61,6 +61,10 @@ at the reduction of `g` modulo `w`, and is `0` outside `GL n 𝒪_w`. -/
 noncomputable def inflateConj (χ : GL n (ResField w) → ℂ) (g : GL n (LocField w)) : ℂ :=
   if h : g ∈ intGL n Valued.v.integer then conj (χ (reduceGL ⟨g, h⟩)) else 0
 
+private lemma mem_of_inflateConj_ne {χ : GL n (ResField w) → ℂ} {g}
+    (hg : inflateConj χ g ≠ 0) : g ∈ intGL n Valued.v.integer :=
+  not_not.mp fun h ↦ hg (dite_eq_right h)
+
 /-- A chosen section of reduction `GL n 𝒪_w → GL n (ResField w)`, valued in `GL n (LocField w)`. -/
 private noncomputable def reduceGLLift : GL n (ResField w) → GL n (LocField w) :=
   Subtype.val ∘ surjInv reduceGL_surjective
@@ -105,9 +109,7 @@ private lemma heckeFun_inflateConj_eq_sum {V : Type*} [AddCommGroup V] [Module �
       ∃ x ∈ (⊤ : Finset (GL n (ResField w))),
         (reduceGLLift x : GL n (LocField w) ⧸ localCongruence n w 0) = g := by
     intro g hg
-    have hg_mem : g ∈ intGL n Valued.v.integer := by
-      by_contra h
-      simp [inflateConj, h] at hg
+    have hg_mem := mem_of_inflateConj_ne hg
     refine ⟨reduceGL ⟨g, hg_mem⟩, by simp, ?_⟩
     simp only [QuotientGroup.eq, mem_localCongruence_zero]
     refine ⟨mul_mem (inv_mem (reduceGLLift_mem _)) hg_mem, ?_⟩
@@ -352,10 +354,7 @@ private lemma isMatchingPairAbove_inflateConj {σ : Gal(E'/E)} {φ : Gal(ResFiel
         simp [h_int, ha, h_value, -SemidirectProduct.mk_eq_inl_mul_inr, inflateConj]
       · simp [h_int, ha, inflateConj]
     · obtain ⟨-, h_coset⟩ := h_root γ a hγ h_rt
-      have hδ_int : Gf.atPlace u δ ∈ intGL n Valued.v.integer := by
-        by_contra h_not
-        simp [h_not, inflateConj] at h_ne
-      exact h_coset δ hδ (by simpa [K] using hδ_int)
+      exact h_coset δ hδ (by simpa [K] using mem_of_inflateConj_ne h_ne)
 
 /-- Let `E'/E` be a step with `μ` (`New.IsStep`) and let `w` be split with `μ` trivial on its
 ideles. Let `u` be the only place above `w`, split, with residue field of degree `[E' : E]` over
@@ -406,7 +405,7 @@ lemma isLocalMatching_shintani {S : GalSemidirect (ResField w) (ResField u) n �
     -- `inflateConj` vanishes off the integral matrices.
     constructor <;>
       exact ⟨((isCompact_localIntGL _).finite_image_mk ⟨_, isOpen_localCongruence⟩).subset
-        fun q hq ↦ ⟨_, by by_contra h; exact hq (dite_eq_right h), q.out_eq⟩,
+        fun q hq ↦ ⟨_, mem_of_inflateConj_ne hq, q.out_eq⟩,
         by simp +contextual [mem_localCongruence_zero, inflateConj,
           mul_mem_cancel_right, ← MulMemClass.mk_mul_mk, mul_mem_cancel_left]⟩
   · -- The principal level at `u` is stable under `σ`,
