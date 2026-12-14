@@ -555,10 +555,8 @@ lemma omega_schrodingerOpAtN_directDatum (ϑ : D.TameChar) (j : ℕ) (v : (D.hom
     pairWeilFinite_apply_apply_coe, smul_left_cancel_iff]
   dsimp [schrodingerOpAt, comp_def]
   -- The integral pair `(a, b)` passes through the operator and acts on its function.
-  have h_int {i : ℕ} (k : D.levelX i) : k.val ∈ stdLevel D.E (D.X i) :=
-    levelOf_le_stdLevel (D.mem_levelX.1 k.property).1
-  rw [pairWeil_schrodingerOp_of_mem isConjDisjoint (hΨ := isSchwartzBruhat_liftFn_mul ..) (h_int a)
-    (h_int b)]
+  rw [pairWeil_schrodingerOp_of_mem isConjDisjoint (hΨ := isSchwartzBruhat_liftFn_mul ..)
+    (D.isLevel_levelX.le a.property) (D.isLevel_levelX.le b.property)]
   refine congrArg (Space.schrodingerOp _ _ · _)
     (funext fun x ↦ .trans (congrArg directDatum ?_) (h_fix _))
   have h_left : (b.val.val.val)⁻¹.map (evalPlaces D.nonInducedPlaces) =
