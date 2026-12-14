@@ -208,7 +208,7 @@ def profileBases (M : Set (GL n (𝔸 E))) (x : n → ℤ) (y : GL n (𝔸 E)) :
 
 /-- The adeles with components of absolute value at most `r` (by default `1`) at the infinite places
 and integral at the finite places form a compact set. -/
-lemma isCompact_closedBall_prod_integral (r : ℝ := 1) :
+lemma isCompact_closedBall_prod_integral {E : Type _} [Field E] [NumberField E] (r : ℝ := 1) :
     IsCompact (closedBall 0 r ×ˢ Ô E : Set (𝔸 E)) :=
   (isCompact_closedBall 0 r).prod isCompact_Ô
 
