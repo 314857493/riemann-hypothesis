@@ -558,7 +558,8 @@ lemma map_mem_uniformClosure_of_bound {X Y k : Type} [NormedField k] {S : Set (X
     L φ ∈ uniformClosure D := by
   refine mem_uniformClosure.mpr fun ε hε ↦ ?_
   obtain ⟨δ, hδ, h_small⟩ := exists_pos_mul_lt hε C
-  obtain ⟨ψ, hψ, h_near⟩ := mem_uniformClosure.mp hφ δ hδ
+  obtain ⟨ψ, hψ, h_near⟩ : ∃ g ∈ span k S, ∀ x : X, ‖φ x - g x‖ ≤ δ :=
+    mem_uniformClosure.mp hφ δ hδ
   refine ⟨L ψ, (map_span_le ..).mpr hS ⟨ψ, hψ, rfl⟩, fun y ↦ ?_⟩
   calc ‖L φ y - L ψ y‖ = ‖L (φ - ψ) y‖ := by simp
     _ ≤ C * δ := h_bound _ _ hδ h_near y
