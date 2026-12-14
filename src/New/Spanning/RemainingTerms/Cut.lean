@@ -420,8 +420,15 @@ private lemma HasLevelLifts.colLattice_le_termLattice {c : S.Classes} {γ : S.G 
   refine le_inf (colLattice_le_preimageLattice_iff.mpr h_int) (Submodule.map_le_iff_le_comap.mp ?_)
   rw [← colLattice_mul, Matrix.mul_assoc _ (S.classCoordX₀ c)]
   change colLattice (Ô E) (Y * X) ≤ S.ideleM • colLattice (Ô E) (isotropicRows (T.frameGram k))ᴴ
-  rw [← h_middle, ← h_products, ← smul_inv_smul S.ideleM (-n.toRows₁), smul_neg, Matrix.mul_smul]
-  exact colLattice_le fun i ↦ smul_mem_pointwise_smul _ _ _ ⟨_, fun b ↦ hn_level.neg b i, rfl⟩
+  let u : Matrix (Fin 𝔰.ϱ) (Fin r) (𝔸f E) := -(S.ideleM⁻¹ • n.toRows₁)
+  have hu_mem (i : Fin r) : (isotropicRows (T.frameGram k))ᴴ *ᵥ u.col i ∈
+      colLattice (Ô E) (isotropicRows (T.frameGram k))ᴴ :=
+    ⟨u.col i, fun b ↦ hn_level.neg b i, rfl⟩
+  have h_col : S.ideleM • ((isotropicRows (T.frameGram k))ᴴ * u) =
+      (isotropicRows (T.frameGram k))ᴴ * -n.toRows₁ := by
+    rw [← Matrix.mul_smul, smul_neg, smul_inv_smul]
+  rw [← h_middle, ← h_products, ← h_col]
+  exact colLattice_le fun i ↦ smul_mem_pointwise_smul _ _ _ (hu_mem i)
 
 /-- If the columns of `(finAdeleMatrix p) * a` lie in `S.termLattice c c' γ` and `p` has full rank
 `r` with nonsingular Gram matrix `pᴴ * p`, then `L = saturatedLattice (S.gram_classCoordX₀ c)
