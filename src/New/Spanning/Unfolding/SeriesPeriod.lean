@@ -341,12 +341,9 @@ lemma integral_classCutoff_integral_mul [WeilData E]
   -- All converges: `y` is bounded, `e` is integrable, and `W` is integrable over `U_c \ R(F_∞)`.
   have hF_int : Integrable (fun p ↦
       (S.classCutoff c (h.realHomeomorph p.1)).toReal • F p) (haar.prod volume) := by
-    obtain ⟨C, hC⟩ := hy.bounded
-    have hy_meas : AEStronglyMeasurable
-        (fun p : Y.besselReal × GInf E ε ↦ y (p.2, h.classPoint c)) (haar.prod volume) := by
-      fun_prop
     simpa only [F, smul_mul_assoc, mul_assoc] using
-      (integrable_mul_comp_inv_mul hW_int he g₀⁻¹).mul_bdd hy_meas (.of_forall fun p ↦ hC _)
+      hy.isBoundedMeasurable.integrable_mul_comp (integrable_mul_comp_inv_mul hW_int he g₀⁻¹)
+        (fun p ↦ (p.2, h.classPoint c))
   -- The kernel `e` reproduces `y`.
   have h_fix (s : Y.besselReal) : ∫ x : GInf E ε, F (s, x) = W s * y (s * g₀, h.classPoint c) := by
     rw [← congrFun (hy.realConv_eq he) (s * g₀, h.classPoint c), realConv, ← integral_const_mul,
