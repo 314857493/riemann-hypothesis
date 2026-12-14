@@ -101,7 +101,8 @@ variable {E n m W Z : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] [Fi
 
 /-! ### Hecke polynomials as sums over subspaces of the residue space -/
 
-lemma FinPlace.coe_q_eq_sq_sqrt : (w.q : ℂ) = √w.q ^ 2 := mod_cast by simp
+lemma FinPlace.coe_q_eq_sq_sqrt {E : Type} [Field E] [NumberField E] {w : FinPlace E} :
+    (w.q : ℂ) = √w.q ^ 2 := mod_cast by simp
 
 /-- A Hecke character unramified at w takes at x ∈ E_w^× the value χ(ϖ_w)^(ord_w x). -/
 lemma CharUnramifiedAt.apply_locFullIdele {χ : HeckeChar E} (h : CharUnramifiedAt (finPart χ) w)

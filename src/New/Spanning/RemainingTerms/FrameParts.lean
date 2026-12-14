@@ -121,9 +121,9 @@ end
 
 variable [CMType E]
 
-/-- Scaling a matrix by an idele scales the lattice spanned by its columns. -/
-lemma colLattice_smul {σ ι : Type} [Fintype ι] (a : (𝔸f E)ˣ) (M : Matrix σ ι (𝔸f E)) :
-    colLattice (Ô E) (a • M) = a • colLattice (Ô E) M := by
+/-- Scaling a matrix by a unit scales the lattice spanned by its columns over any subring. -/
+lemma colLattice_smul {R : Type} [CommRing R] {O : Subring R} {σ ι : Type} [Fintype ι]
+    (a : Rˣ) (M : Matrix σ ι R) : colLattice O (a • M) = a • colLattice O M := by
   ext w
   simp [colLattice, Submodule.mem_smul_pointwise_iff_exists, Units.smul_def]
 
