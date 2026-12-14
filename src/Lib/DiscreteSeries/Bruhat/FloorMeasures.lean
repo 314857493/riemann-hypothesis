@@ -891,8 +891,7 @@ lemma descConv_add (i j a : ℕ) :
   fun_induction descConv σ a i with
   | case1 a => simp
   | case2 a i ih =>
-    rw [show i + 1 + j = i + j + 1 by ring, descConv, ih, mconv_assoc,
-      show a + 1 + i = a + (i + 1) by ring]
+    rw [Nat.succ_add, descConv, ih, mconv_assoc, Nat.succ_add, Nat.add_succ a i]
 
 /-- A descending convolution starting at `0` gains its next term `σ i` on the left. -/
 lemma descConv_succ (i : ℕ) : descConv σ 0 (i + 1) = σ i ∗ₘ descConv σ 0 i := by

@@ -61,13 +61,8 @@ lemma mem_colSpan_submatrix {F m n n' : Type} [CommRing F] [Fintype n] [Fintype 
   · rintro ⟨c, rfl⟩
     exact ⟨extend e c 0, fun a ha ↦ extend_apply' c _ a ha, mulVec_extend_zero he P c⟩
   · rintro ⟨x, hx, rfl⟩
-    have h_ext : extend e (x ∘ e) 0 = x := by
-      funext a
-      by_cases ha : a ∈ Set.range e
-      · obtain ⟨i, rfl⟩ := ha
-        simp [he]
-      · simp only [extend_apply' _ _ _ ha, hx a ha, Pi.zero_apply]
-    exact ⟨x ∘ e, (mulVec_extend_zero he P (x ∘ e)).symm.trans (congrArg (P *ᵥ ·) h_ext)⟩
+    refine ⟨x ∘ e, funext fun i ↦ ?_⟩
+    exact Fintype.sum_of_injective e he _ _ (fun a ha ↦ by simp [hx a ha]) fun _ ↦ rfl
 
 namespace Filling
 
@@ -409,15 +404,16 @@ lemma finrank_linkedX₀_add_finrank_commonIsotropic (γ : S.G E) :
   rw [← (framePerpToX₀ γ).finrank_range_add_finrank_ker, range_framePerpToX₀, ker_framePerpToX₀,
     (Submodule.submoduleOfEquivOfLe (commonIsotropic_le_framePerp γ)).finrank_eq]
 
+private lemma finrank_sup_of_disjoint {P Q : Submodule E (𝔰.BesselIndex → E)} (h : Disjoint P Q) :
+    finrank E ↥(P ⊔ Q) = finrank E P + finrank E Q := by
+  rw [← Submodule.finrank_sup_add_finrank_inf_eq, h.eq_bot, finrank_bot, add_zero]
+
 /-- If `gr(γ) = S.termDisc γ` is not zero, then `A⁺_γ = A⁺ + γ A⁺`, the span of the frame and of its
 image under `γ`, has the rank `𝔰.n + 𝔰.n`. -/
 lemma finrank_frameSum_of_termDisc_ne_zero (h_disc : S.termDisc γ ≠ 0) :
     finrank E (frameSum γ) = 𝔰.n + 𝔰.n := by
-  have h_one : finrank E (colSpan (frameImage (𝔰 := 𝔰) (R := E) 1)) = 𝔰.n :=
-    finrank_colSpan_frameImage (1 : S.G E)
-  rw [frameSum, ← add_zero (finrank E _), ← finrank_bot E (𝔰.BesselIndex → E),
-    ← (disjoint_colSpan_frameImage h_disc).eq_bot, Submodule.finrank_sup_add_finrank_inf_eq, h_one,
-    finrank_colSpan_frameImage]
+  rw [frameSum, finrank_sup_of_disjoint (disjoint_colSpan_frameImage h_disc)]
+  exact congrArg₂ (· + ·) (finrank_colSpan_frameImage (1 : S.G E)) (finrank_colSpan_frameImage γ)
 
 /-- If `gr(γ) = S.termDisc γ` is not zero, then the space `X₀^γ` of the vectors of
 `X₀ = 𝔰.κ → E` that the link `linkIsometry γ` (an isometry of `X₀ ⊥ E z⁺`) maps into `X₀` is a
@@ -584,12 +580,9 @@ Let `S.termDisc γ = |δ_{ϱ+1}|² - N² |δ_ϱ|²` vanish. Let `γ` have the ce
 `j + finrank E (commonIsotropic γ) = ϱ`. -/
 theorem add_finrank_commonIsotropic_eq (h_rank : S.HasCellRank j γ) :
     j.val + finrank E (commonIsotropic γ) = 𝔰.ϱ := by
-  have h_sup : flagSpan γ j ⊔ commonIsotropic γ = isotropicSpan γ :=
-    h_rank.flagSpan_coe_sup_commonIsotropic h_disc
-  have h_inf : flagSpan γ j ⊓ commonIsotropic γ = ⊥ :=
-    (h_agree.disjoint_flagSpan_coe_commonIsotropic h_disc h_rank).eq_bot
-  rw [← finrank_flagSpan_coe γ j, ← Submodule.finrank_sup_add_finrank_inf_eq, h_sup, h_inf,
-    finrank_bot, add_zero, finrank_isotropicSpan_coe]
+  rw [← finrank_flagSpan_coe γ j, ← finrank_sup_of_disjoint
+    (h_agree.disjoint_flagSpan_coe_commonIsotropic h_disc h_rank),
+    h_rank.flagSpan_coe_sup_commonIsotropic h_disc, finrank_isotropicSpan_coe]
 
 /-- Let `E` contain a primitive root of unity of order `5040`, let `γ` agree, let
 `gr(γ) = S.termDisc γ` vanish, and let `j + rk I_γ = ϱ` for `I_γ = A ∩ γ A` and `A = ⟨e_1, …, e_ϱ⟩`.

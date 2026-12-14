@@ -241,10 +241,9 @@ lemma norm_doublingForms_eq_one {w : ℂ_[p] × ℂ_[p]} (hw : ‖w‖ = 1) : �
         ‖u * v * (4 * u ^ 2 + c ^ 2 * u * v + 4 * v ^ 2)‖ < 1 := max_lt_iff.1 h_lt
     rw [norm_pow, pow_lt_one_iff_of_nonneg (norm_nonneg _) two_ne_zero] at h₀
     have hu_lt : ‖u‖ < 1 := norm_lt_one_of_doublingForms_lt_one hc h_disc hu hv h₀ h₁
-    have hv_lt : ‖v‖ < 1 :=
-      norm_lt_one_of_doublingForms_lt_one hc h_disc hv hu (by rwa [norm_sub_rev]) (by
-        rwa [show v * u * (4 * v ^ 2 + c ^ 2 * v * u + 4 * u ^ 2) =
-          u * v * (4 * u ^ 2 + c ^ 2 * u * v + 4 * v ^ 2) by ring])
+    have hv_lt : ‖v‖ < 1 := by
+      rw [← pow_lt_one_iff_of_nonneg (norm_nonneg v) two_ne_zero, ← norm_pow]
+      exact norm_lt_one_of_eq_mul_add_mul (x := u) (y := -1) hu (by simp) (by ring) hu_lt h₀
     exact (max_lt hu_lt hv_lt).ne hw
 
 /-- If `c ∈ ℂ_p` is integral and `c ^ 4 - 64` is a unit, the quartic forms `doublingForms c` raise

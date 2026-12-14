@@ -138,18 +138,16 @@ lemma integral_integral_sum_eq {A : Space E n' s'} {U₁ : Space E n₁ s₁} {U
       ∂(U₁.quotMeasure.prod U₂.quotMeasure).prod A.quotMeasure = r i) :
     ∫ g : G E s₁ × G E s₂, ∫ h : G E s', ∑ i : ι, c i • F i (g, h) ∂A.quotMeasure
         ∂U₁.quotMeasure.prod U₂.quotMeasure = ∑ i : ι, c i • r i := by
-  set μ : Measure (G E s₁ × G E s₂) := U₁.quotMeasure.prod U₂.quotMeasure
+  let μ := (U₁.quotMeasure.prod U₂.quotMeasure).prod A.quotMeasure
   -- a term with `c i = 0` vanishes, whether or not `F i` is integrable
-  have h_int (i : ι) : Integrable (fun q ↦ c i • F i q) (μ.prod A.quotMeasure) := by
+  have h_int (i : ι) : Integrable (fun q ↦ c i • F i q) μ ∧
+      ∫ q, c i • F i q ∂μ = c i • r i := by
     by_cases hc : c i = 0
     · simp [hc]
-    · exact (hF_int i hc).const_mul (c i)
-  rw [integral_integral (integrable_finsetSum _ fun i _ ↦ h_int i),
-    integral_finsetSum _ fun i _ ↦ h_int i]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  by_cases hc : c i = 0
-  · simp [hc]
-  · simp [integral_const_mul, hF_val i hc]
+    · exact ⟨(hF_int i hc).const_mul _, by rw [integral_smul, hF_val i hc]⟩
+  rw [integral_integral (integrable_finsetSum _ fun i _ ↦ (h_int i).1),
+    integral_finsetSum _ fun i _ ↦ (h_int i).1]
+  exact Finset.sum_congr rfl fun i _ ↦ (h_int i).2
 
 omit [WeilData E] in
 /-- The height on an orthogonal sum is at most the product of the heights of the two summands,

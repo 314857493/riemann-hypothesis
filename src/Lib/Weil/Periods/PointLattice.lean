@@ -426,11 +426,9 @@ private lemma isPrimitiveMatrix_frameCoord_of_latticeMinus_eq {B : Matrix ι (Fi
     change _ ↔ ∀ i : ι, (frameCoord V u B *ᵥ c) i ∈ Ô E
     simp only [frameCoord, mem_latticeMinus, and_iff_left ((hB_span _).2 ⟨c, rfl⟩),
       Space.mem_lattice, mulVec_mulVec]
-  obtain ⟨⟨L, hLB : L * frameCoord V x B = 1⟩, h_int⟩ :=
-    isValuationPair_Ô.isPrimitiveMatrix_iff_mulVec_mem_intVectors.1 hB
+  obtain ⟨h_left, h_int⟩ := isValuationPair_Ô.isPrimitiveMatrix_iff_mulVec_mem_intVectors.1 hB
   have h_inv : HasLeftInv (frameCoord V x' B) :=
-    ⟨L * (V.xFin * x.val)⁻¹.val * (V.xFin * x'.val).val,
-      by simpa [frameCoord, Matrix.mul_assoc] using hLB⟩
+    HasLeftInv.mul ⟨_, (V.xFin * x'.val).mul_inv⟩ h_left.of_mul
   refine isValuationPair_Ô.isPrimitiveMatrix_iff_mulVec_mem_intVectors.2 ⟨h_inv, fun c ↦ ?_⟩
   rw [← h_mem, ← h_minus, h_mem]
   exact h_int c
