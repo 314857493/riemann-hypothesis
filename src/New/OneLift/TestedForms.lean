@@ -477,7 +477,7 @@ lemma heckePolyOnForms_comm {w : FinPlace E} (hw : star w ≠ w) (hw_off : w ∉
     algFormRep O.columnCount O.detExp
   have h_comm (i j : ℕ) :
       heckeSplit π hw i (heckeSplit π hu j y.val) = heckeSplit π hu j (heckeSplit π hw i y.val) :=
-    heckeSplit_comm hw hu i j (y.mem_sphericalAt hw_off) (y.mem_sphericalAt hu_off)
+    heckeSplit_comm hw hu i j (y.mem_sphericalAt hw_off)
   apply Subtype.ext
   change heckePolyOp π hw X (heckePolyOp π hu Y y.val) =
     heckePolyOp π hu Y (heckePolyOp π hw X y.val)
