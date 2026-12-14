@@ -259,8 +259,8 @@ variable {C} in
 /-- The `p`-adic norm is multiplicative, so the degrees of height bounds add under products. -/
 lemma IsHeightBounded.mul {m n : ℕ} {f g : ℂ → ℂ} (hf : C.IsHeightBounded m f)
     (hg : C.IsHeightBounded n g) : C.IsHeightBounded (m + n) (f * g) := fun w ↦ by
-  rw [Pi.mul_apply, map_mul, norm_mul, pow_add]
-  exact mul_le_mul (hf w) (hg w) (norm_nonneg _) (pow_nonneg (C.naiveHeight_pos w).le _)
+  rw [Pi.mul_apply, map_mul, pow_add]
+  exact norm_mul_le_of_le (hf w) (hg w)
 
 variable {C} in
 lemma IsHeightBounded.pow {m : ℕ} {f : ℂ → ℂ} (hf : C.IsHeightBounded m f) (k : ℕ) :
