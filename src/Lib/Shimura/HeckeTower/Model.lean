@@ -611,7 +611,7 @@ lemma asAlgebraHom_tauHecke_comm (h : x ∈ levelSpace π (levelGU n 𝔑)) :
   obtain ⟨⟨w, i⟩, w', j⟩ := s, s'
   have h_comm : tauHeckeOp π w i (tauHeckeOp π w' j x) =
       tauHeckeOp π w' j (tauHeckeOp π w i x) :=
-    heckeSplit_comm w.val.property w'.val.property i j (h_sph w) (h_sph w')
+    heckeSplit_comm w.val.property w'.val.property i j (h_sph w)
   rw [asAlgebraHom_tauHecke_comp h, asAlgebraHom_tauHecke_comp h, h_comm,
     apply_tauHeckeCentral_comm]
 

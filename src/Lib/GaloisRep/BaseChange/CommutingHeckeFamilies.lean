@@ -523,8 +523,7 @@ lemma isCommutingHeckeFamily_of_isLocalRetraction {N : Subgroup (Gf E n)}
   · ext ⟨v, hv⟩
     exact h_mixed j x m v
   · ext ⟨v, hv⟩
-    exact heckeSplit_comm (hu x) (hu y) m m'
-      (levelSpace_anti (h_max x) hv) (levelSpace_anti (h_max y) hv)
+    exact heckeSplit_comm (hu x) (hu y) m m' (levelSpace_anti (h_max x) hv)
 
 /-- For a retraction `(a, r)` with `L = L₀.comap r ⊓ (B ⊓ C)` and `a g ∈ B ⊓ C`, the local Hecke
 operator of an `L₀`-bi-invariant function `f` restricted to `levelSpace π L` is the operator of
