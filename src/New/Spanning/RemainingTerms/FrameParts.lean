@@ -46,9 +46,11 @@ namespace New.Filling
 
 open NumberField Matrix Module Fintype ENNReal Pointwise
 
+variable {E : Type} [Field E]
+
 section
 
-variable {E : Type} [Field E] [NumberField E]
+variable [NumberField E]
 
 /-! ## Matrices and lattices over the finite adeles -/
 
@@ -117,7 +119,7 @@ lemma exists_mul_eq_of_finAdeleMatrix_mul_eq {m n ι : Type} [Fintype m] [Fintyp
 
 end
 
-variable {E : Type} [Field E] [CMType E]
+variable [CMType E]
 
 /-- Scaling a matrix by an idele scales the lattice spanned by its columns. -/
 lemma colLattice_smul {σ ι : Type} [Fintype ι] (a : (𝔸f E)ˣ) (M : Matrix σ ι (𝔸f E)) :
