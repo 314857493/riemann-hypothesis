@@ -116,12 +116,6 @@ signs `-u`. -/
 abbrev adjointCoords : CoordChange E (.id ℂ) (homSigns u s) (homSigns s (-u)) :=
   flipCoords (E := E) (s := s) star_normNegOne_mul_self (t := u) rfl
 
-/-- On finite adelic matrices `adjointCoords` is the conjugate transpose, scaled by the integral
-unit `normNegOne` of norm `-1`. -/
-lemma adjointCoords_finEquiv_apply (x : b × n → 𝔸f E) (i : n × b) :
-    (adjointCoords E s u).finEquiv x i = (normNegOne (E := E) : Ô E) * star (x i.swap) :=
-  rfl
-
 /-- The real vector `y^ad` for `(W, U⁻)` that belongs to a real vector `y` for `(U, W)`: the image
 of `y` under the real part of `adjointCoords`. -/
 def adjointDatum (y : PairFock E u s) : PairFock E s (-u) := (adjointCoords E s u).realMap y
