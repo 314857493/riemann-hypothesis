@@ -178,19 +178,19 @@ lemma ψf_quadric_eq_mul (hψ : P.ψ = S.charOnPlaces T) {κ : Type} [Fintype κ
     Circle.coe_mul, ψf_adelicFrequency_mul hψ _ (by simp [norm_star, hβ]),
     ψf_adelicFrequency_mul hψ _ (by simp [norm_star, hβ']), h_int, div_one, eval_x]
 
-/-- Let `f` be the function on adelic vectors that is `Ψ` at `T` times the indicator of the vectors
-integral off `T`, and let `β` be hermitian. The density `normDensity f β = ∫ z, ∫ x, f x * ψf E (z
-(x* x - β) / 2)` is a product of two factors. The first is the integral of the Gauss sums of the
-standard lattice over the self-adjoint `z` for which `S.localFrequency T z`, the part of `-ϖ z` at
-`T`, is integral. The second is the density of `Ψ` at `T`, with `P.skewMeasure` the measure on skew
-elements and `P.element` of trace `1`. `P` is a place structure on `LocProd T` whose character `P.ψ`
-is `x ↦ ψf E (-x / ϖ)` (`S.charOnPlaces T`).
+/-- Let `Ψ` be measurable and `β` hermitian. Let `f` be the function on adelic vectors that is
+`Ψ` at `T` times the indicator of the vectors integral off `T`. The density
+`normDensity f β = ∫ z, ∫ x, f x * ψf E (z (x* x - β) / 2)` is a product of two factors.
+The first is the integral of the Gauss sums of the standard lattice over self-adjoint `z` for which
+`S.localFrequency T z`, the part of `-ϖ z` at `T`, is integral. The second is the density of `Ψ` at
+`T`, with `P.skewMeasure` the measure on skew elements and `P.element` of trace `1`. `P` is a place
+structure on `LocProd T` whose character `P.ψ` is `x ↦ ψf E (-x / ϖ)` (`S.charOnPlaces T`).
 
 This is a two-factor form of the factorization of the finite adelic density into local densities,
 as in Siegel–Weil theory: the density at `T` and one integral of Gauss sums, not split over the
 remaining places. -/
 lemma normDensity_indicator_eq_mul (hψ : P.ψ = S.charOnPlaces T) {κ : Type} [Fintype κ]
-    {Ψ : (κ → LocProd T) → ℝ≥0} (hΨ : Continuous Ψ) {β : 𝔸f E} (hβ : star β = β) :
+    {Ψ : (κ → LocProd T) → ℝ≥0} (hΨ : Measurable Ψ) {β : 𝔸f E} (hβ : star β = β) :
     normDensity ((intVectors (integralOff T) κ : Set (κ → 𝔸f E)).indicator
         fun x : κ → 𝔸f E ↦ Ψ (evalPlaces T ∘ x)) β =
       (∫ z : selfAdjoint (𝔸f E) in
@@ -442,7 +442,7 @@ lemma IsFillingData.enorm_normDensity_le_mul_lintegral_normFiberMeasure
     simpa using idealZeta_intAdeles_pow_le 𝔰.ϱ h_degree
   have h_card : 2 * (𝔰.ϱ + 2 * 𝔰.ϱ + 4 + 1) ≤ card 𝔰.κ := by
     simpa using show 2 * (𝔰.ϱ + 2 * 𝔰.ϱ + 4 + 1) ≤ 𝔰.k by omega
-  rw [normDensity_indicator_eq_mul hF.psi_eq hΨ hβ, eNorm_mul]
+  rw [normDensity_indicator_eq_mul hF.psi_eq hΨ.measurable hβ, eNorm_mul]
   gcongr
   · -- the integral of Gauss sums off `T`
     grw [eNorm_integral_le_lintegral_eNorm, setLIntegral_le_lintegral, ← h_zeta]
