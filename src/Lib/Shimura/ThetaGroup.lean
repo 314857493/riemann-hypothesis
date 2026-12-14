@@ -483,18 +483,14 @@ into the line through `X 0`. -/
 private lemma sum_apply_mem_span_singleton {U : H → Module.End R (N.H0 R)}
     (hU : ∀ s t : H, U s (coordSection hN t) = c s t • coordSection hN (s + t))
     (v : ↥(N.H0 R)) : (∑ l : Lg, U (-l)) v ∈ R ∙ coordSection hN 0 := by
-  -- First apply `U t` to `X l = X 0`.
-  have h_shift (l : H) (hl : l ∈ Lg) (t : H) :
-      coordSection hN (t + l) = c t (-l) • coordSection hN t :=
-    h.coordSection_add_of_mem hU hl t
   let P : End R (N.H0 R) := ∑ l : Lg, U (-l)
-  -- by `h_shift`, `P` multiplies `X t` by `∑ l, c t l ^ 2`, which is `0` for `t ∉ Lg`
-  -- (`h.sum_sq_eq_zero`); for `t ∈ Lg` the coordinate `X t` is `X 0`
+  -- By `coordSection_add_of_mem`, `P` multiplies `X t` by `∑ l, c t l ^ 2`. This vanishes
+  -- for `t ∉ Lg` by `h.sum_sq_eq_zero`. For `t ∈ Lg` the coordinate `X t` is `X 0`.
   have hP_coord (t : H) : P (coordSection hN t) ∈ R ∙ coordSection hN 0 := by
     by_cases ht : t ∈ Lg
     · simp_all [P, h.coordSection_eq_of_mem, nsmul_mem]
-    · simp_all [P, ← sq, h.sum_sq_eq_zero, ← h.neg_eq_swap t, add_comm _ t, ← Finset.sum_smul,
-        smul_smul]
+    · simp [P, hU, h.coordSection_add_of_mem hU, ← sq, h.sum_sq_eq_zero t ht,
+        ← h.neg_eq_swap t, add_comm _ t, ← Finset.sum_smul, smul_smul]
   -- the coordinates span, so the image of `P` lies in the line through `X 0`
   have h_le : span R (range (coordSection hN)) ≤ (R ∙ coordSection hN 0).comap P :=
     span_le.mpr (forall_mem_range.mpr hP_coord)

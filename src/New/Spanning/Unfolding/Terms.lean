@@ -414,10 +414,9 @@ lemma frameImage_ratToInf_mulVec (γ : S.G E) (v : InfinitePlace E) (a i : 𝔰.
     (frameImage (S.ratToInf γ v).val.val *ᵥ fun l : Fin (𝔰.ϱ + 1) ↦
         S.basisScale v a / S.basisScale v (𝔰.besselFrame l) * Φ v (y l)) i =
       S.basisScale v a / S.basisScale v i * Φ v ((frameImage γ.val.val *ᵥ y) i) := by
-  have h := congrFun (congrArg (fun z : 𝔰.BesselIndex → ℂ ↦ S.basisScale v a • z)
-    (frameImage_ratToInf_mulVec_div γ v y)) i
-  rw [← Matrix.mulVec_smul] at h
-  simpa [Pi.smul_def, smul_eq_mul, div_eq_mul_inv, mul_assoc, mul_left_comm, mul_comm] using h
+  simp only [div_mul_eq_mul_div, mul_div_assoc]
+  exact congrFun ((Matrix.mulVec_smul _ (S.basisScale v a) _).trans
+    (congrArg (S.basisScale v a • ·) (frameImage_ratToInf_mulVec_div γ v y))) i
 
 /-- The property that a norm-one pair occurs from `j` passes from a rational element γ to its
 rescaled image `S.ratToInf γ v` at any infinite place `v`. -/

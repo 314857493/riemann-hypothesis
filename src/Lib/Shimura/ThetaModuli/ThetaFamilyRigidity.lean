@@ -229,14 +229,10 @@ lemma pairing_pow_smul_adjoint (b : ℤ) (k : ℕ) {T : Over S} :
       x.lineBundle.picClass.pairing ((D.β - b) ^ k • y) z =
         x.lineBundle.picClass.pairing y ((Star.star D.β - b) ^ k • z) := by
   -- The case `k = 1` is `pairing_smul_adjoint`, and the general case is by induction on `k`.
-  set c : Pic x.groupScheme.left := x.lineBundle.picClass
-  have h_adjoint (b : ℤ) (y w : T ⟶ x.groupScheme) :
-      c.pairing ((D.β - b) • y) w = c.pairing y ((star D.β - b) • w) :=
-    pairing_smul_adjoint x b y w
   intro y z
   induction k generalizing y z with
   | zero => simp
-  | succ k ih => rw [pow_succ, mul_smul, ih, h_adjoint, pow_succ', mul_smul]
+  | succ k ih => rw [pow_succ, mul_smul, ih, pairing_smul_adjoint x b, pow_succ', mul_smul]
 
 /-! ### Pull-backs of objects -/
 
@@ -682,16 +678,11 @@ private lemma exists_isTranslationLift_of_pairing_eq_zero {S : Scheme} {w : Thet
   have h_pair : x'.lineBundle.picClass.pairing
       (SemiCartesianMonoidalCategory.toUnit x'.groupScheme ≫ z) (𝟙 x'.groupScheme) = 0 := by
     have h0 := h_ker (homMk x'.groupScheme.hom rfl) hp.schemeMap
-    have h_eq1 : hp.isGroupBaseChange.pointEquiv
-        (SemiCartesianMonoidalCategory.toUnit x'.groupScheme ≫ z) =
-        (homMk x'.groupScheme.hom rfl : (Over.map t).obj x'.groupScheme ⟶ .mk t) ≫
-          hp.isGroupBaseChange.pointEquiv z :=
-      hp.isGroupBaseChange.pointEquiv_precomp _ _
-    have h_eq2 : hp.isGroupBaseChange.pointEquiv (𝟙 x'.groupScheme) = hp.schemeMap :=
+    have h_id : hp.isGroupBaseChange.pointEquiv (𝟙 x'.groupScheme) = hp.schemeMap :=
       OverMorphism.ext (id_comp _)
     rw [hp.lineBundle_eq_pull]
     simp only [Pic.pairing, hp.isGroupBaseChange.atPoint_picClass_pull, LinearEquiv.map_add,
-      LinearEquiv.map_zero, h_eq1, h_eq2]
+      LinearEquiv.map_zero, hp.isGroupBaseChange.pointEquiv_precomp, h_id]
     exact h0
   exact exists_isTranslationLift_iff.mpr h_pair
 
@@ -751,12 +742,8 @@ lemma eq_zero_of_pairing_eq_zero {l : ℕ} [hl : Fact l.Prime] [CharP k l]
   obtain ⟨Φ, hΦ⟩ := exists_isTranslationLift_of_pairing_eq_zero hp z h_ker
   have h_pb : x'.IsPullbackAlong (t ≫ b) x := by rw [IsPullbackAlong, assoc, hb, hp]
   have h_pow_fibre : l ^ m • (SemiCartesianMonoidalCategory.toUnit (Over.mk a) ≫ z) = 0 := by
-    apply hp.isGroupBaseChange.pointEquiv.injective
-    have h_z0 : hp.isGroupBaseChange.pointEquiv
-        (SemiCartesianMonoidalCategory.toUnit (Over.mk a) ≫ z) =
-        (homMk a : Over.mk (a ≫ t) ⟶ Over.mk t) ≫ hp.isGroupBaseChange.pointEquiv z :=
-      hp.isGroupBaseChange.pointEquiv_precomp _ _
-    rw [map_nsmul, LinearEquiv.map_zero, h_z0]
+    apply hp.isGroupBaseChange.pointEquiv.map_eq_zero_iff.mp
+    rw [map_nsmul, hp.isGroupBaseChange.pointEquiv_precomp]
     exact h_pow_zero
   exact hp.isGroupBaseChange.pointEquiv.map_eq_zero_iff.mpr <|
     hx.eq_zero_of_isTranslationLift h_pb hΦ h_pow_fibre

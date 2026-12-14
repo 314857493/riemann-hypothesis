@@ -211,11 +211,9 @@ lemma lineFinFactor_congr {a a' : 𝔸f E} (ha : a ∈ Ô E) (ha' : a' ∈ Ô E)
     h_eq w (by simp)
   have h_eval_star : evalPlaces 𝔠.ramifiedPlaces (star a') = evalPlaces 𝔠.ramifiedPlaces (star a) :=
     funext fun w ↦ by simp [evalPlaces, evalAt_apply, finAdele_star_apply, h_eq]
-  have h_int {x : 𝔸f E} (hx : x ∈ Ô E) :
-      idem (conjClosure (𝔠.ramifiedPlaces : Set (FinPlace E)))ᶜ * x ∈ Ô E :=
-    idem_mul_mem_Ô.2 fun w _ ↦ mem_Ô.1 hx w
-  rw [lineFinFactor, lineFinFactor, ite_eq_left (h_int ha), ite_eq_left (h_int ha'), h_eval,
-    h_eval_star]
+  have h_int : idem (conjClosure (𝔠.ramifiedPlaces : Set (FinPlace E)))ᶜ ∈ Ô E := idem_mem_Ô _
+  rw [lineFinFactor, lineFinFactor, ite_eq_left (mul_mem h_int ha), ite_eq_left (mul_mem h_int ha'),
+    h_eval, h_eval_star]
 
 /-- The integrand of Tate's integral over the finite ideles: the finite factor times the base change
 of `𝔠.character` times the `x`-th power of the module. -/
