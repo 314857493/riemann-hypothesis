@@ -175,15 +175,15 @@ lemma New.exists_norm_le_of_isCocompact (hΓ : Γ.IsCocompact) {E : Type*} [Semi
   exact hM (γ * g) h_mem
 
 /-- If the subgroup `Γ` of `G` is cocompact (some compact set meets every orbit `Γg`), then a
-continuous function `F : G → ℂ` with `F (γ g) = F g` for `γ ∈ Γ` is integrable for every finite
-measure on `G`. -/
+continuous function `F : G → E` into a normed group with `F (γ g) = F g` for `γ ∈ Γ` is integrable
+for every finite measure on `G`. -/
 lemma New.integrable_of_isCocompact (hΓ : Γ.IsCocompact) [MeasurableSpace G]
-    [OpensMeasurableSpace G]
-    {μ : Measure G} [IsFiniteMeasure μ] {F : G → ℂ} (hF_cont : Continuous F)
-    (hF_inv : Γ.FixesLeft F) :
+    [OpensMeasurableSpace G] {μ : Measure G} [IsFiniteMeasure μ] {E : Type*}
+    [NormedAddCommGroup E] [SecondCountableTopologyEither G E] {F : G → E}
+    (hF_cont : Continuous F) (hF_inv : Γ.FixesLeft F) :
     Integrable F μ := by
   obtain ⟨M, hM⟩ := exists_norm_le_of_isCocompact hΓ hF_cont hF_inv
-  exact .of_bound (by fun_prop) M (.of_forall hM)
+  exact .of_bound hF_cont.aestronglyMeasurable M (.of_forall hM)
 
 /-- If `Γ ≤ G` and `Δ ≤ H` are cocompact (some compact set meets every orbit of left
 multiplication), then `Γ × Δ` is cocompact in `G × H`. -/

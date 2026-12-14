@@ -863,6 +863,65 @@ lemma exists_isStdMinorFamily_of_isEmpty {Φ J m : Type} [Fintype m] [IsEmpty m]
       simpa [alternant, columnWeight, univ_eq_empty, Subsingleton.elim _ t, single_apply] using
         Function.ne_iff.mp h_ne
 
+/-- The character identity passes from the families `I γ` on the other rows to the bordered family.
+The branching rule `alternant_succ` at the row `y` writes the alternant of `columnWeight τ h` as
+`± ∏ (x a - x y)` times the sum, over the `γ` interlacing it, of `x y ^ |γ|` times the alternant
+of the weight lowered by `γ` in the other rows; for the zero weight only `γ = 0` occurs. The
+lowered weight is that of `k γ` (`h_weight`), and `lift γ` multiplies the product over the entries
+by `x y ^ |γ|` (`h_monomial`). So the identity for `I γ` (`h_char`) gives the two sides term by
+term in `γ`. -/
+private lemma character_bordering_sigma {Φ J m : Type} [DecidableEq m] [Fintype J]
+    [Subsingleton Φ] {c : m → Φ} {τ : J → Φ} {h : J → ℕ} (y : m)
+    {k : interlacing ((columnWeight τ h).curry (c y)) → J → ℕ}
+    {ι : interlacing ((columnWeight τ h).curry (c y)) → Type} [∀ γ, Fintype (ι γ)]
+    {I : ∀ γ, ι γ → ColoredTableau (c ∘ (↑) : {a : m // a ≠ y} → Φ) τ (k γ)}
+    {lift : ∀ γ, ColoredTableau (c ∘ (↑) : {a : m // a ≠ y} → Φ) τ (k γ) → ColoredTableau c τ h}
+    (h_weight : ∀ γ : interlacing ((columnWeight τ h).curry (c y)),
+      columnWeight τ h = γ.val.mapDomain (fun n : ℕ ↦ (c y, n)) + columnWeight τ (k γ))
+    (h_monomial : ∀ (γ : interlacing ((columnWeight τ h).curry (c y)))
+      (T : ColoredTableau (c ∘ (↑) : {a : m // a ≠ y} → Φ) τ (k γ)) (x : m → ℂ),
+      (∏ j : J, ∏ s : Fin (h j), x (lift γ T j s)) =
+        x y ^ γ.val.degree * ∏ j : J, ∏ s : Fin (k γ j), x (T j s))
+    (h_char : ∀ (γ : interlacing ((columnWeight τ h).curry (c y)))
+      (t : Φ) (N : ℕ) (e : Fin N ≃ {a : m // a ≠ y}) (x : {a : m // a ≠ y} → ℂ),
+      (∑ i : ι γ, ∏ j : J, ∏ s : Fin (k γ j), x (I γ i j s)) * alternant (x ∘ e) 0 =
+        alternant (x ∘ e) fun n : ℕ ↦ columnWeight τ (k γ) (t, n))
+    (t : Φ) (N : ℕ) (e : Fin N ≃ m) (x : m → ℂ) :
+    (∑ i : Sigma ι, ∏ j : J, ∏ s : Fin (h j), x (lift i.fst (I i.fst i.snd) j s)) *
+        alternant (x ∘ e) 0 =
+      alternant (x ∘ e) fun n : ℕ ↦ columnWeight τ h (t, n) := by
+  -- Both sides obey the same recursion `alternant_succ` in the row `y`.
+  rcases N with _ | N
+  · exact nomatch e.symm y
+  have h_only : interlacing 0 = {0} := by simp [interlacing]
+  obtain rfl : t = c y := Subsingleton.elim t (c y)
+  -- Write both weights as finitely supported functions, the form that `alternant_succ` takes.
+  change _ * alternant (x ∘ e) ⇑(0 : ℕ →₀ ℕ) =
+    alternant (x ∘ e) ⇑((columnWeight τ h).curry (c y))
+  -- Expand both alternants at the index of `y`; the common factor `± ∏ (x a - x y)` cancels and
+  -- the two sums over `γ` are compared term by term.
+  rw [alternant_succ _ (antitone_columnWeight_curry τ h (c y)) (e.symm y),
+    ← (interlacing _).sum_coe_sort, alternant_succ 0 antitone_const (e.symm y),
+    h_only, mul_left_comm, Fintype.sum_sigma, univ.sum_mul]
+  congr with γ
+  -- For each `γ` use the identity for the other rows, enumerated by `e` with `y` left out.
+  let e' : Fin N ≃ {a : m // a ≠ y} :=
+    .optionSubtype _ ⟨(finSuccEquiv' (e.symm y)).symm.trans e, e.apply_symm_apply y⟩
+  have h_rest := h_char γ (c y) N e' fun a ↦ x a
+  -- `e'` is `e` composed with the embedding that skips the index of `y`.
+  have h_e' : (fun a : {a : m // a ≠ y} ↦ x a) ∘ e' =
+      (x ∘ e) ∘ (e.symm y).succAbove := by
+    simp [funext_iff, e', finSuccEquiv'_symm_some]
+  rw [h_e'] at h_rest
+  -- The weight lowered by `γ` is that of `k γ` (`h_weight γ`), and a lift adds `x y ^ |γ|` to the
+  -- product over the entries (`h_monomial`); so both sides are `x y ^ |γ|` times the sides of
+  -- `h_rest`.
+  have h_lowered : (⇑((columnWeight τ h).curry (c y)) - ⇑γ.val) =
+      fun n : ℕ ↦ columnWeight τ (k γ) (c y, n) := by
+    simp [funext_iff, h_weight γ, Prod.mk_right_injective]
+  rw [h_lowered, ← h_rest]
+  simp [h_monomial, ← univ.mul_sum, mul_assoc]
+
 /-- Take finitely many rows coloured by `c`, and finitely many columns `j` of colour `τ j` and
 height `h j`. Then there is a finite type `ι` and a family `I` of fillings indexed by it that is
 standard in the sense of `IsStdMinorFamily`. Each `I i` gives column `j` an `h j`-tuple of rows of
@@ -900,44 +959,13 @@ lemma exists_isStdMinorFamily {Φ J m : Type} [Fintype m] [Fintype J] (c : m →
     fun γ ↦ ih _ h_fewer (c ∘ (↑) : {a : m // a ≠ y} → Φ) (k γ) rfl
   choose ι hι_fintype I hI using h_family
   refine ⟨Sigma ι, inferInstance, fun i ↦ lift i.fst (I i.fst i.snd), fun R _ ↦ ?_,
-    fun R _ ↦ ?_, ?_⟩
+    fun R _ ↦ ?_, fun t N e x ↦ ?_⟩
   · exact linearIndependent_of_hasLeadingTerm (p := fun γ i ↦ minorProduct R (lift γ (I γ i)))
       (fun γ i ↦ h_lift γ (I γ i) R) fun γ ↦ (hI γ).linearIndependent R
   · exact nabla_le_span_of_hasLeadingTerm (p := fun γ i ↦ minorProduct R (lift γ (I γ i)))
       h_weight (fun γ i ↦ minorProduct_mem_nabla (lift γ (I γ i)))
       (fun γ i ↦ h_lift γ (I γ i) R) fun γ ↦ (hI γ).nabla_le_span R
-  · -- The character: both sides obey the same recursion `alternant_succ` in the row `y`.
-    intro _ t N e x
-    rcases N with _ | N
-    · exact nomatch e.symm y
-    have h_only : interlacing 0 = {0} := by simp [interlacing]
-    obtain rfl : t = c y := Subsingleton.elim t (c y)
-    -- Write both weights as finitely supported functions, the form that `alternant_succ` takes.
-    change _ * alternant (x ∘ e) ⇑(0 : ℕ →₀ ℕ) =
-      alternant (x ∘ e) ⇑((columnWeight τ h).curry (c y))
-    -- Expand both alternants at the index of `y`; the common factor `± ∏ (x a - x y)` cancels and
-    -- the two sums over `γ` are compared term by term.
-    rw [alternant_succ _ (antitone_columnWeight_curry τ h (c y)) (e.symm y),
-      ← (interlacing _).sum_coe_sort, alternant_succ 0 antitone_const (e.symm y),
-      h_only, mul_left_comm, Fintype.sum_sigma, univ.sum_mul]
-    congr with γ
-    -- For each `γ` use the identity for the other rows, enumerated by `e` with `y` left out.
-    let e' : Fin N ≃ {a : m // a ≠ y} :=
-      .optionSubtype _ ⟨(finSuccEquiv' (e.symm y)).symm.trans e, e.apply_symm_apply y⟩
-    have h_rest := (hI γ).character (c y) N e' fun a ↦ x a
-    -- `e'` is `e` composed with the embedding that skips the index of `y`.
-    have h_e' : (fun a : {a : m // a ≠ y} ↦ x a) ∘ e' =
-        (x ∘ e) ∘ (e.symm y).succAbove := by
-      simp [funext_iff, e', finSuccEquiv'_symm_some]
-    rw [h_e'] at h_rest
-    -- The weight lowered by `γ` is that of `k γ` (`h_weight γ`), and a lift adds `x y ^ |γ|` to the
-    -- product over the entries (`h_monomial`); so both sides are `x y ^ |γ|` times the sides of
-    -- `h_rest`.
-    have h_lowered : (⇑((columnWeight τ h).curry (c y)) - ⇑γ.val) =
-        fun n : ℕ ↦ columnWeight τ (k γ) (c y, n) := by
-      simp [funext_iff, h_weight γ, Prod.mk_right_injective]
-    rw [h_lowered, ← h_rest]
-    simp [h_monomial, ← univ.mul_sum, mul_assoc]
+  · exact character_bordering_sigma y h_weight h_monomial (fun γ ↦ (hI γ).character) t N e x
 
 end New.GL
 
