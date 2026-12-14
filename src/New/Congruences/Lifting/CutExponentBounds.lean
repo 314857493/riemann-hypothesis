@@ -607,7 +607,7 @@ lemma SidePairing.isScaledCupCoboundary_of_cut_windows {cut : k.Letter → Prop}
       le_of_not_gt fun ha_lt ↦ (hl_nearest i).not_cut a ⟨ha_pos, ha_lt⟩ ha_cut⟩
   have h_kill (i : k.Letter) (hi : cut i) : h.tateDualSide.KillsCokernel i κ (s i) := by
     refine killsCokernel_of_isKillingCut h_sizes (fun j w hw ↦ ?_) (h_killing i hi)
-    have h_near := tateDualSide_jump_near h (hU j) (hU' j) hw
+    have h_near := tateDualSide_jump_near h (h_window j) hw
     simp only [abs_eq_max_neg] at h_near
     omega
   -- The standard points of a side `R`; they also have the depth that a plain cut asks.

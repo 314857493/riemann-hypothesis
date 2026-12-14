@@ -66,7 +66,9 @@ abbrev FitsWindows (η : ℕ) (ε : ℤˣ) (b W : ℕ) (U : Finset ℤ) : Prop :
     ((ε : ℤ) = -1 ∧ b ≤ -u ∧ -u ≤ b + W)
 
 /-- The sets `V` and `V'` lie in the low window `[-η, η]` and in opposite far windows: `V` in
-`-ε [b, b + W]` and `V'` in `ε [b, b + W]`. -/
+`-ε [b, b + W]` and `V'` in `ε [b, b + W]`. This is the condition on the jumps of two paired sides
+at a letter: their far jumps lie in opposite far windows, so that the jumps `-(v + v') - 1` of the
+Tate dual side stay near `0`, `b` and `-b`. -/
 def FitsOppositeWindows (η : ℕ) (ε : ℤˣ) (b W : ℕ) (V V' : Finset ℤ) : Prop :=
   FitsWindows η (-ε) b W V ∧ FitsWindows η ε b W V'
 

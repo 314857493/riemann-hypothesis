@@ -255,7 +255,7 @@ lemma KummerChart.crysCocycles_le_cupOrthogonal_of_no_small_neg_jump [Topologica
     PairingSide.killsCokernel_of_isUnramified 0 a (by simpa using h_le) hk hp
   have tateDual_le (i : k.Letter) : ∀ u ∈ P.tateDualSide.jumpSet i, u ≤ ((p - 3) * a : ℕ) :=
     fun u hu ↦ by
-      have h_near := PairingSide.tateDualSide_jump_near P (hU i).1 (hU i).2 hu
+      have h_near := PairingSide.tateDualSide_jump_near P (hU i) hu
       simp only [abs_eq_max_neg] at h_near
       have h_bound := h_height i
       -- The gap around zero excludes the nonzero multiple p itself.
@@ -564,7 +564,7 @@ private lemma TameChart.isScaledCupCoboundary_of_isKilledBy (d : TameChart Γ)
   have tateDual_le (i : d.Letter) :
       ∀ u ∈ P.tateDualSide.jumpSet i, u ≤ (b + η + max η W : ℕ) := by
     intro u hu
-    have h_near := PairingSide.tateDualSide_jump_near P (h_windows i).1 (h_windows i).2 hu
+    have h_near := PairingSide.tateDualSide_jump_near P (h_windows i) hu
     simp only [abs_eq_max_neg] at h_near
     omega
   have cost_le {n : ℕ} (hn : n ≤ N * N + N) : r ^ 2 * (n + 1) ≤ r ^ 2 * (N + 1) ^ 2 :=
