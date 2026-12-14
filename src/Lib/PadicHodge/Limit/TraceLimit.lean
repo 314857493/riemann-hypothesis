@@ -880,9 +880,7 @@ private lemma sum_coeff_smul_groupRingHom_eq_zero (h : IsTraceLimit r A F a ρ) 
         lTensor Amax ((Q θ x).coeff N • applyVec (u₁ θ x) v) (Y θ N) = 0 :=
       periodTensorMap_injective ((hM₁ θ x v).trans (map_zero _).symm)
     have h_read_x := lift_lsmul_sum_lTensor (n := n) (hq θ) (hu₁ θ x) (Y θ) (Q θ x) v f
-    rw [hMx, map_zero] at h_read_x
-    rw [zero_mulVec]
-    exact h_read_x.symm
+    simpa only [hMx, map_zero, zero_mulVec] using h_read_x.symm
   · -- For `r` the weighted sum does not depend on `θ`.
     have h_indep :
         ∑ N ∈ range n, lTensor Amax (P.coeff N • applyVec (u₀ θ) v) (Y θ N) =
