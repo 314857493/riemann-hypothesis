@@ -616,9 +616,8 @@ lemma rankInner_eq_tauCeti [Fintype k] [DecidableEq k] (n : ℕ) (F H : Hall k) 
   exact congrArg (· / _) <| Finset.sum_congr rfl fun _ _ ↦ by
     rw [hallEquiv_apply, hallEquiv_apply, simClassEquiv_symm_ofEnd]; rfl
 
-variable [Finite k] (n : ℕ) (X A B : Hall k) [Fintype ι]
+variable [Fintype ι]
 
-omit [Finite k] in
 /-- The pairing `New.Hall.rankInner` in rank `dim V` is the mean over the automorphisms of `V`. -/
 lemma rankInner_eq_classInner_simClassOf :
     rankInner (finrank k V) F H =
@@ -629,7 +628,6 @@ lemma rankInner_eq_classInner_simClassOf :
   congr!
   all_goals exact (Quot.sound ⟨_, rfl⟩).symm
 
-omit [Finite k] in
 /-- For class functions F, H on matrices over the finite field k, the average over GL_ι(k) of
 conj F(g) · H(g) is the inner product `New.Hall.rankInner` of F and H in rank |ι|. -/
 lemma classInner_evalGL [DecidableEq ι] :
@@ -638,14 +636,12 @@ lemma classInner_evalGL [DecidableEq ι] :
     finMean_equiv Matrix.GeneralLinearGroup.toLin.toEquiv]
   rfl
 
-omit [Finite k] in
 private lemma hallEquiv_skew [Fintype k] [DecidableEq k] (d : ℕ) (F H : Hall k) :
     hallEquiv (skew d F H) = TauCeti.HallAlgebra.mulAdjoint d (hallEquiv F) (hallEquiv H) :=
   funext fun _ ↦ by
     simp only [hallEquiv_apply, skew, TauCeti.HallAlgebra.mulAdjoint_apply, rankInner_eq_tauCeti,
       hallEquiv_blockAverage, Equiv.apply_symm_apply]
 
-omit [Finite k] in
 /-- Cuspidality is preserved by the equivalence with Tau Ceti's Hall algebra. -/
 lemma isCuspidal_iff_tauCeti [Fintype k] : F.IsCuspidal ↔ (hallEquiv F).IsCuspidal := by
   rw [IsCuspidal, TauCeti.HallAlgebra.isCuspidal_iff]
@@ -655,18 +651,6 @@ lemma isCuspidal_iff_tauCeti [Fintype k] : F.IsCuspidal ↔ (hallEquiv F).IsCusp
   fun h a b ha hb ↦ by
     simpa [← hallEquiv_blockAverage] using
       h (simClassEquiv a) (simClassEquiv b) (by simpa using ha) (by simpa using hb)⟩
-
-/-- `Hall k` is the space of complex functions on similarity classes of matrices over the finite
-field k, with product given by parabolic induction. In it, `rankInner n (A * B) X`, the
-GL_n(k)-average of conj(A * B)·X, equals ∑_{p+q=n} `rankInner p A (skew q B X)`. Here `skew q B X`
-sends a class a to the GL_q(k)-average over b of conj B(b) times the block average of X at (a,
-b). -/
-lemma rankInner_mul_eq_sum_skew :
-    rankInner n (A * B) X =
-      ∑ p ∈ HasAntidiagonal.antidiagonal n, rankInner p.1 A (skew p.2 B X) := by
-  let := Classical.decEq k; let := Fintype.ofFinite k
-  simpa only [rankInner_eq_tauCeti, hallEquiv_mul, hallEquiv_skew] using
-    TauCeti.HallAlgebra.rankInner_mul_eq_sum_mulAdjoint n (hallEquiv A) (hallEquiv B) (hallEquiv X)
 
 end InductionMean
 
