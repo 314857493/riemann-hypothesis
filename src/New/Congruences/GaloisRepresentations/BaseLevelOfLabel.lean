@@ -262,10 +262,8 @@ lemma toSmoothForm_mem_levelSpace_componentOn (y : O.FormV) :
   -- It suffices that `k₀` and `k` have the same reduction at each place `O.placeAt j`.
   refine levelSpace_levelOf_apply y.property k₀ _ (funext fun j ↦ ?_)
   have h_eq : atPlace (O.placeAt j) (k₀ : Gf D.E n) = atPlace (O.placeAt j) (k : Gf D.E n) := by
-    -- Splitting the range of `O.placeAt` would hide that `O.placeAt j` lies in it.
-    simp only [toFinset_range, Finset.coe_image, Finset.coe_univ, image_univ, atPlace_componentOn,
-      mem_union, mem_range, exists_apply_eq_apply, star_preimage, mem_star, Sum.exists,
-      Sum.elim_inl, Sum.elim_inr, true_or, ↓reduceIte, k₀]
+    have hj : O.placeAt j ∈ O.places.toFinset := Set.mem_toFinset.mpr (Set.mem_range_self j)
+    exact (atPlace_componentOn ..).trans (ite_eq_left (Or.inl hj))
   exact (stdLevel.reduceAt _).div_mem_ker_iff.1 (reduceAt_eq_one_of_atPlace (by
     simp only [SubgroupClass.coe_div, Subgroup.coe_inclusion, _root_.map_div, h_eq, div_self']))
 
