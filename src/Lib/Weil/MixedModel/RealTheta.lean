@@ -321,13 +321,11 @@ lemma realVec_realMatrix_mulVec (y : InfinitePlace E × p → ℂ) :
 
 section
 
-variable {E : Type _} [Field E] [NumberField E] {n p : Type _} [Fintype n] [Fintype p]
-  [DecidableEq p] (A : Matrix n p (𝔸 E))
-  (hA : ∀ w : InfinitePlace E, (A.map (evalInf w))ᴴ * A.map (evalInf w) = 1)
+variable (hA : ∀ w : InfinitePlace E, (A.map (evalInf w))ᴴ * A.map (evalInf w) = 1)
 
 include hA
 
-omit [Fintype p] in
+omit [WeilData E] [DecidableEq n] [Fintype p] in
 /-- If the columns of `A` are orthonormal at each infinite place, so are those of `realMatrix A`. -/
 lemma conjTranspose_realMatrix_mul_self :
     (realMatrix A)ᴴ * realMatrix A = 1 := by
@@ -338,6 +336,7 @@ lemma conjTranspose_realMatrix_mul_self :
     show (fun w ↦ (A.map (evalInf w))ᴴ * A.map (evalInf w)) = 1 from funext hA,
     blockDiagonal_one, submatrix_one _ Prod.swap_injective]
 
+omit [WeilData E] [DecidableEq n] in
 /-- If `A` has orthonormal columns at the infinite places, then multiplication by `realMatrix A`
 keeps the Gaussian `realVac`. -/
 lemma realVac_realMatrix_mulVec (y : InfinitePlace E × p → ℂ) :
@@ -345,6 +344,7 @@ lemma realVac_realMatrix_mulVec (y : InfinitePlace E × p → ℂ) :
   rw [realVac, realVac, star_mulVec_dotProduct, mulVec_mulVec,
     conjTranspose_realMatrix_mul_self A hA, one_mulVec]
 
+omit [DecidableEq n] [WeilData E] in
 /-- If `A` has orthonormal columns at the infinite places and as many rows as columns, then
 multiplication by `realMatrix A` preserves the measure `normalizedVolume`. -/
 lemma measurePreserving_realMatrix_mulVec (h_card : card n = card p) :
@@ -493,8 +493,8 @@ lemma IsAdapted.map_projReal_eq_integral_frameAt {g : G E s} {t : GL p (𝔸 E)}
         realVac :=
     realCoordSum (realSigns_comp_split signs_comp_refl)
   obtain ⟨h_int', h_outer⟩ :=
-    ((measurePreserving_realMatrix_mulVec _ hg.left h_card).comp outer.measurePreserving_equiv).fubini
-      h_int
+    ((measurePreserving_realMatrix_mulVec _ hg.left h_card).comp
+      outer.measurePreserving_equiv).fubini h_int
   rw [show S (V.projReal f) = ∫ y, realVac y • S (V.ϱ (realVec y) f) ∂normalizedVolume _ from
     V.map_integrated_eq_integral_realVec Fock.vacVector f S]
   refine h_outer.symm.trans ((inner.measurePreserving_equiv.integral_integral_comp
