@@ -491,7 +491,7 @@ lemma schurJet_jetSeries_eq_kernelForm (c : ℂ) (g : Gf E Unit) (h : Gf E n)
   have h_boxes : boxes X.descentPair.columnCount (card n) = ∑ τ : InfinitePlace E,
     X.rowLength τ := by
     simp [boxes, DescentPair.columnCount, mixedWeight, Pi.single_apply, X.one_lt_card]
-  rw [schurJet_jetSeries_eq_smul X.isLiftWeight c, h_boxes, smul_mulVec]
+  rw [schurJet_jetSeries_eq_smul X.isLiftWeight.1 c, h_boxes, smul_mulVec]
   rfl
 
 end LValueData

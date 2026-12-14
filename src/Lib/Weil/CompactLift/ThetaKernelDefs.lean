@@ -235,31 +235,25 @@ private lemma of_sum_mul_mul_eq_transpose_mul_transpose {R : Type*} [CommSemirin
   ext b c
   simp only [of_apply, Matrix.mul_apply, transpose_apply, Finset.mul_sum, mul_comm]
 
-section
-
-variable {E n n' : Type} [Field E] [NumberField E] [Fintype n] [Fintype n']
-  {κ : InfinitePlace E → ℕ → ℕ} (hκ : FitsRanks (fun _ ↦ n) (fun _ ↦ n') κ)
-
-include hκ
-
 /-- When the diagram fits both ranks, applying a ring homomorphism to a Schur jet entry
 amounts to applying it to the coefficients of the power series. -/
-lemma map_schurJet {R S : Type} [CommRing R] [CommRing S] (i' : WeylIndex n' κ) (i : WeylIndex n κ)
-    (φ : R →+* S) (F : MvPowerSeries (InfinitePlace E × n' × n) R) :
+lemma map_schurJet {E n n' : Type} [Field E] [NumberField E] [Fintype n] [Fintype n']
+    {κ : InfinitePlace E → ℕ → ℕ} (hκ : FitsRanks (fun _ ↦ n) (fun _ ↦ n') κ) {R S : Type}
+    [CommRing R] [CommRing S] (i' : WeylIndex n' κ) (i : WeylIndex n κ) (φ : R →+* S)
+    (F : MvPowerSeries (InfinitePlace E × n' × n) R) :
     φ (schurJet κ F i' i) = schurJet κ (F.map φ) i' i := by
   classical
   simp [schurJet, map_jetPairing, map_schur hκ]
 
 /-- When the diagram fits both ranks, evaluating `schurCoeffPoly A ξ` at z gives Aᵀ S_κ(z) ξ,
 where z_τ has entries z(τ, b, c). -/
-lemma eval_schurCoeffPoly (z : InfinitePlace E × n' × n → ℂ) (A : WeylIndex n' κ → ℂ)
-    (ξ : WeylIndex n κ → ℂ) :
+lemma eval_schurCoeffPoly {E n n' : Type} [Field E] [NumberField E] [Fintype n] [Fintype n']
+    {κ : InfinitePlace E → ℕ → ℕ} (hκ : FitsRanks (fun _ ↦ n) (fun _ ↦ n') κ)
+    (z : InfinitePlace E × n' × n → ℂ) (A : WeylIndex n' κ → ℂ) (ξ : WeylIndex n κ → ℂ) :
     eval z (schurCoeffPoly A ξ) =
       A ⬝ᵥ schur κ (fun τ : InfinitePlace E ↦ of fun (b : n') (c : n) ↦ z ⟨τ, b, c⟩) *ᵥ ξ := by
   classical
   simp [schurCoeffPoly, dotProduct, mulVec, map_schur hκ]
-
-end
 
 section LiftWeight
 
@@ -335,10 +329,10 @@ lemma isHomogeneous_schur {Φ : Type} [Fintype Φ] [DecidableEq Φ] {κ : Φ →
       MvPolynomial (Φ × n' × n) ℂ).IsHomogeneous (boxes κ (card n')) :=
   isHomogeneous_iff_aeval_smul_X.2 fun c _ ↦ aeval_smul_X_schur h_fits c i' i
 
-/-- Assume `IsLiftWeight n n' κ eb e`. Scaling the variables of the Taylor series of f by `c`
-multiplies its Schur jet matrix by `c` to the number of boxes in the columns of height below
+/-- If the ranks fit `κ` (`New.FitsRanks`), scaling the variables of the Taylor series of `f` by
+`c` multiplies its Schur jet matrix by `c` to the number of boxes in the columns of height below
 `card n'`. -/
-lemma schurJet_jetSeries_eq_smul (hκ : IsLiftWeight n n' κ eb e) (c : ℂ)
+lemma schurJet_jetSeries_eq_smul (hκ : FitsRanks (fun _ ↦ n) (fun _ ↦ n') κ) (c : ℂ)
     (f : 𝒮 ((stdSpace E n).hom (stdSpace E n'))) :
     schurJet κ (jetSeries ((stdSpace E n).hom (stdSpace E n')) c f) =
       c ^ boxes κ (Fintype.card n') •
@@ -346,7 +340,7 @@ lemma schurJet_jetSeries_eq_smul (hκ : IsLiftWeight n n' κ eb e) (c : ℂ)
   -- An entry of the jet matrix is the theta functional at the Fock vector of an entry of
   -- `schur κ (c • z)`, and `c` comes out of that entry.
   ext i' i
-  simp [schurJet, aeval_smul_X_schur hκ.1 c, aeval_X_left_apply]
+  simp [schurJet, aeval_smul_X_schur hκ c, aeval_X_left_apply]
 
 /-- The theta function of a Schur coefficient is a matrix coefficient of the jet matrix. Assume
 `IsLiftWeight n n' κ eb e`, and let the characters `a`, `b` have weights `ea`, `eb`, with ψ, ψ' the
@@ -370,7 +364,7 @@ lemma theta_pairWeil_schurCoeffPoly (hκ : IsLiftWeight n n' κ eb e) (c : ℂ) 
             conjWeylRep κ e x ξ) := by
   -- The real parts act on the polynomial through `A` and `ξ`, the finite parts act on `f`, and the
   -- theta functional of a polynomial tensored with a datum is a jet of its Taylor series.
-  rw [pairWeil_integrated_all, realPairWeil_schurCoeffPoly hκ, schurJet_jetSeries_eq_smul hκ c]
+  rw [pairWeil_integrated_all, realPairWeil_schurCoeffPoly hκ, schurJet_jetSeries_eq_smul hκ.1 c]
   simp [conjWeylRep, dotProduct_mulVec, ↓dotProduct_schurJet_mulVec, -mulVec_mulVec, smul_mulVec,
     aeval_X_left_apply]
 
