@@ -702,11 +702,10 @@ lemma IsResolutionProduct.jetSeries_translate {F : 𝒮 V} [hV : V.IsStd]
           (resolutionFormCoeff (b / P.areaScale * c) w i ⬝ᵥ z) := by
     rw [hF.entireTheta_translate]
     refine prod_congr rfl fun i _ ↦ congrArg _ ?_
-    rw [map_smul, smul_eq_mul, resolutionLinearForm_apply_eq_dotProduct, dotProduct, dotProduct,
-      mul_sum]
-    refine sum_congr rfl fun y _ ↦ ?_
-    simp only [resolutionFormCoeff]
-    split_ifs <;> ring
+    rw [resolutionLinearForm_apply_eq_dotProduct, dotProduct_smul, ← smul_dotProduct]
+    congr 1
+    funext y
+    simp [resolutionFormCoeff, mul_ite, mul_assoc, mul_left_comm]
   have hf : ∀ i : I × n, Differentiable ℂ (f i) := hF.differentiable
   exact jetSeries_eq_prod_of_entireTheta_smul (rho_finVec_mem_finitePart _ hF.mem_finitePart)
     (fun i ↦ by fun_prop) h_prod
