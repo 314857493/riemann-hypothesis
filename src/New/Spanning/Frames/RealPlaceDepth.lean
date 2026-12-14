@@ -488,6 +488,32 @@ lemma RealPlaceSizes.smul_mem_closePairs (hρ : ρ ≤ L) {i : ℕ}
         rw [div_lt_one (by positivity)]
         linarith [le_self_pow₀ (a := L) (by linarith) four_ne_zero]
 
+/-- For `L ≥ 4`, the volume of `ℂ²` disintegrates along the quadratic form into an s-finite kernel
+whose mass on the box of side `L ^ j` is at most `(L ^ 2) ^ (2 * (j + 1))`: the sphere density at
+radius `L ^ j` is `4 π² L ^ (2 j)`, and `4 π² ≤ L ^ 4` for `L ≥ 4`. -/
+lemma exists_blockKernel_complex (h4 : 4 ≤ L) :
+    ∃ l : Kernel (skewAdjoint ℂ) (Fin 2 → ℂ),
+      IsSFiniteKernel l ∧
+      complexPlace.IsDisintegration volume (1 : Matrix (Fin 2) (Fin 2) ℂ) l ∧
+      ∀ (β : skewAdjoint ℂ) (j : ℕ),
+        l β {w : Fin 2 → ℂ | ∀ i : Fin 2, ‖w i‖ ≤ L ^ j} ≤
+          (ENNReal.ofReal L ^ 2) ^ (2 * (j + 1)) := by
+  obtain ⟨l, h_finite, h_dis, h_mass⟩ :=
+    exists_isDisintegration_le_sphereDensity (κ := Fin 2) (by simp)
+  refine ⟨l, h_finite, h_dis, fun β j ↦ (h_mass β (L ^ j)).trans ?_⟩
+  have h_one : 1 ≤ L ^ j := one_le_pow₀ (by linarith)
+  have h_sphere : sphereDensity 2 (2 * (L ^ j) ^ 2) ≤ (L ^ 2) ^ (2 * (j + 1)) :=
+    calc sphereDensity 2 (2 * (L ^ j) ^ 2) = 4 * π ^ 2 * (L ^ j) ^ 2 := by
+          simp only [sphereDensity]
+          norm_num
+          ring
+      _ ≤ L ^ 2 * L ^ 2 * (L ^ j) ^ 4 := by
+          gcongr
+          exacts [by nlinarith, pi_le_four.trans h4, by norm_num]
+      _ = (L ^ 2) ^ (2 * (j + 1)) := by ring
+  rw [← ENNReal.ofReal_pow (by linarith), ← ENNReal.ofReal_pow (by positivity)]
+  exact ENNReal.ofReal_le_ofReal h_sphere
+
 /-- The gauge of scale `L ≥ ρ` for the place datum at `ℂ`: a number has size `j` if its modulus is
 at most `L ^ j`, and the constant whose powers bound moduli and volumes is the field `loss`, equal
 to `L²`. -/
@@ -537,23 +563,7 @@ def RealPlaceSizes.gauge (hρ : ρ ≤ L := by rfl) : Gauge hF.complexData := by
         ring_nf
         bound
       two_mul_blockRank_le := by simp [hk, PlaceData.blockRank]
-      exists_blockKernel := by
-        -- the spheres of ℂ² have mass at most `4 π² L ^ (2 j)` in size `j`
-        obtain ⟨l, h_finite, h_dis, h_mass⟩ :=
-          exists_isDisintegration_le_sphereDensity (κ := Fin 2) (by simp)
-        refine ⟨l, h_finite, h_dis, fun β j ↦ (h_mass β (L ^ j)).trans ?_⟩
-        have h_one : 1 ≤ L ^ j := one_le_pow₀ (by linarith)
-        have h_sphere : sphereDensity 2 (2 * (L ^ j) ^ 2) ≤ (L ^ 2) ^ (2 * (j + 1)) :=
-          calc sphereDensity 2 (2 * (L ^ j) ^ 2) = 4 * π ^ 2 * (L ^ j) ^ 2 := by
-                simp only [sphereDensity]
-                norm_num
-                ring
-            _ ≤ L ^ 2 * L ^ 2 * (L ^ j) ^ 4 := by
-                gcongr
-                exacts [by nlinarith, pi_le_four.trans h4, by norm_num]
-            _ = (L ^ 2) ^ (2 * (j + 1)) := by ring
-        rw [← ENNReal.ofReal_pow (by linarith), ← ENNReal.ofReal_pow (by positivity)]
-        exact ENNReal.ofReal_le_ofReal h_sphere
+      exists_blockKernel := exists_blockKernel_complex h4
       exists_commonBound x _ y _ := hF.exists_isCommonBound hρ (fun _ ↦ rfl) x y }
 
 /-! ### Lengths and the depth at the complex place -/
