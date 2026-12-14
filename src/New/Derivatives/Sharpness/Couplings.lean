@@ -295,7 +295,7 @@ lemma norm_couplingSubst_le_one {n : ℕ} {δ : Fin (n + 1) → ℂ_[p]}
 `G(z', z'') = F(z' + z'') ∏_(c ≠ 0) F(δ_c z')` in two copies `z'`, `z''` of the variables. Only the
 first factor involves `z''`, so if `∂_x F = L F`, then the derivative of `G` in `z''_x` is
 `L(z' + z'') G`. -/
-lemma pderiv_prod_copySubst_couplingSubst {X R : Type} [Fintype X] [CommRing R] {n : ℕ}
+lemma pderiv_prod_copySubst_couplingSubst {X R : Type} [CommRing R] {n : ℕ}
     {δ : Fin (n + 1) → R} (hδ : δ 0 = 1) {F L : MvPowerSeries X R} {x : X}
     (hF : pderiv x F = L * F) :
     pderiv (x, 1) (∏ c : Fin (n + 1), copySubst (couplingSubst δ c) F) =
@@ -322,7 +322,7 @@ lemma monomial_mul_prod_X_partner {R : Type*} [CommSemiring R] (pr : ℕ → Φ 
 unit and `Ξ(0) = 0`, let `δ 0 = 1` and let `G = F(z' + z'') ∏_(c ≠ 0) F(δ_c z')` in two copies `z'`,
 `z''` of the variables. Differentiating `G` in the variables `z''_(t i)`, `i ∈ T`, gives
 `κ ^ #T g G` with `g` integral and `g(z', 0) ≡ ∏ ∂_(t i) Ξ` modulo the maximal ideal. -/
-lemma exists_jet_prod_copySubst_couplingSubst {X ι : Type} [Fintype X] {κ : ℂ_[p]} (hκ : 1 < ‖κ‖)
+lemma exists_jet_prod_copySubst_couplingSubst {X ι : Type} {κ : ℂ_[p]} (hκ : 1 < ‖κ‖)
     {W Ξ : MvPowerSeries X (valRingCp p)} (hW : IsUnit W) (hΞ : Ξ.constantCoeff = 0)
     {F : MvPowerSeries X ℂ_[p]} (hF : F = seriesToCp W * expSubst (κ • seriesToCp Ξ))
     {n : ℕ} {δ : Fin (n + 1) → ℂ_[p]} (hδ : δ 0 = 1) {G : MvPowerSeries (X × Fin 2) ℂ_[p]}
