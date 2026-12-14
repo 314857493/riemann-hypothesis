@@ -221,7 +221,7 @@ lemma densitySum_succ_le (hA : ∀ t ∈ A, (t : E) ∈ ratIntegralOff T)
     simp [abs_realM_eq, div_right_comm _ (2 * π), abs_of_pos pi_pos, Nat.Prime.ne_zero]
   rw [← h_integral]
   exact S.sum_ratPoint_le_mul_add_integral_of_fourier_le T (F := fun x ↦ (density x).re)
-    (S.frameScaleSq_pos · i) hA
+    (fun v ↦ (S.frameScaleSq_pos v i).ne') hA
     (hβ i _ h_scale) h_int.re (fun x ↦ (h_nonneg x).1) (sq_nonneg _)
     (fun t _ ↦ S.lowerSemicontinuousAt_entryDensity T K hi t) h_hat
 

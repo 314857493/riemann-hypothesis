@@ -190,13 +190,11 @@ lemma norm_holMinorsPi_mul_pow_le (h_rank : card n ≤ D.t) (ho : IsPosFirstOrde
   -- Use `6 n_*` more powers of decay at a place `a` of largest norm.
   obtain ⟨a, ha⟩ : ∃ a : D.Φ, ‖(h a : Matrix n n ℂ)‖ = maxOpNorm h := (IsGreatest.pi_norm _).1
   have ha_ne : ‖(h a : Matrix n n ℂ)‖ ≠ 0 := (one_pos.trans_le (U.one_le_norm (h a))).ne'
+  have hparam := hasLargeGap_and_dsCoeff_eq_holMinors_pi h_rank ho hu'
   have hdecay (τ : D.Φ) : ‖holMinors s (u' τ) (h τ)‖ ≤
       (2 / ‖(h τ : Matrix n n ℂ)‖) ^ (10 * card n ^ 3 + if τ = a then 6 * nStar D else 0) := by
-    obtain ⟨hgap, hcoeff⟩ : (HCParam.ofHolWeight s o (u' τ)).HasLargeGap (8 * nStar D) ∧
-        ∀ g : USign s, (HCParam.ofHolWeight s o (u' τ)).dsCoeff g = holMinors s (u' τ) g :=
-      hasLargeGap_and_dsCoeff_eq_holMinors h_rank ho (hu'.dominant τ) (hu'.gap τ)
-    rw [← hcoeff]
-    exact norm_dsCoeff_le_pow hgap (by lia) (h τ)
+    rw [← hparam.2 τ]
+    exact norm_dsCoeff_le_pow (hparam.1 τ) (by lia) (h τ)
   calc ‖holMinorsPi s u' h‖ * maxOpNorm h ^ (6 * nStar D)
       ≤ (∏ τ, (2 / ‖(h τ : Matrix n n ℂ)‖) ^ (10 * card n ^ 3 + if τ = a then 6 * nStar D else 0)) *
           ‖(h a : Matrix n n ℂ)‖ ^ (6 * nStar D) := by
