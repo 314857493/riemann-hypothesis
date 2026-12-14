@@ -402,6 +402,16 @@ lemma naiveHeight_mul_le {C' : CMLattice d} {a : ℂ} {N : ℕ} (h : C.IsIsogeny
   rw [← h_four]
   exact pow_le_pow_right₀ hz.le (by norm_num)
 
+/-- A degree-`N` isogeny pulls a height bound of degree `n` back to one of degree `n * N`. -/
+lemma IsHeightBounded.comp_mul {d p : ℕ} [Fact p.Prime] [PadicPlace p] {f : ℂ → ℂ}
+    [PrimeSevenModEight d] {C C' : CMLattice d} {a : ℂ} {N n : ℕ}
+    (hf : C'.IsHeightBounded n f) (h : C.IsIsogeny C'.periodPair a N) :
+    C.IsHeightBounded (n * N) fun z : ℂ ↦ f (a * z) := by
+  intro z
+  refine (hf (a * z)).trans ?_
+  rw [mul_comm n N, pow_mul]
+  exact pow_le_pow_left₀ (C'.naiveHeight_pos _).le (C.naiveHeight_mul_le h z) n
+
 /-- Height of the twisted translate by `y`: `h(w + y)` times the norm of its exponential factor. -/
 noncomputable def translateHeight (y w : ℂ) : ℝ :=
   ‖ιₚ (exp (-(C.hermitianForm y w + C.hermitianForm y y / 2)))‖ * C.naiveHeight (w + y)
@@ -502,16 +512,14 @@ theorem IsHeightBounded.twistedTranslate_comp_mul {C C' : CMLattice d} {a : ℂ}
     {g : ℂ → ℂ} (hg : C'.IsHeightBounded m g) (h : C.IsIsogeny C'.periodPair a N) {y : ℂ}
     (hy : C'.IsTorsion y) :
     C.IsHeightBounded (m * N) fun z : ℂ ↦ C'.twistedTranslate m y g (a * z) := by
-  intro z
-  have h_nonneg : 0 ≤ C'.translateHeight (p := p) y (a * z) :=
+  refine IsHeightBounded.comp_mul (f := C'.twistedTranslate m y g) ?_ h
+  intro w
+  have h_nonneg : 0 ≤ C'.translateHeight (p := p) y w :=
     mul_nonneg (norm_nonneg _) (C'.naiveHeight_pos _).le
-  calc ‖ιₚ (C'.twistedTranslate m y g (a * z))‖
-      ≤ C'.translateHeight y (a * z) ^ m := C'.norm_twistedTranslate_le_translateHeight_pow hg y _
-    _ ≤ C'.naiveHeight (a * z) ^ m :=
-        pow_le_pow_left₀ h_nonneg (C'.translateHeight_le_naiveHeight hy _) m
-    _ ≤ (C.naiveHeight z ^ N) ^ m :=
-        pow_le_pow_left₀ (C'.naiveHeight_pos _).le (C.naiveHeight_mul_le h z) m
-    _ = C.naiveHeight z ^ (m * N) := by rw [← pow_mul, mul_comm]
+  calc ‖ιₚ (C'.twistedTranslate m y g w)‖
+      ≤ C'.translateHeight y w ^ m := C'.norm_twistedTranslate_le_translateHeight_pow hg y w
+    _ ≤ C'.naiveHeight w ^ m :=
+        pow_le_pow_left₀ h_nonneg (C'.translateHeight_le_naiveHeight hy w) m
 
 end New.CMLattice
 
