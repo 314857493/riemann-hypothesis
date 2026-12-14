@@ -391,7 +391,10 @@ lemma nStar_pos : 0 < nStar D := D.nat_le_of_hasLogBound
 
 /-- The weights `u τ`, one for each infinite place `τ`, are dominant with gap `300 n_*` for the
 signs `s`: each is dominant within the two sign blocks for the order `o`, and its entries at the
-sign `-1` exceed those at the sign `+1` by at least `300 n_*`, with `n_* = nStar D`. -/
+sign `-1` exceed those at the sign `+1` by at least `300 n_*`, with `n_* = nStar D`. The gap is
+what the integral estimates need: in rank at most `t`, it makes each factor `holMinors s (u τ)` the
+discrete series coefficient of a parameter with a large gap
+(`hasLargeGap_and_dsCoeff_eq_holMinors`), and that gives the decay of these factors used there. -/
 structure IsDominantWithGap {n : Type} (s : n → ℤˣ) (o : n → ℤ) (u : D.Φ → n → ℤ) : Prop where
   /-- Every `u τ` is dominant for `o` within each sign block. -/
   dominant (τ : D.Φ) : IsKDominant s o (u τ)
