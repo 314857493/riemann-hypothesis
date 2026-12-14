@@ -436,10 +436,7 @@ lemma New.Selmer.LettersReadThick.hasCupExponent_of_le
   have h_gaps : 1 ≤ ℓ.log (h ^ 3) := Nat.log_pos hp.out.one_lt (by omega)
   have h_sparse : k.IsSparse (fun i ↦ T (theta (k.letterTeich i))) (ℓ.log (h ^ 3)) := by
     intro i
-    -- The Frobenius on letters is `z ↦ z ^ ℓ`.
-    have h_shift (t : ℕ) : ⇑(k.letterFrob ^ t) = fun i ↦ i ^ ℓ ^ t :=
-      (k.letterFrob.coe_pow t).trans (pow_iterate ℓ t)
-    simpa [h_shift] using h_chart.not_thick_pow hℓ (theta (k.letterTeich i))
+    simpa [KummerChart.coe_letterFrob_pow] using h_chart.not_thick_pow hℓ (theta (k.letterTeich i))
   have h_exp := k.hasCupExponent_sparse_thick ζ h_open (by omega) hL hU (by omega)
     h_gaps h_sparse h_sign h_depth (h_sizes.differentBound_mul_add_log_le he hK)
   have hK_pos : 0 < K := Nat.pos_of_ne_zero fun h0 ↦ by simp [h0] at hK
