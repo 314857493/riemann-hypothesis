@@ -224,9 +224,9 @@ section FinTateHaar
 
 /-- A Haar measure `ρ` of the finite ideles gives positive real measure to the group of ideles
 whose components at all places are units. -/
-lemma measureReal_idelesUnitOff_empty_pos {E : Type} [Field E] [NumberField E]
-    (ρ : Measure (𝔸f E)ˣ) [IsHaarMeasure ρ] :
-    0 < ρ.real (idelesUnitOff (K := E) ∅) :=
+lemma measureReal_idelesUnitOff_empty_pos {F : Type} [Field F] [NumberField F]
+    (ρ : Measure (𝔸f F)ˣ) [IsHaarMeasure ρ] :
+    0 < ρ.real (idelesUnitOff (K := F) ∅) :=
   ENNReal.toReal_pos ((isOpen_idelesUnitOff ∅).measure_ne_zero ρ ⟨1, one_mem _⟩)
     isCompact_idelesUnitOff_empty.measure_ne_top
 
