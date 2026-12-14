@@ -253,22 +253,16 @@ lemma residueDatum_of_notMem {x : n × r → 𝔸f E}
 
 end
 
-/-- Let `Ψ = O.translatedBlockFn A`, that is `Ψ(x) = Ψ_bl(x A)`. For `h` in `O.levelGroup` we have
-`Ψ(h x) = c Ψ(x)`, where `leftMul` is the action `x ↦ h x` and `c` is the conjugate of
-`O.levelChar h = ∏_{w ∈ Q} χ_w(det h')⁻¹`, with `h'` the block of the rows and columns `O.incl` of
-the reduction of `h` at `w`. -/
-lemma translatedBlockFn_leftMul (A : Gf E r) (h : O.levelGroup) (x : n × r → 𝔸f E) :
-    O.translatedBlockFn A (leftMul E r n h x) = star (O.levelChar h) * O.translatedBlockFn A x := by
-  -- Both sides vanish unless `u = x A` is integral at the places of `O`; then the rule holds for
-  -- the reductions.
+/-- On an integral matrix `u`, left multiplication by `h ∈ O.levelGroup` multiplies
+`residueDatum O.placeAt O.residueBlockDatum u` by `star (O.levelChar h)`: at each place of `O`,
+`h` lifts to an integral invertible matrix `τ`, so the reduction of `h u` is the reduction of `τ`
+times that of `u`, and the reduced block of `τ` contributes `χ_w(det h')⁻¹`, whose product over
+the places is `star (O.levelChar h)`. -/
+private lemma residueDatum_residueBlockDatum_leftMul_of_mem_integralBox (h : O.levelGroup)
+    {u : n × r → 𝔸f E} (hu : u ∈ integralBox (n × r) O.places) :
+    residueDatum O.placeAt O.residueBlockDatum (leftMul E r n h u) =
+      star (O.levelChar h) * residueDatum O.placeAt O.residueBlockDatum u := by
   let k : stdLevel E n := ⟨h, levelOf_le_stdLevel h.prop⟩
-  let u : n × r → 𝔸f E := matrixToVec (vecToMatrix x * (A : Matrix r r (𝔸f E)))
-  have h_assoc : matrixToVec (vecToMatrix (leftMul E r n h x) * (A : Matrix r r (𝔸f E))) =
-      leftMul E r n k u := congrArg matrixToVec (Matrix.mul_assoc _ (vecToMatrix x) _)
-  rw [translatedBlockFn, translatedBlockFn, h_assoc]
-  by_cases! hu : u ∉ integralBox (n × r) O.places
-  · rw [residueDatum_of_notMem _ hu, mul_zero,
-      residueDatum_of_notMem _ ((leftMul_mem_integralBox_iff k).not.2 hu)]
   obtain ⟨Z, hZ⟩ := exists_eq_map_of_mem_integralBox hu
   have h_int (j) : ∃ τ : GL n (LocInt (O.placeAt j)),
       GeneralLinearGroup.map (LocInt (O.placeAt j)).subtype τ = k.val.atPlace (O.placeAt j) :=
@@ -288,6 +282,24 @@ lemma translatedBlockFn_leftMul (A : Gf E r) (h : O.levelGroup) (x : n × r → 
   have h_char : O.levelChar h = O.residueLevelChar τ₀ := rfl
   rw [residueDatum_of_eq_map _ Z hZ, residueDatum_of_eq_map _ _ h_mul, funext h_red, h_char]
   exact residueBlockDatum_mul τ₀ _
+
+/-- Let `Ψ = O.translatedBlockFn A`, that is `Ψ(x) = Ψ_bl(x A)`. For `h` in `O.levelGroup` we have
+`Ψ(h x) = c Ψ(x)`, where `leftMul` is the action `x ↦ h x` and `c` is the conjugate of
+`O.levelChar h = ∏_{w ∈ Q} χ_w(det h')⁻¹`, with `h'` the block of the rows and columns `O.incl` of
+the reduction of `h` at `w`. -/
+lemma translatedBlockFn_leftMul (A : Gf E r) (h : O.levelGroup) (x : n × r → 𝔸f E) :
+    O.translatedBlockFn A (leftMul E r n h x) = star (O.levelChar h) * O.translatedBlockFn A x := by
+  -- Both sides vanish unless `u = x A` is integral at the places of `O`; then the rule holds for
+  -- the reductions.
+  let u : n × r → 𝔸f E := matrixToVec (vecToMatrix x * (A : Matrix r r (𝔸f E)))
+  have h_assoc : matrixToVec (vecToMatrix (leftMul E r n h x) * (A : Matrix r r (𝔸f E))) =
+      leftMul E r n h u := congrArg matrixToVec (Matrix.mul_assoc _ (vecToMatrix x) _)
+  rw [translatedBlockFn, translatedBlockFn, h_assoc]
+  by_cases! hu : u ∉ integralBox (n × r) O.places
+  · rw [residueDatum_of_notMem _ hu, mul_zero,
+      residueDatum_of_notMem _
+        ((leftMul_mem_integralBox_iff ⟨h, levelOf_le_stdLevel h.prop⟩).not.2 hu)]
+  · exact residueDatum_residueBlockDatum_leftMul_of_mem_integralBox h hu
 
 /-- Let `u j` be integral `n × r` matrices at the places of `O` that reduce to `(1, 0)ᵀ` at the
 chosen places and whose completions `completeColumns O.incl (u j) = (u' 0; u'' 1)` are
