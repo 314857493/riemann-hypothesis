@@ -153,6 +153,9 @@ lemma IsWeakBaseChange.hasHeckePolyAt_of_decompGroup_le
   have h_matched : IsMatched (stepField χ) (ideleChar χ) w := hA.isMatched_of_decompGroup_le h_dec
   exact ⟨(h_matched.2 u h_below).1, (hs.2 w h_off u h_below).2 h_matched hw Q hQ⟩
 
+/-- `Gal(Ω/stepField χ)` is the subgroup of `Gal(Ω/E)` fixing `stepField χ`, which is a finite
+extension of `E`. So it is a closed subgroup of finite index, hence open, and viewing its elements
+as automorphisms over `E` is an open embedding. -/
 private lemma QZChar.isOpenEmbedding_restrictScalarsHom_stepField (χ : QZChar Gal(Ω/E)) :
     Topology.IsOpenEmbedding (AlgEquiv.restrictScalarsHom E : Gal(Ω/stepField χ) →* Gal(Ω/E)) :=
   isOpenEmbedding_galois_restrict (AlgEquiv.restrictScalarsHom E) fun _ _ ↦ rfl

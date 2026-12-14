@@ -558,6 +558,10 @@ lemma submatrix_inl_map_J :
       stdForm E (1 : X → ℤˣ) := by
   simp [← ext_iff, Y.gram_eq, gradedGram, Matrix.one_apply]
 
+/-- An element of `Y.besselGroup` agrees with the identity at every entry `(i, k)` with `i` or
+`k` on the string and the weight of `i` at most that of `k`. The basis vector `inl x` of `X` has
+weight `0`, so its image under `g`, the column `inl x`, has no component along a string vector
+`inr a` of weight `≤ 0`. -/
 private lemma ratCoordMatrix_inr_inl_eq_zero {g : G E ε} (hg : g ∈ Y.besselGroup)
     (a : Fin s) (x : X) (ha : Y.gradeOf (Y.indexEquiv (Sum.inr a)) ≤ 0) :
     V.ratCoordMatrix g (Y.indexEquiv (Sum.inr a)) (Y.indexEquiv (Sum.inl x)) = 0 := by

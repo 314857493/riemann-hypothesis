@@ -95,6 +95,7 @@ theorem coe_weylElem_mul (hσ : σ ∈ floorGroup 𝔰.ϱ) :
       fromBlocks 0 (fromCols 0 (diagonal fun a : Fin 𝔰.ϱ ↦ star ((p a)⁻¹ : Aˣ).val))
         (fromRows 0 (diagonal fun a : Fin 𝔰.ϱ ↦ (p a).val))
         (fromBlocks (σ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A).toBlocks₂₂.toBlocks₁₁ 0 0 0) := by
+  -- On each hyperbolic pair, both rows of σ agree with the identity before the Weyl action.
   ext i j
   rw [Subgroup.coe_mul, Units.val_mul]
   change ((weylOn (· < 𝔰.ϱ) (fun k ↦ (p k : A)) : T.G).val.val *ᵥ (fun k ↦ σ.val.val k j)) i = _
@@ -103,41 +104,19 @@ theorem coe_weylElem_mul (hσ : σ ∈ floorGroup 𝔰.ϱ) :
   · have ha : ¬2 * 𝔰.ϱ - (a : ℕ) < 𝔰.ϱ := by omega
     simp only [floorOf.eq_1, is_lt, Units.isUnit, and_self, ↓reduceIte, BesselIndex.level,
       oppositeIndex.eq_1, eStar, elim_inr, ha, ↓inverse_star_unit]
-    rcases j with b | n | b
-    · rw [apply_eq_one_apply_of_mem_floorGroup hσ (eStar a) (inl b) (.inr b.is_lt)]
-      simp only [fromBlocks_apply₁₁, Matrix.zero_apply, Matrix.one_apply, eStar, reduceCtorEq,
-        ↓reduceIte, mul_zero]
-    · rw [apply_eq_one_apply_of_mem_floorGroup hσ (eStar a) (inr (inl n))
-        (.inl ⟨a.is_lt, a.is_lt⟩)]
-      simp only [fromBlocks_apply₁₂, fromCols_apply_inl, Matrix.zero_apply, Matrix.one_apply,
-        eStar, Sum.inr.injEq, reduceCtorEq, ↓reduceIte, mul_zero]
-    · rw [apply_eq_one_apply_of_mem_floorGroup hσ (eStar a) (eStar b) (.inr b.is_lt)]
-      simp only [fromBlocks_apply₁₂, fromCols_apply_inr, diagonal_apply, Matrix.one_apply,
-        eStar, Sum.inr.injEq, mul_ite, mul_one, mul_zero]
+    rw [floorGroup_apply_row hσ (eStar a) j a.is_lt a.is_lt]
+    rcases j with b | n | b <;> simp [Matrix.one_apply, diagonal_apply, eStar, mul_ite]
   · have hm : ¬floorOf (inr (inl m) : 𝔰.BesselIndex) < 𝔰.ϱ := by
       cases m <;> simp [Shape.n]
     simp only [hm, Units.isUnit, and_true, and_self, ↓reduceIte]
     rcases j with b | n | b
-    · rw [apply_eq_one_apply_of_mem_floorGroup hσ (inr (inl m)) (inl b) (.inr b.is_lt)]
-      simp only [fromBlocks_apply₂₁, fromRows_apply_inl, Matrix.zero_apply, Matrix.one_apply,
-        reduceCtorEq, ↓reduceIte]
+    · rw [mem_floorGroup.1 hσ _ (inl b) b.is_lt]; simp
     · rfl
-    · rw [apply_eq_one_apply_of_mem_floorGroup hσ (inr (inl m)) (eStar b) (.inr b.is_lt)]
-      simp only [fromBlocks_apply₂₂, fromBlocks_apply₁₂, Matrix.zero_apply, Matrix.one_apply,
-        Sum.inr.injEq, reduceCtorEq, ↓reduceIte]
+    · rw [mem_floorGroup.1 hσ _ (eStar b) b.is_lt]; simp
   · simp only [floorOf.eq_2, is_lt, Units.isUnit, and_self, ↓reduceIte, BesselIndex.level,
       oppositeIndex.eq_2, elim_inl]
-    rcases j with b | n | b
-    · rw [apply_eq_one_apply_of_mem_floorGroup hσ (inl a) (inl b) (.inr b.is_lt)]
-      simp only [fromBlocks_apply₂₁, fromRows_apply_inr, diagonal_apply, Matrix.one_apply,
-        Sum.inl.injEq, mul_ite, mul_one, mul_zero]
-    · rw [apply_eq_one_apply_of_mem_floorGroup hσ (inl a) (inr (inl n))
-        (.inl ⟨a.is_lt, a.is_lt⟩)]
-      simp only [fromBlocks_apply₂₂, fromBlocks_apply₂₁, Matrix.zero_apply, Matrix.one_apply,
-        reduceCtorEq, ↓reduceIte, mul_zero]
-    · rw [apply_eq_one_apply_of_mem_floorGroup hσ (inl a) (eStar b) (.inr b.is_lt)]
-      simp only [fromBlocks_apply₂₂, fromBlocks_apply₂₂, Matrix.zero_apply, Matrix.one_apply,
-        reduceCtorEq, ↓reduceIte, mul_zero]
+    rw [floorGroup_apply_row hσ (inl a) j a.is_lt a.is_lt]
+    rcases j with b | n | b <;> simp [Matrix.one_apply, diagonal_apply, mul_ite]
 
 /-- Let `w_p` be the Weyl element sending `e_a ↦ p a · e*_a` and `e*_a ↦ e_a / star (p a)` for
 `a < ϱ` and fixing the other basis vectors, and let `σ` fix all hyperbolic pairs. Then `Z(w_p σ)`,
@@ -382,16 +361,16 @@ lemma exists_eq_mul_floorWeyl_mul_of_mem_intGL {j : Fin 𝔰.ϱ} (hσ : σ ∈ f
   have g_int : g.val ∈ intGL 𝔰.BesselIndex R :=
     mul_mem (inv_mem σ_int) (mul_mem a_int (weylOn_mem_intGL fun _ _ ↦ by
       rw [Ring.inverse_unit]; exact x_int))
-  obtain ⟨v', hv'⟩ : ∃ v', g⁻¹ * TraceOne.heisenbergElem j v' ∈ T.floorGroup (j + 1) :=
+  obtain ⟨v', hv'_col, hv'⟩ : ∃ v', g.val.val *ᵥ Pi.single (eStar j) 1 =
+      (TraceOne.heisenbergElem j v').val.val *ᵥ Pi.single (eStar j) 1 ∧
+        g⁻¹ * TraceOne.heisenbergElem j v' ∈ T.floorGroup (j + 1) :=
     exists_heisenbergElem_mem_floorGroup h_fix
   let b : T.G := TraceOne.heisenbergElem j v'
-  -- `g⁻¹ b` fixes `e*_j`, so `b e*_j = g e*_j` is integral
+  -- The column of `b` at `e*_j` is the corresponding column of the integral matrix `g`.
   have b_int : b.val ∈ intGL 𝔰.BesselIndex R := by
-    refine heisenbergElem_mem_intGL hT ((mulVec_mem_intVectors_iff (inv_mem g_int)).1 fun i ↦ ?_)
-    rw [mulVec_mulVec, mulVec_single_one, col_apply]
-    exact Set.mem_of_eq_of_mem
-      (apply_eq_one_apply_of_mem_floorGroup hv' i (eStar j) (.inr (Nat.lt_succ_self j.val)))
-      (IsIntMatrix.one i (eStar j))
+    apply heisenbergElem_mem_intGL hT
+    rw [← hv'_col, mulVec_single_one]
+    exact fun i ↦ g_int.isIntMatrix i (eStar j)
   refine ⟨a, ha, ha_floor, b, heisenbergElem_mem_besselU j v', g⁻¹ * b, hv',
     group_split_eq σ (a * floorWeyl j x.val) b, a_int, b_int, mul_mem (inv_mem g_int) b_int⟩
 

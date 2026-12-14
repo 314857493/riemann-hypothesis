@@ -105,6 +105,16 @@ section
 
 variable [NeZero N]
 
+/-- The diagonal entries `(1, ϖ⁻¹, …, ϖ⁻¹)` matching `partialHecke_dual` for `m = 1`. -/
+private noncomputable abbrev tailInvDiag {w : FinPlace E} {N : ℕ} [NeZero N] (ϖ : (LocField w)ˣ)
+    (i : Fin N) : (LocField w)ˣ :=
+  if i = 0 then 1 else ϖ⁻¹
+
+/-- The two diagonals from partial Hecke duality differ only in the first entry. -/
+private lemma mulSingle_eq_inv_const_mul_tailInvDiag (ϖ : (LocField w)ˣ) :
+    mulSingle (0 : Fin N) ϖ = (fun _ : Fin N ↦ ϖ⁻¹)⁻¹ * tailInvDiag ϖ := by
+  aesop
+
 /-- Let `x` be fixed by `GL_N(O_w)` and `ϖ` a uniformiser. The inverse of `ρ(diag(ϖ, 1, …, 1))`
 carries the top partial Hecke sum `partialHecke ρ 0 N x` to `partialHecke ρ 1 (N - 1) x`. -/
 lemma New.Patching.apply_inv_partialHecke_zero_top
@@ -113,22 +123,17 @@ lemma New.Patching.apply_inv_partialHecke_zero_top
     ρ.ρ (diagGL (mulSingle 0 ϖ))⁻¹ (partialHecke ρ.ρ 0 N x) = partialHecke ρ.ρ 1 (N - 1) x := by
   -- both sides are translates of `x`
   let c₀ (_ : Fin N) : (LocField w)ˣ := ϖ⁻¹
-  let c₁ (i : Fin N) : (LocField w)ˣ := if i = 0 then 1 else ϖ⁻¹
-  have single_eq : mulSingle 0 ϖ = c₀⁻¹ * c₁ := by aesop
+  let c₁ : Fin N → (LocField w)ˣ := tailInvDiag ϖ
+  have single_eq : mulSingle 0 ϖ = c₀⁻¹ * c₁ := mulSingle_eq_inv_const_mul_tailInvDiag ϖ
   have h_top : ρ.ρ (diagGL c₀) (partialHecke ρ.ρ 0 N x) =
       ρ.ρ (diagGL c₁) (partialHecke ρ.ρ 1 (N - 1) x) := by
     calc _ = x := by simpa [c₀] using (eq_apply_partialHecke_top hx hϖ (Nat.zero_add N)).symm
          _ = _ := by
-           simpa [c₁, Nat.lt_one_iff, Fin.val_eq_zero_iff] using
+           simpa [c₁, tailInvDiag, Nat.lt_one_iff, Fin.val_eq_zero_iff] using
              eq_apply_partialHecke_top hx hϖ (Nat.add_sub_of_le (NeZero.pos N))
   simpa [single_eq, ρ.ρ.inv_apply_eq_iff] using h_top
 
 variable [IsSmoothRep ρ.ρ]
-
-/-- The diagonal entries `(1, ϖ⁻¹, …, ϖ⁻¹)` matching `partialHecke_dual` for `m = 1`. -/
-private noncomputable abbrev tailInvDiag {w : FinPlace E} {N : ℕ} [NeZero N] (ϖ : (LocField w)ˣ)
-    (i : Fin N) : (LocField w)ˣ :=
-  if i = 0 then 1 else ϖ⁻¹
 
 /-- Let `k⁻¹ ∈ proIwahori`, where each row of `k` other than row `0` vanishes off the diagonal.
 The transpose `invTransposeGL k⁻¹` of `k` need not lie in `proIwahori`, but its conjugate by
@@ -172,7 +177,7 @@ lemma New.Patching.compactMean_apply_inv_partialHecke_one_succ
   -- `diagGL c₀` and `diagGL c₁` are the matrices of `partialHecke_dual` for `m = 0` and `m = 1`
   let c₀ (_ : Fin N) : (LocField w)ˣ := ϖ⁻¹
   let c₁ : Fin N → (LocField w)ˣ := tailInvDiag ϖ
-  have single_eq : mulSingle 0 ϖ = c₀⁻¹ * c₁ := by aesop
+  have single_eq : mulSingle 0 ϖ = c₀⁻¹ * c₁ := mulSingle_eq_inv_const_mul_tailInvDiag ϖ
   have dual₀ (i : ℕ) {j : ℕ} (h_sum : 0 + (i + j) = N) :
       partialHecke ρ' 0 j x = ρ.ρ (diagGL c₀) (partialHecke ρ.ρ 0 i x) := by
     simpa [ρ', c₀] using partialHecke_dual hϖ hx i h_sum

@@ -139,19 +139,11 @@ every order `N`. Here `polyVector ε P` is x ↦ P(ζ(x)) exp(−|x|²/2), with 
 Lebesgue measure divided by π^|ι|. -/
 lemma fockMoment_polyVector_ne_top (P : MvPolynomial ι ℂ) :
     fockMoment N (polyVector ε P) ≠ ⊤ := by
-  have h_measure : TauCeti.Fock.measure ι = normalizedVolume ι := by
-    rw [TauCeti.Fock.measure_def, normalizedVolume, ← Measure.coe_nnreal_smul,
-      ← ENNReal.ofReal_coe_nnreal]
-    congr 2
-    simp
   have h_poly (y : ι → ℂ) : TauCeti.Fock.polyVector ε P y = polyVector ε P y := by
-    have h_coord : TauCeti.Fock.holomorphicCoord ε y = holomorphicCoord ε y := by
-      funext i
-      simp [holomorphicCoord_eq, TauCeti.Fock.holomorphicCoord_apply, Complex.star_def]
-    rw [TauCeti.Fock.polyVector_apply, polyVector_apply, h_coord,
-      TauCeti.Fock.gaussian_eq_exp_star_dotProduct]
-    rfl
-  simpa only [TauCeti.Fock.moment_eq_lintegral_ofReal, fockMoment_eq, h_measure, h_poly] using
+    rw [TauCeti.Fock.polyVector_apply, polyVector_apply, tauCeti_holomorphicCoord,
+      gaussian_eq_realVac]
+  simpa only [TauCeti.Fock.moment_eq_lintegral_ofReal, fockMoment_eq,
+    measure_eq_normalizedVolume, h_poly] using
     (TauCeti.Fock.hasFiniteMoments_polyVector (ε := ε) P).moment_ne_top N
 
 /-- A polynomial times the Gaussian is a Schwartz vector. -/

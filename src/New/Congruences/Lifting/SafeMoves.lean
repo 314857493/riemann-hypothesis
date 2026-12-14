@@ -969,7 +969,7 @@ lemma SidePairing.exists_stop_of_aligned_windows {ε : k.Letter → ℤˣ} {β :
     {η η₀ V κ e l t : ℕ} {ρ : ℤˣ} (P : S.SidePairing S')
     (hU : ∀ j : k.Letter, FitsOppositeWindows η (ε j) (β j) V (S.jumpSet j) (S'.jumpSet j))
     (hl : 0 < l) (h_kill : P.tateDualSide.KillsCokernel i κ t)
-    (h_sign : ∀ a < l, ε (i.stepBack a) = ρ ∨ β (i.stepBack a) + V ≤ η) {c' : S'.paramLattice}
+    (h_sign : i.HasSignBefore ε β η V l ρ) {c' : S'.paramLattice}
     {d₀ d₀' : ℕ → ℤ → ℤ} {x₀ x : S.extensionLattice.Ambient} {x₀' x' : S'.extensionLattice.Ambient}
     (hx : x ∈ S.pointsOver c i e (raisedOrdersAtZero (-η)) (plainDepth t η l η₀))
     (hx' : x' ∈ S'.pointsOver c' i e (raisedOrdersAtZero (-η)) (plainDepth t η l η₀))

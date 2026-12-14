@@ -716,6 +716,17 @@ at `0`, since `℘'` vanishes at the point `t` of order two. -/
 lemma translatedY_zero : C.translatedY 0 = 0 := by
   simp [translatedY, translatedX, C.derivWeierstrassP_t_eq_zero]
 
+/-- An integer `α` of `ℚ(√-d)` with norm `α ᾱ = N` defines an isogeny `z ↦ α z` of degree `N` from
+the lattice `Λ` to itself, since `Λ` is stable under the integers of `ℚ(√-d)`. -/
+lemma isIsogeny_of_mem_quadInt [NeZero d] {α : ℂ} (hα : α ∈ quadInt d) {N : ℕ}
+    (hN : α * conj α = N) : C.IsIsogeny C.periodPair α N :=
+  ⟨fun _ hx ↦ C.mul_mem_of_quadInt hα hx, by rw [hN]⟩
+
+/-- Multiplication by an integer `α` of `ℚ(√-d)` is an isogeny from the lattice `Λ` to itself. -/
+lemma exists_isIsogeny_of_mem_quadInt [NeZero d] {α : ℂ} (hα : α ∈ quadInt d) :
+    ∃ N : ℕ, C.IsIsogeny C.periodPair α N :=
+  exists_isIsogeny_of_mul_mem_lattice (C.mul_mem_of_quadInt hα)
+
 end CMLattice
 
 end New

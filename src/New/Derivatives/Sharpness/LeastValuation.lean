@@ -4,7 +4,7 @@ import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.Data.Finsupp.Prod
-import TauCeti.RingTheory.MvPowerSeries.CopySubst
+public import TauCeti.RingTheory.MvPowerSeries.CopySubst
 import TauCeti.RingTheory.MvPowerSeries.Derivative
 public import TauCeti.RingTheory.MvPowerSeries.LowestTerm
 import TauCeti.RingTheory.MvPowerSeries.Rescale
@@ -41,6 +41,8 @@ The imported notions used in the statements are:
 
 ## Main definitions and results
 
+* `New.valFactorial p ν`: the `p`-adic valuation `v(ν!) = ∑_x v((ν x)!)` of `ν! = ∏_x (ν x)!` for a
+  multi-index `ν`.
 * `New.CMLattice.LeastValLE`: the relation `val_n(ν) ≤ r` for the least valuation of a coefficient
   of degree `ν` in a product `∏ (H_c Θ)(z_c)` over `n` copies of the variables.
 * `New.CMLattice.LeastValLE.add`, `New.CMLattice.leastValLE_of_copySubst`: the two rules, for
@@ -92,50 +94,25 @@ lemma IsLowestTerm.coeff_mul_right {w : X → ℕ}
 
 end LowestTerm
 
-/-- The substitution `F ↦ F (∑ a_k z_k)` of a linear combination of copies `z_k` of the variables
-`z`, with the same coefficients `a_k` for all variables. The copy `k` of the variable `x` is the
-variable `(x, k)`. -/
-noncomputable def copySubst {X K R : Type} [Fintype X] [Fintype K] [CommRing R] (a : K → R) :
-    MvPowerSeries X R →ₐ[R] MvPowerSeries (X × K) R :=
-  substAlgHom (a := fun x : X ↦ ∑ k : K, a k • MvPowerSeries.X (x, k))
-    (hasSubst_of_constantCoeff_zero (by simp))
+section valFactorial
+variable (p : ℕ) {X : Type*} [Fintype X]
 
-section copySubst
-variable {X K R : Type} [Fintype X] [Fintype K] [CommRing R]
+/-- `v_p(ν!) = ∑_x v_p((ν x)!)`, the `p`-adic valuation of `ν! = ∏_x (ν x)!` for a multi-index
+`ν`. -/
+noncomputable def valFactorial (ν : X →₀ ℕ) : ℝ :=
+  ∑ x, (padicValNat p (ν x)! : ℝ)
 
-lemma copySubst_apply (a : K → R) (F : MvPowerSeries X R) :
-    copySubst a F = F.subst fun x : X ↦ ∑ k : K, a k • MvPowerSeries.X (x, k) :=
-  substAlgHom_apply _ F
+lemma valFactorial_nonneg (ν : X →₀ ℕ) : 0 ≤ valFactorial p ν := by
+  unfold valFactorial
+  positivity
 
-private lemma copySubst_eq_tauCeti (a : K → R) (F : MvPowerSeries X R) :
-    copySubst a F = MvPowerSeries.copySubst a F :=
-  (copySubst_apply a F).trans (MvPowerSeries.copySubst_apply a F).symm
+/-- Each factor `(ν x)!` has norm `p ^ (-v_p((ν x)!))` in `ℂ_p` and the norm is multiplicative, so
+the norm of `ν! = ∏_x (ν x)!` is `p ^ (-v_p(ν!))`. -/
+lemma norm_prod_factorial [Fact p.Prime] (ν : X →₀ ℕ) :
+    ‖∏ x, ((ν x)! : ℂ_[p])‖ = (p : ℝ) ^ (-valFactorial p ν) :=
+  norm_prod_natCast_eq_rpow_neg_sum fun x ↦ (ν x).factorial_ne_zero
 
-/-- The substitution of copies commutes with a change of coefficients along a ring map. -/
-lemma map_copySubst {S : Type} [CommRing S] (f : R →+* S) (a : K → R) (F : MvPowerSeries X R) :
-    map f (copySubst a F) = copySubst (fun k : K ↦ f (a k)) (map f F) := by
-  simpa only [copySubst_eq_tauCeti] using MvPowerSeries.map_copySubst f a F
-
-/-- Setting all copies but the `k`-th to zero turns `F (∑ a_l z_l)` into `F (a_k z)`. -/
-lemma killCompl_copySubst (a : K → R) (F : MvPowerSeries X R) (k : K) :
-    killCompl (Function.Embedding.sectL X k) (copySubst a F) = rescale (fun _ : X ↦ a k) F := by
-  simpa only [copySubst_eq_tauCeti] using MvPowerSeries.killCompl_copySubst a F k
-
-/-- Scaling all variables by `r` commutes with the substitution of copies: both composites send
-`F` to `F (∑ r a_k z_k)`. -/
-lemma rescale_copySubst (a : K → R) (r : R) (F : MvPowerSeries X R) :
-    rescale (fun _ : X × K ↦ r) (copySubst a F) = copySubst a (rescale (fun _ : X ↦ r) F) := by
-  simpa only [copySubst_eq_tauCeti] using MvPowerSeries.rescale_copySubst a r F
-
-/-- A coefficient of `F (∑ a_k z_k)` with integral `a_k` is at most as large as the coefficient of
-`F` of the same degree, of which it is an integral multiple. The degree of the exponent `γ` adds up
-the copies of each variable. -/
-lemma norm_coeff_copySubst_le {p : ℕ} [Fact p.Prime] {a : K → ℂ_[p]} (ha : ∀ k : K, ‖a k‖ ≤ 1)
-    (F : MvPowerSeries X ℂ_[p]) (γ : X × K →₀ ℕ) :
-    ‖coeff γ (copySubst a F)‖ ≤ ‖coeff (γ.mapDomain Prod.fst) F‖ := by
-  simpa only [copySubst_eq_tauCeti] using MvPowerSeries.norm_coeff_copySubst_le ha F γ
-
-end copySubst
+end valFactorial
 
 namespace CMLattice
 
@@ -400,7 +377,7 @@ with `Θ = C.thetaProd μ m = ∏ θ(μ_j z) ^ m j` and `H_c ∈ C.multiSeriesRi
 lemma leastValLE_of_unit_coefficients {μ : J → X → ℂ_[p]} (m : J → ℕ) {i₀ : J}
     (h_unit : ∀ x : X, ‖μ i₀ x‖ = 1) (ν : X →₀ ℕ) :
     C.LeastValLE μ m 6 ν
-      (gammaPrime d p * ν.degree - ∑ x : X, (padicValNat p (ν x)! : ℝ)) := by
+      (gammaPrime d p * ν.degree - valFactorial p ν) := by
   have hp : (0 : ℝ) < p := mod_cast (Fact.out : p.Prime).pos
   obtain ⟨g, hg, hg_deriv⟩ := C.katz_divisibility_limit (p := p) ν.degree
   -- `δ 0 = 1`, and `V` is an inverse of `∏ Θ(δ_c z)` in `C.multiSeriesRing μ`
@@ -421,19 +398,17 @@ lemma leastValLE_of_unit_coefficients {μ : J → X → ℂ_[p]} (m : J → ℕ)
   refine leastValLE_of_rescale (δ := fun c ↦ algebraMap ℚ_[p] ℂ_[p] (δ c))
     (fun c ↦ by simpa using (δ c).norm_le_one) hH ?_
   rw [h_prod]
-  set vFactorial : ℝ := ∑ x : X, (padicValNat p (ν x)! : ℝ)
-  calc (p : ℝ) ^ (-(gammaPrime d p * ν.degree - vFactorial))
-      = ((p : ℝ) ^ (-gammaPrime d p)) ^ ν.degree * p ^ vFactorial := by
+  calc (p : ℝ) ^ (-(gammaPrime d p * ν.degree - valFactorial p ν))
+      = ((p : ℝ) ^ (-gammaPrime d p)) ^ ν.degree * p ^ valFactorial p ν := by
         rw [← Real.rpow_mul_natCast hp.le, ← Real.rpow_add hp]
         ring_nf
-    _ ≤ ‖(ν.degree ! * g.coeff ν.degree : ℂ_[p])‖ * p ^ vFactorial := by grw [hg_deriv]
+    _ ≤ ‖(ν.degree ! * g.coeff ν.degree : ℂ_[p])‖ * p ^ valFactorial p ν := by grw [hg_deriv]
     _ = ‖coeff ν G‖ := by
         -- the coefficient is a unit times the `|ν|`-th derivative of `g` at `0`, divided by `ν!`
         symm
         rw [coeff_subst_linearSeries, norm_div, norm_mul, norm_prod,
           prod_eq_one fun x _ ↦ by rw [norm_pow, h_unit, one_pow], one_mul,
-          norm_prod_natCast_eq_rpow_neg_sum (fun x ↦ (ν x).factorial_ne_zero),
-          Real.rpow_neg hp.le, div_inv_eq_mul]
+          norm_prod_factorial, Real.rpow_neg hp.le, div_inv_eq_mul]
 
 omit [PadicPlace p] in
 /-- If a power series `y` over `ℂ_p` has constant coefficient `0` and linear coefficient `1`, and

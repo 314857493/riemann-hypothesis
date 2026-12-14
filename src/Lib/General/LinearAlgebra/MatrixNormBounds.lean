@@ -86,10 +86,8 @@ basis tableaux with entries indexed by `n` and column multiplicities `κ τ`.
 
 open Matrix «GL»
 
-variable {T n : Type} [Fintype T] [DecidableEq T] [Fintype n] [DecidableEq n] {κ : T → ℕ → ℕ}
-  (σ : ℂ ≃+* ℂ)
+variable {T n : Type} [Fintype T] [DecidableEq T] [Fintype n] {κ : T → ℕ → ℕ} (σ : ℂ ≃+* ℂ)
 
-omit [DecidableEq n] in
 /-- Cauchy–Schwarz for the positive definite Gram matrix `weylGramOver` in divided form:
 `‖star x ⬝ᵥ weylGramOver *ᵥ y‖ / √(weylNormSq x) ≤ √(weylNormSq y)`. -/
 private lemma norm_star_dotProduct_weylGramOver_mulVec_div_le (x y : WeylIndex n κ → ℂ) :
@@ -100,7 +98,6 @@ private lemma norm_star_dotProduct_weylGramOver_mulVec_div_le (x y : WeylIndex n
     posDef_cauchy_schwarz weylGramOver_posDef x y
   simpa [weylNormSq_nonneg] using Real.abs_le_sqrt h_sq
 
-omit [DecidableEq n] in
 /-- Duality for the Gram norm `ξ ↦ √(weylNormSq ξ)` after an automorphism `σ` of `ℂ`, on vectors
 indexed by `WeylIndex n κ` (families of basis tableaux): here `weylNormSq ξ` is `Re (ξ* G ξ)` for
 the positive definite integer Gram matrix `G = weylGram n κ` of the Weyl-module basis given by these
@@ -128,7 +125,6 @@ lemma sqrt_weylNormSq_le_of_dual {v : WeylIndex n κ → ℂ} {C : ℝ}
   refine le_of_eq_of_le ?_ (h_dual c h_norm)
   simp [hc, ← coe_weylNormSq, abs_of_nonneg (weylNormSq_nonneg _), hN]
 
-omit [DecidableEq n] in
 /-- Triangle inequality for the Gram norm `ξ ↦ √(weylNormSq ξ)` on vectors indexed by
 `WeylIndex n κ` (families of basis tableaux, entries in `n`, column multiplicities `κ τ`), where
 `weylNormSq ξ = Re (ξ* G ξ)` for the positive definite integer Gram matrix `G = weylGram n κ`, after

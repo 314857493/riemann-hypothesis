@@ -565,19 +565,19 @@ lemma map_mem_uniformClosure_of_bound {X Y k : Type} [NormedField k] {S : Set (X
     _ = ε := by field
 
 open scoped Classical in
-omit [PadicIso l] in
-/-- Splitting the places into `T` and its complement writes `weylRep` as a Kronecker product, up to
-a reindexing `σ` of rows and columns; `p` is the pair of the restrictions of the weight `μ` to `T`
-and to its complement, and the exponents `η` are split in the same way. -/
-lemma exists_weylRep_eq_submatrix_kronecker (T : Set (InfinitePlace E))
-    (μ : InfinitePlace E → ℕ → ℕ) {p : ({ x // x ∈ T } → ℕ → ℕ) × ({ x // x ∉ T } → ℕ → ℕ)}
-    (hp : Equiv.piEquivPiSubtypeProd (fun τ : InfinitePlace E ↦ τ ∈ T) _ μ = p) :
+/-- Splitting a finite index type into `T` and its complement writes `weylRep` as a Kronecker
+product up to a reindexing `σ` of rows and columns. The pair `p` consists of the restrictions of
+`μ` to the two parts, and the exponents `η` are split in the same way. -/
+lemma exists_weylRep_eq_submatrix_kronecker {Φ R : Type} [Fintype Φ] [DecidableEq Φ]
+    [CommRing R] (T : Set Φ)
+    (μ : Φ → ℕ → ℕ) {p : ({ x // x ∈ T } → ℕ → ℕ) × ({ x // x ∉ T } → ℕ → ℕ)}
+    (hp : Equiv.piEquivPiSubtypeProd (fun τ : Φ ↦ τ ∈ T) _ μ = p) :
     ∃ σ : WeylIndex (Fin N) μ ≃ WeylIndex (Fin N) p.1 × WeylIndex (Fin N) p.2,
-      ∀ (η : InfinitePlace E → ℤ) (x : InfinitePlace E → GL (Fin N) (PadicAlgCl l)),
+      ∀ (η : Φ → ℤ) (x : Φ → GL (Fin N) R),
       weylRep μ η x =
-        (weylRep p.1 (Equiv.piEquivPiSubtypeProd (fun τ : InfinitePlace E ↦ τ ∈ T) _ η).1
+        (weylRep p.1 (Equiv.piEquivPiSubtypeProd (fun τ : Φ ↦ τ ∈ T) _ η).1
           (fun τ : { x // x ∈ T } ↦ x τ) ⊗ₖ
-          weylRep p.2 (Equiv.piEquivPiSubtypeProd (fun τ : InfinitePlace E ↦ τ ∈ T) _ η).2
+          weylRep p.2 (Equiv.piEquivPiSubtypeProd (fun τ : Φ ↦ τ ∈ T) _ η).2
             (fun τ : { x // x ∉ T } ↦ x τ)).submatrix
             σ σ := by
   subst hp
@@ -681,9 +681,9 @@ private lemma exists_padicModel_eq_transporterLinearMap_weylRep_coeff
         β ⬝ᵥ weylRep a b (fun τ : T ↦ padicComponents (c * k.val)⁻¹ τ) *ᵥ ξ := by
   let e {α} := Equiv.piEquivPiSubtypeProd (· ∈ T) α
   let ν : Weight E := (e.symm (a, (e κ.1).2), e.symm (b, (e κ.2).2))
-  obtain ⟨ρ, _⟩ := exists_weylRep_eq_submatrix_kronecker (N := N) (l := l) T ν.1
+  obtain ⟨ρ, _⟩ := exists_weylRep_eq_submatrix_kronecker (N := N) (R := PadicAlgCl l) T ν.1
     (e.apply_symm_apply _)
-  obtain ⟨σ, _⟩ := exists_weylRep_eq_submatrix_kronecker (N := N) (l := l) T κ.1 rfl
+  obtain ⟨σ, _⟩ := exists_weylRep_eq_submatrix_kronecker (N := N) (R := PadicAlgCl l) T κ.1 rfl
   -- `M` contracts the `T`-factor with `β`; `φ` is the form on the class of `c` made from `ξ ⊗ e_y`.
   let M : Matrix (WeylIndex (Fin N) κ.1) (WeylIndexFamily (fun _ ↦ Fin N) ν.1) (PadicAlgCl l) :=
     (vecMulVec (col 1 (σ y).1) β ⊗ₖ 1).submatrix σ ρ

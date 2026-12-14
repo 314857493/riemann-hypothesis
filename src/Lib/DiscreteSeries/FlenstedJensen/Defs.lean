@@ -35,6 +35,8 @@ for the holomorphic discrete series.
 * `New.IsPosFirstOrder`, `New.IsKDominant`, `New.HasHolGap`: the indices of sign `1` come first; a
   weight does not increase within a block; a weight jumps up by at least `γ` from the first block to
   the second.
+* `New.HCParam.ofHolWeight`: the doubled parameter `2 w + 2 ρ`; when `w` is `K`-dominant with a
+  large gap between the blocks, that of the holomorphic discrete series with lowest `K`-type `w`.
 * `New.IsHolOfWeight`: a function on a product of copies of the group extends analytically to the
   products `h * b`, `b` invertible triangular, transforming under `b` by the character of weight
   `u`; an optional second sign vector restricts `h` and `b` to block diagonal matrices.
@@ -436,6 +438,13 @@ def IsPosFirstOrder : Prop := o.Injective ∧ ∀ i j : n, ε i = 1 → ε j = -
 /-- The condition on signs ε, integer vector w and natural number γ that w_i + γ ≤ w_j whenever
 ε_i = +1 and ε_j = −1. -/
 def HasHolGap (γ : ℕ) : Prop := ∀ i j : n, ε i = 1 → ε j = -1 → w i + γ ≤ w j
+
+omit [DecidableEq n] in
+/-- The doubled Harish-Chandra parameter `2 w + 2 ρ` for the order `o`, where `2 ρ = twoRho (-o) ⊤`
+has entries `#{j | o i < o j} - #{j | o j < o i}`. When `w` is `K`-dominant for `o` with a large gap
+between the blocks, it is the parameter of the holomorphic discrete series with lowest `K`-type
+`w`. -/
+abbrev HCParam.ofHolWeight : HCParam ε := 2 * w + twoRho (-o) ⊤
 
 /-- The algebra of complex matrices commuting with diag(ε), that is the block diagonal matrices
 for the signs ε. -/

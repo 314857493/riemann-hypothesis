@@ -52,9 +52,9 @@ section
 
 variable {E ι : Type} [Field E] [CMType E]
 
-/-- An inclusion `c • A ≤ B` of lattices of finite adelic vectors can be checked on the vectors of
-`A`. -/
-lemma smul_le_iff_forall {c : 𝔸f E} {A B : Submodule (Ô E) (ι → 𝔸f E)} :
+/-- An inclusion `c • A ≤ B` of submodules over a subring can be checked on the vectors of `A`. -/
+lemma smul_le_iff_forall {R : Type} [CommRing R] {O : Subring R} {ι : Type}
+    {c : R} {A B : Submodule O (ι → R)} :
     c • A ≤ B ↔ ∀ y ∈ A, c • y ∈ B :=
   Submodule.map_le_iff_le_comap
 
@@ -399,10 +399,8 @@ lemma exists_inclXFin_eq_of_mulVec_eq {g : Gf E ι}
   obtain ⟨a, ha⟩ := (U.mem_range_sum_left hJ h_unit).2 h_cols
   -- Return the block equality to the original basis.
   have h_blocks : gradedBlocks e e a.val.val 1 = V.ratCoordMatrixFin g := by
-    have h := congrArg (fun k : U J ↦ k.val.val) ha
-    change fromBlocks a.val.val 0 0 1 = u.val.val at h
-    simpa only [gradedBlocks, hu, submatrix_submatrix, Equiv.self_comp_symm, submatrix_id_id]
-      using congrArg (fun M ↦ M.submatrix e.symm e.symm) h
+    have h : fromBlocks a.val.val 0 0 1 = u.val.val := congrArg (fun k : U J ↦ k.val.val) ha
+    exact (Matrix.reindex e e).eq_symm_apply.mp (h.trans hu)
   -- The points have the same matrix, and conjugation by `V.xFin` is injective.
   exact ⟨a, Subtype.ext (mul_left_cancel (mul_right_cancel (b := V.xFin⁻¹) (Units.ext
     ((Y.ratCoordMatrixFin_inclXFin a).trans h_blocks))))⟩
