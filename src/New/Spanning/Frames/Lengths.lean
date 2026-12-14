@@ -570,11 +570,8 @@ lemma sub_mem_vecsOfSize {v w : n → A} (hv : v ∈ S.vecsOfSize i) (hw : w ∈
 
 /-- The basis vectors have every size. -/
 lemma single_mem_vecsOfSize (k : 𝔰.BesselIndex) :
-    (Pi.single k 1 : 𝔰.BesselIndex → A) ∈ S.vecsOfSize i := by
-  intro a
-  rw [Pi.single_apply]
-  split_ifs
-  exacts [(S.zero_one_mem_ofSize i).2, (S.zero_one_mem_ofSize i).1]
+    (Pi.single k 1 : 𝔰.BesselIndex → A) ∈ S.vecsOfSize i :=
+  S.toGramSize.mem_vecsOfSize.mp (S.toGramSize.single_one_mem_vecsOfSize i k)
 
 /-- At the point 1, having length at most L^i means having size i. -/
 lemma lengthLeAt_one_iff : S.LengthLeAt 1 i v ↔ v ∈ S.vecsOfSize i := by
