@@ -48,14 +48,14 @@ section IdelicThetaSum
 open NumberField MeasureTheory Measure Metric mixedEmbedding Set ENNReal Module Algebra AddSubgroup
   ContinuousLinearMap Units Continuous Real
 
-/-- Lowering a tent changes it little. Let `0 < r` and `0 < ε`, and let `D'` be within `ε * r / 3`
+/-- Lowering a tent changes it little. Let `0 ≤ r` and `0 ≤ ε`, and let `D'` be within `ε * r / 3`
 of `D`. Then the tent of height `(r - ε * r) / 3` at distance `D'` is within `ε * max (r - D) 0` of
 the tent of height `r / 3` at distance `D`. -/
 lemma abs_max_sub_max_le_mul_max {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
-    {r ε D D' : R} (hr : 0 < r) (hε : 0 < ε) (hD : |D' - D| ≤ ε * r / 3) :
+    {r ε D D' : R} (hr : 0 ≤ r) (hε : 0 ≤ ε) (hD : |D' - D| ≤ ε * r / 3) :
     |max ((r - ε * r) / 3 - D') 0 - max (r / 3 - D) 0| ≤ ε * max (r - D) 0 := by
   obtain ⟨_, _⟩ := abs_le.mp hD
-  have h_εr : 0 < ε * r := mul_pos hε hr
+  have h_εr : 0 ≤ ε * r := mul_nonneg hε hr
   rcases le_or_gt (r / 3) D with _ | hD_lt
   · -- Both tents vanish.
     have h_max_low : max ((r - ε * r) / 3 - D') 0 = 0 := max_eq_right (by linarith)
@@ -63,8 +63,8 @@ lemma abs_max_sub_max_le_mul_max {R : Type*} [Field R] [LinearOrder R] [IsStrict
     rw [h_max_low, h_max_mid, sub_zero, abs_zero]
     positivity
   · -- The tent loses at most `2 * ε * r / 3`, while `r - D > 2 * r / 3`.
-    have h_top := mul_le_mul_of_nonneg_left (le_max_left (r - D) 0) hε.le
-    have h_εD := mul_lt_mul_of_pos_left hD_lt hε
+    have h_top := mul_le_mul_of_nonneg_left (le_max_left (r - D) 0) hε
+    have h_εD := mul_le_mul_of_nonneg_left hD_lt.le hε
     exact (abs_max_sub_max_le_abs _ _ 0).trans (abs_le.mpr ⟨by linarith, by linarith⟩)
 
 namespace New.ZetaIntegral
@@ -180,7 +180,7 @@ lemma hasCompactSupport_adelicTent_mul :
 open scoped Classical in
 /-- Moving `x` by `w` with `‖w.1‖ ≤ ε * r / 3` and `d * w.2` integral, and lowering the tent from
 `r / 3` to `(r - ε * r) / 3`, changes `adelicTent` by at most `ε * adelicTent r d x`. -/
-lemma abs_adelicTent_add_sub_le {ε : ℝ} (hr : 0 < r) (hε : 0 < ε) (x w : mixedSpace K × 𝔸f K)
+lemma abs_adelicTent_add_sub_le {ε : ℝ} (hr : 0 ≤ r) (hε : 0 ≤ ε) (x w : mixedSpace K × 𝔸f K)
     (hw_norm : ‖w.fst‖ ≤ ε * r / 3) (hw_mem : d.val * w.snd ∈ Ô K) :
     |adelicTent ((r - ε * r) / 3) d (x + w) - adelicTent (r / 3) d x| ≤ ε * adelicTent r d x := by
   -- The finite conditions of the three tents agree, as `d * w.2` is integral; at the infinite
@@ -365,7 +365,7 @@ lemma norm_setIntegral_vadd_sub_adelicTent_le {R t : ℝ} (hR : 0 < R) (ht : 0 <
   change |adelicTent ((r - R * t * r) / 3) d (c.map val val * ((y : mixedSpace K × 𝔸f K) + z)) -
       adelicTent (r / 3) d (c.map val val * y)| ≤ R * t * adelicTent r d (c.map val val * y)
   rw [mul_add]
-  exact abs_adelicTent_add_sub_le r d hr (mul_pos hR ht) _ (c.map val val * z) h_inf h_fin
+  exact abs_adelicTent_add_sub_le r d hr.le (mul_pos hR ht).le _ (c.map val val * z) h_inf h_fin
 
 /-- The theta sum of radius `ρ` at an idele `b`: the sum of the tent `adelicTent ρ d` over the coset
 of `b` modulo the principal ideles. -/
