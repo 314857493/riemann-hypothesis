@@ -139,17 +139,15 @@ lemma abs_primeRemainder_exp_sub_le {u v : ℝ} (hu : 0 ≤ u) (huv : u ≤ v) :
     (abs_primeRemainder_sub_le_log (d := d) (q := q) (one_le_exp hu) (exp_le_exp.2 huv))
 
 /-- For a character `ψ` mod `q` let `L_ψ = entireL ψ` be `L(s, ψ)`, times `s - 1` if `ψ` is
-principal, and let `ψ' = ψ.legendreTwist d` be `ψ (·/d)`. If all `logDeriv L_ψ` and
-`logDeriv L_ψ'` have norm at most `C` at `s`, then
-`logDerivMean d q = (∑_ψ (logDeriv L_ψ' - logDeriv L_ψ) - 1) / φ(q)` has norm at most `2 C + 1` at
+principal, and let `ψ' = ψ.legendreTwist d` be `ψ (·/d)`. If every difference
+`logDeriv L_ψ' - logDeriv L_ψ` has norm at most `C` at `s`, then
+`logDerivMean d q = (∑_ψ (logDeriv L_ψ' - logDeriv L_ψ) - 1) / φ(q)` has norm at most `C + 1` at
 `s`, since there are `φ(q)` characters mod `q`. -/
 lemma norm_logDerivMean_le {s : ℂ} {C : ℝ}
-    (h_char : ∀ ψ : DirichletCharacter ℂ q, ‖logDeriv (entireL ψ) s‖ ≤ C)
-    (h_twist : ∀ ψ : DirichletCharacter ℂ q, ‖logDeriv (entireL (ψ.legendreTwist d)) s‖ ≤ C) :
-    ‖logDerivMean d q s‖ ≤ 2 * C + 1 := by
-  simpa only [logDerivMean, two_mul] using
-    norm_sum_dirichletCharacter_sub_one_div_totient_le
-      (fun ψ ↦ norm_sub_le_of_le (h_twist ψ) (h_char ψ))
+    (h_diff : ∀ ψ : DirichletCharacter ℂ q,
+      ‖logDeriv (entireL (ψ.legendreTwist d)) s - logDeriv (entireL ψ) s‖ ≤ C) :
+    ‖logDerivMean d q s‖ ≤ C + 1 := by
+  simpa only [logDerivMean] using norm_sum_dirichletCharacter_sub_one_div_totient_le h_diff
 
 /-- For `10 ≤ l` and `s` with `1 - 1 / l ^ 26 ≤ s.re`, if every character `ψ` mod `q` and its
 Legendre twist `ψ.legendreTwist d` satisfy `entireL · s ≠ 0` and
@@ -174,8 +172,10 @@ private lemma differentiableAt_and_norm_logDerivMean_div_le {l : ℝ} (hl : 10 �
   constructor
   · exact (analyticAt_logDerivMean_div (ne_zero_of_re_pos (by linarith))
       h_char_ne h_twist_ne).differentiableAt
-  · calc ‖logDerivMean d q s / s‖ ≤ (2 * (2 * l ^ 25) + 1) / (1 / 2) := by
-          grw [norm_div, norm_logDerivMean_le h_char_le h_twist_le, ← re_le_norm s, ← h_half]
+  · calc ‖logDerivMean d q s / s‖ ≤ (2 * l ^ 25 + 2 * l ^ 25 + 1) / (1 / 2) := by
+          grw [norm_div,
+            norm_logDerivMean_le fun ψ ↦ norm_sub_le_of_le (h_twist_le ψ) (h_char_le ψ),
+            ← re_le_norm s, ← h_half]
       _ ≤ 10 * l ^ 25 := by linarith [one_le_pow₀ hl_one (n := 25)]
       _ ≤ l ^ 26 := by grw [hl, pow_succ' l 25]
 
