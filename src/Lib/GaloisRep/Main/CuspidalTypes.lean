@@ -19,6 +19,7 @@ import Lib.GaloisRep.Pseudocharacter.Pseudorepresentations
 import Lib.General.LinearAlgebra.HermiteForm
 import Lib.General.NumberTheory.SUnitsAndClassNumber
 import Lib.PadicHodge.Characters
+import Lib.PadicHodge.Crystalline.HodgeTateForms
 import Lib.PadicHodge.Crystalline.HodgeTateJumps
 import Lib.PadicHodge.Limit.TraceLimit
 
@@ -604,14 +605,11 @@ lemma New.Period.aeval_cocharacter_eq_zero {p : ℕ} [ThePrime p] {n : Type _} (
     (h : ∀ᶠ g : Gp p in nhds 1, F.aeval (fun i : n ↦ (cyclotomicGp g ^ (-κ i)).val • g • x i) = 0) :
     F.aeval (fun i : n ↦ T (κ i) * C (x i)) = 0 := by
   -- Translate the cyclotomic twist into Tau Ceti's `PadicComplex.twist`.
-  have h_twist (k : ℤ) (g : Gp p) :
-      PadicComplex.twist k g.toRingEquiv = algebraMap ℤ_[p] ℂ_[p] (cyclotomicGp g ^ k).val := by
-    simp [PadicComplex.twist_def, IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] ℂ_[p],
-      cyclotomicGp, cyclotomicChar]
   have h' : ∀ᶠ g : Gp p in nhds 1,
       MvPolynomial.eval (fun i : n ↦ PadicComplex.twist (-κ i) g.toRingEquiv * g • x i) F = 0 :=
     h.mono fun g hg ↦ by
-      simpa only [h_twist, ← Algebra.smul_def, MvPolynomial.aeval_eq_eval] using hg
+      simpa only [New.Period.twist_eq_algebraMap_chi, ← Algebra.smul_def,
+        MvPolynomial.aeval_eq_eval] using hg
   simpa only [mul_comm (C _)] using
     PadicComplex.aeval_C_mul_T_eq_zero_of_eventually_eval_twist_eq_zero h'
 
