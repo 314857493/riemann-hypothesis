@@ -68,13 +68,11 @@ private lemma exists_monomial_norm_coeff_subst_seriesToCp_mul_le [Fintype I]
     (s : MvPowerSeries X ℂ_[p]) (α : X →₀ ℕ) :
     ∃ e : I →₀ ℕ, e.degree ≤ α.degree ∧
       ‖coeff α ((seriesToCp G).subst f * s)‖ ≤ ‖coeff α ((∏ i : I, f i ^ e i) * s)‖ := by
-  obtain ⟨e, he, h_bound⟩ := MvPowerSeries.exists_monomial_norm_coeff_subst_mul_le hf
-    (fun i ↦ (hf.const_coeff i).eq_zero) (seriesToCp G) s α
-    (fun d _ ↦ by
-      rw [seriesToCp, MvPowerSeries.coeff_map]
-      exact mem_valRingCp.1 (coeff d G).property)
-  rw [substAlgHom_apply, Finsupp.prod_pow] at h_bound
-  exact ⟨e, he, h_bound⟩
+  simpa only [substAlgHom_apply, Finsupp.prod_pow] using
+    MvPowerSeries.exists_monomial_norm_coeff_subst_mul_le hf
+      (fun i ↦ (hf.const_coeff i).eq_zero) (seriesToCp G) s α fun d _ ↦ by
+        rw [seriesToCp, MvPowerSeries.coeff_map]
+        exact mem_valRingCp.1 (coeff d G).property
 
 /-- Let the `f i` be finitely many series over `ℂ_p` without constant term (`HasSubst f`), and let
 `s` be a series. There is a monomial `∏ f i ^ m i` with `|m| ≤ |α|` such that the coefficient at `α`
