@@ -178,19 +178,19 @@ lemma ψf_quadric_eq_mul (hψ : P.ψ = S.charOnPlaces T) {κ : Type} [Fintype κ
     Circle.coe_mul, ψf_adelicFrequency_mul hψ _ (by simp [norm_star, hβ]),
     ψf_adelicFrequency_mul hψ _ (by simp [norm_star, hβ']), h_int, div_one, eval_x]
 
-/-- Let `f` be the function on adelic vectors that is `Ψ` at `T` times the indicator of the vectors
-integral off `T`, and let `β` be hermitian. The density `normDensity f β = ∫ z, ∫ x, f x * ψf E (z
-(x* x - β) / 2)` is a product of two factors. The first is the integral of the Gauss sums of the
-standard lattice over the self-adjoint `z` for which `S.localFrequency T z`, the part of `-ϖ z` at
-`T`, is integral. The second is the density of `Ψ` at `T`, with `P.skewMeasure` the measure on skew
-elements and `P.element` of trace `1`. `P` is a place structure on `LocProd T` whose character `P.ψ`
-is `x ↦ ψf E (-x / ϖ)` (`S.charOnPlaces T`).
+/-- Let `Ψ` be measurable and `β` hermitian. Let `f` be the function on adelic vectors that is
+`Ψ` at `T` times the indicator of the vectors integral off `T`. The density
+`normDensity f β = ∫ z, ∫ x, f x * ψf E (z (x* x - β) / 2)` is a product of two factors.
+The first is the integral of the Gauss sums of the standard lattice over self-adjoint `z` for which
+`S.localFrequency T z`, the part of `-ϖ z` at `T`, is integral. The second is the density of `Ψ` at
+`T`, with `P.skewMeasure` the measure on skew elements and `P.element` of trace `1`. `P` is a place
+structure on `LocProd T` whose character `P.ψ` is `x ↦ ψf E (-x / ϖ)` (`S.charOnPlaces T`).
 
 This is a two-factor form of the factorization of the finite adelic density into local densities,
 as in Siegel–Weil theory: the density at `T` and one integral of Gauss sums, not split over the
 remaining places. -/
 lemma normDensity_indicator_eq_mul (hψ : P.ψ = S.charOnPlaces T) {κ : Type} [Fintype κ]
-    {Ψ : (κ → LocProd T) → ℝ≥0} (hΨ : Continuous Ψ) {β : 𝔸f E} (hβ : star β = β) :
+    {Ψ : (κ → LocProd T) → ℝ≥0} (hΨ : Measurable Ψ) {β : 𝔸f E} (hβ : star β = β) :
     normDensity ((intVectors (integralOff T) κ : Set (κ → 𝔸f E)).indicator
         fun x : κ → 𝔸f E ↦ Ψ (evalPlaces T ∘ x)) β =
       (∫ z : selfAdjoint (𝔸f E) in
@@ -350,27 +350,26 @@ lemma siegel_constant_eq (hT_N : (S.N : E)⁻¹ ∈ ratIntegralOff T)
   simp [siegelConst, β, mul_conj', sq, div_pow, ← h_rank, mul_add, Finset.prod_pow]
   field
 
-/-- Let `Ψ` be a function of compact support on the vectors of the whole space over the product
-`LocProd T` of the completions at `T`. For `x` in the definite part `X₀` (basis `𝔰.κ`) let
-`vectorOfLastEntry π τ x` be `x - (π π̄)⁻¹ τ z` in the basis `besselLatticeBasis 𝔰 π`, with `z` the
-last frame vector. Then the function on adelic vectors `y` of `X₀` that is
-`Ψ (vectorOfLastEntry π τ y_T)`, with `y_T` the part of `y` at `T`, times the indicator of the
-vectors integral off `T` has compact support. -/
+/-- Let `Ψ` be a function on vectors of the whole space over the product `LocProd T` of the
+completions at `T`. For `x` in the definite part `X₀` (basis `𝔰.κ`), `vectorOfLastEntry π τ x`
+expresses `x - (π π̄)⁻¹ τ z` in the basis `besselLatticeBasis 𝔰 π`, where `z` is the last frame
+vector. If `Ψ ∘ vectorOfLastEntry π τ` has compact support, then so does the function on adelic
+vectors `y` of `X₀` given by `Ψ (vectorOfLastEntry π τ y_T)` times the indicator of vectors integral
+off `T`. Here `y_T` is the part of `y` at `T`. -/
 lemma hasCompactSupport_testFunction {Ψ : (𝔰.BesselIndex → LocProd T) → ℝ≥0}
-    (hΨ : HasCompactSupport Ψ) (π : (LocProd T)ˣ) (τ : LocProd T) :
+    (π : (LocProd T)ˣ) (τ : LocProd T)
+    (hΨ : HasCompactSupport (Ψ ∘ vectorOfLastEntry π τ)) :
     HasCompactSupport ((intVectors (integralOff T) 𝔰.κ : Set (𝔰.κ → 𝔸f E)).indicator
       fun y : 𝔰.κ → 𝔸f E ↦ Ψ (vectorOfLastEntry π τ (evalPlaces T ∘ y))) := by
-  -- A vector in the support is an integral vector plus the extension by zero of its part at
-  -- `T`, and that part is read off a point of the support of `Ψ`.
-  let part (e : 𝔰.BesselIndex → LocProd T) (i : 𝔰.κ) : 𝔸f E :=
-    adeleOfLocal T (((besselLatticeBasis 𝔰 π).val *ᵥ e) (𝔰.indexX₀ i))
+  -- Subtracting the extension of the components at `T` leaves an integral vector everywhere.
+  let part (e : 𝔰.κ → LocProd T) (i : 𝔰.κ) : 𝔸f E := adeleOfLocal T (e i)
   refine .of_support_subset_isCompact
     ((hΨ.image (f := part) (by fun_prop)).add stdLattice.isCompact_stdLattice) ?_
   rw [support_indicator]
   rintro y ⟨hy_int, hy_supp⟩
-  let e : 𝔰.BesselIndex → LocProd T := vectorOfLastEntry π τ (evalPlaces T ∘ y)
+  let e : 𝔰.κ → LocProd T := evalPlaces T ∘ y
   have h_int : ∀ i : 𝔰.κ, (y - part e) i ∈ Ô E := fun i ↦ by
-    simpa [e, part, vectorOfLastEntry, sub_adeleOfLocal_mem_iff] using hy_int i
+    simpa [e, part, sub_adeleOfLocal_mem_iff] using hy_int i
   exact ⟨part e, ⟨e, subset_closure hy_supp, rfl⟩, y - part e, h_int, add_sub_cancel ..⟩
 
 section Level
@@ -443,7 +442,7 @@ lemma IsFillingData.enorm_normDensity_le_mul_lintegral_normFiberMeasure
     simpa using idealZeta_intAdeles_pow_le 𝔰.ϱ h_degree
   have h_card : 2 * (𝔰.ϱ + 2 * 𝔰.ϱ + 4 + 1) ≤ card 𝔰.κ := by
     simpa using show 2 * (𝔰.ϱ + 2 * 𝔰.ϱ + 4 + 1) ≤ 𝔰.k by omega
-  rw [normDensity_indicator_eq_mul hF.psi_eq hΨ hβ, eNorm_mul]
+  rw [normDensity_indicator_eq_mul hF.psi_eq hΨ.measurable hβ, eNorm_mul]
   gcongr
   · -- the integral of Gauss sums off `T`
     grw [eNorm_integral_le_lintegral_eNorm, setLIntegral_le_lintegral, ← h_zeta]
@@ -830,7 +829,8 @@ theorem IsFillingData.siegel_sum_le_lintegral_sphere [S.IsAdmissible]
         ℝ≥0) : ℝ) : ℝ) : ℂ) = C * normDensity f β)⟩ :=
     classSum_eq_mul_normDensity (by lia) S.sourceLevel f
       (fun k hk ↦ hF.testFunction_mulVec Ψ_inv t hk)
-      (hasCompactSupport_testFunction Ψ_supp π t') hβ hβ_pos
+      (hasCompactSupport_testFunction π t'
+        (Ψ_supp.comp_isClosedEmbedding isClosedEmbedding_vectorOfLastEntry)) hβ hβ_pos
   set I : ℝ≥0∞ := ∫⁻ y, (Ψ (vectorOfLastEntry π (ratToPlaces T t) y) : ℝ≥0∞)
     ∂P.normFiberMeasure 𝔰.κ (lastEntrySphereIndex π (ratToPlaces T t))
   calc

@@ -623,6 +623,15 @@ lemma IsNear.norm_map_leadingMinor_sq_le [S.IsAdmissible] (l : Fin (𝔰.ϱ + 1 
   grw [h_det, hl, ← pow_add, ← pow_mul]
   exact pow_le_pow_right₀ S.one_le_b h_exponent
 
+/-- For `γ` in the Bessel subgroup and classes `c`, `c'` with representatives `h_c`, `h_c'`, the
+finite adelic element `h_c⁻¹ γ h_c'` lies in the Bessel subgroup. -/
+lemma translateByClassReps_mem_besselS {γ : S.G E} (hγ : γ ∈ besselS) (c c' : S.Classes) :
+    S.translateByClassReps c c' γ ∈ besselS := by
+  obtain ⟨u, hu, η, rfl⟩ := exists_besselU_mul_toBesselH hγ
+  refine mul_mem (mul_mem (inv_mem (classRep_mem_besselS c)) ?_) (classRep_mem_besselS c')
+  rw [map_mul, ratToFin_toBesselH]
+  exact mem_besselS.2 ⟨_, ratToFin_mem_besselU_iff.2 hu, _, inclHFin_mem_besselH _, rfl⟩
+
 /-- If `γ` is a term over `(c, r, c')` and `u` is a term over `(c, r', d)`
 with the same frame image `frameImage γ = frameImage u`, then `r⁻¹ * r'` lies in
 `S.reducedImage besselS`, the reduced image of the Bessel subgroup. So `r` and `r'` lie in one left
@@ -631,11 +640,11 @@ lemma termsOver.inv_mul_mem_reducedImage (hγ : γ ∈ S.termsOver c r c')
     {r' : S.ResidueGL} {d : S.Classes} (hu : u ∈ S.termsOver c r' d)
     (h_same_frame : frameImage γ.val.val = frameImage u.val.val) :
     r⁻¹ * r' ∈ S.reducedImage besselS := by
-  obtain ⟨m, rfl, hm⟩ := hγ
-  obtain ⟨m', rfl, hm'⟩ := hu
-  have h_eq : frameImage m.val.val.val = frameImage m'.val.val.val := by
-    rw [hm, hm', frameImage_translateByClassReps, frameImage_translateByClassReps, h_same_frame]
-  exact ⟨m⁻¹ * m', mem_besselS_of_frameImage_eq_one (frameImage_inv_mul_eq_iff.2 h_eq), by simp⟩
+  obtain ⟨m, hm, h_pos⟩ := mul (inv hγ) hu
+  have h_fix : γ⁻¹ * u ∈ besselS :=
+    mem_besselS_of_frameImage_eq_one (frameImage_inv_mul_eq_iff.2 h_same_frame)
+  refine ⟨m, show (m : S.GFin) ∈ besselS from ?_, hm⟩
+  simpa only [h_pos] using translateByClassReps_mem_besselS h_fix c' d
 
 /-- Under `S.IsAdmissible`, let `γ ∈ S.termsOver c r c'` and `u ∈ S.termsOver c r d`. Suppose they
 have the same `frameImage`, the image of the frame `(e₁, …, e_ϱ, z)`. Then `c' = d` and `γ⁻¹ * u`

@@ -305,7 +305,8 @@ private lemma exists_sub_orthogonal_of_zeroTermFin_omega_ne_zero
       congrArg ((V.hom V').ω (1, g)) (hf y hy)
   have h_unitary : (b.val • g.val.val) * (star b⁻¹.val • g.val.val)ᴴ = 1 := by
     simp [← U.inv_val_eq_conjTranspose, smul_smul]
-  exact exists_sub_orthogonal_of_zeroTermFin_ne_zero D _ _ h_zeroTerm h_unitary h_period
+  exact exists_sub_orthogonal_of_zeroTermFin_ne_zero D (b.val • g.val.val) _ h_zeroTerm
+    (by rw [h_unitary, Matrix.one_mul]) h_period
 
 section StringMapShift
 

@@ -86,15 +86,10 @@ lemma New.exists_sq_eq_q_of_star_eq {i : 𝓞 E} (hi_sq : i * i = -1) (hi_star :
   -- Conjugation moves `i` modulo `w`: `conj i - i = -(2 * i)`, where `2 ∉ w` and `i` is a unit.
   have hi_unit : IsUnit i := .of_mul_eq_one (-i) (by simp [hi_sq])
   have hne : ∃ x, IsCMField.ringOfIntegersComplexConj E x - x ∉ w.asIdeal := by
-    refine ⟨i, fun h ↦ ?_⟩
-    have h_mul : 2 * i ∈ w.asIdeal := by
-      have h_eq : IsCMField.ringOfIntegersComplexConj E i - i = -(2 * i) := by
-        change star i - i = -(2 * i)
-        rw [hi_star]
-        ring
-      rwa [h_eq, neg_mem_iff] at h
-    have hi_notMem : i ∉ w.asIdeal := w.asIdeal.notMem_of_isUnit hi_unit
-    exact h_two ((w.isPrime.mem_or_mem h_mul).resolve_right hi_notMem)
+    refine ⟨i, ?_⟩
+    change star i - i ∉ w.asIdeal
+    rw [hi_star, show -i - i = -(2 * i) by ring, neg_mem_iff]
+    exact fun h ↦ (w.isPrime.mem_or_mem h).elim h_two (w.asIdeal.notMem_of_isUnit hi_unit)
   rw [FinPlace.q, absNorm_apply, Submodule.cardQuot_apply]
   exact ⟨_, (IsCMField.natCard_quotient_eq_sq w.asIdeal hw_map hne).symm,
     IsCMField.natCard_quotient_under_mod_four_eq_three w.asIdeal hw_map hi2 h_two⟩
