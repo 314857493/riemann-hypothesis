@@ -856,8 +856,7 @@ lemma isMatchingLevel_congruenceLevel {m : Ô E'} {k : 𝔸f E'} (hmk : m * k = 
   -- The idempotent `e` is fixed by `σ` and `star`, and `e * k` inverts `e * m` on the `e`-part.
   let e : Ô E' := ⟨idem (placesAbove E' S), idem_mem_Ô _⟩
   have he_fixed : intAdeleMap σ e = e := Subtype.ext adeleMap_idem_placesAbove
-  have he_star : star e = e := Subtype.ext <| (star_idem _).trans <|
-    congrArg idem (Set.ext fun _ ↦ by rw [Set.mem_preimage]; exact star_mem_placesAbove)
+  have he_star : star e = e := Subtype.ext star_idem_placesAbove
   have hem_star : star (e * m) = e * m := by rw [star_mul', he_star, hm_star]
   have hem_mul_ek : (e * m).val * (e * k) = e := by
     rw [MulMemClass.coe_mul, mul_mul_mul_comm]
@@ -1015,9 +1014,7 @@ omit hσ hμ in
 `adeleOneOn (placesAbove E' S) x` is fixed by `star`. -/
 private lemma star_adeleOneOn_placesAbove {S : Set (FinPlace E)} {x : 𝔸f E'} (hx : star x = x) :
     star (adeleOneOn (placesAbove E' S) x) = adeleOneOn (placesAbove E' S) x := by
-  have hA_star : star ⁻¹' placesAbove E' S = placesAbove E' S :=
-    Set.ext fun _ ↦ by rw [Set.mem_preimage]; exact star_mem_placesAbove
-  rw [adeleOneOn, star_add, star_mul', star_sub, star_one, star_idem, hA_star, hx]
+  rw [adeleOneOn, star_add, star_mul', star_sub, star_one, star_idem_placesAbove, hx]
 
 omit hσ hμ in
 /-- For a set `S` of finite places of `E`, if `x` is fixed by `adeleMap σ`, then
