@@ -4,7 +4,6 @@ import TauCeti.NumberTheory.Padics.Coupling.Substitution
 import TauCeti.RingTheory.Derivation.Basic
 public import New.Derivatives.Sharpness.LeastValuation
 public import New.Derivatives.Divisibility.NormalForm
-import TauCeti.RingTheory.MvPowerSeries.CopySubst
 
 /-!
 # Least valuations along couplings
@@ -304,8 +303,7 @@ lemma pderiv_prod_copySubst_couplingSubst {X R : Type} [Fintype X] [CommRing R] 
   have h_first : couplingSubst δ 0 = 1 := by
     simp [funext_iff, Fin.forall_fin_two, couplingSubst, hδ]
   rw [← h_first]
-  simpa only [TauCeti.couplingSubst_def, couplingSubst,
-    New.copySubst_apply, MvPowerSeries.copySubst_apply] using
+  simpa only [TauCeti.couplingSubst_def, couplingSubst] using
     TauCeti.pderiv_prod_copySubst_couplingSubst_of_pderiv_eq_mul δ
       (Finset.mem_univ (0 : Fin (n + 1))) (F := fun _ ↦ F) hF
 
@@ -533,8 +531,7 @@ private lemma leastValLE_of_norm_coeff_pairExponent_rescale [PadicPlace p] {J X 
       coeff (pairExponent ν' ν'')
           (∏ c : Fin 6, copySubst (couplingSubst δ c) ((C.thetaProd μ m).rescale fun _ ↦ ϖ)) =
         ϖ ^ (pairExponent ν' ν'').degree * coeff (pairExponent ν' ν'') G := by
-    simpa only [hG, New.copySubst_apply, MvPowerSeries.copySubst_apply] using
-      MvPowerSeries.coeff_prod_copySubst_rescale Finset.univ (couplingSubst δ)
+    exact MvPowerSeries.coeff_prod_copySubst_rescale Finset.univ (couplingSubst δ)
         (fun _ : Fin 6 ↦ C.thetaProd μ m) ϖ (pairExponent ν' ν'')
   have h_rpow : p ^ (-valFact + -ρ * (ν' + ν'').degree) * ‖coeff (pairExponent ν' ν'') G‖ =
       p ^ ((1 - 1 / (p - 1)) * (n : ℝ)) := by
