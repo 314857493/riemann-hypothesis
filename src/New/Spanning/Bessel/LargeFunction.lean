@@ -1075,11 +1075,11 @@ that `⟪v, rep k v⟫` is the coefficient of the parameter `u` at each `k` in `
 parameter with coefficient `c_λ = l.dsCoeffInFrame` and large gap. Let `π` be the representation of
 `R = 𝖴 H` that is `rep` on `H` and the character `g ↦ exp (σ - conj σ)`, `σ = simpleRootSum g`, on
 `𝖴`. Let `W = besselAverage l rep x v`. Suppose that `besselBallVolume x`, the volume of
-`{‖x⁻¹ s x - 1‖ ≤ 1}` in `R`, is at most `P ≥ 0` times the modulus of the period
+`{‖x⁻¹ s x - 1‖ ≤ 1}` in `R`, is at most `P` times the modulus of the period
 `∫_R c_λ(x⁻¹ s x) ⟪v, π(s)⁻¹ v⟫ ds`. Then it is at most `P` times the formal degree of `l` times
 `‖W‖₂ ^ 2`, the norm being that of L²(𝖴∖G₁). -/
 lemma besselBallVolume_le_of_period (h_cont : Continuous rep) (h_gap : l.HasLargeGap excess)
-    {u : HCParam (1 : 𝔰.κ → ℤˣ)} {P : ℝ} (hP : 0 ≤ P)
+    {u : HCParam (1 : 𝔰.κ → ℤˣ)} {P : ℝ}
     (hv : ∀ k : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ), ⟪v, (besselValueRep rep k).val v⟫_ℂ = u.dsCoeff k)
     (h_period : 𝔰.besselGraphMeasure.real
         {s : 𝔰.besselGraph | ‖(subOnePair (besselPairHom (ε := ε) x) s).fst‖ ≤ 1} ≤
@@ -1103,8 +1103,8 @@ lemma besselBallVolume_le_of_period (h_cont : Continuous rep) (h_gap : l.HasLarg
   -- The set in `h_period` is the ball of `besselBallVolume`, by the definition of `subOnePair`.
   rwa [lintegral_enorm_sq (integrable_besselAverage x h_cont hv_norm h_gap)
       (isBesselFunction_besselAverage x h_cont hv_norm h_gap).memLp_top,
-    ← ENNReal.ofReal_mul h_deg, ← ENNReal.ofReal_mul hP,
-    le_ofReal_iff_toReal_le (besselBallVolume_ne_top x) (mul_nonneg hP h_nonneg)]
+    ← ENNReal.ofReal_mul h_deg, ← ENNReal.ofReal_mul' h_nonneg,
+    le_ofReal_iff_toReal_le (besselBallVolume_ne_top x) (measureReal_nonneg.trans h_period)]
 
 end New.DiscreteSeries
 
