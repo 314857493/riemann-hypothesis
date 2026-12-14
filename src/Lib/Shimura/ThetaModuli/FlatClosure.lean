@@ -909,12 +909,12 @@ private abbrev chartVanishingIdeal {J k : Type} [Field k] (Z : Set (J → k)) (c
     Ideal (MvPolynomial J k) :=
   ⨅ v ∈ {v ∈ Z | v c ≠ 0}, ker (eval (v · / v c))
 
-/-- Given a reduced projective family `z : A ⟶ S` with line bundle `N`, a dense subset of points
-`x₀` over `η (j a)` with coordinates `θ (j a) v`, and affine chart presentations `u` whose fibre
-ideals over each `η n` are `chartVanishingIdeal (Set.range (θ n))`, if every point of `S`
-specialises to a geometric point where the local base change of `z` is flat and the fibre chart
-ideals are `chartVanishingIdeal Z` for some `Z`, then `θ` defines points `e` making `(A, N, e)` an
-`IsFlatClosure`. -/
+/-- The assembly step of `exists_isFlatClosure`, separated from the analysis of the cut-out ideals.
+Once the chart ideals of the fibres are known to be vanishing ideals of sets of points, and every
+point of `S` specialises to a point where the family is flat, the rest follows: the fibres are
+reduced because a vanishing ideal is radical, each `θ n v` gives a point of `A` because evaluation
+at it kills the ideal of the fibre, and the dense points `x₀` lie among these points because they
+have the same coordinates. -/
 private lemma exists_isFlatClosure_of_ker_eq {J W ι κ : Type} {S A : Scheme} {z : A ⟶ S}
     {N : LineBundle A J} (h_emb : N.IsProjEmbedding z) (hA_red : IsReduced A)
     (j : ι → κ) {η : κ → (Spec (CommRingCat.of ℂ) ⟶ S)}
