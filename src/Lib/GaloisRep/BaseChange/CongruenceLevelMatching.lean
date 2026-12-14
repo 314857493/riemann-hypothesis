@@ -1010,20 +1010,12 @@ lemma exists_isTameAtLevel_intAdeleMap :
   exact map_le_of_le_comap (fun a ha ↦ (h_ker a).1 ha) hm_red
 
 omit hσ hμ in
-/-- For a set `S` of finite places of `E`, if `x` is fixed by `star`, then
-`adeleOneOn (placesAbove E' S) x` is fixed by `star`. -/
-private lemma star_adeleOneOn_placesAbove {S : Set (FinPlace E)} {x : 𝔸f E'} (hx : star x = x) :
-    star (adeleOneOn (placesAbove E' S) x) = adeleOneOn (placesAbove E' S) x := by
-  rw [adeleOneOn, star_add, star_mul', star_sub, star_one, star_idem_placesAbove, hx]
-
-omit hσ hμ in
-/-- For a set `S` of finite places of `E`, if `x` is fixed by `adeleMap σ`, then
-`adeleOneOn (placesAbove E' S) x` is fixed by `adeleMap σ`. -/
-private lemma adeleMap_adeleOneOn_placesAbove {S : Set (FinPlace E)} {x : 𝔸f E'}
-    (hx : adeleMap (σ : E' →+* E') x = x) :
-    adeleMap (σ : E' →+* E') (adeleOneOn (placesAbove E' S) x) =
-      adeleOneOn (placesAbove E' S) x := by
-  rw [adeleOneOn, map_add, map_mul, map_sub, map_one, adeleMap_idem_placesAbove, hx]
+/-- A ring endomorphism fixing both the idempotent of `A` and `x` fixes the adele obtained
+by setting `x` equal to one on `A`. -/
+private lemma map_adeleOneOn_of_fixed (φ : 𝔸f E' →+* 𝔸f E') (A : Set (FinPlace E'))
+    {x : 𝔸f E'} (hA : φ (idem A) = idem A) (hx : φ x = x) :
+    φ (adeleOneOn A x) = adeleOneOn A x := by
+  rw [adeleOneOn, map_add, map_mul, map_sub, map_one, hA, hx]
 
 omit hσ hμ in
 /-- If `m : Ô E'` agrees with `adeleOneOn A (N * C)` where every place in `A` is unramified for
@@ -1040,10 +1032,8 @@ private lemma isTameAtLevel_mul_adeleOneOn {A : Set (FinPlace E')} {N C : ℕ} {
     IsTameAtLevel (intAdeleMap σ) (finrank E E') (e * m) := by
   -- A totally ramified place is off `A`, so `m = N * C` there, which vanishes modulo a place
   -- dividing `C`.
-  have hem_fixed : intAdeleMap σ (e * m) = e * m := Subtype.ext <| by
-    change adeleMap (σ : E' →+* E') (e.val * m.val) = e.val * m.val
-    rw [map_mul, show adeleMap (σ : E' →+* E') e.val = e.val from congrArg Subtype.val he_fixed,
-      show adeleMap (σ : E' →+* E') m.val = m.val from congrArg Subtype.val hm_fixed]
+  have hem_fixed : intAdeleMap σ (e * m) = e * m := by
+    rw [map_mul, he_fixed, hm_fixed]
   refine h_tame (e * m) hem_fixed fun u hCu h_inertia ↦ ?_
   have huA : u ∉ A := fun hu ↦
     (hA_unram u hu).exists_notMem_inertia.elim fun τ hτ ↦ hτ (h_inertia τ)
@@ -1096,14 +1086,17 @@ lemma exists_isBaseChangeLevel {H : Subgroup (Gf E n)} (hH : H.IsOpen) :
   have hm_star : star m = m := Subtype.ext <| by
     change star (m : 𝔸f E') = (m : 𝔸f E')
     rw [← hm]
-    exact star_adeleOneOn_placesAbove (by rw [star_mul', star_natCast, star_natCast])
+    exact map_adeleOneOn_of_fixed (starRingEnd _) A star_idem_placesAbove
+      (by rw [map_mul, map_natCast, map_natCast])
   have hk_fixed : adeleMap (σ : E' →+* E') k = k :=
-    adeleMap_adeleOneOn_placesAbove
+    map_adeleOneOn_of_fixed (adeleMap (σ : E' →+* E')) A adeleMap_idem_placesAbove
       (by rw [adeleMap_algebraMap, map_inv₀, map_mul, map_natCast, map_natCast])
   have hm_fixed : intAdeleMap σ m = m := Subtype.ext <| by
     change adeleMap (σ : E' →+* E') (m : 𝔸f E') = (m : 𝔸f E')
     rw [← hm]
-    exact adeleMap_adeleOneOn_placesAbove (by rw [map_mul, map_natCast, map_natCast])
+    exact map_adeleOneOn_of_fixed (adeleMap (σ : E' →+* E')) A
+      adeleMap_idem_placesAbove
+      (by rw [map_mul, map_natCast, map_natCast])
   have h_tame_m (e : Ô E') (he_fixed : intAdeleMap σ e = e) :
       IsTameAtLevel (intAdeleMap σ) (finrank E E') (e * m) :=
     isTameAtLevel_mul_adeleOneOn hA_unram h_tame hm hm_fixed he_fixed
