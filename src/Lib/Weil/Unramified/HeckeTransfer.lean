@@ -197,7 +197,8 @@ columns indexed by `ι₂`, `c : ℂ`, and `γ_U = basicCosetRep U`. The sum ove
 `𝔽_w^ι₂` of `heckePolyCoeff X U * c ^ dim U` times the indicator that `y γ_U⁻¹` is integral is
 `qPochhammer q (card ι₂ - r) (X * c)` times the indicator that `y` is integral, where `r` is the
 rank of `y` modulo `w`. -/
-private lemma sum_heckePolyCoeff_mul_ite_integral_eq {ι₁ ι₂ : Type} [Fintype ι₂] [DecidableEq ι₂]
+private lemma sum_heckePolyCoeff_mul_ite_integral_eq {E : Type} [Field E] [NumberField E]
+    {w : FinPlace E} {ι₁ ι₂ : Type} [Fintype ι₂] [DecidableEq ι₂]
     (X c : ℂ) (y : Matrix ι₁ ι₂ (LocField w)) :
     ∑ U : Submodule (ResField w) (ι₂ → ResField w),
         heckePolyCoeff X U * (c ^ Module.finrank (ResField w) U *
@@ -219,10 +220,10 @@ private lemma sum_heckePolyCoeff_mul_ite_integral_eq {ι₁ ι₂ : Type} [Finty
   · simp only [← h_binom, sum_filter, ite_eq_left hy, and_iff_right hy, mul_one, mul_boole]
   · simp [hy]
 
-omit [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] in
 /-- An adelic matrix lies in the box of vectors integral at w if and only if its component at w has
 integral entries. -/
-lemma matrixToVec_mem_integralBox_singleton (y : Matrix m n (𝔸f E)) :
+lemma matrixToVec_mem_integralBox_singleton {E n m : Type} [Field E] [NumberField E]
+    {w : FinPlace E} (y : Matrix m n (𝔸f E)) :
     matrixToVec y ∈ integralBox (m × n) {w} ↔ ∀ (i : m) (j : n), v (y.map (evalAt w) i j) ≤ 1 := by
   simp [mem_integralBox, idem_mul_mem_Ô, matrixToVec, evalAt_apply]
 
