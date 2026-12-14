@@ -312,9 +312,9 @@ variable {k : S.GFin} {σ μ : Type} [Fintype σ] [Fintype μ] [DecidableEq μ]
   {q : Matrix μ 𝔰.BesselIndex (𝔸f E)}
 
 /-- Let `O` be a subring of `R`, and call a vector integral if its entries lie in `O`. Suppose that
-the columns of `P` lie in the `R`-span of those of `M`. Then the index of the `O`-span of the columns
-of `M` in the integral vectors of the span of `P` divides the index of the integral vectors in the
-module `preimageLattice O M` of the `y` with `M y` integral. -/
+the columns of `P` lie in the `R`-span of those of `M`. Then the index of the `O`-span of the
+columns of `M` in the integral vectors of the span of `P` divides the index of the integral vectors
+in the module `preimageLattice O M` of the `y` with `M y` integral. -/
 lemma submoduleIndex_colLattice_dvd_preimageLattice {R : Type*} [CommRing R] (O : Subring R)
     {μ α β : Type}
     [Fintype α] [Fintype β]
