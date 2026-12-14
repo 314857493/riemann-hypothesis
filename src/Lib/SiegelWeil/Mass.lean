@@ -261,10 +261,8 @@ lemma coe_stdLattice :
 
 section GaussSums
 
-variable {E : Type _} [Field E] [CMType E]
-
 /-- The group of finite adeles `r` such that the character `v ↦ ψ_f(b r v)` of `Ô` is trivial. -/
-noncomputable def characterKernel {E : Type*} [Field E] [NumberField E] (b : 𝔸f E) :
+noncomputable def characterKernel (b : 𝔸f E) :
     AddSubgroup (𝔸f E) where
   carrier := {r : 𝔸f E | ∀ v : Ô E, ψf E (b * r * v) = 1}
   zero_mem' := by simp
@@ -279,7 +277,7 @@ lemma isOpen_characterKernel (b : 𝔸f E) : IsOpen (characterKernel b : Set (�
     fun _ hr v ↦ ψf_eq_one_of_mem (mul_mem hr v.property)
 
 /-- The largest ideal of `Ô` on which the character `v ↦ ψ_f(b v)` is trivial. -/
-noncomputable def conductorIdeal {E : Type*} [Field E] [NumberField E] (b : 𝔸f E) :
+noncomputable def conductorIdeal (b : 𝔸f E) :
     Ideal (Ô E) where
   toAddSubmonoid := ((characterKernel b).addSubgroupOf (Ô E).toAddSubgroup).toAddSubmonoid
   smul_mem' c r hr v := by simpa [mul_assoc, mul_left_comm] using hr (c * v)
@@ -288,6 +286,8 @@ noncomputable def conductorIdeal {E : Type*} [Field E] [NumberField E] (b : 𝔸
 trivial, has finite index. -/
 lemma cardQuot_conductorIdeal_ne_zero (b : 𝔸f E) : (conductorIdeal b).cardQuot ≠ 0 :=
   isCompact_Ô.relIndex_ne_zero_add (isOpen_characterKernel b)
+
+variable {E : Type _} [Field E] [CMType E]
 
 /-- Let `b` be a self-adjoint finite adele, `Γ` a finite adele and
 `F w = ψ_f(b (w* w - Γ) / 2)`. Unless every entry of `d` lies in `characterKernel b`, the
