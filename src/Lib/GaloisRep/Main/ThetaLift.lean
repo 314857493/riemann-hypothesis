@@ -89,7 +89,8 @@ satisfy `R' X = R (μ * X) * qPochhammer w.q s (ν * X)` (`qPochhammer w.q s Y` 
 `l < s` of factors linear in `q_w ^ l * Y`), where `R` is built from `t` and `R'` from `t'`, and let
 `μ * a = 1` and `θ l = q_w ^ l * ν * a` for `l < s`. Then the second Hecke polynomial, with its
 roots multiplied by `a`, is the first one times `∏ l < s, (X - θ l)`. -/
-private lemma scaleRoots_heckePoly_eq (w : FinPlace E) {s : ℕ} {t t' : ℕ → ℂ} {μ ν a : ℂ}
+private lemma scaleRoots_heckePoly_eq {E n : Type} [Field E] [NumberField E] [Fintype n]
+    (w : FinPlace E) {s : ℕ} {t t' : ℕ → ℂ} {μ ν a : ℂ}
     (θ : Fin s → ℂ)
     (h_deg : (heckePoly w.q (card (Fin (card n + s))) t').natDegree = card (Fin (card n + s)))
     (h_eigval : ∀ X : ℂ, heckePolyEval (Fin (card n + s)) w t' X =
