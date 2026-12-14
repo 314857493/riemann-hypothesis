@@ -101,11 +101,11 @@ noncomputable def zeroTermFin (D : V.Splitting V₀ p) : 𝒮 V →L[ℂ] 𝒮 V
   D.zeroTerm ∘L
     V.integrated (realWeil (blockU (D.exists_isAdapted_and_frame_eq 1).choose.1) Fock.vacVector)
 
-/-- With `g` the adapted point chosen in the definition, `zeroTermFin D` undoes the finite part
-`g.2` of `g`, projects on the real vacuum (`V.projReal`), applies the Weil operator `V.ω g` and
-takes the zero term. -/
+/-- Let `g` have the same real component as the chosen adapted point. Then `zeroTermFin D` undoes
+the finite part `g.2`, projects on the real vacuum (`V.projReal`), applies the Weil operator `V.ω g`
+and takes the zero term. -/
 lemma zeroTermFin_eq (D : V.Splitting V₀ p) {g : G E s}
-    (hg : g = (D.exists_isAdapted_and_frame_eq 1).choose) (f : 𝒮 V) :
+    (hg : g.1 = (D.exists_isAdapted_and_frame_eq 1).choose.1) (f : 𝒮 V) :
     zeroTermFin D f = D.zeroTerm (V.ω g (V.projReal (V.ω (1, g⁻¹.2) f))) := by
   simp [zeroTermFin, hg, omega_integrated, rep_apply_apply, mk_one_one]
 
@@ -116,14 +116,14 @@ of the finite Heisenberg translates of the vacuum. -/
 lemma exists_zeroTermFin_ne_zero (D : V.Splitting V₀ p) :
     ∃ f ∈ V.finitePart, zeroTermFin D f ≠ 0 := by
   -- At `ω (1, g_f) vacElem` it is the zero term of `ω g vacElem`, a nonzero multiple of the vacuum.
-  set g : G E s := (D.exists_isAdapted_and_frame_eq 1).choose with hg_def
+  let g : G E s := (D.exists_isAdapted_and_frame_eq 1).choose
   have hg : D.IsAdapted g 1 := (D.exists_isAdapted_and_frame_eq 1).choose_spec.1
   obtain ⟨c, hc_ne, hc⟩ : ∃ c ≠ (0 : ℂ), ∀ x : p → 𝔸 E,
       D.slice x (V.ω g V.vacElem) = (c * ‖vacuumFn x‖ ^ 2) • V₀.vacElem := by
     simpa using hg.slice_omega_vacElem
   refine ⟨V.ω (1, g.2) V.vacElem, omega_mem_finitePart _ vacElem_mem_finitePart, fun h_zero ↦ ?_⟩
   have h_value : zeroTermFin D (V.ω (1, g.2) V.vacElem) = c • V₀.vacElem := by
-    rw [zeroTermFin_eq D hg_def, rep_apply_apply, ← slice_zero]
+    rw [zeroTermFin_eq D (g := g) rfl, rep_apply_apply, ← slice_zero]
     simp [mk_one_one, hc, vacuumFn]
   exact (smul_ne_zero hc_ne V₀.vacElem_ne_zero) (h_value.symm.trans h_zero)
 
@@ -134,7 +134,7 @@ lemma zeroTermFin_mem_finitePart (D : V.Splitting V₀ p) {f : 𝒮 V} (hf : f �
     zeroTermFin D f ∈ V₀.finitePart := by
   -- For the adapted point `g`, the mixed model of `ω g vacElem` is a multiple of `vacElem`. So the
   -- zero term of `ω g` of a finite translate of `vacElem` is a multiple of such a translate.
-  set g : G E s := (D.exists_isAdapted_and_frame_eq 1).choose with hg_def
+  let g : G E s := (D.exists_isAdapted_and_frame_eq 1).choose
   have hg : D.IsAdapted g 1 := (D.exists_isAdapted_and_frame_eq 1).choose_spec.1
   obtain ⟨c, -, hc⟩ := hg.slice_omega_vacElem
   have h_translate (x : n → 𝔸f E) :
@@ -145,7 +145,8 @@ lemma zeroTermFin_mem_finitePart (D : V.Splitting V₀ p) {f : 𝒮 V} (hf : f �
       rho_finVec_mem_finitePart _ vacElem_mem_finitePart
   have h_le : V.finitePart ≤ V₀.finitePart.comap (D.zeroTerm ∘L V.ω g).toLinearMap := by
     simpa [finitePart, Submodule.span_le, Set.range_subset_iff] using h_translate
-  rw [zeroTermFin_eq D hg_def, projReal_eq_self_of_mem_finitePart (omega_mem_finitePart _ hf)]
+  rw [zeroTermFin_eq D (g := g) rfl,
+    projReal_eq_self_of_mem_finitePart (omega_mem_finitePart _ hf)]
   exact h_le (omega_mem_finitePart _ hf)
 
 /-- Let `D` be a splitting of `V` over `V₀`. The zero term along the isotropic frame of `D` carries
@@ -162,7 +163,7 @@ lemma exists_zeroTerm_rho_integrated_eq (D : V.Splitting V₀ p) (y : n → 𝔸
   -- of another pure tensor. As `g` is adapted, there is a bounded map `L` of Fock spaces
   -- such that the zero term of `ω g (integrated v f)` is `integrated (L v)` of the zero term of
   -- `ω g (projReal f)`.
-  set g : G E s := (D.exists_isAdapted_and_frame_eq 1).choose with hg_def
+  let g : G E s := (D.exists_isAdapted_and_frame_eq 1).choose
   have hg : D.IsAdapted g 1 := (D.exists_isAdapted_and_frame_eq 1).choose_spec.1
   obtain ⟨w, hw⟩ := V.exists_rho_integrated_eq y v
   obtain ⟨L, hL⟩ := hg.exists_apply_zero_omega_integrated_eq D.isMixedLaw_slice
@@ -171,7 +172,7 @@ lemma exists_zeroTerm_rho_integrated_eq (D : V.Splitting V₀ p) (y : n → 𝔸
       V.integrated w f = V.ω g (V.integrated (realWeil (blockU g⁻¹.1) w) (V.ω (1, g⁻¹.2) f)) := by
     rw [← V.omega_integrated]
     simp [rep_apply_apply]
-  rw [hw, h_integrated_eq_omega, zeroTermFin_eq D hg_def, ← slice_zero, hL]
+  rw [hw, h_integrated_eq_omega, zeroTermFin_eq D (g := g) rfl, ← slice_zero, hL]
 
 /-- Let `D` be a splitting of `V` over `V₀`, with isotropic frame `k`, dual frame `l` and embedding
 `i` of `V₀`. In `D.finFrameVector g t a w b` the frame is moved by `g` and `t`; with both equal to

@@ -559,25 +559,25 @@ lemma New.Exchange.IsEquivariantLift.apply_eq_zero_of_centreCoeff_eq_zero
 
 omit H in
 variable (𝔠) in
-/-- Let `S` be the set of finite places outside `𝔠.ramifiedPlaces` and its conjugate and let `e` be
-the idempotent adele `idemAdele S.conjClosure`, which is `1` on `S` and `0` elsewhere. If `P` is
-integral at the places of `S` and their conjugates and the hermitian `Q` is integral at
-`𝔠.ramifiedPlaces`, then `e • P + (1 - e) • Q` has integral finite part. -/
+/-- Let `e` be the idempotent adele `idemAdele S.conjClosure`, which is `1` on `S` and its
+conjugate and `0` elsewhere. Suppose `S` and its conjugate cover all finite places
+outside `𝔠.ramifiedPlaces` and its conjugate. If `P` is integral on `S` and its conjugate, and
+the hermitian `Q` is integral on `𝔠.ramifiedPlaces`, then `e • P + (1 - e) • Q` has integral
+finite part. -/
 lemma New.Exchange.SplitTameChar.isIntMatrix_glue_hermitian {ι : Type*}
-    {S : Set (FinPlace E)} (hS : S = (𝔠.ramifiedPlaces : Set (FinPlace E)).conjClosureᶜ)
+    {S : Set (FinPlace E)} (hS : (𝔠.ramifiedPlaces : Set (FinPlace E)).conjClosureᶜ ⊆ S.conjClosure)
     {P Q : Matrix ι ι (𝔸 E)} (hQ : Qᴴ = Q) (P_int : IsIntMatrix (closureIntegers S) P)
     (Q_int : IsIntMatrix O (Q.map (componentsAt 𝔠))) :
     let e : 𝔸 E := idemAdele S.conjClosure
     IsIntMatrix (Ô E) ((e • P + (1 - e) • Q).map Prod.snd) := by
-  subst hS
   intro e i j
   -- at a place conjugate to one of `𝔠.ramifiedPlaces`, the entry `Q i j` is the conjugate of
   -- `Q j i`
   have entry_int (v : FinPlace E)
-      (hv : v ∉ ((𝔠.ramifiedPlaces : Set (FinPlace E)).conjClosureᶜ).conjClosure) :
+      (hv : v ∉ S.conjClosure) :
       Valued.v ((Q i j).snd v) ≤ 1 := by
     obtain hv | hv : v ∈ 𝔠.ramifiedPlaces ∨ star v ∈ 𝔠.ramifiedPlaces :=
-      Set.notMem_compl_iff.1 fun h ↦ hv (Or.inl h)
+      Set.notMem_compl_iff.1 fun h ↦ hv (hS h)
     · exact Q_int i j ⟨v, hv⟩ trivial
     · rw [← hQ]
       exact (v_star_apply ..).trans_le (Q_int j i ⟨star v, hv⟩ trivial)
@@ -860,8 +860,10 @@ private lemma centreCoeff_eq_zero_of_unimodular_on_compl (D : X.Splitting W₁ b
   let Q : Matrix b b (𝔸 E) := e • siegelBracket T γ + (1 - e) • τ.val
   have Q_prim : IsPrimitiveMatrix (Ô E) (Q.map snd) := by
     have τ_inv_int := ((isPrimitiveMatrix_iff_mem_intGL (τ.map _)).1 hP).isIntMatrix_inv
-    refine ⟨𝔠.isIntMatrix_glue_hermitian (S := S) rfl hτ C_int hP.1, _,
-        𝔠.isIntMatrix_glue_hermitian (S := S) rfl ?_ C'_int τ_inv_int, ?_⟩
+    have h_cover : (𝔠.ramifiedPlaces : Set (FinPlace E)).conjClosureᶜ ⊆ S.conjClosure :=
+      fun _ h ↦ Or.inl h
+    refine ⟨𝔠.isIntMatrix_glue_hermitian h_cover hτ C_int hP.1, _,
+        𝔠.isIntMatrix_glue_hermitian h_cover ?_ C'_int τ_inv_int, ?_⟩
     -- the inverse glues `C'` and `τ⁻¹`: show that `τ⁻¹` is hermitian and compute the product
     · simp [hτ, conjTranspose_nonsing_inv]
     · simp [Q, e, ← coe_snd, ← Matrix.map_mul, sub_mul, hC', mul_add, add_mul, smul_smul, mul_sub]

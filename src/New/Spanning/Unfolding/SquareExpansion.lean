@@ -262,15 +262,12 @@ lemma meetsAt_of_eq_of_mem_reducedImage {s t : S.ResidueGL} (ht : t ∈ S.reduce
     {i : Fin 2} (hs : s i = t i) (w : S.chosenPlaces i) (isConj : Bool) :
     S.MeetsAt s (⟨i, w⟩, isConj) := by
   obtain ⟨k, hk, rfl⟩ : ∃ k : S.latticeStabilizer, (k : S.GFin) ∈ besselS ∧ S.reduction k = t := ht
-  have h_action : S.actionAt s (⟨i, w⟩, isConj) = S.actionAt (S.reduction k) (⟨i, w⟩, isConj) := by
-    simp only [actionAt, hs]
   refine ⟨Pi.single 0 1, Pi.single 0 1, by simp, funext fun j ↦ ?_⟩
-  have h_col : (k : S.GFin).val j (𝔰.besselFrame 0) = if j = 𝔰.besselFrame 0 then 1 else 0 := by
-    rw [apply_besselFrame_zero_of_mem_besselS hk j, Matrix.one_apply]
-  rw [h_action, actionAt_reduction, mulVec_single_one, mulVec_single_one]
-  obtain rfl | hj := eq_or_ne j (𝔰.besselFrame 0)
-  · simp [h_col, ← Submonoid.one_def, Matrix.one_apply]
-  · simp [hj, h_col, ← ZeroMemClass.zero_def]
+  have h_col : S.actionAt (S.reduction k) (⟨i, w⟩, isConj) j (𝔰.besselFrame 0) =
+      S.actionAt (S.reduction 1) (⟨i, w⟩, isConj) j (𝔰.besselFrame 0) := by
+    simp only [actionAt_reduction]
+    exact congrArg (S.reduceAboveM _) (Subtype.ext (apply_besselFrame_zero_of_mem_besselS hk j))
+  simpa [mulVec_single_one, actionAt, Matrix.one_apply, hs] using h_col.symm
 
 /-- An element `s` of `ζ` times the reduction of the Bessel subgroup is not open (`IsOpenElement`):
 at every chosen place the leading minor of size `1` of the products of the frame with its image

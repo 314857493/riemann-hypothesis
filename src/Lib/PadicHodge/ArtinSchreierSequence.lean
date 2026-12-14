@@ -445,11 +445,10 @@ private lemma oneTmul_mem_smallPart_iff (x : WittCFlat) :
   -- `y ⊗ 1 = x ⊗ 1` means `x ≡ y` modulo `p ^ m`
   have h_eq (y : WittCFlat) : oneTmul (Γ := Γ) m y = oneTmul m x ↔
       x - y ∈ span {(p : ℤ_[p]) ^ m} • (⊤ : Submodule ℤ_[p] WittCFlat) := by
-    have h_quot (z : WittCFlat) : tensorQuotEquivQuotSMul WittCFlat _
-        (oneTmul (Γ := Γ) m z) = Submodule.Quotient.mk z :=
-      (tensorQuotEquivQuotSMul_tmul_mk ..).trans (by simp)
-    rw [← Submodule.Quotient.eq, ← h_quot, ← h_quot, eq_comm]
-    exact (LinearEquiv.injective _).eq_iff.symm
+    let e := (tensorQuotEquivQuotSMul WittCFlat (span {(p : ℤ_[p]) ^ m})).symm
+    have h_quot (z : WittCFlat) : e (Submodule.Quotient.mk z) = oneTmul m z := rfl
+    rw [← Submodule.Quotient.eq, eq_comm, ← e.injective.eq_iff, h_quot, h_quot]
+    exact Iff.rfl
   refine exists_congr fun a ↦ and_congr_right' ((h_eq (a • 1)).trans ?_)
   simp [map_span, mem_span_singleton, ← algebraMap_eq_smul_one]
 

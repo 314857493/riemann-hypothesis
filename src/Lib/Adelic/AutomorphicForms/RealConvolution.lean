@@ -476,25 +476,28 @@ theorem conj_petersson : conj (V.petersson F F') = V.petersson F' F := by
 
 /-! ### Forms of type `e` -/
 
+/-- Convolution in the first argument of the Petersson product conjugates the kernel. -/
+private theorem petersson_realConv_left {α : GInf E s → ℂ} (hF : IsBoundedMeasurable F)
+    (hα : Integrable α) (hF' : IsBoundedMeasurable F') :
+    V.petersson (realConv α F) F' = ∫ x, conj (α x) * V.petersson (fun g ↦ F (g * (x, 1))) F' := by
+  rw [← conj_petersson, petersson_realConv_right hF hα hF']
+  simp [← integral_conj]
+
 /-- Right convolution with an idempotent kernel `e` is self-adjoint for the Petersson product on
 bounded automorphic functions, because `e y⁻¹ = conj (e y)`. -/
 theorem petersson_realConv_comm (he : IsIdempotentKernel e) (hF_aut : V.IsAutomorphic F)
     (hF_bdd : IsBoundedMeasurable F) (hF'_aut : V.IsAutomorphic F')
     (hF'_bdd : IsBoundedMeasurable F') :
     V.petersson F (realConv e F') = V.petersson (realConv e F) F' := by
-  -- Move the translation by `y` across the product, use `e y⁻¹ = conj (e y)`, and invert the
-  -- variable.
+  -- Invert the variable, then move the translation across the product using `e y⁻¹ = conj (e y)`.
   calc
-    _ = ∫ y : GInf E s, e y * V.petersson F fun g : G E s ↦ F' (g * (y, 1)) :=
+    _ = ∫ y : GInf E s, e y * V.petersson F fun g ↦ F' (g * (y, 1)) :=
       petersson_realConv_right hF'_bdd he.integrable hF_bdd
-    _ = ∫ y : GInf E s, e y * V.petersson (fun g : G E s ↦ F (g * (y⁻¹, 1))) F' := by
-      simp [hF_aut.petersson_comp_mul_right hF'_aut]
-    _ = conj (∫ y : GInf E s, e y⁻¹ * V.petersson F' fun g : G E s ↦ F (g * (y⁻¹, 1))) := by
-      simp [he.apply_inv, ← integral_conj]
-    _ = conj (∫ y : GInf E s, e y * V.petersson F' fun g : G E s ↦ F (g * (y, 1))) := by
-      rw [integral_inv_eq_self (fun y ↦ e y * V.petersson F' fun g ↦ F (g * (y, 1))) volume]
-    _ = V.petersson (realConv e F) F' := by
-      rw [← petersson_realConv_right hF_bdd he.integrable hF'_bdd, conj_petersson]
+    _ = ∫ y : GInf E s, e y⁻¹ * V.petersson F fun g ↦ F' (g * (y⁻¹, 1)) :=
+      (integral_inv_eq_self (fun y ↦ e y * V.petersson F fun g ↦ F' (g * (y, 1))) volume).symm
+    _ = ∫ y : GInf E s, conj (e y) * V.petersson (fun g ↦ F (g * (y, 1))) F' := by
+      simp [he.apply_inv, hF_aut.petersson_comp_mul_right hF'_aut]
+    _ = V.petersson (realConv e F) F' := (petersson_realConv_left hF_bdd he.integrable hF'_bdd).symm
 
 /-- Let `e` be an idempotent kernel, `F` a form of type `e` and `T` a bounded automorphic function.
 Replacing `T` by its right convolution `realConv e T` does not change the Petersson product of `F`
@@ -568,13 +571,8 @@ theorem IsForm.petersson_realConv_realConv (he : IsCuspKernel B e) (h : V.IsForm
         ∫ y : GInf E s, β y * (conj (e (x⁻¹ * y)) / e 1 * V.petersson F F') := by
     simp only [petersson_realConv_right h'.isBoundedMeasurable hβ
       (h.isBoundedMeasurable.comp (measurable_mul_const (x, 1))), h_translates]
-  -- Conjugate symmetry moves the convolution with `α` to the right argument and back.
-  calc
-    _ = conj (∫ x, α x * V.petersson (realConv β F') fun g ↦ F (g * (x, 1))) := by
-      rw [← conj_petersson, petersson_realConv_right h.isBoundedMeasurable hα hβ_bdd]
-    _ = ∫ x, conj (α x) * V.petersson (fun g ↦ F (g * (x, 1))) (realConv β F') := by
-      simp [← integral_conj]
-    _ = _ := by simp [h_right, mul_assoc, ← integral_const_mul, ← integral_mul_const]
+  simp only [petersson_realConv_left h.isBoundedMeasurable hα hβ_bdd, h_right, mul_assoc,
+    ← integral_const_mul, ← integral_mul_const]
 
 end New.Space
 

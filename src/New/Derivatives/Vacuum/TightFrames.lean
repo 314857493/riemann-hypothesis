@@ -202,15 +202,16 @@ lemma exists_coe_eq_trace_of_isIntegral {z : P.E s}
   exact Submodule.mem_one.1
     ((differentialIdeal_le_iff (K := P.K) (L := P.E s) h_bot).1 h_le ⟨z, h_mem, rfl⟩)
 
-/-- For finite adeles `x, y ∈ α Ô`, their hermitian product times the generator of the different
-lies in `Ô`. Indeed, writing `x = α u` and `y = α v` leaves the integral factor `u * star v`. -/
+/-- If the hermitian product of `α⁻¹ x` and `α⁻¹ y` is integral, then so is the hermitian product
+of `x` and `y` times the generator of the different. Indeed, the second is the first multiplied
+by `α ᾱ` times the generator, which is integral at every place. -/
 lemma mul_star_mul_relDifferentGen_mem {x y : 𝔸f (P.E s)}
-    (hx : (P.α s)⁻¹.val * x ∈ Ô (P.E s)) (hy : (P.α s)⁻¹.val * y ∈ Ô (P.E s)) :
+    (hxy : ((P.α s)⁻¹.val * x) * star ((P.α s)⁻¹.val * y) ∈ Ô (P.E s)) :
     x * star y * (P.relDifferentGen s).val ∈ Ô (P.E s) := by
   have h_gen : (P.α s).val * star (P.α s).val * (P.relDifferentGen s).val ∈ Ô (P.E s) :=
     mem_Ô.2 fun w ↦ (v_alpha_mul_star_mul_relDifferentGen w).le
   have h_star : star (P.α s).val * star (P.α s)⁻¹.val = 1 := by simp [← star_mul']
-  convert mul_mem h_gen (mul_mem hx (star_mem_Ô hy)) using 1
+  convert mul_mem h_gen hxy using 1
   grind [star_mul', Units.mul_inv]
 
 /-- Let `x`, `y` in the CM field `E = P.E s` lie in `𝔞₀ = E ∩ α Ô`: the finite adeles
@@ -223,7 +224,7 @@ lemma sum_mul_conj_mem_quadInt {x y : P.E s} (hx : finiteImage id x ∈ Ô (P.E 
   have h_int : IsIntegral ℤ (x * star y * (P.relDifferentGen s).val) := by
     rw [← algebraMap_mem_Ô]
     simpa using mul_star_mul_relDifferentGen_mem (P := P) (s := s) (x := algebraMap _ _ x)
-      (y := algebraMap _ _ y) hx hy
+      (y := algebraMap _ _ y) (mul_mem hx (star_mem_Ô hy))
   obtain ⟨c, hc⟩ := exists_coe_eq_trace_of_isIntegral h_int
   exact ⟨c, show ((c : P.K) : ℂ) = _ by simp [hc, coe_trace_eq_sum]⟩
 
@@ -281,14 +282,13 @@ lemma norm_iota_periodFactor (τ : P.Φ s) :
   rw [periodFactor, map_div₀, norm_div, norm_iota_chowlaSelbergUnit, div_one,
     norm_iota_vacuumRoot τ]
 
-/-- For `y` in `𝔞₀` (that is, `α⁻¹ y` is an integral adele) the coefficients
-`periodFactor * conj (τ y)` of the linear form `z ↦ periodFactor * y† z` are integral at the
-`p`-adic place `ιₚ` of `ℂ`. -/
-lemma norm_periodFactor_mul_conj_le_one {y : P.E s} (hy : finiteImage id y ∈ Ô (P.E s))
-    (τ : P.Φ s) : ‖ιₚ (P.periodFactor s * conj (Φ τ y))‖ ≤ 1 := by
+/-- If the finite image of `y` is integral at the place induced by `weightEmbedding ιₚ τ`,
+then the corresponding coefficient `periodFactor * conj (τ y)` has norm at most one. -/
+lemma norm_periodFactor_mul_conj_le_one {y : P.E s} (τ : P.Φ s)
+    (hy : ‖adeleExtension (weightEmbedding ιₚ τ) (finiteImage id y)‖ ≤ 1) :
+    ‖ιₚ (P.periodFactor s * conj (Φ τ y))‖ ≤ 1 := by
   -- The left side is the absolute value of `α⁻¹ y` at the place of `weightEmbedding ιₚ τ`.
-  simpa [finiteImage_id_eq_inv_alpha_mul, norm_iota_periodFactor τ, starRingEnd_apply y] using
-    norm_adeleExtension_le_one (weightEmbedding ιₚ τ) hy
+  simpa [finiteImage_id_eq_inv_alpha_mul, norm_iota_periodFactor τ, starRingEnd_apply y] using hy
 
 variable (P s) in
 /-- If the prime `p` does not divide `q₁ = P.q₁ s`, the order of the roots of unity that generate

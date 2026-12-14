@@ -661,17 +661,15 @@ lemma IsSaturating.exists_isSaturating :
   -- the relation u⁻¹ = l + m * g, so no elementary divisors need to be chosen.
   obtain ⟨u, -, hu, L, hL, hLu⟩ := isValuationPair_Ô.exists_isPrimitiveMatrix_mul
     (X := (1 : Matrix ι ι (𝔸f E)).fromRows g.val) ⟨fromCols 1 0, by simp [fromCols_mul_fromRows]⟩
-  refine ⟨u, ?_, ?_, L.toCols₁, ?_, L.toCols₂, ?_, ?_⟩
-  · simpa [IsIntMatrix] using fun i j ↦ hu (Sum.inl i) j
-  · simpa [IsIntMatrix] using fun i j ↦ hu (Sum.inr i) j
-  · exact fun i j ↦ hL i (Sum.inl j)
-  · exact fun i j ↦ hL i (Sum.inr j)
-  · apply u.inv_eq_of_mul_eq_one_left
-    have h_split : L * (1 : Matrix ι ι (𝔸f E)).fromRows g.val =
-        L.toCols₁ + L.toCols₂ * g.val := by
-      conv_lhs => rw [← fromCols_toCols L, fromCols_mul_fromRows]
-      simp
-    simpa only [← Matrix.mul_assoc, h_split] using hLu
+  rw [fromRows_mul, Matrix.one_mul] at hu
+  refine ⟨u, fun i j ↦ hu (.inl i) j, fun i j ↦ hu (.inr i) j,
+    L.toCols₁, fun i j ↦ hL i (.inl j), L.toCols₂, fun i j ↦ hL i (.inr j), ?_⟩
+  apply u.inv_eq_of_mul_eq_one_left
+  have h_split : L * (1 : Matrix ι ι (𝔸f E)).fromRows g.val =
+      L.toCols₁ + L.toCols₂ * g.val := by
+    simpa only [fromCols_toCols, Matrix.mul_one] using
+      fromCols_mul_fromRows L.toCols₁ L.toCols₂ (1 : Matrix ι ι (𝔸f E)) g.val
+  simpa only [← Matrix.mul_assoc, h_split] using hLu
 
 /-- For g in GL_ι(𝔸_f), a chosen u in GL_ι(𝔸_f) that saturates g over integral matrices
 (`New.IsSaturating`): u and gu are integral, and u⁻¹ = l + mg for some integral matrices l, m. -/

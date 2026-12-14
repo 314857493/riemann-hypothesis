@@ -9,6 +9,7 @@ import Mathlib.Algebra.Order.Star.Int
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
 import Mathlib.RingTheory.HopfAlgebra.Basic
+public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
 import TauCeti.LinearAlgebra.Matrix.Triangular
 public import Lib.DiscreteSeries.FlenstedJensen.Defs
 import Lib.General.Analysis.HolomorphicIntegrals
@@ -197,29 +198,43 @@ theorem DiscreteSeries.weightMinors_ite_eq_zpow (hx : x.det ≠ 0) (hc : 0 ≤ c
     weightMinors (fun i : n ↦ if p i then c else 0) x = principalMinor x p ^ c := by
   simpa [weightMinors_const hx] using weightMinors_add_ite (w := fun _ ↦ 0) hx hc (by simp)
 
+/-- For any decidable predicate `p` on `n`, `New.principalMinor x p` agrees with Tau Ceti's
+`Matrix.principalMinor` on the finset `{a | p a}`. -/
+lemma principalMinor_eq_matrix_principalMinor (x : Matrix n n ℂ) (p : n → Prop)
+    [DecidablePred p] :
+    New.principalMinor x p = x.principalMinor {a | p a} := by
+  let e : {a : n // p a} ≃ ({a | p a} : Finset n) :=
+    Equiv.subtypeEquivRight fun a ↦ by simp
+  rw [New.principalMinor, toSquareBlockProp, toBlock, Matrix.principalMinor_def]
+  exact det_submatrix_equiv_self e (x.submatrix Subtype.val Subtype.val)
+
+/-- For an invertible matrix, `weightMinors w x` agrees with Tau Ceti's `x.principalMinorProd w`. -/
+lemma weightMinors_eq_principalMinorProd {x : Matrix n n ℂ} (hx : x.det ≠ 0) :
+    weightMinors w x = x.principalMinorProd w := by
+  let N : ℕ := univ.sup fun a ↦ (w a).natAbs
+  have h_minor (t : ℤ) : New.principalMinor x (t ≤ w ·) = x.principalMinor {a | t ≤ w a} :=
+    principalMinor_eq_matrix_principalMinor x (t ≤ w ·)
+  have h_bound (a : n) : -(N : ℤ) ≤ w a ∧ w a ≤ N := by
+    have ha : (w a).natAbs ≤ N := le_sup (f := fun a ↦ (w a).natAbs) (mem_univ a)
+    omega
+  -- The nonpositive levels contribute exactly N factors of the determinant.
+  rw [weightMinors_eq_det_zpow_mul_prod hx _ _ h_bound, principalMinorProd_def,
+    prod_div_distrib, ← prod_filter, Ioc_filter_le_of_le_right (Int.natCast_nonneg N), prod_const]
+  rw [Int.card_Ioc, sub_neg_eq_add, zero_add, Int.toNat_natCast, _root_.zpow_neg,
+    zpow_natCast, div_eq_mul_inv, mul_comm]
+  exact congrArg (· * (x.det ^ N)⁻¹) (prod_congr rfl fun t _ ↦ h_minor t)
+
 /-- For invertible `x` and a diagonal matrix with non-zero entries `d i`, multiplying `x` by the
 diagonal on the left multiplies the product of principal minors `weightMinors w x` by
 `∏ i, d i ^ w i`. -/
 @[simp]
 lemma weightMinors_diagonal_mul (hx : x.det ≠ 0) (hd : ∀ i : n, d i ≠ 0) :
     weightMinors w (diagonal d * x) = (∏ i : n, d i ^ w i) * weightMinors w x := by
-  -- Write both sides by `weightMinors_eq_det_zpow_mul_prod` as products over the levels `t`. A
-  -- diagonal factor multiplies each principal minor by its own minor, and `d i` occurs in the
-  -- minors of the levels `t ≤ w i`.
-  set S : ℤ := ∑ j, |w j|
-  have h_bound : ∀ i : n, -S ≤ w i ∧ w i ≤ S := neg_sum_abs_le_and_le_sum_abs w
-  have h_single (i : n) : d i ^ w i = d i ^ (-S) * ∏ t ∈ Ioc (-S) S, ite (t ≤ w i) (d i) 1 := by
-    have h_levels : {t ∈ Ioc (-S) S | t ≤ w i} = Ioc (-S) (w i) := by grind
-    rw [← prod_filter, h_levels, prod_const, ← zpow_natCast, ← zpow_add₀ (hd i),
-      Int.card_Ioc_of_le _ _ (h_bound i).1, add_sub_cancel]
-  have h_minor (t : ℤ) : principalMinor (diagonal d * x) (t ≤ w ·) =
-      (∏ i, ite (t ≤ w i) (d i) 1) * principalMinor x (t ≤ w ·) := by
-    rw [principalMinor_mul (by grind [Matrix.diagonal_apply])]
-    simp [principalMinor_eq_det, ← diagonal_one, apply_ite]
   have h_det : (diagonal d * x).det ≠ 0 := by simp [prod_eq_zero_iff, hd, hx]
-  simp_rw [weightMinors_eq_det_zpow_mul_prod h_det _ _ h_bound, det_mul, det_diagonal, h_minor,
-    weightMinors_eq_det_zpow_mul_prod hx _ _ h_bound, h_single, prod_mul_distrib, prod_zpow,
-    mul_zpow, prod_comm (s := Ioc (-S) S), mul_mul_mul_comm]
+  -- A diagonal matrix is block triangular for the ordering by weight.
+  rw [weightMinors_eq_principalMinorProd h_det, weightMinors_eq_principalMinorProd hx,
+    (blockTriangular_diagonal (b := w) d).principalMinorProd_mul_left,
+    principalMinorProd_diagonal hd]
 
 @[simp]
 theorem weightMinors_one : weightMinors w 1 = 1 := by simp [weightMinors]

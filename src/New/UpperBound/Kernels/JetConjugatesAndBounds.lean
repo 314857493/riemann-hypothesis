@@ -314,7 +314,7 @@ lemma New.Parameters.exists_intCast_eq_norm_archCoords_sq {P : Parameters} {s : 
       Finset.sum_mul]
     refine sum_mem fun i _ ↦ ?_
     rw [Pi.star_apply, mul_comm (star _)]
-    exact mul_star_mul_relDifferentGen_mem (hγ i) (hγ i)
+    exact mul_star_mul_relDifferentGen_mem (mul_mem (hγ i) (star_mem_Ô (hγ i)))
   obtain ⟨c, hc⟩ : ∃ c : NumberField.RingOfIntegers P.K,
       (c : P.K) = Algebra.trace P.K (P.E s) h := exists_coe_eq_trace_of_isIntegral h_int
   have h_trace : ((c : P.K) : ℂ) = (‖W.archCoords γ‖ ^ 2 : ℝ) := by
