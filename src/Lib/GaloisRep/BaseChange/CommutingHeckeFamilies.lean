@@ -186,11 +186,11 @@ lemma star_mem_placesAbove : star u ∈ placesAbove E' S ↔ u ∈ placesAbove E
   simp only [placesAbove, Set.mem_preimage, below_star, Set.conjClosure, Set.mem_union, star_star]
   exact or_comm
 
-omit [Algebra E E'] in
 /-- An invertible matrix over the completion at `w` is integral with integral inverse exactly when
 its image at a place `u` above `w` is, under `locMap f h` with `h : u.comap f = w` (`v.integer`: the
 valuation ring of `Valued.v`). -/
-lemma map_locMap_mem_intGL_iff {f : E →+* E'} (h : u.comap f = w)
+lemma map_locMap_mem_intGL_iff {E E' : Type _} [Field E] [NumberField E] [Field E']
+    [NumberField E'] {w : FinPlace E} {u : FinPlace E'} {f : E →+* E'} (h : u.comap f = w)
     {g : GL n (IsDedekindDomain.HeightOneSpectrum.adicCompletion E w)} :
     .map (locMap f h) g ∈ intGL n v.integer ↔ g ∈ intGL n v.integer := by
   simp [mem_intGL, ← map_inv, v.mem_integer_iff]
