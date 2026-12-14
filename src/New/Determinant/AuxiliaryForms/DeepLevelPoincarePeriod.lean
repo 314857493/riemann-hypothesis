@@ -639,8 +639,10 @@ lemma New.Exchange.tsum_div_norm_pow_le_of_separated {ι X : Type*} [NormedAddCo
     ∑' i : Elem {base}ᶜ, (d / ‖col i‖) ^ A ≤ 10 / d := by
   have d_pos : 0 < d := by linarith
   -- away from `base`, norms and mutual distances are at least `d ^ 2 / 2`
+  have h_base_le_half_sq : ‖col base‖ ≤ d ^ 2 / 2 :=
+    h_base.trans (by nlinarith only [hd_ten_le, sq_nonneg (d - 2)])
   have norm_ge (i : Elem {base}ᶜ) : d ^ 2 / 2 ≤ ‖col i‖ := by
-    nlinarith only [h_sep i.property, norm_sub_le (col i) (col base), h_base, hd_ten_le]
+    linarith only [h_sep i.property, norm_sub_le (col i) (col base), h_base_le_half_sq]
   have dist_ge : Pairwise fun i j : Elem {base}ᶜ ↦ d ^ 2 / 2 ≤ ‖col i - col j‖ :=
     fun i j h_ne ↦ (half_le_self (sq_nonneg d)).trans (h_sep (mt Subtype.ext h_ne))
   obtain ⟨summable, tsum_le⟩ : Summable (fun i : Elem {base}ᶜ ↦ ‖col i‖⁻¹ ^ A) ∧
