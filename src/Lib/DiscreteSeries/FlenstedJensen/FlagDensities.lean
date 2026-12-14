@@ -477,7 +477,14 @@ lemma lintegral_openOrbit_le (ho : o.Injective) (ε ε' : n → ℤˣ) (x : GL n
         ⟨c y, (B (x * c y))⁻¹, (tri _ mem).inv, by simp [← Φ_eq _ mem, mul_assoc]⟩
       have f_eq : f (x * c y) = m y * f (Φ (x * c y)) := by
         simpa only [factor _ mem, smul_eq_mul] using hf (Φ (x * c y)) (B (x * c y)) (tri _ mem)
-      simp [S, F, m, mem_inv, mem, f_eq, mul_left_comm, mul_assoc, mul_div_assoc]
+      have hm : 0 ≤ m y := sq_nonneg _
+      simp only [S, F, Set.indicator_of_mem mem, Function.comp_apply,
+        Set.indicator_of_mem (s := {y : Matrix n n ℝ | (x : Matrix n n ℂ) * c y ∈ openOrbit ε o})
+          mem,
+        Set.indicator_of_mem
+          (s := {z : Matrix n n ℂ | (x : Matrix n n ℂ)⁻¹ * z ∈ openOrbit ε' o}) mem_inv]
+      rw [f_eq, ENNReal.ofReal_mul hm, ← mul_assoc, mul_comm (ENNReal.ofReal (w y / vol)),
+        ← ENNReal.ofReal_mul hm, mul_div_assoc]
     · simp [S, mem]
   calc _ = ∫⁻ y in D, .ofReal (w y / vol) * (openOrbit ε o).indicator (.ofReal ∘ f) (x * c y) :=
         lintegral_eq_cayleyChart _
