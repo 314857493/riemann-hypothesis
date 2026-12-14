@@ -233,7 +233,8 @@ lemma weightMinors_diagonal_mul (hx : x.det ≠ 0) (hd : ∀ i : n, d i ≠ 0) :
   have h_det : (diagonal d * x).det ≠ 0 := by simp [prod_eq_zero_iff, hd, hx]
   -- A diagonal matrix is block triangular for the ordering by weight.
   rw [weightMinors_eq_principalMinorProd h_det, weightMinors_eq_principalMinorProd hx,
-    (blockTriangular_diagonal (b := w) d).principalMinorProd_mul_left, principalMinorProd_diagonal hd]
+    (blockTriangular_diagonal (b := w) d).principalMinorProd_mul_left,
+    principalMinorProd_diagonal hd]
 
 @[simp]
 theorem weightMinors_one : weightMinors w 1 = 1 := by simp [weightMinors]
