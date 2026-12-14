@@ -494,6 +494,9 @@ frame `D.lAdelic`, dual to `iCoord_mul_kAdelic`. -/
 lemma iCoord_mul_lAdelic : D.iCoord * D.lAdelic = 0 :=
   D.symm.iCoord_mul_kAdelic
 
+/-- Since `D.i` is an isometry from `V₀` into `V` (`D.iᴴ J D.i = J₀`, where `J` and `J₀` are the
+forms of `V` and `V₀`), the Gram identity `V₀.xᴴ J₀ V₀.x = ε₀` with `ε₀ = stdForm E s₀` turns
+`D.iCoord * D.iAdelic` into `ε₀ ε₀ = 1`: `D.iCoord` is a left inverse of `D.iAdelic`. -/
 lemma iCoord_mul_iAdelic : D.iCoord * D.iAdelic = 1 := by
   have h := V.gram_at_point_eq_map D.i D.i
   rw [D.gram_ii] at h
