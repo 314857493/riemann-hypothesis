@@ -89,13 +89,14 @@ noncomputable def bumpProduct (α : NumberField.InfinitePlace E → DiscreteSeri
     obtain ⟨w, hw⟩ := not_forall.1 fun h ↦ hx (Set.mem_univ_pi.2 h)
     exact prod_eq_zero (mem_univ w) (image_eq_zero_of_notMem_tsupport hw))
 
-/-- For `n` nonempty and `g` in G_∞, the product over the infinite places of the operator norms
-‖g_w‖ is at least 1 and at least each of its factors. -/
-theorem le_prod_opNorm [Nonempty n] (g : GInf E s) :
-    1 ≤ ∏ w : NumberField.InfinitePlace E, ‖(g w).val.val‖ ∧
-    ∀ w : NumberField.InfinitePlace E,
-      ‖(g w).val.val‖ ≤ ∏ v : NumberField.InfinitePlace E, ‖(g v).val.val‖ := by
-  have h_one (v : NumberField.InfinitePlace E) : 1 ≤ ‖(g v).val.val‖ := U.one_le_norm (g v)
+/-- For a finite family in `U(diag s)` with `n` nonempty, the product of the operator norms is
+at least one and at least each of its factors. -/
+theorem le_prod_opNorm [Nonempty n] {ι : Type*} [Fintype ι] (g : ι → USign s) :
+    1 ≤ ∏ w : ι, ‖(g w).val.val‖ ∧
+    ∀ w : ι,
+      ‖(g w).val.val‖ ≤ ∏ v : ι, ‖(g v).val.val‖ := by
+  have h_one (v : ι) : 1 ≤ ‖(g v).val.val‖ := U.one_le_norm (g v)
+  classical
   refine ⟨one_le_prod₀ fun v _ ↦ h_one v, fun w ↦ ?_⟩
   rw [← mul_prod_erase univ _ (mem_univ w)]
   exact le_mul_of_one_le_right (norm_nonneg _) (one_le_prod₀ fun v _ ↦ h_one v)

@@ -294,7 +294,7 @@ lemma expSubst_sub_rescale_mem_of_mem_quadInt [PrimeSevenModEight d] {a : ℂ} (
       C.integralSeriesRing := by
   obtain ⟨N, hN⟩ : ∃ N : ℕ, C.IsIsogeny C.periodPair a N :=
     C.exists_isIsogeny_of_mem_quadInt ha
-  obtain ⟨v, _, h_eq⟩ : ∃ v ∈ C.integralSeriesRing,
+  obtain ⟨v, _, _, h_eq⟩ : ∃ v ∈ C.integralSeriesRing, constantCoeff v = 1 ∧
       rescale (ιₚ a) (taylorVia ιₚ C.θ) = taylorVia ιₚ C.θ ^ N * v :=
     C.exists_rescale_theta_eq_theta_pow_mul hN
   rwa [hN.mul_conj_eq, map_natCast, C.expSubst_smul_negLogTheta_sub_rescale_eq h_eq]
@@ -313,6 +313,13 @@ lemma mem_integralSeriesRing_of_mem_normPairClosure {F : ℂ_[p] → ℂ_[p] →
 
 variable [PrimeSevenModEight d]
 
+/-- For `α` in the ring of integers `quadInt d` of `ℚ(√-d)`, the series `y(α z)` lies in
+`C.integralSeriesRing = 𝒪[[y]]`, where `y` is the Taylor series of `C.translatedY`. -/
+lemma rescale_translatedY_mem_of_mem_quadInt {α : ℂ} (hα : α ∈ quadInt d) :
+    rescale (ιₚ α) (taylorVia ιₚ C.translatedY) ∈ C.integralSeriesRing := by
+  obtain ⟨_, hν⟩ := C.exists_isIsogeny_of_mem_quadInt hα
+  exact C.rescale_translatedY_mem_integralSeriesRing hν
+
 /-- For `d` a prime `≡ 7 (mod 8)`, a `p`-adic place `ιₚ`, and `(δ, s)` in `normPairClosure d`, the
 closure in `ℂ_p²` of the pairs `ιₚ(α, α ᾱ)` with `α` an integer of `K = ℚ(√-d)`: let `y(X)` be the
 `ιₚ`-Taylor series at `0` of `y = C.translatedY`, where `y(z) = ½(℘′(z + t) − a₁x(z))` and
@@ -321,11 +328,10 @@ closure in `ℂ_p²` of the pairs `ιₚ(α, α ᾱ)` with `α` an integer of `K
 lemma rescale_translatedY_mem_of_mem_normPairClosure {δ s : ℂ_[p]}
     (h_pair : (δ, s) ∈ normPairClosure d) :
     rescale δ (taylorVia ιₚ C.translatedY) ∈ C.integralSeriesRing := by
-  refine C.mem_integralSeriesRing_of_mem_normPairClosure
+  exact C.mem_integralSeriesRing_of_mem_normPairClosure
     (F := fun δ _ ↦ rescale δ (taylorVia ιₚ C.translatedY))
-    ((continuous_rescale _).comp continuous_fst) (fun a ha ↦ ?_) h_pair
-  obtain ⟨N, hN⟩ := C.exists_isIsogeny_of_mem_quadInt ha
-  exact C.rescale_translatedY_mem_integralSeriesRing hN
+    ((continuous_rescale _).comp continuous_fst)
+    (fun a ha ↦ C.rescale_translatedY_mem_of_mem_quadInt ha) h_pair
 
 /-- For `d` a prime `≡ 7 (mod 8)`, a `p`-adic place `ιₚ`, and `(δ, s)` in `normPairClosure d`, the
 closure in `ℂ_p²` of the pairs `ιₚ(α, α ᾱ)` with `α` an integer of `K = ℚ(√-d)`: let

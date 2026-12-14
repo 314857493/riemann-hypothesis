@@ -162,13 +162,6 @@ section QuadIntRescale
 variable {α : ℂ} (hα : α ∈ quadInt d)
 include hα
 
-/-- For `α` in the ring of integers `quadInt d` of `ℚ(√-d)`, the series `y(α z)` lies in
-`C.integralSeriesRing = 𝒪[[y]]`, where `y` is the Taylor series of `C.translatedY`. -/
-lemma rescale_translatedY_mem_of_mem_quadInt :
-    rescale (ιₚ α) (taylorVia ιₚ C.translatedY) ∈ C.integralSeriesRing := by
-  obtain ⟨_, hν⟩ := C.exists_isIsogeny_of_mem_quadInt hα
-  exact C.rescale_translatedY_mem_integralSeriesRing hν
-
 /-- For `α` in the ring of integers `quadInt d` and `f ∈ C.integralSeriesRing = 𝒪[[y]]`, the reduced
 order of `f(α z)` is the reduced order of `f` times `o(α) = C.insepDegree α`. -/
 lemma reducedOrder_rescale {f : ℂ_[p]⟦X⟧} (hf : f ∈ C.integralSeriesRing) :
@@ -291,12 +284,8 @@ lemma taylorVia_sigma_sq :
 lemma exists_rescale_theta_eq_pow_mul_of_mem_quadInt {α : ℂ} (hα : α ∈ quadInt d) {ν : ℕ}
     (hν : α * conj α = ν) :
     ∃ v ∈ C.integralSeriesRing, constantCoeff v = 1 ∧
-      rescale (ιₚ α) (taylorVia ιₚ C.θ) = taylorVia ιₚ C.θ ^ ν * v := by
-  have h_isog : C.IsIsogeny C.periodPair α ν := C.isIsogeny_of_mem_quadInt hα hν
-  obtain ⟨v, hv, hθ⟩ := C.exists_rescale_theta_eq_theta_pow_mul (p := p) h_isog
-  refine ⟨v, hv, ?_, hθ⟩
-  simpa [constantCoeff_rescale, constantCoeff_taylorVia, theta_zero] using
-    (congrArg constantCoeff hθ).symm
+      rescale (ιₚ α) (taylorVia ιₚ C.θ) = taylorVia ιₚ C.θ ^ ν * v :=
+  C.exists_rescale_theta_eq_theta_pow_mul (C.isIsogeny_of_mem_quadInt hα hν)
 
 /-- Let `R` be a complex polynomial whose coefficients are integral at the place `ιₚ` and whose
 coefficient of degree `i` is a unit there. Then `R(x)` has the reduced order (the order in `y`
