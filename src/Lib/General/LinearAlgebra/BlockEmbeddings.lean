@@ -81,7 +81,9 @@ namespace New
 
 open Matrix Set
 
-variable {r n n' R S ι : Type*} [CommRing R] [CommRing S]
+section InclMatrix
+
+variable {r n n' R S : Type*} [Semiring R] [Semiring S]
 
 /-- Mapping a ring homomorphism `f : R →+* S` entrywise over `inclMatrix R u` yields
 `inclMatrix S u`. -/
@@ -89,8 +91,7 @@ lemma map_inclMatrix (f : R →+* S) (u : r → n) [DecidableEq n] :
     (inclMatrix R u).map f = inclMatrix S u := by
   rw [inclMatrix, ← submatrix_map, Matrix.map_one f f.map_zero f.map_one, inclMatrix]
 
-variable {E : Type*} [Field E] [NumberField E]
-  {T : Matrix n n' R} [Fintype n] [DecidableEq n]
+variable {T : Matrix n n' R} [Fintype n] [DecidableEq n]
 
 /-- For an embedding u of index sets, multiplying T on the left by the transpose of
 `inclMatrix R u` selects the rows of T indexed by u. -/
@@ -107,17 +108,17 @@ lemma inclMatrix_transpose_mul_self [DecidableEq r] (u : r ↪ n) :
   rw [inclMatrix_transpose_mul, inclMatrix, submatrix_submatrix]
   exact submatrix_one_embedding u
 
-variable [Fintype r]
-
 /-- The transpose of `inclMatrix R u` cancels `inclMatrix R u` on the left of a product. -/
-lemma inclMatrix_transpose_mul_cancel_left (u : r ↪ n) (A : Matrix r n' R) :
+lemma inclMatrix_transpose_mul_cancel_left [Fintype r] (u : r ↪ n) (A : Matrix r n' R) :
     (inclMatrix R u)ᵀ * (inclMatrix R u * A) = A := by
   classical
   rw [← Matrix.mul_assoc, inclMatrix_transpose_mul_self, Matrix.one_mul]
 
-section
+end InclMatrix
 
-variable {R R' r n : Type} [CommRing R] [CommRing R'] [DecidableEq n] (ι : r ↪ n) [Fintype r]
+section CompleteColumns
+
+variable {R R' r n : Type*} [Ring R] [Ring R'] [DecidableEq n] (ι : r ↪ n) [Fintype r]
 
 /-- The square matrix `(u' 0; u'' 1)`: its columns `ι` are the columns of `u`, and its other columns
 are those of the identity matrix. -/
@@ -132,7 +133,7 @@ lemma completeColumns_mul_inclMatrix [Fintype n] (u : Matrix n r R) :
 
 /-- The determinant of `completeColumns ι u = (u' 0; u'' 1)` is that of `u' = u.submatrix ι id`, the
 block of the rows `ι` of `u`. -/
-lemma det_completeColumns [DecidableEq r] [Fintype n] (u : Matrix n r R) :
+lemma det_completeColumns {R : Type*} [CommRing R] [DecidableEq r] [Fintype n] (u : Matrix n r R) :
     (completeColumns ι u).det = (u.submatrix ι id).det := by
   rw [completeColumns, det_one_add_mul_comm, Matrix.mul_sub, inclMatrix_transpose_mul_self,
     add_sub_cancel, inclMatrix_transpose_mul]
@@ -152,7 +153,10 @@ lemma map_completeColumns (f : R →+* R') (u : Matrix n r R) :
   ext a b
   simp [completeColumns, inclMatrix, Matrix.mul_apply, Matrix.one_apply, apply_ite f]
 
-end
+end CompleteColumns
+
+variable {r n n' R ι : Type*} [CommRing R] {E : Type*} [Field E] [NumberField E]
+  {T : Matrix n n' R} [Fintype n] [DecidableEq n] [Fintype r]
 
 open scoped Classical in
 /-- For a family of places `w i` of E, the function on finite adelic matrices x
