@@ -562,19 +562,18 @@ theorem exists_rpow_neg_localPrimeSumTotal_le_norm_coeff {P : Parameters} (D : D
   obtain ⟨ν, rfl⟩ : ∃ ν : D.Φ × Unit →₀ ℕ, (fun τ ↦ ν (τ, ())) = l :=
     ⟨equivFunOnFinite.symm fun x ↦ l x.1, rfl⟩
   obtain ⟨i₀, hi₀⟩ := h_unit p
+  have h_near : D.IsNearWeights ν := ⟨fun τ ↦ (hl τ).1, fun τ ↦ (hl τ).2⟩
   have h_degree (i : J) : ν.degree * 3 ≤ c i := by
     have h_sum : (ν.degree : ℝ) ≤ D.f * (2 * D.b) := by
-      rw [degree_eq_sum, cast_sum, sum_prod_type_right, Fintype.sum_unique, PUnit.default_eq_unit]
-      refine (Finset.sum_le_sum (g := fun _ ↦ 2 * D.b) fun τ _ ↦
-        (hl τ).2.trans (weight_add_x_pow_le_two_mul_b D τ)).trans ?_
-      rw [sum_const, Finset.card_univ, nsmul_eq_mul]
+      simpa [degree_eq_sum, nsmul_eq_mul] using
+        sum_le_card_nsmul univ (fun x ↦ (ν x : ℝ)) _ fun x _ ↦ D.le_two_mul_b h_near x
     rify
     linarith [hc i]
   let valLoss : ℝ := ∑ τ : D.Φ, (padicValNat p (D.lossProduct (ν (τ, ()))) : ℝ)
   have h_leastVal : P.cmCurve.LeastValLE (p := p) (P.resolutionForms D.towerExp w) c 12 ν
       (D.localPrimeSumTotal p + 2 * valLoss - valFactorial p ν) := by
     simpa only [sum_prod_type, Fintype.sum_unique, PUnit.default_eq_unit] using
-      D.leastValLE_twelve ⟨fun τ ↦ (hl τ).1, fun τ ↦ (hl τ).2⟩ hw (i₀ := i₀) fun x ↦ hi₀ x.1
+      D.leastValLE_twelve h_near hw (i₀ := i₀) fun x ↦ hi₀ x.1
   obtain ⟨γ, y₀, hγ, h_coeff⟩ := D.exists_le_norm_coeff_indicatorDatum hw h_degree h_leastVal h𝔪 y
   -- `v(ν!)` as a sum over the infinite places, as `rpow_neg_le_norm_div_mul_prod` takes it.
   have h_valFactorial : valFactorial p ν = ∑ τ : D.Φ, (padicValNat p (ν (τ, ()))! : ℝ) := by
