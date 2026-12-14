@@ -654,6 +654,9 @@ and θ Fontaine's map. -/
 def thetaPhiInv : Ainf →+* OC :=
   theta.comp ((ofBijective frobEnd frobEnd_bijective)⁻¹ ^ n).toRingHom
 
+/-- At index zero the shifted Fontaine map is θ. -/
+lemma thetaPhiInv_zero (r : Ainf) : thetaPhiInv 0 r = theta r := rfl
+
 /-- θ ∘ φ^{−(n+1)} of φ a is θ ∘ φ^{−n} of a. -/
 @[simp]
 lemma thetaPhiInv_succ (a : Ainf) : thetaPhiInv (n + 1) (frobEnd a) = thetaPhiInv n a :=
