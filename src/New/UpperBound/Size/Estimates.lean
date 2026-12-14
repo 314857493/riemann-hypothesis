@@ -276,15 +276,13 @@ private lemma allowedLoss_eq_tauceti (p : ℕ) :
   have h_small : p ∈ D.smallNonsplitPrimes ↔
       p.Prime ∧ p < D.natX₁ ∧ legendreSym P.d p ≠ 1 := by
     simp [smallNonsplitPrimes, x₁, D.exp_logX₁, chiK_eq_legendreSym, and_left_comm]
-  have h_level : (p = D.N ∧ p.Prime) ↔ p = D.N := by
-    constructor
-    · exact And.left
-    · rintro rfl
-      exact ⟨rfl, D.N_prime⟩
+  have h_level : (p = D.N ∧ p.Prime) ↔ p = D.N :=
+    and_iff_left_of_imp fun h ↦ h.symm ▸ D.N_prime
   have h_loss : D.loss p = TauCeti.OneSidedBound.primeLoss D.m D.f D.a D.natB p := by
-    rw [loss, TauCeti.OneSidedBound.primeLoss_def, ← D.exp_logB, log_exp]
-    by_cases h : D.m ∣ p - 1 ∨ D.m ∣ p + 1 <;>
-      simp [IsPlusMinusOneModLifts, h] <;> ring
+    rw [loss, TauCeti.OneSidedBound.primeLoss_def, ← D.exp_logB, log_exp,
+      apply_ite (Nat.cast : ℕ → ℝ), Nat.cast_one, IsPlusMinusOneModLifts]
+    simp only [div_eq_mul_inv]
+    ac_rfl
   simp only [allowedLoss, TauCeti.OneSidedBound.allowedLoss_def, h_small, h_level, h_loss,
     D.cast_natB]
 
