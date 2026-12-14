@@ -209,8 +209,8 @@ lemma primeSum_sub_primeSum_mem_Icc {z y : ℝ} (hzy : z ≤ y) (hya : y ≤ D.a
     (fun n _ ↦ Nat.cast_nonneg _) (fun n _ ↦ hcap n)
   simpa only [primeSum, w, posPart_def, ← Icc_add_one_left_eq_Ioc, zero_add, log_exp] using h_sum
 
-/-- Taking the lower order to be zero in the increment bound gives both nonnegativity
-and the upper bound `4 y log x₁` for the prime sum. -/
+/-- For `0 ≤ y ≤ a = D.a` and each place `τ`, only `n ≤ x₁` contribute, giving
+`0 ≤ s_fin(y, τ) = ∑_{1 ≤ n ≤ a} Λ_K(n) (y / n - κ(-n τ))₊ ≤ 4 y log x₁`. -/
 lemma primeSum_mem_Icc_logX₁ {y : ℝ} (hy : 0 ≤ y) (hya : y ≤ D.a) (τ : D.Φ) :
     D.primeSum y τ ∈ Set.Icc 0 (4 * y * D.logX₁) := by
   have h₀ : D.primeSum 0 τ = 0 := by simp [primeSum]
