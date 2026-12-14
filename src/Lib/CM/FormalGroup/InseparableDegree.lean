@@ -229,8 +229,9 @@ private lemma exists_norm_coeff_eq_one {α : ℂ} {ν : ℕ} (h_isog : C.IsIsoge
   -- The monomials have integral torsion values, so the largest term has a unit coefficient.
   have hm (i : ℕ) (hi : i ≤ ν) : ‖ιₚ (m i)‖ ≤ 1 := by
     have h_deg : monomialDeg (2 * ν - 2 * i, i, 0) = 2 * ν := by lia
-    simpa only [h_deg] using C.hasIntegralValues_monomialSection (2 * ν - 2 * i, i, 0) _
-      (C.isTorsion_t_div h_isog hα₀)
+    simpa only [h_deg] using
+      (C.isHeightBounded_monomialSection (2 * ν - 2 * i, i, 0)).hasIntegralValues _
+        (C.isTorsion_t_div h_isog hα₀)
   obtain ⟨i, hi, _⟩ : ∃ i ∈ Finset.range (ν + 1),
       ‖∑ j ∈ Finset.range (ν + 1), ιₚ (R.coeff j * m j)‖ ≤ ‖ιₚ (R.coeff i * m i)‖ :=
     IsUltrametricDist.exists_norm_finsetSum_le_of_nonempty Finset.nonempty_range_add_one _
