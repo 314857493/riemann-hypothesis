@@ -19,9 +19,9 @@ under a closed subgroup `N` are then written in Iwasawa coordinates `G = N · i(
 
 ## Main definitions and results
 
-* `New.integral_tsum_eq_integral_tsum_block`: the integral over `Γ \ G` of the sum over all
-  translates of a block `C` is the integral over `S \ G` of the sum over `C`, where `S` is the
-  group that keeps `C`. `New.integral_tsum_block` adds integrability and termwise integration.
+* `New.integral_tsum_block`: the integral over `Γ \ G` of the sum over all translates of a block
+  `C` is the integral over `S \ G` of the sum over `C`, where `S` is the group that keeps `C`.
+  It also gives integrability and termwise integration.
 * `New.integral_tsum_orbit_eq_integral_stabilizer`: the case of one orbit, with `S` the image of the
   stabiliser of a point.
 * `New.lintegral_iwasawa`: `dn dm dk` in the coordinates `i m * n * k` is a multiple of Haar
@@ -178,16 +178,6 @@ lemma integral_tsum_block
     (hasSum_integral_of_lintegral_tsum_lt_top hD_fin
       (fun y : D ↦ (hk_meas y).aestronglyMeasurable)).tsum_eq.trans h_integral⟩
 
-/-- Unfolding of the integral of a sum over the translates of a block. Let `i` map `Λ`
-isomorphically onto the discrete subgroup `Γ`, let `γ` carry a point of `C` into `C` exactly when
-`i γ` lies in `S ≤ Γ`, and let `D` be the union of the translates of `C`. Let the `k y` be
-measurable with `k (γ • y) (i γ * x) = k y x`. If `∑_C ‖k y‖` has finite integral over `S \ G`,
-then the integral of `∑_D k y` over `Γ \ G` is the integral of `∑_C k y` over `S \ G`. -/
-lemma integral_tsum_eq_integral_tsum_block
-    (h_fin : ∫⁻ x : G, ∑' y : C, ‖k y x‖ₑ ∂S.quotMeasure μ < ∞) :
-    ∫ x : G, ∑' y : D, k y x ∂Γ.quotMeasure μ = ∫ x : G, ∑' y : C, k y x ∂S.quotMeasure μ :=
-  (integral_tsum_block hi hΓ hS hC hD hk_meas hk (Or.inr h_fin)).2.1
-
 end BlockUnfolding
 
 end New
@@ -327,22 +317,22 @@ lemma New.ae_eq_zero_of_integrable_top_smul {X : Type*} [MeasurableSpace X] {q :
   filter_upwards [(lintegral_eq_zero_iff' hF.eNorm).1 h_norm] with x hx using by simpa using hx
 
 /-- Division of an integral formula by a factor `c ∈ (0, ∞]` of the measure. For finite nonzero `V`
-there is `a ≠ 0` such that, if `F` is measurable and integrable for `c • q` with integral `V * I`,
+there is `a ≠ 0` such that, if `F` is integrable for `c • q` with integral `V * I`,
 then `F` is integrable for `q` with integral `a * I`. -/
 lemma New.exists_integral_eq_mul_of_smul_measure {X : Type*} [MeasurableSpace X] (q : Measure X)
     {c V : ℝ≥0∞} (hc : c ≠ 0) (hV_zero : V ≠ 0) (hV_top : V ≠ ∞) :
-    ∃ a ≠ (0 : ℝ), ∀ (F : X → ℂ) (I : ℂ), Measurable F → Integrable F (c • q) →
+    ∃ a ≠ (0 : ℝ), ∀ (F : X → ℂ) (I : ℂ), Integrable F (c • q) →
       ∫ x : X, F x ∂(c • q) = V.toReal * I → Integrable F q ∧ ∫ x : X, F x ∂q = a * I := by
   have hV : V.toReal ≠ 0 := toReal_ne_zero.2 ⟨hV_zero, hV_top⟩
   rcases eq_or_ne c ∞ with rfl | hc_top
   · -- For `c = ∞`, integrability forces `F = 0` almost everywhere, and both sides vanish.
-    refine ⟨1, one_ne_zero, fun F I _ h_int h_eq ↦ ?_⟩
+    refine ⟨1, one_ne_zero, fun F I h_int h_eq ↦ ?_⟩
     have hF_zero : F =ᵐ[q] 0 := ae_eq_zero_of_integrable_top_smul h_int
     obtain rfl : I = 0 := by simpa [hV] using h_eq
     exact ⟨(integrable_zero X ℂ q).congr hF_zero.symm, by simp [integral_eq_zero_of_ae hF_zero]⟩
   · have hc_real : c.toReal ≠ 0 := toReal_ne_zero.2 ⟨hc, hc_top⟩
     refine ⟨V.toReal / c.toReal, div_ne_zero hV hc_real,
-      fun F I _ h_int h_eq ↦ ⟨(integrable_smul_measure hc hc_top).1 h_int, ?_⟩⟩
+      fun F I h_int h_eq ↦ ⟨(integrable_smul_measure hc hc_top).1 h_int, ?_⟩⟩
     rw [integral_smul_measure, Complex.real_smul] at h_eq
     simp [div_mul_eq_mul_div, ← h_eq, hc_real]
 
@@ -595,7 +585,7 @@ lemma New.integral_quotMeasure_iwasawa [PolishSpace M] [LocallyCompactSpace M]
   have h_int : Integrable (fun p : M × K ↦ F (σ p)) ρ := by
     simpa [ρ, integrable_withDensity_iff_integrable_smul' hw_meas, hw_pos, le_of_lt]
       using h_weighted
-  refine h_div F _ hF (h_law.integrable_iff.2 (h_int.smul_measure (measure_ne_top lam' .univ))) ?_
+  refine h_div F _ (h_law.integrable_iff.2 (h_int.smul_measure (measure_ne_top lam' .univ))) ?_
   rw [h_law.integral_eq, integral_smul_measure,
     integral_withDensity_eq_integral_toReal_smul hw_meas (by simp)]
   simp [σ, hw_pos, le_of_lt]

@@ -52,12 +52,9 @@ variable {P : Parameters} (D : Data P)
 noncomputable def chosenRatio : 𝔸f D.E := star (↑D.chosenIdele⁻¹ : 𝔸f D.E) * D.chosenIdele
 
 /-- The adele `D.chosenRatio = c / c̄` has norm one. -/
-lemma chosenRatio_mul_star : D.chosenRatio * star D.chosenRatio = 1 :=
-  calc D.chosenRatio * star D.chosenRatio
-    _ = D.chosenIdele * ↑D.chosenIdele⁻¹ * star (D.chosenIdele * ↑D.chosenIdele⁻¹ : 𝔸f D.E) := by
-      simp only [chosenRatio, star_mul', star_star]
-      ring
-    _ = 1 := by rw [Units.mul_inv, star_one, mul_one]
+lemma chosenRatio_mul_star : D.chosenRatio * star D.chosenRatio = 1 := by
+  rw [chosenRatio, mul_comm (star _), ← coe_divStar]
+  exact (divStar D.chosenIdele).property.2
 
 section AboveN
 
@@ -226,9 +223,7 @@ group of vectors `x` with `d x` integral away from `q`. -/
 lemma mulVec_mem_translations (hg : g ∈ localLevel n {w : FinPlace E | ↑q ∉ w.asIdeal})
     (hx : x ∈ translations n q d) : (g : Matrix n n (𝔸f E)) *ᵥ x ∈ translations n q d := by
   let M : Matrix n n (𝔸f E) := g
-  have h_cols : M *ᵥ x = ∑ j : n, fun i : n ↦ M i j * x j :=
-    funext fun i ↦ by rw [Finset.sum_apply, mulVec, dotProduct]
-  rw [h_cols]
+  rw [Matrix.mulVec_eq_sum]
   refine sum_mem fun j _ i w hw ↦ ?_
   calc v ((d * (M i j * x j)) w)
     _ = v (M i j w) * v ((d * x j) w) := by rw [mul_left_comm, FiniteAdeleRing.mul_apply, map_mul]
@@ -361,18 +356,37 @@ lemma isAdmissibleCombination_pointDatumY (k : ℕ) (p : Prop) :
   let R : Type := (D.twistModulus ϑ 1).ResidueRing
   let M : Matrix (D.Y (k + 1)) (D.Y k) R := inclMatrix _ (D.inclY k)
   let Ψ : (D.Y (k + 1) × D.Y k → R) → ℂ := Pi.single M 1 ∘ vecToMatrix
-  have hΨ_zero (x : D.Y (k + 1) × D.Y k → R) (hx : x ≠ matrixToVec M) : Ψ x = 0 :=
-    Pi.single_eq_of_ne (fun h : vecToMatrix x = M ↦ hx (congrArg matrixToVec h)) 1
-  have hΨ_size (σ : ℂ ≃+* ℂ) : ∑ x, ‖σ (Ψ x)‖ ≤ 1 := by
-    rw [Fintype.sum_eq_single (matrixToVec M) fun x hx ↦ by simp [hΨ_zero x hx]]
-    simp [Ψ]
   have h_datum : (pointDatumY ϑ k : 𝒮 ((D.spaceY k).hom (D.spaceY (k + 1)))) =
       ((D.spaceY k).hom (D.spaceY (k + 1))).schrodingerOp (D.twistModulus ϑ 1).places
         ((D.twistModulus ϑ 1).liftFn Ψ)
         (vacElem _) := rfl
   rw [h_datum]
   exact isAdmissibleCombination_schrodingerOp _ _ (D.piM_mul_normQ_mem_ideal ϑ)
-    (fun x ↦ by simp [Ψ, Pi.single_apply, ite_mem]) (fun _ ↦ hΨ_size) (projOn_vacElem _)
+    (fun x ↦ by simp [Ψ, Pi.single_apply, ite_mem])
+    (fun _ σ ↦ (sum_norm_single_vecToMatrix M σ).le) (projOn_vacElem _)
+
+/-- Moving `pointDatumY ϑ k` by the Weil action of any `g` in `localLevel` away from `ϑ.normQ`
+produces an admissible combination of Heisenberg translates of the vacuum with the same denominator
+and norm bound `1` when `ϑ.Q = ∅`. -/
+private lemma isAdmissibleCombination_weil_pointDatumY {k : ℕ}
+    {g : Gf D.E (D.Y (k + 1) × D.Y k)}
+    (hg : g ∈ localLevel _ {w : FinPlace D.E | ↑ϑ.normQ ∉ w.asIdeal}) :
+    let V := (D.spaceY k).hom (D.spaceY (k + 1))
+    IsAdmissibleCombination (fun z ↦ V.finHeisenbergOp z V.vacElem)
+      (translations (D.Y (k + 1) × D.Y k) ϑ.normQ (star (D.piM : 𝔸f D.E))) ϑ.normQ
+      (absNorm (span {D.piM}) ^ Fintype.card (D.Y (k + 1) × D.Y k)) (ϑ.Q = ∅) 1
+      (V.ω (1, g) (pointDatumY ϑ k)) := by
+  -- Expand the datum in translates of the vacuum and move each translate by `g`.
+  intro V
+  let A : AddSubgroup (D.Y (k + 1) × D.Y k → 𝔸f D.E) :=
+    translations _ ϑ.normQ (star (D.piM : 𝔸f D.E))
+  have h_term (x : D.Y (k + 1) × D.Y k → 𝔸f D.E) (hx : x ∈ A) :
+      IsAdmissibleCombination (fun z ↦ V.finHeisenbergOp z V.vacElem) A ϑ.normQ 1 (ϑ.Q = ∅) 1
+        (V.ω (1, g) (V.finHeisenbergOp x V.vacElem)) :=
+    isAdmissibleCombination_weil_of_mem_localLevel V hg (star_mem_Ô (coe_mem_Ô _)) hx
+      fun hQ ↦ by simp [hQ]
+  exact ((D.isAdmissibleCombination_pointDatumY ϑ k _).map (V.ω (1, g)).toLinearMap).bind 1 1 h_term
+    (mul_one _).dvd fun _ ↦ by simp
 
 /-- Let `ϑ` be a tame character of `U(1)(𝔸)`, with tame part supported on the finite set of places
 `ϑ.Q`, and let `q = ϑ.normQ` be the product of the norms of these places. Let every finite adelic
@@ -411,19 +425,8 @@ lemma isAdmissibleCombination_translatedPointDatumY {y : ∀ k : ℕ, Gf D.E (D.
       localLevel_le_integralAbove_of_coprime hl (hy _)]
   have hc_size (σ : ℂ ≃+* ℂ) : ‖σ c‖ ≤ 1 := by
     simp [c, pair, D.hasWeight_liftChar.hasWeight_rankTwist.norm_map_eq_one, funext_iff]
-  -- Expand the datum in translates of the vacuum and move each translate by `g`.
-  let A : AddSubgroup (D.Y (k + 1) × D.Y k → 𝔸f D.E) :=
-    translations _ ϑ.normQ (star (D.piM : 𝔸f D.E))
-  have h_term (x : D.Y (k + 1) × D.Y k → 𝔸f D.E) (hx : x ∈ A) :
-      IsAdmissibleCombination (fun z ↦ V.finHeisenbergOp z V.vacElem) A ϑ.normQ 1 (ϑ.Q = ∅) 1
-        (V.ω (1, g) (V.finHeisenbergOp x V.vacElem)) :=
-    isAdmissibleCombination_weil_of_mem_localLevel V hg (star_mem_Ô (coe_mem_Ô _)) hx
-      fun hQ ↦ by simp [hQ]
-  have h_moved : IsAdmissibleCombination (fun z ↦ V.finHeisenbergOp z V.vacElem) A ϑ.normQ
-      (absNorm (span {D.piM}) ^ Fintype.card (D.Y (k + 1) × D.Y k)) (ϑ.Q = ∅) 1
-      (V.ω (1, g) (pointDatumY ϑ k)) :=
-    ((D.isAdmissibleCombination_pointDatumY ϑ k _).map (V.ω (1, g)).toLinearMap).bind 1 1 h_term
-      (mul_one _).dvd fun _ ↦ by simp
+  -- The moved datum is an admissible combination of vacuum translates, and `c` scales it.
+  have h_moved := D.isAdmissibleCombination_weil_pointDatumY ϑ hg
   rw [h_act]
   exact h_moved.smul hc_int fun _ ↦ hc_size
 
@@ -537,6 +540,30 @@ lemma exists_isAdmissibleCombination_evaluatedDatum {i : ℕ} (hi : i ≤ D.ϱ) 
     (D.absNorm_pow_mul_card_dvd_residueMatrixCount_pow hi)
     fun _ ↦ by simp
 
+/-- The pair of translates at step `i` of a translation tuple `t`, glued at the level places. -/
+private noncomputable def gluedTranslateAt (i : ℕ) (t : D.Translations) :
+    (D.homX (2 * i)).finitePart ⊗[ℂ] (D.homX (2 * i + 1)).finitePart :=
+  gluedTranslate D.N D.piNPlaces (t (2 * i), t (2 * i + 1))
+
+/-- Rescaling each factor `gluedTranslateAt` at step `i` by `C i` and taking the pure tensor over
+`i ≤ D.ϱ` equals a scalar multiple of `D.gluedVacuum t`, after dividing out the vacuum-scale powers
+relating the integral vacuum to the vacuum. -/
+private lemma exists_pure_smul_gluedTranslate_eq_smul_gluedVacuum (C : ℕ → ℂ) :
+    ∃ c : ℂ, ∀ t : D.Translations,
+      pure (fun i ↦ C i • D.gluedTranslateAt i t) (D.ϱ + 1) = c • D.gluedVacuum t := by
+  -- `translateDatum t j` translates the integral vacuum, which is `κ j` times the vacuum.
+  let κ (j : ℕ) : ℂ := P.vacuumScale D.towerExp ^ Fintype.card (D.X (j + 1) × D.X j)
+  have h_datum (t : D.Translations) (j : ℕ) : D.translateDatum t j =
+      κ j • (D.homX j).heisenbergFinPart (t j) ⟨vacElem _, vacElem_mem_finitePart⟩ :=
+    ((D.homX j).heisenbergFinPart (t j)).map_smul (κ j) ⟨vacElem _, vacElem_mem_finitePart⟩
+  let c (i : ℕ) : ℂ := C i / (κ (2 * i) * κ (2 * i + 1))
+  have h_factor (t : D.Translations) (i : ℕ) :
+      C i • D.gluedTranslateAt i t = c i • D.gluedDoubleLiftDatum (D.translateDatum t) i := by
+    have h_const : c i * (κ (2 * i) * κ (2 * i + 1)) = C i := div_mul_cancel₀ _ (by simp [κ])
+    simp only [gluedTranslateAt, gluedTranslate, gluedDoubleLiftDatum, h_datum, smul_tmul_smul,
+      map_smul, smul_smul, h_const]
+  exact ⟨∏ i ∈ range (D.ϱ + 1), c i, fun t ↦ pure_smul _ c _ fun i _ ↦ h_factor t i⟩
+
 /-- The chain of spaces `Y j = D.spaceY j` ends at `j = D.m = 2 D.ϱ + 2`. There is a constant `C`
 with the following property. Let `ϑ` be a tame character of `U(1)(𝔸)`, with tame part supported on
 the finite set of places `ϑ.Q`, let `q = ϑ.normQ` be the product of their norms, and let the points
@@ -555,30 +582,15 @@ lemma exists_isAdmissibleCombination_gluedVacuum :
           (pure (evaluatedDatum ϑ y) (D.ϱ + 1)) := by
   -- Tensor the combinations of the pairs, and divide each constant by the factors `κ` that relate
   -- the integral vacuum to the vacuum.
-  let glued (i : ℕ) (t : D.Translations) :
-      (D.homX (2 * i)).finitePart ⊗[ℂ] (D.homX (2 * i + 1)).finitePart :=
-    gluedTranslate D.N D.piNPlaces (t (2 * i), t (2 * i + 1))
   choose! C hC using fun (i : ℕ) (hi : i ≤ D.ϱ) ↦ D.exists_isAdmissibleCombination_evaluatedDatum hi
-  -- `translateDatum t j` translates the integral vacuum, which is `κ j` times the vacuum.
-  let κ (j : ℕ) : ℂ := P.vacuumScale D.towerExp ^ Fintype.card (D.X (j + 1) × D.X j)
-  have h_datum (t : D.Translations) (j : ℕ) : D.translateDatum t j =
-      κ j • (D.homX j).heisenbergFinPart (t j) ⟨vacElem _, vacElem_mem_finitePart⟩ :=
-    ((D.homX j).heisenbergFinPart (t j)).map_smul (κ j) ⟨vacElem _, vacElem_mem_finitePart⟩
-  let c (i : ℕ) : ℂ := C i / (κ (2 * i) * κ (2 * i + 1))
-  have h_factor (t : D.Translations) (i : ℕ) :
-      C i • glued i t = c i • D.gluedDoubleLiftDatum (D.translateDatum t) i := by
-    have h_const : c i * (κ (2 * i) * κ (2 * i + 1)) = C i := div_mul_cancel₀ _ (by simp [κ])
-    simp only [glued, gluedTranslate, gluedDoubleLiftDatum, h_datum, smul_tmul_smul, map_smul,
-      smul_smul, h_const]
-  have h_pure (t : D.Translations) : pure (fun i ↦ C i • glued i t) (D.ϱ + 1) =
-      (∏ i ∈ range (D.ϱ + 1), c i) • D.gluedVacuum t :=
-    pure_smul _ c _ fun i _ ↦ h_factor t i
+  obtain ⟨c, h_pure⟩ := D.exists_pure_smul_gluedTranslate_eq_smul_gluedVacuum C
   have h_den : (D.residueMatrixCount ^ 4) ^ (D.ϱ + 1) = D.residueMatrixCount ^ (2 * D.m) := by
     rw [← pow_mul, D.m_eq_two_mul_varrho_add_two]
     ring
-  refine ⟨∏ i ∈ range (D.ϱ + 1), c i, fun ϑ y hy ↦ ?_⟩
+  refine ⟨c, fun ϑ y hy ↦ ?_⟩
   have h_tensor :
-      IsAdmissibleCombination (fun t : D.Translations ↦ pure (fun i ↦ C i • glued i t) (D.ϱ + 1))
+      IsAdmissibleCombination
+        (fun t : D.Translations ↦ pure (fun i ↦ C i • D.gluedTranslateAt i t) (D.ϱ + 1))
         (admissibleTranslations ϑ.normQ) ϑ.normQ ((D.residueMatrixCount ^ 4) ^ (D.ϱ + 1)) (ϑ.Q = ∅)
         (|1| ^ (D.ϱ + 1)) (pure (evaluatedDatum ϑ y) (D.ϱ + 1)) :=
     .pure (v := fun i x ↦ C i • gluedTranslate D.N D.piNPlaces x)

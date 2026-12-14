@@ -49,6 +49,13 @@ variable {O : Type} [CommRing O]
   (ρ : Gal(Ω/E) → Matrix n n O) (S : Set (FinPlace E)) (L : Set (Gal(Ω/E) →₀ Matrix n n O))
   {B B' : Type} [AddCommGroup B] [Module O B] [AddCommGroup B'] [Module O B']
 
+/-- Post-composing a function `z : X → α` with an injective map `f : α → β` preserves and reflects
+local constancy: `f ∘ z` is locally constant if and only if `z` is. -/
+private lemma isLocallyConstant_comp_iff_of_injective {X α β : Type*} [TopologicalSpace X]
+    {f : α → β} (hf : Function.Injective f) (z : X → α) :
+    IsLocallyConstant (fun x ↦ f (z x)) ↔ IsLocallyConstant z :=
+  ⟨fun h ↦ h.desc z f hf, fun h ↦ h.comp f⟩
+
 section InjectiveCoeffMap
 
 variable {f : B →ₗ[O] B'} (hf : Function.Injective f)
@@ -62,8 +69,7 @@ lemma comp_mem_selmerModule_iff {z : Gal(Ω/E) → n → B} :
       z ∈ selmerModule ρ S L B := by
   have h_locallyConstant :
       IsLocallyConstant (fun (g : Gal(Ω/E)) (i : n) ↦ f (z g i)) ↔ IsLocallyConstant z :=
-    ⟨fun h ↦ IsLocallyConstant.desc z (fun v : n → B ↦ f ∘ v) h hf.comp_left,
-      fun h ↦ h.comp fun v : n → B ↦ f ∘ v⟩
+    isLocallyConstant_comp_iff_of_injective (f := fun v : n → B ↦ f ∘ v) hf.comp_left z
   -- The Selmer module is cut out by a set of relations and by local constancy.
   simp only [selmerModule, Submodule.mem_inf]
   exact and_congr (comp_mem_obeying_iff_of_injective f hf) h_locallyConstant

@@ -197,7 +197,7 @@ lemma fixes_roots_iff_fixesLambda (g : Gp p) :
     have h_teich (a : flatFq f) :
         g • algebraMap (WittFq f) Ainf (teichmuller p a) =
           algebraMap (WittFq f) Ainf (teichmuller p a) := by
-      have h_pow : a ^ p ^ f.val = a := Subtype.ext a.prop
+      have h_pow : a ^ p ^ f.val = a := Subtype.ext (TauCeti.mem_frobeniusFixedSubring.mp a.prop)
       -- `smul_algebraMap_wittFq_eq_iff` moves the question to the image of `[a]` under
       -- `wittToQpBar`, which is `0` or a `(p ^ f - 1)`-th root of unity
       apply smul_algebraMap_wittFq_eq_iff.mpr
@@ -231,13 +231,13 @@ attribute [local instance low] Fintype.ofFinite
 variable {p : outParam ℕ} [ThePrime p] (Γ : outParam (GroupOverGp p))
 
 /-- Let C be a closed subgroup of G_p that is transitive on the n-th roots of π ∈ Q̄_p for every
-n > 0 (`h_transitive`). Let u, v ∈ O^♭ and e > 0 be such that the untilt u^♯ of u satisfies
+exponent n (`h_transitive`). Let u, v ∈ O^♭ and e > 0 be such that the untilt u^♯ of u satisfies
 (u^♯)^e = π and the untilt of v has the same e-th power. Then some g in C sends the Teichmüller
 lift [u] to [v]. -/
 lemma exists_smul_teichmuller_eq (C : Subgroup (Gp p)) [hC : IsClosed (C : Set (Gp p))]
     {π : PadicAlgCl p}
     (h_transitive :
-      ∀ {x y : PadicAlgCl p} {n : ℕ}, 0 < n → x ^ n = π → y ^ n = x ^ n → ∃ g ∈ C, g • x = y)
+      ∀ {x y : PadicAlgCl p} {n : ℕ}, x ^ n = π → y ^ n = x ^ n → ∃ g ∈ C, g • x = y)
     (u v : OFlat) (e : ℕ) [NeZero e] (hu : (u.untilt ^ e).val = π)
     (hv : v.untilt ^ e = u.untilt ^ e) :
     ∃ g ∈ C, g • teichmuller p u = teichmuller p v := by
@@ -267,7 +267,7 @@ lemma exists_smul_teichmuller_eq (C : Subgroup (Gp p)) [hC : IsClosed (C : Set (
   have hX_ne (n : ℕ) : (X n).Nonempty := by
     have h_pow_eq : b v n ^ (p ^ n * e) = b u n ^ (p ^ n * e) := by simp [hb_pow, hv]
     obtain ⟨g, hg_C, hg_smul⟩ : ∃ g ∈ C, g • b u n = b v n :=
-      h_transitive (pos _) (hb_pow u rfl n) h_pow_eq
+      h_transitive (hb_pow u rfl n) h_pow_eq
     have hg_root : ((g • b u n : PadicAlgCl p) : ℂ_[p]) = (v.untiltRoot n).val := by
       rw [hg_smul, hb v hv n]
     exact ⟨g, hg_C, hg_root⟩
@@ -334,11 +334,11 @@ lemma chart_isChartOf : k.chart.IsChartOf Γ.overGp.toGp := by
 end KummerChart
 
 /-- Let Γ act on Q̄_p through j : Γ → G_p, and let c be a chart whose element ϖ^♭ of O^♭ has untilt
-π₀ ∈ Q̄_p. If j(Γ) is transitive on the n-th roots of π₀ for every n > 0, then for every l some
+π₀ ∈ Q̄_p. If j(Γ) is transitive on the n-th roots of π₀ for every exponent n, then for every l some
 g ∈ Γ moves z = [ϖ^♭] to [ε]^l z. -/
 lemma Chart.exists_smul_z_eq_of_transitive (c : Chart) (Γ : Type) [Group Γ] [𝒥 : OverGp Γ p]
     {π₀ : PadicAlgCl p}
-    (h_transitive : ∀ {x y : PadicAlgCl p} {n : ℕ}, 0 < n → x ^ n = π₀ → y ^ n = x ^ n →
+    (h_transitive : ∀ {x y : PadicAlgCl p} {n : ℕ}, x ^ n = π₀ → y ^ n = x ^ n →
       ∃ g ∈ 𝒥.toGp.range, g • x = y)
     (h_untilt : (c.varpiFlat.untilt : ℂ_[p]) = π₀) (l : ℕ) :
     ∃ g : Γ, 𝒥.toGp g • (c.z : Ainf) = teichmuller p epsTilt ^ l * c.z := by
@@ -379,6 +379,40 @@ structure KummerChart.IsChartFor (Γ : Type) [Group Γ] [𝒥 : OverGp Γ p] (k 
   their maximal ideal. -/
   exists_isFrob : ∃ φ ∈ 𝒥.toGp.range, IsFrob (intQpBar p) (p ^ k.f.val) φ
 
+/-- Single-step approximation in `valRingBelow (localFieldOf G) (intQpBar p)` modulo `π`:
+when `𝒥.toGp.range` fixes `WittFq f` and the residue field has size `p ^ f`, every integer `x`
+is congruent modulo `κ π` to `theta (ev n)` for a Teichmüller constant `n` in `(WittFq f)⟦X⟧`. -/
+private lemma exists_approx_valRingBelow {G : Type} [Group G] [𝒥 : OverGp G p]
+    [IsDiscreteValuationRing (valRingBelow (localFieldOf G) (intQpBar p))]
+    (L : IsLocalGalois 𝒥.toGp.range (localFieldOf G) (intQpBar p)) {f : ℕ+}
+    (h_card : Nat.card (IsLocalRing.ResidueField (valRingBelow (localFieldOf G) (intQpBar p))) =
+      p ^ f.val)
+    {π : valRingBelow (localFieldOf G) (intQpBar p)} (hπ : Irreducible π)
+    (h_fix : ∀ g : 𝒥.toGp.range, FixesLambda f (g : Gp p))
+    (ev : (WittFq f)⟦X⟧ →ₐ[WittFq f] Ainf)
+    (κ : valRingBelow (localFieldOf G) (intQpBar p) →+* valRingCp p)
+    (hκ : ∀ x, (κ x : ℂ_[p]) = algebraMap (PadicAlgCl p) ℂ_[p] (x : localFieldOf G))
+    (x : valRingBelow (localFieldOf G) (intQpBar p)) :
+    ∃ (n : (WittFq f)⟦X⟧) (y : valRingBelow (localFieldOf G) (intQpBar p)),
+      κ x = theta (ev n) + κ π • κ y := by
+  -- `θ` maps `Λ` into the integers of `K` (by `τ`), and every integer of `K` is a Teichmüller
+  -- constant modulo `π` (`using!` below: the fact bounds `‖·‖`, the goal `‖·‖₊`)
+  let τ : WittFq f →+* valRingBelow (localFieldOf G) (intQpBar p) :=
+    (wittToQpBar.toRingHom.codRestrict (localFieldOf G) fun _ _ ↦
+      smul_algebraMap_wittFq_eq_iff.mp (h_fix ..))
+      |>.codRestrict _ fun a ↦ by simpa [← coe_wittToQpBar] using! (theta (algebraMap _ _ a)).prop
+  have h_fin := L.finite_residue
+  have h_root : residue _ x ≠ 0 → residue _ x ^ (p ^ f.val - 1) = 1 := fun hx ↦ by
+    simp [hx, ← h_card, FiniteField.pow_card_sub_one_eq_one]
+  obtain ⟨a, ha⟩ := exists_flatFq_teichmuller_eq ((residue _).comp τ) (residue _ x) h_root
+  obtain ⟨y, hy⟩ : π ∣ x - τ (teichmuller p a) := by
+    rw [← mem_span_singleton, ← hπ.maximalIdeal_eq]
+    exact Ideal.Quotient.eq.mp ha.symm
+  use C (teichmuller p a), y
+  simpa [eq_add_of_sub_eq' hy, C_eq_algebraMap] using
+    (Subtype.ext (by rw [hκ]; exact coe_wittToQpBar) :
+      κ (τ (teichmuller p a)) = theta (algebraMap (WittFq f) Ainf (teichmuller p a)))
+
 /-- Let `p` be a prime (`ThePrime p`), let `G` be a group equipped with an open-image homomorphism
 `𝒥.toGp : G →* Gp p` (`OverGp G p`), and let `K = localFieldOf G` be the subfield of `ℚ̄_p` fixed
 by `𝒥.toGp.range`, equipped with `L : IsLocalGalois 𝒥.toGp.range K (intQpBar p)` so that
@@ -413,27 +447,11 @@ private lemma exists_theta_ev_eq_valRingBelow {G : Type} [Group G] [𝒥 : OverG
     refine ⟨fun x h ↦ eq_of_forall_pow_dvd_sub ↑p fun n ↦ ?_⟩
     grw [← map_natCast κ, h_dvd, map_pow, ← pow_mul,
       (TauCeti.sModEq_span_singleton_pow_iff ..).mp (h _)]
-  -- `θ` maps `Λ` into the integers of `K` (by `τ`), and every integer of `K` is a Teichmüller
-  -- constant modulo `π` (`using!` below: the fact bounds `‖·‖`, the goal `‖·‖₊`)
-  let τ : WittFq f →+* valRingBelow (localFieldOf G) (intQpBar p) :=
-    (wittToQpBar.toRingHom.codRestrict (localFieldOf G) fun _ _ ↦
-      smul_algebraMap_wittFq_eq_iff.mp (h_fix ..))
-      |>.codRestrict _ fun a ↦ by simpa [← coe_wittToQpBar] using! (theta (algebraMap _ _ a)).prop
-  have h_approx (x : valRingBelow (localFieldOf G) (intQpBar p)) :
-      ∃ (n : (WittFq f)⟦X⟧) (y : valRingBelow (localFieldOf G) (intQpBar p)),
-        κ x = theta (ev n) + κ π • κ y := by
-    have h_fin := L.finite_residue
-    have h_root : residue _ x ≠ 0 → residue _ x ^ (p ^ f.val - 1) = 1 := fun hx ↦ by
-      simp [hx, ← h_card, FiniteField.pow_card_sub_one_eq_one]
-    obtain ⟨a, ha⟩ := exists_flatFq_teichmuller_eq ((residue _).comp τ) (residue _ x) h_root
-    obtain ⟨y, hy⟩ : π ∣ x - τ (teichmuller p a) := by
-      rw [← mem_span_singleton, ← hπ.maximalIdeal_eq]
-      exact Ideal.Quotient.eq.mp ha.symm
-    use C (teichmuller p a), y
-    simpa [eq_add_of_sub_eq' hy, C_eq_algebraMap] using Subtype.ext coe_wittToQpBar
-  -- so all of them are values of `θ ∘ ev`, by successive approximation
+  -- every integer of `K` is a Teichmüller constant modulo `π`, so all of them are values of
+  -- `θ ∘ ev` by successive approximation
   exact mem_range_of_approx (π := (X : (WittFq f)⟦X⟧)) (π' := κ π)
-    (theta.comp ev.toRingHom).toAddMonoidHom (by simp [h_evX, κ]) κ h_approx
+    (theta.comp ev.toRingHom).toAddMonoidHom (by simp [h_evX, κ]) κ
+    (exists_approx_valRingBelow L h_card hπ h_fix ev κ fun _ ↦ rfl)
 
 /-- Given a chart `c` for `Γ` over `Λ = W(𝔽_{p^f})` whose element `c.varpiFlat` has untilt `κ π`
 for an irreducible element `π` of the integers of `K = localFieldOf Γ` (with `κ` the inclusion into
@@ -462,12 +480,12 @@ private lemma exists_kummerChart_of_chart (Γ : Type) [Group Γ] [𝒥 : OverGp 
     · obtain ⟨n, hn⟩ := h_lift ⟨_, h⟩
       simpa [hn, hκ, ← coe_eq, Subtype.ext_iff] using c.smul_theta_of_fixesThetaZ hσ ⟨_, n, rfl⟩
   -- the inertia group of `K`, inside `toGp.range`, is transitive on the roots of `π`
-  have h_roots {x y : PadicAlgCl p} {n : ℕ} (hn : 0 < n)
+  have h_roots {x y : PadicAlgCl p} {n : ℕ}
       (hx : x ^ n = ((π : localFieldOf Γ) : PadicAlgCl p)) (hy : y ^ n = x ^ n) :
       ∃ g ∈ 𝒥.toGp.range, g • x = y := by
     obtain ⟨g, -, hg_smul⟩ := L.exists_inertia_smul_eq_of_pow_eq
       (π := .mk0 π.val (mod_cast hπ.ne_zero)) (isUniformizer_iff_irreducible.mpr ⟨_, hπ⟩)
-      hn hx hy
+      hx hy
     exact ⟨g, g.prop, hg_smul⟩
   have h_kummer (l : ℕ) : ∃ g : Γ, 𝒥.toGp g • (c.z : Ainf) = teichmuller p epsTilt ^ l * c.z :=
     c.exists_smul_z_eq_of_transitive Γ h_roots (by simp [hu, hκ, coe_eq]) l

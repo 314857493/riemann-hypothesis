@@ -269,6 +269,21 @@ lemma perfectRing_tensor [PerfectRing S p] (B D : PerfectAlg p S) :
   rintro (_ | _ | _)
   exacts [inferInstanceAs (PerfectRing S p), B.property, D.property]
 
+omit [ThePrime p] hp in
+/-- If `η ∘ φ ∘ includeLeft = ψ ∘ i` for `S`-algebra homomorphisms `i : B →ₐ[S] A`,
+`φ : B ⊗[S] D →ₐ[S] L`, `η : L →ₐ[S] K`, and `ψ : A →ₐ[S] K`, then `η ∘ φ` factors through
+`i.toLinearMap.rTensor D` via `productMap ψ (η.comp (φ.comp includeRight))`. -/
+private lemma comp_eq_productMap_rTensor {B A D L K : Type*} [CommRing B] [Algebra S B]
+    [CommRing A] [Algebra S A] [CommRing D] [Algebra S D] [CommRing L] [Algebra S L]
+    [CommRing K] [Algebra S K] {i : B →ₐ[S] A} {φ : B ⊗[S] D →ₐ[S] L} {η : L →ₐ[S] K}
+    {ψ : A →ₐ[S] K} (hψ : ψ.comp i = η.comp (φ.comp includeLeft)) (u : B ⊗[S] D) :
+    η (φ u) = productMap ψ (η.comp (φ.comp includeRight)) (i.toLinearMap.rTensor D u) := by
+  induction u with
+  | tmul b d =>
+    have hb : ψ (i b) = η (φ (b ⊗ₜ 1)) := AlgHom.congr_fun hψ b
+    simp [hb, ← map_mul]
+  | add u v hu hv => simp [hu, hv]
+
 /-- Let S be perfect with p = 0 and i a map from a perfect S-algebra B to an S-algebra A. Suppose
 that for every field k and every map a : B → k some injective map η from k to a perfect S-algebra
 makes η ∘ a factor through i. Then i is injective after tensoring with any perfect S-algebra. -/
@@ -286,12 +301,8 @@ lemma injective_rTensor_of_field_maps_factor [PerfectRing S p]
   obtain ⟨K, η, ψ, h_inj, hψ⟩ := h_factor _ (φ.comp includeLeft)
   -- `η ∘ φ` factors through `A ⊗ D`, so it kills `x`.
   have factor (u : B.obj ⊗[S] D.obj) : η (φ u) =
-      productMap ψ (η.comp (φ.comp includeRight)) (i.toLinearMap.rTensor D.obj u) := by
-    induction u with
-    | tmul b d =>
-      have hb : ψ (i b) = η (φ (b ⊗ₜ 1)) := AlgHom.congr_fun hψ b
-      simp [hb, ← map_mul]
-    | add u v hu hv => simp [hu, hv]
+      productMap ψ (η.comp (φ.comp includeRight)) (i.toLinearMap.rTensor D.obj u) :=
+    comp_eq_productMap_rTensor hψ u
   simpa [φ] using show φ x = 0 from h_inj (by simp [factor, hx])
 
 end CharPBase

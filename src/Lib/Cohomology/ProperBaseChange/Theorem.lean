@@ -72,6 +72,12 @@ criterion. The proof reduces to spaces of places of a field and then uses Zorn's
 with a Mayer–Vietoris splitting, together with Kummer theory. Source: Artin, SGA 4 Exp. XII 5.1,
 5.4, 5.5 (1973); Stacks Project Tag 095S; reduction to spaces of places as in Scholze, Étale
 cohomology of diamonds (2017), Thm 19.2 and Lemma 19.4, after Huber, Math. Ann. 295 (1993).
+
+## References
+
+* [Artin, *Théorème de changement de base pour un morphisme propre*
+  (Exposé XII, Théorème 5.1)][sga4-xii]
+* [Scholze, *Étale cohomology of diamonds* (Theorem 19.2)][scholze2017diamonds]
 -/
 
 @[expose] public section
@@ -348,6 +354,47 @@ private lemma New.Variety.ResiduePlace.isCohomDense_placesFiniteOn_sup_of_isSpli
   obtain hx | hx := h_split.le_or_le ⟨_, finiteValueSubring_mem_or_inv_mem _⟩ hx_finite
   exacts [⟨true, by tauto, hx_zero, hx⟩, ⟨false, by tauto, hx_zero, hx⟩]
 
+omit [q.IsMaximal] in
+/-- If `F` is Mayer–Vietoris exact on `a ≤ b₁, b₂ ≤ c` and `η : F → G` is a natural family of maps
+that is injective at `c`, then elements `f₁ ∈ F(b₁)` and `f₂ ∈ F(b₂)` whose images under `η` match
+the restrictions of a single `y ∈ G(a)` glue to an element `f ∈ F(a)`. -/
+private lemma CategoryTheory.Functor.IsMayerVietorisExact.exists_glue_of_injective
+    {P' : Type*} [Preorder P']
+    {F G : P' ⥤ Ab} {a b₁ b₂ c : P'} {l₁ : a ≤ b₁} {l₂ : a ≤ b₂} {h₁ : b₁ ≤ c} {h₂ : b₂ ≤ c}
+    (h_exact : Functor.IsMayerVietorisExact F l₁ l₂ h₁ h₂) (η : ∀ x : P', F.obj x → G.obj x)
+    (h_nat : ∀ {x y : P'} (l : x ⟶ y) (f : F.obj x), G.map l (η x f) = η y (F.map l f))
+    (h_inj : Function.Injective (η c)) {y : G.obj a} {f₁ : F.obj b₁} {f₂ : F.obj b₂}
+    (hf₁ : η b₁ f₁ = G.map l₁.hom y) (hf₂ : η b₂ f₂ = G.map l₂.hom y) :
+    ∃ f : F.obj a, F.map l₁.hom f = f₁ ∧ F.map l₂.hom f = f₂ := by
+  -- Both functions have the class of the restriction of `y` to `c`.
+  have h_agree : F.map h₁.hom f₁ = F.map h₂.hom f₂ := by
+    apply h_inj
+    calc η c (F.map h₁.hom f₁)
+        = G.map h₁.hom (η b₁ f₁) := (h_nat h₁.hom f₁).symm
+      _ = G.map h₂.hom (η b₂ f₂) := by
+        rw [hf₁, hf₂, ← Functor.map_comp_apply, ← Functor.map_comp_apply]
+        rfl
+      _ = η c (F.map h₂.hom f₂) := h_nat h₂.hom f₂
+  exact h_exact.exists_glue f₁ f₂ h_agree
+
+omit [q.IsMaximal] in
+/-- If `F` is Mayer–Vietoris exact on `a ≤ b₁, b₂ ≤ c` and `η : F → G` is a natural family of group
+homomorphisms that is surjective at `c`, then every element of `G(c)` is a difference of images from
+`G(b₁)` and `G(b₂)`. -/
+private lemma CategoryTheory.Functor.IsMayerVietorisExact.exists_eq_sub_of_surjective
+    {P' : Type*} [Preorder P'] {F G : P' ⥤ Ab} {a b₁ b₂ c : P'}
+    {l₁ : a ≤ b₁} {l₂ : a ≤ b₂} {h₁ : b₁ ≤ c} {h₂ : b₂ ≤ c}
+    (h_exact : Functor.IsMayerVietorisExact F l₁ l₂ h₁ h₂) (η : ∀ x : P', F.obj x →+ G.obj x)
+    (h_nat : ∀ {x y : P'} (l : x ⟶ y) (f : F.obj x), G.map l (η x f) = η y (F.map l f))
+    (h_surj : Function.Surjective (η c)) (w : G.obj c) :
+    ∃ (x₁ : G.obj b₁) (x₂ : G.obj b₂), G.map h₁.hom x₁ - G.map h₂.hom x₂ = w := by
+  obtain ⟨g, rfl⟩ := h_surj w
+  obtain ⟨g₁, g₂, hg⟩ :
+      ∃ (g₁ : F.obj b₁) (g₂ : F.obj b₂), g = F.map h₁.hom g₁ - F.map h₂.hom g₂ :=
+    h_exact.exists_eq_sub g
+  refine ⟨η b₁ g₁, η b₂ g₂, ?_⟩
+  rw [hg, _root_.map_sub, ← h_nat, ← h_nat]
+
 /-- The step of the downward induction in `ResiduePlace.exists_isAcyclicOver_placesFiniteOn` at a
 ring `B` that splits into `B₁` and `B₂` (`IsSplitting`: both strictly contain `B`, and every
 valuation ring containing `B` contains one of them), which generate `B₃`, such that the locally
@@ -368,7 +415,7 @@ private lemma New.Variety.ResiduePlace.exists_locConstClass_eq_of_isSplitting
     (h_anti : Antitone fun B : Subrings s ξ q ↦ placesFiniteOn z J B.val)
     {B B₁ B₂ B₃ : Subrings s ξ q}
     (h_split : IsSplitting B B₁ B₂ B₃)
-    (h_exact : IsMayerVietorisExact (quotientFunctor J _ ⋙ locConstSpec Λ)
+    (h_exact : Functor.IsMayerVietorisExact (quotientFunctor J _ ⋙ locConstSpec Λ)
       h_split.lt_left.le h_split.lt_right.le h_split.left_le h_split.right_le)
     (n : ℕ) (h_inj₃ : Function.Injective (locConstClass (Λ := Λ) (mapOnTests (v B₃)) 0))
     (h_surj₃ : ∀ m, m + 1 = n → Function.Surjective (locConstClass (Λ := Λ) (mapOnTests (v B₃)) m))
@@ -392,7 +439,6 @@ private lemma New.Variety.ResiduePlace.exists_locConstClass_eq_of_isSplitting
       (Coh m).map l (locConstClass (σ B') m f) = locConstClass (σ B'') m (LC.map l f) :=
     antitoneFamily_map_locConstClass_eq_of_baseRingMap_eq hv h_anti m l f
   obtain ⟨l₁, l₂⟩ : B ≤ B₁ ∧ B ≤ B₂ := ⟨h_split.lt_left.le, h_split.lt_right.le⟩
-  obtain ⟨h₁, h₂⟩ : B₁ ≤ B₃ ∧ B₂ ≤ B₃ := ⟨h_split.left_le, h_split.right_le⟩
   obtain ⟨f₁, hf₁⟩ := h_above₁
   obtain ⟨f₂, hf₂⟩ := h_above₂
   -- A function `f` over `B` with the same classes as `f₁`, `f₂`: in degree `0` they agree over `B₃`
@@ -401,16 +447,8 @@ private lemma New.Variety.ResiduePlace.exists_locConstClass_eq_of_isSplitting
       locConstClass (σ B₁) n (LC.map l₁.hom f) = locConstClass (σ B₁) n f₁ ∧
         locConstClass (σ B₂) n (LC.map l₂.hom f) = locConstClass (σ B₂) n f₂ := by
     cases n
-    · -- Both functions have the class of the restriction of `y` to `B₃`.
-      have h_agree : LC.map h₁.hom f₁ = LC.map h₂.hom f₂ := by
-        apply h_inj₃
-        calc locConstClass (σ B₃) 0 (LC.map h₁.hom f₁)
-            = (Coh 0).map h₁.hom (locConstClass (σ B₁) 0 f₁) := (h_nat 0 h₁.hom f₁).symm
-          _ = (Coh 0).map h₂.hom (locConstClass (σ B₂) 0 f₂) := by
-            rw [hf₁, hf₂, ← Functor.map_comp_apply, ← Functor.map_comp_apply]
-            rfl
-          _ = locConstClass (σ B₃) 0 (LC.map h₂.hom f₂) := h_nat 0 h₂.hom f₂
-      exact (h_exact.exists_glue f₁ f₂ h_agree).imp fun f hf ↦
+    · exact (h_exact.exists_glue_of_injective (G := Coh 0)
+        (fun B' f ↦ locConstClass (σ B') 0 f) (h_nat 0) h_inj₃ hf₁ hf₂).imp fun f hf ↦
         ⟨congrArg _ hf.left, congrArg _ hf.right⟩
     · exact ⟨0, rfl, rfl⟩
   -- The class of `f` and `y` have the same restrictions, so they are equal by Mayer–Vietoris.
@@ -423,12 +461,9 @@ private lemma New.Variety.ResiduePlace.exists_locConstClass_eq_of_isSplitting
   · exact isCohomDense_placesFiniteOn_sup_of_isSplitting h_split
   · exact placesFiniteOn_eq_inf_of_isSplitting h_split
   · -- In the preceding degree a class over `B₃` comes from a function, which is a difference.
-    refine fun m hm ↦ (h_surj₃ m hm).forall.mpr fun g ↦ ?_
-    obtain ⟨g₁, g₂, hg⟩ : ∃ (g₁ : LC.obj B₁) (g₂ : LC.obj B₂),
-        g = LC.map h₁.hom g₁ - LC.map h₂.hom g₂ := h_exact.exists_eq_sub g
-    refine ⟨locConstClass (σ B₁) m g₁, locConstClass (σ B₂) m g₂, ?_⟩
-    rw [hg, _root_.map_sub, ← h_nat, ← h_nat]
-    rfl
+    exact fun m hm g ↦
+      h_exact.exists_eq_sub_of_surjective (G := Coh m)
+        (fun B' ↦ locConstClass (σ B') m) (h_nat m) (h_surj₃ m hm) g
 
 end ValueMaps
 
@@ -580,6 +615,20 @@ lemma New.Variety.ResiduePlace.isZeroLocusFamily_killingPlaces {Y : PointFunctor
   subsingleton_of_mem_top {A x} hx :=
     subsingleton_of_zero_eq_one (placeGraph_unique (hx 1 Submodule.mem_top) (one_mem _))
 
+/-- Let `z` be a valuative lift of `ξ ∈ Y(P)` along `s : Y ⟶ reprBy D`, so that `P` is absolutely
+flat, and let `q` be a proper ideal of `P` that contains `e` or `1 - e` for every idempotent `e`.
+Then `q` is maximal: for `t ∉ q` and `y * t * t = t`, the idempotent `y * t` is not in `q`, so
+`1 - y * t ∈ q`, and an ideal that contains `q` and `t` contains `1`. -/
+private lemma New.Variety.ResiduePlace.isMaximal_of_idempotent_mem {Y : PointFunctor}
+    {D P : CommRingCat} {s : Y ⟶ reprBy D} {ξ : Y.obj P} (z : ValuativeLift s ξ) {q : Ideal P}
+    (hq_ne : q ≠ ⊤) (hq : ∀ e : P, IsIdempotentElem e → e ∈ q ∨ 1 - e ∈ q) : q.IsMaximal := by
+  refine isMaximal_iff.mpr ⟨q.ne_top_iff_one.mp hq_ne, fun J t hqJ htq htJ ↦ ?_⟩
+  obtain ⟨y, hy⟩ : ∃ y : P, y * t * t = t := z.absolutely_flat t
+  have h_notMem : y * t ∉ q := fun h ↦ htq (by simpa [hy] using q.mul_mem_right t h)
+  have h_idem : IsIdempotentElem (y * t) := by grind [IsIdempotentElem]
+  have h_compl : 1 - y * t ∈ q := (hq (y * t) h_idem).resolve_left h_notMem
+  simpa using J.add_mem (hqJ h_compl) (J.mul_mem_left y htJ)
+
 /-- Proper base change for the space of places of `z`, which is the source of `placeSpaceMap z`. Let
 `A` be an absolutely integrally closed local domain in which one of any two elements divides the
 other and the prime `ℓ` is a unit; let `s : Y → h_A` and let `z` be a valuative lift of `ξ ∈ Y(P)`.
@@ -611,22 +660,17 @@ lemma New.Variety.ResiduePlace.isTestCohomEquiv_closedFiber {ℓ : ℕ} [ThePrim
     -- The piece for `b` is one of the two pieces of the union.
     cases b
     exacts [fun _C _x hx ↦ Or.inr hx, fun _C _x hx ↦ Or.inl hx]
-  · -- Such a `q` is maximal: for `t ∉ q` and `y * t * t = t`, the idempotent `y * t` is not in `q`,
-    -- so `1 - y * t ∈ q`, and an ideal that contains `q` and `t` contains `1`.
-    have hq_max : q.IsMaximal := by
-      refine isMaximal_iff.mpr ⟨q.ne_top_iff_one.mp hq_ne, fun J t hqJ htq htJ ↦ ?_⟩
-      obtain ⟨y, hy⟩ : ∃ y : P, y * t * t = t := z.absolutely_flat t
-      have h_notMem : y * t ∉ q := fun h ↦ htq (by simpa [hy] using q.mul_mem_right t h)
-      have h_idem : IsIdempotentElem (y * t) := by grind [IsIdempotentElem]
-      have h_compl : 1 - y * t ∈ q := (hq (y * t) h_idem).resolve_left h_notMem
-      simpa using J.add_mem (hqJ h_compl) (J.mul_mem_left y htJ)
+  · have hq_max : q.IsMaximal := isMaximal_of_idempotent_mem z hq_ne hq
     exact isTestCohomEquiv_closedFiber_killingPlaces z hℓ q
 
 /-- Proper base change. Let `A` be an absolutely integrally closed local domain that is a valuation
 ring (`PreValuationRing`: of any two elements one divides the other) and in which the prime `ℓ` is
 invertible, and let `s : Y ⟶ reprBy A` be proper. Then the inclusion of the closed fibre of `Y` (the
 points whose structure map kills the maximal ideal of `A`) into `Y` induces isomorphisms on
-cohomology with coefficients in `ZMod ℓ` on test rings, in every degree. -/
+cohomology with coefficients in `ZMod ℓ` on test rings, in every degree.
+
+This is a special case of [Artin, *Théorème de changement de base pour un morphisme propre*
+(Exposé XII, Corollaire 5.5 (iii))][sga4-xii]. -/
 lemma New.Variety.IsProperOver.proper_base_change {ℓ : ℕ} [ThePrime ℓ] {Y : CommRingCat ⥤ Type 1}
     {A : Type} [CommRing A] [IsAbsIntegrallyClosedLocal A] [PreValuationRing A] {s : Y ⟶ reprBy ⟨A⟩}
     (hs : IsProperOver s) (hℓ : IsUnit (ℓ : A)) :
@@ -825,7 +869,11 @@ algebraically closed fields), and `ℓ` a prime invertible in `R` (`hℓ`). Let 
 are absolutely integrally closed, that is, algebraically closed, with ring maps `a : R ⟶ S`,
 `b : R ⟶ T` and `φ : S ⟶ T` over `R` (`h_comp`). Then the map `W_T → W_S` of base changes induced by
 `φ` is an isomorphism on cohomology with coefficients `ℤ/ℓ` in every degree, where cohomology of
-functors on rings is computed on test rings with locally constant coefficients. -/
+functors on rings is computed on test rings with locally constant coefficients.
+
+This is a special case of [Artin, *Théorème de changement de base pour un morphisme propre*
+(Exposé XII, Corollaire 5.4 (iii))][sga4-xii]. -/
+@[stacks 0DDG "a special case"]
 lemma IsProperOver.isTestCohomEquiv_field_extension (hs : IsProperOver s) (hℓ : IsUnit (ℓ : R))
     {a : R ⟶ S} {b : R ⟶ T} {φ : S ⟶ T} (h_comp : a ≫ φ = b) (hS : IsField S) (hT : IsField T)
     (hS_aic : IsAbsIntegrallyClosed S) (hT_aic : IsAbsIntegrallyClosed T) :
@@ -1093,20 +1141,28 @@ lemma isProperOver_projLinePow (ι : Type) :
       (unimodularRow (x i)).2 * (unimodularRow (y i)).1}, fun B' f ↦ ?_⟩
     rw [iSup_le_iff]
     refine funext_iff.trans (forall_congr' fun i ↦ ULift.up_inj.trans ?_)
-    rw [← (x i).down.out_eq, ← (y i).down.out_eq]
-    simp [Quotient.eq, projLineSetoid, unimodularRow, sub_eq_zero]
+    change (projLine.map f (x i)).down = (projLine.map f (y i)).down ↔ _
+    rw [map_eq_mk_map_out, map_eq_mk_map_out]
+    simpa [unimodularRow, sub_eq_zero] using!
+      (Quotient.eq.trans (TauCeti.projLineSetoid_r
+        ((x i).down.out.map f f) ((y i).down.out.map f f)))
   · -- Valuative criterion: each point of the line over `K` is `(1 + u v : v)` with `u, v` in `O`,
     -- since one of its two homogeneous coordinates is a multiple of the other by an element of `O`.
-    have h_point (a : K × K) : ∃ u v : O, (⟦(u, v)⟧ : Quotient (projLineSetoid K)) = ⟦a⟧ := by
+    have h_point (a : K × K) :
+        ∃ u v : O, (⟦(u, v)⟧ : Quotient (TauCeti.projLineSetoid K)) = ⟦a⟧ := by
       rcases le_total (O.valuation a.2) (O.valuation (1 + a.1 * a.2)) with h_le | h_le
       · obtain ⟨c, hc⟩ : ∃ c : O, (c : K) * (1 + a.1 * a.2) = a.2 :=
           (O.valuation_le_iff _ _).mp h_le
-        exact ⟨0, c, by simp [Quotient.eq, projLineSetoid, hc]⟩
+        exact ⟨0, c, by simp [Quotient.eq, TauCeti.projLineSetoid_r, hc]⟩
       · obtain ⟨c, hc⟩ : ∃ c : O, (c : K) * a.2 = 1 + a.1 * a.2 := (O.valuation_le_iff _ _).mp h_le
-        exact ⟨c - 1, 1, by simp [Quotient.eq, projLineSetoid, hc]⟩
+        exact ⟨c - 1, 1, by simp [Quotient.eq, TauCeti.projLineSetoid_r, hc]⟩
     choose u v huv using fun i : ι ↦ h_point (x i).down.out
     refine ⟨ofHom (FreeCommRing.lift (Sum.elim u v)), funext fun i ↦ congrArg ULift.up ?_⟩
-    simpa using huv i
+    change TauCeti.projLine.map (ofHom O.subtype)
+      (TauCeti.projLine.map (ofHom (FreeCommRing.lift (Sum.elim u v)))
+        ⟦(.of (.inl i), .of (.inr i))⟧) = (x i).down
+    rw [TauCeti.projLine_map_mk, TauCeti.projLine_map_mk]
+    simpa [CommRingCat.hom_ofHom, FreeCommRing.lift_of] using! (huv i).trans (x i).down.out_eq
 
 /-- For a test `c` over `A` and a prime `P` of `c`, the residue field of `c` at `P` as a test over
 `A`, together with the canonical map from `c` to it. -/

@@ -78,9 +78,8 @@ variable {n : Type} [Fintype n] [DecidableEq n] {s : n → ℤˣ} (W : Space E n
 /-- For a hermitian space `W` of rank zero (`n` empty) over a CM field `E` with Weil data, the theta
 functional `W.θ` takes the value `1` on the vacuum `W.vacElem` (the Gaussian times twisted lattice
 indicator, as an element of 𝒮(W)). -/
-lemma theta_vacElem_of_isEmpty [IsEmpty n] : W.θ W.vacElem = 1 := by
-  rw [theta_apply, vacElem_apply_eq_prod_lineTheta (fun _ ↦ Subsingleton.elim _ _), univ_eq_empty,
-    Finset.prod_empty]
+lemma theta_vacElem_of_isEmpty [IsEmpty n] : W.θ W.vacElem = 1 :=
+  W.vacElem_apply_of_isEmpty 0
 
 /-- Take the datum with the Fock vector `x` as archimedean part and the function `Φ` at the ramified
 places of `𝔠`. When `Hom(W, V)` has rank zero (`m × n` empty), the theta kernel of the pair
@@ -179,7 +178,15 @@ lemma ThetaLargeVanishesOnDetVectors.congr_spaces {k : ℕ} {W : Space E n s} {V
   intro c F y hy g
   rw [h_eq_mul, h_zero c F y hy, mul_zero]
 
-variable [Fintype b] [DecidableEq b]
+variable [Fintype b]
+
+/-- Every integer `d` satisfies `(d + 1 : ℝ) = cond β (z + 1 : ℝ) (1 - (z + 1))` for some
+`β : Bool` and `z : ℕ`. -/
+private lemma exists_cond_eq_int_add_one (d : ℤ) :
+    ∃ (β : Bool) (z : ℕ), ((d : ℝ) + 1) = cond β (z + 1 : ℝ) (1 - (z + 1)) := by
+  cases d with
+  | ofNat z => exact ⟨true, z, by simp⟩
+  | negSucc z => exact ⟨false, z, by simp [Int.negSucc_eq]⟩
 
 /-- Descent along one hyperbolic plane `H`. Let `A` and `X` be adapted splittings (orthonormal at
 the infinite and integral at the finite places) `W' = W ⊕ H` and `V' = V ⊕ H` of hermitian spaces.
@@ -199,6 +206,7 @@ theorem ThetaLargeVanishesOnDetVectors.of_add_plane {k : ℕ} {W : Space E n s} 
     (hk_le : ∀ w : InfinitePlace E, k ≤ μ w) (h_card : card n' = 2 * (k + negCount s'))
     (h_zero : ThetaLargeVanishesOnDetVectors 𝔠 k W' V' σ') :
     ThetaLargeVanishesOnDetVectors 𝔠 k W V σ := by
+  classical
   intro c F y hy g
   have hμ (w : InfinitePlace E) : μ w = k + ((μ w - k).toNat : ℕ) := by
     have h_le := hk_le w
@@ -206,10 +214,8 @@ theorem ThetaLargeVanishesOnDetVectors.of_add_plane {k : ℕ} {W : Space E n s} 
   -- The sign of `rk V - rk W / 2` decides on which side of the summation formula on the line the
   -- cone is formed.
   obtain ⟨β, z, hz⟩ : ∃ (β : Bool) (z : ℕ),
-      ((card r - card n / 2 : ℤ) + 1 : ℝ) = cond β (z + 1 : ℝ) (1 - (z + 1)) := by
-    cases (card r - card n / 2 : ℤ) with
-    | ofNat z => exact ⟨true, z, by simp⟩
-    | negSucc z => exact ⟨false, z, by simp [Int.negSucc_eq]⟩
+      ((card r - card n / 2 : ℤ) + 1 : ℝ) = cond β (z + 1 : ℝ) (1 - (z + 1)) :=
+    exists_cond_eq_int_add_one (card r - card n / 2 : ℤ)
   -- The constant term of the theta integral of `(W', V')` is `γ ≠ 0` times the theta integral of
   -- `(W, V)` at the cone integral, and `c • detVector s t k m F` is such a cone integral.
   obtain ⟨C, hC_pos, h_plane⟩ := exists_planeConstantTerm_eq_thetaLarge A X σ' σ hn_even μ β hz

@@ -51,9 +51,11 @@ section
 variable {M : ℕ → Type*} [∀ j : ℕ, AddCommGroup (M j)] [∀ j : ℕ, Module R (M j)]
   (L : ∀ j : ℕ, M j →ₗ[R] M (j + 1))
 
+/-- Composing zero linear maps in a chain is the identity. -/
 lemma New.compUpTo_zero_apply (x : M 0) : compUpTo L 0 x = x :=
   rfl
 
+/-- Composing `j + 1` linear maps in a chain applies `L j` after the first `j` maps. -/
 lemma New.compUpTo_succ_apply (j : ℕ) (x : M 0) : compUpTo L (j + 1) x = L j (compUpTo L j x) :=
   rfl
 
@@ -147,9 +149,11 @@ def pure (j : ℕ) : TensorChain S j :=
   compUpTo (M := fun i : ℕ ↦ TensorChain S i)
     (fun i : ℕ ↦ TensorProduct.mk ℂ (S i) (TensorChain S i) (f i)) j (1 : ℂ)
 
+/-- The pure tensor of length `0` in `TensorChain S 0` is `1 : ℂ`. -/
 lemma pure_zero : pure f 0 = (1 : ℂ) :=
   rfl
 
+/-- The pure tensor of length `j + 1` is `f j ⊗ₜ pure f j`. -/
 lemma pure_succ (j : ℕ) : pure f (j + 1) = f j ⊗ₜ[ℂ] pure f j :=
   rfl
 
@@ -160,6 +164,7 @@ def lift (x : M 0) : ∀ j : ℕ, TensorChain S j →ₗ[ℂ] M j
   | 0 => toSpanSingleton ℂ (M 0) x
   | j + 1 => TensorProduct.lift ((b j).compl₂ (lift x j))
 
+/-- On `TensorChain S 0 = ℂ`, `lift b x 0` acts by scalar multiplication on `x`. -/
 lemma lift_zero_apply (x : M 0) (c : ℂ) : lift b x 0 c = c • x :=
   rfl
 
@@ -248,6 +253,18 @@ def ofPairs : TensorChain S (2 * p) :=
     (fun i : ℕ ↦ liftInPairs (M := fun j : ℕ ↦ TensorChain S j)
       (fun j : ℕ ↦ TensorProduct.mk ℂ (S j) (TensorChain S j)) i (τ i)) p (1 : ℂ)
 
+/-- Lifting `2 * (p + 1)` steps after prepending a pair `s : S (2 * p) ⊗[ℂ] S (2 * p + 1)` to a
+tensor chain `r` of length `2 * p` applies the double step `liftInPairs b p s` to the lift of `r`.
+-/
+private lemma lift_liftInPairs_ofPairs_step (x : M 0) (s : S (2 * p) ⊗[ℂ] S (2 * p + 1))
+    (r : TensorChain S (2 * p)) :
+    lift b x (2 * (p + 1)) (liftInPairs (M := fun j : ℕ ↦ TensorChain S j)
+        (fun j : ℕ ↦ TensorProduct.mk ℂ (S j) (TensorChain S j)) p s r) =
+      liftInPairs b p s (lift b x (2 * p) r) := by
+  induction s with
+  | tmul s s' => rfl
+  | add s s' hs hs' => simp [hs, hs']
+
 /-- The chain of `2 * p` steps with the regrouped tensor `ofPairs τ p` as data is the composite of
 the `p` double steps with data `τ i`. -/
 lemma lift_ofPairs (x : M 0) :
@@ -256,15 +273,8 @@ lemma lift_ofPairs (x : M 0) :
   induction p with
   | zero => exact one_smul ℂ x
   | succ p ih =>
-    have h_step (s : S (2 * p) ⊗[ℂ] S (2 * p + 1)) (r : TensorChain S (2 * p)) :
-        lift b x (2 * (p + 1)) (liftInPairs (M := fun j : ℕ ↦ TensorChain S j)
-            (fun j : ℕ ↦ TensorProduct.mk ℂ (S j) (TensorChain S j)) p s r) =
-          liftInPairs b p s (lift b x (2 * p) r) := by
-      induction s with
-      | tmul s s' => rfl
-      | add s s' hs hs' => simp [hs, hs']
     rw [compUpTo_succ_apply, ← ih]
-    exact h_step (τ p) (ofPairs τ p)
+    exact lift_liftInPairs_ofPairs_step b p x (τ p) (ofPairs τ p)
 
 /-- Acting by `t j` on each factor of the regrouped tensor `ofPairs τ p` is acting by
 `t (2 * i) ⊗ t (2 * i + 1)` on each `τ i`. -/

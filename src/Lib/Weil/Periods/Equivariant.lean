@@ -50,9 +50,12 @@ variable {E ι X : Type} [Field E] [CMType E] [Fintype ι] [DecidableEq ι] [Fin
 `New.Grading.besselProj : R → H`, a retraction of `New.Grading.inclX` with kernel `U`. -/
 def leviPart : Y.besselGroup →* G E (1 : X → ℤˣ) := Y.besselProj
 
+/-- The Levi projection `Y.leviPart` is continuous. -/
 @[fun_prop]
 lemma continuous_leviPart : Continuous Y.leviPart := Y.continuous_besselProj
 
+/-- Dividing an element `r` of `Y.besselGroup` on the right by the embedding of its Levi part
+lands in the unipotent radical `Y.unipotent`. -/
 lemma mul_inv_inclX_leviPart_mem (r : Y.besselGroup) :
     r * (Y.inclX (Y.leviPart r))⁻¹ ∈ Y.unipotent :=
   Y.mul_inv_inclX_besselProj_mem_unipotent r
@@ -62,7 +65,8 @@ lemma leviPart_inclX (a : G E (1 : X → ℤˣ)) :
     Y.leviPart ⟨Y.inclX a, Y.inclX_mem_besselGroup a⟩ = a :=
   Y.besselProj_inclX a
 
-/-- The kernel of the projection `R → H` is `U`. -/
+/-- An element `r` of `Y.besselGroup` has trivial Levi part `Y.leviPart r = 1` if and only if it
+lies in the unipotent radical `Y.unipotent`. -/
 lemma leviPart_eq_one_iff {r : Y.besselGroup} : Y.leviPart r = 1 ↔ (r : G E ε) ∈ Y.unipotent :=
   (Y.mem_unipotent_iff_besselProj_eq_one r).symm
 
@@ -101,18 +105,16 @@ lemma inclX_mk_one_snd (a : G E (1 : X → ℤˣ)) : Y.inclX (1, a.2) = (1, (Y.i
 /-- The factor in `H` of a real point of `R` (a point with finite part `1`) is a real point. -/
 lemma leviPart_snd_eq_one {r : Y.besselGroup} (hr : (r : G E ε).2 = 1) :
     (Y.leviPart r).2 = 1 := by
-  -- With `a` the factor in `H`, `(1, (a r⁻¹)_fin)` lies in `U`; since `r_fin = 1` it is
-  -- `(1, (inclX a)_fin)`, the inclusion of `(1, a_fin)` (`inclX_mk_one_snd`).
-  have h_inv_mem : ((r : G E ε) * (Y.inclX (Y.leviPart r))⁻¹)⁻¹ ∈ Y.unipotent :=
-    inv_mem (Y.mul_inv_inclX_leviPart_mem r)
-  have h_snd : ((r : G E ε) * (Y.inclX (Y.leviPart r))⁻¹)⁻¹.2 = (Y.inclX (Y.leviPart r)).2 := by
-    rw [_root_.mul_inv_rev, inv_inv, Prod.snd_mul, Prod.snd_inv, hr, inv_one, mul_one]
-  have h_mem : Y.inclX (1, (Y.leviPart r).2) ∈ Y.unipotent := by
-    rw [inclX_mk_one_snd, ← h_snd]
-    exact Y.mk_one_snd_mem_unipotent h_inv_mem
-  have h_one : Y.leviPart ⟨Y.inclX (1, (Y.leviPart r).2), Y.inclX_mem_besselGroup _⟩ = 1 :=
-    Y.leviPart_eq_one_iff.mpr h_mem
-  exact congrArg Prod.snd ((Y.leviPart_inclX _).symm.trans h_one)
+  -- The Levi projection takes the X-block, and the finite coordinate matrix is the identity.
+  have h_fin : V.ratCoordMatrixFin (r : G E ε).2 = 1 := by
+    simp [hr, Space.ratCoordMatrixFin]
+  rw [V.ratCoordMatrixFin_snd] at h_fin
+  apply Gf.val_ext
+  refine Units.ext (Matrix.ext fun i j ↦ ?_)
+  change ((Y.besselProj r).adeleMatrix i j).2 = (1 : Matrix X X (𝔸f E)) i j
+  rw [Y.adeleMatrix_besselProj]
+  simpa [Matrix.one_apply] using Matrix.ext_iff.mpr h_fin (Y.indexEquiv (.inl i))
+    (Y.indexEquiv (.inl j))
 
 /-! ### The character `ψ_U` -/
 
@@ -172,6 +174,7 @@ def unipotentChar (u : G E ε) : ℂ :=
   stdAddChar E (↑(WeilData.j / 2 : E) * (Y.shift * V.ratCoordMatrix u).trace)
 
 omit [Fintype X] in
+/-- The function `Y.unipotentChar` on `G E ε` is continuous. -/
 @[fun_prop]
 lemma continuous_unipotentChar : Continuous Y.unipotentChar := by
   have h_mat : Continuous V.ratCoordMatrix := V.isEmbedding_ratCoordMatrix.continuous
@@ -269,14 +272,17 @@ lemma sourceFn_mul_inclX (r : Y.besselGroup) (a : Gf E X) :
   rw [sourceFn, sourceFn, map_mul, leviPart_inclX, map_mul, Subgroup.coe_mul, _root_.mul_inv_rev,
     mul_assoc, mul_inv_cancel_left, Space.algFormCoeff_algFormRep]
 
+/-- `Y.sourceFn t φ r` is additive in the algebraic form `φ`. -/
 lemma sourceFn_add (ψ : AlgForm (E := E) X κ e) (r : Y.besselGroup) :
     Y.sourceFn t (φ + ψ) r = Y.sourceFn t φ r + Y.sourceFn t ψ r := by
   rw [sourceFn, map_add, Pi.add_apply, mul_add, sourceFn, sourceFn]
 
+/-- `Y.sourceFn t φ r` is homogeneous in the algebraic form `φ`. -/
 lemma sourceFn_smul (c : ℂ) (r : Y.besselGroup) :
     Y.sourceFn t (c • φ) r = c * Y.sourceFn t φ r := by
   rw [sourceFn, map_smul, Pi.smul_apply, smul_eq_mul, mul_left_comm, sourceFn]
 
+/-- `Y.sourceFn t φ r` is homogeneous in the linear functional `t`. -/
 lemma sourceFn_smul_left (c : ℂ) (r : Y.besselGroup) :
     Y.sourceFn (c • t) φ r = c * Y.sourceFn t φ r := by
   rw [sourceFn, sourceFn, algFormCoeff_apply, algFormCoeff_apply, LinearMap.smul_apply, smul_eq_mul,

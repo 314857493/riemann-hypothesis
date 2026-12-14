@@ -132,9 +132,10 @@ lemma GL.schur_conjTranspose_weylGram_schur (hF : FitsRanks n n' κ)
 /-- Sorting: for numbers `d a ≥ 0`, `a ∈ S`, there is a sequence `ρ 0, ρ 1, …` whose first `#S`
 terms sum to `∑ a ∈ S, d a`. Also, the product of `d` over any `A ⊆ S` is at most the product of the
 first `#A` terms. -/
-lemma exists_enum_prod_le {ι : Type*} [DecidableEq ι] (d : ι → NNReal) (S : Finset ι) :
+lemma exists_enum_prod_le {ι : Type*} (d : ι → NNReal) (S : Finset ι) :
     ∃ ρ : ℕ → NNReal,
       ∑ i ∈ range #S, ρ i = ∑ a ∈ S, d a ∧ ∀ A ⊆ S, ∏ a ∈ A, d a ≤ ∏ i ∈ range #A, ρ i := by
+  classical
   induction S using induction_on_max_value d with
     | empty => simp
     | insert a S ha h_max ih =>
@@ -157,6 +158,30 @@ lemma exists_enum_prod_le {ι : Type*} [DecidableEq ι] (d : ι → NNReal) (S :
       rw [← prod_erase_mul A d hb, ← card_erase_add_one hb, prod_range_succ']
       exact mul_le_mul' (h_prod _ h_sub) h_le
 
+/-- Product of the diagonal entries `d τ a` along the rows selected by a column filling `T`. -/
+private noncomputable abbrev fillingDiagonalEntry (d : ∀ τ : Φ, n τ → NNReal)
+    (T : ColumnFilling n κ) : NNReal :=
+  ∏ τ : Φ, ∏ h : Fin (rankAt n τ), ∏ j : Fin (κ τ h), ∏ s : Fin h, d τ (fillingRows T τ h j s)
+
+/-- The quadratic form `η* G S(D) η` for diagonal matrices `D τ` with entries `d τ a ≥ 0`
+diagonalises in the filling basis `F = fillingMatrixOver ℂ n κ`: the Gram matrix factors as
+`G = Fᴴ * F`, and in the filling basis `S(D)` acts diagonally with entries
+`fillingDiagonalEntry d T`. -/
+private lemma dotProduct_weylGram_schur_diagonal (d : ∀ τ : Φ, n τ → NNReal)
+    (η : WeylIndexFamily n κ → ℂ) :
+    star η ⬝ᵥ (weylGramOver * schur κ fun τ : Φ ↦ diagonal fun a : n τ ↦ (d τ a : ℂ)) *ᵥ η =
+      ∑ T : ColumnFilling n κ,
+        (fillingDiagonalEntry d T : ℂ) * (‖(fillingMatrixOver ℂ n κ *ᵥ η) T‖ : ℂ) ^ 2 := by
+  let F : Matrix (ColumnFilling n κ) (WeylIndexFamily n κ) ℂ := fillingMatrixOver ℂ n κ
+  have h_gram : (weylGramOver : Matrix (WeylIndexFamily n κ) (WeylIndexFamily n κ) ℂ) = Fᴴ * F := by
+    simp [weylGramOver_eq_transpose_mul, F, conjTranspose, transpose_map, fillingMatrixOver,
+      Function.comp_def]
+  rw [h_gram, Matrix.mul_assoc, fillingMatrixOver_mul_schur, minorsMatrix_diagonal,
+    ← mulVec_mulVec, dotProduct_mulVec, ← star_mulVec, ← mulVec_mulVec, dotProduct]
+  refine sum_congr rfl fun T _ ↦ ?_
+  rw [mulVec_diagonal, Pi.star_apply, Complex.star_def, mul_left_comm, conj_mul']
+  simp only [fillingDiagonalEntry, NNReal.coe_prod, ofReal_prod, F]
+
 /-- Let `d τ a ≥ 0`, and let `ρ τ 0 ⋯ ρ τ (h - 1)` bound every product of `h` of the `d τ a`. For
 the diagonal matrices `D τ` with entries `d τ a`, the form `η* G S(D) η` is at most `η* G η` times
 the product of these bounds over the columns of the diagram of height `h < #(n τ)`, each taken at
@@ -169,27 +194,20 @@ lemma dotProduct_weylGram_schur_diagonal_le (d : ∀ τ : Φ, n τ → NNReal) (
       (∏ τ : Φ, ∏ h : Fin (rankAt n τ), (∏ i ∈ range h, ρ τ i) ^ κ τ h : NNReal) *
         weylNormSq η := by
   -- The form is restricted from tensors, where `D` acts diagonally in an orthonormal basis.
-  let F : Matrix (ColumnFilling n κ) (WeylIndexFamily n κ) ℂ := fillingMatrixOver ℂ n κ
-  let entry (T : ColumnFilling n κ) : NNReal :=
-    ∏ τ : Φ, ∏ h : Fin (rankAt n τ), ∏ j : Fin (κ τ h), ∏ s : Fin h, d τ (fillingRows T τ h j s)
-  have h_gram : (weylGramOver : Matrix (WeylIndexFamily n κ) (WeylIndexFamily n κ) ℂ) = Fᴴ * F := by
-    simp [weylGramOver_eq_transpose_mul, F, conjTranspose, transpose_map, fillingMatrixOver,
-      Function.comp_def]
   have h_form :
       star η ⬝ᵥ (weylGramOver * schur κ fun τ : Φ ↦ diagonal fun a : n τ ↦ (d τ a : ℂ)) *ᵥ η =
-        ∑ T : ColumnFilling n κ, (entry T : ℂ) * (‖(F *ᵥ η) T‖ : ℂ) ^ 2 := by
-    rw [h_gram, Matrix.mul_assoc, fillingMatrixOver_mul_schur, minorsMatrix_diagonal,
-      ← mulVec_mulVec, dotProduct_mulVec, ← star_mulVec, ← mulVec_mulVec, dotProduct]
-    refine sum_congr rfl fun T _ ↦ ?_
-    rw [mulVec_diagonal, Pi.star_apply, Complex.star_def, mul_left_comm, conj_mul']
-    simp only [entry, NNReal.coe_prod, ofReal_prod, F]
-  have h_norm : (weylNormSq η : ℂ) = ∑ T : ColumnFilling n κ, (‖(F *ᵥ η) T‖ : ℂ) ^ 2 := by
-    rw [coe_weylNormSq, h_gram, ← mulVec_mulVec, dotProduct_mulVec, ← star_mulVec]
-    simp [dotProduct, conj_mul']
+        ∑ T : ColumnFilling n κ,
+          (fillingDiagonalEntry d T : ℂ) * (‖(fillingMatrixOver ℂ n κ *ᵥ η) T‖ : ℂ) ^ 2 :=
+    dotProduct_weylGram_schur_diagonal d η
+  have h_norm : (weylNormSq η : ℂ) =
+      ∑ T : ColumnFilling n κ, (‖(fillingMatrixOver ℂ n κ *ᵥ η) T‖ : ℂ) ^ 2 := by
+    simpa [coe_weylNormSq, fillingDiagonalEntry] using
+      dotProduct_weylGram_schur_diagonal (fun _ _ ↦ 1) η
   -- A column of height `h` has `h` distinct rows.
   have h_entry (T : ColumnFilling n κ) :
-      entry T ≤ ∏ τ : Φ, ∏ h : Fin (rankAt n τ), (∏ i ∈ range h, ρ τ i) ^ κ τ h := by
-    simp only [entry, ← Fin.prod_const]
+      fillingDiagonalEntry d T ≤
+        ∏ τ : Φ, ∏ h : Fin (rankAt n τ), (∏ i ∈ range h, ρ τ i) ^ κ τ h := by
+    simp only [fillingDiagonalEntry, ← Fin.prod_const]
     gcongr with τ _ h _ j
     simpa [prod_image (fillingRows_injective T τ h j).injOn,
       card_image_of_injective _ (fillingRows_injective T τ h j)] using
@@ -225,7 +243,7 @@ section FitsRanks
 variable (hF : FitsRanks n n' κ)
 include hF
 
-omit [∀ τ : Φ, DecidableEq (n τ)] [∀ τ : Φ, DecidableEq (n' τ)] in
+omit [DecidableEq Φ] [∀ τ : Φ, DecidableEq (n τ)] [∀ τ : Φ, DecidableEq (n' τ)] in
 /-- Count the boxes of the diagram by rows and by columns. Assume `FitsRanks n n' κ`. The exponent
 `diagramWeight (rankAt n') κ (τ, i)` is the number of columns of height `h` with
 `i < h < #(n' τ)`. For `i < #(n τ)` these are the `schurDetExp n n' κ τ` columns of height `#(n τ)`
@@ -234,6 +252,7 @@ lemma prod_pow_diagramWeight_eq (ρ : Φ → ℕ → NNReal) :
     ∏ τ : Φ, ∏ i ∈ range (rankAt n τ), ρ τ i ^ diagramWeight (rankAt n') κ (τ, i) =
       (∏ τ : Φ, (∏ i ∈ range (rankAt n τ), ρ τ i) ^ schurDetExp n n' κ τ) *
         ∏ τ : Φ, ∏ h : Fin (rankAt n τ), (∏ i ∈ range h, ρ τ i) ^ κ τ h := by
+  classical
   rw [← prod_mul_distrib]
   refine prod_congr rfl fun τ _ ↦ ?_
   -- Separate the columns of full height from those of smaller height.
@@ -252,6 +271,19 @@ lemma prod_pow_diagramWeight_eq (ρ : Φ → ℕ → NNReal) :
   intro i h
   simp only [mem_range, mem_Ioo]
   omega
+
+omit [∀ τ, Fintype (n' τ)] [∀ τ, DecidableEq (n' τ)] hF in
+/-- Conjugating the Weyl Gram form of `schur κ g` by `schur κ (fun τ ↦ star (U τ))` conjugates
+each matrix `g τ` to `U τ * (g τ * star (U τ))`. -/
+private lemma dotProduct_weylGram_schur_conj
+    (U g : ∀ τ : Φ, Matrix (n τ) (n τ) ℂ) {ξ η : WeylIndexFamily n κ → ℂ}
+    (hη : η = schur κ (fun τ ↦ star (U τ)) *ᵥ ξ) :
+    star η ⬝ᵥ (weylGramOver * schur κ g) *ᵥ η =
+      star ξ ⬝ᵥ (weylGramOver * schur κ fun τ ↦ U τ * (g τ * star (U τ))) *ᵥ ξ := by
+  -- By `schur_conjTranspose_weylGram_schur`, conjugation by `schur κ U` passes inside `schur κ`.
+  subst hη
+  simp [star_mulVec_dotProduct, schur_conjTranspose_weylGram_schur, mul_assoc,
+    ← star_eq_conjTranspose (star _)]
 
 /-- Let `Φ` be a finite type, `n` and `n'` families of finite index types, and `κ` a weight with
 `FitsRanks n n' κ`: at each `τ`, `#(n τ) ≤ #(n' τ)` and `κ τ h = 0` for `#(n τ) < h < #(n' τ)`.
@@ -283,23 +315,18 @@ private lemma weylNormSq_schur_le_of_unitary_diag
       mem_unitaryGroup_iff.1 (U τ).2, det_one, mul_one, det_diagonal]
   have h_det : ∏ τ : Φ, ((z τ)ᴴ * z τ).det ^ schurDetExp n n' κ τ = c := by
     simp [c, h_det_single]
-  -- By `schur_conjTranspose_weylGram_schur`, conjugation by `schur κ U` passes inside `schur κ`.
-  let G : Matrix (WeylIndexFamily n κ) (WeylIndexFamily n κ) ℂ := weylGramOver
   let η : WeylIndexFamily n κ → ℂ := schur κ (fun τ ↦ star (U τ : Matrix (n τ) (n τ) ℂ)) *ᵥ ξ
-  have h_form (g : ∀ τ : Φ, Matrix (n τ) (n τ) ℂ) : star η ⬝ᵥ (G * schur κ g) *ᵥ η =
-      star ξ ⬝ᵥ (G * schur κ fun τ ↦
-        (U τ : Matrix (n τ) (n τ) ℂ) * (g τ * star (U τ : Matrix (n τ) (n τ) ℂ))) *ᵥ ξ := by
-    simp [η, G, star_mulVec_dotProduct, schur_conjTranspose_weylGram_schur, mul_assoc,
-      ← star_eq_conjTranspose (star _)]
   have h_norm : (weylNormSq η : ℂ) = weylNormSq ξ := by
-    simpa [G, coe_weylNormSq] using h_form fun _ ↦ 1
+    simpa [coe_weylNormSq] using dotProduct_weylGram_schur_conj (κ := κ)
+      (fun τ ↦ (U τ : Matrix (n τ) (n τ) ℂ)) (fun _ ↦ 1) (η := η) rfl
   let N : NNReal := ∏ τ : Φ, ∏ h : Fin (rankAt n τ), (∏ i ∈ range h, ρ τ i) ^ κ τ h
   -- Pass from `ξ` and `zᴴ z` to `η` and the diagonal `D`.
   calc (weylNormSq (schur κ z *ᵥ ξ) : ℂ)
-    _ = c * star η ⬝ᵥ (G * schur κ D) *ᵥ η := by
-      rw [h_form D, ← h_det]
+    _ = c * star η ⬝ᵥ (weylGramOver * schur κ D) *ᵥ η := by
+      rw [dotProduct_weylGram_schur_conj (κ := κ)
+        (fun τ ↦ (U τ : Matrix (n τ) (n τ) ℂ)) D (η := η) rfl, ← h_det]
       simp [D, h_spec, coe_weylNormSq, star_mulVec_dotProduct,
-        schur_conjTranspose_weylGram_schur hF, smul_mulVec, G]
+        schur_conjTranspose_weylGram_schur hF, smul_mulVec]
     _ ≤ c * (N * weylNormSq ξ) := by
       rw [← h_norm]
       exact mul_le_mul_of_nonneg_left (dotProduct_weylGram_schur_diagonal_le d ρ h_prod η)

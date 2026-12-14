@@ -328,6 +328,45 @@ private lemma card_chainStdClasses_le :
 
 variable {D}
 
+/-- Upper bound for a single product of `m = D.m` lift kernels applied to a source form bounded by
+`exp B`. -/
+private noncomputable abbrev kernelProductBound (D : Data P) (B : ℝ) : ℝ :=
+  (∏ j ∈ range D.m, exp (D.x ^ 50 + D.rowSizeSum j / 2)) * √(exp B)
+
+/-- Pointwise bound on `√(weylNormSq (σ ∘ ψ x))` for the chain combination
+`ψ = chainCombination 1 Ψ D.translateDatum D.m φ` at any `x : Gf D.E (D.X D.m)`: bounding each
+product of `m` kernels by `kernelProductBound D B` and counting the class tuples and translation
+weights bounds the value by `exp (D.x ^ 30) ^ D.m * (exp (D.x ^ 60) * kernelProductBound D B)`. -/
+private lemma sqrt_weylNormSq_chainCombination_le {Ψ : D.Translations →₀ ℂ}
+    (hΨ : D.IsWeakChainDatum 1 Ψ) {σ : ℂ ≃+* ℂ} {φ : D.SourceForm} {B : ℝ}
+    (hB : ∀ g : Gf D.E (D.X 0), weylNormSq (σ ∘ (φ : D.FormX 0).val g) ≤ exp B)
+    (x : Gf D.E (D.X D.m)) :
+    √(weylNormSq (σ ∘ (chainCombination (1 : D.Twist).toTameChar Ψ D.translateDatum D.m φ).val x)) ≤
+      exp (D.x ^ 30) ^ D.m * (exp (D.x ^ 60) * kernelProductBound D B) := by
+  let size (j : ℕ) (ξ : WeylIndex (D.X j) D.columnCount → ℂ) : ℝ := √(weylNormSq (σ ∘ ξ))
+  let g : ∀ j : ℕ, Gf D.E (D.X j) := Pi.mulSingle D.m x
+  have hg : g D.m = x := Pi.mulSingle_eq_same ..
+  have h_term (t : D.Translations) (p : ∀ j : ℕ, Gf D.E (D.X j)) :
+      size D.m (kernelProduct (D.liftKernel (1 : D.Twist).toTameChar) (D.translateDatum t)
+        φ.val p D.m) ≤ kernelProductBound D B :=
+    apply_kernelProduct_le_prod_mul _ (fun j _ ↦ size j) (fun _ ↦ exp_nonneg _)
+      (fun _ ↦ D.sqrt_weylNormSq_jetMap_le σ t) (fun g ↦ sqrt_le_sqrt (hB g)) p
+  have h_coeff : ∑ t ∈ Ψ.support, ‖σ (Ψ t)‖ ≤ exp (D.x ^ 60) := hΨ.sum_norm_le rfl σ
+  have h_count := D.card_chainStdClasses_le
+  -- The value of the chain is a sum over classes and translations.
+  unfold size at h_term
+  rw [← hg, chainCombination_eq_sum hΨ.isJointlyInvariant]
+  calc
+    _ ≤ ∑ c : ∀ j : Fin D.m, StdClasses (D.levelX j), ∑ t ∈ Ψ.support, ‖σ (Ψ t)‖ *
+        √(weylNormSq (σ ∘ kernelProduct (D.liftKernel (1 : D.Twist).toTameChar)
+          (D.translateDatum t) φ.val (classPoints c g) D.m)) := by
+      grw [sqrt_weylNormSq_sum_le, sqrt_weylNormSq_sum_le]
+      simp
+    _ ≤ exp (D.x ^ 30) ^ D.m * (exp (D.x ^ 60) * kernelProductBound D B) := by
+      grw [h_term]
+      simp only [← sum_mul, sum_const, card_univ, nsmul_eq_mul]
+      grw [h_count, h_coeff, mul_assoc]
+
 /-- Let `X_j`, `Y_m` be the hermitian spaces over the CM field `E = D.E` of the chain of `m = D.m`
 theta lifts; `Gf` denotes finite adelic points of their unitary groups and `D.FormX j` the forms on
 `X_j`. Let `Ψ` be a weak chain datum for the trivial twist: coefficients of translates of the vacuum
@@ -347,52 +386,30 @@ lemma weylNormSq_restrictedChain_le {Ψ : D.Translations →₀ ℂ}
     weylNormSq (σ ∘ (restrictedChain TameChar.one Ψ φ).val y) ≤
       exp (B + (D.mainAmount - D.m * D.totalRemainder +
         2 * ∑ p ∈ D.smallNonsplitPrimes, D.gain p * log p + D.errorUnit)) := by
-  -- A value of the chain is a sum, over tuples of classes and over `t`, of `Ψ t` times products
-  -- of `m` kernels. Bound each product by `R`, count the terms, and restrict to `Y_m`.
-  let size (j : ℕ) (ξ : WeylIndex (D.X j) D.columnCount → ℂ) : ℝ := √(weylNormSq (σ ∘ ξ))
-  let R : ℝ := (∏ j ∈ range D.m, exp (D.x ^ 50 + D.rowSizeSum j / 2)) * √(exp B)
+  -- Bound the chain value at `diag (y, 1)` by `sqrt_weylNormSq_chainCombination_le`, then restrict
+  -- to `Y_m` and collect the exponents.
   let ψ : D.FormX D.m := chainCombination (1 : D.Twist).toTameChar Ψ D.translateDatum D.m φ
-  let g : ∀ j : ℕ, Gf D.E (D.X j) := Pi.mulSingle D.m (D.borderU y)
-  have hg : g D.m = D.borderU y := Pi.mulSingle_eq_same ..
-  have h_term (t : D.Translations) (p : ∀ j : ℕ, Gf D.E (D.X j)) :
-      size D.m (kernelProduct (D.liftKernel (1 : D.Twist).toTameChar) (D.translateDatum t)
-        φ.val p D.m) ≤ R :=
-    apply_kernelProduct_le_prod_mul _ (fun j _ ↦ size j) (fun _ ↦ exp_nonneg _)
-      (fun _ ↦ D.sqrt_weylNormSq_jetMap_le σ t) (fun g ↦ sqrt_le_sqrt (hB g)) p
-  have h_coeff : ∑ t ∈ Ψ.support, ‖σ (Ψ t)‖ ≤ exp (D.x ^ 60) := hΨ.sum_norm_le rfl σ
-  have h_count := D.card_chainStdClasses_le
-  -- The value of the chain at `diag (y, 1)` is a sum over classes and translations.
-  have h_chain :
-      size D.m (ψ.val (D.borderU y)) ≤ exp (D.x ^ 30) ^ D.m * (exp (D.x ^ 60) * R) := by
-    unfold size at h_term ⊢
-    rw [← hg, chainCombination_eq_sum hΨ.isJointlyInvariant]
-    calc
-      _ ≤ ∑ c : ∀ j : Fin D.m, StdClasses (D.levelX j), ∑ t ∈ Ψ.support, ‖σ (Ψ t)‖ *
-          √(weylNormSq (σ ∘ kernelProduct (D.liftKernel (1 : D.Twist).toTameChar)
-            (D.translateDatum t) φ.val (classPoints c g) D.m)) := by
-        grw [sqrt_weylNormSq_sum_le, sqrt_weylNormSq_sum_le]
-        simp
-      _ ≤ exp (D.x ^ 30) ^ D.m * (exp (D.x ^ 60) * R) := by
-        grw [h_term]
-        simp only [← sum_mul, sum_const, card_univ, nsmul_eq_mul]
-        grw [h_count, h_coeff, mul_assoc]
+  have h_chain : √(weylNormSq (σ ∘ ψ.val (D.borderU y))) ≤
+      exp (D.x ^ 30) ^ D.m * (exp (D.x ^ 60) * kernelProductBound D B) :=
+    sqrt_weylNormSq_chainCombination_le hΨ hB (D.borderU y)
   have h_rest : exp (70 * D.logX) + D.f * (D.m * D.halfGap) * log D.N +
       2 * (D.m * exp (30 * D.logX) + exp (60 * D.logX) + D.m * exp (50 * D.logX)) +
       32 * (D.f * D.a * D.logB) ≤ D.errorUnit / 2 :=
-    D.le_of_hasLogBound
+    D.le_of_hasLogBound (by scale_split D)
   have hx (k : ℕ) : D.x ^ k = exp (k * D.logX) := (exp_natCast_mul _ _).symm
   calc weylNormSq (σ ∘ (restrictedChain TameChar.one Ψ φ).val y)
     _ ≤ exp (D.x ^ 70 - (∑ τ : D.Φ, D.branchExponent τ : ℝ) * log D.N) *
-        size D.m (ψ.val (D.borderU y)) ^ 2 := by
+        √(weylNormSq (σ ∘ ψ.val (D.borderU y))) ^ 2 := by
       rw [sq_sqrt (weylNormSq_nonneg _)]
       exact D.weylNormSq_restrictToY_le σ ψ y
     _ ≤ exp (D.x ^ 70 - (#D.aPlaces * D.a - D.f * (D.m * D.halfGap)) * log D.N) *
-        (exp (D.x ^ 30) ^ D.m * (exp (D.x ^ 60) * R)) ^ 2 := by
+        (exp (D.x ^ 30) ^ D.m * (exp (D.x ^ 60) * kernelProductBound D B)) ^ 2 := by
       grw [sum_branchExponent, h_chain]
     _ = exp (D.x ^ 70 - (#D.aPlaces * D.a - D.f * (D.m * D.halfGap)) * log D.N +
         2 * (D.m * D.x ^ 30 + (D.x ^ 60 +
           (D.m * D.x ^ 50 + (∑ j ∈ range D.m, D.rowSizeSum j) / 2 + B / 2)))) := by
-      simp [R, ← exp_natCast_mul, ← exp_sum, sum_add_distrib, ← sum_div, ← exp_half, ← exp_add]
+      simp [kernelProductBound, ← exp_natCast_mul, ← exp_sum, sum_add_distrib, ← sum_div,
+        ← exp_half, ← exp_add]
     _ ≤ exp (B + (D.mainAmount - D.m * D.totalRemainder +
         2 * ∑ p ∈ D.smallNonsplitPrimes, D.gain p * log p + D.errorUnit)) := by
       refine exp_le_exp.2 ?_
@@ -417,9 +434,7 @@ theorem weylNormSq_compositeLift_le {Ψ : D.Translations →₀ ℂ} (hΨ : D.Is
     weylNormSq (σ ∘ (compositeLift TameChar.one Ψ φ).val y) ≤
       exp (B + (D.mainAmount - D.m * D.totalRemainder +
         2 * ∑ p ∈ D.smallNonsplitPrimes, D.gain p * log p + D.errorUnit)) := by
-  obtain ⟨Ψ', h_weak, h_eq⟩ : ∃ Ψ' : D.Translations →₀ ℂ, D.IsWeakChainDatum 1 Ψ' ∧
-      ∀ φ : D.SourceForm, compositeLift TameChar.one Ψ φ = restrictedChain TameChar.one Ψ' φ :=
-    hΨ.exists_isWeakChainDatum_compositeLift_eq
+  obtain ⟨Ψ', h_weak, h_eq⟩ := hΨ.exists_isWeakChainDatum_compositeLift_eq
   rw [h_eq φ]
   exact weylNormSq_restrictedChain_le h_weak hB y
 
@@ -495,6 +510,31 @@ lemma goodProjTranslate_mem_integralForms {l : ℕ} [Fact l.Prime]
   exact (mul_le_of_le_one_left (norm_nonneg _) (norm_le_one_of_isIntegral _ h_int)).trans
     (h_integral _)
 
+/-- Pointwise norm bound for `D.lowerChainAtLevel TameChar.one (D.goodProjTranslate s z)`: if every
+value of `lowerChain TameChar.one z`, conjugated by `σ`, has squared norm at most `exp B`, then
+each value of the good-part projection has norm at most `|𝖦| ^ 2 * √(exp B)`. -/
+private lemma sqrt_weylNormSq_lowerChainAtLevel_goodProjTranslate_le {σ : ℂ ≃+* ℂ}
+    {z : ↥(D.principalForms (D.spaceY 0))} {s : D.chosenGL} {B : ℝ}
+    (hB : ∀ g : Gf D.E (D.Y D.m), weylNormSq (σ ∘ (D.lowerChain TameChar.one z).val g) ≤ exp B)
+    (g : Gf D.E (D.Y D.m)) :
+    √(weylNormSq (σ ∘ D.lowerChainAtLevel TameChar.one (D.goodProjTranslate s z).val g)) ≤
+      Nat.card D.chosenGL * (Nat.card D.chosenGL * √(exp B)) := by
+  -- The coefficients of the central idempotent `σ e₀` have norm at most `1`, since `|𝖦| σ e₀` is
+  -- the character of a representation of dimension at most `|𝖦|`.
+  have h_coeff (t : D.chosenGL) : ‖σ (D.e₀.coeff t)‖ ≤ 1 := by
+    simpa using (D.isCentralProj_e₀.map σ).norm_coeff_le_one t
+  -- So each value is a sum of `|𝖦|` terms, each of norm at most `|𝖦| * √(exp B)`.
+  let v (t : D.chosenGL) : WeylIndex (D.Y D.m) D.columnsY → ℂ :=
+    (lowerChain TameChar.one z).val (g * firstBlockLift TameChar.one (t * s))
+  have h_term (t : D.chosenGL) : √(weylNormSq (σ ∘ ((Nat.card D.chosenGL * D.e₀.coeff t) • v t)))
+      ≤ Nat.card D.chosenGL * √(exp B) := by
+    calc _ = Nat.card D.chosenGL * ‖σ (D.e₀.coeff t)‖ * √(weylNormSq (σ ∘ v t)) := by
+          simp [-Fintype.card_pi, sqrt_sq_eq_abs]
+      _ ≤ Nat.card D.chosenGL * √(exp B) := by grw [hB, h_coeff, mul_one]
+  rw [coe_lowerChainAtLevel_apply, lowerChain_goodProjTranslate_apply]
+  grw [sqrt_weylNormSq_sum_le, sum_le_sum fun t _ ↦ h_term t]
+  simp [← Nat.card_eq_fintype_card]
+
 /-- Size of the good part, for the trivial twist, `σ ∈ Aut ℂ` and `s ∈ 𝖦`. The map `lowerChain` is
 the composite of the `m` lifts from forms of principal level on `Y₀` to algebraic forms on `Y_m`. If
 every value of `lowerChain TameChar.one z`, conjugated by `σ`, has squared norm at most `exp B`,
@@ -507,24 +547,10 @@ lemma normSqAt_goodProjTranslate_le {σ : ℂ ≃+* ℂ}
     (hB : ∀ g : Gf D.E (D.Y D.m), weylNormSq (σ ∘ (D.lowerChain TameChar.one z).val g) ≤ exp B) :
     (D.lowerChainAtLevel TameChar.one (D.goodProjTranslate s z).val).normSqAt σ ≤
       exp (D.x ^ 99 + B) := by
-  -- The coefficients of the central idempotent `σ e₀` have norm at most `1`, since `|𝖦| σ e₀` is
-  -- the character of a representation of dimension at most `|𝖦|`.
-  have h_coeff (t : D.chosenGL) : ‖σ (D.e₀.coeff t)‖ ≤ 1 := by
-    simpa using (D.isCentralProj_e₀.map σ).norm_coeff_le_one t
-  -- So each value is a sum of `|𝖦|` terms, each of norm at most `|𝖦| * √(exp B)`.
   have h_value (g : Gf D.E (D.Y D.m)) :
       √(weylNormSq (σ ∘ D.lowerChainAtLevel TameChar.one (D.goodProjTranslate s z).val g)) ≤
-        Nat.card D.chosenGL * (Nat.card D.chosenGL * √(exp B)) := by
-    let v (t : D.chosenGL) : WeylIndex (D.Y D.m) D.columnsY → ℂ :=
-      (lowerChain TameChar.one z).val (g * firstBlockLift TameChar.one (t * s))
-    have h_term (t : D.chosenGL) : √(weylNormSq (σ ∘ ((Nat.card D.chosenGL * D.e₀.coeff t) • v t)))
-        ≤ Nat.card D.chosenGL * √(exp B) := by
-      calc _ = Nat.card D.chosenGL * ‖σ (D.e₀.coeff t)‖ * √(weylNormSq (σ ∘ v t)) := by
-            simp [-Fintype.card_pi, sqrt_sq_eq_abs]
-        _ ≤ Nat.card D.chosenGL * √(exp B) := by grw [hB, h_coeff, mul_one]
-    rw [coe_lowerChainAtLevel_apply, lowerChain_goodProjTranslate_apply]
-    grw [sqrt_weylNormSq_sum_le, sum_le_sum fun t _ ↦ h_term t]
-    simp [← Nat.card_eq_fintype_card]
+        Nat.card D.chosenGL * (Nat.card D.chosenGL * √(exp B)) :=
+    sqrt_weylNormSq_lowerChainAtLevel_goodProjTranslate_le hB g
   -- The level contains the principal level `D.piM * D.piN`, so there are at most `exp (x ^ 30)`
   -- classes.
   have h_mem (i) : D.piM * D.piN ∈ ((D.levelPlaces TameChar.one).placeAt i).asIdeal := by

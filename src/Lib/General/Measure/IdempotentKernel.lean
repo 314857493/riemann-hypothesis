@@ -52,9 +52,6 @@ structure IsBoundedMeasurable (F : Z → X) where
 
 attribute [fun_prop] IsBoundedMeasurable.stronglyMeasurable
 
-/-- The extended nonnegative reals satisfy `1 ≠ ∞`, as a fact for instance search. -/
-instance : Fact ((1 : ℝ≥0∞) ≠ ∞) := ⟨one_ne_top⟩
-
 /-- A continuous function with bounded norm on a second countable Borel space is bounded and
 strongly measurable. -/
 lemma IsBoundedMeasurable.of_continuous [TopologicalSpace Z] [BorelSpace Z]
@@ -80,6 +77,13 @@ lemma memLp_top : MemLp F ∞ μ :=
   memLp_top_of_bound hF.stronglyMeasurable.aestronglyMeasurable C (.of_forall hC)
 
 end IsBoundedMeasurable
+
+/-- A bounded measurable function that is integrable for `ν` is square integrable for `ν`. -/
+theorem IsBoundedMeasurable.memLp_two {G E : Type*} [MeasureSpace G] [NormedAddCommGroup E]
+    {ν : Measure G} {f : G → E} (hf : IsBoundedMeasurable f)
+    (h_int : Integrable f ν) : MemLp f 2 ν :=
+  (memLp_two_iff_integrable_sq_norm h_int.1).2
+    ((h_int.norm.mul_of_top_left hf.memLp_top.norm).congr (.of_forall fun _ ↦ (sq _).symm))
 
 /-- If `F` is strongly measurable and bounded, `c` is `ν`-integrable and `j` is measurable, then
 `a ↦ c a * F (j a)` is `ν`-integrable. -/

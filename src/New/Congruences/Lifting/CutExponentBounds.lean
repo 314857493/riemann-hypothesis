@@ -14,7 +14,8 @@ written `E`. Letters `i : k.Letter` are permuted by Frobenius `k.letterFrob`. Th
 with opposite far windows, and `V + 4η ≤ W`. A cut a bounded number of letters back from each
 letter then gives the bound for the exponent in `New.Lift.Pairing.IsScaledCupCoboundary`; two
 choices of cuts treat the cases of two sizes of far windows: one where the thick letters, those
-with the larger size, are sparse, and one where they form any pattern.
+with the larger size, are sparse (`New.Lift.KummerChart.IsSparse`), and one where they form any
+pattern.
 
 ## Main definitions and results
 
@@ -125,9 +126,8 @@ If `i.stepBack r` satisfies `T` and does not have thin successors, that is, one 
 after it satisfies `T` too, then `i.stepBack (r + (J + 1))` has thin successors: none of the `J`
 letters before `i.stepBack r` satisfies `T`. -/
 lemma hasThinSuccessors_stepBack_add {T : k.Letter → Prop} {J : ℕ}
-    (h_sparse : ∀ i : k.Letter, ∀ s ∈ Icc 1 J, ∀ t ∈ Icc 1 J,
-      T i → T ((k.letterFrob ^ s) i) → ¬T ((k.letterFrob ^ (s + t)) i))
-    (i : k.Letter) (r : ℕ) (h_after : ¬(i.stepBack r).HasThinSuccessors T J)
+    (h_sparse : k.IsSparse T J) (i : k.Letter) (r : ℕ)
+    (h_after : ¬(i.stepBack r).HasThinSuccessors T J)
     (h_thick : T (i.stepBack r)) :
     (i.stepBack (r + (J + 1))).HasThinSuccessors T J := by
   refine fun n _ hn h_before ↦ h_after fun t ht_pos ht ↦ ?_
@@ -675,6 +675,21 @@ lemma _root_.New.Lift.KummerChart.IsUnramified.eight_mul_e_le_sq (hk : k.IsUnram
   calc 8 * k.e ≤ 3 ^ 2 := by simp [hk.right.1]
     _ ≤ p ^ 2 := pow_le_pow_left' hp 2
 
+/-- For `7 ≤ p`, `1 ≤ η`, and `10 * p ^ J * η ≤ b`, the long-gap pivot threshold
+`(b + 10 * η) / (p - 3) + 1 + η * ∑ a ∈ range (J + 1), p ^ a` is strictly less than `b`. -/
+private lemma div_add_one_add_mul_sum_pow_lt {p η b J : ℕ} (hp : 7 ≤ p) (hη : 1 ≤ η)
+    (hb : 10 * p ^ J * η ≤ b) :
+    (b + 10 * η) / (p - 3) + 1 + η * ∑ a ∈ range (J + 1), p ^ a < b := by
+  -- The geometric sum is at most `2 p ^ J`, and `(b + 10 η) / 4 + 1 + 2 p ^ J η < b`.
+  have h_sum : ∑ a ∈ range (J + 1), p ^ a ≤ 2 * p ^ J := by
+    rw [sum_range_succ, two_mul, add_le_add_iff_right]
+    exact (Nat.geomSum_lt (by omega) (by simp)).le
+  have h_div : (b + 10 * η) / (p - 3) ≤ (b + 10 * η) / 4 :=
+    Nat.div_le_div_left (by omega) four_pos
+  have hη_le : η ≤ p ^ J * η := Nat.le_mul_of_pos_left η (by positivity)
+  calc _ ≤ (b + 10 * η) / 4 + 1 + η * (2 * p ^ J) := by gcongr
+    _ < b := by lia
+
 /-- Let the far windows `± [β i, β i + V]` start at `b` at the b-letters, or thick letters (those
 with `T`), and at `G` at the others, the thin ones, where `η ≥ 1` and `G + V ≤ η`. Among the letters
 `i.stepBack r` with `r < l`, let only those with `r = 0` or `r + (J + 1) = l` be possibly thick. Let
@@ -708,16 +723,8 @@ lemma _root_.New.Lift.KummerChart.Letter.hasSignBefore_or_isLongGap {T : k.Lette
   have h_small (a : ℕ) (ha : a < l) (ha_ne : a ≠ t) (ha_pos : a ≠ 0) :
       β (i.stepBack a) + V ≤ η := by
     rwa [hβ_thin _ fun h_thick ↦ (h_thick_positions a ha h_thick).elim ha_pos (by omega)]
-  -- The geometric sum is at most `2 p ^ J`, and `(b + 10 η) / 4 + 1 + 2 p ^ J η < b`.
-  have h_lt_pivot : (b + 10 * η) / (p - 3) + 1 + η * ∑ a ∈ range (J + 1), p ^ a < b := by
-    have h_sum : ∑ a ∈ range (J + 1), p ^ a ≤ 2 * p ^ J := by
-      rw [sum_range_succ, two_mul, add_le_add_iff_right]
-      exact (Nat.geomSum_lt (by omega) (by simp)).le
-    have h_div : (b + 10 * η) / (p - 3) ≤ (b + 10 * η) / 4 :=
-      Nat.div_le_div_left (by omega) four_pos
-    have hη_le : η ≤ p ^ J * η := Nat.le_mul_of_pos_left η (by positivity)
-    calc _ ≤ (b + 10 * η) / 4 + 1 + η * (2 * p ^ J) := by gcongr
-      _ < b := by lia
+  have h_lt_pivot : (b + 10 * η) / (p - 3) + 1 + η * ∑ a ∈ range (J + 1), p ^ a < b :=
+    div_add_one_add_mul_sum_pow_lt hp hη hb
   refine ⟨t, .inr
     { isUnramified := hk
       five_le := by omega
@@ -734,8 +741,7 @@ lemma _root_.New.Lift.KummerChart.Letter.hasSignBefore_or_isLongGap {T : k.Lette
 /-- Suppose that no three letters with `T` follow one another with both gaps between `1` and `J`.
 Then one of the `2 J + 1` letters before `i` is followed by `J` letters without `T`. -/
 lemma _root_.New.Lift.KummerChart.Letter.exists_hasThinSuccessors_stepBack {T : k.Letter → Prop}
-    {J : ℕ} (h_sparse : ∀ i : k.Letter, ∀ s ∈ Icc 1 J, ∀ t ∈ Icc 1 J,
-      T i → T ((k.letterFrob ^ s) i) → ¬T ((k.letterFrob ^ (s + t)) i)) (i : k.Letter) :
+    {J : ℕ} (h_sparse : k.IsSparse T J) (i : k.Letter) :
     ∃ l ∈ Set.Ioc 0 (2 * J + 1), (i.stepBack l).HasThinSuccessors T J := by
   -- If the letter `J + 1` steps back fails, then a letter `r` steps back has `T`, with `1 ≤ r ≤ J`.
   -- That letter or the one `J + 1` steps before it has the property.
@@ -757,8 +763,7 @@ Then a letter `i.stepBack r` with `T` and `r < l` is `i` itself or lies `J + 1` 
 lemma _root_.New.Lift.KummerChart.Letter.IsNearestCut.eq_zero_or_add_eq_of_hasThinSuccessors
     {T : k.Letter → Prop} {J l r : ℕ} {i : k.Letter}
     (h_nearest : i.IsNearestCut (fun i' : k.Letter ↦ i'.HasThinSuccessors T J) l)
-    (h_sparse : ∀ i : k.Letter, ∀ s ∈ Icc 1 J, ∀ t ∈ Icc 1 J,
-      T i → T ((k.letterFrob ^ s) i) → ¬T ((k.letterFrob ^ (s + t)) i))
+    (h_sparse : k.IsSparse T J)
     (hr : r < l) (h_thick : T (i.stepBack r)) : r = 0 ∨ r + (J + 1) = l := by
   refine r.eq_zero_or_pos.imp_right fun hr_pos ↦ le_antisymm ?_ ?_
   · -- The letter with `T` is not among the `J` letters after `i.stepBack l`.
@@ -789,8 +794,7 @@ lemma SidePairing.isScaledCupCoboundary_sparse_thick {T : k.Letter → Prop} [De
     {ε : k.Letter → ℤˣ} {η V X δ b J G : ℕ} (h : S.SidePairing S') (hη : 1 ≤ η)
     (hU : ∀ i : k.Letter, FitsWindows η (-ε i) (if T i then b else G) V (S.jumpSet i))
     (hU' : ∀ i : k.Letter, FitsWindows η (ε i) (if T i then b else G) V (S'.jumpSet i))
-    (hG : G + V ≤ η) (hJ : 1 ≤ J) (h_sparse : ∀ i : k.Letter, ∀ s ∈ Icc 1 J, ∀ t ∈ Icc 1 J,
-      T i → T ((k.letterFrob ^ s) i) → ¬T ((k.letterFrob ^ (s + t)) i))
+    (hG : G + V ≤ η) (hJ : 1 ≤ J) (h_sparse : k.IsSparse T J)
     (h_unramified_or_constSign : k.IsUnramified ∧ 7 ≤ p ∧ 10 * p ^ J * η ≤ b ∨
       (∀ i i' : k.Letter, ε i = ε i') ∧ 8 * k.e ≤ p ^ (J + 1))
     (h_depth : k.e * (2 * (b + 5 * η)) ≤ p ^ (J + 1) * δ)
@@ -965,6 +969,32 @@ lemma _root_.New.Lift.KummerChart.Letter.IsNearestCut.hasSignBefore_or_isLongGap
     · rfl
     · exact by_contra fun h_sign ↦ h_opposite ⟨by omega, h_sign⟩
 
+/-- On an unramified chart with `p ≥ 5` and a two-size pattern `(T, b, G)` whose shifts are
+`b / p - 7 K` before a `b`-letter and `0` before a thin letter, every cut `s i < β i` is a killing
+cut for `J = 1`, `ω = G + W`, `s₀ = b / p + 12 K`, and any `κ ≥ 19 K`. -/
+private lemma isKillingCut_of_two_sizes {T : k.Letter → Prop} {s β : k.Letter → ℕ}
+    {W b G K κ : ℕ} (hk : k.IsUnramified) (hp : 5 ≤ p) (hβ_thin : ∀ i : k.Letter, ¬T i → β i = G)
+    (hs_thick_succ : ∀ i : k.Letter, T (k.letterFrob i) → s i = b / p - 7 * K)
+    (hs_thin_succ : ∀ i : k.Letter, ¬T (k.letterFrob i) → s i = 0) (hκ : 19 * K ≤ κ)
+    {i : k.Letter} (hi : s i < β i) :
+    i.IsKillingCut s β W 1 (G + W) (b / p + 12 * K) κ := by
+  by_cases h_thick : T (k.letterFrob i)
+  · refine .of_isUnramified hi hk (by omega) ?_
+    rw [hs_thick_succ i h_thick]
+    omega
+  · refine .of_thin (hs_thin_succ i h_thick) fun t ht ↦ ?_
+    obtain rfl : t = 1 := by simpa using ht
+    rw [pow_one, hβ_thin _ h_thick]
+
+/-- If `7 ≤ q`, `b < K * q ^ 2`, `W ≤ K`, and `s ≤ b / q - 7 * K`, then `s + W ≤ q * K`. -/
+private lemma add_le_mul_of_le_div_sub {q b K W s : ℕ} (hq : 7 ≤ q) (hbK : b < K * q ^ 2)
+    (hWK : W ≤ K) (hs : s ≤ b / q - 7 * K) :
+    s + W ≤ q * K := by
+  have hK_seven : 7 * K ≤ q * K := Nat.mul_le_mul_right K hq
+  have h_div_lt : b / q < q * K := Nat.div_lt_of_lt_mul (by lia)
+  calc s + W ≤ b / q - 7 * K + K := Nat.add_le_add hs hWK
+    _ ≤ q * K := by omega
+
 /-- Let the Kummer chart `k` over `Γ` be unramified, and let the fixed prime `p` be at least `7`.
 Let the sides `S`, `S'`, paired by `h`, have their jumps at each letter `i` in `[-η, η]` and in
 opposite far windows of signs `∓ε i` and width `V`, which start at `b` at the b-letters (those with
@@ -994,21 +1024,12 @@ lemma SidePairing.isScaledCupCoboundary_any_pattern {T : k.Letter → Prop} [Dec
   have hs_le (i : k.Letter) : s i ≤ b / p - 7 * K := by grind
   have h_sizes : k.CutSizes s β W X (4 * K) κ (b + W) K 1 s₀ (G + W) :=
     cutSizes_of_isUnramified hk hp hβ_le hs_le hbK hGK hWK
-  have h_shift (i : k.Letter) : s i + W ≤ p * K := by
-    have hK_seven : 7 * K ≤ p * K := Nat.mul_le_mul_right K hp
-    have h_div_lt : b / p < p * K := Nat.div_lt_of_lt_mul (by lia)
-    calc s i + W ≤ b / p - 7 * K + K := Nat.add_le_add (hs_le i) hWK
-      _ ≤ p * K := by omega
+  have h_shift (i : k.Letter) : s i + W ≤ p * K := add_le_mul_of_le_div_sub hp hbK hWK (hs_le i)
   -- A cut with a thin successor has shift `0`; one whose successor is a b-letter has
   -- `s₀ ≤ s i + 19 K`.
-  have h_killing (i : k.Letter) (hi : s i < β i) : i.IsKillingCut s β W 1 (G + W) s₀ κ := by
-    by_cases h_thick : T (k.letterFrob i)
-    · refine .of_isUnramified hi hk (by omega) ?_
-      simp only [s, ite_eq_left h_thick]
-      omega
-    · refine .of_thin (hs_thin_succ i h_thick) fun t ht ↦ ?_
-      obtain rfl : t = 1 := by simpa using ht
-      rw [pow_one, hβ_thin _ h_thick]
+  have h_killing (i : k.Letter) (hi : s i < β i) : i.IsKillingCut s β W 1 (G + W) s₀ κ :=
+    isKillingCut_of_two_sizes hk (by omega) hβ_thin (fun _ h ↦ ite_eq_left h) hs_thin_succ
+      (by omega) hi
   -- Thick letters are cuts, and so are the letters with a thin successor.
   have h_cut_thick (i : k.Letter) (hi : T i) : s i < β i :=
     calc s i ≤ b / p := (hs_le i).trans (Nat.sub_le _ _)

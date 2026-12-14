@@ -287,6 +287,50 @@ lemma length_tiedSelmer_erase_le {d : FinPlace E → AuxPrimeData E (ℓ ^ N) ×
     _ = T.β := by rw [β, localTerms, add_comm, add_assoc]
 
 open scoped Classical in
+/-- For a point `y ∈ O'` with `ellVal (f y) ≥ r` along a divisibility-reflecting map
+`f : O' → ℤ̄_ℓ`, releasing the tie relations at `J.erase P₀` at the line point
+`x v = e (lineDirection P₀ J d i v) * y` increases the length of `selmerAtPoint` by at most
+`addVal O' ((tiePolynomial T.ρ (J.erase P₀) d).eval₂ e y)`. -/
+private lemma relLength_selmerAtPoint_tied_le
+    {d : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)}
+    (h_primes : IsTiedPrimes ℓ S₀ V W N P₀ J d) (hN₀ : N ≠ 0) (i : ι)
+    (hV : ∀ g : Gal(Ω/E), V i g → reduceModPow ℓ M T.ρ g = 1) (hr : r ≤ 1) (hN : M ≤ N * r)
+    {O' : Type} [CommRing O'] [DVR O'] (e : O →+* O') (f : O' →+* intQpBar ℓ)
+    (y : O') (hf_reflects : ∀ z z' : O', f z ∣ f z' → z ∣ z')
+    (hy_val : (r : ℝ≥0) ≤ ellVal (f y).val) (S : Set (FinPlace E))
+    (L : Set (Gal(Ω/E) →₀ Matrix n n O)) :
+    relLength
+      (selmerAtPoint ℓ M (fun v : J ↦ (d v).1.character) T.ρ S L e
+        fun v : J ↦ e (lineDirection P₀ J d i v) * y)
+      (selmerAtPoint ℓ M (fun v : J ↦ (d v).1.character) T.ρ S
+        (L ∪ tieRelations (J.erase P₀) d i) e fun v : J ↦ e (lineDirection P₀ J d i v) * y) ≤
+      addVal O' ((tiePolynomial T.ρ (J.erase P₀) d).eval₂ e y) := by
+  have h_norm (α : O') (hα : y ∣ α - 1) : (ℓ ^ M : O') ∣ ∑ j ∈ range (ℓ ^ N), α ^ j :=
+    pow_dvd_geom_sum f hf_reflects hr hN (hy_val.trans (dvd_iff_ellVal_le.1 (map_dvd f hα)))
+  exact h_primes.relLength_tied_le hN₀ i (fun _ ↦ T.reduceModPow_eq_one) hV e h_norm S L
+
+/-- Given a polynomial `G` bounding the `L₀`-Selmer module at all points and a relative-length
+bound `addVal O' c` between the `L`- and `L₀`-Selmer modules at a point `x`, there is a polynomial
+`P` bounding the `L`-Selmer module whose value at `x` divides `G.eval₂ e x * c` in `O'`. -/
+private lemma exists_sharp_polynomial_and_eval₂_dvd
+    {lam : J → Gal(Ω/E) →* Multiplicative (ZMod (ℓ ^ N))}
+    (h_lam : ∀ v : J, IsLocallyConstant (lam v)) {S : Set (FinPlace E)} (hS : S.Finite)
+    {L L₀ : Set (Gal(Ω/E) →₀ Matrix n n O)} {G : MvPolynomial J O}
+    (hG_bound : BoundsSelmer ℓ M lam T.ρ S L₀ G) {O' : Type} [CommRing O'] [DVR O'] [CharZero O']
+    (e : O →+* O') (x : J → O') (c : O')
+    (h_untie : relLength (selmerAtPoint ℓ M lam T.ρ S L e x)
+      (selmerAtPoint ℓ M lam T.ρ S L₀ e x) ≤ addVal O' c) :
+    ∃ P : MvPolynomial J O,
+      BoundsSelmer ℓ M lam T.ρ S L P ∧ P.eval₂ e x ∣ G.eval₂ e x * c := by
+  obtain ⟨P, hP_sharp, hP_bound⟩ : ∃ P : MvPolynomial J O,
+      addVal O' (P.eval₂ e x) = length O' (selmerAtPoint ℓ M lam T.ρ S L e x) ∧
+      BoundsSelmer ℓ M lam T.ρ S L P :=
+    exists_sharp_polynomial h_lam (T.isLocallyConstant M) hS L e x
+  refine ⟨P, hP_bound, ?_⟩
+  rw [← addVal_le_iff_dvd, addVal_mul, hP_sharp, add_comm]
+  exact length_le_of_relLength_le h_untie (hG_bound O' e x)
+
+open scoped Classical in
 /-- Let `O` be the ring of integers of a finite extension of `ℚ_ℓ` and `T` a Selmer datum: a lattice
 `O ^ n` with an action `ρ` of `Gal(Ω/E)`, unramified outside `T.places ⊆ S₀`, with the relations
 `T.classRelations`. Its number `β_T = T.β` is the sum of a global term, local terms at `T.places`
@@ -342,21 +386,15 @@ lemma exists_boundsSelmer_and_eval_dvd {d : FinPlace E → AuxPrimeData E (ℓ ^
   let x (v : J) : O' := e (a v) * y
   let Sel (L : Set (Gal(Ω/E) →₀ Matrix n n O)) :
       Submodule O' (Gal(Ω/E) → n → QuotSpan (ℓ ^ M : O')) := selmerAtPoint ℓ M lam T.ρ S L e x
-  obtain ⟨P, hP_sharp, hP_bound⟩ : ∃ P : MvPolynomial J O,
-      addVal O' (P.eval₂ e x) = length O' (Sel T.classRelations) ∧
-      BoundsSelmer ℓ M lam T.ρ S T.classRelations P :=
-    exists_sharp_polynomial h_lam (T.isLocallyConstant M) (finite_toSet _) T.classRelations e x
-  have h_norm (α : O') (hα : y ∣ α - 1) : (ℓ ^ M : O') ∣ ∑ j ∈ range (ℓ ^ N), α ^ j :=
-    pow_dvd_geom_sum f hf_reflects hr hN (hy_val.trans (dvd_iff_ellVal_le.1 (map_dvd f hα)))
   have h_untie : relLength (Sel T.classRelations) (Sel L₀) ≤
       addVal O' ((tiePolynomial T.ρ (J.erase P₀) d).eval₂ e y) :=
-    h_primes.relLength_tied_le hN₀ i (fun _ ↦ T.reduceModPow_eq_one) hV e h_norm S T.classRelations
-  have h_dvd : P.eval₂ e x ∣
-      (restrictToLine a G).eval₂ e y * (tiePolynomial T.ρ (J.erase P₀) d).eval₂ e y := by
-    rw [← addVal_le_iff_dvd, addVal_mul, eval₂_restrictToLine, hP_sharp, add_comm]
-    exact length_le_of_relLength_le h_untie (hG_bound O' e x)
+    T.relLength_selmerAtPoint_tied_le h_primes hN₀ i hV hr hN e f y hf_reflects hy_val S
+      T.classRelations
+  obtain ⟨P, hP_bound, h_dvd⟩ :=
+    T.exists_sharp_polynomial_and_eval₂_dvd h_lam (finite_toSet _) hG_bound e x _ h_untie
   -- The claim is the image of `h_dvd` under `f`.
   refine ⟨P, hP_bound, ?_⟩
+  rw [← eval₂_restrictToLine a G e y] at h_dvd
   simpa only [map_mul, Polynomial.hom_eval₂, MvPolynomial.eval₂_comp_left, Polynomial.eval_map,
     MvPolynomial.eval_map, Function.comp_def, RingHom.comp_apply, x, a] using map_dvd f h_dvd
 
@@ -384,6 +422,19 @@ lemma divisibleLength_pointChar_le {σ O' : Type} [Fintype σ] [CommRing O'] [DV
     (h_level.trans_lt h_lt)).trans_le h_level
 
 end GeneralRing
+
+omit [EmbeddedNumberField E] [NumberField.IsCMField E] [Fintype n] [DecidableEq n] in
+/-- For any coefficient ring `O` and two polynomials `p₀, p₁` over `ℤ̄_ℓ`, there exist a larger
+coefficient ring `O' ≥ O` and an element `y' ∈ O'` whose image in `ℤ̄_ℓ` has valuation at least `r`
+and attains the Gauss valuations of radius `r` of both `p₀` and `p₁`. -/
+private lemma exists_coeffRing_eval_eq_gaussVal (O : CoeffRing ℓ) (p₀ p₁ : (intQpBar ℓ)[X]) :
+    ∃ (O' : CoeffRing ℓ) (_ : O ≤ O') (y' : O'.val),
+      (r : ℝ≥0) ≤ ellVal (O'.toIntQpBar y').val ∧
+      ellVal (p₀.eval (O'.toIntQpBar y')).val = gaussVal r p₀ ∧
+      ellVal (p₁.eval (O'.toIntQpBar y')).val = gaussVal r p₁ := by
+  obtain ⟨y, hy, h_generic⟩ := exists_forall_ellVal_eval_eq_gaussVal r ![p₀, p₁]
+  obtain ⟨O', hO, hy_mem⟩ := ((eventually_ge_atTop O).and (CoeffRing.eventually_mem y.2)).exists
+  exact ⟨O', hO, ⟨y, hy_mem⟩, hy, h_generic 0, h_generic 1⟩
 
 open scoped Classical in
 /-- The choice of the polynomial `P` of a Selmer datum `T` over a coefficient ring `O`, the ring of
@@ -417,35 +468,31 @@ theorem exists_boundsSelmer_ellVal_eval_le {O : CoeffRing ℓ} (T : SelmerDatum 
   -- attain their Gauss valuations of radius `r` at `y`. Then `v(P(x₀)) ≤ v_r(P⁰) + v_r(P¹)`.
   obtain ⟨lineBound, h_coeff_zero, h_bound_dvd⟩ :=
     T.exists_boundsSelmer_and_eval_dvd h_primes hN₀ i hV h_tied hr hN
-  set p₀ : (intQpBar ℓ)[X] := lineBound.map O.toIntQpBar with hp₀
-  set p₁ : (intQpBar ℓ)[X] := (tiePolynomial T.ρ (J.erase P₀) d).map O.toIntQpBar with hp₁
-  have h_zero : ellVal (p₀.eval 0).val ≤ O.normLength T.β := by
-    rw [← Polynomial.coeff_zero_eq_eval_zero, hp₀, Polynomial.coeff_map, CoeffRing.coe_toIntQpBar,
+  set p₀ : (intQpBar ℓ)[X] := lineBound.map O.toIntQpBar
+  set p₁ : (intQpBar ℓ)[X] := (tiePolynomial T.ρ (J.erase P₀) d).map O.toIntQpBar
+  have h_zero : gaussVal r p₀ ≤ O.normLength T.β := by
+    refine (gaussVal_le_eval_zero p₀).trans ?_
+    rw [← Polynomial.coeff_zero_eq_eval_zero, Polynomial.coeff_map, CoeffRing.coe_toIntQpBar,
       ← CoeffRing.normLength_addVal]
     exact CoeffRing.normLength_mono h_coeff_zero
   have h_tie : gaussVal r p₁ ≤ s₀ * (r : ℝ≥0) :=
     gaussVal_tiePolynomial_le T.ρ _ d O.toIntQpBar r
       ((Nat.mul_le_mul_left _ card_erase_le).trans hs₀)
-  obtain ⟨y, hy, h_generic⟩ := exists_forall_ellVal_eval_eq_gaussVal r ![p₀, p₁]
-  have hy₀ : ellVal (p₀.eval y).val = gaussVal r p₀ := h_generic 0
-  have hy₁ : ellVal (p₁.eval y).val = gaussVal r p₁ := h_generic 1
-  obtain ⟨O', hO, hy_mem⟩ := ((eventually_ge_atTop O).and (CoeffRing.eventually_mem y.2)).exists
-  let y' : O'.val := ⟨y, hy_mem⟩
-  have hy' : O'.toIntQpBar y' = y := rfl
+  obtain ⟨O', hO, y', hy, hy₀, hy₁⟩ := exists_coeffRing_eval_eq_gaussVal (r := r) O p₀ p₁
+  let y : intQpBar ℓ := O'.toIntQpBar y'
   let x₀ (v : J) : intQpBar ℓ := O.toIntQpBar (lineDirection P₀ J d i v) * y
-  obtain ⟨P, hP, h_dvd⟩ : ∃ P : MvPolynomial J O.val,
+  obtain ⟨P, hP, h_eval_dvd⟩ : ∃ P : MvPolynomial J O.val,
       BoundsSelmer ℓ M (fun v : J ↦ (d v).1.character) T.ρ (unionWithConj T.places J)
         T.classRelations P ∧
       MvPolynomial.eval x₀ (P.map O.toIntQpBar) ∣ p₀.eval y * p₁.eval y := by
-    simpa only [CoeffRing.toIntQpBar_comp_inclusion, hy', ← hp₀, ← hp₁] using h_bound_dvd O'.val
-      (inclusion hO).toRingHom O'.toIntQpBar y' O'.dvd_of_toIntQpBar_dvd (by rwa [hy'])
+    simpa only [CoeffRing.toIntQpBar_comp_inclusion] using h_bound_dvd O'.val
+      (inclusion hO).toRingHom O'.toIntQpBar y' O'.dvd_of_toIntQpBar_dvd hy
   refine ⟨P, x₀, fun v ↦ hy.trans (dvd_iff_ellVal_le.1 (dvd_mul_left y _)), ?_, hP⟩
   calc
     _ ≤ ellVal (p₀.eval y).val + ellVal (p₁.eval y).val := by
-      simpa only [ellVal_val_mul] using dvd_iff_ellVal_le.1 h_dvd
+      simpa only [ellVal_val_mul] using dvd_iff_ellVal_le.1 h_eval_dvd
     _ = gaussVal r p₀ + gaussVal r p₁ := by rw [hy₀, hy₁]
-    _ ≤ O.normLength T.β + s₀ * (r : ℝ≥0) :=
-      add_le_add ((gaussVal_le_eval_zero p₀).trans h_zero) h_tie
+    _ ≤ O.normLength T.β + s₀ * (r : ℝ≥0) := add_le_add h_zero h_tie
 
 /-- Let `T` be a Selmer datum over a coefficient ring `O`, for the set `S₀` of places and the
 element `g₀`: a lattice with Galois action, unramified outside `S = T.places ⊆ S₀`. Let `P` bound,

@@ -109,10 +109,12 @@ by the inverse of its value at one. -/
 def realCoordsHomeomorph : GInf E ε ≃ₜ (InfinitePlace E → 𝔰.G₁) :=
   h.realHomeomorph.trans (Homeomorph.mulRight (h.realHomeomorph 1)⁻¹)
 
+/-- The underlying map of the homeomorphism `h.realCoordsHomeomorph` is `h.realCoords`. -/
 lemma coe_realCoordsHomeomorph :
     ⇑h.realCoordsHomeomorph = h.realCoords := by
   simp [funext_iff, realCoordsHomeomorph, mul_inv_eq_iff_eq_mul, realCoords_mul_realHomeomorph]
 
+/-- The homomorphism `h.realCoords` is a topological embedding. -/
 lemma isEmbedding_realCoords : Topology.IsEmbedding h.realCoords := by
   simpa only [coe_realCoordsHomeomorph] using h.realCoordsHomeomorph.isEmbedding
 

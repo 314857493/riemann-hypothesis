@@ -83,6 +83,7 @@ def formNegEquiv (l : NumberField.InfinitePlace E → N → ℤ) :
     fun F F' : S.neg.Form (typeKernel l (-s)) ↦
       (integral_neg_quotMeasure S fun g : G E (-s) ↦ conj (F.val g) * F'.val g).symm
 
+/-- Applying `formNegEquiv S l y` at `G.neg g` recovers the value `y.val g`. -/
 lemma formNegEquiv_apply_neg (l : NumberField.InfinitePlace E → N → ℤ)
     (y : S.Form (typeKernel l s)) (g : G E s) :
     (formNegEquiv S l y).val (G.neg g) = y.val g := by
@@ -271,6 +272,20 @@ finite datum is the point datum `New.Exchange.pointDatum` modulo `New.Data.trian
 def triangleLift : D.TriangleForm z i n →ₗ[ℂ] D.TriangleForm z i (n + 1) :=
   D.triangleDatumLift z ϑ i n (pointDatum (triangleModulus z ϑ).ResidueRing)
 
+/-- The kernels at infinity of the node `(i, n)` of the triangle: that of the parameter `gridParam`
+for `b = false`, and that of its negative for `b = true`. -/
+abbrev triangleKernel (b : Bool) : GInf D.E (D.gridSigns z i 0 n) → ℂ :=
+  kernelPair (D.gridParam z i 0 n) (D.gridSigns z i 0 n) b
+
+/-- For `i + n < D.m`, the kernels, characters and polynomial of the lift from the node `(i, n)` to
+the node `(i, n + 1)` form an edge (`IsEdgeFamily`). -/
+lemma isEdgeFamily_triangleKernel {i n : ℕ} (h_lt : i + n < D.m) :
+    IsEdgeFamily (fun ϑ : D.MFoldTwist ↦ D.gridChar ϑ (!z) (n + i)) (D.triangleKernel z i n)
+      (D.triangleKernel z i (n + 1)) false (D.gridHarmonic i false (!z) (n + i) z 0 n 0 (n + 1)) :=
+  isEdgeFamily_of_paramsCorrespond _ false (fun ϑ ↦ gridChar_hasWeight ϑ (!z) (n + i) _)
+    (fun ϑ ↦ gridChar_hasWeight ϑ (!z) (n + i) _)
+    (D.paramsCorrespond_grid_succ_right z i 0 n D.m.zero_le (by omega) (.inr rfl))
+
 /-- For each `i`, the linear isometric isomorphism from forms at `(0, 0)` to forms at `(i, 0)`,
 composed of `i` passages `New.formNegEquiv` to the opposite hermitian space. -/
 def triangleNegEquiv : ∀ i : ℕ, D.TriangleForm z 0 0 ≃ₗᵢ[ℂ] D.TriangleForm z i 0
@@ -296,6 +311,8 @@ abbrev triangleBaseLevel : ∀ z : Bool, Subgroup (Gf D.E (D.GridIndex z 0 0))
 def triangleBase : Submodule ℂ (D.TriangleForm z 0 0) :=
   levelSpace (D.triangleRep z 0 0) (D.triangleBaseLevel z)
 
+/-- A form `v` at `(0, 0)` lies in `D.triangleBase z` if and only if every `u` in
+`D.triangleBaseLevel z` fixes `v` under `D.triangleRep z 0 0`. -/
 lemma mem_triangleBase_iff (v : D.TriangleForm z 0 0) :
     v ∈ D.triangleBase z ↔ ∀ u ∈ D.triangleBaseLevel z, D.triangleRep z 0 0 u v = v := by
   change (∀ u : D.triangleBaseLevel z, D.triangleRep z 0 0 u.val v = (1 : ℂ) • v) ↔ _
@@ -321,6 +338,8 @@ theorem triangleNegEquiv_triangleRep (k : Gf D.E (D.GridIndex z 0 0)) (y : D.Tri
 
 /-! ### The first lift -/
 
+/-- The base level `D.triangleBaseLevel z` at corner `(0, 0)` of the triangle is contained in the
+standard level `stdLevel D.E (D.GridIndex z 0 0)`. -/
 lemma triangleBaseLevel_le_stdLevel : D.triangleBaseLevel z ≤ stdLevel D.E (D.GridIndex z 0 0) := by
   cases z
   · exact levelOf_le_stdLevel
@@ -363,18 +382,12 @@ lemma exists_triangleRep_triangleLift_eq_smul
   -- the support of `pointDatum`, so it acts on the datum through the character `pairChar`.
   let 𝔪 : Modulus D.E := triangleModulus z ϑ
   let B : Type := Fin (D.t - z.toNat)
-  obtain ⟨g, hg⟩ : ∃ g : stdLevel D.E (D.GridIndex z 0 0 ⊕ B),
-      𝔪.reductionGL g = blockGL (𝔪.reductionGL u, (1 : GL B 𝔪.ResidueRing)) :=
-    reductionGL_surjective _
+  let g := Rows.liftMod (blockGL (𝔪.reductionGL u, (1 : GL B 𝔪.ResidueRing)))
   let x₀ : Matrix (D.GridIndex z 0 0 ⊕ B) (D.GridIndex z 0 0) 𝔪.ResidueRing := inclMatrix _ .inl
   have h_fix : x₀ = (𝔪.reductionGL g)⁻¹.val * x₀ * (𝔪.reductionGL u).val := by
-    rw [hg, ← map_inv]
+    rw [show 𝔪.reductionGL g = _ from Rows.reductionGL_liftMod _, ← map_inv]
     simp [x₀, inclMatrix_inl, fromBlocks_mul_fromRows]
-  -- the data of the lift form an edge, because the parameters at its two ends correspond
-  have h_edge := isEdgeFamily_of_paramsCorrespond (fun ϑ : D.MFoldTwist ↦ D.gridChar ϑ (!z) (0 + i))
-    false (fun ϑ ↦ gridChar_hasWeight ϑ (!z) (0 + i) _)
-    (fun ϑ ↦ gridChar_hasWeight ϑ (!z) (0 + i) _)
-    (D.paramsCorrespond_grid_succ_right z i 0 0 D.m.zero_le (by omega) (.inr rfl))
+  have h_edge := D.isEdgeFamily_triangleKernel z (i := i) (n := 0) hi
   exact ⟨g.val, pairChar _ _ _, Circle.norm_coe _, (h_edge.isArrow_lift _ _ (pointDatum _)
     ϑ).formRep_formLift_of_eq_smul (pairWeil_modDatum_single u g h_fix)⟩
 
@@ -557,11 +570,6 @@ lemma exists_flipPoly_map_conj_eq (s : N → ℤˣ) (t : N' → ℤˣ)
 
 variable {P : Parameters} (D : Data P) (z : Bool) (ϑ : D.MFoldTwist) (i n : ℕ)
 
-/-- The kernels at infinity of the node `(i, n)` of the triangle: that of the parameter `gridParam`
-for `b = false`, and that of its negative for `b = true`. -/
-abbrev triangleKernel (b : Bool) : GInf D.E (D.gridSigns z i 0 n) → ℂ :=
-  kernelPair (D.gridParam z i 0 n) (D.gridSigns z i 0 n) b
-
 /-- The character of the left pairs that add the block `i + 1`, on a space with index type `M`: the
 inverse of the character `gridChar ϑ (!z) (0 + i)` of the first lift `triangleLift z ϑ i 0` of row
 `i`, times `upsilonU1` (the splitting character on the norm-one ideles) to the rank of the space. -/
@@ -602,6 +610,8 @@ abbrev triangleReversedLift (Φ : D.EdgePoly z (n + 1) n) (Ψ : D.EdgeDatum z ϑ
     (typeKernel (D.gridParam z (i + 1) 0 n) (D.gridSigns z (i + 1) 0 n))
     (typeKernel (D.gridParam z i 0 (n + 1)) (D.gridSigns z i 0 (n + 1)))
 
+/-- The lift `D.triangleLift z ϑ i n` equals `D.triangleDatumLift z ϑ i n` at the point datum
+`pointDatum (triangleModulus z ϑ).ResidueRing`. -/
 lemma triangleLift_eq_triangleDatumLift :
     D.triangleLift z ϑ i n = D.triangleDatumLift z ϑ i n
       (pointDatum (triangleModulus z ϑ).ResidueRing) :=
@@ -632,15 +642,7 @@ backwards. -/
 abbrev fourierDatum {n' : ℕ} (Ψ : D.EdgeDatum z ϑ n n') : D.EdgeDatum z ϑ n' n :=
   matrixFourier (triangleModulus z ϑ).primAddChar (star Ψ)
 
-/-- For `i + n < D.m`, the kernels, characters and polynomial of the lift from the node `(i, n)` to
-the node `(i, n + 1)` form an edge (`IsEdgeFamily`). -/
-lemma isEdgeFamily_triangleKernel (h_lt : i + n < D.m) :
-    IsEdgeFamily (fun ϑ : D.MFoldTwist ↦ D.gridChar ϑ (!z) (n + i)) (D.triangleKernel z i n)
-      (D.triangleKernel z i (n + 1)) false (D.gridHarmonic i false (!z) (n + i) z 0 n 0 (n + 1)) :=
-  isEdgeFamily_of_paramsCorrespond _ false (fun ϑ ↦ gridChar_hasWeight ϑ (!z) (n + i) _)
-    (fun ϑ ↦ gridChar_hasWeight ϑ (!z) (n + i) _)
-    (D.paramsCorrespond_grid_succ_right z i 0 n D.m.zero_le (by omega) (.inr rfl))
-
+/-- For `i + n < D.m`, there exists an edge polynomial `Φ` satisfying `D.IsLeftPair z i n Φ`. -/
 lemma exists_isLeftPair (h_lt : i + n < D.m) :
     ∃ Φ : D.EdgePoly z n (n + 1), D.IsLeftPair z i n Φ := by
   refine ⟨_, isEdgeFamily_of_paramsCorrespond _ true (fun _ ↦ inferInstance)
@@ -648,6 +650,8 @@ lemma exists_isLeftPair (h_lt : i + n < D.m) :
   rw [zero_add]
   exact D.paramsCorrespond_neg_gridParam_insert_first h_lt
 
+/-- For `i + n < D.m`, there exists an edge polynomial `Φ` satisfying
+`D.IsReversedPair z i n Φ`. -/
 lemma exists_isReversedPair (h_lt : i + n < D.m) :
     ∃ Φ : D.EdgePoly z (n + 1) n, D.IsReversedPair z i n Φ := by
   refine ⟨_, isEdgeFamily_of_paramsCorrespond _ true (fun _ ↦ inferInstance)

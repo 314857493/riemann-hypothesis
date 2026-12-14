@@ -5,7 +5,7 @@ import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 import New.Appendix.DiscreteSeries.Positions
 public import New.Appendix.DiscreteSeries.SteepParameters
-import Lib.DiscreteSeries.FlenstedJensen.SquareIntegrability
+import Lib.DiscreteSeries.FlenstedJensen.CoefficientDecay
 import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
 import Lib.General.LinearAlgebra.PolarDecomposition
 
@@ -138,7 +138,7 @@ lemma norm_sub_one_sq (g : USign ε) :
   set x : Matrix n n ℂ := (g : Matrix n n ℂ) - 1
   set y : Matrix n n ℂ := noncompactPart ε g
   have h_row (i : n) : ∑ j : n, ‖x i j‖ ^ 2 = 2 * ∑ j : n, ‖y i j‖ ^ 2 - 2 * (x i i).re := by
-    linarith only [two_mul_re_sub_one_apply g i]
+    rw [two_mul_re_sub_one_apply, sub_sub_self]
   calc ‖x‖ ^ 2 = ∑ i : n, ∑ j : n, ‖x i j‖ ^ 2 := frobenius_norm_sq_eq_sum_norm_sq x
     _ = ∑ i : n, (2 * ∑ j : n, ‖y i j‖ ^ 2 - 2 * (x i i).re) := sum_congr rfl fun i _ ↦ h_row i
     _ = 2 * ‖y‖ ^ 2 - 2 * x.trace.re := by
@@ -276,14 +276,12 @@ lemma exists_unitary_sub_one_eq_inclMatrix {u : Matrix X X ℂ} {Y : Type}
     (f : X ⊕ Y ≃ n) (hε : ∀ x : X, ε (f (.inl x)) = 1) (hu : uᴴ * u = 1) :
     ∃ s : USign ε, (s : Matrix n n ℂ) - 1 =
       inclMatrix ℂ (f ∘ .inl) * (u - 1) * (inclMatrix ℂ (f ∘ .inl))ᴴ := by
-  set Q : Matrix n X ℂ := inclMatrix ℂ (f ∘ .inl) with hQ
-  have hQ_iso : Qᴴ * Q = 1 := by
-    ext; simp [hQ, inclMatrix, Matrix.mul_apply, Matrix.one_apply, eq_comm]
-  have hQ_sgn : signMatrix ε * Q = Q := by
-    ext i x
-    by_cases hi : i = f (.inl x) <;> simp [hQ, inclMatrix, signMatrix, Matrix.one_apply, hε, hi]
+  set Q : Matrix n X ℂ := inclMatrix ℂ (f ∘ .inl)
+  have hQ_iso : Qᴴ * Q = 1 := inclMatrix_gram_eq_one (by simp)
   have hQ_sgn' : Qᴴ * signMatrix ε = Qᴴ := by
-    rw [← conjTranspose_signMatrix, ← conjTranspose_mul, hQ_sgn]
+    simpa [formAdjoint] using formAdjoint_inclMatrix (τ := f ∘ Sum.inl) hε
+  have hQ_sgn : signMatrix ε * Q = Q := by
+    simpa [conjTranspose_signMatrix] using congrArg Matrix.conjTranspose hQ_sgn'
   have h_expand : (uᴴ - 1) + (u - 1) + (uᴴ - 1) * (u - 1) = uᴴ * u - 1 := by noncomm_ring
   suffices h_form : (1 + Q * (u - 1) * Qᴴ)ᴴ * signMatrix ε * (1 + Q * (u - 1) * Qᴴ) =
       signMatrix ε from
@@ -291,8 +289,7 @@ lemma exists_unitary_sub_one_eq_inclMatrix {u : Matrix X X ℂ} {Y : Type}
   calc (1 + Q * (u - 1) * Qᴴ)ᴴ * signMatrix ε * (1 + Q * (u - 1) * Qᴴ)
       = signMatrix ε + Q * (uᴴ - 1) * (Qᴴ * signMatrix ε) + signMatrix ε * Q * (u - 1) * Qᴴ +
           Q * (uᴴ - 1) * (Qᴴ * (signMatrix ε * Q)) * (u - 1) * Qᴴ := by
-        simp [Matrix.add_mul, Matrix.mul_add, Matrix.mul_assoc]
-        abel
+        simp [Matrix.add_mul, Matrix.mul_add, Matrix.mul_assoc, add_assoc]
     _ = signMatrix ε + Q * ((uᴴ - 1) + (u - 1) + (uᴴ - 1) * (u - 1)) * Qᴴ := by
         simp [hQ_sgn, hQ_sgn', hQ_iso, Matrix.add_mul, Matrix.mul_add, Matrix.mul_assoc, add_assoc]
     _ = signMatrix ε := by simp [h_expand, hu]
@@ -435,11 +432,10 @@ lemma diagonal_mul_sub_one_and_commute {R ι : Type*} [CommRing R] [StarRing R] 
     {A : Matrix n n R} (hA : A - 1 = inclMatrix R σ * (u * (inclMatrix R σ)ᴴ)) :
     diagonal f * (A - 1) = c • (A - 1) ∧ Commute (diagonal f) A := by
   have h_left : diagonal f * inclMatrix R σ = c • inclMatrix R σ := by
-    ext i x
-    by_cases h : i = σ x <;> simp [inclMatrix, Matrix.one_apply, diagonal_mul, h, hσ]
+    simp +contextual [← Matrix.ext_iff, inclMatrix, Matrix.one_apply, mul_ite, hσ]
   have h_right : (inclMatrix R σ)ᴴ * diagonal f = c • (inclMatrix R σ)ᴴ := by
-    ext x j
-    by_cases h : j = σ x <;> simp [inclMatrix, Matrix.one_apply, mul_diagonal, h, hσ, eq_comm]
+    simpa [inclMatrix, conjTranspose_submatrix, transpose_submatrix] using
+      congrArg Matrix.transpose h_left
   have h_mul_left : diagonal f * (A - 1) = c • (A - 1) := by
     simp only [hA, ← Matrix.mul_assoc, h_left, Matrix.smul_mul]
   have h_sub : Commute (diagonal f) (A - 1) := (commute_iff_eq _ _).2 <|
@@ -617,6 +613,33 @@ lemma norm_subOnePair_mul_intDiagonal_sq_le :
 
 end IsLaplaceDatum
 
+/-- In the second factor of a Laplace datum, the sign `η` is `+1` on the image of `τ`. -/
+private lemma IsLaplaceDatum.sign_right (hj : IsLaplaceDatum l k j τ B e φ) (x : X) :
+    η (τ x) = 1 :=
+  (hj.sign_weight_right x).1
+
+/-- Left-multiplying `s` by an element `s₀` whose image under `j` acts as `u` on the `X`-blocks
+(via `e ∘ Sum.inl` and `τ`) and fixes the remaining coordinates leaves `l.laplaceIntegrand k j φ`
+unchanged. -/
+private lemma IsLaplaceDatum.laplaceIntegrand_mul_eq (hj : IsLaplaceDatum l k j τ B e φ)
+    {u : Matrix X X ℂ} {s₀ : S}
+    (hs₀_fst : ((j s₀).1 : Matrix n n ℂ) - 1 =
+      inclMatrix ℂ (e ∘ .inl) * ((u - 1) * (inclMatrix ℂ (e ∘ .inl))ᴴ))
+    (hs₀_snd : ((j s₀).2 : Matrix m m ℂ) - 1 = inclMatrix ℂ τ * ((u - 1) * (inclMatrix ℂ τ)ᴴ))
+    (s : S) :
+    l.laplaceIntegrand k j φ (s₀ * s) = l.laplaceIntegrand k j φ s := by
+  have hτ_weight (x : X) : k.lowestKType (τ x) = 0 := (hj.sign_weight_right x).2
+  have h_phase : φ s₀ = 0 := by
+    simp [← hj.phase_eq, phase, intDiagonal_mul_sub_one_eq_zero hj.weight_eq_zero hs₀_fst,
+      intDiagonal_mul_sub_one_eq_zero hτ_weight hs₀_snd]
+  have h_coeff_fst : l.dsCoeff (j (s₀ * s)).1 = l.dsCoeff (j s).1 := by
+    rw [map_mul]
+    exact dsCoeff_mul_eq_of_sub_one_eq_inclMatrix hj.sign_inl hj.weight_eq_zero hs₀_fst _
+  have h_coeff_snd : k.dsCoeff (j (s₀ * s)).2 = k.dsCoeff (j s).2 := by
+    rw [map_mul]
+    exact dsCoeff_mul_eq_of_sub_one_eq_inclMatrix hj.sign_right hτ_weight hs₀_snd _
+  rw [laplaceIntegrand, laplaceIntegrand, h_coeff_fst, h_coeff_snd, hj.phase_mul, h_phase, zero_add]
+
 /-- Let `l`, `k` be doubled Harish-Chandra parameters for the signs `ε`, `η`, and let
 `j : S →* U(ε) × U(η)` satisfy `IsLaplaceDatum`. Its image then contains `U(X)`, placed by
 `e : X ⊕ Fin M ≃ n` in the first factor and by `τ : X → m` in the second, on indices where the sign
@@ -637,20 +660,7 @@ lemma IsLaplaceDatum.exists_laplaceIntegrand_eq_and_onBlock_eq (hj : IsLaplaceDa
           inclMatrix ℂ (e ∘ .inl) * ((u - 1) * (inclMatrix ℂ (e ∘ .inl))ᴴ) ∧
         ((j s₀).2 : Matrix m m ℂ) - 1 = inclMatrix ℂ τ * ((u - 1) * (inclMatrix ℂ τ)ᴴ) := by
     simpa [Matrix.mul_assoc] using hs₀
-  have hτ_sign (x : X) : η (τ x) = 1 := (hj.sign_weight_right x).1
-  have hτ_weight (x : X) : k.lowestKType (τ x) = 0 := (hj.sign_weight_right x).2
-  have h_phase : φ s₀ = 0 := by
-    simp [← hj.phase_eq, phase, intDiagonal_mul_sub_one_eq_zero hj.weight_eq_zero hs₀_fst,
-      intDiagonal_mul_sub_one_eq_zero hτ_weight hs₀_snd]
-  have h_coeff_fst : l.dsCoeff (j (s₀ * s)).1 = l.dsCoeff (j s).1 := by
-    rw [map_mul]
-    exact dsCoeff_mul_eq_of_sub_one_eq_inclMatrix hj.sign_inl hj.weight_eq_zero hs₀_fst _
-  have h_coeff_snd : k.dsCoeff (j (s₀ * s)).2 = k.dsCoeff (j s).2 := by
-    rw [map_mul]
-    exact dsCoeff_mul_eq_of_sub_one_eq_inclMatrix hτ_sign hτ_weight hs₀_snd _
-  refine ⟨s₀ * s, ?_, ?_, ?_, ?_⟩
-  · rw [laplaceIntegrand, laplaceIntegrand, h_coeff_fst, h_coeff_snd, hj.phase_mul, h_phase,
-      zero_add]
+  refine ⟨s₀ * s, (hj.laplaceIntegrand_mul_eq hs₀_fst hs₀_snd s).symm, ?_, ?_, ?_⟩
   · rw [map_mul, Prod.fst_mul, Subgroup.coe_mul, Units.val_mul, eq_add_of_sub_eq hs₀_fst]
     ext x y
     simp [inclMatrix, Matrix.add_mul, Matrix.mul_assoc, Matrix.mul_apply, Matrix.one_apply, sub_mul]
@@ -659,7 +669,7 @@ lemma IsLaplaceDatum.exists_laplaceIntegrand_eq_and_onBlock_eq (hj : IsLaplaceDa
       (mem_blockDiagAlg_of_sub_one_eq_inclMatrix hj.sign_inl hs₀_fst) _
   · rw [map_mul]
     exact norm_noncompactPart_mul_of_mem_blockDiagAlg
-      (mem_blockDiagAlg_of_sub_one_eq_inclMatrix hτ_sign hs₀_snd) _
+      (mem_blockDiagAlg_of_sub_one_eq_inclMatrix hj.sign_right hs₀_snd) _
 
 /-- Let `j` satisfy `IsLaplaceDatum`, of which only `tr (g - 1) = tr (g' - 1)` is used. For
 `(g, g') = j s` with noncompact parts `y = noncompactPart ε g` and `y' = noncompactPart η g'`, one

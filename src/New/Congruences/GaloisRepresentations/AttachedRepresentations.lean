@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Algebra.Azumaya.Basic
+import Mathlib.Data.Set.Card.Arithmetic
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
@@ -246,20 +247,16 @@ primes `p₀`, `p₁` of `D`) has at most `4 * D.f` elements, where `D.f` is the
 places of `E`. -/
 lemma card_le_of_subset_placesAboveM {T : Finset (FinPlace D.E)} (hT : ↑T ⊆ placesAboveM D) :
     #T ≤ 4 * D.f := by
-  -- A place above `p_i` is chosen or the conjugate of a chosen one, and `f` places above each
-  -- `p_i` are chosen. The `Fin 2` part of `x` says whether to conjugate.
-  let place (x : Fin 2 × Sigma D.ChosenPlace) : FinPlace D.E := star^[x.1] x.2.snd.val
-  have surj : Set.SurjOn place (SetLike.coe univ) T := fun v hv ↦ by
-    obtain ⟨i, hi⟩ : ∃ i : Fin 2, (D.levelPrime i : NumberField.RingOfIntegers D.E) ∈ v.asIdeal :=
-      hT hv
-    by_cases hG : D.IsChosen v
-    · exact ⟨⟨0, i, v, hG, hi⟩, by simp [place]⟩
-    · exact ⟨⟨1, i, star v, (D.isChosen_star_iff hi).2 hG, by simpa⟩, by simp [place]⟩
-  have card_chosen (i : Fin 2) : Fintype.card (D.ChosenPlace i) = D.f := by
-    simpa using D.card_chosenPlace i
-  have h_le : #T ≤ #(univ : Finset (Fin 2 × Sigma D.ChosenPlace)) :=
-    card_le_card_of_surjOn place surj
-  simpa [card_chosen, ← mul_assoc, ← two_mul] using h_le
+  -- Each of the two primes has at most [E : ℚ] places above it.
+  have hsub : ↑T ⊆ ⋃ i, placesDividing D.E (D.levelPrime i) :=
+    fun v hv ↦ Set.mem_iUnion.mpr (hT hv)
+  rw [← Set.ncard_coe_finset]
+  refine (Set.ncard_le_ncard hsub).trans ((Set.ncard_iUnion_le_of_fintype _).trans ?_)
+  have h (i : Fin 2) : (placesDividing D.E (D.levelPrime i)).ncard ≤ Module.finrank ℚ D.E := by
+    have : ThePrime (D.levelPrime i) := ⟨⟩
+    exact ncard_placesDividing_le_finrank _ _
+  simpa [finrank_eq_two_mul_card_infinitePlace, ← mul_assoc] using
+    Finset.sum_le_sum (s := univ) (fun i _ ↦ h i)
 
 /-- Let `p₀ = D.levelPrime 0` and `p₁ = D.levelPrime 1` be the two primes of the data `D`, and `ℓ`
 a prime. Some finite place `w` of `D.E` is chosen (`New.Data.IsChosen`: it divides the integer
@@ -272,8 +269,7 @@ lemma exists_chosen_notMem_placesDividing :
   obtain ⟨i, hi⟩ : ∃ i : Fin 2, D.levelPrime i ≠ ℓ := D.levelPrime_injective.exists_ne ℓ
   obtain ⟨w, hw, hwi⟩ : D.ChosenPlace i := D.chosenEquiv i 1
   -- A place above both primes would have a residue field of two characteristics.
-  have h_off : w ∉ placesDividing D.E ℓ :=
-    fun hℓ ↦ hi ((w.natCast_prime_mem_iff_eq hwi).mp hℓ)
+  have h_off : w ∉ placesDividing D.E ℓ := w.natCast_prime_notMem_of_ne hwi hi
   exact ⟨w, i, hw, ⟨⟨i, hwi⟩, h_off⟩, D.q_eq_levelPrime hwi⟩
 
 variable {D ℓ} {R : AbsGal D →* GL n (PadicAlgCl ℓ)} {u : AbsGal D →* Matrix n n O}
@@ -301,9 +297,8 @@ lemma exists_algHom :
     (MulAction.injective Q).comp (map_injective Subtype.coe_injective),
     fun g ↦ (eq_inv_smul_iff (g := Q)).1 (hQ g).symm, fun A ↦ ?_⟩
   let q : GL n (PadicAlgCl ℓ) := ConjAct.ofConjAct Q
-  change (q.val * A.map O.val.val * q⁻¹.val).det = _ ∧ (q.val * A.map O.val.val * q⁻¹.val).trace = _
-  rw [det_units_conj, trace_units_conj]
-  simp [trace, det_apply]
+  exact ⟨(det_units_conj q _).trans (O.val.val.map_det A).symm,
+    (trace_units_conj q _).trans (AddMonoidHom.map_trace O.val.val A).symm⟩
 
 /-- A lattice in a continuous representation is continuous. -/
 lemma continuous (hR : Continuous R) : Continuous u := by
@@ -389,6 +384,30 @@ private lemma attached_comp_conjGal {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ] {P
       y.isPlaceOver.conjPlace_star, by simpa [← hx] using y.isFrob_inv.conjPlace_conjGal⟩
   exact hy y' (by simp [y']) hx x rfl
 
+/-- For invertible matrices `A, B : GL n K` over a field `K` of rank `card n = k + 1` and a
+scalar `c : K`, the characteristic-polynomial coefficient identity
+`A.charpoly.coeff 0 * B.charpoly.coeff k = c * A.charpoly.coeff 1` implies
+`B.trace = c * A⁻¹.trace`. -/
+private lemma trace_eq_mul_trace_inv_of_charpoly_coeff {K n : Type*} [Field K] [Fintype n]
+    [DecidableEq n] {k : ℕ} (h_card : card n = k + 1) {A B : GL n K} {c : K}
+    (h : A.val.charpoly.coeff 0 * B.val.charpoly.coeff k = c * A.val.charpoly.coeff 1) :
+    B.val.trace = c * A⁻¹.val.trace := by
+  -- Up to sign these coefficients are `det A`, the trace of `B`, and `det A` times the trace of
+  -- `A⁻¹`; the determinant cancels.
+  have h_inv : A.val.charpoly = (-1) ^ card n * C A.val.det * A.val⁻¹.charpolyRev := by
+    simpa using A⁻¹.val.charpoly_inv
+  have h_zero : A.val.charpoly.coeff 0 = (-1) ^ (k + 1) * A.val.det := by
+    simp [h_inv, h_card, coeff_zero_eq_eval_zero]
+  have h_star : B.val.charpoly.coeff k = -B.val.trace := by
+    simp [trace_eq_neg_charpoly_nextCoeff, nextCoeff, h_card]
+  have h_first : A.val.charpoly.coeff 1 = (-1) ^ (k + 1) * A.val.det * -A⁻¹.val.trace := by
+    rw [h_inv, h_card, ← C_1, ← C_neg, ← C_pow, ← C_mul, coeff_C_mul]
+    simp
+  rw [h_zero, h_star, h_first] at h
+  refine mul_left_cancel₀ (a := (-1) ^ (k + 1) * A.val.det)
+    (by simp [GeneralLinearGroup.det_ne_zero]) ?_
+  linear_combination -h
+
 /-- Let f be an eigenform in rank n for the system Q of Hecke polynomials (`New.IsEigenform`), and
 let r be an ℓ-adic Galois representation attached to Q. Then r satisfies
 `New.Selmer.IsConjSelfDual`: it is continuous, has non-degenerate trace form, and is conjugate
@@ -425,24 +444,8 @@ lemma isConjSelfDual_of_attached {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ] {P : 
       ((tendsto_mostFrobeniiAt fun x : Gal(Ω/D.E) ↦ cyclotomicInv ℓ D.E (PadicAlgCl ℓ) x ^ k).mul
         (hr.tendsto_charpoly_coeff g 1))
       (h_ev.filter_mono inf_le_left)
-  -- Up to sign these coefficients are `det (r g)`, the trace of `r (conjGal g)`, and `det (r g)`
-  -- times the trace of `r g⁻¹`; the determinant cancels.
-  have h_inv : (r g).val.charpoly =
-      (-1) ^ card n * C (r g).val.det * (r g).val⁻¹.charpolyRev := by
-    simpa using (r g⁻¹).val.charpoly_inv
-  have h_zero : (r g).val.charpoly.coeff 0 = (-1) ^ (k + 1) * (r g).val.det := by
-    simp [h_inv, h_card, coeff_zero_eq_eval_zero]
-  have h_star : (r (conjGal g)).val.charpoly.coeff k = -(r (conjGal g)).val.trace := by
-    simp [trace_eq_neg_charpoly_nextCoeff, nextCoeff, h_card]
-  have h_first : (r g).val.charpoly.coeff 1 =
-      (-1) ^ (k + 1) * (r g).val.det * -(r g⁻¹).val.trace := by
-    rw [h_inv, h_card, ← C_1, ← C_neg, ← C_pow, ← C_mul, coeff_C_mul]
-    simp
-  rw [h_zero, h_star, h_first] at h_lim
-  refine mul_left_cancel₀ (a := (-1) ^ (k + 1) * (r g).val.det)
-    (by simp [GeneralLinearGroup.det_ne_zero]) ?_
   rw [add_tsub_cancel_right]
-  linear_combination -h_lim
+  simpa only [map_inv] using trace_eq_mul_trace_inv_of_charpoly_coeff h_card h_lim
 
 end New.Selmer
 

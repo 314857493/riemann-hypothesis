@@ -256,6 +256,8 @@ lemma thickeningProj_mapThickening :
   simp [thetaGeneric, mapGeneric, IsLocalization.map_map, RingHom.comp, WittVector.theta_natural,
     tilt, wittFunctor]
 
+/-- Functoriality of the `ℤ_p`-algebra lift `uniqueLift` from `ℚ̄_p` to `B = W(R♭)[1/p]/(ker θ)²`,
+proved by uniqueness of lifts of `d.genericStructureMap`. -/
 lemma mapThickening_uniqueLift (z : PadicAlgCl p) :
     mapThickening f (c.uniqueLift z) = d.uniqueLift z := by
   -- `mapThickening f` composed with the lift for `c` lifts `d.genericStructureMap`; such a lift is
@@ -430,21 +432,34 @@ lemma map_mulMu (d : PadicTest) (f : c ⟶ d) :
 /-- `ξ` is not a zero divisor in `W(R♭)[1/p]`. -/
 lemma isLeftRegular_xi {p : ℕ} [ThePrime p] (c : PadicTest) :
     IsLeftRegular (algebraMap Ainf (Localization.Away (p : WittVector p c.TiltRing)) xi) := by
-  -- `ξ` is distinguished in `A_inf`, hence also in `W(R♭)`, and its zeroth coordinate vanishes
-  -- modulo `p`; so `ξ` is a nonzerodivisor in `W(R♭)`, hence also after inverting `p`.
+  -- The image of ξ generates the kernel of θ, so it is regular before inverting p.
+  have := c.isIntegralPerfectoid_prodRing
   let ξ : WittVector p c.TiltRing := WittVector.map (PreTilt.map p c.structureMap) xi
-  have h_dist : ξ.IsDistinguished :=
-    (TauCeti.Perfectoid.IsIntegralPerfectoid.isDistinguished_of_ker_fontaineTheta_eq_span
-      ker_theta_eq_span_xi).map (PreTilt.map p c.structureMap)
-  have h_coeff : PreTilt.coeff 0 (ξ.coeff 0) = 0 := by
-    rw [← mk_fontaineTheta, WittVector.theta_natural, theta_xi, map_zero, map_zero]
-  have : IsHausdorff (span {ξ.coeff 0}) c.TiltRing :=
-    Perfection.isHausdorff_span_singleton_of_coeff_zero_eq_zero h_coeff
+  have hξ : ξ ∈ nonZeroDivisors (WittVector p c.TiltRing) :=
+    TauCeti.Perfectoid.IsIntegralPerfectoid.mem_nonZeroDivisors_of_ker_fontaineTheta_eq_span
+      c.ker_theta
   have h_mem : algebraMap _ (Localization.Away (p : WittVector p c.TiltRing)) ξ ∈
       nonZeroDivisors (Localization.Away (p : WittVector p c.TiltRing)) :=
     IsLocalization.nonZeroDivisors_le_comap (Submonoid.powers (p : WittVector p c.TiltRing))
-      (Localization.Away _) (h_dist.mem_nonZeroDivisors (le_radical (mem_span_singleton_self _)))
+      (Localization.Away _) hξ
   exact (isRegular_iff_mem_nonZeroDivisors.mpr h_mem).left
+
+/-- For a `p`-adic test `c`, `mulMu c a` equals the class of `xi * y` in `c.Thickening` if and
+only if `c.genericStructureMap (theta tau) * a = c.thetaGeneric y`. -/
+private lemma mulMu_eq_mk_xi_mul_iff
+    (y : Localization.Away (p : WittVector p c.TiltRing)) (a : c.GenericRing) :
+    mulMu c a = Ideal.Quotient.mk (ker c.thetaGeneric ^ 2) (algebraMap Ainf _ xi * y) ↔
+      c.genericStructureMap (theta tau) * a = c.thetaGeneric y := by
+  obtain ⟨h_proj_surj, h_ker_eq⟩ := c.thickeningProj_surjective_and_ker_thetaGeneric
+  obtain ⟨b, rfl⟩ := h_proj_surj a
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective b
+  rw [mulMu_thickeningProj]
+  change Ideal.Quotient.mk _ (algebraMap Ainf _ mu * x) = _ ↔
+    c.genericStructureMap (theta tau) * c.thetaGeneric x = _
+  rw [Ideal.Quotient.eq, ← thetaGeneric_algebraMap_ainf, ← map_mul,
+    ← sub_mem_ker_iff, h_ker_eq, span_singleton_pow]
+  simpa [← xi_mul_tau, mul_assoc, ← mul_sub, mem_span_singleton, sq, -isUnit_map_iff] using
+    (isLeftRegular_xi c).dvd_cancel_left
 
 /-- For a `p`-adic test `c` with ring `R`, `proj c : W(R♭)[1/p] / (ker θ)² → R[1/p]` is the map
 induced by `θ`, and `mulMu c : R[1/p] → W(R♭)[1/p] / (ker θ)²` sends `θ(x)` to the class of `μx`,
@@ -458,22 +473,12 @@ lemma exact_mulMu_proj :
   obtain ⟨h_proj_surj, h_ker_eq⟩ := c.thickeningProj_surjective_and_ker_thetaGeneric
   obtain ⟨t, ht⟩ : IsUnit (c.genericStructureMap (theta tau)) :=
     (IsUnit.mk0 ((theta tau : OC) : ℂ_[p]) (by simp)).map c.genericStructureMap
-  have h_mulMu_eq_iff (y : Localization.Away (p : WittVector p c.TiltRing)) (a : c.GenericRing) :
-      mulMu c a = Ideal.Quotient.mk (ker c.thetaGeneric ^ 2) (algebraMap Ainf _ xi * y) ↔
-        t * a = c.thetaGeneric y := by
-    obtain ⟨b, rfl⟩ := h_proj_surj a
-    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective b
-    rw [mulMu_thickeningProj]
-    change Ideal.Quotient.mk _ (algebraMap Ainf _ mu * x) = _ ↔ t * c.thetaGeneric x = _
-    rw [Ideal.Quotient.eq, ht, ← thetaGeneric_algebraMap_ainf, ← map_mul,
-      ← sub_mem_ker_iff, h_ker_eq, span_singleton_pow]
-    simpa [← xi_mul_tau, mul_assoc, ← mul_sub, mem_span_singleton, sq, -isUnit_map_iff] using
-      (isLeftRegular_xi c).dvd_cancel_left
-  refine ⟨h_proj_surj, by simpa [injective_iff_map_eq_zero'] using! h_mulMu_eq_iff 0, ?_⟩
+  refine ⟨h_proj_surj,
+    by simpa [injective_iff_map_eq_zero', ← ht] using! mulMu_eq_mk_xi_mul_iff c 0, ?_⟩
   rintro ⟨x⟩
   refine ⟨fun hx ↦ ?_, fun ⟨a, ha⟩ ↦ ha ▸ proj_mulMu c a⟩
   obtain ⟨y, rfl⟩ := mem_span_singleton.mp (h_ker_eq.le hx)
-  exact ⟨_, (h_mulMu_eq_iff y _).mpr (t.mul_inv_cancel_left _)⟩
+  exact ⟨_, (mulMu_eq_mk_xi_mul_iff c y _).mpr (by rw [← ht]; exact t.mul_inv_cancel_left _)⟩
 
 /-- For a p-adic test with ring R, the multiplicative map x ↦ [x] from the tilt R^♭ to
 B = W(R^♭)[1/p]/(ker θ)², the image of the Teichmüller lift. -/

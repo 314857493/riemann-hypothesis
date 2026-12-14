@@ -99,6 +99,9 @@ lemma pointsOver_nonempty_of_steps_level_zero {κ stepCost : ℕ} {i : k.Letter}
   exact pointsOver_nonempty_of_costs hx (({0} : Finset ℕ).sigma fun _ ↦ steps)
     (by simpa using h_steps) (by simpa [sum_sigma] using h_cost)
 
+/-- Every step `(l, y)` between `raisedOrdersAtZero (-s) l u` and `plainDepth a t 1 0 l u` lies at
+level `l = 0` and in `steps`, whenever `steps` contains `[-u - s, a + t - u)` for each jump `u`
+at `i`. -/
 private lemma steps_at_level_zero {s a t : ℕ} {i : k.Letter} {steps : Finset ℤ}
     (h : ∀ u ∈ S.jumpSet i, Ico (-u - s) (a + t - u) ⊆ steps)
     (l : ℕ) (u : ℤ) (hu : u ∈ S.jumpSet (i.stepBack l)) (y : ℤ)
@@ -132,6 +135,8 @@ lemma pointsOver_nonempty_of_gap {a κ η stepCost : ℕ} {i : k.Letter}
   dsimp only [improvedOrders, raisedOrdersAtZero, plainDepth, standardDepth]
   split_ifs <;> omega
 
+/-- A point without a pole at level `0` (`raisedOrdersAtZero 0`) also lies in `pointsOver` when
+a pole of order `t` is allowed (`raisedOrdersAtZero (-t)`). -/
 private lemma mem_pointsOver_of_no_pole {i : k.Letter} {c : S.paramLattice} {e : ℕ}
     {d : ℕ → ℤ → ℤ} {x : S.extensionLattice.Ambient} (t : ℕ)
     (hx : x ∈ S.pointsOver c i e (raisedOrdersAtZero 0) d) :

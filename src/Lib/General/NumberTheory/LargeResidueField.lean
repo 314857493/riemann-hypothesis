@@ -1,6 +1,7 @@
 module
 
 import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Basic
+import TauCeti.Analysis.Polynomial.ExpGrowth
 import TauCeti.NumberTheory.LocalField.Padic
 import TauCeti.NumberTheory.LocalField.Unramified.Existence
 import TauCeti.RingTheory.RootsOfUnity.LocalRing
@@ -86,12 +87,11 @@ lemma le_card_residueField_of_isPrimitiveRoot {O : CoeffRing ℓ} {m : ℕ} (hm 
 variable (ℓ) in
 /-- For every natural number `a` there is a positive `k` with `a k + 1 < ℓ ^ k - 1`. -/
 lemma exists_mul_add_one_lt_pow_sub_one (a : ℕ) : ∃ k : ℕ, 0 < k ∧ a * k + 1 < ℓ ^ k - 1 := by
-  let j : ℕ := 2 * a + 1
-  -- The exponent `2 j` works, as `(j + 1) ^ 2 ≤ ℓ ^ (2 j)`.
-  refine ⟨j * 2, by positivity, Nat.lt_sub_of_add_lt ?_⟩
-  calc a * (j * 2) + 1 + 1 < (j + 1) ^ 2 := by grind
-    _ ≤ (ℓ ^ j) ^ 2 := Nat.pow_le_pow_left (Nat.lt_pow_self (Fact.out : ℓ.Prime).one_lt) 2
-    _ = ℓ ^ (j * 2) := (pow_mul ℓ j 2).symm
+  -- The linear polynomial `a * X + 2` is eventually smaller than `ℓ ^ k`.
+  have h_growth := Polynomial.eventually_eval_lt_pow (C a * X + 1 + 1)
+    (Fact.out : ℓ.Prime).one_lt
+  obtain ⟨k, hk_pos, hk⟩ := ((Filter.eventually_gt_atTop (0 : ℕ)).and h_growth).exists
+  exact ⟨k, hk_pos, Nat.lt_sub_of_add_lt (by simpa using hk)⟩
 
 /-- Composing a finite Galois extension `K₀` of `ℚ_ℓ` with the degree-`k` unramified extension,
 for `k ≠ 0`, gives a coefficient ring containing the integral elements of `K₀`. Its ramification

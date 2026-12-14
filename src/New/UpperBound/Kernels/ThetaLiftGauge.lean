@@ -84,7 +84,7 @@ def raises (d : Gf (E P s) n) (d' : Gf (E P s) n') (c : ℝ) : AddSubmonoid S wh
       weylGauge κ ea (h * d') (k.jetMap (k.ω (g, h) Φ) ξ) ≤ max c 0 * weylGauge κ e (g * d) ξ}
   add_mem' hΦ hΨ g h ξ := by
     simp only [map_add, LinearMap.add_apply]
-    exact (Rows.weylGauge_add_le_max _ _ _).trans (max_le (hΦ g h ξ) (hΨ g h ξ))
+    exact (weylGauge_add_le_max _ _ _).trans (max_le (hΦ g h ξ) (hΨ g h ξ))
   zero_mem' := by simp [weylGauge, mul_nonneg]
 
 /-- Let `k` be a theta kernel with data in `S`: the pairs of finite adelic points of rank `n`, `n'`
@@ -131,6 +131,7 @@ noncomputable def diagonalWeight {K : Type*} [NormedField K]
       ∏ h : Fin (card n), ∏ j : Fin (κ τ h), ∏ t : Fin h, ‖u τ ((i τ).val h j t)‖
 
 omit [DecidableEq n] in
+/-- The diagonal weight `diagonalWeight e u i` is nonnegative. -/
 lemma diagonalWeight_nonneg {K : Type*} [NormedField K]
     (e : NumberField.InfinitePlace (P.E s) → ℤ)
     (u : NumberField.InfinitePlace (P.E s) → n → K) (i : WeylIndex n κ) :
@@ -139,6 +140,7 @@ lemma diagonalWeight_nonneg {K : Type*} [NormedField K]
   positivity
 
 omit [DecidableEq n] in
+/-- The diagonal weight at the constant `1` tuple equals `1`. -/
 lemma diagonalWeight_one {K : Type*} [NormedField K]
     (e : NumberField.InfinitePlace (P.E s) → ℤ) (i : WeylIndex n κ) :
     diagonalWeight e (1 : NumberField.InfinitePlace (P.E s) → n → K) i = 1 := by
@@ -358,7 +360,7 @@ lemma mem_raises_predictedDivisibility
     let N : ℕ := card n'
     Φ ∈ (thetaKernel hκ (c * P.jetScale s) ha hb K).raises 1 1
       (p ^ (-(predictedDivisibility P.d p (P.partner s p) κ N -
-        card (P.Φ s) * N ^ 3 * (1 + Real.logb p (max (boxes κ N) 1 : ℕ))) : ℝ)) := by
+        divisibilityLoss p (card (P.Φ s)) N (boxes κ N)) : ℝ)) := by
   -- Apply `omega_mem_raises_of_jet_minorProd_le` with `x = d = y = 1`: jets along products of
   -- minors have the predicted divisibility.
   intro N
@@ -568,12 +570,6 @@ lemma isAdmissibleCombination_vacuumDatum_indicator (y₀ : Matrix n' n 𝔪.Res
       (A := Set.univ) (n := 0) (d := 0) (p := True) 1
       (P.vacuumScale s ^ card (n' × n) •
         (vacuumDatum (stdSpace (E P s) n) (stdSpace (E P s) n') 𝔪 (Pi.single y₀ 1)).val) := by
-  refine isAdmissibleCombination_vacuumDatum_of_sum_le fun σ ↦ le_of_eq ?_
-  -- Only the vector of the entries of `y₀` contributes to the sum.
-  have h_other (x : n' × n → 𝔪.ResidueRing) (hx : x ≠ matrixToVec y₀) : vecToMatrix x ≠ y₀ := by
-    rintro rfl
-    exact hx (matrixToVec_vecToMatrix x).symm
-  rw [sum_eq_single (matrixToVec y₀) fun x hx ↦ by simp [h_other x hx]]
-  simp [vecToMatrix_matrixToVec]
+  exact isAdmissibleCombination_vacuumDatum_of_sum_le fun σ ↦ (sum_norm_single_vecToMatrix y₀ σ).le
 
 end New.Parameters

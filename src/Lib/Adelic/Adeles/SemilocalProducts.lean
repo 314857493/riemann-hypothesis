@@ -37,7 +37,7 @@ Notions from other files:
   `a` is not a unit.
 * `Φ w`: the chosen complex embedding of `E` at the infinite place `w`, given by
   `New.PlaceEmbedding E`, which is part of `New.CMType E`.
-* `New.HasPrimitiveRoot5040 E`: the CM field `E` contains a primitive `5040`-th root of unity.
+* `HasEnoughRootsOfUnity E 5040`: the CM field `E` contains a primitive `5040`-th root of unity.
 
 ## Relation to the literature
 
@@ -170,7 +170,7 @@ end LocalComponents
 Here `O` is the subring `New.SemilocalField.O` of `New.LocProd S`, the product of the rings of
 integers; it is compact, open and of volume one. The units of `New.LocProd S` embed openly into
 `New.LocProd S` (`IsOpenUnits`). For `S` stable under conjugation, `New.LocProd S` has a continuous
-involution, and `O` satisfies `New.IsAdelic` under `New.HasPrimitiveRoot5040 E`: it is open,
+involution, and `O` satisfies `New.IsAdelic` under `HasEnoughRootsOfUnity E 5040`: it is open,
 compact, stable under `star` and a valuation pair, and it contains a skew unit and an element of
 norm `-1`.
 -/
@@ -260,12 +260,9 @@ lemma idealZeta_locProd_le (μ : ℕ) : idealZeta (O : Subring (LocProd S)) μ �
     I.toAddSubgroup.index_comap_of_surjective (f := f.toAddMonoidHom) hf
   let pull : {I : Ideal R // I.cardQuot ≠ 0} → {I : Ideal (Ô E) // I.cardQuot ≠ 0} :=
     Subtype.map (.comap f) fun I hI ↦ (index_comap I).trans_ne hI
-  calc idealZeta R μ
-    _ = ∑' I : {I : Ideal R // I.cardQuot ≠ 0}, ((pull I).val.cardQuot : ℝ≥0∞)⁻¹ ^ μ :=
-      tsum_congr fun I ↦ by simp [pull, index_comap]
-    _ ≤ idealZeta (Ô E) μ := tsum_comp_le_tsum_of_injective
-      (Subtype.map_injective _ (Ideal.comap_injective_of_surjective f hf))
-      fun I ↦ (I.val.cardQuot : ℝ≥0∞)⁻¹ ^ μ
+  have hinj : Injective pull := Subtype.map_injective _ (Ideal.comap_injective_of_surjective f hf)
+  simpa only [idealZeta, pull, Subtype.map, index_comap] using
+    tsum_comp_le_tsum_of_injective hinj fun I ↦ (I.val.cardQuot : ℝ≥0∞)⁻¹ ^ μ
 
 /-- The projection carries Haar measure on the adeles that are integral off `S` to `New.volÔ E`, the
 mass of `New.Ô E`, times the Haar measure of `New.LocProd S` that gives `O` mass one. -/
@@ -432,7 +429,7 @@ instance : ContinuousStar (LocProd S) where
 
 -- `O` is the image of `Ô E` under `evalPlaces S`, which commutes with `star`; the witnesses for
 -- `Ô E` project to witnesses for `O`.
-instance [HasPrimitiveRoot5040 E] : IsAdelic (O : Subring (LocProd S)) where
+instance [HasEnoughRootsOfUnity E 5040] : IsAdelic (O : Subring (LocProd S)) where
   isOpen_isCompact := ⟨isOpen_O, isCompact_O⟩
   isValuationPair := SemilocalField.isValuationPair
   star_mem := by

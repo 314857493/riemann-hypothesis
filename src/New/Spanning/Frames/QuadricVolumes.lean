@@ -69,13 +69,9 @@ lemma mem_vecsOfSize_of_floorBasis_mulVec {x : Fin 2 ⊕ FloorPairs b m ⊕ ι �
   have h_pair := (h_basis.mul Γ.splitGram_and_inv_mem.1).mulVec h
   rw [mulVec_mulVec, gram_floorBasis, show 3 + j + 1 = j + 4 by lia] at h_pair
   -- The Gram matrix of the basis swaps the two entries of each pair and fixes the others.
-  rintro (i | i | i | i)
-  · fin_cases i
-    · simpa [fromBlocks_mulVec, dotProduct] using h_pair (inl 1)
-    · simpa [fromBlocks_mulVec, dotProduct] using h_pair (inl 0)
-  · simpa [fromBlocks_mulVec] using h_pair (inr (inr (inr i)))
-  · simpa [fromBlocks_mulVec] using h_pair (inr (inr (inl i)))
-  · simpa [fromBlocks_mulVec] using h_pair (inr (inl i))
+  simp [vecsOfSize, Sum.forall, Fin.forall_fin_two, fromBlocks_mulVec, dotProduct] at h_pair ⊢
+  obtain ⟨⟨h₁, h₀⟩, h_last, h_mid, h_first⟩ := h_pair
+  exact ⟨⟨h₀, h₁⟩, h_first, h_mid, h_last⟩
 
 /-- The orthonormal basis vectors, indexed by ι, contain two blocks `blk₁`, `blk₂` of `F.blockRank`
 distinct vectors each, disjoint from each other and from the basis of X', which `F.freeIndex`
@@ -154,11 +150,9 @@ lemma setLIntegral_map_floorBasis_le
     ∫⁻ v : 𝔰.BesselIndex → A in Γ.vecsOfSize j, Φ v ∂ρ.map (F.floorBasis b *ᵥ ·) ≤
       ∫⁻ x : Fin 2 ⊕ FloorPairs b m ⊕ ι ⊕ FloorPairs b m → A in Γ.vecsOfSize (j + 4),
         Φ (F.floorBasis b *ᵥ x) ∂ρ := by
-  simp only [← lintegral_indicator measurableSet_vecsOfSize]
-  refine (lintegral_map_le _ (by fun_prop)).trans (lintegral_mono fun x ↦ ?_)
-  by_cases hx : F.floorBasis b *ᵥ x ∈ Γ.vecsOfSize j
-  · rw [indicator_of_mem hx, indicator_of_mem (mem_vecsOfSize_of_floorBasis_mulVec hx)]
-  · simp [indicator_of_notMem hx]
+  rw [Measure.restrict_map (by fun_prop) measurableSet_vecsOfSize]
+  refine (lintegral_map_le _ (by fun_prop)).trans (lintegral_mono_set ?_)
+  exact fun _ hx ↦ mem_vecsOfSize_of_floorBasis_mulVec hx
 
 /-- Let ρ be the volume of V_b, the span of the basis vectors of floor at least b, or the measure
 `F.floorQuadricMeasure b` of a quadric in V_b. Let Λ = `Γ.loss`, n = `𝔰.n`, and let X' be the span
@@ -223,6 +217,29 @@ lemma skewMeasure_le_of_sub_mem_ofSize {S : Set (skewAdjoint A)} (u : Aˣ)
     · exact Γ.one_le_loss
     · lia
 
+/-- For fixed `u` and `v`, there is a centre `c : A` (independent of `β`) such that whenever
+`w / u` has size `j` for some `w` congruent below floor `a` to
+`((heisenbergElem a (u • v, β))⁻¹ - 1) e*_a`, the vector `inclMatrix *ᵥ v` has size `j` and
+`(c - β) / u` has size `j`. -/
+private lemma exists_center_of_congrBelow_heisenbergElem (u : Aˣ)
+    (v : {k : 𝔰.BesselIndex // a + 1 ≤ floorOf k} → A) :
+    ∃ c : A, ∀ (β : skewAdjoint A) (w : 𝔰.BesselIndex → A),
+      CongrBelow a
+          (((heisenbergElem (T := T) a (u.val • v, β))⁻¹.val.val - 1) *ᵥ Pi.single (eStar a) 1) w →
+        u⁻¹.val • w ∈ Γ.vecsOfSize j →
+        inclMatrix A Subtype.val *ᵥ v ∈ Γ.vecsOfSize j ∧ u⁻¹ * (c - β) ∈ Γ.ofSize j := by
+  let Q (w : {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → A) : A :=
+    element * star (inclMatrix A Subtype.val *ᵥ w) ⬝ᵥ T.splitGram *ᵥ inclMatrix A Subtype.val *ᵥ w
+  refine ⟨skewPart (Q (u.val • v)) - Q (-(u.val • v)), fun β w h_congr h_short ↦ ?_⟩
+  rw [heisenbergElem_inv] at h_congr
+  obtain ⟨h_vec, h_skew⟩ :
+      u⁻¹.val • inclMatrix A Subtype.val *ᵥ (-(u.val • v)) ∈ Γ.vecsOfSize j ∧
+      u⁻¹ * ((skewPart (Q (u.val • v)) - β).val - Q (-(u.val • v))) ∈ Γ.ofSize j :=
+    -- `(… :)`: matching this term against the stated type unfolds `Finset.sum`
+    (mem_vecsOfSize_of_congrBelow_heisenbergElem h_congr h_short :)
+  exact ⟨by simpa [mulVec_neg, vecsOfSize, mulVec_smul, neg_mem_iff_and_star_mem_iff] using h_vec,
+    by rwa [sub_right_comm]⟩
+
 /-- The integral over the skew variable in the Heisenberg group of floor a, with points
 n = `heisenbergElem a (ω, β)`; a vector part such as ω is extended by zero to the floors at most a
 (`inclMatrix`). Suppose that at each n with Φ(n) ≠ 0, w / u has size j for some w congruent to
@@ -244,24 +261,14 @@ lemma lintegral_heisenbergElem_skewMeasure_le {Φ : T.G → ℝ≥0∞} {Ψ : (�
   let S : Set (skewAdjoint A) := support fun β ↦ Φ (heisenbergElem a (u.val • v, β))
   -- On the support `S` the vector `v` has size `j`, and so has `(c - β) / u`, where `c`
   -- does not depend on `β`.
-  let Q (w : {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → A) : A :=
-    element * star (inclMatrix A Subtype.val *ᵥ w) ⬝ᵥ T.splitGram *ᵥ inclMatrix A Subtype.val *ᵥ w
-  let c : A := skewPart (Q (u.val • v)) - Q (-(u.val • v))
+  obtain ⟨c, hc⟩ := exists_center_of_congrBelow_heisenbergElem (Γ := Γ) (a := a) (j := j) u v
   have h_supp (β : skewAdjoint A) (hβ : β ∈ S) :
       inclMatrix A Subtype.val *ᵥ v ∈ Γ.vecsOfSize j ∧
       u⁻¹ * (c - β) ∈ Γ.ofSize j ∧
       Φ (heisenbergElem a (u.val • v, β)) ≤ C * Ψ (inclMatrix A Subtype.val *ᵥ v) := by
     obtain ⟨⟨w, h_congr, h_short⟩, h_le⟩ := hΦ (u.val • v, β) hβ
-    rw [heisenbergElem_inv] at h_congr
-    obtain ⟨h_vec, _⟩ :
-        u⁻¹.val • inclMatrix A Subtype.val *ᵥ (-(u.val • v)) ∈ Γ.vecsOfSize j ∧
-        u⁻¹ * ((skewPart (Q (u.val • v)) - β).val - Q (-(u.val • v))) ∈ Γ.ofSize j :=
-      -- `(… :)`: matching this term against the stated type unfolds `Finset.sum`
-      (mem_vecsOfSize_of_congrBelow_heisenbergElem h_congr h_short :)
-    refine ⟨?_, ?_, ?_⟩
-    · simpa [mulVec_neg, vecsOfSize, mulVec_smul, neg_mem_iff_and_star_mem_iff] using h_vec
-    · rwa [sub_right_comm]
-    · simpa [smul_smul, mulVec_smul] using h_le
+    obtain ⟨h_vec, h_skew⟩ := hc β w h_congr h_short
+    exact ⟨h_vec, h_skew, by simpa [smul_smul, mulVec_smul] using h_le⟩
   have h_diff (β : skewAdjoint A) (hβ : β ∈ S) (β' : skewAdjoint A) (hβ' : β' ∈ S) :
       u⁻¹ * (β - β').val ∈ Γ.ofSize (j + 1) := by
     obtain ⟨-, h_near, -⟩ := h_supp β hβ
@@ -297,10 +304,6 @@ lemma lintegral_heisenbergMeasure_le {Φ : T.G → ℝ≥0∞} {Ψ : (𝔰.Besse
     ∫⁻ n : T.G, Φ n ∂heisenbergMeasure a ≤ C * B := by
   -- Scale the coordinates `ω` of `V_(a+1)` by `u`, and integrate first over the skew variable.
   set r : ℕ := 𝔰.k + 1 + 2 * (𝔰.ϱ - (a + 1))
-  have h_scale : (volume : Measure ({k : 𝔰.BesselIndex // a + 1 ≤ floorOf k} → A)).map
-      (u.val • ·) = (Place.modulus u.val ^ r)⁻¹ • volume := by
-    simpa only [r, card_subtype_succ_le_floorOf_eq] using
-      Place.map_smul_volume_pi {k : 𝔰.BesselIndex // a + 1 ≤ floorOf k} u
   let χ : (𝔰.BesselIndex → A) → ℝ≥0∞ := (Γ.vecsOfSize j).indicator (C * Ψ ·)
   have hχ : Measurable χ := .indicator (by fun_prop) measurableSet_vecsOfSize
   have h_integral : ∫⁻ v : {k : 𝔰.BesselIndex // a + 1 ≤ floorOf k} → A,
@@ -311,9 +314,9 @@ lemma lintegral_heisenbergMeasure_le {Φ : T.G → ℝ≥0∞} {Ψ : (𝔰.Besse
       ≤ ∫⁻ ω, ∫⁻ β, Φ (heisenbergElem a (ω, β)) ∂skewMeasure := by
         rw [heisenbergMeasure, dite_eq_left a.isLt]
         grw [lintegral_map_le _ (by fun_prop), lintegral_prod_le]
-    _ ≤ Place.modulus u.val ^ r * ∫⁻ v, ∫⁻ β, Φ (heisenbergElem a (u.val • v, β)) ∂skewMeasure := by
-        grw [lintegral_eq_mul_lintegral_map h_scale (by simp) (by simp),
-          lintegral_map_le _ (by fun_prop)]
+    _ = Place.modulus u.val ^ r * ∫⁻ v, ∫⁻ β, Φ (heisenbergElem a (u.val • v, β)) ∂skewMeasure := by
+        simpa only [r, card_subtype_succ_le_floorOf_eq] using
+          Place.lintegral_scale_pi _ u fun v ↦ ∫⁻ β, Φ (heisenbergElem a (v, β)) ∂skewMeasure
     _ ≤ Place.modulus u.val ^ r * ∫⁻ v : {k : 𝔰.BesselIndex // a + 1 ≤ floorOf k} → A,
           Place.modulus u.val ^ (2⁻¹ : ℝ) *
             (Γ.loss ^ (j + 2) * χ (inclMatrix A Subtype.val *ᵥ v)) := by
@@ -341,6 +344,7 @@ noncomputable def sectionMeasure (T : 𝔰.Form A) [IsHermitianUnit T.splitGram]
     (heisenbergMeasure a).map (sectionPoint (T := T) a c)
 
 omit [IsHermitianUnit T.splitGram] in
+/-- The section map `n ↦ c • n⁻¹ e*_a` (`sectionPoint a c`) is measurable. -/
 @[fun_prop]
 lemma measurable_sectionPoint (c : A) : Measurable (sectionPoint (T := T) a c) := by
   unfold sectionPoint

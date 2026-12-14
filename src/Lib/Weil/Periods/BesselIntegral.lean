@@ -154,21 +154,14 @@ private lemma ratEmbed_mem_besselGroup_of_unitriangular (β : U V.J)
   rw [h_matrix, Matrix.map_apply, β_ik]
   simp [Matrix.one_apply]
 
-open scoped Pointwise in
-/-- The rational points are cocompact in the adelic Bessel subgroup B of Y: there is a compact C ⊆ B
-such that every g ∈ B has a rational γ ∈ B with γg ∈ C. -/
-lemma isCocompact_ratBessel : (Y.ratBessel.subgroupOf Y.besselGroup).IsCocompact := by
-  -- Reduce first the image of `g` in `U(X)`, which is compact modulo rational points, and then the
-  -- unipotent part, whose entries are moved into a compact set by a rational unitriangular matrix.
+/-- There is a compact set `K ⊆ G E ε` such that every element of the unipotent radical
+`Y.unipotent` is moved into `K` on the left by a rational Bessel point in `Y.ratBessel`. -/
+private lemma exists_compact_cover_unipotent :
+    ∃ K : Set (G E ε), IsCompact K ∧ ∀ m ∈ Y.unipotent, ∃ β ∈ Y.ratBessel, β * m ∈ K := by
   -- Adding the rational `q a` moves an adele `a` into the compact set `A`.
   obtain ⟨A, hA, rational_shift⟩ :=
     IsCovolOneLattice.exists_compact_cover_of_range (ratAdeles E) rfl
   choose q hq using rational_shift
-  -- `U(X)` is definite: the rational point `δ a` moves `a` into the compact set `D`.
-  obtain ⟨D, hD, definite_cover⟩ : ∃ D : Set (G E (1 : X → ℤˣ)), IsCompact D ∧
-      ∀ a : G E (1 : X → ℤˣ), ∃ γ ∈ (stdSpace E X).Γ, γ * a ∈ D :=
-    (stdSpace E X).isCocompact_of_definite
-  choose δ hδ δ_mem using definite_cover
   -- The unipotent part raises grades, so it strictly lowers the level `w = -grade`.
   let w (i : ι) : ℤ := -Y.gradeOf i
   -- If `m⁻¹` in rational coordinates times a rational unitriangular matrix has entries in
@@ -179,17 +172,7 @@ lemma isCocompact_ratBessel : (Y.ratBessel.subgroupOf Y.besselGroup).IsCocompact
           (insert 0 (insert 1 A)).matrix →
         ∃ β : U V.J, V.ratEmbed β * m ∈ K ∧ (β : GL ι E) ∈ unitriangular w E :=
     V.exists_isCompact_of_bounded_frame ((hA.insert 1).insert 0).matrix (unitriangular w E)
-  -- `p` is the projection to `U(X)`: `r * (Y.inclX (p r))⁻¹` is unipotent and `p ∘ Y.inclX = id`.
-  obtain ⟨p, -, p_unipotent, p_section, -⟩ := Y.exists_besselGroup_proj
-  refine ⟨Subtype.val ⁻¹' (K * Y.inclX '' D),
-    (hK.mul (hD.image_of_continuous Y.inclX)).preimage_val,
-    fun g ↦ ?_⟩
-  -- The rational point `γ` moves the `U(X)` part of `g` into `D`, and a rational unitriangular
-  -- `β` moves the unipotent part `m` of `γ * g` into `K`.
-  let γ : Y.besselGroup := ⟨Y.inclX (δ (p g)), Y.inclX_mem_besselGroup (δ (p g))⟩
-  have γ_rat : (γ : G E ε) ∈ Y.ratBessel := Y.inclX_mem_ratBessel (hδ (p g))
-  let m : G E ε := ↑(γ * g) * (Y.inclX (p (γ * g)))⁻¹
-  have m_unipotent : m ∈ Y.unipotent := p_unipotent (γ * g)
+  refine ⟨K, hK, fun m m_unipotent ↦ ?_⟩
   have m_inv_raises : ∀ i l : ι, ¬w i < w l → (V.ratCoordMatrix m⁻¹ - 1) i l = 0 := by
     intro i l h_not_lt
     have h_grade : Y.gradeOf i < Y.gradeOf l + 1 := by
@@ -201,13 +184,37 @@ lemma isCocompact_ratBessel : (Y.ratBessel.subgroupOf Y.besselGroup).IsCocompact
   -- `β` agrees with `1` wherever the grade does not rise, so it lies in the Bessel group.
   have β_bessel : V.ratEmbed β ∈ Y.besselGroup :=
     ratEmbed_mem_besselGroup_of_unitriangular Y β β_uni
-  have β_rat : V.ratEmbed β ∈ Y.ratBessel := Subgroup.mem_inf.mpr ⟨⟨β, rfl⟩, β_bessel⟩
-  let βB : Y.besselGroup := ⟨V.ratEmbed β, β_bessel⟩
+  exact ⟨V.ratEmbed β, Subgroup.mem_inf.mpr ⟨⟨β, rfl⟩, β_bessel⟩, β_mem⟩
+
+open scoped Pointwise in
+/-- The rational points are cocompact in the adelic Bessel subgroup B of Y: there is a compact C ⊆ B
+such that every g ∈ B has a rational γ ∈ B with γg ∈ C. -/
+lemma isCocompact_ratBessel : (Y.ratBessel.subgroupOf Y.besselGroup).IsCocompact := by
+  -- Reduce first the image of `g` in `U(X)`, which is compact modulo rational points, and then the
+  -- unipotent part, which `exists_compact_cover_unipotent` moves into a compact set `K`.
+  -- `U(X)` is definite: the rational point `δ a` moves `a` into the compact set `D`.
+  obtain ⟨D, hD, definite_cover⟩ : ∃ D : Set (G E (1 : X → ℤˣ)), IsCompact D ∧
+      ∀ a : G E (1 : X → ℤˣ), ∃ γ ∈ (stdSpace E X).Γ, γ * a ∈ D :=
+    (stdSpace E X).isCocompact_of_definite
+  choose δ hδ δ_mem using definite_cover
+  obtain ⟨K, hK, unipotent_cover⟩ := exists_compact_cover_unipotent (Y := Y)
+  -- `p` is the projection to `U(X)`: `r * (Y.inclX (p r))⁻¹` is unipotent and `p ∘ Y.inclX = id`.
+  obtain ⟨p, -, p_unipotent, p_section, -⟩ := Y.exists_besselGroup_proj
+  refine ⟨Subtype.val ⁻¹' (K * Y.inclX '' D),
+    (hK.mul (hD.image_of_continuous Y.inclX)).preimage_val,
+    fun g ↦ ?_⟩
+  -- The rational point `γ` moves the `U(X)` part of `g` into `D`, and `β ∈ Y.ratBessel` moves the
+  -- unipotent part `m` of `γ * g` into `K`.
+  let γ : Y.besselGroup := ⟨Y.inclX (δ (p g)), Y.inclX_mem_besselGroup (δ (p g))⟩
+  have γ_rat : (γ : G E ε) ∈ Y.ratBessel := Y.inclX_mem_ratBessel (hδ (p g))
+  let m : G E ε := ↑(γ * g) * (Y.inclX (p (γ * g)))⁻¹
+  obtain ⟨β, β_rat, β_mem⟩ := unipotent_cover m (p_unipotent (γ * g))
+  let βB : Y.besselGroup := ⟨β, β_rat.2⟩
   have βγ_rat : βB * γ ∈ Y.ratBessel.subgroupOf Y.besselGroup :=
     Subgroup.mem_subgroupOf.mpr (Y.ratBessel.mul_mem β_rat γ_rat)
   -- `β * γ * g` is the moved unipotent part `β * m` times `Y.inclX (δ (p g) * p g)`.
   have h_factor : ((βB * γ * g : Y.besselGroup) : G E ε) =
-      V.ratEmbed β * m * Y.inclX (δ (p g) * p g) := by
+      β * m * Y.inclX (δ (p g) * p g) := by
     simp [βB, m, γ, p_section, mul_assoc]
   refine ⟨βB * γ, βγ_rat, ?_⟩
   rw [Set.mem_preimage, h_factor]
@@ -726,6 +733,29 @@ lemma exists_gradeOf_succ_isUnit_stringMap (k : ι')
     grind [sum_eq_single k', sum_eq_zero]
 
 omit [WeilData E] in
+/-- If `w` agrees with `Y.stringMap Y'` (`New.Grading.AgreesWithStringMap`), `γ` lies in
+`Y.besselGroup`, and `δ` lies in `Y'.besselGroup`, then `δ w γ` (in rational coordinates) again
+agrees with `Y.stringMap Y'`. -/
+private lemma agreesWithStringMap_mul {w : Matrix ι' ι (𝔸 E)} {γ : G E ε} {δ : G E ε'}
+    (hγ : γ ∈ Y.besselGroup) (hδ : δ ∈ Y'.besselGroup) (hw : Y.AgreesWithStringMap Y' w) :
+    Y.AgreesWithStringMap Y' (V'.ratCoordMatrix δ * (w * V.ratCoordMatrix γ)) := by
+  -- Write `δ * (w * γ) - stringMap = δ * (w - stringMap) * γ + (δ * stringMap * γ - stringMap)`,
+  -- with `δ` and `γ` of degree `≥ 0`; the last term has degree `≥ 0` by
+  -- `hasDegreeGe_zero_mul_stringMap_mul_sub`.
+  intro b a _ _
+  -- With target weights truncated below at zero, agreement says that
+  -- `w - T` has nonnegative degree.
+  let d (b : ι') := max 0 (Y'.gradeOf b)
+  have hw0 : HasDegreeGe d Y.gradeOf 0 (w - Y.stringMap Y') := by
+    simpa [HasDegreeGe, d, max_lt_iff, and_imp, sub_eq_zero, AgreesWithStringMap] using hw
+  have hδ0 : HasDegreeGe d d 0 (V'.ratCoordMatrix δ) :=
+    fun b c h ↦ Y'.hasDegreeGe_zero_of_mem_besselGroup hδ b c (by dsimp [d] at h; omega)
+  have hprod := hδ0.mul (hw0.mul (Y.hasDegreeGe_zero_of_mem_besselGroup hγ) (le_refl 0))
+    (le_refl 0) b a (by dsimp [d]; omega)
+  have hT := sub_eq_zero.mp (Y.hasDegreeGe_zero_mul_stringMap_mul_sub hγ hδ b a (by omega))
+  simpa [Matrix.mul_sub, Matrix.sub_mul, Matrix.sub_apply, sub_eq_zero, hT] using hprod
+
+omit [WeilData E] in
 /-- Let `w` be of type `New.Grading.AgreesWithStringMap` and let `γ` lie in `Y.besselGroup`. Then
 `δ w γ` is again of type `AgreesWithStringMap` exactly when `δ` lies in `Y'.besselGroup`. Here `δ`
 and `γ` are taken in rational coordinates. -/
@@ -733,26 +763,10 @@ lemma agreesWithStringMap_mul_iff {w : Matrix ι' ι (𝔸 E)} {γ : G E ε} (h�
     (hw : Y.AgreesWithStringMap Y' w) (δ : G E ε') :
     Y.AgreesWithStringMap Y' (V'.ratCoordMatrix δ * (w * V.ratCoordMatrix γ)) ↔ δ ∈
       Y'.besselGroup := by
-  -- Write `δ * (w * γ) - stringMap = δ * (w - stringMap) * γ + (δ * stringMap * γ - stringMap)`,
-  -- with `δ` and `γ` of degree `≥ 0`; the last term has degree `≥ 0` by
-  -- `hasDegreeGe_zero_mul_stringMap_mul_sub`.
-  have of_mem {δ : G E ε'} (hδ : δ ∈ Y'.besselGroup) :
-      Y.AgreesWithStringMap Y' (V'.ratCoordMatrix δ * (w * V.ratCoordMatrix γ)) := by
-    intro b a _ _
-    -- With target weights truncated below at zero, agreement says that
-    -- `w - T` has nonnegative degree.
-    let d (b : ι') := max 0 (Y'.gradeOf b)
-    have hw0 : HasDegreeGe d Y.gradeOf 0 (w - Y.stringMap Y') := by
-      simpa [HasDegreeGe, d, max_lt_iff, and_imp, sub_eq_zero, AgreesWithStringMap] using hw
-    have hδ0 : HasDegreeGe d d 0 (V'.ratCoordMatrix δ) :=
-      fun b c h ↦ Y'.hasDegreeGe_zero_of_mem_besselGroup hδ b c (by dsimp [d] at h; omega)
-    have hprod := hδ0.mul (hw0.mul (Y.hasDegreeGe_zero_of_mem_besselGroup hγ) (le_refl 0))
-      (le_refl 0) b a (by dsimp [d]; omega)
-    have hT := sub_eq_zero.mp (Y.hasDegreeGe_zero_mul_stringMap_mul_sub hγ hδ b a (by omega))
-    simpa [Matrix.mul_sub, Matrix.sub_mul, Matrix.sub_apply, sub_eq_zero, hT] using hprod
   have agrees : Y.AgreesWithStringMap Y' (w * V.ratCoordMatrix γ) := by
-    simpa using of_mem (one_mem _)
-  refine ⟨fun hδ ↦ Y'.mem_besselGroup_iff_sub_one.mpr fun b ↦ ?_, of_mem⟩
+    simpa using Y.agreesWithStringMap_mul Y' hγ (one_mem _) hw
+  refine ⟨fun hδ ↦ Y'.mem_besselGroup_iff_sub_one.mpr fun b ↦ ?_,
+    fun hδ ↦ Y.agreesWithStringMap_mul Y' hγ hδ hw⟩
   -- Show that the entry `(b, k)` of `δ - 1` vanishes, by downward induction on the weight of `k`.
   refine int_weight_induction (fun l : ι' ↦ -Y'.gradeOf l) fun k ih hk hbk ↦ ?_
   obtain ⟨a, _, unit, col⟩ := Y.exists_gradeOf_succ_isUnit_stringMap Y' k hk

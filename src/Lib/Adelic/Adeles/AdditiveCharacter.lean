@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
+import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.BorelSpace
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Dynamics.Ergodic.Action.Regular
@@ -11,7 +12,6 @@ import Mathlib.Order.CompletePartialOrder
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Tactic.Linter.Style
 import Mathlib.Topology.Separation.CompletelyRegular
-import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
@@ -31,9 +31,8 @@ over `E`. The proof uses a fundamental domain built from a fractional ideal.
 
 ## Main definitions and results
 
-* `New.ψf`: the character of the finite adeles that is trivial on `New.Ô` (`New.ψf_eq_one_of_mem`)
-  and is `𝐞 (tr a)` on `a ∈ E` (`New.ψf_coe`), where `𝐞 t = exp (2πi t)`. These two properties
-  define it, since every finite adele is an element of `E` plus an integral one.
+* `New.ψf`: Tau Ceti's additive character on the finite adeles. It is trivial on `New.Ô`
+  (`New.ψf_eq_one_of_mem`) and is `𝐞 (tr a)` on `a ∈ E` (`New.ψf_coe`).
 * `New.stdAddChar`: its product with `𝐞 (-∑_w 2 re x_w)`. Here `x_w` is the component of the adele
   at the infinite place `w`.
 * `New.volume_Ô`: `volume` on the finite adeles gives `New.Ô` the mass `New.volÔ`. On a completion
@@ -142,29 +141,10 @@ complex and the infinite places carry Lebesgue measure, it is the volume of the 
 adeles for which the quotient of the adeles by E has total mass one. -/
 def volÔ : NNReal := 2 ^ InfinitePlace.nrComplexPlaces E / ‖NumberField.discr E‖₊.sqrt
 
-/-- Every class of finite adeles modulo `Ô` contains an element of `E`. -/
-lemma mk_algebraMap_surjective :
-    Function.Surjective ((mk' (Ô E).toAddSubgroup).comp (algebraMap E (𝔸f E) : E →+ 𝔸f E)) := by
-  rintro ⟨x⟩
-  exact (exists_sub_mem_Ô x).imp fun a ha ↦ (eq_iff_sub_mem.mpr ha).symm
-
-/-- For an algebraic integer `a` of `E`, the value `𝐞 (tr a) = exp (2πi Tr_{E/ℚ} a)` is one. -/
-lemma fourierChar_trace_eq_one {a : E} (ha : IsIntegral ℤ a) : 𝐞 (trace ℚ E a) = 1 :=
-  -- the trace of an algebraic integer is an integer
-  Real.fourierChar_eq_one_iff.mpr ⟨trace ℤ (𝓞 E) ⟨a, ha⟩, mod_cast (coe_trace_int ⟨a, ha⟩).symm⟩
-
 /-- The standard additive character of the finite adeles: ψ_f(x) = exp(2πi Tr_{E/ℚ}(a)) for any
 a in E with x − a integral. -/
-def ψf : AddChar (𝔸f E) Circle :=
-  -- `𝐞 ∘ tr` on `E` kills the algebraic integers, so it descends along the surjection
-  -- `E → 𝔸f E ⧸ Ô E`; compose with the quotient map `𝔸f E → 𝔸f E ⧸ Ô E`.
-  toAddMonoidHomEquiv.symm <|
-    AddMonoidHom.comp
-      (((mk' (Ô E).toAddSubgroup).comp (algebraMap E (𝔸f E))).liftOfSurjective
-        (mk_algebraMap_surjective E)
-        ⟨AddMonoidHom.mk' (fun a : E ↦ 𝐞 (trace ℚ E a)) (by aesop (add simp map_add_eq_mul)),
-          fun a _ ↦ fourierChar_trace_eq_one E (algebraMap_mem_Ô.1 (by aesop))⟩)
-      (mk' (Ô E).toAddSubgroup)
+@[no_expose] def ψf : AddChar (𝔸f E) Circle :=
+  TauCeti.GlobalNumberFields.finiteAdeleAddChar E
 
 /-- The standard additive character of `New.𝔸 E` (the adele ring when E is totally complex): the
 product of exp(−2πi ∑_w 2 Re x_w) over the infinite places and ψ_f of the finite part. -/
@@ -217,15 +197,12 @@ lemma volume_Ô : volume (Ô E : Set (𝔸f E)) = volÔ E := by
 
 /-- On an element `a` of `E` the finite character `ψf` takes the value `exp (2πi Tr_{E/ℚ} a)`. -/
 lemma ψf_coe (a : E) : ψf E a = 𝐞 (trace ℚ E a) := by
-  -- `ψf` is defined by descending `𝐞 ∘ tr` along the surjection `π`
-  let π : E →+ 𝔸f E ⧸ (Ô E).toAddSubgroup := (mk' _).comp (algebraMap E (𝔸f E) : E →+ 𝔸f E)
-  simp only [ψf, AddChar.toAddMonoidHomEquiv_symm_apply, AddMonoidHom.coe_comp, Function.comp_apply]
-  exact congrArg Additive.toMul
-    (AddMonoidHom.liftOfRightInverse_comp_apply π _ _ _ a)
+  rw [ψf, TauCeti.GlobalNumberFields.finiteAdeleAddChar_algebraMap,
+    TauCeti.numberFieldTraceChar_apply]
 
 /-- The finite character `ψf` is trivial on the ring `Ô E` of integral finite adeles. -/
-lemma ψf_eq_one_of_mem {x : 𝔸f E} (h : x ∈ Ô E) : ψf E x = 1 := by
-  simp [ψf, (eq_zero_iff (N := (Ô E).toAddSubgroup) x).mpr h]
+lemma ψf_eq_one_of_mem {x : 𝔸f E} (h : x ∈ Ô E) : ψf E x = 1 :=
+  TauCeti.GlobalNumberFields.finiteAdeleAddChar_apply_of_mem_integralAdeles h
 
 instance : SigmaFinite (volume (α := 𝔸f E)) := inferInstance
 
@@ -323,10 +300,12 @@ lemma mem_ratMatrices {x : Matrix m n (𝔸 E)} :
     x ∈ ratMatrices E m n ↔ ∀ (i : m) (j : n), x i j ∈ ratAdeles E := by
   simp [ratMatrices, ratAdeles, ← ext_iff, Classical.skolem, of.exists_congr_left]
 
+/-- The diagonal adele of `2⁻¹` added to itself equals `1`. -/
 @[simp, grind .]
 lemma toAdele_half_add_half : toAdele (2⁻¹ : E) + toAdele (2⁻¹ : E) = 1 := by
   norm_num [← map_add]
 
+/-- The diagonal adele of `x⁻¹` times that of `x` equals `1` for any nonzero `x : E`. -/
 @[grind .]
 lemma toAdele_inv_mul_cancel {x : E} (hx : x ≠ 0) : toAdele x⁻¹ * toAdele x = 1 := by
   simp [← map_mul, hx]
@@ -335,14 +314,22 @@ variable [IsTotallyComplex E] [Fintype n] [IsTopologicalAddGroup B]
 
 /-! ### From a fundamental domain to a lattice -/
 
-section
+omit [MeasureSpace B] [IsTopologicalAddGroup B] in
+/-- If every point of `B` can be translated by an element of `H` into a compact set `C`, then the
+quotient `B ⧸ H` is compact. -/
+private lemma compactSpace_quotient_of_exists_add_mem {H : AddSubgroup B} {C : Set B}
+    (hC : IsCompact C) (h_cover : ∀ x : B, ∃ γ ∈ H, γ + x ∈ C) : CompactSpace (B ⧸ H) := by
+  have h_image : ((↑) : B → B ⧸ H) '' C = Set.univ := top_unique fun q _ ↦
+    let ⟨γ, hγ, h_mem⟩ := h_cover q.out
+    ⟨γ + q.out, h_mem, by simp [hγ]⟩
+  rw [← isCompact_univ_iff, ← h_image]
+  exact hC.image continuous_mk
 
-variable [SecondCountableTopology B] [LocallyCompactSpace B] [(volume (α := B)).IsAddHaarMeasure]
-
+omit [IsTopologicalAddGroup B] in
 /-- If a compact set `C` contains a fundamental domain of volume one for `f : I →+ B`
 (`HasFundDomain f C`), then for a finite index type `n` the power `C^n` contains one for the
 coordinatewise map `(n → I) →+ (n → B)`. -/
-lemma HasFundDomain.pi (h : HasFundDomain f C) :
+lemma HasFundDomain.pi [SigmaFinite (volume : Measure B)] (h : HasFundDomain f C) :
     HasFundDomain (f.compLeft n) (Set.pi Set.univ fun _ : n ↦ C) := by
   -- A power of the fundamental domain `D ⊆ C` is a fundamental domain in the power of `C`.
   obtain ⟨hC, D, hDC, hD_meas, hD_vol, h_uniq⟩ := h
@@ -351,6 +338,24 @@ lemma HasFundDomain.pi (h : HasFundDomain f C) :
   choose a ha ha_uniq using fun i : n ↦ h_uniq (x i)
   exact ⟨a, fun i _ ↦ ha i, fun b hb ↦ funext fun i ↦ ha_uniq i (b i) (hb i trivial)⟩
 
+section
+
+variable [SecondCountableTopology B] [LocallyCompactSpace B] [(volume (α := B)).IsAddHaarMeasure]
+
+/-- If `f : I →+ B` has a measurable fundamental domain of volume one (`HasFundDomain f C`), then
+its image `f.range` is discrete. -/
+private lemma HasFundDomain.discreteTopology_range [BorelSpace B]
+    (h : HasFundDomain f C) : DiscreteTopology f.range := by
+  obtain ⟨-, D, -, hD_meas, hD_vol, h_uniq⟩ := h
+  -- Discreteness: `D - D` is a neighbourhood of `0` (Steinhaus) and meets the image only in `0`.
+  have h_nhds : D - D ∈ nhds (0 : B) :=
+    volume.sub_mem_nhds_zero_of_addHaar_pos D hD_meas (by simp [hD_vol])
+  refine discreteTopology_of_isOpen_singleton_zero ((⊥ : AddSubgroup f.range).isOpen_of_mem_nhds
+    ((mem_nhds_induced ((↑) : f.range → B) 0 _).2 ⟨D - D, h_nhds, ?_⟩))
+  rintro ⟨_, a, rfl⟩ ⟨x, _, y, _, hxy : x - y = f a⟩
+  have ha_mem : f a + y ∈ D := by rwa [← hxy, sub_add_cancel]
+  simp [(h_uniq y).unique ha_mem (show f 0 + y ∈ D by simpa)]
+
 variable [T2Space B] in
 /-- Let `f : I →+ B` be additive, `B` a second countable locally compact Hausdorff abelian group
 with Haar measure. If the compact set `C` contains a measurable `D` of volume one whose translates
@@ -358,25 +363,12 @@ by the `f a` partition `B` (`HasFundDomain f C`), then the image of `f` is a lat
 one: it is discrete and cocompact, with quotient measure of mass one. -/
 lemma HasFundDomain.isCovolOneLattice [BorelSpace B]
     (h : HasFundDomain f C) : IsCovolOneLattice f.range := by
+  have h_disc : DiscreteTopology f.range := HasFundDomain.discreteTopology_range h
   obtain ⟨hC, D, hDC, hD_meas, hD_vol, h_uniq⟩ := h
-  -- Discreteness: `D - D` is a neighbourhood of `0` (Steinhaus) and meets the image only in `0`.
-  have h_disc : DiscreteTopology f.range := by
-    have h_nhds : D - D ∈ nhds (0 : B) :=
-      volume.sub_mem_nhds_zero_of_addHaar_pos D hD_meas (by simp [hD_vol])
-    refine discreteTopology_of_isOpen_singleton_zero ((⊥ : AddSubgroup f.range).isOpen_of_mem_nhds
-      ((mem_nhds_induced ((↑) : f.range → B) 0 _).2 ⟨D - D, h_nhds, ?_⟩))
-    rintro ⟨_, a, rfl⟩ ⟨x, _, y, _, hxy : x - y = f a⟩
-    have ha_mem : f a + y ∈ D := by rwa [← hxy, sub_add_cancel]
-    simp [(h_uniq y).unique ha_mem (show f 0 + y ∈ D by simpa)]
   -- Every point is moved into `C` by the image; hence the quotient is the image of `C`.
   have h_cover (x : B) : ∃ γ ∈ f.range, γ + x ∈ C := by
     simpa using (h_uniq x).exists.imp fun a ha ↦ hDC ha
-  have h_cpt : CompactSpace (B ⧸ f.range) := by
-    have h_image : ((↑) : B → B ⧸ f.range) '' C = Set.univ := top_unique fun q _ ↦
-      let ⟨γ, hγ, h_mem⟩ := h_cover q.out
-      ⟨γ + q.out, h_mem, by simp [hγ]⟩
-    rw [← isCompact_univ_iff, ← h_image]
-    exact hC.image continuous_mk
+  have h_cpt : CompactSpace (B ⧸ f.range) := compactSpace_quotient_of_exists_add_mem hC h_cover
   -- Each orbit meets `D` exactly once.
   have h_once (x : B) : ∫⁻ γ : f.range, D.indicator 1 (γ +ᵥ x) ∂.count = 1 := by
     obtain ⟨a, ha, ha_uniq⟩ := h_uniq x

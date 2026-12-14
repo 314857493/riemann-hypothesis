@@ -187,7 +187,7 @@ private lemma pull_mk₀_comp_contractionPow_one_eq_pull_extClass_oneSubMu
   let D : Cocycle (HodgeTatePair.pairAlg ⋙ N) HodgeTatePair.formCoeff :=
     ⟨fun {c d} f ↦ α.app c ≫ HodgeTatePair.contractionCocycle.component f,
       -- `↓`: without it, simp leaves the naturality square of `α` open.
-      by simp [Cocycle.cocycle_comp, ↓NatTrans.naturality_assoc]⟩
+      by simp [TauCeti.FunctorCocycle.cocycle_comp, ↓NatTrans.naturality_assoc]⟩
   -- `α` carries `D` to the contraction cocycle (`New.Variety.Cocycle.cohomClass_naturality`).
   have h_nat : D.cohomClass.comp (TotalH.homClass (𝟙 _)) =
       pullbackAlong α HodgeTatePair.contractionCocycle.cohomClass :=
@@ -317,11 +317,8 @@ lemma thickeningOver.teichmullerLift_epsTilt (c : PadicTest) :
   have h_mu : mulMu c (1 : genericOver.obj c) = algebraMap Ainf c.Thickening mu :=
     (congrArg (mulMu c) c.thickeningProj.map_one).symm.trans
       ((mulMu_thickeningProj c 1).trans (mul_one _))
-  refine h_lift.trans (Eq.trans ?_ (congrArg (fun z : c.Thickening ↦ 1 + z) h_mu).symm)
-  simp only [mu_eq, _root_.map_sub, map_one]
-  let x : c.Thickening := algebraMap Ainf c.Thickening (teichmuller p epsTilt)
-  change x = 1 + (x - 1)
-  rw [add_comm, sub_add_cancel]
+  rw [h_lift, h_mu, mu_eq, _root_.map_sub, map_one]
+  exact eq_add_of_sub_eq' rfl
 
 /-- Let `V` be covered by charts of dimension one (`New.Variety.IsChartCovered 1 V`) and `U` an
 open subfunctor of `V`. Then restriction from `p`-adic tests to Hodge–Tate pairs is bijective
@@ -697,6 +694,17 @@ private lemma projSpace.gluing_comp_discsToLineSubInfty
       (discsToLineSubInfty_apply a c u₁)).trans ?_
     rw [h_eq, sub_self]
 
+/-- A map invariant on disc generators kills one minus the twist. -/
+private lemma oneSub_discTwist_comp_eq_zero [ThePrime p] {F : PadicTest ⥤ Type 1}
+    (f : freeAb twoDiscs ⟶ freeAb F)
+    (h : ∀ (c : PadicTest) (u : twoDiscs.obj c), (f.app c).hom (.of u) =
+      (f.app c).hom (.of ⟨u.fst, ⟨discTwist epsPow u.fst ≫ u.snd.down⟩⟩)) :
+    oneSub (discTwist (epsPow (p := p))) ≫ f = 0 := by
+  refine freeAb.hom_ext fun c u ↦ ?_
+  change (f.app c).hom (((oneSub (discTwist epsPow)).app c).hom (.of u)) = 0
+  exact (congrArg (f.app c).hom (freeAb.desc_of ..)).trans
+    ((_root_.map_sub (f.app c).hom _ _).trans (sub_eq_zero.mpr (h c u)))
+
 /-- `New.Variety.projSpace.discsToLineSubInfty a` kills `1 - twist` if `a` is invariant under the
 twists of the two discs. -/
 private lemma projSpace.oneSub_discTwist_comp_discsToLineSubInfty
@@ -705,20 +713,13 @@ private lemma projSpace.oneSub_discTwist_comp_discsToLineSubInfty
       ∀ (c : PadicTest) (i : ULift.{1} Bool) (t : (tilt ⋙ reprBy (monoidAlg ℚ≥0)).obj c),
         a c ⟨discTwist epsPow i ≫ t.down⟩ = a c t) :
     oneSub (discTwist epsPow) ≫ discsToLineSubInfty a = 0 := by
-  let F := discsToLineSubInfty a
-  refine hom_ext fun c t ↦ ?_
+  refine oneSub_discTwist_comp_eq_zero _ fun c t ↦ ?_
   let t' : twoDiscs.obj c := ⟨t.fst, ⟨discTwist epsPow t.fst ≫ t.snd.down⟩⟩
-  have h_twist : ((oneSub (discTwist epsPow)).app c).hom (.of t) =
-      .of t - .of t' := freeAb.desc_of ..
-  have h_eq : discsToLine a c t = discsToLine a c t' := by
-    exact congrArg ((affineLineToChart ≫ pointMap (stdChart k 1 (cond t.fst.down 0 1)).point)
+  have h_eq : discsToLine a c t = discsToLine a c t' :=
+    congrArg ((affineLineToChart ≫ pointMap (stdChart k 1 (cond t.fst.down 0 1)).point)
       (genericOver.obj c)) (ha_twist c t.fst t.snd).symm
-  change (F.app c).hom (((oneSub (discTwist epsPow)).app c).hom (.of t)) = 0
-  refine (congrArg (F.app c).hom h_twist).trans ?_
-  refine (_root_.map_sub (F.app c).hom _ _).trans ?_
-  refine (congrArg₂ (· - ·) (discsToLineSubInfty_apply a c t)
-    (discsToLineSubInfty_apply a c t')).trans ?_
-  rw [h_eq, sub_self]
+  exact (discsToLineSubInfty_apply a c t).trans ((congrArg (fun x ↦ FreeAddCommGroup.of x - _)
+    h_eq).trans (discsToLineSubInfty_apply a c t').symm)
 
 /-- A unit `v` gives the point `[1 : v]` of the chart `0` of `ℙ¹`, other than `[1 : 0]`: the map
 from `ℤ[𝔸¹] / ℤ[𝔸¹ ∖ 0]` to the chains of the chart relative to the complement of `[1 : 0]`
@@ -885,6 +886,8 @@ private lemma eq_zero_of_cup_eq_zero_of_isTodaCancellation {B K : AbFunctor Padi
   rw [pullbackAlong_tensorPoint_comp_eq_self x.toTotalH h_unit] at h_vanish
   exact DirectSum.of_injective n (h_vanish.trans (map_zero _).symm)
 
+/-- Multiplying the `epsPow`-twisted Teichmüller coordinate by `1 - mulMu c 1` cancels the
+`epsTilt` twist factor, recovering the untwisted Teichmüller coordinate. -/
 private lemma teichmullerCoordinate_cancel_twist (c : PadicTest)
     (t : monoidAlg ℚ ⟶ tilt.obj c) :
     (1 - mulMu c (1 : genericOver (k := k) |>.obj c)) *
@@ -919,23 +922,6 @@ private lemma teichmullerCoordinate_cancel_twist (c : PadicTest)
       _ = 1 - μ * μ := by ring
       _ = 1 := by rw [h_sq, sub_zero]
   rw [← mul_assoc, h_cancel, one_mul]
-
-/-- The twist fixes the origin of the disc `true`: `1 - twist` kills the map sending the point to
-that origin. -/
-private lemma PerfectLine.origin_comp_oneSub_discTwist_eq_zero [ThePrime p] :
-    origin ⟨true⟩ ≫ oneSub (discTwist (epsPow (p := p))) = 0 := by
-  refine freeAb.hom_ext fun c t ↦ ?_
-  let z : twoDiscs.obj c := ⟨⟨true⟩, ⟨evalZero (tilt.obj c)⟩⟩
-  let z' : twoDiscs.obj c :=
-    ⟨⟨true⟩, ⟨discTwist epsPow ⟨true⟩ ≫ evalZero (tilt.obj c)⟩⟩
-  have ho : ((origin ⟨true⟩).app c).hom (.of t) = .of z := freeAb.desc_of ..
-  have hd : ((oneSub (discTwist epsPow)).app c).hom (.of z) = .of z - .of z' :=
-    freeAb.desc_of ..
-  have hz : z' = z := by
-    exact congrArg (fun w ↦ (⟨⟨true⟩, ⟨w⟩⟩ : twoDiscs.obj c))
-      (charTwist_comp_evalZero ..)
-  change ((oneSub (discTwist epsPow)).app c).hom (((origin ⟨true⟩).app c).hom (.of t)) = 0
-  erw [ho, hd, hz, sub_self]
 
 /-- Let `one : ℤ[disc] → R[1/p]` send every point of the disc to `1`. Then the map from the point to
 `R[1/p]` through the origin of the disc `true` and `one` is a unit for the multiplication of
@@ -982,16 +968,10 @@ private lemma oneSub_discTwist_comp_projFirst_map_eq_zero [ThePrime p] {F : Padi
     (ha : ∀ (c : PadicTest) (i : ULift.{1} Bool) (t : (tilt ⋙ reprBy (monoidAlg ℚ≥0)).obj c),
       a c ⟨discTwist (epsPow (p := p)) i ≫ t.down⟩ = a c t) :
     oneSub (discTwist (epsPow (p := p))) ≫ projFirst ≫ freeAb.map a = 0 := by
-  refine freeAb.hom_ext fun c u ↦ ?_
-  let u' : twoDiscs.obj c := ⟨u.fst, ⟨discTwist epsPow u.fst ≫ u.snd.down⟩⟩
-  have hd : ((oneSub (discTwist epsPow)).app c).hom (.of u) = .of u - .of u' :=
-    freeAb.desc_of ..
-  change ((projFirst ≫ freeAb.map a).app c).hom
-    (((oneSub (discTwist epsPow)).app c).hom (.of u)) = 0
-  erw [hd, _root_.map_sub]
+  refine oneSub_discTwist_comp_eq_zero _ fun c u ↦ ?_
   obtain ⟨⟨_ | _⟩, t⟩ := u
-  · erw [projFirst_comp_map_app_false, sub_zero]
-  · erw [projFirst_comp_map_app_true, projFirst_comp_map_app_true, ha, sub_self]
+  · erw [projFirst_comp_map_app_false]
+  · erw [projFirst_comp_map_app_true, projFirst_comp_map_app_true, ha]
 
 section TorusMap
 
@@ -1148,7 +1128,7 @@ private lemma projSpace.exists_isTodaCancellation_unitsExtClass
   -- of the disc `true`, `f = projFirst ≫ ℤ[a]` and `α` minus `torusMap` read in the units; the last
   -- of its four squares says that `Gm.ofCoord` commutes with `proj`.
   obtain ⟨B, K, j, y, ω, h_toda⟩ := exists_isTodaCancellation (oneSub_comp_gluing epsPow)
-    (origin ⟨true⟩) origin_comp_oneSub_discTwist_eq_zero
+    (origin ⟨true⟩) (origin_comp_oneSub_discTwist_eq_zero epsPow ⟨true⟩)
     ((relFreeAb.shortExact unimodular).2.map_of_exact (restrictAlong _)) shortExact_oneSubMu.2
     (f := projFirst ≫ freeAb.map (A ≫ whiskerRight proj _))
     (α := (-torusMap A hA_inv) ≫ whiskerLeft _ Gm.ofCoord) (κ := κ)
@@ -1252,6 +1232,25 @@ lemma New.Variety.projSpace.pointClass_eq_pointClass_affinePoint {k : Type} [Fie
     _ = aeval 0 (val x') := by simp [val_x, val_x']
     _ = val (affinePoint 0 0) := (val_map (ofHom (aeval 0)) x' _ hx'_eval).symm
 
+open MonoidalCategory in
+/-- Scaling the pull-back of a Hodge class along `(𝟙 X, constMap z)` by `t` agrees with pulling it
+back along `scaledGraph t (𝟙 X) (constMap z)`, because `constMap z` is unchanged by scaling the
+square-zero ideal. -/
+private lemma New.Variety.scale_map_lift_constMap {k : Type} [Field k] {d : ℕ}
+    {X : CommAlg k ⥤ Type 1} (z : X.obj (of k k)) (t : k) (c : HodgeH (freeAb.obj (X ⊗ X)) d) :
+    HodgeH.scale t (HodgeH.map (freeAb.map (lift (𝟙 X) (constMap z))) c) =
+      H.map hodgeCoeff (freeAb.map (scaledGraph t (𝟙 X) (constMap z))) d c := by
+  let g := freeAb.map (lift (𝟙 X) (constMap z))
+  let S := HodgeTest.scaleModule t (HodgeTest.sqZeroExt ⋙ freeAb.obj X)
+  let g' := HodgeTest.sqZeroExt.whiskerLeft g
+  have h_graph : S ≫ g' = freeAb.map (scaledGraph t (𝟙 X) (constMap z)) := by
+    change freeAb.map (HodgeTest.scaleModule t (HodgeTest.sqZeroExt ⋙ X)) ≫
+      freeAb.map (HodgeTest.sqZeroExt.whiskerLeft (lift (𝟙 X) (constMap z))) = _
+    rw [← freeAb.map_comp]
+    congr 1
+  change H.map hodgeCoeff S d (H.map hodgeCoeff g' d c) = _
+  exact (H.map_comp ..).symm.trans (congrArg (fun f ↦ H.map hodgeCoeff f d c) h_graph)
+
 /-- Let `k` be a field of characteristic zero with an embedding in `ℚ̄_p`, and let `X` be a functor
 on `k`-algebras with an atlas of dimension `d` (separated, with finitely many charts, each having
 `d` étale coordinates, that together contain every field-valued point). For a `k`-point `z` of `X`,
@@ -1277,24 +1276,8 @@ lemma New.Variety.hodgeTateMap_pointClass_eq_zero_of_ne {p : ℕ} {k : Type} [Fi
     simp only [sub_zero]
   let x : HodgeH (freeAb.obj X) d := HodgeH.map (freeAb.map (lift (𝟙 X) (constMap z))) δ.baseChange
   have h_scale_eq (t : k) : HodgeH.scale t x = t ^ d • pointClass d z :=
-    by
-      let g := freeAb.map (lift (𝟙 X) (constMap z))
-      let S := HodgeTest.scaleModule t (HodgeTest.sqZeroExt ⋙ freeAb.obj X)
-      let g' := HodgeTest.sqZeroExt.whiskerLeft g
-      have h_graph : S ≫ g' = freeAb.map (scaledGraph t (𝟙 X) (constMap z)) := by
-        change freeAb.map (HodgeTest.scaleModule t (HodgeTest.sqZeroExt ⋙ X)) ≫
-          freeAb.map (HodgeTest.sqZeroExt.whiskerLeft (lift (𝟙 X) (constMap z))) = _
-        rw [← freeAb.map_comp]
-        congr 1
-      have h_scale :
-          HodgeH.scale t x = H.map hodgeCoeff (freeAb.map (scaledGraph t (𝟙 X) (constMap z))) d
-            δ.baseChange := by
-        change H.map hodgeCoeff S d (H.map hodgeCoeff g' d δ.baseChange) = _
-        exact (H.map_comp ..).symm.trans
-          (congrArg (fun f ↦ H.map hodgeCoeff f d δ.baseChange) h_graph)
-      refine h_scale.trans ?_
-      have h_sum := hδ _ _ _ t _ h_coincidence fun w _ ↦ h_jacobian t w
-      exact h_sum.trans (by simp; rfl)
+    (scale_map_lift_constMap z t δ.baseChange).trans <|
+      (hδ _ _ _ t _ h_coincidence fun w _ ↦ h_jacobian t w).trans (by simp; rfl)
   have h_one : hodgeTateMap l x = hodgeTateMap l (pointClass d z) := by
     simpa [hodgeTateMap_scale] using congrArg (hodgeTateMap l) (h_scale_eq 1)
   have h_two : (2 : k) ^ l • hodgeTateMap l (pointClass d z) =

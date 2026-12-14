@@ -60,6 +60,12 @@ lemma natAbs_le_of_isHCParam [Nonempty n] {κ : Φ → ℕ → ℕ} {e : Φ → 
   rw [← Nat.cast_le (α := ℤ), Int.natCast_natAbs]
   exact (isHCParam_iff.mp hl w).abs_le hβ
 
+/-- If `a ≤ b / 2 + m / 2` (integer division) and `b + m - 1` is even, then `2 * a + 1 - m ≤ b`. -/
+private lemma two_mul_add_one_sub_le_of_le_ediv_add_of_even {a b m : ℤ}
+    (h_le : a ≤ b / 2 + m / 2) (h_even : Even (b + m - 1)) : 2 * a + 1 - m ≤ b := by
+  have h_mod : (b + m - 1) % 2 = 0 := Int.even_iff.mp h_even
+  omega
+
 /-- Let each `l w` be a parameter of gap `c` for the signs `s`, and let
 `e w ≤ l w i / 2 + card n / 2` for all `i` (integer divisions). Then `l` is twice the Harish-Chandra
 parameter of a weight with column multiplicities `f` and determinant power `e w + f w (card n)`. The
@@ -72,11 +78,8 @@ lemma exists_isHCParam_of_le {s : n → ℤˣ} (κ : Φ → ℕ → ℕ) {e : Φ
       IsHCParam f (fun w : Φ ↦ e w + f w (Fintype.card n)) l ∧
       ∀ w : Φ, ∀ k > Fintype.card n, f w k = κ w k := by
   -- Combine the upper bound on `e w` with the parity constraint on `l w i` and `card n`.
-  have he (w : Φ) (i : n) : 2 * e w + 1 - Fintype.card n ≤ l w i := by
-    have h_bound := he_le w i
-    have h_even : (l w i + Fintype.card n - 1) % 2 = 0 :=
-      Int.even_iff.mp ((hc w).parity i)
-    omega
+  have he (w : Φ) (i : n) : 2 * e w + 1 - Fintype.card n ≤ l w i :=
+    two_mul_add_one_sub_le_of_le_ediv_add_of_even (he_le w i) ((hc w).parity i)
   choose f h_high hf using fun w ↦
     TauCeti.exists_isDoubledHCParameter_of_le (hc w).injective (hc w).parity (he w) (κ w)
   exact ⟨f, isHCParam_iff.mpr hf, h_high⟩

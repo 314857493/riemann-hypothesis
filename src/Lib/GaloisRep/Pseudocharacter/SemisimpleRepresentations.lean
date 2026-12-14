@@ -16,13 +16,14 @@ import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.LinearAlgebra.Trace.Idempotent
 import TauCeti.RepresentationTheory.Character.OfGL
-import TauCeti.LinearAlgebra.Matrix.Trace.Realization
 public import TauCeti.RepresentationTheory.Character.Twist
 import TauCeti.RepresentationTheory.Continuous.FromCharacter
 public import TauCeti.RepresentationTheory.OfGL
 import TauCeti.RepresentationTheory.Semisimple.CharacterCancellation
+import TauCeti.RepresentationTheory.Semisimple.Restriction
 import TauCeti.RepresentationTheory.Semisimple.SemiprimeSpan
 import TauCeti.RepresentationTheory.Semisimple.TraceForm
+import TauCeti.RepresentationTheory.Semisimplification
 public import Lib.General.NumberTheory.CoefficientRings
 public import Lib.General.LinearAlgebra.MatrixPolynomials
 import Lib.ClassField.Places.DecompositionCompletion
@@ -75,7 +76,6 @@ For a map `ρ : G →* B` into a finite-dimensional algebra, semisimplicity is u
 subgroup as an algebra map out of a product `New.PiMatrix` of matrix algebras. Maps out of such a
 product are compared through the matrix units `New.piMatrixUnit`.
 
-* `New.exists_rep_of_trace`: a tracial form with natural values at the matrix units is a character.
 * `New.IsTraceNondeg.comp`: restriction to a normal subgroup stays semisimple (Clifford).
 -/
 
@@ -111,14 +111,17 @@ factor i and zero elsewhere; a, b default to 0. -/
 abbrev piMatrixUnit (i : Fin m) (a b : Fin (d i) := 0) : PiMatrix k d :=
   Pi.single i (Matrix.single a b 1)
 
+/-- The diagonal matrix units `piMatrixUnit i a a` sum to the identity of `PiMatrix k d`. -/
 lemma sum_piMatrixUnit : ∑ i : Fin m, ∑ a : Fin (d i), (piMatrixUnit i a a : PiMatrix k d) = 1 := by
   -- in the block `i` only the terms of index `i` are left, and they add up to the identity matrix
   funext i
   simp_all [sum_eq_single i, sum_single_one]
 
+omit [DecidableEq n] [DecidableEq N] in
 /-- If `A'` has rank at most that of `A`, then `A' = U' * A * U` for some matrices `U`, `U'`. -/
 lemma exists_mul_mul_eq_of_rank_le {A : Matrix N N k} {A' : Matrix n n k} (h : A'.rank ≤ A.rank) :
     ∃ (U : Matrix N n k) (U' : Matrix n N k), U' * A * U = A' := by
+  classical
   -- The range of `A'` embeds by some `J` in the range of `A`. A lift of `J` through `A` gives `U`,
   -- and a left inverse of `J` gives `U'`.
   let R : Submodule k (N → k) := range A.mulVecLin
@@ -155,51 +158,6 @@ omit [Module.Finite k B] in
 lemma isIdempotentElem_map_piMatrixUnit (f : PiMatrix k d →ₐ[k] B) (i : Fin m) :
     IsIdempotentElem (f (piMatrixUnit i)) :=
   IsIdempotentElem.map (by simp [IsIdempotentElem, ← Pi.single_mul]) f
-
-omit [∀ i, NeZero (d i)] in
-/-- Let `k` have characteristic zero. If `r = f' ∘ s`, where the image of
-`s` spans a finite product of matrix algebras and `f'` is an algebra map to `M_n(k)`, then the
-trace form on the span of `r(G)` is non-degenerate. -/
-lemma IsTraceNondeg.of_span_piMatrix [CharZero k]
-    {s : G → PiMatrix k d} (s_span : span k (Set.range s) = ⊤) (hr : ∀ g : G, f' (s g) = r g) :
-    IsTraceNondeg r := by
-  -- Write `x = f' a`. The left ideal spanned by `a` is spanned by an idempotent `c * a`. Its image
-  -- has trace zero, so it is zero (characteristic zero), and `a` is a multiple of `c * a`.
-  intro x hx h_trace
-  obtain ⟨a, rfl⟩ : ∃ a : PiMatrix k d, f' a = x :=
-    mem_span.1 hx f'.range.toSubmodule (range_subset_iff.2 fun g ↦ ⟨s g, hr g⟩)
-  obtain ⟨c, idem, b, hb⟩ :
-      ∃ c : PiMatrix k d, IsIdempotentElem (c * a) ∧ ∃ b : PiMatrix k d, b * (c * a) = a := by
-    simpa [le_antisymm_iff, mem_span_singleton] using
-      IsSemisimpleRing.ideal_eq_span_idempotent (PiMatrix k d ∙ a)
-  -- The trace of `f' (y * a)` is linear in `y` and vanishes on the spanning family `s`.
-  have trace_zero (y : PiMatrix k d) : (f' (y * a)).trace = 0 := by
-    have h_lin : traceLinearMap n k k ∘ₗ f'.toLinearMap ∘ₗ .mulRight k a = 0 :=
-      LinearMap.ext_on_range s_span fun g ↦ by simp [hr, Matrix.trace_mul_comm _ (f' a), h_trace]
-    simpa using LinearMap.congr_fun h_lin y
-  have idem_zero : f' (c * a) = 0 :=
-    Matrix.IsIdempotentElem.eq_zero_of_trace_eq_zero (idem.map f') (trace_zero c)
-  rw [← hb, map_mul, idem_zero, mul_zero]
-
-/-- Let `k` be an algebraically closed field of characteristic zero, and let `s : G →* PiMatrix k d`
-be a homomorphism into the product ∏_i M_{d_i}(k) of matrix algebras whose image spans the product.
-Let `τ` be a `k`-linear form on the product with `τ (x * y) = τ (y * x)`, taking a natural number
-value on `piMatrixUnit i` (the matrix unit E_00 in factor `i`, zero elsewhere) for each `i`, and
-with `τ 1 = card n`. Then there is a representation `r : G →* GL n k` with trace `τ ∘ s` whose trace
-form is non-degenerate on the span of the `r g`, meaning any `x` in that span with
-`tr (x * r g) = 0` for all `g` is zero. -/
-lemma exists_rep_of_trace [CharZero k]
-    {s : G →* PiMatrix k d} (h_span : span k (Set.range s) = ⊤)
-    (τ : PiMatrix k d →ₗ[k] k) (h_comm : ∀ x y : PiMatrix k d, τ (x * y) = τ (y * x))
-    (h_nat : ∀ i : Fin m, ∃ c : ℕ, τ (piMatrixUnit i) = c) (h_one : τ 1 = Fintype.card n) :
-    ∃ r : G →* GL n k, IsTraceNondeg r ∧ ∀ g : G, (r g).val.trace = τ (s g) := by
-  have h_diag (i : Fin m) (b : Fin (d i)) : ∃ c : ℕ, τ (Pi.single i (Matrix.single b b 1)) = c := by
-    obtain ⟨c, hc⟩ := h_nat i
-    refine ⟨c, ?_⟩
-    have h_swap := h_comm (piMatrixUnit i b 0) (piMatrixUnit i 0 b)
-    simpa [piMatrixUnit, ← single_mul_left, hc] using h_swap
-  obtain ⟨φ, hφ⟩ := τ.exists_algHom_trace_eq_pi_matrix h_comm h_diag h_one
-  exact ⟨.toHomUnits (.comp φ s), .of_span_piMatrix φ h_span (by simp), fun g ↦ by simp [hφ]⟩
 
 /-! ### Intertwiners between algebra maps -/
 
@@ -269,21 +227,15 @@ def HasSemiprimeSpan : Prop := ∀ x ∈ span k (Set.range ρ), (∀ g : G, x * 
 
 /-! ### The Wedderburn decomposition and its consequences -/
 
-/-- The Wedderburn–Artin theorem for the span of `ρ ∘ f`. Let `ρ : G →* B` have semiprime span and
-let `f : H →* G` have normal range. Then `ρ ∘ f = F ∘ s`, where the image of `s` spans a product of
-matrix algebras and the algebra map `F` kills no block of that product. -/
-lemma exists_wedderburn [IsAlgClosed k] (f : H →* G)
-    (h_semiprime : HasSemiprimeSpan k ρ) (h_normal : f.range.Normal) :
-    ∃ (b : ℕ) (d : Fin b → ℕ) (_ : ∀ i : Fin b, NeZero (d i))
-      (s : H →* PiMatrix k d) (F : PiMatrix k d →ₐ[k] B),
-      (∀ i : Fin b, F (piMatrixUnit i) ≠ 0) ∧
-      span k (Set.range s) = ⊤ ∧
-      ∀ g : H, F (s g) = ρ (f g) := by
-  -- The span `A` of `ρ (f H)` is an algebra stable under conjugation by `ρ G`. Its radical is zero,
-  -- so by the Wedderburn–Artin theorem it is a product of matrix algebras.
+/-- If `ρ : G →* B` has semiprime span and `f : H →* G` has normal range, then the `k`-subalgebra
+generated by `ρ ∘ f` is a semisimple ring. -/
+private lemma isSemisimpleRing_adjoin_range_comp (f : H →* G)
+    (h_semiprime : HasSemiprimeSpan k ρ) (h_normal : f.range.Normal)
+    (A_span : (adjoin k (range (ρ.comp f))).toSubmodule = span k (range (ρ.comp f))) :
+    IsSemisimpleRing (adjoin k (range (ρ.comp f))) := by
+  -- The span `A` of `ρ (f H)` is an Artinian algebra stable under conjugation by `ρ G`, so its
+  -- Jacobson radical vanishes.
   let A : Subalgebra k B := adjoin k (range (ρ.comp f))
-  have A_span : A.toSubmodule = span k (range (ρ.comp f)) := by
-    rw [adjoin_eq_span, MonoidHom.mclosure_range, MonoidHom.coe_mrange]
   have A_artinian : IsArtinianRing A := of_finite k A
   let conj (g : G) : B →ₐ[k] B := MulSemiringAction.toAlgHom k B (toConjAct (ρ.toHomUnits g))
   have conj_apply (g y : G) : conj g (ρ y) = ρ (g * y * g⁻¹) := by
@@ -296,20 +248,37 @@ lemma exists_wedderburn [IsAlgClosed k] (f : H →* G)
   let conjA (g : G) : A →+* A := .restrict (conj g) A A (conj_mem g)
   have conjA_surj (g : G) : RingHomSurjective (conjA g⁻¹) :=
     ⟨fun y ↦ ⟨conjA g y, Subtype.ext (show conj g⁻¹ (conj g y.val) = y.val by simp [conj])⟩⟩
-  have radical_zero : Ring.jacobson A = ⊥ := by
-    -- Otherwise the radical contains a minimal left ideal `I`, which it kills (Nakayama).
-    refine (eq_bot_or_exists_atom_le (Ring.jacobson A)).resolve_right fun ⟨I, atom, I_le⟩ ↦ ?_
-    have kills : Ring.jacobson A • I = ⊥ :=
-      atom.lt_iff.1 (FG.of_finite.jacobson_smul_lt atom.ne_bot)
-    refine atom.ne_bot (eq_bot_iff.2 fun x hx ↦ Subtype.ext ?_)
-    have x_mem : x.val ∈ span k (range ρ) :=
-      span_mono (range_comp_subset_range f ρ) (A_span.le x.property)
-    refine h_semiprime x x_mem fun g ↦ ?_
-    -- The conjugate `(ρ g)⁻¹ * x * ρ g` lies in the radical, so it kills `x`: `x * ρ g * x = 0`.
-    have conj_rad : conjA g⁻¹ x ∈ Ring.jacobson A := Ring.le_comap_jacobson (conjA g⁻¹) (I_le hx)
-    have conj_mul : conjA g⁻¹ x * x = 0 := kills.le (smul_mem_smul conj_rad hx)
-    simpa [conjA, conj, units_smul_def, mul_assoc, Subtype.ext_iff] using conj_mul
-  have A_semisimple : IsSemisimpleRing A := isSemisimpleRing_iff_jacobson.2 radical_zero
+  refine isSemisimpleRing_iff_jacobson.2 ?_
+  -- Otherwise the radical contains a minimal left ideal `I`, which it kills (Nakayama).
+  refine (eq_bot_or_exists_atom_le (Ring.jacobson A)).resolve_right fun ⟨I, atom, I_le⟩ ↦ ?_
+  have kills : Ring.jacobson A • I = ⊥ :=
+    atom.lt_iff.1 (FG.of_finite.jacobson_smul_lt atom.ne_bot)
+  refine atom.ne_bot (eq_bot_iff.2 fun x hx ↦ Subtype.ext ?_)
+  have x_mem : x.val ∈ span k (range ρ) :=
+    span_mono (range_comp_subset_range f ρ) (A_span.le x.property)
+  refine h_semiprime x x_mem fun g ↦ ?_
+  -- The conjugate `(ρ g)⁻¹ * x * ρ g` lies in the radical, so it kills `x`: `x * ρ g * x = 0`.
+  have conj_rad : conjA g⁻¹ x ∈ Ring.jacobson A := Ring.le_comap_jacobson (conjA g⁻¹) (I_le hx)
+  have conj_mul : conjA g⁻¹ x * x = 0 := kills.le (smul_mem_smul conj_rad hx)
+  simpa [conjA, conj, units_smul_def, mul_assoc, Subtype.ext_iff] using conj_mul
+
+/-- The Wedderburn–Artin theorem for the span of `ρ ∘ f`. Let `ρ : G →* B` have semiprime span and
+let `f : H →* G` have normal range. Then `ρ ∘ f = F ∘ s`, where the image of `s` spans a product of
+matrix algebras and the algebra map `F` kills no block of that product. -/
+lemma exists_wedderburn [IsAlgClosed k] (f : H →* G)
+    (h_semiprime : HasSemiprimeSpan k ρ) (h_normal : f.range.Normal) :
+    ∃ (b : ℕ) (d : Fin b → ℕ) (_ : ∀ i : Fin b, NeZero (d i))
+      (s : H →* PiMatrix k d) (F : PiMatrix k d →ₐ[k] B),
+      (∀ i : Fin b, F (piMatrixUnit i) ≠ 0) ∧
+      span k (Set.range s) = ⊤ ∧
+      ∀ g : H, F (s g) = ρ (f g) := by
+  -- The span `A` of `ρ (f H)` is a semisimple algebra, so by the Wedderburn–Artin theorem it is a
+  -- product of matrix algebras.
+  let A : Subalgebra k B := adjoin k (range (ρ.comp f))
+  have A_span : A.toSubmodule = span k (range (ρ.comp f)) := by
+    rw [adjoin_eq_span, MonoidHom.mclosure_range, MonoidHom.coe_mrange]
+  have A_semisimple : IsSemisimpleRing A :=
+    isSemisimpleRing_adjoin_range_comp ρ f h_semiprime h_normal A_span
   obtain ⟨b, d, hd, ⟨e⟩⟩ := IsSemisimpleRing.exists_algEquiv_pi_matrix_of_isAlgClosed k A
   -- the same isomorphism, for the instances of `PiMatrix k d`
   replace e : A ≃ₐ[k] PiMatrix k d := by convert! e
@@ -347,17 +316,12 @@ lemma isTraceNondeg_iff_ofGL (r : G →* GL n k) :
   have hrg (g : G) : e (r g).val = Representation.ofGL r g := by rw [Representation.ofGL_apply]; rfl
   have hrange : range (Representation.ofGL r) = e.toLinearMap '' range fun g : G ↦ (r g).val := by
     rw [← Set.range_comp]; congr 1; exact funext fun g ↦ (hrg g).symm
-  refine ⟨fun hr f hf htr ↦ e.symm.injective <| (map_zero e.symm).symm ▸ hr _
-    (by
-      simpa [hrange, Set.image_image] using
-        apply_mem_span_image_of_mem_span e.symm.toLinearMap hf)
-    fun g ↦ ?_, fun hr x hx htr ↦ e.injective <| (map_zero e).symm ▸ hr _
-    (by simpa [hrange] using apply_mem_span_image_of_mem_span e.toLinearMap hx) fun g ↦ ?_⟩
-  · have hmul : e (e.symm f * (r g).val) = f * Representation.ofGL r g := by
-      rw [map_mul, e.apply_symm_apply, hrg]
-    exact (Matrix.trace_toLin'_eq _).symm.trans (hmul ▸ htr g)
-  · rw [← hrg, ← map_mul]
-    exact (Matrix.trace_toLin'_eq _).trans (htr g)
+  -- Pull the endomorphism criterion back along the matrix algebra equivalence.
+  have htrace (x : Matrix n n k) : LinearMap.trace k (n → k) (e x) = x.trace :=
+    Matrix.trace_toLin'_eq x
+  rw [hrange, ← Submodule.map_span, e.surjective.forall]
+  simp only [IsTraceNondeg, Submodule.mem_map, AlgEquiv.toLinearMap_apply, e.injective.eq_iff,
+    exists_eq_right, ← hrg, ← map_mul, htrace, map_eq_zero_iff e e.injective]
 
 /-- Over a field of characteristic zero, the trace pairing on the span of a matrix
 representation is nondegenerate exactly when the associated linear representation is semisimple. -/
@@ -375,16 +339,22 @@ lemma isTraceNondeg_iff_isSemisimpleRepresentation [CharZero k] (r : G →* GL n
 
 variable {r : G →* GL n k} [Ring B] [Group H] [Algebra k B] [Module.Finite k B] (ρ : G →* B)
 
-variable [IsAlgClosed k] in
-/-- Clifford's theorem for the trace form. Let `k` be algebraically closed of characteristic zero.
-If the trace form of `r : G →* GL n k` is non-degenerate and `f : H →* G` has normal range, then
-the trace form of `r ∘ f` is non-degenerate. -/
+/-- Clifford's theorem for the trace form. Over a field of characteristic zero, if the trace form
+of `r : G →* GL n k` is non-degenerate and `f : H →* G` has normal range, then the trace form of
+`r ∘ f` is non-degenerate. -/
 lemma IsTraceNondeg.comp [CharZero k]
     (h : IsTraceNondeg r) (f : H →* G) (h_normal : f.range.Normal) :
     IsTraceNondeg (r.comp f) := by
-  -- the span of `r (f H)` is the image of a product of matrix algebras
-  obtain ⟨b, d, _, s, F, -, s_span, hF⟩ := exists_wedderburn _ f h.hasSemiprimeSpan h_normal
-  exact of_span_piMatrix F s_span hF
+  let σ := Representation.ofGL r
+  have : σ.IsSemisimpleRepresentation := (isTraceNondeg_iff_isSemisimpleRepresentation r).1 h
+  have h_restrict := σ.isSemisimpleRepresentation_comp_subtype f.range
+  have h_comp : Representation.IsSemisimpleRepresentation
+      ((σ.comp f.range.subtype).comp f.rangeRestrict) :=
+    (MonoidHom.isSemisimpleRepresentation_comp_surjective_iff _ f.rangeRestrict_surjective _).2
+      h_restrict
+  have h_rep : Representation.ofGL (r.comp f) = (σ.comp f.range.subtype).comp f.rangeRestrict :=
+    MonoidHom.ext fun g ↦ by simp [σ, Representation.ofGL_apply]
+  exact (isTraceNondeg_iff_isSemisimpleRepresentation (r.comp f)).2 (h_rep ▸ h_comp)
 
 /-- Brauer–Nesbitt in the form used here: over a field `k` of characteristic
 `0`, let `r` have non-degenerate trace form, `ρ : G →* B` into a finite-dimensional algebra have
@@ -399,11 +369,13 @@ lemma IsTraceNondeg.exists_conj_of_trace_eq [CharZero k]
 
 /-! ### Continuity -/
 
-/-- Let k be a field with a ring topology. Let r be a representation of a topological group into
-GL_n(k) whose trace form is non-degenerate on the span of its image. If the trace of r is
-continuous, then r is continuous. -/
-lemma IsTraceNondeg.continuous_of_trace [TopologicalSpace k] [IsTopologicalRing k]
-    [TopologicalSpace G] [IsTopologicalGroup G] (h : IsTraceNondeg r)
+/-- Let addition and multiplication by fixed scalars be continuous on the field `k`. Suppose
+right translations and inversion are continuous on `G`. If a representation `r : G →* GL n k`
+has nondegenerate trace form on the span of its image and continuous trace, then it is
+continuous. -/
+lemma IsTraceNondeg.continuous_of_trace [TopologicalSpace k] [ContinuousAdd k]
+    [ContinuousConstSMul k k] [TopologicalSpace G] [ContinuousConstSMul Gᵐᵒᵖ G] [ContinuousInv G]
+    (h : IsTraceNondeg r)
     (h_trace : Continuous fun g : G ↦ (r g).val.trace) :
     Continuous r := by
   have hofGL : ((coeHom ((n → k) →ₗ[k] n → k)).comp
@@ -422,8 +394,9 @@ end SemisimpleReps
 
 * `New.twistByChar`, `New.IsTraceNondeg.twist`: the twist by a character, which keeps nondegeneracy.
 
-`New.IsTraceNondeg.exists_cancel_chars` obtains a subrepresentation with the common character from
-Tau Ceti's cancellation theorem, then chooses coordinates of the specified dimension.
+`New.IsTraceNondeg.exists_cancel_chars` applies Tau Ceti's cancellation theorem to the
+semisimplification of the first representation, then chooses coordinates for the subrepresentation
+with the common character.
 -/
 
 section CharacterCancellation
@@ -454,23 +427,23 @@ lemma New.IsTraceNondeg.twist {R : G →* GL m k} (h : IsTraceNondeg R) (μ : G 
     ← isTraceNondeg_iff_ofGL]
   exact h
 
-/-- Cancellation of characters over a field of characteristic `0`. Let `r 0`,
-`r 1` of dimension `card n + card t` have nondegenerate trace form, and let no character `ψ 0 i`
-equal a `ψ 1 j`. If `tr (r i) - ∑ j, ψ i j` is the same function `T` for `i = 0, 1`, then `T` is
-the trace of some `s` of dimension `card n` with nondegenerate trace form. -/
+/-- Cancellation of characters over a field of characteristic `0`. Let `r 0` and `r 1` have
+dimension `card n + card t`, and let no character `ψ 0 i` equal a `ψ 1 j`. If
+`tr (r i) - ∑ j, ψ i j` is the same function `T` for `i = 0, 1`, then `T` is the trace of some `s`
+of dimension `card n` with nondegenerate trace form. -/
 lemma New.IsTraceNondeg.exists_cancel_chars [DecidableEq n] [CharZero k]
     (h_card : card m = card n + card t) {r : Fin 2 → G →* GL m k}
-    (h_nondeg : ∀ i : Fin 2, IsTraceNondeg (r i))
     {ψ : Fin 2 → t → G →* kˣ} (h_ne : ∀ i j : t, ψ 0 i ≠ ψ 1 j) {T : G → k}
     (h_trace : ∀ (i : Fin 2) (g : G), (r i g).val.trace = T g + ∑ j : t, (ψ i j g).val) :
     ∃ s : G →* GL n k, IsTraceNondeg s ∧ ∀ g : G, T g = (s g).val.trace := by
-  have := (isTraceNondeg_iff_isSemisimpleRepresentation (r 0)).1 (h_nondeg 0)
+  let ρ := Representation.ofGL (r 0)
   obtain ⟨σ, hσ, hdim, hχ⟩ := Representation.exists_subrepresentation_character_eq_sub_sum
-    (ρ₀ := Representation.ofGL (r 0)) (ρ₁ := Representation.ofGL (r 1)) h_ne
-    (fun g ↦ by simp [h_trace])
+    (ρ₀ := ρ.semisimplification) (ρ₁ := Representation.ofGL (r 1)) h_ne
+    (fun g ↦ by simp [ρ, h_trace])
   -- Put the subrepresentation with character `T` in coordinates indexed by `n`.
   let e : σ.toSubmodule ≃ₗ[k] (n → k) := LinearEquiv.ofFinrankEq _ _ (by
-    simp only [Module.finrank_fintype_fun_eq_card] at hdim ⊢
+    simp only [Representation.finrank_semisimplification,
+      Module.finrank_fintype_fun_eq_card] at hdim ⊢
     omega)
   let action : Representation k G (n → k) := (e.conjAlgEquiv k).toMonoidHom.comp σ.toRepresentation
   have equiv : σ.toRepresentation.Equiv action := .mk e fun g ↦ by
@@ -482,7 +455,7 @@ lemma New.IsTraceNondeg.exists_cancel_chars [DecidableEq n] [CharZero k]
   · rw [hs]
     exact equiv.toIntertwiningMap.isSemisimpleRepresentation_of_surjective
       equiv.toLinearEquiv.surjective
-  · calc T g = (Representation.ofGL (r 0)).character g - ∑ j : t, (ψ 0 j g).val := by simp [h_trace]
+  · calc T g = ρ.semisimplification.character g - ∑ j : t, (ψ 0 j g).val := by simp [ρ, h_trace]
          _ = σ.toRepresentation.character g := (hχ g).symm
          _ = action.character g := congrFun (Representation.char_iso equiv) g
          _ = (s g).val.trace := by rw [← hs, Representation.character_ofGL_apply]
@@ -518,13 +491,12 @@ variable {r : G →* GL n (PadicAlgCl ℓ)} {u : G →* Matrix n n O}
 image of that of `u g` under the inclusion `O.val.val` of `O` into `ℚ̄_ℓ`. -/
 lemma Selmer.IsLatticeIn.charpoly_eq_map (h_lattice : IsLatticeIn r u) (g : G) :
     (r g).val.charpoly = (u g).charpoly.map O.val.val := by
-  obtain ⟨P, hP⟩ : ∃ P : GL n (PadicAlgCl ℓ), ∀ g : G, ↑(P⁻¹ * r g * P) = (u g).map O.val.val :=
-    h_lattice
+  obtain ⟨P, hP⟩ := h_lattice
+  rw [← charpoly_map]
+  change _ = ((u g).map O.val.val).charpoly
+  rw [← hP g]
   -- Conjugation by `P` does not change the characteristic polynomial.
-  have h_conj : (↑(P⁻¹ * r g * P) : Matrix n n (PadicAlgCl ℓ)).charpoly = (r g).val.charpoly := by
-    rw [Units.val_mul, Units.val_mul, coe_units_inv, charpoly_units_conj']
-  rw [← h_conj, hP g]
-  simpa using charpoly_map (u g) (O.val.val : O.val →+* PadicAlgCl ℓ)
+  rw [Units.val_mul, Units.val_mul, coe_units_inv, charpoly_units_conj']
 
 /-- Conjugate a continuous representation `r : G →* GL n (PadicAlgCl ℓ)` on a compact
 group `G` via Auerbach's lemma to an equivalent continuous representation `s` whose matrix
@@ -561,11 +533,22 @@ private lemma exists_conj_continuous_norm_le_one {ℓ : ℕ} [Fact ℓ.Prime] {G
   have hs_norm (g : G) (p : n × n) : ‖s g p.fst p.snd‖ ≤ 1 := by
     -- the entry is the value of the form `forms ⟨(c p.fst).fst, (c p.fst).snd * g⟩` at `z p.snd`
     simpa [forms] using! h_norm ⟨(c p.fst).fst, (c p.fst).snd * g⟩ p.snd
-  have hs_cont (p : n × n) : Continuous fun g : G ↦ s g p.fst p.snd := by
-    suffices Continuous fun g : G ↦ (P.val * (r g).val * (P⁻¹).val) p.fst p.snd by
-      simpa [s] using this
+  have hs : Continuous s := by
+    change Continuous fun g ↦ P * r g * P⁻¹
     fun_prop
-  refine ⟨s, P⁻¹, fun g ↦ by simp [s, MulAut.conj_apply, mul_assoc], hs_norm, hs_cont⟩
+  refine ⟨s, P⁻¹, fun g ↦ by simp [s, MulAut.conj_apply, mul_assoc], hs_norm, fun p ↦ by fun_prop⟩
+
+/-- Every element of `PadicAlgCl ℓ` lying in the closure of a set `D` belongs to the subfield
+generated over `ℚ_[ℓ]` by a finite subset of `D`. -/
+private lemma exists_finset_mem_adjoin_of_mem_closure {D : Set (PadicAlgCl ℓ)}
+    {y : PadicAlgCl ℓ} (hy : y ∈ closure D) :
+    ∃ S : Finset (PadicAlgCl ℓ), ↑S ⊆ D ∧ y ∈ adjoin ℚ_[ℓ] (S : Set (PadicAlgCl ℓ)) := by
+  -- Any automorphism fixing `D` fixes its closure, hence fixes `y`; finitely many generators
+  -- then suffice.
+  refine exists_finset_of_mem_adjoin
+    ((InfiniteGalois.fixedField_fixingSubgroup _).le fun σ ↦ ?_)
+  exact EqOn.closure (fun z hz ↦ σ.prop ⟨z, subset_adjoin ℚ_[ℓ] _ hz⟩) (by fun_prop) continuous_id
+    hy
 
 /-- For a finite family of continuous functions `f : ι → X → PadicAlgCl ℓ` on a nonempty compact
 Baire space `X` whose values have norm at most `1`, there is a coefficient ring `O₀ : CoeffRing ℓ`
@@ -574,27 +557,25 @@ private lemma exists_nonempty_interior_mem_coeffRing {X ι : Type*} [Topological
     [Nonempty X] [CompactSpace X] [BaireSpace X] [Fintype ι] (f : ι → X → PadicAlgCl ℓ)
     (hf_norm : ∀ (x : X) (p : ι), ‖f p x‖ ≤ 1) (hf_cont : ∀ p : ι, Continuous (f p)) :
     ∃ O₀ : CoeffRing ℓ, (interior {x : X | ∀ p : ι, f p x ∈ O₀.val}).Nonempty := by
-  -- The values of each `f p` lie in the closure of a countable set `D p`, hence in the field that
-  -- `D p` generates, as what fixes `D p` fixes its closure; finitely many generators suffice.
-  choose D hD_count hD_dense using fun p : ι ↦ (isCompact_range (hf_cont p)).isSeparable
+  -- The union of the compact images has a countable dense subset. Finitely many elements
+  -- of this subset suffice to generate a subfield containing any given value.
+  have h_ranges : IsCompact (⋃ p : ι, Set.range (f p)) :=
+    isCompact_iUnion fun p ↦ isCompact_range (hf_cont p)
+  obtain ⟨D, hD_count, hD_dense⟩ := h_ranges.isSeparable
   have h_gen (x : X) (p : ι) : ∃ S : Finset (PadicAlgCl ℓ),
-      ↑S ⊆ D p ∧ f p x ∈ adjoin ℚ_[ℓ] (S : Set (PadicAlgCl ℓ)) := by
-    refine exists_finset_of_mem_adjoin
-      ((InfiniteGalois.fixedField_fixingSubgroup _).le fun σ ↦ ?_)
-    -- `σ` fixes `D p`, hence its closure, which contains `f p x`.
-    exact EqOn.closure (fun y hy ↦ σ.prop ⟨y, subset_adjoin ℚ_[ℓ] _ hy⟩) (by fun_prop) continuous_id
-      (hD_dense p ⟨x, rfl⟩)
+      ↑S ⊆ D ∧ f p x ∈ adjoin ℚ_[ℓ] (S : Set (PadicAlgCl ℓ)) :=
+    exists_finset_mem_adjoin_of_mem_closure (hD_dense (mem_iUnion_of_mem p ⟨x, rfl⟩))
   have h_coeff (S : Finset (PadicAlgCl ℓ)) : ∃ R : CoeffRing ℓ,
       ∀ y ∈ adjoin ℚ_[ℓ] (S : Set (PadicAlgCl ℓ)), ‖y‖ ≤ 1 → y ∈ R.val :=
     CoeffRing.exists_mem_of_mem_adjoin S
   choose R hR using h_coeff
-  -- Baire: `X` is the union of countably many closed sets `Z m`, one for each choice `m` of finite
-  -- subsets of the `D p`.
-  let I (p : ι) : Set (Finset (PadicAlgCl ℓ)) := {S : Finset (PadicAlgCl ℓ) | ↑S ⊆ D p}
-  have h_count (p : ι) : Countable (I p) := by
-    simpa using (countable_ofPred_finite_subset (hD_count p)).preimage Finset.coe_injective
-  let Z (m : ∀ p, I p) : Set X := ⋂ p : ι, {x | f p x ∈ (R (m p)).val}
-  have hZ_closed (m : ∀ p, I p) : IsClosed (Z m) := isClosed_iInter fun p ↦
+  -- Baire: `X` is the union of countably many closed sets `Z m`, one for each choice `m` of a
+  -- finite subset of `D` for each function.
+  let I : Set (Finset (PadicAlgCl ℓ)) := {S | ↑S ⊆ D}
+  have : Countable I := by
+    simpa using (countable_ofPred_finite_subset hD_count).preimage Finset.coe_injective
+  let Z (m : ι → I) : Set X := ⋂ p : ι, {x | f p x ∈ (R (m p)).val}
+  have hZ_closed (m : ι → I) : IsClosed (Z m) := isClosed_iInter fun p ↦
     -- `R (m p)` is compact, hence closed; `Z m` is an intersection of preimages of it.
     .preimage (hf_cont p) <| by
       simpa using (isCompact_range (X := R (m p)) continuous_subtypeVal).isClosed
@@ -610,7 +591,9 @@ private lemma exists_nonempty_interior_mem_coeffRing {X ι : Type*} [Topological
 /-- A continuous representation `r : G →* GL n ℚ̄_ℓ` of a compact group `G` has a lattice over
 every large enough coefficient ring: for all `O` in `CoeffRing ℓ` that contain some fixed one,
 there is a representation `u` with entries in `O` that is a lattice in `r`
-(`Selmer.IsLatticeIn r u`, that is, `u` is conjugate to `r` in `GL n ℚ̄_ℓ`). -/
+(`Selmer.IsLatticeIn r u`, that is, `u` is conjugate to `r` in `GL n ℚ̄_ℓ`).
+
+This generalizes [Conrad, *Compact subgroups of GL_n(ℚ̄_p)* (Theorem 1)][conrad-glnqpbar]. -/
 lemma eventually_exists_isLatticeIn [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
     (hr : Continuous r) :
     ∀ᶠ O : CoeffRing ℓ in atTop, ∃ u : G →* Matrix n n O, Selmer.IsLatticeIn r u := by

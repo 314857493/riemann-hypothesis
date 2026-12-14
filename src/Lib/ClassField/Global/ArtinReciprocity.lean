@@ -131,12 +131,11 @@ lemma map_eq_one_iff_pos {M : Type*} [Monoid M] (F : ℚˣ →* M)
         .mk0 x.val.num.natAbs (Nat.cast_ne_zero.mpr (Int.natAbs_ne_zero.mpr
           (Rat.num_ne_zero.mpr x.ne_zero))) := by
     apply Units.ext
-    rw [Units.val_mul, Units.val_mk0, Rat.mul_den_eq_num, Units.val_mul, Units.val_mk0]
+    rw [Units.val_mul, Units.val_mk0, Rat.mul_den_eq_num, Units.val_mul, Units.val_mk0,
+      Nat.cast_natAbs]
     split_ifs with hx
-    · rw [Units.val_one, one_mul, ← Int.cast_natCast,
-        Int.natAbs_of_nonneg (Rat.num_pos.mpr hx).le]
-    · rw [Units.val_neg, Units.val_one, neg_one_mul, ← Int.cast_natCast, ← Int.cast_neg,
-        Int.ofNat_natAbs_of_nonpos (Rat.num_nonpos.mpr (le_of_not_gt hx)), neg_neg]
+    · simp [abs_of_nonneg (Rat.num_pos.mpr hx).le]
+    · simp [abs_of_nonpos (Rat.num_nonpos.mpr (le_of_not_gt hx))]
   have h_val : F x = F (if 0 < x.val then 1 else -1) := by
     simpa only [F.map_mul, h_nat, mul_one] using congrArg F h_sign
   simp [h_val, apply_ite F, h_neg]
@@ -241,6 +240,18 @@ section Cyclotomic
 variable {q : ℕ} [P : Fact q.Prime] (hq : Fact (2 < q))
 include P hq
 
+/-- For an odd prime `q` and a character `ξ` cutting out the `q`-th roots of unity over `ℚ`, the
+local Artin symbol of `q` at any place `v` of `ℚ` is killed by `ξ`, because `q` is the norm of
+`ζ - 1` from the cyclotomic field `ℚ(μ_q)`. -/
+private lemma abelianLift_artinAt_prime_eq_one {ξ : QZChar Gal(Ω/ℚ)} (hξ : ker ξ = cycloGalGroup q)
+    (v : FinPlace ℚ) (h0 : (q : ℚ) ≠ 0) :
+    abelianLift ξ (artinAt Gal(Ω/ℚ) v (ideleAt v (principalIdele (.mk0 q h0)))) = 1 := by
+  obtain ⟨z, hz⟩ : ∃ z : fixedFieldOf (K := ℚ) (Ω := Ω) (ker ξ), norm ℚ z = q := by
+    rw [hξ]
+    exact ⟨_,
+      norm_zeta_sub_one_of_prime_ne_two _ (cyclotomic.irreducible_rat P.out.pos) hq.out.ne'⟩
+  exact abelianLift_artinAt_eq_one_of_mem_closure (subset_closure ⟨z, congrArg _ hz⟩)
+
 /-- For an odd prime `q`, the character cutting out the `q`-th roots of unity over `ℚ`
 kills the global Artin symbol of a rational number exactly when the number is positive. -/
 private lemma artin_reciprocity_cyclotomic_rat :
@@ -287,11 +298,7 @@ private lemma artin_reciprocity_cyclotomic_rat :
     rw [h_two w (.mk0 _ h0) hp_unit]
     obtain rfl | hw := eq_or_ne w v
     · -- `q` is the norm of `ζ - 1` from the field cut out by `ξ`, so its symbol vanishes.
-      obtain ⟨z, hz⟩ : ∃ z : fixedFieldOf (K := ℚ) (Ω := Ω) (ker ξ), norm ℚ z = w.q := by
-        rw [hξ]
-        exact ⟨_,
-          norm_zeta_sub_one_of_prime_ne_two _ (cyclotomic.irreducible_rat hp.pos) hq.out.ne'⟩
-      simpa using abelianLift_artinAt_eq_one_of_mem_closure (subset_closure ⟨z, congrArg _ hz⟩)
+      simpa [Floc] using abelianLift_artinAt_prime_eq_one hq hξ w h0
     · -- For `p ≠ q` the symbol at `v` is `ξ` of a Frobenius at `p`, that at `w` its inverse.
       have h_cyc : (w.q : ℤ) = (cyclotomicCharMod Ω v.q (σ w)).val := by
         simp [(hσ w).cyclotomicCharMod_eq (hq_val' w hw)]
@@ -481,6 +488,32 @@ private noncomputable def QZChar.coprimeOrderSubgroup (g : Γ) (n l : ℕ) : Add
   (Submodule.torsion' ℤ QZ primeToL).toAddSubgroup.comap
     (.mk' (fun χ : QZChar Γ ↦ n • χ.val g) (by simp))
 
+/-- The subgroup of reciprocity characters `χ ∈ reciprocityChars K` for which `n • χ g` has order
+prime to `l`. -/
+private noncomputable abbrev reciprocityCoprimeOrderSubgroup (g : Γ) (n l : ℕ) :
+    AddSubgroup (reciprocityChars (Γ := Γ) K) :=
+  (QZChar.coprimeOrderSubgroup g n l).addSubgroupOf (reciprocityChars K)
+
+/-- For a place `v` of `K`, a Frobenius element `σ` at `v`, a prime `l`, and `n ≠ 0`, the subgroup
+`reciprocityCoprimeOrderSubgroup σ n l` has infinite index (`index = 0`) in
+`reciprocityChars K`. -/
+private lemma index_coprimeOrderSubgroup_addSubgroupOf_reciprocityChars
+    {v : FinPlace K} {σ : Γ} (hσ : IsFrob (placeOver v) v.q σ)
+    {n l : ℕ} (hn : n ≠ 0) (hl : l.Prime) :
+    (reciprocityCoprimeOrderSubgroup (K := K) σ n l).index = 0 := by
+  by_contra h0
+  obtain ⟨χ, hχ, h_ne⟩ :=
+    exists_reciprocity_character v.isPlaceOver_placeOver hσ hl (mul_ne_zero hn h0)
+  have hχ_mem : χ ∈ reciprocityChars K := AddSubgroup.mem_iInf.mpr hχ
+  -- A multiple of `χ` by the index lies in the subgroup, which contradicts Artin's lemma.
+  obtain ⟨⟨a, ha⟩, h_zero⟩ :=
+    (reciprocityCoprimeOrderSubgroup (K := K) σ n l).nsmul_index_mem ⟨χ, hχ_mem⟩
+  have h_zero' :
+      a • (n * (reciprocityCoprimeOrderSubgroup (K := K) σ n l).index) • χ.val σ = 0 := by
+    rw [mul_smul]
+    exact h_zero
+  exact h_ne a ha h_zero'
+
 /-- Given local symbols `s v` that are trivial outside finitely many places, there is a single
 character satisfying reciprocity such that, at each `v` and each prime `l ∣ orderOf (s v)`,
 `orderOf (s v) • χ (σ v)` has order divisible by `l`. -/
@@ -497,22 +530,13 @@ private lemma exists_reciprocity_character_for_local_orders
   have mem_G (χ : QZChar Γ) : χ ∈ G ↔ ∀ y : Kˣ, abelianLift χ (artinMap Γ (principalIdele y)) = 1 :=
     AddSubgroup.mem_iInf
   let H (i : Σ _ : FinPlace K, ℕ) : AddSubgroup G :=
-    (QZChar.coprimeOrderSubgroup (σ i.fst) (n i.fst) i.snd).addSubgroupOf G
+    reciprocityCoprimeOrderSubgroup (σ i.fst) (n i.fst) i.snd
   have mem_H (v : FinPlace K) (l : ℕ) (χ : G) :
       χ ∈ H ⟨v, l⟩ ↔ ∃ a : ℕ, l.Coprime a ∧ a • n v • ((χ : QZChar Γ) : Γ → QZ) (σ v) = 0 :=
     ⟨fun ⟨a, ha⟩ ↦ ⟨a.val, a.prop, ha⟩, fun ⟨a, ha, h0⟩ ↦ ⟨⟨a, ha⟩, h0⟩⟩
   -- By Artin's lemma these subgroups have infinite index.
-  have h_index (v : FinPlace K) (l : ℕ) (hl : l.Prime) : (H ⟨v, l⟩).index = 0 := by
-    by_contra h0
-    obtain ⟨χ, hχ, h_ne⟩ :=
-      exists_reciprocity_character v.isPlaceOver_placeOver (hσ v) hl (mul_ne_zero (hn v) h0)
-    -- A multiple of `χ` by the index lies in `H ⟨v, l⟩`, which contradicts Artin's lemma.
-    obtain ⟨a, ha, h_zero⟩ :=
-      (mem_H v l _).mp ((H ⟨v, l⟩).nsmul_index_mem (⟨χ, (mem_G χ).mpr hχ⟩ : G))
-    have h_zero' : a • (n v * (H ⟨v, l⟩).index) • χ.val (σ v) = 0 := by
-      rw [mul_smul]
-      exact h_zero
-    exact h_ne a ha h_zero'
+  have h_index (v : FinPlace K) (l : ℕ) (hl : l.Prime) : (H ⟨v, l⟩).index = 0 :=
+    index_coprimeOrderSubgroup_addSubgroupOf_reciprocityChars (hσ v) (hn v) hl
   -- Finitely many subgroups of infinite index do not cover `G`.
   obtain ⟨χ, hχ⟩ : ∃ χ : G, ∀ (v : FinPlace K) (l : ℕ), l.Prime → l ∣ n v → χ ∉ H ⟨v, l⟩ := by
     by_contra! h_cover
@@ -569,7 +593,10 @@ lemma artin_reciprocity {ξ : QZChar Γ} {x : Kˣ} (U : OpenSubgroup Γ)
     _ = 1 := h_law y
 
 /-- Artin reciprocity: if χ kills all complex conjugations, then χ kills the Artin image of the
-principal finite idele of every x ∈ K^×, whatever the signs of x at the real places. -/
+principal finite idele of every x ∈ K^×, whatever the signs of x at the real places.
+
+This is a special case of [Milne, *Class Field Theory*
+(Chapter VII, Theorem 8.1(a))][milne-cft2020]. -/
 lemma abelianLift_artinMap_principalIdele_eq_one (χ : ↥(QZChar Γ)) (x : Kˣ)
     (h : ∀ c : Γ, IsComplexConj c → χ.val c = 0) :
     abelianLift χ (artinMap Γ (principalIdele x)) = 1 :=
@@ -580,7 +607,10 @@ lemma abelianLift_artinMap_principalIdele_eq_one (χ : ↥(QZChar Γ)) (x : Kˣ)
 idele is trivial.
 
 This is a case of Artin's global reciprocity law (triviality on principal ideles), for totally
-positive elements and the map on finite ideles. -/
+positive elements and the map on finite ideles.
+
+This is a special case of [Milne, *Class Field Theory*
+(Chapter VII, Theorem 8.1(a))][milne-cft2020]. -/
 lemma artinMap_principalIdele_eq_one_of_isTotallyPositive {x : Kˣ} (h : IsTotallyPositive x.val) :
     artinMap Γ (principalIdele x) = 1 := by
   refine abelianization_ext fun χ ↦ ?_

@@ -107,12 +107,10 @@ def twiceBlockEntry (n p : ℕ) : ℤ := n - 1 - 2 * p
 
 /-- The entries of the block `[n]` have sum `0`. -/
 lemma sum_twiceBlockEntry (n : ℕ) : ∑ p ∈ range n, twiceBlockEntry n p = 0 := by
-  have h_gauss : (∑ p ∈ range n, (p : ℤ)) * 2 = n * (n - 1) := by
-    induction n with
-    | zero => simp
-    | succ n ih => grind [sum_range_succ]
-  simp only [twiceBlockEntry, sum_sub_distrib, sum_const, card_range, ← mul_sum, nsmul_eq_mul]
-  linarith
+  obtain _ | n := n
+  · simp
+  simpa [twiceBlockEntry, sum_sub_distrib, ← sum_mul, sub_eq_zero, mul_comm (2 : ℤ)] using
+    congrArg (Nat.cast : ℕ → ℤ) (sum_range_id_mul_two (n + 1)).symm
 
 namespace Data
 
@@ -128,19 +126,24 @@ lemma n_succ (j : ℕ) : D.n (j + 1) = D.n j + (D.t + 1) := by grind [n]
 /-- Every rank `D.n j` is at least `D.k`. -/
 lemma k_le_n (j : ℕ) : D.k ≤ D.n j := by simp [n]
 
+/-- Every rank `D.n j` is positive. -/
 lemma n_pos (j : ℕ) : 0 < D.n j := D.k_pos.trans_le (D.k_le_n j)
 
 /-- Each rank `n_j = k + j (t + 1)` is even, as `k` is even and `t` is odd. -/
 lemma n_even (j : ℕ) : Even (D.n j) := D.k_even.add (D.t_odd.add_one.mul_left j)
 
+/-- Increasing the lift index by `i` adds `i * D.gap` to `D.liftWeight j τ`. -/
 lemma liftWeight_add (j : ℕ) (τ : D.Φ) (i : ℕ) :
     D.liftWeight (j + i) τ = D.liftWeight j τ + i * D.gap := by
   simp only [liftWeight_eq]
   ring
 
+/-- Consecutive lift weights differ by `D.gap`:
+`D.liftWeight (j + 1) τ = D.liftWeight j τ + D.gap`. -/
 lemma liftWeight_succ (j : ℕ) (τ : D.Φ) : D.liftWeight (j + 1) τ = D.liftWeight j τ + D.gap := by
   rw [liftWeight_add, one_mul]
 
+/-- Every lift weight `D.liftWeight j τ` is at least `D.halfGap`. -/
 lemma halfGap_le_liftWeight (j : ℕ) (τ : D.Φ) :
     D.halfGap ≤ D.liftWeight j τ := by simp [liftWeight_eq]
 
@@ -237,9 +240,11 @@ lemma liftDiagram_succ (j : ℕ) (τ : D.Φ) {p : ℕ} (hp : p < D.n (j + 1)) :
 
 /-! ### The columns and rows of the diagrams -/
 
+/-- There are `D.firstRowExcess τ` columns of height `1` at the place `τ`. -/
 lemma columnCount_one (τ : D.Φ) : D.columnCount τ 1 = D.firstRowExcess τ := by
   simp [columnCount, firstRowExcess]
 
+/-- The base rank `D.k` is strictly greater than `1`. -/
 lemma one_lt_k : 1 < D.k := by grind [D.ten_thousand_le_m, D.hundred_mul_m_le_k]
 
 /-- There are `κ_1 - n_1 / 2` columns of height `k`; this number is not negative. -/
@@ -561,6 +566,12 @@ lemma columnsY_le (τ : D.Φ) {u : ℕ} (hu : D.k ≤ u) : D.columnsY τ u ≤ D
 def branchExponent (τ : D.Φ) : ℤ :=
   ∑ p ∈ range (D.n D.m), D.weightX D.m τ p - ∑ p ∈ range (D.n D.m - 1), D.weightY τ p
 
+private lemma sum_shiftedBlock {n : ℕ} {w : ℤ} {f : ℕ → ℤ}
+    (h : ∀ {b}, b < n → f b = twiceBlockEntry n b - 2 * w) :
+    ∑ b ∈ range n, f b = -2 * n * w := by
+  rw [sum_congr rfl fun b hb ↦ h (mem_range.1 hb)]
+  simp [sum_sub_distrib, sum_twiceBlockEntry, mul_assoc, mul_left_comm]
+
 /-- The first `n_j = D.n j` entries of `D.paramX τ` are twice the Harish-Chandra parameter of `X_j`
 at `τ`. Their sum is twice `a_τ - (t + 1) (κ_1 + ⋯ + κ_j)`. -/
 lemma sum_paramX (j : ℕ) (τ : D.Φ) :
@@ -571,8 +582,7 @@ lemma sum_paramX (j : ℕ) (τ : D.Φ) :
     simp [n_zero, paramX, sum_congr rfl fun p hp ↦ ite_eq_left (mem_range.1 hp),
       sum_add_distrib, sum_twiceBlockEntry, D.k_pos]
   | succ j ih =>
-    rw [n_succ, sum_range_add, ih, sum_congr rfl fun b hb ↦ D.paramX_block j τ (mem_range.1 hb),
-      sum_sub_distrib, sum_twiceBlockEntry, sum_const, card_range, nsmul_eq_mul, sum_range_succ]
+    rw [n_succ, sum_range_add, ih, sum_shiftedBlock (D.paramX_block j τ), sum_range_succ]
     grind
 
 /-- The first `n_m - 1` entries of `D.sortedParamY τ` are twice the Harish-Chandra parameter of the
@@ -595,13 +605,8 @@ lemma sum_sortedParamY (j : ℕ) (τ : D.Φ) :
     have h_first : ∑ p ∈ range (D.n j), D.sortedParamY τ p =
         ∑ p ∈ range (D.n j - 1), D.sortedParamY τ p + D.sortedParamY τ (D.n j - 1) := by
       rw [← sum_range_succ, Nat.sub_add_cancel (D.n_pos j)]
-    have h_block : ∑ b ∈ range D.t, D.sortedParamY τ (D.n j + b) =
-        -2 * D.t * D.liftWeight (j + 1) τ := by
-      rw [sum_congr rfl fun b hb ↦ D.sortedParamY_block j τ (mem_range.1 hb), sum_sub_distrib,
-        sum_twiceBlockEntry, sum_const, card_range, nsmul_eq_mul]
-      ring
     rw [h_rank, sum_range_add, h_first, ih, sortedParamY_n_sub_one, targetParameter_sub_one_add,
-      h_block, sum_range_succ, sum_range_succ]
+      sum_shiftedBlock (D.sortedParamY_block j τ), sum_range_succ, sum_range_succ]
     ring
 
 /-- The exponent `n_τ = |μ(X_m)_τ| - |μ(Y_m)_τ|`, where `|μ|` is the sum of the entries of the

@@ -54,6 +54,11 @@ Segal–Shale–Weil representations and harmonic polynomials, Invent. Math. 44 
 unit disk, Pacific J. Math. 129 (1987) 33–55.
 
 See also `Lib.Weil.DualPair.ThetaLiftConvergence`.
+
+## References
+
+* [Kashiwara and Vergne, *On the Segal--Shale--Weil representations and harmonic polynomials*
+  (Chapter III, (7.2) Theorem, p. 45)][kashiwara-vergne1978]
 -/
 
 @[expose] public section
@@ -148,6 +153,26 @@ private lemma isKHighest_swap_oscRows_of_isJointHighest {γ₀ e₀ : ℤ} (ho :
     hP.isTermwiseHarmonic_swap a b c hs
   simp [swap_oscRows_E, pairSign, raiseOp, lowerOp, ne_of_apply_ne s hs, ha, hb, h_second]
 
+/-- The factor representation of `USign s` on the Fock space at a single infinite place,
+twisted by `-e₀`. -/
+private noncomputable abbrev realPairWeilFactor (s : n → ℤˣ) (n' : Type) [Fintype n']
+    [DecidableEq n'] (e₀ : ℤ) :
+    USign s →* fockSpace (pairSign 1 (1 : n' → ℤˣ) s) →L[ℂ]
+      fockSpace (pairSign 1 (1 : n' → ℤˣ) s) :=
+  detTwist ((pairHom (1 : n' → ℤˣ) s).comp (MonoidHom.inl (USign s) (USign 1))) (-e₀)
+
+/-- The Fock vector of the product `Q` of polynomials `P w` in disjoint variable sets is the pure
+tensor of those of the `P w`, and `realPairWeil γ e (x, 1)` acts factorwise by
+`realPairWeilFactor s n' (e w) (x w)`. -/
+private lemma realPairWeil_polyVector_prod {P : InfinitePlace E → MvPolynomial (n' × n) ℂ}
+    {Q : MvPolynomial (InfinitePlace E × n' × n) ℂ}
+    (hQ : Q = ∏ w : InfinitePlace E, (P w).rename fun x : n' × n ↦ (w, x)) (x : GInf E s) :
+    realPairWeil γ e (x, 1) (polyVector (realSigns E (homSigns s 1)) Q) =
+      piTensor fun w : InfinitePlace E ↦
+        realPairWeilFactor s n' (e w) (x w) (polyVector (pairSign 1 1 s) (P w)) := by
+  simp [realPairWeilFactor, hQ, realPairWeil, pairHomInf, realWeil_piTensor,
+    ← piTensor.map_smul_univ, ← piTensor_polyVector, -prod_inv_distrib]
+
 /-- Let the second group be definite, let o put positive indices first, and let each parameter l w
 order indices of equal sign as o does. Suppose that at each infinite place w the polynomial P w is a
 joint highest vector (`IsJointHighest`) for the standard dual pair data `std 1 s (γ w) (-e w)`,
@@ -178,15 +203,14 @@ lemma prod_mem_holomorphicData (ho : IsPosFirstOrder s o)
   -- derivative on polynomial vectors is this action of matrices.
   let ρ (w : InfinitePlace E) :
       USign s →* fockSpace (pairSign 1 1 s) →L[ℂ] fockSpace (pairSign 1 (1 : n' → ℤˣ) s) :=
-    detTwist ((pairHom (1 : n' → ℤˣ) s).comp (MonoidHom.inl (USign s) (USign 1))) (-e w)
+    realPairWeilFactor s n' (e w)
   have rep (w : InfinitePlace E) : OscillatorRep (pair w) (ρ w) :=
     oscillatorPair_detTwist.column_rep
   -- The Fock vector of `Q` is the pure tensor of those of the `P w`, and the group acts factorwise.
   have h_factor (x : GInf E s) :
       realPairWeil γ e (x, 1) (polyVector (realSigns E (homSigns s 1)) Q) =
-        piTensor fun w : InfinitePlace E ↦ ρ w (x w) (polyVector (pairSign 1 1 s) (P w)) := by
-    simp [ρ, hQ, realPairWeil, pairHomInf, realWeil_piTensor, ← piTensor.map_smul_univ,
-      ← piTensor_polyVector, -prod_inv_distrib]
+        piTensor fun w : InfinitePlace E ↦ ρ w (x w) (polyVector (pairSign 1 1 s) (P w)) :=
+    realPairWeil_polyVector_prod hQ x
   -- So its coefficient is a continuous multilinear form in the orbits of the highest vectors `P w`.
   simp only [h_factor]
   exact HCParam.IsKHighest.isHolOfWeight_coeffMap ho.1 highest

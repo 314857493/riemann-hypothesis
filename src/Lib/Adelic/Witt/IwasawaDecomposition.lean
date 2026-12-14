@@ -128,10 +128,9 @@ private lemma twice_gram_signRows :
   calc
     _ = Xᴴ * X + (ε : ℂ) • (Xᴴ * signMatrix s * X) := by
       ext a b
-      simp only [signMatrix, Matrix.mul_apply, Matrix.add_apply, Matrix.smul_apply,
-        conjTranspose_apply, submatrix_apply, id, diagonal_apply, mul_ite, mul_zero,
-        Finset.sum_ite_eq', Finset.mem_univ, ite_true, smul_eq_mul, Finset.mul_sum,
-        ← Finset.sum_add_distrib]
+      simp only [signMatrix, ↓ Matrix.mul_diagonal, Matrix.mul_apply, Matrix.add_apply,
+        Matrix.smul_apply, conjTranspose_apply, submatrix_apply, id, smul_eq_mul,
+        Finset.mul_sum, ← Finset.sum_add_distrib]
       rw [← Finset.sum_subtype (Finset.univ.filter (s · = ε)) (by simp)
         fun i ↦ 2 * star (X i a) * X i b, Finset.sum_filter]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -160,13 +159,13 @@ open scoped Classical in
 lemma New.exists_equiv_hyperbolicSigns {n p : Type*} [Fintype n] [Fintype p] {s : n → ℤˣ}
     (h_card : ∀ ε : ℤˣ, card p ≤ card (s ⁻¹' {ε})) :
     ∃ (m : ℕ) (s₀ : Fin m → ℤˣ) (e : (p ⊕ p) ⊕ Fin m ≃ n), s ∘ e = hyperbolicSigns p ⊕ᵥ s₀ := by
-  obtain ⟨f⟩ : Nonempty (p ↪ s ⁻¹' {1}) := Function.Embedding.nonempty_of_card_le (h_card 1)
-  obtain ⟨f'⟩ : Nonempty (p ↪ s ⁻¹' {-1}) := Function.Embedding.nonempty_of_card_le (h_card (-1))
-  have hf (i : p) : s (f i) = 1 ∧ s (f' i) = -1 := ⟨(f i).prop, (f' i).prop⟩
-  let φ : p ⊕ p → n := Sum.elim (fun i ↦ f i) (fun i ↦ f' i)
+  let f (ε : ℤˣ) : p ↪ s ⁻¹' {ε} := (Function.Embedding.nonempty_of_card_le (h_card ε)).some
+  have hf (ε : ℤˣ) (i : p) : s (f ε i) = ε := (f ε i).prop
+  let φ : p ⊕ p → n := Sum.elim (fun i ↦ f 1 i) (fun i ↦ f (-1) i)
+  have inj (ε : ℤˣ) : Function.Injective fun i : p ↦ (f ε i : n) :=
+    Subtype.val_injective.comp (f ε).injective
   have hφ : φ.Injective :=
-    (Subtype.val_injective.comp f.injective).sumElim (Subtype.val_injective.comp f'.injective)
-      fun i j h_eq ↦ by simpa [hf] using congrArg s h_eq
+    (inj 1).sumElim (inj (-1)) fun i j h_eq ↦ by simpa [hf] using congrArg s h_eq
   let e : (p ⊕ p) ⊕ Fin (card {a : n // a ∉ Set.range φ}) ≃ n :=
     ((Equiv.ofInjective φ hφ).sumCongr (equivFin {a : n // a ∉ Set.range φ}).symm).trans
       (Equiv.sumCompl (· ∈ Set.range φ))
@@ -187,9 +186,9 @@ lemma New.Space.card_le_card_preimage_of_isotropic {E : Type*} [Field E] [CMType
   refine le_trans ?_ (rank_le_card_preimage_of_isotropic (X := X) ?_ ε)
   · simpa [X, ← Matrix.map_mul, Matrix.mul_assoc, hl] using
       Matrix.rank_mul_le_right ((l.map toAdele * V.x.val).map (evalInf w)) X
-  · have h_sign : (stdForm E s).map (evalInf w) = signMatrix s := by simp [signMatrix, stdForm]
-    simp only [X, ← h_sign, ← conjTranspose_map (evalInf w) fun _ ↦ rfl, ← Matrix.map_mul,
-      V.gram_at_point_eq_map, h_iso, Matrix.map_zero, map_zero]
+  · rw [Matrix.mul_assoc, conjTranspose_map_evalInf_mul_signMatrix_mul, ← Matrix.mul_assoc,
+      V.gram_at_point_eq_map, h_iso]
+    simp
 
 /-- Let `k` be a left invertible `n × p` matrix over `E` whose columns span an isotropic subspace of
 `V`, that is, `kᴴ J k = 0` for the Gram matrix `J`. Then `k` is the frame `D.k` of a splitting `D`
@@ -265,6 +264,7 @@ def radicalCenter : AddChar (Matrix p p (𝔸 E)) (G E s) where
   map_zero_eq_one' := ext_adeleMatrix (by simp [radicalElement])
   map_add_eq_mul' := by simp [radicalElement_mul]
 
+/-- The adelic matrix of `H.radicalCenter M` is `1 + H.kAdelic * (M - Mᴴ) * H.lCoord`. -/
 @[simp]
 lemma adeleMatrix_radicalCenter (M : Matrix p p (𝔸 E)) :
     (H.radicalCenter M).adeleMatrix = 1 + H.kAdelic * (M - Mᴴ) * H.lCoord := by
@@ -287,6 +287,8 @@ lemma mul_radicalCenter {g : G E s} {c : Matrix p p (𝔸 E)} (h : H.ActsOnFrame
   simp [← g.adeleMatrix.mul_assoc, h, h_adj, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_assoc,
     Matrix.mul_add, Matrix.add_mul]
 
+/-- If `M` is a rational matrix (`M ∈ ratMatrices E p p`), then `H.radicalCenter M` lies in the
+arithmetic group `W.Γ`. -/
 @[simp]
 lemma radicalCenter_mem {M : Matrix p p (𝔸 E)} (hM : M ∈ ratMatrices E p p) :
     H.radicalCenter M ∈ W.Γ := by
@@ -295,6 +297,7 @@ lemma radicalCenter_mem {M : Matrix p p (𝔸 E)} (hM : M ∈ ratMatrices E p p)
   simpa only [Matrix.map_zero _ (map_zero _), Matrix.mul_zero] using
     H.radicalElement_mem_Gamma 0 ⟨-(j * 2 : E) • a, Matrix.ext fun i k ↦ by simp⟩
 
+/-- The map `H.radicalCenter` from `Matrix p p (𝔸 E)` to `G E s` is continuous. -/
 @[fun_prop]
 lemma continuous_radicalCenter : Continuous H.radicalCenter := by
   change Continuous fun M : Matrix p p (𝔸 E) ↦ H.radicalElement 0 (-toAdele (j * 2 : E) • M)
@@ -343,36 +346,70 @@ lemma iwasawa_of_witt {wt : p → ℕ} {S : Type*} [CommRing S] [StarRing S] {A 
       = u.val.val * (κ.val.val * (k * (b 1).val)) * (b 1)⁻¹.val := by simp [Matrix.mul_assoc]
     _ = k * (b u * (b 1)⁻¹).val := by simp [h_frames, Matrix.mul_assoc]
 
+omit [Fintype p] [DecidableEq p] in
+/-- For a block-diagonal matrix `M ∈ blockDiagAlg s` and any matrix `A : Matrix n p ℂ`, the
+submatrix of `M * A` on the rows of sign `ε` equals the `ε`-block of `M` times the submatrix of
+`A` on the rows of sign `ε`. -/
+private lemma submatrix_mul_eq_toSquareBlock_mul {M : Matrix n n ℂ} (hM : M ∈ blockDiagAlg s)
+    (A : Matrix n p ℂ) (ε : ℤˣ) :
+    (M * A).submatrix (fun i : {i : n // s i = ε} ↦ (i : n)) id =
+      M.toSquareBlock s ε * A.submatrix (↑) id := by
+  apply submatrix_mul_of_eq_zero_outside _ _ _ _ _ Subtype.val_injective
+  intro i j t ht
+  have h_ne : s i ≠ s t := by simpa [i.property, eq_comm] using ht
+  rw [mem_blockDiagAlg.1 hM _ _ h_ne, zero_mul]
+
+/-- For orthonormal frames `A` and `B` isotropic for `signMatrix s`, on the rows of sign `ε`
+there is a unitary matrix carrying the `ε`-rows of `A` to those of `B`. -/
+private lemma exists_unitary_signRows_mul_eq {A B : Matrix n p ℂ} (hA : Aᴴ * A = 1)
+    (hB : Bᴴ * B = 1) (hA₀ : Aᴴ * (signMatrix s : Matrix n n ℂ) * A = 0)
+    (hB₀ : Bᴴ * (signMatrix s : Matrix n n ℂ) * B = 0) (ε : ℤˣ) :
+    ∃ g : U (1 : Matrix {i : n // s i = ε} {i : n // s i = ε} ℂ),
+      g.val.val * A.submatrix (↑) id = B.submatrix (↑) id := by
+  -- An isotropic subspace is the graph of an isometry between the coordinates of sign 1 and those
+  -- of sign -1: the rows of either sign of such a frame have the Gram matrix ½.
+  have ha := (twice_gram_signRows hA₀ ε).trans hA
+  have hb := (twice_gram_signRows hB₀ ε).trans hB
+  refine witt ⟨.I, by simp⟩ (by simp) isUnit_one ⟨_, ha⟩ ⟨_, hb⟩ ?_
+  simpa [Matrix.smul_mul, smul_right_inj (two_ne_zero' ℂ)] using ha.trans hb.symm
+
 /-- Witt's theorem in K = U(diag s) ∩ U(n): two frames that are orthonormal and isotropic for
 diag s differ by an element of K. -/
 lemma exists_unitary_mul_eq_of_isotropic {A B : Matrix n p ℂ} (hA : Aᴴ * A = 1) (hB : Bᴴ * B = 1)
     (hA₀ : Aᴴ * (signMatrix s : Matrix n n ℂ) * A = 0)
     (hB₀ : Bᴴ * (signMatrix s : Matrix n n ℂ) * B = 0) :
     ∃ κ ∈ (maxCompactU s : Set (USign s)), (κ : Matrix n n ℂ) * A = B := by
-  -- An isotropic subspace is the graph of an isometry between the coordinates of sign 1 and those
-  -- of sign -1: the rows of either sign of such a frame have the Gram matrix ½.
   let rows (ε : ℤˣ) (X : Matrix n p ℂ) : Matrix {i : n // s i = ε} p ℂ := X.submatrix (↑) id
-  -- So for each sign a unitary matrix carries the rows of A to the rows of B.
-  have h_witt (ε : ℤˣ) : ∃ g : U (1 : Matrix {i : n // s i = ε} {i : n // s i = ε} ℂ),
-      g.val.val * rows ε A = rows ε B := by
-    have ha := (twice_gram_signRows hA₀ ε).trans hA
-    have hb := (twice_gram_signRows hB₀ ε).trans hB
-    refine witt ⟨.I, by simp⟩ (by simp) isUnit_one ⟨_, ha⟩ ⟨_, hb⟩ ?_
-    simpa [rows, Matrix.smul_mul, smul_right_inj (two_ne_zero' ℂ)] using ha.trans hb.symm
-  choose g hg using h_witt
+  -- For each sign a unitary matrix carries the rows of A to the rows of B.
+  choose g hg using exists_unitary_signRows_mul_eq hA hB hA₀ hB₀
   -- The two matrices are the diagonal blocks of κ.
   obtain ⟨κ, -, h_blocks⟩ := Orbital.exists_maxCompactU_of_blocks (ε := s) (fun ε ↦ (g ε).val.val)
     fun ε ↦ by simpa [star_eq_conjTranspose] using mem_unitaryGroupOf_iff.1 (g ε).prop
   -- On the rows of sign ε, multiplication by κ is multiplication by its block g ε.
   have h_rows (ε : ℤˣ) : rows ε ((κ : Matrix n n ℂ) * A) = rows ε B := by
-    calc
-      _ = (κ : Matrix n n ℂ).toSquareBlock s ε * rows ε A := by
-        apply submatrix_mul_of_eq_zero_outside _ _ _ _ _ Subtype.val_injective
-        intro i j t ht
-        have h_ne : s i ≠ s t := by simpa [i.property, eq_comm] using ht
-        rw [mem_blockDiagAlg.1 (mem_maxCompactU.1 κ.property) _ _ h_ne, zero_mul]
-      _ = rows ε B := by rw [h_blocks, hg]
+    dsimp only [rows]
+    rw [submatrix_mul_eq_toSquareBlock_mul (mem_maxCompactU.1 κ.property) A ε, h_blocks, hg]
   exact ⟨κ.val, κ.property, Matrix.ext fun i j ↦ congrFun₂ (h_rows (s i)) ⟨i, rfl⟩ j⟩
+
+omit [WeilData E] [Fintype p] [DecidableEq p] in
+/-- An adelic frame isotropic for `stdForm E s` is isotropic for `signMatrix s` at every infinite
+place `w`. -/
+private lemma map_evalInf_isotropic {Z : Matrix n p (𝔸 E)} (hZ : Zᴴ * stdForm E s * Z = 0)
+    (w : NumberField.InfinitePlace E) :
+    (Z.map (evalInf w))ᴴ * signMatrix s * Z.map (evalInf w) = 0 := by
+  rw [Matrix.mul_assoc, conjTranspose_map_evalInf_mul_signMatrix_mul, ← Matrix.mul_assoc, hZ]
+  simp
+
+omit [WeilData E] [Fintype p] [DecidableEq p] in
+/-- An adelic frame isotropic for `stdForm E s` is isotropic for the identity form over the finite
+adeles. -/
+private lemma map_fin_isotropic {Z : Matrix n p (𝔸 E)} (hZ : Zᴴ * stdForm E s * Z = 0) :
+    (Z.map (RingHom.snd (NumberField.InfinitePlace E → ℂ) (𝔸f E)))ᴴ *
+      Z.map (RingHom.snd (NumberField.InfinitePlace E → ℂ) (𝔸f E)) = 0 := by
+  let fin := RingHom.snd (NumberField.InfinitePlace E → ℂ) (𝔸f E)
+  have hs : (stdForm E s).map fin = 1 := by simp [stdForm, fin]
+  simpa only [Matrix.map_mul, conjTranspose_map fin (fun _ ↦ rfl), hs, Matrix.mul_one,
+    Matrix.map_zero _ (map_zero _)] using congrArg (fun M ↦ Matrix.map M fin) hZ
 
 /-- Two normalised adelic frames isotropic for the signed standard form are carried to one
 another by the maximal compact subgroup of the adelic unitary group. -/
@@ -380,20 +417,10 @@ lemma exists_mem_maxCompact_mul_eq_of_isotropic {X Y : Matrix n p (𝔸 E)}
     (hX : IsNormalizedAdelicFrame X) (hY : IsNormalizedAdelicFrame Y)
     (hX₀ : Xᴴ * stdForm E s * X = 0) (hY₀ : Yᴴ * stdForm E s * Y = 0) :
     ∃ κ ∈ maxCompact E s, κ.adeleMatrix * X = Y := by
-  let fin := RingHom.snd (NumberField.InfinitePlace E → ℂ) (𝔸f E)
-  have inf_iso {Z : Matrix n p (𝔸 E)} (hZ : Zᴴ * stdForm E s * Z = 0)
-      (w : NumberField.InfinitePlace E) :
-      (Z.map (evalInf w))ᴴ * signMatrix s * Z.map (evalInf w) = 0 := by
-    rw [Matrix.mul_assoc, conjTranspose_map_evalInf_mul_signMatrix_mul, ← Matrix.mul_assoc, hZ]
-    simp
-  have fin_iso {Z : Matrix n p (𝔸 E)} (hZ : Zᴴ * stdForm E s * Z = 0) :
-      (Z.map fin)ᴴ * Z.map fin = 0 := by
-    have hs : (stdForm E s).map fin = 1 := by simp [stdForm, fin]
-    simpa only [Matrix.map_mul, conjTranspose_map fin (fun _ ↦ rfl), hs, Matrix.mul_one,
-      Matrix.map_zero _ (map_zero _)] using congrArg (fun M ↦ Matrix.map M fin) hZ
-  choose a ha h_inf using fun w ↦ exists_unitary_mul_eq_of_isotropic
-    (hX.orthonormal w) (hY.orthonormal w) (inf_iso hX₀ w) (inf_iso hY₀ w)
-  obtain ⟨c, hc, h_fin⟩ := witt_Ô hX.primitive hY.primitive ((fin_iso hX₀).trans (fin_iso hY₀).symm)
+  choose a ha h_inf using fun w ↦ exists_unitary_mul_eq_of_isotropic (hX.orthonormal w)
+    (hY.orthonormal w) (map_evalInf_isotropic hX₀ w) (map_evalInf_isotropic hY₀ w)
+  obtain ⟨c, hc, h_fin⟩ := witt_Ô hX.primitive hY.primitive
+    ((map_fin_isotropic hX₀).trans (map_fin_isotropic hY₀).symm)
   refine ⟨(a, c), ⟨fun w _ ↦ ha w, hc⟩, matrix_ext_𝔸 (fun w ↦ ?_) ?_⟩
   · rw [Matrix.map_mul]
     exact h_inf w

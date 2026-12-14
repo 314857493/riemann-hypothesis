@@ -119,6 +119,24 @@ lemma z_smul_map_mem_smallPart {ξ : (tateLattice O).Ambient}
   refine ⟨_, smul_of_tower_mem _ (P.toZp t) (z_mem_wittOfMaxIdeal (k := k)), ?_⟩
   simp [red, mul_smul, ← map_smul, smul_def', smul_comm]
 
+/-- Pairing `w` of orders `wOrders` and `y` of orders `yOrders` at `i` via `TensorProduct.mk`
+lies in `(S.tensorLattice S').withOrders i (fun a v ↦ 1 - ηOrders a (-v - 1))` whenever
+`ηOrders a` is antitone and `ηOrders a (-u - u' - 1) + wOrders a u + yOrders a u' > 0` at all
+levels and jumps. -/
+private lemma wittPairing_tensorMk_mem_withOrders {ηOrders wOrders yOrders : ℕ → ℤ → ℤ}
+    {w : S.Ambient} {y : S'.Ambient}
+    (h_anti : ∀ a : ℕ, Antitone (ηOrders a))
+    (w_exp : w ∈ S.withOrders i wOrders) (y_exp : y ∈ S'.withOrders i yOrders)
+    (h_pos : ∀ a : ℕ, ∀ u ∈ S.jumpSet (i.stepBack a), ∀ u' ∈ S'.jumpSet (i.stepBack a),
+      0 < ηOrders a (-u - u' - 1) + wOrders a u + yOrders a u') :
+    JumpLattice.wittPairing (C := S.tensorLattice S')
+        (TensorProduct.mk O S.Carrier S'.Carrier) w y ∈
+      (S.tensorLattice S').withOrders i fun a v ↦ 1 - ηOrders a (-v - 1) := by
+  refine wittPairing_mem_withOrders (fun g s t ↦ by simp) w_exp y_exp
+    fun a u hu u' hu' v _ h_le ↦ ?_
+  have h_jump : -v - 1 ≤ -u - u' - 1 := by omega
+  linarith only [h_pos a u hu u' hu', h_anti a h_jump]
+
 /-- Pairing `w` and `y` of orders `wOrders` and `yOrders` at `i` with a Tate dual element `η` of
 antitone orders `ηOrders` via `P.extensionForm` yields an element of `tateLattice O` with standard
 orders `stdOrders 0` at `i`, provided `ηOrders a (-u - u' - 1) + wOrders a u + yOrders a u' > 0`
@@ -137,11 +155,8 @@ private lemma wittPairing_extensionForm_mem_stdOrders {ηOrders wOrders yOrders 
   -- orders add under pairing, and the orders of `η` decrease in the jump
   have wy_exp : JumpLattice.wittPairing (C := S.tensorLattice S')
         (TensorProduct.mk O S.Carrier S'.Carrier) w y ∈
-      (S.tensorLattice S').withOrders i fun a v ↦ 1 - ηOrders a (-v - 1) := by
-    refine wittPairing_mem_withOrders (fun g s t ↦ by simp) w_exp y_exp
-      fun a u hu u' hu' v _ h_le ↦ ?_
-    have h_jump : -v - 1 ≤ -u - u' - 1 := by omega
-    linarith only [h_pos a u hu u' hu', h_anti a h_jump]
+      (S.tensorLattice S').withOrders i fun a v ↦ 1 - ηOrders a (-v - 1) :=
+    wittPairing_tensorMk_mem_withOrders h_anti w_exp y_exp h_pos
   refine wittPairing_mem_withOrders (fun g s t ↦ P.extensionForm_equivariant g s t) η_exp
     wy_exp fun a u _ u' _ v hv h_le ↦ ?_
   obtain rfl : v = -1 := by simpa using hv
@@ -239,6 +254,7 @@ lemma SidePairing.isSafeMoveSnd_of_orders {xDepth yOrders xOrders : ℕ → ℤ 
 
 end SafeOrders
 
+/-- Every point in `S.pointsOver c i e o o'` lies in `S.extensionLattice.letterPart i`. -/
 lemma mem_letterPart_of_mem_pointsOver (hx : x ∈ S.pointsOver c i e o o') :
     x ∈ S.extensionLattice.letterPart i := by
   obtain ⟨-, -, ⟨⟨-, x_letter⟩, -⟩, -⟩ := hx
@@ -351,6 +367,7 @@ lemma shiftedOrders_raisedOrdersAtZero_add_ruleBound (l t a : ℕ) (u u' : ℤ) 
   simp only [shiftedOrders, raisedOrdersAtZero, ruleBound]
   split_ifs <;> omega
 
+/-- The order function `raisedOrdersAtZero t a u` is monotone in `t`. -/
 lemma raisedOrdersAtZero_mono {t t' : ℤ} (h_le : t ≤ t') (a : ℕ) (u : ℤ) :
     raisedOrdersAtZero t a u ≤ raisedOrdersAtZero t' a u := by
   grind
@@ -502,6 +519,8 @@ lemma isSafePath_refl {P : S.SidePairing S'} {κ : ℕ} (x : S.extensionLattice.
     (x' : S'.extensionLattice.Ambient) : P.IsSafePath κ x x x x' x' x' := by
   constructor <;> intro g <;> simp [IsSafe]
 
+/-- If `x` lies in `S.extensionLattice.letterPart i`, then `g • x - x` also lies in
+`S.extensionLattice.letterPart i`. -/
 lemma smul_sub_mem_letterPart {x : S.extensionLattice.Ambient} (g : k.galMonoid)
     (hx : x ∈ S.extensionLattice.letterPart i) : g • x - x ∈ S.extensionLattice.letterPart i :=
   sub_mem ((gal_smul_mem_letterPart g).2 hx) hx

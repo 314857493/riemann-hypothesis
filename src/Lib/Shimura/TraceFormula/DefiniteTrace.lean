@@ -199,7 +199,10 @@ private lemma New.exists_sum_smul_comp_eq_self {A G Γ W M I : Type*} [Field A] 
 `K`-invariant; `T` sends `F` to the right translate of `s ∘ F ∘ σ⁻¹` by `a`, and `σ` preserves `K`.
 For points `r i` of `G` and weights `w i` such that `S i g = {γ | e γ * r i ∈ g K}` is empty on `D`
 and `∑ i, w i * #(S i g) = 1` off `D`, `M` is finite-dimensional and `tr T` is the sum over `i` of
-`w i * ∑ᶠ γ, cosetFn K a ((r i)⁻¹ * σ (e γ) * σ (r i)) * tr (s * ρ γ)`; `cosetFn` = `∑ a_g [gK]`. -/
+`w i * ∑ᶠ γ, cosetFn K a ((r i)⁻¹ * σ (e γ) * σ (r i)) * tr (s * ρ γ)`; `cosetFn` = `∑ a_g [gK]`.
+
+This generalizes [Dummigan, *A Simple Trace Formula for Algebraic Modular Forms*
+(Theorem 1.1)][dummigan2013]. -/
 lemma New.trace_eq_weighted_sum {A G Γ W M I : Type*} [Field A] [Group G] [Group Γ]
     [AddCommGroup W] [Module A W] [Module.Finite A W] [AddCommGroup M] [Module A M] [Fintype I]
     {e : Γ →* G} {ρ : Representation A Γ W} {K : Subgroup G} {D : Set G}
@@ -275,27 +278,20 @@ lemma New.Variety.exists_star_mul_mul_mem_unitary {n : Type*} [Fintype n] [Decid
     simp [a, star_trivial, cfc_mul, cfc_id', ← cfc_star, finite_real_spectrum.continuousOn, hB]
   exact ⟨a, by rwa [h_conj_eq, cfc_unitary_iff _ B.val]⟩
 
-/-- There is a compact set `B` of adelic matrices such that every frame `x` for an invertible
-rational form `J` (that is, `xᴴ J x` is a unit of `Ẑ` times `1`) can be completed by archimedean
-components `a` to an adelic matrix `g = (a, x)` whose Gram matrix `gᴴ J g` lies in `B`. -/
-private lemma New.Variety.exists_isCompact_gram_mkAdelicGL_mem (E n : Type) [Field E] [CMBase E]
-    [Fintype n] [DecidableEq n] :
-    ∃ B : Set (GL n (𝔸 E)), IsCompact B ∧
-      ∀ (J : GL n E) (x : GL n (𝔸f E)), IsFrameFor J.val x →
-        ∃ a : NumberField.InfinitePlace E → GL n ℂ,
-          star (mkAdelicGL (a, x)) * .map toAdele J * mkAdelicGL (a, x) ∈ B := by
-  -- At infinity the Gram matrices are unitary; at finite places they are integral unit scalars.
-  let s : (Ô ℚ)ˣ →* GL n (𝔸f E) := (Matrix.GeneralLinearGroup.scalar n).comp
-    (Units.map ((finAdeleIncl ℚ E).domRestrict (Ô ℚ)).toMonoidHom)
-  let F (p : (NumberField.InfinitePlace E → unitary (Matrix n n ℂ)) × (Ô ℚ)ˣ) :=
-    mkAdelicGL (fun w ↦ Unitary.toUnits (p.1 w), s p.2)
-  have : CompactSpace (unitary (Matrix n n ℂ)) :=
-    isCompact_iff_compactSpace.mp (TauCeti.Matrix.isCompact_unitaryGroup (n := n) (𝕜 := ℂ))
-  have : CompactSpace (Ô ℚ) := isCompact_iff_compactSpace.mp isCompact_Ô
-  have hval : Continuous (fun p ↦ (F p).val) := by
-    change Continuous
-      (fun p : (NumberField.InfinitePlace E → unitary (Matrix n n ℂ)) × (Ô ℚ)ˣ ↦
-        (Matrix.of fun i j ↦ (fun w ↦ (p.1 w).val i j, (s p.2) i j)) : _ → Matrix n n (𝔸 E))
+/-- The adelic matrix in `GL n (𝔸 E)` with unitary archimedean components `p.1` and finite scalar
+matrix `p.2 ∈ (Ô ℚ)ˣ`. -/
+private noncomputable def New.Variety.unitaryScalarGL (E n : Type) [Field E] [CMBase E]
+    [Fintype n] [DecidableEq n]
+    (p : (NumberField.InfinitePlace E → unitary (Matrix n n ℂ)) × (Ô ℚ)ˣ) : GL n (𝔸 E) :=
+  mkAdelicGL (fun w ↦ Unitary.toUnits (p.1 w),
+    ((Matrix.GeneralLinearGroup.scalar n).comp
+      (Units.map ((finAdeleIncl ℚ E).domRestrict (Ô ℚ)).toMonoidHom)) p.2)
+
+/-- The map `unitaryScalarGL E n` from `(InfinitePlace E → U(n)) × (Ô ℚ)ˣ` to `GL n (𝔸 E)` is
+continuous. -/
+private lemma New.Variety.continuous_unitaryScalarGL (E n : Type) [Field E] [CMBase E]
+    [Fintype n] [DecidableEq n] : Continuous (unitaryScalarGL E n) := by
+  have hval : Continuous (fun p ↦ (unitaryScalarGL E n p).val) := by
     refine continuous_matrix fun i j ↦ (continuous_pi fun w ↦ ?_).prodMk ?_
     · have hc : Continuous (fun u : unitary (Matrix n n ℂ) ↦ (u.val : Matrix n n ℂ)) :=
         continuous_subtypeVal
@@ -307,17 +303,31 @@ private lemma New.Variety.exists_isCompact_gram_mkAdelicGL_mem (E n : Type) [Fie
           (continuous_subtypeVal.comp (Units.continuous_val.comp continuous_snd))
       exact (continuous_pi fun _ : n ↦ h).matrix_diagonal.matrix_elem i j
   have hinv (p : (NumberField.InfinitePlace E → unitary (Matrix n n ℂ)) × (Ô ℚ)ˣ) :
-      F p⁻¹ = (F p)⁻¹ := by
-    dsimp only [F]
+      unitaryScalarGL E n p⁻¹ = (unitaryScalarGL E n p)⁻¹ := by
+    dsimp only [unitaryScalarGL]
     rw [← map_inv]
     congr 1
-    exact Prod.ext (funext fun w ↦ map_inv Unitary.toUnits (p.1 w)) (map_inv s p.2)
-  have hF : Continuous F := Units.continuous_iff.mpr
+    exact Prod.ext (funext fun w ↦ map_inv Unitary.toUnits (p.1 w)) (map_inv _ p.2)
+  exact Units.continuous_iff.mpr
     ⟨hval, by
       have h := hval.comp continuous_inv
-      change Continuous (fun p ↦ (F p⁻¹).val) at h
+      change Continuous (fun p ↦ (unitaryScalarGL E n p⁻¹).val) at h
       simpa only [hinv] using h⟩
-  refine ⟨Set.range F, isCompact_range hF, fun J x h_frame ↦ ?_⟩
+
+/-- There is a compact set `B` of adelic matrices such that every frame `x` for an invertible
+rational form `J` (that is, `xᴴ J x` is a unit of `Ẑ` times `1`) can be completed by archimedean
+components `a` to an adelic matrix `g = (a, x)` whose Gram matrix `gᴴ J g` lies in `B`. -/
+private lemma New.Variety.exists_isCompact_gram_mkAdelicGL_mem (E n : Type) [Field E] [CMBase E]
+    [Fintype n] [DecidableEq n] :
+    ∃ B : Set (GL n (𝔸 E)), IsCompact B ∧
+      ∀ (J : GL n E) (x : GL n (𝔸f E)), IsFrameFor J.val x →
+        ∃ a : NumberField.InfinitePlace E → GL n ℂ,
+          star (mkAdelicGL (a, x)) * .map toAdele J * mkAdelicGL (a, x) ∈ B := by
+  -- At infinity the Gram matrices are unitary; at finite places they are integral unit scalars.
+  have : CompactSpace (unitary (Matrix n n ℂ)) :=
+    isCompact_iff_compactSpace.mp (TauCeti.Matrix.isCompact_unitaryGroup (n := n) (𝕜 := ℂ))
+  refine ⟨Set.range (unitaryScalarGL E n), isCompact_range (continuous_unitaryScalarGL E n),
+    fun J x h_frame ↦ ?_⟩
   have h_unitary (w : NumberField.InfinitePlace E) :
       ∃ a : GL n ℂ, star a.val * J.val.map (Φ w) * a.val ∈ unitary (Matrix n n ℂ) := by
     simpa using exists_star_mul_mul_mem_unitary (.map (Φ w) J) h_frame.isHermitian_map
@@ -345,26 +355,19 @@ private lemma New.Variety.doubleCoset_mk_eq_of_isFrameFor {E n : Type} [Field E]
   have h_V : r⁻¹ * y ∈ V := QuotientGroup.eq.mp h_coset
   exact (DoubleCoset.eq ..).mpr ⟨toFinGL Y, ⟨Y, rfl⟩, r⁻¹ * y, ⟨h_GU, h_V⟩, by simp [mul_assoc]⟩
 
-/-- Let `V` be an open subgroup of `GL_n(𝔸f E)`. The elements `x` that are signed frames for some
-complex matrix `ℓ` (`New.Variety.IsSignedFrame`: `x` is a frame for some form `β` over `E` with
-positivity conditions) lie in finitely many double cosets `GL_n(E) x (GU E n ⊓ V)`. Here `GU E n` is
-the unitary similitudes `g` with `gᴴ g` a scalar finite idele of `ℚ`, and `GL_n(E)` acts on the left
-through its diagonal embedding `toFinGL`. -/
-lemma New.Variety.finite_isSignedFrame_classes {E n : Type} [Field E] [CMBase E] [Fintype n]
-    [DecidableEq n] {V : Subgroup (GL n (𝔸f E))} (hV : V.IsOpen) :
-    (DoubleCoset.mk toFinGL.range (GU E n ⊓ V) ''
-      {x : GL n (𝔸f E) | ∃ ℓ : Matrix n n ℂ, IsSignedFrame x ℓ}).Finite := by
-  -- Mahler's criterion moves a frame by a rational matrix so that its form lies in a finite set
-  -- `F`, and the frame lies in a compact set, which meets finitely many cosets of `V`. Two frames
-  -- for one form in one coset of `V` differ by an element of `GU E n ⊓ V`. `rep β q` is a frame
-  -- for `β` in the coset `q`, if there is one.
-  let rep (β : Matrix n n E) (q : GL n (𝔸f E) ⧸ V) : GL n (𝔸f E) :=
-    Classical.epsilon fun x : GL n (𝔸f E) ↦ IsFrameFor β x ∧ (x : GL n (𝔸f E) ⧸ V) = q
+/-- There are a finite set `F` of rational forms and a compact set `Cf` of finite adelic matrices
+such that every signed frame `x` is a left `GL_n(E)`-translate of a frame `y ∈ Cf` for some
+`β ∈ F`. -/
+private lemma New.Variety.exists_finite_isCompact_isFrameFor {E n : Type} [Field E] [CMBase E]
+    [Fintype n] [DecidableEq n] :
+    ∃ (F : Set (Matrix n n E)) (Cf : Set (GL n (𝔸f E))), F.Finite ∧ IsCompact Cf ∧
+      ∀ (x : GL n (𝔸f E)) (ℓ : Matrix n n ℂ), IsSignedFrame x ℓ →
+        ∃ (Y : GL n E) (β : Matrix n n E) (y : GL n (𝔸f E)),
+          β ∈ F ∧ y ∈ Cf ∧ IsFrameFor β y ∧ x = toFinGL Y * y := by
   obtain ⟨B, hB, h_gram_mem⟩ := exists_isCompact_gram_mkAdelicGL_mem E n
   obtain ⟨F, C, Cf, hF, -, hCf, h_mahler⟩ := exists_isBoundedDualBasis hB
-  refine (hF.image2 (fun β q ↦ ⟦rep β q⟧) (hCf.finite_image_mk ⟨V, hV⟩)).subset ?_
   -- `x` is a signed frame for the rational form `J₀`
-  rintro _ ⟨x, ⟨_ℓ, J₀, h_frame, h_sig⟩, rfl⟩
+  refine ⟨F, Cf, hF, hCf, fun x _ℓ ⟨J₀, h_frame, h_sig⟩ ↦ ?_⟩
   -- The form `J₀` is positive definite at a place `v ≠ v₀`, so it is an invertible matrix `J`.
   obtain ⟨v, hv⟩ : ∃ v : NumberField.InfinitePlace E, v ≠ v₀ := exists_ne v₀
   have h_pos : (J₀.map (Φ v)).PosDef := by simpa [hv] using h_sig v
@@ -382,13 +385,10 @@ lemma New.Variety.finite_isSignedFrame_classes {E n : Type} [Field E] [CMBase E]
     have h0 := congrArg (Φ v) (hZ.isotropic i hi i hi)
     rw [map_zero] at h0
     have h_mat : (Z.valᴴ * J.val * Z.val).map (Φ v) =
-        (Z.val.map (Φ v))ᴴ * J.val.map (Φ v) * Z.val.map (Φ v) := by
-      rw [← RingHom.mapMatrix_apply, map_mul, map_mul, RingHom.mapMatrix_apply,
-        RingHom.mapMatrix_apply, RingHom.mapMatrix_apply,
-        conjTranspose_map _ (map_star_complex (Φ v))]
+        (Z.val.map (Φ v))ᴴ * J.val.map (Φ v) * Z.val.map (Φ v) :=
+      map_conjTranspose_mul_mul (Φ v) (map_star_complex (Φ v)) Z.val J.val
     exact (congr_fun₂ h_mat i i).symm.trans h0
-  -- With the dual basis `Y`, `y = Y⁻¹ x` lies in `Cf` and is a frame for the form `β ∈ F`, and so
-  -- is the representative `r = rep β y` of its coset.
+  -- With the dual basis `Y`, `y = Y⁻¹ x` lies in `Cf` and is a frame for the form `β ∈ F`.
   let Y : GL n E := formDual J Z
   let β : Matrix n n E := Y.valᴴ * J.val * Y.val
   let y : GL n (𝔸f E) := toFinGL Y⁻¹ * x
@@ -402,14 +402,32 @@ lemma New.Variety.finite_isSignedFrame_classes {E n : Type} [Field E] [CMBase E]
     rw [← h_finite_part]
     exact hZ.finitePart_mem
   have hy : IsFrameFor β y := (IsFrameFor.conj_iff y Y).mpr (by simpa [y] using h_frame)
+  exact ⟨Y, β, y, hβ_mem, hy_mem, hy, by simp [y]⟩
+
+/-- Let `V` be an open subgroup of `GL_n(𝔸f E)`. The elements `x` that are signed frames for some
+complex matrix `ℓ` (`New.Variety.IsSignedFrame`: `x` is a frame for some form `β` over `E` with
+positivity conditions) lie in finitely many double cosets `GL_n(E) x (GU E n ⊓ V)`. Here `GU E n` is
+the unitary similitudes `g` with `gᴴ g` a scalar finite idele of `ℚ`, and `GL_n(E)` acts on the left
+through its diagonal embedding `toFinGL`. -/
+lemma New.Variety.finite_isSignedFrame_classes {E n : Type} [Field E] [CMBase E] [Fintype n]
+    [DecidableEq n] {V : Subgroup (GL n (𝔸f E))} (hV : V.IsOpen) :
+    (DoubleCoset.mk toFinGL.range (GU E n ⊓ V) ''
+      {x : GL n (𝔸f E) | ∃ ℓ : Matrix n n ℂ, IsSignedFrame x ℓ}).Finite := by
+  -- Mahler's criterion moves a frame by a rational matrix so that its form lies in a finite set
+  -- `F`, and the frame lies in a compact set, which meets finitely many cosets of `V`. Two frames
+  -- for one form in one coset of `V` differ by an element of `GU E n ⊓ V`. `rep β q` is a frame
+  -- for `β` in the coset `q`, if there is one.
+  let rep (β : Matrix n n E) (q : GL n (𝔸f E) ⧸ V) : GL n (𝔸f E) :=
+    Classical.epsilon fun x : GL n (𝔸f E) ↦ IsFrameFor β x ∧ (x : GL n (𝔸f E) ⧸ V) = q
+  obtain ⟨F, Cf, hF, hCf, h_red⟩ := exists_finite_isCompact_isFrameFor (E := E) (n := n)
+  refine (hF.image2 (fun β q ↦ ⟦rep β q⟧) (hCf.finite_image_mk ⟨V, hV⟩)).subset ?_
+  rintro _ ⟨x, ⟨ℓ, hx⟩, rfl⟩
+  obtain ⟨Y, β, y, hβ_mem, hy_mem, hy, rfl⟩ := h_red x ℓ hx
   obtain ⟨hr, hr_coset⟩ :
       IsFrameFor β (rep β y) ∧ (rep β y : GL n (𝔸f E) ⧸ V) = (y : GL n (𝔸f E) ⧸ V) :=
     Classical.epsilon_spec (p := fun x ↦ IsFrameFor β x ∧ (x : GL n (𝔸f E) ⧸ V) = y) ⟨y, hy, rfl⟩
   -- `x = Y y`, so `x` and `r` lie in one double coset.
-  refine ⟨β, hβ_mem, y, ⟨y, hy_mem, rfl⟩, ?_⟩
-  have hx : x = toFinGL Y * y := by simp [y]
-  rw [hx]
-  exact doubleCoset_mk_eq_of_isFrameFor hr hy hr_coset Y
+  exact ⟨β, hβ_mem, y, ⟨y, hy_mem, rfl⟩, doubleCoset_mk_eq_of_isFrameFor hr hy hr_coset Y⟩
 
 end FiniteClasses
 
@@ -543,18 +561,17 @@ lemma eq_and_eq_of_coset_eq (hN : IsNeat n 𝔑) {i j : DefiniteClass n 𝔑} {y
 lemma isSignedFrame_one_iff (g : GL n (𝔸f E)) :
     IsSignedFrame g 1 ↔
       ∃ (j : DefiniteClass n 𝔑) (y : GL n E), j.coset y = QuotientGroup.mk g := by
+  -- Rational conjugation fixes `1`.
+  have h_mul (y : GL n E) (x : GL n (𝔸f E)) {k} (hk : k ∈ levelGU n 𝔑) :
+      IsSignedFrame (toFinGL y * x * k) 1 ↔ IsSignedFrame x 1 := by
+    rw [isSignedFrame_mul_iff y⁻¹ (mem_GU_of_mem_levelGU hk), ratConj, smul_one, map_inv,
+      inv_mul_cancel_left]
   refine ⟨fun hg ↦ ?_, ?_⟩
   · obtain ⟨c, y, k, rfl⟩ := exists_eq_map_mul_rep_mul toFinGL (levelGU n 𝔑) out_eq g
-    -- Here `g = y x k` with `x = c.out`; moving it by `y⁻¹` and `k⁻¹` gives `x`.
-    have hc : IsSignedFrame c.out 1 := by
-      simpa only [ratConj, smul_one, map_inv, mul_assoc, mul_inv_cancel, mul_one,
-        inv_mul_cancel_left] using hg.mul y⁻¹ (inv_mem (mem_GU_of_mem_levelGU k.prop))
-    exact ⟨⟨c, hc⟩, y, (QuotientGroup.mk_mul_of_mem _ k.prop).symm⟩
+    exact ⟨⟨c, (h_mul y c.out k.prop).mp hg⟩, y, (QuotientGroup.mk_mul_of_mem _ k.prop).symm⟩
   · rintro ⟨j, y, h_coset⟩
-    -- `g = y x_j k⁻¹` with `k = g⁻¹ y x_j` in the level.
-    have h_mem : g⁻¹ * (toFinGL y * j.frame) ∈ levelGU n 𝔑 := coset_eq_mk_iff.mp h_coset
-    simpa only [ratConj, smul_one, mul_inv_rev, inv_inv, mul_assoc, mul_inv_cancel_left] using
-      j.isSignedFrame_frame.mul y (inv_mem (mem_GU_of_mem_levelGU h_mem))
+    have h_mem : (toFinGL y * j.frame)⁻¹ * g ∈ levelGU n 𝔑 := QuotientGroup.eq.mp h_coset
+    simpa only [mul_inv_cancel_left] using (h_mul y j.frame h_mem).mpr j.isSignedFrame_frame
 
 /-- The orbit under `GL n E` of the marked triple `(x_j K, y⁻¹, μ)`. A triple is a coset of
 `levelGU n 𝔑`, an element of `GL n E` and an index in `n`; `γ` sends `(x K, z, μ)` to
@@ -613,10 +630,8 @@ lemma finite_support_countTerm_definite (a : heckeAlgebra n ℂ 𝔑)
   have h_fibre (j : DefiniteClass n 𝔑) :
       {y : GL n E | heckeCosetFn a (j.frame⁻¹ * toFinGL y * j.frame) ≠ 0}.Finite := by
     refine (heckeCosetFn a).hasFiniteSupport.preimage fun y _ z _ hyz ↦ ?_
-    have h_coset : j.coset y = j.coset z := QuotientGroup.eq.mpr <| by
-      have h_mem := QuotientGroup.eq.mp hyz
-      rwa [mul_inv_rev, mul_inv_rev, inv_inv, mul_assoc, mul_assoc (toFinGL y)⁻¹,
-        mul_assoc j.frame⁻¹, mul_inv_cancel_left, ← mul_assoc, ← mul_inv_rev] at h_mem
+    rw [mul_assoc, mul_assoc] at hyz
+    have h_coset : j.coset y = j.coset z := MulAction.injective j.frame⁻¹ hyz
     exact (eq_and_eq_of_coset_eq hN h_coset).right
   have h_triples : (orbit ⁻¹' (countTerm False a w).support).Finite := by
     refine (finite_iUnion fun j ↦ ((h_fibre j).prod finite_univ).image (Prod.mk j)).subset ?_

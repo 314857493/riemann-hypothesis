@@ -336,9 +336,8 @@ instance : FiniteDimensional ℂ (D.formsOfLevel L) := by
     have h_split : componentOn n D.places k * componentOn n (.conjClosure D.places)ᶜ k = k := by
       refine Gf.ext fun w ↦ ?_
       -- At `w` one factor keeps the component of `k` and the other is `1`.
-      simp only [map_mul, atPlace_componentOn, Set.mem_union, Set.mem_preimage, Set.mem_compl_iff,
-        Finset.mem_coe, star_star]
-      grind
+      by_cases hw : w ∈ D.places <;> by_cases hsw : star w ∈ D.places <;>
+        simp [map_mul, atPlace_componentOn, hw, hsw]
     have h_fix : V.formTranslation κ (componentOn n (.conjClosure D.places)ᶜ k) f = f := by
       simpa using mem_levelSpace.mp hf_lev ⟨k, hk_lev⟩
     have h_char : V.formTranslation κ (componentOn n D.places k) f = χ ⟨k, hk_K⟩ • f :=
@@ -399,16 +398,15 @@ lemma formsOfLevel_le_levelSpace :
         (stdLevel E n ⊓ trivialOn n ↑((Set.finite_range L).toFinset ∪ D.places)) := by
   -- An integral element trivial at `L` and `D.places` lies in the level, where `D.repOff` is the
   -- plain translation.
-  refine fun f ⟨_, hf_lev⟩ ↦ mem_levelSpace.mpr fun ⟨k, hk⟩ ↦ ?_
-  -- Both facts follow from `hk`.
+  rintro f ⟨_, hf_lev⟩
+  -- For the trivial character both level conditions are fixed-vector conditions.
+  rw [levelSpace_one_eq_invariants] at hf_lev ⊢
+  rintro ⟨k, hk⟩
   have hk_off : k ∈ trivialOn n D.places := by simp_all [trivialOn]
   have hk_lev : k ∈ levelOf L ⊥ := inf_trivialOn_le_levelOf (by simp_all [trivialOn])
-  have h_fix : D.repOff k f = f := by simpa using mem_levelSpace.mp hf_lev ⟨k, hk_lev⟩
-  -- The level acts through the trivial character: the right side is `1 • f`.
   calc
     V.formTranslation κ k f = D.repOff k f := by rw [D.repOff_eq_of_mem_trivialOn k hk_off]
-    _ = f := h_fix
-    _ = _ := by simp
+    _ = f := hf_lev ⟨k, hk_lev⟩
 
 /-! ### Functions on systems as operators -/
 
@@ -607,7 +605,9 @@ def residueRep : (∀ j : J, GL (Fin (card n)) (ResField (Q.place j))) →* D.in
   { toFun g :=
       ⟨(D.repOff (liftResidue ((reindexResidueGL Q).toMonoidHom g))).restrict fun y hy ↦
           -- the type `D.forms` is kept, as `D.repOff` commutes with the components at `D.places`
-          ⟨D.map_mem_forms _ (fun _ ↦ Commute.map (Gf.ext (by aesop)) (V.formTranslation κ)) hy.1,
+          ⟨D.map_mem_forms _ (fun _ ↦ Commute.map (Gf.ext fun w ↦ by
+            by_cases hw : w ∈ D.places <;> by_cases hsw : star w ∈ D.places <;>
+              simp [map_mul, atPlace_componentOn, hw, hsw]) (V.formTranslation κ)) hy.1,
             (R g ⟨y, hy.2⟩).property⟩,
         -- integral forms are kept, as the lift is integral above `ℓ`
         fun y hy x hx ↦ hy _ (mul_mem hx (stdLevel_le_localLevel
@@ -622,7 +622,10 @@ def residueRep : (∀ j : J, GL (Fin (card n)) (ResField (Q.place j))) →* D.in
 variable {D Q j}
 
 /-- A form of principal level at the auxiliary places has the maximal level `stdLevel` off
-`D.places` and its conjugates exactly when it is fixed by the group ∏_j GL_N(k_{w_j}), N = |n|. -/
+`D.places` and its conjugates exactly when it is fixed by the group ∏_j GL_N(k_{w_j}), N = |n|.
+
+This is a special case of [Clozel, Harris and Taylor, *Automorphy for some l-adic lifts of
+automorphic mod l Galois representations* (§3.3, p. 98)][clozel-harris-taylor2008]. -/
 lemma mem_formsOfLevel_empty_iff_residueRep_fixed {y : ↥(formsOfLevel Q.place)} :
     ↑y ∈ D.formsOfLevel ![] ↔
       ∀ g : (j : J) → GL (Fin (card n)) (ResField (Q.place j)), (D.residueRep Q g).val y = y := by
@@ -713,7 +716,7 @@ private lemma reindexGL_atPlace_mem_proIwahori_of_mem_levelOf {k : Gf E n}
   grind
 
 omit [Fintype J] in
-/-- Let `w j = Q.place j` be the Taylor–Wiles places, all off the base level
+/-- Let `w j = Q.place j` be a Taylor–Wiles place off the base level
 (`D.IsOffLevel (ℓ := ℓ) ![]`).
 Let `a` be an operator at `w j`, i.e. an element of `D.localOperators Q j`: an endomorphism of the
 forms `formsOfLevel Q.place` that keeps the integral forms and agrees with an
@@ -723,7 +726,7 @@ forms `formsOfLevel Q.place` that keeps the integral forms and agrees with an
 `(Q.frobData j).place`, which is `Q.place j` by definition) and G in `EllAdicIntegers[X]` there is
 an operator `b` at `w j` with b(y) = G([I₁gI₁])(a(y)) for all y, where
 [I₁gI₁] = `heckeCoset ρ.ρ proIwahori g` is the Hecke operator of the double coset I₁gI₁. -/
-lemma exists_localOperators_aeval_hecke (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (Q.place j))
+lemma exists_localOperators_aeval_hecke (hQ : D.IsOffLevel (ℓ := ℓ) ![] (Q.place j))
     {a : D.integralEnd Q.place} (ha : a ∈ D.localOperators Q j)
     (g : GL (Fin (card n)) (LocField (Q.frobData j).place)) (G : EllAdicIntegers[X]) :
     let ρ := localFormRep V κ (Q.apart.star_ne j j)
@@ -735,7 +738,7 @@ lemma exists_localOperators_aeval_hecke (hQ : ∀ j : J, D.IsOffLevel (ℓ := �
   -- `D.forms`, and on forms fixed by I₁ at `w j` it commutes with the principal level; so `T ∘ a`
   -- keeps the forms of principal level, and it is an operator at `w j`.
   intro ρ ha_fix
-  obtain ⟨h_w_notMem, h_star_w_notMem, h_ell_notMem, -⟩ := hQ j
+  obtain ⟨h_w_notMem, h_star_w_notMem, h_ell_notMem, -⟩ := hQ
   -- a polynomial in the Hecke operator comes from the group at `w j` and keeps the forms fixed
   -- by `proIwahori`, since the Hecke operator does
   obtain ⟨T_local, T_fix⟩ :
@@ -793,11 +796,8 @@ private lemma card_comap_map_stabilizer_dvd {G H Δ : Type*} [Group G] [Group H]
   -- The stabiliser of `g Γ` in `K` has the same order as `classAut Γ K g⁻¹` by conjugation.
   have h_stab : Nat.card (stabilizer K p) ∣ m := by
     obtain ⟨g, rfl⟩ : ∃ a : G, (a : G ⧸ Γ) = p := QuotientGroup.mk_surjective p
-    have h_classAut : TauCeti.mackeySubgroup g⁻¹ K Γ = classAut Γ K g⁻¹ := by
-      ext δ
-      simp
     have h_card := TauCeti.natCard_mackeySubgroup_inv_subgroupOf Γ K g⁻¹
-    rw [inv_inv, h_classAut] at h_card
+    rw [inv_inv, ← classAut_eq_mackeySubgroup Γ K g⁻¹] at h_card
     rw [TauCeti.stabilizer_eq_mackeySubgroup_subgroupOf, h_card]
     exact h_aut g⁻¹
   calc Nat.card (((stabilizer K p).map π).comap ψ)
@@ -848,13 +848,15 @@ lemma exists_orbit_weight {G H Δ : Type*} [Group G] [Group H] [Group Δ] [Finty
     -- the weight `c / #(ψ⁻¹ (A q))` is summed over `ψ⁻¹ (A q)`, which has order dividing `c`
     simpa [Finset.sum_ite, Fintype.card_subtype] using Nat.mul_div_cancel' h_dvd
 
+/-- The component of an element of `stdLevel E n` away from `D.places` and its conjugates. -/
+private noncomputable abbrev offBasePart (x : stdLevel E n) : stdLevel E n :=
+  ⟨_, componentOn_mem_stdLevel (S := (.conjClosure D.places)ᶜ) x.prop⟩
+
 /-- Pointwise multiplication by a `levelOf Q.place ⊥`-invariant weight `w : Gf E n ⧸ V.Γf → ℕ`
 preserves the space of integral forms of level `Q.place`, defining an element `Ψ` of
 `D.integralEnd Q.place` with `(Ψ.val y) g = w ↑g⁻¹ • y g`. -/
 private lemma exists_weightMulEnd (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (Q.place j))
-    (h_cut : ∀ x : stdLevel E n,
-      reduceFamily Q.place ⟨_, componentOn_mem_stdLevel (S := (.conjClosure D.places)ᶜ) x.prop⟩ =
-        reduceFamily Q.place x)
+    (h_cut : ∀ x : stdLevel E n, reduceFamily Q.place (D.offBasePart x) = reduceFamily Q.place x)
     (w : Gf E n ⧸ V.Γf → ℕ)
     (h_inv : ∀ (q : Gf E n ⧸ V.Γf) (x : Gf E n), x ∈ levelOf Q.place ⊥ → w (x⁻¹ • q) = w q) :
     ∃ Ψ : D.integralEnd Q.place, ∀ (y : D.formsOfLevel Q.place) (g : Gf E n),
@@ -891,7 +893,10 @@ private lemma exists_weightMulEnd (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![]
 /-- Higman's criterion up to c, for auxiliary places `w j` off the base level: for a finite group Δ
 embedded by φ in ∏_j GL_N(k_{w_j}), N = |n|, some operator Ψ on forms of principal level that keeps
 the integral forms has ∑_{g∈Δ} g⁻¹Ψg = c, with g acting by `New.Patching.BaseLevel.residueRep` and c
-the common multiple of the stabiliser orders fixed in `D`. -/
+the common multiple of the stabiliser orders fixed in `D`.
+
+The proof follows [Clozel, Harris and Taylor, *Automorphy for some l-adic lifts of automorphic
+mod l Galois representations* (§3.3, Lemma 3.3.1, p. 99)][clozel-harris-taylor2008]. -/
 lemma exists_higman_operator (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (Q.place j))
     {Δ : Type*} [Group Δ] [Fintype Δ]
     (φ : Δ →* ∀ j : J, GL (Fin (card n)) (ResField (Q.place j))) (hφ : Function.Injective φ) :
@@ -904,8 +909,7 @@ lemma exists_higman_operator (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (Q.p
     D.card_aut_dvd
   -- cutting off the components at `D.places` does not change the reductions at the auxiliary places
   have h_cut (x : stdLevel E n) :
-      reduceFamily Q.place ⟨_, componentOn_mem_stdLevel (S := (.conjClosure D.places)ᶜ) x.prop⟩ =
-        reduceFamily Q.place x :=
+      reduceFamily Q.place (D.offBasePart x) = reduceFamily Q.place x :=
     funext fun j ↦ (div_mem_ker_iff _).1 (reduceAt_eq_one_of_atPlace (by simp [forall_and.1 hQ]))
   -- the weight is invariant under the principal level
   have h_inv (q : Gf E n ⧸ V.Γf) (x : Gf E n) (hx : x ∈ levelOf Q.place ⊥) :
@@ -924,8 +928,8 @@ lemma exists_higman_operator (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (Q.p
   have h_cancel : D.residueRep Q (φ d⁻¹) * D.residueRep Q (φ d) = 1 := map_mul_eq_one _ (by simp)
   -- `D.residueRep Q (φ d⁻¹)` translates by `k`, the part off `D.places` of a lift of `φ d⁻¹`; this
   -- turns the weight into `u g⁻¹ d`
-  let k : stdLevel E n := ⟨_, componentOn_mem_stdLevel (S := (.conjClosure D.places)ᶜ)
-    (liftResidue (((reindexResidueGL Q).toMonoidHom.comp φ) d⁻¹)).prop⟩
+  let k : stdLevel E n :=
+    D.offBasePart (liftResidue (((reindexResidueGL Q).toMonoidHom.comp φ) d⁻¹))
   have h_weight : u (k⁻¹ • ↑g⁻¹) 1 = u ↑g⁻¹ d :=
     h_shift ↑g⁻¹ k d ((h_cut _).trans (reduceFamily_liftResidue _))
   -- by definition of `Ψ` the left side is the weight at `g k` times the value of the composite
