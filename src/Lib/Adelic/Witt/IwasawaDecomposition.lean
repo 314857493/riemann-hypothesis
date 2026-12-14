@@ -128,10 +128,9 @@ private lemma twice_gram_signRows :
   calc
     _ = Xᴴ * X + (ε : ℂ) • (Xᴴ * signMatrix s * X) := by
       ext a b
-      simp only [signMatrix, Matrix.mul_apply, Matrix.add_apply, Matrix.smul_apply,
-        conjTranspose_apply, submatrix_apply, id, diagonal_apply, mul_ite, mul_zero,
-        Finset.sum_ite_eq', Finset.mem_univ, ite_true, smul_eq_mul, Finset.mul_sum,
-        ← Finset.sum_add_distrib]
+      simp only [signMatrix, ↓ Matrix.mul_diagonal, Matrix.mul_apply, Matrix.add_apply,
+        Matrix.smul_apply, conjTranspose_apply, submatrix_apply, id, smul_eq_mul,
+        Finset.mul_sum, ← Finset.sum_add_distrib]
       rw [← Finset.sum_subtype (Finset.univ.filter (s · = ε)) (by simp)
         fun i ↦ 2 * star (X i a) * X i b, Finset.sum_filter]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
