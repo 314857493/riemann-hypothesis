@@ -489,8 +489,7 @@ components. -/
 lemma atRealPlace_mul {E : Type} [Field E] [NumberField E] {a b c : Type} [Fintype b]
     (M : Matrix a b (𝔸 E)) (N : Matrix b c (𝔸 E))
     (w : InfinitePlace E) : atRealPlace (M * N) w = atRealPlace M w * atRealPlace N w := by
-  ext i j
-  simp [Matrix.mul_apply, Prod.fst_sum]
+  exact Matrix.map_mul (f := evalInf w) (L := M) (M := N)
 
 /-- The point of the real mixed model of `lineTermSplitting` with coordinate `a w` on the line at
 each infinite place `w` and `0` elsewhere. -/
@@ -530,18 +529,8 @@ private lemma coord_mul_frame_atRealPlace (w : InfinitePlace E) :
     atRealPlace (A.lCoord.fromRows A.kCoord) w * atRealPlace A.iAdelic w = 0 ∧
     atRealPlace A.iCoord w * atRealPlace (A.lAdelic.fromCols A.kAdelic) w = 0 ∧
     atRealPlace A.iCoord w * atRealPlace A.iAdelic w = 1 := by
-  obtain ⟨⟨h_kk, h_kl, h_ki⟩, ⟨h_lk, h_ll, h_li⟩, h_ik, h_il, h_ii⟩ := A.coord_mul_frame
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · rw [← atRealPlace_mul, fromRows_mul_fromCols, h_ll, h_lk, h_kl, h_kk, fromBlocks_one]
-    ext i j
-    by_cases hij : i = j <;> simp [Matrix.one_apply, hij]
-  · rw [← atRealPlace_mul, fromRows_mul, h_li, h_ki]
-    ext (i | i) j <;> simp
-  · rw [← atRealPlace_mul, Matrix.mul_fromCols, h_il, h_ik]
-    ext i (j | j) <;> simp
-  · rw [← atRealPlace_mul, h_ii]
-    ext i j
-    by_cases hij : i = j <;> simp [Matrix.one_apply, hij]
+  -- Evaluate the adelic duality identities of `A.coord_mul_frame` at `w`.
+  simp [← atRealPlace_mul, fromRows_mul, Matrix.mul_fromCols]
 
 /-- At the point `-L x + I u - K x` of the mixed model of `lineTermSplitting A X β`, with `x` equal
 to `a` on the line, the matrix `posCoordMatrix` of `liftFrame A X F` is, in the adapted frame of
