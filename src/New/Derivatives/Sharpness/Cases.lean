@@ -384,7 +384,7 @@ lemma gammaPrime_mul_degree_sub_le_localPrimeSumTotal_add [Fact p.Prime]
       padicValNat p (D.lossProduct (l (τ, ()))) := by
     have h_min : D.partnerMinSum p τ ≤ j τ + 1 + l₀ D.towerExp * (D.a / D.x₁) + 2 * D.b /
       (D.k * p) := by
-      refine D.partnerMinSum_le (e₀ := e τ) (cast_nonneg _) fun e' he' ↦ ⟨h_exponent τ e' he', ?_⟩
+      refine D.partnerMinSum_le (e₀ := e τ) (by positivity) fun e' he' ↦ ⟨h_exponent τ e' he', ?_⟩
       calc (D.weight τ : ℝ) / p ^ e' ≤ l (τ, ()) / (p ^ e' : ℕ) := by grw [hl.weight_le τ, cast_pow]
         _ ≤ j τ + 1 := by grw [h_floor τ e' he', ← floor_div_eq_div (K := ℝ), ← lt_floor_add_one]
     linarith [D.error_le_padicValNat_lossProduct hk (l (τ, ()))]
