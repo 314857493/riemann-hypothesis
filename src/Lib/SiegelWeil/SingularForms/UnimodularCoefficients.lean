@@ -371,10 +371,11 @@ lemma dualIndex_lt_dualIndex_mul_of_det_inv_notMem {T : Matrix p p E} {γ r : Ma
   have h_det : C⁻¹.det = (rᴴ * r).det * (rᴴ * C * r)⁻¹.det := by
     rw [det_nonsing_inv, mul_comm]
     exact (cancel (by rw [det_mul, det_mul, det_mul, mul_right_comm])).symm
-  have h_not_clear := cancel (det_mul (rᴴ * C) r)
+  have h_not_clear : (rᴴ * C * r)⁻¹.det * (rᴴ * C).det = Ring.inverse r.det :=
+    cancel (det_mul (rᴴ * C) r)
   have h_clear : C⁻¹.det * (rᴴ * C).det = rᴴ.det := by
-    have hr : IsUnit r.det := (IsUnit.mul_iff.mp ((det_mul (rᴴ * C) r) ▸ hunit)).2
-    rw [h_det, mul_assoc, h_not_clear, det_mul, Ring.mul_inverse_cancel_right _ _ hr]
+    have hr_unit : IsUnit r.det := (IsUnit.mul_iff.mp ((det_mul (rᴴ * C) r) ▸ hunit)).2
+    rw [h_det, mul_assoc, h_not_clear, det_mul, Ring.mul_inverse_cancel_right _ _ hr_unit]
   refine denomIndex_lt_of_mul_mem_of_mul_notMem
     (mem_closureIntegers_iff.1 (hr.conjTranspose.mul hr).det_mem) ?_
     (mem_closureIntegers_iff.1 (hr.conjTranspose.mul hγ).det_mem) ?_ ?_ <;>
