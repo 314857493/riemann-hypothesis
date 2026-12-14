@@ -121,13 +121,14 @@ variable [DecidableEq n]
 omit [Nonempty n] in
 /-- For rank `n ≤ t = D.t` let the order `o` put the signs `+1` first, and let the weight `v` be
 dominant within each sign block, with gap `300 n_*` between the blocks, `n_* = nStar D`. Let
-`2 ρ = twoRho (-o) ⊤`, with entries `#{j | o i < o j} - #{j | o j < o i}`. Then `l = 2 v + 2 ρ` is a
-doubled Harish-Chandra parameter of gap `500 n³ + 8 n_*`, and its discrete series coefficient
-`dsCoeff` is `holMinors s v`: the quotient `m_{v+c} / m_c` of products of principal minors, where
-`c i = 2 ∑ |v j|` at a sign `+1` and `c i = 0` otherwise. -/
+`2 ρ = twoRho (-o) ⊤`, with entries `#{j | o i < o j} - #{j | o j < o i}`. Then
+`l = 2 v + 2 ρ = HCParam.ofHolWeight s o v` is a doubled Harish-Chandra parameter of gap
+`500 n³ + 8 n_*`, and its discrete series coefficient `dsCoeff` is `holMinors s v`: the quotient
+`m_{v+c} / m_c` of products of principal minors, where `c i = 2 ∑ |v j|` at a sign `+1` and
+`c i = 0` otherwise. -/
 lemma hasLargeGap_and_dsCoeff_eq_holMinors (h_rank : card n ≤ D.t) (ho : IsPosFirstOrder s o)
     {v : n → ℤ} (hv_dom : IsKDominant s o v) (hv_gap : HasHolGap s v (300 * nStar D)) :
-    let l : HCParam s := 2 * v + twoRho (-o) ⊤
+    let l := HCParam.ofHolWeight s o v
     l.HasLargeGap (8 * nStar D) ∧ ∀ g : USign s, l.dsCoeff g = holMinors s v g := by
   have hgap : 500 * card n ^ 3 + 8 * nStar D + card n + 1 < 300 * nStar D := by
     linarith [two_mul_card_pow_three_le_nStar h_rank, Nat.le_self_pow three_ne_zero (card n),
@@ -136,12 +137,12 @@ lemma hasLargeGap_and_dsCoeff_eq_holMinors (h_rank : card n ≤ D.t) (ho : IsPos
 
 /-- Let `D` be admissible data, `b = D.b`, `t = D.t`, and let the rank satisfy `1 ≤ n ≤ t`. For an
 integer function `o` on the indices let `2 ρ = twoRho (-o) ⊤`, with entries
-`#{j | o i < o j} - #{j | o j < o i}`. Let `l = 2 v + 2 ρ` be a doubled Harish-Chandra parameter of
-gap `500 n³ + gap`, with `|v i| ≤ 5 b` for all `i`. Then the tail `deg(l) (2 / ‖g‖) ^ (10 n³)`, with
-`deg` the formal degree, is integrable on `U(diag s)`, with integral at most
-`2 ^ (13 t³) b ^ (14 t²)`. -/
+`#{j | o i < o j} - #{j | o j < o i}`. Let `l = 2 v + 2 ρ = HCParam.ofHolWeight s o v` be a doubled
+Harish-Chandra parameter of gap `500 n³ + gap`, with `|v i| ≤ 5 b` for all `i`. Then the tail
+`deg(l) (2 / ‖g‖) ^ (10 n³)`, with `deg` the formal degree, is integrable on `U(diag s)`, with
+integral at most `2 ^ (13 t³) b ^ (14 t²)`. -/
 lemma integrable_tail_and_integral_le (h_rank : card n ≤ D.t) {v : n → ℤ} {l : HCParam s}
-    {gap : ℕ} (hl : l = 2 * v + twoRho (-o) ⊤) (hl_gap : l.HasLargeGap gap)
+    {gap : ℕ} (hl : l = HCParam.ofHolWeight s o v) (hl_gap : l.HasLargeGap gap)
     (hv_le : ∀ i : n, |(v i : ℝ)| ≤ 5 * D.b) :
     let tail (g : USign s) : ℝ := l.formalDegree * (2 / ‖(g : Matrix n n ℂ)‖) ^ (10 * card n ^ 3)
     Integrable tail ∧ ∫ g : USign s, tail g ≤ 2 ^ (13 * D.t ^ 3) * D.b ^ (14 * D.t ^ 2) := by
@@ -161,25 +162,19 @@ lemma integrable_tail_and_integral_le (h_rank : card n ≤ D.t) {v : n → ℤ} 
     integral_tail_le (hg := hl_gap) hl_le (10 * card n ^ 3) eight_mul_card_sq_lt
   exact ⟨hint, hle.trans (D.eight_mul_pow_mul_two_pow_le h_rank hL)⟩
 
-omit [Nonempty n] in
-/-- The doubled Harish-Chandra parameter `2 * v + twoRho (-o) ⊤` attached to a weight `v` for the
-order `o`. -/
-private abbrev holMinorsParam (s : n → ℤˣ) (o v : n → ℤ) : HCParam s :=
-  2 * v + twoRho (-o) ⊤
-
 omit [Nonempty n] [DecidableEq n] in
 /-- The `L²` norm squared `∫ h, ‖holMinorsPi s u h‖ ^ 2` on `GInf D.E s`. -/
 private noncomputable abbrev holMinorsNormSq (s : n → ℤˣ) (u : D.Φ → n → ℤ) : ℝ :=
   ∫ h : GInf D.E s, ‖holMinorsPi s u h‖ ^ 2
 
 omit [Nonempty n] in
-/-- Placewise Harish-Chandra parameters `holMinorsParam s o (u τ)` have large gap `8 * nStar D` and
-their discrete series coefficients agree with `holMinors s (u τ)`. -/
+/-- Placewise Harish-Chandra parameters `HCParam.ofHolWeight s o (u τ)` have large gap
+`8 * nStar D` and their discrete series coefficients agree with `holMinors s (u τ)`. -/
 private lemma hasLargeGap_and_dsCoeff_eq_holMinors_pi (h_rank : card n ≤ D.t)
     (ho : IsPosFirstOrder s o) (hu_dom : ∀ τ : D.Φ, IsKDominant s o (u τ))
     (hu_gap : ∀ τ : D.Φ, HasHolGap s (u τ) (300 * nStar D)) :
-    (∀ τ : D.Φ, (holMinorsParam s o (u τ)).HasLargeGap (8 * nStar D)) ∧
-    ∀ (τ : D.Φ) (g : USign s), (holMinorsParam s o (u τ)).dsCoeff g = holMinors s (u τ) g :=
+    (∀ τ : D.Φ, (HCParam.ofHolWeight s o (u τ)).HasLargeGap (8 * nStar D)) ∧
+    ∀ (τ : D.Φ) (g : USign s), (HCParam.ofHolWeight s o (u τ)).dsCoeff g = holMinors s (u τ) g :=
   forall_and.1 fun τ ↦ hasLargeGap_and_dsCoeff_eq_holMinors h_rank ho (hu_dom τ) (hu_gap τ)
 
 /-- In rank `1 ≤ n ≤ t = D.t` let the order `o` put the signs `+1` first, and let the weights `u' τ`
@@ -198,8 +193,8 @@ lemma norm_holMinorsPi_mul_pow_le (h_rank : card n ≤ D.t) (ho : IsPosFirstOrde
   have ha_ne : ‖(h a : Matrix n n ℂ)‖ ≠ 0 := (one_pos.trans_le (U.one_le_norm (h a))).ne'
   have hdecay (τ : D.Φ) : ‖holMinors s (u' τ) (h τ)‖ ≤
       (2 / ‖(h τ : Matrix n n ℂ)‖) ^ (10 * card n ^ 3 + if τ = a then 6 * nStar D else 0) := by
-    obtain ⟨hgap, hcoeff⟩ : (holMinorsParam s o (u' τ)).HasLargeGap (8 * nStar D) ∧
-        ∀ g : USign s, (holMinorsParam s o (u' τ)).dsCoeff g = holMinors s (u' τ) g :=
+    obtain ⟨hgap, hcoeff⟩ : (HCParam.ofHolWeight s o (u' τ)).HasLargeGap (8 * nStar D) ∧
+        ∀ g : USign s, (HCParam.ofHolWeight s o (u' τ)).dsCoeff g = holMinors s (u' τ) g :=
       hasLargeGap_and_dsCoeff_eq_holMinors h_rank ho (hu'_dom τ) (hu'_gap τ)
     rw [← hcoeff]
     exact norm_dsCoeff_le_pow hgap (by lia) (h τ)
@@ -276,14 +271,14 @@ theorem integral_norm_holMinorsPi_mul_pow_le (h_rank : card n ≤ D.t) (ho : IsP
   -- `deg * (2 / ‖g‖) ^ (10 n³)`; the formal degrees are those of `u`, with product `(∫ |m_u|²)⁻¹`.
   obtain ⟨hl_gap, hl_coeff⟩ := hasLargeGap_and_dsCoeff_eq_holMinors_pi h_rank ho hu_dom hu_gap
   let tail (τ : D.Φ) (g : USign s) : ℝ :=
-    (holMinorsParam s o (u τ)).formalDegree * (2 / ‖(g : Matrix n n ℂ)‖) ^ (10 * card n ^ 3)
+    (HCParam.ofHolWeight s o (u τ)).formalDegree * (2 / ‖(g : Matrix n n ℂ)‖) ^ (10 * card n ^ 3)
   obtain ⟨htail_int, htail_le⟩ : (∀ τ : D.Φ, Integrable (tail τ)) ∧
       ∀ τ : D.Φ, ∫ g, tail τ g ≤ 2 ^ (13 * D.t ^ 3) * D.b ^ (14 * D.t ^ 2) :=
     forall_and.1 fun τ ↦ integrable_tail_and_integral_le h_rank rfl (hl_gap τ) (hu_le τ)
   have hI : holMinorsNormSq (D := D) s u =
-      (∏ τ, (holMinorsParam s o (u τ)).formalDegree)⁻¹ :=
+      (∏ τ, (HCParam.ofHolWeight s o (u τ)).formalDegree)⁻¹ :=
     integral_norm_holMinorsPi_sq_eq_inv_prod hl_coeff
-  have hdeg_pos (τ : D.Φ) : 0 < (holMinorsParam s o (u τ)).formalDegree :=
+  have hdeg_pos (τ : D.Φ) : 0 < (HCParam.ofHolWeight s o (u τ)).formalDegree :=
     formalDegree_pos (hl_gap τ)
   have hbound (h : GInf D.E s) : ‖‖holMinorsPi s u' h‖ * maxOpNorm h ^ (6 * nStar D)‖ ≤
       2 ^ (6 * nStar D) * holMinorsNormSq (D := D) s u * ∏ τ, tail τ (h τ) := by
