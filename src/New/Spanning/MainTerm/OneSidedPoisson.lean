@@ -296,11 +296,11 @@ lemma extendToAdeles_sub_adeleOfLocal_add {a : 𝔸f E} (ha : a ∈ Ô E) (z : �
   · rw [extendToAdeles_of_notMem T hz,
       extendToAdeles_of_notMem T (mt (add_mem_cancel_left h_off).1 hz)]
 
-/-- For positive scales `r`, the extension of an integrable function to the adeles is integrable. -/
-lemma integrable_extendToAdeles (hr : ∀ v : InfinitePlace E, 0 < r v) (hF : Integrable F) :
+/-- For nonzero scales `r`, the extension of an integrable function to the adeles is integrable. -/
+lemma integrable_extendToAdeles (hr : ∀ v : InfinitePlace E, r v ≠ 0) (hF : Integrable F) :
     Integrable (extendToAdeles T r F) :=
   (integrable_indicator_iff (isOpen_univ.prod (isOpen_integralOff T)).measurableSet).2
-    ((measurePreserving_scale_evalPlaces T (fun v ↦ (hr v).ne')).integrable_comp_of_integrable
+    ((measurePreserving_scale_evalPlaces T hr).integrable_comp_of_integrable
       (hF.smul_measure ofReal_ne_top))
 
 /-- Let `F` be a real function on the product of the infinite places and the completions at `T`, let
@@ -318,11 +318,11 @@ lemma lowerSemicontinuousAt_extendToAdeles {y : E} (hy : y ∈ ratIntegralOff T)
     h_comp s (hs.trans_eq (extendToAdeles_toAdele T hy))] with z hz_mem hz_lt
   rwa [extendToAdeles_of_mem T hz_mem]
 
-/-- Let `T` be a finite set of finite places of `E`, let `r > 0`, let `F` be integrable and let `y`
-be integral off `T`. Extend `F` to the adeles. The Fourier transform of the extension at `y / ϖ`,
-with `ϖ = S.deltaE` the generator of the different, is `volÔ E / ∏ v, r v ^ 2` times the transform
-of `F` at the point `ξ` given by `y` and the scales `2πi / (Φ v ϖ * r v)`. -/
-lemma integral_stdAddChar_mul_extendToAdeles (hr : ∀ v : InfinitePlace E, 0 < r v)
+/-- Let `T` be a finite set of finite places of `E`, let `∀ v, r v ≠ 0`, let `F` be integrable and
+let `y` be integral off `T`. Extend `F` to the adeles. The Fourier transform of the extension at
+`y / ϖ`, with `ϖ = S.deltaE` the generator of the different, is `volÔ E / ∏ v, r v ^ 2` times the
+transform of `F` at the point `ξ` given by `y` and the scales `2πi / (Φ v ϖ * r v)`. -/
+lemma integral_stdAddChar_mul_extendToAdeles (hr : ∀ v : InfinitePlace E, r v ≠ 0)
     (hF : Integrable F) {y : E} (hy : y ∈ ratIntegralOff T) {ξ : (InfinitePlace E → ℂ) × LocProd T}
     (hξ : ξ = ratPoint T (fun v : InfinitePlace E ↦ 2 * π * .I / Φ v S.deltaE / r v) y) :
     ∫ z : 𝔸 E, New.stdAddChar E (toAdele (y / S.deltaE) * -z) * (extendToAdeles T r F z : ℂ) =
@@ -335,13 +335,13 @@ lemma integral_stdAddChar_mul_extendToAdeles (hr : ∀ v : InfinitePlace E, 0 < 
   set c : ℝ := volÔ E / ∏ v, r v ^ 2
   have hU : MeasurableSet U := (isOpen_univ.prod (isOpen_integralOff T)).measurableSet
   have hm : MeasurePreserving m (volume.restrict U) (ENNReal.ofReal c • volume) :=
-    measurePreserving_scale_evalPlaces T (fun v ↦ (hr v).ne')
+    measurePreserving_scale_evalPlaces T hr
   have hψ_cont : Continuous ψ := (S.continuous_globalChar T).comp (continuous_const_mul ξ)
   have h_char {z : 𝔸 E} (hz : z.2 ∈ integralOff T) :
       New.stdAddChar E (toAdele (y / S.deltaE) * -z) = ψ (m z) := by
     have h_arg (v : InfinitePlace E) :
         (ξ * m z).1 v = 2 * π * .I / Φ v S.deltaE * Φ v y * z.1 v := by
-      have h_ne : (r v : ℂ) ≠ 0 := ofReal_ne_zero.2 (hr v).ne'
+      have h_ne : (r v : ℂ) ≠ 0 := ofReal_ne_zero.2 (hr v)
       simp [hξ, ratPoint, field]
     have h_snd : (ξ * m z).2 = ratToPlaces T y * evalPlaces T z.2 := by simp [hξ, m, ratPoint]
     simp only [ψ, globalChar, h_arg, h_snd, S.stdAddChar_div_deltaE T hy hz]
@@ -390,7 +390,7 @@ private lemma sum_le_mul_add_of_support {α : Type*} [Zero α]
     _ ≤ _ := by grw [← mul_sum, ← sum_mul, h_freq, mul_add, add_comm]
 
 /-- Let `T` be a finite set of finite places of the CM field `E`, let `S : Filling E 𝔰` for a
-shape `𝔰`, and let `r v > 0` at every infinite place `v` of `E`. Let `ε` bound the sums of `β`
+shape `𝔰`, and let `r v ≠ 0` at every infinite place `v` of `E`. Let `ε` bound the sums of `β`
 over finite sets of nonzero `T`-integers `y` at the points
 `ratPoint T (fun v ↦ 2 * π * .I / Φ v S.deltaE / r v) y`. Let `F` be integrable with nonnegative
 integral. Suppose its Fourier transform against `S.globalChar T` at each unit `ξ` has modulus at
@@ -399,7 +399,7 @@ Then for every finite set `Y ⊆ E`, the sum over `y ∈ Y` of the norms of the 
 transform of `extendToAdeles T r F` at `y` is at most `volÔ E / (∏ v, r v ^ 2)` times
 `ε * M + ∫ F`, with `volÔ E` the volume of the integral finite adeles. -/
 private lemma sum_norm_integral_stdAddChar_mul_extendToAdeles_le {r : InfinitePlace E → ℝ}
-    (hr : ∀ v : InfinitePlace E, 0 < r v) {β : (InfinitePlace E → ℂ) × LocProd T → ℝ} {ε M : ℝ}
+    (hr : ∀ v : InfinitePlace E, r v ≠ 0) {β : (InfinitePlace E → ℂ) × LocProd T → ℝ} {ε M : ℝ}
     (hβ : ∀ X : Finset E, (∀ y ∈ X, y ≠ 0) → (∀ y ∈ X, y ∈ ratIntegralOff T) →
       ∑ y ∈ X, β (ratPoint T (fun v : InfinitePlace E ↦ 2 * π * .I / Φ v S.deltaE / r v) y) ≤ ε)
     {F : (InfinitePlace E → ℂ) × LocProd T → ℝ} (hF : Integrable F)
@@ -432,7 +432,7 @@ private lemma sum_norm_integral_stdAddChar_mul_extendToAdeles_le {r : InfinitePl
   have h_zero : ‖FF 0‖ = ∫ x, F x := by
     simp [FF, f, ratPoint, globalChar, wave, integral_complex_ofReal, h_integral]
   have h_unit {y : E} (hy : y ≠ 0) : IsUnit (f y) := by
-    simp [f, ratPoint, Prod.isUnit_iff, Pi.isUnit_iff, IsUnit.map, ne_of_gt, hr, hy]
+    simp [f, ratPoint, Prod.isUnit_iff, Pi.isUnit_iff, IsUnit.map, hr, hy]
   have h_bound (Y : Finset E) : ∑ y ∈ Y, ‖FG y‖ ≤ c * (ε * M + ∫ x, F x) := by
     rw [← h_zero]
     exact sum_le_mul_add_of_support (by positivity) hM_nonneg (fun _ ↦ norm_nonneg _)
@@ -441,15 +441,15 @@ private lemma sum_norm_integral_stdAddChar_mul_extendToAdeles_le {r : InfinitePl
   simpa [FG, S.deltaE_ne_zero] using
     h_bound (Y.map (Equiv.mulRight₀ _ S.deltaE_ne_zero).toEmbedding)
 
-/-- One-sided Poisson summation over the infinite places and a finite set `T` of finite places. Let
-the elements of `V` be integral off `T`, read as points (`ratPoint`) scaled by `r > 0` at infinity.
-Let `F ≥ 0` be integrable and lower semicontinuous at these points. Let its Fourier transform at
-each unit `ξ` have modulus at most `β ξ * M` with `0 ≤ M`. Let `ε` bound the finite sums of `β` over
-nonzero `T`-integers, scaled by `2πi / (Φ v ϖ * r v)`. Then the sum of `F` over the points is at
-most `volÔ E / ∏ v, r v ^ 2` times `ε * M + ∫ F`, with `volÔ E` the volume of the integral finite
-adeles. -/
+/-- One-sided Poisson summation over the infinite places and a finite set `T` of finite places.
+Let the elements of `V` be integral off `T`, read as points (`ratPoint`) scaled by `r v ≠ 0` at
+infinity. Let `F ≥ 0` be integrable and lower semicontinuous at these points. Let its Fourier
+transform at each unit `ξ` have modulus at most `β ξ * M` with `0 ≤ M`. Let `ε` bound the finite
+sums of `β` over nonzero `T`-integers, scaled by `2πi / (Φ v ϖ * r v)`. Then the sum of `F` over
+the points is at most `volÔ E / ∏ v, r v ^ 2` times `ε * M + ∫ F`, with `volÔ E` the volume of the
+integral finite adeles. -/
 lemma sum_ratPoint_le_mul_add_integral_of_fourier_le {r : InfinitePlace E → ℝ}
-  (hr : ∀ v : InfinitePlace E, 0 < r v)
+  (hr : ∀ v : InfinitePlace E, r v ≠ 0)
     {V : Finset Eˣ} (hV : ∀ t ∈ V, (t : E) ∈ ratIntegralOff T)
     {β : (InfinitePlace E → ℂ) × LocProd T → ℝ} {ε M : ℝ}
     (hβ : ∀ X : Finset E, (∀ y ∈ X, y ≠ 0) → (∀ y ∈ X, y ∈ ratIntegralOff T) →
