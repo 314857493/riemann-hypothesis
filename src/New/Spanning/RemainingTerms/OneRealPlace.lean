@@ -301,8 +301,9 @@ lemma RealPlace.norm_det_eq_norm_det_mul_inclMatrix {n m : ℕ} {e : Fin m → F
       add_sub_cancel]
   have h_col (b : Fin n) : ∃ x x' : Fin n → ℂ, N *ᵥ x' = M *ᵥ x ∧
       ‖x b‖ = 1 ∧ x' b = 1 ∧ ∀ a : Fin n, a > b → x a = 0 ∧ x' a = 0 := by
-    obtain ⟨l, rfl⟩ | hb := Classical.em (b ∈ Set.range e)
-    · refine ⟨Pi.single (e l) 1, Pi.single (e l) 1, ?_, by simp, by simp,
+    by_cases hb : b ∈ Set.range e
+    · obtain ⟨l, rfl⟩ := hb
+      refine ⟨Pi.single (e l) 1, Pi.single (e l) 1, ?_, by simp, by simp,
         fun a ha ↦ by simp [ha.ne']⟩
       simpa only [mulVec_single_one, mul_inclMatrix, col_submatrix, submatrix_id_id] using
         congrArg (·.col l) h_cols
