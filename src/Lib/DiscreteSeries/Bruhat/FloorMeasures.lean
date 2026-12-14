@@ -546,10 +546,11 @@ lemma Place.measurePreserving_mulVec_of_gram_sq [DecidableEq n] {B : Matrix n k 
   have h_md : P.modulus M.det = 1 := by
     have h_det : P.modulus ((Mᴴ * T * M) ^ 2).det = 1 := by simp [gram_sq]
     simpa [hT, ← sq, toNNReal_eq_one_iff] using congrArg ENNReal.toNNReal h_det
-  have h_e : MeasurePreserving (inclMatrix A e *ᵥ ·) := measurePreserving_inclMatrix e
-  rw [← h_e.map_eq]
-  refine .map_of_comp ?_ (by fun_prop) h_e.measurable
-  simpa [comp_def, mulVec_mulVec] using P.measurePreserving_mulVec_of_modulus_det_one M h_unit h_md
+  have he : MeasurePreserving (inclMatrix A e *ᵥ ·) := measurePreserving_inclMatrix e
+  rw [← he.map_eq]
+  refine .map_of_comp ?_ (by fun_prop) he.measurable
+  simpa only [comp_def, mulVec_mulVec] using
+    P.measurePreserving_mulVec_of_modulus_det_one M h_unit h_md
 
 /-- Multiplication by `F.basisMatrix`, the matrix of the hyperbolic basis `F` of `V_ϱ`, preserves
 the volume of coordinate vectors. -/
