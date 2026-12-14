@@ -207,18 +207,19 @@ open MeasureTheory Measure Fin Fintype
 
 namespace New
 
-variable {V Y X I A : Type*} [MeasurableSpace Y] {μ : Measure Y} [NormedAddCommGroup V]
-  [NormedSpace ℝ V] [MeasurableSpace X] [Monoid A]
+variable {V Y X I A : Type*} [MeasurableSpace Y] {μ : Measure Y} [MeasurableSpace X] [Monoid A]
 
 /-- The bound `‖x.toReal • v‖ₑ ≤ x * ‖v‖ₑ`; for `x = ∞` the left side is `0`. -/
-lemma enorm_toReal_smul_le (x : ENNReal) (v : V) : ‖x.toReal • v‖ₑ ≤ x * ‖v‖ₑ := by
+lemma enorm_toReal_smul_le [SeminormedAddCommGroup V] [NormedSpace ℝ V] (x : ENNReal) (v : V) :
+    ‖x.toReal • v‖ₑ ≤ x * ‖v‖ₑ := by
   cases x with
   | top => simp
   | coe r => simp [eNorm_smul]
 
 /-- Let `φ` be measurable with values in `[0, ∞]` and `F` almost everywhere strongly measurable.
 If `∫⁻ φ ‖F‖` is finite, then `φ • F` is integrable (`φ = ∞` is read as `0`). -/
-lemma integrable_toReal_smul {φ : Y → ENNReal} {F : Y → V} (hφ : Measurable φ)
+lemma integrable_toReal_smul [SeminormedAddCommGroup V] [NormedSpace ℝ V]
+    {φ : Y → ENNReal} {F : Y → V} (hφ : Measurable φ)
     (hF : AEStronglyMeasurable F μ) (h_fin : ∫⁻ y : Y, φ y * ‖F y‖ₑ ∂μ < ⊤) :
     Integrable (fun y : Y ↦ (φ y).toReal • F y) μ :=
   ⟨hφ.ennreal_toReal.aestronglyMeasurable.smul hF,
@@ -227,7 +228,8 @@ lemma integrable_toReal_smul {φ : Y → ENNReal} {F : Y → V} (hφ : Measurabl
 /-- If `f` is jointly measurable in `(x, y)` and `μ` is s-finite, then `x ↦ ∫ y, f x y ∂μ` is
 measurable. -/
 @[fun_prop]
-lemma measurable_integral [SFinite μ] [MeasurableSpace V] [BorelSpace V] [SecondCountableTopology V]
+lemma measurable_integral [NormedAddCommGroup V] [NormedSpace ℝ V] [SFinite μ]
+    [MeasurableSpace V] [BorelSpace V] [SecondCountableTopology V]
     {f : X → Y → V} (hf : Measurable ↿f) :
     Measurable fun x : X ↦ ∫ y : Y, f x y ∂μ :=
   hf.stronglyMeasurable.integral_prod_right.measurable

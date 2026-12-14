@@ -43,7 +43,8 @@ Notions from other files:
 * `New.CMLattice.norm_a₁_le_one`: `a₁` is integral, because `a₁ ^ 4 - 64` is a unit.
 * `New.CMLattice.naiveHeight`, `New.CMLattice.naiveHeight_two_mul`: the height `h`, and
   `h(2 w) = h(w) ^ 4`.
-* `New.CMLattice.IsHeightBounded`: the property `|g|_p ≤ h ^ m` on `ℂ` of a function `g`.
+* `New.CMLattice.IsHeightBounded`: the property `|g|_p ≤ h ^ m` on `ℂ` of a function `g`. It is
+  closed under products and powers (`IsHeightBounded.mul`, `IsHeightBounded.pow`).
 * `New.CMLattice.naiveHeight_mul_le`, `New.CMLattice.translateHeight_le_naiveHeight`: the height
   comparison for an isogeny and for a translation by a torsion point.
 * `New.CMLattice.IsHeightBounded.twistedTranslate_comp_mul`: if `|g|_p ≤ h' ^ m` on `ℂ`, then the
@@ -239,6 +240,10 @@ def IsHeightBounded (m : ℕ) (g : ℂ → ℂ) : Prop := ∀ w : ℂ, ‖ιₚ 
 lemma isHeightBounded_theta : C.IsHeightBounded 1 C.θ := fun w ↦ by
   simpa only [pow_one] using C.norm_theta_le_naiveHeight w
 
+/-- The naive height is the larger of `|σ(w)|_p` and `|θ(w)|_p`, so it bounds `σ`. -/
+lemma isHeightBounded_sigma : C.IsHeightBounded 1 C.σ := fun w ↦ by
+  simpa only [pow_one] using C.norm_sigma_le_naiveHeight w
+
 /-- The naive height is positive, because `σ` and `θ` have no common zero: `t ∉ Λ`. -/
 lemma naiveHeight_pos : 0 < C.naiveHeight w := by
   by_cases hw : w ∈ C.Λ
@@ -249,6 +254,19 @@ lemma naiveHeight_pos : 0 < C.naiveHeight w := by
     exact lt_max_of_lt_left (by simpa using hσ)
 
 end PointBounds
+
+variable {C} in
+/-- The `p`-adic norm is multiplicative, so the degrees of height bounds add under products. -/
+lemma IsHeightBounded.mul {m n : ℕ} {f g : ℂ → ℂ} (hf : C.IsHeightBounded m f)
+    (hg : C.IsHeightBounded n g) : C.IsHeightBounded (m + n) (f * g) := fun w ↦ by
+  rw [Pi.mul_apply, map_mul, pow_add]
+  exact norm_mul_le_of_le (hf w) (hg w)
+
+variable {C} in
+lemma IsHeightBounded.pow {m : ℕ} {f : ℂ → ℂ} (hf : C.IsHeightBounded m f) (k : ℕ) :
+    C.IsHeightBounded (m * k) (f ^ k) := fun w ↦ by
+  rw [Pi.pow_apply, map_pow, norm_pow, pow_mul]
+  exact pow_le_pow_left₀ (norm_nonneg _) (hf w) k
 
 variable [PrimeSevenModEight d]
 
@@ -287,16 +305,12 @@ lemma isHeightBounded_translatedYThetaCube : C.IsHeightBounded 3 C.translatedYTh
 /-- The monomial `θ^a (σ²)^b G^c` (`monomialSection`) is at most `h ^ (a + 2b + 3c)`. -/
 lemma isHeightBounded_monomialSection (x : ℕ × ℕ × ℕ) :
     C.IsHeightBounded (monomialDeg x) (C.monomialSection x) := by
-  intro w
   obtain ⟨a, b, c⟩ := x
-  have hσ : ‖ιₚ (C.σ w)‖ ≤ C.naiveHeight w := C.norm_sigma_le_naiveHeight w
-  have hθ : ‖ιₚ (C.θ w)‖ ≤ C.naiveHeight w := C.norm_theta_le_naiveHeight w
-  have hG : ‖ιₚ (C.translatedYThetaCube w)‖ ≤ C.naiveHeight w ^ 3 :=
-    C.isHeightBounded_translatedYThetaCube w
-  have h_pos : 0 < C.naiveHeight w := C.naiveHeight_pos w
-  simp only [monomialSection, monomialDeg, Pi.mul_apply, Pi.pow_apply, map_mul, map_pow, norm_mul,
-    norm_pow, pow_add, pow_mul', mul_assoc]
-  gcongr
+  -- The degree is the sum of the degrees `1 a`, `(1 · 2) b` and `3 c` of the three factors.
+  have h_deg : monomialDeg (a, b, c) = 1 * a + (1 * 2 * b + 3 * c) := by ring
+  rw [h_deg]
+  exact (C.isHeightBounded_theta.pow a).mul
+    (((C.isHeightBounded_sigma.pow 2).pow b).mul (C.isHeightBounded_translatedYThetaCube.pow c))
 
 /-- A section `g` of degree `m` is at most a constant times `h ^ m`. -/
 lemma exists_norm_le_mul_naiveHeight_pow {m : ℕ} {g : ℂ → ℂ} (hg : g ∈ C.sections m) :

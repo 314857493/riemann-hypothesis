@@ -716,14 +716,15 @@ the monomial sections `θ ^ r * (σ ^ 2) ^ t * G ^ u` of `C` with exponents `x i
 degree `r + 2 t + 3 u = m i.1`: the theta function of each rational translate of `F` is the product
 of twisted translates of these sections, evaluated at linear forms. Here `θ` is the theta function
 and `σ` the sigma function of `C`, and `G = translatedYThetaCube` is the entire function that equals
-`C.translatedY * θ ^ 3` away from the poles of `C.translatedY`. Then the value of `F` at `finVec y`,
-the adelic vector with finite part `α y` and real part zero, is integral at the `p`-adic place
-`ιₚ : ℂ →+* ℂ_[p]`. -/
-lemma IsResolutionProduct.norm_iota_apply_le_one {F : 𝒮 V} {x : I × n → ℕ × ℕ × ℕ} {δ : 𝓞 P.K}
+`C.translatedY * θ ^ 3` away from the poles of `C.translatedY`. Then the values of `F` at the points
+`finVec y`, the adelic vectors with finite part `α y` and real part zero, are integral at the
+`p`-adic place `ιₚ : ℂ →+* ℂ_[p]`. -/
+lemma IsResolutionProduct.isIntegralValued {F : 𝒮 V} {x : I × n → ℕ × ℕ × ℕ} {δ : 𝓞 P.K}
     {N : ℕ} (hF : IsResolutionProduct V C b w m (fun i : I × n ↦ C.monomialSection (x i)) F)
     (hN_ne : N ≠ 0) (hN : δ * conj (δ : ℂ) = N) (hw : ∀ j : I, finiteImage w j ∈ Ô (P.E s))
     (hx : ∀ i : I × n, CMLattice.monomialDeg (x i) = m i.1) (hbδ_mem : b * conj (δ : ℂ) ∈ C.Λ)
-    {p : ℕ} [Fact p.Prime] [PadicPlace p] (y : n → 𝔸f (P.E s)) : ‖ιₚ (F (finVec y))‖ ≤ 1 := by
+    (p : ℕ) [Fact p.Prime] [PadicPlace p] : Space.IsIntegralValued ιₚ F := by
+  intro y
   -- The value of `F` at `y` is the theta value of a translate, and `y` acts on `F` as the finite
   -- image of some rational `γ` does.
   obtain ⟨γ, -, hγ : V.ϱ (finVec (finiteImage γ)) F = V.ϱ (finVec y) F⟩ :=
@@ -973,7 +974,7 @@ lemma exists_isResolutionProduct_of_isTightFrame (V : Space (P.E s) n ε) [hV : 
     ⦃C : CMLattice P.d⦄ ⦃a : ℂ⦄ (ha : a ∈ C.Λ) (h_area : C.area = ‖a‖ ^ 2 / N * M * √P.d / 2) :
     ∃ F : 𝒮 V,
       IsResolutionProduct V C (a / conj (δ : ℂ)) w m (fun i : I × n ↦ C.monomialSection (x i)) F ∧
-      (∀ (p : ℕ) [Fact p.Prime] [PadicPlace p] (y : n → 𝔸f (P.E s)), ‖ιₚ (F (finVec y))‖ ≤ 1) ∧
+      (∀ (p : ℕ) [Fact p.Prime] [PadicPlace p], Space.IsIntegralValued ιₚ F) ∧
       IsThetaFunction (star (algebraMap P.K (P.E s) δ) • idealLattice (P.E s) n)
         (entireTheta F) := by
   -- The product `S` of the monomial sections, pulled back along the linear forms `A i`, is fixed
@@ -1012,9 +1013,8 @@ lemma exists_isResolutionProduct_of_isTightFrame (V : Space (P.E s) n ε) [hV : 
     refine prod_congr rfl fun i _ ↦ ?_
     rw [Function.comp_apply, map_neg, resolutionLinearForm_realImage, ← mul_neg]
     rfl
-  have h_int (p : ℕ) [Fact p.Prime] [PadicPlace p] (y : n → 𝔸f (P.E s)) :
-      ‖ιₚ (F (finVec y))‖ ≤ 1 :=
-    h_prod.norm_iota_apply_le_one hN_ne hN hw.finiteImage_mem hx ha y
+  have h_int (p : ℕ) [Fact p.Prime] [PadicPlace p] : Space.IsIntegralValued ιₚ F :=
+    h_prod.isIntegralValued hN_ne hN hw.finiteImage_mem hx ha p
   refine ⟨F, h_prod, h_int, ?_⟩
   rw [hΘ]
   exact hS_theta

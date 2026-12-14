@@ -11,7 +11,7 @@ import Lib.Analytic.QuadraticTwist
 the remainder of a sum over prime powers `≡ 1` mod `q` with weights depending on a prime `d`, for
 all `d` of a suitable class, excludes zeros `s ≠ 1` of the `L(s, ψ)`, `ψ` mod `q`, in `re s > β`.
 
-For a single fixed prime, `New.sum_entireL_orders_eq_twisted_of_primeRemainder_le` first
+For a fixed odd prime, `New.sum_entireL_orders_eq_twisted_of_primeRemainder_le` first
 compares the twisted and untwisted zero multiplicities in the half-plane.
 
 Notions from other files:
@@ -50,9 +50,9 @@ private lemma New.eventually_comp_exp_le_of_eventually_le_rpow {g : ℝ → ℝ}
   filter_upwards [tendsto_exp_atTop.eventually hbound] with v hv
   rwa [mul_comm c v, Real.exp_mul]
 
-/-- Nonnegativity of the real part of `(a - b) / m / (x * (1 - x))` for real `x > β > 0` when
+/-- Nonnegativity of the real part of `(a - b) / m / (x * (1 - x))` for real `x ≥ 0` when
 `b ≤ a` for `x < 1` and `a = b = 0` for `x ≥ 1`. -/
-private lemma New.re_sub_div_mul_one_sub_nonneg {a b m : ℕ} {β x : ℝ} (hβ : 0 < β) (hx : β < x)
+private lemma New.re_sub_div_mul_one_sub_nonneg {a b m : ℕ} {x : ℝ} (hx : 0 ≤ x)
     (hlt : x < 1 → b ≤ a) (hge : 1 ≤ x → a = 0 ∧ b = 0) :
     0 ≤ (((a : ℂ) - b) / m / ((x : ℂ) * (1 - x))).re := by
   have eq : ((a : ℂ) - b) / m / ((x : ℂ) * (1 - x)) =
@@ -61,19 +61,20 @@ private lemma New.re_sub_div_mul_one_sub_nonneg {a b m : ℕ} {β x : ℝ} (hβ 
   obtain hx' | hx' := lt_or_ge x 1
   · have num : (b : ℝ) ≤ a := by exact_mod_cast hlt hx'
     exact div_nonneg (div_nonneg (sub_nonneg.2 num) (by positivity))
-      (mul_nonneg (hβ.trans hx).le (sub_nonneg.2 hx'.le))
+      (mul_nonneg hx (sub_nonneg.2 hx'.le))
   · obtain ⟨ha, hb⟩ := hge hx'
     simp [ha, hb]
 
-/-- For one prime with the one-sided remainder bound, suppose that on the real interval
-`(β, 1)` the total order of the twisted zeros is at most the untwisted total. Then the
-two totals agree at every complex point to the right of `β`, with multiplicities.
+/-- For an odd prime coprime to the modulus and a one-sided remainder bound with `β ≥ 0`,
+suppose that on the real interval `(β, 1)` the total order of the twisted zeros is at most
+the untwisted total. Then the two totals agree at every complex point to the right of `β`.
+The congruence `d ≡ 7` modulo `8` enters later, when choosing a twist with no zeros in a box.
 
 The proof uses [Suzuki, *On variants of Chebyshev's conjecture*
 (§2.4, Proposition 1, p. 11)][suzuki2024]. -/
 theorem New.sum_entireL_orders_eq_twisted_of_primeRemainder_le
-    {q d : ℕ} [NeZero q] [Fact d.Prime] (hd : d % 8 = 7) (hcop : q.Coprime d)
-    {A β : ℝ} (hβ : 0 < β)
+    {q d : ℕ} [NeZero q] [Fact d.Prime] (hd : d ≠ 2) (hcop : q.Coprime d)
+    {A β : ℝ} (hβ : 0 ≤ β)
     (hbound : ∀ᶠ x : ℝ in atTop, primeRemainder d q x ≤ A * x ^ (β - 1))
     (hreal : ∀ x : ℝ, β < x → x < 1 →
       (∑ χ : DirichletCharacter ℂ q, analyticOrderNatAt (entireL (χ.legendreTwist d)) x) ≤
@@ -94,14 +95,13 @@ theorem New.sum_entireL_orders_eq_twisted_of_primeRemainder_le
   -- then makes the residue at ρ vanish, so the two orders agree there.
   let r (s : ℂ) : ℂ := ((untwisted s : ℂ) - twisted s) / φ q / (s * (1 - s))
   have polar : IsPolar (fun v : ℝ ↦ primeRemainder d q v.exp) r := by
-    simpa [r, untwisted, twisted, Finset.sum_sub_distrib] using
-      isPolar_primeRemainder (by omega : d ≠ 2) hcop
+    simpa [r, untwisted, twisted, Finset.sum_sub_distrib] using isPolar_primeRemainder hd hcop
   have nonneg (x : ℝ) (hx : β < x) : 0 ≤ (r x).re :=
-    re_sub_div_mul_one_sub_nonneg hβ hx (hreal x hx) (vanish x)
+    re_sub_div_mul_one_sub_nonneg (hβ.trans hx.le) (hreal x hx) (vanish x)
   have exp_bound : ∀ᶠ v : ℝ in atTop, primeRemainder d q v.exp ≤ A * Real.exp ((β - 1) * v) :=
     eventually_comp_exp_le_of_eventually_le_rpow hbound
   have hzero : r ρ = 0 := polar.landau hβ nonneg exp_bound hρ
-  have h₀ : ρ ≠ 0 := ne_zero_of_re_pos (hβ.trans hρ)
+  have h₀ : ρ ≠ 0 := ne_zero_of_re_pos (hβ.trans_lt hρ)
   have eq : (untwisted ρ : ℂ) = twisted ρ := by
     simpa [r, sub_eq_zero, h₀, sub_ne_zero.2 hρ₁.symm, NeZero.ne] using hzero
   exact_mod_cast eq
@@ -137,8 +137,9 @@ theorem New.LFunction_ne_zero_of_primeRemainder_le {q₀ : ℕ} [NeZero q₀] (h
     Finset.sum_eq_zero fun χ _ ↦
       (analyticOrderNatAt_entireL_eq_zero_iff _ s).2 (h_twist χ s hs him)
   obtain ⟨A, hA⟩ := h_bound d (h_mod d hd)
-  have counts := sum_entireL_orders_eq_twisted_of_primeRemainder_le hd_mod hd_cop
-    (by linarith : 0 < β) hA (fun x hx _ ↦ by
+  have hd_ne : (d : ℕ) ≠ 2 := by omega
+  have counts := sum_entireL_orders_eq_twisted_of_primeRemainder_le hd_ne hd_cop
+    (by linarith : 0 ≤ β) hA (fun x hx _ ↦ by
       rw [twisted_order x hx.le (by simp)]
       exact Nat.zero_le _) hρ_re
   rw [twisted_order ρ hρ_re.le le_rfl] at counts
