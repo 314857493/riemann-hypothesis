@@ -325,11 +325,9 @@ lemma rankInner_greenCuspidal_mulMoebius {L : Type*} [Field L] [Finite L] [Algeb
   let := Classical.decEq k; let := Fintype.ofFinite k
   have h := TauCeti.HallAlgebra.rankInner_greenCuspidal_fun_mul_moebius η φ (hallEquiv B)
   rw [Hall.rankInner_eq_tauCeti, Hall.hallEquiv_greenCuspidal]
-  rw [Hall.hallEquiv_mulMoebius, h, finMean_eq, Fintype.expect_eq_sum_div_card]
-  refine congrArg₂ (· / ·)
-    (Finset.sum_congr (congrArg (@Finset.univ Lˣ) (Subsingleton.elim _ _)) fun z _ ↦ ?_)
-    (congrArg Nat.cast (Fintype.card_congr (.refl _)))
-  rw [hallEquiv_apply, simClassEquiv_symm_ofEnd,
+  rw [Hall.hallEquiv_mulMoebius, h, finMean_eq, ← Fintype.expect_eq_sum_div_card]
+  refine Fintype.expect_equiv (.refl Lˣ) _ _ fun z ↦ ?_
+  rw [Equiv.refl_apply, hallEquiv_apply, simClassEquiv_symm_ofEnd,
     show Algebra.lmul k L z.val = mulLeft k z.val from LinearMap.ext fun _ ↦ rfl]
 
 /-- The characteristic of a finite field is prime. -/
