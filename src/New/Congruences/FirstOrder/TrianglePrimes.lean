@@ -690,6 +690,13 @@ private lemma four_mul_cyclotomicChar_sub_one_sq_dvd {h : ℕ} {g : Gal(Ω/E)}
     _ ∣ ℓ ^ h * (ℓ ^ h) ^ 2 := mul_dvd_mul h_dvd (pow_dvd_pow_of_dvd hg 2)
     _ = ℓ ^ (3 * h) := by ring
 
+/-- Apply the cubed divisibility bound to the positive exponents below `t`. -/
+private lemma four_mul_cyclotomicChar_pow_sub_one_sq_dvd {t h : ℕ} {γ : Gal(Ω/E)}
+    (hγ_dvd : ∀ a ∈ Set.Ioo 0 t, (cyclotomicChar Ω ℓ γ ^ a).val - 1 ∣ ℓ ^ h)
+    (e : {e : Fin t // 0 < e.val}) :
+    (4 * ((cyclotomicChar Ω ℓ γ ^ e.val.val).val - 1) ^ 2 : ℤ_[ℓ]) ∣ ℓ ^ (3 * h) := by
+  simpa only [map_pow] using four_mul_cyclotomicChar_sub_one_sq_dvd (g := γ ^ e.val.val)
+    (by simpa only [map_pow] using hγ_dvd _ ⟨e.2, e.1.isLt⟩)
 /-- Given a prime `ℓ`, a CM field `E` with a primitive `5040`-th root of unity inside the
 algebraic closure `Ω` of `ℚ`, a Galois element `γ : Gal(Ω/E)`, and a linearly ordered finite set
 `s ⊆ Gal(Ω/E)` of elements with trivial `ℓ`-adic cyclotomic character `cyc`, any family `f` of
@@ -697,7 +704,7 @@ algebraic closure `Ω` of `ℚ`, a Galois element `γ : Gal(Ω/E)`, and a linear
 `0 < e < t` and `i ∈ s` satisfies `IsPrimeTriangle` for `γ⁻¹` with bounds `y * h` and `y ^ 22 * h`
 whenever each `f j` may follow the earlier entries (`MayFollow`) with loss `ℓ ^ (y * h)` and
 Frobenius data in a set `W`. This assumes `t + 2 ≤ y`, `#s ≤ y ^ 20` or `h = 0`,
-`cyc γ ^ a - 1 ∣ ℓ ^ h` for `0 < a < t`, `4 * (cyc γ ^ e - 1) ^ 2 ∣ ℓ ^ (3 * h)` for `0 < e < t`,
+`cyc γ ^ a - 1 ∣ ℓ ^ h` for `0 < a < t`,
 and that for every coefficient ring `O` (`CoeffRing ℓ`), every cocycle in `O / ℓ ^ ν(-e)`
 unramified off `ℓ` that vanishes at `γ⁻¹` and on `s` is zero. -/
 private lemma TriangleEntry.isPrimeTriangle_of_mayFollow {ν t y h : ℕ} {γ : Gal(Ω/E)}
@@ -710,9 +717,7 @@ private lemma TriangleEntry.isPrimeTriangle_of_mayFollow {ν t y h : ℕ} {γ : 
     (h_ker : ∀ g ∈ s, cyclotomicChar Ω ℓ g = 1) (h_card : s.card ≤ y ^ 20 ∨ h = 0)
     (h_detect : ∀ (O : CoeffRing ℓ) (e : ℕ),
       ∀ z ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ) ∅ (QuotSpan (ℓ ^ ν : ↑O)),
-        z γ⁻¹ = 0 → (∀ g ∈ s, z g = 0) → z = 0)
-    (h_four : ∀ e : {e : Fin t // 0 < e.val},
-      (4 * ((cyclotomicChar Ω ℓ γ ^ e.val.val).val - 1) ^ 2 : ℤ_[ℓ]) ∣ ℓ ^ (3 * h)) :
+        z γ⁻¹ = 0 → (∀ g ∈ s, z g = 0) → z = 0) :
     IsPrimeTriangle ν (fun j ↦ (f j).frobeniusDatum.place)
       (fun j ↦ (f j).frobeniusDatum.isPlaceOver.tameGenerator)
       (fun j ↦ (f j).frobeniusDatum.frob) γ⁻¹ t
@@ -739,7 +744,8 @@ private lemma TriangleEntry.isPrimeTriangle_of_mayFollow {ν t y h : ℕ} {γ : 
     exact ⟨toLex (e, ⟨i, hi⟩), rfl, (hf (toLex (e, ⟨i, hi⟩))).even_apply⟩
   · simpa using mul_prod_pow_sub_pow_dvd hty hγ_dvd e (one_dvd _)
   · simpa [cyclotomicInv, map_ofNat] using map_dvd (algebraMap _ O)
-      (dvd_of_mul_right_dvd (mul_prod_pow_sub_pow_dvd hty hγ_dvd e.val (h_four e)))
+      (dvd_of_mul_right_dvd (mul_prod_pow_sub_pow_dvd hty hγ_dvd e.val
+        (four_mul_cyclotomicChar_pow_sub_one_sq_dvd hγ_dvd e)))
 
 /-- Let `ℓ` be a prime, `cyc` the `ℓ`-adic cyclotomic character, and `E` a CM field with a primitive
 `5040`-th root of unity and at least four infinite places, inside the algebraic closure `Ω` of `ℚ`,
@@ -779,12 +785,6 @@ lemma exists_isPrimeTriangle (t : ℕ) {N y h : ℕ} {γ : Gal(Ω/E)} [NeZero N]
     exists_detecting_points_mem_ker hE ℓ (MonoidHom.IsGeneratorModKer.inv_iff.mpr hγ_gen)
   have hty : t + 2 ≤ y := by grind [NeZero.pos N]
   have h_card_bound : testPoints.card ≤ y ^ 20 ∨ h = 0 := hy.imp_left (h_card y (by omega))
-  -- `4` divides `cyc γ ^ e - 1`, which divides `ℓ ^ h`; so `4 (cyc γ ^ e - 1) ^ 2` divides
-  -- `ℓ ^ (3 h)`.
-  have h_four (e : {e : Fin t // 0 < e.val}) :
-      (4 * ((cyclotomicChar Ω ℓ γ ^ e.val.val).val - 1) ^ 2 : ℤ_[ℓ]) ∣ ℓ ^ (3 * h) := by
-    simpa only [map_pow] using four_mul_cyclotomicChar_sub_one_sq_dvd (g := γ ^ e.val.val)
-      (by simpa only [map_pow] using hγ_dvd _ ⟨e.2, e.1.isLt⟩)
   -- Well-order the test points, and order `J` lexicographically, first by the exponent.
   obtain ⟨points_order, points_wf⟩ := exists_wellFoundedLT testPoints
   let J : Type := {e : Fin t // 0 < e.val} ×ₗ testPoints
@@ -793,12 +793,13 @@ lemma exists_isPrimeTriangle (t : ℕ) {N y h : ℕ} {γ : Gal(Ω/E)} [NeZero N]
   let ty' : J → Fin t := fun j ↦ ty j
   let g' : J → Gal(Ω/E) := fun j ↦ (ofLex j).2
   obtain ⟨f, hf⟩ := TriangleEntry.exists_forall_mayFollow hν h_inf_places hty hγ_dvd (hW ν) ty'
-    (g := g') (fun j ↦ h_ker _ (coe_mem _)) fun ⟨j⟩ ↦ dvd_of_mul_right_dvd (h_four (ty j))
+    (g := g') (fun j ↦ h_ker _ (coe_mem _)) fun ⟨j⟩ ↦
+      dvd_of_mul_right_dvd (four_mul_cyclotomicChar_pow_sub_one_sq_dvd hγ_dvd (ty j))
   have h_apart : IsConjApart fun j : J ↦ (f j).frobeniusDatum.place :=
     isConjApart_of_injective_primeBelowPlus (TriangleEntry.primeBelowPlus_injective_of_mayFollow hf)
   exact ⟨⟨fun j ↦ (f j).frobeniusDatum, h_apart, fun j ↦
     (f j).isNuSplitPlace.prime_pow_dvd_q_sub_one⟩,
     TriangleEntry.isPrimeTriangle_of_mayFollow hf hty hγ_dvd h_ker h_card_bound
-      (fun O e ↦ h_detect) h_four, fun j ↦ (hf j).mem⟩
+      (fun O e ↦ h_detect), fun j ↦ (hf j).mem⟩
 
 end New.Selmer
