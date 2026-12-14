@@ -294,9 +294,7 @@ private lemma exists_smul_eq_sum_indicatorDatum {P : Parameters} {p : ℕ} [Fact
   have h_integral : algebraMap D.E (𝔸f D.E) (algebraMap P.K D.E D.piMBar) ∈ Ô D.E :=
     coe_mem_Ô (algebraMap (NumberField.RingOfIntegers P.K) _ D.piMBar)
   have h_norm : algebraMap P.K D.E D.piMBar * star (algebraMap P.K D.E D.piMBar) = D.M := by
-    apply (New.Φ 1).injective
-    rw [map_mul, map_star_complex, phi_algebraMap, map_natCast]
-    exact D.piMBar_mul_conj
+    simpa [piM, mul_comm] using! congrArg (algebraMap _ D.E) D.piM_mul_star
   obtain ⟨Y, Γ, _, _, u, γ, c, hu, -, -, h_average, h_inversion⟩ :=
     D.twelveSpace.exists_fourier_coefficients h_integral (NeZero.ne D.M) h_norm h_periods
   -- Each translate of the vacuum is a sum of indicator data times roots of unity.
