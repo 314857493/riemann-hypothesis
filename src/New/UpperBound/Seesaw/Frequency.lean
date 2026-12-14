@@ -217,14 +217,14 @@ lemma zeroTermFin_finHeisenbergOp_stringMap_ne_zero {μ : (n : Type) → [Fintyp
 /-- Let `M` be an adelic matrix and `l` a finite vector. Subtract `c g l`, where `g` is the finite
 part of `(x, x')` acting on `Hom (V, V')`, from the finite coordinates of the point of
 `Hom (V, V')` given by `M`. In rational coordinates the difference is the finite part of `M`
-divided by the idele `α` of the Weil data, less `c` times the product of `V'.xFin x'.2`, the matrix
-of `l` and the inverse of `V.xFin x.2`. -/
+divided by the idele `α` of the Weil data, less `c` times the product of the frame
+`V'.frameFin x'.2`, the matrix of `l` and the inverse of the frame `V.frameFin x.2`. -/
 lemma xFin_mulVec_finCoord_homAtPoint_sub {x : G E ε} {x' : G E ε'} (M : Matrix ι' ι (𝔸 E))
     (l : ι' × ι → 𝔸f E) (c : 𝔸f E) :
     (V.hom V').xFin.val *ᵥ (finCoord (V.homAtPoint V' M) -
         (c • ((G.onHom (x, x')).2 : Matrix (ι' × ι) (ι' × ι) (𝔸f E))) *ᵥ l) =
       matrixToVec ((α : (𝔸f E)ˣ)⁻¹.val • M.map Prod.snd -
-        c • ((V'.xFin * x'.2.val).val * vecToMatrix l * (V.xFin * x.2.val)⁻¹.val)) := by
+        c • ((V'.frameFin x'.2).val * vecToMatrix l * (V.frameFin x.2)⁻¹.val)) := by
   have h_xFin : (V.hom V').xFin.val = V'.xFin.val ⊗ₖ V.xFin⁻¹.valᵀ := rfl
   have h_cancel (A : Matrix ι' ι (𝔸f E)) : V'.xFin.val * (V'.xFin⁻¹.val * A) = A := by
     rw [← Matrix.mul_assoc, Units.mul_inv, Matrix.one_mul]
@@ -232,7 +232,7 @@ lemma xFin_mulVec_finCoord_homAtPoint_sub {x : G E ε} {x' : G E ε'} (M : Matri
   simp only [kronecker_mulVec_eq_matrixToVec, vecToMatrix_matrixToVec]
   funext pq
   -- `coe_units_inv` would turn the inverse units into matrix inverses and hide the cancellations.
-  simp [matrixToVec, Matrix.mul_assoc, -coe_units_inv, h_cancel]
+  simp [matrixToVec, Space.frameFin, Matrix.mul_assoc, -coe_units_inv, h_cancel]
 
 /-- The finite component of `(x, x')` acting on `Hom (V, V')`. -/
 private abbrev onHomFin (x : G E ε) (x' : G E ε') : Gf E (ι' × ι) :=
@@ -243,11 +243,11 @@ private abbrev stringMapFinCoord (Y : Grading V N X s) (Y' : Grading V' N X' (s 
     ι' × ι → 𝔸f E :=
   finCoord (V.homAtPoint V' (Y.stringMap Y'))
 
-/-- The finite adelic matrix `(V'.xFin * x'.2) * vecToMatrix l * (V.xFin * x.2)⁻¹` corresponding to
-a coordinate vector `l : ι' × ι → 𝔸f E` in the lattice bases at `(x, x')`. -/
+/-- The finite adelic matrix `V'.frameFin x'.2 * vecToMatrix l * (V.frameFin x.2)⁻¹`
+corresponding to a coordinate vector `l : ι' × ι → 𝔸f E` in the lattice bases at `(x, x')`. -/
 private abbrev latticeMatrix (V : Space E ι ε) (V' : Space E ι' ε') (x : G E ε) (x' : G E ε')
     (l : ι' × ι → 𝔸f E) : Matrix ι' ι (𝔸f E) :=
-  (V'.xFin * x'.2.val).val * vecToMatrix l * (V.xFin * x.2.val)⁻¹.val
+  (V'.frameFin x'.2).val * vecToMatrix l * (V.frameFin x.2)⁻¹.val
 
 /-- Given a Witt splitting `D` of `Hom (V, V')` whose adjoint projection `J⁻¹ * D.k * D.kᴴ * J`
 picks out the entries of negative degree, if `stringMapFinCoord Y Y'` differs from
