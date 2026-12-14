@@ -652,11 +652,11 @@ private lemma exists_resField_chars_eq_on_integralU1 {χ : unitary (𝔸 E) →*
     have h_mem : (u : unitary (𝔸 E)) ∈ integralU1 S := ⟨snd_mem_Ô_of_mem_integralU1 u.property,
       fun w hw ↦ congrArg Units.val (congrFun (Subgroup.mem_bot.1 hu) ⟨w, hw⟩)⟩
     exact ext (hχ h_mem)
-  refine ⟨fun w ↦ θ.comp
-    (MonoidHom.mulSingle (fun v : S ↦ (ResField (v : FinPlace E))ˣ) w), fun u ↦ ?_⟩
-  have h_val := hθ u
+  refine ⟨fun w ↦ θ.comp (.mulSingle (fun v : S ↦ (ResField v.val)ˣ) w), fun u ↦ ?_⟩
+  have h_val : (θ (fun w ↦ reduceU1 (w : FinPlace E) u) : ℂ) = χ u :=
+    congrArg Units.val (hθ u)
   rw [← Finset.univ_prod_mulSingle (fun w : S ↦ reduceU1 (w : FinPlace E) u), map_prod] at h_val
-  simpa using congrArg Units.val h_val
+  simpa using h_val
 
 /-- Let `χ` be a complex character of the class group `U(1)(𝔸) / (rationalU1 ⊔ integralU1 S)` of
 level `S`. Its pullback to `U(1)(𝔸)` is a continuous unitary character of weight 0 whose tame part
