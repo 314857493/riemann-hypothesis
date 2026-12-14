@@ -405,12 +405,12 @@ private lemma submoduleIndex_colLattice_dvd_of_mulVec {R : Type*} [CommRing R] (
     [Fintype n] [Fintype α] [Fintype β] [Fintype γ] [Fintype δ]
     (φ : Matrix m n R) {A : Matrix n α R} {B : Matrix n β R}
     {C : Matrix m γ R} {D : Matrix m δ R}
-    (hA : ∀ i, ∃ v ∈ colLattice O C, φ *ᵥ A.col i = v)
+    (hA : ∀ i, φ *ᵥ A.col i ∈ colLattice O C)
     (hD : ∀ i, ∃ j, φ *ᵥ B.col j = D.col i) :
     submoduleIndex (colLattice O C) (colLattice O D) ∣
       submoduleIndex (colLattice O A) (colLattice O B) :=
   submoduleIndex_dvd_of_le (mulVecBilin ℕ _ φ)
-    (colLattice_le fun i ↦ by obtain ⟨v, hv, h⟩ := hA i; simpa [h] using hv)
+    (colLattice_le hA)
     (colLattice_le fun i ↦ by
       obtain ⟨j, hj⟩ := hD i
       exact mem_sup_left ⟨B.col j, col_mem_colLattice j, hj⟩)
@@ -459,8 +459,8 @@ lemma isotropicRowsIndex_mul_dvd_submoduleIndex
         (fromCols (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram k))ᴴ 0).col x :=
       congrArg (Matrix.col · x) h_image
     exact submoduleIndex_colLattice_dvd_of_mulVec (Ô E) φ
-      (Sum.rec (fun a ↦ ⟨_, col_mem_colLattice a, h_col (inl a.val)⟩)
-        fun a ↦ ⟨_, zero_mem _, h_col (inr a.val)⟩)
+      (Sum.rec (fun a ↦ Set.mem_of_eq_of_mem (h_col (inl a.val)) (col_mem_colLattice a))
+        fun a ↦ Set.mem_of_eq_of_mem (h_col (inr a.val)) (zero_mem _))
       fun a ↦ ⟨inl a, h_col (inl a)⟩
   have h_second : S.isotropicRowsIndex j k⁻¹ ∣ submoduleIndex L₂ L₃ := by
     let φ : Matrix (Fin (𝔰.ϱ + 1)) μ (𝔸f E) := ((framePair k)ᴴ * J * B).toRows₁
@@ -471,8 +471,8 @@ lemma isotropicRowsIndex_mul_dvd_submoduleIndex
         (fromCols 0 (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram k⁻¹.val.val))ᴴ).col x :=
       congrArg (Matrix.col · x) h_frame
     exact submoduleIndex_colLattice_dvd_of_mulVec (Ô E) φ
-      (Sum.rec (fun a ↦ ⟨_, zero_mem _, h_col (inl a)⟩)
-        fun a ↦ ⟨_, col_mem_colLattice a, h_col (inr a.val)⟩)
+      (Sum.rec (fun a ↦ Set.mem_of_eq_of_mem (h_col (inl a)) (zero_mem _))
+        fun a ↦ Set.mem_of_eq_of_mem (h_col (inr a.val)) (col_mem_colLattice a))
       fun a ↦ ⟨inr a, h_col (inr a)⟩
   have hk' : IsIntMatrix (Ô E) (isotropicFramePair k) := fun a b ↦ hk a _
   have h_torsion : S.torsionIndex k ∣ submoduleIndex L₃ L₄ :=
