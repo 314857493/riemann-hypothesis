@@ -7,7 +7,6 @@ import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 import Mathlib.Topology.Algebra.Valued.LocallyCompact
 import TauCeti.RingTheory.MvPolynomial.JetPairing.LinearSubstitution
 import TauCeti.RingTheory.MvPolynomial.LinearSubst
-import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.Exp.Subst
 public import Lib.GLn.SchurModule.Basic
 public import Lib.General.Algebra.AdicCompletion
@@ -61,7 +60,7 @@ lemma New.seriesToCp_smul (k : valRingCp p) (f : MvPowerSeries σ (valRingCp p))
 
 end PadicSeriesDefs
 
-/-! ## Integral series, units, partial derivatives and linear forms -/
+/-! ## Integral series, units and linear forms -/
 
 section IntegralSeries
 
@@ -104,11 +103,6 @@ lemma mem_range_seriesToCp {f : ℂ_[p]⟦X⟧} :
       rw [d.unique_single]
       exact hf (d ())
     exact ⟨fun d ↦ ⟨f d, h_mem d⟩, rfl⟩
-
-/-- `MvPowerSeries.map Ψ` commutes with `pderiv i`. -/
-lemma map_pderiv (Ψ : R →+* S) (i : σ) (f : MvPowerSeries σ R) :
-    MvPowerSeries.map Ψ (pderiv i f) = pderiv i (MvPowerSeries.map Ψ f) :=
-  (pderiv_map Ψ i f).symm
 
 @[simp]
 lemma isUnit_integer_iff_norm_eq_one {c : valRingCp p} : IsUnit c ↔ ‖(c : ℂ_[p])‖ = 1 :=

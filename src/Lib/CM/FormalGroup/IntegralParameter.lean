@@ -5,6 +5,7 @@ import Mathlib.Order.CompletePartialOrder
 import Mathlib.RingTheory.PiTensorProduct
 public import TauCeti.RingTheory.PowerSeries.CongruencePart
 import TauCeti.RingTheory.PowerSeries.Cubic.Basic
+import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.LubinTateEquation
 import TauCeti.RingTheory.PowerSeries.Rescale
 import TauCeti.RingTheory.PowerSeries.Substitution
@@ -89,7 +90,7 @@ lemma constantCoeff_seriesToCp (g : (valRingCp p)⟦X⟧) :
 /-- The derivative of `seriesToCp g` is `seriesToCp` of the derivative of `g`. -/
 lemma derivative_seriesToCp (g : (valRingCp p)⟦X⟧) :
     d⁄dX (seriesToCp g) = seriesToCp (d⁄dX g) :=
-  (map_pderiv (valRingCp p).subtype () g).symm
+  PowerSeries.derivative_map g (valRingCp p).subtype
 
 /-- The series `T = X + ⋯` generates the subring `A` of `ℂ_[p]⟦X⟧`: `A = 𝔬[[T]]` consists exactly
 of the `g(T)` with `g` a series over the valuation ring `𝔬` of `ℂ_[p]`. -/
