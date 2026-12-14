@@ -229,14 +229,10 @@ lemma pairing_pow_smul_adjoint (b : ℤ) (k : ℕ) {T : Over S} :
       x.lineBundle.picClass.pairing ((D.β - b) ^ k • y) z =
         x.lineBundle.picClass.pairing y ((Star.star D.β - b) ^ k • z) := by
   -- The case `k = 1` is `pairing_smul_adjoint`, and the general case is by induction on `k`.
-  set c : Pic x.groupScheme.left := x.lineBundle.picClass
-  have h_adjoint (b : ℤ) (y w : T ⟶ x.groupScheme) :
-      c.pairing ((D.β - b) • y) w = c.pairing y ((star D.β - b) • w) :=
-    pairing_smul_adjoint x b y w
   intro y z
   induction k generalizing y z with
   | zero => simp
-  | succ k ih => rw [pow_succ, mul_smul, ih, h_adjoint, pow_succ', mul_smul]
+  | succ k ih => rw [pow_succ, mul_smul, ih, pairing_smul_adjoint x b, pow_succ', mul_smul]
 
 /-! ### Pull-backs of objects -/
 
