@@ -435,9 +435,7 @@ private lemma isotropicRowsIndex_dvd_submoduleIndex_first
   have h_image : φ * (q * isotropicFramePair k) =
       fromCols (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram k))ᴴ 0 :=
     (congrArg toRows₂ h_products).trans (toRows₂_gram_framePair_isotropicFramePair k)
-  have h_col (x : Fin 𝔰.ϱ ⊕ Fin 𝔰.ϱ) : φ *ᵥ (q * isotropicFramePair k).col x =
-      (fromCols (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram k))ᴴ 0).col x :=
-    congrArg (Matrix.col · x) h_image
+  have h_col (x : Fin 𝔰.ϱ ⊕ Fin 𝔰.ϱ) := congrArg (Matrix.col · x) h_image
   exact submoduleIndex_colLattice_dvd_of_mulVec (Ô E) φ
     (Sum.rec (fun a ↦ Set.mem_of_eq_of_mem (h_col (inl a.val)) (col_mem_colLattice a))
       fun a ↦ Set.mem_of_eq_of_mem (h_col (inr a.val)) (zero_mem _))
@@ -463,9 +461,7 @@ private lemma isotropicRowsIndex_dvd_submoduleIndex_second
   have h_frame : φ * (q * isotropicFramePair k) =
       fromCols 0 (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram k⁻¹.val.val))ᴴ :=
     (congrArg toRows₁ h_products).trans (toRows₁_gram_framePair_isotropicFramePair k)
-  have h_col (x : Fin 𝔰.ϱ ⊕ Fin 𝔰.ϱ) : φ *ᵥ (q * isotropicFramePair k).col x =
-      (fromCols 0 (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram k⁻¹.val.val))ᴴ).col x :=
-    congrArg (Matrix.col · x) h_frame
+  have h_col (x : Fin 𝔰.ϱ ⊕ Fin 𝔰.ϱ) := congrArg (Matrix.col · x) h_frame
   exact submoduleIndex_colLattice_dvd_of_mulVec (Ô E) φ
     (Sum.rec (fun a ↦ Set.mem_of_eq_of_mem (h_col (inl a)) (zero_mem _))
       fun a ↦ Set.mem_of_eq_of_mem (h_col (inr a.val)) (col_mem_colLattice a))
