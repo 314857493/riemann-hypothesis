@@ -878,22 +878,23 @@ lemma _root_.New.Lift.KummerChart.cutSizes_of_isUnramified {s β : k.Letter → 
         grw [hβ_le i]
         omega }
 
-/-- A long gap of length `2`, on an unramified chart with `p ≥ 7`. Let the far window of the jumps,
+/-- A long gap of length `2`, on an unramified chart. Let the far window of the jumps,
 of width `V` beside the low window `[-η, η]`, start at `b` at `i`, and at `G` with
 `G + 7 K ≤ ⌊b / p⌋` at the letter before `i`, which has the opposite sign; let `s`, the shift, be
 `0` at the letter two steps back. If `b < K p ^ 2` and `V + 4 η ≤ W ≤ K`, then the gap is long with
 `J = 1`, `s₀ = ⌊b / p⌋ + 12 K` and `ω = G + W`: the windows before `i` end at or below `ω`, and `b`
 exceeds `s₀ + ω (1 + p)`. -/
 lemma _root_.New.Lift.KummerChart.Letter.isLongGap_two_zero {ε : k.Letter → ℤˣ}
-    {s β : k.Letter → ℕ} {η V W b G K : ℕ} (hk : k.IsUnramified) (hp : 7 ≤ p)
+    {s β : k.Letter → ℕ} {η V W b G K : ℕ} (hk : k.IsUnramified)
     {i : k.Letter} (hβ_pivot : β i = b) (hβ_prev : β (i.stepBack 1) = G)
     (h_shift : s (i.stepBack 2) = 0) (h_sign : ε (i.stepBack 1) ≠ ε (i.stepBack 0))
     (hG_le : G + 7 * K ≤ b / p) (hbK : b < K * p ^ 2) (hW : V + 4 * η ≤ W) (hWK : W ≤ K) :
     i.IsLongGap ε s β η V 1 (b / p + 12 * K) (G + W) 2 0 := by
+  have h_div_lt : b / p < K * p := Nat.div_lt_of_lt_mul (by lia)
+  have hp : 7 < p := Nat.lt_of_mul_lt_mul_left (show K * 7 < K * p by omega)
   -- The left side is at most `(p + 2) (b / p) - (6 p - 6) K`, which is less than `b`.
   have h_lt_pivot : b / p + 12 * K + (G + W) * (1 + p) < b := by
     have h_div_le : b / p * p ≤ b := b.div_mul_le_self p
-    have h_div_lt : b / p < K * p := Nat.div_lt_of_lt_mul (by lia)
     have h_mul : (G + W + 6 * K) * (1 + p) ≤ b / p * (1 + p) := Nat.mul_le_mul_right _ (by omega)
     lia
   have h_prev (a : ℕ) (ha : a < 2) (ha_ne : a ≠ 0) : a = 1 := by omega
@@ -923,7 +924,7 @@ lemma _root_.New.Lift.KummerChart.Letter.cut_stepBack_one_or_two {cut T : k.Lett
   · exact .inl (h_cut_thick _ h_thick)
   · exact .inr (h_cut_thin _ (by rwa [i.letterFrob_stepBack_succ 1]))
 
-/-- On an unramified chart with `p ≥ 7`, let the far windows start at `b` at the b-letters (those
+/-- On an unramified chart, let the far windows start at `b` at the b-letters (those
 with `T`) and at `G` at the others, the thin ones. Let the shifts be at most `⌊b / p⌋ - 7 K`, and
 `0` at the letters with a thin successor, where `0 < G`, `b < K p ^ 2` and `V + 4 η ≤ W ≤ K`. The
 cuts are the letters whose shift is less than the start of their far window; let the b-letters and
@@ -935,7 +936,7 @@ sign. -/
 lemma _root_.New.Lift.KummerChart.Letter.IsNearestCut.hasSignBefore_or_isLongGap_of_two_sizes
     {T : k.Letter → Prop} {ε : k.Letter → ℤˣ} {s β : k.Letter → ℕ} {η V W b G K : ℕ}
     {i : k.Letter} {l : ℕ} (h_nearest : i.IsNearestCut (fun i' : k.Letter ↦ s i' < β i') l)
-    (hk : k.IsUnramified) (hp : 7 ≤ p) (hβ_thick : ∀ i : k.Letter, T i → β i = b)
+    (hk : k.IsUnramified) (hβ_thick : ∀ i : k.Letter, T i → β i = b)
     (hβ_thin : ∀ i : k.Letter, ¬T i → β i = G) (hs_le : ∀ i : k.Letter, s i ≤ b / p - 7 * K)
     (hs_thin_succ : ∀ i : k.Letter, ¬T (k.letterFrob i) → s i = 0)
     (h_cut_thick : ∀ i : k.Letter, T i → s i < β i)
@@ -959,7 +960,7 @@ lemma _root_.New.Lift.KummerChart.Letter.IsNearestCut.hasSignBefore_or_isLongGap
     have hβ_prev : β (i.stepBack 1) = G := hβ_thin _ h_prev_thin
     have hG_le : G + 7 * K ≤ b / p := by grind [hs_le (i.stepBack 1)]
     have h_shift : s (i.stepBack 2) = 0 := hs_thin_succ _ (by rwa [i.letterFrob_stepBack_succ 1])
-    exact .inr (Letter.isLongGap_two_zero hk hp (hβ_thick i h_thick) hβ_prev h_shift h_sign
+    exact .inr (Letter.isLongGap_two_zero hk (hβ_thick i h_thick) hβ_prev h_shift h_sign
       hG_le hbK hW hWK)
   · refine .inl fun r _ ↦ .inl ?_
     obtain rfl | rfl : r = 0 ∨ r = 1 := by omega
@@ -1041,7 +1042,7 @@ lemma SidePairing.isScaledCupCoboundary_any_pattern {T : k.Letter → Prop} [Dec
   have h_gap (i : k.Letter) (l : ℕ) (h_nearest : i.IsNearestCut (fun i' ↦ s i' < β i') l) :
       ∃ t : ℕ, i.HasSignBefore ε β η V l (ε (i.stepBack t)) ∨
         i.IsLongGap ε s β η V 1 s₀ (G + W) l t :=
-    ⟨0, h_nearest.hasSignBefore_or_isLongGap_of_two_sizes hk hp hβ_thick hβ_thin hs_le hs_thin_succ
+    ⟨0, h_nearest.hasSignBefore_or_isLongGap_of_two_sizes hk hβ_thick hβ_thin hs_le hs_thin_succ
       h_cut_thick h_cut_thin_succ hG_pos hbK hW hWK⟩
   -- Substituting X into 13κ gives the stated bound on H.
   have h_exponent : 13 * κ ≤ H := by dsimp only [κ, X]; omega

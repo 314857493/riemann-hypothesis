@@ -388,7 +388,7 @@ lemma New.norm_le_of_besselLength_gramSection_mul_le {M R : ℝ}
   have hz_box : z ∈ frameBox (R ^ 4) :=
     fun a ↦ (hz a).trans (hMR.trans (le_self_pow₀ hR four_ne_zero))
   calc _ ≤ ‖(z : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ + 1 := (lt_add_one _).le
-    _ ≤ 8 * (𝔰.ϱ + 1) * R ^ 4 := norm_add_one_le_of_mem_frameBox z hz_box (one_le_pow₀ hR) h_col
+    _ ≤ 8 * (𝔰.ϱ + 1) * R ^ 4 := norm_add_one_le_of_mem_frameBox z hz_box h_col
     _ ≤ R ^ 5 := (mul_le_mul_of_nonneg_right hϱR (pow_nonneg hR0 4)).trans_eq (pow_succ' R 4).symm
 
 /-- Let `W` be a Bessel function on the unitary group `G₁` with values in `ℂ^I`. It is bounded and
