@@ -54,16 +54,16 @@ for sources.
 
 open Filter in
 /-- Let `g` be a function between complex normed spaces whose derivative has the derivative `D₂` at
-`w₀`. Suppose that, for all large `k`, the derivative of `g` at `w₀ + k⁻¹ • a` vanishes in the
-direction `u + k⁻¹ • c`. Then the derivative of `g` at `w₀` sends `c` to `-D₂ a u`. -/
-lemma fderiv_apply_eq_neg_of_eventually_eq_zero {F G : Type*} [NormedAddCommGroup F]
+`w₀`. Suppose that, for arbitrarily large `k`, the derivative of `g` at `w₀ + k⁻¹ • a` vanishes
+in the direction `u + k⁻¹ • c`. Then the derivative of `g` at `w₀` sends `c` to `-D₂ a u`. -/
+lemma fderiv_apply_eq_neg_of_frequently_eq_zero {F G : Type*} [NormedAddCommGroup F]
     [NormedSpace ℂ F] [NormedAddCommGroup G] [NormedSpace ℂ G]
     {g : F → G} {D₂ : F →L[ℂ] F →L[ℂ] G} {w₀ a u c : F}
     (hD₂ : HasFDerivAt (fderiv ℂ g) D₂ w₀)
-    (h_zero : ∀ᶠ k : ℕ in atTop, fderiv ℂ g (w₀ + (k : ℂ)⁻¹ • a) (u + (k : ℂ)⁻¹ • c) = 0) :
+    (h_zero : ∃ᶠ k : ℕ in atTop, fderiv ℂ g (w₀ + (k : ℂ)⁻¹ • a) (u + (k : ℂ)⁻¹ • c) = 0) :
     fderiv ℂ g w₀ c = -D₂ a u := by
   -- `δ t` is the derivative of `g` at `w₀ + t • a` in the direction `u + t • c`. It vanishes at
-  -- `t = k⁻¹` for large `k`, so its derivative at `0` is zero.
+  -- `t = k⁻¹` for arbitrarily large `k`, so its derivative at `0` is zero.
   let δ (t : ℂ) : G := fderiv ℂ g (w₀ + t • a) (u + t • c)
   have hδ : HasDerivAt δ (D₂ a u + fderiv ℂ g w₀ c) 0 :=
     ((hD₂.hasLineDerivAt a).clm_apply ((hasFDerivAt_id u).hasLineDerivAt c)).congr_deriv (by simp)
@@ -72,7 +72,7 @@ lemma fderiv_apply_eq_neg_of_eventually_eq_zero {F G : Type*} [NormedAddCommGrou
   have h_ne_seq : ∀ᶠ k : ℕ in atTop, δ (↑k)⁻¹ ≠ 0 :=
     tendsto_natCast_atTop_cobounded
       (tendsto_inv₀_cobounded' (hδ.eventually_ne (by rwa [Ne, add_eq_zero_iff_eq_neg'])))
-  exact h_zero.frequently h_ne_seq
+  exact h_zero h_ne_seq
 
 open Filter Submodule in
 /-- Let `g : F₁ × F₂ → ℂ` be analytic at `(b, 0)` on a product of complex normed spaces, let
@@ -99,8 +99,8 @@ private lemma fderiv_sub_I_smul_eq_zero_of_eventually_eq_zero {F₁ F₂ : Type*
     have h_span : y ∈ span ℝ L := hL.symm ▸ mem_top
     induction h_span using span_induction with
     | mem l hl =>
-      refine fderiv_apply_eq_neg_of_eventually_eq_zero hD₂ ?_
-      simpa [i] using h_zero l hl
+      refine fderiv_apply_eq_neg_of_frequently_eq_zero hD₂ ?_
+      simpa [i] using (h_zero l hl).frequently
     | zero => simp
     | add y y' _ _ hy hy' =>
       simp only [map_add, add_apply, neg_add, hy, hy']
