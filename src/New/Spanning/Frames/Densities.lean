@@ -347,8 +347,7 @@ theorem Gauge.inner_besselOrbitalIntegral {p q : ℕ → Aˣ} {W : T.G → Eucli
         W ((weylElem 𝔰.ϱ q * x)⁻¹ * z.2)⟫_ℂ ∂μ.prod μ := by
       refine integral_congr_ae (.of_forall fun z : T.G × T.G ↦ ?_)
       simp only [f, PiLp.inner_apply, inner_apply', sum_prod_type, Finset.sum_mul_sum,
-        _root_.map_sum, map_mul, conj_conj]
-      exact sum_congr rfl fun i _ ↦ sum_congr rfl fun i' _ ↦ by ring
+        _root_.map_sum, map_mul, conj_conj, mul_mul_mul_comm]
 
 /-- Let `W` be a cut Bessel function for the place datum `F`, which has a gauge, and `p`, `q` two
 sequences of units. The kernel `⟪W g, W (w y)⟫`, with `w` = `weylRatio j p q`, satisfies the rules
