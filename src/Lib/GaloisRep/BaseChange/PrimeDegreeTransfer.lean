@@ -281,7 +281,9 @@ lemma baseChangeGf_mem_localLevel_univ {Z : Set (FinPlace E)}
   rw [← Set.union_compl_self (placesAbove E' Z), localLevel_union]
   refine ⟨trivialOn_le_localLevel ?_, g_level⟩
   rw [← supportedOn_compl] at g_off
-  have hd := Set.disjoint_left.mp (disjoint_placesAbove E' (S := Z) disjoint_compl_right)
+  -- The support avoids places above `Z`.
+  have hd : ∀ ⦃u : FinPlace E'⦄, u ∈ placesAbove E' Z → u ∉ placesAbove E' Z.conjClosureᶜ :=
+    Set.disjoint_left.mp (disjoint_placesAbove E' (S := Z) disjoint_compl_right)
   exact supportedOn_le_trivialOn (fun u hu ↦ ⟨hd hu, hd (star_mem_placesAbove.mpr hu)⟩)
     (baseChangeGf_mem_supportedOn g_off)
 
