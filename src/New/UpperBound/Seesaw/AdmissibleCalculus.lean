@@ -77,14 +77,6 @@ lemma Seesaw.localLevel_le_integralAbove_of_coprime (hl : l.Coprime q) :
   -- A place above `l` is not above `q`.
   fun _ hg w hw ↦ hg w (w.isPrime.notMem_of_isCoprime_of_mem hl.cast hw)
 
-omit [Fact l.Prime] in
-/-- For a finite adelic unitary matrix `g`, dividing `New.finMultiplier g` by
-`‖New.finMultiplier g‖ ^ 2` gives `(New.finMultiplier g⁻¹)⁻¹`, since `finMultiplier g⁻¹` is the
-complex conjugate of `finMultiplier g`. -/
-lemma finMultiplier_div_norm_sq [WeilData E] (g : Gf E n) :
-    finMultiplier g / (‖finMultiplier g‖ : ℂ) ^ 2 = (finMultiplier g⁻¹)⁻¹ := by
-  rw [finMultiplier_inv, ← Complex.mul_conj', div_mul_cancel_left₀ (finMultiplier_ne_zero g)]
-
 /-- Let `E` be a CM field with Weil data, of which only the splitting character `υ` (a Hecke
 character of `E`) is used. For `g` in the finite adelic unitary group `New.Gf E n` of matrices
 indexed by `n`, the multiplier `New.finMultiplier g` is `υ(det u) |det u|^(-1/2)`, where `u` is a

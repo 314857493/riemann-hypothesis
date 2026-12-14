@@ -986,6 +986,13 @@ index of Ô^ι ∩ g⁻¹Ô^ι in Ô^ι. -/
 lemma norm_finMultiplier_sq (g : Gf E ι) : ‖finMultiplier g‖ ^ 2 = (keptBy g).index :=
   norm_glMultiplier_sq g.val
 
+/-- For `g` in the finite adelic unitary group `Gf E ι`, dividing `finMultiplier g` by
+`‖finMultiplier g‖ ^ 2` gives `(finMultiplier g⁻¹)⁻¹`, since `finMultiplier g⁻¹` is the complex
+conjugate of `finMultiplier g`. -/
+lemma finMultiplier_div_norm_sq (g : Gf E ι) :
+    finMultiplier g / (‖finMultiplier g‖ : ℂ) ^ 2 = (finMultiplier g⁻¹)⁻¹ := by
+  rw [finMultiplier_inv, ← Complex.mul_conj', div_mul_cancel_left₀ (finMultiplier_ne_zero g)]
+
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] in
 /-- For `g` in the finite adelic unitary group `Gf E ι`, the finite idele `det g` has idele norm
 `1`. -/
