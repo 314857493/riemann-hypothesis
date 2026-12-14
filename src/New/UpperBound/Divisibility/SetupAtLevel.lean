@@ -227,7 +227,7 @@ lemma atPlaces_conj_mem_mirabolic {j : ℕ} (k : D.levelX j) :
   have h_ne (k' : D.levelX j) : directDatum
       (atPlaces D.nonInducedPlaces ((D.diagPointN j)⁻¹ * k'.val * D.diagPointN j)).val ≠ 0 :=
     (D.directDatum_conj_ne_zero_iff _).2 fun w _ ↦
-      ⟨(mem_stdLevel_iff.1 (levelOf_le_stdLevel (D.mem_levelX.1 k'.prop).1) w).isIntMatrix,
+      ⟨(mem_stdLevel_iff.1 (D.isLevel_levelX.le k'.prop) w).isIntMatrix,
         (D.mem_levelX.1 k'⁻¹.prop).2 (star w), (D.mem_levelX.1 k'.prop).2 w⟩
   obtain ⟨a, h_col, ha⟩ := exists_inclGL_eq (h_ne k)
     (show directDatum _ ≠ 0 by simpa [mul_assoc] using h_ne k⁻¹)

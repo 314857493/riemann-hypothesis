@@ -487,16 +487,14 @@ lemma star_coe_algebraMap_betaK_ne_self {d : ℕ} {E : Type} [Field E] [NumberFi
     [IsCMField E] [HasQuadSubfield d E] :
     star ((algebraMap (𝓞 (QuadField d)) (𝓞 E) (betaK d) : 𝓞 E) : E) ≠
       (algebraMap (𝓞 (QuadField d)) (𝓞 E) (betaK d) : E) := fun h ↦ by
-  let incl : QuadField d →+* E := algebraMap (QuadField d) E
-  have hβ : ((algebraMap (𝓞 (QuadField d)) (𝓞 E) (betaK d) : 𝓞 E) : E) =
-      incl ((1 + sqrtNegD d) / 2) := rfl
-  rw [hβ, ← map_star_CM incl] at h
-  have hq : star ((1 + sqrtNegD d) / 2) = (1 + sqrtNegD d) / 2 := incl.injective h
-  rw [star_div₀, star_add, star_one, star_sqrtNegD, star_ofNat] at hq
-  have h0 : sqrtNegD d = 0 := by linear_combination -hq
-  have hsq := sqrtNegD_sq d
-  rw [h0, zero_pow two_ne_zero] at hsq
-  exact neg_ne_zero.mpr (Nat.cast_ne_zero.mpr (NeZero.ne d)) hsq.symm
+  have hβ : star (betaK d) = betaK d := by
+    refine RingOfIntegers.ext ((algebraMap (QuadField d) E).injective ?_)
+    rwa [coe_star_ringOfIntegers, map_star_CM]
+  rw [star_betaK] at hβ
+  have h0 : sqrtNegDInt d = 0 := by
+    rw [sqrtNegDInt]
+    linear_combination -hβ
+  simpa [h0, NeZero.ne] using sqrtNegDInt_sq d
 
 /-- If `Φ v` and `Φ v₀` restrict to different embeddings of `QuadField d`, then `Φ v` takes the
 image `β` of `(1 + √-d) / 2` to `Φ v₀ (star β)`. -/
