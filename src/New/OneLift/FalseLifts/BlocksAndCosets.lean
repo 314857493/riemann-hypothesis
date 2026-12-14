@@ -92,8 +92,9 @@ lemma transpose_rowShear_mul_inclMatrix [DecidableEq r] (v : r → R) {l : n →
     (hl : ∀ a : n, a ∉ Set.range ι → l a = 0) :
     (rowShear ι v l)ᵀ * inclMatrix R ι = inclMatrix R ι * (1 + vecMulVec v (l ∘ ι))ᵀ := by
   have h_row : inclMatrix R ι *ᵥ (l ∘ ι) = l := by
-    have h := (eq_inclMatrix_mul_iff (T := replicateCol Unit l) ι).2 fun i hi _ ↦ hl i hi
-    exact congrArg (fun M ↦ M.col ()) h.symm
+    have h_ext : replicateCol Unit l = inclMatrix R ι * replicateCol Unit (l ∘ ι) :=
+      (eq_inclMatrix_mul_iff ι).2 fun i hi _ ↦ hl i hi
+    exact congrArg (fun M ↦ M.col ()) h_ext.symm
   have h_col : (inclMatrix R ι *ᵥ v) ∘ ι = v := funext (inclMatrix_mulVec_apply_embedding ι v)
   simpa [rowShear, h_row, h_col] using
     rowShear_mul_inclMatrix ι (l ∘ ι) (inclMatrix R ι *ᵥ v)
