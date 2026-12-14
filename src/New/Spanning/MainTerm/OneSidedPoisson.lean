@@ -171,8 +171,7 @@ theorem sum_frequencies_le (B : ℝ) (k : ℕ) (X : Finset E) (c : InfinitePlace
 /-- Scale by nonzero real factors `r v` at the infinite places and project to `T` at the finite
 places. This maps the measure on adeles integral off `T` to `volÔ E / ∏ v, r v ^ 2` times the
 product measure, where `volÔ E` is the volume of the integral finite adeles. -/
-lemma measurePreserving_scale_evalPlaces {E : Type} [Field E] [NumberField E]
-    (T : Finset (FinPlace E)) {r : InfinitePlace E → ℝ}
+lemma measurePreserving_scale_evalPlaces {r : InfinitePlace E → ℝ}
     (hr : ∀ v : InfinitePlace E, r v ≠ 0) :
     MeasurePreserving (fun z : 𝔸 E ↦ (fun v : InfinitePlace E ↦ r v * z.1 v, evalPlaces T z.2))
       (volume.restrict (Set.univ ×ˢ (integralOff T : Set (𝔸f E))))
