@@ -344,13 +344,13 @@ lemma thetaBPlus_ainf : thetaBPlus a = (theta a).val :=
 where A is `Amax`, and it extends θ on `Amax`. -/
 lemma thetaBPlus_surjective : Surjective thetaBPlus := by
   -- Surjectivity of Fontaine's θ extends to A, then passes to the localizations at p.
+  have h_onto : Surjective thetaAmax := fun a ↦ by
+    obtain ⟨b, rfl⟩ : ∃ b : Ainf, theta b = a := theta_surjective a
+    exact ⟨b, thetaAmax_algebraMap b⟩
   have : IsLocalization.Away (thetaAmax (p : Amax)) ℂ_[p] := by
     rw [map_natCast]
     infer_instance
-  refine map_surjective_of_surjective (.powers (p : Amax)) BPlus ℂ_[p] (g := thetaAmax) ?_
-  intro a
-  obtain ⟨b, rfl⟩ := theta_surjective a
-  exact ⟨b, thetaAmax_algebraMap b⟩
+  exact map_surjective_of_surjective (.powers (p : Amax)) BPlus ℂ_[p] h_onto
 
 end New.Period
 
