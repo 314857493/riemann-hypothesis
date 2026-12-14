@@ -665,7 +665,8 @@ lemma apply_mul_eq_zero_iff_of_transport {u u' μ : ℂ} {m : ℕ} {f g : ℂ �
   obtain ⟨N, hN⟩ := exists_forall_apply_mul_eq_pow_mul σ ha transport
   simp [hN hf hfg hg, hμ]
 
-/-- The generator of the period lattice is a period, and its integer scale is nonzero. -/
+/-- The lattice description gives the period `2 n² w`. The scale `n` is nonzero because
+the lattice contains the nonzero period `ω₁`. -/
 private lemma scale_ne_zero_and_mem_lattice {n : ℤ} {w : ℂ}
     (hΛ : ∀ {l : ℂ}, l ∈ C.latticeModule ↔ ∃ a ∈ quadInt d, 2 * n ^ 2 * w * a = l) :
     n ≠ 0 ∧ 2 * n ^ 2 * w ∈ C.Λ := by
@@ -680,7 +681,7 @@ lemma exists_quadInt_of_twistedTranslate_theta_eq_zero {n : ℤ} {s w z : ℂ}
     (hΛ : ∀ {l : ℂ}, l ∈ C.latticeModule ↔ ∃ a ∈ quadInt d, 2 * n ^ 2 * w * a = l)
     (hz : C.twistedTranslate 1 (s * (2 * n ^ 2 * w)) C.θ (n * z) = 0) :
     ∃ b ∈ quadInt d, z = (b - (n * s + n * s)) * w := by
-  have hn := (C.scale_ne_zero_and_mem_lattice hΛ).1
+  have hn : n ≠ 0 := (C.scale_ne_zero_and_mem_lattice hΛ).1
   replace hz : n * z + s * (2 * n ^ 2 * w) + C.t ∈ C.Λ := by simpa [thetaShift_apply] using hz
   -- Twice a point congruent to `C.t` modulo the lattice is a period.
   obtain ⟨b, hb, hb_eq⟩ : ∃ b ∈ quadInt d, 2 * n ^ 2 * w * b =
@@ -745,7 +746,7 @@ lemma eq_one_of_taylorVia_twistedTranslate_theta {n : ℤ} {s w w' c μ : ℂ}
 
 /-- Single-shift Taylor-series conjugacy for the twisted translate of `θ`. Under the transport
 hypotheses of `eq_one_of_taylorVia_twistedTranslate_theta`, if `C.latticeModule` is `2 n² w 𝓞_K`
-with `2 n² w' ∈ D.Λ`, and `n s ∈ 𝓞_K`, then applying `σ` to the Taylor coefficients at 0
+with `2 n² w' ∈ D.Λ` and `n s ∈ 𝓞_K`, then applying `σ` to the Taylor coefficients at 0
 of `C`'s twisted translate of `θ` by `s (2 n² w)` gives those of `D`'s twisted translate of `θ` by
 `s (2 n² w')`. -/
 private lemma taylorVia_twistedTranslate_theta_eq {n : ℤ} {s w w' μ : ℂ}
@@ -798,7 +799,7 @@ lemma exists_taylorVia_twistedTranslate_theta (hD : D.a₁ = σ C.a₁) (Ω : �
   obtain ⟨n, hn, hS⟩ := exists_integral_multiples ℤ ℚ S
   obtain ⟨w, rfl⟩ : (2 * n ^ 2 : ℂ) ∣ Ω := by simp [hn]
   have hC : C.a₁ = σ.symm D.a₁ := by simp [hD]
-  have hΩ := (C.scale_ne_zero_and_mem_lattice hΛ).2
+  have hΩ : 2 * n ^ 2 * w ∈ C.Λ := (C.scale_ne_zero_and_mem_lattice hΛ).2
   -- As `thetaQuotient D σ.symm C = 1`, the transported series are plainly conjugate.
   obtain ⟨w', μ, hμ, -, transport⟩ := exists_conjugate_section σ.symm hC w
   simp only [thetaQuotient_eq_one σ.symm hC, one_pow, one_mul] at transport
