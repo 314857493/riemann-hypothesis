@@ -399,9 +399,12 @@ private lemma exists_shift_pd_line_factor (E : CrysTest A) [Algebra B E] [IsScal
     -- for `a = 0` the identity uses the recurrence from `hy`; for `a ≠ 0` it is a ring identity
     by_cases ha : a = 0
     · have h_rec := mul_eq_sub_succ_mul_of_sub_pow_eq_factorial hy n
-      rcases n with _ | n <;> simp +zetaDelta [hF, hκ, ha] <;>
-        simp only [smul_def', hb, hu_zero, hy_zero, one_mul, mul_one, map_add, map_natCast,
-          map_one, Nat.cast_zero, Nat.cast_add, Nat.cast_one, zero_add] at h_rec ⊢ <;>
+      rcases n with _ | n <;> simp +zetaDelta [hF, hκ, ha]
+      · simp only [smul_def', hb, hu_zero, hy_zero, one_mul, mul_one, Nat.cast_zero,
+          zero_add] at h_rec ⊢
+        linear_combination -algebraMap A E q * h_rec
+      · simp only [smul_def', hb, hu_zero, one_mul, map_add, map_natCast, map_one, Nat.cast_add,
+          Nat.cast_one] at h_rec ⊢
         linear_combination -algebraMap A E q * h_rec
     · simp +zetaDelta [hF, hκ, ha]
       simp [smul_def', hη a, ha, hb]
@@ -444,8 +447,11 @@ private lemma exists_shift_pd_line (E : CrysTest A) [Algebra B E] [IsScalarTower
     · simp [ha, congrFun hW, hS_zero]
       simp [smul_def', hw, hd, hb, hu_zero]
       ring
-    · rcases n with _ | n <;> simp [ha, congrFun hW, hS_ne] <;>
-        simp [smul_def', hη a, hb, hy_zero, hγv, ha, hγu, hw] <;> ring
+    · rcases n with _ | n <;> simp [ha, congrFun hW, hS_ne]
+      · simp [smul_def', hη a, hb, hy_zero, hγv, ha, hγu]
+        ring
+      · simp [smul_def', hη a, hb, hγv, ha, hγu, hw]
+        ring
   exact ⟨κ, S, W, G, hκ_comp, hS, hG⟩
 
 /-- Let `B → E` be `p`-torsion-free, `p`-complete `A`-algebras, where `E` has the topological
