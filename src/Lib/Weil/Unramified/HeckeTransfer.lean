@@ -113,14 +113,11 @@ lemma CharUnramifiedAt.apply_locFullIdele {χ : HeckeChar E} (h : CharUnramified
   simpa [HeckeChar.atUniformizer, HeckeChar.finPart, locFullIdele, h_locIdele]
     using congrArg Units.val (h.apply_locIdele_eq_zpow x)
 
-section
-
-variable {E n W : Type} [Field E] [NumberField E] [Fintype n] {w : FinPlace E}
-  [AddCommGroup W] [Module ℂ W]
-
 /-- If the `i`-th term is the sum of `y U` over the subspaces `U` of 𝔽_w^n of dimension `i`, then
 the sum `New.heckePolyEval` is the sum of `heckePolyCoeff X U • y U` over all subspaces. -/
-lemma heckePolyEval_sum_finrank_eq (y : Submodule (ResField w) (n → ResField w) → W) (X : ℂ) :
+lemma heckePolyEval_sum_finrank_eq {E n W : Type} [Field E] [NumberField E] [Fintype n]
+    {w : FinPlace E} [AddCommGroup W] [Module ℂ W]
+    (y : Submodule (ResField w) (n → ResField w) → W) (X : ℂ) :
     heckePolyEval n w (fun i : ℕ ↦ ∑ U ∈ {U : Submodule (ResField w) (n → ResField w) |
         Module.finrank (ResField w) U = i}, y U) X =
       ∑ U : Submodule (ResField w) (n → ResField w), heckePolyCoeff X U • y U := by
@@ -131,8 +128,6 @@ lemma heckePolyEval_sum_finrank_eq (y : Submodule (ResField w) (n → ResField w
   simp only [smul_sum]
   refine sum_congr rfl fun i _ ↦ sum_congr rfl fun U hU ↦ ?_
   rw [heckePolyCoeff, (mem_filter.mp hU).right, card_ResField]
-
-end
 
 /-- On K_w-fixed vectors the Hecke polynomials at a split place w and at its conjugate are sums over
 the subspaces U of 𝔽_w^n, with coefficients `New.heckePolyCoeff` and coset representatives the
