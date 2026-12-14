@@ -14,7 +14,6 @@ import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 import Mathlib.Analysis.Complex.Schwarz
 import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Analysis.Matrix.Order
-import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.MeasureTheory.Function.LpSpace.ContinuousFunctions
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
 import Mathlib.RingTheory.SimpleRing.Principal
@@ -240,21 +239,16 @@ lemma New.eq_fderiv_of_smul {𝕜 V W : Type*} [NontriviallyNormedField 𝕜]
     (P : V → W) (hP : DifferentiableAt 𝕜 P 0) {a : 𝕜} (ha : 1 < ‖a‖)
     (h_scale : ∀ x, P (a • x) = a • P x) (w : V) : P w = fderiv 𝕜 P 0 w := by
   have ha₀ : a ≠ 0 := norm_pos_iff.mp (zero_lt_one.trans ha)
-  have ha₁ : a ≠ 1 := by
-    intro h
-    simp [h] at ha
   have h_zero : P 0 = 0 := by
-    have h : (a - 1) • P 0 = 0 := by
-      rw [sub_smul, one_smul, ← h_scale, smul_zero, sub_self]
-    exact (smul_eq_zero.mp h).resolve_left (sub_ne_zero.mpr ha₁)
-  have h_inverse (x : V) : a • P (a⁻¹ • x) = P x := by
-    rw [← h_scale, smul_inv_smul₀ ha₀]
+    by_contra h
+    have ha₁ : a = 1 := (smul_left_inj h).mp (by rw [← h_scale, smul_zero, one_smul])
+    simp [ha₁] at ha
+  have h : Function.Semiconj P (a • ·) (a • ·) := h_scale
+  have h_pow (n : ℕ) (x : V) : P (a ^ n • x) = a ^ n • P x := by
+    simpa only [smul_iterate] using h.iterate_right n x
   -- The difference quotients along the shrinking vectors `(a ^ n)⁻¹ • w` all equal `P w`.
   have quotient_eq (n : ℕ) : a ^ n • (P (0 + (a ^ n)⁻¹ • w) - P 0) = P w := by
-    rw [zero_add, h_zero, sub_zero]
-    induction n with
-    | zero => simp
-    | succ n ih => rw [pow_succ, mul_inv_rev, mul_smul, mul_smul, h_inverse, ih]
+    rw [zero_add, h_zero, sub_zero, ← h_pow, smul_inv_smul₀ (pow_ne_zero n ha₀)]
   have h_norm : Filter.Tendsto (fun n : ℕ ↦ ‖a ^ n‖) .atTop .atTop := by
     simpa only [norm_pow] using tendsto_pow_atTop_atTop_of_one_lt ha
   exact tendsto_const_nhds_iff.1 ((hP.hasFDerivAt.lim w h_norm).congr quotient_eq)
@@ -291,13 +285,12 @@ lemma New.analyticAt_integral {f : E → X → F} {z : E} {g : X → ℝ}
 /-- A Mellin integral that converges at two points converges between them. Let N > 0 be a
 measurable function on X and T a complex-valued function on X. If the norm of T·N^s has finite
 integral and T·N^t is integrable for μ, then T·N^z is integrable for real z in [s, t], and
-z ↦ ∫ T·N^z dμ is continuous on [s, t] and real-analytic on (s, t). -/
+z ↦ ∫ T·N^z dμ is real-analytic on (s, t). -/
 lemma New.analyticOnNhd_integral_mul_rpow {T : X → ℂ} {N : X → ℝ} {s t : ℝ}
     (hN_pos : ∀ a : X, 0 < N a) (hN : Measurable N)
     (hs : HasFiniteIntegral (fun a : X ↦ T a * (N a ^ s : ℝ)) μ)
     (ht : Integrable (fun a : X ↦ T a * (N a ^ t : ℝ)) μ) :
     (∀ z ∈ Icc s t, Integrable (fun a : X ↦ T a * (N a ^ z : ℝ)) μ) ∧
-      ContinuousOn (fun z : ℝ ↦ ∫ a : X, T a * (N a ^ z : ℝ) ∂μ) (Icc s t) ∧
       AnalyticOnNhd ℝ (fun z : ℝ ↦ ∫ a : X, T a * (N a ^ z : ℝ) ∂μ) (Ioo s t) := by
   -- For complex `z` the integrand is entire in `z`; in the strip `s ≤ re z ≤ t` it is dominated
   -- by the sum of the norms of the two integrands at the ends.
@@ -319,13 +312,11 @@ lemma New.analyticOnNhd_integral_mul_rpow {T : X → ℂ} {N : X → ℝ} {s t :
       mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_add_rpow_of_mem_Icc ha hz) (norm_nonneg (T a))
   have h_dom (z : ℝ) (hz : z ∈ Icc s t) : ∀ᵐ a ∂μ, ‖T a * N a ^ (z : ℂ)‖ ≤ bound a :=
     ae_of_all μ fun a ↦ (h_strip z hz a).2
-  refine ⟨fun z hz ↦ h_bound.mono' (h_meas z) (h_dom z hz), ?_, fun z hz ↦ ?_⟩
-  · exact continuousOn_of_dominated (fun z _ ↦ h_meas z) h_dom h_bound
-      (.of_forall fun a ↦ .const_mul (.const_cpow (by fun_prop) (.inl (h_ne a))) (T a))
-  · -- Use holomorphy of dominated integrals, then restrict to the real line.
-    have h_near : ∀ᶠ w in nhds (z : ℂ), w.re ∈ Icc s t := continuous_re.tendsto z (by simpa)
-    exact (analyticAt_integral h_bound h_meas (h_near.mono h_strip)).restrictScalars.comp
-      (ofRealCLM.analyticAt z)
+  refine ⟨fun z hz ↦ h_bound.mono' (h_meas z) (h_dom z hz), fun z hz ↦ ?_⟩
+  -- Use holomorphy of dominated integrals, then restrict to the real line.
+  have h_near : ∀ᶠ w in nhds (z : ℂ), w.re ∈ Icc s t := continuous_re.tendsto z (by simpa)
+  exact (analyticAt_integral h_bound h_meas (h_near.mono h_strip)).restrictScalars.comp
+    (ofRealCLM.analyticAt z)
 
 end HolomorphicIntegral
 
@@ -363,18 +354,6 @@ section HuaIntegral
 
 open ComplexOrder Fintype Function Matrix MatrixOrder Real
 
-/-- The volume `π ^ k / k!` of the unit ball of `ℂ ^ k` is at most `1` for `k ≥ 7`. -/
-lemma New.pi_pow_div_factorial_le_one {k : ℕ} (hk : 7 ≤ k) : π ^ k / k.factorial ≤ 1 := by
-  rw [div_le_one (by positivity)]
-  induction k, hk using Nat.le_induction with
-  | base =>
-    grw [pi_lt_d2]
-    norm_num [Nat.factorial]
-  | succ k hk ih =>
-    have h_le : π ≤ k + 1 := by linarith [pi_le_four, (Nat.ofNat_le_cast.2 hk : (7 : ℝ) ≤ k)]
-    rw [pow_succ', Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ]
-    gcongr
-
 /-- For fixed matrices `S`, `c`, `G` the map `A ↦ det (G + (S A + c)ᴴ (S A + c))` is measurable. -/
 lemma New.measurable_det_add_conjTranspose_mul {ι κ : Type} [Fintype ι] [Fintype κ]
     [DecidableEq κ] (S : Matrix ι ι ℂ) (c : Matrix ι κ ℂ) (G : Matrix κ κ ℂ) :
@@ -386,18 +365,16 @@ run through `ℂ ^ κ` and `#κ ≥ 7`, and let `G` be positive definite. The in
 `C |det (G + vᴴ v)| ^ (-(#κ + #ι))` is at most `C |det S| ^ (-2 #κ) |det G| ^ (-#κ)`. -/
 lemma New.lintegral_norm_det_add_inv_pow_le {ι κ : Type} [Fintype ι] [DecidableEq ι] [Fintype κ]
     [DecidableEq κ] {S : Matrix ι ι ℂ} (hS : S.det ≠ 0) (c : Matrix ι κ ℂ) {G : Matrix κ κ ℂ}
-    (hG : G.PosDef) {C : ℝ} (hC : 0 ≤ C) (hκ : 7 ≤ card κ) :
+    (hG : G.PosDef) {C : ℝ} (hκ : 7 ≤ card κ) :
     ∫⁻ A : ι → κ → ℂ,
         ENNReal.ofReal (C * ‖(G + (S * of A + c)ᴴ * (S * of A + c)).det‖⁻¹ ^ (card κ + card ι)) ≤
       ENNReal.ofReal (C * (‖S.det‖⁻¹ ^ (2 * card κ) * ‖G.det‖⁻¹ ^ card κ)) := by
-  -- Tau Ceti's two-sided bound with `T = 1` and `r = #κ`, and `π ^ #κ / #κ! ≤ 1`
-  have h := TauCeti.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le hS (T := 1) (by simp) c hG
-    (r := card κ) le_rfl
-  simp only [Matrix.mul_one, det_one, norm_one, inv_one, one_pow, one_mul] at h
-  simp_rw [ENNReal.ofReal_mul hC]
+  have ofReal_mul_factor (x : ℝ) (hx : 0 ≤ x) :
+      ENNReal.ofReal (C * x) = ENNReal.ofReal C * ENNReal.ofReal x := by
+    rw [mul_comm C, ENNReal.ofReal_mul hx, mul_comm]
+  simp (disch := positivity) only [ofReal_mul_factor]
   rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   gcongr
-  refine h.trans (ENNReal.ofReal_le_ofReal ?_)
-  grw [pi_pow_div_factorial_le_one hκ, one_pow, one_mul]
+  exact hG.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le_of_seven_le_card hS c hκ
 
 end HuaIntegral

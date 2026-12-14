@@ -5,6 +5,7 @@ public import Mathlib.NumberTheory.Padics.PadicIntegers
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.MatlisDual
 import TauCeti.RingTheory.Length
+import TauCeti.RingTheory.Valuation.AddValuation
 public import Aesop.BuiltinRules
 import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.Order.CompletePartialOrder
@@ -172,6 +173,7 @@ lemma relLength_bot : relLength S ⊥ = length A S := by rw [← ker_id, relLeng
 
 variable {R B S T Z}
 
+/-- Any multiple `p` of `a` annihilates `QuotSpan a` (`p • b = 0`). -/
 lemma smul_quot_eq_zero_of_dvd (h_dvd : a ∣ p) (b : QuotSpan a) : p • b = 0 := by
   simp [Algebra.smul_def, (Ideal.Quotient.eq_zero_iff_dvd a p).2 h_dvd]
 
@@ -302,10 +304,8 @@ lemma length_obeying_relationsOn_le [Module.Finite O Z] :
 @[simp]
 lemma length_quot_span_eq_addVal : length O (QuotSpan a) = addVal O a := Ring.ord_eq_addVal a
 
-lemma addVal_prod (f : m → O) : addVal O (∏ i : m, f i) = ∑ i : m, addVal O (f i) := by
-  induction (Finset.univ : Finset m) using Finset.cons_induction with
-  | empty => simp
-  | cons i s hi ih => simp [ih]
+lemma addVal_prod (f : m → O) : addVal O (∏ i : m, f i) = ∑ i : m, addVal O (f i) :=
+  AddValuation.map_prod _ _ f
 
 /-- For a square matrix M over a discrete valuation ring O and p in O, the kernel of M acting on
 (O/p)^n (the endomorphism `M • 1`) has O-length at most the valuation of det M, normalised so that a
@@ -585,6 +585,7 @@ ideal `I`, the Fitting ideal of `N ⊔ I • ⊤` is contained in `fittingIdeal 
 
 This is one inclusion of the base change property of Fitting ideals along `R → R ⧸ I`, stated
 inside `R`. -/
+@[stacks 07ZA "(3), a special case"]
 lemma fittingIdeal.sup_smul_top_le {I : Ideal R} :
     fittingIdeal (N ⊔ I • ⊤) ≤ fittingIdeal N ⊔ I := by
   -- Write each row of `B` as `n i + m i` with `n i ∈ N` and `m i ≡ 0` modulo `I`; then
@@ -634,21 +635,19 @@ variable {Φ N p}
 
 /-- Duality. Let `p ≠ 0` with `Φ (p • O^n) ⊆ N`. If every `O`-linear map `Ψ : O^n → O / p` (with
 values written in `Unit → O / p`) vanishing on `Φ⁻¹ N` vanishes at `v`, then `Φ v ∈ N`. -/
-lemma mem_of_forall_form_eq_zero [Finite n] (hp : p ≠ 0) (hN : ∀ v : n → O, Φ (p • v) ∈ N)
+lemma mem_of_forall_form_eq_zero (hp : p ≠ 0) (hN : ∀ v : n → O, Φ (p • v) ∈ N)
     {v : n → O}
     (h_kill : ∀ Ψ : (n → O) →ₗ[O] Unit → QuotSpan p, (∀ ⦃u : n → O⦄, Φ u ∈ N → Ψ u = 0) → Ψ v = 0) :
     Φ v ∈ N := by
-  classical
-  let := Fintype.ofFinite n
-  -- `Φ⁻¹ N` is the annihilator of a module `S` of vectors modulo `p`, and each `w ∈ S` gives a
-  -- linear form that vanishes on `Φ⁻¹ N`.
-  obtain ⟨-, S, -, (hS : ∀ u : n → O, Φ u ∈ N ↔ ∀ w ∈ S, ∑ j : n, u j • w j = 0), -⟩ :=
-    exists_matrix_addVal_det_le_length ((N.restrictScalars O).comap Φ) hp hN
-  refine (hS v).2 fun w hw ↦ ?_
-  let Ψ : (n → O) →ₗ[O] Unit → QuotSpan p := .pi fun _ ↦ Fintype.linearCombination O w
-  have hΨ : ∀ ⦃u : n → O⦄, Φ u ∈ N → Ψ u = 0 := fun u hu ↦ by
-    simpa [Ψ, funext_iff, Fintype.linearCombination_apply] using (hS u).1 hu w hw
-  exact congrFun (h_kill Ψ hΨ) ()
+  let L := (N.restrictScalars O).comap Φ
+  have hL : IsTorsionBy O ((n → O) ⧸ L) p := (isTorsionBy_quotient_iff _ _).2 hN
+  -- A nonzero class in the quotient is detected by a form with values in O/(p).
+  by_contra hv
+  have hne : L.mkQ v ≠ 0 := by rwa [ne_eq, mkQ_apply, Quotient.mk_eq_zero]
+  obtain ⟨ψ, hψ⟩ := TauCeti.exists_linearMap_quotient_span_singleton_apply_ne_zero hp hL hne
+  have hψL : ∀ ⦃u⦄, Φ u ∈ N → (ψ.comp L.mkQ) u = 0 := fun u hu ↦ by
+    rw [LinearMap.comp_apply, mkQ_apply, (Quotient.mk_eq_zero L).2 hu, map_zero]
+  exact hψ (congrFun (h_kill (.pi fun _ ↦ ψ.comp L.mkQ) fun _ hu ↦ funext fun _ ↦ hψL hu) ())
 
 end FittingDuality
 

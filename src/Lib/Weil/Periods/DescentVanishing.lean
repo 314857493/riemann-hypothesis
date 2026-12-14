@@ -327,7 +327,11 @@ lemma centreCoeff_integral_eq_tsum (h_int : D.HasIntegrableTerms V a b f g y)
 let the terms of the theta kernel at `g` be absolutely integrable against `y`. Let `x` be a rational
 frame with invertible Gram matrix `β`. Then the term of `x` times `y` is integrable modulo the
 rational stabiliser of `x`, and its integral is the Fourier coefficient along the centre of the
-unipotent radical, at `j β` and `g`, of the theta lift of `y`. -/
+unipotent radical, at `j β` and `g`, of the theta lift of `y`.
+
+The proof follows [Walls, *The theta correspondence, periods of automorphic forms and special
+values of standard automorphic L-functions*
+(§2.1, the calculation before Lemma 2.1.1, p. 5)][walls2015]. -/
 lemma centreCoeff_eq_integral_ratStabilizer (h_int : D.HasIntegrableTerms V a b f g y)
     (hy : Continuous y) (hΓ : V.Γ.FixesLeft y) {x : Matrix m p E}
     (h_gram : IsUnit (xᴴ * V.J * x)) :
@@ -721,9 +725,7 @@ lemma exists_theta_homSlice_eq_mul_frameChar (T : Set (FinPlace E)) (u : n × n�
       A.homSlice V ((scaleIdele E).val • x) ((hyperbolicSpace E n₁).hom V).vacElem := by
     simp [homSlice_eq_adapted_slice, f, V, adelicHeisenberg, star_mulVec, dotProduct_mulVec,
       ← conjTranspose_mul, ← add_mul, h_half, frameChar, invDifferentIdele, mul_assoc]
-  have h_one : ((stdSpace E Empty).hom V).θ ((stdSpace E Empty).hom V).vacElem = 1 := by
-    simp [vacElem_apply_eq_prod_lineTheta, Finset.univ_eq_empty, funext_iff]
-  simp [h_shift, h_slice, h_one, mul_left_comm]
+  simp [h_shift, h_slice, vacElem_apply_of_isEmpty, mul_left_comm]
 
 /-- Let `Y` be a continuous function on `[U(n)]` whose descents to the split space
 `hyperbolicSpace E n₁` vanish for all data that are vacuum at `T`. Then `ψ_u(x) · vac[α₀ x] · Y(g)`,
@@ -784,12 +786,9 @@ lemma DescentsVanish.integral_frameChar_eq_zero {T : Set (FinPlace E)} {Y : G E 
       g⁻¹.adeleMatrix * (V.x⁻¹.val * x₀.map toAdele) * m.val = (scaleIdele E).val • x g := by
     simp [x, movedFrame_inv_definiteBlockEmb_mul, V, m, x₀, firstFrame, Matrix.mul_assoc,
       Units.smul_def, adeleMatrix]
-  have h_trivial (g : G E (1 : n → ℤˣ)) (φ : 𝒮 ((stdSpace E Empty).hom V)) :
-      pairWeil (stdSpace E Empty) V 1 1 (1, g) φ = φ := by
-    simp [pairWeil_apply, Subsingleton.eq_one (G.onHom (1, g))]
   have h_term (g : G E (1 : n → ℤˣ)) : A.thetaTerm V υ 1 f g₀ x₀ g * Y g =
       c₁ * c₂ * (frameChar T (x g) u * frameWeight (x g) • Y g) := by
-    rw [Splitting.thetaTerm, homSlice_levi, h_frame, h_trivial, map_smul, h_theta]
+    rw [Splitting.thetaTerm, homSlice_levi, h_frame, pairWeil_empty_left, map_smul, h_theta]
     simp only [c₁, smul_eq_mul, Complex.real_smul, mul_assoc]
   simp only [h_term, integral_const_mul, mul_eq_zero_iff_left hc_ne] at h_int h_zero
   exact ⟨(integrable_const_mul_iff hc_ne.isUnit _).1 h_int, h_zero⟩

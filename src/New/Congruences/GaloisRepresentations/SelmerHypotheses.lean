@@ -72,6 +72,24 @@ variable [PadicIso ℓ]
 
 /-! ### Avatars and the cyclotomic character -/
 
+/-- At a finite place `w` where the tame part `ψ` of `a` is trivial at `w` and `star w`, the
+product of the Hecke coefficients of `ha.toAlgebraic k j` at `star w` and `w` equals
+`(w.q : ℂ) ^ (k - 2 * j)`. -/
+private lemma heckeCoeff_toAlgebraic_star_mul {a : AutChar D.E}
+    {e : NumberField.InfinitePlace D.E → ℤ} {ψ : (w : FinPlace D.E) → MulChar (ResField w) ℂ}
+    (ha : a.HasWeight e ψ) (k j : ℤ) {w : FinPlace D.E} (hψ : ψ w = 1) (hψ_star : ψ (star w) = 1) :
+    heckeCoeff (ha.toAlgebraic k j).val.1 ∅ (star w) *
+        heckeCoeff (ha.toAlgebraic k j).val.1 ∅ w =
+      (w.q : ℂ) ^ (k - 2 * j) := by
+  -- In the product of the values at `star w` and `w` the factors from `a.baseChange` and `υ`
+  -- cancel.
+  have bc_star : a.baseChange.atUniformizer (star w) = (a.baseChange.atUniformizer w)⁻¹ :=
+    atUniformizer_star hψ hψ_star
+  have bc_ne : a.baseChange.atUniformizer w ≠ 0 := Units.ne_zero _
+  have υ_cancel : υ.atUniformizer (star w) * υ.atUniformizer w = 1 := by
+    rw [mul_comm, upsilon_atUniformizer_mul_star]
+  simp [ha.heckeCoeff_toAlgebraic, bc_star, υ_cancel, field, sq, ← mul_zpow, ← Complex.ofReal_mul]
+
 /-- Let `x` be a Frobenius datum whose place does not divide `ℓ`, with the tame part `ψ` of `a`
 trivial at the place and at its conjugate, and let `μ` be the avatar of the algebraic Hecke
 character `y ↦ a(y / ȳ) υ(y)^{-k} |y|^{j - k/2}`, with `υ` the fixed splitting character. At the
@@ -87,14 +105,8 @@ lemma avatar_conjGal_mul_frob {a : AutChar D.E} {e : NumberField.InfinitePlace D
   let coeff : FinPlace D.E → ℂ := heckeCoeff (ha.toAlgebraic k j).val.1 ∅
   -- In the product of the values at `star x.place` and `x.place` the factors from `a.baseChange`
   -- and `υ` cancel.
-  have value_mul : coeff (star x.place) * coeff x.place = (x.place.q : ℂ) ^ (k - 2 * j) := by
-    have bc_star : a.baseChange.atUniformizer (star x.place) =
-      (a.baseChange.atUniformizer x.place)⁻¹ := atUniformizer_star hψ hψ_star
-    have bc_ne : a.baseChange.atUniformizer x.place ≠ 0 := Units.ne_zero _
-    have υ_cancel : υ.atUniformizer (star x.place) * υ.atUniformizer x.place = 1 := by
-      rw [mul_comm, upsilon_atUniformizer_mul_star]
-    simp [coeff, ha.heckeCoeff_toAlgebraic, bc_star, υ_cancel, field, sq, ← mul_zpow,
-      ← Complex.ofReal_mul]
+  have value_mul : coeff (star x.place) * coeff x.place = (x.place.q : ℂ) ^ (k - 2 * j) :=
+    heckeCoeff_toAlgebraic_star_mul ha k j hψ hψ_star
   have cyc_eq : (cyclotomicCharIn (PadicAlgCl ℓ) Ω ℓ x.frob).val =
       (x.place.q : PadicAlgCl ℓ)⁻¹ := by
     simp [← cyclotomicInv_frob x hℓ, cyclotomicInv]
@@ -171,14 +183,6 @@ For the level places L = `D.levelPlaces ϑ`, the chosen places of L are chosen i
 `New.Data.IsChosen`, lie above p₀ or p₁ and are outside the modulus of ϑ.
 -/
 
-/-- The tame part of a tame character `ϑ` is trivial at every chosen place
-(`New.Data.IsChosen`). -/
-lemma New.Data.TameChar.tamePart_eq_one_of_isChosen {P : Parameters} {D : Data P} (ϑ : D.TameChar)
-    {v : FinPlace D.E} (hv : D.IsChosen v) : ϑ.tamePart v = 1 := by
-  refine ϑ.tamePart_eq_one v fun hQ ↦ ?_
-  -- The places of the modulus `ϑ.Q` are not chosen.
-  obtain ⟨-, h_not_chosen, -⟩ := D.normQ_mem_and_notMem_of_mem_Q ϑ (.inl hQ)
-  exact h_not_chosen hv
 
 /-- Each chosen place of the level places `D.levelPlaces ϑ` is chosen in the sense of
 `New.Data.IsChosen`. -/

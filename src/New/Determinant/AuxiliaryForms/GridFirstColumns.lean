@@ -114,6 +114,48 @@ lemma exists_triangleGLCard_eq_mul_levelIndex (D : Data P) (j : ℕ) :
         prod_eq_zero_iff, IsDedekindDomain.HeightOneSpectrum.ne_bot]
   rw [h_index, h_ratio, div_pow, div_mul_comm, ← h_share, div_mul_cancel₀ _ (by simp)]
 
+/-- The embedding `x ↦ diag(x, (1, flipScalar ^ j))` of `G(Y^j_j)` into `G(Ỹ^j_j)`, reindexed by
+`D.gridDiagEquiv j`. -/
+private noncomputable abbrev diagonalPeriodEmb {D : Data P} (ϑ : D.MFoldTwist) {j : ℕ}
+    (hj : j ≤ D.m) (x : New.G D.E (D.gridSigns false 0 j j)) :
+    New.G D.E (D.gridSigns true 0 j j) :=
+  .reindex (D.gridDiagEquiv j) (D.sumElim_gridSigns_comp_gridDiagEquiv_symm hj)
+    (.sum (x, 1, (gridModulus ϑ).flipScalar ^ j))
+
+/-- The integrand `x ↦ y x * φ (diagonalPeriodEmb ϑ hj x * (g, 1))` of `diagonalPeriodForm`. -/
+private noncomputable abbrev diagonalPeriodIntegrand {D : Data P} (ϑ : D.MFoldTwist) {j : ℕ}
+    (hj : j ≤ D.m) (g : GInf D.E (D.gridSigns true 0 j j))
+    (y : D.GridForm false j j) (φ : D.GridForm true j j)
+    (x : New.G D.E (D.gridSigns false 0 j j)) : ℂ :=
+  y.val x * φ.val (diagonalPeriodEmb ϑ hj x * (g, 1))
+
+/-- The integrand `diagonalPeriodIntegrand ϑ hj g y φ` of `diagonalPeriodForm` is left-invariant
+under the rational points `(D.gridSpace 0 false j j).Γ`. -/
+private lemma fixesLeft_diagonalPeriodIntegrand (D : Data P) (ϑ : D.MFoldTwist) {j : ℕ}
+    (hj : j ≤ D.m) (g : GInf D.E (D.gridSigns true 0 j j))
+    (y : D.GridForm false j j) (φ : D.GridForm true j j) :
+    (D.gridSpace 0 false j j).Γ.FixesLeft (diagonalPeriodIntegrand ϑ hj g y φ) := by
+  intro γ hγ x
+  let γ' : New.G D.E (D.gridSigns true 0 j j) :=
+    .reindex (D.gridDiagEquiv j) (D.sumElim_gridSigns_comp_gridDiagEquiv_symm hj) (.sum (γ, 1))
+  -- Membership in `Γ` is rationality; the block sum with `1` keeps it.
+  have hγ' : γ' ∈ (D.gridSpace 0 true j j).Γ := by
+    simp only [γ', gridSpace_diag hj, mem_Gamma_iff_range, Space.reindex, Space.sum, ← map_inv,
+      reindex_equiv (D.gridDiagEquiv j)] at hγ ⊢
+    simpa [-coe_units_inv, -RingHom.mem_range, fromBlocks_multiply] using hγ
+  have h_mul : diagonalPeriodEmb ϑ hj (γ * x) = γ' * diagonalPeriodEmb ϑ hj x := by
+    have h_pair : (γ * x, ((1, (gridModulus ϑ).flipScalar ^ j) :
+          G D.E (fun _ : Unit ↦ (-1) ^ j))) =
+        (γ, 1) * (x, (1, (gridModulus ϑ).flipScalar ^ j)) :=
+      Prod.ext rfl (one_mul _).symm
+    exact (congrArg (G.reindex (D.gridDiagEquiv j)
+        (D.sumElim_gridSigns_comp_gridDiagEquiv_symm hj))
+      ((congrArg G.sum h_pair).trans (G.sum.map_mul _ _))).trans
+      ((G.reindex (D.gridDiagEquiv j)
+        (D.sumElim_gridSigns_comp_gridDiagEquiv_symm hj)).map_mul _ _)
+  simp only [diagonalPeriodIntegrand, h_mul, mul_assoc, y.property.rat_mul _ hγ,
+    φ.property.rat_mul _ hγ']
+
 /-- The period of a conjugate form `y` on `Y^j_j` (grid `false`) and a form `φ` on `Ỹ^j_j` (grid
 `true`) at the real point `g` does not change when `y` is translated by a finite adelic point `u` of
 the unitary group and `φ` by the block matrix `diag(u, 1)`. -/
@@ -127,46 +169,27 @@ lemma diagonalPeriodForm_formRep (D : Data P) (ϑ : D.MFoldTwist) {j : ℕ} {hj 
       diagonalPeriodForm ϑ hj g y φ := by
   -- Both periods are integrals of `F`, the left one translated by `u`; `F` is invariant under the
   -- rational points, so its integral does not change.
-  let ι (x : New.G D.E (D.gridSigns false 0 j j)) : New.G D.E (D.gridSigns true 0 j j) :=
-    .reindex (D.gridDiagEquiv j) (D.sumElim_gridSigns_comp_gridDiagEquiv_symm hj)
-      (.sum (x, 1, (gridModulus ϑ).flipScalar ^ j))
-  let F (x : New.G D.E (D.gridSigns false 0 j j)) : ℂ := y.val x * φ.val (ι x * (g, 1))
-  have h_rat : (gridSpace 0 false j j).Γ.FixesLeft F := fun γ hγ x ↦ by
-    let γ' : New.G D.E (D.gridSigns true 0 j j) :=
-      .reindex (D.gridDiagEquiv j) (D.sumElim_gridSigns_comp_gridDiagEquiv_symm hj) (.sum (γ, 1))
-    -- Membership in `Γ` is rationality; the block sum with `1` keeps it.
-    have hγ' : γ' ∈ (gridSpace 0 true j j).Γ := by
-      simp only [γ', gridSpace_diag hj, mem_Gamma_iff_range, Space.reindex, Space.sum, ← map_inv,
-        reindex_equiv (D.gridDiagEquiv j)] at hγ ⊢
-      simpa [-coe_units_inv, -RingHom.mem_range, fromBlocks_multiply] using hγ
-    have h_mul : ι (γ * x) = γ' * ι x := by
-      have h_pair : (γ * x, ((1, (gridModulus ϑ).flipScalar ^ j) :
-            G D.E (fun _ : Unit ↦ (-1) ^ j))) =
-          (γ, 1) * (x, (1, (gridModulus ϑ).flipScalar ^ j)) :=
-        Prod.ext rfl (one_mul _).symm
-      exact (congrArg (G.reindex (D.gridDiagEquiv j)
-          (D.sumElim_gridSigns_comp_gridDiagEquiv_symm hj))
-        ((congrArg G.sum h_pair).trans (G.sum.map_mul _ _))).trans
-        ((G.reindex (D.gridDiagEquiv j)
-          (D.sumElim_gridSigns_comp_gridDiagEquiv_symm hj)).map_mul _ _)
-    simp only [F, h_mul, mul_assoc, y.property.rat_mul _ hγ, φ.property.rat_mul _ hγ']
+  let F : New.G D.E (D.gridSigns false 0 j j) → ℂ := diagonalPeriodIntegrand ϑ hj g y φ
+  have h_rat : (gridSpace 0 false j j).Γ.FixesLeft F :=
+    fixesLeft_diagonalPeriodIntegrand D ϑ hj g y φ
   have h_cont : Continuous F :=
     y.property.continuous.mul (φ.property.continuous.comp
       (((G.continuous_reindex _ _).comp
         (G.isClosedEmbedding_sum.continuous.comp
           (continuous_id.prodMk continuous_const))).mul_const _))
   have h_int (y : D.GridForm false j j) (φ : D.GridForm true j j) : diagonalPeriodForm ϑ hj g y φ =
-      ∫ x, y.val x * φ.val (ι x * (g, 1)) ∂(D.gridSpace 0 false j j).quotMeasure := by
-    simp [periodPairing, ι]
-  have h_mul (x) : ι (x * (1, u)) = ι x * (1, U.block (D.gridDiagEquiv j) (u, 1)) := by
+      ∫ x, diagonalPeriodIntegrand ϑ hj g y φ x ∂(D.gridSpace 0 false j j).quotMeasure := by
+    simp [periodPairing, diagonalPeriodIntegrand, diagonalPeriodEmb]
+  have h_mul (x) : diagonalPeriodEmb ϑ hj (x * (1, u)) =
+      diagonalPeriodEmb ϑ hj x * (1, U.block (D.gridDiagEquiv j) (u, 1)) := by
     refine Prod.ext ?_ ?_
-    · simp [ι, Prod.mul_def]
+    · simp [diagonalPeriodEmb, Prod.mul_def]
       rfl
     · refine .trans ?_ ((U.block _).map_mul (x.2, (gridModulus ϑ).flipScalar Unit ^ j) (u, 1))
       simp
       rfl
   rw [h_int, h_int, ← (integral_comp_mul_right u h_rat h_cont).1]
-  simp only [F, h_mul] -- before `Prod.mul_def` takes the product in `h_mul` apart
+  simp only [F, diagonalPeriodIntegrand, h_mul]
   simp [Prod.mul_def]
 
 /-- Let `𝔟` be `D.gridLevelGen = D.piM ^ D.natB`. A form `φ` in `D.gridLevelForms 0`, that is of
@@ -262,6 +285,42 @@ private lemma diagonalPeriodForm_conjForm_formRep_eq (D : Data P)
     _ = _ := by rw [← diagonalPeriodForm_formRep D ϑ (u * v).val
       (conjForm D.gridKernel_zero_true_eq_star y), formRep_block_one_eq_self D φ huv]
 
+/-- For a cusp kernel `e` on `V`, an open compact subgroup `K` of `Gf E n`, and a conjugate-linear
+family `L` of linear functionals on smooth forms, there is a `ℂ`-linear map
+`repr : W →ₗ[ℂ] levelSpace (V.formRep e) K` representing `L` on `K`-fixed forms: whenever `L w`
+takes the constant value `star c` on the `K`-orbit of `y`, `V.petersson y (repr w) = c`. -/
+private lemma exists_petersson_eq_of_const_on_level {E n : Type} [Field E] [CMType E]
+    [Fintype n] [DecidableEq n] {s : n → ℤˣ} (V : Space E n s) {e : GInf E s → ℂ}
+    (he_cusp : IsCuspKernel 0 e) (K : Subgroup (Gf E n)) [CompactSpace K]
+    (hK_open : IsOpen (K : Set (Gf E n))) {W : Type*} [AddCommGroup W] [Module ℂ W]
+    (L : W →ₛₗ[starRingEnd ℂ] V.Form e →ₗ[ℂ] ℂ) :
+    ∃ repr : W →ₗ[ℂ] levelSpace (V.formRep e) K,
+      ∀ (w : W) (y : V.Form e) (c : ℂ),
+        (∀ u ∈ K, L w (V.formRep e u y) = star c) → V.petersson y (repr w) = c := by
+  let ρ := V.formRep e
+  have : IsSmoothRep ρ := ⟨fun y ↦ by
+    obtain ⟨U, hU⟩ := y.property.exists_level
+    filter_upwards [U.mem_nhds_one] with k hk using Subtype.ext (funext (hU k hk))⟩
+  have : Module.Finite ℂ (levelSpace ρ K) := finite_levelSpace he_cusp ⟨K, hK_open⟩
+  let repr : W →ₗ[ℂ] levelSpace ρ K :=
+    LinearMap.applyₗ 1 ∘ₗ LinearMap.adjoint.toLinearMap ∘ₛₗ
+      (LinearMap.lcomp ℂ _ (levelSpace ρ K).subtype).comp L
+  -- `repr w` is the value at `1` of the adjoint of the functional `L w` restricted to `K`-fixed
+  -- forms.
+  have h_repr (w : W) (y : levelSpace ρ K) : innerₛₗ ℂ (repr w).val y = L w y :=
+    (((L w).domRestrict (levelSpace ρ K)).adjoint_inner_left y 1).trans (by simp)
+  refine ⟨repr, fun w y c h_const ↦ star_injective ?_⟩
+  have h_petersson (u : Gf E n) (hu : u ∈ K) :
+      innerₛₗ ℂ (repr w).val (ρ u y) = star (V.petersson y (repr w)) := by
+    have h_fix : ρ u (repr w).val = (repr w).val :=
+      ((repr w).property ⟨u, hu⟩).trans (one_smul ℂ (repr w).val)
+    simpa [ρ, h_fix] using! inner_formRep u (repr w).val y
+  calc
+    _ = innerₛₗ ℂ (repr w).val (compactMean ρ K y) :=
+      (map_compactMean_of_const _ h_petersson).symm
+    _ = L w (compactMean ρ K y) := h_repr w ⟨_, compactMean_mem_levelSpace y⟩
+    _ = _ := map_compactMean_of_const _ h_const
+
 /-- The period with a form `φ` on `Ỹ^0_0`, as a functional of the forms `y` on `Y₀`, is a Petersson
 product. The chosen places are the prime divisors of `π_M = D.piM`, and `J_M = D.chosenLevel` is the
 group of integral points that reduce to `1` at them. The family `(D.levelPlaces ϑ).placeAt` adds the
@@ -283,44 +342,16 @@ lemma exists_petersson_eq_diagonalPeriodForm (D : Data P)
   -- finite-dimensional space of forms of level `J_M`. For `y` of level `𝔪₀`, translation by `J_M`
   -- changes neither side of the identity (`diagonalPeriodForm_conjForm_formRep_eq`), so `y` may be
   -- replaced by its mean over `J_M`.
-  let ρ := (D.gridSpace 0 false 0 0).formRep (D.gridKernel false 0 0 false)
   have he_cusp : IsCuspKernel 0 (D.gridKernel false 0 0 false) :=
     (isConjKernelPair_gridKernel ⟨D.m.zero_le, D.m.zero_le⟩ false).left
   have he_star : D.gridKernel false 0 0 true = star (D.gridKernel false 0 0 false) :=
     D.gridKernel_zero_true_eq_star
-  have : IsSmoothRep ρ := ⟨fun y ↦ by
-    obtain ⟨K, hK⟩ := y.property.exists_level
-    filter_upwards [K.mem_nhds_one] with k hk using Subtype.ext (funext (hK k hk))⟩
-  have : Module.Finite ℂ (levelSpace ρ D.chosenLevel) :=
-    finite_levelSpace he_cusp ⟨D.chosenLevel, isOpen_levelOf⟩
   let conjPeriod := (diagonalPeriodForm 1 zero_le g ∘ₛₗ conjForm he_star).flip.compr₂ₛₗ
     (starLinearEquiv ℂ).toLinearMap
-  have conjPeriod_apply (φ : D.GridForm true 0 0) (y) :
-      conjPeriod φ y = star (diagonalPeriodForm 1 zero_le g (conjForm he_star y) φ) := rfl
-  let periodRepr : D.gridLevelForms 0 →ₗ[ℂ] levelSpace ρ D.chosenLevel :=
-    LinearMap.applyₗ 1 ∘ₗ LinearMap.adjoint.toLinearMap ∘ₛₗ
-      conjPeriod.domRestrict₁₂ (D.gridLevelForms 0) (levelSpace ρ D.chosenLevel)
-  -- `periodRepr φ` is the value at `1` of the adjoint of the functional `conjPeriod φ`.
-  have h_repr (φ : D.gridLevelForms 0) (y : levelSpace ρ D.chosenLevel) :
-      innerₛₗ ℂ (periodRepr φ).val y = conjPeriod φ y :=
-    (((conjPeriod φ).domRestrict (levelSpace ρ D.chosenLevel)).adjoint_inner_left y 1).trans
-      (by simp)
-  refine ⟨periodRepr, fun φ ϑ y hy ↦ star_injective ?_⟩
-  have h_petersson (u : Gf D.E (D.GridIndex false 0 0)) (hu : u ∈ D.chosenLevel) :
-      innerₛₗ ℂ (periodRepr φ).val (ρ u y) =
-        star ((D.gridSpace 0 false 0 0).petersson y (periodRepr φ)) := by
-    have h_fix : ρ u (periodRepr φ).val = (periodRepr φ).val :=
-      ((periodRepr φ).property ⟨u, hu⟩).trans (one_smul ℂ (periodRepr φ).val)
-    simpa [ρ, h_fix] using! inner_formRep u (periodRepr φ).val y
-  have h_period (u : Gf D.E (D.GridIndex false 0 0)) (hu : u ∈ D.chosenLevel) :
-      conjPeriod φ (ρ u y) = star (diagonalPeriodForm ϑ zero_le g (conjForm he_star y) φ) :=
-    (conjPeriod_apply φ (ρ u y)).trans
-      (congrArg star (diagonalPeriodForm_conjForm_formRep_eq D g φ ϑ hy hu))
-  calc
-    _ = innerₛₗ ℂ (periodRepr φ).val (compactMean ρ D.chosenLevel y) :=
-      (map_compactMean_of_const _ h_petersson).symm
-    _ = conjPeriod φ (compactMean ρ D.chosenLevel y) := h_repr φ ⟨_, compactMean_mem_levelSpace y⟩
-    _ = _ := map_compactMean_of_const _ h_period
+  obtain ⟨periodRepr, h_repr⟩ := exists_petersson_eq_of_const_on_level (D.gridSpace 0 false 0 0)
+    he_cusp D.chosenLevel isOpen_levelOf (conjPeriod.comp (D.gridLevelForms 0).subtype)
+  exact ⟨periodRepr, fun φ ϑ y hy ↦ h_repr φ y _ fun u hu ↦
+    congrArg star (diagonalPeriodForm_conjForm_formRep_eq D g φ ϑ hy hu)⟩
 
 /-- Put `m = D.m` and `𝔪 = gridModulus ϑ`. Let `S` be a tuple of matrices modulo `𝔪`, one for each
 pair of nodes, and `F` a form at the end `(z, 0, m)` of the first column. Let the family `g` of

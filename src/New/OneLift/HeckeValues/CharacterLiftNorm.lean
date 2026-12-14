@@ -187,10 +187,8 @@ theorem LValueData.trivialLift_eq_smul_thetaLift [WeilData E] :
   have h_lift : inner ℂ (X.descentPair.thetaLift X.fitsParams_descentPair X.constForm) y =
       (stdLevelIndex X.chosenLevel : ℂ)⁻¹ * stdClassSum X.chosenLevel f :=
     calc _ = ∫ g, X.descentPair.normalizedDescent y g ∂X.descentPair.W.quotMeasure := by
-          rw [DescentPair.thetaLift_eq_integral, ← inner_conj_symm, ← integral_inner
-            (X.descentPair.integrable_smul_vectorKernelForm X.fitsParams_descentPair X.constForm),
-            ← integral_conj]
-          simp [constForm, DescentPair.normalizedDescent_eq_inner_vectorKernelForm]
+          rw [DescentPair.inner_thetaLift]
+          simp [Space.petersson, constForm]
       _ = _ := integral_quotMeasure_eq_classSum h_descent.rat_mul h_avg _ h_level
         h_descent.continuous
   rw [inner_smul_left, map_natCast, h_lift, h_sum, mul_inv_cancel_left₀ (by simp)]
@@ -439,43 +437,28 @@ lemma integral_fockInner_realPairWeil :
 
 /-! ### The inner product formula, the Euler product and the norm -/
 
-/-- The inner product formula for the constant function `1` on `U(1)`. Let `X` be lift data of rank
-`N = card n > 2`. The squared norm of the lift of `1` is a product of six factors:
-* the volumes of `[U(1)]` and `[U(n)]` divided by the index of `X.chosenLevel`;
-* the dimension of the weight, the cardinality of the index set `WeylIndex` of a basis;
-* its hook number, the squared Fock norm of its highest vector;
-* the index of the level `levelOf descentResidueLevel` of `U(n)` in the integral points;
-* `X.blockMeanSquare`, the product of `q ^ (-N)` over the chosen places and `(q - 1) / q` over the
-  twist places, with `q` the norm of the place;
-* the sum `vacuumSum` of the coefficients `(b(det g) * finMultiplier g ^ N)⁻¹` of the vacuum, with
-  `b = charV = X.u1Char * upsilonU1 ^ (N / 2)` and `finMultiplier` the multiplier of the Weil
-  representation. Here `g` runs over representatives of the finite points of `U(1)` modulo those
-  integral at every place other than the places of `X` and their conjugates. -/
-theorem inner_thetaLift_constForm_self [WeilData E] (h_rank : 2 < Fintype.card n) :
-    inner ℂ (X.descentPair.thetaLift X.fitsParams_descentPair X.constForm)
-        (X.descentPair.thetaLift X.fitsParams_descentPair X.constForm) =
-      (stdSpace E Unit).quotMeasure.real .univ * (stdSpace E n).quotMeasure.real .univ /
-          stdLevelIndex X.chosenLevel *
-        card (WeylIndex n X.descentPair.columnCount) *
-        hookNumber X.descentPair.columnCount (rankAt fun _ : NumberField.InfinitePlace E ↦ n) *
-        (levelOf X.descentPair.placeAt (descentResidueLevel X.descentPair.toLevelPlaces
-          X.descentPair.incl)).relIndex
-          (stdLevel E n) *
-        X.blockMeanSquare * vacuumSum Unit (Fintype.card n) X.descentPair.charV
-          X.places.conjClosureᶜ := by
+/-- The theta lift of the constant function `1` on `U(1)` attached to the highest weight vector of
+`X.descentPair`. -/
+private noncomputable def constThetaLift [WeilData E] : G E (1 : n → ℤˣ) → ℂ :=
+  lift X.descentPair.pairThetaKernel
+    (X.descentPair.fockDatum (highestVector X.descentPair.columnCount X.descentPair.paramV))
+    fun _ ↦ 1
+
+/-- The Petersson self-inner product of `X.constThetaLift`, computed by the Rallis inner product
+formula from the constant Rallis series and `X.integral_fockInner_realPairWeil`. -/
+private lemma petersson_constThetaLift_self [WeilData E] (h_rank : 2 < Fintype.card n) :
+    (stdSpace E n).petersson X.constThetaLift X.constThetaLift =
+      (stdSpace E n).quotMeasure.real .univ * (X.blockMeanSquare / stdLevelIndex X.chosenLevel) *
+        (hookNumber X.descentPair.columnCount (rankAt fun _ : NumberField.InfinitePlace E ↦ n) *
+          ((stdSpace E Unit).quotMeasure.real .univ : ℂ) *
+          vacuumSum Unit (card n) X.descentPair.charV X.places.conjClosureᶜ) := by
   let O : DescentPair E Unit n := X.descentPair
   let σ : ℂ := vacuumSum Unit (card n) O.charV X.places.conjClosureᶜ
   let v : PairFock E O.signs (1 : n → ℤˣ) :=
     polyVector (realSigns E (homSigns 1 1)) (O.fockPoly (highestVector O.columnCount O.paramV))
-  let θ₁ : G E (1 : n → ℤˣ) → ℂ :=
-    lift O.pairThetaKernel (O.fockDatum (highestVector O.columnCount O.paramV)) fun _ ↦ 1
-  have h_lift : ofAlgForm O.paramV 1 (O.thetaLift X.fitsParams_descentPair X.constForm).val =
-    θ₁ := by
-    rw [O.ofAlgForm_thetaLift, X.fitsParams_descentPair.isArrow_fockDatum.coe_formLift]
-    rfl
   have h_one : (fun _ : G E O.signs ↦ (1 : ℂ)) ∈ (stdSpace E Unit).rapidFunctions :=
     ((stdSpace E Unit).isAutomorphic_const 1).mem_rapidFunctions fun _ _ ↦ rfl
-  have h_rallis : (stdSpace E n).petersson θ₁ θ₁ =
+  have h_rallis : (stdSpace E n).petersson X.constThetaLift X.constThetaLift =
       (stdSpace E n).quotMeasure.real .univ * (X.blockMeanSquare / stdLevelIndex X.chosenLevel) *
         ∫ x : GInf E O.signs,
           fockInner v (realPairWeil O.detExp (fun τ ↦ -(X.rowLength τ : ℤ)) (x, 1) v) *
@@ -494,8 +477,42 @@ theorem inner_thetaLift_constForm_self [WeilData E] (h_rank : 2 < Fintype.card n
       hookNumber O.columnCount (rankAt fun _ : NumberField.InfinitePlace E ↦ n) *
         ((stdSpace E Unit).quotMeasure.real .univ : ℂ) :=
     X.integral_fockInner_realPairWeil
-  simp only [h_series, ← mul_assoc, integral_mul_const, h_real] at h_rallis
-  rw [LevelPlaces.LevelForm.inner_eq_petersson (stdSpace E n) O.isHCParam_paramV, h_lift, h_rallis]
+  simpa only [h_series, ← mul_assoc, integral_mul_const, h_real] using h_rallis
+
+/-- The inner product formula for the constant function `1` on `U(1)`. Let `X` be lift data of rank
+`N = card n > 2`. The squared norm of the lift of `1` is a product of six factors:
+* the volumes of `[U(1)]` and `[U(n)]` divided by the index of `X.chosenLevel`;
+* the dimension of the weight, the cardinality of the index set `WeylIndex` of a basis;
+* its hook number, the squared Fock norm of its highest vector;
+* the index of the level `levelOf descentResidueLevel` of `U(n)` in the integral points;
+* `X.blockMeanSquare`, the product of `q ^ (-N)` over the chosen places and `(q - 1) / q` over the
+  twist places, with `q` the norm of the place;
+* the sum `vacuumSum` of the coefficients `(b(det g) * finMultiplier g ^ N)⁻¹` of the vacuum, with
+  `b = charV = X.u1Char * upsilonU1 ^ (N / 2)` and `finMultiplier` the multiplier of the Weil
+  representation. Here `g` runs over representatives of the finite points of `U(1)` modulo those
+  integral at every place other than the places of `X` and their conjugates.
+
+The proof uses [Li, *Non-vanishing theorems for the cohomology of certain arithmetic quotients*
+(§2, Theorem 2.1, p. 184)][li1992]. -/
+theorem inner_thetaLift_constForm_self [WeilData E] (h_rank : 2 < Fintype.card n) :
+    inner ℂ (X.descentPair.thetaLift X.fitsParams_descentPair X.constForm)
+        (X.descentPair.thetaLift X.fitsParams_descentPair X.constForm) =
+      (stdSpace E Unit).quotMeasure.real .univ * (stdSpace E n).quotMeasure.real .univ /
+          stdLevelIndex X.chosenLevel *
+        card (WeylIndex n X.descentPair.columnCount) *
+        hookNumber X.descentPair.columnCount (rankAt fun _ : NumberField.InfinitePlace E ↦ n) *
+        (levelOf X.descentPair.placeAt (descentResidueLevel X.descentPair.toLevelPlaces
+          X.descentPair.incl)).relIndex
+          (stdLevel E n) *
+        X.blockMeanSquare * vacuumSum Unit (Fintype.card n) X.descentPair.charV
+          X.places.conjClosureᶜ := by
+  let O : DescentPair E Unit n := X.descentPair
+  have h_lift : ofAlgForm O.paramV 1 (O.thetaLift X.fitsParams_descentPair X.constForm).val =
+      X.constThetaLift := by
+    rw [O.ofAlgForm_thetaLift, X.fitsParams_descentPair.isArrow_fockDatum.coe_formLift]
+    rfl
+  rw [LevelPlaces.LevelForm.inner_eq_petersson (stdSpace E n) O.isHCParam_paramV, h_lift,
+    X.petersson_constThetaLift_self h_rank]
   ring
 
 end LValueData
@@ -551,7 +568,10 @@ the product of the numbers `q - 1` of the places `X.chosenPlace`, the hook numbe
 `X.descentPair.columnCount`, its dimension, the value `L(k)` and `N(Q) ^ (card n - 1)`. Here
 `L = X.u1Char⁻¹.L X.places` is the `L`-function of the character `x ↦ μ(x / x̄)⁻¹` of `E`, without
 the factors at the places of `X` and their conjugates, and `N(Q)` is the product of the norms of the
-places `X.twistPlace`. -/
+places `X.twistPlace`.
+
+The proof uses [Li, *Non-vanishing theorems for the cohomology of certain arithmetic quotients*
+(§2, Theorem 2.1, p. 184)][li1992]. -/
 lemma LValueData.inner_trivialLift_self_eq_L [WeilData E]
     {k : ℕ} (h_rank : 2 * k = card n) (hk : 1 < k) :
     let C : ℂ := (stdSpace E n).quotMeasure.real ⊤ * (stdSpace E Unit).quotMeasure.real ⊤ /
@@ -579,7 +599,10 @@ lemma LValueData.inner_trivialLift_self_eq_L [WeilData E]
   rw [X.trivialLift_eq_smul_thetaLift, inner_smul_left, inner_smul_right, map_natCast,
     X.inner_thetaLift_constForm_self (by lia), h_euler, h_index,
     ← X.blockMeanSquare_mul_relIndex_mul_prod_eq_pow, Set.top_eq_univ, Set.top_eq_univ]
-  field_simp
+  -- On the left the index is a factor twice and a denominator once; writing the index on the
+  -- right as `i * i * i⁻¹` lets `ring` close the goal.
+  conv_rhs => rw [← mul_self_mul_inv (stdLevelIndex X.chosenLevel : ℂ)]
+  ring
 
 end New
 

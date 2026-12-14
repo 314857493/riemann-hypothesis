@@ -202,15 +202,16 @@ lemma exists_coe_eq_trace_of_isIntegral {z : P.E s}
   exact Submodule.mem_one.1
     ((differentialIdeal_le_iff (K := P.K) (L := P.E s) h_bot).1 h_le ⟨z, h_mem, rfl⟩)
 
-/-- For finite adeles `x, y ∈ α Ô`, their hermitian product times the generator of the different
-lies in `Ô`. Indeed, writing `x = α u` and `y = α v` leaves the integral factor `u * star v`. -/
+/-- If the hermitian product of `α⁻¹ x` and `α⁻¹ y` is integral, then so is the hermitian product
+of `x` and `y` times the generator of the different. Indeed, the second is the first multiplied
+by `α ᾱ` times the generator, which is integral at every place. -/
 lemma mul_star_mul_relDifferentGen_mem {x y : 𝔸f (P.E s)}
-    (hx : (P.α s)⁻¹.val * x ∈ Ô (P.E s)) (hy : (P.α s)⁻¹.val * y ∈ Ô (P.E s)) :
+    (hxy : ((P.α s)⁻¹.val * x) * star ((P.α s)⁻¹.val * y) ∈ Ô (P.E s)) :
     x * star y * (P.relDifferentGen s).val ∈ Ô (P.E s) := by
   have h_gen : (P.α s).val * star (P.α s).val * (P.relDifferentGen s).val ∈ Ô (P.E s) :=
     mem_Ô.2 fun w ↦ (v_alpha_mul_star_mul_relDifferentGen w).le
   have h_star : star (P.α s).val * star (P.α s)⁻¹.val = 1 := by simp [← star_mul']
-  convert mul_mem h_gen (mul_mem hx (star_mem_Ô hy)) using 1
+  convert mul_mem h_gen hxy using 1
   grind [star_mul', Units.mul_inv]
 
 /-- Let `x`, `y` in the CM field `E = P.E s` lie in `𝔞₀ = E ∩ α Ô`: the finite adeles
@@ -223,7 +224,7 @@ lemma sum_mul_conj_mem_quadInt {x y : P.E s} (hx : finiteImage id x ∈ Ô (P.E 
   have h_int : IsIntegral ℤ (x * star y * (P.relDifferentGen s).val) := by
     rw [← algebraMap_mem_Ô]
     simpa using mul_star_mul_relDifferentGen_mem (P := P) (s := s) (x := algebraMap _ _ x)
-      (y := algebraMap _ _ y) hx hy
+      (y := algebraMap _ _ y) (mul_mem hx (star_mem_Ô hy))
   obtain ⟨c, hc⟩ := exists_coe_eq_trace_of_isIntegral h_int
   exact ⟨c, show ((c : P.K) : ℂ) = _ by simp [hc, coe_trace_eq_sum]⟩
 
@@ -281,14 +282,13 @@ lemma norm_iota_periodFactor (τ : P.Φ s) :
   rw [periodFactor, map_div₀, norm_div, norm_iota_chowlaSelbergUnit, div_one,
     norm_iota_vacuumRoot τ]
 
-/-- For `y` in `𝔞₀` (that is, `α⁻¹ y` is an integral adele) the coefficients
-`periodFactor * conj (τ y)` of the linear form `z ↦ periodFactor * y† z` are integral at the
-`p`-adic place `ιₚ` of `ℂ`. -/
-lemma norm_periodFactor_mul_conj_le_one {y : P.E s} (hy : finiteImage id y ∈ Ô (P.E s))
-    (τ : P.Φ s) : ‖ιₚ (P.periodFactor s * conj (Φ τ y))‖ ≤ 1 := by
+/-- If the finite image of `y` is integral at the place induced by `weightEmbedding ιₚ τ`,
+then the corresponding coefficient `periodFactor * conj (τ y)` has norm at most one. -/
+lemma norm_periodFactor_mul_conj_le_one {y : P.E s} (τ : P.Φ s)
+    (hy : ‖adeleExtension (weightEmbedding ιₚ τ) (finiteImage id y)‖ ≤ 1) :
+    ‖ιₚ (P.periodFactor s * conj (Φ τ y))‖ ≤ 1 := by
   -- The left side is the absolute value of `α⁻¹ y` at the place of `weightEmbedding ιₚ τ`.
-  simpa [finiteImage_id_eq_inv_alpha_mul, norm_iota_periodFactor τ, starRingEnd_apply y] using
-    norm_adeleExtension_le_one (weightEmbedding ιₚ τ) hy
+  simpa [finiteImage_id_eq_inv_alpha_mul, norm_iota_periodFactor τ, starRingEnd_apply y] using hy
 
 variable (P s) in
 /-- If the prime `p` does not divide `q₁ = P.q₁ s`, the order of the roots of unity that generate
@@ -311,7 +311,7 @@ lemma norm_iota_periodFactor_eq_one (hp : ¬p ∣ P.q₁ s) : ‖ιₚ (P.period
 the finite adele `α⁻¹ a` (`finiteImage id a`) lies in `Ô (P.E s)`. -/
 lemma finiteImage_coe_mem (a : 𝓞 (P.E s)) : finiteImage id (a : P.E s) ∈ Ô (P.E s) := by
   rw [finiteImage_id_eq_inv_alpha_mul]
-  exact mul_mem inv_alpha_mem (algebraMap_mem_Ô.2 a.isIntegral_coe)
+  exact mul_mem inv_alpha_mem (coe_mem_Ô a)
 
 /-- Two embeddings `Φ σ`, `Φ τ` of the CM type that agree on a primitive `q₁`-th root of unity
 belong to the same infinite place. -/
@@ -750,9 +750,14 @@ lemma IsResolutionProduct.norm_iota_apply_le_one {F : 𝒮 V} {x : I × n → �
   rw [← hx]
   exact C.hasIntegralValues_monomialSection (x i) _ ⟨N * L, mul_ne_zero hN_ne hL, h_torsion⟩
 
+/-- The area formula for a lattice forces the frame length `M` to be nonzero. -/
+private lemma frameLength_ne_zero_of_area {M : ℕ}
+    (h_area : C.area = ‖b‖ ^ 2 * M * √P.d / 2) : M ≠ 0 :=
+  fun h_zero ↦ (area_pos C.periodPair).ne' (by simp [h_area, h_zero])
+
 /-- If the area of `C` is `|b|² M √d / 2`, with `d = P.d`, then `π / C.area` times
 `|b / P.areaScale|²` is `1 / M`. -/
-private lemma pi_div_area_mul_conj_eq_inv {M : ℕ} (hM : M ≠ 0)
+private lemma pi_div_area_mul_conj_eq_inv {M : ℕ}
     (h_area : C.area = ‖b‖ ^ 2 * M * √P.d / 2) :
     Real.pi / C.area * (b / P.areaScale * conj (b / P.areaScale)) = (M : ℂ)⁻¹ := by
   have hb : b ≠ 0 := fun h_zero ↦ (area_pos C.periodPair).ne' (by simp [h_area, h_zero])
@@ -766,14 +771,14 @@ private lemma pi_div_area_mul_conj_eq_inv {M : ℕ} (hM : M ≠ 0)
   have h_sqd : (√(P.d : ℝ) : ℂ) ≠ 0 :=
     ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 (Nat.cast_pos.2 P.d_prime.pos))
   have h_nb : (‖b‖ : ℂ) ≠ 0 := ofReal_ne_zero.2 (norm_ne_zero_iff.2 hb)
-  have h_M' : (M : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hM
+  have h_M' : (M : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (frameLength_ne_zero_of_area h_area)
   field_simp
 
 omit [DecidableEq n] [Fintype I] in
-/-- For a single frame index `(j, k)` and lattice `C` of area `|b|² M √d / 2` (`M ≠ 0`), pulling
+/-- For a single frame index `(j, k)` and lattice `C` of area `|b|² M √d / 2`, pulling
 back `m j • C.hermitianForm` along `resolutionLinearForm (b / P.areaScale) w (j, k)` expands as a
 double sum over infinite places weighted by `1 / M`. -/
-private lemma pullForm_resolutionLinearForm_apply {M : ℕ} (hM : M ≠ 0)
+private lemma pullForm_resolutionLinearForm_apply {M : ℕ}
     (h_area : C.area = ‖b‖ ^ 2 * M * √P.d / 2) (j : I) (k : n)
     (u v : InfinitePlace (P.E s) × n → ℂ) :
     pullForm (resolutionLinearForm (b / P.areaScale) w (j, k)) (m j • C.hermitianForm) u v =
@@ -789,8 +794,16 @@ private lemma pullForm_resolutionLinearForm_apply {M : ℕ} (hM : M ≠ 0)
   rw [mul_sum, mul_sum, mul_sum]
   refine sum_congr rfl fun τ _ ↦ ?_
   simp only [map_mul, starRingEnd_self_apply]
-  rw [div_eq_mul_inv _ (M : ℂ), ← pi_div_area_mul_conj_eq_inv hM h_area]
+  rw [div_eq_mul_inv _ (M : ℂ), ← pi_div_area_mul_conj_eq_inv h_area]
   ring
+
+omit [DecidableEq n] in
+/-- The sum over `i` of the pull-backs (`pullForm`) of the forms `m i.1 • C.hermitianForm` along
+the linear forms `A i`. -/
+abbrev sumPullForm (C : CMLattice P.d) (m : I → ℕ)
+    (A : I × n → (InfinitePlace (P.E s) × n → ℂ) →L[ℂ] ℂ) :
+    RealComplexForm (InfinitePlace (P.E s) × n → ℂ) :=
+  ∑ i, pullForm (A i) (m i.1 • C.hermitianForm)
 
 omit [DecidableEq n] in
 /-- Let `w` be a tight frame of length `M` with multiplicities `m`: each `α⁻¹ * w j` is integral,
@@ -801,20 +814,17 @@ be `|b|² M √d / 2`, with `d = P.d`. The forms `m j • C.hermitianForm`, wher
 of the frame at scale `b / P.areaScale`, sum to the standard hermitian form. -/
 lemma sum_pullForm_resolutionLinearForm_apply {M : ℕ} (hw : IsTightFrame w m M)
     (h_area : C.area = ‖b‖ ^ 2 * M * √P.d / 2) (u v : InfinitePlace (P.E s) × n → ℂ) :
-    (∑ i : I × n, pullForm (resolutionLinearForm (b / P.areaScale) w i) (m i.1 • C.hermitianForm)) u
-      v =
-      star u ⬝ᵥ v := by
-  have hM : M ≠ 0 := fun h_zero ↦ (area_pos C.periodPair).ne' (by simp [h_area, h_zero])
+    sumPullForm C m (resolutionLinearForm (b / P.areaScale) w) u v = star u ⬝ᵥ v := by
+  have hM := frameLength_ne_zero_of_area h_area
   -- Multiply the frame identity at `(τ, σ)` by `conj (u (τ, k)) * v (σ, k) / M` and sum.
-  calc (∑ i : I × n,
-      pullForm (resolutionLinearForm (b / P.areaScale) w i) (m i.1 • C.hermitianForm)) u v
+  calc _
     _ = ∑ k : n, ∑ j : I,
         pullForm (resolutionLinearForm (b / P.areaScale) w (j, k)) (m j • C.hermitianForm) u v := by
-      simp only [_root_.sum_apply, sum_prod_type_right]
+      simp only [sumPullForm, _root_.sum_apply, sum_prod_type_right]
     _ = ∑ k, ∑ σ, ∑ τ, conj (u (τ, k)) * v (σ, k) / M *
         ∑ j, m j * (Φ τ (w j) * conj (Φ σ (w j))) := by
       refine sum_congr rfl fun k _ ↦ ?_
-      simp_rw [pullForm_resolutionLinearForm_apply hM h_area]
+      simp_rw [pullForm_resolutionLinearForm_apply h_area]
       rw [sum_comm]
       refine sum_congr rfl fun σ _ ↦ ?_
       rw [sum_comm]
@@ -833,10 +843,8 @@ private lemma prod_multiplier_pow_eq_canonicalMultiplier
     (A : I × n → (InfinitePlace (P.E s) × n → ℂ) →L[ℂ] ℂ)
     {u : InfinitePlace (P.E s) × n → ℂ} (hu : ∀ i : I × n, A i u ∈ C.Λ) :
     ∏ i : I × n, C.multiplier (A i u) ^ m i.1 =
-      ThetaTori.canonicalMultiplier (∑ i : I × n, pullForm (A i) (m i.1 • C.hermitianForm))
-        (conj (quadGen P.d) • 1) u := by
-  let B : RealComplexForm (InfinitePlace (P.E s) × n → ℂ) :=
-    ∑ i, pullForm (A i) (m i.1 • C.hermitianForm)
+      ThetaTori.canonicalMultiplier (sumPullForm C m A) (conj (quadGen P.d) • 1) u := by
+  let B := sumPullForm C m A
   have h_term (i : I × n) : C.multiplier (A i u) ^ m i.1 =
       Complex.exp ((m i.1 : ℂ) * (Real.pi * Complex.I *
         C.hermitianForm.riemannForm (conj (quadGen P.d) • A i u) (A i u))) := by
@@ -872,10 +880,9 @@ lemma normalizedShift_prod_comp_of_mem_lattice
       C.multiplier l ^ m i.1 • f i)
     (A : I × n → (InfinitePlace (P.E s) × n → ℂ) →L[ℂ] ℂ) {u : InfinitePlace (P.E s) × n → ℂ}
     (hu : ∀ i : I × n, A i u ∈ C.Λ) :
-    ThetaTori.normalizedShift (∑ i : I × n, pullForm (A i) (m i.1 • C.hermitianForm))
+    ThetaTori.normalizedShift (sumPullForm C m A)
       (conj (quadGen P.d) • 1) u (∏ i : I × n, f i ∘ A i) = ∏ i : I × n, f i ∘ A i := by
-  let B : RealComplexForm (InfinitePlace (P.E s) × n → ℂ) :=
-    ∑ i, pullForm (A i) (m i.1 • C.hermitianForm)
+  let B := sumPullForm C m A
   let χ : ℂ := ThetaTori.canonicalMultiplier B (conj (quadGen P.d) • 1) u
   -- The multipliers of the factors multiply to the canonical multiplier of `B`.
   have hχ : ∏ i, C.multiplier (A i u) ^ m i.1 = χ :=
@@ -909,6 +916,7 @@ private lemma resolutionLinearForm_realImage_smul_mem {I : Type} {w : I → P.E 
   rw [h_image, map_smul, resolutionLinearForm_realImage, smul_eq_mul, mul_left_comm, ← mul_assoc]
   exact mul_sum_mul_conj_mem_lattice ha (hγ i.2) (hw i.1)
 
+omit [DecidableEq n] in
 /-- If continuous linear forms `A i` pull back the weighted Hermitian forms
 `m i.1 • C.hermitianForm` to the standard Fock form and map the real image of every `γ ∈ L` into
 the CM lattice `C.Λ`, then `∏ i, C.monomialSection (x i) ∘ A i` (with `monomialDeg (x i) = m i.1`)
@@ -917,8 +925,7 @@ private lemma isThetaFunction_prod_monomialSection {I : Type} [Fintype I] {m : I
     {x : I × n → ℕ × ℕ × ℕ} (hx : ∀ i : I × n, CMLattice.monomialDeg (x i) = m i.1)
     {C : CMLattice P.d} {L : AddSubgroup (n → P.E s)}
     (A : I × n → (InfinitePlace (P.E s) × n → ℂ) →L[ℂ] ℂ)
-    (hB : ∀ u v : InfinitePlace (P.E s) × n → ℂ,
-      (∑ i : I × n, pullForm (A i) (m i.1 • C.hermitianForm)) u v = star u ⬝ᵥ v)
+    (hB : ∀ u v : InfinitePlace (P.E s) × n → ℂ, sumPullForm C m A u v = star u ⬝ᵥ v)
     (hA : ∀ γ ∈ L, ∀ i : I × n, A i (realImage γ) ∈ C.Λ) :
     IsThetaFunction L (∏ i : I × n, C.monomialSection (x i) ∘ A i) := by
   have h_shift (i : I × n) (l : ℂ) (hl : l ∈ C.Λ) :
@@ -933,8 +940,7 @@ private lemma isThetaFunction_prod_monomialSection {I : Type} [Fintype I] {m : I
       simp
     rw [hS]
     fun_prop
-  have h_form : fockForm (InfinitePlace (P.E s) × n) =
-      ∑ i : I × n, pullForm (A i) (m i.1 • C.hermitianForm) :=
+  have h_form : fockForm (InfinitePlace (P.E s) × n) = sumPullForm C m A :=
     ContinuousLinearMap.ext fun u ↦ ContinuousLinearMap.ext fun v ↦ (hB u v).symm
   refine ⟨hS_diff, fun γ hγ ↦ ?_⟩
   have h_traceOne (v : P.Φ s) : Φ v (WeilData.traceOne : P.E s) = quadGen P.d := by
@@ -979,8 +985,7 @@ lemma exists_isResolutionProduct_of_isTightFrame (V : Space (P.E s) n ε) [hV : 
   obtain rfl : ε = 1 := hV.signs_eq_one
   let A (i : I × n) : (InfinitePlace (P.E s) × n → ℂ) →L[ℂ] ℂ :=
     resolutionLinearForm (b / P.areaScale) w i
-  let B : RealComplexForm (InfinitePlace (P.E s) × n → ℂ) :=
-    ∑ i, pullForm (A i) (m i.1 • C.hermitianForm)
+  let B := sumPullForm C m A
   -- Isometry: the frame is tight of length `M`, and the area of `C` fixes the scale.
   have hB (u v : InfinitePlace (P.E s) × n → ℂ) : B u v = star u ⬝ᵥ v := by
     have h_norm : ‖(δ : ℂ)‖ ^ 2 = N := by exact_mod_cast (mul_conj' (δ : ℂ)).symm.trans hN

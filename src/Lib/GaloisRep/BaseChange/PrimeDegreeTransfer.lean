@@ -152,28 +152,20 @@ lemma exists_mem_inf_galoisGf_eq_inv_mul_of_cocyclesSplit {σ : Gal(E'/E)} {S : 
     rwa [idem_compl, sub_sub_cancel, idem_smul_eq_iff_mem_trivialOn] at t'_off
   have ht_triv : t⁻¹ * s * galoisGf σ t ∈ trivialOn n S := idem_smul_eq_iff_mem_trivialOn.mp ht
   have ht'_triv : t'⁻¹ * s * galoisGf σ t' ∈ trivialOn n Sᶜ := idem_smul_eq_iff_mem_trivialOn.mp ht'
-  -- At a place where `r⁻¹ * s * σ r` is `1`, the component of `σ r` is that of `s⁻¹ * r`.
-  have galoisGf_atPlace_eq (r : Gf E' n) (w : FinPlace E')
-      (hr : (r⁻¹ * s * galoisGf σ r).atPlace w = 1) :
-      (galoisGf σ r).atPlace w = (s.atPlace w)⁻¹ * r.atPlace w := by
-    rw [map_mul, map_mul, map_inv, mul_assoc, inv_mul_eq_one] at hr
-    rw [hr, ← mul_assoc, inv_mul_cancel, one_mul]
-  refine ⟨t * t', mul_mem ⟨t_mem, hN t_triv⟩ ⟨hK t'_triv, t'_mem⟩, Gf.ext fun w ↦ ?_⟩
+  refine ⟨t * t', mul_mem ⟨t_mem, hN t_triv⟩ ⟨hK t'_triv, t'_mem⟩, ?_⟩
+  -- Test the coboundary equation in the same form as `ht_triv` and `ht'_triv`.
+  rw [eq_inv_mul_iff_mul_eq, eq_comm, ← inv_mul_eq_one, ← mul_assoc]
+  refine Gf.ext fun w ↦ ?_
+  rw [map_mul, map_mul, map_inv, atPlace_galoisGf σ (t * t') rfl, map_mul, map_mul, map_one]
   by_cases hw : w ∈ S
   · -- `t'` is `1` at `w` and at `w.comap σ`.
-    have h_t' : atPlace w t' = 1 := mem_trivialOn.mp t'_triv w hw
-    have h_σt' : atPlace w (galoisGf σ t') = 1 := by
-      rw [atPlace_galoisGf σ t' rfl, mem_trivialOn.mp t'_triv _ ((S_σ w).mpr hw), map_one]
-    have h_σt : atPlace w (galoisGf σ t) = (atPlace w s)⁻¹ * atPlace w t :=
-      galoisGf_atPlace_eq t w (mem_trivialOn.mp ht_triv w hw)
-    simp only [map_mul, map_inv, h_t', h_σt', h_σt, mul_one]
-  · -- `t` is `1` at `w` and at `w.comap σ`.
-    have h_t : atPlace w t = 1 := mem_trivialOn.mp t_triv w hw
-    have h_σt : atPlace w (galoisGf σ t) = 1 := by
-      rw [atPlace_galoisGf σ t rfl, mem_trivialOn.mp t_triv _ (fun h ↦ hw ((S_σ w).mp h)), map_one]
-    have h_σt' : atPlace w (galoisGf σ t') = (atPlace w s)⁻¹ * atPlace w t' :=
-      galoisGf_atPlace_eq t' w (mem_trivialOn.mp ht'_triv w hw)
-    simp only [map_mul, map_inv, h_t, h_σt, h_σt', one_mul]
+    rw [mem_trivialOn.mp t'_triv w hw, mem_trivialOn.mp t'_triv _ ((S_σ w).mpr hw),
+      mul_one, mul_one, ← atPlace_galoisGf σ t rfl]
+    simpa only [map_mul, map_inv] using mem_trivialOn.mp ht_triv w hw
+  · -- `t` is `1` at both places.
+    rw [mem_trivialOn.mp t_triv w hw, mem_trivialOn.mp t_triv _ (mt (S_σ w).mp hw),
+      one_mul, one_mul, ← atPlace_galoisGf σ t' rfl]
+    simpa only [map_mul, map_inv] using mem_trivialOn.mp ht'_triv w hw
 
 /-- Let `t` be a linear map with `t (π g x) = π (σ g) (t x)`, and let `u` and `u.comap σ` be split.
 On a vector `x` such that `t x` is spherical at `u`, `t` carries the Hecke operator `T_j` at
@@ -267,19 +259,13 @@ lemma inf_supportedOn_le_inf_localLevel {Z : Set (FinPlace E)} {M : Subgroup (Gf
 /-- A non-zero function `f` is an eigenform (`New.IsEigenform`) as soon as it has a Hecke polynomial
 at every split place `w` outside `S` at which the open subgroup `H` contains the maximal compact
 subgroup, provided almost all places are outside `S`. -/
-lemma exists_isEigenform_of_hasHeckePolyAt [HasPrimitiveRoot5040 E] {n M : Type} [Fintype n]
+lemma exists_isEigenform_of_hasHeckePolyAt [HasEnoughRootsOfUnity E 5040] {n M : Type} [Fintype n]
     [DecidableEq n] {f : Gf E n → M → ℂ} (hf : f ≠ 0) {H : Subgroup (Gf E n)} (hH : H.IsOpen)
     {S : Set (FinPlace E)} (hS : ∀ᶠ w : FinPlace E in cofinite, w ∉ S)
     (h_poly : ∀ (w : FinPlace E) (hw : w.IsSplit), w ∉ S → maxCompactAt n w ≤ H →
       ∃ P : Polynomial ℂ, HasHeckePolyAt f w hw P) :
     ∃ P : FinPlace E → Polynomial ℂ, IsEigenform f P := by
-  have h_exists (w : FinPlace E) : ∃ P : Polynomial ℂ,
-      ∀ hw : w.IsSplit, w ∉ S → maxCompactAt n w ≤ H → HasHeckePolyAt f w hw P := by
-    by_cases hw : w.IsSplit ∧ w ∉ S ∧ maxCompactAt n w ≤ H
-    · obtain ⟨h_split, h_off, h_max⟩ := hw
-      exact (h_poly w h_split h_off h_max).imp fun P hP _ _ _ ↦ hP
-    · exact ⟨0, fun h_split h_off h_max ↦ absurd ⟨h_split, h_off, h_max⟩ hw⟩
-  choose P hP using h_exists
+  choose! P hP using h_poly
   have h_eventually : ∀ᶠ w : FinPlace E in cofinite,
       w.q.Prime → ∃ hw : star w ≠ w, HasHeckePolyAt f w hw (P w) := by
     filter_upwards [eventually_maxCompactAt_le hH, hS] with w h_max h_off h_prime
@@ -388,16 +374,15 @@ lemma trace_restrict_heckeFamily_ne_zero_of_hasNonzeroTraceAround {W A : Type*}
     ⨅ y : Y, (heckeSplit π (hu (op y).1) (op y).2).maxGenEigenspace (ev y)
   have hf_mem : f ∈ V :=
     ⟨hf_fixed, (mem_iInf _).mpr fun y ↦ eigenspace_le_maxGenEigenspace (hf_eigen y)⟩
-  have V_stable : ∀ (k : A), ∀ x ∈ V, π.comp a k x ∈ V := fun k x ⟨hx_fixed, hx_eigen⟩ ↦
-    ⟨h_family.apply_mem k x hx_fixed, (mem_iInf _).mpr fun y ↦ mapsTo_maxGenEigenspace_of_comm
-      (h_family.commute_heckeSplit k _ _) _ ((mem_iInf _).mp hx_eigen y)⟩
+  have V_stable (k : A) (x : W) (hx : x ∈ V) : π.comp a k x ∈ V :=
+    ⟨h_family.apply_mem k x hx.1, apply_mem_iInf_maxGenEigenspace_of_commute
+      (fun y ↦ (h_family.commute_heckeSplit k _ _).symm) ev x hx.2⟩
   have h_space : levelSpace π L ⊓ ⨅ i : ι ⊕ Y,
       (heckeFamily π a L₀ F hu (Sum.map o op i)).maxGenEigenspace (Sum.elim θ ev i) =
         heckeGenEigenspace (π.comp a) L₀ (F ∘ o) θ ⊓ V := by
     rw [h_family.levelSpace_eq, iInf_sum, inf_inf_inf_comm]
     rfl
-  have h_finite : Module.Finite ℂ ↥(heckeGenEigenspace (π.comp a) L₀ (F ∘ o) θ ⊓ V) :=
-    finiteDimensional_of_le ((inf_le_inf inf_le_left inf_le_left).trans h_family.levelSpace_eq.ge)
+  have h_finite := finiteDimensional_of_le (h_space.ge.trans inf_le_left)
   revert h_maps
   rw [h_space]
   exact h_trace ⟨V, V_stable⟩ hf_mem h_finite
@@ -793,7 +778,7 @@ private lemma exists_eigenvector_of_isTransferLevel [hμ : IsStep (E := E) E' μ
   -- (`g_eq`), non-zero, with `T' i g = Θ i • g` for every `i` (`g_eig`).
   obtain ⟨Θ, g, v, Θ_twist, Θ_gen, g_eq, g_ne, g_eig⟩ :=
     exists_eigenvector_of_trace_identity (A' := T') h_fam.heckeFamily_mem h_fam.commute_restrict
-      h_fam'.commute_restrict gen gen' (.inl j₀) (.inl j₀) (Sum.elim θ ev) Y_stable h_trace_ne z_ne
+      h_fam'.commute_restrict gen gen' (.inl j₀) (.inl j₀) (Sum.elim θ ev) h_trace_ne z_ne
       base_mem Q_trace Q_stable
   have g_eig' (i : J ⊕ X' × ℕ) : B' i g.val = Θ i • g.val := congrArg Subtype.val (g_eig i)
   have fixed_of_level (x : levelSpace π' 𝓛) :
@@ -836,7 +821,7 @@ at almost all places `u` of prime norm, `u` is split and `H u` is a Hecke polyno
 a weak base change of `f` off `Z` (`New.IsWeakBaseChange`), fixed by `L'` with eigenvalue `θ i` for
 `F' (o i)`, and the image under the operator of `F' j₀` of a vector fixed by `L'`. -/
 lemma exists_isWeakBaseChange_of_matching {μ : (𝔸f E)ˣ →* ℂˣ} [hμ : IsStep (E := E) E' μ]
-    [HasPrimitiveRoot5040 E'] {κ : Weight E}
+    [HasEnoughRootsOfUnity E' 5040] {κ : Weight E}
     (f : (stdSpace E n).forms κ) {Z : Set (FinPlace E)} {G G' : Type*} [Group G] [Group G']
     {a : G →* Gf E n} {a' : G' →* Gf E' n} {L : Subgroup G} {L' : Subgroup G'} {ι J : Type}
     {P : Set J} {F : J → G → ℂ} {F' : J → G' → ℂ}

@@ -1,5 +1,6 @@
 module
 
+import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import Mathlib.RingTheory.PicardGroup
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
@@ -109,9 +110,49 @@ lemma inclMatrix_transpose_mul_self [DecidableEq r] (u : r ↪ n) :
 variable [Fintype r]
 
 /-- The transpose of `inclMatrix R u` cancels `inclMatrix R u` on the left of a product. -/
-lemma inclMatrix_transpose_mul_cancel_left [DecidableEq r] (u : r ↪ n) (A : Matrix r n' R) :
+lemma inclMatrix_transpose_mul_cancel_left (u : r ↪ n) (A : Matrix r n' R) :
     (inclMatrix R u)ᵀ * (inclMatrix R u * A) = A := by
+  classical
   rw [← Matrix.mul_assoc, inclMatrix_transpose_mul_self, Matrix.one_mul]
+
+section
+
+variable {R R' r n : Type} [CommRing R] [CommRing R'] [DecidableEq n] (ι : r ↪ n) [Fintype r]
+
+/-- The square matrix `(u' 0; u'' 1)`: its columns `ι` are the columns of `u`, and its other columns
+are those of the identity matrix. -/
+def completeColumns (u : Matrix n r R) : Matrix n n R :=
+  1 + (u - inclMatrix R ι) * (inclMatrix R ι)ᵀ
+
+/-- The columns `ι` of `(u' 0; u'' 1)` are the columns of `u`. -/
+lemma completeColumns_mul_inclMatrix [Fintype n] (u : Matrix n r R) :
+    completeColumns ι u * inclMatrix R ι = u := by
+  let : DecidableEq r := Classical.decEq r
+  simp [completeColumns, Matrix.add_mul, Matrix.mul_assoc]
+
+/-- The determinant of `completeColumns ι u = (u' 0; u'' 1)` is that of `u' = u.submatrix ι id`, the
+block of the rows `ι` of `u`. -/
+lemma det_completeColumns [DecidableEq r] [Fintype n] (u : Matrix n r R) :
+    (completeColumns ι u).det = (u.submatrix ι id).det := by
+  rw [completeColumns, det_one_add_mul_comm, Matrix.mul_sub, inclMatrix_transpose_mul_self,
+    add_sub_cancel, inclMatrix_transpose_mul]
+
+/-- The upper right block of `completeColumns ι u = (u' 0; u'' 1)` is zero: its entry at row `ι a`
+and column `b` outside the range of `ι` is `0`. -/
+lemma completeColumns_apply_of_notMem
+    (u : Matrix n r R) (a : r) {b : n} (hb : b ∉ Set.range ι) :
+    completeColumns ι u (ι a) b = 0 := by
+  let : DecidableEq r := Classical.decEq r
+  have h_ne (c : r) : ι c ≠ b := fun h ↦ hb ⟨c, h⟩
+  simp [completeColumns, inclMatrix, Matrix.mul_apply, Matrix.one_apply, h_ne]
+
+/-- Completing matrix columns commutes with scalar ring homomorphisms `f`. -/
+lemma map_completeColumns (f : R →+* R') (u : Matrix n r R) :
+    (completeColumns ι u).map f = completeColumns ι (u.map f) := by
+  ext a b
+  simp [completeColumns, inclMatrix, Matrix.mul_apply, Matrix.one_apply, apply_ite f]
+
+end
 
 open scoped Classical in
 /-- For a family of places `w i` of E, the function on finite adelic matrices x
@@ -132,16 +173,12 @@ of g, extended by zero. -/
 @[simp]
 lemma extendGL_mul_inclMatrix :
     (u.extendGL _ g).val * inclMatrix R u = inclMatrix R u * g.val := by
+  rw [mul_inclMatrix]
   ext i j
   rcases em (i ∈ range u) with ⟨k, rfl⟩ | hi
   · simp [inclMatrix, Matrix.mul_apply, Matrix.one_apply]
   · have h_ne (k : r) : i ≠ u k := fun h ↦ hi ⟨k, h.symm⟩
-    rw [Matrix.mul_apply, Finset.sum_eq_single (u j)]
-    · simp [inclMatrix, Matrix.one_apply, Matrix.mul_apply, h_ne,
-        u.coe_extendGL_apply_of_notMem_left g hi]
-    · intro k _ hk
-      simp [inclMatrix, hk]
-    · simp
+    simp [inclMatrix, Matrix.mul_apply, h_ne, u.coe_extendGL_apply_of_notMem_left g hi]
 
 /-- The block of diag(g, 1) with rows and columns in the image of u is g. -/
 lemma submatrix_extendGL :
@@ -162,8 +199,9 @@ lemma mem_stabilizer_col_iff {x : GL n R} :
 omit [Fintype n] in
 /-- A matrix T is the extension by zero of its rows indexed by u exactly when its other rows
 vanish. -/
-lemma eq_inclMatrix_mul_iff [DecidableEq r] (u : r ↪ n) :
+lemma eq_inclMatrix_mul_iff (u : r ↪ n) :
     T = inclMatrix R u * T.submatrix u id ↔ ∀ i ∉ range u, ∀ j : n', T i j = 0 := by
+  classical
   -- row `i` of the product is row `i` of `T` if `i` is in the image of `u`, and zero otherwise
   rw [← ext_iff]
   refine forall_congr' fun i ↦ ?_
@@ -181,7 +219,7 @@ attribute [local instance] Prop.linearOrder
 
 /-- An invertible matrix is block upper triangular, for the image of `u` as first block, exactly
 when it keeps the span of the basis vectors indexed by `u`, the columns of `inclMatrix R u`. -/
-lemma mem_parabolic_iff_mul_inclMatrix [DecidableEq r] {x : GL n R} :
+lemma mem_parabolic_iff_mul_inclMatrix {x : GL n R} :
     x ∈ parabolic (· ∉ range u) ↔
       x.val * inclMatrix R u = inclMatrix R u * ((inclMatrix R u)ᵀ * (x.val * inclMatrix R u)) := by
   rw [inclMatrix_transpose_mul, eq_inclMatrix_mul_iff, mul_inclMatrix]
@@ -286,8 +324,7 @@ lemma orbit_col_inclMatrix (k : Type*) [Field k] (u : r ↪ n) :
   simp only [MulAction.mem_orbit_iff, h_smul, mem_ofPred_eq]
   constructor
   · rintro ⟨g, rfl⟩
-    rw [← mulVec_injective_iff, ← coe_mulVecLin, mulVecLin_mul]
-    exact (mulVec_injective_iff_isUnit.2 g.isUnit).comp (inclMatrix_mulVecLin_injective u k)
+    simpa only [mul_inclMatrix] using! (linearIndependent_cols_of_isUnit g.isUnit).comp u u.inj'
   · intro hs
     obtain ⟨g, hg⟩ := exists_GL_mul_inclMatrix u (b := (of s)ᵀ) (mulVec_injective_iff.2 hs)
     exact ⟨g, congrArg col hg⟩
@@ -312,6 +349,15 @@ lemma index_stabilizer_inclMatrix (u : r ↪ n) :
     card_linearIndependent h_le, Module.finrank_fintype_fun_eq_card, Nat.card_eq_fintype_card,
     Fin.prod_univ_eq_prod_range fun i ↦ Fintype.card k ^ Fintype.card n - Fintype.card k ^ i]
 
+/-- Factoring out `q ^ N` in `ℂ`: for `0 < q` and `i ≤ N`,
+`((q ^ N - q ^ i : ℕ) : ℂ) = q ^ N * (1 - (q : ℂ)⁻¹ ^ (N - i))`. -/
+private lemma cast_pow_sub_pow_eq {q N i : ℕ} (hq : 0 < q) (hi : i ≤ N) :
+    ((q ^ N - q ^ i : ℕ) : ℂ) = q ^ N * (1 - (q : ℂ)⁻¹ ^ (N - i)) := by
+  have hq_ne : (q : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hq.ne'
+  rw [Nat.cast_sub (Nat.pow_le_pow_right hq hi), inv_pow, pow_sub₀ _ hq_ne hi]
+  push_cast
+  field_simp
+
 /-- Over a finite field with `q` elements, the index of the group of the matrices in `GL_n` that fix
 the `r` basis vectors indexed by `u` is the complex number
 `q ^ (n r) ∏_{n - r < i ≤ n} (1 - q⁻¹ ^ i)`. -/
@@ -327,15 +373,15 @@ lemma cast_index_stabilizer_inclMatrix (u : r ↪ n) :
   set N := Fintype.card n
   set M := Fintype.card r
   have h_factor (i : ℕ) (hi : i ∈ Finset.range M) :
-      ((q ^ N - q ^ i : ℕ) : ℂ) = q ^ N * (1 - (q : ℂ)⁻¹ ^ (N - i)) := by
-    have hi_le : i ≤ N := (Finset.mem_range.1 hi).le.trans h_le
-    have hq_ne : (q : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hq_pos.ne'
-    rw [Nat.cast_sub (Nat.pow_le_pow_right hq_pos hi_le), inv_pow, pow_sub₀ _ hq_ne hi_le]
-    push_cast
-    field_simp
+      ((q ^ N - q ^ i : ℕ) : ℂ) = q ^ N * (1 - (q : ℂ)⁻¹ ^ (N - i)) :=
+    cast_pow_sub_pow_eq hq_pos ((Finset.mem_range.1 hi).le.trans h_le)
   have h_reindex : ∏ i ∈ Finset.range M, (1 - (q : ℂ)⁻¹ ^ (N - i)) =
-      ∏ i ∈ Finset.Icc (N - M + 1) N, (1 - (q : ℂ)⁻¹ ^ i) :=
-    Finset.prod_nbij' (N - ·) (N - ·) (by grind) (by grind) (by grind) (by grind) fun _ _ ↦ rfl
+      ∏ i ∈ Finset.Icc (N - M + 1) N, (1 - (q : ℂ)⁻¹ ^ i) := by
+    -- Reflect the range of column indices about `N`.
+    simpa only [Nat.Ico_zero_eq_range, Nat.sub_zero, Nat.succ_sub h_le,
+      Finset.Ico_add_one_right_eq_Icc] using
+      Finset.prod_Ico_reflect (fun i : ℕ ↦ 1 - (q : ℂ)⁻¹ ^ i) 0 (m := M) (n := N)
+        (Nat.le_succ_of_le h_le)
   rw [Nat.cast_prod, Finset.prod_congr rfl h_factor, Finset.prod_mul_distrib, Finset.prod_const,
     Finset.card_range, pow_mul, h_reindex]
 

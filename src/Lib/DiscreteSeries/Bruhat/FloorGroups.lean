@@ -47,6 +47,12 @@ The file belongs to two known theories: isotropic flags in unitary groups (see
 unfolding, for which it supplies the groups. Sources: A. Borel, Introduction to automorphic forms,
 Proc. Sympos. Pure Math. 9 (1966) (Poincaré series); V. Platonov, A. Rapinchuk, Algebraic groups and
 number theory (1994) §7.1; for the set-up, W. T. Gan, B. Gross, D. Prasad, Astérisque 346 (2012).
+
+## References
+
+* [Gan, Gross and Prasad, *Symplectic local root numbers, central critical L-values, and restriction
+  problems in the representation theory of classical groups*
+  (§12, The representation ν of H and generic data, p. 43)][gan-gross-prasad2012]
 -/
 
 @[expose] public section
@@ -275,12 +281,8 @@ omit [StarRing A] in
 coordinate of `e` at the other index of the pair. -/
 lemma splitGram_mulVec_apply (i : 𝔰.BesselIndex) (hi : floorOf i < 𝔰.ϱ) :
     (T.splitGram *ᵥ e) i = e (oppositeIndex i) := by
-  revert i
-  simp only [splitGram, fromBlocks_mulVec, zero_mulVec, fromCols_mulVec, one_mulVec,
-    zero_add, fromRows_mulVec, add_zero, Sum.forall, floorOf, Fin.is_lt, elim_inl,
-    Function.comp_apply, oppositeIndex, imp_self, implies_true, elim_inr, Pi.add_apply,
-    Pi.zero_apply, add_lt_iff_neg_left, not_lt_zero, IsEmpty.forall_iff,
-    lt_self_iff_false, and_self]
+  classical
+  simp [mulVec, dotProduct, hi, ite_mul]
 
 /-- Read row `i` of `J g = (g⁻¹)ᴴ J`. On a hyperbolic pair the left side picks out the opposite
 row of `g`. On the right, only the nonzero entries of the Gram column contribute. -/
@@ -345,6 +347,10 @@ attribute [grind .] mem_floorGroup mem_unipotentBelow mem_partialUnitriangularGr
 lemma orbitPoint_eq_iff : orbitPoint b g = e ↔ g *ᵥ e = Pi.single (𝔰.besselFrame b) 1 :=
   -- Matrices act on vectors by `*ᵥ`, so this is `g⁻¹ • f_b = e ↔ g • e = f_b`.
   (inv_smul_eq_iff (g := g)).trans eq_comm
+
+/-- The identity sends the frame vector `f_b` to itself. -/
+lemma orbitPoint_one : orbitPoint b (1 : T.G) = Pi.single (𝔰.besselFrame b) 1 :=
+  orbitPoint_eq_iff.2 (one_mulVec _)
 
 /-- The frame vector `b` is the only basis vector of floor `b` and level at most `b`. -/
 lemma eq_besselFrame_of_floorOf_eq {i : 𝔰.BesselIndex} (h_floor : floorOf i = b)
@@ -603,12 +609,8 @@ lemma splitGram_mul_apply_inl (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) (
 coordinate of `e` at the other index of the pair. -/
 lemma vecMul_splitGram_apply (i : 𝔰.BesselIndex) (hi : floorOf i < 𝔰.ϱ) :
     (e ᵥ* T.splitGram) i = e (oppositeIndex i) := by
-  revert i
-  simp only [splitGram, vecMul_fromBlocks, vecMul_zero, vecMul_fromRows, vecMul_one,
-    zero_add, vecMul_fromCols, add_zero, Sum.forall, floorOf, Fin.is_lt, elim_inl,
-    Function.comp_apply, oppositeIndex, imp_self, implies_true, elim_inr, Pi.add_apply,
-    Pi.zero_apply, add_lt_iff_neg_left, not_lt_zero, IsEmpty.forall_iff,
-    lt_self_iff_false, and_self]
+  change e ⬝ᵥ T.splitGram.col i = _
+  rw [splitGram_col i hi, dotProduct_single_one]
 
 /-- Multiplication by `T.splitGram` on either side exchanges the two coordinates of a hyperbolic
 pair. -/
@@ -736,6 +738,7 @@ lemma commute_weylOn {p : ℕ → A} (hP : ∀ a : ℕ, P a → a < l) (hs : s �
   ext i j
   exact congrFun₂ comm i j
 
+/-- The Weyl element `weylElem 0 p` of length `0` is the identity in `T.G`. -/
 @[simp]
 lemma weylElem_zero : (weylElem 0 p : T.G) = 1 := by
   ext i k
@@ -1179,18 +1182,14 @@ lemma mem_unitaryLevel_of_besselU_mul (hu : u ∈ besselU) (hh : h ∈ besselH)
       h⁻¹.val i j = (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex R) i j := by
     rw [h_inv]
     exact besselH_apply_eq_or h_conj (inv_mem hh) i j
-  have h_one (i j : 𝔰.BesselIndex) : (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex R) i j ∈ Q := by
-    simp only [Matrix.one_apply, apply_ite (· ∈ Q), one_mem, zero_mem, ite_self]
   obtain ⟨h_intGL, h_congr⟩ := mem_unitaryLevel_def.1 h_level
-  obtain ⟨h_int, h_inv_int⟩ : (∀ i j : 𝔰.BesselIndex, (u * h).val i j ∈ Q) ∧
-      ∀ i j : 𝔰.BesselIndex, (u * h)⁻¹.val i j ∈ Q := mem_intGL.1 h_intGL
   -- So integrality and the congruence modulo `g` pass from `u * h` to `h`, entry by entry.
   refine mem_unitaryLevel_def.2 ⟨mem_intGL.2 ⟨fun i j ↦ ?_, fun i j ↦ ?_⟩, fun i j ↦ ?_⟩
   · obtain h_eq | h_eq := besselH_apply_eq_or hu hh i j <;> rw [h_eq]
-    exacts [h_int i j, h_one i j]
+    exacts [h_intGL.isIntMatrix i j, IsIntMatrix.one i j]
   · rw [← Subgroup.coe_inv]
     obtain h_eq | h_eq := h_inv_entry i j <;> rw [h_eq]
-    exacts [h_inv_int i j, h_one i j]
+    exacts [h_intGL.isIntMatrix_inv i j, IsIntMatrix.one i j]
   · rw [Matrix.smul_apply, Matrix.sub_apply]
     obtain h_eq | h_eq := besselH_apply_eq_or hu hh i j <;> rw [h_eq]
     · exact h_congr i j

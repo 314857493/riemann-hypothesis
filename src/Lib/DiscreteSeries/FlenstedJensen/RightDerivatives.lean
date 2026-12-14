@@ -95,6 +95,7 @@ theorem expU_zero : expU (0 : unitaryLie J) = (1 : U J) := by ext; simp
 @[fun_prop]
 theorem U.continuous_mat : Continuous fun g : U J ↦ (g.val.val : Matrix n n ℂ) := by fun_prop
 
+/-- The unitary Lie group exponential `expU : unitaryLie J → U J` is continuous. -/
 @[fun_prop]
 theorem continuous_expU [IsHermitianInvolution J] : Continuous (expU (J := J)) := by
   -- The topology of `U J` is induced from the matrices, where `exp` is continuous.
@@ -135,20 +136,14 @@ through `M ⧸ ker ι ≃ range ι`: `X` sends `ι x` to `ι (X x)` (see `GlModu
 @[irreducible] def GlModule.onRange (ρ : GlModule n M) (ι : M →ₗ[ℂ] N)
     (h_ker : ∀ X : Matrix n n ℂ, ι.ker ≤ ι.ker.comap (ρ X)) :
     GlModule n ι.range where
-  ρ :=
-    { toFun X := ι.quotKerEquivRange.conj (ι.ker.mapQ ι.ker (ρ X) (h_ker X))
-      map_add' X Y := by
-        ext y
-        obtain ⟨x, rfl⟩ := ι.surjective_rangeRestrict y
-        simp [LinearMap.codRestrict, ι.quotKerEquivRange_symm_apply_image]
-      map_smul' c X := by
-        ext y
-        obtain ⟨x, rfl⟩ := ι.surjective_rangeRestrict y
-        simp [LinearMap.codRestrict, ι.quotKerEquivRange_symm_apply_image] }
+  ρ := ι.quotKerEquivRange.conj.toLinearMap ∘ₗ
+    Submodule.mapQLinear ι.ker ι.ker ∘ₗ ρ.ρ.codRestrict _ h_ker
   map_bracket X Y := by
     ext y
     obtain ⟨x, rfl⟩ := ι.surjective_rangeRestrict y
-    simp [LinearMap.codRestrict, ι.quotKerEquivRange_symm_apply_image, map_bracket]
+    simp [Submodule.mapQLinear, LinearMap.codRestrict, ι.quotKerEquivRange_symm_apply_image,
+      map_bracket]
+    rfl
 
 omit [DecidableEq n] in
 /-- The action induced by `ρ` on the range of `ι` sends `ι x` to `ι (X x)`. -/
@@ -156,7 +151,8 @@ theorem GlModule.onRange_apply (ρ : GlModule n M) (ι : M →ₗ[ℂ] N)
     (h_ker : ∀ X : Matrix n n ℂ, ι.ker ≤ ι.ker.comap (ρ X)) (X : Matrix n n ℂ) (x : M) :
     ρ.onRange ι h_ker X (ι.rangeRestrict x) = ι.rangeRestrict (ρ X x) := by
   ext
-  simp [onRange, LinearMap.codRestrict, ι.quotKerEquivRange_symm_apply_image]
+  simp [onRange, Submodule.mapQLinear, LinearMap.codRestrict, ι.quotKerEquivRange_symm_apply_image]
+  rfl
 
 omit [DecidableEq n] in
 /-- If the kernel of a linear map `ι` on a `gl_n`-module `ρ` is stable under the action, the action
@@ -340,6 +336,22 @@ theorem rightDeriv_apply_eq_of_hasFDerivAt {f : SmoothU ε E} {F : Matrix n n �
   rw [eq_unitaryLiePart_add_I_smul ε X]
   simp [h_real, mul_add]
 
+/-- Pointwise real-form case of `rightDeriv_comp_clm`: if `f' = L ∘ f` near `y` for a continuous
+linear form `L : E →L[ℂ] ℂ`, then the right derivative along `Y ∈ unitaryLie (signMatrix ε)` at `y`
+satisfies `(rightDeriv ε ℂ Y f').val y = L ((rightDeriv ε E Y f).val y)`. -/
+private lemma rightDeriv_comp_clm_of_unitaryLie {Y : unitaryLie (signMatrix ε)}
+    {f : SmoothU ε E} {f' : SmoothU ε ℂ} {y : USign ε} (L : E →L[ℂ] ℂ)
+    (hy : f'.val =ᶠ[𝓝 y] L ∘ f.val) :
+    (rightDeriv ε ℂ Y f').val y = L ((rightDeriv ε E Y f).val y) := by
+  -- Differentiate `f' = L ∘ f` along `t ↦ y * expU (t • Y)` at `0`.
+  have h_tendsto : Filter.Tendsto (fun t : ℝ ↦ y * expU (t • Y)) (𝓝 0) (𝓝 y) :=
+    Continuous.tendsto' (by fun_prop) 0 y (by simp)
+  have h_deriv : HasDerivAt (fun t : ℝ ↦ f'.val (y * expU (t • Y)))
+      (L ((rightDeriv ε E Y f).val (y * expU ((0 : ℝ) • Y)))) 0 :=
+    ((hasDerivAt_rightDeriv_expU f y Y 0).map_clm L).congr_of_eventuallyEq
+      (h_tendsto.eventually hy)
+  simpa using (hasDerivAt_rightDeriv_expU f' y Y 0).unique h_deriv
+
 /-- Right derivatives of smooth functions on the group `USign ε = U(diag ε)` are local and commute
 with continuous linear forms `L`: if `f' = L ∘ f` near `g`, then `X f' = L ∘ X f` near `g`, where
 `X f = rightDeriv ε E X f` is the right derivative along the complex matrix `X`. -/
@@ -347,19 +359,9 @@ theorem rightDeriv_comp_clm {X : Matrix n n ℂ} {f : SmoothU ε E} {f' : Smooth
     (L : E →L[ℂ] ℂ) (h_germ : f'.val =ᶠ[𝓝 g] L ∘ f.val) :
     (rightDeriv ε ℂ X f').val =ᶠ[𝓝 g] L ∘ (rightDeriv ε E X f).val := by
   filter_upwards [h_germ.eventually_nhds] with y hy
-  -- For `Y` in the real form, differentiate `f' = L ∘ f` along `t ↦ y * expU (t • Y)` at `0`.
-  have h_real (Y : unitaryLie (signMatrix ε)) :
-      (rightDeriv ε ℂ Y f').val y = L ((rightDeriv ε E Y f).val y) := by
-    have h_tendsto : Filter.Tendsto (fun t : ℝ ↦ y * expU (t • Y)) (𝓝 0) (𝓝 y) :=
-      Continuous.tendsto' (by fun_prop) 0 y (by simp)
-    have h_deriv : HasDerivAt (fun t : ℝ ↦ f'.val (y * expU (t • Y)))
-        (L ((rightDeriv ε E Y f).val (y * expU ((0 : ℝ) • Y)))) 0 :=
-      ((hasDerivAt_rightDeriv_expU f y Y 0).map_clm L).congr_of_eventuallyEq
-        (h_tendsto.eventually hy)
-    simpa using (hasDerivAt_rightDeriv_expU f' y Y 0).unique h_deriv
-  -- Both sides are complex linear in `X`.
+  -- Both sides are complex linear in `X`, and agree on the real form `unitaryLie (signMatrix ε)`.
   rw [eq_unitaryLiePart_add_I_smul ε X]
-  simp [h_real]
+  simp [rightDeriv_comp_clm_of_unitaryLie L hy]
 
 end Properties
 

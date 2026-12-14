@@ -127,6 +127,24 @@ lemma HasBaseChange.yonedaEquiv₀_apply (Φ : C ⥤ ModuleCat S) (A : C) (x : �
     yonedaEquiv₀ Φ A x = mk₀ ((homReprEquiv A (moduleCoeff Φ)).symm (ULift.up x)) :=
   rfl
 
+/-- The Yoneda additive equivalence identifying `M ⊗_S Φ(A)` with morphisms
+`ℤ[h_A] ⟶ moduleCoeff (Φ ⋙ tensorWith T M)`. -/
+private noncomputable abbrev HasBaseChange.tensorYonedaEquiv (A : C) :
+    M ⊗[S] Φ.obj A ≃+ (freeAb.obj (reprBy A) ⟶ moduleCoeff (Φ ⋙ tensorWith T M)) :=
+  ((homReprEquiv A (moduleCoeff (Φ ⋙ tensorWith T M))).trans .ulift).symm
+
+/-- The degree-zero base-change map on `ℤ[h_A]` intertwines `M ⊗ yonedaEquiv₀ Φ A` with
+`mk₀ ∘ tensorYonedaEquiv`. -/
+private lemma HasBaseChange.baseChangeMap_zero_lTensor_yonedaEquiv₀ (A : C)
+    (x : M ⊗[S] Φ.obj A) :
+    baseChangeMap T M (freeAb.obj (reprBy A)) Φ 0 ((yonedaEquiv₀ Φ A).lTensor M x) =
+      mk₀ (HasBaseChange.tensorYonedaEquiv (T := T) (M := M) (Φ := Φ) A x) := by
+  induction x with
+  | add => simp [*, mk₀_add]
+  | tmul m x =>
+    rw [LinearEquiv.lTensor_tmul, baseChangeMap_tmul, yonedaEquiv₀_apply]
+    exact push_homReprEquiv_symm (tensorWith.mk T m Φ) A (ULift.up x)
+
 /-- For every object A, the map M ⊗_S H^n(ℤ[h_A], Φ) → H^n(ℤ[h_A], M ⊗_S Φ) is bijective in
 every degree n (`AllBijective`), h_A the functor represented by A; no flatness of M is assumed. -/
 lemma HasBaseChange.baseChangeMap_bijective_freeAb_reprBy (A : C) :
@@ -134,17 +152,10 @@ lemma HasBaseChange.baseChangeMap_bijective_freeAb_reprBy (A : C) :
   -- Both sides vanish in positive degree, as `ℤ[h_A]` is projective; in degree zero both are
   -- `M ⊗ Φ A` by the Yoneda lemma.
   rintro (_ | n)
-  · let e : Φ.obj A ≃ₗ[S] H (freeAb.obj (reprBy A)) (moduleCoeff Φ) 0 := yonedaEquiv₀ Φ A
-    let e' : M ⊗[S] Φ.obj A ≃+ (freeAb.obj (reprBy A) ⟶ moduleCoeff (Φ ⋙ tensorWith T M)) :=
-      ((homReprEquiv A (moduleCoeff (Φ ⋙ tensorWith T M))).trans .ulift).symm
-    have h_square (x : M ⊗[S] Φ.obj A) : baseChangeMap T M _ Φ 0 (e.lTensor M x) = mk₀ (e' x) := by
-      induction x with
-      | add => simp [*, mk₀_add]
-      | tmul m x =>
-        rw [LinearEquiv.lTensor_tmul, baseChangeMap_tmul, yonedaEquiv₀_apply]
-        exact push_homReprEquiv_symm (tensorWith.mk T m Φ) A (ULift.up x)
-    exact (bijective_iff_of_comm_sq h_square (e.lTensor M).bijective (mk₀_bijective _ _)).1
-      e'.bijective
+  · exact (bijective_iff_of_comm_sq
+      (HasBaseChange.baseChangeMap_zero_lTensor_yonedaEquiv₀ (T := T) (M := M) (Φ := Φ) A)
+      ((yonedaEquiv₀ Φ A).lTensor M).bijective (mk₀_bijective _ _)).1
+      (HasBaseChange.tensorYonedaEquiv (T := T) (M := M) (Φ := Φ) A).bijective
   · exact ⟨injective_of_subsingleton _, fun y ↦ ⟨0, Subsingleton.elim _ y⟩⟩
 
 /-- The functor ℤ[h_A] has flat base change, h_A being the functor represented by A: the map

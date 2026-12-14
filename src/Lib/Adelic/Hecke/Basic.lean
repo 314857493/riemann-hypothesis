@@ -3,7 +3,7 @@ module
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.RepresentationTheory.HeckeOperator
-import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
+public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
 import TauCeti.Topology.Algebra.Group.DoubleCoset
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 public import TauCeti.GroupTheory.DoubleCoset.Basic
@@ -116,6 +116,10 @@ lemma map_mem_levelSpace_of_commute {χ : K →* A} {v : W} {a : W →ₗ[A] W}
 @[simp]
 lemma mem_classAut {g γ : G} : γ ∈ classAut Γ K g ↔ γ ∈ Γ ∧ g⁻¹ * γ * g ∈ K := by simp [classAut]
 
+/-- The stabiliser of the coset `gK` in `Γ` is the Mackey subgroup. -/
+lemma classAut_eq_mackeySubgroup {G : Type*} [Group G] (Γ K : Subgroup G) (g : G) :
+    classAut Γ K g = TauCeti.mackeySubgroup g K Γ := Subgroup.ext (by simp)
+
 /-- If `r` is a system of representatives of the double cosets `e(Δ) \ G / K`, every `g` is
 `e γ * r c * k` with `γ ∈ Δ`, `c` a double coset and `k ∈ K`. -/
 lemma exists_eq_map_mul_rep_mul (e : Δ →* G) (K : Subgroup G)
@@ -152,34 +156,36 @@ def classSum [Module ℚ W] (Γ K : Subgroup G) (f : G → W) : W :=
 /-- The order of the stabiliser Γ ∩ gKg⁻¹ depends only on the double coset ΓgK. -/
 lemma card_classAut_mul_mul {γ k : G} (hγ : γ ∈ Γ) (hk : k ∈ K) (g : G) :
     Nat.card (classAut Γ K (γ * g * k)) = Nat.card (classAut Γ K g) := by
-  have hAut (x : G) : classAut Γ K x = TauCeti.mackeySubgroup x K Γ := by
-    ext δ
-    simp [mem_classAut]
-  rw [hAut, hAut]
+  simp only [classAut_eq_mackeySubgroup]
   exact Nat.card_congr (TauCeti.mackeySubgroupCongr hγ hk g).symm.toEquiv
 
 variable [TopologicalSpace G] [IsTopologicalGroup G]
 
 /-! ### Open and compact subgroups of a topological group -/
 
-/-- A function on a topological group that is invariant under right translation by all elements
-of a neighbourhood of 1 is locally constant. -/
+omit [IsTopologicalGroup G] in
+/-- In a group with separately continuous multiplication, a function invariant under right
+translation by all elements of a neighbourhood of `1` is locally constant. -/
 @[to_additive]
-lemma isLocallyConstant_of_eventually_mul {X : Type*} {f : G → X}
+lemma isLocallyConstant_of_eventually_mul [SeparatelyContinuousMul G] {X : Type*} {f : G → X}
     (h_fix : ∀ᶠ k : G in nhds 1, ∀ x : G, f (x * k) = f x) :
     IsLocallyConstant f :=
   -- The neighbourhoods of `x` are the left translates by `x` of those of `1`.
   (iff_eventually_eq f).2 fun x ↦ by
-    rw [← map_mul_left_nhds_one x, Filter.eventually_map]
+    have h_translate : Filter.map (x * ·) (nhds 1) = nhds x := by
+      simpa only [Homeomorph.coe_mulLeft, mul_one] using (Homeomorph.mulLeft x).map_nhds_eq (1 : G)
+    rw [← h_translate, Filter.eventually_map]
     filter_upwards [h_fix] with k hk using hk x
 
-/-- For a compact subgroup `K` and an open subgroup `H` of a topological group, the index
-`[K : H ∩ K]` is finite, so it is nonzero as a natural number. -/
+omit [IsTopologicalGroup G] in
+/-- For a compact subgroup `K` and an open subgroup `H` of a group with separately continuous
+multiplication, the index `[K : H ∩ K]` is finite, so it is nonzero as a natural number. -/
 @[to_additive relIndex_ne_zero_add]
-lemma _root_.IsCompact.relIndex_ne_zero (hK : IsCompact (K : Set G))
+lemma _root_.IsCompact.relIndex_ne_zero [SeparatelyContinuousMul G] (hK : IsCompact (K : Set G))
     (hH : IsOpen (H : Set G)) : H.relIndex K ≠ 0 := by
   -- An open subgroup of a compact group has finite index.
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  have : SeparatelyContinuousMul K := K.toSubmonoid.separatelyContinuousMul
   exact (quotient_finite_of_isOpen (H.subgroupOf K) hH.preimage_val).card_pos.ne'
 
 /-- For an additive compact subgroup `K`, an open subgroup `H` and an invariant measure `μ`,
@@ -255,13 +261,9 @@ lemma map_heckeFun (L : W →ₗ[A] W') (h : HasFiniteCosets K f)
     {π' : Representation A G W'} (hL : ∀ g : G, L (π g v) = π' g (L v)) :
     L (heckeFun π K f v) = heckeFun π' K f (L v) := by simp [heckeFun_eq_sum_toFinset h, hL]
 
+/-- Fixed-vector subspaces `levelSpace π` are antitone in the level (`K ≤ K'`). -/
 lemma levelSpace_anti (hK : K ≤ K') : levelSpace π K' ≤ levelSpace π K :=
   fun v hv k ↦ by simpa using hv ⟨k, hK k.property⟩
-
-/-- Membership in `J t J` is unchanged by right multiplication with an element of `J`. -/
-lemma mul_mem_doubleCoset_iff_of_mem {J : Subgroup G} {t g k : G} (hk : k ∈ J) :
-    g * k ∈ doubleCoset t J J ↔ g ∈ doubleCoset t J J :=
-  DoubleCoset.mul_mem_doubleCoset_iff_right hk
 
 /-- For a compact open subgroup K of a topological group G and g in G, the indicator function of KgK
 is K-invariant on both sides and supported on finitely many left cosets of K. -/
@@ -302,7 +304,7 @@ lemma heckeCoset_eq_sum {R ι : Type*} [CommSemiring R] [Module R W]
   -- The indicator of `J t J` is right `J`-invariant, and the cosets `r a J` cover its support.
   have h_right (g : G) (k : J) : (doubleCoset t J J).indicator (1 : G → R) (g * k) =
       (doubleCoset t J J).indicator 1 g := by
-    classical simp [Set.indicator_apply, mul_mem_doubleCoset_iff_of_mem k.property]
+    classical simp [Set.indicator_apply, DoubleCoset.mul_mem_doubleCoset_iff_right k.property]
   have h_all (g : G) (hg : (doubleCoset t J J).indicator (1 : G → R) g ≠ 0) :
       ∃ a ∈ s, (r a : G ⧸ J) = g := by
     obtain ⟨j, hj, l, hl, rfl⟩ := mem_doubleCoset.1 (Set.mem_of_indicator_ne_zero hg)

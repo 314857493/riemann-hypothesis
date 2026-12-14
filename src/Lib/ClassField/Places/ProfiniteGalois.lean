@@ -58,6 +58,8 @@ section
 variable {Γ K Ω : Type*} [Group Γ] [TopologicalSpace Γ] [Field K] [Field Ω] [Algebra K Ω]
   (U : Subgroup Γ) [Fact (IsOpen (X := Γ) U)]
 
+/-- The underlying subgroup `U.toSubgroup` of an open subgroup `U : OpenSubgroup Γ` is open,
+recorded as a `Fact` instance. -/
 instance (U : OpenSubgroup Γ) : Fact (IsOpen (X := Γ) U.toSubgroup) := ⟨U.isOpen⟩
 
 /-- The Galois group of a Galois extension `Ω / K`, with its Krull topology, acts on `Ω` as its
@@ -258,7 +260,9 @@ lemma isOpenEmbedding_galois_restrict (hφ : ∀ (g : Γ') (x : Ω), φ g • x 
 /-! ### The Galois correspondence -/
 
 /-- Galois correspondence: the fixed field of the subgroup of `Γ` fixing an intermediate field `L`
-of `Ω / K` pointwise is `L`. -/
+of `Ω / K` pointwise is `L`.
+
+Reference: [Milne, *Class Field Theory* (Chapter I, Appendix, Theorem A.4(a))][milne-cft2020]. -/
 lemma fixedFieldOf_fixingSubgroup (L : IntermediateField K Ω) :
     fixedFieldOf (fixingSubgroup Γ (L : Set Ω)) = L := by
   -- Transfer the statement for `Gal(Ω/K)` along the surjection `Γ → Gal(Ω/K)`.
@@ -276,7 +280,9 @@ lemma eq_fixingSubgroup_of_isProGalois {V : Subgroup Γ} [J : IsProGalois V L Ω
   exact ⟨h_range, h_index⟩
 
 /-- Galois correspondence: the subgroup of `Γ` fixing the fixed field of a closed subgroup `H`
-pointwise is `H`. -/
+pointwise is `H`.
+
+Reference: [Milne, *Class Field Theory* (Chapter I, Appendix, Theorem A.4(b))][milne-cft2020]. -/
 lemma fixingSubgroup_fixedFieldOf : fixingSubgroup Γ (fixedFieldOf H : Set Ω) = H := by
   -- `H` acts as the Galois group of `Ω` over its fixed field.
   obtain ⟨h_eq, -⟩ := eq_fixingSubgroup_of_isProGalois (K := K) (L := fixedFieldOf H) (V := H)

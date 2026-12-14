@@ -157,6 +157,7 @@ def Size.toGramSize (S : Size T) : TauCeti.GramSize T.splitGram where
   gram_mem' := S.splitGram_and_inv_mem.1
   gram_inv_mem' := S.splitGram_and_inv_mem.2
 
+/-- The sets of elements of each size in `S.toGramSize` agree definitionally with `S.ofSize`. -/
 @[simp] lemma Size.ofSize_toGramSize (S : Size T) : S.toGramSize.ofSize = S.ofSize := rfl
 
 /-- Use a Gram size with the specified presentation of its sets. Membership in a concrete

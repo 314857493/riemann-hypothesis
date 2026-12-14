@@ -154,7 +154,7 @@ lemma pointFn_ext {Z : Type} {X : Scheme} {ξ : Z → (Spec (CommRingCat.of ℂ)
   -- By density some `ξ z` lies in it: there `s - s'` is a unit, but `f` and `g` agree.
   obtain ⟨z, hz⟩ := h_dense.exists_mem_open (X.basicOpen (s - s')).isOpen h_nonempty
   have hz_U : LandsIn (ξ z) U := (landsIn_iff_mem.2 hz).mono (X.basicOpen_le _)
-  exact ((landsIn_basicOpen hz_U _).1 (landsIn_iff_mem.2 hz)).ne_zero
+  exact ((landsIn_basicOpen _).1 (landsIn_iff_mem.2 hz)).ne_zero
     (by simp [hs _ _ hz_U, hs' _ _ hz_U, h_agree z hz_U])
 
 /-- Let `e z` be complex points of the `S`-scheme `X` over the points `η z` of `S`, with `X` reduced
@@ -224,19 +224,28 @@ lemma isPrime_map_C_mvPolynomial {A σ : Type*} [CommRing A] (p : Ideal A) [p.Is
   rw [← p.mk_ker, ← ker_map]
   exact RingHom.ker_isPrime _
 
+/-- Extension to a multivariable polynomial ring preserves minimality over an ideal. A
+smaller prime would contract to a prime between the original ideal and its minimal prime;
+faithful flatness identifies the contraction of the extended prime with the original prime. -/
+private lemma map_C_mem_minimalPrimes {A σ : Type*} [CommRing A] {I p : Ideal A}
+    (hp : p ∈ I.minimalPrimes) :
+    p.map (C : A →+* MvPolynomial σ A) ∈ (I.map C).minimalPrimes := by
+  obtain ⟨⟨hp_prime, hIp⟩, hp_min⟩ := hp
+  have : Nontrivial A := (Ideal.Quotient.mk p).domain_nontrivial
+  refine ⟨⟨isPrime_map_C_mvPolynomial p, map_mono hIp⟩, fun J ⟨hJ_prime, hIJ⟩ hJp ↦ ?_⟩
+  apply map_le_of_le_comap
+  exact hp_min ⟨hJ_prime.comap C, le_comap_of_map_le hIJ⟩
+    ((comap_mono hJp).trans_eq p.comap_map_eq_self_of_faithfullyFlat)
+
 /-- A prime of a noetherian ring that is minimal over one element extends to a prime of height at
 most one in a polynomial ring in finitely many variables. -/
 lemma height_map_C_le_one {A σ : Type*} [CommRing A] [IsNoetherianRing A] [Finite σ] {x : A}
     {p : Ideal A} (hp : p ∈ (span {x} : Ideal A).minimalPrimes) :
     (p.map (C : A →+* MvPolynomial σ A)).height ≤ 1 := by
-  obtain ⟨⟨_, hxp⟩, hp_min⟩ := hp
+  have : p.IsPrime := hp.1.1
   have : Nontrivial A := (Ideal.Quotient.mk p).domain_nontrivial
   -- The extension is minimal over `x`, so Krull's principal ideal theorem applies.
-  have h_min : p.map (C : A →+* MvPolynomial σ A) ∈ ((span {x}).map C).minimalPrimes :=
-    ⟨⟨isPrime_map_C_mvPolynomial p, map_mono hxp⟩, fun J ⟨hJ_prime, hxJ⟩ hJp ↦
-      map_le_of_le_comap (hp_min ⟨hJ_prime.comap C, le_comap_of_map_le hxJ⟩
-        ((comap_mono hJp).trans_eq p.comap_map_eq_self_of_faithfullyFlat))⟩
-  exact height_le_one_of_isPrincipal_of_mem_minimalPrimes _ _ h_min
+  exact height_le_one_of_isPrincipal_of_mem_minimalPrimes _ _ (map_C_mem_minimalPrimes hp)
 
 /-- Let `p` be a prime of a noetherian domain `A` that is minimal over one element. A nonzero prime
 `J` of a polynomial ring over `A` that lies in the extension of `p` equals that extension. -/
@@ -283,11 +292,10 @@ lemma exists_valuation_le_pow_of_maximalIdeal_le
   obtain ⟨_, hy_max⟩ := V.mem_nonunits_iff_exists_mem_maximalIdeal.1
     (show y⁻¹ ∈ V.nonunits by simpa [V.mem_nonunits_iff] using inv_lt_one_of_one_lt₀ hy)
   obtain ⟨n, hn⟩ := mem_radical_iff.1 (h_rad hy_max)
-  -- So `w = y⁻¹ ^ n * z` lies in `V`, that is, `y ^ n` divides `z` over `V`.
+  -- Since `y⁻¹ ^ n * z` lies in `V`, its valuation is at most one.
   obtain ⟨w, hw⟩ : ∃ w : V, (w : K) = y⁻¹ ^ n * z := (h_mem_iff _).1 hn
-  have hy_ne : y ≠ 0 := V.valuation.pos_iff.1 (zero_lt_one.trans hy)
-  have h_dvd : (w : K) * y ^ n = z := by simp [hw, field]
-  exact ⟨n, ((V.valuation_le_iff z (y ^ n)).2 ⟨w, h_dvd⟩).trans_eq (map_pow _ y n)⟩
+  have h_le : V.valuation (y⁻¹ ^ n * z) ≤ 1 := hw ▸ V.valuation_le_one w
+  exact ⟨n, by simpa [inv_pow, inv_mul_le_one₀ (pow_pos (zero_lt_one.trans hy) n)] using h_le⟩
 
 /-- A valuation subring `V` of a field, in which every prime ideal with a nonzero element `c`
 contains the maximal ideal, is the ring of a valuation with values in `ℝ≥0`. -/
@@ -309,6 +317,16 @@ lemma exists_nnreal_valuation
 
 end ValuationRankOne
 
+/-- In a valuation ring `W` over a local ring `O`, any finite subset `r` of `maximalIdeal O` has a
+common divisor `x ∈ maximalIdeal O` after mapping to `W`. -/
+private lemma exists_mem_maximalIdeal_dvd_finset {O W : Type*} [CommRing O] [IsLocalRing O]
+    [CommRing W] [IsDomain W] [ValuationRing W] [Algebra O W] {r : Finset O}
+    (hr : (r : Set O) ⊆ maximalIdeal O) :
+    ∃ x : (maximalIdeal O : Set O), ∀ y : r, ∃ c : W, algebraMap O W y = algebraMap O W x * c := by
+  have h_total : Std.Total fun a b : W ↦ b ∣ a := ⟨fun a b ↦ ValuationRing.dvd_total b a⟩
+  exact (h_total.directed fun y : (maximalIdeal O : Set O) ↦ algebraMap O W y).finite_le
+    (inclusion hr)
+
 /-- Blowing up inside a valuation ring. Let `O ⟶ W` be a local map from a noetherian local ring to
 a valuation ring. Then `W` has a noetherian `O`-subalgebra `A` with a prime `p` that is minimal
 over one element and lies over the maximal ideal of `O`. -/
@@ -321,11 +339,9 @@ lemma exists_subalgebra_minimalPrimes_span_singleton (O W : Type*) [CommRing O] 
   -- Divisibility in `W` is total, so one element `x` of the maximal ideal divides all its
   -- generators; `A` is generated by the quotients `k y = y / x`, so the maximal ideal becomes
   -- principal in `A`.
-  have h_total : Std.Total fun a b : W ↦ b ∣ a := ⟨fun a b ↦ ValuationRing.dvd_total b a⟩
   obtain ⟨⟨x, hx_mem⟩, hx⟩ : ∃ x : (maximalIdeal O : Set O),
       ∀ y : r, ∃ c : W, algebraMap O W y = algebraMap O W x * c :=
-    (h_total.directed fun y : (maximalIdeal O : Set O) ↦ algebraMap O W y).finite_le
-      (inclusion (subset_span.trans hr.le))
+    exists_mem_maximalIdeal_dvd_finset (subset_span.trans hr.le)
   choose k hk using hx
   let A : Subalgebra O W := (aeval (R := O) k).range
   have hx_nonunit : ¬IsUnit (algebraMap O A x) := fun h_unit ↦
@@ -430,6 +446,27 @@ lemma comp_fromSpecStalk_of_specializes {S : Scheme} {K : CommRingCat} [IsLocalR
   rw [Spec.map_comp, Category.assoc, SpecMap_stalkSpecializes_fromSpecStalk]
   exact Spec_stalkClosedPointTo_fromSpecStalk t
 
+/-- Any ring homomorphism `θ : O →+* ℂ` from a local noetherian ring `O` factors through a local
+homomorphism `φ : O →+* v.valuationSubring` for some real valuation `v : Valuation ℂ NNReal`. -/
+private lemma exists_nnreal_valuation_factor_localHom {O : Type*} [CommRing O] [IsLocalRing O]
+    [IsNoetherianRing O] (θ : O →+* ℂ) :
+    ∃ (v : Valuation ℂ NNReal) (φ : O →+* v.valuationSubring),
+      IsLocalHom φ ∧ v.valuationSubring.subtype.comp φ = θ := by
+  -- By blowing up at the maximal ideal, find a noetherian subring `A` of `ℂ` containing the image
+  -- of `O`, with a prime `p` over the maximal ideal minimal over one element; take a real
+  -- valuation `v` centred above `p`.
+  obtain ⟨W, hW, hW_local⟩ := exists_factor_valuationRing θ
+  let : Algebra O W := (θ.codRestrict W hW).toAlgebra
+  have : IsLocalHom (algebraMap O W) := hW_local
+  obtain ⟨A, x, p, _, hp, h_max_le⟩ := exists_subalgebra_minimalPrimes_span_singleton O W
+  obtain ⟨v, ψ, hψ, hp_le⟩ := exists_nnreal_valuation_le_comap_maximalIdeal ℂ hp
+  let φ : O →+* v.valuationSubring := ψ.comp (algebraMap O A)
+  have h_local : maximalIdeal O ≤ (maximalIdeal v.valuationSubring).comap φ :=
+    fun y hy ↦ hp_le (h_max_le hy)
+  -- in `local_hom_tfae`, item 4 (`maximalIdeal ≤ comap`) implies item 1 (`IsLocalHom`)
+  exact ⟨v, φ, ((local_hom_tfae φ).out 4 1).1 h_local,
+    RingHom.ext fun a ↦ hψ (algebraMap O A a)⟩
+
 /-- Let `S` be a locally noetherian scheme with finitely many complex points `η i` whose images are
 dense. For every point `s` of `S` there are an index `i`, a valuation `v` of `ℂ` with values in
 `ℝ≥0` and a morphism `a` from the spectrum of its valuation ring `V` to `S` that restricts to `η i`
@@ -440,29 +477,20 @@ lemma exists_valuative_arc_of_isDenseFamily {S : Scheme} {ι : Type} [IsLocallyN
       specMap v.valuationSubring.subtype ≫ a = η i ∧
       a (closedPoint (of v.valuationSubring)) = s := by
   -- Some `η i` specialises to `s`, which gives a map `θ` from the local ring `O` at `s` to `ℂ`.
-  -- By blowing up at `s`, find a noetherian subring `A` of `ℂ` containing the image of `O`, with a
-  -- prime `p` over `s` minimal over one element; take a real valuation `v` centred above `p`.
   obtain ⟨i, h_spec⟩ : ∃ i : ι, η i (closedPoint ℂ) ⤳ s := by
     simpa [← iUnion_singleton_eq_range, ← specializes_iff_mem_closure] using hη s
   let O : CommRingCat := S.presheaf.stalk s
   let θ : O ⟶ of ℂ := S.presheaf.stalkSpecializes h_spec ≫ stalkClosedPointTo (η i)
-  obtain ⟨W, hW, hW_local⟩ := exists_factor_valuationRing θ.hom
-  let : Algebra O W := (θ.hom.codRestrict W hW).toAlgebra
-  have : IsLocalHom (algebraMap O W) := hW_local
-  obtain ⟨A, x, p, _, hp, h_max_le⟩ := exists_subalgebra_minimalPrimes_span_singleton O W
-  obtain ⟨v, ψ, hψ, hp_le⟩ := exists_nnreal_valuation_le_comap_maximalIdeal ℂ hp
+  obtain ⟨v, φ, _, hφ_eq⟩ :
+      ∃ (v : Valuation ℂ NNReal) (φ : O →+* v.valuationSubring),
+        IsLocalHom φ ∧ v.valuationSubring.subtype.comp φ = θ.hom :=
+    exists_nnreal_valuation_factor_localHom θ.hom
   -- The arc is `Spec V → Spec O → S`, with `V` the ring of `v`.
-  let φ : O →+* v.valuationSubring := ψ.comp (algebraMap O A)
-  have hφ : ofHom φ ≫ ofHom v.valuationSubring.subtype = θ :=
-    CommRingCat.hom_ext (RingHom.ext fun a ↦ hψ (algebraMap O A a))
   refine ⟨i, v, Spec.map (ofHom φ) ≫ S.fromSpecStalk s, ?_, ?_⟩
-  · rw [← map_comp_assoc, hφ]
+  · have hφ : ofHom φ ≫ ofHom v.valuationSubring.subtype = θ := CommRingCat.hom_ext hφ_eq
+    rw [← map_comp_assoc, hφ]
     exact comp_fromSpecStalk_of_specializes (η i) h_spec
   · -- `φ` is local, so the closed point goes to the closed point.
-    have h_local : maximalIdeal O ≤ (maximalIdeal v.valuationSubring).comap φ :=
-      fun y hy ↦ hp_le (h_max_le hy)
-    -- in `local_hom_tfae`, item 4 (`maximalIdeal ≤ comap`) implies item 1 (`IsLocalHom`)
-    have : IsLocalHom φ := ((local_hom_tfae φ).out 4 1).1 h_local
     exact (congrArg (S.fromSpecStalk s) Spec_closedPoint).trans fromSpecStalk_closedPoint
 
 end New

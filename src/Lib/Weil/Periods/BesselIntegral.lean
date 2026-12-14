@@ -733,6 +733,29 @@ lemma exists_gradeOf_succ_isUnit_stringMap (k : ι')
     grind [sum_eq_single k', sum_eq_zero]
 
 omit [WeilData E] in
+/-- If `w` agrees with `Y.stringMap Y'` (`New.Grading.AgreesWithStringMap`), `γ` lies in
+`Y.besselGroup`, and `δ` lies in `Y'.besselGroup`, then `δ w γ` (in rational coordinates) again
+agrees with `Y.stringMap Y'`. -/
+private lemma agreesWithStringMap_mul {w : Matrix ι' ι (𝔸 E)} {γ : G E ε} {δ : G E ε'}
+    (hγ : γ ∈ Y.besselGroup) (hδ : δ ∈ Y'.besselGroup) (hw : Y.AgreesWithStringMap Y' w) :
+    Y.AgreesWithStringMap Y' (V'.ratCoordMatrix δ * (w * V.ratCoordMatrix γ)) := by
+  -- Write `δ * (w * γ) - stringMap = δ * (w - stringMap) * γ + (δ * stringMap * γ - stringMap)`,
+  -- with `δ` and `γ` of degree `≥ 0`; the last term has degree `≥ 0` by
+  -- `hasDegreeGe_zero_mul_stringMap_mul_sub`.
+  intro b a _ _
+  -- With target weights truncated below at zero, agreement says that
+  -- `w - T` has nonnegative degree.
+  let d (b : ι') := max 0 (Y'.gradeOf b)
+  have hw0 : HasDegreeGe d Y.gradeOf 0 (w - Y.stringMap Y') := by
+    simpa [HasDegreeGe, d, max_lt_iff, and_imp, sub_eq_zero, AgreesWithStringMap] using hw
+  have hδ0 : HasDegreeGe d d 0 (V'.ratCoordMatrix δ) :=
+    fun b c h ↦ Y'.hasDegreeGe_zero_of_mem_besselGroup hδ b c (by dsimp [d] at h; omega)
+  have hprod := hδ0.mul (hw0.mul (Y.hasDegreeGe_zero_of_mem_besselGroup hγ) (le_refl 0))
+    (le_refl 0) b a (by dsimp [d]; omega)
+  have hT := sub_eq_zero.mp (Y.hasDegreeGe_zero_mul_stringMap_mul_sub hγ hδ b a (by omega))
+  simpa [Matrix.mul_sub, Matrix.sub_mul, Matrix.sub_apply, sub_eq_zero, hT] using hprod
+
+omit [WeilData E] in
 /-- Let `w` be of type `New.Grading.AgreesWithStringMap` and let `γ` lie in `Y.besselGroup`. Then
 `δ w γ` is again of type `AgreesWithStringMap` exactly when `δ` lies in `Y'.besselGroup`. Here `δ`
 and `γ` are taken in rational coordinates. -/
@@ -740,26 +763,10 @@ lemma agreesWithStringMap_mul_iff {w : Matrix ι' ι (𝔸 E)} {γ : G E ε} (h�
     (hw : Y.AgreesWithStringMap Y' w) (δ : G E ε') :
     Y.AgreesWithStringMap Y' (V'.ratCoordMatrix δ * (w * V.ratCoordMatrix γ)) ↔ δ ∈
       Y'.besselGroup := by
-  -- Write `δ * (w * γ) - stringMap = δ * (w - stringMap) * γ + (δ * stringMap * γ - stringMap)`,
-  -- with `δ` and `γ` of degree `≥ 0`; the last term has degree `≥ 0` by
-  -- `hasDegreeGe_zero_mul_stringMap_mul_sub`.
-  have of_mem {δ : G E ε'} (hδ : δ ∈ Y'.besselGroup) :
-      Y.AgreesWithStringMap Y' (V'.ratCoordMatrix δ * (w * V.ratCoordMatrix γ)) := by
-    intro b a _ _
-    -- With target weights truncated below at zero, agreement says that
-    -- `w - T` has nonnegative degree.
-    let d (b : ι') := max 0 (Y'.gradeOf b)
-    have hw0 : HasDegreeGe d Y.gradeOf 0 (w - Y.stringMap Y') := by
-      simpa [HasDegreeGe, d, max_lt_iff, and_imp, sub_eq_zero, AgreesWithStringMap] using hw
-    have hδ0 : HasDegreeGe d d 0 (V'.ratCoordMatrix δ) :=
-      fun b c h ↦ Y'.hasDegreeGe_zero_of_mem_besselGroup hδ b c (by dsimp [d] at h; omega)
-    have hprod := hδ0.mul (hw0.mul (Y.hasDegreeGe_zero_of_mem_besselGroup hγ) (le_refl 0))
-      (le_refl 0) b a (by dsimp [d]; omega)
-    have hT := sub_eq_zero.mp (Y.hasDegreeGe_zero_mul_stringMap_mul_sub hγ hδ b a (by omega))
-    simpa [Matrix.mul_sub, Matrix.sub_mul, Matrix.sub_apply, sub_eq_zero, hT] using hprod
   have agrees : Y.AgreesWithStringMap Y' (w * V.ratCoordMatrix γ) := by
-    simpa using of_mem (one_mem _)
-  refine ⟨fun hδ ↦ Y'.mem_besselGroup_iff_sub_one.mpr fun b ↦ ?_, of_mem⟩
+    simpa using Y.agreesWithStringMap_mul Y' hγ (one_mem _) hw
+  refine ⟨fun hδ ↦ Y'.mem_besselGroup_iff_sub_one.mpr fun b ↦ ?_,
+    fun hδ ↦ Y.agreesWithStringMap_mul Y' hγ hδ hw⟩
   -- Show that the entry `(b, k)` of `δ - 1` vanishes, by downward induction on the weight of `k`.
   refine int_weight_induction (fun l : ι' ↦ -Y'.gradeOf l) fun k ih hk hbk ↦ ?_
   obtain ⟨a, _, unit, col⟩ := Y.exists_gradeOf_succ_isUnit_stringMap Y' k hk

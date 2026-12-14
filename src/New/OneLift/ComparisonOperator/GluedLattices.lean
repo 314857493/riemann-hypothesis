@@ -570,6 +570,22 @@ def productForm (L : DividedLattice O) (h : Gf E N × Gf E m) (y : WeylIndex N O
   classForm O (U.block V.ε h * L.point) ∘ₗ cartanProduct V.ε 1 y
 
 omit [DecidableEq n] [DecidableEq N] [DecidableEq m] in
+/-- If an `r × r` matrix `Y` modulo `ϖ²` satisfies `V.genResidue • Y = 0`, then `Y ^ 2 = 0`. -/
+private lemma sq_eq_zero_of_genResidue_smul_eq_zero {Y : Matrix r r O.chosenModulusSq.ResidueRing}
+    (hY : V.genResidue • Y = 0) : Y ^ 2 = 0 := by
+  -- `ϖ Y = 0` modulo `ϖ²` says that every entry of `Y` is divisible by `ϖ`, so `Y² = 0`.
+  choose X hX using fun i j ↦ reduction_surjective O.chosenModulusSq (Y i j)
+  have h_div (i j : r) : O.genIdele⁻¹.val * (X i j).val ∈ Ô E := by
+    have h_zero : O.chosenModulusSq.reduction (O.genIntAdele * X i j) = 0 := by
+      simpa [hX] using congrFun₂ hY i j
+    simpa [sq, mul_assoc] using reduction_levelModulus_eq_zero_iff.1 h_zero
+  have h_mul (i j k : r) : O.chosenModulusSq.reduction (X i j * X j k) = 0 :=
+    reduction_levelModulus_eq_zero_iff.2
+      (by simpa [sq, mul_mul_mul_comm] using mul_mem (h_div i j) (h_div j k))
+  ext i k
+  simp [sq, Matrix.mul_apply, ← hX, ← map_mul, h_mul]
+
+omit [DecidableEq n] [DecidableEq N] [DecidableEq m] in
 /-- Let `ϖ` generate the product of the chosen places of `O`, with class `V.genResidue` in the
 residue ring modulo `ϖ²`. If an `r × r` matrix `Y` has `ϖ Y = 0` modulo `ϖ²`, then `1 - Y` is the
 inverse of an element of `V.congruenceGroup`, the invertible matrices modulo `ϖ²` that are `1`
@@ -577,19 +593,8 @@ modulo `ϖ`. -/
 lemma exists_congruenceGroup_inv_eq_one_sub {Y : Matrix r r O.chosenModulusSq.ResidueRing}
     (hY : V.genResidue • Y = 0) :
     ∃ A : V.congruenceGroup, A⁻¹.val.val = 1 - Y := by
-  -- `ϖ Y = 0` modulo `ϖ²` says that every entry of `Y` is divisible by `ϖ`. So `Y² = 0`, and
-  -- `1 - Y` is a unit that fixes `ϖ • 1`.
-  have h_sq : Y ^ 2 = 0 := by
-    choose X hX using fun i j ↦ reduction_surjective O.chosenModulusSq (Y i j)
-    have h_div (i j : r) : O.genIdele⁻¹.val * (X i j).val ∈ Ô E := by
-      have h_zero : O.chosenModulusSq.reduction (O.genIntAdele * X i j) = 0 := by
-        simpa [hX] using congrFun₂ hY i j
-      simpa [sq, mul_assoc] using reduction_levelModulus_eq_zero_iff.1 h_zero
-    have h_mul (i j k : r) : O.chosenModulusSq.reduction (X i j * X j k) = 0 :=
-      reduction_levelModulus_eq_zero_iff.2
-        (by simpa [sq, mul_mul_mul_comm] using mul_mem (h_div i j) (h_div j k))
-    ext i k
-    simp [sq, Matrix.mul_apply, ← hX, ← map_mul, h_mul]
+  -- `Y² = 0`, so `1 - Y` is a unit that fixes `ϖ • 1`.
+  have h_sq : Y ^ 2 = 0 := sq_eq_zero_of_genResidue_smul_eq_zero V hY
   obtain ⟨A, hA⟩ : IsUnit (1 - Y) := IsNilpotent.isUnit_one_sub ⟨2, h_sq⟩
   exact ⟨⟨A, by simp [V.mem_congruenceGroup_iff, hA, hY, smul_sub]⟩⁻¹, by simp [hA]⟩
 
@@ -789,6 +794,26 @@ lemma exists_mul_glueMatrix_eq {B D : Matrix N N (Ô E)} (hBD : B * D = O.genInt
   · ext i j
     by_cases i ∈ Set.range z <;> simp_all [diagonal_apply, Matrix.one_apply]
 
+omit [DecidableEq N] in
+/-- If `L` is a divided lattice whose `reducedInverse` is `glueMatrix O z V.fixedEmb D` reindexed by
+`ε'` and `V.ε`, with `ε' (inr (z i)) = O.incl i`, and `L.reducedInverse * x = ϖ • ι_{O.incl}`, then
+the `z`-submatrix of `x` is `1` modulo `ϖ` and hence equals `Y⁻¹` for some `Y` in
+`V.congruenceGroup`. -/
+private lemma exists_congruenceGroup_inv_eq_submatrix {D : Matrix N N (Ô E)} {ε' : N ⊕ m ≃ n}
+    {L : DividedLattice O} (hε' : ∀ i : r, ε' (inr (z i)) = O.incl i)
+    (hL : L.reducedInverse =
+      (reindex ε' V.ε (glueMatrix O z V.fixedEmb D)).map O.chosenModulusSq.reduction)
+    {x : Matrix n r O.chosenModulusSq.ResidueRing}
+    (hx : L.reducedInverse * x = V.genResidue • inclMatrix O.chosenModulusSq.ResidueRing O.incl) :
+    ∃ Y : V.congruenceGroup, Y⁻¹.val.val = x.submatrix (V.ε ∘ inr ∘ z) id := by
+  classical
+  have h_one : V.genResidue • (1 - x.submatrix (V.ε ∘ inr ∘ z) id) = 0 := by
+    ext i j
+    simpa [glueMatrix, apply_ite, Matrix.mul_apply, inclMatrix, diagonal_apply, mul_sub,
+      Matrix.one_apply, sub_eq_zero] using
+      congrFun₂ ((V.reducedInverse_mul_eq_iff hε' hL x).1 hx).symm (inr (z i)) j
+  simpa only [sub_sub_cancel] using V.exists_congruenceGroup_inv_eq_one_sub h_one
+
 /-- Let `V.ε : N ⊕ m ≃ n` split the indices, let `ϖ` generate the product of the chosen places of
 `O`, and write `ι_e` for the inclusion matrix of `e`. For every `a × N` matrix `s` modulo `ϖ²` there
 is a divided lattice `L` (a unitary point `γ` at the chosen places with `ϖ γ⁻¹` integral) that is
@@ -832,14 +857,9 @@ lemma exists_isGlued [Fintype a] (s : Matrix a N O.chosenModulusSq.ResidueRing) 
       exists_cols_eq_zero := ?_ }⟩
   · -- The rows `z` show that the top block of `x` on `V°` is `1` modulo `ϖ`; `Y` is its inverse,
     -- and this determines it.
-    have h_one : V.genResidue • (1 - x.submatrix (V.ε ∘ inr ∘ z) id) = 0 := by
-      ext i j
-      simpa [G, glueMatrix, apply_ite, Matrix.mul_apply, inclMatrix, diagonal_apply, mul_sub,
-        Matrix.one_apply, sub_eq_zero] using
-        congrFun₂ ((V.reducedInverse_mul_eq_iff hε' hL x).1 hx).symm (inr (z i)) j
     obtain ⟨Y, hY⟩ : ∃ Y : V.congruenceGroup,
-        Y⁻¹.val.val = x.submatrix (V.ε ∘ inr ∘ z) id := by
-      simpa only [sub_sub_cancel] using V.exists_congruenceGroup_inv_eq_one_sub h_one
+        Y⁻¹.val.val = x.submatrix (V.ε ∘ inr ∘ z) id :=
+      V.exists_congruenceGroup_inv_eq_submatrix hε' hL hx
     refine ⟨Y, (h_blockNormalised_iff x Y).2 ⟨hY.symm, hx⟩,
       fun Y' hY' ↦ inv_injective (Subtype.ext (Units.ext ?_))⟩
     rw [hY, ((h_blockNormalised_iff x Y').1 hY').1]

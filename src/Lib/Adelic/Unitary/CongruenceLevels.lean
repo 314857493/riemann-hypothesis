@@ -174,6 +174,7 @@ lemma reduceGL_surjective : Surjective (reduceGL (n := n) (w := w)) := fun s ↦
   -- The matrix `g`, read in GL_n(E_w), is integral, and its reduction is by definition that of `g`.
   exact ⟨⟨GeneralLinearGroup.map (LocInt w).subtype g, g, rfl⟩, rfl⟩
 
+/-- A nonzero integer `a` of `E` is a unit in the finite adeles. -/
 lemma isUnit_algebraMap_finAdele (ha_ne : a ≠ 0) : IsUnit (a : 𝔸f E) :=
   (RingOfIntegers.coe_ne_zero_iff.2 ha_ne).isUnit.map (algebraMap E (𝔸f E))
 
@@ -412,9 +413,8 @@ lemma exists_reduceFamily_eq [Finite ι] [IsConjApart w] (s : ∀ i : ι, GL n (
   obtain ⟨k, hk⟩ : ∃ k : localIntGL n (w i), reduceGL k = s i := reduceGL_surjective (s i)
   let g : stdLevel E n := ⟨ofSplitPlace (IsConjApart.star_ne (w := w) i i) k, by simp⟩
   have hg_supp : g.val ∈ supportedOn n (Set.range w) :=
-    mem_supportedOn.2 fun u hu hu_star ↦
-      atPlace_ofSplitPlace_of_ne _ _ (fun h_eq ↦ hu ⟨i, h_eq.symm⟩)
-        (fun h_eq ↦ hu_star ⟨i, h_eq.symm⟩)
+    supportedOn_mono (Set.singleton_subset_iff.mpr (Set.mem_range_self i))
+      (ofSplitPlace_mem_supportedOn _ _)
   have hg : reduceFamily w g = Pi.mulSingle i (s i) := by rw [reduceFamily_ofSplitPlace i k, hk]
   exact ⟨g, hg_supp, hg⟩
 

@@ -159,6 +159,11 @@ lemma weylGauge_smul (c : ℂ) : weylGauge κ e g (c • ξ) = ‖ιₚ c‖ * w
   have h_comp : ιₚ ∘ (c • ξ) = ιₚ c • (ιₚ ∘ ξ) := funext fun i ↦ map_mul ιₚ c (ξ i)
   simp [weylGauge, h_comp, mulVec_smul, norm_smul]
 
+/-- The gauge satisfies the ultrametric inequality. -/
+lemma weylGauge_add_le_max (ξ η : WeylIndex n κ → ℂ) :
+    weylGauge κ e g (ξ + η) ≤ max (weylGauge κ e g ξ) (weylGauge κ e g η) := by
+  simpa [weylGauge, mulVec_add] using norm_add_le_max _ _
+
 /-- At a point `k` that is integral above `p`, a vector has gauge at most one if and only if all
 its coordinates have absolute value at most one under `ι`. -/
 lemma weylGauge_le_one_iff (ξ : WeylIndex n κ → ℂ) (hk : k ∈ integralAbove n p) :
@@ -187,8 +192,7 @@ noncomputable def integralFormsAt (S : Submodule ℂ (AlgForm n κ e)) (d : Gf E
     Submodule embValRing (AlgForm (E := E) n κ e) :=
   S.restrictScalars embValRing ⊓
     { carrier := Set.ofPred (GaugeLe d 1)
-      add_mem' {φ ψ} hφ hψ g := by
-        simpa [weylGauge, mulVec_add] using (norm_add_le_max _ _).trans (max_le (hφ g) (hψ g))
+      add_mem' {φ ψ} hφ hψ g := (weylGauge_add_le_max _ _ _).trans (max_le (hφ g) (hψ g))
       zero_mem' := by simp [GaugeLe, weylGauge]
       smul_mem' a φ hφ g := (weylGauge_smul (g * d) a).trans_le
         ((mul_le_of_le_one_left (norm_nonneg _) a.property).trans (hφ g)) }
@@ -389,8 +393,7 @@ form an element of `H`. -/
 lemma maxCompactAt_le_levelOf {ι : Type*} {u : ι → FinPlace E} {w : FinPlace E}
     {H : Subgroup ((i : ι) → GL n (ResField (u i)))} (hw : w ∉ (Set.range u).conjClosure) :
     maxCompactAt n w ≤ levelOf u H :=
-  (inf_le_inf_left _ ((Gf.supportedOn_mono (Set.singleton_subset_iff.2 hw)).trans_eq
-    Gf.supportedOn_compl)).trans inf_trivialOn_le_levelOf
+  (inf_le_inf_left _ (Gf.supportedOn_singleton_le_trivialOn hw)).trans inf_trivialOn_le_levelOf
 
 /-- The algebra map sending the variable (τ, i, h) to the sum of the variables (τ, i, a) over
 the indices a with sign s(a) = c and ord(a) = h. -/
@@ -769,16 +772,14 @@ lemma _root_.New.gramForm_mem_embValRing {g : Gf E n} {u v : WeylIndex n κ → 
     simpa only [weylGauge, map_inv_weightEmbedding_comp_conj, x, a] using hu
   have hy : ‖y‖ ≤ 1 := by simpa [weylGauge, a, y, Pi.inv_def] using hv
   -- The two matrices cancel in the pairing, because they are adjoint for `G`.
-  have h_pairing : x ⬝ᵥ G *ᵥ y = j.ιₚ (gramForm u v) :=
-    calc x ⬝ᵥ G *ᵥ y
-      _ = (j.ιₚ.comp conj ∘ u) ⬝ᵥ
-          ((weylRep κ e fun τ ↦ transposeGL (a τ))ᵀ * G * weylRep κ e a⁻¹) *ᵥ (j.ιₚ ∘ v) := by
-        simp [x, y, ← vecMul_transpose, ← dotProduct_mulVec, Matrix.mul_assoc]
-      _ = (j.ιₚ.comp conj ∘ u) ⬝ᵥ G *ᵥ (j.ιₚ ∘ v) := by
-        rw [← weylGramOver_mul_weylRep, Matrix.mul_assoc, ← map_mul, mul_inv_cancel, map_one,
-          mul_one]
-      -- `j` passes through the pairing, since `G` has integer entries.
-      _ = j.ιₚ (gramForm u v) := by simp [G, gramForm_apply, dotProduct, mulVec]
+  have h_cancel : (weylRep κ e fun τ ↦ transposeGL (a τ))ᵀ * G * weylRep κ e a⁻¹ = G := by
+    rw [← weylGramOver_mul_weylRep, Matrix.mul_assoc, ← map_mul, mul_inv_cancel, map_one,
+      mul_one]
+  have h_pairing : x ⬝ᵥ G *ᵥ y = j.ιₚ (gramForm u v) := by
+    unfold x y
+    rw [← vecMul_transpose, ← dotProduct_mulVec, mulVec_mulVec, mulVec_mulVec, h_cancel]
+    -- `j` passes through the pairing, since `G` has integer entries.
+    simp [G, gramForm_apply, dotProduct, mulVec]
   -- The vectors `x`, `y` and the Gram matrix have integral entries.
   change j.ιₚ (gramForm u v) ∈ NormedField.valuation.integer
   rw [← h_pairing]
@@ -901,12 +902,6 @@ variable {E V : Type} [Field E] [CMType E] [Fintype V] [DecidableEq V] {p : ℕ}
   {κ : InfinitePlace E → ℕ → ℕ} {G : Type*} [Group G] [TopologicalSpace G] {Γ K : Subgroup G}
   [HasFiniteType Γ K] {B : ℝ} {f : G → WeylIndex V κ → ℂ}
 
-/-- The gauge satisfies the ultrametric inequality. -/
-lemma weylGauge_add_le_max (g : Gf E V) {e : InfinitePlace E → ℤ} [PadicPlace p]
-    (ξ η : WeylIndex V κ → ℂ) :
-    weylGauge κ e g (ξ + η) ≤ max (weylGauge κ e g ξ) (weylGauge κ e g η) := by
-  simpa [weylGauge, Matrix.mulVec_add] using IsUltrametricDist.norm_add_le_max _ _
-
 /-- If every `c • f x` has gauge at most one at `g` and `A` is divisible by the orders of all
 stabilisers `classAut Γ K x`, then `A * c` times the class sum of `f` has gauge at most one at
 `g`. -/
@@ -924,10 +919,12 @@ lemma weylGauge_classSum_le_one (g : Gf E V) {e : InfinitePlace E → ℤ} {A : 
   rw [mul_comm, mul_smul, cast_smul_eq_nsmul]
   exact smul_classSum_mem S hA hf
 
+omit [DecidableEq V] in
 /-- If the conjugate by `σ` of every `f x` has norm at most `B`, that of the class sum of `f` has
 norm at most `B` times the number of double cosets. -/
 lemma sqrt_weylNormSq_classSum_le (σ : ℂ ≃+* ℂ) (hf : ∀ x : G, √(weylNormSq (σ ∘ f x)) ≤ B) :
     √(weylNormSq (σ ∘ classSum Γ K f)) ≤ Nat.card (DoubleCosets Γ K) * B := by
+  classical
   -- Triangle inequality over the classes; the rational weight `1 / #classAut` is fixed by `σ`,
   -- comes out of the norm as a factor, and is at most one.
   calc

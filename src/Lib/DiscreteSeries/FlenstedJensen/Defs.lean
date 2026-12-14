@@ -141,6 +141,8 @@ def weylDimensionPoly : ℝ :=
 matrices. -/
 def maxCompactU : Subgroup (U (signMatrix ε)) := (U 1).subgroupOf (U (signMatrix ε))
 
+/-- The maximal compact subgroup `maxCompactU ε = U(diag ε) ∩ U(n)` is compact, as a closed
+subgroup of the compact unitary group `U 1`. -/
 instance : CompactSpace (maxCompactU ε) :=
   ((isClosed_unitaryGroupOf _).isClosedEmbedding_subtypeVal.restrictPreimage _).compactSpace
     (Y := U 1)

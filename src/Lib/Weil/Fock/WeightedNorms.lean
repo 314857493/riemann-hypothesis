@@ -5,6 +5,7 @@ import Mathlib.Analysis.Distribution.TemperateGrowth
 import Mathlib.Topology.Separation.CompletelyRegular
 public import Lib.Weil.Fock.Basic
 import Lib.General.Analysis.HolomorphicIntegrals
+import TauCeti.Analysis.HeisenbergModel.Fock.Moment
 
 /-!
 # Moments on Fock space, approximation by polynomial vectors, bounds for functionals
@@ -77,9 +78,12 @@ lemma fockMoment_zero : fockMoment 0 v = ‖v‖ₑ := by
     ofReal_integral_norm_eq_lintegral_eNorm (Model.integrable v)]
   simp [fockMoment]
 
+/-- Scaling a Fock vector by `c : ℂ` multiplies its `N`-th moment by `‖c‖ₑ`. -/
 lemma fockMoment_smul : fockMoment N (c • v) = ‖c‖ₑ * fockMoment N v := by
   simp [fockMoment, mul_comm, ← lintegral_const_mul', ← mul_assoc]
 
+/-- The `N`-th moment of `v` written with `ENNReal.ofReal` on the real integrand
+`(1 + ‖y‖) ^ N * ‖v y‖`. -/
 lemma fockMoment_eq :
     fockMoment N v =
       ∫⁻ y : ι → ℂ, ENNReal.ofReal ((1 + ‖y‖) ^ N * ‖v y‖) ∂normalizedVolume ι := by
@@ -135,29 +139,27 @@ every order `N`. Here `polyVector ε P` is x ↦ P(ζ(x)) exp(−|x|²/2), with 
 Lebesgue measure divided by π^|ι|. -/
 lemma fockMoment_polyVector_ne_top (P : MvPolynomial ι ℂ) :
     fockMoment N (polyVector ε P) ≠ ⊤ := by
-  -- The integrand is at most `|C| * exp ((N + k) * ‖y‖) * ‖realVac y‖`, which is integrable.
-  obtain ⟨k, C, h_eval⟩ : ∃ (k : ℕ) (C : ℝ), ∀ l : ι → ℂ,
-      ‖MvPolynomial.eval l P‖ ≤ |C| * Real.exp (k * ‖l‖) := exists_norm_eval_le_exp P
-  have h_int : Integrable (fun y : ι → ℂ ↦ |C| * (Real.exp ((N + k) * ‖y‖) * ‖realVac y‖))
-      (normalizedVolume ι) :=
-    (integrable_exp_mul_realVac _).const_mul _
-  rw [fockMoment_eq, ← lt_top_iff_ne_top]
-  refine lt_of_le_of_lt (lintegral_mono fun y ↦ ENNReal.ofReal_le_ofReal ?_) h_int.lintegral_lt_top
-  -- Use `1 + ‖y‖ ≤ exp ‖y‖` and `‖holomorphicCoord ε y‖ = ‖y‖`.
-  calc
-    _ = (1 + ‖y‖) ^ N * ‖MvPolynomial.eval (holomorphicCoord ε y) P‖ * ‖realVac y‖ := by
-      simp [← mul_assoc]
-    _ ≤ Real.exp ‖y‖ ^ N * (|C| * Real.exp (k * ‖holomorphicCoord ε y‖)) * ‖realVac y‖ := by
-      grw [h_eval, add_comm, add_one_le_exp]
-    _ = |C| * (Real.exp ((N + k) * ‖y‖) * ‖realVac y‖) := by
-      simp only [norm_holomorphicCoord, add_mul, Real.exp_add, Real.exp_natCast_mul]
-      ring
+  have h_measure : TauCeti.Fock.measure ι = normalizedVolume ι := by
+    rw [TauCeti.Fock.measure_def, normalizedVolume, ← Measure.coe_nnreal_smul,
+      ← ENNReal.ofReal_coe_nnreal]
+    congr 2
+    simp
+  have h_poly (y : ι → ℂ) : TauCeti.Fock.polyVector ε P y = polyVector ε P y := by
+    have h_coord : TauCeti.Fock.holomorphicCoord ε y = holomorphicCoord ε y := by
+      funext i
+      simp [holomorphicCoord_eq, TauCeti.Fock.holomorphicCoord_apply, Complex.star_def]
+    rw [TauCeti.Fock.polyVector_apply, polyVector_apply, h_coord,
+      TauCeti.Fock.gaussian_eq_exp_star_dotProduct]
+    rfl
+  simpa only [TauCeti.Fock.moment_eq_lintegral_ofReal, fockMoment_eq, h_measure, h_poly] using
+    (TauCeti.Fock.hasFiniteMoments_polyVector (ε := ε) P).moment_ne_top N
 
 /-- A polynomial times the Gaussian is a Schwartz vector. -/
 lemma isSchwartzVector_polyVector (P : MvPolynomial ι ℂ) :
     Exchange.IsSchwartzVector (polyVector ε P) :=
   fun N ↦ fockMoment_polyVector_ne_top N P
 
+/-- The vacuum vector is a Schwartz vector (all of its Fock moments are finite). -/
 lemma isSchwartzVector_vacVector : Exchange.IsSchwartzVector (vacVector : fockSpace ε) := by
   simpa only [polyVector_one] using isSchwartzVector_polyVector (ε := ε) 1
 
@@ -218,12 +220,13 @@ lemma lintegral_fockMoment_smul_le {κ : Type*} [Fintype κ] [DecidableEq κ] {�
 /-! ### Approximation by polynomial vectors -/
 
 omit [DecidableEq ι] in
-/-- For reals s, t ≥ 0 and u in ℂ^ι with s ≤ (‖u‖ + 1)t, where ‖u‖ is the sup norm, the
-Gaussian absorbs the factor: s^N · ‖realVac u‖ ≤ exp(N²) · t^N, where
+/-- For real numbers `s, t` and `u` in ℂ^ι with `0 ≤ s ≤ (‖u‖ + 1)t`, where ‖u‖ is the sup
+norm, the Gaussian absorbs the factor: s^N · ‖realVac u‖ ≤ exp(N²) · t^N, where
 ‖realVac u‖ = exp(−Σ |u_i|² / 2). -/
-lemma pow_mul_realVac_le {s t : ℝ} {u : ι → ℂ} (h_le_mul : s ≤ (‖u‖ + 1) * t) (hs_nonneg : 0 ≤ s)
-    (ht_nonneg : 0 ≤ t) :
+lemma pow_mul_realVac_le {s t : ℝ} {u : ι → ℂ} (h_le_mul : s ≤ (‖u‖ + 1) * t) (hs_nonneg : 0 ≤ s) :
     s ^ N * ‖realVac u‖ ≤ Real.exp (N ^ 2) * t ^ N := by
+  have ht_nonneg : 0 ≤ t :=
+    nonneg_of_mul_nonneg_right (hs_nonneg.trans h_le_mul) (by positivity)
   -- Use `‖u‖ + 1 ≤ exp ‖u‖`; the exponents compare because `‖u‖ ^ 2 ≤ (star u ⬝ᵥ u).re`.
   have h_exp : -(Star.star u ⬝ᵥ u).re / 2 + N * ‖u‖ ≤ N ^ 2 := by
     nlinarith only [norm_sq_le_re_star_dotProduct_self u]
@@ -259,7 +262,7 @@ lemma pow_mul_realVac_mul_realVac_mul_exp_le (y w : ι → ℂ) :
     have h_norm_w_le : ‖w‖ ≤ ‖y‖ + ‖u‖ := by
       simpa [u, Pi.norm_def, ← ofReal_sub] using norm_le_insert (‖y ·‖) (‖w ·‖)
     nlinarith [norm_nonneg y, norm_nonneg u]
-  grw [h_sq, pow_mul_realVac_le N h_tri (by positivity) (by positivity)]
+  grw [h_sq, pow_mul_realVac_le N h_tri (by positivity)]
 
 /-- The monomial `∏ j, X (p j)` of a word `p : Fin k → ι`. -/
 private noncomputable def prodX {k : ℕ} (p : Fin k → ι) : MvPolynomial ι ℂ := ∏ j, .X (p j)

@@ -56,6 +56,7 @@ first `p` iterates `τ^[i] δ`. Here `τ : M → M` is any map. -/
 @[local simp]
 def twistedNorm (τ : M → M) (p : ℕ) (δ : M) : M := ((List.range p).map fun i ↦ τ^[i] δ).prod
 
+/-- The twisted norm of length `p + 1` is the twisted norm of length `p` times `τ^[p] δ`. -/
 lemma twistedNorm_succ (τ : M → M) (p : ℕ) (δ : M) :
     twistedNorm τ (p + 1) δ = twistedNorm τ p δ * τ^[p] δ := by
   simp [twistedNorm, List.range_add]

@@ -144,6 +144,12 @@ lemma volumeRatio_mul_left {u : 𝔰.G₁} (hu : u ∈ besselU0) (y : 𝔰.G₁)
 @[fun_prop]
 lemma measurable_volumeRatio : Measurable (volumeRatio γ) := by fun_prop [volumeRatio]
 
+/-- The form on the span of the frame is minus the squared modulus of the coefficient of `z`. -/
+lemma RealPlace.frameCols_J₁_gram :
+    𝔰.frameColsᴴ * 𝔰.J₁ * 𝔰.frameCols = diagonal (Pi.single 𝔰.top (-1)) := by
+  rw [conjTranspose_inclMatrix_mul_mul_inclMatrix,
+    middleGram_submatrix_besselFrame, diagonal_single]
+
 /-- For `γ ∈ G₁`, the form `J₁` is negative semidefinite on the span of the frame `γ f`, where
 `f = (e₁, …, e_ϱ, z)` is given by the columns of `frameCols`: for any matrix `a` of coefficients,
 minus the Gram matrix for `J₁` of the columns of `γ f a` is positive semidefinite. -/
@@ -151,12 +157,11 @@ lemma RealPlace.posSemidef_neg_gram_mul_frameCols (γ : 𝔰.G₁) {m : Type}
     (a : Matrix (Fin 𝔰.n) m ℂ) :
     (-((γ.val.val * (𝔰.frameCols * a))ᴴ * 𝔰.J₁ *
       (γ.val.val * (𝔰.frameCols * a)))).PosSemidef := by
-  have h_gram : (𝔰.frameCols * a)ᴴ * 𝔰.J₁ * (𝔰.frameCols * a) =
-      -((𝔰.zColᴴ * 𝔰.frameCols * a)ᴴ * (𝔰.zColᴴ * 𝔰.frameCols * a)) := by
-    simp [J₁_eq, Matrix.mul_sub, Matrix.mul_add, Matrix.mul_assoc, forall_fin_succ',
-      inclMatrix_gram_mul_eq_zero, Matrix.sub_mul]
-  rw [U.gram_invariant, h_gram, neg_neg]
-  exact posSemidef_conjTranspose_mul_self _
+  rw [U.gram_invariant]
+  have h : (-(𝔰.frameColsᴴ * 𝔰.J₁ * 𝔰.frameCols)).PosSemidef := by
+    rw [frameCols_J₁_gram, diagonal_neg, posSemidef_diagonal_iff]
+    intro i; by_cases hi : i = 𝔰.top <;> simp [hi]
+  simpa [Matrix.mul_assoc] using h.conjTranspose_mul_mul_same a
 
 /-- Let `X₀` be the positive definite part of the form `J₁`; its basis vectors are the columns of
 `definiteCols`, so `definiteColsᴴ * Y` holds the coordinates in `X₀` of the columns of `Y`. If
@@ -190,12 +195,6 @@ lemma RealPlace.volumeRatio_eq_norm_det (y : 𝔰.G₁) :
     volumeRatio γ y = ‖(frameLeftInverse y * γ.val.val * 𝔰.frameCols).det‖ := by
   simp [volumeRatio, frameVolume, frameLeftInverse, Matrix.mul_assoc, div_eq_inv_mul]
 
-/-- The form on the span of the frame is minus the squared modulus of the coefficient of `z`. -/
-lemma RealPlace.frameCols_J₁_gram :
-    𝔰.frameColsᴴ * 𝔰.J₁ * 𝔰.frameCols = diagonal (Pi.single 𝔰.top (-1)) := by
-  rw [conjTranspose_inclMatrix_mul_mul_inclMatrix,
-    middleGram_submatrix_besselFrame, diagonal_single]
-
 /-- If the vector `frameCols x = γ frameCols x'` lies in the span of the frame `f` and in the span
 of `γ f`, then its products with the frame `γ f` are `(0, …, 0, -x' top)`. That is,
 `(realFrameGram γ)ᴴ x = Pi.single top (-x' top)`. Here `realFrameGram γ` is the matrix of the
@@ -228,10 +227,8 @@ lemma RealPlace.J₁_mul_one_sub_J₁_mul :
 /-- An element `y` preserves the form `J₁`, so `J₁ (y⁻¹)ᴴ = y J₁`. -/
 lemma RealPlace.J₁_mul_inv_conjTranspose (y : 𝔰.G₁) :
     𝔰.J₁ * y⁻¹.val.valᴴ = y.val.val * 𝔰.J₁ := by
-  calc
-    _ = 𝔰.J₁ * (y⁻¹.val.valᴴ * 𝔰.J₁) * 𝔰.J₁ := by
-      rw [Matrix.mul_assoc, Matrix.mul_assoc, mul_self, Matrix.mul_one]
-    _ = y.val.val * 𝔰.J₁ := by rw [← J₁_mul_coe, ← Matrix.mul_assoc 𝔰.J₁, mul_self, Matrix.one_mul]
+  rw [U.coe_inv mul_self y]
+  simp [isHermitian.eq, ← Matrix.mul_assoc, mul_self]
 
 /-- The columns of `J₁ Bᴴ`, `B = frameLeftInverse y`, are combinations of the columns of
 `y (1 - J₁) frameCols`, which form a basis of the negative space `y V₋`. -/
@@ -399,8 +396,7 @@ theorem RealPlace.IsNegativeBasis.volumeRatio_eq (hi_le : i ≤ 𝔰.ϱ)
   -- dual to the subframe. The shared vectors reduce `det N` to a determinant on the subframe.
   obtain ⟨ζ, hζ, h_flag⟩ : ∃ ζ : ℂ, ζ * star ζ = 1 ∧
       ∀ b : Fin (𝔰.ϱ + 1), j ≤ b.val → PairOccursAt γ ζ 1 b := hγ
-  have hζ_norm : ‖ζ‖ = 1 :=
-    (pow_eq_one_iff_of_nonneg (norm_nonneg ζ) two_ne_zero).1 (by simpa [sq] using congrArg norm hζ)
+  have hζ_norm : ‖ζ‖ = 1 := CStarRing.norm_of_mem_unitary (Unitary.mem_iff_self_mul_star.mpr hζ)
   let incl : Matrix (Fin 𝔰.n) (Fin (i + 1)) ℂ := inclMatrix ℂ (subframeIndex hi_le)
   let N : 𝔰.FrameMatrix := frameLeftInverse y * γ.val.val * 𝔰.frameCols
   let P : Matrix (Fin 𝔰.n) (Fin (i + 1)) ℂ := 𝔰.frameColsᴴ * 𝔰.J₁ * ω
@@ -514,13 +510,12 @@ lemma RealPlace.exists_isTriangularBasis {i : ℕ} {Z : 𝔰.FrameMatrix} (hi_le
   obtain ⟨L, h_triangular, hL⟩ :=
     exists_orthonormal_mul (OrderDual.toDual : Fin (i + 1) → (Fin (i + 1))ᵒᵈ) ⟨_, h_left⟩
   have hL_gram : L.valᴴ * (Wᴴ * W) * L.val = 1 := by
-    simpa only [conjTranspose_mul, Matrix.mul_assoc] using hL
+    rwa [← gram_mul_standard]
   refine ⟨ω₀ * L.val, L.val,
     { J₁_mul := ?_, gram_eq_neg_one := ?_, products_eq := ?_,
       triangular := fun _ _ h ↦ h_triangular h, det_ne_zero := (isUnits_det_units L).ne_zero }⟩
   · rw [← Matrix.mul_assoc y⁻¹.val.val, ← Matrix.mul_assoc, hW, Matrix.neg_mul]
-  · rw [← hL_gram, ← Matrix.neg_mul, ← Matrix.mul_neg, ← h_gram]
-    simp only [conjTranspose_mul, Matrix.mul_assoc]
+  · rw [gram_mul, h_gram, Matrix.mul_neg, Matrix.neg_mul, hL_gram]
   · simp [← Matrix.mul_assoc, h_products]
 
 section TriangularBasis
@@ -568,15 +563,14 @@ lemma norm_dotProduct_J₁_mul_col_le_norm (h : IsTriangularBasis hi y Z ω L)
   have h_orthonormal : Wᴴ * W = 1 := by
     exact neg_inj.mp ((gram_eq_neg_mul_of_J₁_mul h.J₁_mul).symm.trans h.gram_eq_neg_one)
   let w : EuclideanSpace ℂ 𝔰.BesselIndex := .toLp 2 (W.col l)
-  have hw : ‖w‖ = 1 := by
-    have h_inner : inner ℂ w w = 1 := by
-      rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
-      exact (congrFun₂ h_orthonormal l l).trans (one_apply_eq l)
-    rw [norm_eq_sqrt_re_inner (𝕜 := ℂ), h_inner, RCLike.one_re, sqrt_one]
+  have h_cols : Orthonormal ℂ (fun j ↦ WithLp.toLp 2 (W.col j)) := by
+    refine orthonormal_iff_ite.mpr fun j k ↦ ?_
+    rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
+    exact (congrFun₂ h_orthonormal j k).trans Matrix.one_apply
   have h_product : star x.ofLp ⬝ᵥ (𝔰.J₁ * W).col l = -inner ℂ x w := by
     rw [h.J₁_mul, EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm w.ofLp]
     exact dotProduct_neg _ _
-  grw [h_product, norm_neg, norm_inner_le_norm, hw, mul_one]
+  grw [h_product, norm_neg, norm_inner_le_norm, h_cols.norm_eq_one l, mul_one]
 
 /-- If the block of `Z` at the subframe `e₁, …, e_i, z` is invertible, the entry `L a l` of a
 triangular basis is the product for the form `J₁` of the `a`-th vector of the subframe with `ω_l`,
@@ -798,13 +792,12 @@ lemma RealPlace.norm_det_subframeBlock {γ : 𝔰.G₁} {i j : ℕ} {Z : 𝔰.Fr
     obtain rfl : i = j := hij.trans (min_eq_right h_low)
     obtain ⟨x, c, hx, hc, -, h_block_mulVec⟩ :=
       exists_common_vector_of_normOnePairOccursFrom hi_le hZ hγ
-    -- By Cramer's rule, as `c` is `1` at the last index, replacing the last column by the product
-    -- of the block and `c` leaves the determinant unchanged.
+    -- The replacement is a linear combination of the block columns with last coefficient one.
     have h_update :
         ((subframeBlock hi_le Z).updateCol (last i) (Pi.single (last i) (-x 𝔰.top))).det =
           (subframeBlock hi_le Z).det := by
-      rw [← cramer_apply, ← h_block_mulVec, cramer_eq_adjugate_mulVec, mulVec_mulVec, adjugate_mul,
-        smul_mulVec, one_mulVec, Pi.smul_apply, hc, smul_eq_mul, mul_one]
+      simpa only [smul_eq_mul, mul_comm (c _) _, ← mulVec_apply_eq_sum, h_block_mulVec, hc, one_mul]
+        using (subframeBlock hi_le Z).det_updateCol_sum (last i) c
     have h_minor :
         ((subframeBlock hi_le Z).updateCol (last i) (Pi.single (last i) (-x 𝔰.top))).submatrix
           castSucc castSucc = Z.submatrix (castLE hj) (castLE hj) := by
@@ -955,6 +948,61 @@ lemma norm_last_sq_le (h : IsTriangularBasis hi y Z ω L) (hZ : realFrameGram γ
     rw [h_sub, mul_one]
     grw [h.norm_last_le hδ (hij.trans (min_eq_left h_top.le)) hθ, ← h_one_le, mul_one]
 
+/-- The leading `i × i` block of `L : Matrix (Fin (i + 1)) (Fin (i + 1)) ℂ`. -/
+private def leadingBlock (L : Matrix (Fin (i + 1)) (Fin (i + 1)) ℂ) :
+    Matrix (Fin i) (Fin i) ℂ :=
+  L.submatrix castSucc castSucc
+
+/-- The scalar factor `(2 ^ (i + 1) * ‖det L‖² / ‖det Z_block‖) ^ (k + i)` of the Hua majorant. -/
+private noncomputable def majorantConst (hi : i ≤ 𝔰.ϱ) (Z : 𝔰.FrameMatrix)
+    (L : Matrix (Fin (i + 1)) (Fin (i + 1)) ℂ) : ℝ :=
+  (2 ^ (i + 1) * ‖L.det‖ ^ 2 / ‖(subframeBlock hi Z).det‖) ^ (𝔰.k + i)
+
+/-- The Hua majorant on `X₀ ^ i` attached to `(Z, L, G, c)`, given at `A` by
+`majorantConst hi Z L * ‖det (G + Mᴴ M)‖⁻¹ ^ (k + i)` with `M = (leadingBlock L)ᴴ A + c`. -/
+private noncomputable def majorant (hi : i ≤ 𝔰.ϱ) (Z : 𝔰.FrameMatrix)
+    (L : Matrix (Fin (i + 1)) (Fin (i + 1)) ℂ) (G : Matrix 𝔰.κ 𝔰.κ ℂ)
+    (c : Matrix (Fin i) 𝔰.κ ℂ) (A : Fin i → 𝔰.κ → ℂ) : ENNReal :=
+  ENNReal.ofReal (majorantConst hi Z L *
+    ‖(G + ((leadingBlock L)ᴴ * of A + c)ᴴ * ((leadingBlock L)ᴴ * of A + c)).det‖⁻¹ ^ (𝔰.k + i))
+
+/-- The Hua-integral bound for a triangular basis `(ω, L)` at `y ∈ frameBox ρ`: for any positive
+definite `G` with `‖L_last‖² ≤ θ ^ (2 e) ‖det G‖` and any shift `c`, integrating
+`majorant hi Z L G c` over `A : Fin i → 𝔰.κ → ℂ` gives at most
+`(2 ρ²) ^ ((i + 1) i) (2 ^ (i + 1) θ ^ (2 e)) ^ k / ‖det Z_block‖ ^ (k + i)`. -/
+private lemma lintegral_majorant_le (h : IsTriangularBasis hi y Z ω L) {ρ θ : ℝ}
+    (hρ : y ∈ frameBox ρ) (hδ : (subframeBlock hi Z).det ≠ 0) (hk : 7 ≤ 𝔰.k)
+    {G : Matrix 𝔰.κ 𝔰.κ ℂ} (hG : G.PosDef) (c : Matrix (Fin i) 𝔰.κ ℂ) {e : ℕ}
+    (h_last_sq : ‖L (last i) (last i)‖ ^ 2 ≤ θ ^ (2 * e) * ‖G.det‖) :
+    ∫⁻ A : Fin i → 𝔰.κ → ℂ, majorant hi Z L G c A ≤
+      ENNReal.ofReal ((2 * ρ ^ 2) ^ ((i + 1) * i) *
+        (2 ^ (i + 1) * θ ^ (2 * e)) ^ 𝔰.k / ‖(subframeBlock hi Z).det‖ ^ (𝔰.k + i)) := by
+  -- The integral is Hua's; it remains to bound `det L` and the last column.
+  have h_det : ‖L.det‖ = ‖(leadingBlock L).det‖ * ‖L (last i) (last i)‖ :=
+    by simpa [leadingBlock] using h.norm_det_eq_mul_norm_last
+  obtain ⟨hL₁, -⟩ : (leadingBlock L).det ≠ 0 ∧ L (last i) (last i) ≠ 0 := by
+    simpa [h_det] using norm_ne_zero_iff.2 h.det_ne_zero
+  have h_last_ratio : ‖L (last i) (last i)‖ ^ 2 / ‖G.det‖ ≤ θ ^ (2 * e) :=
+    div_le_of_le_mul₀ (norm_nonneg _) ((even_two_mul _).pow_nonneg θ) h_last_sq
+  have h_hua : ∫⁻ A : Fin i → 𝔰.κ → ℂ, majorant hi Z L G c A ≤
+      ENNReal.ofReal (majorantConst hi Z L *
+        (‖(leadingBlock L).det‖⁻¹ ^ (2 * 𝔰.k) * ‖G.det‖⁻¹ ^ 𝔰.k)) := by
+    have hL₁_star : (leadingBlock L)ᴴ.det ≠ 0 := by simpa using hL₁
+    simpa [majorant] using lintegral_norm_det_add_inv_pow_le hL₁_star c hG hk
+  refine h_hua.trans (ENNReal.ofReal_le_ofReal ?_)
+  calc
+    _ = (2 ^ (i + 1) * ‖L.det‖ ^ 2) ^ i *
+        (2 ^ (i + 1) * (‖L (last i) (last i)‖ ^ 2 / ‖G.det‖)) ^ 𝔰.k /
+        ‖(subframeBlock hi Z).det‖ ^ (𝔰.k + i) := by
+      simp only [majorantConst, h_det, div_pow, inv_pow, mul_pow]
+      field_simp
+      ring
+    _ ≤ (2 ^ (i + 1) * (ρ ^ (i + 1)) ^ 2) ^ i * (2 ^ (i + 1) * θ ^ (2 * e)) ^ 𝔰.k /
+        ‖(subframeBlock hi Z).det‖ ^ (𝔰.k + i) := by
+      gcongr
+      exact h.norm_det_le hδ hρ
+    _ = _ := by ring
+
 end RealPlace.IsTriangularBasis
 
 /-- **One real place.** Let `y ∈ G₁`, let the vectors `y⁻¹ f_a` have length at most `ρ`, let `y`
@@ -985,43 +1033,17 @@ theorem RealPlace.exists_majorant_volumeRatio_inv_pow (hi_le : i ≤ 𝔰.ϱ) {�
         IsTriangularBasis hi_le y Z ω L :=
     exists_isTriangularBasis hi_le y hδ
   let v₀ : Matrix 𝔰.κ (Fin (i + 1)) ℂ := differenceX₀ hi_le γ₀ Z ω L
-  let L₁ : Matrix (Fin i) (Fin i) ℂ := L.submatrix castSucc castSucc
   let c : Matrix (Fin i) 𝔰.κ ℂ := (v₀.submatrix id castSucc)ᴴ
   let G : Matrix 𝔰.κ 𝔰.κ ℂ := 1 + vecMulVec (v₀.col (last i)) (star (v₀.col (last i)))
-  let C : ℝ := (2 ^ (i + 1) * ‖L.det‖ ^ 2 / ‖(subframeBlock hi_le Z).det‖) ^ (𝔰.k + i)
-  let φ (A : Fin i → 𝔰.κ → ℂ) : ENNReal :=
-    .ofReal (C * ‖(G + (L₁ᴴ * of A + c)ᴴ * (L₁ᴴ * of A + c)).det‖⁻¹ ^ (𝔰.k + i))
   have hG : G.PosDef := PosDef.one.add_posSemidef (posSemidef_vecMulVec_self_star _)
   have h_zero (l : Fin i) : L l.castSucc (last i) = 0 := h.triangular _ _ (castSucc_lt_last l)
-  refine ⟨φ, ?_, ?_, fun γ A hZ hγ h_shift ↦ ENNReal.ofReal_mono ?_⟩
-  · exact (((measurable_det_add_conjTranspose_mul L₁ᴴ c G).norm.inv.pow_const _).const_mul
-      _).ennreal_ofReal
-  · -- The integral is Hua's; it remains to bound `det L` and the last column.
-    have h_det : ‖L.det‖ = ‖L₁.det‖ * ‖L (last i) (last i)‖ := h.norm_det_eq_mul_norm_last
-    obtain ⟨hL₁, -⟩ : L₁.det ≠ 0 ∧ L (last i) (last i) ≠ 0 := by
-      simpa [h_det] using norm_ne_zero_iff.2 h.det_ne_zero
-    have h_last_ratio : ‖L (last i) (last i)‖ ^ 2 / ‖G.det‖ ≤ θ ^ (2 * (j - i)) :=
-      div_le_of_le_mul₀ (norm_nonneg _) ((even_two_mul _).pow_nonneg θ)
-        (h.norm_last_sq_le hZ₀ hγ₀ hj hij hδ hθ)
-    have h_hua : ∫⁻ A, φ A ≤
-        ENNReal.ofReal (C * (‖L₁.det‖⁻¹ ^ (2 * 𝔰.k) * ‖G.det‖⁻¹ ^ 𝔰.k)) := by
-      have hC : 0 ≤ C := by positivity
-      have hL₁_star : L₁ᴴ.det ≠ 0 := by simpa using hL₁
-      simpa [φ] using lintegral_norm_det_add_inv_pow_le hL₁_star c hG hC hk
-    refine h_hua.trans (ENNReal.ofReal_le_ofReal ?_)
-    calc
-      _ = (2 ^ (i + 1) * ‖L.det‖ ^ 2) ^ i *
-          (2 ^ (i + 1) * (‖L (last i) (last i)‖ ^ 2 / ‖G.det‖)) ^ 𝔰.k /
-          ‖(subframeBlock hi_le Z).det‖ ^ (𝔰.k + i) := by
-        simp only [C, h_det, div_pow, inv_pow, mul_pow]
-        field_simp
-        ring
-      _ ≤ (2 ^ (i + 1) * (ρ ^ (i + 1)) ^ 2) ^ i * (2 ^ (i + 1) * θ ^ (2 * (j - i))) ^ 𝔰.k /
-          ‖(subframeBlock hi_le Z).det‖ ^ (𝔰.k + i) := by
-        gcongr
-        exact h.norm_det_le hδ hρ
-      _ = _ := by ring
+  refine ⟨IsTriangularBasis.majorant hi_le Z L G c, ?_,
+    h.lintegral_majorant_le hρ hδ hk hG c (h.norm_last_sq_le hZ₀ hγ₀ hj hij hδ hθ),
+    fun γ A hZ hγ h_shift ↦ ENNReal.ofReal_mono ?_⟩
+  · exact (((measurable_det_add_conjTranspose_mul (IsTriangularBasis.leadingBlock L)ᴴ c
+      G).norm.inv.pow_const _).const_mul _).ennreal_ofReal
   · -- At a translate, `1 + v vᴴ` splits off the last column.
+    let L₁ : Matrix (Fin i) (Fin i) ℂ := IsTriangularBasis.leadingBlock L
     have h_lower : ‖(subframeBlock hi_le Z).det‖ *
         ‖(1 + differenceX₀ hi_le γ Z ω L * (differenceX₀ hi_le γ Z ω L)ᴴ).det‖ ≤
           2 ^ (i + 1) * ‖L.det‖ ^ 2 * volumeRatio γ y :=
@@ -1030,8 +1052,8 @@ theorem RealPlace.exists_majorant_volumeRatio_inv_pow (hi_le : i ≤ 𝔰.ϱ) {�
         G + (L₁ᴴ * of A + c)ᴴ * (L₁ᴴ * of A + c) := by
       rw [differenceX₀_eq_add hi_le hδ h_shift]
       ext a b
-      simp [G, c, L₁, v₀, Matrix.mul_apply, vecMulVec_apply, sum_univ_castSucc, h_zero, add_comm,
-        add_assoc]
+      simp [G, c, L₁, IsTriangularBasis.leadingBlock, v₀, Matrix.mul_apply, vecMulVec_apply,
+        sum_univ_castSucc, h_zero, add_comm, add_assoc]
     rw [h_split] at h_lower
     have h_pos : 0 < ‖(G + (L₁ᴴ * of A + c)ᴴ * (L₁ᴴ * of A + c)).det‖ := norm_pos_iff.2
       (hG.add_posSemidef (posSemidef_conjTranspose_mul_self _)).det_pos.ne'
@@ -1041,7 +1063,7 @@ theorem RealPlace.exists_majorant_volumeRatio_inv_pow (hi_le : i ≤ 𝔰.ϱ) {�
           ‖(G + (L₁ᴴ * of A + c)ᴴ * (L₁ᴴ * of A + c)).det‖⁻¹ := by
       rwa [← div_eq_mul_inv, div_div, inv_eq_one_div, div_le_div_iff₀ h_ratio (by positivity),
         one_mul]
-    rw [← mul_pow]
+    rw [IsTriangularBasis.majorantConst, ← mul_pow]
     gcongr
 
 end LastColumn

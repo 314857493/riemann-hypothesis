@@ -3,6 +3,18 @@
  "packagesDir": ".lake/packages",
  "packages": [
   {
+   "url": "https://github.com/mathlib-initiative/literature-links",
+   "type": "git",
+   "subDir": null,
+   "scope": "",
+   "rev": "330833d6e53fcc9a67e69549fce9b9db908deaf6",
+   "name": "«literature-links»",
+   "manifestFile": "lake-manifest.json",
+   "inputRev": "330833d6e53fcc9a67e69549fce9b9db908deaf6",
+   "inherited": false,
+   "configFile": "lakefile.toml"
+  },
+  {
    "url": "https://github.com/TauCetiProject/TauCeti",
    "type": "git",
    "subDir": null,

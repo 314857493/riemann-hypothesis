@@ -85,6 +85,48 @@ namespace New
 
 open Real Finset Data Module Submodule
 
+/-- Given a finite set `t` of translates whose normalized Poincaré images have dimension at least
+`r` and satisfy `#t * dim(source) * (2 * D.errorUnit) ≤ δ`, together with a spanning set `S` of
+integral source forms whose translates all have squared norm at most `exp B` at every embedding,
+there is a linearly independent family `y : Fin n → D.targetForms` of size `n ≥ r` whose lifts have
+log-covolume at most `n * B` and index at most `δ`. -/
+private lemma exists_independent_targetForms_bounds {P : Parameters} (D : Data P) {B δ r : ℝ}
+    {t : Finset D.chosenGL} {S : Set D.ramifiedSourceForms}
+    (hS_int : S ⊆ D.integralRamified)
+    (hS_norm : ∀ φ ∈ S, ∀ (g : D.chosenGL) (σ : ℂ ≃+* ℂ),
+      (D.Θ 1 (D.normalizedPoincare g φ)).normSqAt σ ≤ exp B)
+    (hS_span : span ℂ S = ⊤)
+    (h_translate_budget : #t * finrank ℂ D.ramifiedSourceForms * (2 * D.errorUnit) ≤ δ)
+    (h_span_dimension : r ≤ finrank ℂ ↥(⨆ g ∈ t, (D.normalizedPoincare g).range)) :
+    ∃ (n : ℕ) (y : Fin n → D.targetForms),
+      LinearIndependent ℂ y ∧
+      r ≤ n ∧
+      D.targetLattice.CovolumeLe y (n * B) ∧
+      D.targetLattice.IndexLe y δ := by
+  -- A + B: take a basis from the images of short source forms under the chosen translates.
+  obtain ⟨n, y, h_indep, h_near_full_rank, h_image_short⟩ : ∃ (n : ℕ) (y : Fin n → D.targetForms),
+      LinearIndependent ℂ y ∧ r ≤ n ∧
+      ∀ i : Fin n, ∃ g ∈ t, y i ∈ D.normalizedPoincare g '' S := by
+    let images : Set D.targetForms := ⋃ g ∈ t, D.normalizedPoincare g '' S
+    have span_eq : span ℂ images = ⨆ g ∈ t, (D.normalizedPoincare g).range := by
+      simp only [images, span_iUnion₂, span_image, hS_span, Submodule.map_top]
+    obtain ⟨y, hy_mem, -, h_indep⟩ := exists_fun_fin_finrank_span_eq ℂ images
+    refine ⟨finrank ℂ (span ℂ images), y, h_indep, by rwa [span_eq], fun i ↦ ?_⟩
+    simpa only [images, Set.mem_iUnion, exists_prop] using hy_mem i
+  -- Covolume: each form has squared length at most `exp B`.
+  have h_covolume_upper : D.targetLattice.CovolumeLe y (n * B) := by
+    refine TwistedLattice.covolumeLe_of_normSqAt_le fun i σ ↦ ?_
+    obtain ⟨g, -, φ, hφ, hφ_eq⟩ := h_image_short i
+    rw [normSqAt_targetLattice, ← hφ_eq]
+    exact hS_norm φ hφ g σ
+  -- Index: each translate in `t` contributes `2 · errorUnit` per dimension of the source.
+  have h_index_upper : D.targetLattice.IndexLe y δ := by
+    have hy_int (i : Fin n) : ∃ g ∈ t, y i ∈ D.normalizedPoincare g '' D.integralRamified := by
+      obtain ⟨g, hg, φ, hφ, hφ_eq⟩ := h_image_short i
+      exact ⟨g, hg, φ, hS_int hφ, hφ_eq⟩
+    exact (D.indexLe_normalizedPoincare t hy_int).mono h_translate_budget
+  exact ⟨n, y, h_indep, h_near_full_rank, h_covolume_upper, h_index_upper⟩
+
 /-- **Main inequality.** For the data `D` we have `m rem ≤ f a log⁵ b`.
 
 The parameters `P` are a multiple `q₀` of `18480` and a prime `d ≡ q₀/2 - 1 mod q₀`. The scales are
@@ -105,34 +147,19 @@ theorem star_inequality {P : Parameters} (D : Data P) :
   let short : Set D.ramifiedSourceForms :=
     {φ ∈ D.integralRamified | ∀ (g : D.chosenGL) (σ : ℂ ≃+* ℂ),
       (D.Θ 1 (D.normalizedPoincare g φ)).normSqAt σ ≤ exp logNormBound}
-  have h_short_span : span ℂ short = ⊤ := D.span_short_integralRamified_eq_top
-  -- A + B: take a basis from the images of short source forms under the chosen translates.
-  obtain ⟨n, y, h_indep, h_near_full_rank, h_image_short⟩ : ∃ (n : ℕ) (y : Fin n → D.targetForms),
-      LinearIndependent ℂ y ∧ (1 - 4 / D.b ^ 2) * D.targetDim ≤ n ∧
-      ∀ i : Fin n, ∃ g ∈ t, y i ∈ D.normalizedPoincare g '' short := by
-    let images : Set D.targetForms := ⋃ g ∈ t, D.normalizedPoincare g '' short
-    have span_eq : span ℂ images = ⨆ g ∈ t, (D.normalizedPoincare g).range := by
-      simp only [images, span_iUnion₂, span_image, h_short_span, Submodule.map_top]
-    obtain ⟨y, hy_mem, -, h_indep⟩ := exists_fun_fin_finrank_span_eq ℂ images
-    refine ⟨finrank ℂ (span ℂ images), y, h_indep, by rwa [span_eq], fun i ↦ ?_⟩
-    simpa only [images, Set.mem_iUnion, exists_prop] using hy_mem i
-  have hn_le : (n : ℝ) ≤ D.targetDim := by simpa using h_indep.fintype_card_le_finrank
-  -- Covolume: each form has squared length at most `exp logNormBound`.
-  have h_covolume_upper : D.targetLattice.CovolumeLe y (n * logNormBound) := by
-    refine TwistedLattice.covolumeLe_of_normSqAt_le fun i σ ↦ ?_
-    obtain ⟨g, -, φ, ⟨-, hφ_short⟩, hφ_eq⟩ := h_image_short i
-    rw [normSqAt_targetLattice, ← hφ_eq]
-    exact hφ_short g σ
-  -- Index: each translate in `t` contributes `2 · errorUnit` per dimension of the source.
   have h_errorUnit_nonneg : 0 ≤ D.errorUnit := (HasLogBound.pos D).le
-  have h_index_upper : D.targetLattice.IndexLe y (D.targetDim * indexBudgetPerDim) := by
-    have hy_int (i : Fin n) : ∃ g ∈ t, y i ∈ D.normalizedPoincare g '' D.integralRamified := by
-      obtain ⟨g, hg, φ, ⟨hφ_int, -⟩, hφ_eq⟩ := h_image_short i
-      exact ⟨g, hg, φ, hφ_int, hφ_eq⟩
-    refine (D.indexLe_normalizedPoincare t hy_int).mono ?_
+  have h_index_budget :
+      #t * finrank ℂ D.ramifiedSourceForms * (2 * D.errorUnit) ≤
+        D.targetDim * indexBudgetPerDim := by
     calc #t * finrank ℂ D.ramifiedSourceForms * (2 * D.errorUnit)
         ≤ 5 * D.targetDim * log (1 + 2 * D.b ^ 2) * (2 * D.errorUnit) := by grw [h_translate_budget]
       _ = D.targetDim * indexBudgetPerDim := by ring
+  obtain ⟨n, y, h_indep, h_near_full_rank, h_covolume_upper, h_index_upper⟩ :=
+    exists_independent_targetForms_bounds D (B := logNormBound)
+      (δ := D.targetDim * indexBudgetPerDim) (r := (1 - 4 / D.b ^ 2) * D.targetDim)
+      (S := short) (fun _ h ↦ h.1) (fun _ h ↦ h.2) D.span_short_integralRamified_eq_top
+      h_index_budget h_span_dimension
+  have hn_le : (n : ℝ) ≤ D.targetDim := by simpa using h_indep.fintype_card_le_finrank
   -- C: apply the lower bound to the same family. The index is counted twice (the two Gram
   -- variables); the nonnegative main amount cancels using `n ≤ targetDim`.
   have h_volume_index_lower :

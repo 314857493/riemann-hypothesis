@@ -29,6 +29,12 @@ name = "TauCeti"
 git = "https://github.com/TauCetiProject/TauCeti"
 rev = "1fb0789b2d6f20cffded6f99a9f4739c45dbb791"
 
+# Added for the export of citations (docs/references.bib): `lake exe export_citations`.
+[[require]]
+name = "literature-links"
+git = "https://github.com/mathlib-initiative/literature-links"
+rev = "330833d6e53fcc9a67e69549fce9b9db908deaf6"
+
 # The rest of this file, up to the next "Added" comment, is unchanged from grh-lean commit 72fead1.
 
 [[lean_lib]]

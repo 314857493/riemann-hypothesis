@@ -378,6 +378,20 @@ lemma norm_padic_eq_prod {p : ℕ} [Fact p.Prime] (h : μ.HasWeight e ψ) (ι : 
     mul_zpow, inv_zpow', h_pos, h_neg]
 
 open scoped Classical in
+/-- For a local idele `locIdele l u` whose component `u` has the valuation of `p`, its image under
+`adeleExtension σ` into `ℂ_[p]` has the same norm as `p` if `placeOfEmb σ = l`, and `1`
+otherwise. -/
+private lemma norm_adeleExtension_locIdele_of_valuation_eq_p {p : ℕ} [Fact p.Prime]
+    (l : FinPlace E) (u : (LocField l)ˣ)
+    (hu : Valued.v (u : LocField l) = Valued.v (p : LocField l)) (σ : E →+* ℂ_[p]) :
+    ‖adeleExtension σ (locIdele l u).val‖ =
+      ‖adeleExtension (F := ℂ_[p]) σ (if placeOfEmb σ = l then p else 1)‖ := by
+  split_ifs with hσ
+  · subst l
+    simpa [↓norm_adeleExtension_eq_iff] using hu
+  · simp [hσ, ↓norm_adeleExtension_eq_iff]
+
+open scoped Classical in
 /-- On a local idele with the valuation of `p`, the norm of the base change is `p` to the
 sum of the weights above `l` minus their sum above its conjugate. This includes an unramified
 uniformizer above `p`. -/
@@ -394,12 +408,8 @@ theorem norm_baseChange_locIdele_of_valuation_eq_p {p : ℕ} [hp : Fact p.Prime]
   -- Only the component at the induced place sees the local element.
   have local_norm (σ : E →+* ℂ_[p]) :
       ‖adeleExtension σ a.val‖ =
-        ‖adeleExtension (F := ℂ_[p]) σ (if placeOfEmb σ = l then p else 1)‖ := by
-    dsimp only [a]
-    split_ifs with hσ
-    · subst l
-      simpa [↓norm_adeleExtension_eq_iff] using hu
-    · simp [hσ, ↓norm_adeleExtension_eq_iff]
+        ‖adeleExtension (F := ℂ_[p]) σ (if placeOfEmb σ = l then p else 1)‖ :=
+    norm_adeleExtension_locIdele_of_valuation_eq_p l u hu σ
   change ‖ι (μ.val (divStar (finIdeleIncl a)) : ℂ)‖ = _
   have arch : ((divStar (finIdeleIncl a) : unitary (𝔸 E)) : 𝔸 E).fst = 1 :=
     (unitary _).one_mem.2

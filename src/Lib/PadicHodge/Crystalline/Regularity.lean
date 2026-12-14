@@ -232,7 +232,11 @@ admissible along `F`, that is, the elements of `Bmax ⊗ T` fixed by `F`-almost 
 
 A form, over `Bmax` and for invariants along `F`, of the statement in Fontaine's admissibility
 formalism that the period module of an admissible representation has a basis of invariant
-elements. -/
+elements.
+
+This is a special case of [Brinon and Conrad, *CMI Summer School notes on p-adic Hodge theory
+(preliminary version)* (Theorem 5.2.1(1), p. 68)][brinon-conrad2009]; [Fontaine, *Représentations
+p-adiques semi-stables* (Exposé III, Proposition 1.4.2, p. 123)][fontaine1994-semistables]. -/
 lemma IsAdmissible.exists_basis (hF : nearOne Γ ≤ F) (h : IsAdmissible ρ F) :
     ∃ s : Set (fixedPeriods ρ Bmax F), ∃ v : Basis s Bmax (Bmax ⊗[ℤ_[p]] T), ∀ i : s,
       v i ∈ fixedPeriods ρ Bmax F := by
@@ -295,7 +299,10 @@ representation `ρ` on `T` is admissible along `F` when the elements of `Bmax �
 equivariant for `F`-almost all `g` (`hf`), then `ρ'` is admissible along `F`.
 
 A form of Fontaine's stability of admissible representations under finite direct sums and
-subrepresentations. -/
+subrepresentations.
+
+This is a special case of [Brinon and Conrad, *CMI Summer School notes on p-adic Hodge theory
+(preliminary version)* (Theorem 5.2.1(2), p. 68)][brinon-conrad2009]. -/
 lemma IsAdmissible.of_jointly_injective : IsAdmissible ρ' F := by
   obtain ⟨Ψ, hΨ⟩ := exists_leftInverse_baseChange f hi
   refine .of_retraction hF hA (fun i ↦ (f i).baseChange Bmax) (fun i ↦ ?_) Ψ hΨ
@@ -443,6 +450,31 @@ lemma baseChange_linearFrob (h' : IsPotentiallyCrystalline ρ') (f : T →ₗ[�
 lemma commute_coeffEnd_linearFrob (a : R) : Commute (coeffEnd R T a) (linearFrob ρ s m) :=
   ext (baseChange_linearFrob h hs h _ (by simp))
 
+/-- Let `ρ`, `ρ'` be potentially crystalline (`h`, `h'`) and let `(toGp s, m)` be a Weil pair
+(`hs`). Let `f : T → T'` be `ℤ_[p]`-linear and semilinear along `φ : R → R'` (`hφ`), and let
+`f ∘ ρ g = ρ' g ∘ f` for all `g` near `1` and for `g = s` (`hf`). Then for every polynomial `Q`
+over `R`, the base change of `f` to `Bmax` intertwines `Q(β)` on `Bmax ⊗ T` with `φ(Q)(β')` on
+`Bmax ⊗ T'`. Here `β` and `β'` are `linearFrob ρ s m` and `linearFrob ρ' s m`, and the coefficients
+act through `coeffEnd`. -/
+private lemma baseChange_eval₂_linearFrob (h' : IsPotentiallyCrystalline ρ')
+    (f : T →ₗ[ℤ_[p]] T') {φ : R →+* R'} (hφ : ∀ (a : R) (x : T), f (a • x) = φ a • f x)
+    (hf : ∀ᶠ g : Γ in nearOne Γ ⊔ pure s, ∀ x : T, f (ρ g x) = ρ' g (f x)) (Q : R[X])
+    (x : Bmax ⊗[ℤ_[p]] T) :
+    f.baseChange Bmax (eval₂ (coeffEnd R T) (linearFrob ρ s m) Q x) =
+      eval₂ (coeffEnd R' T') (linearFrob ρ' s m) (Q.map φ) (f.baseChange Bmax x) := by
+  have h_frob (y : Bmax ⊗[ℤ_[p]] T) :
+      f.baseChange Bmax (linearFrob ρ s m y) = linearFrob ρ' s m (f.baseChange Bmax y) :=
+    baseChange_linearFrob h hs h' f hf y
+  have h_coef (a : R) (y : Bmax ⊗[ℤ_[p]] T) :
+      f.baseChange Bmax (coeffEnd R T a y) = coeffEnd R' T' (φ a) (f.baseChange Bmax y) := by
+    induction y with
+    | tmul r z => simp [hφ]
+    | add y y' hy hy' => simp [hy, hy']
+  induction Q using recOnHorner generalizing x with
+  | M0 => simp
+  | MC Q a _ _ ih => simp [ih, h_coef]
+  | MX Q _ ih => simp [ih, h_frob]
+
 /-- Let `ρ` be potentially crystalline (`h`), `(toGp s, m)` a Weil pair (`hs`), and let `σ` be the
 twist of `ρ` by the power `-d` of the cyclotomic character `χ = cyclotomicGp ∘ toGp` (`hσ`). Then
 the operator `β_{s,m} = linearFrob σ s m` of `σ` equals `p ^ (m d)` times that of `ρ`. -/
@@ -488,21 +520,8 @@ lemma IsKilledBy.of_jointly_injective (h_le : nearOne Γ ⊔ pure s ≤ F)
   -- Each `1 ⊗ f i` intertwines `Q(β)` on `T'` with `φ(Q)(β)` on `S i`.
   have h_comm (i : κ) (Q : R'[X]) (x : Bmax ⊗[ℤ_[p]] T') :
       (f i).baseChange Bmax (eval₂ (coeffEnd R' T') (linearFrob ρ' s m) Q x) =
-        eval₂ (coeffEnd R (S i)) (linearFrob (τ i) s m) (Q.map φ) ((f i).baseChange Bmax x) := by
-    have h_frob (y : Bmax ⊗[ℤ_[p]] T') :
-        (f i).baseChange Bmax (linearFrob ρ' s m y) =
-          linearFrob (τ i) s m ((f i).baseChange Bmax y) :=
-      baseChange_linearFrob h_pcr hs (h_pot i) (f i) (h_le (hf i)) y
-    have h_coef (a : R') (y : Bmax ⊗[ℤ_[p]] T') :
-        (f i).baseChange Bmax (coeffEnd R' T' a y) =
-          coeffEnd R (S i) (φ a) ((f i).baseChange Bmax y) := by
-      induction y with
-      | tmul r z => simp [hφ]
-      | add y y' hy hy' => simp [hy, hy']
-    induction Q using recOnHorner generalizing x with
-    | M0 => simp
-    | MC Q a _ _ ih => simp [ih, h_coef]
-    | MX Q _ ih => simp [ih, h_frob]
+        eval₂ (coeffEnd R (S i)) (linearFrob (τ i) s m) (Q.map φ) ((f i).baseChange Bmax x) :=
+    baseChange_eval₂_linearFrob h_pcr hs (h_pot i) (f i) (hφ i) (h_le (hf i)) Q x
   -- The `1 ⊗ f i` are jointly injective, and `P(β) = 0` on each `S i`.
   obtain ⟨Ψ, hΨ⟩ := exists_leftInverse_baseChange f hi
   refine ⟨h_pcr, ext fun x ↦ hΨ.injective ?_⟩
@@ -514,7 +533,10 @@ the identity. This is the `Bmax`-linear endomorphism of `Bmax ⊗ T` that agrees
 on `Dpcris ρ`.
 
 This is one direction of Fontaine's criterion that a potentially crystalline representation is
-crystalline exactly when inertia acts trivially on its Weil–Deligne representation. -/
+crystalline exactly when inertia acts trivially on its Weil–Deligne representation.
+
+This is a special case of [Fontaine, *Représentations ℓ-adiques potentiellement semi-stables*
+(Exposé VIII, 2.3.3 (c), p. 337)][fontaine1994-potentiellement]. -/
 lemma IsCrystalline.linearFrob_eq_one (h : IsCrystalline ρ) (hs : IsWeilPair (toGp s) 0) :
     linearFrob ρ s 0 = 1 := by
   refine ext_on h fun d hd ↦ ?_
@@ -563,6 +585,15 @@ lemma IsPotentiallyCrystalline.eventually_linearFrob_eq_one [Module.Finite R T] 
 
 include hB_equiv
 
+/-- Pairing with a fixed period in the second variable intertwines the actions along `F`. -/
+lemma baseChangePairing_map_of_mem_fixedPeriods {y : Bmax ⊗[ℤ_[p]] T}
+    (hy : y ∈ fixedPeriods ρ Bmax F) :
+    ∀ᶠ g in F, ∀ x : Bmax ⊗[ℤ_[p]] T'', baseChangePairing B (tensorAction Bmax (toGp g) (σ g) x) y =
+      tensorAction Bmax (toGp g) (ρ' g) (baseChangePairing B x y) := by
+  filter_upwards [hy] with g hg x
+  conv_lhs => rw [← hg]
+  exact baseChangePairing_map B (hB_equiv g) x y (smul_mul' (toGp g))
+
 /-- For `B` equivariant (`hB_equiv`), the base change of `B` to `Bmax` sends a pair of elements
 fixed along `F` to an element fixed along `F`, for the actions `toGp g ⊗ σ g`, `toGp g ⊗ ρ g`,
 `toGp g ⊗ ρ' g` on `Bmax ⊗ T''`, `Bmax ⊗ T`, `Bmax ⊗ T'`. -/
@@ -571,19 +602,18 @@ lemma baseChangePairing_mem_fixedPeriods {x : Bmax ⊗[ℤ_[p]] T''} {y : Bmax �
     y ∈ fixedPeriods ρ Bmax F →
     baseChangePairing B x y ∈ fixedPeriods ρ' Bmax F := by
   intro hx hy
-  filter_upwards [hx, hy] with g x_fix y_fix
-  have h_map : baseChangePairing B (tensorAction Bmax (toGp g) (σ g) x)
-      (tensorAction Bmax (toGp g) (ρ g) y) =
-      tensorAction Bmax (toGp g) (ρ' g) (baseChangePairing B x y) :=
-    baseChangePairing_map B (hB_equiv g) x y (smul_mul' (toGp g))
-  rw [← h_map, x_fix, y_fix]
+  filter_upwards [hx, baseChangePairing_map_of_mem_fixedPeriods B hB_equiv hy] with g hxg h_map
+  simpa only [hxg] using (h_map x).symm
 
 /-- Let `B : T'' → T → T'` be a `ℤ_[p]`-bilinear map, equivariant for `σ`, `ρ`, `ρ'` (`hB_equiv`),
 whose values span `T'` over `ℤ_[p]` (`h_surj`). If `σ` and `ρ` are admissible along `F` (the
 elements of `Bmax ⊗ T''` and `Bmax ⊗ T` fixed along `F` span them over `Bmax`), then so is `ρ'`.
 
 A form of the stability of admissible representations under tensor products and quotients in
-Fontaine's formalism. -/
+Fontaine's formalism.
+
+This is a special case of [Brinon and Conrad, *CMI Summer School notes on p-adic Hodge theory
+(preliminary version)* (Theorem 5.2.1(2), (3), p. 68)][brinon-conrad2009]. -/
 lemma IsAdmissible.of_bilinear (hσ : IsAdmissible σ F) (hρ : IsAdmissible ρ F)
     (h_surj : Surjective (TensorProduct.lift B)) :
     IsAdmissible ρ' F := by
@@ -680,7 +710,10 @@ polynomial that kills `s` on `T` (its value at `linearFrob ρ s 0` vanishes on `
 
 Proves the form of Fontaine's stability of admissible representations under twisted duals that is
 used here, and, for inertia only, of the compatibility of Weil–Deligne representations with duals
-and Tate twists. -/
+and Tate twists.
+
+This is a special case of [Brinon and Conrad, *CMI Summer School notes on p-adic Hodge theory
+(preliminary version)* (Theorem 5.2.1(3), p. 68)][brinon-conrad2009]. -/
 lemma IsAdmissible.of_pairing [Module.Finite R T] [Free.{0} R T]
     (h_adm : IsAdmissible ρ F) (b : T'' ≃ₗ[R] T →ₗ[R] R)
     (h_equiv : ∀ (g : Γ) (x : T'') (y : T), b (σ g x) (ρ g y) = (χ g ^ c).val • b x y) :
@@ -708,13 +741,7 @@ lemma IsAdmissible.of_pairing [Module.Finite R T] [Free.{0} R T]
     refine of_retraction hF (fun _ ↦ adm_char)
       (fun i : Σ l, Fin (n l) ↦ (baseChangePairing B).flip (d i.fst i.snd)) (fun i ↦ ?_)
       (Ψ ∘ₗ pi fun l ↦ ∑ k, a l k • proj ⟨l, k⟩) fun x ↦ ?_
-    · filter_upwards [(d i.fst i.snd).prop] with g hg x
-      have h_map : baseChangePairing B (tensorAction Bmax (toGp g) (σ g) x)
-          (tensorAction Bmax (toGp g) (ρ g) (d i.fst i.snd)) =
-          tensorAction Bmax (toGp g) (charRep R (χ ^ c) g)
-            (baseChangePairing B x (d i.fst i.snd)) :=
-        baseChangePairing_map B (h_equiv g) x (d i.fst i.snd) (smul_mul' (toGp g))
-      rwa [hg] at h_map
+    · exact baseChangePairing_map_of_mem_fixedPeriods B h_equiv (d i.fst i.snd).prop
     · simpa [← hd, LinearMap.pi, ↓h_coef] using hΨ (coeffEnd R _ 1 x)
   exact ⟨hσ, fun _ _ hs h_killed ↦
     isKilledBy_inv_of_pairing c (hσ.mono hF) b h_equiv v hΨ h_coef adm_char hs h_killed⟩

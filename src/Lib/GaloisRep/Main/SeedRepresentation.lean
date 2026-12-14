@@ -266,6 +266,28 @@ lemma New.GaloisRep.isSplitPrimeToDisc_below_of_prime_norm {E : Type} [Field E] 
     star_mul', star_intCast, star_natCast]
   linear_combination (-2 * (c : 𝓞 (QuadField d))) * h_sq
 
+/-- If `r` satisfies `JumpsRelAt r A OccursIn J` and the Hodge–Tate jumps of `decompRep r A` are
+counted by `k`, then every integer `m` in `J` at the embedding induced by `L.e` lies in
+`Set.range k`. -/
+private lemma New.GaloisRep.mem_range_of_jumpsRelAt {ℓ : ℕ} {E : Type} {b : ℕ}
+    [ThePrime ℓ] [PadicIso ℓ] [Field E] [EmbeddedNumberField E]
+    {r : GalRep ℓ E (Fin b)} {A : ValuationSubring Ω} [L : PadicPlaceEmbedding E A ℓ]
+    {J : (E →+* ℂ) → Multiset ℤ} (h_jump : JumpsRelAt r A OccursIn J) {k : Fin b → ℤ}
+    (hk : ∀ n : ℤ,
+      jump (decompRep r A) (IsScalarTower.toAlgHom ℤ_[ℓ] (PadicAlgCl ℓ) ℂ_[ℓ]) n =
+        Multiset.count n (Finset.univ.val.map k))
+    {m : ℤ} (hm : m ∈ J (RingHom.comp ιℓ.symm (L.e.comp (algebraMap E Ω)))) :
+    m ∈ Set.range k := by
+  have h_jump_ne :
+      jump (decompRep r A) (IsScalarTower.toAlgHom ℤ_[ℓ] (PadicAlgCl ℓ) ℂ_[ℓ]) m ≠ 0 := by
+    refine h_jump (L := L) (g := 1) (fun _ ↦ rfl) m ?_
+    -- The embedding that `L` induces through `g = 1` is `ιℓ.symm ∘ L.e ∘ algebraMap E Ω`.
+    convert Multiset.count_ne_zero.mpr hm
+    ext x
+    simp
+  rw [hk m, Multiset.count_ne_zero] at h_jump_ne
+  simpa using h_jump_ne
+
 /-- Rank and characteristic polynomials from a Hodge–Tate frame: if the image of `r` spans the
 diagonal matrices, `P w`, monic of degree `a`, kills `r` along `mostFrobenii E`, and `r` is
 good at the place of `ε` with the free jumps `e i` of `κ` among its jumps, then `r` has rank `a` and
@@ -296,17 +318,8 @@ private lemma New.GaloisRep.card_eq_and_eventually_charpoly_eq_of_hasNoSmallRela
     h_crys.isPotentiallyCrystalline.exists_isHodgeTateFrame (Pi.basisFun ..)
       (IsScalarTower.toAlgHom ..)
   -- Each `e i` is a jump of `κ` at `ε`, hence a jump of `r` at `A`: a weight `k`.
-  have h_weights (i : Fin a) : e i ∈ Set.range k := by
-    have h_jump_ne :
-        jump (decompRep r A) (IsScalarTower.toAlgHom ℤ_[ℓ] (PadicAlgCl ℓ) ℂ_[ℓ]) (e i) ≠ 0 := by
-      refine h_jump (L := chart) (g := 1) (fun _ ↦ rfl) (e i) ?_
-      -- The embedding that `chart` induces through `g = 1` is the one of `ε`.
-      convert Multiset.count_ne_zero.mpr (he_jumps i)
-      ext x
-      simp [chart]
-      rfl -- `chart.e` is `ε` by definition
-    rw [hk (e i), Multiset.count_ne_zero] at h_jump_ne
-    simpa using h_jump_ne
+  have h_weights (i : Fin a) : e i ∈ Set.range k :=
+    mem_range_of_jumpsRelAt h_jump hk (he_jumps i)
   -- Near `1` the entries of `T⁻¹ * r g` are twisted translates of the entries of `T⁻¹`.
   have h_entries : ∀ᶠ g : decompGroup Gal(Ω/E) A in nearOne (decompGroup Gal(Ω/E) A),
       (T⁻¹.val * (r g).val.map (algebraMap ..)).uncurry = fun i : Fin b × Fin b ↦
@@ -451,8 +464,7 @@ lemma New.GaloisRep.centralChar_mem_algHeckeChars_and_charUnramifiedAt {E : Type
     simpa [mem_intGL, ← map_inv, ite_mem, diagonal, star_eq_adeleMap, starRingEnd_apply] using
       h_unit.imp adeleNorm_mem_Ô adeleNorm_mem_Ô
 
-open scoped Classical
-
+open scoped Classical in
 /-- The place `w₁` together with the places `u` of `S` or conjugate to a place of `S` such that
 the conjugate of the place of `QuadField d` below `u` is neither the place below `w₀` nor the
 place below `w'`. The seed construction takes a level that lies exactly in these places and in the
@@ -463,6 +475,7 @@ private noncomputable def New.GaloisRep.levelPlaces {E : Type} [Field E] [Number
   insert w₁ {u ∈ S ∪ S.image star |
     star (u.below (QuadField d)) ∉ [w₀.below (QuadField d), w'.below (QuadField d)]}
 
+open scoped Classical in
 /-- Each place in `insert w₁ S` or its conjugate lies in `levelPlaces d S w₀ w₁ w'`, written out:
 `w₁` together with the places `u` of `S` or conjugate to a place of `S` such that the conjugate
 of the place below `u` is neither the place below `w₀` nor the place below `w'`. The reason: the
@@ -482,9 +495,8 @@ private lemma New.GaloisRep.mem_or_star_mem_insert_filter_of_isSplitPrimeToDisc 
           star (u.below (QuadField d)) ∉ [w₀.below (QuadField d), w'.below (QuadField d)]} ∨
         star w ∈ insert w₁ {u ∈ S ∪ S.image star |
           star (u.below (QuadField d)) ∉ [w₀.below (QuadField d), w'.below (QuadField d)]} := by
-  have mem_below {n : ℕ} (w : FinPlace E) : ↑n ∈ w.1 ↔ ↑n ∈ (w.below (QuadField d)).1 := by simp
   grind [IsSplitPrimeToDisc.isSplit_and_prime_q, natCast_mem_placeOfEmb, below_star,
-    mem_star_place, star_natCast]
+    mem_star_place, star_natCast, FinPlace.natCast_mem_iff_mem_below]
 
 /-- Rational unitary matrices act on a form through its coefficient system. Let `f` be a form of
 weight `κ` on the unitary group, and let `ξ y` be the action of `ȳ` in weight `κ` for unitary `y`
@@ -526,6 +538,7 @@ private lemma New.GaloisRep.comp_algebraMap_eq_of_isSafe {ℓ : ℕ} {E : Type} 
   simpa [← hv_below, ← hs, ← hε, map_star_CM] using
     congrArg (fun z : ℂ ↦ ‖ιℓ z‖ < 1) (RingHom.congr_fun h x).symm
 
+open scoped Classical in
 /-- Galois representations from the cohomology of a PEL model: for PEL data `D` with neat level,
 `D.β = betaK d`, good at the safe places, a safe place `v`, and a multiset `J` of nonnegative
 integers each occurring in weight `ν + 1` for `θ`, some continuous representation satisfies
@@ -565,6 +578,7 @@ private lemma New.GaloisRep.exists_padicRep_of_pel {ℓ : ℕ} {E : Type} {d : �
     exists_model (ThetaNull.nonempty_universalFamily hM_le hR).some h_neat hD_β hD_good ν.succ
   exact X.exists_galois_rep h_neat M iInf₂_le θ J hJ_nonneg hJ_occurs
 
+open scoped Classical in
 /-- The level `𝔑` is prime to the places the local conditions ask for: if `𝔑` lies exactly in the
 places containing `N` and those of `levelPlaces d S w₀ w₁ w'`, `N` is prime to `w₀` and `w'`, and
 `w₁` is split and far from `w'`, `S` and `N`, `w₀ ∈ S`, `w₀` and `w'` lie over places with
@@ -588,10 +602,11 @@ private lemma New.GaloisRep.isSafe_and_mem_of_mem_iff {ℓ : ℕ} {E : Type} {d 
     (∀ᶠ w : FinPlace E in
       pure v ⊔ Filter.principal {w : FinPlace E | w' = w ∧ w' ∉ S ∧ star w' ∉ S}, IsSafe 𝔑 w) ∧
     𝔑 ∉ (star w₀).asIdeal ∧ 𝔑 ∈ w₁.asIdeal ∧ 𝔑 ∉ (star w₁).asIdeal := by
-  have mem_below {n : ℕ} (w : FinPlace E) : ↑n ∈ w.1 ↔ ↑n ∈ (w.below (QuadField d)).1 := by simp
   simp [IsSafe, h𝔑_mem, levelPlaces]
-  grind -ring -linarith [star_star, below_star, mem_star_place, star_natCast]
+  grind -ring -linarith [star_star, below_star, mem_star_place, star_natCast,
+    FinPlace.natCast_mem_iff_mem_below]
 
+open scoped Classical in
 /-- A place `u` of `E` is safe for `𝔑` (`IsSafe`) if the place below it satisfies
 `IsSplitPrimeToDisc`, neither that place nor its conjugate lies below `w₁` or below a place of `S`,
 and it is prime to `N`; here `𝔑` lies exactly in the places that contain `N` and in those of
@@ -606,10 +621,11 @@ private lemma New.GaloisRep.isSafe_of_notMem_image_below {E : Type} {d : ℕ}
       star (u.below (QuadField d)) ∉ (insert w₁ S).image (FinPlace.below (QuadField d)) ∧
       ((N : ℕ) : 𝓞 (QuadField d)) ∉ (u.below (QuadField d)).asIdeal) :
     IsSafe 𝔑 u := by
-  have mem_below {n : ℕ} (w : FinPlace E) : ↑n ∈ w.1 ↔ ↑n ∈ (w.below (QuadField d)).1 := by simp
   simp [IsSafe, h𝔑_mem, levelPlaces]
-  grind -ring -linarith [star_star, below_star, mem_star_place, star_natCast]
+  grind -ring -linarith [star_star, below_star, mem_star_place, star_natCast,
+    FinPlace.natCast_mem_iff_mem_below]
 
+open scoped Classical in
 /-- A place `w` that is safe for `𝔑` (`IsSafe`) lies outside `S`, and so does its conjugate, and
 `𝔑` lies in `w₀`. Here `𝔑` lies exactly in the places that contain `N` and in those of
 `levelPlaces d S w₀ w₁ w'`, each place of `insert w₁ S` or its conjugate lies in that set
@@ -624,6 +640,7 @@ private lemma New.GaloisRep.mem_and_notMem_of_isSafe {E : Type} {d : ℕ}
     (w : FinPlace E) : IsSafe 𝔑 w → 𝔑 ∈ w₀.asIdeal ∧ w ∉ S ∧ star w ∉ S := by
   grind [levelPlaces, IsSafe, star_star, below_star]
 
+open scoped Classical in
 /-- A principal level inside the stabiliser of `f`: if `f` has an open stabiliser and is fixed by
 the integral points trivial at `S ∋ w₀`, and each place of `insert w₁ S` or its conjugate lies in
 `levelPlaces d S w₀ w₁ w'`, then some multiple `𝔑` of `N` lies exactly in the places containing `N`
@@ -691,6 +708,7 @@ private lemma New.GaloisRep.asAlgebraHom_heckeSum_eq_smul {E : Type} {d : ℕ} [
   rw [asAlgebraHom_heckeSum (w, j) hψ_mem.right, h_eig, map_smul, hψ_cen]
   simp [smul_smul]
 
+open scoped Classical in
 /-- Let `ℓ` be a prime with an `ℓ`-adic isomorphism `ιℓ`, `E` a CM field with quadratic subfield
 `QuadField d` and a CM base `Ψ : CMBase E` whose distinguished embedding is `τ₀`, and `D` PEL data
 of nonzero rank `D.rank` with neat level, `D.β = betaK d`, good at every safe place, with a safe
@@ -763,7 +781,7 @@ Frobenius data along `mostFrobenii E`, at `v`, and at `w'` if `w'` and its conju
 `ιℓ (P w)` kills its Frobenius elements. -/
 private lemma New.GaloisRep.exists_padicRep_of_cuspidal_type_at_embedding {ℓ : ℕ} {E : Type}
     {a d : ℕ} [ThePrime ℓ] [PadicIso ℓ] [Field E] [CMType E] [EmbeddedNumberField E]
-    [HasQuadSubfield d E] [HasPrimitiveRoot5040 E]
+    [HasQuadSubfield d E] [HasEnoughRootsOfUnity E 5040]
     (ha : Odd a) {κ : Weight E} {f : Gf E (Fin a) → WeylIndex (Fin a) κ.1 → ℂ}
     (hf : f ∈ (stdSpace E (Fin a)).forms κ) {S : Finset (FinPlace E)}
     {P : FinPlace E → Polynomial ℂ} (hP : IsSphericalOff S f P) {w₀ v : FinPlace E} (hS : w₀ ∈ S)
@@ -890,7 +908,7 @@ let `κ` have `a` free jumps `e i` at `ε` (`HasNoSmallRelations`). Then some co
 conjugate lie outside `S`. -/
 lemma New.GaloisRep.exists_rep_of_cuspidal_type {ℓ : ℕ} {E : Type} {a d : ℕ} [ThePrime ℓ]
     [PadicIso ℓ] [Field E] [CMType E] [EmbeddedNumberField E] [HasQuadSubfield d E]
-    [HasPrimitiveRoot5040 E]
+    [HasEnoughRootsOfUnity E 5040]
     (ha : Odd a) {κ : Weight E} {f : Gf E (Fin a) → WeylIndex (Fin a) κ.1 → ℂ}
     (hf : f ∈ (stdSpace E (Fin a)).forms κ) {S : Finset (FinPlace E)}
     {P : FinPlace E → Polynomial ℂ} (hP : IsSphericalOff S f P) {w₀ v : FinPlace E} (hS : w₀ ∈ S)

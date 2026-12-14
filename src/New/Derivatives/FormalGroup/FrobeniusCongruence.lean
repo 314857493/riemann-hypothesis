@@ -118,9 +118,7 @@ lemma norm_piPrime_le_norm_natCast {n : ℕ} (hn_ne : n ≠ 0) (hn : n < primeNo
     ‖ιₚ (piPrime d p)‖ ≤ ‖(n : ℂ_[p])‖ := by
   have hp : p.Prime := Fact.out
   by_cases h_inert : chiK d p = -1
-  · have hd : p ≠ d := by
-      rintro rfl
-      simp [chiK, ZMod.natCast_self] at h_inert
+  · have hd : p ≠ d := ne_of_chiK_eq_neg_one h_inert
     have hn_lt : n < p ^ 2 := by rwa [primeNorm, ite_eq_left h_inert] at hn
     have h_val : padicValNat p n ≤ 1 := Nat.padicValNat_def ▸
       Nat.le_of_lt_succ ((multiplicity_le_nat_log n).trans_lt (Nat.log_lt_of_lt_pow hn_ne hn_lt))
@@ -162,13 +160,13 @@ lemma exists_rescale_theta_eq_pow_mul_aeval (hp : chiK d p ≠ 1) :
   let f : ℂ → ℂ := fun z ↦ C.θ (piPrime d p * z)
   obtain ⟨R, hR⟩ : ∃ R : Polynomial ℂ, C.IsIntegralEvenExpansion (primeNorm d p) f R := by
     simpa only [f, one_mul] using
-      C.exists_polynomial_of_even_comp_mul h_isog C.theta_mem
-        (fun w ↦ by simpa only [pow_one] using C.norm_theta_le_naiveHeight (p := p) w) C.theta_neg
+      C.exists_polynomial_of_even_comp_mul h_isog C.theta_mem C.isHeightBounded_theta C.theta_neg
   refine ⟨R.map ιₚ, ?_, ?_⟩
   · obtain ⟨k, _⟩ : Odd (primeNorm d p) := odd_primeNorm hp
     have h_deg : 2 * R.natDegree ≤ primeNorm d p := hR.two_mul_natDegree_le
     grind [Polynomial.natDegree_map]
-  · rw [← hR.taylorVia_eq, taylorVia, taylorVia, taylorAtZero_comp_mul, rescale_map]
+  · rw [← hR.taylorVia_eq]
+    exact (taylorVia_comp_mul_rescale (p := p) C.θ (piPrime d p)).symm
 
 /-- Let `d ≡ 7` modulo `8` be a prime and `p` any prime. Then
 `|π_p| |g_n| ≤ 1` for the `n`-th coefficient `g_n` of `g` and `n < q_p`. -/
@@ -234,6 +232,18 @@ private lemma inv_smul_aeval_translatedX_mem_integralSeriesRing
   rw [norm_mul, norm_inv]
   exact inv_mul_le_one_of_le₀ (h_polynomial_coeff i (by grind)) (norm_nonneg π)
 
+/-- If `θ(π_p z) = θ(z) ^ q_p * R(x)` at a non-split prime `p`, then the coefficients of
+`(R - 1)(x)` below degree `q_p` have norm at most `‖π_p‖`. -/
+private lemma norm_coeff_sub_one_aeval_translatedX_le (hp : chiK d p ≠ 1) {R : Polynomial ℂ_[p]}
+    (h_theta_factorization : rescale (ιₚ (piPrime d p)) (taylorVia ιₚ C.θ) =
+      taylorVia ιₚ C.θ ^ primeNorm d p * R.aeval (taylorVia ιₚ C.translatedX))
+    {n : ℕ} (hn : n < primeNorm d p) :
+    ‖coeff n ((R - 1).aeval (taylorVia ιₚ C.translatedX))‖ ≤ ‖ιₚ (piPrime d p)‖ := by
+  rw [map_sub, map_one, ← C.expSubst_smul_negLogTheta_sub_rescale_eq h_theta_factorization]
+  exact norm_coeff_expSubst_sub_one_le (norm_piPrime_le_rpow hp)
+    (constantCoeff_smul_sub_rescale C.constantCoeff_negLogTheta _ _)
+    (fun k hk ↦ C.norm_coeff_smul_negLogTheta_sub_rescale_le hp hk) hn
+
 /-- The Frobenius congruence. Let `d ≡ 7` modulo `8` be a prime and `p` a prime that does not split
 in `ℚ(√-d)`. The Taylor series of `θ` at `0`, mapped by the chosen `ιₚ : ℂ →+* ℂ_[p]`, satisfies
 `θ(π_p z) = θ(z) ^ q_p * (1 + π_p H)` for some `H ∈ 𝒪[[y]]`. -/
@@ -248,11 +258,8 @@ lemma exists_rescale_theta_eq_pow_mul_one_add_smul (hp : chiK d p ≠ 1) :
       rescale π (taylorVia ιₚ C.θ) = taylorVia ιₚ C.θ ^ primeNorm d p * R.aeval x :=
     C.exists_rescale_theta_eq_pow_mul_aeval hp
   -- `R(x) = exp (q g(z) - g(π z))` is `1` modulo `π` below the degree `q`.
-  have h_low_series_coeff (n : ℕ) (hn : n < primeNorm d p) : ‖coeff n ((R - 1).aeval x)‖ ≤ ‖π‖ := by
-    rw [map_sub, map_one, ← C.expSubst_smul_negLogTheta_sub_rescale_eq h_theta_factorization]
-    exact norm_coeff_expSubst_sub_one_le (norm_piPrime_le_rpow hp)
-      (constantCoeff_smul_sub_rescale C.constantCoeff_negLogTheta _ _)
-      (fun k hk ↦ C.norm_coeff_smul_negLogTheta_sub_rescale_le hp hk) hn
+  have h_low_series_coeff (n : ℕ) (hn : n < primeNorm d p) : ‖coeff n ((R - 1).aeval x)‖ ≤ ‖π‖ :=
+    norm_coeff_sub_one_aeval_translatedX_le C hp h_theta_factorization hn
   have h_sub_degree_bound : (R - 1).natDegree ≤ R.natDegree := by simpa using R.natDegree_sub_le 1
   have h_low_degree := (Nat.mul_le_mul_left 2 h_sub_degree_bound).trans_lt h_degree_bound
   refine ⟨π⁻¹ • (R - 1).aeval x,

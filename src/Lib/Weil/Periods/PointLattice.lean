@@ -22,7 +22,7 @@ intersection `Λ'⁻` with `X^⊥` (`New.Grading.latticeMinus`) and a projection
 * `New.Grading.mem_latticeMinus_iff_formFin`, `New.Grading.mem_latticePlus_iff_formFin`: the
   intersection and the projection are dual to each other.
 * `New.Grading.exists_lattice_inclXFin_mul_eq`: lattices of points with the same intersection with
-  `X^⊥` are conjugate under the unitary group of `X`, assuming `[HasPrimitiveRoot5040 E]`.
+  `X^⊥` are conjugate under the unitary group of `X`, assuming `[HasEnoughRootsOfUnity E 5040]`.
 
 Notions from other files:
 * `𝔸f E`, `Ô E`: the finite adeles of the CM field `E` and their subring of integral adeles.
@@ -129,17 +129,14 @@ lemma mulVec_mem_lattice_mul :
 /-- The lattice of `x'` is contained in that of `x` if and only if the change of frame `x⁻¹ * x'`
 is integral, that is, lies in `stdLevel E ι`. -/
 lemma lattice_le_iff : V.lattice x' ≤ V.lattice x ↔ x⁻¹ * x' ∈ stdLevel E ι := by
-  have h_frame : (V.xFin * x.val)⁻¹ = (x⁻¹ * x').val * (V.xFin * x'.val)⁻¹ := by
+  -- Test the inclusion on the columns of the frame of `x'`.
+  have h_prim : IsPrimitiveMatrix (Ô E) ((V.xFin * x'.val)⁻¹.val * (V.xFin * x'.val).val) := by
+    rw [Units.inv_mul]
+    exact isPrimitiveMatrix_iff.2 ⟨1, one_mem _, rfl⟩
+  have h_frame : (V.xFin * x.val)⁻¹ * (V.xFin * x'.val) = (x⁻¹ * x').val := by
     simp [Gf.coe_mul, Gf.coe_inv, mul_assoc]
-  refine ⟨fun h ↦ mem_stdLevel.2 fun i j ↦ ?_, fun h y hy ↦ ?_⟩
-  · -- The column `j` of the frame of `x'` lies in the lattice of `x`.
-    have h_column : (V.xFin * x'.val).val *ᵥ Pi.single j 1 ∈ V.lattice x :=
-      h (mulVec_mem_lattice.2 (single_mem_intVectors j))
-    rw [mem_lattice, mulVec_mulVec, ← Units.val_mul, h_frame, inv_mul_cancel_right,
-      mulVec_single_one] at h_column
-    exact h_column i
-  · rw [mem_lattice, h_frame, Units.val_mul, ← mulVec_mulVec]
-    exact IsIntMatrix.mulVec (mem_stdLevel.1 h) hy
+  rw [lattice, h_prim.preimageLattice_eq_colLattice, mem_stdLevel, ← h_frame, Units.val_mul]
+  exact ⟨fun h i j ↦ h (col_mem_colLattice j) i, fun h ↦ colLattice_le fun j i ↦ h i j⟩
 
 /-- Two points have the same lattice if and only if they differ by an integral unitary matrix. -/
 lemma lattice_eq_iff : V.lattice x = V.lattice x' ↔ x⁻¹ * x' ∈ stdLevel E ι := by
@@ -297,16 +294,15 @@ lemma exists_isPrimitiveMatrix_basis :
   -- The string vectors form a basis `S`. Some invertible `b` makes the coordinates of `S * b` in
   -- the frame of `x` primitive.
   let S : Matrix ι (Fin s) (𝔸f E) := inclMatrix (𝔸f E) fun b ↦ Y.indexEquiv (.inr b)
-  have h_left : Sᵀ * S = 1 :=
-    Matrix.ext fun a b ↦ by simp [S, inclMatrix, Matrix.mul_apply, Matrix.one_apply, eq_comm]
-  have h_proj (y : ι → 𝔸f E) : Y.stringProj y = S *ᵥ Sᵀ *ᵥ y := funext fun i ↦ by
+  have h_left : Sᴴ * S = 1 := inclMatrix_gram_eq_one (by simp)
+  have h_proj (y : ι → 𝔸f E) : Y.stringProj y = S *ᵥ Sᴴ *ᵥ y := funext fun i ↦ by
     obtain ⟨a | a, rfl⟩ := Y.indexEquiv.surjective i <;>
-      simp [S, inclMatrix, mulVec, dotProduct, Matrix.one_apply, stringProj_apply_inl,
-        stringProj_apply_inr]
+      simp [S, apply_ite star, inclMatrix, mulVec, dotProduct, Matrix.one_apply,
+        stringProj_apply_inl, stringProj_apply_inr]
   have h_inv : HasLeftInv ((V.xFin * x.val)⁻¹.val * S) :=
-    ⟨Sᵀ * (V.xFin * x.val).val, by simpa [Matrix.mul_assoc] using h_left⟩
+    ⟨Sᴴ * (V.xFin * x.val).val, by simpa [Matrix.mul_assoc] using h_left⟩
   obtain ⟨b, -, hb⟩ := isValuationPair_Ô.exists_isPrimitiveMatrix_mul h_inv
-  refine ⟨S * b.val, by rwa [← Matrix.mul_assoc], fun y ↦ ⟨fun hy ↦ ⟨(b⁻¹.val * Sᵀ) *ᵥ y,
+  refine ⟨S * b.val, by rwa [← Matrix.mul_assoc], fun y ↦ ⟨fun hy ↦ ⟨(b⁻¹.val * Sᴴ) *ᵥ y,
     by simpa [h_proj, mulVec_mulVec, Matrix.mul_assoc] using hy⟩, fun ⟨c, hc⟩ ↦ hc ▸ by
     simp [h_proj, mulVec_mulVec, ← Matrix.mul_assoc, h_left]⟩⟩
 
@@ -325,11 +321,10 @@ lemma mem_latticePlus_iff_formFin (hz : Y.stringProj z = z) :
   set g : GL ι (𝔸f E) := V.xFin * x.val
   obtain ⟨hB_int : IsIntMatrix (Ô E) (g⁻¹.val * B), L, hL_int : IsIntMatrix (Ô E) L,
     hLB : L * (g⁻¹.val * B) = 1⟩ := hB
-  let J : Matrix ι ι (𝔸f E) := V.J.map (algebraMap E (𝔸f E))
   have h_basis (c : Fin s → 𝔸f E) (w : ι → 𝔸f E) :
-      V.formFin (B *ᵥ c) w = star c ⬝ᵥ (Bᴴ * J) *ᵥ w := by
-    rw [Space.formFin, star_mulVec, ← dotProduct_mulVec, mulVec_mulVec]
-  let t : Fin s → 𝔸f E := (Bᴴ * J) *ᵥ z
+      V.formFin (B *ᵥ c) w = star c ⬝ᵥ (g⁻¹.val * B)ᴴ *ᵥ g⁻¹.val *ᵥ w := by
+    rw [Space.formFin_eq_dotProduct x, mulVec_mulVec, star_mulVec, ← dotProduct_mulVec]
+  let t : Fin s → 𝔸f E := (g⁻¹.val * B)ᴴ *ᵥ g⁻¹.val *ᵥ z
   have ht : t ∈ intVectors (Ô E) (Fin s) := fun j ↦ by
     have h_col : B *ᵥ Pi.single j 1 ∈ Y.latticeMinus x := by
       rw [mem_latticeMinus, Space.mem_lattice, mulVec_mulVec]
@@ -337,14 +332,13 @@ lemma mem_latticePlus_iff_formFin (hz : Y.stringProj z = z) :
     simpa only [h_basis, Pi.star_single, star_one, single_one_dotProduct] using h _ h_col
   let w : ι → 𝔸f E := g.val *ᵥ Lᴴ *ᵥ t
   have hw : w ∈ V.lattice x := Space.mulVec_mem_lattice.2 (hL_int.conjTranspose.mulVec ht)
-  have h_gram : g⁻¹.valᴴ * g⁻¹.val = J := Space.gram_frame_inv x
-  have h_adj : Bᴴ * J * g.val * Lᴴ = 1 :=
-    calc _ = Bᴴ * (g⁻¹.valᴴ * (g⁻¹.val * g.val * Lᴴ)) := by simp only [← h_gram, Matrix.mul_assoc]
-      _ = (L * (g⁻¹.val * B))ᴴ := by simp [Matrix.mul_assoc]
-      _ = 1 := by rw [hLB, conjTranspose_one]
+  have h_coord : g⁻¹.val *ᵥ w = Lᴴ *ᵥ t := by
+    unfold w
+    rw [mulVec_mulVec, Units.inv_mul, one_mulVec]
+  have h_adj : (g⁻¹.val * B)ᴴ * Lᴴ = 1 := by rw [← conjTranspose_mul, hLB, conjTranspose_one]
   have h_products (y : ι → 𝔸f E) (hy : Y.stringProj y = y) : V.formFin y w = V.formFin y z := by
     obtain ⟨c, rfl⟩ := (hB_span y).1 hy
-    rw [h_basis, h_basis, mulVec_mulVec, mulVec_mulVec, h_adj, one_mulVec]
+    rw [h_basis, h_basis, h_coord, mulVec_mulVec, h_adj, one_mulVec]
   exact mem_latticePlus.2 ⟨w, hw, (stringProj_eq_of_formFin_eq h_products).trans hz⟩
 
 /-- Let `Λ'⁻` and `Λ'⁺` be the intersection with `X^⊥` and the projection to `X^⊥` of the lattice
@@ -413,38 +407,54 @@ lemma exists_inclXFin_eq_of_mulVec_eq {g : Gf E ι}
   exact ⟨a, Subtype.ext (mul_left_cancel (mul_right_cancel (b := V.xFin⁻¹) (Units.ext
     ((Y.ratCoordMatrixFin_inclXFin a).trans h_blocks))))⟩
 
+/-- Coordinates of the columns of a matrix `B : Matrix ι (Fin s) (𝔸f E)` in the frame
+`V.xFin * u.val` of `u`. -/
+private noncomputable abbrev frameCoord (V : Space E ι ε) (u : Gf E ι)
+    (B : Matrix ι (Fin s) (𝔸f E)) : Matrix ι (Fin s) (𝔸f E) :=
+  (V.xFin * u.val)⁻¹.val * B
+
+omit [Fintype X] in
+/-- If the columns of `B` span `X^⊥` and `B` is primitive in the frame of `x`, then `B` is also
+primitive in the frame of `x'` whenever `Y.latticeMinus x = Y.latticeMinus x'`. -/
+private lemma isPrimitiveMatrix_frameCoord_of_latticeMinus_eq {B : Matrix ι (Fin s) (𝔸f E)}
+    (hB : IsPrimitiveMatrix (Ô E) (frameCoord V x B))
+    (hB_span : ∀ y : ι → 𝔸f E, Y.stringProj y = y ↔ ∃ c : Fin s → 𝔸f E, B *ᵥ c = y)
+    (h_minus : Y.latticeMinus x = Y.latticeMinus x') :
+    IsPrimitiveMatrix (Ô E) (frameCoord V x' B) := by
+  have h_mem (u : Gf E ι) (c : Fin s → 𝔸f E) :
+      B *ᵥ c ∈ Y.latticeMinus u ↔ frameCoord V u B *ᵥ c ∈ intVectors (Ô E) ι := by
+    change _ ↔ ∀ i : ι, (frameCoord V u B *ᵥ c) i ∈ Ô E
+    simp only [frameCoord, mem_latticeMinus, and_iff_left ((hB_span _).2 ⟨c, rfl⟩),
+      Space.mem_lattice, mulVec_mulVec]
+  obtain ⟨h_left, h_int⟩ := isValuationPair_Ô.isPrimitiveMatrix_iff_mulVec_mem_intVectors.1 hB
+  have h_inv : HasLeftInv (frameCoord V x' B) :=
+    HasLeftInv.mul ⟨_, (V.xFin * x'.val).mul_inv⟩ h_left.of_mul
+  refine isValuationPair_Ô.isPrimitiveMatrix_iff_mulVec_mem_intVectors.2 ⟨h_inv, fun c ↦ ?_⟩
+  rw [← h_mem, ← h_minus, h_mem]
+  exact h_int c
+
 /-- Assume that `E` contains a primitive root of unity of order 5040
-(`[HasPrimitiveRoot5040 E]`). If the lattices of two points have the same intersection with
+(`[HasEnoughRootsOfUnity E 5040]`). If the lattices of two points have the same intersection with
 `X^⊥`, then some finite point `a` of the unitary group of `X`, embedded by `Y.inclXFin` in that of
 `V`, carries one lattice to the other. -/
-lemma exists_lattice_inclXFin_mul_eq [HasPrimitiveRoot5040 E]
+lemma exists_lattice_inclXFin_mul_eq [HasEnoughRootsOfUnity E 5040]
     (h_minus : Y.latticeMinus x = Y.latticeMinus x') :
     ∃ a : Gf E X, V.lattice (Y.inclXFin a * x) = V.lattice x' := by
   -- A basis `B` of `X^⊥` that is primitive for `x` spans the common intersection, so it is
   -- primitive for `x'`. Witt's theorem over `Ô` gives `k` that carries the coordinates of `B` for
   -- `x` to those for `x'`, so `x' * k * x⁻¹` fixes `B`.
   obtain ⟨B, hB, hB_span⟩ := Y.exists_isPrimitiveMatrix_basis x
-  let T (u : Gf E ι) : Matrix ι (Fin s) (𝔸f E) := (V.xFin * u.val)⁻¹.val * B
-  have h_mem (u : Gf E ι) (c : Fin s → 𝔸f E) :
-      B *ᵥ c ∈ Y.latticeMinus u ↔ T u *ᵥ c ∈ intVectors (Ô E) ι := by
-    change _ ↔ ∀ i : ι, (T u *ᵥ c) i ∈ Ô E
-    simp only [T, mem_latticeMinus, and_iff_left ((hB_span _).2 ⟨c, rfl⟩), Space.mem_lattice,
-      mulVec_mulVec]
-  have hB' : IsPrimitiveMatrix (Ô E) (T x') := by
-    obtain ⟨⟨L, hLB : L * T x = 1⟩, h_int⟩ :=
-      isValuationPair_Ô.isPrimitiveMatrix_iff_mulVec_mem_intVectors.1 hB
-    have h_inv : HasLeftInv (T x') := ⟨L * (V.xFin * x.val)⁻¹.val * (V.xFin * x'.val).val,
-      by simpa [T, Matrix.mul_assoc] using hLB⟩
-    refine isValuationPair_Ô.isPrimitiveMatrix_iff_mulVec_mem_intVectors.2 ⟨h_inv, fun c ↦ ?_⟩
-    rw [← h_mem, ← h_minus, h_mem]
-    exact h_int c
-  have h_gram (u : Gf E ι) : (T u)ᴴ * T u = Bᴴ * V.J.map (algebraMap E (𝔸f E)) * B := by
-    simp only [T, ← Space.gram_frame_inv u, conjTranspose_mul, Matrix.mul_assoc]
-  obtain ⟨k, _, hkB⟩ : ∃ k ∈ stdLevel E ι, k.val.val * T x = T x' :=
+  have hB' : IsPrimitiveMatrix (Ô E) (frameCoord V x' B) :=
+    Y.isPrimitiveMatrix_frameCoord_of_latticeMinus_eq hB hB_span h_minus
+  have h_gram (u : Gf E ι) :
+      (frameCoord V u B)ᴴ * frameCoord V u B = Bᴴ * V.J.map (algebraMap E (𝔸f E)) * B := by
+    simp only [frameCoord, ← Space.gram_frame_inv u, conjTranspose_mul, Matrix.mul_assoc]
+  obtain ⟨k, _, hkB⟩ : ∃ k ∈ stdLevel E ι, k.val.val * frameCoord V x B = frameCoord V x' B :=
     witt_Ô hB hB' ((h_gram x).trans (h_gram x').symm)
   have h_fix : V.ratCoordMatrixFin (x' * k * x⁻¹) * B = B :=
-    calc V.ratCoordMatrixFin (x' * k * x⁻¹) * B = (V.xFin * x'.val).val * (k.val.val * T x) := by
-          simp [T, Space.ratCoordMatrixFin, Matrix.mul_assoc]
+    calc V.ratCoordMatrixFin (x' * k * x⁻¹) * B =
+          (V.xFin * x'.val).val * (k.val.val * frameCoord V x B) := by
+          simp [frameCoord, Space.ratCoordMatrixFin, Matrix.mul_assoc]
       _ = B := by rw [hkB, ← Matrix.mul_assoc, Units.mul_inv, Matrix.one_mul]
   obtain ⟨a, ha⟩ : ∃ a : Gf E X, Y.inclXFin a = x' * k * x⁻¹ := by
     refine exists_inclXFin_eq_of_mulVec_eq fun y hy ↦ ?_
