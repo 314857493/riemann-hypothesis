@@ -247,9 +247,7 @@ lemma exists_isDepthStep (hn : n ≠ 0) :
   -- Take `g` with `g z = [ε] ^ p ^ a z` and `g E = E ω`; the unit asked for is `φ ^ a ω`. Taylor's
   -- formula bounds `θ ω - 1`, `lifting_the_exponent` bounds `θ (ω ^ n - 1)`, and cancelling
   -- `θ φ⁻ᵃ zTau ≠ 0` shows that `θ φ⁻ᵃ X` divides `p ^ cost`; `υ` lifts the quotient.
-  obtain ⟨g, hz⟩ : ∃ g : k.subgroup,
-      toGp g.val • k.z.val = WittVector.teichmuller p epsTilt ^ p ^ a * k.z.val :=
-    k.exists_smul_z (p ^ a)
+  obtain ⟨g, hz⟩ := k.exists_smul_z (p ^ a)
   obtain ⟨ω, hω⟩ : ∃ ω : Ainfˣ, k.E.val * ω = toGp g.val • k.E.val :=
     k.associated_smul_E (toGp g.val)
   have h_dvd : k.zTau ∣ ω - 1 := zTau_dvd_sub_one_of_mul_eq_smul_E hω
@@ -269,9 +267,9 @@ lemma exists_isDepthStep (hn : n ≠ 0) :
   refine ⟨g', ω', φ ^ a • υ, X, ?_, fun s ↦ ?_, ?_, ?_⟩
   · rw [val_frobE, smul_phi_pow_comm, hg', ← hω]
     simp [ω', mul_comm]
-  · -- it is enough that `g z ≡ z`, and `[ε] ^ p ^ a = φ ^ a [ε] ≡ 1` modulo `p_a`
+  · -- The image of `[ε]` has order `p ^ a`, so `g` fixes `z` modulo `p_a`.
     have hz_dvd : (k.frobE a).val ∣ toGp g.val • k.z.val - k.z.val := by
-      simp [hz, frobE_dvd_iff, ← iterate_frobEnd_teichmuller, ← phi_pow_smul]
+      simp [hz, frobE_dvd_iff, (isPrimitiveRoot_thetaPhiInv_teichmuller_epsTilt a).pow_eq_one]
     rw [hg']
     exact k.dvd_smul_sub_of_fixesLambda hz_dvd (fixes g).1 s
   · simp [frobE_dvd_iff, hυ, mul_comm]
