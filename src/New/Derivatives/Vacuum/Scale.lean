@@ -94,16 +94,8 @@ lemma norm_periodFactor_mul_daggerForms_le_one {P : Parameters} {s : ℕ} {n : T
       Valued.v (evalAt (placeOfEmb (weightEmbedding ιₚ x.1)) (finiteImage (u j) x.2)) ≤ 1) :
     ‖ιₚ (P.periodFactor s) * daggerForms u j x‖ ≤ 1 := by
   -- The norm in question is that of the coordinate `x.2` of `α⁻¹ y` at the place given by `x.1`.
-  let σ : P.E s →+* ℂ_[p] := weightEmbedding ιₚ x.1
-  have h_int : ‖adeleExtension σ (finiteImage (u j) x.2)‖ ≤ 1 :=
-    (norm_adeleExtension_le_one_iff σ).2 h_integral
-  have h_image : finiteImage (u j) x.2 =
-      ((P.α s)⁻¹).val * algebraMap (P.E s) (𝔸f (P.E s)) (u j x.2) := rfl
-  have h_form : daggerForms u j x = σ (u j x.2) := by
-    rw [daggerForms, dagger, RingHom.comp_apply, RingHom.comp_apply, starRingEnd_apply,
-      starRingEnd_apply, map_star_complex]
-  rw [h_image, map_mul, norm_mul, map_units_inv, norm_inv, adeleExtension_algebraMap] at h_int
-  rwa [norm_mul, norm_iota_periodFactor x.1, h_form]
+  rw [daggerForms, dagger, ← map_mul]
+  exact norm_periodFactor_mul_conj_le_one x.1 ((norm_adeleExtension_le_one_iff _).2 h_integral)
 
 end Parameters
 
