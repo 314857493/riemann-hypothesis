@@ -380,13 +380,11 @@ constant way. -/
 lemma isLocallyConstant_cosetIndicator_factorialIdele [Fintype m] (i : ℕ) :
     IsLocallyConstant fun q : m → 𝔸f E ↦ cosetIndicator S (factorialIdele E i) q := by
   classical
-  refine (IsLocallyConstant.iff_eventually_eq _).2 fun q ↦ ?_
-  have h_near : ∀ᶠ q' : m → 𝔸f E in nhds q, q' - q ∈ factorialBox m S i :=
-    ((isOpen_factorialBox i).preimage (continuous_sub_right q)).mem_nhds (by simp)
-  filter_upwards [h_near] with q' hq'
-  have h_iff (y : m → 𝔸f E) : y - q' ∈ factorialBox m S i ↔ y - q ∈ factorialBox m S i := by
-    rw [← sub_add_sub_cancel y q' q, add_mem_cancel_right hq']
-  simp only [cosetIndicator_factorialIdele, h_iff]
+  have := QuotientAddGroup.discreteTopology (isOpen_factorialBox (m := m) (S := S) i)
+  let f (q : (m → 𝔸f E) ⧸ factorialBox m S i) (y : m → 𝔸f E) : ℂ :=
+    if (y : (m → 𝔸f E) ⧸ factorialBox m S i) = q then 1 else 0
+  simpa only [Function.comp_def, f, QuotientAddGroup.eq_iff_sub_mem, cosetIndicator_factorialIdele]
+    using (IsLocallyConstant.of_discrete f).comp_continuous QuotientAddGroup.continuous_mk
 
 end SmallCosets
 
