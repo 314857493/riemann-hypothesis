@@ -393,14 +393,9 @@ lemma IsMarked.notMem_asIdeal (hQ : p.Coprime ϑ.normQ) (hΛ : D.IsMarked Λ)
     algebraMap (NumberField.RingOfIntegers P.K) (NumberField.RingOfIntegers D.E) D.piMBar ∉
       l.asIdeal ∧
     ↑D.N ∉ l.asIdeal := by
-  obtain ⟨-, -, _⟩ : ¬p ∣ D.M ∧ p ≠ D.N ∧ ¬p ∣ D.M * D.N := hΛ.not_dvd_M_mul_N
   have h_level : ↑ϑ.normQ ∉ l.asIdeal := l.isPrime.notMem_of_isCoprime_of_mem hQ.cast
     (hΛ.natCast_mem_asIdeal hl)
-  -- In the prime `l` above `p` the product `D.M * D.N = D.piM * star D.piM * D.N` is not contained.
-  have h_MN : ↑(D.M * D.N) ∉ l.asIdeal := by rwa [l.natCast_mem_iff_dvd (hΛ.natCast_mem_asIdeal hl)]
-  rw [Nat.cast_mul, ← piM_mul_star, l.isPrime.mul_mem_iff_mem_or_mem,
-    l.isPrime.mul_mem_iff_mem_or_mem, not_or, not_or] at h_MN
-  obtain ⟨⟨h_piM, h_piMBar⟩, h_N⟩ := h_MN
+  obtain ⟨⟨h_piM, h_piMBar⟩, h_N⟩ := hΛ.notMem_piM_and_N hl
   refine ⟨h_level, h_piM, ?_, h_N⟩
   simpa using h_piMBar
 
