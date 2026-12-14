@@ -648,11 +648,11 @@ lemma norm_det_shiftScaling (v : NumberField.InfinitePlace E) :
   simp only [h_entry]
   simp [prod_pow_eq_pow_sum, -Nat.cast_mul]
 
-/-- For an admissible filling datum `S` and `j ≠ 0` with `i = min 𝔰.ϱ j`, the last-column factor
+/-- For a filling datum `S` and `j ≠ 0` with `i = min 𝔰.ϱ j`, the last-column factor
 `2 ^ (i + 1) * θ ^ (2 * (j - 𝔰.ϱ))` (with `θ = S.b ^ (6 * 𝔰.n + 2)`) is at most `(S.b ^ 13) ^ i`:
 `i ≥ 1`, and if `j > 𝔰.ϱ` then `i = 𝔰.ϱ` is large so `2 ^ (i + 1) ≤ b ^ (i - 17)` since
 `2 ^ 2 ≤ b`. -/
-private lemma two_pow_mul_pow_le_b_pow_thirteen [S.IsAdmissible] (hj : j ≠ 0) :
+private lemma two_pow_mul_pow_le_b_pow_thirteen (hj : j ≠ 0) :
     (2 : ℝ) ^ (min 𝔰.ϱ j + 1) * (S.b ^ (6 * 𝔰.n + 2)) ^ (2 * (j - 𝔰.ϱ)) ≤
       (S.b ^ 13) ^ min 𝔰.ϱ j := by
   have h_four : (2 : ℝ) ^ 2 ≤ S.b := by linarith [S.thousand_le_b]
