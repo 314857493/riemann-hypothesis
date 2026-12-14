@@ -474,6 +474,10 @@ lemma taylor_line_eq_subst_jetSeries (hf : f ∈ V.finitePart) (a : ℂ)
   rw [taylorAtZero, PowerSeries.coeff_mk, funext h_line, iteratedDeriv_integral_exp_mul_realVac,
     ← h_jet, mul_div_cancel_left₀ _ (Nat.cast_ne_zero.2 k.factorial_ne_zero)]
 
+private lemma hasSubst_line {σ : Type*} [Fintype σ] (v : σ → ℂ) :
+    HasSubst fun p ↦ linearSeries fun _ : Unit ↦ v p :=
+  hasSubst_of_constantCoeff_zero fun _ ↦ constantCoeff_linearSeries _
+
 /-- For `V : Space E n 1` (all signs `1`), `f` in `V.finitePart` and `a ≠ 0`: if `V.jetSeries a f`,
 the Taylor series at `0` of `z ↦ V.entireTheta f (a • z)`, vanishes, then `f = 0`. -/
 lemma eq_zero_of_jetSeries_eq_zero (hf : f ∈ V.finitePart) {a : ℂ} (ha : a ≠ 0)
@@ -483,7 +487,7 @@ lemma eq_zero_of_jetSeries_eq_zero (hf : f ∈ V.finitePart) {a : ℂ} (ha : a �
   refine eq_zero_of_apply_realVec_eq_zero fun y ↦ ?_
   have h_taylor : taylorAtZero (fun t : ℂ ↦ entireTheta f (a • t • y)) = taylorAtZero 0 := by
     rw [taylor_line_eq_subst_jetSeries hf a y, h_jet,
-      ← coe_substAlgHom (hasSubst_of_constantCoeff_zero (by simp)), map_zero]
+      ← coe_substAlgHom (hasSubst_line y), map_zero]
     exact PowerSeries.ext fun k ↦ by simp [taylorAtZero]
   have h_line : (fun t : ℂ ↦ entireTheta f (a • t • y)) = 0 :=
     eq_of_taylorAtZero_eq (by fun_prop (disch := simp [hf])) differentiable_zero h_taylor
@@ -544,30 +548,25 @@ lemma jetSeries_eq_prod_of_entireTheta_smul (hf : f ∈ V.finitePart) {I : Type*
   -- Two series agree if their restrictions to all lines through `0` agree. On the line spanned
   -- by `v` both sides are the Taylor series of `x ↦ ∏ i, G i (μ i ⬝ᵥ v * x)`.
   refine mvPowerSeries_eq_of_forall_line fun v ↦ ?_
-  let line : MvPowerSeries (InfinitePlace E × n) ℂ →+* PowerSeries ℂ :=
-    (rename fun _ ↦ ()).toRingHom.comp (rescale v)
-  have hX : HasSubst ((X : Unit → PowerSeries ℂ) ∘ fun _ : InfinitePlace E × n ↦ ()) :=
-    hasSubst_of_constantCoeff_zero fun _ ↦ constantCoeff_X _
-  have hXv : HasSubst fun p : InfinitePlace E × n ↦ v p • (PowerSeries.X : PowerSeries ℂ) :=
-    hasSubst_of_constantCoeff_zero fun p ↦ by
-      rw [constantCoeff_smul, PowerSeries.X, constantCoeff_X, smul_zero]
+  let line := substAlgHom (R := ℂ) (hasSubst_line v)
   have h_line (U : MvPowerSeries (InfinitePlace E × n) ℂ) :
-      line U = U.subst fun p ↦ v p • (PowerSeries.X : PowerSeries ℂ) := by
-    rw [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, rename_eq_subst]
-    exact subst_rescale v U hX
+      rename (fun _ ↦ ()) (rescale v U) = line U := by
+    rw [rename_eq_subst, substAlgHom_apply, subst_rescale v U (.X_comp _)]
+    simp only [linearSeries, Fintype.sum_unique]
+    rfl
+  rw [h_line, h_line]
   -- Restricting to the line turns the linear form `μ i` into `(μ i ⬝ᵥ v) • X`.
   have h_factor (i : I) : line ((taylorAtZero (G i)).subst (linearSeries (μ i))) =
       (taylorAtZero (G i)).subst ((μ i ⬝ᵥ v) • (PowerSeries.X : PowerSeries ℂ)) := by
     have h_form : line (linearSeries (μ i)) = (μ i ⬝ᵥ v) • PowerSeries.X := by
-      rw [h_line, linearSeries, ← coe_substAlgHom hXv, map_sum]
-      simp only [map_smul, coe_substAlgHom, subst_X hXv, smul_smul, ← sum_smul, dotProduct]
-    rw [← h_form, h_line, h_line]
-    exact subst_comp_subst_apply (hasSubst_linearSeries (μ i)).const hXv _
+      rw [linearSeries, map_sum]
+      simp only [map_smul, line, substAlgHom_apply, subst_X (hasSubst_line v)]
+      simp only [linearSeries, Fintype.sum_unique, smul_smul, ← sum_smul, dotProduct, PowerSeries.X]
+    rw [← h_form, substAlgHom_apply, substAlgHom_apply]
+    exact subst_comp_subst_apply (hasSubst_linearSeries (μ i)).const (hasSubst_line v) _
   calc line (V.jetSeries c f)
     _ = taylorAtZero fun t : ℂ ↦ entireTheta f (c • t • v) := by
-      rw [h_line, taylor_line_eq_subst_jetSeries hf]
-      congr 1; ext p
-      simp only [linearSeries, Fintype.sum_unique, PowerSeries.X]
+      rw [substAlgHom_apply, taylor_line_eq_subst_jetSeries hf]
     _ = taylorAtZero fun x : ℂ ↦ ∏ i, G i (μ i ⬝ᵥ v * x) := by
       simp only [h_prod, dotProduct_smul, smul_eq_mul, mul_comm]
     _ = line (∏ i, (taylorAtZero (G i)).subst (linearSeries (μ i))) := by
