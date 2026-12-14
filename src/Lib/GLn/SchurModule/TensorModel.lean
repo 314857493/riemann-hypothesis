@@ -4,7 +4,7 @@ public import Aesop.BuiltinRules
 public import Lib.GLn.SchurModule.Basic
 import TauCeti.Order.Hom.Basic
 import Lib.GLn.SchurModule.SchurMatrix
-import Lib.General.LinearAlgebra.MinorProducts
+import TauCeti.LinearAlgebra.ExteriorPower.Plucker
 
 /-!
 # The Weyl module inside the tensors of its diagram
@@ -63,11 +63,11 @@ lemma det_mul_eq_sum_increasing {N h : ℕ}
     (A : Matrix (Fin h) (Fin N) R) (B : Matrix (Fin N) (Fin h) R) :
     (A * B).det =
       ∑ I : IncreasingMap N h, (A.submatrix id I.val).det * (B.submatrix I.val id).det := by
-  -- A set `S` of `h` indices is the same as its increasing enumeration `enumSubset S`.
-  rw [det_mul_eq_sum_minors]
+  -- A set `T` of `h` indices is the same as its increasing enumeration.
+  rw [← submatrix_id_id (A * B), det_submatrix_mul_eq_sum]
   exact Fintype.sum_equiv
     (Set.powersetCard.ofFinEmbEquiv.symm.trans OrderEmbedding.equivSubtypeStrictMono)
-    _ _ fun _ ↦ mul_comm _ _
+    _ _ fun _ ↦ rfl
 
 /-- Rewriting the `h × h` matrix `(s, t) ↦ ∑ a, c s a • X (⟨τ, a⟩, t)` as the product of
 `c.submatrix id (rowEquivFin n τ).symm` (mapped into `MatrixPoly`) and the `rankAt n τ × h` matrix
