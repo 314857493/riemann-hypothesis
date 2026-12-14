@@ -106,7 +106,9 @@ private lemma exists_short_vector_dilation (V : Space E n' t) (g : G E t) :
   let W : Space E n' t := V.move g
   -- The lattice vectors of length below `1` are orthogonal to one another, so they span an
   -- isotropic space.
-  have h_iso := shortLatticeMatrix_isotropic W
+  have h_iso (w : InfinitePlace E) :
+      (shortLatticeMatrix W w)ᴴ * (signMatrix t * shortLatticeMatrix W w) = 0 :=
+    shortLatticeMatrix_isotropic W w
   -- At every place take the dilation by 2 within distance 1 of the identity.
   choose y y_near y_mem using fun w ↦ exists_conj_mem_dilationGroup (h_iso w) 1 zero_le_one
   have y_dil (w : InfinitePlace E) :
