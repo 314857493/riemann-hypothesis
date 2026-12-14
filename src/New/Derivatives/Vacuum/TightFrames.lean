@@ -562,8 +562,7 @@ lemma jetSeries_eq_prod_of_entireTheta_smul (hf : f ∈ V.finitePart) {I : Type*
       rw [h_line, linearSeries, ← coe_substAlgHom hXv, map_sum]
       simp only [map_smul, coe_substAlgHom, subst_X hXv, smul_smul, ← sum_smul, dotProduct]
     rw [← h_form, h_line, h_line]
-    exact subst_comp_subst_apply
-      (hasSubst_of_constantCoeff_zero fun _ ↦ constantCoeff_linearSeries (μ i)) hXv _
+    exact subst_comp_subst_apply (hasSubst_linearSeries (μ i)).const hXv _
   calc line (V.jetSeries c f)
     _ = taylorAtZero fun t : ℂ ↦ entireTheta f (c • t • v) := by
       rw [h_line, taylor_line_eq_subst_jetSeries hf]
