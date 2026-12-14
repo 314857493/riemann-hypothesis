@@ -398,16 +398,15 @@ lemma formsOfLevel_le_levelSpace :
         (stdLevel E n ⊓ trivialOn n ↑((Set.finite_range L).toFinset ∪ D.places)) := by
   -- An integral element trivial at `L` and `D.places` lies in the level, where `D.repOff` is the
   -- plain translation.
-  refine fun f ⟨_, hf_lev⟩ ↦ mem_levelSpace.mpr fun ⟨k, hk⟩ ↦ ?_
-  -- Both facts follow from `hk`.
+  rintro f ⟨_, hf_lev⟩
+  -- For the trivial character both level conditions are fixed-vector conditions.
+  rw [levelSpace_one_eq_invariants] at hf_lev ⊢
+  rintro ⟨k, hk⟩
   have hk_off : k ∈ trivialOn n D.places := by simp_all [trivialOn]
   have hk_lev : k ∈ levelOf L ⊥ := inf_trivialOn_le_levelOf (by simp_all [trivialOn])
-  have h_fix : D.repOff k f = f := by simpa using mem_levelSpace.mp hf_lev ⟨k, hk_lev⟩
-  -- The level acts through the trivial character: the right side is `1 • f`.
   calc
     V.formTranslation κ k f = D.repOff k f := by rw [D.repOff_eq_of_mem_trivialOn k hk_off]
-    _ = f := h_fix
-    _ = _ := by simp
+    _ = f := hf_lev ⟨k, hk_lev⟩
 
 /-! ### Functions on systems as operators -/
 

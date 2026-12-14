@@ -263,9 +263,8 @@ end EvenPartBound
 
 /-- Let the places `w j`, with tame generators `τ j` and elements `φ j`, form a triangle of primes
 for `g₀` up to `ℓ ^ h`, let `ty j = e`, and let `z` be a cocycle with values in `(O/ℓ^ν)(-e)`,
-unramified off `ℓ`, the `w j` and their conjugates, that vanishes on `shaLocalSet ℓ E e`, and let
-the values of `z` at `(conjGal (τ i))⁻¹` and `(conjGal (φ i))⁻¹` be the negatives of those at
-`conjGal (τ i)` and `conjGal (φ i)` for every `i`. If `z` agrees at `τ i` and `(conjGal (τ i))⁻¹`
+unramified off `ℓ`, the `w j` and their conjugates, that vanishes on `shaLocalSet ℓ E e`.
+If `z` agrees at `τ i` and `(conjGal (τ i))⁻¹`
 for `i < j`, and at `φ i` and `(conjGal (φ i))⁻¹` for those `i < j` with `ty i = e`, then
 `ℓ ^ h • z` agrees at `τ j` and `(conjGal (τ j))⁻¹`. -/
 private lemma pow_smul_apply_eq_of_isPrimeTriangle (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h c)
@@ -273,11 +272,13 @@ private lemma pow_smul_apply_eq_of_isPrimeTriangle (h_tri : IsPrimeTriangle ν w
     (hz : z ∈ selmerModule (tateTwist ℓ E O e)
       (placesDividing E ℓ ∪ Set.conjClosure (Set.range w)) ∅ (QuotSpan (ℓ ^ ν : ↑O)))
     (hzL : ∀ g ∈ shaLocalSet ℓ E e, z g = 0)
-    (h_inv : ∀ i, z (conjGal (τ i))⁻¹ = -z (conjGal (τ i)) ∧
-      z (conjGal (φ i))⁻¹ = -z (conjGal (φ i)))
     (h_prev : ∀ i < j, z (τ i) = z (conjGal (τ i))⁻¹ ∧
       (i ∈ ({k : J | (ty k).val = e} : Finset J) → z (φ i) = z (conjGal (φ i))⁻¹)) :
     (ℓ ^ h : ↑O) • z (τ j) = (ℓ ^ h : ↑O) • z (conjGal (τ j))⁻¹ := by
+  have h_inv (i : J) : z (conjGal (τ i))⁻¹ = -z (conjGal (τ i)) ∧
+      z (conjGal (φ i))⁻¹ = -z (conjGal (φ i)) :=
+    apply_withConjInv_false_eq_neg (e := e) h_tri.isTameGeneratorFamily
+      (mem_selmerModule_iff.1 hz).1 i
   -- By `h_inv`, the values of `z` at `τ i` and `(conjGal (τ i))⁻¹` agree exactly when
   -- `z + z ∘ conjGal` kills `τ i`, and likewise for `φ i`; the triangle is then
   -- `IsPrimeTriangle.pow_smul_eq_zero` for the even part `z + z ∘ conjGal`.
@@ -313,7 +314,7 @@ private lemma mem_selmerModule_of_tame_pair_eq_zero
 be a submodule of cocycles in `(O/ℓ^ν)(-e)` unramified off `ℓ`, the `w j` and their conjugates,
 vanishing on `shaLocalSet ℓ E e` and at every `τ j` and `(conjGal (τ j))⁻¹`. Assume that for
 `z ∈ S` the value at `g₀` is killed by `cyclotomicInv g₀ ^ e - 1` whenever `z` is unramified off
-`ℓ`, that `z (conjGal (φ j))⁻¹ = -z (conjGal (φ j))`, and that `z (φ j) = z (conjGal (φ j))⁻¹`
+`ℓ`, and that `z (φ j) = z (conjGal (φ j))⁻¹`
 when `ty j = e`. Then the length of `S` modulo its `ℓ ^ h`-torsion is at most `length O shaOdd`. -/
 private lemma relLength_torsionBy_le_length_shaOdd_of_tame_eq_zero
     (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h c)
@@ -324,7 +325,6 @@ private lemma relLength_torsionBy_le_length_shaOdd_of_tame_eq_zero
     (hS_g₀ : ∀ z ∈ S,
       z ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ) ∅ (QuotSpan (ℓ ^ ν : ↑O)) →
       (cyclotomicInv ℓ E O g₀ ^ e.val - 1) • z g₀ = 0)
-    (hS_inv : ∀ z ∈ S, ∀ j : J, z (conjGal (φ j))⁻¹ = -z (conjGal (φ j)))
     (hS_van : ∀ z ∈ S, (∀ j : J, z (τ j) = 0 ∧ z (conjGal (τ j))⁻¹ = 0) ∧
       ∀ j ∈ ({k : J | (ty k).val = e} : Finset J), z (φ j) = z (conjGal (φ j))⁻¹) :
     relLength S (Submodule.torsionBy O (Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)) (ℓ ^ h)) ≤
@@ -342,7 +342,10 @@ private lemma relLength_torsionBy_le_length_shaOdd_of_tame_eq_zero
     (fun z hz ↦ hS_g₀ z hz (hS_unr z hz)) hS_unr hS_loc fun z hz j hj ↦ ?_
   obtain ⟨-, h_φ⟩ := hS_van z hz
   have h_pair : z (φ j) = z (conjGal (φ j))⁻¹ := h_φ j (by simp [hj])
-  rw [hS_inv z hz j] at h_pair
+  have h_inv : z (conjGal (φ j))⁻¹ = -z (conjGal (φ j)) :=
+    (apply_withConjInv_false_eq_neg (e := e) h_tri.isTameGeneratorFamily
+      (mem_selmerModule_iff.1 (hS_unr z hz)).1 j).2
+  rw [h_inv] at h_pair
   simpa [eq_neg_iff_add_eq_zero] using h_pair
 
 /-- Let the places `w j` off `ℓ`, with tame generators `τ j`, elements `φ j` and monotone exponents
@@ -373,26 +376,22 @@ lemma hasTriangleCost_tateTwist (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h 
         length O (shaOdd ℓ E O e ν) ≤ b) :
     HasTriangleCost Z τ (fun j : J ↦ (conjGal (τ j))⁻¹) φ (fun j : J ↦ (conjGal (φ j))⁻¹)
       {j : J | (ty j).val = e} (ℓ ^ h) b := by
-  -- Take `L = shaLocalSet ℓ E e`. The triangle is `pow_smul_apply_eq_of_isPrimeTriangle`, given
-  -- `h_inv`. Modulo the cocycles vanishing on `L` the cost is at most the local loss, and the rest
+  -- Take `L = shaLocalSet ℓ E e`. The triangle is `pow_smul_apply_eq_of_isPrimeTriangle`.
+  -- Modulo the cocycles vanishing on `L` the cost is at most the local loss, and the rest
   -- costs at most the length of `shaOdd`.
   open Matrix.Module in
   have h_coc {z : Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)} (hz : z ∈ Z) :
       ∀ g g' : Gal(Ω/E), z (g * g') = z g + tateTwist ℓ E O e g • z g' :=
     (mem_selmerModule_iff.1 (hZ_sel hz)).1
-  have h_inv {z : Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)} (hz : z ∈ Z) (j : J) :
-      z (conjGal (τ j))⁻¹ = -z (conjGal (τ j)) ∧ z (conjGal (φ j))⁻¹ = -z (conjGal (φ j)) :=
-    apply_withConjInv_false_eq_neg h_tri.isTameGeneratorFamily (h_coc hz) j
   refine ⟨shaLocalSet ℓ E e, fun j hj z ⟨hz, hzL⟩ h_prev ↦
-    pow_smul_apply_eq_of_isPrimeTriangle h_tri (mem_filter.1 hj).2 (hZ_sel hz) hzL (h_inv hz)
-      h_prev,
+    pow_smul_apply_eq_of_isPrimeTriangle h_tri (mem_filter.1 hj).2 (hZ_sel hz) hzL h_prev,
     fun S hS h_van ↦ h_loss_add_shaOdd.trans' (add_le_add ?_ ?_)⟩
   · -- The loss: a cocycle that obeys the local crystalline relations vanishes on `L`.
     exact relLength_anti_right_of_inf_le fun z hz g hg ↦
       apply_eq_zero_of_mem_obeying_crysRelations (h_coc hz.1) hz.2 hg
   · exact relLength_torsionBy_le_length_shaOdd_of_tame_eq_zero h_tri
       (fun z hz ↦ hZ_sel (hS hz).1) (fun z hz ↦ (hS hz).2)
-      (fun z hz ↦ hZ_g₀ z (hS hz).1) (fun z hz j ↦ (h_inv (hS hz).1 j).2) h_van
+      (fun z hz ↦ hZ_g₀ z (hS hz).1) h_van
 
 end TateTwistSteps
 

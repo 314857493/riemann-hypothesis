@@ -442,37 +442,22 @@ lemma New.Exchange.homSlice_pairWeil_stabilizer_mul {r : m → ℤˣ} {s : n →
   simpa [← hδ, -coe_units_inv, hk, Prod.mk_one_one, rep_apply_apply] using
     D.homSlice_levi Y ν δ 1 1 k x' (pairWeil X Y δ δ (g, h) f)
 
-/-- The spaces `X`, `Y`, `Z` are Hermitian over `E` with Weil data `H`: a splitting Hecke character
-`υ`, whose restriction to the norm-one ideles is `H.upsilonU1`, and a scalar `H.j` of `E` with
-`conj j = -j`. Let the splitting `D` write `X` as the sum of two dual isotropic subspaces of rank
-`#b` and of `Z`, orthogonal to both. (a) The weights `μ τ` are less than the number of positive
-signs of `Z`; `Y` has a positive sign, and `#b` more negative signs than `Z`. (b) `ν` has weight
-`μ`, with any tame part `ψ`, and `δ = ν H.upsilonU1 ^ #b`. (c) `T` is invertible and, at some real
-place, not of the form `-cᴴ c` (`RepresentedBy` fails). (d) The sum over the rational frames of the
-absolute values of the terms of the unfolded theta integral is integrable (`HasIntegrableTerms`).
-The theta integral `thetaIntegral X Y δ δ f` integrates the kernel of `f` over `[U(Y)]`, in the Weil
-representation of `(X, Y)` in which `δ` is the character of `U(1)` for both spaces: the first fixes
-the action of `U(Y)`, the second that of `U(X)`. Then `centerCoeff` at `H.j • T` of this function on
-`U(X)`, its Fourier coefficient along the centre of the unipotent radical of `D`, vanishes at `g`.
--/
-lemma New.Exchange.centreCoeff_eq_zero_of_not_representedBy {r : m → ℤˣ} {ν : AutChar E}
+/-- Let `x` be a rational frame in `Y` whose Gram matrix `xᴴ * Y.J * x` is, at some infinite place,
+not of the form `-cᴴ c` (`RepresentedBy` fails). Under the weight and sign conditions (a) and (b)
+of the next lemma, the integral of `D.thetaTerm Y δ δ f g x` modulo the rational stabiliser of `x`
+vanishes: the mean of the term over a compact subgroup of the adelic stabiliser is an invariant
+functional on Fock space at that place, which is zero. -/
+private lemma integral_thetaTerm_ratStabilizer_eq_zero {r : m → ℤˣ} {ν : AutChar E}
     {X : Space E m r} {s : n → ℤˣ} {Y : Space E n s} {t : a → ℤˣ} {Z : Space E a t}
     {D : X.Splitting Z b} {μ : InfinitePlace E → ℤ} {ψ : (w : FinPlace E) → MulChar (ResField w) ℂ}
-    {δ : AutChar E} {f : 𝒮 (X.hom Y)} {g : G E r} {T : Matrix b b E} [AutChar.HasWeight ν μ ψ]
+    {δ : AutChar E} {f : 𝒮 (X.hom Y)} {g : G E r} (x : Matrix n b E) [AutChar.HasWeight ν μ ψ]
     (i : n) (hμ : ∀ τ : InfinitePlace E, μ τ < negCount (-t)) (hs_pos : s i = 1)
     (h_negCount : Fintype.card b + negCount t = negCount s)
-    (hδ : δ = ν * H.upsilonU1 ^ Fintype.card b) (hT_unit : IsUnit T)
-    (hT_not_neg : ¬RepresentedBy (-1) (T.map toAdele)) (h_int : D.HasIntegrableTerms Y δ δ f g) :
-    D.centerCoeff (H.j • T) (thetaIntegral X Y δ δ f) g = 0 := by
-  -- If no rational frame has Gram matrix `T` the coefficient is an empty sum. Otherwise it is the
-  -- integral of the term of one frame `x` modulo the rational stabiliser of `x`. The mean of the
-  -- term over a compact subgroup `C` of the adelic stabiliser `S` gives an invariant functional
-  -- on Fock space at a place `τ`, which is zero; so the integral vanishes.
-  have h_integral : thetaIntegral X Y δ δ f =
-      fun k ↦ ∫ h, pairTheta X Y δ δ f (k, h) * 1 ∂Y.quotMeasure := funext (by simp [thetaIntegral])
-  rw [h_integral]
-  obtain _ | ⟨x, rfl⟩ := isEmpty_or_nonempty {x : Matrix n b E | xᴴ * Y.J * x = T}
-  · rw [D.centreCoeff_integral_eq_tsum h_int continuous_const T, tsum_empty]
+    (hδ : δ = ν * H.upsilonU1 ^ Fintype.card b)
+    (hx_not_neg : ¬RepresentedBy (-1) ((xᴴ * Y.J * x).map toAdele)) :
+    ∫ h, D.thetaTerm Y δ δ f g x h ∂(Y.ratStabilizer x).quotMeasure = 0 := by
+  -- The mean of the term over a compact subgroup `C` of the adelic stabiliser `S` gives an
+  -- invariant functional on Fock space at a place `τ`, which is zero; so the integral vanishes.
   let x' : Matrix n b (𝔸 E) := Y.x⁻¹.val * x.map toAdele
   let S : Subgroup (G E s) := stabilizer (G E s) x'
   have hS : IsClosed (S : Set (G E s)) :=
@@ -480,11 +465,12 @@ lemma New.Exchange.centreCoeff_eq_zero_of_not_representedBy {r : m → ℤˣ} {�
   have hΓS : Y.ratStabilizer x ≤ S := by
     rintro _ ⟨γ, hγ : (γ : Matrix n n E) * x = x, rfl⟩
     exact (Y.ratMap_mul_toAdele Y γ x).trans (by simp [x', hγ])
-  have h_fixesLeft_one : Y.Γ.FixesLeft fun _ ↦ (1 : ℂ) := by simp
+  have h_fixesLeft : (Y.ratStabilizer x).FixesLeft (D.thetaTerm Y δ δ f g x) := by
+    simpa only [mul_one] using D.fixesLeft_thetaTerm_mul (by simp : Y.Γ.FixesLeft fun _ ↦ (1 : ℂ)) x
   -- a real place `τ` at which the Gram matrix is not negative, and the isometry `u` there
   obtain ⟨τ, hτ⟩ : ∃ τ : InfinitePlace E, ¬∃ c : Matrix b b ℂ,
       cᴴ * signMatrix (-1 : b → ℤˣ) * c = atRealPlace ((xᴴ * Y.J * x).map toAdele) τ :=
-    not_forall.1 hT_not_neg
+    not_forall.1 hx_not_neg
   rw [← gram_at_point_eq_map, ← gram_atRealPlace] at hτ
   obtain ⟨u, hu⟩ := exists_isometry_fock_functional_eq_zero τ (hμ τ) hs_pos h_negCount hτ
   -- `C` is the intersection of `S` with a conjugate of the maximal compact subgroup
@@ -507,16 +493,49 @@ lemma New.Exchange.centreCoeff_eq_zero_of_not_representedBy {r : m → ℤˣ} {�
   have h_scale (k : C) : (haar : Measure S).map (· * (k : S)) = (1 : NNReal) • haar := by
     rw [map_right_mul_eq_modularCharacter_smul_of_regular,
       TauCeti.modularCharacter_eq_one_of_mem_of_isCompact hC k.prop]
+  -- translation by `C` scales the measure by `d = 1`, while the mean is `a = 0` times the term
+  exact integral_quotMeasure_eq_zero_of_mean volume h_fixesLeft (by fun_prop [Splitting.thetaTerm])
+    hΓS κ (translator := fun _ c ↦ (c : S)) (fun _ ↦ measurable_subtypeVal) (d := 1) (a := 0)
+    (h_scale := fun _ ↦ h_scale) zero_ne_one (h_mean := by simpa using h_mean)
+
+/-- The spaces `X`, `Y`, `Z` are Hermitian over `E` with Weil data `H`: a splitting Hecke character
+`υ`, whose restriction to the norm-one ideles is `H.upsilonU1`, and a scalar `H.j` of `E` with
+`conj j = -j`. Let the splitting `D` write `X` as the sum of two dual isotropic subspaces of rank
+`#b` and of `Z`, orthogonal to both. (a) The weights `μ τ` are less than the number of positive
+signs of `Z`; `Y` has a positive sign, and `#b` more negative signs than `Z`. (b) `ν` has weight
+`μ`, with any tame part `ψ`, and `δ = ν H.upsilonU1 ^ #b`. (c) `T` is invertible and, at some real
+place, not of the form `-cᴴ c` (`RepresentedBy` fails). (d) The sum over the rational frames of the
+absolute values of the terms of the unfolded theta integral is integrable (`HasIntegrableTerms`).
+The theta integral `thetaIntegral X Y δ δ f` integrates the kernel of `f` over `[U(Y)]`, in the Weil
+representation of `(X, Y)` in which `δ` is the character of `U(1)` for both spaces: the first fixes
+the action of `U(Y)`, the second that of `U(X)`. Then `centerCoeff` at `H.j • T` of this function on
+`U(X)`, its Fourier coefficient along the centre of the unipotent radical of `D`, vanishes at `g`.
+-/
+lemma New.Exchange.centreCoeff_eq_zero_of_not_representedBy {r : m → ℤˣ} {ν : AutChar E}
+    {X : Space E m r} {s : n → ℤˣ} {Y : Space E n s} {t : a → ℤˣ} {Z : Space E a t}
+    {D : X.Splitting Z b} {μ : InfinitePlace E → ℤ} {ψ : (w : FinPlace E) → MulChar (ResField w) ℂ}
+    {δ : AutChar E} {f : 𝒮 (X.hom Y)} {g : G E r} {T : Matrix b b E} [AutChar.HasWeight ν μ ψ]
+    (i : n) (hμ : ∀ τ : InfinitePlace E, μ τ < negCount (-t)) (hs_pos : s i = 1)
+    (h_negCount : Fintype.card b + negCount t = negCount s)
+    (hδ : δ = ν * H.upsilonU1 ^ Fintype.card b) (hT_unit : IsUnit T)
+    (hT_not_neg : ¬RepresentedBy (-1) (T.map toAdele)) (h_int : D.HasIntegrableTerms Y δ δ f g) :
+    D.centerCoeff (H.j • T) (thetaIntegral X Y δ δ f) g = 0 := by
+  -- If no rational frame has Gram matrix `T` the coefficient is an empty sum. Otherwise it unfolds
+  -- to the integral of the term of one frame `x` modulo the rational stabiliser of `x`, which
+  -- vanishes by `integral_thetaTerm_ratStabilizer_eq_zero`.
+  have h_integral : thetaIntegral X Y δ δ f =
+      fun k ↦ ∫ h, pairTheta X Y δ δ f (k, h) * 1 ∂Y.quotMeasure := funext (by simp [thetaIntegral])
+  rw [h_integral]
+  obtain _ | ⟨x, rfl⟩ := isEmpty_or_nonempty {x : Matrix n b E | xᴴ * Y.J * x = T}
+  · rw [D.centreCoeff_integral_eq_tsum h_int continuous_const T, tsum_empty]
+  have h_fixesLeft_one : Y.Γ.FixesLeft fun _ ↦ (1 : ℂ) := by simp
   -- unfolding: the coefficient is the integral of the term modulo the rational stabiliser
   have h_unfold : D.centerCoeff (H.j • (xᴴ * Y.J * x))
         (fun k ↦ ∫ h, pairTheta X Y δ δ f (k, h) * 1 ∂Y.quotMeasure) g =
       ∫ h, D.thetaTerm Y δ δ f g x h * 1 ∂(Y.ratStabilizer x).quotMeasure :=
     (D.centreCoeff_eq_integral_ratStabilizer h_int continuous_const h_fixesLeft_one hT_unit).right
   rw [h_unfold]
-  -- translation by `C` scales the measure by `d = 1`, while the mean is `a = 0` times the term
-  exact integral_quotMeasure_eq_zero_of_mean volume
-    (D.fixesLeft_thetaTerm_mul h_fixesLeft_one x) (by fun_prop [Splitting.thetaTerm]) hΓS κ
-    (translator := fun _ c ↦ (c : S)) (fun _ ↦ measurable_subtypeVal) (d := 1) (a := 0)
-    (h_scale := fun _ ↦ h_scale) zero_ne_one (h_mean := by simpa using h_mean)
+  simpa only [mul_one] using
+    integral_thetaTerm_ratStabilizer_eq_zero x i hμ hs_pos h_negCount hδ hT_not_neg
 
 end NonnegativeVanishing
