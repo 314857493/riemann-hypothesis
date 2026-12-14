@@ -331,15 +331,11 @@ private lemma principalMinor_one_sub_lowerMask_mul_mul (hl : l.HasGap h) (Z g : 
 `A - blockDiagPart ε A` of any matrix vanishes. -/
 private lemma trace_mul_sub_blockDiagPart_eq_zero {Z A : Matrix n n ℂ} (hZ : Z ∈ blockDiagAlg ε) :
     (Z * (A - blockDiagPart ε A)).trace = 0 := by
-  have hcomm : Z * signMatrix ε = signMatrix ε * Z := (mem_blockDiagAlg_iff_commute.1 hZ).eq.symm
-  have h_tr : (Z * (signMatrix ε * (A * signMatrix ε))).trace = (Z * A).trace := by
-    calc (Z * (signMatrix ε * (A * signMatrix ε))).trace
-        = (signMatrix ε * (Z * A * signMatrix ε)).trace := by simp [← mul_assoc, hcomm]
-      _ = (Z * A * (signMatrix ε * signMatrix ε)).trace := by
-          rw [trace_mul_comm (signMatrix ε), mul_assoc]
-      _ = (Z * A).trace := by rw [signMatrix_mul_self, mul_one]
-  simp [blockDiagPart_eq, mul_sub, h_tr]
-  ring
+  have h_tr : (Z * blockDiagPart ε A).trace = (Z * A).trace := by
+    calc (Z * blockDiagPart ε A).trace
+        = (blockDiagPart ε (Z * A)).trace := by rw [blockDiagPart_mul_left hZ]
+      _ = (Z * A).trace := by simp [trace, blockDiagPart]
+  rw [mul_sub, trace_sub, h_tr, sub_self]
 
 /-- For `g ∈ USign ε` with `‖g - 1‖ ≤ 1 / 2` and `A = [coordProj p, g - 1]`, the quadratic trace
 combination `(tr (A ^ 2) - 2 tr ((A - blockDiagPart ε A) ^ 2)) / 4` equals `‖A‖ ^ 2 / 4` up to
