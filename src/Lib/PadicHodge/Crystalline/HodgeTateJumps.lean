@@ -558,12 +558,6 @@ lemma jump_baseChange {φ : R →ₐ[ℤ_[p]] R'} (f : T →ₛₗ[toRingHom φ]
     (fun r ↦ (eventually_nearOne_apply_eq Γ (δ r)).mono fun g hg ↦ by simp [hδ, hg])
     fun x ↦ hf.mono fun g hg ↦ hg x
 
-/-- The `p`-adic cyclotomic twist in Tau Ceti agrees with scalar multiplication by `χ g ^ k`. -/
-private lemma twist_eq_algebraMap_chi (k : ℤ) (g : Γ) :
-    PadicComplex.twist k (toGp g).toRingEquiv = algebraMap ℤ_[p] ℂ_[p] (χ g ^ k).val := by
-  simp [PadicComplex.twist_def, IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] ℂ_[p], χ, cyclotomicGp,
-    cyclotomicChar]
-
 /-- If ρ'(g) = a(g)ρ(g) with scalars a(g) in R, and some nonzero y in C_p has γ(a(g))y = χ(g)^(−v)·g
 y near 1, then the multiplicity of the jump u+v of ρ' at γ equals that of u for ρ. -/
 lemma jump_twist_of_period (a : Γ → R) {v : ℤ} {y : ℂ_[p]} (hy : y ≠ 0)
