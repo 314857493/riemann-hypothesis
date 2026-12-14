@@ -91,15 +91,15 @@ lemma lintegral_encard_rat_points {S : Set (n → 𝔸 E)} (hS : MeasurableSet S
   exact_mod_cast encard_congr e.subtypeEquivOfSubtype.symm
 
 omit [DecidableEq n] in
-/-- The box of radius `r`, the adelic vectors with all entries of absolute value below `r` at the
-`f = numInfPlaces E` infinite places and integral at the finite places, has volume
+/-- For `0 ≤ r`, the box of adelic vectors with entries of absolute value below `r` at the
+`f = numInfPlaces E` infinite places and integral at the finite places has volume
 `((r ^ 2 * π * (2 / rd)) ^ f) ^ card n`, where `rd = rootDiscr E` is the root discriminant. -/
-lemma volume_pi_ball_prod_integral {r : ℝ} (hr : 0 < r) :
+lemma volume_pi_ball_prod_integral {r : ℝ} (hr : 0 ≤ r) :
     volume (univ.pi fun _ : n ↦ (ball 0 r ×ˢ Ô E : Set (𝔸 E))) = ENNReal.ofReal
       (((r ^ 2 * Real.pi * (2 / rootDiscr E)) ^ Core.numInfPlaces E) ^ card n) := by
   have h_inf : volume (ball (0 : InfinitePlace E → ℂ) r) =
       ENNReal.ofReal (r ^ 2 * Real.pi) ^ Core.numInfPlaces E := by
-    simp [volume_pi, ball_pi _ hr, ofReal_mul (sq_nonneg r), ofReal_pow hr.le, ← NNReal.coe_real_pi]
+    simp [volume_pi, ball_pi' _ r, ofReal_mul (sq_nonneg r), ofReal_pow hr, ← NNReal.coe_real_pi]
   have h_entry : volume (ball 0 r ×ˢ Ô E : Set (𝔸 E)) =
       ENNReal.ofReal ((r ^ 2 * Real.pi * (2 / rootDiscr E)) ^ Core.numInfPlaces E) := by
     rw [volume_eq_prod, prod_prod, h_inf, volume_Ô, mul_pow (r ^ 2 * Real.pi), ← inv_div, inv_pow,

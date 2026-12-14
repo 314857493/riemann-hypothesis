@@ -413,8 +413,8 @@ private noncomputable def basisCoordMatrix (S : Space E n s) (g : G E s) (c : GL
 /-- Moderate growth and short pairs give rapid decay. If the theta kernel at `(g, k)` grows at most
 like `(ρ * H) ^ A` and, once `H > 2`, there are short pairs of length product `Z ρ (2 / H)`, then
 the kernel times `H ^ N` is at most a moment of `v` of order `N + A` times `ρ ^ (N + 2 A)`. -/
-private lemma pairTheta_decay_of_exists_isShortPair {p q : Type} [Fintype p] [DecidableEq p]
-    [Fintype q] [DecidableEq q] (S : Space E n s) (T : Space E n' s') (a b : AutChar E)
+private lemma pairTheta_decay_of_exists_isShortPair
+    (S : Space E n s) (T : Space E n' s') (a b : AutChar E)
     {P : Set (FinPlace E)} (hP : Set.IsConjDisjoint P) {Ψ : (n' × n → 𝔸f E) → ℂ}
     (hΨ : IsSchwartzBruhat P Ψ)
     {ρ H : G E s → G E s' → ℝ} (hρ : ∀ g k, 1 ≤ ρ g k) (hH : ∀ g k, 0 < H g k)
