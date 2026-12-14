@@ -377,7 +377,6 @@ private lemma evalCols_unitary_translate_eq (j : m ⊕ l ≃ n) (e : p ⊕ a ≃
           ∑ i : a, (u τ).val.val i r • X (τ, i, k)) (restrictFrameTorusCols j e P)) =
       ℓ (polyVector _ (scaledFramePoly j e P 0)) *
         ∏ τ : InfinitePlace E, (u τ).val.val.det ^ card (ι τ) := by
-  classical
   rw [← hℓ u]
   have h_det : ∏ τ, (u τ : Matrix a a ℂ).det ^ card (ι τ) ≠ 0 :=
     prod_ne_zero_iff.2 fun τ _ ↦ pow_ne_zero _ (GeneralLinearGroup.det_ne_zero _)
