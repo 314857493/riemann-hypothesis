@@ -227,17 +227,18 @@ private lemma pow_smul_apply_eq_zero_of_comp_conjGal_eq
 Galois group such that a cocycle unramified off `ℓ` that vanishes at them and at `g₀` is zero; and
 at each test point twice the value of an even class of exponent `e` unramified off `ℓ`
 (`evenClasses`) is its value at some `φ j` with `ty j = e`. Let `0 < e < t`, and let `S` be a module
-of cocycles for `O(-e)` modulo `ℓ^ν`, unramified off `ℓ` and zero on `shaLocalSet ℓ E e`, whose
-values at `g₀` are killed by `cyclotomicInv g₀ ^ e - 1` and whose even parts vanish at the `φ j`
-with `ty j = e`. Then the length of `S` modulo its `ℓ^h`-torsion (`relLength`) is at most that of
-`shaOdd`, the cocycles with the same local conditions that change sign under `conjGal`. -/
+of cocycles for `O(-e)` modulo `ℓ^ν`, unramified off `ℓ` and zero on `shaLocalSet ℓ E e`. For each
+`z ∈ S` fixed by `conjGal`, suppose its value at `g₀` is killed by `cyclotomicInv g₀ ^ e - 1`
+and `z + z ∘ conjGal` vanishes at the `φ j` with `ty j = e`. Then the length of `S` modulo its
+`ℓ^h`-torsion is at most the length of `shaOdd`, the cocycles with those local conditions that
+change sign under `conjGal`. -/
 lemma relLength_torsionBy_le_length_shaOdd
     {S : Submodule O (Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O))}
-    (hS_g₀ : ∀ z ∈ S, (cyclotomicInv ℓ E O g₀ ^ e.val - 1) • z g₀ = 0)
+    (hS_g₀ : ∀ z ∈ S, z ∘ conjGal = z → (cyclotomicInv ℓ E O g₀ ^ e.val - 1) • z g₀ = 0)
     (hS_unr : ∀ z ∈ S, z ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ) ∅
       (QuotSpan (ℓ ^ ν : ↑O)))
     (hS_loc : ∀ z ∈ S, ∀ g ∈ shaLocalSet ℓ E e, z g = 0)
-    (hS_φ : ∀ z ∈ S, ∀ j : J, (ty j).val = e → (z + z ∘ conjGal) (φ j) = 0) :
+    (hS_φ : ∀ z ∈ S, z ∘ conjGal = z → ∀ j : J, (ty j).val = e → (z + z ∘ conjGal) (φ j) = 0) :
     relLength S (Submodule.torsionBy O (Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)) (ℓ ^ h)) ≤
       length O (shaOdd ℓ E O e ν) := by
   -- Conjugation preserves the Selmer condition, so subtracting `z` gives the odd class.
@@ -256,8 +257,9 @@ lemma relLength_torsionBy_le_length_shaOdd
           (mem_selmerModule_of_subset (hS_unr z hz) .rfl Set.subset_union_left)) .rfl (by simp)
       exact sub_mem h_conj (hS_unr z hz)
   · -- An even `z` is killed by `ℓ ^ h`, as the `φ j` read the even classes at the test points.
-    exact pow_smul_apply_eq_zero_of_comp_conjGal_eq h_tri he (hS_g₀ z hz) (hS_unr z hz)
-      (h_even z hz) (hS_φ z hz) (sub_eq_zero.1 h_ker) g
+    have h_conj : z ∘ conjGal = z := sub_eq_zero.1 h_ker
+    exact pow_smul_apply_eq_zero_of_comp_conjGal_eq h_tri he (hS_g₀ z hz h_conj) (hS_unr z hz)
+      (h_even z hz) (hS_φ z hz h_conj) h_conj g
 
 end EvenPartBound
 
@@ -339,7 +341,7 @@ private lemma relLength_torsionBy_le_length_shaOdd_of_tame_eq_zero
     exact relLength_mono
       (fun z hz ↦ mem_shaOdd.2 ⟨hS_loc z hz, fun he' ↦ absurd he he', hS_unr z hz⟩) bot_le
   refine relLength_torsionBy_le_length_shaOdd h_tri he
-    (fun z hz ↦ hS_g₀ z hz (hS_unr z hz)) hS_unr hS_loc fun z hz j hj ↦ ?_
+    (fun z hz _ ↦ hS_g₀ z hz (hS_unr z hz)) hS_unr hS_loc fun z hz _ j hj ↦ ?_
   obtain ⟨-, h_φ⟩ := hS_van z hz
   have h_pair : z (φ j) = z (conjGal (φ j))⁻¹ := h_φ j (by simp [hj])
   have h_inv : z (conjGal (φ j))⁻¹ = -z (conjGal (φ j)) :=
