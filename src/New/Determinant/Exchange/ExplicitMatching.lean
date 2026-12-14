@@ -358,7 +358,7 @@ private noncomputable abbrev evalFrameTorusCols (j : m ⊕ l ≃ n) (e : p ⊕ a
     MvPolynomial (InfinitePlace E × a × a) ℂ →ₗ[ℂ] ℂ :=
   ℓ.toLinearMap ∘ₗ polyVector _ ∘ₗ (renameRowsCols id (frameTorusCols j e)).toLinearMap
 
-omit [Fintype p] in
+omit [Fintype p] [DecidableEq m] [DecidableEq p] [DecidableEq l] in
 /-- Since `ℓ` is invariant under `realPairWeil γ 0 (1, u)`, its value on the `u`-translate of
 `restrictFrameTorusCols j e P` in the columns `frameTorusCols j e` is the `s = 0` value
 `ℓ (polyVector _ (scaledFramePoly j e P 0))` times `∏ τ, det (u τ) ^ card (ι τ)`: moving `u`
