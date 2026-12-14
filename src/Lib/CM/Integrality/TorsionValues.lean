@@ -508,19 +508,20 @@ lemma translateHeight_le_naiveHeight {y : ℂ} (hy : C.IsTorsion y) (w : ℂ) :
   rw [← h_four, ← pow_add] at h_mul
   exact lt_irrefl _ h_mul
 
+/-- A twisted translate by a torsion point preserves the same height bound. -/
+lemma IsHeightBounded.twistedTranslate {C : CMLattice d} {m : ℕ} {g : ℂ → ℂ}
+    (hg : C.IsHeightBounded m g) {y : ℂ} (hy : C.IsTorsion y) :
+    C.IsHeightBounded m (C.twistedTranslate m y g) := fun w ↦
+  (C.norm_twistedTranslate_le_translateHeight_pow hg y w).trans
+    (pow_le_pow_left₀ (mul_nonneg (norm_nonneg _) (C.naiveHeight_pos _).le)
+      (C.translateHeight_le_naiveHeight hy w) m)
+
 /-- If `g ≤ h' ^ m`, a torsion translate of `g` along an isogeny of degree `N` is `≤ h ^ (m N)`. -/
 theorem IsHeightBounded.twistedTranslate_comp_mul {C C' : CMLattice d} {a : ℂ} {N m : ℕ}
     {g : ℂ → ℂ} (hg : C'.IsHeightBounded m g) (h : C.IsIsogeny C'.periodPair a N) {y : ℂ}
     (hy : C'.IsTorsion y) :
-    C.IsHeightBounded (m * N) fun z : ℂ ↦ C'.twistedTranslate m y g (a * z) := by
-  refine IsHeightBounded.comp_mul (f := C'.twistedTranslate m y g) ?_ h
-  intro w
-  have h_nonneg : 0 ≤ C'.translateHeight (p := p) y w :=
-    mul_nonneg (norm_nonneg _) (C'.naiveHeight_pos _).le
-  calc ‖ιₚ (C'.twistedTranslate m y g w)‖
-      ≤ C'.translateHeight y w ^ m := C'.norm_twistedTranslate_le_translateHeight_pow hg y w
-    _ ≤ C'.naiveHeight w ^ m :=
-        pow_le_pow_left₀ h_nonneg (C'.translateHeight_le_naiveHeight hy w) m
+    C.IsHeightBounded (m * N) fun z : ℂ ↦ C'.twistedTranslate m y g (a * z) :=
+  (hg.twistedTranslate hy).comp_mul h
 
 end New.CMLattice
 
@@ -541,10 +542,7 @@ lemma IsHeightBounded.hasIntegralValues {m : ℕ} {g : ℂ → ℂ} (hg : C.IsHe
   intro u hu
   have h_zero : C.naiveHeight (p := p) 0 = 1 := by simp [naiveHeight, theta_zero]
   calc ‖ιₚ (C.torsionValue m g u)‖
-      ≤ C.translateHeight u 0 ^ m := C.norm_twistedTranslate_le_translateHeight_pow hg u 0
-    _ ≤ C.naiveHeight 0 ^ m :=
-        pow_le_pow_left₀ (mul_nonneg (norm_nonneg _) (C.naiveHeight_pos _).le)
-          (C.translateHeight_le_naiveHeight hu 0) _
+      ≤ C.naiveHeight 0 ^ m := hg.twistedTranslate hu 0
     _ = 1 := by rw [h_zero, one_pow]
 
 end New.CMLattice
