@@ -729,13 +729,13 @@ private lemma local_conditions_of_attached {O : DescentPair D.E r n} {ϑ : D.Twi
     {κ : Weight D.E} {f : Gf D.E m → WeylIndex m κ.1 → ℂ} {H : FinPlace D.E → ℂ[X]}
     (hf : f ∈ (stdSpace D.E m).forms κ) (h_eigen : IsEigenform f H) (hR : Attached H R)
     (h_dual : IsConjSelfDual (card m) R)
-    (h_spherical : ∀ v ∉ S \ (placesDividing D.E ℓ ∪ placesAboveM D),
+    (h_spherical : ∀ v ∉ S \ placesAboveEllM D ℓ,
       v ∉ (Set.range O.chosenPlace).conjClosure →
         f ∈ sphericalAt (rightRegular ℂ (Gf D.E m) (WeylIndex m κ.1 → ℂ)) v)
     (h_chosen : ∀ i : O.ChosenIndex, ∀ {A : ClosurePlace}, IsPlaceOver A (O.chosenPlace i) →
       IsFiniteTypeAt R A ∧ HasJumpsAt R A (jumps κ (card m)))
     [Nonempty m] :
-    ∀ v ∉ S \ (placesDividing D.E ℓ ∪ placesAboveM D), ∀ {A : ClosurePlace}, IsPlaceOver A v →
+    ∀ v ∉ S \ placesAboveEllM D ℓ, ∀ {A : ClosurePlace}, IsPlaceOver A v →
       IsFiniteTypeAt R A ∧ HasJumpsAt R A (jumps κ (card m)) ∧
         (v ∉ placesAboveM D → IsGoodAt R A) := by
   intro v hv A hA
@@ -779,7 +779,7 @@ theorem isRepOfType_of_hasProductLabel {O : DescentPair D.E r n} {ϑ : D.Twist}
     (h_setting : IsLiftSetting O d ϑ) {κ : Weight D.E}
     {f : Gf D.E m → WeylIndex m κ.1 → ℂ} {s : ℕ} {H : FinPlace D.E → ℂ[X]}
     (hf : f ∈ (stdSpace D.E m).forms κ) (h_eigen : IsEigenform f H) (hR : Attached H R)
-    (h_spherical : ∀ v ∉ S \ (placesDividing D.E ℓ ∪ placesAboveM D),
+    (h_spherical : ∀ v ∉ S \ placesAboveEllM D ℓ,
       v ∉ (Set.range O.chosenPlace).conjClosure →
         f ∈ sphericalAt (rightRegular ℂ (Gf D.E m) (WeylIndex m κ.1 → ℂ)) v)
     {t : Fin s → ℕ}

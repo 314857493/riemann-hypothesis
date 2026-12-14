@@ -52,8 +52,8 @@ of `E` outside `badPlaces D ℓ`, the finite set of places dividing `ℓ p₀ p�
 `p₀ p₁`). -/
 lemma not_isChosen_of_notMem_badPlaces {v : FinPlace D.E} (hv : v ∉ badPlaces D ℓ) :
     (ℓ : 𝓞 D.E) ∉ v.asIdeal ∧ ¬D.IsChosen v ∧ ¬D.IsChosen (star v) := by
-  have h_bad : v ∉ placesDividing D.E ℓ ∪ placesAboveM D :=
-    fun h ↦ hv (placesDividing_union_subset_badPlaces D ℓ h)
+  have h_bad : v ∉ placesAboveEllM D ℓ :=
+    fun h ↦ hv (placesAboveEllM_subset_badPlaces D ℓ h)
   exact ⟨fun h ↦ h_bad (.inl h), fun h ↦ h_bad (.inr h.mem_placesAboveM),
     fun h ↦ h_bad (.inr (star_mem_placesAboveM.1 h.mem_placesAboveM))⟩
 
