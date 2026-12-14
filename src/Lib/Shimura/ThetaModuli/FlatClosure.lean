@@ -903,6 +903,81 @@ lemma exists_isHomogeneousCoords_of_ker_le_ker {J : Type} {A S : Scheme} {z : A 
   have hy_w : y ≫ z = ξ := by simp [hy_over, MvPolynomial.eval, specMap]
   exact ⟨Over.homMk y hy_w, hy⟩
 
+/-- The ideal of polynomials in `MvPolynomial J k` vanishing at the affine coordinates `v · / v c`
+of all points `v ∈ Z` with `v c ≠ 0`. -/
+private abbrev chartVanishingIdeal {J k : Type} [Field k] (Z : Set (J → k)) (c : J) :
+    Ideal (MvPolynomial J k) :=
+  ⨅ v ∈ {v ∈ Z | v c ≠ 0}, ker (eval (v · / v c))
+
+/-- The assembly step of `exists_isFlatClosure`, separated from the analysis of the cut-out ideals.
+Once the chart ideals of the fibres are known to be vanishing ideals of sets of points, and every
+point of `S` specialises to a point where the family is flat, the rest follows: the fibres are
+reduced because a vanishing ideal is radical, each `θ n v` gives a point of `A` because evaluation
+at it kills the ideal of the fibre, and the dense points `x₀` lie among these points because they
+have the same coordinates. -/
+private lemma exists_isFlatClosure_of_ker_eq {J W ι κ : Type} {S A : Scheme} {z : A ⟶ S}
+    {N : LineBundle A J} (h_emb : N.IsProjEmbedding z) (hA_red : IsReduced A)
+    (j : ι → κ) {η : κ → (Spec (CommRingCat.of ℂ) ⟶ S)}
+    {θ : κ → W → J → ℂ} (hθ : ∀ (n : κ) (v : W), θ n v ≠ 0)
+    {x₀ : ι × W → (Spec (.of ℂ) ⟶ A)} (h_dense : IsDenseFamily x₀)
+    (h_over : ∀ w : ι × W, x₀ w ≫ z = η (j w.1))
+    (h_coords : ∀ w : ι × W, N.IsHomogeneousCoords (x₀ w) (θ (j w.1) w.2))
+    {u : ∀ {R : CommRingCat} (b : Spec R ⟶ S) (c : J),
+      MvPolynomial J R →+* Γ(pullback z b, (N.pull (fst z b)).opens c)}
+    (hu : ∀ {R : CommRingCat} (b : Spec R ⟶ S) (c : J),
+      IsChartPresentation (N.pull (fst z b)) (snd z b) c (u b c))
+    (h_fib_ker : ∀ (n : κ) (c : J), chartVanishingIdeal (Set.range (θ n)) c = ker (u (η n) c))
+    (h_spec : AllSpecializeTo S fun {k : Type} [Field k] (t : Spec (.of k) ⟶ S) ↦
+      Flat (snd z (S.fromSpecStalk (t (IsLocalRing.closedPoint k)))) ∧
+      ∃ Z : Set (J → k), ∀ c : J, chartVanishingIdeal Z c = ker (u t c)) :
+    ∃ e : ∀ n : κ, W → (Over.mk (η n) ⟶ Over.mk z), IsFlatClosure θ N e := by
+  -- In each chart the ideal is an intersection of kernels of maps to a field, hence radical.
+  have h_reduced {k : Type} [Field k] {t : Spec (.of k) ⟶ S} {Z : Set (J → k)}
+      (h_ker : ∀ c : J, chartVanishingIdeal Z c = ker (u t c)) :
+      IsReduced (pullback z t) := by
+    refine isReduced_of_isChartPresentation (hu t) fun c ↦ ?_
+    rw [← h_ker c]
+    exact Ideal.isRadical_iInf _ fun v ↦ Ideal.isRadical_iInf _ fun _ ↦
+      (ker_isPrime _).isRadical
+  -- Every `θ n v` is a point of `A` over `η n`, as evaluation at it kills the ideal of the fibre.
+  have h_point (n : κ) (v : W) : ∃ x : mk (η n) ⟶ mk z, N.IsHomogeneousCoords x.left (θ n v) := by
+    obtain ⟨c, hc⟩ : ∃ c : J, θ n v c ≠ 0 := Function.ne_iff.1 (hθ n v)
+    have h_le : ker (u (η n) c) ≤ RingHom.ker (eval (θ n v · / θ n v c)) :=
+      (h_fib_ker n c).ge.trans (iInf₂_le _ ⟨⟨v, rfl⟩, hc⟩)
+    exact exists_isHomogeneousCoords_of_ker_le_ker h_emb (hu (η n) c) hc h_le
+  choose x hx using h_point
+  -- Flatness at `a`: `z a` specialises to a point where the local base change is flat.
+  have h_flat : Flat z := by
+    refine .of_stalkMap _ fun a ↦ ?_
+    obtain ⟨k, _, _, t, h_spec_t, h_flat_t, -⟩ := h_spec (z a)
+    exact flat_stalkMap_of_flat_snd h_flat_t h_spec_t
+  -- Density in the fibre over `η n`, whose chart ideals are the vanishing ideals of the `θ n v`.
+  have h_fibre_dense (n : κ) : IsDenseFamily fun v : W ↦
+      pullback.lift (x n v).left (𝟙 (Spec (CommRingCat.of ℂ))) (x n v).w := by
+    refine isDenseFamily_of_isChartPresentation (hu (η n))
+      (fun v ↦ lift_snd (x n v).left (𝟙 (Spec (CommRingCat.of ℂ))) (x n v).w) (fun v ↦ ?_)
+      fun c ↦ (h_fib_ker n c).le
+    have h_lift : pullback.lift (x n v).left (𝟙 (Spec (CommRingCat.of ℂ))) (x n v).w ≫ fst z (η n) =
+        (x n v).left := lift_fst _ _ _
+    rw [IsHomogeneousCoords.pull_iff, h_lift]
+    exact hx n v
+  -- Every `s` specialises to a point where the fibre is reduced.
+  have h_specialize : AllSpecializeTo S fun t ↦ IsReduced (pullback z t) := fun s ↦
+    let ⟨k, hk, hk', t, h_spec_t, _, _, h_ker⟩ := h_spec s
+    ⟨k, hk, hk', t, h_spec_t, h_reduced h_ker⟩
+  -- Finally, density in `A`: the points `x₀ w` are among the `x n v`, having the same coordinates.
+  refine ⟨x,
+    { isProjEmbedding := h_emb
+      flat := h_flat
+      isHomogeneousCoords := hx
+      isSeparatingFamily_fibre := fun n ↦ ⟨h_reduced (h_fib_ker n), h_fibre_dense n⟩
+      allSpecializeTo_isReduced := h_specialize
+      isSeparatingFamily := ⟨hA_red, h_dense.mono ?_⟩ }⟩
+  have h_eq (a : ι) (v : W) : x₀ (a, v) = (x (j a) v).left :=
+    h_emb.eq_of_isHomogeneousCoords ((h_over (a, v)).trans (x (j a) v).w.symm) (h_coords (a, v))
+      (hx (j a) v) (LineBundle.exists_landsIn _ _)
+  simp [Set.range_subset_iff, h_eq]
+
 /-- Let `S` be reduced, with complex points `η n` of which finitely many, the `η (j a)`, are dense.
 Let nonzero vectors `θ n v` be given whose ideals are cut out at `η n` by linear systems `P a`
 (`IsCutOutAt`: ranks `σ m` in every degree `r ^ m`, vanishing in the degrees `r ^ m` with `m ≤ i`),
@@ -940,56 +1015,14 @@ lemma exists_isFlatClosure {J W ι I κ : Type} {S : Scheme} {r i : ℕ} {σ : �
   have h_fibre {k : Type} [Field k] {t : Spec (.of k) ⟶ S} {Z : Set (J → k)}
       (hZ : IsCutOutAt r i σ P t Z) :
       Flat (snd z (S.fromSpecStalk (t (IsLocalRing.closedPoint k)))) ∧
-      ∀ c : J, ⨅ v ∈ {v ∈ Z | v c ≠ 0}, ker (eval (v · / v c)) = ker (u t c) :=
+      ∀ c : J, chartVanishingIdeal Z c = ker (u t c) :=
     flat_snd_and_iInf_ker_eq_of_isCutOutAt hη_dense h_lin hr h_deg h_fib h_dense h_over h_coords hu
       hZ
-  -- In each chart the ideal is an intersection of kernels of maps to a field, hence radical.
-  have h_reduced {k : Type} [Field k] {t : Spec (.of k) ⟶ S} {Z : Set (J → k)}
-      (hZ : IsCutOutAt r i σ P t Z) : IsReduced (pullback z t) := by
-    obtain ⟨-, h_ker⟩ := h_fibre hZ
-    refine isReduced_of_isChartPresentation (hu t) fun c ↦ ?_
-    rw [← h_ker c]
-    exact Ideal.isRadical_iInf _ fun v ↦ Ideal.isRadical_iInf _ fun _ ↦
-      (ker_isPrime _).isRadical
-  -- Every `θ n v` is a point of `A` over `η n`, as evaluation at it kills the ideal of the fibre.
-  have h_point (n : κ) (v : W) : ∃ x : mk (η n) ⟶ mk z, N.IsHomogeneousCoords x.left (θ n v) := by
-    obtain ⟨c, hc⟩ : ∃ c : J, θ n v c ≠ 0 := Function.ne_iff.1 (hθ n v)
-    obtain ⟨-, h_ker⟩ := h_fibre (h_fib n)
-    have h_le : ker (u (η n) c) ≤ RingHom.ker (eval (θ n v · / θ n v c)) :=
-      (h_ker c).ge.trans (iInf₂_le _ ⟨⟨v, rfl⟩, hc⟩)
-    exact exists_isHomogeneousCoords_of_ker_le_ker h_emb (hu (η n) c) hc h_le
-  choose x hx using h_point
-  -- Flatness at `a`: `z a` specialises to a point where ideals are cut out.
-  have h_flat : Flat z := by
-    refine .of_stalkMap _ fun a ↦ ?_
-    obtain ⟨k, _, _, t, h_spec, Z, hZ⟩ := h_specialize_cut (z a)
-    exact flat_stalkMap_of_flat_snd (h_fibre hZ).left h_spec
-  -- Density in the fibre over `η n`, whose chart ideals are the vanishing ideals of the `θ n v`.
-  have h_fibre_dense (n : κ) : IsDenseFamily fun v : W ↦
-      pullback.lift (x n v).left (𝟙 (Spec (CommRingCat.of ℂ))) (x n v).w := by
-    refine isDenseFamily_of_isChartPresentation (hu (η n))
-      (fun v ↦ lift_snd (x n v).left (𝟙 (Spec (CommRingCat.of ℂ))) (x n v).w) (fun v ↦ ?_)
-      fun c ↦ ((h_fibre (h_fib n)).right c).le
-    have h_lift : pullback.lift (x n v).left (𝟙 (Spec (CommRingCat.of ℂ))) (x n v).w ≫ fst z (η n) =
-        (x n v).left := lift_fst _ _ _
-    rw [IsHomogeneousCoords.pull_iff, h_lift]
-    exact hx n v
-  -- Every `s` specialises to a point where ideals are cut out, and there the fibre is reduced.
-  have h_specialize : AllSpecializeTo S fun t ↦ IsReduced (pullback z t) := fun s ↦
-    let ⟨k, hk, hk', t, h_spec, _, hZ⟩ := h_specialize_cut s
-    ⟨k, hk, hk', t, h_spec, h_reduced hZ⟩
-  -- Finally, density in `A`: the points `x₀ w` are among the `x n v`, having the same coordinates.
-  refine ⟨mk z, N, x,
-    { isProjEmbedding := h_emb
-      flat := h_flat
-      isHomogeneousCoords := hx
-      isSeparatingFamily_fibre := fun n ↦ ⟨h_reduced (h_fib n), h_fibre_dense n⟩
-      allSpecializeTo_isReduced := h_specialize
-      isSeparatingFamily := ⟨hA_red, h_dense.mono ?_⟩ }⟩
-  have h_eq (a : ι) (v : W) : x₀ (a, v) = (x (j a) v).left :=
-    h_emb.eq_of_isHomogeneousCoords ((h_over (a, v)).trans (x (j a) v).w.symm) (h_coords (a, v))
-      (hx (j a) v) (LineBundle.exists_landsIn _ _)
-  simp [Set.range_subset_iff, h_eq]
+  obtain ⟨e, he⟩ := exists_isFlatClosure_of_ker_eq h_emb hA_red j hθ h_dense h_over h_coords hu
+    (fun n ↦ (h_fibre (h_fib n)).right) fun s ↦
+      let ⟨k, hk, hk', t, h_spec, Z, hZ⟩ := h_specialize_cut s
+      ⟨k, hk, hk', t, h_spec, (h_fibre hZ).left, Z, (h_fibre hZ).right⟩
+  exact ⟨mk z, N, e, he⟩
 
 end FlatClosure
 
