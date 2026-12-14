@@ -95,6 +95,7 @@ theorem coe_weylElem_mul (hσ : σ ∈ floorGroup 𝔰.ϱ) :
       fromBlocks 0 (fromCols 0 (diagonal fun a : Fin 𝔰.ϱ ↦ star ((p a)⁻¹ : Aˣ).val))
         (fromRows 0 (diagonal fun a : Fin 𝔰.ϱ ↦ (p a).val))
         (fromBlocks (σ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A).toBlocks₂₂.toBlocks₁₁ 0 0 0) := by
+  -- On each hyperbolic pair, both rows of σ agree with the identity before the Weyl action.
   ext i j
   rw [Subgroup.coe_mul, Units.val_mul]
   change ((weylOn (· < 𝔰.ϱ) (fun k ↦ (p k : A)) : T.G).val.val *ᵥ (fun k ↦ σ.val.val k j)) i = _
@@ -103,41 +104,19 @@ theorem coe_weylElem_mul (hσ : σ ∈ floorGroup 𝔰.ϱ) :
   · have ha : ¬2 * 𝔰.ϱ - (a : ℕ) < 𝔰.ϱ := by omega
     simp only [floorOf.eq_1, is_lt, Units.isUnit, and_self, ↓reduceIte, BesselIndex.level,
       oppositeIndex.eq_1, eStar, elim_inr, ha, ↓inverse_star_unit]
-    rcases j with b | n | b
-    · rw [apply_eq_one_apply_of_mem_floorGroup hσ (eStar a) (inl b) (.inr b.is_lt)]
-      simp only [fromBlocks_apply₁₁, Matrix.zero_apply, Matrix.one_apply, eStar, reduceCtorEq,
-        ↓reduceIte, mul_zero]
-    · rw [apply_eq_one_apply_of_mem_floorGroup hσ (eStar a) (inr (inl n))
-        (.inl ⟨a.is_lt, a.is_lt⟩)]
-      simp only [fromBlocks_apply₁₂, fromCols_apply_inl, Matrix.zero_apply, Matrix.one_apply,
-        eStar, Sum.inr.injEq, reduceCtorEq, ↓reduceIte, mul_zero]
-    · rw [apply_eq_one_apply_of_mem_floorGroup hσ (eStar a) (eStar b) (.inr b.is_lt)]
-      simp only [fromBlocks_apply₁₂, fromCols_apply_inr, diagonal_apply, Matrix.one_apply,
-        eStar, Sum.inr.injEq, mul_ite, mul_one, mul_zero]
+    rw [floorGroup_apply_row hσ (eStar a) j a.is_lt a.is_lt]
+    rcases j with b | n | b <;> simp [Matrix.one_apply, diagonal_apply, eStar, mul_ite]
   · have hm : ¬floorOf (inr (inl m) : 𝔰.BesselIndex) < 𝔰.ϱ := by
       cases m <;> simp [Shape.n]
     simp only [hm, Units.isUnit, and_true, and_self, ↓reduceIte]
     rcases j with b | n | b
-    · rw [apply_eq_one_apply_of_mem_floorGroup hσ (inr (inl m)) (inl b) (.inr b.is_lt)]
-      simp only [fromBlocks_apply₂₁, fromRows_apply_inl, Matrix.zero_apply, Matrix.one_apply,
-        reduceCtorEq, ↓reduceIte]
+    · rw [mem_floorGroup.1 hσ _ (inl b) b.is_lt]; simp
     · rfl
-    · rw [apply_eq_one_apply_of_mem_floorGroup hσ (inr (inl m)) (eStar b) (.inr b.is_lt)]
-      simp only [fromBlocks_apply₂₂, fromBlocks_apply₁₂, Matrix.zero_apply, Matrix.one_apply,
-        Sum.inr.injEq, reduceCtorEq, ↓reduceIte]
+    · rw [mem_floorGroup.1 hσ _ (eStar b) b.is_lt]; simp
   · simp only [floorOf.eq_2, is_lt, Units.isUnit, and_self, ↓reduceIte, BesselIndex.level,
       oppositeIndex.eq_2, elim_inl]
-    rcases j with b | n | b
-    · rw [apply_eq_one_apply_of_mem_floorGroup hσ (inl a) (inl b) (.inr b.is_lt)]
-      simp only [fromBlocks_apply₂₁, fromRows_apply_inr, diagonal_apply, Matrix.one_apply,
-        Sum.inl.injEq, mul_ite, mul_one, mul_zero]
-    · rw [apply_eq_one_apply_of_mem_floorGroup hσ (inl a) (inr (inl n))
-        (.inl ⟨a.is_lt, a.is_lt⟩)]
-      simp only [fromBlocks_apply₂₂, fromBlocks_apply₂₁, Matrix.zero_apply, Matrix.one_apply,
-        reduceCtorEq, ↓reduceIte, mul_zero]
-    · rw [apply_eq_one_apply_of_mem_floorGroup hσ (inl a) (eStar b) (.inr b.is_lt)]
-      simp only [fromBlocks_apply₂₂, fromBlocks_apply₂₂, Matrix.zero_apply, Matrix.one_apply,
-        reduceCtorEq, ↓reduceIte, mul_zero]
+    rw [floorGroup_apply_row hσ (inl a) j a.is_lt a.is_lt]
+    rcases j with b | n | b <;> simp [Matrix.one_apply, diagonal_apply, mul_ite]
 
 /-- Let `w_p` be the Weyl element sending `e_a ↦ p a · e*_a` and `e*_a ↦ e_a / star (p a)` for
 `a < ϱ` and fixing the other basis vectors, and let `σ` fix all hyperbolic pairs. Then `Z(w_p σ)`,
