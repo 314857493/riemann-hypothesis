@@ -192,13 +192,14 @@ lemma zeroTermFin_finHeisenbergOp_finFrameVector (D : V.Splitting V₀ p) (b : p
   simp [finHeisenbergOp, zeroTermFin, h_char, h_real, h_law]
 
 /-- Let `D` be a splitting of `V`, `k = D.kAdelic.map snd` the finite part of its isotropic frame,
-`t : GL p (𝔸f E)` and `y : n → 𝔸f E`; let `M * M'ᴴ = 1` with `M'ᴴ * k * t` integral, and let `f`
-be fixed by the finite Heisenberg operators of all `M x` with `x` in the standard lattice. If
-`zeroTermFin D` does not vanish at the translate of `f` by `y`, then `(k * t)ᴴ *ᵥ y` lies in the
+`t : GL p (𝔸f E)` and `y : n → 𝔸f E`; let `M * M'ᴴ` fix `k` with `M'ᴴ * k * t` integral.
+Let `f` be fixed by the finite Heisenberg operators of all `M x` with `x` in the standard lattice.
+If `zeroTermFin D` does not vanish at the translate of `f` by `y`, then `(k * t)ᴴ *ᵥ y` lies in the
 standard lattice. -/
 private lemma star_mulVec_mem_stdLattice_of_zeroTermFin_ne_zero (D : V.Splitting V₀ p)
     {M M' : Matrix n n (𝔸f E)} {t : GL p (𝔸f E)} {f : 𝒮 V} {y : n → 𝔸f E}
-    (h_ne : zeroTermFin D (V.finHeisenbergOp y f) ≠ 0) (hM : M * M'ᴴ = 1)
+    (h_ne : zeroTermFin D (V.finHeisenbergOp y f) ≠ 0)
+    (hM : M * M'ᴴ * D.kAdelic.map snd = D.kAdelic.map snd)
     (hf : ∀ x ∈ stdLattice E n, V.finHeisenbergOp (M *ᵥ x) f = f)
     (h_int : IsIntMatrix (Ô E) (M'ᴴ * D.kAdelic.map snd * t.val)) :
     star t.val *ᵥ (D.kAdelic.map snd)ᴴ *ᵥ y ∈ stdLattice E p := by
@@ -230,19 +231,21 @@ private lemma star_mulVec_mem_stdLattice_of_zeroTermFin_ne_zero (D : V.Splitting
   exact smul_left_injective ℂ h_ne h_fixed
 
 /-- Let `D` be a splitting of `V`, `k = D.kAdelic.map snd` the finite part of its isotropic frame
-and `k^⊥` the kernel of `kᴴ`. Let `M * M'ᴴ = 1` and let `f` be fixed by the finite Heisenberg
+and `k^⊥` the kernel of `kᴴ`. Let `M * M'ᴴ` fix `k` and let `f` be fixed by the finite Heisenberg
 operators of all `M x` with `x` in the standard lattice `Ô ^ n`. If `zeroTermFin D`, the finite part
 of the zero term along `k`, does not vanish at the translate of `f` by `y`, then
 `y ∈ M' Ô ^ n + k^⊥`. -/
 lemma exists_sub_orthogonal_of_zeroTermFin_ne_zero (D : V.Splitting V₀ p) (M M' : Matrix n n (𝔸f E))
-    {f : 𝒮 V} {y : n → 𝔸f E} (h_ne : zeroTermFin D (V.finHeisenbergOp y f) ≠ 0) (hM : M * M'ᴴ = 1)
+    {f : 𝒮 V} {y : n → 𝔸f E} (h_ne : zeroTermFin D (V.finHeisenbergOp y f) ≠ 0)
+    (hM : M * M'ᴴ * D.kAdelic.map snd = D.kAdelic.map snd)
     (hf : ∀ x ∈ stdLattice E n, V.finHeisenbergOp (M *ᵥ x) f = f) :
     ∃ l ∈ stdLattice E n, (D.kAdelic.map snd)ᴴ *ᵥ (y - M' *ᵥ l) = 0 := by
   -- Rescale the isotropic frame `k` by `t` so that `M'ᴴ * k * t` is integral with an integral left
   -- inverse `L`. Then `v = (k * t)ᴴ *ᵥ y` is integral, and `l = Lᴴ *ᵥ v` works.
   set k : Matrix n p (𝔸f E) := D.kAdelic.map snd with hk
   have h_left : D.kCoord.map snd * M * (M'ᴴ * k) = 1 := by
-    simp [hk, ← M.mul_assoc, hM, ← RingHom.coe_snd, Matrix.mul_assoc, ← Matrix.map_mul]
+    rw [Matrix.mul_assoc, ← M.mul_assoc, hM, hk]
+    simp [← RingHom.coe_snd, ← Matrix.map_mul]
   obtain ⟨t, -, h_int, L, hL, h_inv⟩ : ∃ t : GL p (𝔸f E), t.val.BlockTriangular (0 : p → ℕ) ∧
       IsIntMatrix (Ô E) (M'ᴴ * k * t.val) ∧
         ∃ L : Matrix p n (𝔸f E), IsIntMatrix (Ô E) L ∧ L * (M'ᴴ * k * t.val) = 1 :=
