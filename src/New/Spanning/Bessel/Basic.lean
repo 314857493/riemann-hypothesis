@@ -432,6 +432,7 @@ lemma norm_orthoFrame_le : ‖orthoFrame y a‖ ≤ ‖frameVector y a‖ := by
   simpa [orthoFrame, gramSchmidtNormed_unit_length a (linearIndependent_frameVector y)] using
     norm_inner_le_norm (𝕜 := ℂ) (gramSchmidtNormed ℂ (frameVector y) a) (frameVector y a)
 
+/-- Unitriangularity gives coefficient one at `a` and zero at every later index. -/
 private lemma exists_orthoFrame_eq_sum :
     ∃ u : 𝔰.G₁, u ∈ besselU ∧ orthoFrame y a = ∑ b, frameMatrix u b a • frameVector y b := by
   obtain ⟨u, hu, -, h⟩ := exists_frameVector_mul_eq_orthoFrame y
@@ -440,8 +441,10 @@ private lemma exists_orthoFrame_eq_sum :
 /-- The Gram–Schmidt vectors `orthoFrame y a` of the moved frame (y⁻¹ e₁, …, y⁻¹ e_ϱ, y⁻¹ z) have
 length at least `‖y‖⁻¹`, with the operator norm of `y`. -/
 lemma one_le_norm_mul_norm_orthoFrame : 1 ≤ ‖y.val.val‖ * ‖orthoFrame y a‖ := by
-  -- `y` maps `orthoFrame y a` to the frame vector `f_a` plus a combination of the earlier ones
-  obtain ⟨u, hu, h_expand⟩ := exists_orthoFrame_eq_sum y a
+  -- Applying `y` gives `f_a` plus earlier frame vectors.
+  obtain ⟨u, hu, h_expand⟩ : ∃ u ∈ besselU,
+      orthoFrame y a = ∑ b, frameMatrix u b a • frameVector y b :=
+    exists_orthoFrame_eq_sum y a
   have h_entry : ‖frameMatrix u a a‖ ≤ ‖y.val.val‖ * ‖orthoFrame y a‖ := by
     simpa [← h_expand, Matrix.one_apply, besselFrame_injective.eq_iff] using
       norm_sum_le_mul_norm_sum_frameVector (s := 1) (y := y) id (frameMatrix u · a)
@@ -613,13 +616,12 @@ theorem besselLength_le_of_dual (V : ℕ → EuclideanSpace ℂ 𝔰.BesselIndex
     (h_dual : ∀ a b : ℕ, a + b ≤ 2 * 𝔰.ϱ →
       ⟪V a, toEuclideanLin 𝔰.J₁ (V b)⟫_ℂ = if a + b = 2 * 𝔰.ϱ then -1 else 0) :
     besselLength y ≤ 8 * (𝔰.ϱ + 1) * M := by
-  -- The orthogonal vector `orthoFrame y a` is `V a` plus a combination of the `V b`, `b < a`,
-  -- orthogonal to these. So it is not longer than `V a`, and it still pairs to `-1` with
-  -- `V (2 ϱ - a)`.
+  -- Projecting off the earlier vectors cannot lengthen `V a` and preserves
+  -- its pairing with `V (2 ϱ - a)`.
   refine besselLength_le_of_norm_orthoFrame y fun a ↦ ⟨?_, ?_⟩
   · obtain ⟨u, hu, h_expand⟩ := exists_orthoFrame_eq_sum y a
     have h_pair : ⟪V (2 * 𝔰.ϱ - a.val), toEuclideanLin 𝔰.J₁ (orthoFrame y a)⟫_ℂ = -1 := by
-      -- expand in the frame at `y`: terms after `a` vanish by unitriangularity, earlier by `h_dual`
+      -- Unitriangularity kills later terms and `h_dual` kills earlier ones.
       rw [h_expand, map_sum, inner_sum, sum_eq_single a]
       · simp (disch := omega) [frameMatrix_unitriangular hu a a le_rfl, hV_frame, h_dual]
       · intro b _ hb
