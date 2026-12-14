@@ -222,7 +222,7 @@ lemma exists_isThetaProduct (V : Space (P.E s) n ε) [V.IsStd] {C : CMLattice P.
     have he0 : (e : ℝ) ≠ 0 := Nat.cast_ne_zero.2 e.ne_zero
     field_simp
   obtain ⟨F, hF, h_int, h_periods⟩ := exists_isResolutionProduct_of_isTightFrame V δ
-    (ne ((P.q₁ s * e) ^ 2)) hN (P.isTightFrame_zeta_pow s (P.q₁ s)).repeat_vectors
+    hN (P.isTightFrame_zeta_pow s (P.q₁ s)).repeat_vectors
     (fun _ ↦ (1, 0, 0)) (fun _ ↦ rfl) he h_area'
   have h_scale : Ω.val * e / starRingEnd ℂ δ = Ω.val / P.q₁ s := by
     rw [hδ_coe, map_mul, map_natCast, map_natCast,
