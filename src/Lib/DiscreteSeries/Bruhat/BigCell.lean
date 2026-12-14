@@ -361,16 +361,16 @@ lemma exists_eq_mul_floorWeyl_mul_of_mem_intGL {j : Fin 𝔰.ϱ} (hσ : σ ∈ f
   have g_int : g.val ∈ intGL 𝔰.BesselIndex R :=
     mul_mem (inv_mem σ_int) (mul_mem a_int (weylOn_mem_intGL fun _ _ ↦ by
       rw [Ring.inverse_unit]; exact x_int))
-  obtain ⟨v', hv'⟩ : ∃ v', g⁻¹ * TraceOne.heisenbergElem j v' ∈ T.floorGroup (j + 1) :=
+  obtain ⟨v', hv'_col, hv'⟩ : ∃ v', g.val.val *ᵥ Pi.single (eStar j) 1 =
+      (TraceOne.heisenbergElem j v').val.val *ᵥ Pi.single (eStar j) 1 ∧
+        g⁻¹ * TraceOne.heisenbergElem j v' ∈ T.floorGroup (j + 1) :=
     exists_heisenbergElem_mem_floorGroup h_fix
   let b : T.G := TraceOne.heisenbergElem j v'
-  -- `g⁻¹ b` fixes `e*_j`, so `b e*_j = g e*_j` is integral
+  -- The column of `b` at `e*_j` is the corresponding column of the integral matrix `g`.
   have b_int : b.val ∈ intGL 𝔰.BesselIndex R := by
-    refine heisenbergElem_mem_intGL hT ((mulVec_mem_intVectors_iff (inv_mem g_int)).1 fun i ↦ ?_)
-    rw [mulVec_mulVec, mulVec_single_one, col_apply]
-    exact Set.mem_of_eq_of_mem
-      (apply_eq_one_apply_of_mem_floorGroup hv' i (eStar j) (.inr (Nat.lt_succ_self j.val)))
-      (IsIntMatrix.one i (eStar j))
+    apply heisenbergElem_mem_intGL hT
+    rw [← hv'_col, mulVec_single_one]
+    exact fun i ↦ g_int.isIntMatrix i (eStar j)
   refine ⟨a, ha, ha_floor, b, heisenbergElem_mem_besselU j v', g⁻¹ * b, hv',
     group_split_eq σ (a * floorWeyl j x.val) b, a_int, b_int, mul_mem (inv_mem g_int) b_int⟩
 
