@@ -23,6 +23,7 @@ import TauCeti.RepresentationTheory.Semisimple.CharacterCancellation
 import TauCeti.RepresentationTheory.Semisimple.Restriction
 import TauCeti.RepresentationTheory.Semisimple.SemiprimeSpan
 import TauCeti.RepresentationTheory.Semisimple.TraceForm
+import TauCeti.RepresentationTheory.Semisimplification
 public import Lib.General.NumberTheory.CoefficientRings
 public import Lib.General.LinearAlgebra.MatrixPolynomials
 import Lib.ClassField.Places.DecompositionCompletion
@@ -393,8 +394,9 @@ end SemisimpleReps
 
 * `New.twistByChar`, `New.IsTraceNondeg.twist`: the twist by a character, which keeps nondegeneracy.
 
-`New.IsTraceNondeg.exists_cancel_chars` obtains a subrepresentation with the common character from
-Tau Ceti's cancellation theorem, then chooses coordinates of the specified dimension.
+`New.IsTraceNondeg.exists_cancel_chars` applies Tau Ceti's cancellation theorem to the
+semisimplification of the first representation, then chooses coordinates for the subrepresentation
+with the common character.
 -/
 
 section CharacterCancellation
@@ -425,23 +427,23 @@ lemma New.IsTraceNondeg.twist {R : G →* GL m k} (h : IsTraceNondeg R) (μ : G 
     ← isTraceNondeg_iff_ofGL]
   exact h
 
-/-- Cancellation of characters over a field of characteristic `0`. Let `r 0`,
-`r 1` of dimension `card n + card t` have nondegenerate trace form, and let no character `ψ 0 i`
-equal a `ψ 1 j`. If `tr (r i) - ∑ j, ψ i j` is the same function `T` for `i = 0, 1`, then `T` is
-the trace of some `s` of dimension `card n` with nondegenerate trace form. -/
+/-- Cancellation of characters over a field of characteristic `0`. Let `r 0` and `r 1` have
+dimension `card n + card t`, and let no character `ψ 0 i` equal a `ψ 1 j`. If
+`tr (r i) - ∑ j, ψ i j` is the same function `T` for `i = 0, 1`, then `T` is the trace of some `s`
+of dimension `card n` with nondegenerate trace form. -/
 lemma New.IsTraceNondeg.exists_cancel_chars [DecidableEq n] [CharZero k]
     (h_card : card m = card n + card t) {r : Fin 2 → G →* GL m k}
-    (h_nondeg : ∀ i : Fin 2, IsTraceNondeg (r i))
     {ψ : Fin 2 → t → G →* kˣ} (h_ne : ∀ i j : t, ψ 0 i ≠ ψ 1 j) {T : G → k}
     (h_trace : ∀ (i : Fin 2) (g : G), (r i g).val.trace = T g + ∑ j : t, (ψ i j g).val) :
     ∃ s : G →* GL n k, IsTraceNondeg s ∧ ∀ g : G, T g = (s g).val.trace := by
-  have := (isTraceNondeg_iff_isSemisimpleRepresentation (r 0)).1 (h_nondeg 0)
+  let ρ := Representation.ofGL (r 0)
   obtain ⟨σ, hσ, hdim, hχ⟩ := Representation.exists_subrepresentation_character_eq_sub_sum
-    (ρ₀ := Representation.ofGL (r 0)) (ρ₁ := Representation.ofGL (r 1)) h_ne
-    (fun g ↦ by simp [h_trace])
+    (ρ₀ := ρ.semisimplification) (ρ₁ := Representation.ofGL (r 1)) h_ne
+    (fun g ↦ by simp [ρ, h_trace])
   -- Put the subrepresentation with character `T` in coordinates indexed by `n`.
   let e : σ.toSubmodule ≃ₗ[k] (n → k) := LinearEquiv.ofFinrankEq _ _ (by
-    simp only [Module.finrank_fintype_fun_eq_card] at hdim ⊢
+    simp only [Representation.finrank_semisimplification,
+      Module.finrank_fintype_fun_eq_card] at hdim ⊢
     omega)
   let action : Representation k G (n → k) := (e.conjAlgEquiv k).toMonoidHom.comp σ.toRepresentation
   have equiv : σ.toRepresentation.Equiv action := .mk e fun g ↦ by
@@ -453,7 +455,7 @@ lemma New.IsTraceNondeg.exists_cancel_chars [DecidableEq n] [CharZero k]
   · rw [hs]
     exact equiv.toIntertwiningMap.isSemisimpleRepresentation_of_surjective
       equiv.toLinearEquiv.surjective
-  · calc T g = (Representation.ofGL (r 0)).character g - ∑ j : t, (ψ 0 j g).val := by simp [h_trace]
+  · calc T g = ρ.semisimplification.character g - ∑ j : t, (ψ 0 j g).val := by simp [ρ, h_trace]
          _ = σ.toRepresentation.character g := (hχ g).symm
          _ = action.character g := congrFun (Representation.char_iso equiv) g
          _ = (s g).val.trace := by rw [← hs, Representation.character_ofGL_apply]
