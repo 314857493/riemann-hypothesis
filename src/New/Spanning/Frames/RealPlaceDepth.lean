@@ -318,15 +318,6 @@ lemma volume_le_of_subset_closedBall {W : Set ℂ} {t : ℝ} (ht : 0 < t)
     _ = (ENNReal.ofReal (t / 36))⁻¹ := by
         rw [← ofReal_inv_of_pos (by positivity), inv_div]
 
-/-- The Gram matrix `J₁` swaps `e_a` with `e*_a`, fixes the `x_i` and negates `z`. So it fixes a
-vector `w` with equal coordinates at `e_a` and `e*_a` and with coordinate `0` at `z`. -/
-lemma J₁_mulVec_eq_self_of_apply_eq {w : 𝔰.BesselIndex → ℂ}
-    (h_pair : ∀ a : Fin 𝔰.ϱ, w (inl a) = w (eStar a)) (h_z : w (inr (inl (inr ()))) = 0) :
-    𝔰.J₁ *ᵥ w = w := by
-  ext k
-  obtain a | (i | ⟨⟩) | a := k <;>
-    simp [mulVec_eq_sum, splitGram, middleGram, Matrix.one_apply, h_pair, h_z]
-
 /-- At `ℂ` the span `X'` of the free orthonormal basis vectors has rank `s + 1 + 3 n`. -/
 lemma RealPlaceSizes.card_freeIndex_complexData :
     card hF.complexData.FreeIndex = s + 1 + 3 * 𝔰.n := by
