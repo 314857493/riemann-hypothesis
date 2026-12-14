@@ -83,11 +83,14 @@ lemma tau_pow_mul_z_pow_dvd_of_dvd_E_pow_mul {m n h : ℕ} {a : Ainf}
   -- the factors `c.z` one at a time.
   obtain ⟨b, rfl⟩ := tau_pow_dvd_of_dvd_E_pow_mul
     ((map_dvd ainfToBPlus (dvd_mul_right _ _)).trans h_dvd)
-  refine mul_dvd_mul_left _ (pow_dvd_of_map (T := fun x ↦ ainfToBPlus (c.E ^ h * x))
-    (ϖ := ainfToBPlus c.z) ?_ ?_ (fun _ ↦ c.z_dvd_of_dvd_E_pow_mul) ?_)
-  · simp [mul_left_comm]
-  · simp [ne_zero_of_map c.theta_z_ne_zero]
-  · simpa [mul_left_comm, mul_dvd_mul_iff_left, -isUnit_map_iff] using h_dvd
+  have h_cancel : ainfToBPlus c.z ^ n ∣ ainfToBPlus (c.E ^ h * b) := by
+    simpa [mul_left_comm, mul_dvd_mul_iff_left, -isUnit_map_iff] using h_dvd
+  have h_z : (c.z : Ainf) ^ n ∣ b := by
+    apply pow_dvd_of_map (T := fun x ↦ ainfToBPlus (c.E ^ h * x)) (ϖ := ainfToBPlus c.z)
+      (by simp [mul_left_comm]) (by simp [ne_zero_of_map c.theta_z_ne_zero])
+      (fun _ ↦ c.z_dvd_of_dvd_E_pow_mul)
+    exact h_cancel
+  exact mul_dvd_mul_left _ h_z
 
 /-- If `tau * z ^ n` divides `E ^ h * a` in `BPlus`, for `a` in `Ainf`, then it divides `a`
 in `Ainf`. -/

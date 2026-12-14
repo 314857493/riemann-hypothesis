@@ -546,6 +546,10 @@ lemma gridBlocks_subset (z : Bool) (hi : i ≤ D.m) (hj : o + j ≤ D.m) :
 
 end Nodes
 
+/-- Each condition holds at every index of `ℕ ⊕ ℕ`, not only at the centres of the grid, so
+it holds for any set `B` of centres. The parity conditions hold because `D.r` and `D.t` are odd.
+The centres `±w_(l+1)` are at least `D.gap` apart and far from the stem, and `D.k + D.t + 1 ≤
+D.halfGap` leaves room for the blocks between them. -/
 private lemma isSeparated_gridCentres_on {P : Parameters} (D : Data P) (τ : D.Φ) (z : Bool)
     (B : Finset (ℕ ⊕ ℕ)) :
     ({ D.gridCentres τ z with centres := B } : CentreSystem (ℕ ⊕ ℕ)).IsSeparated
