@@ -337,7 +337,7 @@ lemma norm_le_half_of_firstMinimum_lt {y : G D.E s → ℂ} (hy : V.IsForm (type
     _ ≤ (∫ z, ‖typeKernel l s (u⁻¹ * z) - typeKernel l s z‖) * S := by
       simpa only [hy.realConv_eq cusp.integrable] using
         norm_realConv_mul_sub_le hy.isBoundedMeasurable cusp.integrable x u
-          (fun z _ ↦ hS (x * (z, 1)))
+          (.of_forall fun z _ ↦ hS (x * (z, 1)))
     _ ≤ (∫ z, (major (u⁻¹ * z) + major z) * (β / m)) * S := by
       apply mul_le_mul_of_nonneg_right _ S_nonneg
       exact integral_mono ((cusp.integrable.comp_mul_left u⁻¹).sub cusp.integrable).norm
