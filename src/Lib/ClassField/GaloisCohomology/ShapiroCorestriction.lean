@@ -93,23 +93,28 @@ namespace New.DiscreteModule
 
 /-! ### The Shapiro maps and the norm -/
 
+omit [CompactSpace Γ] in
 /-- An element `u` of `U` fixes the coset `U`, so acting by `u` on a function `F : Γ ⧸ U → M`
 and evaluating at the coset `U` gives `u` acting on the value `F U`. -/
-lemma funModule_apply_one (u : U.toSubgroup) (F : (M.funModule U).V) :
+lemma funModule_apply_one [Finite (Γ ⧸ U.toSubgroup)] (u : U.toSubgroup) (F : (M.funModule U).V) :
     (M.funModule U).ρ u F ⟦1⟧ = (M.restrictTo U).ρ u (F ⟦1⟧) := by
   -- Both sides are `u` applied to a value of `F`; the arguments agree as `u⁻¹` fixes the coset `U`.
   refine congrArg (_ ∘ F) ?_
   simp [QuotientGroup.eq]
 
+omit [CompactSpace Γ] in
 /-- The Shapiro map on continuous 1-cocycles, Z¹(Γ, Fun(Γ/U, M)) → Z¹(U, M): restrict to U and
 evaluate at the trivial coset. -/
-abbrev shapiroZ1 : ↥(Z1 (M.funModule U).ρ) →+ ↥(Z1 (M.restrictTo U).ρ) :=
+abbrev shapiroZ1 [Finite (Γ ⧸ U.toSubgroup)] :
+    ↥(Z1 (M.funModule U).ρ) →+ ↥(Z1 (M.restrictTo U).ρ) :=
   pairMapZ1 (ρ := (M.funModule U).ρ) (subgroupIncl U.toSubgroup) (LinearMap.proj ⟦1⟧)
     (M.funModule_apply_one U)
 
+omit [CompactSpace Γ] in
 /-- The linear map H²(Γ, Fun(Γ/U,M)) → H²(U,M) given by restriction to U followed by evaluation
 at the identity coset. -/
-abbrev shapiroH2 : New.H2 (M.funModule U).ρ →ₗ[R] New.H2 (M.restrictTo U).ρ :=
+abbrev shapiroH2 [Finite (Γ ⧸ U.toSubgroup)] :
+    New.H2 (M.funModule U).ρ →ₗ[R] New.H2 (M.restrictTo U).ρ :=
   pairMapH2 (ρ := (M.funModule U).ρ) (subgroupIncl U.toSubgroup) (LinearMap.proj ⟦1⟧)
     (M.funModule_apply_one U)
 
@@ -137,11 +142,12 @@ lemma exists_coset_section (U : Subgroup Γ) :
     exact U.leftTransversalRep_mk_of_mem T h1
   · exact TauCeti.lWord_def U s x g ▸ TauCeti.lWord_mem U s hs x g
 
+omit [CompactSpace Γ] in
 /-- Shapiro's lemma in degree zero. A `Γ`-invariant element `F` of the module of functions
 `Γ ⧸ U → M` (an equivariant function) is `x ↦ x.out y` for some `U`-invariant `y` in `M`, where
 `x.out` is the chosen representative of the coset `x`. This is the function summed in the norm
 `New.DiscreteModule.corestrictH0`, so the sum of `F` is the norm of `y`. -/
-lemma shapiro_H0 (F : (M.funModule U).H0) :
+lemma shapiro_H0 [Finite (Γ ⧸ U.toSubgroup)] (F : (M.funModule U).H0) :
     ∃ y : (M.restrictTo U).H0, (fun x : Γ ⧸ U.toSubgroup ↦ M.ρ x.out y) = F.val := by
   -- Take for `y` the value of `F` at the coset `U`.
   have h_inv (g : Γ) : (M.funModule U).ρ g F.val = F.val := F.prop g
@@ -173,13 +179,14 @@ lemma shapiro_H1 (F : Z1 (M.funModule U).ρ) (m : M.V)
     obtain ⟨k, rfl⟩ := (mk_surjective.comp (mul_left_surjective g)) x
     simp [h_cocycle]
 
-/-- Shapiro's lemma in degree two, injectivity: for U open in the compact group Γ, the map
+omit [CompactSpace Γ] in
+/-- Shapiro's lemma in degree two, injectivity: for an open subgroup U of finite index, the map
 H²(Γ, Fun(Γ/U, M)) → H²(U, M), restriction followed by evaluation at the trivial coset, is
 injective.
 
 This is a special case of [Neukirch, Schmidt and Wingberg, *Cohomology of Number Fields*
 (Chapter I, §6, Proposition (1.6.4) (Shapiro's lemma))][neukirch-schmidt-wingberg2008]. -/
-lemma shapiroH2_injective : Injective (M.shapiroH2 U) := by
+lemma shapiroH2_injective [Finite (Γ ⧸ U.toSubgroup)] : Injective (M.shapiroH2 U) := by
   -- With a section `s` of `Γ → Γ ⧸ U`, let `t x g = (s x)⁻¹ * g * s (g⁻¹ • x)` in `U`. If the
   -- image of the cocycle `F` is the coboundary of `c`, then `F` is the coboundary of `b` below.
   obtain ⟨s, -, hs_inv, hs_mem⟩ := exists_coset_section U.toSubgroup
