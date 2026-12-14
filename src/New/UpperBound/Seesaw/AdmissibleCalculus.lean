@@ -470,6 +470,15 @@ namespace New.Seesaw
 
 open Ideal Fintype NumberField Modulus
 
+/-- Only the vector of entries of `M` contributes, with mass one under every automorphism. -/
+lemma sum_norm_single_vecToMatrix {m n R : Type} [Fintype m] [Fintype n] [Fintype R]
+    [DecidableEq m] [DecidableEq n] [DecidableEq R] (M : Matrix m n R) (σ : ℂ ≃+* ℂ) :
+    ∑ x : m × n → R, ‖σ ((Pi.single M 1 : Matrix m n R → ℂ) (vecToMatrix x))‖ = 1 := by
+  rw [Fintype.sum_eq_single (matrixToVec M) fun x hx ↦ by
+    have h : vecToMatrix x ≠ M := fun e ↦ hx (congrArg matrixToVec e)
+    simp [h]]
+  simp
+
 variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
 
 /-- Let `𝔪` be a modulus of `E` (a nonzero ideal of `𝓞 E` prime to its conjugate) that divides
