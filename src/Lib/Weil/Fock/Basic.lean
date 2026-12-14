@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
 import TauCeti.Analysis.HeisenbergModel.Fock.PolynomialVector
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 public import Mathlib.RingTheory.MvPolynomial.IrreducibleQuadratic
@@ -252,7 +253,9 @@ lemma beta_mul_realVac (x y : ι → ℂ) :
     TauCeti.Fock.holomorphicCoord_apply, dotProduct, Pi.star_apply, Complex.star_def] using
     TauCeti.Fock.heisenbergDatum_mul_gaussian (ε := ε) x y
 
-private theorem measure_eq_normalizedVolume (ι : Type*) [Fintype ι] :
+/-- Both Fock models divide Lebesgue measure by `π ^ card ι`, so changing models introduces
+no extra factor in the integral. -/
+theorem measure_eq_normalizedVolume (ι : Type*) [Fintype ι] :
     TauCeti.Fock.measure ι = normalizedVolume ι := by
   rw [TauCeti.Fock.measure_def, normalizedVolume, ← Measure.coe_nnreal_smul,
     ← ENNReal.ofReal_coe_nnreal]
