@@ -953,7 +953,7 @@ private lemma isThetaFunction_prod_monomialSection {I : Type} [Fintype I] {m : I
   -- The forms `A i` take the real image of `L` to periods.
   exact normalizedShift_prod_comp_of_mem_lattice h_shift A (hA γ hγ)
 
-/-- Let `V` be a standard space (signs `1`, point the identity). Let `δ δ̄ = N ≠ 0` for an integer
+/-- Let `V` be a standard space (signs `1`, point the identity). Let `δ δ̄ = N` for an integer
 `δ` of `K`, and let `w` be a tight frame of length `M` with multiplicities `m`. Let
 `x i = (r, t, u)` be exponents of degree `r + 2 t + 3 u = m i.1` (`monomialDeg`). Let `C` be a CM
 lattice of area `|a|² M √d / (2 N)` that contains `a`. The monomial section of `x i` is
@@ -968,7 +968,7 @@ the frame. The values of `F` at finite adelic vectors are integral at every `p`-
 theta function for the lattice `δ̄ 𝔞₀ⁿ`. That is, it is entire and fixed by the translations
 `signedShift γ` (the translation by `γ` times its sign `± 1`) along the lattice. -/
 lemma exists_isResolutionProduct_of_isTightFrame (V : Space (P.E s) n ε) [hV : V.IsStd] {M N : ℕ}
-    {I : Type} [Fintype I] {w : I → P.E s} {m : I → ℕ} (δ : 𝓞 P.K) (hN_ne : N ≠ 0)
+    {I : Type} [Fintype I] {w : I → P.E s} {m : I → ℕ} (δ : 𝓞 P.K)
     (hN : δ * conj (δ : ℂ) = N) (hw : IsTightFrame w m M) (x : I × n → ℕ × ℕ × ℕ)
     (hx : ∀ i : I × n, CMLattice.monomialDeg (x i) = m i.1)
     ⦃C : CMLattice P.d⦄ ⦃a : ℂ⦄ (ha : a ∈ C.Λ) (h_area : C.area = ‖a‖ ^ 2 / N * M * √P.d / 2) :
@@ -977,6 +977,7 @@ lemma exists_isResolutionProduct_of_isTightFrame (V : Space (P.E s) n ε) [hV : 
       (∀ (p : ℕ) [Fact p.Prime] [PadicPlace p], Space.IsIntegralValued ιₚ F) ∧
       IsThetaFunction (star (algebraMap P.K (P.E s) δ) • idealLattice (P.E s) n)
         (entireTheta F) := by
+  have hN_ne : N ≠ 0 := fun h ↦ (area_pos C.periodPair).ne' (by simp [h_area, h])
   -- The product `S` of the monomial sections, pulled back along the linear forms `A i`, is fixed
   -- by the signed translations along `δ̄ 𝔞₀ⁿ`, so by Fourier inversion it is `entireTheta F` for a
   -- vector `F`. Values of `F` are products of torsion values of monomials, which are integral.

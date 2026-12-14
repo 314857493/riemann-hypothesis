@@ -372,7 +372,7 @@ lemma exists_isVacuumExpansion {P : Parameters} {s : ℕ} {n : Type} (p : ℕ) [
         (fun _ : I × n ↦ P.cmCurve.monomialSection (1, 0, 0)) F ∧
       IsThetaFunction ((b : P.E s) • idealLattice (P.E s) n) (entireTheta F) := by
     obtain ⟨F, hF, -, h_periods⟩ := exists_isResolutionProduct_of_isTightFrame V b
-      (mul_ne_zero hb_ne hb_ne) hb_norm hw (fun _ ↦ (1, 0, 0)) (by simp)
+      hb_norm hw (fun _ ↦ (1, 0, 0)) (by simp)
       cmPeriod_mem_cmCurve_lattice (by simpa [hb_ne] using P.cmCurve_area)
     exact ⟨F, hF, by simpa using h_periods⟩
   have hF_value : V.θ F = 1 := by
