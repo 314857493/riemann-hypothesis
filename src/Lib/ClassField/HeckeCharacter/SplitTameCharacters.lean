@@ -361,13 +361,15 @@ def thetaIntegral (g : G E s) : ℂ := ∫ h : G E s', pairTheta S T a b f (g, h
 
 omit [WeilData E]
 
-lemma evalPlaces_mem_O : ∀ x ∈ Ô E, evalPlaces P x ∈ O :=
+lemma evalPlaces_mem_O {E : Type} [Field E] [NumberField E] {P : Finset (FinPlace E)} :
+    ∀ x ∈ Ô E, evalPlaces P x ∈ O :=
   fun _ hx ↦ mem_O_locProd.mpr fun i ↦ mem_Ô.mp hx i
 
 /-! ### Units at the places of P -/
 
 @[simp]
-lemma isUnit_iff_residueAt_ne_zero {u : O} : IsUnit u ↔ ∀ i : P, residueAt i u ≠ 0 := by
+lemma isUnit_iff_residueAt_ne_zero {E : Type} [Field E] [NumberField E] {P : Finset (FinPlace E)}
+    {u : O} : IsUnit u ↔ ∀ i : P, residueAt i u ≠ 0 := by
   simp [residueAt, ResField, Subtype.ext_iff, isUnit_iff_exists_inv, Classical.skolem, funext_iff,
     mem_O_locProd, forall_and]
   rfl
@@ -375,12 +377,13 @@ lemma isUnit_iff_residueAt_ne_zero {u : O} : IsUnit u ↔ ∀ i : P, residueAt i
 /-- The residue at `i` of an integral `u` is zero exactly when the component `u i` has valuation
 below `1`. -/
 @[local simp]
-lemma residueAt_eq_zero {u : O} : residueAt i u = 0 ↔ Valued.v (u.val i) < 1 :=
+lemma residueAt_eq_zero {E : Type} [Field E] [NumberField E] {P : Finset (FinPlace E)} (i : P)
+    {u : O} : residueAt i u = 0 ↔ Valued.v (u.val i) < 1 :=
   (Valuation.residue_eq_residue_iff_sub_lt_one _).trans (by simp)
 
 /-- An element of ∏_{w∈P} E_w is an integral unit exactly when each component has valuation 1. -/
-lemma isIntegralUnit_iff_v_eq_one {t : LocProd P} :
-    IsIntegralUnit t ↔ ∀ i : P, Valued.v (t i) = 1 := by
+lemma isIntegralUnit_iff_v_eq_one {E : Type} [Field E] [NumberField E] {P : Finset (FinPlace E)}
+    {t : LocProd P} : IsIntegralUnit t ↔ ∀ i : P, Valued.v (t i) = 1 := by
   -- Integral means `v ≤ 1` at each place, a residue that is not zero means `1 ≤ v`.
   have h_unit_iff (ht : t ∈ O) : IsIntegralUnit t ↔ ∀ i : P, 1 ≤ Valued.v (t i) := by
     simpa only [ne_eq, residueAt_eq_zero, not_lt] using
