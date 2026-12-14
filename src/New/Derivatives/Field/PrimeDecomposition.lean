@@ -519,16 +519,15 @@ lemma chiK_pow_eq_one_or_neg_one (hp_not_dvd : ¬p ∣ P.d) (n : ℕ) :
   · simp [h_chi]
   · simpa [h_chi] using neg_one_pow_eq_or ℤ n
 
-omit [Fact p.Prime] in
-/-- Let `φ : 𝓞 E → R` be a ring map to a ring whose characteristic `p` does not divide `q₁`.
+omit [Fact p.Prime] [CharP R p] in
+/-- Let `φ : 𝓞 E → R` be a ring map to a ring in which `q₁` is nonzero.
 For infinite places `u v : P.Φ s`, write `σ v = galOfPlaceInt v` for the Galois element of `E/K`
 attached to `v`, a ring endomorphism of `𝓞 E`. Let `ζ = zetaInt` be the chosen primitive `q₁`-th
 root of unity in `𝓞 E`. Then `φ (σ v ζ) = φ (σ u ζ)` if and only if `v = u`. -/
-lemma map_galOfPlaceInt_zetaInt_inj (φ : 𝓞 (P.E s) →+* R) (hp_not_dvd : ¬p ∣ P.q₁ s)
+lemma map_galOfPlaceInt_zetaInt_inj [NeZero (P.q₁ s : R)] (φ : 𝓞 (P.E s) →+* R)
     (u : P.Φ s) :
     φ (galOfPlaceInt v (P.zetaInt s)) = φ (galOfPlaceInt u (P.zetaInt s)) ↔ v = u := by
   -- `φ zetaInt` is still a primitive `q₁`-th root of unity
-  have : NeZero (P.q₁ s : R) := of_not_dvd R hp_not_dvd
   have primitive : IsPrimitiveRoot (φ (P.zetaInt s)) (P.q₁ s) :=
     isPrimitiveRoot_zetaInt.map_of_neZero_natCast φ
   -- `σ_t` raises `ζ` to the residue modulo `q₁` that names `t`
@@ -557,8 +556,9 @@ lemma map_galOfPlaceInt_eq_pow_iff_eq_frobElem_pow [IsDomain R] (φ : 𝓞 (P.E 
     simp [h, CharP.cast_eq_zero_iff R p, hd] at hsq
   have h2 : (-1 : R) ≠ 1 := by
     simpa [_root_.neg_one_eq_one_iff, ringChar.eq R p] using ne_two_of_not_dvd_q₁ hq₁
+  have : NeZero (P.q₁ s : R) := of_not_dvd R hq₁
   rw [forall_map_galOfPlaceInt_eq_pow_iff hq₁ φ n h_sign,
-    map_galOfPlaceInt_zetaInt_inj φ hq₁, mul_left_eq_self₀, or_iff_left hsqrt, ← Int.cast_pow]
+    map_galOfPlaceInt_zetaInt_inj φ, mul_left_eq_self₀, or_iff_left hsqrt, ← Int.cast_pow]
   rcases h_sign.sign_eq_one_or_neg_one with rfl | rfl
   · rcases chiK_pow_eq_one_or_neg_one hd n with h | h <;> simp [h, h2, placeOfInt_pow, mul_pow]
   · rcases chiK_pow_eq_one_or_neg_one hd n with h | h <;> simp [h, h2, placeOfInt_pow, mul_pow]
