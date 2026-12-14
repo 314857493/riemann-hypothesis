@@ -84,6 +84,7 @@ theorem New.sum_entireL_orders_eq_twisted_of_primeRemainder_le
   let untwisted (s : ℂ) := ∑ χ : DirichletCharacter ℂ q, analyticOrderNatAt (entireL χ) s
   let twisted (s : ℂ) :=
     ∑ χ : DirichletCharacter ℂ q, analyticOrderNatAt (entireL (χ.legendreTwist d)) s
+  -- No `entireL` vanishes on the closed half-plane `re s ≥ 1`, so both totals are `0` there.
   have vanish (s : ℂ) (hs : 1 ≤ s.re) : untwisted s = 0 ∧ twisted s = 0 :=
     ⟨sum_analyticOrderNatAt_entireL_eq_zero id fun χ ↦ entireL_ne_zero χ hs,
       sum_analyticOrderNatAt_entireL_eq_zero _ fun _ ↦ entireL_ne_zero _ hs⟩
