@@ -198,8 +198,9 @@ lemma eq_and_eq_of_partner_eq {τ' : D.Φ} {e' : ℕ} (hp : p.Prime) (hk : p ≤
   obtain rfl : τ = D.placeOfInt (-p) ^ (e' - e) * τ' := by
     apply mul_left_cancel (a := D.placeOfInt (-p) ^ e)
     rw [← h.partner_eq, h_end, h'.partner_eq, ← mul_assoc, pow_mul_pow_sub _ hlt.le]
-  exact D.notMem_bPlaces_of_two_partners hp (h.isCoprime_neg_q₀ hp) hk τ' (e' - e) e' (Nat.sub_pos_of_lt hlt)
-    (Nat.sub_lt h'.pos h.pos) (by linarith [h'.two_mul_lt]) h'.start_mem h.start_mem h'.pow_mul_mem
+  exact D.notMem_bPlaces_of_two_partners hp (h.isCoprime_neg_q₀ hp) hk τ' (e' - e) e'
+    (Nat.sub_pos_of_lt hlt) (Nat.sub_lt h'.pos h.pos) (by linarith [h'.two_mul_lt]) h'.start_mem
+    h.start_mem h'.pow_mul_mem
 
 /-- For a prime `p ≤ D.k`, the end `-p ^ e τ` of a near pair `(τ, e)` is not the start `τ'`
 of a near pair `(τ', e')`. -/
