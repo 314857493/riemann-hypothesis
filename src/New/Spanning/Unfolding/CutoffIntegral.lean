@@ -505,9 +505,10 @@ lemma freeBlock_mulVec (c : S.Classes) (a : Fin 𝔰.ϱ) (l : 𝔰.BesselIndex �
   obtain ⟨M, h_basis, -⟩ := exists_classBasis_eq_fromBlocks c
   exact transpose_toSquareBlockProp_mulVec h_basis a l j
 
-/-- Expresses `freeBlock c a` through the block basis matrix of `c` and evaluates its free-entry
-determinant via `det_toSquareBlockProp_isFreeEntry`, giving generalised index `1 / S.N ^
-numInfPlaces E`. -/
+/-- The index `genIndex` of the determinant of `freeBlock c a` is `1 / S.N ^ numInfPlaces E`.
+The basis matrix `classBasis c` differs from the identity only in its middle block `M`, so its
+square block on the free columns of the row e_a has determinant `det M`, and
+`exists_classBasis_eq_fromBlocks` gives the index of `det M`. -/
 lemma genIndex_det_freeBlock (c : S.Classes) (a : Fin 𝔰.ϱ) :
     genIndex (freeBlock c a).val.det = 1 / S.N ^ numInfPlaces E := by
   obtain ⟨M, h_basis, h_index⟩ := exists_classBasis_eq_fromBlocks c
