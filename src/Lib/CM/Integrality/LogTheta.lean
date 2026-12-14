@@ -439,11 +439,6 @@ namespace New
 section LinearForms
 variable {R X : Type} [CommRing R] [Fintype X]
 
-/-- The linear form `linearSeries c = ∑ x, c x • X x` has constant term zero, so it can be
-substituted into a power series. -/
-lemma hasSubst_linearSeries (c : X → R) : PowerSeries.HasSubst (linearSeries c) :=
-  .of_constantCoeff_zero (constantCoeff_linearSeries c)
-
 /-- The partial derivative of the linear series `linearSeries c` in the variable `x` is the
 constant `C (c x)`. -/
 lemma pderiv_linearSeries (c : X → R) (x : X) : pderiv x (linearSeries c) = C (c x) := by
