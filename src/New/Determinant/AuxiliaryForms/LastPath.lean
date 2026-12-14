@@ -481,11 +481,10 @@ lemma IsPathDatum.sum_lastPathPairing_omega_invariant
           (lastPathEdgeDatum S true j)) D.m)) =
       ∑ S ∈ tuplesOn ϑ (TwoGridPath.last D.m).edges, Ψ S * D.lastPathPairing
         (β (pure (lastPathEdgeDatum S false) D.m)) (β' (pure (lastPathEdgeDatum S true) D.m)) := by
-  -- The residues of `a` form an admissible family, and `Ψ` is fixed by such families up to the
-  -- characters of the edges.
-  let u z j := Subgroup.inclusion IsLevel.le (a z j)
-  have hu z j : (gridModulus ϑ).reductionGL (u z j) ∈ nodeLevel ϑ (z, j, D.m) :=
-    (Subgroup.mem_map_iff_mem (x := u z j) (stdLevel _ _).subtype_injective).mp (a z j).prop
+  -- On the admissible residues of `a`, `Ψ` transforms by the edge characters.
+  let u (z : Bool) (j : ℕ) : stdLevel D.E (D.LastPathIndex z j) := inclusion IsLevel.le (a z j)
+  have hu (z : Bool) (j : ℕ) : (gridModulus ϑ).reductionGL (u z j) ∈ nodeLevel ϑ (z, j, D.m) :=
+    (mem_map_iff_mem (x := u z j) Subtype.val_injective).mp (a z j).prop
   -- The family on the grids: `u` modulo `𝔪` at the nodes of the last path, `1` elsewhere.
   let g : NodeFamily ϑ := fun ⟨z, j, b⟩ ↦
     Pi.mulSingle (M := fun b : ℕ ↦ GL (D.GridIndex z j b) _) D.m
