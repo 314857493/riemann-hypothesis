@@ -560,9 +560,8 @@ theorem baseChange_mul_lineValue_eq_coneKernel_mul (h_factor : LineValueFactors 
         (κ β * 𝔠.character.baseChange.val K * (ideleAbs K ^ x : ℝ) *
           finTateIntegrand 𝔠 x (ideleParts E α).2) := by
   intro K
-  obtain ⟨⟨α₁, α₂⟩, rfl⟩ := (ideleParts E).symm.surjective α
-  have h_parts : (ideleParts E).symm (α₁, α₂) = realIdele α₁ * finIdeleIncl α₂ := by
-    simpa using (realIdele_mul_finIdeleIncl_ideleParts ((ideleParts E).symm (α₁, α₂))).symm
+  let α₁ := (ideleParts E α).1
+  let α₂ := (ideleParts E α).2
   have h_value :
       lineValue 𝔠.character A X f g β (realIdele α₁ * finIdeleIncl α₂ * K : (𝔸 E)ˣ) h k =
         κ β * lineFinFactor 𝔠 1 α₂ * stdKernelForm 𝔠 W V σ y g h (lineTermReal A X β α₁
@@ -577,8 +576,8 @@ theorem baseChange_mul_lineValue_eq_coneKernel_mul (h_factor : LineValueFactors 
     rw [map_mul, mul_rpow ideleAbs_pos.le ideleAbs_pos.le, map_mul,
       mul_rpow ideleAbs_pos.le ideleAbs_pos.le]
     rfl
-  rw [ContinuousMulEquiv.apply_symm_apply, h_parts, h_value, h_char, h_abs, coneKernel_eq,
-    finTateIntegrand]
+  conv_lhs => rw [← realIdele_mul_finIdeleIncl_ideleParts α]
+  rw [h_value, h_char, h_abs, coneKernel_eq, finTateIntegrand]
   push_cast
   ring
 
