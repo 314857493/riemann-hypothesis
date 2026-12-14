@@ -223,9 +223,10 @@ lemma deltaForm_apply (x : G) (v : W) (y : G) :
       if h : x⁻¹ * e γ * y ∈ K then χ ⟨x⁻¹ * e γ * y, h⟩ • ρ γ⁻¹ v else 0 :=
   deltaFun_apply e ρ χ x v y
 
-/-- Let `r` be a system of double coset representatives. If the stabiliser of `r d` is trivial,
-the sum over the classes `c` of the forms `deltaForm e ρ χ (r c) (f c)` supported on `c` takes
-the value `f d` at `r d`. -/
+/-- Let `r` be a system of representatives of the double cosets `e(Γ) \ G / K`. If the
+stabiliser `classAut e.range K (r d) = e(Γ) ∩ r d K (r d)⁻¹` of `r d` is trivial, the sum
+over the classes `c` of the forms `deltaForm e ρ χ (r c) (f c)` supported on `c` takes the
+value `f d` at `r d`. -/
 lemma sum_deltaForm_apply_rep {r : DoubleCosets e.range K → G}
     (hr : ∀ c : DoubleCosets e.range K, DoubleCoset.mk e.range K (r c) = c)
     (f : DoubleCosets e.range K → W) (d : DoubleCosets e.range K)
