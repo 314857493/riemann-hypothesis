@@ -199,7 +199,8 @@ lemma lintegral_classCutoff_mul_sq_le [HasEnoughRootsOfUnity E 5040] [S.IsAdmiss
       exact (S.besselSystem v).isCutPair.lintegral_sq_cut_le
     _ = _ := by rw [card_pi, Nat.cast_prod]
 
-/-- For any finite type of places `ι`, the integral of a measurable `f` on `ι → 𝔰.G₁` is an iterated
+/-- Let `𝔰.G₁` be the complex unitary group of the shape `𝔰`. Let `f` be measurable on the product
+of its copies indexed by a finite type of places `ι`. The integral of `f` is an iterated
 integral. The inner one runs over the orbit of `a` under `besselU0`, the unipotent elements that fix
 the frame vectors e₁, …, e_ϱ, z, with the measure `𝔰.besselHaar₀` at each place. The outer one runs
 over `a`, with `orbitMeasure 𝔰.besselHaar₀ volume` at each place: `volume` weighted by a cutoff, a
