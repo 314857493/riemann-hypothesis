@@ -476,8 +476,7 @@ lemma orthogonal_mem_invtSubmodule_heckePolyOnForms {P : Parameters} {D : Data P
   -- The adjoint of a Hecke operator at `w` is a Hecke operator at `star w`, and it preserves `Z`.
   rw [Module.End.mem_invtSubmodule_iff_forall_mem_of_mem]
   refine fun y hy ↦ (mem_orthogonal Z _).2 fun z hz ↦ ?_
-  have hS' : star w ∉ O.places.conjClosure := by
-    rwa [Set.mem_union, Set.mem_preimage, star_star, or_comm]
+  have hS' : star w ∉ O.places.conjClosure := star_notMem_conjClosure hS
   have h_adj : inner ℂ (O.heckePolyOnForms hw hS X y) z =
       inner ℂ y (O.heckePolyOnForms (star_injective.ne hw) hS' (star X) z) :=
     innerAt_heckePolyOnForms (.refl ℂ) y z hw hS X
