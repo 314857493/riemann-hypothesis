@@ -677,14 +677,15 @@ lemma exists_quadInt_of_twistedTranslate_theta_eq_zero {n : ℤ} {s w z : ℂ}
     have h_double : C.t + C.t = 0 := by simpa [hn] using h_period.symm
     have h_t : C.t = 0 := by linear_combination h_double / 2
     exact C.t_notMem (h_t ▸ zero_mem C.Λ)
-  replace hz : n * z + s * (2 * n ^ 2 * w) + C.t ∈ C.Λ := by simpa [thetaShift_apply] using hz
+  let p : ℂ := n * z + s * (2 * n ^ 2 * w)
+  have hp : p + C.t ∈ C.Λ := by simpa [p, thetaShift_apply] using hz
   -- Twice a point congruent to `C.t` modulo the lattice is a period.
-  obtain ⟨b, hb, hb_eq⟩ : ∃ b ∈ quadInt d, 2 * n ^ 2 * w * b =
-      n • (n * z + s * (2 * n ^ 2 * w) + C.t + (n * z + s * (2 * n ^ 2 * w) + C.t -
-        (C.t + C.t))) :=
-    hΛ.1 (zsmul_mem (add_mem hz (sub_mem hz C.two_t_mem)) n)
+  have h_period : p + p ∈ C.Λ := by
+    convert add_mem hp (sub_mem hp C.two_t_mem) using 1 <;> ring
+  obtain ⟨b, hb, hb_eq⟩ := hΛ.1 (zsmul_mem h_period n)
   refine ⟨b, hb, mul_left_cancel₀ (a := (2 * n ^ 2 : ℂ)) (by simp [hn]) ?_⟩
   rw [zsmul_eq_mul] at hb_eq
+  dsimp [p] at hb_eq
   linear_combination -hb_eq
 
 variable {C D} in
