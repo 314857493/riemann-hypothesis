@@ -1,10 +1,8 @@
 module
 
-import TauCeti.Analysis.ExteriorPower.Plucker
 import TauCeti.Analysis.Matrix.GramFactorization
 import TauCeti.Analysis.Matrix.OstrowskiTaussky
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
-public import Mathlib.Order.Hom.PowersetCard
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
@@ -15,7 +13,7 @@ public import Lib.DiscreteSeries.FlenstedJensen.Defs
 import Lib.General.Analysis.HolomorphicIntegrals
 
 /-!
-# Products of principal minors, Fischer's inequality and the Cauchy–Binet formula
+# Products of principal minors and Fischer's inequality
 
 For an integer vector `w` and an invertible complex matrix `x`, m_w(x) = `New.weightMinors w x` is
 the product over all integers `t` of the principal minors `New.principalMinor` of `x` on
@@ -31,7 +29,6 @@ m_w and the closure properties of the invertible triangular matrices `New.IsBore
 * `New.fischer_inequality`: for positive semidefinite z, the principal minor
   (`New.principalMinor`) on a disjoint union of two index sets is at most, in absolute value, the
   product of the two principal minors.
-* `New.det_mul_eq_sum_minors`: the Cauchy–Binet formula.
 -/
 
 @[expose] public section
@@ -320,37 +317,3 @@ theorem New.fischer_inequality {z : Matrix n n ℂ} (hz : z.PosSemidef) (p q : n
   exact fischer_det_inequality h_reindexed
 
 end FischerInequality
-
-/-!
-## Expansions in minors
-
-The Cauchy–Binet formula expresses the determinant of a product as a sum of products of minors.
--/
-
-section MinorExpansions
-
-open Matrix Finset Set.powersetCard ComplexOrder
-
-namespace New
-
-variable {R I : Type} [CommRing R] {k : ℕ}
-
-/-- The elements of a set of `k` indices (`S : Set.powersetCard I k`) in increasing order. -/
-abbrev enumSubset [LinearOrder I] (S : Set.powersetCard I k) : Fin k → I := ofFinEmbEquiv.symm S
-
-/-- The Cauchy–Binet formula: the determinant of `A * X`, with `k` rows in `A` and `k` columns in
-`X`, is the sum over the `k`-sets `S` of inner indices (listed in increasing order by
-`enumSubset S`) of the products of the minors of `X` and `A` on `S`. -/
-theorem det_mul_eq_sum_minors [Fintype I] [LinearOrder I] (A : Matrix (Fin k) I R)
-    (X : Matrix I (Fin k) R) :
-    (A * X).det = ∑ S : Set.powersetCard I k,
-      (X.submatrix (enumSubset S) id).det * (A.submatrix id (enumSubset S)).det :=
-  (TauCeti.det_mul_transpose_eq_sum_plucker_mul A Xᵀ).trans <|
-    sum_congr rfl fun S _ ↦ by
-      rw [mul_comm, ← det_transpose (X.submatrix _ _)]
-      exact congrArg₂ (· * ·) (TauCeti.plucker_apply (Xᵀ : Fin k → I → R) S)
-        (TauCeti.plucker_apply (A : Fin k → I → R) S)
-
-end New
-
-end MinorExpansions
