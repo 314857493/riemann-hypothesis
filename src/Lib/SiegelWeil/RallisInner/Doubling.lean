@@ -316,8 +316,8 @@ lemma mul_eq_zero_of_zeroTerm_ne_zero {p : Type} [Fintype p] [DecidableEq p] {a 
     K * c = 0 := by
   obtain hs | ⟨A, Ψ, w, f₀, hA, hΨ, hΨ_inj, rfl⟩ := hf
   · -- All signs agree: the columns of `K * c` are isotropic in an anisotropic space.
-    have h_form := gram_blocks_mul hk c
-    rw [hc, Matrix.mul_zero, Matrix.mul_zero] at h_form
+    have h_form : (K * c)ᴴ * (S.J * (K * c)) = 0 := by
+      simpa [hc] using gram_blocks_mul hk c
     exact ext_col fun j ↦ S.eq_zero_of_isotropic_of_definite hs _ (congrFun₂ h_form j j)
   · -- Otherwise the term is a bounded functional `ℓ` of the datum that is invariant under the
     -- translations attached to `K * c ≠ 0`. No point of the support of `Ψ` is orthogonal to all
