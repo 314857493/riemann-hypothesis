@@ -403,7 +403,7 @@ open scoped Classical Pointwise in
 making `b * γ` have infinite part of norm at most `t * r / 3` and `d` times its finite part
 integral, the Riemann sum `thetaSum d (r / 3) b` is within `R * t * |thetaSum d r b|` of the
 `(ideleModule b)⁻¹`-scaled integral of the lowered tent. -/
-private lemma abs_integral_sub_thetaSum_le {R t l : ℝ} (hr_pos : 0 ≤ r) (hr : r ≤ 1)
+private lemma abs_integral_sub_thetaSum_le {R t l : ℝ} (hr₀ : 0 ≤ r) (hr : r ≤ 1)
     (hR : 0 ≤ R) (ht : 0 ≤ t) {F : Set (mixedSpace K × 𝔸f K)}
     (h_disc : DiscreteTopology (diagonalEmbedding K).range)
     (hF_sub : F ⊆ closedBall (0 : mixedSpace K) R ×ˢ (Ô K : Set (𝔸f K)))
@@ -430,7 +430,7 @@ private lemma abs_integral_sub_thetaSum_le {R t l : ℝ} (hr_pos : 0 ≤ r) (hr 
   have h_bound : ‖(∫ x, f ρ x) - thetaSum d (r / 3) b‖ ≤ R * t * thetaSum d r b :=
     (h_cells.sub (h_sum (r / 3) (by linarith))).norm_le_of_bounded
       ((h_sum r hr).mul_left (R * t)) <|
-      norm_setIntegral_vadd_sub_adelicTent_le r d hR ht hr_pos hF_sub hF_meas hF_vol hγ_small hγ_fin
+      norm_setIntegral_vadd_sub_adelicTent_le r d hR ht hr₀ hF_sub hF_meas hF_vol hγ_small hγ_fin
   -- Change variables by `b * γ`, of module `l`.
   have h_module : ideleModule (b * γ.val) = l := by
     rw [map_mul, ideleModule_principal_eq_one, mul_one, hb]
