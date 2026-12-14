@@ -100,16 +100,20 @@ private lemma PadicTest.injective_pi_toCellFrac (c : PadicTest) :
 
 /-- A proper scheme `Y` over `R` is separated: two `C`-points of `Y` agree if they agree after a
 jointly injective family of ring maps `f : ∀ j, C ⟶ K j`. -/
-private lemma ext_of_jointly_injective_proper {R : CommRingCat.{0}} {Y : Over (Spec R)}
+private lemma ext_of_jointly_injective_proper {Y : Over (Spec R)}
     [IsProper Y.hom] {C : CommRingCat.{0}} {J : Type} {K : J → CommRingCat.{0}}
     (f : ∀ j, C ⟶ K j) (hf : ∀ t : C, (∀ j, f j t = 0) → t = 0) {x y : Spec C ⟶ Y.left}
     (h : ∀ j, Spec.map (f j) ≫ x = Spec.map (f j) ≫ y) : x = y :=
   up.inj ((isProperOver_pointsToBase Y.hom).ext_of_jointly_injective f hf fun j ↦
     congrArg up (h j))
 
-/-- The valuative existence property in a p-adic test `c`: for a proper scheme `Y` over `R`, every
-`c.GenericRing`-point `z` of `Y` over `b` extends to a `c.ProdRing`-point `x` of `Y` over `a`. -/
-private lemma PadicTest.exists_lift_generic_point {R : CommRingCat.{0}} {Y : Over (Spec R)}
+/-- The existence half of the valuative criterion in a p-adic test `c`: for a proper scheme `Y`
+over `R`, every `c.GenericRing`-point `z` of `Y` over `b` extends to a `c.ProdRing`-point `x` over
+`a`. As `p ≠ 0` in each cell, `z` gives a point over the fraction field of each cell, and the
+valuative criterion extends it to the cell. As `Y` is quasi-compact, these points of the cells come
+from one point `x` of the product `c.ProdRing`. It restricts to `z`, as `Y` is separated and the
+maps from `c.GenericRing` to the fraction fields of the cells are jointly injective. -/
+private lemma PadicTest.exists_lift_generic_point {Y : Over (Spec R)}
     [IsProper Y.hom] (c : PadicTest) {a : Spec (CommRingCat.of c.ProdRing) ⟶ Spec R}
     {b : Spec (CommRingCat.of c.GenericRing) ⟶ Spec R}
     (w : Spec.map (ofHom (algebraMap c.ProdRing c.GenericRing)) ≫ a = b)
@@ -179,7 +183,8 @@ lemma PadicTest.bijective_generic_points {Y : Over (Spec R)} [IsProper Y.hom] (c
       ext_of_jointly_injective_proper (fun _ : Unit ↦ ofHom (algebraMap c.ProdRing c.GenericRing))
         (fun t ht ↦ c.eq_zero_of_algebraMap_genericRing t (ht ())) fun _ ↦ congrArg (·.down.left) h
     exact down_injective (OverMorphism.ext h_left)
-  · obtain ⟨x, hx_over, hx_eq⟩ := c.exists_lift_generic_point (w.trans (Category.comp_id b))
+  · -- Surjectivity: the valuative criterion, cell by cell.
+    obtain ⟨x, hx_over, hx_eq⟩ := c.exists_lift_generic_point (w.trans (Category.comp_id b))
       (z.down.w.trans (Category.comp_id b))
     exact ⟨⟨homMk x hx_over⟩, down_injective (OverMorphism.ext hx_eq)⟩
 
