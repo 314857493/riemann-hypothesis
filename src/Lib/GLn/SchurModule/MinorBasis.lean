@@ -870,7 +870,7 @@ of the weight lowered by `γ` in the other rows; for the zero weight only `γ = 
 lowered weight is that of `k γ` (`h_weight`), and `lift γ` multiplies the product over the entries
 by `x y ^ |γ|` (`h_monomial`). So the identity for `I γ` (`h_char`) gives the two sides term by
 term in `γ`. -/
-private lemma character_bordering_sigma {Φ J m : Type} [Fintype m] [DecidableEq m] [Fintype J]
+private lemma character_bordering_sigma {Φ J m : Type} [DecidableEq m] [Fintype J]
     [Subsingleton Φ] {c : m → Φ} {τ : J → Φ} {h : J → ℕ} (y : m)
     {k : interlacing ((columnWeight τ h).curry (c y)) → J → ℕ}
     {ι : interlacing ((columnWeight τ h).curry (c y)) → Type} [∀ γ, Fintype (ι γ)]
