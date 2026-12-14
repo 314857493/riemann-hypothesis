@@ -381,7 +381,8 @@ open scoped Classical in
 /-- For a local idele `locIdele l u` whose component `u` has the valuation of `p`, its image under
 `adeleExtension σ` into `ℂ_[p]` has the same norm as `p` if `placeOfEmb σ = l`, and `1`
 otherwise. -/
-private lemma norm_adeleExtension_locIdele_of_valuation_eq_p {p : ℕ} [Fact p.Prime]
+private lemma norm_adeleExtension_locIdele_of_valuation_eq_p
+    {E : Type} [Field E] [NumberField E] {p : ℕ} [Fact p.Prime]
     (l : FinPlace E) (u : (LocField l)ˣ)
     (hu : Valued.v (u : LocField l) = Valued.v (p : LocField l)) (σ : E →+* ℂ_[p]) :
     ‖adeleExtension σ (locIdele l u).val‖ =
