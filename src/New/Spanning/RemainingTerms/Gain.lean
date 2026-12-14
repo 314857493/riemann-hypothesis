@@ -763,29 +763,20 @@ lemma submoduleIndex_pairLattice_dvd_torsionIndex (h_over : γ ∈ S.termsOver c
     submoduleIndex_inf_comap _ h_le]
   refine submoduleIndex_dvd_of_le _ (colLattice_le ?_) (map_commonPart_le h_over h_over')
   let k : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E) := S.translateByClassReps c c' γ'
+  have h_products := toRows₂_gram_framePair_isotropicFramePair (S.translateByClassReps c c' γ')
   rintro (a | a)
   · -- The products of `e_a` with the frame are a column of the matrix that spans the lattice.
     have h_col : (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram k))ᴴ.col a =
         ((frameImage k)ᴴ * (S.latticeMiddle (𝔸f E)).splitGram) *ᵥ
-          (isotropicFramePair (S.translateByClassReps c c' γ')).col (.inl a) := by
-      have h_vec : (isotropicFramePair (S.translateByClassReps c c' γ')).col (.inl a) =
-          Pi.single a 1 ⊕ᵥ (0 ⊕ᵥ 0) := by
-        ext (i | i) <;> simp [Pi.single_apply, Matrix.one_apply]
-      rw [h_vec, frameImage_conjTranspose_mulVec, mulVec_zero, add_zero, mulVec_single_one]
+          (isotropicFramePair (S.translateByClassReps c c' γ')).col (.inl a) :=
+      congrArg (fun M ↦ M.col (.inl a)) h_products.symm
     rw [Submodule.mem_comap, LinearMap.smul_apply, LinearMap.restrictScalars_apply, mulVecLin_apply,
       ← h_col]
     exact Submodule.smul_mem_pointwise_smul _ _ _ (col_mem_colLattice a)
   · -- The products of `k e_a` with the frame of `k` vanish, as `k` is an isometry.
-    have h_isometry : kᴴ * (S.latticeMiddle (𝔸f E)).splitGram * k =
-        (S.latticeMiddle (𝔸f E)).splitGram := mem_unitaryGroupOf_iff.1
-            (S.translateByClassReps c c' γ').property
     have h_zero : ((frameImage k)ᴴ * (S.latticeMiddle (𝔸f E)).splitGram) *ᵥ
-          (isotropicFramePair (S.translateByClassReps c c' γ')).col (.inr a) = 0 := by
-      funext b
-      change (kᴴ * (S.latticeMiddle (𝔸f E)).splitGram * k) (𝔰.besselFrame b)
-        (𝔰.besselFrame a.castSucc) = 0
-      rw [h_isometry]
-      cases b using Fin.lastCases <;> simp
+          (isotropicFramePair (S.translateByClassReps c c' γ')).col (.inr a) = 0 :=
+      congrArg (fun M ↦ M.col (.inr a)) h_products
     rw [Submodule.mem_comap, LinearMap.smul_apply,
       LinearMap.restrictScalars_apply, mulVecLin_apply, h_zero, smul_zero]
     exact zero_mem _
