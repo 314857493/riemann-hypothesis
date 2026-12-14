@@ -85,7 +85,7 @@ lemma tau_pow_mul_z_pow_dvd_of_dvd_E_pow_mul {m n h : ℕ} {a : Ainf}
     ((map_dvd ainfToBPlus (dvd_mul_right _ _)).trans h_dvd)
   have h_cancel : ainfToBPlus c.z ^ n ∣ ainfToBPlus (c.E ^ h * b) := by
     simpa [mul_left_comm, mul_dvd_mul_iff_left, -isUnit_map_iff] using h_dvd
-  have h_z : c.z ^ n ∣ b := by
+  have h_z : (c.z : Ainf) ^ n ∣ b := by
     apply pow_dvd_of_map (T := fun x ↦ ainfToBPlus (c.E ^ h * x)) (ϖ := ainfToBPlus c.z)
       (by simp [mul_left_comm]) (by simp [ne_zero_of_map c.theta_z_ne_zero])
       (fun _ ↦ c.z_dvd_of_dvd_E_pow_mul)
