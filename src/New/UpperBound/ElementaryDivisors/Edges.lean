@@ -556,8 +556,9 @@ lemma exists_originFunctions_factorization_det_dvd [Fintype E]
   obtain ⟨ht_dvd, ht_pow⟩ :=
     T.dvd_depthScaling_and_pow_of_edgeRestriction_mul_inv h_surj h_depth hJP
   refine ⟨Q, R, diagonal t * P.val, fun φ ↦ ?_, hRQ, ?_, ?_⟩
-  · -- Solve the diagonal system one coordinate at a time to lift the scaled vector through J.
-    choose ψ hψ using fun i ↦ exists_eq_mul_right_of_dvd (dvd_mul_of_dvd_left (ht_pow i) (φ i))
+  · -- Solve the diagonal system one coordinate at a time to lift the scaled vector through `J`.
+    choose ψ hψ using fun i : X × Exponents N k n ↦
+      (dvd_mul_of_dvd_left (ht_pow i) (φ i) : ∃ c : O, T.sqrtPrime ^ x * φ i = t i * c)
     have h_scalar : diagonal t *ᵥ ψ = T.sqrtPrime ^ x • φ :=
       funext fun i ↦ by simp [mulVec_diagonal, hψ i]
     exact ⟨x, P⁻¹.val *ᵥ ψ, by rw [mulVec_mulVec, hJP, ← mulVec_mulVec, h_scalar, mulVec_smul]⟩
