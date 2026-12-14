@@ -138,9 +138,7 @@ lemma heckeSplit_comm_of_trivialOn (j : ℕ) {g : Gf E n} (hg : g ∈ trivialOn 
   -- An element trivial at `w, w̄` commutes with every element supported there.
   refine map_heckeSplit hw j (π g) fun k hk ↦ ?_
   have h_comm : Commute k g := commute_supportedOn_trivialOn hk hg
-  calc π g (π k v) = π (g * k) v := by rw [map_mul, mul_apply_eq_comp]
-    _ = π (k * g) v := by rw [h_comm.eq]
-    _ = π k (π g v) := by rw [map_mul, mul_apply_eq_comp]
+  exact DFunLike.congr_fun (h_comm.symm.map π).eq v
 
 /-! ### The operators on spherical vectors -/
 
@@ -253,9 +251,8 @@ lemma heckeSplit_adjoint (j : ℕ) {Z : Type*} [AddCommMonoid Z] [Module A Z]
     ((isHeckeFunction_basicDoubleCoset j).heckeFun_adjoint B ((mem_sphericalAt_iff hw).mp hv)
       (fun g ↦ hB (ofSplitPlace hw g)) ((mem_sphericalAt_iff hw).mp hv')).right
   -- `σ` fixes the values `0` and `1` of the indicator function.
-  have h_sigma : (fun g : GL n (LocField w) ↦ σ ((basicDoubleCoset n w j).indicator 1 g⁻¹)) =
-      fun g ↦ (basicDoubleCoset n w j).indicator 1 g⁻¹ := funext fun g ↦ by simp [indicator]
-  rw [h_adj, h_sigma, heckeSplit_star hw j hv']
+  rw [heckeSplit_star hw j hv']
+  simpa only [map_indicator, Function.comp_def, Pi.one_apply, map_one, Pi.one_def] using h_adj
 
 /-- Let w be split, K a subgroup of K₀ and χ a character of K. If v is spherical at w and of
 level (K, χ), then T_{w,j} v is of level (K, χ). -/

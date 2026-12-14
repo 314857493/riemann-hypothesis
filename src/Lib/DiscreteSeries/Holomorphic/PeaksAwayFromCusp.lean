@@ -29,10 +29,11 @@ is small deep in a cusp.
   p = -p̄ with im (Φ w p) in (0, A'] where A' ≥ 1. At every peak g of F the first minimum is at
   least (A A')^(-1/2).
 
-A short lattice vector v is isotropic, and the transvection 1 - p v v^* J fixes F(g ·). Completing
-squares writes the points n(z) = 1 - p z v v^* J of its one-parameter group, for im z > -1, as h b
-with h real and b triangular (`New.Rows.exists_unitary_mul_triangular_of_pos`). The factor b^u is
-bounded and tends to 0 as im z → ∞ (`New.Rows.exists_unitary_mul_triangular`). So z ↦ F(g n(z))
+A short lattice vector v is isotropic, and the transvection 1 - p v v^* J fixes F(g ·).
+For im z > -1, the transvection n(z) = 1 - p z v v^* J factors as h b, with h preserving J and
+b triangular.
+The factorization also bounds b^u and shows that it tends to 0 as im z → ∞
+(`New.Rows.exists_unitary_mul_triangular_upperHalfPlane`). So z ↦ F(g n(z))
 extends to a bounded holomorphic function of period 1 on im z > -1 that vanishes at i∞, and the
 Schwarz lemma makes F(g) too small for a peak (`New.Rows.norm_le_of_transvection_invariant`). The
 parameter is shifted by i, so that the half plane im z > -1 becomes the upper half plane and z = 0
@@ -79,37 +80,6 @@ private lemma unitaryTransvection_neg_eq_sub_rankOne {n : Type} [Fintype n] [Dec
   have h_star : starRingEnd ℂ ∘ v = star v :=
     funext fun i ↦ (congrFun Complex.star_def (v i)).symm
   simp [unitaryTransvection_def, h_star, vecMulVec_mul, sub_eq_add_neg]
-
-/-- Completing squares. Let `o` be injective, `v` isotropic for `J = diag s`, put
-`x k = s k |v k|²`, and suppose that the numbers `p a = 1 - 2 re t ∑ (x l, o l < a)` are positive.
-Then `1 - t v v^* J = h b` with `h` in `USign s` (preserving `diag s`) and `b` invertible and
-triangular for `o` (`IsBorelMatrix`), with diagonal entries `√(p (o k + 1) / p (o k))`. -/
-lemma exists_unitary_mul_triangular_of_pos {n : Type} [Fintype n] [DecidableEq n]
-    {s : n → ℤˣ} {o : n → ℤ} {v : n → ℂ} {t : ℂ} {x : n → ℝ} {p : ℤ → ℝ} (o_inj : Injective o)
-    (hv : star v ⬝ᵥ signMatrix s *ᵥ v = 0)
-    (hx : ∀ k : n, (x k : ℂ) = conj (v k) * (s k * v k))
-    (hp : ∀ a : ℤ, p a = 1 - 2 * t.re * ∑ l : n with o l < a, x l) (p_pos : ∀ a : ℤ, 0 < p a) :
-    ∃ (h : USign s) (b : Matrix n n ℂ), IsBorelMatrix o b ∧
-      1 - t • vecMulVec v (star v) * signMatrix s = h * b ∧
-      ∀ k : n, b k k = Real.exp (((p (o k + 1)).log - (p (o k)).log) / 2) := by
-  let d : n → ℝ := fun i ↦ s i
-  have hd (i : n) : d i ≠ 0 := Int.cast_ne_zero.mpr (Units.ne_zero (s i))
-  have hd_coe : (fun i ↦ (d i : ℂ)) = fun i ↦ (s i : ℂ) := by ext; simp [d]
-  have hx' (i : n) : x i = d i * ‖v i‖ ^ 2 := by
-    apply Complex.ofReal_injective
-    rw [hx, Complex.ofReal_mul, ← Complex.normSq_eq_norm_sq, Complex.normSq_eq_conj_mul_self]
-    simp [d, mul_left_comm]
-  -- The weak cut at `o k` is the strict cut at the next integer.
-  have hp_le (k : n) :
-      0 < 1 - 2 * t.re * ∑ i : n with o i ≤ o k, d i * ‖v i‖ ^ 2 := by
-    simpa only [hp, Int.lt_add_one_iff, hx'] using p_pos (o k + 1)
-  obtain ⟨h, b, hb, hdet, heq, hdiag⟩ :=
-    TauCeti.exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular hd o_inj
-      (by rwa [hd_coe]) hp_le
-  refine ⟨⟨h.val, by simpa only [hd_coe, USign, U, signMatrix] using h.property⟩,
-    b, ⟨hb, hdet⟩, ?_, ?_⟩
-  · simpa only [unitaryTransvection_neg_eq_sub_rankOne, hd_coe, signMatrix] using heq
-  · simpa only [hp, Int.lt_add_one_iff, hx'] using hdiag
 
 /-- Let `o` be injective and put the signs `1` of `J = diag s` first, let the weight `u` have gap
 `1` (`u i + 1 ≤ u j` whenever `s i = 1` and `s j = -1`) and size at most `B ≥ 2`, and let `v` be
@@ -290,7 +260,10 @@ transvection `1 - a y y^* J` along an isotropic vector `y`, with `a` purely imag
 
 The bound is that of Schwarz's lemma for the extension of `F` along the complexified transvections
 `1 - a (z - i) y y^* J`, `im z > 0`. As a function of `q = exp (2 π i z)` on the unit disc it is
-bounded by `C exp 2`, vanishes at `0` and takes the value `F 1` at `q = exp (-2 π)`. -/
+bounded by `C exp 2`, vanishes at `0` and takes the value `F 1` at `q = exp (-2 π)`.
+
+The proof follows [Poor and Yuen, *Linear dependence among Siegel modular forms*
+(Theorem 1.2 (Semihull Theorem))][poor-yuen2000]. -/
 lemma norm_le_of_transvection_invariant {o : n → ℤ} {u : InfinitePlace E → n → ℤ}
     {F : GInf E s → ℂ} {A C : ℝ} {a : InfinitePlace E → ℂ} {y : InfinitePlace E → n → ℂ}
     {t : GInf E s} (ho : IsPosFirstOrder s o)
@@ -476,7 +449,10 @@ invariant under the principal level `p`, where `p = -p̄` and `im (Φ w p) ∈ (
 embedding `Φ w` at each infinite place `w`, `A' ≥ 1`. Then at a peak `g` of `F` (where `|F g|`
 exceeds half the supremum of `|F|`), the first minimum of the moved space `V.move g` is at least
 `(A A')^(-1/2)`. This first minimum is the length, in the norm of `archCoords`, of the shortest
-nonzero vector of `baseLattice`, cut off at `1`. -/
+nonzero vector of `baseLattice`, cut off at `1`.
+
+The proof follows [Poor and Yuen, *Linear dependence among Siegel modular forms*
+(Theorem 1.3 (Main Result))][poor-yuen2000]. -/
 theorem New.Rows.IsPeak.le_firstMinimum {E n : Type} [Field E] [CMType E] [Fintype n]
     [DecidableEq n] {s : n → ℤˣ} {V : Space E n s} {o : n → ℤ}
     {u : InfinitePlace E → n → ℤ} {F : G E s → ℂ} {g : G E s} (hg : IsPeak F g) (A A' : ℝ)

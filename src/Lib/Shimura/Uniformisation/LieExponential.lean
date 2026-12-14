@@ -333,7 +333,9 @@ at `0`: `φ 0 = 0`, and `φ`, `ψ` are inverse to each other near `0`, with `φ`
 lattice as kernel; (b) `ψ ∘ φ ∘ e = e` near `0`, and `φ ∘ e` analytic at `0` with derivative the
 identity; (c) image of finite index; (d) every homomorphism `γ` from a finite-dimensional complex
 normed space, continuous at `0` and differentiable at `0` in the chart, is `e ∘ F` for a continuous
-linear `F`. -/
+linear `F`.
+
+This generalizes [Milne, *Abelian Varieties* (Chapter I, Proposition 2.1, p. 11)][milne2008av]. -/
 lemma exists_lie_exponential [IsTopologicalAddGroup G] [CompactSpace G] (h0 : φ 0 = 0)
     (h_left : ∀ᶠ x : G in 𝓝 0, ψ (φ x) = x) (hφ_cont : ∀ᶠ x : G in 𝓝 0, ContinuousAt φ x)
     (h_right : φ ∘ ψ =ᶠ[𝓝 0] id) (hψ : ContinuousAt ψ 0)
@@ -794,7 +796,11 @@ private lemma isHolomorphicImmersionAt_of_holomorphicAt_zero [IsAbelianScheme A]
 
 /-- Uniformisation: an abelian variety A over ℂ, smooth of relative dimension d and embedded in
 projective space by a linear system N, admits a uniformisation ℂ^d/L ≅ A(ℂ), with L a lattice in
-ℂ^d. -/
+ℂ^d.
+
+References: [Milne, *Abelian Varieties* (Chapter I, Proposition 2.1, p. 11)][milne2008av];
+[Milne, *Introduction to Shimura Varieties*
+(§6, Complex abelian varieties, p. 73)][milne2017svi]. -/
 lemma LineBundle.IsProjEmbedding.nonempty_uniformisation [IsAbelianScheme A]
     (hN : N.IsProjEmbedding A.hom) (hd : SmoothOfRelativeDimension d A.hom) :
     Nonempty (Uniformisation A (Fin d → ℂ)) := by

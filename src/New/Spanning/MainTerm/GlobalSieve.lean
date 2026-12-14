@@ -362,7 +362,7 @@ lemma prod_abs_realM : ∏ v : InfinitePlace E, |S.realM v| =
   -- The square of `∏ ‖Φ v ϖ‖` is the norm of the different, that is `|discr E| = rd ^ (2 f)`.
   have h_varpi : ∏ v : InfinitePlace E, v S.deltaE.val = rootDiscr E ^ numInfPlaces E :=
     TauCeti.NumberField.prod_different_generator_eq_rootDiscr_pow S.span_deltaE
-  simp only [abs_realM_eq, ← InfinitePlace.apply, mk_Φ, Finset.prod_div_distrib,
+  simp only [abs_realM_eq, PlaceEmbedding.norm_apply, Finset.prod_div_distrib,
     prod_mul_distrib, prod_const, card_univ, h_varpi, div_pow, mul_pow]
 
 /-- The product over the infinite places of the constants in the decay: `scaledVolumeRatio`, a

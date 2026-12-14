@@ -713,9 +713,8 @@ instance : D.filling.IsAdmissible := by
   have h_rank : D.shape.k = D.k := D.card_X₀
   have h_b : D.filling.b = D.b := rfl
   have h_varpi (v : InfinitePlace D.E) : ‖Φ v D.filling.deltaE.val‖ = v
-    (P.deltaE D.towerExp).val := by
-    rw [← InfinitePlace.apply, mk_Φ]
-    rfl
+    (P.deltaE D.towerExp).val :=
+    PlaceEmbedding.norm_apply v _
   have h_kappa (v : InfinitePlace D.E) :
       |D.filling.realM v| = D.M * v (P.deltaE D.towerExp).val / (2 * π) := by
     rw [abs_realM_eq, ← h_varpi v]

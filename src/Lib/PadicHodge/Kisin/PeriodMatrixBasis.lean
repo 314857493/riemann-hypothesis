@@ -140,7 +140,7 @@ lemma associated_smul_E (g : Gp p) : Associated c.E.val (g • c.E.val) := by
   -- `E` generates the kernel of `θ`, which every `g` preserves, so `E` divides each translate.
   have h_dvd (g : Gp p) : c.E.val ∣ g • c.E.val := by
     simp [c.associated_E_xi.dvd_iff_dvd_left, ← theta_eq_zero_iff_xi_dvd, theta_E]
-  exact (associated_smul_of_dvd g h_dvd).symm
+  exact (associated_smul_of_dvd g (h_dvd g) (h_dvd g⁻¹)).symm
 
 /-- For every `a`, the element `[ε] ^ p ^ a - 1 = φ^a μ` of `A_inf` is associated to the product
 of `τ = [ε^{1/p}] - 1` and the `φ^b E = c.frobE b` for `b ≤ a`. Here `[ε]` is the Teichmüller lift
@@ -555,9 +555,9 @@ private lemma exists_spanning_matrix_of_basis {P : Submodule c.S (d → Ainf)} {
     (Submodule.mem_span_range_iff_exists_fun _).mp h_span
   have h_vals : ∑ i : d, s i • ((q i : P) : d → Ainf) = j.val := by
     simpa using congrArg Subtype.val hs
-  refine ⟨s, funext fun k ↦ ?_⟩
-  simpa [mulVec, dotProduct, Finset.sum_apply, Subalgebra.smul_def, mul_comm] using
-    congrFun h_vals k
+  refine ⟨s, ?_⟩
+  rw [mulVec_transpose, vecMul_eq_sum]
+  simpa using! h_vals
 
 /-- Let `U` over `B⁺` be a period matrix of height `h` with Frobenius factor `v`. The `x` over
 `A_inf` for which `U y = E ^ h x` has a solution `y` with entries in `S_B` (`c.bicommutant`) form
@@ -993,11 +993,7 @@ private lemma mulVec_extendToBPlus_eq_of_hodge_frame {M : GL ι Bmax}
   simp [hU_dR, hM_dR, ← mul_assoc, hodgeMatrix, smul_mulVec]
   -- Both sides have the outer factor (E τ)^a W. Commute the diagonal factors on the left,
   -- then use h_rows to identify the two vectors.
-  have h_diag : (diagonal fun j ↦ algebraMap BdRPlus BdR (s j) * (tUnit : BdR) ^ k j) =
-      (diagonal fun j ↦ (tUnit : BdR) ^ k j) * diagonal fun j ↦ algebraMap BdRPlus BdR (s j) := by
-    rw [diagonal_mul_diagonal]
-    exact congrArg diagonal (funext fun j ↦ mul_comm _ _)
-  rw [h_diag]
+  rw [← diagonal_mul_diagonal, (commute_diagonal _ _).eq]
   simp only [← mulVec_mulVec, h_rows]
 
 /-- Let `c` be a chart of `𝒥.toGp : Γ →* G_p` (`hc`), let `M` be invertible over `Bmax` with columns

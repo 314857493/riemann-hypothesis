@@ -53,6 +53,11 @@ Lemma 2.1 and proper actions (pp. 287–288), the kernel (1) and Thm 2.4 (p. 289
 is normalised through a left Haar measure, while for existence here ν is right-invariant, so that
 the orbit integrals can be made exactly one; see also D. Gentner, G. Last, Math. Z. 267 (2011), §2;
 for the classical form, N. Bourbaki, Intégration VII, 1963.
+
+## References
+
+* [Kallenberg, *Invariant measures and disintegrations with applications to Palm and related
+  kernels* (§2, Lemma 2.1, p. 287)][kallenberg2007]
 -/
 
 @[expose] public section
@@ -386,7 +391,10 @@ variable (Γ N : Subgroup G) [DiscreteTopology Γ] [Group H] [MulAction H X] [Me
 /-- A proper action of `H` on a σ-compact Hausdorff space `X` has a cutoff (a measurable weight with
 integral one over each orbit) for every nonzero s-finite right-invariant measure `ν` on `H` that is
 finite on compact sets. Tau Ceti constructs the weight using the first set in a compact exhaustion
-whose orbit preimage has positive measure. -/
+whose orbit preimage has positive measure.
+
+The proof follows [Kallenberg, *Invariant measures and disintegrations with applications to Palm
+and related kernels* (§2, Lemma 2.1 and its proof, pp. 287-288)][kallenberg2007]. -/
 @[to_additive existing hasAddCutoff_of_proper]
 instance hasCutoff_of_proper [TopologicalSpace X] [SigmaCompactSpace X] [T2Space X]
     [OpensMeasurableSpace X] [ProperSMul H X] [IsFiniteMeasureOnCompacts ν] [NeZero ν] :

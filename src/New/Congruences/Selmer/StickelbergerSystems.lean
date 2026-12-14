@@ -323,8 +323,8 @@ lemma groupRingEval_element_union
           eulerFactor Y.exponents ((Y.twistChar (φ v) : PadicAlgCl ℓ) * ψ (φ v)) v.q :=
       Y.element_insert (Q ∪ I) v (notMem_union.2 ⟨hvQ, hv⟩) h_aux ψ
         (hψ.mono (coe_subset.2 subset_union_left)) (A v) hAv (φ v) hφv
-    rw [h_insert, prod_insert hv, ih h_disj' (h_aux.mono (subset_insert _ _)) hA hφ]
-    ring
+    rw [h_insert, prod_insert hv, ih h_disj' (h_aux.mono (subset_insert _ _)) hA hφ,
+      mul_right_comm, mul_assoc]
 
 end StickelbergerSystem
 

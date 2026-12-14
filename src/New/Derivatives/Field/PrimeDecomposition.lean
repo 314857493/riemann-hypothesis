@@ -463,14 +463,14 @@ lemma isCoprime_q₀_of_not_dvd (hp_not_dvd : ¬p ∣ P.q₁ s) : IsCoprime (p :
   Nat.isCoprime_iff_coprime.2 <| hp.out.coprime_iff_not_dvd.2 fun h_dvd ↦
     hp_not_dvd (h_dvd.mul_right (towerDeg s))
 
+omit [Fact p.Prime] in
 /-- If `(c, e)` is the identity with sign `1` or complex conjugation with sign `-1` and
-`p ∤ P.q₁ s`, then `c (P.zetaInt s) ^ p ^ n` equals the image of `P.zetaInt s` under the Galois
-element `galOfPlaceInt (P.placeOfInt s (e * p ^ n))`. -/
-private lemma apply_zetaInt_pow_eq_galOfPlaceInt (hp_not_dvd : ¬p ∣ P.q₁ s) (n : ℕ)
+`p ^ n` is coprime to `q₀`, then `c (P.zetaInt s) ^ p ^ n` is the image of `P.zetaInt s`
+under `galOfPlaceInt (P.placeOfInt s (e * p ^ n))`. -/
+private lemma apply_zetaInt_pow_eq_galOfPlaceInt (n : ℕ) (h_coprime : IsCoprime ((p : ℤ) ^ n) P.q₀)
     (h_sign : IsIdOrConjWithSign c e) :
     c (P.zetaInt s) ^ p ^ n = galOfPlaceInt (P.placeOfInt s (e * p ^ n)) (P.zetaInt s) := by
   -- At `zetaInt`: conjugation inverts it, so both sides are `ζ ^ (e * p ^ n)`.
-  have h_coprime : IsCoprime ((p : ℤ) ^ n) P.q₀ := (isCoprime_q₀_of_not_dvd hp_not_dvd).pow_left
   rcases h_sign with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp [RingOfIntegers.ext_iff, ← zpow_natCast,
     galOfPlace_placeOfInt_zeta h_coprime, galOfPlace_placeOfInt_zeta h_coprime.neg_left]
 
@@ -497,7 +497,8 @@ lemma forall_map_galOfPlaceInt_eq_pow_iff (hp_not_dvd : ¬p ∣ P.q₁ s) (φ : 
       (g := (iterateFrobenius R p n).comp (φ.comp c.toRingHom)) h_zeta h_beta)
   have at_zeta : c (P.zetaInt s) ^ p ^ n =
       galOfPlaceInt (P.placeOfInt s (e * p ^ n)) (P.zetaInt s) :=
-    apply_zetaInt_pow_eq_galOfPlaceInt hp_not_dvd n h_sign
+    apply_zetaInt_pow_eq_galOfPlaceInt n
+      (isCoprime_q₀_of_not_dvd hp_not_dvd).pow_left h_sign
   -- At `betaKInE`: Frobenius multiplies `√-d = 2 * betaKInE - 1` by `chiK P.d p`.
   have at_beta : φ (galOfPlaceInt v (P.betaKInE s)) = φ (c (P.betaKInE s)) ^ p ^ n ↔
       2 * φ (galOfPlaceInt v (P.betaKInE s)) - 1 = chiK P.d p ^ n * φ (c (P.sqrtNegDInE s)) :=
@@ -519,16 +520,15 @@ lemma chiK_pow_eq_one_or_neg_one (hp_not_dvd : ¬p ∣ P.d) (n : ℕ) :
   · simp [h_chi]
   · simpa [h_chi] using neg_one_pow_eq_or ℤ n
 
-omit [Fact p.Prime] in
-/-- Let `φ : 𝓞 E → R` be a ring map to a ring whose characteristic `p` does not divide `q₁`.
+omit [Fact p.Prime] [CharP R p] in
+/-- Let `φ : 𝓞 E → R` be a ring map to a ring in which `q₁` is nonzero.
 For infinite places `u v : P.Φ s`, write `σ v = galOfPlaceInt v` for the Galois element of `E/K`
 attached to `v`, a ring endomorphism of `𝓞 E`. Let `ζ = zetaInt` be the chosen primitive `q₁`-th
 root of unity in `𝓞 E`. Then `φ (σ v ζ) = φ (σ u ζ)` if and only if `v = u`. -/
-lemma map_galOfPlaceInt_zetaInt_inj (φ : 𝓞 (P.E s) →+* R) (hp_not_dvd : ¬p ∣ P.q₁ s)
+lemma map_galOfPlaceInt_zetaInt_inj [NeZero (P.q₁ s : R)] (φ : 𝓞 (P.E s) →+* R)
     (u : P.Φ s) :
     φ (galOfPlaceInt v (P.zetaInt s)) = φ (galOfPlaceInt u (P.zetaInt s)) ↔ v = u := by
   -- `φ zetaInt` is still a primitive `q₁`-th root of unity
-  have : NeZero (P.q₁ s : R) := of_not_dvd R hp_not_dvd
   have primitive : IsPrimitiveRoot (φ (P.zetaInt s)) (P.q₁ s) :=
     isPrimitiveRoot_zetaInt.map_of_neZero_natCast φ
   -- `σ_t` raises `ζ` to the residue modulo `q₁` that names `t`
@@ -557,8 +557,9 @@ lemma map_galOfPlaceInt_eq_pow_iff_eq_frobElem_pow [IsDomain R] (φ : 𝓞 (P.E 
     simp [h, CharP.cast_eq_zero_iff R p, hd] at hsq
   have h2 : (-1 : R) ≠ 1 := by
     simpa [_root_.neg_one_eq_one_iff, ringChar.eq R p] using ne_two_of_not_dvd_q₁ hq₁
+  have : NeZero (P.q₁ s : R) := of_not_dvd R hq₁
   rw [forall_map_galOfPlaceInt_eq_pow_iff hq₁ φ n h_sign,
-    map_galOfPlaceInt_zetaInt_inj φ hq₁, mul_left_eq_self₀, or_iff_left hsqrt, ← Int.cast_pow]
+    map_galOfPlaceInt_zetaInt_inj φ, mul_left_eq_self₀, or_iff_left hsqrt, ← Int.cast_pow]
   rcases h_sign.sign_eq_one_or_neg_one with rfl | rfl
   · rcases chiK_pow_eq_one_or_neg_one hd n with h | h <;> simp [h, h2, placeOfInt_pow, mul_pow]
   · rcases chiK_pow_eq_one_or_neg_one hd n with h | h <;> simp [h, h2, placeOfInt_pow, mul_pow]

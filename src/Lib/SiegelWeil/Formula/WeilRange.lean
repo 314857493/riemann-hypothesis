@@ -821,7 +821,10 @@ whose isotropic frame spans `L`. An integrable majorant of theta that is uniform
 `New.SiegelWeil.theta_normalisedTorus_le`.
 
 The pairs are unimodular over a CM field with `WeilData`, and the test functions are taken in `𝒮`
-rather than among Schwartz–Bruhat functions. -/
+rather than among Schwartz–Bruhat functions.
+
+This is a special case of [Weil, *Sur la formule de Siegel dans la théorie des groupes
+classiques* (n° 52, Théorème 5, pp. 76–77)][weil1965]. -/
 theorem New.SiegelWeil.siegel_weil (P : SiegelWeil.CompleteSplitting S p)
     (hm : 2 * card p < card m) :
     (Summable fun L : Lagrangian S ↦ ‖Lagrangian.zeroTerm T L‖) ∧
@@ -888,7 +891,8 @@ theorem New.SiegelWeil.siegel_weil (P : SiegelWeil.CompleteSplitting S p)
     rw [hℓ, ← (σ.trans (.subtypeUnivEquiv (by simp [isometrySplitting, colSpan]))).tsum_eq]
     simp [hℓ, hσ, zeroTerm_isometrySplitting, rep_apply_apply, h_aut, -theta_apply, Prod.mk_one_one]
   rw [eq_comm, ← sub_eq_zero, ← hℓ]
-  exact eq_zero_of_le_tsum_zeroTerm (by simp [P.card_eq]) hm h_invT (fun g ↦ (h_sum g).summable)
+  exact eq_zero_of_le_tsum_zeroTerm (by simp [P.card_eq]) hm h_invT
+    (fun g ↦ (h_sum _).summable.norm)
     (bddAbove_norm_sub_tsum_norm_zeroTerm T P h_invS h_lim fun g ↦ (h_sum g).summable.norm)
 
 end SiegelWeilFormula

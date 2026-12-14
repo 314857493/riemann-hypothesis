@@ -553,9 +553,8 @@ private lemma dvd_natCard_ker_powMonoidHom_of_cyclotomicCharMod_eq_one (S : Set 
     (Representation.mem_invariants _ ζ).mpr fun g ↦
       cyclotomicCharMod_eq_one_iff.mp (h_fix g) ζ hζ_nsmul
   obtain ⟨x, hx⟩ := (ofBase_bijective (K := K) Γ).surjective ⟨ζ, hζ_inv⟩
-  let f := Units.map (algebraMap K Ω).toMonoidHom
-  have hζ_eq : f x.toMul = ζ.toMul := Units.ext (by
-    simpa [f] using congrArg (fun z ↦ ((Subtype.val z).toMul : Ω)) hx)
+  have hζ_eq : Units.map (algebraMap K Ω).toMonoidHom x.toMul = ζ.toMul :=
+    congrArg Subtype.val hx
   have h_x : IsPrimitiveRoot x.toMul n :=
     (hζ_eq.symm ▸ hζ).of_map_of_injective (Units.map_injective (algebraMap K Ω).injective)
   rw [Set.natCard_ker_powMonoidHom_unit, h_x.card_rootsOfUnity']
@@ -944,7 +943,10 @@ private lemma QZChar.apply_eq_zero_of_pow_eq_one_of_artinMap_eq_one [IsTotallyCo
 /-- The existence theorem for totally complex `K`. Let `Γ` be the Galois group of `Ω/K`. A
 continuous homomorphism `θ` from the finite ideles to a group `C` with a `T₁` topology that is
 trivial on `Kˣ` factors through the Artin map: there is a continuous homomorphism `μ : Γ → C` with
-`μ g = θ x` whenever the class of `g` in `Γ^ab` is the Artin symbol of `x`. -/
+`μ g = θ x` whenever the class of `g` in `Γ^ab` is the Artin symbol of `x`.
+
+This is a special case of [Milne, *Class Field Theory*
+(Chapter V, Theorem 5.5 (Existence Theorem))][milne-cft2020]. -/
 lemma exists_comp_artinMap [IsTotallyComplex K] [T1Space C] (θ : (𝔸f K)ˣ →* C) (hθ : Continuous θ)
     (hθ_rat : ∀ x : Kˣ, θ (principalIdele x) = 1) :
     ∃ μ : Γ →* C, Continuous μ ∧ ∀ (x : (𝔸f K)ˣ) (g : Γ), artinMap Γ x = g → μ g = θ x := by

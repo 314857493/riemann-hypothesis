@@ -370,16 +370,12 @@ lemma sigma_Ico_raiseOrder (U : Finset ℤ) (a : ℕ) (u : ℤ) (d : ℤ → ℤ
     (U.sigma fun v : ℤ ↦ Ico (raiseOrder c a u a v) (d v)) =
       (U.sigma fun v : ℤ ↦ Ico (c a v) (d v)).erase ⟨u, c a u⟩ := by
   ext ⟨v, n⟩
-  simp only [mem_sigma, mem_Ico, mem_erase, ne_eq, Sigma.mk.inj_iff, heq_eq_eq, raiseOrder,
-    true_and]
-  split_ifs with h
-  · subst h
-    constructor
-    · rintro ⟨hv, h1, h2⟩; exact ⟨fun h' ↦ by omega, hv, by omega, h2⟩
-    · rintro ⟨hne, hv, h1, h2⟩; exact ⟨hv, by omega, h2⟩
-  · constructor
-    · rintro ⟨hv, h1, h2⟩; exact ⟨fun h' ↦ h h'.1, hv, by omega, h2⟩
-    · rintro ⟨-, hv, h1, h2⟩; exact ⟨hv, by omega, h2⟩
+  simp only [mem_sigma, mem_erase, ne_eq, Sigma.mk.inj_iff, heq_eq_eq, raiseOrder, true_and]
+  by_cases h : v = u
+  · subst v
+    simp only [↓reduceIte, true_and, ← Order.succ_eq_add_one, Ico_succ_left_eq_Ioo,
+      ← Ico_erase_left, mem_erase, ne_eq, and_left_comm]
+  · simp [h]
 
 /-- All steps at one level. Let `S` be a side on an unramified chart `k`, `i` a letter, and
 `S.deepConstants i 0 c` the constants at `i` below elements of the extension without pole and of
@@ -649,7 +645,10 @@ lemma sum_cost_zero_eq_padicValNat_factorial {k : KummerChart Γ} (hk : k.IsUnra
       ← Nat.cast_succ, padicValInt.of_nat, ← Nat.padicValNat_def, padicValNat_factorial_succ]
 
 /-- In the unramified chart the steps `0, …, N` at the level `0` together cost at most `m` if
-`N ≤ (p - 1) m`, by Legendre's formula. -/
+`N ≤ (p - 1) m`, by Legendre's formula.
+
+The proof uses [Legendre, *Essai sur la théorie des nombres*
+(Introduction, §XVII)][legendre1808]. -/
 lemma sum_cost_zero_le {k : KummerChart Γ} (hk : k.IsUnramified) {N m : ℕ} (hN : N ≤ (p - 1) * m) :
     ∑ y ∈ Ico (0 : ℤ) (N + 1), k.cost 0 y ≤ m := by
   rw [sum_cost_zero_eq_padicValNat_factorial hk]

@@ -2,6 +2,7 @@ module
 
 public import Lib.LocalGL.Iwahori.ParahoricStructure
 import Lib.General.LinearAlgebra.HermiteForm
+import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.RepresentationTheory.Smooth.Iwahori.QuadraticRelation
 import TauCeti.RepresentationTheory.Smooth.Iwahori.UOperatorInjective
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
@@ -84,11 +85,9 @@ lemma swap_mul_transvectionGL (h : a ≠ b) (u : Fˣ) :
     permGL (Equiv.swap a b) * transvectionGL h u.val =
       transvectionGL h u.val⁻¹ * diagGL (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u) *
         transvectionGL h.symm u.val⁻¹ := by
-  -- Compare entries: after unfolding, the entry `(i, j)` is a case split on `i, j ∈ {a, b}`.
-  ext i j
-  simp [PEquiv.toMatrix_mul_apply, transvection, mul_add, add_mul, single_apply, Matrix.one_apply,
-    diagonal_apply, apply_ite Units.val, Pi.mulSingle_apply]
-  grind
+  simpa only [permGL_eq_tauCeti, diagGL_eq_tauCeti, transvectionGL,
+    TauCeti.transvectionUnit_eq_transvection, Units.val_inv_eq_inv_val] using
+    TauCeti.permutationGL_swap_mul_transvectionUnit h u
 
 variable [Valued F ℤᵐ⁰]
 
@@ -291,12 +290,9 @@ lemma exists_iwahoriHeckeHom_injective [CompactSpace 𝒪[F]] (hϖ : v ϖ.val = 
   have heq := (Valued.v (R := F)).isEquiv_valuation_valuationSubring
   obtain ⟨t, ht, h_inj⟩ := Representation.exists_strictMono_iwahoriUOperatorHom_injective ρ.ρ
     (TauCeti.hasUnitProOrder_of_algebra ℂ)
-    (by simpa using (heq.lt_iff_lt (y := 1)).mp (by simp [hϖ])) fun x hx ↦ (heq x ϖ.val).mp <| by
-      rcases eq_or_ne (v x) 0 with h0 | h0
-      · simp [h0]
-      · have hx' : v x < 1 := by simpa using (heq.lt_iff_lt (y := 1)).mpr (by simpa using hx)
-        have : log (v x) < 0 := by simpa using (log_lt_log h0 (by simp)).mpr hx'
-        rw [hϖ, ← exp_log h0]; exact exp_le_exp.mpr (by omega)
+    (ϖ := ϖ) (heq.lt_one_iff_lt_one.mp (by simp [hϖ])) fun x hx ↦ (heq x ϖ.val).mp <| by
+      rw [hϖ]
+      exact TauCeti.lt_one_iff_le_exp_neg_one.mp (heq.lt_one_iff_lt_one.mpr hx)
   refine ⟨t, fun _ _ hij ↦ heq.lt_iff_lt.mpr (ht hij),
     (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_⟩
   have hx' := (injective_iff_map_eq_zero _).mp h_inj

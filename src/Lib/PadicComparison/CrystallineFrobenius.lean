@@ -783,7 +783,10 @@ elements whose valuation in `A` is `< 1`. Let each `γ i` lie in the decompositi
 the Galois group of `Ω` over `K` (`decompGroup`). Suppose its image in `G_p` forms an `IsWeilPair`
 with `a i`. (a) The representation of this decomposition group on `Vⁿ(Y)` is crystalline. (b)
 `∑ m i • (u i)^* ∘ β i = 0` on `Bmax ⊗ Vⁿ(Y)`, where `β i` is `linearFrob` of this representation
-at `γ i` and `a i`. -/
+at `γ i` and `a i`.
+
+This is a special case of [Bhatt, Morrow and Scholze, *Integral p-adic Hodge theory*
+(Theorem 1.1 (i))][bhatt-morrow-scholze2018]. -/
 lemma ellAdicCohom.isCrystalline_and_linearFrob_rel {p : ℕ} [ThePrime p] {R : CommRingCat}
     (K : Type) [Field K] [Algebra R Ω] [Algebra K Ω] [Algebra R K] [IsScalarTower R K Ω]
     {A : ClosurePlace} [I : GaloisRep.PadicPlaceEmbedding K A p]

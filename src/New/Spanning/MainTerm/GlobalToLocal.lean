@@ -795,14 +795,9 @@ lemma IsFillingData.mem_termsOver_iff [hF : S.IsFillingData T F]
     (h_off : S.IsIntegralOff T (S.translateByClassReps c c' γ)) :
     γ ∈ S.termsOver c (S.reduction k) c' ↔
       (S.toPlaces T k)⁻¹ * S.toPlaces T (S.translateByClassReps c c' γ) ∈ F.congruenceSubgroup := by
-  constructor
-  · rintro ⟨l, h_red, hl⟩
-    rw [← hl, ← hF.reduction_eq_iff, h_red]
-  · intro h
-    have h_int : S.translateByClassReps c c' γ ∈ S.latticeStabilizer :=
-      mem_latticeStabilizer_iff.2 ⟨h_off, (mul_mem_cancel_left
-        (inv_mem (mem_latticeStabilizer_iff.1 k.2).2)).1 (P.unitaryLevel_le_unitaryLevel_one h)⟩
-    exact ⟨⟨_, h_int⟩, ((hF.reduction_eq_iff k ⟨_, h_int⟩).2 h).symm, rfl⟩
+  have h_int : S.IsIntegralOff T ((k : S.GFin)⁻¹ * S.translateByClassReps c c' γ) :=
+    mul_mem (inv_mem (mem_latticeStabilizer_iff.mp k.prop).1) h_off
+  rw [mem_termsOver_reduction_iff, hF.mem_principalLevel_iff, and_iff_right h_int, map_mul, map_inv]
 
 /-- Let `F` be a filling datum at `T` (`hF`): a large lattice datum on the completions at `T` whose
 modulus `F.levelUnit` is the component of `M = p₀p₁ = S.ideleM`. Let `M⁻¹` be integral off `T`

@@ -37,7 +37,7 @@ Notions from other files:
 * `New.Data.summable_posPart_sub_weight`: the series in the predicted valuation `S_p` converges.
 * `New.Data.notMem_bPlaces_of_two_partners`: sparseness of the `b`-places along the powers of `-p`.
 * `New.Data.IsNearPair.exponent_unique`, `New.Data.IsNearPair.eq_and_eq_of_partner_eq`,
-  `New.Data.IsNearPair.end_ne_start`: for `p ≤ k` no place occurs twice among the starts
+  `New.Data.IsNearPair.end_ne_start`: for `p ≤ k t` no place occurs twice among the starts
   and ends of near pairs; two pairs that share a place contradict sparseness.
 * `New.Data.lossProduct`: a product `B` of `n♯ = ⌈6 b / k⌉` consecutive integers, the last ones up
   to `l` if `n♯ ≤ l`, with `v(n♯!) ≤ v(B)`.
@@ -97,12 +97,12 @@ lemma summable_posPart_sub_weight (D : Data P) (p : ℕ) (y : ℝ) (σ : D.Φ) :
     exact sup_le ((sub_le_self _ (cast_nonneg _)).trans (le_norm_self _)) (norm_nonneg _)
   · simp
 
-/-- Sparseness along the powers of `-p`: for a prime `p ≤ k = D.k` that does not split in
+/-- Sparseness along the powers of `-p`: for a prime `p ≤ D.k * D.t` that does not split in
 `K = ℚ(√-d)`, that is `χ_K(p) = chiK P.d p ≠ 1`, and `0 < i < j < l₀`, the places `σ`, `(-p) ^ i σ`,
 `(-p) ^ j σ`, distinct or not, are not all `b`-places. -/
 lemma notMem_bPlaces_of_two_partners (D : Data P) {p : ℕ} (hp : p.Prime)
     (h_nonsplit : chiK P.d p ≠ 1)
-    (hk : p ≤ D.k) (σ : D.Φ) (i j : ℕ) (hi : 0 < i) (hij : i < j) (hj : j < l₀ D.towerExp)
+    (hk : p ≤ D.k * D.t) (σ : D.Φ) (i j : ℕ) (hi : 0 < i) (hij : i < j) (hj : j < l₀ D.towerExp)
     (hσ : σ ∈ D.bPlaces) (hσi : D.placeOfInt (-p) ^ i * σ ∈ D.bPlaces)
     (hσj : D.placeOfInt (-p) ^ j * σ ∈ D.bPlaces) : False := by
   have : Fact p.Prime := ⟨hp⟩
@@ -114,7 +114,7 @@ lemma notMem_bPlaces_of_two_partners (D : Data P) {p : ℕ} (hp : p.Prime)
       (P.placeClass (Nat.ordCompl_dvd (P.q₁ D.towerExp) p) (D.placeOfInt (-p) ^ n * σ / σ)).val =
         (((-1) ^ n : ℤˣ) : ℤ) * (p : ZMod (ordCompl[p] (P.q₁ D.towerExp))) ^ n := by
     simp [placeClass_placeOfInt h_coprime, neg_pow (Nat.cast p)]
-  exact D.sparse p hp (hk.trans (Nat.le_mul_of_pos_right _ D.t_odd.pos)) i j hi hij hj
+  exact D.sparse p hp hk i j hi hij hj
     ⟨σ, hσ, _, hσi, _, hσj, (-1) ^ i, (-1) ^ j, h_ratio i, h_ratio j⟩
 
 /-! ## Near pairs -/
@@ -169,9 +169,9 @@ lemma partner_eq (h : D.IsNearPair p τ e) :
 lemma pow_mul_mem (h : D.IsNearPair p τ e) : D.placeOfInt (-p) ^ e * τ ∈ D.bPlaces := by
   simpa only [h.partner_eq] using h.end_mem
 
-/-- For a prime `p ≤ D.k`, near pairs `(τ, e)`, `(τ, e')` with the same start have the same
+/-- For a prime `p ≤ D.k * D.t`, near pairs `(τ, e)`, `(τ, e')` with the same start have the same
 exponent. -/
-lemma exponent_unique {e' : ℕ} (hp : p.Prime) (hk : p ≤ D.k) (h : D.IsNearPair p τ e)
+lemma exponent_unique {e' : ℕ} (hp : p.Prime) (hk : p ≤ D.k * D.t) (h : D.IsNearPair p τ e)
     (h' : D.IsNearPair p τ e') : e = e' := by
   by_contra hne
   wlog hlt : e < e' generalizing e e' with h_symm
@@ -180,8 +180,8 @@ lemma exponent_unique {e' : ℕ} (hp : p.Prime) (hk : p ≤ D.k) (h : D.IsNearPa
   exact D.notMem_bPlaces_of_two_partners hp h.nonsplit hk τ e e' h.pos hlt
     (by linarith [h'.two_mul_lt]) h.start_mem h.pow_mul_mem h'.pow_mul_mem
 
-/-- For a prime `p ≤ k = D.k`, two near pairs `(τ, e)`, `(τ', e')` with the same end are equal. -/
-lemma eq_and_eq_of_partner_eq {τ' : D.Φ} {e' : ℕ} (hp : p.Prime) (hk : p ≤ D.k)
+/-- For a prime `p ≤ D.k * D.t`, two near pairs `(τ, e)`, `(τ', e')` with the same end are equal. -/
+lemma eq_and_eq_of_partner_eq {τ' : D.Φ} {e' : ℕ} (hp : p.Prime) (hk : p ≤ D.k * D.t)
     (h : D.IsNearPair p τ e) (h' : D.IsNearPair p τ' e')
     (h_end : P.partner D.towerExp p e τ = P.partner D.towerExp p e' τ') : τ = τ' ∧ e = e' := by
   suffices he : e = e' by
@@ -197,9 +197,9 @@ lemma eq_and_eq_of_partner_eq {τ' : D.Φ} {e' : ℕ} (hp : p.Prime) (hk : p ≤
   exact D.notMem_bPlaces_of_two_partners hp h.nonsplit hk τ' (e' - e) e' (Nat.sub_pos_of_lt hlt)
     (Nat.sub_lt h'.pos h.pos) (by linarith [h'.two_mul_lt]) h'.start_mem h.start_mem h'.pow_mul_mem
 
-/-- For a prime `p ≤ D.k`, the end `-p ^ e τ` of a near pair `(τ, e)` is not the start `τ'`
+/-- For a prime `p ≤ D.k * D.t`, the end `-p ^ e τ` of a near pair `(τ, e)` is not the start `τ'`
 of a near pair `(τ', e')`. -/
-lemma end_ne_start {τ' : D.Φ} {e' : ℕ} (hp : p.Prime) (hk : p ≤ D.k) (h : D.IsNearPair p τ e)
+lemma end_ne_start {τ' : D.Φ} {e' : ℕ} (hp : p.Prime) (hk : p ≤ D.k * D.t) (h : D.IsNearPair p τ e)
     (h' : D.IsNearPair p τ' e') : P.partner D.towerExp p e τ ≠ τ' := by
   -- Otherwise `τ`, `-p ^ e τ`, `p ^ (e + e') τ` are `b`-places; note that `e, e'` are odd.
   rintro rfl
@@ -269,16 +269,12 @@ private lemma lt_pow_ceil_add_one_of_le_two_mul_exp {p n : ℕ} {L : ℝ} (hp3 :
     _ ≤ exp 1 ^ (⌈L⌉₊ + 1) := by grw [_root_.pow_succ', exp_one_pow, ← le_ceil]
     _ ≤ p ^ (⌈L⌉₊ + 1) := by grw [exp_one_lt_three.le, ← hp3, cast_ofNat]
 
-/-- Legendre's formula up to `O(log b)`: for `n ≤ 2 b` and `p ≥ 3`, the `p`-adic valuation
-`v(n!) = padicValNat p n!` lies between `n / (p - 1) - (log b + 2)` and `n / (p - 1)`; here `b` is
-the size parameter of the data `D` and `D.logB = log b`. -/
-lemma padicValNat_factorial_mem_Icc_of_le {p : ℕ} [Fact p.Prime] (hp3 : 3 ≤ p) {n : ℕ}
-    (hn : n ≤ 2 * D.b) :
+/-- If `n` has at most `⌈log b⌉₊ + 1` digits in base `p`, then its factorial valuation lies
+between `n / (p - 1) - (log b + 2)` and `n / (p - 1)`. -/
+lemma padicValNat_factorial_mem_Icc_of_lt_pow {p : ℕ} [Fact p.Prime] {n : ℕ}
+    (h_digits : n < p ^ (⌈D.logB⌉₊ + 1)) :
     (padicValNat p n ! : ℝ) ∈ Set.Icc (n / (p - 1) - (D.logB + 2)) (n / (p - 1) : ℝ) := by
   have h_logB : 0 ≤ D.logB := (HasLogBound.pos D).le
-  -- The number of digits of `n` in base `p ≥ e` is at most `⌈log b⌉ + 1`.
-  have h_digits : n < p ^ (⌈D.logB⌉₊ + 1) :=
-    lt_pow_ceil_add_one_of_le_two_mul_exp hp3 hn -- by the definition of `b`
   refine Set.Icc_subset_Icc_left ?_ (padicValNat_factorial_mem_Icc h_digits)
   push_cast
   linarith only [ceil_lt_add_one h_logB]
@@ -292,12 +288,14 @@ lemma padicValNat_factorial_add_add_le {p : ℕ} [Fact p.Prime] (hp3 : 3 ≤ p)
     {n₁ n₂ n₃ : ℕ} (hn : (n₁ + n₂ + n₃ : ℕ) ≤ 2 * D.b) :
     (padicValNat p (n₁ + n₂ + n₃)! : ℝ) ≤
       padicValNat p n₁ ! + padicValNat p n₂ ! + padicValNat p n₃ ! + 3 * (D.logB + 2) := by
+  have h_digits : n₁ + n₂ + n₃ < p ^ (⌈D.logB⌉₊ + 1) :=
+    lt_pow_ceil_add_one_of_le_two_mul_exp hp3 hn
   -- In Legendre's formula the main terms `n / (p - 1)` cancel.
   have h_lower {n : ℕ} (h_le : n ≤ n₁ + n₂ + n₃) :
       (n / (p - 1) - (D.logB + 2) : ℝ) ≤ padicValNat p n ! :=
-    (D.padicValNat_factorial_mem_Icc_of_le hp3 ((cast_le.2 h_le).trans hn)).1
+    (D.padicValNat_factorial_mem_Icc_of_lt_pow (h_le.trans_lt h_digits)).1
   have h_upper : (padicValNat p (n₁ + n₂ + n₃)! : ℝ) ≤ (n₁ + n₂ + n₃ : ℕ) / (p - 1) :=
-    (D.padicValNat_factorial_mem_Icc_of_le hp3 hn).2
+    (D.padicValNat_factorial_mem_Icc_of_lt_pow h_digits).2
   rw [cast_add, cast_add, add_div, add_div] at h_upper
   linarith [h_lower (n := n₁) (by lia), h_lower (n := n₂) (by lia), h_lower (n := n₃) (by lia)]
 
@@ -424,11 +422,11 @@ lemma partnerMinTerm_le_of_not_isNearPair {p : ℕ} [hp : Fact p.Prime] {τ : D.
       _ ≤ D.weight τ := div_le_self (cast_nonneg _) (one_le_pow₀ (mod_cast hp.out.one_le))
       _ = D.a / D.x₁ := D.weight_of_notMem h_start
 
-/-- If `c ≥ 0` and a near pair `(τ, e)` can occur only at `e = e₀` with `κ(τ) / p ^ e₀ ≤ c + 1`,
+/-- If `c + 1 ≥ 0` and a near pair `(τ, e)` can occur only at `e = e₀` with `κ(τ) / p ^ e₀ ≤ c + 1`,
 then every term with `2 * e < l₀ D.towerExp` satisfies
 `D.partnerMinTerm p τ e ≤ (if e = e₀ then c + 1 else 0) + D.a / D.x₁`. -/
 private lemma partnerMinTerm_le_of_two_mul_lt {p : ℕ} [Fact p.Prime] {τ : D.Φ} {e₀ : ℕ} {c : ℝ}
-    (hc : 0 ≤ c)
+    (hc : 0 ≤ c + 1)
     (h_near : ∀ e : ℕ, D.IsNearPair p τ e → e = e₀ ∧ (D.weight τ : ℝ) / p ^ e ≤ c + 1)
     {e : ℕ} (he : 2 * e < l₀ D.towerExp) :
     D.partnerMinTerm p τ e ≤ (if e = e₀ then c + 1 else 0) + D.a / D.x₁ := by
@@ -438,18 +436,18 @@ private lemma partnerMinTerm_le_of_two_mul_lt {p : ℕ} [Fact p.Prime] {τ : D.�
     exact le_add_of_le_of_nonneg ((D.partnerMinTerm_le_div p τ e).trans h_term) (by positivity)
   · exact le_add_of_nonneg_of_le (by positivity) (D.partnerMinTerm_le_of_not_isNearPair he h_pair)
 
-/-- Let `c ≥ 0`, and suppose that a near pair `(τ, e)` can occur only for `e = e₀`, and that
+/-- Let `c + 1 ≥ 0`, and suppose that a near pair `(τ, e)` can occur only for `e = e₀`, and that
 `κ(τ) / p ^ e₀ ≤ c + 1` if it occurs. Then `R_τ ≤ c + 1 + l₀ a / x₁ + 2 b / (k p)`: the term of the
 near pair is at most `c + 1`, each other term with `e < l₀ / 2` at most `a / x₁`, and the rest add
 up to at most `2 b / (k p)`. -/
-lemma partnerMinSum_le {p : ℕ} [Fact p.Prime] {τ : D.Φ} {e₀ : ℕ} {c : ℝ} (hc : 0 ≤ c)
+lemma partnerMinSum_le {p : ℕ} [Fact p.Prime] {τ : D.Φ} {e₀ : ℕ} {c : ℝ} (hc : 0 ≤ c + 1)
     (h_near : ∀ e : ℕ, D.IsNearPair p τ e → e = e₀ ∧ (D.weight τ : ℝ) / p ^ e ≤ c + 1) :
     D.partnerMinSum p τ ≤ c + 1 + l₀ D.towerExp * (D.a / D.x₁) + 2 * D.b / (D.k * p) := by
   -- Cut the series at `n = ⌈l₀ / 2⌉`.
   obtain ⟨n, hn_lower, hn_upper⟩ : ∃ n : ℕ, l₀ D.towerExp ≤ 2 * n ∧ 2 * n ≤ l₀ D.towerExp + 1 :=
     ⟨(l₀ D.towerExp + 1) / 2, by lia, by lia⟩
   have h_single : ∑ e ∈ range n, (if e = e₀ then c + 1 else 0) ≤ c + 1 := by
-    simp [sum_ite_eq', apply_ite (· ≤ c + 1), add_nonneg hc zero_le_one]
+    simp [sum_ite_eq', apply_ite (· ≤ c + 1), hc]
   calc D.partnerMinSum p τ = ∑ e ∈ range n, D.partnerMinTerm p τ e + ∑' e : ℕ,
          D.partnerMinTerm p τ (e + n) :=
         ((D.summable_partnerMinTerm τ).sum_add_tsum_nat_add n).symm

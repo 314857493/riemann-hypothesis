@@ -72,9 +72,7 @@ lemma conjTranspose_mulVec_mem_weightedTranslations {M : Matrix n n₀ (𝔸f E)
       v (d i w) ≠ v (d' j w) → M i j (star w) = 0) :
     Mᴴ *ᵥ y ∈ weightedTranslations q d' := by
   -- `Mᴴ y` is the sum over the rows `i` of the conjugate of row `i` times `y i`.
-  have h_rows : Mᴴ *ᵥ y = ∑ i, fun j ↦ star (M i j) * y i :=
-    funext fun j ↦ by simp [mulVec, dotProduct]
-  rw [h_rows]
+  rw [Matrix.mulVec_eq_sum]
   refine sum_mem fun i _ ↦ mem_weightedTranslations.2 fun j w hw ↦ ?_
   by_cases h_val : v (d i w) = v (d' j w)
   · calc v (d' j w) * v ((star (M i j) * y i) w)
@@ -299,14 +297,14 @@ at `P`, `π̄⁻¹` at the conjugate places and `1` elsewhere, has norm one: its
 conjugate is `1`. -/
 lemma star_one_add_neighbourScale_mul (hπ : IsSplitSquarefree P (N : E) π) :
     star (1 + neighbourScale P π) * (1 + neighbourScale P π) = 1 := by
-  simp only [neighbourScale, star_add, star_sub, star_mul', star_one, star_star]
-  linear_combination
-    ((π : 𝔸f E) - 1) * ((↑π⁻¹ : 𝔸f E) - 1) * idem_mul_self (P : Set (FinPlace E)) +
-    (star (π : 𝔸f E) - 1) * (star (↑π⁻¹ : 𝔸f E) - 1) * star_idem_mul_self (P : Set (FinPlace E)) +
-    (((π : 𝔸f E) - 1) * (star (π : 𝔸f E) - 1) +
-      ((↑π⁻¹ : 𝔸f E) - 1) * (star (↑π⁻¹ : 𝔸f E) - 1)) * idem_mul_star hπ.isConjDisjoint +
-    idem (P : Set (FinPlace E)) * π.mul_inv +
-    star (idem (P : Set (FinPlace E))) * star_mul_star_inv π
+  let f (u : 𝔸f E) := 1 + idem P * (u - 1)
+  have h_factor : 1 + neighbourScale P π = f π * star (f ↑π⁻¹) := by
+    simp [f, neighbourScale, star_mul']
+    linear_combination -(π.val - 1) * (star (π⁻¹).val - 1) * idem_mul_star hπ.isConjDisjoint
+  have h_inv : f ↑π⁻¹ * f π = 1 := by
+    linear_combination (π.val - 1) * ((π⁻¹).val - 1) * idem_mul_self (P : Set (FinPlace E)) +
+      idem (P : Set (FinPlace E)) * π.mul_inv
+  rw [h_factor, star_mul, star_star, mul_mul_mul_comm, h_inv, ← star_mul, h_inv, star_one, one_mul]
 
 lemma normNegOne_mem : (normNegOne (E := E) : 𝔸f E) ∈ Ô E :=
   SetLike.coe_mem _

@@ -438,7 +438,9 @@ private lemma hasSum_sieved_ideal {t : Ideal (𝓞 K) → ℂ} (h_summable : Sum
     exact (ih.sub h_removed).congr_fun fun I ↦ (sub_sub_self _ _).symm
 
 /-- Euler product: for `χ` multiplicative on the ideals of `𝓞 K` with `‖χ I‖ ≤ 1` and real `s > 1`,
-the series `∑ I, χ I * N(I) ^ (-s)` converges to the Euler product with coefficients `χ v`. -/
+the series `∑ I, χ I * N(I) ^ (-s)` converges to the Euler product with coefficients `χ v`.
+
+This generalizes [Milne, *Class Field Theory* (Chapter VI, Proposition 2.7)][milne-cft2020]. -/
 lemma hasSum_eulerProd (χ : Ideal (𝓞 K) →* ℂ) (hχ : ∀ I : Ideal (𝓞 K), ‖χ I‖ ≤ 1) (hs : 1 < s) :
     HasSum (fun I : Ideal (𝓞 K) ↦ χ I * I.absNorm ^ (-s : ℂ))
       (eulerProd (fun v : FinPlace K ↦ χ v.asIdeal) s) := by

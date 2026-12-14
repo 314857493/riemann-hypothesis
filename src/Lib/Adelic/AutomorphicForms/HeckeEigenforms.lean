@@ -183,17 +183,14 @@ omit o in
 lemma rightRegular_deltaFun (x : G) (v : W) (k : K) :
     rightRegular ℂ G W k (deltaFun e ρ χ x v) = χ k • deltaFun e ρ χ x v := by
   ext y
-  have h_mem (γ : Γ) : x⁻¹ * e γ * (y * k) ∈ K ↔ x⁻¹ * e γ * y ∈ K := by
-    rw [← mul_assoc, K.mul_mem_cancel_right k.property]
   have h_set : transporter K e x (y * k) = transporter K e x y := by
-    simp [Finset.ext_iff, mem_transporter, h_mem]
+    simp [Finset.ext_iff, mem_transporter, ← mul_assoc, K.mul_mem_cancel_right k.property]
   rw [rightRegular_apply_apply, Pi.smul_apply, deltaFun_apply, deltaFun_apply, h_set, smul_sum]
   refine sum_congr rfl fun γ hγ ↦ ?_
-  have h_char : χ ⟨x⁻¹ * e γ * (y * k), (h_mem γ).2 (mem_transporter.1 hγ)⟩ =
-      χ k * χ ⟨x⁻¹ * e γ * y, mem_transporter.1 hγ⟩ := by
-    rw [mul_comm, ← map_mul]
-    exact congrArg χ (Subtype.ext (mul_assoc _ y k.val).symm)
-  simp [mem_transporter.1 hγ, (h_mem γ).2 (mem_transporter.1 hγ), h_char, mul_smul]
+  have h := mem_transporter.mp hγ
+  have h_char : χ ⟨x⁻¹ * e γ * y * k, K.mul_mem h k.property⟩ = χ k * χ ⟨x⁻¹ * e γ * y, h⟩ :=
+    (map_mul χ ⟨_, h⟩ k).trans (mul_comm _ _)
+  rw [← mul_assoc, dite_eq_left (K.mul_mem h k.property), dite_eq_left h, h_char, mul_smul]
 
 omit o in
 /-- The function `deltaFun e ρ χ x v` is left equivariant under `Γ`. -/
@@ -247,7 +244,10 @@ lemma sum_deltaForm_apply_rep (h_free : ∀ g : G, classAut e.range K g = ⊥)
 /-- If every stabiliser `classAut e.range K g` is trivial, evaluation at representatives `r c` of
 the double cosets `c` in `e(Γ) \ G / K` is a linear isomorphism from the forms of level `(K, χ)` to
 the `W`-valued functions on the double cosets. The inverse sends `f` to the sum of the forms
-`deltaForm e ρ χ (r c) (f c)`. -/
+`deltaForm e ρ χ (r c) (f c)`.
+
+This is a special case of [Greenberg and Voight, *Lattice methods for algebraic modular forms on
+classical groups* (Lemma 2.3)][greenberg-voight2014]. -/
 noncomputable def freeLevelEquiv (h_free : ∀ g : G, classAut e.range K g = ⊥)
     {r : DoubleCosets e.range K → G}
     (hr : ∀ c : DoubleCosets e.range K, DoubleCoset.mk e.range K (r c) = c) :
@@ -289,7 +289,10 @@ lemma classSum_deltaForm (L : G → W →+ ℂ) {x : G} {v : W}
 /-! ### Dimension -/
 
 /-- Forms embed in the `W`-valued functions on the finite set of classes, by their values at
-representatives, so they span a finite-dimensional space. -/
+representatives, so they span a finite-dimensional space.
+
+This generalizes [Greenberg and Voight, *Lattice methods for algebraic modular forms on classical
+groups* (Lemma 2.3 and the remark after it)][greenberg-voight2014]. -/
 instance finite_levelSpace_smoothFormRep [Module.Finite ℂ W] :
     Module.Finite ℂ (levelSpace (smoothFormRep e ρ) K χ) :=
   .of_injective (evalClassReps e ρ χ Quot.out) (evalClassReps_injective Quot.out_eq)

@@ -122,6 +122,8 @@ lemma range_columnComplement {N a b : ℕ} (hab : a + b = N) (I : IncreasingMap 
     Set.range (columnComplement hab I).val = (Set.range I.val)ᶜ := by
   simp [columnComplement]
 
+/-- Since `columnComplement` sends the range of an increasing map `I` to its complement and set
+complementation is injective, `I` is uniquely determined by its column complement. -/
 lemma columnComplement_injective {N a b : ℕ} (hab : a + b = N) :
     (columnComplement hab : IncreasingMap N a → IncreasingMap N b).Injective := by
   intro I I' h_eq
@@ -135,7 +137,10 @@ invertible `A`, `u` times the minor of `A` on the rows outside `I` and the first
 
 This is Jacobi's identity for complementary minors of a matrix and its inverse, for an arbitrary set
 of rows and an initial segment of columns, with a sign that is independent of `A` but not
-computed. -/
+computed.
+
+This is a special case of [Grinberg, *An Introduction to Algebraic Combinatorics*
+(Theorem 6.4.48 (Jacobi's complementary minor theorem for adjugates), p. 408)][grinberg2025]. -/
 lemma GL.exists_sign_minor_columnComplement {m : Type*} [Fintype m] [DecidableEq m] {N a b : ℕ}
     (hab : a + b = N) (e pos : m ≃ Fin N) (I : IncreasingMap N a) :
     ∃ u : ℤˣ, ∀ {R : Type} [CommRing R] {A : Matrix m m R}, IsUnit A.det →

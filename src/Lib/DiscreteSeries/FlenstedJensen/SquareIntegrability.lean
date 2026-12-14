@@ -347,10 +347,8 @@ theorem integrable (f : l.DsModule) : Integrable f.val.val := by
 /-- For `λ` of gap `500 n³ + A`, every function in `U(𝔤) c_λ` is square integrable. -/
 theorem memLp (f : l.DsModule) : MemLp f.val.val 2 := by
   -- `f` is integrable and bounded (decay of order `0`), hence square integrable.
-  obtain ⟨K, hK⟩ : ∃ K : ℝ, ∀ g : USign ε, ‖f.val.val g‖ ≤ K := by
-    simpa using hg.exists_decay_bound f 0 (Nat.zero_le _)
-  rw [memLp_two_iff_integrable_sq_norm (by fun_prop)]
-  simpa [sq] using (hg.integrable f).norm.mul_bdd (by fun_prop) (.of_forall (by simpa using hK))
+  apply IsBoundedMeasurable.memLp_two _ (hg.integrable f)
+  exact .of_continuous (by simpa using hg.exists_decay_bound f 0 (Nat.zero_le _))
 
 /-- For signs `ε` with `n` nonempty and a parameter `l = 2λ` of gap `500 n³ + A`, the formal degree
 `deg_λ` is positive; `deg_λ` is the reciprocal of the integral of `|c_λ|²` over `U(diag ε)` for the

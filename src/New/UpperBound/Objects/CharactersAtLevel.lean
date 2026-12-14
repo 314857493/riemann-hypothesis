@@ -144,11 +144,10 @@ private lemma tensorChain_map_ofPairs_eq_self
       TensorChain.ofPairs τ p := by
   rw [TensorChain.map_ofPairs]
   congr! with l
+  rw [ite_eq_right (by omega)]
   obtain rfl | _ := eq_or_ne l i
-  · rw [ite_eq_right (by omega), ite_eq_left rfl]
-    exact h_fix
-  · rw [ite_eq_right (by omega), ite_eq_right (by omega), TensorProduct.map_one,
-      one_apply_eq_self]
+  · rwa [ite_eq_left rfl]
+  · rw [ite_eq_right (by omega), TensorProduct.map_one, one_apply_eq_self]
 
 /-- For each `l`, the finite adelic unitary groups of the definite spaces `X_l` and `X_{l+1}` act
 by the twisted Weil action `ω` on the data (Schwartz functions in `(D.homX l).finitePart`) of the

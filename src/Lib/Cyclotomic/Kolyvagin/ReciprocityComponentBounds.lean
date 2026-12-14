@@ -646,6 +646,7 @@ lemma exists_isFrob_notMem (m : ℕ) [NeZero m] {U V : OpenSubgroup Gal(Ω/ℚ)}
     (h_frob.mem_ker_cyclotomicCharMod_iff (hA.valuation_natCast_eq_one_iff.2 hv)).1 hσ,
     A, σ, hA.valuation_q_lt_one, h_frob, not_or.1 hσ_not⟩
 
+/-- Every rational prime `r` has a place `A : ClosurePlace` above it (`A.valuation r < 1`). -/
 lemma exists_place_above (r : Primes) : ∃ A : ClosurePlace, A.valuation (r : Ω) < 1 :=
   have : Fact (r : ℕ).Prime := ⟨r.prop⟩
   ⟨_, valuation_comap_intQpBar_lt_one (IsAlgClosed.lift : Ω →ₐ[ℚ] PadicAlgCl r).toRingHom⟩
@@ -795,20 +796,15 @@ lemma sum_floorDiff_dvd (h : IsStickelbergerBound N e X)
   have hψ_odd : ψ (-1) = -(-1) ^ e := by simp [← h_odd]
   obtain ⟨w, x, y, h_euler⟩ := exists_euler_mul_eq_sum_units_add h hψ_odd he_ne_zero n ha hla
   -- The Euler factor is a unit modulo `lⁿ⁺¹`, because `l ^ e * ψ l` is nilpotent there.
-  obtain ⟨G, hG⟩ : (1 - l ^ e * ψ l : QuotSpan (l ^ (n + 1) : O)) ∣ 1 :=
-    (IsNilpotent.isUnit_one_sub
-      ⟨n + 1, by rw [mul_pow, pow_right_comm, h_nil, zero_pow he_ne_zero, zero_mul]⟩).dvd
-  have h_euler_mod :
-      (((1 - l ^ e * ψ l) * ((a ^ (e + 1) - 1) * X) : O) : QuotSpan (l ^ (n + 1) : O)) =
-        ((2 * w * U + l ^ (n + 1) * (x - l ^ (e - 1) * ψ l * y) : O) :
-          QuotSpan (l ^ (n + 1) : O)) := by
-    rw [h_euler]
-  use w * G
-  rw [h_twice]
-  -- Push the reduction modulo `lⁿ⁺¹` through both equations; there `lⁿ⁺¹ = 0`.
-  simp only [map_mul, map_sub, map_add, map_pow, map_natCast, map_one, map_ofNat, h_nil, zero_mul,
-    add_zero] at h_euler_mod ⊢
-  linear_combination G * h_euler_mod + (a ^ (e + 1) - 1) * X * hG
+  have h_unit : IsUnit (1 - l ^ e * ψ l : QuotSpan (l ^ (n + 1) : O)) :=
+    IsNilpotent.isUnit_one_sub
+      ⟨n + 1, by rw [mul_pow, pow_right_comm, h_nil, zero_pow he_ne_zero, zero_mul]⟩
+  have h_euler_mod : (1 - l ^ e * ψ l : QuotSpan (l ^ (n + 1) : O)) *
+      ((a ^ (e + 1) - 1) * X : O) = 2 * w * U := by
+    simpa only [map_mul, map_sub, map_add, map_pow, map_natCast, map_one, map_ofNat, h_nil,
+      zero_mul, add_zero] using congrArg (fun b : O ↦ (b : QuotSpan (l ^ (n + 1) : O))) h_euler
+  rw [h_twice, ← h_unit.dvd_mul_left, h_euler_mod]
+  exact ⟨w, mul_right_comm ..⟩
 
 private lemma ne_zero_of_coprime {a : ℕ} (hla : l.Coprime a) : a ≠ 0 := by
   rintro rfl

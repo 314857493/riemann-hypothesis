@@ -465,8 +465,9 @@ lemma galMonoid_smul_mem_kisinAinf (hx : x ∈ L.kisinAinf) : g • x ∈ L.kisi
 lemma galMonoid_smul_frobE_dvd_frobE (g : k.galMonoid) : g • (k.frobE a).val ∣ (k.frobE a).val := by
   obtain ⟨_, γ, rfl⟩ := g
   change toGp γ.val • (k.frobE a).val ∣ (k.frobE a).val
-  exact (associated_smul_of_dvd (toGp γ.val) fun σ ↦ by
-    simp [frobE_dvd_iff, frobE_dvd_iff.1 dvd_rfl]).dvd
+  have h_dvd (σ : Gp p) : (k.frobE a).val ∣ σ • (k.frobE a).val := by
+    simp [frobE_dvd_iff, frobE_dvd_iff.1 dvd_rfl]
+  exact (associated_smul_of_dvd (toGp γ.val) (h_dvd _) (h_dvd _)).dvd
 
 /-- The A_inf-span `L.kisinLocAinf` of the Kisin module with all φ^a E inverted is stable under the
 Galois group Γ' of the chart (`k.galMonoid`). -/

@@ -46,7 +46,10 @@ open TauCeti.DiscreteSeries (doubledBlock doubledBlock_def mem_doubledBlock cent
 
 /-- The block rule at one place, for spaces S, T of ranks n, n' with signs s, t, parameters
 l = 2λ, l' = 2λ', and γ = wt χ_S + n/2, γ' = wt χ_T + n'/2. It compares the entries of λ shifted
-by −wt χ_T with those of λ' shifted by −wt χ_S. -/
+by −wt χ_T with those of λ' shifted by −wt χ_S.
+
+Reference: [Paul, *First Occurrence for the Dual Pairs (U(p,q), U(r,s))*
+(Theorem 2.7(b), p. 641)][paul1999]. -/
 structure IsBlockRule {n n' : Type} [Fintype n] [Fintype n'] {s : n → ℤˣ} {t : n' → ℤˣ}
     (γ γ' : ℤ) (l : HCParam s) (l' : HCParam t) : Prop where
   /-- λ has distinct entries in (n−1)/2 + ℤ, and those of opposite signs differ by at least

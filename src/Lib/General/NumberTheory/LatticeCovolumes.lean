@@ -197,14 +197,14 @@ lemma hasLeftInv_of_genIndex_det_ne_zero [DecidableEq ρ] {N : Matrix (σ ⊕ ρ
     (hN : N = (fromCols F p)ᴴ * J * fromCols F p + fromBlocks 0 0 0 (c • 1))
     (h_det : genIndex N.det ≠ 0) : HasLeftInv F := by
   refine ⟨toRows₁ (N⁻¹ * (fromCols F p)ᴴ * J), ?_⟩
-  let e : Matrix (σ ⊕ ρ) σ A := fromRows (1 : Matrix σ σ A) (0 : Matrix ρ σ A)
   -- The first block column of `N` is `(F | p)ᴴ * J * F`.
-  have h_col : N * e = (fromCols F p)ᴴ * J * F := by
-    simp [e, hN, Matrix.add_mul, Matrix.mul_assoc, fromCols_mul_fromRows, fromBlocks_mul_fromRows]
-  have h_cancel : N⁻¹ * ((fromCols F p)ᴴ * J * F) = e := by
-    rw [← h_col, N.nonsing_inv_mul_cancel_left e (genIndex.apply_ne_zero_iff.1 h_det)]
-  -- the definition of `toRows₁` has to unfold, hence `using!`
-  simpa [e, ← Matrix.mul_assoc, -fromRows_mul] using! congrArg toRows₁ h_cancel
+  have h_col : N.toCols₁ = (fromCols F p)ᴴ * J * F := by
+    rw [hN, mul_fromCols]
+    ext (i | i) j <;> simp
+  have h_cancel : N⁻¹ * N.toCols₁ = (1 : Matrix (σ ⊕ ρ) (σ ⊕ ρ) A).toCols₁ :=
+    congrArg toCols₁ (N.nonsing_inv_mul (genIndex.apply_ne_zero_iff.1 h_det))
+  rw [h_col, ← Matrix.mul_assoc, ← Matrix.mul_assoc] at h_cancel
+  exact (congrArg toRows₁ h_cancel).trans (Matrix.ext fun _ _ ↦ by simp [Matrix.one_apply])
 
 omit [Fintype π] [DecidableEq π] in
 /-- If `F` is integral and the columns of the invertible `a` span `{y | F y integral}`, the index of

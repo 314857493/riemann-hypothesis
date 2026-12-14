@@ -346,15 +346,13 @@ private lemma measurePreserving_prodMap_trans_skewAddHerm
       norm_sq_skewAddHerm_of_scale (hT₁ p.1) (hT₂ p.2)]
     ring
   -- Sum over all `a`, `b`: each entry is counted twice on both sides.
-  have h_sum : ∑ a : n, ∑ b : n, (‖Z a b‖ ^ 2 + ‖Z b a‖ ^ 2) =
-      ∑ a : n, ∑ b : n, (p.1 a b ^ 2 + p.2 a b ^ 2 + (p.1 b a ^ 2 + p.2 b a ^ 2)) := by
-    simp only [h_sq]
+  have h_sum (f : n → n → ℝ) : 2 * ∑ a, ∑ b, f a b = ∑ a, ∑ b, (f a b + f b a) := by
+    simp only [two_mul, Finset.sum_add_distrib]
+    rw [Finset.sum_comm (f := fun a b ↦ f b a)]
   change ∑ a : n, ∑ b : n, ‖Z a b‖ ^ 2 =
     ∑ a : n, ∑ b : n, p.1 a b ^ 2 + ∑ a : n, ∑ b : n, p.2 a b ^ 2
-  simp only [Finset.sum_add_distrib, Finset.sum_comm (f := fun a b ↦ ‖Z b a‖ ^ 2),
-    Finset.sum_comm (f := fun a b ↦ p.1 b a ^ 2),
-    Finset.sum_comm (f := fun a b ↦ p.2 b a ^ 2)] at h_sum
-  linarith
+  apply mul_left_cancel₀ (two_ne_zero' ℝ)
+  simp only [← Finset.sum_add_distrib, h_sum, h_sq]
 
 /-- There is a linear map `T` on `Matrix n n ℝ × Matrix n n ℝ` of determinant `2 ^ card n` whose
 composition with `skewAddHerm` preserves volume: scaling the entries of `t` by `2 / d` and `s` by

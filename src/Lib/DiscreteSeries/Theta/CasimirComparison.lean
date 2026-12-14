@@ -37,6 +37,11 @@ oscillator pair, a case of the correspondence of infinitesimal characters. Sourc
 First occurrence for the dual pairs (U(p,q), U(r,s)), Canad. J. Math. 51 (1999), Theorem 2.11.
 
 See also `Lib.DiscreteSeries.Theta.LocalCorrespondence`.
+
+## References
+
+* [Paul, *First Occurrence for the Dual Pairs (U(p,q), U(r,s))*
+  (Theorem 2.11 (Przebinda), p. 642)][paul1999]
 -/
 
 @[expose] public section

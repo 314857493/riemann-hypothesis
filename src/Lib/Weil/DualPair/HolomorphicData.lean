@@ -54,6 +54,11 @@ Segal–Shale–Weil representations and harmonic polynomials, Invent. Math. 44 
 unit disk, Pacific J. Math. 129 (1987) 33–55.
 
 See also `Lib.Weil.DualPair.ThetaLiftConvergence`.
+
+## References
+
+* [Kashiwara and Vergne, *On the Segal--Shale--Weil representations and harmonic polynomials*
+  (Chapter III, (7.2) Theorem, p. 45)][kashiwara-vergne1978]
 -/
 
 @[expose] public section

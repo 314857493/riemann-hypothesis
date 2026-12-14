@@ -200,12 +200,9 @@ def columnSpace (a : Matrix n n k) : Set (Matrix n n k) := Set.range fun M : Mat
 /-- If `a u = g b` with `u` and `g` invertible, then `g` moves the image of `b` onto that of `a`. -/
 lemma columnSpace_eq_smul (g u : GL n k) (h_eq : a * u.val = g.val * b) :
     columnSpace a = g • columnSpace b := by
-  ext M
-  constructor
-  · rintro ⟨N, rfl⟩
-    exact ⟨b * (u⁻¹.val * N), Set.mem_range_self _, by simp [← mul_assoc, ← h_eq]⟩
-  · rintro ⟨M', ⟨N, rfl⟩, rfl⟩
-    exact ⟨u.val * N, by simp [← mul_assoc, h_eq]⟩
+  rw [columnSpace, columnSpace, Set.smul_set_range,
+    ← u.mulLeft_bijective.surjective.range_comp (a * ·)]
+  simp [Function.comp_def, ← mul_assoc, h_eq]
 
 omit [DecidableEq n] in
 /-- An idempotent fixes the columns of every matrix with the same image. -/
@@ -338,13 +335,13 @@ lemma isIdempotentElem_aeval_of_charpoly_eq (huv : u * A + v * B = 1) (hy : y.ch
 of coordinates has `deg A` elements. -/
 lemma exists_finset_card_eq_natDegree (hA : ¬IsUnit A) (hB : ¬IsUnit B) (hy : y.charpoly = A * B) :
     ∃ T : Finset n, T ≠ ∅ ∧ T ≠ Finset.univ ∧ T.card = A.natDegree := by
-  obtain ⟨hA_ne, hB_ne⟩ : A ≠ 0 ∧ B ≠ 0 := by simpa [hy] using y.charpoly_monic.ne_zero
-  have hA_pos : 0 < A.natDegree := natDegree_pos_iff_degree_pos.2 <|
-    degree_pos_of_ne_zero_of_nonunit hA_ne hA
-  have hB_pos : 0 < B.natDegree := natDegree_pos_iff_degree_pos.2 <|
-    degree_pos_of_ne_zero_of_nonunit hB_ne hB
+  have hA_pos : 0 < A.natDegree :=
+    natDegree_pos_of_not_isUnit_of_dvd_monic y.charpoly_monic hA ⟨B, hy⟩
+  have hB_pos : 0 < B.natDegree :=
+    natDegree_pos_of_not_isUnit_of_dvd_monic y.charpoly_monic hB ⟨A, hy.trans (mul_comm _ _)⟩
   have h_sum : A.natDegree + B.natDegree = (Finset.univ : Finset n).card := by
-    rw [← natDegree_mul hA_ne hB_ne, ← hy, charpoly_natDegree_eq_dim, Finset.card_univ]
+    rw [← natDegree_mul (ne_zero_of_natDegree_gt hA_pos) (ne_zero_of_natDegree_gt hB_pos), ← hy,
+      charpoly_natDegree_eq_dim, Finset.card_univ]
   obtain ⟨T, -, hT⟩ := Finset.exists_subset_card_eq (Nat.le.intro h_sum)
   exact ⟨T, by grind, by grind, hT⟩
 
@@ -419,13 +416,13 @@ lemma ofSplitPlace_conj_eq_mul {y : Gf E n} {a b : GL n (LocField w)}
   set c : Gf E n := y * (ofSplitPlace hw g)⁻¹ with hc
   have hc_trivial : c ∈ Gf.trivialOn n {w} :=
     Gf.mem_trivialOn.2 <| by simp [hc, hg, atPlace_ofSplitPlace]
-  have h_comm : Commute (ofSplitPlace hw a⁻¹) c :=
-    Gf.commute_supportedOn_trivialOn (ofSplitPlace_mem_supportedOn hw a⁻¹) hc_trivial
+  have h_comm : Commute (ofSplitPlace hw a) c :=
+    Gf.commute_supportedOn_trivialOn (ofSplitPlace_mem_supportedOn hw a) hc_trivial
   have hy : y = c * ofSplitPlace hw g := (inv_mul_cancel_right y _).symm
-  calc (ofSplitPlace hw a)⁻¹ * y * ofSplitPlace hw a = c * ofSplitPlace hw (a⁻¹ * (g * a)) := by
-        rw [hy, ← map_inv, ← mul_assoc, h_comm.eq, map_mul, map_mul, mul_assoc, mul_assoc]
-    _ = y * ofSplitPlace hw b := by
-        rw [← h_semiconj.eq, inv_mul_cancel_left, map_mul, ← mul_assoc, ← hy]
+  -- Combine the local semiconjugacy with commutation away from w.
+  rw [mul_assoc, inv_mul_eq_iff_eq_mul]
+  simpa only [map_mul, ← mul_assoc c, ← hy] using
+    (SemiconjBy.mul_right h_comm (h_semiconj.map (ofSplitPlace hw))).eq.symm
 
 variable (n) in
 /-- The elements of `Gf E n` whose component at `w` has characteristic polynomial `P`. -/

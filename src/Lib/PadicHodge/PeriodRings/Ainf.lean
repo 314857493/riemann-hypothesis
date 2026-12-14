@@ -507,13 +507,13 @@ variable {c a δ y : Ainf}
 
 open Ainf Multiplicative
 
-/-- Let `a ∈ A_inf` divide each of its conjugates `g' • a` under the Galois group `G_p`. Then
-for every `g ∈ G_p` the conjugate `g • a` is associated to `a`. -/
-lemma associated_smul_of_dvd (h : ∀ g : Gp p, a ∣ g • a) : Associated (g • a) a := by
-  -- apply `g` to `a ∣ g⁻¹ • a`
-  have h_inv : g • a ∣ g • (g⁻¹ • a) := map_dvd (toRingHom (Gp p) Ainf g) (h g⁻¹)
-  rw [smul_inv_smul] at h_inv
-  exact associated_of_dvd_dvd h_inv (h g)
+/-- If `a ∈ A_inf` divides its translates by both `g` and `g⁻¹`, then `g • a` is associated to
+`a`. -/
+lemma associated_smul_of_dvd (h : a ∣ g • a) (h_inv : a ∣ g⁻¹ • a) : Associated (g • a) a := by
+  -- Apply `g` to `a ∣ g⁻¹ • a`.
+  have h_back : g • a ∣ g • (g⁻¹ • a) := map_dvd (toRingHom (Gp p) Ainf g) h_inv
+  rw [smul_inv_smul] at h_back
+  exact associated_of_dvd_dvd h_back h
 
 /-- `ℤ_p = W(𝔽_p)` acts faithfully on `W(k)`, for every perfect ring `k` of characteristic `p`. -/
 instance : FaithfulSMul ℤ_[p] (WittVector p k) := by
@@ -813,9 +813,11 @@ lemma Ainf.prime_xi : Prime xi :=
 /-- Each `g ∈ G_p` commutes with `φ` and `θ`, so `τ` divides every conjugate `g' • τ` by
 `tau_dvd_of_theta_frobEnd`; hence `g • τ` is associated to `τ`. -/
 lemma associated_smul_tau : Associated (g • tau) tau := by
-  refine associated_smul_of_dvd g fun g' ↦ tau_dvd_of_theta_frobEnd fun j ↦ ?_
-  rw [← Commute.iterate_right (smul_frobEnd g'), theta_smul, iterate_succ_apply, frobEnd_tau,
-    theta_iterate_frobEnd_mu, smul_zero]
+  have h_dvd (g' : Gp p) : tau ∣ g' • tau := by
+    refine tau_dvd_of_theta_frobEnd fun j ↦ ?_
+    rw [← Commute.iterate_right (smul_frobEnd g'), theta_smul, iterate_succ_apply, frobEnd_tau,
+      theta_iterate_frobEnd_mu, smul_zero]
+  exact associated_smul_of_dvd g (h_dvd g) (h_dvd g⁻¹)
 
 /-- Every `m = (n, g)` in `FrobGal = ℕ × G_p`, acting as φⁿ g, maps `ξ` into the ideal `(p, ξ)`. -/
 lemma smul_xi_mem_span : m • xi ∈ span {↑p, xi} := by

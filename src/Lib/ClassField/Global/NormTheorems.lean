@@ -138,7 +138,10 @@ in `K` that is a local norm (a limit of norms from `L` in the completion `LocFie
 at every finite place `v` is a norm.
 
 A case of the Hasse norm theorem, with x assumed totally positive, which is stronger than being a
-local norm at each real place. -/
+local norm at each real place.
+
+This is a special case of [Milne, *Class Field Theory*
+(Chapter VIII, Theorem 3.1 (Hasse Norm Theorem))][milne-cft2020]. -/
 lemma hasse_norm [IsCyclic Gal(L/K)] (x : Kˣ)
     (h_loc : ∀ v : FinPlace K,
       algebraMap K (LocField v) x ∈ closure
@@ -179,7 +182,10 @@ lemma index_ker_abelianLift_comp_artinMap :
 
 /-- The norm group of the extension `L / K` cut out by `χ`: a finite idele `a` of `K` is killed by
 `χ ∘ artinMap` exactly when it is a totally positive element of `Kˣ` times the norm of a finite
-idele of `L`. A case of the Artin reciprocity law. -/
+idele of `L`. A case of the Artin reciprocity law.
+
+This is a special case of [Milne, *Class Field Theory*
+(Chapter V, Theorem 5.3(b) (Reciprocity Law))][milne-cft2020]. -/
 lemma abelianLift_artinMap_eq_one_iff (a : (𝔸f K)ˣ) :
     abelianLift χ (artinMap Γ a) = 1 ↔
       ∃ (x : Kˣ) (y : (𝔸f L)ˣ),

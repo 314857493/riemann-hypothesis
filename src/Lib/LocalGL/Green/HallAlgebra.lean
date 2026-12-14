@@ -545,7 +545,10 @@ lemma hallEquiv_blockAverage [Fintype k] (F : Hall k) (a : SimClass k) :
 block. The claim is that δ(F * H) at the classes of `a` and `b` equals a sum over the `a`-stable
 subspaces `A`, with `A.endOnSub` and `A.endOnQuot` the maps `a` induces on `A` and on `V ⧸ A`. Each
 term is the Hall product of the functions δF(class of `A.endOnSub`, ·) and δH(class of
-`A.endOnQuot`, ·), taken in the second variable and evaluated at the class of `b`. -/
+`A.endOnQuot`, ·), taken in the second variable and evaluated at the class of `b`.
+
+This is a special case of [Chen, *Hopf algebra and the duality operation for 𝔤𝔩_n(𝔽_q)*
+(Proposition 3.2)][chen2024]. -/
 lemma blockAverage_mul :
     (F * H).blockAverage (simClassOf a) (simClassOf b) =
       ∑ A : StableSubspace a,
@@ -579,13 +582,6 @@ lemma blockAverage_of_dim_eq_zero {o : SimClass k} (h_dim : o.dim = 0) (a : SimC
       simClassOf (blockTriangularEnd a.out.2 o.out.2 x) = simClassOf a.out.2 :=
     simClassOf_eq_of_equiv .uniqueProd (by simp [Subsingleton.elim x 0])
   simp [blockAverage, h_left, h_right]
-
-omit [Finite k] in
-/-- For an `a`-stable subspace `U`, the characteristic polynomial of `a` is the product of those of
-its restriction to `U` and of the induced map on `V ⧸ U`. -/
-lemma charpoly_endOnSub_mul_endOnQuot (U : StableSubspace a) :
-    U.endOnSub.charpoly * U.endOnQuot.charpoly = a.charpoly :=
-  (LinearMap.charpoly_eq_charpoly_restrict_mul_charpoly_mapQ U.val a U.prop).symm
 
 end MackeyFormula
 

@@ -545,14 +545,12 @@ abbrev unimodularSup : Subfunctor (affineSpace k d ⊗ affineSpace k 1) :=
 the entries of v, and the entry of x, are among its entries. -/
 lemma unimodularSup_le_preimage_snoc :
     unimodularSup k d ≤ unimodular.preimage (affineSpace.snoc k d) := by
-  rintro A ⟨v, x⟩ (hv | hx)
-  · refine eq_top_mono (span_mono ?_) hv
-    rintro _ ⟨i, rfl⟩
-    exact ⟨i.castSucc, snoc_castSucc (α := fun _ ↦ A) (x.down 0) v.down i⟩
-  · refine eq_top_mono (span_mono ?_) hx
-    rintro _ ⟨i, rfl⟩
-    obtain rfl : i = 0 := Subsingleton.elim i 0
-    exact ⟨last d, snoc_last (α := fun _ ↦ A) (x.down 0) v.down⟩
+  rintro A ⟨v, x⟩ h
+  change span (Set.range (Fin.snoc v.down (x.down 0))) = ⊤
+  rw [Fin.range_snoc]
+  rcases h with hv | hx
+  · exact eq_top_mono (span_mono (Set.subset_insert _ _)) hv
+  · exact eq_top_mono (span_mono (show Set.range x.down ⊆ _ by simp [Set.range_unique])) hx
 
 /-- For a test (A, M) and a pair (v, x) ∈ 𝔸^d × 𝔸^1 with entries in A ⊕ M, the subfunctor of the
 pairs ((v, x), l) in which l ∈ A^(d+1) has dot product 1 with the A-part of the tuple (v, x) and
@@ -740,6 +738,33 @@ lemma snocRel.exists_detTensor_boundary_eq
 
 end
 
+/-- Graded commutativity of the cup product along `exteriorAlg.mulPairing`, for the degree-`1`
+class given by the connecting class of `relFreeAb G` followed by `ω`: it can be moved past a
+degree-`d` class `x` at the cost of the sign `(-1) ^ d`. In total Ext this is
+`extClass_sign_comm` for the sequence tensored with `N`; after the move, the connecting class of
+the sequence tensored with `hodgeCoeff` is followed by `ω` and the pairing. -/
+private lemma cup_extClass_comp_mk₀_eq {k : Type} [Field k] [CharZero k] {d : ℕ}
+    {N : AbFunctor (HodgeTest k)} [HasFlatValues N] {F : HodgeTest k ⥤ Type 1} (G : Subfunctor F)
+    (x : H N hodgeCoeff d) (ω : freeAb.obj G.toFunctor ⟶ hodgeCoeff) :
+    cup exteriorAlg.mulPairing x
+        ((relFreeAb.shortExact G).2.extClass.comp (.mk₀ ω) rfl) (add_comm 1 d) =
+      (H.push ((abTensor.flip.obj (relFreeAb G)).obj N)
+        ((-1 : ℤ) ^ d • 𝟙 ((abTensor.flip.obj (relFreeAb G)).obj hodgeCoeff)) d
+        (x.mapExactFunctor (abTensor.flip.obj (relFreeAb G)))).comp
+          (((relFreeAb.shortExact G).2.map_of_exact (abTensor.obj hodgeCoeff)).extClass.comp
+            (.mk₀ ((abTensor.obj hodgeCoeff).map ω ≫ exteriorAlg.mulPairing)) rfl) rfl := by
+  -- In total Ext, moving the connecting class past `x` costs the sign `(-1) ^ d`.
+  have h_sign := extClass_sign_comm (abTensor_shortExact (relFreeAb.shortExact G).2) x
+  symm
+  apply DirectSum.of_injective (β := H _ hodgeCoeff)
+  rw [← comp_of, ← of_comp_homClass]
+  refine .trans ?_ (cup_of exteriorAlg.mulPairing x _ (add_comm 1 d))
+  rw [← comp_of _ (mk₀ ω), cup_comp_homClass_right, TotalH.cup]
+  rcases neg_one_pow_eq_or ℤ d with h_parity | h_parity <;>
+    simpa [h_parity, TotalH.comp_assoc, -Functor.flip_obj_obj, ← comp_of, TotalH.homClass,
+      ← homClass_comp, mapExactFunctor_extClass, -map_smul] using!
+      congrArg ((-1 : ℤ) ^ d • ·) (comp_assoc_of_eq h_sign _)
+
 section
 
 variable (k : Type) [Field k] [CharZero k] (d : ℕ)
@@ -788,23 +813,13 @@ lemma symbolClass_succ :
     hz c _ _ (snocRel.exists_detTensor_boundary_eq hω t)
   calc
     _ = (cocycleClass exists_snocRel y).comp (hS.extClass.comp (.mk₀ β) rfl) rfl := by
-      -- In total Ext, moving the connecting class past `symbolClass` costs the sign `(-1) ^ d`.
-      have h_sign := extClass_sign_comm (abTensor_shortExact (relFreeAb.shortExact G).2)
-        (symbolClass (k := k) (d := d))
       have map_comp {N N' F F' : AbFunctor (HodgeTest k)} (α : N' ⟶ N) (x : H N F d)
           (ε : H F F' 1) :
           (H.map F α d x).comp ε rfl = H.map F' α (d + 1) (x.comp ε rfl) := by
-            simp [H.map, Ext.comp_assoc (h₂₃ := rfl)]
+        simp [H.map, Ext.comp_assoc (h₂₃ := rfl)]
       rw [← h_coc, map_comp]
-      refine congrArg (H.map hodgeCoeff _ (d + 1)) (.symm ?_)
-      apply DirectSum.of_injective (β := H _ hodgeCoeff)
-      rw [← comp_of, ← of_comp_homClass]
-      refine .trans ?_ (cup_of exteriorAlg.mulPairing symbolClass _ (add_comm 1 d))
-      rw [← comp_of _ (mk₀ ω), cup_comp_homClass_right, TotalH.cup]
-      rcases neg_one_pow_eq_or ℤ d with h_parity | h_parity <;>
-        simpa [h_parity, β, TotalH.comp_assoc, -Functor.flip_obj_obj, ← comp_of, TotalH.homClass,
-          ← homClass_comp, mapExactFunctor_extClass, -map_smul] using!
-          congrArg ((-1 : ℤ) ^ d • ·) (comp_assoc_of_eq h_sign _)
+      exact congrArg (H.map hodgeCoeff _ (d + 1))
+        (cup_extClass_comp_mk₀_eq G (symbolClass (k := k) (d := d)) ω)
     _ = cocycleClass exists_snocRel z := h_lift
     _ = (Comparison.id _).pull (sqZeroExt.whiskerLeft (relFreeAb.map (affineSpace.snoc k d)
           (unimodularSup_le_preimage_snoc k d))) (d + 1) symbolClass :=

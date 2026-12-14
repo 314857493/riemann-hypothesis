@@ -129,13 +129,8 @@ private lemma HasCellRank.exists_orthogonal_lift_vec (hj : S.HasCellRank j γ)
     rw [mulVec_add, hframe]
     simpa [frameImage_one_mulVec, ht_eStar] using ht_inv_eStar
   · have h_link_zero : linkMatrix γ *ᵥ (frameImage 1 *ᵥ x) = 0 := by
-      rw [linkMatrix, fromRows_mulVec]
-      ext (i | i)
-      · change ((1 : S.G E).val.val *ᵥ frameImage 1 *ᵥ x) (inr (inl i)) = 0
-        rcases i with i | i <;> simp [frameImage_one_mulVec, hx_top]
-      · change (γ⁻¹.val.val *ᵥ frameImage 1 *ᵥ x) (inr (inl i)) = 0
-        rw [hframe]
-        rcases i with i | i <;> simp [frameImage_one_mulVec, hy_top]
+      rw [linkMatrix_mulVec, hframe]
+      simp [frameImage_one_mulVec, hx_top, hy_top, funext_iff, Sum.forall]
     rw [mulVec_add, h_link_zero, ht_link, add_zero]
   · ext a
     -- The product with `e*_a` reads off the coordinate at `e_a`, where `x` is `d - t`.
@@ -157,10 +152,7 @@ lemma exists_orthogonal_lift [Fintype τ] (hj : S.HasCellRank j γ)
     exact b.rec (fun _ ↦ zero_mem _) (col_mem_range_mulVecLin v)
   choose u h_orth h_link h_dual using fun b ↦
     hj.exists_orthogonal_lift_vec (h_col b) ((fromCols 1 0).col b)
-  refine ⟨of fun i b ↦ u b i, ?_, ?_, ?_⟩
-  · ext i b; exact congrFun (h_orth b) i
-  · ext i b; exact congrFun (h_link b) i
-  · ext i b; exact congrFun (h_dual b) i
+  exact ⟨of fun i b ↦ u b i, ext_col h_orth, ext_col h_link, ext_col h_dual⟩
 
 section OrthogonalLift
 
@@ -331,13 +323,12 @@ lemma submoduleIndex_colLattice_dvd_preimageLattice {μ : Type}
     submoduleIndex (colLattice (Ô E) M)
         (intVectors (Ô E) μ ⊓ (colSpan P).restrictScalars (Ô E)) ∣
       submoduleIndex (intVectors (Ô E) α) (preimageLattice (Ô E) M) := by
-  -- Factor `P = M * G` so that `colSpan P ≤ colSpan M`.
-  obtain ⟨G, rfl⟩ := exists_mul_eq_of_range_le h_span
-  refine submoduleIndex_dvd_of_le (M.mulVecLin.restrictScalars (Ô E))
-    (fun x hx ↦ ⟨x, hx, rfl⟩) ?_
-  rintro _ ⟨hx_int, y, rfl⟩
-  exact mem_sup_left ⟨G *ᵥ y, by simpa [preimageLattice, mulVec_mulVec] using hx_int,
-    by simp [mulVec_mulVec]⟩
+  have h_le : colSpan P ≤ colSpan M := by
+    rwa [colSpan, range_mulVecLin, span_le, Set.range_subset_iff]
+  refine submoduleIndex_dvd_of_le (M.mulVecLin.restrictScalars (Ô E)) (fun x hx ↦ ⟨x, hx, rfl⟩) ?_
+  rintro x ⟨hx, hxP⟩
+  obtain ⟨y, rfl⟩ := h_le hxP
+  exact mem_sup_left ⟨y, hx, rfl⟩
 
 /-- Let `k` be finite-adelic, acting on the standard lattice with Gram matrix
 `latticeMiddle.splitGram`. The products of the vectors `k e₁, …, k e_ϱ, k z` with the `e_a` form the

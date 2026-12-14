@@ -406,11 +406,9 @@ lemma IsTraceIdeal.of_isLatticeIn (hw : IsTameGeneratorFamily ν w τ φ)
     · simpa [Algebra.smul_def] using! h𝒥.smul_trace_mem g
     · simpa [hH', ← aeval_map_algebraMap (PadicAlgCl ℓ)] using! h𝒥.trace_relation_mem g j
   -- `F x` carries `u' x` to `u x` and keeps traces
-  have h_algHom (x : Y) : ∃ F : Matrix n n O →ₐ[O] Matrix n n (PadicAlgCl ℓ),
-      (∀ g : AbsGal D, F (u' x g) = u x g) ∧ ∀ A : Matrix n n O, (F A).trace = A.trace.val := by
-    obtain ⟨F, -, hF, hF_det_trace⟩ := (hu' x).exists_algHom
-    exact ⟨F, hF, fun A ↦ (hF_det_trace A).2⟩
-  choose F hF hF_trace using h_algHom
+  choose F _ hF hF_det_trace using fun x ↦ (hu' x).exists_algHom
+  have hF_trace (x : Y) (A : Matrix n n O) : (F x A).trace = A.trace.val :=
+    (hF_det_trace x A).2
   refine ⟨h_conj.X_mem, fun g k ↦ ?_, fun g ↦ ?_, fun g k ↦ ?_⟩
   · simpa [↓(hu' _).charpoly_eq_map] using h_conj.charpoly_coeff_mem g k
   · simpa [← (hu' _).trace_eq, O.val.smul_def] using h_conj.smul_trace_mem g

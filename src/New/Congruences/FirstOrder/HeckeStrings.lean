@@ -93,16 +93,14 @@ lemma New.Selmer.exists_diagonal_mem_norm_ge {ℓ : ℕ} [ThePrime ℓ] [PadicIs
   -- Take integral `d p` for which every `∑ p, l p k * d p` is as large as `l k k`. The operator
   -- with these eigenvalues is the combination of the given ones with coefficients `d p`.
   obtain ⟨d, hd_int, hd⟩ := exists_integral_combination_norm_ge fun p k ↦ ιℓ (l p k)
-  let μ (k : Fin m) : ℂ := ∑ p : Fin m, ιℓ.symm (d p) * l p k
-  have h_apply (e : Fin m → ℂ) (k : Fin m) : Matrix.toLin b b (diagonal e) (b k) = e k • b k :=
-    (hasEigenvector_toLin_diagonal e k b).apply_eq_smul
-  have h_sum : Matrix.toLin b b (diagonal μ) =
-      ∑ p : Fin m, ιℓ.symm (d p) • Matrix.toLin b b (diagonal (l p)) := by
-    refine b.ext fun k ↦ ?_
-    simp only [h_apply, μ, LinearMap.sum_apply, LinearMap.smul_apply, smul_smul, Finset.sum_smul]
+  let μ := ∑ p : Fin m, ιℓ.symm (d p) • l p
+  let D := (Matrix.toLin b b).toLinearMap.comp (Matrix.diagonalLinearMap (Fin m) ℂ ℂ)
+  have h_sum : D μ = ∑ p : Fin m, ιℓ.symm (d p) • D (l p) := by
+    simp only [μ, map_sum, map_smul]
   have hμ (k : Fin m) : ιℓ (μ k) = ∑ p : Fin m, ιℓ (l p k) * d p := by
-    simp only [μ, map_sum, map_mul, RingEquiv.apply_symm_apply, mul_comm]
-  exact ⟨μ, h_sum ▸ h_comb _ d h_good hd_int, fun k ↦ (hμ k).symm ▸ hd k⟩
+    simp only [μ, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, map_sum, map_mul,
+      RingEquiv.apply_symm_apply, mul_comm]
+  exact ⟨μ, h_sum ▸ h_comb (fun p ↦ D (l p)) d h_good hd_int, fun k ↦ (hμ k).symm ▸ hd k⟩
 
 /-- Let `Λ` be an operator on a complex space `Z` of finite dimension `N`, and `ιℓ` the fixed
 isomorphism from `ℂ` to `ℚ̄_ℓ`. If `c * ιℓ μ` has norm at least `ε` for every eigenvalue `μ` of

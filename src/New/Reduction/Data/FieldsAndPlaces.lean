@@ -473,11 +473,10 @@ lemma prod_phi_eq_norm {y : P.E s} :
     ∏ v : NumberField.InfinitePlace (P.E s), Φ v y = Algebra.norm P.K y := by
   -- The norm is the product of the Galois conjugates `galOfPlace v y`; apply the embedding `Φ 1`,
   -- which fixes `K` and carries `galOfPlace v y` to `Φ v y`.
-  have h_conj (v : P.Φ s) : Φ v y = Φ 1 (P.galOfPlace s v y) := by simpa using phi_mul 1 v y
-  have h_norm : algebraMap P.K (P.E s) (Algebra.norm P.K y) = ∏ v, P.galOfPlace s v y := by
-    rw [Algebra.norm_eq_prod_automorphisms]
-    exact ((P.galOfPlace s).toEquiv.prod_comp (· y)).symm
-  simp [← phi_algebraMap P s 1 (Algebra.norm P.K y), h_norm, h_conj]
+  rw [← phi_algebraMap P s 1 (Algebra.norm P.K y), Algebra.norm_eq_prod_automorphisms,
+    map_prod]
+  refine Fintype.prod_equiv (P.galOfPlace s).toEquiv _ _ fun v ↦ ?_
+  simpa using phi_mul 1 v y
 
 end New.Parameters
 

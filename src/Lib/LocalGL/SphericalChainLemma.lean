@@ -125,6 +125,34 @@ lemma New.Patching.apply_inv_partialHecke_zero_top
 
 variable [IsSmoothRep ρ.ρ]
 
+/-- The diagonal entries `(1, ϖ⁻¹, …, ϖ⁻¹)` matching `partialHecke_dual` for `m = 1`. -/
+private noncomputable abbrev tailInvDiag {w : FinPlace E} {N : ℕ} [NeZero N] (ϖ : (LocField w)ˣ)
+    (i : Fin N) : (LocField w)ˣ :=
+  if i = 0 then 1 else ϖ⁻¹
+
+/-- Let `k⁻¹ ∈ proIwahori`, where each row of `k` other than row `0` vanishes off the diagonal.
+The transpose `invTransposeGL k⁻¹` of `k` need not lie in `proIwahori`, but its conjugate by
+`diagGL (tailInvDiag ϖ) = diag(1, ϖ⁻¹, …, ϖ⁻¹)` does (`permGL 1` is the identity). Conjugating
+multiplies the entries `(0, b)`, `b ≠ 0`, by `ϖ⁻¹` and the entries `(a, 0)`, `a ≠ 0`, by `ϖ`; the
+former vanish by the shape of `k`, as do the other entries below the diagonal. -/
+private lemma conj_invTransposeGL_mem_proIwahori {ϖ : (LocField w)ˣ}
+    (hϖ : v ϖ.val = WithZero.exp (-1)) {k : GL (Fin N) (LocField w)}
+    (h_row : ∀ i ≠ (0 : Fin N), ∀ l ≠ i, k.val i l = 0) (hk : k⁻¹ ∈ proIwahori) :
+    (permGL 1 * diagGL (tailInvDiag ϖ))⁻¹ * invTransposeGL k⁻¹ *
+        (permGL 1 * diagGL (tailInvDiag ϖ)) ∈ proIwahori := by
+  obtain ⟨-, -, hk_diag⟩ := mem_proIwahori.mp (inv_mem hk)
+  obtain ⟨hk_int, -⟩ := hk
+  have hk_dual : invTransposeGL k⁻¹ ∈ localIntGL (Fin N) w :=
+    (invTransposeGL_mem_intGL _).mpr hk_int
+  refine mem_proIwahori_iff_blockParahoric.mpr
+    (conj_monomial_mem_blockParahoric (tailInvDiag ϖ) 1 _ (d := 0) ⟨⟨hk_dual, nofun⟩, hk_diag⟩ ?_)
+  -- the valuation condition on the entries, row by row
+  suffices h_log : ∀ a b : Fin N, k.val b a = 0 ∨
+      ((if b = 0 then (0 : ℤ) else 1) + if b < a then 1 else 0) ≤ if a = 0 then 0 else 1 by
+    simpa [tailInvDiag, invTransposeGL, transposeGL,
+      apply_ite fun u : (LocField w)ˣ ↦ WithZero.log (v u.val), hϖ] using h_log
+  grind
+
 /-- Let `x` be fixed by `GL_N(O_w)`, let `ϖ` be a uniformiser (valuation `exp (-1)`), and let `a` be
 the inverse of `ρ(diag(ϖ, 1, …, 1))`. Write `M(y)` for the mean of `ρ` over `proIwahori` applied to
 `y`, and let `partialHecke ρ r m x` be the partial Hecke sum of `ρ g x` over the cosets in
@@ -143,34 +171,22 @@ lemma New.Patching.compactMean_apply_inv_partialHecke_one_succ
   have hx' : x ∈ levelSpace ρ' (localIntGL (Fin N) w) := by simp_all [ρ']
   -- `diagGL c₀` and `diagGL c₁` are the matrices of `partialHecke_dual` for `m = 0` and `m = 1`
   let c₀ (_ : Fin N) : (LocField w)ˣ := ϖ⁻¹
-  let c₁ (i : Fin N) : (LocField w)ˣ := if i = 0 then 1 else ϖ⁻¹
+  let c₁ : Fin N → (LocField w)ˣ := tailInvDiag ϖ
   have single_eq : mulSingle 0 ϖ = c₀⁻¹ * c₁ := by aesop
   have dual₀ (i : ℕ) {j : ℕ} (h_sum : 0 + (i + j) = N) :
       partialHecke ρ' 0 j x = ρ.ρ (diagGL c₀) (partialHecke ρ.ρ 0 i x) := by
     simpa [ρ', c₀] using partialHecke_dual hϖ hx i h_sum
   have dual₁ (i : ℕ) {j : ℕ} (h_sum : 1 + (i + j) = N) :
       partialHecke ρ' 1 j x = ρ.ρ (diagGL c₁) (partialHecke ρ.ρ 1 i x) := by
-    simpa [ρ', c₁, Nat.lt_one_iff, Fin.val_eq_zero_iff] using partialHecke_dual hϖ hx i h_sum
+    simpa [ρ', c₁, tailInvDiag, Nat.lt_one_iff, Fin.val_eq_zero_iff] using
+      partialHecke_dual hϖ hx i h_sum
   -- the map `φ` is admissible because `diagGL c₁` conjugates `invTransposeGL k⁻¹` into
   -- `proIwahori`
   let φ : End ℂ ρ := compactMean ρ.ρ proIwahori * ρ.ρ (diagGL c₁⁻¹)
   have hφ (k : GL (Fin N) (LocField w)) (h_row : ∀ i ≠ (0 : Fin N), ∀ l ≠ i, k.val i l = 0)
       (hk : k⁻¹ ∈ proIwahori) (z : ρ) : φ (ρ' k⁻¹ z) = φ z := by
-    have conj_mem :
-        (permGL 1 * diagGL c₁)⁻¹ * invTransposeGL k⁻¹ * (permGL 1 * diagGL c₁) ∈ proIwahori := by
-      obtain ⟨-, -, hk_diag⟩ := mem_proIwahori.mp (inv_mem hk)
-      obtain ⟨hk_int, -⟩ := hk
-      have hk_dual : invTransposeGL k⁻¹ ∈ localIntGL (Fin N) w :=
-        (invTransposeGL_mem_intGL _).mpr hk_int
-      refine mem_proIwahori_iff_blockParahoric.mpr
-        (conj_monomial_mem_blockParahoric c₁ 1 _ (d := 0) ⟨⟨hk_dual, nofun⟩, hk_diag⟩ ?_)
-      -- the valuation condition on the entries, row by row
-      suffices h_log : ∀ a b : Fin N, k.val b a = 0 ∨
-          ((if b = 0 then (0 : ℤ) else 1) + if b < a then 1 else 0) ≤ if a = 0 then 0 else 1 by
-        simpa [c₁, invTransposeGL, transposeGL,
-          apply_ite fun u : (LocField w)ˣ ↦ WithZero.log (v u.val), hϖ] using h_log
-      grind
-    simpa [φ, ρ'] using compactMean_apply (ρ := ρ.ρ) conj_mem (ρ.ρ (diagGL c₁⁻¹) z)
+    have conj_mem := conj_invTransposeGL_mem_proIwahori hϖ h_row hk
+    simpa [φ, ρ', c₁] using compactMean_apply (ρ := ρ.ρ) conj_mem (ρ.ρ (diagGL c₁⁻¹) z)
   have h_count : (w.q : ℂ) ^ (Fin.rev (0 : Fin N)).val •
         φ (ρ' (diagGL (mulSingle 0 ϖ)) (partialHecke ρ' ((0 : Fin N).val + 1) j x)) =
       φ ((w.q : ℂ) ^ j • (partialHecke ρ' (0 : Fin N).val (j + 1) x -
