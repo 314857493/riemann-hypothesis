@@ -72,11 +72,10 @@ lemma New.two_notMem_of_star_eq {β : 𝓞 E} (hβ : β + star β = 1) (h_even :
     (w.isPrime.mem_or_mem (w.asIdeal.mem_of_dvd h_even h_two)).elim id (h_star β).1
   exact w.isPrime.one_notMem (by simpa [hβ] using add_mem h_mem ((h_star β).2 h_mem))
 
-/-- Let the CM field `E` contain an integer `i` with `i² = -1` that conjugation moves modulo
-`w`. If `w` is fixed by conjugation and does not lie above `2`, its residue field has cardinality
-`w.q = r²` with `r ≡ 3` modulo `4`. -/
-lemma New.exists_sq_eq_q_of_star_eq {i : 𝓞 E} (hi_sq : i * i = -1)
-    (hi_moved : star i - i ∉ w.asIdeal)
+/-- Let the CM field `E` contain an integer `i` with `i² = -1` and `ī = -i`. If the finite
+place `w` is fixed by conjugation and does not lie above `2`, its norm `w.q`, the number of
+elements of its residue field, is `r²` with `r ≡ 3` modulo `4`. -/
+lemma New.exists_sq_eq_q_of_star_eq {i : 𝓞 E} (hi_sq : i * i = -1) (hi_star : star i = -i)
     (h_two : 2 ∉ w.asIdeal) (hw : star w = w) :
     ∃ r : ℕ, r ^ 2 = w.q ∧ r % 4 = 3 := by
   have := w.isMaximal
@@ -84,8 +83,13 @@ lemma New.exists_sq_eq_q_of_star_eq {i : 𝓞 E} (hi_sq : i * i = -1)
     (Ideal.map_comap_of_equiv (I := w.asIdeal) (starRingAut : 𝓞 E ≃+* 𝓞 E)).trans
       (congrArg (fun v : FinPlace E ↦ v.asIdeal) hw)
   have hi2 : i ^ 2 = -1 := by rwa [sq]
-  have hne : ∃ x, IsCMField.ringOfIntegersComplexConj E x - x ∉ w.asIdeal :=
-    ⟨i, hi_moved⟩
+  -- Conjugation moves `i` modulo `w`: `conj i - i = -(2 * i)`, where `2 ∉ w` and `i` is a unit.
+  have hi_unit : IsUnit i := .of_mul_eq_one (-i) (by simp [hi_sq])
+  have hne : ∃ x, IsCMField.ringOfIntegersComplexConj E x - x ∉ w.asIdeal := by
+    refine ⟨i, ?_⟩
+    change star i - i ∉ w.asIdeal
+    rw [hi_star, show -i - i = -(2 * i) by ring, neg_mem_iff]
+    exact fun h ↦ (w.isPrime.mem_or_mem h).elim h_two (w.asIdeal.notMem_of_isUnit hi_unit)
   rw [FinPlace.q, absNorm_apply, Submodule.cardQuot_apply]
   exact ⟨_, (IsCMField.natCard_quotient_eq_sq w.asIdeal hw_map hne).symm,
     IsCMField.natCard_quotient_under_mod_four_eq_three w.asIdeal hw_map hi2 h_two⟩
@@ -122,13 +126,7 @@ finite place `w` fixed by conjugation is `r²` with `r ≡ 3` modulo `4`. -/
 lemma HasEnoughRootsOfUnity.exists_sq_eq_q_of_inert (hw : star w = w) :
     ∃ r : ℕ, r ^ 2 = w.q ∧ r % 4 = 3 := by
   obtain ⟨i, hi_sq, hi_star⟩ := exists_mul_self_eq_neg_one (E := E)
-  have h_two : (2 : 𝓞 E) ∉ w.asIdeal := fun h ↦ isSplit_of_two_mem h hw
-  -- Conjugation moves `i` modulo `w` since `i` is a unit and `2 ∉ w`.
-  have hi_unit : IsUnit i := .of_mul_eq_one (-i) (by simp [hi_sq])
-  have hi_moved : star i - i ∉ w.asIdeal := by
-    rw [hi_star, show -i - i = -(2 * i) by ring, neg_mem_iff]
-    exact fun h ↦ (w.isPrime.mem_or_mem h).elim h_two (w.asIdeal.notMem_of_isUnit hi_unit)
-  exact exists_sq_eq_q_of_star_eq hi_sq hi_moved h_two hw
+  exact exists_sq_eq_q_of_star_eq hi_sq hi_star (fun h_two ↦ isSplit_of_two_mem h_two hw) hw
 
 /-- If the CM field `E` contains a primitive root of unity of order `5040`, a finite place whose
 norm `w.q` (the number of elements of its residue field) is prime is split, that is, moved by
