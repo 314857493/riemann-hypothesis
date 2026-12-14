@@ -581,13 +581,14 @@ lemma reciprocity_mod_ell {a : ℕ} (ha : l.Coprime a) (ha_one : a ≡ 1 [MOD N]
     AddCommGroup.zmodModule (by simp [mem_span_singleton, smul_comm, hκ_tors])
   let b := Module.finBasis (ZMod l) (O ∙ κ τ)
   choose σ hσ using cyclotomicCharMod_surjective (N * l)
-  -- Divisibility of the target extends each coordinate in `μ_l` along the inclusion into `M`.
+  -- Extend by divisibility, then apply Hilbert 90 to `L i ∘ κ`.
   let μ : ZMod l →+ DiscreteUnits Ω := (rootPowHom Ω l).val
-  have extend i := (Module.Baer.of_divisible _).extension_property_addMonoidHom
-    (O ∙ κ τ).subtype.toAddMonoidHom Subtype.val_injective (μ.comp (b.coord i))
+  have extend i : ∃ L : M →+ DiscreteUnits Ω, ∀ y hy, L y = μ (b.repr ⟨y, hy⟩ i) := by
+    simpa [DFunLike.ext_iff] using (Module.Baer.of_divisible _).extension_property_addMonoidHom
+      (O ∙ κ τ).subtype.toAddMonoidHom Subtype.val_injective (μ.comp (b.coord i))
   choose L hL using extend
-  -- Hilbert 90 gives `L i (κ g) = galUnitsRep g (r i) - r i` over the cyclotomic field.
-  have kummer i := exists_apply_eq_galUnitsRep_sub hκ hκ_tors (L i)
+  have kummer i : ∃ r, ∀ g : cycloGalGroup (N * l), L i (κ g) = galUnitsRep g r - r :=
+    exists_apply_eq_galUnitsRep_sub hκ hκ_tors (L i)
   choose r hr using kummer
   have reciprocity i : ∃ m : (ZMod (N * l))ˣ → ℤ,
       (∀ u, ordRat ℚ B (galUnitsRep (σ u) (l • r i)) = m u) ∧
@@ -603,8 +604,7 @@ lemma reciprocity_mod_ell {a : ℕ} (ha : l.Coprime a) (ha_one : a ≡ 1 [MOD N]
       simp [← sub_eq_zero, ← hr, hκ_g]
   choose m hm m_sum using reciprocity
   -- For some `j` and each `u`, the `m i u * j` are the coordinates of `κ τ` up to `u ^ e * ψ u`.
-  obtain ⟨j, coords⟩ := exists_forall_smul_equivFun_symm_eq hB hq_one hκ hκ_tors hτ b
-    (fun i y hy ↦ DFunLike.congr_fun (hL i) ⟨y, hy⟩) hr hσ hm
+  obtain ⟨j, coords⟩ := exists_forall_smul_equivFun_symm_eq hB hq_one hκ hκ_tors hτ b hL hr hσ hm
   -- By `m_sum i` the weighted sums kill the nonzero `2 (a ^ e - 1) • x φ`; with `coords` this
   -- makes `κ τ` killed by a unit.
   exact eq_zero_of_forall_smul_equivFun_symm_eq b m j coords h_ne m_sum h_totient
