@@ -214,11 +214,9 @@ private lemma sum_heckePolyCoeff_mul_ite_integral_eq {E : Type} [Field E] [Numbe
       heckePolyCoeff (X * c) U =
         qPochhammer w.q (card ι₂ - (y.map residueOrZero).rank) (X * c) := by
     rw [q_binomial_submodule, card_ResField, ← finrank_ker_mulVecLin]
-  conv_rhs => rw [← mul_boole]
+  rw [← h_binom, sum_filter, ite_sum_zero]
   simp only [h_integral, ← mul_assoc, heckePolyCoeff_mul_pow]
-  by_cases hy : ∀ (i : ι₁) (j : ι₂), v (y i j) ≤ 1
-  · simp only [← h_binom, sum_filter, ite_eq_left hy, and_iff_right hy, mul_one, mul_boole]
-  · simp [hy]
+  simp only [mul_boole, ← ite_and]
 
 /-- An adelic matrix lies in the box of vectors integral at w if and only if its component at w has
 integral entries. -/
