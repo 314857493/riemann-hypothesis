@@ -641,15 +641,10 @@ lemma hasHolGap_conjHolomorphicWeight :
   rw [kernelWeight_of_eq_one j τ pos] at kernel_gap
   omega
 
-/-- The kernel weights `kernelWeight j τ` on `W_j` are dominant within each sign block for the
-order `orderW j`, with gap `300 n_*` between the blocks (`IsDominantWithGap`). -/
 lemma isDominantWithGap_kernelWeight :
     D.IsDominantWithGap (D.signsW j) (orderW j) (kernelWeight j) :=
   ⟨isKDominant_kernelWeight j, hasHolGap_kernelWeight j⟩
 
-/-- The weights `conjHolomorphicWeight j τ` of the conjugates of good forms on `W_j` are dominant
-within each sign block for the order `orderW j`, with gap `300 n_*` between the blocks
-(`IsDominantWithGap`). -/
 lemma isDominantWithGap_conjHolomorphicWeight :
     D.IsDominantWithGap (D.signsW j) (orderW j) (conjHolomorphicWeight j) :=
   ⟨isKDominant_conjHolomorphicWeight j, hasHolGap_conjHolomorphicWeight j⟩
