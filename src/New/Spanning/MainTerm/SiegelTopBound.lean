@@ -350,9 +350,12 @@ lemma siegel_constant_eq (hT_N : (S.N : E)⁻¹ ∈ ratIntegralOff T)
   simp [siegelConst, β, mul_conj', sq, div_pow, ← h_rank, mul_add, Finset.prod_pow]
   field
 
-/-- If the restriction of `Ψ` along `vectorOfLastEntry π τ` has compact support, then the
-corresponding function on adelic vectors, cut off to vectors integral off `T`, has compact
-support. -/
+/-- Let `Ψ` be a function on vectors of the whole space over the product `LocProd T` of the
+completions at `T`. For `x` in the definite part `X₀` (basis `𝔰.κ`), `vectorOfLastEntry π τ x`
+expresses `x - (π π̄)⁻¹ τ z` in the basis `besselLatticeBasis 𝔰 π`, where `z` is the last frame
+vector. If `Ψ ∘ vectorOfLastEntry π τ` has compact support, then so does the function on adelic
+vectors `y` of `X₀` given by `Ψ (vectorOfLastEntry π τ y_T)` times the indicator of vectors integral
+off `T`. Here `y_T` is the part of `y` at `T`. -/
 lemma hasCompactSupport_testFunction {Ψ : (𝔰.BesselIndex → LocProd T) → ℝ≥0}
     (π : (LocProd T)ˣ) (τ : LocProd T)
     (hΨ : HasCompactSupport (Ψ ∘ vectorOfLastEntry π τ)) :
