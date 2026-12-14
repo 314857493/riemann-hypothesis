@@ -620,10 +620,15 @@ def resolutionLinearForm (a : ℂ) (w : I → P.E s) (i : I × n) :
     (InfinitePlace (P.E s) × n → ℂ) →L[ℂ] ℂ :=
   ∑ τ : InfinitePlace (P.E s), (a * conj (Φ τ (w i.1))) • .proj (τ, i.2)
 
+lemma resolutionLinearForm_apply {n : Type} (a : ℂ) (w : I → P.E s) (i : I × n)
+    (z : InfinitePlace (P.E s) × n → ℂ) :
+    resolutionLinearForm a w i z = ∑ τ, a * conj (Φ τ (w i.1)) * z (τ, i.2) := by
+  simp [resolutionLinearForm]
+
 lemma resolutionLinearForm_apply_eq_dotProduct (a : ℂ) (w : I → P.E s) (i : I × n)
     (z : InfinitePlace (P.E s) × n → ℂ) :
       resolutionLinearForm a w i z = resolutionFormCoeff a w i ⬝ᵥ z := by
-  simp [resolutionLinearForm, resolutionFormCoeff, dotProduct, sum_prod_type]
+  simp [resolutionLinearForm_apply, resolutionFormCoeff, dotProduct, sum_prod_type]
 
 /-- For `i = (j, k)` the linear form `resolutionLinearForm a w i` is
 `z ↦ a * ∑ τ, conj (Φ τ (w j)) * z (τ, k)`. The vector `realImage γ` is the image of `γ` at the
@@ -639,9 +644,8 @@ lemma resolutionLinearForm_realImage {P : Parameters} {s : ℕ} {n I : Type} (b 
       rw [phi_weilData_j τ, Complex.div_ofReal_im, Complex.I_im, one_div]
     rw [realImage_apply, val_scaleIdele_fst, h_im, ← div_eq_mul_inv, div_inv_eq_mul, mul_comm]
     rfl
-  simp only [resolutionLinearForm, _root_.sum_apply, mul_sum]
+  simp only [resolutionLinearForm_apply, h_coord, mul_sum]
   refine sum_congr rfl fun τ _ ↦ ?_
-  rw [_root_.smul_apply, ContinuousLinearMap.proj_apply, smul_eq_mul, h_coord]
   have h_ne : (P.areaScale : ℂ) ≠ 0 := P.areaScale.ne_zero
   field_simp
 
@@ -786,13 +790,9 @@ private lemma pullForm_resolutionLinearForm_apply {M : ℕ}
     (u v : InfinitePlace (P.E s) × n → ℂ) :
     pullForm (resolutionLinearForm (b / P.areaScale) w (j, k)) (m j • C.hermitianForm) u v =
       ∑ σ, ∑ τ, conj (u (τ, k)) * v (σ, k) / M * (m j * (Φ τ (w j) * conj (Φ σ (w j)))) := by
-  have h_eval (z : InfinitePlace (P.E s) × n → ℂ) :
-      resolutionLinearForm (b / P.areaScale) w (j, k) z =
-        ∑ σ, b / P.areaScale * conj (Φ σ (w j)) * z (σ, k) := by
-    simp only [resolutionLinearForm, _root_.sum_apply, _root_.smul_apply,
-      ContinuousLinearMap.proj_apply, smul_eq_mul]
   rw [pullForm_apply_apply, _root_.smul_apply, _root_.smul_apply, nsmul_eq_mul,
-    hermitianForm_apply, h_eval, h_eval, map_sum, sum_mul, mul_sum, mul_sum]
+    hermitianForm_apply, resolutionLinearForm_apply, resolutionLinearForm_apply, map_sum,
+    sum_mul, mul_sum, mul_sum]
   refine sum_congr rfl fun σ _ ↦ ?_
   rw [mul_sum, mul_sum, mul_sum]
   refine sum_congr rfl fun τ _ ↦ ?_
