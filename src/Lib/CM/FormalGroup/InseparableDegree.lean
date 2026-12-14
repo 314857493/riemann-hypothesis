@@ -162,13 +162,6 @@ section QuadIntRescale
 variable {α : ℂ} (hα : α ∈ quadInt d)
 include hα
 
-/-- For `α` in the ring of integers `quadInt d` of `ℚ(√-d)`, the series `y(α z)` lies in
-`C.integralSeriesRing = 𝒪[[y]]`, where `y` is the Taylor series of `C.translatedY`. -/
-lemma rescale_translatedY_mem_of_mem_quadInt :
-    rescale (ιₚ α) (taylorVia ιₚ C.translatedY) ∈ C.integralSeriesRing := by
-  obtain ⟨_, hν⟩ := C.exists_isIsogeny_of_mem_quadInt hα
-  exact C.rescale_translatedY_mem_integralSeriesRing hν
-
 /-- For `α` in the ring of integers `quadInt d` and `f ∈ C.integralSeriesRing = 𝒪[[y]]`, the reduced
 order of `f(α z)` is the reduced order of `f` times `o(α) = C.insepDegree α`. -/
 lemma reducedOrder_rescale {f : ℂ_[p]⟦X⟧} (hf : f ∈ C.integralSeriesRing) :
