@@ -116,14 +116,12 @@ theorem holMinorsPi_diagTorus_mul (t : n → Circle) (h : Φ → USign ε) :
   simp only [holMinorsPi, ← prod_mul_distrib]
   refine prod_congr rfl fun τ _ ↦ ?_
   -- the characters of the numerator and of the denominator differ by that of weight `u τ`
-  let c (i : n) : ℤ := if ε i = 1 then 2 * ∑ j : n, |u τ j| else 0
-  have h_char : ∏ i : n, (t i : ℂ) ^ (u τ i + c i) =
-      (∏ i : n, (t i : ℂ) ^ u τ i) * ∏ i : n, (t i : ℂ) ^ c i := by
+  have h_char (w w' : n → ℤ) :
+      ∏ i, (t i : ℂ) ^ (w i + w' i) = (∏ i, (t i : ℂ) ^ w i) * ∏ i, (t i : ℂ) ^ w' i := by
     simp [zpow_add₀, prod_mul_distrib]
-  have h_ne : ∏ i : n, (t i : ℂ) ^ c i ≠ 0 := by simp [prod_ne_zero_iff, zpow_ne_zero]
-  simp only [c] at h_char h_ne
+  have h_ne (w : n → ℤ) : ∏ i, (t i : ℂ) ^ w i ≠ 0 := by simp [prod_ne_zero_iff, zpow_ne_zero]
   simp only [Pi.mul_apply, holMinors, h_minors, h_char]
-  field_simp
+  rw [mul_assoc, mul_div_assoc, mul_div_mul_left _ _ (h_ne _)]
 
 omit [DecidableEq n] [Fintype Φ] in
 /-- Let the order `o` be injective with the signs `1` first and each `u τ` be K-dominant, that is,
