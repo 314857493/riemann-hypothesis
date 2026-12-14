@@ -286,6 +286,7 @@ then the corresponding coefficient `periodFactor * conj (τ y)` has norm at most
 lemma norm_periodFactor_mul_conj_le_one {y : P.E s} (τ : P.Φ s)
     (hy : ‖adeleExtension (weightEmbedding ιₚ τ) (finiteImage id y)‖ ≤ 1) :
     ‖ιₚ (P.periodFactor s * conj (Φ τ y))‖ ≤ 1 := by
+  -- The left side is the absolute value of `α⁻¹ y` at the place of `weightEmbedding ιₚ τ`.
   simpa [finiteImage_id_eq_inv_alpha_mul, norm_iota_periodFactor τ, starRingEnd_apply y] using hy
 
 variable (P s) in
