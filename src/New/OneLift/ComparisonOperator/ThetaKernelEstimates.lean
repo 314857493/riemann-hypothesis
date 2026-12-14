@@ -359,41 +359,41 @@ lemma dataInner_traceChar {𝔪 : Modulus E} (t : Matrix n n' 𝔪.ResidueRing)
 `V.baseLattice` consists of the rational vectors `y` whose adelic vector `V.vecAtPoint y = x⁻¹ y`
 has integral finite part, and `λ = V.firstMinimum` is the minimum of `1` and the length of a
 shortest nonzero lattice vector. Let `Φ w` be the chosen complex embedding at the infinite place `w`
-and `j` the element of `E` with `Im (Φ w j) > 0` fixed by `WeilData E`. Let `c ≠ 0` and `m > 0`
+and `j` the element of `E` with `Im (Φ w j) > 0` fixed by `WeilData E`. Let `c ≠ 0` and `m ≥ 0`
 satisfy `m |Φ w c| ≤ √(2π Im (Φ w j)) λ` for all `w`. If `y ≠ 0` and `c y` lies in the lattice, then
 the Fock coordinates of `x⁻¹ y` have Euclidean norm at least `m`. -/
 lemma le_norm_realCoord {ι : Type} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ} (V : Space E ι ε)
-    {c : E} (hc_ne : c ≠ 0) {m : ℝ} (hm_pos : 0 < m)
+    {c : E} (hc_ne : c ≠ 0) {m : ℝ} (hm_nonneg : 0 ≤ m)
     (hm : ∀ w : InfinitePlace E, m * ‖Φ w c‖ ≤ √(2 * Real.pi * (Φ w j).im) * V.firstMinimum)
     {y : ι → E} (hy_mem : c • y ∈ V.baseLattice) (hy_ne : y ≠ 0) :
     m ≤ ‖WithLp.toLp 2 (realCoord (V.vecAtPoint y))‖ := by
   -- The vector `c • y` is a nonzero lattice vector, so its length is at least the first minimum.
   refine le_of_mul_le_mul_right ?_ V.firstMinimum_pos
   calc m * V.firstMinimum ≤ ‖m • V.archCoords (c • y)‖ := by
-        grw [norm_smul_of_nonneg hm_pos.le, firstMinimum_le hy_mem (smul_ne_zero hc_ne hy_ne)]
+        grw [norm_smul_of_nonneg hm_nonneg, firstMinimum_le hy_mem (smul_ne_zero hc_ne hy_ne)]
     _ ≤ ‖V.firstMinimum • WithLp.toLp 2 (realCoord (V.vecAtPoint y))‖ := by
       -- Compare coordinate by coordinate, using `hm`.
       simp only [norm_eq]
       gcongr with ⟨w, i⟩
       calc _ = m * ‖Φ w c‖ * ‖(V.vecAtPoint y i).1 w‖ := by
-            simp [abs_of_nonneg, hm_pos.le, archCoords, mul_assoc]
+            simp [abs_of_nonneg, hm_nonneg, archCoords, mul_assoc]
         _ ≤ √(2 * Real.pi * (Φ w j).im) * V.firstMinimum * ‖(V.vecAtPoint y i).1 w‖ := by grw [hm]
         _ = _ := by simp [abs_of_nonneg, realCoord, V.firstMinimum_pos.le, val_scaleIdele_fst,
           field]
     _ = _ := by simp [norm_smul, V.firstMinimum_pos.le, mul_comm]
 
-/-- Let `c ≠ 0` and `m > 0` satisfy `m ‖Φ w c‖ ≤ √(2π Im (Φ w j)) · V.firstMinimum` at every
+/-- Let `c ≠ 0` and `m ≥ 0` satisfy `m ‖Φ w c‖ ≤ √(2π Im (Φ w j)) · V.firstMinimum` at every
 infinite place `w`. If `y ≠ z` and both `c • y` and `c • z` lie in `V.baseLattice`, then the Fock
 coordinates `realCoord (V.vecAtPoint y)` and `realCoord (V.vecAtPoint z)` are at distance at least
 `m`. -/
 lemma le_norm_realCoord_sub {ι : Type} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ} (V : Space E ι ε)
-    {c : E} (hc_ne : c ≠ 0) {m : ℝ} (hm_pos : 0 < m)
+    {c : E} (hc_ne : c ≠ 0) {m : ℝ} (hm_nonneg : 0 ≤ m)
     (hm : ∀ w : InfinitePlace E, m * ‖Φ w c‖ ≤ √(2 * Real.pi * (Φ w j).im) * V.firstMinimum)
     {y z : ι → E} (hy_mem : c • y ∈ V.baseLattice) (hz_mem : c • z ∈ V.baseLattice) (hyz : y ≠ z) :
     m ≤ ‖WithLp.toLp 2 (realCoord (V.vecAtPoint y)) -
       WithLp.toLp 2 (realCoord (V.vecAtPoint z))‖ := by
   have diff_far : m ≤ ‖WithLp.toLp 2 (realCoord (V.vecAtPoint (y - z)))‖ :=
-    le_norm_realCoord V hc_ne hm_pos hm (by simpa [smul_sub] using sub_mem hy_mem hz_mem)
+    le_norm_realCoord V hc_ne hm_nonneg hm (by simpa [smul_sub] using sub_mem hy_mem hz_mem)
       (sub_ne_zero.2 hyz)
   -- The Fock coordinates of `y - z` are the differences of those of `y` and `z`.
   simpa [← sub_div, realCoord, norm_eq] using diff_far
@@ -423,9 +423,9 @@ lemma tsum_inv_norm_realCoord_pow_le {ι : Type} [Fintype ι] [DecidableEq ι] {
   let f (y : L) : EuclideanSpace ℂ (InfinitePlace E × ι) :=
     WithLp.toLp 2 (realCoord (V.vecAtPoint y))
   have h_far : ∀ y : L, m ≤ ‖f y‖ := fun ⟨_, hy, hy_ne⟩ ↦
-    le_norm_realCoord V hc_ne hm_pos hm hy hy_ne
+    le_norm_realCoord V hc_ne hm_pos.le hm hy hy_ne
   have h_sep : Pairwise fun y z : L ↦ m ≤ ‖f y - f z‖ := fun ⟨_, hy, _⟩ ⟨_, hz, _⟩ hyz ↦
-    le_norm_realCoord_sub V hc_ne hm_pos hm hy hz (Subtype.coe_ne_coe.2 hyz)
+    le_norm_realCoord_sub V hc_ne hm_pos.le hm hy hz (Subtype.coe_ne_coe.2 hyz)
   have h_dim : Module.finrank ℝ (EuclideanSpace ℂ (InfinitePlace E × ι)) + 2 ≤ 2 * q := by
     simpa [finrank_real_of_complex, ← mul_add_one, le_of_lt] using hq
   exact ⟨h_far, tsum_inv_pow_le_of_separated hm_pos h_sep h_far h_dim⟩

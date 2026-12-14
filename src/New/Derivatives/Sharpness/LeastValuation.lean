@@ -4,7 +4,7 @@ import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.Data.Finsupp.Prod
-import TauCeti.RingTheory.MvPowerSeries.CopySubst
+public import TauCeti.RingTheory.MvPowerSeries.CopySubst
 import TauCeti.RingTheory.MvPowerSeries.Derivative
 public import TauCeti.RingTheory.MvPowerSeries.LowestTerm
 import TauCeti.RingTheory.MvPowerSeries.Rescale
@@ -91,51 +91,6 @@ lemma IsLowestTerm.coeff_mul_right {w : X → ℕ}
     _ = c * g.constantCoeff := by simp [coeff_monomial_mul, coeff_zero_eq_constantCoeff_apply]
 
 end LowestTerm
-
-/-- The substitution `F ↦ F (∑ a_k z_k)` of a linear combination of copies `z_k` of the variables
-`z`, with the same coefficients `a_k` for all variables. The copy `k` of the variable `x` is the
-variable `(x, k)`. -/
-noncomputable def copySubst {X K R : Type} [Fintype X] [Fintype K] [CommRing R] (a : K → R) :
-    MvPowerSeries X R →ₐ[R] MvPowerSeries (X × K) R :=
-  substAlgHom (a := fun x : X ↦ ∑ k : K, a k • MvPowerSeries.X (x, k))
-    (hasSubst_of_constantCoeff_zero (by simp))
-
-section copySubst
-variable {X K R : Type} [Fintype X] [Fintype K] [CommRing R]
-
-lemma copySubst_apply (a : K → R) (F : MvPowerSeries X R) :
-    copySubst a F = F.subst fun x : X ↦ ∑ k : K, a k • MvPowerSeries.X (x, k) :=
-  substAlgHom_apply _ F
-
-private lemma copySubst_eq_tauCeti (a : K → R) (F : MvPowerSeries X R) :
-    copySubst a F = MvPowerSeries.copySubst a F :=
-  (copySubst_apply a F).trans (MvPowerSeries.copySubst_apply a F).symm
-
-/-- The substitution of copies commutes with a change of coefficients along a ring map. -/
-lemma map_copySubst {S : Type} [CommRing S] (f : R →+* S) (a : K → R) (F : MvPowerSeries X R) :
-    map f (copySubst a F) = copySubst (fun k : K ↦ f (a k)) (map f F) := by
-  simpa only [copySubst_eq_tauCeti] using MvPowerSeries.map_copySubst f a F
-
-/-- Setting all copies but the `k`-th to zero turns `F (∑ a_l z_l)` into `F (a_k z)`. -/
-lemma killCompl_copySubst (a : K → R) (F : MvPowerSeries X R) (k : K) :
-    killCompl (Function.Embedding.sectL X k) (copySubst a F) = rescale (fun _ : X ↦ a k) F := by
-  simpa only [copySubst_eq_tauCeti] using MvPowerSeries.killCompl_copySubst a F k
-
-/-- Scaling all variables by `r` commutes with the substitution of copies: both composites send
-`F` to `F (∑ r a_k z_k)`. -/
-lemma rescale_copySubst (a : K → R) (r : R) (F : MvPowerSeries X R) :
-    rescale (fun _ : X × K ↦ r) (copySubst a F) = copySubst a (rescale (fun _ : X ↦ r) F) := by
-  simpa only [copySubst_eq_tauCeti] using MvPowerSeries.rescale_copySubst a r F
-
-/-- A coefficient of `F (∑ a_k z_k)` with integral `a_k` is at most as large as the coefficient of
-`F` of the same degree, of which it is an integral multiple. The degree of the exponent `γ` adds up
-the copies of each variable. -/
-lemma norm_coeff_copySubst_le {p : ℕ} [Fact p.Prime] {a : K → ℂ_[p]} (ha : ∀ k : K, ‖a k‖ ≤ 1)
-    (F : MvPowerSeries X ℂ_[p]) (γ : X × K →₀ ℕ) :
-    ‖coeff γ (copySubst a F)‖ ≤ ‖coeff (γ.mapDomain Prod.fst) F‖ := by
-  simpa only [copySubst_eq_tauCeti] using MvPowerSeries.norm_coeff_copySubst_le ha F γ
-
-end copySubst
 
 namespace CMLattice
 
