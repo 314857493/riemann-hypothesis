@@ -21,8 +21,8 @@ G^(l), U_(<l) and Y^(l) are those of the head of `New.Spanning.Frames.Lengths`.
 * `New.Floors.Gauge.setLIntegral_orthonormalPart_le`: integrals of functions of the orthonormal
   coordinates.
 * `New.Floors.Gauge.lintegral_heisenbergMeasure_le`: integrals over a Heisenberg group.
-* `New.Floors.sectionPoint`, `New.Floors.Gauge.setLIntegral_sectionMeasure_le`: sections and their
-  measures.
+* `New.Floors.sectionPoint`, `New.Floors.Gauge.lintegral_indicator_sectionPoint_le`: sections and
+  their integrals.
 
 Notions from other files:
 
@@ -336,13 +336,6 @@ end Gauge
 noncomputable def sectionPoint (a : Fin 𝔰.ϱ) (c : A) (n : T.G) : 𝔰.BesselIndex → A :=
   c • n⁻¹.val.val *ᵥ Pi.single (eStar a) 1
 
-/-- The measure dy / dc = |c|^r dn of the section ⟨e_a, y⟩ = c, where r is the rank of Y^(a+1),
-|c| = `modulus c`, and dn is `heisenbergMeasure a` carried over by `sectionPoint a c`. -/
-noncomputable def sectionMeasure (T : 𝔰.Form A) [IsHermitianUnit T.splitGram] (a : Fin 𝔰.ϱ)
-    (c : A) : Measure (𝔰.BesselIndex → A) :=
-  modulus c ^ (𝔰.k + 1 + 2 * (𝔰.ϱ - (a + 1))) •
-    (heisenbergMeasure a).map (sectionPoint (T := T) a c)
-
 omit [IsHermitianUnit T.splitGram] in
 /-- The section map `n ↦ c • n⁻¹ e*_a` (`sectionPoint a c`) is measurable. -/
 @[fun_prop]
@@ -492,29 +485,5 @@ lemma Gauge.lintegral_indicator_sectionPoint_le {φ : (F.FreeIndex → A) → �
       (Γ.mul_mem_ofSize hc (HasMatrixSize.one (i := 0) k (eStar a))) (h_size k)
   refine ⟨⟨_, .refl _ _, h_short⟩, ?_⟩
   rw [indicator_of_mem h_size, h_coord, one_mul, inv_inv]
-
-/-- Integration over a section. If φ is measurable and has integral at most B over the vectors of
-size j + 5 of X', then φ(y_X) has integral at most |c|^(-1/2) Λ^(j+3) Λ^(99 n (j+7)) B over the
-points y of size j of the section ⟨e_a, y⟩ = c, for a unit c. Here
-y_X = `F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ y` is the vector of the products of the basis vectors
-of X', which are indexed by `F.FreeIndex`, with y; the section carries `sectionMeasure T a c`;
-|c| = `modulus c`, Λ = `Γ.loss` and n = `𝔰.n`. -/
-lemma Gauge.setLIntegral_sectionMeasure_le {φ : (F.FreeIndex → A) → ℝ≥0∞} (c : Aˣ)
-    (hB : ∫⁻ w : F.FreeIndex → A in Γ.vecsOfSize (j + 5), φ w ≤ B)
-    (hφ : Measurable φ := by fun_prop) :
-    ∫⁻ y : 𝔰.BesselIndex → A in Γ.vecsOfSize j,
-        φ (F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ y) ∂sectionMeasure T a c ≤
-      modulus c⁻¹.val ^ (2⁻¹ : ℝ) * (Γ.loss ^ (j + 3) * (Γ.loss ^ (99 * 𝔰.n * (j + 7)) * B)) := by
-  have h_heisenberg : ∫⁻ n : T.G, (Γ.vecsOfSize j).indicator
-      (fun y ↦ φ (F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ y)) (sectionPoint a c.val n)
-        ∂heisenbergMeasure a ≤
-      1 * (F.floorModulus a c⁻¹ * (Γ.loss ^ (j + 3) * (Γ.loss ^ (99 * 𝔰.n * (j + 7)) * B))) :=
-    lintegral_indicator_sectionPoint_le c hB hφ
-  rw [← lintegral_indicator measurableSet_vecsOfSize, sectionMeasure, lintegral_smul_measure,
-    lintegral_map (.indicator (by fun_prop) measurableSet_vecsOfSize) (by fun_prop)]
-  grw [h_heisenberg]
-  -- The power of `|c|` in `sectionMeasure` cancels against that in `F.floorModulus a c⁻¹`,
-  -- leaving `|c|^(-1/2)`.
-  simp [floorModulus, ← mul_assoc, ← mul_pow, ENNReal.mul_inv_cancel]
 
 end New.Floors
