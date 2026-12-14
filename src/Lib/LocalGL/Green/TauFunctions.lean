@@ -449,7 +449,8 @@ private lemma count_aroots_eq_ite {S : k[X]} (hP : Irreducible P) (hm : P.Monic)
   rw [count_eq_of_nodup h_nodup]
   simp [h_mem_iff]
 
-/-- The Leibniz rule gives a character-weighted mean over the units of `L` and a correction
+/-- Pairing the cuspidal function `greenCuspidal k η` with the product `B.mulMoebius * constOne`
+obeys the Leibniz rule. It is a character-weighted mean over the units of `L`, plus a correction
 proportional to the value of `B` on the zero space, where the Möbius function is one. -/
 private lemma rankInner_greenCuspidal_mulMoebius_one {L : Type*} [Field L] [Algebra k L]
     [Finite L] [Algebra L K] [IsScalarTower k L K] (η : MulChar K ℂ) (B : Hall k) :
