@@ -127,6 +127,8 @@ lemma colLattice_smul {R : Type} [CommRing R] {O : Subring R} {σ ι : Type} [Fi
   ext w
   simp [colLattice, Submodule.mem_smul_pointwise_iff_exists, Units.smul_def]
 
+omit [CMType E] in
+variable [NumberField E] in
 /-- If the finite adelic image of a rational vector lies in `d • L`, dividing the vector by
 the nonzero rational number represented by `d` puts its image in `L`. -/
 lemma inv_smul_mem_of_finAdele_mem_smul {ι : Type} {v : ι → E}
@@ -139,6 +141,8 @@ lemma inv_smul_mem_of_finAdele_mem_smul {ι : Type} {v : ι → E}
   change ((δ⁻¹ * v i : E) : 𝔸f E) = x i
   rw [map_mul, ← hi, hd, ← mul_assoc, ← map_mul, inv_mul_cancel₀ hδ, map_one, one_mul]
 
+omit [CMType E] in
+variable [NumberField E] in
 /-- Let the idele `d` be the nonzero number `δ`. If the columns of the rational matrix `v` lie in
 `d` times the lattice of the vectors that `H` makes integral, then `H` makes `δ⁻¹ v` integral. -/
 lemma isIntMatrix_mul_finAdeleMatrix_inv_smul {σ κ n : Type} [Fintype κ] {H : Matrix σ κ (𝔸f E)}
