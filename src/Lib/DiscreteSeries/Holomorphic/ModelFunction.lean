@@ -147,6 +147,9 @@ theorem IsPosFirstOrder.isKDominant_shift (ho : IsPosFirstOrder ε o)
   · simp [h_same]
   · simp [hi, hj, sum_nonneg]
 
+/-- Let `c τ` be `2 * ∑ j, |u τ j|` on the indices of sign `1` and zero elsewhere. Each factor
+`weightMinors (c τ) (h τ)` is then a power of the principal minor of `h τ` on the indices of sign
+`1`, which is nonzero on `U(diag ε)`, so the product over `τ` is nonzero. -/
 private theorem shiftMinors_ne_zero (u : Φ → n → ℤ) (h : Φ → USign ε) :
     let c (τ : Φ) (i : n) : ℤ := if ε i = 1 then 2 * ∑ j : n, |u τ j| else 0
     ∏ τ : Φ, weightMinors (c τ) (h τ) ≠ 0 := by
