@@ -342,14 +342,9 @@ private lemma dvd_absNorm_of_dvd_card_of_le_torsionBySet {m : Type} [Fintype m] 
     p ∣ Ideal.absNorm (span {κ}) := by
   by_cases h_bot : span {κ} = ⊥
   · simp [h_bot]
-  · have h_dvd0 : Nat.card T ∣ Nat.card (Submodule.torsionBySet (𝓞 E) (AdelicTorsion E m)
-        (span {κ})).toAddSubgroup := T.card_dvd_of_le hT
-    have h_eq : Nat.card (Submodule.torsionBySet (𝓞 E) (AdelicTorsion E m)
-        (span {κ})).toAddSubgroup = Ideal.absNorm (span {κ}) ^ Fintype.card m :=
-      (congrArg Nat.card (rfl : ↥(Submodule.torsionBySet (𝓞 E) (AdelicTorsion E m)
-        (span {κ})).toAddSubgroup = _)).trans (card_torsionBySet_adelicTorsion h_bot)
-    rw [h_eq] at h_dvd0
-    exact hp.dvd_of_dvd_pow (hpT.trans h_dvd0)
+  · have h_dvd : Nat.card T ∣ Ideal.absNorm (span {κ}) ^ Fintype.card m :=
+      (T.card_dvd_of_le hT).trans (card_torsionBySet_adelicTorsion (n := m) h_bot).dvd
+    exact hp.dvd_of_dvd_pow (hpT.trans h_dvd)
 
 /-- A group of torsion vectors killed by `(s c - 1) (s + 1) ^ 2` has order prime to `s`. -/
 lemma coprime_card_of_le_torsionBySet {m : Type} [Fintype m] {s : ℕ} {c : 𝓞 E}

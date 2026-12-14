@@ -548,10 +548,9 @@ private lemma dvd_natCard_ker_powMonoidHom_of_cyclotomicCharMod_eq_one (S : Set 
   -- The primitive root chosen in `Ω` descends to `K`. TauCeti counts the torsion among the S-units.
   set ζ : DiscreteUnits Ω := (rootPowHom Ω n).val 1
   have hζ : IsPrimitiveRoot ζ.toMul n := isPrimitiveRoot_rootPowHom_one Ω n
-  have hζ_nsmul : n • ζ = 0 := ((rootPowHom Ω n).property.right ζ).mp ⟨1, rfl⟩
   have hζ_inv : ζ ∈ (unitsRep : Representation ℤ Γ (DiscreteUnits Ω)).invariants :=
     (Representation.mem_invariants _ ζ).mpr fun g ↦
-      cyclotomicCharMod_eq_one_iff.mp (h_fix g) ζ hζ_nsmul
+      cyclotomicCharMod_eq_one_iff.mp (h_fix g) ζ hζ.pow_eq_one
   obtain ⟨x, hx⟩ := (ofBase_bijective (K := K) Γ).surjective ⟨ζ, hζ_inv⟩
   have hζ_eq : Units.map (algebraMap K Ω).toMonoidHom x.toMul = ζ.toMul :=
     congrArg Subtype.val hx

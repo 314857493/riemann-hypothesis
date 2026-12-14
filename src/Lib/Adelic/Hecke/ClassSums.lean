@@ -118,8 +118,7 @@ lemma surjective_doubleCoset_mk_mul :
   refine Quot.ind fun g ↦ ?_
   -- The representative of the class of `g` is some `γ * g * k`; pair it with the coset of `k⁻¹`,
   -- whose representative is some `k⁻¹ * l` with `l ∈ K'`.
-  obtain ⟨γ, hγ, k, hk, h_out⟩ : ∃ γ ∈ Γ, ∃ k ∈ K, (mk Γ K g).out = γ * g * k :=
-    (eq ..).1 (out_eq' ..).symm
+  obtain ⟨γ, hγ, k, hk, h_out⟩ := DoubleCoset.mk_out_eq_mul Γ K g
   lift k to K using hk
   obtain ⟨l, h_out'⟩ := QuotientGroup.mk_out_eq_mul (K'.subgroupOf K) k⁻¹
   exact ⟨(mk Γ K g, ↑k⁻¹), ((eq ..).2 ⟨γ, hγ, l, l.2, by simp [h_out, h_out', mul_assoc]⟩).symm⟩

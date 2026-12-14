@@ -674,9 +674,8 @@ lemma exists_inv_sublatticeDiscriminant_pow_le_prod (u : Gf E κ) {T : Submodule
         rw [hC, hn, mul_pow, ← pow_mul, ← pow_mul, mul_right_comm _ s]
   calc
     _ ≤ C ^ s / P ^ (2 * n) := by
-      rw [inv_eq_one_div]
-      exact div_le_of_le_mul₀ (by positivity) (by positivity)
-        (by rwa [div_mul_eq_mul_div, one_le_div (by positivity)])
+      rw [le_div_iff₀' (by positivity)]
+      exact mul_inv_le_of_le_mul₀ (by positivity) (by positivity) h_pow
     _ = _ := by simp [P, field, prod_pow, prod_mul_distrib]
 
 omit [HasEnoughRootsOfUnity E 5040] in
