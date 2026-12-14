@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Data.Rat.Cast.OfScientific
+import TauCeti.RepresentationTheory.Automorphic.Bessel.OpenCellMass
 public import New.Spanning.Bessel.FillingData
 import Lib.SiegelWeil.OneVector.SiegelClassSum
 
@@ -115,11 +116,6 @@ lemma frameMass_pos (v : D.Φ) : 0 < D.frameMass v :=
 lemma r_eq_k_add_two_mul_varrho_add_one : D.r = D.k + (2 * D.ϱ + 1) := by
   linarith only [D.r_add_one, D.m_eq_two_mul_varrho_add_two]
 
-/-- For the ranks `k ≤ r` of the data there are `2 ϱ + 1` integers `i` with `k ≤ i < r`, where `ϱ`
-is the number of hyperbolic planes. -/
-lemma cast_card_Ico_k_r : ((Ico D.k D.r).card : ℝ) = 2 * D.ϱ + 1 := by
-  simp [D.r_eq_k_add_two_mul_varrho_add_one]
-
 /-- The logarithm of the product of the sphere masses `sph_{i+1}` over the `f` infinite places is
 `-f ((i + 1/2) log rd + log i! - (i + 1) log 2π)`, with `rd` the root discriminant of `E`. -/
 lemma log_prod_unitSphereMass (i : ℕ) :
@@ -191,50 +187,6 @@ lemma prod_frameMass_mul_le :
   rw [D.prod_frameMass_eq_mul_prod]
   linear_combination ((D.N : ℝ) ^ D.k) ^ D.f * D.prod_unitSphereMass_mul_mass_le
 
-/-- For the ranks `k` and `r = k + 2 ϱ + 1` of the data, the sum of the integers `i` with
-`k ≤ i < r` is `(2 ϱ + 1) (k + ϱ)`, where `ϱ` is the number of hyperbolic planes. -/
-lemma sum_Ico_k_r_cast : ∑ i ∈ Ico D.k D.r, (i : ℝ) = (2 * D.ϱ + 1) * (D.k + D.ϱ) := by
-  have h_gauss : (∑ i ∈ range (2 * D.ϱ + 1), i) * 2 = (2 * D.ϱ + 1) * (2 * D.ϱ) :=
-    sum_range_id_mul_two (2 * D.ϱ + 1)
-  rw [← Nat.cast_sum _ fun i : ℕ ↦ i, sum_Ico_eq_sum_range, D.r_eq_k_add_two_mul_varrho_add_one,
-    add_tsub_cancel_left, sum_add_distrib, sum_const, card_range, smul_eq_mul]
-  norm_cast
-  linarith
-
-/-- The logarithm of the product of the `fr_v = N ^ k sph_{k+1} ⋯ sph_r` over the `f` infinite
-places, as a linear form in the logarithms of `N`, `2`, `π`, the root discriminant and the `i!`. -/
-lemma log_prod_frameMass :
-    log (∏ v : D.Φ, D.frameMass v) =
-      D.f * (D.k * log D.N - ∑ i ∈ Ico D.k D.r, log i.factorial + (2 * D.ϱ + 1) *
-        ((D.k + D.ϱ + 1) * (log 2 + log π) - (D.k + D.ϱ + 1 / 2) * log D.rootDisc)) := by
-  have N_pos : (0 : ℝ) < D.N := mod_cast D.N_prime.pos
-  rw [prod_frameMass_eq_mul_prod, log_mul (by positivity) D.prod_prod_unitSphereMass_pos.ne',
-    log_prod fun i _ ↦ (D.prod_unitSphereMass_pos (i + 1)).ne', log_pow, log_pow]
-  simp only [log_prod_unitSphereMass, sum_neg_distrib, ← mul_sum, sum_sub_distrib, sum_add_distrib,
-    ← sum_mul, sum_const, nsmul_eq_mul, sum_Ico_k_r_cast, cast_card_Ico_k_r,
-    log_mul two_ne_zero pi_ne_zero]
-  ring
-
-/-- The logarithm of `c_G = vol U(k) (2 π ^ k / (k - 1)!) / vol U(r)`, the constant of the open
-cell, as a linear form in the logarithms of `2`, `π` and the factorials. Here `vol U(j)` is the
-volume of the compact unitary group. The shape `D.shape` records the number `ϱ` of hyperbolic planes
-and an index set with `k` elements. -/
-lemma log_openCellConst :
-    log D.shape.openCellConst =
-      log 2 + D.k * log π - log (D.k - 1).factorial + ∑ i ∈ Ico D.k D.r, log i.factorial -
-        (2 * D.ϱ + 1) * (log 2 + (D.k + D.ϱ + 1) * log π) := by
-  have h_vol : volU D.r = volU D.k * ∏ i ∈ Ico D.k D.r, 2 * π ^ (i + 1) / i.factorial := by
-    simp only [volU, sphereDensity, add_tsub_cancel_right, one_pow, mul_one,
-      prod_range_mul_prod_Ico _ D.k_le_r]
-  have h_cell : D.shape.openCellConst = (∏ i ∈ Ico D.k D.r, 2 * π ^ (i + 1) / i.factorial)⁻¹ *
-      (2 * π ^ D.k / (D.k - 1).factorial) := by
-    rw [openCellConst, Shape.k, Shape.r, card_X₀, card_rowIndex, h_vol,
-      div_mul_cancel_left₀ (volU_pos _).ne', sphereDensity, one_pow, mul_one]
-  rw [h_cell, log_mul (by positivity) (by positivity), log_inv, log_prod fun i _ ↦ by positivity]
-  simp (disch := positivity) only [log_div, log_mul, log_pow, sum_sub_distrib, sum_add_distrib,
-    ← sum_mul, sum_const, nsmul_eq_mul, Nat.cast_succ, sum_Ico_k_r_cast, cast_card_Ico_k_r]
-  ring
-
 /-- The product of the `fr_v = N ^ k sph_{k+1} ⋯ sph_r` over the `f` infinite places `v` of `E`
 satisfies `(∏ fr_v) c_G ^ f |disc E| ^ (ϱ / 2) = c_S N ^ (2 k f) vol(Ô) ^ (ϱ + 1 + 2 ϱ (ϱ + k))`. -/
 lemma prod_frameMass_mul_openCellConst_eq :
@@ -242,23 +194,56 @@ lemma prod_frameMass_mul_openCellConst_eq :
         (D.shape.openCellConst ^ D.f * (√√|NumberField.discr D.E| ^ D.ϱ) ^ 2) =
       D.filling.siegelConst * ((D.N ^ D.k) ^ D.f) ^ 2 *
         volÔ D.E ^ (D.ϱ + 1 + 2 * (D.ϱ * (D.ϱ + D.k))) := by
-  -- Both sides are positive, and their logarithms are linear in those of `2`, `π`, `N`, the root
-  -- discriminant and the factorials.
-  have rd_pos : 0 < D.rootDisc := rootDiscr_pos D.E
-  have N_pos : (0 : ℝ) < D.N := mod_cast D.N_prime.pos
-  have frame_pos : 0 < ∏ v : D.Φ, D.frameMass v := prod_pos fun v _ ↦ D.frameMass_pos v
-  have cell_pos : 0 < D.shape.openCellConst := D.shape.openCellConst_pos
-  have h_root : √√|(NumberField.discr D.E : ℝ)| = √(D.rootDisc ^ D.f) := by
-    rw [abs_discr_eq_rootDiscr_pow, sqrt_sq (by positivity)]
-  have h_siegel : D.filling.siegelConst = (π ^ D.k / (D.k - 1).factorial / D.N ^ D.k) ^ D.f *
-      √(D.rootDisc ^ D.f) * ((D.rootDisc / 2) ^ D.f)⁻¹ ^ D.k := by
-    rw [siegelConst, volÔ_eq, h_root, Shape.k, card_X₀, show D.filling.N = D.N from rfl]
-  rw [h_siegel, volÔ_eq, h_root]
-  refine log_injOn_pos (Set.mem_Ioi.mpr (by positivity)) (Set.mem_Ioi.mpr (by positivity)) ?_
-  simp (disch := positivity) only [log_mul, log_div, log_pow, log_inv, log_sqrt,
-    log_prod_frameMass, log_openCellConst]
-  push_cast
-  ring
+  have htc := TauCeti.prod_frameMass_mul_openCellConstant
+    (P.differentIdeal_eq_span_deltaE (s := D.towerExp)) D.k D.ϱ (D.N : ℝ)
+  have hvolU (n : ℕ) : TauCeti.unitaryGroupVolume n = volU n := by
+    induction n with
+    | zero => simp [volU]
+    | succ n ih =>
+      rw [TauCeti.unitaryGroupVolume_succ, ih, volU, volU, prod_range_succ, sphereDensity]
+      simp
+  have hframe (v : D.Φ) : D.frameMass v = (D.N : ℝ) ^ D.k * ∏ j ∈ range (2 * D.ϱ + 1),
+      (2 * π) ^ (D.k + j + 1) / (D.k + j).factorial /
+        v (P.deltaE D.towerExp).val ^ ((↑(D.k + j) : ℝ) + 1 / 2) := by
+    rw [frameMass, D.r_eq_k_add_two_mul_varrho_add_one, prod_Ico_eq_prod_range,
+      add_tsub_cancel_left]
+    refine congrArg _ (prod_congr rfl fun j _ ↦ ?_)
+    rw [unitSphereMass, Nat.add_sub_cancel, ← div_div, div_right_comm]
+    congr 2
+    push_cast
+    ring
+  have hcell : D.shape.openCellConst =
+      TauCeti.unitaryGroupVolume D.k / TauCeti.unitaryGroupVolume (D.k + (2 * D.ϱ + 1)) *
+        (2 * (π ^ D.k / (D.k - 1).factorial)) := by
+    rw [hvolU, hvolU, ← D.r_eq_k_add_two_mul_varrho_add_one, openCellConst, Shape.k, Shape.r,
+      card_X₀, card_rowIndex, sphereDensity, one_pow, mul_one, mul_div_assoc]
+  have hdisc_nonneg : (0 : ℝ) ≤ |(NumberField.discr D.E : ℝ)| := abs_nonneg _
+  have hdisc_ϱ : (√√|(NumberField.discr D.E : ℝ)| ^ D.ϱ) ^ 2 =
+      |(NumberField.discr D.E : ℝ)| ^ ((D.ϱ : ℝ) / 2) := by
+    rw [← pow_mul, mul_comm, pow_mul, sq_sqrt (sqrt_nonneg _), sqrt_eq_rpow,
+      ← rpow_natCast, ← rpow_mul hdisc_nonneg]
+    ring_nf
+  have hdisc_quarter : √√|(NumberField.discr D.E : ℝ)| =
+      |(NumberField.discr D.E : ℝ)| ^ (1 / 4 : ℝ) := by
+    rw [sqrt_eq_rpow, sqrt_eq_rpow, ← rpow_mul hdisc_nonneg]
+    norm_num
+  have hvolÔ : (volÔ D.E : ℝ) = (2 / rootDiscr D.E) ^ D.f := by
+    rw [volÔ_eq, ← inv_pow, inv_div]
+  have hN : ((D.N : ℝ) ^ D.k) ^ D.f ≠ 0 := by
+    have : (0 : ℝ) < D.N := mod_cast D.N_prime.pos
+    positivity
+  have hpow : D.k + (D.ϱ + 1 + 2 * (D.ϱ * (D.ϱ + D.k))) = (2 * D.ϱ + 1) * (D.k + D.ϱ) + 1 := by
+    ring
+  rw [show (∏ v : D.Φ, D.frameMass v) *
+        (D.shape.openCellConst ^ D.f * (√√|NumberField.discr D.E| ^ D.ϱ) ^ 2) =
+      (∏ v : D.Φ, D.frameMass v) * D.shape.openCellConst ^ D.f *
+        (√√|NumberField.discr D.E| ^ D.ϱ) ^ 2 by ring]
+  simp_rw [hframe, hcell, hdisc_ϱ]
+  rw [htc, siegelConst, Shape.k, card_X₀, show D.filling.N = D.N from rfl, hdisc_quarter,
+    show Fintype.card (InfinitePlace (P.E D.towerExp)) = D.f from rfl,
+    show Core.numInfPlaces D.E = D.f from rfl, ← hvolÔ, ← hpow, pow_add, pow_mul, div_pow, div_pow,
+    div_pow]
+  field_simp [hN]
 
 end New.Data
 
