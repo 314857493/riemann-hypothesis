@@ -297,8 +297,9 @@ lemma exists_mul_eq_tau_pow_and_map_dvd {U' : Matrix d d BPlus}
       U * ainfToBPlus p ^ n • (1 - t ^ h • U' * U.map w) := by
     ext i j
     simp [*, ← pow_sub_mul_pow _ (hn (i, j)), mul_sub, ← mul_assoc, smul_smul, ← mul_pow]
-    -- Scale the entrywise approximation by the remaining power of `p`.
-    rw [smul_def, mul_assoc t, mul_comm t, ← ht, map_pow]
+    have hμ : algebraMap Ainf BPlus ((t * c.E * tau) ^ h) = algebraMap Ainf BPlus mu ^ h := by
+      rw [mul_assoc t, mul_comm t, ← ht, map_pow]
+    rw [smul_def, hμ]
     linear_combination (norm := ring1!) -(p : BPlus) ^ (n - k (U i j)) * hka (U i j)
   have h_sol : U * (c.E.val ^ h • ainfToBPlus p ^ n • (1 - t ^ h • U' * U.map w)) =
       c.E.val ^ h • (U.map fun y : BPlus ↦ p ^ (n - k y) * a y).map ainfToBPlus := by
