@@ -215,11 +215,10 @@ lemma omega_finHeisenbergOp (g : G E s) (x : n → 𝔸f E) (f : 𝒮 V) :
   simp [semichar, mulVec_finVec, finHeisenbergOp, omega_rho]
   rfl
 
-omit [WeilData E] in
 /-- Universal idempotent evaluation. The adelic idempotent associated with the universal set of
 places equals the identity element `1` in `𝔸f E`. -/
 @[simp]
-lemma idem_univ : idem univ = (1 : 𝔸f E) := by
+lemma idem_univ {E : Type*} [Field E] [NumberField E] : idem univ = (1 : 𝔸f E) := by
   ext w
   simp
 
