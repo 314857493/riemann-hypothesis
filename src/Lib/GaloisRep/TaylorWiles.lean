@@ -658,15 +658,16 @@ lemma localOperators.commute_heckeAction {a : integralEnd Q.place} (ha : a ∈ D
 
 /-! ### Auxiliary places off the level
 
-In the results below, the hypothesis `hQ`, where it is assumed, says that every place `w j` is off
-the base level: `w j` and its conjugate are not in `D.places`, `w j` is not above `ℓ`, and the forms
-of base level in each system have its eigenvalues at `w j` (`New.Patching.BaseLevel.IsOffLevel`).
+In the results below, the hypothesis `hQ`, where it is assumed, says that the place `w j` used, or
+every place `w j`, is off the base level: `w j` and its conjugate are not in `D.places`, `w j` is
+not above `ℓ`, and the forms of base level in each system have its eigenvalues at `w j`
+(`New.Patching.BaseLevel.IsOffLevel`).
 -/
 
-/-- Let the places `w j` be off the base level. For an integral matrix `k` at `w j`, its reduction
+/-- Let the place `w j` be off the base level. For an integral matrix `k` at `w j`, its reduction
 placed at the index `j` acts on a form `y` of principal level as `k` does in the representation
 `New.Patching.localFormRep` of GL_N(E_{w j}) on forms. -/
-lemma residueRep_mulSingle [DecidableEq J] (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (Q.place j))
+lemma residueRep_mulSingle [DecidableEq J] (hQ : D.IsOffLevel (ℓ := ℓ) ![] (Q.place j))
     (k : localIntGL (Fin (card n)) (Q.place j)) (y : ↥(formsOfLevel Q.place)) :
     ((D.residueRep Q (Pi.mulSingle j (reduceGL k))).val y).val =
       localFormRep V κ (Q.apart.star_ne j j) k y := by
@@ -680,7 +681,7 @@ lemma residueRep_mulSingle [DecidableEq J] (hQ : ∀ j : J, D.IsOffLevel (ℓ :=
   let x : stdLevel E n := ⟨ofSplitPlace (Q.apart.star_ne j j) k', by simp⟩
   have x_red : reduceFamily Q.place x = reindexResidueGL Q (mulSingle j (reduceGL k)) :=
     (reduceFamily_ofSplitPlace j k').trans (Function.update_eq_iff.2 (by aesop))
-  obtain ⟨h_w_notMem, h_star_w_notMem, -, -⟩ := hQ j
+  obtain ⟨h_w_notMem, h_star_w_notMem, -, -⟩ := hQ
   have x_off : (x : Gf E n) ∈ trivialOn n D.places :=
     supportedOn_compl.le (supportedOn_mono (by simp [h_w_notMem, h_star_w_notMem])
       (ofSplitPlace_mem_supportedOn _ _))
@@ -688,10 +689,10 @@ lemma residueRep_mulSingle [DecidableEq J] (hQ : ∀ j : J, D.IsOffLevel (ℓ :=
         apply_liftResidue_eq (χ := 1) ⟨_, (Submodule.mem_inf.1 y.prop).2⟩ x x_red
     _ = V.formTranslation κ x y := by rw [repOff_eq_of_mem_trivialOn _ x_off]
 
-/-- Let the places `w j` be off the base level. An element `g` of GL_N(k_{w j}), placed at the
+/-- Let the place `w j` be off the base level. An element `g` of GL_N(k_{w j}), placed at the
 index `j`, acts by an operator at `w j`. -/
 lemma residueRep_mem_localOperators [DecidableEq J]
-    (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (Q.place j))
+    (hQ : D.IsOffLevel (ℓ := ℓ) ![] (Q.place j))
     (g : GL (Fin (card n)) (ResField (Q.place j))) :
     D.residueRep Q (Pi.mulSingle j g) ∈ D.localOperators Q j := by
   -- `g` is the reduction of an integral `k`, and acts as the translation by `k` at `w j`
