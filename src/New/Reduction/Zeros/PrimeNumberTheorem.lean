@@ -138,9 +138,11 @@ lemma abs_primeRemainder_exp_sub_le {u v : ℝ} (hu : 0 ≤ u) (huv : u ≤ v) :
   simpa only [← Real.exp_sub, Real.log_exp] using
     (abs_primeRemainder_sub_le_log (d := d) (q := q) (one_le_exp hu) (exp_le_exp.2 huv))
 
-/-- If the logarithmic derivatives of the modified L-functions for each character `ψ` mod `q`
-and its Legendre twist differ by at most `C` in norm at `s`, then their normalized sum
-`logDerivMean d q s` has norm at most `C + 1`. -/
+/-- For a character `ψ` mod `q` let `L_ψ = entireL ψ` be `L(s, ψ)`, times `s - 1` if `ψ` is
+principal, and let `ψ' = ψ.legendreTwist d` be `ψ (·/d)`. If every difference
+`logDeriv L_ψ' - logDeriv L_ψ` has norm at most `C` at `s`, then
+`logDerivMean d q = (∑_ψ (logDeriv L_ψ' - logDeriv L_ψ) - 1) / φ(q)` has norm at most `C + 1` at
+`s`, since there are `φ(q)` characters mod `q`. -/
 lemma norm_logDerivMean_le {s : ℂ} {C : ℝ}
     (h_diff : ∀ ψ : DirichletCharacter ℂ q,
       ‖logDeriv (entireL (ψ.legendreTwist d)) s - logDeriv (entireL ψ) s‖ ≤ C) :
@@ -167,14 +169,13 @@ private lemma differentiableAt_and_norm_logDerivMean_div_le {l : ℝ} (hl : 10 �
     linarith [one_div_le_one_div_of_le two_pos h_pow]
   obtain ⟨h_char_ne, h_char_le⟩ := forall_and.1 h_char
   obtain ⟨h_twist_ne, h_twist_le⟩ := forall_and.1 h_twist
-  have h_diff (ψ : DirichletCharacter ℂ q) :
-      ‖logDeriv (entireL (ψ.legendreTwist d)) s - logDeriv (entireL ψ) s‖ ≤ 2 * (2 * l ^ 25) := by
-    simpa only [two_mul] using norm_sub_le_of_le (h_twist_le ψ) (h_char_le ψ)
   constructor
   · exact (analyticAt_logDerivMean_div (ne_zero_of_re_pos (by linarith))
       h_char_ne h_twist_ne).differentiableAt
-  · calc ‖logDerivMean d q s / s‖ ≤ (2 * (2 * l ^ 25) + 1) / (1 / 2) := by
-          grw [norm_div, norm_logDerivMean_le h_diff, ← re_le_norm s, ← h_half]
+  · calc ‖logDerivMean d q s / s‖ ≤ (2 * l ^ 25 + 2 * l ^ 25 + 1) / (1 / 2) := by
+          grw [norm_div,
+            norm_logDerivMean_le fun ψ ↦ norm_sub_le_of_le (h_twist_le ψ) (h_char_le ψ),
+            ← re_le_norm s, ← h_half]
       _ ≤ 10 * l ^ 25 := by linarith [one_le_pow₀ hl_one (n := 25)]
       _ ≤ l ^ 26 := by grw [hl, pow_succ' l 25]
 
