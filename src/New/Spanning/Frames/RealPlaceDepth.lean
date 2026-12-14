@@ -318,15 +318,6 @@ lemma volume_le_of_subset_closedBall {W : Set ℂ} {t : ℝ} (ht : 0 < t)
     _ = (ENNReal.ofReal (t / 36))⁻¹ := by
         rw [← ofReal_inv_of_pos (by positivity), inv_div]
 
-/-- The Gram matrix `J₁` swaps `e_a` with `e*_a`, fixes the `x_i` and negates `z`. So it fixes a
-vector `w` with equal coordinates at `e_a` and `e*_a` and with coordinate `0` at `z`. -/
-lemma J₁_mulVec_eq_self_of_apply_eq {w : 𝔰.BesselIndex → ℂ}
-    (h_pair : ∀ a : Fin 𝔰.ϱ, w (inl a) = w (eStar a)) (h_z : w (inr (inl (inr ()))) = 0) :
-    𝔰.J₁ *ᵥ w = w := by
-  ext k
-  obtain a | (i | ⟨⟩) | a := k <;>
-    simp [mulVec_eq_sum, splitGram, middleGram, Matrix.one_apply, h_pair, h_z]
-
 /-- At `ℂ` the span `X'` of the free orthonormal basis vectors has rank `s + 1 + 3 n`. -/
 lemma RealPlaceSizes.card_freeIndex_complexData :
     card hF.complexData.FreeIndex = s + 1 + 3 * 𝔰.n := by
@@ -363,13 +354,11 @@ lemma RealPlaceSizes.exists_rank_le_and_fixed_of_mulVec_eq_zero
             g.val.val *ᵥ hF.complexData.orthonormalPart *ᵥ w := by
   -- The `n` rows of `N` cut out the space on which `J₁` is the identity.
   let N : Matrix (Fin 𝔰.ϱ ⊕ Unit) 𝔰.BesselIndex ℂ :=
-    (1 - 𝔰.J₁).submatrix (Sum.map id (inl ∘ inr)) id
+    ((1 - 𝔰.J₁) * 𝔰.frameCols)ᴴ.submatrix (Sum.elim Fin.castSucc (fun _ ↦ Fin.last _)) id
   let e : Matrix 𝔰.BesselIndex hF.complexData.FreeIndex ℂ := hF.complexData.orthonormalPart
   have hN (u : 𝔰.BesselIndex → ℂ) (hu : N *ᵥ u = 0) : 𝔰.J₁ *ᵥ u = u := by
-    refine J₁_mulVec_eq_self_of_apply_eq (fun a ↦ ?_) ?_
-    · simpa [N, mulVec_eq_sum, splitGram, Matrix.one_apply, ← sub_eq_add_neg, sub_eq_zero]
-        using congrFun hu (inl a)
-    · simpa [N, mulVec_eq_sum, splitGram, middleGram, Matrix.one_apply] using congrFun hu (inr ())
+    apply RealPlace.J₁_mulVec_eq_self
+    exact funext (Fin.lastCases (congrFun hu (inr ())) fun a ↦ congrFun hu (inl a))
   refine ⟨fromRows v (fromRows (N * x⁻¹.val.val * e) (N * (x * y)⁻¹.val.val * e)), ?_,
     fun w hw ↦ ?_⟩
   · grw [rank_le_card_height]

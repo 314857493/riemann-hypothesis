@@ -569,7 +569,6 @@ private lemma exists_traceIdentityMultiplier_mul_ne_zero [IsAlgClosed K] [Finite
     · exact zero_sub_mul_mem_traceIdentityMultipliers hA' h_twist hz
   have one_mem : (1 : End K V × End K V') ∈ S :=
     ⟨fun _ ↦ .one_left _, fun _ ↦ .one_left _, fun t ht _ ↦ by simpa using hQ_trace t ht⟩
-  have h_stable := apply_mem_iInf_maxGenEigenspace_of_commute (fun a ↦ hA b (k a)) θ
   -- A generalised eigenvector `(x, y) ∈ S` of multiplication by the `G a` with
   -- `tr (x * A b | U) ≠ 0`.
   obtain ⟨χ, ⟨⟨x, y⟩, hx, hy, htr⟩, hτ_ne, h_nil⟩ :=
@@ -578,8 +577,8 @@ private lemma exists_traceIdentityMultiplier_mul_ne_zero [IsAlgClosed K] [Finite
   choose N hN using h_nil
   have hN_fst (a : κ) (v : V) : (((G a).1 - χ a • 1) ^ N a) (x v) = 0 :=
     LinearMap.congr_fun (congrArg Prod.fst (hN a)) v
-  have hN_snd (a : κ) (v : V') : (((G a).2 - χ a • 1) ^ N a) (y v) = 0 :=
-    LinearMap.congr_fun (congrArg Prod.snd (hN a)) v
+  have h_range_snd (a : κ) (v : V') : y v ∈ maxGenEigenspace (G a).2 (χ a) :=
+    (mem_maxGenEigenspace _ _ _).2 ⟨N a, LinearMap.congr_fun (congrArg Prod.snd (hN a)) v⟩
   -- The range of `x` is in the generalised `χ a`-eigenspace of `(G a).1`, and `x * A b` is a
   -- non-zero map of `U` to itself: so `χ` is `θ` on the first pairs and `0` on the others.
   have h_eig (v : U) (a : κ) : (x * A b) v ∈ maxGenEigenspace (G a).1 (Sum.elim θ 0 a) := by
@@ -595,11 +594,8 @@ private lemma exists_traceIdentityMultiplier_mul_ne_zero [IsAlgClosed K] [Finite
       (mem_maxGenEigenspace (A (k a)) (θ a) _).2 ⟨N (.inl a), hN_fst (.inl a) (A b v)⟩
   have h_ne : y * A' i ≠ 0 :=
     ne_zero_of_trace_mul_eq_mul_trace_restrict h_range hτ_ne hc (htr _ hQ_mem (hA' i))
-  exact ⟨y, hy, h_ne,
-    fun a v ↦ (mem_maxGenEigenspace _ _ _).2 ⟨N (.inl a), hN_snd (.inl a) v⟩,
-    fun a a' h_twist v ↦
-      (mem_maxGenEigenspace _ _ _).2 ⟨N (.inr ⟨(a, a'), h_twist⟩),
-        hN_snd (.inr ⟨(a, a'), h_twist⟩) v⟩⟩
+  exact ⟨y, hy, h_ne, fun a ↦ h_range_snd (.inl a),
+    fun a a' h_twist ↦ h_range_snd (.inr ⟨(a, a'), h_twist⟩)⟩
 
 /-- Let `A` and `A'` be commuting families of operators on finite-dimensional spaces `V`
 and `V'`, and let `s` be an operator on `V'`. Suppose that `A b` has non-zero trace on the joint

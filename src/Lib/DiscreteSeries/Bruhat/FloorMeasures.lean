@@ -282,42 +282,34 @@ lemma inv_mul_mem_floorGroup_succ (h : g⁻¹ * s ∈ partialUnitriangularGroup 
     rw [Subgroup.coe_mul, Units.val_mul, ← mulVec_mulVec, ← h_eq]
     simp [mulVec_mulVec, -mulVec_single]
   refine mem_floorGroup.2 fun i j hj ↦ ?_
-  by_cases h_star : j = eStar a
-  · rw [h_star]
-    simpa [Pi.single_apply, Matrix.one_apply] using congrFun h_fix i
-  · -- the other columns of floor at most `a` are those of the identity matrix by `h`
-    by_cases hlt : floorOf j < a
-    · exact mem_floorGroup.1 h.2 i j hlt
-    · have hjeq : floorOf j = a := by lia
-      have hj_le : BesselIndex.level j ≤ 𝔰.ϱ :=
-        (level_le_or_exists_eq_eStar j).resolve_right fun ⟨b, hjb, hfb⟩ ↦
-          h_star (hjb.trans (congrArg eStar (Fin.ext (by lia))))
-      have hj_lvl : BesselIndex.level j = a := by have := floorOf_level_cases j; lia
-      by_cases hle : BesselIndex.level j ≤ BesselIndex.level i
-      · exact mem_partialUnitriangularGroup.1 h.1 i j hle (Or.inl ⟨hj, by lia⟩)
-      · rw [hj_lvl] at hle
-        have hi_fl : floorOf i < a := by have := floorOf_level_cases i; lia
-        exact apply_eq_one_apply_of_mem_floorGroup h.2 i j
-          (Or.inl ⟨hi_fl, lt_trans hi_fl a.isLt⟩)
+  obtain hlt | hfloor := Nat.lt_or_eq_of_le (Nat.le_of_lt_succ hj)
+  · exact mem_floorGroup.1 h.2 i j hlt
+  -- On floor `a` the two columns are `e_a` and `e*_a`.
+  have hcols : j = inl a ∨ j = eStar a := by
+    obtain b | (b | b) | b := j <;> simp [floorOf, eStar, Fin.ext_iff] at hfloor ⊢ <;> lia
+  rcases hcols with rfl | rfl
+  · by_cases hi : floorOf i < a
+    · exact floorGroup_apply_row h.2 i _ hi (hi.trans a.isLt)
+    · simpa [hi] using floorGroup_apply_besselFrame (b := a.castSucc) h.2 (inv_mem h.1) i
+  · simpa [Pi.single_apply, Matrix.one_apply] using congrFun h_fix i
 
 /-- For a < ϱ and g in Q_{a+1} ∩ G_a, there is a Heisenberg element ν(v, β) of floor a such that
-g⁻¹ν(v, β) lies in G_{a+1}. -/
+ν(v, β) agrees with g on e*_a and g⁻¹ν(v, β) lies in G_{a+1}. -/
 lemma exists_heisenbergElem_mem_floorGroup
     (h : g ∈ partialUnitriangularGroup (a + 1) ⊓ floorGroup a) :
     ∃ p : ({ i // a + 1 ≤ floorOf i } → A) × skewAdjoint A,
+      g.val.val *ᵥ Pi.single (eStar a) 1 =
+        (heisenbergElem (T := T) a p).val.val *ᵥ Pi.single (eStar a) 1 ∧
       g⁻¹ * heisenbergElem a p ∈ floorGroup (a + 1) := by
   -- `g e*_a` has the entry `1` at `e*_a`, so it is the image of `e*_a` under some
   -- `heisenbergElem a p`
   have entry : g.val (eStar a) (eStar a) * 1 = 1 := by
     grind [partialUnitriangularGroup_apply_eStar h.1, one_apply_eq]
-  obtain ⟨p, hp⟩ : ∃ p : ({ i // a + 1 ≤ floorOf i } → A) × skewAdjoint A,
-      g.val.val *ᵥ Pi.single (eStar a) 1 =
-        (heisenbergElem (T := T) a p).val.val *ᵥ Pi.single (eStar a) 1 :=
-    exists_col_eq_heisenbergElem (eStar a) 1 h.2 rfl entry
+  obtain ⟨p, hp⟩ := exists_col_eq_heisenbergElem (eStar a) 1 h.2 rfl entry
   obtain ⟨h_floor, h_unip⟩ := heisenbergElem_mem_floorUnipotent (T := T) a p
   have h_mem : g⁻¹ * heisenbergElem a p ∈ partialUnitriangularGroup (a + 1) ⊓ floorGroup a :=
     mul_mem (inv_mem h) ⟨unipotentBelow_le_partialUnitriangularGroup h_unip, h_floor⟩
-  exact ⟨p, inv_mul_mem_floorGroup_succ h_mem hp⟩
+  exact ⟨p, hp, inv_mul_mem_floorGroup_succ h_mem hp⟩
 
 /-- An element of `Q_(l+1) ∩ G_l` is a product of an element of `G_(l+1)` and one of `N_l`. -/
 lemma exists_floorGroup_mul_floorUnipotent
@@ -325,7 +317,7 @@ lemma exists_floorGroup_mul_floorUnipotent
     ∃ g ∈ floorGroup (l + 1), ∃ ν ∈ floorUnipotent l, s = g * ν := by
   by_cases hl : l < 𝔰.ϱ
   · obtain ⟨p, hp⟩ := exists_heisenbergElem_mem_floorGroup (a := ⟨l, hl⟩) (inv_mem h)
-    refine ⟨s⁻¹⁻¹ * heisenbergElem ⟨l, hl⟩ p, hp, (heisenbergElem ⟨l, hl⟩ p)⁻¹, ?_, by simp⟩
+    refine ⟨s⁻¹⁻¹ * heisenbergElem ⟨l, hl⟩ p, hp.2, (heisenbergElem ⟨l, hl⟩ p)⁻¹, ?_, by simp⟩
     exact inv_mem (heisenbergElem_mem_floorUnipotent ⟨l, hl⟩ p)
   · -- floor `l` has no hyperbolic pair, and `s` itself lies in `floorGroup (l + 1)`
     exact ⟨s, by grind [mem_inf], 1, one_mem _, by simp⟩
@@ -408,7 +400,8 @@ lemma exists_eq_heisenbergElem_of_mem (h : g ∈ floorUnipotent a) :
     ∃ p : ({ i // a + 1 ≤ floorOf i } → A) × skewAdjoint A, g = heisenbergElem a p := by
   obtain ⟨p, hp⟩ : ∃ p : ({ i // a + 1 ≤ floorOf i } → A) × skewAdjoint A,
       g⁻¹ * heisenbergElem a p ∈ floorGroup (a + 1) :=
-    exists_heisenbergElem_mem_floorGroup ⟨unipotentBelow_le_partialUnitriangularGroup h.2, h.1⟩
+    (exists_heisenbergElem_mem_floorGroup
+      ⟨unipotentBelow_le_partialUnitriangularGroup h.2, h.1⟩).imp fun _ ↦ And.right
   -- `g⁻¹ * heisenbergElem a p` lies in both `floorGroup (a + 1)` and `unipotentBelow (a + 1)`, so
   -- it is `1`
   have h_nilp : g⁻¹ * heisenbergElem a p ∈ unipotentBelow (a + 1) :=

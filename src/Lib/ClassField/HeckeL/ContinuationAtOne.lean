@@ -639,11 +639,9 @@ lemma integral_tsum_adelicTent_eq_mul [DiscreteTopology (principalIdeles K)]
     (h_split : ∀ a : (mixedSpace K)ˣ × (𝔸f K)ˣ,
       A a.fst * B a.snd = X a * adelicTent ρ d (a.map val val) * (ideleModule a ^ s : ℝ))
     {g : (mixedSpace K)ˣ × (𝔸f K)ˣ} (hg : ideleModule g = 1) :
-    Integrable (fun a : (mixedSpace K)ˣ × (𝔸f K)ˣ ↦ X g * X a *
-        (∑' γ : principalIdeles K, adelicTent ρ d ((γ.val * (g * a)).map val val) : ℝ) *
+    Integrable (fun a : (mixedSpace K)ˣ × (𝔸f K)ˣ ↦ X g * X a * thetaSum d ρ (g * a) *
         (ideleModule a ^ s : ℝ)) ((principalIdeles K).quotMeasure (Measure.haar.prod .haar)) ∧
-      ∫ a : (mixedSpace K)ˣ × (𝔸f K)ˣ, X g * X a *
-        (∑' γ : principalIdeles K, adelicTent ρ d ((γ.val * (g * a)).map val val) : ℝ) *
+      ∫ a : (mixedSpace K)ˣ × (𝔸f K)ˣ, X g * X a * thetaSum d ρ (g * a) *
         (ideleModule a ^ s : ℝ) ∂(principalIdeles K).quotMeasure (Measure.haar.prod .haar) =
       (∫ t : (mixedSpace K)ˣ, A t ∂.haar) * ∫ x : (𝔸f K)ˣ, B x ∂.haar := by
   -- Apply Weil's formula for the principal ideles to `a ↦ A t * B x` at `g * a`.
@@ -652,10 +650,9 @@ lemma integral_tsum_adelicTent_eq_mul [DiscreteTopology (principalIdeles K)]
   -- As `X γ = 1` and `|γ| = 1` for principal `γ` and `|g| = 1`, the integrand is the sum of
   -- `A t * B x` over the translates `g * γ * a`.
   have h_integrand (a : (mixedSpace K)ˣ × (𝔸f K)ˣ) : X g * X a *
-      (∑' γ : principalIdeles K, adelicTent ρ d ((γ.val * (g * a)).map val val) : ℝ) *
-      (ideleModule a ^ s : ℝ) =
+      thetaSum d ρ (g * a) * (ideleModule a ^ s : ℝ) =
       ∑' γ : principalIdeles K, A (g * (γ.val * a)).fst * B (g * (γ.val * a)).snd := by
-    simp only [h_split, mul_left_comm g, map_mul X, map_mul ideleModule, hX_principal, hg,
+    simp only [thetaSum, h_split, mul_left_comm g, map_mul X, map_mul ideleModule, hX_principal, hg,
       ideleModule_principal_eq_one, one_mul, tsum_mul_left, tsum_mul_right, ← ofReal_tsum]
   simp only [h_integrand]
   refine ⟨h_weil_int, h_weil_eq.trans ?_⟩
@@ -781,8 +778,7 @@ private lemma exists_analyticAt_one_thetaDiff
     max (ρ - dist t.val 1) 0 * X (t, 1) * (ideleModule (t, 1) ^ s : ℝ)
   -- The theta sum of radius `r / 3` at an idele of module `l` is a number `i` depending only on
   -- `l`, up to an error of `C * l ^ δ` times the theta sum of radius `r`.
-  let Θ (ρ : ℝ) (a : (mixedSpace K)ˣ × (𝔸f K)ˣ) : ℝ :=
-    ∑' γ : principalIdeles K, adelicTent ρ d ((γ.val * a).map val val)
+  let Θ := thetaSum d
   obtain ⟨h_discrete, δ, hδ, C, h_approx⟩ : DiscreteTopology (principalIdeles K) ∧
       ∃ δ > (0 : ℝ), ∃ C : ℝ, ∀ l > (0 : ℝ), ∃ i : ℝ,
         ∀ a, ideleModule a = l → |i - Θ (r / 3) a| ≤ C * l ^ δ * |Θ r a| :=

@@ -4,7 +4,7 @@ import Mathlib.Algebra.Ring.IsFormallyReal
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Separation.CompletelyRegular
-import TauCeti.NumberTheory.NumberField.Countable
+public import TauCeti.NumberTheory.NumberField.Countable
 public import Lib.Adelic.TraceFormula.TestFunction
 public import Lib.Adelic.Reduction.FirstMinimumShortBases
 public import Lib.DiscreteSeries.Haar.CayleyChart
@@ -169,7 +169,7 @@ namespace Space
 
 variable (V : Space E n s)
 
-instance : Countable (GL n E) := Units.val_injective.countable
+instance {R : Type} [Semiring R] [Countable R] : Countable (GL n R) := Units.val_injective.countable
 
 omit [Nonempty n] in
 /-- If `x⁻¹ γ x` is integral at the finite places (`stdLevel E n`) and within distance `r` of `1`

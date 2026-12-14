@@ -1,10 +1,9 @@
 module
 
-import TauCeti.NumberTheory.Padics.Coupling.Substitution
+public import TauCeti.NumberTheory.Padics.Coupling.Substitution
 import TauCeti.RingTheory.Derivation.Basic
 public import New.Derivatives.Sharpness.LeastValuation
 public import New.Derivatives.Divisibility.NormalForm
-import TauCeti.RingTheory.MvPowerSeries.CopySubst
 
 /-!
 # Least valuations along couplings
@@ -283,20 +282,19 @@ lemma IsCouplingFamily.norm_coeff_powerDegree {pr : ℕ → Φ → Φ} {Φ₀ : 
 /-- The coefficients of the substitution `z_0 = δ_0 z' + z''`, `z_c = δ_c z'` for `c ≠ 0`, in two
 copies `z'`, `z''` of the variables. -/
 noncomputable def couplingSubst {R : Type} [CommRing R] {n : ℕ} (δ : Fin (n + 1) → R)
-    (c : Fin (n + 1)) : Fin 2 → R :=
-  ![δ c, if c = 0 then 1 else 0]
+    (c : Fin (n + 1)) : Fin 2 → R := TauCeti.couplingSubst δ 0 c
 
 /-- The coefficients of `couplingSubst δ` are integral if the `δ_c` are. -/
 lemma norm_couplingSubst_le_one {n : ℕ} {δ : Fin (n + 1) → ℂ_[p]}
     (hδ : ∀ c : Fin (n + 1), ‖δ c‖ ≤ 1) (c : Fin (n + 1)) (k : Fin 2) :
-    ‖couplingSubst δ c k‖ ≤ 1 := by
-  fin_cases k <;> simp [couplingSubst, hδ, apply_ite (‖·‖), ite_le_one]
+    ‖couplingSubst δ c k‖ ≤ 1 :=
+  TauCeti.nnNorm_couplingSubst_le_one (δ := δ) (c := c) (hδ c) (by simp) 0 k
 
 /-- Let `δ 0 = 1` and let `G = ∏_c copySubst (couplingSubst δ c) F`, that is,
 `G(z', z'') = F(z' + z'') ∏_(c ≠ 0) F(δ_c z')` in two copies `z'`, `z''` of the variables. Only the
 first factor involves `z''`, so if `∂_x F = L F`, then the derivative of `G` in `z''_x` is
 `L(z' + z'') G`. -/
-lemma pderiv_prod_copySubst_couplingSubst {X R : Type} [Fintype X] [CommRing R] {n : ℕ}
+lemma pderiv_prod_copySubst_couplingSubst {X R : Type} [CommRing R] {n : ℕ}
     {δ : Fin (n + 1) → R} (hδ : δ 0 = 1) {F L : MvPowerSeries X R} {x : X}
     (hF : pderiv x F = L * F) :
     pderiv (x, 1) (∏ c : Fin (n + 1), copySubst (couplingSubst δ c) F) =
@@ -304,10 +302,8 @@ lemma pderiv_prod_copySubst_couplingSubst {X R : Type} [Fintype X] [CommRing R] 
   have h_first : couplingSubst δ 0 = 1 := by
     simp [funext_iff, Fin.forall_fin_two, couplingSubst, hδ]
   rw [← h_first]
-  simpa only [TauCeti.couplingSubst_def, couplingSubst,
-    New.copySubst_apply, MvPowerSeries.copySubst_apply] using
-    TauCeti.pderiv_prod_copySubst_couplingSubst_of_pderiv_eq_mul δ
-      (Finset.mem_univ (0 : Fin (n + 1))) (F := fun _ ↦ F) hF
+  exact TauCeti.pderiv_prod_copySubst_couplingSubst_of_pderiv_eq_mul δ
+    (Finset.mem_univ (0 : Fin (n + 1))) (F := fun _ ↦ F) hF
 
 omit [Fintype Φ] in
 /-- The monomial `z' ^ ν'` times the product, over `τ ∈ Φ₀`, of `j τ` copies of `z''_(τ⁺)`, where
@@ -324,7 +320,7 @@ lemma monomial_mul_prod_X_partner {R : Type*} [CommSemiring R] (pr : ℕ → Φ 
 unit and `Ξ(0) = 0`, let `δ 0 = 1` and let `G = F(z' + z'') ∏_(c ≠ 0) F(δ_c z')` in two copies `z'`,
 `z''` of the variables. Differentiating `G` in the variables `z''_(t i)`, `i ∈ T`, gives
 `κ ^ #T g G` with `g` integral and `g(z', 0) ≡ ∏ ∂_(t i) Ξ` modulo the maximal ideal. -/
-lemma exists_jet_prod_copySubst_couplingSubst {X ι : Type} [Fintype X] {κ : ℂ_[p]} (hκ : 1 < ‖κ‖)
+lemma exists_jet_prod_copySubst_couplingSubst {X ι : Type} {κ : ℂ_[p]} (hκ : 1 < ‖κ‖)
     {W Ξ : MvPowerSeries X (valRingCp p)} (hW : IsUnit W) (hΞ : Ξ.constantCoeff = 0)
     {F : MvPowerSeries X ℂ_[p]} (hF : F = seriesToCp W * expSubst (κ • seriesToCp Ξ))
     {n : ℕ} {δ : Fin (n + 1) → ℂ_[p]} (hδ : δ 0 = 1) {G : MvPowerSeries (X × Fin 2) ℂ_[p]}
@@ -533,8 +529,7 @@ private lemma leastValLE_of_norm_coeff_pairExponent_rescale [PadicPlace p] {J X 
       coeff (pairExponent ν' ν'')
           (∏ c : Fin 6, copySubst (couplingSubst δ c) ((C.thetaProd μ m).rescale fun _ ↦ ϖ)) =
         ϖ ^ (pairExponent ν' ν'').degree * coeff (pairExponent ν' ν'') G := by
-    simpa only [hG, New.copySubst_apply, MvPowerSeries.copySubst_apply] using
-      MvPowerSeries.coeff_prod_copySubst_rescale Finset.univ (couplingSubst δ)
+    exact MvPowerSeries.coeff_prod_copySubst_rescale Finset.univ (couplingSubst δ)
         (fun _ : Fin 6 ↦ C.thetaProd μ m) ϖ (pairExponent ν' ν'')
   have h_rpow : p ^ (-valFact + -ρ * (ν' + ν'').degree) * ‖coeff (pairExponent ν' ν'') G‖ =
       p ^ ((1 - 1 / (p - 1)) * (n : ℝ)) := by

@@ -214,12 +214,12 @@ lemma cutMultiplicity_smul {j : ℕ} {hj : j ≤ 2 * D.ϱ + 1} (b : Gf D.E (D.X 
   | succ k => exact coverMultiplicity_smul _ ⟨_, inclXFin_gradingY_mem_besselFin hj b⟩ c
 
 variable {ϑ} in
-/-- Suppose that the modulus `ϑ.Q` of `ϑ` is empty (`hQ`) and that `k < D.m`. Let `T` be a finite
+/-- Suppose that the modulus `ϑ.Q` of `ϑ` is empty (`hQ`) and that `k ≤ D.m`. Let `T` be a finite
 set of classes of `Gf D.E (D.Y k)` modulo `levelY ϑ k`, and suppose (`hT`) that every point over `T`
 lies in `localLevel` at the places not dividing `ϑ.normQ = 1`. Then `T` has at most
 `D.residueMatrixCount = M ^ (f n²)` elements, where `M = D.M = p₀ p₁` (the primes of `D`), `f = D.f`
 is the number of infinite places of `E`, and `n = D.n D.m`. -/
-lemma card_le_residueMatrixCount (hQ : ϑ.Q = ∅) {k : ℕ} (hk : k < D.m)
+lemma card_le_residueMatrixCount (hQ : ϑ.Q = ∅) {k : ℕ} (hk : k ≤ D.m)
     {T : Finset (Gf D.E (D.Y k) ⧸ levelY ϑ k)}
     (hT : ∀ x : Gf D.E (D.Y k),
       ↑x ∈ T → x ∈ localLevel (D.Y k) {w : FinPlace D.E | ↑ϑ.normQ ∉ w.asIdeal}) :
@@ -243,7 +243,7 @@ lemma card_le_residueMatrixCount (hQ : ϑ.Q = ∅) {k : ℕ} (hk : k < D.m)
       relIndex_principalLevel_le D.piM_ne_zero
     _ = D.M ^ (D.f * Fintype.card (D.Y k) ^ 2) := by rw [absNorm_piM, ← pow_mul]
     _ ≤ D.M ^ (D.f * D.n D.m ^ 2) :=
-      Nat.pow_le_pow_right NeZero.one_le (by grw [D.card_Y_le hk.le])
+      Nat.pow_le_pow_right NeZero.one_le (by grw [D.card_Y_le hk])
     _ = D.residueMatrixCount := rfl
 
 /-! ### Sums over the cuts -/
@@ -336,7 +336,7 @@ private lemma sum_norm_cutMultiplicity_inv_le {k : ℕ} (hk : k ≤ 2 * D.ϱ + 1
     (σ : ℂ ≃+* ℂ) :
     ∑ c ∈ cutPoints ϑ k hk, ‖σ (cutMultiplicity ϑ k hk c : ℂ)⁻¹‖ ≤ D.residueMatrixCount := by
   have h_card : (cutPoints ϑ k hk).card ≤ D.residueMatrixCount :=
-    card_le_residueMatrixCount hQ (lt_m_of_le hk) fun x ↦ mem_localLevel_of_mem_cutPoints ϑ
+    card_le_residueMatrixCount hQ (lt_m_of_le hk).le fun x ↦ mem_localLevel_of_mem_cutPoints ϑ
   grw [sum_le_card_nsmul _ _ (1 : ℝ) (by simp [Nat.cast_inv_le_one]), nsmul_one, h_card]
 
 /-- Let `k ≤ 2 ϱ + 1`, let `S` be a function from tuples of classes modulo the levels `levelY ϑ i`

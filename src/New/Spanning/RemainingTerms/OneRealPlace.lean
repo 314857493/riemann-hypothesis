@@ -62,28 +62,6 @@ def frameVolume : ℝ := ‖(((1 - 𝔰.J₁) * 𝔰.frameCols)ᴴ * γ⁻¹.val
 def RealPlace.frameX₀Part : Matrix 𝔰.κ (Fin (𝔰.ϱ + 1)) ℂ :=
   𝔰.definiteColsᴴ * γ.val.val * 𝔰.frameCols
 
-/-- A vector `w` whose products with the columns of `(1 - J₁) * frameCols` vanish is fixed by `J₁`:
-`J₁ w = w`. -/
-lemma RealPlace.J₁_mulVec_eq_self {w : 𝔰.BesselIndex → ℂ}
-    (hw : ((1 - 𝔰.J₁) * 𝔰.frameCols)ᴴ *ᵥ w = 0) : 𝔰.J₁ *ᵥ w = w := by
-  -- The columns of `(1 - J₁) * frameCols` give `w (e_a) = w (e*_a)` and `w z = 0`.
-  -- `J₁` swaps `e_a` with `e*_a` and sends `z` to `-z`.
-  ext a
-  have h0 := congr_fun hw
-  obtain a | (a | a) | a := a
-  · have h := h0 a.castSucc
-    simp [inclMatrix, dotProduct, mulVec, Matrix.mul_apply, J₁_eq, Matrix.one_apply,
-      eStar] at h ⊢
-    exact (add_neg_eq_zero.mp h).symm
-  · simp [inclMatrix, dotProduct, mulVec, Matrix.mul_apply, J₁_eq, Matrix.one_apply]
-  · have h := h0 (Fin.last _)
-    simp [inclMatrix, dotProduct, mulVec, Matrix.mul_apply, J₁_eq, Matrix.one_apply] at h ⊢
-    simp [h]
-  · have h := h0 a.castSucc
-    simp [inclMatrix, dotProduct, mulVec, Matrix.mul_apply, J₁_eq, Matrix.one_apply,
-      eStar] at h ⊢
-    exact add_neg_eq_zero.mp h
-
 /-- The hermitian form `J₁` on the combination `frameCols *ᵥ x` of the frame vectors equals
 `-‖x top‖ ^ 2`, where `x top` is the coefficient of `z`. -/
 lemma RealPlace.form_frameCols_mulVec (x : Fin (𝔰.ϱ + 1) → ℂ) :
@@ -567,10 +545,8 @@ lemma norm_dotProduct_J₁_mul_col_le_norm (h : IsTriangularBasis hi y Z ω L)
     refine orthonormal_iff_ite.mpr fun j k ↦ ?_
     rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
     exact (congrFun₂ h_orthonormal j k).trans Matrix.one_apply
-  have h_product : star x.ofLp ⬝ᵥ (𝔰.J₁ * W).col l = -inner ℂ x w := by
-    rw [h.J₁_mul, EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm w.ofLp]
-    exact dotProduct_neg _ _
-  grw [h_product, norm_neg, norm_inner_le_norm, h_cols.norm_eq_one l, mul_one]
+  rw [dotProduct_comm, col_mul_eq_mulVec_col]
+  exact (norm_inner_J₁_le (v := x) (w := w)).trans (by rw [h_cols.norm_eq_one l, mul_one])
 
 /-- If the block of `Z` at the subframe `e₁, …, e_i, z` is invertible, the entry `L a l` of a
 triangular basis is the product for the form `J₁` of the `a`-th vector of the subframe with `ω_l`,
@@ -582,11 +558,10 @@ lemma apply_eq_frameVector_dotProduct (h : IsTriangularBasis hi y Z ω L)
   have h_col : (y⁻¹.val.val * subframeCols hi).col a =
       (frameVector y (subframeIndex hi a)).ofLp := by
     rw [← Matrix.mul_assoc, mul_inclMatrix, mul_inclMatrix]
-    ext b
-    simp [frameVector]
+    rfl
   rw [← h.conjTranspose_subframeCols_mul_J₁_mul_eq hδ, ← U.gram_invariant y⁻¹, Matrix.mul_assoc,
     ← h_col]
-  simp only [Matrix.mul_apply, conjTranspose_apply, dotProduct, col_apply, Pi.star_apply]
+  rfl
 
 /-- If the frame vectors `y⁻¹ f_a` have length at most `ρ` and the block of `Z` at the subframe
 `e₁, …, e_i, z` is invertible, then `|det L| ≤ ρ ^ (i + 1)` for every triangular basis `(ω, L)`

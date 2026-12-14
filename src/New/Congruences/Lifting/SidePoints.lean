@@ -24,6 +24,8 @@ standard points, stops and rule bound used by the walk.
   starts above `2 (a + η + W)`, and satisfies the gap condition.
 * `New.Lift.KummerChart.IsSparse`: no three letters with `T` follow one another under Frobenius
   with both gaps between `1` and `J`.
+* `New.Lift.KummerChart.Letter.HasSignBefore`: each of the `l` letters before `i` has the sign `ρ`
+  or a far window that ends inside the low window.
 * `New.Lift.KummerChart.PairingSide.pointsOver`: points of the extension over `p ^ e c`, with
   orders and a depth.
 * `New.Lift.KummerChart.PairingSide.pointsOver_nonempty_of_killsCokernel`,
@@ -232,6 +234,12 @@ lemma JumpLattice.mem_withOrders_raisedOrdersAtZero_of_gap {L : k.JumpLattice O}
     exact (lt_or_ge u (-t)).imp_right (h_gap u hu)
   simp only [improvedOrders, raisedOrdersAtZero]
   omega
+
+/-- Each of the `l` letters `i.stepBack a` with `a < l` has the sign `ρ`, or its far window
+`[β, β + V]` ends at or below `η`. -/
+def Letter.HasSignBefore (i : k.Letter) (ε : k.Letter → ℤˣ) (β : k.Letter → ℕ) (η V l : ℕ)
+    (ρ : ℤˣ) : Prop :=
+  ∀ a < l, ε (i.stepBack a) = ρ ∨ β (i.stepBack a) + V ≤ η
 
 namespace PairingSide
 

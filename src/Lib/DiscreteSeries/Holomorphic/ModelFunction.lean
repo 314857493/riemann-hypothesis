@@ -51,6 +51,9 @@ Notions from other files:
   no restriction.
 * `New.IsPosFirstOrder`, `New.IsKDominant`: The order o has distinct values and puts the signs +1
   first; the weight w satisfies w_j ≤ w_i whenever ε_i = ε_j and o_i < o_j.
+* `New.HCParam.ofHolWeight`: the doubled parameter `2 w + 2 ρ` for the order `o`; when `w` is
+  `K`-dominant with a large gap between the blocks, that of the holomorphic discrete series with
+  lowest `K`-type `w`.
 
 ## Relation to the literature
 
@@ -144,6 +147,9 @@ theorem IsPosFirstOrder.isKDominant_shift (ho : IsPosFirstOrder ε o)
   · simp [h_same]
   · simp [hi, hj, sum_nonneg]
 
+/-- Let `c τ` be `2 * ∑ j, |u τ j|` on the indices of sign `1` and zero elsewhere. Each factor
+`weightMinors (c τ) (h τ)` is then a power of the principal minor of `h τ` on the indices of sign
+`1`, which is nonzero on `U(diag ε)`, so the product over `τ` is nonzero. -/
 private theorem shiftMinors_ne_zero (u : Φ → n → ℤ) (h : Φ → USign ε) :
     let c (τ : Φ) (i : n) : ℤ := if ε i = 1 then 2 * ∑ j : n, |u τ j| else 0
     ∏ τ : Φ, weightMinors (c τ) (h τ) ≠ 0 := by
@@ -663,7 +669,7 @@ private lemma hasLargeGap_and_order_of_hasHolGap {n : Type} [Fintype n]
 
 /-- The holomorphic chamber. Let the order `o` on the `n` indices put the signs `1` first. Let `w`
 decrease weakly along `o` within each block of equal signs, and let `w i + γ ≤ w j` for `ε i = 1`,
-`ε j = -1`, where `γ > 500 n³ + A + n + 1`. Let `l = 2 w + 2 ρ`, where
+`ε j = -1`, where `γ > 500 n³ + A + n + 1`. Let `l = 2 w + 2 ρ = HCParam.ofHolWeight ε o w`, where
 `2 ρ a = #{j | o a < o j} - #{j | o j < o a}`; so `l = 2 λ` with `λ a = w a + (n + 1) / 2 - r` for
 `r = 1, …, n` the rank of `a` in `o`. Then (a) `l` satisfies `HCParam.HasLargeGap A`, i.e. it is a
 parameter for the signs `ε` with gap `500 n³ + A`; (b) for every `g` in the unitary group
@@ -674,7 +680,7 @@ principal minors of weight `w`. -/
 theorem dsCoeff_eq_holMinors {n : Type} [Fintype n] [DecidableEq n] {ε : n → ℤˣ} {o : n → ℤ}
     (ho : IsPosFirstOrder ε o) (A γ : ℕ) (w : n → ℤ) (hw_dom : IsKDominant ε o w)
     (hw_gap : HasHolGap ε w γ) (hγ : 500 * Fintype.card n ^ 3 + A + Fintype.card n + 1 < γ) :
-    let l : HCParam ε := 2 * w + twoRho (-o) ⊤
+    let l := HCParam.ofHolWeight ε o w
     l.HasLargeGap A ∧ ∀ g : USign ε, l.dsCoeff g = holMinors ε w g := by
   -- Compute the gap and the lowest `K`-type; then `dsCoeff_eq_holMinors_lowestKType` applies.
   intro l
