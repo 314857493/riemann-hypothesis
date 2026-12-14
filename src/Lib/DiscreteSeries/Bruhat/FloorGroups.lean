@@ -309,6 +309,14 @@ lemma floorGroup_apply_row (hg : g ∈ floorGroup l) (i j : 𝔰.BesselIndex) (h
   apply row_eq_one_of_inv_col _ _ (by rwa [floorOf_oppositeIndex])
   exact fun x _ ↦ mem_floorGroup.1 (inv_mem hg) x _ (by rwa [floorOf_oppositeIndex])
 
+/-- An element of `floorGroup l` fixes both coordinates in each hyperbolic pair
+below floor `l`. -/
+lemma floorGroup_mulVec_apply (hg : g ∈ floorGroup l) (i : 𝔰.BesselIndex)
+    (hi : floorOf i < l) (hi_pair : floorOf i < 𝔰.ϱ) (v : 𝔰.BesselIndex → A) :
+    (g.val.val *ᵥ v) i = v i := by
+  conv_rhs => rw [← one_mulVec v]
+  exact dotProduct_eq_on_support fun k _ ↦ floorGroup_apply_row hg i k hi hi_pair
+
 /-- An element of `H_l = floorGroup l` agrees with `1` in the rows of floor below both `l` and
 `𝔰.ϱ`, and in the columns of floor below `l`. -/
 lemma apply_eq_one_apply_of_mem_floorGroup (hg : g ∈ floorGroup l) (i j : 𝔰.BesselIndex)
