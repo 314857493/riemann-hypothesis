@@ -9,7 +9,8 @@ public import New.Derivatives.Vacuum.IntegralVacuum
 * `New.Space.jet_jetSeries_of_isHomogeneous`: the derivative of the Taylor series along a
   homogeneous polynomial is a theta value times a power of the scale.
 * `New.Parameters.norm_periodFactor_mul_daggerForms_le_one`: the scaled linear form of a vector `y`
-  is integral at `p` if `α⁻¹ y` is integral above `p`.
+  is integral at `p` if the corresponding coordinate of `α⁻¹ y` is integral at the finite
+  place induced by the weight embedding.
 
 The period scale is `jetScale` times an integer `π_M` of `K` of norm `M`. The statement with this
 factor is `New.Data.norm_taylorScale_eq_one_of_not_dvd`.
@@ -79,35 +80,23 @@ lemma norm_adeleExtension_le_one_iff {E F : Type} [Field E] [NumberField E] {p :
 
 namespace Parameters
 
-/-- If `finiteImage y` is integral at all finite places above `p`, then for every embedding
-`σ : P.E s →+* ℂ_[p]` and coordinate `i`, the extended adelic image
-`adeleExtension σ (finiteImage y i)` has norm at most one. -/
-private lemma norm_adeleExtension_finiteImage_le_one {P : Parameters} {s : ℕ} {n : Type} {p : ℕ}
-    [Fact p.Prime] {y : n → P.E s}
-    (h_integral :
-      finiteImage y ∈ integralAfter (1 : 𝓞 P.K) fun w : FinPlace (P.E s) ↦ ↑p ∈ w.asIdeal)
-    (σ : P.E s →+* ℂ_[p]) (i : n) :
-    ‖adeleExtension σ (finiteImage y i)‖ ≤ 1 := by
-  apply (norm_adeleExtension_le_one_iff σ).2
-  simpa using h_integral i _ (natCast_mem_placeOfEmb σ)
-
 /-- Let `y = u j` be a vector over the field `E = P.E s` of the parameters at the index `s`, a
 cyclotomic extension of `K = P.K = ℚ(i√d)`, and `α = P.α s` their idele. Let `ιₚ : ℂ → ℂ_p` be the
 ring homomorphism chosen by `PadicPlace p`. For a pair `x = (v, i)` of an infinite place of `E` and
 a coordinate, `daggerForms u j x` is the image under `ιₚ` of the complex conjugate of `Φ_v (y i)`,
-with `Φ_v : E → ℂ` the embedding that the CM type chooses at `v`. If the finite adelic vector
-`α⁻¹ y` (`finiteImage (u j)`) is integral at all places above `p` (`integralAfter 1`), then the
-product of `ιₚ periodFactor` and this coefficient has norm at most one. -/
+with `Φ_v : E → ℂ` the embedding that the CM type chooses at `v`. If coordinate `i` of the finite
+adelic vector `α⁻¹ y` is integral at the place induced by the weight embedding for `v`, the product
+of `ιₚ periodFactor` and this coefficient has norm at most one. -/
 lemma norm_periodFactor_mul_daggerForms_le_one {P : Parameters} {s : ℕ} {n : Type} {p : ℕ}
     [Fact p.Prime] [PadicPlace p] {J : Type} {u : J → n → P.E s} {j : J}
+    (x : InfinitePlace (P.E s) × n)
     (h_integral :
-      finiteImage (u j) ∈ integralAfter (1 : 𝓞 P.K) fun w : FinPlace (P.E s) ↦ ↑p ∈ w.asIdeal)
-    (x : InfinitePlace (P.E s) × n) :
+      Valued.v (evalAt (placeOfEmb (weightEmbedding ιₚ x.1)) (finiteImage (u j) x.2)) ≤ 1) :
     ‖ιₚ (P.periodFactor s) * daggerForms u j x‖ ≤ 1 := by
   -- The norm in question is that of the coordinate `x.2` of `α⁻¹ y` at the place given by `x.1`.
   let σ : P.E s →+* ℂ_[p] := weightEmbedding ιₚ x.1
   have h_int : ‖adeleExtension σ (finiteImage (u j) x.2)‖ ≤ 1 :=
-    norm_adeleExtension_finiteImage_le_one h_integral σ x.2
+    (norm_adeleExtension_le_one_iff σ).2 h_integral
   have h_image : finiteImage (u j) x.2 =
       ((P.α s)⁻¹).val * algebraMap (P.E s) (𝔸f (P.E s)) (u j x.2) := rfl
   have h_form : daggerForms u j x = σ (u j x.2) := by
