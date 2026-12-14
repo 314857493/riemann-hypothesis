@@ -158,15 +158,11 @@ lemma invAvatar_eq_one_of_mem_inertiaAbove {P : Parameters} {D : Data P} {ℓ : 
   obtain ⟨v, hv, h_inertia⟩ := hγ
   obtain ⟨h_aux : IsAuxiliary (badPlaces D ℓ) ϑ.Q,
     h_anti : IsFromU1 (placesDividing D.E ℓ) ϑ.Q ϑ.invAvatar, -⟩ := hϑ
-  -- The place `v` is bad, and neither a place of an auxiliary set nor its conjugate is.
-  have h_bad : v ∈ badPlaces D ℓ := placesDividing_union_subset_badPlaces D ℓ (.inr hv)
-  have h_off : v ∉ Set.conjClosure (ϑ.Q : Set (FinPlace D.E)) := by
-    rintro (h_mem | h_mem_star)
-    · obtain ⟨h_notMem : v ∉ badPlaces D ℓ, -⟩ := h_aux v h_mem
-      exact h_notMem h_bad
-    · obtain ⟨-, -, -, h_notMem : star (star v) ∉ badPlaces D ℓ⟩ := h_aux (star v) h_mem_star
-      exact h_notMem (by rwa [star_star])
-  exact h_anti.eq_one_of_mem_inertiaAbove γ ⟨v, h_off, h_inertia⟩
+  -- Both `v` and its conjugate lie above level primes, so neither is auxiliary.
+  have h_off {w : FinPlace D.E} (hw : w ∈ placesAboveM D) : w ∉ ϑ.Q :=
+    fun hwQ ↦ (h_aux w hwQ).1 (placesDividing_union_subset_badPlaces D ℓ (.inr hw))
+  exact h_anti.eq_one_of_mem_inertiaAbove γ
+    ⟨v, fun h ↦ h.elim (h_off hv) (h_off (star_mem_placesAboveM.2 hv)), h_inertia⟩
 
 /-- Let `ϑ` be an auxiliary twist of ramification at most `ram` and `B` base data whose systems, the
 Hecke eigenspaces of level `![]`, have normalised Galois representations with integral
