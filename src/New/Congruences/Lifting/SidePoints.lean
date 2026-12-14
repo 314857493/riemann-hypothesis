@@ -894,10 +894,7 @@ lemma map_wittPairing_extensionForm (n : P.tateDualSide.extensionLattice.Ambient
   refine diagTensor_induction fun _ _ ↦ diagTensor_induction fun _ _ ↦ diagTensor_induction ?_
   -- `extensionForm (λ, o) = p ^ m • λ + o • ψ`: the terms in `ψ` agree, and `p ^ m • λ` is `0`
   -- modulo `p ^ m`
-  have h_kill (a : WittCFlat) (z : Rep.of (charRep (QuotSpan ((p : ℤ_[p]) ^ P.exponent)) χ)) :
-      p ^ P.exponent • DiagTensor.mk a z = 0 := by
-    rw [← map_nsmul, Selmer.nsmul_quot_eq_zero (by simp) z, map_zero]
-  simp [extensionForm, modPairing, mul_assoc, -nsmul_eq_mul, h_kill]
+  simp [extensionForm, modPairing, mul_assoc, -nsmul_eq_mul, TateTwist.pow_smul_eq_zero]
 
 end Points
 
