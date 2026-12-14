@@ -52,10 +52,10 @@ structure IsBoundedMeasurable (F : Z → X) where
 
 attribute [fun_prop] IsBoundedMeasurable.stronglyMeasurable
 
-/-- A continuous function with bounded norm on a second countable Borel space is bounded and
-strongly measurable. -/
-lemma IsBoundedMeasurable.of_continuous [TopologicalSpace Z] [BorelSpace Z]
-    [SecondCountableTopology Z]
+/-- A continuous function with bounded norm is bounded and strongly measurable when open sets are
+measurable and either the domain or the codomain is second countable. -/
+lemma IsBoundedMeasurable.of_continuous [TopologicalSpace Z] [OpensMeasurableSpace Z]
+    [SecondCountableTopologyEither Z X]
     (h_bound : ∃ C : ℝ, ∀ y : Z, ‖F y‖ ≤ C) (h_cont : Continuous F := by fun_prop) :
     IsBoundedMeasurable F := ⟨h_cont.stronglyMeasurable, h_bound⟩
 
@@ -79,7 +79,7 @@ lemma memLp_top : MemLp F ∞ μ :=
 end IsBoundedMeasurable
 
 /-- A bounded measurable function that is integrable for `ν` is square integrable for `ν`. -/
-theorem IsBoundedMeasurable.memLp_two {G E : Type*} [MeasureSpace G] [NormedAddCommGroup E]
+theorem IsBoundedMeasurable.memLp_two {G E : Type*} [MeasurableSpace G] [NormedAddCommGroup E]
     {ν : Measure G} {f : G → E} (hf : IsBoundedMeasurable f)
     (h_int : Integrable f ν) : MemLp f 2 ν :=
   (memLp_two_iff_integrable_sq_norm h_int.1).2
