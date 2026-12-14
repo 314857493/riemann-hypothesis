@@ -113,7 +113,7 @@ lemma CMLattice.exists_prod_twistedTranslate_eq_thetaProd_mul {d : ℕ} [PrimeSe
       ∏ i : I, (taylorVia ιₚ (C.twistedTranslate 1 (y i) C.θ)).subst
         (linearSeries (ιₚ (conj δ) • μ i)) = C.thetaProd μ (fun _ : I ↦ N) * H := by
   have h_isogeny : C.IsIsogeny C.periodPair (conj δ) N :=
-    ⟨fun _ hx ↦ C.mul_mem_of_quadInt (conj_mem_quadInt hδ) hx, by simp [← hN, mul_comm]⟩
+    C.isIsogeny_of_mem_quadInt (conj_mem_quadInt hδ) (by simp [← hN, mul_comm])
   -- On one curve the `i`-th factor, as a series in `z_i`, is `θ ^ N` times an integral series.
   choose u hu h_factor using fun i : I ↦ C.exists_rescale_twistedTranslate_eq_theta_pow_mul (p := p)
     h_isogeny hδ_ne (hy i)

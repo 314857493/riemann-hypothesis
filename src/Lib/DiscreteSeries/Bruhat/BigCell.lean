@@ -361,14 +361,16 @@ lemma exists_eq_mul_floorWeyl_mul_of_mem_intGL {j : Fin 𝔰.ϱ} (hσ : σ ∈ f
   have g_int : g.val ∈ intGL 𝔰.BesselIndex R :=
     mul_mem (inv_mem σ_int) (mul_mem a_int (weylOn_mem_intGL fun _ _ ↦ by
       rw [Ring.inverse_unit]; exact x_int))
-  obtain ⟨v', hv'⟩ := exists_heisenbergElem_mem_floorGroup h_fix
+  obtain ⟨v', hv'_col, hv'⟩ : ∃ v', g.val.val *ᵥ Pi.single (eStar j) 1 =
+      (TraceOne.heisenbergElem j v').val.val *ᵥ Pi.single (eStar j) 1 ∧
+        g⁻¹ * TraceOne.heisenbergElem j v' ∈ T.floorGroup (j + 1) :=
+    exists_heisenbergElem_mem_floorGroup h_fix
   let b : T.G := TraceOne.heisenbergElem j v'
   -- The column of `b` at `e*_j` is the corresponding column of the integral matrix `g`.
-  have b_int : b.val ∈ intGL 𝔰.BesselIndex R := by
-    apply heisenbergElem_mem_intGL hT
-    rw [← hv'.1, mulVec_single_one]
-    exact fun i ↦ g_int.isIntMatrix i (eStar j)
-  refine ⟨a, ha, ha_floor, b, heisenbergElem_mem_besselU j v', g⁻¹ * b, hv'.2,
+  have b_int : b.val ∈ intGL 𝔰.BesselIndex R :=
+    heisenbergElem_mem_intGL hT (Set.mem_of_eq_of_mem (hv'_col.symm.trans (mulVec_single_one _ _))
+      fun i ↦ g_int.isIntMatrix i (eStar j))
+  refine ⟨a, ha, ha_floor, b, heisenbergElem_mem_besselU j v', g⁻¹ * b, hv',
     group_split_eq σ (a * floorWeyl j x.val) b, a_int, b_int, mul_mem (inv_mem g_int) b_int⟩
 
 /-- The normal form on the big cell, with integrality. Let the form be unimodular over `R`, let

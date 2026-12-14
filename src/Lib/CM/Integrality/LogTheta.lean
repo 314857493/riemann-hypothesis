@@ -293,7 +293,7 @@ lemma expSubst_sub_rescale_mem_of_mem_quadInt [PrimeSevenModEight d] {a : ℂ} (
     expSubst (ιₚ (a * conj a) • C.negLogTheta - rescale (ιₚ a) C.negLogTheta) ∈
       C.integralSeriesRing := by
   obtain ⟨N, hN⟩ : ∃ N : ℕ, C.IsIsogeny C.periodPair a N :=
-    exists_isIsogeny_of_mul_mem_lattice (C.mul_mem_of_quadInt ha)
+    C.exists_isIsogeny_of_mem_quadInt ha
   obtain ⟨v, _, h_eq⟩ : ∃ v ∈ C.integralSeriesRing,
       rescale (ιₚ a) (taylorVia ιₚ C.θ) = taylorVia ιₚ C.θ ^ N * v :=
     C.exists_rescale_theta_eq_theta_pow_mul hN
@@ -324,7 +324,7 @@ lemma rescale_translatedY_mem_of_mem_normPairClosure {δ s : ℂ_[p]}
   refine C.mem_integralSeriesRing_of_mem_normPairClosure
     (F := fun δ _ ↦ rescale δ (taylorVia ιₚ C.translatedY))
     ((continuous_rescale _).comp continuous_fst) (fun a ha ↦ ?_) h_pair
-  obtain ⟨N, hN⟩ := exists_isIsogeny_of_mul_mem_lattice (C.mul_mem_of_quadInt ha)
+  obtain ⟨N, hN⟩ := C.exists_isIsogeny_of_mem_quadInt ha
   exact C.rescale_translatedY_mem_integralSeriesRing hN
 
 /-- For `d` a prime `≡ 7 (mod 8)`, a `p`-adic place `ιₚ`, and `(δ, s)` in `normPairClosure d`, the

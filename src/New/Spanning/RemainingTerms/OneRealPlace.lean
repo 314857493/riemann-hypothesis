@@ -62,17 +62,6 @@ def frameVolume : ℝ := ‖(((1 - 𝔰.J₁) * 𝔰.frameCols)ᴴ * γ⁻¹.val
 def RealPlace.frameX₀Part : Matrix 𝔰.κ (Fin (𝔰.ϱ + 1)) ℂ :=
   𝔰.definiteColsᴴ * γ.val.val * 𝔰.frameCols
 
-/-- A vector `w` whose products with the columns of `(1 - J₁) * frameCols` vanish is fixed by `J₁`:
-`J₁ w = w`. -/
-lemma RealPlace.J₁_mulVec_eq_self {w : 𝔰.BesselIndex → ℂ}
-    (hw : ((1 - 𝔰.J₁) * 𝔰.frameCols)ᴴ *ᵥ w = 0) : 𝔰.J₁ *ᵥ w = w := by
-  -- Read off the two coordinate conditions at the paired columns and at the last column.
-  rw [mul_inclMatrix] at hw
-  refine Floors.J₁_mulVec_eq_self_of_apply_eq (fun a ↦ ?_) ?_
-  · simpa [mulVec_eq_sum, splitGram, Matrix.one_apply, ← sub_eq_add_neg, sub_eq_zero] using
-      congrFun hw a.castSucc
-  · simpa [mulVec_eq_sum, splitGram, middleGram, Matrix.one_apply] using congrFun hw (Fin.last _)
-
 /-- The hermitian form `J₁` on the combination `frameCols *ᵥ x` of the frame vectors equals
 `-‖x top‖ ^ 2`, where `x top` is the coefficient of `z`. -/
 lemma RealPlace.form_frameCols_mulVec (x : Fin (𝔰.ϱ + 1) → ℂ) :
