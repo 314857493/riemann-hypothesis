@@ -208,8 +208,7 @@ lemma exists_localDatum_adjointDatum_eq_smul (U : Space E b u) (σ : b ⊕ r ≃
           (evalPlaces 𝔠.ramifiedPlaces)) := by
     have h_matrix : (vecToMatrix (f.finEquiv x)).map (evalPlaces 𝔠.ramifiedPlaces) =
       (ε.val : LocProd 𝔠.ramifiedPlaces) •
-        ((vecToMatrix x).map ((evalPlaces 𝔠.ramifiedPlaces).comp (starRingEnd (𝔸f E))))ᵀ := by
-      simp [f, adjointCoords_finEquiv_apply, vecToMatrix, starRingEnd_apply, ← ext_iff, ε]
+        ((vecToMatrix x).map ((evalPlaces 𝔠.ramifiedPlaces).comp (starRingEnd (𝔸f E))))ᵀ := rfl
     rw [h_matrix]
     exact hΦΨ.right_eq_pow_mul_apply_smul ε _
   rw [map_integrated, flipCoords_map_schrodingerOp _ _ U W (flipSpace U) 𝔠.readsAt.disjoint_star _
