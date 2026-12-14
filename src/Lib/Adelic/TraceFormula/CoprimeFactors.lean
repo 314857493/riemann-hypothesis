@@ -285,6 +285,14 @@ lemma rank_coordProjector (T : Finset n) : (coordProjector T : Matrix n n F).ran
   classical
   simp [coordProjector, rank_diagonal]
 
+/-- If a unit semiconjugates an idempotent, its image is idempotent: semiconjugate
+the square and cancel the unit on the right. -/
+private lemma isIdempotentElem_of_semiconj_unit {M : Type*} [Monoid M] {g a b : M}
+    (hg : IsUnit g) (h : SemiconjBy g a b) (ha : IsIdempotentElem a) : IsIdempotentElem b := by
+  have h_square := (h.mul_right h).eq
+  rw [ha.eq] at h_square
+  exact hg.mul_right_cancel (h_square.symm.trans h.eq)
+
 /-- **Iwasawa decomposition, for idempotents.** Let `O` be a subring of `F` with `IsValuationPair O`
 (for instance a valuation subring). An idempotent `e` of rank `|T|` is `g ε g⁻¹`, with `ε` the
 coordinate projector of `T`, for some `g` in `GL_n(O) N`, where `N` is the radical of `ε`. -/
@@ -296,8 +304,8 @@ lemma exists_mem_iwasawaSet_semiconjBy {O : Subring F} (hO : IsValuationPair O) 
   obtain ⟨a, ha, h_col⟩ := exists_columnSpace_eq_smul_coordProjector hO e hT
   set e' : Matrix n n F := a⁻¹.val * e * a.val with he'
   have h_semiconj : SemiconjBy a.val e' e := by simp [SemiconjBy, he', mul_assoc]
-  have h_idem : IsIdempotentElem e' := by
-    simp [IsIdempotentElem, he', mul_assoc, ← mul_assoc e, he.eq]
+  have h_idem : IsIdempotentElem e' :=
+    isIdempotentElem_of_semiconj_unit (Units.isUnit a⁻¹) h_semiconj.units_inv_symm_left he
   have h_col' : columnSpace e' = columnSpace (coordProjector T) := by
     rw [columnSpace_eq_smul a⁻¹ a⁻¹ h_semiconj.units_inv_symm_left.eq.symm, h_col, inv_smul_smul]
   refine ⟨a * radicalHom (isIdempotentElem_coordProjector T) (ofAdd (coordProjector T - e')),
@@ -314,9 +322,8 @@ lemma exists_mul_mem_iwasawaSet {O : Subring F} (hO : IsValuationPair O) (T : Fi
       g * h ∈ iwasawaSet (isIdempotentElem_coordProjector T) O := by
   set e : Matrix n n F := g.val * coordProjector T * g⁻¹.val with he
   have h_semiconj : SemiconjBy g.val (coordProjector T) e := by simp [SemiconjBy, he]
-  have h_idem : IsIdempotentElem e := by
-    simp [IsIdempotentElem, he, mul_assoc, ← mul_assoc (coordProjector T),
-      (isIdempotentElem_coordProjector T).eq]
+  have h_idem : IsIdempotentElem e :=
+    isIdempotentElem_of_semiconj_unit (Units.isUnit g) h_semiconj (isIdempotentElem_coordProjector T)
   have h_rank : T.card = e.rank := by
     rw [he, rank_mul_eq_left_of_isUnit_det _ _ (isUnits_det_units g⁻¹),
       rank_mul_eq_right_of_isUnit_det _ _ (isUnits_det_units g), rank_coordProjector]
