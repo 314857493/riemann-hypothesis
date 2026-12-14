@@ -525,6 +525,8 @@ lemma _root_.New.mvPowerSeries_eq_of_forall_line {σ : Type*} [Fintype σ] {S T 
     MvPolynomial.funext fun v ↦ by rw [h_eval, h_eval, h_line]
   rw [← coeff_truncFinset_of_mem S hα, ← coeff_truncFinset_of_mem T hα, h_trunc]
 
+/-- At `z = 0`, the Gaussian exponential factor in `entireTheta` becomes `1`, so `entireTheta f 0`
+reduces to the theta functional `V.θ f`. -/
 lemma entireTheta_zero {ε : n → ℤˣ} {V : Space E n ε} (f : 𝒮 V) : entireTheta f 0 = V.θ f := by
   rw [entireTheta, map_zero, ← theta_apply, realVac, star_zero, zero_dotProduct, neg_zero,
     zero_div, Complex.exp_zero, div_one]
