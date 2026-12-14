@@ -778,13 +778,11 @@ theorem IsSteep.exists_volume_le_mul_norm_integral_dsCoeff [Nonempty n] {B β : 
       (fun _ ↦ hP.exists_conj_inl_eq hw) h_lowers h_induces
   -- The function `laplaceIntegrand` is the integrand of the pairing, and the ball `‖g - 1‖ ≤ 1`
   -- lies in the set whose volume `h_period` bounds.
-  have h_integrand (g : USign ε) : (-l').laplaceIntegrand (-l) j (fun _ ↦ 0 - conj 0) g =
-      l.dsCoeff g * conj (l'.dsCoeff (w * U.inl ε 1 g * w⁻¹ : USign (Sum.elim ε 1))) :=
-    laplaceIntegrand_conjInlHom_eq w hl hl' g
   have h_ball : {g : USign ε | ‖(g : Matrix n n ℂ) - 1‖ ≤ 1} ⊆ Large :=
     ball_subset_conjInlHom_norm_le w (by linarith) hw_norm
   refine ⟨w⁻¹, by rwa [U.norm_inv], ENNReal.toReal_le_of_le_ofReal (by positivity) ?_⟩
-  simpa only [h_integrand, inv_inv] using (measure_mono h_ball).trans h_period
+  simpa only [j, laplaceIntegrand_conjInlHom_eq w hl hl', inv_inv] using
+    (measure_mono h_ball).trans h_period
 
 end New.DiscreteSeries
 
