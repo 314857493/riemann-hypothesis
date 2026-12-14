@@ -332,13 +332,11 @@ lemma lintegral_tsum_polyTerm_lt_top [Nonempty n] (hB : 13 * card n ^ 3 ≤ B)
     ∫⁻ x : G E s, ∑' γ : U V.J, ‖V.polyTerm k φ {R} γ x‖ₑ ∂V.quotMeasure < ∞ := by
   -- The sum over the `γ` with irreducible polynomial is bounded, and `[G]` has finite volume.
   obtain ⟨C, hC⟩ := V.exists_tsum_enorm_irreducibleTerm_le hB φ hk
-  have h_le (γ : U V.J) (x : G E s) :
-      ‖V.polyTerm k φ {R} γ x‖ₑ ≤ ‖V.irreducibleTerm k φ γ x‖ₑ := by
-    by_cases hγ : (γ : Matrix n n E).charpoly = R
-    · simp [kernelTerm, hγ, hR]
-    · simp [kernelTerm, hγ]
+  have h_le (x : G E s) (γ : U V.J) : ‖V.polyTerm k φ {R} γ x‖ₑ ≤ ‖V.irreducibleTerm k φ γ x‖ₑ := by
+    simp only [kernelTerm, eNorm_mul]
+    exact mul_le_mul_left (eNorm_indicator_le_of_subset (Set.singleton_subset_iff.2 hR) _ _) _
   calc _ ≤ ∫⁻ _ : G E s, ENNReal.ofReal C ∂V.quotMeasure :=
-        lintegral_mono fun x ↦ (tsum_le_tsum fun γ ↦ h_le γ x).trans (hC x)
+        lintegral_mono fun x ↦ (tsum_le_tsum (h_le x)).trans (hC x)
     _ < ∞ := lintegral_const_lt_top ofReal_ne_top
 
 /-- Let `φ` be a test function on `G_f`, let `k` be measurable on `G_∞` with
