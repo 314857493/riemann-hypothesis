@@ -863,11 +863,13 @@ lemma exists_isStdMinorFamily_of_isEmpty {Φ J m : Type} [Fintype m] [IsEmpty m]
       simpa [alternant, columnWeight, univ_eq_empty, Subsingleton.elim _ t, single_apply] using
         Function.ne_iff.mp h_ne
 
-/-- The character recursion for bordered standard minor families: if for each exponent `γ`
-interlacing `columnWeight τ h` at the colour of row `y`, `k γ` lowers the weight by `γ`, `I γ`
-satisfies the alternant character identity on the remaining rows `{a : m // a ≠ y}`, and `lift γ`
-adds `x y ^ |γ|` to the entry product, then the combined sigma family satisfies the alternant
-character identity on `m`. -/
+/-- The character identity passes from the families `I γ` on the other rows to the bordered family.
+The branching rule `alternant_succ` at the row `y` writes the alternant of `columnWeight τ h` as
+`± ∏ (x a - x y)` times the sum, over the `γ` interlacing it, of `x y ^ |γ|` times the alternant
+of the weight lowered by `γ` in the other rows; for the zero weight only `γ = 0` occurs. The
+lowered weight is that of `k γ` (`h_weight`), and `lift γ` multiplies the product over the entries
+by `x y ^ |γ|` (`h_monomial`). So the identity for `I γ` (`h_char`) gives the two sides term by
+term in `γ`. -/
 private lemma character_bordering_sigma {Φ J m : Type} [Fintype m] [DecidableEq m] [Fintype J]
     [Subsingleton Φ] {c : m → Φ} {τ : J → Φ} {h : J → ℕ} (y : m)
     {k : interlacing ((columnWeight τ h).curry (c y)) → J → ℕ}
