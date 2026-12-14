@@ -426,8 +426,8 @@ lemma mem_localLevel_placesAbove_image {V : Set (FinPlace E')} {g : Gf E' n} :
 
 /-- Suppose the places in `V` lie over distinct places of `E`. If `u.comap g` belongs to `V` and
 has trivial stabilizer, then `g` is the unique automorphism taking `u` into `V` by pullback. -/
-private lemma comap_mem_iff_eq_of_free {E E' : Type _} [Field E] [NumberField E] [Field E']
-    [NumberField E'] [Algebra E E'] {V : Set (FinPlace E')} (hV_inj : InjOn (FinPlace.below E) V)
+private lemma comap_mem_iff_eq_of_free {E E' : Type _} [Field E] [Field E'] [Algebra E E']
+    {V : Set (FinPlace E')} (hV_inj : InjOn (FinPlace.below E) V)
     {u : FinPlace E'} {g d : Gal(E'/E)} (hg : u.comap g ∈ V)
     (h_free : let v : FinPlace E' := u.comap g
               ∀ σ ≠ (1 : Gal(E'/E)), v.comap σ ≠ v) :
