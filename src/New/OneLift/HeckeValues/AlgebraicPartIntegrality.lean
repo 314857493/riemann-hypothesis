@@ -150,7 +150,7 @@ lemma smul_kernelForm_apply (g : Gf D.E Unit) (h : Gf D.E n) :
       sum_mulVec, rep_apply_apply]
   -- the two scales of `pointKernel` come out of the datum and of the jets as powers
   simp [X, form_eq, smul_sum, kernelValue, pointDatum, boxes_eq, smul_smul, smul_mulVec,
-    schurJet_jetSeries_eq_smul (isLiftWeight _) (_ * _)]
+    schurJet_jetSeries_eq_smul (isLiftWeight _).1 (_ * _)]
 
 /-- Let `p = (ν, z)` be a critical pair with `z ≥ 2`, let `n` have `2 z` elements (hypothesis `H`),
 and let `ϑ` be a tame character. The form `trivialLift H ϑ` is the normalised theta lift of `ν ϑ`
