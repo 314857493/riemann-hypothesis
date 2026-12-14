@@ -333,7 +333,7 @@ open Matrix Finset Set.powersetCard ComplexOrder
 
 namespace New
 
-variable {R I : Type} [CommRing R] {k : ℕ}
+variable {R I : Type*} [CommRing R] {k : ℕ}
 
 /-- The elements of a set of `k` indices (`S : Set.powersetCard I k`) in increasing order. -/
 abbrev enumSubset [LinearOrder I] (S : Set.powersetCard I k) : Fin k → I := ofFinEmbEquiv.symm S
