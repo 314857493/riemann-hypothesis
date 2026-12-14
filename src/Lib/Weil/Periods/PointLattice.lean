@@ -52,9 +52,9 @@ section
 
 variable {E ι : Type} [Field E] [CMType E]
 
-/-- An inclusion `c • A ≤ B` of lattices of finite adelic vectors can be checked on the vectors of
-`A`. -/
-lemma smul_le_iff_forall {c : 𝔸f E} {A B : Submodule (Ô E) (ι → 𝔸f E)} :
+/-- An inclusion `c • A ≤ B` of submodules over a subring can be checked on the vectors of `A`. -/
+lemma smul_le_iff_forall {R : Type} [CommRing R] {O : Subring R} {ι : Type}
+    {c : R} {A B : Submodule O (ι → R)} :
     c • A ≤ B ↔ ∀ y ∈ A, c • y ∈ B :=
   Submodule.map_le_iff_le_comap
 
