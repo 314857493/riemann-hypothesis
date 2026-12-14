@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
 import TauCeti.Analysis.HeisenbergModel.Fock.PolynomialVector
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 public import Mathlib.RingTheory.MvPolynomial.IrreducibleQuadratic
@@ -182,8 +183,9 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ} (u : USi
 attribute [simp] conjTranspose_signMatrix
 
 omit [Fintype ι] in
+/-- Both sides are diagonal matrices with `+1` where `ε i = 1` and `-1` where `ε i = -1`, splitting
+the sign matrix into its positive and negative orthogonal projections. -/
 theorem signMatrix_eq_posProj_sub : signMatrix ε = posProj ε - (1 - posProj ε) := by
-  -- Both sides are diagonal; compare the entries where εᵢ = 1 and where εᵢ = -1.
   rw [signMatrix, posProj, ← diagonal_one, diagonal_sub, diagonal_sub]
   congr 1
   funext i
@@ -252,7 +254,9 @@ lemma beta_mul_realVac (x y : ι → ℂ) :
     TauCeti.Fock.holomorphicCoord_apply, dotProduct, Pi.star_apply, Complex.star_def] using
     TauCeti.Fock.heisenbergDatum_mul_gaussian (ε := ε) x y
 
-private theorem measure_eq_normalizedVolume (ι : Type*) [Fintype ι] :
+/-- Both Fock models divide Lebesgue measure by `π ^ card ι`, so changing models introduces
+no extra factor in the integral. -/
+theorem measure_eq_normalizedVolume (ι : Type*) [Fintype ι] :
     TauCeti.Fock.measure ι = normalizedVolume ι := by
   rw [TauCeti.Fock.measure_def, normalizedVolume, ← Measure.coe_nnreal_smul,
     ← ENNReal.ofReal_coe_nnreal]

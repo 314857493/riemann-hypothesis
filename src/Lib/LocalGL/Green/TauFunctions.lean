@@ -450,16 +450,17 @@ private lemma count_aroots_eq_ite {S : k[X]} (hP : Irreducible P) (hm : P.Monic)
   simp [h_mem_iff]
 
 /-- Pairing the cuspidal function `greenCuspidal k η` with the product `B.mulMoebius * constOne`
-obeys the Leibniz rule: it is the mean of `B` over the units of `L` times the rank `0` pairing of
-`constOne` with itself, plus the rank `0` pairing of `B.mulMoebius` with `constOne`. -/
+obeys the Leibniz rule. It is a character-weighted mean over the units of `L`, plus a correction
+proportional to the value of `B` on the zero space, where the Möbius function is one. -/
 private lemma rankInner_greenCuspidal_mulMoebius_one {L : Type*} [Field L] [Algebra k L]
     [Finite L] [Algebra L K] [IsScalarTower k L K] (η : MulChar K ℂ) (B : Hall k) :
     rankInner (finrank k L) (greenCuspidal k η) (B.mulMoebius * constOne) =
-      finMean (fun z : Lˣ ↦ conj (η (algebraMap L K z)) * B (simClassOf (mulLeft k z.val))) *
-        rankInner 0 (constOne : Hall k) constOne +
-      rankInner 0 constOne B.mulMoebius * rankInner (finrank k L) (greenCuspidal k η) constOne := by
+      finMean (fun z : Lˣ ↦ conj (η (algebraMap L K z)) * B (simClassOf (mulLeft k z.val))) +
+      B (simClassOf (0 : End k (Fin 0 → k))) *
+        rankInner (finrank k L) (greenCuspidal k η) constOne := by
   simp [rankInner_mul_of_isCuspidal (isCuspidal_greenCuspidal η) finrank_pos.ne',
-    rankInner_greenCuspidal_mulMoebius η (IsScalarTower.toAlgHom k L K)]
+    rankInner_greenCuspidal_mulMoebius η (IsScalarTower.toAlgHom k L K), rankInner_zero_constOne,
+    mulMoebius.eq_unfold]
 
 open scoped Classical in
 /-- Let `T` be a faithful multiplicative character of the algebraically closed field `K ⊇ k`
@@ -507,9 +508,8 @@ private lemma rankInner_greenTau_eq_ite_of_roots {L : Type*} [Field L] [Finite L
     have h_sign : (-1 : ℂ) ^ finrank k L * (-1) ^ finrank k L = 1 := by simp [← mul_pow]
     simp [hS_deg, ← natCard_eq_pow_finrank, rankInner, θ, greenCuspidal, ← mul_assoc,
       mul_right_comm ((-1 : ℂ) ^ finrank k L) _ ((-1 : ℂ) ^ finrank k L), h_sign]
-  have h_second : rankInner 0 constOne (brauerLift k (θ ξ)).mulMoebius = 0 := by
-    simp [mulMoebius, brauerLift, rankInner, charpoly_monic, eq_one_of_monic_natDegree_zero,
-      charpoly_natDegree]
+  have h_second : brauerLift k (θ ξ) (simClassOf (0 : End k (Fin 0 → k))) = 0 := by
+    simp [brauerLift, eq_one_of_monic_natDegree_zero]
   -- the mean counts the `i < deg S` with `j χ = j ξ ^ q ^ i`: the roots of `S` equal to `j χ`
   have h_first :
       finMean (fun z : Lˣ ↦ conj (θ χ (algebraMap L K z)) *
@@ -518,9 +518,8 @@ private lemma rankInner_greenTau_eq_ite_of_roots {L : Type*} [Field L] [Finite L
     simp [h_eigen, aroots_eq_frobenius_orbit hS hξ, hS_deg, h_orth, brauerLift, j, θ, mul_sum,
       ← range_val, finMean_sum, ← ξ.pow_apply_coe, count_map, thetaChar_charName,
       Finset.card_def, Finset.filter_val]
-  have h_rank_zero : rankInner 0 (constOne : Hall k) constOne = 1 := by simp [rankInner]
   rw [h_left, rankInner_greenCuspidal_mulMoebius_one (L := L) (θ χ), h_first, h_second,
-    h_rank_zero, mul_one, zero_mul, add_zero]
+    zero_mul, add_zero]
 
 open scoped Classical in
 /-- Let `L` be a finite extension of `k` embedded in `K`, and let `χ` be a nontrivial multiplicative
@@ -542,11 +541,9 @@ private lemma rankInner_greenCuspidal_constOne_eq_zero {L : Type*} [Field L] [Fi
           (constOne : Hall k) (simClassOf (mulLeft k z.val))) = 0 := by
     -- the mean of `conj θ` over `Lˣ` is that of `conj χ`
     simpa [θ, thetaChar_charName] using h_mean
-  have h_rank_zero : rankInner 0 (constOne : Hall k) (constOne : Hall k).mulMoebius = 1 := by
-    simp [mulMoebius.eq_unfold, moebius_eq_one_of_dim_eq_zero, rankInner]
   have h_pair := rankInner_greenCuspidal_mulMoebius_one (L := L) θ (constOne : Hall k)
-  rw [h_left, h_first, h_rank_zero, zero_mul, zero_add, one_mul] at h_pair
-  exact h_pair.symm
+  rw [h_left, h_first, zero_add] at h_pair
+  simpa using h_pair.symm
 
 open scoped Classical in
 /-- Let `T` be a faithful multiplicative character of the algebraically closed field `K ⊇ k`

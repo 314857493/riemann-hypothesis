@@ -186,6 +186,10 @@ lemma star_mem_placesAbove : star u ∈ placesAbove E' S ↔ u ∈ placesAbove E
   simp only [placesAbove, Set.mem_preimage, below_star, Set.conjClosure, Set.mem_union, star_star]
   exact or_comm
 
+/-- Conjugation preserves the support of the idempotent above `S`. -/
+lemma star_idem_placesAbove : star (idem (placesAbove E' S)) = idem (placesAbove E' S) := by
+  simp [star_idem, Set.preimage]
+
 /-- An invertible matrix over the completion at `w` is integral with integral inverse exactly when
 its image at a place `u` above `w` is, under `locMap f h` with `h : u.comap f = w` (`v.integer`: the
 valuation ring of `Valued.v`). -/

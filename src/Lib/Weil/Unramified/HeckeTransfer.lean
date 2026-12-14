@@ -113,10 +113,11 @@ lemma CharUnramifiedAt.apply_locFullIdele {χ : HeckeChar E} (h : CharUnramified
   simpa [HeckeChar.atUniformizer, HeckeChar.finPart, locFullIdele, h_locIdele]
     using congrArg Units.val (h.apply_locIdele_eq_zpow x)
 
-omit [DecidableEq n] in
 /-- If the `i`-th term is the sum of `y U` over the subspaces `U` of 𝔽_w^n of dimension `i`, then
 the sum `New.heckePolyEval` is the sum of `heckePolyCoeff X U • y U` over all subspaces. -/
-lemma heckePolyEval_sum_finrank_eq (y : Submodule (ResField w) (n → ResField w) → W) (X : ℂ) :
+lemma heckePolyEval_sum_finrank_eq {E n W : Type} [Field E] [NumberField E] [Fintype n]
+    {w : FinPlace E} [AddCommGroup W] [Module ℂ W]
+    (y : Submodule (ResField w) (n → ResField w) → W) (X : ℂ) :
     heckePolyEval n w (fun i : ℕ ↦ ∑ U ∈ {U : Submodule (ResField w) (n → ResField w) |
         Module.finrank (ResField w) U = i}, y U) X =
       ∑ U : Submodule (ResField w) (n → ResField w), heckePolyCoeff X U • y U := by
@@ -196,7 +197,8 @@ columns indexed by `ι₂`, `c : ℂ`, and `γ_U = basicCosetRep U`. The sum ove
 `𝔽_w^ι₂` of `heckePolyCoeff X U * c ^ dim U` times the indicator that `y γ_U⁻¹` is integral is
 `qPochhammer q (card ι₂ - r) (X * c)` times the indicator that `y` is integral, where `r` is the
 rank of `y` modulo `w`. -/
-private lemma sum_heckePolyCoeff_mul_ite_integral_eq {ι₁ ι₂ : Type} [Fintype ι₂] [DecidableEq ι₂]
+private lemma sum_heckePolyCoeff_mul_ite_integral_eq {E : Type} [Field E] [NumberField E]
+    {w : FinPlace E} {ι₁ ι₂ : Type} [Fintype ι₂] [DecidableEq ι₂]
     (X c : ℂ) (y : Matrix ι₁ ι₂ (LocField w)) :
     ∑ U : Submodule (ResField w) (ι₂ → ResField w),
         heckePolyCoeff X U * (c ^ Module.finrank (ResField w) U *
@@ -212,16 +214,14 @@ private lemma sum_heckePolyCoeff_mul_ite_integral_eq {ι₁ ι₂ : Type} [Finty
       heckePolyCoeff (X * c) U =
         qPochhammer w.q (card ι₂ - (y.map residueOrZero).rank) (X * c) := by
     rw [q_binomial_submodule, card_ResField, ← finrank_ker_mulVecLin]
-  conv_rhs => rw [← mul_boole]
+  rw [← h_binom, sum_filter, ite_sum_zero]
   simp only [h_integral, ← mul_assoc, heckePolyCoeff_mul_pow]
-  by_cases hy : ∀ (i : ι₁) (j : ι₂), v (y i j) ≤ 1
-  · simp only [← h_binom, sum_filter, ite_eq_left hy, and_iff_right hy, mul_one, mul_boole]
-  · simp [hy]
+  simp only [mul_boole, ← ite_and]
 
-omit [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] in
 /-- An adelic matrix lies in the box of vectors integral at w if and only if its component at w has
 integral entries. -/
-lemma matrixToVec_mem_integralBox_singleton (y : Matrix m n (𝔸f E)) :
+lemma matrixToVec_mem_integralBox_singleton {E n m : Type} [Field E] [NumberField E]
+    {w : FinPlace E} (y : Matrix m n (𝔸f E)) :
     matrixToVec y ∈ integralBox (m × n) {w} ↔ ∀ (i : m) (j : n), v (y.map (evalAt w) i j) ≤ 1 := by
   simp [mem_integralBox, idem_mul_mem_Ô, matrixToVec, evalAt_apply]
 

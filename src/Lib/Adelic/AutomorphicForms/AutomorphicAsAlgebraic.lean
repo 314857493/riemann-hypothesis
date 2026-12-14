@@ -76,9 +76,10 @@ lemma isStd_signedSpace [HasEnoughRootsOfUnity E 5040] (hs : s = 1) : (signedSpa
   signs_eq_one := hs
   point_eq_one := by aesop
 
-/-- The matrix `conjWeylMatrix κ e x` depends continuously on the archimedean point `x`. -/
-lemma continuous_conjWeylMatrix (κ : InfinitePlace E → ℕ → ℕ) (e : InfinitePlace E → ℤ)
-    (s : n → ℤˣ) : Continuous fun x : GInf E s ↦ conjWeylMatrix κ e x :=
+/-- The matrix `conjWeylMatrix κ e x` depends continuously on the family of unitary matrices `x`. -/
+lemma continuous_conjWeylMatrix {Φ n : Type} [Fintype Φ] [DecidableEq Φ] [Fintype n]
+    [DecidableEq n] (κ : Φ → ℕ → ℕ) (e : Φ → ℤ) (s : n → ℤˣ) :
+    Continuous fun x : Φ → USign s ↦ conjWeylMatrix κ e x :=
   continuous_iff_continuousAt.2 fun _ ↦
     Matrix.tendsto_iff_forall_tendsto_mulVec.2 fun v ↦ (continuous_conjWeylRep v).continuousAt
 
