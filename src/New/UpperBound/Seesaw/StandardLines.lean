@@ -145,7 +145,8 @@ lemma Seesaw.IsSplitSquarefree.algebraMap_mem_Ô (hπ : IsSplitSquarefree P N π
 
 /-- If `v (y w) = v ((z * u.val) w)` at a place `w` for an idele unit `u`, then the valuation
 factors of `u` and `u⁻¹` cancel in `r * ((p * u)⁻¹ * (y * t))`. -/
-private lemma val_mul_inv_mul_cancel {w : FinPlace E} {p u : (𝔸f E)ˣ} {r y z t : 𝔸f E}
+private lemma val_mul_inv_mul_cancel {E : Type} [Field E] [NumberField E] {w : FinPlace E}
+    {p u : (𝔸f E)ˣ} {r y z t : 𝔸f E}
     (hy : v (y w) = v ((z * u.val) w)) :
     v ((r * ((p * u)⁻¹.val * (y * t))) w) = v ((r * z * (p⁻¹.val * t)) w) := by
   simp only [FiniteAdeleRing.mul_apply, map_mul, hy, idele_inv_apply_and_ne_zero,

@@ -581,14 +581,13 @@ lemma reciprocity_mod_ell {a : ℕ} (ha : l.Coprime a) (ha_one : a ≡ 1 [MOD N]
     AddCommGroup.zmodModule (by simp [mem_span_singleton, smul_comm, hκ_tors])
   let b := Module.finBasis (ZMod l) (O ∙ κ τ)
   choose σ hσ using cyclotomicCharMod_surjective (N * l)
-  -- Extend the coordinates, read in `μ_l`, to `M`; by Hilbert 90 `L i ∘ κ` is a coboundary.
+  -- Extend by divisibility, then apply Hilbert 90 to `L i ∘ κ`.
   let μ : ZMod l →+ DiscreteUnits Ω := (rootPowHom Ω l).val
   have extend i : ∃ L : M →+ DiscreteUnits Ω, ∀ y hy, L y = μ (b.repr ⟨y, hy⟩ i) := by
-    simpa [DFunLike.ext_iff] using
-      exists_extend (O ∙ κ τ).subtype.toAddMonoidHom (μ.comp (b.coord i)) (by aesop_cat)
+    simpa [DFunLike.ext_iff] using (Module.Baer.of_divisible _).extension_property_addMonoidHom
+      (O ∙ κ τ).subtype.toAddMonoidHom Subtype.val_injective (μ.comp (b.coord i))
   choose L hL using extend
-  have kummer i :
-      ∃ r : DiscreteUnits Ω, ∀ g : cycloGalGroup (N * l), L i (κ g) = galUnitsRep g r - r :=
+  have kummer i : ∃ r, ∀ g : cycloGalGroup (N * l), L i (κ g) = galUnitsRep g r - r :=
     exists_apply_eq_galUnitsRep_sub hκ hκ_tors (L i)
   choose r hr using kummer
   have reciprocity i : ∃ m : (ZMod (N * l))ˣ → ℤ,

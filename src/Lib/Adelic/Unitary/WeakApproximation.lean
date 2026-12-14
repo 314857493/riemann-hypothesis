@@ -341,7 +341,8 @@ lemma eventually_tendsto_cayleyMap (g : G E s) (e : 𝔸 E) {K : Type*} [NormedF
 /-- For a finite set `T` of finite places, multiplying a finite adele `y` by the idempotent
 `idem T` (component `1` on `T` and `0` elsewhere) gives the sum over `w ∈ T` of the adeles
 `singleAdele w (evalAt w y)` with component `evalAt w y = y w` at `w` and `0` elsewhere. -/
-lemma _root_.New.idem_mul_eq_sum_singleAdele {T : Set (FinPlace E)} (hT : T.Finite) (y : 𝔸f E) :
+lemma _root_.New.idem_mul_eq_sum_singleAdele {E : Type*} [Field E] [NumberField E]
+    {T : Set (FinPlace E)} (hT : T.Finite) (y : 𝔸f E) :
     idem T * y = ∑ w ∈ hT.toFinset, singleAdele w (evalAt w y) := by
   classical
   refine DFunLike.ext _ _ fun u ↦ ?_

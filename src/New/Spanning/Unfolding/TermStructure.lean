@@ -634,17 +634,14 @@ theorem commonIsotropic_besselU_mul :
     rw [mem_commonIsotropic_iff, mem_commonIsotropic_iff, mem_isotropicSpan_coe,
       mem_isotropicSpan_coe, h_inv, mulVec_mem_isotropicSpan_one_iff (inv_mem hu),
       mulVec_mem_isotropicSpan_one_iff (inv_mem hu')]
-  refine h_mem.trans ⟨fun h ↦ ⟨_, h, by simp [mat]⟩, ?_⟩
-  rintro ⟨t, ht, rfl⟩
-  simpa [mat] using ht
+  exact h_mem.trans (Submodule.mem_map_equiv _ (e := u.val.toLin.toLinearEquiv)).symm
 
 /-- The rank of `I_γ = A ∩ γ A`, where `A = ⟨e_1, …, e_ϱ⟩`, does not change when `γ` is multiplied
 on either side by elements of the unipotent group `U₀`. -/
 theorem finrank_commonIsotropic_besselU_mul :
     finrank E (commonIsotropic (u * γ * u')) = finrank E (commonIsotropic γ) := by
   rw [commonIsotropic_besselU_mul hu hu']
-  exact (Submodule.equivMapOfInjective _
-    (mulVec_injective_of_isUnit (u : GL 𝔰.BesselIndex E).isUnit) _).finrank_eq.symm
+  exact u.val.toLin.toLinearEquiv.finrank_map_eq _
 
 /-- The function `ψ_U = S.unipotentChar` on the finite adelic group is multiplicative on the images
 under `S.ratToFin` of the rational points of the unipotent group `U₀ = besselU`. -/

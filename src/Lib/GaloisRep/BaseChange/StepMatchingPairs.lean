@@ -49,21 +49,21 @@ section
 
 open Matrix
 
-private lemma map_evalAt_cutGL_val {E' n : Type _} [Field E'] [CMType E'] [Fintype n]
+private lemma map_evalAt_cutGL_val {E' n : Type _} [Field E'] [NumberField E'] [Fintype n]
     [DecidableEq n] (S : Set (FinPlace E')) (M : GL n (𝔸f E')) (u : FinPlace E')
     [Decidable (u ∈ S)] :
     (cutGL (idem_mul_self S) M).val.map (evalAt u) =
       if u ∈ S then M.val.map (evalAt u) else 1 := by
   simpa [apply_ite] using congrArg Units.val (map_evalAt_cutGL u S M)
 
-private lemma map_evalAt_idem_smul {E' n : Type _} [Field E'] [CMType E']
+private lemma map_evalAt_idem_smul {E' n : Type _} [Field E'] [NumberField E']
     (S : Set (FinPlace E')) (M : Matrix n n (𝔸f E')) (u : FinPlace E')
     [Decidable (u ∈ S)] :
     (idem S • M).map (evalAt u) = if u ∈ S then M.map (evalAt u) else 0 := by
   ext i j
   by_cases hu : u ∈ S <;> simp [hu]
 
-private lemma map_evalAt_one_add_idem_sub {E' n : Type _} [Field E'] [CMType E']
+private lemma map_evalAt_one_add_idem_sub {E' n : Type _} [Field E'] [NumberField E']
     [DecidableEq n] (S : Set (FinPlace E')) (M : Matrix n n (𝔸f E')) (u : FinPlace E')
     [Decidable (u ∈ S)] :
     (1 + idem S • (M - 1)).map (evalAt u) = if u ∈ S then M.map (evalAt u) else 1 := by
