@@ -253,7 +253,8 @@ for every prime `p`. -/
 lemma norm_resolutionForms_le_one {w : J → D.E} {c : J → ℕ}
     (hw : IsTightFrame w c D.M) (i : J) (x : D.Φ × Unit) :
     ‖(P.resolutionForms D.towerExp w i x : ℂ_[p])‖ ≤ 1 :=
-  Parameters.norm_periodFactor_mul_conj_le_one (hw.finiteImage_mem i) x.1
+  Parameters.norm_periodFactor_mul_conj_le_one x.1
+    (norm_adeleExtension_le_one _ (hw.finiteImage_mem i))
 
 end Data
 

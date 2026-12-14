@@ -282,14 +282,13 @@ lemma norm_iota_periodFactor (τ : P.Φ s) :
   rw [periodFactor, map_div₀, norm_div, norm_iota_chowlaSelbergUnit, div_one,
     norm_iota_vacuumRoot τ]
 
-/-- For `y` in `𝔞₀` (that is, `α⁻¹ y` is an integral adele) the coefficients
-`periodFactor * conj (τ y)` of the linear form `z ↦ periodFactor * y† z` are integral at the
-`p`-adic place `ιₚ` of `ℂ`. -/
-lemma norm_periodFactor_mul_conj_le_one {y : P.E s} (hy : finiteImage id y ∈ Ô (P.E s))
-    (τ : P.Φ s) : ‖ιₚ (P.periodFactor s * conj (Φ τ y))‖ ≤ 1 := by
+/-- If the finite image of `y` is integral at the place induced by `weightEmbedding ιₚ τ`,
+then the corresponding coefficient `periodFactor * conj (τ y)` has norm at most one. -/
+lemma norm_periodFactor_mul_conj_le_one {y : P.E s} (τ : P.Φ s)
+    (hy : ‖adeleExtension (weightEmbedding ιₚ τ) (finiteImage id y)‖ ≤ 1) :
+    ‖ιₚ (P.periodFactor s * conj (Φ τ y))‖ ≤ 1 := by
   -- The left side is the absolute value of `α⁻¹ y` at the place of `weightEmbedding ιₚ τ`.
-  simpa [finiteImage_id_eq_inv_alpha_mul, norm_iota_periodFactor τ, starRingEnd_apply y] using
-    norm_adeleExtension_le_one (weightEmbedding ιₚ τ) hy
+  simpa [finiteImage_id_eq_inv_alpha_mul, norm_iota_periodFactor τ, starRingEnd_apply y] using hy
 
 variable (P s) in
 /-- If the prime `p` does not divide `q₁ = P.q₁ s`, the order of the roots of unity that generate
