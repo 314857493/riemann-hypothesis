@@ -66,23 +66,12 @@ def RealPlace.frameX₀Part : Matrix 𝔰.κ (Fin (𝔰.ϱ + 1)) ℂ :=
 `J₁ w = w`. -/
 lemma RealPlace.J₁_mulVec_eq_self {w : 𝔰.BesselIndex → ℂ}
     (hw : ((1 - 𝔰.J₁) * 𝔰.frameCols)ᴴ *ᵥ w = 0) : 𝔰.J₁ *ᵥ w = w := by
-  -- The columns of `(1 - J₁) * frameCols` give `w (e_a) = w (e*_a)` and `w z = 0`.
-  -- `J₁` swaps `e_a` with `e*_a` and sends `z` to `-z`.
-  ext a
-  have h0 := congr_fun hw
-  obtain a | (a | a) | a := a
-  · have h := h0 a.castSucc
-    simp [inclMatrix, dotProduct, mulVec, Matrix.mul_apply, J₁_eq, Matrix.one_apply,
-      eStar] at h ⊢
-    exact (add_neg_eq_zero.mp h).symm
-  · simp [inclMatrix, dotProduct, mulVec, Matrix.mul_apply, J₁_eq, Matrix.one_apply]
-  · have h := h0 (Fin.last _)
-    simp [inclMatrix, dotProduct, mulVec, Matrix.mul_apply, J₁_eq, Matrix.one_apply] at h ⊢
-    simp [h]
-  · have h := h0 a.castSucc
-    simp [inclMatrix, dotProduct, mulVec, Matrix.mul_apply, J₁_eq, Matrix.one_apply,
-      eStar] at h ⊢
-    exact add_neg_eq_zero.mp h
+  -- Read off the two coordinate conditions at the paired columns and at the last column.
+  rw [mul_inclMatrix] at hw
+  refine Floors.J₁_mulVec_eq_self_of_apply_eq (fun a ↦ ?_) ?_
+  · simpa [mulVec_eq_sum, splitGram, Matrix.one_apply, ← sub_eq_add_neg, sub_eq_zero] using
+      congrFun hw a.castSucc
+  · simpa [mulVec_eq_sum, splitGram, middleGram, Matrix.one_apply] using congrFun hw (Fin.last _)
 
 /-- The hermitian form `J₁` on the combination `frameCols *ᵥ x` of the frame vectors equals
 `-‖x top‖ ^ 2`, where `x top` is the coefficient of `z`. -/
