@@ -402,7 +402,7 @@ lemma exists_galConjugate_of_g₂_g₃ (L : PeriodPair) (hg₂ : L.g₂ = σ C.g
   -- Conjugating the endomorphisms `a ∈ quadInt d` of `C`, which `σ` fixes, supplies the rest.
   have h_end {a : ℂ} (ha : a ∈ quadInt d) :
       (∀ l ∈ D.Λ, a * l ∈ D.Λ) ∧ (a * D.t ∈ D.Λ → a * C.t ∈ C.Λ) := by
-    obtain ⟨N, hN⟩ := exists_isIsogeny_of_mul_mem_lattice (C.mul_mem_of_quadInt ha)
+    obtain ⟨N, hN⟩ := C.exists_isIsogeny_of_mem_quadInt ha
     have hσ := map_eq_self_of_mem_quadInt σ ha
     exact ⟨fun l hl ↦ hσ ▸ conj_isogeny_mul_mem_lattice σ rfl rfl hN hl,
       fun h ↦ mul_t_mem_of_conj_isogeny_mul_t_mem σ rfl rfl hN (hσ.symm ▸ h)⟩
@@ -525,11 +525,11 @@ lemma thetaQuotient_eq_one (hD : D.a₁ = σ C.a₁) : thetaQuotient C σ D = 1 
   have hω_mem : ω ∈ quadInt d := quadGen_mem_quadInt
   have hω_norm : 1 < ‖ω‖ := one_lt_norm_quadGen
   have hω_ne : ω ≠ 0 := norm_pos_iff.1 (one_pos.trans hω_norm)
-  obtain ⟨N, hN⟩ := exists_isIsogeny_of_mul_mem_lattice (C.mul_mem_of_quadInt hω_mem)
+  obtain ⟨N, hN⟩ := C.exists_isIsogeny_of_mem_quadInt hω_mem
   have h_norm : ω * star ω = N := hN.mul_conj_eq
   have h_rescale : rescale ω (thetaQuotient C σ D - 1) = thetaQuotient C σ D ^ N - 1 := by
     have h_isog : D.IsIsogeny D.periodPair (σ ω) N := by
-      simpa [hω_mem] using ⟨D.mul_mem_of_quadInt hω_mem, by simp [← h_norm]⟩
+      simpa [hω_mem] using D.isIsogeny_of_mem_quadInt hω_mem (by simp [← h_norm])
     simpa [hω_mem] using rescale_thetaQuotient_of_conj_isogeny σ hD hD hN h_isog
   -- The coefficients of `X ^ n` are `ω ^ n * W 0` and `W 0 * N`, as `q` has constant term 1.
   have h_pow : ω ^ n = ω * star ω :=
@@ -641,7 +641,7 @@ lemma exists_forall_apply_mul_eq_pow_mul {u u' μ : ℂ} (ha : a ∈ quadInt d)
       ∃ g ∈ C.sections m, taylorAtZero g = taylorVia σ f ∧ g u = μ ^ m * σ (f u')) :
     ∃ N : ℕ, ∀ {m : ℕ} {f g : ℂ → ℂ}, f ∈ D.sections m → taylorAtZero g = taylorVia σ f →
       Differentiable ℂ g → g (a * u) = μ ^ (m * N) * σ (f (a * u')) := by
-  obtain ⟨N, hN⟩ := exists_isIsogeny_of_mul_mem_lattice (D.mul_mem_of_quadInt ha)
+  obtain ⟨N, hN⟩ := D.exists_isIsogeny_of_mem_quadInt ha
   refine ⟨N, fun {m f g} hf hfg _ ↦ ?_⟩
   -- Transport `f (a z)`; by uniqueness of Taylor series the result is `g (a z)`.
   obtain ⟨G, hG, hG_ser, hG_val⟩ := transport (D.comp_mul_mem_sections hN hf)

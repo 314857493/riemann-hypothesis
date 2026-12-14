@@ -156,7 +156,7 @@ lemma exists_rescale_theta_eq_pow_mul_aeval (hp : chiK d p ≠ 1) :
         taylorVia ιₚ C.θ ^ primeNorm d p * R.aeval (taylorVia ιₚ C.translatedX) := by
   -- `θ(π z)` is an even section of degree `q`, bounded by the `q`-th power of the naive height.
   have h_isog : C.IsIsogeny C.periodPair (piPrime d p) (primeNorm d p) :=
-    ⟨C.mul_mem_of_quadInt (piPrime_mem_quadInt d), by rw [piPrime_mul_conj d hp]⟩
+    C.isIsogeny_of_mem_quadInt (piPrime_mem_quadInt d) (piPrime_mul_conj d hp)
   let f : ℂ → ℂ := fun z ↦ C.θ (piPrime d p * z)
   obtain ⟨R, hR⟩ : ∃ R : Polynomial ℂ, C.IsIntegralEvenExpansion (primeNorm d p) f R := by
     simpa only [f, one_mul] using
