@@ -598,7 +598,7 @@ private lemma union_conjClosure_range_subset {J : Type} [LinearOrder J] (A : Set
 vanishes on the tame generators of all places strictly before `j` is unramified at those earlier
 places, so it belongs to the even classes ramified only from `j` onward. -/
 private lemma TriangleEntry.mem_evenClasses_Ici_of_tame_eq_zero {ν e : ℕ}
-    {J : Type} [Fintype J] [LinearOrder J] {f : J → TriangleEntry ℓ E ν}
+    {J : Type} [LinearOrder J] {f : J → TriangleEntry ℓ E ν}
     {O : CoeffRing ℓ} {j : J} {z : Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)}
     (hz : z ∈ evenClasses O (Set.range fun i : J ↦ (f i).frobeniusDatum.place) ν e)
     (hz_tame : ∀ i : J, i < j → z (f i).frobeniusDatum.isPlaceOver.tameGenerator = 0) :

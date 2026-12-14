@@ -466,10 +466,10 @@ private lemma coprime_sum_add_mul {N n : ℕ} (hN_ne : N ≠ 0)
   have hp_M : p ∣ M ⟨p, hp_mem⟩ := (ZMod.natCast_eq_zero_iff _ p).1 (h_eval.symm.trans h_zero)
   exact (hM_primes ⟨p, hp_mem⟩ p hp_mem).1 hp_M rfl
 
-/-- Let `n = (d + 1) / 4`. If `M ≤ N`, `ℓ ≤ N`, `z < N` and `n z² + z + 1 = N e`, then
+/-- Let `n = (d + 1) / 4`. If `M ≤ N`, `ℓ ≤ N`, `z < N` and `N e ≤ n z² + z + 1`, then
 `N + M (1 + 2 n (z + ℓ M e)) ≤ d ^ 6 N ^ 5`. -/
 private lemma add_mul_le_pow_six_mul_pow_five {N M ℓ z e : ℕ} (hM : M ≤ N)
-    (hℓ_le : ℓ ≤ N) (hz_lt : z < N) (he_eq : (P.d + 1) / 4 * z ^ 2 + z + 1 = N * e) :
+    (hℓ_le : ℓ ≤ N) (hz_lt : z < N) (he_le : N * e ≤ (P.d + 1) / 4 * z ^ 2 + z + 1) :
     N + M * (1 + 2 * ((P.d + 1) / 4) * (z + ℓ * (M * e))) ≤ P.d ^ 6 * N ^ 5 := by
   have hN_pos : 0 < N := (Nat.zero_le z).trans_lt hz_lt
   set n : ℕ := (P.d + 1) / 4
@@ -480,7 +480,7 @@ private lemma add_mul_le_pow_six_mul_pow_five {N M ℓ z e : ℕ} (hM : M ≤ N)
   have hz_le : z ≤ N := hz_lt.le
   have h_inner1 : M * e ≤ (P.d + 2) * N ^ 2 := calc
     M * e ≤ N * e := Nat.mul_le_mul_right e hM
-    _ = n * z ^ 2 + z + 1 := he_eq.symm
+    _ ≤ n * z ^ 2 + z + 1 := he_le
     _ ≤ P.d * N ^ 2 + N ^ 2 + N ^ 2 := by
       have h_sq : N ≤ N ^ 2 := Nat.le_self_pow (by decide) N
       gcongr <;> omega
@@ -519,10 +519,10 @@ private lemma add_mul_le_pow_six_mul_pow_five {N M ℓ z e : ℕ} (hM : M ≤ N)
     _ ≤ P.d ^ 6 * N ^ 5 := Nat.mul_le_mul_right _ h_coeff
 
 /-- Let `n = (d + 1) / 4`. If `M ℓ ≤ N` for every prime factor `ℓ` of `N`, `z < N` and
-`n z² + z + 1 = N e`, then `∑ ℓ, (N + M ℓ (1 + 2 n (z + ℓ M ℓ e))) ≤ (d N) ^ 6`. -/
+`N e ≤ n z² + z + 1`, then `∑ ℓ, (N + M ℓ (1 + 2 n (z + ℓ M ℓ e))) ≤ (d N) ^ 6`. -/
 private lemma sum_add_mul_le_pow_six {N : ℕ} {M : N.primeFactors → ℕ}
     (hM_le : ∀ ℓ, M ℓ ≤ N) {z e : ℕ} (hz_lt : z < N)
-    (he_eq : (P.d + 1) / 4 * z ^ 2 + z + 1 = N * e) :
+    (he_le : N * e ≤ (P.d + 1) / 4 * z ^ 2 + z + 1) :
     ∑ ℓ : N.primeFactors, (N + M ℓ * (1 + 2 * ((P.d + 1) / 4) * (z + ℓ.val * (M ℓ * e)))) ≤
       (P.d * N) ^ 6 := by
   set n : ℕ := (P.d + 1) / 4
@@ -534,7 +534,7 @@ private lemma sum_add_mul_le_pow_six {N : ℕ} {M : N.primeFactors → ℕ}
   have h_term_le (ℓ : N.primeFactors) :
       N + M ℓ * (1 + 2 * n * (z + ℓ.val * (M ℓ * e))) ≤ P.d ^ 6 * N ^ 5 :=
     add_mul_le_pow_six_mul_pow_five (hM_le ℓ) (Nat.le_of_mem_primeFactors ℓ.property)
-      hz_lt he_eq
+      hz_lt he_le
   calc c ≤ ∑ _ℓ : N.primeFactors, P.d ^ 6 * N ^ 5 := Finset.sum_le_sum fun ℓ _ ↦ h_term_le ℓ
     _ = Fintype.card N.primeFactors * (P.d ^ 6 * N ^ 5) := by simp
     _ ≤ N * (P.d ^ 6 * N ^ 5) := Nat.mul_le_mul_right _ h_card
@@ -668,7 +668,7 @@ theorem exists_isTightFrame_coprime (P : Parameters) (s : ℕ) :
     coprime_sum_add_mul hN_ne (fun _ hp hpN ↦ P.dvd_d_add_one_div_four_of_dvd_q₁ hp hpN)
       hM_primes z e
   -- Step 4: Elementary polynomial bound `c ≤ (d * N) ^ 6`.
-  have hc_le : c ≤ (P.d * N) ^ 6 := sum_add_mul_le_pow_six hM_le hz_lt he_eq
+  have hc_le : c ≤ (P.d * N) ^ 6 := sum_add_mul_le_pow_six hM_le hz_lt he_eq.ge
   -- Step 5: Unit linear form for every prime `p` and embedding `ιₚ : ℂ →+* ℂ_[p]`.
   have h_unit (p : ℕ) [Fact p.Prime] [PadicPlace p] :
       P.HasUnitLinearForm s p 1 ∨ ∃ x : I, P.HasUnitLinearForm s p (u x) := by

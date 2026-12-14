@@ -590,14 +590,11 @@ theorem exists_isMainSummand_descentPair {ℓ : ℕ} [ThePrime ℓ] (ι : PadicI
       (fun v _ hv ↦ levelSpace_anti (maxCompactAt_le_levelOf hv) h_level) h_label
     simp
   · -- the trace and the first Hecke eigenvalue are minus the coefficients of `X ^ (r - 1)`
-    have h_trace : (R g).val.trace = -(R g).val.charpoly.coeff (D.r - 1) := by
-      rw [trace_eq_neg_charpoly_coeff, card_rowIndex]
     have h_hecke (w : FinPlace D.E) :
         p (w, 1) = -(heckePoly w.q (card D.RowIndex) fun i : ℕ ↦ p (w, i)).coeff (D.r - 1) := by
       rw [card_rowIndex]
       simp [Nat.sub_sub_self D.r_odd.pos]
-    simpa only [h_trace, h_hecke, map_neg, id_eq] using
-      (hR.tendsto_charpoly_coeff g (D.r - 1)).neg
+    simpa only [h_hecke, map_neg, card_rowIndex, id_eq] using hR.tendsto_trace g
   · -- the shifted jumps are those of `isMainSummandWeights_descentPair`
     have h_weight (v : D.Φ) : O.weight v = -D.liftWeight j v := rfl
     have h_rankDiff : O.rankDiff = D.t := by simp [DescentPair.rankDiff]

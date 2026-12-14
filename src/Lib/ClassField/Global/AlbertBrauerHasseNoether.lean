@@ -552,6 +552,7 @@ private lemma albert_brauer_hasse_noether_of_normal_prime (α : (unitsModule Γ)
   -- `U` is the kernel of a character `χ`, so `α` is a symbol `(χ, x)` (`cyclicClass_spec`). The
   -- local symbols of `x` are trivial, so `x` is a norm.
   obtain ⟨U, hU_open⟩ := U
+  have : Finite (Γ ⧸ U) := U.quotient_finite_of_isOpen hU_open
   obtain ⟨χ, rfl⟩ : ∃ χ : QZChar Γ, ker χ = U :=
     exists_ker_eq_of_isCyclic ⟨U, hU_open⟩ (isCyclic_of_prime_card (hp := ⟨h_prime⟩) rfl)
   obtain ⟨x, rfl⟩ : ∃ x : Kˣ, α = cyclicClass unitsRep χ (DiscreteUnits.ofBase Γ Ω (.ofMul x)) :=
