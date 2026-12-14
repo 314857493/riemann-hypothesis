@@ -432,24 +432,26 @@ lemma norm_orthoFrame_le : ‖orthoFrame y a‖ ≤ ‖frameVector y a‖ := by
   simpa [orthoFrame, gramSchmidtNormed_unit_length a (linearIndependent_frameVector y)] using
     norm_inner_le_norm (𝕜 := ℂ) (gramSchmidtNormed ℂ (frameVector y) a) (frameVector y a)
 
-/-- Unitriangularity gives coefficient one at `a` and zero at every later index. -/
-private lemma exists_orthoFrame_eq_sum :
-    ∃ u : 𝔰.G₁, u ∈ besselU ∧ orthoFrame y a = ∑ b, frameMatrix u b a • frameVector y b := by
-  obtain ⟨u, hu, -, h⟩ := exists_frameVector_mul_eq_orthoFrame y
-  exact ⟨u⁻¹, inv_mem hu, by rw [← h, frameVector_eq_sum a (inv_mem hu), inv_mul_cancel_left]⟩
+/-- A linear functional vanishing on the earlier frame vectors is unchanged by
+Gram–Schmidt at `a`, since only a combination of those vectors is subtracted. -/
+private lemma map_orthoFrame (L : EuclideanSpace ℂ 𝔰.BesselIndex →ₗ[ℂ] ℂ)
+    (h : ∀ b < a, L (frameVector y b) = 0) : L (orthoFrame y a) = L (frameVector y a) := by
+  have h_ker : Submodule.span ℂ (frameVector y '' Set.Iio a) ≤ LinearMap.ker L :=
+    Submodule.span_le.mpr (Set.image_subset_iff.mpr fun b hb ↦ h b hb)
+  rw [eq_comm, ← sub_eq_zero, ← map_sub]
+  exact h_ker (sub_gramSchmidt_mem_span_Iio (frameVector y) a)
 
 /-- The Gram–Schmidt vectors `orthoFrame y a` of the moved frame (y⁻¹ e₁, …, y⁻¹ e_ϱ, y⁻¹ z) have
 length at least `‖y‖⁻¹`, with the operator norm of `y`. -/
 lemma one_le_norm_mul_norm_orthoFrame : 1 ≤ ‖y.val.val‖ * ‖orthoFrame y a‖ := by
-  -- `y` maps `orthoFrame y a` to the frame vector `f_a` plus a combination of the earlier ones
-  obtain ⟨u, hu, h_expand⟩ : ∃ u ∈ besselU,
-      orthoFrame y a = ∑ b, frameMatrix u b a • frameVector y b :=
-    exists_orthoFrame_eq_sum y a
-  have h_entry : ‖frameMatrix u a a‖ ≤ ‖y.val.val‖ * ‖orthoFrame y a‖ := by
-    simpa [← h_expand, Matrix.one_apply, besselFrame_injective.eq_iff] using
-      norm_sum_le_mul_norm_sum_frameVector (s := 1) (y := y) id (frameMatrix u · a)
-        (𝔰.besselFrame a)
-  simpa [frameMatrix_unitriangular hu a a le_rfl] using h_entry
+  -- The coordinate at `f_a` after applying `y` vanishes on the earlier moved vectors.
+  let L := (EuclideanSpace.proj (𝔰.besselFrame a)).toLinearMap ∘ₗ toEuclideanLin y.val.val
+  have h_entry (b) : L (frameVector y b) = (1 : 𝔰.FrameMatrix) a b := by
+    simp [L, frameVector, ← Matrix.mul_apply, mulVec_apply_eq_sum, Matrix.one_apply,
+      besselFrame_injective.eq_iff]
+  grw [← l2_opNorm_mulVec, ← PiLp.norm_apply_le _ (𝔰.besselFrame a)]
+  change 1 ≤ ‖L (orthoFrame y a)‖
+  simp [map_orthoFrame y a L (fun b hb ↦ by simp [h_entry, hb.ne']), h_entry]
 
 /-- The Gram–Schmidt vectors `orthoFrame y a` of the moved frame are nonzero. -/
 lemma orthoFrame_ne_zero : orthoFrame y a ≠ 0 :=
@@ -620,16 +622,12 @@ theorem besselLength_le_of_dual (V : ℕ → EuclideanSpace ℂ 𝔰.BesselIndex
   -- orthogonal to these. So it is not longer than `V a`, and it still pairs to `-1` with
   -- `V (2 ϱ - a)`.
   refine besselLength_le_of_norm_orthoFrame y fun a ↦ ⟨?_, ?_⟩
-  · obtain ⟨u, hu, h_expand⟩ := exists_orthoFrame_eq_sum y a
-    have h_pair : ⟪V (2 * 𝔰.ϱ - a.val), toEuclideanLin 𝔰.J₁ (orthoFrame y a)⟫_ℂ = -1 := by
-      -- expand in the frame at `y`: terms after `a` vanish by unitriangularity, earlier by `h_dual`
-      rw [h_expand, map_sum, inner_sum, sum_eq_single a]
-      · simp (disch := omega) [frameMatrix_unitriangular hu a a le_rfl, hV_frame, h_dual]
-      · intro b _ hb
-        obtain _ | hab := hb.lt_or_gt
-        · simp (disch := omega) [inner_smul_right, hV_frame, h_dual, ite_eq_right]
-        · simp [frameMatrix_unitriangular hu b a hab.le, hab.ne']
-      · simp
+  · have h_pair : ⟪V (2 * 𝔰.ϱ - a.val), toEuclideanLin 𝔰.J₁ (orthoFrame y a)⟫_ℂ = -1 := by
+      let L := (innerSL ℂ (V (2 * 𝔰.ϱ - a.val))).toLinearMap ∘ₗ toEuclideanLin 𝔰.J₁
+      change L (orthoFrame y a) = -1
+      rw [map_orthoFrame y a L (fun b hb ↦ ?_)]
+      · simp (disch := omega) [L, hV_frame, h_dual]
+      · simp (disch := omega) [L, hV_frame, h_dual, ite_eq_right]
     have h_pos := norm_pos_iff.mpr (orthoFrame_ne_zero y a)
     apply inv_le_of_inv_le₀ h_pos
     rw [inv_le_iff_one_le_mul₀ h_pos]
