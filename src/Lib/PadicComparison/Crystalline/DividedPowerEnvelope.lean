@@ -285,16 +285,15 @@ lemma koszulExact_of_bijective_comp_sub {R M N : Type*} [Semiring R] [AddCommGro
   · obtain ⟨x, hx⟩ := hS.surjective z
     exact ⟨S x, hx⟩
 
-/-- Let `y n = (t - v) ^ n / n !` in `E`, and let the `B`-algebra map `γ` scale `v` by `q + 1`,
-where `p ^ 3 ∣ q`. Then Taylor expansion of the divided powers gives
-`γ (y (n + 1)) = y (n + 1) - q v (y n + p w)` for some `w`. -/
-private lemma exists_algHom_dividedPower_succ_eq (E : CrysTest A) [Algebra B E] {y : ℕ → E}
-    {v : E.obj} {t : B.obj} {q : A} (hy : ∀ n : ℕ, (algebraMap B E t - v) ^ n = n ! * y n)
-    (hq_dvd : (p : A) ^ 3 ∣ q) (γ : E →ₐ[B] E) (hγv : γ v = (q + 1) • v) (n : ℕ) :
-    ∃ w : E, γ (y n.succ) = y n.succ - q • v * (y n + p • w) := by
-  obtain ⟨d, hd⟩ := hq_dvd
-  -- `γ` moves `t - v` by `-q • v`, a multiple of `p ^ 3`; Taylor expansion of
-  -- `P = (x + p X) ^ (n + 1) / (n + 1)!` at `p ^ 2 * (-d • v)` gives `γ (y (n + 1))`.
+/-- Let `y n = (t - v) ^ n / n !` in `E`, and let the `B`-algebra map `γ` scale `v` by
+`p ^ 3 * d + 1`. Then there is a polynomial `P` over `E` (standing for
+`(t - v + p X) ^ (n + 1) / (n + 1)!`) whose value at `0` is `y (n + 1)`, whose derivative at `0` is
+`p * y n`, and whose value at `p ^ 2 * (-d • v)` is `γ (y (n + 1))`. -/
+private lemma exists_dividedPower_poly_eval_eq (E : CrysTest A) [Algebra B E] {y : ℕ → E}
+    {v : E.obj} {t : B.obj} {d : A} (hy : ∀ n : ℕ, (algebraMap B E t - v) ^ n = n ! * y n)
+    (γ : E →ₐ[B] E) (hγv : γ v = ((p : A) ^ 3 * d + 1) • v) (n : ℕ) :
+    ∃ P : E[X], P.eval 0 = y (n + 1) ∧ (derivative P).eval 0 = p * y n ∧
+      P.eval ((p : E) ^ 2 * (-d • v)) = γ (y (n + 1)) := by
   let x : E := algebraMap B E t - v
   let z : E := -d • v
   have h_mem_pd : C x + X • C (p : E) ∈ pdIdeal E[X] :=
@@ -315,17 +314,30 @@ private lemma exists_algHom_dividedPower_succ_eq (E : CrysTest A) [Algebra B E] 
     have h₁ : (x + p ^ 2 * z * p) ^ (n + 1) = (n + 1)! * P.eval (p ^ 2 * z) := by
       simpa using congrArg (Polynomial.eval (p ^ 2 * z)) hP
     have hγx : γ (algebraMap B E t - v) = x + p ^ 3 * z := by
-      simp [x, z, hγv, hd, smul_def']
+      simp [x, z, hγv, smul_def']
       ring
     have h₂ : (x + p ^ 3 * z) ^ (n + 1) = (n + 1)! * γ (y (n + 1)) := by
       simpa [hγx] using congrArg γ (hy (n + 1))
     apply h_reg
     linear_combination h₂ - h₁
-  obtain ⟨k, hk⟩ := P.binomExpansion 0 (p ^ 2 * z)
+  exact ⟨P, h_eval_zero, h_deriv_zero, h_eval_pt⟩
+
+/-- Let `y n = (t - v) ^ n / n !` in `E`, and let the `B`-algebra map `γ` scale `v` by `q + 1`,
+where `p ^ 3 ∣ q`. Then Taylor expansion of the divided powers gives
+`γ (y (n + 1)) = y (n + 1) - q v (y n + p w)` for some `w`. -/
+private lemma exists_algHom_dividedPower_succ_eq (E : CrysTest A) [Algebra B E] {y : ℕ → E}
+    {v : E.obj} {t : B.obj} {q : A} (hy : ∀ n : ℕ, (algebraMap B E t - v) ^ n = n ! * y n)
+    (hq_dvd : (p : A) ^ 3 ∣ q) (γ : E →ₐ[B] E) (hγv : γ v = (q + 1) • v) (n : ℕ) :
+    ∃ w : E, γ (y n.succ) = y n.succ - q • v * (y n + p • w) := by
+  obtain ⟨d, hd⟩ := hq_dvd
+  -- `γ` moves `t - v` by `-q • v`, a multiple of `p ^ 3`; Taylor expansion of
+  -- `P = (t - v + p X) ^ (n + 1) / (n + 1)!` at `p ^ 2 * (-d • v)` gives `γ (y (n + 1))`.
+  obtain ⟨P, h_eval_zero, h_deriv_zero, h_eval_pt⟩ :=
+    exists_dividedPower_poly_eval_eq B E hy γ (hd ▸ hγv) n
+  obtain ⟨k, hk⟩ := P.binomExpansion 0 ((p : E) ^ 2 * (-d • v))
   rw [zero_add, h_eval_pt, h_eval_zero, h_deriv_zero] at hk
-  refine ⟨z * k, ?_⟩
-  simp only [Nat.succ_eq_add_one, hd, z, smul_def', map_mul, map_pow,
-    map_natCast, map_neg] at hk ⊢
+  refine ⟨(-d • v) * k, ?_⟩
+  simp only [Nat.succ_eq_add_one, hd, smul_def', map_mul, map_pow, map_natCast, map_neg] at hk ⊢
   linear_combination hk
 
 /-- From `(t - v) ^ k = k ! * y k` in a commutative ring without additive torsion, dividing out
@@ -397,18 +409,17 @@ private lemma exists_shift_pd_line_factor (E : CrysTest A) [Algebra B E] [IsScal
   have hG : m ∘ₗ (q • t • κ) - q • v • (1 : End B E) = S ∘ₗ G := by
     refine h_bij.injective (funext fun (a, n) ↦ ?_)
     -- for `a = 0` the identity uses the recurrence from `hy`; for `a ≠ 0` it is a ring identity
-    rcases n with _ | n <;> simp +zetaDelta [hF, hκ, apply_ite (F _)] <;> split_ifs with ha
-    · have h_rec := mul_eq_sub_succ_mul_of_sub_pow_eq_factorial hy 0
-      simp only [smul_def', ha, hb, hu_zero, hy_zero, Finsupp.single_eq_same, map_one, one_mul,
-        mul_one, Nat.cast_zero, zero_add] at h_rec ⊢
-      linear_combination -algebraMap A E q * h_rec
-    · simp [smul_def', hη a, ha, hb, hy_zero]
-      ring
-    · have h_rec := mul_eq_sub_succ_mul_of_sub_pow_eq_factorial hy (n + 1)
-      simp only [smul_def', ha, hb, hu_zero, one_mul, map_add, map_natCast, map_one, Nat.cast_add,
-        Nat.cast_one] at h_rec ⊢
-      linear_combination -algebraMap A E q * h_rec
-    · simp [smul_def', hη a, ha, hb]
+    by_cases ha : a = 0
+    · have h_rec := mul_eq_sub_succ_mul_of_sub_pow_eq_factorial hy n
+      rcases n with _ | n <;> simp +zetaDelta [hF, hκ, ha]
+      · simp only [smul_def', hb, hu_zero, hy_zero, one_mul, mul_one, Nat.cast_zero,
+          zero_add] at h_rec ⊢
+        linear_combination -algebraMap A E q * h_rec
+      · simp only [smul_def', hb, hu_zero, one_mul, map_add, map_natCast, map_one, Nat.cast_add,
+          Nat.cast_one] at h_rec ⊢
+        linear_combination -algebraMap A E q * h_rec
+    · simp +zetaDelta [hF, hκ, ha]
+      simp [smul_def', hη a, ha, hb]
       ring
   exact ⟨hy_zero, h_bij, κ, S, G, hκ_comp, hS_zero, hS_ne, hG⟩
 
@@ -443,16 +454,16 @@ private lemma exists_shift_pd_line (E : CrysTest A) [Algebra B E] [IsScalarTower
   -- Checked on the basis using `hw`, and `q = p * η a * c a` for `a ≠ 0`.
   have hS : γ.toLinearMap ∘ₗ S - S = q • v • (1 - (p : B) • W) := by
     refine h_bij.injective (funext fun (a, n) ↦ ?_)
-    -- four cases, `n = 0` or not and `a = 0` or not, each an identity in the ring `E`
-    rcases n with _ | n <;> by_cases ha : a = 0 <;> simp [ha, congrFun hW, hS_zero, hS_ne]
-    · simp [smul_def', hw, hd, hy_zero, hb, hu_zero]
+    -- Only the nonzero rows involve the predecessor of `n`.
+    by_cases ha : a = 0
+    · simp [ha, congrFun hW, hS_zero]
+      simp [smul_def', hw, hd, hb, hu_zero]
       ring
-    · simp [smul_def', hη a, hb, hy_zero, hγv, ha, hγu]
-      ring
-    · simp [smul_def', hw, hd, hb, hu_zero]
-      ring
-    · simp [smul_def', hη a, hb, hγv, ha, hγu, hw]
-      ring
+    · rcases n with _ | n <;> simp [ha, congrFun hW, hS_ne]
+      · simp [smul_def', hη a, hb, hy_zero, hγv, ha, hγu]
+        ring
+      · simp [smul_def', hη a, hb, hγv, ha, hγu, hw]
+        ring
   exact ⟨κ, S, W, G, hκ_comp, hS, hG⟩
 
 /-- Let `B → E` be `p`-torsion-free, `p`-complete `A`-algebras, where `E` has the topological

@@ -331,10 +331,9 @@ theorem IsKInvariantForm.mul_E (hρ : IsUnitaryCasimirGe l ρ) (hJ : IsKInvarian
   obtain ⟨D, hD_comm, hD_form⟩ := hJ
   refine ⟨∑ c, ∑ d, ((ε c : ℂ) * ε d) • (ρ.E c d * D * ρ.E d c),
     fun a b hab ↦ ρ.commute_E_sum_E_mul_mul_E (· * ·) hab (hD_comm a b hab), fun u v ↦ ?_⟩
-  suffices ∑ p : n, ∑ q : n, ⟪ρ.E q p u, D (ρ.E q p v)⟫_ℂ =
-      ⟪u, (∑ c, ∑ d, ((ε c : ℂ) * ε d) • (ρ.E c d * D * ρ.E d c)) v⟫_ℂ by
-    simpa only [mul_apply_eq_comp, sum_prod_type, LinearMap.coe_sum, LinearMap.coe_smul,
-      Finset.sum_apply, Pi.smul_apply, inner_sum, inner_smul_right, ← hD_form]
+  simp only [sum_prod_type, mul_apply_eq_comp, hD_form]
+  show ∑ p : n, ∑ q : n, ⟪ρ.E q p u, D (ρ.E q p v)⟫_ℂ =
+      ⟪u, (∑ c, ∑ d, ((ε c : ℂ) * ε d) • (ρ.E c d * D * ρ.E d c)) v⟫_ℂ
   simp only [hρ.inner_E_left, mul_comm, Units.val_mul, cast_mul, LinearMap.coe_sum,
     LinearMap.coe_smul, Finset.sum_apply, Pi.smul_apply, mul_apply_eq_comp, inner_sum,
     inner_smul_right]

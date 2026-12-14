@@ -99,7 +99,7 @@ private lemma phi_betaKInE (τ : P.Φ s) : Φ τ (P.betaKInE s : P.E s) = quadGe
 /-- Let `N = l * r` and `r = l ^ a * M` with `l` prime not dividing `M`, and let `ζ` be a root of
 the cyclotomic polynomial `Φ_N`. Then `N` divides `Φ_N'(ζ) * (ζ ^ r - 1) * M`, by expanding
 `Φ_M(X ^ l) = Φ_{M l}(X) * Φ_M(X)` by `l ^ a` and differentiating at `ζ`. -/
-private lemma natCast_dvd_eval_derivative_cyclotomic_mul {R : Type*} [CommRing R] [CharZero R]
+private lemma natCast_dvd_eval_derivative_cyclotomic_mul {R : Type*} [CommRing R]
     {N l r a M : ℕ} {ζ : R} (hl_prime : l.Prime) (hl_ndvd_M : ¬ l ∣ M) (hN_eq : N = l * r)
     (hr_eq : r = l ^ a * M) (h_root : (cyclotomic N R).eval ζ = 0) :
     (N : R) ∣ (cyclotomic N R).derivative.eval ζ * (ζ ^ r - 1) * M := by
@@ -118,7 +118,8 @@ private lemma natCast_dvd_eval_derivative_cyclotomic_mul {R : Type*} [CommRing R
       eval_X, expand_eval, h_root, zero_mul, add_zero] at h_eq
     have h_mul := congrArg (fun x : R ↦ (M : R) * x) h_eq
     have hN_cast : (M : R) * ((l ^ a * l : ℕ) : R) = (N : R) := by
-      exact_mod_cast (show M * (l ^ a * l) = N by rw [hN_eq, hr_eq]; ring)
+      rw [← Nat.cast_mul]
+      exact congrArg (fun m : ℕ ↦ (m : R)) (by rw [hN_eq, hr_eq]; ring)
     calc (N : R) * ((cyclotomic M R).derivative.eval (ζ ^ (l ^ a * l)) * ζ ^ (l ^ a * l - 1))
         = (M : R) * ((cyclotomic M R).derivative.eval (ζ ^ (l ^ a * l)) *
             (((l ^ a * l : ℕ) : R) * ζ ^ (l ^ a * l - 1))) := by
@@ -135,11 +136,11 @@ private lemma natCast_dvd_eval_derivative_cyclotomic_mul {R : Type*} [CommRing R
     h1.trans (mul_dvd_mul_left (M : R) (mul_dvd_mul_left _ h_dvd_exp))
   simpa [mul_assoc, mul_left_comm, mul_comm] using h2
 
-/-- Let `ζ` be a primitive `N`-th root of unity in a characteristic-zero domain `R`, and let `ℓ`
+/-- Let `ζ` be a primitive `N`-th root of unity in a domain `R`, and let `ℓ`
 be a prime factor of `N = ℓ * r`. Writing `r = ℓ ^ a * M` with `ℓ ∤ M`, we have `M ≤ N`, the prime
 factors of `N` dividing `M` are precisely those different from `ℓ`, and there exists `V ∈ R` with
 `V ∣ M` and `Φ_N'(ζ) * (ζ ^ r - 1) * M = N * V`. -/
-lemma exists_cyclotomic_different_factor {R : Type*} [CommRing R] [IsDomain R] [CharZero R]
+lemma exists_cyclotomic_different_factor {R : Type*} [CommRing R] [IsDomain R]
     {N : ℕ} {ζ : R} (hζ : IsPrimitiveRoot ζ N) (ℓ : N.primeFactors) :
     ∃ r M : ℕ, M ≤ N ∧ N = ℓ.val * r ∧ (∀ p ∈ N.primeFactors, p ∣ M ↔ p ≠ ℓ.val) ∧
       ∃ V : R, V ∣ (M : R) ∧
@@ -171,8 +172,11 @@ lemma exists_cyclotomic_different_factor {R : Type*} [CommRing R] [IsDomain R] [
   -- `N` divides `Φ_N'(ζ) * (ζ ^ r - 1) * M`, by expanding `Φ_M` at `ζ ^ l ^ a`.
   obtain ⟨V, hV_eq⟩ :=
     natCast_dvd_eval_derivative_cyclotomic_mul hl_prime hl_ndvd_M hN_eq hr_eq h_root
+  -- The characteristic cannot divide the order of a root of unity in a domain.
+  have : NeZero N := ⟨hN_ne⟩
+  have hN_cast : (N : R) ≠ 0 := hζ.neZero'.out
   have hV_dvd_M : V ∣ (M : R) :=
-    ⟨q.eval ζ * ζ, mul_left_cancel₀ (Nat.cast_ne_zero.2 hN_ne)
+    ⟨q.eval ζ * ζ, mul_left_cancel₀ hN_cast
       (by linear_combination (q.eval ζ * ζ) * hV_eq + (M : R) * h_deriv_N)⟩
   exact ⟨r, M, hM_le, hN_eq, hM_primes, V, hV_dvd_M, hV_eq⟩
 
@@ -462,10 +466,10 @@ private lemma coprime_sum_add_mul {N n : ℕ} (hN_ne : N ≠ 0)
   have hp_M : p ∣ M ⟨p, hp_mem⟩ := (ZMod.natCast_eq_zero_iff _ p).1 (h_eval.symm.trans h_zero)
   exact (hM_primes ⟨p, hp_mem⟩ p hp_mem).1 hp_M rfl
 
-/-- Let `n = (d + 1) / 4`. If `M ≤ N`, `ℓ ≤ N`, `z < N` and `n z² + z + 1 = N e`, then
+/-- Let `n = (d + 1) / 4`. If `M ≤ N`, `ℓ ≤ N`, `z < N` and `N e ≤ n z² + z + 1`, then
 `N + M (1 + 2 n (z + ℓ M e)) ≤ d ^ 6 N ^ 5`. -/
 private lemma add_mul_le_pow_six_mul_pow_five {N M ℓ z e : ℕ} (hM : M ≤ N)
-    (hℓ_le : ℓ ≤ N) (hz_lt : z < N) (he_eq : (P.d + 1) / 4 * z ^ 2 + z + 1 = N * e) :
+    (hℓ_le : ℓ ≤ N) (hz_lt : z < N) (he_le : N * e ≤ (P.d + 1) / 4 * z ^ 2 + z + 1) :
     N + M * (1 + 2 * ((P.d + 1) / 4) * (z + ℓ * (M * e))) ≤ P.d ^ 6 * N ^ 5 := by
   have hN_pos : 0 < N := (Nat.zero_le z).trans_lt hz_lt
   set n : ℕ := (P.d + 1) / 4
@@ -476,7 +480,7 @@ private lemma add_mul_le_pow_six_mul_pow_five {N M ℓ z e : ℕ} (hM : M ≤ N)
   have hz_le : z ≤ N := hz_lt.le
   have h_inner1 : M * e ≤ (P.d + 2) * N ^ 2 := calc
     M * e ≤ N * e := Nat.mul_le_mul_right e hM
-    _ = n * z ^ 2 + z + 1 := he_eq.symm
+    _ ≤ n * z ^ 2 + z + 1 := he_le
     _ ≤ P.d * N ^ 2 + N ^ 2 + N ^ 2 := by
       have h_sq : N ≤ N ^ 2 := Nat.le_self_pow (by decide) N
       gcongr <;> omega
@@ -515,10 +519,10 @@ private lemma add_mul_le_pow_six_mul_pow_five {N M ℓ z e : ℕ} (hM : M ≤ N)
     _ ≤ P.d ^ 6 * N ^ 5 := Nat.mul_le_mul_right _ h_coeff
 
 /-- Let `n = (d + 1) / 4`. If `M ℓ ≤ N` for every prime factor `ℓ` of `N`, `z < N` and
-`n z² + z + 1 = N e`, then `∑ ℓ, (N + M ℓ (1 + 2 n (z + ℓ M ℓ e))) ≤ (d N) ^ 6`. -/
+`N e ≤ n z² + z + 1`, then `∑ ℓ, (N + M ℓ (1 + 2 n (z + ℓ M ℓ e))) ≤ (d N) ^ 6`. -/
 private lemma sum_add_mul_le_pow_six {N : ℕ} {M : N.primeFactors → ℕ}
     (hM_le : ∀ ℓ, M ℓ ≤ N) {z e : ℕ} (hz_lt : z < N)
-    (he_eq : (P.d + 1) / 4 * z ^ 2 + z + 1 = N * e) :
+    (he_le : N * e ≤ (P.d + 1) / 4 * z ^ 2 + z + 1) :
     ∑ ℓ : N.primeFactors, (N + M ℓ * (1 + 2 * ((P.d + 1) / 4) * (z + ℓ.val * (M ℓ * e)))) ≤
       (P.d * N) ^ 6 := by
   set n : ℕ := (P.d + 1) / 4
@@ -530,7 +534,7 @@ private lemma sum_add_mul_le_pow_six {N : ℕ} {M : N.primeFactors → ℕ}
   have h_term_le (ℓ : N.primeFactors) :
       N + M ℓ * (1 + 2 * n * (z + ℓ.val * (M ℓ * e))) ≤ P.d ^ 6 * N ^ 5 :=
     add_mul_le_pow_six_mul_pow_five (hM_le ℓ) (Nat.le_of_mem_primeFactors ℓ.property)
-      hz_lt he_eq
+      hz_lt he_le
   calc c ≤ ∑ _ℓ : N.primeFactors, P.d ^ 6 * N ^ 5 := Finset.sum_le_sum fun ℓ _ ↦ h_term_le ℓ
     _ = Fintype.card N.primeFactors * (P.d ^ 6 * N ^ 5) := by simp
     _ ≤ N * (P.d ^ 6 * N ^ 5) := Nat.mul_le_mul_right _ h_card
@@ -664,7 +668,7 @@ theorem exists_isTightFrame_coprime (P : Parameters) (s : ℕ) :
     coprime_sum_add_mul hN_ne (fun _ hp hpN ↦ P.dvd_d_add_one_div_four_of_dvd_q₁ hp hpN)
       hM_primes z e
   -- Step 4: Elementary polynomial bound `c ≤ (d * N) ^ 6`.
-  have hc_le : c ≤ (P.d * N) ^ 6 := sum_add_mul_le_pow_six hM_le hz_lt he_eq
+  have hc_le : c ≤ (P.d * N) ^ 6 := sum_add_mul_le_pow_six hM_le hz_lt he_eq.ge
   -- Step 5: Unit linear form for every prime `p` and embedding `ιₚ : ℂ →+* ℂ_[p]`.
   have h_unit (p : ℕ) [Fact p.Prime] [PadicPlace p] :
       P.HasUnitLinearForm s p 1 ∨ ∃ x : I, P.HasUnitLinearForm s p (u x) := by

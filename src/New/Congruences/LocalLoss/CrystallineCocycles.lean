@@ -435,9 +435,8 @@ lemma New.Selmer.LettersReadThick.hasCupExponent_of_le
     · exact .inl ⟨h_un, h_seven, h_far⟩
     · exact .inr ⟨fun i i' ↦ h_same _ _, h_pow.trans' (by omega)⟩
   have h_gaps : 1 ≤ ℓ.log (h ^ 3) := Nat.log_pos hp.out.one_lt (by omega)
-  have h_sparse (i : k.Letter) : ∀ a ∈ Icc 1 (ℓ.log (h ^ 3)), ∀ a' ∈ Icc 1 (ℓ.log (h ^ 3)),
-      T (theta (k.letterTeich i)) → T (theta (k.letterTeich ((k.letterFrob ^ a) i))) →
-        ¬T (theta (k.letterTeich ((k.letterFrob ^ (a + a')) i))) := by
+  have h_sparse : k.IsSparse (fun i ↦ T (theta (k.letterTeich i))) (ℓ.log (h ^ 3)) := by
+    intro i
     -- The Frobenius on letters is `z ↦ z ^ ℓ`.
     have h_shift (t : ℕ) : ⇑(k.letterFrob ^ t) = fun i ↦ i ^ ℓ ^ t :=
       (k.letterFrob.coe_pow t).trans (pow_iterate ℓ t)

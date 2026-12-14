@@ -623,8 +623,7 @@ private lemma continuous_realLiftKernel (D : V.Splitting V₀ p) (g : G E s) (t 
     Continuous (realLiftKernel D g t) := by
   have h_vec (M : Matrix p n (𝔸 E)) :
       Continuous fun y : InfinitePlace E × n → ℂ ↦ M *ᵥ realVec y :=
-    continuous_pi fun i ↦ continuous_finsetSum Finset.univ fun j _ ↦
-      continuous_const.mul ((continuous_apply j).comp continuous_realVec)
+    continuous_const.matrix_mulVec continuous_realVec
   have hχ_cont : Continuous fun y : InfinitePlace E × n → ℂ ↦
       (adelicHeisenberg E 1).β ((D.lCoord * g.adeleMatrix) *ᵥ realVec y)
         ((D.kCoord * g.adeleMatrix) *ᵥ realVec y) :=

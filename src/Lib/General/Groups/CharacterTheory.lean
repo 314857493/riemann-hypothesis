@@ -305,6 +305,8 @@ lemma comp_mem_virtualChars (hf : f ∈ virtualChars S G) {H : Type*} [Group H]
   mapsTo_span (f := funLeft S ℂ p) (s := {χ | IsChar χ}) (fun _ hχ ↦ IsChar.comp hχ p) hf
 
 omit [Finite G] in
+/-- Every genuine character is a class function and class functions are closed under `S`-linear
+combinations, so every virtual character in their span is a class function. -/
 lemma isClassFunction_of_mem_virtualChars (hf : f ∈ virtualChars S G) : IsClassFunction f := by
   induction hf using span_induction with
   | mem χ hχ => exact IsChar.isClassFunction hχ

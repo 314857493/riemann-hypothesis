@@ -80,13 +80,11 @@ theorem measurePreserving_U_mul (g : U J) :
 
 /-- Almost every element `g` of `U(J)`, for its Haar measure, has no eigenvalue `-1`. -/
 theorem ae_isUnit_add_one : ∀ᵐ g : U J, IsUnit ((g : Matrix ι ι ℂ) + 1) := by
-  have h_chart : ∀ᵐ g : U J, ∃ y, (cayleyDenom J y).det ≠ 0 ∧ cayleyChart J y = g :=
-    measurableEmbedding_cayleyChart.ae_map_iff.2 (.of_forall fun ⟨y, hy⟩ ↦ ⟨y, hy, rfl⟩)
-  filter_upwards [h_chart]
-  rintro _ ⟨y, hy, rfl⟩
+  -- It suffices to check the claim on the domain of the Cayley chart.
+  refine measurableEmbedding_cayleyChart.ae_map_iff.2 (.of_forall fun ⟨y, hy⟩ ↦ ?_)
   have h_eq : (cayleyChart J y : Matrix ι ι ℂ) + 1 = (2 : ℂ) • (cayleyDenom J y)⁻¹ :=
     sub_add_cancel _ _
-  simp [h_eq, isUnit_iff_isUnit_det, hy]
+  simpa [h_eq, isUnit_iff_isUnit_det] using hy
 
 variable (J) in
 /-- The map `σ` is a differentiable section of the Gram map over the open set `V` of real
@@ -395,8 +393,7 @@ theorem lintegral_eq {K : Matrix ι ι ℂ → ℝ≥0∞} (hK : Measurable K) :
   have h_const (x : ℝ) : (2 ^ card ι)⁻¹ * ENNReal.ofReal x =
       ENNReal.ofReal (volU (card ι) / 2 ^ card ι) * ENNReal.ofReal (x / volU (card ι)) := by
     have h_vol : 0 < volU (card ι) := volU_pos _
-    rw [← ENNReal.ofReal_mul (by positivity),
-      show volU (card ι) / 2 ^ card ι * (x / volU (card ι)) = x / 2 ^ card ι by field_simp,
+    rw [← ENNReal.ofReal_mul (by positivity), div_mul_div_cancel₀' h_vol.ne',
       ENNReal.ofReal_div_of_pos (by positivity)]
     simp [ENNReal.div_eq_inv_mul]
   have h_inner (t : Matrix ι ι ℝ) :

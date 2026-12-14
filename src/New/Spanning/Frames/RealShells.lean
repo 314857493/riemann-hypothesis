@@ -93,6 +93,7 @@ structure IsCutBessel (F : C(𝔰.G₁, EuclideanSpace ℂ I))
 def positionBall (𝔰 : Shape) (T : ℝ) : Set 𝔰.G₁ :=
   {x | ∀ a c : 𝔰.BesselIndex, ‖(x.val.val - 1) a c‖ ≤ T ^ (99 * 𝔰.n)}
 
+/-- The position ball `positionBall 𝔰 T` is measurable. -/
 lemma measurableSet_positionBall (T : ℝ) : MeasurableSet (positionBall 𝔰 T) := by
   simp only [positionBall, Set.ofPred_forall]
   exact .iInter fun a ↦ .iInter fun c ↦ measurableSet_le (by fun_prop) measurable_const

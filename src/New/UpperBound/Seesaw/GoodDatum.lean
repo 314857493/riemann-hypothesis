@@ -52,12 +52,9 @@ variable {P : Parameters} (D : Data P)
 noncomputable def chosenRatio : 𝔸f D.E := star (↑D.chosenIdele⁻¹ : 𝔸f D.E) * D.chosenIdele
 
 /-- The adele `D.chosenRatio = c / c̄` has norm one. -/
-lemma chosenRatio_mul_star : D.chosenRatio * star D.chosenRatio = 1 :=
-  calc D.chosenRatio * star D.chosenRatio
-    _ = D.chosenIdele * ↑D.chosenIdele⁻¹ * star (D.chosenIdele * ↑D.chosenIdele⁻¹ : 𝔸f D.E) := by
-      simp only [chosenRatio, star_mul', star_star]
-      ring
-    _ = 1 := by rw [Units.mul_inv, star_one, mul_one]
+lemma chosenRatio_mul_star : D.chosenRatio * star D.chosenRatio = 1 := by
+  rw [chosenRatio, mul_comm (star _), ← coe_divStar]
+  exact (divStar D.chosenIdele).property.2
 
 section AboveN
 
@@ -226,9 +223,7 @@ group of vectors `x` with `d x` integral away from `q`. -/
 lemma mulVec_mem_translations (hg : g ∈ localLevel n {w : FinPlace E | ↑q ∉ w.asIdeal})
     (hx : x ∈ translations n q d) : (g : Matrix n n (𝔸f E)) *ᵥ x ∈ translations n q d := by
   let M : Matrix n n (𝔸f E) := g
-  have h_cols : M *ᵥ x = ∑ j : n, fun i : n ↦ M i j * x j :=
-    funext fun i ↦ by rw [Finset.sum_apply, mulVec, dotProduct]
-  rw [h_cols]
+  rw [Matrix.mulVec_eq_sum]
   refine sum_mem fun j _ i w hw ↦ ?_
   calc v ((d * (M i j * x j)) w)
     _ = v (M i j w) * v ((d * x j) w) := by rw [mul_left_comm, FiniteAdeleRing.mul_apply, map_mul]

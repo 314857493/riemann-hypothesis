@@ -780,13 +780,11 @@ lemma artinAt_eq_of_localArtin_eq {x : (IsDedekindDomain.HeightOneSpectrum.adicC
   -- `rw!` because the place occurs in the type of the decomposition group.
   rw! [New.artinAt, ← ht, ValuationSubring.pointwise_smul_eq_comap]
   -- The local norm from `K_w` to itself is the identity, as the idele norm of `K / K` is.
-  have h_at_w : adeleNorm K K (finAdeleIncl K K (locIdele w x).val) w =
-      ((locIdele w x).val ^ finrank K K) w :=
-    congrArg (fun a : 𝔸f K ↦ a w) (adeleNorm_finAdeleIncl K K (locIdele w x).val)
-  have norm_self : x = localNorm K w x := by
-    change x = ideleAt w (Units.map (adeleNorm K K) (locIdele w x))
+  have norm_idele : Units.map (adeleNorm K K) (locIdele w x) = locIdele w x := by
     refine Units.ext ?_
-    simpa [finAdeleIncl, ideleAt] using h_at_w.symm
+    simpa [finAdeleIncl] using adeleNorm_finAdeleIncl K K (locIdele w x).val
+  have norm_self : x = localNorm K w x :=
+    (ideleAt_locIdele w x).symm.trans (congrArg (ideleAt w) norm_idele.symm)
   -- Transport of the local symbol along `t` is the case `k = K` of norm compatibility: the symbol
   -- of `x` at the conjugate place is the class of `t * g * t⁻¹`.
   let τ : Ω →+* Ω := MulSemiringAction.toRingHom Γ Ω t⁻¹

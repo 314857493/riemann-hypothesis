@@ -80,8 +80,9 @@ private lemma exists_jetSeries_scaled_map_eq_thetaProd_pow_mul {f : 𝒮 V}
   let a : ℂ := P.d * P.periodFactor s
   let ν : J → InfinitePlace (P.E s) × n → ℂ_[p] := ιₚ (P.periodFactor s) • daggerForms u
   let H' : MvPowerSeries (InfinitePlace (P.E s) × n) ℂ_[p] := H.rescale fun _ ↦ ιₚ a
-  have hν (j : J) (x : InfinitePlace (P.E s) × n) : ‖ν j x‖ ≤ 1 :=
-    norm_periodFactor_mul_daggerForms_le_one (hu j) x
+  have hν (j : J) (x : InfinitePlace (P.E s) × n) : ‖ν j x‖ ≤ 1 := by
+    refine norm_periodFactor_mul_daggerForms_le_one x ?_
+    simpa using hu j x.2 _ (natCast_mem_placeOfEmb (weightEmbedding ιₚ x.1))
   have h_forms : ιₚ a • daggerForms u = (P.d : ℂ_[p]) • ν := by rw [map_mul, map_natCast, mul_smul]
   have hH' : H' ∈ P.cmCurve.multiSeriesRing ((P.d : ℂ_[p]) • ν) := by
     simpa only [h_forms] using P.cmCurve.rescale_mem_multiSeriesRing (ιₚ a) hH

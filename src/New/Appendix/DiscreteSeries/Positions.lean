@@ -7,6 +7,7 @@ import Mathlib.RingTheory.HopfAlgebra.Basic
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Tactic.Linter.Style
 import Mathlib.Topology.Sheaves.Presheaf
+import TauCeti.Algebra.Algebra.Quasiregular
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Position
 public import TauCeti.LinearAlgebra.Matrix.FormAdjoint
 public import New.Appendix.DiscreteSeries.SteepParameters
@@ -115,6 +116,7 @@ lemma formAdjoint_mul {p : Type} [Fintype p] {κ : p → ℤˣ} [DecidableEq p] 
     (A' : Matrix m p ℂ) : formAdjoint ε κ (A * A') = formAdjoint η κ A' * formAdjoint ε η A := by
   simp only [← formAdjoint_signMatrix, Matrix.formAdjoint_mul (signMatrix_det_isUnit η)]
 
+/-- The form adjoint is additive: it sends `A - A'` to the difference of the form adjoints. -/
 lemma formAdjoint_sub (A A' : Matrix n m ℂ) :
     formAdjoint ε η (A - A') = formAdjoint ε η A - formAdjoint ε η A' := by
   simp only [← formAdjoint_signMatrix, Matrix.formAdjoint_sub]
@@ -264,8 +266,7 @@ coefficients of `v_j` in the images of the `v_{j + 1}` add up to `σ₁` and to 
 `g₁ g₂ - 1` lowers the flag with sum `σ₁ + σ₂`, as `(g₁ - 1) (g₂ - 1)` lowers it by two steps. -/
 lemma LowersFlag.mul {g₁ g₂ : Matrix n n ℂ} {σ₁ σ₂ : ℂ} (h₁ : LowersFlag d v (g₁ - 1) σ₁)
     (h₂ : LowersFlag d v (g₂ - 1) σ₂) : LowersFlag d v (g₁ * g₂ - 1) (σ₁ + σ₂) := by
-  have h_prod : g₁ * g₂ - 1 = g₁ - 1 + (g₂ - 1) + (g₁ - 1) * (g₂ - 1) := by noncomm_ring
-  rw [h_prod]
+  rw [TauCeti.mul_sub_one_eq_add_add_mul]
   generalize g₁ - 1 = Y₁, g₂ - 1 = Y₂ at h₁ h₂ ⊢
   obtain ⟨N₁, hN₁_tri, hN₁, rfl⟩ := h₁
   obtain ⟨N₂, hN₂_tri, hN₂, rfl⟩ := h₂

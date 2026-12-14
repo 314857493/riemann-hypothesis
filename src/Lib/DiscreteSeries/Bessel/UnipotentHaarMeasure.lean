@@ -255,7 +255,8 @@ theorem exists_measurePreserving_freeEntries
   -- the matrix `linMatrix`, unitriangular for the levels; on the real ones it is a shear.
   let gCol (a : Fin 𝔰.ϱ) (j : 𝔰.BesselIndex) (x : Subtype p) : ℂ :=
     if x.val.1 = a then (g.val.val - 1) x.val.2 j else 0
-  let linMatrix : Matrix (Subtype p) (Subtype p) ℂ := 1 + of fun x ↦ gCol x.val.1 x.val.2
+  let linMatrix : Matrix (Subtype p) (Subtype p) ℂ :=
+    1 + of fun (x : Subtype p) ↦ gCol x.val.1 x.val.2
   have h_det : linMatrix.det = 1 :=
     det_eq_one_of_unitriangular (lev := fun x ↦ -(level x.val.2 : ℤ)) fun x y hxy ↦ by
       simp [linMatrix, gCol, mem_besselU.1 hg y.val.2 x.val.2 (by lia)]
@@ -382,11 +383,15 @@ lemma sum_isFreeEntry₀_add_sum_diag (w : Fin 𝔰.ϱ × 𝔰.BesselIndex → �
       ∑ a : Fin 𝔰.ϱ, ∑ i : 𝔰.κ, w (a, 𝔰.indexX₀ i) + ∑ a : Fin 𝔰.ϱ, ∑ b : Fin 𝔰.ϱ, y b a := by
   have h_split : ∑ x : Subtype IsFreeEntry₀, w x.val =
       ∑ a, ∑ i, w (a, 𝔰.indexX₀ i) + ∑ a, ∑ b ∈ Ioi a, (y b a + y a b) := by
-    simp +contextual [← subtype_univ, sum_filter, sum_prod_type, ← filter_lt_eq_Ioi, h_pair,
-      ite_add_zero, sum_add_distrib]
+    simp +contextual only [← subtype_univ, sum_subtype_eq_sum_filter, IsFreeEntry₀, gt_iff_lt,
+      sum_filter, sum_prod_type, sum_sum_type, reduceCtorEq, exists_false, and_false, or_self,
+      ↓reduceIte, sum_const_zero, Sum.inr.injEq, Sum.inl.injEq, or_false, exists_eq', univ_unique,
+      PUnit.default_eq_unit, add_zero, exists_eq_right', false_or, h_pair, ite_add_zero,
+      sum_add_distrib, zero_add, ← filter_lt_eq_Ioi]
   -- The pairs `a < b` give the entries of `y` off the diagonal.
   rw [h_split, sum_sum_Ioi_add_eq_sum_sum_off_diag, add_assoc]
-  simp [compl_eq_univ_sdiff]
+  simp only [compl_eq_univ_sdiff, subset_univ, sum_sdiff_eq_sub, sum_singleton, sum_sub_distrib,
+    sub_add_cancel]
 
 open scoped Classical in
 /-- For q = (a, b) in `𝔰.UnipotentParams`, with a a complex ϱ×κ matrix and b a real ϱ×ϱ matrix, take
@@ -439,9 +444,6 @@ lemma exists_measurePreserving_linearEquiv_freeEntries :
     simpa [Module.finrank_matrix, mul_assoc, Module.finrank_pi_fintype] using
       (sum_isFreeEntry₀_add_sum_diag (𝔰 := 𝔰) (fun _ ↦ 2) (fun _ _ ↦ 1)
         fun _ _ _ ↦ one_add_one_eq_two.symm).symm
-  have : (volume (α := (Subtype (IsFreeEntry₀ (𝔰 := 𝔰)) → ℂ) × (Fin 𝔰.ϱ → ℝ))).IsAddHaarMeasure :=
-    prod.instIsAddHaarMeasure ..
-  have : (volume (α := 𝔰.UnipotentParams)).IsAddHaarMeasure := prod.instIsAddHaarMeasure ..
   exact ⟨E₀.linearEquivOfInjective h_inj h_dim, HasGaussianIntegral.measurePreserving _ h_isometry,
     fun q ↦ rfl⟩
 
@@ -537,12 +539,16 @@ theorem injective_freeEntries_besselU :
   intro u v huv
   classical
   -- Multiply on the right by `v⁻¹`: the element `w = u * v⁻¹` has the coordinates of `1`.
-  obtain ⟨T, -, hT_act⟩ : ∃ T, MeasurePreserving T volume volume ∧ ∀ x ∈ besselU,
-      freeEntries IsFreeEntry (x * (v⁻¹).val).val.val = T (freeEntries IsFreeEntry x.val.val) :=
+  obtain ⟨T, -, hT_act⟩ :=
     exists_measurePreserving_freeEntries mem_besselU isFreeEntry_iff_level v⁻¹.property
   let w : 𝔰.G₁ := u * v⁻¹
   have hw_one : freeEntries IsFreeEntry w.val.val = freeEntries IsFreeEntry 1 := by
-    simpa [w, ← hT_act] using congrArg T huv
+    have hw_coe : w.val.val = u.val.val * (v⁻¹).val.val.val := by
+      simp only [w, Units.val_mul, Subgroup.coe_mul]
+    change freeEntries IsFreeEntry u.val.val.val = freeEntries IsFreeEntry v.val.val.val at huv
+    rw [hw_coe, hT_act u.val u.property, huv, ← hT_act v.val v.property]
+    simp only [← Subgroup.coe_mul, ← Units.val_mul, mul_inv_cancel, OneMemClass.coe_one,
+      Units.val_one]
   have hw_entry {a : Fin 𝔰.ϱ} {j : 𝔰.BesselIndex} (h_free : IsFreeEntry (a, j)) :
       w.val.val (.inl a) j = (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) (.inl a) j :=
     congrFun (congrArg Prod.fst hw_one) ⟨(a, j), h_free⟩
@@ -550,8 +556,21 @@ theorem injective_freeEntries_besselU :
   have h_frame : ∀ i j : 𝔰.BesselIndex, level i < level j → j ∈ Set.range 𝔰.besselFrame →
       ∃ a : Fin 𝔰.ϱ, i = .inl a ∧ IsFreeEntry (a, j) := by
     -- An index outside the rows e_a has level at least ϱ, and the frame has level at most ϱ.
-    simp [IsFreeEntry, level, exists_fin_succ']
-    lia
+    rintro i j hij ⟨k, rfl⟩
+    obtain a | (m | ⟨_⟩) | a := i
+    · refine ⟨a, rfl, ?_⟩
+      revert hij
+      refine k.lastCases (fun _ ↦ ?_) (fun b hij ↦ ?_)
+      · rw [besselFrame_top]; trivial
+      · rw [besselFrame_castSucc] at hij ⊢
+        simpa only [IsFreeEntry, level, Sum.elim_inl, Fin.lt_def] using hij
+    · rw [level_besselFrame] at hij; simp only [level, Sum.elim_inr, Sum.elim_inl] at hij
+      exact absurd hij (not_lt_of_ge k.is_le)
+    · rw [level_besselFrame] at hij; simp only [level, Sum.elim_inr, Sum.elim_inl] at hij
+      exact absurd hij (not_lt_of_ge k.is_le)
+    · rw [level_besselFrame] at hij; simp only [level, Sum.elim_inr] at hij
+      have hk := k.is_le
+      omega
   have hw_mem : w ∈ besselU0 := by
     refine mem_besselU0_iff_apply.2 fun i j hij ↦ ?_
     obtain h_le | h_lt := le_or_gt (level j) (level i)
@@ -559,13 +578,14 @@ theorem injective_freeEntries_besselU :
     · obtain ⟨a, rfl, h_free⟩ := h_frame i j h_lt (hij.resolve_left h_lt.not_ge)
       exact hw_entry h_free
   -- On 𝖴⁰ the coordinates are injective, and its free positions are among those of 𝖴.
-  have h_sub : ∀ x : Fin 𝔰.ϱ × 𝔰.BesselIndex, IsFreeEntry₀ x → IsFreeEntry x := by simp
+  have h_sub : ∀ x : Fin 𝔰.ϱ × 𝔰.BesselIndex, IsFreeEntry₀ x → IsFreeEntry x := by
+    rintro ⟨a, i⟩ (⟨m, rfl⟩ | ⟨b, hb, rfl⟩) <;> [trivial; exact hb]
   have hw_one₀ : freeEntries IsFreeEntry₀ w.val.val = freeEntries IsFreeEntry₀ 1 :=
     Prod.ext (funext fun x ↦ hw_entry (h_sub _ x.property)) (congrArg Prod.snd hw_one :)
   -- So `w = 1`, that is `u = v`.
   have h_eq : (⟨w, hw_mem⟩ : (𝔰.middleGram (1 : ℂ)).besselU0) = 1 :=
     injective_freeEntries_besselU0 hw_one₀
-  simpa [w, mul_inv_eq_one] using h_eq
+  exact SetLike.coe_eq_coe.1 <| mul_inv_eq_one.1 (congrArg (Subtype.val : _ → 𝔰.G₁) h_eq)
 
 open scoped Classical in
 /-- The free entries of 𝖴 are those of 𝖴⁰ together with the entries above the diagonal
@@ -584,16 +604,55 @@ lemma exists_measurableEquiv_freeEntries_eq_prod :
   have h_free : ∀ x : {y : Fin 𝔰.n × Fin 𝔰.n // y.1 < y.2} ⊕ Subtype IsFreeEntry₀,
       IsFreeEntry (Sum.elim frame Subtype.val x) := by
     -- The columns of the frame to the right of row a have level between a + 1 and ϱ.
-    simp [frame, IsFreeEntry, forall_fin_succ']
-    lia
+    rintro (⟨⟨i, j⟩, hij⟩ | ⟨⟨a, i⟩, hi⟩)
+    · simp only [Sum.elim_inl, frame]
+      revert hij
+      refine j.lastCases (fun _ ↦ ?_) (fun b hij ↦ ?_)
+      · rw [besselFrame_top]; trivial
+      · rw [besselFrame_castSucc]
+        simpa only [IsFreeEntry, Fin.lt_def, Fin.coe_castPred, Fin.val_castSucc] using hij
+    · simp only [Sum.elim_inr]
+      obtain ⟨k, rfl⟩ | ⟨b, hb, rfl⟩ := hi <;> [trivial; exact hb]
   have h_bij : Bijective (Subtype.coind (Sum.elim frame Subtype.val) h_free) := by
     refine ⟨?_, ?_⟩
     · -- The columns of the frame are not free positions of 𝖴⁰.
-      simp [frame, Injective, Subtype.coind, forall_fin_succ']
-      lia
+      rintro (⟨⟨i₁, j₁⟩, h₁⟩ | ⟨⟨a₁, i₁⟩, hx₁⟩) (⟨⟨i₂, j₂⟩, h₂⟩ | ⟨⟨a₂, i₂⟩, hx₂⟩) h
+      · simp only [Subtype.coind, Subtype.mk.injEq, Sum.elim_inl, Prod.mk.injEq, frame] at h
+        have hi : i₁ = i₂ := by
+          have h' := congrArg Fin.castSucc h.1
+          rwa [Fin.castSucc_castPred, Fin.castSucc_castPred] at h'
+        have hj : j₁ = j₂ := besselFrame_injective h.2
+        subst hi; subst hj; rfl
+      · simp only [Subtype.coind, Subtype.mk.injEq, Sum.elim_inl, Sum.elim_inr,
+          Prod.mk.injEq, frame] at h
+        exfalso
+        refine j₁.lastCases (fun h' ↦ ?_) (fun b h' ↦ ?_) h.2
+        · rw [besselFrame_top] at h'
+          obtain ⟨k, hk⟩ | ⟨b, -, hk⟩ := hx₂ <;> simp [← h', Shape.indexX₀] at hk
+        · rw [besselFrame_castSucc] at h'
+          obtain ⟨k, hk⟩ | ⟨b', -, hk⟩ := hx₂ <;> simp [← h', Shape.indexX₀] at hk
+      · simp only [Subtype.coind, Subtype.mk.injEq, Sum.elim_inr, Sum.elim_inl,
+          Prod.mk.injEq, frame] at h
+        exfalso
+        refine j₂.lastCases (fun h' ↦ ?_) (fun b h' ↦ ?_) h.2.symm
+        · rw [besselFrame_top] at h'
+          obtain ⟨k, hk⟩ | ⟨b, -, hk⟩ := hx₁ <;> simp [← h', Shape.indexX₀] at hk
+        · rw [besselFrame_castSucc] at h'
+          obtain ⟨k, hk⟩ | ⟨b', -, hk⟩ := hx₁ <;> simp [← h', Shape.indexX₀] at hk
+      · simp only [Subtype.coind, Subtype.mk.injEq, Sum.elim_inr] at h
+        exact congrArg Sum.inr (Subtype.ext h)
     · -- A free position of 𝖴 has its column in the frame or is free for 𝖴⁰.
-      simp [frame, Surjective, Subtype.coind, exists_fin_succ']
-      lia
+      rintro ⟨⟨a, i⟩, hi⟩
+      obtain b | (k | ⟨_⟩) | b := i
+      · exact ⟨.inl ⟨⟨a.castSucc, b.castSucc⟩, by simpa only [IsFreeEntry, Fin.lt_def,
+            Fin.val_castSucc] using hi⟩,
+          Subtype.ext (Prod.ext (by simp only [Subtype.coind, Sum.elim_inl, frame,
+            Fin.castPred_castSucc]) (besselFrame_castSucc b))⟩
+      · exact ⟨.inr ⟨(a, 𝔰.indexX₀ k), Or.inl ⟨k, rfl⟩⟩, rfl⟩
+      · exact ⟨.inl ⟨⟨a.castSucc, 𝔰.top⟩, Fin.castSucc_lt_last a⟩,
+          Subtype.ext (Prod.ext (by simp only [Subtype.coind, Sum.elim_inl, frame,
+            Fin.castPred_castSucc]) besselFrame_top)⟩
+      · exact ⟨.inr ⟨(a, eStar b), Or.inr ⟨b, hi, rfl⟩⟩, rfl⟩
   let idx := Equiv.ofBijective _ h_bij
   let splitEntries : (Subtype (IsFreeEntry (𝔰 := 𝔰)) → ℂ) ≃ᵐ
       UpperEntries 𝔰.n × (Subtype (IsFreeEntry₀ (𝔰 := 𝔰)) → ℂ) :=

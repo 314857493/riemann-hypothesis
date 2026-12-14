@@ -289,15 +289,12 @@ private def stickelbergerWitness (Y : ℕ) : ℕ :=
   ((1 + N) ^ e - 1) * ((1 + N) ^ (e + 1) - 1) *
     (((1 + N + N) ^ e - 1) * ((1 + N + N) ^ (e + 1) - 1) * Y)
 
-section PosExp
-
-variable (he : e ≠ 0)
-include he
-
-/-- For `N, e ≥ 1`, the Stickelberger witness `stickelbergerWitness N e (stickelbergerCore N e)`
-is at most `2 ^ (N + e + 3) ^ 6`. -/
+/-- For `N ≥ 1` and any exponent `e`, the Stickelberger witness
+`stickelbergerWitness N e (stickelbergerCore N e)` is at most `2 ^ (N + e + 3) ^ 6`. -/
 private lemma stickelbergerWitness_le :
     stickelbergerWitness N e (stickelbergerCore N e) ≤ 2 ^ (N + e + 3) ^ 6 := by
+  rcases eq_or_ne e 0 with rfl | he
+  · simp [stickelbergerWitness]
   -- Bound `e + 2 ≤ (e + 2)!` and the determinant via `TauCeti.abs_bernoulliGroupDet_le`.
   have h_le : e + 2 ≤ (e + 2)! := Nat.self_le_factorial (e + 2)
   have hdet_le := natAbs_bernoulliGroupDet_le N e he
@@ -313,8 +310,6 @@ private lemma stickelbergerWitness_le :
     refine Nat.pow_le_pow_right two_pos ?_
     grw [totient_le]
     lia
-
-end PosExp
 
 /-- For `N ≥ 1` and a Dirichlet character `χ` mod `N` with `χ (-1) = -(-1) ^ e` valued in a
 commutative ring `O`, the twisted primorial Bernoulli sum
@@ -353,12 +348,12 @@ private lemma two_mul_bernoulliGroupDet_dvd_stickelbergerWitness {O : Type*} [Co
   simpa only [stickelbergerWitness, Nat.cast_mul] using (h_Y.mul_left _).mul_left _
 
 /-- For `N ≥ 1`, `c ≡ 1 [MOD N]`, and a Dirichlet character `χ` mod `N` with
-`χ (-1) = -(-1) ^ e` valued in an integral domain `O` of characteristic `0`, there is `w` in `O`
+`χ (-1) = -(-1) ^ e` valued in a commutative ring `O` without additive torsion, there is `w` in `O`
 such that `(c ^ (e + 1) - 1) * X ≡ 2 * w * ∑ a ∈ range (N * m), ⌊c * a / (N * m)⌋ * (a ^ e * χ a)`
 modulo `m` for every `m ≥ 1` coprime to `c`, where
 `X = stickelbergerWitness N e (stickelbergerCore N e)`. -/
 private lemma exists_natCast_dvd_stickelbergerWitness_sub_mul_sum {c : ℕ}
-    (hc_mod : c ≡ 1 [MOD N]) {O : Type*} [CommRing O] [IsDomain O] [CharZero O]
+    (hc_mod : c ≡ 1 [MOD N]) {O : Type*} [CommRing O] [HasUniqueDiv O]
     (χ : DirichletCharacter O N) (hχ : χ (-1) = -(-1) ^ e) :
     ∃ w : O, ∀ (m : ℕ) [NeZero m], m.Coprime c →
       (m : O) ∣
@@ -403,7 +398,7 @@ lemma exists_isStickelbergerBound (he : e ≠ 0) :
     TauCeti.bernoulliGroupDet_ne_zero N (by omega)
   let Y : ℕ := stickelbergerCore N e
   let X : ℕ := stickelbergerWitness N e Y
-  refine ⟨X, ?_, stickelbergerWitness_le N e he,
+  refine ⟨X, ?_, stickelbergerWitness_le N e,
     fun {l} hl ↦ exists_modEq_one_coprime_dvd_of_prime N e hl Y,
     fun hc_mod _ _ _ _ χ hχ ↦
       exists_natCast_dvd_stickelbergerWitness_sub_mul_sum N e hc_mod χ hχ⟩

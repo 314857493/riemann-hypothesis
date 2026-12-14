@@ -413,9 +413,7 @@ lemma KummerChart.hasCupExponent_sparse_thick [TopologicalSpace Γ] (k : KummerC
       FitsWindows η (-ε i) (if IsBLetter i then b else G) V (k.letterJumps ζ U i))
     (hU' : ∀ i : k.Letter,
       FitsWindows η (ε i) (if IsBLetter i then b else G) V (k.letterJumps ζ U' i))
-    (hG : G + V ≤ η) (hJ : 1 ≤ J)
-    (h_sparse : ∀ i : k.Letter, ∀ s ∈ Icc 1 J, ∀ t ∈ Icc 1 J,
-      IsBLetter i → IsBLetter ((k.letterFrob ^ s) i) → ¬IsBLetter ((k.letterFrob ^ (s + t)) i))
+    (hG : G + V ≤ η) (hJ : 1 ≤ J) (h_sparse : k.IsSparse IsBLetter J)
     (h_unramified_or_sign : (k.IsUnramified ∧ 7 ≤ p ∧ 10 * p ^ J * η ≤ b) ∨
       ((∀ i i' : k.Letter, ε i = ε i') ∧ 8 * k.e ≤ p ^ (J + 1)))
     (h_depth : k.e * (2 * (b + 5 * η)) ≤ p ^ (J + 1) * δ)

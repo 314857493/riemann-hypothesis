@@ -124,16 +124,6 @@ lemma hodgeTateMaps.mem_span_same_weight {k : ι → ℤ} {f : ι → T →ₛ�
   simp only [hodgeTateMaps_eq_tauceti] at hf hφ
   exact PadicComplex.mem_span_image_of_mem_hodgeTateMaps h_range hf hφ hφ_span
 
-/-- If a family of Hodge–Tate forms spans every form of weight `u` over `ℂ_[p]`, then its
-members of weight `u` span the weight space over `PadicAlgCl p`. -/
-lemma hodgeTateMaps.eq_span_same_weight {k : ι → ℤ} {f : ι → T →ₛₗ[toRingHom γ] ℂ_[p]}
-    (hf : ∀ i, f i ∈ hodgeTateMaps ρ γ (k i)) {u : ℤ}
-    (hs : ∀ φ ∈ hodgeTateMaps ρ γ u, φ ∈ span ℂ_[p] (Set.range f)) :
-    hodgeTateMaps ρ γ u = span (PadicAlgCl p) (f '' {i | k i = u}) := by
-  refine le_antisymm (fun φ hφ ↦ mem_span_same_weight hf hφ (hs φ hφ)) (span_le.mpr ?_)
-  rintro _ ⟨i, hi, rfl⟩
-  exact hi ▸ hf i
-
 variable [F : Module.Finite R T]
 
 /-- If `T` is finite over `R`, the `γ`-semilinear maps `T → ℂ_[p]` form a finite-dimensional

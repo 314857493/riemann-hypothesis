@@ -122,6 +122,8 @@ lemma range_columnComplement {N a b : ℕ} (hab : a + b = N) (I : IncreasingMap 
     Set.range (columnComplement hab I).val = (Set.range I.val)ᶜ := by
   simp [columnComplement]
 
+/-- Since `columnComplement` sends the range of an increasing map `I` to its complement and set
+complementation is injective, `I` is uniquely determined by its column complement. -/
 lemma columnComplement_injective {N a b : ℕ} (hab : a + b = N) :
     (columnComplement hab : IncreasingMap N a → IncreasingMap N b).Injective := by
   intro I I' h_eq

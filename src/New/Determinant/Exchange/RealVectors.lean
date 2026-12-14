@@ -728,11 +728,9 @@ lemma exists_unitary_pair_of_frame {t' : b → ℤˣ}
   choose q hq using fun v ↦ exists_sum_one_eq_mul_mul_sum (hc v)
   refine ⟨u, q, fun v ↦ ⟨hc v, ?_⟩⟩
   let φ := U.sum (signMatrix_sum t' s)
-  have hhk : h v * k v = φ ((1, q v) * (u v, 1)⁻¹) := by
-    rw [φ.map_mul, φ.map_inv, hq, mul_inv_cancel_right]
-  rw [mul_assoc, hhk, ← φ.map_mul]
-  simp only [Prod.inv_mk, Prod.mk_mul_mk, one_mul, inv_one, mul_one, mul_inv_cancel,
-    inv_mul_cancel, Prod.mk_one_one, φ.map_one]
+  -- Multiply on the right by the first block to use the frame identity directly.
+  rw [mul_assoc, ← mul_left_inj (φ (u v, 1)), mul_assoc, ← hq, ← φ.map_mul, one_mul]
+  simp only [Prod.mk_mul_mk, mul_one, inv_mul_cancel]
 
 /-- Let `𝔠` be a tame character (`SplitTameChar`) of weight `μ ≥ 0` with automorphic character
 `ν = 𝔠.character` of the norm-one ideles, so that `ν` has weight `μ w` at each infinite place `w`,

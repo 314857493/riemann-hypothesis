@@ -635,20 +635,16 @@ private theorem entries_of_frameCols_dual_and_isotropic {C : Matrix 𝔰.BesselI
       (∀ a b : Fin 𝔰.ϱ, 2⁻¹ * (C (Sum.inl a) b - star (C (Sum.inl b) a)) -
         2⁻¹ * ∑ k : 𝔰.κ, star (C (𝔰.indexX₀ k) a) * C (𝔰.indexX₀ k) b = C (Sum.inl a) b) := by
   -- Duality fixes the rows of `C` at `e*_a` and `z`.
-  have h_dual_eStar (a b : Fin 𝔰.ϱ) : C (eStar a) b = if a = b then 1 else 0 := by
-    simpa [J₁_eq, inclMatrix, Matrix.mul_sub, Matrix.mul_add, Matrix.sub_mul, Matrix.add_mul,
-      Matrix.mul_assoc, Matrix.mul_apply, Matrix.one_apply] using congr_fun₂ h_dual a.castSucc b
-  have h_dual_z (b : Fin 𝔰.ϱ) : C 𝔰.z b = 0 := by
-    simpa [J₁_eq, inclMatrix, Matrix.mul_sub, Matrix.mul_add, Matrix.sub_mul, Matrix.add_mul,
-      Matrix.mul_assoc, Matrix.mul_apply, Matrix.one_apply, Fin.ne_of_gt (Fin.castSucc_lt_last b)]
-      using congr_fun₂ h_dual (Fin.last 𝔰.ϱ) b
+  obtain ⟨h_dual_eStar, h_dual_z⟩ :
+      (∀ a b : Fin 𝔰.ϱ, C (eStar a) b = if a = b then 1 else 0) ∧ (∀ b, C 𝔰.z b = 0) := by
+    simpa [← Matrix.ext_iff, splitGram, middleGram, Matrix.mul_assoc, inclMatrix,
+      Matrix.mul_apply, Matrix.one_apply, forall_fin_succ', ne_of_gt] using h_dual
   -- Isotropy then says that the hermitian part of the rows at `e_a` is determined by the `x_k`
   -- rows.
   have h_block (a b : Fin 𝔰.ϱ) : star (C (Sum.inl b) a) + C (Sum.inl a) b +
       ∑ k : 𝔰.κ, star (C (𝔰.indexX₀ k) a) * C (𝔰.indexX₀ k) b = 0 := by
     have h := congr_fun₂ h_isotropic a b
-    simp [J₁_eq, inclMatrix, Matrix.mul_sub, Matrix.mul_add, Matrix.mul_apply, Matrix.one_apply,
-      h_dual_eStar, h_dual_z] at h ⊢
+    simp [splitGram, middleGram, Matrix.mul_apply, Matrix.one_apply, h_dual_eStar, h_dual_z] at h ⊢
     linear_combination h
   refine ⟨h_dual_eStar, h_dual_z, fun a b ↦ ?_⟩
   linear_combination (-2⁻¹ : ℂ) * h_block a b
@@ -714,9 +710,9 @@ theorem exists_embedH_eq_of_fix_frameCols {s : 𝔰.G₁}
   obtain ⟨q, _⟩ : ∃ q, (s * unipotentOf q).val.val * 𝔰.dualCols = 𝔰.dualCols := by
     -- The dual columns are dual to the frame, which `s` fixes, and span an isotropic space.
     refine exists_mul_unipotentOf_dualCols_eq ?_ ?_
-    · rw [h_fix]
-      simp [inclMatrix, ← ext_iff, Matrix.mul_apply, Matrix.one_apply, forall_fin_succ', ne_of_gt]
-    · simp [inclMatrix, ← ext_iff, Matrix.mul_apply]
+    rw [h_fix]
+    all_goals simp [↓conjTranspose_inclMatrix_mul_mul_inclMatrix, inclMatrix, ← ext_iff,
+      forall_fin_succ', Matrix.one_apply, ne_of_gt]
   suffices h_mem : s * unipotentOf q ∈ besselH from ⟨q, exists_eq_toBesselH h_mem isUnit_one⟩
   -- `s` and `unipotentOf q` both fix the frame.
   have h_frame := mem_besselFixer_of_mem_besselU0 (unipotentOf_mem_besselU0 q)

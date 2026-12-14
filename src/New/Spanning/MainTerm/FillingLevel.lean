@@ -83,8 +83,7 @@ lemma finite_boundedNonzeroIntegers : S.boundedNonzeroIntegers.Finite := by
   refine (Embeddings.finite_of_norm_le E ℂ √(S.b ^ (270 * 𝔰.n ^ 2))).subset ?_
   rintro δ ⟨-, h_int, h_le⟩
   refine ⟨h_int, fun φ ↦ Real.le_sqrt_of_sq_le ?_⟩
-  rw [← InfinitePlace.apply, ← mk_Φ (InfinitePlace.mk φ), InfinitePlace.apply]
-  exact h_le _
+  simpa only [PlaceEmbedding.norm_mk_eq] using h_le (.mk φ)
 
 /-- There are finitely many quotients of two elements of `boundedNonzeroIntegers`. -/
 lemma finite_quotient_boundedNonzeroIntegers :

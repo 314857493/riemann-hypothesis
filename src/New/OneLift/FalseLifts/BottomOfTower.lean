@@ -581,12 +581,12 @@ theorem descentsVanish_of_hyperplaneSumsAnnihilate {y : O.FormV}
   -- It suffices to treat the data `v_P ⊗ Ψ ⊗ vac`, and then the small classes around each `z`.
   refine .of_schrodingerOp O.isConjDisjoint_places (isAutomorphic_star_algFormCoeff u y)
     fun P Ψ hΨ ↦ funext fun g ↦ ?_
-  suffices h_small : ∀ z : n × r → 𝔸f E, ∀ᶠ i : ℕ in atTop,
+  suffices h_small : ∀ z : n × r → 𝔸f E, Ψ z ≠ 0 → ∀ᶠ i : ℕ in atTop,
       descentPairing u P g (cosetIndicator O.places (factorialIdele E i) z) y = 0 by
     change descentPairing u P g Ψ y = 0
     exact IsSchwartzBruhat.mem_of_eventually_coset (S := O.places) Ψ
       ((descentPairing u P g).flip y).ker h_small
-  intro z
+  intro z _
   by_cases! hz : ∀ j, HasIntegralBlockRatio O.incl j.isLeft (matrixAt (O.placeAt j) z)
   · exact eventually_descentPairing_eq_zero_of_hasIntegralBlockRatio u P g (h_datum P) hz
   · obtain ⟨j, hj⟩ := hz

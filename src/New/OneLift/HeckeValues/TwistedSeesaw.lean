@@ -36,25 +36,33 @@ open Matrix Fintype Real Finset IsUltrametricDist Rows LValueData Submodule Crit
 
 variable {P : Parameters} {D : Data P}
 
+/-- The finite component of a norm-one adele, viewed as a rank-one unitary matrix. -/
+def _root_.New.unitaryFinitePart {E : Type} [Field E] [CMType E] :
+    unitary (𝔸 E) →* Gf E Unit :=
+  (scalarFin Unit).comp (Unitary.map ⟨MonoidHom.snd _ _, by simp⟩).toMonoidHom
+
+lemma _root_.New.unitaryFinitePart_entry {E : Type} [Field E] [CMType E]
+    (u : unitary (𝔸 E)) (i j : Unit) : (unitaryFinitePart u).val i j = (u : 𝔸 E).2 := rfl
+
 /-- Let `u` be a norm-one adele, rational or with integral finite part congruent to `1` at the
 places of `S`, or a product of such. Let `Γ` contain the rational points of `U(1)`, and let `K`
 contain the principal level at places `w i ∈ S`. Then the finite part of `u`, as a `1 × 1` matrix,
 lies in `Γ ⊔ K`. -/
 lemma _root_.New.rationalU1_sup_integralU1_le_comap {E κ : Type} [Field E] [CMType E]
     {w : κ → FinPlace E} {S : Finset (FinPlace E)} (hS : ∀ i : κ, w i ∈ S)
-    {Γ K : Subgroup (Gf E Unit)} (hΓ : stdRatPoints ≤ Γ) (hK : levelOf w ⊥ ≤ K)
-    {fin : unitary (𝔸 E) →* Gf E Unit}
-    (h_entry : ∀ (u : unitary (𝔸 E)) (i j : Unit), (fin u).val i j = (u : 𝔸 E).2) :
-    rationalU1 ⊔ integralU1 S ≤ (Γ ⊔ K).comap fin := by
+    {Γ K : Subgroup (Gf E Unit)} (hΓ : stdRatPoints ≤ Γ) (hK : levelOf w ⊥ ≤ K) :
+    rationalU1 ⊔ integralU1 S ≤ (Γ ⊔ K).comap unitaryFinitePart := by
   refine sup_le ?_ ?_
   · rintro u ⟨γ, hγ⟩
     refine Γ.mem_sup_left (hΓ (mem_stdRatPoints_iff.2 fun i j ↦ ⟨γ, ?_⟩))
-    exact (congrArg Prod.snd hγ).trans (h_entry u i j).symm
+    exact (congrArg Prod.snd hγ).trans (unitaryFinitePart_entry u i j).symm
   · rintro u ⟨_, h_one⟩
-    have h_mem : fin u ∈ stdLevel E Unit := mem_stdLevel.2 fun i j ↦ by rwa [h_entry]
+    have h_mem : unitaryFinitePart u ∈ stdLevel E Unit :=
+      mem_stdLevel.2 fun i j ↦ by rwa [unitaryFinitePart_entry]
     refine Γ.mem_sup_right (hK (mem_levelOf.2 ⟨h_mem, ?_⟩))
-    have h_red (i : κ) : reduceAt (w i) ⟨(fin u).val () (), mem_stdLevel.1 h_mem () ()⟩ = 1 := by
-      simpa only [h_entry] using h_one (w i) (hS i)
+    have h_red (i : κ) :
+        reduceAt (w i) ⟨(unitaryFinitePart u).val () (), mem_stdLevel.1 h_mem () ()⟩ = 1 := by
+      simpa only [unitaryFinitePart_entry] using h_one (w i) (hS i)
     ext i
     simpa using! h_red i
 
@@ -92,21 +100,20 @@ theorem _root_.New.exists_norm_le_norm_twisted_classSum {l : ℕ} [Fact l.Prime]
           rfl
       _ = ∑ᶠ c : _root_.Quotient (leftRel (Γ ⊔ K)), f c.out := by rw [h_setoid]
       _ = ∑ o : Gf E Unit ⧸ Γ ⊔ K, f o.out := finsum_eq_sum_of_fintype _
-  -- The finite part `fin` of a norm-one adele maps the rational points and the units of tame
+  -- The finite part of a norm-one adele maps the rational points and the units of tame
   -- level `S` into `Γ ⊔ K`, so every character of the classes comes from a tame character.
-  let fin : unitary (𝔸 E) →* Gf E Unit :=
-    (scalarFin Unit).comp (Unitary.map ⟨MonoidHom.snd _ _, by simp⟩).toMonoidHom
-  have h_entry (u : unitary (𝔸 E)) (i j : Unit) : (fin u).val i j = (u : 𝔸 E).2 := rfl
-  have h_le : rationalU1 ⊔ integralU1 S ≤ (Γ ⊔ K).comap fin :=
-    rationalU1_sup_integralU1_le_comap hS hΓ hK h_entry
-  have h_det (g : Gf E Unit) : fin (detFin 1 g) = g := by
+  have h_le : rationalU1 ⊔ integralU1 S ≤ (Γ ⊔ K).comap unitaryFinitePart :=
+    rationalU1_sup_integralU1_le_comap hS hΓ hK
+  have h_det (g : Gf E Unit) : unitaryFinitePart (detFin 1 g) = g := by
     ext
-    simp [G.det, U.det, Gf.atPlace, h_entry]
+    simp [G.det, U.det, Gf.atPlace, unitaryFinitePart_entry]
     rfl
   have h_lift (ψ : AddChar (Additive (Gf E Unit ⧸ Γ ⊔ K)) ℂ) :
       ∃ χ : tameChars S, ∀ g : Gf E Unit, χ.val.1.val (detFin 1 g) = ψ (.ofMul ⟦g⟧) := by
-    obtain ⟨χ, hχ⟩ : ∃ χ : tameChars S, ∀ u : unitary (𝔸 E), χ.val.1.val u = ψ (.ofMul ⟦fin u⟧) :=
-      AutChar.exists_mem_tameChars (ψ.toMonoidHom.comp (QuotientGroup.map _ _ fin h_le))
+    obtain ⟨χ, hχ⟩ : ∃ χ : tameChars S, ∀ u : unitary (𝔸 E),
+        χ.val.1.val u = ψ (.ofMul ⟦unitaryFinitePart u⟧) :=
+      AutChar.exists_mem_tameChars
+        (ψ.toMonoidHom.comp (QuotientGroup.map _ _ unitaryFinitePart h_le))
     exact ⟨χ, fun g ↦ by rw [hχ, h_det]⟩
   choose χ hχ using h_lift
   -- Translate so that the representative of the trivial class becomes 1. By orthogonality the
@@ -123,20 +130,24 @@ theorem _root_.New.exists_norm_le_norm_twisted_classSum {l : ℕ} [Fact l.Prime]
   rw [← map_sum, h_orth] at hψ
   exact ⟨z, χ ψ, hψ⟩
 
-/-- Multiplicative pigeonhole. Let `V^{|G|} = ∏_χ a(χ)b(χ)` over a finite group `G`, and let `ι` be
-a ring homomorphism into a normed field. Then every `ψ` has a factorisation `ψ = φχ` with
+/-- Multiplicative pigeonhole. Let `G` be a finite group and `ι` a ring homomorphism into a normed
+field. If the norm of `ι (V^{|G|})` is bounded by the norm of `ι (∏_χ a(χ)b(χ))`, then every
+`ψ` has a factorisation `ψ = φχ` with
 `‖ι V‖ ≤ ‖ι(a(φ)b(χ))‖`. -/
 theorem exists_mul_eq_norm_map_le_norm_map_mul {G F : Type*} [Group G] [Fintype G] [NormedField F]
-    (ι : ℂ →+* F) {a b : G → ℂ} {V : ℂ} (hV : V ^ Fintype.card G = ∏ χ : G, a χ * b χ) (ψ : G) :
+    (ι : ℂ →+* F) {a b : G → ℂ} {V : ℂ}
+    (hV : ‖ι (V ^ Fintype.card G)‖ ≤ ‖ι (∏ χ : G, a χ * b χ)‖) (ψ : G) :
     ∃ φ χ : G, φ * χ = ψ ∧ ‖ι V‖ ≤ ‖ι (a φ * b χ)‖ := by
   -- Take `χ` with `‖ι (a (ψ / χ) * b χ)‖` largest; `χ ↦ ψ / χ` permutes `G`, so the product of
-  -- these sizes is `‖ι V‖ ^ card G`.
+  -- these sizes bounds `‖ι V‖ ^ card G` from above.
   obtain ⟨χ, -, h_max⟩ :=
     exists_max_image univ (fun χ ↦ ‖ι (a (ψ / χ) * b χ)‖) univ_nonempty
   refine ⟨ψ / χ, χ, div_mul_cancel ..,
     le_of_pow_le_pow_left₀ (n := card G) card_ne_zero (norm_nonneg _) ?_⟩
-  calc ‖ι V‖ ^ card G = ∏ χ, ‖ι (a (ψ / χ) * b χ)‖ := by
-        simp [← norm_pow, ← map_pow, hV, ← (Equiv.divLeft ψ).prod_comp a, prod_mul_distrib]
+  calc ‖ι V‖ ^ card G = ‖ι (V ^ card G)‖ := by rw [map_pow, norm_pow]
+    _ ≤ ‖ι (∏ χ : G, a χ * b χ)‖ := hV
+    _ = ∏ χ, ‖ι (a (ψ / χ) * b χ)‖ := by
+      simp [← (Equiv.divLeft ψ).prod_comp a, prod_mul_distrib]
     _ ≤ ∏ _, ‖ι (a (ψ / χ) * b χ)‖ := prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) h_max
     _ = ‖ι (a (ψ / χ) * b χ)‖ ^ card G := prod_const _
 
@@ -243,20 +254,16 @@ theorem CriticalPair.smul_apply_trivialLiftClassSum {ϑ : D.TameChar}
       starRingEnd ℂ (gramForm 1 (evalForm h Y.trivialLift)) * L (F h) =
         B * starRingEnd ℂ (gramForm (evalForm h (Y.kernelForm g)) (evalForm h Y.trivialLift)) *
           A := by
-    simp only [gramForm_apply, dot_mulVec_eq_sum_sum, map_sum, map_mul, Pi.star_apply,
-      Pi.one_apply, map_one, one_mul, sum_mul, mul_sum, Complex.star_def, Complex.conj_conj]
-    refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [show L (F h) = B * (A * evalForm h (Y.kernelForm g) j) from h_pair h j]
-    ring
+    rw [conj_gramForm, conj_gramForm, mul_comm _ (L (F h)), mul_right_comm B,
+      ← smul_eq_mul, ← map_smul, ← smul_eq_mul (B * A), ← map_smul]
+    congr 1; funext j
+    simpa only [Pi.smul_apply, Pi.one_apply, smul_eq_mul, mul_one, mul_assoc] using! h_pair h j
   have h_inner_eq : starRingEnd ℂ (inner ℂ (Y.kernelForm g) Y.trivialLift) =
       stdClassSum Y.descentPair.levelGroup fun h ↦
         starRingEnd ℂ (gramForm (evalForm h (Y.kernelForm g)) (evalForm h Y.trivialLift)) := by
-    have h_eq : inner ℂ (Y.kernelForm g) Y.trivialLift =
-        stdClassSum Y.descentPair.levelGroup fun h ↦
-          gramForm (evalForm h (Y.kernelForm g)) (evalForm h Y.trivialLift) :=
-      LevelPlaces.LevelForm.innerAt_eq_stdClassSum (RingEquiv.refl ℂ)
-        (Y.kernelForm g) Y.trivialLift
-    rw [h_eq, map_classSum (starRingEnd ℂ)]
+    rw [LevelPlaces.LevelForm.inner_eq_stdClassSum (Y.kernelForm g) Y.trivialLift,
+      map_classSum (starRingEnd ℂ)]
+    rfl
   have h_norm_eq : (‖Y.trivialLift‖ : ℂ) ^ 2 = stdClassSum Y.chosenLevel 1 *
       stdClassSum Y.descentPair.levelGroup fun h ↦
         starRingEnd ℂ (gramForm (evalForm h (Y.kernelForm g)) (evalForm h Y.trivialLift)) := by
@@ -351,6 +358,20 @@ private noncomputable abbrev lValueLevelModulus {j : ℕ} (hp : p.IsMainPair j) 
     Modulus D.E :=
   (lValueData hp.hasLiftRank ϑ).descentPair.levelModulus 2
 
+/-- The common level modulus is contained in the modulus for the first block. -/
+private lemma lValueLevelModulus_le_first {j : ℕ} (hp : p.IsMainPair j) (ϑ : D.Twist) :
+    (lValueLevelModulus hp ϑ).ideal ≤
+      ((lValueData hp.hasLiftRank ϑ).levelModulus 1 false).ideal := by
+  simp [lValueLevelModulus, New.LevelPlaces.levelModulus, placesPowModulus, sq,
+    Ideal.mul_le_left.trans]
+
+/-- The common level modulus is contained in the untwisted level modulus. -/
+private lemma lValueLevelModulus_le_untwisted {j : ℕ} (hp : p.IsMainPair j) (ϑ : D.Twist) :
+    (lValueLevelModulus hp ϑ).ideal ≤ ((D.levelPlaces TameChar.one).levelModulus 2).ideal := by
+  have : IsEmpty (D.levelPlaces TameChar.one).TwistIndex := ⟨nofun⟩
+  simp +instances [lValueLevelModulus, New.LevelPlaces.levelModulus, levelPlaces,
+    ↓prod_of_isEmpty, Ideal.mul_le_left.trans]
+
 open Ideal.Quotient LevelPlaces in
 /-- For a main pair `p` and flat pairs `q₂`, `q₃`, `q` on the last three blocks of
 `RankOneIndex p.z`, the datum `pointFormDatum` of the point form with `testColumn` and `twistRow`
@@ -360,19 +381,19 @@ private lemma pointFormDatum_testColumn_eq_mul (hq : q.HasEmptyRow (Fin (2 * p.z
     (hq₂ : q₂.HasEmptyRow (Fin 4)) (hq₃ : q₃.HasEmptyRow (Fin 4)) {j : ℕ}
     (hp : p.IsMainPair j) (ϑ : D.Twist)
     (x₀ : Matrix (Fin 12) Unit ((lValueData hp.hasLiftRank ϑ).levelModulus 1 false).ResidueRing)
-    (h_first : (lValueLevelModulus hp ϑ).ideal ≤
-      ((lValueData hp.hasLiftRank ϑ).levelModulus 1 false).ideal)
-    (h_untwisted : (lValueLevelModulus hp ϑ).ideal ≤
-      ((D.levelPlaces TameChar.one).levelModulus 2).ideal)
     (T : Matrix (RankOneIndex p.z) Unit (lValueLevelModulus hp ϑ).ResidueRing) :
     pointFormDatum (O := (lValueData hp.hasLiftRank ϑ).descentPair) (testColumn hq hp ϑ x₀)
         (twistRow p.z) (fun i ↦ T.map (levelResidueAt i)) =
       Pi.single (M := fun _ ↦ ℂ) x₀ 1
-          ((T.submatrix (.inl ∘ .inl) id).map (Ideal.Quotient.factor h_first)) *
+          ((T.submatrix (.inl ∘ .inl) id).map
+            (Ideal.Quotient.factor (lValueLevelModulus_le_first hp ϑ))) *
         (blockResidueDatum hq₂ ϑ le_rfl (T.submatrix ((.inl ∘ .inr) ∘ .inl) id) *
-          blockResidueDatum hq₃ .one h_untwisted (T.submatrix ((.inl ∘ .inr) ∘ .inr) id)) *
-        blockResidueDatum hq .one h_untwisted (T.submatrix .inr id) := by
+          blockResidueDatum hq₃ .one (lValueLevelModulus_le_untwisted hp ϑ)
+            (T.submatrix ((.inl ∘ .inr) ∘ .inr) id)) *
+        blockResidueDatum hq .one (lValueLevelModulus_le_untwisted hp ϑ) (T.submatrix .inr id) := by
   classical
+  have h_first := lValueLevelModulus_le_first hp ϑ
+  have h_untwisted := lValueLevelModulus_le_untwisted hp ϑ
   let X : LValueData D.E (RankOneIndex p.z) := lValueData hp.hasLiftRank ϑ
   have h_not_chosen (i : (D.levelPlaces ϑ).TwistIndex) :
       ¬D.IsChosen ((D.levelPlaces ϑ).twistPlace i) :=
@@ -478,11 +499,9 @@ theorem inner_pointForm_kernelForm (hq : q.HasEmptyRow (Fin (2 * p.z - 20)))
   have h_no_twist : IsEmpty (D.levelPlaces u).TwistIndex := ⟨nofun⟩
   -- Read the data of the four blocks modulo the same `𝔪`.
   let 𝔪 : Modulus D.E := lValueLevelModulus hp ϑ
-  have h_first : 𝔪.ideal ≤ (X.levelModulus 1 false).ideal := by
-    simp [𝔪, X, New.LevelPlaces.levelModulus, placesPowModulus, sq, Ideal.mul_le_left.trans]
-  have h_untwisted : 𝔪.ideal ≤ ((D.levelPlaces u).levelModulus 2).ideal := by
-    simp +instances [𝔪, New.LevelPlaces.levelModulus, levelPlaces, ↓prod_of_isEmpty,
-      Ideal.mul_le_left.trans]
+  have h_first : 𝔪.ideal ≤ (X.levelModulus 1 false).ideal := lValueLevelModulus_le_first hp ϑ
+  have h_untwisted : 𝔪.ideal ≤ ((D.levelPlaces u).levelModulus 2).ideal :=
+    lValueLevelModulus_le_untwisted hp ϑ
   -- The datum of the point form is the product of the data of the four blocks.
   have h_datum (T : Matrix (RankOneIndex p.z) Unit 𝔪.ResidueRing) :
       pointFormDatum (O := X.descentPair) (testColumn hq hp ϑ x₀) (twistRow p.z)
@@ -492,7 +511,7 @@ theorem inner_pointForm_kernelForm (hq : q.HasEmptyRow (Fin (2 * p.z - 20)))
           (blockResidueDatum hq₂ ϑ le_rfl (T.submatrix ((.inl ∘ .inr) ∘ .inl) id) *
             blockResidueDatum hq₃ u h_untwisted (T.submatrix ((.inl ∘ .inr) ∘ .inr) id)) *
           blockResidueDatum hq u h_untwisted (T.submatrix .inr id) :=
-    pointFormDatum_testColumn_eq_mul hq hq₂ hq₃ hp ϑ x₀ h_first h_untwisted T
+    pointFormDatum_testColumn_eq_mul hq hq₂ hq₃ hp ϑ x₀ T
   rw [innerSLFlip_apply_apply, ← inner_conj_symm, ← X.normalizedDescent_eq_inner_kernelForm 1,
     normalizedDescent_pointForm, show X.descentPair.fockPoly (star ((↑) ∘ c)) = _ from h_pol,
     ← modKernelBilin_apply]
@@ -513,9 +532,9 @@ theorem inner_pointForm_kernelForm (hq : q.HasEmptyRow (Fin (2 * p.z - 20)))
 
 open scoped Classical in
 open MvPolynomial Ideal.Quotient Selmer Nat LevelPlaces in
-/-- Every form `y` of `(lValueData hp.hasLiftRank ϑ).descentPair` annihilated by the hyperplane
-sums, by the Hecke polynomial at `liftHeckeRoot w`, and by `normalizedDescent` has vanishing period
-against the `U(2 p.z - 20)`-class sum of `X₁.kernelForm g` paired with `testPointForm`. -/
+/-- Every form `y` of `(lValueData hp.hasLiftRank ϑ).descentPair` annihilated at a place `w`
+(`New.DescentPair.IsAnnihilatedAt`) has vanishing period against the `U(2 p.z - 20)`-class sum of
+`X₁.kernelForm g` paired with `testPointForm`. -/
 private lemma stdClassSum_kernelForm_inner_testPointForm_eq_zero
     (hq : q.HasEmptyRow (Fin (2 * p.z - 20))) {j : ℕ} (hp : p.IsMainPair j) (ϑ : D.Twist)
     (x₀ : Matrix (Fin 12) Unit ((lValueData hp.hasLiftRank ϑ).levelModulus 1 false).ResidueRing)
@@ -526,13 +545,9 @@ private lemma stdClassSum_kernelForm_inner_testPointForm_eq_zero
       weylRep (lValueData hp.hasLiftRank ϑ).descentPair.columnCount
         (lValueData hp.hasLiftRank ϑ).descentPair.detExp
         g *ᵥ ((↑) ∘ c) = (↑) ∘ c)
-    (h₂ h₃ : Gf D.E (Fin 4)) {w : FinPlace D.E} {hw : star w ≠ w}
-    {hS : w ∉ (lValueData hp.hasLiftRank ϑ).descentPair.places.conjClosure}
+    (h₂ h₃ : Gf D.E (Fin 4)) {w : FinPlace D.E}
     {y : (lValueData hp.hasLiftRank ϑ).descentPair.FormV}
-    (h_reflect : (lValueData hp.hasLiftRank ϑ).descentPair.HyperplaneSumsAnnihilate y)
-    (h_hecke : (lValueData hp.hasLiftRank ϑ).descentPair.heckePolyOnForms hw hS
-      ((lValueData hp.hasLiftRank ϑ).descentPair.liftHeckeRoot w) y = 0)
-    (h_theta : (lValueData hp.hasLiftRank ϑ).descentPair.normalizedDescent y = 0)
+    (h_ann : (lValueData hp.hasLiftRank ϑ).descentPair.IsAnnihilatedAt w y)
     (g : Gf D.E Unit) :
     stdClassSum (lValueData hq.2 TameChar.one).descentPair.levelGroup (fun x ↦
       starRingEnd ℂ (gramForm 1 (evalForm x ((lValueData hq.2 TameChar.one).kernelForm g))) *
@@ -550,8 +565,7 @@ private lemma stdClassSum_kernelForm_inner_testPointForm_eq_zero
   let e : Unit ↪ RankOneIndex p.z := twistRow p.z
   refine stdClassSum_period_eq_zero X.fitsParams_descentPair
     (by simpa [X, tamePart_eq_one, h_not_chosen] using! fun i ↦ ϑ.tamePart_ne_one _ i.property)
-    h_reflect h_theta
-    h_hecke (by simpa using by omega) (.refl _) (testColumn_injective hq hp ϑ x₀)
+    h_ann (by simpa using by omega) (.refl _) (testColumn_injective hq hp ϑ x₀)
     (.toSpanSingleton _ _ ((↑) ∘ c) ∘ₛₗ (gramForm (κ := X₁.descentPair.columnCount)).flip 1)
     (fun g g' ζ hg ↦ ?_) (b := X₁.descentPair.charV) (𝔪 := X₁.levelModulus 2) ?_ (e' := e)
     (Ψ := fun T ↦ X₁.descentPair.residueBlockDatum fun i ↦ T.map (Rows.levelResidueAt i))
@@ -659,24 +673,23 @@ theorem isTestForm_trivialLiftClassSum_pointForm {l : ℕ} [Fact l.Prime]
   -- Pair the sum with a `y` in the image of the idempotent that the Hecke polynomial and the
   -- descent kill.
   -- Expanding `trivialLift` over `U(1)` gives a sum of periods, and these vanish.
-  obtain ⟨⟨⟨y₀, h_good⟩, h_hecke⟩, h_theta⟩ := hy
   -- `y` is killed by the hyperplane sums, since a main pair is ramified at the chosen places
-  let := Classical.decEq X.descentPair.ChosenIndex
-  have h_reflect : X.descentPair.HyperplaneSumsAnnihilate y := by
-    have h_chosen (i : X.descentPair.ChosenIndex) :
-        X.descentPair.tamePart (X.descentPair.chosenPlace i) ≠ 1 := by
-      have h_place : D.IsChosen (X.descentPair.chosenPlace i) :=
-        D.isChosen_levelPlaces_chosenPlace ϑ i
-      simpa [X, ϑ.toTameChar.tamePart_eq_one_of_isChosen h_place] using (hp.isRamified _).2
-        h_place
-    exact hyperplaneSum_apply_eq_zero_of_rank_one h_chosen ⟨y₀, h_good⟩
+  have h_chosen (i : X.descentPair.ChosenIndex) :
+      X.descentPair.tamePart (X.descentPair.chosenPlace i) ≠ 1 := by
+    have h_place : D.IsChosen (X.descentPair.chosenPlace i) :=
+      D.isChosen_levelPlaces_chosenPlace ϑ i
+    simpa [X, ϑ.toTameChar.tamePart_eq_one_of_isChosen h_place] using (hp.isRamified _).2
+      h_place
+  have h_ann : X.descentPair.IsAnnihilatedAt w y :=
+    .of_mem_falseLiftsAt (fun _ ↦ hyperplaneSumsAnnihilate_of_rank_one h_chosen)
+      (fun _ _ h_theta ↦ h_theta) hy
   let X₁ : LValueData D.E (Fin (2 * p.z - 20)) := lValueData hq.2 u
   have h_period (g : Gf D.E Unit) :
       stdClassSum X₁.descentPair.levelGroup (fun x ↦
         starRingEnd ℂ (gramForm 1 (evalForm x (X₁.kernelForm g))) *
           innerSLFlip ℂ y (F x)) = 0 :=
     stdClassSum_kernelForm_inner_testPointForm_eq_zero hq hp ϑ x₀ h_fix h₂ h₃
-      h_reflect h_hecke h_theta g
+      h_ann g
   -- Pull out the scalars and exchange the two class sums; the inner sums are the periods.
   let sc : ℂ := starRingEnd ℂ ((q.denomBound : ℂ) / u.normQ ^ (2 * p.z - 20 - 1)) *
     starRingEnd ℂ (q.denomBound : ℂ) *

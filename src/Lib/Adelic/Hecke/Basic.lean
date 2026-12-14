@@ -163,24 +163,29 @@ variable [TopologicalSpace G] [IsTopologicalGroup G]
 
 /-! ### Open and compact subgroups of a topological group -/
 
-/-- A function on a topological group that is invariant under right translation by all elements
-of a neighbourhood of 1 is locally constant. -/
+omit [IsTopologicalGroup G] in
+/-- In a group with separately continuous multiplication, a function invariant under right
+translation by all elements of a neighbourhood of `1` is locally constant. -/
 @[to_additive]
-lemma isLocallyConstant_of_eventually_mul {X : Type*} {f : G → X}
+lemma isLocallyConstant_of_eventually_mul [SeparatelyContinuousMul G] {X : Type*} {f : G → X}
     (h_fix : ∀ᶠ k : G in nhds 1, ∀ x : G, f (x * k) = f x) :
     IsLocallyConstant f :=
   -- The neighbourhoods of `x` are the left translates by `x` of those of `1`.
   (iff_eventually_eq f).2 fun x ↦ by
-    rw [← map_mul_left_nhds_one x, Filter.eventually_map]
+    have h_translate : Filter.map (x * ·) (nhds 1) = nhds x := by
+      simpa only [Homeomorph.coe_mulLeft, mul_one] using (Homeomorph.mulLeft x).map_nhds_eq (1 : G)
+    rw [← h_translate, Filter.eventually_map]
     filter_upwards [h_fix] with k hk using hk x
 
-/-- For a compact subgroup `K` and an open subgroup `H` of a topological group, the index
-`[K : H ∩ K]` is finite, so it is nonzero as a natural number. -/
+omit [IsTopologicalGroup G] in
+/-- For a compact subgroup `K` and an open subgroup `H` of a group with separately continuous
+multiplication, the index `[K : H ∩ K]` is finite, so it is nonzero as a natural number. -/
 @[to_additive relIndex_ne_zero_add]
-lemma _root_.IsCompact.relIndex_ne_zero (hK : IsCompact (K : Set G))
+lemma _root_.IsCompact.relIndex_ne_zero [SeparatelyContinuousMul G] (hK : IsCompact (K : Set G))
     (hH : IsOpen (H : Set G)) : H.relIndex K ≠ 0 := by
   -- An open subgroup of a compact group has finite index.
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  have : SeparatelyContinuousMul K := K.toSubmonoid.separatelyContinuousMul
   exact (quotient_finite_of_isOpen (H.subgroupOf K) hH.preimage_val).card_pos.ne'
 
 /-- For an additive compact subgroup `K`, an open subgroup `H` and an invariant measure `μ`,

@@ -201,11 +201,10 @@ lemma exists_mixedEquiv_maximalRealSubfield {E : Type*} [Field E] [CMType E] :
     (equivInfinitePlace E).trans (Equiv.subtypeUnivEquiv isReal).symm
   refine ⟨.prodUnique ≪≫ₗ .funCongrLeft ℝ ℝ σ, ?_, fun a ↦ funext fun v ↦ ?_⟩
   · -- dropping the trivial factor and reindexing both preserve the volume
-    have h_fst : MeasurePreserving
-        (Prod.fst : mixedEmbedding.mixedSpace (maximalRealSubfield E) →
-          {w : InfinitePlace (maximalRealSubfield E) // w.IsReal} → ℝ) :=
-      ⟨measurable_fst, by simp [volume]⟩
-    exact ((volume_measurePreserving_piCongrLeft _ σ).symm _).comp h_fst
+    have : IsProbabilityMeasure
+        (volume : Measure ({w : InfinitePlace (maximalRealSubfield E) // w.IsComplex} → ℂ)) :=
+      ⟨by simp [volume]⟩
+    exact ((volume_measurePreserving_piCongrLeft _ σ).symm _).comp measurePreserving_fst
   · exact embedding_of_isReal_equivInfinitePlace_eq v a
 
 end New
