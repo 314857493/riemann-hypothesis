@@ -358,7 +358,7 @@ private noncomputable abbrev evalFrameTorusCols (j : m ⊕ l ≃ n) (e : p ⊕ a
     MvPolynomial (InfinitePlace E × a × a) ℂ →ₗ[ℂ] ℂ :=
   ℓ.toLinearMap ∘ₗ polyVector _ ∘ₗ (renameRowsCols id (frameTorusCols j e)).toLinearMap
 
-omit [Fintype p] in
+omit [Fintype p] [DecidableEq m] [DecidableEq p] [DecidableEq l] in
 /-- Since `ℓ` is invariant under `realPairWeil γ 0 (1, u)`, its value on the `u`-translate of
 `restrictFrameTorusCols j e P` in the columns `frameTorusCols j e` is the `s = 0` value
 `ℓ (polyVector _ (scaledFramePoly j e P 0))` times `∏ τ, det (u τ) ^ card (ι τ)`: moving `u`
@@ -377,6 +377,7 @@ private lemma evalCols_unitary_translate_eq (j : m ⊕ l ≃ n) (e : p ⊕ a ≃
           ∑ i : a, (u τ).val.val i r • X (τ, i, k)) (restrictFrameTorusCols j e P)) =
       ℓ (polyVector _ (scaledFramePoly j e P 0)) *
         ∏ τ : InfinitePlace E, (u τ).val.val.det ^ card (ι τ) := by
+  classical
   rw [← hℓ u]
   have h_det : ∏ τ, (u τ : Matrix a a ℂ).det ^ card (ι τ) ≠ 0 :=
     prod_ne_zero_iff.2 fun τ _ ↦ pow_ne_zero _ (GeneralLinearGroup.det_ne_zero _)
