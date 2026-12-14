@@ -138,6 +138,59 @@ lemma ModuliPoint.isLevelIso_act_of_inv_eq {a a' : ModuliPoint E D.Index ν} {g 
   change a'.frame⁻¹ * toFinGL z * (a.frame * g.val) ∈ K
   simp [← mul_assoc, ← h_x]
 
+/-- Parallel transport of a vector `y` in the fibre at `b` along the period maps of an analytic
+family `f`: `f.transportVector b y b' = Q_{b'} Q_b⁻¹ y`. -/
+private noncomputable def AnalyticFamily.transportVector (f : AnalyticFamily D)
+    (b : BallBase D.Index) (y : BallFibre E D.Index) : BallBase D.Index → BallFibre E D.Index :=
+  fun b' ↦ (f.torus b').realEquiv ((f.torus b).realEquiv.symm y)
+
+/-- Along an analytic family of theta tori, if the base map `x` is constant to first order at `b`
+in the direction `v`, then for every lattice vector `l` and every `k ≠ 0`, the `k`-torsion section
+`b' ↦ ψ (b', k⁻¹ • Q_{b'} Q_b⁻¹ l)` is constant to first order at `(b, k⁻¹ • l)` in the direction
+`(v, k⁻¹ • D_b(Q_· Q_b⁻¹ l)(v))`: the period maps carry the lattices onto each other so its `k`-th
+multiple is the zero section over `x b'`, and multiplication by `k` on an abelian scheme is an
+immersion. -/
+private lemma AnalyticFamily.isFirstOrderConst_torsionSection {f : AnalyticFamily D} {Z : Scheme}
+    {τ : Z ⟶ Spec (CommRingCat.of (𝓞 E))}
+    {X : ThetaFamily D Z τ} {x : BallBase D.Index → ThetaObject X (Spec (CommRingCat.of ℂ))}
+    (m : ∀ b : BallBase D.Index, (x b).TorusModel (f.torus b).toPeriodMap) {b v : BallBase D.Index}
+    (hb : b ∈ f.domain)
+    (h_hol : ∀ z : BallFibre E D.Index, HolomorphicAt
+      (fun q : BallBase D.Index × BallFibre E D.Index ↦
+        atGeneric (m q.1).uniformisation.expMap q.2 ≫ (x q.1).toFamily.left) (b, z))
+    (hv : IsFirstOrderConst x b v) {l : BallFibre E D.Index}
+    (hl : l ∈ (m b).uniformisation.lattice) {k : ℕ} (hk : k ≠ 0) :
+    IsFirstOrderConst
+      (fun q : BallBase D.Index × BallFibre E D.Index ↦
+        atGeneric (m q.1).uniformisation.expMap q.2 ≫ (x q.1).toFamily.left)
+      (b, (k : ℂ)⁻¹ • l)
+      (v, (k : ℂ)⁻¹ • fderiv ℂ (f.transportVector b l) b v) := by
+  let ψ (q : BallBase D.Index × BallFibre E D.Index) :=
+    atGeneric (m q.1).uniformisation.expMap q.2 ≫ (x q.1).toFamily.left
+  have h_base : f.transportVector b l b = l := (f.torus b).realEquiv.apply_symm_apply l
+  have h_an : AnalyticAt ℂ (f.transportVector b l) b :=
+    f.analyticAt b hb ((f.torus b).realEquiv.symm l)
+  have h_curve : HasFDerivAt
+      (fun b' : BallBase D.Index ↦ (b', (k : ℂ)⁻¹ • f.transportVector b l b'))
+      ((ContinuousLinearMap.id ℂ (BallBase D.Index)).prod
+        ((k : ℂ)⁻¹ • fderiv ℂ (f.transportVector b l) b)) b :=
+    (hasFDerivAt_id b).prodMk (h_an.differentiableAt.hasFDerivAt.const_smul (k : ℂ)⁻¹)
+  have h_lattice (b' : BallBase D.Index) :
+      f.transportVector b l b' ∈ (m b').uniformisation.lattice := by
+    simp_all [transportVector, TorusModel.lattice_eq, mem_classLattice,
+      (f.torus _).realEquiv.eq_symm_apply]
+  have h_mul_eq (b' : BallBase D.Index) :
+      ψ (b', (k : ℂ)⁻¹ • f.transportVector b l b') ≫ (k • 𝟙 X.total).left =
+        x b' ≫ (X.levelPoints 0).left := by
+    simp_all [← (x _).isGroupBaseChange.nsmul_id_comp, ← comp_left_assoc, ← map_nsmul,
+      ← Nat.cast_smul_eq_nsmul ℂ, ψ, ← (x _).isGroupBaseChange.pullSection_comp, comp_nsmul]
+  have h_still : IsFirstOrderConst
+      (fun b' ↦ ψ (b', (k : ℂ)⁻¹ • f.transportVector b l b') ≫ (k • 𝟙 X.total).left) b v := by
+    simpa only [h_mul_eq, Category.assoc] using hv.comp_hom (X.levelPoints 0).left
+  nth_rw 1 [← h_base]
+  exact (h_hol _).isFirstOrderConst_of_nsmul X.relative_dim hk
+    ((isJet_comp_iff h_curve ((h_hol _).comp_hom _)).mp h_still)
+
 /-- Balls immerse. Let `f` be an analytic family of theta tori over `f.domain`, and `X` a theta
 family (an abelian scheme with `𝓞 E`-action and theta coordinates) over `Z`. Let each `x b'` be a
 complex point of `Z` with a model `m b'`, a uniformisation of the fibre of `X` at `x b'` by the
@@ -158,40 +211,19 @@ lemma AnalyticFamily.isHolomorphicImmersionAt_of_holomorphicAt {f : AnalyticFami
   · -- The point `x b'` of the base is the image of `ψ (b', 0)`.
     simpa [ψ] using ((h_hol 0).comp (g := fun b' ↦ (b', 0)) (by fun_prop)).comp_hom X.total.hom
   -- Let the base point be still in the direction `v`. Follow `y` along the family as
-  -- `T y b' = Q_b' Q_b⁻¹ y`, with derivative `T' y` along `v`. By `f.eq_zero_of_linear` it is
-  -- enough that `T'` commutes with `I`.
-  let T (y : BallFibre E D.Index) (b' : BallBase D.Index) : BallFibre E D.Index :=
-    (f.torus b').realEquiv ((f.torus b).realEquiv.symm y)
+  -- `f.transportVector b y b' = Q_b' Q_b⁻¹ y`, with derivative `T' y` along `v`. By
+  -- `f.eq_zero_of_linear` it is enough that `T'` commutes with `I`.
   have h_an (w : RealVectors E D.Index) : AnalyticAt ℂ (fun b' ↦ (f.torus b').realEquiv w) b :=
     f.analyticAt b hb w
   -- `T'` is additive and real-linear, because the periods are.
   let T' : BallFibre E D.Index →ₗ[ℝ] BallFibre E D.Index :=
-    { toFun y := fderiv ℂ (T y) b v
-      map_add' y y' := by simp (disch := fun_prop) [T, fderiv_fun_add]
-      map_smul' a y := by simp (disch := fun_prop) [T, fderiv_fun_const_smul] }
-  -- The torsion sections `b' ↦ ψ (b', k⁻¹ • T l b')`, `l` in the lattice, are still: their `k`-th
-  -- multiple is the zero section over the base point, and multiplication by `k` is an immersion.
-  have h_torsion (l : BallFibre E D.Index) (hl : l ∈ (m b).uniformisation.lattice) (k : ℕ)
-    (hk : k ≠ 0) :
-      IsFirstOrderConst ψ (b, (k : ℂ)⁻¹ • T l b) (v, (k : ℂ)⁻¹ • T' l) := by
-    have h_curve : HasFDerivAt (fun b' : BallBase D.Index ↦ (b', (k : ℂ)⁻¹ • T l b'))
-        ((ContinuousLinearMap.id ℂ (BallBase D.Index)).prod ((k : ℂ)⁻¹ • fderiv ℂ (T l) b)) b :=
-      (hasFDerivAt_id b).prodMk
-        ((h_an ((f.torus b).realEquiv.symm l)).differentiableAt.hasFDerivAt.const_smul (k : ℂ)⁻¹)
-    -- `T l b'` lies in the lattice of the member `b'`: the period maps carry the lattices onto
-    -- each other.
-    have h_lattice (b' : BallBase D.Index) : T l b' ∈ (m b').uniformisation.lattice := by
-      simp_all [T, TorusModel.lattice_eq, mem_classLattice, (f.torus _).realEquiv.eq_symm_apply]
-    -- So the `k`-th multiple of the section is the zero section over `x b'`.
-    have h_mul_eq (b' : BallBase D.Index) :
-        ψ (b', (k : ℂ)⁻¹ • T l b') ≫ (k • 𝟙 X.total).left = x b' ≫ (X.levelPoints 0).left := by
-      simp_all [← (x _).isGroupBaseChange.nsmul_id_comp, ← comp_left_assoc, ← map_nsmul,
-        ← Nat.cast_smul_eq_nsmul ℂ, ψ, ← (x _).isGroupBaseChange.pullSection_comp, comp_nsmul]
-    have h_still :
-        IsFirstOrderConst (fun b' ↦ ψ (b', (k : ℂ)⁻¹ • T l b') ≫ (k • 𝟙 X.total).left) b v := by
-      simpa only [h_mul_eq, Category.assoc] using hv.comp_hom (X.levelPoints 0).left
-    exact (h_hol _).isFirstOrderConst_of_nsmul X.relative_dim hk
-      ((isJet_comp_iff h_curve ((h_hol _).comp_hom _)).mp h_still)
+    { toFun y := fderiv ℂ (f.transportVector b y) b v
+      map_add' y y' := by
+        unfold AnalyticFamily.transportVector
+        simp (disch := fun_prop) [fderiv_fun_add]
+      map_smul' a y := by
+        unfold AnalyticFamily.transportVector
+        simp (disch := fun_prop) [fderiv_fun_const_smul] }
   -- On the fibre over `b`, `ψ` is a uniformisation, hence an immersion; so it is enough to test
   -- `T' (I • y) - I • T' y` on functions `r` regular near `ψ (b, 0)`.
   obtain ⟨-, h_fibre_still⟩ :=
@@ -205,12 +237,13 @@ lemma AnalyticFamily.isHolomorphicImmersionAt_of_holomorphicAt {f : AnalyticFami
     h_hol 0 (PointFn.isRegularOn_ofSection r) hU
   refine fderiv_sub_I_smul_eq_zero_of_eventually_eq_zero v h_analytic.fderiv.differentiableAt
     (L := (m b).uniformisation.lattice) (by simp [IsZLattice.span_top]) T' (fun l hl ↦ ?_) y
-  -- By `h_torsion`, the derivative of `r ∘ ψ` at `(b, k⁻¹ • l)` in the direction
-  -- `(v, k⁻¹ • T' l)` vanishes for all large `k`.
-  have h_curve_lim : Tendsto (fun k : ℕ ↦ (b, (k : ℂ)⁻¹ • T l b)) atTop (nhds (b, 0)) :=
+  -- The `k`-torsion section through `l` is still (`isFirstOrderConst_torsionSection`), so the
+  -- derivative of `r ∘ ψ` at `(b, k⁻¹ • l)` in the direction `(v, k⁻¹ • T' l)` vanishes for all
+  -- large `k`.
+  have h_curve_lim : Tendsto (fun k : ℕ ↦ (b, (k : ℂ)⁻¹ • l)) atTop (nhds (b, 0)) :=
     tendsto_const_nhds.prodMk_nhds (tendsto_inv_atTop_nhds_zero_nat.zero_smul_const _)
   filter_upwards [eventually_ne_atTop 0, h_curve_lim.eventually h_near] with k hk h_in
-  simpa [T, T'] using isFirstOrderConst_iff.mp (h_torsion l hl k hk) U r h_in
+  exact isFirstOrderConst_iff.mp (f.isFirstOrderConst_torsionSection m hb h_hol hv hl hk) U r h_in
 
 /-- For `𝔪 ≠ 0` there are finitely many analytic families `f k`, `k : κ`, with this property: every
 point `a : ModuliPoint E D.Index ν` is isomorphic at level `levelGU D.Index 𝔪`, by some
