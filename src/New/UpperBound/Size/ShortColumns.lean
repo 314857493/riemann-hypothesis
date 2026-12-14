@@ -200,20 +200,16 @@ lemma norm_weylRep_mulVec_det_smul_weylEval_le_one {p : ℕ} [Fact p.Prime] [Pad
       rw [norm_smul, norm_prod]
     _ ≤ 1 := (mul_le_of_le_one_left (norm_nonneg _) h_prod).trans h_schur
 
-section
-
-variable {Φ n : Type} [Fintype Φ] [DecidableEq Φ] [Fintype n] [DecidableEq n]
-  {κ : Φ → ℕ → ℕ}
-
 /-- Let Φ be a finite type of cardinality f. At each index τ the Young diagram has κ τ h columns
 of height h. A family Y₀ of invertible matrices indexed by Φ acts on the Weyl module by
 `New.weylRep` κ 0 Y₀.
 
 Let R be at least the rank n, let the complex matrices of the families Y₀ and Y have entries of
 absolute value at most R, and let y have entries of absolute value at most 1. Let M be at least n·f
-plus the number of boxes of κ in columns of height below n (`New.boxes`), and let R^(6M) ≤ B.
-Then ∏_τ det Y_τ times the image under Y₀ of the evaluation vector at y has squared norm at most B. -/
-lemma weylNormSq_det_smul_weylRep_mulVec_weylEval_le [Nonempty n] {R B : ℝ} {M : ℕ}
+plus the number of boxes of κ in columns of height below n (`New.boxes`), and let R^(6M) ≤ B. Then
+∏_τ det Y_τ times the image under Y₀ of the evaluation vector at y has squared norm at most B. -/
+lemma weylNormSq_det_smul_weylRep_mulVec_weylEval_le {Φ : Type} [Fintype Φ] [DecidableEq Φ]
+    {κ : Φ → ℕ → ℕ} [Nonempty n] {R B : ℝ} {M : ℕ}
     (hn_le : Fintype.card n ≤ R)
     (hM : Fintype.card n * Fintype.card Φ + boxes κ (Fintype.card n) ≤ M)
     (hB : R ^ (6 * M) ≤ B) {Y₀ Y : Φ → GL n ℂ}
@@ -262,8 +258,6 @@ lemma weylNormSq_det_smul_weylRep_mulVec_weylEval_le [Nonempty n] {R B : ℝ} {M
       mul_le_mul h_dets h_schur (weylNormSq_nonneg _) (by positivity)
     _ ≤ R ^ (6 * M) := by grw [← pow_add, ← pow_mul, hM]
     _ ≤ B := hB
-
-end
 
 /-- Let K be a level of the finite adelic unitary group G_f that is free: Γ ∩ gKg⁻¹ is trivial for
 every g, where Γ is the group of rational points. Let x be in G_f and let v be a coordinate vector
