@@ -394,14 +394,11 @@ lemma forall_charOnPlaces_mul_eq_one_iff (a : LocProd T) :
     _ ↔ adeleOfLocal T a ∈ Ô E := S.forall_selfDualChar_mul_eq_one_iff _
     _ ↔ a ∈ O := by simp [mem_Ô_iff T]
 
-section
-
-variable {E : Type} [Field E] [NumberField E] {T : Finset (FinPlace E)}
-
 open Valued in
 /-- The product over the places `w` of `T` of the functions `1 + √(‖x w‖⁻¹ - 1)` is locally
 integrable. -/
-lemma locallyIntegrable_prod_one_add_sqrt :
+lemma locallyIntegrable_prod_one_add_sqrt {F : Type} [Field F] [NumberField F]
+    {T : Finset (FinPlace F)} :
     LocallyIntegrable fun x : LocProd T ↦ ∏ w : T, (1 + √(‖x w‖⁻¹ - 1)) := fun x ↦ by
   have h_loc (w : T) :
       ∃ C ∈ nhds (x w), IntegrableOn (fun y : LocField w.val ↦ 1 + √(‖y‖⁻¹ - 1)) C :=
@@ -411,10 +408,11 @@ lemma locallyIntegrable_prod_one_add_sqrt :
     (Integrable.fintype_prod_dep hC_int).mono_measure (restrict_pi_pi _ C).le⟩
 
 open Valued in
-/-- Let `x` lie in the product `LocProd T` of the completions of `E` at the places `w` of `T`. The
+/-- Let `x` lie in the product `LocProd T` of the completions of `F` at the places `w` of `T`. The
 generalized index of `x`, the inverse of `∏ w, ‖x w‖`, is at most the square of the product over
 `w ∈ T` of the numbers `1 + √(‖x w‖⁻¹ - 1)`. -/
-lemma ofReal_genIndex_le_enorm_prod_sq (x : LocProd T) :
+lemma ofReal_genIndex_le_enorm_prod_sq {F : Type} [Field F] [NumberField F]
+    {T : Finset (FinPlace F)} (x : LocProd T) :
     ENNReal.ofReal (genIndex x) ≤ ‖∏ w : T, (1 + √(‖x w‖⁻¹ - 1))‖ₑ ^ 2 := by
   have h_real (r : ℝ) : r ≤ (1 + √(r - 1)) ^ 2 := by grind [Real.sqrt_nonneg]
   calc
@@ -425,8 +423,6 @@ lemma ofReal_genIndex_le_enorm_prod_sq (x : LocProd T) :
       exact h_real _
     _ ≤ ‖∏ w : T, (1 + √(‖x w‖⁻¹ - 1)) ^ 2‖ₑ := Real.ofReal_le_eNorm _
     _ = _ := by rw [Finset.prod_pow, eNorm_pow]
-
-end
 
 variable [T.StarStable]
 
