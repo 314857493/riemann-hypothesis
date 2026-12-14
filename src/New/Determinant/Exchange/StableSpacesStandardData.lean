@@ -559,7 +559,8 @@ lemma New.Exchange.IsEquivariantLift.apply_eq_zero_of_centreCoeff_eq_zero
 
 omit H in
 variable (𝔠) in
-/-- Let `e = idemAdele S.conjClosure`. Suppose `S` and its conjugate cover all finite places
+/-- Let `e` be the idempotent adele `idemAdele S.conjClosure`, which is `1` on `S` and its
+conjugate and `0` elsewhere. Suppose `S` and its conjugate cover all finite places
 outside `𝔠.ramifiedPlaces` and its conjugate. If `P` is integral on `S` and its conjugate, and
 the hermitian `Q` is integral on `𝔠.ramifiedPlaces`, then `e • P + (1 - e) • Q` has integral
 finite part. -/
