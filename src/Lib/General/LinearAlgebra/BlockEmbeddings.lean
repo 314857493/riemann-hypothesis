@@ -143,14 +143,14 @@ lemma vecMul_inclMatrix (u : r ↪ n) (l : n → R) : l ᵥ* inclMatrix R u = l 
   ext b
   simp [inclMatrix, vecMul, dotProduct, Matrix.one_apply]
 
+end InclMatrix
+
 /-- The row `inclMatrix R u *ᵥ μ`, which is `μ` at the indices `u` and `0` elsewhere, times `x`
 equals `μ` times the rows `u` of `x`, that is, `μ ᵥ* x.submatrix u id`. -/
-lemma inclMatrix_mulVec_vecMul {R : Type*} [CommSemiring R] [Fintype r] (u : r ↪ n) (μ : r → R)
-    (x : Matrix n n' R) :
+lemma inclMatrix_mulVec_vecMul {r n n' R : Type*} [CommSemiring R] [DecidableEq n] [Fintype n]
+    [Fintype r] (u : r ↪ n) (μ : r → R) (x : Matrix n n' R) :
     (inclMatrix R u *ᵥ μ) ᵥ* x = μ ᵥ* x.submatrix u id := by
   rw [← vecMul_transpose, vecMul_vecMul, inclMatrix_transpose_mul]
-
-end InclMatrix
 
 section CompleteColumns
 
