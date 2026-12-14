@@ -367,9 +367,10 @@ lemma exists_eq_mul_floorWeyl_mul_of_mem_intGL {j : Fin 𝔰.ϱ} (hσ : σ ∈ f
     exists_heisenbergElem_mem_floorGroup h_fix
   let b : T.G := TraceOne.heisenbergElem j v'
   -- The column of `b` at `e*_j` is the corresponding column of the integral matrix `g`.
-  have b_int : b.val ∈ intGL 𝔰.BesselIndex R :=
-    heisenbergElem_mem_intGL hT (Set.mem_of_eq_of_mem (hv'_col.symm.trans (mulVec_single_one _ _))
-      fun i ↦ g_int.isIntMatrix i (eStar j))
+  have b_int : b.val ∈ intGL 𝔰.BesselIndex R := by
+    apply heisenbergElem_mem_intGL hT
+    rw [← hv'_col, mulVec_single_one]
+    exact fun i ↦ g_int.isIntMatrix i (eStar j)
   refine ⟨a, ha, ha_floor, b, heisenbergElem_mem_besselU j v', g⁻¹ * b, hv',
     group_split_eq σ (a * floorWeyl j x.val) b, a_int, b_int, mul_mem (inv_mem g_int) b_int⟩
 
