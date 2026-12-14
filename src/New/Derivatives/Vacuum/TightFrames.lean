@@ -748,7 +748,8 @@ lemma IsResolutionProduct.norm_iota_apply_le_one {F : 𝒮 V} {x : I × n → �
       exact congrArg Neg.neg (sum_congr rfl fun τ _ ↦ by ring)]
     exact C.mul_mem_of_quadInt ⟨δ, rfl⟩ (neg_mem h_period)
   rw [← hx]
-  exact C.hasIntegralValues_monomialSection (x i) _ ⟨N * L, mul_ne_zero hN_ne hL, h_torsion⟩
+  exact (C.isHeightBounded_monomialSection (x i)).hasIntegralValues _
+    ⟨N * L, mul_ne_zero hN_ne hL, h_torsion⟩
 
 /-- The area formula for a lattice forces the frame length `M` to be nonzero. -/
 private lemma frameLength_ne_zero_of_area {M : ℕ}
