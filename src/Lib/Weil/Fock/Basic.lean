@@ -245,7 +245,7 @@ private theorem heisenbergDatum_apply_eq_beta (x y : ι → ℂ) :
   simp only [TauCeti.Fock.heisenbergDatum_apply, TauCeti.Fock.signMatrix_eq_diagonal,
     realHeisenberg, signMatrix]
 
-/-- Tau Ceti uses the same holomorphic coordinates for the sign vector `ε`. -/
+/-- Our continuous ℝ-linear map and Tau Ceti's formula conjugate just the entries with `ε i = 1`. -/
 lemma tauCeti_holomorphicCoord (ε : ι → ℤˣ) (x : ι → ℂ) :
     TauCeti.Fock.holomorphicCoord ε x = holomorphicCoord ε x := by
   funext i
