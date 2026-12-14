@@ -186,6 +186,12 @@ def realHomeomorph : (NumberField.InfinitePlace E → USign ε) ≃ₜ
           (X.gram_map_evalInf_point v))
         (gram_inv_of_gram_eq p.gram_eq)⟩
 
+/-- At each place `X.realHomeomorph` is `frameEquiv.symm` followed by a fixed left translation. -/
+theorem realHomeomorph_mul_right (x z : GInf E ε) (v : NumberField.InfinitePlace E) :
+    X.realHomeomorph (x * z) v = X.realHomeomorph x v * DiscreteSeries.frameEquiv.symm (z v) := by
+  simp [realHomeomorph, mul_assoc]
+  rfl
+
 /-- The homeomorphism `X.realHomeomorph` turns left translation by g into left translation by the
 infinite part of `X.adelicEquiv g`. -/
 theorem realHomeomorph_mul (g' : New.G E ε) :
@@ -484,17 +490,13 @@ Bessel function, read on G_∞ through `X.realHomeomorph`. -/
 theorem integral_typeKernel_mul_besselFn (x : GInf E ε) (i : S.BesselCoord) :
     ∫ z : GInf E ε, typeKernel l ε z * S.besselFn .full (X.realHomeomorph (x * z)) i =
       S.besselFn .full (X.realHomeomorph x) i := by
-  -- `X.realHomeomorph` is `frameEquiv.symm` at each place, followed by a left translation.
-  have h_homeo (z : GInf E ε) (v : NumberField.InfinitePlace E) :
-      X.realHomeomorph (x * z) v = X.realHomeomorph x v * DiscreteSeries.frameEquiv.symm (z v) := by
-    simp [realHomeomorph, mul_assoc]
-    rfl
   -- The integrand is a product over the places, and the kernel at `v` fixes the local function.
   let F (v : NumberField.InfinitePlace E) (z : USign ε) : ℂ := (l v).dsKernel z *
     (S.besselSystem v).besselFn .full (X.realHomeomorph x v * DiscreteSeries.frameEquiv.symm z)
       (i v)
   calc ∫ z : GInf E ε, typeKernel l ε z * S.besselFn .full (X.realHomeomorph (x * z)) i
-      = ∫ z : GInf E ε, ∏ v, F v (z v) := by simp only [F, besselFn, h_homeo, prod_mul_distrib]
+      = ∫ z : GInf E ε, ∏ v, F v (z v) := by
+        simp only [F, besselFn, X.realHomeomorph_mul_right, prod_mul_distrib]
     _ = ∏ v, ∫ z : USign ε, F v z := integral_fintype_prod_volume_eq_prod F
     _ = S.besselFn .full (X.realHomeomorph x) i :=
         prod_congr rfl fun v _ ↦ (X.isDiscreteSeriesBessel v).integral_dsKernel_mul
