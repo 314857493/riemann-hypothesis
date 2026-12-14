@@ -294,7 +294,7 @@ lemma expSubst_sub_rescale_mem_of_mem_quadInt [PrimeSevenModEight d] {a : ℂ} (
       C.integralSeriesRing := by
   obtain ⟨N, hN⟩ : ∃ N : ℕ, C.IsIsogeny C.periodPair a N :=
     C.exists_isIsogeny_of_mem_quadInt ha
-  obtain ⟨v, _, h_eq⟩ : ∃ v ∈ C.integralSeriesRing,
+  obtain ⟨v, _, _, h_eq⟩ : ∃ v ∈ C.integralSeriesRing, constantCoeff v = 1 ∧
       rescale (ιₚ a) (taylorVia ιₚ C.θ) = taylorVia ιₚ C.θ ^ N * v :=
     C.exists_rescale_theta_eq_theta_pow_mul hN
   rwa [hN.mul_conj_eq, map_natCast, C.expSubst_smul_negLogTheta_sub_rescale_eq h_eq]
