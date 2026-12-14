@@ -727,7 +727,7 @@ lemma exists_aevalHecke_weightedSum (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) !
       (b.1 y).1 = aevalHecke V κ P a p ((weightedSum (D.lineRep Q j) P.indLine f).1 y).1 := by
     have norm_mem : weightedSum (D.lineRep Q j) P.indLine f ∈ D.localOperators Q j :=
       sum_mem fun k _ ↦ zsmul_mem (residueRep_mem_localOperators hQ k.val) _
-    exact exists_localOperators_aeval_hecke hQ norm_mem (diagGL (mulSingle 0 P.ϖ))
+    exact exists_localOperators_aeval_hecke (hQ j) norm_mem (diagGL (mulSingle 0 P.ϖ))
       (p.comp (C (a (Q.frobData j).frob) * X)) (weightedSum_indLine_mem_levelSpace hQ P f)
   choose B B_mem B_apply using exists_op
   have B_add (f f' : ZMod (ℓ ^ ν) → ℤ) : B (f + f') = B f + B f' := by
