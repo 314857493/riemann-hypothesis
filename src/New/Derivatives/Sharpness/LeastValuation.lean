@@ -151,7 +151,8 @@ lemma valFactorial_nonneg (ν : X →₀ ℕ) : 0 ≤ valFactorial p ν := by
   unfold valFactorial
   positivity
 
-/-- The norm of `ν! = ∏_x (ν x)!` in `ℂ_p` is `p ^ (-v_p(ν!))`. -/
+/-- Each factor `(ν x)!` has norm `p ^ (-v_p((ν x)!))` in `ℂ_p` and the norm is multiplicative, so
+the norm of `ν! = ∏_x (ν x)!` is `p ^ (-v_p(ν!))`. -/
 lemma norm_prod_factorial [Fact p.Prime] (ν : X →₀ ℕ) :
     ‖∏ x, ((ν x)! : ℂ_[p])‖ = (p : ℝ) ^ (-valFactorial p ν) :=
   norm_prod_natCast_eq_rpow_neg_sum fun x ↦ (ν x).factorial_ne_zero
