@@ -313,9 +313,7 @@ theorem realFrameGram_mul_of_mem_besselFixer {s : 𝔰.G₁} (hs : s ∈ besselF
 `mᴴ Z(s * y)`. -/
 theorem realFrameGram_eq_frameMatrix_mul (y : 𝔰.G₁) {s : 𝔰.G₁} (hs : s ∈ besselU) :
     realFrameGram y = (frameMatrix s)ᴴ * realFrameGram (s * y) := by
-  -- the rule `frameGram_inv_mul_mul` for `s⁻¹ * (s * y) * 1 = y`
-  have h_one : frameMatrix (1 : 𝔰.G₁) = 1 := (mem_besselU0_iff.mp (one_mem _)).2
-  simpa [h_one, realFrameGram] using frameGram_inv_mul_mul (γ := s * y) hs (one_mem _)
+  simpa [realFrameGram] using frameGram_inv_mul (γ := s * y) hs
 
 /-- The entry `realFrameGram γ a b` = h(f_a, γ f_b) has norm at most the product of the lengths of
 `frameVector y a` = y⁻¹ f_a and `frameVector (γ⁻¹ * y) b` = y⁻¹ γ f_b. -/

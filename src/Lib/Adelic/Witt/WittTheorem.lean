@@ -583,6 +583,13 @@ lemma frameMatrix_mul (hx' : x' ∈ T.besselU) :
   simpa [frameMatrix] using
     submatrix_mul_besselFrame hx' (x : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) 𝔰.besselFrame
 
+/-- Translating by `x'⁻¹` on the left acts on the frame pairings by the adjoint of the
+action of `x'` on the frame, since `J x'⁻¹ = x'ᴴ J` for `J = T.splitGram`. -/
+lemma frameGram_inv_mul (hx' : x' ∈ T.besselU) :
+    T.frameGram (x'⁻¹ * γ).val = (frameMatrix x')ᴴ * T.frameGram γ := by
+  simpa [frameGram, ← mul_assoc, ← U.form_mul_inv_eq] using
+    congrArg conjTranspose (submatrix_mul_besselFrame hx' (T.splitGram * γ.val.val)ᴴ 𝔰.besselFrame)
+
 /-- Let `Z(γ) = T.frameGram γ` be the matrix of the products `h(f_j, γ f_l)` for the frame
 `f = (e₁, …, e_ϱ, z)` and the split form `h` with middle block `T`, whose unitary group is `T.G`.
 Suppose `x`, `x'` lie in the Bessel unipotent group `T.besselU`, the isometries that are block upper
@@ -590,15 +597,8 @@ unitriangular with identity middle block. If `m = frameMatrix x` and `m' = frame
 submatrices on the frame, then `Z(x'⁻¹ γ x) = m'ᴴ Z(γ) m`. -/
 lemma frameGram_inv_mul_mul (hx' : x' ∈ T.besselU) (hx : x ∈ T.besselU) :
     T.frameGram (x'⁻¹ * γ * x).val = (frameMatrix x')ᴴ * T.frameGram γ * frameMatrix x := by
-  -- With `J = T.splitGram` we have `J x'⁻¹ = x'ᴴ J`. The factor `x` splits off on the right by
-  -- `submatrix_mul_besselFrame`, and `x'ᴴ` on the left by its conjugate transpose.
-  let c : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A := γ
-  have h_left : ((x' : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A)ᴴ * T.splitGram * c).submatrix
-      𝔰.besselFrame 𝔰.besselFrame = (frameMatrix x')ᴴ * T.frameGram γ := by
-    simpa [c, ← mul_assoc, frameGram] using
-      congrArg conjTranspose (submatrix_mul_besselFrame hx' (T.splitGram * c)ᴴ 𝔰.besselFrame)
-  rw [← h_left, ← submatrix_mul_besselFrame hx, ← U.form_mul_inv_eq]
-  simp [c, frameGram, mul_assoc]
+  rw [← frameGram_inv_mul hx', frameGram, frameGram, ← submatrix_mul_besselFrame hx]
+  simp [mul_assoc]
 
 end FrameAction
 

@@ -366,11 +366,7 @@ of the frame `f`, does not change the matrix of products `h(f_i, γ f_l)`. -/
 lemma frameProducts_mul_of_mem_besselU0 {u : S.G E} (hu : u ∈ besselU0)
     (γ : S.G E) : S.frameProducts (u * γ) = S.frameProducts γ := by
   obtain ⟨h_unip, h_fix⟩ : u⁻¹ ∈ besselU ∧ frameMatrix u⁻¹ = 1 := mem_besselU0_iff.1 (inv_mem hu)
-  obtain ⟨h_one_unip, h_one⟩ := mem_besselU0_iff.1 (one_mem (besselU0 : Subgroup (S.G E)))
-  have h_gram : S.frameProducts (u⁻¹⁻¹ * γ * 1) =
-      (frameMatrix u⁻¹)ᴴ * S.frameProducts γ * frameMatrix (1 : S.G E) :=
-    frameGram_inv_mul_mul h_unip h_one_unip
-  simpa [h_fix, h_one] using h_gram
+  simpa [h_fix] using! frameGram_inv_mul (γ := γ) h_unip
 
 /-- Let `γ` have cell rank `j` (`S.HasCellRank j γ`) and let `u` be in `besselU0`, the unipotent
 elements that fix each vector of the frame `f`. Then `u γ` and `γ` have the same shared vectors (the
