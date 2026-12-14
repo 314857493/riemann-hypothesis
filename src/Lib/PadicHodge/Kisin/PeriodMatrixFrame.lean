@@ -289,10 +289,7 @@ lemma exists_mul_eq_tau_pow_and_map_dvd {U' : Matrix d d BPlus}
     simp [-map_pow, *, map_smul', smul_smul, ← mul_pow]
   obtain ⟨L, hL⟩ := hQ hUU'_eq
   -- Approximate `p ^ n U` by a matrix over `Ainf` modulo `p ^ n μ ^ h`, where `μ = E τ t`.
-  have h_approx (y : BPlus) : ∃ (m : ℕ) (a : Ainf), ∃ w ∈ amaxImage,
-      (p : BPlus) ^ m * y =
-        algebraMap Ainf BPlus a + (p : BPlus) ^ (m + 0) * algebraMap Ainf BPlus mu ^ h * w :=
-    y.exists_Ainf_approx 0 h
+  have h_approx (y : BPlus) := y.exists_Ainf_approx 0 h
   choose k a w _ hka using h_approx
   obtain ⟨n, hn⟩ : ∃ n : ℕ, ∀ i : d × d, (k ∘ U.uncurry) i ≤ n := Finite.exists_le _
   -- With a common exponent `n`, the matrix of approximations is `U` times a matrix over `B⁺`.
@@ -300,9 +297,10 @@ lemma exists_mul_eq_tau_pow_and_map_dvd {U' : Matrix d d BPlus}
       U * ainfToBPlus p ^ n • (1 - t ^ h • U' * U.map w) := by
     ext i j
     simp [*, ← pow_sub_mul_pow _ (hn (i, j)), mul_sub, ← mul_assoc, smul_smul, ← mul_pow]
-    -- a ring identity from `hka` and `ht` alone; the other facts are cleared so grind ignores them
-    clear * - hka ht
-    grind [smul_def]
+    have hμ : algebraMap Ainf BPlus ((t * c.E * tau) ^ h) = algebraMap Ainf BPlus mu ^ h := by
+      rw [mul_assoc t, mul_comm t, ← ht, map_pow]
+    rw [smul_def, hμ]
+    linear_combination (norm := ring1!) -(p : BPlus) ^ (n - k (U i j)) * hka (U i j)
   have h_sol : U * (c.E.val ^ h • ainfToBPlus p ^ n • (1 - t ^ h • U' * U.map w)) =
       c.E.val ^ h • (U.map fun y : BPlus ↦ p ^ (n - k y) * a y).map ainfToBPlus := by
     rw [hX, mul_smul_comm]

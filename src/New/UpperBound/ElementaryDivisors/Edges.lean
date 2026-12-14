@@ -552,19 +552,16 @@ lemma exists_originFunctions_factorization_det_dvd [Fintype E]
     .ofSurjective _ ((Prod.fst_surjective.comp h_surj).prodMap surjective_id)
   obtain ⟨Q, R, P, t, hRQ : R * Q = 1, hJP : J * P⁻¹.val = Q * diagonal t⟩ :=
     exists_mul_inv_eq_mul_diagonal ι J
-  obtain ⟨ht_dvd, ht_pow⟩ :
-      (∀ (i : X × Exponents N k n) (y : X) (γ : GL (Fin k) W) (β : Exponents N k n),
-        t i ∣ T.sqrtPrime ^ T.depth k n r β *
-          (T.letterRep n γ *ᵥ fun α ↦ P⁻¹.val (y, α) i) β) ∧
-      ∀ i : X × Exponents N k n, t i ∣ T.sqrtPrime ^ x :=
+  -- Each elementary divisor divides the depth-scaled entries of its column and the uniform power.
+  obtain ⟨ht_dvd, ht_pow⟩ :=
     T.dvd_depthScaling_and_pow_of_edgeRestriction_mul_inv h_surj h_depth hJP
   refine ⟨Q, R, diagonal t * P.val, fun φ ↦ ?_, hRQ, ?_, ?_⟩
-  · -- With `w ^ x = t i * t' i`, the vector `w ^ x • Q φ` is a value of `J`.
-    choose t' ht' using (ht_pow : ∀ i : X × Exponents N k n, ∃ c : O, T.sqrtPrime ^ x = t i * c)
-    have h_scalar : diagonal t *ᵥ diagonal t' *ᵥ φ = T.sqrtPrime ^ x • φ :=
-      funext fun i ↦ by simp [mulVec_diagonal, ← mul_assoc, ← ht']
-    exact ⟨x, P⁻¹.val *ᵥ diagonal t' *ᵥ φ,
-      by rw [mulVec_mulVec, hJP, ← mulVec_mulVec, h_scalar, mulVec_smul]⟩
+  · -- Solve the diagonal system one coordinate at a time to lift the scaled vector through `J`.
+    choose ψ hψ using fun i : X × Exponents N k n ↦
+      (dvd_mul_of_dvd_left (ht_pow i) (φ i) : ∃ c : O, T.sqrtPrime ^ x * φ i = t i * c)
+    have h_scalar : diagonal t *ᵥ ψ = T.sqrtPrime ^ x • φ :=
+      funext fun i ↦ by simp [mulVec_diagonal, hψ i]
+    exact ⟨x, P⁻¹.val *ᵥ ψ, by rw [mulVec_mulVec, hJP, ← mulVec_mulVec, h_scalar, mulVec_smul]⟩
   · rw [← Matrix.mul_assoc, ← hJP, Matrix.mul_assoc, P.inv_mul, Matrix.mul_one]
   · -- The product of the divisors `t` is bounded from the columns of `P⁻¹`.
     rw [det_mul, det_diagonal, (isUnits_det_units P).mul_right_dvd]

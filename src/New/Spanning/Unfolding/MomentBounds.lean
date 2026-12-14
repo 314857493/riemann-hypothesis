@@ -102,22 +102,21 @@ matter. -/
 lemma card_inScalarCoset_le : #{s : S.ResidueGL | ∃ ζ : Ô E, S.InScalarCoset ζ s} ≤
     S.M ^ Core.numInfPlaces E * Nat.card (S.reducedImage besselS) := by
   -- An element `s = ζ t` is determined by the residues of `ζ` and by `t`.
-  have h_scalar (s : {s : S.ResidueGL // ∃ ζ : Ô E, S.InScalarCoset ζ s}) :
-      ∃ (ζ : Ô E) (t : S.ResidueGL), t ∈ S.reducedImage besselS ∧ ∀ (i : Fin 2)
-        (w : S.chosenPlaces i),
-        (s.val i w).val = New.reduceAt w.val ζ • (t i w).val := s.property
-  choose ζ t ht h_eq using h_scalar
-  let φ (s : {s : S.ResidueGL // ∃ ζ : Ô E, S.InScalarCoset ζ s}) :
-      (∀ (i : Fin 2) (w : S.chosenPlaces i), ResField w.val) × S.reducedImage besselS :=
-    (fun _ w ↦ New.reduceAt w.val (ζ s), ⟨t s, ht s⟩)
-  have hφ : φ.Injective := fun s s' h ↦ by
-    obtain ⟨h_res, h_t⟩ := Prod.ext_iff.1 h
-    refine Subtype.ext (funext₂ fun i w ↦ Units.ext ?_)
-    rw [h_eq, h_eq,
-      show New.reduceAt w.val (ζ s) = New.reduceAt w.val (ζ s') from congrFun₂ h_res i w,
-      show t s = t s' from congrArg Subtype.val h_t]
-  rw [← Fintype.card_subtype, card_eq_nat_card]
-  refine (Nat.card_le_card_of_injective φ hφ).trans_eq ?_
+  let Matrices :=
+    ∀ (i : Fin 2) (w : S.chosenPlaces i), Matrix 𝔰.BesselIndex 𝔰.BesselIndex (ResField w.val)
+  let eval (p : (∀ (i : Fin 2) (w : S.chosenPlaces i), ResField w.val) ×
+      S.reducedImage besselS) : Matrices :=
+    fun i w ↦ p.1 i w • (p.2.val i w).val
+  let entry (s : {s : S.ResidueGL // ∃ ζ : Ô E, S.InScalarCoset ζ s}) : Matrices :=
+    fun i w ↦ (s.val i w).val
+  have h_inj : entry.Injective := fun _ _ h ↦
+    Subtype.ext (funext₂ fun i w ↦ Units.ext (congrFun₂ h i w))
+  have h_le : Set.range entry ⊆ Set.range eval := by
+    refine Set.range_subset_iff.2 fun s ↦ ?_
+    obtain ⟨ζ, t, ht, h⟩ := s.property
+    exact ⟨(fun _ w ↦ New.reduceAt w.val ζ, ⟨t, ht⟩), funext₂ fun i w ↦ (h i w).symm⟩
+  rw [← Fintype.card_subtype, card_eq_nat_card, ← Nat.card_range_of_injective h_inj]
+  refine ((Nat.card_mono (Set.finite_range _) h_le).trans (Finite.card_range_le eval)).trans_eq ?_
   simp only [Nat.card_prod, Nat.card_pi, card_resField_eq_levelPrime, prod_const, card_univ,
     S.card_chosenPlaces, Fin.prod_univ_two, mul_pow]
 

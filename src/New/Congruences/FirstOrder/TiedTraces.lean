@@ -326,12 +326,12 @@ lemma charpoly_coeff_mem_heckeAlgebra (hN : IsGalRepTwist N a) (g : Gal(Ω/E)) (
     isClosed_heckeAlgebra.mem_of_tendsto (tendsto_pi_nhds.2 h_lim)
       (Filter.mem_inf_of_left (eventually_mostFrobenii (D.eventually_isOffLevel (L := L)) h_good))
   intro w hw
-  let m : ℤ := if i ≤ card n then (-1) ^ (card n - i) * w.place.q ^ (card n - i).choose 2 else 0
-  have h_coeff (x : D.Eigensystem L) : ιℓ ((x.val.heckePolyAt w.place).coeff i) =
-      m * ιℓ (x.val.heckeEigenvalues w.place (card n - i)) := by
-    rw [coeff_heckePoly, map_mul, map_intCast]
+  obtain ⟨c, h_coeff⟩ : ∃ c : ℤ, ∀ x : D.Eigensystem L,
+      ιℓ ((x.val.heckePolyAt w.place).coeff i) =
+        c * ιℓ (x.val.heckeEigenvalues w.place (card n - i)) :=
+    ⟨_, fun x ↦ by simp only [Isotypic.heckePolyAt, coeff_heckePoly, map_mul, map_intCast]; rfl⟩
   simp only [h_coeff]
-  exact mul_mem (intCast_mem _ m) (heckeEigenvalues_mem_heckeAlgebra w hw (card n - i))
+  exact mul_mem (intCast_mem _ c) (heckeEigenvalues_mem_heckeAlgebra w hw (card n - i))
 
 variable (N) in
 /-- Two systems are congruent if the characteristic polynomials of their representations `N` agree
