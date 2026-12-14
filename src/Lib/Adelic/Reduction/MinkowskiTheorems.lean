@@ -190,7 +190,8 @@ lemma sum_norm_sq_mulVec_of_isometry {m : Type*} [Fintype m] {Q : Matrix m n ℂ
 /-- The adelic absolute value of the determinant of the adelic matrix with components `a w` at the
 infinite places `w` and finite part `b` (`mkAdelicGL`) is the product of the `‖det (a w)‖ ^ 2` and
 of the absolute value `finIdeleAbs` of the finite idele `det b`. -/
-lemma ideleAbs_det_mkAdelicGL (a : InfinitePlace E → GL n ℂ) (b : GL n (𝔸f E)) :
+lemma ideleAbs_det_mkAdelicGL {E : Type _} [Field E] [NumberField E]
+    (a : InfinitePlace E → GL n ℂ) (b : GL n (𝔸f E)) :
     ideleAbs (mkAdelicGL (a, b)).det =
       (∏ w : InfinitePlace E, ‖(a w).val.det‖ ^ 2) * finIdeleAbs b.det := by
   simp [finIdeleAbs, ideleAbs, det_apply, fst_sum, fst_prod, snd_sum, snd_prod]
