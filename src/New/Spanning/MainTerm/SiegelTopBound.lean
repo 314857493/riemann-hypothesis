@@ -118,8 +118,8 @@ variable [P : IntegralPlace (LocProd T)]
 /-- Let `b` be skew in `LocProd T`, let `b̃ = S.adelicFrequency T b` be `-ϖ⁻¹ b` extended by zero,
 and let `y` be a finite adele whose part `y_T` at `T` is self-adjoint. Then
 `ψf E (b̃ y / 2) = P.ψ (τ b y_T)`, where `τ = P.element` has `τ + τ̄ = 1`.
-`P` is a place structure on `LocProd T`
-whose character `P.ψ` is `x ↦ ψf E (-x / ϖ)` (`S.charOnPlaces T`). -/
+`P` is a place structure on `LocProd T` with character `P.ψ` given by `x ↦ ψf E (-x / ϖ)`
+(`S.charOnPlaces T`). -/
 lemma ψf_adelicFrequency_mul (hψ : P.ψ = S.charOnPlaces T) (b : skewAdjoint (LocProd T)) {y : 𝔸f E}
     (hy : star (evalPlaces T y) = evalPlaces T y) :
     (ψf E ((2⁻¹ : E) * (S.adelicFrequency T b * y)) : ℂ) = P.ψ
@@ -137,12 +137,13 @@ lemma ψf_adelicFrequency_mul (hψ : P.ψ = S.charOnPlaces T) (b : skewAdjoint (
 /-- The phase `ψf E (ζ (x* x - β) / 2)` that detects the quadric `x* x = β` is a product of a phase
 off `T` and a phase at `T`. The frequency `ζ` is the sum of `S.adelicFrequency T b` and of a
 self-adjoint adele `z` for which `S.localFrequency T z` is integral. Assume `β` is self-adjoint at
-`T`. The vector `x` is the sum of a
-vector `y` at `T`, extended by zero (`adeleOfLocal`), and of an adelic vector `w` integral at `T`.
+`T`. The vector `x` is the sum of `y` at `T` extended by zero (`adeleOfLocal`) and an adelic
+vector `w` integral at `T`.
 `P` is a place structure on `LocProd T` whose character `P.ψ` is `x ↦ ψf E (-x / ϖ)`
 (`S.charOnPlaces T`). -/
 lemma ψf_quadric_eq_mul (hψ : P.ψ = S.charOnPlaces T) {κ : Type} [Fintype κ] {β : 𝔸f E}
-    (hβ : star (evalPlaces T β) = evalPlaces T β) (b : skewAdjoint (LocProd T)) {z : selfAdjoint (𝔸f E)}
+    (hβ : star (evalPlaces T β) = evalPlaces T β) (b : skewAdjoint (LocProd T))
+    {z : selfAdjoint (𝔸f E)}
     (hz : (S.localFrequency T z : LocProd T) ∈ P.integers) (y : κ → LocProd T) {w : κ → 𝔸f E}
     (hw : evalPlaces T ∘ w ∈ intVectors P.integers κ) :
     let x : κ → 𝔸f E := adeleOfLocal T ∘ y + w
@@ -183,8 +184,9 @@ lemma ψf_quadric_eq_mul (hψ : P.ψ = S.charOnPlaces T) {κ : Type} [Fintype κ
     h_int, div_one, eval_x]
 
 /-- Let `f` be the function on adelic vectors that is `Ψ` at `T` times the indicator of the vectors
-integral off `T`, and let `β` be hermitian at `T`. The density `normDensity f β = ∫ z, ∫ x, f x * ψf E (z
-(x* x - β) / 2)` is a product of two factors. The first is the integral of the Gauss sums of the
+integral off `T`, and let `β` be hermitian at `T`. The density
+`normDensity f β = ∫ z, ∫ x, f x * ψf E (z (x* x - β) / 2)` is a product of two factors.
+The first is the integral of the Gauss sums of the
 standard lattice over the self-adjoint `z` for which `S.localFrequency T z`, the part of `-ϖ z` at
 `T`, is integral. The second is the density of `Ψ` at `T`, with `P.skewMeasure` the measure on skew
 elements and `P.element` of trace `1`. `P` is a place structure on `LocProd T` whose character `P.ψ`
