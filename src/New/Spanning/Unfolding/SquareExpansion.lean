@@ -157,19 +157,6 @@ namespace Filling
 
 /-! ### Terms of cell rank `0` and scalar cosets -/
 
-/-- For `γ` in the Bessel subgroup and classes `c`, `c'` with representatives `h_c`, `h_c'`, the
-finite adelic element `h_c⁻¹ γ h_c'` lies in the Bessel subgroup. -/
-lemma translateByClassReps_mem_besselS {γ : S.G E} (hγ : γ ∈ besselS) (c c' : S.Classes) :
-    S.translateByClassReps c c' γ ∈ besselS := by
-  obtain ⟨u, hu, η, rfl⟩ := exists_besselU_mul_toBesselH hγ
-  have h_rep (k : Gf E 𝔰.κ) : S.inclHFin k ∈ besselS :=
-    mem_partialUnitriangularGroup_of_mem_floorGroup (inclHFin_mem_besselH k)
-  -- The representatives `h_c`, `h_c'` are values of `inclHFin`.
-  refine mul_mem (mul_mem (inv_mem (h_rep _)) ?_) (h_rep _)
-  rw [map_mul, ratToFin_toBesselH]
-  exact mul_mem (mem_partialUnitriangularGroup_of_mem_besselU (ratToFin_mem_besselU_iff.2 hu))
-    (h_rep _)
-
 /-- If `h_c⁻¹ γ h_c' = translateByClassReps c c' γ` is an element `k` of the stabilizer of the
 lattice, then the diagonal entry of `γ` at the first frame vector `e₁` is integral, being the same
 entry of `k`. -/
