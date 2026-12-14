@@ -435,9 +435,11 @@ omit [CMType E] in
 lemma headProduct_ne_zero {A : Finset Eˣ} {i : ℕ} (p : Fin i → A) (j : ℕ) : headProduct p j ≠ 0 :=
   prod_ne_zero_iff.2 fun _ _ ↦ Units.ne_zero _
 
-lemma headProduct_mem_ratIntegralOff {A : Finset Eˣ} (hA : ∀ t ∈ A, (t : E) ∈ ratIntegralOff T)
-    {i : ℕ} (p : Fin i → A) (j : ℕ) : headProduct p j ∈ ratIntegralOff T := by
-  simp [headProduct, hA, padTuple, prod_mem, apply_dite, -Subring.mem_comap]
+omit [CMType E] in
+/-- If every element of `A` lies in a subring, so does every initial product of a tuple from `A`. -/
+lemma headProduct_mem {O : Subring E} {A : Finset Eˣ} (hA : ∀ t ∈ A, (t : E) ∈ O)
+    {i : ℕ} (p : Fin i → A) (j : ℕ) : headProduct p j ∈ O := by
+  simp [headProduct, hA, padTuple, prod_mem, apply_dite]
 
 omit [CMType E] in
 /-- A head `p : Fin i → A` (a tuple of `i` units from `A`) is determined by the products
@@ -542,7 +544,7 @@ lemma isIntegral_headProduct_and_norm_le [S.IsAdmissible] {A : Finset Eˣ}
   refine ⟨?_, fun v ↦ ?_⟩
   · -- integral at `T` and off `T`
     rw [← algebraMap_mem_Ô, mem_Ô_iff T]
-    exact ⟨(ite_ne_right_iff.1 h_fin).1, headProduct_mem_ratIntegralOff T hA p (j + 1)⟩
+    exact ⟨(ite_ne_right_iff.1 h_fin).1, headProduct_mem hA p (j + 1)⟩
   · have hb : 1 ≤ S.b := S.one_le_b
     let c : ℂ := ∏ a ∈ range (j + 1), S.frameScaleSq v a
     have h_small : ‖c * Φ v (headProduct p (j + 1))‖ ≤ S.b ^ (60 * 𝔰.n ^ 2) :=
@@ -574,7 +576,7 @@ lemma globalWeight_scaledHead_le [S.IsAdmissible] {A : Finset Eˣ}
   have h_factor (j : Fin i) : (∏ v, max 1 ‖c j v * Φ v (δ j)‖⁻¹) *
       √(genIndex (ratToPlaces T (δ j))) ≤ (S.b ^ (120 * 𝔰.n ^ 2)) ^ numInfPlaces E :=
     prod_max_inv_norm_mul_sqrt_genIndex_le T (headProduct_ne_zero p _)
-      (headProduct_mem_ratIntegralOff T hA p _)
+      (headProduct_mem hA p _)
       (fun v ↦ (S.inv_norm_prod_frameScaleSq_le v (j.isLt.trans_le hi)).trans
         (pow_le_pow_right₀ hb (by lia)))
       (S.isIntegral_headProduct_and_norm_le T hA hi hp j).2

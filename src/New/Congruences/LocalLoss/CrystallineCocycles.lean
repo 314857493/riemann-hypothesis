@@ -327,9 +327,10 @@ Teichmüller lift of `i`; `ζ` in `O` has `ζ ^ (ℓ ^ f - 1) = 1`. `FitsWindows
 `V ⊆ [-η, η] ∪ ε · [a, a + W]`. Let the jump sets `U g` fit the windows with sign `ε g`, with
 `a = b + δ` at thick `g` (`th g`) and `a = G + δ` at thin ones, and let `g ζ` determine thickness
 and sign through `T` and `s` at thick `g`, and at all `g` if `Q < ℓ`. Then `k.letterJumps ζ U i`,
-the union of `{0}` and the `U g` with `g ζ = ω`, fits the windows given by `T ω` and `s ω`, with the
-low window widened to `[-2 G, 2 G]` if `ℓ ≤ Q`: it holds the old low window as `η ≤ G`, and the far
-windows of the thin `g` as `δ + W ≤ G`. -/
+the union of `{0}` and the `U g` for the embeddings `g` above `i` (`k.embeddingsAbove ζ i`, those
+with `g ζ = ω`), fits the windows given by `T ω` and `s ω`, with the low window widened to
+`[-2 G, 2 G]` if `ℓ ≤ Q`: it holds the old low window as `η ≤ G`, and the far windows of the thin
+`g` as `δ + W ≤ G`. -/
 lemma New.Selmer.fitsWindows_letterJumps {k : KummerChart Γ} {ζ : k.LetterRoot O}
     {Q G b δ η W : ℕ}
     {th : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Prop} {ε : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → ℤˣ}
@@ -341,11 +342,9 @@ lemma New.Selmer.fitsWindows_letterJumps {k : KummerChart Γ} {ζ : k.LetterRoot
     FitsWindows (if ℓ ≤ Q then 2 * G else η) (s (theta (k.letterTeich i)))
       (if T (theta (k.letterTeich i)) then b + δ else G + δ) W (k.letterJumps ζ U i) := by
   intro u hu
-  obtain rfl | hu := mem_insert.1 hu
+  obtain rfl | ⟨g, hg, hu_g⟩ := (k.mem_letterJumps ζ).1 hu
   · exact .inl ⟨by omega, by omega⟩
-  obtain ⟨g, h_letter, hu_g⟩ :
-      ∃ g : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ], g ζ = theta (k.letterTeich i) ∧ u ∈ U g := by
-    simpa using mem_biUnion.1 hu
+  have h_letter : g ζ = theta (k.letterTeich i) := KummerChart.mem_embeddingsAbove.1 hg
   -- `u` is in the low window or in the far window of `g`, as `FitsWindows` says.
   have h_win := hU g u hu_g
   rw [← h_letter]

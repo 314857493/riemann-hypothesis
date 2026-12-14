@@ -132,6 +132,10 @@ lemma hasAmplitudeBlocks_smul_of_inner_eq {c : ℝ} (hc : 0 < c)
 
 open scoped Classical in
 omit ok in
+/-- Suppose that `⟪L e_y, e_x⟫ = A c s c' (i, j) / ν` for all basis vectors `e_x`, `e_y` with
+`x = (c, i)` and `y = (c', j)`, where `ν = S.unipotentCovolume`. Then the squared
+Hilbert–Schmidt norm of `L`, the sum of the squared entries, regroups by pairs of classes
+`(c, c')` into `∑ ‖A c s c'‖² / ν²`, the second moment of `A` at `{s}`. -/
 private lemma hilbertSchmidtNorm_sq_of_entries
     {L : Module.End ℂ (EuclideanSpace ℂ (S.Classes × S.BesselCoord))}
     {A : S.Classes → S.ResidueGL → S.Classes → EuclideanSpace ℂ (S.BesselCoord × S.BesselCoord)}

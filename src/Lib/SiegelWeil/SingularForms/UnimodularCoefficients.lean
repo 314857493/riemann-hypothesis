@@ -322,10 +322,10 @@ lemma centreCoeff_mul_radicalCentre (hf : IsAutFunction W f) {T : Matrix p p E} 
 
 /-! ### The index of a lattice in its dual -/
 
-omit [WeilData E] in
 /-- The denominator of a finite adele `a` (the index in `Ô` of the group of the `x` with `a x ∈ Ô`)
 is smaller than that of `b`, if `a = u b` with `u ∈ Ô` and some `y ∈ Ô` has `a y ∈ Ô`, `b y ∉ Ô`. -/
-lemma denomIndex_lt_of_mul_mem_of_mul_notMem {a b u y : 𝔸f E} (hu : u ∈ Ô E) (h_eq : a = u * b)
+lemma denomIndex_lt_of_mul_mem_of_mul_notMem {E : Type} [Field E] [NumberField E]
+    {a b u y : 𝔸f E} (hu : u ∈ Ô E) (h_eq : a = u * b)
     (hy : y ∈ Ô E) (hay : a * y ∈ Ô E) (hby : b * y ∉ Ô E) :
     denomIndex (Ô E) a < denomIndex (Ô E) b := by
   let H (c : 𝔸f E) : AddSubgroup (Ô E).toAddSubgroup :=
@@ -363,20 +363,19 @@ lemma dualIndex_lt_dualIndex_mul_of_det_inv_notMem {T : Matrix p p E} {γ r : Ma
   rw [hC_mul] at hunit
   rw [dualIndex, dualIndex, hC_mul]
   generalize siegelBracket T γ = C at hγ hunit ⊢
-  obtain ⟨⟨hrH_unit, hC_unit⟩, hr_unit⟩ : (IsUnit rᴴ.det ∧ IsUnit C.det) ∧ IsUnit r.det := by
-    simpa only [det_mul, IsUnit.mul_iff] using hunit
-  have h_inv : (rᴴ * C * r)⁻¹.det = Ring.inverse r.det * (C⁻¹.det * Ring.inverse rᴴ.det) := by
-    simp [det_nonsing_inv, Ring.mul_inverse_rev]
+  -- Cancel either factor of the determinant of the transformed bracket.
+  have cancel {a b : 𝔸 E} (h : (rᴴ * C * r).det = a * b) :
+      (rᴴ * C * r)⁻¹.det * a = Ring.inverse b := by
+    rw [det_nonsing_inv, h, Ring.mul_inverse_rev,
+      Ring.inverse_mul_cancel_right _ _ (IsUnit.mul_iff.mp (h ▸ hunit)).1]
   have h_det : C⁻¹.det = (rᴴ * r).det * (rᴴ * C * r)⁻¹.det := by
-    rw [det_mul, h_inv, mul_assoc rᴴ.det, mul_comm C⁻¹.det, ← mul_assoc r.det,
-      Ring.mul_inverse_cancel _ hr_unit, one_mul, mul_comm rᴴ.det, mul_right_comm _ C⁻¹.det,
-      Ring.inverse_mul_cancel _ hrH_unit, one_mul]
+    rw [det_nonsing_inv, mul_comm]
+    exact (cancel (by rw [det_mul, det_mul, det_mul, mul_right_comm])).symm
+  have h_not_clear : (rᴴ * C * r)⁻¹.det * (rᴴ * C).det = Ring.inverse r.det :=
+    cancel (det_mul (rᴴ * C) r)
   have h_clear : C⁻¹.det * (rᴴ * C).det = rᴴ.det := by
-    rw [det_mul, mul_left_comm, det_nonsing_inv_mul_det _ hC_unit, mul_one]
-  have h_not_clear : (rᴴ * C * r)⁻¹.det * (rᴴ * C).det = Ring.inverse r.det := by
-    rw [h_inv, det_mul, mul_assoc (Ring.inverse r.det), mul_assoc C⁻¹.det,
-      ← mul_assoc (Ring.inverse rᴴ.det), Ring.inverse_mul_cancel _ hrH_unit, one_mul,
-      det_nonsing_inv_mul_det _ hC_unit, mul_one]
+    have hr_unit : IsUnit r.det := (IsUnit.mul_iff.mp ((det_mul (rᴴ * C) r) ▸ hunit)).2
+    rw [h_det, mul_assoc, h_not_clear, det_mul, Ring.mul_inverse_cancel_right _ _ hr_unit]
   refine denomIndex_lt_of_mul_mem_of_mul_notMem
     (mem_closureIntegers_iff.1 (hr.conjTranspose.mul hr).det_mem) ?_
     (mem_closureIntegers_iff.1 (hr.conjTranspose.mul hγ).det_mem) ?_ ?_ <;>

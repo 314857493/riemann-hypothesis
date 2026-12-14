@@ -88,10 +88,13 @@ lemma exists_norm_twistedTranslate_theta_le :
     finite_range_latticeModule.to_subtype
   obtain ⟨M, hM⟩ := (isCompact_iUnion fun x : Set.range fun C : CMLattice d ↦ C.latticeModule ↦
     IsAppellHumbert.isCompact_range_norm_thetaShift x.property.choose.theta_mem).bddAbove
-  refine ⟨M, fun C u ↦ hM (Set.mem_iUnion.2 ⟨⟨C.latticeModule, C, rfl⟩, u, ?_⟩)⟩
-  have h := (⟨C, rfl⟩ : ∃ D : CMLattice d, D.latticeModule = C.latticeModule).choose_spec
-  simp [thetaShift_apply, hermitianForm_apply, theta_eq_of_latticeModule_eq h,
-    area_eq_of_latticeModule_eq h]
+  refine ⟨M, fun C u ↦ ?_⟩
+  let L : Set.range (fun D : CMLattice d ↦ D.latticeModule) :=
+    ⟨C.latticeModule, Set.mem_range_self C⟩
+  have hL : L.property.choose.latticeModule = C.latticeModule := L.property.choose_spec
+  refine hM (Set.mem_iUnion.2 ⟨L, u, ?_⟩)
+  simp [thetaShift_apply, hermitianForm_apply, theta_eq_of_latticeModule_eq hL,
+    area_eq_of_latticeModule_eq hL]
 
 end CMLattice
 

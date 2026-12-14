@@ -73,8 +73,7 @@ private lemma exists_jetSeries_scaled_map_eq_thetaProd_pow_mul {f : 𝒮 V}
   -- of `θ` along a resolution `u` times an integral series `H` in the parameters. Scaling `z` by
   -- `a = d * periodFactor` turns the forms `u† z` into `d` times integral forms `ν`. The exponent
   -- is `N = δ δ̄`, the degree of multiplication by `δ` on the curve.
-  obtain ⟨N, hδ_isog⟩ := exists_isIsogeny_of_mul_mem_lattice
-    (P.cmCurve.mul_mem_of_quadInt (a := δ) ⟨δ, rfl⟩)
+  obtain ⟨N, hδ_isog⟩ := P.cmCurve.exists_isIsogeny_of_mem_quadInt (α := δ) ⟨δ, rfl⟩
   obtain ⟨J, _, u, m, -, hu, H, hH, h_series⟩ :=
     exists_jetSeries_map_eq_thetaProd_pow_mul hδ hδ_isog.mul_conj_eq hf
   let a : ℂ := P.d * P.periodFactor s

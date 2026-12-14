@@ -357,9 +357,9 @@ private lemma exists_withOrders_wittMap_eq_of_sum_smul {O : d.Coeffs} {Q : ℤ_[
     (h_sum : ∑ j ∈ range (Q.natDegree + 1), Q.coeff j • (toGp (d.tameGen ^ j) • m) = d.z * b) :
     ∃ y ∈ S.extensionLattice.withOrders i (stdOrders 0),
       S.projTrivial.wittMap y = b • S.constantAt i c := by
-  obtain ⟨hx_loc, hx_exp⟩ := hx_std
-  have hx : x ∈ S.extensionLattice.kisinModule :=
-    ⟨frobKisinAinf_zero.le (mem_withOrders_stdOrders_iff.1 hx_exp).1, hx_loc.2⟩
+  have hx : x ∈ S.extensionLattice.kisinModule := by
+    simpa only [frobKisinAinf_zero] using
+      (mem_valueFieldPoints_and_letterPart_of_mem_stdOrdersPart hx_std).1
   -- `z • y` is the image of `x` under `Q(s)`.
   obtain ⟨y, hy, hzy⟩ := exists_z_smul_eq_sum_tameGen hQ_kills hx
   -- `s ^ j` fixes the constant `c`, so it acts on the projection through `m`.

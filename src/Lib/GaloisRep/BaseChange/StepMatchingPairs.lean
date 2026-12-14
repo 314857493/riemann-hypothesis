@@ -365,7 +365,8 @@ lemma atPlace_iterate_galoisGf_mem_localIntGL (i : ℕ) {k : Gf E' n}
 
 /-- If every `g ≠ 1` in the Galois group moves `u`, then `E_w → E'_u` is onto, where `w` is the
 place below `u`. -/
-lemma locMap_surjective_of_comap_ne [IsGalois E E']
+lemma locMap_surjective_of_comap_ne {E E' : Type _} [Field E] [NumberField E] [Field E']
+    [NumberField E'] [Algebra E E'] {u : FinPlace E'} [IsGalois E E']
     (h_moved : ∀ g ≠ (1 : Gal(E'/E)), u.comap g ≠ u) :
     Function.Surjective (locMap (algebraMap E E') (Eq.refl (u.below E))) := by
   -- The norm of the adele that is `y` at `u` and `1` elsewhere has component `y` at `u`.

@@ -37,15 +37,17 @@ Kummer chart `New.Lift.KummerChart`. This file passes to lattices.
   (`New.Lift.IsTameType`).
 
 Jumps lie in windows `New.Lift.FitsWindows` = [−η, η] ∪ ε[b, b + W]. An embedding g of O lies
-over the letter i if g ζ = θ(ω(i)), where ζ is a root of unity in O and ω(i) is the Teichmüller lift
-of i. The jump set `New.Lift.KummerChart.letterJumps` at i collects 0 and the sets U g for the g
-over i.
+over the letter i (`New.Lift.KummerChart.embeddingsAbove`) if g ζ = θ(ω(i)), where ζ is a root of
+unity in O and ω(i) is the Teichmüller lift of i. The jump set `New.Lift.KummerChart.letterJumps`
+at i collects 0 and the sets U g for the g over i.
 
 Notions from other files:
 * `New.Lift.KummerChart.LetterRoot`: The elements ζ of O with ζ^q = 1, where q = p^f − 1 is the
   number of letters of the chart.
 * `New.Lift.KummerChart.Letter`: The letters of a Kummer chart: the multiplicative group of the
   field with p^f elements in the tilt of the ring of integers of C_p.
+* `New.Lift.KummerChart.embeddingsAbove`: The embeddings g of O above the letter i, those with
+  g ζ = θ(ω(i)).
 * `New.Period.theta`: Fontaine's ring homomorphism θ from A_inf to the ring of integers of C_p,
   sending the Teichmüller lift [x] to x^♯.
 
@@ -107,12 +109,12 @@ lemma length_quotient_mul_length_residueField :
 variable [Γ : GroupOverGp p] {L : GalLattice O Γ}
   {U U' : (O →ₐ[ℤ_[p]] ℂ_[p]) → Finset ℤ} (k : KummerChart Γ) (ζ : k.LetterRoot O)
 
-open scoped Classical in
 /-- The jump set at the letter `i`: the union of `{0}` and the sets `U g` for the embeddings `g` of
-`O` with `g ζ = θ(ω(i))`, where `ω(i)` is the Teichmüller lift `k.letterTeich i`. -/
+`O` above `i` (`KummerChart.embeddingsAbove`), those with `g ζ = θ(ω(i))`, where `ω(i)` is the
+Teichmüller lift `k.letterTeich i`. -/
 noncomputable def KummerChart.letterJumps (U : (O →ₐ[ℤ_[p]] ℂ_[p]) → Finset ℤ) (i : k.Letter) :
     Finset ℤ :=
-  insert 0 (Finset.biUnion {g : O →ₐ[ℤ_[p]] ℂ_[p] | g ζ = (theta (k.letterTeich i) : ℂ_[p])} U)
+  insert 0 ((k.embeddingsAbove ζ i).biUnion U)
 
 /-- Let the sets of the filter F contain the subgroup `k.subgroup` of the chart, and let L lie in
 the class (`New.Lift.InClass`) along F with jump sets U. The side (a lattice with jump sets at the
@@ -137,7 +139,7 @@ noncomputable abbrev KummerChart.universalSide {F : Filter Γ}
 with `g ζ = theta (k.letterTeich i)`, the image under `theta` of the Teichmüller lift of `i`. -/
 lemma KummerChart.mem_letterJumps {i : k.Letter} {u : ℤ} :
     u ∈ k.letterJumps ζ U i ↔
-      u = 0 ∨ ∃ g : O →ₐ[ℤ_[p]] ℂ_[p], g ζ = (theta (k.letterTeich i) : ℂ_[p]) ∧ u ∈ U g := by
+      u = 0 ∨ ∃ g ∈ k.embeddingsAbove ζ i, u ∈ U g := by
   simp [letterJumps]
 
 /-- If the sets `U g` of all embeddings `g` lie in a window `[-η, η] ∪ ε [b, b + W]`, then so does
@@ -152,9 +154,8 @@ open scoped Classical in
 `A_inf` to `O_C`. Let `ζ` be an element of `O` with `ζ ^ (p ^ k.f - 1) = 1`. An embedding `g` of `O`
 into `ℂ_[p]` satisfies `g ζ = θ(ω(i))` for at most one letter `i`, so the numbers of such `g` for
 the different letters add up to at most the rank of `O` over `ℤ_[p]`. -/
-lemma KummerChart.sum_card_algHom_le_finrank (k : KummerChart Γ) (ζ : k.LetterRoot O) :
-    ∑ i : k.Letter, #{g : O →ₐ[ℤ_[p]] ℂ_[p] | g ζ = (theta (k.letterTeich i) : ℂ_[p])} ≤
-      finrank ℤ_[p] O := by
+lemma KummerChart.sum_card_embeddingsAbove_le_finrank (k : KummerChart Γ) (ζ : k.LetterRoot O) :
+    ∑ i : k.Letter, #(k.embeddingsAbove ζ i) ≤ finrank ℤ_[p] O := by
   -- Different letters have Teichmüller lifts that differ by a unit, so their images differ.
   have theta_ne {i i' : k.Letter} (hi : i ≠ i') :
       (theta (k.letterTeich i) : ℂ_[p]) ≠ (theta (k.letterTeich i') : ℂ_[p]) := fun h_eq ↦ by
@@ -162,8 +163,8 @@ lemma KummerChart.sum_card_algHom_le_finrank (k : KummerChart Γ) (ζ : k.Letter
       simpa using ((PairingSide.isUnit_letterTeich_sub hi).map (algebraMap _ Ainf)).map theta
     exact h_unit.ne_zero (sub_eq_zero.2 (Subtype.ext h_eq))
   -- So the sets of embeddings above different letters are disjoint.
-  rw [← card_biUnion fun i _ i' _ hi ↦
-    disjoint_filter.2 fun g _ hg hg' ↦ theta_ne hi (hg.symm.trans hg')]
+  rw [← card_biUnion fun i _ i' _ hi ↦ Finset.disjoint_left.2 fun g hg hg' ↦
+    theta_ne hi ((mem_embeddingsAbove.1 hg).symm.trans (mem_embeddingsAbove.1 hg'))]
   exact (card_le_univ _).trans_eq card_algHom_eq_finrank
 
 /-- For a lattice `L` in the class `InClass F K U` and an embedding `g : O →ₐ[ℤ_[p]] ℂ_[p]`, the
@@ -187,7 +188,6 @@ lemma lcm_pow_sub_one_le {q : ℕ} (hq : 1 < q) (r : ℕ) :
         prod_le_prod fun i hi ↦ (Nat.sub_le _ _).trans (Nat.pow_le_pow_right hq.le (by grind))
     _ = q ^ r ^ 2 := by simp [← pow_mul, sq]
 
-open scoped Classical in
 /-- Let the sets of the filter `F` contain the subgroup `k.subgroup` (`hF`), and let `L` lie in the
 class `InClass F ⊥ U` (`h`). Suppose that at each embedding `g` the jumps of `L` in `J`, counted
 with multiplicity, number at most `n`. Then the jumps in `J` of the side `k.universalSide ζ hF h` at
@@ -196,8 +196,7 @@ with `g ζ = theta (k.letterTeich i)`. -/
 lemma KummerChart.sum_jumpMultiplicity_le {F : Filter Γ}
     (hF : Filter.map k.subgroup.subtype ⊤ ≤ F) (h : InClass F ⊥ U L) {J : Finset ℤ} {n : ℕ}
     (hn : ∀ g : O →ₐ[ℤ_[p]] ℂ_[p], ∑ u ∈ J, jump L.ρ g u ≤ n) (i : k.Letter) :
-    ∑ u ∈ J, (k.universalSide ζ hF h).jumpMultiplicity i u ≤
-      #{g : O →ₐ[ℤ_[p]] ℂ_[p] | g ζ = (theta (k.letterTeich i) : ℂ_[p])} * n := by
+    ∑ u ∈ J, (k.universalSide ζ hF h).jumpMultiplicity i u ≤ #(k.embeddingsAbove ζ i) * n := by
   rw [sum_comm, ← smul_eq_mul]
   exact sum_le_card_nsmul _ _ _ fun g _ ↦ hn g
 
@@ -324,7 +323,7 @@ lemma KummerChart.dualDefect_le_of_few_low_weights [TopologicalSpace Γ] (k : Ku
   let S : k.PairingSide ⟨O, ζ⟩ := k.universalSide ζ le_top hL
   -- `S.jumpMultiplicity i u` sums the multiplicities of the jump `u` over the `d i` embeddings
   -- above the letter `i`.
-  let d (i : k.Letter) : ℕ := #{g : O →ₐ[ℤ_[p]] ℂ_[p] | g ζ = (theta (k.letterTeich i) : ℂ_[p])}
+  let d (i : k.Letter) : ℕ := #(k.embeddingsAbove ζ i)
   have sum_le {J : Finset ℤ} {n : ℕ} (hn : ∀ g : O →ₐ[ℤ_[p]] ℂ_[p], ∑ u ∈ J, jump L.ρ g u ≤ n)
       (i : k.Letter) : ∑ u ∈ J, k.f * S.jumpMultiplicity i u ≤ k.f * (d i * n) := by
     grw [← mul_sum, k.sum_jumpMultiplicity_le ζ le_top hL hn i]
@@ -341,7 +340,7 @@ lemma KummerChart.dualDefect_le_of_few_low_weights [TopologicalSpace Γ] (k : Ku
           simp only [mul_sum]
           exact sum_congr rfl fun i _ ↦ by ring
       _ ≤ (k.f * (m * (8 * a + 1) + finrank O L * (3 * (W + 1))) : ℕ) * finrank ℤ_[p] O := by
-          exact_mod_cast Nat.mul_le_mul_left _ (k.sum_card_algHom_le_finrank ζ)
+          exact_mod_cast Nat.mul_le_mul_left _ (k.sum_card_embeddingsAbove_le_finrank ζ)
 
 /-- The defect at generic primes. Let `Γ → Gp p` be an open embedding, and let the root `ζ` assign
 the embeddings of `O` to the letters of the chart `k`. Let `k` be unramified, `p ≥ 5`, `η ≥ 1`, and

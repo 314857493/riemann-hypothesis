@@ -186,11 +186,15 @@ lemma star_mem_placesAbove : star u ∈ placesAbove E' S ↔ u ∈ placesAbove E
   simp only [placesAbove, Set.mem_preimage, below_star, Set.conjClosure, Set.mem_union, star_star]
   exact or_comm
 
-omit [Algebra E E'] in
+/-- Conjugation preserves the support of the idempotent above `S`. -/
+lemma star_idem_placesAbove : star (idem (placesAbove E' S)) = idem (placesAbove E' S) := by
+  simp [star_idem, Set.preimage]
+
 /-- An invertible matrix over the completion at `w` is integral with integral inverse exactly when
 its image at a place `u` above `w` is, under `locMap f h` with `h : u.comap f = w` (`v.integer`: the
 valuation ring of `Valued.v`). -/
-lemma map_locMap_mem_intGL_iff {f : E →+* E'} (h : u.comap f = w)
+lemma map_locMap_mem_intGL_iff {E E' : Type _} [Field E] [NumberField E] [Field E']
+    [NumberField E'] {w : FinPlace E} {u : FinPlace E'} {f : E →+* E'} (h : u.comap f = w)
     {g : GL n (IsDedekindDomain.HeightOneSpectrum.adicCompletion E w)} :
     .map (locMap f h) g ∈ intGL n v.integer ↔ g ∈ intGL n v.integer := by
   simp [mem_intGL, ← map_inv, v.mem_integer_iff]
@@ -226,7 +230,8 @@ lemma Gf.supportedOn_le_trivialOn {T : Set (FinPlace E)} (H : ∀ w ∈ T, w ∉
   biInf_mono H
 
 /-- The adelic map along `σ` fixes `idem (placesAbove E' S)`. -/
-lemma adeleMap_idem_placesAbove :
+lemma adeleMap_idem_placesAbove {E E' : Type _} [Field E] [CMType E] [Field E'] [NumberField E']
+    [Algebra E E'] {σ : Gal(E'/E)} {S : Set (FinPlace E)} :
     adeleMap σ (idem (placesAbove E' S)) = idem (placesAbove E' S) := by
   -- A place `u` and its pullback under `σ` lie above the same place of `E`.
   ext1 u
@@ -253,7 +258,8 @@ end IsStep
 
 /-- Raising `adeleMap (σ : E' →+* E')` to the power `finrank E E'` gives
 `1` when `E'` is Galois over `E`. -/
-lemma adeleMap_pow_finrank_eq_one [IsGalois E E'] :
+lemma adeleMap_pow_finrank_eq_one {E E' : Type _} [Field E] [NumberField E] [Field E']
+    [NumberField E'] [Algebra E E'] {σ : Gal(E'/E)} [IsGalois E E'] :
     adeleMap (σ : E' →+* E') ^ finrank E E' = 1 := by
   change galAdeleHom σ ^ finrank E E' = 1
   rw [← map_pow, ← card_aut_eq_finrank, Nat.card_eq_fintype_card, pow_card_eq_one, map_one]

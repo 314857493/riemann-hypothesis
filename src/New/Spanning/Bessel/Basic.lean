@@ -221,6 +221,27 @@ variable {𝔰 : Shape} (γ y : 𝔰.G₁) (a b : Fin (𝔰.ϱ + 1)) {M : ℝ}
 @[local simp]
 lemma norm_J₁ : ‖𝔰.J₁‖ = 1 := norm_of_mem_unitary IsHermitianInvolution.mem_unitary
 
+open Sum in
+/-- The Gram matrix `J₁` swaps `e_a` with `e*_a`, fixes the `x_i` and negates `z`. So it fixes a
+vector `w` with equal coordinates at `e_a` and `e*_a` and with coordinate `0` at `z`. -/
+lemma Floors.J₁_mulVec_eq_self_of_apply_eq {w : 𝔰.BesselIndex → ℂ}
+    (h_pair : ∀ a : Fin 𝔰.ϱ, w (inl a) = w (eStar a)) (h_z : w (inr (inl (inr ()))) = 0) :
+    𝔰.J₁ *ᵥ w = w := by
+  ext k
+  obtain a | (i | ⟨⟩) | a := k <;>
+    simp [mulVec_eq_sum, splitGram, middleGram, Matrix.one_apply, h_pair, h_z]
+
+/-- A vector `w` whose products with the columns of `(1 - J₁) * frameCols` vanish is fixed by `J₁`:
+`J₁ w = w`. -/
+lemma RealPlace.J₁_mulVec_eq_self {w : 𝔰.BesselIndex → ℂ}
+    (hw : ((1 - 𝔰.J₁) * 𝔰.frameCols)ᴴ *ᵥ w = 0) : 𝔰.J₁ *ᵥ w = w := by
+  -- Read off the two coordinate conditions at the paired columns and at the last column.
+  rw [mul_inclMatrix] at hw
+  refine Floors.J₁_mulVec_eq_self_of_apply_eq (fun a ↦ ?_) ?_
+  · simpa [mulVec_eq_sum, splitGram, Matrix.one_apply, ← sub_eq_add_neg, sub_eq_zero] using
+      congrFun hw a.castSucc
+  · simpa [mulVec_eq_sum, splitGram, middleGram, Matrix.one_apply] using congrFun hw (Fin.last _)
+
 /-- The operator norm of a matrix is the norm of the sum of the rank-one operators given by its
 columns. -/
 lemma norm_sum_rankOne_col {n : Type} [Fintype n] [DecidableEq n] (Z : Matrix n n ℂ) :

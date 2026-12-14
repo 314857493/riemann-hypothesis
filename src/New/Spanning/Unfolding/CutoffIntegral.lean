@@ -384,7 +384,7 @@ open scoped Classical in
 rows e_a and the imaginary parts (real numbers) of its entries at (e_a, e*_a), at all infinite
 places of `E`. It carries the product over the infinite places of the Haar measure `besselHaar` to
 Lebesgue measure on these coordinates. -/
-lemma measurePreserving_rowCoords :
+lemma measurePreserving_rowCoords {E : Type} [Field E] [NumberField E] {𝔰 : Shape} :
     MeasurePreserving (rowCoords (E := E) (𝔰 := 𝔰)) (.pi fun _ ↦ 𝔰.besselHaar)
       (volume.prod volume) := by
   -- Use `measurePreserving_freeEntries_besselHaar` at each place, then regroup the coordinates by
@@ -580,6 +580,10 @@ lemma freeBlock_mulVec (c : S.Classes) (a : Fin 𝔰.ϱ) (l : 𝔰.BesselIndex �
   obtain ⟨M, h_basis, -⟩ := exists_classBasis_eq_fromBlocks c
   exact transpose_toSquareBlockProp_mulVec h_basis a l j
 
+/-- The index `genIndex` of the determinant of `freeBlock c a` is `1 / S.N ^ numInfPlaces E`.
+The basis matrix `classBasis c` differs from the identity only in its middle block `M`, so its
+square block on the free columns of the row e_a has determinant `det M`, and
+`exists_classBasis_eq_fromBlocks` gives the index of `det M`. -/
 lemma genIndex_det_freeBlock (c : S.Classes) (a : Fin 𝔰.ϱ) :
     genIndex (freeBlock c a).val.det = 1 / S.N ^ numInfPlaces E := by
   obtain ⟨M, h_basis, h_index⟩ := exists_classBasis_eq_fromBlocks c
