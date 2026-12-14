@@ -292,19 +292,11 @@ lemma inv_mul_mem_floorGroup_succ (h : g⁻¹ * s ∈ partialUnitriangularGroup 
       have hj_le : BesselIndex.level j ≤ 𝔰.ϱ :=
         (level_le_or_exists_eq_eStar j).resolve_right fun ⟨b, hjb, hfb⟩ ↦
           h_star (hjb.trans (congrArg eStar (Fin.ext (by lia))))
-      have hj_lvl : BesselIndex.level j = a := by
-        rcases j with b | m | b
-        · simp only [floorOf] at hjeq ⊢; exact hjeq
-        · simp only [floorOf] at hjeq; lia
-        · simp only [BesselIndex.level, elim_inr] at hj_le; lia
+      have hj_lvl : BesselIndex.level j = a := by have := floorOf_level_cases j; lia
       by_cases hle : BesselIndex.level j ≤ BesselIndex.level i
       · exact mem_partialUnitriangularGroup.1 h.1 i j hle (Or.inl ⟨hj, by lia⟩)
       · rw [hj_lvl] at hle
-        have hi_fl : floorOf i < a := by
-          rcases i with b | m | b
-          · simp only [floorOf, BesselIndex.level, elim_inl] at hle ⊢; lia
-          · simp only [BesselIndex.level, elim_inr, elim_inl] at hle; lia
-          · simp only [BesselIndex.level, elim_inr] at hle; lia
+        have hi_fl : floorOf i < a := by have := floorOf_level_cases i; lia
         exact apply_eq_one_apply_of_mem_floorGroup h.2 i j
           (Or.inl ⟨hi_fl, lt_trans hi_fl a.isLt⟩)
 
