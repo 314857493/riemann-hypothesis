@@ -222,14 +222,15 @@ def finTateIntegrand (x : ℝ) (a : (𝔸f E)ˣ) : ℂ :=
 
 section FinTateHaar
 
-variable (ρ : Measure (𝔸f E)ˣ) [IsHaarMeasure ρ]
-
 /-- A Haar measure `ρ` of the finite ideles gives positive real measure to the group of ideles
 whose components at all places are units. -/
-lemma measureReal_idelesUnitOff_empty_pos :
-    0 < ρ.real (idelesUnitOff (K := E) ∅) :=
+lemma measureReal_idelesUnitOff_empty_pos {F : Type} [Field F] [NumberField F]
+    (ρ : Measure (𝔸f F)ˣ) [IsHaarMeasure ρ] :
+    0 < ρ.real (idelesUnitOff (K := F) ∅) :=
   ENNReal.toReal_pos ((isOpen_idelesUnitOff ∅).measure_ne_zero ρ ⟨1, one_mem _⟩)
     isCompact_idelesUnitOff_empty.measure_ne_top
+
+variable (ρ : Measure (𝔸f E)ˣ) [IsHaarMeasure ρ]
 
 /-- For `x > 1` and a Haar measure `ρ`, Tate's integrand `finTateIntegrand 𝔠 x` over the finite
 ideles is integrable. It is the finite factor times the base change of `ν = 𝔠.character` times the

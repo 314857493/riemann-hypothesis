@@ -220,38 +220,35 @@ structure IsBranchingPairing [DecidableEq n'] [DecidableEq n]
         classIntegral stdRatPoints K fun h : Gf E n ↦
           η.val h ⬝ᵥ B.map (↑) *ᵥ φ.val (U.block σ (h, u))
 
-/-- Let `(κ, e)` be a weight of `GL n'`, `#n' = #n + 1` by the bijection `σ`, with doubled
-Harish-Chandra parameter `l'`. Let `(κ', e')` be a weight of the smaller group `GL n` with doubled
-parameter `-l`, where `l` and `l'` interlace, and let all signs be `1`, so that the unitary groups
-are definite. Then there is an integer matrix `B` that is a branching pairing. -/
-lemma exists_isBranchingPairing [DecidableEq n'] [DecidableEq n] [Nonempty n]
+/-- A duality pairing `A` between `(κ₀, e₀)` and `(κ', e')`, composed with an integer branching
+matrix `b` from `(κ, e)` to `(κ₀, e₀)`, is a branching pairing `A * b` for the definite groups. Each
+property comes from one property of `b` together with `A`: `b` turns `diag (g, u)` into `g` and a
+power of `u`, and `A` is invariant under `g`; Cauchy–Schwarz for `A` and the norm bound for `b`
+give the norm bound; and multiplicity one for `b` makes the period integral a multiple of the
+pairing. -/
+private lemma isBranchingPairing_mul [DecidableEq n'] [DecidableEq n] [Nonempty n]
+    {κ₀ γ κ₁ : InfinitePlace E → ℕ → ℕ} {e₀ : InfinitePlace E → ℤ}
     {l : InfinitePlace E → n → ℤ} {l' : InfinitePlace E → n' → ℤ}
-    {s : n → ℤˣ} {t : n' → ℤˣ} {r : Unit → ℤˣ} {σ : n ⊕ Unit ≃ n'} (hσ : (s ⊕ᵥ r) ∘ σ.symm = t)
-    (ht : t = 1) (hl' : IsHCParam κ e l') (hl : IsHCParam κ' e' (-l))
-    (h_interlace : ∀ (w : InfinitePlace E) (x : ℤ),
-      (#{j : n' | x < l' w j} - #{i : n | x < l w i} : ℤ) ∈ Icc 0 1) :
-    ∃ B : Matrix (WeylIndex n κ') (WeylIndex n' κ) ℤ, IsBranchingPairing hσ e e' l l' B := by
-  -- Take the weight `(κ₀, e₀)` of parameter `l`. Interlacing makes `κ / κ₀` a horizontal strip
-  -- `γ`, so there is a branching matrix `b` from `κ` to `κ₀`; compose it with the duality
-  -- pairing `A` between `κ'` and `κ₀`.
-  subst ht
-  obtain rfl : s = 1 := funext fun i ↦ by simpa using congrFun hσ (σ (.inl i))
-  obtain rfl : r = 1 := funext fun i ↦ by simpa using congrFun hσ (σ (.inr i))
-  have hn : card n' = card n + 1 := by simpa using card_congr σ.symm
-  obtain ⟨κ₀, e₀, hl₀⟩ : ∃ κ₀ e₀, IsHCParam κ₀ e₀ l :=
-    exists_isHCParam_of_hasGap fun w ↦ by simpa using (hl.hasGap w 0).neg
-  have h_weights (w : InfinitePlace E) (q : ℕ) (hq : q < card n) :=
-    add_diagramWeight_mem_Icc_of_interlace hn hl' hl₀ h_interlace w hq
-  have h_boxes : boxes κ₀ (card n) ≤ boxes κ (card n') := boxes_le_boxes_of_interlace hn h_weights
-  obtain ⟨γ, κ₁, h_split, h_strip, h_last⟩ := exists_add_eq_of_interlace (e := e) (e₀ := e₀)
-    (κ := κ) (κ₀ := κ₀) card_pos (by simpa only [hn] using h_weights)
-  obtain ⟨A, hA⟩ := exists_isDualPairing_of_isHCParam hl₀ hl
-  -- `b` is equivariant for `diag (g, u)` up to a power of `u` (`hb_inv`), has bounded norm
-  -- (`hb_norm`) and satisfies multiplicity one (`hb_uniq`).
-  obtain ⟨b, hb_inv, hb_norm, hb_uniq⟩ :=
-    exists_branching_matrix (fun _ ↦ σ) κ₀ 0 e e₀ h_split h_strip nofun h_last
+    {σ : n ⊕ Unit ≃ n'} (hσ : ((1 : n → ℤˣ) ⊕ᵥ (1 : Unit → ℤˣ)) ∘ σ.symm = 1)
+    {A : Matrix (WeylIndex n κ') (WeylIndex n κ₀) ℤ}
+    {b : Matrix (WeylIndex n κ₀) (WeylIndex n' κ) ℤ}
+    (hn : card n' = card n + 1) (h_split : γ + κ₁ = κ)
+    (h_boxes : boxes κ₀ (card n) ≤ boxes κ (card n'))
+    (hA : IsDualPairing κ₀ κ' e₀ e' l A)
+    (hb_inv : ∀ (R : Type) [Field R] [CharZero R]
+      (g : InfinitePlace E → GL n R) (s : InfinitePlace E → Rˣ) (x : InfinitePlace E → GL n' R),
+      (∀ τ : InfinitePlace E,
+        (x τ).val = GL.blockScalar (fun _ ↦ σ) (fun τ ↦ (g τ).val) (fun τ ↦ (s τ).val) τ) →
+      b.map (Int.cast : ℤ → R) * weylRep κ e x =
+        (∏ τ : InfinitePlace E, s τ ^ (diagramWeight (rankAt fun _ ↦ n') γ (τ, 0) + e τ)) •
+          (weylRep κ₀ e₀ g * b.map (Int.cast : ℤ → R)))
+    (hb_norm : ∀ L : ℕ, ∑ τ : InfinitePlace E, ∑ h ∈ Ico 0 (rankAt (fun _ ↦ n) τ), h * κ₀ τ h ≤ L →
+      ∀ ξ : WeylIndex n' κ → ℂ,
+        weylNormSq (b.map (Int.cast : ℤ → ℂ) *ᵥ ξ) ≤ ((L ^ L) ^ 3) ^ 2 * weylNormSq ξ)
+    (hb_uniq : SpansBranchingMaps (fun _ ↦ σ) e₀ e (b.map (Int.cast : ℤ → ℂ))) :
+    IsBranchingPairing hσ e e' l l' (A * b) := by
   let N (τ : InfinitePlace E) : ℤ := diagramWeight (rankAt fun _ ↦ n') γ (τ, 0) + e τ
-  refine ⟨A * b, ⟨N, ?_, fun τ ↦ ?_⟩, fun M hM v' v ↦ ?_, fun g ↦ ?_⟩
+  refine ⟨⟨N, ?_, fun τ ↦ ?_⟩, fun M hM v' v ↦ ?_, fun g ↦ ?_⟩
   · -- `b` turns `diag (g, u)` into `g` and a power of `u`; then `A` is invariant under `g`.
     intro S R _ _ _ _ f g u v' v
     have h_block : b.map (↑) *ᵥ weylRep κ e (fun τ ↦ (U.block σ (g, u)).val.map (f τ)) *ᵥ v =
@@ -286,6 +283,38 @@ lemma exists_isBranchingPairing [DecidableEq n'] [DecidableEq n] [Nonempty n]
     -- By definition `G.blockEmb` is `G.sum` followed by `G.reindex`; its finite part is `U.block`.
     simpa [algFormCoeff, map_intCast_mul_mulVec] using!
       hc φ (ofAlgForm (-l) 1 η) u _ K (isAutomorphic_algFormCoeff η) (hA.ofAlgForm_eq_bilin 1 η)
+
+/-- Let `(κ, e)` be a weight of `GL n'`, `#n' = #n + 1` by the bijection `σ`, with doubled
+Harish-Chandra parameter `l'`. Let `(κ', e')` be a weight of the smaller group `GL n` with doubled
+parameter `-l`, where `l` and `l'` interlace, and let all signs be `1`, so that the unitary groups
+are definite. Then there is an integer matrix `B` that is a branching pairing. -/
+lemma exists_isBranchingPairing [DecidableEq n'] [DecidableEq n] [Nonempty n]
+    {l : InfinitePlace E → n → ℤ} {l' : InfinitePlace E → n' → ℤ}
+    {s : n → ℤˣ} {t : n' → ℤˣ} {r : Unit → ℤˣ} {σ : n ⊕ Unit ≃ n'} (hσ : (s ⊕ᵥ r) ∘ σ.symm = t)
+    (ht : t = 1) (hl' : IsHCParam κ e l') (hl : IsHCParam κ' e' (-l))
+    (h_interlace : ∀ (w : InfinitePlace E) (x : ℤ),
+      (#{j : n' | x < l' w j} - #{i : n | x < l w i} : ℤ) ∈ Icc 0 1) :
+    ∃ B : Matrix (WeylIndex n κ') (WeylIndex n' κ) ℤ, IsBranchingPairing hσ e e' l l' B := by
+  -- Take the weight `(κ₀, e₀)` of parameter `l`. Interlacing makes `κ / κ₀` a horizontal strip
+  -- `γ`, so there is a branching matrix `b` from `κ` to `κ₀`; compose it with the duality
+  -- pairing `A` between `κ'` and `κ₀`.
+  subst ht
+  obtain rfl : s = 1 := funext fun i ↦ by simpa using congrFun hσ (σ (.inl i))
+  obtain rfl : r = 1 := funext fun i ↦ by simpa using congrFun hσ (σ (.inr i))
+  have hn : card n' = card n + 1 := by simpa using card_congr σ.symm
+  obtain ⟨κ₀, e₀, hl₀⟩ : ∃ κ₀ e₀, IsHCParam κ₀ e₀ l :=
+    exists_isHCParam_of_hasGap fun w ↦ by simpa using (hl.hasGap w 0).neg
+  have h_weights (w : InfinitePlace E) (q : ℕ) (hq : q < card n) :=
+    add_diagramWeight_mem_Icc_of_interlace hn hl' hl₀ h_interlace w hq
+  have h_boxes : boxes κ₀ (card n) ≤ boxes κ (card n') := boxes_le_boxes_of_interlace hn h_weights
+  obtain ⟨γ, κ₁, h_split, h_strip, h_last⟩ := exists_add_eq_of_interlace (e := e) (e₀ := e₀)
+    (κ := κ) (κ₀ := κ₀) card_pos (by simpa only [hn] using h_weights)
+  obtain ⟨A, hA⟩ := exists_isDualPairing_of_isHCParam hl₀ hl
+  -- `b` is equivariant for `diag (g, u)` up to a power of `u` (`hb_inv`), has bounded norm
+  -- (`hb_norm`) and satisfies multiplicity one (`hb_uniq`).
+  obtain ⟨b, hb_inv, hb_norm, hb_uniq⟩ :=
+    exists_branching_matrix (fun _ ↦ σ) κ₀ 0 e e₀ h_split h_strip nofun h_last
+  exact ⟨A * b, isBranchingPairing_mul hσ hn h_split h_boxes hA hb_inv hb_norm hb_uniq⟩
 
 end
 

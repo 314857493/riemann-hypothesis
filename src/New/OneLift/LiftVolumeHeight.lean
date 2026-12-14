@@ -482,10 +482,8 @@ private lemma sqrt_weylNormSq_sum_smul_apply_le {j : D.LiftIndex} (σ : ℂ ≃+
     calc √(weylNormSq (σ ∘ (c a • f a b)))
       _ = ‖σ (c a)‖ * √(weylNormSq (σ ∘ f a b)) := by
         rw [weylNormSq_comp_smul, sqrt_mul (sq_nonneg _), sqrt_sq (norm_nonneg _)]
-      _ ≤ K * √(h ^ 2) := by
-        refine mul_le_mul (hc a) (sqrt_le_sqrt (h_single.trans (hf a))) (by positivity)
-          (le_trans (norm_nonneg (σ (c a))) (hc a))
-      _ = K * h := by rw [sqrt_sq hh]
+      _ ≤ K * h := mul_le_mul (hc a) (sqrt_le_iff.mpr ⟨hh, h_single.trans (hf a)⟩)
+        (sqrt_nonneg _) ((norm_nonneg _).trans (hc a))
   rw [WithLp.ofLp_sum, Finset.sum_apply, ← nsmul_eq_mul]
   exact (sqrt_weylNormSq_sum_le σ univ _).trans (sum_le_card_nsmul _ _ _ fun a _ ↦ h_term a)
 

@@ -259,6 +259,50 @@ lemma ThetaTori.PeriodMap.multiplier_eq_of_pullback {A : Over (Spec (CommRingCat
       G (z + l) = (χ' * χ⁻¹) l * Complex.exp ((B' + -B') l z + (B' + -B') l l / 2) * G z := hG
   simpa [hG_const, hG_zero, hM.isAppellHumbert.ne_zero hl, field, eq_comm] using hG_shift l hl 0
 
+/-- Along `e`, the line bundle `N` has two systems of theta coordinates, `Y.thetaCoord` and the
+pull-back along the lift `F` of the coordinates `θ'` of `u`. As `N ⊗ N⁻¹` has a frame, they have
+the same Riemann form, and the same multiplier on `Y.periodLattice`. For a vector `b`, the
+translate of `N` by `u.expMap b` has multiplier `l ↦ χ' l * B'.riemannPhase l b`. If the phase is
+`1` on `F Y.periodLattice`, this multiplier pulls back to `Y.multiplier`, so by
+`multiplier_eq_of_pullback` it equals `χ'` on `u.lattice`, and the phase is `1` there too. -/
+private lemma ThetaTori.PeriodMap.riemannForm_eq_and_riemannPhase_eq_one_of_pullback
+    {A : Over (Spec (CommRingCat.of ℂ))} {W : Type} {N : LineBundle A.left D.dualTorsion}
+    {χ' : W → ℂ} {θ' : W → D.dualTorsion → ℂ} [IsAbelianScheme A] [FinComplexSpace W]
+    (hN : IsProjEmbedding N A.hom) {e : V →+ ComplexPoint A}
+    (h_sep : IsSeparatingFamily (atGeneric e))
+    (hY : HasThetaCoords Y.periodLattice (atGeneric e) N Y.automorphyForm Y.multiplier
+      (flip Y.thetaCoord))
+    (h_kill : ∀ l ∈ Y.periodLattice, e l = 0)
+    {u : Uniformisation A W} {B' : LatticeForm u.lattice}
+    (hu : HasThetaCoords u.lattice (atGeneric u.expMap) N B' χ' θ')
+    {F : V →L[ℂ] W} (hF : ∀ z : V, u.expMap (F z) = e z) :
+    RealComplexForm.riemannForm (B'.pullForm F) = Y.automorphyForm.riemannForm ∧
+      ∀ b : W, (∀ l ∈ Y.periodLattice, B'.riemannPhase (F l) b = 1) →
+        ∀ l ∈ u.lattice, B'.riemannPhase l b = 1 := by
+  -- Along `e`, `N` now has two systems of theta coordinates; so their Riemann forms agree
+  -- (`h_riem`), and so do their multipliers on `Y.periodLattice` (`hχ'`).
+  have hF_mem : ∀ l ∈ Y.periodLattice, F l ∈ u.lattice := fun l hl ↦ by
+    rw [u.eq_zero_iff, hF, h_kill l hl]
+  have h_pull :
+      HasThetaCoords Y.periodLattice (atGeneric e) N (B'.pullForm F) (χ' ∘ F) (θ' ∘ F) := by
+    -- `atGeneric_eq`, `comp_id` and `pull_id` are rewritten: the kernel is slow to unfold them.
+    have h := hu.pull F (f := 𝟙 _) (e' := atGeneric e) (fun z ↦ by
+      rw [Category.comp_id, atGeneric_eq, atGeneric_eq]; exact congrArg Over.Hom.left (hF z)) hF_mem
+    rwa [LineBundle.pull_id] at h
+  -- `N ⊗ N⁻¹` has a frame, as the class of `N` is equal to itself.
+  obtain ⟨w, h_frame⟩ := picClass_eq_iff.mp (rfl : N.picClass = N.picClass)
+  obtain ⟨h_riem, hχ', -⟩ := h_pull.riemannForm_eq_of_isFrame hY h_frame (hY.holomorphicAt hN)
+    fun l hl ↦ atGeneric_add_of_map_eq_zero e (h_kill l hl)
+  -- The translate of `N` by `u.expMap b` has multiplier `χ' l * B'.riemannPhase l b`, so by
+  -- `multiplier_eq_of_pullback` a vector dual to `F Y.periodLattice` is dual to `u.lattice`.
+  have h_dual (b : W) (hb : ∀ l ∈ Y.periodLattice, B'.riemannPhase (F l) b = 1)
+      (l : W) (hl : l ∈ u.lattice) : B'.riemannPhase l b = 1 := by
+    have h := Y.multiplier_eq_of_pullback hN h_sep hY h_kill hu hF h_riem
+      (hu.pull_translate (u.atGeneric_add b))
+      (fun l' hl' ↦ by rw [hb l' hl', mul_one]; exact hχ' l' hl') l hl
+    exact mul_left_cancel₀ (hu.isAppellHumbert.ne_zero hl) (h.trans (mul_one _).symm)
+  exact ⟨h_riem, h_dual⟩
+
 /-- Let `A` be an abelian scheme over `ℂ`, smooth of relative dimension `d`, embedded in projective
 space by `N` whose class satisfies the parallelogram law. Let the homomorphism `e : V → A(ℂ)` have
 dense image in `A` (with `A` reduced), kill `Y.periodLattice` and carry `Y.thetaCoord` as
@@ -291,28 +335,8 @@ lemma ThetaTori.PeriodMap.exists_uniformisation_of_isSeparatingFamily
     .mk hN.isLinearSystem Y.isAppellHumbert_periodLattice Y.thetaCoord_mem_thetaSpace h_lifts
   obtain ⟨B', χ', θ', hu, h_pos⟩ := u.appell_humbert hN h_par
   obtain ⟨F, hF⟩ := u.universal e (hY.holomorphicAt hN 0)
-  -- Along `e`, `N` now has two systems of theta coordinates; so their Riemann forms agree
-  -- (`h_riem`), and so do their multipliers on `Y.periodLattice` (`hχ'`).
-  have hF_mem : ∀ l ∈ Y.periodLattice, F l ∈ u.lattice := fun l hl ↦ by
-    rw [u.eq_zero_iff, hF, h_kill l hl]
-  have h_pull :
-      HasThetaCoords Y.periodLattice (atGeneric e) N (B'.pullForm F) (χ' ∘ F) (θ' ∘ F) := by
-    -- `atGeneric_eq`, `comp_id` and `pull_id` are rewritten: the kernel is slow to unfold them.
-    have h := hu.pull F (f := 𝟙 _) (e' := atGeneric e) (fun z ↦ by
-      rw [Category.comp_id, atGeneric_eq, atGeneric_eq]; exact congrArg Over.Hom.left (hF z)) hF_mem
-    rwa [LineBundle.pull_id] at h
-  -- `N ⊗ N⁻¹` has a frame, as the class of `N` is equal to itself.
-  obtain ⟨w, h_frame⟩ := picClass_eq_iff.mp (rfl : N.picClass = N.picClass)
-  obtain ⟨h_riem, hχ', -⟩ := h_pull.riemannForm_eq_of_isFrame hY h_frame (hY.holomorphicAt hN)
-    fun l hl ↦ atGeneric_add_of_map_eq_zero e (h_kill l hl)
-  -- Main step: the translate of `N` by `u.expMap b` has multiplier `χ' l * B'.riemannPhase l b`, so
-  -- by `multiplier_eq_of_pullback` a vector dual to `F Y.periodLattice` is dual to `u.lattice`.
-  have h_dual (b : Fin d → ℂ) (hb : ∀ l ∈ Y.periodLattice, B'.riemannPhase (F l) b = 1)
-      (l : Fin d → ℂ) (hl : l ∈ u.lattice) : B'.riemannPhase l b = 1 := by
-    have h := Y.multiplier_eq_of_pullback hN h_sep hY h_kill hu hF h_riem
-      (hu.pull_translate (u.atGeneric_add b))
-      (fun l' hl' ↦ by rw [hb l' hl', mul_one]; exact hχ' l' hl') l hl
-    exact mul_left_cancel₀ (hu.isAppellHumbert.ne_zero hl) (h.trans (mul_one _).symm)
+  obtain ⟨h_riem, h_dual⟩ :=
+    Y.riemannForm_eq_and_riemannPhase_eq_one_of_pullback hN h_sep hY h_kill hu hF
   -- `F` is bijective since the pulled-back Riemann form is nondegenerate and `h_dual` holds.
   have h_nondeg : (RealComplexForm.riemannForm (B'.pullForm F)).Nondegenerate := by
     simpa only [h_riem] using Y.isPosRiemann.nondegenerate (L := Y.periodLattice)

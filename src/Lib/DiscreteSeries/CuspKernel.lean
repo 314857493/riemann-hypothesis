@@ -107,16 +107,16 @@ private lemma mul_eq_smul_of_submatrix_eq_smul {n m s : Type*} [Fintype n]
   exact h_dil u
 
 /-- Dilations near `1`. Let `J` be a hermitian involution, let the columns of `A` be isotropic for
-`J`, and let `c > 0` and `x ∈ U J`, the group of `g` with `gᴴ * J * g = J`. Then some `y ∈ U J` is
+`J`, and let `c ≥ 0` and `x ∈ U J`, the group of `g` with `gᴴ * J * g = J`. Then some `y ∈ U J` is
 within distance `c` of `1` for the operator norm, and `x * y * x⁻¹` is a dilation along `A` by the
 factor `1 + c`: this element `g` has `g * A = (1 + c) • A`, and `wᴴ * J * g * v = wᴴ * J * v`
 whenever `Aᴴ * J * v = 0` and `Aᴴ * J * w = 0`. -/
 theorem New.DiscreteSeries.exists_conj_mem_dilationGroup {n m : Type} [Fintype n] [DecidableEq n]
     {J : Matrix n n ℂ} {A : Matrix n m ℂ} [hJ : IsHermitianInvolution J] (hA : Aᴴ * (J * A) = 0)
-    (x : U J) {c : ℝ} (hc : 0 < c) :
+    (x : U J) {c : ℝ} (hc : 0 ≤ c) :
     ∃ y : U J,
       dist (y : Matrix n n ℂ) 1 ≤ c ∧
-      (x * y * x⁻¹, Units.mk0 (1 + c : ℂ) (mod_cast (add_pos one_pos hc).ne')) ∈
+      (x * y * x⁻¹, Units.mk0 (1 + c : ℂ) (mod_cast (add_pos_of_pos_of_nonneg one_pos hc).ne')) ∈
         dilationGroup A := by
   -- Choose a basis from the columns of `A`. It is finite, so Tau Ceti's dilation theorem applies.
   obtain ⟨s, f, -, hs_span, hs_indep⟩ := exists_linearIndependent' ℂ A.col
@@ -127,7 +127,7 @@ theorem New.DiscreteSeries.exists_conj_mem_dilationGroup {n m : Type} [Fintype n
     exact congrArg (fun M ↦ M.submatrix f f) hA
   obtain ⟨y, hy_norm, hy_dil, hy_form⟩ :=
     Matrix.unitaryGroupOf.exists_norm_sub_one_le_and_conj_dilates
-      hJ.isHermitian hJ.mul_self hB hc.le x
+      hJ.isHermitian hJ.mul_self hB hc x
   refine ⟨y, by simpa [dist_eq_norm] using hy_norm, ?_, fun v w hv hw ↦ ?_⟩
   · -- The dilation scales each column of `B`, hence every column in their span, including `A`.
     have h_span (j : m) : A.col j ∈ Submodule.span ℂ (Set.range B.col) := by
