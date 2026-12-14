@@ -212,7 +212,7 @@ theorem IsCuspKernel.integral_mul_eq_zero {E n : Type} {s : n → ℤˣ} [Field 
     refine ⟨c, (log_pos h_norm).ne', fun x ↦ ?_⟩
     have h_place (w : InfinitePlace E) : ∃ z : USign s,
         dist (z : Matrix n n ℂ) 1 ≤ δ ∧ (x w * z * (x w)⁻¹, c) ∈ dilationGroup (A w) :=
-      DiscreteSeries.exists_conj_mem_dilationGroup (hA_iso w) (x w) hδ
+      DiscreteSeries.exists_conj_mem_dilationGroup (hA_iso w) (x w) hδ.le
     choose z z_near z_dil using h_place
     exact ⟨z, hδW (dist_pi_le_iff'.2 z_near), mem_P.2 z_dil⟩
 

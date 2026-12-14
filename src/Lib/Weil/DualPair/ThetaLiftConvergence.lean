@@ -114,7 +114,7 @@ private lemma exists_short_vector_dilation (V : Space E n' t) (g : G E t) :
       dist (z : Matrix n' n' ℂ) 1 ≤ 1 ∧
         ((z : GL n' ℂ) : Matrix n' n' ℂ) * shortLatticeMatrix W w =
           (2 : ℂ) • shortLatticeMatrix W w := by
-    obtain ⟨z, hz_near, hz_dil, -⟩ := exists_conj_mem_dilationGroup (h_iso w) 1 one_pos
+    obtain ⟨z, hz_near, hz_dil, -⟩ := exists_conj_mem_dilationGroup (h_iso w) 1 zero_le_one
     exact ⟨z, hz_near, by simpa [one_add_one_eq_two] using hz_dil⟩
   choose y y_near y_dil using h_dilation
   have y_norm (w : InfinitePlace E) : ‖((y w : GL n' ℂ) : Matrix n' n' ℂ)‖ ≤ 2 := by
