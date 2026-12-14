@@ -413,9 +413,8 @@ lemma exists_reduceFamily_eq [Finite ι] [IsConjApart w] (s : ∀ i : ι, GL n (
   obtain ⟨k, hk⟩ : ∃ k : localIntGL n (w i), reduceGL k = s i := reduceGL_surjective (s i)
   let g : stdLevel E n := ⟨ofSplitPlace (IsConjApart.star_ne (w := w) i i) k, by simp⟩
   have hg_supp : g.val ∈ supportedOn n (Set.range w) :=
-    mem_supportedOn.2 fun u hu hu_star ↦
-      atPlace_ofSplitPlace_of_ne _ _ (fun h_eq ↦ hu ⟨i, h_eq.symm⟩)
-        (fun h_eq ↦ hu_star ⟨i, h_eq.symm⟩)
+    supportedOn_mono (Set.singleton_subset_iff.mpr (Set.mem_range_self i))
+      (ofSplitPlace_mem_supportedOn _ _)
   have hg : reduceFamily w g = Pi.mulSingle i (s i) := by rw [reduceFamily_ofSplitPlace i k, hk]
   exact ⟨g, hg_supp, hg⟩
 
