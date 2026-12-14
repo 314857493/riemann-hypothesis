@@ -204,9 +204,9 @@ lemma coe_mem_saturatedLattice {F : Type} [Field F] [NumberField F]
     (hv : v ∈ V) (hv_int : ((↑) : F → 𝔸f F) ∘ v ∈ preimageLattice (Ô F) H) :
     ((↑) : F → 𝔸f F) ∘ v ∈ saturatedLattice h_inv V := by
   -- The vector has coordinates `s` in the basis `m` of the saturated lattice. They are integral,
-  -- since `H m` has an integral left inverse `p`.
+  -- since `H m` is primitive and thus reflects integrality.
   let m : Matrix κ (Fin (finrank F V)) (𝔸f F) := (sublatticeBasis h_inv V).val
-  obtain ⟨⟨-, p, hp_int, hp⟩, y, a, -, hy, hm⟩ : IsPrimitiveMatrix (Ô F) (H * m) ∧
+  obtain ⟨hprim, y, a, -, hy, hm⟩ : IsPrimitiveMatrix (Ô F) (H * m) ∧
       ∃ y : Matrix κ (Fin (finrank F V)) F, ∃ a : GL (Fin (finrank F V)) (𝔸f F),
         HasLeftInv y ∧ colSpan y = V ∧ m = finAdeleMatrix y * a.val :=
     (sublatticeBasis h_inv V).property
@@ -214,11 +214,10 @@ lemma coe_mem_saturatedLattice {F : Type} [Field F] [NumberField F]
   obtain ⟨s, hs⟩ : ∃ s : Fin (finrank F V) → 𝔸f F, m *ᵥ s = ((↑) : F → 𝔸f F) ∘ (y *ᵥ t) :=
     ⟨a⁻¹.val *ᵥ (((↑) : F → 𝔸f F) ∘ t), funext fun _ ↦ by
       simp [hm, Matrix.mul_assoc, (algebraMap F (𝔸f F)).map_mulVec]⟩
-  have hs_int : p *ᵥ H *ᵥ m *ᵥ s ∈ intVectors (Ô F) (Fin (finrank F V)) := by
-    rw [hs]
-    exact hp_int.mulVec hv_int
-  rw [mulVec_mulVec, mulVec_mulVec, Matrix.mul_assoc, hp, one_mulVec] at hs_int
-  exact ⟨s, hs_int, hs⟩
+  refine ⟨s, ?_, hs⟩
+  rw [← hprim.preimageLattice_eq_intVectors]
+  change (H * m) *ᵥ s ∈ intVectors (Ô F) P
+  rwa [← mulVec_mulVec, hs]
 
 /-- Let the adelic matrix `H` have the left inverse `H'`, and let `Λ` be the saturated lattice of
 the subspace `V`, the lattice of the vectors in the adelic span of `V` that `H` makes integral. For
