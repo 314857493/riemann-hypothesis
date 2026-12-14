@@ -648,6 +648,31 @@ lemma norm_det_shiftScaling (v : NumberField.InfinitePlace E) :
   simp only [h_entry]
   simp [prod_pow_eq_pow_sum, -Nat.cast_mul]
 
+/-- For an admissible filling datum `S` and `j ≠ 0` with `i = min 𝔰.ϱ j`, the last-column factor
+`2 ^ (i + 1) * θ ^ (2 * (j - 𝔰.ϱ))` (with `θ = S.b ^ (6 * 𝔰.n + 2)`) is at most `(S.b ^ 13) ^ i`:
+`i ≥ 1`, and if `j > 𝔰.ϱ` then `i = 𝔰.ϱ` is large so `2 ^ (i + 1) ≤ b ^ (i - 17)` since
+`2 ^ 2 ≤ b`. -/
+private lemma two_pow_mul_pow_le_b_pow_thirteen [S.IsAdmissible] (hj : j ≠ 0) :
+    (2 : ℝ) ^ (min 𝔰.ϱ j + 1) * (S.b ^ (6 * 𝔰.n + 2)) ^ (2 * (j - 𝔰.ϱ)) ≤
+      (S.b ^ 13) ^ min 𝔰.ϱ j := by
+  have h_four : (2 : ℝ) ^ 2 ≤ S.b := by linarith [S.thousand_le_b]
+  have h_exp : min 𝔰.ϱ j - 17 * (j - 𝔰.ϱ) + (6 * 𝔰.n + 2) * (2 * (j - 𝔰.ϱ)) ≤
+      13 * min 𝔰.ϱ j := by
+    obtain h_zero | h_one : j - 𝔰.ϱ = 0 ∨ j - 𝔰.ϱ = 1 := by lia
+    · grind
+    · grind [S.ten_pow_five_le_varrho]
+  have h_two : min 𝔰.ϱ j + 1 ≤ 2 * (min 𝔰.ϱ j - 17 * (j - 𝔰.ϱ)) := by
+    grind [S.ten_pow_five_le_varrho, val_ne_zero_iff.2 hj]
+  calc (2 : ℝ) ^ (min 𝔰.ϱ j + 1) * (S.b ^ (6 * 𝔰.n + 2)) ^ (2 * (j - 𝔰.ϱ))
+      ≤ ((2 : ℝ) ^ 2) ^ (min 𝔰.ϱ j - 17 * (j - 𝔰.ϱ)) *
+          (S.b ^ (6 * 𝔰.n + 2)) ^ (2 * (j - 𝔰.ϱ)) := by
+        grw [pow_le_pow_right₀ one_le_two h_two, pow_mul 2]
+    _ ≤ S.b ^ (min 𝔰.ϱ j - 17 * (j - 𝔰.ϱ)) * (S.b ^ (6 * 𝔰.n + 2)) ^ (2 * (j - 𝔰.ϱ)) := by
+        gcongr
+    _ = S.b ^ (min 𝔰.ϱ j - 17 * (j - 𝔰.ϱ) + (6 * 𝔰.n + 2) * (2 * (j - 𝔰.ϱ))) := by
+        rw [← pow_mul, ← pow_add]
+    _ ≤ (S.b ^ 13) ^ min 𝔰.ϱ j := by grw [← pow_mul, pow_le_pow_right₀ S.one_le_b h_exp]
+
 /-- Let `γ` have cell rank `j ≥ 1`, let `i = min ϱ j`, and let `δ` be the image of the leading minor
 of order `j` of `S.frameProducts γ` under the chosen embedding `Φ v` at the place `v`. The number
 `kernelBound j γ v`, which bounds the integral over `X₀ ^ i` of the kernel of Schur's test at `v`,
@@ -668,28 +693,11 @@ lemma kernelBound_le [S.IsAdmissible] (h_rank : S.HasCellRank j γ) (hj : j ≠ 
     simpa using h_rank.leadingMinor_ne_zero
   rw [kernelBound, h_rank.norm_det_subframeBlock, norm_det_shiftScaling]
   set δ : ℝ := ‖Φ v (leadingMinor (S.frameProducts γ) j)‖
-  set θ : ℝ := S.b ^ (6 * 𝔰.n + 2) with hθ
+  set θ : ℝ := S.b ^ (6 * 𝔰.n + 2)
   set w : ℝ := |S.realM v| ^ ∑ a : Fin j, (𝔰.ϱ - a)
   set i : ℕ := min 𝔰.ϱ j
   have hw : 1 ≤ w := one_le_pow₀ (one_le_abs_realM v)
   have h_extra : j - i = j - 𝔰.ϱ := by lia
-  -- The last column: `2 ^ (i + 1) θ ^ (2 (j - i)) ≤ b ^ (13 i)`, as `i ≥ 1`, and `i = ϱ` is
-  -- large if `j > i`: then `2 ^ (i + 1) ≤ b ^ (i - 17)`, as `2 ^ 2 ≤ b`.
-  have h_last : 2 ^ (i + 1) * θ ^ (2 * (j - 𝔰.ϱ)) ≤ (S.b ^ 13) ^ i := by
-    have h_four : 2 ^ 2 ≤ S.b := by linarith [S.thousand_le_b]
-    have h_exp : i - 17 * (j - 𝔰.ϱ) + (6 * 𝔰.n + 2) * (2 * (j - 𝔰.ϱ)) ≤ 13 * i := by
-      obtain h_zero | h_one : j - 𝔰.ϱ = 0 ∨ j - 𝔰.ϱ = 1 := by lia
-      · grind
-      · grind [S.ten_pow_five_le_varrho]
-    have h_two : i + 1 ≤ 2 * (i - 17 * (j - 𝔰.ϱ)) := by
-      grind [S.ten_pow_five_le_varrho, val_ne_zero_iff.2 hj]
-    calc 2 ^ (i + 1) * θ ^ (2 * (j - 𝔰.ϱ))
-        ≤ (2 ^ 2) ^ (i - 17 * (j - 𝔰.ϱ)) * θ ^ (2 * (j - 𝔰.ϱ)) := by
-          grw [pow_le_pow_right₀ one_le_two h_two, pow_mul 2]
-      _ ≤ S.b ^ (i - 17 * (j - 𝔰.ϱ)) * θ ^ (2 * (j - 𝔰.ϱ)) := by gcongr
-      _ = S.b ^ (i - 17 * (j - 𝔰.ϱ) + (6 * 𝔰.n + 2) * (2 * (j - 𝔰.ϱ))) := by
-          rw [hθ, ← pow_mul, ← pow_add]
-      _ ≤ (S.b ^ 13) ^ i := by grw [← pow_mul, pow_le_pow_right₀ S.one_le_b h_exp]
   -- The power `w` of `|realM v|` from the scales of the unit frame cancels in the `k`-th power and
   -- is dropped in the `i`-th power.
   have h_power : (S.N : ℝ) ^ j.val = S.N ^ (j - 𝔰.ϱ) * S.N ^ i := by
@@ -705,7 +713,9 @@ lemma kernelBound_le [S.IsAdmissible] (h_rank : S.HasCellRank j γ) (hj : j ≠ 
       simp only [div_pow, mul_pow]
       field_simp
     _ ≤ ((2 * S.frameBoxRadius ^ 2) ^ (i + 1) * S.N ^ j.val / (1 ^ 2 * δ)) ^ i *
-        ((S.b ^ 13) ^ i * S.N ^ (j - 𝔰.ϱ) / ((S.M ^ 2) ^ i * δ)) ^ 𝔰.k := by gcongr
+        ((S.b ^ 13) ^ i * S.N ^ (j - 𝔰.ϱ) / ((S.M ^ 2) ^ i * δ)) ^ 𝔰.k := by
+      gcongr
+      exact two_pow_mul_pow_le_b_pow_thirteen hj
     _ = _ := by ring
 
 lemma kernelBound_nonneg (hb : 0 ≤ S.b) (v : NumberField.InfinitePlace E) :
