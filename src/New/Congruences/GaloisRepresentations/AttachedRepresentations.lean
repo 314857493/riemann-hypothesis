@@ -498,7 +498,6 @@ private def twistedDual (R : GalRep ℓ D.E m) (k : ℕ) : GalRep ℓ D.E m :=
   twistByChar (cyclotomicCharIn _ Ω ℓ ^ k.pred)⁻¹
     (.mk' (fun g ↦ transposeGL (R g⁻¹)) (by simp [Units.ext_iff]))
 
-/-- Pointwise formula for the twisted dual representation `twistedDual R k`. -/
 private lemma twistedDual_apply (R : GalRep ℓ D.E m) (k : ℕ) (g : AbsGal D) :
     twistedDual R k g =
       (cyclotomicCharIn (PadicAlgCl ℓ) Ω ℓ g ^ k.pred)⁻¹ • transposeGL (R g⁻¹) := rfl
@@ -510,9 +509,8 @@ private lemma exists_conj_twistedDual {R : GalRep ℓ D.E m} {k : ℕ}
     (h_dual : IsConjSelfDual k R) :
     ∃ Pm : GL m (PadicAlgCl ℓ), ∀ g : AbsGal D,
       (twistedDual R k g).val * Pm = Pm * (R (conjGal g)).val := by
-  let Rdual : GalRep ℓ D.E m := .mk' (fun g ↦ transposeGL (R g⁻¹)) (by simp [Units.ext_iff])
   have h_nondeg : IsTraceNondeg (twistedDual R k) :=
-    (isTraceNondeg_transpose_inv (R' := Rdual) h_dual.nondeg fun _ ↦ rfl).twist _
+    (isTraceNondeg_transpose_inv h_dual.nondeg fun _ ↦ rfl).twist _
   have h_normal : IsTraceNondeg (R.comp conjGal) :=
     h_dual.nondeg.comp conjGal ⟨fun _ _ _ ↦ ⟨_, conjGal_conjGal _⟩⟩
   exact h_nondeg.exists_conj_of_trace_eq _ (AlgHom.id (PadicAlgCl ℓ) (Matrix m m (PadicAlgCl ℓ)))
@@ -591,10 +589,16 @@ theorem isFiniteTypeAt_and_hasJumpsAt_of_conjPlace {R : GalRep ℓ D.E m} {k : �
       (Homeomorph.mk ⟨_, _, conjGal_conjGal, conjGal_conjGal⟩).isOpenEmbedding Filter.univ_mem
       (fun g _ ↦ hPm g) Pm.inv_val
   obtain ⟨h_fin', h_poly⟩ := isFiniteTypeAt_and_polyKillsAt_twistedDual (k := k) h_fin
+  -- Above `ℓ`, the pairing `dotProduct_twistedDual` matches the jump of `twistedDual R k` at `u`
+  -- with the jump of `R` at `k.pred - u`.
+  have h_jump (H : PadicPlaceEmbedding D.E (conjPlace A) ℓ) (γ : PadicAlgCl ℓ →ₐ[ℤ_[ℓ]] ℂ_[ℓ])
+      (u : ℤ) :
+      jump (decompRep (twistedDual R k) (conjPlace A)) γ u =
+        jump (decompRep R (conjPlace A)) γ (-u - -k.pred) :=
+    jump_eq_of_pairing h_fin.2 (dotProductEquiv (PadicAlgCl ℓ) m) _ dotProduct_twistedDual
   refine ⟨fin_of h_fin', fun κ h ↦ jump_of Pm.val_inv fun H γ τ hτ u ↦ ?_,
     fun s hs Q h ↦ poly_of _ trivial (h_poly s hs Q h)⟩
-  rw [jump_eq_of_pairing h_fin.2 (dotProductEquiv (PadicAlgCl ℓ) m) _ dotProduct_twistedDual,
-    ← h hτ]
+  rw [h_jump H, ← h hτ]
   -- Conjugating the embedding replaces each jump `u` of the weight by `k - 1 - u`.
   exact count_jumps_comp_star κ k _ u
 
