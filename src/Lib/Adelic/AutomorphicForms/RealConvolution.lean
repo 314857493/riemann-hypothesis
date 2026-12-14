@@ -479,8 +479,7 @@ theorem conj_petersson : conj (V.petersson F F') = V.petersson F' F := by
 /-- Convolution in the first argument of the Petersson product conjugates the kernel. -/
 private theorem petersson_realConv_left {α : GInf E s → ℂ} (hF : IsBoundedMeasurable F)
     (hα : Integrable α) (hF' : IsBoundedMeasurable F') :
-    V.petersson (realConv α F) F' =
-      ∫ x : GInf E s, conj (α x) * V.petersson (fun g : G E s ↦ F (g * (x, 1))) F' := by
+    V.petersson (realConv α F) F' = ∫ x, conj (α x) * V.petersson (fun g ↦ F (g * (x, 1))) F' := by
   rw [← conj_petersson, petersson_realConv_right hF hα hF']
   simp [← integral_conj]
 
@@ -490,12 +489,15 @@ theorem petersson_realConv_comm (he : IsIdempotentKernel e) (hF_aut : V.IsAutomo
     (hF_bdd : IsBoundedMeasurable F) (hF'_aut : V.IsAutomorphic F')
     (hF'_bdd : IsBoundedMeasurable F') :
     V.petersson F (realConv e F') = V.petersson (realConv e F) F' := by
-  -- Move the translation by `y` across the product, use `e y⁻¹ = conj (e y)`, and invert the
-  -- variable.
-  rw [petersson_realConv_right hF'_bdd he.integrable hF_bdd,
-    petersson_realConv_left hF_bdd he.integrable hF'_bdd]
-  rw [← integral_inv_eq_self (fun y ↦ e y * V.petersson F fun g ↦ F' (g * (y, 1))) volume]
-  simp [he.apply_inv, hF_aut.petersson_comp_mul_right hF'_aut]
+  -- Invert the variable, then move the translation across the product using `e y⁻¹ = conj (e y)`.
+  calc
+    _ = ∫ y : GInf E s, e y * V.petersson F fun g ↦ F' (g * (y, 1)) :=
+      petersson_realConv_right hF'_bdd he.integrable hF_bdd
+    _ = ∫ y : GInf E s, e y⁻¹ * V.petersson F fun g ↦ F' (g * (y⁻¹, 1)) :=
+      (integral_inv_eq_self (fun y ↦ e y * V.petersson F fun g ↦ F' (g * (y, 1))) volume).symm
+    _ = ∫ y : GInf E s, conj (e y) * V.petersson (fun g ↦ F (g * (y, 1))) F' := by
+      simp [he.apply_inv, hF_aut.petersson_comp_mul_right hF'_aut]
+    _ = V.petersson (realConv e F) F' := (petersson_realConv_left hF_bdd he.integrable hF'_bdd).symm
 
 /-- Let `e` be an idempotent kernel, `F` a form of type `e` and `T` a bounded automorphic function.
 Replacing `T` by its right convolution `realConv e T` does not change the Petersson product of `F`
