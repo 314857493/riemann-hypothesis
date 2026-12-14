@@ -683,7 +683,7 @@ lemma New.RealPlace.norm_convolutionWeight_le {R : ℝ} (hR : 0 < R) {φ : 𝔰.
     grw [norm_div, norm_mul, entry_le, inv_entry_le]
     simp [abs_of_pos hR, hR.ne', ← sq]
 
-/-- Let `𝔰 : Shape`, `I : Type` be a finite type, and `R : ℝ` satisfy `0 < R`. Let
+/-- Let `𝔰 : Shape`, `I : Type` be a finite type, and `R : ℝ` satisfy `R ≠ 0`. Let
 `V : List 𝔰.EntryIndex → C(𝔰.G₁, EuclideanSpace ℂ I)`,
 `ψ : List 𝔰.ConvolutionDerivIndex → 𝔰.G₁ → ℂ`, `i : List 𝔰.ConvolutionDerivIndex`,
 `γ : ℝ → 𝔰.G₁`, `X : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ`, `t : ℝ`, and `y : 𝔰.G₁`. Suppose that
@@ -698,7 +698,7 @@ Then `s ↦ ψ i y • V (i.map Prod.fst) (γ s * y)` (for `s : ℝ`) has deriva
 `∑ l : 𝔰.ConvolutionDerivIndex, (R ^ 2 • X) l.2.2 l.2.1 • ψ (l :: i) y •
 V ((l :: i).map Prod.fst) (γ t * y)` at `t`. -/
 private lemma New.RealPlace.hasDerivAt_smul_comp_mul_right {I : Type} [Fintype I]
-    {R : ℝ} (hR : 0 < R)
+    {R : ℝ} (hR : R ≠ 0)
     {V : List 𝔰.EntryIndex → C(𝔰.G₁, EuclideanSpace ℂ I)}
     {ψ : List 𝔰.ConvolutionDerivIndex → 𝔰.G₁ → ℂ}
     {i : List 𝔰.ConvolutionDerivIndex} {γ : ℝ → 𝔰.G₁}
@@ -720,7 +720,7 @@ private lemma New.RealPlace.hasDerivAt_smul_comp_mul_right {I : Type} [Fintype I
   -- The entries of `Y = y⁻¹ * X * y` bring the new factors of the weights.
   have Y_apply (a b : 𝔰.BesselIndex) :
       ψ i y * Y a b = ∑ c, ∑ d, (R ^ 2 • X) d c * ψ (((a, b), c, d) :: i) y := by
-    have hR' : (R : ℂ) ^ 2 ≠ 0 := pow_ne_zero 2 (ofReal_ne_zero.2 hR.ne')
+    have hR' : (R : ℂ) ^ 2 ≠ 0 := pow_ne_zero 2 (ofReal_ne_zero.2 hR)
     simp only [Y, ψ_cons, InvMemClass.coe_inv, coe_units_inv, Matrix.mul_apply,
       Finset.sum_mul, Finset.mul_sum, Matrix.smul_apply, real_smul, ofReal_pow]
     refine Finset.sum_congr rfl fun c _ ↦ Finset.sum_congr rfl fun d _ ↦ ?_
@@ -737,10 +737,11 @@ private lemma New.RealPlace.hasDerivAt_smul_comp_mul_right {I : Type} [Fintype I
 `γ' = γ X` the derivative of `V w ∘ γ` is `∑ X a b • V ((a, b) :: w) ∘ γ`. Since
 `g e^X y = g y e^(y⁻¹ X y)`, a derivative of `g ↦ ∫ ψ i y • V w (g y)` is a sum of such integrals in
 which the weight gains an entry of `y⁻¹` and an entry of `y`. If the integrable weights `ψ` carry
-these factors divided by `R ^ 2`, the integrals `W i g = ∫ ψ i y • V (i.map Prod.fst) (g y)` satisfy
-`HasDerivWords W (R ^ 2)`: along a curve with `γ' = γ X` and `‖X‖ ≤ C` the derivative of `W i ∘ γ`
+these factors divided by `R ^ 2` for `R ≠ 0`, the integrals
+`W i g = ∫ ψ i y • V (i.map Prod.fst) (g y)` satisfy `HasDerivWords W (R ^ 2)`. Along a curve
+with `γ' = γ X` and `‖X‖ ≤ C` the derivative of `W i ∘ γ`
 exists and has norm at most `R ^ 2 C ∑ l, ‖W (l :: i) γ‖`, over the letters `l = ((a, b), c, d)`. -/
-lemma New.RealPlace.hasDerivWords_integral {I : Type} [Fintype I] {R : ℝ} (hR : 0 < R)
+lemma New.RealPlace.hasDerivWords_integral {I : Type} [Fintype I] {R : ℝ} (hR : R ≠ 0)
     {V : List 𝔰.EntryIndex → C(𝔰.G₁, EuclideanSpace ℂ I)}
     (V_bounded : ∀ w : List 𝔰.EntryIndex, IsBoundedMeasurable (V w))
     (V_deriv : ∀ (w : List 𝔰.EntryIndex) (γ : ℝ → 𝔰.G₁)
