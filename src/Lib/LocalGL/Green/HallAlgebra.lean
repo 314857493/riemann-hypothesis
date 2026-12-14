@@ -704,6 +704,12 @@ lemma mul_apply_of_dim_zero (h_dim : o.dim = 0) : (F * H) o = F o * H o := by
     eq_simClassOf_zero_of_dim_eq_zero (by rw [dim_simClassOf]; exact finrank_zero_of_subsingleton)
   exact congrArg₂ (F · * H ·) hs hq
 
+/-- The general linear group of the zero space is trivial, so the average is evaluation. -/
+lemma rankInner_zero_constOne (T : Hall k) :
+    rankInner 0 constOne T = T (simClassOf (0 : End k (Fin 0 → k))) := by
+  simp [rankInner, finMean_eq, show (default : (End k (Fin 0 → k))ˣ).val = 0 from
+    Subsingleton.elim _ _]
+
 include hc hd
 
 /-- Take `c` cuspidal in the sense of `New.Hall.IsCuspidal` and `d ≠ 0`. Let `skew d f c` be the
@@ -740,12 +746,9 @@ lemma rankInner_mul_of_isCuspidal :
   have h_skew (T : Hall k) : skew d c T o = rankInner d c T := by
     rw [skew, show T.blockAverage o = T from
       funext fun a ↦ (blockAverage_of_dim_eq_zero (F := T) ho a).1]
-  have h_rank (T : Hall k) : rankInner 0 constOne T = T o := by
-    have h_default : (↑(default : (End k (Fin 0 → k))ˣ) : End k (Fin 0 → k)) = 0 :=
-      Subsingleton.elim _ _
-    simp [rankInner, o, finMean_eq, h_default]
   rw [← h_skew (F * H), skew_mul hc hd, Pi.add_apply,
-    mul_apply_of_dim_zero ho, mul_apply_of_dim_zero ho, h_skew, h_skew, h_rank, h_rank]
+    mul_apply_of_dim_zero ho, mul_apply_of_dim_zero ho, h_skew, h_skew,
+    rankInner_zero_constOne, rankInner_zero_constOne]
 
 end SkewOperator
 
