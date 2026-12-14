@@ -465,12 +465,12 @@ lemma isCoprime_q₀_of_not_dvd (hp_not_dvd : ¬p ∣ P.q₁ s) : IsCoprime (p :
 
 omit [Fact p.Prime] in
 /-- If `(c, e)` is the identity with sign `1` or complex conjugation with sign `-1` and
-`m` is coprime to `q₀`, then `c (P.zetaInt s) ^ m` equals the image of `P.zetaInt s` under the
-Galois element `galOfPlaceInt (P.placeOfInt s (e * m))`. -/
-private lemma apply_zetaInt_pow_eq_galOfPlaceInt {m : ℕ} (h_coprime : IsCoprime (m : ℤ) P.q₀)
+`p ^ n` is coprime to `q₀`, then `c (P.zetaInt s) ^ p ^ n` is the image of `P.zetaInt s`
+under `galOfPlaceInt (P.placeOfInt s (e * p ^ n))`. -/
+private lemma apply_zetaInt_pow_eq_galOfPlaceInt (n : ℕ) (h_coprime : IsCoprime ((p : ℤ) ^ n) P.q₀)
     (h_sign : IsIdOrConjWithSign c e) :
-    c (P.zetaInt s) ^ m = galOfPlaceInt (P.placeOfInt s (e * m)) (P.zetaInt s) := by
-  -- At `zetaInt`: conjugation inverts it, so both sides are `ζ ^ (e * m)`.
+    c (P.zetaInt s) ^ p ^ n = galOfPlaceInt (P.placeOfInt s (e * p ^ n)) (P.zetaInt s) := by
+  -- At `zetaInt`: conjugation inverts it, so both sides are `ζ ^ (e * p ^ n)`.
   rcases h_sign with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp [RingOfIntegers.ext_iff, ← zpow_natCast,
     galOfPlace_placeOfInt_zeta h_coprime, galOfPlace_placeOfInt_zeta h_coprime.neg_left]
 
@@ -497,8 +497,8 @@ lemma forall_map_galOfPlaceInt_eq_pow_iff (hp_not_dvd : ¬p ∣ P.q₁ s) (φ : 
       (g := (iterateFrobenius R p n).comp (φ.comp c.toRingHom)) h_zeta h_beta)
   have at_zeta : c (P.zetaInt s) ^ p ^ n =
       galOfPlaceInt (P.placeOfInt s (e * p ^ n)) (P.zetaInt s) :=
-    apply_zetaInt_pow_eq_galOfPlaceInt (by
-      simpa only [Nat.cast_pow] using (isCoprime_q₀_of_not_dvd hp_not_dvd).pow_left (m := n)) h_sign
+    apply_zetaInt_pow_eq_galOfPlaceInt n
+      (isCoprime_q₀_of_not_dvd hp_not_dvd).pow_left h_sign
   -- At `betaKInE`: Frobenius multiplies `√-d = 2 * betaKInE - 1` by `chiK P.d p`.
   have at_beta : φ (galOfPlaceInt v (P.betaKInE s)) = φ (c (P.betaKInE s)) ^ p ^ n ↔
       2 * φ (galOfPlaceInt v (P.betaKInE s)) - 1 = chiK P.d p ^ n * φ (c (P.sqrtNegDInE s)) :=
