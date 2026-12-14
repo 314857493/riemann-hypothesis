@@ -510,10 +510,9 @@ lemma framePoint_lineTermSplitting_apply (β : Bool) (a : InfinitePlace E → �
       ∑ i₀ : r, ∑ j₀ : n, (X.iAdelic i i₀).1 w * u (w, i₀, j₀) * (A.iCoord j₀ j).1 w := by
   have h_sum : ∑ i₀ : r, ∑ j₀ : n, (X.iAdelic i i₀).1 w * (A.iCoord j₀ j).1 w * u (w, i₀, j₀) =
       ∑ i₀ : r, ∑ j₀ : n, (X.iAdelic i i₀).1 w * u (w, i₀, j₀) * (A.iCoord j₀ j).1 w :=
-    Fintype.sum_congr _ _ fun _ ↦ Fintype.sum_congr _ _ fun _ ↦ by ring
-  rw [framePoint_eq_mulVec, frameAt_lineTermSplitting, ← h_sum]
-  cases β <;> simp [lineCoord, realMatrix, mulVec, dotProduct, blockDiagonal, sum_prod_type,
-    vecToMatrix, add_comm] <;> ring
+    Fintype.sum_congr _ _ fun _ ↦ Fintype.sum_congr _ _ fun _ ↦ mul_right_comm ..
+  rw [framePoint_apply, frameAt_lineTermSplitting, ← h_sum]
+  cases β <;> simp [lineCoord, atRealPlace, mulVec, dotProduct, sum_prod_type, vecToMatrix] <;> ring
 
 /-- The matrices `G w` of the determinant vector one floor up: minus the identification of the two
 hyperbolic planes, plus `F w` between the images of `W` and `V`. -/
