@@ -4,20 +4,8 @@ public import TauCeti.Analysis.Complex.AppellHumbert.Positive
 import TauCeti.Analysis.Complex.AppellHumbert.BasePoints
 import TauCeti.Analysis.Complex.AppellHumbert.Frobenius
 import TauCeti.Analysis.Analytic.Uniqueness
-import Mathlib.Algebra.Azumaya.Basic
 import Mathlib.Algebra.Central.End
-import Mathlib.Algebra.Module.StablyFree.Basic
 import TauCeti.Algebra.Module.ZLattice.Summable
-import Mathlib.Algebra.Order.Star.Real
-import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
-import Mathlib.Analysis.Convex.Contractible
-import Mathlib.RingTheory.Etale.Weakly
-import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
-import Mathlib.RingTheory.PiTensorProduct
-import Mathlib.RingTheory.RegularLocalRing.Defs
-import Mathlib.RingTheory.SimpleRing.Principal
-import Mathlib.RingTheory.TotallySplit
-import Mathlib.Tactic.Linter.Style
 public import Lib.Shimura.ComplexTheta.AppellHumbertData
 import Lib.General.Analysis.HolomorphicIntegrals
 
