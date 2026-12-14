@@ -41,6 +41,9 @@ character `ν_η` of weight 1 and trivial tame part. The letter `ϑ` denotes a t
 * `New.Data.flatDetProd`: the product `P♭` of determinants on `W♭` formed with the rows of a choice.
 * `New.Data.choiceFn`: the function `𝖥_i` on `U(W_j)`, the integral of the carrier against a theta
   kernel.
+* `New.Data.IsDominantWithGap`: weights at the infinite places that are dominant within each sign
+  block and have gap `300 n_*` between the blocks, with `n_* = New.Data.nStar D`. The kernel weights
+  and the weights of conjugates of good forms on `W_j` are such weights.
 * `New.Data.isTameFor_of_hasWeight`, `New.Data.isTameFor_twistedChiMPow`: let `ϑ` be a twist,
   `c ≠ 0`, and take a character whose tame part is `ψ * ϑ.tamePart`, with `ψ` non-trivial exactly at
   the chosen places. It ramifies exactly at the places dividing `D.twistModulus ϑ c`, that is, the
@@ -386,6 +389,19 @@ lemma mul_nStar_add_t_le_halfGap : 300 * nStar D + D.t ≤ D.halfGap := D.nat_le
 /-- The number `n_* = nStar D = 2 f t ^ 3` is positive. -/
 lemma nStar_pos : 0 < nStar D := D.nat_le_of_hasLogBound
 
+/-- The weights `u τ`, one for each infinite place `τ`, are dominant with gap `300 n_*` for the
+signs `s`: each is dominant within the two sign blocks for the order `o`, and its entries at the
+sign `-1` exceed those at the sign `+1` by at least `300 n_*`, with `n_* = nStar D`. The gap is
+what the integral estimates need: in rank at most `t`, and for an order `o` that puts the signs
+`+1` first, it makes each factor `holMinors s (u τ)` the discrete series coefficient of a
+parameter with a large gap (`hasLargeGap_and_dsCoeff_eq_holMinors`), and that gives the decay of
+these factors used there. -/
+structure IsDominantWithGap {n : Type} (s : n → ℤˣ) (o : n → ℤ) (u : D.Φ → n → ℤ) : Prop where
+  /-- Every `u τ` is dominant for `o` within each sign block. -/
+  dominant (τ : D.Φ) : IsKDominant s o (u τ)
+  /-- Every `u τ` has gap `300 n_*` between the two sign blocks. -/
+  gap (τ : D.Φ) : HasHolGap s (u τ) (300 * nStar D)
+
 /-- The staircase weight at a column `c` of sign `s c = 1`. The staircase has `k η i` minors of
 size `i` and sign `η`, the number `o c` is the place of `c` among the columns of its sign, and `γ`
 is the shift. The weight is `γ` minus the number of minors of sign `+1` and size `i < card n` that
@@ -628,6 +644,14 @@ lemma hasHolGap_conjHolomorphicWeight :
   rw [conjHolomorphicWeight_of_eq_one j τ pos, conjHolomorphicWeight_of_eq_neg_one j τ neg]
   rw [kernelWeight_of_eq_one j τ pos] at kernel_gap
   omega
+
+lemma isDominantWithGap_kernelWeight :
+    D.IsDominantWithGap (D.signsW j) (orderW j) (kernelWeight j) :=
+  ⟨isKDominant_kernelWeight j, hasHolGap_kernelWeight j⟩
+
+lemma isDominantWithGap_conjHolomorphicWeight :
+    D.IsDominantWithGap (D.signsW j) (orderW j) (conjHolomorphicWeight j) :=
+  ⟨isKDominant_conjHolomorphicWeight j, hasHolGap_conjHolomorphicWeight j⟩
 
 variable {j}
 
