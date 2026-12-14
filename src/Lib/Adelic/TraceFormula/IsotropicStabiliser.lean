@@ -34,6 +34,12 @@ section
 
 variable {E : Type*} [CommRing E]
 
+/-- If `A + B * D = 1`, then `A` acts as the identity on the kernel of `D`. -/
+private lemma mul_eq_self_of_add_mul_eq_one {A B D v : Matrix n n E}
+    (h_one : A + B * D = 1) (hv : D * v = 0) : A * v = v := by
+  calc A * v = (A + B * D) * v := by rw [add_mul, mul_assoc B D, hv, mul_zero, add_zero]
+    _ = v := by rw [h_one, one_mul]
+
 /-- If `γ * A = A * r` and `s * A = 0`, then `γ + A * s` has the characteristic polynomial of
 `γ`. In words: `γ` keeps the span of the columns of `A`, and the added matrix has values in this
 span and maps it to `0`. -/
@@ -113,12 +119,6 @@ structure IsIsotropicFrame (J X Y : Matrix n n E) : Prop where
   /-- There are matrices `e` and `b` with `Y * e + b * (Xᴴ * J) = 1`. So every `v` in `A^⊥` is
   `Y * (e * v)`, that is, the columns of `Y` span `A^⊥`. -/
   spans : ∃ e b : Matrix n n E, Y * e + b * (Xᴴ * J) = 1
-
-/-- If `A + B * D = 1`, then `A` acts as the identity on the kernel of `D`. -/
-private lemma mul_eq_self_of_add_mul_eq_one {A B D v : Matrix n n E}
-    (h_one : A + B * D = 1) (hv : D * v = 0) : A * v = v := by
-  calc A * v = (A + B * D) * v := by rw [add_mul, mul_assoc B D, hv, mul_zero, add_zero]
-    _ = v := by rw [h_one, one_mul]
 
 namespace IsIsotropicFrame
 
