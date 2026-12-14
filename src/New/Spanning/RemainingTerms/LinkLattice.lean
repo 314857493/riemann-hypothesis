@@ -617,8 +617,7 @@ end LevelLifts
 
 section Index
 
-variable {n l : Type} {M N K : Submodule (Ô E) (n → 𝔸f E)}
-
+variable {n : Type} in
 /-- Let `g = S.ideleM` be the level as a unit of the finite adeles `𝔸f E`, and let `L' ≤ L` be
 submodules of `n → 𝔸f E` over the ring `Ô E` of integral finite adeles. If `L'` has finite index in
 `L` (`submoduleIndex L' L ≠ 0`, an infinite index being `0`), then `[L : g L] = [L' : g L']`. -/
@@ -641,8 +640,10 @@ lemma submoduleIndex_ideleM_smul_eq {L L' : Submodule (Ô E) (n → 𝔸f E)}
     _ = submoduleIndex (S.ideleM • L') L' * submoduleIndex L' L :=
       (AddSubgroup.relIndex_mul_relIndex _ _ _ (h_smul_le L') h_le).symm
 
+variable {A : Type*} [CommRing A] {R : Subring A} {n l : Type} {M N K : Submodule R (n → A)}
+
 /-- The index of `N ⊓ K` in `M` is that of `K` in `M ⊓ N` times that of `N` in `M`. -/
-lemma submoduleIndex_inf (M N K : Submodule (Ô E) (n → 𝔸f E)) :
+lemma submoduleIndex_inf (M N K : Submodule R (n → A)) :
     submoduleIndex (N ⊓ K) M = submoduleIndex K (M ⊓ N) * submoduleIndex N M := by
   rw [inf_comm N, inf_comm M]
   exact (AddSubgroup.relIndex_inf_mul_relIndex K.toAddSubgroup N.toAddSubgroup M.toAddSubgroup).symm
@@ -654,8 +655,8 @@ lemma submoduleIndex_inf_of_le (h_le : M ≤ N) : submoduleIndex (N ⊓ K) M = s
 
 /-- If `M ≤ N`, the index in `M` of the elements of `N` that `f` maps into `L` is the index of `L`
 in the image `f M`. -/
-lemma submoduleIndex_inf_comap {L : Submodule (Ô E) (l → 𝔸f E)}
-    (f : (n → 𝔸f E) →ₗ[Ô E] l → 𝔸f E) (h_le : M ≤ N) :
+lemma submoduleIndex_inf_comap {L : Submodule R (l → A)}
+    (f : (n → A) →ₗ[R] l → A) (h_le : M ≤ N) :
     submoduleIndex (N ⊓ L.comap f) M = submoduleIndex L (M.map f) := by
   rw [submoduleIndex_inf_of_le h_le]
   exact AddSubgroup.relIndex_comap L.toAddSubgroup f.toAddMonoidHom M.toAddSubgroup
