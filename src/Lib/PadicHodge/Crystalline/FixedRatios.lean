@@ -187,7 +187,7 @@ private lemma Lift.Chart.IsChartOf.mem_map_thetaBPlus_bicommutantSubalgebra
     have h_fix (s : c.S) : g • c.thetaPhiInvS 0 s = c.thetaPhiInvS 0 s :=
       hg 0 _ ⟨s, rfl⟩ ⟨_, Chart.ainfToBPlus_mem_bicommutant _, thetaBPlus_ainf _⟩
     have h_const : FixesLambda c.f g := fun b ↦ by
-      simpa [smul_algebraMap_wittFq_eq_iff, thetaPhiInv, ← coe_wittToQpBar] using
+      simpa [smul_algebraMap_wittFq_eq_iff, thetaPhiInv_zero, ← coe_wittToQpBar] using
         h_fix ⟨_, c.S.algebraMap_mem b⟩
     exact ha ⟨g, hc g ⟨h_const, Subtype.ext (h_fix c.z)⟩⟩
   exact c.mem_of_fixed_thetaPhiInvS ha_fixed
