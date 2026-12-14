@@ -355,22 +355,18 @@ lemma J_inv_mul_k_mul_eq_diagonal (hd : ∀ b : ι', d (Y'.stringReversal b) = -
   -- Multiply by the Gram matrix `J`. The matrix `J * Q` keeps the columns of negative degree;
   -- its rows of positive degree are those of `J` and its other rows vanish.
   let pos : {r // 0 < Y.mapDegree d r} ↪ ι' × ι := .subtype _
-  have h_pair (a b : ι' × ι) (hab : -Y.mapDegree d b ≠ Y.mapDegree d a) : (V.hom V').J a b = 0 :=
-    Y.hom_J_eq_zero_of_mapDegree_ne_neg hd a b hab.symm
-  set Q : Matrix (ι' × ι) (ι' × ι) E := diagonal (if Y.mapDegree d · < 0 then 1 else 0)
+  let Q : Matrix (ι' × ι) (ι' × ι) E := diagonal (if Y.mapDegree d · < 0 then 1 else 0)
+  have h_proj (i l : ι' × ι) : ((V.hom V').J * Q) i l =
+      if 0 < Y.mapDegree d i then (V.hom V').J i l else 0 := by
+    rw [Matrix.mul_diagonal]
+    by_cases h : Y.mapDegree d i = -Y.mapDegree d l
+    · simp [h, mul_ite]
+    · simp [Y.hom_J_eq_zero_of_mapDegree_ne_neg hd i l h]
   have h_rows : (inclMatrix E pos)ᴴ * (V.hom V').J = ((V.hom V').J * Q).submatrix pos id := by
-    ext a l
-    by_cases hl : d l.1 < Y.gradeOf l.2
-    · simp [Q, pos, inclMatrix, Matrix.mul_apply, Matrix.one_apply, diagonal_apply, hl]
-    · have hl_nonneg : -Y.mapDegree d l ≤ 0 := by simpa using hl
-      simp [Q, pos, inclMatrix, Matrix.mul_apply, Matrix.one_apply, diagonal_apply, hl,
-        h_pair a.val l (hl_nonneg.trans_lt a.property).ne]
-  have h_zero : ∀ i ∉ range pos, ∀ l : ι' × ι, ((V.hom V').J * Q) i l = 0 := fun i hi l ↦ by
-    have hi_nonpos : Y.mapDegree d i ≤ 0 := not_lt.1 fun h_pos ↦ hi ⟨⟨i, h_pos⟩, rfl⟩
-    by_cases hl : d l.1 < Y.gradeOf l.2
-    · have hl_neg : 0 < -Y.mapDegree d l := by simpa using hl
-      simp [Q, h_pair i l (hi_nonpos.trans_lt hl_neg).ne']
-    · simp [Q, hl]
+    rw [conjTranspose_inclMatrix_mul]
+    exact Matrix.ext fun a l ↦ ((h_proj (pos a) l).trans (ite_eq_left a.property)).symm
+  have h_zero : ∀ i ∉ range pos, ∀ l : ι' × ι, ((V.hom V').J * Q) i l = 0 := fun i hi l ↦
+    (h_proj i l).trans (ite_eq_right fun h ↦ hi ⟨⟨i, h⟩, rfl⟩)
   rw [inv_mul_eq_iff_eq_mul_of_invertible, show D.k = inclMatrix E pos from hD, h_rows,
     ← (eq_inclMatrix_mul_iff pos).2 h_zero]
 
