@@ -350,14 +350,13 @@ lemma bijective_map_prod_map_of_idempotent {B E : C} {π : A ⟶ B} {ρ : A ⟶ 
     (ρ_surj : Surjective (ι.map ρ)) (ρ_ker : RingHom.ker (ι.map ρ).hom ≤ Ideal.span {1 - e}) :
     Bijective fun x : ι.obj A ↦ (ι.map π x, ι.map ρ x) := by
   constructor
-  · -- an element of both kernels is a multiple of both `e` and `1 - e`, hence `0`
+  · -- a common multiple of the coprime idempotents is divisible by their product, zero
     refine (injective_iff_map_eq_zero ((ι.map π).hom.prod (ι.map ρ).hom)).mpr fun x hx ↦ ?_
     have hx_π : ι.map π x = 0 := congrArg Prod.fst hx
     have hx_ρ : ι.map ρ x = 0 := congrArg Prod.snd hx
-    obtain ⟨a, ha⟩ : ∃ a : ι.obj A, a * e = x := mem_span_singleton'.mp (π_ker hx_π)
-    obtain ⟨b, hb⟩ : ∃ b : ι.obj A, b * (1 - e) = x := mem_span_singleton'.mp (ρ_ker hx_ρ)
-    -- `x = e * x + (1 - e) * x`, and `e * (1 - e) = 0`
-    linear_combination (-(a + b)) * he.eq - e * hb - (1 - e) * ha
+    have h_coprime : IsCoprime e (1 - e) := ⟨1, 1, by simp⟩
+    simpa only [he.mul_one_sub_self, zero_dvd_iff] using
+      h_coprime.mul_dvd (mem_span_singleton.mp (π_ker hx_π)) (mem_span_singleton.mp (ρ_ker hx_ρ))
   · -- `x + e * (y - x)` goes to `x` under `π`, which kills `e`, and to `y` under `ρ`, which kills
     -- `1 - e`
     refine (π_surj.prodMap ρ_surj).forall.mpr fun (x, y) ↦ ⟨x + e * (y - x), ?_⟩

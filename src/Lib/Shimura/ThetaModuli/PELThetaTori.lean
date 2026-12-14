@@ -899,12 +899,7 @@ lemma exists_thetaCoord_sign_smul (m : ℤˣ) :
       refine ⟨h_diff.comp differentiable_fun_id.neg, fun l hl z ↦ ?_⟩
       -- The functional equation at `-l` and `-z`; the multiplier is even in `l`, and the exponent
       -- is unchanged when `l` and `z` are both negated.
-      have h_at : x.lagrangianTheta (-z + -l) =
-          x.multiplier (-l) * cexp (x.automorphyForm (-l) (-z) + x.automorphyForm (-l) (-l) / 2) *
-            x.lagrangianTheta (-z) :=
-        h_eq (-l) (neg_mem hl) (-z)
-      simp only [neg_add, h_at]
-      simp [canonicalMultiplier]
+      simpa [add_comm, canonicalMultiplier] using h_eq (-l) (neg_mem hl) (-z)
     obtain ⟨ε, hε⟩ := x.exists_smul_lagrangianTheta_eq h_neg
     refine ⟨ε, fun z t ↦ ?_⟩
     -- Compute `x.thetaCoord (-t)` with the representative `-ratLift g t` of `-t`.

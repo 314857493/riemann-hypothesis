@@ -521,26 +521,24 @@ lemma mem_besselGroup_iff {g : G E ε} :
       (V.ratCoordMatrix g⁻¹ - 1) (Y.stringReversal k) (Y.stringReversal i) = 0 :=
     Y.mem_besselGroup_iff_sub_one.1 (inv_mem hg) (Y.stringReversal k) (Y.stringReversal i)
   suffices (V.ratCoordMatrix g - 1) i k = 0 by rwa [Matrix.sub_apply, sub_eq_zero] at this
-  have h_isRight {j : ι} (hj : Y.gradeOf j ≠ 0) : (Y.indexEquiv.symm j).isRight := by
-    cases h : Y.indexEquiv.symm j with
-    | inl _ => exact (hj (by simp only [gradeOf, h, Sum.elim_inl, Pi.zero_apply])).elim
-    | inr _ => rfl
+  -- Test the column threshold first. If it fails, the reversed row meets its threshold:
+  -- at weight zero at least one of the two indices is on the string.
+  by_cases hk : (if (Y.indexEquiv.symm k).isRight then 0 else 1) ≤ Y.gradeOf k
+  · exact direct hk hle
   have hi_rev :
       (Y.indexEquiv.symm (Y.stringReversal i)).isRight = (Y.indexEquiv.symm i).isRight := by
     simp only [stringReversal, Equiv.symm_apply_apply]
     cases Y.indexEquiv.symm i <;> rfl
-  by_cases hi : (Y.indexEquiv.symm i).isRight ∧ Y.gradeOf i ≤ 0
-  · exact of_dual (dual
-      (by simp only [hi_rev, hi.1, ↓reduceIte, gradeOf_stringReversal]; omega)
-      (by rw [gradeOf_stringReversal, gradeOf_stringReversal]; omega))
-  · have hi0 : 0 ≤ Y.gradeOf i := by
-      by_contra hlt
-      exact hi ⟨h_isRight (by omega), by omega⟩
-    have hk_r : (Y.indexEquiv.symm k).isRight := by
-      by_cases h0 : Y.gradeOf k = 0
-      · exact h_string.resolve_left fun h ↦ hi ⟨h, by omega⟩
-      · exact h_isRight h0
-    exact direct (by simp only [hk_r, ↓reduceIte]; omega) hle
+  refine of_dual (dual ?_ ?_)
+  · rw [hi_rev, gradeOf_stringReversal]
+    have hlt : Y.gradeOf i < (if (Y.indexEquiv.symm k).isRight then 0 else 1) :=
+      hle.trans_lt (lt_of_not_ge hk)
+    split_ifs with hi
+    · exact neg_nonneg.mpr (Int.lt_add_one_iff.mp (hlt.trans_le (by split <;> decide)))
+    · rw [ite_eq_left (h_string.resolve_left hi)] at hlt
+      exact Int.add_one_le_iff.mpr (neg_pos.mpr hlt)
+  · rw [gradeOf_stringReversal, gradeOf_stringReversal]
+    exact neg_le_neg hle
 
 /-- The matrix of an element of `New.Grading.besselGroup` in rational coordinates does not lower
 weights: its entry (i, k) is zero when weight(i) < weight(k). -/

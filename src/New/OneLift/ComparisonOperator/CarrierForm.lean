@@ -306,9 +306,8 @@ lemma exists_mul_stdClassSum_eq_carrierForm {m : ℕ} [NeZero m] (hm_even : Even
   have hcx_ne : cx ≠ 0 := Circle.coe_ne_zero _
   have h_mod1 (g : Gf E (Fin m)) (h : Gf E (Fin (2 * m) ⊕ Fin m)) :
       modKernelStdSpace J c 1 𝔪 1 1 (1, g) h =
-        modKernelStdSpace J c 1 (unitModulus E) 1 1 (1, g) h := by
-    simp only [modKernelStdSpace, modKernel, modDatum, Pi.one_comp, Modulus.liftFn_one,
-      Modulus.isConjDisjoint_places, schrodingerOp_boxIndicator, Space.projOn_vacElem]
+        modKernelStdSpace J c 1 (unitModulus E) 1 1 (1, g) h :=
+    modKernel_factor (𝔪 := unitModulus E) le_top 1 _ _ _
   have h_mod2 (h : Gf E (Fin (2 * m) ⊕ Fin m)) :
       modKernelStdSpace H (upsilonU1 ^ m) 1 𝔪 (χ ·.det) 1 x h =
         cx * modKernelStdSpace H (upsilonU1 ^ m) c 𝔪 (χ ·.det) 1 x h := by
@@ -332,25 +331,20 @@ lemma exists_mul_stdClassSum_eq_carrierForm {m : ℕ} [NeZero m] (hm_even : Even
     have h1 : (((1 : AutChar E).val y.det : Circle) : ℂ) = 1 := rfl
     rw [h1, div_one]
     congr 1
-    simp only [modKernel, modDatum, Pi.one_comp, Modulus.liftFn_one,
-      Modulus.isConjDisjoint_places, schrodingerOp_boxIndicator, Space.projOn_vacElem]
+    exact modKernel_factor (𝔪 := unitModulus E) le_top 1 _ _ _
   have h_factor : cx * (γ₂ * star γ₁ * n / χ 𝔪.normNegOne ^ m *
       stdClassSum (stdLevel E (Fin (2 * m) ⊕ Fin m)) (fun h ↦ carrierCoeff m c h *
         modKernelStdSpace H (upsilonU1 ^ m) c 𝔪 (fun y ↦ χ y.det) 1 x h)) =
       cx * carrierForm E m x := by
     rw [carrierForm, lift, ← integral_const_mul]
-    have h_rhs : ∫ y : G E (-1), cx * (modKernel J.neg H (upsilonU1 ^ m) 1 (unitModulus E) 1
-          (∏ τ, variableMinor τ Sum.inr id ^ (2 * m)) y x * 1) ∂J.neg.quotMeasure =
-        ∫ y : G E (-1), modKernel J.neg H (c * upsilonU1 ^ m) 1 𝔪 1
-          (∏ τ, variableMinor τ Sum.inr id ^ (2 * m)) y x ∂J.neg.quotMeasure :=
-      MeasureTheory.integral_congr_ae (.of_forall fun y ↦ by dsimp only; rw [mul_one, h_mod3 y])
-    change _ = ∫ y : G E (-1), cx * (modKernel J.neg H (upsilonU1 ^ m) 1 (unitModulus E) 1
-          (∏ τ, variableMinor τ Sum.inr id ^ (2 * m)) y x * 1) ∂J.neg.quotMeasure
-    rw [h_rhs, ← h_split]
-    simp_rw [h_mod1, h_mod2, carrierCoeff, div_eq_mul_inv, mul_classSum, classSum_mul]
-    congr 1; funext h
-    rw [mul_classSum, mul_classSum]
-    congr 1; funext g; ring
+    refine Eq.trans ?_ (h_split.trans ?_)
+    · simp_rw [h_mod1, h_mod2, carrierCoeff, div_eq_mul_inv, mul_classSum, classSum_mul]
+      congr 1; funext h
+      rw [mul_classSum, mul_classSum]
+      congr 1; funext g; ring
+    · exact MeasureTheory.integral_congr_ae (.of_forall fun y ↦ by
+        simp only [h_mod3, mul_one]
+        rfl)
   exact mul_left_cancel₀ hcx_ne h_factor
 
 end Carrier

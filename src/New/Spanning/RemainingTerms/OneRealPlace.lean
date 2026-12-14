@@ -227,10 +227,8 @@ lemma RealPlace.J₁_mul_one_sub_J₁_mul :
 /-- An element `y` preserves the form `J₁`, so `J₁ (y⁻¹)ᴴ = y J₁`. -/
 lemma RealPlace.J₁_mul_inv_conjTranspose (y : 𝔰.G₁) :
     𝔰.J₁ * y⁻¹.val.valᴴ = y.val.val * 𝔰.J₁ := by
-  calc
-    _ = 𝔰.J₁ * (y⁻¹.val.valᴴ * 𝔰.J₁) * 𝔰.J₁ := by
-      rw [Matrix.mul_assoc, Matrix.mul_assoc, mul_self, Matrix.mul_one]
-    _ = y.val.val * 𝔰.J₁ := by rw [← J₁_mul_coe, ← Matrix.mul_assoc 𝔰.J₁, mul_self, Matrix.one_mul]
+  rw [U.coe_inv mul_self y]
+  simp [isHermitian.eq, ← Matrix.mul_assoc, mul_self]
 
 /-- The columns of `J₁ Bᴴ`, `B = frameLeftInverse y`, are combinations of the columns of
 `y (1 - J₁) frameCols`, which form a basis of the negative space `y V₋`. -/
@@ -398,8 +396,7 @@ theorem RealPlace.IsNegativeBasis.volumeRatio_eq (hi_le : i ≤ 𝔰.ϱ)
   -- dual to the subframe. The shared vectors reduce `det N` to a determinant on the subframe.
   obtain ⟨ζ, hζ, h_flag⟩ : ∃ ζ : ℂ, ζ * star ζ = 1 ∧
       ∀ b : Fin (𝔰.ϱ + 1), j ≤ b.val → PairOccursAt γ ζ 1 b := hγ
-  have hζ_norm : ‖ζ‖ = 1 :=
-    (pow_eq_one_iff_of_nonneg (norm_nonneg ζ) two_ne_zero).1 (by simpa [sq] using congrArg norm hζ)
+  have hζ_norm : ‖ζ‖ = 1 := CStarRing.norm_of_mem_unitary (Unitary.mem_iff_self_mul_star.mpr hζ)
   let incl : Matrix (Fin 𝔰.n) (Fin (i + 1)) ℂ := inclMatrix ℂ (subframeIndex hi_le)
   let N : 𝔰.FrameMatrix := frameLeftInverse y * γ.val.val * 𝔰.frameCols
   let P : Matrix (Fin 𝔰.n) (Fin (i + 1)) ℂ := 𝔰.frameColsᴴ * 𝔰.J₁ * ω
@@ -513,13 +510,12 @@ lemma RealPlace.exists_isTriangularBasis {i : ℕ} {Z : 𝔰.FrameMatrix} (hi_le
   obtain ⟨L, h_triangular, hL⟩ :=
     exists_orthonormal_mul (OrderDual.toDual : Fin (i + 1) → (Fin (i + 1))ᵒᵈ) ⟨_, h_left⟩
   have hL_gram : L.valᴴ * (Wᴴ * W) * L.val = 1 := by
-    simpa only [conjTranspose_mul, Matrix.mul_assoc] using hL
+    rwa [← gram_mul_standard]
   refine ⟨ω₀ * L.val, L.val,
     { J₁_mul := ?_, gram_eq_neg_one := ?_, products_eq := ?_,
       triangular := fun _ _ h ↦ h_triangular h, det_ne_zero := (isUnits_det_units L).ne_zero }⟩
   · rw [← Matrix.mul_assoc y⁻¹.val.val, ← Matrix.mul_assoc, hW, Matrix.neg_mul]
-  · rw [← hL_gram, ← Matrix.neg_mul, ← Matrix.mul_neg, ← h_gram]
-    simp only [conjTranspose_mul, Matrix.mul_assoc]
+  · rw [gram_mul, h_gram, Matrix.mul_neg, Matrix.neg_mul, hL_gram]
   · simp [← Matrix.mul_assoc, h_products]
 
 section TriangularBasis

@@ -191,17 +191,17 @@ private lemma New.Period.sum_thetaBdR_mul_apply_eq_ite_of_mem_span {p : ℕ} [Th
     (hψ : ψ ∈ Submodule.span (PadicAlgCl p) (β '' {l | k l = k'})) :
     ∑ s, thetaBdR (z s) * ψ (ε s) = (if w = k' then 1 else 0) * ψ x := by
   -- The coordinates of `W⁻¹ z` are those of `W⁻¹ x` of weight `w`.
-  have h_coord : (↑W⁻¹ : Matrix ι ι BdRPlus) *ᵥ z =
-      jumpProjector w k *ᵥ (↑W⁻¹ : Matrix ι ι BdRPlus) *ᵥ (↑) ∘ ε.repr x :=
+  have h_coord : ↑W⁻¹ *ᵥ z =
+      jumpProjector w k *ᵥ ↑W⁻¹ *ᵥ (↑) ∘ ε.repr x :=
     (congrArg _ hz).trans (inv_smul_smul W _)
   -- Both sides of the claim are linear in the map, so it passes from these `β l` to their span.
   induction hψ using Submodule.span_induction with
   | mem _ h =>
     -- For `β l` the claim is `θ` of coordinate `l` of `h_coord`.
     obtain ⟨l, hl : k l = k', rfl⟩ := h
-    have h_coord_l : thetaBdR (((↑W⁻¹ : Matrix ι ι BdRPlus) *ᵥ z) l) =
-        thetaBdR ((jumpProjector w k *ᵥ (↑W⁻¹ : Matrix ι ι BdRPlus) *ᵥ (↑) ∘ ε.repr x) l) := by
-      rw [h_coord]
+    have h_coord_l : thetaBdR ((↑W⁻¹ *ᵥ z) l) =
+        thetaBdR ((jumpProjector w k *ᵥ ↑W⁻¹ *ᵥ (↑) ∘ ε.repr x) l) :=
+      congrArg thetaBdR (congrFun h_coord l)
     rw [← ε.sum_repr x, map_sum]
     simpa [-toRingHom_ofId, hβW, hl, jumpProjector, mulVec, dotProduct, smul_def, diagonal,
       apply_ite, ite_apply, mul_comm] using h_coord_l
@@ -834,8 +834,7 @@ private lemma lift_lsmul_sum_lTensor {T : Type} [Ring T] [Algebra ℤ_[ℓ] T] {
       (∑ N ∈ range n, Q'.coeff N • groupRingHom σ
         (surjInv hq (lift (lsmul ℤ_[ℓ] T ∘ₗ f) (Y N)))) *ᵥ v := by
   choose G hG using fun N ↦ (Y N).exists_finset
-  have h_rel (N : ℕ) : q (surjInv hq (lift (lsmul ℤ_[ℓ] T ∘ₗ f) (Y N))) = _ := surjInv_eq hq _
-  simp only [← hu, h_rel]
+  simp only [← hu, surjInv_eq hq]
   simp [hG, sum_mulVec, smul_mulVec, smul_sum, smul_comm (Q'.coeff _)]
 
 /-- Passing period-tensor polynomial relations to the trace limit. Suppose `h` is a trace limit

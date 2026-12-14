@@ -292,11 +292,10 @@ lemma IsPrimitiveMatrix.exists_map_subtype_eq {R : Type*} [CommRing R] {O : Subr
     ∃ Y : Matrix n k O, HasLeftInv Y ∧ Y.map O.subtype = X := by
   -- Read `X` and its left inverse `L` as matrices over `O`.
   obtain ⟨hX, L, hL, hLX⟩ := h
-  obtain ⟨X', rfl⟩ : ∃ X' : Matrix n k O, X'.map O.subtype = X := ⟨fun i j ↦ ⟨X i j, hX i j⟩, rfl⟩
-  obtain ⟨L', rfl⟩ : ∃ L' : Matrix k n O, L'.map O.subtype = L := ⟨fun i j ↦ ⟨L i j, hL i j⟩, rfl⟩
-  have h_map : (L' * X').map O.subtype = (1 : Matrix k k O).map O.subtype := by
-    rw [Matrix.map_mul, hLX, Matrix.map_one _ (map_zero _) (map_one _)]
-  exact ⟨X', ⟨L', map_injective O.subtype_injective h_map⟩, rfl⟩
+  obtain ⟨X', rfl⟩ := hX.exists_integral_lift
+  obtain ⟨L', rfl⟩ := hL.exists_integral_lift
+  refine ⟨X', ⟨L', map_injective O.subtype_injective ?_⟩, rfl⟩
+  simpa only [Matrix.map_mul, Matrix.map_one _ O.subtype.map_zero O.subtype.map_one] using! hLX
 
 variable [DecidableEq n]
 
@@ -630,6 +629,8 @@ on x, u, ς that make it an isometry. -/
 noncomputable def eichlerMap (J : Matrix n n A) (x : n → A) (u : n → A) (ς : A) : Matrix n n A :=
   1 + vecMulVec x (star u ᵥ* J) - vecMulVec (u + ς • x) (star x ᵥ* J)
 
+/-- Applying the Eichler map to `v` adds the `J`-pairing of `u` with `v` times `x`, and subtracts
+the `J`-pairing of `x` with `v` times `u + ς • x`. -/
 lemma eichlerMap_mulVec {J : Matrix n n A} {x u : n → A} {ς : A} (v : n → A) :
     eichlerMap J x u ς *ᵥ v = v + (star u ⬝ᵥ J *ᵥ v) • x - (star x ⬝ᵥ J *ᵥ v) • (u + ς • x) := by
   simp [eichlerMap, sub_mulVec, add_mulVec, vecMulVec_mulVec, dotProduct_mulVec]

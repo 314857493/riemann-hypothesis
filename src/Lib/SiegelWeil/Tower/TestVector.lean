@@ -153,24 +153,20 @@ lemma posProj_mulVec_framePoint (h : D.IsAdapted 1 b) (a : InfinitePlace E × r 
     _ = framePoint h (midpoint ℂ a c) (posProj (realSigns E s') *ᵥ z) (midpoint ℂ a c) (w, l) := by
         rw [h_mul, ← mulVec_mulVec, h_half, framePoint_apply h]
 
+/-- The difference of two points `L a + I z + K c` (`framePoint h a z c`) is the point of the
+differences of their coordinates. -/
+lemma framePoint_sub (h : D.IsAdapted 1 b) (a a' c c' : InfinitePlace E × r → ℂ)
+    (z z' : InfinitePlace E × n' → ℂ) :
+    framePoint h a z c - framePoint h a' z' c' = framePoint h (a - a') (z - z') (c - c') := by
+  simp only [framePoint, mulVec_sub, add_sub_add_comm]
+
 /-- The matrix of signs exchanges `L` and `K`, so on a point `L a + I z + K a`
 (`framePoint h a z a`) it acts through the middle coordinate `z` only. -/
 lemma signMatrix_mulVec_framePoint (h : D.IsAdapted 1 b) (a : InfinitePlace E × r → ℂ)
     (z : InfinitePlace E × n' → ℂ) :
     signMatrix (realSigns E s) *ᵥ framePoint h a z a =
       framePoint h a (signMatrix (realSigns E s') *ᵥ z) a := by
-  simp only [signMatrix_eq_posProj_sub, sub_mulVec, one_mulVec, posProj_mulVec_framePoint h,
-    midpoint_self]
-  simp only [framePoint, mulVec_sub]
-  abel
-
-/-- The difference of two points `L a + I z + K c` (`framePoint h a z c`) is the point of the
-differences of their coordinates. -/
-lemma framePoint_sub (h : D.IsAdapted 1 b) (a a' c c' : InfinitePlace E × r → ℂ)
-    (z z' : InfinitePlace E × n' → ℂ) :
-    framePoint h a z c - framePoint h a' z' c' = framePoint h (a - a') (z - z') (c - c') := by
-  simp only [framePoint, mulVec_sub]
-  abel
+  simp [signMatrix_eq_posProj_sub, sub_mulVec, posProj_mulVec_framePoint h, framePoint_sub]
 
 /-- The columns of `L`, `K` and `I` of an adapted splitting are orthonormal, so the inner product of
 the points `L a + I u + K a` and `L c + I z + K c` (both `framePoint`) is `2 ⟨a, c⟩ + ⟨u, z⟩`. -/

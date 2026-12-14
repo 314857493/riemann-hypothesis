@@ -137,8 +137,8 @@ private lemma exists_intCast_add_mul_eq_of_frobenius_sq {k : Type*} [Field k] [C
   obtain ⟨m, hm⟩ : ∃ m : ℤ, m = z - n * e := exists_intCast_eq_of_frobenius_eq <| by
     rw [map_sub, map_mul, map_intCast, he]
     linear_combination hn
-  -- Frobenius sends `z` to `z - n (2 e - 1)`, which is `m + n (1 - e)`.
-  exact ⟨m, n, by linear_combination hm, by linear_combination hm - hn⟩
+  rw [eq_sub_iff_add_eq] at hm
+  exact ⟨m, n, hm, by simpa [he] using congrArg (frobenius k p) hm⟩
 
 variable (d : ℕ) [PrimeSevenModEight d]
 

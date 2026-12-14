@@ -167,6 +167,15 @@ variable (𝔰 π) in
 def middleBasisMatrix : Matrix 𝔰.MiddleIndex (𝔰.κ ⊕ Unit) A :=
   (middleInclusionMatrix 𝔰 π).fromCols (fromRows 0 (scalar Unit (↑π⁻¹ : A)))
 
+/-- Scale `z` by `π⁻¹` in the middle block, then express it in lattice coordinates. -/
+private lemma incl_mul_middleBasisMatrix :
+    inclMatrix A (inr ∘ inl : 𝔰.MiddleIndex → 𝔰.BesselIndex) * middleBasisMatrix 𝔰 π =
+      (besselLatticeBasis 𝔰 π)⁻¹.val *
+        (inclMatrix A (inr ∘ inl : 𝔰.MiddleIndex → 𝔰.BesselIndex) *
+          fromBlocks 1 0 0 (scalar Unit (↑π⁻¹ : A))) := by
+  ext (a | (k | ⟨⟩) | a) (j | ⟨⟩) <;>
+    simp [middleBasisMatrix, besselLatticeBasis, inclMatrix, Matrix.mul_apply, Matrix.one_apply]
+
 /-- Let `X₀`, of index set `𝔰.κ`, have the orthonormal basis `x_i`, let `z` be orthogonal to `X₀` of
 norm `-N`, where `π π̄ = N`, and let `k₀ = 𝔰.k₀` be the marked index. The form
 `latticeMiddleGram 𝔰 N` of `X₀ ⊕ A z` is written in the lattice basis `x_i` (`i ≠ k₀`),
@@ -175,19 +184,14 @@ its Gram matrix is `diag(1, …, 1, -1)`. -/
 lemma gram_middleBasisMatrix {N : A} (hN : π * star (π : A) = N) :
     (middleBasisMatrix 𝔰 π)ᴴ * latticeMiddleGram 𝔰 N * middleBasisMatrix 𝔰 π = fromBlocks 1 0 0
       (-1) := by
-  -- Change to the standard basis via `(besselLatticeBasis 𝔰 π)⁻¹`, then scale `z` by `π⁻¹`.
   let ι₀ : Matrix 𝔰.BesselIndex 𝔰.MiddleIndex A := inclMatrix A (inr ∘ inl)
   let D : Matrix 𝔰.MiddleIndex 𝔰.MiddleIndex A := fromBlocks 1 0 0 (scalar Unit (↑π⁻¹ : A))
-  have h_factor : ι₀ * middleBasisMatrix 𝔰 π = (besselLatticeBasis 𝔰 π)⁻¹.val * (ι₀ * D) := by
-    ext (a | (k | ⟨⟩) | a) (j | ⟨⟩) <;>
-      simp [ι₀, D, middleBasisMatrix, besselLatticeBasis, inclMatrix, Matrix.mul_apply,
-        Matrix.one_apply]
   calc (middleBasisMatrix 𝔰 π)ᴴ * latticeMiddleGram 𝔰 N * middleBasisMatrix 𝔰 π
       = (ι₀ * middleBasisMatrix 𝔰 π)ᴴ * (latticeMiddleGram 𝔰 N).splitGram *
           (ι₀ * middleBasisMatrix 𝔰 π) := by
         rw [gram_mul, conjTranspose_inclMatrix_mul_mul_inclMatrix]; rfl
     _ = Dᴴ * 𝔰.middleGram N * D := by
-        rw [h_factor, ← gram_besselLatticeBasis π N hN, ← gram_mul,
+        rw [incl_mul_middleBasisMatrix, ← gram_besselLatticeBasis π N hN, ← gram_mul,
           ← Matrix.mul_assoc (besselLatticeBasis 𝔰 π).val, Units.mul_inv, Matrix.one_mul,
           gram_mul, conjTranspose_inclMatrix_mul_mul_inclMatrix]; rfl
     _ = fromBlocks 1 0 0 (-1) := by
@@ -204,15 +208,10 @@ lemma vectorOfLastEntry_eq_mulVec (x : 𝔰.κ → A) :
     vectorOfLastEntry π t x =
       inclMatrix A (inr ∘ inl : 𝔰.MiddleIndex → 𝔰.BesselIndex) *ᵥ middleBasisMatrix 𝔰 π *ᵥ
         (x ⊕ᵥ fun _ : Unit ↦ (-(star π)⁻¹ : Aˣ) * t) := by
-  -- One case for each kind of index: the `e_a`, the basis of `X₀`, the vector `z`, the `e*_a`.
-  ext (a | (k | ⟨⟩) | a)
-  · simp [vectorOfLastEntry, besselLatticeBasis, inclMatrix, mulVec, dotProduct, Matrix.one_apply]
-  · simp [middleBasisMatrix, vectorOfLastEntry, besselLatticeBasis, inclMatrix, mulVec, dotProduct,
-    Matrix.one_apply]
-  · simp [middleBasisMatrix, vectorOfLastEntry, besselLatticeBasis, inclMatrix, mulVec, dotProduct,
-    Matrix.one_apply,
-      mul_assoc, mul_left_comm]
-  · simp [vectorOfLastEntry, besselLatticeBasis, inclMatrix, mulVec, dotProduct, Matrix.one_apply]
+  rw [vectorOfLastEntry, mulVec_mulVec, incl_mul_middleBasisMatrix, ← mulVec_mulVec]
+  congr 1
+  ext (a | (k | ⟨⟩) | a) <;> simp [inclMatrix, mulVec, dotProduct, Matrix.one_apply,
+    Matrix.mul_apply, mul_assoc, mul_left_comm]
 
 variable (π) in
 /-- The basis `B` of `X₀` followed by `π⁻¹ z`, with the columns regrouped as a hyperbolic pair

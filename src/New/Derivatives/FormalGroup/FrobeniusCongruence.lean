@@ -160,8 +160,7 @@ lemma exists_rescale_theta_eq_pow_mul_aeval (hp : chiK d p ≠ 1) :
   let f : ℂ → ℂ := fun z ↦ C.θ (piPrime d p * z)
   obtain ⟨R, hR⟩ : ∃ R : Polynomial ℂ, C.IsIntegralEvenExpansion (primeNorm d p) f R := by
     simpa only [f, one_mul] using
-      C.exists_polynomial_of_even_comp_mul h_isog C.theta_mem
-        (fun w ↦ by simpa only [pow_one] using C.norm_theta_le_naiveHeight (p := p) w) C.theta_neg
+      C.exists_polynomial_of_even_comp_mul h_isog C.theta_mem C.isHeightBounded_theta C.theta_neg
   refine ⟨R.map ιₚ, ?_, ?_⟩
   · obtain ⟨k, _⟩ : Odd (primeNorm d p) := odd_primeNorm hp
     have h_deg : 2 * R.natDegree ≤ primeNorm d p := hR.two_mul_natDegree_le

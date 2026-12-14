@@ -62,13 +62,8 @@ private lemma group_step_eq {u u' w a fw τ b w' : G}
 private lemma group_cancel_sides {y y' v v' w₁ w₂ σ τ : G}
     (h : (y * v)⁻¹ * (w₁ * σ) * (y' * v') = v⁻¹ * (w₂ * τ) * v') :
     w₁ * (σ * y') = y * (w₂ * τ) := by
-  rw [_root_.mul_inv_rev] at h
-  simp only [mul_assoc] at h
-  replace h := mul_left_cancel h
-  rw [inv_mul_eq_iff_eq_mul] at h
-  simp only [← mul_assoc] at h
-  replace h := mul_right_cancel h
-  rwa [mul_assoc w₁, mul_assoc y] at h
+  rw [mul_assoc, inv_mul_eq_iff_eq_mul] at h
+  simpa only [← mul_assoc, mul_inv_cancel_right, mul_left_inj] using h
 
 private lemma group_eq_inv_mul_of_one_mul {w₁ w₂ σ τ y' : G}
     (hw : w₁ = w₂) (h : w₁ * (σ * y') = 1 * (w₂ * τ)) : y' = σ⁻¹ * τ := by
@@ -80,6 +75,9 @@ end GroupIdentities
 variable {A : Type} [CommRing A] [StarRing A] {𝔰 : Shape} {T : 𝔰.Form A} {γ σ : T.G} {p q : ℕ → Aˣ}
 
 omit [StarRing A] in
+/-- In the block decomposition `(e, (middle, e*))` of `T.splitGram`, the middle row block has `T`
+on the middle columns and zeros on the isotropic blocks, restricting the matrix product sum to
+`MiddleIndex`. -/
 private lemma splitGram_mul_apply_inr_inl (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A)
     (m : 𝔰.MiddleIndex) (j : 𝔰.BesselIndex) :
     (T.splitGram * M) (inr (inl m)) j = ∑ m' : 𝔰.MiddleIndex, T m m' * M (inr (inl m')) j := by
@@ -273,12 +271,8 @@ and `0` elsewhere, then `M.det = x * (M.submatrix castSucc castSucc).det`. -/
 private lemma det_eq_mul_submatrix_of_last_col {j : ℕ} {M : Matrix (Fin (j + 1)) (Fin (j + 1)) A}
     {x : A} (h_col : ∀ b : Fin (j + 1), M b (last j) = if b = last j then x else 0) :
     M.det = x * (M.submatrix castSucc castSucc).det := by
-  rw [det_succ_column M (last j), Finset.sum_eq_single (last j)]
-  · rw [h_col, ite_eq_left rfl, ← two_mul, pow_mul, neg_one_sq, one_pow, one_mul]
-    simp only [succAbove_last]
-  · intro b _ hb
-    rw [h_col, ite_eq_right hb, mul_zero, zero_mul]
-  · intro h; exact absurd (Finset.mem_univ _) h
+  rw [det_succ_column M (last j), Fin.sum_univ_castSucc]
+  simp [h_col, ← two_mul, pow_mul]
 
 /-- Let the form be integral over `R`, let `σ` fix the first `j` hyperbolic pairs and let `w_p`
 exchange `e_a` and `e*_a` on them up to the scalars `p a`. Let `w_p σ` be integral, and let the
@@ -350,14 +344,10 @@ private lemma exists_besselU_mul_floorWeyl_of_mem_intGL {j : Fin 𝔰.ϱ} (hσ :
   let a : T.G := TraceOne.heisenbergElem j v
   have a_int : a.val ∈ intGL 𝔰.BesselIndex R :=
     heisenbergElem_mem_intGL hT <| Set.mem_of_eq_of_mem hv.symm <|
-      σ_int.isIntMatrix.mulVec fun i ↦ by
-        rw [Pi.single_apply]
-        split_ifs
-        exacts [hx_inv, zero_mem R]
+      σ_int.isIntMatrix.mulVec fun i ↦ by simp [Pi.single_apply, ite_mem, hx_inv]
   have h_cols (i : 𝔰.BesselIndex) : σ.val i (inl j) = a.val i (eStar j) * x := by
-    have h1 := congrFun hv i
-    rw [mulVec_single, mulVec_single_one, Pi.smul_apply, op_smul_eq_mul, col_apply, col_apply] at h1
-    rw [← h1, mul_assoc, x.inv_mul, mul_one]
+    simpa only [mulVec_single, mul_one, Pi.smul_apply, op_smul_eq_mul, col_apply,
+      Units.mul_inv_eq_iff_eq_mul] using congrFun hv i
   -- so `σ` and `a w_j(x)` send `e_j` to the same vector, and `σ⁻¹ (a w_j(x))` fixes `e_j`
   have h_fix : σ⁻¹ * (a * floorWeyl j x.val) ∈
       T.partialUnitriangularGroup (j + 1) ⊓ T.floorGroup j := by

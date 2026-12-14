@@ -445,13 +445,12 @@ lemma eq_radicalElem_of_mem_dilationGroup {u : U J} (hu : (u, 1) ∈ dilationGro
     simpa [hJ, two_mul, add_mul, sub_mul, mul_assoc]
       using congrArg (·ᴴ * z) (eq_sub_of_add_eq h_split)
   have preserves_mul (z : Matrix n n R) : (u : Matrix n n R)ᴴ * (J * (u * z)) = J * z := by
-    rw [← mul_assoc, ← mul_assoc,
-        show (u : Matrix n n R)ᴴ * J * u = J from mem_unitaryGroupOf_iff.1 u.property]
+    simpa [mul_assoc] using U.gram_invariant u (1 : Matrix n n R) z
   -- `u` preserves `J` and fixes `a`, hence so does its adjoint for `J`.
   have adj_fixes (z : Matrix n n R) : (u : Matrix n n R)ᴴ * (J * (a * z)) = J * (a * z) := by
     simpa only [← mul_assoc (u : Matrix n n R), hu_fixes] using preserves_mul (a * z)
   have fixes_adj (z : Matrix n n R) : aᴴ * (J * (u * z)) = aᴴ * (J * z) := by
-    conv_lhs => rw [← hu_fixes, conjTranspose_mul, mul_assoc, preserves_mul]
+    simpa only [hu_fixes, mul_assoc] using U.gram_invariant u a z
   -- The candidate `x` has the parameter `y c aᴴ`. Both `y (e - 2 c aᴴ J)` and `y` are orthogonal to
   -- `a`, and `u - 1` pairs them to zero. By the rules for `y e`, `J u J - J x J` is this pairing
   -- times `e J`.

@@ -167,12 +167,11 @@ lemma exists_isPrimitiveMatrix_mul_finAdeleMatrix (hLH : L * H = 1) (V : Submodu
       HasLeftInv y ∧ colSpan y = V ∧ IsPrimitiveMatrix (Ô E) (H * (finAdeleMatrix y * a.val)) := by
   classical
   subst hs
-  obtain ⟨y, ⟨l, hl⟩, hy⟩ := exists_hasLeftInv_colSpan_eq V
-  have h_left : finAdeleMatrix l * L * (H * finAdeleMatrix y) = 1 := by
-    simp [← L.mul_assoc, hLH, hl, ← Matrix.map_mul, Matrix.mul_assoc]
-  obtain ⟨a, -, ha⟩ := isValuationPair_Ô.exists_isPrimitiveMatrix_mul
-    ⟨finAdeleMatrix l * L, h_left⟩
-  exact ⟨y, a, ⟨l, hl⟩, hy, by rwa [← H.mul_assoc]⟩
+  obtain ⟨y, hY, hy⟩ := exists_hasLeftInv_colSpan_eq V
+  have h_left : HasLeftInv (H * finAdeleMatrix y) :=
+    HasLeftInv.mul ⟨L, hLH⟩ (hY.map (algebraMap E (𝔸f E)))
+  obtain ⟨a, -, ha⟩ := isValuationPair_Ô.exists_isPrimitiveMatrix_mul h_left
+  exact ⟨y, a, hY, hy, by rwa [← H.mul_assoc]⟩
 
 open scoped Classical in
 /-- Let `H` have a left inverse `L`. This is a chosen matrix `m = y a`, with the columns of `y` a

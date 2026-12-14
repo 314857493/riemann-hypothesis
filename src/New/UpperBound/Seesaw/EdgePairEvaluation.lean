@@ -669,18 +669,17 @@ def GradeZeroPart.splitting (Z : GradeZeroPart V V'' w) :
   l := V.J⁻¹ * inclMatrix E (Subtype.val : {i // 0 < w i} → ι)
   i := Z.incl
   gram_kk := by
-    simp [inclMatrix, ← Matrix.ext_iff, Matrix.mul_apply, Matrix.one_apply]
-    grind [→ Z.grade_add_eq_zero]
+    rw [conjTranspose_inclMatrix_mul_mul_inclMatrix]
+    exact Matrix.ext fun a b ↦ Z.J_eq_zero_of_add_ne_zero (add_pos a.prop b.prop).ne'
   gram_ll := by
-    simpa [Matrix.mul_assoc, V.isHermitian_J.inv.eq, ← ext_iff, inclMatrix, Matrix.mul_apply,
-      Matrix.one_apply] using fun a _ b _ ↦
-        Z.inv_J_apply_eq_zero_of_add_ne_zero (a := a) (b := b) (by omega)
+    simp [← Matrix.mul_assoc, V.isHermitian_J.inv.eq, conjTranspose_inclMatrix_mul_mul_inclMatrix]
+    exact Matrix.ext fun a b ↦ Z.inv_J_apply_eq_zero_of_add_ne_zero (add_pos a.prop b.prop).ne'
   gram_lk := by
-    simp [Matrix.mul_assoc, V.isHermitian_J.inv.eq, inclMatrix, ← Matrix.ext_iff, Matrix.mul_apply,
-      Matrix.one_apply]
+    simp [Matrix.mul_assoc, V.isHermitian_J.inv.eq]
+    exact inclMatrix_gram_eq_one fun _ _ ↦ Subtype.ext
   gram_ii := Z.gram_incl
   gram_ik := by
-    simp [inclMatrix, ← Matrix.ext_iff, Matrix.mul_apply, Matrix.one_apply]
+    simp [mul_inclMatrix, ← Matrix.ext_iff, Matrix.mul_apply]
     grind +splitImp [→ Z.grade_add_eq_zero, Z.incl_eq_zero, star_zero, Finset.sum_eq_zero]
   gram_il := by
     simp [Matrix.mul_assoc, inclMatrix, ← Matrix.ext_iff, Matrix.mul_apply, Matrix.one_apply]
@@ -997,12 +996,11 @@ lemma finEval_arrowProduct_equivariant (D : DoubleLiftData X'' q Y Y' Y'') (a b 
   have h_point : finVec (stackedStringMapFin Y Y' Y'') = V'.homAtPoint (flipSum V V'')
       (fromRows (V.formAdjoint V' (((0, 1) : 𝔸 E) • Y.stringMap Y'))
         (((0, 1) : 𝔸 E) • Y'.stringMap Y'')) := by
-    ext <;> simp only [finVec, stackedStringMapFin, homAtPoint, matrixToVec, stackedStringMap,
-      formAdjoint, AddMonoidHom.mk'_apply, Units.mul_inv_cancel_left, Matrix.mul_apply,
-      sum_sum_type, fromRows_apply_inl, fromRows_apply_inr, conjTranspose_smul, Matrix.smul_apply,
-      smul_eq_mul, Prod.fst_sum, Prod.snd_sum, Prod.fst_mul, Prod.snd_mul, Prod.fst_add,
-      Prod.snd_add, Prod.fst_star, Prod.snd_star, Pi.zero_apply, star_zero, star_one, zero_mul,
-      mul_zero, one_mul, add_zero, Finset.sum_const_zero]
+    have h_stack : fromRows (V.formAdjoint V' (((0, 1) : 𝔸 E) • Y.stringMap Y'))
+        (((0, 1) : 𝔸 E) • Y'.stringMap Y'') = ((0, 1) : 𝔸 E) • stackedStringMap Y Y' Y'' := by
+      ext (i | i) j <;> simp [stackedStringMap, formAdjoint, Matrix.mul_smul, Matrix.smul_mul]
+    rw [h_stack, stackedStringMapFin, finVec_finCoord]
+    ext i <;> simp [homAtPoint, Matrix.mul_smul, Matrix.smul_mul, matrixToVec_smul]
   rw [← leftInverse_arrowTensor (TensorProduct.map _ _ _), arrowTensor_map_liftWeilFin,
     arrowTensor_finEval, h_equivariant]
   -- Split the translation over the two factors (`homHeisenbergOp_arrowProduct`,
