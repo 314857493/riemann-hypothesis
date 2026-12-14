@@ -431,11 +431,8 @@ lemma twistedTranslate_pow_mem_sections {y : ℂ} {n : ℕ} (hny : (n : ℂ) * y
     (hf : f ^ (n * 2) ∈ C.sections (n * 2)) :
     C.twistedTranslate 1 y f ^ (n * 2) ∈ C.sections (n * 2 * 1) := by
   have h_lattice : (n * 2) • y ∈ C.Λ := by
-    have h_two : (n * 2) • y = 2 • ((n : ℂ) * y) := by
-      simp only [nsmul_eq_mul]
-      push_cast
-      ring
-    exact h_two ▸ nsmul_mem hny 2
+    rw [Nat.mul_comm, mul_smul, nsmul_eq_mul n]
+    exact nsmul_mem hny 2
   have h_dual : y ∈ ((n * 2) • C.hermitianForm).dualLattice :=
     ThetaTori.mem_dualLattice_nsmul.2 (C.isAppellHumbert_multiplier.le_dualLattice h_lattice)
   rw [mul_one, twistedTranslate, one_smul, ← thetaShift_pow]
