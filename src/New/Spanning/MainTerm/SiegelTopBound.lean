@@ -179,12 +179,12 @@ lemma ψf_quadric_eq_mul (hψ : P.ψ = S.charOnPlaces T) {κ : Type} [Fintype κ
     ψf_adelicFrequency_mul hψ _ (by simp [norm_star, hβ']), h_int, div_one, eval_x]
 
 /-- Let `Ψ` be measurable and `β` hermitian. Let `f` be the function on adelic vectors that is
-`Ψ` at `T` times the indicator of the vectors integral off `T`. The density `normDensity f β = ∫ z, ∫ x, f x * ψf E (z
-(x* x - β) / 2)` is a product of two factors. The first is the integral of the Gauss sums of the
-standard lattice over the self-adjoint `z` for which `S.localFrequency T z`, the part of `-ϖ z` at
-`T`, is integral. The second is the density of `Ψ` at `T`, with `P.skewMeasure` the measure on skew
-elements and `P.element` of trace `1`. `P` is a place structure on `LocProd T` whose character `P.ψ`
-is `x ↦ ψf E (-x / ϖ)` (`S.charOnPlaces T`).
+`Ψ` at `T` times the indicator of the vectors integral off `T`. The density
+`normDensity f β = ∫ z, ∫ x, f x * ψf E (z (x* x - β) / 2)` is a product of two factors.
+The first is the integral of the Gauss sums of the standard lattice over self-adjoint `z` for which
+`S.localFrequency T z`, the part of `-ϖ z` at `T`, is integral. The second is the density of `Ψ` at
+`T`, with `P.skewMeasure` the measure on skew elements and `P.element` of trace `1`. `P` is a place
+structure on `LocProd T` whose character `P.ψ` is `x ↦ ψf E (-x / ϖ)` (`S.charOnPlaces T`).
 
 This is a two-factor form of the factorization of the finite adelic density into local densities,
 as in Siegel–Weil theory: the density at `T` and one integral of Gauss sums, not split over the
