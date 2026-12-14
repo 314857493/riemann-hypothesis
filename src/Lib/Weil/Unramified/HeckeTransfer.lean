@@ -113,10 +113,11 @@ lemma CharUnramifiedAt.apply_locFullIdele {χ : HeckeChar E} (h : CharUnramified
   simpa [HeckeChar.atUniformizer, HeckeChar.finPart, locFullIdele, h_locIdele]
     using congrArg Units.val (h.apply_locIdele_eq_zpow x)
 
-omit [DecidableEq n] in
 /-- If the `i`-th term is the sum of `y U` over the subspaces `U` of 𝔽_w^n of dimension `i`, then
 the sum `New.heckePolyEval` is the sum of `heckePolyCoeff X U • y U` over all subspaces. -/
-lemma heckePolyEval_sum_finrank_eq (y : Submodule (ResField w) (n → ResField w) → W) (X : ℂ) :
+lemma heckePolyEval_sum_finrank_eq {E n W : Type} [Field E] [NumberField E] [Fintype n]
+    {w : FinPlace E} [AddCommGroup W] [Module ℂ W]
+    (y : Submodule (ResField w) (n → ResField w) → W) (X : ℂ) :
     heckePolyEval n w (fun i : ℕ ↦ ∑ U ∈ {U : Submodule (ResField w) (n → ResField w) |
         Module.finrank (ResField w) U = i}, y U) X =
       ∑ U : Submodule (ResField w) (n → ResField w), heckePolyCoeff X U • y U := by
