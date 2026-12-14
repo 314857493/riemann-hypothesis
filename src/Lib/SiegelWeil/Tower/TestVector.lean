@@ -174,7 +174,7 @@ lemma star_framePoint_dotProduct (h : D.IsAdapted 1 b) (a c : InfinitePlace E ×
     (u z : InfinitePlace E × n' → ℂ) :
     star (framePoint h a u a) ⬝ᵥ framePoint h c z c = 2 * star a ⬝ᵥ c + star u ⬝ᵥ z := by
   rw [framePoint_eq_mulVec h, framePoint_eq_mulVec h, star_mulVec_dotProduct, mulVec_mulVec,
-    conjTranspose_realMatrix_mul_self _ h, one_mulVec]
+    conjTranspose_realMatrix_mul_self _ h.left, one_mulVec]
   -- It remains to split the sum over the three blocks of coordinates.
   simp [vecToMatrix, sum_prod_type, sum_add_distrib, two_mul, dotProduct]
 

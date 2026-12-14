@@ -931,7 +931,8 @@ lemma comap_localLevel_congruenceLevel_le {H : Subgroup (Gf E n)} {m : Ô E'} {k
 
 /-- If the place `u` of `E'` divides the integer `C`, then for every integral adele `e` and every
 natural number `N`, the valuation at `u` of `e u * (N * C)` is less than `1`. -/
-private lemma valuation_mul_natCast_mul_lt_one (e : Ô E') (N : ℕ) {C : ℕ} {u : FinPlace E'}
+private lemma valuation_mul_natCast_mul_lt_one {E' : Type} [Field E'] [NumberField E']
+    (e : Ô E') (N : ℕ) {C : ℕ} {u : FinPlace E'}
     (hCu : (C : 𝓞 E') ∈ u.asIdeal) :
     v (e.val u) * (v (N : LocField u) * v (C : LocField u)) < 1 := by
   have hC_lt : v (C : LocField u) < 1 := by
