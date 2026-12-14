@@ -332,12 +332,13 @@ lemma padicValNat_factorial_sub_min_le [Fact p.Prime] {l : D.Φ × Unit →₀ �
       h_partner
 
 /-- The errors in Legendre's formula. Let `p ≥ 3` be prime, `v` the `p`-adic valuation, and let
-`l = ν' + ν'' + η` be a degree within `D.x ^ 42` above the weights `D.weight`. Then `v(l!)` exceeds
+`l = ν' + ν'' + η` have every coordinate at most `2 b`. Then `v(l!)` exceeds
 `v(ν'! ν''! η!)` by at most `3 f (log b + 2)`, where `f = D.f` is the number of infinite places and
 `log b = D.logB` is the logarithm of the weight `b = D.b` at the `b`-places; the number
 `3 (log b + 2)` bounds the valuation of a multinomial coefficient. -/
 lemma sum_padicValNat_factorial_le_add [Fact p.Prime] {l : D.Φ × Unit →₀ ℕ}
-    (hl : D.IsNearWeights l) (hp3 : 3 ≤ p) {ν' ν'' η : D.Φ × Unit →₀ ℕ}
+    (h_size : ∀ x : D.Φ × Unit, (l x : ℝ) ≤ 2 * D.b) (hp3 : 3 ≤ p)
+    {ν' ν'' η : D.Φ × Unit →₀ ℕ}
     (h_decomp : l = ν' + ν'' + η) :
     ∑ x : D.Φ × Unit, (padicValNat p (l x)! : ℝ) ≤
       ∑ x : D.Φ × Unit, (padicValNat p (ν' x)! : ℝ) +
@@ -346,7 +347,7 @@ lemma sum_padicValNat_factorial_le_add [Fact p.Prime] {l : D.Φ × Unit →₀ �
   subst h_decomp
   have h_place (x : D.Φ × Unit) : (padicValNat p ((ν' + ν'' + η) x)! : ℝ) ≤
       padicValNat p (ν' x)! + padicValNat p (ν'' x)! + padicValNat p (η x)! + 3 * (D.logB + 2) :=
-    D.padicValNat_factorial_add_add_le hp3 (D.le_two_mul_b hl x)
+    D.padicValNat_factorial_add_add_le hp3 (h_size x)
   refine (sum_le_sum fun x _ ↦ h_place x).trans_eq ?_
   simp [sum_add_distrib, mul_left_comm, mul_assoc]
 
@@ -609,7 +610,7 @@ lemma leastValLE_twelve_localPrimeSumTotal_of_le (D : Data P) {p : ℕ} [hp : Fa
     ring
   -- Replace `l!` by `ν'! ν''! η!`.
   have h_legendre : v l ≤ v ν' + v ν'' + v η + 3 * D.f * (D.logB + 2) :=
-    D.sum_padicValNat_factorial_le_add hl (by lia) h_decomp
+    D.sum_padicValNat_factorial_le_add (D.le_two_mul_b hl) (by lia) h_decomp
   have h_compare : γ * l.degree - ∑ τ : D.Φ, (j τ : ℝ) + 3 * D.f * (D.logB + 2) ≤
       D.localPrimeSumTotal p + ∑ x : D.Φ × Unit, (padicValNat p (D.lossProduct (l x)) : ℝ) := by
     simpa [Fintype.sum_prod_type] using
