@@ -287,9 +287,10 @@ lemma exists_inducedHom_eq (y : USign η) :
     (u := (y : Matrix m m ℂ)) (by rw [formAdjoint_val]; simp)
   have h_lowers : LowersFlag d v ((g : Matrix n n ℂ) - 1) 0 :=
     ⟨0, by simp, by simp [hg, Matrix.mul_assoc, hP.formAdjoint_mul_vec], by simp⟩
-  refine ⟨⟨g, 0, h_lowers⟩, hP.inducedHom_eq ⟨0, ?_⟩, hg⟩
-  change ((g : Matrix n n ℂ) - 1) * i₀ = _
-  simp [hg, Matrix.mul_assoc, hP.formAdjoint_mul_self]
+  -- `g` acts by `y` on the image of `i₀`.
+  have h_on : ((g : Matrix n n ℂ) - 1) * i₀ = i₀ * ((y : Matrix m m ℂ) - 1) := by
+    simp [hg, Matrix.mul_assoc, hP.formAdjoint_mul_self]
+  exact ⟨⟨g, 0, h_lowers⟩, hP.inducedHom_eq ⟨0, by simpa using h_on⟩, hg⟩
 
 end IsPosition
 

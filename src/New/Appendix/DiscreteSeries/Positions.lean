@@ -154,9 +154,9 @@ lemma isometry_of_formAdjoint_mul_self {A : Matrix n m ℂ} (hA : formAdjoint ε
   simpa [formAdjoint, ← Matrix.mul_assoc, signMatrix_mul_self] using
     congrArg (signMatrix η * ·) hA
 
-/-- Extend an isometry by the identity on the orthogonal complement of the image of a
-form-preserving inclusion `Q`. In the product with its adjoint, the middle factors cancel
-because `Q† Q = 1`. -/
+/-- Let `Q` satisfy `Q† Q = 1` for the forms `ε` and `η`, and let `u` satisfy `u† u = 1` for `η`.
+Then `u`, extended by the identity on the orthogonal complement of the image of `Q`, is an element
+`g` of `U(ε)` with `g - 1 = Q (u - 1) Q†`. -/
 lemma exists_unitary_sub_one_eq_of_isometry {Q : Matrix n m ℂ} {u : Matrix m m ℂ}
     (hQ : formAdjoint ε η Q * Q = 1) (hu : formAdjoint η η u * u = 1) :
     ∃ g : USign ε, (g : Matrix n n ℂ) - 1 = Q * (u - 1) * formAdjoint ε η Q := by
