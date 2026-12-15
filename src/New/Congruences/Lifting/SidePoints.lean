@@ -877,7 +877,7 @@ lemma phi_pow_smul_mem_pointsOver (hw : w ∈ S.pointsOver c (i.stepBack l) e o 
   -- which raises the order there from `0` to `1`
   have quot := phi_pow_smul_mem_withOrders (zTauUnit_inv_smul_sub_mem_kerWithOrders hw g).1
   rw [show g • φ ^ l • w - φ ^ l • w = (φ ^ l • k.zTau) • φ ^ l • k.zTauUnit⁻¹ • (g • w - w) by
-    simp [← frobGroup_smul_smul, ← zTauUnit_smul, smul_sub, smul_phi_pow_comm]]
+    simp [← frobGroup_smul_smul, zTau_smul_zTauUnit_inv_smul, smul_sub, smul_phi_pow_comm]]
   refine mem_withOrders_of_mem_hodgeFil (smul_mem _ _ quot) fun a u hu h_lt μ hμ ↦ ?_
   -- the order to reach differs from the order of the quotient only at the levels below `l`
   have ha : a < l := by lia

@@ -442,7 +442,7 @@ lemma mem_liftIdeal_of_eq_zTau_mul_smul_sub {s : Ainf} (α β : Ainf) (g : k.gal
       ∃ y ∈ S.extensionLattice.withOrders i (stdOrders l), k.zTau • y = g • x - x :=
     ⟨k.zTauUnit⁻¹ • (g • x - x),
       zTauUnit_inv_smul_sub_mem_withOrders hx.1 (smul_sub_mem_withOrders hx.2 g),
-      by rw [← zTauUnit_smul, smul_inv_smul]⟩
+      by rw [zTau_smul_zTauUnit_inv_smul]⟩
   have h_sum : s + β * f ∈ S.liftIdeal r l i :=
     mem_liftIdeal_of_mul_eq_mul_smul_sub α g h_regular
       (fun t ↦ dvd_of_mul_right_dvd (zTau_mul_E_dvd_smul_sub g t)) h_div hf h_eq

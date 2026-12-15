@@ -64,7 +64,7 @@ lemma one_le_pow_mul_kTypeNormSq :
   -- the operator norm (opened in this section), and `l.dsCoeff k = weightMinors μ k` there.
   have h_univ : {k : maxCompactU ε | ‖(k : Matrix n n ℂ)‖ ≤ 1} = Set.univ :=
     Set.eq_univ_of_forall fun k ↦
-      (CStarRing.norm_of_mem_unitary (U_one_mem_unitaryGroup ⟨_, k.property⟩)).le
+      (CStarRing.norm_of_mem_unitary (maxCompactU.mem_unitaryGroup k)).le
   have h_ball : haarK ε {k : maxCompactU ε | ‖(k : Matrix n n ℂ)‖ ≤ 1} ≤
       ENNReal.ofReal ((2000 * (card n + L + 1) ^ 6 * 1 ^ 2) ^ (2 * card n ^ 2)) *
         ENNReal.ofReal (∫ k : maxCompactU ε, 4 * ‖l.dsCoeff k‖ ^ 2 ∂haarK ε) :=
@@ -136,7 +136,7 @@ lemma sum_trace_coordProj_mul (hw : ∀ i : n, a ≤ w i ∧ w i ≤ b) (X : Mat
 /-- An element of `K = maxCompactU ε` is a unitary matrix. -/
 lemma maxCompactU_conjTranspose_mul_self (k : maxCompactU ε) :
     (k : Matrix n n ℂ)ᴴ * (k : Matrix n n ℂ) = 1 :=
-  Matrix.mem_unitaryGroup_iff'.1 (U_one_mem_unitaryGroup ⟨_, k.property⟩)
+  Matrix.mem_unitaryGroup_iff'.1 (maxCompactU.mem_unitaryGroup k)
 
 /-- On `K = maxCompactU ε`, the product of principal minors `weightMinors w` decays like a Gaussian:
 its squared modulus at `k` is at most `exp (-Q_w (k) / 2)`. -/
@@ -187,7 +187,7 @@ lemma gapWeightedNormSq_neg_paramAddRho_le (l : HCParam ε) (k : maxCompactU ε)
           sum_add_distrib]
     _ = gapWeightedNormSq l.lowestKType k + 2 * card n ^ 2 := by
         rw [frobenius_norm_sq_of_mem_unitaryGroup (k : Matrix n n ℂ)
-          (U_one_mem_unitaryGroup ⟨_, k.property⟩), mul_assoc, ← sq]
+          (maxCompactU.mem_unitaryGroup k), mul_assoc, ← sq]
 
 /-- The Gaussian decay exponent `Q_{-λ^ρ}(X) / 4` controlling the envelope `exp (-q)` of the
 discrete series matrix coefficient `l.dsCoeff g` near the identity (`X = g - 1`). -/

@@ -427,7 +427,7 @@ private lemma exists_principalMinor_conj_eq_exp {A y : Matrix n n ℂ} {δ : ℝ
   set A_off : Matrix n n ℂ := A - blockDiagPart ε A
   have hA_off : ‖A_off‖ ≤ ‖A‖ := norm_sub_blockDiagPart_le A
   let Q : Matrix n n ℂ := k * P * kᴴ
-  have hk : kᴴ * k = 1 := (U_one_mem_unitaryGroup ⟨_, κ.property⟩).1
+  have hk : kᴴ * k = 1 := (maxCompactU.mem_unitaryGroup κ).1
   have hk' : k * kᴴ = 1 := mul_eq_one_symm hk
   have hk_mem : k ∈ blockDiagAlg ε := mem_maxCompactU.1 κ.property
   have hδ_nonneg : 0 ≤ δ := (norm_nonneg _).trans hy

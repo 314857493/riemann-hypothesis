@@ -91,12 +91,17 @@ theorem U.inv_coe_eq_mul_conjTranspose_mul (g : USign ε) :
     (g : Matrix n n ℂ)⁻¹ = signMatrix ε * (g : Matrix n n ℂ)ᴴ * signMatrix ε := by
   simp [← coe_inv IsHermitianInvolution.mul_self]
 
+/-- Every element `k` of `New.maxCompactU ε` is a unitary matrix (`Matrix.unitaryGroup n ℂ`). -/
+theorem maxCompactU.mem_unitaryGroup (k : maxCompactU ε) :
+    (k : Matrix n n ℂ) ∈ unitaryGroup n ℂ := by
+  let k' : U (1 : Matrix n n ℂ) := ⟨k, Subgroup.mem_subgroupOf.mp k.prop⟩
+  exact U_one_mem_unitaryGroup k'
+
 /-- The matrix inverse of an element `k` of `New.maxCompactU ε`, the group of unitary matrices in
 `U(diag ε)`, is its conjugate transpose. -/
 theorem maxCompactU.coe_inv (k : maxCompactU ε) :
-    (k : Matrix n n ℂ)⁻¹ = (k : Matrix n n ℂ)ᴴ := by
-  let k' : U (1 : Matrix n n ℂ) := ⟨k, Subgroup.mem_subgroupOf.mp k.prop⟩
-  exact inv_eq_left_inv (mem_unitaryGroup_iff'.mp (U_one_mem_unitaryGroup k'))
+    (k : Matrix n n ℂ)⁻¹ = (k : Matrix n n ℂ)ᴴ :=
+  inv_eq_left_inv (mem_unitaryGroup_iff'.mp (maxCompactU.mem_unitaryGroup k))
 
 /-- If `J` is an involution and `A` preserves the form of `J`, that is `Aᴴ * J * A = J`, then `A` is
 unitary exactly when it commutes with `J`. -/

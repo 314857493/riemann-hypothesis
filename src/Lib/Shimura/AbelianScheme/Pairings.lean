@@ -24,7 +24,8 @@ cover.
 
 * `New.Variety.locallyQuasiFinite_of_pull_picClass`: a map that pulls a class back to a nonzero
   multiple of an embedding class is locally quasi-finite.
-* `New.Pic.ParallelogramLaw.pairing_nsmul_left`, `New.Variety.pairing_comm`,
+* `New.Pic.ParallelogramLaw.pairing_add_zsmul_left`,
+  `New.Pic.ParallelogramLaw.pairing_nsmul_left`, `New.Variety.pairing_comm`,
   `New.Variety.pairing_comp`: rules for the pairing.
 * `New.Variety.pull_nsmul_eq_sq_smul`: over a local ring, multiplication by `m` pulls `c` back to
   `m² c` if `c` satisfies the parallelogram law.
@@ -102,16 +103,43 @@ lemma Pic.ParallelogramLaw.pairing_add_add_pairing_sub (hc : c.ParallelogramLaw)
     c.pairing (x + y) z + c.pairing (x - y) z = 2 • c.pairing x z := by
   grind [pairing, ParallelogramLaw, sub_add_eq_add_sub]
 
+/-- If `c` in `Pic A` satisfies the parallelogram law (`New.Pic.ParallelogramLaw`), then along any
+arithmetic progression `a + m • b` (`m : ℤ`) of `T`-points of `A`, the pairing `⟨a + m • b, z⟩` is
+affine in `m`: it equals `⟨a, z⟩ + m • (⟨a + b, z⟩ - ⟨a, z⟩)`. -/
+lemma Pic.ParallelogramLaw.pairing_add_zsmul_left (hc : c.ParallelogramLaw) (a b z : T ⟶ A)
+    (m : ℤ) :
+    c.pairing (a + m • b) z = c.pairing a z + m • (c.pairing (a + b) z - c.pairing a z) := by
+  have h_nat (x y : T ⟶ A) (n : ℕ) :
+      c.pairing (x + n • y) z = c.pairing x z + n • (c.pairing (x + y) z - c.pairing x z) := by
+    have h_rec (i : ℕ) (_ : i + 2 < n + 1) :
+        c.pairing (x + i • y) z + c.pairing (x + (i + 2) • y) z =
+          2 • c.pairing (x + (i + 1) • y) z := by
+      have h_sub : x + (i + 1) • y - y = x + i • y := by
+        rw [succ_nsmul, ← add_assoc, add_sub_cancel_right]
+      have h_add : x + (i + 1) • y + y = x + (i + 2) • y := by
+        rw [add_assoc, ← succ_nsmul]
+      simpa [h_add, h_sub, add_comm] using hc.pairing_add_add_pairing_sub (x + (i + 1) • y) y z
+    simpa using TauCeti.eq_add_nsmul_sub_of_add_eq_two_nsmul h_rec n (Nat.lt_succ_self n)
+  obtain ⟨n, rfl | rfl⟩ := m.eq_nat_or_neg
+  · simpa using h_nat a b n
+  · -- The step `-b` reverses the first difference by the parallelogram law at `(a, b)`.
+    have h_step : c.pairing (a + -b) z - c.pairing a z =
+        -(c.pairing (a + b) z - c.pairing a z) := by
+      have h_par := hc.pairing_add_add_pairing_sub a b z
+      rw [sub_eq_add_neg] at h_par
+      grind [two_nsmul]
+    calc c.pairing (a + -(n : ℤ) • b) z
+        = c.pairing (a + n • (-b)) z := by rw [neg_zsmul, natCast_zsmul, smul_neg]
+      _ = c.pairing a z + n • (c.pairing (a + -b) z - c.pairing a z) := h_nat a (-b) n
+      _ = c.pairing a z + -(n : ℤ) • (c.pairing (a + b) z - c.pairing a z) := by
+            rw [h_step, smul_neg, ← natCast_zsmul, ← neg_zsmul]
+
 /-- If c in Pic A satisfies the parallelogram law on a commutative group scheme A over S, then ⟨mx,
 y⟩ = m⟨x, y⟩ in Pic T for T-points x, y and natural m, where ⟨x,
 y⟩ = (x+y)^*c − x^*c − y^*c + 0^*c. -/
 lemma Pic.ParallelogramLaw.pairing_nsmul_left (hc : c.ParallelogramLaw) (x y : T ⟶ A) (m : ℕ) :
     c.pairing (m • x) y = m • c.pairing x y := by
-  have h_rec (n : ℕ) (_ : n + 2 < m + 1) :
-      c.pairing (n • x) y + c.pairing ((n + 2) • x) y = 2 • c.pairing ((n + 1) • x) y := by
-    simpa [succ_nsmul, add_comm] using hc.pairing_add_add_pairing_sub ((n + 1) • x) x y
-  have h_zero : c.pairing 0 y = 0 := by simp [pairing]
-  simpa [h_zero] using TauCeti.eq_add_nsmul_sub_of_add_eq_two_nsmul h_rec m (Nat.lt_succ_self m)
+  simpa [pairing] using hc.pairing_add_zsmul_left 0 x y m
 
 /-- If `c` satisfies the parallelogram law, the pairing of `m • c` at `(x, y)` is the pairing of `c`
 at `(m • x, y)`. -/
