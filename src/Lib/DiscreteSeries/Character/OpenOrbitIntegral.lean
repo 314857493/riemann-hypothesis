@@ -357,19 +357,14 @@ lemma integral_weightMinors_inv_mul_mul_weightMinors (hg : l.HasGap h) (a : Matr
           weightMinors l.compactForm.lowestKType (u : Matrix n n ℂ) ∂haarK 1 =
       l.compactForm.lowestKType.kTypeNormSq * weightMinors l.compactForm.lowestKType a := by
   have dom := isKDominant_neg_compactForm_lowestKType hg
-  -- the function `g ↦ m_{-Λ}(a⁻¹ g)` is holomorphic of weight `-Λ`
-  have h_hol : IsHolOfWeight 1 l (fun _ : Unit ↦ -l.compactForm.lowestKType)
-      (fun g : Unit → USign 1 ↦ ∏ τ, weightMinors (-l.compactForm.lowestKType) (a⁻¹ * g τ)) 1 :=
-    isHolOfWeight_weightMinors hg.injective a⁻¹ (fun _ ↦ dom)
-      (by simpa only [det_nonsing_inv, Ring.inverse_eq_inv', ne_eq, inv_eq_zero])
-  simpa only [kTypeNormSq, univ_unique, PUnit.default_eq_unit, det_mul, det_nonsing_inv,
-    Ring.inverse_eq_inv', ne_eq, mul_eq_zero, inv_eq_zero, ha,
-    GeneralLinearGroup.det_ne_zero, or_self, not_false_eq_true, weightMinors_neg,
-    Matrix.mul_inv_rev, isUnit_iff_ne_zero, nonsing_inv_nonsing_inv, prod_const,
-    card_singleton, pow_one, weightMinors_unitary_inv, RingHomCompTriple.comp_apply,
-    RingHom.id_apply, RCLike.norm_conj, Pi.one_apply, OneMemClass.coe_one, Units.val_one,
-    mul_one] using
-    h_hol.integral_mul_conj_weightMinors hg.injective dom h_hol.continuous
+  -- Apply Schur orthogonality at `a⁻¹` with weight `-Λ`.
+  have ha_inv : (a⁻¹).det ≠ 0 := by simpa only [det_nonsing_inv, Ring.inverse_eq_inv', ne_eq,
+    inv_eq_zero] using ha
+  simpa only [kTypeNormSq, det_mul, det_nonsing_inv, Ring.inverse_eq_inv', ne_eq, mul_eq_zero,
+    inv_eq_zero, ha, GeneralLinearGroup.det_ne_zero, or_self, not_false_eq_true, weightMinors_neg,
+    Matrix.mul_inv_rev, isUnit_iff_ne_zero, nonsing_inv_nonsing_inv, weightMinors_unitary_inv,
+    RingHomCompTriple.comp_apply, RingHom.id_apply, RCLike.norm_conj] using
+    integral_weightMinors_mul_conj hg.injective dom ha_inv
 
 /-- The double-integral kernel on `U(n) × U(n)` used to express the character `kTypeChar` of the
 lowest `K`-type `Λ = l.compactForm.lowestKType` via Flensted-Jensen's integral. -/
