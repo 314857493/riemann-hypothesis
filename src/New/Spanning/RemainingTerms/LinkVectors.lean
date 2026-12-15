@@ -75,8 +75,7 @@ theorem linkVectors_mulVec_eq_zero_of_mem_map {a : 𝔰.MiddleIndex → E}
     (ha : a ∈ (linkedX₀ γ).map (inclPositive E 𝔰)) :
     ((linkVectors γ)ᴴ * S.positiveGram) *ᵥ a = 0 := by
   obtain ⟨v, hv, rfl⟩ := ha
-  simp [linkVectors_mulVec, S.N_prime.ne_zero]
-  exact ⟨by simp [inclPositive], mem_linkedX₀.1 hv⟩
+  simp [linkVectors_mulVec, inclPositive, mem_linkedX₀.1 hv]
 
 /-- A vector `y` is orthogonal to the frame `(γ e₁, …, γ e_ϱ, γ z)` if and only if the coordinates
 of `γ⁻¹ y` at the dual basis vectors `e*_a` and at `z` vanish. -/
