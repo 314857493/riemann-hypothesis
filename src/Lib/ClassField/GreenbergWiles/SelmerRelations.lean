@@ -401,7 +401,7 @@ lemma exists_three_values {m : ℕ} [NeZero m] [Module (ZMod m) M] {q : ℕ}
   -- `b y i` is the power residue symbol: by `hb`, the root of unity with exponent `b y i` is
   -- `φ i x - x` whenever `m • x = y`. A linear relation `f` among the symbols of all units gives a
   -- cocycle with values read off from `f`.
-  obtain ⟨b, hb, -, exists_cocycle⟩ := s.power_residue_reciprocity γ hγ hU
+  obtain ⟨b, hb⟩ := s.exists_powerResidueSymbols γ hγ hU
   -- A real place of the field of `U` would give a complex conjugation in `U`.
   have h_complex : IsTotallyComplex (fixedFieldOf (K := K) U.toOpenSubgroup.toSubgroup) :=
     ⟨fun w ↦ not_isReal_iff_isComplex.1 fun hw ↦
@@ -416,15 +416,15 @@ lemma exists_three_values {m : ℕ} [NeZero m] [Module (ZMod m) M] {q : ℕ}
     have h_char : cyclotomicCharMod Ω m (s.φ j * g) = cyclotomicCharMod Ω m g := by
       rw [map_mul, s.cyclotomicCharMod_eq_one (s.φ j) (s.isFrob j).2, one_mul]
     apply (rootPowHom Ω m).property.1
-    rw [← h_char, map_add, map_cyclotomicCharMod_mul, hb y x hx, hb y x hx, hb _ _ hgx,
-      ← hφ x (by simp [hx])]
+    rw [← h_char, map_add, map_cyclotomicCharMod_mul, hb.rootPowHom_apply y x hx,
+      hb.rootPowHom_apply y x hx, hb.rootPowHom_apply _ _ hgx, ← hφ x (by simp [hx])]
     simp
   let χ : ZMod m := cyclotomicCharMod Ω m g
   let f : J × (Gal(Ω/K) ⧸ U.toOpenSubgroup.toSubgroup) → ZMod m :=
     Pi.single (i, 1) 1 - Pi.single (j, 1) 1 - Pi.single (k, (g : Gal(Ω/K) ⧸ U.1.toSubgroup)⁻¹) χ
   -- By `symbol`, `f` is a relation; so `P.2 (γ n) = ∑ δ, δ (f (n, δ) • a)` for some cocycle `P`.
   -- (The finite sum over `J × (Gal(Ω/K) ⧸ U)` in the relation is evaluated by `simp`.)
-  obtain ⟨P, hP, P_val⟩ := exists_cocycle h_complex f
+  obtain ⟨P, hP, P_val⟩ := hb.exists_mem_trivializedCocycles h_complex f
     (fun y ↦ by simp [f, χ, mul_comm (b _ _), sub_mul, symbol y, single_apply]) a
   refine ⟨P, hP, fun n ↦ ?_⟩
   -- The representative of the coset of `x` acts on `M` as `x` does.
