@@ -397,8 +397,7 @@ lemma rootDisc_mem_Icc : D.rootDisc ∈ Set.Icc (D.x ^ 10) (D.x ^ 12) := by
   intro v
   constructor
   · simpa [← exp_natCast_mul] using D.hasLogLower_iff.1 (D.hasLogBound_deltaE v false)
-  · simpa [← exp_natCast_mul] using
-      le_of_abs_le (D.hasLogUpper_iff.1 (D.hasLogBound_deltaE v true))
+  · simpa [← exp_natCast_mul] using HasLogBound.le_exp D (h := D.hasLogBound_deltaE v true)
 
 /-- The root discriminant of `E` has the upper exponent `12 log x` (`u = true`) and the lower
 exponent `10 log x` (`u = false`), where `log x = D.logX`. -/
