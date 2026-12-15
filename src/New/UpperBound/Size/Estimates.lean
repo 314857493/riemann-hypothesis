@@ -224,8 +224,8 @@ lemma card_stdClasses_le_exp_mul_log {n : Type} [Fintype n] [DecidableEq n]
   -- then insert the principal-level index and class-number bounds and take logarithms.
   grw [card_le_card_of_surjective _ (surjective_doubleCoset_mk_mul _ (stdLevel D.E n) K),
     card_prod, ← index, ← relIndex, relIndex_le_of_le_left hK h_index_ne,
-    relIndex_principalLevel_le NeZero.out, Ideal.absNorm_span_natCast, RingOfIntegers.rank,
-    finrank_eq_two_mul_card_infinitePlace, card_stdClasses_le P.conductor_mem_differentIdeal,
+    relIndex_principalLevel_le NeZero.out, absNorm_span_natCast_eq_pow_numInfPlaces,
+    card_stdClasses_le P.conductor_mem_differentIdeal,
     shortBasisConst, hn, hn, ← le_exp_of_log_le] <;>
     simp only [← mul_assoc, cast_mul, cast_pow, ne_eq, ne, not_false_eq_true, log_mul,
       Real.log_pow, mul_add, mul_one, NeZero.pos]
