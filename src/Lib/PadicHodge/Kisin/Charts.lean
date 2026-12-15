@@ -431,7 +431,7 @@ lemma exists_adicBasis_coord_eq_self :
     -- For the one vector `1` this says that `1 ∉ (p, z) Ainf`; otherwise `z` would be a unit.
     have h_one : (1 : Ainf) ∉ (c.maxIdeal • ⊤ : Submodule c.S Ainf) := by
       simpa [mem_span_pair_iff, ← isUnit_iff_dvd_one, map_span, image_pair,
-        isUnit_iff_isUnit_constantCoeff, z] using c.not_isUnit_z
+        isUnit_iff_isUnit_coeff_zero, ← constantCoeff_apply, z] using c.not_isUnit_z
     rw [linearIndepOn_iff_notMem_span]
     intro i hi
     simpa [mem_singleton_iff.mp hi, Submodule.Quotient.mk_eq_zero] using h_one

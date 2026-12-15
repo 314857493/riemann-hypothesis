@@ -83,8 +83,7 @@ lemma isUnit_geom_sum {x : Ainf} {m : ℕ} (hx : ¬IsUnit (x - 1)) (hm : ¬p ∣
     IsUnit (∑ i ∈ Finset.range m, x ^ i) := by
   -- The sum is `m` modulo `x - 1`, and `A_inf` is `(x - 1)`-adically complete.
   have h_complete : IsAdicComplete (span {x - 1}) Ainf := isAdicComplete_span_singleton hx
-  have hm_unit : IsUnit (m : Ainf) := by
-    simp [Ainf.isUnit_iff_isUnit_constantCoeff, CharP.isUnit_natCast_iff (out : p.Prime), hm]
+  have hm_unit : IsUnit (m : Ainf) := WittVector.isUnit_natCast_iff.mpr hm
   exact isUnit_of_dvd_sub hm_unit (sub_one_dvd_geom_sum_sub x m)
 
 /-- Lifting the exponent. Let f: A_inf → R be a surjective ring map, v a non-unit dividing x − 1,

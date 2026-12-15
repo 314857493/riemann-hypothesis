@@ -113,7 +113,7 @@ private lemma p_dvd_of_forall_coord_eq_zero {a : Ainf}
   -- `O^♭` is separated for the `π z`-adic topology, as `z = seriesMap X` is not a unit.
   have h_haus : IsHausdorff (span {π (c.seriesMap PowerSeries.X)}) OFlat :=
     OFlat.isHausdorff_span_singleton_of_not_isUnit
-      (mt Ainf.isUnit_iff_isUnit_constantCoeff.mpr c.not_isUnit_z)
+      (mt WittVector.isUnit_iff_isUnit_coeff_zero.mpr c.not_isUnit_z)
   -- So `a` lies in `maxIdeal ^ n` modulo `ker π`, and `π a` is divisible by every `(π z) ^ n`.
   refine p_dvd_iff.mpr (h_haus.haus' _ fun n ↦ ?_)
   refine SModEq.zero.mpr <| mem_comap.mp <| (Submodule.restrictScalars_mem ..).mp <|
