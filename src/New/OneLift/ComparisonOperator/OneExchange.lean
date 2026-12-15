@@ -581,8 +581,9 @@ private lemma twistedTranslate_rowStabilizerDatum_of_mem {A : GL b R}
     twistedTranslate χ A (rowStabilizerDatum χ φ w e F) = rowStabilizerDatum χ φ w e F := by
   classical
   ext x
-  have h1 := twistedTranslate_rowStabilizerDatum χ hF 1 x
-  simp [twistedTranslate, Matrix.one_mul] at h1
+  have h1 : rowStabilizerDatum χ φ w e F x =
+      if ∃ Z ∈ rowStabilizer φ w e, Z.val = x.toCols₂ then fullDatum χ F x else 0 := by
+    simpa [twistedTranslate, Matrix.one_mul] using twistedTranslate_rowStabilizerDatum χ hF 1 x
   rw [twistedTranslate_rowStabilizerDatum χ hF A x, h1]
   simp [(rowStabilizer φ w e).mul_mem_cancel_left (inv_mem hA)]
 
