@@ -283,6 +283,28 @@ lemma neighbourScale_apply_of_notMem {w : FinPlace E} (hw : w ∉ P) (hw_star : 
     evalAt w (neighbourScale P π) = 0 := by
   simp [neighbourScale, star_idem, hw, hw_star]
 
+/-- On `P`, the adele `neighbourScale P π` restricts to `idem P * (π - 1)`. -/
+lemma neighbourScale_mul_idem (hπ : IsSplitSquarefree P (N : E) π) :
+    neighbourScale P π * idem P = idem P * ((π : 𝔸f E) - 1) := by
+  rw [neighbourScale]
+  linear_combination ((π : 𝔸f E) - 1) * idem_mul_self (P : Set (FinPlace E)) +
+    (star (↑π⁻¹ : 𝔸f E) - 1) * idem_mul_star hπ.isConjDisjoint
+
+/-- On the places conjugate to `P`, the adele `neighbourScale P π` restricts to
+`star (idem P) * (star π⁻¹ - 1)`. -/
+lemma neighbourScale_mul_star_idem (hπ : IsSplitSquarefree P (N : E) π) :
+    neighbourScale P π * star (idem P) = star (idem P) * (star (↑π⁻¹ : 𝔸f E) - 1) := by
+  rw [neighbourScale]
+  linear_combination ((π : 𝔸f E) - 1) * idem_mul_star hπ.isConjDisjoint +
+    (star (↑π⁻¹ : 𝔸f E) - 1) * star_idem_mul_self (P : Set (FinPlace E))
+
+/-- The adele `neighbourScale P π` is supported on `P` and its conjugate. -/
+lemma idem_conjClosure_mul_neighbourScale (hπ : IsSplitSquarefree P (N : E) π) :
+    idem (P : Set (FinPlace E)).conjClosure * neighbourScale P π = neighbourScale P π := by
+  rw [idem_conjClosure_eq_add_star hπ.isConjDisjoint, add_mul, mul_comm _ (neighbourScale P π),
+    mul_comm _ (neighbourScale P π), neighbourScale_mul_idem hπ, neighbourScale_mul_star_idem hπ,
+    neighbourScale]
+
 end Relations
 
 section Entries
@@ -299,7 +321,7 @@ lemma star_one_add_neighbourScale_mul (hπ : IsSplitSquarefree P (N : E) π) :
     star (1 + neighbourScale P π) * (1 + neighbourScale P π) = 1 := by
   let f (u : 𝔸f E) := 1 + idem P * (u - 1)
   have h_factor : 1 + neighbourScale P π = f π * star (f ↑π⁻¹) := by
-    simp [f, neighbourScale, star_mul']
+    simp only [f, neighbourScale, star_add, star_one, star_mul', star_sub]
     linear_combination -(π.val - 1) * (star (π⁻¹).val - 1) * idem_mul_star hπ.isConjDisjoint
   have h_inv : f ↑π⁻¹ * f π = 1 := by
     linear_combination (π.val - 1) * ((π⁻¹).val - 1) * idem_mul_self (P : Set (FinPlace E)) +
@@ -366,9 +388,7 @@ lemma neighbourCoeff_sub_lastSource [DecidableEq X] [DecidableEq X'']
       -(idem P + (1 - idem P) * π') := by
     -- Off the places conjugate to `P`, the adele `A` is `π - 1` at `P` and `0` elsewhere.
     have hA_off : neighbourScale P π * (1 - star (idem P)) = idem P * ((π : 𝔸f E) - 1) := by
-      rw [neighbourScale]
-      linear_combination (1 - (π : 𝔸f E)) * idem_mul_star hπ.isConjDisjoint +
-        (1 - star π') * star_idem_mul_self (P : Set (FinPlace E))
+      rw [mul_sub, mul_one, neighbourScale_mul_star_idem hπ, neighbourScale, add_sub_cancel_right]
     linear_combination -π' * hA_off - idem P * π.mul_inv
   rw [neighbourMatrix_apply]
   rcases m with (m | m) | (m | m)
@@ -395,10 +415,8 @@ lemma star_normNegOne_mul_neighbourCoeff_sub_lastTarget [DecidableEq X] [Decidab
       π' * (1 + neighbourScale P π * (star η * star (idem P) * (η * idem P))) =
       -(idem P + (1 - idem P) * π') := by
     -- At `P` the adele `neighbourScale P π` is `π - 1`.
-    have hA_on : neighbourScale P π * idem P = idem P * ((π : 𝔸f E) - 1) := by
-      rw [neighbourScale]
-      linear_combination ((π : 𝔸f E) - 1) * idem_mul_self (P : Set (FinPlace E)) +
-        (star π' - 1) * idem_mul_star hπ.isConjDisjoint
+    have hA_on : neighbourScale P π * idem P = idem P * ((π : 𝔸f E) - 1) :=
+      neighbourScale_mul_idem hπ
     linear_combination
       neighbourScale P π * π' * idem P * star_normNegOne_mul_self (E := E) -
         π' * neighbourScale P π * (star η * η) * idem_mul_star hπ.isConjDisjoint -
@@ -413,11 +431,9 @@ lemma idem_conjClosure_mul_neighbourCoeff (hπ : IsSplitSquarefree P (N : E) π)
     (m : PairIndex X X'') :
     idem (P : Set (FinPlace E)).conjClosure * neighbourCoeff X X'' P π m =
       neighbourCoeff X X'' P π m := by
-  rw [idem_conjClosure_eq_add_star hπ.isConjDisjoint]
   rcases m with (m | m) | (m | m) <;>
-    simp only [neighbourCoeff, Sum.elim_inl, Sum.elim_inr, Pi.zero_apply] <;>
-    grind [idem_mul_self (P : Set (FinPlace E)), star_idem_mul_self (P : Set (FinPlace E)),
-      idem_mul_star hπ.isConjDisjoint]
+    simp only [neighbourCoeff, Sum.elim_inl, Sum.elim_inr, Pi.zero_apply, mul_zero, ← mul_assoc,
+      idem_conjClosure_mul_neighbourScale hπ]
 
 /-- Suppose that the places above the prime `N` are `P` and its conjugate, that `N = π π̄` with `π`
 a uniformiser on `P` and a unit elsewhere, and that `κ` are factors `1` or `δ` for an adele `δ` of
@@ -789,12 +805,10 @@ lemma latticeUnitary_smul_of_mem_vanishingAbove (hπ : IsSplitSquarefree P (N : 
     (hκ : IsScalingAtM N β δ κ) {x : PairIndex X X'' × X' → 𝔸f E}
     (hx : x ∈ vanishingAbove (PairIndex X X'' × X') P) :
     latticeUnitary X' hπ hκ • x = fun i : PairIndex X X'' × X' ↦ κ i.1 * x i := by
-  have h_zero (i : PairIndex X X'' × X') : (idem P + star (idem P)) * x i = 0 := by
-    simpa [← idem_conjClosure_eq_add_star hπ.isConjDisjoint] using
-      congrFun (mem_vanishingAbove.1 hx) i
   have h_scale (i : PairIndex X X'' × X') : neighbourScale P π * x i = 0 := by
-    grind [neighbourScale, h_zero i, idem_mul_self (P : Set (FinPlace E)),
-      star_idem_mul_self (P : Set (FinPlace E)), idem_mul_star hπ.isConjDisjoint]
+    have hx_i : idem (P : Set (FinPlace E)).conjClosure * x i = 0 :=
+      congrFun (mem_vanishingAbove.1 hx) i
+    rw [← idem_conjClosure_mul_neighbourScale hπ, mul_right_comm, hx_i, zero_mul]
   ext1 i
   simp only [latticeUnitary_smul, kroneckerOne_smul, coe_neighbourUnitary, neighbourMatrix_mulVec]
   grind [h_scale (lastSource, i.2), h_scale (lastTarget, i.2)]
