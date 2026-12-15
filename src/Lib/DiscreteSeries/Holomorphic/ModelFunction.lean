@@ -73,6 +73,12 @@ open Finset DiscreteSeries Int MeasureTheory ComplexConjugate Complex Circle
 variable {n : Type} [Fintype n] [DecidableEq n] {ε : n → ℤˣ} {o : n → ℤ} {Φ : Type}
   {F : (Φ → USign ε) → ℂ} [Fintype Φ] {u : Φ → n → ℤ}
 
+/-- The denominator of `holMinors` is a power of the nonzero principal minor on sign `1`. -/
+private lemma shiftMinor_ne_zero (w : n → ℤ) (g : USign ε) :
+    weightMinors (fun i ↦ if ε i = 1 then 2 * ∑ j, |w j| else 0) (g : Matrix n n ℂ) ≠ 0 := by
+  rw [weightMinors_ite_eq_zpow (Matrix.GeneralLinearGroup.det_ne_zero _) (by positivity)]
+  exact zpow_ne_zero _ (U.principalMinor_sign_ne_zero 1 g)
+
 /-- For the weight that is `a` on the indices of sign `1` and `b ≥ a` elsewhere, the quotient of
 minors `New.holMinors` is `det ^ b` divided by the `(b - a)`-th power of the principal minor on
 the indices of sign `1`. -/
@@ -88,9 +94,7 @@ theorem holMinors_ite_sign {a b : ℤ} (hab : a ≤ b) (g : USign ε) :
   have h_top (i j : n) (hi : ε i = 1) (hj : ¬ε j = 1) :
       (w j + if ε j = 1 then c else 0) ≤ w i + if ε i = 1 then c else 0 := by
     grind [neg_sum_abs_le_and_le_sum_abs w i, neg_sum_abs_le_and_le_sum_abs w j]
-  have h_den : weightMinors (fun i : n ↦ if ε i = 1 then c else 0) (g : Matrix n n ℂ) ≠ 0 := by
-    simp [weightMinors_ite_eq_zpow hg hc, zpow_ne_zero]
-  rw [holMinors, div_eq_div_iff h_den (by simp [zpow_ne_zero]),
+  rw [holMinors, div_eq_div_iff (shiftMinor_ne_zero w g) (by simp [zpow_ne_zero]),
     ← weightMinors_add_ite hg (sub_nonneg.2 hab) h_top,
     show (fun i : n ↦ (w i + if ε i = 1 then c else 0) + if ε i = 1 then b - a else 0) =
       fun i : n ↦ b + if ε i = 1 then c else 0 by grind,
@@ -147,14 +151,11 @@ theorem IsPosFirstOrder.isKDominant_shift (ho : IsPosFirstOrder ε o)
   · simp [h_same]
   · simp [hi, hj, sum_nonneg]
 
-/-- Let `c τ` be `2 * ∑ j, |u τ j|` on the indices of sign `1` and zero elsewhere. Each factor
-`weightMinors (c τ) (h τ)` is then a power of the principal minor of `h τ` on the indices of sign
-`1`, which is nonzero on `U(diag ε)`, so the product over `τ` is nonzero. -/
+/-- The product of the denominators of `holMinors` is nonzero. -/
 private theorem shiftMinors_ne_zero (u : Φ → n → ℤ) (h : Φ → USign ε) :
     let c (τ : Φ) (i : n) : ℤ := if ε i = 1 then 2 * ∑ j : n, |u τ j| else 0
     ∏ τ : Φ, weightMinors (c τ) (h τ) ≠ 0 := by
-  simp [Matrix.GeneralLinearGroup.det_ne_zero, sum_nonneg, weightMinors_ite_eq_zpow,
-    prod_ne_zero_iff, zpow_ne_zero]
+  exact prod_ne_zero_iff.2 fun τ _ ↦ shiftMinor_ne_zero (u τ) (h τ)
 
 private theorem isHolOfWeight_weightMinors_one (ε : n → ℤˣ) (ho : o.Injective) (w : Φ → n → ℤ)
     (hw : ∀ τ, IsKDominant 1 o (w τ)) :
@@ -459,11 +460,8 @@ open Norms.L2Operator in
 quotient of the products of principal minors of weights `w + c` and `c`. It is analytic at each
 point of `U(diag ε)`, for every weight `w`. -/
 theorem analyticAt_holMinors (w : n → ℤ) (g : USign ε) : AnalyticAt ℂ (holMinors ε w) g := by
-  -- The denominator is a power of the principal minor on the signs `1`, nonzero on the group.
   have hg : (g : Matrix n n ℂ).det ≠ 0 := GeneralLinearGroup.det_ne_zero _
-  refine (analyticAt_weightMinors hg).div (analyticAt_weightMinors hg) ?_
-  rw [weightMinors_ite_eq_zpow hg (by positivity)]
-  exact zpow_ne_zero _ (U.principalMinor_sign_ne_zero 1 g)
+  exact (analyticAt_weightMinors hg).div (analyticAt_weightMinors hg) (shiftMinor_ne_zero w g)
 
 open Norms.L2Operator in
 /-- Let `f` and `f'` be functions of a matrix that are analytic at each point of `U(diag ε)`. If
