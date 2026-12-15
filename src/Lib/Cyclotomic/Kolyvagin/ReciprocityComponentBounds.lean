@@ -988,7 +988,7 @@ lemma exists_ne_zero_forall_isTrivialAbove {m : ℕ}
   -- Replace `x` by its last non-zero multiple `l ^ k • x`.
   obtain ⟨k, hk, _⟩ : ∃ k : ℕ, l ^ k • x ≠ 0 ∧ l ^ (k + 1) • x = 0 :=
     exists_not_and_succ_of_not_zero_of_exists (p := fun k ↦ l ^ k • x = 0) (by simpa using hx_ne)
-      ⟨ν, funext fun g ↦ nsmul_quot_eq_zero dvd_rfl (x g)⟩
+      ⟨ν, nsmul_pi_quot_eq_zero dvd_rfl x⟩
   have h_tors : l • l ^ k • x = 0 := by rwa [← mul_nsmul]
   refine ⟨l ^ k • x, nsmul_mem hx _, hk, h_tors,
     fun r hr ↦ hσ r (hT r hr) _ (nsmul_mem hx _) h_tors ?_⟩
@@ -1175,7 +1175,7 @@ private lemma nsmul_mem_vanishingCocycles_of_isTight {a m : ℕ} [NeZero a] (ha 
   induction hi using decreasingInduction with
   | self =>
     intro S _ _ _
-    simp [show l ^ m • κ S = 0 from funext fun g ↦ nsmul_quot_eq_zero dvd_rfl (κ S g)]
+    simp [nsmul_pi_quot_eq_zero dvd_rfl (κ S)]
   | of_succ i hi ih =>
     intro S hS h_card h_tight
     suffices h_tors : l • l ^ i • κ S = 0 from
