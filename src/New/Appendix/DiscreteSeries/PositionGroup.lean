@@ -600,10 +600,10 @@ lemma IsPosition.exists_conj_inl_eq {v : Matrix (n ⊕ Unit) (Fin 1) ℂ} {i₀ 
   set Y : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ := (g : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ) - 1
   have h_image : Y * i₀ = i₀ * ((y : Matrix n n ℂ) - 1) := by
     obtain ⟨C, hC⟩ : InducesOn 0 v i₀ Y ((y : Matrix n n ℂ) - 1) := hP.inducesOn ⟨g, hg⟩
-    rw [hC, Subsingleton.elim C 0, Matrix.mul_zero, add_zero]
+    rw [hC, Matrix.empty_mul_empty, add_zero]
   have h_vec : Y * replicateCol Unit (v.col 0) = 0 := by
     obtain ⟨N, hN : Y * v = initCols v * N⟩ := exists_sub_one_mul_eq_initCols_mul ⟨g, hg⟩
-    rw [Subsingleton.elim N 0, Matrix.mul_zero] at hN
+    rw [Matrix.empty_mul_empty] at hN
     ext i b
     exact congrFun₂ hN i 0
   refine ⟨y, Subtype.ext (Units.ext (sub_left_injective (b := 1) ?_))⟩
