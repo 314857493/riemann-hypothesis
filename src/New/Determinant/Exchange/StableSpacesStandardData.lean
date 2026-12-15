@@ -744,9 +744,9 @@ lemma New.Exchange.IsEquivariantLift.exists_linear_partialMean
   have h_coord : D.lCoord = B.lCoord * A.iCoord := lCoord_eq_lCoord_mul_iCoord hD
   have h_mat : ν.adeleMatrix =
       1 + (e • (A.kAdelic * (N * D.lCoord)) - star e • (D.kAdelic * (Nᴴ * A.lCoord))) := by
-    simp [ν, lineShift, hD, h_coord, comp_kAdelic, fromBlocks_conjTranspose, sub_eq_add_neg,
-      Matrix.mul_add, Matrix.add_mul, fromCols_mul_fromBlocks, fromCols_mul_fromRows,
-      Matrix.mul_assoc]
+    simp only [ν, adeleMatrix_lineShift, hD, h_coord, Matrix.mul_smul, Matrix.smul_mul,
+      conjTranspose_smul, Matrix.mul_assoc]
+    rfl
   obtain ⟨h_mem, h_mean⟩ := h_lift.partialMean_shear A B D T hΨ h_mat
     (by simp [h_coord, Matrix.mul_assoc]) x
   simp only [Matrix.mul_assoc N, Matrix.map_mul, Matrix.mul_assoc (N.map _)] at h_mem h_mean ⊢
