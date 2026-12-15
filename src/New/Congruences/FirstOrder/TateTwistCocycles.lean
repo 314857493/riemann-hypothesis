@@ -31,6 +31,8 @@ Notions from other files:
 * `New.Selmer.tateTwist`: the rank-one representation `O(-e)`, given by the power `e` of the inverse
   `New.Selmer.cyclotomicInv` of the cyclotomic character. `New.conjGal`: the map g ↦ g^c = cgc,
   with c the chosen complex conjugation.
+* `New.Selmer.tateSelmer ℓ E O e ν S`: the Selmer module of `(O/ℓ^ν)(-e)` unramified outside `S`,
+  with no further relations.
 * `New.Selmer.shaLocalSet`: the union of the inertia groups above `ℓ` if `e = 0`; otherwise the
   elements of the decomposition groups above `ℓ` with trivial cyclotomic character.
 * `New.Selmer.evenClasses`, `New.Selmer.shaOdd`: cocycles in `(O/ℓ^ν)(-e)` with local conditions
@@ -66,10 +68,8 @@ unramified outside `ℓ` and `S ∪ S̄`, since conjugation fixes `cyclotomicCha
 `placesDividing E ℓ` and `S.conjClosure`. -/
 private lemma comp_conjGal_mem_selmerModule {e ν : ℕ} {S : Set (FinPlace E)}
     {c : Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)}
-    (hc_sel : c ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ ∪ S.conjClosure) ∅
-      (QuotSpan (ℓ ^ ν : ↑O))) :
-    c ∘ conjGal ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ ∪ S.conjClosure) ∅
-      (QuotSpan (ℓ ^ ν : ↑O)) := by
+    (hc_sel : c ∈ tateSelmer ℓ E O e ν (placesDividing E ℓ ∪ S.conjClosure)) :
+    c ∘ conjGal ∈ tateSelmer ℓ E O e ν (placesDividing E ℓ ∪ S.conjClosure) := by
   obtain ⟨h_cocycle, h_unram, -, h_locConst⟩ := mem_selmerModule_iff.1 hc_sel
   refine mem_selmerModule_iff.2 ⟨fun g g' ↦ ?_, fun g hg ↦ ?_, by simp [mem_obeying],
     h_locConst.comp_continuous continuous_conjGal⟩
@@ -87,8 +87,7 @@ with `conjGal` conjugation by complex conjugation, is an even class (`evenClasse
 the same properties that is invariant under `conjGal`. -/
 lemma add_conjGal_mem_evenClasses {e ν : ℕ} {S : Set (FinPlace E)}
     {c : Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)} (he : e ≠ 0)
-    (hc_sel : c ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ ∪ S.conjClosure) ∅
-      (QuotSpan (ℓ ^ ν : ↑O)))
+    (hc_sel : c ∈ tateSelmer ℓ E O e ν (placesDividing E ℓ ∪ S.conjClosure))
     (hc_local : ∀ g ∈ shaLocalSet ℓ E e, c g = 0) : c + c ∘ conjGal ∈ evenClasses O S ν e := by
   -- for `e ≠ 0` the set `shaLocalSet ℓ E e` does not depend on `e`
   have h_loc : ∀ g ∈ shaLocalSet ℓ E 1, c g = 0 := by simpa [shaLocalSet, he] using hc_local
@@ -193,8 +192,7 @@ even part `z + z ∘ conjGal` is an even class that vanishes at the `φ j` with 
 private lemma pow_smul_apply_eq_zero_of_comp_conjGal_eq
     {z : Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)}
     (hz_g₀ : (cyclotomicInv ℓ E O g₀ ^ e.val - 1) • z g₀ = 0)
-    (hz_unr : z ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ) ∅
-      (QuotSpan (ℓ ^ ν : ↑O)))
+    (hz_unr : z ∈ tateSelmer ℓ E O e ν (placesDividing E ℓ))
     (hz_even : z + z ∘ conjGal ∈ evenClasses O ∅ ν e)
     (hz_φ : ∀ j : J, (ty j).val = e → (z + z ∘ conjGal) (φ j) = 0)
     (h_conj : z ∘ conjGal = z) (g : Gal(Ω/E)) : (ℓ ^ h : ↑O) • z g = 0 := by
@@ -235,8 +233,7 @@ change sign under `conjGal`. -/
 lemma relLength_torsionBy_le_length_shaOdd
     {S : Submodule O (Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O))}
     (hS_g₀ : ∀ z ∈ S, z ∘ conjGal = z → (cyclotomicInv ℓ E O g₀ ^ e.val - 1) • z g₀ = 0)
-    (hS_unr : ∀ z ∈ S, z ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ) ∅
-      (QuotSpan (ℓ ^ ν : ↑O)))
+    (hS_unr : ∀ z ∈ S, z ∈ tateSelmer ℓ E O e ν (placesDividing E ℓ))
     (hS_loc : ∀ z ∈ S, ∀ g ∈ shaLocalSet ℓ E e, z g = 0)
     (hS_φ : ∀ z ∈ S, z ∘ conjGal = z → ∀ j : J, (ty j).val = e → (z + z ∘ conjGal) (φ j) = 0) :
     relLength S (Submodule.torsionBy O (Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)) (ℓ ^ h)) ≤
@@ -251,8 +248,7 @@ lemma relLength_torsionBy_le_length_shaOdd
   · obtain ⟨-, -, h_van⟩ := h_even z hz
     refine mem_shaOdd.2 ⟨fun g hg ↦ ?_, fun _ g ↦ by simp [oddPart], ?_⟩
     · simpa [oddPart, hS_loc z hz g hg] using h_van g (by simpa [shaLocalSet, he] using hg)
-    · have h_conj : z ∘ conjGal ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ) ∅
-          (QuotSpan (ℓ ^ ν : ↑O)) :=
+    · have h_conj : z ∘ conjGal ∈ tateSelmer ℓ E O e ν (placesDividing E ℓ) :=
         mem_selmerModule_of_subset (comp_conjGal_mem_selmerModule (S := ∅)
           (mem_selmerModule_of_subset (hS_unr z hz) .rfl Set.subset_union_left)) .rfl (by simp)
       exact sub_mem h_conj (hS_unr z hz)
@@ -271,8 +267,7 @@ for `i < j`, and at `φ i` and `(conjGal (φ i))⁻¹` for those `i < j` with `t
 `ℓ ^ h • z` agrees at `τ j` and `(conjGal (τ j))⁻¹`. -/
 private lemma pow_smul_apply_eq_of_isPrimeTriangle (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h c)
     {j : J} (hj : (ty j).val = e) {z : Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)}
-    (hz : z ∈ selmerModule (tateTwist ℓ E O e)
-      (placesDividing E ℓ ∪ Set.conjClosure (Set.range w)) ∅ (QuotSpan (ℓ ^ ν : ↑O)))
+    (hz : z ∈ tateSelmer ℓ E O e ν (placesDividing E ℓ ∪ Set.conjClosure (Set.range w)))
     (hzL : ∀ g ∈ shaLocalSet ℓ E e, z g = 0)
     (h_prev : ∀ i < j, z (τ i) = z (conjGal (τ i))⁻¹ ∧
       (i ∈ ({k : J | (ty k).val = e} : Finset J) → z (φ i) = z (conjGal (φ i))⁻¹)) :
@@ -300,10 +295,9 @@ inverse `(conjGal (τ j))⁻¹`, is unramified off `ℓ`. -/
 private lemma mem_selmerModule_of_tame_pair_eq_zero
     (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h c)
     {z : Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)}
-    (hz_sel : z ∈ selmerModule (tateTwist ℓ E O e)
-      (placesDividing E ℓ ∪ Set.conjClosure (Set.range w)) ∅ (QuotSpan (ℓ ^ ν : ↑O)))
+    (hz_sel : z ∈ tateSelmer ℓ E O e ν (placesDividing E ℓ ∪ Set.conjClosure (Set.range w)))
     (hz_tame : ∀ j : J, z (τ j) = 0 ∧ z (conjGal (τ j))⁻¹ = 0) :
-    z ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ) ∅ (QuotSpan (ℓ ^ ν : ↑O)) := by
+    z ∈ tateSelmer ℓ E O e ν (placesDividing E ℓ) := by
   have h_tame : ∀ k : J × Bool, z (withConjInv τ k) = 0 := by
     rintro ⟨j, copy⟩
     obtain ⟨h_τ, h_τ'⟩ : z (τ j) = 0 ∧ z (conjGal (τ j))⁻¹ = 0 := hz_tame j
@@ -321,19 +315,17 @@ when `ty j = e`. Then the length of `S` modulo its `ℓ ^ h`-torsion is at most 
 private lemma relLength_torsionBy_le_length_shaOdd_of_tame_eq_zero
     (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h c)
     {S : Submodule O (Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O))}
-    (hS_sel : ∀ z ∈ S, z ∈ selmerModule (tateTwist ℓ E O e)
-      (placesDividing E ℓ ∪ Set.conjClosure (Set.range w)) ∅ (QuotSpan (ℓ ^ ν : ↑O)))
+    (hS_sel : ∀ z ∈ S,
+      z ∈ tateSelmer ℓ E O e ν (placesDividing E ℓ ∪ Set.conjClosure (Set.range w)))
     (hS_loc : ∀ z ∈ S, ∀ g ∈ shaLocalSet ℓ E e, z g = 0)
-    (hS_g₀ : ∀ z ∈ S,
-      z ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ) ∅ (QuotSpan (ℓ ^ ν : ↑O)) →
+    (hS_g₀ : ∀ z ∈ S, z ∈ tateSelmer ℓ E O e ν (placesDividing E ℓ) →
       (cyclotomicInv ℓ E O g₀ ^ e.val - 1) • z g₀ = 0)
     (hS_van : ∀ z ∈ S, (∀ j : J, z (τ j) = 0 ∧ z (conjGal (τ j))⁻¹ = 0) ∧
       ∀ j ∈ ({k : J | (ty k).val = e} : Finset J), z (φ j) = z (conjGal (φ j))⁻¹) :
     relLength S (Submodule.torsionBy O (Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)) (ℓ ^ h)) ≤
       length O (shaOdd ℓ E O e ν) := by
   -- The cocycles in `S` kill the tame generators, so they are unramified off `ℓ`.
-  have hS_unr z (hz : z ∈ S) : z ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ) ∅
-      (QuotSpan (ℓ ^ ν : ↑O)) :=
+  have hS_unr z (hz : z ∈ S) : z ∈ tateSelmer ℓ E O e ν (placesDividing E ℓ) :=
     mem_selmerModule_of_tame_pair_eq_zero h_tri (hS_sel z hz) (hS_van z hz).1
   by_cases he : e.val = 0
   · -- For `e = 0` there is no sign condition, and `S ≤ shaOdd`.
@@ -367,10 +359,8 @@ submodule of `Z₀` that vanishes at all `τ j`, `τ' j` and agrees at `φ j`, `
 most `b`. -/
 lemma hasTriangleCost_tateTwist (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h c)
     {Z : Submodule O (Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O))}
-    (hZ_sel : Z ≤ selmerModule (tateTwist ℓ E O e)
-      (placesDividing E ℓ ∪ Set.conjClosure (Set.range w)) ∅ (QuotSpan (ℓ ^ ν : ↑O)))
-    (hZ_g₀ : ∀ z ∈ Z,
-      z ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ) ∅ (QuotSpan (ℓ ^ ν : ↑O)) →
+    (hZ_sel : Z ≤ tateSelmer ℓ E O e ν (placesDividing E ℓ ∪ Set.conjClosure (Set.range w)))
+    (hZ_g₀ : ∀ z ∈ Z, z ∈ tateSelmer ℓ E O e ν (placesDividing E ℓ) →
       (cyclotomicInv ℓ E O g₀ ^ e.val - 1) • z g₀ = 0)
     {b : ℕ∞}
     (h_loss_add_shaOdd :

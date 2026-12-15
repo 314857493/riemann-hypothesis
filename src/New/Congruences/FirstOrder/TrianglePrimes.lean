@@ -716,7 +716,7 @@ private lemma TriangleEntry.isPrimeTriangle_of_mayFollow {ν t y h : ℕ} {γ : 
     (hγ_dvd : ∀ a ∈ Set.Ioo 0 t, (cyclotomicChar Ω ℓ γ ^ a).val - 1 ∣ ℓ ^ h)
     (h_ker : ∀ g ∈ s, cyclotomicChar Ω ℓ g = 1) (h_card : s.card ≤ y ^ 20 ∨ h = 0)
     (h_detect : ∀ (O : CoeffRing ℓ) (e : ℕ),
-      ∀ z ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ) ∅ (QuotSpan (ℓ ^ ν : ↑O)),
+      ∀ z ∈ tateSelmer ℓ E O e ν (placesDividing E ℓ),
         z γ⁻¹ = 0 → (∀ g ∈ s, z g = 0) → z = 0) :
     IsPrimeTriangle ν (fun j ↦ (f j).frobeniusDatum.place)
       (fun j ↦ (f j).frobeniusDatum.isPlaceOver.tameGenerator)
