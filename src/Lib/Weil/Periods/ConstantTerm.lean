@@ -439,17 +439,11 @@ lemma constTerm_congr_rat (hd : Y'.IsOddWeight d) (w w' : ratMatrices E ι' ι)
     Y.constTerm d f w = Y.constTerm d f w' := by
   refine congrArg (quotMean _) (funext fun v ↦ ?_)
   set u : Matrix ι' ι (𝔸 E) := vecToMatrix fun r ↦ if 0 < Y.mapDegree d r then v r else 0 with hu
-  -- At a rational point `z` the integrand is a phase times a term free of `z`: exchange the two
-  -- translations, and use that `θ` is invariant under rational translations.
-  have θ_rat (z : ratMatrices E ι' ι) (φ : 𝒮 (V.hom V')) :
-      (V.hom V').θ (homHeisenbergOp z φ) = (V.hom V').θ φ := by
-    obtain ⟨_, z, rfl⟩ := z
-    rw [theta_eq_rawTheta]
-    exact (isThetaFunctional_rawTheta _).1 _ ⟨matrixToVec z, vecAtPoint_hom ..⟩ φ
   have integrand (z : ratMatrices E ι' ι) :
       homHeisenbergOp z f (V.homAtPoint V' u) = V.homBicharacter V' u z ^ 2 * f
         (V.homAtPoint V' u) := by
-    rw [← (V.hom V').theta_rho, rho_swap, map_smul, θ_rat, theta_rho, smul_eq_mul]
+    obtain ⟨_, z, rfl⟩ := z
+    exact (V.hom V').rho_apply_of_mem_ratVectors f ⟨matrixToVec z, vecAtPoint_hom ..⟩ _
   -- As `u` has positive degree, the phase sees only the entries of `w`, `w'` of negative degree.
   have phase : V.homBicharacter V' u w = V.homBicharacter V' u w' := by
     have neg_eq : ∀ (b : ι') (a : ι), d b < Y.gradeOf a → w.val b a = w'.val b a := by

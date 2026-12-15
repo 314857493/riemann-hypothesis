@@ -160,6 +160,14 @@ lemma rho_swap (x y : n → 𝔸 E) (f : 𝒮 V) :
   -- Both sides are multiples of `V.ϱ (x + y) f`, and `β x y * β y x = 1`.
   simp [add_comm, sq, mul_assoc, mul, smul_smul]
 
+/-- Evaluate at `x` by applying `θ` after `ϱ(x)`. Commuting `ϱ(x)` past `ϱ(y)` gives `β(x,y)²`,
+and `θ` absorbs `ϱ(y)` because `y` is rational. -/
+lemma rho_apply_of_mem_ratVectors {y : n → 𝔸 E} (hy : y ∈ V.ratVectors) (x : n → 𝔸 E) :
+    V.ϱ y f x = (adelicHeisenberg E s).β x y ^ 2 * f x := by
+  rw [← theta_rho, theta_eq_rawTheta, rho_swap, map_smul, smul_eq_mul]
+  exact congrArg ((adelicHeisenberg E s).β x y ^ 2 * ·)
+    (V.isThetaFunctional_rawTheta.left y hy (V.ϱ x f))
+
 /-- A Heisenberg operator at a vector `y` with zero real part commutes with `integrated v`. -/
 lemma rho_integrated {y : n → 𝔸 E} (hy : ∀ i : n, (y i).fst = 0) :
     V.ϱ y (V.integrated v f) = V.integrated v (V.ϱ y f) := by
