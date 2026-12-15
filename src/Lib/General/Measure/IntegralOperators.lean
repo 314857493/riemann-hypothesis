@@ -175,15 +175,15 @@ lemma New.exists_norm_le_of_isCocompact (hΓ : Γ.IsCocompact) {E : Type*} [Semi
   exact hM (γ * g) h_mem
 
 /-- If the subgroup `Γ` of `G` is cocompact (some compact set meets every orbit `Γg`), then a
-continuous function `F : G → ℂ` with `F (γ g) = F g` for `γ ∈ Γ` is integrable for every finite
-measure on `G`. -/
+continuous function `F : G → E` into a normed group with `F (γ g) = F g` for `γ ∈ Γ` is integrable
+for every finite measure on `G`. -/
 lemma New.integrable_of_isCocompact (hΓ : Γ.IsCocompact) [MeasurableSpace G]
-    [OpensMeasurableSpace G]
-    {μ : Measure G} [IsFiniteMeasure μ] {F : G → ℂ} (hF_cont : Continuous F)
-    (hF_inv : Γ.FixesLeft F) :
+    [OpensMeasurableSpace G] {μ : Measure G} [IsFiniteMeasure μ] {E : Type*}
+    [NormedAddCommGroup E] [SecondCountableTopologyEither G E] {F : G → E}
+    (hF_cont : Continuous F) (hF_inv : Γ.FixesLeft F) :
     Integrable F μ := by
   obtain ⟨M, hM⟩ := exists_norm_le_of_isCocompact hΓ hF_cont hF_inv
-  exact .of_bound (by fun_prop) M (.of_forall hM)
+  exact .of_bound hF_cont.aestronglyMeasurable M (.of_forall hM)
 
 /-- If `Γ ≤ G` and `Δ ≤ H` are cocompact (some compact set meets every orbit of left
 multiplication), then `Γ × Δ` is cocompact in `G × H`. -/
@@ -207,18 +207,19 @@ open MeasureTheory Measure Fin Fintype
 
 namespace New
 
-variable {V Y X I A : Type*} [MeasurableSpace Y] {μ : Measure Y} [NormedAddCommGroup V]
-  [NormedSpace ℝ V] [MeasurableSpace X] [Monoid A]
+variable {V Y X I A : Type*} [MeasurableSpace Y] {μ : Measure Y} [MeasurableSpace X] [Monoid A]
 
 /-- The bound `‖x.toReal • v‖ₑ ≤ x * ‖v‖ₑ`; for `x = ∞` the left side is `0`. -/
-lemma enorm_toReal_smul_le (x : ENNReal) (v : V) : ‖x.toReal • v‖ₑ ≤ x * ‖v‖ₑ := by
+lemma enorm_toReal_smul_le [SeminormedAddCommGroup V] [NormedSpace ℝ V] (x : ENNReal) (v : V) :
+    ‖x.toReal • v‖ₑ ≤ x * ‖v‖ₑ := by
   cases x with
   | top => simp
   | coe r => simp [eNorm_smul]
 
 /-- Let `φ` be measurable with values in `[0, ∞]` and `F` almost everywhere strongly measurable.
 If `∫⁻ φ ‖F‖` is finite, then `φ • F` is integrable (`φ = ∞` is read as `0`). -/
-lemma integrable_toReal_smul {φ : Y → ENNReal} {F : Y → V} (hφ : Measurable φ)
+lemma integrable_toReal_smul [SeminormedAddCommGroup V] [NormedSpace ℝ V]
+    {φ : Y → ENNReal} {F : Y → V} (hφ : Measurable φ)
     (hF : AEStronglyMeasurable F μ) (h_fin : ∫⁻ y : Y, φ y * ‖F y‖ₑ ∂μ < ⊤) :
     Integrable (fun y : Y ↦ (φ y).toReal • F y) μ :=
   ⟨hφ.ennreal_toReal.aestronglyMeasurable.smul hF,
@@ -227,7 +228,8 @@ lemma integrable_toReal_smul {φ : Y → ENNReal} {F : Y → V} (hφ : Measurabl
 /-- If `f` is jointly measurable in `(x, y)` and `μ` is s-finite, then `x ↦ ∫ y, f x y ∂μ` is
 measurable. -/
 @[fun_prop]
-lemma measurable_integral [SFinite μ] [MeasurableSpace V] [BorelSpace V] [SecondCountableTopology V]
+lemma measurable_integral [NormedAddCommGroup V] [NormedSpace ℝ V] [SFinite μ]
+    [MeasurableSpace V] [BorelSpace V] [SecondCountableTopology V]
     {f : X → Y → V} (hf : Measurable ↿f) :
     Measurable fun x : X ↦ ∫ y : Y, f x y ∂μ :=
   hf.stronglyMeasurable.integral_prod_right.measurable

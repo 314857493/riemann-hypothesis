@@ -418,15 +418,6 @@ lemma exists_polynomial_of_even (hf : f ∈ C.sections m)
     congrFun (C.eq_of_mem_sections_of_eq_off_translate hf (by fun_prop) h_off),
     C.taylorVia_eq_of_eq_theta_pow_mul_eval h_eq⟩
 
-/-- A degree-`N` isogeny pulls a height bound of degree `n` back to one of degree `n * N`. -/
-lemma IsHeightBounded.comp_mul {C C' : CMLattice d} {a : ℂ} {N n : ℕ}
-    (hf : C'.IsHeightBounded n f) (h : C.IsIsogeny C'.periodPair a N) :
-    C.IsHeightBounded (n * N) fun z : ℂ ↦ f (a * z) := by
-  intro z
-  refine (hf (a * z)).trans ?_
-  rw [mul_comm n N, pow_mul]
-  exact pow_le_pow_left₀ (C'.naiveHeight_pos _).le (C.naiveHeight_mul_le h z) n
-
 /-- Pulling an even height-bounded section back along an isogeny gives an integral polynomial
 expansion in degree `n * N`, where `n` is the degree of the section and `N` that of the isogeny. -/
 lemma exists_polynomial_of_even_comp_mul {C' : CMLattice d} {a : ℂ} {N n : ℕ}

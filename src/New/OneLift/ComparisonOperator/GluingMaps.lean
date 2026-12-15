@@ -155,12 +155,10 @@ lemma hasColumnsBelow_colsPlus :
     HasColumnsBelow (D.RowIndex ⊕ Fin D.t) (FirstFactorIndex j) (D.descentPair ϑ j).colsPlus := by
   refine hasColumnsBelow_of_eq_zero ?_ fun τ h h_le ↦ ?_
   · exact Fintype.card_le_of_embedding (inl.trans (splittingEquiv j).toEmbedding)
-  · -- the entry `h - 1` of the row parameter lies below `-w_j`
-    have h_rank : D.posRank j ≤ h - 1 := by
-      grind [card_firstFactorIndex j, D.r_add_one, j.property.2]
-    have h_below : D.targetParameter τ (h - 1) + D.liftWeight j τ ≤ -D.halfGap :=
-      D.targetParameter_add_liftWeight_le_neg_halfGap τ h_rank
-    simp only [descentPair]
+  · apply (D.fitsParams_descentPair ϑ j).colsPlus_eq_zero
+    refine (Fintype.card_subtype_le _).trans_lt ?_
+    rw [card_firstFactorIndex] at h_le
+    rw [D.card_rowIndex]
     omega
 
 /-- For `D.descentPair ϑ j`, its diagram `μ⁻` (`colsMinus`) satisfies `HasColumnsBelow`: the rank of
@@ -168,14 +166,12 @@ lemma hasColumnsBelow_colsPlus :
 least the rank of `V°` and below the rank of `V_j`. -/
 lemma hasColumnsBelow_colsMinus :
     HasColumnsBelow (D.RowIndex ⊕ Fin D.t) D.SecondFactorIndex (D.descentPair ϑ j).colsMinus := by
-  refine hasColumnsBelow_of_eq_zero ?_ fun _ h h_le ↦ ?_
+  refine hasColumnsBelow_of_eq_zero ?_ fun τ h h_le ↦ ?_
   · exact Fintype.card_le_of_embedding (inr.trans (splittingEquiv j).toEmbedding)
-  · -- as `r ≤ h`, both entries of the row parameter in the formula are the entry `0`
-    have h_index : D.r - h - 1 = D.r - h := by
-      rw [Fintype.card_sum, D.card_rowIndex] at h_le
-      omega
-    simp only [descentPair, h_index]
-    omega
+  · apply (D.fitsParams_descentPair ϑ j).colsMinus_eq_zero
+    refine (D.negCount_signsW j).trans_lt ?_
+    rw [Fintype.card_sum, D.card_rowIndex] at h_le
+    grind [j.prop, D.r_add_one, D.k_pos]
 
 /-- The splitting `V_j = V″ ⊕ V°` of the basis, for the pair `descentPair ϑ j`. The indices of `W_j`
 come first in `V″`. The divided directions are given by an arbitrary embedding of `D.CarrierIndex`
@@ -664,14 +660,6 @@ private lemma denominatorExponent_splittingV_one_le :
   simp only [sum_const, Finset.card_range, card_univ, smul_eq_mul]
   grw [card_secondFactorIndex_le D]
   simp [denominatorExponentBound, mul_add, ← Nat.succ_mul]
-
-variable {j} in
-/-- The residue ring of `D.untwistedModulus 2` has at most `(D.M ^ 2) ^ (2 * f)` elements. -/
-private lemma card_residueRing_untwistedModulus_le :
-    Nat.card (D.untwistedModulus 2).ResidueRing ≤
-      (D.M ^ 2) ^ (2 * Core.numInfPlaces (P.E D.towerExp)) :=
-  Modulus.card_residueRing_le (D.ideal_untwistedModulus_eq_span.ge
-    (by simp [← piM_mul_star, Ideal.mem_span_singleton])) (NeZero.pos _)
 
 /-- Upper bound on `card (ChoiceIndex j × D.SecondFactorClasses)` from the counts of matrices,
 both sets of classes (each at most `exp b`), and row selections. -/

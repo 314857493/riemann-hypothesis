@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
 import TauCeti.Analysis.HeisenbergModel.Fock.PolynomialVector
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 public import Mathlib.RingTheory.MvPolynomial.IrreducibleQuadratic
@@ -182,8 +183,9 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ} (u : USi
 attribute [simp] conjTranspose_signMatrix
 
 omit [Fintype ι] in
+/-- Both sides are diagonal matrices with `+1` where `ε i = 1` and `-1` where `ε i = -1`, splitting
+the sign matrix into its positive and negative orthogonal projections. -/
 theorem signMatrix_eq_posProj_sub : signMatrix ε = posProj ε - (1 - posProj ε) := by
-  -- Both sides are diagonal; compare the entries where εᵢ = 1 and where εᵢ = -1.
   rw [signMatrix, posProj, ← diagonal_one, diagonal_sub, diagonal_sub]
   congr 1
   funext i
@@ -235,7 +237,7 @@ namespace New.Fock
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ}
 
 omit [DecidableEq ι] in
-private theorem gaussian_eq_realVac : TauCeti.Fock.gaussian ι = realVac :=
+theorem gaussian_eq_realVac : TauCeti.Fock.gaussian ι = realVac :=
   funext fun x ↦ TauCeti.Fock.gaussian_eq_exp_star_dotProduct x
 
 private theorem heisenbergDatum_apply_eq_beta (x y : ι → ℂ) :
@@ -243,16 +245,24 @@ private theorem heisenbergDatum_apply_eq_beta (x y : ι → ℂ) :
   simp only [TauCeti.Fock.heisenbergDatum_apply, TauCeti.Fock.signMatrix_eq_diagonal,
     realHeisenberg, signMatrix]
 
+/-- Our continuous ℝ-linear map and Tau Ceti's formula conjugate just the entries with `ε i = 1`. -/
+lemma tauCeti_holomorphicCoord (ε : ι → ℤˣ) (x : ι → ℂ) :
+    TauCeti.Fock.holomorphicCoord ε x = holomorphicCoord ε x := by
+  funext i
+  simp [holomorphicCoord_eq, TauCeti.Fock.holomorphicCoord_apply, Complex.star_def]
+
 /-- For the Gaussian e and the real bicharacter β of signs ε, β(y,x) e(x − y) = e(x) e(y)
 exp(conj ζ(y) · ζ(x)), with ζ = `New.Fock.holomorphicCoord` ε the holomorphic coordinates. -/
 lemma beta_mul_realVac (x y : ι → ℂ) :
     (realHeisenberg ε).β y x * realVac (x - y) =
       realVac x * realVac y * exp (star (holomorphicCoord ε y) ⬝ᵥ holomorphicCoord ε x) := by
-  simpa only [heisenbergDatum_apply_eq_beta, gaussian_eq_realVac, holomorphicCoord_eq,
-    TauCeti.Fock.holomorphicCoord_apply, dotProduct, Pi.star_apply, Complex.star_def] using
+  simpa only [heisenbergDatum_apply_eq_beta, gaussian_eq_realVac, tauCeti_holomorphicCoord,
+    dotProduct, Pi.star_apply, Complex.star_def] using
     TauCeti.Fock.heisenbergDatum_mul_gaussian (ε := ε) x y
 
-private theorem measure_eq_normalizedVolume (ι : Type*) [Fintype ι] :
+/-- Both Fock models divide Lebesgue measure by `π ^ card ι`, so changing models introduces
+no extra factor in the integral. -/
+theorem measure_eq_normalizedVolume (ι : Type*) [Fintype ι] :
     TauCeti.Fock.measure ι = normalizedVolume ι := by
   rw [TauCeti.Fock.measure_def, normalizedVolume, ← Measure.coe_nnreal_smul,
     ← ENNReal.ofReal_coe_nnreal]
@@ -614,13 +624,10 @@ def polyVector (ε : ι → ℤˣ) : MvPolynomial ι ℂ →ₗ[ℂ] fockSpace �
     (LinearMap.pi fun x ↦ (aeval (holomorphicCoord ε x)).toLinearMap.smulRight (realVac x))
     fun P ↦ by
       -- Tau Ceti's polynomial vector satisfies the same reproducing identity.
-      have h_coord (x : ι → ℂ) : TauCeti.Fock.holomorphicCoord ε x = holomorphicCoord ε x := by
-        funext i
-        simp [holomorphicCoord_eq, TauCeti.Fock.holomorphicCoord_apply, Complex.star_def]
       let v := TauCeti.Fock.polyVector ε P
       change (fun x ↦ eval (holomorphicCoord ε x) P * realVac x) ∈ modelSubmodule (realHeisenberg ε)
       have h_poly (x : ι → ℂ) : v x = eval (holomorphicCoord ε x) P * realVac x := by
-        simp only [v, TauCeti.Fock.polyVector_apply, h_coord, gaussian_eq_realVac]
+        simp only [v, TauCeti.Fock.polyVector_apply, tauCeti_holomorphicCoord, gaussian_eq_realVac]
       rw [← funext h_poly]
       exact ⟨by simpa only [measure_eq_normalizedVolume] using v.integrable, fun x ↦ by
         simpa only [measure_eq_normalizedVolume, gaussian_eq_realVac, heisenbergDatum_apply_eq_beta]

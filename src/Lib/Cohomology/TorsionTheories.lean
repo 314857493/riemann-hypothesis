@@ -903,8 +903,7 @@ lemma Theory.isCohomDense_botLocus : IsCohomDense (I.zerosCoeff Θ.functor) I.bo
       simp only [H.map, bilinearComp_apply_apply, mk₀_comp_mk₀, h_zero] at hx ⊢
       -- `x` dies in `I.zerosCoeff Θ.functor` where `I` is zero, and there `I.zerosCoeff Θ.functor`
       -- is `Θ.functor`
-      apply (homReprEquiv c (I.zerosCoeff Θ.functor)).injective
-      refine (AddEquiv.apply_symm_apply _ _).trans (Eq.trans ?_ (map_zero _).symm)
+      refine (homReprEquiv c (I.zerosCoeff Θ.functor)).symm.map_eq_zero_iff.mpr ?_
       refine (eq_zero_iff x).2 ?_
       change ∀ (d : C) (f : c ⟶ d), I.ideal d = ⊥ → Θ.functor.map f x = 0
       intro d f hd

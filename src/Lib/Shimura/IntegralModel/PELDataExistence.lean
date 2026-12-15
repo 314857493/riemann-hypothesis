@@ -533,6 +533,59 @@ lemma isGoodAt_of_isSafe_of_dvd {d : ℕ} {E : Type} [Field E] [CMBase E]
   exact pel_good_of_safe D hβ hw (fun h ↦ h𝔑_notMem (w.asIdeal.mem_of_dvd hr h))
     (fun h ↦ h𝔑_notMem (w.asIdeal.mem_of_dvd hT h))
 
+/-- Assemble a `PEL E` structure of rank `n` and `β = (1 + √-d) / 2` from a chosen scale `r ≥ 3`,
+a purely imaginary `ξ` in the inverse different with positive imaginary parts at all infinite
+places, a Lagrangian `Λ` containing the `r`-torsion, and a degree bound `j` for the dual group `T`
+of `r ^ 2 ξ`, and verify that it is good at every place safe for a nonzero level `𝔑` divisible by
+`r ^ (j + 1) #T`. -/
+private lemma exists_isSafeGoodPEL_of_dualTorsion (n : ℕ) {d : ℕ} {E : Type} [Field E] [CMBase E]
+    [HasQuadSubfield d E] [NeZero n] [HasEnoughRootsOfUnity E 5040]
+    (h_restrict : ∀ v : InfinitePlace E, v ≠ v₀ →
+      (Φ v).comp (algebraMap (QuadField d) E) ≠ (Φ v₀).comp (algebraMap (QuadField d) E))
+    {r j : ℕ} (hr : 3 ≤ r) {ξ : E} (hξ_star : star ξ = -ξ) (hξ_im : ∀ v, 0 < (Φ v ξ).im)
+    (hξ_int : ∀ u ∈ Ô E, ψf E (u * algebraMap E (𝔸f E) ξ) = 1) {Λ : AddSubgroup (Fin n → 𝔸f E)}
+    (hΛ_tors : {x : Fin n → 𝔸f E | torsionClass (r • x) = 0} ⊆ (Λ : Set (Fin n → 𝔸f E)))
+    (hΛ : ∀ x : Fin n → 𝔸f E, x ∈ Λ ↔ ∀ y ∈ Λ, ψf E (xiForm (r ^ 2 * ξ) x y) = 1)
+    (h_odd : Odd (Nat.card ((dualOfIntegral n (r ^ 2 * ξ)).map torsionClass.toAddMonoidHom)))
+    (hj : IsCutDegree ((dualOfIntegral n (r ^ 2 * ξ)).map torsionClass.toAddMonoidHom) j r
+      (thetaRanks ((dualOfIntegral n (r ^ 2 * ξ)).map torsionClass.toAddMonoidHom) r))
+    (h_pad_one : HasPadding E r 1)
+    (h_pad_beta : HasPadding E r (algebraMap (𝓞 (QuadField d)) (𝓞 E) (betaK d)))
+    {𝔑 : 𝓞 E} (h𝔑 : 𝔑 ≠ 0)
+    (hN : ((r ^ j.succ * Nat.card
+      ((dualOfIntegral n (r ^ 2 * ξ)).map torsionClass.toAddMonoidHom) : ℕ) : 𝓞 E) ∣ 𝔑) :
+    ∃ D : PEL E, IsSafeGoodPEL d n 𝔑 D := by
+  let β : 𝓞 E := algebraMap (𝓞 (QuadField d)) (𝓞 E) (betaK d)
+  let T₀ : AddSubgroup (Fin n → 𝔸f E) := dualOfIntegral n (r ^ 2 * ξ)
+  let T : AddSubgroup (AdelicTorsion E (Fin n)) := T₀.map torsionClass.toAddMonoidHom
+  have h_tors {x : Fin n → 𝔸f E} (hx : torsionClass x = 0) : torsionClass (r • x) = 0 := by
+    rw [map_nsmul, hx, smul_zero]
+  let D : PEL E :=
+    { β, level := 𝔑, paddedNorm := r, dualTorsion := T, ξ := r ^ 2 * ξ, rank := n
+      exponentBound := j
+      lagrangian := Λ.map torsionClass.toAddMonoidHom
+      star_beta := star_algebraMap_betaK, level_ne_zero := h𝔑, odd_card := h_odd, nonempty := ⟨0⟩
+      three_le_paddedNorm := hr
+      isCutDegree := hj
+      mem_torsionBy_level := fun _ hl _ ↦ mem_torsionBy_of_pow_smul_mem hl.step hN
+      mem_dualTorsion := torsionClass_mem_map_iff T₀ fun x hx z hz ↦
+        ψf_xiForm_eq_one_of_torsionClass_eq_zero hξ_int (h_tors hx) (h_tors hz)
+      mem_lagrangian := by
+        simpa only [torsionClass_mem_map_iff Λ fun x hx ↦ hΛ_tors (h_tors hx)] using hΛ
+      torsion_mem_lagrangian := Quot.ind fun x hx ↦ ⟨x, hΛ_tors hx, rfl⟩
+      hasPadding_one := h_pad_one
+      hasPadding_beta := h_pad_beta
+      xi_im_pos v := by
+        simpa [sq, re_Φ_eq_zero_of_star_eq_neg hξ_star] using
+          mul_pos (mul_pos (by positivity : (0 : ℝ) < r) (by positivity : (0 : ℝ) < r)) (hξ_im v)
+      xi_re_eq_zero v := by simp [sq, re_Φ_eq_zero_of_star_eq_neg hξ_star]
+      emb_beta_eq_of_ne v hv := Φ_algebraMap_betaK_eq_of_comp_ne (h_restrict v hv)
+      emb_star_beta_ne := fun h ↦ star_coe_algebraMap_betaK_ne_self (RingHom.injective _ h) }
+  -- `r` and `#T` divide `N`, which divides the level.
+  exact ⟨D, rfl, rfl, rfl, fun w hw ↦ isGoodAt_of_isSafe_of_dvd D rfl
+    (((dvd_pow_self r (Nat.succ_ne_zero j)).mul_right _).natCast.trans hN)
+    ((dvd_mul_left _ _).natCast.trans hN) hw⟩
+
 /-- Let the CM type of `E` pick, at every infinite place `v ≠ v₀`, an embedding whose restriction to
 `QuadField d` differs from that of `Φ v₀`. Then for a finite set `B` of places some `N ≠ 0` lies in
 no place of `B`, and every nonzero level `𝔑` divisible by `N` carries PEL data of rank `n` that are
@@ -558,8 +611,6 @@ private lemma exists_forall_dvd_exists_isSafeGoodPEL (n : ℕ) {d : ℕ} {E : Ty
     exists_star_eq_neg_and_im_pos (E := E) (s := s) (by omega)
   -- The `r`-torsion is isotropic for the pairing `ψf (r ^ 2 ξ yᴴ x)`, and lies in a Lagrangian `Λ`.
   obtain ⟨Λ, hΛ_tors, hΛ⟩ := exists_lagrangian_xiForm (n := n) (r := r) hξ_star hξ_int
-  have h_tors {x : Fin n → 𝔸f E} (hx : torsionClass x = 0) : torsionClass (r • x) = 0 := by
-    rw [map_nsmul, hx, smul_zero]
   -- `T` is the image of the dual `T₀` of the integral vectors.
   let T₀ : AddSubgroup (Fin n → 𝔸f E) := dualOfIntegral n (r ^ 2 * ξ)
   let T : AddSubgroup (AdelicTorsion E (Fin n)) := T₀.map torsionClass.toAddMonoidHom
@@ -573,39 +624,17 @@ private lemma exists_forall_dvd_exists_isSafeGoodPEL (n : ℕ) {d : ℕ} {E : Ty
   have h_finite : Finite T := (card_pos_iff.mp h_odd.pos).right
   -- `j` is the degree bound that the field `isCutDegree` of `PEL` asks for.
   obtain ⟨j, hj⟩ : ∃ j, IsCutDegree T j r (thetaRanks T r) := (eventually_isCutDegree ..).exists
-  refine ⟨⟨r ^ j.succ * Nat.card T, mul_pos (pow_pos (Nat.succ_pos _) _) h_odd.pos⟩,
-    fun w hw ↦ ?_, fun 𝔑 h𝔑 hN ↦ ?_⟩
-  · -- The norm of `w` lies in `w` and divides `s`, which is prime to `N`.
-    have h_le : w.q ≤ r₀ + B.sup FinPlace.q + 2 := by
-      have := Finset.le_sup (f := FinPlace.q) hw
-      omega
-    have h_dvd : w.q ∣ s := dvd_factorial w.one_lt_q.le h_le
-    exact natCast_notMem_of_coprime w h_dvd
-      (.mul_right (Coprime.pow_right _ (coprime_self_add_right.mpr (coprime_one_right s))) h_card)
   obtain ⟨h_pad_one, h_pad_beta⟩ := h_pad r (by omega)
-  let D : PEL E :=
-    { β, level := 𝔑, paddedNorm := r, dualTorsion := T, ξ := r ^ 2 * ξ, rank := n
-      exponentBound := j
-      lagrangian := Λ.map torsionClass.toAddMonoidHom
-      star_beta := star_algebraMap_betaK, level_ne_zero := h𝔑, odd_card := h_odd, nonempty := ⟨0⟩
-      three_le_paddedNorm := by omega
-      isCutDegree := hj
-      mem_torsionBy_level := fun _ hl _ ↦ mem_torsionBy_of_pow_smul_mem hl.step hN
-      mem_dualTorsion := torsionClass_mem_map_iff T₀ fun x hx z hz ↦
-                  ψf_xiForm_eq_one_of_torsionClass_eq_zero hξ_int (h_tors hx) (h_tors hz)
-      mem_lagrangian := by
-        simpa only [torsionClass_mem_map_iff Λ fun x hx ↦ hΛ_tors (h_tors hx)] using hΛ
-      torsion_mem_lagrangian := Quot.ind fun x hx ↦ ⟨x, hΛ_tors hx, rfl⟩
-      hasPadding_one := h_pad_one
-      hasPadding_beta := h_pad_beta
-      xi_im_pos v := by simpa [sq, re_Φ_eq_zero_of_star_eq_neg hξ_star] using hξ_im v
-      xi_re_eq_zero v := by simp [sq, re_Φ_eq_zero_of_star_eq_neg hξ_star]
-      emb_beta_eq_of_ne v hv := Φ_algebraMap_betaK_eq_of_comp_ne (h_restrict v hv)
-      emb_star_beta_ne := fun h ↦ star_coe_algebraMap_betaK_ne_self (RingHom.injective _ h) }
-  -- `r` and `#T` divide `N`, which divides the level.
-  exact ⟨D, rfl, rfl, rfl, fun w hw ↦ isGoodAt_of_isSafe_of_dvd D rfl
-    (((dvd_pow_self r (Nat.succ_ne_zero j)).mul_right _).natCast.trans hN)
-    ((dvd_mul_left _ _).natCast.trans hN) hw⟩
+  refine ⟨⟨r ^ j.succ * Nat.card T, mul_pos (pow_pos (Nat.succ_pos _) _) h_odd.pos⟩,
+    fun w hw ↦ ?_, fun 𝔑 h𝔑 hN ↦ exists_isSafeGoodPEL_of_dualTorsion n h_restrict (by omega)
+      hξ_star hξ_im hξ_int hΛ_tors hΛ h_odd hj h_pad_one h_pad_beta h𝔑 hN⟩
+  -- The norm of `w` lies in `w` and divides `s`, which is prime to `N`.
+  have h_le : w.q ≤ r₀ + B.sup FinPlace.q + 2 := by
+    have := Finset.le_sup (f := FinPlace.q) hw
+    omega
+  have h_dvd : w.q ∣ s := dvd_factorial w.one_lt_q.le h_le
+  exact natCast_notMem_of_coprime w h_dvd
+    (.mul_right (Coprime.pow_right _ (coprime_self_add_right.mpr (coprime_one_right s))) h_card)
 
 /-- Existence of PEL data. Let `d % 4 = 3`, let the CM field `E ⊇ QuadField d = ℚ(√-d)` satisfy
 `HasEnoughRootsOfUnity E 5040`, let `n ≠ 0`, `σ` an embedding `E →+* ℂ`, `B` a finite set of places.

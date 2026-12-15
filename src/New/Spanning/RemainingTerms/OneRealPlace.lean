@@ -192,10 +192,6 @@ lemma RealPlace.conjTranspose_realFrameGram_mulVec {γ : 𝔰.G₁} {x x' : Fin 
     simp only [h_shared, form_frameCols_mulVec, neg_inj, Complex.ofReal_inj] at h_form
     exact (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 h_form.symm
 
-/-- An element `y` preserves the form `J₁`, so `J₁ y = (y⁻¹)ᴴ J₁`. -/
-lemma RealPlace.J₁_mul_coe (y : 𝔰.G₁) : 𝔰.J₁ * y.val.val = y⁻¹.val.valᴴ * 𝔰.J₁ := by
-  simpa using U.form_mul_inv_eq y⁻¹
-
 /-- The columns of `(1 - J₁) * frameCols` lie in the `-1` eigenspace of `J₁`, that is `J₁ * ((1 -
 J₁) * frameCols) = -((1 - J₁) * frameCols)`. -/
 lemma RealPlace.J₁_mul_one_sub_J₁_mul :
@@ -246,20 +242,17 @@ lemma RealPlace.eq_mul_of_J₁_mul_eq_neg {m : Type} {y : 𝔰.G₁} {ω : Matri
   let F : Matrix 𝔰.BesselIndex (Fin 𝔰.n) ℂ := (1 - 𝔰.J₁) * 𝔰.frameCols
   obtain ⟨a, ha⟩ : ∃ a : Matrix (Fin 𝔰.n) m ℂ, y⁻¹.val.val * ω = F * a :=
     exists_eq_one_sub_J₁_mul hω
-  obtain rfl : ω = y.val.val * (F * a) := by
-    rwa [InvMemClass.coe_inv, Matrix.coe_units_inv, inv_mul_eq_iff_eq_mul_of_invertible] at ha
   let M : 𝔰.FrameMatrix := Fᴴ * y⁻¹.val.val * 𝔰.frameCols
   have hM_det : IsUnit Mᴴ.det := by
     rw [det_conjTranspose]
     exact (norm_pos_iff.1 (frameVolume_pos y)).isUnit.star
-  have h_products : 𝔰.frameColsᴴ * 𝔰.J₁ * (y.val.val * (F * a)) = -(Mᴴ * a) := by
-    have hF : 𝔰.J₁ * F = -F := J₁_mul_one_sub_J₁_mul
-    rw [Matrix.mul_assoc, ← Matrix.mul_assoc 𝔰.J₁, J₁_mul_coe, Matrix.mul_assoc,
-      ← Matrix.mul_assoc 𝔰.J₁, hF]
+  have h_products : 𝔰.frameColsᴴ * 𝔰.J₁ * ω = -(Mᴴ * a) := by
+    rw [← U.gram_invariant y⁻¹, Matrix.mul_assoc, hω, ha]
     simp [M, Matrix.mul_assoc]
   rw [h_products, J₁_mul_frameLeftInverse_conjTranspose, Matrix.neg_mul, Matrix.mul_neg,
     neg_neg, Matrix.mul_assoc _ Mᴴ⁻¹, nonsing_inv_mul_cancel_left _ _ hM_det,
     Matrix.mul_assoc y.val.val]
+  rwa [InvMemClass.coe_inv, Matrix.coe_units_inv, inv_mul_eq_iff_eq_mul_of_invertible] at ha
 
 /-- Let the columns of `inclMatrix ℂ e` be the basis vectors at the indices `e l`, and let `pᴴ`
 be a left inverse of this matrix. Suppose that for each other index `b` the matrix `N` maps a

@@ -113,14 +113,13 @@ lemma IsShort.sub_translate {B : ℝ} {k : Gf E n} {φ : AlgForm n κ e} (hφ : 
     change weylNormSq (σ ∘ (φ.val g - φ.val (g * k))) ≤ 4 * B
     linarith [h_norm σ g, h_norm σ (g * k), weylNormSq_nonneg (σ ∘ (φ.val g + φ.val (g * k)))]
 
-omit [DecidableEq n] in
 /-- Let y be an array over ℂ_p with entries of absolute value at most 1. The evaluation vector
 `New.weylEval` at y has norm at most 1: its coordinates are the values at y of the products of
 minors `New.nablaBasis`, which are polynomials with integer coefficients. -/
-lemma norm_weylEval_le_one_of_integral {p : ℕ} [Fact p.Prime]
-    {y : (Σ _ : InfinitePlace E, n) × ℕ → ℂ_[p]}
-    (hy : ∀ x : (Σ _ : InfinitePlace E, n) × ℕ, ‖y x‖ ≤ 1) :
-    ‖weylEval (fun _ : InfinitePlace E ↦ n) κ y‖ ≤ 1 := by
+lemma norm_weylEval_le_one_of_integral {Φ n : Type} [Fintype Φ] [DecidableEq Φ] [Fintype n]
+    {κ : Φ → ℕ → ℕ} {p : ℕ} [Fact p.Prime] {y : (Σ _ : Φ, n) × ℕ → ℂ_[p]}
+    (hy : ∀ x : (Σ _ : Φ, n) × ℕ, ‖y x‖ ≤ 1) :
+    ‖weylEval (fun _ : Φ ↦ n) κ y‖ ≤ 1 := by
   refine (pi_norm_le_iff_of_nonneg zero_le_one).2 fun i ↦ ?_
   rw [weylEval, ← map_nablaBasis (Int.castRingHom ℂ_[p]), eval_map]
   change eval₂ (Int.castRingHom ℂ_[p]) y (nablaBasis ℤ (fun _ ↦ n) κ i) ∈
@@ -131,10 +130,12 @@ lemma norm_weylEval_le_one_of_integral {p : ℕ} [Fact p.Prime]
 of the powers `(det G_τ) ^ e_τ` times the Schur matrix of `G Z`. The Schur matrix `schur κ z` is the
 map that a family `z` of matrices induces on the Weyl module of the diagram with `κ τ h` columns
 of height `h` at `τ`. -/
-lemma weylRep_mul_weylRep_zero {R : Type} [CommRing R] (G Z : InfinitePlace E → GL n R) :
+lemma weylRep_mul_weylRep_zero {Φ n : Type} [Fintype Φ] [DecidableEq Φ] [Fintype n]
+    [DecidableEq n] {κ : Φ → ℕ → ℕ} {e : Φ → ℤ} {R : Type} [CommRing R]
+    (G Z : Φ → GL n R) :
     weylRep κ e G * weylRep κ 0 Z =
-      (∏ τ : InfinitePlace E, (G τ).det ^ e τ) •
-        schur κ (fun τ : InfinitePlace E ↦ (G τ).val * (Z τ).val) := by
+      (∏ τ : Φ, (G τ).det ^ e τ) •
+        schur κ (fun τ : Φ ↦ (G τ).val * (Z τ).val) := by
   simp [weylRep]
 
 /-- Let g lie in G_f = `Gf E n`, the unitary group of rank n over the finite adeles of the CM field
@@ -200,37 +201,37 @@ lemma norm_weylRep_mulVec_det_smul_weylEval_le_one {p : ℕ} [Fact p.Prime] [Pad
       rw [norm_smul, norm_prod]
     _ ≤ 1 := (mul_le_of_le_one_left (norm_nonneg _) h_prod).trans h_schur
 
-/-- Consider the Weyl module whose Young diagram at the infinite place τ of E has κ τ h columns of
-height h. A family Y₀ of invertible matrices indexed by the infinite places acts on it by
+/-- Let Φ be a finite type of cardinality f. At each index τ the Young diagram has κ τ h columns
+of height h. A family Y₀ of invertible matrices indexed by Φ acts on the Weyl module by
 `New.weylRep` κ 0 Y₀.
 
 Let R be at least the rank n, let the complex matrices of the families Y₀ and Y have entries of
 absolute value at most R, and let y have entries of absolute value at most 1. Let M be at least n·f
-plus the number of boxes of κ in columns of height below n (`New.boxes`), where f is the number of
-infinite places, and let R^(6M) ≤ B. Then ∏_τ det Y_τ times the image under Y₀ of the evaluation
-vector at y has squared norm at most B. -/
-lemma weylNormSq_det_smul_weylRep_mulVec_weylEval_le [Nonempty n] {R B : ℝ} {M : ℕ}
+plus the number of boxes of κ in columns of height below n (`New.boxes`), and let R^(6M) ≤ B. Then
+∏_τ det Y_τ times the image under Y₀ of the evaluation vector at y has squared norm at most B. -/
+lemma weylNormSq_det_smul_weylRep_mulVec_weylEval_le {Φ : Type} [Fintype Φ] [DecidableEq Φ]
+    {κ : Φ → ℕ → ℕ} [Nonempty n] {R B : ℝ} {M : ℕ}
     (hn_le : Fintype.card n ≤ R)
-    (hM : Fintype.card n * Fintype.card (InfinitePlace E) + boxes κ (Fintype.card n) ≤ M)
-    (hB : R ^ (6 * M) ≤ B) {Y₀ Y : InfinitePlace E → GL n ℂ}
-    (hY₀ : ∀ (τ : InfinitePlace E) (i j : n), ‖(Y₀ τ).val i j‖ ≤ R)
-    (hY : ∀ (τ : InfinitePlace E) (i j : n), ‖(Y τ).val i j‖ ≤ R)
-    {y : ((_ : InfinitePlace E) × n) × ℕ → ℂ}
-    (hy : ∀ x : ((_ : InfinitePlace E) × n) × ℕ, ‖y x‖ ≤ 1) :
-    weylNormSq (((∏ τ : InfinitePlace E, (Y τ).det) • weylRep κ 0 Y₀) *ᵥ
-      weylEval (fun _ : InfinitePlace E ↦ n) κ y) ≤ B := by
+    (hM : Fintype.card n * Fintype.card Φ + boxes κ (Fintype.card n) ≤ M)
+    (hB : R ^ (6 * M) ≤ B) {Y₀ Y : Φ → GL n ℂ}
+    (hY₀ : ∀ (τ : Φ) (i j : n), ‖(Y₀ τ).val i j‖ ≤ R)
+    (hY : ∀ (τ : Φ) (i j : n), ‖(Y τ).val i j‖ ≤ R)
+    {y : ((_ : Φ) × n) × ℕ → ℂ}
+    (hy : ∀ x : ((_ : Φ) × n) × ℕ, ‖y x‖ ≤ 1) :
+    weylNormSq (((∏ τ : Φ, (Y τ).det) • weylRep κ 0 Y₀) *ᵥ
+      weylEval (fun _ : Φ ↦ n) κ y) ≤ B := by
   -- The evaluation vector at `y` is `schur κ` of the square frame of `y` applied to a unit vector,
   -- so the action of `Y₀` gives `schur κ z` of that unit vector.
   have one_le : 1 ≤ R := (Nat.one_le_cast.2 Fintype.card_pos).trans hn_le
-  let z (τ : InfinitePlace E) : Matrix n n ℂ :=
-    (Y₀ τ).val * GL.squarePart (GL.rowEquivFin fun _ : InfinitePlace E ↦ n) y τ
+  let z (τ : Φ) : Matrix n n ℂ :=
+    (Y₀ τ).val * GL.squarePart (GL.rowEquivFin fun _ : Φ ↦ n) y τ
   let u : WeylIndex n κ → ℂ := weylEval _ κ (permArray fun τ a ↦ GL.rowEquivFin (fun _ ↦ n) τ a)
-  have h_ev : weylRep κ 0 Y₀ *ᵥ weylEval (fun _ : InfinitePlace E ↦ n) κ y = schur κ z *ᵥ u := by
+  have h_ev : weylRep κ 0 Y₀ *ᵥ weylEval (fun _ : Φ ↦ n) κ y = schur κ z *ᵥ u := by
     simp [weylRep, z, u, ← GL.schur_squarePart_mulVec (GL.rowEquivFin _) y]
   -- `schur κ z` multiplies the squared norm by at most `∏ ρ τ i ^ λ(τ, i)`, where `∑ i, ρ τ i` is
   -- at most the sum of the squared entries of `z τ`, each at most `(n R)²`.
   obtain ⟨ρ, hρ, schur_le⟩ := weylNormSq_schur_le (κ := κ) .refl z
-  have ρ_le (τ : InfinitePlace E) (i : Fin (card n)) : ρ τ i ≤ R ^ 6 :=
+  have ρ_le (τ : Φ) (i : Fin (card n)) : ρ τ i ≤ R ^ 6 :=
     calc (ρ τ i : ℝ) ≤ ∑ a, ∑ b, ‖z τ a b‖ ^ 2 :=
         (NNReal.coe_mono (single_le_sum_of_canonicallyOrdered (by simp))).trans (hρ τ)
       _ ≤ ∑ _ : n, ∑ _ : n, (∑ _ : n, R * 1) ^ 2 := by
@@ -239,10 +240,10 @@ lemma weylNormSq_det_smul_weylRep_mulVec_weylEval_le [Nonempty n] {R B : ℝ} {M
       _ = card n ^ 4 * R ^ 2 := by simp [field]
       _ ≤ R ^ 6 := by grw [hn_le, ← pow_add]
   -- `|det Y| ≤ ‖Y‖ ^ n ≤ (n² R) ^ n ≤ (R ^ 3) ^ n`.
-  have det_le (τ : InfinitePlace E) : ‖(Y τ).val.det‖ ^ 2 ≤ (R ^ 6) ^ card n := by
+  have det_le (τ : Φ) : ‖(Y τ).val.det‖ ^ 2 ≤ (R ^ 6) ^ card n := by
     grw [Matrix.norm_det_le_l2_opNorm_pow, l2_opNorm_le_of_apply (hY τ), ← sq, hn_le]
     exact le_of_eq (by ring)
-  have h_dets : ‖∏ τ, (Y τ).val.det‖ ^ 2 ≤ (R ^ 6) ^ (card n * card (InfinitePlace E)) := by
+  have h_dets : ‖∏ τ, (Y τ).val.det‖ ^ 2 ≤ (R ^ 6) ^ (card n * card Φ) := by
     simpa [← pow_mul, ← prod_pow, mul_assoc] using
       prod_le_prod₀ (s := univ) (by simp) fun τ _ ↦ det_le τ
   -- The exponents λ(τ, i) add up to the number of boxes.
@@ -254,7 +255,7 @@ lemma weylNormSq_det_smul_weylRep_mulVec_weylEval_le [Nonempty n] {R B : ℝ} {M
     exact ρ_le _ _
   rw [smul_mulVec, h_ev, Units.smul_def, weylNormSq_smul, Units.coe_prod]
   calc
-    _ ≤ (R ^ 6) ^ (card n * card (InfinitePlace E)) * (R ^ 6) ^ boxes κ (card n) :=
+    _ ≤ (R ^ 6) ^ (card n * card Φ) * (R ^ 6) ^ boxes κ (card n) :=
       mul_le_mul h_dets h_schur (weylNormSq_nonneg _) (by positivity)
     _ ≤ R ^ (6 * M) := by grw [← pow_add, ← pow_mul, hM]
     _ ≤ B := hB

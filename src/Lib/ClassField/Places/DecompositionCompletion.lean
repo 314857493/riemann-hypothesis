@@ -276,10 +276,9 @@ lemma exists_inducesPlace [NumberField K] {ι : Ω →+* PadicAlgCl p} {A : Valu
     exists_galois_restrict Γ (U : Subgroup (Gp p)) ι hU_fixes
   have h_dec (g : (U : Subgroup (Gp p))) : f g ∈ decompGroup Γ ((intQpBar p).comap ι) :=
     decompGroup.map hf (isLocalGalois_padic.mem_decompGroup (g : Gp p))
-  have h_inj (g g' : (U : Subgroup (Gp p))) (h_eq : f g = f g') : g = g' :=
-    injective_of_emb_smul_eq Γ ι hf h_eq
+  have h_inj : Function.Injective f := injective_of_emb_smul_eq Γ ι hf
   have h_bij : Function.Bijective (f.codRestrict _ h_dec) := by
-    refine ⟨fun g g' h_eq ↦ h_inj g g' (congrArg Subtype.val h_eq), fun σ ↦ ?_⟩
+    refine ⟨h_inj.codRestrict h_dec, fun σ ↦ ?_⟩
     obtain ⟨g, hg⟩ := MonoidHom.mem_range.mp (mem_range_of_mem_decompGroup K Γ ι U
       (fun _ h ↦ (fixedFieldOf_fixingSubgroup (Γ := Gp p) (adjoin ℚ_[p] (range k))).le h)
       hf_cont hf σ.prop)

@@ -59,6 +59,15 @@ section
 
 omit [HasEnoughRootsOfUnity E 5040]
 
+/-- The matrix `S.classCoord c`, which passes to the coordinates of the lattice of `c`, intertwines
+the rational matrix `δ` with `S.translateByClassReps c c δ`. -/
+lemma translateByClassReps_mul_classCoord {c : S.Classes} (δ : S.G E) :
+    (S.translateByClassReps c c δ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E)) * S.classCoord c =
+      S.classCoord c * finAdeleMatrix (δ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) := by
+  rw [coe_translateByClassReps, classCoord, Units.val_mul, Units.val_mul, Matrix.mul_assoc,
+    Units.mul_inv, Matrix.mul_one]
+  rfl
+
 /-- Let `n = S.classCoord c * finAdeleMatrix t * w` be the coordinates of the adelic combinations
 `t w` of rational vectors in the basis of the lattice of the class `c`. Let
 `k = S.translateByClassReps c c' γ` be the matrix of `γ` in the bases of the lattices of `c` and
@@ -354,9 +363,7 @@ lemma submoduleIndex_termLattice (V : Submodule E (𝔰.κ → E)) :
           (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram
             (S.translateByClassReps c c' γ)))ᴴ) := by
   rw [termLattice, classLatticeX₀, submoduleIndex_inf_comap _ (saturatedLattice_le _ V),
-    sublatticeIndex, saturatedLattice, colLattice, colLattice, colLattice, ← Submodule.map_comp,
-    ← Matrix.mul_assoc _ (S.classCoordX₀ c), mulVecLin_mul _ (sublatticeBasis _ V).val]
-  rfl
+    sublatticeIndex, saturatedLattice, ← colLattice_mul, Matrix.mul_assoc _ (S.classCoordX₀ c)]
 
 omit [HasEnoughRootsOfUnity E 5040] in
 /-- Let the columns of `m` be pairs of vectors of `X₀ ⊕ E z` on which both `z`-forms, the products
@@ -419,21 +426,18 @@ private lemma HasLevelLifts.colLattice_le_termLattice {c : S.Classes} {γ : S.G 
     simp [← Matrix.mul_assoc, ← Matrix.map_mul, hm_forms]
   have h_products : (isotropicRows (T.frameGram k))ᴴ * -n.toRows₁ = Y * n.toRows₂.toRows₁ :=
     isotropicRows_conjTranspose_mul_eq hn_orth hn_forms
-  refine le_inf (colLattice_le_preimageLattice_iff.mpr h_int) (colLattice_le fun i ↦ ?_)
-  change (Y * S.classCoordX₀ c) *ᵥ (finAdeleMatrix m.toRows₁.toRows₁ * a.val).col i ∈
-    S.ideleM • colLattice (Ô E) (isotropicRows (T.frameGram k))ᴴ
-  rw [← Matrix.col_mul_eq_mulVec_col, Matrix.mul_assoc]
-  change (Y * X).col i ∈ S.ideleM • colLattice (Ô E) (isotropicRows (T.frameGram k))ᴴ
-  let u : Fin 𝔰.ϱ → 𝔸f E := -(S.ideleM⁻¹ • n.toRows₁.col i)
-  have hu_mem : (isotropicRows (T.frameGram k))ᴴ *ᵥ u ∈ colLattice (Ô E)
-    (isotropicRows (T.frameGram k))ᴴ :=
-    ⟨u, fun b ↦ hn_level.neg b i, rfl⟩
-  have h_col : S.ideleM • ((isotropicRows (T.frameGram k))ᴴ *ᵥ u) =
-      ((isotropicRows (T.frameGram k))ᴴ * -n.toRows₁).col i := by
-    rw [← mulVec_smul, smul_neg, smul_inv_smul]
-    rfl
+  refine le_inf (colLattice_le_preimageLattice_iff.mpr h_int) (Submodule.map_le_iff_le_comap.mp ?_)
+  rw [← colLattice_mul, Matrix.mul_assoc _ (S.classCoordX₀ c)]
+  change colLattice (Ô E) (Y * X) ≤ S.ideleM • colLattice (Ô E) (isotropicRows (T.frameGram k))ᴴ
+  let u : Matrix (Fin 𝔰.ϱ) (Fin r) (𝔸f E) := -(S.ideleM⁻¹ • n.toRows₁)
+  have hu_mem (i : Fin r) : (isotropicRows (T.frameGram k))ᴴ *ᵥ u.col i ∈
+      colLattice (Ô E) (isotropicRows (T.frameGram k))ᴴ :=
+    ⟨u.col i, fun b ↦ hn_level.neg b i, rfl⟩
+  have h_col : S.ideleM • ((isotropicRows (T.frameGram k))ᴴ * u) =
+      (isotropicRows (T.frameGram k))ᴴ * -n.toRows₁ := by
+    rw [← Matrix.mul_smul, smul_neg, smul_inv_smul]
   rw [← h_middle, ← h_products, ← h_col]
-  exact smul_mem_pointwise_smul _ _ _ hu_mem
+  exact colLattice_le fun i ↦ smul_mem_pointwise_smul _ _ _ (hu_mem i)
 
 /-- If the columns of `(finAdeleMatrix p) * a` lie in `S.termLattice c c' γ` and `p` has full rank
 `r` with nonsingular Gram matrix `pᴴ * p`, then `L = saturatedLattice (S.gram_classCoordX₀ c)
@@ -749,10 +753,8 @@ lemma HasIntegralLifts.isIntMatrix_linkForm {c c' : S.Classes} {s : S.ResidueGL}
         nᴴ * J * (S.classCoord c * finAdeleMatrix y * u') := by
     rw [← classCoord_gram c, hn]
     simp only [J, conjTranspose_mul, Matrix.mul_assoc]
-  have h_conj : S.classCoord c * finAdeleMatrix δ = k * S.classCoord c := by
-    have hk_eq : k = S.classCoord c * finAdeleMatrix δ * (classBasis c).val :=
-      congrArg Units.val (coe_translateByClassReps c c (γ * γ'⁻¹))
-    rw [hk_eq, classCoord, Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one]
+  have h_conj : S.classCoord c * finAdeleMatrix δ = k * S.classCoord c :=
+    (translateByClassReps_mul_classCoord (c := c) (γ * γ'⁻¹)).symm
   have h_move : S.classCoord c * finAdeleMatrix (δ * t') * u' = k * n' := by
     rw [finAdeleMatrix, Matrix.map_mul, ← Matrix.mul_assoc, h_conj, hn']
     simp only [Matrix.mul_assoc]

@@ -247,7 +247,7 @@ The prime number theorem in this table is known (Montgomery and Vaughan, Multipl
 | Fitting ideals: one inclusion of base change (fixed generators) | `Lib/General/Algebra/FittingIdealsAndLengths` |  | Stacks Project, Tag 07ZA |
 | The Gauss norm equals the supremum norm on the unit polydisc over an algebraically closed valued field | `Lib/General/Algebra/SeriesBounds` |  | Bosch, Güntzer and Remmert, *Non-Archimedean Analysis* |
 | The integrality of the `p`-adic exponential and logarithm on series of large enough valuation, and of the binomial series with exponent in `ℤ_p` | `Lib/General/Algebra/SeriesBounds` |  |  |
-| Extension of embeddings of countable rings into ℂ | `Lib/General/Algebra/ComplexEmbeddings` |  | Steinitz's theorem |
+| Extension of embeddings of countable rings into ℂ | `Lib/General/Algebra/ComplexEmbeddings` |  |  |
 | The complex Gaussian integral | `Lib/General/Analysis/GaussianIntegral` |  |  |
 | Stone–Weierstrass for monoids of functions; Fourier inversion on compact quotients; Fourier decay | `Lib/General/Analysis/FourierTransforms` |  |  |
 | An upper bound for Hua's determinant integral | `Lib/General/Analysis/HolomorphicIntegrals` |  | Hua, Harmonic Analysis of Functions of Several Complex Variables in the Classical Domains, AMS 1963 |

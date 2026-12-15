@@ -171,13 +171,12 @@ lemma New.Exchange.realPairWeil_rotation_polyVector {τ : InfinitePlace E} {N : 
       simp +contextual [funext_iff, posProj, r_supp, mulVec]
     simp [hc, principalMinor_eq_det, ← posProj.eq_1, mul_vecMulVec, proj_r]
   have neg_det : principalMinor c.val.val (s · = -1) = η⁻¹ := by
-    have neg_r : (diagonal fun k : n ↦ if s k = -1 then (1 : ℂ) else 0) *ᵥ star r = star r :=
-      funext fun k ↦ by simpa [mulVec_diagonal, eq_comm (a := (0 : ℂ))] using r_supp k
-    -- a rank one update of the identity
-    have c_det : (1 + (conj η - 1) • vecMulVec (star r) r).det = η⁻¹ := by
-      rw [TauCeti.det_one_add_smul_vecMulVec]
+    -- The complementary minor is the full determinant since the positive minor is one.
+    have c_det : c.val.val.det = η⁻¹ := by
+      rw [hc, TauCeti.det_one_add_smul_vecMulVec]
       simp [r_unit, eq_inv_of_mul_eq_one_right hη]
-    simp [hc, principalMinor_eq_det, mul_vecMulVec, neg_r, c_det]
+    simpa [Int.units_ne_iff_eq_neg, pos_det, c_det] using
+      U.principalMinor_compl (p := (s · = 1)) c
   rw [realPairWeil_polyVector (hx := by simp) (hy := mulSingle_mem_blockDiagAlg τ c_mem),
     Fintype.prod_eq_single τ fun w hw ↦ by simp [hw]]
   congr 1

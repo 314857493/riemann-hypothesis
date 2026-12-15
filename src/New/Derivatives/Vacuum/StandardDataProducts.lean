@@ -331,7 +331,7 @@ lemma exists_intVacuum_eq_sum_of_isThetaFunction [V.IsStd] {b : ℕ} (hb : p.Cop
       using congrArg V.θ h_inversion
   -- The values of the integral vacuum are integral and `M` is a power of `b`, prime to `p`.
   have h_coeff (i : Y) : ‖ιₚ (M⁻¹ * intVacuum V (finVec (finiteImage (pt i))))‖ ≤ 1 := by
-    simpa [hM, hb.norm_natCast_eq_one] using norm_intVacuum_le_one
+    simpa [hM, hb.norm_natCast_eq_one] using isIntegralValued_intVacuum p (finiteImage (pt i))
   let a (i : Y) : embValRing := ⟨M⁻¹ * intVacuum V (finVec (finiteImage (pt i))), h_coeff i⟩
   have h_vacuum : intVacuum V = ∑ i : Y, a i •
       ∑ j : Γ, V.finHeisenbergOp (finiteImage (period j))
@@ -372,7 +372,7 @@ lemma exists_isVacuumExpansion {P : Parameters} {s : ℕ} {n : Type} (p : ℕ) [
         (fun _ : I × n ↦ P.cmCurve.monomialSection (1, 0, 0)) F ∧
       IsThetaFunction ((b : P.E s) • idealLattice (P.E s) n) (entireTheta F) := by
     obtain ⟨F, hF, -, h_periods⟩ := exists_isResolutionProduct_of_isTightFrame V b
-      (mul_ne_zero hb_ne hb_ne) hb_norm hw (fun _ ↦ (1, 0, 0)) (by simp)
+      hb_norm hw (fun _ ↦ (1, 0, 0)) (by simp)
       cmPeriod_mem_cmCurve_lattice (by simpa [hb_ne] using P.cmCurve_area)
     exact ⟨F, hF, by simpa using h_periods⟩
   have hF_value : V.θ F = 1 := by

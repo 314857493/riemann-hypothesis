@@ -410,7 +410,7 @@ lemma exists_isInertiaSpectrum_chosenPlace (m : Type) [Fintype m] [DecidableEq m
   · -- duality carries the relation to the conjugate place
     have h_above : O.chosenPlace i ∈ placesAboveM D := ⟨l, hv⟩
     obtain ⟨h_fin, -⟩ := hR.local_conditions _ (by
-      simp only [Set.mem_sdiff, Set.mem_union, h_above, or_true, not_true_eq_false, and_false,
+      simp only [Set.mem_sdiff, mem_placesAboveEllM, h_above, or_true, not_true_eq_false, and_false,
         not_false_eq_true]) hA
     obtain ⟨-, -, h_dual⟩ := isFiniteTypeAt_and_hasJumpsAt_of_conjPlace hR.toIsConjSelfDual
       (A := conjPlace A) (by simpa only [conjPlace_conjPlace] using h_fin)
@@ -730,7 +730,7 @@ then no place `w` of `ϑ.Q` or of its conjugate divides `ℓ`, that is, `ℓ ∉
 lemma natCast_notMem_of_mem_conjClosure (hQ : IsAuxiliary (badPlaces D ℓ) ϑ.Q) {w : FinPlace D.E}
     (hwQ : w ∈ Set.conjClosure ϑ.Q) : (ℓ : 𝓞 D.E) ∉ w.asIdeal := by
   have h_bad {v : FinPlace D.E} (hv : v ∈ placesDividing D.E ℓ) : v ∉ ϑ.Q :=
-    fun hvQ ↦ (hQ v hvQ).1 (placesDividing_union_subset_badPlaces D ℓ (.inl hv))
+    fun hvQ ↦ (hQ v hvQ).1 (placesAboveEllM_subset_badPlaces D ℓ (.inl hv))
   exact fun hw ↦ hwQ.elim (h_bad hw) (h_bad (star_mem_placesDividing.2 hw))
 
 /-- In a lift setting `hc` for `O` and `ϑ`, the characters `O.tamePart` and `ϑ.tamePart` agree at a

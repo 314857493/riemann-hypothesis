@@ -200,17 +200,17 @@ lemma lintegral_classCutoff_mul_sq_le [HasEnoughRootsOfUnity E 5040] [S.IsAdmiss
     _ = _ := by rw [card_pi, Nat.cast_prod]
 
 /-- Let `𝔰.G₁` be the complex unitary group of the shape `𝔰`. Let `f` be measurable on the product
-of its copies at the infinite places of the CM field `E`. The integral of `f` is an iterated
+of its copies indexed by a finite type of places `ι`. The integral of `f` is an iterated
 integral. The inner one runs over the orbit of `a` under `besselU0`, the unipotent elements that fix
 the frame vectors e₁, …, e_ϱ, z, with the measure `𝔰.besselHaar₀` at each place. The outer one runs
 over `a`, with `orbitMeasure 𝔰.besselHaar₀ volume` at each place: `volume` weighted by a cutoff, a
 function with integral one over each orbit. -/
 lemma lintegral_eq_lintegral_orbit
-    {f : (NumberField.InfinitePlace E → 𝔰.G₁) → ENNReal} (hf : Measurable f) :
-    ∫⁻ y : NumberField.InfinitePlace E → 𝔰.G₁, f y =
-      ∫⁻ a : NumberField.InfinitePlace E → 𝔰.G₁,
-          ∫⁻ u : NumberField.InfinitePlace E → (𝔰.middleGram (1 : ℂ)).besselU0,
-            f ((fun v : NumberField.InfinitePlace E ↦ (u v : 𝔰.G₁)) * a) ∂Measure.pi
+    {ι : Type} [Fintype ι] {𝔰 : Shape} {f : (ι → 𝔰.G₁) → ENNReal} (hf : Measurable f) :
+    ∫⁻ y : ι → 𝔰.G₁, f y =
+      ∫⁻ a : ι → 𝔰.G₁,
+          ∫⁻ u : ι → (𝔰.middleGram (1 : ℂ)).besselU0,
+            f ((fun v : ι ↦ (u v : 𝔰.G₁)) * a) ∂Measure.pi
               fun _ ↦ 𝔰.besselHaar₀
         ∂Measure.pi fun _ ↦ orbitMeasure 𝔰.besselHaar₀ volume := by
   rw [← (measurePreserving_pi_orbitMeasure 𝔰.besselHaar₀).lintegral_comp hf,

@@ -311,7 +311,7 @@ namespace KummerChart
 lemma thetaPhiInv_phi_pow [GroupOverGp p] (a : ℕ) (r : Ainf) :
     thetaPhiInv a (FrobGroup.φ ^ a • r) = theta r := by
   induction a with
-  | zero => simp [thetaPhiInv]
+  | zero => simp [thetaPhiInv_zero]
   | succ a ih => simp [pow_succ', mul_smul, phi_smul_ainf, ih]
 
 variable {Γ} [k : KummerChart Γ]

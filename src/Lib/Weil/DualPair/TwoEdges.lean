@@ -202,15 +202,25 @@ lemma arrowProduct_twistedPairWeil (g' : G E ε') (g'' : G E ε'') :
     arrowProduct (twistedPairWeil (rankTwist a) (g, g') f)
         (twistedPairWeil (rankTwist b) (g', g'') f') =
       tripleWeil a b (g, g', g'') (arrowProduct f f') := by
-  -- `flipCoords_map_omega` moves the first action through the flip; `omega_boxProd` joins the two
-  -- Weil actions.
-  simp [pairWeil, flipCoords_map_omega, arrowProduct, ← mul_smul, tripleWeil]
-  rw [omega_boxProd (g₁ := .onHom (g', g.neg)) (g₂ := .onHom (g', g''))]
-  · -- The scalars on the two sides are the same product of character values.
-    module
-  · -- The matrix of `(g', g.neg ⊕ g'')` on `Hom(V', V⁻ ⊕ V'')` is block diagonal.
+  -- The matrix of `(g', g.neg ⊕ g'')` on `Hom(V', V⁻ ⊕ V'')` is block diagonal, so `omega_boxProd`
+  -- joins the two Weil actions; `flipCoords_map_omega` moves the first action through the flip.
+  have h_blocks :
+      (G.onHom (g', G.sum (g.neg, g''))).adeleMatrix.submatrix
+          (Equiv.sumProdDistrib ι ι'' ι').symm (Equiv.sumProdDistrib ι ι'' ι').symm =
+        fromBlocks (G.onHom (g', g.neg)).adeleMatrix 0 0 (G.onHom (g', g'')).adeleMatrix := by
     ext i j : 1
     rcases i with i | i <;> rcases j with j | j <;> simp
+  have h_box :
+      (V'.hom (flipSum V V'')).ω (G.onHom (g', G.sum (g.neg, g''))) (arrowProduct f f') =
+        (V'.hom (flipSum V V'')).boxProd (homSigns_sum_target signs_comp_refl) (V₂ := V'.hom V'')
+          ((V'.hom (flipSpace V)).ω (G.onHom (g', g.neg))
+            ((flipCoords star_normNegOne_mul_self rfl).map (V₁ := V.hom V') f))
+          ((V'.hom V'').ω (G.onHom (g', g'')) f') :=
+    omega_boxProd (homSigns_sum_target signs_comp_refl) h_blocks _ _
+  rw [tripleWeil, _root_.smul_apply, h_box]
+  simp [pairWeil, flipCoords_map_omega, arrowProduct, ← mul_smul]
+  -- The scalars on the two sides are the same product of character values.
+  module
 
 /-! ### The joining map on finite parts -/
 

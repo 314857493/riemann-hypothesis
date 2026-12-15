@@ -547,15 +547,6 @@ lemma exists_sub_one_mul_eq_isotropicFramePair_mul_add {r : ℕ} {p : Matrix �
   rw [← Matrix.mul_assoc, hw, Matrix.mul_assoc _ y, Matrix.mul_assoc _ b, ← Matrix.mul_add, h_one,
     Matrix.mul_one]
 
-/-- The matrix `S.classCoord c`, which passes to the coordinates of the lattice of `c`, intertwines
-the rational matrix `δ` with `S.translateByClassReps c c δ`. -/
-lemma translateByClassReps_mul_classCoord (δ : S.G E) :
-    (S.translateByClassReps c c δ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E)) * S.classCoord c =
-      S.classCoord c * finAdeleMatrix (δ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) := by
-  rw [coe_translateByClassReps, classCoord, Units.val_mul, Units.val_mul, Matrix.mul_assoc,
-    Units.mul_inv, Matrix.mul_one]
-  rfl
-
 /-- Let `y` be orthogonal to the frame of `γ` for the split Gram matrix. Then `m y`, with
 `m = S.translateByClassReps c c (γ' * γ⁻¹)`, is orthogonal to the frame of `γ'`, since `m` is an
 isometry that takes the frame of `γ` to that of `γ'`. -/

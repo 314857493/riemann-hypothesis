@@ -1,9 +1,6 @@
 module
 
 public import Mathlib.Analysis.CStarAlgebra.ContinuousMap
-import Mathlib.RingTheory.Coalgebra.IsFrobenius
-import Mathlib.RingTheory.HopfAlgebra.Basic
-import Mathlib.RingTheory.PiTensorProduct
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Dilation
 import TauCeti.MeasureTheory.Group.Convolution.IdempotentKernel.Vanishing
 public import Lib.Adelic.Reduction.FirstMinimumShortBases

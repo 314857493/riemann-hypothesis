@@ -67,16 +67,6 @@ section DeterminantBound
 
 open Module Matrix Finset Real NormedField Submodule
 
-/-- For a square array `l p k` of elements of `ℚ̄_ℓ` there are coefficients `d p` of norm at most
-one such that, for every `k`, the combination `∑ p, l p k * d p` has norm at least `‖l k k‖`. -/
-lemma New.Selmer.exists_integral_combination_norm_ge {ℓ : ℕ} [ThePrime ℓ] {m : ℕ}
-    (l : Fin m → Fin m → PadicAlgCl ℓ) :
-    ∃ d : Fin m → PadicAlgCl ℓ, (∀ p : Fin m, ‖d p‖ ≤ 1) ∧
-      ∀ k : Fin m, ‖l k k‖ ≤ ‖∑ p : Fin m, l p k * d p‖ := by
-  obtain ⟨d, hd⟩ := valuation.exists_forall_map_le_map_sum_mul l
-  exact ⟨fun p ↦ d p, fun p ↦ (d p).property, fun k ↦ by
-    simpa [mul_comm] using NNReal.coe_mono (hd k k)⟩
-
 /-- Let `Good` be a set of operators on `Z` that contains every combination of `m` of its members
 with `ℓ`-adically integral coefficients. If for each `k` the operator that is diagonal in the basis
 `b` with eigenvalues `l k` lies in `Good`, then some operator in `Good`, diagonal in `b`, has
@@ -90,17 +80,25 @@ lemma New.Selmer.exists_diagonal_mem_norm_ge {ℓ : ℕ} [ThePrime ℓ] [PadicIs
     (l : Fin m → Fin m → ℂ) (h_good : ∀ k : Fin m, Matrix.toLin b b (diagonal (l k)) ∈ Good) :
     ∃ μ : Fin m → ℂ, Matrix.toLin b b (diagonal μ) ∈ Good ∧
       ∀ k : Fin m, ‖ιℓ (l k k)‖ ≤ ‖ιℓ (μ k)‖ := by
-  -- Take integral `d p` for which every `∑ p, l p k * d p` is as large as `l k k`. The operator
-  -- with these eigenvalues is the combination of the given ones with coefficients `d p`.
-  obtain ⟨d, hd_int, hd⟩ := exists_integral_combination_norm_ge fun p k ↦ ιℓ (l p k)
-  let μ := ∑ p : Fin m, ιℓ.symm (d p) • l p
-  let D := (Matrix.toLin b b).toLinearMap.comp (Matrix.diagonalLinearMap (Fin m) ℂ ℂ)
-  have h_sum : D μ = ∑ p : Fin m, ιℓ.symm (d p) • D (l p) := by
-    simp only [μ, map_sum, map_smul]
-  have hμ (k : Fin m) : ιℓ (μ k) = ∑ p : Fin m, ιℓ (l p k) * d p := by
-    simp only [μ, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, map_sum, map_mul,
-      RingEquiv.apply_symm_apply, mul_comm]
-  exact ⟨μ, h_sum ▸ h_comb (fun p ↦ D (l p)) d h_good hd_int, fun k ↦ (hμ k).symm ▸ hd k⟩
+  -- Pull back the `ℓ`-adic valuation along `ιℓ : ℂ ≃+* ℚ̄_ℓ` and apply Tau Ceti's diagonal theorem.
+  let v : Valuation ℂ NNReal := (valuation (K := PadicAlgCl ℓ)).comap ιℓ.toRingHom
+  let e : v.valuationSubring ≃+* (valuation (K := PadicAlgCl ℓ)).valuationSubring :=
+    { toFun x := ⟨ιℓ x.1, x.2⟩
+      invFun y := ⟨ιℓ.symm y.1, by
+        change valuation (ιℓ (ιℓ.symm y.1)) ≤ 1
+        rw [ιℓ.apply_symm_apply]; exact y.2⟩
+      left_inv x := Subtype.ext (ιℓ.symm_apply_apply x.1)
+      right_inv y := Subtype.ext (ιℓ.apply_symm_apply y.1)
+      map_mul' _ _ := Subtype.ext (map_mul ιℓ _ _)
+      map_add' _ _ := Subtype.ext (map_add ιℓ _ _) }
+  have : Infinite (IsLocalRing.ResidueField v.valuationSubring) :=
+    (IsLocalRing.ResidueField.mapEquiv e).toEquiv.infinite_iff.mpr inferInstance
+  obtain ⟨μ, hμ_good, hμ_le⟩ := v.exists_toLin_diagonal_mem_and_map_le b
+    (fun G c hG hc ↦ by
+      simpa [RingEquiv.symm_apply_apply] using
+        h_comb G (fun p ↦ ιℓ (c p)) hG (fun p ↦ by exact_mod_cast hc p))
+    l h_good
+  exact ⟨μ, hμ_good, fun k ↦ by exact_mod_cast hμ_le k⟩
 
 /-- Let `Λ` be an operator on a complex space `Z` of finite dimension `N`, and `ιℓ` the fixed
 isomorphism from `ℂ` to `ℚ̄_ℓ`. If `c * ιℓ μ` has norm at least `ε` for every eigenvalue `μ` of
@@ -476,8 +474,7 @@ lemma orthogonal_mem_invtSubmodule_heckePolyOnForms {P : Parameters} {D : Data P
   -- The adjoint of a Hecke operator at `w` is a Hecke operator at `star w`, and it preserves `Z`.
   rw [Module.End.mem_invtSubmodule_iff_forall_mem_of_mem]
   refine fun y hy ↦ (mem_orthogonal Z _).2 fun z hz ↦ ?_
-  have hS' : star w ∉ O.places.conjClosure := by
-    rwa [Set.mem_union, Set.mem_preimage, star_star, or_comm]
+  have hS' : star w ∉ O.places.conjClosure := star_notMem_conjClosure hS
   have h_adj : inner ℂ (O.heckePolyOnForms hw hS X y) z =
       inner ℂ y (O.heckePolyOnForms (star_injective.ne hw) hS' (star X) z) :=
     innerAt_heckePolyOnForms (.refl ℂ) y z hw hS X

@@ -224,8 +224,8 @@ lemma card_stdClasses_le_exp_mul_log {n : Type} [Fintype n] [DecidableEq n]
   -- then insert the principal-level index and class-number bounds and take logarithms.
   grw [card_le_card_of_surjective _ (surjective_doubleCoset_mk_mul _ (stdLevel D.E n) K),
     card_prod, ← index, ← relIndex, relIndex_le_of_le_left hK h_index_ne,
-    relIndex_principalLevel_le NeZero.out, Ideal.absNorm_span_natCast, RingOfIntegers.rank,
-    finrank_eq_two_mul_card_infinitePlace, card_stdClasses_le P.conductor_mem_differentIdeal,
+    relIndex_principalLevel_le NeZero.out, absNorm_span_natCast_eq_pow_numInfPlaces,
+    card_stdClasses_le P.conductor_mem_differentIdeal,
     shortBasisConst, hn, hn, ← le_exp_of_log_le] <;>
     simp only [← mul_assoc, cast_mul, cast_pow, ne_eq, ne, not_false_eq_true, log_mul,
       Real.log_pow, mul_add, mul_one, NeZero.pos]
@@ -276,15 +276,13 @@ private lemma allowedLoss_eq_tauceti (p : ℕ) :
   have h_small : p ∈ D.smallNonsplitPrimes ↔
       p.Prime ∧ p < D.natX₁ ∧ legendreSym P.d p ≠ 1 := by
     simp [smallNonsplitPrimes, x₁, D.exp_logX₁, chiK_eq_legendreSym, and_left_comm]
-  have h_level : (p = D.N ∧ p.Prime) ↔ p = D.N := by
-    constructor
-    · exact And.left
-    · rintro rfl
-      exact ⟨rfl, D.N_prime⟩
+  have h_level : (p = D.N ∧ p.Prime) ↔ p = D.N :=
+    and_iff_left_of_imp fun h ↦ h.symm ▸ D.N_prime
   have h_loss : D.loss p = TauCeti.OneSidedBound.primeLoss D.m D.f D.a D.natB p := by
-    rw [loss, TauCeti.OneSidedBound.primeLoss_def, ← D.exp_logB, log_exp]
-    by_cases h : D.m ∣ p - 1 ∨ D.m ∣ p + 1 <;>
-      simp [IsPlusMinusOneModLifts, h] <;> ring
+    rw [loss, TauCeti.OneSidedBound.primeLoss_def, ← D.exp_logB, log_exp,
+      apply_ite (Nat.cast : ℕ → ℝ), Nat.cast_one, IsPlusMinusOneModLifts]
+    simp only [div_eq_mul_inv]
+    ac_rfl
   simp only [allowedLoss, TauCeti.OneSidedBound.allowedLoss_def, h_small, h_level, h_loss,
     D.cast_natB]
 

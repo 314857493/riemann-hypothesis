@@ -78,7 +78,8 @@ variable {p q : Type} [Fintype p] [DecidableEq p] [Fintype q] [DecidableEq q] {s
 for `s`. The linear substitution of the matrix variables `X (τ, r, k)` by which `(u⁻¹, 1)` acts
 multiplies `variableMinor τ i c`, the minor of the variables at the place `τ` in rows `i` and
 columns `c`, by the principal minor of `u τ` on the indices of sign `κ`. -/
-lemma linSubst_variableMinor {i : p → n'} {c : p → n} {κ : ℤˣ} (hi : ∀ a : p, s' (i a) = κ)
+lemma linSubst_variableMinor {E : Type} [Field E] [NumberField E]
+    {i : p → n'} {c : p → n} {κ : ℤˣ} (hi : ∀ a : p, s' (i a) = κ)
     (hc : c.Injective) (h_range : ∀ k : n, s k = κ ↔ k ∈ Set.range c) (u : GInf E s)
     (τ : InfinitePlace E) :
     linSubst (complexLinearPart (pairHomInf (s' := s') (u⁻¹, 1))) (variableMinor τ i c) =
@@ -102,7 +103,8 @@ lemma linSubst_variableMinor {i : p → n'} {c : p → n} {κ : ℤˣ} (hi : ∀
 /-- The principal minor of the action of `(u, 1)` on matrices of variables, on the variables of sign
 `-1` for `homSigns s s'`, is the product over the places `w` and the rows `r` of the minor of `u w`
 of sign `s' r` over `det (u w)`. -/
-lemma principalMinor_pairHomInf_neg (s : n → ℤˣ) (s' : n' → ℤˣ) (u : GInf E s) :
+lemma principalMinor_pairHomInf_neg {E : Type} [Field E] [NumberField E]
+    (s : n → ℤˣ) (s' : n' → ℤˣ) (u : GInf E s) :
     principalMinor (pairHomInf (s' := s') (u, 1))
         (fun i : InfinitePlace E × n' × n ↦ realSigns E (homSigns s s') i = -1) =
       ∏ w : InfinitePlace E,
@@ -125,7 +127,8 @@ lemma principalMinor_pairHomInf_neg (s : n → ℤˣ) (s' : n' → ℤˣ) (u : G
 linear substitution attached to `(u, 1)` scales `P` by a nonzero scalar `t`, then
 `polyMatrixCoeff s s' γ e P u 1` equals `(∏ w, det (u w) ^ e w)⁻¹` times the inverse negative
 principal minor of `pairHomInf (u, 1)` times `conj t⁻¹` times `polyMatrixCoeff s s' γ e P 1 1`. -/
-lemma polyMatrixCoeff_eq_of_linSubst_eq_smul (s : n → ℤˣ) (s' : n' → ℤˣ)
+lemma polyMatrixCoeff_eq_of_linSubst_eq_smul {E : Type} [Field E] [NumberField E]
+    (s : n → ℤˣ) (s' : n' → ℤˣ)
     (P : MvPolynomial (InfinitePlace E × n' × n) ℂ)
     (hP : P ∈ supported ℂ {p : InfinitePlace E × n' × n | realSigns E (homSigns s s') p = 1})
     (γ e : InfinitePlace E → ℤ) (u : GInf E s) {t : ℂ} (ht : t ≠ 0)

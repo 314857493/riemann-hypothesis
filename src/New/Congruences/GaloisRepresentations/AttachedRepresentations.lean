@@ -492,6 +492,70 @@ lemma count_jumps_comp_star (κ : Weight D.E) (k : ℕ) (σ : D.E →+* ℂ) (u 
   congr! 2
   grind [Φ_mk_eq_or_star_eq, mk_conjugate_eq, Multiset.mem_range]
 
+/-- The dual of `R`, `g ↦ (R g⁻¹)ᵀ`, twisted by the inverse `(k - 1)`-st power of the cyclotomic
+character. -/
+private def twistedDual (R : GalRep ℓ D.E m) (k : ℕ) : GalRep ℓ D.E m :=
+  twistByChar (cyclotomicCharIn _ Ω ℓ ^ k.pred)⁻¹
+    (.mk' (fun g ↦ transposeGL (R g⁻¹)) (by simp [Units.ext_iff]))
+
+private lemma twistedDual_apply (R : GalRep ℓ D.E m) (k : ℕ) (g : AbsGal D) :
+    twistedDual R k g =
+      (cyclotomicCharIn (PadicAlgCl ℓ) Ω ℓ g ^ k.pred)⁻¹ • transposeGL (R g⁻¹) := rfl
+
+/-- For a conjugate self-dual representation `R` with twist `1 - k`, the twisted dual
+`twistedDual R k` and the conjugate `R ∘ conjGal` both have non-degenerate trace forms and equal
+traces, so they are conjugate by an invertible matrix. -/
+private lemma exists_conj_twistedDual {R : GalRep ℓ D.E m} {k : ℕ}
+    (h_dual : IsConjSelfDual k R) :
+    ∃ Pm : GL m (PadicAlgCl ℓ), ∀ g : AbsGal D,
+      (twistedDual R k g).val * Pm = Pm * (R (conjGal g)).val := by
+  have h_nondeg : IsTraceNondeg (twistedDual R k) :=
+    (isTraceNondeg_transpose_inv h_dual.nondeg fun _ ↦ rfl).twist _
+  have h_normal : IsTraceNondeg (R.comp conjGal) :=
+    h_dual.nondeg.comp conjGal ⟨fun _ _ _ ↦ ⟨_, conjGal_conjGal _⟩⟩
+  exact h_nondeg.exists_conj_of_trace_eq _ (AlgHom.id (PadicAlgCl ℓ) (Matrix m m (PadicAlgCl ℓ)))
+    h_normal.hasSemiprimeSpan
+    (by simp [twistedDual_apply, h_dual.trace_conj, Units.smul_def, cyclotomicInv])
+
+/-- Above `ℓ`, the dot product pairs `twistedDual R k` and `R` on the decomposition group into
+the `(-k.pred)`-th power of the cyclotomic character. -/
+private lemma dotProduct_twistedDual {R : GalRep ℓ D.E m} {k : ℕ} {B : ClosurePlace}
+    [H : PadicPlaceEmbedding D.E B ℓ] (g : decompGroup Gal(Ω/D.E) B)
+    (x y : m → PadicAlgCl ℓ) :
+    dotProductEquiv (PadicAlgCl ℓ) m (decompRep (twistedDual R k) B g x) (decompRep R B g y) =
+      (χ g ^ (-k.pred : ℤ)).val • dotProductEquiv (PadicAlgCl ℓ) m x y := by
+  simp [twistedDual_apply, H.cyclotomicGp_eq_cyclotomicChar, mulVec_transpose,
+    ← dotProduct_mulVec, @Algebra.smul_def ℤ_[ℓ], Units.smul_def]
+
+/-- If `R` is of finite type at a place `B`, then its twisted dual `twistedDual R k` is also of
+finite type at `B`, and any polynomial killing an inertial `s` in `R` at `B` kills `s⁻¹` in
+`twistedDual R k`. Above `ℓ` this follows from `dotProduct_twistedDual`; away from `ℓ` the
+cyclotomic character is trivial on inertia. -/
+private lemma isFiniteTypeAt_and_polyKillsAt_twistedDual {R : GalRep ℓ D.E m} {k : ℕ}
+    {B : ClosurePlace} (h_fin : IsFiniteTypeAt R B) :
+    IsFiniteTypeAt (twistedDual R k) B ∧
+    ∀ s ∈ inertiaGroup Gal(Ω/D.E) B, ∀ Q : (PadicAlgCl ℓ)[X],
+      PolyKillsAt R B s Q → PolyKillsAt (twistedDual R k) B s⁻¹ Q := by
+  have h_adm (H : PadicPlaceEmbedding D.E B ℓ) :
+      IsPotentiallyCrystalline (decompRep (twistedDual R k) B) ∧
+        ∀ {s Q}, IsWeilPair (H.toGp s) 0 → IsKilledBy (decompRep R B) s 0 Q →
+          IsKilledBy (decompRep (twistedDual R k) B) s⁻¹ 0 Q :=
+    h_fin.2.of_pairing le_rfl _ (dotProductEquiv (PadicAlgCl ℓ) m) dotProduct_twistedDual
+  refine ⟨⟨fun hℓ ↦ ?_, @fun H ↦ (h_adm H).1⟩,
+    fun s hs Q h ↦ ⟨fun hℓ ↦ ?_, @fun H _ n hn ↦ ?_⟩⟩
+  · -- Away from `ℓ` the cyclotomic character is trivial on inertia.
+    filter_upwards [h_fin.1 hℓ] with s h_triv hs
+    simp [twistedDual_apply, h_triv hs, cyclotomicChar_eq_one_of_mem_inertiaGroup ℓ hs hℓ,
+      Units.ext_iff]
+  · -- Away from `ℓ`, `twistedDual R k s⁻¹` is the transpose of `R s` for `s` in inertia.
+    have h_transpose := congrArg transpose (h.1 hℓ)
+    simpa [twistedDual_apply, cyclotomicChar_eq_one_of_mem_inertiaGroup ℓ hs hℓ, aeval_eq_sum_range,
+      transpose_sum, Units.smul_def] using h_transpose
+  · -- An inertial element has Weil degree `0`, so `n = 0`.
+    cases (ℓ.pow_right_inj Fact.out).1
+      (hn.eq_pow_of_isFrob (H.isWeilPair_zero_iff.2 (inv_mem hs)))
+    apply (h_adm H).2 hn.inv (@h.2 H _ _ hn.inv)
+
 variable [PadicIso ℓ]
 
 /-- Let `R` be conjugate dual with twist `1 - k` and of finite type at the conjugate `conjPlace A`
@@ -510,66 +574,33 @@ theorem isFiniteTypeAt_and_hasJumpsAt_of_conjPlace {R : GalRep ℓ D.E m} {k : �
     -- (c)
     ∀ s ∈ inertiaGroup Gal(Ω/D.E) (conjPlace A), ∀ Q : (PadicAlgCl ℓ)[X],
       PolyKillsAt R (conjPlace A) s Q → PolyKillsAt R A (conjGal s⁻¹) Q := by
-  -- `R ∘ conjGal` is conjugate to the twisted dual `r'` of `R`, as both have a nondegenerate trace
-  -- form and their traces agree. So it suffices to pass each local clause at the conjugate place
-  -- from `R` to `r'`; above `ℓ` this uses the dot product, which pairs `r'` and `R` into a power
-  -- of the cyclotomic character.
-  let Rdual : GalRep ℓ D.E m := .mk' (fun g ↦ transposeGL (R g⁻¹)) (by simp [Units.ext_iff])
-  let r' := twistByChar (cyclotomicCharIn _ Ω ℓ ^ k.pred)⁻¹ Rdual
-  have h_nondeg : IsTraceNondeg r' :=
-    (isTraceNondeg_transpose_inv (R' := Rdual) h_dual.nondeg fun g : AbsGal D ↦ rfl).twist _
-  have h_normal : IsTraceNondeg (R.comp conjGal) :=
-    h_dual.nondeg.comp conjGal ⟨fun _ _ _ ↦ ⟨_, conjGal_conjGal _⟩⟩
-  obtain ⟨Pm, hPm⟩ : ∃ Pm : GL m (PadicAlgCl ℓ), ∀ g, (r' g).val * Pm = Pm * (R (conjGal g)).val :=
-    h_nondeg.exists_conj_of_trace_eq _ (AlgHom.id (PadicAlgCl ℓ) (Matrix m m (PadicAlgCl ℓ)))
-      h_normal.hasSemiprimeSpan
-      (by simp [r', Rdual, h_dual.trace_conj, Units.smul_def, cyclotomicInv])
-  -- The local clauses pass from `r'` at the conjugate place to `R` at `A`.
+  -- Pass the local clauses at `conjPlace A` from `R` to `twistedDual R k`, then transport them
+  -- along the conjugation `twistedDual R k ≃ R ∘ conjGal` to `R` at `A`.
+  obtain ⟨Pm, hPm⟩ := exists_conj_twistedDual h_dual
   obtain ⟨fin_of, jump_of, poly_of⟩ :
-      (IsFiniteTypeAt r' (conjPlace A) → IsFiniteTypeAt R A) ∧
+      (IsFiniteTypeAt (twistedDual R k) (conjPlace A) → IsFiniteTypeAt R A) ∧
       (Pm.val * Pm.inv = 1 → ∀ {rel : ℕ → ℕ → Prop} {J : (D.E →+* ℂ) → Multiset ℤ},
-        JumpsRelAt r' (conjPlace A) rel (fun σ : D.E →+* ℂ ↦ J (σ.comp starRingAut.toRingHom)) →
+        JumpsRelAt (twistedDual R k) (conjPlace A) rel
+          (fun σ : D.E →+* ℂ ↦ J (σ.comp starRingAut.toRingHom)) →
           JumpsRelAt R A rel J) ∧
       ∀ s ∈ Set.univ, ∀ {Q : (PadicAlgCl ℓ)[X]},
-        PolyKillsAt r' (conjPlace A) s Q → PolyKillsAt R A (conjGal s) Q :=
+        PolyKillsAt (twistedDual R k) (conjPlace A) s Q → PolyKillsAt R A (conjGal s) Q :=
     local_clauses_of_retract (A := A) cmConj starRingAut.toRingHom (by simp) (by simp [conjGal])
       (Homeomorph.mk ⟨_, _, conjGal_conjGal, conjGal_conjGal⟩).isOpenEmbedding Filter.univ_mem
       (fun g _ ↦ hPm g) Pm.inv_val
-  -- Above `ℓ`, compare `r'` and `R` on the decomposition group through the pairing.
-  let dot := dotProductEquiv (PadicAlgCl ℓ) m
-  have h_pair [H : PadicPlaceEmbedding D.E (conjPlace A) ℓ]
-      (g : decompGroup Gal(Ω/D.E) (conjPlace A)) (x y : m → PadicAlgCl ℓ) :
-      dot (decompRep r' (conjPlace A) g x) (decompRep R (conjPlace A) g y) =
-        (χ g ^ (-k.pred : ℤ)).val • dot x y := by
-    simp [dot, r', Rdual, H.cyclotomicGp_eq_cyclotomicChar, mulVec_transpose, ← dotProduct_mulVec,
-      @Algebra.smul_def ℤ_[ℓ], Units.smul_def]
+  obtain ⟨h_fin', h_poly⟩ := isFiniteTypeAt_and_polyKillsAt_twistedDual (k := k) h_fin
+  -- Above `ℓ`, the pairing `dotProduct_twistedDual` matches the jump of `twistedDual R k` at `u`
+  -- with the jump of `R` at `k.pred - u`.
   have h_jump (H : PadicPlaceEmbedding D.E (conjPlace A) ℓ) (γ : PadicAlgCl ℓ →ₐ[ℤ_[ℓ]] ℂ_[ℓ])
       (u : ℤ) :
-      jump (decompRep r' (conjPlace A)) γ u = jump (decompRep R (conjPlace A)) γ (-u - -k.pred) :=
-    jump_eq_of_pairing h_fin.2 dot _ h_pair
-  have h_adm (H : PadicPlaceEmbedding D.E (conjPlace A) ℓ) :
-      IsPotentiallyCrystalline (decompRep r' (conjPlace A)) ∧ ∀ {s Q}, IsWeilPair (H.toGp s) 0 →
-        IsKilledBy (decompRep R (conjPlace A)) s 0 Q →
-        IsKilledBy (decompRep r' (conjPlace A)) s⁻¹ 0 Q :=
-    h_fin.2.of_pairing le_rfl _ dot h_pair
-  refine ⟨fin_of ⟨fun hℓ ↦ ?_, @fun H ↦ (h_adm H).1⟩, fun κ h ↦ ?_, fun s hs Q h ↦ ?_⟩
-  · -- Away from `ℓ` the cyclotomic character is trivial on inertia.
-    filter_upwards [h_fin.1 hℓ] with s h_triv hs
-    simp [r', Rdual, h_triv hs, cyclotomicChar_eq_one_of_mem_inertiaGroup ℓ hs hℓ, Units.ext_iff]
-  · refine jump_of Pm.val_inv fun H γ τ hτ u ↦ ?_
-    rw [h_jump H, ← h hτ]
-    -- Conjugating the embedding replaces each jump `u` of the weight by `k - 1 - u`.
-    exact count_jumps_comp_star κ k _ u
-  · refine poly_of _ trivial ⟨fun hℓ ↦ ?_, @fun H _ n hn ↦ ?_⟩
-    · -- Away from `ℓ`, `r' s⁻¹` is the transpose of `R s` for `s` in inertia.
-      have h_transpose := congrArg transpose (h.1 hℓ)
-      simpa [r', Rdual, cyclotomicChar_eq_one_of_mem_inertiaGroup ℓ hs hℓ, aeval_eq_sum_range,
-        transpose_sum]
-        using h_transpose
-    · -- An inertial element has Weil degree `0`, so `n = 0`.
-      cases (ℓ.pow_right_inj Fact.out).1
-        (hn.eq_pow_of_isFrob (H.isWeilPair_zero_iff.2 (inv_mem hs)))
-      apply (h_adm H).2 hn.inv (@h.2 H _ _ hn.inv)
+      jump (decompRep (twistedDual R k) (conjPlace A)) γ u =
+        jump (decompRep R (conjPlace A)) γ (-u - -k.pred) :=
+    jump_eq_of_pairing h_fin.2 (dotProductEquiv (PadicAlgCl ℓ) m) _ dotProduct_twistedDual
+  refine ⟨fin_of h_fin', fun κ h ↦ jump_of Pm.val_inv fun H γ τ hτ u ↦ ?_,
+    fun s hs Q h ↦ poly_of _ trivial (h_poly s hs Q h)⟩
+  rw [h_jump H, ← h hτ]
+  -- Conjugating the embedding replaces each jump `u` of the weight by `k - 1 - u`.
+  exact count_jumps_comp_star κ k _ u
 
 /-- Let `φ : K →* L` be multiplicative and `u` a unit of `F`. The product of `X - φ x` over the
 roots `x` of `p` in `K` divides `Q (φ u * X)`, where `Q` is the same product for the polynomial
@@ -698,13 +729,13 @@ private lemma local_conditions_of_attached {O : DescentPair D.E r n} {ϑ : D.Twi
     {κ : Weight D.E} {f : Gf D.E m → WeylIndex m κ.1 → ℂ} {H : FinPlace D.E → ℂ[X]}
     (hf : f ∈ (stdSpace D.E m).forms κ) (h_eigen : IsEigenform f H) (hR : Attached H R)
     (h_dual : IsConjSelfDual (card m) R)
-    (h_spherical : ∀ v ∉ S \ (placesDividing D.E ℓ ∪ placesAboveM D),
+    (h_spherical : ∀ v ∉ S \ placesAboveEllM D ℓ,
       v ∉ (Set.range O.chosenPlace).conjClosure →
         f ∈ sphericalAt (rightRegular ℂ (Gf D.E m) (WeylIndex m κ.1 → ℂ)) v)
     (h_chosen : ∀ i : O.ChosenIndex, ∀ {A : ClosurePlace}, IsPlaceOver A (O.chosenPlace i) →
       IsFiniteTypeAt R A ∧ HasJumpsAt R A (jumps κ (card m)))
     [Nonempty m] :
-    ∀ v ∉ S \ (placesDividing D.E ℓ ∪ placesAboveM D), ∀ {A : ClosurePlace}, IsPlaceOver A v →
+    ∀ v ∉ S \ placesAboveEllM D ℓ, ∀ {A : ClosurePlace}, IsPlaceOver A v →
       IsFiniteTypeAt R A ∧ HasJumpsAt R A (jumps κ (card m)) ∧
         (v ∉ placesAboveM D → IsGoodAt R A) := by
   intro v hv A hA
@@ -748,7 +779,7 @@ theorem isRepOfType_of_hasProductLabel {O : DescentPair D.E r n} {ϑ : D.Twist}
     (h_setting : IsLiftSetting O d ϑ) {κ : Weight D.E}
     {f : Gf D.E m → WeylIndex m κ.1 → ℂ} {s : ℕ} {H : FinPlace D.E → ℂ[X]}
     (hf : f ∈ (stdSpace D.E m).forms κ) (h_eigen : IsEigenform f H) (hR : Attached H R)
-    (h_spherical : ∀ v ∉ S \ (placesDividing D.E ℓ ∪ placesAboveM D),
+    (h_spherical : ∀ v ∉ S \ placesAboveEllM D ℓ,
       v ∉ (Set.range O.chosenPlace).conjClosure →
         f ∈ sphericalAt (rightRegular ℂ (Gf D.E m) (WeylIndex m κ.1 → ℂ)) v)
     {t : Fin s → ℕ}

@@ -41,6 +41,8 @@ The imported notions used in the statements are:
 
 ## Main definitions and results
 
+* `New.valFactorial p ν`: the `p`-adic valuation `v(ν!) = ∑_x v((ν x)!)` of `ν! = ∏_x (ν x)!` for a
+  multi-index `ν`.
 * `New.CMLattice.LeastValLE`: the relation `val_n(ν) ≤ r` for the least valuation of a coefficient
   of degree `ν` in a product `∏ (H_c Θ)(z_c)` over `n` copies of the variables.
 * `New.CMLattice.LeastValLE.add`, `New.CMLattice.leastValLE_of_copySubst`: the two rules, for
@@ -91,6 +93,26 @@ lemma IsLowestTerm.coeff_mul_right {w : X → ℕ}
     _ = c * g.constantCoeff := by simp [coeff_monomial_mul, coeff_zero_eq_constantCoeff_apply]
 
 end LowestTerm
+
+section valFactorial
+variable (p : ℕ) {X : Type*} [Fintype X]
+
+/-- `v_p(ν!) = ∑_x v_p((ν x)!)`, the `p`-adic valuation of `ν! = ∏_x (ν x)!` for a multi-index
+`ν`. -/
+noncomputable def valFactorial (ν : X →₀ ℕ) : ℝ :=
+  ∑ x, (padicValNat p (ν x)! : ℝ)
+
+lemma valFactorial_nonneg (ν : X →₀ ℕ) : 0 ≤ valFactorial p ν := by
+  unfold valFactorial
+  positivity
+
+/-- Each factor `(ν x)!` has norm `p ^ (-v_p((ν x)!))` in `ℂ_p` and the norm is multiplicative, so
+the norm of `ν! = ∏_x (ν x)!` is `p ^ (-v_p(ν!))`. -/
+lemma norm_prod_factorial [Fact p.Prime] (ν : X →₀ ℕ) :
+    ‖∏ x, ((ν x)! : ℂ_[p])‖ = (p : ℝ) ^ (-valFactorial p ν) :=
+  norm_prod_natCast_eq_rpow_neg_sum fun x ↦ (ν x).factorial_ne_zero
+
+end valFactorial
 
 namespace CMLattice
 
@@ -355,7 +377,7 @@ with `Θ = C.thetaProd μ m = ∏ θ(μ_j z) ^ m j` and `H_c ∈ C.multiSeriesRi
 lemma leastValLE_of_unit_coefficients {μ : J → X → ℂ_[p]} (m : J → ℕ) {i₀ : J}
     (h_unit : ∀ x : X, ‖μ i₀ x‖ = 1) (ν : X →₀ ℕ) :
     C.LeastValLE μ m 6 ν
-      (gammaPrime d p * ν.degree - ∑ x : X, (padicValNat p (ν x)! : ℝ)) := by
+      (gammaPrime d p * ν.degree - valFactorial p ν) := by
   have hp : (0 : ℝ) < p := mod_cast (Fact.out : p.Prime).pos
   obtain ⟨g, hg, hg_deriv⟩ := C.katz_divisibility_limit (p := p) ν.degree
   -- `δ 0 = 1`, and `V` is an inverse of `∏ Θ(δ_c z)` in `C.multiSeriesRing μ`
@@ -376,19 +398,17 @@ lemma leastValLE_of_unit_coefficients {μ : J → X → ℂ_[p]} (m : J → ℕ)
   refine leastValLE_of_rescale (δ := fun c ↦ algebraMap ℚ_[p] ℂ_[p] (δ c))
     (fun c ↦ by simpa using (δ c).norm_le_one) hH ?_
   rw [h_prod]
-  set vFactorial : ℝ := ∑ x : X, (padicValNat p (ν x)! : ℝ)
-  calc (p : ℝ) ^ (-(gammaPrime d p * ν.degree - vFactorial))
-      = ((p : ℝ) ^ (-gammaPrime d p)) ^ ν.degree * p ^ vFactorial := by
+  calc (p : ℝ) ^ (-(gammaPrime d p * ν.degree - valFactorial p ν))
+      = ((p : ℝ) ^ (-gammaPrime d p)) ^ ν.degree * p ^ valFactorial p ν := by
         rw [← Real.rpow_mul_natCast hp.le, ← Real.rpow_add hp]
         ring_nf
-    _ ≤ ‖(ν.degree ! * g.coeff ν.degree : ℂ_[p])‖ * p ^ vFactorial := by grw [hg_deriv]
+    _ ≤ ‖(ν.degree ! * g.coeff ν.degree : ℂ_[p])‖ * p ^ valFactorial p ν := by grw [hg_deriv]
     _ = ‖coeff ν G‖ := by
         -- the coefficient is a unit times the `|ν|`-th derivative of `g` at `0`, divided by `ν!`
         symm
         rw [coeff_subst_linearSeries, norm_div, norm_mul, norm_prod,
           prod_eq_one fun x _ ↦ by rw [norm_pow, h_unit, one_pow], one_mul,
-          norm_prod_natCast_eq_rpow_neg_sum (fun x ↦ (ν x).factorial_ne_zero),
-          Real.rpow_neg hp.le, div_inv_eq_mul]
+          norm_prod_factorial, Real.rpow_neg hp.le, div_inv_eq_mul]
 
 omit [PadicPlace p] in
 /-- If a power series `y` over `ℂ_p` has constant coefficient `0` and linear coefficient `1`, and

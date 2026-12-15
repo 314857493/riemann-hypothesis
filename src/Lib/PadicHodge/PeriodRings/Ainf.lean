@@ -645,8 +645,8 @@ lemma toWittResidue_smul_of_isFrob {n : ℕ} (h_isFrob : IsFrob (intQpBar p) (p 
   -- so its image under `θ` has norm at least `1`, against `h_frob` at the point `y₀ = g • x^♯`
   let y₀ : ℂ_[p] := ((g • x.untilt : OC) : ℂ_[p])
   have h_norm_ge : 1 ≤ dist (g⁻¹ • y₀ - y₀ ^ p ^ n) 0 := by
-    simpa [y₀, norm_sub_rev, untilt_frobGal_smul, valRingCp.dvd_iff_norm_le,
-      isUnit_iff_dvd_one] using hx.map theta
+    simpa [y₀, norm_sub_rev, untilt_frobGal_smul] using
+      (isUnit_integer_iff_norm_eq_one.1 (hx.map theta)).ge
   exact (h_frob y₀ (by simp [y₀, ← mem_valRingCp])).not_ge h_norm_ge
 
 /-- `p` does not divide `τ`: otherwise the reduction `ε^{1/p} - 1` of `τ` modulo `p` is zero, so

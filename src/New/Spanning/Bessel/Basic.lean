@@ -272,38 +272,6 @@ private lemma norm_mul_one_sub_J₁_le (A : Matrix 𝔰.BesselIndex 𝔰.BesselI
   simp
   linarith
 
-/-- Let `1 ≤ M` and let `y` in `𝔰.G₁` be such that (a) `y` lies in `frameBox M`, that is, the
-vectors y⁻¹ e_a and y⁻¹ z have length at most `M`, and (b) the vectors y⁻¹ e*_a, the columns of y⁻¹
-at the indices `eStar a`, have length at most `M`. Then `‖y‖ + 1 ≤ 8 (ϱ + 1) M`. -/
-theorem norm_add_one_le_of_mem_frameBox (h_box : y ∈ frameBox M) (hM_one : 1 ≤ M)
-    (h_dual : ∀ a : Fin 𝔰.ϱ, ‖toLp 2 fun i : 𝔰.BesselIndex ↦ y⁻¹.val i (eStar a)‖ ≤ M) :
-    ‖y.val.val‖ + 1 ≤ 8 * (𝔰.ϱ + 1) * M := by
-  -- The Euclidean product is the form plus `1 - J`, twice the projection on the span of the
-  -- negative vectors `z` and `e_a - e*_a`. With `A = y⁻¹`, `A J A⋆ = J` then gives
-  -- `‖A‖ ^ 2 ≤ 1 + ‖A (1 - J)‖ * ‖A‖`, and `1 ≤ ‖A‖ = ‖y‖`.
-  set A : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ := y⁻¹.val.val with hA
-  have h_inv : y.val.val = 𝔰.J₁ * star A * 𝔰.J₁ := by
-    simpa [A, star_eq_conjTranspose] using U.coe_inv IsHermitianInvolution.mul_self y⁻¹
-  have h_form : A * (𝔰.J₁ * star A) = 𝔰.J₁ := calc
-    _ = A * y.val.val * 𝔰.J₁ := by simp [h_inv, mul_assoc, IsHermitianInvolution.mul_self]
-    _ = 𝔰.J₁ := by simp [A]
-  have h_one : 1 ≤ ‖A‖ := U.one_le_norm _
-  obtain ⟨h_frame, h_last⟩ :
-      (∀ a : Fin 𝔰.ϱ, ‖toLp 2 (A · (.inl a))‖ ≤ M) ∧ ‖toLp 2 (A · 𝔰.z)‖ ≤ M := by
-    simpa [A, frameBox, frameVector, Fin.forall_fin_succ'] using h_box
-  have h_cols : ‖A * (1 - 𝔰.J₁)‖ ≤ (4 * 𝔰.ϱ + 2) * M :=
-    norm_mul_one_sub_J₁_le A h_frame h_dual h_last
-  have h_sq : ‖A‖ * ‖A‖ ≤ (1 + (4 * 𝔰.ϱ + 2) * M) * ‖A‖ := calc
-    _ = ‖𝔰.J₁ + A * (1 - 𝔰.J₁) * star A‖ := by
-      simp [← norm_self_mul_star, mul_sub, sub_mul, mul_assoc, h_form]
-    _ ≤ 1 + ‖A * (1 - 𝔰.J₁)‖ * ‖A‖ := by
-      grw [norm_add_le, norm_J₁, norm_mul_le, norm_star]
-    _ ≤ (1 + (4 * 𝔰.ϱ + 2) * M) * ‖A‖ := by nlinarith
-  -- Cancel `‖A‖`; then `1 + (4 ϱ + 2) M + 1 ≤ 8 (ϱ + 1) M` as `M ≥ 1`.
-  grw [← U.norm_inv, ← hA,
-    le_of_mul_le_mul_right h_sq (by linarith)]
-  nlinarith
-
 /-- Cauchy–Schwarz for the form `h` with matrix `J₁`: `|h(v, w)| ≤ ‖v‖ * ‖w‖`. -/
 lemma norm_inner_J₁_le {v w : EuclideanSpace ℂ 𝔰.BesselIndex} :
     ‖⟪v, toEuclideanLin 𝔰.J₁ w⟫_ℂ‖ ≤ ‖v‖ * ‖w‖ := by
@@ -345,15 +313,51 @@ theorem realFrameGram_mul_of_mem_besselFixer {s : 𝔰.G₁} (hs : s ∈ besselF
 `mᴴ Z(s * y)`. -/
 theorem realFrameGram_eq_frameMatrix_mul (y : 𝔰.G₁) {s : 𝔰.G₁} (hs : s ∈ besselU) :
     realFrameGram y = (frameMatrix s)ᴴ * realFrameGram (s * y) := by
-  -- the rule `frameGram_inv_mul_mul` for `s⁻¹ * (s * y) * 1 = y`
-  have h_one : frameMatrix (1 : 𝔰.G₁) = 1 := (mem_besselU0_iff.mp (one_mem _)).2
-  simpa [h_one, realFrameGram] using frameGram_inv_mul_mul (γ := s * y) hs (one_mem _)
+  simpa [realFrameGram] using frameGram_inv_mul (γ := s * y) hs
 
 /-- The entry `realFrameGram γ a b` = h(f_a, γ f_b) has norm at most the product of the lengths of
 `frameVector y a` = y⁻¹ f_a and `frameVector (γ⁻¹ * y) b` = y⁻¹ γ f_b. -/
 lemma norm_realFrameGram_le_mul :
     ‖realFrameGram γ a b‖ ≤ ‖frameVector y a‖ * ‖frameVector (γ⁻¹ * y) b‖ := by
   grw [realFrameGram_eq_inner, norm_inner_J₁_le]
+
+/-- Let `y` in `𝔰.G₁` be such that (a) `y` lies in `frameBox M`, that is, the
+vectors y⁻¹ e_a and y⁻¹ z have length at most `M`, and (b) the vectors y⁻¹ e*_a, the columns of y⁻¹
+at the indices `eStar a`, have length at most `M`. Then `‖y‖ + 1 ≤ 8 (ϱ + 1) M`. -/
+theorem norm_add_one_le_of_mem_frameBox (h_box : y ∈ frameBox M)
+    (h_dual : ∀ a : Fin 𝔰.ϱ, ‖toLp 2 fun i : 𝔰.BesselIndex ↦ y⁻¹.val i (eStar a)‖ ≤ M) :
+    ‖y.val.val‖ + 1 ≤ 8 * (𝔰.ϱ + 1) * M := by
+  -- The last frame vector pairs with itself to give -1.
+  have hM_one : 1 ≤ M := by
+    have h_sq : 1 ≤ ‖frameVector y (Fin.last _)‖ ^ 2 := by
+      simpa [frameGram, Shape.Form.splitGram, Shape.middleGram, sq] using
+        norm_realFrameGram_le_mul 1 y (Fin.last _) (Fin.last _)
+    exact ((one_le_sq_iff₀ (norm_nonneg _)).mp h_sq).trans (h_box _)
+  -- The Euclidean product is the form plus `1 - J`, twice the projection on the span of the
+  -- negative vectors `z` and `e_a - e*_a`. With `A = y⁻¹`, `A J A⋆ = J` then gives
+  -- `‖A‖ ^ 2 ≤ 1 + ‖A (1 - J)‖ * ‖A‖`, and `1 ≤ ‖A‖ = ‖y‖`.
+  set A : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ := y⁻¹.val.val with hA
+  have h_inv : y.val.val = 𝔰.J₁ * star A * 𝔰.J₁ := by
+    simpa [A, star_eq_conjTranspose] using U.coe_inv IsHermitianInvolution.mul_self y⁻¹
+  have h_form : A * (𝔰.J₁ * star A) = 𝔰.J₁ := calc
+    _ = A * y.val.val * 𝔰.J₁ := by simp [h_inv, mul_assoc, IsHermitianInvolution.mul_self]
+    _ = 𝔰.J₁ := by simp [A]
+  have h_one : 1 ≤ ‖A‖ := U.one_le_norm _
+  obtain ⟨h_frame, h_last⟩ :
+      (∀ a : Fin 𝔰.ϱ, ‖toLp 2 (A · (.inl a))‖ ≤ M) ∧ ‖toLp 2 (A · 𝔰.z)‖ ≤ M := by
+    simpa [A, frameBox, frameVector, Fin.forall_fin_succ'] using h_box
+  have h_cols : ‖A * (1 - 𝔰.J₁)‖ ≤ (4 * 𝔰.ϱ + 2) * M :=
+    norm_mul_one_sub_J₁_le A h_frame h_dual h_last
+  have h_sq : ‖A‖ * ‖A‖ ≤ (1 + (4 * 𝔰.ϱ + 2) * M) * ‖A‖ := calc
+    _ = ‖𝔰.J₁ + A * (1 - 𝔰.J₁) * star A‖ := by
+      simp [← norm_self_mul_star, mul_sub, sub_mul, mul_assoc, h_form]
+    _ ≤ 1 + ‖A * (1 - 𝔰.J₁)‖ * ‖A‖ := by
+      grw [norm_add_le, norm_J₁, norm_mul_le, norm_star]
+    _ ≤ (1 + (4 * 𝔰.ϱ + 2) * M) * ‖A‖ := by nlinarith
+  -- Cancel `‖A‖`; then `1 + (4 ϱ + 2) M + 1 ≤ 8 (ϱ + 1) M` as `M ≥ 1`.
+  grw [← U.norm_inv, ← hA,
+    le_of_mul_le_mul_right h_sq (by linarith)]
+  nlinarith
 
 /-! ### Gram–Schmidt for the frame -/
 
@@ -426,20 +430,26 @@ lemma norm_orthoFrame_le : ‖orthoFrame y a‖ ≤ ‖frameVector y a‖ := by
   simpa [orthoFrame, gramSchmidtNormed_unit_length a (linearIndependent_frameVector y)] using
     norm_inner_le_norm (𝕜 := ℂ) (gramSchmidtNormed ℂ (frameVector y) a) (frameVector y a)
 
+/-- A linear functional vanishing on the earlier frame vectors is unchanged by
+Gram–Schmidt at `a`, since only a combination of those vectors is subtracted. -/
+private lemma map_orthoFrame (L : EuclideanSpace ℂ 𝔰.BesselIndex →ₗ[ℂ] ℂ)
+    (h : ∀ b < a, L (frameVector y b) = 0) : L (orthoFrame y a) = L (frameVector y a) := by
+  have h_ker : Submodule.span ℂ (frameVector y '' Set.Iio a) ≤ LinearMap.ker L :=
+    Submodule.span_le.mpr (Set.image_subset_iff.mpr fun b hb ↦ h b hb)
+  rw [eq_comm, ← sub_eq_zero, ← map_sub]
+  exact h_ker (sub_gramSchmidt_mem_span_Iio (frameVector y) a)
+
 /-- The Gram–Schmidt vectors `orthoFrame y a` of the moved frame (y⁻¹ e₁, …, y⁻¹ e_ϱ, y⁻¹ z) have
 length at least `‖y‖⁻¹`, with the operator norm of `y`. -/
 lemma one_le_norm_mul_norm_orthoFrame : 1 ≤ ‖y.val.val‖ * ‖orthoFrame y a‖ := by
-  -- `y` maps `orthoFrame y a` to the frame vector `f_a` plus a combination of the earlier ones
-  obtain ⟨u, hu, -, h_frame⟩ : ∃ u ∈ besselU,
-      frameMatrix u = gramSchmidtMatrix y ∧ frameVector (u * y) = orthoFrame y :=
-    exists_frameVector_mul_eq_orthoFrame y
-  have h_expand : orthoFrame y a = ∑ b, frameMatrix u⁻¹ b a • frameVector y b := by
-    rw [← h_frame, frameVector_eq_sum a (inv_mem hu), inv_mul_cancel_left]
-  have h_entry : ‖frameMatrix u⁻¹ a a‖ ≤ ‖y.val.val‖ * ‖orthoFrame y a‖ := by
-    simpa [← h_expand, Matrix.one_apply, besselFrame_injective.eq_iff] using
-      norm_sum_le_mul_norm_sum_frameVector (s := 1) (y := y) id (frameMatrix u⁻¹ · a)
-        (𝔰.besselFrame a)
-  simpa [frameMatrix_unitriangular (inv_mem hu) a a le_rfl] using h_entry
+  -- The coordinate at `f_a` after applying `y` vanishes on the earlier moved vectors.
+  let L := (EuclideanSpace.proj (𝔰.besselFrame a)).toLinearMap ∘ₗ toEuclideanLin y.val.val
+  have h_entry (b) : L (frameVector y b) = (1 : 𝔰.FrameMatrix) a b := by
+    simp [L, frameVector, ← Matrix.mul_apply, mulVec_apply_eq_sum, Matrix.one_apply,
+      besselFrame_injective.eq_iff]
+  grw [← l2_opNorm_mulVec, ← PiLp.norm_apply_le _ (𝔰.besselFrame a)]
+  change 1 ≤ ‖L (orthoFrame y a)‖
+  simp [map_orthoFrame y a L (fun b hb ↦ by simp [h_entry, hb.ne']), h_entry]
 
 /-- The Gram–Schmidt vectors `orthoFrame y a` of the moved frame are nonzero. -/
 lemma orthoFrame_ne_zero : orthoFrame y a ≠ 0 :=
@@ -552,9 +562,9 @@ private lemma exists_mul_unipotentOf_dualCols_eq_of_orthogonal (z : 𝔰.G₁)
     simp [v, h_iso]
   exact exists_mul_unipotentOf_dualCols_eq_of_inner hv_dual hv_iso
 
-/-- If `1 ≤ M` and the vectors `orthoFrame y a` have Euclidean length between `M⁻¹` and `M`, then
+/-- If the vectors `orthoFrame y a` have Euclidean length between `M⁻¹` and `M`, then
 `besselLength y ≤ 8 (ϱ + 1) M`. -/
-theorem besselLength_le_of_norm_orthoFrame (y : 𝔰.G₁) {M : ℝ} (hM : 1 ≤ M)
+theorem besselLength_le_of_norm_orthoFrame (y : 𝔰.G₁) {M : ℝ}
     (h_len : ∀ a : Fin (𝔰.ϱ + 1), ‖orthoFrame y a‖ ∈ Set.Icc M⁻¹ M) :
     besselLength y ≤ 8 * (𝔰.ϱ + 1) * M := by
   -- Make the frame orthogonal by some `u` in `besselU`, with vectors `f a`. The dual frame
@@ -565,9 +575,10 @@ theorem besselLength_le_of_norm_orthoFrame (y : 𝔰.G₁) {M : ℝ} (hM : 1 ≤
     exists_frameVector_mul_eq_orthoFrame y
   have h_orth {a b : Fin (𝔰.ϱ + 1)} (hab : a ≠ b) : ⟪orthoFrame y a, orthoFrame y b⟫_ℂ = 0 :=
     inner_orthoFrame_eq_zero_of_ne y hab
-  generalize orthoFrame y = f at h_frame h_orth h_len
-  have hM_pos : 0 < M := one_pos.trans_le hM
-  have h_pos (a : Fin (𝔰.ϱ + 1)) : 0 < ‖f a‖ := (inv_pos.2 hM_pos).trans_le (h_len a).1
+  have h_pos (a : Fin (𝔰.ϱ + 1)) : 0 < ‖orthoFrame y a‖ :=
+    norm_pos_iff.mpr (orthoFrame_ne_zero y a)
+  have hM_pos : 0 < M := (h_pos 0).trans_le (h_len 0).2
+  generalize orthoFrame y = f at h_frame h_orth h_len h_pos
   -- The scaled vectors `J (f a) / ‖f a‖ ^ 2` are the image of `(e*_a)` under
   -- `(u * y)⁻¹ * unipotentOf q` for some `q`.
   obtain ⟨q, hq⟩ := exists_mul_unipotentOf_dualCols_eq_of_orthogonal (u * y)
@@ -577,7 +588,7 @@ theorem besselLength_le_of_norm_orthoFrame (y : 𝔰.G₁) {M : ℝ} (hM : 1 ≤
     simpa [frameVector_mul_of_mem_besselFixer (mem_besselFixer_of_mem_besselU0 h_mem), h_frame]
       using (h_len a).2
   have h_norm : ‖((unipotentOf q)⁻¹ * (u * y)).val.val‖ + 1 ≤ 8 * (𝔰.ϱ + 1) * M := by
-    refine norm_add_one_le_of_mem_frameBox _ h_box hM fun j ↦ ?_
+    refine norm_add_one_le_of_mem_frameBox _ h_box fun j ↦ ?_
     -- the column is `J (f j / ‖f j‖ ^ 2)`, of length `‖f j‖⁻¹ ≤ M`
     have h_col (i : 𝔰.BesselIndex) :
         ((u * y)⁻¹ * unipotentOf q).val i (eStar j) =
@@ -595,12 +606,12 @@ theorem besselLength_le_of_norm_orthoFrame (y : 𝔰.G₁) {M : ℝ} (hM : 1 ≤
 
 /-- A bounded frame with a bounded triangular dual has bounded length. Let h(v, w) = ⟪v, J₁ w⟫ be
 the hermitian form with Gram matrix `𝔰.J₁`, made of ϱ hyperbolic planes (e_a, e*_a), a positive
-space and a vector z with h(z, z) = −1, and let `y` lie in its unitary group `𝔰.G₁`. Let `1 ≤ M`
-and let `V` be a sequence of vectors with: (a) `V 0, …, V ϱ` is the moved frame
+space and a vector z with h(z, z) = −1, and let `y` lie in its unitary group `𝔰.G₁`.
+Let `V` be a sequence of vectors with: (a) `V 0, …, V ϱ` is the moved frame
 `frameVector y` = (y⁻¹ e₁, …, y⁻¹ e_ϱ, y⁻¹ z); (b) `‖V a‖ ≤ M` for `a ≤ 2 ϱ`; (c) `h(V a, V b)` is
 `-1` if `a + b = 2 ϱ` and `0` if `a + b < 2 ϱ`. Then `besselLength y`, the infimum of ‖s y‖ + 1
 (operator norm) over `s` in the Bessel subgroup `besselS`, is at most `8 (ϱ + 1) M`. -/
-theorem besselLength_le_of_dual (hM : 1 ≤ M) (V : ℕ → EuclideanSpace ℂ 𝔰.BesselIndex)
+theorem besselLength_le_of_dual (V : ℕ → EuclideanSpace ℂ 𝔰.BesselIndex)
     (hV_frame : ∀ a : Fin (𝔰.ϱ + 1), frameVector y a = V a) (h_len : ∀ a ≤ 2 * 𝔰.ϱ, ‖V a‖ ≤ M)
     (h_dual : ∀ a b : ℕ, a + b ≤ 2 * 𝔰.ϱ →
       ⟪V a, toEuclideanLin 𝔰.J₁ (V b)⟫_ℂ = if a + b = 2 * 𝔰.ϱ then -1 else 0) :
@@ -608,19 +619,16 @@ theorem besselLength_le_of_dual (hM : 1 ≤ M) (V : ℕ → EuclideanSpace ℂ �
   -- The orthogonal vector `orthoFrame y a` is `V a` plus a combination of the `V b`, `b < a`,
   -- orthogonal to these. So it is not longer than `V a`, and it still pairs to `-1` with
   -- `V (2 ϱ - a)`.
-  refine besselLength_le_of_norm_orthoFrame y hM fun a ↦ ⟨?_, ?_⟩
-  · obtain ⟨u, hu, -, h_frame⟩ := exists_frameVector_mul_eq_orthoFrame y
-    have h_pair : ⟪V (2 * 𝔰.ϱ - a.val), toEuclideanLin 𝔰.J₁ (orthoFrame y a)⟫_ℂ = -1 := by
-      -- expand in the frame at `y`: terms after `a` vanish by unitriangularity, earlier by `h_dual`
-      rw [← h_frame, frameVector_eq_sum a (inv_mem hu), inv_mul_cancel_left, map_sum, inner_sum,
-        sum_eq_single a]
-      · simp (disch := omega) [frameMatrix_unitriangular (inv_mem hu) a a le_rfl, hV_frame, h_dual]
-      · intro b _ hb
-        obtain _ | hab := hb.lt_or_gt
-        · simp (disch := omega) [inner_smul_right, hV_frame, h_dual, ite_eq_right]
-        · simp [frameMatrix_unitriangular (inv_mem hu) b a hab.le, hab.ne']
-      · simp
-    rw [inv_le_iff_one_le_mul₀' (one_pos.trans_le hM)]
+  refine besselLength_le_of_norm_orthoFrame y fun a ↦ ⟨?_, ?_⟩
+  · have h_pair : ⟪V (2 * 𝔰.ϱ - a.val), toEuclideanLin 𝔰.J₁ (orthoFrame y a)⟫_ℂ = -1 := by
+      let L := (innerSL ℂ (V (2 * 𝔰.ϱ - a.val))).toLinearMap ∘ₗ toEuclideanLin 𝔰.J₁
+      change L (orthoFrame y a) = -1
+      rw [map_orthoFrame y a L (fun b hb ↦ ?_)]
+      · simp (disch := omega) [L, hV_frame, h_dual]
+      · simp (disch := omega) [L, hV_frame, h_dual, ite_eq_right]
+    have h_pos := norm_pos_iff.mpr (orthoFrame_ne_zero y a)
+    apply inv_le_of_inv_le₀ h_pos
+    rw [inv_le_iff_one_le_mul₀ h_pos]
     calc 1 = ‖⟪V (2 * 𝔰.ϱ - a.val), toEuclideanLin 𝔰.J₁ (orthoFrame y a)⟫_ℂ‖ := by simp [h_pair]
       _ ≤ ‖V (2 * 𝔰.ϱ - a.val)‖ * ‖orthoFrame y a‖ := norm_inner_J₁_le
       _ ≤ M * ‖orthoFrame y a‖ := by grw [h_len _ (by lia)]

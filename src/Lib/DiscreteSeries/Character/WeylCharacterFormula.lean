@@ -307,16 +307,18 @@ lemma torusEval_comp_eq_mul_iff {c : ℂ} :
 
 end
 
-/-- Alternants are antisymmetric under the Weyl group of `K`: the coefficient of `x ^ γ` in
-`alternant ε ν` is antisymmetric as a function of `γ`. -/
-lemma isWeylAntisymm_alternant : IsWeylAntisymm ε (alternant ε ν).coeff := by
-  -- By `torusEval_comp_eq_mul_iff` it is enough to permute `x`. This permutes the rows of the
-  -- determinant in `torusEval_alternant`, which multiplies it by `w.sign`.
-  intro w hw
-  refine (torusEval_comp_eq_mul_iff w).1 fun x ↦ ?_
+/-- On the torus, permuting the coordinates by an element `w` of the Weyl group of `K` multiplies
+the alternant by the sign of `w`, since it permutes the rows of the determinant. -/
+lemma torusEval_alternant_comp (hw : ε ∘ w = ε) (x : n → Circle) :
+    torusEval (x ∘ w) (alternant ε ν) = w.sign * torusEval x (alternant ε ν) := by
   rw [torusEval_alternant, torusEval_alternant, ← det_permute]
   congr with a b
   simp [show ε (w a) = ε a from congrFun hw a]
+
+/-- Alternants are antisymmetric under the Weyl group of `K`: the coefficient of `x ^ γ` in
+`alternant ε ν` is antisymmetric as a function of `γ`. -/
+lemma isWeylAntisymm_alternant : IsWeylAntisymm ε (alternant ε ν).coeff :=
+  fun w hw ↦ (torusEval_comp_eq_mul_iff w).1 (torusEval_alternant_comp w hw)
 
 /-- Let `K = maxCompactU ε`, and let `diagTorusK x` be the diagonal matrix with entries `x`. If `f`
 on the torus and `d` on `K` satisfy `d (y * diagTorusK x * y⁻¹) = f x` for all `y` and `x`, then `f`

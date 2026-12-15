@@ -363,10 +363,8 @@ c n⁻¹ e*_a = `sectionPoint a c n` vanish. -/
 lemma sectionPoint_apply_eq_zero_of_floorOf_lt {c : A} {n : T.G} {k : 𝔰.BesselIndex}
     (hn : n ∈ floorGroup a) (hk : floorOf k < a) : sectionPoint a c n k = 0 := by
   have h_ne : k ≠ eStar a := fun h ↦ by simp [h] at hk
-  have h_entry : n⁻¹.val.val k (eStar a) = 0 := by
-    rw [apply_eq_one_apply_of_mem_floorGroup (inv_mem hn) k _ (.inl ⟨hk, hk.trans a.isLt⟩),
-      one_apply_ne h_ne]
-  rw [sectionPoint, mulVec_single_one, Pi.smul_apply, col_apply, h_entry, smul_zero]
+  rw [sectionPoint, Pi.smul_apply, floorGroup_mulVec_apply (inv_mem hn) k hk (hk.trans a.isLt),
+    Pi.single_eq_of_ne h_ne, smul_zero]
 
 /-- Let the isometry n of the form `T` fix the basis vectors of floor below a (`floorGroup a`), and
 let z be congruent to the point c n⁻¹ e*_a = `sectionPoint a c n` modulo the e_b with b < a

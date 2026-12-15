@@ -537,6 +537,12 @@ hermitian form. -/
 theorem conjTranspose_definiteCols_mul_self : 𝔰.definiteColsᴴ * 𝔰.definiteCols = 1 :=
   inclMatrix_gram_eq_one (by simp)
 
+/-- The matrix `J₁` of the form fixes the basis vectors `x_i` of `X₀`. -/
+theorem J₁_mul_definiteCols : 𝔰.J₁ * 𝔰.definiteCols = 𝔰.definiteCols := by
+  simp [J₁_eq, Matrix.sub_mul, Matrix.add_mul, Matrix.mul_assoc,
+    conjTranspose_definiteCols_mul_self,
+    inclMatrix_gram_eq_zero]
+
 /-- For `h` in the unitary group `H` of `X₀`, the element `embedH h` of `G₁` acts on the basis
 vectors `x_i` of `X₀` by the matrix `h`. -/
 theorem embedH_mul_definiteCols (h : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) :

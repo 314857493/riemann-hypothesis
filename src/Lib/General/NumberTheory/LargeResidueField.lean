@@ -5,11 +5,8 @@ import TauCeti.Analysis.Polynomial.ExpGrowth
 import TauCeti.NumberTheory.LocalField.Padic
 import TauCeti.NumberTheory.LocalField.Unramified.Existence
 import TauCeti.RingTheory.RootsOfUnity.LocalRing
-public import Lib.Cohomology.Etale.Basic
 public import Lib.General.NumberTheory.CoefficientRings
-import Lib.ClassField.Places.TameInertia
 import Lib.General.NumberTheory.PadicLimitsValuation
-import Lib.PadicComparison.Descent.TestCategory
 
 /-!
 # Coefficient rings with a large residue field
@@ -103,6 +100,8 @@ private lemma exists_coeffRing_pow_sub_one_le_card_residueField
       (∀ x : PadicAlgCl ℓ, ‖x‖ ≤ 1 → x ∈ K₀.toIntermediateField →
         x ∈ (O : Subalgebra ℤ_[ℓ] (PadicAlgCl ℓ))) ∧
       addVal O (ℓ : ↑O) ≤ (finrank ℚ_[ℓ] K₀ * k : ℕ) ∧ ℓ ^ k - 1 ≤ Nat.card (ResidueField O) := by
+  have : NeZero (ℓ ^ k - 1) :=
+    ⟨Nat.sub_ne_zero_of_lt (one_lt_pow₀ (Fact.out : ℓ.Prime).one_lt (NeZero.ne k))⟩
   obtain ⟨ζ, hζ, h_norm⟩ :=
     exists_isPrimitiveRoot_norm_eq_one (ℓ := ℓ) (ℓ ^ k - 1)
   -- Form the compositum with the degree-`k` unramified extension, which already contains `ζ`.
@@ -116,10 +115,14 @@ private lemma exists_coeffRing_pow_sub_one_le_card_residueField
   have h_deg : finrank ℚ_[ℓ] K ≤ finrank ℚ_[ℓ] K₀ * k := by
     simpa only [U, TauCeti.finrank_unramifiedExtension (NeZero.ne k)] using
       (finrank_sup_le K₀.toIntermediateField U)
+  have h_not_dvd : ¬ℓ ∣ ℓ ^ k - 1 := fun h ↦
+    (Fact.out : ℓ.Prime).not_dvd_one <|
+      (Nat.dvd_sub_iff_right (one_le_pow₀ (Fact.out : ℓ.Prime).pos)
+        (dvd_pow_self ℓ (NeZero.ne k))).1 h
   refine ⟨O, fun _ hx_norm hx_mem ↦
     ⟨hx_norm, (le_sup_left : K₀.toIntermediateField ≤ K.toIntermediateField) hx_mem⟩, ?_, ?_⟩
   · exact (addVal_ell_le_finrank O K.1 fun _ hx ↦ hx.2).trans (Nat.cast_le.2 h_deg)
-  · exact le_card_residueField_of_isPrimitiveRoot not_dvd_pow_sub_one (ζ := ⟨ζ, hζ_mem⟩) hζ
+  · exact le_card_residueField_of_isPrimitiveRoot h_not_dvd (ζ := ⟨ζ, hζ_mem⟩) hζ
 
 variable (ℓ) in
 /-- For every natural number `c` and every coefficient ring, that is, the ring of integers of a

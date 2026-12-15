@@ -60,21 +60,21 @@ variable {ℓ : ℕ} [ThePrime ℓ] {P : Parameters} {D : Data P}
   {r n : Type} [Fintype r] [DecidableEq r] [Fintype n]
 
 /-- If `Q` is auxiliary for `badPlaces D ℓ`, every `U k` avoids `badPlaces D ℓ`, and `v` avoids
-`(Q.conjClosure ∪ (range U).conjClosure) \ (placesDividing D.E ℓ ∪ placesAboveM D)`, then `v`
-avoids `Q.conjClosure ∪ (range U).conjClosure` altogether. -/
+`(Q.conjClosure ∪ (range U).conjClosure) \ placesAboveEllM D ℓ`, then `v` avoids
+`Q.conjClosure ∪ (range U).conjClosure` altogether. -/
 private lemma notMem_conjClosure_union_of_notMem_diff {Q : Finset (FinPlace D.E)}
     (hQ : IsAuxiliary (badPlaces D ℓ) Q) {K : Type} {U : K → FinPlace D.E}
     (hU : ∀ k : K, U k ∉ badPlaces D ℓ) {v : FinPlace D.E}
     (h_exc : v ∉ ((Q : Set (FinPlace D.E)).conjClosure ∪ (range U).conjClosure) \
-      (placesDividing D.E ℓ ∪ placesAboveM D)) :
+      placesAboveEllM D ℓ) :
     v ∉ (Q : Set (FinPlace D.E)).conjClosure ∪ (range U).conjClosure := by
   intro h_mem
   -- The places above `ℓ` or a level prime are bad, and they are stable under conjugation.
-  have h_above : v ∈ placesDividing D.E ℓ ∪ placesAboveM D := by
+  have h_above : v ∈ placesAboveEllM D ℓ := by
     by_contra h_not
     exact h_exc ⟨h_mem, h_not⟩
-  have hv_bad : v ∈ badPlaces D ℓ := placesDividing_union_subset_badPlaces D ℓ h_above
-  have h_star_bad : star v ∈ badPlaces D ℓ := placesDividing_union_subset_badPlaces D ℓ
+  have hv_bad : v ∈ badPlaces D ℓ := placesAboveEllM_subset_badPlaces D ℓ h_above
+  have h_star_bad : star v ∈ badPlaces D ℓ := placesAboveEllM_subset_badPlaces D ℓ
     (h_above.imp star_mem_placesDividing.2 star_mem_placesAboveM.2)
   obtain (hv_mem | h_star_mem) | ⟨k, rfl⟩ | ⟨k, hk⟩ := h_mem
   · exact (hQ v hv_mem).left hv_bad
@@ -93,7 +93,7 @@ lemma notMem_and_star_notMem_range_union_places {O : DescentPair D.E r n} {ϑ : 
     (hQ : IsAuxiliary (badPlaces D ℓ) ϑ.Q) {K : Type} {U : K → FinPlace D.E}
     (hU : ∀ k : K, U k ∉ badPlaces D ℓ) {v : FinPlace D.E}
     (h_exc : v ∉ ((ϑ.Q : Set (FinPlace D.E)).conjClosure ∪ (range U).conjClosure) \
-      (placesDividing D.E ℓ ∪ placesAboveM D))
+      placesAboveEllM D ℓ)
     (h_chosen : v ∉ (range O.chosenPlace).conjClosure) :
     v ∉ range U ∪ O.places ∧ star v ∉ range U ∪ O.places := by
   have h_range : range O.twistPlace = ϑ.Q := by
@@ -344,7 +344,7 @@ lemma isRepOfType_normalizedRep {ϑ : D.Twist}
     {f : (stdSpace D.E n).forms (O.columnCount, O.detExp)} {H : FinPlace D.E → ℂ[X]}
       {R : GalRep ℓ D.E n}
     (h_eig : IsEigenform f.val H) (h_att : GaloisRep.Attached H R) {S : Set (FinPlace D.E)}
-    (h_sph : ∀ v ∉ S \ (placesDividing D.E ℓ ∪ placesAboveM D),
+    (h_sph : ∀ v ∉ S \ placesAboveEllM D ℓ,
       v ∉ (range O.chosenPlace).conjClosure →
         f.val ∈ sphericalAt (rightRegular ℂ (Gf D.E n) (WeylIndex n O.columnCount → ℂ)) v)
     {s : ℕ} {t : Fin s → ℕ} (h_lab : ∀ i : O.ChosenIndex,
@@ -594,6 +594,86 @@ theorem IsFormOfType.isRepOfType_normalizedRep {ϑ : D.Twist}
       (by rwa [Subtype.range_coe]) h_chosen
   exact hf.mem_sphericalAt v hv hv_star
 
+open scoped Classical in
+/-- The patching base data attached to a lift setting `h_lift : IsLiftSetting O c ϑ`: its places are
+`O.places`, and its forms are the forms of weight `(O.columnCount, O.detExp)` with the level and
+character of `O` under `translationAtPlaces O` that are fixed by the label idempotent
+`tupleIdem r c`. -/
+private noncomputable def labelBaseLevel {ϑ : D.Twist}
+    {c : (i : O.ChosenIndex) → (ResField (O.chosenPlace i))[X]} (h_lift : IsLiftSetting O c ϑ) :
+    BaseLevel (stdSpace D.E n) (O.columnCount, O.detExp) D.chosenGroupOrder := by
+  -- Let `π` act on forms through the components at the places `O.places` only. The space `Y`
+  -- consists of the forms with the level and character of `O` under `π` that the idempotent `ρ` of
+  -- the labels `c` fixes.
+  let F : Submodule ℂ (Gf D.E n → WeylIndex n O.columnCount → ℂ) :=
+    (stdSpace D.E n).forms (O.columnCount, O.detExp)
+  let π := translationAtPlaces O
+  let V : Submodule ℂ F :=
+    levelSpace π (levelOf O.placeAt (descentResidueLevel O.toLevelPlaces O.incl)) O.levelChar
+  let ρ : Module.End ℂ V := (O.chosenGLRep π).asAlgebraHom (tupleIdem r c)
+  let Y : Submodule ℂ F := (ρ.eqLocus 1).map V.subtype
+  -- An operator that commutes with `π` on the maximal level commutes with `ρ`, so it keeps `Y`.
+  have hY (T : Module.End ℂ F) (hT : ∀ k : stdLevel D.E n, Commute (π k) T) : Y ≤ Y.comap T := by
+    rintro _ ⟨u, h_fixed : ρ u = u, rfl⟩
+    obtain ⟨hTu, h_comm⟩ : ∃ hTu : T u.val ∈ V, (ρ ⟨T u.val, hTu⟩).val = T (ρ u).val :=
+      exists_mem_levelSpace_chosenGLRep_map_eq hT (tupleIdem r c) u
+    rw [h_fixed] at h_comm
+    exact ⟨⟨T u.val, hTu⟩, Subtype.ext h_comm, rfl⟩
+  exact
+    { places := O.places.toFinset, forms := Y, map_mem_forms := hY
+      exists_level := ⟨levelOf O.placeAt (descentResidueLevel O.toLevelPlaces O.incl), O.levelChar,
+        isOpen_levelOf, V.map_subtype_le (ρ.eqLocus 1)⟩
+      card_aut_dvd := D.card_classAut_dvd_chosenGroupOrder h_lift.card_le le_rfl }
+
+open scoped Classical in
+/-- Every form in the image of `typeProjection O c` belongs to
+`(labelBaseLevel h_lift).formsOfLevel` with no extra level. -/
+private lemma mem_formsOfLevel_typeProjection {ϑ : D.Twist}
+    {c : (i : O.ChosenIndex) → (ResField (O.chosenPlace i))[X]} (h_lift : IsLiftSetting O c ϑ)
+    {y : O.FormV} (hy : y ∈ (typeProjection O c).range) :
+    y.toSmoothForm ∈ (labelBaseLevel h_lift).formsOfLevel (![] : Fin 0 → FinPlace D.E) := by
+  -- On the form of `y`, the idempotent `tupleIdem r c` of the labels acts as `typeProjection O c`,
+  -- which fixes `y`.
+  let u : levelSpace (translationAtPlaces O)
+      (levelOf O.placeAt (descentResidueLevel O.toLevelPlaces O.incl)) O.levelChar :=
+    ⟨y.toSmoothForm, toSmoothForm_mem_levelSpace_componentOn y⟩
+  have h_proj : ((O.chosenGLRep (translationAtPlaces O)).asAlgebraHom (tupleIdem r c) u).val =
+      (typeProjection O c y).toSmoothForm := by
+    rw [coe_asAlgebraHom_chosenGLRep_apply, toSmoothForm_typeProjection]
+    simp only [translationAtPlaces, u, MonoidHom.comp_apply]
+  rw [IsLiftSetting.typeProjection_eq_self_of_mem_range hy] at h_proj
+  exact ⟨⟨u, Subtype.ext h_proj, rfl⟩,
+    toSmoothForm_mem_levelSpace_repOff (labelBaseLevel h_lift) rfl y⟩
+
+open scoped Classical in
+/-- Any eigensystem `x` of `labelBaseLevel h_lift` at extra places `U` comes from a `(c, range U)`-
+form `u` (lying in `levelSpace (translationAtPlaces O) ... O.levelChar`) to whose Hecke polynomials
+`x.galRep` is attached. -/
+private lemma exists_isFormOfType_of_mem_eigensystem [Nonempty n] {ϑ : D.Twist}
+    {c : (i : O.ChosenIndex) → (ResField (O.chosenPlace i))[X]} (h_lift : IsLiftSetting O c ϑ)
+    {K : Type} [Finite K] {U : K → FinPlace D.E} {x}
+    (hx_mem : x ∈ (labelBaseLevel h_lift).Eigensystem U) :
+    ∃ u : levelSpace (translationAtPlaces O)
+      (levelOf O.placeAt (descentResidueLevel O.toLevelPlaces O.incl)) O.levelChar,
+      IsFormOfType O c (range U) u.val x.heckePolyAt ∧
+        GaloisRep.Attached x.heckePolyAt x.galRep := by
+  -- The system `x` contains a nonzero form `u` of `labelBaseLevel h_lift`, an eigenform to which
+  -- `x.galRep` is attached.
+  obtain ⟨f, ⟨hx, hf⟩, hf_ne⟩ := hx_mem
+  obtain ⟨u, hu, rfl⟩ : ∃ u : levelSpace (translationAtPlaces O)
+      (levelOf O.placeAt (descentResidueLevel O.toLevelPlaces O.incl)) O.levelChar,
+      (O.chosenGLRep (translationAtPlaces O)).asAlgebraHom (tupleIdem r c) u = u ∧ u.val = f :=
+    hf.left
+  have h_eig : IsEigenform u.val.val x.heckePolyAt := x.isEigenform hx hf_ne
+  have h_att : GaloisRep.Attached x.heckePolyAt x.galRep := x.attached_galRep hx hf_ne
+  -- Off `range U`, the places of `O` and their conjugates, `u` has maximal level.
+  refine ⟨u, ⟨h_eig, u.property, hu, fun v hv hv_star g ↦ ?_⟩, h_att⟩
+  have h_off (w : FinPlace D.E) (hw : w ∉ range U ∪ O.places) :
+      w ∉ (Set.finite_range U).toFinset ∪ (labelBaseLevel h_lift).places := by
+    simpa [labelBaseLevel] using hw
+  exact congrArg Subtype.val (levelSpace_le_sphericalAt (h_off v hv) (h_off (star v) hv_star)
+    (BaseLevel.formsOfLevel_le_levelSpace hf) g)
+
 /-- Fix a prime `ℓ` with an isomorphism `ιℓ : ℂ ≃ ℚ̄_ℓ`, data `D` (among them a CM field `D.E`, two
 primes `p₀`, `p₁` given by `D.levelPrime`, and a level `N = D.N`), and a descent pair `O`: hermitian
 spaces with bases `r` and `n`, `card r < card n`, with chosen and twist places, weights and a
@@ -637,55 +717,14 @@ lemma exists_baseLevel {ϑ : D.Twist}
         -- and inertia at the auxiliary places satisfies a quadratic relation
         ∀ g ∈ inertiaAbove (Set.conjClosure ϑ.Q),
           ((R g).val - ϑ.invAvatar g • 1) * ((R g).val - 1) = 0 := by
-  classical
   have : Nonempty n := Fintype.card_pos_iff.mp (Nat.zero_lt_of_lt O.rank_lt)
-  -- Let `π` act on forms through the components at the places `O.places` only. The space `Y`
-  -- consists of the forms with the level and character of `O` under `π` that the idempotent `ρ` of
-  -- the labels `c` fixes.
-  let F : Submodule ℂ (Gf D.E n → WeylIndex n O.columnCount → ℂ) :=
-    (stdSpace D.E n).forms (O.columnCount, O.detExp)
-  let π := translationAtPlaces O
-  let V : Submodule ℂ F :=
-    levelSpace π (levelOf O.placeAt (descentResidueLevel O.toLevelPlaces O.incl)) O.levelChar
-  let ρ : Module.End ℂ V := (O.chosenGLRep π).asAlgebraHom (tupleIdem r c)
-  let Y : Submodule ℂ F := (ρ.eqLocus 1).map V.subtype
-  -- An operator that commutes with `π` on the maximal level commutes with `ρ`, so it keeps `Y`.
-  have hY (T : Module.End ℂ F) (hT : ∀ k : stdLevel D.E n, Commute (π k) T) : Y ≤ Y.comap T := by
-    rintro _ ⟨u, h_fixed : ρ u = u, rfl⟩
-    obtain ⟨hTu, h_comm⟩ : ∃ hTu : T u.val ∈ V, (ρ ⟨T u.val, hTu⟩).val = T (ρ u).val :=
-      exists_mem_levelSpace_chosenGLRep_map_eq hT (tupleIdem r c) u
-    rw [h_fixed] at h_comm
-    exact ⟨⟨T u.val, hTu⟩, Subtype.ext h_comm, rfl⟩
-  let B : BaseLevel (stdSpace D.E n) (O.columnCount, O.detExp) D.chosenGroupOrder :=
-    { places := O.places.toFinset, forms := Y, map_mem_forms := hY
-      exists_level := ⟨levelOf O.placeAt (descentResidueLevel O.toLevelPlaces O.incl), O.levelChar,
-        isOpen_levelOf, V.map_subtype_le (ρ.eqLocus 1)⟩
-      card_aut_dvd := D.card_classAut_dvd_chosenGroupOrder h_lift.card_le le_rfl }
-  refine ⟨normalizedJumps O, B, fun y hy ↦ ?_,
-    chosenGroupOrder_nsmul_typeProjection_mem_ellIntegralForms h_lift, ?_⟩
-  · -- On the form of `y`, the idempotent `ρ` acts as `typeProjection O c`, which fixes `y`.
-    let u : V := ⟨y.toSmoothForm, toSmoothForm_mem_levelSpace_componentOn y⟩
-    have h_proj : (ρ u).val = (typeProjection O c y).toSmoothForm := by
-      rw [coe_asAlgebraHom_chosenGLRep_apply, toSmoothForm_typeProjection]
-      simp only [π, translationAtPlaces, u, MonoidHom.comp_apply]
-    rw [IsLiftSetting.typeProjection_eq_self_of_mem_range hy] at h_proj
-    exact ⟨⟨u, Subtype.ext h_proj, rfl⟩, toSmoothForm_mem_levelSpace_repOff B rfl y⟩
-  · -- The system `x` contains a nonzero form `u` in `Y`, an eigenform to which `x.galRep` is
-    -- attached.
-    rintro K _ U hU x ⟨f, ⟨hx, hf⟩, hf_ne⟩
-    obtain ⟨u, hu, rfl⟩ : ∃ u : V, ρ u = u ∧ u.val = f := hf.left
-    have h_eig : IsEigenform u.val.val x.heckePolyAt := x.isEigenform hx hf_ne
-    have h_att : GaloisRep.Attached x.heckePolyAt x.galRep := x.attached_galRep hx hf_ne
-    -- Off `range U`, the places of `O` and their conjugates, `u` has maximal level.
-    have h_form : IsFormOfType O c (range U) u.val x.heckePolyAt := by
-      refine ⟨h_eig, u.property, hu, fun v hv hv_star g ↦ ?_⟩
-      have h_off (w : FinPlace D.E) (hw : w ∉ range U ∪ O.places) :
-          w ∉ (Set.finite_range U).toFinset ∪ B.places := by
-        simpa [B] using hw
-      exact congrArg Subtype.val (levelSpace_le_sphericalAt (h_off v hv) (h_off (star v) hv_star)
-        (BaseLevel.formsOfLevel_le_levelSpace hf) g)
-    exact ⟨h_form.isRepOfType_normalizedRep h_lift hQ (forall_mem_range.2 hU) h_att,
-      normalizedRep_quadratic_on_inertia h_lift hQ h_eig h_att
-        (hasTwistParahoricType_levelSpace translationAtPlaces_apply_of_mem_supportedOn u)⟩
+  refine ⟨normalizedJumps O, labelBaseLevel h_lift,
+    fun _ hy ↦ mem_formsOfLevel_typeProjection h_lift hy,
+    chosenGroupOrder_nsmul_typeProjection_mem_ellIntegralForms h_lift,
+    fun K _ U hU x hx_mem ↦ ?_⟩
+  obtain ⟨u, h_form, h_att⟩ := exists_isFormOfType_of_mem_eigensystem h_lift hx_mem
+  exact ⟨h_form.isRepOfType_normalizedRep h_lift hQ (forall_mem_range.2 hU) h_att,
+    normalizedRep_quadratic_on_inertia h_lift hQ h_form.isEigenform h_att
+      (hasTwistParahoricType_levelSpace translationAtPlaces_apply_of_mem_supportedOn u)⟩
 
 end New.Selmer

@@ -217,6 +217,13 @@ theorem norm_det_blockDiagPart_pow_le {h : ℕ} (hg : l.HasGap h) {c : ℕ} (hc 
     mul_assoc, ← prod_mul_distrib, GeneralLinearGroup.det_ne_zero] using
     mul_le_mul_of_nonneg_left h_prod (show (0 : ℝ) ≤ (‖a.det‖ ^ B)⁻¹ by positivity)
 
+/-- The squared modulus `k ↦ ‖weightMinors μ k‖ ^ 2` is integrable on the compact group
+`maxCompactU ε`. -/
+lemma integrable_norm_weightMinors_sq (μ : n → ℤ) :
+    Integrable (fun k : maxCompactU ε ↦ ‖weightMinors μ k‖ ^ 2) (haarK ε) :=
+  DiscreteSeries.integrable_of_compactSpace
+    (by fun_prop (disch := simp [GeneralLinearGroup.det_ne_zero]))
+
 /-- For a parameter l = 2λ of gap h (entries of λ with different signs are at least h apart), a
 natural number c ≤ h, and g in U(diag ε): |c_λ(g)|²·|det a_g|^c ≤ 1, where c_λ = `l.dsCoeff` is the
 discrete series coefficient and a_g is the block diagonal part of g. -/
@@ -228,9 +235,7 @@ theorem norm_dsCoeff_sq_mul_det_pow_le_one {h : ℕ} (hg : l.HasGap h) {c : ℕ}
   set D : ℝ := ‖(blockDiagPart ε g).det‖ ^ c with hD
   have hD_pos : 0 < D := by simp [hD]
   let f (u : maxCompactU ε) : ℝ := ‖weightMinors l.lowestKType u.val‖ ^ 2
-  have h_int : Integrable f (haarK ε) :=
-    DiscreteSeries.integrable_of_compactSpace
-      (by fun_prop (disch := simp [GeneralLinearGroup.det_ne_zero]))
+  have h_int : Integrable f (haarK ε) := integrable_norm_weightMinors_sq l.lowestKType
   -- Factors from `K` on either side do not change `|det a|`, `a` the block diagonal part; so
   -- `g = k * z` and `u⁻¹ * z * u` have the same `D`.
   have h_denom (u : maxCompactU ε) :

@@ -43,13 +43,15 @@ Notions from other files:
 * `New.CMLattice.norm_a₁_le_one`: `a₁` is integral, because `a₁ ^ 4 - 64` is a unit.
 * `New.CMLattice.naiveHeight`, `New.CMLattice.naiveHeight_two_mul`: the height `h`, and
   `h(2 w) = h(w) ^ 4`.
-* `New.CMLattice.IsHeightBounded`: the property `|g|_p ≤ h ^ m` on `ℂ` of a function `g`.
+* `New.CMLattice.IsHeightBounded`: the property `|g|_p ≤ h ^ m` on `ℂ` of a function `g`. It is
+  closed under products and powers (`IsHeightBounded.mul`, `IsHeightBounded.pow`).
 * `New.CMLattice.naiveHeight_mul_le`, `New.CMLattice.translateHeight_le_naiveHeight`: the height
   comparison for an isogeny and for a translation by a torsion point.
 * `New.CMLattice.IsHeightBounded.twistedTranslate_comp_mul`: if `|g|_p ≤ h' ^ m` on `ℂ`, then the
   twisted translate of `g` by a torsion point, pulled back along an isogeny of degree `N`, is at
   most `h ^ (m N)`.
-* `New.CMLattice.hasIntegralValues_monomialSection`: monomials have integral torsion values.
+* `New.CMLattice.IsHeightBounded.hasIntegralValues`: functions bounded by `h ^ m`, such as the
+  monomials, have integral torsion values.
 
 ## Relation to the literature
 
@@ -239,6 +241,10 @@ def IsHeightBounded (m : ℕ) (g : ℂ → ℂ) : Prop := ∀ w : ℂ, ‖ιₚ 
 lemma isHeightBounded_theta : C.IsHeightBounded 1 C.θ := fun w ↦ by
   simpa only [pow_one] using C.norm_theta_le_naiveHeight w
 
+/-- The naive height is the larger of `|σ(w)|_p` and `|θ(w)|_p`, so it bounds `σ`. -/
+lemma isHeightBounded_sigma : C.IsHeightBounded 1 C.σ := fun w ↦ by
+  simpa only [pow_one] using C.norm_sigma_le_naiveHeight w
+
 /-- The naive height is positive, because `σ` and `θ` have no common zero: `t ∉ Λ`. -/
 lemma naiveHeight_pos : 0 < C.naiveHeight w := by
   by_cases hw : w ∈ C.Λ
@@ -249,6 +255,19 @@ lemma naiveHeight_pos : 0 < C.naiveHeight w := by
     exact lt_max_of_lt_left (by simpa using hσ)
 
 end PointBounds
+
+variable {C} in
+/-- The `p`-adic norm is multiplicative, so the degrees of height bounds add under products. -/
+lemma IsHeightBounded.mul {m n : ℕ} {f g : ℂ → ℂ} (hf : C.IsHeightBounded m f)
+    (hg : C.IsHeightBounded n g) : C.IsHeightBounded (m + n) (f * g) := fun w ↦ by
+  rw [Pi.mul_apply, map_mul, pow_add]
+  exact norm_mul_le_of_le (hf w) (hg w)
+
+variable {C} in
+lemma IsHeightBounded.pow {m : ℕ} {f : ℂ → ℂ} (hf : C.IsHeightBounded m f) (k : ℕ) :
+    C.IsHeightBounded (m * k) (f ^ k) := fun w ↦ by
+  rw [Pi.pow_apply, map_pow, norm_pow, pow_mul]
+  exact pow_le_pow_left₀ (norm_nonneg _) (hf w) k
 
 variable [PrimeSevenModEight d]
 
@@ -287,16 +306,12 @@ lemma isHeightBounded_translatedYThetaCube : C.IsHeightBounded 3 C.translatedYTh
 /-- The monomial `θ^a (σ²)^b G^c` (`monomialSection`) is at most `h ^ (a + 2b + 3c)`. -/
 lemma isHeightBounded_monomialSection (x : ℕ × ℕ × ℕ) :
     C.IsHeightBounded (monomialDeg x) (C.monomialSection x) := by
-  intro w
   obtain ⟨a, b, c⟩ := x
-  have hσ : ‖ιₚ (C.σ w)‖ ≤ C.naiveHeight w := C.norm_sigma_le_naiveHeight w
-  have hθ : ‖ιₚ (C.θ w)‖ ≤ C.naiveHeight w := C.norm_theta_le_naiveHeight w
-  have hG : ‖ιₚ (C.translatedYThetaCube w)‖ ≤ C.naiveHeight w ^ 3 :=
-    C.isHeightBounded_translatedYThetaCube w
-  have h_pos : 0 < C.naiveHeight w := C.naiveHeight_pos w
-  simp only [monomialSection, monomialDeg, Pi.mul_apply, Pi.pow_apply, map_mul, map_pow, norm_mul,
-    norm_pow, pow_add, pow_mul', mul_assoc]
-  gcongr
+  -- The degree is the sum of the degrees `1 a`, `(1 · 2) b` and `3 c` of the three factors.
+  have h_deg : monomialDeg (a, b, c) = 1 * a + (1 * 2 * b + 3 * c) := by ring
+  rw [h_deg]
+  exact (C.isHeightBounded_theta.pow a).mul
+    (((C.isHeightBounded_sigma.pow 2).pow b).mul (C.isHeightBounded_translatedYThetaCube.pow c))
 
 /-- A section `g` of degree `m` is at most a constant times `h ^ m`. -/
 lemma exists_norm_le_mul_naiveHeight_pow {m : ℕ} {g : ℂ → ℂ} (hg : g ∈ C.sections m) :
@@ -387,6 +402,16 @@ lemma naiveHeight_mul_le {C' : CMLattice d} {a : ℂ} {N : ℕ} (h : C.IsIsogeny
   refine (div_le_one (h_pos z)).1 (le_one_of_forall_exists_sq_le h_bdd (fun z hz ↦ ⟨2 * z, ?_⟩) z)
   rw [← h_four]
   exact pow_le_pow_right₀ hz.le (by norm_num)
+
+/-- A degree-`N` isogeny pulls a height bound of degree `n` back to one of degree `n * N`. -/
+lemma IsHeightBounded.comp_mul {d p : ℕ} [Fact p.Prime] [PadicPlace p] {f : ℂ → ℂ}
+    [PrimeSevenModEight d] {C C' : CMLattice d} {a : ℂ} {N n : ℕ}
+    (hf : C'.IsHeightBounded n f) (h : C.IsIsogeny C'.periodPair a N) :
+    C.IsHeightBounded (n * N) fun z : ℂ ↦ f (a * z) := by
+  intro z
+  refine (hf (a * z)).trans ?_
+  rw [mul_comm n N, pow_mul]
+  exact pow_le_pow_left₀ (C'.naiveHeight_pos _).le (C.naiveHeight_mul_le h z) n
 
 /-- Height of the twisted translate by `y`: `h(w + y)` times the norm of its exponential factor. -/
 noncomputable def translateHeight (y w : ℂ) : ℝ :=
@@ -483,47 +508,41 @@ lemma translateHeight_le_naiveHeight {y : ℂ} (hy : C.IsTorsion y) (w : ℂ) :
   rw [← h_four, ← pow_add] at h_mul
   exact lt_irrefl _ h_mul
 
+/-- A twisted translate by a torsion point preserves the same height bound. -/
+lemma IsHeightBounded.twistedTranslate {C : CMLattice d} {m : ℕ} {g : ℂ → ℂ}
+    (hg : C.IsHeightBounded m g) {y : ℂ} (hy : C.IsTorsion y) :
+    C.IsHeightBounded m (C.twistedTranslate m y g) := fun w ↦
+  (C.norm_twistedTranslate_le_translateHeight_pow hg y w).trans
+    (pow_le_pow_left₀ (mul_nonneg (norm_nonneg _) (C.naiveHeight_pos _).le)
+      (C.translateHeight_le_naiveHeight hy w) m)
+
 /-- If `g ≤ h' ^ m`, a torsion translate of `g` along an isogeny of degree `N` is `≤ h ^ (m N)`. -/
 theorem IsHeightBounded.twistedTranslate_comp_mul {C C' : CMLattice d} {a : ℂ} {N m : ℕ}
     {g : ℂ → ℂ} (hg : C'.IsHeightBounded m g) (h : C.IsIsogeny C'.periodPair a N) {y : ℂ}
     (hy : C'.IsTorsion y) :
-    C.IsHeightBounded (m * N) fun z : ℂ ↦ C'.twistedTranslate m y g (a * z) := by
-  intro z
-  have h_nonneg : 0 ≤ C'.translateHeight (p := p) y (a * z) :=
-    mul_nonneg (norm_nonneg _) (C'.naiveHeight_pos _).le
-  calc ‖ιₚ (C'.twistedTranslate m y g (a * z))‖
-      ≤ C'.translateHeight y (a * z) ^ m := C'.norm_twistedTranslate_le_translateHeight_pow hg y _
-    _ ≤ C'.naiveHeight (a * z) ^ m :=
-        pow_le_pow_left₀ h_nonneg (C'.translateHeight_le_naiveHeight hy _) m
-    _ ≤ (C.naiveHeight z ^ N) ^ m :=
-        pow_le_pow_left₀ (C'.naiveHeight_pos _).le (C.naiveHeight_mul_le h z) m
-    _ = C.naiveHeight z ^ (m * N) := by rw [← pow_mul, mul_comm]
+    C.IsHeightBounded (m * N) fun z : ℂ ↦ C'.twistedTranslate m y g (a * z) :=
+  (hg.twistedTranslate hy).comp_mul h
 
 end New.CMLattice
 
 end HeightComparison
 
-/-! ## Integral torsion values of monomials -/
+/-! ## Integral torsion values of height-bounded functions -/
 
 namespace New.CMLattice
-variable {d : ℕ} [PrimeSevenModEight d] (C : CMLattice d) {p : ℕ} [Fact p.Prime] [PadicPlace p]
+variable {d : ℕ} [PrimeSevenModEight d] {C : CMLattice d} {p : ℕ} [Fact p.Prime] [PadicPlace p]
 
-/-- For `d` a prime `≡ 7 (mod 8)` and a `p`-adic place `ιₚ`, take a triple `(a, b, c)` and the
-monomial `θ^a (σ²)^b G^c` (`monomialSection`), a section of degree `a + 2b + 3c`. Here `σ` is the
-sigma function of the lattice and `G = translatedYThetaCube` is the entire function equal to `y θ³`
-off `t + Λ`. For every torsion point `u`, the torsion value of this monomial in degree `a + 2b + 3c`
-at `u` has `ιₚ`-image of norm at most `1`. -/
-lemma hasIntegralValues_monomialSection (x : ℕ × ℕ × ℕ) :
-    C.HasIntegralValues (p := p) (monomialDeg x) (C.monomialSection x) := by
+/-- A function bounded by `h ^ m` has integral torsion values in degree `m`. The torsion value at a
+torsion point `u` is the twisted translate by `u` evaluated at `0`, so it is at most the translated
+height at `0` to the `m`; for a torsion point this is at most the naive height of `0`, which is `1`
+because `σ(0) = 0` and `θ(0) = 1`. -/
+lemma IsHeightBounded.hasIntegralValues {m : ℕ} {g : ℂ → ℂ} (hg : C.IsHeightBounded m g) :
+    C.HasIntegralValues m g := by
   -- The torsion value is the value at `0` of the twisted translate, and the height of `0` is `1`.
   intro u hu
   have h_zero : C.naiveHeight (p := p) 0 = 1 := by simp [naiveHeight, theta_zero]
-  calc ‖ιₚ (C.torsionValue (monomialDeg x) (C.monomialSection x) u)‖
-      ≤ C.translateHeight u 0 ^ monomialDeg x :=
-        C.norm_twistedTranslate_le_translateHeight_pow (C.isHeightBounded_monomialSection x) u 0
-    _ ≤ C.naiveHeight 0 ^ monomialDeg x :=
-        pow_le_pow_left₀ (mul_nonneg (norm_nonneg _) (C.naiveHeight_pos _).le)
-          (C.translateHeight_le_naiveHeight hu 0) _
+  calc ‖ιₚ (C.torsionValue m g u)‖
+      ≤ C.naiveHeight 0 ^ m := hg.twistedTranslate hu 0
     _ = 1 := by rw [h_zero, one_pow]
 
 end New.CMLattice

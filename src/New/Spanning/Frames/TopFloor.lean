@@ -130,11 +130,7 @@ lemma mulVec_mem_lastVectorQuadric {A : Type} [SemilocalField A] [StarRing A] {T
   obtain ⟨h_floor, h_norm⟩ : (∀ i : 𝔰.BesselIndex, floorOf i < 𝔰.ϱ → e i = 0) ∧
       star e ⬝ᵥ T.splitGram *ᵥ e = T.splitGram 𝔰.z 𝔰.z := he
   refine ⟨fun i hi ↦ ?_, (U.form_mulVec_mulVec l e e).trans h_norm⟩
-  -- The row `i` of `l` is that of the identity matrix.
-  have h_row (a : 𝔰.BesselIndex) :
-      (l : GL 𝔰.BesselIndex A) i a = (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) i a :=
-    apply_eq_one_apply_of_mem_floorGroup hl i a (.inl ⟨hi, hi⟩)
-  simp [mulVec, dotProduct, h_row, Matrix.one_apply, h_floor i hi]
+  exact (floorGroup_mulVec_apply hl i hi hi e).trans (h_floor i hi)
 
 namespace PlaceData
 

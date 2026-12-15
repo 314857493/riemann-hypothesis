@@ -224,7 +224,7 @@ lemma pderiv_mem_multiSeriesRing [PrimeSevenModEight d]
   obtain ⟨G, rfl⟩ := C.mem_multiSeriesRing_iff.1 hH
   rw [pderiv_subst (C.hasSubst_translatedY_subst μ)]
   refine sum_mem fun i _ ↦ mul_mem ?_ ?_
-  · exact C.mem_multiSeriesRing_iff.2 ⟨pderiv i G, by rw [map_pderiv]⟩
+  · exact C.mem_multiSeriesRing_iff.2 ⟨pderiv i G, by rw [pderiv_map]⟩
   · -- The derivative of `y` lies in the ring `C.integralSeriesRing` of integral series in `y`.
     rw [pderiv_subst_linearSeries]
     exact C.smul_mem_multiSeriesRing (hμ i x) (subst_mem_multiSeriesRing μ

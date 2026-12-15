@@ -132,14 +132,6 @@ its vectors. -/
 noncomputable def classForm (h : Gf E n) : (WeylIndex n O.columnCount → ℂ) →ₗ[ℂ] O.FormV :=
   deltaForm (stdSpace E n).embFin ((stdSpace E n).weightRep O.columnCount O.detExp) O.levelChar h
 
-/-- The inner product of two forms on `V` is the class sum of the pairings of their values under
-`gramForm`, the hermitian form `(ξ, η) ↦ ξ* G η` of the integral Gram matrix `G` of the weight. The
-class sum `stdClassSum` of a function `f` for the level group of `O` is the sum of
-`f (g_c) / #Aut (g_c)` over the double cosets `c` of the rational points and that group. -/
-lemma inner_eq_stdClassSum_gramForm (φ φ' : O.FormV) :
-    inner ℂ φ φ' = stdClassSum O.levelGroup fun g : Gf E n ↦ gramForm (φ g) (φ' g) :=
-  LevelPlaces.LevelForm.innerAt_eq_stdClassSum 1 φ φ'
-
 /-- Let `h` be a point of the finite unitary group `Gf E n` of `V`. The inner product of the form
 `δ_h (v) = classForm O h v`, supported on the class of `h`, with a form `φ` is the Gram pairing
 `gramForm` of `v` with the value of `φ` at `h`. -/
@@ -150,7 +142,7 @@ lemma inner_classForm (h : Gf E n) (φ : O.FormV) (v : WeylIndex n O.columnCount
   let L (g : Gf E n) : (WeylIndex n O.columnCount → ℂ) →+ ℂ := (gramForm.flip (φ g)).toAddMonoidHom
   have h_sum : inner ℂ (classForm O h v) φ =
       stdClassSum O.levelGroup fun g : Gf E n ↦ L g (classForm O h v g) :=
-    inner_eq_stdClassSum_gramForm (classForm O h v) φ
+    LevelPlaces.LevelForm.inner_eq_stdClassSum (classForm O h v) φ
   refine h_sum.trans (classSum_deltaForm L fun γ k ↦ ?_)
   change gramForm (O.levelChar k • (stdSpace E n).weightRep O.columnCount O.detExp γ v)
     (φ ((stdSpace E n).embFin γ * h * k)) = _
@@ -469,20 +461,8 @@ The places may be equal or conjugate. -/
 lemma heckePolyOnForms_comm {w : FinPlace E} (hw : star w ≠ w) (hw_off : w ∉ O.places.conjClosure)
     {u : FinPlace E} (hu : star u ≠ u) (hu_off : u ∉ O.places.conjClosure) (X Y : ℂ) (y : O.FormV) :
     O.heckePolyOnForms hw hw_off X (O.heckePolyOnForms hu hu_off Y y) =
-      O.heckePolyOnForms hu hu_off Y (O.heckePolyOnForms hw hw_off X y) := by
-  -- Both sides are double sums of products of Hecke operators at `w` and `u`, which commute on
-  -- `y` since it is spherical at both places.
-  let π : Representation ℂ (Gf E n)
-      (SmoothForm (stdSpace E n).embFin ((stdSpace E n).weightRep O.columnCount O.detExp)) :=
-    algFormRep O.columnCount O.detExp
-  have h_comm (i j : ℕ) :
-      heckeSplit π hw i (heckeSplit π hu j y.val) = heckeSplit π hu j (heckeSplit π hw i y.val) :=
-    heckeSplit_comm hw hu i j (y.mem_sphericalAt hw_off)
-  apply Subtype.ext
-  change heckePolyOp π hw X (heckePolyOp π hu Y y.val) =
-    heckePolyOp π hu Y (heckePolyOp π hw X y.val)
-  simpa [heckePolyOp, heckePolyEval, Finset.smul_sum, smul_smul, h_comm, mul_comm] using
-    Finset.sum_comm
+      O.heckePolyOnForms hu hu_off Y (O.heckePolyOnForms hw hw_off X y) :=
+  Subtype.ext (heckePolyOp_comm hw hu X Y (y.mem_sphericalAt hw_off))
 
 /-- A central idempotent e₀ of the group algebra of ∏_{w ∈ M} GL_r(k_w) acts on forms on V
 self-adjointly for the pairing `innerAt σ`, for every σ: ⟨e₀x, y⟩_σ = ⟨x, e₀y⟩_σ. -/

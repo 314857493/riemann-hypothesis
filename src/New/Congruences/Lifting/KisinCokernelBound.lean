@@ -209,12 +209,26 @@ lemma p_pow_mem_liftIdeal_self {S : PairingSide O} {l : ℕ} {i : Letter} {κ : 
     (p : Ainf) ^ κ ∈ S.liftIdeal (p ^ κ) l i :=
   Ideal.mem_sup_left (by simp)
 
+/-- If `m` in the Frobenius–Galois group sends the Teichmüller lift `ω(i)⁻¹` to `ω(j)⁻¹`, then
+`m` carries `S.constantAt i c` to `S.constantAt j c`: `m` fixes `1 ⊗ c` in `S.trivialLattice` and
+intertwines the letter projectors (`smul_letterProj`). -/
+lemma smul_constantAt {S : PairingSide O} {m : FrobGroup Γ} {i j : Letter}
+    (h_teich : m • (k.letterTeich i⁻¹).val = k.letterTeich j⁻¹) (c : S.paramLattice.Carrier) :
+    m • S.constantAt i c = S.constantAt j c := by
+  simp [constantAt, smul_letterProj h_teich]
+
 /-- The `l`-th power of Frobenius sends the constant of `c ∈ C` at the letter `i` to its constant at
 the letter `σ^l(i) = i ^ (p ^ l)`, where σ is `k.letterFrob`. -/
 lemma phi_pow_smul_constantAt {S : PairingSide O} {l : ℕ} {i : Letter}
     (c : S.paramLattice.Carrier) :
-    φ ^ l • S.constantAt i c = S.constantAt ((k.letterFrob ^ l) i) c := by
-  simp [constantAt, smul_letterProj phi_pow_smul_letterTeich]
+    φ ^ l • S.constantAt i c = S.constantAt ((k.letterFrob ^ l) i) c :=
+  smul_constantAt phi_pow_smul_letterTeich c
+
+/-- Every element of `k.galMonoid` fixes the constant `S.constantAt i c`. -/
+lemma gal_smul_constantAt {S : PairingSide O} {i : Letter} (g : k.galMonoid)
+    (c : S.paramLattice.Carrier) :
+    g.val • S.constantAt i c = S.constantAt i c := by
+  simp [constantAt, gal_smul_letterProj]
 
 /-- Going up a level: suppose `s` lies in `S.liftIdeal r 0 i` and all elements of `S.jumpSet i` are
 at most `n`. Then `s * E ^ n` lies in `S.liftIdeal r 1 i`. -/
@@ -351,11 +365,10 @@ lemma smul_sub_mem_withOrders_of_stdOrders_one {S : PairingSide O} {i : Letter}
   · -- The value of `x` lies in `valueField 0` and in `hodgeFil 0`, on which `g` is trivial modulo
     -- `hodgeFil 1` because `g` is trivial on `k.S` modulo `E`.
     have h_field : valueAt 0 μ x ∈ valueField 0 := valueAt_mem_valueField hμ.1 hx_loc
-    have h_dvd (s : k.S) : (k.E : Ainf) ∣ g • s - s :=
-      dvd_of_mul_left_dvd (zTau_mul_E_dvd_smul_sub g s)
-    have h_gain : g • valueAt 0 μ x - valueAt 0 μ x ∈ hodgeFil 1 := by
-      simpa using smul_sub_mem_hodgeFil_of_valueField g ![1] h_field (hx_val 0 u hu μ hμ)
-        (by simpa [Chart.frobE] using h_dvd)
+    have h_dvd (s : k.S) : (k.frobE 0).val ∣ g • s.val - s.val := by
+      simpa [Chart.frobE] using dvd_of_mul_left_dvd (zTau_mul_E_dvd_smul_sub g s)
+    have h_gain : g • valueAt 0 μ x - valueAt 0 μ x ∈ hodgeFil 1 :=
+      smul_sub_mem_hodgeFil_one_of_mem_valueField h_dvd h_field (hx_val 0 u hu μ hμ)
     rwa [valueAt_smul_sub hx_span hμ.1]
   · -- At `a ≥ 1` the exponent is not raised.
     simp [stdOrders] at h_lt
@@ -398,8 +411,7 @@ lemma mem_liftIdeal_of_mul_eq_mul_smul_sub {d s : Ainf} (α : Ainf) (g : k.galMo
   refine ⟨α • y, smul_mem _ α hy_mem, hd ?_⟩
   have h_diff : S.projTrivial.wittMap (g • x - x) =
       (g • (f : Ainf) - f - r • (g • (t : Ainf) - t)) • S.constantAt i c := by
-    simp [hx_pr, k.galMonoid.smul_def, frobGroup_smul_smul, constantAt, gal_smul_letterProj,
-      smul_sub]
+    simp [hx_pr, k.galMonoid.smul_def, frobGroup_smul_smul, gal_smul_constantAt, smul_sub]
     module
   have h_scalar : α * (g • (f : Ainf) - f - r • (g • (t : Ainf) - t)) =
       d * (s - r • (α * v)) := by

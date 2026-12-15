@@ -240,7 +240,7 @@ condition singles out one cocycle in each class when `ρ γ - 1` is invertible. 
 noncomputable def selmerCocycles {O : CoeffRing ℓ} (ρ : AbsGal D →* Matrix n n O)
     (Q : Finset (FinPlace D.E)) (m : ℕ)
     (γ : AbsGal D) : Submodule O (AbsGal D → n → QuotSpan (ℓ ^ m : ↑O)) :=
-  selmerModule ρ (placesDividing D.E ℓ ∪ placesAboveM D ∪ .conjClosure Q) (crysRelations ρ)
+  selmerModule ρ (placesAboveEllM D ℓ ∪ .conjClosure Q) (crysRelations ρ)
     (QuotSpan (ℓ ^ m : ↑O)) ⊓ (LinearMap.proj γ).ker
 
 section SelmerLength
@@ -283,7 +283,7 @@ continuous cocycles that are unramified off `ℓ p₀ p₁`, `Q` and `Q̄`, lie 
 vanish at `γ`. -/
 noncomputable def crystallineSelmerLength {O : CoeffRing ℓ}
     (ρ : AbsGal D →* Matrix n n O) (Q : Finset (FinPlace D.E)) (γ : AbsGal D) : ℕ∞ :=
-  divisibleSelmerLength ρ (placesDividing D.E ℓ ∪ placesAboveM D ∪ .conjClosure Q)
+  divisibleSelmerLength ρ (placesAboveEllM D ℓ ∪ .conjClosure Q)
     (crysRelations ρ ∪ {Finsupp.single γ 1})
 
 /-- Over all large coefficient rings `O` there are models `u` and `ψ'` of `R` and `ψ` such that `γ`
@@ -309,7 +309,7 @@ lemma length_selmerCocycles_le_crystallineSelmerLength
     (γ : AbsGal D) :
     Module.length O (selmerCocycles ρ Q M γ) ≤ crystallineSelmerLength ρ Q γ := by
   have h_sub : selmerCocycles ρ Q M γ ≤
-      selmerModule ρ (placesDividing D.E ℓ ∪ placesAboveM D ∪ .conjClosure Q)
+      selmerModule ρ (placesAboveEllM D ℓ ∪ .conjClosure Q)
         (crysRelations ρ ∪ {Finsupp.single γ 1}) (QuotSpan (ℓ ^ M : ↑O)) := by
     rintro z ⟨⟨hz_obey, hz_const⟩, hzγ⟩
     refine ⟨mem_obeying.2 ?_, hz_const⟩

@@ -126,6 +126,9 @@ namespace DiscreteSeries
 
 variable {𝔰 : Shape} {ε : 𝔰.BesselIndex → ℤˣ}
 
+/-- `isotropicCols` is the inclusion of the coordinates `inl a` (the vectors `e_a`), so in the
+product `isotropicCols * N` the row `inl a` is row `a` of `N`, and every row `inr _` (a middle
+or an `e*` coordinate) is zero. -/
 private lemma isotropicCols_mul_apply {m : Type*} (N : Matrix (Fin 𝔰.ϱ) m ℂ)
     (i : 𝔰.BesselIndex) (b : m) :
     (𝔰.isotropicCols * N) i b = match i with
@@ -298,9 +301,10 @@ variable {v : Matrix 𝔰.BesselIndex (Fin (𝔰.ϱ + 1)) ℂ} {i₀ : Matrix �
 
 /-- The unitary frame `p` takes a vector with entries of modulus at most `M` to one of length at
 most `√r M`, where `r` is the dimension. -/
-lemma norm_frame_mulVec_le {M : ℝ} (hM : 0 ≤ M) {w : 𝔰.BesselIndex → ℂ}
+lemma norm_frame_mulVec_le {M : ℝ} {w : 𝔰.BesselIndex → ℂ}
     (hw : ∀ i : 𝔰.BesselIndex, ‖w i‖ ≤ M) :
     ‖WithLp.toLp 2 (p.matrix.val *ᵥ w)‖ ≤ √𝔰.r * M := by
+  have hM : 0 ≤ M := (norm_nonneg _).trans (hw Classical.ofNonempty)
   have h_sum : ∑ i : 𝔰.BesselIndex, ‖w i‖ ^ 2 ≤ 𝔰.r * M ^ 2 := by
     have h := sum_le_card_nsmul univ (fun i : 𝔰.BesselIndex ↦ ‖w i‖ ^ 2) (M ^ 2) fun i _ ↦
       pow_le_pow_left₀ (norm_nonneg _) (hw i) 2
@@ -316,7 +320,7 @@ lemma norm_frame_mulVec_le {M : ℝ} (hM : 0 ≤ M) {w : 𝔰.BesselIndex → �
 along `signMatrix ε`. -/
 private lemma besselLength_le_of_mul_eq_frameCols {𝔰 : Shape} {ε : 𝔰.BesselIndex → ℤˣ}
     (p : UnitarySignFrame 𝔰 ε) {v : Matrix 𝔰.BesselIndex (Fin (𝔰.ϱ + 1)) ℂ}
-    {M : ℝ} (hM : 1 ≤ M) {w : ℕ → 𝔰.BesselIndex → ℂ}
+    {M : ℝ} {w : ℕ → 𝔰.BesselIndex → ℂ}
     (hw : ∀ a : Fin (𝔰.ϱ + 1), w a = v.col a)
     (hw_le : ∀ a ≤ 2 * 𝔰.ϱ, ∀ i : 𝔰.BesselIndex, ‖w a i‖ ≤ M)
     (hw_dual : ∀ a b : ℕ, a + b ≤ 2 * 𝔰.ϱ →
@@ -338,10 +342,9 @@ private lemma besselLength_le_of_mul_eq_frameCols {𝔰 : Shape} {ε : 𝔰.Bess
         if a + b = 2 * 𝔰.ϱ then -1 else 0 := by
     rw [← hw_dual a b hab, ← p.gram_eq, ← mulVec_mulVec, ← mulVec_mulVec,
       dotProduct_mulVec (star (w a)), ← star_mulVec]
-  have h_rank : 1 ≤ √(𝔰.r : ℝ) := Real.one_le_sqrt.2 (Nat.one_le_cast.2 Fintype.card_pos)
-  exact_mod_cast besselLength_le_of_dual x (one_le_mul_of_one_le_of_one_le h_rank hM)
+  exact_mod_cast besselLength_le_of_dual x
     (fun a : ℕ ↦ WithLp.toLp 2 (p.matrix.val *ᵥ w a)) h_vec
-    (fun a ha ↦ norm_frame_mulVec_le (zero_le_one.trans hM) (hw_le a ha))
+    (fun a ha ↦ norm_frame_mulVec_le (hw_le a ha))
     fun a b hab ↦ (dotProduct_comm _ _).trans (h_form a b hab)
 
 namespace IsPosition
@@ -369,18 +372,14 @@ private lemma gram_mul_fromCols_eq :
         using hP.gram_eq_zero a b (not_and_or.1 h)
   rw [gram_mul, p.gram_eq]
   simp only [conjTranspose_fromCols_eq_fromRows_conjTranspose, fromRows_mul, mul_fromCols]
-  have h_orth : 𝔰.definiteColsᴴ * 𝔰.J₁ * 𝔰.frameCols = 0 := by
-    rw [Matrix.mul_assoc 𝔰.definiteColsᴴ, mul_inclMatrix, conjTranspose_inclMatrix_mul]
-    ext i b
-    refine Fin.lastCases ?_ (fun c ↦ ?_) b <;>
-      simp [Shape.besselFrame, Shape.J₁, splitGram, middleGram]
+  have h_orth : 𝔰.frameColsᴴ * 𝔰.J₁ * 𝔰.definiteCols = 0 := by
+    rw [Matrix.mul_assoc, J₁_mul_definiteCols]
+    exact inclMatrix_gram_eq_zero (by simp [forall_fin_succ', Shape.besselFrame])
   rw [hP.isometry, hP.orthogonal, hP.vec_orthogonal, h_frame, signMatrix_one]
   refine congrArg₂ fromCols
-    (congrArg₂ fromRows ?_ (orthogonal_symm IsHermitianInvolution.isHermitian.eq h_orth).symm)
-    (congrArg₂ fromRows h_orth.symm rfl)
-  rw [Matrix.mul_assoc 𝔰.definiteColsᴴ, mul_inclMatrix, conjTranspose_inclMatrix_mul]
-  ext i j
-  simp [Shape.J₁, splitGram, middleGram, Matrix.one_apply]
+    (congrArg₂ fromRows ?_ h_orth.symm)
+    (congrArg₂ fromRows (orthogonal_symm IsHermitianInvolution.isHermitian.eq h_orth).symm rfl)
+  rw [Matrix.mul_assoc, J₁_mul_definiteCols, conjTranspose_definiteCols_mul_self]
 
 /-- For a position (`IsPosition`) of `H = U(X₀)` in `U(ε)` given by `v` and `i₀` in which the
 last column of `v` has norm `-1` for `signMatrix ε`, there is an element `x` in `G₁` such that
@@ -413,11 +412,11 @@ private lemma exists_mul_eq_frameCols :
 columns of `v`) whose products for the form `signMatrix ε` vanish except that of `v_n` with itself,
 and an isometry `i₀` of `X₀` into their orthogonal complement. Let `v_n` have norm `-1`. Let
 `w 0 = v₁, …, w (n - 1) = v_n` continue to a sequence such that `w 0, …, w (2 n - 2)` have entries
-of modulus at most `M ≥ 1`, and the product of `w a` and `w b` is `0` for `a + b < 2 n - 2` and `-1`
+of modulus at most `M`, and the product of `w a` and `w b` is `0` for `a + b < 2 n - 2` and `-1`
 for `a + b = 2 n - 2`. Then there is an `x` in `G₁` such that `x p`, where `p` is the frame of signs
 `ε`, takes `i₀` to the inclusion of `X₀` and `v₁, …, v_n` to `e₁, …, e_ϱ, z`, and such that
 `besselLength x`, the infimum of `‖s x‖ + 1` over `s` in the Bessel group, is at most `8 n √r M`. -/
-lemma exists_mul_eq_frameCols_and_besselLength_le {M : ℝ} (hM : 1 ≤ M)
+lemma exists_mul_eq_frameCols_and_besselLength_le {M : ℝ}
     {w : ℕ → 𝔰.BesselIndex → ℂ} (hw : ∀ a : Fin (𝔰.ϱ + 1), w a = v.col a)
     (hw_le : ∀ a ≤ 2 * 𝔰.ϱ, ∀ i : 𝔰.BesselIndex, ‖w a i‖ ≤ M)
     (hw_dual : ∀ a b : ℕ, a + b ≤ 2 * 𝔰.ϱ →
@@ -428,7 +427,7 @@ lemma exists_mul_eq_frameCols_and_besselLength_le {M : ℝ} (hM : 1 ≤ M)
       besselLength x ≤ 8 * 𝔰.n * (√𝔰.r * M) := by
   obtain ⟨x, hx_isometry, hx_frame⟩ := hP.exists_mul_eq_frameCols h_norm
   exact ⟨x, hx_isometry, hx_frame,
-    besselLength_le_of_mul_eq_frameCols p hM hw hw_le hw_dual hx_frame⟩
+    besselLength_le_of_mul_eq_frameCols p hw hw_le hw_dual hx_frame⟩
 
 end IsPosition
 
@@ -498,9 +497,7 @@ lemma exists_besselPairHom_fst_eq (h_frame : (x.val * p.matrix).val * v = 𝔰.f
     ∃ s : 𝔰.besselGraph, (besselPairHom x s).fst = g := by
   -- Write `g` as `x⁻¹ g₁ x` in the frame of signs; then `g₁` lowers the flag of the frame.
   obtain ⟨g₁, hg₁⟩ : ∃ g₁ : 𝔰.G₁, frameEquiv (x⁻¹ * g₁ * x) = g :=
-    ⟨x * frameEquiv.symm g * x⁻¹, by
-      rw [← mul_assoc, ← mul_assoc, inv_mul_cancel, one_mul, inv_mul_cancel_right,
-        frameEquiv.apply_symm_apply]⟩
+    (frameEquiv.surjective.comp (MulAut.conj x).symm.surjective) g
   have h_conj : (g₁ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) - 1 =
       (x.val * p.matrix).val * ((g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) - 1) *
         (x.val * p.matrix)⁻¹.val :=
@@ -581,12 +578,11 @@ private lemma IsSteep.exists_stationary_point_with_frame {X : Type}
           a.cast_nonneg, le_rfl, and_self])
   -- The point: with `μ` the weight of the lowest `K`-type of `l` as a diagonal matrix, the vectors
   -- `μ ^ c v₁` continue `v₁, …, v_n`.
-  have h_one_le : 1 ≤ 3 * B + a := by linarith [a.cast_nonneg (α := ℝ)]
   rw [pow_one] at h_norm
   obtain ⟨x, h_isometry, h_frame, h_len⟩ : ∃ x : 𝔰.G₁,
       (x.val * p.matrix).val * i₀ = 𝔰.definiteCols ∧ (x.val * p.matrix).val * v = 𝔰.frameCols ∧
         besselLength x ≤ 8 * 𝔰.n * (√𝔰.r * (3 * B + a) ^ (2 * 𝔰.ϱ + 2)) :=
-    hP.exists_mul_eq_frameCols_and_besselLength_le h_norm (one_le_pow₀ h_one_le)
+    hP.exists_mul_eq_frameCols_and_besselLength_le h_norm
       hP.pow_mulVec_col_zero h_pow_le fun c c' hc ↦ by rw [hP.gram_pow_mulVec hc, h_norm]
   exact ⟨v, i₀, x, hP, h_isometry, h_frame, h_len.trans (mul_sqrt_mul_pow_le_pow hB hb hb_rank)⟩
 
@@ -1072,11 +1068,11 @@ that `⟪v, rep k v⟫` is the coefficient of the parameter `u` at each `k` in `
 parameter with coefficient `c_λ = l.dsCoeffInFrame` and large gap. Let `π` be the representation of
 `R = 𝖴 H` that is `rep` on `H` and the character `g ↦ exp (σ - conj σ)`, `σ = simpleRootSum g`, on
 `𝖴`. Let `W = besselAverage l rep x v`. Suppose that `besselBallVolume x`, the volume of
-`{‖x⁻¹ s x - 1‖ ≤ 1}` in `R`, is at most `P ≥ 0` times the modulus of the period
+`{‖x⁻¹ s x - 1‖ ≤ 1}` in `R`, is at most `P` times the modulus of the period
 `∫_R c_λ(x⁻¹ s x) ⟪v, π(s)⁻¹ v⟫ ds`. Then it is at most `P` times the formal degree of `l` times
 `‖W‖₂ ^ 2`, the norm being that of L²(𝖴∖G₁). -/
 lemma besselBallVolume_le_of_period (h_cont : Continuous rep) (h_gap : l.HasLargeGap excess)
-    {u : HCParam (1 : 𝔰.κ → ℤˣ)} {P : ℝ} (hP : 0 ≤ P)
+    {u : HCParam (1 : 𝔰.κ → ℤˣ)} {P : ℝ}
     (hv : ∀ k : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ), ⟪v, (besselValueRep rep k).val v⟫_ℂ = u.dsCoeff k)
     (h_period : 𝔰.besselGraphMeasure.real
         {s : 𝔰.besselGraph | ‖(subOnePair (besselPairHom (ε := ε) x) s).fst‖ ≤ 1} ≤
@@ -1100,8 +1096,8 @@ lemma besselBallVolume_le_of_period (h_cont : Continuous rep) (h_gap : l.HasLarg
   -- The set in `h_period` is the ball of `besselBallVolume`, by the definition of `subOnePair`.
   rwa [lintegral_enorm_sq (integrable_besselAverage x h_cont hv_norm h_gap)
       (isBesselFunction_besselAverage x h_cont hv_norm h_gap).memLp_top,
-    ← ENNReal.ofReal_mul h_deg, ← ENNReal.ofReal_mul hP,
-    le_ofReal_iff_toReal_le (besselBallVolume_ne_top x) (mul_nonneg hP h_nonneg)]
+    ← ENNReal.ofReal_mul h_deg, ← ENNReal.ofReal_mul' h_nonneg,
+    le_ofReal_iff_toReal_le (besselBallVolume_ne_top x) (measureReal_nonneg.trans h_period)]
 
 end New.DiscreteSeries
 

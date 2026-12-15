@@ -3,6 +3,7 @@ module
 public import Mathlib.RingTheory.PowerSeries.Log
 import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.MvPowerSeries.Rescale
+import TauCeti.RingTheory.MvPowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.Cubic.Addition
 import TauCeti.RingTheory.PowerSeries.Log
 import TauCeti.RingTheory.PowerSeries.Rescale
@@ -438,11 +439,6 @@ namespace New
 section LinearForms
 variable {R X : Type} [CommRing R] [Fintype X]
 
-/-- The linear form `linearSeries c = ∑ x, c x • X x` has constant term zero, so it can be
-substituted into a power series. -/
-lemma hasSubst_linearSeries (c : X → R) : PowerSeries.HasSubst (linearSeries c) :=
-  .of_constantCoeff_zero (constantCoeff_linearSeries c)
-
 /-- The partial derivative of the linear series `linearSeries c` in the variable `x` is the
 constant `C (c x)`. -/
 lemma pderiv_linearSeries (c : X → R) (x : X) : pderiv x (linearSeries c) = C (c x) := by
@@ -523,12 +519,8 @@ lemma constantCoeff_subst_translatedY_subst (μ : I → X → ℂ_[p]) (G : MvPo
     constantCoeff (G.subst fun i : I ↦ (taylorVia ιₚ C.translatedY).subst (linearSeries (μ i))) =
       constantCoeff G := by
   have hy := C.hasSubst_translatedY_subst μ
-  -- The series `G` minus its constant term stays without constant term after the substitution.
-  have h_sub : constantCoeff ((G - .C (constantCoeff G)).subst
-      fun i : I ↦ (taylorVia ιₚ C.translatedY).subst (linearSeries (μ i))) = 0 :=
-    constantCoeff_subst_eq_zero hy
-      (fun i : I ↦ C.constantCoeff_translatedY_subst_linearSeries (μ i)) (by simp)
-  rwa [subst_sub hy, subst_C, map_sub, constantCoeff_C, sub_eq_zero] at h_sub
+  exact MvPowerSeries.constantCoeff_subst_of_constantCoeff_zero hy
+    (fun i ↦ C.constantCoeff_translatedY_subst_linearSeries (μ i)) G
 
 /-- The constant term of any element of `C.multiSeriesRing μ` has `p`-adic norm at most `1`. -/
 lemma norm_constantCoeff_le_of_mem_multiSeriesRing (hH : H ∈ C.multiSeriesRing μ) :

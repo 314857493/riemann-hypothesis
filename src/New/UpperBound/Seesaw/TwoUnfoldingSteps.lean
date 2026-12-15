@@ -418,7 +418,7 @@ lemma constTermAtStringMap_unipotent_mul_right {Y' : Grading V' N X' (s - 1)}
     (hn : n ∈ Y'.unipotent) (g : G E ε) (h : G E ε') :
     Y.constTermAtStringMap Y' α f g (n * h) = Y.constTerm Y'.gradeOf
       (twistedPairWeil α (g, h) f) (V'.ratCoordMatrix n⁻¹ * Y.stringMap Y') := by
-  simpa using Y.constTerm_mul (Y' := Y') Y'.gradeOf_stringReversal
+  simpa using Y.constTerm_mul (Y' := Y') Y'.isOddWeight_gradeOf
     (.inr ⟨one_mem _, Y'.mem_unipotent.1 hn⟩) g h _
 
 /-- For `n` in `Y.unipotent`, `Y.constTermAtStringMap Y' α f (n * g) h` is `Y.constTerm` for the
@@ -429,7 +429,7 @@ lemma constTermAtStringMap_unipotent_mul_left {Y' : Grading V' N X' (s - 1)}
     (hn : n ∈ Y.unipotent) (g : G E ε) (h : G E ε') :
     Y.constTermAtStringMap Y' α f (n * g) h = Y.constTerm Y'.gradeOf
       (twistedPairWeil α (g, h) f) (Y.stringMap Y' * V.ratCoordMatrix n) := by
-  simpa using Y.constTerm_mul (Y' := Y') Y'.gradeOf_stringReversal
+  simpa using Y.constTerm_mul (Y' := Y') Y'.isOddWeight_gradeOf
     (.inr ⟨hn, Y'.mem_unipotent.1 (one_mem _)⟩) g h _
 
 /-- For odd `s` and `W` equivariant for `Y` (left translation by unipotents acts by a character),
@@ -444,7 +444,7 @@ lemma mul_constTermAtStringMap_unipotent_mul {Y' : Grading V' N X' (s - 1)} (h_o
   have h_deg : HasDegreeGe Y.gradeOf Y.gradeOf 2 (V.ratCoordMatrix n - 1) :=
     Y.hasDegreeGe_two_of_odd h_odd hn
   simp [constTermAtStringMap, homBicharacter_eq, hW.unipotent_mul_constTerm
-    Y'.gradeOf_stringReversal (u := ⟨n, Y.unipotent_le_besselGroup hn⟩) h_deg
+    Y'.isOddWeight_gradeOf (u := ⟨n, Y.unipotent_le_besselGroup hn⟩) h_deg
     (Y.hasDegreeGe_neg_one_stringMap.mul h_deg (by omega))]
 
 /-- Let `D` be data for the two consecutive lifts `Y → Y' → Y''`. Let `n` be a unipotent element of

@@ -141,12 +141,6 @@ lemma ramified (v : FinPlace E) (hv : v ∈ Q) :
 
 end IsSmallTwist
 
-/-- A finite length `b` has finite normalised length `O.normLength b` (the multiple of `b` by the
-valuation of a uniformiser of `O`). -/
-lemma normLength_ne_top {b : ℕ∞} (hb : b ≠ ⊤) : O.normLength b ≠ ⊤ := by
-  lift b to ℕ using hb
-  exact ENNReal.coe_ne_top
-
 /-- For a natural number `s` and `ε > 0` there is a rational `r > 0` with `s r ≤ ε`. -/
 lemma exists_nnrat_mul_le (s : ℕ) {ε : ℝ≥0} (hε : 0 < ε) :
     ∃ r : ℚ≥0, 0 < r ∧ s * (r : ℝ≥0) ≤ ε := by
@@ -303,7 +297,7 @@ lemma isSmallTwist_twist {ε : ℝ≥0} (hε : ε < 1) (hr : s₀ * (r : ℝ≥0
   isFromU1 := X.isFromU1_twist hζ
   length_le i := by
     have h_lt : O.normLength (T i).β + ε < O.normLength (T i).β + 1 :=
-      ENNReal.add_lt_add_left (normLength_ne_top (T i).β_ne_top) (mod_cast hε)
+      ENNReal.add_lt_add_left (O.normLength_ne_top_iff.2 (T i).β_ne_top) (mod_cast hε)
     exact (X.length_le ζ hζ i ((h_datum i).trans_lt h_lt)).mono (h_datum i)
   ellVal_value_le k := (congrArg ellVal (X.groupRingEval_eq_eval ζ hζ k)).trans_le (h_system k)
   sum_le_of_isTameGenerator _ hA _ hγ :=
@@ -448,7 +442,7 @@ private lemma exists_rootsOfUnity_twistPolynomials [Finite ι] [Finite κ]
   -- valuations at `ζ ^ j - 1` exceed these by at most `ε`.
   let β : ι ⊕ κ → ℝ≥0∞ := Sum.elim (fun i ↦ O.normLength (T i).β) fun k ↦ (Y k).β
   have hβ : ∀ s : ι ⊕ κ, β s ≠ ⊤ :=
-    Sum.forall.2 ⟨fun i ↦ normLength_ne_top (T i).β_ne_top, fun k ↦ (Y k).β_ne_top⟩
+    Sum.forall.2 ⟨fun i ↦ O.normLength_ne_top_iff.2 (T i).β_ne_top, fun k ↦ (Y k).β_ne_top⟩
   have hβ_add (s : ι ⊕ κ) : β s + s₀ * (r : ℝ≥0) ≠ ⊤ :=
     ENNReal.add_ne_top.2 ⟨hβ s, ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) ENNReal.coe_ne_top⟩
   obtain ⟨h₀, h_roots⟩ := exists_rootsOfUnity_ellVal_eval_le (ℓ := ℓ) s₀ hm hr

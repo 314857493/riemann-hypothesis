@@ -492,15 +492,12 @@ instance (l : ℕ) : (complexPlace.heisenbergMeasure l : Measure 𝔰.G₁).IsIn
   swap
   · simp [Place.heisenbergMeasure, hl, Measure.inv]
   · rw [Place.heisenbergMeasure, dite_eq_left hl]
-    -- Inversion sends the parameters `(v, β)` to `(-v, c - β)`, with `c` independent of `β`.
     refine ext_of_lintegral _ fun f hf ↦ ?_
     have h_meas : Measurable (TraceOne.heisenbergElem (T := 𝔰.middleGram (1 : ℂ)) ⟨l, hl⟩) :=
       continuous_heisenbergElem.measurable
     simp (disch := fun_prop) only [Measure.inv, lintegral_map]
     rw [lintegral_prod _ (Measurable.aemeasurable (by fun_prop)),
-      lintegral_prod _ (Measurable.aemeasurable (by fun_prop)), ← lintegral_neg_eq_self]
-    refine lintegral_congr fun v ↦ ?_
-    simp only [heisenbergElem_inv, neg_neg]
-    exact lintegral_sub_left_eq_self (fun β ↦ f (TraceOne.heisenbergElem ⟨l, hl⟩ (v, β))) _
+      lintegral_prod _ (Measurable.aemeasurable (by fun_prop))]
+    exact lintegral_heisenbergElem_inv ⟨l, hl⟩ f
 
 end New.Floors

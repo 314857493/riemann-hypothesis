@@ -159,6 +159,19 @@ theorem dsCoeff_neg (hg : l.HasGap h) (g : USign ε) : (-l).dsCoeff g = conj (l.
       weightMinors_unitary_neg] using dsCoeff_polar hg.neg k 1 hz
   rw [h_neg, h_pos, integral_conj, map_div₀, Complex.conj_ofReal]
 
+/-- Schur orthogonality for a translate of the highest weight coefficient. Integrating
+`m_w(a u)` against the conjugate of `m_w(u)` gives its value at `a` times the squared norm. -/
+theorem integral_weightMinors_mul_conj {o : n → ℤ} (ho : Function.Injective o)
+    {w : HCParam ε} (hw : IsKDominant ε o w) {a : Matrix n n ℂ} (ha : a.det ≠ 0) :
+    ∫ u : maxCompactU ε, weightMinors w (a * u.val) * conj (weightMinors w u) ∂haarK ε =
+      w.kTypeNormSq * weightMinors w a := by
+  -- The translate `g ↦ m_w(a g)` is holomorphic of weight `w`.
+  have h_hol : IsHolOfWeight ε o (fun _ : Unit ↦ w)
+      (fun g : Unit → USign ε ↦ ∏ τ, weightMinors w (a * g τ)) ε :=
+    isHolOfWeight_weightMinors ho a (fun _ ↦ hw) ha
+  simpa using h_hol.integral_mul_conj_weightMinors ho hw
+    (by fun_prop (disch := simp [ha, GeneralLinearGroup.det_ne_zero]))
+
 /-- Let `l = 2λ` be a parameter of gap `h` (distinct entries congruent to `card n - 1` mod 2, with
 `|λ i - λ j| ≥ h` whenever `ε i ≠ ε j`), and let c_λ = `l.dsCoeff`, c_λ(g) = Ξ(a, a⁻¹g) with a the
 block diagonal part of g. For an invertible a in `blockDiagAlg ε` (matrices commuting with diag ε),
@@ -167,17 +180,11 @@ compact roots positive for `l`. Here `weightMinors Λ a` is the product over int
 principal minor of a on {i | t ≤ Λ i}, with each factor for t ≤ 0 divided by det a. -/
 theorem dsCoeff_of_mem_blockDiagAlg (hg : l.HasGap h) {a : Matrix n n ℂ} (ha : a ∈ blockDiagAlg ε)
     (ha_det : a.det ≠ 0) : l.dsCoeff a = weightMinors l.lowestKType a := by
-  -- In the splitting `a = a * 1` the denominator of the integrand is `1`. By Schur's relation
-  -- (`IsHolOfWeight.integral_mul_conj_weightMinors`, stated for functions of `Unit`-indexed tuples)
-  -- the integral of `weightMinors Λ (a * u) * conj (weightMinors Λ u)` is `kTypeNormSq` times
-  -- `weightMinors Λ a`.
+  -- In the splitting `a = a * 1` the denominator is `1`, leaving Schur's integral for Λ.
   have h_int : ∫ u : maxCompactU ε, weightMinors l.lowestKType (a * u.val) *
       conj (weightMinors l.lowestKType u) ∂haarK ε =
-        l.lowestKType.kTypeNormSq * weightMinors l.lowestKType a := by
-    simpa using (isHolOfWeight_weightMinors hg.neg.injective a
-      (fun _ : Unit ↦ hg.isKDominant_lowestKType) ha_det).integral_mul_conj_weightMinors
-        hg.neg.injective hg.isKDominant_lowestKType
-        (by fun_prop (disch := simp [ha_det, GeneralLinearGroup.det_ne_zero]))
+        l.lowestKType.kTypeNormSq * weightMinors l.lowestKType a :=
+    integral_weightMinors_mul_conj hg.neg.injective hg.isKDominant_lowestKType ha_det
   rw [dsCoeff, blockDiagPart_of_mem ha, nonsing_inv_mul a ha_det.isUnit, flenstedJensen]
   simp [h_int, ← maxCompactU.coe_inv, ne_of_gt, GeneralLinearGroup.det_ne_zero]
 

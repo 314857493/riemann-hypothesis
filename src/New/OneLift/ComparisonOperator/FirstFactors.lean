@@ -155,26 +155,32 @@ lemma constantRows_mul_transpose_eq_mul_fromBlocks (i : D.RowChoice)
     constantRows j i (Y * Bᵀ) = fun (τ : D.Φ) (k : DetIndex j τ) ↦
       constantRows j i Y τ k *
         (fromBlocks 1 0 0 ((fromBlocks 1 0 0 (fromBlocks B 0 0 A)).map (Φ τ)))ᵀ := by
-  ext τ k x z
-  -- Write the entry of the product on the right as a sum.
-  refine .trans ?_ Matrix.mul_apply.symm
+  funext τ k
   obtain k | k := k
   · -- A row that is a standard basis vector, in a block where the matrix is the identity.
-    obtain z | z | z | z := z
-    all_goals
-      simp only [constantRows, inclMatrix, transpose_submatrix, transpose_one, Matrix.map_mul,
-        elim_inl, submatrix_apply, Matrix.one_apply, id_eq, transpose_apply, ite_mul, one_mul,
-        zero_mul, Finset.sum_ite_eq, mem_univ, ↓reduceIte]
-      split <;> simp only [eq_comm, inl.injEq, inr.injEq, reduceCtorEq, ↓reduceIte,
-        fromBlocks_apply₁₁, fromBlocks_apply₁₂, fromBlocks_apply₂₁, fromBlocks_apply₂₂,
-        Matrix.one_apply, Matrix.zero_apply, map_apply, map_zero,
-        MonoidWithZeroHom.map_ite_one_zero]
+    -- The inclusion selects columns in the identity blocks.
+    simp only [constantRows, elim_inl]
+    refine .trans ?_ (Matrix.transpose_mul _ _)
+    rw [mul_inclMatrix]
+    ext x z
+    simp only [transpose_apply, inclMatrix, submatrix_apply, id_eq]
+    split_ifs with h <;> obtain z | z | z | z := z <;> simp [Matrix.one_apply, h]
   · -- A row of τ(Y), supported on the block of B.
+    ext x z
+    -- Write the entry of the product on the right as a sum.
+    refine .trans ?_ Matrix.mul_apply.symm
     obtain z | z | z | z := z <;> simp only [constantRows, Matrix.map_mul, elim_inr,
       fromCols_apply_inl, fromCols_apply_inr, Matrix.zero_apply, transpose_apply, sum_sum_type,
       fromBlocks_apply₁₁, fromBlocks_apply₁₂, fromBlocks_apply₂₁, fromBlocks_apply₂₂,
       submatrix_apply, id_eq, Matrix.mul_apply, map_apply, map_zero, zero_mul, mul_zero,
       sum_const_zero, add_zero, zero_add]
+
+/-- The residue ring of `D.untwistedModulus 2` has at most `(D.M ^ 2) ^ (2 * f)` elements. -/
+lemma card_residueRing_untwistedModulus_le :
+    Nat.card (D.untwistedModulus 2).ResidueRing ≤
+      (D.M ^ 2) ^ (2 * Core.numInfPlaces (P.E D.towerExp)) :=
+  Modulus.card_residueRing_le (D.ideal_untwistedModulus_eq_span.ge
+    (by simp [← piM_mul_star, Ideal.mem_span_singleton])) (NeZero.pos _)
 
 /-- Let `q ≤ card D.Φ * (D.natB + D.offWeight + D.gap + D.m * D.gap)` bound the number of
 determinants, `n ≤ (10 m + 1) q` be a degree with `n ≤ D.M`
@@ -202,7 +208,7 @@ lemma firstFactorSize_sq_le_exp {q n : ℕ} {H : ℤ}
   have h_scale :
       4 * log D.chosenGroupOrder +
         2 * (D.x ^ 30 + (D.x ^ 30 + (D.x₁ + D.x₁ +
-          (D.x₁ + 2 * (2 * Core.numInfPlaces D.E * (2 * D.m + D.m) ^ 2) * log D.M +
+          (D.x₁ + 2 * (2 * Core.numInfPlaces D.E) * (2 * D.m + D.m) ^ 2 * log D.M +
             (n * 3 * 2 * log D.M / 2 + 9 * ((12 * D.m + 1) * q) * log D.M / 2))))) ≤
       D.f * D.m * D.b * D.logB ^ 2 := by
     grw [hn, hq]
@@ -212,20 +218,15 @@ lemma firstFactorSize_sq_le_exp {q n : ℕ} {H : ℤ}
   grw [D.card_stdClasses_le_exp principalLevel_le_stdLevel h_carrier,
     D.card_stdClasses_le_exp principalLevel_le_stdLevel h_fin]
   grw [H_le, hn_le_M, card_eq_nat_card, card_GL_le,
-    Modulus.card_residueRing_le (𝔪 := D.untwistedModulus 2)
-      (levelModulus_ideal_le (S := D.levelPlaces TameChar.one) normQ_mul_M_pow_mem_modulus),
-    ← le_exp_of_log_le]
-  -- The goals left are the inequality of logarithms, which is `h_scale`, and positivity conditions.
-  · simp only [map_pow, map_natCast, norm_pow, RCLike.norm_natCast, ← pow_mul, Nat.reduceMul,
-      card_sum, Fintype.card_fin, Nat.cast_pow, Nat.cast_mul, Nat.cast_prod,
-      toAutChar_one_and_toTwist_one_and_Q_one, Finset.prod_empty, one_mul, Int.cast_pow,
-      Int.cast_natCast, Nat.cast_nonneg, pow_nonneg, sqrt_mul, ne_eq, ne, not_false_eq_true,
-      pow_eq_zero_iff, mul_eq_zero, exp_ne_zero, or_self, sqrt_eq_zero',
-      false_or, not_or, not_le, Nat.cast_pos, pos, pow_pos, and_self, log_mul, log_pow,
-      Nat.cast_ofNat, log_exp, Nat.cast_add, log_sqrt, Nat.cast_one]
-    exact h_scale
-  simp only [CanonicallyOrderedAdd.prod_pos, toAutChar_one_and_toTwist_one_and_Q_one,
-    notMem_empty, FinPlace.q_bounds, implies_true, mul_pos_iff_of_pos_left, pos]
+    card_residueRing_untwistedModulus_le, ← le_exp_of_log_le]
+  -- With the residue ring bounded, the logarithmic inequality is exactly `h_scale`.
+  simp only [map_pow, map_natCast, norm_pow, RCLike.norm_natCast, ← pow_mul, Nat.reduceMul,
+    card_sum, Fintype.card_fin, Nat.cast_pow, Nat.cast_mul, Int.cast_pow,
+    Int.cast_natCast, Nat.cast_nonneg, pow_nonneg, sqrt_mul, ne_eq, ne, not_false_eq_true,
+    pow_eq_zero_iff, mul_eq_zero, exp_ne_zero, or_self, sqrt_eq_zero',
+    false_or, not_or, not_le, Nat.cast_pos, pos, pow_pos, and_self, log_mul, log_pow,
+    Nat.cast_ofNat, log_exp, Nat.cast_add, log_sqrt, Nat.cast_one]
+  exact h_scale
 
 /-- On complex conjugates of vectors of weight μ⁺, the rational unitary point `γ⁻¹` acts through
 the Schur matrix of `A`, the family of images of `γ⁻¹` at the infinite places. -/

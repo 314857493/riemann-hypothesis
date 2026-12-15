@@ -172,8 +172,8 @@ lemma norm_dotProduct_mulVec_le_of_isDualPairing [DecidableEq n] {l : InfinitePl
     (v' : WeylIndex n κ' → ℂ) (v : WeylIndex n κ → ℂ) :
     ‖v' ⬝ᵥ A.map (↑) *ᵥ v‖ ≤ √(weylNormSq v' * weylNormSq v) := by
   obtain ⟨x, hx_norm, hx_pairing⟩ := hA.exists_eq_gramForm v
-  rw [hx_pairing, gramForm_apply, ← hx_norm, weylNormSq, weylNormSq]
-  exact le_sqrt_of_sq_le (posDef_cauchy_schwarz weylGramOver_posDef x v')
+  rw [hx_pairing, ← hx_norm]
+  exact le_sqrt_of_sq_le (norm_star_dotProduct_weylGramOver_mulVec_sq_le x v')
 
 /-- The properties of a branching pairing over the CM field `E`. Here `(κ, e)` is a weight of
 `GL n'` (column multiplicities and exponents of the determinant at the infinite places of `E`) with

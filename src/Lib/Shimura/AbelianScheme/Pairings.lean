@@ -192,6 +192,25 @@ lemma Pic.ParallelogramLaw.nsmul_pairing_eq_pairing_nsmul (hc : c.ParallelogramL
   rw [hc.pairing_nsmul_left]
   simp [pairing, atPoint, smul_sub]
 
+/-- For a base change `p : A' → A`, a line bundle `N` on `A`, and `T`-points `u`, `v` of `A'`, the
+Picard pairing of the pulled-back class `(p* N).picClass` at `(u, v)` equals the pairing of
+`N.picClass` at `(p ∘ u, p ∘ v)`. -/
+lemma IsGroupBaseChange.pairing_picClass_pull {b : S' ⟶ S} {A' : Over S'} [AddObj A']
+    [ModuleObj O A'] {p : (CategoryTheory.Over.map b).obj A' ⟶ A} (h : IsGroupBaseChange b p)
+    {T : Over S'} {ι : Type} {N : LineBundle A.left ι} (u v : T ⟶ A') :
+    Pic.pairing (A := A') (N.pull p.left).picClass u v =
+      N.picClass.pairing (h.pointEquiv u) (h.pointEquiv v) := by
+  simp only [Pic.pairing, h.atPoint_picClass_pull, LinearEquiv.map_add, LinearEquiv.map_zero]
+
+/-- The parallelogram law (`New.Pic.ParallelogramLaw`) for a line bundle class pulls back along a
+base change of commutative group schemes (`New.IsGroupBaseChange`). -/
+lemma Pic.ParallelogramLaw.of_isGroupBaseChange {b : S' ⟶ S} {A' : Over S'} [AddObj A']
+    [ModuleObj O A'] {p : (CategoryTheory.Over.map b).obj A' ⟶ A} (h : IsGroupBaseChange b p)
+    {ι : Type} {N : LineBundle A.left ι} (hN : N.picClass.ParallelogramLaw) :
+    Pic.ParallelogramLaw (A := A') (N.pull p.left).picClass := fun _ u v ↦ by
+  simpa only [h.atPoint_picClass_pull, LinearEquiv.map_add, map_sub h.pointEquiv,
+    LinearEquiv.map_zero] using hN (h.pointEquiv u) (h.pointEquiv v)
+
 namespace Variety
 
 /-! ### Base change and products -/

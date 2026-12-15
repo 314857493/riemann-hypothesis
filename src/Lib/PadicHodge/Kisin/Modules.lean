@@ -151,6 +151,10 @@ instance : Invertible (card Letter : ℤ_[p]) :=
 def letterFrob : Equiv.Perm Letter :=
   (Units.mapEquiv (frobeniusEquiv (flatFq k.f) p).toMulEquiv).toEquiv
 
+/-- The `t`-fold Frobenius on letters is the power map `i ↦ i ^ (p ^ t)`. -/
+lemma coe_letterFrob_pow (t : ℕ) : ⇑(k.letterFrob ^ t) = fun i ↦ i ^ p ^ t :=
+  (k.letterFrob.coe_pow t).trans (pow_iterate p t)
+
 /-- The multiplicative map sending a letter to its Teichmüller lift in the Witt vectors of the
 field with p^f elements, viewed in the ring S of the chart. -/
 def letterTeich : Letter →* k.S :=
@@ -469,11 +473,7 @@ lemma phi_pow_smul_letterTeich :
     φ ^ l • (k.letterTeich i⁻¹).val = k.letterTeich ((k.letterFrob ^ l) i)⁻¹ := by
   -- `φ ^ l` raises the Teichmüller lift `letterTeich i⁻¹` to the power `p ^ l`, as `letterFrob ^ l`
   -- does with `i`.
-  rw [phi_pow_smul, k.letterFrob.coe_pow]
-  change _ = (k.letterTeich (((fun j : Letter ↦ j ^ p)^[l] i)⁻¹)).val
-  rw [pow_iterate]
-  change _ = (k.letterTeich ((i ^ p ^ l)⁻¹)).val
-  rw [← inv_pow, map_pow, k.S.coe_pow]
+  rw [phi_pow_smul, coe_letterFrob_pow, ← inv_pow, map_pow, k.S.coe_pow]
   let a : flatFq k.f := (↑(i⁻¹ : (flatFq k.f)ˣ) : flatFq k.f)
   have h_teich : (k.letterTeich i⁻¹).val =
       teichmuller p (algebraMap (flatFq k.f) OFlat a) := by

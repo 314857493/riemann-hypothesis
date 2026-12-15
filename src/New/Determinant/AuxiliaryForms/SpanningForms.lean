@@ -661,14 +661,11 @@ lemma lastPathToAlgForm_lastPathConjDelta :
 /-- `lastPathLevel ϑ false 0` is the principal level of `gridModulus ϑ`, which lies in `levelY`. -/
 private lemma lastPathLevel_false_zero_le_levelY :
     lastPathLevel ϑ false 0 ≤ D.levelY ϑ D.m := by
-  refine Subgroup.map_mono fun k hk ↦ funext fun i ↦ Units.ext ?_
-  -- Reduction modulo the place of index `i` factors through reduction modulo `gridModulus ϑ`.
+  refine Subgroup.map_mono fun k hk ↦ (LevelPlaces.ker_reductionGL_eq _).le ?_
+  -- Reduction to the triangle modulus `π_M Q` factors through the grid modulus.
   have h_red : (gridModulus ϑ).reductionGL k = 1 := hk
-  have h_place : (D.levelPlaces ϑ.toTameChar).placeAt i ∈ (gridModulus ϑ).places :=
-    places_levelModulus.ge ⟨i, rfl⟩
-  exact (Rows.reductionGL_map_modulusResidue _ h_place k).symm.trans <| by
-    rw [h_red, Units.val_one, Matrix.map_one _ (map_zero _) (map_one _)]
-    rfl
+  have h_map := congrArg (GeneralLinearGroup.map (reduceToTriangle ϑ false)) h_red
+  exact (Units.ext Modulus.factor_reductionGL).symm.trans (h_map.trans (map_one _))
 
 /-- Let `ϑ` be an `m`-fold twist, `x` a finite point of `Y_m`, `v` a vector of the dual weight,
 `δ = lastPathConjDelta ϑ x v` the delta form on `Y_m` with value `v` on the class of `x`, and `φ` a

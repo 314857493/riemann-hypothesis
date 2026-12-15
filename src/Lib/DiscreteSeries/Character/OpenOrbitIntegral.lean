@@ -10,7 +10,7 @@ import TauCeti.Topology.Instances.Matrix
 public import Lib.DiscreteSeries.Character.WeylCharacterFormula
 public import Lib.DiscreteSeries.FlenstedJensen.FlagDensities
 public import Lib.General.Analysis.GaussianIntegral
-import Lib.DiscreteSeries.FlenstedJensen.CasimirEigenfunction
+import Lib.DiscreteSeries.FlenstedJensen.CoefficientDecay
 import Lib.DiscreteSeries.FlenstedJensen.PsiKTypes
 import Lib.DiscreteSeries.Haar.GramPolar
 import Lib.DiscreteSeries.Haar.TotalMass
@@ -178,8 +178,7 @@ private lemma norm_principalMinor_mul_div_det_eq_one {h : ℕ} {l : n → ℤ}
   have h_diag (g : n → ℤ) (p : n → Prop) [DecidablePred p] :
       ‖principalMinor (diagonal fun k ↦ (2 : ℂ) ^ g k) p‖ =
         ∏ k : n, if p k then (2 : ℝ) ^ g k else 1 := by
-    simp [principalMinor_eq_det, ← diagonal_one, diagonal_sub, diagonal_mul_diagonal,
-      ite_mul, sub_ite, det_diagonal, norm_prod, apply_ite norm]
+    simp [norm_prod, apply_ite norm]
   have h_scalar : twoPowDiagConj u (fun _ ↦ f c) = diagonal (fun _ ↦ (2 : ℂ) ^ f c) := by
     simp [twoPowDiagConj, hu, ← smul_eq_mul_diagonal, Algebra.smul_mul_assoc,
       inv_mul_of_invertible, ← diagonal_smul, ← diagonal_one]
@@ -357,19 +356,10 @@ lemma integral_weightMinors_inv_mul_mul_weightMinors (hg : l.HasGap h) (a : Matr
           weightMinors l.compactForm.lowestKType (u : Matrix n n ℂ) ∂haarK 1 =
       l.compactForm.lowestKType.kTypeNormSq * weightMinors l.compactForm.lowestKType a := by
   have dom := isKDominant_neg_compactForm_lowestKType hg
-  -- the function `g ↦ m_{-Λ}(a⁻¹ g)` is holomorphic of weight `-Λ`
-  have h_hol : IsHolOfWeight 1 l (fun _ : Unit ↦ -l.compactForm.lowestKType)
-      (fun g : Unit → USign 1 ↦ ∏ τ, weightMinors (-l.compactForm.lowestKType) (a⁻¹ * g τ)) 1 :=
-    isHolOfWeight_weightMinors hg.injective a⁻¹ (fun _ ↦ dom)
-      (by simpa only [det_nonsing_inv, Ring.inverse_eq_inv', ne_eq, inv_eq_zero])
-  simpa only [kTypeNormSq, univ_unique, PUnit.default_eq_unit, det_mul, det_nonsing_inv,
-    Ring.inverse_eq_inv', ne_eq, mul_eq_zero, inv_eq_zero, ha,
-    GeneralLinearGroup.det_ne_zero, or_self, not_false_eq_true, weightMinors_neg,
-    Matrix.mul_inv_rev, isUnit_iff_ne_zero, nonsing_inv_nonsing_inv, prod_const,
-    card_singleton, pow_one, weightMinors_unitary_inv, RingHomCompTriple.comp_apply,
-    RingHom.id_apply, RCLike.norm_conj, Pi.one_apply, OneMemClass.coe_one, Units.val_one,
-    mul_one] using
-    h_hol.integral_mul_conj_weightMinors hg.injective dom h_hol.continuous
+  -- Apply Schur orthogonality at `a⁻¹` with weight `-Λ`.
+  have ha_inv : (a⁻¹).det ≠ 0 := by simp [ha]
+  simpa [kTypeNormSq, weightMinors_neg, Matrix.mul_inv_rev, ha, GeneralLinearGroup.det_ne_zero,
+    weightMinors_unitary_inv] using integral_weightMinors_mul_conj hg.injective dom ha_inv
 
 /-- The double-integral kernel on `U(n) × U(n)` used to express the character `kTypeChar` of the
 lowest `K`-type `Λ = l.compactForm.lowestKType` via Flensted-Jensen's integral. -/
@@ -579,9 +569,8 @@ lemma sign_mul_orbital_eq_integral_weightMinors_div (hg : l.HasGap h) (x : n →
     _ = ∫ k, ∫ g : USign ε, w k * F g ∂volume ∂haarK ε :=
         integral_integral_skew_product (T := fun (k : maxCompactU ε) (g : USign ε) ↦ g * k)
           (f := fun z ↦ w z.1 * F z.2) (fun k ↦ map_mul_right_eq_self _ k.val)
-          ((integrable_of_compactSpace (f := w) (by
-            fun_prop (disch := simp only [GeneralLinearGroup.det_ne_zero, ne_eq,
-              not_false_eq_true, implies_true]))).mul_prod h_int)
+          (((integrable_norm_weightMinors_sq l.lowestKType).div_const
+            l.lowestKType.kTypeNormSq).ofReal.mul_prod h_int)
     -- `w` has integral one
     _ = ∫ g : USign ε, F g := by
         simp only [ofReal_div, integral_const_mul, integral_mul_const, integral_div,

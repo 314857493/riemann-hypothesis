@@ -229,8 +229,9 @@ private lemma exists_norm_coeff_eq_one {α : ℂ} {ν : ℕ} (h_isog : C.IsIsoge
   -- The monomials have integral torsion values, so the largest term has a unit coefficient.
   have hm (i : ℕ) (hi : i ≤ ν) : ‖ιₚ (m i)‖ ≤ 1 := by
     have h_deg : monomialDeg (2 * ν - 2 * i, i, 0) = 2 * ν := by lia
-    simpa only [h_deg] using C.hasIntegralValues_monomialSection (2 * ν - 2 * i, i, 0) _
-      (C.isTorsion_t_div h_isog hα₀)
+    simpa only [h_deg] using
+      (C.isHeightBounded_monomialSection (2 * ν - 2 * i, i, 0)).hasIntegralValues _
+        (C.isTorsion_t_div h_isog hα₀)
   obtain ⟨i, hi, _⟩ : ∃ i ∈ Finset.range (ν + 1),
       ‖∑ j ∈ Finset.range (ν + 1), ιₚ (R.coeff j * m j)‖ ≤ ‖ιₚ (R.coeff i * m i)‖ :=
     IsUltrametricDist.exists_norm_finsetSum_le_of_nonempty Finset.nonempty_range_add_one _
@@ -259,9 +260,7 @@ lemma exists_rescale_sigma_sq_eq {α : ℂ} (hα : α ∈ quadInt d) (hα₀ : �
   have h_isog : C.IsIsogeny C.periodPair α ν := C.isIsogeny_of_mem_quadInt hα hν
   have h_sec : C.σ ^ 2 ∈ C.sections 2 := by
     simpa [monomialSection] using C.monomialSection_mem (0, 1, 0)
-  have h_le : C.IsHeightBounded 2 (C.σ ^ 2) := fun z ↦ by
-    simpa only [Pi.pow_apply, map_pow, norm_pow] using
-      pow_le_pow_left₀ (norm_nonneg _) (C.norm_sigma_le_naiveHeight (p := p) z) 2
+  have h_le : C.IsHeightBounded 2 (C.σ ^ 2) := C.isHeightBounded_sigma.pow 2
   have h_even : Function.Even (C.σ ^ 2) := fun z ↦ by simp [sigma_neg]
   obtain ⟨R, hR⟩ : ∃ R : Polynomial ℂ,
       C.IsIntegralEvenExpansion (2 * ν) (fun z : ℂ ↦ (C.σ ^ 2) (α * z)) R :=
@@ -300,8 +299,8 @@ lemma reducedOrder_aeval_translatedX_le {R : Polynomial ℂ} (hR : ∀ j : ℕ, 
   have h_unit : IsUnit (coeff i S) := isUnit_integer_iff_norm_eq_one.2 (by rw [h_coeff, hi])
   have h_order : (S.map (residue (valRingCp p))).order ≤ i :=
     order_le i (h_unit.map (residue (valRingCp p))).ne_zero
-  have hx₀ : constantCoeff (taylorVia ιₚ C.translatedX) = 0 := by
-    simp [translatedX, constantCoeff_taylorVia]
+  have hx₀ : constantCoeff (taylorVia ιₚ C.translatedX) = 0 :=
+    C.constantCoeff_taylorVia_translatedX
   rw [← subst_coe (.of_constantCoeff_zero' hx₀), ← hS,
     C.reducedOrder_subst C.taylorVia_translatedX_mem_integralSeriesRing hx₀,
     C.reducedOrder_translatedX, mul_comm]
@@ -318,7 +317,7 @@ private lemma rescale_translatedX_mul_sq_eq_aeval {α : ℂ} {ν : ℕ} {R : Pol
     rescale (ιₚ α) (taylorVia ιₚ C.translatedX) * (v * v) =
       (R.map ιₚ).aeval (taylorVia ιₚ C.translatedX) := by
   have hθ_unit : IsUnit (taylorVia ιₚ C.θ) :=
-    isUnit_iff_constantCoeff.2 (by simp [constantCoeff_taylorVia, theta_zero])
+    isUnit_iff_constantCoeff.2 (C.constantCoeff_taylorVia_theta.symm ▸ isUnit_one)
   refine (hθ_unit.pow (2 * ν)).mul_left_cancel ?_
   rw [← hR, taylorVia_sigma_sq, map_mul, map_pow, hθ]
   ring

@@ -263,7 +263,7 @@ lemma exists_gradedLatticeBasis_mulVec_eq (y : ι → 𝔸f E) :
   obtain ⟨hk_int, hk_inv⟩ : IsIntMatrix (Ô E) k.val ∧ IsIntMatrix (Ô E) k⁻¹.val := mem_intGL.1 hk
   refine ⟨k.val *ᵥ V.xFin⁻¹.val *ᵥ y, ?_, ?_⟩
   · rw [mulVec_mulVec, ← h_frame, mulVec_mulVec, Units.mul_inv, one_mulVec]
-  · rw [Space.mem_lattice, OneMemClass.coe_one, mul_one]
+  · rw [Space.mem_lattice, Space.frameFin_one]
     refine ⟨hk_int.mulVec, fun hc i ↦ ?_⟩
     simpa only [mulVec_mulVec, Units.inv_mul_cancel_left] using hk_inv.mulVec hc i
 

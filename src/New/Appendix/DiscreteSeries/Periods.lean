@@ -235,9 +235,8 @@ lemma isProperMap_sum {n m S : Type*} [Fintype n] [DecidableEq n] [Fintype m] [D
     IsProperMap ((U.sum (signMatrix_sum ε η)).comp j) := by
   have hj_cont : Continuous fun s : S ↦ (j s).1 := hj.continuous
   have h_cont : Continuous ((U.sum (signMatrix_sum ε η)).comp j) := by
-    simp only [U.sum, MonoidHom.coe_comp, continuous_U_iff_matrix, Function.comp_apply,
-      MonoidHom.codRestrict_apply, MonoidHom.coe_prodMap, Subgroup.coe_subtype, val_blockGL_apply,
-      Prod.map_fst, Prod.map_snd]
+    rw [continuous_U_iff_matrix]
+    change Continuous fun s ↦ fromBlocks ((j s).1 : Matrix n n ℂ) 0 0 ((j s).2 : Matrix m m ℂ)
     fun_prop
   -- Composing with the upper left block gives back the proper map `s ↦ g`.
   let block (x : USign (Sum.elim ε η)) : Matrix n n ℂ :=
@@ -388,7 +387,7 @@ lemma IsLaplaceDatum.norm_laplaceIntegrand_le_mul_re_add (h_datum : IsLaplaceDat
     obtain ⟨t, hθ, h_fst, h_snd⟩ : ∃ t : S,
         l.laplaceIntegrand k j φ s = l.laplaceIntegrand k j φ t ∧
         ‖(subOnePair j t).1‖ ≤ 4 * ρ ∧ ‖(subOnePair j t).2‖ ≤ 4 * ρ :=
-      h_datum.exists_laplaceIntegrand_eq_and_norm_subOnePair_le ρ hB hρ_pos
+      h_datum.exists_laplaceIntegrand_eq_and_norm_subOnePair_le ρ hB hρ_pos.le
         (hρ_le.trans (by norm_num)) s h_near
     rw [hθ]
     exact h_datum.norm_laplaceIntegrand_le_mul_re_add_of_near hl hk hl_le hk_le hβ_le h_log_β hT

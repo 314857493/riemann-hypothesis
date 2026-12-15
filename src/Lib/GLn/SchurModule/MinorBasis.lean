@@ -418,13 +418,13 @@ variable {Φ m : Type} [DecidableEq m] {R : Type} [CommRing R]
 
 /-- The substitution on rows other than `x` replacing column `i` of colour `c x` by
 `v + T v'`, with coefficients in polynomials in `s` and `T` (`T = Polynomial.X`, `s = .C .X`). -/
-private def rowShiftTheta [DecidableEq Φ] (c : m → Φ) (x : m) (i : ℕ) :
+private def rowShiftTheta (c : m → Φ) (x : m) (i : ℕ) :
     MatrixPoly {a // a ≠ x} R →ₐ[R] Polynomial (Polynomial (MatrixPoly {a // a ≠ x} R)) :=
   aeval fun y ↦ .CC (X y) + .X * .CC (single (c x, i) (X (y.1, i + 1)) (c y.1, y.2))
 
 /-- The algebra homomorphism extending `rowShiftTheta` to all rows by applying `shiftVar` in row
 `x`. -/
-private def rowShiftMap [DecidableEq Φ] (c : m → Φ) (x : m) (i : ℕ) :
+private def rowShiftMap (c : m → Φ) (x : m) (i : ℕ) :
     MatrixPoly m R →ₐ[R] MvPolynomial ℕ (Polynomial (Polynomial (MatrixPoly {a // a ≠ x} R))) :=
   (aevalTower
       ((algHom R (Polynomial (Polynomial (MatrixPoly {a // a ≠ x} R)))
@@ -435,7 +435,7 @@ private def rowShiftMap [DecidableEq Φ] (c : m → Φ) (x : m) (i : ℕ) :
 
 /-- The identity matrix except for the `2 × 2` block `!![s, -1; 0, T]` in columns `i` and `i + 1`
 of colour `c x`. -/
-private def rowShiftBlock [DecidableEq Φ] (c : m → Φ) (x : m) (i : ℕ) :
+private def rowShiftBlock (c : m → Φ) (x : m) (i : ℕ) :
     Φ × ℕ × ℕ → MvPolynomial ℕ (Polynomial (Polynomial (MatrixPoly {a // a ≠ x} R))) :=
   fun (τ, j, k) ↦
     single j (C (.C .X ^ single (c x, i) 1 (τ, j) * .X ^ single (c x, i + 1) 1 (τ, j))) k -
@@ -451,13 +451,14 @@ private def rowShiftScale (x : m) :
 /-- Applying `borelMul c (rowShiftBlock c x i)` to `rowShiftMap c x i ∘ X` factors through the
 scaling `rowShiftScale x` (`T ↦ s T`): each entry of `y b` is `rowShiftScale x` of the entry of `y`
 plus the value at `T = 0` of the entry of `y b - y`. -/
-private lemma aeval_borelMul_rowShift_eq_comp_scale [DecidableEq Φ] (c : m → Φ) (x : m) (i : ℕ) :
+private lemma aeval_borelMul_rowShift_eq_comp_scale (c : m → Φ) (x : m) (i : ℕ) :
     aeval (borelMul c (rowShiftBlock (R := R) c x i) (rowShiftMap (R := R) c x i ∘ X)) =
       (mapAlgHom (rowShiftScale (R := R) x)).comp
         (aeval (mapAlgHom (Polynomial.aeval 0) ∘
             (borelMul c (rowShiftBlock (R := R) c x i) (rowShiftMap (R := R) c x i ∘ X) -
               rowShiftMap (R := R) c x i ∘ X) +
           rowShiftMap (R := R) c x i ∘ X)) := by
+  classical
   -- Multiplying by `rowShiftBlock` scales columns `i` and `i + 1` of colour `c x` by `s` and `T`,
   -- and subtracts column `i` from column `i + 1`.
   have h_mul
@@ -870,7 +871,7 @@ of the weight lowered by `γ` in the other rows; for the zero weight only `γ = 
 lowered weight is that of `k γ` (`h_weight`), and `lift γ` multiplies the product over the entries
 by `x y ^ |γ|` (`h_monomial`). So the identity for `I γ` (`h_char`) gives the two sides term by
 term in `γ`. -/
-private lemma character_bordering_sigma {Φ J m : Type} [Fintype m] [DecidableEq m] [Fintype J]
+private lemma character_bordering_sigma {Φ J m : Type} [Fintype J]
     [Subsingleton Φ] {c : m → Φ} {τ : J → Φ} {h : J → ℕ} (y : m)
     {k : interlacing ((columnWeight τ h).curry (c y)) → J → ℕ}
     {ι : interlacing ((columnWeight τ h).curry (c y)) → Type} [∀ γ, Fintype (ι γ)]
@@ -890,6 +891,7 @@ private lemma character_bordering_sigma {Φ J m : Type} [Fintype m] [DecidableEq
     (∑ i : Sigma ι, ∏ j : J, ∏ s : Fin (h j), x (lift i.fst (I i.fst i.snd) j s)) *
         alternant (x ∘ e) 0 =
       alternant (x ∘ e) fun n : ℕ ↦ columnWeight τ h (t, n) := by
+  classical
   -- Both sides obey the same recursion `alternant_succ` in the row `y`.
   rcases N with _ | N
   · exact nomatch e.symm y
