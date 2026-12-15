@@ -366,20 +366,6 @@ private def signatureLog (n : ℤ) {V : X.total.left.Opens}
     ⦃C : CommRingCat⦄ ⦃t : Spec C ⟶ Spec ⟨R⟩⦄ (u : Over.mk t ⟶ y.groupScheme) : C :=
   tangentCoords z ((star D.β - n) • y.isGroupBaseChange.pointEquiv u) k
 
-/-- If a `C`-point `u` of `y.groupScheme` over `t : Spec C ⟶ Spec R` satisfies
-`IsInfinitesimal ψ u` for a ring morphism `ψ : C ⟶ C'`, then its image
-`y.isGroupBaseChange.pointEquiv u` in `X.total` satisfies
-`IsInfinitesimal ψ (y.isGroupBaseChange.pointEquiv u)`. -/
-private lemma isInfinitesimal_pointEquiv {C C' : CommRingCat} {ψ : C ⟶ C'}
-    {t : Spec C ⟶ Spec ⟨R⟩} {u : Over.mk t ⟶ y.groupScheme} (hu : IsInfinitesimal ψ u) :
-    IsInfinitesimal ψ (y.isGroupBaseChange.pointEquiv u) := by
-  -- `IsInfinitesimal ψ u` unfolds to an equation `… = 0`, which the linear equivalence
-  -- `y.isGroupBaseChange.pointEquiv` keeps.
-  change (Over.map y).map (homMk (Spec.map ψ) : Over.mk (Spec.map ψ ≫ t) ⟶ Over.mk t) ≫
-    y.isGroupBaseChange.pointEquiv u = 0
-  rw [← y.isGroupBaseChange.pointEquiv_precomp, hu]
-  exact LinearEquiv.map_zero _
-
 /-- Under the rank-one signature relation
 `m (star D.β - n) - y.baseHom (D.β - n) • 1 = vecMulVec Y ξ` with `y.baseHom (D.β - n) = 0`, if
 `star D.β - n` acts on the tangent coordinates of `p` via `m (star D.β - n)`, then the tangent
@@ -435,7 +421,8 @@ private lemma isTangentLog_of_signature {n : ℤ} (hn : y.baseHom (D.β - n) = 0
   -- `0` lies in the chart; on infinitesimal points `tangentCoords z` is additive and turns `a • ·`
   -- into the matrix `m a` (`h_linear`).
   obtain ⟨h_zero_mem, h_linear⟩ := h_lie.2 (map_preimage t =≫ _)
-  have hu_p : IsInfinitesimal ψ (y.isGroupBaseChange.pointEquiv u) := isInfinitesimal_pointEquiv hu
+  have hu_p : IsInfinitesimal ψ (y.isGroupBaseChange.pointEquiv u) :=
+    y.isGroupBaseChange.isInfinitesimal_pointEquiv_iff.2 hu
   have h_tiny : IsInfinitesimal ψ ((star D.β - n) • y.isGroupBaseChange.pointEquiv u) :=
     hu_p.smul _
   obtain ⟨s, h_on_line⟩ :
@@ -447,7 +434,8 @@ private lemma isTangentLog_of_signature {n : ℤ} (hn : y.baseHom (D.β - n) = 0
     { map_smul := fun c ↦ ?_
       smul_eq_zero_of_eq_zero := fun h_log_zero ↦ y.isGroupBaseChange.pointEquiv.injective ?_
       map_add := fun u' hu' ↦ by
-        simp [signatureLog, smul_add, h_linear h_tiny, (isInfinitesimal_pointEquiv hu').smul]
+        simp [signatureLog, smul_add, h_linear h_tiny,
+          (y.isGroupBaseChange.isInfinitesimal_pointEquiv_iff.2 hu').smul]
       infinitesimal := IsEtaleChart.map_tangentCoords_eq_zero h_zero_mem h_tiny k
       naturality := fun _ _ _ a ha ↦ signatureLog_precomp h_zero_mem h_tiny a ha }
   · -- `c` acts on the line of `Y` by `y.baseHom c`.

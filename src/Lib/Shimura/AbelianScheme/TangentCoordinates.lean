@@ -305,6 +305,18 @@ lemma IsInfinitesimal.precomp (hy : IsInfinitesimal ψ y) {χ : C ⟶ D} {t' : S
   simpa [ha_left, h_comm, Hom.zero_def, ← show a.left ≫ t = t' from a.w, ← map_comp_assoc,
     -map_comp] using h_red
 
+/-- Under a group base change `h : IsGroupBaseChange b p`, a `C`-point `u` of `B` is infinitesimal
+for `ψ : C ⟶ C'` if and only if its image `h.pointEquiv u` in `A` is infinitesimal for `ψ`, since
+`h.pointEquiv` is a linear equivalence compatible with precomposition. -/
+lemma IsGroupBaseChange.isInfinitesimal_pointEquiv_iff {S' : Scheme} {b : S' ⟶ S} {B : Over S'}
+    [AddObj B] [ModuleObj O B] {p : (Over.map b).obj B ⟶ A} (h : IsGroupBaseChange b p)
+    {t : Spec C ⟶ S'} {u : Over.mk t ⟶ B} :
+    IsInfinitesimal ψ (h.pointEquiv u) ↔ IsInfinitesimal ψ u := by
+  change (Over.map b).map (homMk (Spec.map ψ) : Over.mk (Spec.map ψ ≫ t) ⟶ Over.mk t) ≫
+      h.pointEquiv u = 0 ↔ _
+  rw [← h.pointEquiv_precomp]
+  exact h.pointEquiv.map_eq_zero_iff
+
 namespace IsEtaleChart
 
 /-! ### Points that vanish modulo a square-zero ideal -/
