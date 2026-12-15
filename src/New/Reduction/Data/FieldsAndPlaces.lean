@@ -427,15 +427,14 @@ unit modulo `q₁`, and the identity place otherwise; `P.placeClass h_dvd` reduc
 @[simp]
 lemma placeClass_placeOfInt_eq_neg_one_iff {ν : ℤ} (h_dvd : P.q₀ ∣ P.q₁ s) :
     P.placeClass h_dvd (P.placeOfInt s ν) = -1 ↔ (ν : ZMod P.q₀) = -1 := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · -- If `ν` is no unit mod `q₁` then `P.placeOfInt s ν = 1`, whose class is `1 ≠ -1`.
-    by_cases h_unit : IsUnit (ν : ZMod (P.q₁ s))
-    · simpa [placeOfInt, placeClass, Units.ext_iff, unitsMap_val, h_unit] using h
-    · have h_one : (1 : ZMod P.q₀) = -1 := by
-        simpa [placeOfInt, placeClass, Units.ext_iff, Units.unitOrOne_of_not_isUnit h_unit] using h
-      exact absurd h_one (by simpa using P.d_pow_ne_neg_one 0)
-  · have h_cop : IsCoprime ν P.q₀ := ((isUnit_intCast_iff_isCoprime ..).1 (by simp [h])).symm
-    simp [Units.ext_iff, placeClass_placeOfInt h_cop, h]
+  simp only [placeClass, placeOfInt, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    MulEquiv.apply_symm_apply]
+  revert h_dvd
+  rw [← P.toTauCeti_q₁ s]
+  intro h_dvd
+  simpa only [TauCeti.OneSidedBound.Parameters.placeOfInt_def,
+    ← ZMod.intCast_eq_intCast_iff, Int.cast_neg, Int.cast_one] using!
+    P.toTauCeti.unitsMap_placeOfInt_eq_neg_one_iff s ν
 
 end New.Parameters
 
