@@ -349,6 +349,13 @@ lemma posDef_cauchy_schwarz {ι : Type*} [Fintype ι] {M : Matrix ι ι ℂ} (h_
     eq_re_of_ofReal_le (h_posDef.posSemidef.dotProduct_mulVec_nonneg y)] at h_cs
   simpa [mul_conj', mul_comm, ← ofReal_pow, ← ofReal_mul, real_le_real] using h_cs
 
+/-- Cauchy–Schwarz for the Hermitian form `ξ* G η` of the integer Gram matrix `G = weylGramOver`:
+because `G` is positive definite (`weylGramOver_posDef`), the squared modulus of `ξ* G η` is at
+most the product `weylNormSq η * weylNormSq ξ` of the squared Gram norms. -/
+lemma norm_star_dotProduct_weylGramOver_mulVec_sq_le (η : WeylIndexFamily n κ → ℂ) :
+    ‖star ξ ⬝ᵥ weylGramOver *ᵥ η‖ ^ 2 ≤ weylNormSq η * weylNormSq ξ :=
+  posDef_cauchy_schwarz weylGramOver_posDef ξ η
+
 /-- As a complex number, the squared Gram norm `weylNormSq ξ` is `ξ* G ξ` itself: its imaginary part
 is zero because G is positive semidefinite. -/
 lemma coe_weylNormSq : weylNormSq ξ = star ξ ⬝ᵥ weylGramOver *ᵥ ξ :=
