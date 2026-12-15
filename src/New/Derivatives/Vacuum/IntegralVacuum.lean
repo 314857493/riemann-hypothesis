@@ -548,18 +548,15 @@ lemma bigOmega_pos {P : Parameters} {s : ℕ} : 0 < bigOmega P s := by
 /-- The scale `jetScale = periodFactor * areaScale / cmPeriod`, at which the Taylor series of theta
 functions are taken, is nonzero. -/
 @[simp] lemma jetScale_ne_zero {P : Parameters} {s : ℕ} : jetScale P s ≠ 0 := by
-  -- `periodFactor` is the quotient of `vacuumRoot` by the unit `chowlaSelbergUnit` of the formula
-  -- of Chowla and Selberg, and both are nonzero by their norms.
-  have h_root : P.vacuumRoot s ≠ 0 := fun h_zero ↦ by
-    have h := P.norm_gal_vacuumRoot s 1
-    rw [h_zero, map_zero (1 : Gal(ℂ/K P)), norm_zero, zero_pow two_ne_zero] at h
-    exact (div_pos (rootDiscr_pos _)
-      (Real.sqrt_pos.2 (Nat.cast_pos.2 (Nat.pos_of_ne_zero (ne _))))).ne h
+  -- The numerator of the period factor is a complex power of a nonzero character value.
+  have h_root : P.vacuumRoot s ≠ 0 :=
+    Complex.cpow_ne_zero_iff.mpr (.inl (inv_ne_zero (chiFin.toHomUnits (P.α s)).ne_zero))
+  -- The Chowla–Selberg formula has strictly positive right-hand side.
   have h_unit : P.chowlaSelbergUnit ≠ 0 := fun h_zero ↦ by
     have h := P.area_mul_norm_chowlaSelbergUnit_sq 1
     rw [h_zero, map_zero (1 : Gal(ℂ/K P)), norm_zero, zero_pow two_ne_zero, mul_zero] at h
-    exact (mul_pos (mul_pos pi_pos (exp_pos _)) (div_pos (mul_pos two_pos pi_pos)
-      (Real.sqrt_pos.2 (Nat.cast_pos.2 (Nat.pos_of_ne_zero (ne _)))))).ne h
+    have hd : 0 < P.d := NeZero.pos _
+    exact absurd h.symm (by positivity)
   exact div_ne_zero (mul_ne_zero (div_ne_zero h_root h_unit) P.areaScale.ne_zero)
     P.cmPeriod.ne_zero
 
