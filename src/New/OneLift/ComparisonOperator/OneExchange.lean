@@ -341,8 +341,10 @@ private lemma integral_mul_modKernel_translate_right (a : AutChar E) {β' : AutC
       Integrable (fun x : G E t ↦ F x * modKernel V' W' a β' 𝔪 (fun y ↦ ψ (y * γ.val)) P x g)
         V'.quotMeasure := by
   let I (ψ₀ : Matrix n b 𝔪.ResidueRing → ℂ) (x : G E t) : ℂ := F x * modKernel V' W' a β' 𝔪 ψ₀ P x g
-  obtain ⟨⟨I_cont, I_rat⟩, I_rapid⟩ : I ψ ∈ V'.rapidFunctions :=
-    mul_modKernel_mem_rapidFunctions hβ' (by simp) hF ψ P g
+  have I_mem : I ψ ∈ V'.rapidFunctions := mul_modKernel_mem_rapidFunctions hβ' (by simp) hF ψ P g
+  have I_cont : Continuous (I ψ) := I_mem.1.continuous
+  have I_rat : V'.Γ.FixesLeft (I ψ) := I_mem.1.rat_mul
+  have I_rapid : V'.IsRapid (I ψ) := I_mem.2
   -- The integrand for `ψ (· γ)` is that for `ψ`, translated by a lift of `γ`.
   have I_translate : I (fun y ↦ ψ (y * γ.val)) = fun x ↦ I ψ (x * (1, (liftMod γ).val)) := by
     ext x
