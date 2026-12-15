@@ -123,6 +123,20 @@ lemma _root_.New.AutChar.HasWeight.isUnramifiedOn {γ : InfinitePlace E → ℤ}
     (hψ : ∀ w ∈ A.conjClosure, ψ w = 1) : IsUnramifiedOn b n A :=
   fun _k hk ↦ hb.apply_det_eq_one_of_supportedOn hψ hk
 
+/-- If `b ∘ det` is unramified on the set `A` of finite places (`IsUnramifiedOn b n A`), then it is
+unramified on every subset `A'` of `A`. -/
+lemma IsUnramifiedOn.mono (hb : IsUnramifiedOn b n A) {A' : Set (FinPlace E)} (h_sub : A' ⊆ A) :
+    IsUnramifiedOn b n A' :=
+  fun k hk ↦ hb k (inf_le_inf_left (stdLevel E n) (supportedOn_mono h_sub) hk)
+
+/-- Every character `b` is unramified on the empty set of finite places: the only finite point
+supported on `∅` is `1`, whose determinant is `1`. -/
+lemma IsUnramifiedOn.empty (b : AutChar E) (n : Type) [Fintype n] [DecidableEq n] :
+    IsUnramifiedOn b n ∅ := by
+  rintro k ⟨-, hk_supp⟩
+  have hk_one : k = 1 := eq_of_supportedOn hk_supp (one_mem _) (by simp)
+  simp [hk_one, Prod.mk_one_one]
+
 section
 
 variable [WeilData E]
