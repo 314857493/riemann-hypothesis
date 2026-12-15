@@ -116,6 +116,18 @@ lemma inclMatrix_mulVec_apply_of_notMem_range [Fintype r] (u : r ↪ n) (μ : r 
     (inclMatrix R u *ᵥ μ) a = 0 := by
   simp [mulVec, dotProduct, inclMatrix_apply_of_notMem_range u ha]
 
+/-- Left multiplication by `inclMatrix R u` places row `a` of `A` at row `u a`. -/
+lemma inclMatrix_mul_apply_embedding [Fintype r] (u : r ↪ n) (A : Matrix r n' R) (a : r) (b : n') :
+    (inclMatrix R u * A) (u a) b = A a b := by
+  let : DecidableEq r := Classical.decEq r
+  simp [inclMatrix, Matrix.mul_apply, Matrix.one_apply]
+
+/-- Left multiplication by `inclMatrix R u` vanishes on rows outside the range of `u`. -/
+lemma inclMatrix_mul_apply_of_notMem_range [Fintype r] (u : r ↪ n) (A : Matrix r n' R) {a : n}
+    (ha : a ∉ range u) (b : n') :
+    (inclMatrix R u * A) a b = 0 := by
+  simp [Matrix.mul_apply, inclMatrix_apply_of_notMem_range u ha]
+
 variable {T : Matrix n n' R} [Fintype n]
 
 /-- For an embedding u of index sets, multiplying T on the left by the transpose of
@@ -215,9 +227,9 @@ lemma extendGL_mul_inclMatrix :
   rw [mul_inclMatrix]
   ext i j
   rcases em (i ∈ range u) with ⟨k, rfl⟩ | hi
-  · simp [inclMatrix, Matrix.mul_apply, Matrix.one_apply]
-  · simp only [submatrix_apply, id_eq, Matrix.mul_apply, inclMatrix_apply_of_notMem_range u hi,
-      zero_mul, Finset.sum_const_zero, u.coe_extendGL_apply_of_notMem_left g hi]
+  · simp [inclMatrix_mul_apply_embedding]
+  · simp only [submatrix_apply, id_eq, inclMatrix_mul_apply_of_notMem_range u _ hi,
+      u.coe_extendGL_apply_of_notMem_left g hi]
     exact inclMatrix_apply_of_notMem_range u hi j
 
 /-- The block of diag(g, 1) with rows and columns in the image of u is g. -/
@@ -247,8 +259,8 @@ lemma eq_inclMatrix_mul_iff (u : r ↪ n) :
   refine forall_congr' fun i ↦ ?_
   by_cases hi : i ∈ range u
   · obtain ⟨k, rfl⟩ := hi
-    simp [inclMatrix, Matrix.mul_apply, Matrix.one_apply]
-  · simp [Matrix.mul_apply, hi, inclMatrix_apply_of_notMem_range u hi]
+    simp [inclMatrix_mul_apply_embedding]
+  · simp [hi, inclMatrix_mul_apply_of_notMem_range u _ hi]
 
 section RangeParabolic
 
