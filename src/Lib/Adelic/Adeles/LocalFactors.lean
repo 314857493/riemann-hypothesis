@@ -109,16 +109,14 @@ lemma forall_smul_mem_Ô_iff_of_map_eq_span {I : Ideal (𝓞 E)} {t : 𝔸f E} (
     (ht : I.map (algebraMap (𝓞 E) (Ô E)) = span {⟨t, ht_mem⟩}) (y : 𝔸f E) :
     (∀ c ∈ I, c • y ∈ Ô E) ↔ t * y ∈ Ô E := by
   -- The `c` in `Ô` with `c y ∈ Ô` form an ideal `J`; it contains `I` iff it contains `I Ô = t Ô`.
-  let J : Ideal (Ô E) :=
-    { carrier := {c : Ô E | c.val * y ∈ Ô E}
-      add_mem' := fun ha hb ↦ by simpa [add_mul] using add_mem ha hb
-      zero_mem' := by simp
-      smul_mem' := fun c _ hx ↦ by simpa [mul_assoc] using mul_mem c.prop hx }
-  calc (∀ c ∈ I, c • y ∈ Ô E) ↔ I ≤ J.comap (algebraMap (𝓞 E) (Ô E)) := by
-        simp only [Algebra.smul_def]
-        rfl -- by definition of `J` and `comap`
+  let J := (1 : Submodule (Ô E) (𝔸f E)).colon {y}
+  have mem_J (c : Ô E) : c ∈ J ↔ c.val * y ∈ Ô E := by
+    rw [Submodule.mem_colon_singleton, Submodule.mem_one]
+    exact Set.ext_iff.mp (Subtype.range_coe (s := Ô E)) (c.val * y)
+  calc (∀ c ∈ I, c • y ∈ Ô E) ↔ I ≤ J.comap (algebraMap (𝓞 E) (Ô E)) :=
+        forall₂_congr fun c _ ↦ (mem_J (algebraMap _ _ c)).symm
     _ ↔ span {⟨t, ht_mem⟩} ≤ J := by rw [← map_le_iff_le_comap, ht]
-    _ ↔ t * y ∈ Ô E := by simp [J]
+    _ ↔ t * y ∈ Ô E := by simp [mem_J]
 
 /-- An integral adele is a multiple of the integral idele `t` in `Ô E` exactly when
 multiplication by `t⁻¹` leaves it integral. -/
