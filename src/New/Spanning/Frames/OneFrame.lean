@@ -109,8 +109,7 @@ lemma measurable_weightedSquareSum (hk : F.IsPairingKernel j k d) :
     simp only [weightedSquareSum.eq_1 _ _ _ l, hl, ite_false]
     fun_prop
 
-/-- Independent left translations by `unipotentBelow l` multiply the correlation above floor
-`l` by a character value of modulus one. -/
+/-- Independent left translations by `unipotentBelow l` preserve the correlation modulus. -/
 lemma enorm_equivariance (hk : F.IsPairingKernel j k d) {u v : T.G}
     (hu : u ∈ unipotentBelow l) (hv : v ∈ unipotentBelow l) (g y : T.G) :
     ‖F.partialCorrelation (l + 1) k (u * g) (v * y)‖ₑ = ‖F.partialCorrelation (l + 1) k g y‖ₑ := by
@@ -124,8 +123,7 @@ lemma fixesLeft_weightedSquare_and_eq_zero (hk : F.IsPairingKernel j k d) :
     (partialUnitriangularGroup (j + 1)).FixesLeft (F.weightedSquare j k x) ∧
     ∀ g : T.G, ¬F.IsNear (j + 1) g → F.weightedSquare j k x g = 0 := by
   refine ⟨fun s hs g ↦ ?_, fun g hg ↦ ?_⟩
-  · -- Write `s = γ ν`: weight and kernel are invariant under `γ`; `ν` fixes the weight and
-    -- multiplies the kernel by a character value, of modulus one.
+  · -- In `s = γ ν`, both factors preserve the weight and correlation modulus.
     have hs_low := partialUnitriangularGroup_anti j.le_succ hs
     obtain ⟨γ, hγ, ν, hν, rfl⟩ := exists_floorGroup_mul_unipotentBelow hs_low
     have hγ_up := (mul_mem_cancel_right (unipotentBelow_le_partialUnitriangularGroup hν)).1 hs
@@ -349,7 +347,9 @@ theorem lintegral_weightedSquareIntegral_le_of_lintegral_le {k : T.G → T.G →
 
 /-! ### The bound for one frame -/
 
-/-- Translating the second point by `unipotentBelow l` preserves the correlation modulus. -/
+/-- For a pairing kernel `k`, the modulus of the correlation `F.partialCorrelation (l + 1) k` above
+floor `l` does not change when its second point is multiplied on the left by an element `n` of
+`unipotentBelow l`, the unipotent group of the first `l` floors. -/
 lemma PlaceData.IsPairingKernel.enorm_partialCorrelation_mul_of_mem_unipotentBelow
     {k : T.G → T.G → ℂ} {d n : T.G} {l : ℕ}
     (hK : F.IsPairingKernel j k d) (hn : n ∈ unipotentBelow l) (g y : T.G) :
