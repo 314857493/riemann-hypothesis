@@ -137,6 +137,18 @@ lemma valRingCp.algebraMap_apply (x : valRingCp p) : algebraMap (valRingCp p) �
 lemma valRingCp.dvd_iff_norm_le {x y : valRingCp p} : x ∣ y ↔ ‖(y : ℂ_[p])‖ ≤ ‖(x : ℂ_[p])‖ :=
   (Valuation.integer.integers (NormedField.valuation (K := ℂ_[p]))).dvd_iff_le
 
+/-- Mathlib's `Valued.integer.isUnit_iff_norm_eq_one` for `valRingCp p`, with the norm taken in
+`ℂ_[p]`. -/
+@[simp]
+lemma isUnit_integer_iff_norm_eq_one {c : valRingCp p} : IsUnit c ↔ ‖(c : ℂ_[p])‖ = 1 :=
+  Valued.integer.isUnit_iff_norm_eq_one
+
+/-- Every element of `valRingCp p` has norm at most `1`, and the units are those of norm `1`, so the
+non-units are those of norm less than `1`. -/
+lemma not_isUnit_integer_iff_norm_lt_one {c : valRingCp p} : ¬IsUnit c ↔ ‖(c : ℂ_[p])‖ < 1 := by
+  rw [isUnit_integer_iff_norm_eq_one]
+  exact ⟨(mem_valRingCp.1 c.property).lt_of_ne, ne_of_lt⟩
+
 instance : ValuationRing (valRingCp p) :=
   inferInstanceAs (ValuationRing (NormedField.valuation (K := ℂ_[p])).integer)
 
@@ -149,8 +161,8 @@ instance : IsLocalRing (valRingCp p) := ValuationRing.isLocalRing (valRingCp p)
 instance : CharP (IsLocalRing.ResidueField (valRingCp p)) p := by
   refine (CharP.charP_iff_prime_eq_zero (Fact.out : p.Prime)).2 ?_
   rw [← map_natCast (IsLocalRing.residue (valRingCp p)), IsLocalRing.residue_eq_zero_iff,
-    IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
-  simpa [isUnit_iff_dvd_one, valRingCp.dvd_iff_norm_le] using PadicComplex.norm_p_lt_one p
+    IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, not_isUnit_integer_iff_norm_lt_one]
+  simpa using PadicComplex.norm_p_lt_one p
 
 instance : IsIntegrallyClosed (valRingCp p) :=
   inferInstanceAs (IsIntegrallyClosed (NormedField.valuation (K := ℂ_[p])).integer)
