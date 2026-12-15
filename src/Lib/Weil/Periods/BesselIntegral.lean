@@ -971,7 +971,7 @@ lemma exists_agreesWithStringMap (w : Matrix ι' ι (𝔸 E)) (hw : w ∈ ratMat
   have h_gram : (w.submatrix id incl)ᴴ * V'.J * w.submatrix id incl =
       (T₀.submatrix id incl)ᴴ * V'.J * T₀.submatrix id incl :=
     ext fun k i ↦ toAdele.injective <| by
-      simpa [← hT₀, Matrix.mul_apply, incl] using Y.gram_entry_eq_of_survives Y' survives
+      simpa [← hT₀, ← Matrix.map_mul] using! Y.gram_entry_eq_of_survives Y' survives
         (mem_filter.mp k.property).2 (mem_filter.mp i.property).2
   -- `T₀` survives trivially, as the two phases are the same.
   have hT₀_survives : Y.Survives Y' 0 (T₀.map toAdele) := fun u _ _ ↦ by rw [hT₀]
@@ -981,9 +981,8 @@ lemma exists_agreesWithStringMap (w : Matrix ι' ι (𝔸 E)) (hw : w ∈ ratMat
       (Y.hasLeftInv_submatrix_of_survives Y' hT₀_survives) h_gram
   refine ⟨V'.ratEmbed g, ⟨g, rfl⟩, fun b a a_pos _ ↦ ?_⟩
   have ha_mem : a ∈ A := by simpa [A] using a_pos
-  have h_entry : toAdele (((g : Matrix ι' ι' E) * w.submatrix id incl) b ⟨a, ha_mem⟩) =
-      toAdele (T₀.submatrix id incl b ⟨a, ha_mem⟩) := by rw [hg]
-  simpa [Matrix.mul_apply, ratCoordMatrix, ratEmbed, ← hT₀, incl, U.map] using h_entry
+  have h_entry : toAdele ((g.1.1 * w) b a) = toAdele (T₀ b a) := congr(toAdele ($hg b ⟨a, ha_mem⟩))
+  simpa [ratCoordMatrix, ratEmbed, ← hT₀, U.map, ← Matrix.map_mul] using! h_entry
 
 end New.Grading
 
