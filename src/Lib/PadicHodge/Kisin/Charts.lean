@@ -297,14 +297,8 @@ private def toTauCeti : TauCeti.Perfectoid.Chart p OC c.f where
   e := c.e
   unitSeries := c.unitSeries
   ker_fontaineTheta := by
-    have h1 : RingHom.ker (fontaineTheta OC p) = Ideal.span {xi} :=
-      Ideal.ext fun x ↦ by
-        rw [RingHom.mem_ker, Ideal.mem_span_singleton]
-        exact theta_eq_zero_iff_xi_dvd
-    have h2 : Ideal.span {xi} =
-        Ideal.span {teichmuller p c.varpiFlat ^ c.e * c.seriesMap.toRingHom c.unitSeries + p} := by
-      simpa [c.seriesMap_X] using Ideal.span_singleton_eq_span_singleton.mpr c.associated_xi.symm
-    exact h1.trans h2
+    refine ker_theta_eq_span_xi.trans ?_
+    simpa [c.seriesMap_X] using! Ideal.span_singleton_eq_span_singleton.mpr c.associated_xi.symm
 
 /-- The exponent `e` of a chart is not zero. -/
 instance : NeZero c.e := ⟨c.toTauCeti.e_ne_zero⟩
@@ -691,16 +685,13 @@ lemma thetaPhiInv_smul (g : Gp p) : ∀ a : Ainf, thetaPhiInv n (g • a) = g �
 /-- An element a of `Ainf` is divisible by φ^n E if and only if it lies in the kernel of θ ∘
 φ^{-n}. -/
 lemma frobE_dvd_iff {c : Chart} {n : ℕ} {a : Ainf} : (c.frobE n).val ∣ a ↔ thetaPhiInv n a = 0 := by
-  have hE : (c.E : Ainf) = c.toTauCeti.E := by
-    rw [Chart.E, c.toTauCeti.E_def, c.toTauCeti.z_def]
-    simp only [Subalgebra.coe_add, Subalgebra.coe_mul, Subalgebra.coe_pow, Chart.z,
-      c.seriesMap_X, Chart.coe_seriesEquiv_apply, Chart.toTauCeti]
-    exact congrArg (_ + ·) (map_natCast c.S.val p)
-  rw [Chart.frobE, c.coe_phi_pow, hE, ← RingEquiv.coe_ofBijective frobEnd frobEnd_bijective,
+  have hE : RingHom.ker theta = Ideal.span {c.E.val} :=
+    ker_theta_eq_span_xi.trans (Ideal.span_singleton_eq_span_singleton.mpr c.associated_E_xi.symm)
+  rw [Chart.frobE, c.coe_phi_pow, ← RingEquiv.coe_ofBijective frobEnd frobEnd_bijective,
     ← RingAut.coe_pow, show ofBijective frobEnd frobEnd_bijective =
       WittVector.frobeniusEquiv p (PreTilt OC p) from RingEquiv.ext frobEnd_eq_frobenius,
     thetaPhiInv_eq_fontaineThetaShifted]
-  exact c.toTauCeti.frobeniusEquiv_pow_E_dvd_iff n
+  exact TauCeti.WittVector.frobeniusEquiv_pow_dvd_iff_fontaineThetaShifted_eq_zero hE n
 
 /-- An element of A_inf that every θ ∘ φ^{−n} kills is zero: the ideal of such elements is
 saturated for p, and its elements vanish modulo p. -/
