@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Star.Int
 public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Forms
+import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Parahoric
 public import Lib.GLn.SchurModule.Basic
 public import Lib.General.Groups.BesselGroups
 
@@ -249,33 +250,40 @@ section
 variable {τ : Fin k → ℕ} {g : GL (Fin k) W} (hg : g ∈ parahoric W τ)
 include hg
 
-/-- An entry forced into the maximal ideal by the parahoric condition has image divisible by `p`. -/
-private lemma p_dvd_embedding_of_mem_parahoric {i j : Fin k} (hij : τ i < τ j) :
-    (T.p : R) ∣ T.embedding s (g i j) :=
-  T.p_dvd_embedding_of_mem_maximalIdeal s ((residue_eq_zero_iff _).1 (hg hij))
+/-- Let `g` lie in the parahoric subgroup of `τ`. Suppose that `τ i < τ j` if `s` is even, and
+`τ j < τ i` if it is odd. Then `p` divides the entry `(i, j)` of `T.letterMatrix s g`. -/
+lemma p_dvd_letterMatrix_of_mem_parahoric (i j : Fin k) (h_even : T.isEven s = true → τ i < τ j)
+    (h_odd : T.isEven s = false → τ j < τ i) : (T.p : R) ∣ T.letterMatrix s g i j := by
+  have h_parahoric : g ∈ TauCeti.parahoricSubgroup τ (maximalIdeal W) :=
+    (TauCeti.mem_parahoricSubgroup τ _).2 fun i j hij ↦ (residue_eq_zero_iff _).1 (hg hij)
+  have h_matrix : T.toTauCeti.letterMatrix s g = T.letterMatrix s g := by
+    cases hs : T.isEven s with
+    | true =>
+      rw [T.toTauCeti.letterMatrix_of_isEven (show T.toTauCeti.isEven s = true from hs)]
+      simp [letterMatrix_apply, hs, toTauCeti]
+    | false =>
+      rw [T.toTauCeti.letterMatrix_of_not_isEven (show T.toTauCeti.isEven s = false from hs)]
+      simp [letterMatrix_apply, hs, toTauCeti]
+  rw [← h_matrix]
+  refine T.toTauCeti.p_dvd_letterMatrix_of_mem_parahoricSubgroup h_parahoric ?_
+  change T.isEven s = true ∧ τ i < τ j ∨ T.isEven s = false ∧ τ j < τ i
+  cases hs : T.isEven s with
+  | true => exact .inl ⟨rfl, h_even hs⟩
+  | false => exact .inr ⟨rfl, h_odd hs⟩
 
 /-- The predicate `T.isEven` marks neighbouring letters differently. At an even letter,
 `letterMatrix` embeds `g` entrywise. If `τ i < τ j` and `g` is parahoric, then `p` divides the
 entry `(i, j)`. -/
 lemma p_dvd_letterMatrix_of_mem_parahoric_of_isEven (hs : T.isEven s = true) {i j : Fin k}
-    (hij : τ i < τ j) : (T.p : R) ∣ T.letterMatrix s g i j := by
-  simpa [letterMatrix_apply, hs] using T.p_dvd_embedding_of_mem_parahoric s hg hij
+    (hij : τ i < τ j) : (T.p : R) ∣ T.letterMatrix s g i j :=
+  T.p_dvd_letterMatrix_of_mem_parahoric s hg i j (fun _ ↦ hij) (by simp [hs])
 
 /-- The predicate `T.isEven` marks neighbouring letters differently. At an odd letter,
 `letterMatrix` embeds the transpose of `g⁻¹`. If `τ j < τ i` and `g` is parahoric, then `p` divides
 the entry `(i, j)`. -/
 lemma p_dvd_letterMatrix_of_mem_parahoric_of_not_isEven (hs : T.isEven s = false) {i j : Fin k}
-    (hji : τ j < τ i) : (T.p : R) ∣ T.letterMatrix s g i j := by
-  -- The entry comes from `(j, i)` of `g⁻¹`, which is parahoric too.
-  simpa [letterMatrix_apply, hs] using T.p_dvd_embedding_of_mem_parahoric s (inv_mem hg) hji
-
-/-- Let `g` lie in the parahoric subgroup of `τ`. Suppose that `τ i < τ j` if `s` is even, and
-`τ j < τ i` if it is odd. Then `p` divides the entry `(i, j)` of `T.letterMatrix s g`. -/
-lemma p_dvd_letterMatrix_of_mem_parahoric (i j : Fin k) (h_even : T.isEven s = true → τ i < τ j)
-    (h_odd : T.isEven s = false → τ j < τ i) : (T.p : R) ∣ T.letterMatrix s g i j := by
-  cases hs : T.isEven s with
-  | true => exact T.p_dvd_letterMatrix_of_mem_parahoric_of_isEven s hg hs (h_even hs)
-  | false => exact T.p_dvd_letterMatrix_of_mem_parahoric_of_not_isEven s hg hs (h_odd hs)
+    (hji : τ j < τ i) : (T.p : R) ∣ T.letterMatrix s g i j :=
+  T.p_dvd_letterMatrix_of_mem_parahoric s hg i j (by simp [hs]) (fun _ ↦ hji)
 
 end
 
