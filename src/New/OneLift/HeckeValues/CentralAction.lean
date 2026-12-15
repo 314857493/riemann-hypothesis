@@ -283,14 +283,14 @@ end LValueData
 namespace Selmer.DenominatorLe
 
 /-- On a line `ℂ ∙ φ`, a denominator bound `DenominatorLe` at `ι` bounds `‖ι ⟪Ξ, P Ξ''⟫‖ ≤ exp β`
-for any forms `Ξ`, `Ξ''` that are integral above `ℓ` when `Ξ''` is orthogonal to the false lifts in
-`(ℂ ∙ φ)ᗮ`. -/
+for any form `Ξ` that is integral above `ℓ` and any form `Ξ''` that is integral at `ι` and
+orthogonal to the false lifts in `(ℂ ∙ φ)ᗮ`. -/
 private lemma norm_inner_starProjection_le_of_span_singleton {ℓ : ℕ} [Fact ℓ.Prime]
     {ι : ℂ ≃+* PadicAlgCl ℓ} {e : MonoidAlgebra ℂ (Y.descentPair.ChosenGL Unit)}
     {φ : Y.descentPair.FormV} {β : ℝ} (h_denom : DenominatorLe ι Y.descentPair e (ℂ ∙ φ) β)
     {Ξ Ξ'' : Y.descentPair.FormV}
     (hΞ_int : ∀ j : PadicPlace ℓ, Ξ ∈ LevelPlaces.LevelForm.integralForms j)
-    (hΞ''_int : ∀ j : PadicPlace ℓ, Ξ'' ∈ LevelPlaces.LevelForm.integralForms j)
+    (hΞ''_int : Ξ'' ∈ LevelPlaces.LevelForm.integralForms (PadicPlace.ofIso ι))
     (hΞ''_test : Y.descentPair.IsOrthogonalToFalseLifts e (ℂ ∙ φ)ᗮ Ξ'') :
     ‖ι (inner ℂ Ξ ((ℂ ∙ φ).starProjection Ξ''))‖ ≤ exp β := by
   by_cases h_zero : φ = 0
@@ -301,7 +301,7 @@ private lemma norm_inner_starProjection_le_of_span_singleton {ℓ : ℕ} [Fact �
   obtain ⟨μ, rfl⟩ : ∃ μ : ℂ, Λ = μ • LinearMap.id :=
     (Λ.existsUnique_eq_smul_id_of_finrank_eq_one h_rank).exists
   have hμ : exp (-β) ≤ ‖ι μ‖ := by simpa [h_rank] using h_det
-  obtain ⟨-, h_inner⟩ := h_clear Ξ'' (hΞ''_int _) hΞ''_test
+  obtain ⟨-, h_inner⟩ := h_clear Ξ'' hΞ''_int hΞ''_test
   have h_one : ‖ι μ‖ * ‖ι (inner ℂ Ξ ((ℂ ∙ φ).starProjection Ξ''))‖ ≤ 1 := by
     simpa [inner_smul_right] using h_inner Ξ hΞ_int
   grw [← hμ] at h_one
@@ -338,8 +338,8 @@ lemma norm_card_mul_inner_starProjection_le :
   obtain ⟨hΞ_int, -⟩ := hΞ
   obtain ⟨hΞ'_int, hΞ'_test⟩ := hΞ'
   let Ξ'' : Y.descentPair.FormV := ∑ c, Y.normalizedCentralOp (s c)⁻¹ Ξ'
-  have h_int (j : PadicPlace ℓ) : Ξ'' ∈ LevelPlaces.LevelForm.integralForms j :=
-    sum_mem fun c _ ↦ Y.normalizedCentralOp_inv_mem_integralForms j (hs_int c) (hΞ'_int j)
+  have h_int : Ξ'' ∈ LevelPlaces.LevelForm.integralForms (PadicPlace.ofIso ι) :=
+    sum_mem fun c _ ↦ Y.normalizedCentralOp_inv_mem_integralForms _ (hs_int c) (hΞ'_int _)
   have h_test : Y.descentPair.IsOrthogonalToFalseLifts (tupleIdem Unit fun _ ↦ Polynomial.X - 1)
       (ℂ ∙ Y.trivialLift)ᗮ Ξ'' :=
     Y.isOrthogonalToFalseLifts_sum_normalizedCentralOp_inv h_aut hs_mk hΞ'_test
