@@ -386,8 +386,7 @@ open Ideal NumberField Cohomology Units NeZero Algebra QZChar
 variable {Γ K L : Type} [Group Γ] [TopologicalSpace Γ] [Field K] [NumberField K] [Field L]
   [NumberField L] [Algebra K L]
 
-/-- The adelic norm `New.adeleNorm K L` takes the principal idele of `x` in `Lˣ` to the principal
-idele of the norm of `x`. -/
+/-- The adelic norm sends the principal idele of `x` to the principal idele of its norm. -/
 @[local simp]
 lemma map_adeleNorm_principalIdele (x : Lˣ) :
     (principalIdele x).map (adeleNorm K L) = principalIdele (x.map (Algebra.norm K)) :=
@@ -398,12 +397,13 @@ norm of `y` is a limit, in the completion of `K` at `v`, of norms of elements of
 lemma adeleNorm_mem_closure {y : 𝔸f L} {v : IsDedekindDomain.HeightOneSpectrum (𝓞 K)} :
     adeleNorm K L y v ∈
       closure (Set.range fun x : L ↦ algebraMap K (v.adicCompletion K) (Algebra.norm K x)) := by
-  -- `y ↦ adeleNorm K L y v` is continuous, `L` is dense in the finite adeles, and on `L` it is the
-  -- norm.
+  -- The norm at `v` is continuous and agrees with the field norm on the dense image of `L`.
   have h_cont : Continuous fun y ↦ adeleNorm K L y v :=
     (continuous_evalAt v).comp (continuous_adeleNorm K L)
-  refine map_mem_closure h_cont (denseRange_algebraMap_finAdele y) (Set.mapsTo_range_iff.mpr ?_)
-  exact fun x ↦ ⟨x, congrArg (fun z : 𝔸f K ↦ z v) (adeleNorm_algebraMap K L x).symm⟩
+  have h_on_L (x : L) : adeleNorm K L x v = (Algebra.norm K x : 𝔸f K) v :=
+    by rw [adeleNorm_algebraMap]
+  exact map_mem_closure h_cont (denseRange_algebraMap_finAdele y)
+    (Set.mapsTo_range_iff.mpr fun x ↦ ⟨x, (h_on_L x).symm⟩)
 
 variable [Algebra K Ω] [MulSemiringAction Γ Ω] [IsProGalois Γ K Ω] [Algebra L Ω]
   [IsScalarTower K L Ω] {χ : QZChar Γ} [IsProGalois (ker χ) L Ω]
