@@ -164,9 +164,11 @@ lemma rho_swap (x y : n → 𝔸 E) (f : 𝒮 V) :
 and `θ` absorbs `ϱ(y)` because `y` is rational. -/
 lemma rho_apply_of_mem_ratVectors {y : n → 𝔸 E} (hy : y ∈ V.ratVectors) (x : n → 𝔸 E) :
     V.ϱ y f x = (adelicHeisenberg E s).β x y ^ 2 * f x := by
-  rw [← theta_rho, theta_eq_rawTheta, rho_swap, map_smul, smul_eq_mul]
-  exact congrArg ((adelicHeisenberg E s).β x y ^ 2 * ·)
-    (V.isThetaFunctional_rawTheta.left y hy (V.ϱ x f))
+  -- `θ` is invariant under the rational translation `ϱ(y)`.
+  have h_inv (v : 𝒮 V) : V.rawTheta (V.ϱ y v) = V.rawTheta v :=
+    V.isThetaFunctional_rawTheta.left y hy v
+  rw [← theta_rho, theta_eq_rawTheta, rho_swap, map_smul, h_inv, ← theta_eq_rawTheta, theta_rho,
+    smul_eq_mul]
 
 /-- A Heisenberg operator at a vector `y` with zero real part commutes with `integrated v`. -/
 lemma rho_integrated {y : n → 𝔸 E} (hy : ∀ i : n, (y i).fst = 0) :

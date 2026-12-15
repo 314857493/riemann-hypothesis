@@ -439,6 +439,7 @@ lemma constTerm_congr_rat (hd : Y'.IsOddWeight d) (w w' : ratMatrices E ι' ι)
     Y.constTerm d f w = Y.constTerm d f w' := by
   refine congrArg (quotMean _) (funext fun v ↦ ?_)
   set u : Matrix ι' ι (𝔸 E) := vecToMatrix fun r ↦ if 0 < Y.mapDegree d r then v r else 0 with hu
+  -- At a rational point `z` the integrand is a phase times a term free of `z`.
   have integrand (z : ratMatrices E ι' ι) :
       homHeisenbergOp z f (V.homAtPoint V' u) = V.homBicharacter V' u z ^ 2 * f
         (V.homAtPoint V' u) := by
