@@ -816,13 +816,15 @@ private lemma tsum_apartPairsOver_le {E : Type} [Field E] [CMType E] {𝔰 : Sha
       ∑' q : {q | S.IsNearPairOverAgreeingBlock c c' q ∧ ¬S.InSameLinkClass q.1 q.2}, w q := by
   -- Each pair determines its reduction, so the blocks are disjoint.
   let block := fun s : Ω ↦ apartPairsOver S T c s c'
-  have h_disj : Pairwise (fun i j ↦ Disjoint (block i) (block j)) := by
-    intro i j h
-    exact Set.disjoint_left.2 fun _ hq hq' ↦
+  have h_disj : Pairwise (fun i j ↦ Disjoint (block i) (block j)) :=
+    fun _ _ h ↦ Set.disjoint_left.2 fun _ hq hq' ↦
       h (Subtype.ext (eq_of_mem_nearRepresentativesOver hq.1.1 hq'.1.1))
+  have h_mem (s : Ω) :
+      block s ⊆ {q | S.IsNearPairOverAgreeingBlock c c' q ∧ ¬S.InSameLinkClass q.1 q.2} :=
+    fun q ⟨⟨hq, hq'⟩, h_class⟩ ↦
+      ⟨isNearPairOverAgreeingBlock_of_mem_nearRepresentativesOver hq hq', h_class⟩
   rw [← tsum_iUnion_eq_tsum w block h_disj]
-  exact tsum_mono_subtype w (Set.iUnion_subset fun s q ⟨⟨hq, hq'⟩, h_class⟩ ↦
-    ⟨isNearPairOverAgreeingBlock_of_mem_nearRepresentativesOver hq hq', h_class⟩)
+  exact tsum_mono_subtype w (Set.iUnion_subset h_mem)
 
 /-- **Remaining terms, reduction to one link.** Let `E` be a CM field with a primitive root of unity
 of order 5040, and let `S` be data of the filling theorem over `E` that satisfy the standing
