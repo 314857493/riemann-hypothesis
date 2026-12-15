@@ -895,7 +895,7 @@ lemma sum_slice_eq_zero_of_mem_falseLiftsAt {w : FinPlace D.E} {hw : star w ≠ 
     D.classAut_eq_bot_of_le_chosenLevel (D.principalLevel_le_chosenLevel ⟨_, sq _⟩)
       (card_secondFactorIndex_le_two_mul_n D) h'
   -- The inner product with a form supported on one class is the pairing with the value there.
-  simpa [↓h_small, classSum, ↓ finsum_eq_sum_of_fintype, DividedSplitting.productForm,
+  simpa [stdClassSum, classSum_eq_sum_of_free h_small, DividedSplitting.productForm,
     inner_classForm] using! h_period
 
 /-- Let `Ξ` be a false lift on `V_j` at a split place `w` off the level of `descentPair ϑ j`: a form
@@ -940,10 +940,8 @@ lemma thetaKernelPairing_adjoint_glue_eq_zero {w : FinPlace D.E} {hw : star w �
     _ = 0 := by
         rw [inner_adjoint_glue]
         refine mul_eq_zero_of_right _ (Finset.sum_eq_zero fun i' _ ↦ ?_)
-        simp only [classSum, finsum_eq_sum_of_fintype]
-        rw [sum_comm]
-        refine Finset.sum_eq_zero fun h _ ↦ ?_
-        rw [← smul_sum, h_slice, smul_zero]
+        rw [← classSum_sum]
+        simp only [↓h_slice, classSum, smul_zero, finsum_zero]
 
 /-! ### The map `Θ°`, the seesaw identity and the false lifts -/
 
