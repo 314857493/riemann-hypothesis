@@ -144,23 +144,31 @@ private lemma reduceAt_mul_inclMatrix_ofSplitPlace {i : O.ChosenIndex}
 
 omit [DecidableEq n] in
 open scoped Classical in
+/-- The family of residue matrices equal to `g` at the chosen place `i` and `1` at all other
+chosen and twist places of `O`. -/
+private noncomputable def chosenPlaceMulSingle (O : DescentPair D.E r n) (i : O.ChosenIndex)
+    (g : GL r (ResField (O.chosenPlace i))) :
+    ∀ j : O.ChosenIndex ⊕ O.TwistIndex, GL r (ResField (O.placeAt j))
+  | .inl j => Pi.mulSingle (M := fun l ↦ GL r (ResField (O.chosenPlace l))) i g j
+  | .inr _ => 1
+
+omit [DecidableEq n] in
+open scoped Classical in
 /-- Taking `Pi.mulSingle i g` on the chosen places and `1` on the twist places, the product of
 `(O.tamePart _)⁻¹ (det _)` over all places of `O` reduces to the single factor at `i`. -/
 private lemma prod_tamePart_inv_det_sum_mulSingle (i : O.ChosenIndex)
     (g : GL r (ResField (O.chosenPlace i))) :
-    let s : ∀ j : O.ChosenIndex ⊕ O.TwistIndex, GL r (ResField (O.placeAt j))
-      | .inl j => Pi.mulSingle (M := fun l ↦ GL r (ResField (O.chosenPlace l))) i g j
-      | .inr _ => 1
-    (∏ j : O.ChosenIndex ⊕ O.TwistIndex, (O.tamePart (O.placeAt j))⁻¹ (s j).val.det) =
+    (∏ j : O.ChosenIndex ⊕ O.TwistIndex,
+        (O.tamePart (O.placeAt j))⁻¹ (chosenPlaceMulSingle O i g j).val.det) =
       (O.tamePart (O.chosenPlace i))⁻¹ g.val.det := by
-  intro s
-  have h_off (j : O.ChosenIndex ⊕ O.TwistIndex) (hj : j ≠ .inl i) : s j = 1 := by
+  have h_off (j : O.ChosenIndex ⊕ O.TwistIndex) (hj : j ≠ .inl i) :
+      chosenPlaceMulSingle O i g j = 1 := by
     cases j with
     | inl j => exact Pi.mulSingle_eq_of_ne (Sum.inl_injective.ne_iff.mp hj) _
     | inr _ => rfl
   rw [Fintype.prod_eq_single (.inl i) fun j hj ↦ by
     rw [h_off j hj, Units.val_one, Matrix.det_one, map_one]]
-  have h_self : s (.inl i) = g := Pi.mulSingle_eq_same _ _
+  have h_self : chosenPlaceMulSingle O i g (.inl i) = g := Pi.mulSingle_eq_same _ _
   rw [h_self]
   rfl
 
@@ -183,19 +191,17 @@ private lemma smul_chosenGLRep_mulSingle_eq_apply_ofSplitPlace
   have h_red_ne :
       ∀ j : O.ChosenIndex ⊕ O.TwistIndex, j ≠ .inl i → stdLevel.reduceAt (O.placeAt j) c = 1 :=
     (Function.eq_update_iff.mp (reduceFamily_ofSplitPlace (w := O.placeAt) (.inl i) k)).2
-  let s : ∀ j : O.ChosenIndex ⊕ O.TwistIndex, GL r (ResField (O.placeAt j))
-    | .inl j => Pi.mulSingle (M := fun l ↦ GL r (ResField (O.chosenPlace l))) i g j
-    | .inr _ => 1
   have h_lower (j : O.TwistIndex) :
       (stdLevel.reduceAt (O.placeAt (.inr j)) c).valᵀ *
           inclMatrix (ResField (O.placeAt (.inr j))) O.incl =
-        inclMatrix (ResField (O.placeAt (.inr j))) O.incl * (s (.inr j)).valᵀ := by
+        inclMatrix (ResField (O.placeAt (.inr j))) O.incl *
+          (chosenPlaceMulSingle O i g (.inr j)).valᵀ := by
     have hne : (Sum.inr j : O.ChosenIndex ⊕ O.TwistIndex) ≠ .inl i := by
       simp only [ne_eq, reduceCtorEq, not_false_eq_true]
-    have hs : s (.inr j) = 1 := rfl
+    have hs : chosenPlaceMulSingle O i g (.inr j) = 1 := rfl
     rw [h_red_ne (.inr j) hne, hs]
     simp only [Units.val_one, Matrix.transpose_one, Matrix.one_mul, Matrix.mul_one]
-  have h_tri := O.smul_chosenGLRep_eq_apply_of_triangular u c s
+  have h_tri := O.smul_chosenGLRep_eq_apply_of_triangular u c (chosenPlaceMulSingle O i g)
     (reduceAt_mul_inclMatrix_ofSplitPlace h_parab h_block) h_lower
   rwa [prod_tamePart_inv_det_sum_mulSingle i g] at h_tri
 

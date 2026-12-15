@@ -4,6 +4,7 @@ public import Mathlib.Algebra.Group.Ideal
 public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.MvPolynomial.IrreducibleQuadratic
 import Mathlib.AlgebraicGeometry.Modules.Sheaf
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.TotallySplit
 public import Lib.General.Geometry.GeometricPoints
@@ -794,12 +795,10 @@ lemma flat_stalkMap_of_flat_snd {A S : Scheme} {z : A ⟶ S} {p : S}
   have h_flat_comp : Flat (fst z s ≫ z) := by
     rw [condition]
     infer_instance
-  -- `a` comes from a point `y` of the base change, and `fst z s` is bijective on stalks.
+  -- Lift `a` to the base change and descend flatness along its first projection.
   obtain ⟨y, rfl⟩ : a ∈ Set.range (fst z s) :=
     (Pullback.range_fst z s).ge ((range_fromSpecStalk (x := p)).ge ha)
-  have h_stalk : ((fst z s ≫ z).stalkMap y).hom.Flat := stalkMap _ y
-  rw [Hom.stalkMap_comp] at h_stalk
-  exact (comp_iff_of_bijective_left (stalkMap_bijective_of_flat (fst z s) y)).1 h_stalk
+  exact (fst z s).flat_stalkMap_of_comp z y (stalkMap _ y) (stalkMap _ y)
 
 /-- Complex points `ξ w` of `S` and nonzero vectors `θ w` give points of `ℙ^J × S`. Their reduced
 closure `A` is projective over `S`, with dense points `x w` over `ξ w` with coordinates `θ w`. -/
