@@ -317,8 +317,8 @@ private lemma weylNormSq_schur_le_of_unitary_diag
   -- The columns of height `#(n τ)` give powers of `det (zᴴ z)`, the product of all eigenvalues.
   let c : NNReal := ∏ τ : Φ, (∏ a : n τ, d τ a) ^ schurDetExp n n' κ τ
   have h_det_single (τ : Φ) : ((z τ)ᴴ * z τ).det = ∏ a : n τ, (d τ a : ℂ) := by
-    rw [← h_spec τ, det_mul, det_mul, mul_left_comm, ← det_mul,
-      mem_unitaryGroup_iff.1 (U τ).2, det_one, mul_one, det_diagonal]
+    rw [← h_spec τ, ← mul_assoc]
+    exact (det_units_conj (Unitary.toUnits (U τ)) (D τ)).trans det_diagonal
   have h_det : ∏ τ : Φ, ((z τ)ᴴ * z τ).det ^ schurDetExp n n' κ τ = c := by
     simp [c, h_det_single]
   let η : WeylIndexFamily n κ → ℂ := schur κ (fun τ ↦ star (U τ : Matrix (n τ) (n τ) ℂ)) *ᵥ ξ
