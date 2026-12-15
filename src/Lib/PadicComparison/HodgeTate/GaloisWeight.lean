@@ -139,7 +139,8 @@ lemma thickeningOver.mulMu_twist [EmbeddedInQpBar p k] (g : Gp p) (c : PadicTest
   let x' : c'.Thickening := x
   refine Eq.trans ?_ (mulMu_algebraMap_mul_thickeningProj c' χ x').symm
   change algebraMap Ainf c'.Thickening (χ • mu + mu ^ 2 * a) * x' = _
-  simp [Algebra.smul_def, ← IsScalarTower.algebraMap_apply, h_sq]
+  simp only [Algebra.smul_def, map_add, map_mul, map_pow, ← IsScalarTower.algebraMap_apply, h_sq,
+    zero_mul, add_zero]
   -- what remains is associativity, in rings that agree only up to unfolding the twist
   exact mul_assoc _ _ _
 
@@ -286,10 +287,19 @@ private lemma restrictToPairs_pull_galTwist {N : AbFunctor (CommAlg E)} {n : ℕ
   refine .trans ?_ ((pullbackAlong_of _).symm.trans (congrArg _
     ((of_comp_homClass (M := (restrictAlong (galTwist g)).obj _) _).symm.trans
       (congrArg (TotalH.comp · β) (map_of ..).symm))))
+  have h_comm :
+      whiskerRight toGeneric (restrictAlg E k ⋙ N) ≫ toTest.whiskerLeft (whiskerRight τ N) =
+        whiskerRight T N ≫
+          (galTwist g).whiskerLeft (whiskerRight toGeneric (restrictAlg E k ⋙ N)) := by
+    ext : 2
+    exact (N.map_commSq ⟨by ext; apply hT⟩).w.symm
+  have h_eq :
+      Abelian.Ext.mapExactFunctor (restrictAlong (PadicTest.twist g) ⋙ restrictAlong toTest) ξ =
+        Abelian.Ext.mapExactFunctor (restrictAlong toTest ⋙ restrictAlong (galTwist g)) ξ := rfl
   simp [restrictToPairs, Comparison.pull, H.map, H.push, mapExactFunctor_mapExactFunctor,
-    mapExtAddHom, Abelian.Ext.mapExactFunctor_comp, Abelian.Ext.mapExactFunctor_mk₀]
-  congr 3 with : 2
-  exact (N.map_commSq ⟨by ext; apply hT⟩).w.symm
+    mapExtAddHom, Abelian.Ext.mapExactFunctor_comp, Abelian.Ext.mapExactFunctor_mk₀,
+    Abelian.Ext.toTotalH, h_comm, h_eq]
+  rfl
 
 /-- Let `g` in `Gal(ℚ̄_p/ℚ_p)` fix the subfield `E` of `k ⊆ ℚ̄_p`. Let `x` be a Hodge class of `N`
 over `E`, meaning a degree-`q` Ext class from `(A, M) ↦ N(A ⊕ M)` to `(A, M) ↦ ⋀_A M`. Let `ξ` be a
