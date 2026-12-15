@@ -469,27 +469,23 @@ lemma tsum_orbit_le_of_isLatticeTranslate [HasEnoughRootsOfUnity E 5040]
     h_rank.exists_isLatticeTranslate_of_sub_col_mem ha hQa (hB hp₀) (hB hp) (h_colour p hp p₀ hp₀)
   exact h_coset B hB p₀ hp₀ l hl
 
-/-- Let the terms of `B` lie in the orbit of `γ` and be lattice translates of `p₀` with parameters
-`l`. The frames of the terms with one lattice point `q` differ by vectors of the isotropic space. So
-by packing, for `γ` over the block `(c, s, c')` and any exponent `i`, the sum of their weights
-`schurWeight` at `y` is at most `tailScale` times a common bound `C` for the products over the
-places of the powers `-(k + i)` of the ratios of the volumes (`volumeRatio`). -/
-lemma tsum_schurWeight_fiber_le {B : Set (S.G E)}
-    (hB : B ⊆ doubleCoset γ (S.classUnipotent₀ c) (S.classUnipotent₀ c')) {p₀ : S.G E}
-    [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040] {l : S.G E → Matrix 𝔰.κ (Fin (min 𝔰.ϱ j)) E}
-    (hl : ∀ p ∈ B, IsLatticeTranslate c γ p₀ p (l p))
-    {y : NumberField.InfinitePlace E → 𝔰.G₁} (h_over : γ ∈ S.termsOver c s c')
-    (q : Matrix 𝔰.κ (Fin (min 𝔰.ϱ j)) E) {i : ℕ} {C : ℝ≥0∞}
-    (hC : ∀ p ∈ B, l p = q →
-      ∏ v : NumberField.InfinitePlace E,
-        ENNReal.ofReal ((volumeRatio (S.ratToInf p v) (y v))⁻¹ ^ (𝔰.k + i)) ≤ C) :
-    ∑' p : {p ∈ B | l p = q}, S.schurWeight c' p i y ≤ .ofReal S.tailScale * C := by
-  have h_term (p : {p ∈ B | l p = q}) (_ : S.schurWeight c' p i y ≠ 0) :
-      S.schurWeight c' p i y ≤ S.classCutoff c' ((S.ratToInf p)⁻¹ * y) * C := by
-    obtain ⟨p, hp_mem, hp_point⟩ := p
-    grw [schurWeight, boxCutoff, Set.indicator_le_self .., hC p hp_mem hp_point]
-  have h_box (p : {p ∈ B | l p = q}) (hp : S.schurWeight c' p i y ≠ 0) :
-      (S.ratToInf p)⁻¹ * y ∈ S.boxedPoints :=
+/-- In a family of distinct terms over the block `(c, s, c')`, suppose the lower rows of the
+frames agree. The frames then differ by vectors in the isotropic space. By packing, the sum of
+their Schur weights is at most `tailScale` times a common bound `C` for the products of the
+inverse volume ratios raised to `k + i`. -/
+lemma tsum_schurWeight_fiber_le [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040]
+    {α : Type*} {g : α → S.G E} (h_inj : Function.Injective g)
+    (h_over : ∀ p, g p ∈ S.termsOver c s c')
+    (h_rows : ∀ p p₁, (frameImage (g p).val.val).toRows₂ = (frameImage (g p₁).val.val).toRows₂)
+    {y : NumberField.InfinitePlace E → 𝔰.G₁} {i : ℕ} {C : ℝ≥0∞}
+    (hC : ∀ p, ∏ v : NumberField.InfinitePlace E,
+      ENNReal.ofReal ((volumeRatio (S.ratToInf (g p) v) (y v))⁻¹ ^ (𝔰.k + i)) ≤ C) :
+    ∑' p, S.schurWeight c' (g p) i y ≤ .ofReal S.tailScale * C := by
+  have h_term (p : α) (_ : S.schurWeight c' (g p) i y ≠ 0) :
+      S.schurWeight c' (g p) i y ≤ S.classCutoff c' ((S.ratToInf (g p))⁻¹ * y) * C := by
+    grw [schurWeight, boxCutoff, Set.indicator_le_self .., hC p]
+  have h_box (p : α) (hp : S.schurWeight c' (g p) i y ≠ 0) :
+      (S.ratToInf (g p))⁻¹ * y ∈ S.boxedPoints :=
     Set.mem_of_indicator_ne_zero (left_ne_zero_of_mul hp)
   -- `V` is the space of `n`-tuples of vectors of the isotropic space, seen from `y`.
   let V : Submodule ℝ (NumberField.InfinitePlace E → Fin 𝔰.n → EuclideanSpace ℂ 𝔰.BesselIndex) :=
@@ -501,27 +497,18 @@ lemma tsum_schurWeight_fiber_le {B : Set (S.G E)}
     grw [finrank_range_le]
     simp [Module.finrank_pi_fintype]
     lia
-  have h_differ (p : {p ∈ B | l p = q}) (_ : S.schurWeight c' p i y ≠ 0) (p₁ : {p ∈ B | l p = q})
-      (_ : S.schurWeight c' p₁ i y ≠ 0) :
-      (fun v ↦ frameVector ((S.ratToInf p v)⁻¹ * y v)) -
-        (fun v ↦ frameVector ((S.ratToInf p₁ v)⁻¹ * y v)) ∈ V := by
-    obtain ⟨p, hp_mem, hp_point⟩ := p
-    obtain ⟨p₁, hp₁_mem, hp₁_point⟩ := p₁
-    obtain ⟨-, hp_eq⟩ := hl p hp_mem
-    obtain ⟨-, hp₁_eq⟩ := hl p₁ hp₁_mem
-    have h_rows : (frameImage p.val.val).toRows₂ = (frameImage p₁.val.val).toRows₂ := by
-      rw [hp_eq, hp₁_eq, hp_point, hp₁_point]
+  have h_differ (p : α) (_ : S.schurWeight c' (g p) i y ≠ 0) (p₁ : α)
+      (_ : S.schurWeight c' (g p₁) i y ≠ 0) :
+      (fun v ↦ frameVector ((S.ratToInf (g p) v)⁻¹ * y v)) -
+        (fun v ↦ frameVector ((S.ratToInf (g p₁) v)⁻¹ * y v)) ∈ V := by
     exact ⟨_, funext₂ fun v b ↦
-      (frameVector_sub_eq_sum (fun j ↦ congr_fun₂ h_rows j b) ..).symm⟩
-  have h_lie (p : {p ∈ B | l p = q}) (_ : S.schurWeight c' p i y ≠ 0) :
-      p.val ∈ S.termsOver c s c' :=
-    termsOver.of_mem_doubleCoset (hB p.property.1) h_over
-  have h_size (p : {p ∈ B | l p = q}) (hp : S.schurWeight c' p i y ≠ 0)
+      (frameVector_sub_eq_sum (fun j ↦ congr_fun₂ (h_rows p p₁) j b) ..).symm⟩
+  have h_size (p : α) (hp : S.schurWeight c' (g p) i y ≠ 0)
       (v : NumberField.InfinitePlace E) :
-      besselLength (((S.ratToInf p)⁻¹ * y) v) ≤ S.b ^ (6 * 𝔰.n + 2) * 1 :=
+      besselLength (((S.ratToInf (g p))⁻¹ * y) v) ≤ S.b ^ (6 * 𝔰.n + 2) * 1 :=
     (inCut_of_mem_boxedPoints (h_box p hp) v).trans_eq (mul_one _).symm
-  refine (tsum_le_of_le_classCutoff_mul le_rfl (fun _ ↦ Subtype.ext) h_lie h_size h_term
-    h_differ).trans ?_
+  refine (tsum_le_of_le_classCutoff_mul le_rfl (fun _ ↦ @h_inj _ _) (fun p _ ↦ h_over p)
+    h_size h_term h_differ).trans ?_
   grw [one_pow, mul_one, ← pow_mul, pow_le_tailScale h_dim]
 
 /-- **The kernel at one place.** Let `γ` have cell rank `j`, let `i = min ϱ j`, let `y` be boxed,
@@ -615,15 +602,19 @@ lemma exists_tsum_schurWeight_le [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040]
     ⟨conjColumnsAtInfinity E 𝔰 _ (l p), mem_columnLattice.2 ⟨l p, (hl p p.property).1, rfl⟩⟩
   rw [← tsum_fiberwise _ point, ← ENNReal.tsum_mul_left]
   refine tsum_le_tsum fun ⟨_, q, hq_int, rfl⟩ ↦ ?_
-  let f (p : point ⁻¹' {⟨conjColumnsAtInfinity E 𝔰 _ q, ⟨q, hq_int, rfl⟩⟩}) : {p ∈ B | l p = q} :=
-    ⟨p.val, p.val.property, conjColumnsAtInfinity_injective (congrArg Subtype.val p.property)⟩
-  have hf : Function.Injective f := fun _ _ h_eq ↦
-    Subtype.ext (Subtype.ext (congrArg Subtype.val h_eq :))
-  refine (tsum_comp_le_tsum_of_injective (f := f) hf
-    fun r ↦ S.schurWeight c' r (min 𝔰.ϱ j) (u * S.eichlerShift j x * y)).trans ?_
-  refine tsum_schurWeight_fiber_le hB hl h_over q fun p hp hq ↦ ?_
-  subst hq
-  exact Finset.prod_le_prod fun v _ ↦ h_ratio hp v
+  let fiber := point ⁻¹' {⟨_, ⟨q, hq_int, rfl⟩⟩}
+  have h_point (p : fiber) : l p.val = q :=
+    conjColumnsAtInfinity_injective (congrArg Subtype.val p.property)
+  have h_lie (p : fiber) : p.val.val ∈ S.termsOver c s c' :=
+    termsOver.of_mem_doubleCoset (hB p.val.property) h_over
+  refine tsum_schurWeight_fiber_le (g := fun p : fiber ↦ p.val.val)
+    (Subtype.val_injective.comp Subtype.val_injective) h_lie ?_ ?_
+  · intro p p₁
+    rw [(hl _ p.val.property).2, (hl _ p₁.val.property).2, h_point, h_point]
+  · intro p
+    have h := Finset.prod_le_prod (s := Finset.univ) fun v _ ↦ h_ratio p.val.property v
+    rw [h_point p] at h
+    exact h
 
 /-- The matrix `shiftScaling j v` is diagonal with entries `M / basisScale v (e_l)` for `l < i`. The
 absolute value of its determinant is `(M √N) ^ i / |realM v| ^ ∑_{a < j} (ϱ - a)`, where
