@@ -230,8 +230,8 @@ lemma HasCellRank.abs_norm_minor_gram_linkVectors_mul_le (h_cell : S.HasCellRank
         (((linkVectors γ)ᴴ * S.positiveGram * linkVectors γ).submatrix ρ ρ).det : ℝ)| *
         S.minorNorm j γ ^ 2 ≤
       (S.termDiscNorm γ ⊔ S.N ^ numInfPlaces E * S.minorNorm j γ) ^ 2 := by
-  -- The minor is `1`, `N` or the Gram determinant, of modulus `N² |S.termDisc γ| / |δ|²` at each
-  -- place, where `δ` is the leading minor of order `j` of the products of the frames.
+  -- The minor is `1`, `N` or the Gram determinant. In the last case take absolute norms in
+  -- `det Gram * δ * star δ = N² * S.termDisc γ`, where `δ` is the leading minor of order `j`.
   have h_minor : 0 < S.minorNorm j γ := h_cell.minorNorm_pos
   obtain _ | _ | r := r
   · grw [← le_max_right, ← S.N_prime.one_le]
@@ -249,16 +249,13 @@ lemma HasCellRank.abs_norm_minor_gram_linkVectors_mul_le (h_cell : S.HasCellRank
         ((linkVectors γ)ᴴ * S.positiveGram * linkVectors γ).det :=
       det_submatrix_equiv_self (.ofBijective ρ hρ_bij) _
     have h_top : j - 𝔰.ϱ = 1 := by lia
-    have h_ne (v : NumberField.InfinitePlace E) :
-        ‖Φ v (leadingMinor (S.frameProducts γ) j)‖ ≠ 0 := by
-      simpa using h_cell.leadingMinor_ne_zero
     have h_norm : |(Algebra.norm ℚ ((linkVectors γ)ᴴ * S.positiveGram * linkVectors γ).det : ℝ)| *
         S.minorNorm j γ ^ 2 = S.termDiscNorm γ ^ 2 := by
-      simp only [termDiscNorm, minorNorm, h_top, abs_norm_eq_prod_norm_sq,
-        h_cell.norm_det_gram_linkVectors]
-      have h_prod := prod_ne_zero_iff.2 fun v (_ : v ∈ univ) ↦ h_ne v
-      have hN : (S.N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 S.N_prime.ne_zero
-      simp [field, prod_pow, pow_mul, prod_mul_distrib, prod_div_distrib]
+      have h := congrArg (fun x : E ↦ |(Algebra.norm ℚ x : ℝ)|) h_cell.det_gram_linkVectors_mul
+      rw [minorNorm, h_top, mul_one, div_pow, ← mul_div_assoc,
+        div_eq_iff (by simp [S.N_prime.ne_zero]), mul_comm (S.termDiscNorm γ ^ 2)]
+      simpa [abs_norm_eq_prod_norm_sq, termDiscNorm, prod_pow, prod_mul_distrib,
+        ← pow_mul, ← sq] using h
     grw [h_det, h_norm, termDiscNorm, ← le_max_left]
 
 /-- Given `r` rows `ρ` of the two `z`-forms that pair nondegenerately with `y` and agree with an
