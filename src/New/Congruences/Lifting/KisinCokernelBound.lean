@@ -315,6 +315,13 @@ lemma p_pow_mul_z_pow_mem_liftIdeal_iff {S : PairingSide O} {r : ℕ} {i : Lette
     simp [↓phi_pow_smul_z, ↓smul_mul', ↓smul_pow', pow_mul]
   rw [← h_frob, ← phi_pow_smul_mem_liftIdeal_iff 1, pow_one k.letterFrob]
 
+/-- Raising the exponents of `p` and `k.z` preserves membership in `S.liftIdeal r l i`. -/
+lemma p_pow_mul_z_pow_mem_liftIdeal_mono {S : PairingSide O} {r l : ℕ} {i : Letter}
+    {c c' a a' : ℕ} (hc : c ≤ c') (ha : a ≤ a')
+    (h_mem : (p : Ainf) ^ c * (k.z : Ainf) ^ a ∈ S.liftIdeal r l i) :
+    (p : Ainf) ^ c' * (k.z : Ainf) ^ a' ∈ S.liftIdeal r l i :=
+  mem_of_dvd _ (mul_dvd_mul (pow_dvd_pow _ hc) (pow_dvd_pow _ ha)) h_mem
+
 /-- Let S be a side with parameter lattice C, and let f in the ring `k.S` of the Kummer chart lie in
 the ideal J_l(i) with modulus r. For some t in `k.S`, (f − rt)y lifts along `S.projTrivial.wittMap`,
 for every y in `S.trivialLattice.stdOrdersPart l i` (the elements of `kisinLoc`, the Kisin module
@@ -532,7 +539,7 @@ lemma mem_liftIdeal_zero_of_mem_liftIdeal_one_letterFrob {S : PairingSide O} {r 
   | refl =>
     have h_zero : (p : Ainf) ^ c * k.z.val ^ a ∈ S.liftIdeal r 0 i :=
       p_pow_mul_z_pow_mem_liftIdeal_iff.1 h_mem
-    exact mem_of_dvd _ (mul_dvd_mul_right (pow_dvd_pow _ (by omega)) _) h_zero
+    exact p_pow_mul_z_pow_mem_liftIdeal_mono (by omega) le_rfl h_zero
   | @step n _ ih =>
     obtain ⟨g, α, β, h_der⟩ := exists_monomial_lowering (k := k) c n
     -- The cost of the step is `v(n + 1)`, and `v((n + 1)!) = v(n + 1) + v(n!)`.
@@ -596,7 +603,7 @@ lemma mem_liftIdeal_of_mul_E_pow {S : PairingSide O} {r : ℕ} {i : Letter} {a c
   induction n generalizing a c with
   | zero =>
     have h_base : (p : Ainf) ^ c * (k.z : Ainf) ^ a ∈ S.liftIdeal r 1 i := by simpa using h_mem
-    exact mem_of_dvd _ (mul_dvd_mul (pow_dvd_pow _ (by omega)) (pow_dvd_pow _ (by omega))) h_base
+    exact p_pow_mul_z_pow_mem_liftIdeal_mono (by omega) (by omega) h_base
   | succ n ih =>
     -- One derivation step trades a factor `E` for a factor `z` at the cost `p ^ cost 0 (n + 1)`.
     obtain ⟨g, α, β, h_der⟩ := exists_E_pow_lowering (k := k) a c n
@@ -642,7 +649,7 @@ lemma p_pow_mul_z_pow_mem_liftIdeal_of_le {S : PairingSide O} {r c κ m n : ℕ}
     (h_cost : c + n + padicValNat p n.factorial ≤ κ + m + padicValNat p m.factorial) :
     (p : Ainf) ^ κ * k.z.val ^ m ∈ S.liftIdeal r 0 i := by
   induction h_exponent generalizing c with
-  | refl => exact mem_of_dvd _ (mul_dvd_mul_right (pow_dvd_pow _ (by omega)) _) h_mem
+  | refl => exact p_pow_mul_z_pow_mem_liftIdeal_mono (by omega) le_rfl h_mem
   | @step n _ ih =>
     -- The step costs `v_p(n + 1) + 1`, and `v_p((n + 1)!) = v_p(n + 1) + v_p(n!)`.
     have h_pred : (p : Ainf) ^ (c + padicValNat p (n + 1) + 1) * k.z.val ^ n ∈
@@ -762,7 +769,7 @@ lemma killsCokernel_of_isUnramified {S : PairingSide O} {i : Letter} (s t : ℕ)
   have monomial_mem (m : ℕ) :
       p ^ (s + t - m) * k.z.val ^ m ∈ S.liftIdeal (p ^ (s + t + 1)) 0 i := by
     refine p_pow_mul_z_pow_mem_liftIdeal_of_le (c := 0) (le_max_right b m)
-      (mem_of_dvd _ (by simp [pow_dvd_pow]) (hb_mem i)) ?_
+      (p_pow_mul_z_pow_mem_liftIdeal_mono le_rfl (le_max_left b m) (by simpa using hb_mem i)) ?_
     rcases max_cases b m with ⟨h, -⟩ | ⟨h, -⟩ <;>
       · rw [h]
         omega
