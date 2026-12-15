@@ -86,8 +86,9 @@ lemma New.Data.abs_targetParameter_sub_lowestKType_le_and_eq {P : Parameters} (D
     let L : ℤ := 2 * D.targetParameter τ (ν y) + z.toNat - 2 * (D.gridParam z 0 0 0 τ).lowestKType y
     let N : ℕ := D.r + z.toNat
     |L| ≤ N ∧ (ν y + 1 < D.k → L + N = ↑(N + N ⊓ D.k - 1 - 2 * ν y - (N - D.k) % 2)) := by
-  -- `L` counts entries below minus those above, reversing signs for entries of opposite sign.
-  -- Strict decrease lets us compare indices alone in the induction on `M`.
+  -- `L` counts the entries below entry `ν y` minus those above, with the opposite count for the
+  -- entries of the opposite sign. Induction on `M` computes it: the entries strictly decrease, so
+  -- an entry lies below another exactly when its index is larger, and far signs alternate.
   intro L N
   let count (a i : ℕ) : ℤ :=
     (if D.targetParameter τ i < D.targetParameter τ a then 1
