@@ -85,7 +85,7 @@ lemma New.HasWeightNormSqLe.one :
   have h_kernel : weylKernel (fun _ : Φ ↦ n) 0 (0 : (Σ _ : Φ, n) × ℕ → ℂ) = 1 := by
     simp [weylKernel, highestPoly, tableauPoly]
   refine ⟨weylEval (fun _ ↦ n) 0 0, by rw [toPoly_weylEval, h_kernel], ?_⟩
-  simp [weylNormSq, GL.star_weylEval, h_kernel]
+  simp [GL.weylNormSq_weylEval, h_kernel]
 
 /-- If `F` is the polynomial of a vector of the Weyl module of weight `κ` with squared norm for the
 Gram matrix at most `b` (`HasWeightNormSqLe`), and likewise `G` for `κ'` and `c`, then `F * G` has
@@ -329,7 +329,7 @@ lemma New.exists_toPoly_eq_det_and_weylNormSq_le {a N c : Type} [Fintype a] [Dec
   · change (toPoly _ κ (d • weylEval _ κ y)).eval x = _
     rw [map_smul, MvPolynomial.smul_eval, toPoly_weylEval, h_y, h_det]
   · have h_weyl : weylNormSq (weylEval (fun _ ↦ N) κ y) = (A * Aᴴ).det.re := by
-      rw [weylNormSq, GL.star_weylEval, ← GL.eval_toPoly, toPoly_weylEval, h_y]
+      rw [GL.weylNormSq_weylEval, h_y]
       congr 3
       ext i j
       simp [y, Pi.star_apply]

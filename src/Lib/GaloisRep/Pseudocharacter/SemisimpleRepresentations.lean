@@ -569,24 +569,24 @@ private lemma exists_nonempty_interior_mem_coeffRing {X ι : Type*} [Topological
       ∀ y ∈ adjoin ℚ_[ℓ] (S : Set (PadicAlgCl ℓ)), ‖y‖ ≤ 1 → y ∈ R.val :=
     CoeffRing.exists_mem_of_mem_adjoin S
   choose R hR using h_coeff
-  -- Baire: `X` is the union of countably many closed sets `Z m`, one for each choice `m` of a
-  -- finite subset of `D` for each function.
+  -- For Baire, taking the union of the generators at each `x` gives a countable closed cover.
   let I : Set (Finset (PadicAlgCl ℓ)) := {S | ↑S ⊆ D}
   have : Countable I := by
     simpa using (countable_ofPred_finite_subset hD_count).preimage Finset.coe_injective
-  let Z (m : ι → I) : Set X := ⋂ p : ι, {x | f p x ∈ (R (m p)).val}
-  have hZ_closed (m : ι → I) : IsClosed (Z m) := isClosed_iInter fun p ↦
-    -- `R (m p)` is compact, hence closed; `Z m` is an intersection of preimages of it.
+  let Z (m : I) : Set X := ⋂ p : ι, {x | f p x ∈ (R m).val}
+  have hZ_closed (m : I) : IsClosed (Z m) := isClosed_iInter fun p ↦
+    -- Intersect preimages of the compact, hence closed, ring `R m`.
     .preimage (hf_cont p) <| by
-      simpa using (isCompact_range (X := R (m p)) continuous_subtypeVal).isClosed
-  have hZ_cover : ⋃ m, Z m = univ := by
-    refine eq_univ_of_forall fun x ↦ ?_
+      simpa using (isCompact_range (X := R m) continuous_subtypeVal).isClosed
+  have hZ_cover : ⋃ m, Z m = univ := eq_univ_of_forall fun x ↦ by
+    classical
     choose m hm hx using h_gen x
-    exact mem_iUnion.mpr ⟨fun p ↦ ⟨m p, hm p⟩, mem_iInter.mpr fun p ↦ hR _ _ (hx p) (hf_norm x p)⟩
+    let S : I := ⟨Finset.univ.biUnion m, by simpa [I, iUnion_subset_iff] using hm⟩
+    refine mem_iUnion.mpr ⟨S, mem_iInter.mpr fun p ↦ hR S _ ?_ (hf_norm x p)⟩
+    have hsub : m p ⊆ S.val := Finset.subset_biUnion_of_mem m (Finset.mem_univ p)
+    exact adjoin.mono _ _ _ (Finset.coe_subset.mpr hsub) (hx p)
   obtain ⟨m, hm⟩ := nonempty_interior_of_iUnion_of_closed hZ_closed hZ_cover
-  obtain ⟨O₀, hO₀⟩ : ∃ O₀ : CoeffRing ℓ, ∀ p : ι, R (m p) ≤ O₀ :=
-    (eventually_all.mpr fun p ↦ mem_atTop (R (m p))).exists
-  exact ⟨O₀, hm.mono (interior_mono fun x hx p ↦ hO₀ p (mem_iInter.mp hx p))⟩
+  exact ⟨R m, by simpa only [ofPred_forall] using hm⟩
 
 /-- A continuous representation `r : G →* GL n ℚ̄_ℓ` of a compact group `G` has a lattice over
 every large enough coefficient ring: for all `O` in `CoeffRing ℓ` that contain some fixed one,
