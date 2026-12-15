@@ -358,18 +358,17 @@ lemma neighbourCoeff_apply_of_notMem {w : FinPlace E} (hw : w ∉ P) (hw_star : 
     simp only [neighbourCoeff, Sum.elim_inl, Sum.elim_inr, Pi.zero_apply, map_zero, map_mul,
       neighbourScale_apply_of_notMem hw hw_star, zero_mul]
 
-/-- Let `P` and its conjugates be the places above `N` (`IsSplitLevel`). Let `δ` be the
-scaling adele of `IsScalingAtM`, which is `1` above `N`. Then multiplying by `δ` does not change the
-coefficient `neighbourCoeff X X'' P π m` of the isotropic vector that goes with column `m` of
-`neighbourMatrix`. -/
-lemma mul_neighbourCoeff (hP : IsSplitLevel P N) (hκ : IsScalingAtM N β δ κ)
+/-- An adele equal to `1` on `P` and its conjugate fixes each coefficient of the isotropic
+vector, since the coefficient vanishes everywhere else. -/
+lemma mul_neighbourCoeff (hδ : ∀ w ∈ (P : Set (FinPlace E)).conjClosure, δ w = 1)
     (m : PairIndex X X'') :
     δ * neighbourCoeff X X'' P π m = neighbourCoeff X X'' P π m := by
-  have h_scale : δ * neighbourScale P π = neighbourScale P π := by
-    rw [neighbourScale]
-    linear_combination ((π : 𝔸f E) - 1) * hκ.idem_mul hP +
-      (star (↑π⁻¹ : 𝔸f E) - 1) * hκ.star_idem_mul hP
-  rcases m with (m | m) | (m | m) <;> simp [neighbourCoeff, ← mul_assoc, h_scale]
+  ext w
+  by_cases hw : w ∈ (P : Set (FinPlace E)).conjClosure
+  · simp [hδ w hw]
+  · have h : neighbourCoeff X X'' P π m w = 0 :=
+      neighbourCoeff_apply_of_notMem (fun h ↦ hw (.inl h)) (fun h ↦ hw (.inr h)) m
+    simp [h]
 
 /-- Let `π` be split squarefree for `N` at `P`: `N = π π̄`, `π` is a uniformiser on `P` and a unit
 elsewhere, and `P` does not meet its conjugate. The matrix `γ = neighbourMatrix X X'' P π` is
@@ -427,14 +426,11 @@ lemma star_normNegOne_mul_neighbourCoeff_sub_lastTarget [DecidableEq X] [Decidab
   case inr.inr => simpa [neighbourCoeff, neighbourAxis] using h_corner
   all_goals simp [neighbourCoeff, neighbourAxis, mul_assoc, mul_left_comm]
 
-/-- The coefficients of the isotropic vector are supported above `N`. -/
-lemma idem_conjClosure_mul_neighbourCoeff (hπ : IsSplitSquarefree P (N : E) π)
-    (m : PairIndex X X'') :
+/-- The coefficients of the isotropic vector are supported on `P` and its conjugate. -/
+lemma idem_conjClosure_mul_neighbourCoeff (m : PairIndex X X'') :
     idem (P : Set (FinPlace E)).conjClosure * neighbourCoeff X X'' P π m =
-      neighbourCoeff X X'' P π m := by
-  rcases m with (m | m) | (m | m) <;>
-    simp only [neighbourCoeff, Sum.elim_inl, Sum.elim_inr, Pi.zero_apply, mul_zero, ← mul_assoc,
-      idem_conjClosure_mul_neighbourScale hπ]
+      neighbourCoeff X X'' P π m :=
+  mul_neighbourCoeff (fun _ hw ↦ idem_of_mem hw) m
 
 /-- Suppose that the places above the prime `N` are `P` and its conjugate, that `N = π π̄` with `π`
 a uniformiser on `P` and a unit elsewhere, and that `κ` are factors `1` or `δ` for an adele `δ` of
@@ -451,7 +447,7 @@ lemma isNeighbourVector_col_neighbourMatrix [DecidableEq X] [DecidableEq X'']
   have hϖ_mem : -(idem P + (1 - idem P) * (↑π⁻¹ : 𝔸f E)) ∈ Ô E :=
     neg_mem (add_mem (idem_mem_Ô _) hπ.one_sub_idem_mul_inv_mem)
   refine
-    { mul_coeff := mul_neighbourCoeff hP hκ m
+    { mul_coeff := mul_neighbourCoeff (fun w hw ↦ hκ.apply_eq_one w ((hP.natCast_mem_iff w).2 hw)) m
       mem_of_ne := fun i _ _ ↦ by
         rcases i with (i | ⟨⟩) | (i | ⟨⟩) <;>
           simp_all [neighbourMatrix_apply, neighbourAxis]
