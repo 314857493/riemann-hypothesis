@@ -727,33 +727,25 @@ lemma New.Exchange.IsEquivariantLift.exists_linear_partialMean
         L (fun y : Matrix m b (LocProd 𝔠.ramifiedPlaces) ↦
           Ψ (y + (x⁻¹.adeleMatrix * A.kAdelic).map (componentsAt 𝔠) *
             (w * ((D.lCoord * x.adeleMatrix).map (componentsAt 𝔠) * y)))) = L Ψ := by
-  let L₀ : M →ₗ[ℂ] ℂ :=
-    { toFun Ψ := A.partialMean B D T (𝒟 Ψ) x
-      map_add' Ψ Φ := by
-        simpa using partialMean_add hD (h_lift.isAutFunction Ψ.2) (h_lift.isAutFunction Φ.2) x
-      map_smul' := by simp [partialMean, centerCoeff, mul_left_comm] }
-  obtain ⟨L, hL₀ : L ∘ₗ M.subtype = L₀⟩ := L₀.exists_extend
-  have hL (Ψ : Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ) (hΨ : Ψ ∈ M) :
-      L Ψ = A.partialMean B D T (𝒟 Ψ) x := LinearMap.congr_fun hL₀ ⟨Ψ, hΨ⟩
-  refine ⟨L, fun Ψ hΨ ↦ ⟨hL Ψ hΨ, fun w ↦ ?_⟩⟩
-  -- Lift `w` to an adelic row `N`. The shift `ν` by the part of `N` on `𝔠.ramifiedPlaces` acts on
-  -- the datum by the given map, and it fixes the partial mean.
-  obtain ⟨N, rfl⟩ := Matrix.map_surjective (componentsAt_surjective 𝔠) w
   let e : 𝔸 E := idemAdele 𝔠.ramifiedPlaces
-  let ν : G E r := A.symm.lineShift B (e • N)
   have h_coord : D.lCoord = B.lCoord * A.iCoord := lCoord_eq_lCoord_mul_iCoord hD
-  have h_mat : ν.adeleMatrix =
-      1 + (e • (A.kAdelic * (N * D.lCoord)) - star e • (D.kAdelic * (Nᴴ * A.lCoord))) := by
-    simp only [ν, adeleMatrix_lineShift, hD, h_coord, Matrix.mul_smul, Matrix.smul_mul,
+  -- The shift `ν N = A.symm.lineShift B (e • N)` induces the shear on the datum and fixes the
+  -- partial mean.
+  have hν (N : Matrix Unit b (𝔸 E)) :
+      (A.symm.lineShift B (e • N)).adeleMatrix =
+        1 + (e • (A.kAdelic * (N * D.lCoord)) - star e • (D.kAdelic * (Nᴴ * A.lCoord))) := by
+    simp only [adeleMatrix_lineShift, hD, h_coord, Matrix.mul_smul, Matrix.smul_mul,
       conjTranspose_smul, Matrix.mul_assoc]
     rfl
-  obtain ⟨h_mem, h_mean⟩ := h_lift.partialMean_shear A B D T hΨ h_mat
-    (by simp [h_coord, Matrix.mul_assoc]) x
-  simp only [Matrix.mul_assoc N, Matrix.map_mul, Matrix.mul_assoc (N.map _)] at h_mem h_mean ⊢
-  -- the shift `ν` fixes the partial mean
-  rw [hL _ h_mem, hL _ hΨ, h_mean,
-    ← partialMean_lineShift_symm_mul hD (h_lift.isAutFunction hΨ) (e • N) (ν⁻¹ * x),
-    mul_inv_cancel_left]
+  obtain ⟨L, hL⟩ := h_lift.exists_linear_shear (A.partialMean B D T) x
+    (fun hf hg ↦ partialMean_add hD hf hg x)
+    (fun c _ ↦ by simp [partialMean, centerCoeff, mul_left_comm])
+    (fun h ↦ by simp only [partialMean, centerCoeff, ← mul_assoc, h])
+    A.kAdelic D.lCoord (by simp [h_coord, Matrix.mul_assoc]) (fun N ↦ A.symm.lineShift B (e • N))
+    (fun N ↦ D.kAdelic * (Nᴴ * A.lCoord)) hν (fun _ ↦ 1)
+    (fun hf N ↦ by
+      rw [one_smul, ← partialMean_lineShift_symm_mul hD hf (e • N) (_ * x), mul_inv_cancel_left])
+  exact ⟨L, fun Ψ hΨ ↦ ⟨(hL Ψ hΨ).1, fun w ↦ by simpa using ((hL Ψ hΨ).2 w).2⟩⟩
 
 open scoped Pointwise in
 /-- Let `g` fix the frame of the adapted splitting `D` at all places outside `S`, the set of finite

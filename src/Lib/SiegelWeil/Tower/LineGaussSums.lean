@@ -598,6 +598,52 @@ lemma apply_shear {Ψ : Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ} (hΨ :
   simp only [h_shear, h_det, h_fin] at h_mem h_law
   exact ⟨h_mem, fun y ↦ by simpa [g, mul_assoc] using h_law (y * (ν⁻¹ * x))⟩
 
+/-- Let `𝒟` be an equivariant lift on `M`, and let `F f x` be a scalar functional on automorphic
+functions that depends on `f` only through the left translates `y ↦ f (y * x)`. Suppose that for
+matrices `u`, `v` with `v * u = 0`, each `N` gives a unitary element `ν N` equal to `1 + u N v` at
+the ramified places `S = 𝔠.ramifiedPlaces`, and left translation by `(ν N)⁻¹` multiplies `F f` at
+`x` by `α (N_S)`. Then `Ψ ↦ F (𝒟 Ψ) x` extends from `M` to a linear functional `L` on all data,
+such that shearing `Ψ ∈ M` by any `w` along `(x⁻¹ u, v x)` at `S` stays in `M` and multiplies `L Ψ`
+by `α w`. -/
+lemma exists_linear_shear {p q : Type} [Fintype p] [Fintype q]
+    (F : (G E r → ℂ) → G E r → ℂ) (x : G E r)
+    (hF_add : ∀ {f g : G E r → ℂ}, IsAutFunction X f → IsAutFunction X g →
+      F (f + g) x = F f x + F g x)
+    (hF_smul : ∀ (c : ℂ) {f : G E r → ℂ}, IsAutFunction X f → F (c • f) x = c * F f x)
+    (hF_shift : ∀ {f f' : G E r → ℂ} {x' : G E r},
+      (∀ y : G E r, f' (y * x) = f (y * x')) → F f' x = F f x')
+    (u : Matrix m p (𝔸 E)) (v : Matrix q m (𝔸 E)) (hvu : v * u = 0)
+    (ν : Matrix p q (𝔸 E) → G E r) (B : Matrix p q (𝔸 E) → Matrix m m (𝔸 E))
+    (hν : ∀ N : Matrix p q (𝔸 E), (ν N).adeleMatrix =
+      1 + ((idemAdele 𝔠.ramifiedPlaces : 𝔸 E) • (u * (N * v)) -
+        star (idemAdele 𝔠.ramifiedPlaces : 𝔸 E) • B N))
+    (α : Matrix p q (LocProd 𝔠.ramifiedPlaces) → ℂ)
+    (hF_ν : ∀ {f : G E r → ℂ}, IsAutFunction X f → ∀ N : Matrix p q (𝔸 E),
+      F f ((ν N)⁻¹ * x) = α (N.map (componentsAt 𝔠)) • F f x) :
+    ∃ L : (Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ) →ₗ[ℂ] ℂ, ∀ Ψ ∈ M,
+      L Ψ = F (𝒟 Ψ) x ∧
+      ∀ w : Matrix p q (LocProd 𝔠.ramifiedPlaces),
+        let Ψ' (y : Matrix m b (LocProd 𝔠.ramifiedPlaces)) : ℂ :=
+          Ψ (y + (x⁻¹.adeleMatrix * u).map (componentsAt 𝔠) *
+            (w * ((v * x.adeleMatrix).map (componentsAt 𝔠) * y)))
+        Ψ' ∈ M ∧ L Ψ' = α w • L Ψ := by
+  -- The functional is linear on `M`; extend it to all functions.
+  let L₀ : M →ₗ[ℂ] ℂ :=
+    { toFun Ψ := F (𝒟 Ψ) x
+      map_add' Ψ Φ := by
+        simpa using hF_add (h𝒟.isAutFunction Ψ.2) (h𝒟.isAutFunction Φ.2)
+      map_smul' c Ψ := by
+        simpa using hF_smul c (h𝒟.isAutFunction Ψ.2) }
+  obtain ⟨L, hL₀ : L ∘ₗ M.subtype = L₀⟩ := L₀.exists_extend
+  have hL Φ (hΦ : Φ ∈ M) : L Φ = F (𝒟 Φ) x := LinearMap.congr_fun hL₀ ⟨Φ, hΦ⟩
+  refine ⟨L, fun Ψ hΨ ↦ ⟨hL Ψ hΨ, fun w ↦ ?_⟩⟩
+  -- Lift `w` to an adelic matrix `N`; `apply_shear` for `ν N` yields the shear law.
+  obtain ⟨N, rfl⟩ := Matrix.map_surjective (componentsAt_surjective 𝔠) w
+  have hNv : N * v * u = 0 := by rw [Matrix.mul_assoc, hvu, Matrix.mul_zero]
+  obtain ⟨h_mem, h_shift⟩ := h𝒟.apply_shear hΨ (hν N) hNv x
+  simp only [Matrix.mul_assoc N, Matrix.map_mul, Matrix.mul_assoc (N.map _)] at h_mem h_shift ⊢
+  exact ⟨h_mem, by rw [hL _ h_mem, hL _ hΨ, hF_shift h_shift, hF_ν (h𝒟.isAutFunction hΨ) N]⟩
+
 section CentreCoeff
 
 variable [Fintype p] [DecidableEq p] [Fintype n₀] [DecidableEq n₀] {s₀ : n₀ → ℤˣ}
@@ -638,37 +684,39 @@ lemma exists_linear_centreCoeff (x : G E r) :
             ((H.lCoord * x.adeleMatrix).map (componentsAt 𝔠) * y))
         Ψ' ∈ M ∧ L Ψ' = 𝔠.readsAt.ψ
           (((invDifferentIdele E)⁻¹.val • T.map toAdele).map (componentsAt 𝔠) * z).trace • L Ψ := by
-  -- The coefficient is linear on M; extend it to a functional on all functions.
-  let L₀ : M →ₗ[ℂ] ℂ :=
-    { toFun Ψ := H.centerCoeff T (𝒟 Ψ) x
-      map_add' Ψ Φ := by
-        simpa using H.centreCoeff_add (h𝒟.isAutFunction Ψ.2) (h𝒟.isAutFunction Φ.2) T x
-      map_smul' := by simp [centerCoeff, mul_left_comm] }
-  obtain ⟨L, hL₀ : L ∘ₗ M.subtype = L₀⟩ := L₀.exists_extend
-  have hL Φ (hΦ : Φ ∈ M) : L Φ = H.centerCoeff T (𝒟 Φ) x := LinearMap.congr_fun hL₀ ⟨Φ, hΦ⟩
-  refine ⟨L, fun Ψ hΨ ↦ ⟨hL Ψ hΨ, fun z ↦ ?_⟩⟩
-  -- Lift z to an adelic matrix N. The shear by z is the one of `centreCoeff_shear` for the central
-  -- element `ν = H.radicalCenter (idemAdele S • N)`.
-  obtain ⟨N, rfl⟩ := Matrix.map_surjective (componentsAt_surjective 𝔠) z
   let e : 𝔸 E := idemAdele 𝔠.ramifiedPlaces
-  have h_mat : (H.radicalCenter (e • N)).adeleMatrix = 1 +
-      (e • (H.kAdelic * N * H.lCoord) - star e • (H.kAdelic * Nᴴ * H.lCoord)) := by
+  -- The shear by `z` comes from the central element `ν N = H.radicalCenter (idemAdele S • N)`.
+  have hν (N : Matrix p p (𝔸 E)) :
+      (H.radicalCenter (e • N)).adeleMatrix =
+        1 + (e • (H.kAdelic * (N * H.lCoord)) - star e • (H.kAdelic * Nᴴ * H.lCoord)) := by
     rw [H.adeleMatrix_radicalCenter]
-    simp [Matrix.mul_sub, Matrix.sub_mul]
-  obtain ⟨h_mem, h_cf⟩ := h𝒟.centreCoeff_shear H T hΨ h_mat (by simp [← Matrix.mul_assoc]) x
-  -- The coefficient at `ν⁻¹ * x` is `ψ (tr (T * idemAdele S • N))` times the coefficient at `x`.
-  rw [← H.centreCoeff_radicalCentre_mul (h𝒟.isAutFunction hΨ) (e • N) (_ * x),
-    mul_inv_cancel_left] at h_cf
-  -- The character at S is `ψf` twisted by the finite part of `invDifferentIdele E`, which cancels
-  -- `(invDifferentIdele E)⁻¹`.
-  have h_char : 𝔠.readsAt.ψ (((invDifferentIdele E)⁻¹.val • T.map toAdele * N).map
-      (componentsAt 𝔠)).trace = stdAddChar E (T.map toAdele * e • N).trace := by
-    rw [← AddMonoidHom.map_trace, componentsAt, RingHom.comp_apply, ReadsAt.psi_apply]
-    simpa [e, mul_smul, smul_mul, trace_smul, smul_eq_mul, mul_assoc] using
-      (stdAddChar_idemAdele_mul (𝔠.ramifiedPlaces : Set (FinPlace E))
-        ((invDifferentIdele E)⁻¹.val • T.map toAdele * N).trace).symm
-  simp only [← Matrix.map_mul, Matrix.mul_assoc x⁻¹.adeleMatrix]
-  exact ⟨h_mem, by rw [hL _ h_mem, hL _ hΨ, h_cf, h_char, smul_eq_mul]⟩
+    simp [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_assoc]
+  have hF_ν {f : G E r → ℂ} (hf : IsAutFunction X f) (N : Matrix p p (𝔸 E)) :
+      H.centerCoeff T f ((H.radicalCenter (e • N))⁻¹ * x) =
+        𝔠.readsAt.ψ (((invDifferentIdele E)⁻¹.val • T.map toAdele).map (componentsAt 𝔠) *
+          N.map (componentsAt 𝔠)).trace • H.centerCoeff T f x := by
+    -- The coefficient at `ν⁻¹ * x` is `ψ (tr (T * idemAdele S • N))` times the coefficient at `x`,
+    -- and the character at `S` twists by `invDifferentIdele E`, which cancels
+    -- `(invDifferentIdele E)⁻¹`.
+    have h_char : 𝔠.readsAt.ψ (((invDifferentIdele E)⁻¹.val • T.map toAdele * N).map
+        (componentsAt 𝔠)).trace = stdAddChar E (T.map toAdele * e • N).trace := by
+      rw [← AddMonoidHom.map_trace, componentsAt, RingHom.comp_apply, ReadsAt.psi_apply]
+      simpa [e, mul_smul, smul_mul, trace_smul, smul_eq_mul, mul_assoc] using
+        (stdAddChar_idemAdele_mul (𝔠.ramifiedPlaces : Set (FinPlace E))
+          ((invDifferentIdele E)⁻¹.val • T.map toAdele * N).trace).symm
+    rw [← Matrix.map_mul, h_char, smul_eq_mul,
+      ← H.centreCoeff_radicalCentre_mul hf (e • N) (_ * x), mul_inv_cancel_left]
+  obtain ⟨L, hL⟩ := h𝒟.exists_linear_shear (H.centerCoeff T) x
+    (fun hf hg ↦ H.centreCoeff_add hf hg T x)
+    (fun c _ ↦ by simp [centerCoeff, mul_left_comm])
+    (fun h ↦ by simp only [centerCoeff, h])
+    H.kAdelic H.lCoord (by simp) (fun N ↦ H.radicalCenter (e • N))
+    (fun N ↦ H.kAdelic * Nᴴ * H.lCoord) hν
+    (fun w ↦ 𝔠.readsAt.ψ
+      (((invDifferentIdele E)⁻¹.val • T.map toAdele).map (componentsAt 𝔠) * w).trace)
+    hF_ν
+  exact ⟨L, fun Ψ hΨ ↦ ⟨(hL Ψ hΨ).1, fun z ↦ by
+    simpa only [Matrix.mul_assoc] using (hL Ψ hΨ).2 z⟩⟩
 
 end CentreCoeff
 
