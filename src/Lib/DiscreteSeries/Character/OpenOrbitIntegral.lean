@@ -358,13 +358,9 @@ lemma integral_weightMinors_inv_mul_mul_weightMinors (hg : l.HasGap h) (a : Matr
       l.compactForm.lowestKType.kTypeNormSq * weightMinors l.compactForm.lowestKType a := by
   have dom := isKDominant_neg_compactForm_lowestKType hg
   -- Apply Schur orthogonality at `a⁻¹` with weight `-Λ`.
-  have ha_inv : (a⁻¹).det ≠ 0 := by simpa only [det_nonsing_inv, Ring.inverse_eq_inv', ne_eq,
-    inv_eq_zero] using ha
-  simpa only [kTypeNormSq, det_mul, det_nonsing_inv, Ring.inverse_eq_inv', ne_eq, mul_eq_zero,
-    inv_eq_zero, ha, GeneralLinearGroup.det_ne_zero, or_self, not_false_eq_true, weightMinors_neg,
-    Matrix.mul_inv_rev, isUnit_iff_ne_zero, nonsing_inv_nonsing_inv, weightMinors_unitary_inv,
-    RingHomCompTriple.comp_apply, RingHom.id_apply, RCLike.norm_conj] using
-    integral_weightMinors_mul_conj hg.injective dom ha_inv
+  have ha_inv : (a⁻¹).det ≠ 0 := by simp [ha]
+  simpa [kTypeNormSq, weightMinors_neg, Matrix.mul_inv_rev, ha, GeneralLinearGroup.det_ne_zero,
+    weightMinors_unitary_inv] using integral_weightMinors_mul_conj hg.injective dom ha_inv
 
 /-- The double-integral kernel on `U(n) × U(n)` used to express the character `kTypeChar` of the
 lowest `K`-type `Λ = l.compactForm.lowestKType` via Flensted-Jensen's integral. -/

@@ -165,8 +165,12 @@ theorem integral_weightMinors_mul_conj {o : n → ℤ} (ho : Function.Injective 
     {w : HCParam ε} (hw : IsKDominant ε o w) {a : Matrix n n ℂ} (ha : a.det ≠ 0) :
     ∫ u : maxCompactU ε, weightMinors w (a * u.val) * conj (weightMinors w u) ∂haarK ε =
       w.kTypeNormSq * weightMinors w a := by
-  simpa using (isHolOfWeight_weightMinors ho a (fun _ : Unit ↦ hw) ha).integral_mul_conj_weightMinors
-    ho hw (by fun_prop (disch := simp [ha, GeneralLinearGroup.det_ne_zero]))
+  -- The translate `g ↦ m_w(a g)` is holomorphic of weight `w`.
+  have h_hol : IsHolOfWeight ε o (fun _ : Unit ↦ w)
+      (fun g : Unit → USign ε ↦ ∏ τ, weightMinors w (a * g τ)) ε :=
+    isHolOfWeight_weightMinors ho a (fun _ ↦ hw) ha
+  simpa using h_hol.integral_mul_conj_weightMinors ho hw
+    (by fun_prop (disch := simp [ha, GeneralLinearGroup.det_ne_zero]))
 
 /-- Let `l = 2λ` be a parameter of gap `h` (distinct entries congruent to `card n - 1` mod 2, with
 `|λ i - λ j| ≥ h` whenever `ε i ≠ ε j`), and let c_λ = `l.dsCoeff`, c_λ(g) = Ξ(a, a⁻¹g) with a the
@@ -177,7 +181,10 @@ principal minor of a on {i | t ≤ Λ i}, with each factor for t ≤ 0 divided b
 theorem dsCoeff_of_mem_blockDiagAlg (hg : l.HasGap h) {a : Matrix n n ℂ} (ha : a ∈ blockDiagAlg ε)
     (ha_det : a.det ≠ 0) : l.dsCoeff a = weightMinors l.lowestKType a := by
   -- In the splitting `a = a * 1` the denominator is `1`, leaving Schur's integral for Λ.
-  have h_int := integral_weightMinors_mul_conj hg.neg.injective hg.isKDominant_lowestKType ha_det
+  have h_int : ∫ u : maxCompactU ε, weightMinors l.lowestKType (a * u.val) *
+      conj (weightMinors l.lowestKType u) ∂haarK ε =
+        l.lowestKType.kTypeNormSq * weightMinors l.lowestKType a :=
+    integral_weightMinors_mul_conj hg.neg.injective hg.isKDominant_lowestKType ha_det
   rw [dsCoeff, blockDiagPart_of_mem ha, nonsing_inv_mul a ha_det.isUnit, flenstedJensen]
   simp [h_int, ← maxCompactU.coe_inv, ne_of_gt, GeneralLinearGroup.det_ne_zero]
 
