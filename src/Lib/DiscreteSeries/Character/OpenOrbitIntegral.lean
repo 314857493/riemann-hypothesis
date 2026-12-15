@@ -10,7 +10,7 @@ import TauCeti.Topology.Instances.Matrix
 public import Lib.DiscreteSeries.Character.WeylCharacterFormula
 public import Lib.DiscreteSeries.FlenstedJensen.FlagDensities
 public import Lib.General.Analysis.GaussianIntegral
-import Lib.DiscreteSeries.FlenstedJensen.CasimirEigenfunction
+import Lib.DiscreteSeries.FlenstedJensen.CoefficientDecay
 import Lib.DiscreteSeries.FlenstedJensen.PsiKTypes
 import Lib.DiscreteSeries.Haar.GramPolar
 import Lib.DiscreteSeries.Haar.TotalMass
@@ -579,9 +579,8 @@ lemma sign_mul_orbital_eq_integral_weightMinors_div (hg : l.HasGap h) (x : n →
     _ = ∫ k, ∫ g : USign ε, w k * F g ∂volume ∂haarK ε :=
         integral_integral_skew_product (T := fun (k : maxCompactU ε) (g : USign ε) ↦ g * k)
           (f := fun z ↦ w z.1 * F z.2) (fun k ↦ map_mul_right_eq_self _ k.val)
-          ((integrable_of_compactSpace (f := w) (by
-            fun_prop (disch := simp only [GeneralLinearGroup.det_ne_zero, ne_eq,
-              not_false_eq_true, implies_true]))).mul_prod h_int)
+          (((integrable_norm_weightMinors_sq l.lowestKType).div_const
+            l.lowestKType.kTypeNormSq).ofReal.mul_prod h_int)
     -- `w` has integral one
     _ = ∫ g : USign ε, F g := by
         simp only [ofReal_div, integral_const_mul, integral_mul_const, integral_div,
