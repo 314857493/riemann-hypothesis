@@ -658,8 +658,7 @@ lemma negCount_signsW (j : D.LiftIndex) : negCount (D.signsW j) = D.m - j := by
 `colsPlus` vanishes. -/
 private lemma colsPlus_descentPair_eq_zero (ϑ : D.TameChar) (τ : D.Φ) (j : D.LiftIndex)
     {i : ℕ} (hi : D.posRank j < i) : (D.descentPair ϑ j).colsPlus τ i = 0 := by
-  have h_far := D.targetParameter_add_liftWeight_gap j τ (i - 1)
-  rw [ite_eq_right (by omega)] at h_far
+  have h_far := D.targetParameter_add_liftWeight_le_neg_halfGap τ (Nat.le_sub_one_of_lt hi)
   dsimp only [descentPair]
   rw [Int.toNat_eq_zero]
   have h_le := le_max_right (D.targetParameter τ i) (D.t / 2 - D.liftWeight j τ : ℤ)
@@ -669,8 +668,7 @@ private lemma colsPlus_descentPair_eq_zero (ϑ : D.TameChar) (τ : D.Φ) (j : D.
 `colsMinus` vanishes. -/
 private lemma colsMinus_descentPair_eq_zero (ϑ : D.TameChar) (τ : D.Φ) (j : D.LiftIndex)
     {i : ℕ} (hi : D.r - i < D.posRank j) : (D.descentPair ϑ j).colsMinus τ i = 0 := by
-  have h_far := D.targetParameter_add_liftWeight_gap j τ (D.r - i)
-  rw [ite_eq_left hi] at h_far
+  have h_far := D.halfGap_le_targetParameter_add_liftWeight τ hi
   dsimp only [descentPair]
   rw [Int.toNat_eq_zero]
   have h_le := min_le_right (D.targetParameter τ (D.r - i - 1)) (-D.liftWeight j τ - D.t / 2 : ℤ)
