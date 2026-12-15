@@ -335,12 +335,6 @@ end Operator
 
 /-! ### The proof of the theorem -/
 
-omit [IsDomain O] [ValuationRing O] [CharZero O] [NeZero N] in
-/-- The constant `T.divisorConstant k n r = N n (1 / P ^ (2 r) + r ^ 2 / (k P))` is nonnegative. -/
-lemma divisorConstant_nonneg (k n r : ℕ) : 0 ≤ T.divisorConstant k n r := by
-  rw [divisorConstant]
-  positivity
-
 variable {T} in
 /-- Let `T` be a Frobenius cycle with `N` letters (ring maps `W → O`) whose prime `p = w ^ 2`,
 `w = T.sqrtPrime`, is not a unit of `O`. Forms have `k` variables and degree `n` in each letter, and
@@ -567,12 +561,16 @@ lemma exists_colengthDvd_range_pairingMap_mul_edgeRestriction [CharZero O]
   let c₂ : ℕ := 2 * (N * T.multinomialExponent k)
   obtain ⟨C, S, Av, hC : T.IsEdgeCondition r (T.congruencePrecision k) θ b C S Av⟩ :=
     T.exists_isEdgeCondition hp h_large hb
+  have h_const : T.toTauCeti.divisorConstant k n r = T.divisorConstant k n r := by
+    rw [TauCeti.FrobeniusCycle.divisorConstant_def, TauCeti.FrobeniusCycle.P_def]
+    rfl
   -- The two ends have small colength: the columns of `Q` and `Q'` are bases of the functions that
   -- depend only on the origin, for the edges and for the dual edges. Between them lie few further
   -- generators, and the colengths add along `d'ᵀ * (pairingMap u b Q' * Q) * d`.
   let D : ℕ := ⌊T.divisorConstant k n r * Fintype.card (Exponents N k n)⌋₊
   have h_end_budget : (D : ℝ) ≤ T.divisorConstant k n r * Fintype.card (Exponents N k n) :=
-    Nat.floor_le (mul_nonneg (T.divisorConstant_nonneg k n r) (Nat.cast_nonneg _))
+    Nat.floor_le (mul_nonneg (h_const ▸ T.toTauCeti.divisorConstant_nonneg k n r)
+      (Nat.cast_nonneg _))
   obtain ⟨Q, R, d, hQ : Q.mulVecLin.range = T.originFunctions n r src g, hR : R * Q = 1,
       hQd : Q * d = T.edgeRestriction n r src g,
       hd : d.det ∣ T.sqrtPrime ^ (Fintype.card V * D)⟩ := h_large.exists_basis_det_dvd hp h_origin
@@ -590,9 +588,6 @@ lemma exists_colengthDvd_range_pairingMap_mul_edgeRestriction [CharZero O]
       (fun ψ hψ ↦ mem_valuedIn.2 (T.apply_mem_allEdgesForms h_dual (hQ'.le hψ))) h_card
   have h_middle_budget : (c₂ : ℝ) ≤ 2 * T.divisorConstant k n r := by
     simpa [c₂] using h_large.mul_multinomialExponent_le_divisorConstant
-  have h_const : T.toTauCeti.divisorConstant k n r = T.divisorConstant k n r := by
-    rw [TauCeti.FrobeniusCycle.divisorConstant_def, TauCeti.FrobeniusCycle.P_def]
-    rfl
   obtain ⟨l, hl, hcol⟩ := T.toTauCeti.exists_colengthDvd_edge_mul_of_le_sup_span
     (k := k) (n := n) (r := r) (pairingMap u b Q' * Q) d d' (c := c₂)
     (d := Fintype.card V * D) (θ := θ) m h_end_det_dvd h_extra_generators_span
