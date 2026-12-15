@@ -383,17 +383,14 @@ lemma weightX_eq (j : ℕ) (τ : D.Φ) {p : ℕ} (hp : p < D.n j) :
 `κ_{j+1} = D.liftWeight (j + 1) τ` is the weight of the character of lift `j + 1`. -/
 lemma lastEntry_eq (j : ℕ) (τ : D.Φ) :
     D.lastEntry j τ = D.n (j + 1) / 2 - D.liftWeight (j + 1) τ + D.columnCount τ (D.n j) := by
-  have h_last : D.n j - 1 < D.n j := Nat.sub_one_lt (D.n_pos j).ne'
-  have h_empty : Ioo (D.n j - 1) (D.n j) = ∅ := by
-    grind
-  -- The last row of the lift diagram has one box for each column of height `n_j`.
-  have h_row : D.liftDiagram j τ (D.n j - 1) = D.columnCount τ (D.n j) := by
-    simp [liftDiagram_eq_sum_columnCount, D.sum_columnCount_Ioo_succ j τ h_last, h_empty]
-  have h_entry : D.weightX j τ (D.n j - 1) = D.lastEntry j τ := by
-    simp [D.weightX_eq j τ h_last, h_empty]
-  have h_diagram : D.liftDiagram j τ (D.n j - 1) =
-      D.lastEntry j τ + D.liftWeight (j + 1) τ - D.n (j + 1) / 2 := by
-    rw [liftDiagram, ite_eq_left h_last, h_entry]
+  -- Count the first row of the lift diagram in two ways. The columns of height below
+  -- `n_j` cancel, leaving one box for each column of full height.
+  have h_row : D.lastEntry j τ + (∑ u ∈ Ioo 0 (D.n j), D.columnCount τ u : ℕ) +
+      D.liftWeight (j + 1) τ - D.n (j + 1) / 2 =
+        (∑ u ∈ Ioo 0 (D.n j), D.columnCount τ u : ℕ) + D.columnCount τ (D.n j) := by
+    have h := D.liftDiagram_eq_sum_columnCount j τ 0
+    rwa [liftDiagram, ite_eq_left (D.n_pos j), D.weightX_eq j τ (D.n_pos j),
+      D.sum_columnCount_Ioo_succ j τ (D.n_pos j), Nat.cast_add] at h
   omega
 
 /-! ### The parameter and the weight of `Y_m` -/
