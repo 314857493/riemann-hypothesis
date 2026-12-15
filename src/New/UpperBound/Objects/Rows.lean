@@ -195,10 +195,9 @@ private lemma exists_orthonormal_intGL_reduce_one {ι : Type*} [Fintype ι] [Dec
   have hL_unit : IsUnit L :=
     isUnit_of_mul_isUnit_right (isUnit_of_mul_isUnit_right (.of_mul_eq_one _ hl_orth))
   -- Correct `l` by an integral unitary `k` with the inverse reductions at the chosen places.
-  obtain ⟨k, hk⟩ : ∃ k : stdLevel D.E ι,
-      stdLevel.reduceFamily D.chosenPlace k = fun x ↦
-        (intGL.map (reduceAt (D.chosenPlace x)) ⟨l, hl⟩)⁻¹ :=
-    ⟨liftResidue _, reduceFamily_liftResidue _⟩
+  let s x := (intGL.map (reduceAt (D.chosenPlace x)) ⟨l, hl⟩)⁻¹
+  let k : stdLevel D.E ι := liftResidue s
+  have hk : stdLevel.reduceFamily D.chosenPlace k = s := reduceFamily_liftResidue s
   let k' : intGL ι (Ô D.E) := ⟨k.val.val, k.prop⟩
   refine ⟨hL_unit.unit * (l * k'.val), ⟨l, hl⟩ * k', by simp, fun x ↦ ?_,
     gram_mul_of_gram_eq rfl (gram_mul_of_gram_eq hl_orth

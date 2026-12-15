@@ -325,11 +325,30 @@ lemma eventually_smul_sub_mem_smallPart {m : ℕ}
     exact ⟨Ideal.Quotient.mk _ w, congrArg (Ideal.Quotient.mk _) hw⟩
   exact TateTwist.eventually_map_smul_sub_mem_smallPart h_mod LinearMap.id y
 
+/-- `p ^ e` times the `W(C^♭)`-bilinear extension of `P.modPairing`, evaluated on the `Y`-component
+`S.wittFst z` of an element `z` in `S.extensionLattice.Ambient`. -/
+def Pairing.scaledWittPairing (e : ℕ) (z : S.extensionLattice.Ambient) :
+    DiagTensor (Rep.of (overZp S'.ρ)) →ₗ[WittCFlat]
+      DiagTensor (Rep.of (charRep (ℤ_[p] ⧸ Ideal.span {(p : ℤ_[p]) ^ P.exponent}) χ)) :=
+  p ^ e • P.wittPairing (S.wittFst z)
+
+/-- The natural cochain `g ↦ B (g • x) (g • S'.wittFst x') - g • B x (S'.wittFst x') -
+B x (S'.wittFst (g • x' - x'))` on `FrobGroup Γ` of the lifts `x` and `x'`, where
+`B = P.scaledWittPairing e`, corrected by the coboundary `g • y - y` of `y`. -/
+def Pairing.correctedCochain (e : ℕ) (x : S.extensionLattice.Ambient)
+    (x' : S'.extensionLattice.Ambient)
+    (y : DiagTensor (Rep.of (charRep (ℤ_[p] ⧸ Ideal.span {(p : ℤ_[p]) ^ P.exponent}) χ)))
+    (g : FrobGroup Γ) :
+    DiagTensor (Rep.of (charRep (ℤ_[p] ⧸ Ideal.span {(p : ℤ_[p]) ^ P.exponent}) χ)) :=
+  P.scaledWittPairing e (g • x) (g • S'.wittFst x') -
+    g • (P.scaledWittPairing e x (S'.wittFst x') - y) -
+    P.scaledWittPairing e x (S'.wittFst (g • x' - x')) - y
+
 /-- A step of the pairing lemma. Let `x`, `w` lie over `p ^ e₁ • c` and `x'`, `w'` over
-`p ^ e₂ • c'`, let `B z` be `p ^ e` times the pairing with the component of `z` in Y, and let `y`
-solve `(φ - 1) y = B w (φ x' - w') + B x (w' - x')`. If the moves are safe (`h_path`), then for `g`
-in `k.subgroup` the value `f g` of the cochain `f` of `hf`, which is corrected by the coboundary
-`n • y - y`, is fixed by `φ` up to an element of `smallPart P.exponent`, the image of `W(𝔪^♭)`. -/
+`p ^ e₂ • c'`, and let `y` solve `(φ - 1) y = B w (φ x' - w') + B x (w' - x')`, where
+`B = P.scaledWittPairing e`. If the moves are safe (`h_path`), then for `g` in `k.subgroup` the
+value of `P.correctedCochain e x x' y` at `g` is fixed by `φ` up to an element of
+`smallPart P.exponent`, the image of `W(𝔪^♭)`. -/
 lemma Pairing.phi_smul_sub_mem_smallPart {e₁ e₂ : ℕ} {c : S.paramLattice} {c' : S'.paramLattice}
     {x w : S.extensionLattice.Ambient} {x' w' : S'.extensionLattice.Ambient}
     (hx : S.projTrivial.wittMap x = p ^ e₁ • DiagTensor.mk 1 c)
@@ -337,142 +356,135 @@ lemma Pairing.phi_smul_sub_mem_smallPart {e₁ e₂ : ℕ} {c : S.paramLattice} 
     (hx' : S'.projTrivial.wittMap x' = p ^ e₂ • DiagTensor.mk 1 c')
     (hw' : S'.projTrivial.wittMap w' = p ^ e₂ • DiagTensor.mk 1 c')
     (h_path : P.IsSafePath e (φ • x) w x (φ • x') w' x')
-    (B : S.extensionLattice.Ambient → DiagTensor (Rep.of (overZp S'.ρ)) →ₗ[WittCFlat]
-      DiagTensor (Rep.of (charRep (ℤ_[p] ⧸ Ideal.span {(p : ℤ_[p]) ^ P.exponent}) χ)))
-    (hB : ∀ z : S.extensionLattice.Ambient, B z = p ^ e • P.wittPairing (S.wittFst z))
     (y : DiagTensor (Rep.of (charRep (ℤ_[p] ⧸ Ideal.span {(p : ℤ_[p]) ^ P.exponent}) χ)))
-    (hy : B w (S'.wittFst (φ • x' - w')) + B x (S'.wittFst (w' - x')) = φ • y - y)
-    (f : FrobGroup Γ → DiagTensor (Rep.of
-      (charRep (ℤ_[p] ⧸ Ideal.span {(p : ℤ_[p]) ^ P.exponent}) χ)))
-    (hf : ∀ n : FrobGroup Γ, f n = B (n • x) (n • S'.wittFst x') -
-      n • (B x (S'.wittFst x') - y) - B x (S'.wittFst (n • x' - x')) - y) (g : k.subgroup) :
-    φ • f (inr (g : Γ)) - f (inr (g : Γ)) ∈ smallPart P.exponent := by
+    (hy : P.scaledWittPairing e w (S'.wittFst (φ • x' - w')) +
+        P.scaledWittPairing e x (S'.wittFst (w' - x')) = φ • y - y)
+    (g : k.subgroup) :
+    φ • P.correctedCochain e x x' y (inr (g : Γ)) - P.correctedCochain e x x' y (inr (g : Γ)) ∈
+      smallPart P.exponent := by
   -- The left side is a signed sum of the pairings of the four safe moves.
   let g₀ : k.galMonoid := ⟨inr (g : Γ), g, rfl⟩
-  -- As `g` commutes with `φ`, the defining equation of `y` rewrites the part of `f` that has `y`.
+  -- As `g` commutes with `φ`, the defining equation of `y` rewrites the part of `correctedCochain`
+  -- that has `y`.
   have h_y : φ • (inr (g : Γ) • y - y) - (inr (g : Γ) • y - y) =
-      inr (g : Γ) • (B w (S'.wittFst (φ • x' - w')) + B x (S'.wittFst (w' - x'))) -
-        (B w (S'.wittFst (φ • x' - w')) + B x (S'.wittFst (w' - x'))) := by
+      inr (g : Γ) • (P.scaledWittPairing e w (S'.wittFst (φ • x' - w')) +
+          P.scaledWittPairing e x (S'.wittFst (w' - x'))) -
+        (P.scaledWittPairing e w (S'.wittFst (φ • x' - w')) +
+          P.scaledWittPairing e x (S'.wittFst (w' - x'))) := by
     rw [hy]
-    simp [smul_sub, smul_smul, (commute_phi _).eq]
+    simp only [smul_sub, smul_smul, (commute_phi _).eq]
     abel
-  have h_moves : φ • f (inr (g : Γ)) - f (inr (g : Γ)) =
-      B (g₀ • w - w) (S'.wittFst (g₀ • (φ • x' - w'))) -
-        B (φ • x - w) (S'.wittFst (g₀ • φ • x' - φ • x')) -
-        B (w - x) (S'.wittFst (g₀ • w' - w')) + B (g₀ • x - x) (S'.wittFst (g₀ • (w' - x'))) := by
-    -- What is left after inserting `h_y` follows from the bilinearity of `B`.
+  have h_moves : φ • P.correctedCochain e x x' y (inr (g : Γ)) -
+        P.correctedCochain e x x' y (inr (g : Γ)) =
+      P.scaledWittPairing e (g₀ • w - w) (S'.wittFst (g₀ • (φ • x' - w'))) -
+        P.scaledWittPairing e (φ • x - w) (S'.wittFst (g₀ • φ • x' - φ • x')) -
+        P.scaledWittPairing e (w - x) (S'.wittFst (g₀ • w' - w')) +
+        P.scaledWittPairing e (g₀ • x - x) (S'.wittFst (g₀ • (w' - x'))) := by
+    -- What is left after inserting `h_y` follows from the bilinearity of `P.scaledWittPairing e`.
     linear_combination (norm := skip) h_y
-    simp +zetaDelta [k.galMonoid.smul_def, hB, hf,
+    simp +zetaDelta [k.galMonoid.smul_def, scaledWittPairing, correctedCochain,
       wittFst_smul_of_projTrivial (inr (g : Γ)) hx, wittFst_smul_of_projTrivial (inr (g : Γ)) hw,
       wittFst_smul_of_projTrivial (inr (g : Γ)) hx', wittFst_smul_of_projTrivial (inr (g : Γ)) hw',
       wittFst_smul_of_projTrivial (inr (g : Γ) * φ) hx', wittFst_phi_smul,
       smul_smul_frobGroup_comm, (commute_phi _).eq, smul_smul, smul_sub, smul_wittPairing,
       sub_eq_zero]
     abel
-  rw [h_moves, hB, hB, hB, hB]
+  rw [h_moves]
   exact add_mem (sub_mem (sub_mem (h_path.isSafeMoveSnd_start g₀) (h_path.isSafeMoveFst_start g₀))
     (h_path.isSafeMoveFst_end g₀))
     (h_path.isSafeMoveSnd_end g₀)
 
 /-- A step of the pairing lemma. Let `x`, `x'` lie over `p ^ e₁ • c`, `p ^ e₂ • c'`, and suppose
 that for all `g`, `h` in `Γ'` `p ^ e₃` times the pairing of `g x - x` and `g (h x' - x')` is small
-(`IsSafeMoveSnd`). Here `wittFst` takes the component in the lattice Y and `wittPairing` is the
-`W(C^♭)`-bilinear extension of `P.modPairing`. Let `B z` be `p ^ e₃` times the pairing with that
-component of `z`, let `f` be the corrected cochain of `hf` and `p ^ e = p ^ (e₁ + e₂ + e₃) * r`. If
-on `k.subgroup` each `f g` is the constant `1 ⊗ κ g` up to a small element, then on `k.subgroup` the
-cup product of `S.cocycleMap c` and `S'.cocycleMap c'`, times `p ^ e`, is `r` times the coboundary
-of `κ`. -/
+(`IsSafeMoveSnd`). Let `p ^ e = p ^ (e₁ + e₂ + e₃) * r`. If on `k.subgroup` each
+`P.correctedCochain e₃ x x' y (inr g)` is the constant `1 ⊗ κ g` up to a small element, then on
+`k.subgroup` the cup product of `S.cocycleMap c` and `S'.cocycleMap c'`, times `p ^ e`, is `r`
+times the coboundary of `κ`. -/
 lemma Pairing.nsmul_modPairing_eq_coboundary {e₁ e₂ e₃ r : ℕ} {c : S.paramLattice}
     {c' : S'.paramLattice} {x : S.extensionLattice.Ambient} {x' : S'.extensionLattice.Ambient}
     (hr : p ^ e = p ^ (e₁ + e₂ + e₃) * r)
     (hx : S.projTrivial.wittMap x = p ^ e₁ • DiagTensor.mk 1 c)
     (hx' : S'.projTrivial.wittMap x' = p ^ e₂ • DiagTensor.mk 1 c')
     (h_cocycles : ∀ h : k.galMonoid, P.IsSafeMoveSnd e₃ x (h • x' - x'))
-    (B : S.extensionLattice.Ambient → DiagTensor (Rep.of (overZp S'.ρ)) →ₗ[WittCFlat]
-      DiagTensor (Rep.of (charRep (ℤ_[p] ⧸ Ideal.span {(p : ℤ_[p]) ^ P.exponent}) χ)))
-    (hB : ∀ z : S.extensionLattice.Ambient, B z = p ^ e₃ • P.wittPairing (S.wittFst z))
     (y : DiagTensor (Rep.of (charRep (ℤ_[p] ⧸ Ideal.span {(p : ℤ_[p]) ^ P.exponent}) χ)))
-    (f : FrobGroup Γ → DiagTensor (Rep.of
-      (charRep (ℤ_[p] ⧸ Ideal.span {(p : ℤ_[p]) ^ P.exponent}) χ)))
-    (hf : ∀ n : FrobGroup Γ, f n = B (n • x) (n • S'.wittFst x') -
-      n • (B x (S'.wittFst x') - y) - B x (S'.wittFst (n • x' - x')) - y)
     (κ : k.subgroup → QuotSpan ((p : ℤ_[p]) ^ P.exponent))
-    (hκ : ∀ g : k.subgroup, f (inr (g : Γ)) - DiagTensor.mk 1 (κ g) ∈ smallPart P.exponent)
+    (hκ : ∀ g : k.subgroup,
+      P.correctedCochain e₃ x x' y (inr (g : Γ)) - DiagTensor.mk 1 (κ g) ∈ smallPart P.exponent)
     (g h : k.subgroup) :
     p ^ e • P.modPairing ((S.cocycleMap c : Γ → S.Carrier) g)
       (S'.ρ g ((S'.cocycleMap c' : Γ → S'.Carrier) h)) =
       r • (charRep (QuotSpan ((p : ℤ_[p]) ^ P.exponent)) χ (g : Γ) (κ h) - κ (g * h) + κ g) := by
-  -- Expand the coboundary of `f`, then replace `f` by the constants `1 ⊗ κ`: the error is a small
-  -- constant, so it vanishes.
+  -- Expand the coboundary of `correctedCochain`, then replace it by the constants `1 ⊗ κ`: the
+  -- error is a small constant, so it vanishes.
   have h_cup : DiagTensor.mk 1 (p ^ (e₁ + e₂ + e₃) • P.modPairing ((S.cocycleMap c).val g)
       (S'.ρ g ((S'.cocycleMap c').val h))) =
-        B (inr g.val • x - x) (S'.wittFst (inr g.val • (inr h.val • x' - x'))) +
-          (inr g.val • f (inr h.val) - f (inr (g * h).val) + f (inr g.val)) := by
+        P.scaledWittPairing e₃ (inr g.val • x - x)
+            (S'.wittFst (inr g.val • (inr h.val • x' - x'))) +
+          (inr g.val • P.correctedCochain e₃ x x' y (inr h.val) -
+            P.correctedCochain e₃ x x' y (inr (g * h).val) +
+            P.correctedCochain e₃ x x' y (inr g.val)) := by
     -- `nsmul_eq_mul` would turn the multiples into products before `smul_smul` can collect them.
-    simp [hB, hf, wittFst_smul_of_projTrivial _ hx, wittFst_smul_of_projTrivial _ hx',
-      smul_smul_frobGroup_comm, apply_mul (S.cocycleMap c).property,
-      apply_mul (S'.cocycleMap c').property, pow_add, mul_comm, mul_left_comm, mul_assoc,
-      -nsmul_eq_mul, smul_sub, smul_smul, smul_wittPairing]
+    simp [scaledWittPairing, correctedCochain, wittFst_smul_of_projTrivial _ hx,
+      wittFst_smul_of_projTrivial _ hx', smul_smul_frobGroup_comm,
+      apply_mul (S.cocycleMap c).property, apply_mul (S'.cocycleMap c').property, pow_add,
+      mul_comm, mul_left_comm, mul_assoc, -nsmul_eq_mul, smul_sub, smul_smul, smul_wittPairing]
     abel
-  let δ (g : k.subgroup) := f (inr g.val) - DiagTensor.mk 1 (κ g)
+  let δ (g : k.subgroup) := P.correctedCochain e₃ x x' y (inr g.val) - DiagTensor.mk 1 (κ g)
   have h_δ : inr g.val • δ h - δ (g * h) + δ g ∈ smallPart P.exponent :=
     add_mem (sub_mem (smul_mem_smallPart g.val (hκ h)) (hκ (g * h))) (hκ g)
   have h_diff : DiagTensor.mk 1 (p ^ (e₁ + e₂ + e₃) • P.modPairing ((S.cocycleMap c).val g)
       (S'.ρ g ((S'.cocycleMap c').val h)) - (charRep _ χ g.val (κ h) - κ (g * h) + κ g)) =
-        B (inr g.val • x - x) (S'.wittFst (inr g.val • (inr h.val • x' - x'))) +
+        P.scaledWittPairing e₃ (inr g.val • x - x)
+            (S'.wittFst (inr g.val • (inr h.val • x' - x'))) +
           (inr g.val • δ h - δ (g * h) + δ g) := by
     rw [map_sub, h_cup]
     simp [δ, smul_sub]
     abel
-  have h_small : B (inr g.val • x - x) (S'.wittFst (inr g.val • (inr h.val • x' - x'))) ∈
-      smallPart P.exponent := by
-    rw [hB]
-    exact h_cocycles ⟨_, h, rfl⟩ ⟨_, g, rfl⟩
+  have h_small : P.scaledWittPairing e₃ (inr g.val • x - x)
+        (S'.wittFst (inr g.val • (inr h.val • x' - x'))) ∈ smallPart P.exponent :=
+    h_cocycles ⟨_, h, rfl⟩ ⟨_, g, rfl⟩
   have h_eq : p ^ (e₁ + e₂ + e₃) • P.modPairing ((S.cocycleMap c).val g)
       (S'.ρ g ((S'.cocycleMap c').val h)) = charRep _ χ g.val (κ h) - κ (g * h) + κ g := by
     refine eq_of_sub_eq_zero (TateTwist.eq_zero_of_mk_one_mem_smallPart ?_)
     simpa only [h_diff] using add_mem h_small h_δ
   rw [hr, mul_comm (p ^ (e₁ + e₂ + e₃)) r, mul_smul, h_eq]
 
-/-- For any topology on `Γ` in which `Γ → G_p` is an open embedding, if `f` is the corrected
-cochain associated with `x`, `x'` and `y` and `f (inr g) - 1 ⊗ κ g` lies in `smallPart P.exponent`
-for all `g ∈ k.subgroup`, then `κ` vanishes on a neighbourhood of `1` in `k.subgroup`. -/
+/-- For any topology on `Γ` in which `Γ → G_p` is an open embedding, if
+`P.correctedCochain e₃ x x' y (inr g) - 1 ⊗ κ g` lies in `smallPart P.exponent` for all
+`g ∈ k.subgroup`, then `κ` vanishes on a neighbourhood of `1` in `k.subgroup`. -/
 lemma Pairing.eventually_eq_zero_of_sub_mk_one_mem_smallPart [TopologicalSpace Γ]
     (hj : IsOpenEmbedding Γ.overGp.toGp) {e₁ e₂ e₃ : ℕ} {c : S.paramLattice}
     {c' : S'.paramLattice} {x : S.extensionLattice.Ambient} {x' : S'.extensionLattice.Ambient}
     (hx : S.projTrivial.wittMap x = p ^ e₁ • DiagTensor.mk 1 c)
     (hx' : S'.projTrivial.wittMap x' = p ^ e₂ • DiagTensor.mk 1 c')
-    (B : S.extensionLattice.Ambient → DiagTensor (Rep.of (overZp S'.ρ)) →ₗ[WittCFlat]
-      DiagTensor (Rep.of (charRep (ℤ_[p] ⧸ Ideal.span {(p : ℤ_[p]) ^ P.exponent}) χ)))
-    (hB : ∀ z : S.extensionLattice.Ambient, B z = p ^ e₃ • P.wittPairing (S.wittFst z))
     (y : DiagTensor (Rep.of (charRep (ℤ_[p] ⧸ Ideal.span {(p : ℤ_[p]) ^ P.exponent}) χ)))
-    (f : FrobGroup Γ → DiagTensor (Rep.of
-      (charRep (ℤ_[p] ⧸ Ideal.span {(p : ℤ_[p]) ^ P.exponent}) χ)))
-    (hf : ∀ n : FrobGroup Γ, f n = B (n • x) (n • S'.wittFst x') -
-      n • (B x (S'.wittFst x') - y) - B x (S'.wittFst (n • x' - x')) - y)
     (κ : k.subgroup → QuotSpan ((p : ℤ_[p]) ^ P.exponent))
-    (hκ : ∀ g : k.subgroup, f (inr (g : Γ)) - DiagTensor.mk 1 (κ g) ∈ smallPart P.exponent) :
+    (hκ : ∀ g : k.subgroup,
+      P.correctedCochain e₃ x x' y (inr (g : Γ)) - DiagTensor.mk 1 (κ g) ∈ smallPart P.exponent) :
     ∀ᶠ h : k.subgroup in 𝓝 1, κ h = 0 := by
   have h_dvd {T : PairingSide O} {z : Γ → T.Carrier} (hz : z ∈ crysCocycles T.ρ) :
       ∀ᶠ g in nearOne Γ, ∃ v : T.Carrier, z g = p ^ P.exponent • v :=
     eventually_eq_pow_smul T.inClass.isPotentiallyCrystalline hz P.exponent
   have h_smallB : ∀ᶠ g : Γ in nearOne Γ,
-      B x (inr g • S'.wittFst x' - S'.wittFst x') ∈ smallPart P.exponent :=
-    TateTwist.eventually_map_smul_sub_mem_smallPart (fun y ↦ h_dvd (coboundary_mem y)) (B x) _
+      P.scaledWittPairing e₃ x (inr g • S'.wittFst x' - S'.wittFst x') ∈ smallPart P.exponent :=
+    TateTwist.eventually_map_smul_sub_mem_smallPart (fun y ↦ h_dvd (coboundary_mem y))
+      (P.scaledWittPairing e₃ x) _
   have h_restrict {Q : Γ → Prop} (hQ : ∀ᶠ g in nearOne Γ, Q g) :
       ∀ᶠ h : k.subgroup in 𝓝 1, Q h :=
     continuousAt_subtypeVal ((nearOne_eq_nhds_one hj).ge hQ)
-  -- Near `1` the cochain `f` is small, so `κ` vanishes.
+  -- Near `1` the cochain `P.correctedCochain e₃ x x' y` is small, so `κ` vanishes.
   filter_upwards [h_restrict (h_dvd (S.cocycleMap c).property),
     h_restrict (h_dvd (S'.cocycleMap c').property), h_restrict h_smallB,
     h_restrict (eventually_smul_sub_mem_smallPart y)] with h ⟨z, hz⟩ ⟨z', hz'⟩ hB_small hy'
-  -- The cocycle terms are multiples of `p ^ m`, which kills the target of `B x`.
-  have h_f : f (inr h.val) = inr h.val • y - y -
-      B x (inr h.val • S'.wittFst x' - S'.wittFst x') := by
-    simp [hf, hB, wittFst_smul_of_projTrivial _ hx, wittFst_smul_of_projTrivial _ hx',
-      smul_smul_frobGroup_comm, hz, hz', TateTwist.pow_smul_eq_zero, smul_sub, smul_wittPairing]
+  -- The cocycle terms are multiples of `p ^ m`, which kills the target of
+  -- `P.scaledWittPairing e₃ x`.
+  have h_f : P.correctedCochain e₃ x x' y (inr h.val) = inr h.val • y - y -
+      P.scaledWittPairing e₃ x (inr h.val • S'.wittFst x' - S'.wittFst x') := by
+    simp [correctedCochain, scaledWittPairing, wittFst_smul_of_projTrivial _ hx,
+      wittFst_smul_of_projTrivial _ hx', smul_smul_frobGroup_comm, hz, hz',
+      TateTwist.pow_smul_eq_zero, smul_sub, smul_wittPairing]
     abel
-  have hf_small : f (inr h.val) ∈ smallPart P.exponent := by
+  have hf_small : P.correctedCochain e₃ x x' y (inr h.val) ∈ smallPart P.exponent := by
     simpa only [h_f] using sub_mem hy' hB_small
   have h_small : DiagTensor.mk 1 (κ h) ∈ smallPart P.exponent := by
     simpa using sub_mem hf_small (hκ h)
@@ -495,33 +507,31 @@ lemma Pairing.IsScaledCupCoboundary.of_isSafePath {e₁ e₂ e₃ : ℕ} {c : S.
     (h_cocycles : ∀ h : k.galMonoid, P.IsSafeMoveSnd e₃ x (h • x' - x'))
     (h_path : P.IsSafePath e₃ (φ • x) w x (φ • x') w' x') :
     P.IsScaledCupCoboundary e c c' := by
-  -- Solve `(φ - 1) y = B w (φ x' - w') + B x (w' - x')` and correct the natural cochain by `y` to
-  -- get `f`. The safe moves make `(φ - 1) (f g)` small, so `f g ≡ κ g ∈ ℤ/p^m(1)`, and on
-  -- `k.subgroup` the cup product of `S.cocycleMap c` and `p ^ e • S'.cocycleMap c'` is a multiple
-  -- of the coboundary of `κ`.
+  -- Solve `(φ - 1) y = B w (φ x' - w') + B x (w' - x')` for `B = P.scaledWittPairing e₃` and
+  -- correct the natural cochain by `y` to get `f = P.correctedCochain e₃ x x' y`. The safe moves
+  -- make `(φ - 1) (f g)` small, so `f g ≡ κ g ∈ ℤ/p^m(1)`, and on `k.subgroup` the cup product of
+  -- `S.cocycleMap c` and `p ^ e • S'.cocycleMap c'` is a multiple of the coboundary of `κ`.
   -- By definition, the conclusion is about each topology on `Γ` with `Γ → G_p` an open embedding.
   intro (topΓ : TopologicalSpace Γ) (hj : IsOpenEmbedding Γ.overGp.toGp)
   obtain ⟨r, hr⟩ : p ^ (e₁ + e₂ + e₃) ∣ p ^ e := pow_dvd_pow p he
-  let B (y : S.extensionLattice.Ambient) := p ^ e₃ • P.wittPairing (S.wittFst y)
-  obtain ⟨y, hy⟩ : ∃ y, B w (S'.wittFst (φ • x' - w')) + B x (S'.wittFst (w' - x')) = φ • y - y :=
+  obtain ⟨y, hy⟩ : ∃ y, P.scaledWittPairing e₃ w (S'.wittFst (φ • x' - w')) +
+      P.scaledWittPairing e₃ x (S'.wittFst (w' - x')) = φ • y - y :=
     TateTwist.exists_eq_phi_smul_sub _
-  let f (n : FrobGroup Γ) := B (n • x) (n • S'.wittFst x') - n • (B x (S'.wittFst x') - y) -
-    B x (S'.wittFst (n • x' - x')) - y
   -- As `(φ - 1) (f g)` is small, `f g` is a constant `1 ⊗ κ g` up to a small element.
   have h_const (g : k.subgroup) : ∃ t : QuotSpan ((p : ℤ_[p]) ^ P.exponent),
-      f (inr (g : Γ)) - DiagTensor.mk 1 t ∈ smallPart P.exponent :=
+      P.correctedCochain e₃ x x' y (inr (g : Γ)) - DiagTensor.mk 1 t ∈ smallPart P.exponent :=
     TateTwist.exists_sub_mk_one_mem_smallPart_of_phi_smul_sub_mem <|
-      P.phi_smul_sub_mem_smallPart hx hw hx' hw' h_path B (fun _ ↦ rfl) y hy f (fun _ ↦ rfl) g
+      P.phi_smul_sub_mem_smallPart hx hw hx' hw' h_path y hy g
   choose κ hκ using h_const
   have h_coboundary (g h : k.subgroup) : P.modPairing ((S.cocycleMap c).val g)
     (S'.ρ g ((p ^ e • S'.cocycleMap c').val h)) =
       charRep _ χ g.val ((r • κ) h) - (r • κ) (g * h) + (r • κ) g := by
     simpa [smul_sub, -nsmul_eq_mul] using P.nsmul_modPairing_eq_coboundary hr hx hx' h_cocycles
-      B (fun _ ↦ rfl) y f (fun _ ↦ rfl) κ hκ g h
-  -- Near `1` the cochain `f` is small, so `κ` vanishes.
+      y κ hκ g h
+  -- Near `1` the cochain `P.correctedCochain e₃ x x' y` is small, so `κ` vanishes.
   have hκ_near : ∀ᶠ h : k.subgroup in 𝓝 1, (r • κ) h = 0 :=
-    (P.eventually_eq_zero_of_sub_mk_one_mem_smallPart hj hx hx' B (fun _ ↦ rfl) y f
-      (fun _ ↦ rfl) κ hκ).mono fun h hh ↦ by simp [hh]
+    (P.eventually_eq_zero_of_sub_mk_one_mem_smallPart hj hx hx' y κ hκ).mono fun h hh ↦ by
+      simp [hh]
   exact P.isCupCoboundary_of_eq_coboundary hj (S.cocycleMap c) (p ^ e • S'.cocycleMap c') (r • κ)
     hκ_near h_coboundary
 

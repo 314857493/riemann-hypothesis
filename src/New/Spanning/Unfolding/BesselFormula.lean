@@ -21,7 +21,8 @@ Notions from other files:
   idempotent, and the finite part of `V.x` is described by `S` and the central element `η`.
 * `Y.besselGroup` is `R = U ⋊ H`, with `U = Y.unipotent` and `H` the unitary group of `κ`, embedded
   by `Y.inclX`; `Y.leviPart (n * Y.inclX a) = a`, and `Y.besselReal` is the group `R(F_∞)` of the
-  real points of `R`.
+  real points of `R`. For `s` in it, `Y.realLeviPart s` is the real component of the Levi part of
+  `(s, 1)`.
 * `𝔰.besselGraph` is the local group `R`, as pairs `(g, a)` in `G₁ × U(κ)` with `g (embedH a)⁻¹` in
   the local unipotent group `besselU`.
 * `S.adelicToInf` takes the components at the infinite places in rescaled bases, and
@@ -166,18 +167,12 @@ lemma adelicToInf_mul_inv_inclX (s : GInf E ε)
 of `s` in `G₁` and of its Levi part in `U(κ)`. -/
 def besselRealToPi :
     Y.besselReal →* InfinitePlace E → 𝔰.besselGraph :=
-  .mk' (fun s v ↦ ⟨(h.realCoords s v, unitSignEquiv 𝔰.κ ((Y.leviPart ⟨(s.1, 1), s.2⟩).1 v)), by
-      rw [Shape.mem_besselGraph_iff_mul_inv_mem, ← h.adelicToInf_mul_inv_inclX]
+  .mk' (fun s v ↦ ⟨(h.realCoords s v, unitSignEquiv 𝔰.κ (Y.realLeviPart s v)), by
+      rw [Shape.mem_besselGraph_iff_mul_inv_mem, ← h.adelicToInf_mul_inv_inclX _ (_, 1),
+        ← Y.leviPart_mk_inl]
       exact h.adelicToInf_mem_besselU (Y.mul_inv_inclX_leviPart_mem ⟨(s.val, 1), s.property⟩) v⟩)
     fun s t ↦ by
-      have h_levi : Y.leviPart ⟨((s * t).val, 1), (s * t).property⟩ =
-          Y.leviPart ⟨(s.val, 1), s.property⟩ * Y.leviPart ⟨(t.val, 1), t.property⟩ := by
-        rw [← map_mul]
-        exact congrArg _ (Subtype.ext (by simp))
-      ext v : 3
-      · simp
-      · simp only [h_levi]
-        exact map_mul _ _ _
+      ext v : 3 <;> simp
 
 /-- The component in `G₁` at `v` of `besselRealToPi s` is that of `s`. -/
 lemma besselRealToPi_apply_fst (s : Y.besselReal) (v : InfinitePlace E) :
@@ -185,15 +180,14 @@ lemma besselRealToPi_apply_fst (s : Y.besselReal) (v : InfinitePlace E) :
 
 /-- The component in `U(κ)` at `v` of `besselRealToPi s` is that of the Levi part of `s`. -/
 lemma besselRealToPi_apply_snd (s : Y.besselReal) (v : InfinitePlace E) :
-    (h.besselRealToPi s v).val.snd =
-      unitSignEquiv 𝔰.κ ((Y.leviPart ⟨(s.val, 1), s.property⟩).fst v) := rfl
+    (h.besselRealToPi s v).val.snd = unitSignEquiv 𝔰.κ (Y.realLeviPart s v) := rfl
 
 /-- The map `besselRealToPi` is continuous, as both components at each place are. -/
 lemma continuous_besselRealToPi : Continuous h.besselRealToPi := by
   have h_coords : Continuous h.realCoords := h.isEmbedding_realCoords.continuous
   refine continuous_pi fun v ↦ continuous_induced_rng.2 ?_
   change Continuous fun s : Y.besselReal ↦
-    (h.realCoords s v, unitSignEquiv 𝔰.κ ((Y.leviPart ⟨(s.val, 1), s.property⟩).1 v))
+    (h.realCoords s v, unitSignEquiv 𝔰.κ (Y.realLeviPart s v))
   fun_prop
 
 /-- Suppose the hermitian space `V` with grading `Y` fits the filling data `S`. Then
@@ -216,8 +210,8 @@ lemma besselRealToPi_surjective :
     exact Shape.mem_besselGraph_iff_mul_inv_mem.1 (q v).property
   have h_mem : (s, 1) ∈ Y.besselGroup := by
     simpa using mul_mem (Y.unipotent_le_besselGroup h_unip) (Y.inclX_mem_besselGroup (a, 1))
-  have h_levi : Y.leviPart ⟨(s, 1), h_mem⟩ = (a, 1) := by
-    simpa using Y.leviPart_mul_inclX h_unip (a, 1)
+  have h_levi : Y.realLeviPart ⟨s, h_mem⟩ = a := by
+    simpa [Y.leviPart_mk_inl ⟨s, h_mem⟩] using Y.leviPart_mul_inclX h_unip (a, 1)
   refine ⟨⟨s, h_mem⟩, ?_⟩
   ext v : 3
   · rw [besselRealToPi_apply_fst, hs]
@@ -353,7 +347,7 @@ lemma prod_besselIntegrand (g y : GInf E ε)
       (∏ v : InfinitePlace E,
           (l v).dsCoeffInFrame ((h.realHomeomorph g v)⁻¹ * h.realHomeomorph (s * y) v)) •
         (h.besselChar (s.val, 1))⁻¹ • (kroneckerPi fun v : InfinitePlace E ↦ ((S.besselSystem v).rep
-          (unitSignEquiv 𝔰.κ ((Y.leviPart ⟨(s.val, 1), s.property⟩).fst v))⁻¹).val) *ᵥ
+          (unitSignEquiv 𝔰.κ (Y.realLeviPart s v))⁻¹).val) *ᵥ
           fun i : S.BesselCoord ↦ ∏ v : InfinitePlace E, u v (i v) := by
   ext i
   simp only [Pi.smul_apply, besselChar_inl_inv, ← realCoords_mul_realHomeomorph,
@@ -378,7 +372,7 @@ theorem exists_besselFn_eq_integral :
         h.weylBesselEquiv ζ ⬝ᵥ S.besselFn .full (h.realHomeomorph y) =
           ∫ s : Y.besselReal, conj (typeKernel l ε (g⁻¹ * s.val * y)) *
             ((h.besselChar (s.val, 1))⁻¹ *
-              t (conjWeylRep kw 0 (Y.leviPart ⟨(s.val, 1), s.property⟩).fst ζ)) ∂haar := by
+              t (conjWeylRep kw 0 (Y.realLeviPart s) ζ)) ∂haar := by
   -- Take the point with components `x v` and pair with the tensor product of the vectors `u v`;
   -- the constants `a v`, the formal degrees and the ratio `c` of the Haar measures go into `t`.
   choose a x u h_int h_eq using fun v ↦ (h.isDiscreteSeriesBessel v).exists_eq_besselAverage
