@@ -227,6 +227,9 @@ private lemma hasDegreeGe_eichlerMap_sub_one (x y : ι → 𝔸 E) (k d : ℤ)
     (hx : ∀ p : ι, Y.gradeOf p < d + k ∨ 2 * Y.gradeOf p < d → x p = 0)
     (hy : ∀ q : ι, Y.gradeOf q ≠ -k → y q = 0) (ς : 𝔸 E) :
     HasDegreeGe Y.gradeOf Y.gradeOf d (eichlerMap (V.J.map toAdele) x y ς - 1) := by
+  -- `u - 1 = x (y* J) - (y + ς x) (x* J)`. Its entry `(i, l)` needs `x i ≠ 0` and
+  -- `y (σ l) ≠ 0`, or `(y + ς x) i ≠ 0` and `x (σ l) ≠ 0`. Either forces
+  -- `grade i ≥ grade l + d`.
   have h_sub : eichlerMap (V.J.map toAdele) x y ς - 1 =
       vecMulVec x (star y ᵥ* V.J.map toAdele) -
         vecMulVec (y + ς • x) (star x ᵥ* V.J.map toAdele) := by
@@ -627,6 +630,8 @@ private lemma hasDegreeGe_mul_eichlerMap_sub_one (w : Matrix ι' ι (𝔸 E)) (D
     let x : ι → 𝔸 E := Pi.single (Y.stringReversal k) c
     let u := eichlerMap (V.J.map toAdele) v x (toAdele 2⁻¹ * star x ⬝ᵥ V.J.map toAdele *ᵥ x)
     HasDegreeGe D Y.gradeOf 1 (w * (u - 1)) := by
+  -- The entries are terms in `v`, `x` and `w *ᵥ v` at weights that `hv`, `hwv` and `hw_col`
+  -- exclude.
   intro x u
   simp [u, Y.vecMul_J_apply, vecMulVec_apply, x, -single_vecMul, Pi.single_apply,
     sub_eq_zero, Matrix.mulVec_add, Matrix.mulVec_smul, Matrix.mul_sub,
