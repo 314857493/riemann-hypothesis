@@ -251,7 +251,10 @@ lemma HasCellRank.abs_norm_minor_gram_linkVectors_mul_le (h_cell : S.HasCellRank
     have h_top : j - 𝔰.ϱ = 1 := by lia
     have h_norm : |(Algebra.norm ℚ ((linkVectors γ)ᴴ * S.positiveGram * linkVectors γ).det : ℝ)| *
         S.minorNorm j γ ^ 2 = S.termDiscNorm γ ^ 2 := by
-      have h := congrArg (fun x : E ↦ |(Algebra.norm ℚ x : ℝ)|) h_cell.det_gram_linkVectors_mul
+      have h : |(Algebra.norm ℚ (((linkVectors γ)ᴴ * S.positiveGram * linkVectors γ).det *
+          (leadingMinor (S.frameProducts γ) j * star (leadingMinor (S.frameProducts γ) j))) : ℝ)| =
+          |(Algebra.norm ℚ ((S.N : E) ^ 2 * S.termDisc γ) : ℝ)| :=
+        congrArg (fun x : E ↦ |(Algebra.norm ℚ x : ℝ)|) h_cell.det_gram_linkVectors_mul
       rw [minorNorm, h_top, mul_one, div_pow, ← mul_div_assoc,
         div_eq_iff (by simp [S.N_prime.ne_zero]), mul_comm (S.termDiscNorm γ ^ 2)]
       simpa [abs_norm_eq_prod_norm_sq, termDiscNorm, prod_pow, prod_mul_distrib,
