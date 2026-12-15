@@ -14,8 +14,9 @@ characters for `Q` change by Euler factors when `Q` grows to an auxiliary set. A
 `Q` is a Galois character with `IsFromU1 (placesDividing E ℓ) Q`; it is read on `Cl_Q` through
 `y / ȳ ↦ Art y`. Its order is not assumed to be a power of `ℓ`.
 
-* `New.Selmer.U1ClassGroup`, `New.Selmer.groupRingEval`: the group `Cl_Q`, and the value of a
-  function on the Galois group at an element of its group ring.
+* `New.Selmer.U1ClassGroup`, `New.Selmer.groupRingEval`, `New.Selmer.evalOne`: the group `Cl_Q`,
+  the value of a function on the Galois group at an element of its group ring, and evaluation at
+  the trivial character.
 * `New.Selmer.StickelbergerSystem`, `New.Selmer.StickelbergerSystem.β`: the systems and their
   constant.
 
@@ -226,6 +227,13 @@ end EulerFactor
 
 variable (ℓ : ℕ) [ThePrime ℓ] {E : Type} [Field E] [EmbeddedNumberField E] [NumberField.IsCMField E]
 
+/-- The value `1(a)` of the trivial character at an element `a` of the group ring of `Cl_Q` over
+`ℤ̄_ℓ`, read in `PadicAlgCl ℓ`: the sum of the coefficients of `a`. The number `β` of a
+Stickelberger system is read from `1(Θ_∅)`. -/
+abbrev evalOne {ℓ : ℕ} [ThePrime ℓ] {Q : Finset (FinPlace E)}
+    (a : MonoidAlgebra (intQpBar ℓ) (U1ClassGroup Q)) : PadicAlgCl ℓ :=
+  groupRingEval (1 : Gal(Ω/E) →* PadicAlgCl ℓ) a
+
 open scoped Classical in
 /-- A Stickelberger system for a finite set `S₀` of places of the CM field `E` and an element `g₀`
 of `Gal(Ω/E)` consists of a continuous character `ϑ = twistChar` with `ϑ g₀ ≠ 1`, a
@@ -244,7 +252,7 @@ structure StickelbergerSystem (S₀ : Finset (FinPlace E)) (g₀ : Gal(Ω/E)) wh
   /-- The element `Θ_Q` of the group ring of `Cl_Q` attached to a finite set `Q` of places. -/
   element (Q : Finset (FinPlace E)) : MonoidAlgebra (intQpBar ℓ) (U1ClassGroup Q)
   /-- The trivial character does not vanish at the element for the empty set. -/
-  one_element_empty_ne_zero : groupRingEval (1 : Gal(Ω/E) →* PadicAlgCl ℓ) (element ∅) ≠ 0
+  one_element_empty_ne_zero : evalOne (element ∅) ≠ 0
   /-- The norm relation: for a character `ψ` for `Q`, adding a prime `P` to `Q` multiplies the
   value of `ψ` by the factors `1 - (ϑ ψ)(φ) ^ (±1) (N P) ^ (-e)`, where `φ` is any Frobenius
   element at `P`. As both signs occur, arithmetic and geometric Frobenius elements give the same
@@ -265,7 +273,7 @@ the `ℓ`-adic valuation `ellVal`, `ϑ = Y.twistChar`, `g₀` is the Galois elem
 has `ϑ(g₀) ≠ 1`, `e` runs over the list `Y.exponents`, and `1(Θ_∅)` is the value of the trivial
 character at the group-ring element `Θ_∅ = Y.element ∅`. -/
 def β : ℝ≥0∞ :=
-  ellVal (groupRingEval (1 : Gal(Ω/E) →* PadicAlgCl ℓ) (Y.element ∅)) +
+  ellVal (evalOne (Y.element ∅)) +
     Y.exponents.length * (2 * ellVal (Y.twistChar g₀ - 1 : PadicAlgCl ℓ))
 
 /-- The values of the character `Y.twistChar` (written `ϑ`), read in `PadicAlgCl ℓ`, have norm one,
@@ -277,9 +285,9 @@ lemma norm_twistChar (g : Gal(Ω/E)) : ‖(Y.twistChar g : PadicAlgCl ℓ)‖ = 
 `ℤ̄_ℓ` of the group `Cl_Q` of norm-one idele classes. The value of the trivial character at `Θ_Q`
 has norm at most one, as it is the image of an element of `ℤ̄_ℓ`. -/
 lemma norm_groupRingEval_one_element_le_one (Q : Finset (FinPlace E)) :
-    ‖groupRingEval (1 : Gal(Ω/E) →* PadicAlgCl ℓ) (Y.element Q)‖ ≤ 1 := by
+    ‖evalOne (Y.element Q)‖ ≤ 1 := by
   have h_coe : ((groupRingEval (fun _ ↦ 1) (Y.element Q) : intQpBar ℓ) : PadicAlgCl ℓ) =
-      groupRingEval (1 : Gal(Ω/E) →* PadicAlgCl ℓ) (Y.element Q) :=
+      evalOne (Y.element Q) :=
     map_groupRingEval (Algebra.linearMap (intQpBar ℓ) (PadicAlgCl ℓ)) (fun _ ↦ 1) (Y.element Q)
   rw [← h_coe]
   exact norm_coe_le_one _
