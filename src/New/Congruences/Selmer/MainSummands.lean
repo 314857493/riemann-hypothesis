@@ -47,12 +47,6 @@ lemma exists_dvd_ell_pow (ℓ : ℕ) [ThePrime ℓ] {O : CoeffRing ℓ} {a : ↑
   refine ⟨_, dvd_pow_addVal_of_not_isUnit ha ?_⟩
   exact fun hu ↦ (PadicAlgCl.norm_p_lt_one ℓ).ne ((O.isUnit_iff_norm_eq_one (ℓ : ↑O)).1 hu)
 
-/-- A length `k` over `O` whose normalisation `O.normLength k` has a finite bound is finite. -/
-lemma ne_top_of_normLength_le {ℓ : ℕ} [ThePrime ℓ] {O : CoeffRing ℓ} {k : ℕ∞} {b : ENNReal}
-    (hk : O.normLength k ≤ b) (hb : b ≠ ⊤) : k ≠ ⊤ := by
-  rintro rfl
-  exact hb (top_le_iff.1 hk)
-
 variable {P : Parameters} {D : Data P} {ℓ : ℕ} [ThePrime ℓ] {n : Type} [Fintype n]
   [DecidableEq n] {t : ℕ} {J : (D.E →+* ℂ) → Multiset ℤ} {R : GalRep ℓ D.E n}
   {O : CoeffRing ℓ} {u : AbsGal D →* Matrix n n O}
@@ -337,8 +331,8 @@ private lemma IsMainSummandLike.exists_selmerDatum_of_lattice (hrow : IsMainSumm
         (4 * D.f + 2) * card n * padicValNat ℓ D.chosenGroupOrder :=
     hrow.normLength_placeTerms_add_firstPrimeTerms_le hu hS hw_chosen hw
   obtain ⟨T, hT_ρ, hT_places, hT_rel⟩ := hrow.exists_selmerDatum_of_ne_top hu hS h_span_top
-    (ne_top_of_normLength_le h_global (by finiteness))
-    (ne_top_of_normLength_le h_local (by finiteness))
+    (O.ne_top_of_normLength_le h_global (by finiteness))
+    (O.ne_top_of_normLength_le h_local (by finiteness))
   refine ⟨T, hT_ρ.symm ▸ hu, hT_places.symm ▸ hS, hT_rel, ?_⟩
   calc O.normLength T.β = O.normLength T.globalTerm + O.normLength T.localTerms := map_add ..
     _ ≤ card n * padicValNat ℓ D.chosenGroupOrder +

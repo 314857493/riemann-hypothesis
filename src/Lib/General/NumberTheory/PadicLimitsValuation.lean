@@ -380,6 +380,18 @@ lemma normLength_top : O.normLength ⊤ = ∞ := rfl
 lemma normLength_natCast (n : ℕ) :
     O.normLength n = n * ENNReal.ofReal (-logb ℓ ‖O.uniformizer.val‖) := rfl
 
+/-- A length `k` over `O` has finite normalised length `O.normLength k` if and only if `k` is
+finite. -/
+lemma normLength_ne_top_iff {k : ℕ∞} : O.normLength k ≠ ⊤ ↔ k ≠ ⊤ := by
+  cases k with
+  | top => simp [normLength_top]
+  | coe n => exact iff_of_true ENNReal.coe_ne_top (ENat.natCast_ne_top n)
+
+/-- A length `k` over `O` whose normalisation `O.normLength k` has a finite bound is finite. -/
+lemma ne_top_of_normLength_le {k : ℕ∞} {b : ℝ≥0∞}
+    (hk : O.normLength k ≤ b) (hb : b ≠ ⊤) : k ≠ ⊤ :=
+  O.normLength_ne_top_iff.1 (ne_top_of_le_ne_top hb hk)
+
 /-- Let `O` be a coefficient ring, the ring of integers of a finite Galois extension of ℚ_ℓ inside
 ℚ̄_ℓ, with chosen uniformiser ϖ. For x ∈ O, let `addVal O x` be the number of factors of ϖ in x, and
 let the normalised length `normLength` send n to n·v(ϖ) (and ∞ to ∞). Then the normalised length of
