@@ -18,7 +18,9 @@ finite residue field, a comparison of length with cardinality.
   a finite ℤ_ℓ-module, compact, and a discrete valuation ring with divisibility read from the norm
   (`New.CoeffRing.dvd_iff_norm_le`).
 * `New.CoeffRing.eventually_mem`: an element of norm at most 1 lies in all sufficiently large
-  coefficient rings. That the rings are directed by inclusion is an instance.
+  coefficient rings. Likewise, `New.CoeffRing.eventually_exists_isPrimitiveRoot` supplies a
+  primitive root of any nonzero order in all sufficiently large coefficient rings. The rings
+  are directed by inclusion.
 
 Two imported notions occur in the statements:
 
@@ -176,5 +178,13 @@ rings of integers of finite Galois extensions of ℚ_ℓ inside ℚ̄_ℓ, order
 lemma CoeffRing.eventually_mem {x : PadicAlgCl ℓ} (hx : ‖x‖ ≤ 1) :
     ∀ᶠ O : CoeffRing ℓ in Filter.atTop, x ∈ O.val :=
   coeffRingOrderIso.tendsto_atTop.eventually (TauCeti.PadicAlgCl.CoeffRing.eventually_mem hx)
+
+/-- For `k ≠ 0`, all coefficient rings `O` (rings of integers of finite Galois extensions of ℚ_ℓ
+inside ℚ̄_ℓ) that are sufficiently large with respect to inclusion contain a primitive `k`-th root
+of unity. -/
+lemma CoeffRing.eventually_exists_isPrimitiveRoot (k : ℕ) [NeZero k] :
+    ∀ᶠ O : CoeffRing ℓ in Filter.atTop, ∃ ζ : ↑O, IsPrimitiveRoot ζ k :=
+  coeffRingOrderIso.tendsto_atTop.eventually
+    (TauCeti.PadicAlgCl.CoeffRing.eventually_exists_isPrimitiveRoot k (NeZero.ne k))
 
 end New

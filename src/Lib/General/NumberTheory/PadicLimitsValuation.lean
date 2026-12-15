@@ -35,8 +35,6 @@ rings.
 * `New.CoeffRing.normLength`, `New.CoeffRing.normLength_addVal`: the rescaling of lengths of
   O-modules that sends the additive valuation of x to v(x), so that they become comparable for
   different O.
-* `New.CoeffRing.eventually_exists_isPrimitiveRoot`: all large O hold a primitive k-th root of
-  unity.
 
 ## Relation to the literature
 
@@ -355,7 +353,7 @@ lemma exists_isPrimitiveRoot_norm_eq_one (n : ℕ) [NeZero n] :
 
 namespace CoeffRing
 
-/-! ### Coefficient rings: units, lengths, roots of unity and finite quotients -/
+/-! ### Coefficient rings: units, lengths and finite quotients -/
 
 variable (O) in
 /-- A chosen uniformiser of the discrete valuation ring `O`. -/
@@ -420,16 +418,6 @@ lemma normLength_natCast_mul (k : ℕ) (g : ℕ∞) : O.normLength (k * g) = k *
 lemma normLength_mono : Monotone O.normLength := fun a b hab ↦ by
   obtain ⟨c, rfl⟩ := le_iff_exists_add.1 hab
   simp
-
-/-- For `k ≠ 0`, all coefficient rings `O` (rings of integers of finite Galois extensions of ℚ_ℓ
-inside ℚ̄_ℓ) that are sufficiently large with respect to inclusion contain a primitive `k`-th root
-of unity. -/
-lemma eventually_exists_isPrimitiveRoot (k : ℕ) [NeZero k] :
-    ∀ᶠ O : CoeffRing ℓ in Filter.atTop, ∃ ζ : ↑O, IsPrimitiveRoot ζ k := by
-  obtain ⟨ζ, hζ, h_norm⟩ := exists_isPrimitiveRoot_norm_eq_one (ℓ := ℓ) k
-  -- A root of unity has norm `1`, so it lies in all large enough `O`.
-  filter_upwards [eventually_mem h_norm.le] with O hO
-  exact ⟨⟨ζ, hO⟩, .coe_submonoidClass_iff.1 hζ⟩
 
 /-- A coefficient ring is an ℓ-adic integer ring; its quotients by nonzero ideals are finite, as
 these ideals are open and the ring is compact. -/
