@@ -18,6 +18,7 @@ Galois group on which the inverse avatar of a tame character and the representat
 
 * `New.Selmer.AbsGal` is the absolute Galois group of `D.E`.
 * `New.Selmer.placesAboveM` consists of the finite places above either level prime, `p₀` or `p₁`.
+* `New.Selmer.placesAboveEllM` consists of the finite places above `ℓ`, `p₀` or `p₁`.
 * `New.Selmer.badPlaces` consists of the finite places dividing `ℓ p₀ p₁ N`.
 * `New.Data.TameChar.invAvatar` is the ℓ-adic character attached to the base change of the
   inverse tame character.
@@ -65,9 +66,19 @@ the bad places. -/
 noncomputable def badPlaces : Finset (FinPlace D.E) :=
   (finite_natCast_mem (K := D.E) (ℓ * (D.M * D.N))).toFinset
 
+/-- The places of `E` above `ℓ`, `p₀` or `p₁`: the representations of the Selmer argument may ramify
+there, and their local conditions (`IsConjSelfDualOfLevel`) are imposed there. -/
+def placesAboveEllM : Set (FinPlace D.E) :=
+  placesDividing D.E ℓ ∪ placesAboveM D
+
+omit [ThePrime ℓ] in
+@[simp]
+lemma mem_placesAboveEllM {v : FinPlace D.E} :
+    v ∈ placesAboveEllM D ℓ ↔ v ∈ placesDividing D.E ℓ ∨ v ∈ placesAboveM D :=
+  Iff.rfl
+
 /-- The places dividing `ℓ` and the places above `p₀` or `p₁` are bad places. -/
-lemma placesDividing_union_subset_badPlaces :
-    placesDividing D.E ℓ ∪ placesAboveM D ⊆ badPlaces D ℓ := by
+lemma placesAboveEllM_subset_badPlaces : placesAboveEllM D ℓ ⊆ badPlaces D ℓ := by
   intro w hw
   -- A prime ideal contains `ℓ p₀ p₁ N` as soon as it contains one of the factors.
   suffices h_mem : ↑(ℓ * (D.M * D.N)) ∈ w.asIdeal by simpa [badPlaces] using h_mem
@@ -153,8 +164,7 @@ structure IsConjSelfDualOfLevel : Prop extends IsConjSelfDual t R where
   inertia near `1` (potentially crystalline above `ℓ`), has jumps `J` (`HasJumpsAt R A J`, read
   through the isomorphism fixed by the instance `New.PadicIso ℓ`), and is unramified (crystalline
   above `ℓ`) if `v` is prime to `p₀ p₁`. -/
-  local_conditions : ∀ v ∉ S \ (placesDividing D.E ℓ ∪ placesAboveM D), ∀ ⦃A : ClosurePlace⦄,
-    IsPlaceOver A v →
+  local_conditions : ∀ v ∉ S \ placesAboveEllM D ℓ, ∀ ⦃A : ClosurePlace⦄, IsPlaceOver A v →
     IsFiniteTypeAt R A ∧ HasJumpsAt R A J ∧ (v ∉ placesAboveM D → GaloisRep.IsGoodAt R A)
 
 end

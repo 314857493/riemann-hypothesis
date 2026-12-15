@@ -114,41 +114,6 @@ lemma cosetIndicator_leftMul_inv_of_fixed {S : Set (FinPlace E)} (t : (𝔸f E)�
 
 variable [Fintype r] [DecidableEq r] {O : DescentPair E r n}
 
-omit [DecidableEq n] in
-/-- Let `O` be a descent pair, with two families of split finite places: the chosen places, indexed
-by `O.ChosenIndex`, and the places of a second set `Q`, indexed by `O.TwistIndex`. Invertible
-matrices `g j` at these places are the components of a finite adelic point `k` of the unitary group
-that is `1` away from them and their conjugates. -/
-lemma exists_atPlace_eq {m : Type*} [Fintype m] [DecidableEq m]
-    (g : ∀ j : O.ChosenIndex ⊕ O.TwistIndex, GL m (LocField (O.placeAt j))) :
-    ∃ k ∈ supportedOn m O.places,
-      ∀ j : O.ChosenIndex ⊕ O.TwistIndex, k.atPlace (O.placeAt j) = g j := by
-  classical
-  suffices h_mem : g ∈ (supportedOn m O.places).map (.pi fun j ↦ atPlace (O.placeAt j)) by
-    simpa [funext_iff] using h_mem
-  -- It suffices to reach the tuples with one non-trivial entry `g i`; these come from
-  -- `ofSplitPlace`.
-  refine Subgroup.pi_mem_of_mulSingle_mem g fun i ↦ ?_
-  let k : Gf E m := ofSplitPlace (O.apart.star_ne i i) (g i)
-  have hk_on : k ∈ supportedOn m O.places :=
-    supportedOn_mono (Set.singleton_subset_iff.2 (Set.mem_range_self i))
-      (ofSplitPlace_mem_supportedOn _ (g i))
-  -- The other places `O.placeAt j` differ from `O.placeAt i` and from its conjugate.
-  have hk_other (j) (hj : j ≠ i) : k.atPlace (O.placeAt j) = 1 :=
-    atPlace_ofSplitPlace_of_ne _ (g i) (O.apart.injective.ne hj) (O.apart.star_ne j i)
-  exact ⟨k, hk_on, Function.eq_update_iff.2 ⟨atPlace_ofSplitPlace _ (g i), hk_other⟩⟩
-
-/-- Matrices `τ j` that are invertible over the local integers at the places `O.placeAt j` of `O`
-are the components of an element of the maximal level `stdLevel E n`. -/
-lemma exists_stdLevel_atPlace_eq (τ : ∀ j : O.ChosenIndex ⊕ O.TwistIndex,
-  GL n (LocInt (O.placeAt j))) :
-    ∃ k : stdLevel E n, ∀ j : O.ChosenIndex ⊕ O.TwistIndex, k.val.atPlace (O.placeAt j) =
-      GeneralLinearGroup.map (LocInt (O.placeAt j)).subtype (τ j) := by
-  obtain ⟨k, hk_on, hk_at⟩ := exists_atPlace_eq (O := O) fun j ↦
-    GeneralLinearGroup.map (LocInt (O.placeAt j)).subtype (τ j)
-  have hk_int (j) : k.atPlace (O.placeAt j) ∈ localIntGL n (O.placeAt j) := ⟨τ j, (hk_at j).symm⟩
-  exact ⟨⟨k, (mem_stdLevel_iff_of_supportedOn hk_on).2 (Set.forall_mem_range.2 hk_int)⟩, hk_at⟩
-
 /-- An element `k` of the maximal level `stdLevel E n` lies in `O.levelGroup` if its reductions fix
 `inclMatrix O.incl = (1, 0)ᵀ` at the chosen places `O.placeAt (.inl i)`, and at the places
 `O.placeAt (.inr i)` of `Q` have zero entries in rows `O.incl` outside the columns `O.incl`. -/
@@ -312,10 +277,8 @@ private lemma exists_mem_levelGroup_atPlace_eq_completeColumns
     ∃ h : stdLevel E n, h.val ∈ O.levelGroup ∧ ∀ j : O.ChosenIndex ⊕ O.TwistIndex,
       h.val.atPlace (O.placeAt j) = GeneralLinearGroup.map (LocInt (O.placeAt j)).subtype
         (.mk'' (completeColumns O.incl (u j)) (h_unit j)) := by
-  obtain ⟨h, h_at⟩ : ∃ h : stdLevel E n, ∀ j : O.ChosenIndex ⊕ O.TwistIndex,
-      h.val.atPlace (O.placeAt j) = GeneralLinearGroup.map (LocInt (O.placeAt j)).subtype
-        (.mk'' (completeColumns O.incl (u j)) (h_unit j)) :=
-    exists_stdLevel_atPlace_eq _
+  obtain ⟨h, -, h_at⟩ := exists_stdLevel_atPlace_eq (w := O.placeAt) fun j ↦
+    .mk'' (completeColumns O.incl (u j)) (h_unit j)
   have h_red (j) :
       (stdLevel.reduceAt (O.placeAt j) h).val =
         completeColumns O.incl ((u j).map (residue _)) := by

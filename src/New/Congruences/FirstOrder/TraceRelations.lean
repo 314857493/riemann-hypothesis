@@ -45,6 +45,8 @@ by 0, and `New.inertiaAbove S` is the union of the inertia groups above `S`. The
 Notions from other files:
 * `New.CoeffRing`: rings of integers of finite Galois extensions of `ℚ_ℓ` inside `ℚ̄_ℓ`; their
   `normLength` is length over `O`, scaled so that `O/ℓ` has length 1.
+* `New.Selmer.HasLiftTrace ψ R t u`: on traces, `u` is the sum of the twist `ψ R` and the characters
+  `O(-e)`, `e < t`.
 * `New.Selmer.tateTwist`: the rank-one representation `O(-e)`, given by the power `e` of the inverse
   `New.Selmer.cyclotomicInv` of the cyclotomic character.
 * `New.Selmer.crystallineColength`: the length of the cocycles of a summand that obey the linear
@@ -452,8 +454,7 @@ diagonal with summands `ψ' R₀` and the characters (`summandRep`), the summand
 `ϵ`. -/
 lemma exists_blockDiagonal_lattice {ψ : AbsGal D →* PadicAlgCl ℓ} {R : GalRep ℓ D.E r}
     {R' : GalRep ℓ D.E n} (hR' : IsTraceNondeg R')
-    (h_trace : ∀ g : AbsGal D, (R' g).val.trace =
-      ψ g * (R g).val.trace + ∑ e ∈ range t, cyclotomicInv ℓ D.E (PadicAlgCl ℓ) g ^ e)
+    (h_trace : HasLiftTrace ψ R t R')
     {R₀ : AbsGal D →* Matrix r r O} (hR₀ : IsLatticeIn R R₀) {ψ' : AbsGal D →* O}
     (hψ' : ∀ g : AbsGal D, ψ' g = ψ g)
     (h_span : Submodule.span O (.range (twistRep (.id O) ψ' R₀)) = ⊤)
@@ -495,7 +496,7 @@ lemma exists_blockDiagonal_lattice {ψ : AbsGal D →* PadicAlgCl ℓ} {R : GalR
     simp! [map_pow, inv_pow]
   have h_trace_eq (g : AbsGal D) : (R' g).val.trace = (Φ (PadicAlgCl ℓ) (ρ g)).trace := calc
     _ = ∑ i : Option (Fin t), (ρ g i).trace := by
-      simp only [h_trace, sum_range, Fintype.sum_option, h_trace_main, h_trace_char]
+      simp only [h_trace g, sum_range, Fintype.sum_option, h_trace_main, h_trace_char]
     _ = _ := by simp [Φ, trace, ← ϵ.sum_comp, Fintype.sum_sigma]
   -- equal traces make `R'` conjugate to `Φ ρ`, which has entries in `O`
   obtain ⟨Z, hZ⟩ := hR'.exists_conj_of_trace_eq ρ (Φ _) h_semi h_trace_eq
@@ -517,8 +518,7 @@ lemma exists_blockDiagonal_lattices {u : Y → GalRep ℓ D.E n} {𝓧 : Set Y}
     (hu : ∀ x : 𝓧, IsTraceNondeg (u x))
     (h_lat : ∀ x : ↥(𝓧ᶜ), ∃ v : AbsGal D →* Matrix n n O, IsLatticeIn (u x) v)
     {ψ : AbsGal D →* PadicAlgCl ℓ} {R : 𝓧 → GalRep ℓ D.E r}
-    (h_trace : ∀ (x : 𝓧) (g : AbsGal D), (u x g).val.trace =
-      ψ g * (R x g).val.trace + ∑ e ∈ range t, cyclotomicInv ℓ D.E (PadicAlgCl ℓ) g ^ e)
+    (h_trace : ∀ x : 𝓧, HasLiftTrace ψ (R x) t (u x))
     {R₀ : 𝓧 → AbsGal D →* Matrix r r O} (hR₀ : ∀ x : 𝓧, IsLatticeIn (R x) (R₀ x))
     {ψ' : 𝓧 → AbsGal D →* O} (hψ' : ∀ (x : 𝓧) (g : AbsGal D), ψ' x g = ψ g)
     (h_span : ∀ x : 𝓧, Submodule.span O (.range (twistRep (.id O) (ψ' x) (R₀ x))) = ⊤)
@@ -560,7 +560,7 @@ lemma IsTwistedLattice.twistRep_eq_one_of_mem_inertiaAbove [PadicIso ℓ]
     (h_model : IsTwistedLattice ψ R γ R₀ ψ' ζ')
     (hψ : IsFromU1 (placesDividing D.E ℓ) Q ψ) {J : (D.E →+* ℂ) → Multiset ℤ}
     (h_summand : IsMainSummandLike D t J R) (g : AbsGal D)
-    (hg : g ∈ inertiaAbove (placesDividing D.E ℓ ∪ placesAboveM D ∪ .conjClosure Q)ᶜ) :
+    (hg : g ∈ inertiaAbove (placesAboveEllM D ℓ ∪ .conjClosure Q)ᶜ) :
     twistRep (.id O) ψ' R₀ g = 1 := by
   obtain ⟨v, hv, hg⟩ := hg
   rw [h_model.twistRep_apply_eq_of_eq_one (hψ.eq_one_of_mem_inertiaAbove g ⟨v, mt .inr hv, hg⟩)]
@@ -579,10 +579,10 @@ relations above `ℓ`, plus the length of the Selmer cocycles `selmerCocycles T 
 lemma length_ribetCocyclesVanishingOn_le [Fintype Y] (hw : IsTameGeneratorFamily ν w τ φ)
     {Q : Finset (FinPlace D.E)}
     {u : Y → AbsGal D →* Matrix n n O} (hu_cont : ∀ x : Y, Continuous (u x))
-    (hu_unr : ∀ g ∈ inertiaAbove (placesDividing D.E ℓ ∪ placesAboveM D ∪
+    (hu_unr : ∀ g ∈ inertiaAbove (placesAboveEllM D ℓ ∪
       (.conjClosure Q ∪ (Set.range w).conjClosure))ᶜ, ∀ x : Y, u x g = 1)
     {T : AbsGal D →* Matrix r r O}
-    (hT_unr : ∀ g ∈ inertiaAbove (placesDividing D.E ℓ ∪ placesAboveM D ∪ .conjClosure Q)ᶜ, T g = 1)
+    (hT_unr : ∀ g ∈ inertiaAbove (placesAboveEllM D ℓ ∪ .conjClosure Q)ᶜ, T g = 1)
     (m : ℕ) (γ : AbsGal D) :
     length O (ribetCocyclesVanishingOn u T (QuotSpan (ℓ ^ m : ↑O)) (.range (withConjInv τ)) γ) ≤
       crystallineColength T u m + length O (selmerCocycles T Q m γ) := by
@@ -595,11 +595,11 @@ lemma length_ribetCocyclesVanishingOn_le [Fintype Y] (hw : IsTameGeneratorFamily
   have h_selmer : Z ⊓ Zf ≤ selmerCocycles T Q m γ := by
     rintro z ⟨hzZ, hz_crys⟩
     obtain ⟨hz, hzτ, hzγ⟩ := (mem_ribetCocyclesVanishingOn u).1 hzZ
-    have hz_sel : z ∈ selmerModule T (placesDividing D.E ℓ ∪ placesAboveM D ∪
+    have hz_sel : z ∈ selmerModule T (placesAboveEllM D ℓ ∪
         (.conjClosure Q ∪ (Set.range w).conjClosure)) (crysRelations T) (QuotSpan (ℓ ^ m : ↑O)) :=
       ribetCocycles.mem_selmerModule hu_cont hu_unr hz hz_crys
     have hz_tame (k : K × Bool) : z (withConjInv τ k) = 0 := hzτ _ ⟨k, rfl⟩
-    have hz_unr : z ∈ selmerModule T (placesDividing D.E ℓ ∪ placesAboveM D ∪ .conjClosure Q)
+    have hz_unr : z ∈ selmerModule T (placesAboveEllM D ℓ ∪ .conjClosure Q)
         (crysRelations T) (QuotSpan (ℓ ^ m : ↑O)) := by
       rw [← Set.union_assoc] at hz_sel
       exact hw.mem_selmerModule_of_tame_eq_zero hz_sel hz_tame .rfl fun g hg _ ↦ hT_unr g hg
@@ -630,7 +630,7 @@ lemma hasTriangleCost_of_isCharacterCocycle [Fintype Y] [Fintype K] [LinearOrder
     (hu_cont : ∀ x : Y, Continuous (u x)) {W : Type} {q : W → FinPlace D.E} {δ : W → AbsGal D}
     (hq : IsTameGeneratorFamily 0 q δ 1) {Q : Finset (FinPlace D.E)}
     (hq_cover : placesAboveM D ∪ .conjClosure Q ⊆ placesDividing D.E ℓ ∪ (Set.range q).conjClosure)
-    (hu_unr : ∀ g ∈ inertiaAbove (placesDividing D.E ℓ ∪ placesAboveM D ∪
+    (hu_unr : ∀ g ∈ inertiaAbove (placesAboveEllM D ℓ ∪
       (.conjClosure Q ∪ (Set.range w).conjClosure))ᶜ, ∀ x : Y, u x g = 1)
     (e : Fin t) {γ : AbsGal D} (hγ : γ ∈ inertiaAbove (placesDividing D.E ℓ)ᶜ)
     {s : Finset (AbsGal D)} (hs : IsDetectedBy
@@ -641,7 +641,7 @@ lemma hasTriangleCost_of_isCharacterCocycle [Fintype Y] [Fintype K] [LinearOrder
       {j : K | (ty j).val = e} (ℓ ^ sep)
       (crystallineColength (tateTwist ℓ D.E O e) u ν + length O (shaOdd ℓ D.E O e ν)) ∧
     IsDetectedBy Z (s ∪ image (withConjInv τ) univ) := by
-  have h_cover : placesDividing D.E ℓ ∪ placesAboveM D ∪
+  have h_cover : placesAboveEllM D ℓ ∪
       (.conjClosure Q ∪ (Set.range w).conjClosure) ⊆
       placesDividing D.E ℓ ∪ (Set.range w).conjClosure ∪ (Set.range q).conjClosure := by
     rintro v ((hv | hv) | hv | hv)
@@ -1017,7 +1017,7 @@ lemma exists_tame_relations {ψ : AbsGal D →* PadicAlgCl ℓ}
     h_ram : ∑ k : Q, ellVal (ψ (σ k) - 1) ≤ ram⟩ := h_twist
   have h_fin : (placesAboveM D \ placesDividing D.E ℓ).Finite :=
     (badPlaces D ℓ).finite_toSet.subset fun v hv ↦
-      placesDividing_union_subset_badPlaces D ℓ (.inr hv.1)
+      placesAboveEllM_subset_badPlaces D ℓ (.inr hv.1)
   let M : Finset (FinPlace D.E) := h_fin.toFinset
   have hM (v : M) : v.val ∈ placesAboveM D \ placesDividing D.E ℓ := h_fin.mem_toFinset.1 v.property
   let q : Q ⊕ M → FinPlace D.E := Sum.elim (↑) (↑)
