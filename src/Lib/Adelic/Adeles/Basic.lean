@@ -13,6 +13,7 @@ import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import Mathlib.Topology.Algebra.Group.SubmonoidClosure
 import Mathlib.Topology.Algebra.Valued.LocallyCompact
 import Mathlib.Topology.UniformSpace.Uniformizable
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.NumberField.Global.Adeles.FiniteBaseChange
 import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
@@ -483,11 +484,8 @@ A place over `2` divides exactly one of `ω`, `ω̄`, so it is not fixed by conj
 number field `E`. -/
 lemma star_mul_self_of_isPrimitiveRoot {n : ℕ} {y : 𝓞 E} (hn : n ≠ 0)
     (hy : IsPrimitiveRoot y n) : star y * y = 1 := by
-  let u : (𝓞 E)ˣ := (hy.isUnit hn).unit
-  have hu : IsOfFinOrder u := (hy.isUnit_unit hn).isOfFinOrder hn
-  have h_conj : unitsComplexConj E u = u⁻¹ := unitsComplexConj_torsion E ⟨u, hu⟩
-  calc star y * y = (unitsComplexConj E u * u : (𝓞 E)ˣ) := rfl
-    _ = 1 := by rw [h_conj, inv_mul_cancel, Units.val_one]
+  exact (mul_comm (star y) y).trans
+    (mul_ringOfIntegersComplexConj_eq_one_of_pow_eq_one hn hy.pow_eq_one)
 
 omit [NumberField E] [IsCMField E] in
 /-- If the field `E` contains a primitive 5040-th root of unity, then its integers contain a
@@ -1103,7 +1101,7 @@ lemma below_star [Algebra K L] (u : FinPlace L) : (star u).below K = star (u.bel
 /-- For CM fields, the map of finite adeles induced by an embedding commutes with complex
 conjugation. -/
 lemma adeleMap_star : ∀ x : 𝔸f K, adeleMap f (star x) = star (adeleMap f x) :=
-  denseRange_algebraMap_finAdele.eq (by simp [map_star_CM])
+  denseRange_algebraMap_finAdele.eq (by simp [map_star_CM, -IsCMField.star_eq_complexConj])
 
 end New
 
