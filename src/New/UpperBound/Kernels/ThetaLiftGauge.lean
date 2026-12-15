@@ -452,28 +452,40 @@ lemma smul_schrodingerOp_mem_standardData {ε : n → ℤˣ}
   rw [pow_mul, ← absNorm_span_natCast_eq_pow_numInfPlaces]
   exact h_comb.smul_mem hl h_translate
 
-/-- The vacuum datum of `Ψ`, scaled by `P.vacuumScale s ^ |n' × n|`, is the operator `schrodingerOp`
-of the space of `n' × n` matrices, for the lift of `Ψ` at the places of `𝔪`, applied to
-`intVacuum`. -/
+/-- The vacuum datum of `Ψ` on `(stdSpace (P.E s) n).hom (stdSpace (P.E s) n')`, scaled by
+`P.vacuumScale s ^ card (n' × n)` to turn the vacuum into the integral vacuum `intVacuum`. -/
+noncomputable abbrev intVacuumDatum (P : Parameters) {s : ℕ} (𝔪 : Modulus (E P s))
+    (Ψ : Matrix n' n 𝔪.ResidueRing → ℂ) :
+    𝒮 ((stdSpace (E P s) n).hom (stdSpace (E P s) n')) :=
+  P.vacuumScale s ^ card (n' × n) •
+    (vacuumDatum (stdSpace (E P s) n) (stdSpace (E P s) n') 𝔪 Ψ).val
+
+/-- A finite combination of Heisenberg translates of the integral vacuum on `V` whose coefficients
+have total conjugate norm at most `B`, packaged as an `IsAdmissibleCombination` with no support or
+denominator restriction. -/
+abbrev IsIntVacuumCombination {m : Type} [Fintype m] [DecidableEq m] {ε : m → ℤˣ}
+    (P : Parameters) {s : ℕ} (V : Space (P.E s) m ε) (B : ℝ) (z : 𝒮 V) : Prop :=
+  IsAdmissibleCombination (fun y : m → 𝔸f (P.E s) ↦ V.finHeisenbergOp y (intVacuum V))
+    (A := Set.univ) (n := 0) (d := 0) (p := True) B z
+
+/-- The scaled vacuum datum `P.intVacuumDatum 𝔪 Ψ` is the operator `schrodingerOp` of the space of
+`n' × n` matrices, for the lift of `Ψ` at the places of `𝔪`, applied to `intVacuum`. -/
 lemma vacuumScale_pow_smul_vacuumDatum (Ψ : Matrix n' n 𝔪.ResidueRing → ℂ) :
-    P.vacuumScale s ^ card (n' × n) •
-        (vacuumDatum (stdSpace (E P s) n) (stdSpace (E P s) n') 𝔪 Ψ).val =
+    P.intVacuumDatum 𝔪 Ψ =
       ((stdSpace (E P s) n).hom (stdSpace (E P s) n')).schrodingerOp 𝔪.places
         (𝔪.liftFn fun x : n' × n → 𝔪.ResidueRing ↦ Ψ (vecToMatrix x))
         (intVacuum ((stdSpace (E P s) n).hom (stdSpace (E P s) n'))) := by
-  simp [intVacuum, comp_def, vacuumDatum]
+  simp [intVacuumDatum, intVacuum, comp_def, vacuumDatum]
 
 /-- Let `q N ∈ 𝔪`, let the values of `Ψ` on matrices modulo `𝔪` be integral away from `q`
 (`integralAway`), and let `l` be a prime not dividing `q`. The vacuum datum of `Ψ`, scaled to be
-integral and multiplied by `N^(2f|n'||n|)`, is then a standard datum for `N` at the chosen place
-above `l`: an integral combination there of translates of the integral vacuum by vectors `y` with
-`N y` integral above `l`. Here `f` is the number of infinite places of `P.E s`. -/
+integral (`intVacuumDatum`) and multiplied by `N^(2f|n'||n|)`, is then a standard datum for `N` at
+the chosen place above `l`: an integral combination there of translates of the integral vacuum by
+vectors `y` with `N y` integral above `l`. Here `f` is the number of infinite places of `P.E s`. -/
 lemma smul_vacuumDatum_mem_standardData {N q l : ℕ} [Fact l.Prime] [PadicPlace l]
     (hqN : ((q * N : ℕ) : 𝓞 (P.E s)) ∈ 𝔪.ideal)
     (hΨ : ∀ x : Matrix n' n 𝔪.ResidueRing, Ψ x ∈ integralAway q) (hl : l.Coprime q) :
-    ((N ^ (2 * Core.numInfPlaces (P.E s) * card (n' × n)) : ℕ) : ℂ) •
-        P.vacuumScale s ^ card (n' × n) •
-        (vacuumDatum (stdSpace (E P s) n) (stdSpace (E P s) n') 𝔪 Ψ).val ∈
+    ((N ^ (2 * Core.numInfPlaces (P.E s) * card (n' × n)) : ℕ) : ℂ) • P.intVacuumDatum 𝔪 Ψ ∈
       standardData (p := l) ((stdSpace (E P s) n).hom (stdSpace (E P s) n')) N := by
   rw [vacuumScale_pow_smul_vacuumDatum]
   exact smul_schrodingerOp_mem_standardData _ (by rwa [mul_comm]) (fun x ↦ hΨ (vecToMatrix x))
@@ -482,19 +494,14 @@ lemma smul_vacuumDatum_mem_standardData {N q l : ℕ} [Fact l.Prime] [PadicPlace
 /-- Let `𝔪` be a modulus of the CM field `E = P.E s` and `Ψ` a complex function on the `n' × n`
 matrices modulo `𝔪`, with `∑ x, ‖σ (Ψ x)‖ ≤ B` for all automorphisms `σ` of `ℂ`. The vacuum datum of
 `Ψ` (`vacuumDatum`) is the datum on the maps between the standard spaces that is `Ψ` at the places
-dividing `𝔪` and the vacuum elsewhere. Multiply it by `P.vacuumScale s ^ card (n' × n)`, the factor
-that turns the vacuum into the integral vacuum `intVacuum`. The result is a finite combination
-`∑ y, r y • (translate of intVacuum by y)` over finite adelic vectors `y` with `∑ y, ‖σ (r y)‖ ≤ B`
-for all `σ`. -/
+dividing `𝔪` and the vacuum elsewhere. Multiply it by `P.vacuumScale s ^ card (n' × n)`
+(`intVacuumDatum`), the factor that turns the vacuum into the integral vacuum `intVacuum`. The
+result is a finite combination `∑ y, r y • (translate of intVacuum by y)` over finite adelic vectors
+`y` with `∑ y, ‖σ (r y)‖ ≤ B` for all `σ` (`IsIntVacuumCombination`). -/
 lemma isAdmissibleCombination_vacuumDatum_of_sum_le {B : ℝ}
     (hB : ∀ σ : ℂ ≃+* ℂ, ∑ x : n' × n → 𝔪.ResidueRing, ‖σ (Ψ (vecToMatrix x))‖ ≤ B) :
-    IsAdmissibleCombination
-      (fun y : n' × n → 𝔸f (P.E s) ↦
-        ((stdSpace (E P s) n).hom (stdSpace (E P s) n')).finHeisenbergOp y
-          (intVacuum ((stdSpace (P.E s) n).hom (stdSpace (P.E s) n'))))
-      (A := Set.univ) (n := 0) (d := 0) (p := True) B
-      (P.vacuumScale s ^ card (n' × n) •
-        (vacuumDatum (stdSpace (E P s) n) (stdSpace (E P s) n') 𝔪 Ψ).val) := by
+    P.IsIntVacuumCombination ((stdSpace (E P s) n).hom (stdSpace (E P s) n')) B
+      (P.intVacuumDatum 𝔪 Ψ) := by
   -- Fourier inversion modulo `𝔪` (`isAdmissibleCombination_schrodingerOp`) with `q = 0`: no prime
   -- is coprime to `0`, so integrality asks for nothing.
   let V : Space (P.E s) (n' × n) (homSigns 1 1) := (stdSpace (P.E s) n).hom (stdSpace (P.E s) n')
@@ -516,48 +523,37 @@ lemma isAdmissibleCombination_vacuumDatum_of_sum_le {B : ℝ}
 
 /-- Let `𝔪` be a modulus of the CM field `P.E s` and `Ψ` a complex function on the `n' × n` matrices
 modulo `𝔪` with `‖σ (Ψ x)‖ ≤ M` for all automorphisms `σ` of `ℂ` and all `x`. Its vacuum datum,
-scaled by `P.vacuumScale s ^ card (n' × n)`, is a combination of translates of the integral vacuum
-`intVacuum` by finite adelic vectors (`finHeisenbergOp`). For each `σ` the conjugates of the
-coefficients have total absolute value at most `M` times the number of matrices modulo `𝔪`. -/
+scaled by `P.vacuumScale s ^ card (n' × n)` (`intVacuumDatum`), is a combination of translates of
+the integral vacuum `intVacuum` by finite adelic vectors (`IsIntVacuumCombination`). For each `σ`
+the conjugates of the coefficients have total absolute value at most `M` times the number of
+matrices modulo `𝔪`. -/
 lemma isAdmissibleCombination_vacuumDatum (M : ℝ)
     (hM : ∀ (σ : ℂ ≃+* ℂ) (x : Matrix n' n 𝔪.ResidueRing), ‖σ (Ψ x)‖ ≤ M) :
-    IsAdmissibleCombination
-      (fun y : n' × n → 𝔸f (P.E s) ↦
-        ((stdSpace (E P s) n).hom (stdSpace (E P s) n')).finHeisenbergOp y
-          (intVacuum ((stdSpace (P.E s) n).hom (stdSpace (P.E s) n'))))
-      (A := Set.univ) (n := 0) (d := 0) (p := True) (card (n' × n → 𝔪.ResidueRing) * M)
-      (P.vacuumScale s ^ card (n' × n) •
-        (vacuumDatum (stdSpace (E P s) n) (stdSpace (E P s) n') 𝔪 Ψ).val) := by
+    P.IsIntVacuumCombination ((stdSpace (E P s) n).hom (stdSpace (E P s) n'))
+      (card (n' × n → 𝔪.ResidueRing) * M) (P.intVacuumDatum 𝔪 Ψ) := by
   refine isAdmissibleCombination_vacuumDatum_of_sum_le fun σ ↦ ?_
   grw [hM]
   simp
 
 /-- Let `Ψ` be a complex function on the `n' × n` matrices modulo the modulus `𝔪` of the CM field
 `P.E s`, with `‖σ (Ψ x)‖ ≤ M` for all automorphisms `σ` of `ℂ` and all `x`. Then its vacuum datum,
-scaled to be integral, is a finite combination of translates of the integral vacuum, and for every
-`σ` the absolute values of the conjugates of its coefficients have sum at most `M` times the number
-of matrices modulo `𝔪`. -/
+scaled to be integral (`intVacuumDatum`), is a finite combination of translates of the integral
+vacuum, and for every `σ` the absolute values of the conjugates of its coefficients have sum at most
+`M` times the number of matrices modulo `𝔪`. -/
 lemma isVacuumCombination_vacuumDatum (M : ℝ)
     (hM : ∀ (σ : ℂ ≃+* ℂ) (x : Matrix n' n 𝔪.ResidueRing), ‖σ (Ψ x)‖ ≤ M) :
     P.IsVacuumCombination ((stdSpace (P.E s) n).hom (stdSpace (P.E s) n'))
-      (card (n' × n → 𝔪.ResidueRing) * M)
-      (P.vacuumScale s ^ card (n' × n) •
-        (vacuumDatum (stdSpace (E P s) n) (stdSpace (E P s) n') 𝔪 Ψ).val) :=
+      (card (n' × n → 𝔪.ResidueRing) * M) (P.intVacuumDatum 𝔪 Ψ) :=
   P.isVacuumCombination_of_isAdmissibleCombination (isAdmissibleCombination_vacuumDatum M hM)
 
 /-- For a modulus `𝔪` of the CM field `P.E s`, let the datum be the indicator of one matrix `y₀`
 modulo `𝔪` at the places dividing `𝔪` and the vacuum elsewhere (`vacuumDatum`), scaled by
-`P.vacuumScale s ^ card (n' × n)`. It is a finite combination of translates of the integral vacuum
-`intVacuum` by finite adelic vectors (`finHeisenbergOp`) whose coefficients `r` have `∑ ‖σ r‖ ≤ 1`
-for every automorphism `σ` of `ℂ`. -/
+`P.vacuumScale s ^ card (n' × n)` (`intVacuumDatum`). It is a finite combination of translates of
+the integral vacuum `intVacuum` by finite adelic vectors (`IsIntVacuumCombination`) whose
+coefficients `r` have `∑ ‖σ r‖ ≤ 1` for every automorphism `σ` of `ℂ`. -/
 lemma isAdmissibleCombination_vacuumDatum_indicator (y₀ : Matrix n' n 𝔪.ResidueRing) :
-    IsAdmissibleCombination
-      (fun y : n' × n → 𝔸f (P.E s) ↦
-        ((stdSpace (E P s) n).hom (stdSpace (E P s) n')).finHeisenbergOp y
-          (intVacuum ((stdSpace (P.E s) n).hom (stdSpace (P.E s) n'))))
-      (A := Set.univ) (n := 0) (d := 0) (p := True) 1
-      (P.vacuumScale s ^ card (n' × n) •
-        (vacuumDatum (stdSpace (E P s) n) (stdSpace (E P s) n') 𝔪 (Pi.single y₀ 1)).val) := by
+    P.IsIntVacuumCombination ((stdSpace (E P s) n).hom (stdSpace (E P s) n')) 1
+      (P.intVacuumDatum 𝔪 (Pi.single y₀ 1)) := by
   exact isAdmissibleCombination_vacuumDatum_of_sum_le fun σ ↦ (sum_norm_single_vecToMatrix y₀ σ).le
 
 end New.Parameters
