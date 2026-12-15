@@ -37,6 +37,7 @@ are written Ξ.
 * `New.DescentPair`: the data of a descent pair; `New.DescentPair.FormV`: its forms on V, with the
   action `New.DescentPair.formAction` of ∏_M GL_r and the Hecke polynomial
   `New.DescentPair.heckePolyOnForms`.
+* `New.DescentPair.IsHeckeStable`: a subspace of forms on V is stable under the Hecke polynomials.
 * `New.DescentPair.fockPoly`, `New.DescentPair.blockDatum`, `New.DescentPair.conjKernel`,
   `New.DescentPair.normalizedDescent`: the Fock polynomial of a vector, the finite datum Ψ_bl ⊗ vac,
   the conjugate theta kernel as a linear form on weight vectors, and the normalized descent from
@@ -408,6 +409,13 @@ def heckePolyOnForms {w : FinPlace E} (hw : star w ≠ w) (hS : w ∉ O.places.c
       LevelPlaces.LevelForm.mem_sphericalAt ⟨y, hy⟩ hS
     simp [heckePolyOp, heckePolyEval, sum_mem, Submodule.smul_mem,
       heckeSplit_mem_levelSpace hw _ h_sph levelOf_le_stdLevel hy]
+
+/-- A subspace Z of the forms on V is Hecke-stable if the Hecke polynomial operators H_w(X)
+(`New.DescentPair.heckePolyOnForms`) preserve it, for every complex number X and every split place w
+such that neither w nor w̄ is in M or Q. -/
+def IsHeckeStable (Z : Submodule ℂ O.FormV) : Prop :=
+  ∀ (w : FinPlace E) (hw : star w ≠ w) (hS : w ∉ O.places.conjClosure) (X : ℂ),
+    Z ∈ (O.heckePolyOnForms hw hS X).invtSubmodule
 
 omit [WeilData E] in
 /-- Let w be split with w, w̄ off M and Q. If a form y on V, viewed as a function on the finite
