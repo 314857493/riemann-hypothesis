@@ -160,7 +160,7 @@ omit [IsFullRankLattice L] in
 /-- Translating the second argument of `B.poincareTerm χ` by a lattice vector `m ∈ L` shifts the
 summation index by `m` up to the Appell–Humbert factor of automorphy
 `χ m * exp (B m z + B m m / 2)`: the cocycle law for `χ (m + l)` combines with
-`B m l - B l m = 2 π i E(l, m)` to cancel the extra exponential phase. -/
+`B l m - B m l = 2 π i E(l, m)` to cancel the extra exponential phase. -/
 private lemma IsAppellHumbert.poincareTerm_add_lattice (x z : V) {m : V} (hm : m ∈ L) (l : L) :
     B.poincareTerm χ x (z + m) l =
       χ m * (B m z + B m m / 2).exp * B.poincareTerm χ x z (Equiv.addLeft ⟨m, hm⟩ l) := by
