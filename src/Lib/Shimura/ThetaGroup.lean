@@ -330,6 +330,25 @@ lemma IsSectionLift.exists_eq_smul {Ψ : L.H0 R → L'.H0 R'} [AddObj X']
   have h_lands : LandsIn t ((L'.mul (L.pull f).inv).opens (i, a)) := by tauto
   simp [hconst, hΦ s i a B t hi ha, hΨ s i a B t hi ha, hc (i, a) B t h_lands, mul_assoc]
 
+/-- If a square of morphisms between schemes commutes and global functions on the source group
+scheme are constant, then section lifts along the two paths around the square compose to
+proportional maps. -/
+lemma IsSectionLift.exists_comp_eq_smul_comp
+    {X'' : Over (Spec (CommRingCat.of R''))} [AddObj X'']
+    {R''' : Type} [CommRing R'''] {X''' : Over (Spec (CommRingCat.of R'''))}
+    {μ ν : Type} {L'' : LineBundle X''.left μ} {L''' : LineBundle X'''.left ν}
+    {g : X''.left ⟶ X'.left} {f' : X''.left ⟶ X'''.left} {g' : X'''.left ⟶ X.left}
+    {Θ : ↥(L'.H0 R') → ↥(L''.H0 R'')} {Φ' : ↥(L'''.H0 R''') → ↥(L''.H0 R'')}
+    {Θ' : ↥(L.H0 R) → ↥(L'''.H0 R''')}
+    (h_const : HasConstFunctions X''.hom) (h_sq : g ≫ f = f' ≫ g')
+    (hΘ : IsSectionLift (R' := R'') (X' := X'') (κ := μ) L'' L' g Θ)
+    (hΦ : IsSectionLift L' L f Φ)
+    (hΦ' : IsSectionLift (R := R''') (R' := R'') (X := X''') (X' := X'') (ι := ν) (κ := μ)
+      L'' L''' f' Φ')
+    (hΘ' : IsSectionLift (R' := R''') (X' := X''') (κ := ν) L''' L g' Θ') :
+    ∃ c : R'', ∀ s : L.H0 R, Θ (Φ s) = c • Φ' (Θ' s) :=
+  (hΘ.comp hΦ).exists_eq_smul h_const (h_sq ▸ hΦ'.comp hΘ')
+
 /-- A lift along a quasi-compact, scheme-theoretically dominant morphism `f` is injective: a section
 is determined by its pull-back along `f`. -/
 lemma IsSectionLift.injective [IsSchemeTheoreticallyDominant f] [QuasiCompact f]
@@ -529,31 +548,6 @@ lemma pull_eq_of_intertwines {A' : Over (Spec (CommRingCat.of R))} [AddObj A']
 
 end SpanTop
 
-end IsThetaStructure
-
-/-- Let `f : A ⟶ A'` be an additive homomorphism that sends a section `z` of `A` to `z'` of `A'`,
-and let `m : ℤ`. If global functions on `A` are constant on fibers over `R`, `T` lifts `f` from `L'`
-to `L`, `Ψ` lifts `y ↦ m • y + z` on `L`, and `Ψ'` lifts `y ↦ m • y + z'` on `L'`, then there exists
-`b : R` such that `T (Ψ' v) = b • Ψ (T v)` for all `v : L'.H0 R`. -/
-private lemma IsSectionLift.exists_comp_eq_smul_comp {κ : Type}
-    {A' : Over (Spec (CommRingCat.of R))} [AddObj A'] {L' : LineBundle A'.left κ}
-    {f : A ⟶ A'} [IsAdditive f] {z' : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ A'} {m : ℤ}
-    {T : ↥(L'.H0 R) → ↥(L.H0 R)} {Ψ : ↥(L.H0 R) → ↥(L.H0 R)} {Ψ' : ↥(L'.H0 R) → ↥(L'.H0 R)}
-    (hT : IsSectionLift L L' f.left T) (h_const : HasConstFunctions A.hom) (hz : z ≫ f = z')
-    (hΨ : IsSectionLift L L ((m • 𝟙 A) ≫ translation z).left Ψ)
-    (hΨ' : IsSectionLift L' L' ((m • 𝟙 A') ≫ translation z').left Ψ') :
-    ∃ b : R, ∀ v, T (Ψ' v) = b • Ψ (T v) := by
-  -- `f` is additive and carries `z` to `z'`, so it intertwines `y ↦ m y + z` on `A` and
-  -- `y ↦ m y + z'` on `A'`.
-  have h_map : ((m • 𝟙 A) ≫ translation z).left ≫ f.left =
-      f.left ≫ ((m • 𝟙 A') ≫ translation z').left := by
-    simp [← comp_left, hz, AddGrpObj.zsmul_comp, comp_add, add_comp]
-  have h_lift : IsSectionLift L L' (f.left ≫ ((m • 𝟙 A') ≫ translation z').left) (Ψ ∘ T) := by
-    simpa only [h_map] using hΨ.comp hT
-  exact (hT.comp hΨ').exists_eq_smul h_const h_lift
-
-namespace IsThetaStructure
-
 variable (h : IsThetaStructure Lg η hN c)
 
 include h
@@ -596,9 +590,14 @@ lemma pull_eq_of_picClass_eq (h_const : HasConstFunctions A.hom)
   obtain ⟨T, hT⟩ := exists_isSectionLift f h_cls
   choose U hU U_coord using h.theta_law
   choose U' hU' U'_coord using h'.theta_law
-  -- By `hη`, `T ∘ U' m s` and `U m s ∘ T` lift the same map `A ⟶ A'`, so they are proportional.
+  -- By `hη`, `f` intertwines `y ↦ m y + η s` and `y ↦ m y + η' s`, so `T ∘ U' m s` and
+  -- `U m s ∘ T` lift the same composite and are proportional.
+  have h_map (m : ℤˣ) (s : H) :
+      f.left ≫ (((m : ℤ) • 𝟙 A') ≫ translation (η' s)).left =
+        (((m : ℤ) • 𝟙 A) ≫ translation (η s)).left ≫ f.left := by
+    simp [← comp_left, hη s, AddGrpObj.zsmul_comp, comp_add, add_comp]
   choose b hb using fun m s ↦
-    hT.exists_comp_eq_smul_comp h_const (hη s) (hU m s) (hU' m s)
+    hT.exists_comp_eq_smul_comp h_const (h_map m s) (hU' m s) (hU m s) hT
   -- Moving `T` to the right gives the scalar `b 1 s * b (-1) 0` on both sides.
   have h_transfer (s : H) (v : N'.H0 R) :
       T (U' 1 s (U' (-1) 0 v)) = U 1 (s + s) (T (U' (-1) 0 (U' 1 s v))) := by
