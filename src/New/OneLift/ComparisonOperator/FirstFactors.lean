@@ -155,21 +155,20 @@ lemma constantRows_mul_transpose_eq_mul_fromBlocks (i : D.RowChoice)
     constantRows j i (Y * Bᵀ) = fun (τ : D.Φ) (k : DetIndex j τ) ↦
       constantRows j i Y τ k *
         (fromBlocks 1 0 0 ((fromBlocks 1 0 0 (fromBlocks B 0 0 A)).map (Φ τ)))ᵀ := by
-  ext τ k x z
-  -- Write the entry of the product on the right as a sum.
-  refine .trans ?_ Matrix.mul_apply.symm
+  funext τ k
   obtain k | k := k
   · -- A row that is a standard basis vector, in a block where the matrix is the identity.
-    obtain z | z | z | z := z
-    all_goals
-      simp only [constantRows, inclMatrix, transpose_submatrix, transpose_one, Matrix.map_mul,
-        elim_inl, submatrix_apply, Matrix.one_apply, id_eq, transpose_apply, ite_mul, one_mul,
-        zero_mul, Finset.sum_ite_eq, mem_univ, ↓reduceIte]
-      split <;> simp only [eq_comm, inl.injEq, inr.injEq, reduceCtorEq, ↓reduceIte,
-        fromBlocks_apply₁₁, fromBlocks_apply₁₂, fromBlocks_apply₂₁, fromBlocks_apply₂₂,
-        Matrix.one_apply, Matrix.zero_apply, map_apply, map_zero,
-        MonoidWithZeroHom.map_ite_one_zero]
+    -- The inclusion selects columns in the identity blocks.
+    simp only [constantRows, elim_inl]
+    refine .trans ?_ (Matrix.transpose_mul _ _)
+    rw [mul_inclMatrix]
+    ext x z
+    simp only [transpose_apply, inclMatrix, submatrix_apply, id_eq]
+    split_ifs with h <;> obtain z | z | z | z := z <;> simp [Matrix.one_apply, h]
   · -- A row of τ(Y), supported on the block of B.
+    ext x z
+    -- Write the entry of the product on the right as a sum.
+    refine .trans ?_ Matrix.mul_apply.symm
     obtain z | z | z | z := z <;> simp only [constantRows, Matrix.map_mul, elim_inr,
       fromCols_apply_inl, fromCols_apply_inr, Matrix.zero_apply, transpose_apply, sum_sum_type,
       fromBlocks_apply₁₁, fromBlocks_apply₁₂, fromBlocks_apply₂₁, fromBlocks_apply₂₂,
