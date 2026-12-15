@@ -221,6 +221,21 @@ theorem exists_hasNormalForm_jetSeries [Fintype n] [DecidableEq n] {ε : n → �
   exact ⟨ϖ, _, hϖ,
     (h_normalForm_thetaProd u m h_resolution h_integral H hH).rescale ⟨_, h_scale⟩⟩
 
+/-- For a complex power series `F` in the matrix variables `(τ, b, a)` and a diagram family `κ`
+fitting the ranks `n`, `n'`, the `p`-adic norm `‖ιₚ (schurJet κ F i' i)‖` of a Schur jet entry is
+at most the norm of the derivative of `F.map ιₚ` along `minorProd i' y` for some `p`-integral
+matrix family `y`. -/
+lemma _root_.New.exists_norm_iota_schurJet_le_norm_jet_minorProd
+    {Φ n n' : Type} [Fintype Φ] [DecidableEq Φ] [Fintype n] [DecidableEq n]
+    [Fintype n'] [DecidableEq n'] {p : ℕ} [Fact p.Prime] [PadicPlace p]
+    {κ : Φ → ℕ → ℕ} (hκ : FitsRanks (fun _ : Φ ↦ n) (fun _ : Φ ↦ n') κ)
+    (F : MvPowerSeries (Φ × n' × n) ℂ) (i' : WeylIndex n' κ) (i : WeylIndex n κ) :
+    ∃ y : Φ → n → ℕ → valRingCp p,
+      ‖ιₚ (schurJet κ F i' i)‖ ≤
+        ‖jetPairing (minorProd i' fun τ a l ↦ (y τ a l : ℂ_[p])) (F.map ιₚ)‖ := by
+  rw [map_schurJet hκ]
+  exact exists_norm_schurJet_le_norm_jet_minorProd hκ (F.map ιₚ) i' i
+
 variable [Fintype n] [DecidableEq n] [PadicPlace p] {n' : Type} [Fintype n'] [DecidableEq n']
   {κ : P.Φ s → ℕ → ℕ} {f : 𝒮 ((stdSpace (E P s) n).hom (stdSpace (E P s) n'))} {c : ℂ}
   (hp_nonsplit : chiK P.d p ≠ 1)
@@ -287,11 +302,7 @@ theorem norm_schurJet_jetSeries_le_of_charges
         erasedDivisibilityBound P.d p (P.partner s p) κ N erasedPlaces (card (P.Φ s)) : ℝ) := by
   -- Bound the Schur entry by a derivative along a product of minors, then use the normal form.
   obtain ⟨ϖ, l, hϖ, h_form⟩ := exists_hasNormalForm_jetSeries hp_nonsplit hf hc
-  set F : MvPowerSeries (P.Φ s × n' × n) ℂ :=
-    ((stdSpace (E P s) n).hom (stdSpace (E P s) n')).jetSeries (c * P.jetScale s) f
-  obtain ⟨y, h_le_minorProd⟩ :=
-    exists_norm_schurJet_le_norm_jet_minorProd hκ (F.map ιₚ) i' i
-  rw [map_schurJet hκ]
+  obtain ⟨y, h_le_minorProd⟩ := exists_norm_iota_schurJet_le_norm_jet_minorProd hκ _ i' i
   exact h_le_minorProd.trans (P.norm_jet_minorProd_le_of_charges s hp_nonsplit hϖ h_form
     erasedPlaces chargeExp (fun e he τ h b _ _ ↦ h_charge e he τ h b) i' y)
 
