@@ -333,13 +333,6 @@ lemma rallisSeries_const (M : ℕ) (b : AutChar E) (A : Set (FinPlace E)) (c : �
     rallisSeries M b A (fun _ : G E s ↦ c) = fun _ : G E s ↦ vacuumSum n M b A * c :=
   funext fun _ ↦ tsum_mul_right
 
-omit [WeilData E] in
-/-- If `b ∘ det` is unramified on the set `A` of finite places (`IsUnramifiedOn b n A`), then it is
-unramified on every subset `A'` of `A`. -/
-lemma IsUnramifiedOn.mono (hb : IsUnramifiedOn b n A) {A' : Set (FinPlace E)} (h_sub : A' ⊆ A) :
-    IsUnramifiedOn b n A' :=
-  fun k hk ↦ hb k (inf_le_inf_left (stdLevel E n) (supportedOn_mono h_sub) hk)
-
 /-- Let `b ∘ det` be unramified on `A`. The sum `vacuumSum` may be computed with any points `r γ`
 that are supported on `A` and its conjugate and represent the cosets of the points integral at
 `A`. -/
@@ -355,10 +348,7 @@ lemma vacuumSum_eq_tsum (hb : IsUnramifiedOn b n A) (M : ℕ) {ι : Type*} {r : 
 
 /-- Over the empty set of places there is one coset, and the sum `vacuumSum` is `1`. -/
 lemma vacuumSum_empty (M : ℕ) (b : AutChar E) : vacuumSum n M b ∅ = 1 := by
-  have hb : IsUnramifiedOn b n ∅ := by
-    rintro k ⟨-, hk_supp⟩
-    have hk_one : k = 1 := eq_of_supportedOn hk_supp (one_mem _) (by simp)
-    simp [hk_one, Prod.mk_one_one]
+  have hb : IsUnramifiedOn b n ∅ := IsUnramifiedOn.empty b n
   rw [vacuumSum_eq_tsum hb M (r := fun _ : Unit ↦ 1) (fun _ ↦ one_mem _) (by simp [mem_localLevel]),
     vacuumCoeff_eq_one_of_mem hb M (one_mem _), tsum_const, Nat.card_unique, one_smul]
 
