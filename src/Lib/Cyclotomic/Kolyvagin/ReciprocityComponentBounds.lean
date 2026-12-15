@@ -49,6 +49,8 @@ Notions from other files:
   Dirichlet character `ψ` is read through the action on the `N`-th roots of unity.
 * `New.OddPart.vanishingCocycles χ M s`: the `O`-module of locally constant maps `x : Gal(Ω/ℚ) → M`
   with `x (g h) = x g + χ(g) x h` (cocycles for `χ`) that vanish on `s`.
+* `New.OddPart.dualCocycles l e ψ m T`: the cocycles for the dual character `cyc^(e+1) ψ` with
+  values in `O / l^m` that are unramified over `ℚ(μ_N)` outside `l` and `T`.
 * `New.IsFrob A q σ`: `σ` stabilises the place `A` and `σ • x ≡ x ^ q` modulo its maximal ideal for
   all `x ∈ A`.
 * `New.ordRat K A`: the order `Ωˣ → ℚ` at the place `A`, normalised to be `1` on uniformisers of
@@ -999,19 +1001,16 @@ lemma exists_ne_zero_forall_isTrivialAbove {m : ℕ}
 
 /-- Reciprocity modulo `l`. Let `a ≡ 1 mod N` be prime to `l`, with `2`, `φ (N l)` and `a ^ e - 1`
 units of `O`. Let `z` in `component`, killed by `l`, be trivial above every prime of `T` but not
-above a prime `r ≡ 1 mod N l`. Then a dual cocycle `y` for `cyc ^ (e + 1) ψ`, killed by `l`, that
-vanishes on `inertiaOff N l (insert r T)`, vanishes on `inertiaOff N l T`. -/
+above a prime `r ≡ 1 mod N l`. Then a dual cocycle `y` killed by `l` that is unramified over
+`ℚ(ζ_N)` outside `l`, `r` and `T` is also unramified above `r`. -/
 lemma mem_vanishingCocycles_of_mem_insert {a m : ℕ} (ha : a ≡ 1 [MOD N]) (hla : l.Coprime a)
     (h_two : IsUnit (2 : O)) (h_totient : IsUnit (φ (N * l) : O)) (h_pow : IsUnit (a ^ e - 1 : O))
     {T : Finset Primes} {r : Primes} (hr : r ≡ 1 [MOD N * l])
     {z : Gal(Ω/ℚ) → QuotSpan (l ^ ν : O)} (hz : z ∈ component l e ψ ν) (hz_tors : l • z = 0)
     (hzT : ∀ t ∈ T, IsTrivialAbove z t) (hzr : ¬IsTrivialAbove z r)
     {y : Gal(Ω/ℚ) → QuotSpan (l ^ m : O)}
-    (hy : y ∈ vanishingCocycles (cyclotomicPowDirichlet l (e + 1) ψ) (QuotSpan (l ^ m : O))
-      (inertiaOff N l (insert r T)))
-    (hy_tors : l • y = 0) :
-    y ∈ vanishingCocycles (cyclotomicPowDirichlet l (e + 1) ψ) (QuotSpan (l ^ m : O))
-      (inertiaOff N l T) := by
+    (hy : y ∈ dualCocycles l e ψ m (insert r T)) (hy_tors : l • y = 0) :
+    y ∈ dualCocycles l e ψ m T := by
   -- Local constancy and the cocycle identity come from `hy`; it remains to show that `y` vanishes
   -- on the inertia groups of the places above neither `l` nor a prime of `T`.
   refine ⟨isLocallyConstant_of_mem_vanishingCocycles hy,
@@ -1070,17 +1069,14 @@ Frobenius element `σ` at a place above a prime of `Q` neither `y` nor `z` vanis
 lemma exists_finset_forall_exists_isFrob (hc : cyclotomicPowDirichlet l e ψ cmConj = -1)
     (h_two : IsUnit (2 : O)) (m f : ℕ) [NeZero f] :
     ∃ Q : Finset Primes, (∀ r ∈ Q, r ≡ 1 [MOD f]) ∧
-      ∀ (y : vanishingCocycles (cyclotomicPowDirichlet l (e + 1) ψ) (QuotSpan (l ^ m : O))
-          (inertiaOff N l ∅)) (z : component l e ψ ν),
+      ∀ (y : dualCocycles l e ψ m ∅) (z : component l e ψ ν),
         ¬cycloGalGroup f ≤ openCocycleKer y.prop → z ≠ 0 →
           ∃ r ∈ Q, ∃ (A : ClosurePlace) (σ : Gal(Ω/ℚ)),
             A.valuation (r : Ω) < 1 ∧ IsFrob A r σ ∧ y.val σ ≠ 0 ∧ z.val σ ≠ 0 := by
   -- Choose a prime for each pair; there are finitely many pairs.
-  have h_finite_y : Finite (vanishingCocycles (cyclotomicPowDirichlet l (e + 1) ψ)
-      (QuotSpan (l ^ m : O)) (inertiaOff N l ∅)) := finite_vanishingCocycles_inertiaOff_empty m
+  have h_finite_y : Finite (dualCocycles l e ψ m ∅) := finite_vanishingCocycles_inertiaOff_empty m
   have h_finite_z : Finite (component l e ψ ν) := finite_component
-  have h_pair (y : {y : vanishingCocycles (cyclotomicPowDirichlet l (e + 1) ψ)
-      (QuotSpan (l ^ m : O)) (inertiaOff N l ∅) // ¬cycloGalGroup f ≤ openCocycleKer y.prop})
+  have h_pair (y : {y : dualCocycles l e ψ m ∅ // ¬cycloGalGroup f ≤ openCocycleKer y.prop})
       (z : {z : component l e ψ ν // z ≠ 0}) :
       ∃ q : Primes, q ≡ 1 [MOD f] ∧ ∃ (A : ClosurePlace) (σ : Gal(Ω/ℚ)),
         A.valuation (q : Ω) < 1 ∧ IsFrob A q σ ∧ σ ∉ openCocycleKer y.val.prop ∧
@@ -1107,14 +1103,10 @@ lemma apply_eq_zero_of_mem_inertiaGroup {M : Type} [AddCommGroup M] [Module O M]
 variable (l e ψ) in
 /-- A finite set `T` of primes is tight at level `m` when its primes are `≡ 1 mod N l` and every
 cocycle for the dual character `cyc ^ (e + 1) ψ` with values in `O / l ^ m` that is killed by `l`
-and vanishes on `inertiaOff N l T` (unramified over `ℚ(ζ_N)` off `l` and `T`) also vanishes on
-`inertiaOff N l ∅` (unramified off `l`). -/
+and unramified over `ℚ(ζ_N)` off `l` and `T` is already unramified off `l`. -/
 private def IsTight (m : ℕ) (T : Finset Primes) : Prop :=
   (∀ r ∈ T, r ≡ 1 [MOD N * l]) ∧
-    ∀ y ∈ vanishingCocycles (cyclotomicPowDirichlet l (e + 1) ψ) (QuotSpan (l ^ m : O))
-        (inertiaOff N l T), l • y = 0 →
-        y ∈ vanishingCocycles (cyclotomicPowDirichlet l (e + 1) ψ) (QuotSpan (l ^ m : O))
-          (inertiaOff N l ∅)
+    ∀ y ∈ dualCocycles l e ψ m T, l • y = 0 → y ∈ dualCocycles l e ψ m ∅
 
 private lemma IsTight.modEq_one {m : ℕ} {T : Finset Primes} (hT : IsTight l e ψ m T) :
     ∀ r ∈ T, r ≡ 1 [MOD N * l] :=
@@ -1124,11 +1116,8 @@ private lemma IsTight.modEq_one {m : ℕ} {T : Finset Primes} (hT : IsTight l e 
 off `l`. -/
 private lemma IsTight.mem_vanishingCocycles_of_nsmul_eq_zero {m : ℕ} {T : Finset Primes}
     (hT : IsTight l e ψ m T) {y : Gal(Ω/ℚ) → QuotSpan (l ^ m : O)}
-    (hy : y ∈ vanishingCocycles (cyclotomicPowDirichlet l (e + 1) ψ) (QuotSpan (l ^ m : O))
-      (inertiaOff N l T))
-    (hy_tors : l • y = 0) :
-    y ∈ vanishingCocycles (cyclotomicPowDirichlet l (e + 1) ψ) (QuotSpan (l ^ m : O))
-      (inertiaOff N l ∅) :=
+    (hy : y ∈ dualCocycles l e ψ m T) (hy_tors : l • y = 0) :
+    y ∈ dualCocycles l e ψ m ∅ :=
   hT.2 y hy hy_tors
 
 /-- Reciprocity keeps a set tight. Let `a ≡ 1 mod N` be prime to `l`, with `2`, `φ (N l)` and
@@ -1142,8 +1131,7 @@ private lemma IsTight.insert {a m : ℕ} (ha : a ≡ 1 [MOD N]) (hla : l.Coprime
     IsTight l e ψ m (insert r T) := by
   refine ⟨(forall_mem_insert r T _).2 ⟨hr, hT.modEq_one⟩, fun y hy hy_tors ↦ ?_⟩
   -- By reciprocity modulo `l`, `y` is unramified off `l` and `T`.
-  have hy_T : y ∈ vanishingCocycles (cyclotomicPowDirichlet l (e + 1) ψ) (QuotSpan (l ^ m : O))
-      (inertiaOff N l T) :=
+  have hy_T : y ∈ dualCocycles l e ψ m T :=
     mem_vanishingCocycles_of_mem_insert ha hla h_two h_totient h_pow hr hz hz_tors hzT hzr hy
       hy_tors
   exact hT.mem_vanishingCocycles_of_nsmul_eq_zero hy_T hy_tors
@@ -1161,16 +1149,14 @@ private lemma nsmul_mem_vanishingCocycles_of_isTight {a m : ℕ} [NeZero a] (ha 
       ∃ x ∈ component l e ψ ν, (∀ j : Fin m, x (δ j) = 0) ∧ x ≠ 0)
     {γ : Gal(Ω/ℚ)} (hγ_unit : IsUnit (cyclotomicPowDirichlet l (e + 1) ψ γ - 1 : O))
     {Q : Finset Primes} (hQ_mod : ∀ r ∈ Q, r ≡ 1 [MOD a * (N * l ^ m)])
-    (hQ_frob : ∀ (y : vanishingCocycles (cyclotomicPowDirichlet l (e + 1) ψ) (QuotSpan (l ^ m : O))
-          (inertiaOff N l ∅)) (z : component l e ψ ν),
+    (hQ_frob : ∀ (y : dualCocycles l e ψ m ∅) (z : component l e ψ ν),
         ¬cycloGalGroup (a * (N * l ^ m)) ≤ openCocycleKer y.prop → z ≠ 0 →
           ∃ r ∈ Q, ∃ (A : ClosurePlace) (σ : Gal(Ω/ℚ)),
             A.valuation (r : Ω) < 1 ∧ IsFrob A r σ ∧ y.val σ ≠ 0 ∧ z.val σ ≠ 0)
     {p : Primes} {κ : Finset Primes → Gal(Ω/ℚ) → QuotSpan (l ^ m : O)}
     (hκ : IsKolyvaginSystem (cyclotomicPowDirichlet l (e + 1) ψ) γ N l p Q κ) {i : ℕ} (hi : i ≤ m) :
     ∀ S ⊆ Q, #S ≤ i → IsTight l e ψ m (insert p S) →
-      l ^ i • κ S ∈ vanishingCocycles (cyclotomicPowDirichlet l (e + 1) ψ) (QuotSpan (l ^ m : O))
-        (inertiaOff N l ∅) := by
+      l ^ i • κ S ∈ dualCocycles l e ψ m ∅ := by
   -- Descent on `i`, from `i = m`, where `l ^ m` kills the coefficients.
   induction hi using decreasingInduction with
   | self =>
@@ -1184,9 +1170,7 @@ private lemma nsmul_mem_vanishingCocycles_of_isTight {a m : ℕ} [NeZero a] (ha 
     by_contra h_ne
     -- If `y = l ^ (i + 1) • κ S` is not zero, it is not zero on the Galois group over
     -- `ℚ(ζ_{a N l ^ m})`, because `y γ = 0` and `cyc ^ (e + 1) ψ (γ) - 1` is a unit.
-    let y : vanishingCocycles (cyclotomicPowDirichlet l (e + 1) ψ) (QuotSpan (l ^ m : O))
-        (inertiaOff N l ∅) :=
-      ⟨l ^ (i + 1) • κ S, ih S hS h_card.step h_tight⟩
+    let y : dualCocycles l e ψ m ∅ := ⟨l ^ (i + 1) • κ S, ih S hS h_card.step h_tight⟩
     have hy_ne : l ^ (i + 1) • κ S ≠ 0 := by rwa [← mul_nsmul] at h_ne
     have hyγ : (l ^ (i + 1) • κ S) γ = 0 := by simp [hκ.apply_eq_zero S hS]
     have hy : ¬cycloGalGroup (a * (N * l ^ m)) ≤ openCocycleKer y.prop :=
@@ -1204,8 +1188,7 @@ private lemma nsmul_mem_vanishingCocycles_of_isTight {a m : ℕ} [NeZero a] (ha 
     have h_tight_next : IsTight l e ψ m (insert p (insert r S)) := by
       simpa only [insert_comm p r] using
         h_tight.insert ha hla h_two h_totient h_pow hr hw hw_tors hw_triv hwr
-    have h_next : l ^ (i + 1) • κ (insert r S) ∈ vanishingCocycles
-        (cyclotomicPowDirichlet l (e + 1) ψ) (QuotSpan (l ^ m : O)) (inertiaOff N l ∅) :=
+    have h_next : l ^ (i + 1) • κ (insert r S) ∈ dualCocycles l e ψ m ∅ :=
       ih _ (insert_subset hrQ hS) ((card_insert_le r S).trans (Nat.succ_le_succ h_card))
         h_tight_next
     -- Hence `y σ = l ^ (i + 1) • κ (insert r S) ι = 0`, against the choice of `σ`.
@@ -1286,8 +1269,7 @@ lemma exists_detecting_points_component (h_bound : IsStickelbergerBound N e X)
   obtain ⟨κ, hκ : IsKolyvaginSystem (cyclotomicPowDirichlet l (e + 1) ψ) γ N l p Q κ, h_value⟩ :=
     exists_isKolyvaginSystem (ψ := ψ) e a γ hQ_mod hp hB
   -- By descent down to `i = 0`, `κ ∅` is unramified off `l`, so it kills inertia at `B`.
-  have h_κ_mem : κ ∅ ∈ vanishingCocycles (cyclotomicPowDirichlet l (e + 1) ψ) (QuotSpan (l ^ m : O))
-      (inertiaOff N l ∅) := by
+  have h_κ_mem : κ ∅ ∈ dualCocycles l e ψ m ∅ := by
     simpa using nsmul_mem_vanishingCocycles_of_isTight ha hla h_two h_totient h_pow h_blind
       hγ_unit hQ_mod hQ_frob hκ (zero_le m) ∅ (empty_subset Q) le_rfl hp_tight
   have h_inertia (ι : Gal(Ω/ℚ)) (hι : ι ∈ inertiaGroup Gal(Ω/ℚ) B) : κ ∅ ι = 0 :=
