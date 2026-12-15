@@ -216,6 +216,12 @@ lemma phi_pow_smul_constantAt {S : PairingSide O} {l : ℕ} {i : Letter}
     φ ^ l • S.constantAt i c = S.constantAt ((k.letterFrob ^ l) i) c := by
   simp [constantAt, smul_letterProj phi_pow_smul_letterTeich]
 
+/-- Every element of `k.galMonoid` fixes the constant `S.constantAt i c`. -/
+lemma gal_smul_constantAt {S : PairingSide O} {i : Letter} (g : k.galMonoid)
+    (c : S.paramLattice.Carrier) :
+    g.val • S.constantAt i c = S.constantAt i c := by
+  simp [constantAt, gal_smul_letterProj]
+
 /-- Going up a level: suppose `s` lies in `S.liftIdeal r 0 i` and all elements of `S.jumpSet i` are
 at most `n`. Then `s * E ^ n` lies in `S.liftIdeal r 1 i`. -/
 lemma mul_E_pow_mem_liftIdeal_one {S : PairingSide O} {r : ℕ} {i : Letter} {n : ℕ} {s : Ainf}
@@ -398,8 +404,7 @@ lemma mem_liftIdeal_of_mul_eq_mul_smul_sub {d s : Ainf} (α : Ainf) (g : k.galMo
   refine ⟨α • y, smul_mem _ α hy_mem, hd ?_⟩
   have h_diff : S.projTrivial.wittMap (g • x - x) =
       (g • (f : Ainf) - f - r • (g • (t : Ainf) - t)) • S.constantAt i c := by
-    simp [hx_pr, k.galMonoid.smul_def, frobGroup_smul_smul, constantAt, gal_smul_letterProj,
-      smul_sub]
+    simp [hx_pr, k.galMonoid.smul_def, frobGroup_smul_smul, gal_smul_constantAt, smul_sub]
     module
   have h_scalar : α * (g • (f : Ainf) - f - r • (g • (t : Ainf) - t)) =
       d * (s - r • (α * v)) := by
