@@ -522,6 +522,8 @@ conjugate. -/
 theorem heckePolyOp_comm {u : FinPlace E} (hw : w.IsSplit) (hu : u.IsSplit) (X Y : ℂ)
     (hy : y ∈ sphericalAt π w) :
     heckePolyOp π hw X (heckePolyOp π hu Y y) = heckePolyOp π hu Y (heckePolyOp π hw X y) := by
+  -- Both sides are double sums of products of Hecke operators at `w` and `u`, which commute on
+  -- `y` since it is spherical at `w` (`heckeSplit_comm`).
   simpa [heckePolyOp, heckePolyEval, Finset.smul_sum, smul_smul, heckeSplit_comm hw hu _ _ hy,
     mul_comm] using Finset.sum_comm
 
