@@ -95,7 +95,7 @@ private lemma norm_star_dotProduct_weylGramOver_mulVec_div_le (x y : WeylIndex n
   classical
   refine div_le_of_le_mul₀ (Real.sqrt_nonneg _) (Real.sqrt_nonneg _) ?_
   have h_sq : ‖star x ⬝ᵥ weylGramOver *ᵥ y‖ ^ 2 ≤ weylNormSq y * weylNormSq x :=
-    posDef_cauchy_schwarz weylGramOver_posDef x y
+    norm_star_dotProduct_weylGramOver_mulVec_sq_le x y
   simpa [weylNormSq_nonneg] using Real.abs_le_sqrt h_sq
 
 /-- Duality for the Gram norm `ξ ↦ √(weylNormSq ξ)` after an automorphism `σ` of `ℂ`, on vectors
