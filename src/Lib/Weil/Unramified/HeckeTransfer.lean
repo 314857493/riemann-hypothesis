@@ -151,7 +151,7 @@ lemma heckePolyOp_eq_sum (hw : w.IsSplit) {v : W} (hv : v ∈ sphericalAt π w) 
         π (ofSplitPlace hw (basicCosetRep U)⁻¹) v :=
     (heckeSplit_star hw i hv).trans (heckeFun_basicDoubleCoset_inv hv_level)
   simp only [← heckePolyEval_sum_finrank_eq]
-  simp [heckePolyOp, heckePolyEval, h_at, h_at_star]
+  simp [heckePolyOp_apply, heckePolyEval, h_at, h_at_star]
 
 /-- The value `χ.atUniformizer w` of a Hecke character at a uniformiser of `w` has norm `1`. -/
 @[simp]
