@@ -151,17 +151,17 @@ theorem frameGram_weylElem_mul (hσ : σ ∈ floorGroup 𝔰.ϱ) :
       simp only [eStar, fromBlocks_apply₂₁, fromRows_apply_inr, diagonal_apply,
         Fin.castSucc_inj, snoc_castSucc]
 
-/-- Let `w_p` (`weylElem ϱ p`) be the Weyl element sending e_a ↦ p_a e*_a and e*_a ↦ e_a/p̄_a for
-a < ϱ and fixing the other basis vectors. If `σ ∈ floorGroup ϱ` (it fixes all hyperbolic pairs) and
-`l < ϱ`, then the leading minor `δ_{l+1}` of `Z(w_p σ)` is the product `p 0 ⋯ p l`. Here `Z(w_p σ)`
-is the matrix of products of the frame with its image, and `δ_{l+1}` is the determinant of its upper
-left block of order l + 1. -/
-theorem leadingMinor_weylElem_mul (hσ : σ ∈ floorGroup 𝔰.ϱ) (l : Fin 𝔰.ϱ) :
-    leadingMinor (T.frameGram (weylElem 𝔰.ϱ p * σ).val) l.succ.castSucc =
-      ∏ a : Fin (l + 1), (p a).val := by
+/-- Let `w_p` (`weylElem ϱ p`) be the Weyl element sending `e_a ↦ p_a e*_a` and
+`e*_a ↦ e_a / star (p_a)` for `a < ϱ` and fixing the other basis vectors. If `σ ∈ floorGroup ϱ`
+(it fixes all hyperbolic pairs) and `l ≤ ϱ`, then the leading minor `δ_l` of `Z(w_p σ)` is the
+product `p 0 ⋯ p (l - 1)`. Here `Z(w_p σ)` is the matrix of products of the frame with its image,
+and `δ_l` is the determinant of its upper left block of order `l`. -/
+theorem leadingMinor_weylElem_mul (hσ : σ ∈ floorGroup 𝔰.ϱ) (l : Fin (𝔰.ϱ + 1)) :
+    leadingMinor (T.frameGram (weylElem 𝔰.ϱ p * σ).val) l.castSucc =
+      ∏ a : Fin l, (p a).val := by
   rw [frameGram_weylElem_mul hσ, leadingMinor, submatrix_diagonal _ _ (castLE_injective _),
     det_diagonal]
-  exact Finset.prod_congr rfl fun a _ ↦ snoc_castSucc (α := fun _ ↦ A) _ _ (a.castLE l.is_lt)
+  exact Finset.prod_congr rfl fun a _ ↦ snoc_castSucc (α := fun _ ↦ A) _ _ (a.castLE l.is_le)
 
 /-- Let `Z(γ)` (`frameGram`) be the (ϱ+1)×(ϱ+1) matrix of the products h(f_j, γ f_l) of the frame
 f = (e_0, …, e_{ϱ-1}, z) with its image under γ. Let `w_p` (`weylElem ϱ p`) be the Weyl element
@@ -577,8 +577,8 @@ theorem big_cell_factors_mem_intGL [IsHermitianUnit T.splitGram]
   -- and it is the given one.
   have h_minor (l : Fin 𝔰.ϱ) : ∃ d ∈ R, leadingMinor
       (T.frameGram (u⁻¹ * (weylElem 𝔰.ϱ p * σ) * u').val) l.succ.castSucc * d = 1 := by
-    refine ⟨∏ a : Fin (l + 1), ((p a)⁻¹ : Aˣ).val, prod_mem fun a _ ↦ hp (a.castLE l.is_lt), ?_⟩
-    rw [leadingMinor_frameGram_besselU_mul hu hu', leadingMinor_weylElem_mul hσ,
+    refine ⟨∏ a : Fin l.succ, ((p a)⁻¹ : Aˣ).val, prod_mem fun a _ ↦ hp (a.castLE l.is_lt), ?_⟩
+    rw [leadingMinor_frameGram_besselU_mul hu hu', leadingMinor_weylElem_mul hσ l.succ,
       ← Finset.prod_mul_distrib]
     exact Finset.prod_eq_one fun a _ ↦ (p a).mul_inv
   obtain ⟨v, hv, v', hv', q, τ, hτ, h_eq, v_int, v'_int, τ_int, -⟩ :=

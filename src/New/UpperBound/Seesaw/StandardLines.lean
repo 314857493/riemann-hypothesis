@@ -260,12 +260,10 @@ lemma exists_gradedLatticeBasis_mulVec_eq (y : ι → 𝔸f E) :
       (y ∈ V.lattice 1 ↔ ∀ i : ι, c i ∈ Ô E) := by
   obtain ⟨k, hk, h_frame⟩ : ∃ k ∈ intGL ι (Ô E),
       V.xFin.val = gradedLatticeBasis Y.indexEquiv a π u * k.val := hL
-  obtain ⟨hk_int, hk_inv⟩ : IsIntMatrix (Ô E) k.val ∧ IsIntMatrix (Ô E) k⁻¹.val := mem_intGL.1 hk
   refine ⟨k.val *ᵥ V.xFin⁻¹.val *ᵥ y, ?_, ?_⟩
   · rw [mulVec_mulVec, ← h_frame, mulVec_mulVec, Units.mul_inv, one_mulVec]
   · rw [Space.mem_lattice, Space.frameFin_one]
-    refine ⟨hk_int.mulVec, fun hc i ↦ ?_⟩
-    simpa only [mulVec_mulVec, Units.inv_mul_cancel_left] using hk_inv.mulVec hc i
+    exact (mulVec_mem_intVectors_iff hk (w := V.xFin⁻¹.val *ᵥ y)).symm
 
 /-- The hypothesis `hL` says that `Λ` has, over the integral finite adeles `Ô E`, the standard basis
 attached to the ideles `a`, `π` and the unitary scale `u`: the vectors of `X`, the string vectors

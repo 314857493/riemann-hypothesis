@@ -412,10 +412,21 @@ lemma Hom.wittMap_mem_kisinAinf : x ∈ L.kisinAinf → F.wittMap x ∈ L'.kisin
   -- `F.wittMap` commutes with `φ`, and `μ ∘ F.wittMap` is again invariant
   simpa [F.wittMap_smul] using h_fil n _ (F.comp_wittMap_mem_forms hμ)
 
+/-- `valueFieldPoints` is monotone in the ambient `A_inf`-submodule `Q`. -/
+lemma valueFieldPoints_mono {Q₁ Q₂ : Submodule Ainf L.Ambient} (hQ : Q₁ ≤ Q₂) :
+    L.valueFieldPoints Q₁ ≤ L.valueFieldPoints Q₂ :=
+  fun _ ⟨hx_mem, hx_val⟩ ↦ ⟨hQ hx_mem, hx_val⟩
+
+/-- For an equivariant map `F : L → L'`, if `x` lies in `L.valueFieldPoints Q` and `F.wittMap x`
+lies in `Q'`, then `F.wittMap x` lies in `L'.valueFieldPoints Q'`. -/
+lemma Hom.wittMap_mem_valueFieldPoints {Q : Submodule Ainf L.Ambient}
+    {Q' : Submodule Ainf L'.Ambient} (hx : x ∈ L.valueFieldPoints Q)
+    (hQ' : F.wittMap x ∈ Q') : F.wittMap x ∈ L'.valueFieldPoints Q' :=
+  ⟨hQ', fun _ hμ ↦ hx.2 _ (F.comp_wittMap_mem_forms hμ)⟩
+
 /-- The map induced by an equivariant `F : L → L'` sends the Kisin module of L into that of L'. -/
-lemma Hom.wittMap_mem_kisinModule (hx : x ∈ L.kisinModule) : F.wittMap x ∈ L'.kisinModule := by
-  obtain ⟨hx_ainf, hx_value⟩ := hx
-  exact ⟨F.wittMap_mem_kisinAinf hx_ainf, fun μ hμ ↦ hx_value _ (F.comp_wittMap_mem_forms hμ)⟩
+lemma Hom.wittMap_mem_kisinModule (hx : x ∈ L.kisinModule) : F.wittMap x ∈ L'.kisinModule :=
+  F.wittMap_mem_valueFieldPoints hx (F.wittMap_mem_kisinAinf hx.1)
 
 /-- The map induced by an equivariant `F : L → L'` sends `L.frobKisinAinf l`, the image of
 `L.kisinAinf` under φ^l, into `L'.frobKisinAinf l`. -/

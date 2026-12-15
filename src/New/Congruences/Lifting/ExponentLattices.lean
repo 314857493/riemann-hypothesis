@@ -419,7 +419,7 @@ lemma mem_kisinLocAinf_of_mem_kisinLoc (hx : x ∈ L.kisinLoc) : x ∈ L.kisinLo
 /-- The Kisin module `L.kisinModule` is contained in `L.kisinLoc`, the Kisin module with all
 `φ^a E` inverted. -/
 lemma kisinModule_le_kisinLoc : L.kisinModule ≤ L.kisinLoc :=
-  fun _ ⟨h_span, h_val⟩ ↦ ⟨mem_saturateBy_of_mem h_span, h_val⟩
+  valueFieldPoints_mono fun _ ↦ mem_saturateBy_of_mem
 
 /-- Induction on `L.kisinLoc`, the Kisin module with all `p_a = φ^a E` inverted: a property that
 holds on the Kisin module `L.kisinModule` and passes from `p_a • y` to `y` holds on `L.kisinLoc`. -/
@@ -454,13 +454,8 @@ lemma Hom.wittMap_mem_kisinLocAinf (F : L.Hom L') (hx : x ∈ L.kisinLocAinf) :
 /-- The scalar extension `F.wittMap` to W(C^♭) of a map F: L → L′ of lattice data sends
 `L.kisinLoc`, the Kisin module with all φ^a E inverted, into `L'.kisinLoc`. -/
 lemma Hom.wittMap_mem_kisinLoc (F : L.Hom L') (hx : x ∈ L.kisinLoc) :
-    F.wittMap x ∈ L'.kisinLoc := by
-  -- `F.wittMap` respects the Kisin modules, and `φ^a E` can be cancelled in `L'.kisinLoc`.
-  refine kisinLoc_induction (C := fun y : L.Ambient ↦ F.wittMap y ∈ L'.kisinLoc) hx
-    (fun y hy ↦ kisinModule_le_kisinLoc (F.wittMap_mem_kisinModule hy)) fun a y _ h_smul ↦ ?_
-  have h_unit : k.frobEUnit a ^ (1 : ℤ) • F.wittMap y ∈ L'.kisinLoc := by
-    simpa [smul_def'] using h_smul
-  exact frobEUnit_zpow_smul_mem_kisinLoc_iff.mp h_unit
+    F.wittMap x ∈ L'.kisinLoc :=
+  F.wittMap_mem_valueFieldPoints hx (F.wittMap_mem_kisinLocAinf hx.1)
 
 /-- The A_inf-span `L.kisinAinf` of the Kisin module is stable under the Galois group Γ' of the
 chart (`k.galMonoid`). -/
@@ -761,7 +756,7 @@ lemma sum_map_smul_eq_zero_of_mem_kisinLoc (f : Ainf →ₗ[k.S] k.S) {ι : Type
     {v : ι → L.Ambient} {b : ι → Ainf} (hv : ∀ i : ι, v i ∈ L.kisinLoc)
     (h_zero : ∑ i : ι, b i • v i = 0) : ∑ i : ι, f (b i) • v i = 0 := by
   refine sum_map_smul_eq_zero_of_mem_valueFieldPoints f (fun i ↦ ?_) h_zero
-  exact ⟨kisinLocAinf_le_fracSpan (hv i).1, (hv i).2⟩
+  exact valueFieldPoints_mono kisinLocAinf_le_fracSpan (hv i)
 
 /-- An S-linear map `f : Ainf → S` preserves linear expressions among elements of `L.kisinLoc`:
 if `a • x = ∑ i, b i • v i` with `a, b i ∈ Ainf` and `x, v i ∈ L.kisinLoc`, then
