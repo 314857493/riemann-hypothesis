@@ -428,36 +428,37 @@ lemma hasLeftInv_of_columnFourier_ne_zero {S : EdgeTuple ϑ} (hc : c.IsTurn ϑ w
       congrFun₂ hL (c.lowEquiv (.inl i)) (c.lowEquiv (.inl j))
   · simpa [hc.oldTuple_apply_of_mem _ _ he] using h_inv e (by simp [he]) h_vert
 
-/-- On the edge from `W₂` to `Ṽ`, the left action fixes the `T` block and acts by the
-inverse at `V` on the other block. Both blocks have the same right action. -/
+/-- On `W₂ → Ṽ`, `g` fixes the line at `Ṽ`, so only the upper block sees the inverse at `V`.
+Both row blocks have the same right action at `W₂`. -/
 private lemma highExt_tupleAction (hc : c.IsTurn ϑ w) {g : NodeFamily ϑ} (hg : IsAdmissibleFamily g)
     (S : EdgeTuple ϑ) :
     let M := (S (c.snd, c.highExt)).submatrix c.highEquiv c.sndEquiv
     (tupleAction g S (c.snd, c.highExt)).submatrix c.highEquiv c.sndEquiv =
       fromRows ((g c.high)⁻¹.val * M.toRows₁ * (c.sndGL g).val) (M.toRows₂ * (c.sndGL g).val) := by
-  dsimp only
-  rw [tupleAction, ← submatrix_mul_equiv _ _ _ c.sndEquiv,
-    ← submatrix_mul_equiv _ _ _ c.highEquiv, hc.apply_highExt g hg, ← map_inv]
-  simp [blockInlGL, blockGL, val_reindexGL_apply, sndGL]
-  conv_lhs => rw [← fromRows_toRows (submatrix (S _) _ _)]
+  intro M
+  -- Conjugate by `highEquiv` and `sndEquiv` to multiply in blocks.
+  have h_hi : (g c.highExt)⁻¹.val = (fromBlocks (g c.high)⁻¹.val 0 0 (1 : Matrix T T _)).submatrix
+      c.highEquiv.symm c.highEquiv.symm := by
+    rw [hc.apply_highExt g hg, ← map_inv]; rfl
+  have h_snd : (g c.snd).val = (c.sndGL g).val.submatrix c.sndEquiv.symm c.sndEquiv.symm := by
+    simp [sndGL, val_reindexGL_apply]
+  have h_mid : S (c.snd, c.highExt) = M.submatrix c.highEquiv.symm c.sndEquiv.symm := by simp [M]
+  rw [tupleAction, h_hi, h_snd, h_mid, submatrix_mul_equiv, submatrix_mul_equiv]
+  simp only [submatrix_submatrix, Equiv.symm_comp_self, submatrix_id_id]
+  conv_lhs => rw [← M.fromRows_toRows]
   simp only [fromBlocks_mul_fromRows, Matrix.zero_mul, Matrix.one_mul, add_zero, zero_add,
     fromRows_mul]
 
-/-- An admissible family `g` moves the row `v'` read on the new edge at `Ṽ` only through its
-element at `W₂`. -/
+/-- The new row at `Ṽ` transforms only by the action at `W₂`. -/
 lemma newRow_tupleAction (hc : c.IsTurn ϑ w) {g : NodeFamily ϑ} (hg : IsAdmissibleFamily g)
     (S : EdgeTuple ϑ) : c.newRow (tupleAction g S) = c.newRow S * (c.sndGL g).val := by
   rw [newRow, newRow, hc.highExt_tupleAction hg, toRows₂_fromRows]
 
-/-- Let the corner `c` be a turn (`hc`). An admissible family `g` acts on tuples by `tupleAction`.
-This moves the matrix `c.newMatrix S` read on the new edges on the left by `(g c.high)⁻¹`, the
-inverse of its element at the node `V = c.high`. It moves it on the right by `c.sumGL g`, its
-element on `W₁ ⊕ W₂`. -/
+/-- On the new matrix, `g` acts on the left by the inverse at `V` and on the right at `W₁ ⊕ W₂`. -/
 lemma newMatrix_tupleAction (hc : c.IsTurn ϑ w) {g : NodeFamily ϑ} (hg : IsAdmissibleFamily g)
     (S : EdgeTuple ϑ) :
     c.newMatrix (tupleAction g S) = (g c.high)⁻¹.val * (c.newMatrix S * (c.sumGL g).val) := by
-  have h_sum : (c.sumGL g).val = fromBlocks (g c.fst).val 0 0 (c.sndGL g).val := by
-    simp [sumGL, blockGL]
+  have h_sum : (c.sumGL g).val = fromBlocks (g c.fst).val 0 0 (c.sndGL g).val := rfl
   rw [newMatrix, newMatrix, h_sum, fromCols_mul_fromBlocks, Matrix.mul_fromCols,
     hc.highExt_tupleAction hg, toRows₁_fromRows]
   simp only [Matrix.mul_zero, add_zero, zero_add, tupleAction, Matrix.mul_assoc]
