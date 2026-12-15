@@ -365,11 +365,10 @@ lemma smul_sub_mem_withOrders_of_stdOrders_one {S : PairingSide O} {i : Letter}
   · -- The value of `x` lies in `valueField 0` and in `hodgeFil 0`, on which `g` is trivial modulo
     -- `hodgeFil 1` because `g` is trivial on `k.S` modulo `E`.
     have h_field : valueAt 0 μ x ∈ valueField 0 := valueAt_mem_valueField hμ.1 hx_loc
-    have h_dvd (s : k.S) : (k.E : Ainf) ∣ g • s - s :=
-      dvd_of_mul_left_dvd (zTau_mul_E_dvd_smul_sub g s)
-    have h_gain : g • valueAt 0 μ x - valueAt 0 μ x ∈ hodgeFil 1 := by
-      simpa using smul_sub_mem_hodgeFil_of_valueField g ![1] h_field (hx_val 0 u hu μ hμ)
-        (by simpa [Chart.frobE] using h_dvd)
+    have h_dvd (s : k.S) : (k.frobE 0).val ∣ g • s.val - s.val := by
+      simpa [Chart.frobE] using dvd_of_mul_left_dvd (zTau_mul_E_dvd_smul_sub g s)
+    have h_gain : g • valueAt 0 μ x - valueAt 0 μ x ∈ hodgeFil 1 :=
+      smul_sub_mem_hodgeFil_one_of_mem_valueField h_dvd h_field (hx_val 0 u hu μ hμ)
     rwa [valueAt_smul_sub hx_span hμ.1]
   · -- At `a ≥ 1` the exponent is not raised.
     simp [stdOrders] at h_lt
