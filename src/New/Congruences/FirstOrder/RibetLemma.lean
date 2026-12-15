@@ -480,12 +480,11 @@ lemma comp_mem_ribetCocyclesIn_iff
     [Module O B'] {f : B →ₗ[O] B'} (hf : Function.Injective f) {c : G → r → B} :
     (fun (g : G) (i : r) ↦ f (c g i)) ∈ ribetCocyclesIn u ρ B' ↔ c ∈ ribetCocyclesIn u ρ B := by
   have h_lc (θ : G →₀ O) : linearCombination O (fun (g : G) (i : r) ↦ f (c g i)) θ =
-      fun i : r ↦ f (linearCombination O c θ i) := by
-    ext i
-    simp [Finsupp.linearCombination_apply, Finsupp.sum, map_sum, map_smul]
+      f.compLeft r (linearCombination O c θ) :=
+    (Finsupp.apply_linearCombination O (f.compLeft r) c θ).symm
   rw [mem_ribetCocyclesIn_iff, mem_ribetCocyclesIn_iff]
   refine and_congr (comp_mem_obeying_iff_of_injective f hf) (forall₂_congr fun θ _ ↦ ?_)
-  simp only [h_lc, map_eq_zero_iff f hf, funext_iff, Pi.zero_apply]
+  rw [h_lc, map_eq_zero_iff (f.compLeft r) hf.comp_left]
 
 /-- Let `u x` be a finite family of representations of `G` over a discrete valuation ring `O` with
 fraction field `K`. The cocycles of `ρ` with values in `K/O` that obey the linear relations among
