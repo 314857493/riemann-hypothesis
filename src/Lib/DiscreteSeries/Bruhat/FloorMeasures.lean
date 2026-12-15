@@ -64,6 +64,15 @@ namespace New.Floors
 open Matrix MeasureTheory Measure Sum Function ENNReal Fintype FloorGroups Filter TraceOne Place U
   Subgroup
 
+/-- For the matrix `inclMatrix R f` of the map that sends the basis vector at `a` to the one at
+`f a`, the image of a vector `(t, v)` under the matrix of `f ⊕ g` is the sum of the images of
+`t` and `v`. -/
+lemma inclMatrix_sumElim_mulVec {R α β ι : Type} [Semiring R]
+    [Fintype α] [Fintype β] [DecidableEq ι]
+    (f : α → ι) (g : β → ι) (t : α → R) (v : β → R) :
+    inclMatrix R (Sum.elim f g) *ᵥ Sum.elim t v = inclMatrix R f *ᵥ t + inclMatrix R g *ᵥ v :=
+  funext fun _ ↦ Fintype.sum_sum_type _
+
 variable {A : Type} [CommRing A] [StarRing A] {𝔰 : Shape} {l : ℕ}
 
 namespace FloorGroups

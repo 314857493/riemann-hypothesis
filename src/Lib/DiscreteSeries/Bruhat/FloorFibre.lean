@@ -61,14 +61,6 @@ variable {𝔰 : Shape}
 
 /-! ### Linear conditions and quadrics -/
 
-/-- For the matrix `inclMatrix ℂ f` of the map that sends the basis vector at `a` to the one at
-`f a`, the image of a vector `(t, v)` under the matrix of `f ⊕ g` is the sum of the images of
-`t` and `v`. -/
-lemma inclMatrix_sumElim_mulVec {α β ι : Type} [Fintype α] [Fintype β] [DecidableEq ι]
-    (f : α → ι) (g : β → ι) (t : α → ℂ) (v : β → ℂ) :
-    inclMatrix ℂ (Sum.elim f g) *ᵥ Sum.elim t v = inclMatrix ℂ f *ᵥ t + inclMatrix ℂ g *ᵥ v :=
-  funext fun _ ↦ Fintype.sum_sum_type _
-
 /-- Let `f` and `g` together enumerate the index set `ι`. On the vectors whose coordinates along
 `f` are `c`, Lebesgue measure in the coordinates along `g` is at most the fibre measure of
 `y ↦ y ∘ f` over `c`. -/

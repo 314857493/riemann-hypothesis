@@ -380,17 +380,12 @@ lemma inclMatrix_mulVec_flatChart_eq_heisenbergElem_mulVec (a : Fin 𝔰.ϱ) (t 
   have h_incl (x y : A) (w : {i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → A) :
       inclMatrix A (floorIndexEnum a) *ᵥ (![x, y] ⊕ᵥ w) =
         Pi.single (eStar a) y + inclMatrix A Subtype.val *ᵥ w + x • Pi.single (.inl a) 1 := by
+    rw [floorIndexEnum, inclMatrix_sumElim_mulVec, add_right_comm _ (inclMatrix A Subtype.val *ᵥ w)]
+    refine congrArg (· + inclMatrix A Subtype.val *ᵥ w) ?_
     ext i
-    rw [mulVec_apply_eq_sum, Fintype.sum_sum_type, Fin.sum_univ_two]
-    -- the two sums over `{j // a + 1 ≤ floorOf j}` differ only in their `Fintype` instances
-    have h_sum : ∑ j : {j : 𝔰.BesselIndex // a + 1 ≤ floorOf j},
-        inclMatrix A (floorIndexEnum a) i (.inr j) * (![x, y] ⊕ᵥ w) (.inr j) =
-        (inclMatrix A Subtype.val *ᵥ w) i := by
-      rw [mulVec_apply_eq_sum]
-      exact Finset.sum_congr (by congr!) fun j _ ↦ by rfl
-    rw [h_sum]
+    rw [mulVec_apply_eq_sum, Fin.sum_univ_two]
     by_cases h : i = .inl a <;>
-      simp [floorIndexEnum, inclMatrix, Pi.single_apply, Matrix.one_apply, h, add_comm]
+      simp [inclMatrix, Pi.single_apply, Matrix.one_apply, h, add_comm]
   rw [h_chart, h_incl, mulVec_smul, h_weyl, heisenbergElem_mulVec, h_form]
   simp [inclMatrix_val_mulVec, ↓splitGram_col]
 

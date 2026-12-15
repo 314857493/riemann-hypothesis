@@ -189,10 +189,15 @@ lemma gapWeightedNormSq_neg_paramAddRho_le (l : HCParam ε) (k : maxCompactU ε)
         rw [frobenius_norm_sq_of_mem_unitaryGroup (k : Matrix n n ℂ)
           (U_one_mem_unitaryGroup ⟨_, k.property⟩), mul_assoc, ← sq]
 
+/-- The Gaussian decay exponent `Q_{-λ^ρ}(X) / 4` controlling the envelope `exp (-q)` of the
+discrete series matrix coefficient `l.dsCoeff g` near the identity (`X = g - 1`). -/
+noncomputable abbrev gaussianExponent (l : HCParam ε) (X : Matrix n n ℂ) : ℝ :=
+  gapWeightedNormSq (-paramAddRho l) X / 4
+
 /-- Multiplying exponential formulas for the principal minors of `(k : Matrix n n ℂ)ᴴ * y * k` over
 the level sets `{i | t ≤ -paramAddRho l i}` for `t ∈ Ioc (-M) M` expresses
 `weightMinors (-paramAddRho l) ((k : Matrix n n ℂ)ᴴ * y * k)` as the exponential of
-`gapWeightedNormSq (-paramAddRho l) X / 4 - tr (l.lowestKType * Z)` minus the combined remainder. -/
+`gaussianExponent l X - tr (l.lowestKType * Z)` minus the combined remainder. -/
 private lemma weightMinors_neg_paramAddRho_eq_cexp {y X Z : Matrix n n ℂ} {k : maxCompactU ε}
     {M : ℤ} (h_range : ∀ i : n, -M ≤ (-paramAddRho l) i ∧ (-paramAddRho l) i ≤ M)
     {r : ℤ → ℂ} (h_det : ((k : Matrix n n ℂ)ᴴ * y * (k : Matrix n n ℂ)).det = cexp Z.trace)
@@ -200,7 +205,7 @@ private lemma weightMinors_neg_paramAddRho_eq_cexp {y X Z : Matrix n n ℂ} {k :
       (t ≤ (-paramAddRho l) ·) = cexp ((coordProj (t ≤ (-paramAddRho l) ·) * Z).trace +
         ‖⁅coordProj (t ≤ (-paramAddRho l) ·), X⁆‖ ^ 2 / 4 + r t)) :
     weightMinors (-paramAddRho l) ((k : Matrix n n ℂ)ᴴ * y * k) =
-      cexp ((gapWeightedNormSq (-paramAddRho l) X / 4 : ℝ) -
+      cexp ((gaussianExponent l X : ℝ) -
         (intDiagonal l.lowestKType * Z).trace -
         ((intDiagonal (paramAddRho l) * Z).trace - (intDiagonal l.lowestKType * Z).trace -
           ∑ t ∈ Ioc (-M) M, r t)) := by
@@ -233,7 +238,7 @@ private lemma norm_weightMinors_remainder_le {X Z : Matrix n n ℂ} {k : maxComp
       ‖⁅coordProj (t ≤ (-paramAddRho l) ·), (k : Matrix n n ℂ)⁆‖ ^ 2)) :
     ‖(intDiagonal (paramAddRho l) * Z).trace - (intDiagonal l.lowestKType * Z).trace -
         ∑ t ∈ Ioc (-M) M, r t‖ ≤
-      10 ^ 6 * δ * (gapWeightedNormSq (-paramAddRho l) X / 4 +
+      10 ^ 6 * δ * (gaussianExponent l X +
         gapWeightedNormSq l.lowestKType k + card n ^ 2) := by
   set w : n → ℤ := -paramAddRho l
   have hδ_nonneg : 0 ≤ δ := (norm_nonneg _).trans hX
@@ -266,9 +271,9 @@ lemma exists_weightMinors_neg_paramAddRho_eq_cexp (hl : l.HasGap h) (g : USign �
     ∃ y : Matrix n n ℂ, l.dsCoeff g = l.flenstedJensen 1 y ∧ y.det ≠ 0 ∧
       ∀ k : maxCompactU ε, ∃ r : ℂ,
         weightMinors (-paramAddRho l) ((k : Matrix n n ℂ)ᴴ * y * k) =
-          cexp ((gapWeightedNormSq (-paramAddRho l) ((g : Matrix n n ℂ) - 1) / 4 : ℝ) -
+          cexp ((gaussianExponent l ((g : Matrix n n ℂ) - 1) : ℝ) -
             (intDiagonal l.lowestKType * logOneAdd ((g : Matrix n n ℂ) - 1)).trace - r) ∧
-        ‖r‖ ≤ 10 ^ 6 * δ * (gapWeightedNormSq (-paramAddRho l) ((g : Matrix n n ℂ) - 1) / 4 +
+        ‖r‖ ≤ 10 ^ 6 * δ * (gaussianExponent l ((g : Matrix n n ℂ) - 1) +
           gapWeightedNormSq l.lowestKType k + card n ^ 2) := by
   have hg_half : ‖(g : Matrix n n ℂ) - 1‖ ≤ 2⁻¹ := by linarith
   obtain ⟨y, h_coeff, h_minor⟩ := exists_principalMinor_eq_exp hl g (by linarith)
@@ -301,15 +306,22 @@ private noncomputable abbrev flenstedJensenIntegrand (l : HCParam ε) (y : Matri
   weightMinors l.lowestKType (1 * k) * conj (weightMinors l.lowestKType k) /
     weightMinors (-paramAddRho l) ((k : Matrix n n ℂ)ᴴ * y * k)
 
+/-- The mean over the maximal compact subgroup `K = maxCompactU ε` of the Flensted-Jensen
+remainder `|weightMinors μ k| ^ 2 * exp (-q) * (exp (r k) - 1)` when the minor denominator is
+written as `exp (q - θ - r k)`. -/
+noncomputable abbrev gaussianRemainderIntegral (l : HCParam ε) (q : ℝ)
+    (r : maxCompactU ε → ℂ) : ℂ :=
+  ∫ k : maxCompactU ε,
+    (‖weightMinors l.lowestKType k‖ ^ 2 * Real.exp (-q) : ℝ) * (cexp (r k) - 1) ∂haarK ε
+
 /-- When the denominator `weightMinors (-paramAddRho l) (kᴴ y k)` is `exp (q - θ - r k)` for all
-`k ∈ maxCompactU ε`, the integral of `|weightMinors μ k| ^ 2 exp (-q) (exp (r k) - 1)` equals the
+`k ∈ maxCompactU ε`, the remainder integral `gaussianRemainderIntegral l q r` equals the
 integral of `flenstedJensenIntegrand l y` divided by `exp θ`, minus `μ.kTypeNormSq * exp (-q)`. -/
 private lemma integral_norm_weightMinors_sq_mul_cexp_sub_one {y : Matrix n n ℂ} {θ : ℂ}
     {r : maxCompactU ε → ℂ} (hy : y.det ≠ 0)
     (h_denom : ∀ k : maxCompactU ε,
       weightMinors (-paramAddRho l) ((k : Matrix n n ℂ)ᴴ * y * k) = cexp (q - θ - r k)) :
-    ∫ k : maxCompactU ε,
-        (‖weightMinors l.lowestKType k‖ ^ 2 * Real.exp (-q) : ℝ) * (cexp (r k) - 1) ∂haarK ε =
+    gaussianRemainderIntegral l q r =
       (∫ k : maxCompactU ε, flenstedJensenIntegrand l y k ∂haarK ε) / cexp θ -
         l.lowestKType.kTypeNormSq * Real.exp (-q) := by
   have hF : Integrable (flenstedJensenIntegrand l y) (haarK ε) := integrable_of_compactSpace <| by
@@ -324,7 +336,7 @@ private lemma integral_norm_weightMinors_sq_mul_cexp_sub_one {y : Matrix n n ℂ
   have h_sq : Integrable (fun k : maxCompactU ε ↦
       ((‖weightMinors l.lowestKType k‖ ^ 2 : ℝ) * Real.exp (-q) : ℂ)) (haarK ε) :=
     ((integrable_norm_weightMinors_sq l.lowestKType).ofReal).mul_const _
-  simp only [h_point]
+  simp only [gaussianRemainderIntegral, h_point]
   rw [integral_sub (hF.div_const _) h_sq, integral_div, integral_mul_const, integral_complex_ofReal]
 
 /-- Let `y` be invertible. Flensted-Jensen's integral `l.flenstedJensen g y` at the identity matrix
@@ -332,21 +344,19 @@ private lemma integral_norm_weightMinors_sq_mul_cexp_sub_one {y : Matrix n n ℂ
 (-paramAddRho l) (kᴴ y k)`, divided by the mean `μ.kTypeNormSq` of `|weightMinors μ k| ^ 2`. Suppose
 that the denominator of the integrand is `exp (q - θ - r k)` for all `k ∈ K`, with `q` real and `θ`,
 `r k` complex. Then `l.flenstedJensen 1 y / exp θ` differs from `exp (-q)` by the mean over `K` of
-`|weightMinors μ k| ^ 2 exp (-q) (exp (r k) - 1)`, divided by `μ.kTypeNormSq`. -/
+`|weightMinors μ k| ^ 2 exp (-q) (exp (r k) - 1)` (`gaussianRemainderIntegral l q r`), divided by
+`μ.kTypeNormSq`. -/
 lemma flenstedJensen_div_exp_sub {y : Matrix n n ℂ} {θ : ℂ} {r : maxCompactU ε → ℂ} (hy : y.det ≠ 0)
     (h_denom : ∀ k : maxCompactU ε,
       weightMinors (-paramAddRho l) ((k : Matrix n n ℂ)ᴴ * y * k) = cexp (q - θ - r k)) :
     l.flenstedJensen 1 y / cexp θ - Real.exp (-q) =
-      (∫ k : maxCompactU ε,
-          (‖weightMinors l.lowestKType k‖ ^ 2 * Real.exp (-q) : ℝ) * (cexp (r k) - 1) ∂haarK ε) /
-        l.lowestKType.kTypeNormSq := by
+      gaussianRemainderIntegral l q r / l.lowestKType.kTypeNormSq := by
   have h_def : l.flenstedJensen 1 y =
       (∫ k : maxCompactU ε, flenstedJensenIntegrand l y k ∂haarK ε) /
         l.lowestKType.kTypeNormSq := rfl
-  have h_int : ∫ k : maxCompactU ε,
-      (‖weightMinors l.lowestKType k‖ ^ 2 * Real.exp (-q) : ℝ) * (cexp (r k) - 1) ∂haarK ε =
-        (∫ k : maxCompactU ε, flenstedJensenIntegrand l y k ∂haarK ε) / cexp θ -
-          l.lowestKType.kTypeNormSq * Real.exp (-q) :=
+  have h_int : gaussianRemainderIntegral l q r =
+      (∫ k : maxCompactU ε, flenstedJensenIntegrand l y k ∂haarK ε) / cexp θ -
+        l.lowestKType.kTypeNormSq * Real.exp (-q) :=
     integral_norm_weightMinors_sq_mul_cexp_sub_one hy h_denom
   rw [h_int, h_def, sub_div,
     mul_div_cancel_left₀ _ (ofReal_ne_zero.2 (kTypeNormSq_pos l.lowestKType).ne'), div_right_comm]
@@ -387,9 +397,8 @@ private lemma norm_integral_weightMinors_div_kTypeNormSq_le [Nonempty n] (hl : l
     (hδT : δ * T ≤ 1e-12) (hq_nonneg : 0 ≤ q) {r : maxCompactU ε → ℂ}
     (hr_le : ∀ k : maxCompactU ε,
       ‖r k‖ ≤ 10 ^ 6 * δ * (q + gapWeightedNormSq l.lowestKType k + card n ^ 2)) :
-    ‖(∫ k : maxCompactU ε,
-        (‖weightMinors l.lowestKType k‖ ^ 2 * Real.exp (-q) : ℝ) * (cexp (r k) - 1) ∂haarK ε) /
-      l.lowestKType.kTypeNormSq‖ ≤ Real.exp (-q) / 10 + Real.exp (-100 * T) := by
+    ‖gaussianRemainderIntegral l q r / l.lowestKType.kTypeNormSq‖ ≤
+      Real.exp (-q) / 10 + Real.exp (-100 * T) := by
   -- The integrand is small where `r k` is not.
   have h_point (k : maxCompactU ε) :
       ‖(‖weightMinors l.lowestKType k‖ ^ 2 * Real.exp (-q) : ℝ) * (cexp (r k) - 1)‖ ≤
@@ -430,16 +439,14 @@ lemma exists_norm_dsCoeff_div_cexp_sub_le [Nonempty n] (hl : l.HasLargeGap A)
   have hδ_nonneg : 0 ≤ δ := (norm_nonneg _).trans hg
   have hδ_le : δ ≤ 1e-12 := (le_mul_of_one_le_right hδ_nonneg hT).trans hδT
   let Z : Matrix n n ℂ := logOneAdd ((g : Matrix n n ℂ) - 1)
-  let q : ℝ := gapWeightedNormSq (-paramAddRho l) ((g : Matrix n n ℂ) - 1) / 4
+  let q : ℝ := gaussianExponent l ((g : Matrix n n ℂ) - 1)
   have hq_nonneg : 0 ≤ q := by positivity
   refine ⟨Real.exp (-q), ⟨Real.exp_nonneg _, Real.exp_le_one_iff.2 (by linarith)⟩, ?_⟩
   -- Step 1: a mean over `K`, at a matrix `y` whose products of minors are known.
   obtain ⟨y, h_dsCoeff_eq, hy, h_denom⟩ := exists_weightMinors_neg_paramAddRho_eq_cexp hl g hg hδ_le
   choose r hr_eq hr_le using h_denom
   have h_mean : l.dsCoeff g / cexp (intDiagonal l.lowestKType * Z).trace - Real.exp (-q) =
-      (∫ k : maxCompactU ε,
-          (‖weightMinors l.lowestKType k‖ ^ 2 * Real.exp (-q) : ℝ) * (cexp (r k) - 1) ∂haarK ε) /
-        l.lowestKType.kTypeNormSq := by
+      gaussianRemainderIntegral l q r / l.lowestKType.kTypeNormSq := by
     rw [h_dsCoeff_eq, flenstedJensen_div_exp_sub hy hr_eq]
   -- Step 2: integrate the pointwise bound on the remainder and divide by `kTypeNormSq`.
   rw [h_mean]

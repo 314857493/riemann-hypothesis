@@ -574,7 +574,7 @@ lemma integral_mul_polyMatrixCoeff_paddedMinorProd {o : D.CarrierIndex → ℤ}
       polyMatrixCoeff (1 ⊕ᵥ -1) (padSigns j) γ (fun w : D.Φ ↦ D.m - card (DetIndex j w))
         (paddedMinorProd j) h 1 *
       holMinorsPi (1 ⊕ᵥ -1) (flatKernelWeight D) h =
-    (∫ h, ‖holMinorsPi (1 ⊕ᵥ -1) (antiholomorphicWeight j) h‖ ^ 2 : ℝ) * (f 1 *
+    D.holMinorsNormSq (1 ⊕ᵥ -1) (antiholomorphicWeight j) * (f 1 *
       polyMatrixCoeff (1 ⊕ᵥ -1) (padSigns j) γ (fun w : D.Φ ↦ D.m - card (DetIndex j w))
         (paddedMinorProd j) 1 1) := by
   -- The holomorphic factor of `c_P(·, 1)` times `f m₁` is holomorphic of the weight of `m₃`.
@@ -617,9 +617,10 @@ first summand of `G.sum`. -/
 private noncomputable abbrev padArch (h : GInf D.E (D.signsW j)) : GInf D.E (padSigns j) :=
   (G.sum ((h, 1), 1)).1
 
-/-- The `L²` norm squared `∫ h, ‖holMinorsPi (1 ⊕ᵥ -1) (antiholomorphicWeight j) h‖ ^ 2`. -/
+/-- The squared `L²` norm of the antiholomorphic weight matrix coefficient on
+`GInf D.E (1 ⊕ᵥ -1)` (`D.holMinorsNormSq (1 ⊕ᵥ -1) (antiholomorphicWeight j)`). -/
 private noncomputable abbrev antiholNormSq : ℝ :=
-  ∫ h, ‖holMinorsPi (1 ⊕ᵥ -1) (antiholomorphicWeight j) h‖ ^ 2
+  D.holMinorsNormSq (1 ⊕ᵥ -1) (antiholomorphicWeight j)
 
 section ApproxTarget
 
