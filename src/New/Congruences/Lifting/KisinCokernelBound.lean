@@ -90,24 +90,25 @@ lemma PairingSide.add_add_padicValNat_factorial_le {p : ℕ} [Fact p.Prime]
 
 variable {p : ℕ} [ThePrime p] [Γ : GroupOverGp p] {k : KummerChart Γ} {O : Coeffs}
 
-/-- Let `Γ` act on the lattice `L` through the power `χ ^ c` of the cyclotomic character, and let
-`i` be a letter, a unit of the field with `p ^ k.f` elements. Let `x` have the standard orders of
-level `0` at `i`; equivalently, `x` lies in the letter-`i` part of `W(C^♭) ⊗ L` and in
-`L.kisinAinf`, the `y` in `A_inf[1/τ] ⊗ L` with `μ (φ ^ n • y)` in `B_dR^+` for all `n ≥ 1` and all
-`Γ'`-equivariant forms `μ` (`L.forms`). Then `tau ^ c • x` lies in `L.ainfLattice`, the lattice
-`A_inf ⊗ L`. Here `τ = tau` is the element `[ε^{1/p}] − 1` of `A_inf`. -/
+/-- At level zero the standard orders give the letter component of `L.kisinAinf`. -/
+lemma JumpLattice.withOrders_stdOrders_zero_le_kisinAinf {L : JumpLattice O} {i : Letter} :
+    L.withOrders i (stdOrders 0) ≤ L.kisinAinf :=
+  fun _ hx ↦ frobKisinAinf_zero.le (mem_withOrders_stdOrders_iff.1 hx).1
+
+/-- Let `Γ` act on the lattice `L` through the power `χ ^ c` of the cyclotomic character.
+Let `x` lie in `L.kisinAinf`, the set of `y` in `A_inf[1/τ] ⊗ L` with `μ (φ ^ n • y)` in `B_dR^+`
+for all `n ≥ 1` and all `Γ'`-equivariant forms `μ` (`L.forms`). Then `tau ^ c • x` lies in
+`L.ainfLattice`, the lattice `A_inf ⊗ L`. Here `τ = tau` is `[ε^{1/p}] − 1` in `A_inf`. -/
 lemma JumpLattice.tau_pow_smul_mem_ainfLattice_of_eq_chi_pow_smul {L : JumpLattice O} (c : ℕ)
-    {x : L.Ambient} {i : Letter} (hx : x ∈ L.withOrders i (stdOrders 0))
+    {x : L.Ambient} (hx : x ∈ L.kisinAinf)
     (h_action : ∀ (g : Γ) (t : L.Carrier), L.ρ g t = χ g ^ (c : ℤ) • t) :
     tau ^ c • x ∈ L.ainfLattice := by
   -- The only jump of `χ ^ c` is `-c`, so the height is at most `c`; and `frame_theorem` gives
   -- `tau ^ L.jumpBound • L.kisinAinf ⊆ L.ainfLattice`.
   have h_height : L.jumpBound ≤ c := Nat.sInf_le <| by
     simp [hasJumps_of_cyclotomicGp_zpow c _ _, h_action, Units.smul_def, Multiset.mem_replicate]
-  have h_tau : ∀ y ∈ L.kisinAinf, tau ^ L.jumpBound • y ∈ L.ainfLattice :=
-    frame_theorem.tau_pow_smul_mem_ainfLattice
   rw [← Nat.sub_add_cancel h_height, pow_add, mul_smul]
-  exact smul_mem _ _ (h_tau x (frobKisinAinf_zero.le (mem_withOrders_stdOrders_iff.1 hx).1))
+  exact smul_mem _ _ (tau_pow_jumpBound_smul_mem_ainfLattice_of_mem_kisinAinf hx)
 
 /-- Let `L` be a lattice over the coefficient ring `O` on which all of `Γ` acts trivially. Then
 each vector `1 ⊗ t` lies in the Kisin module of `L`: it is invariant, so the forms take values in
@@ -139,19 +140,15 @@ lemma JumpLattice.kisinModule_eq_span_of_trivial {L : JumpLattice O}
   -- The height is `0`, so `x` lies in `A_inf ⊗ L`. The retraction `coordRetract` fixes `x` and
   -- replaces each coefficient `a` by `k.coord₀ a ∈ k.S`.
   have h_lat : x ∈ L.ainfLattice := by
-    rw [← L.sum_letterProj x]
-    refine sum_mem fun i _ ↦ ?_
-    have h_std : L.letterProj i x ∈ L.withOrders i (stdOrders 0) :=
-      letterProj_mem_withOrders (frobKisinAinf_zero.ge hx.1)
-    simpa using tau_pow_smul_mem_ainfLattice_of_eq_chi_pow_smul 0 h_std (by simp [h_triv])
+    simpa using tau_pow_smul_mem_ainfLattice_of_eq_chi_pow_smul 0 hx.1 (by simp [h_triv])
   rw [ainfLattice_eq_span_basis] at h_lat
   let v (j : Fin (Module.finrank ℤ_[p] L.Carrier)) : L.Ambient :=
     DiagTensor.mk 1 (Module.finBasis ℤ_[p] L.Carrier j)
   obtain ⟨a, h_sum : ∑ j, a j • v j = x⟩ := (Submodule.mem_span_range_iff_exists_fun Ainf).1 h_lat
-  have hx_loc : x ∈ L.kisinLoc := hx.imp_left mem_saturateBy_of_mem
+  have hx_loc : x ∈ L.kisinLoc := kisinModule_le_kisinLoc hx
   have h_retract : x = ∑ j, k.coord₀ (a j) • v j :=
     (coordRetract_of_mem_kisinLoc hx_loc hx_loc.1).symm.trans
-      (coordRetract_sum (fun _ ↦ (h_mk _).imp_left mem_saturateBy_of_mem) h_sum)
+      (coordRetract_sum (fun _ ↦ kisinModule_le_kisinLoc (h_mk _)) h_sum)
   rw [h_retract]
   exact sum_mem fun j _ ↦ smul_mem _ _ (Submodule.subset_span (Set.mem_range_self _))
 
@@ -340,7 +337,8 @@ lemma exists_lift_of_mem_liftIdeal {S : PairingSide O} {r l : ℕ} {i : Letter} 
   have hy_std : y ∈ S.trivialLattice.withOrders i (stdOrders 0) :=
     mem_withOrders_of_le hy_exp (by grind)
   have hy_lat : y ∈ S.trivialLattice.ainfLattice := by
-    simpa using tau_pow_smul_mem_ainfLattice_of_eq_chi_pow_smul 0 hy_std (by simp)
+    simpa using tau_pow_smul_mem_ainfLattice_of_eq_chi_pow_smul 0
+      (withOrders_stdOrders_zero_le_kisinAinf hy_std) (by simp)
   have hy_proj : S.trivialLattice.letterProj i y = y :=
     mem_letterPart_iff_letterProj.1 (mem_withOrders_iff.1 hy_exp).2.1
   obtain ⟨x, hx, hx_pr⟩ : ∃ x ∈ S.extensionLattice.withOrders i (stdOrders l),

@@ -179,7 +179,8 @@ lemma SidePairing.isSafe_of_orders {wOrders yOrders : ℕ → ℤ → ℤ}
     wittPairing_extensionForm_mem_stdOrders (antitone_shiftedOrders h_anti l 0) ν_exp w_exp y_exp
       h_pos
   have τξ_int : tau ^ 1 • ξ ∈ (tateLattice O).ainfLattice :=
-    (tateLattice O).tau_pow_smul_mem_ainfLattice_of_eq_chi_pow_smul 1 ξ_std (by simp)
+    (tateLattice O).tau_pow_smul_mem_ainfLattice_of_eq_chi_pow_smul 1
+      (withOrders_stdOrders_zero_le_kisinAinf ξ_std) (by simp)
   have w_letter : S.letterProj i w = w :=
     mem_letterPart_iff_letterProj.1 (withOrders_le_letterPart w_exp)
   have h_ξ : DiagTensor.map (mkQ (Ideal.span {(p : ℤ_[p]) ^ P.exponent}) ∘ₗ P.toZp) ξ =
