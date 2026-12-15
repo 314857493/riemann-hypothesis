@@ -391,8 +391,7 @@ lemma isWeylAntisymm_pow_mul_alternant {l : HCParam ε} (hl : l.Injective)
   refine (torusEval_comp_eq_mul_iff w).1 fun x ↦ ?_
   have D_invariant : torusEval (x ∘ w) ((-l).rootProd Ne) = torusEval x ((-l).rootProd Ne) :=
     torusEval_rootProd_noncompact_comp (neg_injective.comp hl) hw x
-  have alt_anti : torusEval (x ∘ w) (alternant ε κ) = w.sign * torusEval x (alternant ε κ) :=
-    (torusEval_comp_eq_mul_iff w).2 (isWeylAntisymm_alternant w hw) x
+  have alt_anti := torusEval_alternant_comp (ν := κ) w hw x
   simp only [map_mul, map_pow, D_invariant, alt_anti, mul_left_comm]
 
 /-- For injective `κ`, a power of the product of the negative noncompact roots times the alternant
@@ -556,7 +555,7 @@ private lemma torusEval_rootProd_mul_integral_dsCoeff [Nonempty n] {l : HCParam 
   have V_anti : torusEval (x ∘ τ) (compactWeylDenom l) =
       τ.sign * torusEval x (compactWeylDenom l) := by
     simp only [compactWeylDenom, weyl_denominator (HasGap.signs_one hg).injective]
-    exact (torusEval_comp_eq_mul_iff τ).2 (isWeylAntisymm_alternant τ rfl) x
+    exact torusEval_alternant_comp τ rfl x
   have D_eq : D = noncompactRootSign ε • l.rootProd Ne := prod_noncompact_neg hg
   have V_eq : compactWeylDenom l = l.rootProd Eq * l.rootProd Ne :=
     (prod_compact_mul_prod_noncompact l).symm
