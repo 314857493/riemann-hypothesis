@@ -15,6 +15,7 @@ import Mathlib.RingTheory.MvPolynomial.Ideal
 import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.RingTheory.Unramified.LocalStructure
+import TauCeti.RingTheory.FiniteType.PointSeparation
 import TauCeti.RingTheory.Finiteness.Nakayama.Tangent
 import TauCeti.RingTheory.Henselian.Section
 public import Lib.Cohomology.Etale.Basic
@@ -117,17 +118,15 @@ open Algebra Ideal Quotient
 /-- Nullstellensatz: in an algebra `A` of finite type over an algebraically closed field `k`,
 every proper ideal lies in the kernel of some `k`-algebra homomorphism `A → k`.
 
-The proof uses
+Apply point separation to `1`, which lies outside the radical of a proper ideal. See also
 [Stacks Project, Theorem 10.34.1 (1) (Tag 00FV)](https://stacks.math.columbia.edu/tag/00FV). -/
 lemma New.nullstellensatz_exists_le_ker {k A : Type*} [Field k] [IsAlgClosed k] [CommRing A]
     [Algebra k A] [FiniteType k A] {J : Ideal A} (hJ : J ≠ ⊤) :
     ∃ φ : A →ₐ[k] k, J ≤ RingHom.ker φ := by
-  -- The quotient by a maximal ideal `m ⊇ J` is a field, finite over `k` (Zariski's lemma), so it
-  -- embeds into the algebraically closed field `k`.
-  obtain ⟨m, hm : m.IsMaximal, hJm : J ≤ m⟩ := J.exists_le_maximal hJ
-  let : Field (A ⧸ m) := Quotient.field m
-  have : Module.Finite k (A ⧸ m) := finite_of_finite_type_of_isJacobsonRing k (A ⧸ m)
-  exact ⟨IsAlgClosed.lift.comp (mkₐ k m), fun a ha ↦ by simp [eq_zero_iff_mem.2 (hJm ha)]⟩
+  have h_one : (1 : A) ∉ J.radical :=
+    J.radical.ne_top_iff_one.mp (mt Ideal.radical_eq_top.mp hJ)
+  exact (TauCeti.exists_algHom_apply_ne_zero_of_notMem_radical (K := k) J h_one).imp
+    fun _ hφ ↦ hφ.1
 
 end Nullstellensatz
 
