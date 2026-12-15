@@ -4,6 +4,7 @@ import Mathlib.Dynamics.Ergodic.Action.Regular
 import Mathlib.MeasureTheory.Measure.Haar.MulEquivHaarChar
 import Mathlib.Order.Interval.Finset.Box
 import TauCeti.MeasureTheory.Integral.Bochner.SumMeasure
+import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Topology.Algebra.Group.Units
 public import Lib.ClassField.Avatar.HeckeBaseChange
 public import Lib.SiegelWeil.Tower.RealConeIntegral
@@ -365,15 +366,12 @@ lemma measurePreserving_prod_parameters {X₁ X₂ Y₁ Y₂ Z₁ Z₂ : Type} [
       (fun ((((x₁, y₁), y₂), x₂) : ((X₁ × Y₁) × Y₂) × X₂) ↦
         ((y₁, y₂, (φ (x₁, x₂)).1), (φ (x₁, x₂)).2))
       (((ξ₁.prod m₁).prod m₂).prod ξ₂) ((m₁.prod (m₂.prod ζ₁)).prod ζ₂) := by
-  have h_source : MeasurePreserving (fun (((x₁, y₁), y₂), x₂) ↦ ((y₁, y₂), x₁, x₂))
-      (((ξ₁.prod m₁).prod m₂).prod ξ₂) ((m₁.prod m₂).prod (ξ₁.prod ξ₂)) :=
-    (measurePreserving_prodAssoc (m₁.prod m₂) ξ₁ ξ₂).comp
-      ((measurePreserving_swap.comp (measurePreserving_prodAssoc ξ₁ m₁ m₂)).prod (.id ξ₂))
+  have h_source := (measurePreserving_prodAssoc ξ₁ m₁ m₂).prod (.id ξ₂)
   have h_target : MeasurePreserving (fun ((y₁, y₂), z₁, z₂) ↦ ((y₁, y₂, z₁), z₂))
       ((m₁.prod m₂).prod (ζ₁.prod ζ₂)) ((m₁.prod (m₂.prod ζ₁)).prod ζ₂) :=
     ((measurePreserving_prodAssoc m₁ m₂ ζ₁).prod (.id ζ₂)).comp
       (measurePreserving_prodAssoc (m₁.prod m₂) ζ₁ ζ₂).symm
-  exact h_target.comp (((MeasurePreserving.id (m₁.prod m₂)).prod hφ).comp h_source)
+  exact h_target.comp ((hφ.prod_param (m₁.prod m₂)).comp h_source)
 
 /-- Unfolding a sum over `Eˣ` against the integral over the idele classes (computed by the
 measure `quotMeasure` on the ideles), with parameters in two further measure spaces `Y₁` and `Y₂`.
