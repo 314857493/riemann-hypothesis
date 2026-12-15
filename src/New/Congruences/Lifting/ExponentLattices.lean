@@ -756,7 +756,7 @@ lemma sum_map_smul_eq_zero_of_mem_kisinLoc (f : Ainf →ₗ[k.S] k.S) {ι : Type
     {v : ι → L.Ambient} {b : ι → Ainf} (hv : ∀ i : ι, v i ∈ L.kisinLoc)
     (h_zero : ∑ i : ι, b i • v i = 0) : ∑ i : ι, f (b i) • v i = 0 := by
   refine sum_map_smul_eq_zero_of_mem_valueFieldPoints f (fun i ↦ ?_) h_zero
-  exact ⟨kisinLocAinf_le_fracSpan (hv i).1, (hv i).2⟩
+  exact valueFieldPoints_mono kisinLocAinf_le_fracSpan (hv i)
 
 /-- An S-linear map `f : Ainf → S` preserves linear expressions among elements of `L.kisinLoc`:
 if `a • x = ∑ i, b i • v i` with `a, b i ∈ Ainf` and `x, v i ∈ L.kisinLoc`, then
