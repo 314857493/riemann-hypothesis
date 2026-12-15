@@ -55,6 +55,22 @@ lemma range_restrict_compLeft_eq_torsionBy {O B G I : Type*} [CommRing O] [AddCo
     have e : ((f.compLeft I).compLeft G) z = y := funext₂ he
     exact ⟨⟨z, (mem z).1 (e ▸ hy)⟩, Subtype.ext e⟩
 
+/-- Pointwise application of an injective coefficient map onto the `a`-torsion of `B` gives an
+`O`-linear equivalence between a submodule `W` of `O / a`-valued functions and the `a`-torsion of
+the corresponding submodule `V` of `B`-valued functions; in particular the two modules have equal
+length. -/
+lemma length_torsionBy_eq_of_compLeft {O B G I : Type*} [CommRing O] [AddCommGroup B]
+    [Module O B] {a : O} {f : QuotSpan a →ₗ[O] B} (hf : Function.Injective f)
+    (onto : ∀ y : B, a • y = 0 → ∃ x, f x = y)
+    {W : Submodule O (G → I → QuotSpan a)} {V : Submodule O (G → I → B)}
+    (mem : ∀ z, ((f.compLeft I).compLeft G) z ∈ V ↔ z ∈ W) :
+    length O (torsionBy O V a) = length O W := by
+  let e := ((f.compLeft I).compLeft G).restrict fun z hz ↦ (mem z).2 hz
+  have he : Function.Injective e :=
+    fun _ _ h ↦ Subtype.ext (hf.comp_left.comp_left (congrArg Subtype.val h))
+  rw [← range_restrict_compLeft_eq_torsionBy f onto mem,
+    ← (LinearEquiv.ofInjective e he).length_eq]
+
 variable (O) in
 /-- The divisible module K/O, where K = Frac(O). -/
 abbrev DivisibleQuot : Type := FractionRing O ⧸ (1 : Submodule O (FractionRing O))
@@ -155,6 +171,13 @@ lemma torsionBy_eq_top_of_length_lt_addVal (hX : ∀ z : X, ∃ d : O, d ≠ 0 �
   obtain ⟨z, hz⟩ : ∃ z : X, a • z ≠ 0 := by simpa [eq_top_iff'] using h_ne
   obtain ⟨f, hf⟩ := exists_injective_quotSpan_torsionBy hz (hX z)
   exact h.not_ge ((length_quot_span_eq_addVal (a := a)).symm.trans_le (length_le_of_injective f hf))
+
+/-- Let `X` be a torsion module over a discrete valuation ring. If the length of its `a`-torsion
+is less than the valuation of `a`, then `X` has the same length as its `a`-torsion. -/
+lemma length_eq_length_torsionBy_of_lt_addVal (hX : ∀ z : X, ∃ d : O, d ≠ 0 ∧ d • z = 0)
+    (h : length O (torsionBy O X a) < addVal O a) :
+    length O X = length O (torsionBy O X a) := by
+  rw [torsionBy_eq_top_of_length_lt_addVal hX h, length_top]
 
 end TorsionBy
 

@@ -102,9 +102,8 @@ coefficients in `O / a` has the length of the `a`-torsion of the one with coeffi
 lemma length_torsionBy_selmerModule {a : O} {f : QuotSpan a →ₗ[O] B}
     (hf : Function.Injective f) (h_onto : ∀ y : B, a • y = 0 → ∃ x : QuotSpan a, f x = y) :
     length O (torsionBy O (selmerModule ρ S L B) a) =
-      length O (selmerModule ρ S L (QuotSpan a)) := by
-  rw [← range_selmerModuleMapOfInjective ρ S L hf h_onto,
-    ← (LinearEquiv.ofInjective _ (selmerModuleMapOfInjective_injective ρ S L hf)).length_eq]
+      length O (selmerModule ρ S L (QuotSpan a)) :=
+  length_torsionBy_eq_of_compLeft hf h_onto fun _ ↦ comp_mem_selmerModule_iff ρ S L hf
 
 variable [DVR O]
 
