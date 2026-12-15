@@ -764,6 +764,48 @@ private lemma replaceTopLeftBlock_mem_ratMatrices :
   rintro _ ⟨z, rfl⟩ _ ⟨M, rfl⟩
   exact ⟨fromBlocks z M.toBlocks₁₂ M.toBlocks₂₁ M.toBlocks₂₂, fromBlocks_map _ _ _ _ _⟩
 
+/-- Replacing the `(2, 2)` block of a `(Unit ⊕ p) × (Unit ⊕ p)` adelic matrix by `N`. -/
+private noncomputable def replaceBottomRightBlock :
+    Matrix (Unit ⊕ p) (Unit ⊕ p) (𝔸 E) × Matrix p p (𝔸 E) →+
+      Matrix (Unit ⊕ p) (Unit ⊕ p) (𝔸 E) :=
+  .mk' (fun (M, N) ↦ fromBlocks M.toBlocks₁₁ M.toBlocks₁₂ M.toBlocks₂₁ N)
+    fun _ _ ↦ (fromBlocks_add _ _ _ _ _ _ _ _).symm
+
+omit [WeilData E] [Fintype p] [DecidableEq p] in
+/-- `replaceBottomRightBlock` is continuous. -/
+private lemma continuous_replaceBottomRightBlock :
+    Continuous (replaceBottomRightBlock (E := E) (p := p)) := by
+  simp only [replaceBottomRightBlock, AddMonoidHom.mk'_apply, toBlocks₁₁, toBlocks₁₂, toBlocks₂₁]
+  fun_prop
+
+omit [WeilData E] [Fintype p] [DecidableEq p] in
+/-- `replaceBottomRightBlock` preserves rational matrices. -/
+private lemma replaceBottomRightBlock_mem_ratMatrices :
+    ∀ M ∈ ratMatrices E (Unit ⊕ p) (Unit ⊕ p), ∀ N ∈ ratMatrices E p p,
+      replaceBottomRightBlock (M, N) ∈ ratMatrices E (Unit ⊕ p) (Unit ⊕ p) := by
+  rintro _ ⟨M, rfl⟩ _ ⟨N, rfl⟩
+  exact ⟨fromBlocks M.toBlocks₁₁ M.toBlocks₁₂ M.toBlocks₂₁ N, fromBlocks_map _ _ _ _ _⟩
+
+/-- The off-diagonal combination `M₁₂ - M₂₁ᴴ` of a `(Unit ⊕ p) × (Unit ⊕ p)` adelic matrix. -/
+private noncomputable def offDiagDiff :
+    Matrix (Unit ⊕ p) (Unit ⊕ p) (𝔸 E) →+ Matrix Unit p (𝔸 E) :=
+  .mk' (fun M ↦ M.toBlocks₁₂ - M.toBlocks₂₁ᴴ)
+    fun _ _ ↦ by ext1; simp [toBlocks₁₂, toBlocks₂₁, add_sub_add_comm]
+
+omit [WeilData E] [Fintype p] [DecidableEq p] in
+/-- `offDiagDiff` is continuous. -/
+private lemma continuous_offDiagDiff :
+    Continuous (offDiagDiff (E := E) (p := p)) := by
+  simp only [offDiagDiff, AddMonoidHom.mk'_apply, toBlocks₁₂, toBlocks₂₁]
+  fun_prop
+
+omit [WeilData E] [Fintype p] [DecidableEq p] in
+/-- `offDiagDiff` preserves rational matrices. -/
+private lemma offDiagDiff_mem_ratMatrices :
+    ∀ M ∈ ratMatrices E (Unit ⊕ p) (Unit ⊕ p), offDiagDiff M ∈ ratMatrices E Unit p := by
+  rintro _ ⟨M, rfl⟩
+  exact ⟨M.toBlocks₁₂ - M.toBlocks₂₁ᴴ, by ext1; simp [offDiagDiff, toBlocks₁₂, toBlocks₂₁]⟩
+
 /-- The integrand of `A.borderedCentreCoeff B T f g` over `(Unit ⊕ p) × (Unit ⊕ p)` adelic
 matrices. -/
 private noncomputable def borderedCentreIntegrand (A : W.Splitting W₀ Unit) (B : W₀.Splitting W₂ p)
@@ -821,6 +863,19 @@ lemma radicalCentre_comp_fromBlocks
     conjTranspose_conjTranspose, Matrix.mul_neg, Matrix.neg_mul, Matrix.mul_assoc]
   abel
 
+/-- Evaluation of `borderedCentreIntegrand` on a block matrix `fromBlocks z b c N` factors through
+the radical centres of `D` and `A` and the line shift by `b - cᴴ`. -/
+private lemma borderedCentreIntegrand_fromBlocks (T : Matrix p p E) (f : G E s → ℂ) (g : G E s)
+    (z : Matrix Unit Unit (𝔸 E)) (b : Matrix Unit p (𝔸 E)) (c : Matrix p Unit (𝔸 E))
+    (N : Matrix p p (𝔸 E)) :
+    borderedCentreIntegrand A B T f g (fromBlocks z b c N) =
+      stdAddChar E (T.map toAdele * N).trace *
+        f (D.radicalCenter N * (A.symm.lineShift B (b - cᴴ) * (A.radicalCenter z * g))) := by
+  dsimp only [borderedCentreIntegrand]
+  rw [radicalCentre_comp_fromBlocks hD, mul_assoc, mul_assoc]
+  simp only [fromBlocks_map, Matrix.map_zero _ (map_zero toAdele), fromBlocks_multiply,
+    Matrix.zero_mul, zero_add, add_zero, trace_fromBlocks, trace_zero]
+
 /-- For fixed top-left block `z`, taking the quotient mean of `borderedCentreIntegrand A B T f g`
 with top-left block replaced by `z` yields `A.partialMean B D T f (A.radicalCenter z * g)`. -/
 private lemma quotMean_borderedCentreIntegrand_replaceTopLeft {f : G E s → ℂ}
@@ -829,28 +884,6 @@ private lemma quotMean_borderedCentreIntegrand_replaceTopLeft {f : G E s → ℂ
         borderedCentreIntegrand A B T f g (replaceTopLeftBlock (z, M))) =
       A.partialMean B D T f (A.radicalCenter z * g) := by
   have hΦ := isContPeriodic_borderedCentreIntegrand A B hf T g
-  have hΦ_eq (b : Matrix Unit p (𝔸 E)) (c : Matrix p Unit (𝔸 E)) (N : Matrix p p (𝔸 E)) :
-      borderedCentreIntegrand A B T f g (fromBlocks z b c N) =
-        stdAddChar E (T.map toAdele * N).trace *
-          f (D.radicalCenter N * (A.symm.lineShift B (b - cᴴ) * (A.radicalCenter z * g))) := by
-    dsimp only [borderedCentreIntegrand]
-    rw [radicalCentre_comp_fromBlocks hD, mul_assoc, mul_assoc]
-    simp only [fromBlocks_map, Matrix.map_zero _ (map_zero toAdele), fromBlocks_multiply,
-      Matrix.zero_mul, zero_add, add_zero, trace_fromBlocks, trace_zero]
-  let φ₂ : Matrix (Unit ⊕ p) (Unit ⊕ p) (𝔸 E) × Matrix p p (𝔸 E) →+
-      Matrix (Unit ⊕ p) (Unit ⊕ p) (𝔸 E) :=
-    .mk' (fun (M, N) ↦ fromBlocks M.toBlocks₁₁ M.toBlocks₁₂ M.toBlocks₂₁ N)
-      fun _ _ ↦ (fromBlocks_add _ _ _ _ _ _ _ _).symm
-  let π : Matrix (Unit ⊕ p) (Unit ⊕ p) (𝔸 E) →+ Matrix Unit p (𝔸 E) :=
-    .mk' (fun M ↦ M.toBlocks₁₂ - M.toBlocks₂₁ᴴ)
-      fun _ _ ↦ by ext1; simp [toBlocks₁₂, toBlocks₂₁, add_sub_add_comm]
-  obtain ⟨hφ₂, hπ⟩ : Continuous φ₂ ∧ Continuous π := by
-    simp only [φ₂, π, AddMonoidHom.mk'_apply, toBlocks₁₁, toBlocks₁₂, toBlocks₂₁]
-    refine ⟨?_, ?_⟩ <;> fun_prop
-  have hφ₂_rat : ∀ M ∈ ratMatrices E (Unit ⊕ p) (Unit ⊕ p), ∀ N ∈ ratMatrices E p p,
-      φ₂ (M, N) ∈ ratMatrices E (Unit ⊕ p) (Unit ⊕ p) := by
-    rintro _ ⟨M, rfl⟩ _ ⟨N, rfl⟩
-    exact ⟨fromBlocks M.toBlocks₁₁ M.toBlocks₁₂ M.toBlocks₂₁ N, fromBlocks_map _ _ _ _ _⟩
   have hΦz : IsContPeriodic (ratMatrices E (Unit ⊕ p) (Unit ⊕ p)) fun M ↦
       borderedCentreIntegrand A B T f g (replaceTopLeftBlock (z, M)) :=
     ⟨hΦ.1.comp (continuous_replaceTopLeftBlock.comp (continuous_const.prodMk continuous_id)),
@@ -859,24 +892,27 @@ private lemma quotMean_borderedCentreIntegrand_replaceTopLeft {f : G E s → ℂ
           (replaceTopLeftBlock (z, M))
         rwa [← map_add, Prod.mk_add_mk, zero_add] at h⟩
   have hφ₁₂ (M : Matrix (Unit ⊕ p) (Unit ⊕ p) (𝔸 E)) (N : Matrix p p (𝔸 E)) :
-      replaceTopLeftBlock (z, φ₂ (M, N)) = fromBlocks z M.toBlocks₁₂ M.toBlocks₂₁ N := by
+      replaceTopLeftBlock (z, replaceBottomRightBlock (M, N)) =
+        fromBlocks z M.toBlocks₁₂ M.toBlocks₂₁ N := by
     refine Matrix.ext fun i j ↦ ?_
     rcases i with i | i <;> rcases j with j | j <;> rfl
   calc (quotMean (ratMatrices E (Unit ⊕ p) (Unit ⊕ p)) fun M ↦
           borderedCentreIntegrand A B T f g (replaceTopLeftBlock (z, M)))
     _ = quotMean (ratMatrices E (Unit ⊕ p) (Unit ⊕ p)) fun M ↦
           quotMean (ratMatrices E p p) fun N ↦
-            borderedCentreIntegrand A B T f g (replaceTopLeftBlock (z, φ₂ (M, N))) :=
-      (quotMean_quotMean _ hΦz _ φ₂ hφ₂ hφ₂_rat
+            borderedCentreIntegrand A B T f g
+              (replaceTopLeftBlock (z, replaceBottomRightBlock (M, N))) :=
+      (quotMean_quotMean _ hΦz _ replaceBottomRightBlock continuous_replaceBottomRightBlock
+        replaceBottomRightBlock_mem_ratMatrices
         fun M ↦ ⟨(M, M.toBlocks₂₂), M.fromBlocks_toBlocks⟩).symm
     _ = quotMean (ratMatrices E (Unit ⊕ p) (Unit ⊕ p)) fun M ↦
-          D.centerCoeff T f (A.symm.lineShift B (π M) * (A.radicalCenter z * g)) := by
-      simp only [hφ₁₂, hΦ_eq, centerCoeff, π, AddMonoidHom.mk'_apply]
-    _ = A.partialMean B D T f (A.radicalCenter z * g) := by
-      refine quotMean_comp _ π (isContPeriodic_centreCoeff_lineShift (A := A.symm) hD hf _) ?_
-        (fun b ↦ ⟨fromBlocks 0 b 0 0, by simp [π]⟩) hπ
-      rintro _ ⟨M, rfl⟩
-      exact ⟨M.toBlocks₁₂ - M.toBlocks₂₁ᴴ, by ext1; simp [π, toBlocks₁₂, toBlocks₂₁]⟩
+          D.centerCoeff T f (A.symm.lineShift B (offDiagDiff M) * (A.radicalCenter z * g)) := by
+      simp only [hφ₁₂, borderedCentreIntegrand_fromBlocks hD, centerCoeff, offDiagDiff,
+        AddMonoidHom.mk'_apply]
+    _ = A.partialMean B D T f (A.radicalCenter z * g) :=
+      quotMean_comp _ offDiagDiff (isContPeriodic_centreCoeff_lineShift (A := A.symm) hD hf _)
+        offDiagDiff_mem_ratMatrices (fun b ↦ ⟨fromBlocks 0 b 0 0, by simp [offDiagDiff]⟩)
+        continuous_offDiagDiff
 
 /-- Let `A` split one hyperbolic plane off `W` over `W₀`, `B` split `p` planes off `W₀` over `W₂`,
 and `D` split `p` planes off `W` over `W₁`. Let the frame of `D` be the image under `A` of the frame
