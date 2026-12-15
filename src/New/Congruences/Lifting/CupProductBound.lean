@@ -332,9 +332,9 @@ def Pairing.scaledWittPairing (e : ℕ) (z : S.extensionLattice.Ambient) :
       DiagTensor (Rep.of (charRep (ℤ_[p] ⧸ Ideal.span {(p : ℤ_[p]) ^ P.exponent}) χ)) :=
   p ^ e • P.wittPairing (S.wittFst z)
 
-/-- The `1`-cochain on `FrobGroup Γ` attached to lifts `x`, `x'` and correction `y`: at `g` it is
-`B (g • x) (g • S'.wittFst x') - g • (B x (S'.wittFst x') - y) - B x (S'.wittFst (g • x' - x'))`
-minus `y`, where `B = P.scaledWittPairing e`. -/
+/-- The natural cochain `g ↦ B (g • x) (g • S'.wittFst x') - g • B x (S'.wittFst x') -
+B x (S'.wittFst (g • x' - x'))` on `FrobGroup Γ` of the lifts `x` and `x'`, where
+`B = P.scaledWittPairing e`, corrected by the coboundary `g • y - y` of `y`. -/
 def Pairing.correctedCochain (e : ℕ) (x : S.extensionLattice.Ambient)
     (x' : S'.extensionLattice.Ambient)
     (y : DiagTensor (Rep.of (charRep (ℤ_[p] ⧸ Ideal.span {(p : ℤ_[p]) ^ P.exponent}) χ)))
@@ -508,9 +508,9 @@ lemma Pairing.IsScaledCupCoboundary.of_isSafePath {e₁ e₂ e₃ : ℕ} {c : S.
     (h_path : P.IsSafePath e₃ (φ • x) w x (φ • x') w' x') :
     P.IsScaledCupCoboundary e c c' := by
   -- Solve `(φ - 1) y = B w (φ x' - w') + B x (w' - x')` for `B = P.scaledWittPairing e₃` and
-  -- form `P.correctedCochain e₃ x x' y`. The safe moves make `(φ - 1) (f g)` small, so
-  -- `f g ≡ κ g ∈ ℤ/p^m(1)`, and on `k.subgroup` the cup product of `S.cocycleMap c` and
-  -- `p ^ e • S'.cocycleMap c'` is a multiple of the coboundary of `κ`.
+  -- correct the natural cochain by `y` to get `f = P.correctedCochain e₃ x x' y`. The safe moves
+  -- make `(φ - 1) (f g)` small, so `f g ≡ κ g ∈ ℤ/p^m(1)`, and on `k.subgroup` the cup product of
+  -- `S.cocycleMap c` and `p ^ e • S'.cocycleMap c'` is a multiple of the coboundary of `κ`.
   -- By definition, the conclusion is about each topology on `Γ` with `Γ → G_p` an open embedding.
   intro (topΓ : TopologicalSpace Γ) (hj : IsOpenEmbedding Γ.overGp.toGp)
   obtain ⟨r, hr⟩ : p ^ (e₁ + e₂ + e₃) ∣ p ^ e := pow_dvd_pow p he
