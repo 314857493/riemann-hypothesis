@@ -195,13 +195,12 @@ lemma ker_factors_of_points [ValuativeArc V] [IsSeparated B.hom] (ψ : A ⟶ B) 
   have h_pts (o : S →ₐ[V] ℂ) : I ≤ RingHom.ker o := by
     -- The multiples of the point `o` are among the finitely many `ℂ`-points of the kernel.
     have h_fin : IsOfFinAddOrder (specOver.map o ≫ ι) := by
-      refine finite_multiples.mp
-        ((Set.finite_range fun o' : S →ₐ[V] ℂ ↦ specOver.map o' ≫ ι).subset ?_)
+      -- Every `ℂ`-point of `Spec S` comes from a `V`-algebra map `S → ℂ`.
+      have : Finite (specOver V ℂ ⟶ specOver V S) :=
+        Finite.of_surjective _ map_bijective.surjective
+      refine finite_multiples.mp ((Set.finite_range (· ≫ ι)).subset ?_)
       rintro _ ⟨m, rfl⟩
-      obtain ⟨u, hu⟩ := h_ker (m • (specOver.map o ≫ ι)) (by simp [hι, nsmul_comp])
-      -- every `ℂ`-point of `Spec S` comes from a `V`-algebra map `S → ℂ`
-      obtain ⟨o', rfl⟩ := map_bijective.surjective u
-      exact ⟨o', hu⟩
+      exact h_ker (m • (specOver.map o ≫ ι)) (by simp [hι, nsmul_comp])
     exact (hI o.toRingHom).mpr (hr _ h_fin (by simp [hι]))
   have hI_zero : I ≤ RingHom.ker (RingHom.id S) := fun s hs ↦ by
     by_contra hs_ne
