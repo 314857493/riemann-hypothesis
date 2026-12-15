@@ -914,6 +914,70 @@ lemma Variety.hasClassLaws_picClass
     zero_sub] using
     h_cancel f h_sum
 
+omit hc hx h_index in
+/-- The theta law on a base change `T` of `A` along `t : Spec B ⟶ S`. Given regular functions
+`r m` on an open `W` containing `t` that restrict at `η i` to the bicharacters
+`(x i).bicharacter (torsionLift_mem_latticeOver (x i).toPeriodMap s) m` and evaluate at `t` to a
+character `C`, the map `y ↦ ε • y + σ s` on `T` admits a section lift sending each coordinate
+section `X m` to `C m • X (ε • (s + m))`. On `A`, the required identity of transition functions
+reduces by separation to the complex theta points `e i z`, where it follows from the translation
+and sign-scaling laws of the theta coordinates. -/
+private lemma Variety.exists_isSectionLift_thetaLaw
+    {A : Over S} [AddObj A] [ModuleObj (𝓞 E) A] {N : LineBundle A.left D.dualTorsion}
+    (hN : N.IsLinearSystem) {e : ∀ i : κ, V →+ (Over.mk (η i) ⟶ A)}
+    (he_coords : ∀ (i : κ) (z : V),
+      N.IsHomogeneousCoords (e i z).left fun k : D.dualTorsion ↦ (x i).thetaCoord k z)
+    (he_sep : IsSeparatingFamily fun s : κ × V ↦ (e s.1 s.2).left)
+    {σ : D.levelTorsion →ₗ[𝓞 E] (𝟙_ (Over S) ⟶ A)}
+    (hσ : ∀ (l : D.levelTorsion) (i : κ),
+      toUnit (Over.mk (η i)) ≫ σ l = e i ((x i).torsionLift l))
+    {B : Type} [CommRing B] [IsLocalRing B] {t : Spec (CommRingCat.of B) ⟶ S}
+    {T : Over (Spec (CommRingCat.of B))} [AddObj T] [ModuleObj (𝓞 E) T]
+    {q : (Over.map t).obj T ⟶ A} (hq : IsGroupBaseChange t (B := T) q)
+    {W : S.Opens} (hW : LandsIn t W) (ε : ℤˣ) (s : D.dualTorsion)
+    {r : D.dualTorsion → PointFn S} (hr : ∀ m : D.dualTorsion, IsRegularOn (r m) W)
+    (hr_val : ∀ (m : D.dualTorsion) (i : κ), LandsIn (η i) W →
+      r m (.of ℂ) (η i) =
+        (x i).bicharacter (torsionLift_mem_latticeOver (x i).toPeriodMap s) m)
+    (C : AddChar D.dualTorsion B) (hC : ∀ m : D.dualTorsion, C m = r m (.of B) t) :
+    ∃ Φ : Module.End B ((N.pull (Y := T.left) q.left).H0 B),
+      IsSectionLift (N.pull (Y := T.left) q.left) (N.pull (Y := T.left) q.left)
+        (((ε : ℤ) • 𝟙 T) ≫
+          translation (hq.pullSection (σ ⟨s, D.dualTorsion_le_levelTorsion s.property⟩))).left
+          Φ ∧
+      ∀ m : D.dualTorsion,
+        Φ (coordSection (hN.pull (Y := T.left) q.left) m) =
+          C m • coordSection (hN.pull (Y := T.left) q.left) ((ε : ℤ) • (s + m)) := by
+  refine exists_isSectionLift_coordSection _ _ fun l m _ y hl hm ↦
+    ⟨⟨(ε : ℤ) • l - s, ?_⟩, fun k ↦ ?_⟩
+  · simp only [↓H0_smul, coordSection, add_sub_cancel, smul_smul,
+      Int.units_coe_mul_self, one_smul, pull_transition, PointFn.pull, landsIn_preimage.1 hl,
+      N.transition_self, mul_one, AddChar.val_isUnit, IsUnit.map]
+  -- The map `y ↦ ε y + σ s` of `T` is the base change of `(ε • 𝟙 A) ≫ tr`.
+  let s' : D.levelTorsion := ⟨s, D.dualTorsion_le_levelTorsion s.property⟩
+  let tr : A ⟶ A := translation (σ s')
+  have h_comm : ((ε : ℤ) • 𝟙 T).left ≫ (translation (hq.pullSection (σ s'))).left ≫ q.left =
+      q.left ≫ ((ε : ℤ) • 𝟙 A).left ≫ tr.left := by
+    simpa [tr, ← hq.translation_comp, Int.cast_smul_eq_zsmul] using
+      hq.smul_id_comp (ε : ℤ) =≫ tr.left
+  have h_reg (m : D.dualTorsion) : (PointFn.pull A.hom (r m) *
+      N.transition l ((ε : ℤ) • (s + m))).IsRegularOn (A.hom ⁻¹ᵁ W ⊓ N.opens l) :=
+    ((hr m).pull A.hom).mul (hN.isRegularOn_transition l _)
+  -- The sign `ε` acts on theta functions up to a constant `ρ i`.
+  choose ρ h_neg using fun i ↦ (x i).exists_thetaCoord_sign_smul ε
+  -- The law on `A`: at theta points it is `thetaCoord_add_torsionLift` and `h_neg`.
+  have h_law : (PointFn.pull A.hom (r k) * N.transition l ((ε : ℤ) • (s + k))) _ (y ≫ q.left) =
+      (PointFn.pull A.hom (r m) * N.transition l ((ε : ℤ) • (s + m)) *
+        PointFn.pull (((ε : ℤ) • 𝟙 A) ≫ tr).left (N.transition m k)) _ (y ≫ q.left) := by
+    refine he_sep.pointFn_ext ((h_reg k).mono inf_le_left) ((h_reg m).mul
+      ((hN.isRegularOn_transition m k).pull (((ε : ℤ) • 𝟙 A) ≫ tr).left)) ?_ _ _ ?_
+    · simp +contextual [hr_val, he_coords .., thetaCoord_add_torsionLift, h_neg, ← comp_left,
+        field, tr, s', hσ, ← map_zsmul, ← map_add, comp_add, AddGrpObj.comp_zsmul]
+    · simpa [tr, ← h_comm, LandsIn.comp, hW] using! ⟨hl, hm⟩
+  -- `using!`: the coordinate sections of the pull-back of `N` are its transitions only up to
+  -- unfolding `coordSection`.
+  simpa [↓H0_smul, ← hr _ _ _ hW, hC, tr, ← h_comm] using! h_law
+
 /-- The theta law on base changes to local rings. Assume the following: the linear systems `c ω` on
 `S` have, at the separating complex points `η i`, the theta coordinates of `x i` at lifts of `ω`;
 they satisfy `h_index`; and `#D.dualTorsion` is a unit in `R`. Also `N` embeds the `𝓞 E`-group `A`
@@ -957,35 +1021,8 @@ lemma Variety.exists_isThetaStructure
   -- Lagrangian, the order of `D.dualTorsion` is a unit, and the vanishing sums off the Lagrangian.
   refine ⟨C, fun s m ↦ ?_, fun ε s ↦ ?_, fun s hs ↦ ?_, ?_, fun s hs ↦ ?_⟩
   · exact h_ext (hr s _) (hr m s) (by simp +contextual [hr_val, bicharacter_neg_eq_swap])
-  · refine exists_isSectionLift_coordSection _ _ fun l m _ y hl hm ↦
-      ⟨⟨(ε : ℤ) • l - s, ?_⟩, fun k ↦ ?_⟩
-    · simp only [↓H0_smul, map_obj_left, coordSection, add_sub_cancel, smul_smul,
-        Int.units_coe_mul_self, one_smul, pull_transition, PointFn.pull, landsIn_preimage.1 hl,
-        N.transition_self, mul_one, AddChar.val_isUnit, IsUnit.map]
-    -- The map `y ↦ ε y + σ s` of `T` is the base change of `(ε • 𝟙 A) ≫ tr`.
-    let s' : D.levelTorsion := ⟨s, D.dualTorsion_le_levelTorsion s.property⟩
-    let tr : A ⟶ A := translation (σ s')
-    have h_comm : ((ε : ℤ) • 𝟙 T).left ≫ (translation (hq.pullSection (σ s'))).left ≫ q.left =
-        q.left ≫ ((ε : ℤ) • 𝟙 A).left ≫ tr.left := by
-      simpa [tr, ← hq.translation_comp, Int.cast_smul_eq_zsmul] using
-        hq.smul_id_comp (ε : ℤ) =≫ tr.left
-    have h_reg (m : D.dualTorsion) : (PointFn.pull A.hom (r s m) *
-        N.transition l ((ε : ℤ) • (s + m))).IsRegularOn (A.hom ⁻¹ᵁ W ⊓ N.opens l) :=
-      ((hr s m).pull A.hom).mul (hN.isLinearSystem.isRegularOn_transition l _)
-    -- The sign `ε` acts on theta functions up to a constant `ρ i`.
-    choose ρ h_neg using fun i ↦ (x i).exists_thetaCoord_sign_smul ε
-    -- The law on `A`: at theta points it is `thetaCoord_add_torsionLift` and `h_neg`.
-    have h_law : (PointFn.pull A.hom (r s k) * N.transition l ((ε : ℤ) • (s + k))) _ (y ≫ q.left) =
-        (PointFn.pull A.hom (r s m) * N.transition l ((ε : ℤ) • (s + m)) *
-          PointFn.pull (((ε : ℤ) • 𝟙 A) ≫ tr).left (N.transition m k)) _ (y ≫ q.left) := by
-      refine he_sep.pointFn_ext ((h_reg k).mono inf_le_left) ((h_reg m).mul
-        ((hN.isLinearSystem.isRegularOn_transition m k).pull (((ε : ℤ) • 𝟙 A) ≫ tr).left)) ?_ _ _ ?_
-      · simp +contextual [hr_val, he_coords .., thetaCoord_add_torsionLift, h_neg, ← comp_left,
-          field, tr, s', hσ, ← map_zsmul, ← map_add, comp_add, AddGrpObj.comp_zsmul]
-      · simpa [tr, ← h_comm, LandsIn.comp, hW] using! ⟨hl, hm⟩
-    -- `using!`: the coordinate sections of the pull-back of `N` are its transitions only up to
-    -- unfolding `coordSection`.
-    simpa [↓H0_smul, ← hr _ _ _ _ hW, C, tr, ← h_comm] using! h_law
+  · exact exists_isSectionLift_thetaLaw hN.isLinearSystem he_coords he_sep hσ hq hW ε s (hr s)
+      (hr_val s) (C s) fun _ ↦ rfl
   · -- On the Lagrangian the two sections have the same transitions: checked at the points `e i z`.
     exact H0_ext fun _ _ B' u hu ↦ he_sep.pointFn_ext
       (hN.isLinearSystem.isRegularOn_transition _ _) (hN.isLinearSystem.isRegularOn_transition _ _)
