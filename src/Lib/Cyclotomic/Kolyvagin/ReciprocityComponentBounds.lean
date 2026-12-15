@@ -3,6 +3,7 @@ module
 import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.RingTheory.ZMod.Torsion
 import TauCeti.NumberTheory.Padics.PrimitiveRootModEq
+public import Lib.Cyclotomic.Kolyvagin.DerivativeCocycles
 public import Lib.Cyclotomic.Stickelberger
 public import Lib.Cyclotomic.Voronoi
 import Lib.Adelic.Adeles.LocalFactors
@@ -12,7 +13,6 @@ import Lib.ClassField.Global.ArtinReciprocity
 import Lib.ClassField.Global.Chebotarev
 import Lib.ClassField.Global.ExistenceTheorem
 import Lib.ClassField.GreenbergWiles.SelmerLevels
-import Lib.Cyclotomic.Kolyvagin.DerivativeCocycles
 import Lib.General.NumberTheory.CoefficientRings
 import Lib.PadicComparison.Descent.TestCategory
 
@@ -710,16 +710,15 @@ of `floorDiff a (u / (N lⁿ)) u ^ e ψ(u)` over the units `u` modulo `N lⁿ` r
 `u ↦ -u` changes the sign of `u ^ e ψ(u)`. -/
 private lemma sum_floorDiff_eq_two_mul_sum_div (h_odd : ∀ y : ZMod N, -((-1) ^ e * ψ y) = ψ (-y))
     (a n : ℕ) :
-    ((∑ u : (ZMod (N * l ^ n))ˣ, floorDiff a (ofZMod (N * l ^ n) u.val) *
-        (u.val.val ^ e * ψ u.val.val) : O) : QuotSpan (l ^ n : O)) =
+    (↑(twistedCharSum (N * l ^ n) e ψ (floorDiff a)) : QuotSpan (l ^ n : O)) =
       2 * ((∑ u : (ZMod (N * l ^ n))ˣ,
         (a * u.val.val / (N * l ^ n) : ℕ) * (u.val.val ^ e * ψ u.val.val) : O) :
           QuotSpan (l ^ n : O)) := by
   have h_nil : (l : QuotSpan (l ^ n : O)) ^ n = 0 := mk_singleton_self _
   have h_char : ringChar (QuotSpan (l ^ n : O)) ∣ N * l ^ n :=
     ringChar.dvd (by simp [h_nil])
-  simp only [floorDiff, ↓← map_neg, ofZMod_apply, QZ.fracRep_mk, mul_div, mod_eq_of_lt, val_lt,
-    Int.fract_div_natCast_eq_div_natCast_mod]
+  simp only [twistedCharSum, floorDiff, ↓← map_neg, ofZMod_apply, QZ.fracRep_mk, mul_div,
+    mod_eq_of_lt, val_lt, Int.fract_div_natCast_eq_div_natCast_mod]
   norm_cast
   simp only [Int.cast_subNatNat, sub_mul, sum_sub_distrib, map_sub, map_sum, map_mul, map_natCast,
     two_mul]
@@ -770,9 +769,8 @@ conjugation `cmConj` is `-1`), let `e ≠ 0`, and let `a ≡ 1 mod N` be prime t
 lemma sum_floorDiff_dvd (h : IsStickelbergerBound N e X)
     (hc : cyclotomicPowDirichlet l e ψ cmConj = -1)
     (he_ne_zero : e ≠ 0) (n : ℕ) {a : ℕ} (ha : a ≡ 1 [MOD N]) (hla : l.Coprime a) :
-    ((∑ x : (ZMod (N * l ^ n))ˣ, floorDiff a (ofZMod (N * l ^ n) x) *
-        ((x : ZMod (N * l ^ n)).val ^ e * ψ (x : ZMod (N * l ^ n)).val) : O) :
-      QuotSpan (l ^ n : O)) ∣ ((a ^ (e + 1) - 1) * X : O) := by
+    (↑(twistedCharSum (N * l ^ n) e ψ (floorDiff a)) : QuotSpan (l ^ n : O)) ∣
+      ((a ^ (e + 1) - 1) * X : O) := by
   -- `cmConj` inverts roots of unity, so `hc` says that `(-1) ^ e * ψ (-1) = -1`.
   have h_odd (y : ZMod N) : -((-1) ^ e * ψ y) = ψ (-y) := by
     have h_mul :
@@ -789,8 +787,8 @@ lemma sum_floorDiff_dvd (h : IsStickelbergerBound N e X)
   -- `U` is the Stickelberger sum over the units modulo `N lⁿ⁺¹`.
   let U : O := ∑ u : (ZMod (N * l ^ (n + 1)))ˣ,
     ↑(a * u.val.val / (N * l ^ (n + 1))) * (u.val.val ^ e * ψ u.val.val)
-  have h_twice : ((∑ u : (ZMod (N * l ^ (n + 1)))ˣ, floorDiff a (ofZMod _ u.val) *
-      (u.val.val ^ e * ψ u.val.val) : O) : QuotSpan (l ^ (n + 1) : O)) = 2 * U :=
+  have h_twice : (↑(twistedCharSum (N * l ^ (n + 1)) e ψ (floorDiff a)) :
+      QuotSpan (l ^ (n + 1) : O)) = 2 * U :=
     sum_floorDiff_eq_two_mul_sum_div h_odd a (n + 1)
   have hψ_odd : ψ (-1) = -(-1) ^ e := by simp [← h_odd]
   obtain ⟨w, x, y, h_euler⟩ := exists_euler_mul_eq_sum_units_add h hψ_odd he_ne_zero n ha hla
@@ -816,9 +814,8 @@ private lemma sum_floorDiff_mul_eq_zero {a : ℕ} (hla : l.Coprime a) (ha : a �
     {p : Primes} (hp : p ≡ 1 [MOD N * l ^ ν]) {B : ClosurePlace}
     (hB : B.valuation (p : Ω) < 1) {σ : Gal(Ω/ℚ)} (hσ : IsFrob B p σ)
     {z : Gal(Ω/ℚ) → QuotSpan (l ^ ν : O)} (hz : z ∈ component l e ψ ν) :
-    ((∑ u : (ZMod (N * l ^ ν))ˣ, floorDiff a (ofZMod (N * l ^ ν) u) *
-        ((u : ZMod (N * l ^ ν)).val ^ e * ψ (u : ZMod (N * l ^ ν)).val) : O) :
-      QuotSpan (l ^ ν : O)) * (2 * ((a : QuotSpan (l ^ ν : O)) ^ e - 1) * z σ) = 0 := by
+    (↑(twistedCharSum (N * l ^ ν) e ψ (floorDiff a)) : QuotSpan (l ^ ν : O)) *
+      (2 * ((a : QuotSpan (l ^ ν : O)) ^ e - 1) * z σ) = 0 := by
   -- The Jacobi sum `J (1 / (N l ^ ν))` is a unit off `p`, and its conjugates have the orders
   -- `μ u = floorDiff a (u / (N l ^ ν))` at `B`.
   obtain ⟨J, hJ⟩ := exists_isJacobiFamily hB a
@@ -882,10 +879,8 @@ lemma nsmul_component_eq_zero (h_bound : IsStickelbergerBound N e X)
   obtain ⟨b, hX⟩ : ∃ b : ℕ, X = (a ^ e - 1) * (a ^ (e + 1) - 1) * b := h_dvd
   -- In `O / l ^ ν`, the Stickelberger sum `t` divides `(a ^ (e + 1) - 1) X` with quotient `k`, and
   -- `X = (a ^ e - 1) (a ^ (e + 1) - 1) b`; so `k b` times Artin's law gives `2 X² z σ = 0`.
-  set t : QuotSpan (l ^ ν : O) := ((∑ u : (ZMod (N * l ^ ν))ˣ,
-      floorDiff a (ofZMod (N * l ^ ν) u) *
-        ((u : ZMod (N * l ^ ν)).val ^ e * ψ (u : ZMod (N * l ^ ν)).val) : O) :
-      QuotSpan (l ^ ν : O)) with ht
+  set t : QuotSpan (l ^ ν : O) :=
+    (↑(twistedCharSum (N * l ^ ν) e ψ (floorDiff a)) : QuotSpan (l ^ ν : O)) with ht
   obtain ⟨k, hk⟩ : t ∣ ((a : QuotSpan (l ^ ν : O)) ^ (e + 1) - 1) * X := by
     simpa [ht] using sum_floorDiff_dvd h_bound hc he_ne_zero ν ha hla
   have h_law_t : t * (2 * ((a : QuotSpan (l ^ ν : O)) ^ e - 1) * z σ) = 0 :=
@@ -1304,9 +1299,7 @@ lemma exists_detecting_points_component (h_bound : IsStickelbergerBound N e X)
   have h_inertia (ι : Gal(Ω/ℚ)) (hι : ι ∈ inertiaGroup Gal(Ω/ℚ) B) : κ ∅ ι = 0 :=
     apply_eq_zero_of_mem_inertiaGroup h_κ_mem hp_split hB hι
   -- So the Stickelberger sum is `0` modulo `l ^ m`, and `l ^ m ∣ X`.
-  have h_sum_zero : ((∑ u : (ZMod (N * l ^ m))ˣ, floorDiff a (ofZMod (N * l ^ m) u) *
-      ((u : ZMod (N * l ^ m)).val ^ e * ψ (u : ZMod (N * l ^ m)).val) : O) :
-        QuotSpan (l ^ m : O)) = 0 :=
+  have h_sum_zero : (↑(twistedCharSum (N * l ^ m) e ψ (floorDiff a)) : QuotSpan (l ^ m : O)) = 0 :=
     hγ_unit.smul_eq_zero.1 (h_value h_inertia)
   have h_dvd_mul : (l ^ m : O) ∣ (a ^ (e + 1) - 1) * X := by
     obtain ⟨c, h_eq⟩ := sum_floorDiff_dvd h_bound hc he_ne_zero m ha hla
