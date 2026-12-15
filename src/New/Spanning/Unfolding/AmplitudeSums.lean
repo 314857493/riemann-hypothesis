@@ -303,8 +303,9 @@ lemma le_scaledBesselLengthProd_mul {γ : S.G E} {y : InfinitePlace E → 𝔰.G
     have h_size : S.b ≤ scaledBesselLength (z v) S.b :=
       le_scaledBesselLength two_le_b ((S.besselSystem v).isCutPair.lt_besselLength_of_ne _ h_cut)
     exact hz (h_size.trans (scaledBesselLength_le_scaledBesselLengthProd z v))
-  have h_one_y := one_le_scaledBesselLengthProd (S := S) y
-  have h_one_z := one_le_scaledBesselLengthProd (S := S) ((S.ratToInf γ)⁻¹ * y)
+  have h_one_y : 1 ≤ S.scaledBesselLengthProd y := one_le_scaledBesselLengthProd y
+  have h_one_z : 1 ≤ S.scaledBesselLengthProd ((S.ratToInf γ)⁻¹ * y) :=
+    one_le_scaledBesselLengthProd _
   have h_left : ∀ v,
       (S.besselSystem v).besselFn .cut (y v) = (S.besselSystem v).besselFn .full (y v) :=
     h_eq y fun h ↦ h_near (h.trans (le_mul_of_one_le_right (zero_le_one.trans h_one_y) h_one_z))
