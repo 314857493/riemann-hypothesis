@@ -283,28 +283,14 @@ their orthogonal complement, and `card n = card m + 2 d + 1`. Every `y` in the u
 lemma exists_inducedHom_eq (y : USign η) :
     ∃ g : positionGroup ε v, hP.inducedHom g = y ∧
       (g : Matrix n n ℂ) - 1 = i₀ * ((y : Matrix m m ℂ) - 1) * formAdjoint ε η i₀ := by
-  -- Extend `y` by the identity on the complement; the adjoint is the extension of `y⁻¹`.
-  let A (z : USign η) : Matrix n n ℂ := 1 - i₀ * (1 - (z : Matrix m m ℂ)) * formAdjoint ε η i₀
-  have h_cancel (M : Matrix m n ℂ) : formAdjoint ε η i₀ * (i₀ * M) = M := by
-    simp [← Matrix.mul_assoc, hP.formAdjoint_mul_self]
-  have h_sub : A y - 1 = i₀ * ((y : Matrix m m ℂ) - 1) * formAdjoint ε η i₀ := by
-    simp [A, Matrix.mul_sub, Matrix.sub_mul]
-  have h_adj : formAdjoint ε ε (A y) = A y⁻¹ := by
-    simp [A, formAdjoint_sub, formAdjoint_mul (η := η), formAdjoint_formAdjoint, formAdjoint_val,
-      formAdjoint_one, Matrix.mul_assoc]
-  have h_unitary : formAdjoint ε ε (A y) * A y = 1 := by
-    have h_inv (M : Matrix m n ℂ) : (↑y⁻¹ : Matrix m m ℂ) * ((y : Matrix m m ℂ) * M) = M := by
-      simp [← Matrix.mul_assoc]
-    rw [h_adj]
-    simp only [A, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_assoc, h_cancel, h_inv, Matrix.one_mul,
-      Matrix.mul_one]
-    abel
-  have h_lowers : LowersFlag d v (A y - 1) 0 :=
-    ⟨0, by simp, by simp [h_sub, Matrix.mul_assoc, hP.formAdjoint_mul_vec], by simp⟩
-  have h_induced : formAdjoint ε η i₀ * A y * i₀ = (y : Matrix m m ℂ) := by
-    simp [A, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_assoc, hP.formAdjoint_mul_self, h_cancel]
-  exact ⟨⟨U.of IsHermitianInvolution.isUnit (A y) (isometry_of_formAdjoint_mul_self h_unitary), 0,
-    h_lowers⟩, Subtype.ext (Units.ext h_induced), h_sub⟩
+  obtain ⟨g, hg⟩ := exists_unitary_sub_one_eq_of_isometry hP.formAdjoint_mul_self
+    (u := (y : Matrix m m ℂ)) (by rw [formAdjoint_val]; simp)
+  have h_lowers : LowersFlag d v ((g : Matrix n n ℂ) - 1) 0 :=
+    ⟨0, by simp, by simp [hg, Matrix.mul_assoc, hP.formAdjoint_mul_vec], by simp⟩
+  -- `g` acts by `y` on the image of `i₀`.
+  have h_on : ((g : Matrix n n ℂ) - 1) * i₀ = i₀ * ((y : Matrix m m ℂ) - 1) := by
+    simp [hg, Matrix.mul_assoc, hP.formAdjoint_mul_self]
+  exact ⟨⟨g, 0, h_lowers⟩, hP.inducedHom_eq ⟨0, by simpa using h_on⟩, hg⟩
 
 end IsPosition
 
