@@ -157,14 +157,17 @@ lemma constantRows_mul_transpose_eq_mul_fromBlocks (i : D.RowChoice)
         (fromBlocks 1 0 0 ((fromBlocks 1 0 0 (fromBlocks B 0 0 A)).map (Φ τ)))ᵀ := by
   funext τ k
   obtain k | k := k
-  · -- The inclusion selects columns in the identity blocks.
+  · -- A row that is a standard basis vector, in a block where the matrix is the identity.
+    -- The inclusion selects columns in the identity blocks.
     simp only [constantRows, elim_inl]
-    erw [← Matrix.transpose_mul, mul_inclMatrix]
+    refine .trans ?_ (Matrix.transpose_mul _ _)
+    rw [mul_inclMatrix]
     ext x z
     simp only [transpose_apply, inclMatrix, submatrix_apply, id_eq]
     split_ifs with h <;> obtain z | z | z | z := z <;> simp [Matrix.one_apply, h]
   · -- A row of τ(Y), supported on the block of B.
     ext x z
+    -- Write the entry of the product on the right as a sum.
     refine .trans ?_ Matrix.mul_apply.symm
     obtain z | z | z | z := z <;> simp only [constantRows, Matrix.map_mul, elim_inr,
       fromCols_apply_inl, fromCols_apply_inr, Matrix.zero_apply, transpose_apply, sum_sum_type,
