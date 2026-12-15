@@ -326,7 +326,7 @@ lemma eventually_descentPairing_eq_zero_of_hasIntegralBlockRatio
   -- of `1_C` has `B(Ψ₁, y) = B(1_C, y)` and is a multiple of `Ψ₀`, and `B(Ψ₀, y) = 0`.
   obtain ⟨A, hA_on, hA⟩ : ∃ A ∈ supportedOn r O.places, ∀ j,
       A.atPlace (O.placeAt j) = (GeneralLinearGroup.mk'' _ (hz j).isUnit_det)⁻¹ :=
-    exists_atPlace_eq _
+    exists_atPlace_eq (w := O.placeAt) _
   have h_one : O.translatedBlockFn A z = 1 :=
     translatedBlockFn_eq_one_of_hasIntegralBlockRatio hz fun j ↦ by simp [hA j]
   filter_upwards [IsSchwartzBruhat.eventually_const (S := O.places) (O.translatedBlockFn A) z]
@@ -483,7 +483,7 @@ private lemma exists_stdLevel_rowShear
   have h_unit : IsUnit (rowShear O.incl v l).det :=
     (isUnit_map_iff (residue _) _).1 (h_det.trans_ne s.det_ne_zero).isUnit
   let τ : ∀ i, GL n (LocInt (O.placeAt i)) := Pi.mulSingle j (.mk'' (rowShear O.incl v l) h_unit)
-  obtain ⟨h, h_at⟩ := exists_stdLevel_atPlace_eq τ
+  obtain ⟨h, -, h_at⟩ := exists_stdLevel_atPlace_eq (w := O.placeAt) τ
   refine ⟨v, h, hs, ?_, fun i hi ↦ ?_, ?_, fun i hi ↦ ?_⟩
   · simp [h_at j, τ]
   · simp [h_at i, τ, hi]
