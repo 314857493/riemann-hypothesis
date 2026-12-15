@@ -401,11 +401,17 @@ private noncomputable def dualOfIntegral (n : ℕ) (ξ : E) : AddSubgroup (Fin n
     ⟨0, by simp [xiForm]⟩
     (by simp +contextual [← sub_eq_add_neg, xiForm, mul_sub, AddChar.map_sub_eq_div])
 
+/-- The image in `AdelicTorsion E (Fin n)` of the dual `dualOfIntegral n ξ` of the integral
+vectors for the pairing `ψf (ξ zᴴ x)`. -/
+private noncomputable abbrev dualTorsionOfIntegral (n : ℕ) (ξ : E) :
+    AddSubgroup (AdelicTorsion E (Fin n)) :=
+  (dualOfIntegral n ξ).map torsionClass.toAddMonoidHom
+
 /-- Let `m` lie in the different of `E` with `m ξ = s c - 1`. Then `(s c - 1) r ^ 2` kills the image
 in `AdelicTorsion E (Fin n)` of the dual of the integral vectors for `ψf (r ^ 2 ξ zᴴ x)`. -/
 private lemma map_dualOfIntegral_le_torsionBySet {n s r : ℕ} {ξ : E} {c m : 𝓞 E}
     (hm : m ∈ differentIdeal ℤ (𝓞 E)) (hmξ : algebraMap (𝓞 E) E (s * c - 1) = m • ξ) :
-    (dualOfIntegral n ((r : E) ^ 2 * ξ)).map torsionClass.toAddMonoidHom ≤
+    dualTorsionOfIntegral n ((r : E) ^ 2 * ξ) ≤
       (Submodule.torsionBySet (𝓞 E) (AdelicTorsion E (Fin n))
         (span {(s * c - 1) * (r : 𝓞 E) ^ 2})).toAddSubgroup := by
   rintro _ ⟨x, hx, rfl⟩
@@ -546,18 +552,16 @@ private lemma exists_isSafeGoodPEL_of_dualTorsion (n : ℕ) {d : ℕ} {E : Type}
     (hξ_int : ∀ u ∈ Ô E, ψf E (u * algebraMap E (𝔸f E) ξ) = 1) {Λ : AddSubgroup (Fin n → 𝔸f E)}
     (hΛ_tors : {x : Fin n → 𝔸f E | torsionClass (r • x) = 0} ⊆ (Λ : Set (Fin n → 𝔸f E)))
     (hΛ : ∀ x : Fin n → 𝔸f E, x ∈ Λ ↔ ∀ y ∈ Λ, ψf E (xiForm (r ^ 2 * ξ) x y) = 1)
-    (h_odd : Odd (Nat.card ((dualOfIntegral n (r ^ 2 * ξ)).map torsionClass.toAddMonoidHom)))
-    (hj : IsCutDegree ((dualOfIntegral n (r ^ 2 * ξ)).map torsionClass.toAddMonoidHom) j r
-      (thetaRanks ((dualOfIntegral n (r ^ 2 * ξ)).map torsionClass.toAddMonoidHom) r))
+    (h_odd : Odd (Nat.card (dualTorsionOfIntegral n (r ^ 2 * ξ))))
+    (hj : IsCutDegree (dualTorsionOfIntegral n (r ^ 2 * ξ)) j r
+      (thetaRanks (dualTorsionOfIntegral n (r ^ 2 * ξ)) r))
     (h_pad_one : HasPadding E r 1)
     (h_pad_beta : HasPadding E r (algebraMap (𝓞 (QuadField d)) (𝓞 E) (betaK d)))
     {𝔑 : 𝓞 E} (h𝔑 : 𝔑 ≠ 0)
-    (hN : ((r ^ j.succ * Nat.card
-      ((dualOfIntegral n (r ^ 2 * ξ)).map torsionClass.toAddMonoidHom) : ℕ) : 𝓞 E) ∣ 𝔑) :
+    (hN : ((r ^ j.succ * Nat.card (dualTorsionOfIntegral n (r ^ 2 * ξ)) : ℕ) : 𝓞 E) ∣ 𝔑) :
     ∃ D : PEL E, IsSafeGoodPEL d n 𝔑 D := by
   let β : 𝓞 E := algebraMap (𝓞 (QuadField d)) (𝓞 E) (betaK d)
-  let T₀ : AddSubgroup (Fin n → 𝔸f E) := dualOfIntegral n (r ^ 2 * ξ)
-  let T : AddSubgroup (AdelicTorsion E (Fin n)) := T₀.map torsionClass.toAddMonoidHom
+  let T : AddSubgroup (AdelicTorsion E (Fin n)) := dualTorsionOfIntegral n (r ^ 2 * ξ)
   have h_tors {x : Fin n → 𝔸f E} (hx : torsionClass x = 0) : torsionClass (r • x) = 0 := by
     rw [map_nsmul, hx, smul_zero]
   let D : PEL E :=
@@ -568,7 +572,7 @@ private lemma exists_isSafeGoodPEL_of_dualTorsion (n : ℕ) {d : ℕ} {E : Type}
       three_le_paddedNorm := hr
       isCutDegree := hj
       mem_torsionBy_level := fun _ hl _ ↦ mem_torsionBy_of_pow_smul_mem hl.step hN
-      mem_dualTorsion := torsionClass_mem_map_iff T₀ fun x hx z hz ↦
+      mem_dualTorsion := torsionClass_mem_map_iff (dualOfIntegral n (r ^ 2 * ξ)) fun x hx z hz ↦
         ψf_xiForm_eq_one_of_torsionClass_eq_zero hξ_int (h_tors hx) (h_tors hz)
       mem_lagrangian := by
         simpa only [torsionClass_mem_map_iff Λ fun x hx ↦ hΛ_tors (h_tors hx)] using hΛ
@@ -611,9 +615,8 @@ private lemma exists_forall_dvd_exists_isSafeGoodPEL (n : ℕ) {d : ℕ} {E : Ty
     exists_star_eq_neg_and_im_pos (E := E) (s := s) (by omega)
   -- The `r`-torsion is isotropic for the pairing `ψf (r ^ 2 ξ yᴴ x)`, and lies in a Lagrangian `Λ`.
   obtain ⟨Λ, hΛ_tors, hΛ⟩ := exists_lagrangian_xiForm (n := n) (r := r) hξ_star hξ_int
-  -- `T` is the image of the dual `T₀` of the integral vectors.
-  let T₀ : AddSubgroup (Fin n → 𝔸f E) := dualOfIntegral n (r ^ 2 * ξ)
-  let T : AddSubgroup (AdelicTorsion E (Fin n)) := T₀.map torsionClass.toAddMonoidHom
+  -- `T` is the image of the dual of the integral vectors.
+  let T : AddSubgroup (AdelicTorsion E (Fin n)) := dualTorsionOfIntegral n (r ^ 2 * ξ)
   -- The integer `(s c - 1) r ^ 2` kills `T`, as `m ξ = s c - 1` with `m` in the different.
   have hT_le : T ≤ (Submodule.torsionBySet (𝓞 E) (AdelicTorsion E (Fin n))
       (span {(s * c - 1) * (r : 𝓞 E) ^ 2})).toAddSubgroup :=
