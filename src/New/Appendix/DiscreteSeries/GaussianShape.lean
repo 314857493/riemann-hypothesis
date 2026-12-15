@@ -295,12 +295,6 @@ lemma exists_weightMinors_neg_paramAddRho_eq_cexp (hl : l.HasGap h) (g : USign �
     weightMinors_neg_paramAddRho_eq_cexp h_range (h_det k) hr_eq,
     norm_weightMinors_remainder_le h_range hg hZ_le hr_le⟩
 
-/-- The squared modulus `k ↦ ‖weightMinors μ k‖ ^ 2` is integrable on the compact group
-`maxCompactU ε`. -/
-private lemma integrable_norm_weightMinors_sq (μ : n → ℤ) :
-    Integrable (fun k : maxCompactU ε ↦ ‖weightMinors μ k‖ ^ 2) (haarK ε) :=
-  integrable_of_compactSpace (by fun_prop (disch := simp [GeneralLinearGroup.det_ne_zero]))
-
 /-- The integrand of `l.flenstedJensen 1 y` at `k ∈ maxCompactU ε`. -/
 private noncomputable abbrev flenstedJensenIntegrand (l : HCParam ε) (y : Matrix n n ℂ)
     (k : maxCompactU ε) : ℂ :=
