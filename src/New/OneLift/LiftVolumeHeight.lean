@@ -668,14 +668,14 @@ private lemma IsComparisonOperator.norm_padic_det_mul_liftCompression_le_one
     (ϑ : D.Twist) (ι : PrimePadicIso) (hι : (ι.prime : ℕ).Coprime ϑ.normQ)
     {Λ : End ℂ (D.goodLift ϑ j).range}
     (hΛ_integral :
-      ∀ y ∈ integralForms ⟨(algebraMap (PadicAlgCl ι.prime) ℂ_[ι.prime]).comp ι.iso.toRingHom⟩,
+      ∀ y ∈ integralForms (PadicPlace.ofIso ι.iso),
         (D.descentPair ϑ j).IsOrthogonalToFalseLifts D.e₀ (D.goodLift ϑ j).rangeᗮ y →
           (Λ ((D.goodLift ϑ j).range.orthogonalProjectionOnto y) : (D.descentPair ϑ j).FormV) ∈
-            integralForms ⟨(algebraMap (PadicAlgCl ι.prime) ℂ_[ι.prime]).comp ι.iso.toRingHom⟩) :
+            integralForms (PadicPlace.ofIso ι.iso)) :
     ‖ι.iso (Λ * liftCompression U ϑ).det‖ ≤ 1 := by
   rw [← one_pow (finrank ℂ (D.goodLift ϑ j).range)]
   refine norm_map_det_le_pow ι.iso.toRingHom _ fun α z hz ↦ ?_
-  let ιp : PadicPlace ι.prime := ⟨(algebraMap _ ℂ_[ι.prime]).comp ι.iso.toRingHom⟩
+  let ιp : PadicPlace ι.prime := PadicPlace.ofIso ι.iso
   obtain ⟨c, -, h_int, h_least⟩ : ∃ c : ℂ, c ≠ 0 ∧ c • z.val ∈ integralForms ιp ∧
       ∀ μ : ℂ, μ • c • z.val ∈ integralForms ιp → ‖ιp.ιₚ μ‖ ≤ 1 :=
     DescentPair.exists_smul_mem_integralForms_maximal (Subtype.coe_ne_coe.2 hz.2) ιp
