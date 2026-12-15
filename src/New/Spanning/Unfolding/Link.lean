@@ -674,6 +674,16 @@ lemma linkIsometry_linkSource {γ : S.G E} {p : 𝔰.MiddleIndex ⊕ 𝔰.Middle
   rw [← linkSourceEquiv_apply γ ⟨p, hp⟩, ← linkTargetEquiv_apply γ ⟨p, hp⟩, linkIsometry,
     LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply]
 
+/-- For a vector `y` orthogonal to `A` and `γ A` (`isotropicPerp γ`), the link isometry `Υ_γ` sends
+`y₀ + λ z⁺` to `y₀' + λ' z⁺`, where `y₀` and `λ'` are the `X₀`- and `z`-coordinates of `y`, and
+`y₀'` and `λ` are those of `γ⁻¹ y`. -/
+lemma linkIsometry_of_mem_isotropicPerp {γ : S.G E} {y : 𝔰.BesselIndex → E}
+    (hy : y ∈ isotropicPerp γ) :
+    linkIsometry γ ((y ∘ 𝔰.indexX₀) ⊕ᵥ fun _ : Unit ↦ (γ⁻¹.val.val *ᵥ y) 𝔰.z) =
+      ((γ⁻¹.val.val *ᵥ y) ∘ 𝔰.indexX₀) ⊕ᵥ fun _ : Unit ↦ y 𝔰.z := by
+  simpa only [linkSource_linkMatrix_mulVec, linkTarget_linkMatrix_mulVec] using
+    linkIsometry_linkSource (linkMatrix_mulVec_mem_link hy)
+
 /-- The map `linkSource` sends the link of `γ` onto `X₀ ⊥ E z⁺`. -/
 lemma exists_mem_link_linkSource_eq (γ : S.G E) (a : 𝔰.MiddleIndex → E) :
     ∃ p ∈ link γ, linkSource E 𝔰 p = a := by
@@ -792,8 +802,8 @@ theorem linkIsometry_frameImage_mulVec {γ : S.G E} {c : Fin (𝔰.ϱ + 1) → E
     simp [← frameImage_one_mulVec, hy, frameImage_mulVec γ.val.val]
   have h_perp : y ∈ isotropicPerp γ := mem_isotropicPerp.2
     ⟨frameImage_mulVec_eStar_eq_zero h_products, fun a ↦ congrFun h_inv (eStar a)⟩
-  have h_image := linkIsometry_linkSource (linkMatrix_mulVec_mem_link h_perp)
-  rwa [linkSource_linkMatrix_mulVec, linkTarget_linkMatrix_mulVec, h_inv, h_coord] at h_image
+  have h_image := linkIsometry_of_mem_isotropicPerp h_perp
+  rwa [h_inv, h_coord] at h_image
 
 /-- Let `f = (e_1, …, e_ϱ, z)` be the frame and let `y = γ f · c` have the products
 `S.frameProducts γ *ᵥ c = (0, …, 0, c')` with `f`. Then `y` is a combination of `f` if and only if
