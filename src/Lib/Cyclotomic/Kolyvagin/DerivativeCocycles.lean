@@ -292,8 +292,8 @@ of `g ∈ Gal(ℚ̄/ℚ)` mod `N lⁿ`, and let `s : ℚ/ℤ → ℤ` and `G : �
 `G x = a s(x) - s(a x)` on the `M`-torsion. Suppose that the character sum
 `∑_u G(u / N lⁿ) uᵉ ψ(u)` of `G` (`derivativeSum` for no primes) vanishes in `O/lⁿ`
 (`QuotSpan (l ^ n : O)`), where `u` runs over the units mod `N lⁿ`. Then `cycᵉ⁺¹ ψ (g) - 1`
-(`cyclotomicPowDirichlet l (e + 1) ψ g - 1`) kills the character sum `twistedCharSum (N * l ^ n) e ψ
-s` in `O/lⁿ`. -/
+(`cyclotomicPowDirichlet l (e + 1) ψ g - 1`) kills the character sum `∑_u s(u / N lⁿ) uᵉ ψ(u)` of
+`s` (`twistedCharSum`) in `O/lⁿ`. -/
 lemma sub_one_smul_sum_eq_zero (hM : N * l ^ n ∣ M)
     (hg : (cyclotomicCharMod Ω (N * l ^ n) g : ZMod (N * l ^ n)) = a) {s : QZ → ℤ}
     (hG : ∀ {x : QZ}, M • x = 0 → a • (s x : ZMod (l ^ n)) - G x = s (a • x))
