@@ -53,12 +53,6 @@ open Matrix MeasureTheory Measure Complex Fintype ENNReal Norms.L2Operator
 
 variable {𝔰 : Shape} {n : Type} [Fintype n]
 
-/-- The matrix `J₁` of the form fixes the basis vectors `x_i` of `X₀`. -/
-theorem J₁_mul_definiteCols : 𝔰.J₁ * 𝔰.definiteCols = 𝔰.definiteCols := by
-  simp [J₁_eq, Matrix.sub_mul, Matrix.add_mul, Matrix.mul_assoc,
-    conjTranspose_definiteCols_mul_self,
-    inclMatrix_gram_eq_zero]
-
 /-- Let `f` be a measurable map to the unitary group `G₁` whose values all fix the tuple of
 vectors given by the columns of `E`. Then almost every element for the image of `μ` under `f`
 fixes this tuple. -/
