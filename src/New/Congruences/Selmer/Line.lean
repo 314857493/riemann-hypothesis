@@ -98,8 +98,7 @@ lemma length_selmerModule_divisibleQuot_eq_of_lt (ρ : Gal(Ω/E) → Matrix n n 
     length O (selmerModule ρ S L (DivisibleQuot O)) =
       length O (selmerModule ρ S L (QuotSpan a)) := by
   rw [← length_torsionBy_selmerModule_divisibleQuot ρ S L ha] at h_lt ⊢
-  rw [torsionBy_eq_top_of_length_lt_addVal (exists_smul_eq_zero_of_mem_selmerModule ρ S L) h_lt,
-    length_top]
+  exact length_eq_length_torsionBy_of_lt_addVal (exists_smul_eq_zero_of_mem_selmerModule ρ S L) h_lt
 
 end Levels
 

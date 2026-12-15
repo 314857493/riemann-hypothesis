@@ -523,22 +523,13 @@ lemma length_torsionBy_ribetCocyclesVanishingOn [DVR O]
     (ρ : G →* Matrix r r O) (T : Set G) (γ : G) {a : O} (ha : a ≠ 0) :
     length O (torsionBy O (ribetCocyclesVanishingOn u ρ (DivisibleQuot O) T γ) a) =
       length O (ribetCocyclesVanishingOn u ρ (QuotSpan a) T γ) := by
-  let V := ribetCocyclesVanishingOn u ρ (DivisibleQuot O) T γ
-  let W := ribetCocyclesVanishingOn u ρ (QuotSpan a) T γ
-  let E : (G → r → QuotSpan a) →ₗ[O] G → r → DivisibleQuot O :=
-    ((divQuot a).compLeft r).compLeft G
-  have hE : Function.Injective E := (divQuot_injective ha).comp_left.comp_left
-  have h_mem (c : G → r → QuotSpan a) : E c ∈ V ↔ c ∈ W := by
-    have h_zero (g : G) : (fun i ↦ divQuot a (c g i)) = 0 ↔ c g = 0 := by
-      simp [funext_iff, map_eq_zero_iff _ (divQuot_injective ha)]
-    change (fun g i ↦ divQuot a (c g i)) ∈ ribetCocyclesVanishingOn u ρ _ T γ ↔ _
-    simp only [W, mem_ribetCocyclesVanishingOn,
-      comp_mem_ribetCocyclesIn_iff u (divQuot_injective ha), h_zero]
-  let e := E.restrict fun z hz ↦ (h_mem z).2 hz
-  have he : Function.Injective e := fun _ _ h ↦ Subtype.ext (hE (congrArg Subtype.val h))
-  have hr : e.range = torsionBy O V a :=
-    range_restrict_compLeft_eq_torsionBy (divQuot a) (fun _ hy ↦ exists_divQuot_eq ha hy) h_mem
-  rw [← hr, ← (LinearEquiv.ofInjective e he).length_eq]
+  refine length_torsionBy_eq_of_compLeft (divQuot_injective ha)
+    (fun _ hy ↦ exists_divQuot_eq ha hy) fun c ↦ ?_
+  have h_zero (g : G) : (fun i ↦ divQuot a (c g i)) = 0 ↔ c g = 0 := by
+    simp [funext_iff, map_eq_zero_iff _ (divQuot_injective ha)]
+  change (fun g i ↦ divQuot a (c g i)) ∈ ribetCocyclesVanishingOn u ρ _ T γ ↔ _
+  simp only [mem_ribetCocyclesVanishingOn,
+    comp_mem_ribetCocyclesIn_iff u (divQuot_injective ha), h_zero]
 
 /-- Let `u` be a finite family of representations over a discrete valuation ring `O`. If the
 length of the Ribet cocycles vanishing on `T` and at `γ` modulo `a ≠ 0` is strictly below
@@ -548,15 +539,13 @@ lemma length_ribetCocyclesVanishingOn_divisibleQuot_eq_of_lt [DVR O] [Fintype Y]
     (h_lt : length O (ribetCocyclesVanishingOn u ρ (QuotSpan a) T γ) < addVal O a) :
     length O (ribetCocyclesVanishingOn u ρ (DivisibleQuot O) T γ) =
       length O (ribetCocyclesVanishingOn u ρ (QuotSpan a) T γ) := by
-  let V := ribetCocyclesVanishingOn u ρ (DivisibleQuot O) T γ
-  have h_torsion (z : V) : ∃ d : O, d ≠ 0 ∧ d • z = 0 := by
+  have h_torsion (z : ribetCocyclesVanishingOn u ρ (DivisibleQuot O) T γ) :
+      ∃ d : O, d ≠ 0 ∧ d • z = 0 := by
     obtain ⟨hc, -⟩ := (mem_ribetCocyclesVanishingOn u).1 z.property
     obtain ⟨d, hd, hz⟩ := exists_smul_eq_zero_of_mem_ribetCocyclesIn u hc
     exact ⟨d, hd, Subtype.ext hz⟩
-  have h_len := length_torsionBy_ribetCocyclesVanishingOn u ρ T γ ha
-  have h_top := torsionBy_eq_top_of_length_lt_addVal h_torsion (h_len.trans_lt h_lt)
-  change length O (torsionBy O V a) = _ at h_len
-  rwa [h_top, length_top] at h_len
+  rw [← length_torsionBy_ribetCocyclesVanishingOn u ρ T γ ha] at h_lt ⊢
+  exact length_eq_length_torsionBy_of_lt_addVal h_torsion h_lt
 
 /-- Ribet's lemma to first order, for any group and any discrete valuation ring. Let `u x` (`x : Y`)
 be a finite family of matrix representations of `G` over `O` and `L` an `O`-algebra; let `S` be an
