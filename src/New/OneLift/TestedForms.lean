@@ -440,6 +440,13 @@ lemma innerAt_of_toSmoothForm_eq_smul_formTranslation (σ : ℂ ≃+* ℂ) (c : 
         rfl
     _ = (σ.symm (star (σ c)) * c) * innerAt σ x y := by rw [hB_inv, hB_eq, smul_eq_mul]
 
+lemma toSmoothForm_formAction (g : O.ChosenGL r) (y : O.FormV) :
+    (O.formAction g y).toSmoothForm =
+      (∏ i : O.ChosenIndex, O.tamePart (O.chosenPlace i) (g i).val.det) •
+        (stdSpace E n).formTranslation (O.columnCount, O.detExp)
+          (liftResidue (firstBlockHom O.toLevelPlaces O.incl g)) y.toSmoothForm :=
+  rfl
+
 /-- Let M = `O.ChosenIndex` be the set of chosen places w of the pair, with residue fields k_w, and
 ψ_w = `O.tamePart w` the tame part at w of the character μ of `O`, a character of k_w. In the
 action `O.formAction` of ∏_{w ∈ M} GL_r(k_w) on forms on V, an element g acts as ∏_w ψ_w(det g_w)
@@ -448,19 +455,15 @@ g_w on the indices `O.incl` and to 1 on the others, and to 1 at the places of Q.
 automorphism σ of ℂ this action preserves the σ-conjugate pairing: ⟨gx, gy⟩_σ = ⟨x, y⟩_σ. -/
 lemma innerAt_formAction (σ : ℂ ≃+* ℂ) (g : O.ChosenGL r) (x y : O.FormV) :
     innerAt σ (O.formAction g x) (O.formAction g y) = innerAt σ x y := by
-  -- `O.formAction g` is a translation `T` times a root of unity `c`.
+  -- `O.formAction g` is a translation times a root of unity `c`.
   let c : ℂ := ∏ i : O.ChosenIndex, O.tamePart (O.chosenPlace i) (g i).val.det
-  let T : End ℂ ((stdSpace E n).forms (O.columnCount, O.detExp)) :=
-    (stdSpace E n).formTranslation (O.columnCount, O.detExp)
-      (liftResidue (firstBlockHom O.toLevelPlaces O.incl g))
-  have h_act (z : O.FormV) : (O.formAction g z).toSmoothForm = c • T z.toSmoothForm := rfl
   have h_norm : ‖σ c‖ = 1 :=
     (isOfFinOrder σ.toMonoidHom (O.isOfFinOrder_prod_tamePart_det g)).norm_eq_one
   have h_unit : σ.symm (star (σ c)) * c = 1 := by
     apply σ.injective
     simp [conj_mul', h_norm]
-  rw [O.innerAt_of_toSmoothForm_eq_smul_formTranslation σ c _ (h_act x) (h_act y), h_unit,
-    one_mul]
+  rw [O.innerAt_of_toSmoothForm_eq_smul_formTranslation σ c _
+    (O.toSmoothForm_formAction g x) (O.toSmoothForm_formAction g y), h_unit, one_mul]
 
 /-- An operator f on forms on V that commutes with the action `New.DescentPair.formAction` of
 ∏_{w ∈ M} GL_r(k_w) preserves the image of every element e₀ of the group algebra. -/
