@@ -112,13 +112,10 @@ of infinite places of `D.E` times `card n`. -/
 lemma sum_countP_neg_le :
     ∑ σ : D.E →+* ℂ, (J σ).countP (· < 0) ≤ Core.numInfPlaces D.E * card n := by
   -- An embedding and its conjugate have at most `card n` negative jumps together.
-  let neg (σ : D.E →+* ℂ) : ℕ := (J σ).countP (· < 0)
-  have h_star : ∑ σ, neg (star σ) = ∑ σ, neg σ := star_involutive.bijective.sum_comp neg
-  refine Nat.le_of_mul_le_mul_left ?_ two_pos
-  calc 2 * ∑ σ, neg σ = ∑ σ, (neg σ + neg (star σ)) := by rw [sum_add_distrib, h_star, two_mul]
-    _ ≤ ∑ _ : D.E →+* ℂ, card n := sum_mono hrow.card_neg_le
-    _ = 2 * (Core.numInfPlaces D.E * card n) := by
-      simp [Embeddings.card, finrank_eq_two_mul_card_infinitePlace, mul_assoc]
+  rw [Variety.sum_embeddings_eq_sum_pairs]
+  calc
+    _ ≤ ∑ _ : InfinitePlace D.E, card n := sum_mono fun v ↦ hrow.card_neg_le (Φ v)
+    _ = Core.numInfPlaces D.E * card n := by simp
 
 /-- The rank inequality for an `O`-lattice `u` (`IsLatticeIn R u`) in a main summand `R`. For a
 place `v` above `ℓ` let `crysCocyclesAt v u` be the `O`-module of crystalline cocycles of the
