@@ -385,9 +385,12 @@ lemma lastEntry_eq (j : ℕ) (τ : D.Φ) :
     D.lastEntry j τ = D.n (j + 1) / 2 - D.liftWeight (j + 1) τ + D.columnCount τ (D.n j) := by
   -- Count the first row of the lift diagram in two ways. The columns of height below
   -- `n_j` cancel, leaving one box for each column of full height.
-  have h_row := D.liftDiagram_eq_sum_columnCount j τ 0
-  rw [liftDiagram, ite_eq_left (D.n_pos j), D.weightX_eq j τ (D.n_pos j),
-    D.sum_columnCount_Ioo_succ j τ (D.n_pos j), Nat.cast_add] at h_row
+  have h_row : D.lastEntry j τ + (∑ u ∈ Ioo 0 (D.n j), D.columnCount τ u : ℕ) +
+      D.liftWeight (j + 1) τ - D.n (j + 1) / 2 =
+        (∑ u ∈ Ioo 0 (D.n j), D.columnCount τ u : ℕ) + D.columnCount τ (D.n j) := by
+    have h := D.liftDiagram_eq_sum_columnCount j τ 0
+    rwa [liftDiagram, ite_eq_left (D.n_pos j), D.weightX_eq j τ (D.n_pos j),
+      D.sum_columnCount_Ioo_succ j τ (D.n_pos j), Nat.cast_add] at h
   omega
 
 /-! ### The parameter and the weight of `Y_m` -/
