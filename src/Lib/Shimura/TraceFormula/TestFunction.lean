@@ -306,8 +306,8 @@ private lemma exists_smooth_levelSpace_and_extend_iwahoriHeckeHom
   have hx_fix (g : GL (Fin a) (LocField w.val)) (hg : g ∈ proIwahori) :
       π (conjAtSplit w g) x = x := by simpa using hx ⟨g, hg⟩
   let x' : levelSpace ρ.ρ proIwahori :=
-    ⟨⟨x, Filter.mem_of_superset
-      ((isOpen_proIwahori (n := Fin a) (F := LocField w.val)).mem_nhds (one_mem _)) hx_fix⟩,
+    ⟨⟨x, Representation.mem_smoothVectors_iff_exists_openSubgroup.mpr
+      ⟨⟨proIwahori, isOpen_proIwahori⟩, fun g hg ↦ hx_fix g hg⟩⟩,
       fun k ↦ Subtype.ext (hx k)⟩
   -- Extend the `proIwahori`-average to a linear map `T` on `W`.
   obtain ⟨T, hT⟩ := (Submodule.subtype _ ∘ₗ compactMean ρ.ρ proIwahori).exists_extend
