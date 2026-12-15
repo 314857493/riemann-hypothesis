@@ -138,9 +138,12 @@ linear combination of them. -/
 lemma conjTranspose_mul_ratGram_mulVec_eq_zero_iff {ι : Type} [Fintype ι]
     (B : Matrix 𝔰.BesselIndex ι E) :
     (Bᴴ * S.ratGram) *ᵥ y = 0 ↔ ∀ x, star (B *ᵥ x) ⬝ᵥ S.ratGram *ᵥ y = 0 := by
-  simp only [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec]
-  refine ⟨fun h x ↦ by rw [h, dotProduct_zero], fun h ↦ dotProduct_eq_zero _ fun x ↦ ?_⟩
-  rw [dotProduct_comm, ← star_star x, h]
+  have h_form (x : ι → E) :
+      star (B *ᵥ x) ⬝ᵥ S.ratGram *ᵥ y = star x ⬝ᵥ (Bᴴ * S.ratGram) *ᵥ y := by
+    rw [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec]
+  refine ⟨fun h x ↦ by rw [h_form, h, dotProduct_zero], fun h ↦ dotProduct_eq_zero _ fun x ↦ ?_⟩
+  rw [dotProduct_comm, ← star_star x, ← h_form]
+  exact h _
 
 /-- A vector `y` lies in `framePerp γ` if and only if its product, for the form `S.ratGram`, with
 each vector of `frameSum γ = A⁺ + γ A⁺` vanishes. Here `A⁺ = ⟨e_1, …, e_ϱ, z_N⟩`. -/
