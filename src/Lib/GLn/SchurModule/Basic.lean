@@ -700,29 +700,39 @@ lemma diagramWeight_apply (τ : Φ) (i : ℕ) : diagramWeight N κ (τ, i) = (Io
 lemma diagramWeight_add : diagramWeight N (κ + κ') = diagramWeight N κ + diagramWeight N κ' := by
   simp [diagramWeight, smul_sum, sum_add_distrib]
 
-private lemma map_minor {h : ℕ} (I : Fin h → m) :
+/-- `MvPolynomial.map φ` commutes with determinants and fixes the variables, so it sends the
+minor `minor R I`, a determinant of variables, to `minor S I`. -/
+@[simp]
+lemma map_minor {h : ℕ} (I : Fin h → m) :
     MvPolynomial.map φ (minor R I) = minor S I := by
   simp only [minor, RingHom.map_det]
   congr 1
   ext a b
   simp
 
+/-- The tableau polynomial is a product of minors, so by `map_minor`, `MvPolynomial.map φ` sends
+`tableauPoly R e T` to `tableauPoly S e T`. -/
+@[simp]
+lemma map_tableauPoly {σ' : Type} {N' : ℕ} {k : ℕ → ℕ} (e : σ' → m) (T : Tableau σ' N' k) :
+    MvPolynomial.map φ (tableauPoly R e T) = tableauPoly S e T := by
+  simp [tableauPoly]
+
 /-- A ring homomorphism `φ` maps the basis polynomial `nablaBasis R n κ i` to
 `nablaBasis S n κ i`. -/
 @[simp]
 lemma map_nablaBasis (i : WeylIndexFamily n κ) :
     MvPolynomial.map φ (nablaBasis R n κ i) = nablaBasis S n κ i := by
-  simp [nablaBasis, tableauPoly, map_minor]
+  simp [nablaBasis]
 
 /-- A ring homomorphism `φ` maps the polynomial `highestPoly R κ N` to `highestPoly S κ N`. -/
 @[simp]
 lemma map_highestPoly : MvPolynomial.map φ (highestPoly R κ N) = highestPoly S κ N := by
-  simp [highestPoly, tableauPoly, map_minor]
+  simp [highestPoly]
 
 /-- A ring homomorphism `φ` maps the determinant power `detPow R n e` to `detPow S n e`. -/
 @[simp]
 lemma map_detPow (e : Φ → ℕ) : MvPolynomial.map φ (detPow R n e) = detPow S n e := by
-  simp [detPow, map_minor]
+  simp [detPow]
 
 /-- The determinant power for the zero exponent family is `1`. -/
 @[simp]

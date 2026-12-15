@@ -212,7 +212,7 @@ lemma nablaCombination_fillingMatrixOver (T : ColumnFilling n κ) :
       fillingPoly ℤ T :=
     sum_coords_nablaBasis (prod_tableauPoly_mem_nabla (T := fillingRows T))
   have hmap : MvPolynomial.map (Int.castRingHom R) (fillingPoly ℤ T) = fillingPoly R T := by
-    simp [fillingPoly, tableauPoly, minor, RingHom.map_det, Matrix.map]
+    simp [fillingPoly]
   -- Apply the change of rings from `ℤ` to `R` to the expansion over `ℤ`.
   simp [← hmap, ← hZ, Fintype.linearCombination_apply, smul_eq_C_mul]
 
