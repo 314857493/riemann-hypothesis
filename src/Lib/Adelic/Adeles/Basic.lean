@@ -794,11 +794,9 @@ norm of (a). -/
 lemma card_Ô_quot_span (ha_ne : a ≠ 0) :
     Nat.card (Ô E ⧸ span {algebraMap (𝓞 E) (Ô E) a}) = absNorm (span {a}) := by
   have hI : span ({a} : Set (𝓞 E)) ≠ ⊥ := span_singleton_eq_bot.not.mpr ha_ne
-  rw [Ideal.absNorm_eq_natCard]
-  have e := FiniteAdeleRing.quotientEquivQuotientCompletedIdeal (K := E) hI
-  have h := Nat.card_congr e.toEquiv.symm
+  have h := FiniteAdeleRing.cardQuot_completedIdeal E hI
   simp only [FiniteAdeleRing.completedIdeal_def, map_span, Set.image_singleton] at h
-  exact h
+  exact h.trans (absNorm_apply _).symm
 
 end IdealQuotients
 
