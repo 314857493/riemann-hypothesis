@@ -790,8 +790,8 @@ lemma ratCoordMatrixFin_inclXFin (h : Gf E X) :
   ext (by simp [reindex_equiv Y.indexEquiv, apply_ite, inclXFin, ratCoordMatrixFin_snd,
     ratCoordMatrix_inclX, Matrix.one_apply])
 
-/-- The inclusion of `H` sends the finite part `(1, a_fin)` of `a` to the finite part of the
-inclusion of `a`. -/
+/-- The inclusion `Y.inclX` of `U(X)` commutes with taking the finite component. It sends
+the finite part `(1, a_fin)` of `a` to the finite part of `Y.inclX a`. -/
 lemma inclX_mk_one_snd (a : G E (1 : X → ℤˣ)) : Y.inclX (1, a.2) = (1, (Y.inclX a).2) := by
   -- Compare the matrices in rational coordinates, block by block along `Y.indexEquiv`.
   refine V.isEmbedding_ratCoordMatrix.injective (ext ?_)
