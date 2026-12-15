@@ -140,11 +140,10 @@ lemma isSMulRegular_tensor_witt {𝒜 : Type} [AddCommGroup 𝒜] [Module Ainf �
     isTorsionFree_of_dvd_pow hb_reg (OFlat.exists_dvd_pow not_isUnit_pFlat)
   -- `OFlat = Ainf / p` and `b = W(b) / p`, and `W(b)` has no `p`-torsion.
   have hO_mod : IsReductionMod p (constantCoeff : WittVector p OFlat →+* OFlat) :=
-    (isReductionMod_constantCoeff_and_isCompleteTorsionFree OFlat OFlat).left
-  have hb_mod : IsReductionMod p (wittConstCoeff b) :=
-    (isReductionMod_constantCoeff_and_isCompleteTorsionFree OFlat b).left
+    isReductionMod_constantCoeff OFlat OFlat
+  have hb_mod : IsReductionMod p (wittConstCoeff b) := isReductionMod_constantCoeff OFlat b
   have hW_reg : IsSMulRegular (WittVector p b) p :=
-    (isReductionMod_constantCoeff_and_isCompleteTorsionFree OFlat b).right.left.regular
+    (isCompleteTorsionFree_wittVector OFlat b).regular
   -- So `W(b) / p` is flat over `Ainf / p`; this keeps `p` regular on the tensor product.
   exact isSMulRegular_tensor_of_flat_mod (wittConstCoeff b) hO_mod hb_mod hW_reg h𝒜_reg
 

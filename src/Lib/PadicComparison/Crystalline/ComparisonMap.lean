@@ -425,11 +425,8 @@ private lemma isCompletionBijective_witt_tensor (G : Type) [AddCommMonoid.{0} G]
         IsPushout.cancelBaseChangeAlg Ainf OFlat W OFlat[G] T
       apply cancelBaseChange.symm.injective
       simpa [cancelBaseChange, ← AddMonoidAlgebra.one_def] using h_one_tmul
-    -- The first clause of `isReductionMod_constantCoeff_and_isCompleteTorsionFree`, with `S` left
-    -- to unification: naming `S` and the clause makes the unification of the two linear maps time
-    -- out.
     obtain ⟨-, h_exact⟩ : IsReductionMod p ((Algebra.linearMap Ainf OFlat).lTensor T) :=
-      (isReductionMod_constantCoeff_and_isCompleteTorsionFree OFlat _).1.lTensor _
+      (isReductionMod_constantCoeff OFlat _).lTensor _
     obtain ⟨y, hy⟩ : ∃ y : T ⊗[Ainf] Ainf, p • y = t ⊗ₜ 1 :=
       (h_exact (t ⊗ₜ 1)).mp ((TensorProduct.comm ..).injective h_zero)
     exact ⟨TensorProduct.rid Ainf T y,
