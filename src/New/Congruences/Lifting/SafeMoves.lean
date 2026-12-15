@@ -223,13 +223,9 @@ lemma SidePairing.isSafeMoveSnd_of_orders {xDepth yOrders xOrders : ℕ → ℤ 
       0 < shiftedOrders l 0 νOrders a (-u - u' - 1) + xDepth a u + yOrders a u') :
     P.IsSafeMoveSnd κ x y := by
   intro g
-  have ⟨y_exp, (y_zero : S'.projTrivial.wittMap y = 0)⟩ := hy
-  have cocycle_mem : g • y - y ∈ S'.kerWithOrders i yOrders :=
-    ⟨smul_sub_mem_withOrders y_exp g, by simp [k.galMonoid.smul_def, y_zero]⟩
-  have gy_mem : g • y ∈ S'.kerWithOrders i yOrders := (sub_mem_iff_left _ hy).1 cocycle_mem
   have safe : P.IsSafe κ (k.zTauUnit • k.zTauUnit⁻¹ • (g • x - x)) (g • y) :=
-    (P.isSafe_of_orders hν h_anti (zTauUnit_inv_smul_sub_mem_kerWithOrders hx g) gy_mem
-      h_pos).left
+    (P.isSafe_of_orders hν h_anti (zTauUnit_inv_smul_sub_mem_kerWithOrders hx g)
+      (smul_mem_kerWithOrders hy g) h_pos).left
   simpa using safe
 
 end SafeOrders
@@ -483,11 +479,9 @@ lemma SidePairing.isSafeMoveSnd_cocycle {c' : S'.paramLattice} {P : S.SidePairin
     (hx' : x' ∈ S'.standardPoints c' (i.stepBack d) e' t η l) (g : k.galMonoid) :
     P.IsSafeMoveSnd κ (φ ^ d • x) (g • φ ^ d • x' - φ ^ d • x') := by
   -- The depth of `x'` bounds the exponents of its cocycle; use the rule for `d`.
-  have hy' := phi_pow_smul_mem_pointsOver hx'
-  have ⟨_, _, _, h_deep⟩ := hy'
   have h_cocycle : g • φ ^ d • x' - φ ^ d • x' ∈
       S'.kerWithOrders i (shiftedOrders d 1 (standardDepth t η l)) :=
-    ⟨h_deep g, by simpa [inv_smul_eq_iff] using (zTauUnit_inv_smul_sub_mem_kerWithOrders hy' g).2⟩
+    smul_sub_mem_kerWithOrders (phi_pow_smul_mem_pointsOver hx') g
   refine P.isSafeMoveSnd_of_killsCokernel h_kill h_cocycle (phi_pow_smul_mem_pointsOver hx)
     fun a u _ v _ ↦ ?_
   simp only [ruleBound, shiftedOrders, standardDepth]
