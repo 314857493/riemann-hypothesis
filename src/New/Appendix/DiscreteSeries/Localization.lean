@@ -501,7 +501,7 @@ lemma norm_noncompactPart_mul_of_mem_blockDiagAlg {g₀ : USign ε}
     (hg₀ : (g₀ : Matrix n n ℂ) ∈ blockDiagAlg ε) (g : USign ε) :
     ‖noncompactPart ε (g₀ * g : USign ε)‖ = ‖noncompactPart ε g‖ := by
   have hg₀_unitary : (g₀ : Matrix n n ℂ) ∈ unitaryGroup n ℂ :=
-    U_one_mem_unitaryGroup ⟨(g₀ : GL n ℂ), mem_maxCompactU.2 hg₀⟩
+    maxCompactU.mem_unitaryGroup ⟨g₀, mem_maxCompactU.2 hg₀⟩
   have h_mul : noncompactPart ε (g₀ * g : USign ε) = g₀ * noncompactPart ε g := by
     rw [noncompactPart, noncompactPart, Subgroup.coe_mul, Units.val_mul,
       blockDiagPart_mul_left hg₀, mul_sub]
