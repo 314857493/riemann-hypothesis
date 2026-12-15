@@ -255,16 +255,15 @@ lemma IsMainSummandLike.exists_mem_inertiaAbove_eq_smul_one_isUnit
     ∃ γ ∈ inertiaAbove (placesAboveM D \ placesDividing D.E ℓ), ∃ ζ : ↑O,
       u γ = ζ • 1 ∧ IsUnit (ζ ^ 2 - 1) := by
   obtain ⟨i⟩ := hrow.nonempty
-  obtain ⟨Φ, hΦ_inj, hΦ_u : ∀ g, Φ (u g) = R g, -⟩ := hu.exists_algHom
   obtain ⟨γ, hγ, y, hRγ : (R γ).val = y • 1, hy⟩ := hrow.exists_scalar_inertia
   have hy_unit : ‖y ^ 2 - 1‖ = 1 := hy 0 2 ⟨one_le_two, le_add_self⟩
   -- The scalar `y` lies in `O`, being a diagonal entry of `u γ`, a conjugate of `R γ`.
-  obtain ⟨ζ, rfl⟩ : ∃ ζ : ↑O, (ζ : PadicAlgCl ℓ) = y := by
-    obtain ⟨Q, hQ⟩ := hu
-    have h_conj : (u γ).map O.val.val = y • 1 := (hQ γ).symm.trans (by simp [hRγ])
-    exact ⟨u γ i i, by simpa using congrFun₂ h_conj i i⟩
-  exact ⟨γ, hγ, ζ, hΦ_inj (by simpa [hΦ_u]),
-    (O.isUnit_iff_norm_eq_one _).2 hy_unit⟩
+  obtain ⟨Q, hQ⟩ := hu
+  have h_conj : (u γ).map O.val.val = y • 1 := (hQ γ).symm.trans (by simp [hRγ])
+  obtain rfl : y = (u γ i i : PadicAlgCl ℓ) := by simpa using (congrFun₂ h_conj i i).symm
+  refine ⟨γ, hγ, u γ i i, ?_, (O.isUnit_iff_norm_eq_one _).2 hy_unit⟩
+  refine Matrix.ext fun j k ↦ Subtype.ext ?_
+  simpa [Matrix.one_apply, apply_ite Subtype.val] using congrFun₂ h_conj j k
 
 /-- Given an `O`-lattice `u` in `R` spanning all `n × n` matrices over `O` and a finite set `S` of
 places equal to `placesAboveEllM D ℓ` whose global and local terms are finite, package `u` with
