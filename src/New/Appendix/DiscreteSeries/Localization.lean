@@ -290,23 +290,10 @@ lemma exists_unitary_sub_one_eq_inclMatrix {u : Matrix X X ℂ} {Y : Type}
     (f : X ⊕ Y ≃ n) (hε : ∀ x : X, ε (f (.inl x)) = 1) (hu : uᴴ * u = 1) :
     ∃ s : USign ε, (s : Matrix n n ℂ) - 1 =
       inclMatrix ℂ (f ∘ .inl) * (u - 1) * (inclMatrix ℂ (f ∘ .inl))ᴴ := by
-  set Q : Matrix n X ℂ := inclMatrix ℂ (f ∘ .inl)
-  have hQ_iso : Qᴴ * Q = 1 := inclMatrix_gram_eq_one (by simp)
-  have hQ_sgn' : Qᴴ * signMatrix ε = Qᴴ := by
-    simpa [formAdjoint] using formAdjoint_inclMatrix (τ := f ∘ Sum.inl) hε
-  have hQ_sgn : signMatrix ε * Q = Q := by
-    simpa [conjTranspose_signMatrix] using congrArg Matrix.conjTranspose hQ_sgn'
-  have h_expand : (uᴴ - 1) + (u - 1) + (uᴴ - 1) * (u - 1) = uᴴ * u - 1 := by noncomm_ring
-  suffices h_form : (1 + Q * (u - 1) * Qᴴ)ᴴ * signMatrix ε * (1 + Q * (u - 1) * Qᴴ) =
-      signMatrix ε from
-    ⟨U.of IsHermitianInvolution.isUnit _ h_form, by simp⟩
-  calc (1 + Q * (u - 1) * Qᴴ)ᴴ * signMatrix ε * (1 + Q * (u - 1) * Qᴴ)
-      = signMatrix ε + Q * (uᴴ - 1) * (Qᴴ * signMatrix ε) + signMatrix ε * Q * (u - 1) * Qᴴ +
-          Q * (uᴴ - 1) * (Qᴴ * (signMatrix ε * Q)) * (u - 1) * Qᴴ := by
-        simp [Matrix.add_mul, Matrix.mul_add, Matrix.mul_assoc, add_assoc]
-    _ = signMatrix ε + Q * ((uᴴ - 1) + (u - 1) + (uᴴ - 1) * (u - 1)) * Qᴴ := by
-        simp [hQ_sgn, hQ_sgn', hQ_iso, Matrix.add_mul, Matrix.mul_add, Matrix.mul_assoc, add_assoc]
-    _ = signMatrix ε := by simp [h_expand, hu]
+  have hQ : formAdjoint ε 1 (inclMatrix ℂ (f ∘ Sum.inl)) * inclMatrix ℂ (f ∘ Sum.inl) = 1 := by
+    rw [formAdjoint_inclMatrix (τ := f ∘ Sum.inl) hε, inclMatrix_gram_eq_one (by simp)]
+  simpa only [formAdjoint_inclMatrix (τ := f ∘ Sum.inl) hε] using
+    exists_unitary_sub_one_eq_of_isometry hQ (u := u) (by simpa [formAdjoint, signMatrix] using hu)
 
 variable {e : X ⊕ Fin M ≃ n} {φ : S → ℂ}
 
