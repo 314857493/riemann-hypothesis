@@ -49,11 +49,8 @@ lemma exists_auerbach {K U A L ι : Type*} [Field K] [AddCommGroup U] [Module K 
     ∃ (S : ι → A) (z : Basis ι K U),
       (∀ k : ι, z.coord k = ℓ (S k)) ∧ ∀ (a : A) (k : ι), ‖φ (ℓ a (z k))‖ ≤ 1 := by
   classical
-  have : Finite ι := Module.Finite.finite_basis b
-  let := Fintype.ofFinite ι
   obtain ⟨a, z₀, h_dual, h_bound⟩ := φ.exists_auerbachBasis ℓ hℓ_cont h_sep
-  let e : Fin (Module.finrank K U) ≃ ι :=
-    (Fintype.equivFinOfCardEq (Module.finrank_eq_card_basis b).symm).symm
+  let e := z₀.indexEquiv b
   refine ⟨a ∘ e.symm, z₀.reindex e, fun k ↦ ?_, fun x k ↦ ?_⟩
   · refine (z₀.reindex e).ext fun j ↦ ?_
     simp [h_dual, Finsupp.single_apply, eq_comm]
@@ -89,8 +86,17 @@ basis tableaux with entries indexed by `n` and column multiplicities `κ τ`.
 
 open Matrix «GL»
 
-variable {T n : Type} [Fintype T] [DecidableEq T] [Fintype n] [DecidableEq n] {κ : T → ℕ → ℕ}
-  (σ : ℂ ≃+* ℂ)
+variable {T n : Type} [Fintype T] [DecidableEq T] [Fintype n] {κ : T → ℕ → ℕ} (σ : ℂ ≃+* ℂ)
+
+/-- Cauchy–Schwarz for the positive definite Gram matrix `weylGramOver` in divided form:
+`‖star x ⬝ᵥ weylGramOver *ᵥ y‖ / √(weylNormSq x) ≤ √(weylNormSq y)`. -/
+private lemma norm_star_dotProduct_weylGramOver_mulVec_div_le (x y : WeylIndex n κ → ℂ) :
+    ‖star x ⬝ᵥ weylGramOver *ᵥ y‖ / √(weylNormSq x) ≤ √(weylNormSq y) := by
+  classical
+  refine div_le_of_le_mul₀ (Real.sqrt_nonneg _) (Real.sqrt_nonneg _) ?_
+  have h_sq : ‖star x ⬝ᵥ weylGramOver *ᵥ y‖ ^ 2 ≤ weylNormSq y * weylNormSq x :=
+    posDef_cauchy_schwarz weylGramOver_posDef x y
+  simpa [weylNormSq_nonneg] using Real.abs_le_sqrt h_sq
 
 /-- Duality for the Gram norm `ξ ↦ √(weylNormSq ξ)` after an automorphism `σ` of `ℂ`, on vectors
 indexed by `WeylIndex n κ` (families of basis tableaux): here `weylNormSq ξ` is `Re (ξ* G ξ)` for
@@ -102,6 +108,7 @@ lemma sqrt_weylNormSq_le_of_dual {v : WeylIndex n κ → ℂ} {C : ℝ}
     (h_dual : ∀ c : WeylIndex n κ → ℂ,
       (∀ w : WeylIndex n κ → ℂ, ‖σ (c ⬝ᵥ w)‖ ≤ √(weylNormSq (σ ∘ w))) → ‖σ (c ⬝ᵥ v)‖ ≤ C) :
     √(weylNormSq (σ ∘ v)) ≤ C := by
+  classical
   -- Test with the functional `w ↦ ⟨σ v, σ w⟩ / N` pulled back through `σ`, where `⟨·, ·⟩` is the
   -- Gram pairing and `N = √⟨σ v, σ v⟩`.
   set N : ℝ := √(weylNormSq (σ ∘ v)) with hN
@@ -113,11 +120,7 @@ lemma sqrt_weylNormSq_le_of_dual {v : WeylIndex n κ → ℂ} {C : ℝ}
   -- Cauchy–Schwarz for the positive definite Gram matrix: `c` has norm at most one.
   have h_norm (w : WeylIndex n κ → ℂ) : ‖σ (c ⬝ᵥ w)‖ ≤ √(weylNormSq (σ ∘ w)) := by
     rw [hc w]
-    refine div_le_of_le_mul₀ (Real.sqrt_nonneg _) (Real.sqrt_nonneg _) ?_
-    have h_sq : ‖star (σ ∘ v) ⬝ᵥ weylGramOver *ᵥ (σ ∘ w)‖ ^ 2 ≤
-        weylNormSq (σ ∘ w) * weylNormSq (σ ∘ v) :=
-      posDef_cauchy_schwarz weylGramOver_posDef (σ ∘ v) (σ ∘ w)
-    simpa [weylNormSq_nonneg, hN] using Real.abs_le_sqrt h_sq
+    exact norm_star_dotProduct_weylGramOver_mulVec_div_le (σ ∘ v) (σ ∘ w)
   -- At `w = v` the value is `N ^ 2 / N = N`.
   refine le_of_eq_of_le ?_ (h_dual c h_norm)
   simp [hc, ← coe_weylNormSq, abs_of_nonneg (weylNormSq_nonneg _), hN]

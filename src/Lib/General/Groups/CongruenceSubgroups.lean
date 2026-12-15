@@ -185,6 +185,7 @@ lemma conjTranspose_inclMatrix_mul_mul_inclMatrix [StarRing R] {l p : Type*} [Fi
     Function.comp_id, Function.id_comp]
 
 omit [Fintype n] in
+/-- A ring homomorphism `f` maps the identity matrix to the identity matrix. -/
 lemma one_map_ringHom (f : R →+* S) : (1 : Matrix n n R).map f = 1 :=
   Matrix.map_one f f.map_zero f.map_one
 

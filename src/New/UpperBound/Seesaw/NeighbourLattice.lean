@@ -1,5 +1,6 @@
 module
 
+import TauCeti.LinearAlgebra.Matrix.UnitaryTransvection
 public import New.UpperBound.Objects.LiftLawsModuloN
 public import New.UpperBound.Seesaw.AdmissibleCombinations
 public import New.UpperBound.Seesaw.EdgePairEvaluation -- shake: keep (needed public by an exposed definition)
@@ -71,9 +72,7 @@ lemma conjTranspose_mulVec_mem_weightedTranslations {M : Matrix n n₀ (𝔸f E)
       v (d i w) ≠ v (d' j w) → M i j (star w) = 0) :
     Mᴴ *ᵥ y ∈ weightedTranslations q d' := by
   -- `Mᴴ y` is the sum over the rows `i` of the conjugate of row `i` times `y i`.
-  have h_rows : Mᴴ *ᵥ y = ∑ i, fun j ↦ star (M i j) * y i :=
-    funext fun j ↦ by simp [mulVec, dotProduct]
-  rw [h_rows]
+  rw [Matrix.mulVec_eq_sum]
   refine sum_mem fun i _ ↦ mem_weightedTranslations.2 fun j w hw ↦ ?_
   by_cases h_val : v (d i w) = v (d' j w)
   · calc v (d' j w) * v ((star (M i j) * y i) w)
@@ -196,15 +195,11 @@ orthogonal complement is unitary. -/
 lemma conjTranspose_mul_one_add_smul_vecMulVec {R n : Type*} [CommRing R] [StarRing R] [Fintype n]
     [DecidableEq n] {ρ : n → R} {A : R} (hρ : star ρ ⬝ᵥ ρ = 1) (hA : star (1 + A) * (1 + A) = 1) :
     (1 + A • vecMulVec ρ (star ρ))ᴴ * (1 + A • vecMulVec ρ (star ρ)) = 1 := by
-  -- The projection `Q = ρ ρ*` is hermitian and idempotent.
-  set Q : Matrix n n R := vecMulVec ρ (star ρ) with hQ
-  have h_adj : Qᴴ = Q := by rw [hQ, conjTranspose_vecMulVec, star_star]
-  have h_sq : Q * Q = Q := by rw [hQ, vecMulVec_mul_vecMulVec, hρ, one_smul]
-  have h_sum : star A + A + star A * A = 0 := by grind [star_one]
-  calc (1 + A • Q)ᴴ * (1 + A • Q)
-    _ = 1 + (star A + A + star A * A) • Q := by
-      simp [h_adj, add_mul, mul_add, smul_smul, h_sq, add_smul, add_assoc, mul_comm]
-    _ = 1 := by simp [h_sum]
+  have h : A + star A + A * star A = 0 := by grind [star_one]
+  have hs : starRingEnd R ∘ ρ = star ρ := rfl
+  simpa [Matrix.unitaryTransvection_def, hs, Matrix.star_eq_conjTranspose] using
+    Matrix.star_unitaryTransvection_mul_mul_self_of_eq_zero (v := ρ) (a := A)
+      (Matrix.isHermitian_one : (1 : Matrix n n R).IsHermitian) (by simpa [hρ] using h)
 
 /-- If `π` is split squarefree for `N` at the places `P`,
 then `P` does not meet its set of complex conjugate places. -/
@@ -302,14 +297,14 @@ at `P`, `π̄⁻¹` at the conjugate places and `1` elsewhere, has norm one: its
 conjugate is `1`. -/
 lemma star_one_add_neighbourScale_mul (hπ : IsSplitSquarefree P (N : E) π) :
     star (1 + neighbourScale P π) * (1 + neighbourScale P π) = 1 := by
-  simp only [neighbourScale, star_add, star_sub, star_mul', star_one, star_star]
-  linear_combination
-    ((π : 𝔸f E) - 1) * ((↑π⁻¹ : 𝔸f E) - 1) * idem_mul_self (P : Set (FinPlace E)) +
-    (star (π : 𝔸f E) - 1) * (star (↑π⁻¹ : 𝔸f E) - 1) * star_idem_mul_self (P : Set (FinPlace E)) +
-    (((π : 𝔸f E) - 1) * (star (π : 𝔸f E) - 1) +
-      ((↑π⁻¹ : 𝔸f E) - 1) * (star (↑π⁻¹ : 𝔸f E) - 1)) * idem_mul_star hπ.isConjDisjoint +
-    idem (P : Set (FinPlace E)) * π.mul_inv +
-    star (idem (P : Set (FinPlace E))) * star_mul_star_inv π
+  let f (u : 𝔸f E) := 1 + idem P * (u - 1)
+  have h_factor : 1 + neighbourScale P π = f π * star (f ↑π⁻¹) := by
+    simp [f, neighbourScale, star_mul']
+    linear_combination -(π.val - 1) * (star (π⁻¹).val - 1) * idem_mul_star hπ.isConjDisjoint
+  have h_inv : f ↑π⁻¹ * f π = 1 := by
+    linear_combination (π.val - 1) * ((π⁻¹).val - 1) * idem_mul_self (P : Set (FinPlace E)) +
+      idem (P : Set (FinPlace E)) * π.mul_inv
+  rw [h_factor, star_mul, star_star, mul_mul_mul_comm, h_inv, ← star_mul, h_inv, star_one, one_mul]
 
 lemma normNegOne_mem : (normNegOne (E := E) : 𝔸f E) ∈ Ô E :=
   SetLike.coe_mem _
@@ -645,6 +640,41 @@ lemma star_idem_mul_neighbour_add_translation (hπ : IsSplitSquarefree P (N : E)
     simp only [neighbourAxis, star_mul', Sum.elim_inl, Sum.elim_inr, Pi.zero_apply]
     grind
 
+/-- Multiplying the conjugate of a finite adele `w` by `normNegOne` (which is integral of norm
+`-1`) preserves integrality in both directions: `normNegOne * star w ∈ Ô E` if and only if
+`w ∈ Ô E`. -/
+private lemma normNegOne_mul_star_mem_iff (w : 𝔸f E) :
+    (normNegOne (E := E) : 𝔸f E) * star w ∈ Ô E ↔ w ∈ Ô E := by
+  set η : 𝔸f E := ↑(normNegOne (E := E))
+  have hη_norm : star η * η = -1 := star_normNegOne_mul_self
+  have hη_mem : η ∈ Ô E := normNegOne_mem
+  refine ⟨fun h ↦ ?_, fun h ↦ mul_mem hη_mem (star_mem_Ô h)⟩
+  have h_inv : η * star (η * star w) = -w := by
+    rw [star_mul', star_star, ← mul_assoc, mul_comm η (star η), hη_norm, neg_one_mul]
+  simpa only [h_inv, neg_mem_iff] using mul_mem hη_mem (star_mem_Ô h)
+
+/-- For `π` split squarefree for `N` at `P` and `z = normNegOne * π⁻¹ * star t`, the product
+`idem P * (N * z)` is integral if and only if `star (idem P) * t` is integral, since `N * z`
+equals `star π` times `normNegOne * star t` and `star π` is a unit at `P`. -/
+private lemma idem_mul_natCast_mul_mem_iff (hπ : IsSplitSquarefree P (N : E) π) (t : 𝔸f E)
+    {z : 𝔸f E} (hz : z = (normNegOne (E := E) : 𝔸f E) * ↑π⁻¹ * star t) :
+    idem P * ((N : 𝔸f E) * z) ∈ Ô E ↔ star (idem P) * t ∈ Ô E := by
+  set η : 𝔸f E := ↑(normNegOne (E := E))
+  -- `N z = η π̄ t̄`, and `π̄` is a unit at `P`.
+  have h_mul : idem P * ((N : 𝔸f E) * z) = star (π : 𝔸f E) * (η * star (star (idem P) * t)) := by
+    simp only [hz, η, hπ.natCast_eq_mul_star, star_mul', star_star]
+    grind [π.mul_inv]
+  have h_div : η * star (star (idem P) * t) =
+      star ((1 - idem P) * (↑π⁻¹ : 𝔸f E)) * (idem P * ((N : 𝔸f E) * z)) := by
+    simp only [h_mul, star_sub, star_one, star_mul', star_star]
+    grind [idem_mul_star hπ.isConjDisjoint, star_mul_star_inv π]
+  rw [← normNegOne_mul_star_mem_iff (star (idem (P : Set (FinPlace E))) * t)]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [h_div]
+    exact mul_mem (star_mem_Ô hπ.one_sub_idem_mul_inv_mem) h
+  · rw [h_mul]
+    exact mul_mem hπ.star_mem_integralAdeles h
+
 /-- Let the prime `N` be split as `P` and its conjugate, let `π` be split squarefree for `N` at `P`,
 let `η = normNegOne` have norm `-1` and, for residues `y` modulo `N` at the places of `P`, let
 `residueOverN y` be the adele `y / N` at `P` and `0` elsewhere. Multiplication by the conjugate of
@@ -658,14 +688,7 @@ lemma exists_class_star_idem_mul_mem_iff [Fact N.Prime] (hP : IsSplitLevel P N)
       star (idem P) * t ∈ Ô E ∧ y₀ = y := by
   set η : 𝔸f E := ↑(normNegOne (E := E))
   have hη_norm : star η * η = -1 := star_normNegOne_mul_self
-  have hη_mem : η ∈ Ô E := normNegOne_mem
-  -- The map `w ↦ η w̄` preserves integrality in both directions.
-  have h_twist (w : 𝔸f E) : η * star w ∈ Ô E ↔ w ∈ Ô E := by
-    refine ⟨fun h ↦ ?_, fun h ↦ mul_mem hη_mem (star_mem_Ô h)⟩
-    have h_inv : η * star (η * star w) = -w := by
-      rw [star_mul', star_star, ← mul_assoc, mul_comm η (star η), hη_norm, neg_one_mul]
-    simpa only [h_inv, neg_mem_iff] using mul_mem hη_mem (star_mem_Ô h)
-  -- It turns the left side into `z - y / N` at `P`.
+  -- The map `w ↦ η w̄` turns the left side into `z - y / N` at `P`.
   set z : 𝔸f E := η * ↑π⁻¹ * star t with hz
   obtain ⟨y₀, hy₀⟩ : ∃ y₀ : P → ZMod N, ∀ y : P → ZMod N,
       idem P * (z - residueOverN y) ∈ Ô E ↔ idem P * ((N : 𝔸f E) * z) ∈ Ô E ∧ y₀ = y :=
@@ -675,20 +698,7 @@ lemma exists_class_star_idem_mul_mem_iff [Fact N.Prime] (hP : IsSplitLevel P N)
       idem P * (z - residueOverN y) := by
     simp only [hz, star_mul', star_add, star_star]
     grind
-  -- `N z = η π̄ t̄`, and `π̄` is a unit at `P`.
-  have h_mul : idem P * ((N : 𝔸f E) * z) = star (π : 𝔸f E) * (η * star (star (idem P) * t)) := by
-    simp only [hz, hπ.natCast_eq_mul_star, star_mul', star_star]
-    grind [π.mul_inv]
-  have h_div : η * star (star (idem P) * t) =
-      star ((1 - idem P) * (↑π⁻¹ : 𝔸f E)) * (idem P * ((N : 𝔸f E) * z)) := by
-    simp only [h_mul, star_sub, star_one, star_mul', star_star]
-    grind [idem_mul_star hπ.isConjDisjoint, star_mul_star_inv π]
-  rw [← h_twist, h_sub, hy₀, ← h_twist (star (idem (P : Set (FinPlace E))) * t)]
-  refine and_congr_left' ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · rw [h_div]
-    exact mul_mem (star_mem_Ô hπ.one_sub_idem_mul_inv_mem) h
-  · rw [h_mul]
-    exact mul_mem hπ.star_mem_integralAdeles h
+  rw [← normNegOne_mul_star_mem_iff, h_sub, hy₀, idem_mul_natCast_mul_mem_iff hπ t hz]
 
 /-- Let the prime `N` be split as `P` and its conjugate and `π` split squarefree for `N` at `P`.
 `kroneckerOne` lets the unitary `γ` act on each column. Let `η = normNegOne` have norm `-1`. For

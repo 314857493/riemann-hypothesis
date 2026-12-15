@@ -114,6 +114,8 @@ class IsLinear extends IsAddMonHom f where
 
 variable {f}
 
+/-- Postcomposition with an `R`-linear morphism `f : A ⟶ B` commutes with scalar multiplication
+by `c : R` on `T`-points. -/
 @[simp]
 lemma IsLinear.smul_comp [hf : IsLinear f] (t : T ⟶ A) : (c • t : T ⟶ A) ≫ f = c • t ≫ f := by
   -- `c • t` is `t` followed by multiplication by `c` on `A`
@@ -253,6 +255,7 @@ lemma atPoint_toUnit_comp_eq_zero {T : Over (Spec R)} (z : 𝟙_ (Over (Spec R))
 
 variable [AddObj A]
 
+/-- Over a local ring, a Picard class pulls back to zero along the zero `T`-point. -/
 @[simp]
 lemma atPoint_zero {T : Over (Spec R)} : c.atPoint (T := T) 0 = 0 := atPoint_toUnit_comp_eq_zero _
 
@@ -309,6 +312,8 @@ lemma pointEquiv_pullSection (z : 𝟙_ (Over S) ⟶ A) :
     h.pointEquiv (h.pullSection z) = toUnit ((Over.map b).obj (𝟙_ (Over S'))) ≫ z :=
   h.pointEquiv.apply_symm_apply _
 
+/-- The underlying scheme morphism of a pulled-back section `h.pullSection z` satisfies
+`(h.pullSection z).left ≫ p.left = b ≫ z.left`. -/
 @[reassoc]
 lemma pullSection_comp (z : 𝟙_ (Over S) ⟶ A) : (h.pullSection z).left ≫ p.left = b ≫ z.left := by
   refine (h.isPullback.lift_fst _ _ _).trans ?_

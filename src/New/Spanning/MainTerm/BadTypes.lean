@@ -46,19 +46,13 @@ private lemma New.isAllowedPolynomial_iff {k : Type*} [Field k] {M r : ℕ} {c :
     TauCeti.SecondMoment.isLabel_iff]
   tauto
 
-/-- The label predicate adds the degree to the usual primitive-polynomial condition. -/
+/-- Over a finite field, `IsPrimitivePolynomial r c` holds iff `c.IsPrimitivePolynomial` and
+`c.natDegree = r`, since a primitive polynomial already has the label properties of monicity,
+squarefreeness and nonzero constant coefficient. -/
 private lemma New.isPrimitivePolynomial_iff {k : Type*} [Field k] [Finite k] {r : ℕ} {c : k[X]} :
-    IsPrimitivePolynomial r c ↔ c.IsPrimitivePolynomial ∧ c.natDegree = r := by
-  constructor
-  · rintro ⟨⟨hm, -, hd, -⟩, hi, ξ, hξ, hp⟩
-    refine ⟨(Polynomial.isPrimitivePolynomial_iff_orderOf_eq hξ).2 ⟨hm, hi, ?_⟩, hd⟩
-    simpa only [hd] using IsPrimitiveRoot.iff_orderOf.mp hp
-  · rintro ⟨hc, rfl⟩
-    obtain ⟨ξ, hξ⟩ := IsAlgClosed.exists_aeval_eq_zero (AlgebraicClosure k) c
-      (degree_pos_of_irreducible hc.irreducible).ne'
-    exact ⟨⟨hc.monic, hc.irreducible.squarefree, rfl, hc.coeff_zero_ne_zero⟩, hc.irreducible,
-      ξ, hξ, IsPrimitiveRoot.iff_orderOf.mpr
-        ((Polynomial.isPrimitivePolynomial_iff_orderOf_eq hξ).1 hc).2.2⟩
+    IsPrimitivePolynomial r c ↔ c.IsPrimitivePolynomial ∧ c.natDegree = r :=
+  ⟨fun h ↦ ⟨h.2, h.natDegree_eq⟩, fun ⟨hc, hr⟩ ↦
+    ⟨⟨hc.monic, hc.irreducible.squarefree, hr, hc.coeff_zero_ne_zero⟩, hc⟩⟩
 
 section TupleIdem
 
@@ -85,7 +79,9 @@ lemma New.prod_le_re_tupleIdem_coeff_one {q r : ℕ}
   -- the real parts; the coefficient of a tensor product at `1` is the product of the coefficients
   exact_mod_cast (Complex.le_def.mp prod_ge).1
 
-/-- Tau Ceti separates the common degree from the allowed and primitive label conditions. -/
+/-- The set of tuples of degree `r` satisfying `TauCeti.SecondMoment.IsGoodTuple M` equals
+`↑(goodTuples M r)`, since Tau Ceti separates the common degree from the allowed and primitive
+label conditions. -/
 private lemma New.setOf_isGoodTuple_eq_coe_goodTuples (M r : ℕ) :
     {c : ∀ w, (k w)[X] | (∀ w, (c w).natDegree = r) ∧ TauCeti.SecondMoment.IsGoodTuple M c} =
       ↑(goodTuples (k := k) M r) := by

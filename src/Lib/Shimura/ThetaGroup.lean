@@ -100,6 +100,8 @@ the R-module H⁰(L) of global sections. -/
 def coordSection (j : ι) : L.H0 R :=
   ⟨fun i ↦ L.transition i j, h.isSection j, fun _ _ _ ht ↦ h.transition_eq_zero j ht⟩
 
+/-- On the `i`-th chart, the `j`-th coordinate section `coordSection h j` is the transition
+function `L.transition i j`. -/
 lemma coordSection_val (i j : ι) : (coordSection h j).val i = L.transition i j :=
   rfl
 
@@ -119,6 +121,8 @@ lemma H0_ext {r s : L.H0 R}
   · exact h_agree (hr_reg i) (hs_reg i) B t ht
   · rw [hr_zero i B t ht, hs_zero i B t ht]
 
+/-- Scalar multiplication on `L.H0 R` acts pointwise on each chart via the structure map
+`R → B` of the point `t : Spec B ⟶ X.left`. -/
 @[local simp]
 lemma H0_smul (a : R) (s : L.H0 R) (i : ι) (B : CommRingCat) (t : Spec B ⟶ X.left) :
     (a • s).val i B t = (preimage (t ≫ X.hom)).hom a * s.val i B t :=
@@ -368,6 +372,7 @@ lemma IsTranslationLift.mul {w : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ A}
   simpa [← comp_left, add_assoc, IsTranslationLift, comp_add, FunLike.coe_mul_eq_comp] using
     hΦ.comp hΨ
 
+/-- If `Φ` lifts the translation by `z`, then `Φ ^ k` lifts the translation by `k • z`. -/
 lemma IsTranslationLift.pow (hΦ : IsTranslationLift L z Φ) (k : ℕ) :
     IsTranslationLift L (k • z) (Φ ^ k) := by
   induction k with
@@ -402,8 +407,8 @@ private lemma IsTranslationLift.commute_pow_of_nsmul_eq_zero
   apply hΦ.injective
   simpa [pow_mul_comm', ← mul_assoc] using LinearMap.congr_fun h_commute.eq v
 
-/-- Relate existence of a translation lift on `L` along `z` to equality of `L.picClass`
-with its pullback along `(translation z).left`. -/
+/-- There exists a translation lift on `L` along `z` if and only if `L.picClass` equals its
+pullback along `(translation z).left`. -/
 private lemma exists_translationLift_iff_picClass_eq_pull :
     (∃ Φ : Module.End R ↥(L.H0 R), IsTranslationLift L z Φ) ↔
       L.picClass = L.picClass.pull (translation z).left :=
@@ -478,18 +483,14 @@ into the line through `X 0`. -/
 private lemma sum_apply_mem_span_singleton {U : H → Module.End R (N.H0 R)}
     (hU : ∀ s t : H, U s (coordSection hN t) = c s t • coordSection hN (s + t))
     (v : ↥(N.H0 R)) : (∑ l : Lg, U (-l)) v ∈ R ∙ coordSection hN 0 := by
-  -- First apply `U t` to `X l = X 0`.
-  have h_shift (l : H) (hl : l ∈ Lg) (t : H) :
-      coordSection hN (t + l) = c t (-l) • coordSection hN t :=
-    h.coordSection_add_of_mem hU hl t
   let P : End R (N.H0 R) := ∑ l : Lg, U (-l)
-  -- by `h_shift`, `P` multiplies `X t` by `∑ l, c t l ^ 2`, which is `0` for `t ∉ Lg`
-  -- (`h.sum_sq_eq_zero`); for `t ∈ Lg` the coordinate `X t` is `X 0`
+  -- By `coordSection_add_of_mem`, `P` multiplies `X t` by `∑ l, c t l ^ 2`. This vanishes
+  -- for `t ∉ Lg` by `h.sum_sq_eq_zero`. For `t ∈ Lg` the coordinate `X t` is `X 0`.
   have hP_coord (t : H) : P (coordSection hN t) ∈ R ∙ coordSection hN 0 := by
     by_cases ht : t ∈ Lg
     · simp_all [P, h.coordSection_eq_of_mem, nsmul_mem]
-    · simp_all [P, ← sq, h.sum_sq_eq_zero, ← h.neg_eq_swap t, add_comm _ t, ← Finset.sum_smul,
-        smul_smul]
+    · simp [P, hU, h.coordSection_add_of_mem hU, ← sq, h.sum_sq_eq_zero t ht,
+        ← h.neg_eq_swap t, add_comm _ t, ← Finset.sum_smul, smul_smul]
   -- the coordinates span, so the image of `P` lies in the line through `X 0`
   have h_le : span R (range (coordSection hN)) ≤ (R ∙ coordSection hN 0).comap P :=
     span_le.mpr (forall_mem_range.mpr hP_coord)
@@ -580,13 +581,14 @@ finite group `H` of odd order and the same subgroup `Lg`. Assume that global fun
 constant on the fibres over `R` (`h_const`) and that the coordinates of `N` span `H⁰(N)` (`h_span`).
 If a homomorphism `f: A ⟶ A'` carries `η` to `η'` and `[N] = f^* [N']` in the Picard group, then
 `f^* N' = N` as linear systems: `f` matches the coordinates. -/
-lemma pull_eq_of_picClass_eq [Finite H] (h_const : HasConstFunctions A.hom)
+lemma pull_eq_of_picClass_eq (h_const : HasConstFunctions A.hom)
     (h_span : span R (range (coordSection hN)) = ⊤) {A' : Over (Spec (CommRingCat.of R))}
     [AddObj A'] {η' : H →+ (𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ A')}
     {N' : LineBundle A'.left H} {hN' : N'.IsLinearSystem} {c' : H → AddChar H R}
     (h' : IsThetaStructure Lg η' hN' c') (h_odd : Odd (card H)) (f : A ⟶ A') [IsAdditive f]
     (hη : ∀ s : H, η s ≫ f = η' s) (h_cls : N.picClass = N'.picClass.pull f.left) :
     N'.pull f.left = N := by
+  have : Finite H := Nat.finite_of_card_ne_zero (by rintro h_zero; simp [h_zero] at h_odd)
   -- Take a lift `T` of `f`. It intertwines the lifts `U' m s` and `U m s` up to scalars, which
   -- cancel in the relation `mul_neg_one_zero_mul` between `U 1 (s + s)`, `U 1 s`, and `U (-1) 0`.
   -- As `card H` is odd, every element of `H` is some `s + s`, and `pull_eq_of_intertwines`

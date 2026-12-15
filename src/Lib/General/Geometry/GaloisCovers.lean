@@ -139,6 +139,26 @@ lemma exists_mem_forall_ne_zero_of_analyticOnNhd {P : Type} [FinComplexSpace P] 
     ⟨hbN, (hg i).subset_closure_setOf_ne_zero hN_conn he hne hbN⟩
   exact ((hb_gen i).mp hb_closure).2
 
+omit s in
+/-- Given a holomorphic family `φ` on an open set `U` and a point `c ∈ U` whose image lands in an
+open `W`, there is a connected open neighbourhood `N ⊆ U` of `c` that `φ` maps into `W` and on
+which every section over `W` pulls back to an analytic function. -/
+private lemma exists_connected_nhd_landsIn {P : Type} [FinComplexSpace P] {U : Set P}
+    {φ : P → (Spec (CommRingCat.of ℂ) ⟶ X)} (hU : IsOpen U) (hφ : ∀ b ∈ U, HolomorphicAt φ b)
+    {W : X.Opens} {c : P} (hcU : c ∈ U) (hcW : LandsIn (φ c) W) :
+    ∃ N : Set P,
+      (IsOpen N ∧ c ∈ N ∧ _root_.IsConnected N) ∧
+      (∀ e ∈ N, e ∈ U ∧ LandsIn (φ e) W) ∧
+      ∀ f : Γ(X, W), AnalyticOnNhd ℂ (fun e : P ↦ PointFn.ofSection f _ (φ e)) N := by
+  -- holomorphy, applied to any section over `W`, says that `φ e` lands in `W` for `e` near `c`
+  obtain ⟨N, ⟨hN_open, hcN, hN_conn⟩, hN⟩ : ∃ N : Set P,
+      (IsOpen N ∧ c ∈ N ∧ _root_.IsConnected N) ∧ ∀ e ∈ N, e ∈ U ∧ LandsIn (φ e) W :=
+    (LocallyConnectedSpace.open_connected_basis c).mem_iff.1
+      ((hU.eventually_mem hcU).and (hφ c hcU (isRegularOn_ofSection 0) hcW).1)
+  refine ⟨N, ⟨hN_open, hcN, hN_conn⟩, hN, fun f e he ↦ ?_⟩
+  obtain ⟨heU, heW⟩ := hN e he
+  exact (hφ e heU (isRegularOn_ofSection f) heW).2
+
 /-- Let `X` be locally of finite type over a countable ring and `φ` a family of complex points of
 `X`, parametrised by a finite-dimensional complex space and holomorphic on the open set `U`
 (`HolomorphicAt`: regular functions pull back to analytic ones). If `c ∈ U` lies in the closure of
@@ -154,14 +174,11 @@ lemma exists_mem_eventually_specializes {P : Type} [FinComplexSpace P] {U : Set 
   have : Countable Γ(X, W) := countable_sections s hW
   let val (f : Γ(X, W)) (e : P) : ℂ := PointFn.ofSection f _ (φ e)
   -- A connected open neighbourhood `N ⊆ U` of `c` that `φ` maps into the affine open `W`.
-  obtain ⟨N, ⟨hN_open, hcN, hN_conn⟩, hN⟩ : ∃ N : Set P,
-      (IsOpen N ∧ c ∈ N ∧ _root_.IsConnected N) ∧ ∀ e ∈ N, e ∈ U ∧ LandsIn (φ e) W :=
-    -- holomorphy, applied to any section over `W`, says that `φ e` lands in `W` for `e` near `c`
-    (LocallyConnectedSpace.open_connected_basis c).mem_iff.1
-      ((hU.eventually_mem hcU).and (hφ c hcU (isRegularOn_ofSection 0) hcW).1)
-  have h_an (f : Γ(X, W)) : AnalyticOnNhd ℂ (val f) N := fun e he ↦ by
-    obtain ⟨heU, heW⟩ := hN e he
-    exact (hφ e heU (isRegularOn_ofSection f) heW).2
+  obtain ⟨N, ⟨hN_open, hcN, hN_conn⟩, hN, h_an⟩ : ∃ N : Set P,
+      (IsOpen N ∧ c ∈ N ∧ _root_.IsConnected N) ∧
+      (∀ e ∈ N, e ∈ U ∧ LandsIn (φ e) W) ∧
+      ∀ f : Γ(X, W), AnalyticOnNhd ℂ (val f) N :=
+    exists_connected_nhd_landsIn hU hφ hcU hcW
   obtain ⟨b, hbN, hbV, h_ne⟩ : ∃ b ∈ N,
       b ∈ V ∧ ∀ f : Γ(X, W), ∀ e ∈ N, val f e ≠ 0 → val f b ≠ 0 :=
     exists_mem_forall_ne_zero_of_analyticOnNhd val hN_open hN_conn.isPreconnected h_an hV
@@ -172,9 +189,9 @@ lemma exists_mem_eventually_specializes {P : Type} [FinComplexSpace P] {U : Set 
     specializes_iff_forall_open.2 fun O hO heO ↦ ?_⟩
   obtain ⟨-, heW⟩ := hN e he
   obtain ⟨f, hfO, hef⟩ := hW.exists_basicOpen_le (V := ⟨O, hO⟩) ⟨_, heO⟩ (landsIn_iff_mem.1 heW)
-  have hfe : val f e ≠ 0 := ((landsIn_basicOpen heW f).1 (landsIn_iff_mem.2 hef)).ne_zero
+  have hfe : val f e ≠ 0 := ((landsIn_basicOpen f).1 (landsIn_iff_mem.2 hef)).ne_zero
   have hb_lands : LandsIn (φ b) (X.basicOpen f) :=
-    (landsIn_basicOpen (hN b hbN).2 f).2 (h_ne f e he hfe).isUnit
+    (landsIn_basicOpen f).2 (h_ne f e he hfe).isUnit
   exact hfO (landsIn_iff_mem.1 hb_lands)
 
 /-- Let `X` be locally of finite type over a countable ring and `φ` a family of complex points of
@@ -531,6 +548,60 @@ lemma mem_range_algebraMap_of_forall_apply_eq {A B K Ω : Type*} [CommSemiring A
     χ z ∈ Set.range (algebraMap K Ω) :=
   (InfiniteGalois.mem_bot_iff_fixed _).mpr fun τ ↦ hz ((τ.restrictScalars A).toAlgHom.comp χ)
 
+/-- Let `Spec B` be the pull-back of a Galois covering `c : W ⟶ Z` with group `Δ` along
+`u : Spec A ⟶ Z`, with `B` reduced and finite over `A`, `p : Spec B ⟶ W` a monomorphism, and
+characteristic zero at every field-valued point of `Spec A`. Let `N` be a reduced Artinian
+`A`-algebra in which `A` is integrally closed, with Galois extensions `Ω m` of the residue fields
+`N ⧸ m` for `m : MaximalSpectrum N`, and let `χ : B →ₐ[A] ∀ m, Ω m` be injective on `A`. If `σ`
+acts compatibly with `s` and transitively on `Ω m`-valued points of `B`, then every `σ`-invariant
+`z : B` lies in the image of `algebraMap A B`. -/
+private lemma IsGaloisCovering.exists_algebraMap_eq_of_invariant {R : CommRingCat}
+    {W Z : Over (Spec R)} {c : W ⟶ Z} {Δ : FiniteGrp} {s : Δ →* CategoryTheory.End W}
+    (hG : IsGaloisCovering c s) {A B N : Type} [CommRing A] [CommRing B] [IsReduced B]
+    [Algebra A B] [Module.Finite A B] [CommRing N] [IsArtinianRing N] [IsReduced N] [Algebra A N]
+    [IsIntegrallyClosedIn A N] {Ω : MaximalSpectrum N → Type}
+    [∀ m, Field (Ω m)] [∀ m, Algebra A (Ω m)] [∀ m, Algebra N (Ω m)]
+    [∀ m : MaximalSpectrum N, Algebra (N ⧸ m.asIdeal) (Ω m)]
+    [∀ m : MaximalSpectrum N, IsScalarTower A N (Ω m)]
+    [∀ m : MaximalSpectrum N, IsScalarTower N (N ⧸ m.asIdeal) (Ω m)]
+    [∀ m : MaximalSpectrum N, IsScalarTower A (N ⧸ m.asIdeal) (Ω m)]
+    (h_gal : ∀ m : MaximalSpectrum N,
+      letI : Field (N ⧸ m.asIdeal) := Quotient.field m.asIdeal
+      IsGalois (N ⧸ m.asIdeal) (Ω m))
+    (h_char : ∀ (K : Type) [Field K], (Spec (of K) ⟶ Spec (of A)) → CharZero K)
+    {p : Spec (of B) ⟶ W.left} {u : Spec (of A) ⟶ Z.left} [Mono p]
+    (hp : IsPullback p (specMap (algebraMap A B)) c.left u) {σ : Δ →* (B →ₐ[A] B)ᵐᵒᵖ}
+    (hσ : ∀ g : Δ, specMap (σ g).unop ≫ p = p ≫ (s g).asHom.left)
+    (h_points : ∀ (m : MaximalSpectrum N) (x y : B →ₐ[A] Ω m),
+      ∃ g : Δ, x.comp (σ g).unop = y)
+    (χ : B →ₐ[A] ∀ m : MaximalSpectrum N, Ω m)
+    (hN_inj : Function.Injective (algebraMap N (∀ m : MaximalSpectrum N, Ω m)))
+    (hA_inj : Function.Injective ((χ : B →+* ∀ m, Ω m).comp (algebraMap A B)))
+    {z : B} (hz : ∀ g : Δ, (σ g).unop z = z) :
+    ∃ x : A, algebraMap A B x = z := by
+  have hχ (x : A) : χ (algebraMap A B x) = algebraMap N _ (algebraMap A N x) := by
+    simp [IsScalarTower.algebraMap_apply A N (∀ m, Ω m)]
+  -- All points of `B` in a component `Ω m` agree on the invariant `z`, so `χ z` lies in `N`.
+  have h_mem (m : MaximalSpectrum N) : χ z m ∈ Set.range (algebraMap (N ⧸ m.asIdeal) (Ω m)) := by
+    let : Field (N ⧸ m.asIdeal) := Quotient.field m.asIdeal
+    have : IsGalois (N ⧸ m.asIdeal) (Ω m) := h_gal m
+    let χₘ : B →ₐ[A] Ω m := (evalAlgHom _ _ m).comp χ
+    refine mem_range_algebraMap_of_forall_apply_eq χₘ fun x ↦ ?_
+    obtain ⟨g, hg⟩ := h_points m x χₘ
+    have := AlgHom.congr_fun hg z
+    simpa [hz] using this
+  obtain ⟨v, hv⟩ : ∃ v : N, algebraMap N (∀ m : MaximalSpectrum N, Ω m) v = χ z :=
+    exists_algebraMap_pi_eq h_mem
+  -- `v` is integral over `A`, and `A` is integrally closed in `N`.
+  have hχz_int : IsIntegral A (χ z) := .map χ (.of_finite A z)
+  have hv_int : IsIntegral A v := .tower_bot hN_inj (by rwa [hv])
+  obtain ⟨x, rfl⟩ : ∃ x : A, algebraMap A N x = v := IsIntegrallyClosedIn.isIntegral_iff.mp hv_int
+  -- The invariant `x - z` and its conjugates lie in `ker χ`, so it is nilpotent, hence zero.
+  have h_ker (g : Δ) : (σ g).unop (algebraMap A B x - z) ∈ RingHom.ker χ := by
+    rw [map_sub, AlgHom.commutes, hz, mem_ker, map_sub, hχ, hv, sub_self]
+  have h_bot : (RingHom.ker χ).comap (algebraMap A B) = ⊥ := comap_bot_of_injective _ hA_inj
+  exact ⟨x, sub_eq_zero.mp (hG.isNilpotent_of_forall_mem h_char hp hσ h_bot h_ker).eq_zero⟩
+
 /-- Let `c : W ⟶ Z` be a Galois covering with group `Δ`, with `W` proper and `Z` separated over
 `R`. Let `A` be étale over a normal domain `P` and suppose `K` has characteristic zero for every
 field-valued point `Spec K ⟶ Spec A`. Let `Spec B` be the pull-back of `c` along `u : Spec A ⟶ Z`.
@@ -578,25 +649,11 @@ lemma IsGaloisCovering.etale_of_isPullback {R : CommRingCat} {W Z : Over (Spec R
   have hA_inj : Function.Injective ((χ : B →+* ∀ m, Ω m).comp (algebraMap A B)) :=
     fun x x' h ↦ includeLeft_injective (S := P) (IsFractionRing.injective P F)
       (hN_inj ((hχ x).symm.trans (h.trans (hχ x'))))
-  refine etale_of_simply_transitive (.of_comp (f := χ) hA_inj) σ h_points fun z hz ↦ ?_
-  -- All points of `B` in a component `Ω m` agree on the invariant `z`, so `χ z` lies in `N`.
-  have h_mem (m : MaximalSpectrum N) : χ z m ∈ Set.range (algebraMap (N ⧸ m.asIdeal) (Ω m)) := by
-    let χₘ : B →ₐ[A] Ω m := (evalAlgHom _ _ m).comp χ
-    refine mem_range_algebraMap_of_forall_apply_eq χₘ fun x ↦ ?_
-    obtain ⟨g, hg, -⟩ := h_points (Ω m) x χₘ
-    simpa [hz] using hg z
-  obtain ⟨v, hv⟩ : ∃ v : N, algebraMap N (∀ m : MaximalSpectrum N, Ω m) v = χ z :=
-    exists_algebraMap_pi_eq h_mem
-  -- `v` is integral over `A`, and `A` is integrally closed in `N`, being smooth over normal `P`
+  -- `A` is integrally closed in `N = A ⊗ Frac P`, being smooth over normal `P`
   -- (`TauCeti.Algebra.Smooth.isIntegrallyClosedIn_tensorProduct`).
-  have hχz_int : IsIntegral A (χ z) := .map χ (.of_finite A z)
-  have hv_int : IsIntegral A v := .tower_bot hN_inj (by rwa [hv])
-  obtain ⟨x, rfl⟩ : ∃ x : A, algebraMap A N x = v := IsIntegrallyClosedIn.isIntegral_iff.mp hv_int
-  -- The invariant `x - z` and its conjugates lie in `ker χ`, so it is nilpotent, hence zero.
-  have h_ker (g : Δ) : (σ g).unop (algebraMap A B x - z) ∈ RingHom.ker χ := by
-    rw [map_sub, AlgHom.commutes, hz, mem_ker, map_sub, hχ, hv, sub_self]
-  have h_bot : (RingHom.ker χ).comap (algebraMap A B) = ⊥ := comap_bot_of_injective _ hA_inj
-  exact ⟨x, sub_eq_zero.mp (hG.isNilpotent_of_forall_mem h_char hp hσ h_bot h_ker).eq_zero⟩
+  exact etale_of_simply_transitive (.of_comp (f := χ) hA_inj) σ h_points fun z hz ↦
+    hG.exists_algebraMap_eq_of_invariant (fun _ ↦ inferInstance) h_char hp hσ
+      (fun m x y ↦ let ⟨g, hg, _⟩ := h_points (Ω m) x y; ⟨g, AlgHom.ext hg⟩) χ hN_inj hA_inj hz
 
 /-- If the base change of `c : W ⟶ Z` to the fibre product `Z ×_T E` is smooth of relative dimension
 `0` and `Z ×_T E ⟶ E` of relative dimension `d`, then the base change of `c ≫ f : W ⟶ T` along any

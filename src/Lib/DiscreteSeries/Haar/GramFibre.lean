@@ -148,17 +148,20 @@ theorem leGramFiber_haar :
 /-! ### Choosing vectors in turn -/
 
 omit [DecidableEq ι] [DecidableEq n] in
+/-- The sum of squared norms of the entries of a complex matrix `Y` equals the real part of
+`trace (Yᴴ * Y)`. -/
 theorem sum_norm_sq_eq_re_trace (Y : Matrix ι n ℂ) :
     ∑ a : ι, ∑ b : n, ‖Y a b‖ ^ 2 = (Yᴴ * Y).trace.re := by
   simp [trace, Matrix.mul_apply, Finset.sum_comm (s := (Finset.univ : Finset ι)), conj_mul',
     ← Complex.ofReal_pow]
 
-omit [DecidableEq ι] in
+omit [DecidableEq ι] [DecidableEq n] in
 /-- If the columns of `D` and `R` together form an orthonormal basis of `ℂ ^ ι`, then
 `(M, x) ↦ D M + R x` preserves the volume. -/
 theorem measurePreserving_mul_add_mul {D : Matrix ι n₁ ℂ} {R : Matrix ι n₂ ℂ} (hD : Dᴴ * D = 1)
     (hR : Rᴴ * R = 1) (hDR : Dᴴ * R = 0) (h_card : card n₁ + card n₂ = card ι) :
     MeasurePreserving fun p : Matrix n₁ n ℂ × Matrix n₂ n ℂ ↦ D * p.1 + R * p.2 := by
+  classical
   have hRD : Rᴴ * D = 0 := by simpa using congrArg conjTranspose hDR
   let f : (Matrix n₁ n ℂ × Matrix n₂ n ℂ) →ₗ[ℝ] Matrix ι n ℂ :=
     (mulLeftLinearMap n ℝ D).coprod (mulLeftLinearMap n ℝ R)
@@ -175,11 +178,14 @@ theorem measurePreserving_mul_add_mul {D : Matrix ι n₁ ℂ} {R : Matrix ι n�
   · simp [sum_norm_sq_eq_re_trace, h_gram]
 
 omit [Fintype n] in
+/-- The real Gram coordinates `gramCoords J Y` equal `t` if and only if the Hermitian Gram matrix
+`Yᴴ * J * Y` equals `hermOfReal t`. -/
 theorem gramCoords_eq_iff {Y : Matrix ι n ℂ} {t : Matrix n n ℝ} :
     gramCoords J Y = t ↔ Yᴴ * J * Y = hermOfReal t := by
   refine ⟨fun h ↦ by rw [← h, hermOfReal_gramCoords IsHermitianInvolution.isHermitian], fun h ↦ ?_⟩
   rw [gramCoords, h, skewCoords_I_smul_hermOfReal]
 
+omit [DecidableEq n] in
 /-- Coordinates adapted to the Gram products with `E`. If the columns of `J E` and `R` form an
 orthonormal basis, then `(M, x) ↦ J E M + R x` preserves the volume. -/
 theorem measurePreserving_mul_mul_add_mul {E : Matrix ι n₁ ℂ} {R : Matrix ι n₂ ℂ} (hE : Eᴴ * E = 1)
@@ -189,6 +195,7 @@ theorem measurePreserving_mul_mul_add_mul {E : Matrix ι n₁ ℂ} {R : Matrix �
   refine measurePreserving_mul_add_mul ?_ hR (by rwa [h_adj]) h_card
   simp [h_adj, Matrix.mul_assoc, ← Matrix.mul_assoc J, IsHermitianInvolution.mul_self, hE]
 
+omit [DecidableEq n] in
 /-- The fibre measure of the products with `E`. Let `J` be a hermitian involution, and suppose the
 columns of `J E` and `R` form an orthonormal basis. Then the image `l` of Lebesgue measure under
 `x ↦ J E M + R x` is at most the fibre measure of `y ↦ Eᴴ J y` over `M` (`New.LeFibreMeasure`). That

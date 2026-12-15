@@ -214,6 +214,32 @@ lemma sum_aeval_lagrange_basis_mul_C_pow (r : Fin a ↪ K) (t : K[X]) (j : Fin a
     simpa [mul_comm] using eq_interpolate (f := X ^ j.val) (s := univ) r.injective.injOn (by simp)
   simpa using congrArg (aeval t) h_pow.symm
 
+/-- Multiplying the `i`-th Lagrange-weighted Schur evaluation by the Vandermonde determinant of `r`
+yields the determinant of the generalised Vandermonde matrix `k, j ↦ C (r k) ^ l j` with its
+`i`-th row scaled by `X ^ l j`. -/
+private lemma aeval_lagrange_basis_smul_rootCoeffEval_mul_det (l : Fin a → ℕ) (r : Fin a ↪ K)
+    (i : Fin a) :
+    aeval (X * C (r i)) (Lagrange.basis univ r i) •
+        rootCoeffEval (univ.val.map fun k : Fin a ↦ (if k = i then X else 1) * C (r k))
+          (genericSchur l) * (vandermonde (C ∘ r)).det =
+      ((of fun k j : Fin a ↦ C (r k) ^ l j).updateRow i fun j ↦ X ^ l j * C (r i) ^ l j).det := by
+  -- By Lagrange interpolation, the row of `X * r i` is the combination of the rows of the `r k`
+  -- with coefficients `basis k (X * r i)`; only `k = i` counts in the determinant.
+  have replace_row :
+      aeval (X * C (r i)) (Lagrange.basis univ r i) • (vandermonde (C ∘ r)).det =
+        (vandermonde fun k ↦ (if k = i then X else 1) * C (r k)).det := by
+    rw [← det_updateRow_sum _ i fun k ↦ aeval (X * C (r i)) (Lagrange.basis univ r k)]
+    congr 1
+    ext k j : 1
+    by_cases hk : k = i <;> simp [hk, sum_aeval_lagrange_basis_mul_C_pow, Finset.sum_apply]
+  rw [smul_mul_assoc, ← mul_smul_comm, replace_row, rootCoeffEval_genericSchur_mul_det]
+  congr 1
+  ext k j : 1
+  by_cases hk : k = i
+  · subst k
+    simpa [Matrix.updateRow_apply, mul_pow] using (mul_comm (C (r i) ^ l j) ((X : K[X]) ^ l j))
+  · simp [Matrix.updateRow_apply, hk]
+
 /-- For distinct `r₁, …, r_a` in a field `K` and exponents `l : Fin a → ℕ`, the identity `∑ᵢ
 ∏_{k ≠ i} (X rᵢ - r_k) / (rᵢ - r_k) · s_l(r₁, …, X rᵢ, …, r_a) = s_l(r) · ∑ⱼ X ^ l j` holds in
 `K[X]`. Here `s_l(r)` is `genericSchur l` evaluated by `rootCoeffEval` at the coefficients of
@@ -233,31 +259,11 @@ lemma sum_lagrange_smul_rootCoeffEval (l : Fin a → ℕ) (r : Fin a ↪ K) :
       (of fun k j : Fin a ↦ C (r k) ^ l j).det := by
     simpa [← rootCoeffEval_map, Function.comp_def] using
       rootCoeffEval_genericSchur_mul_det l (C ∘ r)
-  -- By Lagrange interpolation, the row of `X * r i` is the combination of the rows of the `r k`
-  -- with coefficients `basis k (X * r i)`; only `k = i` counts in the determinant.
-  have replace_row (i : Fin a) :
-      aeval (X * C (r i)) (Lagrange.basis univ r i) • (vandermonde (C ∘ r)).det =
-        (vandermonde fun k ↦ (if k = i then X else 1) * C (r k)).det := by
-    rw [← det_updateRow_sum _ i fun k ↦ aeval (X * C (r i)) (Lagrange.basis univ r k)]
-    congr 1
-    ext k j : 1
-    by_cases hk : k = i <;> simp [hk, sum_aeval_lagrange_basis_mul_C_pow, Finset.sum_apply]
-  -- So each term on the left becomes a generalised Vandermonde determinant with one row changed.
-  let A := of fun k j : Fin a ↦ C (r k) ^ l j
-  have h_left (i : Fin a) : aeval (X * C (r i)) (Lagrange.basis univ r i) •
-      rootCoeffEval (univ.val.map fun k : Fin a ↦ (if k = i then X else 1) * C (r k))
-        (genericSchur l) * (vandermonde (C ∘ r)).det =
-      (A.updateRow i fun j ↦ X ^ l j * A i j).det := by
-    rw [smul_mul_assoc, ← mul_smul_comm, replace_row, rootCoeffEval_genericSchur_mul_det]
-    congr 1
-    ext k j : 1
-    by_cases hk : k = i
-    · subst k
-      simpa [A, Matrix.updateRow_apply, mul_pow] using
-        (mul_comm (C (r i) ^ l j) ((X : K[X]) ^ l j))
-    · simp [A, Matrix.updateRow_apply, hk]
-  rw [sum_mul, mul_right_comm, h_schur, Finset.sum_congr rfl fun i _ ↦ h_left i,
-    Matrix.sum_det_updateRow_mul_row, mul_comm]
+  -- Each term on the left becomes a generalised Vandermonde determinant with one row changed.
+  rw [sum_mul, mul_right_comm, h_schur,
+    Finset.sum_congr rfl fun i _ ↦ aeval_lagrange_basis_smul_rootCoeffEval_mul_det l r i]
+  exact (Matrix.sum_det_updateRow_mul_row (of fun k j : Fin a ↦ C (r k) ^ l j) _).trans
+    (mul_comm _ _)
 
 open MvPolynomial RingOfIntegers Finsupp
 

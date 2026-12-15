@@ -191,6 +191,22 @@ lemma exists_chainDeterminant_one_div_eq :
   rw [← inv_div, h_ratio, mul_inv, inv_pow, ← prod_inv_distrib]
   simp only [inv_div]
 
+/-- Multiplying the `m` single-lift Gram determinant ratios
+`D.liftDeterminant 1 j / D.liftDeterminant (θ ι) j` over `1 ≤ j ≤ m` adds their height bounds,
+giving height at most `D.targetDim * (D.f * D.a * D.logB ^ 4 - D.mainAmount)` since
+`m k D.directionAmount = D.mainAmount`. -/
+private lemma heightLe_prod_liftDeterminant_one_div {θ : PrimePadicIso → D.MFoldTwist}
+    (h_single : ∀ j ∈ Icc 1 D.m,
+      HeightLe (fun ι : PrimePadicIso ↦ D.liftDeterminant 1 j / D.liftDeterminant (θ ι) j)
+        (D.targetDim * (D.f * D.a * D.logB ^ 4 / D.m - D.k * D.directionAmount))) :
+    HeightLe
+      (∏ j ∈ Icc 1 D.m, fun ι : PrimePadicIso ↦ D.liftDeterminant 1 j / D.liftDeterminant (θ ι) j)
+      (D.targetDim * (D.f * D.a * D.logB ^ 4 - D.mainAmount)) := by
+  have hm : (D.m : ℝ) ≠ 0 := (HasLogBound.pos D).ne'
+  refine (TauCeti.PrimePadicIso.HeightLe.prod h_single).mono (le_of_eq ?_) fun _ ↦ le_rfl
+  rw [sum_const, Nat.card_Icc, add_tsub_cancel_right, nsmul_eq_mul, mainAmount]
+  field_simp
+
 /-- **The inverse ratio.** Let the family of `m`-fold twists `ξ_ι = θ ι`, one for each
 `ι : ℂ ≃ ℚ̄_l`, have small ratios, and suppose that for `1 ≤ j ≤ m` the family
 `D.liftDeterminant 1 j / D.liftDeterminant ξ_ι j` of quotients of Gram determinants of the `j`-th
@@ -213,15 +229,8 @@ lemma heightLe_chainDeterminant_one_div {θ : PrimePadicIso → D.MFoldTwist} (h
   have h_scalar : HeightLe (fun ι : PrimePadicIso ↦ (scalar (θ ι) : ℂ)⁻¹) D.b := by
     have h_cost : D.m * D.m * (D.t * D.x₁) ≤ D.b := D.le_of_hasLogBound
     exact (hθ.heightLe_inv_rpow_mul_prod_quotientRatio e).mono h_cost fun _ ↦ le_rfl
-  -- The `m` bounds for the single lifts add up, as `m k D.directionAmount = D.mainAmount`.
-  have h_lifts : HeightLe
-      (∏ j ∈ Icc 1 D.m, fun ι : PrimePadicIso ↦ D.liftDeterminant 1 j / D.liftDeterminant (θ ι) j)
-      (D.targetDim * (D.f * D.a * D.logB ^ 4 - D.mainAmount)) := by
-    have hm : (D.m : ℝ) ≠ 0 := (HasLogBound.pos D).ne'
-    refine (TauCeti.PrimePadicIso.HeightLe.prod h_single).mono (le_of_eq ?_) fun _ ↦ le_rfl
-    rw [sum_const, Nat.card_Icc, add_tsub_cancel_right, nsmul_eq_mul, mainAmount]
-    field_simp
-  refine ((h_scalar.pow D.targetDim).mul h_lifts).mono (le_of_eq (by ring)) fun ι ↦ le_of_eq ?_
+  refine ((h_scalar.pow D.targetDim).mul (heightLe_prod_liftDeterminant_one_div h_single)).mono
+    (le_of_eq (by ring)) fun ι ↦ le_of_eq ?_
   rw [h_factor, Pi.mul_apply, Pi.pow_apply, Finset.prod_apply]
 
 /-! ### The lower bound -/
@@ -265,6 +274,20 @@ private lemma covolume_add_index_nonneg_of_auxiliary_extension
     (fun ι i ↦ hz_int i ι.bar (θ ι) (h_small_ratios.coprime ι))
     hz_short h_auxiliary_scalar_height h_chain_ratio_height
 
+omit hy in
+/-- If `θ` has small ratios and `‖γ ϑ‖` is `(ϑ.normQ) ^ (e / 2)` times the product of the turn
+ratios `D.turnRatio i j ϑ` over `i, j < D.m`, then the family `ι ↦ (‖γ (θ ι)‖ ^ 2)⁻¹` has height
+at most `D.b`. -/
+private lemma heightLe_inv_norm_sq_of_hasSmallRatios {θ : PrimePadicIso → D.MFoldTwist}
+    (h_small_ratios : D.HasSmallRatios θ) {e : ℤ} {γ : D.MFoldTwist → ℂ}
+    (hγ_norm : ∀ ϑ : D.MFoldTwist, ‖γ ϑ‖ = (ϑ.normQ : ℝ) ^ (e / 2 : ℝ) *
+      ∏ i ∈ Finset.range D.m, ∏ j ∈ Finset.range D.m, D.turnRatio i j ϑ) :
+    HeightLe (fun ι : PrimePadicIso ↦ ((‖γ (θ ι)‖ : ℂ) ^ 2)⁻¹) D.b := by
+  have h_cost : 2 * (D.m * D.m * (D.t * D.x₁)) ≤ D.b := D.le_of_hasLogBound
+  refine ((h_small_ratios.heightLe_inv_rpow_mul_prod_turnRatio e).pow 2).mono (mod_cast h_cost)
+    fun ι ↦ le_of_eq ?_
+  rw [hγ_norm, Pi.pow_apply, inv_pow]
+
 /-- The covolume bound with the cost of each of the `d - n` auxiliary forms made explicit.
 Here `d = D.targetDim`, and every independent family with index at most `δ` and covolume at most
 `c` can be completed using forms of cost at most `2 x₁² b² + b` each. -/
@@ -281,11 +304,8 @@ theorem integral_forms_long_with_completion_cost
     exists_extend_basis_of_span_eq_top hy h_auxiliary_span
   -- `|γ| ^ (-2)` is a power of `Nm Q` times `2 m² t` inverse ratios of Hecke values.
   have h_auxiliary_scalar_height :
-      HeightLe (fun ι : PrimePadicIso ↦ ((‖γ (θ ι)‖ : ℂ) ^ 2)⁻¹) D.b := by
-    have h_cost : 2 * (D.m * D.m * (D.t * D.x₁)) ≤ D.b := D.le_of_hasLogBound
-    refine ((h_small_ratios.heightLe_inv_rpow_mul_prod_turnRatio e).pow 2).mono (mod_cast h_cost)
-      fun ι ↦ le_of_eq ?_
-    rw [hγ_norm, Pi.pow_apply, inv_pow]
+      HeightLe (fun ι : PrimePadicIso ↦ ((‖γ (θ ι)‖ : ℂ) ^ 2)⁻¹) D.b :=
+    heightLe_inv_norm_sq_of_hasSmallRatios h_small_ratios hγ_norm
   have h_chain_ratio_height : HeightLe
       (fun ι : PrimePadicIso ↦ D.targetLattice.volume 1 / D.targetLattice.volume (θ ι))
       (D.targetDim * (D.b + D.f * D.a * D.logB ^ 4 - D.mainAmount)) :=

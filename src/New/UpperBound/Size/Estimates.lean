@@ -5,7 +5,6 @@ public import New.UpperBound.Objects.Columns
 public import New.UpperBound.Size.PrimeMeasures
 import New.UpperBound.Size.ClassCount
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AllowedLoss
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LocalPrimeSum
 
 /-!
 # Numerical inequalities between the parameters of the data
@@ -23,6 +22,8 @@ of an infinite place `τ` (not the column count `D.columnCount τ h`).
 * `New.Data.card_stdClasses_le_exp_mul_log`, `New.Data.card_stdClasses_le_exp`: bounds for the
   number of classes of the definite unitary group at a level `K` that contains a given principal
   level.
+* `New.Data.card_stdClasses_chosenLevel_le_exp`: the resulting bound for the number of classes of
+  `U(1)` at the level `D.chosenLevel`.
 * `New.Data.sum_allowedLoss_mul_log_le`: the losses `New.Data.allowedLoss p`, weighted by `log p`,
   add up to at most `New.Data.errorUnit`.
 
@@ -56,15 +57,6 @@ variable {P : Parameters} (D : Data P)
 /-- The set of primes `p < x₁` with Legendre symbol `(p / d) ≠ 1`, that is the primes below `x₁`
 that do not split in `K = ℚ(√-d)`. -/
 abbrev smallNonsplitPrimes : Finset ℕ := {p ∈ range ⌈D.x₁⌉₊ | Nat.Prime p ∧ chiK P.d p ≠ 1}
-
-/-- The local prime sum is Tau Ceti's Legendre-weighted sum for the positive-part kernel. -/
-private lemma localPrimeSum_eq_legendreSum (p : ℕ) (y : ℝ) (σ : D.Φ) :
-    D.localPrimeSum p y σ = TauCeti.OneSidedBound.localPrimeSum P.d p
-      (fun n ↦ (y / n - D.weight (D.placeOfInt (-n) * σ))⁺) := by
-  classical
-  simp [localPrimeSum, TauCeti.OneSidedBound.localPrimeSum_eq_mul_tsum_indicator,
-    TauCeti.ComplexMultiplication.piPrimeValuation_def, piPrimeValuation, Set.indicator_apply,
-    mem_positivePartnerExponents, mem_partnerExponents, chiK_eq_legendreSym, and_comm]
 
 /-- For a natural number `p ≥ x₁` and `y ≤ a` the local term `D.localPrimeSum p y σ` vanishes,
 since every weight is at least `a / x₁`. -/
@@ -238,7 +230,7 @@ lemma card_stdClasses_le_exp_mul_log {n : Type} [Fintype n] [DecidableEq n]
     simp only [← mul_assoc, cast_mul, cast_pow, ne_eq, ne, not_false_eq_true, log_mul,
       Real.log_pow, mul_add, mul_one, NeZero.pos]
   -- The remaining logarithmic terms are controlled by the admissible data.
-  gcongr <;> exact D.le_of_hasLogBound
+  gcongr <;> exact D.le_of_hasLogBound (by scale_split D)
 
 /-- The admissible data `D` give a CM field `E = D.E`, the length `x = D.x` of the prime sum, the
 level primes with product `M = D.M`, a further prime level `N = D.N`, and integers `D.piM`, `D.piN`
@@ -258,6 +250,13 @@ lemma card_stdClasses_le_exp {n : Type} [Fintype n] [DecidableEq n] {K : Subgrou
       (by lia) ((principalLevel_le_of_dvd h_dvd).trans hK)
     _ ≤ exp (D.x ^ 30) := by simpa using D.le_of_hasLogBound
 
+/-- The class number of `U(1)` at the level `D.chosenLevel` (the number of double cosets
+`StdClasses`) is at most `exp (x ^ 30)`. -/
+lemma card_stdClasses_chosenLevel_le_exp :
+    Nat.card (StdClasses (n := Unit) D.chosenLevel) ≤ exp (D.x ^ 30) :=
+  D.card_stdClasses_le_exp (D.principalLevel_le_chosenLevel (dvd_mul_right ..))
+    (Fintype.card_unit.trans_le D.nat_le_of_hasLogBound)
+
 /-! ### The sum of the allowed losses -/
 
 /-- The allowed loss at `p`: it is `2 · D.loss p` for a non-split prime `p < x₁`, else `2 m f b` if
@@ -266,6 +265,7 @@ def allowedLoss (p : ℕ) : ℝ :=
   if p ∈ D.smallNonsplitPrimes then 2 * D.loss p else if p = D.N then (2 * D.m * D.f * D.b : ℝ) else
     0
 
+/-- The allowed loss `D.allowedLoss p` is nonnegative. -/
 lemma allowedLoss_nonneg (p : ℕ) : 0 ≤ D.allowedLoss p := by
   unfold allowedLoss loss
   positivity
@@ -276,16 +276,15 @@ private lemma allowedLoss_eq_tauceti (p : ℕ) :
   have h_small : p ∈ D.smallNonsplitPrimes ↔
       p.Prime ∧ p < D.natX₁ ∧ legendreSym P.d p ≠ 1 := by
     simp [smallNonsplitPrimes, x₁, D.exp_logX₁, chiK_eq_legendreSym, and_left_comm]
-  have h_level : (p = D.N ∧ p.Prime) ↔ p = D.N := by
-    constructor
-    · exact And.left
-    · rintro rfl
-      exact ⟨rfl, D.N_prime⟩
+  have h_level : (p = D.N ∧ p.Prime) ↔ p = D.N :=
+    and_iff_left_of_imp fun h ↦ h.symm ▸ D.N_prime
   have h_loss : D.loss p = TauCeti.OneSidedBound.primeLoss D.m D.f D.a D.natB p := by
-    rw [loss, TauCeti.OneSidedBound.primeLoss_def, ← D.exp_logB, log_exp]
-    by_cases h : D.m ∣ p - 1 ∨ D.m ∣ p + 1 <;>
-      simp [IsPlusMinusOneModLifts, h] <;> ring
-  simp only [allowedLoss, TauCeti.OneSidedBound.allowedLoss_def, h_small, h_level, h_loss, D.cast_natB]
+    rw [loss, TauCeti.OneSidedBound.primeLoss_def, ← D.exp_logB, log_exp,
+      apply_ite (Nat.cast : ℕ → ℝ), Nat.cast_one, IsPlusMinusOneModLifts]
+    simp only [div_eq_mul_inv]
+    ac_rfl
+  simp only [allowedLoss, TauCeti.OneSidedBound.allowedLoss_def, h_small, h_level, h_loss,
+    D.cast_natB]
 
 /-- The admissible data `D` give a real number `x₁`, integers `x`, `b`, `a = x b`, `m`, a prime `N`
 and a field `D.E` with `f` infinite places that contains `K = ℚ(√-d)`, for the prime `d = P.d`. For
@@ -306,8 +305,8 @@ lemma sum_allowedLoss_mul_log_le (U : Finset ℕ) :
     exact (Real.exp_le_exp.mpr D.log_logX₁_le_log_logB).trans_eq (Real.exp_log h_logB_pos)
   have h_m : D.m ^ 2 ≤ 4 * D.natX := by
     have h_square := pow_le_pow_left₀ (show 0 ≤ (D.m : ℝ) by positivity) D.m_mem.2 2
-    rw [mul_pow, ← Real.exp_natCast_mul, Nat.cast_ofNat, show (2 : ℝ) * (D.logX / 2) = D.logX by ring,
-      D.exp_logX] at h_square
+    rw [mul_pow, ← Real.exp_natCast_mul, Nat.cast_ofNat,
+      show (2 : ℝ) * (D.logX / 2) = D.logX by ring, D.exp_logX] at h_square
     exact_mod_cast (show (D.m : ℝ) ^ 2 ≤ 4 * (D.natX : ℝ) by linarith)
   have h_level : Real.log D.N ≤ 30 * D.m * Real.log D.natB := by
     rw [h_logB]

@@ -95,6 +95,7 @@ section Valuation
 
 variable {ℓ : ℕ} [ThePrime ℓ] {a b c : PadicAlgCl ℓ} {M : ℝ≥0∞}
 
+/-- If `ellVal b < ellVal (a - b)`, then `a` and `b` have the same valuation. -/
 lemma ellVal_eq_of_lt_ellVal_sub (h_lt : ellVal b < ellVal (a - b)) : ellVal a = ellVal b := by
   have h_norm : ‖a - b‖ < ‖b‖ := lt_of_not_ge fun h_le ↦ h_lt.not_ge (ellVal_le_ellVal h_le)
   refine ellVal_congr_norm ?_
@@ -484,6 +485,21 @@ lemma ellVal_one_element_singleton_le {M : ℕ} (hM : Y.β < M) (hMN : M ≤ N)
     h_frob ((Nat.cast_le.2 hMN).trans (le_ellVal_natCast_sub_one h_data.norm_modEq))
     (le_add_self.trans_lt hM)))
 
+omit [Field E] [EmbeddedNumberField E] [NumberField.IsCMField E] [CommRing O] h_tied in
+/-- Reassociating `#(J.erase P₀) * (r * (2 * ρ))` and using `#(J.erase P₀) ≤ #J` bounds
+`gaussVal ρ R₁` by `s₀ * ρ` whenever `2 * r * #J ≤ s₀`. -/
+private lemma gaussVal_le_mul_of_card_le {α : Type*} [DecidableEq α] {J : Finset α} {P₀ : α}
+    {r s₀ : ℕ} {ρ : ℚ≥0} {R₁ : (intQpBar ℓ)[X]}
+    (hR₁_le : gaussVal ρ R₁ ≤ #(J.erase P₀) * (r * (2 * (ρ : ℝ≥0)))) (h_card : 2 * r * #J ≤ s₀) :
+    gaussVal ρ R₁ ≤ s₀ * (ρ : ℝ≥0) := by
+  have h_count : #(J.erase P₀) * (r * 2) ≤ s₀ :=
+    calc #(J.erase P₀) * (r * 2) ≤ #J * (r * 2) := Nat.mul_le_mul_right _ card_erase_le
+      _ = 2 * r * #J := by ring
+      _ ≤ s₀ := h_card
+  calc gaussVal ρ R₁ ≤ #(J.erase P₀) * (r * 2) * (ρ : ℝ≥0) := by
+        rwa [mul_assoc, mul_assoc]
+    _ ≤ s₀ * (ρ : ℝ≥0) := mul_le_mul_left (mod_cast h_count) _
+
 /-- Let `J` be tied auxiliary primes with first prime `P₀`, let `β = Y.β < M ≤ N`, let
 `ϑ = Y.twistChar` and `φ_{P₀}` the Frobenius at `P₀`, let `r` be the length of `Y.exponents` and
 `v_ρ = gaussVal ρ`. If `ϑ(φ_{P₀}) ≡ ϑ(g₀)` modulo `ℓ ^ M` and `2 r #J ≤ s₀`, then for some `j` and
@@ -502,7 +518,7 @@ private lemma exists_congruence_gaussVal_mul_le {M s₀ : ℕ} (hM : Y.β < M) (
   classical
   have hN : N ≠ 0 := ((Nat.cast_pos.1 hM.pos : 0 < M).trans_le hMN).ne'
   let R₀ : (intQpBar ℓ)[X] := groupRingEval (lineChar (x P₀).1.character) (Y.element {P₀})
-  obtain ⟨R₁, _, h_congr⟩ : ∃ R₁ : (intQpBar ℓ)[X],
+  obtain ⟨R₁, hR₁_le, h_congr⟩ : ∃ R₁ : (intQpBar ℓ)[X],
       gaussVal ρ R₁ ≤ #(J.erase P₀) * (Y.exponents.length * (2 * (ρ : ℝ≥0))) ∧
       (1 + X) ^ ℓ ^ N - 1 ∣ (1 + X) ^ (Y.exponents.length * #(J.erase P₀)) *
         groupRingEval (lineChar (x P₀).1.character) (Y.element J) - R₀ * R₁ :=
@@ -511,15 +527,7 @@ private lemma exists_congruence_gaussVal_mul_le {M s₀ : ℕ} (hM : Y.β < M) (
     refine (gaussVal_le_eval_zero R₀).trans ?_
     rw [coe_eval_zero_groupRingEval_lineChar]
     exact Y.ellVal_one_element_singleton_le h_tied hM hMN h_frob
-  have hR₁ : gaussVal ρ R₁ ≤ s₀ * (ρ : ℝ≥0) := by
-    have h_count : #(J.erase P₀) * (Y.exponents.length * 2) ≤ s₀ :=
-      calc #(J.erase P₀) * (Y.exponents.length * 2) ≤ #J * (Y.exponents.length * 2) :=
-          Nat.mul_le_mul_right _ card_erase_le
-        _ = 2 * Y.exponents.length * #J := by ring
-        _ ≤ s₀ := h_card
-    calc gaussVal ρ R₁ ≤ #(J.erase P₀) * (Y.exponents.length * 2) * (ρ : ℝ≥0) := by
-          rwa [mul_assoc, mul_assoc]
-      _ ≤ s₀ * (ρ : ℝ≥0) := mul_le_mul_left (mod_cast h_count) _
+  have hR₁ : gaussVal ρ R₁ ≤ s₀ * (ρ : ℝ≥0) := gaussVal_le_mul_of_card_le hR₁_le h_card
   exact ⟨_, R₁, h_congr, (gaussVal_mul _ _).trans_le (add_le_add hR₀ hR₁)⟩
 
 /-- The system `Y`, for a set `S₀` of places and `g₀ ∈ Gal(Ω/E)`, gives elements `Θ_Q = Y.element Q`

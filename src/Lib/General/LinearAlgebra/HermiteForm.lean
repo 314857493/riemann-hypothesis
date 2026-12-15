@@ -99,6 +99,7 @@ lemma hermite (ι : k ↪ n) (y : Matrix n k A)
         change U⁻¹.val a i * (U.val * y) i j = 0
         rw [hrows i hi j, mul_zero]
 
+omit [DecidableEq n] in
 /-- If (A, R) satisfies `New.IsValuationPair` (any u, v in A are R-multiples of u - e(u - v) for
 some idempotent e of R) and the n × k matrix X over A has a left inverse, there is an invertible
 b, block upper triangular for wt, such that X b has entries in R and a left inverse with entries
@@ -106,6 +107,7 @@ in R. -/
 lemma exists_isPrimitiveMatrix_mul [DecidableEq k]
     {X : Matrix n k A} (hX : HasLeftInv X) (wt : k → α := by exact fun _ ↦ (0 : ℕ)) :
     ∃ b : GL k A, b.val.BlockTriangular wt ∧ IsPrimitiveMatrix R (X * b.val) := by
+  classical
   -- Take the Hermite form of `X` with a zero block below it: `X = U₁₂ * D` for an integral `U`.
   -- `D` is invertible because `X` has a left inverse, so `X * D⁻¹ = U₁₂`; the zero block makes
   -- the lower left block of `U⁻¹` a left inverse of `U₁₂`.
@@ -115,8 +117,7 @@ lemma exists_isPrimitiveMatrix_mul [DecidableEq k]
   obtain ⟨U, hU, D, hD, (h_form : X.fromRows 0 = U.val.submatrix id Sum.inr * D),
     (h_inv : U⁻¹.val.submatrix Sum.inr id * X.fromRows 0 = D)⟩ :=
     hR.hermite .inr (X.fromRows 0) rank
-  obtain rfl : X = U.val.toBlocks₁₂ * D :=
-    ext fun i j ↦ by simpa [toBlocks₁₂, Matrix.mul_apply] using congrFun₂ h_form (.inl i) j
+  obtain rfl : X = U.val.toBlocks₁₂ * D := congrArg Matrix.toRows₁ h_form
   obtain ⟨b, rfl⟩ : IsUnit D := .of_mul_eq_one_right (L * U.val.toBlocks₁₂) (by rwa [L.mul_assoc])
   obtain ⟨hU_int, hU_inv_int⟩ := mem_intGL.1 hU
   have h_inv_tri : b⁻¹.val.BlockTriangular rank := by
@@ -124,18 +125,20 @@ lemma exists_isPrimitiveMatrix_mul [DecidableEq k]
   refine ⟨b⁻¹, fun i j hij ↦ h_inv_tri (hrank j i hij),
     by simp [IsIntMatrix, toBlocks₁₂, hU_int], U⁻¹.val.toBlocks₂₁, fun i j ↦ hU_inv_int _ _, ?_⟩
   -- of the product in `h_inv` only the lower left block of `U⁻¹` meets a non-zero row
-  have h_left : U⁻¹.val.toBlocks₂₁ * (U.val.toBlocks₁₂ * b.val) = b.val :=
-    ext fun i j ↦ by simpa [toBlocks₂₁, Matrix.mul_apply] using congrFun₂ h_inv i j
+  have h_left : U⁻¹.val.toBlocks₂₁ * (U.val.toBlocks₁₂ * b.val) = b.val := by
+    rwa [← fromCols_toCols (U⁻¹.val.submatrix Sum.inr id), fromCols_mul_fromRows,
+      mul_zero, add_zero] at h_inv
   rw [← Matrix.mul_assoc, h_left, Units.mul_inv]
 
+omit [DecidableEq n] in
 /-- Over a valuation pair, a matrix is primitive exactly when it has a left inverse over
 the ambient ring and preserves and reflects integrality of column vectors. -/
 lemma isPrimitiveMatrix_iff_mulVec_mem_intVectors [DecidableEq k] {P : Matrix n k A} :
     IsPrimitiveMatrix R P ↔
       HasLeftInv P ∧ ∀ c : k → A, P *ᵥ c ∈ intVectors R n ↔ c ∈ intVectors R k := by
+  classical
   constructor
-  · intro ⟨hP, L, hL, hLP⟩
-    exact ⟨⟨L, hLP⟩, fun c ↦ ⟨fun h ↦ by simpa [hLP] using hL.mulVec h, hP.mulVec⟩⟩
+  · exact fun hP ↦ ⟨hP.hasLeftInv, SetLike.ext_iff.mp hP.preimageLattice_eq_intVectors⟩
   · intro ⟨h_inv, h_int⟩
     -- Make the columns primitive by a change of basis. Reflection of integrality makes that
     -- change of basis integral as well.
@@ -144,8 +147,7 @@ lemma isPrimitiveMatrix_iff_mulVec_mem_intVectors [DecidableEq k] {P : Matrix n 
     have hP : IsIntMatrix R P := fun i j ↦ by
       simpa using (h_int (Pi.single j 1)).2 (single_mem_intVectors j) i
     have hb : IsIntMatrix R b.val := fun i j ↦ by
-      have h_col : P *ᵥ b.val.col j ∈ intVectors R n := fun row ↦ by
-        simpa [← col_mul_eq_mulVec_col] using hPb_int row j
+      have h_col : P *ᵥ b.val.col j ∈ intVectors R n := fun row ↦ hPb_int row j
       exact (h_int (b.val.col j)).1 h_col i
     refine ⟨hP, b.val * L, hb.mul hL_int, ?_⟩
     calc b.val * L * P = b.val * (L * (P * b.val)) * b⁻¹.val := by simp [Matrix.mul_assoc]

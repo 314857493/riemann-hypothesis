@@ -1,7 +1,6 @@
 module
 
 import TauCeti.Analysis.Contour.Residue.LogDeriv
-import TauCeti.Analysis.LaplaceTransform.Elementary
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
 public import Mathlib.Analysis.Meromorphic.Basic
 public import Mathlib.NumberTheory.DirichletCharacter.Orthogonality
@@ -123,11 +122,6 @@ lemma norm_sum_dirichletCharacter_sub_one_div_totient_le {q : ℕ} [NeZero q]
   refine norm_sub_le_of_le h_mean ?_
   simpa only [norm_div, norm_one, Complex.norm_natCast] using div_le_self zero_le_one hφ
 
-/-- For `re s > 0`, the Laplace transform of `t ^ k` at `s` is `k! / s ^ (k + 1)`. -/
-lemma laplace_pow {s : ℂ} (hs : 0 < s.re) (k : ℕ) :
-    ∫ t : ℝ in Ioi 0, t ^ k * Complex.exp (-s * t) = k ! / s ^ (k + 1) := by
-  simpa only [smul_eq_mul, mul_comm] using (TauCeti.hasLaplace_pow k hs).integral_eq
-
 /-! ### The logarithmic derivative of a Dirichlet L-function -/
 
 @[fun_prop]
@@ -159,7 +153,10 @@ lemma entireL_ne_zero (hs : 1 ≤ s.re) : entireL χ s ≠ 0 := by
 
 /-- For `re s > 1`, the series `∑ χ(n) Λ(n) n^{-s}` has the sum `-L'/L(s, χ)`, written through
 `entireL χ`, which is `L(s, χ)`, or `(s - 1) L(s, χ)` for principal `χ`. The term `1 / (s - 1)` is
-present only for `χ = 1`. -/
+present only for `χ = 1`.
+
+Reference: [Strömbergsson, *Analytic Number Theory -- Lecture Notes Based on Davenport's Book*
+(§11.2, proof of Lemma 11.2, (398), p. 174)][strombergsson2023]. -/
 lemma LSeriesHasSum_mul_vonMangoldt (hs : 1 < s.re) :
     LSeriesHasSum (fun n : ℕ ↦ χ n * Λ n) s
       ((if χ = 1 then 1 else 0) / (s - 1) - logDeriv (entireL χ) s) := by
@@ -176,11 +173,15 @@ lemma LSeriesHasSum_mul_vonMangoldt (hs : 1 < s.re) :
     field [sub_ne_zero.2 hs_ne, LFunction_ne_zero_of_one_le_re 1 (.inr hs_ne) hs.le]
   · simp [hχ]
 
+/-- Since `entireL χ` is entire and nonzero at `s = 1`, its order of vanishing at any `s`
+is finite, making `analyticOrderNatAt` exact for the logarithmic derivative residue. -/
 lemma analyticOrderAt_entireL_ne_top (s : ℂ) : analyticOrderAt (entireL χ) s ≠ ⊤ := by
   -- An entire function of infinite order at a point is zero, but `entireL χ 1 ≠ 0`.
   exact fun h_top ↦ entireL_ne_zero χ le_rfl
     (congrFun ((analyticOrderAt_eq_top_iff_eq_zero s (by fun_prop)).1 h_top) 1)
 
+/-- For `s : ℂ`, `analyticOrderNatAt (entireL χ) s = 0` if and only if `entireL χ s ≠ 0`, since
+the order is finite (`analyticOrderAt_entireL_ne_top`), so `Nat.cast` is faithful. -/
 lemma analyticOrderNatAt_entireL_eq_zero_iff (s : ℂ) :
     analyticOrderNatAt (entireL χ) s = 0 ↔ entireL χ s ≠ 0 := by
   rw [← (analyticAt_entireL χ s).analyticOrderAt_eq_zero,

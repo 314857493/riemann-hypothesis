@@ -109,10 +109,12 @@ by the inverse of its value at one. -/
 def realCoordsHomeomorph : GInf E ε ≃ₜ (InfinitePlace E → 𝔰.G₁) :=
   h.realHomeomorph.trans (Homeomorph.mulRight (h.realHomeomorph 1)⁻¹)
 
+/-- The underlying map of the homeomorphism `h.realCoordsHomeomorph` is `h.realCoords`. -/
 lemma coe_realCoordsHomeomorph :
     ⇑h.realCoordsHomeomorph = h.realCoords := by
   simp [funext_iff, realCoordsHomeomorph, mul_inv_eq_iff_eq_mul, realCoords_mul_realHomeomorph]
 
+/-- The homomorphism `h.realCoords` is a topological embedding. -/
 lemma isEmbedding_realCoords : Topology.IsEmbedding h.realCoords := by
   simpa only [coe_realCoordsHomeomorph] using h.realCoordsHomeomorph.isEmbedding
 
@@ -299,11 +301,8 @@ lemma conj_typeKernel (g y : GInf E ε) :
   rw [map_prod, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun v _ ↦ ?_
   have h_frame : frameEquiv ((h.realHomeomorph g v)⁻¹ * h.realHomeomorph y v) = (g⁻¹ * y) v := by
-    -- `realHomeomorph` is the inverse frame followed by left multiplication by some `k` at each
-    -- place.
-    obtain ⟨k, hk⟩ : ∃ k : 𝔰.G₁, ∀ z : GInf E ε, h.realHomeomorph z v = k * frameEquiv.symm (z v) :=
-      ⟨_, fun _ ↦ rfl⟩
-    simp [hk, mul_assoc]
+    rw [← ContinuousMulEquiv.eq_symm_apply, inv_mul_eq_iff_eq_mul,
+      ← h.realHomeomorph_mul_right, mul_inv_cancel_left]
   simp [HCParam.dsCoeffInFrame, h_frame, HCParam.dsKernel]
 
 /-- Suppose `V` fits `S` (the hypothesis `h`); in particular the Bessel system `S.besselSystem v` at

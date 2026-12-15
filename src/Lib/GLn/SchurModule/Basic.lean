@@ -258,6 +258,14 @@ def rowSubst (z : (τ : Φ) → Matrix (n' τ) (n τ) R) :
     MatrixPoly (Σ τ : Φ, n' τ) R →ₐ[R] MatrixPoly (Σ τ : Φ, n τ) R :=
   aeval fun x ↦ ∑ a : n x.fst.fst, z x.fst.fst x.fst.snd a • X (⟨x.fst.fst, a⟩, x.snd)
 
+omit [Fintype Φ] [DecidableEq Φ] [∀ τ : Φ, DecidableEq (n τ)] [∀ τ : Φ, Fintype (n' τ)]
+  [∀ τ : Φ, DecidableEq (n' τ)] in
+/-- Row substitution by `z` sends the variable at row `(τ, b)` and column `k` to the combination
+`Σ_a z_τ(b,a) y_{(τ,a),k}` of the variables in the same block and column. -/
+lemma rowSubst_X (z : (τ : Φ) → Matrix (n' τ) (n τ) R) (τ : Φ) (b : n' τ) (k : ℕ) :
+    rowSubst z (X (⟨τ, b⟩, k)) = ∑ a : n τ, z τ b a • X (⟨τ, a⟩, k) := by
+  simp [rowSubst]
+
 /-- For maps e_τ from rows to natural numbers, the array over R whose entry at row (τ,a), column
 i is 1 if e_τ(a)=i and 0 otherwise. -/
 def permArray (e : ∀ τ : Φ, n τ → ℕ) (x : ((τ : Φ) × n τ) × ℕ) : R :=
@@ -633,15 +641,13 @@ private lemma pderiv_rowSubst (Q : MatrixPoly ((τ : Φ) × n' τ) R) (τ : Φ) 
     -- The Leibniz rule for `rowSubst z Q * rowSubst z (X j)`; the derivative of `rowSubst z (X j)`
     -- is an entry of `z`.
     obtain ⟨⟨τ', b'⟩, k'⟩ := j
-    have h_X : rowSubst z (X (⟨τ', b'⟩, k')) = ∑ d : n τ', z τ' b' d • X (⟨τ', d⟩, k') := by
-      simp [rowSubst]
     -- Both sides are `z τ b' a • rowSubst z Q` if `τ' = τ` and `k' = k`, and `0` otherwise;
     -- `aesop` matches the dependent pairs.
     suffices h : (rowSubst z Q * ∑ x : n τ',
           if (τ' = τ ∧ x ≍ a) ∧ k' = k then z τ' b' x • 1 else 0) =
         ∑ x : n' τ, if (τ' = τ ∧ b' ≍ x) ∧ k' = k then z τ x a • rowSubst z Q else 0 by
-      simpa [h_Q, mul_sum (ι := n' _), apply_ite, sum_add_distrib, Pi.single_apply, smul_add, h_X]
-        using h
+      simpa [h_Q, mul_sum (ι := n' _), apply_ite, sum_add_distrib, Pi.single_apply, smul_add,
+        rowSubst_X] using h
     aesop (add simp ite_and)
 
 /-- The adjoint of substitution by `z` for the Fock pairing is substitution by the transposes. -/
@@ -663,9 +669,7 @@ lemma fockPairing_rowSubst (p : MatrixPoly ((τ : Φ) × n' τ) R) :
     intro q
     obtain ⟨⟨τ, b⟩, k⟩ := j
     -- `rowSubst z (X j)` is a combination of variables, each of which moves across as `pderiv`.
-    have h_X : rowSubst z (X (⟨τ, b⟩, k)) = ∑ a : n τ, z τ b a • X (⟨τ, a⟩, k) := by
-      simp [rowSubst]
-    simp [fockPairing_mul_X, h_chain, h_X, mul_sum, h_p]
+    simp [fockPairing_mul_X, h_chain, rowSubst_X, mul_sum, h_p]
 
 variable [Fintype Φ] {N : Φ → ℕ} {κ κ' : Φ → ℕ → ℕ} {p}
 

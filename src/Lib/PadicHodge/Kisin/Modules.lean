@@ -25,7 +25,8 @@ unity ζ of the coefficients acts as the Teichmüller lift `ω i = letterTeich i
 
 * `New.Lift.KummerChart.Letter`: the letters, the units i of 𝔽_{p^f}. For coefficients O with
   ζ^(p^f − 1) = 1 (`New.Lift.KummerChart.Coeffs`), the letter i cuts out the part
-  `New.Lift.KummerChart.JumpLattice.letterPart` where ζ = [i].
+  `New.Lift.KummerChart.JumpLattice.letterPart` where ζ = [i]. The embeddings g of O above i, with
+  g(ζ) = θ([i]), form `New.Lift.KummerChart.embeddingsAbove`.
 * `New.Lift.KummerChart.JumpLattice`: a lattice L, crystalline over Γ', with a finite set
   `jumpSet i` of integers for each letter that holds its jumps at the embeddings above i.
 * `New.Lift.KummerChart.JumpLattice.forms`: forms, A_inf-linear maps to B_dR that are Γ'-equivariant
@@ -150,6 +151,10 @@ instance : Invertible (card Letter : ℤ_[p]) :=
 def letterFrob : Equiv.Perm Letter :=
   (Units.mapEquiv (frobeniusEquiv (flatFq k.f) p).toMulEquiv).toEquiv
 
+/-- The `t`-fold Frobenius on letters is the power map `i ↦ i ^ (p ^ t)`. -/
+lemma coe_letterFrob_pow (t : ℕ) : ⇑(k.letterFrob ^ t) = fun i ↦ i ^ p ^ t :=
+  (k.letterFrob.coe_pow t).trans (pow_iterate p t)
+
 /-- The multiplicative map sending a letter to its Teichmüller lift in the Witt vectors of the
 field with p^f elements, viewed in the ring S of the chart. -/
 def letterTeich : Letter →* k.S :=
@@ -157,6 +162,19 @@ def letterTeich : Letter →* k.S :=
 
 /-- The elements ζ of O with ζ^q = 1, where q = p^f − 1 is the number of letters of the chart. -/
 abbrev LetterRoot (O : Type*) [Monoid O] : Type _ := {ζ : O // ζ ^ Nat.card Letter = 1}
+
+open scoped Classical in
+/-- The embeddings of `O` above the letter `i`: those `g` with `g ζ = θ(ω(i))`, where `ω(i)` is the
+Teichmüller lift of `i`. -/
+noncomputable def embeddingsAbove {O : Type*} [CommRing O] [PadicIntegerRing O p]
+    (ζ : LetterRoot O) (i : Letter) : Finset (O →ₐ[ℤ_[p]] ℂ_[p]) :=
+  {g | g ζ = (theta (k.letterTeich i) : ℂ_[p])}
+
+@[simp]
+lemma mem_embeddingsAbove {O : Type*} [CommRing O] [PadicIntegerRing O p] {ζ : LetterRoot O}
+    {i : Letter} {g : O →ₐ[ℤ_[p]] ℂ_[p]} :
+    g ∈ k.embeddingsAbove ζ i ↔ g ζ = (theta (k.letterTeich i) : ℂ_[p]) := by
+  simp [embeddingsAbove]
 
 /-- A ring of coefficients: a finite free Z_p-algebra O with an element ζ, ζ^{p^f−1} = 1, which
 cuts out the letters. -/
@@ -172,7 +190,7 @@ structure Coeffs where
 
 attribute [instance] Coeffs.commRing Coeffs.padicIntegerRing
 
--- A ring of coefficients is read as its underlying type.
+/-- A ring of coefficients `Coeffs` is coerced to its underlying type `Coeffs.O`. -/
 instance : CoeSort Coeffs Type := ⟨Coeffs.O⟩
 
 /-- A lattice with jump sets: a finite free O-module with an action of Γ, crystalline over Γ', with,
@@ -318,11 +336,10 @@ projection of 1 ⊗ L to the letter i into t^{−u}B_dR^+. -/
 def formsOfType : Set L.Functional :=
   {μ ∈ L.forms | ∀ t : Rep.of (overZp L.ρ), μ (L.letterProj i (DiagTensor.mk 1 t)) ∈ hodgeFil (-u)}
 
-open scoped Classical in
 /-- The total multiplicity of the Hodge–Tate jump u of L over all embeddings γ of O in ℂ_p above
 the letter i, that is, with γ(ζ) = θ(ω(i)). -/
 abbrev jumpMultiplicity : ℕ :=
-  ∑ γ : O.O →ₐ[ℤ_[p]] ℂ_[p] with γ O.ζ = ↑(theta (k.letterTeich i)), jump L.ρ γ u
+  ∑ γ ∈ k.embeddingsAbove O.ζ i, jump L.ρ γ u
 
 /-- The x in W(C^♭) ⊗ L that some non-zero divisor of A_inf multiplies into the A_inf-span of
 the elements 1 ⊗ y, y in L. -/
@@ -456,11 +473,7 @@ lemma phi_pow_smul_letterTeich :
     φ ^ l • (k.letterTeich i⁻¹).val = k.letterTeich ((k.letterFrob ^ l) i)⁻¹ := by
   -- `φ ^ l` raises the Teichmüller lift `letterTeich i⁻¹` to the power `p ^ l`, as `letterFrob ^ l`
   -- does with `i`.
-  rw [phi_pow_smul, k.letterFrob.coe_pow]
-  change _ = (k.letterTeich (((fun j : Letter ↦ j ^ p)^[l] i)⁻¹)).val
-  rw [pow_iterate]
-  change _ = (k.letterTeich ((i ^ p ^ l)⁻¹)).val
-  rw [← inv_pow, map_pow, k.S.coe_pow]
+  rw [phi_pow_smul, coe_letterFrob_pow, ← inv_pow, map_pow, k.S.coe_pow]
   let a : flatFq k.f := (↑(i⁻¹ : (flatFq k.f)ˣ) : flatFq k.f)
   have h_teich : (k.letterTeich i⁻¹).val =
       teichmuller p (algebraMap (flatFq k.f) OFlat a) := by
@@ -504,6 +517,7 @@ lemma phi_pow_smul_mem_letterPart_iff :
 
 /-! ### Small facts on the Kisin module and the constants -/
 
+/-- The `0`-th Frobenius twist `L.frobKisinAinf 0` is the Kisin lattice `L.kisinAinf`. -/
 lemma frobKisinAinf_zero : L.frobKisinAinf 0 = L.kisinAinf := by
   simp [frobKisinAinf, Submodule.ext_iff]
 
@@ -602,6 +616,7 @@ lemma valueAt_frobEUnit_zpow_smul :
     -- `↓`: `smul_smul` must join the unit and its inverse before `frobEUnit_pow_smul` applies.
     simp [↓smul_smul, frobEUnit_pow_smul]
 
+/-- Every elementary tensor `1 ⊗ t` lies in `L.ainfLattice`. -/
 lemma mk_one_mem_ainfLattice (t : Rep.of (overZp L.ρ)) : no_index (.mk 1 t) ∈ L.ainfLattice :=
   subset_span ⟨t, rfl⟩
 
@@ -622,6 +637,7 @@ lemma comp_letterProj_mem_forms (h : μ ∈ L.forms) : μ ∘ₗ L.letterProj i 
   rw [← h_mk, ← gal_smul_letterProj γ]
   exact form_gal_smul γ h (mem_saturateBy_of_mem (letterProj_mk_mem_ainfLattice t))
 
+/-- Evaluating `μ ∘ₗ F.wittMap` via `valueAt a` agrees with evaluating `μ` at `F.wittMap x`. -/
 lemma valueAt_comp_wittMap {μ : L'.Ambient →ₗ[Ainf] BdR} :
     valueAt a (μ ∘ₗ F.wittMap) x = valueAt a μ (F.wittMap x) := by simp [valueAt]
 
@@ -805,8 +821,7 @@ lemma formsOfType_subset_pred_of_notMem (h : n ∉ L.jumpSet i) :
   have no_jump : L.jumpMultiplicity i n = 0 := by
     refine sum_eq_zero fun γ hγ ↦ ?_
     by_contra h_jump
-    have h_over : γ O.ζ = (theta (letterTeich i) : ℂ_[p]) := by simpa using hγ
-    exact h (L.embJumps_subset h_over (L.inClass.mem_of_jump_ne_zero h_jump))
+    exact h (L.embJumps_subset (mem_embeddingsAbove.1 hγ) (L.inClass.mem_of_jump_ne_zero h_jump))
   obtain rfl : r = 0 := Nat.le_zero.1 (hr.trans_eq no_jump)
   intro μ hμ
   simpa using span_ν μ hμ

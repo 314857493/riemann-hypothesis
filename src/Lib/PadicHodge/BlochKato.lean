@@ -9,6 +9,7 @@ import Mathlib.RingTheory.HopfAlgebra.Basic
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.FieldTheory.Galois.IsometricAction
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpanningColumns
 public import TauCeti.NumberTheory.Padics.RingHoms
 public import Lib.PadicHodge.Crystalline.HodgeTateJumps
 public import Lib.ClassField.GaloisCohomology.ShapiroCorestriction
@@ -120,9 +121,7 @@ lemma apply_mul [Free ℤ_[p] T] (hc : c ∈ crysCocycles ρ) :
   -- `x ↦ 1 ⊗ x` is injective, so it suffices to check the identity in `Bmax ⊗ T`, where it reads
   -- `g h y - y = (g y - y) + g (h y - y)`.
   have h_faithful : FaithfulSMul ℤ_[p] (Bmax (p := p)) :=
-    (faithfulSMul_iff_algebraMap_injective ℤ_[p] Bmax).mpr <| by
-      rw [IsScalarTower.algebraMap_eq ℤ_[p] ℚ_[p] Bmax]
-      exact (algebraMap ℚ_[p] Bmax).injective.comp (IsFractionRing.injective ℤ_[p] ℚ_[p])
+    FaithfulSMul.of_field_isFractionRing ℤ_[p] Bmax ℚ_[p] Bmax
   refine Flat.tensorProduct_mk_injective ℤ_[p] _ Bmax ?_
   calc (1 : Bmax) ⊗ₜ[ℤ_[p]] c (g * h)
       = tensorAction Bmax (toGp (g * h)) (ρ (g * h)) y - y := hy (g * h)
@@ -250,7 +249,9 @@ B_dR^+; (d) for some invertible matrix W over B_dR^+, with `hodgeMatrix W k` = W
 the period `tUnit`, the matrix of ρ(g) in e times j(g) applied to `hodgeMatrix W k` equals
 `hodgeMatrix W k`, for all g.
 
-This is a case of the existence of bases adapted to the Hodge filtration (Brinon–Conrad 6.3.7). -/
+This is a case of the existence of bases adapted to the Hodge filtration,
+[Brinon and Conrad, *CMI Summer School notes on p-adic Hodge theory (preliminary version)*
+(Proposition 6.3.7, p. 79)][brinon-conrad2009]. -/
 lemma IsPotentiallyCrystalline.exists_hodge_basis {ι : Type*} [Fintype ι] [DecidableEq ι]
     (h : IsPotentiallyCrystalline ρ) (e : Module.Basis ι ℤ_[p] T) :
     ∃ (k : ι → ℤ) (N : (ι → BdR) ≃ₗ[ℤ_[p]] ι → BdR),
@@ -274,7 +275,7 @@ lemma IsPotentiallyCrystalline.exists_hodge_basis {ι : Type*} [Fintype ι] [Dec
     simpa [comp_def, ← IsScalarTower.algebraMap_apply] using! hv
   obtain ⟨U, hU⟩ : ∃ U : GL ι BdR, ∀ (i : ι) (g : Γ),
       coordAction ρ e g ((U : Matrix ι ι BdR).col i) = (U : Matrix ι ι BdR).col i :=
-    exists_GL_col_mem_of_span _ h_span
+    TauCeti.exists_gl_forall_col_mem_of_span h_span
   -- The filter is `⊤`: the frame is invariant under all of `Γ`.
   obtain ⟨Y, W, k, h_frame⟩ := Period.exists_isHodgeFrame Γ le_top U.isUnit
       (Filter.eventually_top.mpr fun g ↦ ext_col fun i ↦ hU i g)
@@ -476,18 +477,21 @@ lemma map_cyclotomicGp_smul [Module ℤ_[p] μ] (f : μ →+ DiscreteUnits (Padi
 variable (h : IsPotentiallyCrystalline ρ) {S : Type} [CommRing S] {V : DiscreteModule S Γ}
   {q : T →+ V} {m : ℕ}
 
+/-- Multiplication by `p ^ m` kills `zmodPowToUnits m x`. -/
 lemma nsmul_zmodPowToUnits (x : QuotSpan ((p : ℤ_[p]) ^ m)) : p ^ m • zmodPowToUnits m x = 0 := by
   rw [← map_nsmul, Selmer.nsmul_quot_eq_zero, map_zero]
   exact dvd_rfl
 
 include hj h
 
+omit [IsTopologicalGroup Γ] in
 /-- Let j: Γ → G_p be an open embedding and T potentially crystalline, finite free over ℤ_p. For an
 additive map q from T to an additive group with any topology, with values killed by p^m, and x in
 `crysCocycles ρ`, the map q∘x is continuous. -/
 lemma crysCocycles.continuous_comp [TopologicalSpace μ] (q : T →+ μ) (hq : ∀ y : T, p ^ m • q y = 0)
     {x : Γ → T} (hx : x ∈ crysCocycles ρ) :
     Continuous (q ∘ x) := by
+  have := hj.isInducing.isTopologicalGroup 𝒥.toGp
   -- For `u` near `1`, `p ^ m` divides `x u` (`eventually_eq_pow_smul`), so `q` kills
   -- `x (g * u) - x g = ρ g (x u)`: the function `q ∘ x` is locally constant.
   refine (isLocallyConstant_of_eventually_mul ?_).continuous
@@ -498,6 +502,7 @@ lemma crysCocycles.continuous_comp [TopologicalSpace μ] (q : T →+ μ) (hq : �
 variable (e : ∀ (g : Γ) (x : T), q (ρ g x) = V.ρ g (q x))
   (k : q.ker = pPowMultiples T m)
 
+omit [IsTopologicalGroup Γ] in
 include e k in
 /-- For an additive map `q : T → V` that is equivariant (`e`) and has kernel `p ^ m T` (`k`), the
 reduction `q ∘ c` of a crystalline cocycle `c` is a continuous cocycle of `V`. Here `𝒥.toGp` is an
@@ -513,6 +518,7 @@ lemma IsPotentiallyCrystalline.comp_mem_Z1 {c : Γ → T} (hc : c ∈ crysCocycl
   intro g g'
   simp [apply_mul hc, e]
 
+omit [IsTopologicalGroup Γ] in
 /-- For an additive map q: T → V that is equivariant (`e`) and has kernel p^m T (`k`), the additive
 map sending a crystalline cocycle c to the continuous cocycle q∘c in Z¹(V). Here `𝒥.toGp` is an
 open embedding (`hj`) and `T` is potentially crystalline (`h`). -/
@@ -520,6 +526,7 @@ abbrev IsPotentiallyCrystalline.reducedCocycle : crysCocycles ρ →+ Z1 V.ρ :=
   AddMonoidHom.codRestrict ((q.compLeft Γ).domRestrict (crysCocycles ρ)) (Z1 V.ρ) fun ⟨_, hx⟩ ↦
     h.comp_mem_Z1 hj e k hx
 
+omit [IsTopologicalGroup Γ] in
 /-- The kernel of `New.Period.IsPotentiallyCrystalline.reducedCocycle` is `p ^ m` times the
 crystalline cocycles: a crystalline cocycle that is `p ^ m` times a function is `p ^ m` times a
 crystalline cocycle. Here `ρ` is the action of `Γ` on `T`, `q : T →+ V` maps to a discrete
@@ -554,7 +561,7 @@ lemma IsPotentiallyCrystalline.holdsCorestrictions
         (fun g : (U : Subgroup Γ) ↦ q_equivariant g) q_ker).range
       (h.reducedCocycle hj q_equivariant q_ker).range := by
   -- `s` picks coset representatives, `1` for the trivial coset.
-  obtain ⟨s, s_one, -, s_mem⟩ := exists_coset_section U
+  obtain ⟨s, s_one, -, s_mem⟩ := exists_coset_section U.toSubgroup
   -- A coboundary of `V` is the image of a coboundary of `T`.
   have h_cob (x : T) : V.coboundary (q x) ∈ (h.reducedCocycle hj q_equivariant q_ker).range :=
     ⟨⟨fun g : Γ ↦ ρ g x - x, coboundary_mem x⟩, Subtype.ext <| funext fun g ↦ by
@@ -697,6 +704,14 @@ lemma exists_padicInt_eq_pow_smul_of_frobEnd_eq {ι : Type} [Fintype ι] [Decida
     ← map_mul, map_pow, map_natCast]
   exact IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] Bmax _
 
+variable (Γ) in
+omit [Free ℤ_[p] T] [Module.Finite ℤ_[p] T] in
+/-- The map from functions `Γ → T` to functions `Γ → ι → Bmax` reading each value in the
+coordinates of a basis `ε` of `T`. -/
+abbrev coordIncl {ι : Type} [Fintype ι] (ε : Basis ι ℤ_[p] T) :
+    (Γ → T) →ₗ[ℤ_[p]] Γ → ι → Bmax :=
+  ((Algebra.linearMap ℤ_[p] Bmax).compLeft ι ∘ₗ ε.equivFun.toLinearMap).compLeft Γ
+
 omit [Free ℤ_[p] T] [Module.Finite ℤ_[p] T] in
 /-- The side of the coboundaries in the rank count of `New.Period.crysCocycles.finrank_eq`. In the
 coordinates of a basis `ε` of `T`, let `D y = (g ↦ g y - y)` be the coboundary map on vectors over
@@ -704,8 +719,7 @@ coordinates of a basis `ε` of `T`, let `D y = (g ↦ g y - y)` be the coboundar
 coboundary `D y` comes from a function `Γ → T` form a module of rank `rk Z_f(T) + rk ker D`. -/
 lemma rank_comap_coboundary_eq {ι : Type} [Fintype ι] [DecidableEq ι] (ε : Basis ι ℤ_[p] T) :
     let D : (ι → Bmax) →ₗ[ℤ_[p]] Γ → ι → Bmax := coboundaryMap (coordAction (B := Bmax) ρ ε)
-    let incl : (Γ → T) →ₗ[ℤ_[p]] Γ → ι → Bmax :=
-      ((Algebra.linearMap ℤ_[p] Bmax).compLeft ι ∘ₗ ε.equivFun.toLinearMap).compLeft Γ
+    let incl := coordIncl Γ ε
     Module.rank ℤ_[p] (incl.range.comap D) =
       Module.rank ℤ_[p] (crysCocycles ρ) + Module.rank ℤ_[p] D.ker := by
   intro D incl
@@ -715,9 +729,8 @@ lemma rank_comap_coboundary_eq {ι : Type} [Fintype ι] [DecidableEq ι] (ε : B
     simp [crysCocycles, D, incl, reindex_equiv (ε.baseChange _).equivFun, ↓← equivFun_tensorAction,
       (ε.baseChange _).ext_elem_iff, eq_comm, Algebra.smul_def, funext_iff]
   have h_inj_incl : Function.Injective incl := by
-    have h_inj_Bmax : Injective (algebraMap ℤ_[p] (Bmax (p := p))) := by
-      rw [IsScalarTower.algebraMap_eq ℤ_[p] ℚ_[p] Bmax]
-      exact (algebraMap ℚ_[p] Bmax).injective.comp (IsFractionRing.injective ℤ_[p] ℚ_[p])
+    have h_inj_Bmax : Injective (algebraMap ℤ_[p] (Bmax (p := p))) :=
+      algebraMap_injective_of_field_isFractionRing ℤ_[p] Bmax ℚ_[p] Bmax
     intro f₁ f₂ h_eq
     funext g
     exact ε.ext_elem fun i ↦ h_inj_Bmax (congrFun (congrFun h_eq g) i)
@@ -725,32 +738,36 @@ lemma rank_comap_coboundary_eq {ι : Type} [Fintype ι] [DecidableEq ι] (ε : B
     rank_map_eq h_inj_incl]
   rfl
 
-/-- The side of the fundamental exact sequence in the rank count of
-`New.Period.crysCocycles.finrank_eq`. Let `k : ι → ℤ` and let `N` be a ℤ_p-linear automorphism of
-`ι → BdR` that carries the vectors with entries in `BdRPlus` exactly onto the `b` with each `b i` in
-`hodgeFil (-k i)`, as in (c) of `New.Period.IsPotentiallyCrystalline.exists_hodge_basis`; let `P` be
-this image, `u` the map sending a vector over `Bmax` to `N` of its image in `ι → BdR`, and `w` the
-inclusion of vectors over `K = localFieldOf Γ` into `ι → BdR`. For a ℤ_p-submodule `Z` of
-`ι → Bmax`, the preimage of `Z × (range of w mod P)` under `Φ y = (φ y - y, u y mod P)`, with `φ`
-the Frobenius acting entrywise, has ℤ_p-rank `rk Z + rk (K ^ d⁻) + rk (ℚ_p ^ ι)`, where `d⁻` is the
-number of `i` with `k i < 0`. -/
+variable (Γ) in
+/-- The vectors `y` over `Bmax` with `φ y - y ∈ Z` and `u y` defined over `localFieldOf Γ` modulo
+`P`. Here `φ` acts by Frobenius on each entry, `u` reads `y` in the Hodge coordinates given by `N`,
+and `P` is the image under `N` of the vectors over `BdRPlus`. -/
+def frobSubProdPreimage {ι : Type} (N : (ι → BdR) ≃ₗ[ℤ_[p]] ι → BdR)
+    (Z : Submodule ℤ_[p] (ι → Bmax)) : Submodule ℤ_[p] (ι → Bmax) :=
+  let P : Submodule ℤ_[p] (ι → BdR) :=
+    (N.toLinearMap ∘ₗ (toAlgHom ℤ_[p] BdRPlus BdR).toLinearMap.compLeft ι).range
+  let u : (ι → Bmax) →ₗ[ℤ_[p]] ι → BdR :=
+    N.toLinearMap ∘ₗ (toAlgHom ℤ_[p] Bmax BdR).toLinearMap.compLeft ι
+  let w : (ι → localFieldOf Γ) →ₗ[ℤ_[p]] ι → BdR :=
+    ((toAlgHom ℤ_[p] (PadicAlgCl p) BdR).comp
+      ((localFieldOf Γ).val.restrictScalars ℤ_[p])).toLinearMap.compLeft ι
+  let Φ : (ι → Bmax) →ₗ[ℤ_[p]] (ι → Bmax) × ((ι → BdR) ⧸ P) :=
+    (actionRep ℤ_[p] (ι → Bmax) (.id FrobGal) ⟨.ofAdd 1, 1⟩ - 1).prod (P.mkQ ∘ₗ u)
+  (Z.prod (P.mkQ ∘ₗ w).range).comap Φ
+
+/-- The fundamental exact sequence side of the rank count of `New.Period.crysCocycles.finrank_eq`.
+If `N` carries the vectors over `BdRPlus` onto `∏ hodgeFil (-k i)`, the preimage under
+`Φ y = (φ y - y, u y mod P)` in `frobSubProdPreimage` has ℤ_p-rank
+`rk Z + rk (K ^ d⁻) + rk (ℚ_p ^ ι)` for `K = localFieldOf Γ` and `d⁻ = {i | k i < 0}`. -/
 lemma rank_comap_frob_sub_prod_eq {ι : Type} {k : ι → ℤ}
     {N : (ι → BdR) ≃ₗ[ℤ_[p]] ι → BdR}
     (hP : ∀ b : ι → BdR, (∃ x : ι → BdRPlus, N ((↑) ∘ x) = b) ↔ ∀ i : ι, b i ∈ hodgeFil (-k i))
     (Z : Submodule ℤ_[p] (ι → Bmax)) :
-    let P : Submodule ℤ_[p] (ι → BdR) :=
-      (N.toLinearMap ∘ₗ (toAlgHom ℤ_[p] BdRPlus BdR).toLinearMap.compLeft ι).range
-    let u : (ι → Bmax) →ₗ[ℤ_[p]] ι → BdR :=
-      N.toLinearMap ∘ₗ (toAlgHom ℤ_[p] Bmax BdR).toLinearMap.compLeft ι
-    let w : (ι → localFieldOf Γ) →ₗ[ℤ_[p]] ι → BdR :=
-      ((toAlgHom ℤ_[p] (PadicAlgCl p) BdR).comp
-        ((localFieldOf Γ).val.restrictScalars ℤ_[p])).toLinearMap.compLeft ι
-    let Φ : (ι → Bmax) →ₗ[ℤ_[p]] (ι → Bmax) × ((ι → BdR) ⧸ P) :=
-      (actionRep ℤ_[p] (ι → Bmax) (.id FrobGal) ⟨.ofAdd 1, 1⟩ - 1).prod (P.mkQ ∘ₗ u)
-    Module.rank ℤ_[p] ((Z.prod (P.mkQ ∘ₗ w).range).comap Φ) =
+    Module.rank ℤ_[p] (frobSubProdPreimage Γ N Z) =
       Module.rank ℤ_[p] Z + Module.rank ℤ_[p] ({i // k i < 0} → localFieldOf Γ) +
         Module.rank ℤ_[p] (ι → ℚ_[p]) := by
-  intro P u w Φ
+  unfold frobSubProdPreimage
+  extract_lets P u w Φ
   -- The fundamental exact sequence: `Φ` is onto with kernel `ι → ℚ_[p]`.
   have hΦ_range : Φ.range = ⊤ := by
     refine range_eq_top.2 ?_
@@ -768,11 +785,10 @@ lemma rank_comap_frob_sub_prod_eq {ι : Type} {k : ι → ℤ}
   let neg : Z × (ι → localFieldOf Γ) →ₗ[ℤ_[p]] Z × ({i // k i < 0} → localFieldOf Γ) :=
     id.prodMap (funLeft _ _ Subtype.val)
   have h_ker : (Z.subtype.prodMap (P.mkQ ∘ₗ w)).ker = neg.ker := by
-    ext ⟨z, a⟩
-    rw [mem_ker, mem_ker, prodMap_apply, prodMap_apply, Prod.mk_eq_zero, Prod.mk_eq_zero]
-    change (z : ι → Bmax) = 0 ∧ P.mkQ (w a) = 0 ↔ z = 0 ∧ (fun i : {i // k i < 0} ↦ a i.val) = 0
-    rw [ZeroMemClass.coe_eq_zero, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-    refine and_congr_right fun _ ↦ ?_
+    simp only [neg, ker_prodMap, Submodule.ker_subtype, ker_id]
+    congr 1
+    ext a
+    rw [mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, mem_ker]
     change (∃ x : ι → BdRPlus, N ((↑) ∘ x) = w a) ↔ (fun i : {i // k i < 0} ↦ a i.val) = 0
     rw [hP (w a), funext_iff]
     refine ⟨fun hi ⟨i, hk⟩ ↦ Subtype.ext ((coe_mem_hodgeFil_iff.mp (hi i)) (neg_pos.mpr hk)),
@@ -878,31 +894,22 @@ lemma exists_padicInt_eq_pow_smul_coboundaryMap {ι : Type} [Fintype ι] [Decida
   exact exists_padicInt_eq_pow_smul_of_frobEnd_eq h_fixed hD
 
 omit [Free ℤ_[p] T] [Module.Finite ℤ_[p] T] in
-/-- The comparison in the rank count of `New.Period.crysCocycles.finrank_eq`, with `D` and `incl` as
-in `New.Period.rank_comap_coboundary_eq`, and `P`, `u`, `w` and `Φ` as in
-`New.Period.rank_comap_frob_sub_prod_eq` for `N` and `k` as in
+/-- The comparison in the rank count of `New.Period.crysCocycles.finrank_eq`. Let `D` and `incl` be
+as in `New.Period.rank_comap_coboundary_eq`, and `N` and `k` as in
 `New.Period.IsPotentiallyCrystalline.exists_hodge_basis`. The vectors `y` whose coboundary `D y`
-comes from a function `Γ → T` lie in the preimage of `ker D × (range of w mod P)` under `Φ`, and
-every vector of this preimage has a nonzero multiple among them; so the two have the same rank. -/
+comes from a function `Γ → T` lie in `frobSubProdPreimage Γ N D.ker`, and every vector of this
+preimage has a nonzero multiple among them, so the two submodules have the same rank. -/
 lemma rank_comap_coboundary_eq_rank_comap_frob_sub_prod {ι : Type} [Fintype ι] [DecidableEq ι]
     {ε : Basis ι ℤ_[p] T} {k : ι → ℤ} {N : (ι → BdR) ≃ₗ[ℤ_[p]] ι → BdR}
     (hN : ∀ (g : Γ) (y : ι → BdR), N (coordAction ρ ε g y) = toGp g • N y)
     (hP : ∀ b : ι → BdR, (∃ x : ι → BdRPlus, N ((↑) ∘ x) = b) ↔ ∀ i : ι, b i ∈ hodgeFil (-k i)) :
     let D : (ι → Bmax) →ₗ[ℤ_[p]] Γ → ι → Bmax := coboundaryMap (coordAction (B := Bmax) ρ ε)
-    let incl : (Γ → T) →ₗ[ℤ_[p]] Γ → ι → Bmax :=
-      ((Algebra.linearMap ℤ_[p] Bmax).compLeft ι ∘ₗ ε.equivFun.toLinearMap).compLeft Γ
-    let P : Submodule ℤ_[p] (ι → BdR) :=
-      (N.toLinearMap ∘ₗ (toAlgHom ℤ_[p] BdRPlus BdR).toLinearMap.compLeft ι).range
-    let u : (ι → Bmax) →ₗ[ℤ_[p]] ι → BdR :=
-      N.toLinearMap ∘ₗ (toAlgHom ℤ_[p] Bmax BdR).toLinearMap.compLeft ι
-    let w : (ι → localFieldOf Γ) →ₗ[ℤ_[p]] ι → BdR :=
-      ((toAlgHom ℤ_[p] (PadicAlgCl p) BdR).comp
-        ((localFieldOf Γ).val.restrictScalars ℤ_[p])).toLinearMap.compLeft ι
-    let Φ : (ι → Bmax) →ₗ[ℤ_[p]] (ι → Bmax) × ((ι → BdR) ⧸ P) :=
-      (actionRep ℤ_[p] (ι → Bmax) (.id FrobGal) ⟨.ofAdd 1, 1⟩ - 1).prod (P.mkQ ∘ₗ u)
+    let incl := coordIncl Γ ε
     Module.rank ℤ_[p] (incl.range.comap D) =
-      Module.rank ℤ_[p] ((D.ker.prod (P.mkQ ∘ₗ w).range).comap Φ) := by
-  intro D incl P u w Φ
+      Module.rank ℤ_[p] (frobSubProdPreimage Γ N D.ker) := by
+  intro D incl
+  unfold frobSubProdPreimage
+  extract_lets P u w Φ
   let A : Submodule ℤ_[p] (ι → Bmax) := incl.range.comap D
   let B : Submodule ℤ_[p] (ι → Bmax) := (D.ker.prod (P.mkQ ∘ₗ w).range).comap Φ
   -- A vector that is invariant modulo `∏ S i` lies over `K` modulo `∏ S i`.
@@ -968,34 +975,27 @@ lemma rank_ker_coboundaryMap_lt_aleph0 {ι : Type} [Fintype ι] [DecidableEq ι]
 /-- Bloch–Kato: for a potentially crystalline lattice `T` with Hodge–Tate jumps `J` (`hJ`: the jumps
 with multiplicity of `T` over ℤ_p, `overZp ρ`, at the inclusion `ofId ℤ_[p] ℂ_[p]`), the crystalline
 cocycles are finitely generated over ℤ_p of rank `d + n d⁻`. Here `d` is the rank of `T`, `n` is the
-index of the image of `𝒥.toGp`, and `d⁻` is the number of negative jumps. -/
+index of the image of `𝒥.toGp`, and `d⁻` is the number of negative jumps.
+
+This is a special case of [Bellaïche, *An introduction to the conjecture of Bloch and Kato*
+(Proposition 2.8, p. 24)][bellaiche2009]. -/
 lemma crysCocycles.finrank_eq (h : IsPotentiallyCrystalline ρ) {J : Multiset ℤ}
     (hJ : HasJumps (overZp ρ) (ofId ℤ_[p] ℂ_[p]) J) :
     Module.Finite ℤ_[p] (crysCocycles ρ) ∧
       finrank ℤ_[p] (crysCocycles ρ) = finrank ℤ_[p] T + 𝒥.toGp.range.index * J.countP (· < 0) := by
   refine finite_and_finrank_eq_of_rank_eq ?_
   -- Hodge coordinates: `k` lists the jumps, `N` turns the action on `ι → BdR` into the plain Galois
-  -- action (`hN`) and the vectors over `BdRPlus` into `P = ∏ hodgeFil (-k i)` (`hP`).
+  -- action (`hN`) and carries the vectors over `BdRPlus` onto `P = ∏ hodgeFil (-k i)` (`hP`).
   let ι : Type := Fin (finrank ℤ_[p] T)
   let ε : Basis ι ℤ_[p] T := finBasis ℤ_[p] T
   obtain ⟨k, N, hk, hN, hP, -⟩ := h.exists_hodge_basis ε
-  let P : Submodule ℤ_[p] (ι → BdR) :=
-    (N.toLinearMap ∘ₗ (toAlgHom ℤ_[p] BdRPlus BdR).toLinearMap.compLeft ι).range
-  -- `D` is the coboundary map on `ι → Bmax`, `u` reads a vector in Hodge coordinates, `w` includes
-  -- the vectors over `K = localFieldOf Γ`, and `Φ y = (φ y - y, u y mod P)`. We compare `A`, the
-  -- `y` with `D y` over `ℤ_[p]`, with `B`, the `y` with `φ y - y` invariant and `u y` over `K`
-  -- modulo `P`. They have the same rank; rk A = rk Z_f + rk ker D and rk B = rk ker D + n d⁻ + d.
+  -- Compare the vectors whose coboundary `D y` is integral with those for which `φ y - y`
+  -- is invariant and the Hodge coordinates of `y` lie over `localFieldOf Γ` modulo `P`.
+  -- They have the same rank, with rk A = rk Z_f + rk ker D and rk B = rk ker D + n d⁻ + d.
   let D : (ι → Bmax) →ₗ[ℤ_[p]] Γ → ι → Bmax := coboundaryMap (coordAction (B := Bmax) ρ ε)
-  let u : (ι → Bmax) →ₗ[ℤ_[p]] ι → BdR :=
-    N.toLinearMap ∘ₗ (toAlgHom ℤ_[p] Bmax BdR).toLinearMap.compLeft ι
-  let w : (ι → localFieldOf Γ) →ₗ[ℤ_[p]] ι → BdR :=
-    ((toAlgHom _ _ BdR).comp ((localFieldOf Γ).val.restrictScalars ℤ_[p])).toLinearMap.compLeft ι
-  let incl : (Γ → T) →ₗ[ℤ_[p]] Γ → ι → Bmax :=
-    ((Algebra.linearMap ℤ_[p] Bmax).compLeft ι ∘ₗ ε.equivFun.toLinearMap).compLeft Γ
-  let Φ : (ι → Bmax) →ₗ[ℤ_[p]] (ι → Bmax) × ((ι → BdR) ⧸ P) :=
-    (actionRep ℤ_[p] (ι → Bmax) (.id FrobGal) ⟨.ofAdd 1, 1⟩ - 1).prod (P.mkQ ∘ₗ u)
+  let incl := coordIncl Γ ε
   let A : Submodule ℤ_[p] (ι → Bmax) := incl.range.comap D
-  let B : Submodule ℤ_[p] (ι → Bmax) := (D.ker.prod (P.mkQ ∘ₗ w).range).comap Φ
+  let B := frobSubProdPreimage Γ N D.ker
   have h_rank_AB : Module.rank ℤ_[p] A = Module.rank ℤ_[p] B :=
     rank_comap_coboundary_eq_rank_comap_frob_sub_prod hN hP
   -- `A` contains `D.ker`, and its image under `D` is `crysCocycles ρ` in coordinates.
@@ -1005,7 +1005,7 @@ lemma crysCocycles.finrank_eq (h : IsPotentiallyCrystalline ρ) {J : Multiset �
   have h_rank_B : Module.rank ℤ_[p] B = Module.rank ℤ_[p] D.ker +
       Module.rank ℤ_[p] ({i // k i < 0} → localFieldOf Γ) + Module.rank ℤ_[p] (ι → ℚ_[p]) :=
     rank_comap_frob_sub_prod_eq hP D.ker
-  -- The invariants `D.ker` embed in the image of `w`; their rank is finite and cancels.
+  -- The invariants `D.ker` embed in the vectors over `localFieldOf Γ`. Their finite rank cancels.
   have h_fin : Module.rank ℤ_[p] D.ker < Cardinal.aleph0 := rank_ker_coboundaryMap_lt_aleph0 hN
   have hJ_eq : J = Finset.univ.val.map k := ext' fun u ↦ (hJ u).symm.trans (hk u)
   refine Cardinal.eq_of_add_eq_add_right ?_ h_fin
@@ -1030,7 +1030,10 @@ lemma crysCocycles.fg (h : IsPotentiallyCrystalline ρ) : Module.Finite R (crysC
 
 /-- If `ρ` is potentially crystalline and all Hodge–Tate jumps of `ρ` (read over ℤ_p) are positive,
 a crystalline cocycle `c` is torsion modulo coboundaries: there are `t ≠ 0` in ℤ_p and `x` in `T`
-with `ρ g x - x = t • c g` for all `g`. -/
+with `ρ g x - x = t • c g` for all `g`.
+
+This is a special case of [Bellaïche, *An introduction to the conjecture of Bloch and Kato*
+(Exercise 2.17, p. 25)][bellaiche2009]. -/
 lemma IsPotentiallyCrystalline.exists_coboundary_eq_smul (h : IsPotentiallyCrystalline ρ)
     (h_pos : ∀ u : ℤ, jump (overZp ρ) (ofId ℤ_[p] ℂ_[p]) u ≠ 0 → 0 < u) {c : Γ → T}
     (hc : c ∈ crysCocycles ρ) :
@@ -1073,26 +1076,20 @@ private lemma coe_pow_mul_add_eq_smul {g : Gp p} {t : ℤ_[p]} {n : ℕ} {x : Ai
     {r : ℚ_[p]} (hr : (r : Bmax) = p ^ n * y - x)
     (hy : algebraMap ℤ_[p] Bmax t + y = g • y) :
     ↑(p ^ n * t) + x = g • x := by
-  refine (algebraMap.coe_inj ..).1 (injective_BPlus_Bmax ?_)
+  have h_inj : Function.Injective (algebraMap Ainf Bmax) := by
+    rw [IsScalarTower.algebraMap_eq Ainf BPlus Bmax]
+    exact injective_BPlus_Bmax.comp (FaithfulSMul.algebraMap_injective Ainf BPlus)
+  apply h_inj
   have h_r_fixed : g • (p ^ n * y - x : Bmax) = p ^ n * y - x := by
     rw [← hr, smul_algebraMap]
   have hp_fix : g • ((p : Bmax) ^ n) = (p : Bmax) ^ n := by
     rw [← map_natCast (algebraMap ℚ_[p] Bmax), ← map_pow, smul_algebraMap]
   rw [smul_sub, smul_mul', hp_fix, ← hy, mul_add] at h_r_fixed
   have h_eq : p ^ n * algebraMap ℤ_[p] Bmax t + (x : Bmax) = g • (x : Bmax) := by
-    rw [add_sub_right_comm, add_comm] at h_r_fixed
-    exact eq_of_sub_eq_zero (by
-      rw [← sub_eq_zero] at h_r_fixed
-      convert h_r_fixed using 1
-      abel)
-  change algebraMap BPlus Bmax (algebraMap Ainf BPlus (↑(p ^ n * t) + x)) =
-    algebraMap BPlus Bmax (algebraMap Ainf BPlus (g • x))
-  have h_sx : algebraMap Ainf Bmax (g • x) = g • algebraMap Ainf Bmax x :=
-    (smul_algebraMap_eq_algebraMap_smul g x).symm
-  rw [← IsScalarTower.algebraMap_apply Ainf BPlus Bmax,
-    ← IsScalarTower.algebraMap_apply Ainf BPlus Bmax, _root_.map_add,
-    ← IsScalarTower.algebraMap_apply ℤ_[p] Ainf Bmax, map_mul, map_pow, map_natCast, h_sx]
-  exact h_eq
+    linear_combination (norm := abel) h_r_fixed
+  rw [_root_.map_add, ← IsScalarTower.algebraMap_apply ℤ_[p] Ainf Bmax, map_mul, map_pow,
+    map_natCast]
+  exact h_eq.trans (smul_algebraMap_eq_algebraMap_smul g x)
 
 /-- If `y : Bmax` satisfies `algebraMap ℤ_[p] Bmax (c g) + y = toGp g • y` for all `g : Γ`, then
 `c s = 0` for every `s : Γ` whose image `toGp s` lies in inertia (`IsWeilPair (toGp s) 0`). -/
@@ -1113,18 +1110,11 @@ private lemma apply_eq_zero_of_add_eq_smul_bmax {c : Γ → ℤ_[p]} {y : Bmax}
     exact ⟨b, z, eq_add_of_sub_eq (by simpa [eq_comm, Algebra.smul_def] using hz)⟩
   -- Thus `p ^ n * y - x` is fixed by `φ` and lies in `BdRPlus`: it is a `p`-adic number `r`.
   have h_phi : frobEnd (p ^ n * y - x : Bmax) = p ^ n * y - x := by
-    have hx' : algebraMap Ainf Bmax (frobEnd x) - algebraMap Ainf Bmax x =
-        p ^ n * frobEnd y - p ^ n * y := by
-      have h1 : (frobEnd x - x : Ainf) = w := by rwa [pow_zero, one_mul] at hx
-      calc algebraMap Ainf Bmax (frobEnd x) - algebraMap Ainf Bmax x
-          = algebraMap Ainf Bmax (frobEnd x - x) := (map_sub ..).symm
-        _ = algebraMap Ainf Bmax w := congrArg (algebraMap Ainf Bmax) h1
-        _ = p ^ n * (frobEnd y - y) := by rw [← mul_one (algebraMap Ainf Bmax w), ← hw]
-        _ = p ^ n * frobEnd y - p ^ n * y := mul_sub ..
-    have h_fx : frobEnd (x : Bmax) = algebraMap Ainf Bmax (frobEnd x) :=
-      frobEnd_algebraMap x
-    rw [map_sub, map_mul, map_pow, map_natCast, h_fx, sub_eq_sub_iff_sub_eq_sub]
-    exact hx'.symm
+    have h_witt : frobEnd x - x = (w : Ainf) := by simpa using hx
+    have h_diff : p ^ n * (frobEnd y - y) = algebraMap Ainf Bmax (frobEnd x - x) := by
+      simpa only [h_witt, mul_one] using hw
+    rw [map_sub, map_mul, map_pow, map_natCast, frobEnd_algebraMap, sub_eq_sub_iff_sub_eq_sub]
+    simpa only [mul_sub, map_sub] using h_diff
   obtain ⟨r, hr⟩ : ∃ r : ℚ_[p], (r : Bmax) = p ^ n * y - x :=
     exists_padic_eq_of_frobEnd_fixed h_phi (x := p ^ n * (z + b) - x) <| by
       change algebraMap Bmax BdR (p ^ n * y - algebraMap Ainf Bmax x) =

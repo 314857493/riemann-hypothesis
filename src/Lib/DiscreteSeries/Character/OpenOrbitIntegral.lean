@@ -10,7 +10,7 @@ import TauCeti.Topology.Instances.Matrix
 public import Lib.DiscreteSeries.Character.WeylCharacterFormula
 public import Lib.DiscreteSeries.FlenstedJensen.FlagDensities
 public import Lib.General.Analysis.GaussianIntegral
-import Lib.DiscreteSeries.FlenstedJensen.CasimirEigenfunction
+import Lib.DiscreteSeries.FlenstedJensen.CoefficientDecay
 import Lib.DiscreteSeries.FlenstedJensen.PsiKTypes
 import Lib.DiscreteSeries.Haar.GramPolar
 import Lib.DiscreteSeries.Haar.TotalMass
@@ -84,10 +84,10 @@ variable {n : Type _} [Fintype n] [DecidableEq n] (u : GL n ℂ) (f : n → ℤ)
 noncomputable abbrev twoPowDiagConj : Matrix n n ℂ :=
   (u : Matrix n n ℂ)ᴴ * diagonal (fun k : n ↦ (2 : ℂ) ^ f k) * u
 
-/-- For every invertible `u`, the matrix `u* diag(2^f) u` is positive semidefinite. -/
-lemma posSemidef_twoPowDiagConj : (twoPowDiagConj u f).PosSemidef := by
-  simp only [twoPowDiagConj, posSemidef_diagonal_iff, Nat.ofNat_nonneg, zpow_nonneg,
-    implies_true, PosSemidef.conjTranspose_mul_mul_same]
+/-- For invertible `u`, the matrix `uᴴ * diag(2^f) * u` is positive definite. -/
+lemma posDef_twoPowDiagConj : (twoPowDiagConj u f).PosDef :=
+  (PosDef.diagonal fun _ ↦ zpow_pos zero_lt_two _).conjTranspose_mul_mul_same
+    (mulVec_injective_of_isUnit u.isUnit)
 
 /-- The norms of the principal minors of `u* diag(2^f) u` increase with the exponents `f`. -/
 lemma norm_principalMinor_twoPowDiagConj_mono {f g : n → ℤ} (hfg : f ≤ g) (p : n → Prop)
@@ -97,7 +97,7 @@ lemma norm_principalMinor_twoPowDiagConj_mono {f g : n → ℤ} (hfg : f ≤ g) 
     simp only [twoPowDiagConj, ← sub_mul, ← mul_sub, diagonal_sub, posSemidef_diagonal_iff,
       sub_nonneg, Nat.one_lt_ofNat, zpow_le_zpow_iff_right₀, hfg _, implies_true,
       PosSemidef.conjTranspose_mul_mul_same]
-  exact norm_det_le_norm_det_of_posSemidef ((posSemidef_twoPowDiagConj u f).submatrix _)
+  exact norm_det_le_norm_det_of_posSemidef ((posDef_twoPowDiagConj u f).posSemidef.submatrix _)
     (h_diff.submatrix _)
 
 /-- For unitary `u`, the determinant of `u* diag(2^f) u` is that of `diag(2^f)`. -/
@@ -108,16 +108,17 @@ lemma det_twoPowDiagConj (hu : uᴴ = u.val⁻¹) :
 
 /-- For unitary `u`, the inverse of `u* diag(2^f) u` is `u* diag(2^(-f)) u`. -/
 lemma inv_twoPowDiagConj (hu : uᴴ = u.val⁻¹) :
-    (twoPowDiagConj u f)⁻¹ = twoPowDiagConj u (-f) :=
-  inv_eq_left_inv (by simp only [twoPowDiagConj, hu, Pi.neg_apply, _root_.zpow_neg,
-    mul_assoc, mul_inv_cancel_left_of_invertible, ← mul_assoc (diagonal _),
-    diagonal_mul_diagonal, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zpow_ne_zero,
-    inv_mul_cancel₀, diagonal_one, one_mul, inv_mul_of_invertible])
-
-lemma det_twoPowDiagConj_ne_zero : (twoPowDiagConj u f).det ≠ 0 := by
-  simp only [twoPowDiagConj, det_mul, det_conjTranspose, star_def, det_diagonal, ne_eq,
-    mul_eq_zero, map_eq_zero, GeneralLinearGroup.det_ne_zero, prod_eq_zero_iff, mem_univ,
-    OfNat.ofNat_ne_zero, not_false_eq_true, zpow_ne_zero, and_false, exists_false, or_self]
+    (twoPowDiagConj u f)⁻¹ = twoPowDiagConj u (-f) := by
+  have h_diag : (diagonal fun k : n ↦ (2 : ℂ) ^ f k)⁻¹ =
+      diagonal (fun k : n ↦ (2 : ℂ) ^ (-f) k) := by
+    apply inv_eq_left_inv
+    have h_entry (k : n) : (2 : ℂ) ^ (-f) k * 2 ^ f k = 1 := by
+      rw [Pi.neg_apply, _root_.zpow_neg,
+        inv_mul_cancel₀ (zpow_ne_zero _ (two_ne_zero : (2 : ℂ) ≠ 0))]
+    simp only [diagonal_mul_diagonal, h_entry, diagonal_one]
+  let := u.invertible
+  rw [twoPowDiagConj, twoPowDiagConj, hu, Matrix.mul_inv_rev, Matrix.mul_inv_rev,
+    h_diag, Matrix.inv_inv_of_invertible, mul_assoc]
 
 /-- The `(i, i)` entry of `u* diag(2^(-f)) u` is the sum of `‖u k i‖² * 2 ^ (-f k)` over `k`, which
 for unitary `u` is the `(i, i)` entry of the inverse of `u* diag(2^f) u`. -/
@@ -128,6 +129,10 @@ private lemma principalMinor_single_twoPowDiagConj_neg (u : GL n ℂ) (f : n →
     _root_.zpow_neg, det_unique, default, toBlock_apply, Matrix.mul_apply, conjTranspose_apply,
     star_def, of_apply, mul_ite, mul_zero, sum_ite_eq', mem_univ, ↓reduceIte, mul_right_comm,
     ofReal_sum, ofReal_mul, ofReal_pow, ← conj_mul', ofReal_inv, ofReal_zpow, ofReal_ofNat]
+
+/-- If `x ≤ |a - b|` and `b ≤ a`, then `b ≤ a - x`. -/
+private lemma le_sub_of_le_abs_sub {x a b : ℤ} (hx : x ≤ |a - b|) (hba : b ≤ a) : b ≤ a - x :=
+  le_sub_comm.1 (by rwa [← abs_of_nonneg (sub_nonneg.2 hba)])
 
 /-- Let `f k + |m| ≤ f c` whenever `l c < l k`, let `f c ≤ f k` whenever `l k < t`, where
 `l c < t`, and let `h ≤ |l i - l j|` with `l j ≤ l i`. For each `k`, exactly one of the three
@@ -140,26 +145,20 @@ private lemma prod_ite_mul_ite_mul_ite_div_eq_one {h : ℕ} {l : n → ℤ} {i j
         (if t ∈ Ioc (l i - h) (l i) ∧ k = j then 2 ^ f c else 1) *
         (if l k < t ∧ ¬(t ∈ Ioc (l i - h) (l i) ∧ k = j) then 2 ^ f c else 1) /
           2 ^ (f ⊓ fun _ : n ↦ f c) k = 1 := by
-  have h_lt : (h : ℤ) ≤ l i - l j := by rwa [← abs_of_nonneg (sub_nonneg.2 hij)]
   refine prod_eq_one fun k _ ↦ ?_
-  have h2 : (2 : ℝ) ≠ 0 := two_ne_zero
+  rw [div_eq_one_iff_eq (zpow_ne_zero _ (two_ne_zero : (2 : ℝ) ≠ 0)), Pi.inf_apply]
   by_cases htl : t ≤ l k
   · have hqk : ¬(t ∈ Ioc (l i - h) (l i) ∧ k = j) := fun ⟨ht, hk⟩ ↦
-      ((le_sub_comm.1 h_lt).trans_lt (mem_Ioc.1 ht).1).not_ge (hk ▸ htl)
+      ((le_sub_of_le_abs_sub h_gap hij).trans_lt (mem_Ioc.1 ht).1).not_ge (hk ▸ htl)
     have hle : f k ≤ f c :=
       le_of_add_le_of_nonneg_left (hf k (hct.trans_le htl)) (abs_nonneg m)
     rw [ite_eq_left htl, ite_eq_right hqk, ite_eq_right (fun hp ↦ hp.1.not_ge htl),
-      mul_one, mul_one, Pi.inf_apply, inf_of_le_left hle,
-      div_self (zpow_ne_zero _ h2)]
+      mul_one, mul_one, inf_of_le_left hle]
   · have hlt : l k < t := not_le.1 htl
     have hfc : f c ≤ f k := hmin k hlt
-    by_cases hqk : t ∈ Ioc (l i - h) (l i) ∧ k = j
-    · rw [ite_eq_right htl, ite_eq_left hqk, ite_eq_right (fun hp ↦ hp.2 hqk),
-        one_mul, mul_one, Pi.inf_apply, inf_of_le_right hfc,
-        div_self (zpow_ne_zero _ h2)]
-    · rw [ite_eq_right htl, ite_eq_right hqk, ite_eq_left ⟨hlt, hqk⟩,
-        one_mul, one_mul, Pi.inf_apply, inf_of_le_right hfc,
-        div_self (zpow_ne_zero _ h2)]
+    -- The two remaining conditions are complementary and have the same weight.
+    simp only [ite_eq_right htl, one_mul, hlt, true_and, ite_not, ite_mul_ite, mul_one,
+      ite_self, inf_of_le_right hfc]
 
 /-- Let `u` be unitary, let `f k + |m| ≤ f c` whenever `l c < l k`, let `f c ≤ f k` whenever
 `l k < t`, where `l c < t`, and let `h ≤ |l i - l j|` with `l j ≤ l i`. Then the minor of
@@ -176,19 +175,18 @@ private lemma norm_principalMinor_mul_div_det_eq_one {h : ℕ} {l : n → ℤ}
         ‖principalMinor (twoPowDiagConj u fun _ ↦ f c)
           (fun k ↦ l k < t ∧ ¬(t ∈ Ioc (l i - h) (l i) ∧ k = j))‖ /
       ‖(twoPowDiagConj 1 (f ⊓ fun _ : n ↦ f c)).det‖ = 1 := by
-  calc _ = ∏ k : n, (if t ≤ l k then (2 : ℝ) ^ f k else 1) *
-        (if t ∈ Ioc (l i - h) (l i) ∧ k = j then 2 ^ f c else 1) *
-        (if l k < t ∧ ¬(t ∈ Ioc (l i - h) (l i) ∧ k = j) then 2 ^ f c else 1) /
-          2 ^ (f ⊓ fun _ : n ↦ f c) k := by
-        simp only [twoPowDiagConj, Units.val_one, ← diagonal_one, diagonal_conjTranspose,
-          diagonal_mul_diagonal, Pi.star_apply, star_one, one_mul, ← smul_eq_mul_diagonal,
-          one_smul, principalMinor_eq_det, diagonal_sub, ite_mul, zero_mul, sub_ite,
-          sub_sub_cancel, sub_zero, det_diagonal, norm_prod, apply_ite norm, norm_zpow,
-          norm_ofNat, norm_one, ← prod_mul_distrib, mul_ite, mul_one, hu,
-          Algebra.smul_mul_assoc, inv_mul_of_invertible, ← diagonal_smul, Pi.smul_apply,
-          smul_eq_mul, mul_zero, Pi.inf_apply, div_eq_inv_mul, ← prod_inv_distrib,
-          ← mul_assoc]
-    _ = 1 := prod_ite_mul_ite_mul_ite_div_eq_one f hf hct hmin h_gap hij
+  have h_diag (g : n → ℤ) (p : n → Prop) [DecidablePred p] :
+      ‖principalMinor (diagonal fun k ↦ (2 : ℂ) ^ g k) p‖ =
+        ∏ k : n, if p k then (2 : ℝ) ^ g k else 1 := by
+    simp [principalMinor_eq_det, ← diagonal_one, diagonal_sub, diagonal_mul_diagonal,
+      ite_mul, sub_ite, det_diagonal, norm_prod, apply_ite norm]
+  have h_scalar : twoPowDiagConj u (fun _ ↦ f c) = diagonal (fun _ ↦ (2 : ℂ) ^ f c) := by
+    simp [twoPowDiagConj, hu, ← smul_eq_mul_diagonal, Algebra.smul_mul_assoc,
+      inv_mul_of_invertible, ← diagonal_smul, ← diagonal_one]
+  refine Eq.trans ?_ (prod_ite_mul_ite_mul_ite_div_eq_one f hf hct hmin h_gap hij)
+  rw [h_scalar]
+  simp only [twoPowDiagConj, Units.val_one, conjTranspose_one, Matrix.one_mul, Matrix.mul_one,
+    h_diag, det_diagonal, norm_prod, norm_zpow, norm_ofNat, prod_div_distrib, prod_mul_distrib]
 
 /-- For unitary `u`, exponents `f`, an integer `b`, and a decidable proposition `P` implying
 `m ≤ b - f i`, the gain factor `|u i j|² 2^m` (when `P` holds, and `1` otherwise) is at most
@@ -224,10 +222,10 @@ private lemma norm_principalMinor_inv_le_mul_div_det {g f₁ f₂ : n → ℤ}
         ‖principalMinor (twoPowDiagConj u f₂) r‖ / ‖(twoPowDiagConj 1 g).det‖ := by
   -- Jacobi: the minor of the inverse on `q` is the minor on the complement over the determinant.
   -- Fischer: split the complement into `p` and `r`, then use `g ≤ f₁` and `g ≤ f₂`.
-  rw [jacobi_complementary_minor (det_twoPowDiagConj_ne_zero u g), norm_div,
+  rw [jacobi_complementary_minor (posDef_twoPowDiagConj u g).det_pos.ne', norm_div,
     det_twoPowDiagConj u g hu]
   gcongr
-  exact (fischer_inequality (posSemidef_twoPowDiagConj u g) p r h_disj h_compl).trans
+  exact (fischer_inequality (posDef_twoPowDiagConj u g).posSemidef p r h_disj h_compl).trans
     (mul_le_mul (norm_principalMinor_twoPowDiagConj_mono u hg₁ p)
       (norm_principalMinor_twoPowDiagConj_mono u hg₂ r) (norm_nonneg _) (norm_nonneg _))
 
@@ -259,9 +257,8 @@ lemma norm_principalMinor_mul_gain_le (h : ℕ) (u : GL n ℂ) (l f : n → ℤ)
     (q := q) (p := p) (r := (t ≤ l ·)) hu inf_le_right inf_le_left
     (fun k hk hle ↦ hk.1.not_ge hle)
     (fun k ↦ ⟨fun hnq ↦ (lt_or_ge (l k) t).imp (fun hlt ↦ ⟨hlt, hnq⟩) id,
-      fun hk hq ↦ hk.elim (·.2 hq) fun hle ↦ by
-        have h_lt : (h : ℤ) ≤ l i - l j := by rwa [← abs_of_nonneg (sub_nonneg.2 hij)]
-        exact ((le_sub_comm.1 h_lt).trans_lt (mem_Ioc.1 hq.1).1).not_ge (hq.2 ▸ hle)⟩)
+      fun hk hq ↦ hk.elim (·.2 hq) fun hle ↦
+        ((le_sub_of_le_abs_sub h_gap hij).trans_lt (mem_Ioc.1 hq.1).1).not_ge (hq.2 ▸ hle)⟩)
   -- `u` is unitary, so the remaining factors are products of powers of `2`; they cancel index by
   -- index, as `g` is `f` inside the minor and `f c` outside
   have cancel : ‖principalMinor (twoPowDiagConj 1 f) (t ≤ l ·)‖ *
@@ -287,7 +284,8 @@ lemma le_norm_weightMinors_twoPowDiagConj (h : ℕ) (u : GL n ℂ) (l f : n → 
   wlog hij : l j ≤ l i generalizing l f with h_case
   · have h_neg (v : GL n ℂ) (hv : vᴴ = v.val⁻¹) :
         weightMinors (-l) (twoPowDiagConj v (-f)) = weightMinors l (twoPowDiagConj v f) := by
-      rw [weightMinors_neg (det_twoPowDiagConj_ne_zero v _), inv_twoPowDiagConj v _ hv, neg_neg]
+      rw [weightMinors_neg (posDef_twoPowDiagConj v _).det_pos.ne',
+        inv_twoPowDiagConj v _ hv, neg_neg]
     rw [← h_neg u hu, ← h_neg 1 (by simp only [Units.val_one, conjTranspose_one, inv_one])]
     exact h_case (-l) (-f)
       (fun a c hac ↦ by have := hf c a (neg_lt_neg_iff.1 hac); simp only [Pi.neg_apply]; lia)
@@ -297,18 +295,14 @@ lemma le_norm_weightMinors_twoPowDiagConj (h : ℕ) (u : GL n ℂ) (l f : n → 
   obtain ⟨a, ha⟩ := exists_min_image univ l ⟨i, mem_univ i⟩
   obtain ⟨b, hb⟩ := Finite.exists_le l
   have card_eq : h = #(Ioc (l a) b ∩ Ioc (l i - h) (l i)) := by
-    have h_lt : (h : ℤ) ≤ l i - l j := by rwa [← abs_of_nonneg (sub_nonneg.2 hij)]
-    rw [Ioc_inter_Ioc, sup_eq_right.2 ((ha.2 j (mem_univ j)).trans (le_sub_comm.1 h_lt)),
+    rw [Ioc_inter_Ioc,
+      sup_eq_right.2 ((ha.2 j (mem_univ j)).trans (le_sub_of_le_abs_sub h_gap hij)),
       inf_eq_right.2 (hb i), Int.card_Ioc, sub_sub_cancel, Int.toNat_natCast]
   have expand (v : GL n ℂ) (hv : vᴴ = v.val⁻¹) :
       ‖weightMinors l (twoPowDiagConj v f)‖ = ‖(twoPowDiagConj 1 f).det ^ l a‖ *
         ∏ t ∈ Ioc (l a) b, ‖principalMinor (twoPowDiagConj v f) (t ≤ l ·)‖ := by
-    simp (disch := simp only [twoPowDiagConj, det_twoPowDiagConj v f hv, Units.val_one,
-        conjTranspose_one, one_mul, mul_one, det_diagonal, ne_eq, prod_eq_zero_iff, mem_univ,
-        OfNat.ofNat_ne_zero, not_false_eq_true, zpow_ne_zero, and_false, exists_false,
-        ha, hb, and_self, implies_true])
-      only [weightMinors_eq_det_zpow_mul_prod _ (l a) b, det_twoPowDiagConj v f hv,
-        norm_mul, norm_prod]
+    rw [weightMinors_eq_det_zpow_mul_prod (posDef_twoPowDiagConj v f).det_pos.ne' (l a) b
+      (fun k ↦ ⟨ha.2 k (mem_univ k), hb k⟩), det_twoPowDiagConj v f hv, norm_mul, norm_prod]
   -- expand both sides; the powers of the determinant agree, so compare the minors for each `t`
   rw [expand u hu, expand 1 (by simp only [Units.val_one, conjTranspose_one, inv_one]),
     card_eq, ← prod_const, ← prod_ite_mem, mul_assoc,
@@ -352,69 +346,6 @@ noncomputable def offOrbitIntegral (l : HCParam (n := n) ε) (A : Matrix n n ℂ
     weightMinors (-l.compactForm.lowestKType) ((k : Matrix n n ℂ)ᴴ * signMatrix ε * k) /
       weightMinors (-paramAddRho l) ((k : Matrix n n ℂ)ᴴ * A * k)
 
-/-- The orbital integral as an integral over `G = U(diag ε)`: let `l = 2λ` have gap `h` (distinct
-entries congruent to `card n - 1` mod 2, with `|λ i - λ j| ≥ h` whenever `ε i ≠ ε j`), and let `x`
-lie on the torus with `A = J x` accretive (`J = diag ε`). If the integrand
-`m_{-(λ-ρ)}(gᴴ J g) / m_{-(λ+ρ)}(gᴴ A g)` is integrable, then `σ ∫_G c_λ(g⁻¹ x g) dg` equals its
-integral over `G`. Here `ρ` is the half sum of roots positive for `l`, `m_w = weightMinors w` is the
-product of principal minors of weight `w`, `c_λ = l.dsCoeff` is `g ↦ Ξ(a, a⁻¹g)` with `a` the
-block-diagonal part of `g` and `Ξ` the normalised integral `flenstedJensen`, and
-`σ = m_{-(λ-ρ) - Λ}(J)` with `Λ = l.lowestKType = λ + ρ - 2ρ_c`. -/
-lemma sign_mul_orbital_eq_integral_weightMinors_div (hg : l.HasGap h) (x : n → Circle)
-    (hA : (signMatrix ε * diagTorus ε x).IsAccretive)
-    (h_int : Integrable fun g : USign ε ↦
-      weightMinors (-l.compactForm.lowestKType) ((g : Matrix n n ℂ)ᴴ * signMatrix ε * g) /
-        weightMinors (-paramAddRho l) ((g : Matrix n n ℂ)ᴴ * (signMatrix ε * diagTorus ε x) * g)) :
-    weightMinors (-l.compactForm.lowestKType - l.lowestKType) (signMatrix ε) *
-        ∫ g : USign ε, l.dsCoeff (g⁻¹ * diagTorus ε x * g :) =
-      ∫ g : USign ε,
-        weightMinors (-l.compactForm.lowestKType) ((g : Matrix n n ℂ)ᴴ * signMatrix ε * g) /
-          weightMinors (-paramAddRho l)
-            ((g : Matrix n n ℂ)ᴴ * (signMatrix ε * diagTorus ε x) * g) := by
-  -- Expand `dsCoeff` as an integral over `K` and absorb `k` into `g` by invariance.
-  let F (y : Matrix n n ℂ) : ℂ :=
-    weightMinors (-l.compactForm.lowestKType) (yᴴ * signMatrix ε * y) /
-      weightMinors (-paramAddRho l) (yᴴ * (signMatrix ε * diagTorus ε x) * y)
-  let w (k : maxCompactU ε) : ℂ :=
-    ofReal (‖weightMinors l.lowestKType k‖ ^ 2 / l.lowestKType.kTypeNormSq)
-  have expand (g : USign ε) :
-      weightMinors (-l.compactForm.lowestKType - l.lowestKType) (signMatrix ε) *
-        l.dsCoeff (g⁻¹ * diagTorus ε x * g :) = ∫ k, w k * F (g * k : USign ε) ∂haarK ε := by
-    have h_acc : ((signMatrix ε)⁻¹ * (g⁻¹ * diagTorus ε x * g :)).IsAccretive := by
-      simpa only [mul_assoc, Subgroup.coe_mul, InvMemClass.coe_inv, Units.val_mul,
-        coe_units_inv, U.inv_coe_eq_mul_conjTranspose_mul, isUnit_iff_ne_zero, ne_eq,
-        IsHermitianInvolution.det_ne_zero, not_false_eq_true, nonsing_inv_mul_cancel_left]
-        using
-        hA.conjTranspose_mul_mul (k := g) (GeneralLinearGroup.det_ne_zero _)
-    -- `dsCoeff` may be computed with any block diagonal `a` (here `J`) making `a⁻¹ * g` accretive
-    rw [dsCoeff_eq_flenstedJensen hg (mem_blockDiagAlg_iff_commute.2 rfl) h_acc, flenstedJensen,
-      ← integral_div, ← integral_const_mul]
-    congr with k
-    -- the numerator of `F (g * k)` is constant, as `(g * k)ᴴ J (g * k) = J`
-    simp only [w, F, show ((g * k : U (signMatrix ε)) : Matrix n n ℂ)ᴴ * signMatrix ε *
-      (g * k : U (signMatrix ε)) = signMatrix ε from mem_unitaryGroupOf_iff.1 (g * k).property]
-    push_cast
-    simp only [signMatrix, ne_eq, Int.cast_eq_zero, Units.ne_zero, not_false_eq_true,
-      implies_true, weightMinors_diagonal, Pi.sub_apply, Pi.neg_apply, zpow_sub₀,
-      _root_.zpow_neg, prod_div_distrib, prod_inv_distrib, GeneralLinearGroup.det_ne_zero,
-      weightMinors_diagonal_mul, mul_assoc, mul_conj', U.inv_coe_eq_mul_conjTranspose_mul,
-      det_diagonal, isUnit_iff_ne_zero, prod_eq_zero_iff, mem_univ, and_false, exists_false,
-      nonsing_inv_mul_cancel_left, conjTranspose_mul, fieldEq]
-  calc _ = ∫ g : USign ε, ∫ k, w k * F (g * k : USign ε) ∂haarK ε := by
-        simp_rw [← integral_const_mul, expand]
-    -- exchange the integrals; right translation by `k` preserves the measure of `G`
-    _ = ∫ k, ∫ g : USign ε, w k * F g ∂volume ∂haarK ε :=
-        integral_integral_skew_product (T := fun (k : maxCompactU ε) (g : USign ε) ↦ g * k)
-          (f := fun z ↦ w z.1 * F z.2) (fun k ↦ map_mul_right_eq_self _ k.val)
-          ((integrable_of_compactSpace (f := w) (by
-            fun_prop (disch := simp only [GeneralLinearGroup.det_ne_zero, ne_eq,
-              not_false_eq_true, implies_true]))).mul_prod h_int)
-    -- `w` has integral one
-    _ = ∫ g : USign ε, F g := by
-        simp only [ofReal_div, integral_const_mul, integral_mul_const, integral_div,
-          integral_complex_ofReal, ne_eq, ofReal_eq_zero, (kTypeNormSq_pos _).ne',
-          not_false_eq_true, div_self, one_mul, w]
-
 /-- Schur orthogonality for the coefficient `m_Λ = weightMinors Λ` on `U(n)`, where `l` has gap `h`
 and `Λ = l.compactForm.lowestKType = λ - ρ` (`l.compactForm` is `l` with all signs `1`; this is not
 the `Λ` of `dsCoeff`): for invertible `a` the integral of `m_Λ(u⁻¹ a) m_Λ(u)` is `N m_Λ(a)`, with
@@ -440,6 +371,68 @@ lemma integral_weightMinors_inv_mul_mul_weightMinors (hg : l.HasGap h) (a : Matr
     mul_one] using
     h_hol.integral_mul_conj_weightMinors hg.injective dom h_hol.continuous
 
+/-- The double-integral kernel on `U(n) × U(n)` used to express the character `kTypeChar` of the
+lowest `K`-type `Λ = l.compactForm.lowestKType` via Flensted-Jensen's integral. -/
+private noncomputable def flenstedJensenIntegrand (l : HCParam ε) (x : n → Circle)
+    (z : maxCompactU (1 : n → ℤˣ) × maxCompactU (1 : n → ℤˣ)) : ℂ :=
+  let Λ : HCParam (1 : n → ℤˣ) := l.compactForm.lowestKType
+  weightMinors Λ (z.1⁻¹ * (signMatrix ε)⁻¹ * z.1 * z.2) * starRingEnd ℂ (weightMinors Λ z.2) /
+    weightMinors (-paramAddRho l)
+      ((z.2 : Matrix n n ℂ)ᴴ * (z.1⁻¹ * (signMatrix ε * diagTorus ε x) * z.1) * z.2)
+
+/-- For `l` with gap `h` and `signMatrix ε * diagTorus ε x` accretive, Flensted-Jensen's integral
+writes `weightMinors Λ (y⁻¹ * diagTorusK x * y)` as the integral of `flenstedJensenIntegrand l x`
+in the second variable divided by `Λ.kTypeNormSq`. -/
+private lemma weightMinors_conj_diagTorusK_eq_integral_div (hg : l.HasGap h) (x : n → Circle)
+    (hA : (signMatrix ε * diagTorus ε x).IsAccretive) (y : maxCompactU (1 : n → ℤˣ)) :
+    weightMinors l.compactForm.lowestKType (y⁻¹ * diagTorusK x * y).val =
+      (∫ k, flenstedJensenIntegrand l x (y, k) ∂haarK 1) /
+        l.compactForm.lowestKType.kTypeNormSq := by
+  -- split `y⁻¹ x y = a * z` with `a = y⁻¹ J⁻¹ y` and `z = y⁻¹ A y` accretive
+  set A : Matrix n n ℂ := signMatrix ε * diagTorus ε x
+  let a : Matrix n n ℂ := y⁻¹ * (signMatrix ε)⁻¹ * y
+  have split : a⁻¹ * ((y⁻¹ * diagTorusK x * y : maxCompactU (1 : n → ℤˣ)) : Matrix n n ℂ) =
+      y⁻¹ * A * y := by
+    simp only [mul_assoc, InvMemClass.coe_inv, coe_units_inv, Matrix.mul_inv_rev,
+      isUnit_iff_ne_zero, ne_eq, IsHermitianInvolution.det_ne_zero, not_false_eq_true,
+      nonsing_inv_nonsing_inv, inv_inv_of_invertible, Subgroup.coe_mul, diagTorus,
+      Units.val_mul, IsUnit.unit_spec, mul_inv_cancel_left_of_invertible, a, A]
+  have h_acc :
+      (a⁻¹ * ((y⁻¹ * diagTorusK x * y : maxCompactU (1 : n → ℤˣ)) : Matrix n n ℂ)).IsAccretive := by
+    rw [split]
+    simp only [InvMemClass.coe_inv, coe_units_inv, maxCompactU.coe_inv, hA, ne_eq,
+      GeneralLinearGroup.det_ne_zero, not_false_eq_true, IsAccretive.conjTranspose_mul_mul]
+  rw [← dsCoeff_of_mem_maxCompactU hg.signs_one (Subtype.prop _),
+    dsCoeff_eq_flenstedJensen hg.signs_one (by simp only [mem_blockDiagAlg_one]) h_acc,
+    split, flenstedJensen]
+  rfl
+
+/-- After the shear `(y, k) = (v * u, u⁻¹)`, the denominator of `flenstedJensenIntegrand l x` is
+independent of `u` and Schur orthogonality evaluates the inner integral over `u ∈ U(n)`. -/
+private lemma integral_flenstedJensenIntegrand_shear (hg : l.HasGap h) (x : n → Circle)
+    (v : maxCompactU (1 : n → ℤˣ)) :
+    ∫ u, flenstedJensenIntegrand l x (v * u, u⁻¹) ∂haarK 1 =
+      l.compactForm.lowestKType.kTypeNormSq *
+        (weightMinors (-l.compactForm.lowestKType) ((v : Matrix n n ℂ)ᴴ * signMatrix ε * v) /
+          weightMinors (-paramAddRho l)
+            ((v : Matrix n n ℂ)ᴴ * (signMatrix ε * diagTorus ε x) * v)) := by
+  set Λ : HCParam (1 : n → ℤˣ) := l.compactForm.lowestKType
+  set A : Matrix n n ℂ := signMatrix ε * diagTorus ε x
+  let a : Matrix n n ℂ := (v : Matrix n n ℂ)⁻¹ * (signMatrix ε)⁻¹ * v
+  have h_Φ (u : maxCompactU (1 : n → ℤˣ)) :
+      flenstedJensenIntegrand l x (v * u, u⁻¹) = weightMinors Λ ((u : Matrix n n ℂ)⁻¹ * a) *
+        weightMinors Λ u / weightMinors (-paramAddRho l) ((v : Matrix n n ℂ)ᴴ * A * v) := by
+    simp only [flenstedJensenIntegrand, InvMemClass.coe_inv, coe_units_inv, mul_assoc,
+      ↓← maxCompactU.coe_inv, Subgroup.coe_mul, Units.val_mul, Matrix.mul_inv_rev,
+      isUnit_iff_ne_zero, ne_eq, GeneralLinearGroup.det_ne_zero, not_false_eq_true,
+      mul_nonsing_inv, mul_one, weightMinors_unitary_inv, RingHomCompTriple.comp_apply,
+      RingHom.id_apply, inv_inv_of_invertible, mul_nonsing_inv_cancel_left, Λ, A, a]
+  simp only [h_Φ, mul_assoc, ↓← maxCompactU.coe_inv, integral_div, det_mul, det_nonsing_inv,
+    Ring.inverse_eq_inv', ne_eq, mul_eq_zero, inv_eq_zero, GeneralLinearGroup.det_ne_zero,
+    IsHermitianInvolution.det_ne_zero, or_self, not_false_eq_true,
+    integral_weightMinors_inv_mul_mul_weightMinors hg, mul_div_assoc (ofReal _),
+    weightMinors_neg, Matrix.mul_inv_rev, inv_inv_of_invertible, Λ, A, a]
+
 /-- Let `l = 2λ` have gap `h` (distinct entries congruent to `card n - 1` mod 2, with
 `|λ i - λ j| ≥ h` whenever `ε i ≠ ε j`), and let `x` be on the torus with `A = J x` accretive
 (`J = diag ε`). Then the integral of `m_{-(λ-ρ)}(kᴴ J k) / m_{-(λ+ρ)}(kᴴ A k)` over `U(n)` (Haar
@@ -454,58 +447,26 @@ lemma kTypeNormSq_mul_kTypeChar_eq_integral (hg : l.HasGap h) (x : n → Circle)
         weightMinors (-l.compactForm.lowestKType) ((k : Matrix n n ℂ)ᴴ * signMatrix ε * k) /
           weightMinors (-paramAddRho l) ((k : Matrix n n ℂ)ᴴ * (signMatrix ε * diagTorus ε x) * k)
         ∂haarK 1 := by
-  -- Write the minors in `kTypeChar` as Flensted-Jensen integrals `∫ Φ (y, k) dk / N`.
-  let K : Subgroup (USign (1 : n → ℤˣ)) := maxCompactU 1
-  set Λ : HCParam (1 : n → ℤˣ) := l.compactForm.lowestKType
-  set A : Matrix n n ℂ := signMatrix ε * diagTorus ε x
-  let Φ (z : K × K) : ℂ :=
-    weightMinors Λ (z.1⁻¹ * (signMatrix ε)⁻¹ * z.1 * z.2) * starRingEnd ℂ (weightMinors Λ z.2) /
-      weightMinors (-paramAddRho l) ((z.2 : Matrix n n ℂ)ᴴ * (z.1⁻¹ * A * z.1) * z.2)
-  have Φ_int : Integrable Φ ((haarK 1).prod (haarK 1)) := integrable_of_compactSpace <| by
-    fun_prop (disch := simp (disch := simp [*, GeneralLinearGroup.det_ne_zero]) [A,
-      maxCompactU.coe_inv, GeneralLinearGroup.det_ne_zero, IsHermitianInvolution.det_ne_zero])
-  have expand (y : K) :
-      weightMinors Λ (y⁻¹ * diagTorusK x * y).val = (∫ k, Φ (y, k) ∂haarK 1) / Λ.kTypeNormSq := by
-    -- split `y⁻¹ x y = a * z` with `a = y⁻¹ J⁻¹ y` and `z = y⁻¹ A y` accretive
-    let a : Matrix n n ℂ := y⁻¹ * (signMatrix ε)⁻¹ * y
-    have split : a⁻¹ * ((y⁻¹ * diagTorusK x * y : K) : Matrix n n ℂ) = y⁻¹ * A * y := by
-      simp only [mul_assoc, InvMemClass.coe_inv, coe_units_inv, Matrix.mul_inv_rev,
-        isUnit_iff_ne_zero, ne_eq, IsHermitianInvolution.det_ne_zero, not_false_eq_true,
-        nonsing_inv_nonsing_inv, inv_inv_of_invertible, Subgroup.coe_mul, diagTorus,
-        Units.val_mul, IsUnit.unit_spec, mul_inv_cancel_left_of_invertible, a, A]
-    have h_acc : (a⁻¹ * ((y⁻¹ * diagTorusK x * y : K) : Matrix n n ℂ)).IsAccretive := by
-      rw [split]
-      simp only [InvMemClass.coe_inv, coe_units_inv, maxCompactU.coe_inv, hA, ne_eq,
-        GeneralLinearGroup.det_ne_zero, not_false_eq_true, IsAccretive.conjTranspose_mul_mul]
-    rw [← dsCoeff_of_mem_maxCompactU hg.signs_one (Subtype.prop _),
-      dsCoeff_eq_flenstedJensen hg.signs_one (by simp only [mem_blockDiagAlg_one]) h_acc,
-      split, flenstedJensen]
-  -- After the substitution `(y, k) = (v * u, u⁻¹)` the denominator no longer depends on `u`,
-  -- and the integral over `u` is a Schur orthogonality relation.
-  have inner (v : K) : ∫ u, Φ (v * u, u⁻¹) ∂haarK 1 = Λ.kTypeNormSq *
-      (weightMinors (-Λ) ((v : Matrix n n ℂ)ᴴ * signMatrix ε * v) /
-        weightMinors (-paramAddRho l) ((v : Matrix n n ℂ)ᴴ * A * v)) := by
-    let a : Matrix n n ℂ := (v : Matrix n n ℂ)⁻¹ * (signMatrix ε)⁻¹ * v
-    have h_Φ (u : K) : Φ (v * u, u⁻¹) = weightMinors Λ ((u : Matrix n n ℂ)⁻¹ * a) *
-        weightMinors Λ u / weightMinors (-paramAddRho l) ((v : Matrix n n ℂ)ᴴ * A * v) := by
-      simp only [InvMemClass.coe_inv, coe_units_inv, mul_assoc, ↓← maxCompactU.coe_inv,
-        Subgroup.coe_mul, Units.val_mul, Matrix.mul_inv_rev, isUnit_iff_ne_zero, ne_eq,
-        GeneralLinearGroup.det_ne_zero, not_false_eq_true, mul_nonsing_inv, mul_one,
-        weightMinors_unitary_inv, RingHomCompTriple.comp_apply, RingHom.id_apply,
-        inv_inv_of_invertible, mul_nonsing_inv_cancel_left, Φ, a]
-    simp only [h_Φ, mul_assoc, ↓← maxCompactU.coe_inv, integral_div, det_mul, det_nonsing_inv,
-      Ring.inverse_eq_inv', ne_eq, mul_eq_zero, inv_eq_zero, GeneralLinearGroup.det_ne_zero,
-      IsHermitianInvolution.det_ne_zero, or_self, not_false_eq_true,
-      integral_weightMinors_inv_mul_mul_weightMinors hg, mul_div_assoc (ofReal _),
-      weightMinors_neg, Matrix.mul_inv_rev, inv_inv_of_invertible, Λ, a]
+  -- Write the minors in `kTypeChar` as Flensted-Jensen integrals
+  -- `∫ flenstedJensenIntegrand l x (y, k) dk / N`, then shear `(y, k) = (v * u, u⁻¹)` and evaluate
+  -- the inner integral by Schur orthogonality.
+  have h_int : Integrable (flenstedJensenIntegrand l x) ((haarK 1).prod (haarK 1)) :=
+    integrable_of_compactSpace <| by
+      unfold flenstedJensenIntegrand
+      fun_prop (disch := simp (disch := simp [*, GeneralLinearGroup.det_ne_zero])
+        [maxCompactU.coe_inv, GeneralLinearGroup.det_ne_zero, IsHermitianInvolution.det_ne_zero])
   -- the substitution is a shear followed by a swap, so it preserves the product measure
   have swap :
-      ∫ y, ∫ k, Φ (y, k) ∂haarK 1 ∂haarK 1 = ∫ v, ∫ u, Φ (v * u, u⁻¹) ∂haarK 1 ∂haarK 1 :=
-    (integral_integral Φ_int).trans (((measurePreserving_mul_prod_inv (haarK 1) (haarK 1)).comp
-      Measure.measurePreserving_swap).fubini Φ_int).2.symm
-  simp only [HCParam.kTypeChar, ContinuousMap.coe_mk, expand, integral_div, swap, inner]
+      ∫ y, ∫ k, flenstedJensenIntegrand l x (y, k) ∂haarK 1 ∂haarK 1 =
+        ∫ v, ∫ u, flenstedJensenIntegrand l x (v * u, u⁻¹) ∂haarK 1 ∂haarK 1 :=
+    (integral_integral (f := fun y k ↦ flenstedJensenIntegrand l x (y, k)) h_int).trans
+      (((measurePreserving_mul_prod_inv (haarK 1) (haarK 1)).comp
+        Measure.measurePreserving_swap).fubini h_int).2.symm
+  simp only [HCParam.kTypeChar, ContinuousMap.coe_mk,
+    weightMinors_conj_diagTorusK_eq_integral_div hg x hA, integral_div, swap,
+    integral_flenstedJensenIntegrand_shear hg x]
   -- cancel the squared norm `N` from `N * ((N * ∫ …) / N / N)`
-  have hN : (Λ.kTypeNormSq : ℂ) ≠ 0 := by
+  have hN : (l.compactForm.lowestKType.kTypeNormSq : ℂ) ≠ 0 := by
     simp only [ne_eq, ofReal_eq_zero, (kTypeNormSq_pos _).ne', not_false_eq_true]
   rw [integral_const_mul, mul_div_cancel_left₀ _ hN, mul_div_cancel₀ _ hN]
 
@@ -537,6 +498,95 @@ lemma diagChar_div_diagChar_eq_twoRho (hl : l.Injective) {b : Matrix n n ℂ}
   simp only [Pi.neg_apply, lowestKType, paramAddRho, twoRho, Pi.top_apply, «Prop».top_eq_true,
     true_and, Pi.one_apply, neg_sub, sub_neg_eq_add, sub_add_cancel]
 
+/-- The quotient of weighted minors integrated over the open orbit. -/
+private noncomputable def orbitalWeightQuotient (l : HCParam (n := n) ε) (x : n → Circle)
+    (y : Matrix n n ℂ) : ℂ :=
+  weightMinors (-l.compactForm.lowestKType) (yᴴ * signMatrix ε * y) /
+    weightMinors (-paramAddRho l) (yᴴ * (signMatrix ε * diagTorus ε x) * y)
+
+/-- The weight-minor quotient used for orbital integration is a continuous flag density. -/
+private lemma orbitalWeightQuotient_isFlagDensity_and_continuous (hg : l.HasGap h)
+    (x : n → Circle) (hx : (signMatrix ε * diagTorus ε x).IsAccretive) :
+    IsFlagDensity l (orbitalWeightQuotient l x) ∧
+      Continuous (fun y : GL n ℂ ↦ orbitalWeightQuotient l x y) := by
+  -- Triangular `b` acts on both minors by a character; the quotient is that of `μ - Λ = 2ρ`.
+  have F_mul (y : GL n ℂ) (b : Matrix n n ℂ) (hb : IsBorelMatrix l b) :
+      orbitalWeightQuotient l x (y * b) =
+        ‖diagChar (twoRho l ⊤) b‖ ^ 2 * orbitalWeightQuotient l x y := by
+    unfold orbitalWeightQuotient
+    rw [weightMinors_conjTranspose_mul_mul_borel hg.injective
+        (isKDominant_neg_compactForm_lowestKType hg) y hb (IsHermitianInvolution.det_ne_zero _),
+      weightMinors_conjTranspose_mul_mul_borel hg.injective hg.isKDominant_neg_paramAddRho y hb
+        hx.det_ne_zero, ← diagChar_div_diagChar_eq_twoRho hg.injective hb]
+    simp only [Complex.norm_div, ofReal_div, div_pow, div_mul_div_comm]
+  have F_cont : Continuous (fun y : GL n ℂ ↦ orbitalWeightQuotient l x y) := by
+    -- both arguments are invertible, and the denominator is a minor of an accretive matrix
+    unfold orbitalWeightQuotient
+    fun_prop (disch := simp (disch := simp [*, GeneralLinearGroup.det_ne_zero])
+      [GeneralLinearGroup.det_ne_zero, IsHermitianInvolution.det_ne_zero])
+  exact ⟨fun y b hb ↦ by simpa only [real_smul, ofReal_pow] using F_mul y b hb, F_cont⟩
+
+/-- The orbital integral as an integral over `G = U(diag ε)`: let `l = 2λ` have gap `h` (distinct
+entries congruent to `card n - 1` mod 2, with `|λ i - λ j| ≥ h` whenever `ε i ≠ ε j`), and let `x`
+lie on the torus with `A = J x` accretive (`J = diag ε`). The expression `σ ∫_G c_λ(g⁻¹ x g) dg`
+equals the integral of `m_{-(λ-ρ)}(gᴴ J g) / m_{-(λ+ρ)}(gᴴ A g)` over `G`.
+Here `ρ` is the half sum of roots positive for `l`, `m_w = weightMinors w` is the
+product of principal minors of weight `w`, `c_λ = l.dsCoeff` is `g ↦ Ξ(a, a⁻¹g)` with `a` the
+block-diagonal part of `g` and `Ξ` the normalised integral `flenstedJensen`, and
+`σ = m_{-(λ-ρ) - Λ}(J)` with `Λ = l.lowestKType = λ + ρ - 2ρ_c`. -/
+lemma sign_mul_orbital_eq_integral_weightMinors_div (hg : l.HasGap h) (x : n → Circle)
+    (hA : (signMatrix ε * diagTorus ε x).IsAccretive) :
+    weightMinors (-l.compactForm.lowestKType - l.lowestKType) (signMatrix ε) *
+        ∫ g : USign ε, l.dsCoeff (g⁻¹ * diagTorus ε x * g :) =
+      ∫ g : USign ε,
+        weightMinors (-l.compactForm.lowestKType) ((g : Matrix n n ℂ)ᴴ * signMatrix ε * g) /
+          weightMinors (-paramAddRho l)
+            ((g : Matrix n n ℂ)ᴴ * (signMatrix ε * diagTorus ε x) * g) := by
+  -- Expand `dsCoeff` as an integral over `K` and absorb `k` into `g` by invariance.
+  let F := orbitalWeightQuotient l x
+  obtain ⟨F_density, F_cont⟩ := orbitalWeightQuotient_isFlagDensity_and_continuous hg x hA
+  have h_int : Integrable fun g : USign ε ↦ F g :=
+    integrable_haar_of_isFlagDensity hg.injective ε F_density F_cont
+  let w (k : maxCompactU ε) : ℂ :=
+    ofReal (‖weightMinors l.lowestKType k‖ ^ 2 / l.lowestKType.kTypeNormSq)
+  have expand (g : USign ε) :
+      weightMinors (-l.compactForm.lowestKType - l.lowestKType) (signMatrix ε) *
+        l.dsCoeff (g⁻¹ * diagTorus ε x * g :) = ∫ k, w k * F (g * k : USign ε) ∂haarK ε := by
+    have h_acc : ((signMatrix ε)⁻¹ * (g⁻¹ * diagTorus ε x * g :)).IsAccretive := by
+      simpa only [mul_assoc, Subgroup.coe_mul, InvMemClass.coe_inv, Units.val_mul,
+        coe_units_inv, U.inv_coe_eq_mul_conjTranspose_mul, isUnit_iff_ne_zero, ne_eq,
+        IsHermitianInvolution.det_ne_zero, not_false_eq_true, nonsing_inv_mul_cancel_left]
+        using
+        hA.conjTranspose_mul_mul (k := g) (GeneralLinearGroup.det_ne_zero _)
+    -- `dsCoeff` may be computed with any block diagonal `a` (here `J`) making `a⁻¹ * g` accretive
+    rw [dsCoeff_eq_flenstedJensen hg (mem_blockDiagAlg_iff_commute.2 rfl) h_acc, flenstedJensen,
+      ← integral_div, ← integral_const_mul]
+    congr with k
+    -- the numerator of `F (g * k)` is constant, as `(g * k)ᴴ J (g * k) = J`
+    simp only [w, F, orbitalWeightQuotient,
+      show ((g * k : U (signMatrix ε)) : Matrix n n ℂ)ᴴ * signMatrix ε *
+        (g * k : U (signMatrix ε)) = signMatrix ε from mem_unitaryGroupOf_iff.1 (g * k).property]
+    push_cast
+    simp only [signMatrix, ne_eq, Int.cast_eq_zero, Units.ne_zero, not_false_eq_true,
+      implies_true, weightMinors_diagonal, Pi.sub_apply, Pi.neg_apply, zpow_sub₀,
+      _root_.zpow_neg, prod_div_distrib, prod_inv_distrib, GeneralLinearGroup.det_ne_zero,
+      weightMinors_diagonal_mul, mul_assoc, mul_conj', U.inv_coe_eq_mul_conjTranspose_mul,
+      det_diagonal, isUnit_iff_ne_zero, prod_eq_zero_iff, mem_univ, and_false, exists_false,
+      nonsing_inv_mul_cancel_left, conjTranspose_mul, fieldEq]
+  calc _ = ∫ g : USign ε, ∫ k, w k * F (g * k : USign ε) ∂haarK ε := by
+        simp_rw [← integral_const_mul, expand]
+    -- exchange the integrals; right translation by `k` preserves the measure of `G`
+    _ = ∫ k, ∫ g : USign ε, w k * F g ∂volume ∂haarK ε :=
+        integral_integral_skew_product (T := fun (k : maxCompactU ε) (g : USign ε) ↦ g * k)
+          (f := fun z ↦ w z.1 * F z.2) (fun k ↦ map_mul_right_eq_self _ k.val)
+          (((integrable_norm_weightMinors_sq l.lowestKType).div_const
+            l.lowestKType.kTypeNormSq).ofReal.mul_prod h_int)
+    -- `w` has integral one
+    _ = ∫ g : USign ε, F g := by
+        simp only [ofReal_div, integral_const_mul, integral_mul_const, integral_div,
+          integral_complex_ofReal, ne_eq, ofReal_eq_zero, (kTypeNormSq_pos _).ne',
+          not_false_eq_true, div_self, one_mul, w]
+
 /-- The orbital integral is the part of Weyl's character over the open orbit. For `l = 2λ` of gap
 `h` there is `σ` of modulus one such that, at every point `x` of the torus with `J x` accretive
 (`J = diag ε`), `σ ∫_G c_λ(g⁻¹ x g) dg` is `N · χ(x)` minus `offOrbitIntegral l (J x)`. Here `c_λ`
@@ -559,27 +609,11 @@ lemma orbital_eq_char_sub_offOrbitIntegral (hg : l.HasGap h) :
       implies_true, weightMinors_diagonal, Pi.sub_apply, Pi.neg_apply, norm_prod, norm_zpow,
       norm_intCast, abs_unit_intCast, _root_.one_zpow, prod_const_one],
     fun x hx ↦ ?_⟩
-  let F (y : Matrix n n ℂ) : ℂ :=
-    weightMinors (-l.compactForm.lowestKType) (yᴴ * signMatrix ε * y) /
-      weightMinors (-paramAddRho l) (yᴴ * (signMatrix ε * diagTorus ε x) * y)
-  -- Triangular `b` acts on both minors by a character; the quotient is that of `μ - Λ = 2ρ`.
-  have F_mul (y : GL n ℂ) (b : Matrix n n ℂ) (hb : IsBorelMatrix l b) :
-      F (y * b) = ‖diagChar (twoRho l ⊤) b‖ ^ 2 * F y := by
-    unfold F
-    rw [weightMinors_conjTranspose_mul_mul_borel hg.injective
-        (isKDominant_neg_compactForm_lowestKType hg) y hb (IsHermitianInvolution.det_ne_zero _),
-      weightMinors_conjTranspose_mul_mul_borel hg.injective hg.isKDominant_neg_paramAddRho y hb
-        hx.det_ne_zero, ← diagChar_div_diagChar_eq_twoRho hg.injective hb]
-    simp only [Complex.norm_div, ofReal_div, div_pow, div_mul_div_comm]
-  have F_cont : Continuous (F · : GL n ℂ → ℂ) := by
-    -- both arguments are invertible, and the denominator is a minor of an accretive matrix
-    unfold F
-    fun_prop (disch := simp (disch := simp [*, GeneralLinearGroup.det_ne_zero])
-      [GeneralLinearGroup.det_ne_zero, IsHermitianInvolution.det_ne_zero])
-  obtain ⟨F_int, F_orbit⟩ : Integrable (fun g : USign ε ↦ F g) ∧ ∫ g : USign ε, F g =
+  let F := orbitalWeightQuotient l x
+  obtain ⟨F_density, F_cont⟩ := orbitalWeightQuotient_isFlagDensity_and_continuous hg x hx
+  have F_orbit : ∫ g : USign ε, F g =
       (∫ k : USign (1 : n → ℤˣ), F k) - offOrbitIntegral l (signMatrix ε * diagTorus ε x) :=
-    integral_eq_sub_setIntegral_compl_openOrbit hg.injective ε
-      (fun y b hb ↦ by simpa only [real_smul, ofReal_pow] using F_mul y b hb) F_cont
+    (integral_eq_sub_setIntegral_compl_openOrbit hg.injective ε F_density F_cont).2
   -- For the signs `1` the group `K` is all of `U(n)`, with the same measure.
   have h_meas : MeasurePreserving (maxCompactU (1 : n → ℤˣ)).subtype (haarK 1) volume :=
     MonoidHom.measurePreserving (by fun_prop)
@@ -587,8 +621,12 @@ lemma orbital_eq_char_sub_offOrbitIntegral (hg : l.HasGap h) :
       (by simp only [measure_univ])
   have K_eq_U : ∫ k : maxCompactU (1 : n → ℤˣ), F k ∂haarK 1 = ∫ k : USign (1 : n → ℤˣ), F k :=
     h_meas.hasLaw.integral_comp (F_cont.comp continuous_subtypeVal).aestronglyMeasurable
-  rw [sign_mul_orbital_eq_integral_weightMinors_div hg x hx F_int,
-    kTypeNormSq_mul_kTypeChar_eq_integral hg x hx, F_orbit, K_eq_U]
+  rw [sign_mul_orbital_eq_integral_weightMinors_div hg x hx,
+    kTypeNormSq_mul_kTypeChar_eq_integral hg x hx]
+  change (∫ g : USign ε, F g) =
+    (∫ k : maxCompactU (1 : n → ℤˣ), F k ∂haarK 1) -
+      offOrbitIntegral l (signMatrix ε * diagTorus ε x)
+  rw [F_orbit, K_eq_U]
 
 attribute [local fun_prop] AnalyticAt.fun_zpow
 
@@ -682,13 +720,11 @@ lemma exists_entry_large_outside_orbit (l : HCParam (n := n) ε) (h : ℕ) :
   obtain ⟨i, j, hij, hne⟩ : ∃ i j : n, ε i ≠ ε j ∧ (k : Matrix n n ℂ) i j ≠ 0 := by
     by_contra! h_block
     rw [← mem_blockDiagAlg, mem_blockDiagAlg_iff_commute] at h_block
-    have h_unitary : (k : Matrix n n ℂ)ᴴ * k = 1 := by
-      simpa only [star_eq_conjTranspose, signMatrix_one, mul_one] using
-        mem_unitaryGroupOf_iff.mp k.prop
-    exact hk ⟨⟨k, by simp only [mem_unitaryGroupOf_iff, star_eq_conjTranspose,
-        h_block.right_comm, h_unitary, one_mul]⟩, 1,
-      by simp only [IsBorelMatrix, blockTriangular_one, det_one, ne_eq, one_ne_zero,
-        not_false_eq_true, and_self, mul_one]⟩
+    have h_unitary : star (k : Matrix n n ℂ) * k = 1 := by
+      simpa only [signMatrix_one, mul_one] using mem_unitaryGroupOf_iff.mp k.prop
+    have h_form : k.val ∈ USign ε := mem_unitaryGroupOf_iff.mpr (by
+      rw [h_block.right_comm, h_unitary, one_mul])
+    exact hk ⟨⟨k, h_form⟩, 1, ⟨blockTriangular_one, by simp⟩, (mul_one _).symm⟩
   -- at `r = 0` the left side vanishes and the right side does not
   refine (ContinuousAt.eventually_lt ?_ (by fun_prop) (by simp [hne])).mono
     fun _ h_lt ↦ ⟨i, j, hij, h_lt⟩
@@ -731,13 +767,11 @@ lemma exists_norm_offOrbitIntegral_le (hg : l.HasGap h) {o : n → ℤ}
   have apart : (h : ℤ) ≤ |(-μ) i - (-μ) j| := by grind [paramAddRho, hg.gap i j hij, Pi.neg_apply]
   have diag_eq : ‖weightMinors (-μ) (twoPowDiagConj 1 (-(s • o + e)))‖ =
       2 ^ (s * (o ⬝ᵥ μ) + e ⬝ᵥ μ) := by
-    simp only [twoPowDiagConj, Units.val_one, conjTranspose_one, nsmul_eq_mul, Pi.neg_apply,
-      Pi.add_apply, Pi.mul_apply, Pi.natCast_apply, neg_add_rev, ne_eq, OfNat.ofNat_ne_zero,
-      not_false_eq_true, zpow_add₀, _root_.zpow_neg, _root_.zpow_mul, zpow_natCast, one_mul,
-      mul_one, mul_eq_zero, inv_eq_zero, zpow_ne_zero, pow_eq_zero_iff', false_and,
-      or_self, implies_true, weightMinors_diagonal, mul_zpow, _root_.inv_zpow',
-      _root_.mul_inv_rev, inv_inv, prod_mul_distrib, Complex.norm_mul, norm_prod, norm_zpow,
-      norm_pow, norm_ofNat, dotProduct, zpow_sum_of_ne_zero]
+    rw [← nsmul_eq_mul, ← smul_dotProduct, ← add_dotProduct]
+    simp only [twoPowDiagConj, Units.val_one, conjTranspose_one, one_mul, mul_one]
+    rw [weightMinors_diagonal (fun _ ↦ zpow_ne_zero _ two_ne_zero)]
+    simp only [Pi.neg_apply, ← _root_.zpow_mul, neg_mul_neg, norm_prod, norm_zpow, norm_ofNat,
+      dotProduct, zpow_sum_of_ne_zero (by norm_num : (2 : ℝ) ≠ 0)]
   have denom : 2 ^ (s * (o ⬝ᵥ μ) + e ⬝ᵥ μ) * (‖(k : Matrix n n ℂ) i j‖ ^ 2 * 2 ^ (s - C)) ^ h ≤
       ‖weightMinors (-μ) ((k : Matrix n n ℂ)ᴴ * A * k)‖ := by
     simpa only [← diag_eq, twoPowDiagConj, Units.val_one, conjTranspose_one, nsmul_eq_mul,

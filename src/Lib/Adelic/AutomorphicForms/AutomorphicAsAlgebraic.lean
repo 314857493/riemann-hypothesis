@@ -70,14 +70,16 @@ variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
   {κ : InfinitePlace E → ℕ → ℕ} {e : InfinitePlace E → ℤ} {l : InfinitePlace E → n → ℤ} {s : n → ℤˣ}
   {V : Space E n s} {φ : AlgForm n κ e}
 
-/-- Show `signedSpace E s` satisfies `IsStd` when `s = 1` and `HasPrimitiveRoot5040 E` holds. -/
-lemma isStd_signedSpace [HasPrimitiveRoot5040 E] (hs : s = 1) : (signedSpace E s).IsStd where
+/-- Show `signedSpace E s` satisfies `IsStd` when `s = 1` and `HasEnoughRootsOfUnity E 5040`
+holds. -/
+lemma isStd_signedSpace [HasEnoughRootsOfUnity E 5040] (hs : s = 1) : (signedSpace E s).IsStd where
   signs_eq_one := hs
   point_eq_one := by aesop
 
-/-- The matrix `conjWeylMatrix κ e x` depends continuously on the archimedean point `x`. -/
-lemma continuous_conjWeylMatrix (κ : InfinitePlace E → ℕ → ℕ) (e : InfinitePlace E → ℤ)
-    (s : n → ℤˣ) : Continuous fun x : GInf E s ↦ conjWeylMatrix κ e x :=
+/-- The matrix `conjWeylMatrix κ e x` depends continuously on the family of unitary matrices `x`. -/
+lemma continuous_conjWeylMatrix {Φ n : Type} [Fintype Φ] [DecidableEq Φ] [Fintype n]
+    [DecidableEq n] (κ : Φ → ℕ → ℕ) (e : Φ → ℤ) (s : n → ℤˣ) :
+    Continuous fun x : Φ → USign s ↦ conjWeylMatrix κ e x :=
   continuous_iff_continuousAt.2 fun _ ↦
     Matrix.tendsto_iff_forall_tendsto_mulVec.2 fun v ↦ (continuous_conjWeylRep v).continuousAt
 

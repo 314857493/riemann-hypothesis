@@ -88,20 +88,19 @@ lemma charpoly_atPlace_conj_ratEmbed (w : FinPlace E) (γ : U V.J) (x : G E s) :
       rw [charpoly_map, Polynomial.map_map]
       rfl
 
+/-- Conjugating the rational point and translating the adelic argument by the same
+rational point preserve both the characteristic polynomial and the kernel value. -/
+lemma polyTerm_conj_ratEmbed_mul (φ : Gf E n → ℂ) (S : Set E[X]) (δ γ : U V.J) (x : G E s) :
+    V.polyTerm k φ S (δ * γ * δ⁻¹) (V.ratEmbed δ * x) = V.polyTerm k φ S γ x := by
+  simp [kernelTerm, mul_assoc, charpoly_mul_comm _ (_ * _⁻¹)]
+
 /-- For a set `S` of polynomials, the sum of `V.polyTerm k φ S γ x` over the rational points `γ`,
 that is, of the values of `k ⊗ φ` at `x⁻¹ γ x` for the `γ` with characteristic polynomial in `S`,
 does not change when `x` is multiplied on the left by a rational point `δ`. -/
 lemma tsum_polyTerm_ratEmbed_mul (φ : Gf E n → ℂ) (S : Set E[X]) (δ : U V.J) (x : G E s) :
     ∑' γ : U V.J, V.polyTerm k φ S γ (V.ratEmbed δ * x) = ∑' γ : U V.J, V.polyTerm k φ S γ x := by
   rw [← (MulAut.conj δ).toEquiv.tsum_eq]
-  refine tsum_congr fun γ ↦ ?_
-  have h_charpoly : ((δ * γ * δ⁻¹ : U V.J) : Matrix n n E).charpoly =
-      (γ : Matrix n n E).charpoly := by
-    simp
-  have h_point : (V.ratEmbed δ * x)⁻¹ * V.ratEmbed (δ * γ * δ⁻¹) * (V.ratEmbed δ * x)
-      = x⁻¹ * V.ratEmbed γ * x := by simp [mul_assoc]
-  simp only [MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, MulAut.conj_apply, kernelTerm,
-    h_charpoly, h_point]
+  exact tsum_congr fun γ ↦ V.polyTerm_conj_ratEmbed_mul φ S δ γ x
 
 /-- For a measurable `k` and a test function `φ`, the sum of the values of `k ⊗ φ` at `x⁻¹ γ x`,
 over the rational points `γ` with characteristic polynomial in `S`, is measurable in `x`. -/

@@ -118,8 +118,7 @@ lemma surjective_doubleCoset_mk_mul :
   refine Quot.ind fun g ↦ ?_
   -- The representative of the class of `g` is some `γ * g * k`; pair it with the coset of `k⁻¹`,
   -- whose representative is some `k⁻¹ * l` with `l ∈ K'`.
-  obtain ⟨γ, hγ, k, hk, h_out⟩ : ∃ γ ∈ Γ, ∃ k ∈ K, (mk Γ K g).out = γ * g * k :=
-    (eq ..).1 (out_eq' ..).symm
+  obtain ⟨γ, hγ, k, hk, h_out⟩ := DoubleCoset.mk_out_eq_mul Γ K g
   lift k to K using hk
   obtain ⟨l, h_out'⟩ := QuotientGroup.mk_out_eq_mul (K'.subgroupOf K) k⁻¹
   exact ⟨(mk Γ K g, ↑k⁻¹), ((eq ..).2 ⟨γ, hγ, l, l.2, by simp [h_out, h_out', mul_assoc]⟩).symm⟩
@@ -128,13 +127,14 @@ lemma surjective_doubleCoset_mk_mul :
 def smoothInvariants : Set (G → W) :=
   {f : G → W | Γ.FixesLeft f ∧ IsOpen (rightStabilizer f : Set G)}
 
+omit [TopologicalSpace G] in
 open scoped Classical in
 /-- Let `u` be an injection into `G` whose range contains `Γ` (for example `id`, or the inclusion of
-a group that contains `Γ`), and let `(Γ, K)` have finite type. The `γ` with `u γ ∈ Γ` and
+a group that contains `Γ`), and assume `Γ ∩ g K g⁻¹` is finite. The `γ` with `u γ ∈ Γ` and
 `g⁻¹ (u γ) h ∈ K` form a finite set, with as many elements as `Γ ∩ g K g⁻¹` if `g` and `h` lie in
 one class of `Γ \ G / K` and with none otherwise. -/
 lemma exists_transporter {Δ : Type*} {u : Δ → G} (hu : Injective u)
-    (hΓ : (Γ : Set G) ⊆ Set.range u) (K : Subgroup G) [HasFiniteType Γ K] (g h : G) :
+    (hΓ : (Γ : Set G) ⊆ Set.range u) (K : Subgroup G) (g h : G) [Finite (classAut Γ K g)] :
     ∃ s : Finset Δ, (∀ γ : Δ, γ ∈ s ↔ u γ ∈ Γ ∧ g⁻¹ * u γ * h ∈ K) ∧
       #s = if mk Γ K g = mk Γ K h then Nat.card (classAut Γ K g) else 0 := by
   split_ifs with h_class
@@ -198,7 +198,7 @@ variable [TopologicalSpace G]
 
 /-- If `(Γ, K)` has finite type (finitely many classes, finite stabilisers, `K` compact open),
 then so has `(Γ, K')` for every open subgroup `K'` of `K`. -/
-lemma HasFiniteType.of_le [H : HasFiniteType Γ K] [IsTopologicalGroup G] (h_le : K' ≤ K)
+lemma HasFiniteType.of_le [H : HasFiniteType Γ K] [SeparatelyContinuousMul G] (h_le : K' ≤ K)
     (h_open : IsOpen (K' : Set G)) : HasFiniteType Γ K' := by
   refine ⟨?_, fun g ↦ ?_, h_open,
     H.isCompact.of_isClosed_subset (isClosed_of_isOpen _ h_open) h_le⟩
@@ -210,6 +210,12 @@ lemma HasFiniteType.of_le [H : HasFiniteType Γ K] [IsTopologicalGroup G] (h_le 
   · have h_aut : classAut Γ K' g ≤ classAut Γ K g := inf_le_inf_left Γ (comap_mono h_le)
     exact .of_injective _ (Subgroup.inclusion_injective h_aut)
 
+/-- If every stabiliser is trivial, each double coset has weight one in the class sum. -/
+lemma classSum_eq_sum_of_free [HasFiniteType Γ K]
+    (h_free : ∀ g : G, classAut Γ K g = ⊥) :
+    classSum Γ K f = ∑ q : DoubleCosets Γ K, f q.out := by
+  simp [classSum, finsum_eq_sum_of_fintype, h_free]
+
 /-- For a pair `(Γ, K)` of finite type (`K` compact open in the topological group `G`, `Γ \ G / K`
 finite and every `Γ ∩ g K g⁻¹` finite) in which every stabiliser `classAut Γ K g = Γ ∩ g K g⁻¹` is
 trivial, the class sum of the constant function `1` equals the number of double cosets `Γ g K`, as a
@@ -217,7 +223,7 @@ real number. Here `classSum Γ K f` is the sum over double cosets `c` in `Γ \ G
 `f(g_c) / #(Γ ∩ g_c K g_c⁻¹)`, where `g_c` is a chosen representative of `c`. -/
 lemma card_classes_eq_classSum [HasFiniteType Γ K] (h_free : ∀ g : G, classAut Γ K g = ⊥) :
     (Nat.card (DoubleCosets Γ K) : ℝ) = classSum Γ K 1 := by
-  simp [classSum, finsum_eq_sum_of_fintype, h_free]
+  simp [classSum_eq_sum_of_free (f := (1 : G → ℝ)) h_free]
 
 /-- Suppose `(Γ, K)` has finite type and all `Γ ∩ g K g⁻¹` are trivial, and let `f` be right
 `K`-invariant with values in `A`. Then `classIntegral Γ K f`, the class sum of `f` at level
@@ -228,7 +234,7 @@ lemma classIntegral_mem_nsmul [HasFiniteType Γ K] (h_free : ∀ g : G, classAut
     classIntegral Γ K f ∈ Nat.card (DoubleCosets Γ K) • A := by
   have h_sum : ∑ q : DoubleCosets Γ K, f q.out ∈ ∑ _q : DoubleCosets Γ K, A :=
     Set.finsetSum_mem_finsetSum univ _ _ fun q _ ↦ hA _
-  simpa [classIntegral_eq_classSum hK, classSum, finsum_eq_sum_of_fintype, h_free] using h_sum
+  simpa [classIntegral_eq_classSum hK, classSum_eq_sum_of_free (f := f) h_free] using h_sum
 
 /-- The class sum of a nonnegative function that is positive at some class representative is
 positive. -/
@@ -260,6 +266,36 @@ variable [IsTopologicalGroup G]
 
 /-! ### Change of level -/
 
+omit [AddCommGroup W] [Module ℚ W] [TopologicalSpace G] [IsTopologicalGroup G] in
+/-- Under `TauCeti.doubleCosetQuotientEquivOrbitRelQuotient`, the reciprocal orbit-stabiliser
+cardinality of `mk Γ U g` is `(Nat.card (classAut Γ U g) : ℚ)⁻¹`. -/
+private lemma inv_cardStabilizerOnOrbit_doubleCoset_mk (Γ U : Subgroup G) (g : G) :
+    (TauCeti.cardStabilizerOnOrbit
+        (TauCeti.doubleCosetQuotientEquivOrbitRelQuotient Γ U (mk Γ U g)) : ℚ)⁻¹ =
+      (Nat.card (classAut Γ U g) : ℚ)⁻¹ := by
+  simp only [TauCeti.cardStabilizerOnOrbit_doubleCosetQuotientEquivOrbitRelQuotient_mk,
+    TauCeti.natCard_mackeySubgroup_inv_subgroupOf]
+  rw [classAut_eq_mackeySubgroup]
+
+omit [TopologicalSpace G] [IsTopologicalGroup G] in
+/-- Summing `(cardStabilizerOnOrbit q)⁻¹ • value (π q)` over the `L`-orbits on `G ⧸ Γ` groups by
+the natural projection `π` to `K`-orbits (`L ≤ K`), multiplying each coarse orbit weight by
+`L.relIndex K`. -/
+private lemma finsum_inv_cardStabilizerOnOrbit_smul {L : Subgroup G} (hLK : L ≤ K)
+    [L.IsFiniteRelIndex K] [Finite (MulAction.orbitRel.Quotient L (G ⧸ Γ))]
+    (value : MulAction.orbitRel.Quotient K (G ⧸ Γ) → W) :
+    ∑ᶠ q : MulAction.orbitRel.Quotient L (G ⧸ Γ),
+        (TauCeti.cardStabilizerOnOrbit q : ℚ)⁻¹ •
+          value (Setoid.map_of_le (TauCeti.MulAction.orbitRel_le_of_subgroup_le hLK) q) =
+      ∑ᶠ p : MulAction.orbitRel.Quotient K (G ⧸ Γ),
+        ((L.relIndex K : ℚ) * (TauCeti.cardStabilizerOnOrbit p : ℚ)⁻¹) • value p := by
+  let π := Setoid.map_of_le (TauCeti.MulAction.orbitRel_le_of_subgroup_le (X := G ⧸ Γ) hLK)
+  rw [← TauCeti.finsum_fiberwise π _ (Set.toFinite _)]
+  refine finsum_congr fun p ↦ ?_
+  rw [← TauCeti.finsum_mem_inv_cardStabilizerOnOrbit_preimage hLK p,
+    ← finsum_set_coe_eq_finsum_mem, finsum_smul]
+  exact finsum_congr fun q ↦ congrArg (_ • value ·) q.property
+
 /-- Change of level and of variable in a class sum, for `(Γ, K)` and `(Γ, K')` of finite type. Let
 `L = a⁻¹ K' a ≤ K`, and let `F g` be the value of `f` at the representative of the class
 `Γ (g a) K`. Then the class sum `∑ F g / #(Γ ∩ g K' g⁻¹)` over `Γ \ G / K'` is the index `[K : L]`
@@ -277,42 +313,31 @@ lemma classSum_eq_relIndex_smul [H : HasFiniteType Γ K] [J : HasFiniteType Γ K
   let fineEquiv := (quotientConjRight Γ K' a).trans (orbitEquiv L₀)
   let π := Setoid.map_of_le (TauCeti.MulAction.orbitRel_le_of_subgroup_le (X := G ⧸ Γ) hLK)
   let value (p : MulAction.orbitRel.Quotient K (G ⧸ Γ)) := f ((orbitEquiv K).symm p).out
-  let weight {U : Subgroup G} (p : MulAction.orbitRel.Quotient U (G ⧸ Γ)) : ℚ :=
-    (TauCeti.cardStabilizerOnOrbit p : ℚ)⁻¹
   have : L₀.IsFiniteRelIndex K := by
     rw [← hL]
     exact ⟨H.isCompact.relIndex_ne_zero (J.isOpen.preimage (continuous_conj a))⟩
   have : Finite (MulAction.orbitRel.Quotient L₀ (G ⧸ Γ)) := Finite.of_equiv _ fineEquiv
-  have weight_mk (U : Subgroup G) (g : G) :
-      weight (orbitEquiv U (mk Γ U g)) = (Nat.card (classAut Γ U g) : ℚ)⁻¹ := by
-    simp only [weight, orbitEquiv,
-      TauCeti.cardStabilizerOnOrbit_doubleCosetQuotientEquivOrbitRelQuotient_mk,
-      TauCeti.natCard_mackeySubgroup_inv_subgroupOf]
-    rw [show classAut Γ U g = TauCeti.mackeySubgroup g U Γ from Subgroup.ext (by simp)]
   have translate_aut (g : G) : classAut Γ L₀ (g * a) = classAut Γ K' g :=
     Subgroup.ext (by simp [mem_classAut, ← hL, conj_apply, mul_assoc])
-  calc classSum Γ K' F = ∑ᶠ q, weight q • value (π q) := by
+  calc classSum Γ K' F =
+        ∑ᶠ q, (TauCeti.cardStabilizerOnOrbit q : ℚ)⁻¹ • value (π q) := by
         rw [classSum, ← finsum_comp_equiv fineEquiv]
         refine finsum_congr fun q ↦ ?_
         have hq : fineEquiv q = orbitEquiv L₀ (mk Γ L₀ (q.out * a)) := by
           conv_lhs => rw [← out_eq' q]
           simp only [fineEquiv, Equiv.trans_apply, quotientConjRight_apply_mk, L₀]
-        rw [hq, weight_mk, translate_aut]
+        rw [hq, inv_cardStabilizerOnOrbit_doubleCoset_mk, translate_aut]
         simp [value, orbitEquiv, π, TauCeti.doubleCosetQuotientEquivOrbitRelQuotient_mk,
           TauCeti.Setoid.map_of_le_mk, ← hfF]
-    _ = ∑ᶠ p, ((L₀.relIndex K : ℚ) * weight p) • value p := by
+    _ = ∑ᶠ p, ((L₀.relIndex K : ℚ) * (TauCeti.cardStabilizerOnOrbit p : ℚ)⁻¹) • value p :=
         -- The weights above each coarse orbit sum to its weight times the index.
-        rw [← TauCeti.finsum_fiberwise π _ (Set.toFinite _)]
-        refine finsum_congr fun p ↦ ?_
-        rw [← TauCeti.finsum_mem_inv_cardStabilizerOnOrbit_preimage hLK p,
-          ← finsum_set_coe_eq_finsum_mem, finsum_smul]
-        exact finsum_congr fun q ↦ by rw [show π q = p from q.property]
+        finsum_inv_cardStabilizerOnOrbit_smul hLK value
     _ = (L₀.relIndex K : ℚ) • classSum Γ K f := by
         rw [classSum, smul_finsum, ← finsum_comp_equiv (orbitEquiv K)]
         refine finsum_congr fun p ↦ ?_
-        have hp := weight_mk K p.out
+        have hp := inv_cardStabilizerOnOrbit_doubleCoset_mk Γ K p.out
         rw [out_eq'] at hp
-        simp [hp, value, mul_smul]
+        simp [hp, value, orbitEquiv, mul_smul]
 
 /-- For `K' ≤ K` with `(Γ, K)` and `(Γ, K')` of finite type, the class sum of `1` at level `K'` is
 `[K : K']` times that at level `K`. -/
@@ -469,9 +494,6 @@ lemma classSum_ite_card_classAut {G : Type*} [Group G] [TopologicalSpace G] {Γ 
     out_eq', ite_eq_left rfl, Rat.smul_def, Rat.cast_inv, Rat.cast_natCast,
     inv_mul_cancel₀ (Nat.cast_ne_zero.2 Nat.card_pos.ne')]
 
-private lemma classAut_eq_mackeySubgroup {G : Type*} [Group G] (Γ K : Subgroup G) (g : G) :
-    classAut Γ K g = TauCeti.mackeySubgroup g K Γ := Subgroup.ext (by simp)
-
 private lemma doubleCosetClassSum_eq_classSum {G W : Type*} [Group G] [AddCommGroup W]
     [Module ℚ W] (Γ K : Subgroup G) (f : G → W) :
     TauCeti.doubleCosetClassSum Γ K f = classSum Γ K f := by
@@ -562,12 +584,12 @@ class IsSmoothRep (ρ : Representation ℂ G V) : Prop where
   eventually_fixed (x : V) : ∀ᶠ g : G in 𝓝 1, ρ g x = x
 
 /-- `New.IsSmoothRep ρ` is equivalent to Tau Ceti's `Representation.IsSmooth ρ`. -/
-lemma isSmoothRep_iff_isSmooth [IsTopologicalGroup G] : IsSmoothRep ρ ↔ ρ.IsSmooth :=
+lemma isSmoothRep_iff_isSmooth [SeparatelyContinuousMul G] : IsSmoothRep ρ ↔ ρ.IsSmooth :=
   ⟨fun h ↦ ⟨fun x ↦ Subgroup.isOpen_of_mem_nhds _ (g := 1) (h.eventually_fixed x)⟩,
    fun h ↦ ⟨fun x ↦ (h.isOpen_stabilizer x).mem_nhds (ρ.stabilizer x).one_mem⟩⟩
 
 /-- Every `New.IsSmoothRep` representation is smooth in the sense of Tau Ceti. -/
-instance IsSmoothRep.isSmooth [IsTopologicalGroup G] [IsSmoothRep ρ] : ρ.IsSmooth :=
+instance IsSmoothRep.isSmooth [SeparatelyContinuousMul G] [IsSmoothRep ρ] : ρ.IsSmooth :=
   (isSmoothRep_iff_isSmooth ρ).1 ‹_›
 
 variable [IsTopologicalGroup G] [IsSmoothRep ρ] [CompactSpace H]
@@ -647,23 +669,6 @@ end New
 end CompactMean
 
 /-!
-## Sums over coset representatives
-
-`New.sum_mul_out`: for `H` of finite index in `G` and `f` right `H`-invariant, the sum of `f` over
-the chosen representatives `q.out` of the cosets `q` equals the sum of `f (a * q.out)`.
--/
-
-/-- A sum over coset representatives of `G ⧸ H` of a right `H`-invariant function does not
-change under left translation. -/
-lemma New.sum_mul_out {G B : Type*} [Group G] [AddCommMonoid B] (H : Subgroup G) [Fintype (G ⧸ H)]
-    (f : G → B) (hf : ∀ x : G, ∀ y ∈ H, f (x * y) = f x) (a : G) :
-    ∑ q : G ⧸ H, f (a * q.out) = ∑ q : G ⧸ H, f q.out := by
-  -- `q ↦ a • q` permutes the cosets, and `(a • q).out = a * q.out * y` for some `y ∈ H`.
-  refine Fintype.sum_equiv (MulAction.toPerm a) _ _ fun q ↦ ?_
-  obtain ⟨y, hy⟩ := QuotientGroup.mk_out_eq_mul H (a * q.out)
-  rw [MulAction.toPerm_apply, ← MulAction.Quotient.mk_smul_out, smul_eq_mul, hy, hf _ _ y.prop]
-
-/-!
 ## Commutation, integrality and a bound for class sums
 
 Under `New.HasFiniteType`, the class sum commutes with a second class sum and with multiplication by
@@ -684,6 +689,8 @@ lemma classSum_comm (f : G → G' → W) :
       classSum Γ' K' fun g' : G' ↦ classSum Γ K fun g : G ↦ f g g' := by
   simpa only [classSum, finsum_eq_sum_of_fintype, smul_sum, smul_smul, mul_comm] using sum_comm
 
+/-- Left multiplication distributes into `classSum Γ K`: `a * classSum Γ K f` equals `classSum Γ K
+(a * f ·)`. -/
 lemma mul_classSum (a : A) (f : G → A) :
     a * classSum Γ K f = classSum Γ K fun g : G ↦ a * f g := by
   simp only [classSum, finsum_eq_sum_of_fintype, mul_sum, mul_smul_comm]

@@ -117,6 +117,12 @@ lemma _root_.New.stdSpace_embFin (γ : U (stdSpace E n).J) :
     ((stdSpace E n).embFin γ).val = GeneralLinearGroup.map (algebraMap E (𝔸f E)) γ := by
   simp [coe_embFin]
 
+/-- The rational point `γ⁻¹` cancels the finite translation by `γ`: it sends `(1, embFin γ * g)` to
+the point with real part that of `γ⁻¹` and finite part `g`. -/
+lemma ratEmbed_inv_mul_embFin (γ : U V.J) (g : Gf E n) :
+    V.ratEmbed γ⁻¹ * (1, V.embFin γ * g) = ((V.ratEmbed γ⁻¹).1, g) := by
+  ext1 <;> simp [embFin]
+
 /-- The finite part `New.Space.embFin` of the embedding of rational points is injective. -/
 instance fact_embFin_injective : Fact (Injective V.embFin) :=
   ⟨by simp [Injective, Gf.val_ext_iff, coe_embFin, GeneralLinearGroup.ext_iff]⟩
@@ -179,6 +185,8 @@ lemma isOfFinOrder_ψf (x : 𝔸f E) : IsOfFinOrder (ψf E x : ℂ) := by
   refine isOfFinOrder_iff_pow_eq_one.2 ⟨N, hN.bot_lt, ?_⟩
   rw [← Circle.coe_pow, ← map_nsmul_eq_pow, nsmul_eq_mul, ψf_eq_one_of_mem h_mem, Circle.coe_one]
 
+/-- Continuity holds because `ψf E` is a group character trivial on the open subring
+`Ô E`. -/
 @[fun_prop]
 lemma continuous_ψf : Continuous (ψf E) := by
   -- a character that is trivial on the open subring `Ô E` is continuous at zero
@@ -210,19 +218,17 @@ lemma forall_ψf_mul_eq_one_iff {x : 𝔸f E} :
   -- Choose `a` in `E` with `x - a` integral. The left side says that `a` lies in the trace dual
   -- of `𝓞 E`, the right side that it lies in the inverse different.
   obtain ⟨a, ha⟩ : ∃ a : E, x - a ∈ Ô E := exists_sub_mem_Ô x
-  have h_mem (u : 𝓞 E) : algebraMap E (𝔸f E) u ∈ Ô E := algebraMap_mem_Ô.2 (isIntegral_coe u)
   have h_trace (u : 𝓞 E) :
       ψf E (algebraMap E (𝔸f E) u * x) = Real.fourierChar (trace ℚ E (u * a)) := by
-    rw [← sub_add_cancel x a, mul_add, map_add_eq_mul, ψf_eq_one_of_mem (mul_mem (h_mem u) ha),
-      one_mul,
-      ← map_mul, ψf_coe]
+    rw [← sub_add_cancel x a, mul_add, map_add_eq_mul,
+      ψf_eq_one_of_mem (mul_mem (coe_mem_Ô u) ha), one_mul, ← map_mul, ψf_coe]
   have h_int (d : 𝓞 E) : algebraMap E (𝔸f E) d * x ∈ Ô E ↔ IsIntegral ℤ (d * a) := by
-    rw [← sub_add_cancel x a, mul_add, add_mem_cancel_left (mul_mem (h_mem d) ha), ← map_mul,
+    rw [← sub_add_cancel x a, mul_add, add_mem_cancel_left (mul_mem (coe_mem_Ô d) ha), ← map_mul,
       algebraMap_mem_Ô]
   calc (∀ u ∈ Ô E, ψf E (u * x) = 1)
     -- `𝓞 E` is dense in `Ô E` and `ψf` is continuous, so it is enough to test on `𝓞 E`
     _ ↔ ∀ u : 𝓞 E, ψf E (algebraMap E (𝔸f E) u * x) = 1 :=
-      ⟨fun h u ↦ h _ (h_mem u), fun h ↦ Subtype.forall'.2 (denseRange_algebraMap_Ô.eq h)⟩
+      ⟨fun h u ↦ h _ (coe_mem_Ô u), fun h ↦ Subtype.forall'.2 (denseRange_algebraMap_Ô.eq h)⟩
     _ ↔ ∀ u : 𝓞 E, ∃ n : ℤ, trace ℚ E (u * a) = n := by
       simp only [h_trace, Real.fourierChar_eq_one_iff, ← Rat.cast_intCast (α := ℝ), Rat.cast_inj]
     _ ↔ a ∈ dual ℤ ℚ (1 : FractionalIdeal (nonZeroDivisors (𝓞 E)) E) := by
@@ -236,14 +242,8 @@ lemma forall_ψf_mul_eq_one_iff {x : 𝔸f E} :
 
 /-- A finite adele all of whose multiples are integral is zero. -/
 lemma eq_zero_of_forall_mul_integral {a : 𝔸f E} (h_int : ∀ x : 𝔸f E, x * a ∈ Ô E) : a = 0 := by
-  -- `a` lies in every neighbourhood `U` of zero: `U` contains some `N * Ô E`, and `N⁻¹ * a ∈ Ô E`
-  suffices h_nhds : ∀ U ∈ nhds (0 : 𝔸f E), a ∈ U from pure_le_nhds_iff.1 h_nhds
-  intro U hU
-  obtain ⟨N, hN, h_sub⟩ : ∃ N : ℕ, N ≠ 0 ∧ ∀ x ∈ Ô E, (N : 𝔸f E) * x ∈ U :=
-    mem_nhds_zero_finAdele_iff.1 hU
-  obtain ⟨u, hu⟩ : ∃ u : (𝔸f E)ˣ, u = (N : 𝔸f E) := isUnit_natCast_finAdele hN
-  have h_mem : (N : 𝔸f E) * (↑u⁻¹ * a) ∈ U := h_sub _ (h_int _)
-  rwa [← hu, u.mul_inv_cancel_left] at h_mem
+  exact IsDedekindDomain.FiniteAdeleRing.eq_zero_of_forall_algebraMap_mul_mem_integralAdeles
+    (fun x ↦ h_int (algebraMap E (𝔸f E) x))
 
 /-- The pairing given by `ψf E`, the finite part of the standard additive character, separates
 finite adeles: if `ψf E (t * a) = ψf E (t * b)` for all finite adeles `t`, then `a = b`. -/

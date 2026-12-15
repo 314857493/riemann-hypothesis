@@ -75,7 +75,10 @@ open MeasureTheory Set Real Filter
 variable {S : Type*} [MeasurableSpace S] {ν : Measure S} {u : S → ℝ} {K A c : ℝ} {e d : ℕ}
   {V : ENNReal}
 
-/-- Express the sublevel-set bound in the form used by the layer-cake estimates. -/
+/-- If `ν {s | u s ≤ R} ≤ ENNReal.ofReal ((K * R ^ e) ^ d) * V` for all `R ≥ 1`, then for each
+`R ≥ 1` the sublevel-set measure is at most
+`ENNReal.ofReal (R ^ ((e * d : ℕ) : ℝ)) * (ENNReal.ofReal (K ^ d) * V)`, the form used by the
+layer-cake estimates. -/
 private lemma measure_sublevel_le_rpow
     (h_vol : ∀ R ≥ (1 : ℝ), ν {s : S | u s ≤ R} ≤ ENNReal.ofReal ((K * R ^ e) ^ d) * V)
     (R : ℝ) (hR : 1 ≤ R) :
@@ -94,14 +97,15 @@ lemma New.lintegral_rpow_neg_le_of_measure_sublevel_le
     (hA : e * d < A) (hc : A ≤ c * (A - e * d)) :
     ∫⁻ s : S, ENNReal.ofReal (u s ^ (-A)) ∂ν ≤ ENNReal.ofReal (K ^ d * c) * V := by
   have hA_pos : 0 < A := (show (0 : ℝ) ≤ e * d by positivity).trans_lt hA
-  have hc_nonneg : 0 ≤ c := by nlinarith
+  have h_gap : 0 < A - e * d := sub_pos.mpr hA
+  have hc_nonneg : 0 ≤ c := nonneg_of_mul_nonneg_left (hA_pos.le.trans hc) h_gap
   calc ∫⁻ s : S, ENNReal.ofReal (u s ^ (-A)) ∂ν
       ≤ ENNReal.ofReal (A / (A - ((e * d : ℕ) : ℝ))) * (ENNReal.ofReal (K ^ d) * V) :=
         TauCeti.lintegral_ofReal_rpow_neg_le_of_measure_le_rpow
           (.of_forall hu) hA_pos (by simpa using hA) (measure_sublevel_le_rpow h_vol)
     _ ≤ ENNReal.ofReal c * (ENNReal.ofReal (K ^ d) * V) := by
         gcongr
-        rw [Nat.cast_mul, div_le_iff₀ (by linarith)]
+        rw [Nat.cast_mul, div_le_iff₀ h_gap]
         exact hc
     _ = ENNReal.ofReal (K ^ d * c) * V := by
         rw [← mul_assoc, ← ENNReal.ofReal_mul hc_nonneg, mul_comm c]
@@ -124,7 +128,8 @@ lemma New.integral_rpow_neg_le_of_measure_sublevel_le (hu_meas : Measurable u)
     (h_vol : ∀ R ≥ (1 : ℝ), ν {s : S | u s ≤ R} ≤ ENNReal.ofReal ((K * R ^ e) ^ d) * V)
     (hA : e * d < A) (hc : A ≤ c * (A - e * d)) :
     ∫ s : S, u s ^ (-A) ∂ν ≤ K ^ d * c * V.toReal := by
-  have hc_nonneg : 0 ≤ c := by nlinarith [show (0 : ℝ) ≤ e * d by positivity]
+  have hA_nonneg : 0 ≤ A := (show (0 : ℝ) ≤ e * d by positivity).trans hA.le
+  have hc_nonneg : 0 ≤ c := nonneg_of_mul_nonneg_left (hA_nonneg.trans hc) (sub_pos.mpr hA)
   calc ∫ s : S, u s ^ (-A) ∂ν = (∫⁻ s : S, .ofReal (u s ^ (-A)) ∂ν).toReal :=
         integral_eq_lintegral_of_nonneg_ae
           (.of_forall fun s ↦ rpow_nonneg (zero_le_one.trans (hu s)) (-A))
@@ -170,15 +175,15 @@ lemma New.exists_norm_le_of_isCocompact (hΓ : Γ.IsCocompact) {E : Type*} [Semi
   exact hM (γ * g) h_mem
 
 /-- If the subgroup `Γ` of `G` is cocompact (some compact set meets every orbit `Γg`), then a
-continuous function `F : G → ℂ` with `F (γ g) = F g` for `γ ∈ Γ` is integrable for every finite
-measure on `G`. -/
+continuous function `F : G → E` into a normed group with `F (γ g) = F g` for `γ ∈ Γ` is integrable
+for every finite measure on `G`. -/
 lemma New.integrable_of_isCocompact (hΓ : Γ.IsCocompact) [MeasurableSpace G]
-    [OpensMeasurableSpace G]
-    {μ : Measure G} [IsFiniteMeasure μ] {F : G → ℂ} (hF_cont : Continuous F)
-    (hF_inv : Γ.FixesLeft F) :
+    [OpensMeasurableSpace G] {μ : Measure G} [IsFiniteMeasure μ] {E : Type*}
+    [NormedAddCommGroup E] [SecondCountableTopologyEither G E] {F : G → E}
+    (hF_cont : Continuous F) (hF_inv : Γ.FixesLeft F) :
     Integrable F μ := by
   obtain ⟨M, hM⟩ := exists_norm_le_of_isCocompact hΓ hF_cont hF_inv
-  exact .of_bound (by fun_prop) M (.of_forall hM)
+  exact .of_bound hF_cont.aestronglyMeasurable M (.of_forall hM)
 
 /-- If `Γ ≤ G` and `Δ ≤ H` are cocompact (some compact set meets every orbit of left
 multiplication), then `Γ × Δ` is cocompact in `G × H`. -/
@@ -202,18 +207,19 @@ open MeasureTheory Measure Fin Fintype
 
 namespace New
 
-variable {V Y X I A : Type*} [MeasurableSpace Y] {μ : Measure Y} [NormedAddCommGroup V]
-  [NormedSpace ℝ V] [MeasurableSpace X] [Monoid A]
+variable {V Y X I A : Type*} [MeasurableSpace Y] {μ : Measure Y} [MeasurableSpace X] [Monoid A]
 
 /-- The bound `‖x.toReal • v‖ₑ ≤ x * ‖v‖ₑ`; for `x = ∞` the left side is `0`. -/
-lemma enorm_toReal_smul_le (x : ENNReal) (v : V) : ‖x.toReal • v‖ₑ ≤ x * ‖v‖ₑ := by
+lemma enorm_toReal_smul_le [SeminormedAddCommGroup V] [NormedSpace ℝ V] (x : ENNReal) (v : V) :
+    ‖x.toReal • v‖ₑ ≤ x * ‖v‖ₑ := by
   cases x with
   | top => simp
   | coe r => simp [eNorm_smul]
 
 /-- Let `φ` be measurable with values in `[0, ∞]` and `F` almost everywhere strongly measurable.
 If `∫⁻ φ ‖F‖` is finite, then `φ • F` is integrable (`φ = ∞` is read as `0`). -/
-lemma integrable_toReal_smul {φ : Y → ENNReal} {F : Y → V} (hφ : Measurable φ)
+lemma integrable_toReal_smul [SeminormedAddCommGroup V] [NormedSpace ℝ V]
+    {φ : Y → ENNReal} {F : Y → V} (hφ : Measurable φ)
     (hF : AEStronglyMeasurable F μ) (h_fin : ∫⁻ y : Y, φ y * ‖F y‖ₑ ∂μ < ⊤) :
     Integrable (fun y : Y ↦ (φ y).toReal • F y) μ :=
   ⟨hφ.ennreal_toReal.aestronglyMeasurable.smul hF,
@@ -222,7 +228,8 @@ lemma integrable_toReal_smul {φ : Y → ENNReal} {F : Y → V} (hφ : Measurabl
 /-- If `f` is jointly measurable in `(x, y)` and `μ` is s-finite, then `x ↦ ∫ y, f x y ∂μ` is
 measurable. -/
 @[fun_prop]
-lemma measurable_integral [SFinite μ] [MeasurableSpace V] [BorelSpace V] [SecondCountableTopology V]
+lemma measurable_integral [NormedAddCommGroup V] [NormedSpace ℝ V] [SFinite μ]
+    [MeasurableSpace V] [BorelSpace V] [SecondCountableTopology V]
     {f : X → Y → V} (hf : Measurable ↿f) :
     Measurable fun x : X ↦ ∫ y : Y, f x y ∂μ :=
   hf.stronglyMeasurable.integral_prod_right.measurable

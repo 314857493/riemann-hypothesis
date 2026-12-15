@@ -101,10 +101,8 @@ lemma commute_schrodingerOp {A : 𝒮 V →L[ℂ] 𝒮 V}
     refine DFunLike.congr_fun (h_comm _ (fun _ ↦ rfl) fun i w hw ↦ ?_).eq f
     simp [finVec, idem_of_notMem hw]
   have h_proj (f : 𝒮 V) : A (V.projOn S f) = V.projOn S (A f) := by
-    have h_mean : A (V.projOn S f) = ∫ y : n → 𝔸f E in stdLattice E n,
-        V.finHeisenbergOp (idem S.conjClosure • y) (A f) ∂latticeMeasure E n :=
-      V.map_projOn A fun y _ ↦ by simp [finHeisenbergOp, h_shift]
-    exact h_mean.trans (V.map_projOn (ContinuousLinearMap.id ℂ (𝒮 V)) fun _ _ ↦ rfl).symm
+    rw [V.projOn_eq_integral (A f)]
+    exact V.map_projOn A fun y _ ↦ by simp [finHeisenbergOp, h_shift]
   ext f : 1
   simp [schrodingerOp, heisenbergCombination, Finsupp.sum, h_shift, h_proj]
 
@@ -133,13 +131,10 @@ lemma projOn_schrodingerOp_vacElem {T : Set (FinPlace E)} (hT : Disjoint S.conjC
     V.projOn T (V.schrodingerOp S Ψ V.vacElem) = V.schrodingerOp S Ψ V.vacElem := by
   -- The projection commutes with translations by vectors that vanish at `T` and its conjugate
   -- (`projOn_rho`), and it fixes the vacuum.
-  have h_comm (y : n → 𝔸f E) (f : 𝒮 V) :
-      V.projOn T (V.ϱ (finVec (idem S.conjClosure • y)) f) =
-        V.ϱ (finVec (idem S.conjClosure • y)) (V.projOn T f) :=
-    V.projOn_rho (fun i w hw ↦ by
-      have hw_not := Set.disjoint_right.1 hT.conjClosure_right hw
-      simp [finVec, idem_of_notMem hw_not]) f
-  simp [schrodingerOp, h_comm, heisenbergCombination, Finsupp.sum]
+  have h_comm : Commute (V.projOn T) (V.schrodingerOp S Ψ) := by
+    refine V.commute_schrodingerOp (fun y _ hy ↦ ContinuousLinearMap.ext fun f ↦ ?_) Ψ
+    exact V.projOn_rho (fun i w hw ↦ hy i w (Set.disjoint_right.1 hT.conjClosure_right hw)) f
+  simpa using DFunLike.congr_fun h_comm.eq V.vacElem
 
 /-- For g ∈ GL_n(𝔸_f), take `localInner S` (∫ conj(Ψ) Ψ′ over the finite adelic vectors integral off
 S, for the Haar measure giving Ô^n mass one) of the indicator of vectors integral at S against its
@@ -205,6 +200,21 @@ lemma fourier_boxIndicator {F : (n → 𝔸f E) → ℂ} (m z : n → 𝔸f E) (
   -- `z` is integral on `S.conjClosure` when it is integral on `S` and on its conjugate.
   grind
 
+omit [DecidableEq n] in
+/-- The inner product over `integralBox n Sᶜ` of the translates `schrodingerAct S y` and
+`schrodingerAct S (y + z)` of `boxIndicator n S` is `boxIndicator n S.conjClosure z` times the
+value at `0` of `schrodingerAct S (-y) (schrodingerAct S (y + z) (boxIndicator n S))`. -/
+private lemma integral_conj_schrodingerAct_mul_schrodingerAct (y z : n → 𝔸f E) :
+    ∫ x in integralBox n Sᶜ, starRingEnd ℂ (schrodingerAct S y (boxIndicator n S) x) *
+        schrodingerAct S (y + z) (boxIndicator n S) x ∂latticeMeasure E n =
+      boxIndicator n S.conjClosure z *
+        schrodingerAct S (-y) (schrodingerAct S (y + z) (boxIndicator n S)) 0 := by
+  classical
+  apply fourier_boxIndicator y z
+  simp [schrodingerAct, integralBox, apply_ite, ← add_assoc, ← map_add_eq_mul,
+    ← inv_eq_conj, ← map_neg_eq_inv]
+  grind [add_mem_cancel_left]
+
 include hS
 
 /-! ### Naming is well defined when `S` is disjoint from its conjugate -/
@@ -226,23 +236,16 @@ lemma dataInner_heisenbergCombination (c c' : (n → 𝔸f E) →₀ ℂ) (f f' 
   -- Expand both sides as double sums over the supports of `c` and `c'`, and compare the terms of
   -- the translates by `y` and `y + z`.
   simp [mul_mul_mul_comm,
-    (integrableOn_mul (continuous_conj.comp' (locally_constant S).continuous)).const_mul,
+    (integrableOn_mul
+      (continuous_conj.comp' (locally_constant S).continuous).locallyIntegrable).const_mul,
     heisenbergCombination, ← heisenbergRep_right_rho, Finsupp.sum, mul_sum, localInner, sum_mul,
     integrable_finsetSum, integral_finsetSum, integral_const_mul]
   congr! 2 with y' - y
   obtain ⟨z, rfl⟩ := add_left_surjective y y'
-  -- On the right the integrand is a character on a translate of the box.
-  have inner_translates :
-      ∫ x in integralBox n Sᶜ, starRingEnd ℂ (schrodingerAct S y (boxIndicator n S) x) *
-          schrodingerAct S (y + z) (boxIndicator n S) x ∂latticeMeasure E n =
-        boxIndicator n S.conjClosure z *
-          schrodingerAct S (-y) (schrodingerAct S (y + z) (boxIndicator n S)) 0 := by
-    apply fourier_boxIndicator y z
-    simp [schrodingerAct, integralBox, apply_ite, ← add_assoc, ← map_add_eq_mul,
-      ← inv_eq_conj, ← map_neg_eq_inv]
-    grind [add_mem_cancel_left]
-  -- On the left translate back by `-y`, which leaves the translation by `z` between projections.
-  rw [← dataInner_rho _ (finVec (idem S.conjClosure • -y)), inner_translates]
+  -- On the left translate back by `-y`, which leaves the translation by `z` between projections;
+  -- on the right the integrand is a character on a translate of the box.
+  rw [← dataInner_rho _ (finVec (idem S.conjClosure • -y)),
+    integral_conj_schrodingerAct_mul_schrodingerAct]
   by_cases hz : z ∈ integralBox n S.conjClosure
   · -- `finHeisenbergOp` at `z` fixes the projected vector, and `schrodingerAct S z` fixes the box
     -- up to the same semicharacter factor.
@@ -491,7 +494,34 @@ lemma schrodingerOp_union {Ψ' : (n → 𝔸f E) → ℂ} {T : Set (FinPlace E)}
   simp [sum_mul, mul_sum, Finsupp.sum.eq_1,
     V.schrodingerOp_union_schrodingerAct_boxIndicator h_half h_disj]
 
+/-- The linear map sending a function `Φ : (n → 𝔸f E) → ℂ` to
+`V.ω g (V.schrodingerOp S (fun x ↦ Φ (g.snd *ᵥ x)) f)`. -/
+private noncomputable abbrev omegaSchrodingerMap (S : Set (FinPlace E)) (g : G E s) (f : 𝒮 V) :
+    ((n → 𝔸f E) → ℂ) →ₗ[ℂ] 𝒮 V :=
+  (V.ω g ∘L .apply ℂ _ f).toLinearMap ∘ₗ V.schrodingerOp S ∘ₗ
+    .funLeft ℂ ℂ ((↑g.snd : GL n (𝔸f E)) : Matrix n n (𝔸f E)).mulVec
+
 include hS
+/-- The linear map `V.omegaSchrodingerMap S g f` intertwines `schrodingerAct S y` on
+`boxIndicator n S` with `V.ϱ (finVec (idem S.conjClosure • y))`. -/
+private lemma omegaSchrodingerMap_schrodingerAct_boxIndicator (g : G E s) (f : 𝒮 V)
+    (y : n → 𝔸f E) :
+    V.omegaSchrodingerMap S g f (schrodingerAct S y (boxIndicator n S)) =
+      V.ϱ (finVec (idem S.conjClosure • y)) (V.omegaSchrodingerMap S g f (boxIndicator n S)) := by
+  classical
+  let M : Matrix n n (𝔸f E) := (↑g.snd : GL n (𝔸f E))
+  obtain ⟨y, rfl⟩ : ∃ z : n → 𝔸f E, M *ᵥ z = y := mulVec_surjective_of_invertible M y
+  -- The translation by the image of `y` is `g.adeleMatrix` applied to the translation by `y`.
+  have h_vec : finVec (idem S.conjClosure • (M *ᵥ y)) =
+      g.adeleMatrix *ᵥ finVec (idem S.conjClosure • y) := by
+    rw [mulVec_finVec]
+    change _ = finVec (M *ᵥ (idem S.conjClosure • y))
+    rw [mulVec_smul]
+  change _ = V.ϱ _ (V.ω g (V.schrodingerOp S (fun x ↦ boxIndicator n S (M *ᵥ x)) f))
+  rw [h_vec, ← omega_rho, rho_schrodingerOp hS]
+  simp [omegaSchrodingerMap, M, schrodingerAct, LinearMap.pi, LinearMap.funLeft,
+    Function.comp_def, Matrix.mulVec_add]
+
 /-- Let S be disjoint from its conjugate, Ψ be Schwartz–Bruhat above S, g ∈ `G E s` with finite
 component g_f = `g.snd`, and f ∈ 𝒮(V), and write Φ⊗ = `V.schrodingerOp S Φ` for the operator ∑ c_y
 ϱ(αy₊) P^S (`heisenbergCombination`) whose matching function `schrodingerCombination S c` is Φ. Let
@@ -506,20 +536,10 @@ lemma omega_schrodingerOp (g : G E s) (f : 𝒮 V) :
   intro u
   -- The linear map `T Φ = ω g (Φ (g ·) ⊗ f)` sends the box function to `u`, and it turns the
   -- action `schrodingerAct` on functions into `ϱ`.
-  let M : Matrix n n (𝔸f E) := (↑g.snd : GL n (𝔸f E))
-  let T : ((n → 𝔸f E) → ℂ) →ₗ[ℂ] 𝒮 V :=
-    (V.ω g ∘L .apply ℂ _ f).toLinearMap ∘ₗ V.schrodingerOp S ∘ₗ .funLeft ℂ ℂ M.mulVec
+  let T : ((n → 𝔸f E) → ℂ) →ₗ[ℂ] 𝒮 V := V.omegaSchrodingerMap S g f
   have T_schrodingerAct (y : n → 𝔸f E) :
-      T (schrodingerAct S y (boxIndicator n S)) = V.ϱ (finVec (idem S.conjClosure • y)) u := by
-    obtain ⟨y, rfl⟩ : ∃ z : n → 𝔸f E, M *ᵥ z = y := mulVec_surjective_of_invertible M y
-    -- The translation by the image of `y` is `g.adeleMatrix` applied to the translation by `y`.
-    have h_vec : finVec (idem S.conjClosure • (M *ᵥ y)) =
-        g.adeleMatrix *ᵥ finVec (idem S.conjClosure • y) := by
-      rw [mulVec_finVec]
-      change _ = finVec (M *ᵥ (idem S.conjClosure • y))
-      rw [mulVec_smul]
-    rw [h_vec, ← omega_rho, rho_schrodingerOp hS]
-    simp [T, M, schrodingerAct, LinearMap.pi, LinearMap.funLeft, Function.comp_def, mulVec_add]
+      T (schrodingerAct S y (boxIndicator n S)) = V.ϱ (finVec (idem S.conjClosure • y)) u :=
+    V.omegaSchrodingerMap_schrodingerAct_boxIndicator hS g f y
   -- Integral translations, corrected by `semichar`, fix the box function, so their mean fixes `u`.
   have h_fix_all : ∀ y ∈ stdLattice E n, V.finHeisenbergOp (idem S.conjClosure • y) u = u := by
     intro y hy
@@ -535,7 +555,8 @@ lemma omega_schrodingerOp (g : G E s) (f : 𝒮 V) :
         Ψ (((↑(g.snd⁻¹) : GL n (𝔸f E)) : Matrix n n (𝔸f E)) *ᵥ x) :=
     mem_range_schrodingerCombination hS (hΨ.comp_mulVec g.snd⁻¹)
   calc
-    _ = T (fun x ↦ Ψ (↑g.snd⁻¹ *ᵥ x)) := by simp [T, M, LinearMap.funLeft, Function.comp_def]
+    _ = T (fun x ↦ Ψ (↑g.snd⁻¹ *ᵥ x)) := by
+      simp [T, omegaSchrodingerMap, LinearMap.funLeft, Function.comp_def]
     _ = _ := by
       rw [← hc]
       simp [T_schrodingerAct, h_fixed, schrodingerOp_schrodingerAct_boxIndicator hS, Finsupp.sum]
