@@ -165,11 +165,8 @@ lemma exists_prime_pair_norm :
       P.IsPrincipalLevelPrime s L p₀ ∧
       P.IsPrincipalLevelPrime s L p₁ ∧
       α * star α = p₀ * p₁ := by
-  have hdiscr : (discr P.K).natAbs = P.d := by
-    rw [QuadField.discr_eq_oddPrimeDiscriminant P.d,
-      TauCeti.Multiquadratic.oddPrimeDiscriminant_natAbs]
   have hQ : (discr P.K).natAbs ∣ P.q₂ s ^ 2 := by
-    rw [hdiscr]
+    rw [P.natAbs_discr_K]
     exact (dvd_mul_left P.d (P.q₁ s)).trans (P.q₁_mul_d_dvd_q₂.trans (dvd_pow_self _ two_ne_zero))
   obtain ⟨p₀, p₁, hne, hp₀, hp₁, hmod₀, hmod₁, hlog₀, hlog₁, α, hα⟩ :=
     TauCeti.OneSidedBound.exists_prime_pair_log_mem_Icc_mul_complexConj_eq P.K hQ
