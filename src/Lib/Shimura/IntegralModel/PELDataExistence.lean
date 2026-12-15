@@ -180,6 +180,44 @@ private lemma im_Φ_natCast_mul_sub_star {E : Type} [Field E] [CMBase E] (s : �
     Complex.sub_im, h_im_star]
   ring
 
+/-- For `a` in the maximal real subfield `E⁺`, purely imaginary `γ : 𝓞 E` (`star γ = -γ`), and
+`z : 𝓞 E`, the sum `a * γ + s * (z - star z)` is purely imaginary. -/
+private lemma star_mul_add_natCast_mul_sub_star {E : Type} [Field E] [CMBase E]
+    (a : maximalRealSubfield E) {γ : 𝓞 E} (hγ_star : star γ = -γ) (s : ℕ) (z : 𝓞 E) :
+    star ((a : E) * (γ : E) + ↑(s * (z - star z))) =
+      -((a : E) * (γ : E) + ↑(s * (z - star z))) := by
+  rw [star_add, star_mul', RingOfIntegers.coe_eq_algebraMap ((s : 𝓞 E) * (z - star z)), map_mul,
+    map_natCast, map_sub, star_mul', star_natCast, star_sub,
+    ← RingOfIntegers.coe_eq_algebraMap z, ← RingOfIntegers.coe_eq_algebraMap (star z),
+    coe_star_ringOfIntegers, star_star, ← coe_star_ringOfIntegers, hγ_star,
+    RingOfIntegers.coe_eq_algebraMap (-γ), map_neg, ← RingOfIntegers.coe_eq_algebraMap γ,
+    mem_maximalRealSubfield_iff_star_eq.mp a.property]
+  ring
+
+/-- If `c • s + μ * a = 1` in `F = E⁺` and `γ ^ 2 = -1` in `𝓞 E`, then multiplying
+`ξ = a * γ + s * (z - star z)` by `γ * μ` gives `s * (μ • γ * (z - star z) + c • 1) - 1`. -/
+private lemma algebraMap_natCast_mul_sub_one_eq_smul {E : Type} [Field E] [CMBase E]
+    {s : ℕ} {c μ : 𝓞 (maximalRealSubfield E)} {a : maximalRealSubfield E}
+    (h_one : c • (s : maximalRealSubfield E) + algebraMap _ (maximalRealSubfield E) μ * a = 1)
+    {γ : 𝓞 E} (hγ_sq : γ * γ = -1) (z : 𝓞 E) :
+    algebraMap (𝓞 E) E (s * (μ • γ * (z - star z) + c • 1) - 1) =
+      (γ * algebraMap (𝓞 (maximalRealSubfield E)) (𝓞 E) μ) •
+        ((a : E) * (γ : E) + ↑(s * (z - star z))) := by
+  -- The terms in `z - star z` agree; what is left follows from `c s + μ a = 1` and `γ ^ 2 = -1`.
+  have h_one_E : ((c • (s : maximalRealSubfield E) +
+      algebraMap _ (maximalRealSubfield E) μ * a : maximalRealSubfield E) : E) = 1 := by
+    rw [h_one, OneMemClass.coe_one]
+  have hγ_sq_E : (γ : E) * γ = -1 := by simpa using congrArg (algebraMap (𝓞 E) E) hγ_sq
+  linear_combination (norm := skip) h_one_E - ((μ • a : maximalRealSubfield E) : E) * hγ_sq_E
+  have hF (x : 𝓞 (maximalRealSubfield E)) :
+      algebraMap (𝓞 E) E (algebraMap (𝓞 (maximalRealSubfield E)) (𝓞 E) x) =
+        ((algebraMap (𝓞 (maximalRealSubfield E)) (maximalRealSubfield E) x :
+          maximalRealSubfield E) : E) := rfl
+  have hsF : ((s : maximalRealSubfield E) : E) = s := rfl
+  simp only [smul_def, RingOfIntegers.coe_eq_algebraMap, map_sub, map_mul, map_natCast, map_add,
+    map_one, Algebra.smul_def, hF, Subfield.coe_add, Subfield.coe_mul, hsF, sub_eq_zero]
+  ring
+
 /-- For `s ≠ 0` there is a purely imaginary `ξ` in the inverse different of `E`, with positive
 imaginary parts under the CM type, that generates the inverse different at the primes of `s`. -/
 lemma exists_star_eq_neg_and_im_pos {E : Type} [Field E] [CMBase E]
@@ -200,15 +238,9 @@ lemma exists_star_eq_neg_and_im_pos {E : Type} [Field E] [CMBase E]
   obtain ⟨c, μ, hμ, a, ha, h_one⟩ :=
     exists_mem_differentIdeal_mem_dual_smul_add_mul_eq_one (K := F) hs
   obtain ⟨z, hz⟩ := exists_forall_lt_im_Φ (E := E) fun v ↦ -(Φ v (a * γ : E)).im / (2 * s)
-  refine ⟨a * γ + ↑(s * (z - star z)), μ • γ * (z - star z) + c • 1, ?_, fun v ↦ ?_, ?_,
-    γ * algebraMap _ _ μ, ?_, ?_⟩
-  · rw [star_add, star_mul', RingOfIntegers.coe_eq_algebraMap ((s : 𝓞 E) * (z - star z)), map_mul,
-      map_natCast, map_sub, star_mul', star_natCast, star_sub,
-      ← RingOfIntegers.coe_eq_algebraMap z, ← RingOfIntegers.coe_eq_algebraMap (star z),
-      coe_star_ringOfIntegers, star_star, ← coe_star_ringOfIntegers, hγ_star,
-      RingOfIntegers.coe_eq_algebraMap (-γ), map_neg, ← RingOfIntegers.coe_eq_algebraMap γ,
-      mem_maximalRealSubfield_iff_star_eq.mp a.property]
-    ring
+  refine ⟨a * γ + ↑(s * (z - star z)), μ • γ * (z - star z) + c • 1,
+    star_mul_add_natCast_mul_sub_star a hγ_star s z, fun v ↦ ?_, ?_,
+    γ * algebraMap _ _ μ, ?_, algebraMap_natCast_mul_sub_one_eq_smul h_one hγ_sq z⟩
   · -- `Im (Φ v ξ)` is `Im (Φ v (a γ)) + 2 s Im (Φ v z)`, which the choice of `z` makes positive.
     rw [map_add, Complex.add_im, im_Φ_natCast_mul_sub_star]
     have h_mul := (div_lt_iff₀ (by positivity : (0 : ℝ) < 2 * s)).mp (hz v)
@@ -221,17 +253,6 @@ lemma exists_star_eq_neg_and_im_pos {E : Type} [Field E] [CMBase E]
     rw [differentIdeal_eq_differentIdeal_mul_differentIdeal ℤ (𝓞 F) (𝓞 E)]
     have hγ_mem : γ ∈ differentIdeal (𝓞 F) (𝓞 E) := by simp [F]
     exact Ideal.mul_mem_mul hγ_mem (Ideal.mem_map_of_mem (algebraMap (𝓞 F) (𝓞 E)) hμ)
-  · -- The terms in `z - star z` agree; what is left follows from `c s + μ a = 1` and `γ ^ 2 = -1`.
-    have h_one_E : ((c • (s : F) + algebraMap (𝓞 F) F μ * a : F) : E) = 1 := by
-      rw [h_one, OneMemClass.coe_one]
-    have hγ_sq_E : (γ : E) * γ = -1 := by simpa using congrArg (algebraMap (𝓞 E) E) hγ_sq
-    linear_combination (norm := skip) h_one_E - ((μ • a : F) : E) * hγ_sq_E
-    have hF (x : 𝓞 F) : algebraMap (𝓞 E) E (algebraMap (𝓞 F) (𝓞 E) x) =
-        ((algebraMap (𝓞 F) F x : F) : E) := rfl
-    have hsF : ((s : F) : E) = s := rfl
-    simp only [smul_def, RingOfIntegers.coe_eq_algebraMap, map_sub, map_mul, map_natCast, map_add,
-      map_one, Algebra.smul_def, hF, Subfield.coe_add, Subfield.coe_mul, hsF, sub_eq_zero]
-    ring
 
 /-- For an embedding `σ` of `E ⊇ QuadField d`, some CM type picks `σ` at its base place and, at
 every other place, an embedding whose restriction to `QuadField d` differs from that of `σ`. -/
