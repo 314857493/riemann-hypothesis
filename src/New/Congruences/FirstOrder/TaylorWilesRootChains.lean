@@ -160,7 +160,7 @@ lemma invAvatar_eq_one_of_mem_inertiaAbove {P : Parameters} {D : Data P} {ℓ : 
     h_anti : IsFromU1 (placesDividing D.E ℓ) ϑ.Q ϑ.invAvatar, -⟩ := hϑ
   -- Both `v` and its conjugate lie above level primes, so neither is auxiliary.
   have h_off {w : FinPlace D.E} (hw : w ∈ placesAboveM D) : w ∉ ϑ.Q :=
-    fun hwQ ↦ (h_aux w hwQ).1 (placesDividing_union_subset_badPlaces D ℓ (.inr hw))
+    fun hwQ ↦ (h_aux w hwQ).1 (placesAboveEllM_subset_badPlaces D ℓ (.inr hw))
   exact h_anti.eq_one_of_mem_inertiaAbove γ
     ⟨v, fun h ↦ h.elim (h_off hv) (h_off (star_mem_placesAboveM.2 hv)), h_inertia⟩
 

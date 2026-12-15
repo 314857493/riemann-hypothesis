@@ -227,7 +227,7 @@ of `D.chosenGroupOrder`, the product of the orders of `GL (D.r * D.t)` over the 
 the chosen places above `p₀` and `p₁`; `f = D.f` is the number of infinite places. -/
 lemma IsMainSummandLike.normLength_placeTerms_add_firstPrimeTerms_le
     (hrow : IsMainSummandLike D t J R) (hu : IsLatticeIn R u)
-    {S : Finset (FinPlace D.E)} (hS : ↑S = placesDividing D.E ℓ ∪ placesAboveM D) {w : FinPlace D.E}
+    {S : Finset (FinPlace D.E)} (hS : ↑S = placesAboveEllM D ℓ) {w : FinPlace D.E}
     (hw_chosen : D.IsChosen w) (hw : w ∈ placesAboveM D \ placesDividing D.E ℓ) :
     O.normLength (placeTerms ℓ u S +
         firstPrimeTerms ℓ u w.isPlaceOver_placeOver.tameGenerator) ≤
@@ -267,12 +267,11 @@ lemma IsMainSummandLike.exists_mem_inertiaAbove_eq_smul_one_isUnit
     (O.isUnit_iff_norm_eq_one _).2 hy_unit⟩
 
 /-- Given an `O`-lattice `u` in `R` spanning all `n × n` matrices over `O` and a finite set `S` of
-places equal to `placesDividing D.E ℓ ∪ placesAboveM D` whose global and local terms are finite,
-package `u` with its crystalline local relations into a `SelmerDatum` with `T.ρ = u` and
-`T.places = S`. -/
+places equal to `placesAboveEllM D ℓ` whose global and local terms are finite, package `u` with
+its crystalline local relations into a `SelmerDatum` with `T.ρ = u` and `T.places = S`. -/
 private lemma IsMainSummandLike.exists_selmerDatum_of_ne_top (hrow : IsMainSummandLike D t J R)
     (hu : IsLatticeIn R u) {w : FinPlace D.E} {S : Finset (FinPlace D.E)}
-    (hS : ↑S = placesDividing D.E ℓ ∪ placesAboveM D)
+    (hS : ↑S = placesAboveEllM D ℓ)
     (h_span_top : Submodule.span O (Set.range u) = ⊤)
     (h_global_ne : congruenceTerm ℓ u ≠ ⊤)
     (h_local_ne :
@@ -291,7 +290,7 @@ private lemma IsMainSummandLike.exists_selmerDatum_of_ne_top (hrow : IsMainSumma
     isLocallyConstant M s := (isOpen_discrete s).preimage
       ((hu.continuous hrow.continuous).matrix_map continuous_quot_mk)
     places := S
-    subset := coe_subset.1 (hS.le.trans (placesDividing_union_subset_badPlaces D ℓ))
+    subset := coe_subset.1 (hS.le.trans (placesAboveEllM_subset_badPlaces D ℓ))
     placesDividing_subset := Set.subset_union_left.trans hS.ge
     unramified s hs := hu.eq_one (hrow.eq_one_of_mem_inertiaAbove s (by simpa [hS] using hs))
     Z v' := crysCocyclesAt v' u
@@ -320,12 +319,12 @@ private lemma IsMainSummandLike.exists_selmerDatum_of_lattice (hrow : IsMainSumm
     (h_global : O.normLength (congruenceTerm ℓ u) ≤ card n * padicValNat ℓ D.chosenGroupOrder) :
     ∃ T : SelmerDatum ℓ (badPlaces D ℓ) w.isPlaceOver_placeOver.tameGenerator O n,
       IsLatticeIn R T.ρ ∧
-      ↑T.places = placesDividing D.E ℓ ∪ placesAboveM D ∧
+      ↑T.places = placesAboveEllM D ℓ ∧
       T.localRelations = crysRelations T.ρ ∧
       O.normLength T.β ≤ (4 * D.f + 3) * card n * padicValNat ℓ D.chosenGroupOrder := by
   let S : Finset (FinPlace D.E) :=
-    ((finite_toSet _).subset (placesDividing_union_subset_badPlaces D ℓ)).toFinset
-  have hS : ↑S = placesDividing D.E ℓ ∪ placesAboveM D := Set.Finite.coe_toFinset _
+    ((finite_toSet _).subset (placesAboveEllM_subset_badPlaces D ℓ)).toFinset
+  have hS : ↑S = placesAboveEllM D ℓ := Set.Finite.coe_toFinset _
   have h_local : O.normLength (placeTerms ℓ u S +
       firstPrimeTerms ℓ u w.isPlaceOver_placeOver.tameGenerator) ≤
         (4 * D.f + 2) * card n * padicValNat ℓ D.chosenGroupOrder :=
@@ -364,7 +363,7 @@ theorem IsMainSummandLike.eventually_exists_selmerDatum (hrow : IsMainSummandLik
     ∀ᶠ O : CoeffRing ℓ in .atTop,
       ∃ T : SelmerDatum ℓ (badPlaces D ℓ) w.isPlaceOver_placeOver.tameGenerator O n,
         IsLatticeIn R T.ρ ∧
-        ↑T.places = placesDividing D.E ℓ ∪ placesAboveM D ∧
+        ↑T.places = placesAboveEllM D ℓ ∧
         T.localRelations = crysRelations T.ρ ∧
         O.normLength T.β ≤ (4 * D.f + 3) * card n * padicValNat ℓ D.chosenGroupOrder := by
   filter_upwards [hrow.eventually_span_eq_top_and_exists_eq_smul_one,

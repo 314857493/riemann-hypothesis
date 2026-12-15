@@ -241,9 +241,9 @@ lemma exists_length_le_loss_add_crystallineSelmerLength {ν : ℕ} {w : K → Fi
       (Lift.dualDefect (InClass (F v) (C v) (U v)) (localLattice (summandRep T i) v).tateDual) ≤
       card r * localDefectBound D ℓ)
     (hu_cont : ∀ x : Y, Continuous (u x))
-    (hu_unr : ∀ g ∈ inertiaAbove (placesDividing D.E ℓ ∪ placesAboveM D ∪
+    (hu_unr : ∀ g ∈ inertiaAbove (placesAboveEllM D ℓ ∪
       (.conjClosure Q ∪ (Set.range w).conjClosure))ᶜ, ∀ x : Y, u x g = 1)
-    (hT_unr : ∀ g ∈ inertiaAbove (placesDividing D.E ℓ ∪ placesAboveM D ∪ .conjClosure Q)ᶜ, T g = 1)
+    (hT_unr : ∀ g ∈ inertiaAbove (placesAboveEllM D ℓ ∪ .conjClosure Q)ᶜ, T g = 1)
     (γ : AbsGal D) {sel : ℝ≥0∞} (h_selT : O.normLength (crystallineSelmerLength T Q γ) ≤ sel)
     (h_fin : sel ≠ ⊤) :
     ∃ (b₀ : ℕ) (lossT : ℕ∞),
@@ -367,7 +367,7 @@ lemma ribet_columns {ν : ℕ} {w : K → FinPlace D.E} {τ φ : K → AbsGal D}
   -- the main summands `T x` of the lattices `u' x`, `x ∈ 𝓧`
   let T (x : 𝓧) : AbsGal D →* Matrix r r O := twistRep (.id O) (ψ' x) (R₀ x)
   have hu'_cont (x : Y) : Continuous (u' x) := (hu' x).continuous (h_type x).continuous
-  have hu'_unr (g : AbsGal D) (hg : g ∈ inertiaAbove (placesDividing D.E ℓ ∪ placesAboveM D ∪
+  have hu'_unr (g : AbsGal D) (hg : g ∈ inertiaAbove (placesAboveEllM D ℓ ∪
       (.conjClosure Q ∪ (Set.range w).conjClosure))ᶜ) (x : Y) : u' x g = 1 :=
     (hu' x).eq_one ((h_type x).eq_one_of_mem_inertiaAbove g hg)
   -- the classes of local lattices above `ℓ`, and the losses and the Selmer group at the lift

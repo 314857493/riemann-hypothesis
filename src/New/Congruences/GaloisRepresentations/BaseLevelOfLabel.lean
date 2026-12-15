@@ -60,21 +60,21 @@ variable {ℓ : ℕ} [ThePrime ℓ] {P : Parameters} {D : Data P}
   {r n : Type} [Fintype r] [DecidableEq r] [Fintype n]
 
 /-- If `Q` is auxiliary for `badPlaces D ℓ`, every `U k` avoids `badPlaces D ℓ`, and `v` avoids
-`(Q.conjClosure ∪ (range U).conjClosure) \ (placesDividing D.E ℓ ∪ placesAboveM D)`, then `v`
-avoids `Q.conjClosure ∪ (range U).conjClosure` altogether. -/
+`(Q.conjClosure ∪ (range U).conjClosure) \ placesAboveEllM D ℓ`, then `v` avoids
+`Q.conjClosure ∪ (range U).conjClosure` altogether. -/
 private lemma notMem_conjClosure_union_of_notMem_diff {Q : Finset (FinPlace D.E)}
     (hQ : IsAuxiliary (badPlaces D ℓ) Q) {K : Type} {U : K → FinPlace D.E}
     (hU : ∀ k : K, U k ∉ badPlaces D ℓ) {v : FinPlace D.E}
     (h_exc : v ∉ ((Q : Set (FinPlace D.E)).conjClosure ∪ (range U).conjClosure) \
-      (placesDividing D.E ℓ ∪ placesAboveM D)) :
+      placesAboveEllM D ℓ) :
     v ∉ (Q : Set (FinPlace D.E)).conjClosure ∪ (range U).conjClosure := by
   intro h_mem
   -- The places above `ℓ` or a level prime are bad, and they are stable under conjugation.
-  have h_above : v ∈ placesDividing D.E ℓ ∪ placesAboveM D := by
+  have h_above : v ∈ placesAboveEllM D ℓ := by
     by_contra h_not
     exact h_exc ⟨h_mem, h_not⟩
-  have hv_bad : v ∈ badPlaces D ℓ := placesDividing_union_subset_badPlaces D ℓ h_above
-  have h_star_bad : star v ∈ badPlaces D ℓ := placesDividing_union_subset_badPlaces D ℓ
+  have hv_bad : v ∈ badPlaces D ℓ := placesAboveEllM_subset_badPlaces D ℓ h_above
+  have h_star_bad : star v ∈ badPlaces D ℓ := placesAboveEllM_subset_badPlaces D ℓ
     (h_above.imp star_mem_placesDividing.2 star_mem_placesAboveM.2)
   obtain (hv_mem | h_star_mem) | ⟨k, rfl⟩ | ⟨k, hk⟩ := h_mem
   · exact (hQ v hv_mem).left hv_bad
@@ -93,7 +93,7 @@ lemma notMem_and_star_notMem_range_union_places {O : DescentPair D.E r n} {ϑ : 
     (hQ : IsAuxiliary (badPlaces D ℓ) ϑ.Q) {K : Type} {U : K → FinPlace D.E}
     (hU : ∀ k : K, U k ∉ badPlaces D ℓ) {v : FinPlace D.E}
     (h_exc : v ∉ ((ϑ.Q : Set (FinPlace D.E)).conjClosure ∪ (range U).conjClosure) \
-      (placesDividing D.E ℓ ∪ placesAboveM D))
+      placesAboveEllM D ℓ)
     (h_chosen : v ∉ (range O.chosenPlace).conjClosure) :
     v ∉ range U ∪ O.places ∧ star v ∉ range U ∪ O.places := by
   have h_range : range O.twistPlace = ϑ.Q := by
@@ -344,7 +344,7 @@ lemma isRepOfType_normalizedRep {ϑ : D.Twist}
     {f : (stdSpace D.E n).forms (O.columnCount, O.detExp)} {H : FinPlace D.E → ℂ[X]}
       {R : GalRep ℓ D.E n}
     (h_eig : IsEigenform f.val H) (h_att : GaloisRep.Attached H R) {S : Set (FinPlace D.E)}
-    (h_sph : ∀ v ∉ S \ (placesDividing D.E ℓ ∪ placesAboveM D),
+    (h_sph : ∀ v ∉ S \ placesAboveEllM D ℓ,
       v ∉ (range O.chosenPlace).conjClosure →
         f.val ∈ sphericalAt (rightRegular ℂ (Gf D.E n) (WeylIndex n O.columnCount → ℂ)) v)
     {s : ℕ} {t : Fin s → ℕ} (h_lab : ∀ i : O.ChosenIndex,
