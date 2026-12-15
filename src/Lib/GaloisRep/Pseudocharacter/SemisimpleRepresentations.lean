@@ -565,19 +565,21 @@ private lemma exists_nonempty_interior_mem_coeffRing {X ι : Type*} [Topological
   have h_gen (x : X) (p : ι) : ∃ S : Finset (PadicAlgCl ℓ),
       ↑S ⊆ D ∧ f p x ∈ adjoin ℚ_[ℓ] (S : Set (PadicAlgCl ℓ)) :=
     exists_finset_mem_adjoin_of_mem_closure (hD_dense (mem_iUnion_of_mem p ⟨x, rfl⟩))
-  choose R hR using CoeffRing.exists_mem_of_mem_adjoin (ℓ := ℓ)
-  -- Each finite subset of the dense set gives one compact ring for all the functions.
+  have h_coeff (S : Finset (PadicAlgCl ℓ)) : ∃ R : CoeffRing ℓ,
+      ∀ y ∈ adjoin ℚ_[ℓ] (S : Set (PadicAlgCl ℓ)), ‖y‖ ≤ 1 → y ∈ R.val :=
+    CoeffRing.exists_mem_of_mem_adjoin S
+  choose R hR using h_coeff
+  -- For Baire, taking the union of the generators at each `x` gives a countable closed cover.
   let I : Set (Finset (PadicAlgCl ℓ)) := {S | ↑S ⊆ D}
   have : Countable I := by
     simpa using (countable_ofPred_finite_subset hD_count).preimage Finset.coe_injective
   let Z (m : I) : Set X := ⋂ p : ι, {x | f p x ∈ (R m).val}
   have hZ_closed (m : I) : IsClosed (Z m) := isClosed_iInter fun p ↦
+    -- Intersect preimages of the compact, hence closed, ring `R m`.
     .preimage (hf_cont p) <| by
       simpa using (isCompact_range (X := R m) continuous_subtypeVal).isClosed
-  have hZ_cover : ⋃ m, Z m = univ := by
+  have hZ_cover : ⋃ m, Z m = univ := eq_univ_of_forall fun x ↦ by
     classical
-    refine eq_univ_of_forall fun x ↦ ?_
-    -- Take the union of the generators for the finitely many values at `x`.
     choose m hm hx using h_gen x
     let S : I := ⟨Finset.univ.biUnion m, by simpa [I, iUnion_subset_iff] using hm⟩
     refine mem_iUnion.mpr ⟨S, mem_iInter.mpr fun p ↦ hR S _ ?_ (hf_norm x p)⟩
