@@ -283,15 +283,16 @@ lemma neighbourScale_apply_of_notMem {w : FinPlace E} (hw : w ∉ P) (hw_star : 
     evalAt w (neighbourScale P π) = 0 := by
   simp [neighbourScale, star_idem, hw, hw_star]
 
-/-- On `P`, the adele `neighbourScale P π` restricts to `idem P * (π - 1)`. -/
+/-- When `P` is disjoint from its conjugate, the adele `neighbourScale P π` restricts on `P` to
+`idem P * (π - 1)`. -/
 lemma neighbourScale_mul_idem (hπ : IsSplitSquarefree P (N : E) π) :
     neighbourScale P π * idem P = idem P * ((π : 𝔸f E) - 1) := by
   rw [neighbourScale]
   linear_combination ((π : 𝔸f E) - 1) * idem_mul_self (P : Set (FinPlace E)) +
     (star (↑π⁻¹ : 𝔸f E) - 1) * idem_mul_star hπ.isConjDisjoint
 
-/-- On the places conjugate to `P`, the adele `neighbourScale P π` restricts to
-`star (idem P) * (star π⁻¹ - 1)`. -/
+/-- When `P` is disjoint from its conjugate, the adele `neighbourScale P π` restricts on the places
+conjugate to `P` to `star (idem P) * (star π⁻¹ - 1)`. -/
 lemma neighbourScale_mul_star_idem (hπ : IsSplitSquarefree P (N : E) π) :
     neighbourScale P π * star (idem P) = star (idem P) * (star (↑π⁻¹ : 𝔸f E) - 1) := by
   rw [neighbourScale]
@@ -644,7 +645,9 @@ lemma star_idem_mul_neighbour_add_translation (hπ : IsSplitSquarefree P (N : E)
           (normNegOne (E := E) : 𝔸f E) * star (residueOverN (y i.2))) -
             star (idem P) * x (lastSource, i.2)) := by
   obtain ⟨b, a⟩ := i
-  simp only [neighbourMatrix_mulVec, neighbourTranslation, neighbourScale]
+  simp only [neighbourMatrix_mulVec, neighbourTranslation]
+  have h_A : neighbourScale P π * star (idem P) = star (idem P) * (star (↑π⁻¹ : 𝔸f E) - 1) :=
+    neighbourScale_mul_star_idem hπ
   have h_star_sq : star (idem P) * star (idem P) = (star (idem P) : 𝔸f E) :=
     star_idem_mul_self _
   have h_disjoint : idem P * star (idem P) = (0 : 𝔸f E) := idem_mul_star hπ.isConjDisjoint
@@ -931,8 +934,8 @@ lemma idem_mul_neighbour_add_translation_mem (hπ : IsSplitSquarefree P (N : E) 
     (normNegOne (E := E) : 𝔸f E) * (idem P * z (lastTarget, i.2)) with hc
   have h_entry : idem P * (neighbourMatrix X X'' P π *ᵥ fun l ↦ z (l, i.2)) i.1 =
       idem P * z i + ((π : 𝔸f E) - 1) * c * neighbourAxis X X'' P i.1 := by
-    rw [neighbourMatrix_mulVec, neighbourScale, hc]
-    grind [idem_mul_self (P : Set (FinPlace E)), idem_mul_star hπ.isConjDisjoint]
+    rw [neighbourMatrix_mulVec, hc]
+    grind [idem_mul_self (P : Set (FinPlace E)), neighbourScale_mul_idem hπ]
   rw [Pi.add_apply, mul_add, h_translation, add_zero, kroneckerOne_smul, coe_neighbourUnitary,
     h_entry]
   exact add_mem (hz i) (mul_mem (mul_mem (sub_mem hπ.mem_integralAdeles (one_mem _))
