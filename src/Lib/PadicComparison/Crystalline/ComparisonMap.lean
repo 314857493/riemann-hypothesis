@@ -425,7 +425,6 @@ private lemma isCompletionBijective_witt_tensor (G : Type) [AddCommMonoid.{0} G]
         IsPushout.cancelBaseChangeAlg Ainf OFlat W OFlat[G] T
       apply cancelBaseChange.symm.injective
       simpa [cancelBaseChange, ← AddMonoidAlgebra.one_def] using h_one_tmul
-    -- Leave the target algebra implicit when matching the two linear maps.
     obtain ⟨-, h_exact⟩ : IsReductionMod p ((Algebra.linearMap Ainf OFlat).lTensor T) :=
       (isReductionMod_constantCoeff OFlat _).lTensor _
     obtain ⟨y, hy⟩ : ∃ y : T ⊗[Ainf] Ainf, p • y = t ⊗ₜ 1 :=
