@@ -601,8 +601,7 @@ private lemma lintegral_weylRatio_succ_mul {p q : ℕ → Aˣ} (hj : j < 𝔰.ϱ
   rw [lintegral_quotientMeasureFrom_zero_eq_lintegral_floorWeyl hj (hΦ_shift (j + 1)),
     lintegral_quotientMeasureFrom_zero_eq_lintegral_floorWeyl hj (hΦ_shift j)]
   -- substitute `r * c` for `c` on the left, which costs the factor `modulus r`
-  rw [lintegral_eq_mul_lintegral_map (map_mul_volume r) (modulus_ne_zero r) (modulus_ne_top r),
-    lintegral_map (by fun_prop) (by fun_prop), ← lintegral_const_mul _ (by fun_prop),
+  rw [P.lintegral_mul_left r, ← lintegral_const_mul _ (by fun_prop),
     ← lintegral_const_mul _ (by fun_prop)]
   -- almost every parameter is a unit, where `h_shift` applies
   refine lintegral_congr_ae (ae_isUnit.mono ?_)
