@@ -195,14 +195,10 @@ private lemma sub_nsmul_divFrobEZeroPow {a : ℕ} (y : S.extensionLattice.kisinL
 
 /-- Raising a single entry `(a, u)` of an order function `c` by `1` is bounded at every `(l, v)` by
 raising the entire level `a` by `1`. -/
-private lemma raiseOrder_le_add_ite (c : ℕ → ℤ → ℤ) (a : ℕ) (u : ℤ) (l : ℕ) (v : ℤ) :
-    raiseOrder c a u l v ≤ c l v + if a = l then 1 else 0 := by
+private lemma raiseOrder_le_raiseOrdersAt (c : ℕ → ℤ → ℤ) (a : ℕ) (u : ℤ) (l : ℕ) (v : ℤ) :
+    raiseOrder c a u l v ≤ raiseOrdersAt c a l v := by
   refine Int.add_le_add_left ?_ _
-  split_ifs with h₁ h₂ h₂'
-  · exact le_rfl
-  · exact absurd h₁.1.symm h₂
-  · exact zero_le_one
-  · exact le_rfl
+  split_ifs <;> simp_all
 
 /-- Division by `p`. Suppose the chart is unramified, and no multiple of `p` lies strictly between
 `c 0 v` and `c 0 v + p ^ a` for any `v`. Let `x` have depth `c`, and let `w` lie over `0` with
@@ -249,8 +245,8 @@ lemma exists_sub_mem_deepElements_of_smul_sub_mem (hk : k.IsUnramified) {a : ℕ
       locKisinPart_kerWithOrders_le_deepElements h_deep h_deep
     rw [h_smul_eq, Submodule.coe_add, hAw_sub]
     exact add_mem h_deep_inv (smul_sub_mem_withOrders
-      (frobEUnit_zpow_smul_mem_withOrders a 1 hw'_exp fun l v _ ↦
-        raiseOrder_le_add_ite c a u l v))
+      (frobEUnit_zpow_smul_mem_withOrders a 1 hw'_exp fun l v _ ↦ by
+        simpa only [raiseOrdersAt, eq_comm] using raiseOrder_le_raiseOrdersAt c a u l v))
   -- No `φ ^ l E` divides `p`, so the factor `p` can be cancelled.
   refine ⟨m, hm, mem_deepElements_iff_mem_range_and_invariantsMod.2 ⟨h_const, fun g ↦ ?_⟩⟩
   refine mem_withOrders_of_smul not_frobE_dvd_p (withOrders_le_kisinLocAinf (h_inv g)) ?_
@@ -570,9 +566,8 @@ lemma relLength_deepConstants_add_one_le {k : KummerChart Γ} {O : k.Coeffs}
     i h_jumps
     (by simp [raisedOrdersAtZero]) x hx_exp
   have h_raise_le (l : ℕ) (v : ℤ) :
-      raiseOrder (raisedOrdersAtZero t) 0 t l v ≤ raiseOrdersAt (raisedOrdersAtZero t) 0 l v := by
-    simp only [raiseOrder, raiseOrdersAt]
-    omega
+      raiseOrder (raisedOrdersAtZero t) 0 t l v ≤ raiseOrdersAt (raisedOrdersAtZero t) 0 l v :=
+    raiseOrder_le_raiseOrdersAt (raisedOrdersAtZero t) 0 t l v
   have h_raised : ∑ j, β j • x j ∈
       locKisinPart (S.extensionLattice.withOrders i (raiseOrder (raisedOrdersAtZero t) 0 t)) := by
     rwa [sup_of_le_right fun _ hy ↦ mem_withOrders_of_le hy fun l v _ ↦ h_raise_le l v] at h_comb
