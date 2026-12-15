@@ -550,30 +550,29 @@ lemma mem_commonIsotropic {γ : S.G E} {y : 𝔰.BesselIndex → E} :
   simp only [funext_iff, Sum.forall (α := 𝔰.MiddleIndex), elim_inl, elim_inr, Pi.zero_apply]
   rw [and_and_and_comm, and_comm]
 
-/-- The image of the Bessel frame under an isometry consists of distinct columns of its
-invertible matrix, hence is linearly independent. -/
-lemma linearIndependent_col_frameImage (γ : S.G E) :
-    LinearIndependent E (frameImage γ.val.val).col :=
-  (linearIndependent_cols_of_isUnit γ.val.isUnit).comp _ besselFrame_injective
+variable {M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E}
 
-/-- The span of `m` distinct vectors of the image under an isometry `γ` of the Bessel frame
-has rank `m`. -/
-lemma finrank_colSpan_frameImage_submatrix (γ : S.G E) {m : ℕ} {f : Fin m → Fin (𝔰.ϱ + 1)}
-    (hf : Injective f) : finrank E (colSpan ((frameImage γ.val.val).submatrix id f)) = m := by
+omit [CMType E] in
+/-- The frame selects distinct columns of an invertible matrix, hence is independent. -/
+lemma linearIndependent_col_frameImage (hM : IsUnit M) : LinearIndependent E (frameImage M).col :=
+  (linearIndependent_cols_of_isUnit hM).comp _ besselFrame_injective
+
+omit [CMType E] in
+/-- An invertible matrix sends any `m` distinct frame vectors to a family of rank `m`. -/
+lemma finrank_colSpan_frameImage_submatrix (hM : IsUnit M) {m : ℕ} {f : Fin m → Fin (𝔰.ϱ + 1)}
+    (hf : Injective f) : finrank E (colSpan ((frameImage M).submatrix id f)) = m := by
   rw [colSpan, range_mulVecLin, finrank_span_eq_card, Fintype.card_fin]
-  exact (linearIndependent_col_frameImage γ).comp _ hf
+  exact (linearIndependent_col_frameImage hM).comp _ hf
 
 omit [CMType E] in
 /-- The space `A`, spanned by the first `ϱ` basis vectors `e_1, …, e_ϱ`, has rank `ϱ`. -/
 lemma finrank_isotropicSpan_one :
-    finrank E (isotropicSpan (𝔰 := 𝔰) (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E)) = 𝔰.ϱ := by
-  rw [isotropicSpan, colSpan, range_mulVecLin, finrank_span_eq_card, Fintype.card_fin]
-  exact ((linearIndependent_cols_of_isUnit isUnit_one).comp _ besselFrame_injective).comp _
-    (castSucc_injective 𝔰.ϱ)
+    finrank E (isotropicSpan (𝔰 := 𝔰) (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E)) = 𝔰.ϱ :=
+  finrank_colSpan_frameImage_submatrix isUnit_one (castSucc_injective 𝔰.ϱ)
 
 /-- The space `γ A`, spanned by `γ e_1, …, γ e_ϱ`, has rank `ϱ`. -/
 lemma finrank_isotropicSpan_coe (γ : S.G E) : finrank E (isotropicSpan γ.val.val) = 𝔰.ϱ :=
-  finrank_colSpan_frameImage_submatrix γ (castSucc_injective 𝔰.ϱ)
+  finrank_colSpan_frameImage_submatrix γ.val.isUnit (castSucc_injective 𝔰.ϱ)
 
 /-- The columns `e_1, …, e_ϱ, γ e_1, …, γ e_ϱ` of `isotropicFramePair γ` span `A + γ A`, where `A`
 is the span of `e_1, …, e_ϱ`. -/
@@ -879,8 +878,8 @@ lemma termDisc_eq_zero_iff_exists {γ : S.G E} :
 and only if `y = 0`. -/
 lemma frameImage_mulVec_eq_zero_iff {γ : S.G E} {y : Fin (𝔰.ϱ + 1) → E} :
     frameImage (𝔰 := 𝔰) γ *ᵥ y = 0 ↔ y = 0 := by
-  simpa only [mulVec_zero] using
-    (mulVec_injective_iff.mpr (linearIndependent_col_frameImage γ)).eq_iff (a := y) (b := 0)
+  simpa only [mulVec_zero] using (mulVec_injective_iff.mpr
+    (linearIndependent_col_frameImage γ.val.isUnit)).eq_iff (a := y) (b := 0)
 
 /-- The quantity `S.termDisc γ`, formed from the last two leading minors of the matrix of products
 of the frame `f = (e_1, …, e_ϱ, z)` with `γ f`, vanishes if and only if the spans of `f` and of
