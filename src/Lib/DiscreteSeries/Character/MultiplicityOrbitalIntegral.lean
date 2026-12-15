@@ -482,8 +482,7 @@ lemma New.Orbital.sq_norm_mul_norm_prod_sub_le [Nonempty n] (u : USign ε) (t : 
       grw [sq_le_norm_det_blockDiagPart, norm_det_blockDiagPart 1, φ_eq, principalMinor_mul,
         principalMinor_mul, U.principalMinor_coe_inv]
       · -- the minor of T is the product of the t_a - t_b
-        simp [principalMinor_eq_det (x := diagonal _), oppositePairs, prod_product,
-          ← diagonal_one, sub_ite, sq, mul_right_comm, prod_ite]
+        simp [oppositePairs, prod_product, sq, mul_right_comm, prod_ite]
       · -- T is diagonal
         exact fun _ j k _ _ _ ↦ .inr (diagonal_apply_ne _ (by grind))
       · -- the columns of u⁻¹ T of sign - vanish

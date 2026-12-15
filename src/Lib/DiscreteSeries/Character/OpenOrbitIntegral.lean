@@ -178,8 +178,7 @@ private lemma norm_principalMinor_mul_div_det_eq_one {h : ℕ} {l : n → ℤ}
   have h_diag (g : n → ℤ) (p : n → Prop) [DecidablePred p] :
       ‖principalMinor (diagonal fun k ↦ (2 : ℂ) ^ g k) p‖ =
         ∏ k : n, if p k then (2 : ℝ) ^ g k else 1 := by
-    simp [principalMinor_eq_det, ← diagonal_one, diagonal_sub, diagonal_mul_diagonal,
-      ite_mul, sub_ite, det_diagonal, norm_prod, apply_ite norm]
+    simp [norm_prod, apply_ite norm]
   have h_scalar : twoPowDiagConj u (fun _ ↦ f c) = diagonal (fun _ ↦ (2 : ℂ) ^ f c) := by
     simp [twoPowDiagConj, hu, ← smul_eq_mul_diagonal, Algebra.smul_mul_assoc,
       inv_mul_of_invertible, ← diagonal_smul, ← diagonal_one]
