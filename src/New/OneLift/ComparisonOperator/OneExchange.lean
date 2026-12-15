@@ -8,7 +8,7 @@ import Lib.Adelic.AutomorphicForms.RealConvolution
 import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
 import Lib.GLn.SchurModule.SchurNorm
 import Lib.General.LinearAlgebra.BlockEmbeddings
-import Lib.Weil.DualPair.ThetaLiftConvergence
+import Lib.Weil.DualPair.HolomorphicData
 
 /-!
 # One exchange, and class sums at the level of a row stabilizer
@@ -340,14 +340,11 @@ private lemma integral_mul_modKernel_translate_right (a : AutChar E) {β' : AutC
         ∫ x : G E t, F x * modKernel V' W' a β' 𝔪 ψ P x g ∂V'.quotMeasure ∧
       Integrable (fun x : G E t ↦ F x * modKernel V' W' a β' 𝔪 (fun y ↦ ψ (y * γ.val)) P x g)
         V'.quotMeasure := by
-  obtain ⟨hF_aut, hF_rapid⟩ := hF
   let I (ψ₀ : Matrix n b 𝔪.ResidueRing → ℂ) (x : G E t) : ℂ := F x * modKernel V' W' a β' 𝔪 ψ₀ P x g
-  have I_cont : Continuous (I ψ) := hF_aut.continuous.mul (by fun_prop [modKernel])
-  have I_rat : V'.Γ.FixesLeft (I ψ) := fun δ hδ x ↦
-    congrArg₂ (· * ·) (hF_aut.rat_mul δ hδ x) ((pairThetaKer V' W' a β').theta_rat_mul δ hδ x)
-  have I_rapid : V'.IsRapid (I ψ) := by
-    simpa [I, Pi.mul_def, mul_comm, modKernel, pairTheta] using
-      hF_rapid.mul ((pairThetaKer V' W' a β').isModerate _ g)
+  have I_mem : I ψ ∈ V'.rapidFunctions := mul_modKernel_mem_rapidFunctions hβ' (by simp) hF ψ P g
+  have I_cont : Continuous (I ψ) := I_mem.1.continuous
+  have I_rat : V'.Γ.FixesLeft (I ψ) := I_mem.1.rat_mul
+  have I_rapid : V'.IsRapid (I ψ) := I_mem.2
   -- The integrand for `ψ (· γ)` is that for `ψ`, translated by a lift of `γ`.
   have I_translate : I (fun y ↦ ψ (y * γ.val)) = fun x ↦ I ψ (x * (1, (liftMod γ).val)) := by
     ext x
