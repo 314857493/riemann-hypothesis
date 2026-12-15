@@ -323,14 +323,7 @@ variable {P : Parameters} (D : Data P) (ϑ : D.TameChar)
 `ϑ.Q`, divides `D.piM` times the product `ϑ.normQ` of the norms of the places of `ϑ.Q`. -/
 lemma piM_mul_normQ_mem_ideal :
     D.piM * (ϑ.normQ : 𝓞 D.E) ∈ (D.twistModulus ϑ 1).ideal := by
-  have h_twist : (ϑ.normQ : 𝓞 D.E) ∈ ∏ w : ϑ.Q, (w : FinPlace D.E).asIdeal := by
-    rw [Nat.cast_prod, prod_coe_sort ϑ.Q fun w ↦ w.asIdeal]
-    exact prod_mem_prod fun w _ ↦ absNorm_mem w.asIdeal
-  have h_ideal : (D.twistModulus ϑ 1).ideal =
-      (∏ i : (i : Fin 2) × D.ChosenPlace i, (D.chosenPlace i).asIdeal) ^ 1 *
-        ∏ w : ϑ.Q, (w : FinPlace D.E).asIdeal := rfl
-  rw [h_ideal, pow_one, ← Rows.span_piM D]
-  exact mul_mem_mul (mem_span_singleton_self _) h_twist
+  exact D.mul_normQ_mem_twistModulus ϑ (by rw [pow_one])
 
 /-- Let `ϑ` be a tame character of `U(1)(𝔸)`, with tame part supported on the finite set of places
 `ϑ.Q`, and let `q = ϑ.normQ` be the product of the norms of these places. Let `Y k = D.spaceY k` be
