@@ -157,12 +157,10 @@ the value `⟨θ_W(g, ·), Ξ⟩`, the inner product of the form `θ_W(g, ·) = 
 `Ξ`. -/
 lemma normalizedDescent_eq_inner_vectorKernelForm (Ξ : O.FormV) (g : G E O.signs) :
     O.normalizedDescent Ξ g = inner ℂ (O.vectorKernelForm g) Ξ := by
-  have h_sum : O.normalizedDescent Ξ g =
-      stdClassSum O.levelGroup fun h : Gf E n ↦ gramForm (O.vectorKernelForm g h) (Ξ h) := by
-    change stdClassSum O.levelGroup (fun h : Gf E n ↦ O.conjKernel g h (Ξ h)) =
-      stdClassSum O.levelGroup (fun h : Gf E n ↦ gramForm (O.vectorKernel g h) (Ξ h))
-    simp only [gramForm_vectorKernel_left]
-  exact h_sum.trans (LevelPlaces.LevelForm.innerAt_eq_stdClassSum 1 (O.vectorKernelForm g) Ξ).symm
+  have h_pair (h : Gf E n) : O.conjKernel g h (Ξ h) = gramForm (O.vectorKernelForm g h) (Ξ h) :=
+    (O.gramForm_vectorKernel_left g h (Ξ h)).symm
+  rw [LevelPlaces.LevelForm.inner_eq_stdClassSum]
+  exact congrArg (stdClassSum O.levelGroup) (funext h_pair)
 
 end New.DescentPair
 
