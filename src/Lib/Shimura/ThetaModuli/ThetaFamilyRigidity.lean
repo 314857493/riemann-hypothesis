@@ -539,18 +539,12 @@ private lemma IsPullbackAlong.translationLift_comm_coordSection [CommRing K] {φ
   let P := pullSections φ h_pb.schemeMap.w (h_pb.lineBundle_pow_eq_pull m)
   have hP : IsSectionLift (y'.lineBundle.pow m) (y.lineBundle.pow m) h_pb.schemeMap.left P :=
     isSectionLift_pullSections ..
-  -- `Θ' ∘ P` and `P ∘ Θ` lift the same morphism, so they differ by a constant.
-  have h_prop {s : 𝟙_ (Over (Spec ⟨R⟩)) ⟶ y.groupScheme}
-      {Θ' : Module.End K ((y'.lineBundle.pow m).H0 K)}
-      {Θ : Module.End R ((y.lineBundle.pow m).H0 R)}
-      (hΘ' : IsTranslationLift (y'.lineBundle.pow m) (h_pb.isGroupBaseChange.pullSection s) Θ')
-      (hΘ : IsTranslationLift (y.lineBundle.pow m) s Θ) :
-      ∃ a : K, ∀ σ, Θ' (P σ) = a • P (Θ σ) := by
-    have h_comp := hΘ'.comp hP
-    rw [h_pb.isGroupBaseChange.translation_comp s] at h_comp
-    exact h_comp.exists_eq_smul h_const (hP.comp hΘ)
-  obtain ⟨a₁, ha₁⟩ := h_prop hΦ hΦ₀
-  obtain ⟨a₂, ha₂⟩ := h_prop hΨ hΨ₀
+  -- `Φ ∘ P` and `P ∘ Φ₀` (and likewise for `Ψ`, `Ψ₀`) lift the two paths of the base-change square,
+  -- so they differ by constants.
+  obtain ⟨a₁, ha₁⟩ := hΦ.exists_comp_eq_smul_comp h_const
+    (h_pb.isGroupBaseChange.translation_comp s₁) hP hP hΦ₀
+  obtain ⟨a₂, ha₂⟩ := hΨ.exists_comp_eq_smul_comp h_const
+    (h_pb.isGroupBaseChange.translation_comp s₂) hP hP hΨ₀
   have h_coord : P (coordSection h_lin₀ i) = coordSection h_lin i := pullSections_coordSection ..
   -- Both sides are `a₁ * a₂ * φ c` times `P (Ψ₀ (Φ₀ (coordSection h_lin₀ i)))`.
   calc Φ (Ψ (coordSection h_lin i))
