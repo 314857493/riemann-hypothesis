@@ -209,12 +209,20 @@ lemma p_pow_mem_liftIdeal_self {S : PairingSide O} {l : ℕ} {i : Letter} {κ : 
     (p : Ainf) ^ κ ∈ S.liftIdeal (p ^ κ) l i :=
   Ideal.mem_sup_left (by simp)
 
+/-- If `m` in the Frobenius–Galois group sends the Teichmüller lift `ω(i)⁻¹` to `ω(j)⁻¹`, then
+`m` carries `S.constantAt i c` to `S.constantAt j c`: `m` fixes `1 ⊗ c` in `S.trivialLattice` and
+intertwines the letter projectors (`smul_letterProj`). -/
+lemma smul_constantAt {S : PairingSide O} {m : FrobGroup Γ} {i j : Letter}
+    (h_teich : m • (k.letterTeich i⁻¹).val = k.letterTeich j⁻¹) (c : S.paramLattice.Carrier) :
+    m • S.constantAt i c = S.constantAt j c := by
+  simp [constantAt, smul_letterProj h_teich]
+
 /-- The `l`-th power of Frobenius sends the constant of `c ∈ C` at the letter `i` to its constant at
 the letter `σ^l(i) = i ^ (p ^ l)`, where σ is `k.letterFrob`. -/
 lemma phi_pow_smul_constantAt {S : PairingSide O} {l : ℕ} {i : Letter}
     (c : S.paramLattice.Carrier) :
-    φ ^ l • S.constantAt i c = S.constantAt ((k.letterFrob ^ l) i) c := by
-  simp [constantAt, smul_letterProj phi_pow_smul_letterTeich]
+    φ ^ l • S.constantAt i c = S.constantAt ((k.letterFrob ^ l) i) c :=
+  smul_constantAt phi_pow_smul_letterTeich c
 
 /-- Every element of `k.galMonoid` fixes the constant `S.constantAt i c`. -/
 lemma gal_smul_constantAt {S : PairingSide O} {i : Letter} (g : k.galMonoid)

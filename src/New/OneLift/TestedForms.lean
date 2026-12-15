@@ -461,20 +461,8 @@ The places may be equal or conjugate. -/
 lemma heckePolyOnForms_comm {w : FinPlace E} (hw : star w ≠ w) (hw_off : w ∉ O.places.conjClosure)
     {u : FinPlace E} (hu : star u ≠ u) (hu_off : u ∉ O.places.conjClosure) (X Y : ℂ) (y : O.FormV) :
     O.heckePolyOnForms hw hw_off X (O.heckePolyOnForms hu hu_off Y y) =
-      O.heckePolyOnForms hu hu_off Y (O.heckePolyOnForms hw hw_off X y) := by
-  -- Both sides are double sums of products of Hecke operators at `w` and `u`, which commute on
-  -- `y` since it is spherical at both places.
-  let π : Representation ℂ (Gf E n)
-      (SmoothForm (stdSpace E n).embFin ((stdSpace E n).weightRep O.columnCount O.detExp)) :=
-    algFormRep O.columnCount O.detExp
-  have h_comm (i j : ℕ) :
-      heckeSplit π hw i (heckeSplit π hu j y.val) = heckeSplit π hu j (heckeSplit π hw i y.val) :=
-    heckeSplit_comm hw hu i j (y.mem_sphericalAt hw_off)
-  apply Subtype.ext
-  change heckePolyOp π hw X (heckePolyOp π hu Y y.val) =
-    heckePolyOp π hu Y (heckePolyOp π hw X y.val)
-  simpa [heckePolyOp, heckePolyEval, Finset.smul_sum, smul_smul, h_comm, mul_comm] using
-    Finset.sum_comm
+      O.heckePolyOnForms hu hu_off Y (O.heckePolyOnForms hw hw_off X y) :=
+  Subtype.ext (heckePolyOp_comm hw hu X Y (y.mem_sphericalAt hw_off))
 
 /-- A central idempotent e₀ of the group algebra of ∏_{w ∈ M} GL_r(k_w) acts on forms on V
 self-adjointly for the pairing `innerAt σ`, for every σ: ⟨e₀x, y⟩_σ = ⟨x, e₀y⟩_σ. -/

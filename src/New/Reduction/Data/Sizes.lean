@@ -138,8 +138,7 @@ constant, `χ_K` the quadratic character of `K = ℚ(√-d)` and `rd_E` the root
 field `E = P.E s`, a cyclotomic extension of `K`. -/
 lemma bigOmega_le_one : P.bigOmega D.towerExp ≤ 1 := by
   -- Instance search knows the upper bound `|Ω| ≤ exp 0`.
-  simpa using le_of_abs_le (D.hasLogUpper_iff.1
-    (inferInstance : D.HasLogUpper (P.bigOmega D.towerExp) 0))
+  simpa using HasLogBound.le_exp D (F := P.bigOmega D.towerExp) (l := 0)
 
 /-- For admissible data `D` over the parameters `P`, `20 log b ≤ log (M / Ω) ≤ 23 log b`. -/
 lemma log_M_div_bigOmega_mem_Icc :

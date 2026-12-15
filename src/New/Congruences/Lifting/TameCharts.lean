@@ -366,8 +366,8 @@ private lemma exists_withOrders_wittMap_eq_of_sum_smul {O : d.Coeffs} {Q : ℤ_[
   have h_act (j : ℕ) :
       S.trivialLattice.letterProj i (S.projTrivial.wittMap (FrobGroup.inr (d.tameGen ^ j) • x)) =
         (toGp (d.tameGen ^ j) • m) • S.constantAt i c := by
-    have h_fix : FrobGroup.inr (d.tameGen ^ j) • S.constantAt i c = S.constantAt i c := by
-      simp [constantAt, smul_letterProj (m := inr _) (d.fixesLambda_tameGen_pow j _), -map_pow]
+    have h_fix : FrobGroup.inr (d.tameGen ^ j) • S.constantAt i c = S.constantAt i c :=
+      smul_constantAt (m := inr _) (d.fixesLambda_tameGen_pow j _) c
     have h_letter : S.trivialLattice.letterProj i (S.constantAt i c) = S.constantAt i c :=
       mem_letterPart_iff_letterProj.1 letterProj_mem_letterPart
     simp [hx_proj, frobGroup_smul_smul, h_fix, h_letter, -map_pow]
