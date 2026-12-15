@@ -534,12 +534,12 @@ private lemma exists_congruence_gaussVal_mul_le {M s₀ : ℕ} (hM : Y.β < M) (
 /-- The system `Y`, for a set `S₀` of places and `g₀ ∈ Gal(Ω/E)`, gives elements `Θ_Q = Y.element Q`
 of the group rings of class groups `Cl_Q` with a norm relation, a character `ϑ = Y.twistChar` and
 `r` integers (`Y.exponents`); `β = v(1(Θ_∅)) + 2 r v(ϑ(g₀) - 1)`, with `v = ellVal`. Suppose
-`ϑ(φ_{P₀}) ≡ ϑ(g₀)` modulo `ℓ ^ M`, `β + 1 < M ≤ N ρ`, and a natural number `s₀ ≥ 1` satisfies
-`2 r #J ≤ s₀` and `s₀ ρ < 1`. Then `v(P(y)) ≤ β + s₀ ρ` at some point `y` whose coordinates have
-valuation at least `ρ`. -/
-theorem exists_point_ellVal_universalChar_le {M s₀ : ℕ} {ρ : ℚ≥0} (hM : Y.β + 1 < M)
+`ϑ(φ_{P₀}) ≡ ϑ(g₀)` modulo `ℓ ^ M`, `ρ ≤ 1`, `2 r #J ≤ s₀` and `β + s₀ ρ < M ≤ N ρ`. Then
+`v(P(y)) ≤ β + s₀ ρ` at some point `y` whose coordinates have valuation at least `ρ`. -/
+theorem exists_point_ellVal_universalChar_le {M s₀ : ℕ} {ρ : ℚ≥0}
+    (hM : Y.β + s₀ * (ρ : ℝ≥0) < M)
     (h_frob : (M : ℝ≥0∞) ≤ ellVal (Y.twistChar (x P₀).1.frob - Y.twistChar g₀ : PadicAlgCl ℓ))
-    (hs₀ : 1 ≤ s₀) (h_card : 2 * Y.exponents.length * #J ≤ s₀) (hρ : s₀ * ρ < 1)
+    (hρ_le : ρ ≤ 1) (h_card : 2 * Y.exponents.length * #J ≤ s₀)
     (h_level : M ≤ N * ρ) :
     ∃ y : J → intQpBar ℓ, (∀ j : J, (ρ : ℝ≥0) ≤ ellVal (y j : PadicAlgCl ℓ)) ∧
       ellVal (MvPolynomial.eval y
@@ -548,7 +548,6 @@ theorem exists_point_ellVal_universalChar_le {M s₀ : ℕ} {ρ : ℚ≥0} (hM :
   -- The point lies on the line on which all variables but the one of `P₀` vanish. There `P` is
   -- congruent to `R₀ R₁` up to a power of `1 + X`, and `v_ρ(R₀ R₁) ≤ β + s₀ ρ < N ρ`.
   classical
-  have hρ_le : ρ ≤ 1 := (le_mul_of_one_le_left zero_le (mod_cast hs₀)).trans hρ.le
   have hMN : M ≤ N := mod_cast h_level.trans (mul_le_of_le_one_right zero_le hρ_le)
   let R₀ : (intQpBar ℓ)[X] := Y.lineEval x P₀ {P₀}
   obtain ⟨j, R₁, h_congr, hR⟩ : ∃ (j : ℕ) (R₁ : (intQpBar ℓ)[X]),
@@ -556,10 +555,7 @@ theorem exists_point_ellVal_universalChar_le {M s₀ : ℕ} {ρ : ℚ≥0} (hM :
       gaussVal ρ (R₀ * R₁) ≤ Y.β + s₀ * (ρ : ℝ≥0) :=
     Y.exists_congruence_gaussVal_mul_le h_tied (le_self_add.trans_lt hM) hMN h_frob h_card ρ
   have hR_lt : gaussVal ρ (R₀ * R₁) < N * (ρ : ℝ≥0) :=
-    calc gaussVal ρ (R₀ * R₁) ≤ Y.β + s₀ * (ρ : ℝ≥0) := hR
-      _ ≤ Y.β + 1 := add_le_add le_rfl (mod_cast hρ.le)
-      _ < M := hM
-      _ ≤ N * (ρ : ℝ≥0) := mod_cast h_level
+    (hR.trans_lt hM).trans_le (mod_cast h_level)
   obtain ⟨y, hy, hP⟩ : ∃ y : intQpBar ℓ, (ρ : ℝ≥0) ≤ ellVal (y : PadicAlgCl ℓ) ∧
       ellVal ((Y.lineEval x P₀ J).eval y).val ≤ gaussVal ρ (R₀ * R₁) :=
     exists_ellVal_eval_le_gaussVal hρ_le h_congr hR_lt
