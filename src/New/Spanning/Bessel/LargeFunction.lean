@@ -372,18 +372,14 @@ private lemma gram_mul_fromCols_eq :
         using hP.gram_eq_zero a b (not_and_or.1 h)
   rw [gram_mul, p.gram_eq]
   simp only [conjTranspose_fromCols_eq_fromRows_conjTranspose, fromRows_mul, mul_fromCols]
-  have h_orth : 𝔰.definiteColsᴴ * 𝔰.J₁ * 𝔰.frameCols = 0 := by
-    rw [Matrix.mul_assoc 𝔰.definiteColsᴴ, mul_inclMatrix, conjTranspose_inclMatrix_mul]
-    ext i b
-    refine Fin.lastCases ?_ (fun c ↦ ?_) b <;>
-      simp [Shape.besselFrame, Shape.J₁, splitGram, middleGram]
+  have h_orth : 𝔰.frameColsᴴ * 𝔰.J₁ * 𝔰.definiteCols = 0 := by
+    rw [Matrix.mul_assoc, J₁_mul_definiteCols]
+    exact inclMatrix_gram_eq_zero (by simp [forall_fin_succ', Shape.besselFrame])
   rw [hP.isometry, hP.orthogonal, hP.vec_orthogonal, h_frame, signMatrix_one]
   refine congrArg₂ fromCols
-    (congrArg₂ fromRows ?_ (orthogonal_symm IsHermitianInvolution.isHermitian.eq h_orth).symm)
-    (congrArg₂ fromRows h_orth.symm rfl)
-  rw [Matrix.mul_assoc 𝔰.definiteColsᴴ, mul_inclMatrix, conjTranspose_inclMatrix_mul]
-  ext i j
-  simp [Shape.J₁, splitGram, middleGram, Matrix.one_apply]
+    (congrArg₂ fromRows ?_ h_orth.symm)
+    (congrArg₂ fromRows (orthogonal_symm IsHermitianInvolution.isHermitian.eq h_orth).symm rfl)
+  rw [Matrix.mul_assoc, J₁_mul_definiteCols, conjTranspose_definiteCols_mul_self]
 
 /-- For a position (`IsPosition`) of `H = U(X₀)` in `U(ε)` given by `v` and `i₀` in which the
 last column of `v` has norm `-1` for `signMatrix ε`, there is an element `x` in `G₁` such that
