@@ -253,13 +253,12 @@ lemma isAdmissibleCombination_weil_of_mem_localLevel {s : n → ℤˣ} (V : Spac
       (g : Matrix n n (𝔸f E)) *ᵥ (x + z) ∈ translations n q d :=
     mulVec_mem_translations hg (add_mem hx (mem_translations_of_mem_stdLattice hd hz))
   -- The coefficients are roots of unity times `(finMultiplier g⁻¹)⁻¹`, a unit away from `q`.
-  have h_coeff : finMultiplier g / (‖finMultiplier g‖ : ℂ) ^ 2 = (finMultiplier g⁻¹)⁻¹ := by
-    rw [finMultiplier_inv, ← Complex.mul_conj', div_mul_cancel_left₀ (finMultiplier_ne_zero g)]
   have h_int :
       ((1 : ℕ) : ℂ) * (finMultiplier g / (‖finMultiplier g‖ : ℂ) ^ 2) ∈ integralAway q := by
     intro l _ hl ι
-    rw [Nat.cast_one, one_mul, h_coeff, map_inv₀, norm_inv, Parameters.norm_finMultiplier_eq_one
-      (localLevel_le_integralAbove_of_coprime hl (inv_mem hg)), inv_one]
+    rw [Nat.cast_one, one_mul, finMultiplier_div_norm_sq, map_inv₀, norm_inv,
+      Parameters.norm_finMultiplier_eq_one (localLevel_le_integralAbove_of_coprime hl (inv_mem hg)),
+      inv_one]
   -- If `q = 1` then `g` is integral at all places, so its multiplier is `1`.
   have h_size (h_p : p) (σ : ℂ ≃+* ℂ) : ‖σ (finMultiplier g)‖ ≤ 1 := by
     have hg_int : g ∈ stdLevel E n :=
