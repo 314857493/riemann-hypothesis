@@ -291,8 +291,7 @@ theorem norm_schurJet_jetSeries_le_of_charges
     ((stdSpace (E P s) n).hom (stdSpace (E P s) n')).jetSeries (c * P.jetScale s) f
   obtain ⟨y, h_le_minorProd⟩ :=
     exists_norm_schurJet_le_norm_jet_minorProd hκ (F.map ιₚ) i' i
-  rw [show ιₚ (schurJet κ F i' i) = schurJet κ (F.map ιₚ) i' i by
-    simp [schurJet, map_jetPairing, map_schur hκ]]
+  rw [map_schurJet hκ]
   exact h_le_minorProd.trans (P.norm_jet_minorProd_le_of_charges s hp_nonsplit hϖ h_form
     erasedPlaces chargeExp (fun e he τ h b _ _ ↦ h_charge e he τ h b) i' y)
 

@@ -235,16 +235,6 @@ private lemma of_sum_mul_mul_eq_transpose_mul_transpose {R : Type*} [CommSemirin
   ext b c
   simp only [of_apply, Matrix.mul_apply, transpose_apply, Finset.mul_sum, mul_comm]
 
-/-- When the diagram fits both ranks, applying a ring homomorphism to a Schur jet entry
-amounts to applying it to the coefficients of the power series. -/
-lemma map_schurJet {E n n' : Type} [Field E] [NumberField E] [Fintype n] [Fintype n']
-    {κ : InfinitePlace E → ℕ → ℕ} (hκ : FitsRanks (fun _ ↦ n) (fun _ ↦ n') κ) {R S : Type}
-    [CommRing R] [CommRing S] (i' : WeylIndex n' κ) (i : WeylIndex n κ) (φ : R →+* S)
-    (F : MvPowerSeries (InfinitePlace E × n' × n) R) :
-    φ (schurJet κ F i' i) = schurJet κ (F.map φ) i' i := by
-  classical
-  simp [schurJet, map_jetPairing, map_schur hκ]
-
 /-- When the diagram fits both ranks, evaluating `schurCoeffPoly A ξ` at z gives Aᵀ S_κ(z) ξ,
 where z_τ has entries z(τ, b, c). -/
 lemma eval_schurCoeffPoly {E n n' : Type} [Field E] [NumberField E] [Fintype n] [Fintype n']
