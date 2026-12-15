@@ -405,8 +405,13 @@ lemma lineShift_mem {a : Matrix Unit p (𝔸 E)} (ha : a ∈ ratMatrices E Unit 
 private noncomputable abbrev lineShiftTerm (a : Matrix Unit p (𝔸 E)) : Matrix n n (𝔸 E) :=
   A.lAdelic * a * (B.lCoord * A.iCoord) - A.iAdelic * B.kAdelic * aᴴ * A.kCoord
 
-/-- The adelic matrix of the shift n₊(a) is `1` plus the term `lineShiftTerm`. -/
-private lemma adeleMatrix_lineShift (a : Matrix Unit p (𝔸 E)) :
+/-- The shift `n₊(a)` is `z(M)` for the splitting `A.symm.comp B`, with `M` the block matrix that
+has `a` in its corner. The frame `F` of that splitting is formed by `u' = A.lAdelic` and the image
+`k = A.iAdelic * B.kAdelic` of the frame of `B`, and its coordinate map `L` has the rows `A.kCoord`
+and `B.lCoord * A.iCoord`. Multiplying out `z(M) = 1 + F(M - M*)L`, the block `a` gives
+`A.lAdelic * a * (B.lCoord * A.iCoord)` and `-aᴴ` gives
+`-(A.iAdelic * B.kAdelic * aᴴ * A.kCoord)`. -/
+lemma adeleMatrix_lineShift (a : Matrix Unit p (𝔸 E)) :
     (A.lineShift B a).adeleMatrix =
       1 + (A.lAdelic * a * (B.lCoord * A.iCoord) - A.iAdelic * B.kAdelic * aᴴ * A.kCoord) := by
   rw [lineShift, adeleMatrix_radicalCenter, comp_kAdelic, comp_lCoord, symm_kAdelic,

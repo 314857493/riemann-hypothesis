@@ -679,10 +679,8 @@ lemma linearCombination_rootProd_mul_apply_conj (hl : l.Injective)
       ∑ w : {w : Perm n // ε ∘ w = ε}, torusEval (x ∘ w.val) p := by
   simp_rw [torusEval_comp_perm, ← map_sum]
   refine hXY.linearCombination_apply_conj (fun x ↦ ?_) y x
-  have denominator_comp (w : {w : Perm n // ε ∘ w = ε}) :
-      torusEval (x ∘ w.val) (alternant ε (l.lowerCount Eq)) =
-        w.val.sign * torusEval x (alternant ε (l.lowerCount Eq)) :=
-    (torusEval_comp_eq_mul_iff _).2 (isWeylAntisymm_alternant _ w.property) x
+  have denominator_comp (w : {w : Perm n // ε ∘ w = ε}) :=
+    torusEval_alternant_comp (ν := l.lowerCount Eq) w.val w.property x
   simp [weyl_denominator hl, ← torusEval_comp_perm, ← mul_assoc, ← cast_mul, denominator_comp,
     mul_sum]
 
