@@ -205,22 +205,12 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [MeasureSpace G] {e : G → 
 /-- The function `e` is a continuous integrable idempotent kernel on the group `G`: `e g⁻¹` is the
 conjugate of `e g`, `e 1 ≠ 0`, and `∫ e z * e (x⁻¹ z⁻¹ y) dz = e x⁻¹ * e y / e 1`, the integral
 being against `volume` on `G`. -/
-structure IsIdempotentKernel (e : G → ℂ) where
-  /-- `e` is continuous. -/
-  continuous : Continuous e
-  /-- `e` is integrable. -/
-  integrable : Integrable e
-  /-- The value of `e` at `g⁻¹` is the complex conjugate of its value at `g`. -/
-  apply_inv (g : G) : e g⁻¹ = conj (e g)
-  /-- `e` does not vanish at the identity. -/
-  apply_one_ne_zero : e 1 ≠ 0
-  /-- With `δ_x` the point mass at `x`, the convolution `e * δ_x * e` is `e x⁻¹ / e 1` times `e`. -/
-  convolution_eq (x y : G) : ∫ z : G, e z * e ((z * x)⁻¹ * y) = e x⁻¹ / e 1 * e y
+abbrev IsIdempotentKernel (e : G → ℂ) := TauCeti.IsIdempotentKernel e volume
 
-/-- The idempotent-kernel identities for `volume`, in the measure-parametrized form. -/
-lemma IsIdempotentKernel.toTauCeti (he : IsIdempotentKernel e) :
-    TauCeti.IsIdempotentKernel e volume :=
-  ⟨he.continuous, he.integrable, he.apply_inv, he.apply_one_ne_zero, he.convolution_eq⟩
+/-- Compressing the point mass at `x` by the idempotent kernel rescales the kernel. -/
+lemma IsIdempotentKernel.convolution_eq (he : IsIdempotentKernel e) (x y : G) :
+    ∫ z : G, e z * e ((z * x)⁻¹ * y) = e x⁻¹ / e 1 * e y :=
+  he.integral_mul_mul_inv_mul x y
 
 /-- Let `e : G → ℂ` be an idempotent kernel on the group `G` (`IsIdempotentKernel`): it is
 continuous and integrable for `volume`, `e g⁻¹` is the conjugate of `e g`, `e 1 ≠ 0`, and
@@ -228,6 +218,6 @@ continuous and integrable for `volume`, `e g⁻¹` is the conjugate of `e g`, `e
 `∫ e z * e (z⁻¹ * y) dz = e y`, that is `e * e = e`; this is the defining identity at `x = 1`. -/
 lemma IsIdempotentKernel.convolution_self (h : IsIdempotentKernel e) (y : G) :
     ∫ z : G, e z * e (z⁻¹ * y) = e y :=
-  h.toTauCeti.integral_mul_inv_mul y
+  h.integral_mul_inv_mul y
 
 end New

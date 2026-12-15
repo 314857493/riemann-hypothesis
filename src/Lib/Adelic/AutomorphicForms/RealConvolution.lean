@@ -116,6 +116,11 @@ structure IsCuspKernel (B : ℕ) (e : GInf E s → ℂ) extends IsIdempotentKern
   decay : ∃ C : ℝ, ∀ x : GInf E s,
     ‖e x‖ * (∏ w : NumberField.InfinitePlace E, ‖(x w).val.val‖) ^ B ≤ C
 
+/-- A cusp kernel reproduces itself under convolution. -/
+theorem IsCuspKernel.convolution_self {B : ℕ} {e : GInf E s → ℂ}
+    (he : IsCuspKernel B e) (y : GInf E s) : ∫ z : GInf E s, e z * e (z⁻¹ * y) = e y :=
+  IsIdempotentKernel.convolution_self he.toIsIdempotentKernel y
+
 /-- The complex conjugate of a cusp kernel of order `B` is a cusp kernel of order `B`. -/
 theorem IsCuspKernel.star {B : ℕ} {e : GInf E s → ℂ} (he : IsCuspKernel B e) :
     IsCuspKernel B (star e) where
@@ -123,8 +128,8 @@ theorem IsCuspKernel.star {B : ℕ} {e : GInf E s → ℂ} (he : IsCuspKernel B 
   integrable := (starL' ℝ).integrable_comp_iff.2 he.integrable
   apply_inv g := by simp [he.apply_inv]
   apply_one_ne_zero := by simpa using he.apply_one_ne_zero
-  convolution_eq x y := by
-    simpa [← integral_conj] using congrArg (starRingEnd ℂ) (he.convolution_eq x y)
+  integral_mul_mul_inv_mul x y := by
+    simpa [← integral_conj] using congrArg (starRingEnd ℂ) (he.integral_mul_mul_inv_mul x y)
   integrable_moment := by simpa using he.integrable_moment
   exists_bump := he.exists_bump.elim fun α hα ↦
     -- Conjugate the equation `α ∗ e = e`.
@@ -147,8 +152,9 @@ theorem isIdempotentKernel_typeKernel [Nonempty n] {l : NumberField.InfinitePlac
       integrable := .fintype_prod fun w ↦ (h_loc w).integrable
       apply_inv := by simp [typeKernel, ← (h_loc _).apply_inv]
       apply_one_ne_zero := by simp [typeKernel, (h_loc _).apply_one_ne_zero, prod_eq_zero_iff]
-      convolution_eq := by simp [typeKernel, mul_assoc, ← prod_mul_distrib, ← prod_div_distrib,
-        ← integral_fintype_prod_volume_eq_prod, ← (h_loc _).convolution_eq] }
+      integral_mul_mul_inv_mul := by
+        simp [typeKernel, mul_assoc, ← prod_mul_distrib, ← prod_div_distrib,
+          ← integral_fintype_prod_volume_eq_prod, ← (h_loc _).convolution_eq] }
 
 /-- Let E be a CM field, n nonempty and s a family of signs. Suppose every l_w = 2λ_w is a
 Harish-Chandra parameter whose entries λ_i, λ_j of different signs s are at least 500|n|³ + B apart.
@@ -532,7 +538,8 @@ theorem IsForm.realConv_translate (he : IsCuspKernel B e) (h : V.IsForm e F) (x 
   calc
     _ = realConv e (fun g' : G E s ↦ realConv e F (g' * (x, 1))) g := by rw [h_fix, realConv]
     _ = conj (e x) / e 1 * F g := by
-      rw [he.toIsIdempotentKernel.realConv_translate_realConv h.isBoundedMeasurable x g, h_fix]
+      rw [IsIdempotentKernel.realConv_translate_realConv he.toIsIdempotentKernel
+        h.isBoundedMeasurable x g, h_fix]
 
 /-- For a cusp kernel `e`, forms `F`, `F'` of type `e` and a real point `x`, the Petersson product
 of `F` with the translate `F' (· * (x, 1))` is `conj (e x) / e 1` times the product of `F` and
