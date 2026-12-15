@@ -544,6 +544,16 @@ lemma finrank_wittFq {f : ℕ+} : Module.finrank ℤ_[p] (WittFq f) = f :=
 /-- Scalar action of the unit `zTauUnit` agrees with scalar action by `zTau`. -/
 lemma zTauUnit_smul : k.zTauUnit • x = k.zTau • x := (rfl)
 
+/-- Scalar multiplication by `k.zTau` on `L.Ambient` is left inverse to `k.zTauUnit⁻¹ • ·`, because
+`k.zTauUnit` is `k.zTau` viewed as a unit of `W(C^♭)`. -/
+lemma zTau_smul_zTauUnit_inv_smul : k.zTau • k.zTauUnit⁻¹ • x = x :=
+  smul_inv_smul k.zTauUnit x
+
+/-- Scalar multiplication by `k.zTauUnit⁻¹` on `L.Ambient` is left inverse to `k.zTau • ·`,
+because `k.zTauUnit` is `k.zTau` viewed as a unit of `W(C^♭)`. -/
+lemma zTauUnit_inv_smul_zTau_smul : k.zTauUnit⁻¹ • k.zTau • x = x :=
+  inv_smul_smul k.zTauUnit x
+
 /-- Scalar action by `frobEUnit a` coincides with action by `(k.frobE a).val`. -/
 @[simp]
 lemma frobEUnit_smul : k.frobEUnit a • x = (k.frobE a).val • x := (rfl)
