@@ -171,14 +171,17 @@ variable (hP : IsPosition ε η d v i₀)
 
 include hP
 
+private lemma toUnitaryPosition : TauCeti.IsUnitaryPosition (signMatrix ε) (signMatrix η) d v i₀ :=
+  ⟨hP.card_eq, hP.independent, hP.gram_eq_zero, hP.gram_last_eq_sign,
+    hP.isometry, hP.orthogonal⟩
+
 /-- In a position, the adjoint `i₀†` of the isometry `i₀` satisfies `i₀† i₀ = 1`. -/
 lemma formAdjoint_mul_self : formAdjoint ε η i₀ * i₀ = 1 := by
-  simpa [formAdjoint, Matrix.mul_assoc, signMatrix_mul_self] using
-    congrArg (signMatrix η * ·) hP.isometry
+  rw [← formAdjoint_signMatrix, hP.toUnitaryPosition.formAdjoint_mul_self (signMatrix_det_isUnit η)]
 
 /-- In a position, the adjoint `i₀†` of `i₀` kills the columns of `v`: `i₀† v = 0`. -/
 lemma formAdjoint_mul_vec : formAdjoint ε η i₀ * v = 0 := by
-  simpa [formAdjoint, Matrix.mul_assoc] using congrArg (signMatrix η * ·) hP.orthogonal
+  rw [← formAdjoint_signMatrix, hP.toUnitaryPosition.formAdjoint_mul_eq_zero]
 
 /-- In a position, the columns of `v` are orthogonal to the image of `i₀` for the form `ε`:
 `vᴴ * signMatrix ε * i₀ = 0`. -/
@@ -189,10 +192,6 @@ lemma vec_orthogonal : vᴴ * signMatrix ε * i₀ = 0 :=
 for the form `ε`. -/
 lemma initCols_orthogonal : (initCols v)ᴴ * signMatrix ε * i₀ = 0 :=
   show (vᴴ * signMatrix ε * i₀).submatrix Fin.castSucc id = 0 by simp [hP.vec_orthogonal]
-
-private lemma toUnitaryPosition : TauCeti.IsUnitaryPosition (signMatrix ε) (signMatrix η) d v i₀ :=
-  ⟨hP.card_eq, hP.independent, hP.gram_eq_zero, hP.gram_last_eq_sign,
-    hP.isometry, hP.orthogonal⟩
 
 /-- Let `(v, i₀)` be a position (`IsPosition`): the columns `v₁, …, v_{j₀}` of `v`, where
 `j₀ = d + 1`, are independent, and `i₀` is an isometry into their orthogonal complement for the
