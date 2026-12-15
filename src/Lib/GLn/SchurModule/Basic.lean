@@ -700,7 +700,8 @@ lemma diagramWeight_apply (τ : Φ) (i : ℕ) : diagramWeight N κ (τ, i) = (Io
 lemma diagramWeight_add : diagramWeight N (κ + κ') = diagramWeight N κ + diagramWeight N κ' := by
   simp [diagramWeight, smul_sum, sum_add_distrib]
 
-/-- A ring homomorphism `φ` maps the minor polynomial `minor R I` to `minor S I`. -/
+/-- `MvPolynomial.map φ` commutes with determinants and fixes the variables, so it sends the
+minor `minor R I`, a determinant of variables, to `minor S I`. -/
 @[simp]
 lemma map_minor {h : ℕ} (I : Fin h → m) :
     MvPolynomial.map φ (minor R I) = minor S I := by
@@ -709,8 +710,8 @@ lemma map_minor {h : ℕ} (I : Fin h → m) :
   ext a b
   simp
 
-/-- A ring homomorphism `φ` maps the tableau polynomial `tableauPoly R e T` to
-`tableauPoly S e T`. -/
+/-- The tableau polynomial is a product of minors, so by `map_minor`, `MvPolynomial.map φ` sends
+`tableauPoly R e T` to `tableauPoly S e T`. -/
 @[simp]
 lemma map_tableauPoly {σ' : Type} {N' : ℕ} {k : ℕ → ℕ} (e : σ' → m) (T : Tableau σ' N' k) :
     MvPolynomial.map φ (tableauPoly R e T) = tableauPoly S e T := by
