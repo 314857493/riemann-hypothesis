@@ -173,7 +173,8 @@ lemma torsionBy_eq_top_of_length_lt_addVal (hX : ∀ z : X, ∃ d : O, d ≠ 0 �
   exact h.not_ge ((length_quot_span_eq_addVal (a := a)).symm.trans_le (length_le_of_injective f hf))
 
 /-- Let `X` be a torsion module over a discrete valuation ring. If the length of its `a`-torsion
-is less than the valuation of `a`, then `X` has the same length as its `a`-torsion. -/
+is less than the valuation of `a`, then `a` kills all of `X`, so `X` has the same length as its
+`a`-torsion. -/
 lemma length_eq_length_torsionBy_of_lt_addVal (hX : ∀ z : X, ∃ d : O, d ≠ 0 ∧ d • z = 0)
     (h : length O (torsionBy O X a) < addVal O a) :
     length O X = length O (torsionBy O X a) := by
