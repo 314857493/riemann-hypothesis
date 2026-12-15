@@ -354,7 +354,7 @@ private lemma eventually_span_coordSection_of_dominant {k ι : Type} [CommRing k
     exact ⟨1, by simp [x, h_zero]⟩
   -- Otherwise `x j` is a unit, so `ξ` lies in the chart `j` as well.
   have hj : LandsIn ξ (L.opens j) :=
-    ((hL.isLinearSystem.isHomogeneousCoords_transition hi).landsIn_iff_isUnit j).mpr hx_unit
+    (hL.isLinearSystem.landsIn_iff_isUnit_transition hi j).mpr hx_unit
   exact exists_mul_pow_mem_formSpan_of_isSection hL ht rfl hi hj
 
 /-- Pulling back a quasi-compact scheme-theoretically dominant point `ζ : Spec K ⟶ A.left` along a

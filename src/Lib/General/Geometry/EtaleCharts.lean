@@ -369,9 +369,7 @@ lemma mem_offDiagonal_of_ne [IsSeparatedFunctor X] (hA : IsField A) {x y : X.obj
   let : Field A := hA.toField
   have hJ_top : J = ⊤ := J.eq_bot_or_top.resolve_left fun hJ_bot ↦
     hxy (by simpa [hJ_bot] using (hJ A (𝟙 A)).2)
-  intro K φ hK h_eq
-  have : Nontrivial K := hK.nontrivial
-  simpa [hJ_top, ker_ne_top] using (hJ K φ).1 h_eq
+  exact fun K φ hK ↦ (hJ K φ).not.mpr ((eq_top_iff_forall_isField J).mp hJ_top K φ hK)
 
 /-- Let `Θ : C ⥤ CommAlg k` and `T ⊆ Θ ⋙ X` be such that each field point of `X` lies in an open
 `O` whose restriction along `Θ` is contained in `T`. Then `T` is locally everything: for `y` in

@@ -219,6 +219,14 @@ lemma _root_.New.ProjSpace.isLinearSystem_hyperplaneBundle :
     rw [eq_mul_inverse_iff_mul_eq _ _ _ h_unit, mul_comm]
     exact coordRatio_mul i j k t (le_inf ht ((landsIn_chart_iff_isUnit ht).2 h_unit))
 
+/-- For a point `t` in the `i`-th chart of a linear system `L`, the values `L.transition i j A t`
+are homogeneous coordinates of `t` (`isHomogeneousCoords_transition`), so `t` lies in the `j`-th
+chart exactly when the `j`-th value is a unit. -/
+lemma IsLinearSystem.landsIn_iff_isUnit_transition (hL : L.IsLinearSystem) {A : CommRingCat}
+    {i : ι} {t : Spec A ⟶ X} (ht : LandsIn t (L.opens i)) (j : ι) :
+    LandsIn t (L.opens j) ↔ IsUnit (L.transition i j A t) :=
+  (hL.isHomogeneousCoords_transition ht).landsIn_iff_isUnit j
+
 /-- Two linear systems L, M on X with one index set are equal if g^M_jk = g^M_ji · g^L_ik for all k
 at every point landing in U_i of L and in U_j of M. -/
 lemma IsLinearSystem.ext_of_transition_eq_mul (hL : L.IsLinearSystem) (hM : M.IsLinearSystem)
@@ -233,9 +241,9 @@ lemma IsLinearSystem.ext_of_transition_eq_mul (hL : L.IsLinearSystem) (hM : M.Is
   have hU : M.opens = L.opens := by
     refine le_antisymm (fun i ↦ le_of_cover L.isOpenCover fun j A t hLt hMt ↦ ?_)
       fun i ↦ le_of_cover M.isOpenCover fun j A t hMt hLt ↦ ?_
-    · exact ((hL.isHomogeneousCoords_transition hLt).landsIn_iff_isUnit i).2
+    · exact (hL.landsIn_iff_isUnit_transition hLt i).2
         (.of_mul_eq_one_right _ (h_one j i hLt hMt))
-    · exact ((hM.isHomogeneousCoords_transition hMt).landsIn_iff_isUnit i).2
+    · exact (hM.landsIn_iff_isUnit_transition hMt i).2
         (.of_mul_eq_one _ (h_one i j hLt hMt))
   refine LineBundle.ext hU ?_
   funext i k A t
