@@ -109,7 +109,8 @@ lemma measurable_weightedSquareSum (hk : F.IsPairingKernel j k d) :
     simp only [weightedSquareSum.eq_1 _ _ _ l, hl, ite_false]
     fun_prop
 
-/-- Independent left translations by `unipotentBelow l` preserve the correlation modulus. -/
+/-- Independent left translations by `unipotentBelow l` preserve the modulus of the correlation
+above floor `l` because they multiply it by a character value of modulus one. -/
 lemma enorm_equivariance (hk : F.IsPairingKernel j k d) {u v : T.G}
     (hu : u ∈ unipotentBelow l) (hv : v ∈ unipotentBelow l) (g y : T.G) :
     ‖F.partialCorrelation (l + 1) k (u * g) (v * y)‖ₑ = ‖F.partialCorrelation (l + 1) k g y‖ₑ := by
@@ -123,14 +124,13 @@ lemma fixesLeft_weightedSquare_and_eq_zero (hk : F.IsPairingKernel j k d) :
     (partialUnitriangularGroup (j + 1)).FixesLeft (F.weightedSquare j k x) ∧
     ∀ g : T.G, ¬F.IsNear (j + 1) g → F.weightedSquare j k x g = 0 := by
   refine ⟨fun s hs g ↦ ?_, fun g hg ↦ ?_⟩
-  · -- In `s = γ ν`, both factors preserve the weight and correlation modulus.
+  · -- Write `s = γ ν`: weight and kernel are invariant under `γ`; `ν` fixes the weight and
+    -- multiplies the kernel by a character value, of modulus one.
     have hs_low := partialUnitriangularGroup_anti j.le_succ hs
     obtain ⟨γ, hγ, ν, hν, rfl⟩ := exists_floorGroup_mul_unipotentBelow hs_low
     have hγ_up := (mul_mem_cancel_right (unipotentBelow_le_partialUnitriangularGroup hν)).1 hs
-    simp only [weightedSquare]
-    rw [show F.depthWeight j (γ * ν * g) x = F.depthWeight j g x by simp [hs_low]]
-    simp [mul_assoc, hk.partialCorrelation_mul_left j.le_succ ⟨hγ_up, hγ⟩,
-      hk.enorm_equivariance hν hν]
+    simp [weightedSquare, ↓ depthWeight_mul_left hs_low, mul_assoc,
+      hk.partialCorrelation_mul_left j.le_succ ⟨hγ_up, hγ⟩, hk.enorm_equivariance hν hν]
   · simp [not_imp_comm.1 hk.isNear_of_partialCorrelation_ne_zero hg]
 
 /-- Let `k` be a pairing kernel at floor `j`: it obeys the rules of a correlation ⟪W g, W (d y)⟫,
