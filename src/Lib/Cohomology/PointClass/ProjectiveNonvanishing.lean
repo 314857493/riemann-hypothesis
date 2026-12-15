@@ -865,12 +865,10 @@ private lemma eq_zero_of_cup_eq_zero_of_isTodaCancellation {B K : AbFunctor Padi
   have h_zero :
       pullbackAlong (Φ.map j) (TotalH.comp (TotalH.map Φ unitsExtClass.toTotalH) m) = 0 :=
     calc
-      _ = TotalH.comp (TotalH.map Φ (pullbackAlong j unitsExtClass.toTotalH)) m := by
-        rw [TotalH.map_comp_assoc, map_homClass]
-      _ = TotalH.comp (TotalH.map Φ (pullbackAlong j' η.toTotalH)) m := by
-        rw [Abelian.Ext.toTotalH, Abelian.Ext.toTotalH, pullbackAlong_of, pullbackAlong_of, h_pull]
       _ = pullbackAlong (Φ.map j') (TotalH.comp (TotalH.map Φ η.toTotalH) m) := by
-        rw [TotalH.map_comp_assoc, map_homClass]
+        apply TotalH.comp_assoc_of_sq
+        rw [← map_pullbackAlong, ← map_pullbackAlong, Abelian.Ext.toTotalH, Abelian.Ext.toTotalH,
+          pullbackAlong_of, pullbackAlong_of, h_pull]
       _ = pullbackAlong (Φ.map j') (cup mult x η (add_comm 2 n)).toTotalH :=
         congrArg _ ((comp_assoc_of_eq rfl _).trans (cup_of ..))
       _ = 0 := by
