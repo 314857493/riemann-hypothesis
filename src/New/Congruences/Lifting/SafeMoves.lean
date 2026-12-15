@@ -186,8 +186,8 @@ lemma SidePairing.isSafe_of_orders {wOrders yOrders : ℕ → ℤ → ℤ}
       h_pos
   have τξ_int : tau ^ 1 • ξ ∈ (tateLattice O).ainfLattice :=
     (tateLattice O).tau_pow_smul_mem_ainfLattice_of_eq_chi_pow_smul 1 ξ_std (by simp)
-  obtain ⟨⟨-, w_mem_letter⟩, -⟩ := w_exp
-  have w_letter : S.letterProj i w = w := mem_letterPart_iff_letterProj.1 w_mem_letter
+  have w_letter : S.letterProj i w = w :=
+    mem_letterPart_iff_letterProj.1 (withOrders_le_letterPart w_exp)
   have h_ξ : DiagTensor.map (mkQ (Ideal.span {(p : ℤ_[p]) ^ P.exponent}) ∘ₗ P.toZp) ξ =
       p ^ κ • P.wittPairing w y := by
     simp [ξ, wy, w_letter, wittPairing_constantAt_one (P := P) i,
@@ -242,9 +242,8 @@ end SafeOrders
 
 /-- Every point in `S.pointsOver c i e o o'` lies in `S.extensionLattice.letterPart i`. -/
 lemma mem_letterPart_of_mem_pointsOver (hx : x ∈ S.pointsOver c i e o o') :
-    x ∈ S.extensionLattice.letterPart i := by
-  obtain ⟨-, -, ⟨⟨-, x_letter⟩, -⟩, -⟩ := hx
-  exact x_letter
+    x ∈ S.extensionLattice.letterPart i :=
+  withOrders_le_letterPart hx.2.2.1
 
 open scoped Classical in
 /-- If `l i` is the distance back from each letter `i` to the nearest cut strictly before it, then
