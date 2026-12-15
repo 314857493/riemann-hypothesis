@@ -512,7 +512,9 @@ lemma GaloisRep.Attached.local_global_of_eigencharacter_of_pos
     exists_step_lift_index_lt (fun h ↦ hf_iwahori.eq_of_localArtin_eq hA h) hA hAu hχ₀ hχD hμw
       hμχ hs_frob hx_artin hk_pos
   simp_rw [← hξy] at hξ_antitone ⊢
-  obtain ⟨hfin, hjump, hpoly⟩ :=
+  obtain ⟨hfin, hjump, hpoly⟩ :
+      IsFiniteTypeAt r' A ∧ HasJumpsAt r' A (jumps κ.baseChange (card n)) ∧
+        PolyKillsAt r' A s'.val (∏ i : Fin (card n), (X - C (ιℓ (ξ i (localNorm E u y))))) :=
     ih _ (hlt.trans_eq hidx) hf'_iwahori he' hr' hAu s' y k' hs'_frob hy_artin hk'_pos
       hξ_antitone rfl
   exact ⟨h_down.isFiniteTypeAt hfin, h_down.hasJumpsAt _ hjump,
