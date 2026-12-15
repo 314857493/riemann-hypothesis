@@ -128,8 +128,8 @@ lemma exists_isReductionMod_wittOfMaxIdeal {p : ℕ} [ThePrime p] :
   let c : wittOfMaxIdeal →ₗ[Ainf] MaxIdealFlat := (Algebra.linearMap Ainf OFlat).restrict
     (q := (IsLocalRing.maximalIdeal OFlat).restrictScalars Ainf) fun _ hx ↦
       mem_wittOfMaxIdeal.mp hx 0
-  obtain ⟨(h_mod : IsReductionMod p (constantCoeff : Ainf →+* OFlat)), -⟩ :=
-    isReductionMod_constantCoeff_and_isCompleteTorsionFree OFlat OFlat
+  have h_mod : IsReductionMod p (constantCoeff : Ainf →+* OFlat) :=
+    isReductionMod_constantCoeff OFlat OFlat
   refine ⟨c, ?_, ?_⟩
   · -- Onto: `y ∈ 𝔪` is the zeroth coordinate of its Teichmüller lift `[y] ∈ W(𝔪)`.
     exact fun y ↦ ⟨⟨teichmuller p (y : OFlat), teichmuller_mem_wittOfMaxIdeal y.prop⟩, rfl⟩
@@ -187,9 +187,9 @@ private lemma exists_isReductionMod_tensor_wittOfMaxIdeal {p : ℕ} [ThePrime p]
         (red b').comp ((tensorWittOfMaxIdeal p S).map f).hom.toAddMonoidHom =
           ((almostCoeff (OFlat ⊗[Ainf] S)).map f).hom.toAddMonoidHom.comp (red b)) ∧
       ∀ (b : CommAlg OFlat) [PerfectRing b p], IsReductionMod p (red b) := by
-  obtain ⟨(h_modW : IsReductionMod p (constantCoeff : Ainf →+* OFlat)),
-    (h_witt : IsCompleteTorsionFree Ainf), -⟩ :=
-      isReductionMod_constantCoeff_and_isCompleteTorsionFree OFlat OFlat
+  have h_modW : IsReductionMod p (constantCoeff : Ainf →+* OFlat) :=
+    isReductionMod_constantCoeff OFlat OFlat
+  have h_witt : IsCompleteTorsionFree Ainf := isCompleteTorsionFree_wittVector OFlat OFlat
   obtain ⟨c, hc⟩ : ∃ c : wittOfMaxIdeal →ₗ[Ainf] MaxIdealFlat, IsReductionMod p c :=
     exists_isReductionMod_wittOfMaxIdeal
   -- `red b` takes zeroth coordinates, applies `c`, then rearranges the factors.
@@ -225,7 +225,7 @@ private lemma exists_isReductionMod_tensor_wittOfMaxIdeal {p : ℕ} [ThePrime p]
       (rearrange b).bijective.comp
         ((hc.lTensor _).bijective_rTensor _ (by simp [natCast_eq_zero_of_algebra_oFlat]))
     have h_mod : IsReductionMod p ((wittConstCoeff b).lTensor (S ⊗[Ainf] wittOfMaxIdeal)) :=
-      (isReductionMod_constantCoeff_and_isCompleteTorsionFree OFlat b).left.lTensor _
+      (isReductionMod_constantCoeff OFlat b).lTensor _
     exact ⟨h_bij.surjective.comp h_mod.left,
       fun x ↦ (map_eq_zero_iff _ h_bij.injective).trans (h_mod.right x)⟩
   exact ⟨isSMulRegular_tensor_of_flat_mod c h_modW hc
