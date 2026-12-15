@@ -1,6 +1,5 @@
 module
 
-import TauCeti.Analysis.Matrix.GramFactorization
 import TauCeti.Analysis.Matrix.OstrowskiTaussky
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
@@ -287,15 +286,13 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 theorem New.fischer_det_inequality {m : Type*} [Fintype m] [DecidableEq m]
     {z : Matrix (m ⊕ n) (m ⊕ n) ℂ} (hz : z.PosSemidef) :
     ‖z.det‖ ≤ ‖z.toBlocks₁₁.det‖ * ‖z.toBlocks₂₂.det‖ := by
-  -- Write `z = (A B; Bᴴ D)` and put `Θ = (A 2B; 0 D)`, so that `Θ + Θᴴ = z + z`. The
-  -- Ostrowski–Taussky inequality bounds `‖det (z + z)‖` by `2 ^ card * ‖det A‖ * ‖det D‖`, and
-  -- the factor `2 ^ card` cancels against `det (z + z) = 2 ^ card * det z`.
+  -- Write `z = (A B; Bᴴ D)` and put `Θ = (A 2B; 0 D)`, so that `2 • z = Θ + Θᴴ`, and apply
+  -- the Ostrowski–Taussky inequality `‖det z‖ ≤ ‖det Θ‖ = ‖det A‖ · ‖det D‖`.
   let Θ := fromBlocks z.toBlocks₁₁ (z.toBlocks₁₂ + z.toBlocks₁₂) 0 z.toBlocks₂₂
-  have hΘ_add : Θ + Θᴴ = z + z := by
-    ext (i | i) (j | j) <;> simp [Θ, hz.1.apply, toBlocks₁₁, toBlocks₁₂, toBlocks₂₂]
-  have h_bound : ‖(z + z).det‖ ≤ 2 ^ Fintype.card (m ⊕ n) * ‖Θ.det‖ :=
-    (hz.add hz).norm_det_le_two_pow_mul (by simp [hΘ_add, PosSemidef.zero])
-  simpa [← two_smul ℂ z, Θ] using h_bound
+  have hΘ_add : (2 : ℂ) • z = Θ + Θᴴ := by
+    ext (i | i) (j | j) <;>
+      simp [Θ, two_mul, hz.1.apply, toBlocks₁₁, toBlocks₁₂, toBlocks₂₂]
+  simpa [Θ] using hz.norm_det_le_norm_det_of_two_smul_eq hΘ_add
 
 /-- **Fischer's inequality.** Let `z` be positive semidefinite and let the index set `r` be the
 disjoint union of `p` and `q`. Then the principal minor of `z` on `r` has norm at most the product
