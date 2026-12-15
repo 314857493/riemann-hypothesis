@@ -4,6 +4,7 @@ import Mathlib.NumberTheory.ArithmeticFunction.Carmichael
 import Mathlib.NumberTheory.LSeries.PrimesInAP
 import Mathlib.NumberTheory.SumTwoSquares
 import TauCeti.Data.ZMod.IntUnitsPower
+import TauCeti.FieldTheory.Galois.SquareRoot.Basic
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Splitting
 public import Lib.ClassField.Grunwald
 import Lib.Adelic.Reduction.FirstMinimumShortBases
@@ -176,11 +177,6 @@ lemma exists_norm_uniformiser (E : Type*) [Field E] [NumberField E] [IsCMField E
         multiplicity_eq_of_dvd_of_not_dvd (k := 1), NeZero.ne]
     exact (valuation_of_algebraMap ..).trans (by simp [hCP, hq_val])
 
-/-- If `c ^ 2` lies in `E`, then every `g ∈ Gal(Ω/E)` sends `c` to `c` or to `-c`. -/
-lemma apply_sqrt_eq_or_eq_neg {E : Type*} [Field E] [EmbeddedNumberField E] (g : Gal(Ω/E)) {c : Ω}
-    {x : E} (hc : c ^ 2 = algebraMap E Ω x) : g c = c ∨ g c = -c :=
-  eq_or_eq_neg_of_sq_eq_sq _ _ (by simp [← map_pow, hc])
-
 /-! ### Kummer sign homomorphism and quadratic character -/
 
 section KummerSign
@@ -193,7 +189,7 @@ private lemma sqrtSign_spec (hc : c ^ 2 = algebraMap E Ω x) (g : Gal(Ω/E)) :
     (((if g c = c then 1 else -1 : ℤˣ) : ℤ) : Ω) * c = g c := by
   split_ifs with h
   · simp [h]
-  · simp [(apply_sqrt_eq_or_eq_neg g hc).resolve_left h]
+  · simp [(g.apply_eq_or_eq_neg_of_sq_eq hc).resolve_left h]
 
 /-- The Kummer sign homomorphism `Gal(Ω/E) →* ℤˣ` (`{±1}`) sending `g` to `g c / c`. -/
 private noncomputable def sqrtSign (hc : c ^ 2 = algebraMap E Ω x) (hc_ne : c ≠ 0) :
@@ -319,7 +315,7 @@ lemma apply_sqrt_eq_self_of_mem_pow {E : Type*} [Field E] [EmbeddedNumberField E
     {w : FinPlace E} (hA : IsPlaceOver A w) {k : ℕ} (hk : 4 ∉ w.asIdeal ^ k) {g : Gal(Ω/E)}
     (hg : g ∈ decompGroup Gal(Ω/E) A) {c : Ω} {x u : 𝓞 E} (hc : c ^ 2 = algebraMap E Ω x)
     (hu : 1 - x * u ^ 2 ∈ w.asIdeal ^ k) : g c = c := by
-  refine (apply_sqrt_eq_or_eq_neg g hc).resolve_right fun h_neg ↦ ?_
+  refine (g.apply_eq_or_eq_neg_of_sq_eq hc).resolve_right fun h_neg ↦ ?_
   let a : Ω := 1 + c * algebraMap E Ω u
   let a' : Ω := 1 - c * algebraMap E Ω u
   have h_val : A.valuation a' = A.valuation a := by
