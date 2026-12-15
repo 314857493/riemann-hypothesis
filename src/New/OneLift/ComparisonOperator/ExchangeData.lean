@@ -171,6 +171,15 @@ lemma ideal_untwistedModulus_eq_span {c : ℕ} :
   rw [← span_singleton_pow, span_piM]
   rfl
 
+/-- Each twist prime contains its norm, so multiplying by `ϑ.normQ` supplies the twist part of
+the modulus once `x` is divisible by `D.piM ^ c`. -/
+lemma mul_normQ_mem_twistModulus (ϑ : D.TameChar) {x : 𝓞 D.E} {c : ℕ} (hx : D.piM ^ c ∣ x) :
+    x * (ϑ.normQ : 𝓞 D.E) ∈ (D.twistModulus ϑ c).ideal := by
+  have h : x ∈ (D.untwistedModulus c).ideal := by
+    rwa [ideal_untwistedModulus_eq_span, mem_span_singleton]
+  rw [TameChar.normQ, ← ϑ.Q.prod_coe_sort FinPlace.q, Nat.cast_prod]
+  exact mul_mem_mul h (prod_mem_prod fun w _ ↦ absNorm_mem w.val.asIdeal)
+
 instance : NeZero D.m := .of_gt D.ten_thousand_le_m
 
 /-! ### Index sets and the numbering of the basis -/
