@@ -12,6 +12,7 @@ import TauCeti.GroupTheory.DoubleCoset.Mass
 public import Lib.Adelic.Hecke.Basic
 public import Lib.Adelic.QuotientMeasure.Basic
 public import TauCeti.RepresentationTheory.Smooth.Averaging
+public import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # Class sums as integrals over Γ\G, orbit unfolding and means over compact subgroups
@@ -70,11 +71,9 @@ variable {G W W' : Type*} [Group G]
 /-! ### Definitions -/
 
 /-- The subgroup of k in G with f(gk) = f(g) for all g. -/
-def rightStabilizer (f : G → W) : Subgroup G where
-  carrier := {k : G | ∀ g : G, f (g * k) = f g}
-  mul_mem' {a b} ha hb g := by rw [← mul_assoc, hb, ha]
-  one_mem' g := by rw [mul_one]
-  inv_mem' {a} ha g := by rw [← ha, inv_mul_cancel_right]
+def rightStabilizer (f : G → W) : Subgroup G :=
+  (TauCeti.rightTranslationStabilizer f).copy {k | ∀ g, f (g * k) = f g}
+    (Set.ext fun _ ↦ TauCeti.mem_rightTranslationStabilizer.symm)
 
 @[simp] lemma mem_rightStabilizer {f : G → W} {k : G} :
     k ∈ rightStabilizer f ↔ ∀ g : G, f (g * k) = f g := .rfl
