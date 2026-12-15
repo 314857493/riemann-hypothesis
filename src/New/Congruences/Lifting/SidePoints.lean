@@ -850,7 +850,8 @@ the element `(g • x - x) / (z τ)` (`k.zTauUnit⁻¹ • (g • x - x)`) lies 
 lemma zTauUnit_inv_smul_sub_mem_kerWithOrders (hx : x ∈ S.pointsOver c i e o₁ o) (g : k.galMonoid) :
     k.zTauUnit⁻¹ • (g • x - x) ∈ S.kerWithOrders i o := by
   have h_zero : S.projTrivial.wittMap (g • x - x) = 0 := (smul_sub_mem_kerWithOrders hx g).2
-  exact ⟨JumpLattice.zTauUnit_inv_smul_sub_mem_withOrders hx.1 (hx.2.2.2 g), by
+  obtain ⟨x_mem, -, -, x_deep⟩ := hx
+  exact ⟨JumpLattice.zTauUnit_inv_smul_sub_mem_withOrders x_mem (x_deep g), by
     simpa [LinearMap.mem_ker] using congrArg (k.zTauUnit⁻¹ • ·) h_zero⟩
 
 /-- Two points `x` and `w` over the same constant, with orders `o₁` and `o₂`, differ by a vector
