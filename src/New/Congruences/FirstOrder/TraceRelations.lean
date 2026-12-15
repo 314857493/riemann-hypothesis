@@ -45,6 +45,8 @@ by 0, and `New.inertiaAbove S` is the union of the inertia groups above `S`. The
 Notions from other files:
 * `New.CoeffRing`: rings of integers of finite Galois extensions of `ℚ_ℓ` inside `ℚ̄_ℓ`; their
   `normLength` is length over `O`, scaled so that `O/ℓ` has length 1.
+* `New.Selmer.HasLiftTrace ψ R t u`: on traces, `u` is the sum of the twist `ψ R` and the characters
+  `O(-e)`, `e < t`.
 * `New.Selmer.tateTwist`: the rank-one representation `O(-e)`, given by the power `e` of the inverse
   `New.Selmer.cyclotomicInv` of the cyclotomic character.
 * `New.Selmer.crystallineColength`: the length of the cocycles of a summand that obey the linear
@@ -452,8 +454,7 @@ diagonal with summands `ψ' R₀` and the characters (`summandRep`), the summand
 `ϵ`. -/
 lemma exists_blockDiagonal_lattice {ψ : AbsGal D →* PadicAlgCl ℓ} {R : GalRep ℓ D.E r}
     {R' : GalRep ℓ D.E n} (hR' : IsTraceNondeg R')
-    (h_trace : ∀ g : AbsGal D, (R' g).val.trace =
-      ψ g * (R g).val.trace + ∑ e ∈ range t, cyclotomicInv ℓ D.E (PadicAlgCl ℓ) g ^ e)
+    (h_trace : HasLiftTrace ψ R t R')
     {R₀ : AbsGal D →* Matrix r r O} (hR₀ : IsLatticeIn R R₀) {ψ' : AbsGal D →* O}
     (hψ' : ∀ g : AbsGal D, ψ' g = ψ g)
     (h_span : Submodule.span O (.range (twistRep (.id O) ψ' R₀)) = ⊤)
@@ -495,7 +496,7 @@ lemma exists_blockDiagonal_lattice {ψ : AbsGal D →* PadicAlgCl ℓ} {R : GalR
     simp! [map_pow, inv_pow]
   have h_trace_eq (g : AbsGal D) : (R' g).val.trace = (Φ (PadicAlgCl ℓ) (ρ g)).trace := calc
     _ = ∑ i : Option (Fin t), (ρ g i).trace := by
-      simp only [h_trace, sum_range, Fintype.sum_option, h_trace_main, h_trace_char]
+      simp only [h_trace g, sum_range, Fintype.sum_option, h_trace_main, h_trace_char]
     _ = _ := by simp [Φ, trace, ← ϵ.sum_comp, Fintype.sum_sigma]
   -- equal traces make `R'` conjugate to `Φ ρ`, which has entries in `O`
   obtain ⟨Z, hZ⟩ := hR'.exists_conj_of_trace_eq ρ (Φ _) h_semi h_trace_eq
@@ -517,8 +518,7 @@ lemma exists_blockDiagonal_lattices {u : Y → GalRep ℓ D.E n} {𝓧 : Set Y}
     (hu : ∀ x : 𝓧, IsTraceNondeg (u x))
     (h_lat : ∀ x : ↥(𝓧ᶜ), ∃ v : AbsGal D →* Matrix n n O, IsLatticeIn (u x) v)
     {ψ : AbsGal D →* PadicAlgCl ℓ} {R : 𝓧 → GalRep ℓ D.E r}
-    (h_trace : ∀ (x : 𝓧) (g : AbsGal D), (u x g).val.trace =
-      ψ g * (R x g).val.trace + ∑ e ∈ range t, cyclotomicInv ℓ D.E (PadicAlgCl ℓ) g ^ e)
+    (h_trace : ∀ x : 𝓧, HasLiftTrace ψ (R x) t (u x))
     {R₀ : 𝓧 → AbsGal D →* Matrix r r O} (hR₀ : ∀ x : 𝓧, IsLatticeIn (R x) (R₀ x))
     {ψ' : 𝓧 → AbsGal D →* O} (hψ' : ∀ (x : 𝓧) (g : AbsGal D), ψ' x g = ψ g)
     (h_span : ∀ x : 𝓧, Submodule.span O (.range (twistRep (.id O) (ψ' x) (R₀ x))) = ⊤)
