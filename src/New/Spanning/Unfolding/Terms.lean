@@ -656,15 +656,13 @@ lemma termsOver.eq_and_mem_classUnipotent₀ [S.IsAdmissible] (hγ : γ ∈ S.te
   -- `γ⁻¹ * u` fixes the frame, so it lies in `besselS`, and it is a term over `(c', 1, d)`
   have h_fix : frameImage (γ⁻¹ * u).val.val = frameImage 1 :=
     frameImage_inv_mul_eq_iff.2 h_same_frame
+  have h_frame : γ⁻¹ * u ∈ besselFixer :=
+    fun i ↦ Set.forall_mem_range.2 fun a ↦ congrFun₂ h_fix i a
   have h_over : γ⁻¹ * u ∈ S.termsOver c' 1 d := by simpa using mul (inv hγ) hu
   obtain ⟨h_class, h_mem⟩ :=
-    eq_and_mem_classUnipotent_of_besselS (mem_besselS_of_frameImage_eq_one h_fix) h_over
+    eq_and_mem_classUnipotent_of_besselS (mem_besselS_of_mem_besselFixer h_frame) h_over
   -- fixing every frame vector is the extra condition of `classUnipotent₀`
-  have h_frame : frameMatrix (γ⁻¹ * u) = 1 := by
-    change (frameImage (γ⁻¹ * u).val.val).submatrix 𝔰.besselFrame id = 1
-    rw [h_fix]
-    simp [submatrix_submatrix, submatrix_one, besselFrame_injective]
-  exact ⟨h_class, h_mem, mem_besselU0_iff.2 ⟨h_mem.1, h_frame⟩⟩
+  exact ⟨h_class, h_mem, h_mem.1, h_frame⟩
 
 /-- If `γ` is a term over `(c, r, c')`, so that `h_c⁻¹ γ h_c'` is integral, then the products of
 the frame with its image under `γ` are algebraic integers. -/
