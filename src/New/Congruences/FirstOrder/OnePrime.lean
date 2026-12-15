@@ -579,7 +579,8 @@ noncomputable def residueUnit (x : LocField w) : (ResField w)ˣ :=
 `y : LocInt w` equals `residueUnit z`, where `z : LocField w` is `y` seen in `E_w`. -/
 lemma eq_residueUnit {x : (ResField w)ˣ} {y : LocInt w} {z : LocField w}
     (hx : x = residue (LocInt w) y) (hy : (y : LocField w) = z) : x = residueUnit z := by
-  rw [← hy, residueUnit, residueOrZero_coe, ← hx, Units.unitOrOne_val]
+  have x_eq : (x : ResField w) = residueOrZero z := by rw [hx, ← hy, residueOrZero_coe]
+  rw [residueUnit, ← x_eq, Units.unitOrOne_val]
 
 /-- The reduction of `g ∈ GL_N(O_w)` lies in a subgroup `H` if and only if `g` lies in the open
 subgroup `residuePreimage P H hP`, for any property `P` that describes the preimage of `H`. -/
