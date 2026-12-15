@@ -125,9 +125,9 @@ lemma finite_image_latticeMinus (q : (𝔸f E)ˣ) (k : ℕ) :
     (q.isUnit.star.pow k).isOpenMap_smul _ (V.isOpen_lattice 1)
   have hC : IsCompact C := (V.isCompact_lattice 1).smul _
   have h_inter : U ⊓ P ≤ star q.val ^ k • Y.latticeMinus 1 := by
-    rintro _ ⟨⟨u, hu, rfl⟩, z, hz : Y.stringProj z = star q.val ^ k • u⟩
-    exact Submodule.smul_mem_pointwise_smul u _ _ (mem_latticeMinus.2 ⟨hu, mem_stringSpace.2 <|
-      (q.isUnit.star.pow k).smul_left_cancel.1 <| by rw [← map_smul, ← hz, stringProj_stringProj]⟩)
+    rintro _ ⟨⟨u, hu, rfl⟩, hP⟩
+    exact Submodule.smul_mem_pointwise_smul u _ _
+      (mem_latticeMinus.2 ⟨hu, (Y.stringSpace.smul_mem_iff_of_isUnit (q.isUnit.star.pow k)).mp hP⟩)
   refine (Submodule.finite_setOf_inf_le_le_subset hU P hC).subset ?_
   rintro _ ⟨x, hx : Y.HasLatticeBounds q.val k x, rfl⟩
   exact ⟨h_inter.trans hx.lower, inf_le_right, fun y hy ↦
