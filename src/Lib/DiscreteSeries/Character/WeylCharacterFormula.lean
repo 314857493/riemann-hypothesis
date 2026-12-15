@@ -307,7 +307,8 @@ lemma torusEval_comp_eq_mul_iff {c : ℂ} :
 
 end
 
-/-- Permuting the torus coordinates by a Weyl element permutes the rows of the determinant. -/
+/-- On the torus, permuting the coordinates by an element `w` of the Weyl group of `K` multiplies
+the alternant by the sign of `w`, since it permutes the rows of the determinant. -/
 lemma torusEval_alternant_comp (hw : ε ∘ w = ε) (x : n → Circle) :
     torusEval (x ∘ w) (alternant ε ν) = w.sign * torusEval x (alternant ε ν) := by
   rw [torusEval_alternant, torusEval_alternant, ← det_permute]
