@@ -419,6 +419,27 @@ lemma isOfFinOrder_prod_tamePart_det (g : O.ChosenGL r) :
   (CommMonoid.torsion ℂ).prod_mem fun i _ ↦
     isOfFinOrder (O.tamePart (O.chosenPlace i)).toMonoidHom (g i).det.isUnit.isOfFinOrder
 
+/-- The pairing `innerAt σ` is the restriction of a pairing of smooth forms that is invariant under
+right translation (`exists_invariant_pairing_eq_innerAt`), semilinear for `σ⁻¹ ∘ conj ∘ σ` in the
+first variable and linear in the second. So if the smooth forms of `x'` and `y'` are `c` times
+the right translates by `g` of those of `x` and `y`, the translation drops out and the scalar
+contributes `σ⁻¹(conj(σ c)) * c`. -/
+lemma innerAt_of_toSmoothForm_eq_smul_formTranslation (σ : ℂ ≃+* ℂ) (c : ℂ) (g : Gf E n)
+    {x x' y y' : O.FormV}
+    (hx : x'.toSmoothForm = c • (stdSpace E n).formTranslation (O.columnCount, O.detExp) g
+      x.toSmoothForm)
+    (hy : y'.toSmoothForm = c • (stdSpace E n).formTranslation (O.columnCount, O.detExp) g
+      y.toSmoothForm) :
+    innerAt σ x' y' = (σ.symm (star (σ c)) * c) * innerAt σ x y := by
+  obtain ⟨B, hB_eq, hB_inv⟩ := O.exists_invariant_pairing_eq_innerAt σ
+  calc innerAt σ x' y'
+      = (σ.symm (star (σ c)) * c) •
+          B ((stdSpace E n).formTranslation (O.columnCount, O.detExp) g x.toSmoothForm)
+            ((stdSpace E n).formTranslation (O.columnCount, O.detExp) g y.toSmoothForm) := by
+        rw [hB_eq, hx, hy, map_smulₛₗ₂, LinearMap.map_smul, smul_smul]
+        rfl
+    _ = (σ.symm (star (σ c)) * c) * innerAt σ x y := by rw [hB_inv, hB_eq, smul_eq_mul]
+
 /-- Let M = `O.ChosenIndex` be the set of chosen places w of the pair, with residue fields k_w, and
 ψ_w = `O.tamePart w` the tame part at w of the character μ of `O`, a character of k_w. In the
 action `O.formAction` of ∏_{w ∈ M} GL_r(k_w) on forms on V, an element g acts as ∏_w ψ_w(det g_w)
@@ -438,12 +459,8 @@ lemma innerAt_formAction (σ : ℂ ≃+* ℂ) (g : O.ChosenGL r) (x y : O.FormV)
   have h_unit : σ.symm (star (σ c)) * c = 1 := by
     apply σ.injective
     simp [conj_mul', h_norm]
-  obtain ⟨B, hB_eq, hB_inv⟩ := O.exists_invariant_pairing_eq_innerAt σ
-  calc innerAt σ (O.formAction g x) (O.formAction g y)
-      = (σ.symm (star (σ c)) * c) • B (T x.toSmoothForm) (T y.toSmoothForm) := by
-        rw [hB_eq, h_act, h_act, map_smulₛₗ₂, LinearMap.map_smul, smul_smul]
-        rfl
-    _ = innerAt σ x y := by rw [h_unit, one_smul, hB_inv, hB_eq]
+  rw [O.innerAt_of_toSmoothForm_eq_smul_formTranslation σ c _ (h_act x) (h_act y), h_unit,
+    one_mul]
 
 /-- An operator f on forms on V that commutes with the action `New.DescentPair.formAction` of
 ∏_{w ∈ M} GL_r(k_w) preserves the image of every element e₀ of the group algebra. -/

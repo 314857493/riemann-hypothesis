@@ -66,9 +66,13 @@ lemma coe_centralRep_apply (y : Y.descentPair.FormV) :
 lemma inner_centralRep_centralRep (x y : Y.descentPair.FormV) :
     inner ℂ (Y.centralRep z x) (Y.centralRep z y) = inner ℂ x y := by
   change (Y.centralRep z x).innerAt 1 (Y.centralRep z y) = x.innerAt 1 y
-  -- The product is a multiple of the translation-invariant pairing `smoothPairing`.
-  unfold LevelPlaces.LevelForm.innerAt
-  exact congrArg (_ * ·) (smoothPairing_formTranslation _ _ x.toSmoothForm y.toSmoothForm)
+  have h_act (u : Y.descentPair.FormV) : (Y.centralRep z u).toSmoothForm =
+      (1 : ℂ) • (stdSpace D.E n).formTranslation
+        (Y.descentPair.columnCount, Y.descentPair.detExp)
+        (scalarFin n (U.det (by simp) z)) u.toSmoothForm := by
+    rw [one_smul]; rfl
+  simpa using Y.descentPair.innerAt_of_toSmoothForm_eq_smul_formTranslation 1 1 _
+    (h_act x) (h_act y)
 
 /-- For data `Y` of a lift from `U(1)` to `U(n)` and `z` in `U(1)(𝔸_f)`, the adjoint of the
 normalized translation `T z = Y.normalizedCentralOp z` is `T z⁻¹`: `⟪x, T z y⟫ = ⟪T z⁻¹ x, y⟫`. -/
