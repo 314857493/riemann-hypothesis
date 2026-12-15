@@ -661,14 +661,6 @@ private lemma denominatorExponent_splittingV_one_le :
   grw [card_secondFactorIndex_le D]
   simp [denominatorExponentBound, mul_add, ← Nat.succ_mul]
 
-variable {j} in
-/-- The residue ring of `D.untwistedModulus 2` has at most `(D.M ^ 2) ^ (2 * f)` elements. -/
-private lemma card_residueRing_untwistedModulus_le :
-    Nat.card (D.untwistedModulus 2).ResidueRing ≤
-      (D.M ^ 2) ^ (2 * Core.numInfPlaces (P.E D.towerExp)) :=
-  Modulus.card_residueRing_le (D.ideal_untwistedModulus_eq_span.ge
-    (by simp [← piM_mul_star, Ideal.mem_span_singleton])) (NeZero.pos _)
-
 /-- Upper bound on `card (ChoiceIndex j × D.SecondFactorClasses)` from the counts of matrices,
 both sets of classes (each at most `exp b`), and row selections. -/
 private lemma card_choiceIndex_prod_secondFactorClasses_le :
