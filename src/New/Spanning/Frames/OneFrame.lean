@@ -129,8 +129,10 @@ lemma fixesLeft_weightedSquare_and_eq_zero (hk : F.IsPairingKernel j k d) :
     have hs_low := partialUnitriangularGroup_anti j.le_succ hs
     obtain ⟨γ, hγ, ν, hν, rfl⟩ := exists_floorGroup_mul_unipotentBelow hs_low
     have hγ_up := (mul_mem_cancel_right (unipotentBelow_le_partialUnitriangularGroup hν)).1 hs
-    simp [weightedSquare, ↓ depthWeight_mul_left hs_low, mul_assoc,
-      hk.partialCorrelation_mul_left j.le_succ ⟨hγ_up, hγ⟩, hk.enorm_equivariance hν hν]
+    simp only [weightedSquare]
+    rw [show F.depthWeight j (γ * ν * g) x = F.depthWeight j g x by simp [hs_low]]
+    simp [mul_assoc, hk.partialCorrelation_mul_left j.le_succ ⟨hγ_up, hγ⟩,
+      hk.enorm_equivariance hν hν]
   · simp [not_imp_comm.1 hk.isNear_of_partialCorrelation_ne_zero hg]
 
 /-- Let `k` be a pairing kernel at floor `j`: it obeys the rules of a correlation ⟪W g, W (d y)⟫,
