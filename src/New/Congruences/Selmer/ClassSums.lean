@@ -23,6 +23,8 @@ chosen places, ratios of the values `L(z, (ν ϑ)⁻¹)`, as `ϑ` runs over tame
 (`New.Data.TameChar`), are interpolated over `ℂ` by integral measures. The `ℓ`-adic form is in
 `New.Congruences.Selmer.LValueSystems`.
 
+* `New.Data.CriticalPair.twistPeriod`: the period on the rank-two unitary group whose squared
+  absolute value gives the `L`-values at `1` of the twists of a pair.
 * `New.Data.CriticalPair.exists_isTwistMeasure`: a function `F` of `ϑ` that is an integral measure
   at every modulus (`New.Data.TameChar.IsIntegralMeasure`) and gives a power of the ratio of
   `L`-values `New.Data.CriticalPair.ratio` on twists (`New.Data.CriticalPair.IsTwistMeasure`); the
@@ -188,24 +190,34 @@ lemma hasWeight_mul_upsilonU1 (p : D.CriticalPair) (ϑ : D.TameChar) :
   have h_one_le (τ : D.Φ) : 1 ≤ p.negWeight τ := p.z_mem.1.trans (p.le_negWeight τ)
   exact ((p.hasWeight.mul ϑ.hasWeight).mul_upsilonU1_pow 1).of_weight_eq (by grind [add_zero])
 
-/-- Let `p = (ν, z)` be a critical pair with `ν = p.character` of weight `-c`, whose tame part is
-nontrivial exactly at the chosen places, those dividing `D.piM` (`IsRamified`). For a twist `ϑ`, a
-tame character whose tame part is nontrivial at each place of its modulus `Q`, let `Λ` be the period
-(`detPeriod`) on the rank-two unitary group of the character `ν ϑ υ`, in weight `c - 1`, with the
-modulus `D.twistModulus ϑ 2` and the product of the tame parts of `ν` and `ϑ`. Here `υ = upsilonU1`
-is the restriction to the norm-one ideles of the fixed splitting Hecke character. Then there is a
-constant `C`, independent of `ϑ`, such that `Λ ≠ 0`, `C ≠ 0` and `C * ‖Λ‖ ^ 2` is
-`Exchange.lValueProd`: the norms of the places in `S = {w | D.IsChosen w} ∪ Q` multiplied together,
-times `|L(1, (ν ϑ)⁻¹)| ^ 2` without the Euler factors at `S` and its conjugate. -/
+/-- The period `Λ(ϑ)` of a critical pair `p = (ν, z)` at a tame character `ϑ`: the period
+(`detPeriod`) of the character `ν ϑ υ` on the rank-two unitary group. Here `υ = upsilonU1` is the
+restriction to the norm-one ideles of the fixed splitting Hecke character; with it the weight `-c`
+of `ν`, where `c = p.negWeight`, becomes `-(c - 1)` (`hasWeight_mul_upsilonU1`). The modulus
+consists of the chosen places to the exponent `2` and the modulus of `ϑ`.
+
+The period is used for the `L`-values at `1`; for `z ≥ 2` a theta lift from U(1) gives them. If `p`
+is ramified at the chosen places and `ϑ` is a twist, `‖Λ(ϑ)‖ ^ 2` is `|L(1, (ν ϑ)⁻¹)| ^ 2` without
+some Euler factors, up to a constant and the norms of the ramified places
+(`exists_mul_norm_sq_detPeriod_eq`). On the characters `ϑ` of a fixed modulus, `Λ(ϑ)` is a finite
+combination of values of `ϑ`, and after scaling its coefficients are integral away from the modulus
+(`exists_isIntegralMeasure_norm_sq_detPeriod`). -/
+noncomputable def twistPeriod (p : D.CriticalPair) (ϑ : D.TameChar) : ℂ :=
+  detPeriod (Fin 2) (p.character * ϑ.toAutChar * upsilonU1 ^ 1) (fun τ : D.Φ ↦ p.negWeight τ - 1)
+    (D.twistModulus ϑ 2) (p.tamePart * ϑ.tamePart)
+
+/-- Let `p = (ν, z)` be a critical pair whose tame part is nontrivial exactly at the chosen places,
+those dividing `D.piM` (`IsRamified`). For a twist `ϑ`, a tame character whose tame part is
+nontrivial at each place of its modulus `Q`, let `Λ = p.twistPeriod ϑ` be the period of `ν ϑ υ` on
+the rank-two unitary group. Then there is a constant `C`, independent of `ϑ`, such that `Λ ≠ 0`,
+`C ≠ 0` and `C * ‖Λ‖ ^ 2` is `Exchange.lValueProd`: the norms of the places in
+`S = {w | D.IsChosen w} ∪ Q` multiplied together, times `|L(1, (ν ϑ)⁻¹)| ^ 2` without the Euler
+factors at `S` and its conjugate. -/
 lemma exists_mul_norm_sq_detPeriod_eq {p : D.CriticalPair} (h_ram : p.IsRamified) :
     ∃ C : ℝ, ∀ ϑ : D.Twist,
-      detPeriod (Fin 2) (p.character * ϑ.toAutChar * upsilonU1 ^ 1)
-        (fun τ : D.Φ ↦ p.negWeight τ - 1)
-          (D.twistModulus ϑ.toTameChar 2) (p.tamePart * ϑ.tamePart) ≠ 0 ∧
+      p.twistPeriod ϑ.toTameChar ≠ 0 ∧
         C ≠ 0 ∧
-        C * ‖detPeriod (Fin 2) (p.character * ϑ.toAutChar * upsilonU1 ^ 1)
-          (fun τ : D.Φ ↦ p.negWeight τ - 1)
-            (D.twistModulus ϑ.toTameChar 2) (p.tamePart * ϑ.tamePart)‖ ^ 2 =
+        C * ‖p.twistPeriod ϑ.toTameChar‖ ^ 2 =
           Exchange.lValueProd ({w : FinPlace D.E | D.IsChosen w} ∪ ϑ.Q)
             (p.character * ϑ.toAutChar)⁻¹ 1 := by
   -- `exists_mul_stdClassSum_modKernelStdSpace_eq_one` gives `γ` with `γ * Λ = 1` and
@@ -213,8 +225,7 @@ lemma exists_mul_norm_sq_detPeriod_eq {p : D.CriticalPair} (h_ram : p.IsRamified
   obtain ⟨C, exists_period_inv⟩ := exists_mul_stdClassSum_modKernelStdSpace_eq_one _ even_two
     (fun τ : D.Φ ↦ p.negWeight τ - 1)
   refine ⟨C, fun ϑ ↦ ?_⟩
-  set Λ : ℂ := detPeriod (Fin 2) (p.character * ϑ.toAutChar * upsilonU1 ^ 1)
-    (fun τ : D.Φ ↦ p.negWeight τ - 1) (D.twistModulus ϑ.toTameChar 2) (p.tamePart * ϑ.tamePart)
+  set Λ : ℂ := p.twistPeriod ϑ.toTameChar
   obtain ⟨γ, norm_γ, eq_γ⟩ :=
     exists_period_inv
       (isTameFor_of_hasWeight (c := 2) ϑ (hasWeight_mul_upsilonU1 p ϑ.toTameChar) h_ram)
@@ -225,32 +236,26 @@ lemma exists_mul_norm_sq_detPeriod_eq {p : D.CriticalPair} (h_ram : p.IsRamified
   grind [norm_zero]
 
 open scoped Classical in
-/-- Let `p = (ν, z)` be a critical pair with `ν = p.character` of weight `-c`. Let `ϑ'` be the tame
-character `ϑ` (same `toAutChar` and `tamePart`) with modulus `Q ∪ {v}` instead of `Q`, where
-`v ∉ Q`. Let `υ = upsilonU1` be the restriction to the norm-one ideles of the fixed splitting Hecke
-character. Replacing `ϑ` by `ϑ'` multiplies by `(1 - X) * (1 - q * X)` the period `detPeriod` of
-`ν ϑ υ` on the rank-two unitary group, in weight `c - 1`, with the tame part of `ν` times that of
-`ϑ`, at the modulus `D.twistModulus ϑ 2` (the chosen places to the exponent `2`, times `Q`). Here
-`q` is the norm of `v`, and `X⁻¹` is `AutChar.frobValue` in rank two:
-`q * (ν ϑ υ)(ϖ / ϖ̄) / υ(ϖ) ^ 2` for a uniformizer `ϖ` at `v`, where `υ(ϖ)` is the value of the
-Hecke character itself. -/
+/-- Let `p = (ν, z)` be a critical pair, and let `ϑ'` be the tame character `ϑ` (same `toAutChar`
+and `tamePart`) with modulus `Q ∪ {v}` instead of `Q`, where `v ∉ Q`. Replacing `ϑ` by `ϑ'`
+multiplies the period `p.twistPeriod ϑ` of `ν ϑ υ` by `(1 - X) * (1 - q * X)`. Here `υ = upsilonU1`
+is the restriction to the norm-one ideles of the fixed splitting Hecke character, `q` is the norm of
+`v`, and `X⁻¹` is `AutChar.frobValue` in rank two: `q * (ν ϑ υ)(ϖ / ϖ̄) / υ(ϖ) ^ 2` for a
+uniformizer `ϖ` at `v`, where `υ(ϖ)` is the value of the Hecke character itself. -/
 lemma detPeriod_mul_upsilonU1_insert {p : D.CriticalPair} {ϑ ϑ' : D.TameChar} {v : FinPlace D.E}
     (hv : v ∉ ϑ.Q) (hQ : ϑ'.Q = insert v ϑ.Q) (hχ : ϑ'.toAutChar = ϑ.toAutChar)
     (hψ : ϑ'.tamePart = ϑ.tamePart) :
-    detPeriod (Fin 2) (p.character * ϑ'.toAutChar * upsilonU1 ^ 1) (fun τ : D.Φ ↦ p.negWeight τ - 1)
-        (D.twistModulus ϑ' 2) (p.tamePart * ϑ'.tamePart) =
+    p.twistPeriod ϑ' =
       SiegelWeil.qPochhammer v.q 2
           ((p.character * ϑ.toAutChar * upsilonU1 ^ 1).frobValue (Fin 2) v)⁻¹ *
-        detPeriod (Fin 2) (p.character * ϑ.toAutChar * upsilonU1 ^ 1)
-          (fun τ : D.Φ ↦ p.negWeight τ - 1)
-          (D.twistModulus ϑ 2) (p.tamePart * ϑ.tamePart) := by
+        p.twistPeriod ϑ := by
   have h_off : ∀ w ∉ (D.twistModulus ϑ 2).places, (p.tamePart * ϑ'.tamePart) w = 1 := by
     simpa [hψ] using p.tamePart_mul_tamePart_apply_eq_one_of_notMem ϑ
   have h_notMem : v ∉ (D.twistModulus ϑ 2).places := by
     simp [places_twistModulus, IsChosen, hv, hQ, D.normQ_mem_and_notMem_of_mem_Q ϑ']
   have h_places : (D.twistModulus ϑ' 2).places = insert v (D.twistModulus ϑ 2).places := by
     simp [places_twistModulus, hQ]
-  simpa [hχ, hψ] using
+  simpa [twistPeriod, hχ, hψ] using
     detPeriod_insert (n := Fin 2) (h := hasWeight_mul_upsilonU1 p ϑ') h_off v h_notMem h_places
 
 /-- For a character `χ` of weight `-c` with tame part `ψ` and a scaling constant `N` from
@@ -277,20 +282,15 @@ private lemma mul_detKernel_mem_integralAway {c : D.Φ → ℕ} {χ : AutChar D.
     ⟨∏ τ, det (of (.X ⟨τ, ·, ·⟩)) ^ c τ, ?_⟩
   simp [variableMinor, det_apply, -Valuation.valuationSubring_comap]
 
-/-- For a critical pair `p = (ν, z)` with `ν = p.character` of weight `-c` and `υ = upsilonU1`,
-there is `N ≠ 0` such that `F ϑ' = ‖D.chosenGroupOrder * N * Λ ϑ'‖ ^ 2` is an integral measure at
-the modulus of every tame character `ϑ`: on the characters `ϑ'` with `ϑ'.Q = ϑ.Q` it is a sum
-`∑ a, c_a * ϑ'(u_a)`, with fixed norm-one ideles `u_a` and coefficients `c_a` integral at every
-prime not dividing the norm of `ϑ.Q`. Here `Λ ϑ'` is the period `detPeriod` of `ν ϑ' υ` on the
-rank-two unitary group, a sum over classes at the standard level, in weight `c - 1`, with tame part
-that of `ν ϑ'` and modulus `D.twistModulus ϑ' 2`, the chosen places to the exponent `2` times
-`ϑ'.Q`. -/
+/-- For a critical pair `p = (ν, z)` there is `N ≠ 0` such that
+`F ϑ' = ‖D.chosenGroupOrder * N * Λ ϑ'‖ ^ 2` is an integral measure at the modulus of every tame
+character `ϑ`: on the characters `ϑ'` with `ϑ'.Q = ϑ.Q` it is a sum `∑ a, c_a * ϑ'(u_a)`, with fixed
+norm-one ideles `u_a` and coefficients `c_a` integral at every prime not dividing the norm of `ϑ.Q`.
+Here `Λ ϑ' = p.twistPeriod ϑ'` is the period of `ν ϑ' υ` on the rank-two unitary group, a sum over
+classes at the standard level. -/
 lemma exists_isIntegralMeasure_norm_sq_detPeriod (p : D.CriticalPair) :
     ∃ N ≠ (0 : ℂ), ∀ ϑ : D.TameChar, ϑ.IsIntegralMeasure fun ϑ' : D.TameChar ↦
-      ‖D.chosenGroupOrder * N *
-        detPeriod (Fin 2) (p.character * ϑ'.toAutChar * upsilonU1 ^ 1)
-          (fun τ : D.Φ ↦ p.negWeight τ - 1)
-          (D.twistModulus ϑ' 2) (p.tamePart * ϑ'.tamePart)‖ ^ 2 := by
+      ‖D.chosenGroupOrder * N * p.twistPeriod ϑ'‖ ^ 2 := by
   -- The period is a weighted sum of kernel values at points `g x` that depend only on the modulus,
   -- and `N` times such a value is integral once `g x` is moved to an integral point.
   let c (τ : D.Φ) : ℕ := p.negWeight τ - 1
@@ -324,8 +324,7 @@ lemma exists_isIntegralMeasure_norm_sq_detPeriod (p : D.CriticalPair) :
     ac_rfl
   -- So the period at a character of modulus `ϑ.Q` is a sum of multiples of its values.
   have h_period (ϑ' : D.TameChar) (hQ : ϑ'.Q = ϑ.Q) :
-      detPeriod (Fin 2) (p.character * ϑ'.toAutChar * upsilonU1 ^ 1) c (D.twistModulus ϑ' 2)
-        (p.tamePart * ϑ'.tamePart) =
+      p.twistPeriod ϑ' =
         stdClassSum (stdLevel D.E (Fin 2)) fun x ↦ ∑ y :
           GL (Fin 2) (D.twistModulus ϑ 2).ResidueRing,
           ϑ'.toAutChar.val (detFin 1 (x * (liftMod y).val)) * θ (x * (liftMod y).val) := by
@@ -336,7 +335,7 @@ lemma exists_isIntegralMeasure_norm_sq_detPeriod (p : D.CriticalPair) :
     simp_rw [← h_twist]
     exact detPeriod_eq_stdClassSum_sum (p.tamePart_mul_tamePart_apply_eq_one_of_notMem _)
   refine .norm_sq _ ⟨_, inferInstance, fun x ↦ detFin 1 (g x), coeff, h_coeff, fun ϑ' hQ ↦ ?_⟩
-  simp [↓h_period ϑ' hQ, coeff, g, c, classSum, mul_sum, Fintype.sum_prod_type, Rat.smul_def,
+  simp [↓h_period ϑ' hQ, coeff, g, classSum, mul_sum, Fintype.sum_prod_type, Rat.smul_def,
     division_def, ↓finsum_eq_sum_of_fintype]
   ac_rfl
 
@@ -351,41 +350,37 @@ and untwisted `L`-values at `1`. -/
 theorem exists_isTwistMeasure_of_z_eq_one {p : D.CriticalPair} (h_ram : p.IsRamified)
     (hz : p.z = 1) :
     ∃ F : D.TameChar → ℂ, p.IsTwistMeasure {0, 1} 1 F := by
-  -- Take the squared absolute value of a fixed multiple of the period `detPeriod` in rank two of
-  -- `ν ϑ υ`.
-  let Λ (ϑ : D.TameChar) : ℂ :=
-    detPeriod (Fin 2) (p.character * ϑ.toAutChar * upsilonU1 ^ 1) (fun τ : D.Φ ↦ p.negWeight τ - 1)
-      (D.twistModulus ϑ 2) (p.tamePart * ϑ.tamePart)
-  -- `D.chosenGroupOrder * N` clears the denominators of the period; `C` relates its size at a
-  -- twist to `L`-values.
+  -- Take the squared absolute value of a fixed multiple of the period `p.twistPeriod ϑ` of `ν ϑ υ`
+  -- in rank two. `D.chosenGroupOrder * N` clears the denominators of the period; `C` relates its
+  -- size at a twist to `L`-values.
   obtain ⟨N, hN, h_measure⟩ := exists_isIntegralMeasure_norm_sq_detPeriod p
-  obtain ⟨C, Λ_twist⟩ : ∃ C : ℝ, ∀ ϑ : D.Twist, Λ ϑ.toTameChar ≠ 0 ∧ C ≠ 0 ∧
-      C * ‖Λ ϑ.toTameChar‖ ^ 2 =
+  obtain ⟨C, period_twist⟩ : ∃ C : ℝ, ∀ ϑ : D.Twist, p.twistPeriod ϑ.toTameChar ≠ 0 ∧ C ≠ 0 ∧
+      C * ‖p.twistPeriod ϑ.toTameChar‖ ^ 2 =
         Exchange.lValueProd ({w | D.IsChosen w} ∪ ϑ.Q) (p.character * ϑ.toAutChar)⁻¹ 1 :=
     exists_mul_norm_sq_detPeriod_eq h_ram
-  refine ⟨fun ϑ ↦ ‖D.chosenGroupOrder * N * Λ ϑ‖ ^ 2,
+  refine ⟨fun ϑ ↦ ‖D.chosenGroupOrder * N * p.twistPeriod ϑ‖ ^ 2,
     ⟨?_, h_measure, fun ϑ ϑ' v hv hQ hχ hψ ↦ ?_,
       fun ϑ ↦ ?_⟩⟩
-  · obtain ⟨h_ne_zero, -, -⟩ := Λ_twist 1
+  · obtain ⟨h_ne_zero, -, -⟩ := period_twist 1
     simp [NeZero.ne, hN, h_ne_zero]
   · -- The squared norm of `(1 - X) * (1 - v.q * X)` is the stated product of inverse Euler factors.
-    have h_period : Λ ϑ' = SiegelWeil.qPochhammer v.q 2
-        ((p.character * ϑ.toAutChar * upsilonU1 ^ 1).frobValue (Fin 2) v)⁻¹ * Λ ϑ :=
+    have h_period : p.twistPeriod ϑ' = SiegelWeil.qPochhammer v.q 2
+        ((p.character * ϑ.toAutChar * upsilonU1 ^ 1).frobValue (Fin 2) v)⁻¹ * p.twistPeriod ϑ :=
       detPeriod_mul_upsilonU1_insert hv hQ hχ hψ
     simp [h_period, ↓← mul_conj', AutChar.frobValue, AutChar.spaceChar, ← ofReal_pow,
       prod_range, inv_eq_conj, prod_mul_distrib, IsDedekindDomain.HeightOneSpectrum.ne_bot]
     ring
-  · -- Compare `Λ_twist` at `ϑ` and at `1`: the two values of `lValueProd` differ by the factor
+  · -- Compare `period_twist` at `ϑ` and at `1`: the two values of `lValueProd` differ by the factor
     -- in `lValueProd_eq_mul_prod_ratio_sq`, and `C ≠ 0` cancels.
-    have h_sq : (‖Λ ϑ.toTameChar‖ : ℂ) ^ 2 =
-        ‖Λ TameChar.one‖ ^ 2 * (ϑ.normQ * p.ratio ϑ ^ 2) := by
+    have h_sq : (‖p.twistPeriod ϑ.toTameChar‖ : ℂ) ^ 2 =
+        ‖p.twistPeriod .one‖ ^ 2 * (ϑ.normQ * p.ratio ϑ ^ 2) := by
       have h_ratio : Exchange.lValueProd ({w : FinPlace D.E | D.IsChosen w} ∪ ϑ.Q)
           (p.character * ϑ.toAutChar ^ (1 : ℤˣ).val)⁻¹ p.z = ϑ.normQ ^ p.z ^ 2 *
             (Exchange.lValueProd {w : FinPlace D.E | D.IsChosen w} p.character⁻¹ p.z *
               ∏ k ∈ Icc 1 p.z, (p.lowerPoint k).ratio ϑ.toTameChar 1 ^ 2) :=
         p.lValueProd_eq_mul_prod_ratio_sq 1 ϑ.toTameChar
-      obtain ⟨-, _, h_one⟩ := Λ_twist 1
-      obtain ⟨-, -, h_ϑ⟩ := Λ_twist ϑ
+      obtain ⟨-, _, h_one⟩ := period_twist 1
+      obtain ⟨-, -, h_ϑ⟩ := period_twist ϑ
       -- With `z = 1` the product has one factor, the square of the ratio; divide by `C` after
       -- casting the identities for `ϑ` and `1` to `ℝ`.
       simp [ratio, lowerPoint, hz,
