@@ -74,14 +74,14 @@ lemma linkCorank_eq_zero_iff : S.linkCorank γ γ' = 0 ↔ link γ = link γ' :=
     Submodule.eq_of_le_of_finrank_le inf_le_right ((finrank_link γ').trans_le h_le)
   exact h_left.symm.trans h_right
 
-/-- Let `γ` have cell rank `j`. The codimension in `X₀` of `commonLink γ γ'`, the space of the
-vectors that both links send to one vector of `X₀`, is at most `c⁺ + (j - ϱ)`. Here
+/-- Let `γ` have cell rank `j`. The corank `S.commonCorank γ γ'`, the codimension in `X₀` of the
+space of the vectors that both links send to one vector of `X₀`, is at most `c⁺ + (j - ϱ)`. Here
 `c⁺ = S.linkCorank γ γ'` is the codimension of the intersection of the links in each of them, and
 the natural number `j - ϱ` is `1` at the top rank and `0` below. -/
-lemma le_finrank_commonLink_add (h_cell : S.HasCellRank j γ) (γ' : S.G E) :
-    𝔰.k ≤ finrank E (commonLink γ γ') + S.linkCorank γ γ' + (j - 𝔰.ϱ) := by
+lemma commonCorank_le (h_cell : S.HasCellRank j γ) (γ' : S.G E) :
+    S.commonCorank γ γ' ≤ S.linkCorank γ γ' + (j - 𝔰.ϱ) := by
   have h_inf := h_cell.finrank_link_inf_le γ'
-  rw [linkCorank]
+  rw [commonCorank, linkCorank]
   omega
 
 /-- Let `γ` and `γ'` have cell ranks and the same link. Then `𝗀 = S.termDisc` vanishes at `γ` if and
