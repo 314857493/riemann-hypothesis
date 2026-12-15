@@ -1027,20 +1027,12 @@ private lemma analyticOnNhd_circle_mean_along_path {u : Φ → n → ℤ} {q : �
     (fun _ ↦ diagonal fun i ↦ (θ.toCircle : ℂ) ^ o i,
       (∏ τ : Φ, ∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ u τ i)⁻¹ * q θ.toCircle)
   have hι : Continuous ι := continuous_diagonal_zpow_prod_inv_mul hq
-  let pA : (Φ → Matrix n n ℂ) × ((Φ → Matrix n n ℂ) × ℂ) →L[ℂ] (Φ → Matrix n n ℂ) :=
-    ContinuousLinearMap.fst ℂ (Φ → Matrix n n ℂ) ((Φ → Matrix n n ℂ) × ℂ)
-  let pB : (Φ → Matrix n n ℂ) × ((Φ → Matrix n n ℂ) × ℂ) →L[ℂ] (Φ → Matrix n n ℂ) :=
-    (ContinuousLinearMap.fst ℂ (Φ → Matrix n n ℂ) ℂ).comp
-      (ContinuousLinearMap.snd ℂ (Φ → Matrix n n ℂ) ((Φ → Matrix n n ℂ) × ℂ))
-  let pW : (Φ → Matrix n n ℂ) × ((Φ → Matrix n n ℂ) × ℂ) →L[ℂ] ℂ :=
-    (ContinuousLinearMap.snd ℂ (Φ → Matrix n n ℂ) ℂ).comp
-      (ContinuousLinearMap.snd ℂ (Φ → Matrix n n ℂ) ((Φ → Matrix n n ℂ) × ℂ))
   intro t _
   -- the integrand is analytic in the point, uniformly in `θ`, which enters through `ι θ`
   have h_fam := IsAnalyticFamily.of_analyticAt (p := fun τ ↦ c τ t) hι
-    (fun p ↦ F' (p.2.1 * p.1) * p.2.2) fun θ ↦
-      ((hF' θ.toCircle t).comp ((pB.analyticAt _).mul (pA.analyticAt _))).mul
-        (pW.analyticAt _)
+    (fun (A, B, w) ↦ F' (B * A) * w) fun θ ↦
+      ((hF' θ.toCircle t).comp ((analyticAt_fst.comp analyticAt_snd).mul analyticAt_fst)).mul
+        (analyticAt_snd.comp analyticAt_snd)
   exact (h_fam.analyticAt_integral volume).restrictScalars.comp_of_eq
     (.pi fun τ ↦ hc τ t) rfl
 
