@@ -440,9 +440,8 @@ conjugate of φ x. -/
 
 /-- An embedding f : K → L of CM fields commutes with complex conjugation. -/
 lemma map_star_CM [IsCMField K] [IsCMField L] (x : K) : f (star x) = star (f x) := by
-  -- apply a complex embedding `φ` of `L`; `map_star_complex` holds for `φ ∘ f` and for `φ`
-  let φ : L →+* ℂ := Φ Classical.ofNonempty
-  exact φ.injective ((map_star_complex (φ.comp f) x).trans (map_star_complex φ (f x)).symm)
+  let : Algebra K L := f.toAlgebra
+  exact (complexConj_algebraMap K L x).symm
 
 instance : InvolutiveStar (FinPlace E) where
   star := comap (starRingEnd (𝓞 E)) star_involutive.surjective
