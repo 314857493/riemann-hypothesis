@@ -405,10 +405,10 @@ private lemma one_add_packing_ratio_le {R : ℝ} (hR : 1 ≤ R) :
         · have h_large : 23 ≤ 𝔰.n := by linarith [S.ten_pow_five_le_varrho]
           nlinarith
 
-/-- Distinct frame images `γ f ≠ γ' f` among terms in the same class `c` produce frame vectors at
-`(γ⁻¹ y, γ'⁻¹ y)` separated by at least `(S.N * (S.frameBoxRadius * R))⁻¹`, since otherwise
-`γ⁻¹ γ'` sends `γ⁻¹ y` close to `γ'⁻¹ y` and fixes the frame by
-`frameImage_eq_frameImage_one_of_close`. -/
+/-- Distinct frame images `γ f ≠ γ' f` among terms in the same class `c` give frame vectors at
+`γ⁻¹ y` and `γ'⁻¹ y` that are at least `(S.N * (S.frameBoxRadius * R))⁻¹` apart. Otherwise the
+inverse of the term `γ⁻¹ γ'` sends `γ⁻¹ y` to `γ'⁻¹ y` with close frame vectors, so `γ⁻¹ γ'` fixes
+the frame by `frameImage_eq_frameImage_one_of_close`. -/
 private lemma inv_mul_le_norm_sub_frameVector {c d d' : S.Classes} {s s' : S.ResidueGL}
     {y : NumberField.InfinitePlace E → 𝔰.G₁} {R : ℝ} {γ γ' : S.G E}
     (hγ : γ ∈ S.termsOver c s d) (hγ' : γ' ∈ S.termsOver c s' d')
@@ -478,8 +478,10 @@ theorem encard_image_frameImage_le {c : S.Classes} {y : NumberField.InfinitePlac
   let f (p : A) : V := ⟨F γ₀ - F p, hV γ₀ hγ₀ p p.property⟩
   have h_sep : u.Pairwise fun p q ↦ (S.N * ρ)⁻¹ ≤ ‖f p - f q‖ := by
     refine fun p hp q hq h_ne ↦ ?_
-    obtain ⟨s, d, hp_over⟩ := h_over p p.property
-    obtain ⟨s', d', hq_over⟩ := h_over q q.property
+    obtain ⟨s, d, hp_over⟩ : ∃ (s : S.ResidueGL) (d : S.Classes), p.val ∈ S.termsOver c s d :=
+      h_over p p.property
+    obtain ⟨s', d', hq_over⟩ : ∃ (s : S.ResidueGL) (d : S.Classes), q.val ∈ S.termsOver c s d :=
+      h_over q q.property
     have h_diff : ‖f p - f q‖ = ‖F q - F p‖ := by
       rw [← Submodule.norm_coe, Submodule.coe_sub, ← sub_sub_sub_cancel_left (F p) (F q) (F γ₀)]
     rw [h_diff]
