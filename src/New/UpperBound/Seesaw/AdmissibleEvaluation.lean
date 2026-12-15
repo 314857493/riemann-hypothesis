@@ -436,9 +436,9 @@ end
 
 omit [Fintype X] [Fintype X'] [Fintype X''] [DecidableEq X''] [Fintype μ] [Fintype q]
   [DecidableEq q] in
-/-- The isotropic-part matrix `isotropicCoeff q Y Y' Y'' P π u` is supported above `N`: multiplying
-it by the idempotent `idem (P : Set (FinPlace E)).conjClosure` leaves it unchanged. -/
-private lemma idem_conjClosure_smul_isotropicCoeff (hπ : IsSplitSquarefree P (N : E) π) :
+/-- The isotropic-part matrix `isotropicCoeff q Y Y' Y'' P π u` is supported on `P` and its
+conjugate: multiplying it by `idem (P : Set (FinPlace E)).conjClosure` leaves it unchanged. -/
+private lemma idem_conjClosure_smul_isotropicCoeff :
     idem (P : Set (FinPlace E)).conjClosure • isotropicCoeff (X'' := X'') q Y Y' Y'' P π u =
       isotropicCoeff (X'' := X'') q Y Y' Y'' P π u := by
   ext1 (r | r) j
@@ -449,7 +449,7 @@ private lemma idem_conjClosure_smul_isotropicCoeff (hπ : IsSplitSquarefree P (N
         (flipScale E * u * neighbourCoeff X X'' P π j.1 * r₁) =
       flipScale E * u * neighbourCoeff X X'' P π j.1 * r₁
     linear_combination (flipScale E : 𝔸f E) * u * r₁ *
-      idem_conjClosure_mul_neighbourCoeff hπ j.1
+      idem_conjClosure_mul_neighbourCoeff (P := P) (π := π) j.1
 
 /-- Let `P` contain one place of each conjugate pair above `N` (`hP`), let `N = π π̄` with
 `π` a uniformiser at the places of `P` and a unit elsewhere (`hπ`), and let `κ` be scaling factors
@@ -471,7 +471,7 @@ lemma latticeUnitary_mulVec_conjTranspose_latticeLift_mulVec (hP : IsSplitLevel 
   set e : 𝔸f E := idem (P : Set (FinPlace E)).conjClosure with he
   set c : Matrix _ (PairIndex X X'' × (X' ⊕ Unit)) (𝔸f E) :=
     isotropicCoeff q Y Y' Y'' P π u with hc
-  have h_support : e • c = c := idem_conjClosure_smul_isotropicCoeff hπ
+  have h_support : e • c = c := idem_conjClosure_smul_isotropicCoeff
   have h_isotropic : cᴴ *ᵥ D.splitting.isotropicBasisFinᴴ *ᵥ y = 0 := by
     rw [← h_support, conjTranspose_smul, he, star_idem_conjClosure, smul_mulVec, ← mulVec_smul,
       mem_vanishingAbove.1 (mulVec_mem_vanishingAbove _ hy), mulVec_zero]
