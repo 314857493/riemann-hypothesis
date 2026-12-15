@@ -649,21 +649,6 @@ section CentreCoeff
 variable [Fintype p] [DecidableEq p] [Fintype n₀] [DecidableEq n₀] {s₀ : n₀ → ℤˣ}
   {X₀ : Space E n₀ s₀} (H : X.Splitting X₀ p) (T : Matrix p p E)
 
-/-- Let `𝒟` be an equivariant lift on `M` and let `ν` in the unitary group have matrix
-`1 + e c k - ē B` (`e` the idempotent of `S`), so that it is `1 + c k` at `S`, with `k c = 0`.
-Shearing a datum in `M` by the components at `S` (`componentsAt`) of `x⁻¹ ν x` keeps it in `M` and
-moves the point at which the Fourier coefficient `H.centerCoeff T` of its lift is taken from
-`ν⁻¹ x` to `x`. -/
-lemma centreCoeff_shear {Ψ : Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ} (hΨ : Ψ ∈ M) {ν : G E r}
-    {c : Matrix m a (𝔸 E)} {k : Matrix a m (𝔸 E)} {B : Matrix m m (𝔸 E)}
-    (hν : adeleMatrix ν = 1 + ((idemAdele 𝔠.ramifiedPlaces : 𝔸 E) • (c * k) - star
-      (idemAdele 𝔠.ramifiedPlaces : 𝔸 E) • B))
-    (hkc : k * c = 0) (x : G E r) :
-    let Ψ' (y : Matrix m b (LocProd 𝔠.ramifiedPlaces)) : ℂ := Ψ (y +
-      (adeleMatrix x⁻¹ * c).map (componentsAt 𝔠) * ((k * adeleMatrix x).map (componentsAt 𝔠) * y))
-    Ψ' ∈ M ∧ H.centerCoeff T (𝒟 Ψ') x = H.centerCoeff T (𝒟 Ψ) (ν⁻¹ * x) :=
-  (h𝒟.apply_shear hΨ hν hkc x).imp_right fun h_shift ↦ by simp only [centerCoeff, h_shift]
-
 /-- Let `𝒟` be an equivariant lift on `M` (functions of `m × b` matrices over the completions at the
 ramified places `S` of `𝔠`) to functions on the unitary group of `X`, and let `H` split `X` over
 `X₀`. Fix `T` a `p × p` matrix over `E`. (a) At each point `x`, the `T`-th Fourier coefficient
