@@ -641,7 +641,7 @@ lemma exists_isAdmissibleCombination_seesawDatum :
   refine ⟨C, fun ϑ ↦ ?_⟩
   -- The values of `evaluatedTensor` at integral points are such combinations with size `1`, and
   -- `seesawDatum ϑ` is an admissible combination of these values.
-  have h_value (y : ∀ i : ℕ, localLevel (D.Y i) {w : FinPlace D.E | ↑ϑ.normQ ∉ w.asIdeal}) :
+  have h_value (y : ∀ i : ℕ, levelAway D.E (D.Y i) ϑ.normQ) :
       IsAdmissibleCombination (fun x : Translations (P := P) (D := D) ↦ C • D.gluedVacuum x)
         (admissibleTranslations ϑ.normQ) ϑ.normQ (D.residueMatrixCount ^ (2 * D.m)) (ϑ.Q = ∅) 1
         (evaluatedTensor ϑ fun i : ℕ ↦ ⟦(y i).val⟧) := by
