@@ -827,14 +827,31 @@ lemma pointsOver_nonempty_of_costs {depth depth' orders : ℕ → ℤ → ℤ}
     _ = p ^ (∑ q ∈ I, cost q.1 q.2) • p ^ s • p ^ e • S.constantAt i c := by simp [y, pr_x]
     _ = p ^ (e + ∑ q ∈ I, cost q.1 q.2 + s) • S.constantAt i c := by module
 
+/-- The submodule `S.kerWithOrders i o` of vectors over `0` with orders `o` at `i` is stable under
+`k.galMonoid`. -/
+lemma smul_mem_kerWithOrders (hx : x ∈ S.kerWithOrders i o) (g : k.galMonoid) :
+    g • x ∈ S.kerWithOrders i o := by
+  have ⟨hx_exp, (hx_zero : S.projTrivial.wittMap x = 0)⟩ := hx
+  have h_sub : g • x - x ∈ S.kerWithOrders i o :=
+    ⟨smul_sub_mem_withOrders hx_exp g, by simp [k.galMonoid.smul_def, hx_zero]⟩
+  exact (sub_mem_iff_left _ hx).1 h_sub
+
+/-- Let `x` lie in `S.pointsOver c i e o₁ o`: it lies over `p ^ e` times the constant of `c` at the
+letter `i`, with orders `o₁`, and is fixed by `Γ'` modulo orders `o`. Then for `g` in `k.galMonoid`
+the coboundary `g • x - x` lies in `S.kerWithOrders i o`. -/
+lemma smul_sub_mem_kerWithOrders (hx : x ∈ S.pointsOver c i e o₁ o) (g : k.galMonoid) :
+    g • x - x ∈ S.kerWithOrders i o := by
+  obtain ⟨-, pr_x, -, x_deep⟩ := hx
+  exact ⟨x_deep g, by simp [k.galMonoid.smul_def, pr_x, smul_comm, gal_smul_constantAt]⟩
+
 /-- Let `x` lie in `S.pointsOver c i e o₁ o`: it lies over `p ^ e` times the constant of `c` at the
 letter `i`, with orders `o₁`, and is fixed by `Γ'` modulo orders `o`. Then for `g` in `k.galMonoid`
 the element `(g • x - x) / (z τ)` (`k.zTauUnit⁻¹ • (g • x - x)`) lies in `S.kerWithOrders i o`. -/
 lemma zTauUnit_inv_smul_sub_mem_kerWithOrders (hx : x ∈ S.pointsOver c i e o₁ o) (g : k.galMonoid) :
     k.zTauUnit⁻¹ • (g • x - x) ∈ S.kerWithOrders i o := by
-  obtain ⟨x_mem, pr_x, -, x_deep⟩ := hx
-  refine ⟨JumpLattice.zTauUnit_inv_smul_sub_mem_withOrders x_mem (x_deep g), ?_⟩
-  simp [k.galMonoid.smul_def, pr_x, smul_comm, gal_smul_constantAt]
+  have h_zero : S.projTrivial.wittMap (g • x - x) = 0 := (smul_sub_mem_kerWithOrders hx g).2
+  exact ⟨JumpLattice.zTauUnit_inv_smul_sub_mem_withOrders hx.1 (hx.2.2.2 g), by
+    simpa [LinearMap.mem_ker] using congrArg (k.zTauUnit⁻¹ • ·) h_zero⟩
 
 /-- Two points `x` and `w` over the same constant, with orders `o₁` and `o₂`, differ by a vector
 over `0` with orders `o₁ ⊓ o₂`. -/
