@@ -405,10 +405,10 @@ private lemma isSMulRegular_hyperfilter_germ_of_isSMulRegular {B K : Type*} [Com
     IsSMulRegular ((hyperfilter ℕ).Germ U) p := by
   -- `p` is regular in `B`, so also in `Localization.AtPrime m`; hence it is a unit in `K`.
   let L := Localization.AtPrime m
-  have hp_mem : (p : B) ∈ nonZeroDivisors B := mem_nonZeroDivisors_iff_left.mpr fun x hx ↦
-    hp_reg.right_eq_zero_of_smul (by simpa using hx)
+  have hp_mem : (p : B) ∈ nonZeroDivisors B :=
+    isRegular_iff_mem_nonZeroDivisors.mp (isRegular_natCast.mpr hp_reg)
   have hp_nzd : algebraMap B L p ∈ nonZeroDivisors L :=
-    map_nonZeroDivisors_le m.primeCompl L ⟨p, hp_mem, rfl⟩
+    nonZeroDivisors_le_comap m.primeCompl L hp_mem
   have hp_unit : IsUnit (p : K) := by
     simpa using (map_units (FractionRing L) ⟨_, hp_nzd⟩).map (algebraMap _ K)
   refine fun {a b} ↦ Germ.inductionOn₂ a b fun a b hab ↦ ?_
