@@ -23,7 +23,8 @@ The bounds are `q̄ ^ k Λ⁻ ⊆ Λ'⁻` and `q ^ k Λ'⁻ ⊆ Λ⁻`, for a fi
 
 Notions from other files:
 * `New.Grading`: an indexing of the basis of `V` by `X` and a string of vectors, with Gram matrix
-  `1` on `X` and anti-diagonal on the string, which spans `X^⊥`; `stringProj` projects onto `X^⊥`.
+  `1` on `X` and anti-diagonal on the string, which spans `X^⊥` (`stringSpace`); `stringProj`
+  projects onto `X^⊥`.
   It gives each basis vector an integer grade; the part of a vector in a grade is its projection to
   the span of the basis vectors of that grade.
 * `New.Space.lattice`: the lattice of a point `x`, the vectors with integral coordinates (entries in
@@ -119,13 +120,13 @@ lemma finite_image_latticeMinus (q : (𝔸f E)ˣ) (k : ℕ) :
   -- Such a lattice lies in the compact set `C` and contains `U ⊓ P` for the open submodule `U`.
   let U : Submodule (Ô E) (ι → 𝔸f E) := star q.val ^ k • V.lattice 1
   let C : Set (ι → 𝔸f E) := (q ^ k)⁻¹ • (V.lattice 1 : Set (ι → 𝔸f E))
-  let P : Submodule (Ô E) (ι → 𝔸f E) := Y.stringProj.range.restrictScalars (Ô E)
+  let P : Submodule (Ô E) (ι → 𝔸f E) := Y.stringSpace.restrictScalars (Ô E)
   have hU : IsOpen (U : Set (ι → 𝔸f E)) :=
     (q.isUnit.star.pow k).isOpenMap_smul _ (V.isOpen_lattice 1)
   have hC : IsCompact C := (V.isCompact_lattice 1).smul _
   have h_inter : U ⊓ P ≤ star q.val ^ k • Y.latticeMinus 1 := by
     rintro _ ⟨⟨u, hu, rfl⟩, z, hz : Y.stringProj z = star q.val ^ k • u⟩
-    exact Submodule.smul_mem_pointwise_smul u _ _ (mem_latticeMinus.2 ⟨hu,
+    exact Submodule.smul_mem_pointwise_smul u _ _ (mem_latticeMinus.2 ⟨hu, mem_stringSpace.2 <|
       (q.isUnit.star.pow k).smul_left_cancel.1 <| by rw [← map_smul, ← hz, stringProj_stringProj]⟩)
   refine (Submodule.finite_setOf_inf_le_le_subset hU P hC).subset ?_
   rintro _ ⟨x, hx : Y.HasLatticeBounds q.val k x, rfl⟩
@@ -133,14 +134,14 @@ lemma finite_image_latticeMinus (q : (𝔸f E)ˣ) (k : ℕ) :
     Set.mem_inv_smul_set_iff.2 (latticeMinus_le_lattice (smul_le_iff_forall.1 hx.upper y hy))⟩
 
 /-- If `c • Y.latticeMinus g ≤ Y.latticeMinus g'` and `c` is a local unit on a set `S` of finite
-places, then every vector `y ∈ X^⊥` (`Y.stringProj y = y`) whose `S`-part lies in `V.lattice g`
+places, then every vector `y ∈ X^⊥` (`Y.stringSpace`) whose `S`-part lies in `V.lattice g`
 also has its `S`-part in `V.lattice g'`. -/
 private lemma idem_smul_mem_lattice_of_smul_latticeMinus_le {S : Set (FinPlace E)} {c : 𝔸f E}
     {g g' : Gf E ι} (hc : ∀ w ∈ S, v (c w) = 1) (h_le : c • Y.latticeMinus g ≤ Y.latticeMinus g')
-    {y : ι → 𝔸f E} (hy : Y.stringProj y = y) (hg : idem S • y ∈ V.lattice g) :
+    {y : ι → 𝔸f E} (hy : y ∈ Y.stringSpace) (hg : idem S • y ∈ V.lattice g) :
     idem S • y ∈ V.lattice g' :=
   (V.smul_idem_smul_mem_lattice hc).1 <| latticeMinus_le_lattice <|
-    smul_le_iff_forall.1 h_le _ (mem_latticeMinus.2 ⟨hg, by rw [map_smul, hy]⟩)
+    smul_le_iff_forall.1 h_le _ (mem_latticeMinus.2 ⟨hg, Submodule.smul_mem _ _ hy⟩)
 
 variable {Y} in
 /-- Let `Y` present the hermitian space `V` as a part `X` plus a string of `s` vectors, which spans
