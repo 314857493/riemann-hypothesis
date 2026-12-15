@@ -219,8 +219,9 @@ lemma _root_.New.ProjSpace.isLinearSystem_hyperplaneBundle :
     rw [eq_mul_inverse_iff_mul_eq _ _ _ h_unit, mul_comm]
     exact coordRatio_mul i j k t (le_inf ht ((landsIn_chart_iff_isUnit ht).2 h_unit))
 
-/-- A point `t` in the `i`-th chart of a linear system `L` lies in the `j`-th chart if and only if
-the transition function `L.transition i j A t` is a unit. -/
+/-- For a point `t` in the `i`-th chart of a linear system `L`, the values `L.transition i j A t`
+are homogeneous coordinates of `t` (`isHomogeneousCoords_transition`), so `t` lies in the `j`-th
+chart exactly when the `j`-th value is a unit. -/
 lemma IsLinearSystem.landsIn_iff_isUnit_transition (hL : L.IsLinearSystem) {A : CommRingCat}
     {i : ι} {t : Spec A ⟶ X} (ht : LandsIn t (L.opens i)) (j : ι) :
     LandsIn t (L.opens j) ↔ IsUnit (L.transition i j A t) :=
