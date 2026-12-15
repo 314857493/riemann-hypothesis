@@ -681,7 +681,7 @@ lemma projTrivial_depthOperator_eq_zero (g : k.galMonoid) (υ : Ainf)
     S.projTrivial.wittMap (S.depthOperator g υ x).val = 0 := by
   -- `g` fixes the constant below `x`, and the projection commutes with the retraction
   have h_quot : S.projTrivial.wittMap (υ • k.zTauUnit⁻¹ • (g • x.val - x.val)) = 0 := by
-    simp [hx_over, constantAt, gal_smul_letterProj, k.galMonoid.smul_def]
+    simp [hx_over, k.galMonoid.smul_def, gal_smul_constantAt]
   rw [depthOperator_apply, S.projTrivial.wittMap_coordRetract _ 0 h_quot]
   simp
 
@@ -834,7 +834,7 @@ lemma zTauUnit_inv_smul_sub_mem_kerWithOrders (hx : x ∈ S.pointsOver c i e o�
     k.zTauUnit⁻¹ • (g • x - x) ∈ S.kerWithOrders i o := by
   obtain ⟨x_mem, pr_x, -, x_deep⟩ := hx
   refine ⟨JumpLattice.zTauUnit_inv_smul_sub_mem_withOrders x_mem (x_deep g), ?_⟩
-  simp [k.galMonoid.smul_def, pr_x, smul_comm, constantAt, gal_smul_letterProj]
+  simp [k.galMonoid.smul_def, pr_x, smul_comm, gal_smul_constantAt]
 
 /-- Two points `x` and `w` over the same constant, with orders `o₁` and `o₂`, differ by a vector
 over `0` with orders `o₁ ⊓ o₂`. -/
