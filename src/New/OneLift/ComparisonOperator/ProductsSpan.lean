@@ -355,15 +355,6 @@ lemma flatKernelWeight_antiholomorphicWeight_bounds (o : D.CarrierIndex → ℤ)
     norm_cast
     cases i <;> simp [antiholomorphicWeight, -card_sum] <;> grind
 
-/-- The character `carrierChar j` of the kernels on `(S, W̃)` and `(S, W̃ ⊕ W♭)` has weight
-`m - μ₁⁺`, with `μ₁⁺ = #(DetIndex j w)` at the place `w`, and trivial tame part. -/
-lemma carrierChar_hasWeight_sub_card :
-    (carrierChar j).HasWeight (fun w : D.Φ ↦ D.m - card (DetIndex j w)) 1 := by
-  have h_weight (w : D.Φ) :
-      (D.m : ℤ) - card (DetIndex j w) = (D.m + firstFactorCharExp j : ℕ) - D.liftWeight j w := by
-    have := card_detIndex_add_firstFactorCharExp j w; omega
-  simpa only [h_weight] using carrierChar_hasWeight j
-
 variable (D) in
 /-- Let `S = signedSpace D.E (1 ⊕ᵥ -1)` be the space of signature `(2 m, m)`, and let
 `φ° = carrierForm D.E D.m` be the carrier, the theta lift of the constant function `1` from the
