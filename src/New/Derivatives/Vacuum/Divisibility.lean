@@ -92,7 +92,7 @@ private lemma exists_jetSeries_scaled_map_eq_thetaProd_pow_mul {f : 𝒮 V}
   have h_scaled : (V.jetSeries (star (δ : ℂ) * P.d * P.jetScale s) f).map ιₚ =
       P.cmCurve.thetaProd ((P.d : ℂ_[p]) • ν) m ^ N * H' :=
     calc _ = (P.cmCurve.thetaProd (daggerForms u) m ^ N * H).rescale fun _ ↦ ιₚ a := by
-          rw [h_scale, V.jetSeries_mul_eq_rescale, map_rescale, h_series]
+          rw [h_scale, V.map_jetSeries_mul, h_series]
       _ = _ := by rw [map_mul, map_pow, CMLattice.rescale_thetaProd, h_forms]
   exact ⟨J, inferInstance, ν, m, N, H', hν, hH', h_scaled⟩
 
@@ -136,9 +136,8 @@ theorem norm_jet_jetSeries_le_pow {f : 𝒮 V} (hf : f ∈ standardData V δ) (c
     ‖ιₚ (jetPairing (Q.map embValRing.subtype) (V.jetSeries (c * P.jetScale s) f))‖ ≤
       ‖ιₚ (c / (star (δ : ℂ) * P.d))‖ ^ l := by
   -- Scaling the variables by `c / (conj δ * d)` multiplies the derivative by the `l`-th power.
-  rw [mul_jetScale_eq_div_mul hδ c, V.jetSeries_mul_eq_rescale, jet_rescale (hQ.map _),
-    map_mul, map_pow, norm_mul,
-    norm_pow]
+  rw [mul_jetScale_eq_div_mul hδ c, V.jet_jetSeries_mul (hQ.map _),
+    map_mul, map_pow, norm_mul, norm_pow]
   exact mul_le_of_le_one_right (by positivity) (norm_jet_jetSeries_le_one hδ hf Q)
 
 end New.Parameters
@@ -217,7 +216,7 @@ theorem exists_hasNormalForm_jetSeries [Fintype n] [DecidableEq n] {ε : n → �
     rwa [map_mul, norm_mul, P.norm_iota_periodFactor_eq_one s hp_not_dvd, mul_one]
   have h_factor : c * P.jetScale s = c * P.periodFactor s * (P.areaScale / P.cmPeriod) := by
     rw [jetScale, mul_assoc, mul_div_assoc]
-  rw [h_factor, V.jetSeries_mul_eq_rescale, map_rescale, h_series]
+  rw [h_factor, V.map_jetSeries_mul, h_series]
   exact ⟨ϖ, _, hϖ,
     (h_normalForm_thetaProd u m h_resolution h_integral H hH).rescale ⟨_, h_scale⟩⟩
 

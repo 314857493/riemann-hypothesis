@@ -181,6 +181,15 @@ lemma Space.jetSeries_mul_eq_rescale {E n : Type} [Field E] [CMType E] [WeilData
   simp only [coeff_apply, jetSeries_apply]
   ring
 
+/-- Mapping the coefficients of `V.jetSeries (a * b) f` along a ring homomorphism `φ : ℂ →+* S`
+scales the variables of `(V.jetSeries b f).map φ` by `φ a`. -/
+lemma Space.map_jetSeries_mul {E n S : Type} [Field E] [CMType E] [WeilData E] [Fintype n]
+    [DecidableEq n] [CommSemiring S] {ε : n → ℤˣ} (V : Space E n ε) (φ : ℂ →+* S) (a b : ℂ)
+    (f : 𝒮 V) :
+    (V.jetSeries (a * b) f).map φ =
+      rescale (fun _ : NumberField.InfinitePlace E × n ↦ φ a) ((V.jetSeries b f).map φ) := by
+  rw [jetSeries_mul_eq_rescale, map_rescale]
+
 namespace CMLattice
 
 /-- Scaling all variables of the product by `a` multiplies each linear form `μ_i` by `a`. -/
