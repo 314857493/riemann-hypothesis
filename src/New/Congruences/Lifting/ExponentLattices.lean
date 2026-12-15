@@ -680,7 +680,7 @@ lemma zTauUnit_inv_smul_sub_mem_kisinLocAinf (g : k.galMonoid) (hx : x ∈ L.kis
     (fun y hy ↦ ?_) fun a y hy ih ↦ ?_
   · -- For `y ∈ L.kisinModule` the quotient lies in `L.kisinAinf`.
     obtain ⟨w, hw, h_eq⟩ := exists_zTau_smul_eq_smul_sub g hy
-    rw [← h_eq, ← zTauUnit_smul, inv_smul_smul]
+    rw [← h_eq, zTauUnit_inv_smul_zTau_smul]
     exact mem_saturateBy_of_mem hw
   · -- With `g p_a = p_a + zTau E r`, the quotient for `p_a y` is `p_a` times the quotient for `y`
     -- plus `E r g y`, which lies in `L.kisinLocAinf`.
@@ -692,7 +692,7 @@ lemma zTauUnit_inv_smul_sub_mem_kisinLocAinf (g : k.galMonoid) (hx : x ∈ L.kis
         add_sub_right_comm]
     have h_split : k.zTauUnit⁻¹ • (g • (k.frobE a).val • y - (k.frobE a).val • y) =
         (k.frobE a).val • k.zTauUnit⁻¹ • (g • y - y) + (k.E * r) • g • y := by
-      rw [h_expand, smul_add, ← zTauUnit_smul, inv_smul_smul, smul_comm]
+      rw [h_expand, smul_add, zTauUnit_inv_smul_zTau_smul, smul_comm]
     have h_error : (k.E * r) • g • y ∈ L.kisinLocAinf :=
       smul_mem _ _ (galMonoid_smul_mem_kisinLocAinf (mem_kisinLocAinf_of_mem_kisinLoc hy))
     rwa [← frobE_smul_mem_kisinLocAinf_iff (a := a), ← add_mem_cancel_right h_error, ← h_split]
@@ -925,7 +925,7 @@ lemma zTauUnit_inv_smul_sub_mem_withOrders (hx : x ∈ L.kisinLoc)
     k.zTauUnit⁻¹ • (g • x - x) ∈ L.withOrders i c := by
   refine mem_withOrders_of_smul not_frobE_dvd_zTau (zTauUnit_inv_smul_sub_mem_kisinLocAinf g hx)
     ?_
-  rwa [← zTauUnit_smul, smul_inv_smul]
+  rwa [zTau_smul_zTauUnit_inv_smul]
 
 end JumpLattice
 
@@ -1134,7 +1134,7 @@ private lemma valueAt_zTauUnit_inv_smul_sub_mem_hodgeFil {m : ℤ} {t : k.galMon
   set w : L.Ambient := k.zTauUnit⁻¹ • (t • x - x) with hw
   have h_zTau_w : phiInvToBdR a k.zTau * valueAt a μ w = t • y - y :=
     calc _ = valueAt a μ (k.zTau • w) := by simp
-      _ = valueAt a μ (t • x - x) := by rw [hw, ← zTauUnit_smul, smul_inv_smul]
+      _ = valueAt a μ (t • x - x) := by rw [hw, zTau_smul_zTauUnit_inv_smul]
       _ = t • y - y := by
         rw [valueAt_smul_sub (mem_kisinLocAinf_of_mem_kisinLoc hx) hμ, hy, smul_sub,
           galMonoid_smul_localFieldOf, sub_sub_sub_cancel_right]
@@ -1216,7 +1216,7 @@ lemma exists_valueAt_sub_mem_hodgeFil_succ (a : ℕ) (n : ℤ) :
         ∑ l, t l • valueAt a μ x := by
       have h_gal (g : k.galMonoid) : valueAt a μ (g • x) = g • valueAt a μ x := by
         simpa using valueAt_smul_sub (g := g) (mem_kisinLocAinf_of_mem_kisinLoc hx) hμ
-      simp [depthStepOperator_apply, ← zTauUnit_smul, h_gal]
+      simp [depthStepOperator_apply, zTau_smul_zTauUnit_inv_smul, h_gal]
     have h_fix (g : k.galMonoid) :
         g • ∑ l, t l • valueAt a μ x - ∑ l, t l • valueAt a μ x ∈ hodgeFil 1 :=
       smul_sub_mem_hodgeFil_of_valueField g t (valueAt_mem_valueField hμ hx) h_int (ht g)
