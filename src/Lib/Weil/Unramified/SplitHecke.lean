@@ -462,6 +462,12 @@ variable {n w} (hw : star w ≠ w)
 field at `w`. Here `hw` is a proof that `star w ≠ w`. -/
 noncomputable def heckePolyOp : ℂ → Module.End ℂ W := heckePolyEval n w (heckeSplit π hw)
 
+lemma heckePolyOp_apply (X : ℂ) (y : W) :
+    heckePolyOp π hw X y =
+      ∑ i ∈ Finset.range (Fintype.card n + 1),
+        ((-X) ^ i * w.q ^ i.choose 2) • heckeSplit π hw i y := by
+  simp [heckePolyOp, heckePolyEval]
+
 /-- The vector y is spherical at w (`New.sphericalAt`), that is, fixed by the elements of the
 maximal compact subgroup whose components away from w and w̄ are 1. Moreover, the Hecke polynomial
 `New.heckePolyOp` at each T ∈ ℂ acts on y by p(T). -/
@@ -494,8 +500,8 @@ theorem hasHeckePolynomial_of_heckeSplit (hy : y ∈ sphericalAt π w) {t : ℕ 
   refine ⟨hy, fun T ↦ ?_⟩
   -- termwise, `T_i` acts on `y` by `t i`
   calc heckePolyOp π hw T y
-      = ∑ i ∈ range (Fintype.card n + 1), ((-T) ^ i * w.q ^ i.choose 2) • heckeSplit π hw i y := by
-        simp [heckePolyOp, heckePolyEval]
+      = ∑ i ∈ range (Fintype.card n + 1), ((-T) ^ i * w.q ^ i.choose 2) • heckeSplit π hw i y :=
+        heckePolyOp_apply π hw T y
     _ = heckePolyEval n w t T • y := by simp [heckePolyEval, h, sum_smul, mul_smul]
 
 /-- A `σ`-semilinear map that is equivariant on `y` for the elements supported above `w` and
@@ -504,7 +510,7 @@ theorem map_heckePolyOp (T : ℂ)
     (hL : ∀ g ∈ Gf.supportedOn n {w}, L (π g y) = π' g (L y)) :
     L (heckePolyOp π hw T y) = heckePolyOp π' hw (σ T) (L y) := by
   -- termwise: `L` commutes with each `T_{w,i}` (`map_heckeSplit`)
-  simp [heckePolyOp, heckePolyEval, fun i : ℕ ↦ map_heckeSplit hw i L hL]
+  simp [heckePolyOp_apply, fun i : ℕ ↦ map_heckeSplit hw i L hL]
 
 /-- Let w be split and B a G_f-invariant pairing of π and π', σ-semilinear in the first
 variable. On vectors spherical at w, the adjoint of the Hecke polynomial H_w(X) is
@@ -514,7 +520,7 @@ theorem heckePolyOp_adjoint (hw : w.IsSplit) {Z : Type*} [AddCommGroup Z] [Modul
     (hB : ∀ (g : Gf E n) (x : W) (y' : W'), B (π g x) (π' g y') = B x y') (X : ℂ) :
     B (heckePolyOp π hw X y) z = B y (heckePolyOp π' hw.star (σ X) z) := by
   -- termwise: the adjoint of `T_{w,i}` is `T_{w̄,i}` (`heckeSplit_adjoint`)
-  simp [heckePolyOp, heckePolyEval, ← heckeSplit_adjoint hw _ B hy hz hB]
+  simp [heckePolyOp_apply, ← heckeSplit_adjoint hw _ B hy hz hB]
 
 /-- The Hecke polynomial operators `H_w(X)` and `H_u(Y)` at two split places `w` and `u` commute on
 a vector `y` spherical at `w`: `H_w(X) (H_u(Y) y) = H_u(Y) (H_w(X) y)`. The places may be equal or
@@ -524,7 +530,7 @@ theorem heckePolyOp_comm {u : FinPlace E} (hw : w.IsSplit) (hu : u.IsSplit) (X Y
     heckePolyOp π hw X (heckePolyOp π hu Y y) = heckePolyOp π hu Y (heckePolyOp π hw X y) := by
   -- Both sides are double sums of products of Hecke operators at `w` and `u`, which commute on
   -- `y` since it is spherical at `w` (`heckeSplit_comm`).
-  simpa [heckePolyOp, heckePolyEval, Finset.smul_sum, smul_smul, heckeSplit_comm hw hu _ _ hy,
+  simpa [heckePolyOp_apply, Finset.smul_sum, smul_smul, heckeSplit_comm hw hu _ _ hy,
     mul_comm] using Finset.sum_comm
 
 /-- If `∑_{i ∈ t} U ^ i • b i = Q(U) • ∑_{i ∈ s} U ^ i • a i` for all complex `U`, with `Q(0) = 1`,
