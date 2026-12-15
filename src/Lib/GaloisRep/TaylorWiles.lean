@@ -490,10 +490,8 @@ lemma formEnd_ext {a b : D.FormEnd L}
   have h_le : D.formsOfLevel L ≤ (eqLocus a b).map (formsOfLevel L).subtype :=
     formsOfLevel_le_of_eigensystem fun x y ⟨hy_iso, hy_lev⟩ ↦
       ⟨⟨y, hy_lev⟩, h_agree x ⟨y, hy_lev⟩ hy_iso, rfl⟩
-  refine LinearMap.ext fun y ↦ ?_
-  obtain ⟨z, hz, hz_y⟩ := Submodule.mem_map.mp (h_le y.prop)
-  obtain rfl : z = y := Subtype.ext hz_y
-  exact hz
+  exact LinearMap.ext fun y ↦
+    show y ∈ eqLocus a b from (D.formsOfLevel L).injective_subtype.mem_set_image.mp (h_le y.prop)
 
 /-- The `EllAdicIntegers`-algebra map that sends a function t from the systems of eigenvalues of
 level L (`New.Patching.BaseLevel.Eigensystem`) to `PadicAlgCl ℓ` to the operator (in `D.FormEnd L`,
