@@ -199,10 +199,8 @@ lemma mem_framePerp :
 lemma linkIsometry_comp_indexX₀ (hy : y ∈ framePerp γ) :
     linkIsometry γ ((y ∘ 𝔰.indexX₀) ⊕ᵥ 0) = ((γ⁻¹.val.val *ᵥ y) ∘ 𝔰.indexX₀) ⊕ᵥ 0 := by
   obtain ⟨hy_perp, hy_z, hγy_z⟩ := mem_framePerp.1 hy
-  have h_image : linkIsometry γ (linkSource E 𝔰 (linkMatrix γ *ᵥ y)) =
-      linkTarget E 𝔰 (linkMatrix γ *ᵥ y) :=
-    linkIsometry_linkSource (linkMatrix_mulVec_mem_link hy_perp)
-  rwa [linkSource_linkMatrix_mulVec, linkTarget_linkMatrix_mulVec, hy_z, hγy_z] at h_image
+  have h_image := linkIsometry_of_mem_isotropicPerp hy_perp
+  rwa [hy_z, hγy_z] at h_image
 
 /-- Let `Υ_γ` be the link isometry of `X₀ ⊥ E z⁺`, where `z⁺` is a vector of norm `N`: for `y`
 orthogonal to `A` and `γ A` it sends `y₀ + λ z⁺` to `y₀' + λ' z⁺`, where `y₀`, `y₀'` are the
@@ -213,12 +211,9 @@ lemma exists_mem_isotropicPerp_comp_eq (γ : S.G E) (v : 𝔰.κ → E) :
       linkIsometry γ (v ⊕ᵥ 0) (inr ()) = y 𝔰.z := by
   obtain ⟨⟨y, hy⟩, h_source⟩ : ∃ y : isotropicPerp γ, perpToPositive γ y = v ⊕ᵥ 0 :=
     perpToPositive_surjective γ _
-  rw [perpToPositive_apply] at h_source
-  have h_link : linkIsometry γ (v ⊕ᵥ 0) = linkTarget E 𝔰 (linkMatrix γ *ᵥ y) := by
-    rw [← h_source, linkIsometry_linkSource (linkMatrix_mulVec_mem_link hy)]
-  rw [linkSource_linkMatrix_mulVec] at h_source
+  rw [perpToPositive_apply, linkSource_linkMatrix_mulVec] at h_source
   refine ⟨y, hy, funext fun i ↦ congrFun h_source (inl i), congrFun h_source (inr ()), ?_⟩
-  rw [h_link, linkTarget_linkMatrix_mulVec, elim_inr]
+  rw [← h_source, linkIsometry_of_mem_isotropicPerp hy, elim_inr]
 
 /-- The image of the map `framePerpToX₀ γ` (`y ↦ y₀`, taking the coordinates in `X₀`) is
 `linkedX₀ γ`. The map is defined on `(A⁺_γ)^⊥`, the vectors orthogonal for `S.ratGram` to the frame
