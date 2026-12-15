@@ -423,11 +423,10 @@ lemma DescentPair.exists_reductionGL_eq_submatrix_of_blockFn_ne_zero
     | .inl i => by simp only [h_chosen, isUnit_one]
     | .inr i =>
       (isUnit_iff_isUnit_det _).2 (MulChar.apply_ne_zero_iff.1 (hx_twist i (mem_univ i)))
-  obtain ⟨k, hk⟩ : ∃ k : stdLevel E r, stdLevel.reduceFamily O.placeAt k = fun i ↦
-    (h_unit i).unit :=
-    (exists_reduceFamily_eq _).imp fun _ ↦ And.right
-  have h_reduce (i : O.ChosenIndex ⊕ O.TwistIndex) :
-      (stdLevel.reduceAt (O.placeAt i) k).val = block i := congrArg Units.val (congrFun hk i)
+  let s i := (h_unit i).unit
+  let k := liftResidue (w := O.placeAt) s
+  have h_reduce (i) : (stdLevel.reduceAt (O.placeAt i) k).val = block i :=
+    congrArg Units.val (congrFun (reduceFamily_liftResidue (w := O.placeAt) s) i)
   have h_one : stdLevel.reduceFamily O.chosenPlace k = 1 :=
     funext fun i ↦ Units.ext ((h_reduce (.inl i)).trans (h_chosen i))
   refine ⟨k, mem_levelOf.2 ⟨k.property, h_one⟩, (Modulus.matrix_eq_iff_map_modulusResidue_eq
