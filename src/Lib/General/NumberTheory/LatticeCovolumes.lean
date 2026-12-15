@@ -105,6 +105,17 @@ lemma fromRows_mul_fromCols_eq_one {P : Matrix σ π A} {Q : Matrix π σ A}
     fromRows P (l - l * Q * P) * fromCols Q n = 1 := by
   simp [← fromBlocks_one, hPQ, hPn, hln, Matrix.mul_assoc, sub_eq_add_neg, Matrix.add_mul]
 
+/-- When the block columns form a square matrix, the block left inverse is also a right inverse. -/
+private lemma fromCols_fromRows_inverse [Fintype τ]
+    {P : Matrix σ π A} {Q : Matrix π σ A} {l : Matrix τ π A}
+    (hPQ : P * Q = 1) (hPn : P * n = 0) (hln : l * n = 1)
+    (hπ : card π = card σ + card τ) :
+    fromRows P (l - l * Q * P) * fromCols Q n = 1 ∧
+      fromCols Q n * fromRows P (l - l * Q * P) = 1 := by
+  have h_left : fromRows P (l - l * Q * P) * fromCols Q n = 1 :=
+    fromRows_mul_fromCols_eq_one hPQ hPn hln
+  exact ⟨h_left, (mul_eq_one_comm_of_card_eq π (σ ⊕ τ) A (by rw [card_sum, hπ])).2 h_left⟩
+
 /-- Let `J` be hermitian and invertible, and let `F` and `n` be left invertible, with the columns of
 `F` orthogonal to those of `n` for `J` and as many columns in all as `J` has rows. Then a vector
 orthogonal to the columns of `n` is a combination of the columns of `F`. -/
@@ -122,8 +133,7 @@ lemma exists_mulVec_eq_of_orthogonal [Fintype τ] [StarRing A] {J : GL π A}
   have hPQ : P * Q = 1 := by simpa [P, Q, Matrix.mul_assoc] using congrArg conjTranspose hrF
   let B : Matrix π (σ ⊕ τ) A := fromCols Q n
   let B' : Matrix (σ ⊕ τ) π A := fromRows P (l - l * Q * P)
-  have h_right : B * B' = 1 := (mul_eq_one_comm_of_card_eq π (σ ⊕ τ) A (by rw [card_sum, hπ])).2
-    (fromRows_mul_fromCols_eq_one hPQ hFn hln)
+  have h_right : B * B' = 1 := (fromCols_fromRows_inverse hPQ hFn hln hπ).2
   -- Apply the adjoint of `h_right` for `J` to `v`: the terms through `nᴴ * J` vanish.
   have h_apply : (J⁻¹.val * (B * B')ᴴ * J.val) *ᵥ v = v := by simp [h_right]
   refine ⟨Qᴴ *ᵥ J.val *ᵥ v, ?_⟩
@@ -291,9 +301,8 @@ lemma genIndex_det_orthogonal_mul_submoduleIndex_sq [DecidableEq ρ]
   have hPn : P * n = 0 := by simpa [P, Matrix.mul_assoc] using congrArg (a.valᴴ * ·) hFn
   let B : Matrix π (σ ⊕ τ) A := fromCols Q n
   let B' : Matrix (σ ⊕ τ) π A := fromRows P (l - l * Q * P)
-  have h_left : B' * B = 1 := fromRows_mul_fromCols_eq_one hPQ hPn hln
-  have h_right : B * B' = 1 :=
-    (mul_eq_one_comm_of_card_eq π (σ ⊕ τ) A (by rw [card_sum, hπ])).2 h_left
+  obtain ⟨h_left, h_right⟩ : B' * B = 1 ∧ B * B' = 1 :=
+    fromCols_fromRows_inverse hPQ hPn hln hπ
   have hB : IsIntMatrix R B := fun i ↦ Sum.rec (hQ i) (hn_int i)
   have hB' : IsIntMatrix R B' := Sum.rec hP (hl.sub ((hl.mul hQ).mul hP))
   let X : Matrix π (σ ⊕ ρ) A := fromCols (u⁻¹.val * Pᴴ - Q) (c⁻¹ • p)

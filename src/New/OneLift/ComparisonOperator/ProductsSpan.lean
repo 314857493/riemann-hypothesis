@@ -869,14 +869,12 @@ real group is holomorphic (`IsAdelicHol`). -/
 lemma isAdelicHol_star_goodForms (F : D.goodForms (D.spaceW j)) :
     IsAdelicHol (orderW j) (conjHolomorphicWeight j) fun g : New.G D.E (D.signsW j) ↦
       star ((F : New.G D.E (D.signsW j) → ℂ) g) := by
-  -- The lift `L` is injective, so its adjoint composed with it is injective, hence onto in finite
-  -- dimension: `F` is a descent.
-  let L : D.principalForms (D.spaceW j) →ₗ[ℂ] (D.descentPair .one j).FormV := D.singleLift .one j
-  obtain ⟨y, lift⟩ : ∃ y : D.principalForms (D.spaceW j), L.adjoint (L y) = F.val :=
-    (L.adjoint ∘ₗ L).surjective_of_injective
-      ((LinearMap.adjoint_comp_self_injective_iff L).mpr (D.singleLift_injective .one)) F.val
+  -- The lift is injective, so the range of its adjoint is the whole space.
+  obtain ⟨y, lift⟩ : F.val ∈ (D.singleLift .one j).adjoint.range := by
+    rw [← LinearMap.orthogonal_ker, LinearMap.ker_eq_bot.mpr (D.singleLift_injective .one)]
+    simp
   have h_descent :
-      (F : New.G D.E (D.signsW j) → ℂ) = (D.descentPair .one j).normalizedDescent (L y) := by
+      (F : New.G D.E (D.signsW j) → ℂ) = (D.descentPair .one j).normalizedDescent y := by
     rw [← lift, D.coe_adjoint_singleLift]
   -- The polynomial of the highest vector is a product of joint harmonics, hence holomorphic; by
   -- equivariance so is the polynomial of every vector.

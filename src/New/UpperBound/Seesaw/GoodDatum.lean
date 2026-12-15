@@ -23,8 +23,8 @@ Notions from other files:
 * `IsAdmissibleCombination v A q d p B z`: `z` is a finite combination of the `v x` with `x ∈ A`,
   whose coefficients times `d` are integral away from `q` and, if `p` holds, have absolute sum at
   most `B` under every automorphism of `ℂ`.
-* `localLevel n S`: the elements of the finite adelic unitary group `Gf E n` that are integral at
-  the places of `S`.
+* `levelAway E n q`: the elements of the finite adelic unitary group `Gf E n` that are integral
+  away from `q`.
 * `D.piM`: the integer `π̄₀ π̄₁` of `E`, whose prime divisors are the chosen places.
 * An edge of the chain is an arrow `D.spaceY k → D.spaceY (k + 1)`; the pair of edges number `i`
   consists of the arrows from `2 i` to `2 i + 1` and from `2 i + 1` to `2 i + 2`.
@@ -220,7 +220,7 @@ variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] {q : ℕ}
 
 /-- An element `g` of the finite adelic unitary group that is integral away from `q` preserves the
 group of vectors `x` with `d x` integral away from `q`. -/
-lemma mulVec_mem_translations (hg : g ∈ localLevel n {w : FinPlace E | ↑q ∉ w.asIdeal})
+lemma mulVec_mem_translations (hg : g ∈ levelAway E n q)
     (hx : x ∈ translations n q d) : (g : Matrix n n (𝔸f E)) *ᵥ x ∈ translations n q d := by
   let M : Matrix n n (𝔸f E) := g
   rw [Matrix.mulVec_eq_sum]
@@ -244,8 +244,8 @@ component `1`, takes the translate of the vacuum by `x` to a finite combination 
 vectors `y` with `d y` integral away from `q`. The coefficients are integral away from `q`. If `p`
 holds, which forces `q = 1`, the absolute sum of their images under any automorphism of `ℂ` is at
 most `1`. -/
-lemma isAdmissibleCombination_weil_of_mem_localLevel {s : n → ℤˣ} (V : Space E n s) {p : Prop}
-    (hg : g ∈ localLevel n {w : FinPlace E | ↑q ∉ w.asIdeal}) (hd : d ∈ Ô E)
+lemma isAdmissibleCombination_weil_of_mem_levelAway {s : n → ℤˣ} (V : Space E n s) {p : Prop}
+    (hg : g ∈ levelAway E n q) (hd : d ∈ Ô E)
     (hx : x ∈ translations n q d) (hp : p → q = 1) :
     IsAdmissibleCombination (fun y : n → 𝔸f E ↦ V.finHeisenbergOp y V.vacElem) (translations n q d)
       q 1 p 1 (V.ω (1, g) (V.finHeisenbergOp x V.vacElem)) := by
@@ -257,7 +257,7 @@ lemma isAdmissibleCombination_weil_of_mem_localLevel {s : n → ℤˣ} (V : Spac
       ((1 : ℕ) : ℂ) * (finMultiplier g / (‖finMultiplier g‖ : ℂ) ^ 2) ∈ integralAway q := by
     intro l _ hl ι
     rw [Nat.cast_one, one_mul, finMultiplier_div_norm_sq, map_inv₀, norm_inv,
-      Parameters.norm_finMultiplier_eq_one (localLevel_le_integralAbove_of_coprime hl (inv_mem hg)),
+      Parameters.norm_finMultiplier_eq_one (levelAway_le_integralAbove_of_coprime hl (inv_mem hg)),
       inv_one]
   -- If `q = 1` then `g` is integral at all places, so its multiplier is `1`.
   have h_size (h_p : p) (σ : ℂ ≃+* ℂ) : ‖σ (finMultiplier g)‖ ≤ 1 := by
@@ -364,12 +364,12 @@ lemma isAdmissibleCombination_pointDatumY (k : ℕ) (p : Prop) :
     (fun x ↦ by simp [Ψ, Pi.single_apply, ite_mem])
     (fun _ σ ↦ (sum_norm_single_vecToMatrix M σ).le) (projOn_vacElem _)
 
-/-- Moving `pointDatumY ϑ k` by the Weil action of any `g` in `localLevel` away from `ϑ.normQ`
+/-- Moving `pointDatumY ϑ k` by the Weil action of any `g` integral away from `ϑ.normQ`
 produces an admissible combination of Heisenberg translates of the vacuum with the same denominator
 and norm bound `1` when `ϑ.Q = ∅`. -/
 private lemma isAdmissibleCombination_weil_pointDatumY {k : ℕ}
     {g : Gf D.E (D.Y (k + 1) × D.Y k)}
-    (hg : g ∈ localLevel _ {w : FinPlace D.E | ↑ϑ.normQ ∉ w.asIdeal}) :
+    (hg : g ∈ levelAway D.E _ ϑ.normQ) :
     let V := (D.spaceY k).hom (D.spaceY (k + 1))
     IsAdmissibleCombination (fun z ↦ V.finHeisenbergOp z V.vacElem)
       (translations (D.Y (k + 1) × D.Y k) ϑ.normQ (star (D.piM : 𝔸f D.E))) ϑ.normQ
@@ -382,7 +382,7 @@ private lemma isAdmissibleCombination_weil_pointDatumY {k : ℕ}
   have h_term (x : D.Y (k + 1) × D.Y k → 𝔸f D.E) (hx : x ∈ A) :
       IsAdmissibleCombination (fun z ↦ V.finHeisenbergOp z V.vacElem) A ϑ.normQ 1 (ϑ.Q = ∅) 1
         (V.ω (1, g) (V.finHeisenbergOp x V.vacElem)) :=
-    isAdmissibleCombination_weil_of_mem_localLevel V hg (star_mem_Ô (coe_mem_Ô _)) hx
+    isAdmissibleCombination_weil_of_mem_levelAway V hg (star_mem_Ô (coe_mem_Ô _)) hx
       fun hQ ↦ by simp [hQ]
   exact ((D.isAdmissibleCombination_pointDatumY ϑ k _).map (V.ω (1, g)).toLinearMap).bind 1 1 h_term
     (mul_one _).dvd fun _ ↦ by simp
@@ -396,7 +396,7 @@ representation, is a finite combination of Heisenberg translates of the vacuum b
 multiplication by the number of matrices modulo `D.piM`, and if `ϑ.Q` is empty the absolute sum of
 their images under any automorphism of `ℂ` is at most `1`. -/
 lemma isAdmissibleCombination_translatedPointDatumY {y : ∀ k : ℕ, Gf D.E (D.Y k)}
-    (hy : ∀ k : ℕ, y k ∈ localLevel (D.Y k) {w : FinPlace D.E | ↑ϑ.normQ ∉ w.asIdeal}) (k : ℕ) :
+    (hy : ∀ k : ℕ, y k ∈ levelAway D.E (D.Y k) ϑ.normQ) (k : ℕ) :
     IsAdmissibleCombination
       (fun x : D.Y (k + 1) × D.Y k → 𝔸f D.E ↦
         ((D.spaceY k).hom (D.spaceY (k + 1))).finHeisenbergOp x
@@ -415,13 +415,13 @@ lemma isAdmissibleCombination_translatedPointDatumY {y : ∀ k : ℕ, Gf D.E (D.
   have h_act : (translatedPointDatumY ϑ y k : 𝒮 V) = c • V.ω (1, g) (pointDatumY ϑ k) := by
     rw [← G.onHom_fin]
     rfl
-  have hg : g ∈ localLevel _ {w : FinPlace D.E | ↑ϑ.normQ ∉ w.asIdeal} :=
+  have hg : g ∈ levelAway D.E _ ϑ.normQ :=
     G.onHom_mem_localLevel (hy k) (hy (k + 1))
   -- The number `c` is a quotient of values, at the determinants of `y (k + 1)` and `y k`, of
   -- characters that have a weight.
   have hc_int : c ∈ integralAway ϑ.normQ := fun l _ hl ι ↦ by
     simp [c, pair, D.hasWeight_liftChar.hasWeight_rankTwist.norm_apply_detFin_eq_one,
-      localLevel_le_integralAbove_of_coprime hl (hy _)]
+      levelAway_le_integralAbove_of_coprime hl (hy _)]
   have hc_size (σ : ℂ ≃+* ℂ) : ‖σ c‖ ≤ 1 := by
     simp [c, pair, D.hasWeight_liftChar.hasWeight_rankTwist.norm_map_eq_one, funext_iff]
   -- The moved datum is an admissible combination of vacuum translates, and `c` scales it.
@@ -474,7 +474,7 @@ coefficients become integral away from `q` after multiplication by the numbers o
 `D.piM` of the two shapes, and if `ϑ.Q` is empty the absolute sum of their images under any
 automorphism of `ℂ` is at most `1`. -/
 lemma isAdmissibleCombination_arrowProduct_translatedPointDatumY {y : ∀ k : ℕ, Gf D.E (D.Y k)}
-    (hy : ∀ k : ℕ, y k ∈ localLevel (D.Y k) {w : FinPlace D.E | ↑ϑ.normQ ∉ w.asIdeal}) (k : ℕ) :
+    (hy : ∀ k : ℕ, y k ∈ levelAway D.E (D.Y k) ϑ.normQ) (k : ℕ) :
     IsAdmissibleCombination
       (fun z : (D.Y k ⊕ D.Y (k + 2)) × D.Y (k + 1) → 𝔸f D.E ↦
         ((D.spaceY (k + 1)).hom (flipSum (D.spaceY k) (D.spaceY (k + 2)))).finHeisenbergOp z
@@ -509,7 +509,7 @@ from `q`, and if `ϑ.Q` is empty the absolute sum of their images under any auto
 most `1`. -/
 lemma exists_isAdmissibleCombination_evaluatedDatum {i : ℕ} (hi : i ≤ D.ϱ) :
     ∃ C : ℂ, ∀ (ϑ : D.TameChar) (y : ∀ k : ℕ, Gf D.E (D.Y k)),
-      (∀ k : ℕ, y k ∈ localLevel (D.Y k) {w : FinPlace D.E | ↑ϑ.normQ ∉ w.asIdeal}) →
+      (∀ k : ℕ, y k ∈ levelAway D.E (D.Y k) ϑ.normQ) →
         IsAdmissibleCombination
           (fun t : (D.X (2 * i + 1) × D.X (2 * i) → 𝔸f D.E) ×
               (D.X (2 * i + 2) × D.X (2 * i + 1) → 𝔸f D.E) ↦
@@ -574,7 +574,7 @@ integral away from `q`, and if `ϑ.Q` is empty the absolute sum of their images 
 automorphism of `ℂ` is at most `1`. -/
 lemma exists_isAdmissibleCombination_gluedVacuum :
     ∃ C : ℂ, ∀ (ϑ : D.TameChar) (y : ∀ k : ℕ, Gf D.E (D.Y k)),
-      (∀ k : ℕ, y k ∈ localLevel (D.Y k) {w : FinPlace D.E | ↑ϑ.normQ ∉ w.asIdeal}) →
+      (∀ k : ℕ, y k ∈ levelAway D.E (D.Y k) ϑ.normQ) →
         IsAdmissibleCombination (fun t : D.Translations ↦ C • D.gluedVacuum t)
           (admissibleTranslations ϑ.normQ)
           ϑ.normQ (D.residueMatrixCount ^ (2 * D.m)) (ϑ.Q = ∅) 1
