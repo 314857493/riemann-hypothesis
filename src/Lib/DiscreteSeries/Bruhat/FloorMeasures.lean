@@ -1116,17 +1116,14 @@ private lemma Place.lintegral_dampedFourierNorm_le (η : Aˣ) {G : A → ℝ} (h
   -- Substitute `v ↦ (star u)⁻¹ • v` on the left and `z ↦ η * u⁻¹ * z` in the mass of the kernel;
   -- both sides acquire the factor `(modulus u)⁻¹ ^ card ι`.
   grw [lintegral_eq_mul_lintegral_map (map_mulVec_volume _ (star u⁻¹.1 • 1) _), lintegral_map_le,
-      ← hG_mass,
-      lintegral_eq_mul_lintegral_map (map_mul_volume (η * u⁻¹)) (modulus_ne_zero _)
-        (modulus_ne_top _),
-      lintegral_map]
+      ← hG_mass, P.lintegral_mul_left (η * u⁻¹)]
   · have h_cancel (a : A) : star u.val * (star u⁻¹.val * a) = a := by simp [← mul_assoc, ← star_mul]
     simpa [dampedFourierNorm, smul_mulVec, mul_pow, ENNReal.mul_div_right_comm, ENNReal.div_self,
       mul_assoc, h_cancel] using
       mul_le_mul_right (lintegral_damped_fourier_le (η.val * u⁻¹.val) hG hG_int hG_pos hf hf_meas)
         ((P.modulus u)⁻¹ ^ card ι)
   -- the side goals: measurability, and the determinant is a unit
-  any_goals fun_prop
+  · fun_prop
   all_goals simp [IsUnit.pow]
 
 omit [DecidableEq ι] in
