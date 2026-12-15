@@ -224,11 +224,11 @@ theorem exists_hasNormalForm_jetSeries [Fintype n] [DecidableEq n] {ε : n → �
 /-- For a complex power series `F` in the matrix variables `(τ, b, a)` and a diagram family `κ`
 fitting the ranks `n`, `n'`, the `p`-adic norm `‖ιₚ (schurJet κ F i' i)‖` of a Schur jet entry is
 at most the norm of the derivative of `F.map ιₚ` along `minorProd i' y` for some `p`-integral
-matrix family `y`. -/
+matrix family `y`. Schur jets commute with `ιₚ`, so this is the bound over `ℂ_[p]` for `F.map ιₚ`.
+-/
 lemma _root_.New.exists_norm_iota_schurJet_le_norm_jet_minorProd
-    {Φ n n' : Type} [Fintype Φ] [DecidableEq Φ] [Fintype n] [DecidableEq n]
-    [Fintype n'] [DecidableEq n'] {p : ℕ} [Fact p.Prime] [PadicPlace p]
-    {κ : Φ → ℕ → ℕ} (hκ : FitsRanks (fun _ : Φ ↦ n) (fun _ : Φ ↦ n') κ)
+    {Φ n n' : Type} [Fintype Φ] [DecidableEq Φ] [Fintype n] [Fintype n'] {p : ℕ} [Fact p.Prime]
+    [PadicPlace p] {κ : Φ → ℕ → ℕ} (hκ : FitsRanks (fun _ : Φ ↦ n) (fun _ : Φ ↦ n') κ)
     (F : MvPowerSeries (Φ × n' × n) ℂ) (i' : WeylIndex n' κ) (i : WeylIndex n κ) :
     ∃ y : Φ → n → ℕ → valRingCp p,
       ‖ιₚ (schurJet κ F i' i)‖ ≤

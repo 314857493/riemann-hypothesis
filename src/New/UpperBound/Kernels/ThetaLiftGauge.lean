@@ -299,7 +299,11 @@ lemma omega_mem_raises_of_jet_minorProd_le {B : ℝ}
     (thetaKernel hκ c ha hb K).ω (1, x * d * y) Ψ ∈ (thetaKernel hκ c ha hb K).raises 1 1 B := by
   -- An entry of the jet matrix is bounded by the jet along a product of minors with the same rows.
   refine omega_mem_raises_of_schurJet_le hΨ hx hy hu fun f hf i' i ↦ ?_
-  obtain ⟨w, hw⟩ := exists_norm_iota_schurJet_le_norm_jet_minorProd hκ.1 _ i' i
+  set F : MvPowerSeries (P.Φ s × n' × n) ℂ :=
+    ((stdSpace (E P s) n).hom (stdSpace (E P s) n')).jetSeries c f
+  obtain ⟨w, hw⟩ : ∃ w : P.Φ s → n → ℕ → valRingCp p, ‖ιₚ (schurJet κ F i' i)‖ ≤
+      ‖jetPairing (minorProd i' fun τ col l ↦ (w τ col l : ℂ_[p])) (F.map ιₚ)‖ :=
+    exists_norm_iota_schurJet_le_norm_jet_minorProd hκ.1 F i' i
   exact (mul_le_mul_of_nonneg_left hw (diagonalWeight_nonneg ea u i')).trans (h_bound f hf i' w)
 
 end DiagonalPoint
