@@ -259,6 +259,9 @@ lemma liftWeight_add_gap_le (a b : ℕ) (hab : a < b) :
 
 local grind_pattern liftWeight_add_gap_le => D.liftWeight a τ, D.liftWeight b τ
 
+/-- For every `a : ℕ`, the lift weight `D.liftWeight a τ` is at least the gap `D.gap`. -/
+lemma gap_le_liftWeight (a : ℕ) : D.gap ≤ D.liftWeight a τ := D.nat_le_of_hasLogBound
+
 /-- For `m ≤ j` and offset `0`, all signs at the node `(i, j)` are `+1`. -/
 lemma gridSigns_eq_one (hj : D.m ≤ j) : D.gridSigns z 0 i j = 1 := by
   funext x
@@ -323,7 +326,7 @@ lemma sum_ite_targetParameter_sub_sum_ite_mem_Icc (x : ℤ) :
   -- The next entry lies far below this block.
   have h_next : D.targetParameter τ (D.k - 1) = D.halfGap - D.liftWeight 1 τ :=
     D.targetParameter_sub_one_add τ 0
-  have h_centre : D.gap ≤ D.liftWeight 1 τ := D.nat_le_of_hasLogBound
+  have h_centre : D.gap ≤ D.liftWeight 1 τ := D.gap_le_liftWeight τ 1
   have h_sizes : D.k + D.t + 1 ≤ D.halfGap := D.k_add_t_add_one_le_halfGap
   have h_gap := D.gap_eq_two_mul_halfGap
   rw [sum_range_succ, sum_range, sum_range, mem_Icc]
@@ -455,9 +458,6 @@ lemma targetParameter_strictAnti : StrictAnti (D.targetParameter τ) := by
 lemma two_mul_targetParameter_le (n : ℕ) : 2 * D.targetParameter τ n ≤ D.k := by
   grind [targetParameter_eq]
 
-/-- For every `l : ℕ`, the lift weight `D.liftWeight (l + 1) τ` is at least the gap `D.gap`. -/
-lemma gap_le_liftWeight_succ (l : ℕ) : D.gap ≤ D.liftWeight (l + 1) τ := D.nat_le_of_hasLogBound
-
 /-- For `l < l'`, the weight `D.liftWeight (l' + 1) τ` exceeds `D.liftWeight (l + 1) τ` by at least
 the gap `D.gap`. -/
 lemma liftWeight_succ_add_gap_le {l l' : ℕ} (h_lt : l < l') :
@@ -472,7 +472,7 @@ lemma halfGap_le_targetParameter_add_liftWeight {p : ℕ} (hp : p < D.posRank j)
     D.halfGap ≤ D.targetParameter τ p + D.liftWeight j τ := by
   rw [posRank] at hp
   rw [targetParameter_eq]
-  have h_large : D.gap ≤ D.liftWeight j τ := D.nat_le_of_hasLogBound
+  have h_large : D.gap ≤ D.liftWeight j τ := D.gap_le_liftWeight τ j
   grind
 
 /-- For `D.posRank j = D.k + j - 1 ≤ p`, the entry `p` of the target parameter lies at least
@@ -570,7 +570,7 @@ private lemma isSeparated_gridCentres_on {P : Parameters} (D : Data P) (τ : D.�
     obtain ⟨n, -, rfl⟩ := mem_image.1 hy
     rcases c with l | l
     · have h_stem : 2 * D.targetParameter τ n ≤ D.k := D.two_mul_targetParameter_le τ n
-      have h_centre : D.gap ≤ D.liftWeight (l + 1) τ := D.gap_le_liftWeight_succ τ l
+      have h_centre : D.gap ≤ D.liftWeight (l + 1) τ := D.gap_le_liftWeight τ (l + 1)
       simp only [gridCentres, Sum.elim_inl, le_abs]
       omega
     · have h_far := D.targetParameter_add_liftWeight_gap (l + 1) τ n
@@ -581,7 +581,7 @@ private lemma isSeparated_gridCentres_on {P : Parameters} (D : Data P) (τ : D.�
     rintro (l | l) - (l' | l') - hne y hy
     all_goals
       obtain ⟨b, hb, rfl⟩ := mem_centeredBlock.1 hy
-      have h_centre : D.gap ≤ D.liftWeight (l + 1) τ := D.gap_le_liftWeight_succ τ l
+      have h_centre : D.gap ≤ D.liftWeight (l + 1) τ := D.gap_le_liftWeight τ (l + 1)
       have h_lt : l < l' → D.liftWeight (l + 1) τ + D.gap ≤ D.liftWeight (l' + 1) τ :=
         D.liftWeight_succ_add_gap_le τ
       have h_gt : l' < l → D.liftWeight (l' + 1) τ + D.gap ≤ D.liftWeight (l + 1) τ :=
@@ -785,7 +785,7 @@ lemma gridSigns_eq_mul_sign (hj : o + j ≤ D.m) (h_zero : o = 0 ∨ i = 0) (x :
     have h_rank : D.r + 1 = D.k + D.m := D.r_add_one
     refine D.entrySign_eq_mul_sign τ (by omega) (fun l' _ ↦ ?_) fun l' _ ↦ ?_
     · have h_stem : 2 * D.targetParameter τ n ≤ D.k := D.two_mul_targetParameter_le τ n
-      have h_centre : D.gap ≤ D.liftWeight (l' + 1) τ := D.gap_le_liftWeight_succ τ l'
+      have h_centre : D.gap ≤ D.liftWeight (l' + 1) τ := D.gap_le_liftWeight τ (l' + 1)
       omega
     · have h_far := D.targetParameter_add_liftWeight_gap (l' + 1) τ n
       simp only [posRank] at h_far
@@ -798,13 +798,13 @@ lemma gridSigns_eq_mul_sign (hj : o + j ≤ D.m) (h_zero : o = 0 ∨ i = 0) (x :
     · have h_far : D.liftWeight (l + 1) τ + D.gap ≤ D.liftWeight (l' + 1) τ :=
         D.liftWeight_succ_add_gap_le τ (by omega)
       omega
-    · have h_centre : D.gap ≤ D.liftWeight (l + 1) τ := D.gap_le_liftWeight_succ τ l
+    · have h_centre : D.gap ≤ D.liftWeight (l + 1) τ := D.gap_le_liftWeight τ (l + 1)
       omega
   · -- The missing down centres above a down block are those with `l' < o`.
     have h_sign : entrySign o j o = 1 := by simp [entrySign_eq_neg_one_pow, ← two_mul]
     refine h_sign.symm.trans
       (D.entrySign_eq_mul_sign τ (by omega) (fun l' _ ↦ ?_) fun l' hl' ↦ ?_)
-    · have h_centre : D.gap ≤ D.liftWeight (l' + 1) τ := D.gap_le_liftWeight_succ τ l'
+    · have h_centre : D.gap ≤ D.liftWeight (l' + 1) τ := D.gap_le_liftWeight τ (l' + 1)
       omega
     · have h_lt : l' < o + l → D.liftWeight (l' + 1) τ + D.gap ≤ D.liftWeight (o + l + 1) τ :=
         D.liftWeight_succ_add_gap_le τ
