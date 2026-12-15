@@ -87,21 +87,21 @@ lemma New.Data.abs_targetParameter_sub_lowestKType_le_and_eq {P : Parameters} (D
     let N : ℕ := D.r + z.toNat
     |L| ≤ N ∧ (ν y + 1 < D.k → L + N = ↑(N + N ⊓ D.k - 1 - 2 * ν y - (N - D.k) % 2)) := by
   -- `L` counts the entries below entry `ν y` minus those above, with the opposite count for the
-  -- entries of the opposite sign. Induction on `N` computes it: a far entry lies below every near
-  -- one, as `D.liftWeight 0 τ` is large against the gap, and far signs alternate.
+  -- entries of the opposite sign. Induction on `M` computes it: the entries strictly decrease, so
+  -- an entry lies below another exactly when its index is larger, and far signs alternate.
   intro L N
   let count (a i : ℕ) : ℤ :=
     (if D.targetParameter τ i < D.targetParameter τ a then 1
       else if D.targetParameter τ a < D.targetParameter τ i then -1 else 0) *
     (if (i + 1 - D.k) % 2 = (a + 1 - D.k) % 2 then 1 else -1)
-  have h_sq_le : D.gap ^ 2 ≤ D.liftWeight 0 τ := D.nat_le_of_hasLogBound
   have h_count (M a : ℕ) : |∑ i ∈ Finset.range M, count a i| ≤ M ∧ (a + 1 < D.k →
       ∑ i ∈ Finset.range M, count a i + M = ↑(M + M ⊓ D.k - 1 - 2 * a - (M - D.k) % 2)) := by
     induction M with
     | zero => simp
     | succ M ih =>
       rw [Finset.sum_range_succ]
-      grind [targetParameter_eq]
+      simp only [count, (D.targetParameter_strictAnti τ).lt_iff_gt] at ih ⊢
+      grind
   -- `entrySign 0 0 i` depends only on the parity of `i`
   have h_sign (i i' : ℕ) : entrySign 0 0 i = entrySign 0 0 i' ↔ i % 2 = i' % 2 := by
     have h_ne : (-1 : ℤˣ) ≠ 1 := by decide
