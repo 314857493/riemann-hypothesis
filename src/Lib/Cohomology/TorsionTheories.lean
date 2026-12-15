@@ -778,12 +778,8 @@ def Theory.locallyConstant : Theory (𝟭 (TestOver A)) where
     -- The cut along `e` is the quotient by the ideal `(e)`, which is radical.
     obtain ⟨D, π, h_ker, h_surj, h_univ, h_kill⟩ := B.exists_quotient (span {e})
     have h_map_iff {E : TestOver A} (f : B ⟶ E) :
-        (span {e}).map f.hom.hom'.toRingHom = ⊥ ↔ f.hom.hom' e = 0 := by
-      let ρ := ((ringOf (𝟭 (TestOver A))).map f).hom
-      change (span {e}).map ρ = ⊥ ↔ ρ e = 0
-      calc
-        _ ↔ span (ρ '' {e}) = ⊥ := (congrArg (· = ⊥) (Ideal.map_span ρ {e})).to_iff
-        _ ↔ _ := by rw [Set.image_singleton, Ideal.span_singleton_eq_bot]
+        (span {e}).map f.hom.hom'.toRingHom = ⊥ ↔ f.hom.hom' e = 0 :=
+      (Ideal.map_eq_bot_iff_le_ker _).trans (Ideal.span_singleton_le_iff_mem _)
     refine ⟨D, π, (h_map_iff π).mp h_kill, h_surj,
       h_ker.le.trans (B.property.isRadical_span_idempotent he), fun E f h ↦ ?_⟩
     exact h_univ E f ((h_map_iff f).mpr h)
