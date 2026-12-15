@@ -598,11 +598,11 @@ lemma setLIntegral_quotientPairing_sq_le :
 include deg_pos deg_le in
 /-- Let `ρ`, `s`, `b` be the sizes of a cut Bessel function, Θ = `scaledVolumeRatio` the constant of
 the local bounds, `deg * Θ ≤ b ^ (4 r²)` and `t = b ^ (6 r)`. Then
-`Θ ρ ^ (10⁹ n⁴) ρ ^ (24 k) t ^ (10⁸ n⁴) / t ^ s`, which bounds the contribution of the remote
-positions, is at most `b⁻¹ ^ 12 / deg`. -/
+`Θ ρ ^ (10⁹ n⁴) ρ ^ (24 k) t ^ (10⁸ n⁴) / t ^ s` (`realShellBound` at `L = ρ`), which bounds the
+contribution of the remote positions, is at most `b⁻¹ ^ 12 / deg`. -/
 lemma scaledVolumeRatio_mul_pow_div_pow_le :
-    𝔰.scaledVolumeRatio * ρ ^ (10 ^ 9 * 𝔰.n ^ 4) * ρ ^ (24 * 𝔰.k) *
-      (b ^ (6 * 𝔰.r)) ^ (10 ^ 8 * 𝔰.n ^ 4) / (b ^ (6 * 𝔰.r)) ^ s ≤ b⁻¹ ^ 12 / deg := by
+    realShellBound 𝔰 ρ ρ s (b ^ (6 * 𝔰.r)) ≤ b⁻¹ ^ 12 / deg := by
+  rw [realShellBound]
   have hb : 1 ≤ b := one_le_two.trans hF.two_le_b
   have hρ : 0 ≤ ρ := by linarith [hF.four_le]
   have hρ_le := hF.rho_le_pow
