@@ -763,6 +763,25 @@ lemma sum_map_smul_eq_zero_of_mem_kisinLoc (f : Ainf →ₗ[k.S] k.S) {ι : Type
   refine sum_map_smul_eq_zero_of_mem_valueFieldPoints f (fun i ↦ ?_) h_zero
   exact ⟨kisinLocAinf_le_fracSpan (hv i).1, (hv i).2⟩
 
+/-- An S-linear map `f : Ainf → S` preserves linear expressions among elements of `L.kisinLoc`:
+if `a • x = ∑ i, b i • v i` with `a, b i ∈ Ainf` and `x, v i ∈ L.kisinLoc`, then
+`f a • x = ∑ i, f (b i) • v i` (obtained by applying `sum_map_smul_eq_zero_of_mem_kisinLoc` to
+`-a • x + ∑ i, b i • v i = 0`). -/
+lemma map_smul_eq_sum_of_smul_eq_sum_kisinLoc (f : Ainf →ₗ[k.S] k.S) {ι : Type} [Fintype ι]
+    {x : L.Ambient} {a : Ainf} {v : ι → L.Ambient} {b : ι → Ainf}
+    (hx : x ∈ L.kisinLoc) (hv : ∀ i : ι, v i ∈ L.kisinLoc)
+    (h_eq : a • x = ∑ i : ι, b i • v i) :
+    f a • x = ∑ i : ι, f (b i) • v i := by
+  -- Apply `sum_map_smul_eq_zero_of_mem_kisinLoc` to `-a • x + ∑ i, b i • v i = 0`, indexed by
+  -- `Option ι`.
+  let w : Option ι → L.Ambient := fun l ↦ l.elim x v
+  let c : Option ι → Ainf := fun l ↦ l.elim (-a) b
+  have hw : ∀ l : Option ι, w l ∈ L.kisinLoc := Option.forall.2 ⟨hx, hv⟩
+  have h_zero : ∑ l, c l • w l = 0 := by
+    simpa only [Fintype.sum_option, c, w, Option.elim, neg_smul, neg_add_eq_zero] using h_eq
+  simpa only [Fintype.sum_option, c, w, Option.elim, map_neg, neg_smul, neg_add_eq_zero] using
+    sum_map_smul_eq_zero_of_mem_kisinLoc f hw h_zero
+
 /-- Let L be a Galois lattice over the Kummer chart and a ≥ 0. Let μ be a form, that is, an
 A_inf-linear map `L.Ambient` = W(C^♭) ⊗ L → B_dR that is Γ'-equivariant on 1 ⊗ L, and let x lie in
 the Kisin module `L.kisinLoc` with all φ^b E inverted. Then the value `valueAt a μ x` = μ(φ^{−a}x)
@@ -788,16 +807,8 @@ lemma valueAt_mem_valueField (hμ : μ ∈ L.forms) (hx : x ∈ L.kisinLoc) :
   obtain ⟨f, hf⟩ : ∃ f : Ainf →ₗ[k.S] k.S, f ρ ≠ 0 := by
     have hρ_ne : ρ ≠ 0 := by simp [ρ, smul_eq_zero_iff_eq, nonZeroDivisors.ne_zero hr]
     exact (not_forall.1 (mt k.adicBasis.eq_zero_of_coord hρ_ne)).elim fun j hj ↦ ⟨_, hj⟩
-  have h_rel : f ρ • x = ∑ l : Fin n, f (φ ^ a • t l) • φ ^ a • (v l).val := by
-    -- the relation `-ρ x + ∑ (φ ^ a t l) (φ ^ a v l) = 0`, indexed by `Option (Fin n)`
-    let w : Option (Fin n) → L.Ambient := fun l ↦ l.elim x fun l ↦ φ ^ a • (v l).val
-    let b : Option (Fin n) → Ainf := fun l ↦ l.elim (-ρ) fun l ↦ φ ^ a • t l
-    have hw : ∀ l : Option (Fin n), w l ∈ L.kisinLoc :=
-      Option.forall.2 ⟨hx, fun l ↦ phi_pow_smul_mem_kisinLoc (v l).prop⟩
-    have h_zero : ∑ l, b l • w l = 0 := by
-      simpa only [Fintype.sum_option, b, w, Option.elim, neg_smul, neg_add_eq_zero] using hρx
-    simpa only [Fintype.sum_option, b, w, Option.elim, map_neg, neg_smul, neg_add_eq_zero] using
-      sum_map_smul_eq_zero_of_mem_kisinLoc f hw h_zero
+  have h_rel : f ρ • x = ∑ l : Fin n, f (φ ^ a • t l) • φ ^ a • (v l).val :=
+    map_smul_eq_sum_of_smul_eq_sum_kisinLoc f hx (fun l ↦ phi_pow_smul_mem_kisinLoc (v l).prop) hρx
   have h_val : valueAt a μ x =
       (phiInvToBdR a (f ρ))⁻¹ * ∑ l : Fin n, phiInvToBdR a (f (φ ^ a • t l)) * μ (v l) := by
     have h_phi (y : L.Ambient) : valueAt a μ (φ ^ a • y) = μ y := by
