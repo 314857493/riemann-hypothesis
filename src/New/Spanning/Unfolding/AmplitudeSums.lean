@@ -301,18 +301,17 @@ lemma le_scaledBesselLengthProd_mul {γ : S.G E} {y : InfinitePlace E → 𝔰.G
       (S.besselSystem v).besselFn .cut (z v) = (S.besselSystem v).besselFn .full (z v) := by
     by_contra h_cut
     have h_size : S.b ≤ scaledBesselLength (z v) S.b :=
-      le_scaledBesselLength (by linarith [S.thousand_le_b])
-        ((S.besselSystem v).isCutPair.lt_besselLength_of_ne _ h_cut)
+      le_scaledBesselLength two_le_b ((S.besselSystem v).isCutPair.lt_besselLength_of_ne _ h_cut)
     exact hz (h_size.trans (scaledBesselLength_le_scaledBesselLengthProd z v))
   have h_one_y : 1 ≤ S.scaledBesselLengthProd y := one_le_scaledBesselLengthProd y
   have h_one_z : 1 ≤ S.scaledBesselLengthProd ((S.ratToInf γ)⁻¹ * y) :=
     one_le_scaledBesselLengthProd _
   have h_left : ∀ v,
       (S.besselSystem v).besselFn .cut (y v) = (S.besselSystem v).besselFn .full (y v) :=
-    h_eq y fun h ↦ h_near (h.trans (le_mul_of_one_le_right (by linarith) h_one_z))
+    h_eq y fun h ↦ h_near (h.trans (le_mul_of_one_le_right (zero_le_one.trans h_one_y) h_one_z))
   have h_right : ∀ v, (S.besselSystem v).besselFn .cut (((S.ratToInf γ)⁻¹ * y) v) =
       (S.besselSystem v).besselFn .full (((S.ratToInf γ)⁻¹ * y) v) :=
-    h_eq _ fun h ↦ h_near (h.trans (le_mul_of_one_le_left (by linarith) h_one_y))
+    h_eq _ fun h ↦ h_near (h.trans (le_mul_of_one_le_left (zero_le_one.trans h_one_z) h_one_y))
   -- For the full kernel this gives equality; for the cut kernel there is nothing to prove.
   cases side with
   | full => exact h_ne (by simp only [besselKernel, besselFn, h_left, h_right])
