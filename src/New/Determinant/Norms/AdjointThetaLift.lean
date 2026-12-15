@@ -423,9 +423,9 @@ lemma DescentPair.exists_reductionGL_eq_submatrix_of_blockFn_ne_zero
     | .inl i => by simp only [h_chosen, isUnit_one]
     | .inr i =>
       (isUnit_iff_isUnit_det _).2 (MulChar.apply_ne_zero_iff.1 (hx_twist i (mem_univ i)))
-  obtain ⟨k, hk⟩ : ∃ k : stdLevel E r, stdLevel.reduceFamily O.placeAt k = fun i ↦
-    (h_unit i).unit :=
-    (exists_reduceFamily_eq _).imp fun _ ↦ And.right
+  let s i := (h_unit i).unit
+  let k : stdLevel E r := liftResidue s
+  have hk : stdLevel.reduceFamily O.placeAt k = s := reduceFamily_liftResidue s
   have h_reduce (i : O.ChosenIndex ⊕ O.TwistIndex) :
       (stdLevel.reduceAt (O.placeAt i) k).val = block i := congrArg Units.val (congrFun hk i)
   have h_one : stdLevel.reduceFamily O.chosenPlace k = 1 :=
