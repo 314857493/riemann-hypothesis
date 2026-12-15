@@ -3,6 +3,7 @@ module
 import Mathlib.Algebra.Ring.IsFormallyReal
 import TauCeti.NumberTheory.Cyclotomic.TightFrame.Basic
 import TauCeti.NumberTheory.Padics.Complex.Basic
+import TauCeti.RingTheory.DedekindDomain.Different.Basic
 import TauCeti.RingTheory.MvPowerSeries.Rescale
 public import New.Derivatives.Field.WeilData
 public import Lib.CM.ConjugateCurve
@@ -189,18 +190,13 @@ then the trace of `z` from `E` to `K` is an integer of `K`. -/
 lemma exists_coe_eq_trace_of_isIntegral {z : P.E s}
     (hz : IsIntegral ℤ (z * (P.relDifferentGen s).val)) :
     ∃ c : 𝓞 P.K, (c : P.K) = Algebra.trace P.K (P.E s) z := by
-  have h_le : differentIdeal (𝓞 P.K) (𝓞 (P.E s)) ≤ Ideal.span {P.relDifferentGen s} :=
-    differentIdeal_eq_span_relDifferentGen.le
-  have h_bot : Ideal.span {P.relDifferentGen s} ≠ ⊥ :=
-    Ideal.span_singleton_eq_bot.not.2 (mod_cast P.relDifferentGen_ne_zero s)
-  have h_mem : z ∈ ((Ideal.span {P.relDifferentGen s} : Ideal (𝓞 (P.E s))) :
-      FractionalIdeal (nonZeroDivisors (𝓞 (P.E s))) (P.E s))⁻¹ := by
-    rw [FractionalIdeal.coeIdeal_span_singleton, FractionalIdeal.spanSingleton_inv,
-      FractionalIdeal.mem_spanSingleton]
-    exact ⟨⟨_, hz⟩, mul_inv_cancel_right₀ (P.relDifferentGen_ne_zero s) z⟩
-  -- The trace maps the inverse different into `𝓞 K`.
-  exact Submodule.mem_one.1
-    ((differentialIdeal_le_iff (K := P.K) (L := P.E s) h_bot).1 h_le ⟨z, h_mem, rfl⟩)
+  have h_dual : z ∈ Submodule.traceDual (𝓞 P.K) P.K (1 : Submodule (𝓞 (P.E s)) (P.E s)) :=
+    (TauCeti.mem_traceDual_one_iff_mul_of_differentIdeal_eq_span
+      differentIdeal_eq_span_relDifferentGen).mpr (Submodule.mem_one.mpr ⟨⟨_, hz⟩, rfl⟩)
+  -- Evaluate the trace pairing against 1.
+  have h_one : (1 : P.E s) ∈ (1 : Submodule (𝓞 (P.E s)) (P.E s)) :=
+    Submodule.mem_one.mpr ⟨1, map_one _⟩
+  simpa [Algebra.traceForm_apply] using (Submodule.mem_traceDual.mp h_dual) 1 h_one
 
 /-- If the hermitian product of `α⁻¹ x` and `α⁻¹ y` is integral, then so is the hermitian product
 of `x` and `y` times the generator of the different. Indeed, the second is the first multiplied
