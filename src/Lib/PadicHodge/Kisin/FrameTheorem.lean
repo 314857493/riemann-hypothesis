@@ -370,7 +370,7 @@ private lemma phi_pow_smul_n_mem_valueFieldPoints (F : Frame L) (l : ℕ)
       algebraMap BPlus BdR (frobEnd^[l] (F.Z ν i)) ∈ valueField 0 := by
     have h_iter : frobEnd^[l] (F.Z ν i) ∈ k.bicommutant := h_frob.iterate l (F.Z_mem ν i)
     -- `valueField 0` contains the image of `k.bicommutant`: its generators include `b * 1`.
-    exact Subfield.subset_closure (.inr ⟨(⟨_, h_iter⟩, 1), by simp [RingHom.map_one]⟩)
+    exact algebraMap_bicommutant_mem_valueField ⟨_, h_iter⟩
   have h_mem : algebraMap Ainf BdR (k.frobE l).val ^ L.jumpBound * μ (φ ^ l • F.n i) ∈
       valueField 0 := by
     rw [F.frobE_pow_mul_apply_smul_n]
