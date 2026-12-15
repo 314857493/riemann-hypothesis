@@ -538,9 +538,9 @@ private lemma span_phi_pow_smul_n_eq_valueFieldPoints (F : Frame L) (l : ℕ) :
     fun o ↦ o.elim x fun i ↦ φ ^ l • F.n i
   have hw : ∀ o, w o ∈ L.valueFieldPoints (L.frobKisinAinf l) :=
     Option.forall.2 ⟨hx, F.phi_pow_smul_n_mem_valueFieldPoints l⟩
+  have hw_frac (o) : w o ∈ L.valueFieldPoints L.fracSpan := valueFieldPoints_mono h_le (hw o)
   have h_rel : ∑ o, k.coord₀ (φ ^ l • o.elim (-1) t) • w o = 0 := by
-    refine F.sum_map_smul_eq_zero_of_sum_smul_eq_zero k.coord₀ w _
-      (fun o ↦ valueFieldPoints_mono h_le (hw o)) ?_
+    refine F.sum_map_smul_eq_zero_of_sum_smul_eq_zero k.coord₀ w _ hw_frac ?_
     simp [w, ← frobGroup_smul_smul, ← smul_sum, ht]
   refine (mem_span_range_iff_exists_fun k.S).mpr ⟨fun i ↦ k.coord₀ (φ ^ l • t i), ?_⟩
   simpa [-map_smul, -LinearMap.map_smul_of_tower, w, add_eq_zero_iff_eq_neg'] using h_rel
