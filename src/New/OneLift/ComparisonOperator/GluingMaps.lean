@@ -579,9 +579,9 @@ lemma card_secondFactorIndex_le : card D.SecondFactorIndex ≤ D.t := by
   grind [D.hundred_mul_m_add_nine_lt_k, D.r_add_one, D.t_eq_five_mul_r]
 
 variable (D) in
-private lemma card_secondFactorIndex_le_two_mul_n : card D.SecondFactorIndex ≤ 2 * D.n D.m := by
-  have ht : D.t ≤ 6 * D.r := by rw [D.t_eq_five_mul_r]; omega
-  exact (card_secondFactorIndex_le D).trans (ht.trans (D.six_mul_r_le_n.trans (by omega)))
+private lemma card_secondFactorIndex_le_two_mul_n : card D.SecondFactorIndex ≤ 2 * D.n D.m :=
+  (card_secondFactorIndex_le D).trans
+    (Nat.le_of_add_left_le (D.card_rowIndex_sum_fin ▸ card_rowIndex_sum_fin_le_two_mul_n D))
 
 /-- The diagram `μ⁻` has few boxes: at each place it has at most `D.gap` columns of each height, and
 the heights are below the rank of `V°`, which is at most `t`. -/
@@ -670,10 +670,9 @@ private lemma card_choiceIndex_prod_secondFactorClasses_le :
         (exp D.b * ((card D.FlatIndex ^ (2 * D.m)) ^ D.reducedHalfGap) ^ card D.Φ) * exp D.b := by
   -- Each of the two sets of classes has at most `exp b` elements.
   have h_flat : Nat.card (StdClasses (principalLevel D.FlatIndex (D.piM ^ 2))) ≤ exp D.b :=
-    card_stdClasses_le_exp_of_le le_rfl (by
-      grind [Fintype.card_fin, D.six_mul_r_le_n, D.hundred_mul_m_add_nine_lt_k, D.r_add_one])
-  have h_second :
-      Nat.card (StdClasses (principalLevel D.SecondFactorIndex (D.piM ^ 2))) ≤ exp D.b :=
+    card_stdClasses_le_exp_of_le le_rfl
+      ((Fintype.card_le_of_embedding inr).trans (card_firstFactorIndex_le_two_mul_n j))
+  have h_second : Nat.card D.SecondFactorClasses ≤ exp D.b :=
     card_stdClasses_le_exp_of_le le_rfl (card_secondFactorIndex_le_two_mul_n D)
   nth_grw 1 [← h_flat]
   grw [← h_second]
