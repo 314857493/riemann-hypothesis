@@ -219,6 +219,7 @@ lemma arrowProduct_twistedPairWeil (g' : G E ε') (g'' : G E ε'') :
     omega_boxProd (homSigns_sum_target signs_comp_refl) h_blocks _ _
   rw [tripleWeil, _root_.smul_apply, h_box]
   simp [pairWeil, flipCoords_map_omega, arrowProduct, ← mul_smul]
+  -- The scalars on the two sides are the same product of character values.
   module
 
 /-! ### The joining map on finite parts -/
