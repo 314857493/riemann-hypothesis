@@ -353,9 +353,7 @@ lemma restrict_preserves_iInf_maxGenEigenspace (θ : I → K)
   -- Transfer invariance along the inclusion of the eigenspace in `V`.
   rw [inf_iInf_maxGenEigenspace_of_forall_mapsTo f p hf_maps] at h_stable
   intro v hv
-  obtain ⟨w, hw, hw_eq⟩ := h_stable v ⟨v, hv, rfl⟩
-  have he : w = g.restrict hg_maps v := Subtype.ext hw_eq
-  exact he ▸ hw
+  exact p.injective_subtype.mem_set_image.mp (h_stable v ⟨v, hv, rfl⟩)
 
 /-- Let the operators `f a` and `g` on `V` preserve a subspace `p`. Suppose that `g` preserves the
 part in `p` of the joint generalised `θ`-eigenspace of the `f a` and has non-zero trace on it. Then
