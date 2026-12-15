@@ -114,8 +114,7 @@ private lemma wittPairing_tensorMk_mem_withOrders {ηOrders wOrders yOrders : �
     (w_exp : w ∈ S.withOrders i wOrders) (y_exp : y ∈ S'.withOrders i yOrders)
     (h_pos : ∀ a : ℕ, ∀ u ∈ S.jumpSet (i.stepBack a), ∀ u' ∈ S'.jumpSet (i.stepBack a),
       0 < ηOrders a (-u - u' - 1) + wOrders a u + yOrders a u') :
-    JumpLattice.wittPairing (C := S.tensorLattice S')
-        (TensorProduct.mk O S.Carrier S'.Carrier) w y ∈
+    S.wittTensor S' w y ∈
       (S.tensorLattice S').withOrders i fun a v ↦ 1 - ηOrders a (-v - 1) := by
   refine wittPairing_mem_withOrders (fun g s t ↦ by simp) w_exp y_exp
     fun a u hu u' hu' v _ h_le ↦ ?_
@@ -133,13 +132,10 @@ private lemma wittPairing_extensionForm_mem_stdOrders {ηOrders wOrders yOrders 
     (w_exp : w ∈ S.withOrders i wOrders) (y_exp : y ∈ S'.withOrders i yOrders)
     (h_pos : ∀ a : ℕ, ∀ u ∈ S.jumpSet (i.stepBack a), ∀ u' ∈ S'.jumpSet (i.stepBack a),
       0 < ηOrders a (-u - u' - 1) + wOrders a u + yOrders a u') :
-    JumpLattice.wittPairing (C := tateLattice O) P.extensionForm η
-        (JumpLattice.wittPairing (C := S.tensorLattice S')
-          (TensorProduct.mk O S.Carrier S'.Carrier) w y) ∈
+    P.pairExtension η (S.wittTensor S' w y) ∈
       (tateLattice O).withOrders i (stdOrders 0) := by
   -- orders add under pairing, and the orders of `η` decrease in the jump
-  have wy_exp : JumpLattice.wittPairing (C := S.tensorLattice S')
-        (TensorProduct.mk O S.Carrier S'.Carrier) w y ∈
+  have wy_exp : S.wittTensor S' w y ∈
       (S.tensorLattice S').withOrders i fun a v ↦ 1 - ηOrders a (-v - 1) :=
     wittPairing_tensorMk_mem_withOrders h_anti w_exp y_exp h_pos
   refine wittPairing_mem_withOrders (fun g s t ↦ P.extensionForm_equivariant g s t) η_exp
@@ -177,10 +173,8 @@ lemma SidePairing.isSafe_of_orders {wOrders yOrders : ℕ → ℤ → ℤ}
   obtain ⟨w, w_exp, rfl, -⟩ := exists_inclKer_eq_of_kerWithOrders hw
   obtain ⟨y, y_exp, rfl, -⟩ := exists_inclKer_eq_of_kerWithOrders hy
   obtain ⟨-, ν_over, ν_exp, -⟩ := phi_pow_smul_mem_pointsOver hν
-  let wy : (S.tensorLattice S').Ambient := JumpLattice.wittPairing (C := S.tensorLattice S')
-    (TensorProduct.mk O S.Carrier S'.Carrier) w y
-  let ξ : (tateLattice O).Ambient :=
-    JumpLattice.wittPairing (C := tateLattice O) P.extensionForm (φ ^ l • ν) wy
+  let wy : (S.tensorLattice S').Ambient := S.wittTensor S' w y
+  let ξ : (tateLattice O).Ambient := P.pairExtension (φ ^ l • ν) wy
   have ξ_std : ξ ∈ (tateLattice O).withOrders i (stdOrders 0) :=
     wittPairing_extensionForm_mem_stdOrders (antitone_shiftedOrders h_anti l 0) ν_exp w_exp y_exp
       h_pos
