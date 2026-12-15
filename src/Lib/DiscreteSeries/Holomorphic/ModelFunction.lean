@@ -73,7 +73,8 @@ open Finset DiscreteSeries Int MeasureTheory ComplexConjugate Complex Circle
 variable {n : Type} [Fintype n] [DecidableEq n] {ε : n → ℤˣ} {o : n → ℤ} {Φ : Type}
   {F : (Φ → USign ε) → ℂ} [Fintype Φ] {u : Φ → n → ℤ}
 
-/-- The denominator of `holMinors` is a power of the nonzero principal minor on sign `1`. -/
+/-- The denominator of `holMinors ε w` is nonzero on `U(diag ε)` because it is a power of the
+principal minor on the indices of sign `1`, which does not vanish on that group. -/
 private lemma shiftMinor_ne_zero (w : n → ℤ) (g : USign ε) :
     weightMinors (fun i ↦ if ε i = 1 then 2 * ∑ j, |w j| else 0) (g : Matrix n n ℂ) ≠ 0 := by
   rw [weightMinors_ite_eq_zpow (Matrix.GeneralLinearGroup.det_ne_zero _) (by positivity)]
