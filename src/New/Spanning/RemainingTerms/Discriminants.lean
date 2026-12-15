@@ -409,7 +409,7 @@ lemma tsum_submoduleIndex_colLattice_inv_pow_le (B : Matrix κ (Fin r) (𝔸f E)
         submoduleIndex M (colLattice (Ô E) B) ≠ 0},
       (submoduleIndex M.val (colLattice (Ô E) B) : ℝ≥0∞)⁻¹ ^ (r + μ) ≤ idealZeta (Ô E) μ ^ r := by
   obtain ⟨f, hf⟩ := exists_range_eq_colLattice (R := Ô E) B
-  rw [← hf, show idealZeta (Ô E) μ = submoduleZeta (Ô E) (Ô E) μ from (submoduleZeta_def ..).symm]
+  rw [← hf]
   exact (tsum_relIndex_range_le_submoduleZeta f (r + μ)).trans
     (submoduleZeta_pi_le (fun _ ↦
       IsDedekindDomain.FiniteAdeleRing.isPrincipal_of_cardQuot_ne_zero (R := 𝓞 E) (K := E)) r μ)

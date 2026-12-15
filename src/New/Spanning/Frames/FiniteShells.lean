@@ -197,6 +197,7 @@ private lemma exists_finset_ideal_cardQuot_le (h_zeta_two : idealZeta P.integers
       ∀ J : {J : Ideal P.integers // J.cardQuot ≠ 0}, J ∈ S ↔ J.val.cardQuot ≤ 2 ^ t := by
   classical
   have h_ne_zero : ((2 : ℝ≥0∞) ^ t)⁻¹ ^ m ≠ 0 := by simp
+  rw [idealZeta, Module.submoduleZeta_def] at h_zeta_two
   obtain ⟨h_finite, h_card⟩ :
       ∃ h_finite : {J : {J : Ideal P.integers // J.cardQuot ≠ 0} |
           ((2 : ℝ≥0∞) ^ t)⁻¹ ^ m ≤ (J.val.cardQuot : ℝ≥0∞)⁻¹ ^ m}.Finite,

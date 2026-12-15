@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Star.Int
 public import Mathlib.Topology.Algebra.Valued.WithZeroMulInt -- shake: keep (needed public by an exposed definition)
+public import TauCeti.LinearAlgebra.Submodule.Zeta
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.Topology.LocallyConstant.Compact
@@ -549,7 +550,7 @@ open ENNReal
 
 /-- The ideal zeta sum ∑ [R : I]^(−s) over the ideals I of finite index in R, for a natural
 number s, with values in [0, ∞]. -/
-noncomputable def New.idealZeta {A : Type} [CommRing A] (R : Subring A) (s : ℕ) : ℝ≥0∞ :=
-  ∑' I : {I : Ideal R // I.cardQuot ≠ 0}, (I.val.cardQuot : ℝ≥0∞)⁻¹ ^ s
+noncomputable abbrev New.idealZeta {A : Type} [CommRing A] (R : Subring A) (s : ℕ) : ℝ≥0∞ :=
+  Module.submoduleZeta R R s
 
 end IdealZeta
