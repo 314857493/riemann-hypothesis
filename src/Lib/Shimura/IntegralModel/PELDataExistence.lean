@@ -401,15 +401,17 @@ private noncomputable def dualOfIntegral (n : ℕ) (ξ : E) : AddSubgroup (Fin n
     ⟨0, by simp [xiForm]⟩
     (by simp +contextual [← sub_eq_add_neg, xiForm, mul_sub, AddChar.map_sub_eq_div])
 
-/-- The image in `AdelicTorsion E (Fin n)` of the dual `dualOfIntegral n ξ` of the integral
-vectors for the pairing `ψf (ξ zᴴ x)`. -/
+/-- The dual group `T` of `ξ`: the classes in `AdelicTorsion E (Fin n)` of the vectors that pair
+trivially with every integral vector under `ψf (ξ zᴴ x)`, that is, the dual of the integral vectors
+modulo the integral vectors. The PEL data built below with the form `ξ` take it as their
+`New.PEL.dualTorsion`. -/
 private noncomputable abbrev dualTorsionOfIntegral (n : ℕ) (ξ : E) :
     AddSubgroup (AdelicTorsion E (Fin n)) :=
   (dualOfIntegral n ξ).map torsionClass.toAddMonoidHom
 
 /-- Let `m` lie in the different of `E` with `m ξ = s c - 1`. Then `(s c - 1) r ^ 2` kills the image
 in `AdelicTorsion E (Fin n)` of the dual of the integral vectors for `ψf (r ^ 2 ξ zᴴ x)`. -/
-private lemma map_dualOfIntegral_le_torsionBySet {n s r : ℕ} {ξ : E} {c m : 𝓞 E}
+private lemma dualTorsionOfIntegral_le_torsionBySet {n s r : ℕ} {ξ : E} {c m : 𝓞 E}
     (hm : m ∈ differentIdeal ℤ (𝓞 E)) (hmξ : algebraMap (𝓞 E) E (s * c - 1) = m • ξ) :
     dualTorsionOfIntegral n ((r : E) ^ 2 * ξ) ≤
       (Submodule.torsionBySet (𝓞 E) (AdelicTorsion E (Fin n))
@@ -620,7 +622,7 @@ private lemma exists_forall_dvd_exists_isSafeGoodPEL (n : ℕ) {d : ℕ} {E : Ty
   -- The integer `(s c - 1) r ^ 2` kills `T`, as `m ξ = s c - 1` with `m` in the different.
   have hT_le : T ≤ (Submodule.torsionBySet (𝓞 E) (AdelicTorsion E (Fin n))
       (span {(s * c - 1) * (r : 𝓞 E) ^ 2})).toAddSubgroup :=
-    map_dualOfIntegral_le_torsionBySet hm hmξ
+    dualTorsionOfIntegral_le_torsionBySet hm hmξ
   have h_card : s.Coprime (Nat.card T) := coprime_card_of_le_torsionBySet hT_le
   have h_odd : Odd (Nat.card T) :=
     (h_card.of_dvd_left (dvd_factorial two_pos le_add_self)).odd_of_left
