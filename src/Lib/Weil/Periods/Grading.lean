@@ -790,13 +790,18 @@ lemma ratCoordMatrixFin_inclXFin (h : Gf E X) :
   ext (by simp [reindex_equiv Y.indexEquiv, apply_ite, inclXFin, ratCoordMatrixFin_snd,
     ratCoordMatrix_inclX, Matrix.one_apply])
 
-/-- The homomorphism `Y.inclX` sends `(1, h)` to `(1, Y.inclXFin h)`. -/
-lemma inclX_inr (h : Gf E X) : Y.inclX (1, h) = (1, Y.inclXFin h) := by
+/-- The inclusion of `H` sends the finite part `(1, a_fin)` of `a` to the finite part of the
+inclusion of `a`. -/
+lemma inclX_mk_one_snd (a : G E (1 : X → ℤˣ)) : Y.inclX (1, a.2) = (1, (Y.inclX a).2) := by
   -- Compare the matrices in rational coordinates, block by block along `Y.indexEquiv`.
   refine V.isEmbedding_ratCoordMatrix.injective (ext ?_)
-  simp [reindex_equiv Y.indexEquiv, ratCoordMatrix_inclX, inclXFin, ratCoordMatrix_inr,
+  simp [reindex_equiv Y.indexEquiv, ratCoordMatrix_inclX, ratCoordMatrix_inr,
     Matrix.one_apply, ratCoordMatrixFin_snd]
   aesop
+
+/-- The homomorphism `Y.inclX` sends `(1, h)` to `(1, Y.inclXFin h)`. -/
+lemma inclX_inr (h : Gf E X) : Y.inclX (1, h) = (1, Y.inclXFin h) :=
+  Y.inclX_mk_one_snd (1, h)
 
 omit [Fintype X] in
 /-- The finite component of an element of the Bessel group lies in `Y.besselFin`. -/
