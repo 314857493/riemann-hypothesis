@@ -342,7 +342,7 @@ there exists a Stickelberger system `Y` for `badPlaces D ℓ` (the places of `E`
 `Y.exponents = K.toList.map Nat.cast`. Moreover, for every twist `ξ` whose modulus `ξ.Q` is
 auxiliary for `badPlaces D ℓ` and whose `ℓ`-adic Galois character `ξ.invAvatar` satisfies
 `IsFromU1 (placesDividing D.E ℓ) ξ.Q`, `‖groupRingEval ξ.invAvatar (Y.element ξ.Q)‖` equals
-`‖groupRingEval 1 (Y.element ∅)‖ * ‖ιℓ (p.ratio ξ δ)‖ ^ (m + 1)`. -/
+`‖evalOne (Y.element ∅)‖ * ‖ιℓ (p.ratio ξ δ)‖ ^ (m + 1)`. -/
 private lemma exists_stickelbergerSystem_of_isTwistMeasure {w : FinPlace D.E} (hw : D.IsChosen w)
     (hℓ : w ∉ placesDividing D.E ℓ) (hp : p.IsRamified) :
     ∃ Y : StickelbergerSystem ℓ (badPlaces D ℓ) w.isPlaceOver_placeOver.tameGenerator,

@@ -403,7 +403,10 @@ lemma groupRingEval_element_eq_mul_prod_eulerFactor {ζ : PadicAlgCl ℓ} (hζ :
           eulerFactor Y.exponents ((Y.twistChar (x v).1.frob : PadicAlgCl ℓ) * ζ) v.q :=
         congrArg _ (prod_congr rfl fun v hv ↦ by rw [hψ_frob v hv])
 
-/-- Evaluation of `Y.element Q` along the univariate character `lineChar (x P₀).1.character`. -/
+/-- The polynomial obtained by evaluating `Θ_Q = Y.element Q` at `(1 + X) ^ h` (`lineChar`), for
+`h = (x P₀).1.character` the character to `ℤ / ℓ ^ N` of the prime `P₀`. At `X = ζ - 1`, with
+`ζ ^ ℓ ^ N = 1`, it gives the value of the character `ζ ^ h` on `Θ_Q`; at `X = 0` it gives the
+value `1(Θ_Q)` of the trivial character. -/
 abbrev lineEval (Y : StickelbergerSystem ℓ S₀ g₀)
     (x : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)) (P₀ : FinPlace E)
     (Q : Finset (FinPlace E)) : (intQpBar ℓ)[X] :=

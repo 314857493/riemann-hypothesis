@@ -227,8 +227,9 @@ end EulerFactor
 
 variable (ℓ : ℕ) [ThePrime ℓ] {E : Type} [Field E] [EmbeddedNumberField E] [NumberField.IsCMField E]
 
-/-- Evaluation of an element of the group ring of `Cl_Q` over `ℤ̄_ℓ` at the trivial Galois
-character `1 : Gal(Ω/E) →* PadicAlgCl ℓ`. -/
+/-- The value `1(a)` of the trivial character at an element `a` of the group ring of `Cl_Q` over
+`ℤ̄_ℓ`, read in `PadicAlgCl ℓ`: the sum of the coefficients of `a`. The number `β` of a
+Stickelberger system is read from `1(Θ_∅)`. -/
 abbrev evalOne {ℓ : ℕ} [ThePrime ℓ] {Q : Finset (FinPlace E)}
     (a : MonoidAlgebra (intQpBar ℓ) (U1ClassGroup Q)) : PadicAlgCl ℓ :=
   groupRingEval (1 : Gal(Ω/E) →* PadicAlgCl ℓ) a
