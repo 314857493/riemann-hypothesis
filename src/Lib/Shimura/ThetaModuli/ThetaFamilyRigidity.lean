@@ -190,6 +190,7 @@ private lemma pairing_smul_adjoint (m : ℤ) {T : Over S} (u v : T ⟶ x.groupSc
       rw [sub_smul, Int.cast_smul_eq_zsmul, zsmul_neg, sub_eq_add_neg]
     have h_step : a • p + -p = (a - 1) • p := by rw [sub_smul, one_smul, sub_eq_add_neg]
     rw [h_lhs, h_par.pairing_add_zsmul_left (a • p) (-p) q m, h_step]
+  -- At `m = 0` this is the adjointness of `β` and `β̄ = 1 - β`.
   have h_zero (p q : T ⟶ x.groupScheme) :
       c.pairing (D.β • p) q = c.pairing (star D.β • q) p := by
     simpa [D.star_beta, pairing_comm p] using (x.hasClassLaws.right p q).left
@@ -197,6 +198,7 @@ private lemma pairing_smul_adjoint (m : ℤ) {T : Over S} (u v : T ⟶ x.groupSc
     have h0 : c.pairing 0 q = 0 := by simp [pairing]
     simpa only [zero_add, neg_smul, one_zsmul, h0, sub_zero] using
       h_par.pairing_add_zsmul_left 0 p q (-1)
+  -- At `m = 1` it is the same law with exchanged points, as the pairing is symmetric and odd.
   have h_one : c.pairing ((D.β - 1) • u) v = c.pairing ((star D.β - 1) • v) u := by
     rw [show D.β - 1 = -star D.β by rw [D.star_beta]; ring,
       show star D.β - 1 = -D.β by rw [D.star_beta]; ring,
