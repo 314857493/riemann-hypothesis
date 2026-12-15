@@ -874,22 +874,36 @@ lemma wittPairing_constantAt_one (i : k.Letter) (w : S.Ambient) :
   revert w
   exact diagTensor_induction (by simp [constantAt, wittPairing_letterProj_left])
 
+/-- The tensor product of vectors `w` in `W(C^♭) ⊗ Y` and `y` in `W(C^♭) ⊗ Y'` inside
+`W(C^♭) ⊗ (Y ⊗_O Y')`, obtained by extending `TensorProduct.mk` over `W(C^♭)`. It feeds pairs from
+two sides into the Tate dual extension form (`SidePairing.pairExtension`). -/
+abbrev wittTensor (S S' : PairingSide O) (w : S.Ambient) (y : S'.Ambient) :
+    (S.tensorLattice S').Ambient :=
+  JumpLattice.wittPairing (C := S.tensorLattice S') (TensorProduct.mk O S.Carrier S'.Carrier) w y
+
+/-- Pairing a vector `n` of the Tate dual extension `W(C^♭) ⊗ (Hom(Y ⊗ Y', O(1)) ⊕ O)` with a
+tensor `t` in `W(C^♭) ⊗ (Y ⊗_O Y')` through `P.extensionForm` (which sends `(λ, o)` to
+`p ^ m • λ + o • ψ`), producing an element of `W(C^♭) ⊗ O(1)`. -/
+abbrev SidePairing.pairExtension (P : S.SidePairing S')
+    (n : P.tateDualSide.extensionLattice.Ambient) (t : (S.tensorLattice S').Ambient) :
+    (tateLattice O).Ambient :=
+  JumpLattice.wittPairing (C := tateLattice O) P.extensionForm n t
+
 /-- Let `P` be a pairing of the lattices `Y`, `Y'` of two sides, given by a form `ψ : Y ⊗ Y' → O(1)`
 and a linear map `P.toZp : O → ℤ_p`, modulo `p ^ P.exponent`. Its Tate dual side is the lattice
 `Hom(Y ⊗ Y', O(1))`, extended by `O` through the cocycle of `P`. Pair a vector `n` of this
-extension, tensored with `W(C^♭)`, with `w ⊗ y` by `P.extensionForm`, which sends `(λ, o)` to the
-form `p ^ P.exponent • λ + o • ψ`. The value, reduced modulo `p ^ P.exponent` through `P.toZp`, is
-the pairing `P.wittPairing` of the product of the projection of `n` to `W(C^♭) ⊗ O` and `w` with
-`y`. -/
+extension, tensored with `W(C^♭)`, with `w ⊗ y` (`S.wittTensor S' w y`) by `P.extensionForm`
+(`P.pairExtension`), which sends `(λ, o)` to `p ^ P.exponent • λ + o • ψ`. The value, reduced modulo
+`p ^ P.exponent` through `P.toZp`, is the pairing `P.wittPairing` of the product of the projection
+of `n` to `W(C^♭) ⊗ O` and `w` with `y`. -/
 lemma map_wittPairing_extensionForm (n : P.tateDualSide.extensionLattice.Ambient) (w : S.Ambient)
     (y : S'.Ambient) :
     DiagTensor.map (mkQ (Ideal.span {(p : ℤ_[p]) ^ P.exponent}) ∘ₗ P.toZp)
-        (JumpLattice.wittPairing (C := tateLattice O) P.extensionForm n
-          (JumpLattice.wittPairing (C := S.tensorLattice S')
-            (TensorProduct.mk O S.Carrier S'.Carrier) w y)) =
+        (P.pairExtension n (S.wittTensor S' w y)) =
       P.wittPairing (JumpLattice.wittPairing (C := S.kerLattice) (.lsmul O S.Carrier)
         (P.tateDualSide.projTrivial.wittMap n) w) y := by
   -- Both sides are linear in each variable: compare them on pure tensors.
+  unfold SidePairing.pairExtension wittTensor
   revert n w y
   refine diagTensor_induction fun _ _ ↦ diagTensor_induction fun _ _ ↦ diagTensor_induction ?_
   -- `extensionForm (λ, o) = p ^ m • λ + o • ψ`: the terms in `ψ` agree, and `p ^ m • λ` is `0`
