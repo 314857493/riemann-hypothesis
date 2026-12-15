@@ -94,11 +94,16 @@ lemma conjGal_inv_eq_smul_one (hu : IsLatticeIn R u)
     (f := traceLinearMap n O O ∘ₗ mulRight O _)
     (g := traceLinearMap n O O ∘ₗ mulRight O _)).1 (ext_on_range h_span_top fun x ↦ ?_))
   -- Self-duality at `x^c g⁻¹` and at `x^c`: both traces are multiples of `tr u (x^c)⁻¹`.
-  have h₁ := hrow.trace_lattice_conjGal hu (conjGal x * g⁻¹)
-  have h₂ := hrow.trace_lattice_conjGal hu (conjGal x)
-  simp [hy, map_mul] at h₁ h₂ ⊢
-  rw [h₁, h₂]
-  ring
+  have h₁ : (u x * u (conjGal g)⁻¹).trace =
+      (cyclotomicInv ℓ D.E O (conjGal x) * cyclotomicInv ℓ D.E O g⁻¹) ^ (t - 1) *
+        (y * (u (conjGal x)⁻¹).trace) := by
+    simpa [hy, map_mul] using hrow.trace_lattice_conjGal hu (conjGal x * g⁻¹)
+  have h₂ : (u x).trace =
+      cyclotomicInv ℓ D.E O (conjGal x) ^ (t - 1) * (u (conjGal x)⁻¹).trace := by
+    simpa using hrow.trace_lattice_conjGal hu (conjGal x)
+  calc (u x * u (conjGal g)⁻¹).trace
+      = (cyclotomicInv ℓ D.E O g⁻¹ ^ (t - 1) * y) * (u x).trace := by rw [h₁, h₂]; ring
+    _ = (u x * ((cyclotomicInv ℓ D.E O g⁻¹ ^ (t - 1) * y) • 1)).trace := by simp
 
 /-- A scalar by which a Galois element acts through `u` is a unit. The hypothesis `hrow` is used
 only to know that `n` is not empty. -/
