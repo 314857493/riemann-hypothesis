@@ -1,7 +1,7 @@
 module
 
 import Mathlib.Topology.Algebra.Nonarchimedean.TotallyDisconnected
-import TauCeti.RepresentationTheory.Smooth.SliceDescent
+public import TauCeti.RepresentationTheory.Smooth.SliceDescent
 import TauCeti.Topology.Algebra.Support
 public import Lib.Adelic.TraceFormula.TestFunction
 
@@ -9,13 +9,14 @@ public import Lib.Adelic.TraceFormula.TestFunction
 # Integration over the fibres of a conjugation map
 
 A group `Γ` acts on a group `G` by conjugation through `j : Γ → G`. Let `X` be a slice of a closed
-set `C ⊆ G` (`IsSlice`): the map `(g, y) ↦ g y g⁻¹` from `Γ × X` onto `C` is open in the sense of
-`IsSlice.eventually_exists_conj_mem`, and its fibres are the orbits of a closed subgroup `H` of `Γ`.
+set `C ⊆ G` (`TauCeti.IsSlice`). The map `(g, y) ↦ g y g⁻¹` from `Γ × X` onto `C` is open in the
+sense of `TauCeti.IsSlice.eventually_exists_conj`, and its fibres are the orbits of a closed
+subgroup `H` of `Γ`.
 The file proves two steps of the descent of invariant distributions from `C` to `X`.
 
 * Step 1, images. Integration over the fibres takes a test function `Ψ` on `Γ × G` to a test
   function on `C`. A test function on `G` that extends it is an image of `Ψ` (`IsImage`), and one
-  exists (`IsSlice.exists_isImage`).
+  exists (`TauCeti.IsSlice.exists_isImage`).
 * Step 2, Haar measure. An invariant distribution on `C` kills the image of `Ψ` as soon as the
   integrals of `Ψ (·, y)` over `Γ` vanish for all `y ∈ X`
   (`IsInvariantDistribution.eq_zero_of_isImage`).
@@ -152,40 +153,7 @@ lemma TestFunction.sum_compactMean_conjugate_eq_zero [IsTopologicalGroup Γ]
 
 end Mean
 
-/-! ### Slices, images, and descent of invariant distributions -/
-
-/-- `X` is a slice of the closed set `C ⊆ G` for conjugation by `Γ` through `j`: the map
-`(g, y) ↦ g y g⁻¹` takes `Γ × X` onto `C`, its fibres are the orbits `{(g h, h⁻¹ y h) | h ∈ H}` of
-the closed subgroup `H`, and it is open in the sense of `eventually_exists_conj_mem`. -/
-structure IsSlice (j : Γ →ₜ* G) (H : Subgroup Γ) (C X : Set G) : Prop where
-  /-- `H` is closed. -/
-  isClosed_subgroup : IsClosed (H : Set Γ)
-  /-- `C` is closed. -/
-  isClosed : IsClosed C
-  /-- `C` is the set of the conjugates of the elements of `X`. -/
-  mem_iff : ∀ x : G, x ∈ C ↔ ∃ g : Γ, (j g)⁻¹ * x * j g ∈ X
-  /-- A conjugate of an element of `X` lies in `X` exactly if the conjugating element is in `H`. -/
-  conj_mem_iff : ∀ y ∈ X, ∀ g : Γ, (j g)⁻¹ * y * j g ∈ X ↔ g ∈ H
-  /-- For every neighbourhood `O` of `1` in `Γ`, the points of `C` near a point of `X` are conjugate
-  into `X` by elements of `O`. -/
-  eventually_exists_conj_mem :
-    ∀ O ∈ 𝓝 (1 : Γ), ∀ y ∈ X, ∀ᶠ x : G in 𝓝[C] y, ∃ o ∈ O, (j o)⁻¹ * x * j o ∈ X
-
-omit [IsTopologicalGroup G] [T2Space G] in
-/-- Convert `New.IsSlice` to `TauCeti.IsSlice`. -/
-private lemma IsSlice.toTauCeti {j : Γ →ₜ* G} {H : Subgroup Γ} {C X : Set G}
-    (hX : IsSlice j H C X) : TauCeti.IsSlice j.toMonoidHom H X C where
-  isClosed := hX.isClosed
-  mem_iff c := by
-    rw [hX.mem_iff]
-    refine ⟨fun ⟨g, hg⟩ ↦ ⟨g, (j g)⁻¹ * c * j g, hg, by simp [mul_assoc]⟩, ?_⟩
-    rintro ⟨g, y, hy, rfl⟩
-    exact ⟨g, by simpa [mul_assoc] using hy⟩
-  conj_mem_iff g y hy := by
-    simpa [map_inv] using hX.conj_mem_iff y hy g⁻¹
-  eventually_exists_conj y hy O hO := by
-    filter_upwards [hX.eventually_exists_conj_mem O hO y hy] with c ⟨o, ho, hoc⟩
-    exact ⟨o, ho, (j o)⁻¹ * c * j o, hoc, by simp [mul_assoc]⟩
+/-! ### Images and descent of invariant distributions -/
 
 variable {G Γ : Type} [Group G] [TopologicalSpace G]
   [Group Γ] [TopologicalSpace Γ] [MeasurableSpace Γ]
@@ -213,9 +181,10 @@ variable {Γ : Type} [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ] [M
 `Γ × X` onto `C` is open, and its fibres are the orbits of the closed subgroup `H` of `Γ`. For a
 Haar measure `ν` on `H`, every test function `Ψ` on `Γ × G` has an image: a test function `f` on `G`
 whose value at `g y g⁻¹`, for `y ∈ X`, is the integral of `Ψ` over the orbit of `(g, y)`. -/
-theorem IsSlice.exists_isImage (hX : IsSlice j H C X) (ν : Measure H) [ν.IsHaarMeasure]
+theorem _root_.TauCeti.IsSlice.exists_isImage (hX : TauCeti.IsSlice j.toMonoidHom H X C)
+    (ν : Measure H) [ν.IsHaarMeasure]
     (Ψ : TestFunction (Γ × G)) : ∃ f : TestFunction G, IsImage j ν X Ψ f := by
-  obtain ⟨f, hf⟩ := hX.toTauCeti.exists_eq_fiberIntegral j.continuous ν (toCompactlySupported Ψ)
+  obtain ⟨f, hf⟩ := hX.exists_eq_fiberIntegral j.continuous ν (toCompactlySupported Ψ)
   refine ⟨ofCompactlySupported f, fun g y hy ↦ ?_⟩
   exact (hf g y hy).trans (TauCeti.fiberIntegral_apply ..)
 
@@ -226,12 +195,13 @@ depends only on the restriction to `C`. If the integral of `Ψ (·, y)` over `Γ
 `y ∈ X`, then `I f = 0` for every image `f` of `Ψ`: a test function whose value at `g y g⁻¹`, for
 `g ∈ Γ` and `y ∈ X`, is the integral of `Ψ` over the orbit of `(g, y)`. -/
 theorem IsInvariantDistribution.eq_zero_of_isImage
-    {I : TestFunction G →ₗ[ℂ] ℂ} (hI : IsInvariantDistribution j C I) (hX : IsSlice j H C X)
+    {I : TestFunction G →ₗ[ℂ] ℂ} (hI : IsInvariantDistribution j C I)
+    (hX : TauCeti.IsSlice j.toMonoidHom H X C) (hH : IsClosed (H : Set Γ))
     (μ : Measure Γ) [μ.IsHaarMeasure] {ν : Measure H} [ν.IsHaarMeasure]
     {Ψ : TestFunction (Γ × G)} (hΨ : ∀ y ∈ X, ∫ g : Γ, Ψ.val (g, y) ∂μ = 0)
     {f : TestFunction G} (hf : IsImage j ν X Ψ f) : I f = 0 := by
-  refine hX.toTauCeti.map_eq_zero_of_integral_eq_zero_of_eq_fiberIntegral j.continuous
-    hX.isClosed_subgroup μ ν (I.comp ofCompactlySupported)
+  refine hX.map_eq_zero_of_integral_eq_zero_of_eq_fiberIntegral j.continuous
+    hH μ ν (I.comp ofCompactlySupported)
     (fun γ g ↦ ?_)
     (fun g hg ↦ hI.eq_zero (ofCompactlySupported g) hg)
     (toCompactlySupported Ψ) hΨ (toCompactlySupported f)

@@ -45,7 +45,7 @@ Notions from other files:
   idempotent `ε`; `coordProjector T` is the projector on the coordinates in `T`.
 * `intGL n O` is `GL_n(O)`, and `localIntGL n w` is `GL_n(O_w)`. A `TestFunction` on a space is a
   locally constant function to `ℂ` with compact support; `φ.1` is the function itself.
-* `IsSlice j H C X`, for a continuous homomorphism `j` of `Γ` into a group, says that
+* `TauCeti.IsSlice j H X C`, for a homomorphism `j` of `Γ` into a group, says that
   `(g, y) ↦ j g * y * (j g)⁻¹` takes `Γ × X` onto the closed set `C`, has local sections, and has
   the orbits of `H` as fibres; `IsImage j ν X Ψ f` says that `f` is the integral of `Ψ` over the
   fibres.
@@ -472,19 +472,33 @@ variable {A B u v : (LocField w)[X]}
 polynomial `v B` in `y_w`, so the block diagonal elements form a slice of the set of elements with
 characteristic polynomial `A B`, for the block diagonal group. -/
 lemma isSlice_blockLocus (huv : u * A + v * B = 1) {T : Finset n} (hT : T.card = A.natDegree) :
-    IsSlice (atSplitContinuous hw) (blockDiagonalGroup (coordProjector T)) (charpolyLocus n (A * B))
-      (blockLocus n (A * B) (v * B) (coordProjector T)) where
-  isClosed_subgroup := isClosed_eq (by fun_prop) (by fun_prop)
-  isClosed := (isClosed_setOf_charpoly_eq (A * B)).preimage
-    (Units.continuous_val.comp (Gf.continuous_atPlace w))
-  mem_iff x := by
-    refine ⟨fun hx ↦ ?_, fun ⟨g, hg⟩ ↦ ((conj_mem_blockLocus_iff hw).1 hg).1⟩
-    obtain ⟨g, hg⟩ := Matrix.exists_semiconjBy_diagonal_aeval_mul hx huv hT
-    exact ⟨g, (conj_mem_blockLocus_iff hw).2 ⟨hx, hg⟩⟩
-  conj_mem_iff y hy g := by
-    rw [atSplitContinuous_apply, conj_mem_blockLocus_iff, hy.2, and_iff_right hy.1,
-      mem_blockDiagonalGroup, SemiconjBy]
-  eventually_exists_conj_mem O hO y hy := by
+    IsClosed (blockDiagonalGroup (coordProjector T : Matrix n n (LocField w)) :
+      Set (GL n (LocField w))) ∧
+      TauCeti.IsSlice (atSplitContinuous hw).toMonoidHom (blockDiagonalGroup (coordProjector T))
+        (blockLocus n (A * B) (v * B) (coordProjector T)) (charpolyLocus n (A * B)) := by
+  refine ⟨isClosed_eq (by fun_prop) (by fun_prop), ?_⟩
+  refine
+    { isClosed := (isClosed_setOf_charpoly_eq (A * B)).preimage
+        (Units.continuous_val.comp (Gf.continuous_atPlace w))
+      mem_iff := ?_
+      conj_mem_iff := ?_
+      eventually_exists_conj := ?_ }
+  · intro x
+    refine ⟨fun hx ↦ ?_, ?_⟩
+    · obtain ⟨g, hg⟩ := Matrix.exists_semiconjBy_diagonal_aeval_mul hx huv hT
+      exact ⟨g, _, (conj_mem_blockLocus_iff hw).2 ⟨hx, hg⟩,
+        by simp [atSplitContinuous_apply, mul_assoc]⟩
+    · rintro ⟨g, y, hy, rfl⟩
+      exact ((conj_mem_blockLocus_iff hw (g := g) (p := v * B) (ε := coordProjector T)).1
+        (by simpa [atSplitContinuous_apply, mul_assoc] using hy)).1
+  · intro g y hy
+    change ofSplitPlace hw g * y * (ofSplitPlace hw g)⁻¹ ∈ _ ↔ _
+    have h_conj : (ofSplitPlace hw g⁻¹)⁻¹ * y * ofSplitPlace hw g⁻¹ ∈
+        blockLocus n (A * B) (v * B) (coordProjector T) ↔
+          g⁻¹ ∈ blockDiagonalGroup (coordProjector T) := by
+      rw [conj_mem_blockLocus_iff, hy.2, and_iff_right hy.1, mem_blockDiagonalGroup, SemiconjBy]
+    simpa [map_inv] using h_conj
+  · intro y hy O hO
     have h_lim : Tendsto (fun x : Gf E n ↦ aeval (x.atPlace w).val (v * B))
         (𝓝[charpolyLocus n (A * B)] y) (𝓝 (coordProjector T)) :=
       (continuous_aeval_atPlace (v * B)).continuousWithinAt.tendsto.mono_right (by rw [hy.2])
@@ -493,7 +507,8 @@ lemma isSlice_blockLocus (huv : u * A + v * B = 1) {T : Finset n} (hT : T.card =
       eventually_mem_nhdsWithin.mono fun x hx ↦ isIdempotentElem_aeval_of_charpoly_eq huv hx
     filter_upwards [eventually_mem_nhdsWithin, eventually_exists_semiconjBy_of_isIdempotentElem
       h_lim (isIdempotentElem_coordProjector T) h_idem hO] with x hx ⟨g, hg, hg_semiconj⟩
-    exact ⟨g, hg, (conj_mem_blockLocus_iff hw).2 ⟨hx, hg_semiconj⟩⟩
+    exact ⟨g, hg, _, (conj_mem_blockLocus_iff hw).2 ⟨hx, hg_semiconj⟩,
+      by simp [atSplitContinuous_apply, mul_assoc]⟩
 
 /-! ### Step 3: the choice of the function `Ψ` -/
 
@@ -755,15 +770,14 @@ theorem eq_zero_of_coprime_factors (hAB : IsCoprime A B) (hA : ¬IsUnit A) (hB :
   -- Step 1: the block diagonal elements `X` form a slice for the block diagonal group `H`.
   let H : Subgroup (GL n (LocField w)) := blockDiagonalGroup (coordProjector T)
   let X : Set (Gf E n) := blockLocus n (A * B) (v * B) (coordProjector T)
-  have h_slice : IsSlice (atSplitContinuous hw) H (charpolyLocus n (A * B)) X :=
-    isSlice_blockLocus hw huv hT_card
-  have : LocallyCompactSpace H := h_slice.isClosed_subgroup.locallyCompactSpace
+  obtain ⟨h_closed, h_slice⟩ := isSlice_blockLocus hw huv hT_card
+  have : LocallyCompactSpace H := h_closed.locallyCompactSpace
   -- Step 3: a non-zero multiple of `ψ` is the image of a function `Ψ`, equal to `ψ (g y g⁻¹)` on
   -- `GL_n(O_w) N × X` and to `0` on the rest of `GL_n(E_w) × X`, whose integrals over `g` vanish.
   obtain ⟨Ψ, hΨ⟩ := exists_testFunction_eq_indicator hw (isIdempotentElem_coordProjector T) (v * B)
     h_inv
   let vol : ℝ := (Measure.haar : Measure H).real ((localIntGL n w).subgroupOf H)
-  have h_vol : vol ≠ 0 := measureReal_subgroupOf_localIntGL_ne_zero h_slice.isClosed_subgroup _
+  have h_vol : vol ≠ 0 := measureReal_subgroupOf_localIntGL_ne_zero h_closed _
   have h_image : IsImage (atSplitContinuous hw) (Measure.haar : Measure H) X Ψ ((vol : ℂ) • ψ) :=
     isImage_blockLocus_smul hw Measure.haar hΨ
   have h_integral (y : Gf E n) (hy : y ∈ X) :
@@ -773,7 +787,7 @@ theorem eq_zero_of_coprime_factors (hAB : IsCoprime A B) (hA : ¬IsUnit A) (hB :
       (by simpa only [hΨ y hy.2] using integrable_prodMk_left Ψ Measure.haar y)
   -- Step 2: `I` kills the image of `Ψ`.
   have h_zero : I ((vol : ℂ) • ψ) = 0 :=
-    hI.eq_zero_of_isImage h_slice Measure.haar h_integral h_image
+    hI.eq_zero_of_isImage h_slice h_closed Measure.haar h_integral h_image
   rw [map_smul, hI.map_compactMean] at h_zero
   simpa [h_vol] using h_zero
 
