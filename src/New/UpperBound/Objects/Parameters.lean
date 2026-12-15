@@ -252,10 +252,9 @@ lemma card_gridIndex_mod_two (z : Bool) (i j : ℕ) :
 least `2 * D.gap` if `b > a + 1`. -/
 lemma liftWeight_add_gap_le (a b : ℕ) (hab : a < b) :
     D.liftWeight a τ + (if a + 1 < b then 2 else 1) * D.gap ≤ D.liftWeight b τ := by
-  have h_succ (c : ℕ) : D.liftWeight (c + 1) τ = D.liftWeight c τ + D.gap := by grind
-  induction hab with
-  | refl => simp [h_succ]
-  | step hab ih => grind
+  have h_step : a + (if a + 1 < b then 2 else 1) ≤ b := by split <;> omega
+  have h_mul := Nat.mul_le_mul_right D.gap h_step
+  grind
 
 local grind_pattern liftWeight_add_gap_le => D.liftWeight a τ, D.liftWeight b τ
 
