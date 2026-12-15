@@ -436,7 +436,7 @@ lemma exists_ratBessel_mul_mem_coset [S.IsAdmissible] (r : Y.besselGroup) :
   -- Write `r = n a` and `a_fin η = δ c k` with `δ` rational, `c` a class and `k` in the level of
   -- the source forms, and approximate `n` by a rational unipotent `u`. Then `γ = δ⁻¹ u⁻¹` serves.
   let a : New.G E (1 : 𝔰.κ → ℤˣ) := Y.leviPart r
-  let n : New.G E ε := r * (Y.inclX a)⁻¹
+  let n : New.G E ε := Y.unipotentPart r
   obtain ⟨c, δ, k, h_dec⟩ : ∃ (c : S.Classes) (δ : U (stdSpace E 𝔰.κ).J) (k : S.sourceLevel),
       a.2 * η = stdEmbFin δ * c.out * k :=
     exists_eq_map_mul_rep_mul stdEmbFin S.sourceLevel (fun c ↦ c.out_eq) _
