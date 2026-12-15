@@ -65,11 +65,8 @@ lemma isOpen_lattice (x : Gf E ι) : IsOpen (V.lattice x : Set (ι → 𝔸f E))
 matrix of its frame. -/
 lemma isCompact_lattice (x : Gf E ι) : IsCompact (V.lattice x : Set (ι → 𝔸f E)) := by
   have h_image : (V.lattice x : Set (ι → 𝔸f E)) =
-      (V.frameFin x).val.mulVec '' {z : ι → 𝔸f E | ∀ i : ι, z i ∈ Ô E} := by
-    refine Set.ext fun y ↦ ⟨fun hy ↦ ?_, ?_⟩
-    · exact ⟨_, mem_lattice.1 hy, by simp only [mulVec_mulVec, Units.mul_inv, one_mulVec]⟩
-    · rintro ⟨z, hz, rfl⟩
-      exact mulVec_mem_lattice.2 hz
+      (V.frameFin x).val.mulVec '' {z : ι → 𝔸f E | ∀ i : ι, z i ∈ Ô E} :=
+    ((GeneralLinearGroup.toLin (V.frameFin x)).toLinearEquiv.image_eq_preimage_symm _).symm
   rw [h_image]
   exact (isCompact_pi_infinite fun _ ↦ isCompact_Ô).image
     (continuous_const.matrix_mulVec continuous_id)
