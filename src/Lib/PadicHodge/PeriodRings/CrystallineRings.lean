@@ -148,7 +148,8 @@ lemma Amax.p_mem_nonZeroDivisors : ↑p ∈ Amax⁰ := by
     simpa only [IsSMulRegular, Algebra.smul_def, map_natCast, ← nsmul_eq_mul] using
       h_pair.isSMulRegular_adjoinRoot_C_mul_X_sub_C
   -- Regularity of `p` passes to the `p`-adic completion.
-  exact isRegular_iff_mem_nonZeroDivisors.mp (isRegular_natCast.mpr (isSMulRegular_completion h_reg))
+  exact isRegular_iff_mem_nonZeroDivisors.mp
+    (isRegular_natCast.mpr (isSMulRegular_completion h_reg))
 
 /-- The universal property of `A`: a ring map `f` from `A_inf` to a `p`-adically complete ring, with
 an `x` such that `p x = f ξ`, extends to `A` with `X ↦ x`. -/
