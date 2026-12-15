@@ -382,12 +382,17 @@ lemma hasDeepVector_of_notMem {hL : ρ ≤ L}
   refine ⟨a, ha, ?_⟩
   grw [hF.depth_eq, ← h_le, ← ofReal_pow τ_pos.le, ofReal_inv_of_pos (by positivity)]
 
+/-- The uniform bound on the mass of a single floor at the complex place for box radius `ρ`
+(`IsCutBessel.floorMassLe`). -/
+abbrev realFloorMassBound (𝔰 : Shape) (ρ : ℝ) : ℝ :=
+  (π * ρ ^ 24) ^ 𝔰.k * ρ ^ (9999 * 𝔰.n)
+
 /-- Let `F` be a cut Bessel function of box radius `ρ` and `j ≤ ϱ`. For every `g`, the set of `σ`
 with `σ g` near at `j + 1` (`New.Floors.PlaceData.IsNear`) has measure at most
-`(π ρ ^ 24) ^ k ρ ^ (9999 n)` for the measure `floorMeasure j` of floor `j`. This is `FloorMassLe`
-for the weight `1`. -/
+`(π ρ ^ 24) ^ k ρ ^ (9999 n)` (`realFloorMassBound`) for the measure `floorMeasure j` of floor `j`.
+This is `FloorMassLe` for the weight `1`. -/
 lemma floorMassLe (hj : j ≤ 𝔰.ϱ) :
-    hF.complexData.FloorMassLe j (.ofReal ((π * ρ ^ 24) ^ 𝔰.k * ρ ^ (9999 * 𝔰.n))) 1 := by
+    hF.complexData.FloorMassLe j (.ofReal (realFloorMassBound 𝔰 ρ)) 1 := by
   intro g
   have one_le_ρ : 1 ≤ ρ := by linarith [hF.four_le]
   -- The bound of `floorMassLe_one` in the gauge of size `ρ`, whose `loss` is `ρ ^ 2`.
@@ -399,9 +404,10 @@ lemma floorMassLe (hj : j ≤ 𝔰.ϱ) :
   exact pow_le_pow_right₀ one_le_ρ (by lia)
 
 include hF in
-/-- The bound `(π ρ ^ 24) ^ k ρ ^ (9999 n)` for the mass of a floor is at least 1. -/
+/-- The bound `(π ρ ^ 24) ^ k ρ ^ (9999 n)` (`realFloorMassBound`) for the mass of a floor is at
+least `1`. -/
 lemma one_le_massBound :
-    1 ≤ ENNReal.ofReal ((π * ρ ^ 24) ^ 𝔰.k * ρ ^ (9999 * 𝔰.n)) := by
+    1 ≤ ENNReal.ofReal (realFloorMassBound 𝔰 ρ) := by
   have one_le_ρ : 1 ≤ ρ := by linarith [hF.four_le]
   have one_le_π : 1 ≤ π := one_le_two.trans two_le_pi
   exact one_le_ofReal.2 (by bound)
@@ -503,19 +509,24 @@ private lemma pi_pow_mul_pow_le (one_le_ρ : 1 ≤ ρ) (hL : ρ ≤ L) :
       have n_le : 𝔰.n ≤ 𝔰.n ^ 4 := Nat.le_self_pow four_ne_zero 𝔰.n
       lia
 
+/-- The combined dyadic-shell bound at the complex place for box radius `ρ`, gauge size `L`,
+volume exponent `s`, and gain parameter `t`, obtained by summing the shell estimates
+(`IsCutBessel.formConst_mul_lintegral_le`). -/
+abbrev realShellBound (𝔰 : Shape) (ρ L : ℝ) (s : ℕ) (t : ℝ) : ℝ :=
+  𝔰.scaledVolumeRatio * L ^ (10 ^ 9 * 𝔰.n ^ 4) * ρ ^ (24 * 𝔰.k) *
+    t ^ (10 ^ 8 * 𝔰.n ^ 4) / t ^ s
+
 /-- For a cut Bessel function `F` (`hF`) with box radius `ρ` and exponent `s`, gauge `hF.gauge hL`
 of size `L ≥ ρ`, `1 ≤ t`, and `r` with `s = 10 ^ 8 * 𝔰.n ^ 4 + r`, multiplying the dyadic-shell
 bound `.ofReal M * .ofReal t⁻¹ ^ r * (hF.gauge hL).loss ^ (4 * 10 ^ 8 * 𝔰.n ^ 4) *
 hF.complexData.shellNormalization F` by `card I * ‖(hF.formConst : ℂ)‖ₑ` gives at most
-`.ofReal (𝔰.scaledVolumeRatio * L ^ (10 ^ 9 * 𝔰.n ^ 4) * ρ ^ (24 * 𝔰.k) *
-t ^ (10 ^ 8 * 𝔰.n ^ 4) / t ^ s)`, where `M = (π * ρ ^ 24) ^ 𝔰.k * ρ ^ (9999 * 𝔰.n)`. -/
+`.ofReal (realShellBound 𝔰 ρ L s t)`, where `M = realFloorMassBound 𝔰 ρ`. -/
 private lemma formConst_mul_shellBound_le [Nonempty I]
     (one_le_ρ : 1 ≤ ρ) {hL : ρ ≤ L} (ht : 1 ≤ t) {r : ℕ} (hr : s = 10 ^ 8 * 𝔰.n ^ 4 + r) :
     card I * (‖(hF.formConst : ℂ)‖ₑ *
-        (.ofReal ((π * ρ ^ 24) ^ 𝔰.k * ρ ^ (9999 * 𝔰.n)) * .ofReal t⁻¹ ^ r *
+        (.ofReal (realFloorMassBound 𝔰 ρ) * .ofReal t⁻¹ ^ r *
           (hF.gauge hL).loss ^ (4 * 10 ^ 8 * 𝔰.n ^ 4) * hF.complexData.shellNormalization F)) ≤
-      .ofReal (𝔰.scaledVolumeRatio * L ^ (10 ^ 9 * 𝔰.n ^ 4) * ρ ^ (24 * 𝔰.k) *
-        t ^ (10 ^ 8 * 𝔰.n ^ 4) / t ^ s) := by
+      .ofReal (realShellBound 𝔰 ρ L s t) := by
   have one_le_L : 1 ≤ L := one_le_ρ.trans hL
   -- At the place ℂ the level is `1`, `kernelBound` is `π ^ 2` and the `loss` is `L ^ 2`.
   have unit_le : hF.complexData.shellNormalization F ≤
@@ -533,8 +544,7 @@ private lemma formConst_mul_shellBound_le [Nonempty I]
   -- `haarRatio`, `card I` and the volumes cancel: it remains to compare powers of `π`, `ρ` and `L`.
   have h_powers := pi_pow_mul_pow_le (𝔰 := 𝔰) one_le_ρ hL
   have t_pow : t ^ s = t ^ (10 ^ 8 * 𝔰.n ^ 4) * t ^ r := by rw [← pow_add, ← hr]
-  rw [t_pow]
-  rw [scaledVolumeRatio]
+  rw [realShellBound, t_pow, scaledVolumeRatio]
   generalize hv : volU 𝔰.k / volU 𝔰.r = v
   have hv_pos : 0 < v := hv ▸ div_pos (volU_pos _) (volU_pos _)
   simpa (disch := first | positivity | finiteness) [← toReal_le_toReal, toReal_ofReal, field,
@@ -544,22 +554,21 @@ private lemma formConst_mul_shellBound_le [Nonempty I]
 and `1 ≤ t`. Let `φ` lie below the majorant of the form of floor `j` and, if `1 < t`, have a square
 at most `((π ρ ^ 24) ^ k ρ ^ (9999 n) / t ^ s) ^ 2` times the product of norms. Then the normalised
 integral of `φ`, times the dimension `card I` of the value space, is at most `scaledVolumeRatio * L
-^ (10 ^ 9 n ^ 4) * ρ ^ (24 k) * t ^ (10 ^ 8 n ^ 4) / t ^ s`. -/
+^ (10 ^ 9 n ^ 4) * ρ ^ (24 k) * t ^ (10 ^ 8 n ^ 4) / t ^ s` (`realShellBound`). -/
 lemma formConst_mul_lintegral_le [Nonempty I] (hj : j ≤ 𝔰.ϱ) {hL : ρ ≤ L}
     (hp : (hF.gauge hL).IsHead j p) (hq : (hF.gauge hL).IsHead j q) (ht : 1 ≤ t) {φ : 𝔰.G₁ → ℝ≥0∞}
     (hφ_le : φ ≤ hF.complexData.formMajorant j p q F)
     (hφ_gain : 1 < t → ∀ x : 𝔰.G₁, φ x ^ 2 ≤
-      .ofReal ((π * ρ ^ 24) ^ 𝔰.k * ρ ^ (9999 * 𝔰.n) / t ^ s) ^ 2 *
+      .ofReal (realFloorMassBound 𝔰 ρ / t ^ s) ^ 2 *
         (hF.gauge hL).weightedSquareProduct j p q F x) :
     card I * (‖(hF.formConst : ℂ)‖ₑ *
         (hF.complexData.headDensity j p q * ∫⁻ x, φ x ∂hF.complexData.groupMeasure)) ≤
-      .ofReal (𝔰.scaledVolumeRatio * L ^ (10 ^ 9 * 𝔰.n ^ 4) * ρ ^ (24 * 𝔰.k) *
-        t ^ (10 ^ 8 * 𝔰.n ^ 4) / t ^ s) := by
+      .ofReal (realShellBound 𝔰 ρ L s t) := by
   -- Sum over the dyadic shells with the mass bound `V`, the gain `t⁻¹` and `r = s - 10 ^ 8 n ^ 4`.
   have one_le_ρ : 1 ≤ ρ := by linarith [hF.four_le]
   obtain ⟨r, hr⟩ : ∃ r : ℕ, s = 10 ^ 8 * 𝔰.n ^ 4 + r :=
     exists_add_of_le ((by lia : 10 ^ 8 * 𝔰.n ^ 4 ≤ 10 ^ 10 * 𝔰.n ^ 4).trans hF.mul_pow_four_le_s)
-  let V : ℝ := (π * ρ ^ 24) ^ 𝔰.k * ρ ^ (9999 * 𝔰.n)
+  let V : ℝ := realFloorMassBound 𝔰 ρ
   have h_cover : φ.support ⊆ ⋃ i, dyadicShell 𝔰 i := fun x _ ↦
     Set.mem_iUnion.2 (exists_mem_dyadicShell x)
   have h_gain (h_lt : ENNReal.ofReal t⁻¹ < 1) (x : 𝔰.G₁) (_ : x ∈ hF.complexData.positions) :
@@ -583,14 +592,14 @@ lemma formConst_mul_lintegral_le [Nonempty I] (hj : j ≤ 𝔰.ϱ) {hL : ρ ≤ 
 gauge of size `L ≥ ρ`. Let `1 ≤ t`. Integrate the majorant `formMajorant` over the positions `x`
 that are not in `positionBall` at the scale `t L ^ (11 n)`, meaning some entry of `x - 1` has
 modulus above that scale to the power `99 n`. This integral, times `formConst` and `headDensity`, is
-at most `scaledVolumeRatio * L ^ (10 ^ 9 n ^ 4) * ρ ^ (24 k) * t ^ (10 ^ 8 n ^ 4) / t ^ s`. -/
+at most `scaledVolumeRatio * L ^ (10 ^ 9 n ^ 4) * ρ ^ (24 k) * t ^ (10 ^ 8 n ^ 4) / t ^ s`
+(`realShellBound`). -/
 lemma formConst_mul_setLIntegral_compl_positionBall_le [Nonempty I] (hj : j ≤ 𝔰.ϱ)
     {hL : ρ ≤ L} (hp : (hF.gauge hL).IsHead j p) (hq : (hF.gauge hL).IsHead j q) (ht : 1 ≤ t) :
     ‖(hF.formConst : ℂ)‖ₑ * (hF.complexData.headDensity j p q *
         ∫⁻ x in (positionBall 𝔰 (t * L ^ (11 * 𝔰.n)))ᶜ,
           hF.complexData.formMajorant j p q F x ∂hF.complexData.groupMeasure) ≤
-      .ofReal (𝔰.scaledVolumeRatio * L ^ (10 ^ 9 * 𝔰.n ^ 4) * ρ ^ (24 * 𝔰.k) *
-        t ^ (10 ^ 8 * 𝔰.n ^ 4) / t ^ s) := by
+      .ofReal (realShellBound 𝔰 ρ L s t) := by
   -- These positions have a deep vector; apply the sum over all shells to the majorant on them.
   obtain ⟨two_le_L, one_le_L⟩ : 2 ≤ L ∧ 1 ≤ L := by grind [hF.four_le]
   have one_le_card : (1 : ℝ≥0∞) ≤ card I := mod_cast card_pos
@@ -606,7 +615,7 @@ lemma formConst_mul_setLIntegral_compl_positionBall_le [Nonempty I] (hj : j ≤ 
   have h_deep : hF.complexData.HasDeepVector j p q F x (.ofReal t⁻¹ ^ 2)⁻¹ :=
     hF.hasDeepVector_of_notMem hp hq (le_mul_of_one_le_left (by positivity) ht) h_radius hx
   have ρ_pos : 0 < ρ := by linarith [hF.four_le]
-  let V : ℝ := (π * ρ ^ 24) ^ 𝔰.k * ρ ^ (9999 * 𝔰.n)
+  let V : ℝ := realFloorMassBound 𝔰 ρ
   rw [Set.indicator_of_mem hx]
   calc hF.complexData.formMajorant j p q F x ^ 2
       ≤ (.ofReal t⁻¹ ^ 2) ^ s * .ofReal V ^ 2 * (hF.gauge hL).weightedSquareProduct j p q F x := by
@@ -666,8 +675,7 @@ shells (`formConst_mul_lintegral_le`) is at most `scaledVolumeRatio * b ^ (2000 
 (k - n ^ 7) r⁻¹ * H`. -/
 lemma shell_bound_le_dampedPower {r H : ℝ} (r_pos : 0 < r)
     (one_le_L : 1 ≤ L) (H_nonneg : 0 ≤ H) (L_le : L ^ 𝔰.n ^ 6 ≤ ρ ^ 𝔰.n ^ 6 * H) :
-    𝔰.scaledVolumeRatio * L ^ (10 ^ 9 * 𝔰.n ^ 4) * ρ ^ (24 * 𝔰.k) *
-        max 1 (ρ ^ 24 * r) ^ (10 ^ 8 * 𝔰.n ^ 4) / max 1 (ρ ^ 24 * r) ^ s ≤
+    realShellBound 𝔰 ρ L s (max 1 (ρ ^ 24 * r)) ≤
       𝔰.scaledVolumeRatio * b ^ (2000 * 𝔰.n ^ 9) * dampedPower (𝔰.k - 𝔰.n ^ 7) r⁻¹ * H := by
   have one_le_ρ : 1 ≤ ρ := by linarith [hF.four_le]
   have one_le_b : 1 ≤ b := one_le_two.trans hF.two_le_b
@@ -722,14 +730,14 @@ most `.ofReal ((π * ρ ^ 24) ^ 𝔰.k * ρ ^ (9999 * 𝔰.n) / (ρ ^ 24 * ‖(y
 private lemma kernelBound_div_modulus_pow_le (y : ℂˣ)
     (one_le_mul : 1 ≤ ρ ^ 24 * ‖(y : ℂ)‖) :
     (complexPlace.kernelBound / complexPlace.modulus y) ^ card hF.complexData.FreeIndex ≤
-      .ofReal ((π * ρ ^ 24) ^ 𝔰.k * ρ ^ (9999 * 𝔰.n) / (ρ ^ 24 * ‖(y : ℂ)‖) ^ s) ^ 2 := by
+      .ofReal (realFloorMassBound 𝔰 ρ / (ρ ^ 24 * ‖(y : ℂ)‖) ^ s) ^ 2 := by
   have one_le_ρ : 1 ≤ ρ := by linarith [hF.four_le]
   have y_pos : 0 < ‖(y : ℂ)‖ := y.norm_pos
   have exp_le : s ≤ 𝔰.k - 5 := by
     rw [hF.k_eq]
     lia
   have h_real : (π ^ 2 / ‖(y : ℂ)‖ ^ 2) ^ (𝔰.k - 5) ≤
-      ((π * ρ ^ 24) ^ 𝔰.k * ρ ^ (9999 * 𝔰.n) / (ρ ^ 24 * ‖(y : ℂ)‖) ^ s) ^ 2 :=
+      (realFloorMassBound 𝔰 ρ / (ρ ^ 24 * ‖(y : ℂ)‖) ^ s) ^ 2 :=
     pi_sq_div_sq_pow_le (9999 * 𝔰.n) one_le_ρ one_le_mul exp_le (Nat.sub_le ..)
   -- At the place ℂ, `kernelBound` is `π ^ 2` and the modulus of `y` is `‖y‖ ^ 2`.
   simpa (disch := finiteness) [← ofReal_norm, ← toReal_le_toReal, div_pow, field,
@@ -742,8 +750,7 @@ and let `p` and `q` be heads of length `j` for the gauge `hF.gauge hL` of size `
 `(complexPlace.kernelBound / complexPlace.modulus y) ^ card hF.complexData.FreeIndex` times
 `(hF.gauge hL).weightedSquareProduct j p q F x` for every `x : 𝔰.G₁`, then
 `card I * ‖hF.formConst * hF.complexData.floorForm j p q F ω‖` is at most
-`𝔰.scaledVolumeRatio * L ^ (10 ^ 9 * 𝔰.n ^ 4) * ρ ^ (24 * 𝔰.k) * M ^ (10 ^ 8 * 𝔰.n ^ 4) / M ^ s`,
-where `M = max 1 (ρ ^ 24 * ‖(y : ℂ)‖)`. -/
+`realShellBound 𝔰 ρ L s M`, where `M = max 1 (ρ ^ 24 * ‖(y : ℂ)‖)`. -/
 private lemma norm_floorForm_le_of_isHead [Nonempty I]
     (hj : j ≤ 𝔰.ϱ) {hL : ρ ≤ L} (hp : (hF.gauge hL).IsHead j p) (hq : (hF.gauge hL).IsHead j q)
     (y : ℂˣ) {ω : 𝔰.G₁ → ℂ} (hω : ∀ x : 𝔰.G₁, ‖ω x‖ ≤ 1)
@@ -752,17 +759,14 @@ private lemma norm_floorForm_le_of_isHead [Nonempty I]
         (complexPlace.kernelBound / complexPlace.modulus y) ^ card hF.complexData.FreeIndex *
           (hF.gauge hL).weightedSquareProduct j p q F x) :
     card I * ‖hF.formConst * hF.complexData.floorForm j p q F ω‖ ≤
-      𝔰.scaledVolumeRatio * L ^ (10 ^ 9 * 𝔰.n ^ 4) * ρ ^ (24 * 𝔰.k) *
-        max 1 (ρ ^ 24 * ‖(y : ℂ)‖) ^ (10 ^ 8 * 𝔰.n ^ 4) /
-          max 1 (ρ ^ 24 * ‖(y : ℂ)‖) ^ s := by
+      realShellBound 𝔰 ρ L s (max 1 (ρ ^ 24 * ‖(y : ℂ)‖)) := by
   -- Apply `formConst_mul_lintegral_le` with `t = max 1 (ρ ^ 24 * ‖y‖)`.
   have one_le_ρ : 1 ≤ ρ := by linarith [hF.four_le]
   let t : ℝ := max 1 (ρ ^ 24 * ‖(y : ℂ)‖)
   have one_le_t : 1 ≤ t := le_max_left ..
-  have bound_nonneg : 0 ≤ 𝔰.scaledVolumeRatio * L ^ (10 ^ 9 * 𝔰.n ^ 4) * ρ ^ (24 * 𝔰.k) *
-      t ^ (10 ^ 8 * 𝔰.n ^ 4) / t ^ s := by
+  have bound_nonneg : 0 ≤ realShellBound 𝔰 ρ L s t := by
     have one_le_L : 1 ≤ L := one_le_ρ.trans hL
-    unfold scaledVolumeRatio volU
+    unfold realShellBound scaledVolumeRatio volU
     positivity
   have h_major (x : 𝔰.G₁) :
       hF.complexData.formIntegrandL1Norm j p q F x ω ≤ hF.complexData.formMajorant j p q F x :=
@@ -770,7 +774,7 @@ private lemma norm_floorForm_le_of_isHead [Nonempty I]
   -- For `1 < t` we have `t = ρ ^ 24 * ‖y‖`, and `h_local` gives the gain that
   -- `formConst_mul_lintegral_le` asks for.
   have h_gain (ht : 1 < t) (x : 𝔰.G₁) : hF.complexData.formIntegrandL1Norm j p q F x ω ^ 2 ≤
-      .ofReal ((π * ρ ^ 24) ^ 𝔰.k * ρ ^ (9999 * 𝔰.n) / t ^ s) ^ 2 *
+      .ofReal (realFloorMassBound 𝔰 ρ / t ^ s) ^ 2 *
         (hF.gauge hL).weightedSquareProduct j p q F x := by
     have one_le_mul : 1 ≤ ρ ^ 24 * ‖(y : ℂ)‖ := ((lt_max_iff.1 ht).resolve_left (lt_irrefl 1)).le
     have t_eq : t = ρ ^ 24 * ‖(y : ℂ)‖ := max_eq_right one_le_mul
@@ -782,8 +786,7 @@ private lemma norm_floorForm_le_of_isHead [Nonempty I]
     _ ≤ card I * (‖(hF.formConst : ℂ)‖ₑ * (hF.complexData.headDensity j p q *
         ∫⁻ x, hF.complexData.formIntegrandL1Norm j p q F x ω ∂hF.complexData.groupMeasure)) := by
       grw [enorm_floorForm_le]
-    _ ≤ .ofReal (𝔰.scaledVolumeRatio * L ^ (10 ^ 9 * 𝔰.n ^ 4) * ρ ^ (24 * 𝔰.k) *
-        t ^ (10 ^ 8 * 𝔰.n ^ 4) / t ^ s) := by
+    _ ≤ .ofReal (realShellBound 𝔰 ρ L s t) := by
       grw [hF.formConst_mul_lintegral_le hj hp hq one_le_t h_major h_gain]
 
 /-- If some partial product of `p` or `q` of length `l ≤ j` has norm strictly larger than
@@ -843,9 +846,7 @@ lemma norm_floorForm_le [Nonempty I] (hj : j ≤ 𝔰.ϱ) (y : ℂˣ)
     hF.exists_gauge_isHead j p q (𝔰.n ^ 6)
   have L_le : L ^ 𝔰.n ^ 6 ≤ ρ ^ 𝔰.n ^ 6 * H := h_pay R h_minors
   calc card I * ‖hF.formConst * hF.complexData.floorForm j p q F ω‖
-      ≤ 𝔰.scaledVolumeRatio * L ^ (10 ^ 9 * 𝔰.n ^ 4) * ρ ^ (24 * 𝔰.k) *
-          max 1 (ρ ^ 24 * ‖(y : ℂ)‖) ^ (10 ^ 8 * 𝔰.n ^ 4) /
-            max 1 (ρ ^ 24 * ‖(y : ℂ)‖) ^ s :=
+      ≤ realShellBound 𝔰 ρ L s (max 1 (ρ ^ 24 * ‖(y : ℂ)‖)) :=
         hF.norm_floorForm_le_of_isHead hj hp hq y hω (h_local (hF.gauge hL) hp)
     _ ≤ 𝔰.scaledVolumeRatio * b ^ (2000 * 𝔰.n ^ 9) *
           dampedPower (𝔰.k - 𝔰.n ^ 7) ‖(y : ℂ)‖⁻¹ * H :=
