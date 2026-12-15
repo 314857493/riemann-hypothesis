@@ -30,6 +30,8 @@ separates the characters.
 Notions from other files:
 * `New.CoeffRing`: rings of integers of finite Galois extensions of `ℚ_ℓ` inside `ℚ̄_ℓ`; their
   `normLength` is length over `O`, scaled so that `O/ℓ` has length 1.
+* `New.Selmer.HasLiftTrace ψ R t u`: on traces, `u` is the sum of the twist `ψ R` and the characters
+  `O(-e)`, `e < t`.
 * `New.Selmer.IsLiftSetting`: a descent pair `V` (`New.DescentPair`) has the places of the data and
   of the twist `ϑ`, an odd rank `card r ≤ D.r` and an odd difference of ranks `V.rankDiff ≤ D.t`.
   Its type polynomials `c i` are monic squarefree polynomials of degree `card r` over the residue
@@ -171,8 +173,7 @@ lemma eventually_exists_twistedLattice_and_block_lattices [PadicIso ℓ] {t : �
     {ψ : AbsGal D →* PadicAlgCl ℓ} {𝓧 : Set Y}
     {J : 𝓧 → (D.E →+* ℂ) → Multiset ℤ} {R : 𝓧 → GalRep ℓ D.E r}
     (h_summand : ∀ x : 𝓧, IsMainSummandLike D t (J x) (R x))
-    (h_trace : ∀ (x : 𝓧) (g : AbsGal D), (u x g).val.trace =
-      ψ g * (R x g).val.trace + ∑ e ∈ range t, cyclotomicInv ℓ D.E (PadicAlgCl ℓ) g ^ e)
+    (h_trace : ∀ x : 𝓧, HasLiftTrace ψ (R x) t (u x))
     {γ : 𝓧 → AbsGal D}
     {Good : 𝓧 → ∀ O : CoeffRing ℓ, (AbsGal D →* Matrix r r O) → (AbsGal D →* O) → Prop}
     (h_model : ∀ x : 𝓧, ∀ᶠ O : CoeffRing ℓ in atTop,
@@ -326,8 +327,7 @@ lemma ribet_columns {ν : ℕ} {w : K → FinPlace D.E} {τ φ : K → AbsGal D}
     -- the lifts and their main summands
     {𝓧 : Set Y} {J : 𝓧 → (D.E →+* ℂ) → Multiset ℤ} {R : 𝓧 → GalRep ℓ D.E r}
     (h_summand : ∀ x : 𝓧, IsMainSummandLike D V.rankDiff (J x) (R x))
-    (h_trace : ∀ (x : 𝓧) (g : AbsGal D), (u x g).val.trace =
-      ψ g * (R x g).val.trace + ∑ e ∈ range V.rankDiff, cyclotomicInv ℓ D.E (PadicAlgCl ℓ) g ^ e)
+    (h_trace : ∀ x : 𝓧, HasLiftTrace ψ (R x) V.rankDiff (u x))
     {γ : 𝓧 → AbsGal D}
     (h_lat : ∀ x : 𝓧, HasTwistedLattice ψ (R x) (γ x))
     -- the tied relations
