@@ -135,11 +135,9 @@ noncomputable def proGaloisEquiv : Γ ≃ₜ* Gal(Ω/K) := by
     ⟨fun g h he ↦ G.faithful.eq_of_smul_eq_smul fun x ↦
       congrArg (fun σ : Gal(Ω/K) ↦ σ x) he, toAlgAut_surjective Γ⟩
   have he : Continuous e := continuous_of_equivariant_emb 1 fun _ _ ↦ rfl
-  have he_symm : Continuous e.symm := by
-    apply continuous_of_equivariant_emb (K := K) (L := K) (j := 1)
-    intro σ x
-    exact congrArg (fun τ : Gal(Ω/K) ↦ τ x) (e.apply_symm_apply σ)
-  exact ⟨e, he, he_symm⟩
+  -- A continuous bijection from a compact group to a Hausdorff group is a homeomorphism.
+  letI : T2Space Gal(Ω/K) := krullTopology_t2
+  exact ⟨e, he, he.continuous_symm_of_equiv_compact_to_t2 (f := e.toEquiv)⟩
 
 /-- Under `proGaloisEquiv`, evaluating an automorphism is the original group action. -/
 lemma proGaloisEquiv_apply (g : Γ) (x : Ω) :
