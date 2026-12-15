@@ -660,6 +660,16 @@ variable {μ ν : Measure T.G} [SFinite μ] [SFinite ν]
   (σ : ℕ → Measure T.G) [∀ l, SFinite (σ l)]
   {i j : ℕ} {s : T.G} {S : Subgroup T.G} {f : T.G → ℝ≥0∞}
 
+/-- Inversion sends the Heisenberg parameters to `(-v, c - β)` with `c` independent of `β`,
+so it preserves the iterated integral even without measurability of `f`. -/
+lemma lintegral_heisenbergElem_inv [IsHermitianUnit T.splitGram] (a : Fin 𝔰.ϱ) (f : T.G → ℝ≥0∞) :
+    ∫⁻ v, ∫⁻ β, f (heisenbergElem a (v, β))⁻¹ ∂P.skewMeasure =
+      ∫⁻ v, ∫⁻ β, f (heisenbergElem a (v, β)) ∂P.skewMeasure := by
+  rw [← lintegral_neg_eq_self]
+  refine lintegral_congr fun v ↦ ?_
+  simp only [heisenbergElem_inv, neg_neg]
+  exact lintegral_sub_left_eq_self (fun β ↦ f (heisenbergElem a (v, β))) _
+
 /-- The measure `η_l` on the unitary group. For `l < ϱ` it is the image of the Haar measure of
 `V_(l+1)` times the skew measure of the place, under the Heisenberg parametrisation
 `New.Floors.TraceOne.heisenbergElem` of `N_l`. Otherwise it is the unit mass at `1`. -/
