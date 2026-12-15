@@ -490,10 +490,11 @@ if the reduction `reduceAt w y` of `y` modulo w is `0` for every place w that co
 lemma dvd_iff_reduceAt_eq_zero
     (h_val : ∀ {v : FinPlace E}, a ∈ v.asIdeal → v.intValuation a = WithZero.exp (-1)) (y : Ô E) :
     (a : Ô E) ∣ y ↔ ∀ w : FinPlace E, a ∈ w.asIdeal → reduceAt w y = 0 := by
-  -- Only places dividing `a` matter for integral `y`. There `a` has order one, so reduce modulo `w`.
+  -- Since `y` is integral, only the places dividing `a` impose a condition.
   have h_dvd : (a : Ô E) ∣ y ↔ y.val ∈ Ô E ∙ (a : 𝔸f E) := by
     simp only [mem_span_singleton_iff_exists_mul, dvd_def, Subtype.exists, Subtype.ext_iff,
       Subring.coe_mul, exists_prop]; rfl
+  -- Here `a` has order one, so the bound means vanishing modulo `w`.
   have h_local {w : FinPlace E} (hw : a ∈ w.asIdeal) :
       Valued.v (y.val w) ≤ w.intValuation a ↔ reduceAt w y = 0 := by
     rw [h_val hw, reduceAt_eq_zero, TauCeti.lt_one_iff_le_exp_neg_one]
