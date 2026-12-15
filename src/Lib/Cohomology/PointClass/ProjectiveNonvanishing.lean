@@ -862,13 +862,15 @@ private lemma eq_zero_of_cup_eq_zero_of_isTodaCancellation {B K : AbFunctor Padi
     (genericAlg ⋙ forget₂ (CommAlg ℂ_[p]) (AlgCat ℂ_[p])).mulPairing
   let m : TotalH (Φ genericCoeff) genericCoeff :=
     TotalH.comp (TotalH.map (abTensor.flip genericCoeff) x.toTotalH) (.homClass mult)
+  have h_sq : pullbackAlong (Φ.map j) (TotalH.map Φ unitsExtClass.toTotalH) =
+      pullbackAlong (Φ.map j') (TotalH.map Φ η.toTotalH) := by
+    rw [← map_pullbackAlong, ← map_pullbackAlong, Abelian.Ext.toTotalH, Abelian.Ext.toTotalH,
+      pullbackAlong_of, pullbackAlong_of, h_pull]
   have h_zero :
       pullbackAlong (Φ.map j) (TotalH.comp (TotalH.map Φ unitsExtClass.toTotalH) m) = 0 :=
     calc
-      _ = pullbackAlong (Φ.map j') (TotalH.comp (TotalH.map Φ η.toTotalH) m) := by
-        apply TotalH.comp_assoc_of_sq
-        rw [← map_pullbackAlong, ← map_pullbackAlong, Abelian.Ext.toTotalH, Abelian.Ext.toTotalH,
-          pullbackAlong_of, pullbackAlong_of, h_pull]
+      _ = pullbackAlong (Φ.map j') (TotalH.comp (TotalH.map Φ η.toTotalH) m) :=
+        TotalH.comp_assoc_of_sq h_sq m
       _ = pullbackAlong (Φ.map j') (cup mult x η (add_comm 2 n)).toTotalH :=
         congrArg _ ((comp_assoc_of_eq rfl _).trans (cup_of ..))
       _ = 0 := by
