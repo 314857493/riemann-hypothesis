@@ -481,7 +481,7 @@ lemma sum_norm_single_vecToMatrix {m n R : Type} [Fintype m] [Fintype n] [Fintyp
 
 variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
 
-/-- If the modulus divides `x`, its residue ring has order dividing the norm of `(x)`. -/
+/-- If `𝔪 ∣ (x)`, the residue ring order is the norm of `𝔪.ideal`, which divides that of `(x)`. -/
 lemma _root_.New.Modulus.natCard_residueRing_dvd (𝔪 : Modulus E) {x : 𝓞 E} (hx : x ∈ 𝔪.ideal) :
     Nat.card 𝔪.ResidueRing ∣ absNorm (span {x}) := by
   rw [ResidueRing, ← absNorm_eq_natCard]
