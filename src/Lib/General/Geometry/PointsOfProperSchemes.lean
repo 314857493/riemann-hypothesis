@@ -327,6 +327,40 @@ lemma PointsIn.eq_of_left_eq {x y : PointsIn W A}
 lemma PointsIn.map_left (φ : A ⟶ B) (x : PointsIn W A) :
     (x.map φ).down.left = specMap φ.hom ≫ x.down.left := rfl
 
+/-- A `k`-algebra point `x` of `W` over `Spec R`, viewed as a point of the base change
+`W ×_{Spec R} Spec k` over `Spec k`. -/
+noncomputable def PointsIn.toBaseChange (x : PointsIn W A) :
+    Spec (.of A) ⟶ Limits.pullback W.hom (specMap (algebraMap R k)) :=
+  lift x.down.left (specMap (algebraMap k A)) (left_comp_hom x)
+
+/-- Projecting a base-changed point `x.toBaseChange` to `W` recovers the underlying morphism
+`Spec A ⟶ W`. -/
+lemma PointsIn.toBaseChange_fst (x : PointsIn W A) :
+    x.toBaseChange ≫ fst W.hom (specMap (algebraMap R k)) = x.down.left :=
+  lift_fst ..
+
+/-- Projecting a base-changed point `x.toBaseChange` to `Spec k` recovers the `k`-algebra structure
+map of `A`. -/
+lemma PointsIn.toBaseChange_snd (x : PointsIn W A) :
+    x.toBaseChange ≫ snd W.hom (specMap (algebraMap R k)) = specMap (algebraMap k A) :=
+  lift_snd ..
+
+/-- Viewing `k`-algebra points of `W` as points of the base change `W ×_{Spec R} Spec k` is
+natural in the `k`-algebra `A`. -/
+lemma PointsIn.toBaseChange_map (φ : A ⟶ B) (x : PointsIn W A) :
+    (x.map φ).toBaseChange = specMap φ.hom ≫ x.toBaseChange := by
+  apply pullback.hom_ext
+  · rw [assoc, toBaseChange_fst, toBaseChange_fst, PointsIn.map_left]
+  · -- `φ` commutes with the structure maps from `k`.
+    rw [assoc, toBaseChange_snd, toBaseChange_snd, ← φ.hom.comp_algebraMap]
+    exact Spec.map_comp (CommRingCat.ofHom _) (CommRingCat.ofHom _)
+
+/-- A `k`-algebra point of `W` is uniquely determined by its image in the base change
+`W ×_{Spec R} Spec k`. -/
+lemma PointsIn.toBaseChange_injective :
+    Function.Injective (PointsIn.toBaseChange (W := W) (A := A)) :=
+  fun _ _ h_eq ↦ PointsIn.eq_of_left_eq (by rw [← toBaseChange_fst, h_eq, toBaseChange_fst])
+
 /-- A ring map `u : A → B` of `k`-algebras whose spectrum commutes with the structure maps to
 `Spec k` induces the same morphism of spectra as some map of `k`-algebras `A → B`. -/
 lemma exists_hom_specMap_eq (u : CommRingCat.of A ⟶ CommRingCat.of B)
@@ -374,75 +408,58 @@ lemma exists_etale_coordinates_of_smooth (d : ℕ) {Y : Scheme} (f : Y ⟶ Spec 
     by rwa [hV.opensRange_fromSpec], h_struct, ?_⟩
   rwa [MvPolynomial.aeval_unique g] at hg
 
-/-- Given a natural identification `t` of `PointsIn W A` with `A`-points of the base change `Wₖ`,
-an open immersion `j : Spec B ⟶ Wₖ`, and a `B`-point `y` of `W` with
-`t y = j` (`hy`), an `A`-point `x` of `W` lies in the range of `pointMap y` if and only if `t x`
-lands in `j.opensRange`. -/
+/-- Given an open immersion `j : Spec B ⟶ Wₖ` into the base change of `W` to `k`, and a `B`-point
+`y` of `W` whose base-change point is `j` (`hy`), an `A`-point `x` of `W` lies in the range of
+`pointMap y` if and only if `x.toBaseChange` lands in `j.opensRange`. -/
 private lemma mem_range_pointMap_iff_landsIn
-    (t : ∀ {A : CommAlg k}, PointsIn (R := R) W A →
-      (Spec (.of A) ⟶ Limits.pullback W.hom (specMap (algebraMap R k))))
-    (t_fst : ∀ {A : CommAlg k} (x : PointsIn W A),
-      t x ≫ fst W.hom (specMap (algebraMap R k)) = x.down.left)
-    (t_snd : ∀ {A : CommAlg k} (x : PointsIn W A),
-      t x ≫ snd W.hom (specMap (algebraMap R k)) = specMap (algebraMap k A))
-    (t_map : ∀ (A B : CommAlg k) (φ : A ⟶ B) (x : PointsIn W A),
-      t (x.map φ) = specMap φ.hom ≫ t x)
     {B : CommAlg k} {j : Spec (.of B) ⟶ Limits.pullback W.hom (specMap (algebraMap R k))}
     [IsOpenImmersion j]
-    {y : PointsIn (R := R) W B} (hy : t y = j) (A : CommAlg k) (x : PointsIn W A) :
-    x ∈ (Subfunctor.range (pointMap y)).obj A ↔ LandsIn (t x) j.opensRange := by
-  have t_inj {A : CommAlg k} {x x' : PointsIn W A} (h_eq : t x = t x') : x = x' :=
-    PointsIn.eq_of_left_eq (by rw [← t_fst, h_eq, t_fst])
-  have hj : j ≫ snd W.hom (specMap (algebraMap R k)) = specMap (algebraMap k B) := hy ▸ t_snd y
+    {y : PointsIn (R := R) W B} (hy : y.toBaseChange = j) (A : CommAlg k) (x : PointsIn W A) :
+    x ∈ (Subfunctor.range (pointMap y)).obj A ↔ LandsIn x.toBaseChange j.opensRange := by
+  have hj : j ≫ snd W.hom (specMap (algebraMap R k)) = specMap (algebraMap k B) :=
+    hy ▸ y.toBaseChange_snd
   rw [landsIn_opensRange]
   constructor
   · rintro ⟨⟨φ⟩, hφ : y.map φ = x⟩
-    exact ⟨CommRingCat.ofHom (φ.hom : B →+* A), by rw [← hφ, t_map, hy]⟩
+    exact ⟨CommRingCat.ofHom (φ.hom : B →+* A), by rw [← hφ, PointsIn.toBaseChange_map, hy]⟩
   · rintro ⟨u, hu⟩
     obtain ⟨φ, hφ⟩ : ∃ φ : B ⟶ A, specMap (φ.hom : B →+* A) = Spec.map u :=
-      exists_hom_specMap_eq u (by rw [← hj, reassoc_of% hu, t_snd])
-    exact ⟨⟨φ⟩, t_inj (x := y.map φ) (by rw [t_map, hy, hφ, hu])⟩
+      exists_hom_specMap_eq u (by rw [← hj, reassoc_of% hu, x.toBaseChange_snd])
+    exact ⟨⟨φ⟩, PointsIn.toBaseChange_injective (a₁ := y.map φ)
+      (by rw [PointsIn.toBaseChange_map, hy, hφ, hu])⟩
 
-/-- Suppose the base change `Wₖ` of `W` to `k` is smooth of relative dimension `d`, and `t` sends
-each point `x` of `W` with values in a `k`-algebra `A` (`PointsIn`) to the corresponding `A`-point
-of `Wₖ`, naturally in `A` and compatibly with the two projections. Then each `z` in `Wₖ` has an open
-neighbourhood `V` and an `EtaleChart` of `algPointsOf k R W`. Such a chart is a `k`-algebra `S` with
-`d` étale coordinates together with a point `y` of `W` in `S` that embeds `Spec S` as an open
-subfunctor. Its `locus` (the points `φ(y)` for `φ : S → A`) consists exactly of the `x` with `t x`
-landing in `V` (`LandsIn`). -/
+/-- Suppose the base change `Wₖ` of `W` to `k` is smooth of relative dimension `d`. Then each `z`
+in `Wₖ` has an open neighbourhood `V` and an `EtaleChart` of `algPointsOf k R W`. Such a chart is
+a `k`-algebra `S` with `d` étale coordinates together with a point `y` of `W` in `S` that embeds
+`Spec S` as an open subfunctor. Its `locus` (the points `φ(y)` for `φ : S → A`) consists exactly
+of the points `x` whose base-change point `x.toBaseChange` lands in `V` (`LandsIn`). -/
 lemma exists_etaleChart_of_smooth (d : ℕ)
     [hW : SmoothOfRelativeDimension d (snd W.hom (specMap (algebraMap R k)))]
-    (t : ∀ {A : CommAlg k}, PointsIn (R := R) W A →
-      (Spec (.of A) ⟶ Limits.pullback W.hom (specMap (algebraMap R k))))
-    (t_fst : ∀ {A : CommAlg k} (x : PointsIn W A),
-      t x ≫ fst W.hom (specMap (algebraMap R k)) = x.down.left)
-    (t_snd : ∀ {A : CommAlg k} (x : PointsIn W A),
-      t x ≫ snd W.hom (specMap (algebraMap R k)) = specMap (algebraMap k A))
-    (t_map : ∀ (A B : CommAlg k) (φ : A ⟶ B) (x : PointsIn W A),
-      t (x.map φ) = specMap φ.hom ≫ t x)
     (z : (Limits.pullback W.hom (specMap (algebraMap R k)) : Scheme)) :
     ∃ V : (Limits.pullback W.hom (specMap (algebraMap R k))).Opens, z ∈ V ∧
       ∃ a : EtaleChart d (algPointsOf k R W),
-        ∀ (A : CommAlg k) (x : PointsIn W A), x ∈ a.locus.obj A ↔ LandsIn (t x) V := by
+        ∀ (A : CommAlg k) (x : PointsIn W A),
+          x ∈ a.locus.obj A ↔ LandsIn x.toBaseChange V := by
   let b : Spec (.of k) ⟶ Spec R := specMap (algebraMap R k)
   obtain ⟨B, j, _, coord, hz, hj, h_etale⟩ := exists_etale_coordinates_of_smooth d (snd W.hom b) z
   -- The point `y` of the chart is the open immersion `j : Spec B ⟶ Wₖ`, read in `W`.
   have h_w : (j ≫ fst W.hom b) ≫ W.hom = specMap (algebraMap k B) ≫ b := by
     rw [assoc, condition, reassoc_of% hj]
   let y : PointsIn (R := R) W B := ⟨homMk (j ≫ fst W.hom b) (h_w.trans (Spec.map_comp ..).symm)⟩
-  have hy : t y = j := hom_ext (t_fst y) ((t_snd y).trans hj.symm)
+  have hy : y.toBaseChange = j := hom_ext y.toBaseChange_fst (y.toBaseChange_snd.trans hj.symm)
   -- A point is the image of `y` under an algebra map iff it factors through `j`.
   have h_range (A : CommAlg k) (x : PointsIn W A) :
-      x ∈ (Subfunctor.range (pointMap y)).obj A ↔ LandsIn (t x) j.opensRange :=
-    mem_range_pointMap_iff_landsIn t t_fst t_snd t_map hy A x
+      x ∈ (Subfunctor.range (pointMap y)).obj A ↔ LandsIn x.toBaseChange j.opensRange :=
+    mem_range_pointMap_iff_landsIn hy A x
   have h_inj (A : CommAlg k) : Function.Injective fun φ : B ⟶ A ↦ y.map φ := by
     intro φ ψ (h_eq : y.map φ = y.map ψ)
     have h_spec : specMap (φ.hom : B →+* A) ≫ j = specMap (ψ.hom : B →+* A) ≫ j := by
-      rw [← hy, ← t_map, ← t_map, h_eq]
+      rw [← hy, ← PointsIn.toBaseChange_map, ← PointsIn.toBaseChange_map, h_eq]
     simpa [cancel_mono, map_inj, ConcreteCategory.hom_ext_iff] using h_spec
   let chart : EtaleChart d (algPointsOf k R W) :=
     { coordRing := B, point := y, coordinate := coord, etale := h_etale, injective := h_inj
-      isOpenSubfunctor := isOpenSubfunctor_of_landsIn t t_map _ h_range }
+      isOpenSubfunctor := isOpenSubfunctor_of_landsIn PointsIn.toBaseChange
+        (fun _ _ ↦ PointsIn.toBaseChange_map) _ h_range }
   exact ⟨j.opensRange, hz, chart, h_range⟩
 
 /-- If `W` is proper over `Spec R` and its base change to `k` is smooth of relative dimension `d`,
@@ -451,29 +468,17 @@ finitely many charts with `d` étale coordinates contain all its field-valued po
 lemma hasAtlas_algPointsOf (d : ℕ) [IsProper W.hom]
     [hW : SmoothOfRelativeDimension d (snd W.hom (specMap (algebraMap R k)))] :
     HasAtlas d (algPointsOf k R W) := by
-  -- A point `x` of `W` with values in a `k`-algebra is a point `t x` of the base change `Wₖ`. Each
-  -- point of `Wₖ` has a standard smooth affine neighbourhood, which is a chart; `Wₖ` is compact.
-  let b : Spec (.of k) ⟶ Spec R := specMap (algebraMap R k)
-  let t {A : CommAlg k} (x : PointsIn W A) : Spec (.of A) ⟶ Limits.pullback W.hom b :=
-    lift x.down.left (specMap (algebraMap k A)) (left_comp_hom x)
-  have t_fst {A : CommAlg k} (x : PointsIn W A) : t x ≫ fst W.hom b = x.down.left := lift_fst ..
-  have t_snd {A : CommAlg k} (x : PointsIn W A) :
-      t x ≫ snd W.hom b = specMap (algebraMap k A) := lift_snd ..
-  have t_map (A B : CommAlg k) (φ : A ⟶ B) (x : PointsIn W A) :
-      t (x.map φ) = specMap φ.hom ≫ t x := by
-    apply pullback.hom_ext
-    · rw [assoc, t_fst, t_fst, PointsIn.map_left]
-    · -- `φ` commutes with the structure maps from `k`.
-      rw [assoc, t_snd, t_snd, ← φ.hom.comp_algebraMap]
-      exact Spec.map_comp (CommRingCat.ofHom _) (CommRingCat.ofHom _)
+  -- A point `x` of `W` with values in a `k`-algebra is a point `x.toBaseChange` of the base
+  -- change `Wₖ`. Each point of `Wₖ` has a standard smooth affine neighbourhood, which is a chart;
+  -- `Wₖ` is compact.
   -- An open neighbourhood `V z` of each `z`, and a chart `a z` for the points that land in it.
-  choose V hV a ha using exists_etaleChart_of_smooth d t t_fst t_snd t_map
+  choose V hV a ha using exists_etaleChart_of_smooth (k := k) (W := W) d
   obtain ⟨T, hT⟩ := finite_cover_nhds fun z ↦ (V z).isOpen.mem_nhds (hV z)
-  refine ⟨T.card, fun i ↦ a (T.equivFin.symm i), fun K hK x ↦ ?_⟩
+  refine ⟨T.card, fun i ↦ a (T.equivFin.symm i), fun K hK (x : PointsIn W K) ↦ ?_⟩
   -- A point with values in a field lies in an open set as soon as its closed point does.
   let : Field K := hK.toField
-  obtain ⟨z, hzT, _⟩ : ∃ z ∈ T, t x (IsLocalRing.closedPoint K) ∈ V z := by
-    simpa using Set.eq_univ_iff_forall.1 hT (t x (IsLocalRing.closedPoint K))
+  obtain ⟨z, hzT, _⟩ : ∃ z ∈ T, x.toBaseChange (IsLocalRing.closedPoint K) ∈ V z := by
+    simpa using Set.eq_univ_iff_forall.1 hT (x.toBaseChange (IsLocalRing.closedPoint K))
   have h_mem : x ∈ (a z).locus.obj K := by rwa [ha, landsIn_iff_mem]
   exact ⟨T.equivFin ⟨z, hzT⟩, by simpa using h_mem⟩
 
@@ -499,18 +504,17 @@ lemma isAffinelyCovered_algPointsOf {C : Type 1} [Category C] {ι : C ⥤ CommAl
     rw [Spec.map_comp, hρ, assoc, assoc, condition]
   let y : PointsIn (R := R) W (.of k T) := ⟨homMk (t ≫ fst W.hom b) h_w⟩
   refine ⟨isSeparatedFunctor_algPointsOf, .of k T, y, fun c (x : PointsIn W (ι c)) ↦ ?_⟩
-  -- A point `x` gives a point `x'` of the base change, which factors through `t` along some `u`.
-  obtain ⟨x', hx'_fst, hx'_snd⟩ : ∃ x' : Spec (.of (ι c)) ⟶ Limits.pullback W.hom b,
-      x' ≫ fst W.hom b = x.down.left ∧ x' ≫ snd W.hom b = specMap (algebraMap k (ι c)) :=
-    exists_lift _ _ _ _ (left_comp_hom x)
-  obtain ⟨u, hu⟩ : ∃ u : T ⟶ .of (ι c), Spec.map u ≫ t = x' := h_lift _ (h_comparable c) x'
+  -- A point `x` gives a point `x.toBaseChange` of the base change, which factors through `t`
+  -- along some `u`.
+  obtain ⟨u, hu⟩ : ∃ u : T ⟶ .of (ι c), Spec.map u ≫ t = x.toBaseChange :=
+    h_lift _ (h_comparable c) x.toBaseChange
   -- Second projection: `u` is a map of `k`-algebras.
   have h_snd : Spec.map u ≫ Spec.map ρ = specMap (algebraMap k (ι c)) := by
-    rw [hρ, reassoc_of% hu, hx'_snd]
+    rw [hρ, reassoc_of% hu, x.toBaseChange_snd]
   obtain ⟨φ, hφ⟩ := exists_hom_specMap_eq (A := .of k T) u h_snd
   -- First projection: it sends `y` to `x`.
   have h_fst : specMap (φ.hom : T →+* ι c) ≫ t ≫ fst W.hom b = x.down.left := by
-    rw [hφ, reassoc_of% hu, hx'_fst]
+    rw [hφ, reassoc_of% hu, x.toBaseChange_fst]
   exact ⟨⟨φ⟩, PointsIn.eq_of_left_eq (x := y.map φ) h_fst⟩
 
 end New.Variety
