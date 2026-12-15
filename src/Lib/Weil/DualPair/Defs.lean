@@ -9,6 +9,8 @@ public import Lib.Adelic.Unitary.GramMatrix
 public import Lib.Weil.DualPair.Kronecker
 public import Lib.Adelic.Adeles.LocalFactors -- shake: keep (needed public by an exposed definition)
 
+import TauCeti.MeasureTheory.Group.OpenSubgroup.FiniteQuotient
+
 /-!
 # Hom(S,T), the Weil representation and theta kernel of a pair, and data modulo an ideal
 
@@ -476,23 +478,6 @@ lemma liftFn_single (x₀ : n → Ô E) :
         add_mem h_sub (mul_mem (idem_mem_Ô 𝔪.places) (x₀ i).property)
     rw [liftFn_apply, dite_eq_right hx, cosetIndicator, boxIndicator_apply, ite_eq_right h_not_mem]
 
-/-- Translating a function modulo `𝔪` by the class of an integral vector `z` translates its lift
-by `z`. -/
-lemma liftFn_reduction_add (F : (n → 𝔪.ResidueRing) → ℂ) (z : n → Ô E) (x : n → 𝔸f E) :
-    𝔪.liftFn (fun v : n → 𝔪.ResidueRing ↦ F (𝔪.reduction ∘ z + v)) x =
-      𝔪.liftFn F ((fun i : n ↦ (z i : 𝔸f E)) + x) := by
-  have hz (i : n) : idem 𝔪.places * (z i : 𝔸f E) ∈ Ô E := mul_mem (idem_mem_Ô _) (z i).property
-  by_cases hx : ∀ i : n, idem 𝔪.places * x i ∈ Ô E
-  · have h_sum (i : n) : idem 𝔪.places * ((z i : 𝔸f E) + x i) ∈ Ô E := by
-      simpa only [mul_add] using add_mem (hz i) (hx i)
-    have h_red (i : n) : 𝔪.reduction ⟨idem 𝔪.places * ((z i : 𝔸f E) + x i), h_sum i⟩ =
-        𝔪.reduction (z i) + 𝔪.reduction ⟨idem 𝔪.places * x i, hx i⟩ := by
-      rw [← 𝔪.reduction_idem_mul (z i), ← map_add]
-      exact congrArg 𝔪.reduction (Subtype.ext (mul_add ..))
-    simp [liftFn_apply, hx, h_sum, h_red, Pi.add_def]
-  · -- `z + x` is integral on `𝔪.places` exactly when `x` is, so both sides vanish.
-    simp [liftFn_apply, hx, mul_add, add_mem_cancel_left, hz]
-
 end
 
 /-- Let `f` and `g` be ring homomorphisms to `S` from `𝓞 E ⧸ 𝔪` and from `Ô E`. If they agree on
@@ -550,6 +535,7 @@ end
 variable {E : Type _} [Field E] [CMType E] {n : Type _} [Fintype n] [DecidableEq n] (𝔪 : Modulus E)
   (Ψ : (n → 𝔪.ResidueRing) → ℂ) (x : Ô E) [WeilData E]
 
+omit [WeilData E] in
 /-- For a modulus `𝔪` (a nonzero ideal of O_E prime to its conjugate), `𝔪.liftFn Ψ` reads a function
 `Ψ` of vectors modulo `𝔪` on finite adelic vectors `x`: it keeps the components of `x` at the primes
 dividing `𝔪`, and takes `Ψ` of the reduction if the result is integral and `0` otherwise. The
@@ -560,26 +546,44 @@ lemma localInner_liftFn (Ψ' : (n → 𝔪.ResidueRing) → ℂ) :
     localInner 𝔪.places (𝔪.liftFn Ψ) (𝔪.liftFn Ψ') =
       star Ψ ⬝ᵥ Ψ' / Fintype.card (n → 𝔪.ResidueRing) := by
   classical
-  -- Average `F = star Ψ * Ψ'` over translates; the sum is constant and each translate has the same
-  -- integral by translation invariance of the Haar measure on `Ô^n`.
   let F : (n → 𝔪.ResidueRing) → ℂ := star Ψ * Ψ'
-  let μ : Measure (n → 𝔸f E) := (latticeMeasure E n).restrict (integralBox n 𝔪.placesᶜ)
-  have h_avg : boxIndicator n 𝔪.places.conjClosure 0 * ∑ y : n → 𝔪.ResidueRing, F y =
-      Fintype.card (n → 𝔪.ResidueRing) • ∫ x, 𝔪.liftFn F x ∂μ :=
-    calc _
-      _ = ∫ x, ∑ y, 𝔪.liftFn (fun z ↦ F (y + z)) x ∂μ := by
-        refine (fourier_boxIndicator 0 0 _ fun x ↦ ?_).symm
-        simp [(AddGroup.addRight_bijective _).sum_comp, mem_integralBox, liftFn_apply]
-      _ = ∑ y, ∫ x, 𝔪.liftFn (fun z ↦ F (y + z)) x ∂μ := integral_finsetSum _ fun y _ ↦ by
-        simpa [IntegrableOn, μ] using
-          (isSchwartzBruhat_liftFn 𝔪 _).integrableOn_mul
-            (continuous_const (y := (1 : ℂ))).locallyIntegrable
-      _ = _ := sum_eq_card_nsmul fun y _ ↦ by
-        obtain ⟨z, rfl⟩ := 𝔪.reduction_surjective.comp_left y
-        simpa [𝔪.liftFn_reduction_add F z] using setIntegral_add_left_eq_self_of_mem (𝔪.liftFn F)
-          (by simp [mem_integralBox, mul_mem] : (fun i : n ↦ (z i : 𝔸f E)) ∈ _)
-  rw [eq_div_iff (by simp), mul_comm, ← nsmul_eq_mul]
-  simpa +contextual [localInner, F, μ, liftFn_apply, dotProduct, boxIndicator] using h_avg.symm
+  let integralCoord (x : stdLattice E n) (i : n) : Ô E := ⟨x.val i, x.property i⟩
+  let π : stdLattice E n →+ (n → 𝔪.ResidueRing) :=
+    { toFun := fun x i ↦ 𝔪.reduction (integralCoord x i)
+      map_zero' := by ext i; exact map_zero 𝔪.reduction
+      map_add' x y := by
+        funext i
+        exact map_add 𝔪.reduction (integralCoord x i) (integralCoord y i) }
+  have h_surj : Surjective π := by
+    intro q
+    obtain ⟨z, rfl⟩ := 𝔪.reduction_surjective.comp_left q
+    exact ⟨⟨fun i ↦ (z i : 𝔸f E), fun i ↦ (z i).property⟩, rfl⟩
+  have h_lift (G : (n → 𝔪.ResidueRing) → ℂ) (x : stdLattice E n) :
+      𝔪.liftFn G x = G (π x) := by
+    have hx (i : n) : idem 𝔪.places * x.val i ∈ Ô E :=
+      mul_mem (idem_mem_Ô _) (x.property i)
+    simp only [liftFn_apply, dite_eq_left hx]
+    exact congrArg G (funext fun i ↦ 𝔪.reduction_idem_mul (integralCoord x i))
+  -- The lift of each point mass is locally constant, so every fibre of reduction is open.
+  have h_local : IsLocallyConstant π := IsLocallyConstant.iff_isOpen_fiber.2 fun q ↦ by
+    have hopen := (isSchwartzBruhat_liftFn 𝔪 (Pi.single q (1 : ℂ))).locally_constant.isOpen_fiber 1
+    convert hopen.preimage continuous_subtypeVal using 1
+    ext x
+    simp [h_lift, Pi.single_apply, eq_comm]
+  -- The two integrality conditions cut out the standard lattice, which has measure one.
+  have h_inner : localInner 𝔪.places (𝔪.liftFn Ψ) (𝔪.liftFn Ψ') =
+      ∫ x in stdLattice E n, 𝔪.liftFn F x ∂latticeMeasure E n := by
+    rw [localInner, ← integralBox_compl_inter (S := 𝔪.places),
+      ← setIntegral_indicator isOpen_integralBox.measurableSet]
+    congr 1
+    ext x
+    by_cases hx : x ∈ integralBox n 𝔪.places
+    · simp [hx, liftFn_apply, mem_integralBox.1 hx, F, Pi.mul_apply]
+    · simp [hx, liftFn_apply, ← mem_integralBox]
+  rw [h_inner, eq_div_iff (by simp), mul_comm, ← nsmul_eq_mul]
+  simpa [dotProduct, F, Measure.real] using
+    (card_smul_setIntegral_eq_measureReal_smul_sum (μ := latticeMeasure E n)
+      (H := stdLattice E n) isOpen_stdLattice (by simp) h_surj h_local (h_lift F))
 
 /-! ### The primitive character modulo `𝔪` -/
 
