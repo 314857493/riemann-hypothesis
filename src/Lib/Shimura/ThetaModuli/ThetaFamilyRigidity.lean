@@ -169,17 +169,10 @@ lemma levelPoints_comp_toFamily (l : ↥D.levelTorsion) :
 lemma hasClassLaws : D.HasClassLaws x.lineBundle.picClass := by
   -- The class of `x.lineBundle` at a point is that of `X.lineBundle` at its image under the linear
   -- map `x.isGroupBaseChange.pointEquiv`.
-  refine ⟨fun T u v ↦ ?_, fun T u v ↦ ?_⟩
-  · have h :=
-      X.class_laws.left (x.isGroupBaseChange.pointEquiv u) (x.isGroupBaseChange.pointEquiv v)
-    simp only [lineBundle, x.isGroupBaseChange.atPoint_picClass_pull, LinearEquiv.map_add,
-      map_sub x.isGroupBaseChange.pointEquiv, LinearEquiv.map_zero]
-    exact h
-  · have h :=
-      X.class_laws.right (x.isGroupBaseChange.pointEquiv u) (x.isGroupBaseChange.pointEquiv v)
-    simp only [pairing, lineBundle, x.isGroupBaseChange.atPoint_picClass_pull, LinearEquiv.map_add,
-      LinearEquiv.map_smul, LinearEquiv.map_zero]
-    exact h
+  refine ⟨X.class_laws.left.of_isGroupBaseChange x.isGroupBaseChange, fun T u v ↦ ?_⟩
+  simp only [lineBundle, x.isGroupBaseChange.pairing_picClass_pull,
+    x.isGroupBaseChange.atPoint_picClass_pull, LinearEquiv.map_smul, LinearEquiv.map_zero]
+  exact X.class_laws.right (x.isGroupBaseChange.pointEquiv u) (x.isGroupBaseChange.pointEquiv v)
 
 /-- For the class of the line bundle of an object, `β - m` is adjoint to `β̄ - m`, where
 `β̄ = star β`: `⟨(β - m) • u, v⟩ = ⟨u, (β̄ - m) • v⟩` for the pairing of the class. This is the case
@@ -680,9 +673,8 @@ private lemma exists_isTranslationLift_of_pairing_eq_zero {S : Scheme} {w : Thet
     have h0 := h_ker (homMk x'.groupScheme.hom rfl) hp.schemeMap
     have h_id : hp.isGroupBaseChange.pointEquiv (𝟙 x'.groupScheme) = hp.schemeMap :=
       OverMorphism.ext (id_comp _)
-    rw [hp.lineBundle_eq_pull]
-    simp only [Pic.pairing, hp.isGroupBaseChange.atPoint_picClass_pull, LinearEquiv.map_add,
-      LinearEquiv.map_zero, hp.isGroupBaseChange.pointEquiv_precomp, h_id]
+    rw [hp.lineBundle_eq_pull, hp.isGroupBaseChange.pairing_picClass_pull,
+      hp.isGroupBaseChange.pointEquiv_precomp, h_id]
     exact h0
   exact exists_isTranslationLift_iff.mpr h_pair
 

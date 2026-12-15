@@ -1066,7 +1066,7 @@ lemma Variety.exists_uniformisation_pullback_of_isSeparatingFamily {E : Type} [F
     (hN.of_isPullback h_fibre.isPullback) ?_ _ ?_
     ?_ ?_
   · -- the pull-back of `N` to the fibre satisfies the parallelogram law
-    simp [Pic.ParallelogramLaw, ↓h_fibre.atPoint_picClass_pull, h_par _]
+    exact h_par.of_isGroupBaseChange h_fibre
   · -- the points of `e` separate the fibre
     simpa [fibrePointMap_left] using he_fibre
   · -- the theta functions of `x` are homogeneous coordinates along `e`
