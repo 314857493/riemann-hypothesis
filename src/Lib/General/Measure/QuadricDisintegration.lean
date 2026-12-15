@@ -351,11 +351,8 @@ lemma map_mul_volume : volume.map (u.val * ·) = (P.modulus u)⁻¹ • volume :
 /-- Change variables by multiplying by a unit `u`. -/
 lemma lintegral_mul_left (u : Aˣ) (f : A → ℝ≥0∞) :
     ∫⁻ x, f x = P.modulus u * ∫⁻ x, f (u.val * x) := by
-  have h_eq : (u.val * ·) = ⇑(Homeomorph.smul u).toMeasurableEquiv :=
-    funext fun _ ↦ (Units.smul_def u _).symm
-  rw [lintegral_eq_mul_lintegral_map (P.map_mul_volume u) (by simp) (by simp), h_eq,
-    lintegral_map_equiv]
-  simp only [← h_eq]
+  rw [lintegral_eq_mul_lintegral_map (P.map_mul_volume u) (by simp) (by simp)]
+  exact congrArg _ (lintegral_map_equiv f (Homeomorph.smul u).toMeasurableEquiv)
 
 /-- Change variables by scaling every coordinate by the same unit. -/
 lemma lintegral_scale_pi (ι : Type) [Fintype ι] (u : Aˣ) (f : (ι → A) → ℝ≥0∞) :
