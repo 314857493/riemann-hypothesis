@@ -297,8 +297,10 @@ private def toTauCeti : TauCeti.Perfectoid.Chart p OC c.f where
   e := c.e
   unitSeries := c.unitSeries
   ker_fontaineTheta := by
-    refine ker_theta_eq_span_xi.trans ?_
-    simpa [c.seriesMap_X] using! Ideal.span_singleton_eq_span_singleton.mpr c.associated_xi.symm
+    have h2 : Ideal.span {xi} =
+        Ideal.span {teichmuller p c.varpiFlat ^ c.e * c.seriesMap.toRingHom c.unitSeries + p} := by
+      simpa [c.seriesMap_X] using Ideal.span_singleton_eq_span_singleton.mpr c.associated_xi.symm
+    exact ker_theta_eq_span_xi.trans h2
 
 /-- The exponent `e` of a chart is not zero. -/
 instance : NeZero c.e := ⟨c.toTauCeti.e_ne_zero⟩
