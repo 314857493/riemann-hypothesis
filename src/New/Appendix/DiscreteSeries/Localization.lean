@@ -87,14 +87,12 @@ lemma two_mul_re_sub_one_apply (g : USign ε) (i : n) :
   have h_shift (j : n) :
       ‖(A - 1) i j‖ ^ 2 = ‖A i j‖ ^ 2 + if i = j then 1 - 2 * (A i i).re else 0 := by
     rcases eq_or_ne i j with rfl | hij
-    · simp only [Matrix.sub_apply, Matrix.one_apply_eq, ↓reduceIte, Complex.sq_norm, normSq_sub,
-        map_one, mul_one]
+    · simp [Complex.sq_norm, normSq_apply]
       ring
     · simp [hij]
   simp only [sum_sub_distrib, ← mul_sum] at h_signed
   rw [sum_congr rfl fun j _ ↦ h_shift j]
-  simp only [sum_add_distrib, sum_ite_eq, Finset.mem_univ, ↓reduceIte, Matrix.sub_apply,
-    Matrix.one_apply_eq, sub_re, one_re]
+  simp [sum_add_distrib]
   linarith
 
 /-- Let `g` be in `U(ε) = USign ε`, the unitary group of the diagonal matrix of the signs
