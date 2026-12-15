@@ -406,6 +406,8 @@ private lemma lintegral_orbitPoint_floorWeyl_heisenberg (a : Fin 𝔰.ϱ) (t : A
     inclMatrix A (floorIndexEnum a) *ᵥ flatChart (upperGram (T := T) (a + 1)) 0 ((t.val, u), β)
   calc _ = modulus t.val ^ (𝔰.k + 1 + 2 * (𝔰.ϱ - (a + 1))) *
         ∫⁻ u : V, ∫⁻ β : skewAdjoint A, Φ (χ (t.val • u) β) ∂P.skewMeasure := by
+        -- `orbitPoint` inverts the Heisenberg element. Inverting its parameters keeps the
+        -- iterated integral, and the flat-chart identity turns the point into `χ (t • u) β`.
         simp only [orbitPoint_mul]
         refine congrArg _ ((lintegral_heisenbergElem_inv a fun n : T.G ↦
           Φ (n.val.val *ᵥ orbitPoint a.castSucc (floorWeyl a t.val : T.G)⁻¹)).trans ?_)
