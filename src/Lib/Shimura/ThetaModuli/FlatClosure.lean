@@ -167,8 +167,7 @@ lemma imageMod_homogeneousSubmodule_eq [Finite J] (o : MonomialOrder J) {W : Set
   have h_diag (m : V) : φ (G m m) ≠ 0 := by simpa [G, coeff_map] using hg_coeff m
   have h_det : IsUnit (φ G.det) := by
     let synOrder : LinearOrder (J →₀ ℕ) := o.toSyn.linearOrder
-    rw [φ.map_det, det_of_isLowerTriangular (φ.mapMatrix G) h_tri]
-    exact (Finset.prod_ne_zero_iff.mpr fun m _ ↦ h_diag m).isUnit
+    exact (φ.map_det G).symm ▸ (Matrix.IsLowerTriangular.det_ne_zero_iff h_tri |>.2 h_diag).isUnit
   -- `φ` is a local homomorphism, so `G.det` itself is a unit.
   have hG_det : IsUnit G.det := .of_map φ G.det h_det
   have hG : IsUnit (ρ.mapMatrix G) := (G.isUnit_iff_isUnit_det.mpr hG_det).map ρ.mapMatrix
