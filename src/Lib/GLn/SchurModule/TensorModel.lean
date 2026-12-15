@@ -4,7 +4,7 @@ public import Aesop.BuiltinRules
 public import Lib.GLn.SchurModule.Basic
 import TauCeti.Order.Hom.Basic
 import Lib.GLn.SchurModule.SchurMatrix
-import Lib.General.LinearAlgebra.MinorProducts
+import TauCeti.LinearAlgebra.ExteriorPower.Plucker
 
 /-!
 # The Weyl module inside the tensors of its diagram
@@ -63,11 +63,11 @@ lemma det_mul_eq_sum_increasing {N h : ℕ}
     (A : Matrix (Fin h) (Fin N) R) (B : Matrix (Fin N) (Fin h) R) :
     (A * B).det =
       ∑ I : IncreasingMap N h, (A.submatrix id I.val).det * (B.submatrix I.val id).det := by
-  -- A set `S` of `h` indices is the same as its increasing enumeration `enumSubset S`.
-  rw [det_mul_eq_sum_minors]
+  -- A set `T` of `h` indices is the same as its increasing enumeration.
+  rw [← submatrix_id_id (A * B), det_submatrix_mul_eq_sum]
   exact Fintype.sum_equiv
     (Set.powersetCard.ofFinEmbEquiv.symm.trans OrderEmbedding.equivSubtypeStrictMono)
-    _ _ fun _ ↦ mul_comm _ _
+    _ _ fun _ ↦ rfl
 
 /-- Rewriting the `h × h` matrix `(s, t) ↦ ∑ a, c s a • X (⟨τ, a⟩, t)` as the product of
 `c.submatrix id (rowEquivFin n τ).symm` (mapped into `MatrixPoly`) and the `rankAt n τ × h` matrix
@@ -193,6 +193,7 @@ variable (R n κ) in
 abbrev fillingMatrixOver : Matrix (ColumnFilling n κ) (WeylIndexFamily n κ) R :=
   (fillingMatrix n κ).map (Int.cast : ℤ → R)
 
+/-- Over `ℤ`, `fillingMatrixOver ℤ n κ` coincides with `fillingMatrix n κ`. -/
 lemma fillingMatrixOver_int : fillingMatrixOver ℤ n κ = fillingMatrix n κ := by
   ext T i
   simp
@@ -249,12 +250,14 @@ lemma fillingMatrixOver_mul_schur (z : ∀ τ : Φ, Matrix (n τ) (n τ) R) :
         simp [nablaCombination_fillingMatrixOver, rowSubst_fillingPoly, mul_apply_eq_vecMul,
           vecMul_eq_sum]
 
+omit [DecidableEq Φ] in
 variable (R n κ) in
 /-- The module `nablaFamily R n κ` of Borel semi-invariants is the span of the products of minors
 `fillingPoly R T` over all column fillings `T`, the coordinates of the tensor of the variables. -/
 lemma span_fillingPoly :
     Submodule.span R (Set.range fun T : ColumnFilling n κ ↦ fillingPoly R T) =
       nablaFamily R n κ := by
+  classical
   refine le_antisymm (Submodule.span_le.2 <| Set.range_subset_iff.2 fun T ↦
     prod_tableauPoly_mem_nabla (T := fillingRows T)) ?_
   rw [← range_nablaCombination, Fintype.range_linearCombination, Submodule.span_le]

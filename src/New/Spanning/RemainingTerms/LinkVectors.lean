@@ -38,6 +38,14 @@ namespace New.Filling
 variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Filling E 𝔰} {γ : S.G E}
   {j : Fin (𝔰.ϱ + 2)}
 
+/-- Pairing `z⁺ = Pi.single (inr ()) 1` with any vector `b` of `X₀ ⊥ E z⁺` for `S.positiveGram`
+gives `S.N * b (inr ())`. -/
+private lemma dotProduct_single_inr_positiveGram_mulVec (b : 𝔰.MiddleIndex → E) :
+    star (Pi.single (inr ()) 1 : 𝔰.MiddleIndex → E) ⬝ᵥ S.positiveGram *ᵥ b =
+      S.N * b (inr ()) := by
+  rw [dotProduct_positiveGram_mulVec_eq_sum_add]
+  simp
+
 section LinkVectors
 
 variable (γ)
@@ -52,18 +60,14 @@ def linkVectors : Matrix 𝔰.MiddleIndex (Fin 2) E :=
 lemma linkVectors_mulVec (a : 𝔰.MiddleIndex → E) :
     ((linkVectors γ)ᴴ * S.positiveGram) *ᵥ a =
       ![S.N * a (inr ()), S.N * linkIsometry γ a (inr ())] := by
-  have h_single (b : 𝔰.MiddleIndex → E) :
-      star (Pi.single (inr ()) 1 : 𝔰.MiddleIndex → E) ⬝ᵥ S.positiveGram *ᵥ b =
-        S.N * b (inr ()) := by
-    rw [dotProduct_positiveGram_mulVec_eq_sum_add]
-    simp
   rw [← mulVec_mulVec]
   funext i
   fin_cases i
-  · exact h_single a
+  · exact dotProduct_single_inr_positiveGram_mulVec a
   · change star ((linkIsometry γ).symm (Pi.single (inr ()) 1)) ⬝ᵥ S.positiveGram *ᵥ a =
       S.N * linkIsometry γ a (inr ())
-    rw [← dotProduct_positiveGram_mulVec_linkIsometry γ, LinearEquiv.apply_symm_apply, h_single]
+    rw [← dotProduct_positiveGram_mulVec_linkIsometry γ, LinearEquiv.apply_symm_apply,
+      dotProduct_single_inr_positiveGram_mulVec]
 
 /-- Vectors in the image under `inclPositive E 𝔰` of `X₀^γ = X₀ ∩ Υ_γ⁻¹ X₀` (`linkedX₀ γ`) are
 orthogonal, for `S.positiveGram`, to `z⁺` and `Υ_γ⁻¹ z⁺` in `X₀ ⊥ E z⁺`. -/
@@ -71,8 +75,7 @@ theorem linkVectors_mulVec_eq_zero_of_mem_map {a : 𝔰.MiddleIndex → E}
     (ha : a ∈ (linkedX₀ γ).map (inclPositive E 𝔰)) :
     ((linkVectors γ)ᴴ * S.positiveGram) *ᵥ a = 0 := by
   obtain ⟨v, hv, rfl⟩ := ha
-  simp [linkVectors_mulVec, S.N_prime.ne_zero]
-  exact ⟨by simp [inclPositive], mem_linkedX₀.1 hv⟩
+  simp [linkVectors_mulVec, inclPositive, mem_linkedX₀.1 hv]
 
 /-- A vector `y` is orthogonal to the frame `(γ e₁, …, γ e_ϱ, γ z)` if and only if the coordinates
 of `γ⁻¹ y` at the dual basis vectors `e*_a` and at `z` vanish. -/
@@ -81,20 +84,8 @@ lemma frameImage_conjTranspose_mulVec_eq_zero_iff (y : 𝔰.BesselIndex → E) :
       (∀ a : Fin 𝔰.ϱ,
         ((↑(γ⁻¹ : S.G E) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) *ᵥ y) (eStar a) = 0) ∧
       ((↑(γ⁻¹ : S.G E) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) *ᵥ y) 𝔰.z = 0 := by
-  set x : 𝔰.BesselIndex → E := (↑(γ⁻¹ : S.G E) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) *ᵥ y
-    with hx
-  have h_move : ((frameImage (γ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E))ᴴ * S.ratGram) *ᵥ y =
-      (S.ratGram *ᵥ x) ∘ 𝔰.besselFrame := by
-    rw [hx, mulVec_mulVec, U.form_mul_inv_eq γ]
-    rfl
-  have h_dual (a : Fin 𝔰.ϱ) : (S.ratGram *ᵥ x) (𝔰.besselFrame a.castSucc) = x (eStar a) := by
-    simp [Shape.besselFrame]
-  have h_z : (S.ratGram *ᵥ x) (𝔰.besselFrame (Fin.last 𝔰.ϱ)) = -(S.N * x 𝔰.z) := by
-    rw [splitGram_mulVec]
-    simp [Shape.besselFrame, Shape.middleGram, mulVec, dotProduct]
-  rw [h_move, funext_iff, Fin.forall_fin_succ']
-  simp only [Function.comp_apply, h_dual, h_z]
-  simp [S.N_prime.ne_zero]
+  rw [conjTranspose_mul_ratGram_mulVec_eq_zero_iff, ← orthogonal_frame_iff (S := S)]
+  simp only [form_frameImage_coe]
 
 end LinkVectors
 
@@ -161,7 +152,7 @@ lemma HasCellRank.termDisc_eq_mul_linkIsometry_symm (hγ : S.HasCellRank j γ) :
       hγ.exists_linkIsometry_symm_eq_smul h_disc
     have h_norm : star w ⬝ᵥ S.positiveGram *ᵥ w = S.N := by
       rw [← dotProduct_positiveGram_mulVec_linkIsometry γ, hw, LinearEquiv.apply_symm_apply,
-        dotProduct_positiveGram_mulVec_eq_sum_add]
+        dotProduct_single_inr_positiveGram_mulVec]
       simp
     rw [hμ, dotProduct_positiveGram_mulVec_eq_sum_add] at h_norm
     simp [h_disc, hμ, show star μ * μ = 1 by simpa [hN] using h_norm]
@@ -263,6 +254,8 @@ lemma conjTranspose_linkVectorPairs_mul_mulVec_apply {p : 𝔰.MiddleIndex ⊕ �
     star_neg, neg_dotProduct]
 
 omit [CMType E] in
+/-- If the column span of a matrix `y` is contained in a submodule `V`, then every column of `y`
+lies in `V`. -/
 lemma col_mem_of_colSpan_le {m σ : Type} [Fintype σ] {y : Matrix m σ E} {V : Submodule E (m → E)}
     (hy : colSpan y ≤ V) (a : σ) : y.col a ∈ V := by
   classical exact hy ⟨Pi.single a 1, y.mulVec_single_one a⟩

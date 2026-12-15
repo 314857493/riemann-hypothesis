@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Azumaya.Basic
 import Mathlib.RingTheory.TotallySplit
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Ribet
 public import Lib.GaloisRep.Main.LocalConditions
 public import Lib.General.Algebra.FittingIdealsAndLengths
 public import Lib.General.NumberTheory.PadicLimitsValuation
@@ -333,6 +334,33 @@ private lemma cmSign_ne_neg_of_dvd_q₁ {e : D.E →+* PadicAlgCl ℓ} {g g' : G
   have one_le : 1 ≤ ‖x‖ := by simpa [norm_eq] using dist_triangle_max 1 (1 - x) 0
   exact (one_le_mul_of_one_le_of_one_le one_le one_le).not_gt norm_mul_lt
 
+/-- If `ℓ = P.d` does not divide `D.q₁`, then for `e : D.E → ℚ̄_ℓ` and `g`, `g'` in `Gp ℓ` whose
+complex embeddings lie over b-places, `complexEmbeddingOf e g` and `complexEmbeddingOf e g'` do
+not have opposite signs `cmSign`: otherwise the ratio of their places would be both `1` and
+`-d ^ n` modulo `q₀`. -/
+private lemma cmSign_ne_neg_of_eq_d {e : D.E →+* PadicAlgCl ℓ} {g g' : Gp ℓ}
+    (h_mem : NumberField.InfinitePlace.mk (complexEmbeddingOf e g) ∈ D.bPlaces)
+    (h_mem' : NumberField.InfinitePlace.mk (complexEmbeddingOf e g') ∈ D.bPlaces)
+    (hℓ_q₁ : ¬ℓ ∣ D.q₁) (ℓ_eq : ℓ = P.d) :
+    cmSign (complexEmbeddingOf e g) ≠ -cmSign (complexEmbeddingOf e g') := by
+  intro h_neg
+  -- `g' * g⁻¹` acts on `P.ζ` as some power `d ^ n`, so the ratio of the two places is
+  -- both `-d ^ n` and `1` modulo `q₀` (b-places have class `-1`); but no power of `d` is `-1`.
+  have hζ_pow : (e (P.ζ D.towerExp) ^ ℓ ^ 0) ^ D.q₁ = 1 := by
+    simp [← map_pow, isPrimitiveRoot_zeta.pow_eq_one]
+  obtain ⟨n, hn⟩ : ∃ n : ℕ,
+      (g' * g⁻¹) (e (P.ζ D.towerExp) ^ ℓ ^ 0) = (e (P.ζ D.towerExp) ^ ℓ ^ 0) ^ ℓ ^ n :=
+    exists_apply_eq_pow hℓ_q₁ hζ_pow (g' * g⁻¹)
+  let τ : P.Φ D.towerExp := NumberField.InfinitePlace.mk (complexEmbeddingOf e g)
+  let τ' : P.Φ D.towerExp := NumberField.InfinitePlace.mk (complexEmbeddingOf e g')
+  have hq₀_dvd : P.q₀ ∣ P.q₁ D.towerExp := P.q₀.dvd_mul_right (towerDeg D.towerExp)
+  have h_ratio : (P.placeClass hq₀_dvd (τ / τ')).val =
+      (cmSign (complexEmbeddingOf e g) * cmSign (complexEmbeddingOf e g') : ℤ) * ℓ ^ n :=
+    placeClass_eq_cmSign_mul_pow e g g' 0 n hn P.q₀ hq₀_dvd (by simp) (mul_div_cancel τ' τ)
+  have h_one : (1 : ZMod P.q₀) = -P.d ^ n := by
+    simpa [τ, τ', D.placeClass_of_mem_bPlaces, h_mem, h_mem', h_neg, ℓ_eq] using h_ratio
+  exact P.d_pow_ne_neg_one n (by rw [h_one, neg_neg])
+
 /-- Let the prime `ℓ` divide `D.cyclotomicConductor = q₁ d`, let `e : E → ℚ̄_ℓ`, and let `g`, `g'`
 be in `Gp ℓ = Gal(ℚ̄_ℓ/ℚ_ℓ)`. Suppose the complex embeddings
 `complexEmbeddingOf e g = ι⁻¹ ∘ g⁻¹ ∘ e` and `ι⁻¹ ∘ g'⁻¹ ∘ e`, for the fixed `ι : ℂ ≃ ℚ̄_ℓ`, both
@@ -344,31 +372,16 @@ lemma cmSign_eq_of_mem_bPlaces {e : D.E →+* PadicAlgCl ℓ} {g g' : Gp ℓ}
     (h_mem' : NumberField.InfinitePlace.mk (complexEmbeddingOf e g') ∈ D.bPlaces)
     (hℓ_cond : ℓ ∣ D.cyclotomicConductor) :
     cmSign (complexEmbeddingOf e g) = cmSign (complexEmbeddingOf e g') := by
-  -- Suppose the signs are opposite; the case `ℓ ∣ q₁` is `cmSign_ne_neg_of_dvd_q₁`, and
-  -- otherwise `ℓ = d`.
+  -- Suppose the signs are opposite; either `ℓ ∣ q₁` (`cmSign_ne_neg_of_dvd_q₁`) or `ℓ = d`
+  -- (`cmSign_ne_neg_of_eq_d`).
   by_contra h_ne
   have h_neg : cmSign (complexEmbeddingOf e g) = -cmSign (complexEmbeddingOf e g') :=
     units_ne_iff_eq_neg.1 h_ne
   by_cases hℓ_q₁ : ℓ ∣ D.q₁
   · exact cmSign_ne_neg_of_dvd_q₁ hℓ_q₁ h_neg
-  · -- `ℓ = d`: `g' * g⁻¹` acts on `P.ζ` as some power `d ^ n`, so the ratio of the two places is
-    -- both `-d ^ n` and `1` modulo `q₀` (b-places have class `-1`); but no power of `d` is `-1`.
-    have ℓ_eq : ℓ = P.d :=
+  · have ℓ_eq : ℓ = P.d :=
       (Nat.prime_dvd_prime_iff_eq out out).1 ((hp.out.dvd_mul.1 hℓ_cond).resolve_left hℓ_q₁)
-    have hζ_pow : (e (P.ζ D.towerExp) ^ ℓ ^ 0) ^ D.q₁ = 1 := by
-      simp [← map_pow, isPrimitiveRoot_zeta.pow_eq_one]
-    obtain ⟨n, hn⟩ : ∃ n : ℕ,
-        (g' * g⁻¹) (e (P.ζ D.towerExp) ^ ℓ ^ 0) = (e (P.ζ D.towerExp) ^ ℓ ^ 0) ^ ℓ ^ n :=
-      exists_apply_eq_pow hℓ_q₁ hζ_pow (g' * g⁻¹)
-    let τ : P.Φ D.towerExp := NumberField.InfinitePlace.mk (complexEmbeddingOf e g)
-    let τ' : P.Φ D.towerExp := NumberField.InfinitePlace.mk (complexEmbeddingOf e g')
-    have hq₀_dvd : P.q₀ ∣ P.q₁ D.towerExp := P.q₀.dvd_mul_right (towerDeg D.towerExp)
-    have h_ratio : (P.placeClass hq₀_dvd (τ / τ')).val =
-        (cmSign (complexEmbeddingOf e g) * cmSign (complexEmbeddingOf e g') : ℤ) * ℓ ^ n :=
-      placeClass_eq_cmSign_mul_pow e g g' 0 n hn P.q₀ hq₀_dvd (by simp) (mul_div_cancel τ' τ)
-    have h_one : (1 : ZMod P.q₀) = -P.d ^ n := by
-      simpa [τ, τ', D.placeClass_of_mem_bPlaces, h_mem, h_mem', h_neg, ℓ_eq] using h_ratio
-    exact P.d_pow_ne_neg_one n (by rw [h_one, neg_neg])
+    exact cmSign_ne_neg_of_eq_d h_mem h_mem' hℓ_q₁ ℓ_eq h_neg
 
 end BPlaceSpacing
 
@@ -400,44 +413,13 @@ lemma ribetCocycles.exists_graph_subrepresentation [Finite X] [IsNoetherianRing 
       (actionRep O (d → QuotSpan a) ρ))),
       Function.Injective (fun y : Y.toSubmodule ↦ y.val.fst) ∧
       ∀ (g : G) (v : X → Matrix σ σ O), ((fun x : X ↦ u x g - 1) + a ^ k • v, c g) ∈ Y := by
-  -- `Y` is the graph of the map that sends `u g - 1` to `c g`, extended by zero to `a ^ (k + 1)`
-  -- times everything. By Artin–Rees, for a suitable `k` the span of the `u g - 1` meets these
-  -- multiples inside `a` times the span, where the map vanishes as `a` kills its values.
-  let L : (G →₀ O) →ₗ[O] X → Matrix σ σ O := linearCombination O fun g x ↦ u x g - 1
-  let C : (G →₀ O) →ₗ[O] d → QuotSpan a := linearCombination O c
-  obtain ⟨h_coc, h_ker : ∀ θ : G →₀ O, L θ = 0 → C θ = 0⟩ := mem_ribetCocycles.1 hc
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, ∀ n ≥ k, a ^ n • (⊤ : Submodule O (X → Matrix σ σ O)) ⊓ L.range =
-      a ^ (n - k) • (a ^ k • ⊤ ⊓ L.range) := by
-    simpa only [span_singleton_pow, ideal_span_singleton_smul] using
-      (span {a}).exists_pow_inf_eq_pow_smul L.range
-  -- `N (θ, v) = (L θ + a ^ (k + 1) • v, C θ)`, and `Y` is its range
-  let N : (G →₀ O) × (X → Matrix σ σ O) →ₗ[O] (X → Matrix σ σ O) × (d → QuotSpan a) :=
-    (L.prod C).coprod (a ^ (k + 1) • inl O (X → Matrix σ σ O) (d → QuotSpan a))
-  -- the action of `g` on the target of `N` is induced by a linear map `shift g` of the source
-  let shift (g : G) : End O ((G →₀ O) × (X → Matrix σ σ O)) :=
-    prodMap (lsum O fun h ↦ lsingle (g * h) - lsingle g) (mulLeft O fun x ↦ u x g)
-  have h_shift (g : G) :
-      ((actionRep O (X → Matrix σ σ O) (MonoidHom.pi u)).prod (actionRep O (d → QuotSpan a) ρ)) g
-        ∘ₗ N = N ∘ₗ shift g := by
-    -- both components are checked on the generators, by the cocycle rule and `mul_sub`
-    ext <;> simp [N, L, C, shift, h_coc, mul_sub]
-  refine ⟨k + 1, ⟨N.range, ?_⟩, ?_, fun g v ↦ ?_⟩
-  · rintro g _ ⟨z, rfl⟩
-    exact ⟨shift g z, (LinearMap.congr_fun (h_shift g) z).symm⟩
-  · -- a point `N (θ, v)` of `Y` with first component zero is zero
-    refine (injective_iff_map_eq_zero
-      (domRestrict (fst O (X → Matrix σ σ O) (d → QuotSpan a)) N.range)).2 ?_
-    rintro ⟨_, ⟨θ, v⟩, rfl⟩ (h_fst : (N (θ, v)).fst = 0)
-    have hv : L θ = a ^ (k + 1) • -v := by simpa [N, add_eq_zero_iff_eq_neg] using h_fst
-    -- by `hk`, `L θ = L (a • η)` for some `η`; so `C θ = a • C η = 0`
-    have h_mem : L θ ∈ a ^ (k + 1) • (⊤ : Submodule O (X → Matrix σ σ O)) ⊓ L.range :=
-      ⟨⟨-v, Submodule.mem_top, hv.symm⟩, L.mem_range_self θ⟩
-    rw [hk (k + 1) k.le_succ] at h_mem
-    obtain ⟨w, ⟨-, η, hw : L η = w⟩, hη : a ^ (k + 1 - k) • w = L θ⟩ := h_mem
-    have h_aη : a • C η = 0 := funext fun i : d ↦ smul_quot_eq_zero_of_dvd dvd_rfl (C η i)
-    have h_snd : C θ = 0 := by simpa [h_aη] using h_ker (a • η - θ) (by simp [← hη, hw])
-    exact Subtype.ext (Prod.ext h_fst (by simpa [N] using h_snd))
-  · exact ⟨(.single g 1, v), by simp [N, L, C]⟩
+  obtain ⟨h_coc, h_rel⟩ := mem_ribetCocycles.1 hc
+  obtain ⟨k, Y, h_stable, h_inj, h_mem⟩ :=
+    TauCeti.exists_submodule_injOn_fst_of_mem_ribetCocycles_matrix (u := fun x g ↦ u x g)
+      (fun x g h ↦ (u x).map_mul g h) (ρ := fun g ↦ ρ g) (T := ∅)
+      (TauCeti.mem_ribetCocycles_iff.2 ⟨h_coc, by simp, h_rel⟩)
+  exact ⟨k, ⟨Y, fun g y hy ↦ by simpa [Pi.mul_def] using h_stable g y hy⟩,
+    fun y₁ y₂ h ↦ Subtype.ext (h_inj y₁.2 y₂.2 h), h_mem⟩
 
 end Cocycles
 

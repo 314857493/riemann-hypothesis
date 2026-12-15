@@ -7,6 +7,7 @@ import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.Analysis.HeisenbergModel.Fock.ComplexLinearPart
 import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.RingTheory.MvPolynomial.PoincareLemma
 public import Lib.Weil.Fock.PolynomialVectors
 public import Lib.DiscreteSeries.Theta.FockDualPair
@@ -65,6 +66,11 @@ the coefficients between harmonic polynomials. Source: M. G. Davidson, The harmo
 of U(p,q) and its connection with the generalized unit disk, Pacific J. Math. 129 (1987), §1 and
 Prop. 2.2; G. B. Folland, Harmonic Analysis in Phase Space (1989), ch. 1, 4; H. Reiter, Metaplectic
 Groups and Segal Algebras, LNM 1382 (1989).
+
+## References
+
+* [Davidson, *The harmonic representation of U(p,q) and its connection with the generalized unit
+  disk* (Theorem 1.12, p. 40)][davidson1987]
 -/
 
 @[expose] public section
@@ -119,6 +125,28 @@ lemma isUnit_complexLinearPart : IsUnit (complexLinearPart u) := by
 noncomputable instance : Invertible (complexLinearPart u) := (isUnit_complexLinearPart u).invertible
 
 omit [DecidableEq ι] in
+/-- Degree-`n` homogeneous component step of `harmonic_induction`: by induction on `n` and Euler's
+identity, every homogeneous component of a polynomial `P` annihilated by `∂_i ∂_j` for `r i j`
+lies in `S`. -/
+private lemma homogeneousComponent_mem_of_harmonic {K : Type*} [Field K] [CharZero K] {r : Rel ι ι}
+    (S : Submodule K (MvPolynomial ι K)) (h_one : 1 ∈ S)
+    (h_mul : ∀ j : ι, ∀ P ∈ S, (∀ i : ι, r i j → pderiv i P = 0) → X j * P ∈ S)
+    (n : ℕ) (P : MvPolynomial ι K) (hP : ∀ i j : ι, r i j → pderiv i (pderiv j P) = 0) :
+    homogeneousComponent n P ∈ S := by
+  induction n generalizing P with
+  | zero => simpa [C_eq_smul_one] using S.smul_mem _ h_one
+  | succ n ih =>
+    have h_euler : ((n + 1 : ℕ) : K) • homogeneousComponent (n + 1) P =
+        ∑ j : ι, X j * homogeneousComponent n (pderiv j P) := by
+      simp [homogeneousComponent_pderiv, (homogeneousComponent_mem (n + 1) P).sum_X_mul_pderiv,
+        ← Nat.cast_smul_eq_nsmul K]
+    rw [← S.smul_mem_iff (NeZero.natCast_ne (n + 1) K), h_euler]
+    have h_deriv (j i k : ι) (hik : r i k) : pderiv i (pderiv k (pderiv j P)) = 0 := by
+      rw [pderiv_comm k j, pderiv_comm i j, hP i k hik, map_zero]
+    refine sum_mem fun j _ ↦ h_mul j _ (ih _ (h_deriv j)) fun i hij ↦ ?_
+    cases n <;> simp [← homogeneousComponent_pderiv, hP i j hij]
+
+omit [DecidableEq ι] in
 /-- Induction for polynomials P over a field K of characteristic zero with ∂_i∂_j P = 0 whenever
 r(i, j). A subspace S contains all of them if it contains 1 and contains X_j P whenever P ∈ S and
 ∂_i P = 0 for all i with r(i, j). -/
@@ -126,23 +154,9 @@ lemma harmonic_induction {K : Type*} [Field K] [CharZero K] {r : Rel ι ι}
     (S : Submodule K (MvPolynomial ι K)) (h_one : 1 ∈ S)
     (h_mul : ∀ j : ι, ∀ P ∈ S, (∀ i : ι, r i j → pderiv i P = 0) → X j * P ∈ S)
     (P : MvPolynomial ι K) (hP : ∀ i j : ι, r i j → pderiv i (pderiv j P) = 0) : P ∈ S := by
-  -- It suffices to treat the homogeneous components, by induction on the degree. Euler's identity
-  -- writes the component of degree `n + 1` through those of degree `n` of the derivatives.
-  have h_comp (n : ℕ) : homogeneousComponent n P ∈ S := by
-    induction n generalizing P with
-    | zero => simpa [C_eq_smul_one] using S.smul_mem _ h_one
-    | succ n ih =>
-      have h_euler : ((n + 1 : ℕ) : K) • homogeneousComponent (n + 1) P =
-          ∑ j : ι, X j * homogeneousComponent n (pderiv j P) := by
-        simp [homogeneousComponent_pderiv, (homogeneousComponent_mem (n + 1) P).sum_X_mul_pderiv,
-          ← Nat.cast_smul_eq_nsmul K]
-      rw [← S.smul_mem_iff (NeZero.natCast_ne (n + 1) K), h_euler]
-      have h_deriv (j i k : ι) (hik : r i k) : pderiv i (pderiv k (pderiv j P)) = 0 := by
-        rw [pderiv_comm k j, pderiv_comm i j, hP i k hik, map_zero]
-      refine sum_mem fun j _ ↦ h_mul j _ (ih _ (h_deriv j)) fun i hij ↦ ?_
-      cases n <;> simp [← homogeneousComponent_pderiv, hP i j hij]
+  -- It suffices to treat the homogeneous components, by induction on the degree.
   rw [← P.sum_homogeneousComponent]
-  exact sum_mem fun n _ ↦ h_comp n
+  exact sum_mem fun n _ ↦ homogeneousComponent_mem_of_harmonic S h_one h_mul n P hP
 
 variable {κ : Sort*} {d : ι → κ} (hd : ∀ i j : ι, d i ≠ d j → (u : Matrix ι ι ℂ) i j = 0)
 include hd
@@ -192,28 +206,26 @@ lemma fockMatrixCoeff_X_mul (P : MvPolynomial ι ℂ) {Q : MvPolynomial ι ℂ} 
       ∑ i : ι, (complexLinearPart u)ᴴ⁻¹ j i * fockMatrixCoeff u Q (pderiv i P) := by
   -- Solve the equations `fockMatrixCoeff_pderiv` for the indices with the label and sign of `j`.
   let w (k : ι) : ℂ := fockMatrixCoeff u (X k * Q) P
-  let b (i : ι) : Prop := d i = d j ∧ ε i = ε j
-  have h_row (i : ι) (hi : b i) :
+  let s : Set ι := {k | d k = d j ∧ ε k = ε j}
+  have h_row (i : ι) (hi : i ∈ s) :
       ((complexLinearPart u)ᴴ *ᵥ w) i = fockMatrixCoeff u Q (pderiv i P) := by
     obtain ⟨hi_label, hi_sign⟩ := hi
     rw [fockMatrixCoeff_pderiv u hd P fun k hk_label hk_sign ↦
       hQ k (hk_label.trans hi_label) (hk_sign.trans_eq hi_sign)]
     simp [mulVec, dotProduct, w]
-  -- The indices that are not in `b` do not enter row `j` of the inverse: `(complexLinearPart u)ᴴ`
-  -- is block triangular for `b`, with the order `False < True` on propositions.
-  let := Prop.linearOrder
-  have h_block : (complexLinearPart u)ᴴ.BlockTriangular b := fun i k hik ↦ by
-    obtain ⟨⟨hi_label, hi_sign⟩, hk⟩ : b i ∧ ¬b k := by simpa [lt_iff_le_not_ge] using hik.not_ge
-    by_cases h_label : d k = d i
-    · have h_sign : ε k ≠ ε i := fun h_eq ↦ hk ⟨h_label.trans hi_label, h_eq.trans hi_sign⟩
-      simp [complexLinearPart_apply, h_sign]
-    · simp [complexLinearPart_apply, hd k i h_label]
-  have h_zero (i : ι) (hi : ¬b i) : (complexLinearPart u)ᴴ⁻¹ j i = 0 :=
-    blockTriangular_inv_of_blockTriangular h_block (by simp [b, lt_iff_le_not_ge, hi])
+  -- `(complexLinearPart u)ᴴ` has no entries from columns outside `s` to rows in `s`, so
+  -- neither does its inverse.
+  have h_zero (i : ι) (hi : i ∉ s) : (complexLinearPart u)ᴴ⁻¹ j i = 0 :=
+    (complexLinearPart u)ᴴ.inv_apply_eq_zero_of_notMem_of_mem (s := sᶜ) (fun k l hk hl ↦ by
+      obtain ⟨hk_label, hk_sign⟩ : d k = d j ∧ ε k = ε j := by simpa [s] using hk
+      by_cases h_label : d l = d k
+      · have h_sign : ε l ≠ ε k := fun h ↦ hl ⟨h_label.trans hk_label, h.trans hk_sign⟩
+        simp [complexLinearPart_apply, h_sign]
+      · simp [complexLinearPart_apply, hd l k h_label]) (by simp [s]) hi
   calc w j = ((complexLinearPart u)ᴴ⁻¹ *ᵥ (complexLinearPart u)ᴴ *ᵥ w) j := by simp
     _ = ∑ i : ι, (complexLinearPart u)ᴴ⁻¹ j i * fockMatrixCoeff u Q (pderiv i P) := by
       refine sum_congr rfl fun i _ ↦ ?_
-      by_cases hi : b i <;> simp [h_row, h_zero, hi]
+      by_cases hi : i ∈ s <;> simp [h_row, h_zero, hi]
 
 /-- Let u in U(ε) be block diagonal for the labels d, and let P be killed by ∂_i∂_j whenever
 d_i = d_j and ε_i ≠ ε_j. Then ⟨v_1, ω₀(u) v_P⟩ = (det z)⁻¹ ⟨v_1, v_P⟩. Here ω₀ is the Weil
@@ -255,7 +267,10 @@ Then ⟨v_Q, ω₀(u) v_P⟩ = (det z)⁻¹ ⟨v_Q′, v_P⟩. Here v_P = `polyV
 z is the block of u on the coordinates with εᵢ = −1 (its determinant is the `principalMinor`), and
 Q′ = `linSubst A Q` is Q after the substitution X_j ↦ Σ_i A_ij X_i, with A = C⁻¹ for
 C = `New.Fock.complexLinearPart` u = P₊uP₊ + P₋ūP₋ (P₊, P₋ the projections on the positive and
-negative coordinates, ū the entrywise conjugate). -/
+negative coordinates, ū the entrywise conjugate).
+
+This is a special case of [Davidson, *The harmonic representation of U(p,q) and its connection
+with the generalized unit disk* (Proposition 2.2, p. 41)][davidson1987]. -/
 lemma fockMatrixCoeff_eq_fockInner (Q : MvPolynomial ι ℂ)
     (hQ : ∀ i j : ι, d i = d j → ε i ≠ ε j → pderiv i (pderiv j Q) = 0)
     (P : MvPolynomial ι ℂ) (hP : ∀ i j : ι, d i = d j → ε i ≠ ε j → pderiv i (pderiv j P) = 0) :

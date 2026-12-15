@@ -6,6 +6,7 @@ import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
 import Mathlib.Topology.UniformSpace.Uniformizable
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
+import TauCeti.Analysis.Matrix.Exponential.ContDiff
 public import New.Determinant.Exchange.LargeTriple
 import Lib.Adelic.Unitary.RationalPoints
 import Lib.General.Analysis.MeanValueAndTaylor
@@ -73,10 +74,6 @@ private lemma contDiff_mat_det {X k : Type*} {N : ℕ∞ω} [NormedAddCommGroup 
     ContDiff ℝ N fun x ↦ (f x).det :=
   ContDiff.matrix_det fun i j ↦ contDiff_pi.1 (contDiff_pi.1 hf i) j
 
-private lemma pi_mul_inv_apply {ι G : Type*} [Group G] (a b : ι → G) (w : ι) :
-    (a * b)⁻¹ w = b⁻¹ w * a⁻¹ w := by
-  rw [_root_.mul_inv_rev, Pi.mul_apply]
-
 variable {E n a b m : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
   [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b] [Fintype m] [DecidableEq m]
   {s : n → ℤˣ} {r : m → ℤˣ} {X : Space E m r} {W₁ : Space E n s}
@@ -84,6 +81,73 @@ variable {E n a b m : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
 section
 
 variable [WeilData E]
+
+/-- A slice of `D.homSource V'` evaluated in the coordinates pulled back by the adapted change of
+frame `adaptedHomBasis b V'`. -/
+private noncomputable abbrev adaptedSliceTerm (D : X.Splitting W₁ b) {t' : a → ℤˣ}
+    (V' : Space E a t') (x : a × b → 𝔸 E) : 𝒮 (X.hom V') → 𝒮 (W₁.hom V') :=
+  (D.homSource V').slice (((adaptedHomBasis b V')⁻¹ : GL (a × b) (𝔸 E)).valᴴ *ᵥ x)
+
+/-- Integrating the adapted mixed-model slice of `(X.hom V').integrated Λ f` against
+`vacuumMeasure` equals integrating `(W₁.hom V').integrated v` applied to the adapted slice of
+`(X.hom V').projReal f`. In real and finite coordinates both integrands factor as a function of the
+real variable times the same function of the finite variable, so Fubini splits off the real
+integrals, which agree once the mixed-model slices of `Λ` scale `v` by `τ x • κ` with the same real
+integral as the vacuum slice. -/
+private lemma integral_adaptedSliceTerm_integrated_eq_of_slice_eq (D : X.Splitting W₁ b)
+    [IsBaseAdapted D] {t' : a → ℤˣ} (V' : Space E a t')
+    {τ : (InfinitePlace E × a × b → ℂ) → ℝ} {κ : ℂ}
+    {v : fockSpace (realSigns E (homSigns s t'))} {Λ : fockSpace (realSigns E (homSigns r t'))}
+    (hκ : ∫ x, (isAdapted_homSource D V').mixedModel.slice x Fock.vacVector 0
+        ∂normalizedVolume _ = (∫ x, τ x ∂normalizedVolume _ : ℝ) * κ)
+    (hslice : ∀ x : InfinitePlace E × a × b → ℂ,
+      (isAdapted_homSource D V').mixedModel.slice x Λ = (τ x • κ) • realWeil 1 v)
+    (f : 𝒮 (X.hom V')) :
+    ∫ x, adaptedSliceTerm D V' x ((X.hom V').integrated Λ f) ∂vacuumMeasure =
+      ∫ x, (W₁.hom V').integrated v (adaptedSliceTerm D V' x ((X.hom V').projReal f))
+        ∂vacuumMeasure := by
+  set 𝓜 := (isAdapted_homSource D V').mixedModel
+  let g : GL (a × b) (𝔸 E) := adaptedHomBasis b V'
+  -- In real and finite coordinates, both integrands are a function of the real variable times the
+  -- same function `ψ` of the finite one.
+  have term_eq (Φ : PairFock E r t') (x : a × b → 𝔸 E) :
+      adaptedSliceTerm D V' x ((X.hom V').integrated Φ f) =
+        (W₁.hom V').integrated (𝓜.slice (realCoord x) Φ) ((D.homSource V').slice
+          (g⁻¹.valᴴ *ᵥ fun i ↦ (0, (x i).2)) ((X.hom V').projReal f)) :=
+    slice_integrated (isAdapted_homSource D V') x Φ f
+  let ψ (x : a × b → 𝔸f E) : 𝒮 (W₁.hom V') :=
+    (W₁.hom V').integrated v ((D.homSource V').slice
+      (g.val⁻¹ᴴ *ᵥ fun i ↦ (0, (WeilData.scaleIdele E).val.2 * x i)) ((X.hom V').projReal f))
+  let μ := (normalizedVolume (InfinitePlace E × a × b)).prod (latticeMeasure E (a × b))
+  -- Split off the real integrals (Fubini) and compare them by `hκ`.
+  have h : ∫ x, ((τ x.1 : ℂ) * κ) • ψ x.2 ∂μ = ∫ x, 𝓜.slice x.1 Fock.vacVector 0 • ψ x.2 ∂μ := by
+    rw [integral_prod_smul (fun x ↦ (τ x : ℂ) * κ) ψ, integral_mul_const, integral_complex_ofReal,
+      integral_prod_smul (fun x ↦ 𝓜.slice x Fock.vacVector 0) ψ, hκ]
+  -- Here `projReal` is `integrated` at the vacuum, so `term_eq` applies to both sides.
+  simp only [term_eq]
+  -- Insert the slice of `Λ` and split the adelic variable into real and finite parts.
+  have h_real (y : (InfinitePlace E × a × b → ℂ) × (a × b → 𝔸f E)) :
+      realCoord ((adelicSum E 1).equiv y) = y.1 := by
+    funext p
+    change ((WeilData.scaleIdele E).val.1 p.1 * y.1 p) / (WeilData.scaleIdele E).val.1 p.1 = y.1 p
+    exact mul_div_cancel_left₀ _ (Units.ne_zero _)
+  rw [(adelicSum E 1).integral_eq_integral_prod, (adelicSum E 1).integral_eq_integral_prod]
+  have h_lhs (y : (InfinitePlace E × a × b → ℂ) × (a × b → 𝔸f E)) :
+      (W₁.hom V').integrated (𝓜.slice (realCoord ((adelicSum E 1).equiv y)) Λ)
+        ((D.homSource V').slice (g⁻¹.valᴴ *ᵥ fun i ↦ (0, ((adelicSum E 1).equiv y i).2))
+          ((X.hom V').projReal f)) = ((τ y.1 : ℂ) * κ) • ψ y.2 := by
+    rw [h_real, hslice, map_one, one_apply_eq_self, map_smul, _root_.smul_apply, real_smul,
+      coe_units_inv]
+    rfl
+  have h_rhs (y : (InfinitePlace E × a × b → ℂ) × (a × b → 𝔸f E)) :
+      (W₁.hom V').integrated v ((W₁.hom V').integrated
+        (𝓜.slice (realCoord ((adelicSum E 1).equiv y)) Fock.vacVector)
+        ((D.homSource V').slice (g⁻¹.valᴴ *ᵥ fun i ↦ (0, ((adelicSum E 1).equiv y i).2))
+          ((X.hom V').projReal f))) = 𝓜.slice y.1 Fock.vacVector 0 • ψ y.2 := by
+    rw [h_real]
+    simp [ψ, g, adelicSum]
+  simp only [h_lhs, h_rhs]
+  exact h
 
 /-- For a CM field `E` with Weil data, finite index types `a`, `b`, `m`, `n`, Hermitian spaces
 `X : Space E m r`, `W₁ : Space E n s`, and `V' : Space E a t'` with sign vectors `r`, `s`, and
@@ -103,7 +167,6 @@ private lemma realSlice_symm_zero_eq_of_slice_eq (D : X.Splitting W₁ b) [IsBas
     realSlice D.symm V' 0 Λ = v := by
   -- The slice at `0` for `D.symm` is the integral of all slices, so the section `τ κ • v` gives
   -- `v`. It is enough to compare the two vectors after tensoring with zero terms.
-  set 𝓜 := (isAdapted_homSource D V').mixedModel
   refine eq_of_integrated_zeroTerm_eq (isAdapted_homSource D.symm V') fun f ↦ ?_
   -- Both sides are integrals of slices for `volume`, which is a multiple of the Haar measure
   -- `vacuumMeasure` moved by `star g`, for the change of frame `g`.
@@ -113,63 +176,17 @@ private lemma realSlice_symm_zero_eq_of_slice_eq (D : X.Splitting W₁ b) [IsBas
   let ν : Measure (a × b → 𝔸 E) :=
     (DomMulAct.mk (star g) : (GL (a × b) (𝔸 E))ᵈᵐᵃ) • (vacuumMeasure : Measure (a × b → 𝔸 E))
   obtain ⟨c, hc⟩ : ∃ c : NNReal, volume = c • ν := ⟨_, isAddLeftInvariant_eq_smul volume ν⟩
-  let term (x : a × b → 𝔸 E) : 𝒮 (X.hom V') → 𝒮 (W₁.hom V') :=
-    (D.homSource V').slice ((g⁻¹ : GL (a × b) (𝔸 E)).valᴴ *ᵥ x)
-  suffices h : ∫ x, term x ((X.hom V').integrated Λ f) ∂vacuumMeasure =
-      ∫ x, (W₁.hom V').integrated v (term x ((X.hom V').projReal f)) ∂vacuumMeasure by
-    calc _ = (D.symm.homSource V').zeroTerm ((X.hom V').integrated Λ f) :=
-        (zeroTerm_integrated (isAdapted_homSource D.symm V') Λ f).symm
-      _ = ∫ x, (D.homSource V').slice x ((X.hom V').integrated Λ f) :=
-        symm_homSource_zeroTerm_eq_integral D V' _
-      _ = ∫ x,
-          (W₁.hom V').integrated v ((D.homSource V').slice x ((X.hom V').projReal f)) := by
-        simpa [hc, ν, integral_domSMul, star, -coe_units_inv] using congrArg (c • ·) h
-      _ = (W₁.hom V').integrated v ((D.symm.homSource V').zeroTerm ((X.hom V').projReal f)) := by
-        rw [symm_homSource_zeroTerm_eq_integral,
-          ← (integrated _ v).integral_comp_comm (by fun_prop)]
-  -- In real and finite coordinates, both integrands are a function of the real variable times the
-  -- same function `ψ` of the finite one.
-  have term_eq (Φ : PairFock E r t') (x : a × b → 𝔸 E) : term x ((X.hom V').integrated Φ f) =
-      (W₁.hom V').integrated (𝓜.slice (realCoord x) Φ) ((D.homSource V').slice
-        (g⁻¹.valᴴ *ᵥ fun i ↦ (0, (x i).2)) ((X.hom V').projReal f)) :=
-    slice_integrated (isAdapted_homSource D V') x Φ f
-  let ψ (x : a × b → 𝔸f E) : 𝒮 (W₁.hom V') :=
-    (W₁.hom V').integrated v ((D.homSource V').slice
-      (g.val⁻¹ᴴ *ᵥ fun i ↦ (0, (WeilData.scaleIdele E).val.2 * x i)) ((X.hom V').projReal f))
-  let μ := (normalizedVolume (InfinitePlace E × a × b)).prod (latticeMeasure E (a × b))
-  -- Split off the real integrals (Fubini) and compare them by `hκ`.
-  have h : ∫ x, ((τ x.1 : ℂ) * κ) • ψ x.2 ∂μ = ∫ x, 𝓜.slice x.1 Fock.vacVector 0 • ψ x.2 ∂μ := by
-    rw [integral_prod_smul (fun x ↦ (τ x : ℂ) * κ) ψ, integral_mul_const, integral_complex_ofReal,
-      integral_prod_smul (fun x ↦ 𝓜.slice x Fock.vacVector 0) ψ, hκ]
-  -- Here `projReal` is `integrated` at the vacuum, so `term_eq` applies to both sides.
-  simp only [term_eq]
-  -- Insert the slice of `Λ` and split the adelic variable into real and finite parts.
-  have h_real (y : (InfinitePlace E × a × b → ℂ) × (a × b → 𝔸f E)) :
-      realCoord ((adelicSum E 1).equiv y) = y.1 := by
-    funext p
-    change ((WeilData.scaleIdele E).val.1 p.1 * y.1 p) / (WeilData.scaleIdele E).val.1 p.1 = y.1 p
-    have hne : (WeilData.scaleIdele E).val.1 p.1 ≠ 0 := fun h0 ↦ by
-      have h1 := congrFun (congrArg Prod.fst (WeilData.scaleIdele E).mul_inv) p.1
-      simp only [Prod.fst_mul, Pi.mul_apply, h0, zero_mul, Prod.fst_one, Pi.one_apply,
-        zero_ne_one] at h1
-    exact mul_div_cancel_left₀ _ hne
-  rw [(adelicSum E 1).integral_eq_integral_prod, (adelicSum E 1).integral_eq_integral_prod]
-  have h_lhs (y : (InfinitePlace E × a × b → ℂ) × (a × b → 𝔸f E)) :
-      (W₁.hom V').integrated (𝓜.slice (realCoord ((adelicSum E 1).equiv y)) Λ)
-        ((D.homSource V').slice (g⁻¹.valᴴ *ᵥ fun i ↦ (0, ((adelicSum E 1).equiv y i).2))
-          ((X.hom V').projReal f)) = ((τ y.1 : ℂ) * κ) • ψ y.2 := by
-    rw [h_real, hslice, map_one, one_apply_eq_self, map_smul, _root_.smul_apply, real_smul,
-      coe_units_inv]
-    rfl
-  have h_rhs (y : (InfinitePlace E × a × b → ℂ) × (a × b → 𝔸f E)) :
-      (W₁.hom V').integrated v ((W₁.hom V').integrated
-        (𝓜.slice (realCoord ((adelicSum E 1).equiv y)) Fock.vacVector)
-        ((D.homSource V').slice (g⁻¹.valᴴ *ᵥ fun i ↦ (0, ((adelicSum E 1).equiv y i).2))
-          ((X.hom V').projReal f))) = 𝓜.slice y.1 Fock.vacVector 0 • ψ y.2 := by
-    rw [h_real]
-    simp [ψ, g, adelicSum]
-  simp only [h_lhs, h_rhs]
-  exact h
+  calc _ = (D.symm.homSource V').zeroTerm ((X.hom V').integrated Λ f) :=
+      (zeroTerm_integrated (isAdapted_homSource D.symm V') Λ f).symm
+    _ = ∫ x, (D.homSource V').slice x ((X.hom V').integrated Λ f) :=
+      symm_homSource_zeroTerm_eq_integral D V' _
+    _ = ∫ x,
+        (W₁.hom V').integrated v ((D.homSource V').slice x ((X.hom V').projReal f)) := by
+      simpa [hc, ν, integral_domSMul, star, -coe_units_inv, g, adaptedSliceTerm] using
+        congrArg (c • ·) (integral_adaptedSliceTerm_integrated_eq_of_slice_eq D V' hκ hslice f)
+    _ = (W₁.hom V').integrated v ((D.symm.homSource V').zeroTerm ((X.hom V').projReal f)) := by
+      rw [symm_homSource_zeroTerm_eq_integral,
+        ← (integrated _ v).integral_comp_comm (by fun_prop)]
 
 /-- Let `τ ≥ 0` be smooth, compactly supported and nonzero at some `y`, and let `v` be a Schwartz
 vector for `(W₁, V')`. Then there are a complex number `κ` and a Schwartz vector `Λ` for `(X, V')`
@@ -232,7 +249,7 @@ private lemma exists_contDiff_exp_mul_sub_eq {L : Matrix m m ℂ → Matrix m m 
         MulOpposite.op_one]
       exact sub_add_cancel _ L'
   have hT : ContDiffAt ℝ ω T 1 :=
-    (contDiff_mat_mul (contDiff_matrix_exp.comp hL_smooth)
+    (contDiff_mat_mul (TauCeti.contDiff_matrix_exp.comp hL_smooth)
       (contDiff_id.sub hL_smooth)).contDiffAt
   obtain ⟨A, hA, h_eq⟩ := exists_contDiff_eventuallyEq
     (hT.to_localInverse hT' (WithTop.coe_ne_top (a := (0 : ℕ∞))).symm)
@@ -280,7 +297,7 @@ theorem exists_contDiff_witt {J : Matrix m m ℂ} (hJ : Jᴴ = J) {x : Matrix m 
   have hz : Tendsto z (nhds x) (nhds 1) :=
     hz_smooth.continuous.tendsto' _ _ (by simp only [z, sub_self, Matrix.zero_mul, sub_zero])
   refine ⟨fun y ↦ expU ⟨L (A (z y)), hL _⟩,
-    ((contDiff_matrix_exp.comp (hL_smooth.of_le le_top)).comp hA).comp hz_smooth,
+    ((TauCeti.contDiff_matrix_exp.comp (hL_smooth.of_le le_top)).comp hA).comp hz_smooth,
     (hz.eventually hTA).mono fun y hy ↦ ⟨w * (A (z y))ᴴ * J * x, ?_⟩⟩
   calc NormedSpace.exp (L (A (z y))) * x * (w * (A (z y))ᴴ * J * x)
     _ = NormedSpace.exp (L (A (z y))) * (A (z y) - L (A (z y))) * x := by
@@ -569,6 +586,50 @@ private lemma contDiff_pairHomInf_one_left {Y a : Type} [NormedAddCommGroup Y] [
   · exact contDiff_const
   · exact contDiff_const
 
+/-- The scalar multiplier of `exchangeSection σ k j M κ v v₁ y x`, combining the bump factor and
+the determinant character factor of `realPairWeil` on `(1, k ∘ y)`. -/
+private noncomputable abbrev exchangeSectionScalar {t' : b → ℤˣ}
+    (σ : (InfinitePlace E → Matrix (b ⊕ n) b ℂ) → ℝ)
+    (k : Matrix (b ⊕ n) b ℂ → U (signMatrix (t' ⊕ᵥ s) : Matrix (b ⊕ n) (b ⊕ n) ℂ))
+    (j : ℕ) (M : InfinitePlace E → ℕ) (κ : ℂ)
+    (y x : InfinitePlace E → Matrix (b ⊕ n) b ℂ) : ℂ :=
+  (σ y * σ (unitaryMovedFrame k y x)) •
+    ((∏ p, star (unitaryMovedFrame k y x p).toRows₁.det ^ (M p * 2)) * κ *
+      ((∏ p, (k (y p) : Matrix (b ⊕ n) (b ⊕ n) ℂ).det ^ j) *
+        ∏ p, star (k (y p) : Matrix (b ⊕ n) (b ⊕ n) ℂ).det ^ M p))
+
+omit [WeilData E] in
+/-- Expanding `realPairWeil` expresses `exchangeSection σ k j M κ v v₁ y x` as
+`exchangeSectionScalar σ k j M κ y x` times `realWeil (pairHomInf (1, k ∘ y))` applied to the
+external product `realBoxProd` of `v` and `v₁`. -/
+private lemma exchangeSection_eq_smul_realWeil {t' : b → ℤˣ}
+    (σ : (InfinitePlace E → Matrix (b ⊕ n) b ℂ) → ℝ)
+    (k : Matrix (b ⊕ n) b ℂ → U (signMatrix (t' ⊕ᵥ s) : Matrix (b ⊕ n) (b ⊕ n) ℂ))
+    (j : ℕ) (M : InfinitePlace E → ℕ) (κ : ℂ) (v : PairFock E s t') (v₁ : PairFock E s s)
+    (y x : InfinitePlace E → Matrix (b ⊕ n) b ℂ) :
+    exchangeSection σ k j M κ v v₁ y x =
+      exchangeSectionScalar σ k j M κ y x • realWeil (pairHomInf (1, k ∘ y))
+        (realBoxProd (realSigns_comp_split (homSigns_sum_target signs_comp_refl)) v v₁) := by
+  have h_inv_det (p : InfinitePlace E) :
+      ((k (y p) : Matrix (b ⊕ n) (b ⊕ n) ℂ).det)⁻¹ =
+        star (k (y p) : Matrix (b ⊕ n) (b ⊕ n) ℂ).det :=
+    inv_eq_of_mul_eq_one_right <|
+      Unitary.mul_star_self_of_mem
+        (U.det (IsHermitianInvolution.det_ne_zero _).isUnit (k (y p))).prop
+  rw [exchangeSection, realPairWeil, MonoidHom.coe_mk, OneHom.coe_mk, _root_.smul_apply,
+    smul_smul]
+  congr 1
+  dsimp only [exchangeSectionScalar]
+  rw [smul_mul_assoc]
+  congr 1
+  congr 1
+  · simp only [det_conjTranspose]
+  · rw [← prod_mul_distrib]
+    refine Finset.prod_congr rfl fun p _ ↦ ?_
+    rw [Pi.zero_apply, neg_zero, zpow_zero, mul_one, Function.comp_apply,
+      zpow_sub₀ (GeneralLinearGroup.det_ne_zero (k (y p)).val), div_eq_mul_inv,
+      zpow_natCast, zpow_natCast, ← inv_pow, h_inv_det p]
+
 /-- Let `σ` be smooth with compact support, `z` and `k` smooth maps on frames, and `v`, `v₁`
 Schwartz vectors (all moments finite) in the Fock spaces `PairFock` of `(W₁, V')` and `(W₁, W₁)`.
 Then some Schwartz vector `Φ` in the Fock space of `(X, V' ⊕ W₁)` has slice
@@ -591,36 +652,21 @@ lemma exists_isSchwartzVector_exchangeSection (D : X.Splitting W₁ b) [IsBaseAd
   replace hk : ContDiff ℝ ∞ S := hk
   let w (x : InfinitePlace E → Matrix (b ⊕ n) b ℂ) := unitaryMovedFrame k (z ∘ x) x
   -- The scalar of the section, times the determinant factor of `realPairWeil`.
-  let τ (x : InfinitePlace E → Matrix (b ⊕ n) b ℂ) : ℂ := (σ (z ∘ x) * σ (w x)) •
-    ((∏ p, star (w x p).toRows₁.det ^ (M p * 2)) * κ *
-      ((∏ p, (S (z (x p))).det ^ j) * ∏ p, star (S (z (x p))).det ^ M p))
+  let τ (x : InfinitePlace E → Matrix (b ⊕ n) b ℂ) : ℂ :=
+    exchangeSectionScalar σ k j M κ (z ∘ x) x
   have section_eq (x : InfinitePlace E → Matrix (b ⊕ n) b ℂ) :
       exchangeSection σ k j M κ v v₁ (z ∘ x) x = τ x • realWeil (pairHomInf (1, k ∘ z ∘ x))
-        (realBoxProd (realSigns_comp_split (homSigns_sum_target signs_comp_refl)) v v₁) := by
-    have h_inv_det (p : InfinitePlace E) : ((S (z (x p))).det)⁻¹ = star (S (z (x p))).det := by
-      exact inv_eq_of_mul_eq_one_right <|
-        Unitary.mul_star_self_of_mem
-          (U.det (IsHermitianInvolution.det_ne_zero _).isUnit (k (z (x p)))).prop
-    rw [exchangeSection, realPairWeil, MonoidHom.coe_mk, OneHom.coe_mk, _root_.smul_apply,
-      smul_smul]
-    congr 1
-    dsimp only [τ, w]
-    rw [smul_mul_assoc]
-    congr 1
-    congr 1
-    · simp only [det_conjTranspose]
-    · rw [← prod_mul_distrib]
-      refine Finset.prod_congr rfl fun p _ ↦ ?_
-      rw [Pi.zero_apply, neg_zero, zpow_zero, mul_one, Function.comp_apply, Function.comp_apply,
-        zpow_sub₀ (GeneralLinearGroup.det_ne_zero (k (z (x p))).val), div_eq_mul_inv,
-        zpow_natCast, zpow_natCast, ← inv_pow, h_inv_det p]
+        (realBoxProd (realSigns_comp_split (homSigns_sum_target signs_comp_refl)) v v₁) :=
+    exchangeSection_eq_smul_realWeil σ k j M κ v v₁ (z ∘ x) x
   -- `τ` is `σ * σ` times a polynomial in the entries of `x` and `k (z x)` and their conjugates.
   have τ_smooth : ContDiff ℝ ∞ (τ ∘ C) := by
-    have w_eq (x : InfinitePlace E → Matrix (b ⊕ n) b ℂ) : w x = fun p ↦
-        signMatrix (t' ⊕ᵥ s) * (S (z (x p)))ᴴ * signMatrix (t' ⊕ᵥ s) * x p :=
+    have w_eq (y x : InfinitePlace E → Matrix (b ⊕ n) b ℂ) :
+        unitaryMovedFrame k y x = fun p ↦
+          signMatrix (t' ⊕ᵥ s) * (S (y p))ᴴ * signMatrix (t' ⊕ᵥ s) * x p :=
       funext fun p ↦ congrArg (· * x p) (U.coe_inv IsHermitianInvolution.mul_self _)
-    simp only [τ, w_eq, comp_def, det_apply, Matrix.mul_assoc, toRows₁_apply, star_sum, star_smul,
-      star_prod, star_def]
+    have hS (y : Matrix (b ⊕ n) b ℂ) : (k y : Matrix (b ⊕ n) (b ⊕ n) ℂ) = S y := rfl
+    simp only [τ, exchangeSectionScalar, w_eq, hS, comp_def, det_apply, Matrix.mul_assoc,
+      toRows₁_apply, star_sum, star_smul, star_prod, star_def]
     fun_prop
   -- On the support, `x = k y * w x` with `y = z ∘ x` and `w x` in the support of `σ`.
   have τ_cpt : HasCompactSupport (τ ∘ C) := by
@@ -706,11 +752,9 @@ lemma exists_unitary_pair_of_frame {t' : b → ℤˣ}
   choose q hq using fun v ↦ exists_sum_one_eq_mul_mul_sum (hc v)
   refine ⟨u, q, fun v ↦ ⟨hc v, ?_⟩⟩
   let φ := U.sum (signMatrix_sum t' s)
-  have hhk : h v * k v = φ ((1, q v) * (u v, 1)⁻¹) := by
-    rw [φ.map_mul, φ.map_inv, hq, mul_inv_cancel_right]
-  rw [mul_assoc, hhk, ← φ.map_mul]
-  simp only [Prod.inv_mk, Prod.mk_mul_mk, one_mul, inv_one, mul_one, mul_inv_cancel,
-    inv_mul_cancel, Prod.mk_one_one, φ.map_one]
+  -- Multiply on the right by the first block to use the frame identity directly.
+  rw [mul_assoc, ← mul_left_inj (φ (u v, 1)), mul_assoc, ← hq, ← φ.map_mul, one_mul]
+  simp only [Prod.mk_mul_mk, mul_one, inv_mul_cancel]
 
 /-- Let `𝔠` be a tame character (`SplitTameChar`) of weight `μ ≥ 0` with automorphic character
 `ν = 𝔠.character` of the norm-one ideles, so that `ν` has weight `μ w` at each infinite place `w`,
@@ -776,23 +820,6 @@ lemma realPairWeil_exchangeSection {t' : b → ℤˣ} {σ : (InfinitePlace E →
     one_mul, hg hσ, Prod.mk_one_one, ρ.map_one, one_apply_eq_self]
   simp only [toRows₁_fromRows, det_conjTranspose]
 
-/-- For signs `t' ⊕ᵥ s` at the infinite place `w`, the adelic inverse of
-`(G.sum ((u,1),q,1)).1 * h` is `h⁻¹ w` times the inverse block matrix. -/
-private lemma atRealPlace_adeleMatrix_inv_sum_mul {t' : b → ℤˣ}
-    (u : GInf E t') (q : GInf E s) (h : GInf E (t' ⊕ᵥ s)) (w : InfinitePlace E) :
-    atRealPlace (G.adeleMatrix ((G.sum ((u, 1), q, 1)).1 * h, 1)⁻¹) w =
-      (↑(h⁻¹ w) : Matrix (b ⊕ n) (b ⊕ n) ℂ) *
-        fromBlocks (↑(u⁻¹ w) : Matrix b b ℂ) 0 0 (↑(q⁻¹ w) : Matrix n n ℂ) := by
-  have h_sum : (((G.sum ((u, 1), q, 1)).1)⁻¹ w : Matrix (b ⊕ n) (b ⊕ n) ℂ) =
-      fromBlocks (↑(u⁻¹ w) : Matrix b b ℂ) 0 0 (↑(q⁻¹ w) : Matrix n n ℂ) := by
-    change (↑((U.sum (signMatrix_sum t' s) (u w, q w))⁻¹) : Matrix (b ⊕ n) (b ⊕ n) ℂ) = _
-    rw [← (U.sum (signMatrix_sum t' s)).map_inv]
-    rfl
-  refine Matrix.ext fun i j ↦ ?_
-  rw [atRealPlace, Matrix.map_apply, G.adeleMatrix_fst, Prod.inv_mk]
-  dsimp only
-  rw [pi_mul_inv_apply, Subgroup.coe_mul, Units.val_mul, h_sum]
-
 /-- Let `h` be a point of `GInf E (t' ⊕ᵥ s)`, the unitary group for the signs `t' ⊕ᵥ s` at the
 infinite places. Let `u`, `q` be points of `GInf E t'` and `GInf E s`. All three are completed by
 `1` at the finite places to adelic points, and `G.sum` is the block sum of `u` and `q`. At each
@@ -803,22 +830,18 @@ lemma atRealPlace_inv_sum_mul_fromRows {t' : b → ℤˣ} (u : GInf E t') (q : G
     atRealPlace (G.adeleMatrix ((G.sum ((u, 1), q, 1)).1 * h, 1)⁻¹ * fromRows (m₂ := n) B 0) w =
       (↑(h⁻¹ w) : Matrix (b ⊕ n) (b ⊕ n) ℂ) * fromRows (1 : Matrix b b ℂ) (0 : Matrix n b ℂ) *
         ((↑(u⁻¹ w) : Matrix b b ℂ) * atRealPlace B w) := by
+  -- Apply the adelic block identity before evaluating at the infinite place.
+  have h_sum : ((G.sum ((u, 1), q, 1)).1 * h, 1) =
+      G.sum ((u, 1), q, 1) * (h, 1) := by
+    refine Prod.ext rfl ?_
+    rw [Prod.snd_mul, mul_one]
+    exact (U.sum (by simp)).map_one.symm
   let φ : 𝔸 E →+* ℂ := (Pi.evalRingHom _ w).comp (RingHom.fst _ _)
-  have h_mul : atRealPlace (G.adeleMatrix ((G.sum ((u, 1), q, 1)).1 * h, 1)⁻¹ *
-      fromRows (m₂ := n) B 0) w =
-      atRealPlace (G.adeleMatrix ((G.sum ((u, 1), q, 1)).1 * h, 1)⁻¹) w *
-        atRealPlace (fromRows (m₂ := n) B 0) w :=
-    Matrix.map_mul (f := φ)
-  have h_g := atRealPlace_adeleMatrix_inv_sum_mul u q h w
-  have h_rows : atRealPlace (fromRows (m₂ := n) B 0) w = fromRows (atRealPlace B w) 0 := by
-    refine Matrix.ext fun i j ↦ ?_
-    cases i <;> rfl
-  have h_from : fromRows ((↑(u⁻¹ w) : Matrix b b ℂ) * atRealPlace B w) (0 : Matrix n b ℂ) =
-      fromRows (1 : Matrix b b ℂ) 0 * ((↑(u⁻¹ w) : Matrix b b ℂ) * atRealPlace B w) := by
-    rw [fromRows_mul, Matrix.one_mul, Matrix.zero_mul]
-  rw [h_mul, h_g, h_rows, Matrix.mul_assoc]
-  simp only [fromBlocks_mul_fromRows, Matrix.mul_zero, Matrix.zero_mul, add_zero]
-  rw [h_from, ← Matrix.mul_assoc]
+  rw [h_sum, adeleMatrix_inv_sum_mul_mul_fromRows, Matrix.mul_assoc, fromRows_mul,
+    Matrix.one_mul, Matrix.zero_mul]
+  change Matrix.map _ φ = _
+  rw [Matrix.map_mul, fromRows_map, Matrix.map_zero _ (map_zero φ), Matrix.map_mul]
+  rfl
 
 /-- The Gram matrix of the frame `fromRows 1 0` of the first summand, for the form with signs
 `t' ⊕ᵥ s`, is the form with signs `t'`. -/

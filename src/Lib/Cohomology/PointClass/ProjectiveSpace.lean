@@ -380,19 +380,23 @@ lemma New.Variety.CutsOutLocus.exists_lift_near_prime {k A B σ : Type} [Field k
   · simpa only [θ, q, aevalTower_C, aeval_X, Function.comp_apply] using h_fac (.C (X j))
   · simpa only [surjInv_eq h_surj x, Function.comp_apply] using h_fac (surjInv h_surj x)
 
-/-- Suppose that some solution `v` of the homogeneous equations of `g` has `v i ≠ 0`. Then every
-solution `u` whose coordinate `u i` is a unit is a coordinate vector of a point of `Y`. -/
+/-- A solution of the homogeneous equations of `g` with a unit coordinate is a coordinate
+vector of a point of `Y`. -/
 lemma New.Variety.CutsOutLocus.exists_point_of_isUnit_coord {k ι F : Type} [Field k] [Field F]
     {R : CommRingCat} [Algebra R k] [Finite ι] [Algebra k F] {Y : Over (AlgebraicGeometry.Spec R)}
     {L : LineBundle Y.left ι} [Fact (L.IsProjEmbedding Y.hom)] {ξ : PointsIn Y (CommAlgCat.of k F)}
-    {g : ι → F} (hξ : IsCoordsWithUnit L ξ g) {A C : CommAlg k} {v : ι → A} {u : ι → C} {i : ι}
-    (hv : IsHomogeneousSolution k g v) (hi : v i ≠ 0) (hu : IsHomogeneousSolution k g u)
-    (h_unit : IsUnit (u i)) :
+    {g : ι → F} (hξ : IsCoordsWithUnit L ξ g) {C : CommAlg k} {u : ι → C} {i : ι}
+    (hu : IsHomogeneousSolution k g u) (h_unit : IsUnit (u i)) :
     ∃ y : PointsIn Y C, IsCoordsWithUnit L y u := by
-  -- the point is the image of the universal point of `IsCoordsWithUnit.exists_universal_chart`
-  obtain ⟨D, y, j, G, -, h_rep⟩ := hξ.exists_universal_chart hv hi
-  obtain ⟨φ, -, hφ⟩ := h_rep hu h_unit
-  exact ⟨y.map φ, hφ⟩
+  rcases subsingleton_or_nontrivial C with hC | hC
+  · -- Over the zero ring, transport the given point along the unique algebra map.
+    let f : CommAlgCat.of k F ⟶ C := ConcreteCategory.ofHom (Classical.arbitrary _)
+    have h_coords : (fun j ↦ f (g j)) = u := Subsingleton.elim _ _
+    exact ⟨ξ.map f, h_coords ▸ hξ.comp f⟩
+  · -- The unit coordinate is nonzero, so the solution itself selects the universal chart.
+    obtain ⟨D, y, j, G, -, h_rep⟩ := hξ.exists_universal_chart hu h_unit.ne_zero
+    obtain ⟨φ, -, hφ⟩ := h_rep hu h_unit
+    exact ⟨y.map φ, hφ⟩
 
 /-- The Galois cover of a Noether normalisation, as a functor on `k`-algebras. A point over `A` is
 a family `y` of points of `Y` indexed by `G` with a map `v : B → A` of `k`-algebras, such that
@@ -417,14 +421,14 @@ private def New.Variety.CutsOutLocus.galoisCover {k ι G : Type} [Field k] {R : 
 ideal of `A`, and let `v` from `B` to the residue field of `m` be the reduction of a map of sets
 `s : B → A`, with `v ∘ f ∘ X` the reduction of `w`. If the forms `Λ` take `c` to `f ∘ X`, then for
 some `i` the entry `(v ∘ c) i` is nonzero, and so `s (c i) ∉ m`. -/
-private lemma New.Variety.CutsOutLocus.exists_coord_ne_zero_and_notMem {k ι : Type} [Field k]
+private lemma New.Variety.CutsOutLocus.exists_coord_notMem {k ι : Type} [Field k]
     {d : ℕ} {Λ : Fin (d + 1) → ↥(homogeneousSubmodule ι k 1)} {B : CommAlg k}
     {f : MvPolynomial (Fin (d + 1)) k →ₐ[k] B} {c : ι → B} (hc : evalForms Λ c = f ∘ X)
     {A : CommAlg k} (m : Ideal A) [hm : m.IsPrime] {w : Fin (d + 1) → A}
     (hw : span (Set.range w) = ⊤) {s : B → A} {v : B →ₐ[k] m.ResidueField}
     (hv : v ∘ f ∘ X = algebraMap A m.ResidueField ∘ w)
     (hv_s : ∀ y : B, v y = algebraMap A m.ResidueField (s y)) :
-    ∃ i : ι, (v ∘ c) i ≠ 0 ∧ s (c i) ∉ m := by
+    ∃ i : ι, s (c i) ∉ m := by
   -- `v ∘ c` does not vanish: otherwise the forms `Λ` vanish there, so the entries of `w` lie
   -- in `m`.
   have h_ne : v ∘ c ≠ 0 := by
@@ -438,7 +442,7 @@ private lemma New.Variety.CutsOutLocus.exists_coord_ne_zero_and_notMem {k ι : T
       exact fun j ↦ algebraMap_residueField_eq_zero.mp (congrFun h_forms j)
     exact hm.ne_top (eq_top_mono h_le hw)
   obtain ⟨i, hi⟩ := ne_iff.mp h_ne
-  exact ⟨i, hi, fun h_mem ↦ hi ((hv_s _).trans (algebraMap_residueField_eq_zero.mpr h_mem))⟩
+  exact ⟨i, fun h_mem ↦ hi ((hv_s _).trans (algebraMap_residueField_eq_zero.mpr h_mem))⟩
 
 /-- Let `L` embed `Y` in projective space, and let `ξ` be an `F`-point of `Y` with coordinates `g`,
 some `g i` a unit. Take a prime `m` of a test ring `A`, i.e. `A` is reduced and absolutely
@@ -472,8 +476,8 @@ lemma New.Variety.CutsOutLocus.exists_cover_point_near_prime {k ι F G : Type} [
       (isUnit_iff_ne_zero.mpr (mt algebraMap_residueField_eq_zero.mp ha))
   -- In the residue field each `v ∘ b σ` has a nonzero entry, at an index `i σ`; the lift of that
   -- entry does not lie in `m`.
-  choose i hi h_notMem using fun σ : G ↦
-    exists_coord_ne_zero_and_notMem (hb_forms σ) m hw hv hv_s
+  choose i h_notMem using fun σ : G ↦
+    exists_coord_notMem (hb_forms σ) m hw hv hv_s
   refine ⟨a * ∏ σ : G, s (b σ (i σ)), m.primeCompl.mul_mem ha (prod_mem fun σ _ ↦ h_notMem σ),
     fun C ψ h_unit ↦ ?_⟩
   rw [map_mul, map_prod, IsUnit.mul_iff, IsUnit.prod_univ_iff] at h_unit
@@ -481,8 +485,7 @@ lemma New.Variety.CutsOutLocus.exists_cover_point_near_prime {k ι F G : Type} [
   obtain ⟨v', hv', hv'_s⟩ := h_lift C ψ.hom ha_unit
   have h_unit' (σ : G) : IsUnit (v' (b σ (i σ))) := (hv'_s _).symm ▸ h_unit_s σ
   have h_point (σ : G) : ∃ y : PointsIn Y C, IsCoordsWithUnit L y (v' ∘ b σ) :=
-    exists_point_of_isUnit_coord (A := .of k m.ResidueField) (v := v ∘ b σ) (u := v' ∘ b σ) hξ
-      ((hb_hom σ).map v) (hi σ) ((hb_hom σ).map v') (h_unit' σ)
+    exists_point_of_isUnit_coord hξ ((hb_hom σ).map v') (h_unit' σ)
   choose y hy using h_point
   exact ⟨y, v', hy, hv'⟩
 
@@ -549,12 +552,77 @@ lemma New.Variety.injective_H_map_of_comp_eq_nsmul {C : Type 1} [Category C] (k 
   rw [h_fun]
   exact (nsmul_right_injective hn).comp (h_l m).injective
 
+/-- Each point of `galoisCover L f b` over `A` yields, for every `σ : G`, a point of `O A` lying
+over `projSpace.mk (x.val.snd ∘ f ∘ X) x.property.right`. -/
+private lemma New.Variety.CutsOutLocus.mem_subfunctor_of_galoisCover {k ι F G : Type} [Field k]
+    [Field F] {R : CommRingCat}
+    [Algebra R.carrier k] [Algebra k F] {g : ι → CommAlgCat.of k F} {d : ℕ}
+    {Y : Over (AlgebraicGeometry.Spec R)} {Λ : Fin (d + 1) → ↥(homogeneousSubmodule ι k 1)}
+    {L : LineBundle Y.left ι} [Fact (L.IsProjEmbedding Y.hom)] {B : CommAlg k}
+    {f : MvPolynomial (Fin (d + 1)) k →ₐ[k] B}
+    {b : G → ι → B} (hb_hom : ∀ σ : G, IsHomogeneousSolution k g (b σ))
+    (hb_forms : ∀ σ : G, evalForms Λ (b σ) = f ∘ X)
+    {Γ : Subfunctor (algPointsOf k R Y ⊗ projSpace k d)} {O : Subfunctor Γ.toFunctor}
+    (hO :
+      ∀ {A : CommAlg k} {x : PointsIn Y A} {v : ι → A} {hv : span (Set.range (evalForms Λ v)) = ⊤},
+        IsHomogeneousSolution k g v → IsCoordsWithUnit L x v →
+          ∃ hΓ : (x, projSpace.mk (evalForms Λ v) hv) ∈ Γ.obj A,
+        ⟨(x, projSpace.mk (evalForms Λ v) hv), hΓ⟩ ∈ O A)
+    {A : CommAlg k} (x : (galoisCover L f b).obj A) (σ : G) :
+    ∃ hΓ, ⟨(x.val.fst σ, projSpace.mk _ x.property.right), hΓ⟩ ∈ O A := by
+  have h_vec : evalForms Λ (x.val.snd ∘ b σ) = x.val.snd ∘ f ∘ X := by
+    rw [evalForms_map, hb_forms σ]
+  have hv : span (Set.range (evalForms Λ (x.val.snd ∘ b σ))) = ⊤ := h_vec.symm ▸ x.property.right
+  have h_pt :
+      projSpace.mk (evalForms Λ (x.val.snd ∘ b σ)) hv =
+        projSpace.mk (x.val.snd ∘ f ∘ X) x.property.right := by
+    simp only [h_vec]
+  exact h_pt ▸ hO (hv := hv) ((hb_hom σ).map x.val.snd) (x.property.left σ)
+
+/-- Near any prime `m` of a test `k`-algebra `A`, every point `x` of `projSpace k d` lifts locally
+to `galoisCover L f b`. -/
+private lemma New.Variety.CutsOutLocus.exists_galoisCover_lift_near_prime {k ι F G : Type}
+    [Field k] [Field F] [Fintype G]
+    {R : CommRingCat} [Algebra R.carrier k] [Finite ι] [Algebra k F] {g : ι → CommAlgCat.of k F}
+    {d : ℕ} {Y : Over (AlgebraicGeometry.Spec R)}
+    {Λ : Fin (d + 1) → ↥(homogeneousSubmodule ι k 1)} {L : LineBundle Y.left ι}
+    [Fact (L.IsProjEmbedding Y.hom)] {ξ : PointsIn Y (CommAlgCat.of k F)}
+    (hξ : IsCoordsWithUnit L ξ g) {B : CommAlg k} {f : MvPolynomial (Fin (d + 1)) k →ₐ[k] B}
+    {b : G → ι → B} (hb_hom : ∀ σ : G, IsHomogeneousSolution k g (b σ))
+    (hb_forms : ∀ σ : G, evalForms Λ (b σ) = f ∘ X) (h_fin : f.toRingHom.Finite)
+    (h_inj : Function.Injective f) {A : CommAlg k} (hA : IsTest A) (m : Ideal A) [m.IsPrime]
+    (x : (projSpace k d).obj A) :
+    ∃ a ∉ m, ∀ (C : CommAlg k) (ψ : A ⟶ C), IsUnit (ψ a) →
+      ∃ y : (galoisCover L f b).obj C,
+        projSpace.mk (y.val.snd ∘ f ∘ X) y.property.right = (projSpace k d).map ψ x := by
+  obtain ⟨⟨w⟩, hw : span (.range w) = ⊤⟩ := x
+  obtain ⟨a, ha, h_cover⟩ :=
+    exists_cover_point_near_prime hξ hb_hom hb_forms h_fin h_inj hA m hw
+  refine ⟨a, ha, fun C ψ h_unit ↦ ?_⟩
+  obtain ⟨y, v', hy, hv'⟩ := h_cover C ψ h_unit
+  have h_span_w : span (Set.range (ψ ∘ w)) = ⊤ := unimodular.map ψ (a := ⟨w⟩) hw
+  have h_span : span (Set.range (v' ∘ f ∘ X)) = ⊤ := by rwa [hv']
+  have h_pt : projSpace.mk (v' ∘ f ∘ X) h_span = projSpace.mk (ψ ∘ w) h_span_w := by
+    simp only [hv']
+  exact ⟨⟨(y, v'), hy, h_span⟩, h_pt⟩
+
+/-- `genericOver` satisfies Zariski descent for `genericCoeff` on `PadicTest`. -/
+private lemma New.Variety.CutsOutLocus.hasZariskiDescent_genericOver_id {p : ℕ} {k : Type}
+    [Field k] [EmbeddedInQpBar p k] :
+    HasZariskiDescent (𝟭 PadicTest ⋙ genericOver (p := p) (k := k) ⋙
+      forget₂ (CommAlg k) CommRingCat) genericCoeff := by
+  obtain ⟨e, -⟩ := exists_periodAlg_iso_genericAlg (p := p)
+  exact hasZariskiDescent_genericOver (k := k) (𝟭 _) (hasPartitions_periodAlg _ e)
+
 /-- Pull-back along a Noether normalisation is injective on cohomology. Let `Y` be embedded in
 projective space by `L`, `ξ` a point of `Y` over a field with coordinates `g`, and `Λ` a Noether
 normalisation of `g`. Let `O ⊆ Γ ⊆ Y × ℙ^d` contain `(x, [Λ(v)])` for every coordinate vector `v` of
 `x` solving the homogeneous equations of `g` (`hO`). Then pull-back along `O → ℙ^d` is injective on
 `H^n` on `p`-adic tests with coefficients `genericCoeff` (a test with ring R ↦ R[1/p]), taking the
-free abelian groups on points with values in `genericOver` (R ↦ R[1/p] as a `k`-algebra). -/
+free abelian groups on points with values in `genericOver` (R ↦ R[1/p] as a `k`-algebra).
+
+The proof follows [Suslin and Voevodsky, *Singular homology of abstract algebraic varieties*
+(§5, transfer map Tr_{X/S}, p. 70)][suslin-voevodsky1996]. -/
 lemma New.Variety.CutsOutLocus.IsNoetherNormalization.pullback_injective {p : ℕ} {k ι F : Type}
     [Field k] [EmbeddedInQpBar p k] [Field F] {R : CommRingCat} [Algebra R.carrier k] [Finite ι]
     [Algebra k F] {g : ι → CommAlgCat.of k F} {d n : ℕ} {Y : Over (AlgebraicGeometry.Spec R)}
@@ -576,18 +644,8 @@ lemma New.Variety.CutsOutLocus.IsNoetherNormalization.pullback_injective {p : �
   obtain ⟨hb_hom, hb_forms⟩ := forall_and.mp hb
   let T : PadicTest ⥤ CommAlg k := genericOver (p := p)
   let W : PadicTest ⥤ Type 1 := T ⋙ galoisCover L f b
-  have h_mem (σ : G) (c : PadicTest) (x : W.obj c) :
-      ∃ hΓ, ⟨(x.val.fst σ, projSpace.mk _ x.property.right), hΓ⟩ ∈ O (T.obj c) := by
-    have h_vec : evalForms Λ (x.val.snd ∘ b σ) = x.val.snd ∘ f ∘ X := by
-      rw [evalForms_map, hb_forms σ]
-    have hv : span (Set.range (evalForms Λ (x.val.snd ∘ b σ))) = ⊤ := h_vec.symm ▸ x.property.right
-    have h_pt :
-        projSpace.mk (evalForms Λ (x.val.snd ∘ b σ)) hv =
-          projSpace.mk (x.val.snd ∘ f ∘ X) x.property.right := by
-      simp only [h_vec]
-    exact h_pt ▸ hO (hv := hv) ((hb_hom σ).map x.val.snd) (x.property.left σ)
   let t (σ : G) : W ⟶ T ⋙ O.toFunctor :=
-    { app c := ↾fun x ↦ ⟨_, (h_mem σ c x).snd⟩
+    { app c := ↾fun x ↦ ⟨_, (mem_subfunctor_of_galoisCover hb_hom hb_forms hO x σ).snd⟩
       naturality c₁ c₂ φ := rfl }
   let π : T ⋙ O.toFunctor ⟶ T ⋙ projSpace k d :=
     T.whiskerLeft (O.ι ≫ Γ.ι ≫ snd (algPointsOf k R Y) (projSpace k d))
@@ -597,26 +655,15 @@ lemma New.Variety.CutsOutLocus.IsNoetherNormalization.pullback_injective {p : �
   obtain ⟨Q, -, l, ν, -, -, h_transfer, h_eqv⟩ := exists_transfer_map h_over
   have h_test (c : PadicTest) : IsTest (T.obj c) := c.isTest.localization
   -- by Zariski descent, density may be checked near each maximal ideal of a test ring
-  have h_zar :
-      HasZariskiDescent (𝟭 PadicTest ⋙ genericOver ⋙ forget₂ (CommAlg k) CommRingCat)
-        genericCoeff := by
-    obtain ⟨e, -⟩ := exists_periodAlg_iso_genericAlg (p := p)
-    exact hasZariskiDescent_genericOver (k := k) (𝟭 _) (hasPartitions_periodAlg _ e)
+  have h_zar := hasZariskiDescent_genericOver_id (p := p) (k := k)
   suffices h_l : IsCohomEquiv genericCoeff l by
     exact injective_H_map_of_comp_eq_nsmul k Fintype.card_ne_zero h_transfer h_l n
   refine h_eqv _ (h_zar fun c x (m : Ideal (T.obj c)) hm ↦ ?_)
     (h_zar fun c x (m : Ideal (T.obj c)) hm ↦ ?_)
   · -- near `m`, a point `[w]` of projective space comes from `W`
-    obtain ⟨⟨w⟩, hw : span (.range w) = ⊤⟩ := x
-    obtain ⟨a, ha, h_cover⟩ :=
-      exists_cover_point_near_prime hξ hb_hom hb_forms h_fin h_inj (h_test c) m hw
-    refine ⟨a, ha, fun c' φ h_unit ↦ ?_⟩
-    obtain ⟨y, v', hy, hv'⟩ := h_cover _ (T.map φ) h_unit
-    have h_span_w : span (Set.range (T.map φ ∘ w)) = ⊤ := unimodular.map (T.map φ) (a := ⟨w⟩) hw
-    have h_span : span (Set.range (v' ∘ f ∘ X)) = ⊤ := by rwa [hv']
-    have h_pt : projSpace.mk (v' ∘ f ∘ X) h_span = projSpace.mk (T.map φ ∘ w) h_span_w := by
-      simp only [hv']
-    exact ⟨⟨(y, v'), hy, h_span⟩, h_pt⟩
+    obtain ⟨a, ha, h_lift⟩ :=
+      exists_galoisCover_lift_near_prime hξ hb_hom hb_forms h_fin h_inj (h_test c) m x
+    exact ⟨a, ha, fun c' φ h_unit ↦ h_lift _ (T.map φ) h_unit⟩
   · -- near `m`, two points of `W` over one point of projective space differ by some `τ : G`
     let x₀ : W.obj c := x.val 0
     let x₁ : W.obj c := x.val 1

@@ -3,6 +3,7 @@ module
 import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.RingTheory.ZMod.Torsion
 import TauCeti.NumberTheory.Padics.PrimitiveRootModEq
+public import Lib.Cyclotomic.Kolyvagin.DerivativeCocycles
 public import Lib.Cyclotomic.Stickelberger
 public import Lib.Cyclotomic.Voronoi
 import Lib.Adelic.Adeles.LocalFactors
@@ -12,7 +13,6 @@ import Lib.ClassField.Global.ArtinReciprocity
 import Lib.ClassField.Global.Chebotarev
 import Lib.ClassField.Global.ExistenceTheorem
 import Lib.ClassField.GreenbergWiles.SelmerLevels
-import Lib.Cyclotomic.Kolyvagin.DerivativeCocycles
 import Lib.General.NumberTheory.CoefficientRings
 import Lib.PadicComparison.Descent.TestCategory
 
@@ -581,14 +581,13 @@ lemma reciprocity_mod_ell {a : ℕ} (ha : l.Coprime a) (ha_one : a ≡ 1 [MOD N]
     AddCommGroup.zmodModule (by simp [mem_span_singleton, smul_comm, hκ_tors])
   let b := Module.finBasis (ZMod l) (O ∙ κ τ)
   choose σ hσ using cyclotomicCharMod_surjective (N * l)
-  -- Extend the coordinates, read in `μ_l`, to `M`; by Hilbert 90 `L i ∘ κ` is a coboundary.
+  -- Extend by divisibility, then apply Hilbert 90 to `L i ∘ κ`.
   let μ : ZMod l →+ DiscreteUnits Ω := (rootPowHom Ω l).val
   have extend i : ∃ L : M →+ DiscreteUnits Ω, ∀ y hy, L y = μ (b.repr ⟨y, hy⟩ i) := by
-    simpa [DFunLike.ext_iff] using
-      exists_extend (O ∙ κ τ).subtype.toAddMonoidHom (μ.comp (b.coord i)) (by aesop_cat)
+    simpa [DFunLike.ext_iff] using (Module.Baer.of_divisible _).extension_property_addMonoidHom
+      (O ∙ κ τ).subtype.toAddMonoidHom Subtype.val_injective (μ.comp (b.coord i))
   choose L hL using extend
-  have kummer i :
-      ∃ r : DiscreteUnits Ω, ∀ g : cycloGalGroup (N * l), L i (κ g) = galUnitsRep g r - r :=
+  have kummer i : ∃ r, ∀ g : cycloGalGroup (N * l), L i (κ g) = galUnitsRep g r - r :=
     exists_apply_eq_galUnitsRep_sub hκ hκ_tors (L i)
   choose r hr using kummer
   have reciprocity i : ∃ m : (ZMod (N * l))ˣ → ℤ,
@@ -646,6 +645,7 @@ lemma exists_isFrob_notMem (m : ℕ) [NeZero m] {U V : OpenSubgroup Gal(Ω/ℚ)}
     (h_frob.mem_ker_cyclotomicCharMod_iff (hA.valuation_natCast_eq_one_iff.2 hv)).1 hσ,
     A, σ, hA.valuation_q_lt_one, h_frob, not_or.1 hσ_not⟩
 
+/-- Every rational prime `r` has a place `A : ClosurePlace` above it (`A.valuation r < 1`). -/
 lemma exists_place_above (r : Primes) : ∃ A : ClosurePlace, A.valuation (r : Ω) < 1 :=
   have : Fact (r : ℕ).Prime := ⟨r.prop⟩
   ⟨_, valuation_comap_intQpBar_lt_one (IsAlgClosed.lift : Ω →ₐ[ℚ] PadicAlgCl r).toRingHom⟩
@@ -710,16 +710,15 @@ of `floorDiff a (u / (N lⁿ)) u ^ e ψ(u)` over the units `u` modulo `N lⁿ` r
 `u ↦ -u` changes the sign of `u ^ e ψ(u)`. -/
 private lemma sum_floorDiff_eq_two_mul_sum_div (h_odd : ∀ y : ZMod N, -((-1) ^ e * ψ y) = ψ (-y))
     (a n : ℕ) :
-    ((∑ u : (ZMod (N * l ^ n))ˣ, floorDiff a (ofZMod (N * l ^ n) u.val) *
-        (u.val.val ^ e * ψ u.val.val) : O) : QuotSpan (l ^ n : O)) =
+    (↑(twistedCharSum (N * l ^ n) e ψ (floorDiff a)) : QuotSpan (l ^ n : O)) =
       2 * ((∑ u : (ZMod (N * l ^ n))ˣ,
         (a * u.val.val / (N * l ^ n) : ℕ) * (u.val.val ^ e * ψ u.val.val) : O) :
           QuotSpan (l ^ n : O)) := by
   have h_nil : (l : QuotSpan (l ^ n : O)) ^ n = 0 := mk_singleton_self _
   have h_char : ringChar (QuotSpan (l ^ n : O)) ∣ N * l ^ n :=
     ringChar.dvd (by simp [h_nil])
-  simp only [floorDiff, ↓← map_neg, ofZMod_apply, QZ.fracRep_mk, mul_div, mod_eq_of_lt, val_lt,
-    Int.fract_div_natCast_eq_div_natCast_mod]
+  simp only [twistedCharSum, floorDiff, ↓← map_neg, ofZMod_apply, QZ.fracRep_mk, mul_div,
+    mod_eq_of_lt, val_lt, Int.fract_div_natCast_eq_div_natCast_mod]
   norm_cast
   simp only [Int.cast_subNatNat, sub_mul, sum_sub_distrib, map_sub, map_sum, map_mul, map_natCast,
     two_mul]
@@ -770,9 +769,8 @@ conjugation `cmConj` is `-1`), let `e ≠ 0`, and let `a ≡ 1 mod N` be prime t
 lemma sum_floorDiff_dvd (h : IsStickelbergerBound N e X)
     (hc : cyclotomicPowDirichlet l e ψ cmConj = -1)
     (he_ne_zero : e ≠ 0) (n : ℕ) {a : ℕ} (ha : a ≡ 1 [MOD N]) (hla : l.Coprime a) :
-    ((∑ x : (ZMod (N * l ^ n))ˣ, floorDiff a (ofZMod (N * l ^ n) x) *
-        ((x : ZMod (N * l ^ n)).val ^ e * ψ (x : ZMod (N * l ^ n)).val) : O) :
-      QuotSpan (l ^ n : O)) ∣ ((a ^ (e + 1) - 1) * X : O) := by
+    (↑(twistedCharSum (N * l ^ n) e ψ (floorDiff a)) : QuotSpan (l ^ n : O)) ∣
+      ((a ^ (e + 1) - 1) * X : O) := by
   -- `cmConj` inverts roots of unity, so `hc` says that `(-1) ^ e * ψ (-1) = -1`.
   have h_odd (y : ZMod N) : -((-1) ^ e * ψ y) = ψ (-y) := by
     have h_mul :
@@ -789,26 +787,21 @@ lemma sum_floorDiff_dvd (h : IsStickelbergerBound N e X)
   -- `U` is the Stickelberger sum over the units modulo `N lⁿ⁺¹`.
   let U : O := ∑ u : (ZMod (N * l ^ (n + 1)))ˣ,
     ↑(a * u.val.val / (N * l ^ (n + 1))) * (u.val.val ^ e * ψ u.val.val)
-  have h_twice : ((∑ u : (ZMod (N * l ^ (n + 1)))ˣ, floorDiff a (ofZMod _ u.val) *
-      (u.val.val ^ e * ψ u.val.val) : O) : QuotSpan (l ^ (n + 1) : O)) = 2 * U :=
+  have h_twice : (↑(twistedCharSum (N * l ^ (n + 1)) e ψ (floorDiff a)) :
+      QuotSpan (l ^ (n + 1) : O)) = 2 * U :=
     sum_floorDiff_eq_two_mul_sum_div h_odd a (n + 1)
   have hψ_odd : ψ (-1) = -(-1) ^ e := by simp [← h_odd]
   obtain ⟨w, x, y, h_euler⟩ := exists_euler_mul_eq_sum_units_add h hψ_odd he_ne_zero n ha hla
   -- The Euler factor is a unit modulo `lⁿ⁺¹`, because `l ^ e * ψ l` is nilpotent there.
-  obtain ⟨G, hG⟩ : (1 - l ^ e * ψ l : QuotSpan (l ^ (n + 1) : O)) ∣ 1 :=
-    (IsNilpotent.isUnit_one_sub
-      ⟨n + 1, by rw [mul_pow, pow_right_comm, h_nil, zero_pow he_ne_zero, zero_mul]⟩).dvd
-  have h_euler_mod :
-      (((1 - l ^ e * ψ l) * ((a ^ (e + 1) - 1) * X) : O) : QuotSpan (l ^ (n + 1) : O)) =
-        ((2 * w * U + l ^ (n + 1) * (x - l ^ (e - 1) * ψ l * y) : O) :
-          QuotSpan (l ^ (n + 1) : O)) := by
-    rw [h_euler]
-  use w * G
-  rw [h_twice]
-  -- Push the reduction modulo `lⁿ⁺¹` through both equations; there `lⁿ⁺¹ = 0`.
-  simp only [map_mul, map_sub, map_add, map_pow, map_natCast, map_one, map_ofNat, h_nil, zero_mul,
-    add_zero] at h_euler_mod ⊢
-  linear_combination G * h_euler_mod + (a ^ (e + 1) - 1) * X * hG
+  have h_unit : IsUnit (1 - l ^ e * ψ l : QuotSpan (l ^ (n + 1) : O)) :=
+    IsNilpotent.isUnit_one_sub
+      ⟨n + 1, by rw [mul_pow, pow_right_comm, h_nil, zero_pow he_ne_zero, zero_mul]⟩
+  have h_euler_mod : (1 - l ^ e * ψ l : QuotSpan (l ^ (n + 1) : O)) *
+      ((a ^ (e + 1) - 1) * X : O) = 2 * w * U := by
+    simpa only [map_mul, map_sub, map_add, map_pow, map_natCast, map_one, map_ofNat, h_nil,
+      zero_mul, add_zero] using congrArg (fun b : O ↦ (b : QuotSpan (l ^ (n + 1) : O))) h_euler
+  rw [h_twice, ← h_unit.dvd_mul_left, h_euler_mod]
+  exact ⟨w, mul_right_comm ..⟩
 
 private lemma ne_zero_of_coprime {a : ℕ} (hla : l.Coprime a) : a ≠ 0 := by
   rintro rfl
@@ -821,9 +814,8 @@ private lemma sum_floorDiff_mul_eq_zero {a : ℕ} (hla : l.Coprime a) (ha : a �
     {p : Primes} (hp : p ≡ 1 [MOD N * l ^ ν]) {B : ClosurePlace}
     (hB : B.valuation (p : Ω) < 1) {σ : Gal(Ω/ℚ)} (hσ : IsFrob B p σ)
     {z : Gal(Ω/ℚ) → QuotSpan (l ^ ν : O)} (hz : z ∈ component l e ψ ν) :
-    ((∑ u : (ZMod (N * l ^ ν))ˣ, floorDiff a (ofZMod (N * l ^ ν) u) *
-        ((u : ZMod (N * l ^ ν)).val ^ e * ψ (u : ZMod (N * l ^ ν)).val) : O) :
-      QuotSpan (l ^ ν : O)) * (2 * ((a : QuotSpan (l ^ ν : O)) ^ e - 1) * z σ) = 0 := by
+    (↑(twistedCharSum (N * l ^ ν) e ψ (floorDiff a)) : QuotSpan (l ^ ν : O)) *
+      (2 * ((a : QuotSpan (l ^ ν : O)) ^ e - 1) * z σ) = 0 := by
   -- The Jacobi sum `J (1 / (N l ^ ν))` is a unit off `p`, and its conjugates have the orders
   -- `μ u = floorDiff a (u / (N l ^ ν))` at `B`.
   obtain ⟨J, hJ⟩ := exists_isJacobiFamily hB a
@@ -853,12 +845,17 @@ private lemma sum_floorDiff_mul_eq_zero {a : ℕ} (hla : l.Coprime a) (ha : a �
       ← map_nsmul, hJ_level.ordRat_eq (h_tors _)] using (hμ u).symm
   simpa [h_ord, Algebra.smul_def, map_ofNat] using h_law
 
+set_option doc.verso true in
+set_option doc.verso.suggestions false in
 /-- An analogue of Stickelberger's theorem. Let `X` have the Stickelberger property
 `IsStickelbergerBound N e X` (a divisibility for each prime and a congruence for the Stickelberger
 sums), let `cyc ^ e ψ` be odd (its value at the complex conjugation `cmConj` is `-1`), and let
 `e ≠ 0`. Then `4 X²` kills every cocycle `z` in `component l e ψ ν`, the locally constant cocycles
 `Gal(Ω/ℚ) → O/l^ν` for `(cyc ^ e ψ)⁻¹` that vanish at `cmConj` and at the elements of
-`Gal(Ω/ℚ(μ_N))` lying in an inertia group at a place prime to `l` or in `shaLocalSet l ℚ 1`. -/
+`Gal(Ω/ℚ(μ_N))` lying in an inertia group at a place prime to `l` or in `shaLocalSet l ℚ 1`.
+
+The proof follows {cite "coates-sinnott1974"}[Coates and Sinnott,
+_An analogue of Stickelberger's theorem for the higher K-groups_ (Theorem 2.1, p. 157)]. -/
 lemma nsmul_component_eq_zero (h_bound : IsStickelbergerBound N e X)
     (hc : cyclotomicPowDirichlet l e ψ cmConj = -1) (he_ne_zero : e ≠ 0)
     {z : Gal(Ω/ℚ) → QuotSpan (l ^ ν : O)} (hz : z ∈ component l e ψ ν) :
@@ -882,10 +879,8 @@ lemma nsmul_component_eq_zero (h_bound : IsStickelbergerBound N e X)
   obtain ⟨b, hX⟩ : ∃ b : ℕ, X = (a ^ e - 1) * (a ^ (e + 1) - 1) * b := h_dvd
   -- In `O / l ^ ν`, the Stickelberger sum `t` divides `(a ^ (e + 1) - 1) X` with quotient `k`, and
   -- `X = (a ^ e - 1) (a ^ (e + 1) - 1) b`; so `k b` times Artin's law gives `2 X² z σ = 0`.
-  set t : QuotSpan (l ^ ν : O) := ((∑ u : (ZMod (N * l ^ ν))ˣ,
-      floorDiff a (ofZMod (N * l ^ ν) u) *
-        ((u : ZMod (N * l ^ ν)).val ^ e * ψ (u : ZMod (N * l ^ ν)).val) : O) :
-      QuotSpan (l ^ ν : O)) with ht
+  set t : QuotSpan (l ^ ν : O) :=
+    (↑(twistedCharSum (N * l ^ ν) e ψ (floorDiff a)) : QuotSpan (l ^ ν : O)) with ht
   obtain ⟨k, hk⟩ : t ∣ ((a : QuotSpan (l ^ ν : O)) ^ (e + 1) - 1) * X := by
     simpa [ht] using sum_floorDiff_dvd h_bound hc he_ne_zero ν ha hla
   have h_law_t : t * (2 * ((a : QuotSpan (l ^ ν : O)) ^ e - 1) * z σ) = 0 :=
@@ -1225,6 +1220,38 @@ private lemma nsmul_mem_vanishingCocycles_of_isTight {a m : ℕ} [NeZero a] (ha 
     calc l ^ (i + 1) • κ S σ = (l ^ (i + 1) • κ (insert r S)) ι := by rw [← h_eq, Pi.smul_apply]
       _ = 0 := apply_eq_zero_of_mem_inertiaGroup h_next hr hA hι
 
+/-- Suppose no `m` points detect the cocycles in `component l e ψ ν` (`m ≠ 0`), `cyc ^ e ψ` is odd,
+and `a ≡ 1 mod N` is prime to `l` with `2`, `φ (N l)`, `a ^ e - 1` units. Then for any finite set
+`Q` of primes, there exist a nonzero `l`-torsion cocycle `z` in `component l e ψ ν`, a prime
+`p ≡ 1 mod N l ^ m ∏ r ∈ Q, r` (hence `p ≡ 1 mod N l`), and a place `B` over `p` such that `{p}` is
+tight. -/
+private lemma exists_prime_isTight_singleton {a m : ℕ} (hm : m ≠ 0) (ha : a ≡ 1 [MOD N])
+    (hla : l.Coprime a) (hc : cyclotomicPowDirichlet l e ψ cmConj = -1)
+    (h_two : IsUnit (2 : O)) (h_totient : IsUnit (φ (N * l) : O)) (h_pow : IsUnit (a ^ e - 1 : O))
+    (h_blind : ∀ δ : Fin m → Gal(Ω/ℚ),
+      ∃ x ∈ component l e ψ ν, (∀ j : Fin m, x (δ j) = 0) ∧ x ≠ 0)
+    (Q : Finset Primes) :
+    ∃ (z : Gal(Ω/ℚ) → QuotSpan (l ^ ν : O)) (p : Primes) (B : ClosurePlace),
+      z ∈ component l e ψ ν ∧ z ≠ 0 ∧ l • z = 0 ∧ p ≡ 1 [MOD N * l ^ m * ∏ r ∈ Q, (r : ℕ)] ∧
+      p ≡ 1 [MOD N * l] ∧ B.valuation (p : Ω) < 1 ∧ IsTight l e ψ m (insert p ∅) := by
+  have h_level : N * l ∣ N * l ^ m := mul_dvd_mul_left N (dvd_pow_self l hm)
+  -- Choose `z ≠ 0` killed by `l`, and a prime `p ≡ 1` modulo `N l ^ m` and all of `Q` at which `z`
+  -- is not trivial.
+  obtain ⟨z, hz, hz_ne, hz_tors, -⟩ :=
+    exists_ne_zero_forall_isTrivialAbove h_blind (T := ∅) (by simp) bot_le
+  have h_prod_ne_zero : NeZero (∏ r ∈ Q, (r : ℕ)) := NeZero.of_pos (Q.prod_pos fun r _ ↦ r.prop.pos)
+  have hz_visible : ¬cycloGalGroup (N * l ^ m * ∏ r ∈ Q, (r : ℕ)) ≤ openCocycleKer hz :=
+    not_cycloGalGroup_le_openCocycleKer_of_ne_zero hc h_two hz hz_ne _
+  obtain ⟨p, hp : p ≡ 1 [MOD N * l ^ m * ∏ r ∈ Q, (r : ℕ)], B, τ, hB : B.valuation (p : Ω) < 1,
+      hτ : IsFrob B p τ, hzτ : z τ ≠ 0, -⟩ :=
+    exists_isFrob_notMem _ hz_visible hz_visible
+  have hp_split : p ≡ 1 [MOD N * l] := hp.of_dvd (h_level.mul_right _)
+  have h_tight_empty : IsTight l e ψ m ∅ := ⟨by simp, fun y hy _hy_tors ↦ hy⟩
+  have hp_tight : IsTight l e ψ m (insert p ∅) :=
+    h_tight_empty.insert ha hla h_two h_totient h_pow hp_split hz hz_tors (by simp)
+      fun h_triv ↦ hzτ (h_triv B hB τ hτ.mem_decompGroup)
+  exact ⟨z, p, B, hz, hz_ne, hz_tors, hp, hp_split, hB, hp_tight⟩
+
 /-- The Kolyvagin–Rubin bound, from the Euler system of Gauss sums. Let `X ≠ 0` satisfy
 `IsStickelbergerBound N e X`, a divisibility for each prime plus a congruence for the Stickelberger
 sums. Let `cyc ^ e ψ` be odd (value `-1` at `cmConj`), `e ≠ 0` and `l > N + e + 3`. Then there are
@@ -1252,28 +1279,14 @@ lemma exists_detecting_points_component (h_bound : IsStickelbergerBound N e X)
   obtain ⟨a, ha, hla, h_pow, h_pow_succ⟩ :=
     exists_modEq_one_coprime_isUnit_pow_sub_one (O := O) he_ne_zero hl
   have ha_ne_zero : NeZero a := ⟨ne_zero_of_coprime hla⟩
-  have h_level : N * l ∣ N * l ^ m := mul_dvd_mul_left N (dvd_pow_self l (NeZero.ne m))
   -- At `γ` the dual character has the value `a ^ (e + 1)`.
   obtain ⟨P, hP⟩ := exists_place_above ⟨l, L.out⟩
   obtain ⟨γ, -, hγ⟩ := exists_inertia_cyclotomicPowDirichlet_eq (ψ := ψ) hla ha hP (e + 1)
   have hγ_unit : IsUnit (cyclotomicPowDirichlet l (e + 1) ψ γ - 1 : O) := by rwa [hγ]
   obtain ⟨Q, hQ_mod, hQ_frob⟩ :=
     exists_finset_forall_exists_isFrob (ν := ν) hc h_two m (a * (N * l ^ m))
-  -- Choose `z ≠ 0` killed by `l`, and a prime `p ≡ 1` modulo `N l ^ m` and all of `Q` at which `z`
-  -- is not trivial.
-  obtain ⟨z, hz, hz_ne, hz_tors, -⟩ :=
-    exists_ne_zero_forall_isTrivialAbove h_blind (T := ∅) (by simp) bot_le
-  have h_prod_ne_zero : NeZero (∏ r ∈ Q, (r : ℕ)) := NeZero.of_pos (Q.prod_pos fun r _ ↦ r.prop.pos)
-  have hz_visible : ¬cycloGalGroup (N * l ^ m * ∏ r ∈ Q, (r : ℕ)) ≤ openCocycleKer hz :=
-    not_cycloGalGroup_le_openCocycleKer_of_ne_zero hc h_two hz hz_ne _
-  obtain ⟨p, hp : p ≡ 1 [MOD N * l ^ m * ∏ r ∈ Q, (r : ℕ)], B, τ, hB : B.valuation (p : Ω) < 1,
-      hτ : IsFrob B p τ, hzτ : z τ ≠ 0, -⟩ :=
-    exists_isFrob_notMem _ hz_visible hz_visible
-  have hp_split : p ≡ 1 [MOD N * l] := hp.of_dvd (h_level.mul_right _)
-  have h_tight_empty : IsTight l e ψ m ∅ := ⟨by simp, fun y hy _hy_tors ↦ hy⟩
-  have hp_tight : IsTight l e ψ m (insert p ∅) :=
-    h_tight_empty.insert ha hla h_two h_totient h_pow hp_split hz hz_tors (by simp)
-      fun h_triv ↦ hzτ (h_triv B hB τ hτ.mem_decompGroup)
+  obtain ⟨z, p, B, -, hz_ne, hz_tors, hp, hp_split, hB, hp_tight⟩ :=
+    exists_prime_isTight_singleton (NeZero.ne m) ha hla hc h_two h_totient h_pow h_blind Q
   -- Kolyvagin's cocycles `κ S` for `S ⊆ Q`; if `κ ∅` is unramified at `B`, then
   -- `cyc ^ (e + 1) ψ (γ) - 1` kills the Stickelberger sum (`h_value`).
   obtain ⟨κ, hκ : IsKolyvaginSystem (cyclotomicPowDirichlet l (e + 1) ψ) γ N l p Q κ, h_value⟩ :=
@@ -1286,9 +1299,7 @@ lemma exists_detecting_points_component (h_bound : IsStickelbergerBound N e X)
   have h_inertia (ι : Gal(Ω/ℚ)) (hι : ι ∈ inertiaGroup Gal(Ω/ℚ) B) : κ ∅ ι = 0 :=
     apply_eq_zero_of_mem_inertiaGroup h_κ_mem hp_split hB hι
   -- So the Stickelberger sum is `0` modulo `l ^ m`, and `l ^ m ∣ X`.
-  have h_sum_zero : ((∑ u : (ZMod (N * l ^ m))ˣ, floorDiff a (ofZMod (N * l ^ m) u) *
-      ((u : ZMod (N * l ^ m)).val ^ e * ψ (u : ZMod (N * l ^ m)).val) : O) :
-        QuotSpan (l ^ m : O)) = 0 :=
+  have h_sum_zero : (↑(twistedCharSum (N * l ^ m) e ψ (floorDiff a)) : QuotSpan (l ^ m : O)) = 0 :=
     hγ_unit.smul_eq_zero.1 (h_value h_inertia)
   have h_dvd_mul : (l ^ m : O) ∣ (a ^ (e + 1) - 1) * X := by
     obtain ⟨c, h_eq⟩ := sum_floorDiff_dvd h_bound hc he_ne_zero m ha hla

@@ -122,16 +122,14 @@ lemma exists_isStageCut (j : ℕ) (hj : j ≤ 2 * D.ϱ + 1) :
       x ∈ localLevel (D.Y j) {w : FinPlace D.E | ↑ϑ.normQ ∉ w.asIdeal} := fun x hx w hw ↦
     atPlace_mul_stdLevel_mem_localIntGL (ϑ := ϑ) hC_supp hx
       (fun hwQ ↦ hw (D.normQ_mem_and_notMem_of_mem_Q ϑ hwQ).1)
-  -- A cut on these points: its multiplicity divides a power of `q` also where the bounds are met.
-  obtain ⟨T, h_stable, h_integral, h_dvd⟩ :=
+  -- The cut has nonzero multiplicity dividing a power of `q` wherever the bounds are met.
+  obtain ⟨T, h_stable, h_integral, h_mult⟩ :=
     exists_finset_coverMultiplicity_dvd_pow (J := levelY ϑ j) levelOf_le_stdLevel
       (hC_finite.isCompact.mul isCompact_stdLevel) stdLevel_le_localLevel
       (fun x hx ↦ ⟨h_int x hx, exists_conj_pow_mem_stdLevel ϑ
         (fun _ hw ↦ atPlace_mul_stdLevel_mem_localIntGL (ϑ := ϑ) hC_supp hx hw)⟩) hC_meets
-  refine ⟨T, h_stable, h_integral, fun x hx ↦ h_dvd x (.inl hx), fun x hx ↦ ?_⟩
-  obtain ⟨n, hn⟩ := h_dvd x (.inr hx)
-  exact ne_zero_of_dvd_ne_zero
-    (pow_ne_zero n (by simp [prod_eq_zero_iff, IsDedekindDomain.HeightOneSpectrum.ne_bot])) hn
+  exact ⟨T, h_stable, h_integral, fun x hx ↦ (h_mult x (.inl hx)).2,
+    fun x hx ↦ (h_mult x (.inr hx)).1⟩
 
 /-- The classes `Ω_j` modulo `levelY ϑ j` over which the `j`-th outer variable is summed: the
 classes of the elements of `D.chosenLevel` (integral points that reduce to `1` at the chosen places)
@@ -216,12 +214,12 @@ lemma cutMultiplicity_smul {j : ℕ} {hj : j ≤ 2 * D.ϱ + 1} (b : Gf D.E (D.X 
   | succ k => exact coverMultiplicity_smul _ ⟨_, inclXFin_gradingY_mem_besselFin hj b⟩ c
 
 variable {ϑ} in
-/-- Suppose that the modulus `ϑ.Q` of `ϑ` is empty (`hQ`) and that `k < D.m`. Let `T` be a finite
+/-- Suppose that the modulus `ϑ.Q` of `ϑ` is empty (`hQ`) and that `k ≤ D.m`. Let `T` be a finite
 set of classes of `Gf D.E (D.Y k)` modulo `levelY ϑ k`, and suppose (`hT`) that every point over `T`
 lies in `localLevel` at the places not dividing `ϑ.normQ = 1`. Then `T` has at most
 `D.residueMatrixCount = M ^ (f n²)` elements, where `M = D.M = p₀ p₁` (the primes of `D`), `f = D.f`
 is the number of infinite places of `E`, and `n = D.n D.m`. -/
-lemma card_le_residueMatrixCount (hQ : ϑ.Q = ∅) {k : ℕ} (hk : k < D.m)
+lemma card_le_residueMatrixCount (hQ : ϑ.Q = ∅) {k : ℕ} (hk : k ≤ D.m)
     {T : Finset (Gf D.E (D.Y k) ⧸ levelY ϑ k)}
     (hT : ∀ x : Gf D.E (D.Y k),
       ↑x ∈ T → x ∈ localLevel (D.Y k) {w : FinPlace D.E | ↑ϑ.normQ ∉ w.asIdeal}) :
@@ -245,7 +243,7 @@ lemma card_le_residueMatrixCount (hQ : ϑ.Q = ∅) {k : ℕ} (hk : k < D.m)
       relIndex_principalLevel_le D.piM_ne_zero
     _ = D.M ^ (D.f * Fintype.card (D.Y k) ^ 2) := by rw [absNorm_piM, ← pow_mul]
     _ ≤ D.M ^ (D.f * D.n D.m ^ 2) :=
-      Nat.pow_le_pow_right NeZero.one_le (by grw [D.card_Y_le hk.le])
+      Nat.pow_le_pow_right NeZero.one_le (by grw [D.card_Y_le hk])
     _ = D.residueMatrixCount := rfl
 
 /-! ### Sums over the cuts -/
@@ -322,6 +320,25 @@ lemma cutSum_comp_smul (k : ℕ) (hk : k ≤ 2 * D.ϱ + 2)
       · simpa [hi'.ne'] using h_high i hi'
     exact ih _ _ (fun i hi ↦ by simpa [hi.ne] using h_low i (by omega)) h_high'
 
+/-- For every point `c ∈ cutPoints ϑ k hk`, the inverse multiplicity
+`((1 : ℕ) : ℂ) * (cutMultiplicity ϑ k hk c : ℂ)⁻¹` is integral away from `ϑ.normQ`. -/
+private lemma cutMultiplicity_inv_mem_integralAway {k : ℕ} (hk : k ≤ 2 * D.ϱ + 1)
+    {c : Gf D.E (D.Y k) ⧸ levelY ϑ k} (hc : c ∈ cutPoints ϑ k hk) :
+    ((1 : ℕ) : ℂ) * (cutMultiplicity ϑ k hk c : ℂ)⁻¹ ∈ integralAway ϑ.normQ := by
+  induction c using QuotientGroup.induction_on with | H x =>
+  obtain ⟨n, hn⟩ : ∃ n : ℕ, cutMultiplicity ϑ k hk x ∣ ϑ.normQ ^ n :=
+    exists_cutMultiplicity_dvd ϑ hc
+  simpa [div_eq_mul_inv] using div_mem_integralAway (hn.mul_left 1)
+
+/-- When `ϑ.Q = ∅`, the norms of the inverse multiplicities over `cutPoints ϑ k hk` sum to at most
+`D.residueMatrixCount` under every automorphism `σ : ℂ ≃+* ℂ`. -/
+private lemma sum_norm_cutMultiplicity_inv_le {k : ℕ} (hk : k ≤ 2 * D.ϱ + 1) (hQ : ϑ.Q = ∅)
+    (σ : ℂ ≃+* ℂ) :
+    ∑ c ∈ cutPoints ϑ k hk, ‖σ (cutMultiplicity ϑ k hk c : ℂ)⁻¹‖ ≤ D.residueMatrixCount := by
+  have h_card : (cutPoints ϑ k hk).card ≤ D.residueMatrixCount :=
+    card_le_residueMatrixCount hQ (lt_m_of_le hk).le fun x ↦ mem_localLevel_of_mem_cutPoints ϑ
+  grw [sum_le_card_nsmul _ _ (1 : ℝ) (by simp [Nat.cast_inv_le_one]), nsmul_one, h_card]
+
 /-- Let `k ≤ 2 ϱ + 1`, let `S` be a function from tuples of classes modulo the levels `levelY ϑ i`
 to a complex vector space `M`, and let `y` be a tuple of points integral at the places that do not
 divide `q = ϑ.normQ`. Let `cutSumAt` be the sum of `S` over the tuples got from `y` by letting the
@@ -339,17 +356,11 @@ lemma isAdmissibleCombination_cutSumAt {k : ℕ} (hk : k ≤ 2 * D.ϱ + 1)
       Set.univ ϑ.normQ 1 (ϑ.Q = ∅) D.residueMatrixCount
       (cutSumAt ϑ k hk S fun i : ℕ ↦ ⟦(y i).val⟧) := by
   have h_integral : ∀ c ∈ cutPoints ϑ k hk,
-      ((1 : ℕ) : ℂ) * (cutMultiplicity ϑ k hk c : ℂ)⁻¹ ∈ integralAway ϑ.normQ := by
-    intro c hc
-    induction c using QuotientGroup.induction_on with | H x =>
-    obtain ⟨n, hn⟩ : ∃ n : ℕ, cutMultiplicity ϑ k hk x ∣ ϑ.normQ ^ n :=
-      exists_cutMultiplicity_dvd ϑ hc
-    simpa [div_eq_mul_inv] using div_mem_integralAway (hn.mul_left 1)
+      ((1 : ℕ) : ℂ) * (cutMultiplicity ϑ k hk c : ℂ)⁻¹ ∈ integralAway ϑ.normQ :=
+    fun _ hc ↦ cutMultiplicity_inv_mem_integralAway ϑ hk hc
   have h_size (hQ : ϑ.Q = ∅) (σ : ℂ ≃+* ℂ) :
-      ∑ c ∈ cutPoints ϑ k hk, ‖σ (cutMultiplicity ϑ k hk c : ℂ)⁻¹‖ ≤ D.residueMatrixCount := by
-    have h_card : (cutPoints ϑ k hk).card ≤ D.residueMatrixCount :=
-      card_le_residueMatrixCount hQ (lt_m_of_le hk) fun x ↦ mem_localLevel_of_mem_cutPoints ϑ
-    grw [sum_le_card_nsmul _ _ (1 : ℝ) (by simp [Nat.cast_inv_le_one]), nsmul_one, h_card]
+      ∑ c ∈ cutPoints ϑ k hk, ‖σ (cutMultiplicity ϑ k hk c : ℂ)⁻¹‖ ≤ D.residueMatrixCount :=
+    sum_norm_cutMultiplicity_inv_le ϑ hk hQ σ
   refine .of_eq_isOfFinOrder_smul (.of_sum h_integral h_size) fun c hc ↦ ?_
   -- Each term is `1` times the value of `S` at `y` updated by a point `x` integral away from `q`.
   induction c using QuotientGroup.induction_on with | H x =>

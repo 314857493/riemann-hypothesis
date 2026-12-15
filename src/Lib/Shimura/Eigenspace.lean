@@ -396,6 +396,32 @@ lemma IsEigenQuotient.isKilledBy {f : ℕ} {g : Γ} (hg : IsWeilPair (toGp g) f)
   simp only [eval₂_finsetSum, C_mul_X_pow_eq_monomial, eval₂_monomial, LinearMap.sum_apply,
     mul_apply_eq_comp, h_frob, h_coef, map_sum]
 
+omit hρ in
+/-- If `u` is not a Hodge–Tate jump of the eigenquotient `r` at `γ`, then every family of
+weight-`u` Hodge–Tate forms `f i` on `V i` on which each `T i s` acts by `γ (θ s)` vanishes. -/
+private lemma IsEigenQuotient.eq_zero_of_hodgeTateMaps_eigenvector
+    {γ : PadicAlgCl ℓ →ₐ[ℤ_[ℓ]] ℂ_[ℓ]} {u : ℤ} (h_jump : jump (matrixRep r) γ u = 0)
+    {f : ∀ i : ι, hodgeTateMaps (ρ i) (toAlgHom ℤ_[ℓ] ℚ_[ℓ] ℂ_[ℓ]) u}
+    (h_eig : ∀ (i : ι) (s : σ) (x : V i), (f i).val (T i s x) = γ (θ s) * (f i).val x) :
+    f = 0 := by
+  -- By the universal property of the quotient, `f` factors through a `γ`-semilinear form `φ`,
+  -- which has weight `u` for `r` and so vanishes.
+  obtain ⟨h_equiv, h_span, -, h_univ⟩ := h
+  obtain ⟨φ, hφ⟩ : ∃ φ : (Fin N → PadicAlgCl ℓ) →ₛₗ[(γ : PadicAlgCl ℓ →+* ℂ_[ℓ])] ℂ_[ℓ],
+      ∀ (i : ι) (x : V i), φ (F i x) = (f i).val x := by
+    -- let `ℚ̄_ℓ` act on `ℂ_ℓ` through `γ`, so that a `γ`-semilinear form is linear
+    let := γ.toModule
+    -- the instances are passed by hand, since `ℂ_ℓ` carries another action of `ℚ̄_ℓ`
+    obtain ⟨φ, hφ⟩ := @h_univ ℂ_[ℓ] _ _ _ (.of_algHom (γ.extendScalarsOfIsLocalization _ _⁰))
+      (fun i ↦ ⟨(f i).val.toAddHom, by
+        simp only [AddHom.toFun_eq_coe, coe_toAddHom, LinearMap.map_smulₛₗ, coe_toAlgHom,
+          smul_eq_mul, RingHom.id_apply, Algebra.smul_def, implies_true]⟩) h_eig
+    exact ⟨⟨φ.toAddHom, φ.map_smul'⟩, hφ⟩
+  have h_mem : φ ∈ hodgeTateMaps (matrixRep r) γ u :=
+    mem_hodgeTateMaps_of_span h_span fun ⟨i, x⟩ ↦ by simpa [↓h_equiv, ← hφ] using! (f i).prop x
+  ext
+  simp [← hφ, jump_eq_zero_iff.1 h_jump φ h_mem]
+
 /-- Let `r` with the maps `F i` be the largest quotient on which `T` acts by `θ` (`h`), the `ρ i`
 crystalline (`hρ`), `toGp` (from `[OverGp Γ ℓ]`) of open image, and the `T i s` commuting with each
 other and with `Γ`. Let `γ : ℚ̄_ℓ → ℂ_ℓ` agree with `a ∈ Gal(ℚ̄_ℓ/ℚ_ℓ)`. If `u` is not a Hodge–Tate
@@ -418,31 +444,14 @@ lemma IsEigenQuotient.exists_sum_baseChange_eq_zero_of_jump_eq_zero [Fintype ι]
   -- Words in `T` act by composition on the finite-dimensional space of families of forms of weight
   -- `u`. There is no joint eigenvector for `a ∘ θ`, so `exists_words_comb_eq_zero` gives `c`
   -- killing this space.
-  obtain ⟨h_equiv, h_span, -, h_univ⟩ := h
   let Φ (L : List σ) : End (PadicAlgCl ℓ) (∀ i, hodgeTateMaps (ρ i) (toAlgHom ..) u) :=
     piMap fun i ↦ hodgeTateMaps.pull (L.map (T i)).prod (listProd_commute_nearOne (hTρ i) L)
   have h_no_eigen (f : ∀ i : ι, hodgeTateMaps (ρ i) (toAlgHom ℤ_[ℓ] ℚ_[ℓ] ℂ_[ℓ]) u)
-      (hf : ∀ s : σ, Φ [s] f = (a ∘ θ) s • f) : f = 0 := by
-    -- By the universal property of the quotient, `f` factors through a `γ`-semilinear form `φ`,
-    -- which has weight `u` for `r` and so vanishes.
-    obtain ⟨φ, hφ⟩ : ∃ φ : (Fin N → PadicAlgCl ℓ) →ₛₗ[(γ : PadicAlgCl ℓ →+* ℂ_[ℓ])] ℂ_[ℓ],
-        ∀ (i : ι) (x : V i), φ (F i x) = (f i).val x := by
-      -- let `ℚ̄_ℓ` act on `ℂ_ℓ` through `γ`, so that a `γ`-semilinear form is linear
-      let := γ.toModule
-      have h_eig (i : ι) (s : σ) (x : V i) : (f i).val (T i s x) = γ (θ s) * (f i).val x := by
-        have h_f_apply := DFunLike.congr_fun (congrArg Subtype.val (congrFun (hf s) i)) x
-        simpa only [ha, Function.comp_apply, Pi.smul_apply, SetLike.val_smul, LinearMap.smul_apply,
-          Algebra.smul_def] using! h_f_apply
-      -- the instances are passed by hand, since `ℂ_ℓ` carries another action of `ℚ̄_ℓ`
-      obtain ⟨φ, hφ⟩ := @h_univ ℂ_[ℓ] _ _ _ (.of_algHom (γ.extendScalarsOfIsLocalization _ _⁰))
-        (fun i ↦ ⟨(f i).val.toAddHom, by
-          simp only [AddHom.toFun_eq_coe, coe_toAddHom, LinearMap.map_smulₛₗ, coe_toAlgHom,
-            smul_eq_mul, RingHom.id_apply, Algebra.smul_def, implies_true]⟩) h_eig
-      exact ⟨⟨φ.toAddHom, φ.map_smul'⟩, hφ⟩
-    have h_mem : φ ∈ hodgeTateMaps (matrixRep r) γ u :=
-      mem_hodgeTateMaps_of_span h_span fun ⟨i, x⟩ ↦ by simpa [↓h_equiv, ← hφ] using! (f i).prop x
-    ext
-    simp [← hφ, jump_eq_zero_iff.1 h_jump φ h_mem]
+      (hf : ∀ s : σ, Φ [s] f = (a ∘ θ) s • f) : f = 0 :=
+    h.eq_zero_of_hodgeTateMaps_eigenvector h_jump fun i s x ↦ by
+      have h_f_apply := DFunLike.congr_fun (congrArg Subtype.val (congrFun (hf s) i)) x
+      simpa only [ha, Function.comp_apply, Pi.smul_apply, SetLike.val_smul, LinearMap.smul_apply,
+        Algebra.smul_def] using! h_f_apply
   have h_comm (s t : σ) : Commute (Φ [s]) (Φ [t]) := by
     -- Both sides apply the same form to `x` moved by `T j s` and `T j t`, which commute.
     ext i f j x

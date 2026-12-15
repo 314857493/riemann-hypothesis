@@ -244,15 +244,21 @@ lemma exists_ratEquiv_mul_classPoint {c : S.Classes}
   have hc : h.classPoint c ∈ Y.besselFin := h.classPoint_mem_besselFin c
   refine ⟨⟨(h.classPoint c)⁻¹ * ((h.ratEquiv u : New.G E ε).2 * h.classPoint c),
     mul_mem (inv_mem hc) (mul_mem hu hc)⟩, ?_, fun x ↦ by simp [classUnipotentToReal, Prod.mul_def]⟩
-  rw [inv_classPoint_mul_mem_iff, map_mul, finiteEquiv_eq_conj_adelicToFin, adelicEquiv_ratEquiv]
-  simpa [classPoint, ratToFin, mul_assoc] using hu_level
+  rw [inv_classPoint_mul_mem_iff, h.finiteEquiv.map_mul, finiteEquiv_eq_conj_adelicToFin,
+    adelicEquiv_ratEquiv, classPoint, h.finiteEquiv.apply_symm_apply]
+  have h_eq : (S.classRep c)⁻¹ * (S.inclHFin η * ((S.inclHFin η)⁻¹ *
+      S.adelicToFin (S.ratToAdelic u) * S.inclHFin η * ((S.inclHFin η)⁻¹ * S.classRep c))) =
+      (S.classRep c)⁻¹ * S.ratToFin u * S.classRep c := by
+    dsimp only [ratToFin, MonoidHom.comp_apply]
+    group
+  rwa [h_eq]
 
 /-! ### The Bessel function as an integral over `R(F_∞)` -/
 
 /-- Suppose `V` fits `S` and `ȷ Y.genericConst = -(M ϖ)⁻¹`, with `ȷ = WeilData.j`, `M = S.M` and
 `ϖ = S.deltaE`, so that `h.besselChar` extends `ψ_U`. Let `ψ` be an algebraic form on `H`, let `t`
 be any linear form on its space of values, and let `𝒲` be `sourceFn t` of the translate of `ψ` by
-`η`. Let `s = u a` be a real point of `R = U ⋊ H`, so that `a_∞ = (Y.leviPart (s, 1)).1` is the real
+`η`. Let `s = u a` be a real point of `R = U ⋊ H`, so that `a_∞ = Y.realLeviPart s` is the real
 component of its `H`-part, and let `h.classSection c s = (s, h_c)`. Then
 `𝒲 (s, h_c) = ψ_U (u) t (ǎ_∞⁻¹ ψ (c.out))`, where `ǎ_∞` is the action of `a_∞` by `conjWeylRep` and
 `ψ_U (u)` is written `h.besselChar (s, 1)`. -/
@@ -262,13 +268,12 @@ lemma sourceFn_classSection [WeilData E]
     (s : Y.besselReal) :
     Y.sourceFn t (algFormRep kw 0 η ψ) (h.classSection c s) =
       h.besselChar (s.val, 1) *
-        t (conjWeylRep kw 0 (Y.leviPart ⟨(s.val, 1), s.property⟩).1⁻¹ (ψ.val c.out)) := by
+        t (conjWeylRep kw 0 (Y.realLeviPart s)⁻¹ (ψ.val c.out)) := by
   have h_split : h.classSection c s =
       ⟨(s.val, 1), s.2⟩ * ⟨Y.inclX (1, c.out * η⁻¹), Y.inclX_mem_besselGroup _⟩ := Subtype.ext <| by
     simp [classSection, Grading.besselProdEquiv, classPoint_eq_inclXFin, Y.inclX_inr]
-  have h_levi : (Y.leviPart ⟨(s.val, 1), s.property⟩).2 = 1 := Y.leviPart_snd_eq_one rfl
   rw [h_split, Y.sourceFn_mul_inclX, h.sourceFn_eq_besselChar_mul hj_genericConst,
-    algFormCoeff_apply, h_levi]
+    algFormCoeff_apply, Y.leviPart_mk_inl]
   simp
 
 /-- **The integral formula of the Bessel function, paired with the value of a form on `H`.** Suppose
@@ -295,12 +300,11 @@ theorem exists_dotProduct_besselFn_eq_integral [WeilData E]
   rw [h_formula, ← integral_inv_eq_self]
   refine integral_congr_ae (.of_forall fun s ↦ ?_)
   let s' : Y.besselGroup := ⟨(s.val, 1), s.property⟩
-  have h_inv : (⟨((s⁻¹).1, 1), (s⁻¹).property⟩ : Y.besselGroup) = s'⁻¹ := Subtype.ext (by simp [s'])
   have h_char : (h.besselChar ((s⁻¹).val, 1))⁻¹ = h.besselChar (s.val, 1) :=
     inv_eq_of_mul_eq_one_left <| by
       simp [s', ← h.besselChar_mul s'.property (r' := ((s⁻¹).val, 1)) (s⁻¹).property,
         ← h.besselChar_inclX 1]
-  simp only [h.sourceFn_classSection hj_genericConst, h_char, h_inv, map_inv]
+  simp only [h.sourceFn_classSection hj_genericConst, h_char, map_inv]
   rfl
 
 /-- **Moving the quotient by `U_c` from `G(F_∞)` to `R(F_∞)`.** Suppose `V` fits the admissible
@@ -335,12 +339,9 @@ lemma integral_classCutoff_integral_mul [WeilData E]
   -- All converges: `y` is bounded, `e` is integrable, and `W` is integrable over `U_c \ R(F_∞)`.
   have hF_int : Integrable (fun p ↦
       (S.classCutoff c (h.realHomeomorph p.1)).toReal • F p) (haar.prod volume) := by
-    obtain ⟨C, hC⟩ := hy.bounded
-    have hy_meas : AEStronglyMeasurable
-        (fun p : Y.besselReal × GInf E ε ↦ y (p.2, h.classPoint c)) (haar.prod volume) := by
-      fun_prop
     simpa only [F, smul_mul_assoc, mul_assoc] using
-      (integrable_mul_comp_inv_mul hW_int he g₀⁻¹).mul_bdd hy_meas (.of_forall fun p ↦ hC _)
+      hy.isBoundedMeasurable.integrable_mul_comp (integrable_mul_comp_inv_mul hW_int he g₀⁻¹)
+        (fun p ↦ (p.2, h.classPoint c))
   -- The kernel `e` reproduces `y`.
   have h_fix (s : Y.besselReal) : ∫ x : GInf E ε, F (s, x) = W s * y (s * g₀, h.classPoint c) := by
     rw [← congrFun (hy.realConv_eq he) (s * g₀, h.classPoint c), realConv, ← integral_const_mul,
@@ -452,10 +453,11 @@ lemma exists_ratBessel_mul_mem_coset [S.IsAdmissible] (r : Y.besselGroup) :
   have h_eq : (S.classRep c)⁻¹ * (S.inclHFin η *
       h.finiteEquiv (Y.inclX δ' * h.ratEquiv u⁻¹ * (n * Y.inclX a)).2) =
       S.inclHFin k * (err u)⁻¹ := by
-    simp only [finiteEquiv_eq_conj_adelicToFin, map_mul h.adelicEquiv, map_mul S.adelicToFin,
-      adelicEquiv_ratEquiv]
-    simp [err, adelicToFin_adelicEquiv_inclX, hδ'_fin, eq_mul_inv_of_mul_eq h_dec, ratToFin,
-      mul_assoc]
+    simp only [finiteEquiv_eq_conj_adelicToFin, h.adelicEquiv.map_mul, S.adelicToFin.map_mul,
+      adelicEquiv_ratEquiv, adelicToFin_adelicEquiv_inclX, hδ'_fin, err, ratToFin, classRep,
+      MonoidHom.comp_apply, S.ratToAdelic.map_inv, S.adelicToFin.map_inv, S.inclHFin.map_mul,
+      S.inclHFin.map_inv, eq_mul_inv_of_mul_eq h_dec]
+    group
   rw [inv_classPoint_mul_mem_iff, ← inv_mul_cancel_right r.val (Y.inclX a), h_eq]
   exact mul_mem (IsAdmissible.sourceLevel_eq.le k.property) (inv_mem h_approx)
 
@@ -544,6 +546,23 @@ lemma isCutoff_sum_classWeight [S.IsAdmissible] :
   simpa only [Equiv.coe_mulRight, mul_smul] using
     h.tsum_classWeight_eq_one_of_mem_coset (γ' • r) d hd
 
+omit [WeilData E] in
+/-- For a function `F` right-invariant under `S.stdPrincipalLevel`, the `classWeight`-weighted
+value at `h.classSection c s * (1, k)` factors as the real-variable cutoff value at `s` times the
+indicator of `S.stdPrincipalLevel` at `k`. -/
+private lemma classWeight_smul_classSection_mul {F : Y.besselGroup → ℂ}
+    (hF_level : ∀ (r : Y.besselGroup) (k : Y.besselFin),
+      (k : Gf E 𝔰.BesselIndex) ∈ S.stdPrincipalLevel → F (r * Y.besselProdEquiv (1, k)) = F r)
+    (c : S.Classes) (s : Y.besselReal) (k : Y.besselFin) :
+    (h.classWeight c (h.classSection c s * Y.besselProdEquiv (1, k))).toReal •
+        F (h.classSection c s * Y.besselProdEquiv (1, k)) =
+      ((S.classCutoff c (h.realHomeomorph s)).toReal • F (h.classSection c s)) *
+        (S.stdPrincipalLevel.toSubgroup : Set (Gf E 𝔰.BesselIndex)).indicator 1 k.val := by
+  by_cases hk : k.val ∈ S.stdPrincipalLevel
+  · rw [hF_level _ k hk]
+    simp [classWeight, classSection, Grading.besselProdEquiv, hk]
+  · simp [classWeight, classSection, Grading.besselProdEquiv, hk]
+
 /-- **The quotient `[R] / J'` is the disjoint union of the `U_c \ R(F_∞)`.** Suppose `V` fits the
 admissible filling data `S`.
 
@@ -585,11 +604,8 @@ theorem exists_integral_besselMeasure_eq_sum [S.IsAdmissible] :
   have h_prod (c : S.Classes) (s : Y.besselReal) (k : Y.besselFin) :
       (h.classWeight c (h.classSection c s * Y.besselProdEquiv (1, k))).toReal •
           F (h.classSection c s * Y.besselProdEquiv (1, k)) =
-        Φ c s * (S.stdPrincipalLevel.toSubgroup : Set (Gf E 𝔰.BesselIndex)).indicator 1 k.val := by
-    by_cases hk : k.val ∈ S.stdPrincipalLevel
-    · rw [hF_level _ k hk]
-      simp [Φ, classWeight, classSection, Grading.besselProdEquiv, hk]
-    · simp [classWeight, classSection, Grading.besselProdEquiv, hk]
+        Φ c s * (S.stdPrincipalLevel.toSubgroup : Set (Gf E 𝔰.BesselIndex)).indicator 1 k.val :=
+    h.classWeight_smul_classSection_mul hF_level c s k
   have h_class (c : S.Classes) : Integrable (Φ c) haar ∧
       ∫ r, (h.classWeight c r).toReal • F r ∂haar = volJ' * ∫ s, Φ c s ∂haar :=
     h_coset ⟨h.classPoint c, h.classPoint_mem_besselFin c⟩ (fun s k ↦ by
@@ -667,7 +683,9 @@ theorem exists_integral_poincareSeries_eq_period [S.IsAdmissible]
     simp only [F, hW_level r k hk, ← hy_level k hk (r.val * (g₀, 1))]
     simp [Grading.besselProdEquiv, mul_assoc]
   obtain ⟨-, h_period⟩ :=
-    h_classes (by fun_prop) hF_rat hF_level (hW.integrable_mul hy.toIsAutomorphic (g₀, 1))
+    h_classes (F := F)
+      (hW_cont.mul (hy_cont.comp (continuous_subtypeVal.mul continuous_const))).measurable
+      hF_rat hF_level (hW.integrable_mul hy.toIsAutomorphic (g₀, 1))
   calc _ = (volJ : ℂ) * ∑ c, ∫ x, (S.classCutoff c (h.realHomeomorph x)).toReal •
           (∫ s : Y.besselReal, conj (typeKernel l ε (g₀⁻¹ * s.val⁻¹ * x)) *
             W (h.classSection c s) ∂haar) * y (x, h.classPoint c) := by
@@ -678,7 +696,9 @@ theorem exists_integral_poincareSeries_eq_period [S.IsAdmissible]
         congr 2 with c
         exact h.integral_classCutoff_integral_mul c h.isIdempotentKernel.continuous.star
           ((starL' ℝ).integrable_comp_iff.2 h.isIdempotentKernel.integrable) g₀ hy hy_level
-          (by unfold classSection; fun_prop) (hW_inv c) (hW_int c)
+          (hW_cont.comp
+            (Y.besselProdEquiv.continuous.comp (continuous_id.prodMk continuous_const))).measurable
+          (hW_inv c) (hW_int c)
     _ = (volJ / volJ' : ℂ) * ∫ r : Y.besselGroup, F r ∂Y.besselMeasure := by
         simp [h_period, ← mul_assoc, h_vol, F, classSection, Grading.besselProdEquiv]
     _ = _ := by simp only [F, W, Grading.sourceFn_smul_left, mul_assoc, integral_const_mul]

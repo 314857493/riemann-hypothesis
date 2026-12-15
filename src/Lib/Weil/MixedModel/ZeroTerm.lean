@@ -80,11 +80,37 @@ lemma isContPeriodic_along_k (y : n₀ → 𝔸 E) :
   refine ⟨by fun_prop, fun γ hγ x ↦ ?_⟩
   -- The vector `k γ` is rational, so `f` is quasi-periodic under it; at `z = ι y + k x` the factor
   -- `β (k γ) z` is 1, as `k` is orthogonal to itself and to `ι`.
-  have quasi (z : n → 𝔸 E) : (adelicHeisenberg E s).β (D.kAdelic *ᵥ γ) z * f (D.kAdelic *ᵥ γ + z) =
-    f z :=
-    calc _ = V.ϱ z f (D.kAdelic *ᵥ γ) := (V.rho_apply ..).symm
-      _ = f z := V.isThetaFunctional_rawTheta.left _ (D.kAdelic_mulVec_mem_ratVectors hγ) _
-  simpa [D.beta_eq_coords, add_left_comm, mulVec_add] using quasi (D.iAdelic *ᵥ y + D.kAdelic *ᵥ x)
+  obtain ⟨δ, hδ : V.vecAtPoint δ = D.kAdelic *ᵥ γ⟩ := D.kAdelic_mulVec_mem_ratVectors hγ
+  simpa [hδ, D.beta_eq_coords, add_left_comm, mulVec_add] using
+    V.apply_vecAtPoint_add f δ (D.iAdelic *ᵥ y + D.kAdelic *ᵥ x)
+
+/-- If a continuous functional `ℓ : 𝒮 V →L[ℂ] ℂ` computes the quotient mean along `D.kAdelic` after
+`V.ω g` (`hℓ`) and shifts along `D.iAdelic` under `V.ϱ ((0 ⊕ᵥ y) ∘ e.symm)` (`h_shift`), then on
+product vectors `boxProd hs w v` it factors as `c w * V₀.rawTheta v` for a continuous functional
+`c : 𝒮 (hyperbolicSpace E p) →L[ℂ] ℂ`: for fixed `w`, `v ↦ ℓ (boxProd hs w v)` is rationally
+invariant on `V₀`, hence a scalar multiple of `V₀.rawTheta`. -/
+private lemma exists_clm_comp_boxProd_eq_mul_rawTheta {g : G E s} {e : (p ⊕ p) ⊕ n₀ ≃ n}
+    {hs : s ∘ e = hyperbolicSigns p ⊕ᵥ s₀} {ℓ : 𝒮 V →L[ℂ] ℂ}
+    (hℓ : ∀ f : 𝒮 V, ℓ f =
+      quotMean (New.ratVectors E p) fun b : p → 𝔸 E ↦ V.ω g f (D.iAdelic *ᵥ 0 + D.kAdelic *ᵥ b))
+    (h_shift : ∀ (y : n₀ → 𝔸 E) (f : 𝒮 V), ℓ (V.ϱ ((0 ⊕ᵥ y) ∘ e.symm) f) =
+      quotMean (New.ratVectors E p) fun b : p → 𝔸 E ↦ V.ω g f (D.iAdelic *ᵥ y + D.kAdelic *ᵥ b))
+    (h_prod : ∀ (y : n₀ → 𝔸 E) (w : 𝒮 (hyperbolicSpace E p)) (v : 𝒮 V₀),
+      boxProd hs w (V₀.ϱ y v) = V.ϱ ((0 ⊕ᵥ y) ∘ e.symm) (boxProd hs w v)) :
+    ∃ c : 𝒮 (hyperbolicSpace E p) →L[ℂ] ℂ,
+      ∀ (w : 𝒮 (hyperbolicSpace E p)) (v : 𝒮 V₀), ℓ (boxProd hs w v) = c w * V₀.rawTheta v := by
+  -- For rational γ the vector ιγ is rational, so v ↦ ℓ(w ⊠ v) is invariant.
+  have h_inv (w : 𝒮 (hyperbolicSpace E p)) : V₀.IsRatInvariant (ℓ ∘L boxProd hs (V₂ := V₀) w) := by
+    rintro _ ⟨γ, rfl⟩ (v : 𝒮 V₀)
+    change ℓ (boxProd hs w (V₀.ϱ (V₀.vecAtPoint γ) v)) = ℓ (boxProd hs w v)
+    rw [h_prod, h_shift, hℓ]
+    congr! 2 with b
+    simpa [D.beta_eq_coords, ← iAdelic.eq_1, ← V₀.ratMap_mulVec_vecAtPoint] using
+      V.apply_vecAtPoint_add _ (D.i *ᵥ γ) (D.kAdelic *ᵥ b)
+  -- An invariant functional is its value at a fixed vector u times θ, so c(w) = ℓ(w ⊠ u).
+  obtain ⟨u, hu⟩ := V₀.isThetaFunctional_rawTheta.exists_eq_apply_smul
+  refine ⟨ℓ ∘L (boxProd hs (V₁ := hyperbolicSpace E p) (V₂ := V₀)).flip u, fun w v ↦
+    DFunLike.congr_fun (hu _ (h_inv w)) v⟩
 
 /-- The mean of `f (ι y + k b)` over `b ∈ 𝔸^p / E^p`, as a function of `y`, defines a bounded
 linear map from `𝒮 V` to `𝒮 V₀`. -/
@@ -110,20 +136,7 @@ lemma exists_zeroTerm :
   have h_prod (y : n₀ → 𝔸 E) (w : 𝒮 (hyperbolicSpace E p)) (v : 𝒮 V₀) :
       boxProd hs w (V₀.ϱ y v) = V.ϱ ((0 ⊕ᵥ y) ∘ e.symm) (boxProd hs w v) := by
     simp [← boxProd_rho]
-  -- For rational γ the vector ιγ is rational, so v ↦ ℓ(w ⊠ v) is invariant.
-  have h_inv (w : 𝒮 (hyperbolicSpace E p)) : V₀.IsRatInvariant (ℓ ∘L boxProd hs (V₂ := V₀) w) := by
-    rintro _ ⟨γ, rfl⟩ (v : 𝒮 V₀)
-    change ℓ (boxProd hs w (V₀.ϱ (V₀.vecAtPoint γ) v)) = ℓ (boxProd hs w v)
-    rw [h_prod, h_shift, hℓ]
-    congr! 2 with b
-    simpa [D.beta_eq_coords, ← iAdelic.eq_1, ← V₀.ratMap_mulVec_vecAtPoint] using
-      V.apply_vecAtPoint_add _ (D.i *ᵥ γ) (D.kAdelic *ᵥ b)
-  -- An invariant functional is its value at a fixed vector u times θ, so c(w) = ℓ(w ⊠ u).
-  obtain ⟨u, hu⟩ := V₀.isThetaFunctional_rawTheta.exists_eq_apply_smul
-  let c : 𝒮 (hyperbolicSpace E p) →L[ℂ] ℂ :=
-    ℓ ∘L (boxProd hs (V₁ := hyperbolicSpace E p) (V₂ := V₀)).flip u
-  have hc (w : 𝒮 (hyperbolicSpace E p)) (v : 𝒮 V₀) : ℓ (boxProd hs w v) = c w * V₀.rawTheta v :=
-    DFunLike.congr_fun (hu _ (h_inv w)) v
+  obtain ⟨c, hc⟩ := D.exists_clm_comp_boxProd_eq_mul_rawTheta hℓ h_shift h_prod
   -- `K z` is the image under c ⊠ 1 of ϱ(z) vac = ϱ(z₁) vac ⊠ ϱ(z₂) vac.
   let K (z : n → 𝔸 E) : 𝒮 V₀ :=
     c ((hyperbolicSpace E p).ϱ (z ∘ e ∘ .inl) (hyperbolicSpace E p).vacElem) • V₀.ϱ (z ∘ e ∘ .inr)
@@ -162,6 +175,8 @@ lemma zeroTerm_rho_kAdelic : D.zeroTerm (V.ϱ (D.kAdelic *ᵥ x) f) = D.zeroTerm
   rw [zeroTerm_apply, zeroTerm_apply, ← quotMean_translate (D.isContPeriodic_along_k f y) x]
   simp [D.beta_eq_coords, add_assoc, mulVec_add]
 
+/-- The zero term intertwines translation by `D.iAdelic *ᵥ x` on `V` with translation by `x` on
+`V₀`. -/
 lemma zeroTerm_rho_iAdelic : D.zeroTerm (V.ϱ (D.iAdelic *ᵥ x) f) = V₀.ϱ x (D.zeroTerm f) := by
   ext
   simp [zeroTerm_apply, D.beta_eq_coords, add_right_comm, mulVec_add]
@@ -422,15 +437,10 @@ lemma IsMixedLaw.apply_omega_rho_finFrameVector
     T (t.val⁻¹ᴴ *ᵥ finVec x) (V.ω g (V.ϱ (finVec (D.finFrameVector g t a w b)) f)) =
       selfDualAddChar E (half * star b ⬝ᵥ (x + (x + a))) •
         V₀.ϱ (finVec w) (T (t.val⁻¹ᴴ *ᵥ finVec (x + a)) (V.ω g f)) := by
-  -- Move the translation past `V.ω g` and apply the law; `lCoord`, `kCoord`, `iCoord` read off
-  -- `t⁻¹ᴴ a`, `t b`, `w`.
-  set v : n → 𝔸 E := g.adeleMatrix *ᵥ D.frameAt g t *ᵥ finVec (a ⊕ᵥ b ⊕ᵥ w) with hv
   have h_split : finVec (a ⊕ᵥ b ⊕ᵥ w) = finVec a ⊕ᵥ finVec b ⊕ᵥ finVec w := by
     ext1 ((i | i) | i) <;> rfl
-  obtain ⟨h_l, h_k, h_i⟩ : D.lCoord *ᵥ v = t.val⁻¹ᴴ *ᵥ finVec a ∧
-      D.kCoord *ᵥ v = t.val *ᵥ finVec b ∧ D.iCoord *ᵥ v = finVec w := by
-    simp [hv, h_split, frameAt, G.adeleMatrix, mulVec_add]
-  have h_add : finVec (x + a) = finVec x + finVec a := by simp [finVec, funext_iff, mul_add]
+  have h_add (u v : p → 𝔸f E) : finVec (u + v) = finVec u + finVec v := by
+    simp [finVec, funext_iff, mul_add]
   -- `finVec` scales by `α`, so `stdAddChar` with the factor `j / 2` becomes `selfDualAddChar` with
   -- `half`.
   have h_char (z : p → 𝔸f E) :
@@ -438,13 +448,9 @@ lemma IsMixedLaw.apply_omega_rho_finFrameVector
         selfDualAddChar E (half * star b ⬝ᵥ z) := by
     simp [finVec, stdAddChar, selfDualAddChar_apply, half, dotProduct, mul_sum, fst_sum, snd_sum]
     grind
-  have h_phase :
-      (adelicHeisenberg E 1).β (t.val⁻¹ᴴ *ᵥ finVec x +
-        (t.val⁻¹ᴴ *ᵥ finVec x + t.val⁻¹ᴴ *ᵥ finVec a))
-          (t.val *ᵥ finVec b) = selfDualAddChar E (half * star b ⬝ᵥ (x + (x + a))) := by
-    simp [dotProduct_mulVec, adelicHeisenberg, star_mulVec, ← conjTranspose_mul, mul_add,
-      ← mulVec_add, AddChar.map_add_eq_mul, h_char]
-  rw [finFrameVector, ← mulVec_finVec, omega_rho, hT, h_l, h_k, h_i, h_phase, h_add, mulVec_add]
+  rw [finFrameVector, ← mulVec_finVec, h_split, hT.apply_omega_rho_frameAt_mulVec, ← h_add]
+  congr 1
+  simpa [adelicHeisenberg, h_add] using h_char (x + (x + a))
 
 /-- Let `P = V.projOn S` be the projection on the vacua above `S ∪ S̄` (the mean of the finite
 Heisenberg operators over `Ô^n` above `S ∪ S̄`, with `S̄` the set of conjugate places), let `T` obey
@@ -586,6 +592,24 @@ private lemma IsAdapted.sliceDatum_schrodingerAct_boxIndicator
   simp [mul_add]
   grind [star_dotProduct, idem_mul_self, idem_conjClosure_eq_add_star, idem_mul_star]
 
+/-- The partial Fourier transform `D.sliceDatum S g t` is linear on finite linear combinations of
+Schwartz–Bruhat functions above `S`. -/
+private lemma sliceDatum_sum_smul {ι : Type*} (I : Finset ι) (c : ι → ℂ)
+    (Ψ : ι → (n → 𝔸f E) → ℂ) (hΨ : ∀ y ∈ I, IsSchwartzBruhat S (Ψ y)) (x : p → 𝔸f E) :
+    D.sliceDatum S g t (∑ y ∈ I, c y • Ψ y) x =
+      ∑ y ∈ I, c y • D.sliceDatum S g t (Ψ y) x := by
+  ext v
+  simp only [sliceDatum, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, mul_sum,
+    mul_left_comm (selfDualAddChar E _), ← integral_const_mul]
+  refine integral_finsetSum _ fun y hy ↦ ?_
+  have : IsSchwartzBruhat S (Ψ y) := hΨ y hy
+  -- Each integrand is a continuous function times a Schwartz–Bruhat function of `b`.
+  simpa [finFrameVector, frameAt, fromCols_map, add_comm (_ *ᵥ x), add_assoc, mul_sum,
+    mul_left_comm (selfDualAddChar E _), ← mul_assoc] using!
+    (IsSchwartzBruhat.comp ((t⁻¹.val * D.kCoord * g.adeleMatrix).map snd)
+      (by simp [← coe_snd, G.adeleMatrix, Matrix.mul_assoc, ← Matrix.map_mul]) _).integrableOn_mul
+      (Continuous.locallyIntegrable (by fun_prop))
+
 /-- Let `S` be disjoint from its conjugate `S̄`, `Ψ` Schwartz–Bruhat above `S` and `g` adapted to
 `t`. The value of `ω(g) (Ψ ⊗ f)` at the finite point `x` is `Ψ_x ⊗` applied to the value of
 `ω(g) P f` at the part of `x` off `S ∪ S̄`. Here `⊗` is `New.Space.schrodingerOp`, and
@@ -609,24 +633,13 @@ lemma IsAdapted.omega_schrodingerOp_of_isMixedLaw
   obtain ⟨c, rfl⟩ : ∃ c : (n → 𝔸f E) →₀ ℂ,
       (∑ y ∈ c.support, c y • schrodingerAct S y (boxIndicator n S)) = Ψ :=
     mem_range_schrodingerCombination hS hΨ
-  have h_lin : D.sliceDatum S g t (∑ y ∈ c.support, c y • schrodingerAct S y (boxIndicator n S)) x =
-      ∑ y ∈ c.support, c y • D.sliceDatum S g t (schrodingerAct S y (boxIndicator n S)) x := by
-    ext v
-    simp only [sliceDatum, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, mul_sum,
-      mul_left_comm (selfDualAddChar E _), ← integral_const_mul]
-    refine integral_finsetSum _ fun y _ ↦ ?_
-    -- Each integrand is a continuous function times a Schwartz–Bruhat function of `b`.
-    simpa [finFrameVector, frameAt, fromCols_map, add_comm (_ *ᵥ x), add_assoc, mul_sum,
-      mul_left_comm (selfDualAddChar E _), ← mul_assoc] using!
-      (IsSchwartzBruhat.comp ((t⁻¹.val * D.kCoord * g.adeleMatrix).map snd)
-        (by simp [← coe_snd, G.adeleMatrix, Matrix.mul_assoc, ← Matrix.map_mul]) _).integrableOn_mul
-        (by fun_prop)
   have h_off (a : p → 𝔸f E) :
       idem S.conjClosureᶜ • (x + idem S.conjClosure • a) = idem S.conjClosureᶜ • x := by
     have h_zero : idem S.conjClosureᶜ * idem S.conjClosure = 0 := by
       simp [↓idem_compl, sub_mul, idem_mul_self]
     rw [smul_add, smul_smul, h_zero, zero_smul, add_zero]
-  rw [h_lin]
+  rw [D.sliceDatum_sum_smul S g t c.support c (fun y ↦ schrodingerAct S y (boxIndicator n S))
+    (fun _ _ ↦ inferInstance) x]
   simp only [map_sum, map_smul, _root_.sum_apply, _root_.smul_apply,
     schrodingerOp_schrodingerAct_boxIndicator hS]
   congr! with y

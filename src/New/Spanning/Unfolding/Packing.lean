@@ -46,16 +46,17 @@ open ENNReal Fin Matrix Module Set Norms.L2Operator Subgroup
 namespace New.Filling
 
 variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Filling E 𝔰}
-/-- Let `γ`, `γ'` be rational elements of the unitary group whose images `γ f`, `γ' f` of the frame
-`f = (e₁, …, e_ϱ, z)` differ only in the coordinates along the `e_a`. At an infinite place `v`, the
+/-- Let `γ`, `γ'` be rational elements of the unitary group whose images `γ f_b`, `γ' f_b` of the
+`b`-th frame vector differ only in the coordinates along the `e_a`. At an infinite place `v`, the
 `b`-th frame vectors of `γ⁻¹ y` and `γ'⁻¹ y` then differ by a combination of the vectors `y⁻¹ e_a`.
 The coefficient of `y⁻¹ e_a` is the difference of the coordinates along `e_a`, embedded by `Φ v` and
 multiplied by the ratio of the scales of `f_b` and `e_a` in the normalised basis at `v`
 (`S.basisScale v`). -/
 lemma frameVector_sub_eq_sum {γ γ' : S.G E}
-    (h_rows : (frameImage (γ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E)).toRows₂ =
-      (frameImage (γ' : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E)).toRows₂)
-    (y : 𝔰.G₁) (v : NumberField.InfinitePlace E) (b : Fin (𝔰.ϱ + 1)) :
+    {b : Fin (𝔰.ϱ + 1)}
+    (h_rows : ∀ j : 𝔰.MiddleIndex ⊕ Fin 𝔰.ϱ,
+      γ.val (Sum.inr j) (𝔰.besselFrame b) = γ'.val (Sum.inr j) (𝔰.besselFrame b))
+    (y : 𝔰.G₁) (v : NumberField.InfinitePlace E) :
     frameVector ((S.ratToInf γ v)⁻¹ * y) b - frameVector ((S.ratToInf γ' v)⁻¹ * y) b =
       ∑ a : Fin 𝔰.ϱ,
         (Φ v ((γ - γ' : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) (Sum.inl a) (𝔰.besselFrame b)) *
@@ -67,16 +68,13 @@ lemma frameVector_sub_eq_sum {γ γ' : S.G E}
       ∑ j : 𝔰.BesselIndex, y⁻¹.val i j * (Φ v (u.val j (𝔰.besselFrame b)) *
         (S.basisScale v (𝔰.besselFrame b) / S.basisScale v j)) := by
     simp [frameVector, Matrix.mul_apply]
-  have h_lower (j : 𝔰.MiddleIndex ⊕ Fin 𝔰.ϱ) :
-      γ.val (Sum.inr j) (𝔰.besselFrame b) = γ'.val (Sum.inr j) (𝔰.besselFrame b) :=
-    congr_fun₂ h_rows j b
   rw [PiLp.sub_apply, h_coord, h_coord, Fintype.sum_sum_type, Fintype.sum_sum_type]
-  simp only [h_lower]
+  simp only [h_rows]
   simp [frameVector, mul_sub, mul_comm]
 
 /-- The indicator of the reduced points for the chosen set of representatives is a partition of
 unity in boxes (`IsBoxPartitionOfUnity`) for every class `c`. -/
-lemma isBoxPartitionOfUnity_reducedIndicator [HasPrimitiveRoot5040 E] [S.IsAdmissible]
+lemma isBoxPartitionOfUnity_reducedIndicator [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible]
     (c : S.Classes) :
     S.IsBoxPartitionOfUnity c S.reducedIndicator :=
   IsResidueDomain.isBoxPartitionOfUnity (Classical.epsilon_spec S.exists_isResidueDomain) c
@@ -95,9 +93,8 @@ lemma IsBoxPartitionOfUnity.mem_frameBox {c : S.Classes}
       y v ∈ frameBox (S.frameBoxRadius * R) := by
   intro a
   have hb : 1 ≤ S.b := S.one_le_b
-  have hb_pos : 0 < S.b := zero_lt_one.trans_le hb
   have hR : 0 ≤ R :=
-    nonneg_of_mul_nonneg_right ((besselLength_nonneg (y v)).trans h_size) (pow_pos hb_pos _)
+    nonneg_of_mul_nonneg_right ((besselLength_nonneg (y v)).trans h_size) (pow_pos b_pos _)
   grw [hω.mem_frameBox_besselLength y v hy a, h_size, frameBoxRadius, ← mul_assoc, ← pow_add]
   -- Exponents of `b`: `27 + 6 n + 2 ≤ 37 n`.
   gcongr
@@ -108,8 +105,8 @@ fixing the frame, times the indicator of the reduced points. If it is not zero a
 `besselLength (y v)`, the infimum of `‖s (y v)‖ + 1` over `s` in the Bessel subgroup, is at most
 `b ^ (6 n + 2) R`, with `b = S.b` and `n = 𝔰.n`, then the frame vectors `(y v)⁻¹ f_a` have norm at
 most `frameBoxRadius * R`, where `frameBoxRadius = b ^ (37 n)`. -/
-lemma mem_frameBox_of_classCutoff_ne_zero [HasPrimitiveRoot5040 E] [S.IsAdmissible] {c : S.Classes}
-    {y : NumberField.InfinitePlace E → 𝔰.G₁} (hy : S.classCutoff c y ≠ 0)
+lemma mem_frameBox_of_classCutoff_ne_zero [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible]
+    {c : S.Classes} {y : NumberField.InfinitePlace E → 𝔰.G₁} (hy : S.classCutoff c y ≠ 0)
     {v : NumberField.InfinitePlace E} {R : ℝ}
     (h_size : besselLength (y v) ≤ S.b ^ (6 * 𝔰.n + 2) * R) :
       y v ∈ frameBox (S.frameBoxRadius * R) := by
@@ -127,7 +124,7 @@ lemma mem_boxedPoints_of_classCutoff_ne_zero {c : S.Classes}
 
 /-- The translates of `S.classCutoff c` under the congruence group `S.classUnipotent c` of rational
 unipotent elements add up to one at every point `y`. -/
-lemma tsum_classCutoff_eq_one [HasPrimitiveRoot5040 E] [S.IsAdmissible]
+lemma tsum_classCutoff_eq_one [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible]
     (c : S.Classes) (y : NumberField.InfinitePlace E → 𝔰.G₁) :
     ∑' u : S.classUnipotent c, S.classCutoff c (S.ratToInf u * y) = 1 := by
   obtain ⟨β, hβ, -, hβ_sum⟩ := S.exists_classCutoff_eq_mul c
@@ -136,6 +133,34 @@ lemma tsum_classCutoff_eq_one [HasPrimitiveRoot5040 E] [S.IsAdmissible]
   refine (isBoxPartitionOfUnity_reducedIndicator c).tsum_mul_eq_one y
     (fun u ↦ β (S.ratToInf u * y)) fun γ ↦ ?_
   simpa [mul_assoc] using hβ_sum (S.ratToInf γ * y)
+
+/-- The non-`e_i` coordinates `(g - 1) (Sum.inr i) (𝔰.besselFrame a)` of `g f_a - f_a`. -/
+private abbrev frameShift (g : S.G E) (a : Fin (𝔰.ϱ + 1)) (i : 𝔰.MiddleIndex ⊕ Fin 𝔰.ϱ) : E :=
+  (g - 1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) (Sum.inr i) (𝔰.besselFrame a)
+
+/-- If `g ∈ S.G E` moves the frame vector `f_a` with zero coordinates along all `e*_i` and along
+`z`, then the middle part of `g f_a - f_a` is isotropic for `S.ratMiddle E`. -/
+private lemma ratMiddle_form_frameShift_eq_zero {g : S.G E} {a : Fin (𝔰.ϱ + 1)}
+    (h_dual : ∀ i : Fin 𝔰.ϱ, frameShift g a (Sum.inr i) = 0)
+    (h_z : frameShift g a (Sum.inl (Sum.inr ())) = 0) :
+    star (frameShift g a ∘ Sum.inl) ⬝ᵥ S.ratMiddle E *ᵥ (frameShift g a ∘ Sum.inl) = 0 := by
+  have h_unitary :
+      ((g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E)ᴴ * (S.ratMiddle E).splitGram * g).diag
+        (𝔰.besselFrame a) = (S.ratMiddle E).splitGram.diag (𝔰.besselFrame a) :=
+    congr_fun₂ (mem_unitaryGroupOf_iff.1 g.prop) (𝔰.besselFrame a) (𝔰.besselFrame a)
+  -- Expand `h_unitary`; the terms pairing `e_i` with `e*_i` vanish by `h_dual`.
+  cases a using lastCases with
+  | last =>
+    have h_dual_zero (i : Fin 𝔰.ϱ) : g.val (Sum.inr (Sum.inr i)) 𝔰.z = 0 := by
+      simpa [frameShift, Matrix.one_apply] using h_dual i
+    have h_z_one : g.val 𝔰.z 𝔰.z = 1 := by simpa [frameShift, sub_eq_zero] using h_z
+    simpa [frameShift, splitGram, middleGram, mulVec, dotProduct, Matrix.mul_apply,
+      Matrix.one_apply, h_dual_zero, h_z_one] using h_unitary
+  | cast a =>
+    have h_dual_zero (i : Fin 𝔰.ϱ) : g.val (Sum.inr (Sum.inr i)) (Sum.inl a) = 0 := by
+      simpa [frameShift, Matrix.one_apply] using h_dual i
+    simpa [frameShift, splitGram, middleGram, mulVec, dotProduct, Matrix.mul_apply,
+      Matrix.one_apply, h_dual_zero, mul_assoc] using h_unitary
 
 /-- Let `f = (e₁, …, e_ϱ, z)` be the frame. If the hermitian products `S.frameProducts g b a` of
 `f_b` with `g f_a` equal those of `f_b` with `f_a` for all `b`, then `g` moves `f_a` only along the
@@ -148,33 +173,13 @@ lemma frameImage_inr_eq_of_frameProducts_eq {g : S.G E} {a : Fin (𝔰.ϱ + 1)}
   -- `h` gives the coordinates along `e*_i` and `z`. Unitarity then says that the middle part of
   -- `g f_a - f_a` is isotropic for `S.ratMiddle E`, which is anisotropic off `z`, so that part
   -- vanishes too.
-  let w (i : 𝔰.MiddleIndex ⊕ Fin 𝔰.ϱ) : E :=
-    (g - 1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) (Sum.inr i) (𝔰.besselFrame a)
+  let w : 𝔰.MiddleIndex ⊕ Fin 𝔰.ϱ → E := frameShift g a
   have h_dual (i : Fin 𝔰.ϱ) : w (Sum.inr i) = 0 := by
-    cases a using lastCases <;>
-      simpa [w, frameGram, Matrix.mul_apply, Matrix.one_apply] using h i.castSucc
+    simpa [w, frameShift, sub_eq_zero, frameProducts_castSucc_apply] using h i.castSucc
   have h_z : w (Sum.inl (Sum.inr ())) = 0 := by
-    cases a using lastCases <;>
-      simpa [w, frameGram, splitGram, middleGram, Matrix.mul_apply, Matrix.one_apply, sub_eq_zero,
-        S.N_prime.ne_zero] using h (last 𝔰.ϱ)
-  have h_unitary :
-      ((g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E)ᴴ * (S.ratMiddle E).splitGram * g).diag
-        (𝔰.besselFrame a) = (S.ratMiddle E).splitGram.diag (𝔰.besselFrame a) :=
-    congr_fun₂ (mem_unitaryGroupOf_iff.1 g.prop) (𝔰.besselFrame a) (𝔰.besselFrame a)
-  have h_isotropic : star (w ∘ Sum.inl) ⬝ᵥ S.ratMiddle E *ᵥ (w ∘ Sum.inl) = 0 := by
-    -- Expand `h_unitary`; the terms pairing `e_i` with `e*_i` vanish by `h_dual`.
-    cases a using lastCases with
-    | last =>
-      have h_dual_zero (i : Fin 𝔰.ϱ) : g.val (Sum.inr (Sum.inr i)) 𝔰.z = 0 := by
-        simpa [w, Matrix.one_apply] using h_dual i
-      have h_z_one : g.val 𝔰.z 𝔰.z = 1 := by simpa [w, sub_eq_zero] using h_z
-      simpa [w, splitGram, middleGram, mulVec, dotProduct, Matrix.mul_apply, Matrix.one_apply,
-        h_dual_zero, h_z_one] using h_unitary
-    | cast a =>
-      have h_dual_zero (i : Fin 𝔰.ϱ) : g.val (Sum.inr (Sum.inr i)) (Sum.inl a) = 0 := by
-        simpa [w, Matrix.one_apply] using h_dual i
-      simpa [w, splitGram, middleGram, mulVec, dotProduct, Matrix.mul_apply, Matrix.one_apply,
-        h_dual_zero, mul_assoc] using h_unitary
+    simpa [w, frameShift, sub_eq_zero, frameProducts_top_apply, S.N_prime.ne_zero] using h 𝔰.top
+  have h_isotropic : star (w ∘ Sum.inl) ⬝ᵥ S.ratMiddle E *ᵥ (w ∘ Sum.inl) = 0 :=
+    ratMiddle_form_frameShift_eq_zero h_dual h_z
   have h_middle : w ∘ Sum.inl = 0 := S.eq_zero_of_ratMiddle_form_eq_zero _ h_z h_isotropic
   rintro (j | i)
   · exact sub_eq_zero.1 (congr_fun h_middle j)
@@ -212,12 +217,8 @@ frame vectors `e₁, …, e_ϱ, z` are algebraic integers. -/
 lemma termsOver.isIntegral_inl_besselFrame {c c' : S.Classes} {s : S.ResidueGL} {γ : S.G E}
     (hγ : γ ∈ S.termsOver c s c') (a : Fin 𝔰.ϱ) (b : Fin (𝔰.ϱ + 1)) :
     IsIntegral ℤ (γ.val (Sum.inl a) (𝔰.besselFrame b)) := by
-  have h_int : (S.translateByClassReps c c' γ).val (Sum.inl a) (𝔰.besselFrame b) ∈ Ô E :=
-    termsOver.isIntMatrix_translateByClassReps hγ (Sum.inl a) (𝔰.besselFrame b)
-  -- The change to the lattice bases of `c` and `c'` keeps this entry.
-  cases b using lastCases <;>
-    simpa [coe_translateByClassReps, classBasis, toBesselH, besselLatticeBasis, Matrix.mul_apply,
-      Matrix.one_apply] using h_int
+  rw [← algebraMap_mem_Ô, ← translateByClassReps_inl_besselFrame (c := c) (c' := c')]
+  exact termsOver.isIntMatrix_translateByClassReps hγ _ _
 
 /-- The scales `S.basisScale v` that normalise the basis at the place `v`
 (`S.realM v ^ (ϱ - a + 1) / √N` on `e_a`, `1 / √N` on `z`) of two frame vectors differ by a factor
@@ -239,16 +240,16 @@ lemma one_le_pow_mul_norm_basisScale_div [S.IsAdmissible]
         exact le_mul_of_one_le_right (pow_nonneg (zero_le_one.trans S.one_le_b) _)
           (one_le_pow₀ h_realM)
 
-/-- Let `f = (e₁, …, e_ϱ, z)` be the frame. Suppose that `γ f` and `γ' f` differ only along the
+/-- Let `f = (e₁, …, e_ϱ, z)` be the frame. Suppose that `γ f_b` and `γ' f_b` differ only along the
 `e_x`, and that `γ f_b` and `γ' f_b` have the same coordinates along `e_x` for `x > a`. Then the
 difference of their coordinates along `e_a`, times the ratio of the scales of `f_b` and `e_a` in
 the normalised basis at `v` (`S.basisScale v`), is at most the operator norm `‖w y‖` times the
 distance of the `b`-th frame vectors of `γ⁻¹ y` and `γ'⁻¹ y`, for every `w` in the unipotent
 subgroup `besselU`, whose rows along the `e_a` are unitriangular. -/
 lemma norm_Φ_sub_mul_norm_basisScale_div_le {γ γ' : S.G E}
-    (h_rows : (frameImage (γ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E)).toRows₂ =
-      (frameImage (γ' : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E)).toRows₂)
     {a : Fin 𝔰.ϱ} {b : Fin (𝔰.ϱ + 1)}
+    (h_rows : ∀ j : 𝔰.MiddleIndex ⊕ Fin 𝔰.ϱ,
+      γ.val (Sum.inr j) (𝔰.besselFrame b) = γ'.val (Sum.inr j) (𝔰.besselFrame b))
     (h_later : ∀ x : Fin 𝔰.ϱ, a < x →
       γ.val (Sum.inl x) (𝔰.besselFrame b) = γ'.val (Sum.inl x) (𝔰.besselFrame b))
     {w : 𝔰.G₁} (hw : w ∈ besselU) (y : 𝔰.G₁) (v : NumberField.InfinitePlace E) :
@@ -268,60 +269,60 @@ lemma norm_Φ_sub_mul_norm_basisScale_div_le {γ γ' : S.G E}
   · rw [h_triangular x h_lt.le, ite_eq_right hx.symm, mul_zero]
   · rw [Matrix.sub_apply, h_later x h_gt, sub_self, map_zero, zero_mul, zero_mul]
 
-variable [S.IsAdmissible]
+/-- Distance between the `a`-th frame vectors of `g⁻¹ z` and `z` at the infinite place `v`. -/
+private noncomputable abbrev frameVectorDist (g : S.G E)
+    (z : NumberField.InfinitePlace E → 𝔰.G₁) (v : NumberField.InfinitePlace E)
+    (a : Fin (𝔰.ϱ + 1)) : ℝ :=
+  ‖frameVector ((S.ratToInf g v)⁻¹ * z v) a - frameVector ((S.ratToInf 1 v)⁻¹ * z v) a‖
 
-/-- **Rigidity of frames.** Let `E` be a CM field and `S` admissible filling data over `E`
-(`IsAdmissible`), with parameters `b = S.b` and `N = S.N`, a prime. Let `g` be a term over some
-`(d, r, d')`: a rational element with `h_d⁻¹ g h_d'` integral and of reduction `r`, where `h_d` is
-the representative of the class `d` (`termsOver`). Let `R ≥ 1`, `n = 𝔰.n` and
-`ρ = frameBoxRadius * R` with `frameBoxRadius = b ^ (37 n)`. The frame is `f = (e₁, …, e_ϱ, 𝔰.z)`.
-Let `z` be a point at the infinite places such that at every place the infimum `besselLength` of
-`‖s z‖ + 1` over the Bessel subgroup is at most `b ^ (6 n + 2) R` and the frame vectors `z⁻¹ f_a`
-have norm at most `ρ`. If the frame vectors of `g⁻¹ z` and `z` are at distance less than `(N ρ)⁻¹`
-at every place, then `g` fixes the frame, that is, `g f = f`. -/
-lemma frameImage_eq_frameImage_one_of_close {g : S.G E} {d : S.Classes} {r : S.ResidueGL}
-    {d' : S.Classes}
-    (hg : g ∈ S.termsOver d r d') {z : NumberField.InfinitePlace E → 𝔰.G₁} {R : ℝ} (hR : 1 ≤ R)
-    (h_box : ∀ v : NumberField.InfinitePlace E, z v ∈ frameBox (S.frameBoxRadius * R))
-    (h_size : ∀ v : NumberField.InfinitePlace E, besselLength (z v) ≤ S.b ^ (6 * 𝔰.n + 2) * R)
+/-- An integral function on `termsOver` whose change from `1` to `g` is bounded at every infinite
+place by `S.N * (S.frameBoxRadius * R)` times a frame-vector displacement less than
+`(S.N * (S.frameBoxRadius * R))⁻¹` agrees at `g` and `1`. -/
+private lemma eq_one_of_isIntegral_and_norm_sub_le {g : S.G E} {d : S.Classes}
+    {r : S.ResidueGL} {d' : S.Classes} (hg : g ∈ S.termsOver d r d')
+    {z : NumberField.InfinitePlace E → 𝔰.G₁} {R : ℝ}
     (h_close : ∀ (v : NumberField.InfinitePlace E) (a : Fin (𝔰.ϱ + 1)),
       ‖frameVector ((S.ratToInf g v)⁻¹ * z v) a - frameVector (z v) a‖ <
-        (S.N * (S.frameBoxRadius * R))⁻¹) :
-    frameImage (g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) = frameImage 1 := by
+        (S.N * (S.frameBoxRadius * R))⁻¹)
+    {f : S.G E → E}
+    (h_int : ∀ {c : S.Classes} {s : S.ResidueGL} {c' : S.Classes} {γ : S.G E},
+      γ ∈ S.termsOver c s c' → IsIntegral ℤ (f γ))
+    (a : Fin (𝔰.ϱ + 1))
+    (h_le : ∀ v : NumberField.InfinitePlace E,
+      ‖Φ v (f g - f 1)‖ ≤ S.N * (S.frameBoxRadius * R) * frameVectorDist g z v a) :
+    f g = f 1 := by
+  -- The change is an algebraic integer of norm `< 1` at all infinite places, hence zero.
+  have h_sub : IsIntegral ℤ (f g - f 1) := (h_int hg).sub (h_int (S.classUnipotent d).one_mem.2)
+  refine sub_eq_zero.1 (eq_zero_of_forall_norm_lt_one h_sub fun v ↦ (h_le v).trans_lt ?_)
+  have hNρ : 0 < S.N * (S.frameBoxRadius * R) :=
+    inv_pos.mp ((norm_nonneg _).trans_lt (h_close v a))
+  rw [← lt_div_iff₀' hNρ]
+  simpa [frameVectorDist] using h_close v a
+
+variable [S.IsAdmissible]
+
+/-- If `g` and `1` agree on the lower rows of `frameImage` and on the entries
+`(inl x, besselFrame b)` for `x > a`, and `besselLength (z v) ≤ S.b ^ (6 * 𝔰.n + 2) * R`, then
+the `(inl a, besselFrame b)` difference at `v` is at most
+`S.N * (S.frameBoxRadius * R) * frameVectorDist g z v b`. -/
+private lemma norm_Φ_inl_besselFrame_sub_le {g : S.G E}
+    {z : NumberField.InfinitePlace E → 𝔰.G₁} {R : ℝ}
+    (h_lower : (frameImage (g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E)).toRows₂ =
+      (frameImage (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E)).toRows₂)
+    {a : Fin 𝔰.ϱ} {b : Fin (𝔰.ϱ + 1)}
+    (h_later : ∀ x : Fin 𝔰.ϱ, a < x →
+      g.val (Sum.inl x) (𝔰.besselFrame b) = (1 : S.G E).val (Sum.inl x) (𝔰.besselFrame b))
+    {v : NumberField.InfinitePlace E} (h_size : besselLength (z v) ≤ S.b ^ (6 * 𝔰.n + 2) * R) :
+    ‖Φ v (g.val (Sum.inl a) (𝔰.besselFrame b) -
+        (1 : S.G E).val (Sum.inl a) (𝔰.besselFrame b))‖ ≤
+      S.N * (S.frameBoxRadius * R) * frameVectorDist g z v b := by
   have hb_one : 1 ≤ S.b := S.one_le_b
-  have hρ : 0 < S.frameBoxRadius * R := by
-    rw [frameBoxRadius]
-    positivity
-  have hNρ : 0 < S.N * (S.frameBoxRadius * R) := mul_pos (mod_cast S.N_prime.pos) hρ
-  let δ (v : NumberField.InfinitePlace E) (a : Fin (𝔰.ϱ + 1)) : ℝ :=
-    ‖frameVector ((S.ratToInf g v)⁻¹ * z v) a - frameVector ((S.ratToInf 1 v)⁻¹ * z v) a‖
-  -- An integral function whose change from `1` to `g` is at most `N ρ` times the move `δ` of a
-  -- frame vector does not change: the change is an algebraic integer of norm `< 1` at all places.
-  have h_rigid {f : S.G E → E}
-      (h_int : ∀ {c : S.Classes} {s : S.ResidueGL} {c' : S.Classes} {γ : S.G E},
-        γ ∈ S.termsOver c s c' → IsIntegral ℤ (f γ))
-      (a : Fin (𝔰.ϱ + 1))
-      (h_le : ∀ v : NumberField.InfinitePlace E,
-        ‖Φ v (f g - f 1)‖ ≤ S.N * (S.frameBoxRadius * R) * δ v a) : f g = f 1 := by
-    have h_sub : IsIntegral ℤ (f g - f 1) := (h_int hg).sub (h_int (S.classUnipotent d).one_mem.2)
-    refine sub_eq_zero.1 (eq_zero_of_forall_norm_lt_one h_sub fun v ↦ (h_le v).trans_lt ?_)
-    rw [← lt_div_iff₀' hNρ]
-    simpa [δ] using h_close v a
-  have h_gram (a b : Fin (𝔰.ϱ + 1)) : S.frameProducts g b a = S.frameProducts 1 b a := by
-    refine h_rigid (fun hγ ↦ isIntegral_frameProducts hγ b a) a fun v ↦ ?_
-    grw [norm_Φ_frameProducts_sub_le g 1 (z v), h_box v b, ← mul_assoc]
-  have h_lower (i : 𝔰.MiddleIndex ⊕ Fin 𝔰.ϱ) (b : Fin (𝔰.ϱ + 1)) :
-      frameImage (g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) (Sum.inr i) b =
-        frameImage 1 (Sum.inr i) b :=
-    frameImage_inr_eq_of_frameProducts_eq (h_gram b) i
-  -- The coordinates along the `e_a` remain: downward induction on `a`.
-  refine Matrix.ext (Sum.forall.2 ⟨fun a b ↦ ?_, h_lower⟩)
-  induction a using WellFoundedGT.induction with | ind a ih => ?_
-  refine h_rigid (f := fun γ ↦ γ.val (Sum.inl a) (𝔰.besselFrame b))
-    (fun hγ ↦ termsOver.isIntegral_inl_besselFrame hγ a b) b fun v ↦ ?_
+  have hR : 0 ≤ R :=
+    nonneg_of_mul_nonneg_right ((besselLength_nonneg (z v)).trans h_size) (pow_pos b_pos _)
+  have h_radius_nonneg : 0 ≤ S.frameBoxRadius * R := mul_nonneg (pow_pos b_pos _).le hR
   obtain ⟨w, hw, hw_norm⟩ : ∃ w ∈ besselU,
       ‖((w * z v : 𝔰.G₁) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ S.b ^ (6 * 𝔰.n + 2) * R :=
-    RealPlace.exists_norm_le_of_besselLength_le (h_size v)
+    RealPlace.exists_norm_le_of_besselLength_le h_size
   have h_exp : S.b ^ (23 * 𝔰.ϱ) * S.b ^ (6 * 𝔰.n + 2) ≤ S.frameBoxRadius := by
     rw [frameBoxRadius, ← pow_add]
     gcongr
@@ -331,12 +332,47 @@ lemma frameImage_eq_frameImage_one_of_close {g : S.G E} {d : S.Classes} {r : S.R
   calc ε ≤ ε * (S.b ^ (23 * 𝔰.ϱ) *
         ‖S.basisScale v (𝔰.besselFrame b) / S.basisScale v (𝔰.besselFrame a.castSucc)‖) :=
         le_mul_of_one_le_right (norm_nonneg _) (one_le_pow_mul_norm_basisScale_div v _ b)
-    _ ≤ S.b ^ (23 * 𝔰.ϱ) * (S.b ^ (6 * 𝔰.n + 2) * R * δ v b) := by
-        grw [mul_left_comm, norm_Φ_sub_mul_norm_basisScale_div_le (Matrix.ext h_lower) ih hw (z v),
+    _ ≤ S.b ^ (23 * 𝔰.ϱ) * (S.b ^ (6 * 𝔰.n + 2) * R * frameVectorDist g z v b) := by
+        grw [mul_left_comm,
+          norm_Φ_sub_mul_norm_basisScale_div_le (fun j ↦ congr_fun₂ h_lower j b) h_later hw (z v),
           hw_norm]
-    _ = S.b ^ (23 * 𝔰.ϱ) * S.b ^ (6 * 𝔰.n + 2) * R * δ v b := by ring
-    _ ≤ S.N * (S.frameBoxRadius * R) * δ v b := by
+    _ = S.b ^ (23 * 𝔰.ϱ) * S.b ^ (6 * 𝔰.n + 2) * R * frameVectorDist g z v b := by ring
+    _ ≤ S.N * (S.frameBoxRadius * R) * frameVectorDist g z v b := by
         grw [h_exp, ← S.N_prime.one_le, Nat.cast_one, one_mul]
+
+/-- **Rigidity of frames.** Let `E` be a CM field and `S` admissible filling data over `E`
+(`IsAdmissible`), with parameters `b = S.b` and `N = S.N`, a prime. Let `g` be a term over some
+`(d, r, d')`: a rational element with `h_d⁻¹ g h_d'` integral and of reduction `r`, where `h_d` is
+the representative of the class `d` (`termsOver`). Let `n = 𝔰.n` and
+`ρ = frameBoxRadius * R` with `frameBoxRadius = b ^ (37 n)`. The frame is `f = (e₁, …, e_ϱ, 𝔰.z)`.
+Let `z` be a point at the infinite places such that at every place the infimum `besselLength` of
+`‖s z‖ + 1` over the Bessel subgroup is at most `b ^ (6 n + 2) R` and the frame vectors `z⁻¹ f_a`
+have norm at most `ρ`. If the frame vectors of `g⁻¹ z` and `z` are at distance less than `(N ρ)⁻¹`
+at every place, then `g` fixes the frame, that is, `g f = f`. -/
+lemma frameImage_eq_frameImage_one_of_close {g : S.G E} {d : S.Classes} {r : S.ResidueGL}
+    {d' : S.Classes}
+    (hg : g ∈ S.termsOver d r d') {z : NumberField.InfinitePlace E → 𝔰.G₁} {R : ℝ}
+    (h_box : ∀ v : NumberField.InfinitePlace E, z v ∈ frameBox (S.frameBoxRadius * R))
+    (h_size : ∀ v : NumberField.InfinitePlace E, besselLength (z v) ≤ S.b ^ (6 * 𝔰.n + 2) * R)
+    (h_close : ∀ (v : NumberField.InfinitePlace E) (a : Fin (𝔰.ϱ + 1)),
+      ‖frameVector ((S.ratToInf g v)⁻¹ * z v) a - frameVector (z v) a‖ <
+        (S.N * (S.frameBoxRadius * R))⁻¹) :
+    frameImage (g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) = frameImage 1 := by
+  have h_gram (a b : Fin (𝔰.ϱ + 1)) : S.frameProducts g b a = S.frameProducts 1 b a := by
+    refine eq_one_of_isIntegral_and_norm_sub_le hg h_close
+      (fun hγ ↦ isIntegral_frameProducts hγ b a) a fun v ↦ ?_
+    grw [norm_Φ_frameProducts_sub_le g 1 (z v), h_box v b, ← mul_assoc]
+  have h_lower (i : 𝔰.MiddleIndex ⊕ Fin 𝔰.ϱ) (b : Fin (𝔰.ϱ + 1)) :
+      frameImage (g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) (Sum.inr i) b =
+        frameImage 1 (Sum.inr i) b :=
+    frameImage_inr_eq_of_frameProducts_eq (h_gram b) i
+  -- The coordinates along the `e_a` remain: downward induction on `a`.
+  refine Matrix.ext (Sum.forall.2 ⟨fun a b ↦ ?_, h_lower⟩)
+  induction a using WellFoundedGT.induction with | ind a ih => ?_
+  exact eq_one_of_isIntegral_and_norm_sub_le hg h_close
+    (f := fun γ ↦ γ.val (Sum.inl a) (𝔰.besselFrame b))
+    (fun hγ ↦ termsOver.isIntegral_inl_besselFrame hγ a b) b fun v ↦
+      norm_Φ_inl_besselFrame_sub_le (Matrix.ext h_lower) ih (h_size v)
 
 /-- For `R ≥ 1` and `ρ = S.frameBoxRadius * R`, the packing ratio
 `1 + 2 * (ρ + ρ) / (S.N * ρ)⁻¹` is at most `S.b ^ (6 * 𝔰.n ^ 2) * R ^ 2`. -/
@@ -368,6 +404,35 @@ private lemma one_add_packing_ratio_le {R : ℝ} (hR : 1 ≤ R) :
         · exact S.one_le_b
         · have h_large : 23 ≤ 𝔰.n := by linarith [S.ten_pow_five_le_varrho]
           nlinarith
+
+/-- Distinct frame images `γ f ≠ γ' f` among terms in the same class `c` give frame vectors at
+`γ⁻¹ y` and `γ'⁻¹ y` that are at least `(S.N * (S.frameBoxRadius * R))⁻¹` apart. Otherwise the
+inverse of the term `γ⁻¹ γ'` sends `γ⁻¹ y` to `γ'⁻¹ y` with close frame vectors, so `γ⁻¹ γ'` fixes
+the frame by `frameImage_eq_frameImage_one_of_close`. -/
+private lemma inv_mul_le_norm_sub_frameVector {c d d' : S.Classes} {s s' : S.ResidueGL}
+    {y : NumberField.InfinitePlace E → 𝔰.G₁} {R : ℝ} {γ γ' : S.G E}
+    (hγ : γ ∈ S.termsOver c s d) (hγ' : γ' ∈ S.termsOver c s' d')
+    (h_box : ∀ v : NumberField.InfinitePlace E,
+      ((S.ratToInf γ)⁻¹ * y) v ∈ frameBox (S.frameBoxRadius * R))
+    (h_size : ∀ v : NumberField.InfinitePlace E,
+      besselLength (((S.ratToInf γ)⁻¹ * y) v) ≤ S.b ^ (6 * 𝔰.n + 2) * R)
+    (h_ne : frameImage (γ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) ≠
+      frameImage (γ' : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E)) :
+    (S.N * (S.frameBoxRadius * R))⁻¹ ≤
+      ‖(fun v ↦ frameVector (((S.ratToInf γ')⁻¹ * y) v)) -
+        (fun v ↦ frameVector (((S.ratToInf γ)⁻¹ * y) v))‖ := by
+  refine not_lt.1 fun h_close ↦ h_ne (frameImage_inv_mul_eq_iff.1 ?_)
+  -- The inverse of the term `γ⁻¹ γ'` sends `γ⁻¹ y` to `γ'⁻¹ y`, whose frame vectors are close.
+  refine frameImage_eq_frameImage_one_of_close (termsOver.mul (termsOver.inv hγ) hγ')
+    h_box h_size fun v a ↦ lt_of_le_of_lt ?_ h_close
+  have h_point : (S.ratToInf (γ⁻¹ * γ') v)⁻¹ * ((S.ratToInf γ)⁻¹ * y) v =
+      ((S.ratToInf γ')⁻¹ * y) v := by
+    simp [mul_assoc]
+  rw [h_point]
+  exact (norm_le_pi_norm (frameVector (((S.ratToInf γ')⁻¹ * y) v) -
+    frameVector (((S.ratToInf γ)⁻¹ * y) v)) a).trans
+    (norm_le_pi_norm ((fun v ↦ frameVector (((S.ratToInf γ')⁻¹ * y) v)) -
+      (fun v ↦ frameVector (((S.ratToInf γ)⁻¹ * y) v))) v)
 
 /-- **Packing of frames.** Let `E` be a CM field, `𝔰` a shape (`𝔰.ϱ` hyperbolic planes), and `S`
 admissible data of the filling theorem over `E` (`IsAdmissible`), with parameter `b = S.b`. Let
@@ -401,11 +466,7 @@ theorem encard_image_frameImage_le {c : S.Classes} {y : NumberField.InfinitePlac
   · simp
   have h_ratio := one_add_packing_ratio_le (S := S) hR
   extract_lets ρ at h_ratio
-  have hρ : 0 < ρ := by
-    have : 1 ≤ S.b := S.one_le_b
-    dsimp only [ρ]
-    rw [frameBoxRadius]
-    positivity
+  have hρ : 0 < ρ := mul_pos (pow_pos b_pos _) (zero_lt_one.trans_le hR)
   have hNρ : 0 < S.N * ρ := mul_pos (mod_cast S.N_prime.pos) hρ
   let frame (p : A) : Matrix 𝔰.BesselIndex (Fin (𝔰.ϱ + 1)) E :=
     frameImage (p.val : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E)
@@ -416,22 +477,16 @@ theorem encard_image_frameImage_le {c : S.Classes} {y : NumberField.InfinitePlac
     frameVector (((S.ratToInf γ)⁻¹ * y) v)
   let f (p : A) : V := ⟨F γ₀ - F p, hV γ₀ hγ₀ p p.property⟩
   have h_sep : u.Pairwise fun p q ↦ (S.N * ρ)⁻¹ ≤ ‖f p - f q‖ := by
-    refine fun p hp q hq h_ne ↦ not_lt.1 fun h_close ↦ h_ne (h_inj hp hq ?_)
+    refine fun p hp q hq h_ne ↦ ?_
     obtain ⟨s, d, hp_over⟩ : ∃ (s : S.ResidueGL) (d : S.Classes), p.val ∈ S.termsOver c s d :=
       h_over p p.property
     obtain ⟨s', d', hq_over⟩ : ∃ (s : S.ResidueGL) (d : S.Classes), q.val ∈ S.termsOver c s d :=
       h_over q q.property
-    -- The inverse of the term `p⁻¹ q` sends `p⁻¹ y` to `q⁻¹ y`, whose frame vectors are close.
-    refine frameImage_inv_mul_eq_iff.1 (frameImage_eq_frameImage_one_of_close
-      (termsOver.mul (termsOver.inv hp_over) hq_over) hR
-      (h_box p p.property) (h_size p p.property) fun v a ↦ lt_of_le_of_lt ?_ h_close)
-    have h_point : (S.ratToInf (p.val⁻¹ * q.val) v)⁻¹ * ((S.ratToInf p.val)⁻¹ * y) v =
-        ((S.ratToInf q.val)⁻¹ * y) v := by
-      simp [mul_assoc]
     have h_diff : ‖f p - f q‖ = ‖F q - F p‖ := by
       rw [← Submodule.norm_coe, Submodule.coe_sub, ← sub_sub_sub_cancel_left (F p) (F q) (F γ₀)]
-    rw [h_point, h_diff]
-    exact (norm_le_pi_norm ((F q - F p) v) a).trans (norm_le_pi_norm (F q - F p) v)
+    rw [h_diff]
+    exact inv_mul_le_norm_sub_frameVector hp_over hq_over
+      (h_box p p.property) (h_size p p.property) fun h_eq ↦ h_ne (h_inj hp hq h_eq)
   have h_norm (γ : S.G E) (hγ : γ ∈ A) : ‖F γ‖ ≤ ρ :=
     (pi_norm_le_iff_of_nonneg hρ.le).2 fun v ↦ (pi_norm_le_iff_of_nonneg hρ.le).2 (h_box γ hγ v)
   have h_ball (p : A) (_ : p ∈ u) : ‖f p‖ ≤ ρ + ρ :=
@@ -439,7 +494,7 @@ theorem encard_image_frameImage_le {c : S.Classes} {y : NumberField.InfinitePlac
   rw [image_eq_range, ← h_image, h_inj.encard_image]
   grw [encard_le_of_separated (inv_pos.2 hNρ) h_sep h_ball, h_ratio]
 
-variable [HasPrimitiveRoot5040 E]
+variable [HasEnoughRootsOfUnity E 5040]
 
 /-- Let `k p` be classes and `γ p` rational elements with `p ↦ (k p, γ p)` injective, and let `B`
 be a nonempty set of indices with `k a = k b` and `(γ a)⁻¹ * γ b` in `S.classUnipotent₀ (k a)` for

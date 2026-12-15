@@ -174,6 +174,7 @@ lemma reduceGL_surjective : Surjective (reduceGL (n := n) (w := w)) := fun s ↦
   -- The matrix `g`, read in GL_n(E_w), is integral, and its reduction is by definition that of `g`.
   exact ⟨⟨GeneralLinearGroup.map (LocInt w).subtype g, g, rfl⟩, rfl⟩
 
+/-- A nonzero integer `a` of `E` is a unit in the finite adeles. -/
 lemma isUnit_algebraMap_finAdele (ha_ne : a ≠ 0) : IsUnit (a : 𝔸f E) :=
   (RingOfIntegers.coe_ne_zero_iff.2 ha_ne).isUnit.map (algebraMap E (𝔸f E))
 
@@ -398,25 +399,46 @@ lemma reduceFamily_ofSplitPlace [IsConjApart w] [DecidableEq ι] (i : ι)
   exact reduceAt_eq_one_of_atPlace
     (atPlace_ofSplitPlace_of_ne _ _ (IsConjApart.injective.ne hj) (IsConjApart.star_ne j i))
 
+/-- At finitely many distinct places, none conjugate to another or itself, prescribe the local
+matrices of a finite adelic unitary element trivial off these places and their conjugates. -/
+lemma exists_atPlace_eq [Finite ι] [hw : IsConjApart w] (g : ∀ i, GL n (LocField (w i))) :
+    ∃ k ∈ supportedOn n (Set.range w), ∀ i, k.atPlace (w i) = g i := by
+  classical
+  suffices h_mem : g ∈ (supportedOn n (Set.range w)).map (.pi fun j ↦ atPlace (w j)) by
+    simpa [funext_iff] using h_mem
+  -- It suffices to reach the tuples with one non-trivial entry `g i`; these come from
+  -- `ofSplitPlace`.
+  refine Subgroup.pi_mem_of_mulSingle_mem g fun i ↦ ?_
+  let k : Gf E n := ofSplitPlace (hw.star_ne i i) (g i)
+  have hk_on : k ∈ supportedOn n (Set.range w) :=
+    supportedOn_mono (Set.singleton_subset_iff.2 (Set.mem_range_self i))
+      (ofSplitPlace_mem_supportedOn _ (g i))
+  -- The other places `w j` differ from `w i` and from its conjugate.
+  have hk_other (j) (hj : j ≠ i) : k.atPlace (w j) = 1 :=
+    atPlace_ofSplitPlace_of_ne _ (g i) (hw.injective.ne hj) (hw.star_ne j i)
+  exact ⟨k, hk_on, Function.eq_update_iff.2 ⟨atPlace_ofSplitPlace _ (g i), hk_other⟩⟩
+
+/-- Local integral matrices at the places of a conjugate-disjoint family lift to an element of
+the standard level supported on those places and their conjugates. -/
+lemma exists_stdLevel_atPlace_eq [Finite ι] [IsConjApart w] (τ : ∀ i, GL n (LocInt (w i))) :
+    ∃ k : stdLevel E n, k.val ∈ supportedOn n (Set.range w) ∧
+      ∀ i, k.val.atPlace (w i) = Matrix.GeneralLinearGroup.map (LocInt (w i)).subtype (τ i) := by
+  obtain ⟨k, hk_on, hk_at⟩ := exists_atPlace_eq (w := w) fun i ↦
+    Matrix.GeneralLinearGroup.map (LocInt (w i)).subtype (τ i)
+  have hk_int (i) : k.atPlace (w i) ∈ localIntGL n (w i) := ⟨τ i, (hk_at i).symm⟩
+  have h_int := (mem_stdLevel_iff_of_supportedOn hk_on).2 (Set.forall_mem_range.2 hk_int)
+  exact ⟨⟨k, h_int⟩, hk_on, hk_at⟩
+
 /-- For finitely many distinct places w_i, none conjugate to a w_j, every family s of matrices in
 GL_n(k_{w_i}) is the reduction of some k in K₀ with component 1 away from the w_i and their
 conjugates. -/
 lemma exists_reduceFamily_eq [Finite ι] [IsConjApart w] (s : ∀ i : ι, GL n (ResField (w i))) :
     ∃ k : stdLevel E n, k.val ∈ supportedOn n (Set.range w) ∧ reduceFamily w k = s := by
-  classical
-  -- It suffices to lift an element with a single nontrivial component `s i`.
-  refine (((supportedOn n (.range w)).subgroupOf (stdLevel E n)).map
-    (reduceFamily w)).pi_mem_of_mulSingle_mem s fun i ↦ ?_
-  -- Lift `s i` to `GL_n(O_w)` and place the lift at the split place `w i`; it is then supported
-  -- on `{w i, star (w i)}`, that is, has component `1` at all other places.
-  obtain ⟨k, hk⟩ : ∃ k : localIntGL n (w i), reduceGL k = s i := reduceGL_surjective (s i)
-  let g : stdLevel E n := ⟨ofSplitPlace (IsConjApart.star_ne (w := w) i i) k, by simp⟩
-  have hg_supp : g.val ∈ supportedOn n (Set.range w) :=
-    mem_supportedOn.2 fun u hu hu_star ↦
-      atPlace_ofSplitPlace_of_ne _ _ (fun h_eq ↦ hu ⟨i, h_eq.symm⟩)
-        (fun h_eq ↦ hu_star ⟨i, h_eq.symm⟩)
-  have hg : reduceFamily w g = Pi.mulSingle i (s i) := by rw [reduceFamily_ofSplitPlace i k, hk]
-  exact ⟨g, hg_supp, hg⟩
+  -- Lift each residue matrix locally, then realize the lifts simultaneously.
+  choose t ht using fun i ↦
+    Matrix.GeneralLinearGroup.map_surjective (residue (LocInt (w i))) residue_surjective (s i)
+  obtain ⟨k, hk_on, hk_at⟩ := exists_stdLevel_atPlace_eq (w := w) t
+  exact ⟨k, hk_on, funext fun i ↦ (reduceAt_eq_of_atPlace (hk_at i)).trans (ht i)⟩
 
 /-- For finitely many distinct places w_i, none conjugate to a w_j, the index of the level
 `New.levelOf` w H in K₀ is the index of H in ∏ GL_n(k_{w_i}). -/

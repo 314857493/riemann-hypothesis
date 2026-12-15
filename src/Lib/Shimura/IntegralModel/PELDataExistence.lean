@@ -7,6 +7,7 @@ public import Lib.Shimura.ThetaModuli.PELThetaTori
 import Lib.Adelic.Adeles.StrongApproximation
 import Lib.GaloisRep.Main.QuadraticStep
 import Lib.Shimura.HeckeTower.Model
+import TauCeti.LinearAlgebra.SesquilinearForm.Isotropic
 
 /-!
 # Existence of PEL data at levels good at all safe places, with the form ξ and a Lagrangian
@@ -24,7 +25,7 @@ CM type picks at `v`, `ψf` the standard character of the finite adeles, `xiForm
 `AdelicTorsion E (Fin n)`, whose kernel is the vectors with entries in `Ô E`.
 
 Notions from other files:
-* `New.HasPrimitiveRoot5040`: `E` contains a primitive root of unity of order `7! = 5040`.
+* `HasEnoughRootsOfUnity E 5040`: `E` contains a primitive root of unity of order `7! = 5040`.
 * `New.Variety.IsSafe 𝔑 w` (for `ℚ(√−d)` in `E`): the place u of ℚ(√−d) below w contains some
   (1 + √−d)/2 − b, b ∈ ℤ, that is coprime to its conjugate, and 𝔑 lies neither in w nor in any place
   above ū.
@@ -47,27 +48,20 @@ lemma exists_lagrangian {V G : Type*} [AddCommGroup V] [CommGroup G] (e : V → 
     (h_sub_div : ∀ x y z : V, e (x - y) z = e x z / e y z ∧ e z (x - y) = e z x / e z y)
     (h_alt : ∀ x : V, e x x = 1) (S : Set V) (hS : IsChain (fun x y : V ↦ e x y = 1) S) :
     ∃ Λ : AddSubgroup V, S ⊆ Λ ∧ ∀ x : V, x ∈ Λ ↔ ∀ y ∈ Λ, e x y = 1 := by
-  -- Take a maximal isotropic set `M` containing `S` (Zorn); it is its own annihilator.
-  obtain ⟨M, h_max, hSM⟩ := hS.exists_maxChain
-  have mem_iff (x : V) : x ∈ M ↔ ∀ y ∈ M, e x y = 1 := by
-    refine ⟨fun hx y hy ↦ ?_, fun hx ↦ ?_⟩
-    · -- A chain gives `e x y = 1` or `e y x = 1`; expanding `e (x - y) (x - y) = 1` links the two.
-      by_cases hxy : x = y
-      · exact hxy ▸ h_alt x
-      · rcases h_max.isChain hx hy hxy with h | h
-        · exact h
-        · have h0 := h_alt (x - y)
-          rw [(h_sub_div x y (x - y)).1, (h_sub_div x y x).2, (h_sub_div x y y).2,
-            h_alt x, h_alt y, h, _root_.div_one, _root_.div_one, one_div] at h0
-          exact inv_eq_one.mp h0
-    · -- An `x` that pairs trivially with `M` can be added to the chain, so lies in it already.
-      exact (h_max.2 (h_max.isChain.insert fun y hy _ ↦ .inl (hx y hy))
-        (M.subset_insert x)).ge (M.mem_insert x)
-  -- An annihilator is closed under subtraction, since `e` is multiplicative.
-  have h_sub : ∀ x ∈ M, ∀ y ∈ M, x + -y ∈ M := fun x hx y hy ↦ (mem_iff _).mpr fun z hz ↦ by
-    rw [← sub_eq_add_neg, (h_sub_div x y z).1, (mem_iff x).mp hx z hz, (mem_iff y).mp hy z hz,
-      _root_.div_one]
-  exact ⟨.ofSub M (h_max.nonempty_iff.mp ⟨0⟩) h_sub, hSM, mem_iff⟩
+  -- Bundle the transpose so that the right annihilator is the stated left annihilator.
+  let b : V →+ V →+ Additive G := AddMonoidHom.ofMapSub
+    (fun x ↦ AddMonoidHom.ofMapSub (fun y ↦ Additive.ofMul (e y x)) (fun y z ↦ (h_sub_div y z x).1))
+    (fun x y ↦ AddMonoidHom.ext fun z ↦ (h_sub_div x y z).2)
+  have hb (x y : V) : b x y = 0 ↔ e y x = 1 := ofMul_eq_zero
+  have diag (x : V) : b x x = 0 := (hb x x).2 (h_alt x)
+  have swap (x y : V) (h : b x y = 0) : b y x = 0 := by
+    simpa only [map_add, AddMonoidHom.add_apply, diag, h, add_zero, zero_add] using diag (x + y)
+  obtain ⟨Λ, hSΛ, hΛ⟩ := b.exists_subset_addSubgroup_mem_iff_forall_apply_eq_zero
+    diag (s := S) fun x hx y hy ↦ by
+      obtain rfl | hxy := eq_or_ne x y
+      · exact diag x
+      · exact (hS hx hy hxy).elim (fun h ↦ swap y x ((hb y x).2 h)) (hb x y).2
+  exact ⟨Λ, hSΛ, fun x ↦ (hΛ x).trans <| forall₂_congr fun y _ ↦ hb y x⟩
 
 open Filter Fin Finset in
 /-- For every integer `c` of the CM field `E`, all large enough natural numbers `r` admit a padding
@@ -181,10 +175,7 @@ private lemma im_Φ_natCast_mul_sub_star {E : Type} [Field E] [CMBase E] (s : �
   have h_im_star : (Φ v (star (z : E))).im = -(Φ v (z : E)).im := by
     rw [map_star_complex]
     rfl
-  have hsz : ((s * (z - star z) : 𝓞 E) : E) = (s : E) * ((z : E) - star (z : E)) := by
-    rw [RingOfIntegers.coe_eq_algebraMap ((s : 𝓞 E) * (z - star z)), map_mul, map_natCast,
-      map_sub, ← RingOfIntegers.coe_eq_algebraMap z, ← RingOfIntegers.coe_eq_algebraMap
-      (star z), coe_star_ringOfIntegers]
+  have hsz : ((s * (z - star z) : 𝓞 E) : E) = (s : E) * ((z : E) - star (z : E)) := rfl
   rw [hsz, map_mul, map_natCast, map_sub, ← Complex.ofReal_natCast, Complex.im_ofReal_mul,
     Complex.sub_im, h_im_star]
   ring
@@ -192,7 +183,7 @@ private lemma im_Φ_natCast_mul_sub_star {E : Type} [Field E] [CMBase E] (s : �
 /-- For `s ≠ 0` there is a purely imaginary `ξ` in the inverse different of `E`, with positive
 imaginary parts under the CM type, that generates the inverse different at the primes of `s`. -/
 lemma exists_star_eq_neg_and_im_pos {E : Type} [Field E] [CMBase E]
-    [HasPrimitiveRoot5040 E] {s : ℕ} (hs : s ≠ 0) :
+    [HasEnoughRootsOfUnity E 5040] {s : ℕ} (hs : s ≠ 0) :
     ∃ (ξ : E) (c : 𝓞 E),
       -- (a) `ξ` is purely imaginary, in the upper half plane under the CM type
       star ξ = -ξ ∧ (∀ v : InfinitePlace E, 0 < (Φ v ξ).im) ∧
@@ -205,7 +196,7 @@ lemma exists_star_eq_neg_and_im_pos {E : Type} [Field E] [CMBase E]
   -- imaginary part positive.
   let F : Subfield E := maximalRealSubfield E
   obtain ⟨γ, -, hγ_sq, hγ_star, -⟩ :=
-    HasPrimitiveRoot5040.exists_mul_self_eq_neg_one_and_mul_star_eq_two (E := E)
+    HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one_and_mul_star_eq_two (E := E)
   obtain ⟨c, μ, hμ, a, ha, h_one⟩ :=
     exists_mem_differentIdeal_mem_dual_smul_add_mul_eq_one (K := F) hs
   obtain ⟨z, hz⟩ := exists_forall_lt_im_Φ (E := E) fun v ↦ -(Φ v (a * γ : E)).im / (2 * s)
@@ -245,7 +236,7 @@ lemma exists_star_eq_neg_and_im_pos {E : Type} [Field E] [CMBase E]
 /-- For an embedding `σ` of `E ⊇ QuadField d`, some CM type picks `σ` at its base place and, at
 every other place, an embedding whose restriction to `QuadField d` differs from that of `σ`. -/
 lemma exists_cmBase_restrict_ne {d : ℕ} {E : Type} [Field E] [NumberField E] [IsCMField E]
-    [HasQuadSubfield d E] [HasPrimitiveRoot5040 E] (σ : E →+* ℂ) :
+    [HasQuadSubfield d E] [HasEnoughRootsOfUnity E 5040] (σ : E →+* ℂ) :
     ∃ Ψ : CMBase E,
       Ψ.Φ Ψ.v₀ = σ ∧
       ∀ v : InfinitePlace E, v ≠ Ψ.v₀ →
@@ -264,15 +255,8 @@ lemma exists_cmBase_restrict_ne {d : ℕ} {E : Type} [Field E] [NumberField E] [
     · exact h1.symm
     · exact (mk_eq_iff.mpr (.inr rfl)).symm.trans (mk_embedding v)
     · exact mk_embedding v
-  have h_star_ne (f : E →+* ℂ) : (star f).comp i ≠ f.comp i := fun h ↦ by
-    have hval : star (f (i (sqrtNegD d))) = f (i (sqrtNegD d)) := DFunLike.congr_fun h (sqrtNegD d)
-    rw [← map_star_complex f, ← map_star_CM i] at hval
-    have hq : star (sqrtNegD d) = sqrtNegD d := i.injective (f.injective hval)
-    rw [star_sqrtNegD] at hq
-    have h0 : sqrtNegD d = 0 := by linear_combination -hq / 2
-    have hsq := sqrtNegD_sq d
-    rw [h0, zero_pow two_ne_zero] at hsq
-    exact neg_ne_zero.mpr (Nat.cast_ne_zero.mpr (NeZero.ne d)) hsq.symm
+  have h_star_ne (f : E →+* ℂ) : (star f).comp i ≠ f.comp i :=
+    IsTotallyComplex.complexEmbedding_not_isReal (f.comp i)
   refine ⟨{ v₀ := mk σ, Φ := Φfun, mk_Φ := hmk }, ite_eq_left rfl, fun v hv ↦ ?_⟩
   change (Φfun v).comp i ≠ (Φfun (mk σ)).comp i
   dsimp only [Φfun]
@@ -291,7 +275,7 @@ private lemma mapRingHom_algebraMap_eq {d : ℕ} {E : Type} [Field E]
 /-- PEL data with `β = (1 + √-d) / 2` are good at a place `w` that is safe for their level
 (`New.Variety.IsSafe`) and contains neither `D.paddedNorm` nor the order of `D.dualTorsion`. -/
 lemma pel_good_of_safe {d : ℕ} {E : Type} [Field E] [CMBase E]
-    [HasQuadSubfield d E] [HasPrimitiveRoot5040 E] (D : PEL E)
+    [HasQuadSubfield d E] [HasEnoughRootsOfUnity E 5040] (D : PEL E)
     (hβ : D.β = algebraMap (𝓞 (QuadField d)) (𝓞 E) (betaK d)) {w : FinPlace E}
       (hw : IsSafe D.level w)
     (hr_notMem : ↑D.paddedNorm ∉ w.asIdeal) (hT_notMem : ↑(Nat.card D.dualTorsion) ∉ w.asIdeal) :
@@ -349,6 +333,19 @@ lemma ψf_xiForm_eq_one_of_torsionClass_eq_zero [IsCMField E] {m : Type} [Fintyp
   rw [heq]
   exact hξ _ h_int
 
+/-- If a subgroup `T` of `AdelicTorsion E m` is killed by `κ : 𝓞 E`, then every prime dividing
+`Nat.card T` divides `Ideal.absNorm (span {κ})`. -/
+private lemma dvd_absNorm_of_dvd_card_of_le_torsionBySet {m : Type} [Fintype m] {κ : 𝓞 E}
+    {T : AddSubgroup (AdelicTorsion E m)}
+    (hT : T ≤ (Submodule.torsionBySet (𝓞 E) (AdelicTorsion E m) (span {κ})).toAddSubgroup)
+    {p : ℕ} (hp : p.Prime) (hpT : p ∣ Nat.card T) :
+    p ∣ Ideal.absNorm (span {κ}) := by
+  by_cases h_bot : span {κ} = ⊥
+  · simp [h_bot]
+  · have h_dvd : Nat.card T ∣ Ideal.absNorm (span {κ}) ^ Fintype.card m :=
+      (T.card_dvd_of_le hT).trans (card_torsionBySet_adelicTorsion (n := m) h_bot).dvd
+    exact hp.dvd_of_dvd_pow (hpT.trans h_dvd)
+
 /-- A group of torsion vectors killed by `(s c - 1) (s + 1) ^ 2` has order prime to `s`. -/
 lemma coprime_card_of_le_torsionBySet {m : Type} [Fintype m] {s : ℕ} {c : 𝓞 E}
     {T : AddSubgroup (AdelicTorsion E m)}
@@ -359,17 +356,8 @@ lemma coprime_card_of_le_torsionBySet {m : Type} [Fintype m] {s : ℕ} {c : 𝓞
   -- The order of `T` divides a power of the norm of `κ`, and that norm is prime to `s`.
   set κ : 𝓞 E := (s * c - 1) * (s.succ : 𝓞 E) ^ 2 with hκ
   refine coprime_of_dvd fun p hp hps hpT ↦ ?_
-  have h_norm : p ∣ Ideal.absNorm (span {κ}) := by
-    by_cases h_bot : span {κ} = ⊥
-    · simp [h_bot]
-    · have h_dvd0 : Nat.card T ∣ Nat.card (Submodule.torsionBySet (𝓞 E) (AdelicTorsion E m)
-          (span {κ})).toAddSubgroup := T.card_dvd_of_le hT
-      have h_eq : Nat.card (Submodule.torsionBySet (𝓞 E) (AdelicTorsion E m)
-          (span {κ})).toAddSubgroup = Ideal.absNorm (span {κ}) ^ Fintype.card m :=
-        (congrArg Nat.card (rfl : ↥(Submodule.torsionBySet (𝓞 E) (AdelicTorsion E m)
-          (span {κ})).toAddSubgroup = _)).trans (card_torsionBySet_adelicTorsion h_bot)
-      rw [h_eq] at h_dvd0
-      exact hp.dvd_of_dvd_pow (hpT.trans h_dvd0)
+  have h_norm : p ∣ Ideal.absNorm (span {κ}) :=
+    dvd_absNorm_of_dvd_card_of_le_torsionBySet hT hp hpT
   -- Take a prime `P ∣ κ` over `p`. As `p ∣ s`, `s ∈ P`, so `κ ≡ -1` modulo `P`; yet `κ ∈ P`.
   obtain ⟨P, hP_max, hP_under, hPκ⟩ : ∃ P : Ideal (𝓞 E), P.IsMaximal ∧ under ℤ P = span {(p : ℤ)} ∧
     P ∣ span {κ} := exists_isMaximal_dvd_of_dvd_absNorm' hp _ h_norm
@@ -494,16 +482,14 @@ lemma star_coe_algebraMap_betaK_ne_self {d : ℕ} {E : Type} [Field E] [NumberFi
     [IsCMField E] [HasQuadSubfield d E] :
     star ((algebraMap (𝓞 (QuadField d)) (𝓞 E) (betaK d) : 𝓞 E) : E) ≠
       (algebraMap (𝓞 (QuadField d)) (𝓞 E) (betaK d) : E) := fun h ↦ by
-  let incl : QuadField d →+* E := algebraMap (QuadField d) E
-  have hβ : ((algebraMap (𝓞 (QuadField d)) (𝓞 E) (betaK d) : 𝓞 E) : E) =
-      incl ((1 + sqrtNegD d) / 2) := rfl
-  rw [hβ, ← map_star_CM incl] at h
-  have hq : star ((1 + sqrtNegD d) / 2) = (1 + sqrtNegD d) / 2 := incl.injective h
-  rw [star_div₀, star_add, star_one, star_sqrtNegD, star_ofNat] at hq
-  have h0 : sqrtNegD d = 0 := by linear_combination -hq
-  have hsq := sqrtNegD_sq d
-  rw [h0, zero_pow two_ne_zero] at hsq
-  exact neg_ne_zero.mpr (Nat.cast_ne_zero.mpr (NeZero.ne d)) hsq.symm
+  have hβ : star (betaK d) = betaK d := by
+    refine RingOfIntegers.ext ((algebraMap (QuadField d) E).injective ?_)
+    rwa [coe_star_ringOfIntegers, map_star_CM]
+  rw [star_betaK] at hβ
+  have h0 : sqrtNegDInt d = 0 := by
+    rw [sqrtNegDInt]
+    linear_combination -hβ
+  simpa [h0, NeZero.ne] using sqrtNegDInt_sq d
 
 /-- If `Φ v` and `Φ v₀` restrict to different embeddings of `QuadField d`, then `Φ v` takes the
 image `β` of `(1 + √-d) / 2` to `Φ v₀ (star β)`. -/
@@ -512,16 +498,11 @@ lemma Φ_algebraMap_betaK_eq_of_comp_ne {d : ℕ} {E : Type} [Field E] [CMBase E
     (h_ne : (Φ v).comp (algebraMap (QuadField d) E) ≠ (Φ v₀).comp (algebraMap (QuadField d) E)) :
     Φ v (algebraMap (𝓞 (QuadField d)) (𝓞 E) (betaK d) : E) =
       Φ v₀ (star ((algebraMap (𝓞 (QuadField d)) (𝓞 E) (betaK d) : 𝓞 E) : E)) := by
-  let incl : QuadField d →+* E := algebraMap (QuadField d) E
-  have hβ : ((algebraMap (𝓞 (QuadField d)) (𝓞 E) (betaK d) : 𝓞 E) : E) =
-      incl ((1 + sqrtNegD d) / 2) := rfl
-  -- Two distinct embeddings of the quadratic field `QuadField d` are conjugate.
-  have hc := DFunLike.congr_fun (conjugate_comp_eq_of_comp_ne h_ne) (star ((1 + sqrtNegD d) / 2))
-  rw [hβ, ← map_star_CM incl]
-  change ((Φ v).comp incl) _ = ((Φ v₀).comp incl) _
-  rw [← hc]
-  change (Φ v) (incl _) = starRingEnd ℂ ((Φ v) (incl (star _)))
-  rw [← Complex.star_def, ← map_star_complex (Φ v), ← map_star_CM incl, star_star]
+  -- The two restrictions are conjugate. Evaluate this at β itself.
+  rw [map_star_complex (Φ v₀)]
+  apply star_injective
+  rw [star_star]
+  exact DFunLike.congr_fun (conjugate_comp_eq_of_comp_ne h_ne) (betaK d).val
 
 /-- A subgroup of `m → 𝔸f E` that contains the integral vectors is the preimage under
 `torsionClass` of its image. -/
@@ -543,7 +524,7 @@ lemma mem_torsionBy_of_pow_smul_mem {R M : Type*} [CommRing R] [AddCommGroup M] 
 /-- PEL data with `β = (1 + √-d) / 2` whose level is divisible by `D.paddedNorm` and by the order
 of `D.dualTorsion` are good at every place that is safe for their level. -/
 lemma isGoodAt_of_isSafe_of_dvd {d : ℕ} {E : Type} [Field E] [CMBase E]
-    [HasQuadSubfield d E] [HasPrimitiveRoot5040 E] (D : PEL E)
+    [HasQuadSubfield d E] [HasEnoughRootsOfUnity E 5040] (D : PEL E)
     (hβ : D.β = algebraMap (𝓞 (QuadField d)) (𝓞 E) (betaK d))
     (hr : (D.paddedNorm : 𝓞 E) ∣ D.level) (hT : (Nat.card D.dualTorsion : 𝓞 E) ∣ D.level)
     {w : FinPlace E} (hw : IsSafe D.level w) : D.IsGoodAt w.asIdeal := by
@@ -552,12 +533,65 @@ lemma isGoodAt_of_isSafe_of_dvd {d : ℕ} {E : Type} [Field E] [CMBase E]
   exact pel_good_of_safe D hβ hw (fun h ↦ h𝔑_notMem (w.asIdeal.mem_of_dvd hr h))
     (fun h ↦ h𝔑_notMem (w.asIdeal.mem_of_dvd hT h))
 
+/-- Assemble a `PEL E` structure of rank `n` and `β = (1 + √-d) / 2` from a chosen scale `r ≥ 3`,
+a purely imaginary `ξ` in the inverse different with positive imaginary parts at all infinite
+places, a Lagrangian `Λ` containing the `r`-torsion, and a degree bound `j` for the dual group `T`
+of `r ^ 2 ξ`, and verify that it is good at every place safe for a nonzero level `𝔑` divisible by
+`r ^ (j + 1) #T`. -/
+private lemma exists_isSafeGoodPEL_of_dualTorsion (n : ℕ) {d : ℕ} {E : Type} [Field E] [CMBase E]
+    [HasQuadSubfield d E] [NeZero n] [HasEnoughRootsOfUnity E 5040]
+    (h_restrict : ∀ v : InfinitePlace E, v ≠ v₀ →
+      (Φ v).comp (algebraMap (QuadField d) E) ≠ (Φ v₀).comp (algebraMap (QuadField d) E))
+    {r j : ℕ} (hr : 3 ≤ r) {ξ : E} (hξ_star : star ξ = -ξ) (hξ_im : ∀ v, 0 < (Φ v ξ).im)
+    (hξ_int : ∀ u ∈ Ô E, ψf E (u * algebraMap E (𝔸f E) ξ) = 1) {Λ : AddSubgroup (Fin n → 𝔸f E)}
+    (hΛ_tors : {x : Fin n → 𝔸f E | torsionClass (r • x) = 0} ⊆ (Λ : Set (Fin n → 𝔸f E)))
+    (hΛ : ∀ x : Fin n → 𝔸f E, x ∈ Λ ↔ ∀ y ∈ Λ, ψf E (xiForm (r ^ 2 * ξ) x y) = 1)
+    (h_odd : Odd (Nat.card ((dualOfIntegral n (r ^ 2 * ξ)).map torsionClass.toAddMonoidHom)))
+    (hj : IsCutDegree ((dualOfIntegral n (r ^ 2 * ξ)).map torsionClass.toAddMonoidHom) j r
+      (thetaRanks ((dualOfIntegral n (r ^ 2 * ξ)).map torsionClass.toAddMonoidHom) r))
+    (h_pad_one : HasPadding E r 1)
+    (h_pad_beta : HasPadding E r (algebraMap (𝓞 (QuadField d)) (𝓞 E) (betaK d)))
+    {𝔑 : 𝓞 E} (h𝔑 : 𝔑 ≠ 0)
+    (hN : ((r ^ j.succ * Nat.card
+      ((dualOfIntegral n (r ^ 2 * ξ)).map torsionClass.toAddMonoidHom) : ℕ) : 𝓞 E) ∣ 𝔑) :
+    ∃ D : PEL E, IsSafeGoodPEL d n 𝔑 D := by
+  let β : 𝓞 E := algebraMap (𝓞 (QuadField d)) (𝓞 E) (betaK d)
+  let T₀ : AddSubgroup (Fin n → 𝔸f E) := dualOfIntegral n (r ^ 2 * ξ)
+  let T : AddSubgroup (AdelicTorsion E (Fin n)) := T₀.map torsionClass.toAddMonoidHom
+  have h_tors {x : Fin n → 𝔸f E} (hx : torsionClass x = 0) : torsionClass (r • x) = 0 := by
+    rw [map_nsmul, hx, smul_zero]
+  let D : PEL E :=
+    { β, level := 𝔑, paddedNorm := r, dualTorsion := T, ξ := r ^ 2 * ξ, rank := n
+      exponentBound := j
+      lagrangian := Λ.map torsionClass.toAddMonoidHom
+      star_beta := star_algebraMap_betaK, level_ne_zero := h𝔑, odd_card := h_odd, nonempty := ⟨0⟩
+      three_le_paddedNorm := hr
+      isCutDegree := hj
+      mem_torsionBy_level := fun _ hl _ ↦ mem_torsionBy_of_pow_smul_mem hl.step hN
+      mem_dualTorsion := torsionClass_mem_map_iff T₀ fun x hx z hz ↦
+        ψf_xiForm_eq_one_of_torsionClass_eq_zero hξ_int (h_tors hx) (h_tors hz)
+      mem_lagrangian := by
+        simpa only [torsionClass_mem_map_iff Λ fun x hx ↦ hΛ_tors (h_tors hx)] using hΛ
+      torsion_mem_lagrangian := Quot.ind fun x hx ↦ ⟨x, hΛ_tors hx, rfl⟩
+      hasPadding_one := h_pad_one
+      hasPadding_beta := h_pad_beta
+      xi_im_pos v := by
+        simpa [sq, re_Φ_eq_zero_of_star_eq_neg hξ_star] using
+          mul_pos (mul_pos (by positivity : (0 : ℝ) < r) (by positivity : (0 : ℝ) < r)) (hξ_im v)
+      xi_re_eq_zero v := by simp [sq, re_Φ_eq_zero_of_star_eq_neg hξ_star]
+      emb_beta_eq_of_ne v hv := Φ_algebraMap_betaK_eq_of_comp_ne (h_restrict v hv)
+      emb_star_beta_ne := fun h ↦ star_coe_algebraMap_betaK_ne_self (RingHom.injective _ h) }
+  -- `r` and `#T` divide `N`, which divides the level.
+  exact ⟨D, rfl, rfl, rfl, fun w hw ↦ isGoodAt_of_isSafe_of_dvd D rfl
+    (((dvd_pow_self r (Nat.succ_ne_zero j)).mul_right _).natCast.trans hN)
+    ((dvd_mul_left _ _).natCast.trans hN) hw⟩
+
 /-- Let the CM type of `E` pick, at every infinite place `v ≠ v₀`, an embedding whose restriction to
 `QuadField d` differs from that of `Φ v₀`. Then for a finite set `B` of places some `N ≠ 0` lies in
 no place of `B`, and every nonzero level `𝔑` divisible by `N` carries PEL data of rank `n` that are
 good at every place safe for `𝔑` (`IsSafeGoodPEL`). -/
 private lemma exists_forall_dvd_exists_isSafeGoodPEL (n : ℕ) {d : ℕ} {E : Type} [Field E] [CMBase E]
-    [HasQuadSubfield d E] [NeZero n] [HasPrimitiveRoot5040 E]
+    [HasQuadSubfield d E] [NeZero n] [HasEnoughRootsOfUnity E 5040]
     (h_restrict : ∀ v : InfinitePlace E, v ≠ v₀ →
       (Φ v).comp (algebraMap (QuadField d) E) ≠ (Φ v₀).comp (algebraMap (QuadField d) E))
     (B : Finset (FinPlace E)) :
@@ -577,8 +611,6 @@ private lemma exists_forall_dvd_exists_isSafeGoodPEL (n : ℕ) {d : ℕ} {E : Ty
     exists_star_eq_neg_and_im_pos (E := E) (s := s) (by omega)
   -- The `r`-torsion is isotropic for the pairing `ψf (r ^ 2 ξ yᴴ x)`, and lies in a Lagrangian `Λ`.
   obtain ⟨Λ, hΛ_tors, hΛ⟩ := exists_lagrangian_xiForm (n := n) (r := r) hξ_star hξ_int
-  have h_tors {x : Fin n → 𝔸f E} (hx : torsionClass x = 0) : torsionClass (r • x) = 0 := by
-    rw [map_nsmul, hx, smul_zero]
   -- `T` is the image of the dual `T₀` of the integral vectors.
   let T₀ : AddSubgroup (Fin n → 𝔸f E) := dualOfIntegral n (r ^ 2 * ξ)
   let T : AddSubgroup (AdelicTorsion E (Fin n)) := T₀.map torsionClass.toAddMonoidHom
@@ -592,47 +624,25 @@ private lemma exists_forall_dvd_exists_isSafeGoodPEL (n : ℕ) {d : ℕ} {E : Ty
   have h_finite : Finite T := (card_pos_iff.mp h_odd.pos).right
   -- `j` is the degree bound that the field `isCutDegree` of `PEL` asks for.
   obtain ⟨j, hj⟩ : ∃ j, IsCutDegree T j r (thetaRanks T r) := (eventually_isCutDegree ..).exists
-  refine ⟨⟨r ^ j.succ * Nat.card T, mul_pos (pow_pos (Nat.succ_pos _) _) h_odd.pos⟩,
-    fun w hw ↦ ?_, fun 𝔑 h𝔑 hN ↦ ?_⟩
-  · -- The norm of `w` lies in `w` and divides `s`, which is prime to `N`.
-    have h_le : w.q ≤ r₀ + B.sup FinPlace.q + 2 := by
-      have := Finset.le_sup (f := FinPlace.q) hw
-      omega
-    have h_dvd : w.q ∣ s := dvd_factorial w.one_lt_q.le h_le
-    exact natCast_notMem_of_coprime w h_dvd
-      (.mul_right (Coprime.pow_right _ (coprime_self_add_right.mpr (coprime_one_right s))) h_card)
   obtain ⟨h_pad_one, h_pad_beta⟩ := h_pad r (by omega)
-  let D : PEL E :=
-    { β, level := 𝔑, paddedNorm := r, dualTorsion := T, ξ := r ^ 2 * ξ, rank := n
-      exponentBound := j
-      lagrangian := Λ.map torsionClass.toAddMonoidHom
-      star_beta := star_algebraMap_betaK, level_ne_zero := h𝔑, odd_card := h_odd, nonempty := ⟨0⟩
-      three_le_paddedNorm := by omega
-      isCutDegree := hj
-      mem_torsionBy_level := fun _ hl _ ↦ mem_torsionBy_of_pow_smul_mem hl.step hN
-      mem_dualTorsion := torsionClass_mem_map_iff T₀ fun x hx z hz ↦
-                  ψf_xiForm_eq_one_of_torsionClass_eq_zero hξ_int (h_tors hx) (h_tors hz)
-      mem_lagrangian := by
-        simpa only [torsionClass_mem_map_iff Λ fun x hx ↦ hΛ_tors (h_tors hx)] using hΛ
-      torsion_mem_lagrangian := Quot.ind fun x hx ↦ ⟨x, hΛ_tors hx, rfl⟩
-      hasPadding_one := h_pad_one
-      hasPadding_beta := h_pad_beta
-      xi_im_pos v := by simpa [sq, re_Φ_eq_zero_of_star_eq_neg hξ_star] using hξ_im v
-      xi_re_eq_zero v := by simp [sq, re_Φ_eq_zero_of_star_eq_neg hξ_star]
-      emb_beta_eq_of_ne v hv := Φ_algebraMap_betaK_eq_of_comp_ne (h_restrict v hv)
-      emb_star_beta_ne := fun h ↦ star_coe_algebraMap_betaK_ne_self (RingHom.injective _ h) }
-  -- `r` and `#T` divide `N`, which divides the level.
-  exact ⟨D, rfl, rfl, rfl, fun w hw ↦ isGoodAt_of_isSafe_of_dvd D rfl
-    (((dvd_pow_self r (Nat.succ_ne_zero j)).mul_right _).natCast.trans hN)
-    ((dvd_mul_left _ _).natCast.trans hN) hw⟩
+  refine ⟨⟨r ^ j.succ * Nat.card T, mul_pos (pow_pos (Nat.succ_pos _) _) h_odd.pos⟩,
+    fun w hw ↦ ?_, fun 𝔑 h𝔑 hN ↦ exists_isSafeGoodPEL_of_dualTorsion n h_restrict (by omega)
+      hξ_star hξ_im hξ_int hΛ_tors hΛ h_odd hj h_pad_one h_pad_beta h𝔑 hN⟩
+  -- The norm of `w` lies in `w` and divides `s`, which is prime to `N`.
+  have h_le : w.q ≤ r₀ + B.sup FinPlace.q + 2 := by
+    have := Finset.le_sup (f := FinPlace.q) hw
+    omega
+  have h_dvd : w.q ∣ s := dvd_factorial w.one_lt_q.le h_le
+  exact natCast_notMem_of_coprime w h_dvd
+    (.mul_right (Coprime.pow_right _ (coprime_self_add_right.mpr (coprime_one_right s))) h_card)
 
 /-- Existence of PEL data. Let `d % 4 = 3`, let the CM field `E ⊇ QuadField d = ℚ(√-d)` satisfy
-`HasPrimitiveRoot5040 E`, let `n ≠ 0`, `σ` an embedding `E →+* ℂ`, `B` a finite set of places. Some
-CM type `Ψ` has `Ψ.Φ Ψ.v₀ = σ` and `Ψ.Φ v ≠ Ψ.Φ Ψ.v₀` on `QuadField d` for `v ≠ Ψ.v₀`, and some
+`HasEnoughRootsOfUnity E 5040`, let `n ≠ 0`, `σ` an embedding `E →+* ℂ`, `B` a finite set of places.
+Some CM type `Ψ` has `Ψ.Φ Ψ.v₀ = σ` and `Ψ.Φ v ≠ Ψ.Φ Ψ.v₀` on `QuadField d` for `v ≠ Ψ.v₀`, and some
 `N ≠ 0` in no place of `B` is such that every nonzero level `𝔑` divisible by `N` carries PEL data as
 in `IsSafeGoodPEL`: rank `n`, `β = (1 + √-d) / 2`, good at every place safe for `𝔑`. -/
 lemma exists_pel (n : ℕ) {d : ℕ} {E : Type} [Field E] [NumberField E] [IsCMField E]
-    [HasQuadSubfield d E] [NeZero n] [HasPrimitiveRoot5040 E] (σ : E →+* ℂ)
+    [HasQuadSubfield d E] [NeZero n] [HasEnoughRootsOfUnity E 5040] (σ : E →+* ℂ)
     (B : Finset (FinPlace E)) :
     ∃ Ψ : CMBase E,
       (Ψ.Φ Ψ.v₀ = σ ∧

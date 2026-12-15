@@ -14,7 +14,8 @@ in rational coordinates, minus `1`, raises grades, and `H` is the unitary group 
 definite space on `X`, embedded by `New.Grading.inclX`. Write `U^{≥2}` for the points whose matrix
 minus `1` raises grades by at least `2`.
 
-This file defines the projection `R → H` (`New.Grading.leviPart`) and the function
+This file defines the projection `R → H` (`New.Grading.leviPart`), its real component on the real
+points `R(F_∞)` (`New.Grading.realLeviPart`), and the function
 `ψ_U (u) = ψ (½ ȷ tr (𝔢 u))` (`New.Grading.unipotentChar`). It shows that `ψ_U` is a character on
 `U^{≥2}(𝔸)`, trivial on rational points and invariant under conjugation by `H(𝔸)`. It defines
 `ψ_U`-equivariant functions on `[R]` (`New.Grading.IsEquivariant`) and the function `𝒲_φ`
@@ -105,18 +106,16 @@ lemma inclX_mk_one_snd (a : G E (1 : X → ℤˣ)) : Y.inclX (1, a.2) = (1, (Y.i
 /-- The factor in `H` of a real point of `R` (a point with finite part `1`) is a real point. -/
 lemma leviPart_snd_eq_one {r : Y.besselGroup} (hr : (r : G E ε).2 = 1) :
     (Y.leviPart r).2 = 1 := by
-  -- With `a` the factor in `H`, `(1, (a r⁻¹)_fin)` lies in `U`; since `r_fin = 1` it is
-  -- `(1, (inclX a)_fin)`, the inclusion of `(1, a_fin)` (`inclX_mk_one_snd`).
-  have h_inv_mem : ((r : G E ε) * (Y.inclX (Y.leviPart r))⁻¹)⁻¹ ∈ Y.unipotent :=
-    inv_mem (Y.mul_inv_inclX_leviPart_mem r)
-  have h_snd : ((r : G E ε) * (Y.inclX (Y.leviPart r))⁻¹)⁻¹.2 = (Y.inclX (Y.leviPart r)).2 := by
-    rw [_root_.mul_inv_rev, inv_inv, Prod.snd_mul, Prod.snd_inv, hr, inv_one, mul_one]
-  have h_mem : Y.inclX (1, (Y.leviPart r).2) ∈ Y.unipotent := by
-    rw [inclX_mk_one_snd, ← h_snd]
-    exact Y.mk_one_snd_mem_unipotent h_inv_mem
-  have h_one : Y.leviPart ⟨Y.inclX (1, (Y.leviPart r).2), Y.inclX_mem_besselGroup _⟩ = 1 :=
-    Y.leviPart_eq_one_iff.mpr h_mem
-  exact congrArg Prod.snd ((Y.leviPart_inclX _).symm.trans h_one)
+  -- The Levi projection takes the X-block, and the finite coordinate matrix is the identity.
+  have h_fin : V.ratCoordMatrixFin (r : G E ε).2 = 1 := by
+    simp [hr, Space.ratCoordMatrixFin]
+  rw [V.ratCoordMatrixFin_snd] at h_fin
+  apply Gf.val_ext
+  refine Units.ext (Matrix.ext fun i j ↦ ?_)
+  change ((Y.besselProj r).adeleMatrix i j).2 = (1 : Matrix X X (𝔸f E)) i j
+  rw [Y.adeleMatrix_besselProj]
+  simpa [Matrix.one_apply] using Matrix.ext_iff.mpr h_fin (Y.indexEquiv (.inl i))
+    (Y.indexEquiv (.inl j))
 
 /-! ### The character `ψ_U` -/
 
@@ -356,6 +355,24 @@ def besselReal : Subgroup (GInf E ε) := Y.besselGroup.comap (MonoidHom.inl (GIn
 /-- The group `R(F_∞)` of real points of `R` is closed. -/
 instance : IsClosed (Y.besselReal : Set (GInf E ε)) :=
   (inferInstance : IsClosed (Y.besselGroup : Set (G E ε))).preimage (Continuous.prodMk_left 1)
+
+/-- The Levi part `a_∞` of a real point `s = u a` of `R`: the real component of the factor in `H`
+of `(s, 1)`. The finite component of that factor is `1` (`leviPart_mk_inl`), so `a_∞` determines
+it. -/
+def realLeviPart : Y.besselReal →* GInf E (1 : X → ℤˣ) :=
+  (MonoidHom.fst _ _).comp (Y.leviPart.comp ((MonoidHom.inl (GInf E ε) (Gf E ι)).subgroupComap _))
+
+omit [WeilData E] in
+/-- The factor in `H` of `(s, 1)`, for a real point `s` of `R`, is `(Y.realLeviPart s, 1)`. -/
+lemma leviPart_mk_inl (s : Y.besselReal) :
+    Y.leviPart ⟨(s.val, 1), s.property⟩ = (Y.realLeviPart s, 1) :=
+  Prod.ext rfl (Y.leviPart_snd_eq_one rfl)
+
+omit [WeilData E] in
+/-- The Levi part `Y.realLeviPart` of a real point is continuous in it. -/
+@[fun_prop]
+lemma continuous_realLeviPart : Continuous Y.realLeviPart :=
+  (by fun_prop : Continuous fun s : Y.besselReal ↦ (Y.leviPart ⟨(s.val, 1), s.property⟩).1)
 
 end New.Grading
 

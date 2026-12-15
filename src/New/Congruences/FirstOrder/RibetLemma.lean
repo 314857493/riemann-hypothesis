@@ -129,11 +129,13 @@ lemma exists_mulVec_eq_add_mul_of_mem_tiedRows {ι : Type} [Fintype ι] {gen : �
       (Fintype.range_linearCombination _ _).le ⟨_, rfl⟩, fun x ↦ ?_⟩
     rw [polyAction_rowValue_coordRows_of_areCoordinates u hz, sub_add_cancel]
   obtain ⟨b, hb, _, ⟨m, hm, rfl⟩, h_sum⟩ :=
-    mem_sup.1 (tieIdeal_le u 𝒥 h𝒥 (mem_comap.1 (hR j)))
+    Submodule.mem_sup.1 (tieIdeal_le u 𝒥 h𝒥 ((mem_tiedRows u).1 (hR j)))
+  have h_aug : polyChar J (1 : G →* O) m = 0 := by
+    simpa [polyChar, MonoidAlgebra.lift_one_apply] using RingHom.mem_ker.1 hm
   change ∃ b ∈ _, ∃ m ∈ _, rowValue J gen (R j) = b + m * ρ₀
   rw [← h_sum]
   exact exists_mem_span_add_mul_eq_add_mul 𝒥 (fun x ↦ polyAction J (u x)) (polyChar J 1)
-    (by simp [polyChar_single]) _ h_gen ρ₀ hb (RingHom.mem_ker.1 hm)
+    (by simp [polyChar_single]) _ h_gen ρ₀ hb h_aug
 
 /-- If `S` holds the variables `X j`, the map from `O[X j]` to the constant families factors through
 `S`. -/
@@ -412,6 +414,47 @@ lemma addVal_constantCoeff_prod_le :
         sum_le_sum fun e _ ↦ R.addVal_constantCoeff_le e
     _ = _ := by simp [sum_add_distrib, ← sum_mul, h_card]
 
+/-- The scalar `(∏ v, (o v).eval 1) * C ^ #s` pulled out of each character's tied determinant
+sum. -/
+private noncomputable abbrev baseScalar (o : W → O[X]) (C : O) (s : Finset G) : O :=
+  (∏ v : W, (o v).eval 1) * C ^ #s
+
+/-- The polynomial factor `D * .C (C * baseScalar o C s ^ t)` multiplying `∏ R.detSum e` after
+summing the weighted tied character matrices. -/
+private noncomputable abbrev scaledFactor (o : W → O[X]) (C : O) (s : Finset G) (t : ℕ)
+    (D : MvPolynomial J O) : MvPolynomial J O :=
+  D * .C (C * baseScalar o C s ^ t)
+
+/-- For any factor `D : MvPolynomial J O`, evaluating the weighted sum of
+`(.C C * D) * ∏ det (R.tiedMatrix i)` in `MvPolynomial J L` and reading the coefficient at a
+monomial `i ≤ ∑ j, single j 1` yields the constant term of
+`scaledFactor o C s t D * ∏ R.multiplier e` at `i = ∑ j, single j 1` and `0` at every proper
+divisor. -/
+private lemma coeff_map_sum_prod_coeff_mul_det_tiedMatrix (D : MvPolynomial J O)
+    {i : J →₀ ℕ} (hi : i ≤ ∑ j : J, .single j 1) :
+    (algebraMap (MvPolynomial J O) (MvPolynomial J L)
+      (∑ k : ∀ e : Fin t, Fin (R.count e), (∏ e : Fin t, R.coeff e (k e)) *
+        (.C C * D * ∏ e : Fin t, ((R.tiedMatrix k).map (polyChar J (ξ e))).det))).coeff i =
+      algebraMap O L (if ∑ j : J, .single j 1 = i then
+        constantCoeff (scaledFactor o C s t D * ∏ e : Fin t, R.multiplier e)
+      else 0) := by
+  have h_sum : ∑ k : ∀ e : Fin t, Fin (R.count e), (∏ e : Fin t, R.coeff e (k e)) *
+        (.C C * D * ∏ e : Fin t, ((R.tiedMatrix k).map (polyChar J (ξ e))).det) =
+      scaledFactor o C s t D * ∏ e : Fin t, R.detSum e := by
+    calc ∑ k : ∀ e : Fin t, Fin (R.count e), (∏ e : Fin t, R.coeff e (k e)) *
+          (.C C * D * ∏ e : Fin t, ((R.tiedMatrix k).map (polyChar J (ξ e))).det)
+        = .C C * D * ∑ k : ∀ e : Fin t, Fin (R.count e),
+          (∏ e : Fin t, R.coeff e (k e)) *
+            ∏ e : Fin t, ((R.tiedMatrix k).map (polyChar J (ξ e))).det := by
+          simp only [Finset.mul_sum, mul_left_comm (∏ e, R.coeff e _)]
+      _ = .C C * D * (.C (baseScalar o C s) ^ t * ∏ e : Fin t, R.detSum e) := by
+          rw [R.sum_prod_coeff_mul_prod_det_tiedMatrix]
+      _ = scaledFactor o C s t D * ∏ e : Fin t, R.detSum e := by
+          simp only [scaledFactor, map_mul, map_pow]
+          ring
+  rw [h_sum, ← coeff_mul_prod_of_mem_colon ty R.correction_mem_colon R.add_eq_mul_prod _ hi]
+  exact MvPolynomial.coeff_map (algebraMap O L) (scaledFactor o C s t D * ∏ e : Fin t, R.detSum e) i
+
 end CharacterRows
 end Steps
 
@@ -437,12 +480,11 @@ lemma comp_mem_ribetCocyclesIn_iff
     [Module O B'] {f : B →ₗ[O] B'} (hf : Function.Injective f) {c : G → r → B} :
     (fun (g : G) (i : r) ↦ f (c g i)) ∈ ribetCocyclesIn u ρ B' ↔ c ∈ ribetCocyclesIn u ρ B := by
   have h_lc (θ : G →₀ O) : linearCombination O (fun (g : G) (i : r) ↦ f (c g i)) θ =
-      fun i : r ↦ f (linearCombination O c θ i) := by
-    ext i
-    simp [Finsupp.linearCombination_apply, Finsupp.sum, map_sum, map_smul]
+      f.compLeft r (linearCombination O c θ) :=
+    (Finsupp.apply_linearCombination O (f.compLeft r) c θ).symm
   rw [mem_ribetCocyclesIn_iff, mem_ribetCocyclesIn_iff]
   refine and_congr (comp_mem_obeying_iff_of_injective f hf) (forall₂_congr fun θ _ ↦ ?_)
-  simp only [h_lc, map_eq_zero_iff f hf, funext_iff, Pi.zero_apply]
+  rw [h_lc, map_eq_zero_iff (f.compLeft r) hf.comp_left]
 
 /-- Let `u x` be a finite family of representations of `G` over a discrete valuation ring `O` with
 fraction field `K`. The cocycles of `ρ` with values in `K/O` that obey the linear relations among
@@ -480,22 +522,13 @@ lemma length_torsionBy_ribetCocyclesVanishingOn [DVR O]
     (ρ : G →* Matrix r r O) (T : Set G) (γ : G) {a : O} (ha : a ≠ 0) :
     length O (torsionBy O (ribetCocyclesVanishingOn u ρ (DivisibleQuot O) T γ) a) =
       length O (ribetCocyclesVanishingOn u ρ (QuotSpan a) T γ) := by
-  let V := ribetCocyclesVanishingOn u ρ (DivisibleQuot O) T γ
-  let W := ribetCocyclesVanishingOn u ρ (QuotSpan a) T γ
-  let E : (G → r → QuotSpan a) →ₗ[O] G → r → DivisibleQuot O :=
-    ((divQuot a).compLeft r).compLeft G
-  have hE : Function.Injective E := (divQuot_injective ha).comp_left.comp_left
-  have h_mem (c : G → r → QuotSpan a) : E c ∈ V ↔ c ∈ W := by
-    have h_zero (g : G) : (fun i ↦ divQuot a (c g i)) = 0 ↔ c g = 0 := by
-      simp [funext_iff, map_eq_zero_iff _ (divQuot_injective ha)]
-    change (fun g i ↦ divQuot a (c g i)) ∈ ribetCocyclesVanishingOn u ρ _ T γ ↔ _
-    simp only [W, mem_ribetCocyclesVanishingOn,
-      comp_mem_ribetCocyclesIn_iff u (divQuot_injective ha), h_zero]
-  let e := E.restrict fun z hz ↦ (h_mem z).2 hz
-  have he : Function.Injective e := fun _ _ h ↦ Subtype.ext (hE (congrArg Subtype.val h))
-  have hr : e.range = torsionBy O V a :=
-    range_restrict_compLeft_eq_torsionBy (divQuot a) (fun _ hy ↦ exists_divQuot_eq ha hy) h_mem
-  rw [← hr, ← (LinearEquiv.ofInjective e he).length_eq]
+  refine length_torsionBy_eq_of_compLeft (divQuot_injective ha)
+    (fun _ hy ↦ exists_divQuot_eq ha hy) fun c ↦ ?_
+  have h_zero (g : G) : (fun i ↦ divQuot a (c g i)) = 0 ↔ c g = 0 := by
+    simp [funext_iff, map_eq_zero_iff _ (divQuot_injective ha)]
+  change (fun g i ↦ divQuot a (c g i)) ∈ ribetCocyclesVanishingOn u ρ _ T γ ↔ _
+  simp only [mem_ribetCocyclesVanishingOn,
+    comp_mem_ribetCocyclesIn_iff u (divQuot_injective ha), h_zero]
 
 /-- Let `u` be a finite family of representations over a discrete valuation ring `O`. If the
 length of the Ribet cocycles vanishing on `T` and at `γ` modulo `a ≠ 0` is strictly below
@@ -505,15 +538,13 @@ lemma length_ribetCocyclesVanishingOn_divisibleQuot_eq_of_lt [DVR O] [Fintype Y]
     (h_lt : length O (ribetCocyclesVanishingOn u ρ (QuotSpan a) T γ) < addVal O a) :
     length O (ribetCocyclesVanishingOn u ρ (DivisibleQuot O) T γ) =
       length O (ribetCocyclesVanishingOn u ρ (QuotSpan a) T γ) := by
-  let V := ribetCocyclesVanishingOn u ρ (DivisibleQuot O) T γ
-  have h_torsion (z : V) : ∃ d : O, d ≠ 0 ∧ d • z = 0 := by
+  have h_torsion (z : ribetCocyclesVanishingOn u ρ (DivisibleQuot O) T γ) :
+      ∃ d : O, d ≠ 0 ∧ d • z = 0 := by
     obtain ⟨hc, -⟩ := (mem_ribetCocyclesVanishingOn u).1 z.property
     obtain ⟨d, hd, hz⟩ := exists_smul_eq_zero_of_mem_ribetCocyclesIn u hc
     exact ⟨d, hd, Subtype.ext hz⟩
-  have h_len := length_torsionBy_ribetCocyclesVanishingOn u ρ T γ ha
-  have h_top := torsionBy_eq_top_of_length_lt_addVal h_torsion (h_len.trans_lt h_lt)
-  change length O (torsionBy O V a) = _ at h_len
-  rwa [h_top, length_top] at h_len
+  rw [← length_torsionBy_ribetCocyclesVanishingOn u ρ T γ ha] at h_lt ⊢
+  exact length_eq_length_torsionBy_of_lt_addVal h_torsion h_lt
 
 /-- Ribet's lemma to first order, for any group and any discrete valuation ring. Let `u x` (`x : Y`)
 be a finite family of matrix representations of `G` over `O` and `L` an `O`-algebra; let `S` be an
@@ -613,11 +644,10 @@ lemma exists_isCommonRibetElement_addVal_le [DVR O] [Fintype Y] [Fintype J] [Lin
   obtain ⟨R⟩ : Nonempty (CharacterRows u ξ δ o s₀ s (γ π) a c₁ C p τ φ ε ty b) :=
     nonempty_characterRows u hξδ hδ_poly hz (hξγ π) c₁ hp hε hq ty (fun e Z hZ ↦ (hb e Z hZ).1)
       fun e Z hZ ↦ (hb e Z hZ).2
-  -- The gluing, with the weights `∏ R.coeff e (i e)`. At `x ∈ 𝓧` the value is `F x * ∏ R.detSum e`.
-  let c₀ : O := (∏ v, (o v).eval 1) * C ^ #s
+  -- The gluing, with the weights `∏ R.coeff e (i e)`. At `x ∈ 𝓧` the value is
+  -- `CharacterRows.scaledFactor o C s t (D x) * ∏ R.detSum e`.
   let D (x : 𝓧) : MvPolynomial J O :=
     (Matrix.comp _ _ r r (MvPolynomial J O) (B₀.map (polyAction J (ρ x)))).det
-  let F (x : 𝓧) : MvPolynomial J O := D x * .C (C * c₀ ^ t)
   obtain ⟨f, hf_mem, hf_val⟩ : ∃ f : S,
       (∀ ω : G →₀ O, f.val * (fun x : Y ↦ MvPolynomial.C
         (algebraMap O L (linearCombination O (fun g ↦ u x g - 1) ω).det)) ∈ 𝒥) ∧
@@ -628,26 +658,12 @@ lemma exists_isCommonRibetElement_addVal_le [DVR O] [Fintype Y] [Fintype J] [Lin
       (c₁ := c₁)
       hkξ hkρ (μ₀ := .C C) (hq 0) B₀ hB₀ (fun i : ∀ e, Fin (R.count e) ↦ ∏ e, R.coeff e (i e))
         R.tiedMatrix R.tied
-  have hf_eq (x : 𝓧) :
-      f.val x = algebraMap (MvPolynomial J O) (MvPolynomial J L) (F x * ∏ e, R.detSum e) := by
-    rw [hf_val x]
-    congr 1
-    calc ∑ i : ∀ e, Fin (R.count e), (∏ e, R.coeff e (i e)) *
-          (.C C * D x * ∏ e, ((R.tiedMatrix i).map (polyChar J (ξ e))).det)
-        = .C C * D x * ∑ i : ∀ e, Fin (R.count e),
-          (∏ e, R.coeff e (i e)) * ∏ e, ((R.tiedMatrix i).map (polyChar J (ξ e))).det := by
-          simp only [Finset.mul_sum, mul_left_comm (∏ e, R.coeff e _)]
-      _ = .C C * D x * (.C c₀ ^ t * ∏ e, R.detSum e) := by
-        rw [R.sum_prod_coeff_mul_prod_det_tiedMatrix]
-      _ = F x * ∏ e, R.detSum e := by
-          simp only [F, map_mul, map_pow]
-          ring
   have hf_coeff (x : 𝓧) (i : J →₀ ℕ) (hi : i ≤ ∑ j : J, .single j 1) :
-      (f.val x).coeff i = algebraMap O L
-        (if ∑ j, .single j 1 = i then constantCoeff (F x * ∏ e, R.multiplier e) else 0) := by
-    rw [hf_eq, ← coeff_mul_prod_of_mem_colon ty R.correction_mem_colon R.add_eq_mul_prod (F x) hi]
-    exact MvPolynomial.coeff_map (algebraMap O L) (F x * ∏ e, R.detSum e) i
-  refine ⟨constantCoeff (F π * ∏ e, R.multiplier e),
+      (f.val x).coeff i = algebraMap O L (if ∑ j, .single j 1 = i then
+        constantCoeff (CharacterRows.scaledFactor o C s t (D x) * ∏ e, R.multiplier e) else 0) := by
+    rw [hf_val x]
+    exact R.coeff_map_sum_prod_coeff_mul_det_tiedMatrix (L := L) (D x) hi
+  refine ⟨constantCoeff (CharacterRows.scaledFactor o C s t (D π) * ∏ e, R.multiplier e),
     ⟨C_det_linearCombination_mem u h𝒥.X_mem h𝒥.charpoly_coeff_mem hz, fun ω x ↦ ?_,
       f, hf_mem, fun x i hi ↦ ?_, ?_⟩, ?_⟩
   · simp only [det_linearCombination_sub_one_eq_zero u blockEquiv hξ₀ (hu_block x), map_zero]
@@ -658,13 +674,16 @@ lemma exists_isCommonRibetElement_addVal_le [DVR O] [Fintype Y] [Fintype J] [Lin
         (Matrix.comp _ _ r r O (B₀.map (polyActionAtZero J (ρ π)))).det := by
       simp [D, polyActionAtZero, det_apply']
     have hD : addVal O (constantCoeff (D π)) ≤ b₀ := by rwa [hD_eq]
-    have hc₀ : addVal O c₀ = ∑ v, addVal O (eval 1 (o v)) + #s * addVal O C := by
-      simp [c₀, addVal_prod]
-    calc addVal O (constantCoeff (F π * ∏ e, R.multiplier e))
-        = addVal O (constantCoeff (D π)) + (addVal O C + t * addVal O c₀) +
+    have hc₀ : addVal O (CharacterRows.baseScalar o C s) =
+        ∑ v, addVal O (eval 1 (o v)) + #s * addVal O C := by
+      simp [CharacterRows.baseScalar, addVal_prod]
+    calc addVal O (constantCoeff (CharacterRows.scaledFactor o C s t (D π) * ∏ e, R.multiplier e))
+        = addVal O (constantCoeff (D π)) +
+            (addVal O C + t * addVal O (CharacterRows.baseScalar o C s)) +
             addVal O (constantCoeff (∏ e, R.multiplier e)) := by
-          simp only [F, map_mul, MvPolynomial.constantCoeff_C, addVal_mul, addVal_pow, nsmul_eq_mul]
-      _ ≤ b₀ + (addVal O C + t * addVal O c₀) +
+          simp only [CharacterRows.scaledFactor, map_mul, MvPolynomial.constantCoeff_C,
+            addVal_mul, addVal_pow, nsmul_eq_mul]
+      _ ≤ b₀ + (addVal O C + t * addVal O (CharacterRows.baseScalar o C s)) +
             (∑ e, b e + (Fintype.card J + t * #s) * addVal O C) :=
           add_le_add (add_le_add hD le_rfl) R.addVal_constantCoeff_prod_le
       _ = b₀ + (∑ e, b e + t * (∑ v, addVal O (eval 1 (o v)) + 2 * #s * addVal O C) +

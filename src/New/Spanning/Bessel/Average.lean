@@ -88,6 +88,8 @@ def Shape.besselGraphChart :
   left_inv q := by simp
   right_inv s := by simp
 
+/-- The coordinate map `𝔰.besselGraphChart` agrees with the semidirect-product graph homeomorphism
+attached to `toBesselH 𝔰 1`. -/
 private lemma Shape.besselGraphChart_eq_semidirectGraphHomeomorph :
     (𝔰.besselGraphChart : _ → _) =
       ⇑((𝔰.middleGram (1 : ℂ)).besselU.semidirectGraphHomeomorph (toBesselH 𝔰 1)

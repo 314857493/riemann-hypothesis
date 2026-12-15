@@ -109,6 +109,50 @@ lemma finMean_labelChar_radicalHom {c : k[X]} (hc_monic : c.Monic) (hc_irr : Irr
       (finMean_comp_upperRightBlock T f).trans (Hall.blockAverage_simClassOf χ 1 1).symm
     _ = 0 := by apply isCuspidal_greenTau <;> rwa [dim_simClassOf]
 
+/-- For an irreducible label `c` of degree `card n`, a proper nonempty set `T` of coordinates, and
+any `g : GL n k`, the cuspidal character `(labelChar (faithfulChar k) c).evalGL` sums to zero over
+the right coset `U g` of the unipotent radical `U = radicalHom (isIdempotentElem_coordProjector T)`
+of the parabolic subgroup keeping `T`. -/
+private lemma sum_labelChar_radicalHom_mul_eq_zero {c : k[X]} (hc : IsLabel (Fintype.card n) c)
+    (hc_irr : Irreducible c) {T : Finset n} (hT_empty : T ≠ ∅) (hT_univ : T ≠ univ) (g : GL n k) :
+    ∑ᶠ Z : Matrix n n k,
+        (labelChar (faithfulChar k) c).evalGL
+          (radicalHom (isIdempotentElem_coordProjector T) (ofAdd Z) * g) =
+      0 := by
+  let _ : Fintype (Matrix n n k) := .ofFinite _
+  let χ : GL n k → ℂ := (labelChar (faithfulChar k) c).evalGL
+  let U : Multiplicative (Matrix n n k) →* GL n k := radicalHom (isIdempotentElem_coordProjector T)
+  -- The radical fixes no nonzero vector of the representation with character `χ`, so `χ` has sum
+  -- zero over each coset.
+  have h_mean : finMean (χ ∘ U *
+      (Representation.trivial ℂ (Multiplicative (Matrix n n k)) ℂ).character) = 0 := by
+    have h_triv : (Representation.trivial ℂ (Multiplicative (Matrix n n k)) ℂ).character = 1 := by
+      ext Z; simp [Representation.character]
+    rw [h_triv, mul_one]
+    obtain ⟨hc_monic, -⟩ := hc
+    exact finMean_labelChar_radicalHom hc_monic hc_irr hT_empty hT_univ
+  have h_char : IsChar χ := (hc.isIrreducibleChar_labelChar (faithfulChar k)).isChar
+  have h_elem : (Representation.trivial ℂ (Multiplicative (Matrix n n k)) ℂ).asAlgebraHom
+      (groupAlgElem fun Z : Multiplicative (Matrix n n k) ↦ χ (U Z * g)) = 0 :=
+    h_char.asAlgebraHom_groupAlgElem_eq_zero U g h_mean
+  -- the trivial representation sends a group algebra element to the sum of its coefficients
+  rw [finsum_eq_sum_of_fintype]
+  simpa [Representation.asAlgebraHom_eq_sum, ← ofAdd.sum_comp] using LinearMap.congr_fun h_elem 1
+
+/-- For a label `c` of degree `card n` and elements `y, u, z : GL n k`, the coefficient of
+`labelIdem n c` at `y * (u * z)` equals `χ 1 / |GL_n(k)|` times the conjugate of `χ (u * (z * y))`,
+where `χ = (labelChar (faithfulChar k) c).evalGL`, because `χ` is a class function. -/
+private lemma coeff_labelIdem_mul_mul {c : k[X]} (hc : IsLabel (Fintype.card n) c)
+    (y u z : GL n k) :
+    (labelIdem n c).coeff (y * (u * z)) =
+      (labelChar (faithfulChar k) c).evalGL (1 : GL n k) / Nat.card (GL n k) *
+        starRingEnd ℂ ((labelChar (faithfulChar k) c).evalGL (u * (z * y))) := by
+  let χ : GL n k → ℂ := (labelChar (faithfulChar k) c).evalGL
+  have h_conj : χ (y * (u * z)) = χ (u * (z * y)) := by
+    have hχ_class : IsClassFunction χ := isClassFunction_evalGL
+    simpa only [mul_assoc] using hχ_class.apply_mul_comm y (u * z)
+  simp [← h_conj, labelIdem, hc, χ, groupAlgElem]
+
 /-- For a finite field `k`, let `c` be an irreducible label of degree `card n` (a monic squarefree
 polynomial of that degree with nonzero constant term), and let `labelIdem n c` be the idempotent
 e_c = ∑ (Ξ_c(1)/|G|)·conj Ξ_c(g)·g of the complex group algebra ℂ[G], G = GL_n(k), where Ξ_c is the
@@ -124,40 +168,20 @@ lemma sum_coeff_labelIdem_radicalHom {c : k[X]} (hc : IsLabel (Fintype.card n) c
   let _ : Fintype (Matrix n n k) := .ofFinite _
   let χ : GL n k → ℂ := (labelChar (faithfulChar k) c).evalGL
   let U : Multiplicative (Matrix n n k) →* GL n k := radicalHom (isIdempotentElem_coordProjector T)
-  -- The radical fixes no nonzero vector of the representation with character `χ`, so `χ` has sum
-  -- zero over each coset.
-  have h_mean : finMean (χ ∘ U *
-      (Representation.trivial ℂ (Multiplicative (Matrix n n k)) ℂ).character) = 0 := by
-    have h_triv : (Representation.trivial ℂ (Multiplicative (Matrix n n k)) ℂ).character = 1 := by
-      ext Z; simp [Representation.character]
-    rw [h_triv, mul_one]
-    obtain ⟨hc_monic, -⟩ := hc
-    exact finMean_labelChar_radicalHom hc_monic hc_irr hT_empty hT_univ
-  have h_sum : ∑ Z : Matrix n n k, χ (U (ofAdd Z) * (z * y)) = 0 := by
-    have h_char : IsChar χ := (hc.isIrreducibleChar_labelChar (faithfulChar k)).isChar
-    have h_elem : (Representation.trivial ℂ (Multiplicative (Matrix n n k)) ℂ).asAlgebraHom
-        (groupAlgElem fun Z : Multiplicative (Matrix n n k) ↦ χ (U Z * (z * y))) = 0 :=
-      h_char.asAlgebraHom_groupAlgElem_eq_zero U (z * y) h_mean
-    -- the trivial representation sends a group algebra element to the sum of its coefficients
-    simpa [Representation.asAlgebraHom_eq_sum, ← ofAdd.sum_comp] using LinearMap.congr_fun h_elem 1
-  -- The coefficients are a multiple of the conjugate character, which is a class function.
-  have h_coeff (u : GL n k) : (labelIdem n c).coeff (y * (u * z)) =
-      χ 1 / Nat.card (GL n k) * starRingEnd ℂ (χ (u * (z * y))) := by
-    have h_conj : χ (y * (u * z)) = χ (u * (z * y)) := by
-      have hχ_class : IsClassFunction χ := isClassFunction_evalGL
-      simpa only [mul_assoc] using hχ_class.apply_mul_comm y (u * z)
-    simp [← h_conj, labelIdem, hc, χ, groupAlgElem]
+  -- The coefficients are a multiple of the conjugate character, whose sum over `U (z * y)` is zero.
   calc ∑ᶠ Z : Matrix n n k, (labelIdem n c).coeff (y * (U (ofAdd Z) * z))
       = χ 1 / Nat.card (GL n k) *
-          starRingEnd ℂ (∑ Z : Matrix n n k, χ (U (ofAdd Z) * (z * y))) := by
-        simp only [finsum_eq_sum_of_fintype, h_coeff, map_sum, mul_sum]
-    _ = 0 := by simp [h_sum]
+          starRingEnd ℂ (∑ᶠ Z : Matrix n n k, χ (U (ofAdd Z) * (z * y))) := by
+        simp only [finsum_eq_sum_of_fintype, coeff_labelIdem_mul_mul hc, map_sum, mul_sum, χ]
+    _ = 0 := by simp [χ, U, sum_labelChar_radicalHom_mul_eq_zero hc hc_irr hT_empty hT_univ]
 
 end FiniteField
 
 variable {E n ι : Type} [Field E] [NumberField E] [IsCMField E] [Fintype n] [DecidableEq n]
   {w : ι → FinPlace E}
 
+/-- An element `k` of `stdLevel E n` lies in the congruence subgroup `levelOf w ⊥` if and only if
+its reduction `stdLevel.reduceFamily w k` at the places `w` is `1`. -/
 lemma coe_mem_levelOf_bot {k : stdLevel E n} :
     k.val ∈ levelOf w ⊥ ↔ stdLevel.reduceFamily w k = 1 := by
   rw [mem_levelOf, exists_prop_of_true k.property, Subgroup.mem_bot]

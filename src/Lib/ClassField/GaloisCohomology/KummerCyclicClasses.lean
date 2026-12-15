@@ -176,11 +176,9 @@ lemma card_pairingAnnihilator_mul_card (e : QZ ≃+ C) (L : AddSubgroup A) :
   let β : L →+ B →+ C := b.comp L.subtype
   have h_index : β.flip.ker.index = b.ker.relIndex L :=
     dvd_antisymm (index_ker_flip_dvd e β) (index_ker_flip_dvd e β.flip)
-  have h_left : Nat.card ↥(b.ker ⊓ L) * b.ker.relIndex L = Nat.card L := by
-    simpa only [bot_inf_eq, relIndex_bot_left] using relIndex_inf_mul_relIndex ⊥ b.ker L
+  have h_left : b.ker.relIndex L * Nat.card ↥(b.ker ⊓ L) = Nat.card L := b.ker.relIndex_mul_card L
   rw [show pairingAnnihilator b L = β.flip.ker from β.flip.ker.copy_eq _ _, ← h_left,
-    ← β.flip.ker.card_mul_index, h_index]
-  ring
+    ← β.flip.ker.card_mul_index, h_index, Nat.mul_assoc]
 
 /-- For a biadditive pairing of finite abelian groups, let `X` and `W` be orthogonal subgroups.
 If their product of orders is largest among orthogonal pairs, each is the full annihilator of the
@@ -271,7 +269,10 @@ be discrete Γ-modules (`New.DiscreteModule`: a discrete module `V` with a conti
 `x` and `y` be continuous 1-cocycles (`New.Z1`) with values in `M` and `N`. The cup product
 `New.cupProduct W M N b h_equivariant x y` is the class in `H²(Γ, W)` of the 2-cocycle
 `(g, h) ↦ b (x g) (g (y h))`. The flipped pairing `b.flip : (n, m) ↦ b m n` is equivariant too,
-and the cup product of `y` and `x` for `b.flip` is minus the cup product of `x` and `y` for `b`. -/
+and the cup product of `y` and `x` for `b.flip` is minus the cup product of `x` and `y` for `b`.
+
+This is a special case of [Neukirch, Schmidt and Wingberg, *Cohomology of Number Fields*
+(Chapter I, §4, Proposition (1.4.4))][neukirch-schmidt-wingberg2008]. -/
 lemma cupProduct_flip {R R' S Γ : Type} [CommRing R] [CommRing R'] [CommRing S] [Group Γ]
     [TopologicalSpace Γ] {W : DiscreteModule S Γ} {M : DiscreteModule R Γ}
     {N : DiscreteModule R' Γ} (b : M →+ N →+ W)
@@ -304,6 +305,27 @@ section GaloisDescentSpan
 
 open Submodule Subgroup FixedPoints QuotientGroup Quotient MulDistribMulAction MulAction Pi
 
+/-- For a group `G` acting on a field `A`, a homomorphism `j : Γ →* G`, and a subgroup `U ≤ G`
+such that `U.comap j` has finite index in `Γ` and `U` is the fixer of its own fixed scalars
+`fixedPoints U A`, the vectors `q ↦ j q.out • b` indexed by cosets `q : Γ ⧸ U.comap j` (as `b`
+ranges over the `U`-fixed scalars `submonoid U A`) span `Γ ⧸ U.comap j → A`. -/
+private lemma span_coset_smul_eq_top {G Γ A : Type*} [Group G] [Group Γ] [Field A]
+    [MulSemiringAction G A] (j : Γ →* G) {U : Subgroup G} [Fintype (Γ ⧸ U.comap j)]
+    (h_fixer : fixingSubgroup G (fixedPoints U A) ≤ U) :
+    span A (.range fun (b : submonoid U A) (q : Γ ⧸ U.comap j) ↦ j q.out • (b : A)) = ⊤ := by
+  let χ (q : Γ ⧸ U.comap j) : submonoid U A →* A := (toMonoidHom A (j q.out)).domRestrict _
+  -- Representatives with the same character differ by an element whose image under `j` fixes
+  -- all `U`-fixed scalars, so by an element of `U.comap j`.
+  have χ_inj : χ.Injective := by
+    intro q r h_eq
+    have h_fix : j (q.out⁻¹ * r.out) ∈ fixingSubgroup G (fixedPoints U A) := by
+      refine (mem_fixingSubgroup_iff G).mpr fun b hb ↦ ?_
+      rw [map_mul, map_inv, mul_smul, inv_smul_eq_iff]
+      simpa [χ] using (DFunLike.congr_fun h_eq ⟨b, hb⟩).symm
+    exact out_equiv_out.mp (leftRel_apply.mpr (mem_comap.mpr (h_fixer h_fix)))
+  -- Dedekind's lemma: distinct characters are linearly independent.
+  exact span_flip_eq_top_iff_linearIndependent.mpr ((linearIndependent_monoidHom _ A).comp χ χ_inj)
+
 /-- Galois descent. Let `G` act on the field `A`, let `τ` be semilinear along `j : Γ →* G`, and let
 `U` have finite index in `G` and be the fixer of its own fixed scalars. A vector `y` fixed by every
 `g` with `j g ∈ U` lies in the `A`-span of the vectors fixed by all of `Γ`. -/
@@ -321,23 +343,13 @@ lemma New.Period.mem_span_fixed {G Γ A V R : Type*} [Group G] [Group Γ] [Field
   let h_fintype : Fintype (Γ ⧸ U') := fintypeOfIndexNeZero ((U.index_comap j).trans_ne
     (mt index_eq_zero_of_relIndex_eq_zero index_ne_zero_of_finite))
   let Λ : (Γ ⧸ U' → A) →ₗ[A] V := (basisFun A _).constr A fun q ↦ τ q.out y
-  let χ (q : Γ ⧸ U') : submonoid U A →* A := (toMonoidHom A (j q.out)).domRestrict _
-  -- Representatives with the same character differ by an element whose image under `j` fixes
-  -- all `U`-fixed scalars, so by an element of `U'`.
-  have χ_inj : χ.Injective := by
-    intro q r h_eq
-    have h_fix : j (q.out⁻¹ * r.out) ∈ fixingSubgroup G (fixedPoints U A) := by
-      refine (mem_fixingSubgroup_iff G).mpr fun b hb ↦ ?_
-      rw [map_mul, map_inv, mul_smul, inv_smul_eq_iff]
-      simpa [χ] using (DFunLike.congr_fun h_eq ⟨b, hb⟩).symm
-    exact out_equiv_out.mp (leftRel_apply.mpr (mem_comap.mpr (h_fixer h_fix)))
-  -- Dedekind's lemma: distinct characters are linearly independent.
-  have h_span : span A (.range fun (b : submonoid U A) (q : Γ ⧸ U') ↦ χ q b) = ⊤ :=
-    span_flip_eq_top_iff_linearIndependent.mpr ((linearIndependent_monoidHom _ A).comp χ χ_inj)
+  have h_span : span A (.range fun (b : submonoid U A) (q : Γ ⧸ U') ↦ j q.out • (b : A)) = ⊤ :=
+    span_coset_smul_eq_top j h_fixer
   -- The image of `(j q • b)_q` is the trace `∑ q, τ q (b • y)`, unchanged by left translation.
-  have h_trace (b : submonoid U A) (g : Γ) : τ g (Λ fun q ↦ χ q b) = Λ fun q ↦ χ q b := by
-    have h_Λ : (Λ fun q ↦ χ q b) = ∑ q : Γ ⧸ U', τ q.out ((b : A) • y) := by
-      simp [Λ, χ, h_semilin]
+  have h_trace (b : submonoid U A) (g : Γ) :
+      τ g (Λ fun q ↦ j q.out • (b : A)) = Λ fun q ↦ j q.out • (b : A) := by
+    have h_Λ : (Λ fun q ↦ j q.out • (b : A)) = ∑ q : Γ ⧸ U', τ q.out ((b : A) • y) := by
+      simp [Λ, h_semilin]
     have h_fixed (u : U') : τ u ((b : A) • y) = (b : A) • y := by
       have hb : j u • (b : A) = b := b.property ⟨j u, u.property⟩
       rw [h_semilin, hb, hy u u.property]
@@ -346,10 +358,11 @@ lemma New.Period.mem_span_fixed {G Γ A V R : Type*} [Group G] [Group Γ] [Field
   have h_one : Λ (single ⟦1⟧ 1) = y := by
     obtain ⟨⟨u, hu⟩, h_out⟩ := mk_out_eq_mul U' 1
     simpa [Λ, h_out] using hy u hu
-  -- The vectors `(χ q b)_q` span everything and go to invariants, so `y = Λ (single ⟦1⟧ 1)` is
+  -- The vectors `(j q • b)_q` span everything and go to invariants, so `y = Λ (single ⟦1⟧ 1)` is
   -- in the span of the invariants.
-  have h_image_le : (span A (.range fun (b : submonoid U A) (q : Γ ⧸ U') ↦ χ q b)).map Λ ≤
-      span A {x : V | ∀ g : Γ, τ g x = x} :=
+  have h_image_le :
+      (span A (.range fun (b : submonoid U A) (q : Γ ⧸ U') ↦ j q.out • (b : A))).map Λ ≤
+        span A {x : V | ∀ g : Γ, τ g x = x} :=
     (map_span_le Λ _ _).mpr (Set.forall_mem_range.mpr fun b ↦ subset_span (h_trace b))
   exact h_image_le ⟨single ⟦1⟧ 1, h_span.ge Submodule.mem_top, h_one⟩
 
@@ -412,7 +425,10 @@ include K
 
 /-- Hilbert's Theorem 90. Let `Γ` act on `Ω` as the Galois group of `Ω / K` (`New.IsProGalois`).
 Every continuous 1-cocycle `f` of `Γ` with values in `Ωˣ` is a coboundary: `f g = g m / m` for some
-`m`, written additively as `unitsRep g m - m`. -/
+`m`, written additively as `unitsRep g m - m`.
+
+Reference: [Neukirch, Schmidt and Wingberg, *Cohomology of Number Fields*
+(Chapter VI, §2, Theorem (6.2.1) (Hilbert's Satz 90))][neukirch-schmidt-wingberg2008]. -/
 lemma hilbert90_unitsRep : ∃ m : DiscreteUnits Ω, ∀ g : Γ, f.val g = unitsRep g m - m := by
   let e := proGaloisEquiv (K := K) (Ω := Ω) Γ
   -- Transport the cocycle to the automorphism group, with coefficients written multiplicatively.
@@ -712,7 +728,10 @@ lemma QZChar.exists_corestrictH0_eq_of_cyclicClass_eq_zero (χ : ↥(QZChar Γ))
 /-- Let `χ : Γ → ℚ/ℤ` be a continuous character and `U` its kernel, an open subgroup of `Γ`. A class
 in `H²(Γ, Ωˣ)` dies on `U` exactly when it is a symbol `(χ, w)` with `w` in `Kˣ`; and for a
 `Γ`-invariant `w` in `Ωˣ` the symbol `(χ, w)` is zero exactly when `w` is a norm
-`New.DiscreteModule.corestrictH0 U y` of a `U`-invariant `y`. -/
+`New.DiscreteModule.corestrictH0 U y` of a `U`-invariant `y`.
+
+Reference: [Neukirch, Schmidt and Wingberg, *Cohomology of Number Fields*
+(Chapter VI, §3, Exercise 4)][neukirch-schmidt-wingberg2008]. -/
 lemma QZChar.cyclicClass_spec (χ : ↥(QZChar Γ)) :
     let U := OpenSubgroup.mk (ker χ) (isOpen_ker χ)
     -- (a) the classes that die on `U` are the symbols of `χ` with elements of `Kˣ`
@@ -770,7 +789,10 @@ lemma corestrictH0_ofBase_eq_norm (U : OpenSubgroup Γ) [IsProGalois U.toSubgrou
 
 /-- If the kernel of the character `χ : Γ → ℚ/ℤ` is the Galois group of `Ω / L` (`J`), with `L / K`
 finite separable and `Ω` algebraically closed, then the symbol `(χ, x)` (`New.cyclicClass`) of `x`
-in `Kˣ` vanishes exactly when `x` is the norm of a unit of `L`. -/
+in `Kˣ` vanishes exactly when `x` is the norm of a unit of `L`.
+
+This is a special case of [Neukirch, Schmidt and Wingberg, *Cohomology of Number Fields*
+(Chapter VI, §3, Exercise 4)][neukirch-schmidt-wingberg2008]. -/
 lemma cyclicClass_eq_zero_iff_norm {χ : QZChar Γ} [J : IsProGalois (ker χ) L Ω] (x : Kˣ) :
     cyclicClass unitsRep χ (DiscreteUnits.ofBase Γ Ω (Additive.ofMul x)) = 0 ↔
       ∃ z : Lˣ, z.map (Algebra.norm K) = x := by

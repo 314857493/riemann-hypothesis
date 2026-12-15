@@ -111,6 +111,24 @@ section HodgeTateProjectors
 open Module Matrix IsScalarTower RingHom Function Algebra Submodule.Quotient New.Period.BdRPlus
   algebraMap
 
+/-- If `((a : BPlus) : BdRPlus) = xi ^ m * (w - xi * v)` for some `a : Amax` and `v : BdRPlus`,
+then `‖thetaBdR (p ^ (2 * m) * w)‖ ≤ 1`. -/
+private lemma New.Period.norm_thetaBdR_pow_mul_le_one {p : ℕ} [ThePrime p] {m : ℕ}
+    {w : BdRPlus} {a : Amax} {v : BdRPlus}
+    (ha : ((a : BPlus) : BdRPlus) = (xi : BdRPlus) ^ m * (w - xi * v)) :
+    ‖thetaBdR ((p : BdRPlus) ^ (2 * m) * w)‖ ≤ 1 := by
+  obtain ⟨a', ha'⟩ : (xi : BPlus) ^ m ∣ (a : BPlus) := xi_pow_dvd_iff.mp ⟨_, ha⟩
+  -- The quotient `a'` lies in `BPlus`, and `p ^ (2 * m) * a'` comes from some `a'' ∈ Amax`, because
+  -- `ξ` divides `mu` (`amaxImage.p_pow_mul_mem_of_dvd_mu`).
+  obtain ⟨a'', ha''⟩ : p ^ (2 * m) * a' ∈ amaxImage :=
+    amaxImage.p_pow_mul_mem_of_dvd_mu ⟨_, xi_mul_tau.symm⟩ ⟨a, by simpa [smul_def]⟩
+  -- Cancel `ξ ^ m` and apply `θ`, which kills `ξ`: the element in question is `θ a''`.
+  have h_theta : thetaBdR ((p : BdRPlus) ^ (2 * m) * w) = (thetaAmax a'' : ℂ_[p]) := by
+    simp_all [← thetaBPlus_algebraMap_Amax, ← thetaBdR_algebraMap_BPlus, ← algebraMap_apply,
+      prime_xi.ne_zero]
+  rw [h_theta, ← mem_valRingCp]
+  exact (thetaAmax a'').prop
+
 /-- Bounded denominators in `BdRPlus`. Let `R` be a coefficient ring (the integers of a finite
 Galois extension of `ℚ_p` in `ℚ̄_p`) and let `e ∈ Amax` be nonzero in `BdR`. Then some
 `κ ∈ BdRPlus` with `θ κ ≠ 0`, where `θ = thetaBdR : BdRPlus → ℂ_p`, has `‖θ (κ * z)‖ ≤ 1` for
@@ -149,19 +167,7 @@ lemma New.Period.exists_norm_thetaBdR_mul_le {p : ℕ} [ThePrime p] (R : CoeffRi
       ((a : BPlus) : BdRPlus) = (xi : BdRPlus) ^ m * (δ * (p ^ c * z) - xi * v) := by
     simpa [N, h, smul_def, ← hδ, pow_succ, mul_assoc, mul_left_comm (_ ^ c), ← mul_sub,
       ← eq_sub_iff_add_eq] using (mk_eq_zero _).mp h_pow_y
-  obtain ⟨a', ha'⟩ : (xi : BPlus) ^ m ∣ (a : BPlus) := xi_pow_dvd_iff.mp ⟨_, ha⟩
-  -- The quotient `a'` lies in `BPlus`, and `p ^ (2 * m) * a'` comes from some `a'' ∈ Amax`, because
-  -- `ξ` divides `mu` (`amaxImage.p_pow_mul_mem_of_dvd_mu`).
-  obtain ⟨a'', ha''⟩ : p ^ (2 * m) * a' ∈ amaxImage :=
-    amaxImage.p_pow_mul_mem_of_dvd_mu ⟨_, xi_mul_tau.symm⟩ ⟨a, by simpa [smul_def]⟩
-  -- Cancel `ξ ^ m` and apply `θ`, which kills `ξ`: the element in question is `θ a''`.
-  have h_theta : thetaBdR ((p : BdRPlus) ^ (2 * m) * ((δ : BdRPlus) * (p : BdRPlus) ^ c) * z) =
-      (thetaAmax a'' : ℂ_[p]) := by
-    clear he_ne_zero hc hκ
-    simp_all [← thetaBPlus_algebraMap_Amax, ← thetaBdR_algebraMap_BPlus, ← algebraMap_apply,
-      prime_xi.ne_zero, mul_assoc]
-  rw [h_theta, ← mem_valRingCp]
-  exact (thetaAmax a'').prop
+  simpa only [mul_assoc] using norm_thetaBdR_pow_mul_le_one ha
 
 /-- The diagonal matrix with entry `1` at the indices `i` with `k i = w` and `0` elsewhere: the
 projector onto the coordinates of Hodge–Tate weight `w`. -/
@@ -185,17 +191,17 @@ private lemma New.Period.sum_thetaBdR_mul_apply_eq_ite_of_mem_span {p : ℕ} [Th
     (hψ : ψ ∈ Submodule.span (PadicAlgCl p) (β '' {l | k l = k'})) :
     ∑ s, thetaBdR (z s) * ψ (ε s) = (if w = k' then 1 else 0) * ψ x := by
   -- The coordinates of `W⁻¹ z` are those of `W⁻¹ x` of weight `w`.
-  have h_coord : (↑W⁻¹ : Matrix ι ι BdRPlus) *ᵥ z =
-      jumpProjector w k *ᵥ (↑W⁻¹ : Matrix ι ι BdRPlus) *ᵥ (↑) ∘ ε.repr x :=
+  have h_coord : ↑W⁻¹ *ᵥ z =
+      jumpProjector w k *ᵥ ↑W⁻¹ *ᵥ (↑) ∘ ε.repr x :=
     (congrArg _ hz).trans (inv_smul_smul W _)
   -- Both sides of the claim are linear in the map, so it passes from these `β l` to their span.
   induction hψ using Submodule.span_induction with
   | mem _ h =>
     -- For `β l` the claim is `θ` of coordinate `l` of `h_coord`.
     obtain ⟨l, hl : k l = k', rfl⟩ := h
-    have h_coord_l : thetaBdR (((↑W⁻¹ : Matrix ι ι BdRPlus) *ᵥ z) l) =
-        thetaBdR ((jumpProjector w k *ᵥ (↑W⁻¹ : Matrix ι ι BdRPlus) *ᵥ (↑) ∘ ε.repr x) l) := by
-      rw [h_coord]
+    have h_coord_l : thetaBdR ((↑W⁻¹ *ᵥ z) l) =
+        thetaBdR ((jumpProjector w k *ᵥ ↑W⁻¹ *ᵥ (↑) ∘ ε.repr x) l) :=
+      congrArg thetaBdR (congrFun h_coord l)
     rw [← ε.sum_repr x, map_sum]
     simpa [-toRingHom_ofId, hβW, hl, jumpProjector, mulVec, dotProduct, smul_def, diagonal,
       apply_ite, ite_apply, mul_comm] using h_coord_l
@@ -302,6 +308,11 @@ private lemma New.Period.map_mulVec_apply_eq_smul_of_isHodgeFrame {p : ℕ} [The
   simp [↓map_mul, O.map_adjugate, comp_def, ← map_det, hy, hY_det, hUU', M, h_conj.eq,
     mul_assoc, mul_adjugate, -mapMatrix_apply, ← U.map_mul, map_smul',
     -TensorProduct.algebraMap_apply, smul_mulVec]
+/-- The canonical `Amax`-algebra map `Amax ⊗ R → BdRPlus`. -/
+private noncomputable abbrev New.Period.amaxTensorMap {p : ℕ} [ThePrime p] (R : CoeffRing p) :
+    TensorProduct ℤ_[p] Amax R →ₐ[Amax] BdRPlus :=
+  (toAlgHom ℤ_[p] R BdRPlus).liftEquiv ℤ_[p] Amax R BdRPlus
+
 /-- Choose a coefficient subring `R : CoeffRing p` containing the elements of
 `localFieldOf Γ` of norm at most `1`, a finite extension of `ℚ_p`, and a bound `κ : BdRPlus`
 with `thetaBdR κ ≠ 0` such that if the image of `y : Amax ⊗ R` in `BdRPlus` is `e • z`, then
@@ -312,8 +323,7 @@ private lemma New.Period.exists_coeffRing_norm_bound_of_overGp {p : ℕ} [ThePri
       thetaBdR κ ≠ 0 ∧
       (∀ x ∈ localFieldOf Γ, ‖x‖ ≤ 1 → x ∈ (R : Subalgebra ℤ_[p] (PadicAlgCl p))) ∧
       ∀ {z : BdRPlus} {y : TensorProduct ℤ_[p] Amax R},
-        ((toAlgHom ℤ_[p] R BdRPlus).liftEquiv ℤ_[p] Amax R BdRPlus) y = e • z →
-          ‖thetaBdR (κ * z)‖ ≤ 1 := by
+        amaxTensorMap R y = e • z → ‖thetaBdR (κ * z)‖ ≤ 1 := by
   obtain ⟨R, hR⟩ : ∃ R : CoeffRing p,
       ∀ x ∈ localFieldOf Γ, ‖x‖ ≤ 1 → x ∈ (R : Subalgebra ℤ_[p] (PadicAlgCl p)) := by
     obtain ⟨s, hs⟩ := (localFieldOf Γ).essFiniteType_iff.mp inferInstance
@@ -321,6 +331,39 @@ private lemma New.Period.exists_coeffRing_norm_bound_of_overGp {p : ℕ} [ThePri
     exact CoeffRing.exists_mem_of_mem_adjoin s
   obtain ⟨κ, hκ, h_bound⟩ := exists_norm_thetaBdR_mul_le R he_ne_zero
   exact ⟨R, κ, hκ, hR, fun hy ↦ h_bound hy⟩
+
+/-- An invariant period matrix `U` over `Amax` with `U * U' = e • 1` (`e ≠ 0` in `BdR`) becomes a
+Hodge frame `U * Y = hodgeMatrix W k` with `W` invertible over `BdRPlus`, `det Y = 1`, and a lift
+`y` of `Y` to `Amax ⊗ R` for any coefficient subring `R` containing the unit ball of
+`localFieldOf Γ`. -/
+private lemma New.Period.exists_hodgeFrame_tensor_lift {p : ℕ} [ThePrime p] (Γ : Type) [Group Γ]
+    [OverGp Γ p] {e : Amax} (he_ne_zero : algebraMap Amax BdR e ≠ 0) {R : CoeffRing p}
+    (hR : ∀ x ∈ localFieldOf Γ, ‖x‖ ≤ 1 → x ∈ (R : Subalgebra ℤ_[p] (PadicAlgCl p)))
+    {T ι : Type} [AddCommGroup T] [Module ℤ_[p] T] [Fintype ι] [DecidableEq ι]
+    (ε : Basis ι ℤ_[p] T) {ρ : Representation ℤ_[p] Γ T} {U U' : Matrix ι ι Amax}
+    (hUU' : U * U' = e • 1)
+    (hU : ∀ g : Γ,
+      ((ρ g).toMatrix ε ε).map ((↑) : ℤ_[p] → Amax) * U.map (fun x : Amax ↦ toGp g • x) = U) :
+    ∃ (Y : SpecialLinearGroup ι (PadicAlgCl p)) (W : GL ι BdRPlus) (k : ι → ℤ)
+      (y : Matrix ι ι (TensorProduct ℤ_[p] Amax R)),
+      IsHodgeFrame (⊤ : Filter Γ) (fun g : Γ ↦ (ρ g).toMatrix ε ε)
+        ((algebraMap Amax BdR).mapMatrix U) Y W.val k ∧
+      (amaxTensorMap R).mapMatrix y = (algebraMap (PadicAlgCl p) BdRPlus).mapMatrix Y.val := by
+  -- The invariant matrix `U` becomes a Hodge frame: `U * Y = hodgeMatrix W k = W * diag (t ^ k)`,
+  -- with `W` invertible over `BdRPlus` and `Y` algebraic, fixed, integral, of determinant `1`.
+  have hU_unit : IsUnit ((algebraMap Amax BdR).mapMatrix U) :=
+    isUnit_of_mul_isUnit_left (y := (algebraMap Amax BdR).mapMatrix U')
+      (by simp [← Matrix.map_mul, hUU', smul_eq_diagonal_mul, he_ne_zero, Pi.isUnit_iff])
+  -- `U` is invariant over `BdR` too, being invariant over `Amax` (`hU`).
+  obtain ⟨Y, W, k, hF⟩ := exists_isHodgeFrame Γ le_top hU_unit fun g ↦ by
+    simpa [comp_def, ← IsScalarTower.algebraMap_apply] using
+      congrArg (algebraMap Amax BdR).mapMatrix (hU g)
+  obtain ⟨W, rfl⟩ := hF.isUnit
+  -- `Y` is fixed and integral, so its entries lie in `R`.
+  have hY_mem (i l : ι) : Y.val i l ∈ (R : Subalgebra ℤ_[p] (PadicAlgCl p)) :=
+    hR _ (by simpa using fun g ↦ congrFun₂ (hF.eventually_map_eq g) i l) (hF.norm_le_one i l)
+  exact ⟨Y, W, k, of fun i l ↦ 1 ⊗ₜ ⟨Y.val i l, hY_mem i l⟩, hF,
+    by ext; simp [amaxTensorMap]⟩
 
 /-- Hodge–Tate projectors of lattices with jumps in `[0, n]` have bounded denominators (`𝒥` maps `Γ`
 to `Gp p` with open image). Some `t ∈ ℂ_p`, depending on `Γ`, `n`, `w` only, serves each crystalline
@@ -353,25 +396,11 @@ lemma New.Period.exists_uniform_trace_sum_eq_jump {p : ℕ} [ThePrime p] (Γ : T
   obtain ⟨R, κ, hκ, hR, h_bound⟩ :=
     New.Period.exists_coeffRing_norm_bound_of_overGp Γ he_ne_zero
   -- `O` is the map `Amax ⊗ R → BdRPlus`.
-  set O : TensorProduct ℤ_[p] Amax R →ₐ[Amax] BdRPlus :=
-    (toAlgHom ℤ_[p] R BdRPlus).liftEquiv ℤ_[p] Amax R BdRPlus
+  set O : TensorProduct ℤ_[p] Amax R →ₐ[Amax] BdRPlus := amaxTensorMap R
   refine ⟨(thetaBdR κ)⁻¹, fun {T ι} _ _ _ ε ρ x h_crys ↦ ?_⟩
   obtain ⟨U, U', hUU', hU⟩ := (h_unif ε h_crys).right
-  -- The invariant matrix `U` becomes a Hodge frame: `U * Y = hodgeMatrix W k = W * diag (t ^ k)`,
-  -- with `W` invertible over `BdRPlus` and `Y` algebraic, fixed, integral, of determinant `1`.
-  have hU_unit : IsUnit ((algebraMap Amax BdR).mapMatrix U) :=
-    isUnit_of_mul_isUnit_left (y := (algebraMap Amax BdR).mapMatrix U')
-      (by simp [← Matrix.map_mul, hUU', smul_eq_diagonal_mul, he_ne_zero, Pi.isUnit_iff])
-  -- `U` is invariant over `BdR` too, being invariant over `Amax` (`hU`).
-  obtain ⟨⟨Y, hY_det⟩, W, k, hF⟩ := exists_isHodgeFrame Γ le_top hU_unit fun g ↦ by
-    simpa [comp_def, ← algebraMap_apply] using congrArg (algebraMap Amax BdR).mapMatrix (hU g)
-  obtain ⟨W, rfl⟩ := hF.isUnit
-  -- `Y` is fixed and integral, so its entries lie in `R`.
-  have hY_mem (i l : ι) : Y i l ∈ (R : Subalgebra ℤ_[p] (PadicAlgCl p)) :=
-    hR _ (by simpa using fun g ↦ congrFun₂ (hF.eventually_map_eq g) i l) (hF.norm_le_one i l)
-  obtain ⟨y, hy⟩ : ∃ y : Matrix ι ι (TensorProduct ℤ_[p] Amax R),
-      O.mapMatrix y = (algebraMap (PadicAlgCl p) BdRPlus).mapMatrix Y :=
-    ⟨of fun i l ↦ 1 ⊗ₜ ⟨Y i l, hY_mem i l⟩, by ext; simp [O]⟩
+  obtain ⟨⟨Y, hY_det⟩, W, k, y, hF, hy⟩ :=
+    New.Period.exists_hodgeFrame_tensor_lift Γ he_ne_zero hR ε hUU' hU
   -- `jumpProjector w k` keeps the coordinates of weight `w`; `z` is the projection of `x`.
   let z : ι → BdRPlus := ↑W *ᵥ jumpProjector w k *ᵥ ↑W⁻¹ *ᵥ (↑) ∘ ε.repr x
   refine ⟨fun s ↦ thetaBdR (κ * z s), fun s ↦ ?_, fun γ r u hu hx h_pcr ↦ ?_⟩
@@ -485,19 +514,14 @@ lemma New.GaloisRep.exists_periodTensorMap_eq_linearFrob {ℓ : ℕ} [ThePrime �
         linearFrob (σ o) s k (periodTensorMap Amax Bmax (applyVec (u o) v) y) := by
   -- On invariant elements `linearFrob` acts by φ ^ k s on periods and by s on `T`, which keeps
   -- `Amax ⊗ T`; extend by linearity.
-  induction hy using span_induction with
-  | mem y hy =>
-    exact ⟨_, fun o v ↦ .symm <| (linearFrob_apply (hσ o) hs
-      (fixedPeriods.periodTensorMap_mem (.of_forall (h_equiv o v))
-        ((nearOne _).univ_mem' hy))).trans
-      (tensorAction_periodTensorMap (h_equiv o v _) ..)⟩
-  | zero => exact ⟨0, by simp⟩
-  | add y₁ y₂ _ _ h₁ h₂ =>
-    obtain ⟨⟨y₁', h₁'⟩, ⟨y₂', h₂'⟩⟩ := And.intro h₁ h₂
-    exact ⟨y₁' + y₂', fun o v ↦ by simp [h₁', h₂']⟩
-  | smul t y₀ _ h =>
-    obtain ⟨y₀', h'⟩ := h
-    exact ⟨t • y₀', fun o v ↦ by simp [h', map_smul_of_tower]⟩
+  obtain ⟨c, rfl⟩ := (Finsupp.mem_span_iff_linearCombination Amax _ _).1 hy
+  refine ⟨∑ t ∈ c.support, c t • tensorAction Amax
+    ((Multiplicative.ofAdd k, toGp s) : FrobGal) (lat s) t.val, fun o v ↦ ?_⟩
+  simp only [Finsupp.linearCombination_apply, Finsupp.sum, map_sum, map_smul_of_tower]
+  refine sum_congr rfl fun t _ ↦ congrArg (c t • ·) ?_
+  exact .symm <| (linearFrob_apply (hσ o) hs
+    (fixedPeriods.periodTensorMap_mem (.of_forall (h_equiv o v))
+      ((nearOne _).univ_mem' t.property))).trans (tensorAction_periodTensorMap (h_equiv o v _) ..)
 
 namespace New.GaloisRep
 
@@ -736,16 +760,22 @@ theorem jumpsRelAt {R R' : ℕ → ℕ → Prop} {J : (E →+* ℂ) → Multiset
     JumpsRelAt r A R J :=
   fun _ γ _ hg u ↦ h_rel _ u _ _ (fun η i ↦ h_jump η i hg u) (h.tendsto_jump γ u)
 
+/-- The traces of `ρ η i`, weighted by the trace-limit weights `a η i` and by each coefficient of
+`Q η i`, converge uniformly along `F` to the trace of `r` weighted by the corresponding coefficient
+of `P`. -/
+abbrev CoeffTraceLimit (_ : IsTraceLimit r A F a ρ) (P : (PadicAlgCl ℓ)[X])
+    (Q : (η : I) → ι η → (PadicAlgCl ℓ)[X]) : Prop :=
+  ∀ l : ℕ, TendstoUniformly
+    (fun (η : I) (g : Gal(Ω/E)) ↦
+      ∑ i : ι η, a η i * (Q η i).coeff l * ((ρ η i).rep g).val.trace)
+    (fun g : Gal(Ω/E) ↦ P.coeff l * (r g).val.trace) F
+
 /-- Relations in the group ring pass to the limit. Let the traces weighted by the coefficients of
 the `Q η i` and of `P` converge (`h_coeff`). If the group ring elements `y θ l` satisfy, in each
 `ρ θ x`, the relation with the coefficients of `Q θ x`, and their combination with the
 coefficients of `P` has in `r` a value `M` that does not depend on `θ`, then `M = 0`. -/
 lemma eq_zero_of_relation {n : ℕ} {P : (PadicAlgCl ℓ)[X]}
-    {Q : (η : I) → ι η → (PadicAlgCl ℓ)[X]}
-    (h_coeff : ∀ l : ℕ, TendstoUniformly
-        (fun (η : I) (g : Gal(Ω/E)) ↦
-          ∑ i : ι η, a η i * (Q η i).coeff l * ((ρ η i).rep g).val.trace)
-        (fun g : Gal(Ω/E) ↦ P.coeff l * (r g).val.trace) F)
+    {Q : (η : I) → ι η → (PadicAlgCl ℓ)[X]} (h_coeff : h.CoeffTraceLimit P Q)
     (y : I → ℕ → ℤ_[ℓ][Gal(Ω/E)])
     (hy_rel : ∀ (θ : I) (x : ι θ),
       ∑ l ∈ range n, (Q θ x).coeff l • groupRingHom (ρ θ x) (y θ l) = 0)
@@ -759,10 +789,31 @@ lemma eq_zero_of_relation {n : ℕ} {P : (PadicAlgCl ℓ)[X]}
 end LimitProperties
 
 omit [PadicIso ℓ] in
+/-- The tensors `Y N ∈ Amax ⊗ T`, read through `u` at the vector `v` and combined with the
+coefficients of `Q`. When the `Y N` represent the powers of a Frobenius `β`, the image under
+`periodTensorMap` is a multiple of `Q(β) (1 ⊗ v)` (`periodTensorMap_sum_lTensor_eq`). -/
+private noncomputable abbrev coeffTensorSum {T : Type} [Ring T] [Algebra ℤ_[ℓ] T]
+    {κ : Type} [Fintype κ] [DecidableEq κ] (n : ℕ)
+    (u : T →ₐ[ℤ_[ℓ]] Matrix κ κ (PadicAlgCl ℓ))
+    (Y : ℕ → Amax ⊗[ℤ_[ℓ]] T) (Q : (PadicAlgCl ℓ)[X]) (v : κ → PadicAlgCl ℓ) :
+    Amax ⊗[ℤ_[ℓ]] (κ → PadicAlgCl ℓ) :=
+  ∑ N ∈ range n, lTensor Amax (Q.coeff N • applyVec u.toLinearMap v) (Y N)
+
+omit [PadicIso ℓ] in
+/-- The `Q`-weighted group-ring sum obtained by reading each `Y N ∈ Amax ⊗[ℤ_[ℓ]] T` through a
+linear form `f : Amax →ₗ[ℤ_[ℓ]] ℤ_[ℓ]`, lifting along a surjection `q`, and evaluating under
+`groupRingHom σ`. -/
+private noncomputable abbrev coeffGroupRingSum {T : Type} [Ring T] [Algebra ℤ_[ℓ] T]
+    {σ : PadicRep Gal(Ω/E) ℓ} (n : ℕ) {q : ℤ_[ℓ][Gal(Ω/E)] →ₐ[ℤ_[ℓ]] T} (hq : (⇑q).Surjective)
+    (Y : ℕ → Amax ⊗[ℤ_[ℓ]] T) (Q : (PadicAlgCl ℓ)[X]) (f : Amax →ₗ[ℤ_[ℓ]] ℤ_[ℓ]) :
+    Matrix σ.Index σ.Index (PadicAlgCl ℓ) :=
+  ∑ N ∈ range n, Q.coeff N • groupRingHom σ (surjInv hq (lift (lsmul ℤ_[ℓ] T ∘ₗ f) (Y N)))
+
+omit [PadicIso ℓ] in
 /-- Untwisting the powers of a Weil element. Let the twist of `σ` by `χ ^ (-d)` be crystalline with
 jumps in `[0, 2 d]`, `σ` crystalline at `A`, `(s, k)` a Weil pair, and `Y N ∈ Amax ⊗ T` represent
 (`hY`) the linear Frobenius of `s ^ N` (degree `N k`) of the twist on `ℓ ^ (k d (n - N)) δ ⊗ 1`. For
-`deg Q < n`, `periodTensorMap` sends `∑ N, lTensor Amax (Q.coeff N • applyVec u v) (Y N)` to
+`deg Q < n`, `periodTensorMap` sends `coeffTensorSum n u Y Q v` to
 `(δ • (ℓ ^ (k d)) ^ n) • Q(β) (1 ⊗ v)`, `β = linearFrob (decompRep σ.rep A) ⟨s, hs⟩ k`. -/
 private lemma periodTensorMap_sum_lTensor_eq [L : PadicPlaceEmbedding E A ℓ] {s : Gal(Ω/E)}
     (hs : s ∈ decompGroup Gal(Ω/E) A) {k d n : ℕ} (hw : IsWeilPair (L.toGp ⟨s, hs⟩) k)
@@ -776,7 +827,7 @@ private lemma periodTensorMap_sum_lTensor_eq [L : PadicPlaceEmbedding E A ℓ] {
         (periodTensorMap Amax Bmax (applyVec u.toLinearMap v)
           ((ℓ ^ (k * d)) ^ (n - N) • δ ⊗ₜ[ℤ_[ℓ]] 1)))
     {Q : (PadicAlgCl ℓ)[X]} (hQ : Q.natDegree < n) :
-    periodTensorMap Amax Bmax id (∑ N ∈ range n, lTensor Amax (Q.coeff N • applyVec u v) (Y N)) =
+    periodTensorMap Amax Bmax id (coeffTensorSum n u Y Q v) =
       (δ • (ℓ ^ (k * d) : Bmax) ^ n) • Q.eval₂ (coeffEnd (PadicAlgCl ℓ) (σ.Index → PadicAlgCl ℓ))
         (linearFrob (decompRep σ.rep A) ⟨s, hs⟩ k) (1 ⊗ₜ v) := by
   -- Untwisting gives a factor ℓ ^ (k d N), which completes the exponent n - N to n.
@@ -796,22 +847,18 @@ private lemma periodTensorMap_sum_lTensor_eq [L : PadicPlaceEmbedding E A ℓ] {
     mem_range_le, _root_.smul_pow] using h_sum
 
 omit [PadicIso ℓ] in
-/-- A `ℤ_[ℓ]`-linear form `f : Amax →ₗ[ℤ_[ℓ]] ℤ_[ℓ]` reads the coefficient-weighted sum of
-representatives `Y N ∈ Amax ⊗ T` (applied to `v` via `u`) as the matching group-ring combination
-of lifts `surjInv hq (lift (lsmul ℤ_[ℓ] T ∘ₗ f) (Y N))` acting on `v`. -/
+/-- A `ℤ_[ℓ]`-linear form `f : Amax →ₗ[ℤ_[ℓ]] ℤ_[ℓ]` reads `coeffTensorSum n u Y Q' v` as the
+matching group-ring combination `coeffGroupRingSum n hq Y Q' f` acting on `v`. -/
 private lemma lift_lsmul_sum_lTensor {T : Type} [Ring T] [Algebra ℤ_[ℓ] T] {n : ℕ}
     {σ : PadicRep Gal(Ω/E) ℓ} {q : ℤ_[ℓ][Gal(Ω/E)] →ₐ[ℤ_[ℓ]] T} (hq : (⇑q).Surjective)
     {u : T →ₐ[ℤ_[ℓ]] Matrix σ.Index σ.Index (PadicAlgCl ℓ)}
     (hu : ∀ z : ℤ_[ℓ][Gal(Ω/E)], u (q z) = groupRingHom σ z)
     (Y : ℕ → Amax ⊗[ℤ_[ℓ]] T) (Q' : (PadicAlgCl ℓ)[X]) (v : σ.Index → PadicAlgCl ℓ)
     (f : Amax →ₗ[ℤ_[ℓ]] ℤ_[ℓ]) :
-    lift (lsmul ℤ_[ℓ] (σ.Index → PadicAlgCl ℓ) ∘ₗ f)
-        (∑ N ∈ range n, lTensor Amax (Q'.coeff N • applyVec u v) (Y N)) =
-      (∑ N ∈ range n, Q'.coeff N • groupRingHom σ
-        (surjInv hq (lift (lsmul ℤ_[ℓ] T ∘ₗ f) (Y N)))) *ᵥ v := by
+    lift (lsmul ℤ_[ℓ] (σ.Index → PadicAlgCl ℓ) ∘ₗ f) (coeffTensorSum n u Y Q' v) =
+      coeffGroupRingSum (σ := σ) n hq Y Q' f *ᵥ v := by
   choose G hG using fun N ↦ (Y N).exists_finset
-  have h_rel (N : ℕ) : q (surjInv hq (lift (lsmul ℤ_[ℓ] T ∘ₗ f) (Y N))) = _ := surjInv_eq hq _
-  simp only [← hu, h_rel]
+  simp only [coeffTensorSum, coeffGroupRingSum, ← hu, surjInv_eq hq]
   simp [hG, sum_mulVec, smul_mulVec, smul_sum, smul_comm (Q'.coeff _)]
 
 /-- Passing period-tensor polynomial relations to the trace limit. Suppose `h` is a trace limit
@@ -821,15 +868,10 @@ and `groupRingHom (ρ θ x)` factor through `q θ` via `u₀ θ` and `u₁ θ x`
 `Y θ N ∈ Amax ⊗[ℤ_[ℓ]] T θ` satisfy two hypotheses under `periodTensorMap Amax Bmax id`: for `r`,
 the `P`-weighted tensor sum at `θ` has the same image as at `t₀` (`hM₀`), and for each `ρ θ x`,
 the `Q θ x`-weighted tensor sum maps to `0` (`hM₁`). Then for every linear form
-`f : Amax →ₗ[ℤ_[ℓ]] ℤ_[ℓ]`, the `P`-weighted sum of
-`groupRingHom ⟨r⟩ (surjInv (hq t₀) (lift (lsmul ℤ_[ℓ] (T t₀) ∘ₗ f) (Y t₀ N)))` over `N < n` is
-`0`. -/
+`f : Amax →ₗ[ℤ_[ℓ]] ℤ_[ℓ]`, `coeffGroupRingSum (σ := ⟨r⟩) n (hq t₀) (Y t₀) P f = 0`. -/
 private lemma sum_coeff_smul_groupRingHom_eq_zero (h : IsTraceLimit r A F a ρ) {n : ℕ}
     {P : (PadicAlgCl ℓ)[X]} {Q : (η : I) → ι η → (PadicAlgCl ℓ)[X]}
-    (h_coeff : ∀ l : ℕ, TendstoUniformly
-        (fun (η : I) (g : Gal(Ω/E)) ↦
-          ∑ i : ι η, a η i * (Q η i).coeff l * ((ρ η i).rep g).val.trace)
-        (fun g : Gal(Ω/E) ↦ P.coeff l * (r g).val.trace) F)
+    (h_coeff : h.CoeffTraceLimit P Q)
     {T : I → Type} [∀ θ, Ring (T θ)] [∀ θ, Algebra ℤ_[ℓ] (T θ)]
     {q : ∀ θ, ℤ_[ℓ][Gal(Ω/E)] →ₐ[ℤ_[ℓ]] T θ} (hq : ∀ θ, (⇑(q θ)).Surjective)
     {u₀ : ∀ θ, T θ →ₐ[ℤ_[ℓ]] Matrix m m (PadicAlgCl ℓ)}
@@ -838,32 +880,24 @@ private lemma sum_coeff_smul_groupRingHom_eq_zero (h : IsTraceLimit r A F a ρ) 
     (hu₁ : ∀ θ x z, u₁ θ x (q θ z) = groupRingHom (ρ θ x) z)
     (Y : ∀ θ, ℕ → Amax ⊗[ℤ_[ℓ]] T θ) (t₀ : I)
     (hM₀ : ∀ (θ : I) (v : m → PadicAlgCl ℓ),
-      periodTensorMap Amax Bmax id
-        (∑ N ∈ range n, lTensor Amax (P.coeff N • applyVec (u₀ θ) v) (Y θ N)) =
-      periodTensorMap Amax Bmax id
-        (∑ N ∈ range n, lTensor Amax (P.coeff N • applyVec (u₀ t₀) v) (Y t₀ N)))
+      periodTensorMap Amax Bmax id (coeffTensorSum n (u₀ θ) (Y θ) P v) =
+        periodTensorMap Amax Bmax id (coeffTensorSum n (u₀ t₀) (Y t₀) P v))
     (hM₁ : ∀ (θ : I) (x : ι θ) (v : (ρ θ x).Index → PadicAlgCl ℓ),
-      periodTensorMap Amax Bmax id
-        (∑ N ∈ range n, lTensor Amax ((Q θ x).coeff N • applyVec (u₁ θ x) v) (Y θ N)) = 0)
+      periodTensorMap Amax Bmax id (coeffTensorSum n (u₁ θ x) (Y θ) (Q θ x) v) = 0)
     (f : Amax →ₗ[ℤ_[ℓ]] ℤ_[ℓ]) :
-    ∑ N ∈ range n, P.coeff N • groupRingHom ⟨r⟩
-      (surjInv (hq t₀) (lift (lsmul ℤ_[ℓ] (T t₀) ∘ₗ f) (Y t₀ N))) = 0 := by
+    coeffGroupRingSum (σ := ⟨r⟩) n (hq t₀) (Y t₀) P f = 0 := by
   let relElt (θ : I) (N : ℕ) : ℤ_[ℓ][Gal(Ω/E)] :=
     surjInv (hq θ) (lift (lsmul ℤ_[ℓ] (T θ) ∘ₗ f) (Y θ N))
   refine h.eq_zero_of_relation (n := n) h_coeff relElt
     (fun θ x ↦ ext_iff_mulVec.mpr fun v ↦ ?_) fun θ ↦ ext_iff_mulVec.mpr fun v ↦ ?_
   · -- The `Q θ x`-weighted tensor sum vanishes in `Bmax`, hence in `Amax`.
-    have hMx : ∑ N ∈ range n,
-        lTensor Amax ((Q θ x).coeff N • applyVec (u₁ θ x) v) (Y θ N) = 0 :=
+    have hMx : coeffTensorSum n (u₁ θ x) (Y θ) (Q θ x) v = 0 :=
       periodTensorMap_injective ((hM₁ θ x v).trans (map_zero _).symm)
     have h_read_x := lift_lsmul_sum_lTensor (n := n) (hq θ) (hu₁ θ x) (Y θ) (Q θ x) v f
-    rw [hMx, map_zero] at h_read_x
-    rw [zero_mulVec]
-    exact h_read_x.symm
+    simpa only [hMx, map_zero, zero_mulVec] using h_read_x.symm
   · -- For `r` the weighted sum does not depend on `θ`.
     have h_indep :
-        ∑ N ∈ range n, lTensor Amax (P.coeff N • applyVec (u₀ θ) v) (Y θ N) =
-          ∑ N ∈ range n, lTensor Amax (P.coeff N • applyVec (u₀ t₀) v) (Y t₀ N) :=
+        coeffTensorSum n (u₀ θ) (Y θ) P v = coeffTensorSum n (u₀ t₀) (Y t₀) P v :=
       periodTensorMap_injective (hM₀ θ v)
     dsimp only [relElt]
     rw [← lift_lsmul_sum_lTensor (σ := ⟨r⟩) (n := n) (hq θ) (hu₀ θ) (Y θ) P v f,
@@ -877,9 +911,8 @@ denominator `δ : Amax` with `IsUnit (algebraMap Amax Bmax δ)`, finite group-ri
 `q θ : ℤ_[ℓ][Gal(Ω/E)] →ₐ[ℤ_[ℓ]] T θ` (surjective) with factoring maps `u θ o` satisfying
 `u θ o (q θ z) = groupRingHom (τ θ o) z`, and tensors `frobPow θ N ∈ Amax ⊗[ℤ_[ℓ]] T θ`. For every
 `θ`, `o`, polynomial `Q'` with `Q'.natDegree < n`, and vector `v`, `periodTensorMap Amax Bmax id`
-sends `∑ N ∈ range n, lTensor Amax (Q'.coeff N • applyVec (u θ o) v) (frobPow θ N)` to
-`(δ • (ℓ ^ (k * d)) ^ n) • Q'(β) (1 ⊗ₜ v)`, where
-`β = linearFrob (decompRep (τ θ o).rep A) ⟨s, hs⟩ k`. -/
+sends `coeffTensorSum n (u θ o) (frobPow θ) Q' v` to `(δ • (ℓ ^ (k * d)) ^ n) • Q'(β) (1 ⊗ₜ v)`,
+where `β = linearFrob (decompRep (τ θ o).rep A) ⟨s, hs⟩ k`. -/
 private lemma exists_frobPow_periodTensorMap_eq [L : PadicPlaceEmbedding E A ℓ] {s : Gal(Ω/E)}
     (hs : s ∈ decompGroup Gal(Ω/E) A) {k d n : ℕ} (hw : IsWeilPair (L.toGp ⟨s, hs⟩) k)
     {κ : I → Type} [∀ θ, Finite (κ θ)] (τ : (θ : I) → κ θ → PadicRep Gal(Ω/E) ℓ)
@@ -895,8 +928,7 @@ private lemma exists_frobPow_periodTensorMap_eq [L : PadicPlaceEmbedding E A ℓ
       (∀ θ o z, u θ o (q θ z) = groupRingHom (τ θ o) z) ∧
       ∀ (θ : I) (o : κ θ) {Q' : (PadicAlgCl ℓ)[X]}, Q'.natDegree < n →
         ∀ v : (τ θ o).Index → PadicAlgCl ℓ,
-          periodTensorMap Amax Bmax id
-            (∑ N ∈ range n, lTensor Amax (Q'.coeff N • applyVec (u θ o) v) (frobPow θ N)) =
+          periodTensorMap Amax Bmax id (coeffTensorSum n (u θ o) (frobPow θ) Q' v) =
           (δ • (ℓ ^ (k * d) : Bmax) ^ n) •
             Q'.eval₂ (coeffEnd (PadicAlgCl ℓ) ((τ θ o).Index → PadicAlgCl ℓ))
               (linearFrob (decompRep (τ θ o).rep A) ⟨s, hs⟩ k) (1 ⊗ₜ v) := by
@@ -927,9 +959,8 @@ omit [PadicIso ℓ] in
 /-- Vanishing of a scaled period tensor from linear-form vanishing. Suppose
 `q : ℤ_[ℓ][Gal(Ω/E)] →ₐ[ℤ_[ℓ]] T` is surjective, `u` satisfies `u (q z) = groupRingHom σ z`,
 `δ : Amax` satisfies `IsUnit (algebraMap Amax Bmax δ)`, and `periodTensorMap Amax Bmax id` sends
-`∑ N ∈ range n, lTensor Amax (P.coeff N • applyVec u v) (Y N)` to `(δ • (ℓ ^ e) ^ n) • w`. If
-`∑ N ∈ range n, P.coeff N • groupRingHom σ (surjInv hq (lift (lsmul ℤ_[ℓ] T ∘ₗ f) (Y N))) = 0`
-holds for every `ℤ_[ℓ]`-linear form `f : Amax →ₗ[ℤ_[ℓ]] ℤ_[ℓ]`, then `w = 0`. -/
+`coeffTensorSum n u Y P v` to `(δ • (ℓ ^ e) ^ n) • w`. If `coeffGroupRingSum n hq Y P f = 0` holds
+for every `ℤ_[ℓ]`-linear form `f : Amax →ₗ[ℤ_[ℓ]] ℤ_[ℓ]`, then `w = 0`. -/
 private lemma eq_zero_of_forall_lsmul_eq_zero {e n : ℕ} {σ : PadicRep Gal(Ω/E) ℓ}
     {T : Type} [Ring T] [Algebra ℤ_[ℓ] T] {q : ℤ_[ℓ][Gal(Ω/E)] →ₐ[ℤ_[ℓ]] T}
     (hq : (⇑q).Surjective) {u : T →ₐ[ℤ_[ℓ]] Matrix σ.Index σ.Index (PadicAlgCl ℓ)}
@@ -937,18 +968,14 @@ private lemma eq_zero_of_forall_lsmul_eq_zero {e n : ℕ} {σ : PadicRep Gal(Ω/
     {δ : Amax} (hδ : IsUnit (algebraMap Amax Bmax δ)) (Y : ℕ → Amax ⊗[ℤ_[ℓ]] T)
     {P : (PadicAlgCl ℓ)[X]} {v : σ.Index → PadicAlgCl ℓ}
     {w : Bmax ⊗[ℤ_[ℓ]] (σ.Index → PadicAlgCl ℓ)}
-    (hM : periodTensorMap Amax Bmax id
-        (∑ N ∈ range n, lTensor Amax (P.coeff N • applyVec u v) (Y N)) =
-      (δ • (ℓ ^ e : Bmax) ^ n) • w)
-    (h_zero : ∀ f : Amax →ₗ[ℤ_[ℓ]] ℤ_[ℓ],
-      ∑ N ∈ range n, P.coeff N • groupRingHom σ
-        (surjInv hq (lift (lsmul ℤ_[ℓ] T ∘ₗ f) (Y N))) = 0) :
+    (hM : periodTensorMap Amax Bmax id (coeffTensorSum n u Y P v) = (δ • (ℓ ^ e : Bmax) ^ n) • w)
+    (h_zero : ∀ f : Amax →ₗ[ℤ_[ℓ]] ℤ_[ℓ], coeffGroupRingSum (σ := σ) n hq Y P f = 0) :
     w = 0 := by
   -- `c` is an `ℓ`-adic basis of `Amax`.
   obtain ⟨c⟩ := nonempty_adicBasis_span_natCast ℓ
   -- The coordinates of `Amax` separate points, so the weighted tensor sum vanishes; `δ` and `ℓ`
   -- cancel.
-  have hMr : ∑ N ∈ range n, lTensor Amax (P.coeff N • applyVec u v) (Y N) = 0 := by
+  have hMr : coeffTensorSum n u Y P v = 0 := by
     refine tensor_eq_zero_of_separating c.eq_zero_of_coord _ fun i ↦ ?_
     exact (lift_lsmul_sum_lTensor hq hu Y P v _).trans
       ((congrArg (· *ᵥ v) (h_zero _)).trans (zero_mulVec v))
@@ -968,11 +995,7 @@ theorem isKilledBy (h : IsTraceLimit r A F a ρ) [L : PadicPlaceEmbedding E A �
     {Q : (η : I) → ι η → (PadicAlgCl ℓ)[X]} (hP : P.natDegree < n)
     (hQ : ∀ (η : I) (i : ι η), (Q η i).natDegree < n)
     (h_kill : ∀ (η : I) (i : ι η), PolyKillsAt (ρ η i).rep A s (Q η i))
-    (h_coeff : ∀ l : ℕ, TendstoUniformly
-        (fun (η : I) (g : Gal(Ω/E)) ↦
-          ∑ i : ι η, a η i * (Q η i).coeff l * ((ρ η i).rep g).val.trace)
-        (fun g : Gal(Ω/E) ↦ P.coeff l * (r g).val.trace) F)
-    (hw : IsWeilPair (L.toGp ⟨s, hs⟩) k) :
+    (h_coeff : h.CoeffTraceLimit P Q) (hw : IsWeilPair (L.toGp ⟨s, hs⟩) k) :
     IsKilledBy (decompRep r A) ⟨s, hs⟩ k P := by
   -- The powers of the Weil element have bounded denominators on the twisted lattices `T θ`, and
   -- linear forms on `Amax` turn relations between them into group ring relations.
@@ -991,8 +1014,7 @@ theorem isKilledBy (h : IsTraceLimit r A F a ρ) [L : PadicPlaceEmbedding E A �
   -- On each `ρ θ x`, `Q θ x` kills `s`, so the `Q θ x`-weighted tensor sum maps to `0`.
   have h_Q_zero (θ : I) (x : ι θ) (v : (ρ θ x).Index → PadicAlgCl ℓ) :
       periodTensorMap Amax Bmax id
-        (∑ N ∈ range n, lTensor Amax ((Q θ x).coeff N • applyVec (u θ (some x)).toLinearMap v)
-          (frobPow θ N)) = 0 :=
+        (coeffTensorSum n (u θ (some x)) (frobPow θ) (Q θ x) v) = 0 :=
     (hM θ (some x) (hQ θ x) v).trans <|
       (congrArg (fun φ ↦ (δ • (ℓ ^ (k * d) : Bmax) ^ n) • φ (1 ⊗ₜ[ℤ_[ℓ]] v))
         ((h_kill θ x).right hw).2).trans (by rw [LinearMap.zero_apply, smul_zero]; rfl)
@@ -1010,10 +1032,7 @@ theorem polyKillsAt (h : IsTraceLimit r A F a ρ) {s : Gal(Ω/E)} {n : ℕ} {P :
     {Q : (η : I) → ι η → (PadicAlgCl ℓ)[X]} (hP : P.natDegree < n)
     (hQ : ∀ (η : I) (i : ι η), (Q η i).natDegree < n)
     (h_kill : ∀ (η : I) (i : ι η), PolyKillsAt (ρ η i).rep A s (Q η i))
-    (h_coeff : ∀ l : ℕ, TendstoUniformly
-        (fun (η : I) (g : Gal(Ω/E)) ↦
-          ∑ i : ι η, a η i * (Q η i).coeff l * ((ρ η i).rep g).val.trace)
-        (fun g : Gal(Ω/E) ↦ P.coeff l * (r g).val.trace) F) :
+    (h_coeff : h.CoeffTraceLimit P Q) :
     PolyKillsAt r A s P := by
   refine ⟨fun hA ↦ ?_, @fun chart hs k hw ↦ h.isKilledBy hs hP hQ h_kill h_coeff hw⟩
   -- Off ℓ, the relations `Q θ x (s) = 0` in the `ρ θ x` pass to `P (s) = 0` in `r`.
@@ -1048,10 +1067,7 @@ lemma local_clauses_of_trace_limit [PadicIso ℓ] {r : GalRep ℓ E m} {A : Clos
     ∀ ⦃s : Gal(Ω/E)⦄ ⦃n : ℕ⦄ ⦃P : (PadicAlgCl ℓ)[X]⦄ ⦃Q : (η : I) → ι η → (PadicAlgCl ℓ)[X]⦄,
       P.natDegree < n →
       (∀ (η : I) (i : ι η), (Q η i).natDegree < n ∧ PolyKillsAt (ρ η i).rep A s (Q η i)) →
-      (∀ l : ℕ, TendstoUniformly
-          (fun (η : I) (g : Gal(Ω/E)) ↦
-            ∑ i : ι η, a η i * (Q η i).coeff l * ((ρ η i).rep g).val.trace)
-          (fun g : Gal(Ω/E) ↦ P.coeff l * (r g).val.trace) F) →
+      h.CoeffTraceLimit P Q →
       PolyKillsAt r A s P :=
   ⟨h.isGoodAt, h.jumpsRelAt h_jump h_rel, fun _ _ _ _ hP hQ h_coeff ↦
     h.polyKillsAt hP (fun η i ↦ (hQ η i).left) (fun η i ↦ (hQ η i).right) h_coeff⟩

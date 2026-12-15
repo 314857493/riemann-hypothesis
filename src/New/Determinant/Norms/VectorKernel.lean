@@ -70,12 +70,10 @@ Gram pairing `⟨ζ, θ_W(g, h)⟩` is the theta kernel `New.pairTheta` of `O.fo
 lemma gramForm_vectorKernel (ζ : WeylIndex n O.columnCount → ℂ) :
     gramForm ζ (O.vectorKernel g h) =
       pairTheta O.W (stdSpace E n) O.charW O.charV (O.fockDatum (star ζ)) (g, 1, h) := by
-  have isUnit_det_gram : IsUnit (weylGramOver : Matrix (WeylIndex n O.columnCount)
-    (WeylIndex n O.columnCount) ℂ).det :=
-    (isUnit_iff_isUnit_det _).1 weylGramOver_posDef.isUnit
+  let gramInv := (weylGramOver_posDef (n := fun _ ↦ n) (κ := O.columnCount)).isUnit.invertible
   calc gramForm ζ (O.vectorKernel g h)
       = conj (∑ i : WeylIndex n O.columnCount, ζ i * O.conjKernel g h (Pi.single i 1)) := by
-        simp [gramForm_apply, vectorKernel, mul_nonsing_inv _ isUnit_det_gram, dotProduct]
+        simp [gramForm_apply, vectorKernel, Matrix.mul_inv_of_invertible, dotProduct]
     _ = conj (O.conjKernel g h ζ) := by
         conv_rhs => rw [pi_eq_sum_univ' ζ, map_sum]
         simp only [map_smul, smul_eq_mul]
@@ -159,12 +157,10 @@ the value `⟨θ_W(g, ·), Ξ⟩`, the inner product of the form `θ_W(g, ·) = 
 `Ξ`. -/
 lemma normalizedDescent_eq_inner_vectorKernelForm (Ξ : O.FormV) (g : G E O.signs) :
     O.normalizedDescent Ξ g = inner ℂ (O.vectorKernelForm g) Ξ := by
-  have h_sum : O.normalizedDescent Ξ g =
-      stdClassSum O.levelGroup fun h : Gf E n ↦ gramForm (O.vectorKernelForm g h) (Ξ h) := by
-    change stdClassSum O.levelGroup (fun h : Gf E n ↦ O.conjKernel g h (Ξ h)) =
-      stdClassSum O.levelGroup (fun h : Gf E n ↦ gramForm (O.vectorKernel g h) (Ξ h))
-    simp only [gramForm_vectorKernel_left]
-  exact h_sum.trans (LevelPlaces.LevelForm.innerAt_eq_stdClassSum 1 (O.vectorKernelForm g) Ξ).symm
+  have h_pair (h : Gf E n) : O.conjKernel g h (Ξ h) = gramForm (O.vectorKernelForm g h) (Ξ h) :=
+    (O.gramForm_vectorKernel_left g h (Ξ h)).symm
+  rw [LevelPlaces.LevelForm.inner_eq_stdClassSum]
+  exact congrArg (stdClassSum O.levelGroup) (funext h_pair)
 
 end New.DescentPair
 

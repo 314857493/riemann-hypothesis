@@ -198,6 +198,7 @@ lemma IsAutomorphic.eq_zero_of_petersson_self (h : V.IsAutomorphic F)
 lemma IsForm.isBoundedMeasurable (hF : V.IsForm e F) : IsBoundedMeasurable F :=
   .of_continuous hF.bounded hF.continuous
 
+/-- Any automorphic form of type `e` belongs to `L²(V.quotMeasure)`. -/
 lemma IsForm.memLp (hF : V.IsForm e F) : MemLp F 2 V.quotMeasure :=
   hF.isBoundedMeasurable.memLp_top.mono_exponent le_top
 
@@ -213,6 +214,7 @@ lemma IsForm.comp_mul_right (hF : V.IsForm e F) (a : Gf E n) :
 
 variable (V e)
 
+/-- The zero function on `G E s` is an automorphic form of type `e` for `V`. -/
 lemma isForm_zero : V.IsForm e 0 where
   toIsAutomorphic := V.isAutomorphic_const 0
   bounded := ⟨0, by simp⟩
@@ -249,6 +251,7 @@ def Form : Type :=
 instance : CoeFun (V.Form e) fun _ : V.Form e ↦ G E s → ℂ := ⟨(·.val)⟩
 
 variable {V e} in
+/-- Every element `F` of `V.Form e` satisfies the automorphic-form predicate `V.IsForm e F`. -/
 lemma Form.isForm (F : V.Form e) : V.IsForm e F := F.property
 
 /-- The linear map that sends a form of type e to its class in L²(Γ\G), taken for the measure
@@ -318,6 +321,7 @@ variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
 theorem one_le_height (g : G E s) : 1 ≤ V.height g :=
   (one_le_inv₀ (V.move g).firstMinimum_pos).mpr firstMinimum_le_one
 
+/-- The height `V.height g` is strictly positive at every point `g : G E s`. -/
 @[simp]
 theorem height_pos (g : G E s) : 0 < V.height g := one_pos.trans_le (one_le_height g)
 
@@ -361,6 +365,7 @@ namespace IsRapid
 variable (hF : V.IsRapid F)
 include hF
 
+/-- A rapidly decaying function on `G E s` is bounded in norm. -/
 theorem bounded : ∃ C : ℝ, ∀ g : G E s, ‖F g‖ ≤ C := by
   simpa using hF 0
 

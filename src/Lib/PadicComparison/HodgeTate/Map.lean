@@ -294,6 +294,14 @@ def contractionPow : ℕ → TotalH formCoeff scalarCoeff
 abbrev wedgePairing : abTensor formCoeff formCoeff ⟶ formCoeff :=
   toHodgeTest.whiskerLeft exteriorAlg.mulPairing
 
+/-- Multiplication by `t : k` on `formCoeff`, induced by `CoeffAction.act t` on `hodgeCoeff`. -/
+private abbrev formAct (t : k) : formCoeff (p := p) (k := k) ⟶ formCoeff :=
+  toHodgeTest.whiskerLeft (CoeffAction.act t).asHom
+
+/-- The endomorphism of `formCoeff` induced by scaling `M` by `t : k` (`scaleModule t`). -/
+private abbrev formScale (t : k) : formCoeff (p := p) (k := k) ⟶ formCoeff :=
+  toHodgeTest.whiskerLeft (scaleModule t hodgeCoeff)
+
 /-- The class `contractionPow h` is `k`-linear. For `t : k`, multiplication by `t` on `Λ = ⋀ M`
 (`CoeffAction.act t` on `hodgeCoeff`), followed by `contractionPow h`, is `t • contractionPow h`,
 where `k` acts on `F = T` by the `CoeffAction` instance on `scalarCoeff`. -/
@@ -315,13 +323,12 @@ lemma act_comp_contractionPow (t : k) (h : ℕ) :
   | succ h ih =>
     -- the cocycle `contractionCocycle` commutes with multiplication by `t`, since contraction is
     -- semilinear
-    set m : formCoeff ⟶ formCoeff := toHodgeTest.whiskerLeft (CoeffAction.act t).asHom
     have h_smul {c d : HodgeTatePair} (f : c ⟶ d) (z : ExteriorAlgebra c.GenericRing _) :
         contraction f.snd (t • z) = t • contraction f.snd z := by
       simpa using (contraction f.snd).map_smulₛₗ (t • 1) z
-    have h_comm : comp contractionCocycle.cohomClass (.homClass m) =
-        comp (.homClass m) contractionCocycle.cohomClass :=
-      contractionCocycle.cohomClass_naturality contractionCocycle m m
+    have h_comm : comp contractionCocycle.cohomClass (.homClass (formAct t)) =
+        comp (.homClass (formAct t)) contractionCocycle.cohomClass :=
+      contractionCocycle.cohomClass_naturality contractionCocycle (formAct t) (formAct t)
         fun _ _ f ↦ ext fun x ↦ congrArg ULift.up (h_smul f x.down)
     rw [contractionPow, ← TotalH.comp_assoc_of_sq h_comm, ih, comp_smul]
 
@@ -329,14 +336,10 @@ lemma act_comp_contractionPow (t : k) (h : ℕ) :
 coefficients: composing the class of `contractionCocycle` with the scaling followed by that
 action gives its pull-back along the scaling. -/
 private lemma comp_cohomClass_scaleModule (t : k) :
-    comp contractionCocycle.cohomClass
-        (.homClass ((toHodgeTest.whiskerLeft (scaleModule t hodgeCoeff) : formCoeff ⟶ formCoeff) ≫
-          (toHodgeTest.whiskerLeft (CoeffAction.act t).asHom : formCoeff ⟶ formCoeff))) =
-      pullbackAlong (toHodgeTest.whiskerLeft (scaleModule t hodgeCoeff))
-        contractionCocycle.cohomClass := by
-  set s : formCoeff ⟶ formCoeff := toHodgeTest.whiskerLeft (scaleModule t hodgeCoeff)
-  set m : formCoeff ⟶ formCoeff := toHodgeTest.whiskerLeft (CoeffAction.act t).asHom
-  refine contractionCocycle.cohomClass_naturality contractionCocycle s (s ≫ m)
+    comp contractionCocycle.cohomClass (.homClass (formScale t ≫ formAct t)) =
+      pullbackAlong (formScale t) contractionCocycle.cohomClass := by
+  refine contractionCocycle.cohomClass_naturality contractionCocycle
+    (formScale t) (formScale t ≫ formAct t)
     fun (c d : HodgeTatePair) (f : c ⟶ d) ↦ ext fun x ↦ ?_
   have h_smul (v : Fin c.rank → c.GenericRing) : f.snd (t • v) = t • f.snd v := by
     simpa using f.snd.map_smulₛₗ (t • 1) v
@@ -344,7 +347,7 @@ private lemma comp_cohomClass_scaleModule (t : k) :
   have h_snd_scale (y : ExteriorAlgebra c.GenericRing (Fin c.rank → c.GenericRing)) :
       exteriorMapSnd f.snd (exteriorMap (t • LinearMap.id) y) =
         exteriorMap (t • LinearMap.id) (exteriorMapSnd f.snd y) :=
-    congrArg ULift.down (s.naturality_apply f (ULift.up y)).symm
+    congrArg ULift.down ((formScale t).naturality_apply f (ULift.up y)).symm
   -- contraction lowers the form degree by one, which costs one factor `t`
   have h_contraction_scale (y : ExteriorAlgebra c.GenericRing (Fin c.rank → c.GenericRing)) :
       contraction f.snd (exteriorMap (t • LinearMap.id) y) =
@@ -377,13 +380,12 @@ lemma scaleModule_comp_contractionPow (t : k) (h : ℕ) :
       algebraMapInv_exteriorMap _ y
     exact congrArg ULift.up (h_deg_zero x.down)
   | succ h ih =>
-    -- moving the scaling `s` past the cocycle `contractionCocycle` costs one factor `t`
-    set s : formCoeff ⟶ formCoeff := toHodgeTest.whiskerLeft (scaleModule t hodgeCoeff)
-    set m : formCoeff ⟶ formCoeff := toHodgeTest.whiskerLeft (CoeffAction.act t).asHom
-    have h_comm : comp contractionCocycle.cohomClass (.homClass (s ≫ m)) =
-        pullbackAlong s contractionCocycle.cohomClass := comp_cohomClass_scaleModule t
-    calc pullbackAlong s (comp contractionCocycle.cohomClass (contractionPow h))
-        = comp contractionCocycle.cohomClass (pullbackAlong s (t • contractionPow h)) := by
+    -- moving the scaling `formScale t` past the cocycle `contractionCocycle` costs one factor `t`
+    have h_comm : comp contractionCocycle.cohomClass (.homClass (formScale t ≫ formAct t)) =
+        pullbackAlong (formScale t) contractionCocycle.cohomClass := comp_cohomClass_scaleModule t
+    calc pullbackAlong (formScale t) (comp contractionCocycle.cohomClass (contractionPow h))
+        = comp contractionCocycle.cohomClass
+            (pullbackAlong (formScale t) (t • contractionPow h)) := by
           rw [← comp_assoc_of_sq h_comm, ← pullbackAlong_pullbackAlong, act_comp_contractionPow]
       _ = t ^ (h + 1) • contractionPow (h + 1) := by
           rw [comp_smul, ih, smul_smul, comp_smul, pow_succ', contractionPow]

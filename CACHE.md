@@ -8,8 +8,8 @@ top of `README.md`, the marked lines in `lakefile.toml`, `Cache.lean`, `lake-cac
 `ci-cache-get.py`, `ci-cache-stage.py`, `publish-ci-cache.py`, `ci-github.py`,
 `fetch-artifacts.py`, `tauceti-cache-get.py`, `cache-baseline.json`, `runner/` and `tests/` in
 `scripts`, and the workflows `.github/workflows/build.yml` and
-`.github/workflows/publish-ci-cache.yml`. The Tau Ceti dependency (below) adds one entry to
-`lake-manifest.json`. The scripts are copied or adapted from
+`.github/workflows/publish-ci-cache.yml`. The Tau Ceti and Literature Links dependencies (below)
+add one entry each to `lake-manifest.json`. The scripts are copied or adapted from
 `scripts/` of the earlier `main` branch of https://github.com/leanprover-community/riemann-hypothesis
 (now the branch `alpoge`).
 
@@ -179,10 +179,12 @@ cache:
 - stops if `src/Statements.lean`, `src/Main.lean` or `Challenge.lean` imports a Tau Ceti module,
   so that the five statements keep depending on Mathlib alone;
 - downloads Tau Ceti's mappings for the pinned revision (about 135 MB the first time);
-- runs `lake build` on the Tau Ceti modules imported under `src` together with every Tau Ceti
+- runs `lake build` on the Tau Ceti modules imported under `src`, together with every Tau Ceti
   module they import in turn, publicly or privately, which downloads exactly those oleans into
   `.lake/packages/TauCeti`. Lake restores a cached module without the modules it imports only
-  privately, but a later `lake build --no-build` checks them too.
+  privately, but a later `lake build --no-build` checks them too. On Windows it passes the modules
+  in batches of 50, since a few hundred module names exceed Windows' command-line limit; if a
+  batch fails, the later batches still run.
 
 After adding an import of a new Tau Ceti module, rerun `lake exe cache get`; otherwise Lake
 compiles that module and its Tau Ceti dependencies from source. The Tau Ceti and Mathlib pins move
@@ -194,14 +196,34 @@ If the new import is still uncommitted, run
 `LAKE_CACHE_DIR="$PWD/.lake/cache" python3 scripts/tauceti-cache-get.py` from the project root
 instead. This fetches the Tau Ceti modules imported by your working tree using the same cache directory.
 
-Tau Ceti is the one dependency from outside leanprover-community and leanprover. The
-challenge-files check trusts it by its exact address, `TRUSTED_REPOS` in
-`.github/workflows/challenge-files.yml`; moving it to another address fails that check. Another
+Tau Ceti and Literature Links (below) are the dependencies from outside leanprover-community and
+leanprover. The challenge-files check trusts each by its exact address, `TRUSTED_REPOS` in
+`.github/workflows/challenge-files.yml`; moving either to another address fails that check. Another
 such dependency needs its address added there first, by a maintainer, in a pull request of its own.
 
 For a con-leche `--compare` run, Tau Ceti's `.lake/packages/TauCeti/.lake/build/lib/lean` belongs
 on the untrusted `--search-path`, with the project's, so that its declarations are checked rather
 than trusted.
+
+## Literature Links
+
+The project requires [Literature Links](https://github.com/mathlib-initiative/literature-links),
+pinned in `lakefile.toml` at a commit of its main branch, for its exporter. After `lake build`,
+
+    lake exe export_citations
+
+writes the citations in the docstrings of the library, and its `@[stacks]` tags, as Literature
+Links annotations in `citations.jsonl`. It reads the entries of `docs/references.bib` and the
+places in `docs/literature-links/places`. No module under `src` imports Literature Links, so
+`lake build` does not build it and no cache holds it: `lake exe export_citations` compiles it the
+first time, with this project's Mathlib and Lean. The Mathlib that its own `lakefile.toml` requires
+gives way to this project's, so it adds one entry to `lake-manifest.json` and leaves the others as
+they are. Moving its pin changes `lake-manifest.json`, so that pull request finds no cache baseline
+and CI builds every module.
+
+The repository keeps no copy of `citations.jsonl`: a copy names the commit it was exported from
+on every Lean end and misses each citation added since. The docstrings, `docs/references.bib`
+and the places are the source, and the command exports them at the commit that is checked out.
 
 ## Keys
 

@@ -7,7 +7,6 @@ import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 import Mathlib.Topology.Algebra.Valued.LocallyCompact
 import TauCeti.RingTheory.MvPolynomial.JetPairing.LinearSubstitution
 import TauCeti.RingTheory.MvPolynomial.LinearSubst
-import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.Exp.Subst
 public import Lib.GLn.SchurModule.Basic
 public import Lib.General.Algebra.AdicCompletion
@@ -61,7 +60,7 @@ lemma New.seriesToCp_smul (k : valRingCp p) (f : MvPowerSeries σ (valRingCp p))
 
 end PadicSeriesDefs
 
-/-! ## Integral series, units, partial derivatives and linear forms -/
+/-! ## Integral series, units and linear forms -/
 
 section IntegralSeries
 
@@ -105,18 +104,17 @@ lemma mem_range_seriesToCp {f : ℂ_[p]⟦X⟧} :
       exact hf (d ())
     exact ⟨fun d ↦ ⟨f d, h_mem d⟩, rfl⟩
 
-lemma map_pderiv (Ψ : R →+* S) (i : σ) (f : MvPowerSeries σ R) :
-    MvPowerSeries.map Ψ (pderiv i f) = pderiv i (MvPowerSeries.map Ψ f) :=
-  (pderiv_map Ψ i f).symm
-
-@[simp]
-lemma isUnit_integer_iff_norm_eq_one {c : valRingCp p} : IsUnit c ↔ ‖(c : ℂ_[p])‖ = 1 :=
-  Valued.integer.isUnit_iff_norm_eq_one
-
+/-- The constant coefficient of the linear power series `linearSeries c = ∑ i, c i • X i` is `0`. -/
 @[simp]
 lemma constantCoeff_linearSeries [Fintype σ] (c : σ → R) :
     MvPowerSeries.constantCoeff (linearSeries c) = 0 := by
   simp [linearSeries]
+
+/-- The linear form `linearSeries c = ∑ x, c x • X x` has constant term zero, so it can be
+substituted into a power series. -/
+lemma hasSubst_linearSeries {R : Type*} {X : Type*} [CommRing R] [Fintype X] (c : X → R) :
+    PowerSeries.HasSubst (linearSeries c) :=
+  .of_constantCoeff_zero (constantCoeff_linearSeries c)
 
 /-- Mapping a substitution into a linear form agrees with first mapping the power series and
 then renaming its substitution into the corresponding linear form. -/
@@ -124,10 +122,9 @@ lemma map_subst_linearSeries_eq_rename {ι κ : Type*} [Fintype ι] [Fintype κ]
     (g : PowerSeries R) (f : R →+* S) {e : ι → κ} {c : κ → R} {d : ι → S}
     (h : (linearSeries c).map f = rename e (linearSeries d)) :
     (g.subst (linearSeries c)).map f = rename e ((g.map f).subst (linearSeries d)) := by
-  rw [PowerSeries.map_subst (.of_constantCoeff_zero (constantCoeff_linearSeries _)), h]
+  rw [PowerSeries.map_subst (hasSubst_linearSeries _), h]
   simp only [rename_eq_subst, PowerSeries.subst]
-  rw [subst_comp_subst_apply (PowerSeries.HasSubst.of_constantCoeff_zero
-    (constantCoeff_linearSeries _)).const (.X_comp _)]
+  rw [subst_comp_subst_apply (hasSubst_linearSeries _).const (.X_comp _)]
 
 end New
 

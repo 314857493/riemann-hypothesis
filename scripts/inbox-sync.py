@@ -10,12 +10,12 @@ Each branch that pull requests are based on has an inbox label of its own (`INBO
 `main`, and `alpoge-inbox` for `alpoge` (see below). A pull request based on another branch is in
 no inbox. A pull request can be in its branch's inbox when it is open, is not a draft, is not a
 batch, and carries none of `batch queue`, `building`, `batch-building` and `awaiting-author` (named
-in `batch-labels.py`). A batch is a pull request from a branch of this repository named
-`batch/...`. One from a `batch/...` branch of a fork is not a batch, and can be in the inbox like
-any other pull request (see `holds_batch` in `batch-labels.py`). When `batch-building`
-comes off an open pull request, it goes back in the inbox unless someone has responded since it
-entered review: that label's changes, and the inbox taking it out meanwhile, are a bot's and do
-not count.
+in `batch-labels.py`), the last unless its author has replied since it went on (see below). A
+batch is a pull request from a branch of this repository named `batch/...`. One from a `batch/...`
+branch of a fork is not a batch, and can be in the inbox like any other pull request (see
+`holds_batch` in `batch-labels.py`). When `batch-building` comes off an open pull request, it goes
+back in the inbox unless someone has responded since it entered review: that label's changes, and
+the inbox taking it out meanwhile, are a bot's and do not count.
 
 A pull request enters review when it is opened, reopened or marked ready, and again when
 `awaiting-author` comes off it: its author commented `ready` (see review-commands.yml), or a
@@ -23,6 +23,16 @@ maintainer took the label off by hand. It belongs in the inbox until someone wit
 more responds to it after that: a comment, such as `aa`, a review or a review comment, or a
 change to its labels other than the ones label-pr.yml keeps up to date. Responses by the pull
 request's author or by a bot do not count.
+
+An author whose pull request was handed back with `awaiting-author` may answer the review instead
+of commenting `ready`: to disagree with it, to ask what it wants or to say what they changed. So
+once the author comments on it, reviews it, reopens it or marks it ready for review after the
+label last went on, it is in the inbox again with the label left on, until someone with triage
+access responds after the author's latest reply. A push alone does not count, since the author may
+still be working, and nor does anything someone else does. The label then no longer takes `need
+human` off (see below): a verdict given before it went on stays answered by it, but a later one,
+such as a review of the reply, can put `need human` on, and a further reply does not take it off.
+On a branch with no inbox a reply changes nothing.
 
 A maintainer who takes `inbox` off by hand is not overruled until the pull request enters review
 again. One who puts it back asks for another look: it then stays until the next response, not
@@ -145,8 +155,8 @@ FIELDS = f"""
       __typename
       ... on LabeledEvent {{ createdAt label {{ name }} actor {ACTOR} }}
       ... on UnlabeledEvent {{ createdAt label {{ name }} actor {ACTOR} }}
-      ... on ReadyForReviewEvent {{ createdAt }}
-      ... on ReopenedEvent {{ createdAt }}
+      ... on ReadyForReviewEvent {{ createdAt actor {ACTOR} }}
+      ... on ReopenedEvent {{ createdAt actor {ACTOR} }}
     }}
   }}
 """
@@ -261,11 +271,16 @@ def pull(node, repo):
     # The latest time a person put `need human` on or took it off, and the latest time anyone did.
     marked = changed = None
     responses, verdicts = [], []
+    # When `awaiting-author` last went on, and when the author commented, reviewed, reopened the
+    # pull request or marked it ready.
+    handed, replies = None, []
     # Timeline events come oldest first, so the last of each kind is the latest.
     for item in node["timelineItems"]["nodes"]:
         kind, at = item["__typename"], when(item["createdAt"])
         if kind in ("ReadyForReviewEvent", "ReopenedEvent"):
             entered = max(entered, at)
+            if author and person(item.get("actor")) == author:
+                replies.append(at)
             continue
         actor = person(item.get("actor"))
         name = (item.get("label") or {}).get("name")
@@ -274,6 +289,8 @@ def pull(node, repo):
             # response too would take it straight back out.
             entered = max(entered, at)
             continue
+        if kind == "LabeledEvent" and name == WAITING:
+            handed = at
         if name == inbox:
             if kind == "LabeledEvent":
                 added, added_by = at, actor
@@ -289,11 +306,15 @@ def pull(node, repo):
         login = person(comment.get("author"))
         if login:
             responses.append({"login": login, "at": when(comment["createdAt"]), "did": "commented"})
+            if login == author:
+                replies.append(responses[-1]["at"])
     for review in node["reviews"]["nodes"]:
         login = person(review.get("author"))
         if login and review.get("submittedAt") and review.get("state") != "PENDING":
             moment = when(review["submittedAt"])
             responses.append({"login": login, "at": moment, "did": "reviewed it"})
+            if login == author:
+                replies.append(moment)
             said = verdict(review) if login != author else None
             if said:
                 verdicts.append({"login": login, "at": moment, "said": said})
@@ -307,11 +328,22 @@ def pull(node, repo):
         "ref": node["headRefName"], "author": author,
         "labels": {label["name"] for label in node["labels"]["nodes"]},
         "entered": entered, "responses": responses,
+        # When `awaiting-author` last went on, and the author's latest reply since, or None. When
+        # the label went on before the timeline events read, no reply is known.
+        "handed": handed,
+        "replied": max((at for at in replies if handed and at > handed), default=None),
         "added": added, "added_by": added_by, "removed": removed, "removed_by": removed_by,
         "verdicts": verdicts, "marked": marked, "changed": changed,
         # Whether as many reviews were read as the query asks for, so that older ones may be missing.
         "full": len(node["reviews"]["nodes"]) >= REVIEWS,
     }
+
+
+def replied(pr):
+    """The author's latest reply while the pull request is labelled `awaiting-author`, or None.
+    Responses then count from that reply, and not from when it last entered review. On a branch
+    with no inbox a reply changes nothing."""
+    return pr["replied"] if WAITING in pr["labels"] and pr["inbox"] else None
 
 
 def unavailable(pr):
@@ -322,7 +354,9 @@ def unavailable(pr):
         return "it is a draft"
     if pr["batch"]:
         return "it is a batch"
-    decided = [label for label in DECIDED if label in pr["labels"]]
+    # `awaiting-author` keeps it out only until the author replies.
+    decided = [label for label in DECIDED
+               if label in pr["labels"] and not (label == WAITING and replied(pr))]
     if decided:
         return "it is labelled " + " and ".join(f"`{label}`" for label in decided)
     return None
@@ -356,9 +390,12 @@ def decide(gh, pr):
     why = unavailable(pr)
     if why:
         return ("remove" if has else None), why
-    # Responses count from when the pull request last entered review, or from when a person put
-    # the label back to ask for another look.
-    since, grace = pr["entered"], None
+    # Responses count from when the pull request last entered review, or, while it is labelled
+    # `awaiting-author`, from the author's latest reply, or from when a person put the label back
+    # to ask for another look. `unavailable` lets a labelled one this far only after a reply.
+    reply = replied(pr)
+    entered = reply or pr["entered"]
+    since, grace = entered, None
     if has and pr["added_by"] and pr["added"] > since:
         since, grace = pr["added"], (pr["added_by"], pr["added"] + GRACE)
     found = responder(gh, pr, since, grace)
@@ -367,8 +404,10 @@ def decide(gh, pr):
         return ("remove", said) if found else (None, "it is waiting for a response")
     if found:
         return None, said
-    if pr["removed_by"] and pr["removed"] > pr["entered"]:
+    if pr["removed_by"] and pr["removed"] > entered:
         return None, f"{pr['removed_by']} took it out of the inbox"
+    if reply:
+        return "add", f"its author replied while it is labelled `{WAITING}`"
     return "add", "it is waiting for a response"
 
 
@@ -381,9 +420,18 @@ def need(gh, pr):
         return off, "it is a draft"
     if pr["batch"]:
         return off, "it is a batch"
-    settled = [label for label in SETTLED if label in pr["labels"]]
+    # After the author's reply, `awaiting-author` no longer settles it, and the label going on takes
+    # the place of entering review: it answers the verdicts before it, and a later verdict stands
+    # until the next verdict or hand change, whatever the author does meanwhile.
+    reply = replied(pr)
+    settled = [label for label in SETTLED
+               if label in pr["labels"] and not (label == WAITING and reply)]
     if settled:
         return off, "it is labelled " + " and ".join(f"`{label}`" for label in settled)
+    if reply:
+        entered, back = pr["handed"], f"it is labelled `{WAITING}`"
+    else:
+        entered, back = pr["entered"], "it entered review again, so it is in the inbox"
     # The latest verdict by someone with triage access. Each reviewer's access is looked up once a
     # run, and almost every verdict here is by the same few people.
     found = next((each for each in reversed(pr["verdicts"]) if gh.can_triage(each["login"])), None)
@@ -396,8 +444,8 @@ def need(gh, pr):
         # label's last change. Without a verdict, a hand change that fewer reviews leave in view
         # is followed below.
         changed = pr["changed"]
-        if off and pr["inbox"] and changed is not None and pr["entered"] > changed:
-            return "remove", "it entered review again, so it is in the inbox"
+        if off and pr["inbox"] and changed is not None and entered > changed:
+            return "remove", back
         return None, "no review read gives a verdict"
     # Whichever came last decides, a hand change winning a tie with a verdict and both winning one
     # with entering review: (when, whether the label should be on, why).
@@ -411,7 +459,7 @@ def need(gh, pr):
         choices.append((found["at"], asks, f"the latest verdict, {found['login']}'s, {said}"))
     if pr["inbox"]:
         # A pull request based on a branch with no inbox goes nowhere when it enters review.
-        choices.append((pr["entered"], False, "it entered review again, so it is in the inbox"))
+        choices.append((entered, False, back))
     _, on, why = max(choices, key=lambda choice: choice[0])
     if on != (off is not None):
         return ("add" if on else "remove"), why

@@ -54,6 +54,11 @@ rapidly decreasing rather than cuspidal. The boundary orbits are removed by the 
 S. Rallis, L-functions and the oscillator representation, LNM 1245 (1987); J.-S. Li, Crelle 428
 (1992); the unitary unfolding is written out in Y. Liu (2011) Prop 2.3 and
 Eischen–Harris–Li–Skinner 4.1.4.
+
+## References
+
+* [Liu, *Arithmetic theta lifting and L-derivatives for unitary groups, I*
+  (Proposition 2.3)][liu2011]
 -/
 
 @[expose] public section
@@ -190,6 +195,24 @@ lemma rho_fromCols_zero_doubleDatum (f f' : 𝒮 (S.hom T)) (X : Matrix m n (�
       doubleDatum f' ((S.hom T).ϱ (matrixToVec X) f) := by
   simp [doubleDatum_apply, rho_fromCols_boxProd]
 
+/-- The change-of-variables matrix `(S.hom T).x⁻¹ * (T.J⁻¹ ⊗ₖ S.Jᵀ)` on `m × n` adelic vectors. -/
+private noncomputable abbrev graphChangeOfVars (S : Space E n s) (T : Space E m t) :
+    Matrix (m × n) (m × n) (𝔸 E) :=
+  (S.hom T).x⁻¹.val * (T.J⁻¹ ⊗ₖ S.Jᵀ).map toAdele
+
+/-- The isotropic frame of `graphSplitting S δ` sends `x` to the block column matrix
+`(M * δ⁻¹, normNegOneIdele E • M)`, where `M = vecToMatrix (graphChangeOfVars S T *ᵥ x)`. -/
+private lemma kAdelic_graphSplitting_mulVec (S : Space E n s) (T : Space E m t) (δ : U S.J)
+    (x : m × n → 𝔸 E) :
+    ((graphSplitting S δ).homSource T).kAdelic *ᵥ x =
+      matrixToVec (fromCols (vecToMatrix (graphChangeOfVars S T *ᵥ x) *
+        (S.ratEmbed δ⁻¹).adeleMatrix)
+        (normNegOneIdele E • vecToMatrix (graphChangeOfVars S T *ᵥ x))) := by
+  dsimp only [graphChangeOfVars, kAdelic, homSource, graphSplitting]
+  simp_rw [hom_point_inv_mul_kronecker, kronecker_mulVec_eq_matrixToVec, adeleMatrix_ratEmbed]
+  simp [Space.sum, Space.neg, ← U.form_mul_inv_eq, Matrix.mul_assoc,
+    conjTranspose_fromRows_eq_fromCols_conjTranspose, fromCols_mul_fromBlocks, fromCols_map]
+
 /-- For a rational isometry `δ` of `S`, the zero term of the Siegel–Weil formula along the graph of
 `δ`, taken at the doubled datum `doubleDatum f' f`, is the matrix coefficient `⟨f', ω(δ⁻¹, 1) f⟩`
 of the Weil representation `ω = pairWeil S T 1 b` twisted by the character `b`. -/
@@ -198,9 +221,9 @@ lemma zeroTerm_graphSplitting (b : AutChar E) (δ : U S.J) (f f' : 𝒮 (S.hom T
       weilMatrixCoeff b f f' (S.ratEmbed δ⁻¹) := by
   -- Both sides are means over the adelic vectors modulo the rational ones: the left one by the
   -- formula for the zero term, the right one after the change of variables `P`.
-  let P : Matrix (m × n) (m × n) (𝔸 E) := (S.hom T).x⁻¹.val * (T.J⁻¹ ⊗ₖ S.Jᵀ).map toAdele
+  let P : Matrix (m × n) (m × n) (𝔸 E) := graphChangeOfVars S T
   have hP_rat : ∀ x ∈ ratVectors E (m × n), P.toLin' x ∈ (S.hom T).ratVectors := by
-    simp +contextual [P, map_mulVec_mem_ratVectors, mem_ratVectors_iff]
+    simp +contextual [P, graphChangeOfVars, map_mulVec_mem_ratVectors, mem_ratVectors_iff]
   have hP_unit : IsUnit P := by
     have hT : IsUnit (T.x⁻¹.val * T.J⁻¹.map toAdele) := by simp [map_J_inv]
     have hS : IsUnit (S.J.map toAdele * S.x.val)ᵀ := by simp [isUnit_transpose, S.map_J]
@@ -217,11 +240,8 @@ lemma zeroTerm_graphSplitting (b : AutChar E) (δ : U S.J) (f f' : 𝒮 (S.hom T
   congr! with x
   let M : Matrix m n (𝔸 E) := vecToMatrix (P *ᵥ x)
   have h_frame : ((graphSplitting S δ).homSource T).kAdelic *ᵥ x =
-      matrixToVec (fromCols (M * (S.ratEmbed δ⁻¹).adeleMatrix) (normNegOneIdele E • M)) := by
-    dsimp only [M, P, kAdelic, homSource, graphSplitting]
-    simp_rw [hom_point_inv_mul_kronecker, kronecker_mulVec_eq_matrixToVec, adeleMatrix_ratEmbed]
-    simp [Space.sum, Space.neg, ← U.form_mul_inv_eq, Matrix.mul_assoc,
-      conjTranspose_fromRows_eq_fromCols_conjTranspose, fromCols_mul_fromBlocks, fromCols_map]
+      matrixToVec (fromCols (M * (S.ratEmbed δ⁻¹).adeleMatrix) (normNegOneIdele E • M)) :=
+    kAdelic_graphSplitting_mulVec S T δ x
   have h_rat : pairWeil S T 1 b (S.ratEmbed δ⁻¹, 1) f (P *ᵥ x) =
       f (matrixToVec (M * (S.ratEmbed δ⁻¹).adeleMatrix)) := by
     rw [pairWeil_of_mem_Gamma S T 1 b ⟨δ⁻¹, rfl⟩ (one_mem _), kronecker_mulVec_eq_matrixToVec]
@@ -277,6 +297,14 @@ lemma pairWeil_rho_shiftMatrix (a b : AutChar E) (g : G E s) (X : Matrix m m (�
     simp [Matrix.mul_assoc]
   simp [pairWeil, omega_rho, ← h_vec]
 
+/-- The two blocks of an isotropic frame induce equal Gram matrices. -/
+private lemma gram_blocks_mul {p : Type} [Fintype p] [DecidableEq p]
+    {D : CompleteSplitting (S.sum S.neg) p} {K K' : Matrix n p E} (hk : D.k = fromRows K K')
+    (c : Matrix p n E) : (K * c)ᴴ * (S.J * (K * c)) = (K' * c)ᴴ * (S.J * (K' * c)) := by
+  simpa [hk, Matrix.add_mul, Matrix.mul_add, add_neg_eq_zero, Matrix.mul_assoc,
+    fromBlocks_mul_fromRows, conjTranspose_fromRows_eq_fromCols_conjTranspose,
+    fromCols_mul_fromRows] using congrArg (fun M ↦ cᴴ * (M * c)) D.gram_kk
+
 /-- Let `f` be a clean datum (`IsClean`), and let the isotropic frame of a complete splitting `D` of
 `S ⊕ S⁻` have blocks `K` (in `S`) and `K'` (in `S⁻`). If the zero term along the Lagrangian of `D`
 is not zero at the doubled datum of `f'` and `ω(g, 1) f`, where `ω = pairWeil S T a b`, then the
@@ -288,11 +316,8 @@ lemma mul_eq_zero_of_zeroTerm_ne_zero {p : Type} [Fintype p] [DecidableEq p] {a 
     K * c = 0 := by
   obtain hs | ⟨A, Ψ, w, f₀, hA, hΨ, hΨ_inj, rfl⟩ := hf
   · -- All signs agree: the columns of `K * c` are isotropic in an anisotropic space.
-    have h_form : (K * c)ᴴ * (S.J * (K * c)) = 0 := calc
-      _ = cᴴ * (D.kᴴ * (S.sum S.neg).J * D.k) * c := by
-        simp [hk, hc, Matrix.add_mul, Matrix.mul_add, Matrix.mul_assoc, fromBlocks_mul_fromRows,
-          conjTranspose_fromRows_eq_fromCols_conjTranspose, fromCols_mul_fromRows]
-      _ = 0 := by rw [D.gram_kk, Matrix.mul_zero, Matrix.zero_mul]
+    have h_form : (K * c)ᴴ * (S.J * (K * c)) = 0 := by
+      simpa [hc] using gram_blocks_mul hk c
     exact ext_col fun j ↦ S.eq_zero_of_isotropic_of_definite hs _ (congrFun₂ h_form j j)
   · -- Otherwise the term is a bounded functional `ℓ` of the datum that is invariant under the
     -- translations attached to `K * c ≠ 0`. No point of the support of `Ψ` is orthogonal to all
@@ -321,9 +346,6 @@ lemma exists_graph_eq_of_zeroTerm_ne_zero {a b : AutChar E} {f : 𝒮 (S.hom T)}
   obtain ⟨⟨r, D⟩, rfl⟩ := L.completeSplitting
   obtain ⟨K, K', hk⟩ : ∃ K K' : Matrix n (Fin r) E, D.k = fromRows K K' :=
     ⟨D.k.toRows₁, D.k.toRows₂, D.k.fromRows_toRows.symm⟩
-  have h_iso : Kᴴ * S.J * K = K'ᴴ * S.J * K' := by
-    simpa [hk, add_neg_eq_zero, Matrix.mul_assoc, fromBlocks_mul_fromRows,
-      conjTranspose_fromRows_eq_fromCols_conjTranspose, fromCols_mul_fromRows] using D.gram_kk
   obtain rfl : card n = r := by simpa [← two_mul] using D.card_eq
   -- As the frame `D.k` has the left inverse `D.lᴴ * J`, multiplication by `K'` is injective, hence
   -- surjective by counting dimensions.
@@ -334,10 +356,8 @@ lemma exists_graph_eq_of_zeroTerm_ne_zero {a b : AutChar E} {f : 𝒮 (S.hom T)}
   obtain ⟨B, hB⟩ : ∃ B : Matrix (Fin (card n)) n E, K' * B = 1 :=
     ((mulLeftLinearMap n E K').linearEquivOfInjective h_inj
       (by simp [Module.finrank_matrix])).surjective 1
-  have h_unitary : (-K * B)ᴴ * S.J * (-K * B) = S.J := calc
-    _ = Bᴴ * (Kᴴ * S.J * K) * B := by simp [Matrix.mul_assoc]
-    _ = (K' * B)ᴴ * S.J * (K' * B) := by simp only [h_iso, conjTranspose_mul, Matrix.mul_assoc]
-    _ = S.J := by simp [hB]
+  have h_unitary : (-K * B)ᴴ * S.J * (-K * B) = S.J := by
+    simpa [hB, Matrix.mul_assoc] using gram_blocks_mul hk B
   -- The graph lies in `L`, since its vector at `y` is `D.k *ᵥ (-B *ᵥ y)`; Lagrangians are maximal.
   refine ⟨(U.of (by simp) (-K * B) h_unitary)⁻¹, eq_of_le ?_⟩
   rintro _ ⟨y, rfl⟩
@@ -579,7 +599,10 @@ characters that twist the Weil representation `ω`. For automorphic `y`, `y'` of
 (`rapidFunctions`), the Petersson product of the theta lifts `⟨Θ_{f'} y', Θ_f y⟩` (`lift`,
 `petersson`) is the volume of `[U(T)]` times `∫ ⟨f', ω(g) f⟩ ⟨y', R(g) y⟩ dg` over the adelic
 points of `U(S)`, with `⟨f', ω(g) f⟩ = weilMatrixCoeff b f f' g` and `R` the right translation,
-and this integral converges absolutely. -/
+and this integral converges absolutely.
+
+The proof follows [Li, *Non-vanishing theorems for the cohomology of certain arithmetic
+quotients* (§2, Theorem 2.1, p. 184)][li1992]. -/
 theorem inner_product_formula (h_rank : 2 * card n < card m) (a b : AutChar E)
     {f : 𝒮 (S.hom T)} (hf : IsClean f) {y y' : G E s → ℂ} (hy : y ∈ S.rapidFunctions)
     (hy' : y' ∈ S.rapidFunctions) (f' : 𝒮 (S.hom T) := f) :
@@ -652,12 +675,14 @@ lemma weilMatrixCoeff_mul {A : Set (FinPlace E)} (b : AutChar E) {f : 𝒮 (S.ho
 
 /-! ### An integral isotropic frame -/
 
+omit [DecidableEq m] in
 /-- If `2 n ≤ m` for the cardinalities of `n` and `m`, there is an `m × n` matrix `x` over the
 integral adeles `Ô E` with `xᴴ x = 0` (an integral isotropic frame), some `n` of whose rows form the
 identity matrix. -/
 lemma exists_integral_isotropic_frame (h_rank : 2 * card n ≤ card m) :
     ∃ x : Matrix m n (𝔸f E), (∀ (i : m) (j : n), x i j ∈ Ô E) ∧ xᴴ * x = 0 ∧
       ∃ u : n ↪ m, ∀ i : n, x (u i) = Pi.single i 1 := by
+  classical
   -- Pick `2 n` distinct rows; column `j` of `x` has `1` in row `ι (inl j)` and the integral element
   -- `ε = normNegOne` of norm `-1` in row `ι (inr j)`.
   obtain ⟨ι⟩ : Nonempty (n ⊕ n ↪ m) := Function.Embedding.nonempty_of_card_le (by grind [card_sum])

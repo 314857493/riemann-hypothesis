@@ -468,6 +468,27 @@ noncomputable def Bmax.pUnit : Bmaxˣ := (BPlus.isUnit_p.map (algebraMap BPlus B
 /-- The canonical element `Bmax.pUnit` in `Bmax` coerces to the prime `p`. -/
 lemma Bmax.coe_pUnit : (Bmax.pUnit : Bmax) = p := by simp [Bmax.pUnit]
 
+/-- If `frobEnd τ = p * τ` in `Amax`, then `(ofAdd n, g) : FrobGal` acts on `τ` as
+`p ^ n • (g • τ)`. -/
+private lemma frobGal_smul_eq_pow_nsmul {τ : Amax} (h_phi : frobEnd τ = p * τ)
+    (n : ℕ) (g : Gp p) :
+    ((ofAdd n, g) : FrobGal) • τ = p ^ n • (g • τ) := by
+  -- `φ` commutes with `g` and with multiplication by `p`, so `φ ^ n (g τ) = p ^ n • g τ`.
+  have h_frob_smul : frobEnd (g • τ) = p • (g • τ) := by simp [← smul_frobEnd, h_phi]
+  rw [FrobGal.smul_def, ← smul_iterate_apply]
+  exact Commute.iterate_eq_of_map_eq (map_nsmul frobEnd p) n h_frob_smul
+
+/-- Any element `τ` of `Amax` associated to `algebraMap Ainf Amax mu * p` becomes a unit in `Bmax`,
+since both `mu` and `p` are units of `Bmax`. -/
+private lemma isUnit_algebraMap_of_associated_mu_mul_p {τ : Amax}
+    (h_assoc : Associated (algebraMap Ainf Amax mu * p) τ) :
+    IsUnit (algebraMap Amax Bmax τ) := by
+  have h_mu_unit : IsUnit (algebraMap Ainf Bmax mu) := by
+    simpa only [one_smul] using isUnit_smul_of_dvd_mu (1 : FrobGal) (dvd_refl mu)
+  refine (h_assoc.map (algebraMap Amax Bmax)).isUnit ?_
+  rw [map_mul, map_natCast, ← IsScalarTower.algebraMap_apply, ← Bmax.coe_pUnit]
+  exact h_mu_unit.mul Bmax.pUnit.isUnit
+
 /-- There is a unit `u` of `Bmax` on which the action of `(ofAdd n, g)` (`φ ^ n ∘ g`) equals
 multiplication by `p ^ n * cyclotomicGp g`, with `p` the unit `Bmax.pUnit`. -/
 lemma exists_tPeriod_unit :
@@ -478,18 +499,11 @@ lemma exists_tPeriod_unit :
       frobEnd τ = p * τ ∧ ∀ g : Gp p, g • τ = (cyclotomicGp g : ℤ_[p]) • τ :=
     exists_tPeriod
   -- `τ` is associated to the product `μ * p`, and both `μ` and `p` are units of `Bmax`
-  have h_mu_unit : IsUnit (algebraMap Ainf Bmax mu) := by
-    simpa only [one_smul] using isUnit_smul_of_dvd_mu (1 : FrobGal) (dvd_refl mu)
-  obtain ⟨u, hu⟩ : IsUnit (algebraMap Amax Bmax τ) := by
-    refine (h_assoc.map (algebraMap Amax Bmax)).isUnit ?_
-    rw [map_mul, map_natCast, ← IsScalarTower.algebraMap_apply, ← Bmax.coe_pUnit]
-    exact h_mu_unit.mul Bmax.pUnit.isUnit
+  obtain ⟨u, hu⟩ : IsUnit (algebraMap Amax Bmax τ) :=
+    isUnit_algebraMap_of_associated_mu_mul_p h_assoc
   refine ⟨u, fun n g ↦ ?_⟩
-  -- `φ` commutes with `g` and with multiplication by `p`, so `φ ^ n (g τ) = p ^ n • g τ`
-  have h_frob_smul : frobEnd (g • τ) = p • (g • τ) := by simp [← smul_frobEnd, h_phi]
-  have h_iter : ((ofAdd n, g) : FrobGal) • τ = (fun a : Amax ↦ p • a)^[n] (g • τ) := by
-    rw [FrobGal.smul_def]
-    exact Commute.iterate_eq_of_map_eq (map_nsmul frobEnd p) n h_frob_smul
+  have h_iter : ((ofAdd n, g) : FrobGal) • τ = p ^ n • (g • τ) :=
+    frobGal_smul_eq_pow_nsmul h_phi n g
   ext
   -- By `hu`, `h_iter` and `h_gal`, both sides are products of `τ`, `p ^ n` and `χ(g)` in `Bmax`.
   suffices h_ring : (p : Bmax) ^ n * (algebraMap ℤ_[p] Bmax (cyclotomicGp g : ℤ_[p]) *
