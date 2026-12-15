@@ -87,12 +87,14 @@ lemma two_mul_re_sub_one_apply (g : USign ε) (i : n) :
   have h_shift (j : n) :
       ‖(A - 1) i j‖ ^ 2 = ‖A i j‖ ^ 2 + if i = j then 1 - 2 * (A i i).re else 0 := by
     rcases eq_or_ne i j with rfl | hij
-    · simp [Complex.sq_norm, normSq_apply]
+    · simp only [Matrix.sub_apply, Matrix.one_apply_eq, ↓reduceIte, Complex.sq_norm, normSq_sub,
+        map_one, mul_one]
       ring
     · simp [hij]
   simp only [sum_sub_distrib, ← mul_sum] at h_signed
   rw [sum_congr rfl fun j _ ↦ h_shift j]
-  simp [sum_add_distrib]
+  simp only [sum_add_distrib, sum_ite_eq, Finset.mem_univ, ↓reduceIte, Matrix.sub_apply,
+    Matrix.one_apply_eq, sub_re, one_re]
   linarith
 
 /-- Let `g` be in `U(ε) = USign ε`, the unitary group of the diagonal matrix of the signs
@@ -233,7 +235,21 @@ lemma norm_sq_le_rows_add_columns_add_block (A : Matrix n n ℂ) :
       ‖intDiagonal (offBlockIndicator e) * A‖ ^ 2 + ‖A * intDiagonal (offBlockIndicator e)‖ ^ 2 +
           ‖onBlock e A‖ ^ 2 =
         ‖A‖ ^ 2 + ∑ a : Fin M, ∑ b : Fin M, ‖A (e (.inr a)) (e (.inr b))‖ ^ 2 := by
-    simp [frobenius_norm_sq_eq_sum_norm_sq, ← e.sum_comp, offBlockIndicator, sum_add_distrib]
+    have h_rows : ‖intDiagonal (offBlockIndicator e) * A‖ ^ 2 =
+        ∑ a : Fin M, ∑ x : X, ‖A (e (.inr a)) (e (.inl x))‖ ^ 2 +
+          ∑ a : Fin M, ∑ b : Fin M, ‖A (e (.inr a)) (e (.inr b))‖ ^ 2 := by
+      simp [frobenius_norm_sq_eq_sum_norm_sq, ← e.sum_comp, offBlockIndicator, sum_add_distrib]
+    have h_cols : ‖A * intDiagonal (offBlockIndicator e)‖ ^ 2 =
+        ∑ x : X, ∑ b : Fin M, ‖A (e (.inl x)) (e (.inr b))‖ ^ 2 +
+          ∑ a : Fin M, ∑ b : Fin M, ‖A (e (.inr a)) (e (.inr b))‖ ^ 2 := by
+      simp [frobenius_norm_sq_eq_sum_norm_sq, ← e.sum_comp, offBlockIndicator]
+    have h_all : ‖A‖ ^ 2 =
+        ‖onBlock e A‖ ^ 2 +
+          ∑ a : Fin M, ∑ x : X, ‖A (e (.inr a)) (e (.inl x))‖ ^ 2 +
+          ∑ x : X, ∑ b : Fin M, ‖A (e (.inl x)) (e (.inr b))‖ ^ 2 +
+          ∑ a : Fin M, ∑ b : Fin M, ‖A (e (.inr a)) (e (.inr b))‖ ^ 2 := by
+      simp [frobenius_norm_sq_eq_sum_norm_sq, ← e.sum_comp, sum_add_distrib, add_assoc]
+    rw [h_rows, h_cols, h_all]
     ring
   rw [h_count, le_add_iff_nonneg_right]
   positivity
@@ -584,7 +600,11 @@ lemma norm_intDiagonal_mul_subOnePair_sq_le :
   have h_snd := norm_sq_add_re_trace_le (j s).2 0 (3 * B) 0 k.lowestKType
     (fun i ↦ by simpa using (hj.weight_nonneg_and_le i i).1)
     fun i i' ↦ (hj.weight_nonneg_and_le i i').2
-  simp [← diagonal_neg] at h_fst h_snd
+  have h_neg : (intDiagonal (-l.lowestKType) * ((j s).1 - 1)).trace.re =
+      -(intDiagonal l.lowestKType * ((j s).1 - 1)).trace.re := by
+    simp [← diagonal_neg]
+  rw [h_neg] at h_fst
+  rw [zero_mul, zero_add] at h_snd
   -- The two weighted traces differ by `φ s`, which is imaginary.
   have h_traces := hj.re_phase_eq_zero s
   rw [← hj.phase_eq s, phase, sub_re] at h_traces
