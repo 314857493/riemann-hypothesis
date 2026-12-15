@@ -133,20 +133,27 @@ lemma mem_linkedX₀ : v ∈ linkedX₀ γ ↔ linkIsometry γ (v ⊕ᵥ 0) (inr
 lemma colSpan_framePair (γ : S.G E) : colSpan (framePair γ) = frameSum γ := by
   rw [frameSum, framePair, colSpan_fromCols]
 
+/-- A vector pairs to zero with the columns of `B` exactly when it pairs to zero with every
+linear combination of them. -/
+lemma conjTranspose_mul_ratGram_mulVec_eq_zero_iff {ι : Type} [Fintype ι]
+    (B : Matrix 𝔰.BesselIndex ι E) :
+    (Bᴴ * S.ratGram) *ᵥ y = 0 ↔ ∀ x, star (B *ᵥ x) ⬝ᵥ S.ratGram *ᵥ y = 0 := by
+  have h_form (x : ι → E) :
+      star (B *ᵥ x) ⬝ᵥ S.ratGram *ᵥ y = star x ⬝ᵥ (Bᴴ * S.ratGram) *ᵥ y := by
+    rw [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec]
+  refine ⟨fun h x ↦ by rw [h_form, h, dotProduct_zero], fun h ↦ dotProduct_eq_zero _ fun x ↦ ?_⟩
+  rw [dotProduct_comm, ← star_star x, ← h_form]
+  exact h _
+
 /-- A vector `y` lies in `framePerp γ` if and only if its product, for the form `S.ratGram`, with
 each vector of `frameSum γ = A⁺ + γ A⁺` vanishes. Here `A⁺ = ⟨e_1, …, e_ϱ, z_N⟩`. -/
 lemma mem_framePerp_iff_orthogonal :
     y ∈ framePerp γ ↔ ∀ w ∈ frameSum γ, star w ⬝ᵥ S.ratGram *ᵥ y = 0 := by
-  have h_form (c : Fin (𝔰.ϱ + 1) ⊕ Fin (𝔰.ϱ + 1) → E) :
-      star (framePair γ *ᵥ c) ⬝ᵥ S.ratGram *ᵥ y =
-        star c ⬝ᵥ ((framePair γ)ᴴ * S.ratGram) *ᵥ y := by
-    rw [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec]
-  rw [← colSpan_framePair, framePerp, LinearMap.mem_ker, mulVecLin_apply]
-  refine ⟨?_, fun hy ↦ dotProduct_eq_zero _ fun c ↦ ?_⟩
-  · rintro hy _ ⟨c, rfl⟩
-    rw [mulVecLin_apply, h_form, hy, dotProduct_zero]
-  · rw [dotProduct_comm, ← star_star c, ← h_form]
-    exact hy _ ⟨star c, rfl⟩
+  rw [← colSpan_framePair, framePerp, LinearMap.mem_ker, mulVecLin_apply,
+    conjTranspose_mul_ratGram_mulVec_eq_zero_iff]
+  refine ⟨?_, fun h c ↦ h _ ⟨c, rfl⟩⟩
+  rintro h _ ⟨c, rfl⟩
+  exact h c
 
 /-- For the form `S.ratGram`, the product of a combination with coefficients `x` of the frame
 `frameImage γ` with `y` equals the product of the same combination of the frame `frameImage 1` with
