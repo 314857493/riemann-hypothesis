@@ -419,9 +419,11 @@ lemma isOfFinOrder_prod_tamePart_det (g : O.ChosenGL r) :
   (CommMonoid.torsion ℂ).prod_mem fun i _ ↦
     isOfFinOrder (O.tamePart (O.chosenPlace i)).toMonoidHom (g i).det.isUnit.isOfFinOrder
 
-/-- If two forms `x'`, `y'` on `V` have underlying smooth forms equal to a scalar `c` times the
-right translates of `x`, `y` by the same finite point `g`, then the `σ`-conjugate pairing
-`innerAt σ` multiplies by `σ⁻¹(conj(σ c)) * c`. -/
+/-- The pairing `innerAt σ` is the restriction of a pairing of smooth forms that is invariant under
+right translation (`exists_invariant_pairing_eq_innerAt`), semilinear for `σ⁻¹ ∘ conj ∘ σ` in the
+first variable and linear in the second. So if the smooth forms of `x'` and `y'` are `c` times
+the right translates by `g` of those of `x` and `y`, the translation drops out and the scalar
+contributes `σ⁻¹(conj(σ c)) * c`. -/
 lemma innerAt_of_toSmoothForm_eq_smul_formTranslation (σ : ℂ ≃+* ℂ) (c : ℂ) (g : Gf E n)
     {x x' y y' : O.FormV}
     (hx : x'.toSmoothForm = c • (stdSpace E n).formTranslation (O.columnCount, O.detExp) g
@@ -446,15 +448,19 @@ g_w on the indices `O.incl` and to 1 on the others, and to 1 at the places of Q.
 automorphism σ of ℂ this action preserves the σ-conjugate pairing: ⟨gx, gy⟩_σ = ⟨x, y⟩_σ. -/
 lemma innerAt_formAction (σ : ℂ ≃+* ℂ) (g : O.ChosenGL r) (x y : O.FormV) :
     innerAt σ (O.formAction g x) (O.formAction g y) = innerAt σ x y := by
-  -- `O.formAction g` is a right translation times a root of unity `c`.
+  -- `O.formAction g` is a translation `T` times a root of unity `c`.
   let c : ℂ := ∏ i : O.ChosenIndex, O.tamePart (O.chosenPlace i) (g i).val.det
+  let T : End ℂ ((stdSpace E n).forms (O.columnCount, O.detExp)) :=
+    (stdSpace E n).formTranslation (O.columnCount, O.detExp)
+      (liftResidue (firstBlockHom O.toLevelPlaces O.incl g))
+  have h_act (z : O.FormV) : (O.formAction g z).toSmoothForm = c • T z.toSmoothForm := rfl
   have h_norm : ‖σ c‖ = 1 :=
     (isOfFinOrder σ.toMonoidHom (O.isOfFinOrder_prod_tamePart_det g)).norm_eq_one
   have h_unit : σ.symm (star (σ c)) * c = 1 := by
     apply σ.injective
     simp [conj_mul', h_norm]
-  rw [O.innerAt_of_toSmoothForm_eq_smul_formTranslation σ c
-    (liftResidue (firstBlockHom O.toLevelPlaces O.incl g)) rfl rfl, h_unit, one_mul]
+  rw [O.innerAt_of_toSmoothForm_eq_smul_formTranslation σ c _ (h_act x) (h_act y), h_unit,
+    one_mul]
 
 /-- An operator f on forms on V that commutes with the action `New.DescentPair.formAction` of
 ∏_{w ∈ M} GL_r(k_w) preserves the image of every element e₀ of the group algebra. -/
