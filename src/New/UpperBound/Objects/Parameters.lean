@@ -665,22 +665,20 @@ entries of the target parameter next to this centre have the sign `+1`. -/
 lemma three_mul_halfGap_le_abs_targetParameter_add_liftWeight {n l : ℕ} (hl : l < j)
     (h_sign : entrySign o j (n + 1 - D.k) ≠ 1) :
     3 * D.halfGap ≤ |D.targetParameter τ n + D.liftWeight (o + l + 1) τ| := by
-  have h_sizes : D.k + D.t + 1 ≤ D.halfGap := D.k_add_t_add_one_le_halfGap
   have h_gap := D.gap_eq_two_mul_halfGap
   have h_ne : n + 1 - D.k ≠ o + l ∧ n + 1 - D.k ≠ o + l + 1 := by grind [entrySign_eq_ite]
-  have h_above : n + 2 - D.k < o + l + 1 →
-      D.liftWeight (n + 2 - D.k) τ + D.gap ≤ D.liftWeight (o + l + 1) τ := by
-    intro h_lt
-    have h_le := D.liftWeight_add_gap_le τ _ _ h_lt
-    split_ifs at h_le <;> omega
-  have h_below : o + l + 2 < n + 2 - D.k →
-      D.liftWeight (o + l + 1) τ + 2 * D.gap ≤ D.liftWeight (n + 2 - D.k) τ := by
-    intro h_lt
-    have h_le := D.liftWeight_add_gap_le τ (o + l + 1) (n + 2 - D.k) (by omega)
-    rwa [ite_eq_left h_lt] at h_le
-  have h_far : 2 * D.gap ≤ D.liftWeight (o + l + 1) τ := D.nat_le_of_hasLogBound
-  rw [targetParameter_eq, le_abs]
-  split_ifs <;> omega
+  -- Apply the half-gap bound at the neighbouring centre, one full gap away.
+  have h_step (a : ℕ) : D.liftWeight (a + 1) τ = D.liftWeight a τ + D.gap := by grind
+  rw [le_abs]
+  obtain h | h : n < D.posRank (o + l) ∨ D.posRank (o + l + 1 + 1) ≤ n := by
+    simp only [posRank]
+    omega
+  · have := D.halfGap_le_targetParameter_add_liftWeight τ h
+    rw [h_step]
+    omega
+  · have h_below := D.targetParameter_add_liftWeight_le_neg_halfGap τ h
+    rw [h_step] at h_below
+    omega
 
 end Entries
 
