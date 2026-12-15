@@ -109,7 +109,7 @@ lemma forall_smul_mem_Ô_iff_of_map_eq_span {I : Ideal (𝓞 E)} {t : 𝔸f E} (
     (ht : I.map (algebraMap (𝓞 E) (Ô E)) = span {⟨t, ht_mem⟩}) (y : 𝔸f E) :
     (∀ c ∈ I, c • y ∈ Ô E) ↔ t * y ∈ Ô E := by
   -- The `c` in `Ô` with `c y ∈ Ô` form an ideal `J`; it contains `I` iff it contains `I Ô = t Ô`.
-  let J := (1 : Submodule (Ô E) (𝔸f E)).colon {y}
+  let J : Ideal (Ô E) := (1 : Submodule (Ô E) (𝔸f E)).colon {y}
   have mem_J (c : Ô E) : c ∈ J ↔ c.val * y ∈ Ô E := by
     rw [Submodule.mem_colon_singleton, Submodule.mem_one]
     exact Set.ext_iff.mp (Subtype.range_coe (s := Ô E)) (c.val * y)
