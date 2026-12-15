@@ -116,7 +116,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `New/UpperBound/Seesaw/AdmissibleEvaluation` (479): Finite evaluation of edge pairs takes translates of the vacuum to admissible combinations
 - `New/UpperBound/Seesaw/GoodDatum` (373): Evaluated data as admissible combinations of glued translates of the vacuum
 - `New/UpperBound/Seesaw/TwoUnfoldingSteps` (461): Two unfolding steps and the double lift of the finite evaluation
-- `New/UpperBound/Seesaw/UnfoldingStages` (434): The functions of the unfolding and their lattice support bounds (re-exporting `TwoUnfoldingSteps`)
+- `New/UpperBound/Seesaw/UnfoldingStages` (434): Unfolding the chain of lifts: the functions of the unfolding (re-exporting `TwoUnfoldingSteps`)
 - `New/UpperBound/Seesaw/Cut` (226): The outer variables: finitely many classes, with weights
 - `New/UpperBound/Seesaw/SeesawIdentity` (413): The seesaw identity and the top of the chain
 
