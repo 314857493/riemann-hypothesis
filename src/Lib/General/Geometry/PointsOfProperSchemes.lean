@@ -368,6 +368,33 @@ lemma exists_hom_specMap_eq (u : CommRingCat.of A ⟶ CommRingCat.of B)
     ∃ φ : A ⟶ B, specMap (φ.hom : A →+* B) = Spec.map u := by
   exact ⟨ofHom ⟨u.hom, ConcreteCategory.congr_hom (map_inj.1 ((Spec.map_comp ..).trans hu))⟩, rfl⟩
 
+/-- A morphism over `Spec k` gives a point of `W` by the first projection.
+The two projections determine the original morphism. -/
+private lemma exists_toBaseChange
+    (j : Spec (.of B) ⟶ Limits.pullback W.hom (specMap (algebraMap R k)))
+    (hj : j ≫ snd W.hom (specMap (algebraMap R k)) = specMap (algebraMap k B)) :
+    ∃ y : PointsIn (R := R) W B, y.toBaseChange = j := by
+  let b := specMap (algebraMap R k)
+  have h_w : (j ≫ fst W.hom b) ≫ W.hom = specMap (algebraMap k B) ≫ b := by
+    rw [assoc, condition, reassoc_of% hj]
+  let y : PointsIn (R := R) W B := ⟨homMk (j ≫ fst W.hom b) (h_w.trans (Spec.map_comp ..).symm)⟩
+  exact ⟨y, hom_ext y.toBaseChange_fst (y.toBaseChange_snd.trans hj.symm)⟩
+
+/-- An algebra map sending `y` to `x` gives a factorization of their base-change points.
+Conversely, projecting a factorization to `Spec k` shows that the ring map respects `k`,
+and injectivity of base change then identifies its image of `y` with `x`. -/
+private lemma mem_range_pointMap_iff_factors (y : PointsIn W B) (x : PointsIn W A) :
+    x ∈ (Subfunctor.range (pointMap y)).obj A ↔
+      ∃ u : CommRingCat.of B ⟶ CommRingCat.of A, Spec.map u ≫ y.toBaseChange = x.toBaseChange := by
+  constructor
+  · rintro ⟨⟨φ⟩, hφ : y.map φ = x⟩
+    exact ⟨CommRingCat.ofHom (φ.hom : B →+* A), by rw [← hφ, PointsIn.toBaseChange_map]⟩
+  · rintro ⟨u, hu⟩
+    obtain ⟨φ, hφ⟩ : ∃ φ : B ⟶ A, specMap (φ.hom : B →+* A) = Spec.map u :=
+      exists_hom_specMap_eq u (by rw [← y.toBaseChange_snd, reassoc_of% hu, x.toBaseChange_snd])
+    exact ⟨⟨φ⟩, PointsIn.toBaseChange_injective (a₁ := y.map φ)
+      (by rw [PointsIn.toBaseChange_map, hφ, hu])⟩
+
 end AlgebraPoints
 
 /-- If `W` is separated over `Spec R`, its functor of points on `k`-algebras is separated: the locus
@@ -408,26 +435,6 @@ lemma exists_etale_coordinates_of_smooth (d : ℕ) {Y : Scheme} (f : Y ⟶ Spec 
     by rwa [hV.opensRange_fromSpec], h_struct, ?_⟩
   rwa [MvPolynomial.aeval_unique g] at hg
 
-/-- Given an open immersion `j : Spec B ⟶ Wₖ` into the base change of `W` to `k`, and a `B`-point
-`y` of `W` whose base-change point is `j` (`hy`), an `A`-point `x` of `W` lies in the range of
-`pointMap y` if and only if `x.toBaseChange` lands in `j.opensRange`. -/
-private lemma mem_range_pointMap_iff_landsIn
-    {B : CommAlg k} {j : Spec (.of B) ⟶ Limits.pullback W.hom (specMap (algebraMap R k))}
-    [IsOpenImmersion j]
-    {y : PointsIn (R := R) W B} (hy : y.toBaseChange = j) (A : CommAlg k) (x : PointsIn W A) :
-    x ∈ (Subfunctor.range (pointMap y)).obj A ↔ LandsIn x.toBaseChange j.opensRange := by
-  have hj : j ≫ snd W.hom (specMap (algebraMap R k)) = specMap (algebraMap k B) :=
-    hy ▸ y.toBaseChange_snd
-  rw [landsIn_opensRange]
-  constructor
-  · rintro ⟨⟨φ⟩, hφ : y.map φ = x⟩
-    exact ⟨CommRingCat.ofHom (φ.hom : B →+* A), by rw [← hφ, PointsIn.toBaseChange_map, hy]⟩
-  · rintro ⟨u, hu⟩
-    obtain ⟨φ, hφ⟩ : ∃ φ : B ⟶ A, specMap (φ.hom : B →+* A) = Spec.map u :=
-      exists_hom_specMap_eq u (by rw [← hj, reassoc_of% hu, x.toBaseChange_snd])
-    exact ⟨⟨φ⟩, PointsIn.toBaseChange_injective (a₁ := y.map φ)
-      (by rw [PointsIn.toBaseChange_map, hy, hφ, hu])⟩
-
 /-- Suppose the base change `Wₖ` of `W` to `k` is smooth of relative dimension `d`. Then each `z`
 in `Wₖ` has an open neighbourhood `V` and an `EtaleChart` of `algPointsOf k R W`. Such a chart is
 a `k`-algebra `S` with `d` étale coordinates together with a point `y` of `W` in `S` that embeds
@@ -443,14 +450,11 @@ lemma exists_etaleChart_of_smooth (d : ℕ)
   let b : Spec (.of k) ⟶ Spec R := specMap (algebraMap R k)
   obtain ⟨B, j, _, coord, hz, hj, h_etale⟩ := exists_etale_coordinates_of_smooth d (snd W.hom b) z
   -- The point `y` of the chart is the open immersion `j : Spec B ⟶ Wₖ`, read in `W`.
-  have h_w : (j ≫ fst W.hom b) ≫ W.hom = specMap (algebraMap k B) ≫ b := by
-    rw [assoc, condition, reassoc_of% hj]
-  let y : PointsIn (R := R) W B := ⟨homMk (j ≫ fst W.hom b) (h_w.trans (Spec.map_comp ..).symm)⟩
-  have hy : y.toBaseChange = j := hom_ext y.toBaseChange_fst (y.toBaseChange_snd.trans hj.symm)
+  obtain ⟨y, hy⟩ := exists_toBaseChange (B := B) j hj
   -- A point is the image of `y` under an algebra map iff it factors through `j`.
   have h_range (A : CommAlg k) (x : PointsIn W A) :
-      x ∈ (Subfunctor.range (pointMap y)).obj A ↔ LandsIn x.toBaseChange j.opensRange :=
-    mem_range_pointMap_iff_landsIn hy A x
+      x ∈ (Subfunctor.range (pointMap y)).obj A ↔ LandsIn x.toBaseChange j.opensRange := by
+    rw [mem_range_pointMap_iff_factors, hy, landsIn_opensRange]
   have h_inj (A : CommAlg k) : Function.Injective fun φ : B ⟶ A ↦ y.map φ := by
     intro φ ψ (h_eq : y.map φ = y.map ψ)
     have h_spec : specMap (φ.hom : B →+* A) ≫ j = specMap (ψ.hom : B →+* A) ≫ j := by
@@ -500,22 +504,12 @@ lemma isAffinelyCovered_algPointsOf {C : Type 1} [Category C] {ι : C ⥤ CommAl
   obtain ⟨ρ, hρ⟩ : ∃ ρ : CommRingCat.of k ⟶ T, Spec.map ρ = t ≫ snd W.hom b := map_surjective _
   let : Algebra k T := ρ.hom.toAlgebra
   -- `t` followed by the first projection is a `T`-point of `W` over `Spec R`.
-  have h_w : (t ≫ fst W.hom b) ≫ W.hom = Spec.map (CommRingCat.ofHom (algebraMap R k) ≫ ρ) := by
-    rw [Spec.map_comp, hρ, assoc, assoc, condition]
-  let y : PointsIn (R := R) W (.of k T) := ⟨homMk (t ≫ fst W.hom b) h_w⟩
+  obtain ⟨y, hy⟩ := exists_toBaseChange (B := .of k T) t hρ.symm
   refine ⟨isSeparatedFunctor_algPointsOf, .of k T, y, fun c (x : PointsIn W (ι c)) ↦ ?_⟩
-  -- A point `x` gives a point `x.toBaseChange` of the base change, which factors through `t`
-  -- along some `u`.
-  obtain ⟨u, hu⟩ : ∃ u : T ⟶ .of (ι c), Spec.map u ≫ t = x.toBaseChange :=
-    h_lift _ (h_comparable c) x.toBaseChange
-  -- Second projection: `u` is a map of `k`-algebras.
-  have h_snd : Spec.map u ≫ Spec.map ρ = specMap (algebraMap k (ι c)) := by
-    rw [hρ, reassoc_of% hu, x.toBaseChange_snd]
-  obtain ⟨φ, hφ⟩ := exists_hom_specMap_eq (A := .of k T) u h_snd
-  -- First projection: it sends `y` to `x`.
-  have h_fst : specMap (φ.hom : T →+* ι c) ≫ t ≫ fst W.hom b = x.down.left := by
-    rw [hφ, reassoc_of% hu, x.toBaseChange_fst]
-  exact ⟨⟨φ⟩, PointsIn.eq_of_left_eq (x := y.map φ) h_fst⟩
+  -- Every base-change point over a comparable ring factors through `t`.
+  apply (mem_range_pointMap_iff_factors y x).mpr
+  rw [hy]
+  exact h_lift _ (h_comparable c) x.toBaseChange
 
 end New.Variety
 
