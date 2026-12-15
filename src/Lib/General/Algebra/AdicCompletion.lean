@@ -137,13 +137,14 @@ lemma valRingCp.algebraMap_apply (x : valRingCp p) : algebraMap (valRingCp p) �
 lemma valRingCp.dvd_iff_norm_le {x y : valRingCp p} : x ∣ y ↔ ‖(y : ℂ_[p])‖ ≤ ‖(x : ℂ_[p])‖ :=
   (Valuation.integer.integers (NormedField.valuation (K := ℂ_[p]))).dvd_iff_le
 
-/-- An element of `valRingCp p` is a unit if and only if its norm in `ℂ_[p]` equals `1`. -/
+/-- Mathlib's `Valued.integer.isUnit_iff_norm_eq_one` for `valRingCp p`, with the norm taken in
+`ℂ_[p]`. -/
 @[simp]
-lemma isUnit_integer_iff_norm_eq_one {c : valRingCp p} : IsUnit c ↔ ‖(c : ℂ_[p])‖ = 1 := by
-  simp [isUnit_iff_dvd_one, valRingCp.dvd_iff_norm_le, le_antisymm_iff, mem_valRingCp.1 c.property]
+lemma isUnit_integer_iff_norm_eq_one {c : valRingCp p} : IsUnit c ↔ ‖(c : ℂ_[p])‖ = 1 :=
+  Valued.integer.isUnit_iff_norm_eq_one
 
-/-- An element of `valRingCp p` is a non-unit if and only if its norm in `ℂ_[p]` is strictly less
-than `1`. -/
+/-- Every element of `valRingCp p` has norm at most `1`, and the units are those of norm `1`, so the
+non-units are those of norm less than `1`. -/
 lemma not_isUnit_integer_iff_norm_lt_one {c : valRingCp p} : ¬IsUnit c ↔ ‖(c : ℂ_[p])‖ < 1 := by
   rw [isUnit_integer_iff_norm_eq_one]
   exact ⟨(mem_valRingCp.1 c.property).lt_of_ne, ne_of_lt⟩
