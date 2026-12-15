@@ -531,23 +531,12 @@ lemma compactMean_mem_cyclicSpan [IsSmoothRep ρ] [CompactSpace K] (g : G) {x : 
 
 variable (ρ)
 
-/-- The smooth vectors of `ρ`: the `x` fixed by all `g` in some neighbourhood of `1`. -/
-def smoothVectors : Submodule ℂ V where
-  carrier := {x : V | ∀ᶠ g : G in nhds 1, ρ g x = x}
-  add_mem' hx hy := (hx.and hy).mono fun g ⟨hgx, hgy⟩ ↦ by rw [map_add, hgx, hgy]
-  zero_mem' := by simp
-  smul_mem' c x hx := hx.mono fun g hgx ↦ by rw [map_smul, hgx]
+/-- The subrepresentation of `ρ` on its vectors with open stabilizer. -/
+abbrev smoothVectorRep := ρ.smoothVectors.toRepresentation
 
-/-- The subrepresentation of `ρ` on its smooth vectors `New.smoothVectors ρ`. -/
-def smoothVectorRep : Representation ℂ G (smoothVectors ρ) :=
-  ρ.subrepresentation (smoothVectors ρ) fun a x _ ↦ by
-    -- `g` fixes `ρ a x` when `a⁻¹ * g * a` fixes `x`, and this conjugate is near `1` with `g`.
-    have h_conj : ∀ᶠ g : G in nhds 1, ρ (a⁻¹ * g * a) x = x :=
-      ((continuous_const_mul a⁻¹).mul_const a).tendsto 1 (by simpa)
-    exact h_conj.mono (by simp [Representation.inv_apply_eq_iff])
-
-/-- The smooth vectors of `ρ` form a smooth representation. -/
-instance : IsSmoothRep (smoothVectorRep ρ) := ⟨fun x ↦ x.prop.mono fun _ hg ↦ Subtype.ext hg⟩
+/-- The subrepresentation on smooth vectors is smooth. -/
+instance : IsSmoothRep (smoothVectorRep ρ) :=
+  (isSmoothRep_iff_isSmooth _).2 inferInstance
 
 end New
 
