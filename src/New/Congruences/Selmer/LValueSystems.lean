@@ -213,8 +213,7 @@ private lemma exists_groupRingEval_eq_at_auxiliary {F : D.TameChar → ℂ}
     (hF : ∀ τ : D.TameChar, τ.IsIntegralMeasure F) (δ : ℤˣ)
     {I : Finset (FinPlace D.E)} (hI : IsAuxiliary (badPlaces D ℓ) I) :
     ∃ Θ : MonoidAlgebra (intQpBar ℓ) (U1ClassGroup I),
-      (∀ τ : D.TameChar, τ.Q = I → τ.toAutChar = 1 →
-        groupRingEval (1 : AbsGal D →* PadicAlgCl ℓ) Θ = ιℓ (F τ)) ∧
+      (∀ τ : D.TameChar, τ.Q = I → τ.toAutChar = 1 → evalOne Θ = ιℓ (F τ)) ∧
       ∀ (τ : D.TameChar) (hτ : ∀ v : FinPlace D.E, v ∉ I → τ.tamePart v = 1),
         IsFromU1 (placesDividing D.E ℓ) I τ.invAvatar →
           groupRingEval τ.invAvatar Θ = ιℓ (F (τ.zpowOfAuxiliary δ hI hτ)) := by
@@ -253,7 +252,7 @@ class character `η` of modulus `I` trivial at the places over `ℓ`. Then `ψ(�
 lemma exists_groupRingEval_eq_of_isIntegralMeasure {F : D.TameChar → ℂ}
     (hF : ∀ τ : D.TameChar, τ.IsIntegralMeasure F) (δ : ℤˣ) :
     ∃ Θ : ∀ I : Finset (FinPlace D.E), MonoidAlgebra (intQpBar ℓ) (U1ClassGroup I),
-      groupRingEval (1 : AbsGal D →* PadicAlgCl ℓ) (Θ ∅) = ιℓ (F .one) ∧
+      evalOne (Θ ∅) = ιℓ (F .one) ∧
       ∀ (I : Finset (FinPlace D.E)) (hI : IsAuxiliary (badPlaces D ℓ) I) (τ : D.TameChar)
         (hτ : ∀ v : FinPlace D.E, v ∉ I → τ.tamePart v = 1),
         IsFromU1 (placesDividing D.E ℓ) I τ.invAvatar →
@@ -351,8 +350,7 @@ private lemma exists_stickelbergerSystem_of_isTwistMeasure {w : FinPlace D.E} (h
       ∀ ξ : D.Twist, IsAuxiliary (badPlaces D ℓ) ξ.Q →
         IsFromU1 (placesDividing D.E ℓ) ξ.Q ξ.invAvatar →
         ‖groupRingEval ξ.invAvatar (Y.element ξ.Q)‖ =
-          ‖groupRingEval (1 : AbsGal D →* PadicAlgCl ℓ) (Y.element ∅)‖ *
-            ‖ιℓ (p.ratio ξ δ)‖ ^ (m + 1) := by
+          ‖evalOne (Y.element ∅)‖ * ‖ιℓ (p.ratio ξ δ)‖ ^ (m + 1) := by
   classical
   -- The elements come from the integral measure `F`, the norm relation from its Euler factors and
   -- the norms at twists from its values there.
@@ -397,13 +395,11 @@ character of `ξ⁻¹`, is a character for `Q`. Let `r = p.ratio ξ δ`, the rat
 theorem exists_stickelbergerSystem_β_le_and_norm_eq {w : FinPlace D.E} (hw : D.IsChosen w)
     (hℓ : w ∉ placesDividing D.E ℓ) {p : D.CriticalPair} (hp : p.IsRamified) (δ : ℤˣ) :
     ∃ Y : StickelbergerSystem ℓ (badPlaces D ℓ) w.isPlaceOver_placeOver.tameGenerator,
-      Y.β ≤ ellVal (groupRingEval (1 : AbsGal D →* PadicAlgCl ℓ) (Y.element ∅)) +
-        4 * ellVal (w.q - 1 : PadicAlgCl ℓ) ∧
+      Y.β ≤ ellVal (evalOne (Y.element ∅)) + 4 * ellVal (w.q - 1 : PadicAlgCl ℓ) ∧
       ∀ ξ : D.Twist, IsAuxiliary (badPlaces D ℓ) ξ.Q →
         IsFromU1 (placesDividing D.E ℓ) ξ.Q ξ.invAvatar →
         ‖groupRingEval ξ.invAvatar (Y.element ξ.Q)‖ =
-          ‖groupRingEval (1 : AbsGal D →* PadicAlgCl ℓ) (Y.element ∅)‖ *
-            ‖ιℓ (p.ratio ξ δ)‖ ^ (if p.z = 1 then 2 else 1) := by
+          ‖evalOne (Y.element ∅)‖ * ‖ιℓ (p.ratio ξ δ)‖ ^ (if p.z = 1 then 2 else 1) := by
   -- The Stickelberger system comes from the twist measure of `p` via
   -- `exists_stickelbergerSystem_of_isTwistMeasure`.
   set K : Finset ℕ := if p.z = 1 then {0, 1} else {p.z} with hK
