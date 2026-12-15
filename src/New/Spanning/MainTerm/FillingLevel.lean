@@ -129,7 +129,7 @@ number `S.N`. Here `ratIntegralOff T` is the ring of `T`-integers of `E`. -/
 theorem exists_places_integralOff (T₀ : Finset Eˣ) :
     ∃ T : Finset (FinPlace E),
       T.StarStable ∧
-      (∀ t ∈ T₀, t.val ∈ ratIntegralOff T ∧ t⁻¹.val ∈ ratIntegralOff T) ∧
+      (∀ t ∈ T₀, t ∈ (T : Set (FinPlace E)).unit E) ∧
       Fact (S.ideleM⁻¹.val ∈ integralOff T) ∧
       S.latticeBasis ∈ intGL 𝔰.BesselIndex (integralOff T) ∧
       (S.N : E)⁻¹ ∈ ratIntegralOff T := by
@@ -145,7 +145,8 @@ theorem exists_places_integralOff (T₀ : Finset Eˣ) :
       exact Finset.mem_union_left _ hv
   -- The other conditions ask finitely many adeles to be integral off `T`.
   refine (h_star.and_eventually ?_).exists
-  simp [mem_intGL, eventually_mem_integralOff, fact_iff, -eventually_atTop, -Sum.forall]
+  simp [mem_unit_iff_ratIntegralOff, mem_intGL, eventually_mem_integralOff, fact_iff,
+    -eventually_atTop, -Sum.forall]
 
 end
 
