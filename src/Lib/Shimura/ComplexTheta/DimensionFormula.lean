@@ -294,9 +294,8 @@ lemma IsAppellHumbert.finite_thetaSpace : Module.Finite ℂ (B.thetaSpace χ) :=
 /-- For Appell–Humbert data with positive Riemann form, the space of theta functions has positive
 dimension. -/
 lemma IsAppellHumbert.finrank_thetaSpace_pos : 0 < finrank ℂ (B.thetaSpace χ) := by
-  obtain ⟨f, hf, hf_ne⟩ : ∃ f ∈ B.thetaSpace χ, f ≠ 0 := hB.exists_mem_thetaSpace_ne_zero
-  have h_finite : Module.Finite ℂ (B.thetaSpace χ) := hB.finite_thetaSpace
-  exact finrank_pos_iff_exists_ne_zero.mpr ⟨⟨f, hf⟩, by simpa using hf_ne⟩
+  rw [← hB.toAppellHumbertData_thetaSpace]
+  exact (hB.isPositive_toAppellHumbertData hp).finrank_thetaSpace_pos
 
 omit [IsFullRankLattice L] hB hp in
 /-- Transport linear independence of quotient-indexed endomorphisms across equalities of the
