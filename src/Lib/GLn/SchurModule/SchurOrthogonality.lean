@@ -8,12 +8,12 @@ import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.Adelic.Unitary.Defs
 public import Lib.DiscreteSeries.FlenstedJensen.Defs
-public import Lib.GLn.SchurModule.GramMatrix
 public import Lib.GLn.SchurModule.SchurMatrix
 import Lib.Adelic.Witt.WittTheorem
 import Lib.DiscreteSeries.FlenstedJensen.CasimirEigenfunction
 import Lib.DiscreteSeries.FlenstedJensen.PsiKTypes
 import Lib.DiscreteSeries.Haar.TotalMass
+import Lib.GLn.SchurModule.GramMatrix
 import Lib.GLn.SchurModule.WeylKernel
 import Lib.General.LinearAlgebra.MinorProducts
 
@@ -150,13 +150,6 @@ def gramForm : (WeylIndex n κ → ℂ) →ₗ⋆[ℂ] (WeylIndex n κ → ℂ) 
 omit [DecidableEq n] in
 /-- The Gram form at `ξ` and `η` is `ξ* G η` for the Gram matrix `G = weylGramOver`. -/
 lemma gramForm_apply (ξ η : WeylIndex n κ → ℂ) : gramForm ξ η = star ξ ⬝ᵥ weylGramOver *ᵥ η := rfl
-
-/-- Cauchy–Schwarz for the Hermitian Gram form `gramForm` on the Weyl module: because the integer
-Gram matrix `weylGramOver` is positive definite (`weylGramOver_posDef`), the squared modulus of
-`gramForm ξ η` is at most the product `weylNormSq η * weylNormSq ξ` of the squared Gram norms. -/
-lemma norm_gramForm_sq_le (ξ η : WeylIndex n κ → ℂ) :
-    ‖gramForm ξ η‖ ^ 2 ≤ weylNormSq η * weylNormSq ξ :=
-  GL.posDef_cauchy_schwarz weylGramOver_posDef ξ η
 
 omit [DecidableEq Φ] [DecidableEq n] in
 /-- If all columns of `κ` have height `card n` (`κ τ k = 0` for `k ≠ card n`), every basis
