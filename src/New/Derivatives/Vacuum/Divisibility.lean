@@ -30,8 +30,8 @@ homogeneous integral polynomials.
 * `New.Parameters.exists_hasNormalForm_jetSeries`: at a non-split prime the Taylor series of
   standard data of level one has the normal form.
 * `New.Parameters.norm_jet_minorProd_jetSeries_le`: so its derivatives along products of minors have
-  the predicted divisibility up to a loss of `card (P.Φ s) * N ^ 3 * (1 + Real.logb p (max (boxes κ
-  N) 1))`, where `N = card n'`.
+  the predicted divisibility up to a loss of `divisibilityLoss p (card (P.Φ s)) N (boxes κ N)`,
+  where `N = card n'`.
 * `New.Parameters.norm_schurJet_jetSeries_le_of_charges`: the bound with removed columns and charges
   for the derivatives along the entries of the Schur matrices.
 -/
@@ -58,6 +58,44 @@ variable {P : Parameters} {s : ℕ} {n : Type} [Fintype n] [DecidableEq n] {ε :
   {V : Space (E P s) n ε} [V.IsStd] {p : ℕ} [Fact p.Prime] [PadicPlace p] {δ : 𝓞 P.K} (hδ : δ ≠ 0)
 include hδ
 
+/-- Rescaling the resolution representation of `exists_jetSeries_map_eq_thetaProd_pow_mul` by
+`P.d * P.periodFactor s` expresses the `p`-adic Taylor series of standard data `f` at
+`conj δ * P.d * P.jetScale s * z` as a power of `thetaProd ((P.d : ℂ_[p]) • ν) m` times a series
+in `multiSeriesRing ((P.d : ℂ_[p]) • ν)`, with `p`-integral forms `ν`. -/
+private lemma exists_jetSeries_scaled_map_eq_thetaProd_pow_mul {f : 𝒮 V}
+    (hf : f ∈ standardData V δ) :
+    ∃ (J : Type) (_ : Fintype J) (ν : J → InfinitePlace (P.E s) × n → ℂ_[p]) (m : J → ℕ)
+      (N : ℕ) (H' : MvPowerSeries (InfinitePlace (P.E s) × n) ℂ_[p]),
+      (∀ j x, ‖ν j x‖ ≤ 1) ∧ H' ∈ P.cmCurve.multiSeriesRing ((P.d : ℂ_[p]) • ν) ∧
+      (V.jetSeries (star (δ : ℂ) * P.d * P.jetScale s) f).map ιₚ =
+        P.cmCurve.thetaProd ((P.d : ℂ_[p]) • ν) m ^ N * H' := by
+  -- The theta function at `conj δ * (areaScale / cmPeriod) * z` is a power of the product of copies
+  -- of `θ` along a resolution `u` times an integral series `H` in the parameters. Scaling `z` by
+  -- `a = d * periodFactor` turns the forms `u† z` into `d` times integral forms `ν`. The exponent
+  -- is `N = δ δ̄`, the degree of multiplication by `δ` on the curve.
+  obtain ⟨N, hδ_isog⟩ := P.cmCurve.exists_isIsogeny_of_mem_quadInt (α := δ) ⟨δ, rfl⟩
+  obtain ⟨J, _, u, m, -, hu, H, hH, h_series⟩ :=
+    exists_jetSeries_map_eq_thetaProd_pow_mul hδ hδ_isog.mul_conj_eq hf
+  let a : ℂ := P.d * P.periodFactor s
+  let ν : J → InfinitePlace (P.E s) × n → ℂ_[p] := ιₚ (P.periodFactor s) • daggerForms u
+  let H' : MvPowerSeries (InfinitePlace (P.E s) × n) ℂ_[p] := H.rescale fun _ ↦ ιₚ a
+  have hν (j : J) (x : InfinitePlace (P.E s) × n) : ‖ν j x‖ ≤ 1 := by
+    refine norm_periodFactor_mul_daggerForms_le_one x ?_
+    simpa using hu j x.2 _ (natCast_mem_placeOfEmb (weightEmbedding ιₚ x.1))
+  have h_forms : ιₚ a • daggerForms u = (P.d : ℂ_[p]) • ν := by rw [map_mul, map_natCast, mul_smul]
+  have hH' : H' ∈ P.cmCurve.multiSeriesRing ((P.d : ℂ_[p]) • ν) := by
+    simpa only [h_forms] using P.cmCurve.rescale_mem_multiSeriesRing (ιₚ a) hH
+  have h_scale : star (δ : ℂ) * P.d * P.jetScale s =
+      a * (conj (δ : ℂ) * (P.areaScale / P.cmPeriod)) := by
+    simp only [a, jetScale, starRingEnd_apply]
+    ring
+  have h_scaled : (V.jetSeries (star (δ : ℂ) * P.d * P.jetScale s) f).map ιₚ =
+      P.cmCurve.thetaProd ((P.d : ℂ_[p]) • ν) m ^ N * H' :=
+    calc _ = (P.cmCurve.thetaProd (daggerForms u) m ^ N * H).rescale fun _ ↦ ιₚ a := by
+          rw [h_scale, V.jetSeries_mul_eq_rescale, map_rescale, h_series]
+      _ = _ := by rw [map_mul, map_pow, CMLattice.rescale_thetaProd, h_forms]
+  exact ⟨J, inferInstance, ν, m, N, H', hν, hH', h_scaled⟩
+
 /-- **Integrality of the derivatives.** Let `E = P.E s` be the cyclotomic extension at level `s` of
 `K = P.K = ℚ(√-d)`, and `V` a hermitian space over `E` with all signs `+1` and the identity matrix
 as adelic point (`IsStd`). Standard data of level `δ ≠ 0` at `p` (`standardData`) are the
@@ -71,31 +109,8 @@ lemma norm_jet_jetSeries_le_one {f : 𝒮 V} (hf : f ∈ standardData V δ)
     (Q : MvPolynomial (InfinitePlace (P.E s) × n) embValRing) :
     ‖ιₚ (jetPairing (Q.map embValRing.subtype)
       (V.jetSeries (star (δ : ℂ) * P.d * P.jetScale s) f))‖ ≤ 1 := by
-  -- The theta function at `conj δ * (areaScale / cmPeriod) * z` is a power of the product of copies
-  -- of `θ` along a resolution `u` times an integral series `H` in the parameters. Scaling `z` by
-  -- `a = d * periodFactor` turns the forms `u† z` into `d` times integral forms `ν`. The exponent
-  -- is `N = δ δ̄`, the degree of multiplication by `δ` on the curve.
-  obtain ⟨N, hδ_isog⟩ := exists_isIsogeny_of_mul_mem_lattice
-    (P.cmCurve.mul_mem_of_quadInt (a := δ) ⟨δ, rfl⟩)
-  obtain ⟨J, _, u, m, -, hu, H, hH, h_series⟩ :=
-    exists_jetSeries_map_eq_thetaProd_pow_mul hδ hδ_isog.mul_conj_eq hf
-  let a : ℂ := P.d * P.periodFactor s
-  let ν : J → InfinitePlace (P.E s) × n → ℂ_[p] := ιₚ (P.periodFactor s) • daggerForms u
-  let H' : MvPowerSeries (InfinitePlace (P.E s) × n) ℂ_[p] := H.rescale fun _ ↦ ιₚ a
-  have hν (j : J) (x : InfinitePlace (P.E s) × n) : ‖ν j x‖ ≤ 1 :=
-    norm_periodFactor_mul_daggerForms_le_one (hu j) x
-  have h_forms : ιₚ a • daggerForms u = (P.d : ℂ_[p]) • ν := by rw [map_mul, map_natCast, mul_smul]
-  have hH' : H' ∈ P.cmCurve.multiSeriesRing ((P.d : ℂ_[p]) • ν) := by
-    simpa only [h_forms] using P.cmCurve.rescale_mem_multiSeriesRing (ιₚ a) hH
-  have h_scale : star (δ : ℂ) * P.d * P.jetScale s =
-      a * (conj (δ : ℂ) * (P.areaScale / P.cmPeriod)) := by
-    simp only [a, jetScale, starRingEnd_apply]
-    ring
-  have h_scaled : (V.jetSeries (star (δ : ℂ) * P.d * P.jetScale s) f).map ιₚ =
-      P.cmCurve.thetaProd ((P.d : ℂ_[p]) • ν) m ^ N * H' :=
-    calc _ = (P.cmCurve.thetaProd (daggerForms u) m ^ N * H).rescale fun _ ↦ ιₚ a := by
-          rw [h_scale, V.jetSeries_mul_eq_rescale, map_rescale, h_series]
-      _ = _ := by rw [map_mul, map_pow, CMLattice.rescale_thetaProd, h_forms]
+  obtain ⟨J, _, ν, m, N, H', hν, hH', h_scaled⟩ :=
+    exists_jetSeries_scaled_map_eq_thetaProd_pow_mul hδ hf
   rw [map_jetPairing, h_scaled, MvPolynomial.map_map]
   exact P.cmCurve.norm_jet_thetaProd_pow_mul_le_one hν m N hH' (fun x : embValRing ↦ x.property) Q
 
@@ -236,7 +251,7 @@ theorem norm_jet_minorProd_jetSeries_le
         ((((stdSpace (E P s) n).hom (stdSpace (E P s) n')).jetSeries
           (c * P.jetScale s) f).map ιₚ)‖ ≤
       p ^ (-(predictedDivisibility P.d p (P.partner s p) κ N -
-        card (P.Φ s) * N ^ 3 * (1 + Real.logb p (max (boxes κ N) 1 : ℕ))) : ℝ) := by
+        divisibilityLoss p (card (P.Φ s)) N (boxes κ N)) : ℝ) := by
   obtain ⟨ϖ, l, hϖ, h_form⟩ := exists_hasNormalForm_jetSeries hp_nonsplit hf hc
   exact P.norm_jet_minorProd_le_of_hasNormalForm s hp_nonsplit hϖ h_form i' y
 
@@ -266,21 +281,17 @@ theorem norm_schurJet_jetSeries_le_of_charges
       IsChargeExponent (P.partner s p e) erasedPlaces chargeExp)
     (i' : WeylIndex n' κ) (i : WeylIndex n κ) :
     let N : ℕ := card n'
-    let B : ℕ := boxes κ N
     ‖ιₚ (schurJet κ (((stdSpace (E P s) n).hom (stdSpace (E P s) n')).jetSeries
         (c * P.jetScale s) f) i' i)‖ ≤
       p ^ (fillingCharge chargeExp i' -
-        (predictedDivisibility P.d p (P.partner s p) (eraseHeightOne κ erasedPlaces) N +
-          gammaPrime P.d p * (B - boxes (eraseHeightOne κ erasedPlaces) N) -
-          card (P.Φ s) * N ^ 3 * (1 + Real.logb p (max B 1 : ℕ))) : ℝ) := by
+        erasedDivisibilityBound P.d p (P.partner s p) κ N erasedPlaces (card (P.Φ s)) : ℝ) := by
   -- Bound the Schur entry by a derivative along a product of minors, then use the normal form.
   obtain ⟨ϖ, l, hϖ, h_form⟩ := exists_hasNormalForm_jetSeries hp_nonsplit hf hc
   set F : MvPowerSeries (P.Φ s × n' × n) ℂ :=
     ((stdSpace (E P s) n).hom (stdSpace (E P s) n')).jetSeries (c * P.jetScale s) f
   obtain ⟨y, h_le_minorProd⟩ :=
     exists_norm_schurJet_le_norm_jet_minorProd hκ (F.map ιₚ) i' i
-  rw [show ιₚ (schurJet κ F i' i) = schurJet κ (F.map ιₚ) i' i by
-    simp [schurJet, map_jetPairing, map_schur hκ]]
+  rw [map_schurJet hκ]
   exact h_le_minorProd.trans (P.norm_jet_minorProd_le_of_charges s hp_nonsplit hϖ h_form
     erasedPlaces chargeExp (fun e he τ h b _ _ ↦ h_charge e he τ h b) i' y)
 

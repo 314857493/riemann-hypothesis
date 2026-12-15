@@ -119,9 +119,13 @@ def sectionMatrix (Z W : 𝔰.FrameMatrix) : Matrix 𝔰.BesselIndex 𝔰.Bessel
 
 lemma mem_openCell {Z : 𝔰.FrameMatrix} : Z ∈ 𝔰.openCell ↔ det Z ≠ 0 ∧ ‖invCorner Z‖ < 1 := Iff.rfl
 
+/-- For a shape `𝔰` and a frame matrix `Z : 𝔰.FrameMatrix`, the last diagonal entry of
+`(Zᴴ)⁻¹` is the conjugate of that of `Z⁻¹`. -/
 lemma invCorner_conjTranspose (Z : 𝔰.FrameMatrix) : invCorner Zᴴ = star (invCorner Z) := by
   simp [invCorner, ← conjTranspose_nonsing_inv]
 
+/-- A frame matrix `Z` has its conjugate transpose `Zᴴ` in `𝔰.openCell` if and only if `Z` lies
+in `𝔰.openCell`. -/
 lemma conjTranspose_mem_openCell_iff {Z : 𝔰.FrameMatrix} : Zᴴ ∈ 𝔰.openCell ↔ Z ∈ 𝔰.openCell := by
   simp [mem_openCell, invCorner_conjTranspose]
 
@@ -151,10 +155,13 @@ lemma mem_openCell_iff {Z : 𝔰.FrameMatrix} : Z ∈ 𝔰.openCell ↔ 0 < gram
 lemma continuous_gramDiscReal : Continuous (gramDiscReal : 𝔰.FrameMatrix → ℝ) := by
   fun_prop [gramDiscReal, frameDisc, leadingMinor]
 
+/-- The open cell `𝔰.openCell` is an open subset of `𝔰.FrameMatrix`. -/
 lemma isOpen_openCell : IsOpen 𝔰.openCell := by
   rw [show 𝔰.openCell = gramDiscReal ⁻¹' Set.Ioi 0 from Set.ext fun _ ↦ mem_openCell_iff]
   exact isOpen_Ioi.preimage continuous_gramDiscReal
 
+/-- For a shape `𝔰` and a frame matrix `Z` in `Ω = 𝔰.openCell`, the number
+`ν(Z)² = 1 − |ξ(Z)|²` is strictly positive. -/
 lemma oneSubNormSqInvCorner_pos {Z : 𝔰.FrameMatrix} (hZ : Z ∈ 𝔰.openCell) :
     0 < oneSubNormSqInvCorner Z := by
   simpa [oneSubNormSqInvCorner] using (mem_openCell.1 hZ).2
@@ -178,6 +185,7 @@ lemma one_sub_invCorner_mul_mem_slitPlane {Z W : 𝔰.FrameMatrix} (hZ : Z ∈ �
   refine mem_slitPlane_of_norm_lt_one ?_
   grw [norm_neg, norm_mul, (mem_openCell.1 hW).2.le, mul_one, (mem_openCell.1 hZ).2]
 
+/-- Each matrix entry of `diagLast x` is a holomorphic function of `x : ℂ`. -/
 lemma differentiable_diagLast_apply (i j : Fin (𝔰.ϱ + 1)) :
     Differentiable ℂ fun x : ℂ ↦ diagLast (𝔰 := 𝔰) x i j := by
   revert i j
@@ -365,25 +373,23 @@ lemma isUnit_det_and_norm_inv_le (hT : 4 ≤ T) (hY : Y ∈ ball Z (T ^ 6)⁻¹)
     IsUnit Y.det ∧ ‖Y⁻¹‖ ≤ 2 * T ∧ ‖Y⁻¹ - Z⁻¹‖ ≤ 2 * T⁻¹ ^ 4 := by
   -- `Y = Z (1 + Z⁻¹ (Y - Z))` is invertible, and `Y⁻¹ - Z⁻¹ = Y⁻¹ (Z - Y) Z⁻¹` is small.
   rw [mem_ball_iff_norm] at hY
-  have hZ_unit : IsUnit Z.det := (RealPlace.mem_openCell.1 hZ.mem_openCell).1.isUnit
+  have hZ_unit : IsUnit Z :=
+    (isUnit_iff_isUnit_det _).2 (RealPlace.mem_openCell.1 hZ.mem_openCell).1.isUnit
   have h_small : T * (T ^ 6)⁻¹ ≤ 2⁻¹ := by
     grw [show T * (T ^ 6)⁻¹ = (T ^ 5)⁻¹ by field, ← hT]
     norm_num
-  have hY_unit : IsUnit Y.det := by
-    have h_lt : ‖-(Z⁻¹ * (Y - Z))‖ < 1 := by
-      grw [norm_neg, norm_mul_le, hZ.norm_inv_le, hY, h_small]
-      norm_num
-    rw [show Y = Z * (1 - -(Z⁻¹ * (Y - Z))) by
-      simp [Matrix.mul_add, mul_nonsing_inv_cancel_left _ _ hZ_unit], det_mul]
-    exact hZ_unit.mul ((isUnit_iff_isUnit_det _).1 (Units.oneSub _ h_lt).isUnit)
+  have hY_unit : IsUnit Y := by
+    refine (hZ_unit.unit.ofNearby Y ?_).isUnit
+    rw [← one_div, lt_div_iff₀ (Units.norm_pos _), coe_units_inv, IsUnit.unit_spec, mul_comm]
+    grw [hZ.norm_inv_le, hY, h_small]
+    norm_num
   have h_diff : ‖Y⁻¹ - Z⁻¹‖ ≤ ‖Y⁻¹‖ * (T * (T ^ 6)⁻¹) := by
-    rw [Matrix.inv_sub_inv (iff_of_true ((isUnit_iff_isUnit_det _).2 hY_unit)
-      ((isUnit_iff_isUnit_det _).2 hZ_unit)), mul_assoc]
+    rw [Matrix.inv_sub_inv (iff_of_true hY_unit hZ_unit), mul_assoc]
     grw [norm_mul_le, norm_mul_le, norm_sub_rev Z Y, hY, hZ.norm_inv_le, mul_comm T]
   have hY_inv : ‖Y⁻¹‖ ≤ 2 * T := by
     grw [h_small] at h_diff
     linarith [norm_le_insert' Y⁻¹ Z⁻¹, hZ.norm_inv_le]
-  refine ⟨hY_unit, hY_inv, ?_⟩
+  refine ⟨(isUnit_iff_isUnit_det _).1 hY_unit, hY_inv, ?_⟩
   grw [h_diff, hY_inv, show 2 * T * (T * (T ^ 6)⁻¹) = 2 * T⁻¹ ^ 4 by field]
 
 /-- If `T > 0` and `Z` lies in Ω with `‖Z⁻¹‖`, `‖Z‖` and `1 / ν(Z)` at most `T` (`IsBoundedInCell`),
@@ -430,43 +436,6 @@ lemma of_mem_ball (hT : 4 ≤ T) (hY : Y ∈ ball Z (T ^ 6)⁻¹) : IsBoundedInC
   have hνY_pos : 0 < oneSubNormSqInvCorner Y := hνY_lower.trans_lt' (by positivity)
   exact ⟨⟨hY_unit.ne_zero, by simpa [oneSubNormSqInvCorner] using hνY_pos⟩, hY_inv, h_norm,
     inv_le_of_inv_le₀ (by positivity) ((le_sqrt' (by positivity)).2 hνY_lower)⟩
-
-/-- Let `Z` lie in Ω with `‖Z⁻¹‖`, `‖Z‖` and `1 / ν(Z)` at most `T` (`IsBoundedInCell`), where
-`ν(Z)² = 1 - |ξ(Z)|²` and `ξ(Z)` is the last diagonal entry of `Z⁻¹`. Let `T` be at least `8` and
-at least the number `𝔰.n = ϱ + 1` of rows of `Z`. Then `𝗀(Z) / 2 ≤ 𝗀(Y)` for `Y` within `T ^ (-6)`
-of `Z`, where `𝗀(Z) = |det Z|² - |D_ϱ|²` (`gramDiscReal`, with `D_ϱ` the leading minor of order `ϱ`)
-equals `|det Z|² ν(Z)²` for invertible `Z`. -/
-lemma gramDiscReal_div_two_le (hT : 8 ≤ T) (hn : 𝔰.n ≤ T) (hY : Y ∈ ball Z (T ^ 6)⁻¹) :
-    gramDiscReal Z / 2 ≤ gramDiscReal Y := by
-  -- `Z = (1 - (Y - Z) Y⁻¹) Y` compares the determinants; `ν²` shrinks by at most the factor
-  -- `1 - 8 / T ^ 2`.
-  obtain ⟨hY_unit, hY_inv, -⟩ := hZ.isUnit_det_and_norm_inv_le (by linarith) hY
-  let x : ℝ := (T ^ 6)⁻¹ * (2 * T)
-  have h_norm : ‖1 - (Y - Z) * Y⁻¹‖ ≤ x + 1 := by
-    grw [norm_sub_le, norm_one, norm_mul_le, mem_ball_iff_norm.1 hY, hY_inv, add_comm]
-  have h_small : 𝔰.n * x ≤ 1 / 9 := by
-    grw [hn, show T * x = 2 / T ^ 4 by simp only [x]; field, ← hT]
-    norm_num
-  have h_pow : (x + 1) ^ 𝔰.n ≤ 9 / 8 :=
-    calc (x + 1) ^ 𝔰.n ≤ Real.exp x ^ 𝔰.n := by grw [Real.add_one_le_exp x]
-      _ ≤ Real.exp (1 / 9) := by grw [← Real.exp_natCast_mul, h_small]
-      _ ≤ 1 / (1 - 1 / 9) := Real.exp_bound_div_one_sub_of_interval (by norm_num) (by norm_num)
-      _ = 9 / 8 := by norm_num
-  have h_det : ‖Z.det‖ ≤ 9 / 8 * ‖Y.det‖ := by
-    have h_factor : Z = (1 - (Y - Z) * Y⁻¹) * Y := by
-      simp [Matrix.sub_mul, nonsing_inv_mul_cancel_right _ _ hY_unit]
-    conv_lhs => rw [h_factor]
-    grw [det_mul, norm_mul, norm_det_le_norm_pow, h_norm, Fintype.card_fin, h_pow]
-  have hνZ_pos : 0 < oneSubNormSqInvCorner Z := oneSubNormSqInvCorner_pos hZ.mem_openCell
-  have hν_ratio : 7 / 8 * oneSubNormSqInvCorner Z ≤ oneSubNormSqInvCorner Y := by
-    have h_inv : T⁻¹ ^ 2 ≤ 8⁻¹ ^ 2 := by gcongr
-    exact (mul_le_mul_of_nonneg_right (by linarith) hνZ_pos.le).trans
-      (hZ.mul_oneSubNormSqInvCorner_le (by linarith) hY)
-  calc gramDiscReal Z / 2 ≤ (9 / 8 * ‖Y.det‖) ^ 2 * oneSubNormSqInvCorner Z / 2 := by
-        grw [gramDiscReal_eq_norm_det_sq_mul (RealPlace.mem_openCell.1 hZ.mem_openCell).1, h_det]
-    _ ≤ ‖Y.det‖ ^ 2 * (7 / 8 * oneSubNormSqInvCorner Z) := by
-        linarith [mul_nonneg (sq_nonneg ‖Y.det‖) hνZ_pos.le]
-    _ ≤ gramDiscReal Y := by grw [hν_ratio, gramDiscReal_eq_norm_det_sq_mul hY_unit.ne_zero]
 
 end Perturbation
 
@@ -562,9 +531,8 @@ theorem sectionMatrix_isometry {Z : 𝔰.FrameMatrix} (hZ : Z ∈ 𝔰.openCell)
   have hdet : det Z ≠ 0 := (mem_openCell.1 hZ).1
   have hν_pos : 0 < oneSubNormSqInvCorner Z := oneSubNormSqInvCorner_pos hZ
   have hC : Cᴴ * C = 1 := by
-    have h_symm (i j : Fin 𝔰.ϱ) : (if j = i then (1 : ℂ) else 0) = if i = j then 1 else 0 := by lia
-    simpa [ι, C, ← ext_iff, inclMatrix, Matrix.one_apply, Matrix.mul_apply, forall_fin_succ',
-      Fin.ne_of_gt] using h_symm
+    simp [ι, C, conjTranspose_fromCols_eq_fromRows_conjTranspose,
+      inclMatrix_gram_eq_one, inclMatrix_gram_eq_zero, forall_fin_succ']
   have hJ : 𝔰.J₁ = actOnCols C J := by
     simp [ι, C, J, ← ext_iff, splitGram, middleGram, actOnCols, inclMatrix, Matrix.one_apply,
       Matrix.mul_apply, sum_univ_castSucc]

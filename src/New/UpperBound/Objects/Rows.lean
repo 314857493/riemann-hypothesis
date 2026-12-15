@@ -138,6 +138,7 @@ lemma valued_chosenIdele (w : FinPlace D.E) :
     Valued.v (D.chosenIdele.val w) = .exp (-multiplicity w.asIdeal (span {D.piM})) :=
   Modulus.valued_generator _ w
 
+/-- The idele `D.chosenIdele` is `1` at every place `w` that is not chosen. -/
 lemma chosenIdele_apply_of_not_isChosen (hw : ¬D.IsChosen w) : D.chosenIdele.val w = 1 := by
   have h_not_le : ¬span {D.piM} ≤ w.asIdeal := by rwa [span_singleton_le_iff_mem]
   exact (Modulus.generator_spec _).right.left w h_not_le
@@ -373,6 +374,14 @@ variable {P : Parameters} {D : Data P} (ϑ : D.TameChar) (j : ℕ)
 /-- The inclusion of the basis index set of Y_j in that of Y_{j+1} as the first summand. -/
 abbrev inclY : D.Y j ↪ D.Y (j + 1) := Function.Embedding.inl
 
+/-- The tame part of a tame character `ϑ` is trivial at every chosen place
+(`New.Data.IsChosen`). -/
+lemma TameChar.tamePart_eq_one_of_isChosen
+    {v : FinPlace D.E} (hv : D.IsChosen v) : ϑ.tamePart v = 1 := by
+  refine ϑ.tamePart_eq_one v fun hQ ↦ ?_
+  -- The places of the modulus `ϑ.Q` are not chosen.
+  obtain ⟨-, h_not_chosen, -⟩ := D.normQ_mem_and_notMem_of_mem_Q ϑ (.inl hQ)
+  exact h_not_chosen hv
 /-- At a place w of the modulus Q of ϑ the character `D.liftTamePart ϑ j w` = ω_w^j ψ_w equals the
 tame part ψ_w = `ϑ.tamePart w` of ϑ, since w is not chosen and ω = `D.chiMLocal` is trivial at such
 places. -/
@@ -435,6 +444,33 @@ private lemma pairChar_stdLevel_eq_prod_chainTamePart (k : stdLevel D.E (D.Y j))
   simp [D.hasWeight_liftChar.hasWeight_rankTwist.apply_det_eq_prod
     (D.levelPlaces ϑ).apart.injective h_tame, reduceFamily, chainTamePart, div_eq_mul_inv]
 
+/-- Let `k`, `k'` be integral finite points of `U(Y_j)`, `U(Y_{j+1})`. If their reductions at
+every level place intertwine the inclusion matrix `Y_j → Y_{j+1}`, then `(k, k')` fixes that
+inclusion matrix modulo `D.twistModulus ϑ 1`. -/
+private lemma inclMatrix_eq_reductionGL_inv_mul {k : stdLevel D.E (D.Y j)}
+    {k' : stdLevel D.E (D.Y (j + 1))}
+    (h_incl : ∀ x : (D.levelPlaces ϑ).ChosenIndex ⊕ (D.levelPlaces ϑ).TwistIndex,
+      (reduceFamily (D.levelPlaces ϑ).placeAt k' x).val.submatrix id (D.inclY j) =
+        inclMatrix (ResField ((D.levelPlaces ϑ).placeAt x)) (D.inclY j) *
+          (reduceFamily (D.levelPlaces ϑ).placeAt k x).val) :
+    inclMatrix (D.twistModulus ϑ 1).ResidueRing (D.inclY j) =
+      ((D.twistModulus ϑ 1).reductionGL k')⁻¹.val *
+        inclMatrix (D.twistModulus ϑ 1).ResidueRing (D.inclY j) *
+        ((D.twistModulus ϑ 1).reductionGL k).val := by
+  -- Check that `(k, k')` fixes the inclusion matrix modulo `D.twistModulus ϑ 1` at each place.
+  refine (Modulus.matrix_eq_iff_map_modulusResidue_eq (𝔪 := D.twistModulus ϑ 1)
+    (D.levelPlaces ϑ).apart.injective (D.levelPlaces ϑ).ideal_levelModulus_one).2 fun x ↦ ?_
+  let w : New.FinPlace D.E := (D.levelPlaces ϑ).placeAt x
+  have h_comm :
+      inclMatrix (ResField w) (D.inclY j) * (stdLevel.reduceAt w k).val =
+        (stdLevel.reduceAt w k').val * inclMatrix (ResField w) (D.inclY j) := by
+    rw [mul_inclMatrix]
+    exact (h_incl x).symm
+  have h_place : inclMatrix (ResField w) (D.inclY j) = (stdLevel.reduceAt w k'⁻¹).val *
+      (inclMatrix (ResField w) (D.inclY j) * (stdLevel.reduceAt w k).val) := by
+    simp [h_comm]
+  simpa [← map_inv, map_inclMatrix, Matrix.mul_assoc] using h_place
+
 /-- Let `k`, `k'` be integral finite points of `U(Y_j)`, `U(Y_{j+1})` with reductions `g`, `g'` at
 the level places. Assume `g' ι = ι g` at each of them, where `ι = inclMatrix _ (D.inclY j)` is the
 matrix of the inclusion `Y_j → Y_{j+1}`, so that `g' ι` is the submatrix of the columns of `g'`
@@ -455,32 +491,16 @@ lemma thetaKernelY_omega_pointDatumY_eq_smul {k : stdLevel D.E (D.Y j)}
         pointDatumY ϑ j := by
   subst hk hk'
   let 𝔪 : Modulus D.E := D.twistModulus ϑ 1
-  -- `(k, k')` fixes the inclusion matrix modulo `𝔪`: check it at each place.
-  have h_fixes :
-      inclMatrix 𝔪.ResidueRing (D.inclY j) =
-        (𝔪.reductionGL k')⁻¹.val * inclMatrix 𝔪.ResidueRing (D.inclY j) *
-          (𝔪.reductionGL k).val := by
-    refine (Modulus.matrix_eq_iff_map_modulusResidue_eq (𝔪 := D.twistModulus ϑ 1)
-      (D.levelPlaces ϑ).apart.injective (D.levelPlaces ϑ).ideal_levelModulus_one).2 fun x ↦ ?_
-    let w : New.FinPlace D.E := (D.levelPlaces ϑ).placeAt x
-    have h_comm :
-        inclMatrix (ResField w) (D.inclY j) * (stdLevel.reduceAt w k).val =
-          (stdLevel.reduceAt w k').val * inclMatrix (ResField w) (D.inclY j) := by
-      rw [mul_inclMatrix]
-      exact (h_incl x).symm
-    have h_place : inclMatrix (ResField w) (D.inclY j) = (stdLevel.reduceAt w k'⁻¹).val *
-        (inclMatrix (ResField w) (D.inclY j) * (stdLevel.reduceAt w k).val) := by
-      simp [h_comm]
-    simpa [𝔪, ← map_inv, map_inclMatrix, Matrix.mul_assoc] using h_place
   have h_datum :
       (pointDatumY ϑ j : 𝒮 ((D.spaceY j).hom (D.spaceY (j + 1)))) =
         modDatum (D.spaceY j) (D.spaceY (j + 1)) 𝔪
           (Pi.single (inclMatrix 𝔪.ResidueRing (D.inclY j)) 1) Fock.vacVector :=
     (modDatum_vacVector (D.spaceY j) (D.spaceY (j + 1)) _).symm
   -- On integral points the character of the determinant is the product of the tame parts at the
-  -- level places (`pairChar_stdLevel_eq_prod_chainTamePart`).
+  -- level places (`pairChar_stdLevel_eq_prod_chainTamePart`), and `(k, k')` fixes the inclusion
+  -- matrix modulo `𝔪` (`inclMatrix_eq_reductionGL_inv_mul`).
   rw [← pairChar_stdLevel_eq_prod_chainTamePart ϑ j k k', h_datum]
-  exact Exchange.pairWeil_modDatum_single k k' h_fixes
+  exact Exchange.pairWeil_modDatum_single k k' (inclMatrix_eq_reductionGL_inv_mul ϑ j h_incl)
 
 end ChainData
 
@@ -638,8 +658,7 @@ lemma negCount_signsW (j : D.LiftIndex) : negCount (D.signsW j) = D.m - j := by
 `colsPlus` vanishes. -/
 private lemma colsPlus_descentPair_eq_zero (ϑ : D.TameChar) (τ : D.Φ) (j : D.LiftIndex)
     {i : ℕ} (hi : D.posRank j < i) : (D.descentPair ϑ j).colsPlus τ i = 0 := by
-  have h_far := D.targetParameter_add_liftWeight_gap j τ (i - 1)
-  rw [ite_eq_right (by omega)] at h_far
+  have h_far := D.targetParameter_add_liftWeight_le_neg_halfGap τ (Nat.le_sub_one_of_lt hi)
   dsimp only [descentPair]
   rw [Int.toNat_eq_zero]
   have h_le := le_max_right (D.targetParameter τ i) (D.t / 2 - D.liftWeight j τ : ℤ)
@@ -649,8 +668,7 @@ private lemma colsPlus_descentPair_eq_zero (ϑ : D.TameChar) (τ : D.Φ) (j : D.
 `colsMinus` vanishes. -/
 private lemma colsMinus_descentPair_eq_zero (ϑ : D.TameChar) (τ : D.Φ) (j : D.LiftIndex)
     {i : ℕ} (hi : D.r - i < D.posRank j) : (D.descentPair ϑ j).colsMinus τ i = 0 := by
-  have h_far := D.targetParameter_add_liftWeight_gap j τ (D.r - i)
-  rw [ite_eq_left hi] at h_far
+  have h_far := D.halfGap_le_targetParameter_add_liftWeight τ hi
   dsimp only [descentPair]
   rw [Int.toNat_eq_zero]
   have h_le := min_le_right (D.targetParameter τ (D.r - i - 1)) (-D.liftWeight j τ - D.t / 2 : ℤ)

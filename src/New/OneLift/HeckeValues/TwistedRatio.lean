@@ -356,6 +356,17 @@ lemma ratio_lowerPoint {z : ℕ} (hz : z ∈ Icc 1 p.z) :
   simp only [ratio, lowerPoint, inf_of_le_left (mem_Icc.1 hz).right,
     sup_of_le_right (mem_Icc.1 hz).left]
 
+/-- For `1 ≤ z ≤ p.z`, the squared absolute value of the twisted `L`-value at `z` equals the
+squared absolute value of the untwisted `L`-value times the square of
+`(p.lowerPoint z).ratio ϑ s`. -/
+private lemma norm_sq_L_eq_mul_ratio_lowerPoint_sq {z : ℕ} (hz : z ∈ Icc 1 p.z) :
+    (‖(p.character * ϑ.toAutChar ^ (s : ℤ))⁻¹.L ({w | D.IsChosen w} ∪ ϑ.Q) z‖ : ℂ) ^ 2 =
+      ‖p.character⁻¹.L {w | D.IsChosen w} z‖ ^ 2 * (p.lowerPoint z).ratio ϑ s ^ 2 := by
+  -- As the ratio is not zero, neither is its denominator.
+  have h_ratio : (p.lowerPoint z).ratio ϑ s ≠ 0 := (p.lowerPoint z).ratio_ne_zero ϑ s
+  rw [p.ratio_lowerPoint s ϑ hz] at h_ratio ⊢
+  rw [← mul_pow, mul_div_cancel₀ _ (div_ne_zero_iff.1 h_ratio).right]
+
 /-- Let `p` be a pair with character `ν`, let `ϑ` be a tame character of modulus `Q` and `s` a sign.
 Recall `lValueProd S χ e = ∏_{w ∈ S} q_w ^ e ^ 2 * ∏_{1 ≤ z ≤ e} |L^S(z, χ)| ^ 2`. This product up
 to `p.z` for `(ν ϑ ^ s)⁻¹`, away from the chosen places and `Q`, equals a product of three factors.
@@ -374,11 +385,8 @@ lemma lValueProd_eq_mul_prod_ratio_sq :
       finprod_mem_coe_finset]
   have h_factor (z : ℕ) (hz : z ∈ Icc 1 p.z) :
       (‖(p.character * ϑ.toAutChar ^ (s : ℤ))⁻¹.L ({w | D.IsChosen w} ∪ ϑ.Q) z‖ : ℂ) ^ 2 =
-        ‖p.character⁻¹.L {w | D.IsChosen w} z‖ ^ 2 * (p.lowerPoint z).ratio ϑ s ^ 2 := by
-    -- As the ratio is not zero, neither is its denominator.
-    have h_ratio : (p.lowerPoint z).ratio ϑ s ≠ 0 := (p.lowerPoint z).ratio_ne_zero ϑ s
-    rw [p.ratio_lowerPoint s ϑ hz] at h_ratio ⊢
-    rw [← mul_pow, mul_div_cancel₀ _ (div_ne_zero_iff.1 h_ratio).right]
+        ‖p.character⁻¹.L {w | D.IsChosen w} z‖ ^ 2 * (p.lowerPoint z).ratio ϑ s ^ 2 :=
+    p.norm_sq_L_eq_mul_ratio_lowerPoint_sq s ϑ hz
   rw [lValueProd, lValueProd, h_norm]
   push_cast [prod_congr rfl h_factor, prod_mul_distrib]
   ring

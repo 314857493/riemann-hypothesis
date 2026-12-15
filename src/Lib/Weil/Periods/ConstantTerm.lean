@@ -122,6 +122,7 @@ lemma pairWeil_homHeisenbergOp [WeilData E]
   simp [pairWeil, homHeisenbergOp, omega_rho, homAtPoint, ↓G.onHom_mulVec, Matrix.mul_assoc,
     ratCoordMatrix_eq]
 
+/-- The determinant of the rational-coordinate matrix of `g` is `g.det`. -/
 lemma det_ratCoordMatrix (g : G E t) : (U.ratCoordMatrix g).det = g.det := by
   simpa [ratCoordMatrix_eq] using det_units_conj ..
 
@@ -354,22 +355,18 @@ lemma J_inv_mul_k_mul_eq_diagonal (hd : ∀ b : ι', d (Y'.stringReversal b) = -
   -- Multiply by the Gram matrix `J`. The matrix `J * Q` keeps the columns of negative degree;
   -- its rows of positive degree are those of `J` and its other rows vanish.
   let pos : {r // 0 < Y.mapDegree d r} ↪ ι' × ι := .subtype _
-  have h_pair (a b : ι' × ι) (hab : -Y.mapDegree d b ≠ Y.mapDegree d a) : (V.hom V').J a b = 0 :=
-    Y.hom_J_eq_zero_of_mapDegree_ne_neg hd a b hab.symm
-  set Q : Matrix (ι' × ι) (ι' × ι) E := diagonal (if Y.mapDegree d · < 0 then 1 else 0)
+  let Q : Matrix (ι' × ι) (ι' × ι) E := diagonal (if Y.mapDegree d · < 0 then 1 else 0)
+  have h_proj (i l : ι' × ι) : ((V.hom V').J * Q) i l =
+      if 0 < Y.mapDegree d i then (V.hom V').J i l else 0 := by
+    rw [Matrix.mul_diagonal]
+    by_cases h : Y.mapDegree d i = -Y.mapDegree d l
+    · simp [h, mul_ite]
+    · simp [Y.hom_J_eq_zero_of_mapDegree_ne_neg hd i l h]
   have h_rows : (inclMatrix E pos)ᴴ * (V.hom V').J = ((V.hom V').J * Q).submatrix pos id := by
-    ext a l
-    by_cases hl : d l.1 < Y.gradeOf l.2
-    · simp [Q, pos, inclMatrix, Matrix.mul_apply, Matrix.one_apply, diagonal_apply, hl]
-    · have hl_nonneg : -Y.mapDegree d l ≤ 0 := by simpa using hl
-      simp [Q, pos, inclMatrix, Matrix.mul_apply, Matrix.one_apply, diagonal_apply, hl,
-        h_pair a.val l (hl_nonneg.trans_lt a.property).ne]
-  have h_zero : ∀ i ∉ range pos, ∀ l : ι' × ι, ((V.hom V').J * Q) i l = 0 := fun i hi l ↦ by
-    have hi_nonpos : Y.mapDegree d i ≤ 0 := not_lt.1 fun h_pos ↦ hi ⟨⟨i, h_pos⟩, rfl⟩
-    by_cases hl : d l.1 < Y.gradeOf l.2
-    · have hl_neg : 0 < -Y.mapDegree d l := by simpa using hl
-      simp [Q, h_pair i l (hi_nonpos.trans_lt hl_neg).ne']
-    · simp [Q, hl]
+    rw [conjTranspose_inclMatrix_mul]
+    exact Matrix.ext fun a l ↦ ((h_proj (pos a) l).trans (ite_eq_left a.property)).symm
+  have h_zero : ∀ i ∉ range pos, ∀ l : ι' × ι, ((V.hom V').J * Q) i l = 0 := fun i hi l ↦
+    (h_proj i l).trans (ite_eq_right fun h ↦ hi ⟨⟨i, h⟩, rfl⟩)
   rw [inv_mul_eq_iff_eq_mul_of_invertible, show D.k = inclMatrix E pos from hD, h_rows,
     ← (eq_inclMatrix_mul_iff pos).2 h_zero]
 
@@ -611,6 +608,41 @@ lemma constTerm_homHeisenbergOp_formAdjoint (hd : ∀ b : ι', d (Y'.stringRever
   rw [constTerm, rho_swap, commutator, ← shift]
   simp only [Space.smul_apply, quotMean_const_mul, constTerm]
 
+/-- The projection of an adelic matrix `v : Matrix ι ι' (𝔸 E)` keeping the entries `(a, b)` where
+`0 ⊔ Y'.gradeOf b < Y.gradeOf a`. -/
+private abbrev upperGradeProj (Y : Grading V N X s) (Y' : Grading V' N X' (s - 1))
+    (v : Matrix ι ι' (𝔸 E)) : Matrix ι ι' (𝔸 E) :=
+  of fun (a : ι) (b : ι') ↦ if 0 ⊔ Y'.gradeOf b < Y.gradeOf a then v a b else 0
+
+omit [Fintype X] [Fintype X'] in
+/-- For each class `x` of rational maps modulo `Y.nonnegMaps d`, there is a rational matrix
+`ξ x : Matrix ι' ι E` that vanishes iff `x ∈ Y.agreeingClasses Y' d` and satisfies
+`toAdele j * (y * x.out).trace - toAdele j * (y * Y.stringMap Y').trace`
+`= ((ξ x).map toAdele * v).trace` for every `v : Matrix ι ι' (𝔸 E)`, where
+`y = Y.upperGradeProj Y' v`. -/
+private lemma exists_agreeingClasses_dualIndex :
+    ∃ ξ : ratMatrices E ι' ι ⧸ Y.nonnegMaps d → Matrix ι' ι E,
+      (∀ x, ξ x = 0 ↔ x ∈ Y.agreeingClasses Y' d) ∧
+      ∀ (x : ratMatrices E ι' ι ⧸ Y.nonnegMaps d) (v : Matrix ι ι' (𝔸 E)),
+        toAdele j * (Y.upperGradeProj Y' v * x.out.val).trace -
+            toAdele j * (Y.upperGradeProj Y' v * Y.stringMap Y').trace =
+          ((ξ x).map toAdele * v).trace := by
+  -- `r x` is the matrix over `E` of `x - Y.stringMap Y'`, and `ξ x` keeps, times `j`, the entries
+  -- at which `Y.AgreesWithStringMap Y'` asks for equality.
+  have sub_rat (x : ratMatrices E ι' ι) (b : ι') (a : ι) :
+      ∃ c : E, toAdele c = x.val b a - Y.stringMap Y' b a :=
+    mem_ratMatrices.1 (sub_mem x.property ⟨_, rfl⟩) b a
+  choose r hr using sub_rat
+  let ξ (x : ratMatrices E ι' ι ⧸ Y.nonnegMaps d) : Matrix ι' ι E :=
+    of fun b a ↦ j * if 0 ⊔ Y'.gradeOf b < Y.gradeOf a then r x.out b a else 0
+  refine ⟨ξ, fun x ↦ ?_, fun x v ↦ ?_⟩
+  · -- `toAdele` is injective and `j` is not zero.
+    have r_eq_zero (b : ι') (a : ι) : r x.out b a = 0 ↔ x.out.val b a = Y.stringMap Y' b a := by
+      rw [← map_eq_zero (toAdele (E := E)), hr, sub_eq_zero]
+    simp [ξ, ← ext_iff, agreeingClasses, j_ne_zero, r_eq_zero]
+  · rw [← mul_sub, ← trace_sub, ← Matrix.mul_sub, trace_mul_comm]
+    simp [trace, Matrix.mul_apply, ξ, upperGradeProj, hr, apply_ite, Finset.mul_sum, mul_assoc]
+
 /-- For weights `d ≤ Y'.gradeOf ⊔ 0` odd under the string reversal of `Y'`, take the classes of
 rational maps modulo `Y.nonnegMaps d` (entry `(b, a)` zero when `d b < Y.gradeOf a`) that agree with
 `T = Y.stringMap Y'`. The constant terms `Y.constTerm d f` at these classes add up to a Fourier
@@ -629,37 +661,21 @@ lemma tsum_constTerm_agreesWithStringMap (hd : ∀ b : ι', d (Y'.stringReversal
           stdAddChar E (toAdele j * (y * Y.stringMap Y').trace) := by
   -- Expand the integrand as a sum of constant terms (`hasSum_constTerm_out`). The term at the
   -- class `x` varies by the character of index `ξ x`, so the mean keeps the classes with `ξ x = 0`
-  -- (`tsum_coeff_eq_quotMean`). `r x` is the matrix over `E` of `x - Y.stringMap Y'`, and `ξ x`
-  -- keeps, times `j`, the entries at which `Y.AgreesWithStringMap Y'` asks for equality.
-  have sub_rat (x : ratMatrices E ι' ι) (b : ι') (a : ι) :
-      ∃ c : E, toAdele c = x.val b a - Y.stringMap Y' b a :=
-    mem_ratMatrices.1 (sub_mem x.property ⟨_, rfl⟩) b a
-  choose r hr using sub_rat
-  let ξ (x : ratMatrices E ι' ι ⧸ Y.nonnegMaps d) : Matrix ι' ι E :=
-    of fun b a ↦ j * if 0 ⊔ Y'.gradeOf b < Y.gradeOf a then r x.out b a else 0
-  have ξ_eq_zero (x : ratMatrices E ι' ι ⧸ Y.nonnegMaps d) :
-      ξ x = 0 ↔ x ∈ Y.agreeingClasses Y' d := by
-    -- `toAdele` is injective and `j` is not zero.
-    have r_eq_zero (b : ι') (a : ι) : r x.out b a = 0 ↔ x.out.val b a = Y.stringMap Y' b a := by
-      rw [← map_eq_zero (toAdele (E := E)), hr, sub_eq_zero]
-    simp [ξ, ← ext_iff, agreeingClasses, j_ne_zero, r_eq_zero]
+  -- (`tsum_coeff_eq_quotMean`).
+  obtain ⟨ξ, ξ_eq_zero, trace_eq⟩ := Y.exists_agreeingClasses_dualIndex (Y' := Y') (d := d)
   rw [isDualFamily_ratMatrices.tsum_coeff_eq_quotMean ξ ξ_eq_zero
     (Y.hasSum_constTerm_out hd).summable]
   refine congrArg (quotMean _) (funext fun v ↦ Eq.symm ?_)
-  dsimp only
-  set y : Matrix ι ι' (𝔸 E) :=
-    of fun a b ↦ if 0 ⊔ Y'.gradeOf b < Y.gradeOf a then v a b else 0 with hy
-  -- By `hd` and `hd_le` the adjoint of `y` has positive degree.
-  have y_deg : HasDegreeGe d Y.gradeOf 1 (V'.formAdjoint V y) :=
-    hasDegreeGe_formAdjoint_of_gradeOf_lt hd hd_le fun a b h ↦ by rw [hy, of_apply, ite_eq_right h]
+  change homHeisenbergOp (V'.formAdjoint V (Y.upperGradeProj Y' v)) f 0 / _ = _
+  -- By `hd` and `hd_le` the adjoint of `Y.upperGradeProj Y' v` has positive degree.
+  have y_deg : HasDegreeGe d Y.gradeOf 1 (V'.formAdjoint V (Y.upperGradeProj Y' v)) :=
+    hasDegreeGe_formAdjoint_of_gradeOf_lt hd hd_le fun a b h ↦ by
+      rw [upperGradeProj, of_apply, ite_eq_right h]
   -- Expand the value at the origin of the translate of `f`, and compare term by term.
-  rw [← (Y.hasSum_constTerm_out hd (f := homHeisenbergOp (V'.formAdjoint V y) f)).tsum_eq,
+  rw [← (Y.hasSum_constTerm_out hd
+      (f := homHeisenbergOp (V'.formAdjoint V (Y.upperGradeProj Y' v)) f)).tsum_eq,
     ← tsum_div_const]
   refine tsum_congr fun x ↦ ?_
-  have trace_eq : toAdele j * (y * x.out.val).trace - toAdele j * (y * Y.stringMap Y').trace =
-      ((ξ x).map toAdele * v).trace := by
-    rw [← mul_sub, ← trace_sub, ← Matrix.mul_sub, trace_mul_comm]
-    simp [trace, Matrix.mul_apply, ξ, hy, hr, apply_ite, Finset.mul_sum, mul_assoc]
   rw [constTerm_homHeisenbergOp_formAdjoint hd y_deg, mul_div_right_comm, ← coe_div,
     ← AddChar.map_sub_eq_div, trace_eq]
 
@@ -688,6 +704,28 @@ lemma constTerm_mul_of_zeroTerm_eq {n₀ : Type} [Fintype n₀] [DecidableEq n�
   rw [constTerm_eq_theta_zeroTerm D hD, constTerm_eq_theta_zeroTerm D hD, h_move]
   exact h_zero (homHeisenbergOp w' Ψ)
 
+omit [WeilData E] in
+/-- For `γ ∈ Y.ratBessel` and `δ ∈ V'.ratParabolic d`, the element `G.onHom (γ⁻¹, δ⁻¹)` acts on
+the positive-degree frame `D` by a rational matrix over `E`. -/
+private lemma exists_rat_actsOnFrame_onHom_inv {n₀ : Type} [Fintype n₀] [DecidableEq n₀]
+    {t₀ : n₀ → ℤˣ} {U : Space E n₀ t₀} (D : (V.hom V').Splitting U {r // 0 < Y.mapDegree d r})
+    (h_frame : D.k = inclMatrix E val) {γ : G E ε} {δ : G E ε'} (hγ : γ ∈ Y.ratBessel)
+    (hδ : δ ∈ V'.ratParabolic d) :
+    ∃ c : Matrix {r // 0 < Y.mapDegree d r} {r // 0 < Y.mapDegree d r} E,
+      D.ActsOnFrame (G.onHom (γ⁻¹, δ⁻¹)) (c.map toAdele) := by
+  obtain ⟨c, hc⟩ :=
+    ratCoordMatrix_mem_ratMatrices (G.onHom_mem_Gamma _ _ (inv_mem hγ).1 (inv_mem hδ).1)
+  have δ_tri : (V'.ratCoordMatrix δ⁻¹).BlockTriangular (-d ·) := (inv_mem hδ).2
+  have h_block (i l : ι' × ι) (hi : Y.mapDegree d i < 1) (hl : 0 < Y.mapDegree d l) :
+      (V.hom V').ratCoordMatrix (G.onHom (γ⁻¹, δ⁻¹)) i l = 0 := by
+    obtain h_lt | h_lt : d i.1 < d l.1 ∨ Y.gradeOf l.2 < Y.gradeOf i.2 := by lia
+    · simp [δ_tri (show -d l.1 < -d i.1 by lia)]
+    · simp [Y.hasDegreeGe_zero_of_mem_besselGroup hγ.2 l.2 i.2 (by lia)]
+  refine ⟨c.toSquareBlockProp (0 < Y.mapDegree d ·), ?_⟩
+  convert actsOnFrame_submatrix_ratCoordMatrix D h_frame h_block
+  rw [← hc]
+  rfl
+
 /-- Substitution law of the constant term for rational points. Let the weights `d` on `V'` be odd
 under the string reversal of `Y'`, let `γ` be a rational point of the Bessel group of `Y` and `δ`
 one of `V'.ratParabolic d`, that is, `δ` rational and, in rational coordinates, not lowering the
@@ -701,27 +739,14 @@ lemma constTerm_mul_of_mem_ratBessel (hd : ∀ b : ι', d (Y'.stringReversal b) 
         (V'.ratCoordMatrix δ⁻¹ * (w * V.ratCoordMatrix γ)) := by
   obtain ⟨m, s₀, U, D, h_frame⟩ := Y.exists_splitting_k_eq_inclMatrix hd
   refine constTerm_mul_of_zeroTerm_eq D h_frame (fun Ψ ↦ ?_) g h w
-  -- The substitution has a rational matrix `c` that keeps the maps of positive degree, so it is a
+  -- The substitution acts on the positive-degree frame by a rational matrix `c`, giving a
   -- rational change of variable in the mean.
-  obtain ⟨c, hc⟩ :=
-    ratCoordMatrix_mem_ratMatrices (G.onHom_mem_Gamma _ _ (inv_mem hγ).1 (inv_mem hδ).1)
-  have δ_tri : (V'.ratCoordMatrix δ⁻¹).BlockTriangular (-d ·) := (inv_mem hδ).2
-  have h_block (i l : ι' × ι) (hi : Y.mapDegree d i < 1) (hl : 0 < Y.mapDegree d l) :
-      (V.hom V').ratCoordMatrix (G.onHom (γ⁻¹, δ⁻¹)) i l = 0 := by
-    obtain h_lt | h_lt : d i.1 < d l.1 ∨ Y.gradeOf l.2 < Y.gradeOf i.2 := by lia
-    · simp [δ_tri (show -d l.1 < -d i.1 by lia)]
-    · simp [Y.hasDegreeGe_zero_of_mem_besselGroup hγ.2 l.2 i.2 (by lia)]
-  -- `cpos` is the block of `c` on the coordinates of positive degree.
-  let cpos : Matrix {r // 0 < Y.mapDegree d r} {r // 0 < Y.mapDegree d r} (𝔸 E) :=
-    (c.toSquareBlockProp (0 < Y.mapDegree d ·)).map toAdele
-  have h_acts : D.ActsOnFrame (G.onHom (γ⁻¹, δ⁻¹)) cpos := by
-    convert actsOnFrame_submatrix_ratCoordMatrix D h_frame h_block
-    rw [← hc]
-    rfl
-  have h_mean : (quotMean (ratVectors E _) fun v ↦ Ψ (D.kAdelic *ᵥ (cpos *ᵥ v))) =
+  obtain ⟨c, h_acts⟩ := exists_rat_actsOnFrame_onHom_inv D h_frame hγ hδ
+  have h_mean : (quotMean (ratVectors E _) fun v ↦ Ψ (D.kAdelic *ᵥ (c.map toAdele *ᵥ v))) =
       quotMean (ratVectors E _) fun v ↦ Ψ (D.kAdelic *ᵥ v) := by
-    simpa using quotMean_comp _ (toLin' cpos).toAddMonoidHom (D.isContPeriodic_along_k Ψ 0)
-      (map_mulVec_mem_ratVectors _) (mulVec_surjective_iff_isUnit.2 h_acts.isUnit)
+    simpa using quotMean_comp _ (toLin' (c.map toAdele)).toAddMonoidHom
+      (D.isContPeriodic_along_k Ψ 0) (map_mulVec_mem_ratVectors _)
+      (mulVec_surjective_iff_isUnit.2 h_acts.isUnit)
   simpa [D.zeroTerm_apply, ← h_acts, pairWeil_of_mem_Gamma _ _ _ _ hγ.1 hδ.1] using h_mean
 
 omit [Fintype X] [WeilData E] in

@@ -295,6 +295,38 @@ lemma exists_weightMinors_neg_paramAddRho_eq_cexp (hl : l.HasGap h) (g : USign �
     weightMinors_neg_paramAddRho_eq_cexp h_range (h_det k) hr_eq,
     norm_weightMinors_remainder_le h_range hg hZ_le hr_le⟩
 
+/-- The integrand of `l.flenstedJensen 1 y` at `k ∈ maxCompactU ε`. -/
+private noncomputable abbrev flenstedJensenIntegrand (l : HCParam ε) (y : Matrix n n ℂ)
+    (k : maxCompactU ε) : ℂ :=
+  weightMinors l.lowestKType (1 * k) * conj (weightMinors l.lowestKType k) /
+    weightMinors (-paramAddRho l) ((k : Matrix n n ℂ)ᴴ * y * k)
+
+/-- When the denominator `weightMinors (-paramAddRho l) (kᴴ y k)` is `exp (q - θ - r k)` for all
+`k ∈ maxCompactU ε`, the integral of `|weightMinors μ k| ^ 2 exp (-q) (exp (r k) - 1)` equals the
+integral of `flenstedJensenIntegrand l y` divided by `exp θ`, minus `μ.kTypeNormSq * exp (-q)`. -/
+private lemma integral_norm_weightMinors_sq_mul_cexp_sub_one {y : Matrix n n ℂ} {θ : ℂ}
+    {r : maxCompactU ε → ℂ} (hy : y.det ≠ 0)
+    (h_denom : ∀ k : maxCompactU ε,
+      weightMinors (-paramAddRho l) ((k : Matrix n n ℂ)ᴴ * y * k) = cexp (q - θ - r k)) :
+    ∫ k : maxCompactU ε,
+        (‖weightMinors l.lowestKType k‖ ^ 2 * Real.exp (-q) : ℝ) * (cexp (r k) - 1) ∂haarK ε =
+      (∫ k : maxCompactU ε, flenstedJensenIntegrand l y k ∂haarK ε) / cexp θ -
+        l.lowestKType.kTypeNormSq * Real.exp (-q) := by
+  have hF : Integrable (flenstedJensenIntegrand l y) (haarK ε) := integrable_of_compactSpace <| by
+    fun_prop (disch := simp [h_denom, hy, GeneralLinearGroup.det_ne_zero])
+  have h_point (k : maxCompactU ε) :
+      (‖weightMinors l.lowestKType k‖ ^ 2 * Real.exp (-q) : ℝ) * (cexp (r k) - 1) =
+        flenstedJensenIntegrand l y k / cexp θ -
+          (‖weightMinors l.lowestKType k‖ ^ 2 : ℝ) * Real.exp (-q) := by
+    simp only [flenstedJensenIntegrand, h_denom, one_mul, mul_conj', exp_sub, ofReal_mul,
+      ofReal_pow, ofReal_exp, ofReal_neg, Complex.exp_neg]
+    field_simp
+  have h_sq : Integrable (fun k : maxCompactU ε ↦
+      ((‖weightMinors l.lowestKType k‖ ^ 2 : ℝ) * Real.exp (-q) : ℂ)) (haarK ε) :=
+    ((integrable_norm_weightMinors_sq l.lowestKType).ofReal).mul_const _
+  simp only [h_point]
+  rw [integral_sub (hF.div_const _) h_sq, integral_div, integral_mul_const, integral_complex_ofReal]
+
 /-- Let `y` be invertible. Flensted-Jensen's integral `l.flenstedJensen g y` at the identity matrix
 `g = 1` is the mean over `k ∈ K = maxCompactU ε` of `|weightMinors μ k| ^ 2 / weightMinors
 (-paramAddRho l) (kᴴ y k)`, divided by the mean `μ.kTypeNormSq` of `|weightMinors μ k| ^ 2`. Suppose
@@ -308,29 +340,14 @@ lemma flenstedJensen_div_exp_sub {y : Matrix n n ℂ} {θ : ℂ} {r : maxCompact
       (∫ k : maxCompactU ε,
           (‖weightMinors l.lowestKType k‖ ^ 2 * Real.exp (-q) : ℝ) * (cexp (r k) - 1) ∂haarK ε) /
         l.lowestKType.kTypeNormSq := by
-  let F (k : maxCompactU ε) : ℂ :=
-    weightMinors l.lowestKType (1 * k) * conj (weightMinors l.lowestKType k) /
-      weightMinors (-paramAddRho l) ((k : Matrix n n ℂ)ᴴ * y * k)
   have h_def : l.flenstedJensen 1 y =
-      (∫ k : maxCompactU ε, F k ∂haarK ε) / l.lowestKType.kTypeNormSq := rfl
-  have hF : Integrable F (haarK ε) := integrable_of_compactSpace <| by
-    fun_prop (disch := simp [h_denom, hy, GeneralLinearGroup.det_ne_zero])
-  have h_point (k : maxCompactU ε) :
-      (‖weightMinors l.lowestKType k‖ ^ 2 * Real.exp (-q) : ℝ) * (cexp (r k) - 1) =
-        F k / cexp θ - (‖weightMinors l.lowestKType k‖ ^ 2 : ℝ) * Real.exp (-q) := by
-    simp only [F, h_denom, one_mul, mul_conj', exp_sub, ofReal_mul, ofReal_pow, ofReal_exp,
-      ofReal_neg, Complex.exp_neg]
-    field_simp
-  have h_sq : Integrable (fun k : maxCompactU ε ↦
-      ((‖weightMinors l.lowestKType k‖ ^ 2 : ℝ) * Real.exp (-q) : ℂ)) (haarK ε) :=
-    integrable_of_compactSpace (by fun_prop (disch := simp [GeneralLinearGroup.det_ne_zero]))
+      (∫ k : maxCompactU ε, flenstedJensenIntegrand l y k ∂haarK ε) /
+        l.lowestKType.kTypeNormSq := rfl
   have h_int : ∫ k : maxCompactU ε,
       (‖weightMinors l.lowestKType k‖ ^ 2 * Real.exp (-q) : ℝ) * (cexp (r k) - 1) ∂haarK ε =
-        (∫ k : maxCompactU ε, F k ∂haarK ε) / cexp θ -
-          l.lowestKType.kTypeNormSq * Real.exp (-q) := by
-    simp only [h_point]
-    rw [integral_sub (hF.div_const _) h_sq, integral_div, integral_mul_const,
-      integral_complex_ofReal]
+        (∫ k : maxCompactU ε, flenstedJensenIntegrand l y k ∂haarK ε) / cexp θ -
+          l.lowestKType.kTypeNormSq * Real.exp (-q) :=
+    integral_norm_weightMinors_sq_mul_cexp_sub_one hy h_denom
   rw [h_int, h_def, sub_div,
     mul_div_cancel_left₀ _ (ofReal_ne_zero.2 (kTypeNormSq_pos l.lowestKType).ne'), div_right_comm]
 
@@ -383,7 +400,7 @@ private lemma norm_integral_weightMinors_div_kTypeNormSq_le [Nonempty n] (hl : l
   -- Integrate this bound, and use the lower bound for `l.lowestKType.kTypeNormSq`.
   have h_sq : Integrable (fun k : maxCompactU ε ↦
       Real.exp (-q) / 10 * ‖weightMinors l.lowestKType k‖ ^ 2) (haarK ε) :=
-    integrable_of_compactSpace (by fun_prop (disch := simp [GeneralLinearGroup.det_ne_zero]))
+    (integrable_norm_weightMinors_sq l.lowestKType).const_mul _
   have h_pos : 0 < l.lowestKType.kTypeNormSq := kTypeNormSq_pos l.lowestKType
   rw [norm_div, Complex.norm_of_nonneg h_pos.le, div_le_iff₀ h_pos]
   calc _ ≤ ∫ k : maxCompactU ε, Real.exp (-q) / 10 * ‖weightMinors l.lowestKType k‖ ^ 2 +

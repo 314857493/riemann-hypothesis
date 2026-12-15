@@ -452,6 +452,30 @@ variable {N} {z : H (relFreeAbOfHom φ) (moduleCoeff (perfectAlmostCoeff N ⋙ t
 
 /-! ### Reduction to valuation rings -/
 
+/-- For a preordered family of perfect `S`-algebras, the submonoid of families in the product that
+are eventually `1`. -/
+private def eventuallyOneSubmonoid {ι : Type} [Preorder ι] (B : ι → PerfectAlg p S) :
+    Submonoid (∀ t, (B t).obj) where
+  carrier := {y | ∀ᶠ t in atTop, y t = 1}
+  mul_mem' hx hy := hx.mp (hy.mono (by simp +contextual))
+  one_mem' := by simp
+
+/-- The localization of a product of perfect `S`-algebras at `eventuallyOneSubmonoid` is perfect,
+as the `p`-th root of an eventually-one family is again eventually one. -/
+private lemma perfectRing_localization_eventuallyOne {ι : Type} [Preorder ι]
+    (B : ι → PerfectAlg p S) :
+    PerfectRing (Localization (eventuallyOneSubmonoid B)) p := by
+  have h_frob : Bijective fun y : ∀ t, (B t).obj ↦ y ^ p :=
+    Bijective.piMap fun t ↦ (B t).property.bijective_frobenius
+  have h_reduced : IsReduced (∀ t, (B t).obj) := isReduced_of_perfectRing ⟨h_frob⟩
+  refine perfectRing_of_pow_surjective natCast_eq_zero_of_algebra_oFlat fun x ↦ x.ind ?_
+  rintro ⟨y, s, hs⟩
+  obtain ⟨y, rfl⟩ : ∃ r : ∀ t, (B t).obj, r ^ p = y := h_frob.surjective y
+  obtain ⟨s, rfl⟩ : ∃ r : ∀ t, (B t).obj, r ^ p = s := h_frob.surjective s
+  have hs_mem : s ∈ eventuallyOneSubmonoid B :=
+    hs.mono fun t ↦ (powMulEquiv (B t).obj p).map_eq_one_iff.mp
+  exact ⟨.mk y ⟨s, hs_mem⟩, mk_pow ..⟩
+
 /-- Let z be a class in H^n(Q, D ↦ a ⊗_S D ⊗ N ⊗ 𝔪), Q = `New.Variety.relFreeAbOfHom φ`, and c a
 non-empty chain of relations on a, each t in c of the form f, g ↦ ψ_t(f) ∣ ψ_t(g) for a map
 ψ_t: a → B_t of perfect S-algebras whose push-forward keeps z nonzero. Then some map χ: a → L of
@@ -464,24 +488,10 @@ private lemma exists_tensorPush_ne_zero_of_isChain {c : Set (a.obj → a.obj →
       tensorPush χ.toLinearMap z ≠ 0 ∧ ∀ s ∈ c, s ≤ fun f g : a.obj ↦ χ f ∣ χ g := by
   classical
   -- `L` is the localisation of `∏ B t` at the families that are eventually one.
-  let M : Submonoid (∀ t, (B t).obj) :=
-    { carrier := {y | ∀ᶠ t in atTop, y t = 1}
-      mul_mem' hx hy := hx.mp (hy.mono (by simp +contextual))
-      one_mem' := by simp }
-  have h_frob : Bijective fun y : ∀ t, (B t).obj ↦ y ^ p :=
-    Bijective.piMap fun t ↦ (B t).property.bijective_frobenius
-  -- It is perfect, as the `p`-th root of an element of `M` is again eventually one.
-  have h_perf : PerfectRing (Localization M) p := by
-    have h_reduced : IsReduced (∀ t, (B t).obj) := isReduced_of_perfectRing ⟨h_frob⟩
-    refine perfectRing_of_pow_surjective natCast_eq_zero_of_algebra_oFlat fun x ↦ x.ind ?_
-    rintro ⟨y, s, hs⟩
-    obtain ⟨y, rfl⟩ : ∃ r : ∀ t, (B t).obj, r ^ p = y := h_frob.surjective y
-    obtain ⟨s, rfl⟩ : ∃ r : ∀ t, (B t).obj, r ^ p = s := h_frob.surjective s
-    have hs_mem : s ∈ M := hs.mono fun t ↦ (powMulEquiv (B t).obj p).map_eq_one_iff.mp
-    exact ⟨.mk y ⟨s, hs_mem⟩, mk_pow ..⟩
+  let M := eventuallyOneSubmonoid B
   let Ψ : a.obj →ₐ[S] ∀ t, (B t).obj := .pi ψ
-  refine ⟨⟨.of S (Localization M), h_perf⟩, (algHom S _ (Localization M)).comp Ψ,
-    fun h_zero ↦ ?_, fun s hs f g hfg ↦ ?_⟩
+  refine ⟨⟨.of S (Localization M), perfectRing_localization_eventuallyOne B⟩,
+    (algHom S _ (Localization M)).comp Ψ, fun h_zero ↦ ?_, fun s hs f g hfg ↦ ?_⟩
   · -- If `z` died, then by flat base change some `s ∈ M` would kill its image over the product;
     -- project to a factor where `s t = 1`.
     have h1 := one_tmul_eq_zero_of_tensorPush (Φ := perfectAlmostCoeff N)
@@ -554,25 +564,25 @@ private lemma isPrime_ker_of_dvd_total {S₀ R B : Type*} [CommRing S₀] [CommR
   exact (h_total x y).elim (fun h ↦ .inr (eq_zero_of_dvd h h_mul))
     (fun h ↦ .inl (eq_zero_of_dvd h ((mul_comm _ _).trans h_mul)))
 
-/-- For a map `f : R →ₐ[S₀] A` of perfect `S₀`-algebras with `(p : A) = 0`, the saturation of the
-image of `f` by its nonzerodivisors in `A` is again a perfect ring. -/
+omit [ThePrime p] in
+/-- The saturation of the image of a map between perfect rings by the nonzerodivisors in the
+image is perfect. -/
 private lemma perfectRing_saturation_range {S₀ R A : Type} [CommRing S₀] [CommRing R] [CommRing A]
     [Algebra S₀ R] [Algebra S₀ A] [hR : PerfectRing R p] [hA : PerfectRing A p]
-    (hA_char : (p : A) = 0) (f : R →ₐ[S₀] A) :
+    (f : R →ₐ[S₀] A) :
     PerfectRing (f.range.saturation (f.range.toSubmonoid ⊓ nonZeroDivisors A) inf_le_left) p := by
-  have : IsReduced A := isReduced_of_perfectRing hA
-  have : IsReduced (f.range.saturation (f.range.toSubmonoid ⊓ nonZeroDivisors A) inf_le_left) :=
-    ⟨fun ⟨x, _⟩ ⟨n, hn⟩ ↦ Subtype.ext (IsReduced.eq_zero x ⟨n, congrArg Subtype.val hn⟩)⟩
-  have hV_char :
-      (p : f.range.saturation (f.range.toSubmonoid ⊓ nonZeroDivisors A) inf_le_left) = 0 :=
-    Subtype.ext hA_char
-  refine perfectRing_of_pow_surjective hV_char fun ⟨y, hy⟩ ↦ ?_
+  have h_inj : Function.Injective
+      (fun x : f.range.saturation (f.range.toSubmonoid ⊓ nonZeroDivisors A) inf_le_left ↦ x ^ p) :=
+    fun x y h ↦ Subtype.ext (hA.bijective_frobenius.injective (congrArg Subtype.val h))
+  refine ⟨⟨h_inj, fun ⟨y, hy⟩ ↦ ?_⟩⟩
   obtain ⟨y, rfl⟩ := hA.bijective_frobenius.surjective y
+  obtain rfl | hp := Nat.eq_zero_or_pos p
+  · exact ⟨1, Subtype.ext (by simp)⟩
   obtain ⟨v, ⟨hv_range, hv_nzd⟩, hvy⟩ := hy
   obtain ⟨x, hx : f x = v ^ (p - 1) * (v * y ^ p)⟩ := mul_mem (pow_mem hv_range (p - 1)) hvy
   obtain ⟨x, rfl⟩ : ∃ r : R, r ^ p = x := hR.bijective_frobenius.surjective x
   have h_pow : f x ^ p = (v * y) ^ p := by
-    rw [← map_pow, hx, ← mul_assoc, pow_sub_one_mul out, mul_pow]
+    rw [← map_pow, hx, ← mul_assoc, pow_sub_one_mul hp.ne', mul_pow]
   exact ⟨⟨y, v, ⟨hv_range, hv_nzd⟩, x, hA.bijective_frobenius.injective h_pow⟩, rfl⟩
 
 /-- Let `f : R →ₐ[S₀] A` map into an integral domain `A`, and let `y`, `z` lie in the saturation of
@@ -640,9 +650,8 @@ lemma exists_perfect_valuationRing_factor {ψ : a.obj →ₐ[S] d.obj} {k : d.ob
   let f : a.obj →ₐ[S] d.obj ⧸ RingHom.ker k := (mkₐ S (RingHom.ker k)).comp ψ
   let V : Subalgebra S (d.obj ⧸ RingHom.ker k) :=
     f.range.saturation (f.range.toSubmonoid ⊓ nonZeroDivisors _) inf_le_left
-  have : PerfectRing a.obj p := a.property
   have hV_perf : PerfectRing V p :=
-    perfectRing_saturation_range natCast_eq_zero_of_algebra_oFlat f
+    perfectRing_saturation_range f
   have hV_val : ValuationRing V := valuationRing_saturation_range f fun x y ↦
     (hψ_total x y).imp (map_dvd (mkₐ S (RingHom.ker k))) (map_dvd (mkₐ S (RingHom.ker k)))
   -- `α` is `f` with values in `V`, and `β` is `k` on `V`; `k ∘ ψ = β ∘ α` by definition.
@@ -821,6 +830,40 @@ lemma exists_tensorPush_ne_zero_and_dvd_total [PerfectRing S p]
     simp [h₁_zero, h₂_zero, -comp_toLinearMap]
   exact h_chart.imp (fun h ↦ h_max i₂ h h₂) fun h ↦ h_max i₁ h h₁
 
+/-- Restrict scalars along `OFlat → b` on perfect algebras. -/
+private def restrictPerfectAlg (b : PerfectAlg p OFlat) :
+    PerfectAlg p b.obj ⥤ PerfectAlg p OFlat :=
+  lift _ (ι _ ⋙ restrictAlg ..) fun A ↦ A.property
+
+/-- The identity of `A`, viewed as a map from `A` to the restriction of scalars of
+`perfectAlgAlong w`. -/
+private def toRestrictPerfectAlg {b A : PerfectAlg p OFlat} (w : b ⟶ A) :
+    A ⟶ (restrictPerfectAlg b).obj (perfectAlgAlong w) :=
+  ⟨ofHom ⟨.id _, fun s ↦ (w.hom.hom.commutes s).symm⟩⟩
+
+/-- Restriction of scalars `restrictPerfectAlg b` has universal points for `reprBy b` and the
+almost-coefficient functor `almostCoeff N`: over a point `w : b ⟶ A`, the universal point is `A`
+with the `b`-algebra structure `w`. -/
+private lemma hasUniversalPoints_restrictPerfectAlg (b : PerfectAlg p OFlat) :
+    HasUniversalPoints (F := ι _ ⋙ moduleCoeff (almostCoeff N))
+      ⟨restrictPerfectAlg b, tensorWith.mk b.obj (1 : b.obj) (perfectAlmostCoeff N)⟩
+      (pointMap (Y := restrictPerfectAlg b ⋙ reprBy b) ⟨toRestrictPerfectAlg (𝟙 b)⟩) := by
+  intro A w
+  refine ⟨perfectAlgAlong w.down, ⟨⟨structureMap⟩⟩, toRestrictPerfectAlg w.down, rfl,
+    fun B x f hf ↦ ?_, ?_⟩
+  · -- `f` is a map of `b`-algebras, and the only one over `f`
+    have hf_comm (s : b.obj) : f.hom.hom (w.down.hom.hom s) = algebraMap b.obj B.obj s :=
+      (congrArg (fun v ↦ v.down.hom.hom s) hf).symm.trans (x.down.hom.hom.commutes s)
+    refine ⟨⟨ofHom ⟨f.hom.hom.toRingHom, hf_comm⟩⟩, ⟨?_, rfl⟩, ?_⟩
+    · -- two maps of `b`-algebras out of `b` agree
+      refine ULift.down_injective (ObjectProperty.hom_ext _ ?_)
+      ext
+    · rintro g' ⟨-, rfl⟩
+      rfl
+  · -- `x ↦ 1 ⊗ x` is bijective onto `b ⊗[b] –`
+    let e_lid := TensorProduct.lid b.obj (perfectAlmostCoeff N (perfectAlgAlong w.down))
+    exact map_bijective.mpr (e_lid.symm.bijective.comp (map_bijective bijective_id bijective_id))
+
 /-- Let y: b → b' be a map of perfect O^♭-algebras, regarded also as a map of perfect b-algebras (b'
 a b-algebra through y; `structureMap` is the map from b, seen as a b-algebra over itself, to b').
 Suppose that for every n and every perfect b-algebra E the relative cohomology H^n(ℤ[h_b]/ℤ[im
@@ -833,37 +876,14 @@ private lemma isCover_reprMap_of_forall_subsingleton {b b' : PerfectAlg p OFlat}
           (moduleCoeff (perfectAlmostCoeff N ⋙ tensorWith b.obj E.obj)) n)) :
     IsCover (ι _ ⋙ moduleCoeff (almostCoeff N)) (reprMap y) := by
   -- Universal points carry the statement from `OFlat`-algebras to `b`-algebras, where it is the
-  -- vanishing of the relative cohomology for `E = b`. `R` restricts scalars from `b` to `OFlat`,
-  -- and `u w` is the identity of `A`, seen as a `b`-algebra through `w`.
-  let R : PerfectAlg p b.obj ⥤ PerfectAlg p OFlat := lift _ (ι _ ⋙ restrictAlg ..) fun A ↦
-      A.property
-  let u {A : PerfectAlg p OFlat} (w : b ⟶ A) : A ⟶ R.obj (perfectAlgAlong w) :=
-    ⟨ofHom ⟨.id _, fun s ↦ (w.hom.hom.commutes s).symm⟩⟩
-  -- Over a point `w : b ⟶ A` the universal point is `A` with the `b`-algebra structure `w`.
-  have h_univ : HasUniversalPoints (F := ι _ ⋙ moduleCoeff (almostCoeff N))
-      ⟨R, tensorWith.mk b.obj (1 : b.obj) (perfectAlmostCoeff N)⟩
-      (pointMap (Y := R ⋙ reprBy b) ⟨u (𝟙 b)⟩) := by
-    intro A w
-    refine ⟨perfectAlgAlong w.down, ⟨⟨structureMap⟩⟩, u w.down, rfl, fun B x f hf ↦ ?_, ?_⟩
-    · -- `f` is a map of `b`-algebras, and the only one over `f`
-      have hf_comm (s : b.obj) : f.hom.hom (w.down.hom.hom s) = algebraMap b.obj B.obj s :=
-        (congrArg (fun v ↦ v.down.hom.hom s) hf).symm.trans (x.down.hom.hom.commutes s)
-      refine ⟨⟨ofHom ⟨f.hom.hom.toRingHom, hf_comm⟩⟩, ⟨?_, rfl⟩, ?_⟩
-      · -- two maps of `b`-algebras out of `b` agree
-        refine ULift.down_injective (ObjectProperty.hom_ext _ ?_)
-        ext
-      · rintro g' ⟨-, rfl⟩
-        rfl
-    · -- `x ↦ 1 ⊗ x` is bijective onto `b ⊗[b] –`
-      let e_lid := TensorProduct.lid b.obj (perfectAlmostCoeff N (perfectAlgAlong w.down))
-      exact map_bijective.mpr (e_lid.symm.bijective.comp (map_bijective bijective_id bijective_id))
-  refine (h_univ.isCohomEquiv_incl_iff _ ?_).mpr
+  -- vanishing of the relative cohomology for `E = b`.
+  refine ((hasUniversalPoints_restrictPerfectAlg (N := N) b).isCohomEquiv_incl_iff _ ?_).mpr
     ((relFreeAb.isCohomEquiv_iff_subsingleton_rel _).mpr fun n ↦ h_van n (perfectAlgAlong (𝟙 b)))
   -- a point of a `b`-algebra factors through `⟨structureMap⟩` if and only if it factors through `y`
   ext B g
   constructor
   · rintro ⟨w, rfl⟩
-    exact ⟨⟨u y ≫ R.map w.down⟩, rfl⟩
+    exact ⟨⟨toRestrictPerfectAlg y ≫ (restrictPerfectAlg b).map w.down⟩, rfl⟩
   · -- `w` is a map of `b`-algebras, by `hw`
     rintro ⟨w, hw⟩
     have hw_comm (s : b.obj) : w.down.hom.hom (y.hom.hom s) = algebraMap b.obj B.obj s :=

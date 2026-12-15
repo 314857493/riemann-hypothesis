@@ -4,6 +4,7 @@ public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basic
 import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.RingTheory.SimpleRing.Principal
+import TauCeti.Algebra.Group.Pi.Lemmas
 public import Lib.Cohomology.Hodge.CupProduct
 public import Lib.General.Geometry.EtaleCharts
 
@@ -54,13 +55,6 @@ variable {T T' M M' : Type} [CommRing T] [CommRing T'] [AddCommGroup M] [AddComm
   [Module T M] [Module T' M'] {a : T →+* T'} (m : M →ₛₗ[a] M')
 
 /-! ### Semilinear maps on exterior algebras -/
-
-/-- A ring homomorphism out of an exterior algebra is determined by its values on scalars
-and on the degree-one generators. -/
-lemma exteriorRingHom_ext {S : Type*} [Semiring S] {f g : ExteriorAlgebra T M →+* S}
-    (h_scalar : ∀ r, f (algebraMap T _ r) = g (algebraMap T _ r))
-    (h_generator : ∀ v, f (ι T v) = g (ι T v)) : f = g :=
-  ExteriorAlgebra.ringHom_ext h_scalar h_generator
 
 /-- For a ring map a: T → T' and an a-semilinear map m: M → M', the ring homomorphism ⋀_T M →
 ⋀_{T'} M' extending a and m. -/
@@ -230,8 +224,7 @@ standard basis vector of A^ι to the corresponding one of B^ι. -/
 private lemma HodgeTest.withIndex_map_snd_single (i : ι) :
     ((withIndex ι).map f).2 (single i 1) = single i 1 := by
   change f ∘ single i 1 = single i 1
-  exact (Pi.single_op (fun _ ↦ f) (fun _ ↦ map_zero f.hom) i 1).symm.trans
-    (congrArg (single i) (map_one f.hom))
+  rw [TauCeti.map_comp_single f.hom, map_one]
 
 /-- Let f : A → B be a map of k-algebras and x a form in ⋀_A A^ι. Under the map ⋀_A A^ι → ⋀_B B^ι
 induced by f, the coordinate at a set s of indices in the basis of wedge products of standard basis
@@ -418,6 +411,32 @@ lemma leftInverse_fst_univPoint : LeftInverse fst a.univPoint :=
   -- The projection `baseProj` takes the first part, and after u it is the identity.
   fun r ↦ ConcreteCategory.congr_hom a.univPoint_comp_baseProj r
 
+/-- The morphism of pairs `(R, R^d) → c` induced by a `k`-algebra map `s : R → A ⊕ M`, taking
+`s ≫ c.baseProj` on the base ring and the `M`-parts of `s (x_i)` on the basis vectors. -/
+private abbrev univPointInv (c : HodgeTest k) (s : a.coordRing ⟶ sqZeroExt.obj c) :
+    (⟨a.coordRing, Fin d⟩ : HodgeTest k) ⟶ c :=
+  ⟨s ≫ c.baseProj, semilinearOfBasis _ fun i ↦ (s (a.coordinate i)).snd⟩
+
+/-- Pulling back `sqZeroExt.map f` along `a.univPoint` and projecting to the base recovers `f.1`. -/
+private lemma univPoint_comp_sqZeroExt_map_baseProj (c : HodgeTest k)
+    (f : (⟨a.coordRing, Fin d⟩ : HodgeTest k) ⟶ c) :
+    (a.univPoint ≫ sqZeroExt.map f) ≫ c.baseProj = f.1 := by
+  rw [Category.assoc]
+  change a.univPoint ≫ (baseProj ⟨a.coordRing, Fin d⟩ ≫ f.1) = f.1
+  simp only [reassoc_of% a.univPoint_comp_baseProj]
+
+/-- Precomposing `sqZeroExt.map (a.univPointInv c s)` with `a.univPoint` recovers `s`. -/
+private lemma univPoint_comp_sqZeroExt_map_univPointInv (c : HodgeTest k)
+    (s : a.coordRing ⟶ sqZeroExt.obj c) :
+    a.univPoint ≫ sqZeroExt.map (a.univPointInv c s) = s := by
+  -- Both sides lift s followed by the projection, and u sends x_i to (x_i, e_i).
+  refine a.lift_unique (π := c.baseProj) fst_surjective_and_kerIdeal_sq_eq_bot
+    (a.univPoint_comp_sqZeroExt_map_baseProj c (a.univPointInv c s)) fun i ↦ ?_
+  calc (a.univPoint ≫ sqZeroExt.map (a.univPointInv c s)) (a.coordinate i)
+      = sqZeroExt.map (a.univPointInv c s) (a.coordinate i, single i 1) :=
+        congrArg (sqZeroExt.map (a.univPointInv c s)) (a.univPoint_coordinate i)
+    _ = s (a.coordinate i) := TrivSqZeroExt.ext rfl (semilinearOfBasis_single _ _ i)
+
 /-- Through the universal point u of a chart with ring R and d coordinates, the pair (R, R^d)
 represents c = (A, M) ↦ (k-algebra maps R → A ⊕ M): at each pair c, `pointMap`, which sends a
 morphism of pairs f : (R, R^d) → c to u followed by `sqZeroExt.map f`, is a bijection. -/
@@ -425,32 +444,22 @@ lemma bijective_pointMap_univPoint (c : HodgeTest k) :
     Bijective (pointMap (Y := HodgeTest.sqZeroExt ⋙ reprBy a.coordRing) ⟨a.univPoint⟩ c) := by
   -- A map s : R → A ⊕ M is determined by its first part and by the M-parts of the s (x_i), since
   -- étale maps lift uniquely along A ⊕ M → A. These data are a morphism of pairs (R, R^d) → c.
-  let inv (s : a.coordRing ⟶ sqZeroExt.obj c) : (⟨a.coordRing, Fin d⟩ : HodgeTest k) ⟶ c :=
-    ⟨s ≫ c.baseProj, semilinearOfBasis _ fun i ↦ (s (a.coordinate i)).snd⟩
   -- The algebra map of f is recovered: naturality of the projection, then u followed by the
   -- projection is the identity.
-  have h_base (f : ⟨a.coordRing, Fin d⟩ ⟶ c) :
-    (a.univPoint ≫ sqZeroExt.map f) ≫ c.baseProj = f.1 := by
-    rw [Category.assoc]
-    change a.univPoint ≫ (baseProj ⟨a.coordRing, Fin d⟩ ≫ f.1) = f.1
-    simp only [reassoc_of% a.univPoint_comp_baseProj]
-  have h_left (f : ⟨a.coordRing, Fin d⟩ ⟶ c) : inv (a.univPoint ≫ sqZeroExt.map f) = f := by
-    refine hom_ext (h_base f) fun i ↦ ?_
+  have h_left (f : ⟨a.coordRing, Fin d⟩ ⟶ c) :
+      a.univPointInv c (a.univPoint ≫ sqZeroExt.map f) = f := by
+    refine hom_ext (a.univPoint_comp_sqZeroExt_map_baseProj c f) fun i ↦ ?_
     -- The basis vector e_i is the M-part of the image of x_i.
-    simp only [inv, semilinearOfBasis_single]
+    simp only [univPointInv, semilinearOfBasis_single]
     change f.2 (a.univPoint (a.coordinate i)).snd = f.2 (single i 1)
     rw [univPoint_coordinate]
     rfl
-  have h_right (s : a.coordRing ⟶ sqZeroExt.obj c) : a.univPoint ≫ sqZeroExt.map (inv s) = s := by
-    -- Both sides lift s followed by the projection, and u sends x_i to (x_i, e_i).
-    refine a.lift_unique (π := c.baseProj) fst_surjective_and_kerIdeal_sq_eq_bot (h_base (inv s))
-      fun i ↦ ?_
-    calc (a.univPoint ≫ sqZeroExt.map (inv s)) (a.coordinate i)
-        = sqZeroExt.map (inv s) (a.coordinate i, single i 1) :=
-          congrArg (sqZeroExt.map (inv s)) (a.univPoint_coordinate i)
-      _ = s (a.coordinate i) := TrivSqZeroExt.ext rfl (semilinearOfBasis_single _ _ i)
+  -- Both sides lift s followed by the projection, and u sends x_i to (x_i, e_i).
+  have h_right (s : a.coordRing ⟶ sqZeroExt.obj c) :
+      a.univPoint ≫ sqZeroExt.map (a.univPointInv c s) = s :=
+    a.univPoint_comp_sqZeroExt_map_univPointInv c s
   -- `pointMap` sends f to u followed by `sqZeroExt.map f`.
-  exact bijective_iff_has_inverse.2 ⟨fun s ↦ ⟨inv s.down⟩,
+  exact bijective_iff_has_inverse.2 ⟨fun s ↦ ⟨a.univPointInv c s.down⟩,
     fun f ↦ ULift.down_injective (h_left f.down), fun s ↦ ULift.down_injective (h_right s.down)⟩
 
 /-- A chart with ring R and d coordinates has a section u of `fst : R ⊕ R^d → R` through which

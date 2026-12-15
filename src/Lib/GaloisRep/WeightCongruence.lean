@@ -267,7 +267,7 @@ private abbrev shiftedRapidWeight {Φ : Type} (N : ℕ) (d : Φ → ℕ) (τ : �
   (N + 1) ^ (4 * (N - h)) + if h = 1 then d τ else 0
 
 /-- Evaluate a polynomial `F` along the continuous matrix family `z` at `triangularEvalPoint v`. -/
-private def nablaEvalMap {N : ℕ} {Φ : Type} [Fintype Φ] (z : C(X, Φ → GL (Fin N) k))
+private def nablaEvalMap {N : ℕ} {Φ : Type} (z : C(X, Φ → GL (Fin N) k))
     (v : Fin N → k) (F : MatrixPoly (Σ _ : Φ, Fin N) k) : C(X, k) :=
   ⟨fun γ ↦ (rowSubst (fun τ ↦ (z γ τ).val) F).eval (triangularEvalPoint v), by
     simp only [rowSubst, map_aeval, algebraMap_eq, map_sum, smul_eval, eval_X, coe_eval₂Hom,
@@ -433,9 +433,7 @@ lemma inducesPlacePair_mk (σ : E →+* ℂ) (h : inducedPrime σ = w) :
   · -- `ιℓ ∘ Φ ∘ conj` is `ιℓ ∘ star Φ`, and `star Φ = σ` induces `w`
     right
     show placeOfEmb (weightEmbedding ιℓ.toRingHom (InfinitePlace.mk σ)) = w
-    -- `isConj_complexConj` is stated with `complexConj E`, which is `starRingEnd E` by unfolding
-    rw [weightEmbedding, comp_assoc, show starRingEnd E = (complexConj E : E →+* E) from rfl,
-      ← isConj_complexConj]
+    rw [← comp_star_Φ_eq_weightEmbedding]
     exact (congrArg inducedPrime hσ).trans h
 
 /-- An element supported at `w` and its conjugate has component `1` over `τ`, unless `w` lies above
@@ -554,32 +552,33 @@ attribute [local fun_prop] Continuous.if_const
 /-- A linear map that is bounded for the uniform norms and sends `S` into the span of `D` sends
 uniform limits from the span of `S` to uniform limits from the span of `D`. -/
 lemma map_mem_uniformClosure_of_bound {X Y k : Type} [NormedField k] {S : Set (X → k)}
-    {D : Set (Y → k)} (L : (X → k) →ₗ[k] Y → k) {C : ℝ} (hC : 0 < C)
+    {D : Set (Y → k)} (L : (X → k) →ₗ[k] Y → k) {C : ℝ}
     (h_bound : ∀ (φ : X → k) (δ : ℝ), 0 < δ → (∀ x : X, ‖φ x‖ ≤ δ) → ∀ y : Y, ‖L φ y‖ ≤ C * δ)
     (hS : ∀ φ ∈ S, L φ ∈ span k D) {φ : X → k} (hφ : φ ∈ uniformClosure S) :
     L φ ∈ uniformClosure D := by
   refine mem_uniformClosure.mpr fun ε hε ↦ ?_
-  obtain ⟨ψ, hψ, h_near⟩ : ∃ g ∈ span k S, ∀ x : X, ‖φ x - g x‖ ≤ ε / C :=
-    mem_uniformClosure.mp hφ (ε / C) (div_pos hε hC)
+  obtain ⟨δ, hδ, h_small⟩ := exists_pos_mul_lt hε C
+  obtain ⟨ψ, hψ, h_near⟩ : ∃ g ∈ span k S, ∀ x : X, ‖φ x - g x‖ ≤ δ :=
+    mem_uniformClosure.mp hφ δ hδ
   refine ⟨L ψ, (map_span_le ..).mpr hS ⟨ψ, hψ, rfl⟩, fun y ↦ ?_⟩
   calc ‖L φ y - L ψ y‖ = ‖L (φ - ψ) y‖ := by simp
-    _ ≤ C * (ε / C) := h_bound _ _ (div_pos hε hC) h_near y
-    _ = ε := by field
+    _ ≤ C * δ := h_bound _ _ hδ h_near y
+    _ ≤ ε := h_small.le
 
 open scoped Classical in
-omit [PadicIso l] in
-/-- Splitting the places into `T` and its complement writes `weylRep` as a Kronecker product, up to
-a reindexing `σ` of rows and columns; `p` is the pair of the restrictions of the weight `μ` to `T`
-and to its complement, and the exponents `η` are split in the same way. -/
-lemma exists_weylRep_eq_submatrix_kronecker (T : Set (InfinitePlace E))
-    (μ : InfinitePlace E → ℕ → ℕ) {p : ({ x // x ∈ T } → ℕ → ℕ) × ({ x // x ∉ T } → ℕ → ℕ)}
-    (hp : Equiv.piEquivPiSubtypeProd (fun τ : InfinitePlace E ↦ τ ∈ T) _ μ = p) :
+/-- Splitting a finite index type into `T` and its complement writes `weylRep` as a Kronecker
+product up to a reindexing `σ` of rows and columns. The pair `p` consists of the restrictions of
+`μ` to the two parts, and the exponents `η` are split in the same way. -/
+lemma exists_weylRep_eq_submatrix_kronecker {Φ R : Type} [Fintype Φ] [DecidableEq Φ]
+    [CommRing R] (T : Set Φ)
+    (μ : Φ → ℕ → ℕ) {p : ({ x // x ∈ T } → ℕ → ℕ) × ({ x // x ∉ T } → ℕ → ℕ)}
+    (hp : Equiv.piEquivPiSubtypeProd (fun τ : Φ ↦ τ ∈ T) _ μ = p) :
     ∃ σ : WeylIndex (Fin N) μ ≃ WeylIndex (Fin N) p.1 × WeylIndex (Fin N) p.2,
-      ∀ (η : InfinitePlace E → ℤ) (x : InfinitePlace E → GL (Fin N) (PadicAlgCl l)),
+      ∀ (η : Φ → ℤ) (x : Φ → GL (Fin N) R),
       weylRep μ η x =
-        (weylRep p.1 (Equiv.piEquivPiSubtypeProd (fun τ : InfinitePlace E ↦ τ ∈ T) _ η).1
+        (weylRep p.1 (Equiv.piEquivPiSubtypeProd (fun τ : Φ ↦ τ ∈ T) _ η).1
           (fun τ : { x // x ∈ T } ↦ x τ) ⊗ₖ
-          weylRep p.2 (Equiv.piEquivPiSubtypeProd (fun τ : InfinitePlace E ↦ τ ∈ T) _ η).2
+          weylRep p.2 (Equiv.piEquivPiSubtypeProd (fun τ : Φ ↦ τ ∈ T) _ η).2
             (fun τ : { x // x ∉ T } ↦ x τ)).submatrix
             σ σ := by
   subst hp
@@ -612,8 +611,6 @@ private lemma padicComponents_apply_mem_iSup_adjoin (T : Set (InfinitePlace E)) 
 
 section Transporter
 
-open scoped Classical
-
 variable {K : Subgroup (Gf E (Fin N))}
 
 /-- The `l`-adic twist matrix at `c * k` carrying the character `θ k` and the `weylRep` action off
@@ -623,6 +620,7 @@ private def offPlaceTwist (θ : K →* ℂ) (T : Set (InfinitePlace E))
     Matrix (WeylIndex (Fin N) κ.1) (WeylIndex (Fin N) κ.1) (PadicAlgCl l) :=
   ιℓ (θ k) • weylRep κ.1 κ.2 (Tᶜ.mulIndicator (padicComponents (c * (k : Gf E (Fin N)))⁻¹))
 
+open scoped Classical in
 /-- The linear operator sending a function `φ : K → PadicAlgCl l` to the transporter sum
 `(g, i) ↦ ∑` over `γ` in `transporter K (stdSpace E (Fin N)).embFin c g` of
 `offPlaceTwist κ θ T c (c⁻¹ * γ * g) i y * φ (c⁻¹ * γ * g)`. -/
@@ -634,6 +632,7 @@ private def transporterLinearMap [IsLevel K] (θ : K →* ℂ)
       ⟨_, mem_transporter.1 γ.property⟩
     dotProductEquiv _ _ (fun γ ↦ offPlaceTwist κ θ T c (q γ) x.2 y) ∘ₗ .funLeft _ _ q
 
+open scoped Classical in
 /-- `padicModel κ κ 1 f.val` equals a sum over double cosets `StdClasses K` and coordinates `y` of
 `transporterLinearMap` applied to the `T`-component twist of `f`. -/
 private lemma padicModel_eq_sum_transporterLinearMap [IsLevel K]
@@ -665,6 +664,7 @@ private lemma padicModel_eq_sum_transporterLinearMap [IsLevel K]
     h_term, -mem_classAut, -MonoidHom.coe_range, funext_iff, HasFiniteType.finite_aut,
     DoubleCoset.out_eq', Nat.card_pos.ne']
 
+open scoped Classical in
 /-- The image under `transporterLinearMap κ θ T c y` of a matrix coefficient of weight `(a, b)` on
 `T` is `padicModel κ ν M φ` for a weight `ν` equal to `(a, b)` on `T` and `κ` off `T`, an
 intertwining matrix `M`, and a delta form `φ` of level `K` and character `θ`. -/
@@ -682,9 +682,9 @@ private lemma exists_padicModel_eq_transporterLinearMap_weylRep_coeff
         β ⬝ᵥ weylRep a b (fun τ : T ↦ padicComponents (c * k.val)⁻¹ τ) *ᵥ ξ := by
   let e {α} := Equiv.piEquivPiSubtypeProd (· ∈ T) α
   let ν : Weight E := (e.symm (a, (e κ.1).2), e.symm (b, (e κ.2).2))
-  obtain ⟨ρ, _⟩ := exists_weylRep_eq_submatrix_kronecker (N := N) (l := l) T ν.1
+  obtain ⟨ρ, _⟩ := exists_weylRep_eq_submatrix_kronecker (N := N) (R := PadicAlgCl l) T ν.1
     (e.apply_symm_apply _)
-  obtain ⟨σ, _⟩ := exists_weylRep_eq_submatrix_kronecker (N := N) (l := l) T κ.1 rfl
+  obtain ⟨σ, _⟩ := exists_weylRep_eq_submatrix_kronecker (N := N) (R := PadicAlgCl l) T κ.1 rfl
   -- `M` contracts the `T`-factor with `β`; `φ` is the form on the class of `c` made from `ξ ⊗ e_y`.
   let M : Matrix (WeylIndex (Fin N) κ.1) (WeylIndexFamily (fun _ ↦ Fin N) ν.1) (PadicAlgCl l) :=
     (vecMulVec (col 1 (σ y).1) β ⊗ₖ 1).submatrix σ ρ
@@ -764,7 +764,7 @@ lemma padicModel_mem_uniformClosure {K : Subgroup (Gf E (Fin N))} (hK : IsLevel 
   -- free shifted weights. `offPlaceTwist` is bounded on the compact `K`, so `transporterLinearMap`
   -- is bounded by the ultrametric inequality.
   obtain ⟨B, hB, hR_le⟩ := (isCompact_range hR).isBounded.exists_pos_norm_le
-  refine map_mem_uniformClosure_of_bound (transporterLinearMap κ θ T c y) hB
+  refine map_mem_uniformClosure_of_bound (transporterLinearMap κ θ T c y) (C := B)
     (fun φ δ _ hφ x ↦ ?_) ?_
     (mem_uniformClosure_weylRep_coeff z _
       (fun k τ i j ↦ padicComponents_apply_mem_iSup_adjoin T (c * k.val)⁻¹ τ i j)

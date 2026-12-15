@@ -70,13 +70,20 @@ instance isClosed_decompGroup : IsClosed (decompGroup Γ A : Set Γ) := by
   rw [h_eq]
   exact isClosed_iInter fun x ↦ isClosed_setOf_smul x fun y ↦ y ∈ A ↔ x ∈ A
 
+omit K [Field K] [Algebra K Ω] [TopologicalSpace Γ] [IsProGalois Γ K Ω] in
+/-- For any `σ` in the decomposition group of `A`, pulling `A.valuation` back along the action of
+`σ` yields an equivalent valuation. -/
+private lemma decompGroup.isEquiv_val_comap (hσ : σ ∈ decompGroup Γ A) :
+    (A.valuation.comap (toRingHom Γ Ω σ)).IsEquiv A.valuation :=
+  Valuation.isEquiv_of_val_le_one fun {z} ↦ by
+    simpa [ValuationSubring.valuation_le_one_iff] using mem_decompGroup_iff.mp hσ z
+
 /-- For `Γ` the Galois group of `Ω / K`, an element `σ` of the decomposition group of `A` preserves
 the valuation of `A`: `σ • x` and `x` have the same valuation for every `x` in `Ω`. -/
 lemma decompGroup.val_smul (hσ : σ ∈ decompGroup Γ A) (x : Ω) :
     A.valuation (σ • x) = A.valuation x := by
   have h_equiv : (A.valuation.comap (toRingHom Γ Ω σ)).IsEquiv A.valuation :=
-    Valuation.isEquiv_of_val_le_one fun {z} ↦ by
-      simpa [ValuationSubring.valuation_le_one_iff] using mem_decompGroup_iff.mp hσ z
+    decompGroup.isEquiv_val_comap hσ
   -- A positive power of the valuation of `x` is the valuation of an element of `K`.
   obtain ⟨n, r, hn, -, h_pow⟩ :=
     A.valuation.exists_map_pow_eq_map_algebraMap_of_isAlgebraic
@@ -332,14 +339,11 @@ variable {Γ' Ω' : Type*} [Group Γ'] [Field Ω'] [MulSemiringAction Γ' Ω'] [
 intertwines `g` and `g'` (`h_comm`), the characters modulo `N` agree at `g` and `g'`. -/
 lemma cyclotomicCharMod_eq_of_equivariant (h_comm : ∀ x : Ω, j (g • x) = g' • j x) :
     cyclotomicCharMod Ω N g = cyclotomicCharMod Ω' N g' := by
-  -- If `ζ` is an `N`-th root of unity then so is `j ζ`, and `j (g • ζ) = g' • j ζ` is `j ζ` raised
-  -- to the exponent given by `g'`.
-  have h_val_eq : (cyclotomicCharMod Ω N g : ZMod N) =
-      (cyclotomicCharMod Ω' N g' : ZMod N).val := by
-    refine cyclotomicCharMod_eq_iff.mpr fun ζ hζ ↦ j.injective ?_
-    have hζ' : j ζ ^ N = 1 := by rw [← map_pow, hζ, map_one]
-    rw [h_comm, smul_eq_pow_cyclotomicCharMod (N := N) g' hζ', map_pow]
-  exact ext (h_val_eq.trans (ZMod.natCast_zmod_val _))
+  -- A single primitive root determines the character, and its image under `j` is still primitive.
+  obtain ⟨ζ, hζ⟩ : ∃ ζ : Ω, IsPrimitiveRoot ζ N := prim
+  refine Units.ext ((cyclotomicCharMod_eq_of_isPrimitiveRoot (g := g')
+    (hζ.map_of_injective j.injective) ?_).trans (ZMod.natCast_zmod_val _)).symm
+  rw [← h_comm, smul_eq_pow_cyclotomicCharMod g hζ.pow_eq_one, map_pow]
 
 /-- Let `Γ`, `Γ'` act on algebraically closed fields `Ω`, `Ω'` of characteristic `0`, and let
 `j : Ω → Ω'` be a ring homomorphism with `j (g • x) = g' • j x` for all `x` (`h_comm`). Then the

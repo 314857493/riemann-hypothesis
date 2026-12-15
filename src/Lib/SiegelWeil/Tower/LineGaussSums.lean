@@ -95,16 +95,14 @@ variable {χ : MulChar F ℂ} {s : Matrix b n F} {Ψ : Matrix n b F → ℂ}
 a unit of `O` if and only if `x * t` is one. -/
 lemma invOnUnits_eq_mul_of_unit {t x : F} (h : IsIntegralUnit t) :
     invOnUnits χ x = χ t * invOnUnits χ (x * t) := by
-  obtain ⟨ht, c, hc, hct⟩ := h
-  have h_iff : IsIntegralUnit (x * t) ↔ IsIntegralUnit x := by
-    -- If `w` inverts `x * t`, then `w * t` inverts `x`; if `w` inverts `x`, then `w * c` inverts
-    -- `x * t`.
-    refine ⟨fun ⟨hxt, w, hw, hwx⟩ ↦ ⟨?_, w * t, mul_mem hw ht, by grind⟩,
-      fun ⟨hx, w, hw, hwx⟩ ↦ ⟨mul_mem hx ht, w * c, mul_mem hw hc, by grind⟩⟩
-    have hx_eq : x * t * c = x := by grind
-    simpa [hx_eq] using mul_mem hxt hc
-  have hχt : χ t ≠ 0 := ((IsUnit.of_mul_eq_one_right c hct).map χ).ne_zero
-  by_cases hx : IsIntegralUnit x <;> simp [invOnUnits, h_iff, hx, hχt]
+  obtain ⟨c, hc, hct⟩ := h.2
+  by_cases hx : x ∈ O
+  · have hχt : χ t ≠ 0 := ((IsUnit.of_mul_eq_one_right c hct).map χ).ne_zero
+    rw [invOnUnits_mul hx h.1, mul_left_comm]
+    simp only [invOnUnits, ite_eq_left h, mul_inv_cancel₀ hχt, mul_one]
+  · have hxt : x * t ∉ O := fun hxt ↦
+      hx (by simpa [mul_assoc, mul_comm t c, hct] using mul_mem hxt hc)
+    simp [invOnUnits, hx, hxt]
 
 omit [DecidableEq n] in
 /-- If the standard datum of an integral `s` does not vanish at `y`, then `y` is integral and
@@ -121,9 +119,8 @@ omit [DecidableEq n] in
 lemma isPrimitiveMatrix_of_stdColDatum_ne_zero (hs : IsIntMatrix O s) (y : Matrix n b F)
     (hy : stdColDatum χ s y ≠ 0) :
     IsPrimitiveMatrix O y := by
-  obtain ⟨y_int, -, L, L_int, _⟩ := isIntMatrix_of_stdColDatum_ne_zero hs hy
-  -- `L` is an integral left inverse of `s * y`, so `L * s` is one of `y`.
-  exact ⟨y_int, L * s, L_int.mul hs, by rwa [L.mul_assoc]⟩
+  obtain ⟨hy_int, hsy⟩ := isIntMatrix_of_stdColDatum_ne_zero hs hy
+  exact hsy.of_mul hs hy_int
 
 /-- For integral `s`, the row datum `stdRowDatum e χ s` and the column datum `stdColDatum χ s` are
 partners for `χ` over `O`. The row datum sends `x` to `χ⁻¹ (det (s; x))` (rows ordered by `e`) if
@@ -148,8 +145,7 @@ lemma areMatched_stdRowDatum_stdColDatum (hs : IsIntMatrix O s) :
     obtain ⟨k_int, -⟩ := mem_intGL.1 hk
     have A_int : IsIntMatrix O A := by simp_all [A, IsIntMatrix, reindex_equiv e, mem_intGL]
     have y_int : IsIntMatrix O (firstCols e k) := fun i j ↦ k_int i _
-    have k_det : IsIntegralUnit k.val.det :=
-      (isPrimitiveMatrix_iff_int_and_unit_det.1 ((isPrimitiveMatrix_iff_mem_intGL k).2 hk)).2
+    have k_det : IsIntegralUnit k.val.det := isIntegralUnit_det_of_mem_intGL hk
     calc stdRowDatum e χ s (invLastRows e k)
       _ = invOnUnits χ A.det := by simp [stdRowDatum, stdColDatum, A, A_int]
       _ = χ k.val.det * invOnUnits χ (A.det * k.val.det) := invOnUnits_eq_mul_of_unit k_det
@@ -199,6 +195,50 @@ section ShearInvariance
 
 open MeasureTheory New SemilocalField
 
+/-- The shear `y ↦ y + u * (r * t * (s * y))` parametrized by an integral matrix `t`. -/
+private abbrev New.Exchange.intShear {F b n : Type} [V : SemilocalField F] [Fintype b]
+    [Fintype n] (s : Matrix b n F) (u : Matrix n Unit F) (r : Matrix Unit n F)
+    (t : (V.O.toAddSubgroup.matrix : AddSubgroup (Matrix n b F))) (y : Matrix n b F) :
+    Matrix n b F :=
+  y + u * (r * t.val * (s * y))
+
+/-- The average of `Φ : Matrix n b F → ℂ` over the integral shears `intShear s u r t`. -/
+private noncomputable abbrev New.Exchange.shearMean {F b n : Type} [V : SemilocalField F]
+    [Fintype b] [Fintype n] [CompactSpace (V.O.toAddSubgroup.matrix : AddSubgroup (Matrix n b F))]
+    (s : Matrix b n F) (u : Matrix n Unit F) (r : Matrix Unit n F)
+    (Φ : Matrix n b F → ℂ) (y : Matrix n b F) : ℂ :=
+  ⨍ t : (V.O.toAddSubgroup.matrix : AddSubgroup (Matrix n b F)),
+    Φ (intShear s u r t y) ∂.addHaar
+
+/-- Averaging a function `Φ ∈ M` over the integral shears `intShear s u r t` leaves a
+shear-invariant linear map `Λ` unchanged when `s * u = 0` and `M ≤ schwartzBruhat U`. -/
+private lemma New.Exchange.map_shearMean_eq {F b n : Type} [V : SemilocalField F] [Fintype b]
+    [Fintype n] [CompactSpace (V.O.toAddSubgroup.matrix : AddSubgroup (Matrix n b F))]
+    {N : Type*} [AddCommGroup N] [Module ℂ N]
+    {M : Submodule ℂ (Matrix n b F → ℂ)} {U : Set (Matrix n b F)}
+    {s : Matrix b n F} {u : Matrix n Unit F} {r : Matrix Unit n F}
+    (hsu : s * u = 0) {Λ : (Matrix n b F → ℂ) →ₗ[ℂ] N} (hM : M ≤ schwartzBruhat U)
+    (hΛ : ∀ Ψ ∈ M, ∀ z : Matrix Unit b F,
+      Λ (fun y : Matrix n b F ↦ Ψ (y + u * (z * (s * y)))) = Λ Ψ)
+    {Φ : Matrix n b F → ℂ} (hΦ : Φ ∈ M) :
+    Λ (shearMean s u r Φ) = Λ Φ := by
+  let S : AddSubgroup (Matrix n b F) := V.O.toAddSubgroup.matrix
+  have h_loc : IsLocallyConstant fun (t : S) (y : Matrix n b F) ↦ Φ (intShear s u r t y) :=
+    schwartzBruhat.isLocallyConstant_curry (hM hΦ) (intShear s u r) (fun t ↦ intShear s u r (-t))
+      fun t y ↦ by simp [intShear, s.mul_add, ← s.mul_assoc, hsu]
+  have h_int (y : Matrix n b F) :
+      Integrable (fun t : S ↦ Φ (intShear s u r t y)) (.addHaar : Measure S) :=
+    (h_loc.comp (· y)).continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
+  have h_diff :
+      shearMean s u r Φ - Φ = fun y ↦ ⨍ t : S, (Φ (intShear s u r t y) - Φ y) ∂.addHaar := by
+    simp [funext_iff, shearMean, S, average,
+      integral_sub (h_int _).to_average (integrable_const _)]
+  -- The mean of a locally constant family in the kernel of `Λ` lies in this kernel.
+  have h_ker (t : S) : (fun y ↦ Φ (intShear s u r t y)) - Φ ∈ LinearMap.ker Λ := by
+    simp [intShear, hΛ Φ hΦ]
+  rw [← sub_eq_zero, ← map_sub, h_diff]
+  exact integral_mem_of_isLocallyConstant _ (h_loc.comp (· - Φ)) h_ker
+
 /-- Let `F` be a semilocal field with integer ring `O`, and `χ` a multiplicative character of `F`.
 Let `s` be a `b × n` matrix over `O`, and `u` a column and `r` a row with `s u = 0` and `r u = 0`.
 `stdColDatum χ s` sends an integral `y` with `det (s y)` a unit of `O` to `χ⁻¹ (det (s y))`, and
@@ -216,46 +256,34 @@ lemma New.Exchange.map_shear_stdColDatum_eq {F b n : Type} [V : SemilocalField F
     (h_std : stdColDatum χ s ∈ M)
     (h_shear : (fun y : Matrix n b F ↦ stdColDatum χ s (y + u * (r * y))) ∈ M) :
     Λ (fun y : Matrix n b F ↦ stdColDatum χ s (y + u * (r * y))) = Λ (stdColDatum χ s) := by
-  -- Average over the shears `τ t`, for `t` an integral matrix. This does not change `Λ`, and the
-  -- two functions have the same average.
+  -- Average over the shears `intShear s u r t`, for `t` an integral matrix. This does not change
+  -- `Λ`, and the two functions have the same average.
   let Ψ (y : Matrix n b F) : ℂ := stdColDatum χ s (y + u * (r * y))
   let S : AddSubgroup (Matrix n b F) := V.O.toAddSubgroup.matrix
   have : CompactSpace S := isCompact_iff_compactSpace.1 isCompact_O.matrix
-  let τ (t : S) (y : Matrix n b F) : Matrix n b F := y + u * (r * t.val * (s * y))
-  let mean (Φ : Matrix n b F → ℂ) (y : Matrix n b F) : ℂ := ⨍ t, Φ (τ t y) ∂.addHaar
-  have h_mean {Φ : Matrix n b F → ℂ} (hΦ : Φ ∈ M) : Λ (mean Φ) = Λ Φ := by
-    have h_loc : IsLocallyConstant fun (t : S) (y : Matrix n b F) ↦ Φ (τ t y) :=
-      schwartzBruhat.isLocallyConstant_curry (hM hΦ) τ (fun t ↦ τ (-t))
-        fun t y ↦ by simp [τ, s.mul_add, ← s.mul_assoc, hsu]
-    have h_int (y : Matrix n b F) : Integrable (fun t ↦ Φ (τ t y)) (.addHaar : Measure S) :=
-      (h_loc.comp (· y)).continuous.integrable_of_hasCompactSupport (.of_compactSpace _)
-    have h_diff : mean Φ - Φ = fun y ↦ ⨍ t, (Φ (τ t y) - Φ y) ∂.addHaar := by
-      simp [funext_iff, mean, average, integral_sub (h_int _).to_average (integrable_const _)]
-    -- The mean of a locally constant family in the kernel of `Λ` lies in this kernel.
-    have h_ker (t : S) : (fun y ↦ Φ (τ t y)) - Φ ∈ LinearMap.ker Λ := by simp [τ, hΛ Φ hΦ]
-    rw [← sub_eq_zero, ← map_sub, h_diff]
-    exact integral_mem_of_isLocallyConstant _ (h_loc.comp (· - Φ)) h_ker
-  suffices h_eq : mean Ψ = mean (stdColDatum χ s) by
-    calc Λ Ψ = Λ (mean Ψ) := (h_mean h_shear).symm
-      _ = Λ (mean (stdColDatum χ s)) := by rw [h_eq]
-      _ = Λ (stdColDatum χ s) := h_mean h_std
+  suffices h_eq : shearMean s u r Ψ = shearMean s u r (stdColDatum χ s) by
+    calc Λ Ψ = Λ (shearMean s u r Ψ) := (map_shearMean_eq hsu hM hΛ h_shear).symm
+      _ = Λ (shearMean s u r (stdColDatum χ s)) := by rw [h_eq]
+      _ = Λ (stdColDatum χ s) := map_shearMean_eq hsu hM hΛ h_std
   funext y
   by_cases hy : ∃ ρ : Matrix Unit b F, stdColDatum χ s (y + u * ρ) ≠ 0
-  · -- Here `s * y` has an integral left inverse `g`, and the shear of `τ t y` is `τ (t + t₀) y` for
-    -- the integral matrix `t₀ = (y + u * ρ) * g`.
+  · -- Here `s * y` has an integral left inverse `g`, and the shear of `intShear s u r t y` is
+    -- `intShear s u r (t + t₀) y` for the integral matrix `t₀ = (y + u * ρ) * g`.
     obtain ⟨ρ, hρ⟩ := hy
     obtain ⟨h_int, -, g, hg, hgy : g * (s * (y + u * ρ)) = 1⟩ :=
       isIntMatrix_of_stdColDatum_ne_zero hs hρ
     let t₀ : S := ⟨(y + u * ρ) * g, h_int.mul hg⟩
     have hsy : g * (s * y) = 1 := by simpa [s.mul_add, ← s.mul_assoc, hsu] using hgy
-    have h_shift (t : S) : Ψ (τ t y) = stdColDatum χ s (τ (t + t₀) y) := by
-      simp [Ψ, τ, t₀, Matrix.mul_assoc _ g, ← Matrix.mul_assoc _ u, hsy, hru, add_assoc,
+    have h_shift (t : S) :
+        Ψ (intShear s u r t y) = stdColDatum χ s (intShear s u r (t + t₀) y) := by
+      simp [Ψ, intShear, t₀, Matrix.mul_assoc _ g, ← Matrix.mul_assoc _ u, hsy, hru, add_assoc,
         Matrix.mul_assoc, Matrix.mul_add, Matrix.add_mul]
-    simp [mean, h_shift, average, integral_add_right_eq_self fun t ↦ stdColDatum χ s (τ t y)]
+    simp [shearMean, S, h_shift, average,
+      integral_add_right_eq_self fun t : S ↦ stdColDatum χ s (intShear s u r t y)]
   · -- Otherwise both integrands vanish.
     have h_zero (ρ : Matrix Unit b F) : stdColDatum χ s (y + u * ρ) = 0 :=
       not_not.1 (not_exists.1 hy ρ)
-    simp [mean, Ψ, τ, h_zero, add_assoc, ← Matrix.mul_add]
+    simp [shearMean, Ψ, intShear, h_zero, add_assoc, ← Matrix.mul_add]
 
 end ShearInvariance
 
@@ -288,21 +316,18 @@ and inverse to each other), the matrix `frameMatrix σ' σ Q.K Q.L Q.I` is primi
 an integral left inverse, which is built from the dual blocks. -/
 lemma isPrimitiveMatrix_frameMatrix (Q : IntegralFrame F r' r Unit) :
     IsPrimitiveMatrix O (frameMatrix σ' σ Q.K Q.L Q.I) := by
-  obtain ⟨basis_int, dual_int, -, h_dual⟩ := Q.isIntMatrix_and_mul_eq_one
-  have basis_blocks : (∀ i j, Q.K i j ∈ O) ∧ (∀ i j, Q.I i j ∈ O) ∧ ∀ i j, Q.L i j ∈ O := by
-    simpa [IsIntMatrix, forall_and] using basis_int
-  have dual_blocks : (∀ i j, Q.dualK i j ∈ O) ∧ (∀ i j, Q.dualI i j ∈ O) ∧ ∀ i j,
-    Q.dualL i j ∈ O := by
-    simpa [IsIntMatrix, forall_and] using dual_int
+  have h := Q.blockRelations
   refine ⟨?_, (frameMatrix σ' σ Q.dualKᵀ Q.dualLᵀ Q.dualIᵀ)ᵀ, ?_, ?_⟩
-  · simp [frameMatrix, ite_mem, IsIntMatrix, reindex_equiv σ, reindex_equiv σ', forall_and,
-      basis_blocks, Matrix.one_apply]
-  · simp [frameMatrix, ite_mem, IsIntMatrix, reindex_equiv σ, reindex_equiv σ', forall_and,
-      dual_blocks, Matrix.one_apply]
-  · -- Entry by entry, this follows from the nine block equations in `h_dual`.
-    simp [← ext_iff, forall_and, Matrix.mul_apply, Matrix.one_apply] at h_dual
-    simp [← ext_iff, frameMatrix, eq_comm, reindex_equiv σ, forall_and, h_dual,
-      Matrix.mul_apply, Matrix.one_apply]
+  · simpa [frameMatrix, ite_mem, IsIntMatrix, reindex_equiv σ, reindex_equiv σ', forall_and,
+      Matrix.one_apply] using
+      And.intro h.isIntMatrix_K (And.intro h.isIntMatrix_I h.isIntMatrix_L)
+  · simpa [frameMatrix, ite_mem, IsIntMatrix, reindex_equiv σ, reindex_equiv σ', forall_and,
+      Matrix.one_apply] using
+      And.intro h.isIntMatrix_dualK (And.intro h.isIntMatrix_dualI h.isIntMatrix_dualL)
+  · simp [← ext_iff, frameMatrix, reindex_equiv σ, forall_and, Matrix.mul_apply, Matrix.one_apply]
+    simp [← Matrix.mul_apply, h.dualK_mul_K, h.dualK_mul_I, h.dualK_mul_L, h.dualI_mul_K,
+      h.dualI_mul_I, h.dualI_mul_L, h.dualL_mul_K, h.dualL_mul_I, h.dualL_mul_L,
+      Matrix.one_apply, eq_comm]
 
 /-- If `G` is primitive (integral with an integral left inverse) and `P`, `R` are integral matrices
 inverse to each other, then the standard datum `χ⁻¹ (det ·)` at `G * T * R` is the constant
@@ -317,9 +342,7 @@ lemma stdColDatum_one_mul_mul {m : Type} [Fintype m] [DecidableEq m] {G P : Matr
   have h_det : (G * T * R).det = (R * G).det * T.det := by
     rw [← det_comm' hRP hPR, ← Matrix.mul_assoc, det_mul]
   have h_int : IsIntMatrix O (G * T * R) ↔ IsIntMatrix O T := by
-    rw [Matrix.mul_assoc, hG.isIntMatrix_mul_iff]
-    refine ⟨fun hT ↦ ?_, fun hT ↦ hT.mul hR⟩
-    simpa [Matrix.mul_assoc, hRP] using hT.mul hP
+    rw [Matrix.mul_assoc, hG.isIntMatrix_mul_iff, hR.mul_right_iff hP hRP]
   -- `invOnUnits χ` is multiplicative on `O`.
   simp only [stdColDatum, h_int, Matrix.one_mul, h_det]
   grind [invOnUnits_mul, IsIntMatrix.det_mem, IsIntMatrix.mul]

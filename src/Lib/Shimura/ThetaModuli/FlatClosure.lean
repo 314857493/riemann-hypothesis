@@ -382,6 +382,75 @@ private lemma flat_of_exists_restrictSupport_of_eq_zero {S : ℕ → Set (J →�
   have hx_sum (l : Fin len) : x l = ∑ i, a l i • mk T (y i) := by simp [← hsx, hy_s]
   exact ⟨n, a, mk T ∘ y, hx_sum, hy_b⟩
 
+omit [IsLocalHom φ] in
+/-- Let `T₀ ≤ T` be an ideal whose reduction along `φ` lies in `I₀`, and let `S j` be finite sets of
+exponents such that every polynomial over `A` of total degree at most `j` is congruent modulo `T₀`
+to one supported on `S j`, every polynomial over `k` of total degree at most `j` is congruent modulo
+`T.map (map φ)` to one supported on `S j`, no nonzero polynomial over `A` supported on `S j` lies in
+`T`, and `#(S j)` is at most the `k`-dimension of the image of `restrictSupport k (S j)` modulo
+`I₀`. Then `I₀ = T.map (MvPolynomial.map φ)`. -/
+private lemma eq_map_of_exists_restrictSupport {T₀ : Ideal (MvPolynomial J A)}
+    {I₀ : Ideal (MvPolynomial J k)} {S : ℕ → Set (J →₀ ℕ)} (h_fin : ∀ j : ℕ, Finite (S j))
+    (hT₀_le : T₀ ≤ T) (h_reduce₀ : ∀ f ∈ T₀, MvPolynomial.map φ f ∈ I₀)
+    (h_span_T₀ : ∀ (j : ℕ) (x : MvPolynomial J A), x.totalDegree ≤ j →
+      ∃ s ∈ restrictSupport A (S j), mkₐ A T₀ s = mkₐ A T₀ x)
+    (h_span_map : ∀ (j : ℕ) (x : MvPolynomial J k), x.totalDegree ≤ j →
+      ∃ s ∈ restrictSupport k (S j), mkₐ k (T.map (map φ)) s = mkₐ k (T.map (map φ)) x)
+    (h_free : ∀ (j : ℕ) (s : MvPolynomial J A), s ∈ restrictSupport A (S j) → s ∈ T → s = 0)
+    (h_card_le : ∀ j : ℕ, (S j).ncard ≤ finrank k (imageMod I₀ (restrictSupport k (S j)))) :
+    I₀ = T.map (MvPolynomial.map φ) := by
+  -- An `f ∈ T` has remainder `0` modulo `T₀`, so lies in `T₀`, and its reduction lies in `I₀`.
+  have h_le : T.map (map φ) ≤ I₀ := by
+    refine T.map_le_of_le_comap fun f hf ↦ ?_
+    obtain ⟨s, hs, hsf⟩ := h_span_T₀ f.totalDegree f f.totalDegree.le_refl
+    have hs0 : s = 0 :=
+      h_free _ s hs ((T.sub_mem_iff_left hf).mp (hT₀_le (Ideal.Quotient.eq.mp hsf)))
+    rw [hs0, map_zero, eq_comm, mkₐ_eq_mk, eq_zero_iff_mem] at hsf
+    exact Ideal.mem_comap.mpr (h_reduce₀ f hsf)
+  refine h_le.antisymm' fun f hf ↦ ?_
+  -- The remainder of `f ∈ I₀` modulo the image of `T` lies in `I₀`, so is zero.
+  obtain ⟨s, hs, hsf⟩ := h_span_map f.totalDegree f f.totalDegree.le_refl
+  have hs0 : s = 0 :=
+    eq_zero_of_ncard_le_finrank (h_card_le _) hs
+      ((sub_mem_iff_left _ hf).mp (h_le (Ideal.Quotient.eq.mp hsf)))
+  rwa [hs0, map_zero, eq_comm, mkₐ_eq_mk, eq_zero_iff_mem] at hsf
+
+/-- The standard monomials of total degree `d`: exponents of degree `d` outside the monomial ideal
+of leading exponents of `T₀` along `φ` for the monomial order `o`. -/
+private def standardExponents (T₀ : Ideal (MvPolynomial J A)) (o : MonomialOrder J) (d : ℕ) :
+    Set (J →₀ ℕ) :=
+  degree ⁻¹' {d} \ (leadingExponents φ T₀ o).carrier
+
+/-- If `X c - 1 ∈ T₀` and `1 < r`, then along any ring homomorphism `ρ : A →+* R` sending `T₀`
+into an ideal `N`, every polynomial over `R` of total degree at most `j` is congruent modulo `N`
+to a polynomial supported on `standardExponents φ T₀ o (r ^ j)`. -/
+private lemma exists_restrictSupport_standardExponents [Finite J] {T₀ : Ideal (MvPolynomial J A)}
+    (o : MonomialOrder J) {r : ℕ} (hr : 1 < r) {c : J} (h_chart : X c - 1 ∈ T₀)
+    {R : Type} [CommRing R] {ρ : A →+* R} {N : Ideal (MvPolynomial J R)}
+    (hN : ∀ f ∈ T₀, MvPolynomial.map ρ f ∈ N) {j : ℕ} {x : MvPolynomial J R}
+    (hx : x.totalDegree ≤ j) :
+    ∃ s ∈ restrictSupport R (standardExponents φ T₀ o (r ^ j)), mkₐ R N s = mkₐ R N x := by
+  have h_one : mkₐ R N (X c) = 1 := Ideal.Quotient.eq.mpr (by simpa using hN _ h_chart)
+  obtain ⟨G, hG, hGx⟩ :=
+    exists_homogenization (isHomogeneous_X R c) x (hx.trans (Nat.lt_pow_self hr).le)
+  exact (imageMod_homogeneousSubmodule_eq φ T₀ o (fun _ hm ↦ hm) ρ hN).le ⟨G, hG, hGx _ h_one⟩
+
+/-- If the maps `ψ n : A →+* K` have no common nonzero kernel element, `T` consists of the
+polynomials mapping into each `I n`, and a finite set `S` of exponents has `#S` at most the
+`K`-dimension of its image modulo every `I n`, then no nonzero polynomial over `A` supported on
+`S` lies in `T`. -/
+private lemma eq_zero_of_mem_restrictSupport_of_forall_map_mem [Field K] {ψ : κ → A →+* K}
+    (hψ : ∀ a : A, (∀ n : κ, ψ n a = 0) → a = 0) {I : κ → Ideal (MvPolynomial J K)}
+    (hT : ∀ f : MvPolynomial J A, f ∈ T ↔ ∀ n : κ, MvPolynomial.map (ψ n) f ∈ I n)
+    {S : Set (J →₀ ℕ)} [Finite S]
+    (h_rank : ∀ n : κ, S.ncard ≤ finrank K (imageMod (I n) (restrictSupport K S)))
+    {s : MvPolynomial J A} (hs : s ∈ restrictSupport A S) (hsT : s ∈ T) : s = 0 := by
+  refine s.ext 0 fun m ↦ hψ (s.coeff m) fun n ↦ ?_
+  have h_map : MvPolynomial.map (ψ n) s = 0 :=
+    eq_zero_of_ncard_le_finrank (h_rank n)
+      (fun _ h ↦ hs (support_map_subset _ _ h)) ((hT s).mp hsT n)
+  simp [← coeff_map, h_map]
+
 /-- Let `φ : A → k` be a local homomorphism to a field, let the maps `ψ n : A → K` have no common
 nonzero kernel element, let `1 < r`, and let `i` be a degree bound for the counts `σ`
 (`IsCutDegree J i r σ`). Assume that `I₀` is cut out (`IsCutOut`) in the chart `c` by the points
@@ -410,65 +479,44 @@ lemma eq_map_and_flat_of_isCutOut [Finite J]
   have hT₀_le : T₀ ≤ T := inf_le_left
   have h_reduce₀ (f : MvPolynomial J A) (hf : f ∈ T₀) : MvPolynomial.map φ f ∈ I₀ :=
     Ideal.mem_comap.mp (Ideal.mem_inf.mp hf).2
-  let lead : AddSemigroupIdeal (J →₀ ℕ) := leadingExponents φ T₀ o
-  let std (d : ℕ) : Set (J →₀ ℕ) := degree ⁻¹' {d} \ lead.carrier
-  have h_fin (d : ℕ) : Finite (std d) := (finite_of_degree_eq d).sdiff
+  have h_fin (d : ℕ) : Finite (standardExponents φ T₀ o d) := (finite_of_degree_eq d).sdiff
   have h_div {d : ℕ} {R : Type} [CommRing R] (ρ : A →+* R) {N : Ideal (MvPolynomial J R)}
       (hN : ∀ f ∈ T₀, MvPolynomial.map ρ f ∈ N) :
-      imageMod N (homogeneousSubmodule J R d) = imageMod N (restrictSupport R (std d)) :=
+      imageMod N (homogeneousSubmodule J R d) =
+        imageMod N (restrictSupport R (standardExponents φ T₀ o d)) :=
     imageMod_homogeneousSubmodule_eq φ T₀ o (fun _ hm ↦ hm) ρ hN
-  have h_rank₀ (j : ℕ) : σ j = finrank k (imageMod I₀ (restrictSupport k (std (r ^ j)))) := by
+  have h_rank₀ (j : ℕ) :
+      σ j = finrank k (imageMod I₀ (restrictSupport k (standardExponents φ T₀ o (r ^ j)))) := by
     rw [← h_div φ h_reduce₀, hI₀.rank]
   have h_rank (n : κ) (j : ℕ) :
-      σ j = finrank K (imageMod (I n) (restrictSupport K (std (r ^ j)))) := by
+      σ j = finrank K (imageMod (I n) (restrictSupport K (standardExponents φ T₀ o (r ^ j)))) := by
     rw [← h_div (ψ n) fun f hf ↦ (hT f).mp (hT₀_le hf) n, (hI n).rank]
   -- Key step: at most `σ j` monomials of degree `r ^ j` are standard. By `h_degree`, `j ≤ i`
   -- suffices, and then the cofactor forms lie in `T₀`.
-  have h_card : ∀ j : ℕ, (std (r ^ j)).ncard ≤ σ j := by
-    refine h_degree lead fun j hj ↦ ?_
-    exact hI₀.ncard_diff_leadingExponents_le φ T₀ o hj h_reduce₀ fun a μ hμ ↦
-      ⟨(hT _).mpr fun n ↦ (hI n).map_cofactorForm_mem hj a hμ, hI₀.map_cofactorForm_mem hj a hμ⟩
+  have h_card : ∀ j : ℕ, (standardExponents φ T₀ o (r ^ j)).ncard ≤ σ j :=
+    h_degree (leadingExponents φ T₀ o) fun j hj ↦
+      hI₀.ncard_diff_leadingExponents_le φ T₀ o hj h_reduce₀ fun a μ hμ ↦
+        ⟨(hT _).mpr fun n ↦ (hI n).map_cofactorForm_mem hj a hμ, hI₀.map_cofactorForm_mem hj a hμ⟩
   have h_chart : X c - 1 ∈ T₀ := by simp [T₀, hT, (hI _).X_sub_one_mem, hI₀.X_sub_one_mem]
-  -- Spanning: along any `ρ : A →+* R` and modulo any `N` containing the image of `T₀`, a
-  -- polynomial is homogenised by `X c`, which is `1` modulo `N`, and then divided.
-  have h_span {R : Type} [CommRing R] {ρ : A →+* R} {N : Ideal (MvPolynomial J R)} {j : ℕ}
-      {x : MvPolynomial J R} (hN : ∀ f ∈ T₀, MvPolynomial.map ρ f ∈ N) (hx : x.totalDegree ≤ j) :
-      ∃ s ∈ restrictSupport R (std (r ^ j)), mkₐ R N s = mkₐ R N x := by
-    have h_one : mkₐ R N (X c) = 1 := Ideal.Quotient.eq.mpr (by simpa using hN _ h_chart)
-    obtain ⟨G, hG, hGx⟩ :=
-      exists_homogenization (isHomogeneous_X R c) x (hx.trans (Nat.lt_pow_self hr).le)
-    exact (h_div ρ hN).le ⟨G, hG, hGx _ h_one⟩
-  -- Independence over `A`: the standard monomials are independent modulo each `I n`, so the
-  -- coefficients of a relation modulo `T` are killed by every `ψ n`.
-  have h_free {j : ℕ} {s : MvPolynomial J A} (hs : s ∈ restrictSupport A (std (r ^ j)))
-      (hsT : s ∈ T) : s = 0 := by
-    refine s.ext 0 fun m ↦ hψ (s.coeff m) fun n ↦ ?_
-    have h_map : MvPolynomial.map (ψ n) s = 0 :=
-      eq_zero_of_ncard_le_finrank ((h_card j).trans_eq (h_rank n j))
-        (fun _ h ↦ hs (support_map_subset _ _ h)) ((hT s).mp hsT n)
-    simp [← coeff_map, h_map]
-  -- An `f ∈ T` has remainder `0` modulo `T₀`, so lies in `T₀`, and its reduction lies in `I₀`.
-  have h_le : T.map (map φ) ≤ I₀ := by
-    refine T.map_le_of_le_comap fun f hf ↦ ?_
-    obtain ⟨s, hs, hsf⟩ :=
-      h_span (ρ := RingHom.id A) (N := T₀) (by simp [MvPolynomial.map_id]) f.totalDegree.le_refl
-    have hs0 : s = 0 :=
-      h_free hs ((T.sub_mem_iff_left hf).mp (hT₀_le (Ideal.Quotient.eq.mp hsf)))
-    rw [hs0, map_zero, eq_comm, mkₐ_eq_mk, eq_zero_iff_mem] at hsf
-    exact Ideal.mem_comap.mpr (h_reduce₀ f hsf)
-  refine ⟨h_le.antisymm' fun f hf ↦ ?_, ?_⟩
-  · -- The remainder of `f ∈ I₀` modulo the image of `T` lies in `I₀`, so is zero.
-    obtain ⟨s, hs, hsf⟩ :=
-      h_span (N := T.map (map φ)) (fun g hg ↦ T.mem_map_of_mem (map φ) (hT₀_le hg))
-        f.totalDegree.le_refl
-    have hs0 : s = 0 := eq_zero_of_ncard_le_finrank ((h_card _).trans_eq (h_rank₀ _)) hs
-      ((sub_mem_iff_left _ hf).mp (h_le (Ideal.Quotient.eq.mp hsf)))
-    rwa [hs0, map_zero, eq_comm, mkₐ_eq_mk, eq_zero_iff_mem] at hsf
+  have h_free {j : ℕ} {s : MvPolynomial J A}
+      (hs : s ∈ restrictSupport A (standardExponents φ T₀ o (r ^ j))) (hsT : s ∈ T) : s = 0 :=
+    eq_zero_of_mem_restrictSupport_of_forall_map_mem T hψ hT
+      (fun n ↦ (h_card j).trans_eq (h_rank n j)) hs hsT
+  refine ⟨?_, ?_⟩
+  · exact eq_map_of_exists_restrictSupport φ T (S := fun j ↦ standardExponents φ T₀ o (r ^ j))
+      (fun _ ↦ h_fin _) hT₀_le h_reduce₀
+      (fun _ _ hx ↦ exists_restrictSupport_standardExponents φ o hr h_chart (ρ := RingHom.id A)
+        (N := T₀) (by simp [MvPolynomial.map_id]) hx)
+      (fun _ _ hx ↦ exists_restrictSupport_standardExponents φ o hr h_chart (N := T.map (map φ))
+        (fun g hg ↦ T.mem_map_of_mem (map φ) (hT₀_le hg)) hx)
+      (fun _ _ hs hsT ↦ h_free hs hsT)
+      fun j ↦ (h_card j).trans_eq (h_rank₀ j)
   · -- The standard monomials of the degrees `r ^ j` span modulo `T` and are independent.
-    exact flat_of_exists_restrictSupport_of_eq_zero T (S := fun j ↦ std (r ^ j))
-      (fun j x hx ↦ h_span (ρ := RingHom.id A)
+    exact flat_of_exists_restrictSupport_of_eq_zero T
+      (S := fun j ↦ standardExponents φ T₀ o (r ^ j))
+      (fun _ _ hx ↦ exists_restrictSupport_standardExponents φ o hr h_chart (ρ := RingHom.id A)
         (fun f hf ↦ by simpa [MvPolynomial.map_id] using hT₀_le hf) hx)
-      (fun j s hs hsT ↦ h_free hs hsT)
+      (fun _ _ hs hsT ↦ h_free hs hsT)
 
 end CutOutIdeals
 
@@ -622,7 +670,7 @@ lemma isDenseFamily_of_isChartPresentation {J W : Type} {X : Scheme} {L : LineBu
     have h_value : ofSection (u c f) _ (x v) = MvPolynomial.eval (θ v · / θ v c) f := by
       simp [(hu c).ofSection_eq h_in, hx_over, h_ratio, hv, div_eq_mul_inv]
     have h_basic : LandsIn (x v) (X.basicOpen (u c f)) := by
-      rw [landsIn_basicOpen h_in, h_value]
+      rw [landsIn_basicOpen, h_value]
       exact Ne.isUnit hf_v
     exact hf_sub (landsIn_iff_mem.1 h_basic) (subset_closure ⟨v, rfl⟩)
   have hf_zero : u c f = 0 := h_ideal c (by simpa using hf_vanish)
@@ -855,6 +903,81 @@ lemma exists_isHomogeneousCoords_of_ker_le_ker {J : Type} {A S : Scheme} {z : A 
   have hy_w : y ≫ z = ξ := by simp [hy_over, MvPolynomial.eval, specMap]
   exact ⟨Over.homMk y hy_w, hy⟩
 
+/-- The ideal of polynomials in `MvPolynomial J k` vanishing at the affine coordinates `v · / v c`
+of all points `v ∈ Z` with `v c ≠ 0`. -/
+private abbrev chartVanishingIdeal {J k : Type} [Field k] (Z : Set (J → k)) (c : J) :
+    Ideal (MvPolynomial J k) :=
+  ⨅ v ∈ {v ∈ Z | v c ≠ 0}, ker (eval (v · / v c))
+
+/-- The assembly step of `exists_isFlatClosure`, separated from the analysis of the cut-out ideals.
+Once the chart ideals of the fibres are known to be vanishing ideals of sets of points, and every
+point of `S` specialises to a point where the family is flat, the rest follows: the fibres are
+reduced because a vanishing ideal is radical, each `θ n v` gives a point of `A` because evaluation
+at it kills the ideal of the fibre, and the dense points `x₀` lie among these points because they
+have the same coordinates. -/
+private lemma exists_isFlatClosure_of_ker_eq {J W ι κ : Type} {S A : Scheme} {z : A ⟶ S}
+    {N : LineBundle A J} (h_emb : N.IsProjEmbedding z) (hA_red : IsReduced A)
+    (j : ι → κ) {η : κ → (Spec (CommRingCat.of ℂ) ⟶ S)}
+    {θ : κ → W → J → ℂ} (hθ : ∀ (n : κ) (v : W), θ n v ≠ 0)
+    {x₀ : ι × W → (Spec (.of ℂ) ⟶ A)} (h_dense : IsDenseFamily x₀)
+    (h_over : ∀ w : ι × W, x₀ w ≫ z = η (j w.1))
+    (h_coords : ∀ w : ι × W, N.IsHomogeneousCoords (x₀ w) (θ (j w.1) w.2))
+    {u : ∀ {R : CommRingCat} (b : Spec R ⟶ S) (c : J),
+      MvPolynomial J R →+* Γ(pullback z b, (N.pull (fst z b)).opens c)}
+    (hu : ∀ {R : CommRingCat} (b : Spec R ⟶ S) (c : J),
+      IsChartPresentation (N.pull (fst z b)) (snd z b) c (u b c))
+    (h_fib_ker : ∀ (n : κ) (c : J), chartVanishingIdeal (Set.range (θ n)) c = ker (u (η n) c))
+    (h_spec : AllSpecializeTo S fun {k : Type} [Field k] (t : Spec (.of k) ⟶ S) ↦
+      Flat (snd z (S.fromSpecStalk (t (IsLocalRing.closedPoint k)))) ∧
+      ∃ Z : Set (J → k), ∀ c : J, chartVanishingIdeal Z c = ker (u t c)) :
+    ∃ e : ∀ n : κ, W → (Over.mk (η n) ⟶ Over.mk z), IsFlatClosure θ N e := by
+  -- In each chart the ideal is an intersection of kernels of maps to a field, hence radical.
+  have h_reduced {k : Type} [Field k] {t : Spec (.of k) ⟶ S} {Z : Set (J → k)}
+      (h_ker : ∀ c : J, chartVanishingIdeal Z c = ker (u t c)) :
+      IsReduced (pullback z t) := by
+    refine isReduced_of_isChartPresentation (hu t) fun c ↦ ?_
+    rw [← h_ker c]
+    exact Ideal.isRadical_iInf _ fun v ↦ Ideal.isRadical_iInf _ fun _ ↦
+      (ker_isPrime _).isRadical
+  -- Every `θ n v` is a point of `A` over `η n`, as evaluation at it kills the ideal of the fibre.
+  have h_point (n : κ) (v : W) : ∃ x : mk (η n) ⟶ mk z, N.IsHomogeneousCoords x.left (θ n v) := by
+    obtain ⟨c, hc⟩ : ∃ c : J, θ n v c ≠ 0 := Function.ne_iff.1 (hθ n v)
+    have h_le : ker (u (η n) c) ≤ RingHom.ker (eval (θ n v · / θ n v c)) :=
+      (h_fib_ker n c).ge.trans (iInf₂_le _ ⟨⟨v, rfl⟩, hc⟩)
+    exact exists_isHomogeneousCoords_of_ker_le_ker h_emb (hu (η n) c) hc h_le
+  choose x hx using h_point
+  -- Flatness at `a`: `z a` specialises to a point where the local base change is flat.
+  have h_flat : Flat z := by
+    refine .of_stalkMap _ fun a ↦ ?_
+    obtain ⟨k, _, _, t, h_spec_t, h_flat_t, -⟩ := h_spec (z a)
+    exact flat_stalkMap_of_flat_snd h_flat_t h_spec_t
+  -- Density in the fibre over `η n`, whose chart ideals are the vanishing ideals of the `θ n v`.
+  have h_fibre_dense (n : κ) : IsDenseFamily fun v : W ↦
+      pullback.lift (x n v).left (𝟙 (Spec (CommRingCat.of ℂ))) (x n v).w := by
+    refine isDenseFamily_of_isChartPresentation (hu (η n))
+      (fun v ↦ lift_snd (x n v).left (𝟙 (Spec (CommRingCat.of ℂ))) (x n v).w) (fun v ↦ ?_)
+      fun c ↦ (h_fib_ker n c).le
+    have h_lift : pullback.lift (x n v).left (𝟙 (Spec (CommRingCat.of ℂ))) (x n v).w ≫ fst z (η n) =
+        (x n v).left := lift_fst _ _ _
+    rw [IsHomogeneousCoords.pull_iff, h_lift]
+    exact hx n v
+  -- Every `s` specialises to a point where the fibre is reduced.
+  have h_specialize : AllSpecializeTo S fun t ↦ IsReduced (pullback z t) := fun s ↦
+    let ⟨k, hk, hk', t, h_spec_t, _, _, h_ker⟩ := h_spec s
+    ⟨k, hk, hk', t, h_spec_t, h_reduced h_ker⟩
+  -- Finally, density in `A`: the points `x₀ w` are among the `x n v`, having the same coordinates.
+  refine ⟨x,
+    { isProjEmbedding := h_emb
+      flat := h_flat
+      isHomogeneousCoords := hx
+      isSeparatingFamily_fibre := fun n ↦ ⟨h_reduced (h_fib_ker n), h_fibre_dense n⟩
+      allSpecializeTo_isReduced := h_specialize
+      isSeparatingFamily := ⟨hA_red, h_dense.mono ?_⟩ }⟩
+  have h_eq (a : ι) (v : W) : x₀ (a, v) = (x (j a) v).left :=
+    h_emb.eq_of_isHomogeneousCoords ((h_over (a, v)).trans (x (j a) v).w.symm) (h_coords (a, v))
+      (hx (j a) v) (LineBundle.exists_landsIn _ _)
+  simp [Set.range_subset_iff, h_eq]
+
 /-- Let `S` be reduced, with complex points `η n` of which finitely many, the `η (j a)`, are dense.
 Let nonzero vectors `θ n v` be given whose ideals are cut out at `η n` by linear systems `P a`
 (`IsCutOutAt`: ranks `σ m` in every degree `r ^ m`, vanishing in the degrees `r ^ m` with `m ≤ i`),
@@ -892,56 +1015,14 @@ lemma exists_isFlatClosure {J W ι I κ : Type} {S : Scheme} {r i : ℕ} {σ : �
   have h_fibre {k : Type} [Field k] {t : Spec (.of k) ⟶ S} {Z : Set (J → k)}
       (hZ : IsCutOutAt r i σ P t Z) :
       Flat (snd z (S.fromSpecStalk (t (IsLocalRing.closedPoint k)))) ∧
-      ∀ c : J, ⨅ v ∈ {v ∈ Z | v c ≠ 0}, ker (eval (v · / v c)) = ker (u t c) :=
+      ∀ c : J, chartVanishingIdeal Z c = ker (u t c) :=
     flat_snd_and_iInf_ker_eq_of_isCutOutAt hη_dense h_lin hr h_deg h_fib h_dense h_over h_coords hu
       hZ
-  -- In each chart the ideal is an intersection of kernels of maps to a field, hence radical.
-  have h_reduced {k : Type} [Field k] {t : Spec (.of k) ⟶ S} {Z : Set (J → k)}
-      (hZ : IsCutOutAt r i σ P t Z) : IsReduced (pullback z t) := by
-    obtain ⟨-, h_ker⟩ := h_fibre hZ
-    refine isReduced_of_isChartPresentation (hu t) fun c ↦ ?_
-    rw [← h_ker c]
-    exact Ideal.isRadical_iInf _ fun v ↦ Ideal.isRadical_iInf _ fun _ ↦
-      (ker_isPrime _).isRadical
-  -- Every `θ n v` is a point of `A` over `η n`, as evaluation at it kills the ideal of the fibre.
-  have h_point (n : κ) (v : W) : ∃ x : mk (η n) ⟶ mk z, N.IsHomogeneousCoords x.left (θ n v) := by
-    obtain ⟨c, hc⟩ : ∃ c : J, θ n v c ≠ 0 := Function.ne_iff.1 (hθ n v)
-    obtain ⟨-, h_ker⟩ := h_fibre (h_fib n)
-    have h_le : ker (u (η n) c) ≤ RingHom.ker (eval (θ n v · / θ n v c)) :=
-      (h_ker c).ge.trans (iInf₂_le _ ⟨⟨v, rfl⟩, hc⟩)
-    exact exists_isHomogeneousCoords_of_ker_le_ker h_emb (hu (η n) c) hc h_le
-  choose x hx using h_point
-  -- Flatness at `a`: `z a` specialises to a point where ideals are cut out.
-  have h_flat : Flat z := by
-    refine .of_stalkMap _ fun a ↦ ?_
-    obtain ⟨k, _, _, t, h_spec, Z, hZ⟩ := h_specialize_cut (z a)
-    exact flat_stalkMap_of_flat_snd (h_fibre hZ).left h_spec
-  -- Density in the fibre over `η n`, whose chart ideals are the vanishing ideals of the `θ n v`.
-  have h_fibre_dense (n : κ) : IsDenseFamily fun v : W ↦
-      pullback.lift (x n v).left (𝟙 (Spec (CommRingCat.of ℂ))) (x n v).w := by
-    refine isDenseFamily_of_isChartPresentation (hu (η n))
-      (fun v ↦ lift_snd (x n v).left (𝟙 (Spec (CommRingCat.of ℂ))) (x n v).w) (fun v ↦ ?_)
-      fun c ↦ ((h_fibre (h_fib n)).right c).le
-    have h_lift : pullback.lift (x n v).left (𝟙 (Spec (CommRingCat.of ℂ))) (x n v).w ≫ fst z (η n) =
-        (x n v).left := lift_fst _ _ _
-    rw [IsHomogeneousCoords.pull_iff, h_lift]
-    exact hx n v
-  -- Every `s` specialises to a point where ideals are cut out, and there the fibre is reduced.
-  have h_specialize : AllSpecializeTo S fun t ↦ IsReduced (pullback z t) := fun s ↦
-    let ⟨k, hk, hk', t, h_spec, _, hZ⟩ := h_specialize_cut s
-    ⟨k, hk, hk', t, h_spec, h_reduced hZ⟩
-  -- Finally, density in `A`: the points `x₀ w` are among the `x n v`, having the same coordinates.
-  refine ⟨mk z, N, x,
-    { isProjEmbedding := h_emb
-      flat := h_flat
-      isHomogeneousCoords := hx
-      isSeparatingFamily_fibre := fun n ↦ ⟨h_reduced (h_fib n), h_fibre_dense n⟩
-      allSpecializeTo_isReduced := h_specialize
-      isSeparatingFamily := ⟨hA_red, h_dense.mono ?_⟩ }⟩
-  have h_eq (a : ι) (v : W) : x₀ (a, v) = (x (j a) v).left :=
-    h_emb.eq_of_isHomogeneousCoords ((h_over (a, v)).trans (x (j a) v).w.symm) (h_coords (a, v))
-      (hx (j a) v) (LineBundle.exists_landsIn _ _)
-  simp [Set.range_subset_iff, h_eq]
+  obtain ⟨e, he⟩ := exists_isFlatClosure_of_ker_eq h_emb hA_red j hθ h_dense h_over h_coords hu
+    (fun n ↦ (h_fibre (h_fib n)).right) fun s ↦
+      let ⟨k, hk, hk', t, h_spec, Z, hZ⟩ := h_specialize_cut s
+      ⟨k, hk, hk', t, h_spec, (h_fibre hZ).left, Z, (h_fibre hZ).right⟩
+  exact ⟨mk z, N, e, he⟩
 
 end FlatClosure
 

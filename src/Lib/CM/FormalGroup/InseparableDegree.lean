@@ -63,9 +63,11 @@ noncomputable def reducedOrder (f : ℂ_[p]⟦X⟧) : ℕ∞ :=
     Function.invFun (fun g ↦ subst (taylorVia ιₚ C.translatedY) (seriesToCp g)) f
   (expansion.map (residue (valRingCp p))).order
 
+/-- The Taylor series `taylorVia ιₚ C.translatedY` has constant coefficient zero. -/
 lemma constantCoeff_taylorVia_translatedY : constantCoeff (taylorVia ιₚ C.translatedY) = 0 :=
   C.isSeriesGenerator_translatedY.constantCoeff_eq_zero
 
+/-- The Taylor series `taylorVia ιₚ C.translatedY` has linear coefficient one. -/
 lemma coeff_one_taylorVia_translatedY : coeff 1 (taylorVia ιₚ C.translatedY) = 1 :=
   C.isSeriesGenerator_translatedY.coeff_one
 
@@ -160,13 +162,6 @@ section QuadIntRescale
 variable {α : ℂ} (hα : α ∈ quadInt d)
 include hα
 
-/-- For `α` in the ring of integers `quadInt d` of `ℚ(√-d)`, the series `y(α z)` lies in
-`C.integralSeriesRing = 𝒪[[y]]`, where `y` is the Taylor series of `C.translatedY`. -/
-lemma rescale_translatedY_mem_of_mem_quadInt :
-    rescale (ιₚ α) (taylorVia ιₚ C.translatedY) ∈ C.integralSeriesRing := by
-  obtain ⟨_, hν⟩ := exists_isIsogeny_of_mul_mem_lattice (C.mul_mem_of_quadInt hα)
-  exact C.rescale_translatedY_mem_integralSeriesRing hν
-
 /-- For `α` in the ring of integers `quadInt d` and `f ∈ C.integralSeriesRing = 𝒪[[y]]`, the reduced
 order of `f(α z)` is the reduced order of `f` times `o(α) = C.insepDegree α`. -/
 lemma reducedOrder_rescale {f : ℂ_[p]⟦X⟧} (hf : f ∈ C.integralSeriesRing) :
@@ -177,7 +172,10 @@ lemma reducedOrder_rescale {f : ℂ_[p]⟦X⟧} (hf : f ∈ C.integralSeriesRing
     C.reducedOrder_subst (C.rescale_translatedY_mem_of_mem_quadInt hα)
       ((constantCoeff_rescale ..).trans hy₀)]
 
-/-- The inseparable degree is multiplicative on the ring of integers `quadInt d`. -/
+/-- The inseparable degree is multiplicative on the ring of integers `quadInt d`.
+
+This is a special case of [Bluher, *Formal groups, elliptic curves, and some theorems of
+Couveignes* (Proposition 3.3 (a), p. 7)][bluher1998]. -/
 lemma insepDegree_mul {β : ℂ} (hβ : β ∈ quadInt d) :
     C.insepDegree (α * β) = C.insepDegree α * C.insepDegree β := by
   rw [insepDegree, map_mul, ← rescale_rescale,
@@ -190,6 +188,8 @@ lemma insepDegree_eq_one (hα_unit : ‖ιₚ α‖ = 1) : C.insepDegree α = 1 
   · simp [constantCoeff_rescale]
   · simp [coeff_rescale, hα_unit]
 
+/-- For `α` in the ring of integers `quadInt d`, the inseparable degree of `α ^ n` is the `n`-th
+power of the inseparable degree of `α`. -/
 lemma insepDegree_pow (n : ℕ) : C.insepDegree (α ^ n) = C.insepDegree α ^ n := by
   induction n with
   | zero => simpa using C.insepDegree_eq_one (one_mem _) (by simp)
@@ -229,8 +229,9 @@ private lemma exists_norm_coeff_eq_one {α : ℂ} {ν : ℕ} (h_isog : C.IsIsoge
   -- The monomials have integral torsion values, so the largest term has a unit coefficient.
   have hm (i : ℕ) (hi : i ≤ ν) : ‖ιₚ (m i)‖ ≤ 1 := by
     have h_deg : monomialDeg (2 * ν - 2 * i, i, 0) = 2 * ν := by lia
-    simpa only [h_deg] using C.hasIntegralValues_monomialSection (2 * ν - 2 * i, i, 0) _
-      (C.isTorsion_t_div h_isog hα₀)
+    simpa only [h_deg] using
+      (C.isHeightBounded_monomialSection (2 * ν - 2 * i, i, 0)).hasIntegralValues _
+        (C.isTorsion_t_div h_isog hα₀)
   obtain ⟨i, hi, _⟩ : ∃ i ∈ Finset.range (ν + 1),
       ‖∑ j ∈ Finset.range (ν + 1), ιₚ (R.coeff j * m j)‖ ≤ ‖ιₚ (R.coeff i * m i)‖ :=
     IsUltrametricDist.exists_norm_finsetSum_le_of_nonempty Finset.nonempty_range_add_one _
@@ -256,18 +257,16 @@ lemma exists_rescale_sigma_sq_eq {α : ℂ} (hα : α ∈ quadInt d) (hα₀ : �
         taylorVia ιₚ C.θ ^ (2 * ν) * (R.map ιₚ).aeval (taylorVia ιₚ C.translatedX) := by
   -- `σ(α z) ^ 2` is an even section of degree `2 ν`, bounded by the `2 ν`-th power of the naive
   -- height; the monomial section of `(a, b, 0)` is `θ ^ a (σ ^ 2) ^ b`.
-  have h_isog : C.IsIsogeny C.periodPair α ν := ⟨C.mul_mem_of_quadInt hα, by rw [hν]⟩
+  have h_isog : C.IsIsogeny C.periodPair α ν := C.isIsogeny_of_mem_quadInt hα hν
   have h_sec : C.σ ^ 2 ∈ C.sections 2 := by
     simpa [monomialSection] using C.monomialSection_mem (0, 1, 0)
-  have h_le (z : ℂ) : ‖ιₚ ((C.σ ^ 2) z)‖ ≤ C.naiveHeight z ^ 2 := by
-    simpa only [Pi.pow_apply, map_pow, norm_pow] using
-      pow_le_pow_left₀ (norm_nonneg _) (C.norm_sigma_le_naiveHeight (p := p) z) 2
+  have h_le : C.IsHeightBounded 2 (C.σ ^ 2) := C.isHeightBounded_sigma.pow 2
   have h_even : Function.Even (C.σ ^ 2) := fun z ↦ by simp [sigma_neg]
   obtain ⟨R, hR⟩ : ∃ R : Polynomial ℂ,
       C.IsIntegralEvenExpansion (2 * ν) (fun z : ℂ ↦ (C.σ ^ 2) (α * z)) R :=
     C.exists_polynomial_of_even_comp_mul h_isog h_sec h_le h_even
   exact ⟨R, hR.norm_coeff_le_one, C.exists_norm_coeff_eq_one h_isog hα₀ hR,
-    by rw [← hR.taylorVia_eq, taylorVia, taylorVia, taylorAtZero_comp_mul, rescale_map]⟩
+    by rw [← hR.taylorVia_eq, taylorVia_comp_mul_rescale (p := p) (C.σ ^ 2) α]⟩
 
 omit [PrimeSevenModEight d] in
 /-- The Taylor series of `σ ^ 2` is `x θ ^ 2`. Here `σ` is the sigma function of the lattice, `θ`
@@ -284,12 +283,8 @@ lemma taylorVia_sigma_sq :
 lemma exists_rescale_theta_eq_pow_mul_of_mem_quadInt {α : ℂ} (hα : α ∈ quadInt d) {ν : ℕ}
     (hν : α * conj α = ν) :
     ∃ v ∈ C.integralSeriesRing, constantCoeff v = 1 ∧
-      rescale (ιₚ α) (taylorVia ιₚ C.θ) = taylorVia ιₚ C.θ ^ ν * v := by
-  have h_isog : C.IsIsogeny C.periodPair α ν := ⟨C.mul_mem_of_quadInt hα, by rw [hν]⟩
-  obtain ⟨v, hv, hθ⟩ := C.exists_rescale_theta_eq_theta_pow_mul (p := p) h_isog
-  refine ⟨v, hv, ?_, hθ⟩
-  simpa [constantCoeff_rescale, constantCoeff_taylorVia, theta_zero] using
-    (congrArg constantCoeff hθ).symm
+      rescale (ιₚ α) (taylorVia ιₚ C.θ) = taylorVia ιₚ C.θ ^ ν * v :=
+  C.exists_rescale_theta_eq_theta_pow_mul (C.isIsogeny_of_mem_quadInt hα hν)
 
 /-- Let `R` be a complex polynomial whose coefficients are integral at the place `ιₚ` and whose
 coefficient of degree `i` is a unit there. Then `R(x)` has the reduced order (the order in `y`
@@ -304,12 +299,28 @@ lemma reducedOrder_aeval_translatedX_le {R : Polynomial ℂ} (hR : ∀ j : ℕ, 
   have h_unit : IsUnit (coeff i S) := isUnit_integer_iff_norm_eq_one.2 (by rw [h_coeff, hi])
   have h_order : (S.map (residue (valRingCp p))).order ≤ i :=
     order_le i (h_unit.map (residue (valRingCp p))).ne_zero
-  have hx₀ : constantCoeff (taylorVia ιₚ C.translatedX) = 0 := by
-    simp [translatedX, constantCoeff_taylorVia]
+  have hx₀ : constantCoeff (taylorVia ιₚ C.translatedX) = 0 :=
+    C.constantCoeff_taylorVia_translatedX
   rw [← subst_coe (.of_constantCoeff_zero' hx₀), ← hS,
     C.reducedOrder_subst C.taylorVia_translatedX_mem_integralSeriesRing hx₀,
     C.reducedOrder_translatedX, mul_comm]
   gcongr
+
+omit [PrimeSevenModEight d] in
+/-- Cancelling `θ ^ (2 ν)` from `σ(α z) ^ 2 = θ ^ (2 ν) R(x)` and `θ(α z) = θ ^ ν * v` gives the
+power-series identity `x(α z) * v ^ 2 = R(x)` for `x = taylorVia ιₚ C.translatedX`. -/
+private lemma rescale_translatedX_mul_sq_eq_aeval {α : ℂ} {ν : ℕ} {R : Polynomial ℂ}
+    {v : ℂ_[p]⟦X⟧}
+    (hR : rescale (ιₚ α) (taylorVia ιₚ (C.σ ^ 2)) =
+      taylorVia ιₚ C.θ ^ (2 * ν) * (R.map ιₚ).aeval (taylorVia ιₚ C.translatedX))
+    (hθ : rescale (ιₚ α) (taylorVia ιₚ C.θ) = taylorVia ιₚ C.θ ^ ν * v) :
+    rescale (ιₚ α) (taylorVia ιₚ C.translatedX) * (v * v) =
+      (R.map ιₚ).aeval (taylorVia ιₚ C.translatedX) := by
+  have hθ_unit : IsUnit (taylorVia ιₚ C.θ) :=
+    isUnit_iff_constantCoeff.2 (C.constantCoeff_taylorVia_theta.symm ▸ isUnit_one)
+  refine (hθ_unit.pow (2 * ν)).mul_left_cancel ?_
+  rw [← hR, taylorVia_sigma_sq, map_mul, map_pow, hθ]
+  ring
 
 /-- **Inseparable degree.** Let `d` be a prime ≡ 7 mod 8 and fix a `p`-adic place of ℂ. Let
 `C : CMLattice d` be a CM lattice: a lattice stable under the integers of ℚ(√-d), with a point `t`
@@ -326,12 +337,8 @@ lemma insepDegree_le {α : ℂ} (hα : α ∈ quadInt d) (hα₀ : α ≠ 0) {ν
   obtain ⟨v, hv, hv₀, hθ⟩ := C.exists_rescale_theta_eq_pow_mul_of_mem_quadInt (p := p) hα hν
   set x : ℂ_[p]⟦X⟧ := taylorVia ιₚ C.translatedX
   have hx : x ∈ C.integralSeriesRing := C.taylorVia_translatedX_mem_integralSeriesRing
-  have h_key : rescale (ιₚ α) x * (v * v) = (R.map ιₚ).aeval x := by
-    have hθ_unit : IsUnit (taylorVia ιₚ C.θ) :=
-      isUnit_iff_constantCoeff.2 (by simp [constantCoeff_taylorVia, theta_zero])
-    refine (hθ_unit.pow (2 * ν)).mul_left_cancel ?_
-    rw [← hR, taylorVia_sigma_sq, map_mul, map_pow, hθ]
-    ring
+  have h_key : rescale (ιₚ α) x * (v * v) = (R.map ιₚ).aeval x :=
+    C.rescale_translatedX_mul_sq_eq_aeval hR hθ
   have hv_order : C.reducedOrder (v * v) = 0 :=
     C.reducedOrder_eq_zero (mul_mem hv hv) (by simp [hv₀])
   have hx_rescale : rescale (ιₚ α) x ∈ C.integralSeriesRing :=
@@ -351,7 +358,10 @@ lemma insepDegree_le {α : ℂ} (hα : α ∈ quadInt d) (hα₀ : α ≠ 0) {ν
 in `y` of `y(π_p z)` modulo the maximal ideal) is at most `q_p`. Here `π_p = piPrime d p` is `√-d`
 for `p = d` and `p` otherwise, and `q_p = primeNorm d p` is the norm of a prime of `ℚ(√-d)` above
 `p`. A case of Deuring's criterion: the formal group of the reduction has height at most one at
-split primes and at most two at the others. -/
+split primes and at most two at the others.
+
+This is a special case of [Blake, *A Deuring criterion for abelian varieties*
+(Theorem 1.1 (Deuring), p. 1)][blake2014]. -/
 lemma insepDegree_piPrime_le : C.insepDegree (p := p) (piPrime d p) ≤ primeNorm d p := by
   obtain hp | hp := ne_or_eq (chiK d p) 1
   · exact C.insepDegree_le (piPrime_mem_quadInt d) (piPrime_ne_zero d) (piPrime_mul_conj d hp)
@@ -366,7 +376,7 @@ lemma insepDegree_piPrime_le : C.insepDegree (p := p) (piPrime d p) ≤ primeNor
         C.insepDegree_mul hα (conj_mem_quadInt hα)]
     _ = C.insepDegree α := by rw [C.insepDegree_eq_one (conj_mem_quadInt hα) h_unit, mul_one]
     _ ≤ (p : ℕ∞) ^ h := by exact_mod_cast C.insepDegree_le hα hα₀ (by rw [h_norm, Nat.cast_pow])
-  have hpd : p ≠ d := by grind [chiK_cases d p]
+  have hpd : p ≠ d := ne_of_chiK_eq_one hp
   rw [show primeNorm d p = p by simp [primeNorm, hp], piPrime, ite_eq_right hpd]
   by_contra! h_lt
   exact (WithTop.pow_lt_pow_left h_lt h_ne).not_ge h_pow

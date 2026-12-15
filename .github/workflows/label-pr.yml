@@ -60,13 +60,17 @@ jobs:
                 lake+="  $shown"$'\n' ;;
             esac
             # Challenge.lean imports src/Statements.lean, which defines the propositions that
-            # four of the five theorems state, so that file is part of the challenge.
+            # four of the five theorems state, so that file is part of the challenge. The second
+            # Comparator setup has its challenge files and the files of its solution in comparator/.
             case "$path" in
-              Challenge.lean | comparator.json | src/Statements.lean)
+              Challenge.lean | comparator.json | src/Statements.lean | \
+              comparator/FormalConjecturesChallenge.lean | comparator/formal-conjectures.json | \
+              comparator/formal-conjectures-export-targets.txt)
                 challenge+="  $shown"$'\n' ;;
             esac
             case "$path" in
-              src/Main.lean)
+              src/Main.lean | comparator/FormalConjecturesSolution.lean | \
+              comparator/FormalConjecturesBridge.lean | comparator/FormalConjecturesStatement.lean)
                 solution+="  $shown"$'\n' ;;
             esac
             case "$path" in

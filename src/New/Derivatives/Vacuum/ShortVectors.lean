@@ -4,7 +4,9 @@ import Mathlib.Algebra.GroupWithZero.Submonoid.CancelMulZero
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Data.Rat.Cast.OfScientific
 import TauCeti.Algebra.Ring.GeomSum
+import TauCeti.NumberTheory.NumberField.Quadratic.MaximalRealSubfield
 public import New.Reduction.Data.AdmissibleData
+import Lib.General.NumberTheory.SUnitsAndClassNumber
 import New.Reduction.Data.Magnitudes
 
 /-!
@@ -63,29 +65,15 @@ lemma IsTightFrame.sumElim {w : I → E} {w' : J → E} {m : I → ℕ} {m' : J 
 
 end Families
 
-/-- Let `d` be a prime with `d ≡ 7 mod 8`. An element of `K = ℚ(√-d)` fixed by complex conjugation
-is rational. -/
-lemma QuadField.exists_algebraMap_eq_of_star_eq {d : ℕ} [PrimeSevenModEight d] {a : QuadField d}
-    (ha : star a = a) : ∃ q : ℚ, algebraMap ℚ (QuadField d) q = a := by
-  let aReal : maximalRealSubfield (QuadField d) := ⟨a, mem_maximalRealSubfield_iff_star_eq.2 ha⟩
-  exact ⟨(CMExtension.equivMaximalRealSubfield ℚ (QuadField d)).symm aReal,
-    CMExtension.algebraMap_equivMaximalRealSubfield_symm_apply ℚ (QuadField d) aReal⟩
-
 /-- Let `d` be a prime with `d ≡ 7 mod 8`. If a complex number `z` lies in `quadInt d`, the ring of
 integers of `K = ℚ(√-d)` as a subring of `ℂ`, and is real, then `z` is a rational integer. -/
 lemma exists_eq_intCast_of_mem_quadInt_of_conj_eq {d : ℕ} [PrimeSevenModEight d] {z : ℂ}
     (hz : z ∈ quadInt d) (h_real : conj z = z) : ∃ n : ℤ, z = n := by
   obtain ⟨a, rfl⟩ : ∃ a : 𝓞 (QuadField d), ((a : QuadField d) : ℂ) = z := RingHom.mem_range.1 hz
-  have ha_real : star (a : QuadField d) = a :=
-    Subtype.ext ((QuadField.coe_star_eq_conj d a).trans h_real)
-  obtain ⟨q, hq⟩ : ∃ q : ℚ, algebraMap ℚ (QuadField d) q = a :=
-    QuadField.exists_algebraMap_eq_of_star_eq ha_real
-  have h_int : IsIntegral ℤ q := by
-    rw [← isIntegral_algebraMap_iff (B := QuadField d), hq]
-    exact a.isIntegral_coe
-  obtain ⟨n, rfl⟩ : ∃ n : ℤ, algebraMap ℤ ℚ n = q :=
-    IsIntegrallyClosed.algebraMap_eq_of_integral h_int
-  exact ⟨n, by simp [← hq]⟩
+  obtain ⟨n, hn⟩ :=
+    (RingOfIntegers.mem_range_algebraMap_iff_star_eq_of_isTotallyComplex
+      (algebraMap (QuadField d) ℂ) a).2 h_real
+  exact ⟨n, by simp [← hn]⟩
 
 namespace Parameters
 
@@ -111,7 +99,7 @@ private lemma phi_betaKInE (τ : P.Φ s) : Φ τ (P.betaKInE s : P.E s) = quadGe
 /-- Let `N = l * r` and `r = l ^ a * M` with `l` prime not dividing `M`, and let `ζ` be a root of
 the cyclotomic polynomial `Φ_N`. Then `N` divides `Φ_N'(ζ) * (ζ ^ r - 1) * M`, by expanding
 `Φ_M(X ^ l) = Φ_{M l}(X) * Φ_M(X)` by `l ^ a` and differentiating at `ζ`. -/
-private lemma natCast_dvd_eval_derivative_cyclotomic_mul {R : Type*} [CommRing R] [CharZero R]
+private lemma natCast_dvd_eval_derivative_cyclotomic_mul {R : Type*} [CommRing R]
     {N l r a M : ℕ} {ζ : R} (hl_prime : l.Prime) (hl_ndvd_M : ¬ l ∣ M) (hN_eq : N = l * r)
     (hr_eq : r = l ^ a * M) (h_root : (cyclotomic N R).eval ζ = 0) :
     (N : R) ∣ (cyclotomic N R).derivative.eval ζ * (ζ ^ r - 1) * M := by
@@ -130,7 +118,8 @@ private lemma natCast_dvd_eval_derivative_cyclotomic_mul {R : Type*} [CommRing R
       eval_X, expand_eval, h_root, zero_mul, add_zero] at h_eq
     have h_mul := congrArg (fun x : R ↦ (M : R) * x) h_eq
     have hN_cast : (M : R) * ((l ^ a * l : ℕ) : R) = (N : R) := by
-      exact_mod_cast (show M * (l ^ a * l) = N by rw [hN_eq, hr_eq]; ring)
+      rw [← Nat.cast_mul]
+      exact congrArg (fun m : ℕ ↦ (m : R)) (by rw [hN_eq, hr_eq]; ring)
     calc (N : R) * ((cyclotomic M R).derivative.eval (ζ ^ (l ^ a * l)) * ζ ^ (l ^ a * l - 1))
         = (M : R) * ((cyclotomic M R).derivative.eval (ζ ^ (l ^ a * l)) *
             (((l ^ a * l : ℕ) : R) * ζ ^ (l ^ a * l - 1))) := by
@@ -147,11 +136,11 @@ private lemma natCast_dvd_eval_derivative_cyclotomic_mul {R : Type*} [CommRing R
     h1.trans (mul_dvd_mul_left (M : R) (mul_dvd_mul_left _ h_dvd_exp))
   simpa [mul_assoc, mul_left_comm, mul_comm] using h2
 
-/-- Let `ζ` be a primitive `N`-th root of unity in a characteristic-zero domain `R`, and let `ℓ`
+/-- Let `ζ` be a primitive `N`-th root of unity in a domain `R`, and let `ℓ`
 be a prime factor of `N = ℓ * r`. Writing `r = ℓ ^ a * M` with `ℓ ∤ M`, we have `M ≤ N`, the prime
 factors of `N` dividing `M` are precisely those different from `ℓ`, and there exists `V ∈ R` with
 `V ∣ M` and `Φ_N'(ζ) * (ζ ^ r - 1) * M = N * V`. -/
-lemma exists_cyclotomic_different_factor {R : Type*} [CommRing R] [IsDomain R] [CharZero R]
+lemma exists_cyclotomic_different_factor {R : Type*} [CommRing R] [IsDomain R]
     {N : ℕ} {ζ : R} (hζ : IsPrimitiveRoot ζ N) (ℓ : N.primeFactors) :
     ∃ r M : ℕ, M ≤ N ∧ N = ℓ.val * r ∧ (∀ p ∈ N.primeFactors, p ∣ M ↔ p ≠ ℓ.val) ∧
       ∃ V : R, V ∣ (M : R) ∧
@@ -183,17 +172,13 @@ lemma exists_cyclotomic_different_factor {R : Type*} [CommRing R] [IsDomain R] [
   -- `N` divides `Φ_N'(ζ) * (ζ ^ r - 1) * M`, by expanding `Φ_M` at `ζ ^ l ^ a`.
   obtain ⟨V, hV_eq⟩ :=
     natCast_dvd_eval_derivative_cyclotomic_mul hl_prime hl_ndvd_M hN_eq hr_eq h_root
+  -- The characteristic cannot divide the order of a root of unity in a domain.
+  have : NeZero N := ⟨hN_ne⟩
+  have hN_cast : (N : R) ≠ 0 := hζ.neZero'.out
   have hV_dvd_M : V ∣ (M : R) :=
-    ⟨q.eval ζ * ζ, mul_left_cancel₀ (Nat.cast_ne_zero.2 hN_ne)
+    ⟨q.eval ζ * ζ, mul_left_cancel₀ hN_cast
       (by linear_combination (q.eval ζ * ζ) * hV_eq + (M : R) * h_deriv_N)⟩
   exact ⟨r, M, hM_le, hN_eq, hM_primes, V, hV_dvd_M, hV_eq⟩
-
-/-- Every prime factor of `q₁ = P.q₁ s` divides `n = (d + 1) / 4`, so `q₁ ∣ n ^ q₁`. -/
-private lemma q₁_dvd_pow_q₁ : P.q₁ s ∣ ((P.d + 1) / 4) ^ P.q₁ s := by
-  have hn : (P.d + 1) / 4 ≠ 0 := by grind [P.sixty_four_lt_d]
-  refine (Nat.dvd_pow_self_iff (NeZero.ne _) hn).2 fun p hp ↦ ?_
-  obtain ⟨h_prime, h_dvd, -⟩ := Nat.mem_primeFactors.1 hp
-  exact h_prime.mem_primeFactors (P.dvd_d_add_one_div_four_of_dvd_q₁ h_prime h_dvd) hn
 
 /-- Since `n = (d + 1) / 4` is nilpotent modulo `q₁`, the quadratic polynomial `n y² + y + 1` has
 a root `z < q₁` modulo `q₁`. -/
@@ -202,7 +187,7 @@ private lemma exists_quad_congr_mod_q₁ :
   set N : ℕ := P.q₁ s
   set n : ℕ := (P.d + 1) / 4
   have hn : IsNilpotent (n : ZMod N) :=
-    ⟨N, by rw [← Nat.cast_pow, (ZMod.natCast_eq_zero_iff _ N).2 q₁_dvd_pow_q₁]⟩
+    ⟨N, by rw [← Nat.cast_pow, (ZMod.natCast_eq_zero_iff _ N).2 (P.q₁_dvd_pow_q₁ s)]⟩
   -- The map `y ↦ n * y ^ 2 + y` on `ZMod N` is injective because `1 + n * (a + b)` is a unit.
   have h_inj : Function.Injective fun y : ZMod N ↦ (n : ZMod N) * y ^ 2 + y := by
     intro a b hab
@@ -281,9 +266,34 @@ private lemma q₁_dvd_betaKInE_pow_mul {z e : ℕ}
   have h_pow : (N : 𝓞 (P.E s)) ∣ a ^ N * t := by
     dsimp only [a]
     rw [mul_pow, ← Nat.cast_pow, mul_assoc]
-    exact dvd_mul_of_dvd_left (Nat.cast_dvd_cast q₁_dvd_pow_q₁) _
+    exact dvd_mul_of_dvd_left (Nat.cast_dvd_cast (P.q₁_dvd_pow_q₁ s)) _
   rw [← dvd_sub_left h_pow, ← sub_mul]
   exact h_prod.trans (mul_dvd_mul_right (sub_dvd_pow_sub_pow (P.betaKInE s) a N) t)
+
+/-- The frame vector coordinate `ζ ^ j * (0 ^ k * a ^ i + (t * M / q₁) * (a ^ i - a ^ k))` in
+`P.E s`. -/
+private noncomputable abbrev zetaMixElem (a t : 𝓞 (P.E s)) (M j k i : ℕ) : P.E s :=
+  (P.zetaInt s : P.E s) ^ j *
+    ((0 : P.E s) ^ k * (a : P.E s) ^ i +
+      ((t : P.E s) * (M : P.E s) / (P.q₁ s : P.E s)) * ((a : P.E s) ^ i - (a : P.E s) ^ k))
+
+/-- At any finite place `v` of `P.E s`, if `q₁` divides `y * t * (M * (a - 1))` in `𝓞 (P.E s)`,
+then `y * zetaMixElem a t M j k i` is integral at `v`. -/
+private lemma valuation_mul_zetaMixElem_le_one {a t y : 𝓞 (P.E s)} {M : ℕ}
+    (hdvd : (P.q₁ s : 𝓞 (P.E s)) ∣ y * t * (M * (a - 1))) (j k i : ℕ)
+    (v : FinPlace (P.E s)) :
+    v.valuation (P.E s) ((y : P.E s) * zetaMixElem a t M j k i) ≤ 1 := by
+  have h_diff : a - 1 ∣ a ^ i - a ^ k := by
+    simpa using dvd_sub (sub_one_dvd_pow_sub_one a i) (sub_one_dvd_pow_sub_one a k)
+  obtain ⟨q, hq⟩ := hdvd.trans (mul_dvd_mul_left _ (mul_dvd_mul_left _ h_diff))
+  have h_cast : (y : P.E s) * t * (M * ((a : P.E s) ^ i - (a : P.E s) ^ k)) =
+      (P.q₁ s : P.E s) * q := by exact_mod_cast hq
+  have h_term : (y : P.E s) * (t * (M : P.E s) / P.q₁ s *
+      ((a : P.E s) ^ i - (a : P.E s) ^ k)) = q := by
+    rw [div_mul_eq_mul_div, ← mul_div_assoc, div_eq_iff (Nat.cast_ne_zero.2 (NeZero.ne _))]
+    simpa only [mul_assoc, mul_comm (q : P.E s)] using h_cast
+  rw [zetaMixElem, mul_left_comm, mul_add, h_term]
+  exact v.valuation_le_one (K := P.E s) (P.zetaInt s ^ j * (y * (0 ^ k * a ^ i) + q))
 
 /-- Let `a, t, V ∈ 𝓞 E` and `M ∈ ℕ` satisfy `P'(ζ) (a - 1) M = q₁ V`, where
 `P'(ζ) = relDifferentGen`, and let `q₁` divide `β ^ q₁ t`, where `β = betaKInE`. Then the vector
@@ -291,47 +301,17 @@ private lemma q₁_dvd_betaKInE_pow_mul {z e : ℕ}
 private lemma finiteImage_zetaInt_pow_mul_mem {a t V : 𝓞 (P.E s)} {M : ℕ}
     (hV : P.relDifferentGen s * (a - 1) * M = P.q₁ s * V)
     (ht : (P.q₁ s : 𝓞 (P.E s)) ∣ P.betaKInE s ^ P.q₁ s * t) (j k i : ℕ) :
-    finiteImage id ((P.zetaInt s : P.E s) ^ j *
-      ((0 : P.E s) ^ k * (a : P.E s) ^ i +
-        ((t : P.E s) * (M : P.E s) / (P.q₁ s : P.E s)) * ((a : P.E s) ^ i - (a : P.E s) ^ k))) ∈
-      Ô (P.E s) := by
-  set N : ℕ := P.q₁ s
-  have hN_ne : N ≠ 0 := NeZero.ne N
-  set u : P.E s := (P.zetaInt s : P.E s) ^ j *
-    ((0 : P.E s) ^ k * (a : P.E s) ^ i +
-      ((t : P.E s) * (M : P.E s) / (N : P.E s)) * ((a : P.E s) ^ i - (a : P.E s) ^ k))
+    finiteImage id (zetaMixElem a t M j k i) ∈ Ô (P.E s) := by
   refine finiteImage_mem_iff.2 fun v ↦ ?_
-  obtain ⟨g, hg⟩ : a - 1 ∣ a ^ i - a ^ k := by
-    simpa using dvd_sub (sub_one_dvd_pow_sub_one a i) (sub_one_dvd_pow_sub_one a k)
-  have h_int_of_dvd (y : 𝓞 (P.E s)) (hdvd : (N : 𝓞 (P.E s)) ∣ y * t * (M * (a - 1))) :
-      v.valuation (P.E s) ((y : P.E s) * u) ≤ 1 := by
-    obtain ⟨q, hq⟩ := hdvd
-    have h_eq : (y : P.E s) * u =
-        ((P.zetaInt s ^ j * (y * (0 : 𝓞 (P.E s)) ^ k * a ^ i + q * g) : 𝓞 (P.E s)) :
-          P.E s) := by
-      have hN_E : (N : P.E s) ≠ 0 := Nat.cast_ne_zero.2 hN_ne
-      have hg_E : (a : P.E s) ^ i - (a : P.E s) ^ k =
-          ((a : P.E s) - 1) * (g : P.E s) := by
-        exact_mod_cast hg
-      have hq_E : (y : P.E s) * (t : P.E s) * ((M : P.E s) * ((a : P.E s) - 1)) =
-          (N : P.E s) * (q : P.E s) := by
-        exact_mod_cast hq
-      simp only [u]
-      rw [hg_E]
-      field_simp [hN_E]
-      push_cast
-      linear_combination (P.zetaInt s : P.E s) ^ j * (g : P.E s) * hq_E
-    rw [h_eq]
-    exact v.valuation_le_one _
   by_cases hv : P.betaKInE s ∈ v.asIdeal
   · rw [ite_eq_left hv]
-    refine h_int_of_dvd (P.relDifferentGen s) ⟨t * V, ?_⟩
+    refine valuation_mul_zetaMixElem_le_one ⟨t * V, ?_⟩ j k i v
     linear_combination t * hV
   · rw [ite_eq_right hv, one_mul]
     have h_unit : v.valuation (P.E s) (P.betaKInE s : P.E s) = 1 :=
       v.valuation_eq_one_iff_notMem.2 hv
-    have h_le := h_int_of_dvd (P.betaKInE s ^ N) (dvd_mul_of_dvd_left ht _)
-    simpa [map_mul, h_unit] using h_le
+    have h_le := valuation_mul_zetaMixElem_le_one (dvd_mul_of_dvd_left ht (M * (a - 1))) j k i v
+    simpa only [map_mul, map_pow, h_unit, one_pow, one_mul] using h_le
 
 /-- Orthogonality of the powers of `ζ`, split along a factorization `q₁ = ℓ r`: for
 `γ = Φ σ ζ * conj (Φ τ ζ)`, the product `(∑ j < r, γ ^ j) (∑ i < ℓ, (γ ^ r) ^ i)` is `q₁` if
@@ -367,19 +347,15 @@ private lemma one_add_add_conj_mul_q₁_eq {z e M ℓ : ℕ}
       ((P.q₁ s + M * (1 + 2 * ((P.d + 1) / 4) * (z + ℓ * (M * e))) : ℕ) : ℂ) := by
   set N : ℕ := P.q₁ s
   set n : ℕ := (P.d + 1) / 4
-  have h_conj : conj (quadGen P.d) = 1 - quadGen P.d := by
-    simpa only [coe_star_ringOfIntegers, map_star_complex, Complex.star_def, map_sub, map_one,
-      phi_betaKInE]
-      using congrArg (fun x : 𝓞 (P.E s) ↦ Φ (1 : P.Φ s) (x : P.E s)) (P.star_betaKInE s)
   have h_t_add : (1 - quadGen P.d + (n : ℂ) * (z : ℂ)) +
       conj (1 - quadGen P.d + (n : ℂ) * (z : ℂ)) = 1 + 2 * (n : ℂ) * (z : ℂ) := by
-    simp only [map_add, map_sub, map_one, map_mul, map_natCast, h_conj]
+    simp only [map_add, map_sub, map_one, map_mul, map_natCast, conj_quadGen]
     ring
   have h_t_mul : (1 - quadGen P.d + (n : ℂ) * (z : ℂ)) *
       conj (1 - quadGen P.d + (n : ℂ) * (z : ℂ)) = (n : ℂ) * ((N : ℂ) * (e : ℂ)) := by
     have h := congrArg (fun x : 𝓞 (P.E s) ↦ Φ (1 : P.Φ s) (x : P.E s)) (shifted_beta_norm he_eq)
     rw [mul_left_comm (n : ℂ), mul_comm _ (conj _)]
-    simpa only [map_add, map_mul, map_sub, map_one, map_natCast, phi_betaKInE, h_conj,
+    simpa only [map_add, map_mul, map_sub, map_one, map_natCast, phi_betaKInE, conj_quadGen,
       sub_sub_cancel] using h
   have hN_C : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne N)
   have hW_conj : conj W =
@@ -490,10 +466,10 @@ private lemma coprime_sum_add_mul {N n : ℕ} (hN_ne : N ≠ 0)
   have hp_M : p ∣ M ⟨p, hp_mem⟩ := (ZMod.natCast_eq_zero_iff _ p).1 (h_eval.symm.trans h_zero)
   exact (hM_primes ⟨p, hp_mem⟩ p hp_mem).1 hp_M rfl
 
-/-- Let `n = (d + 1) / 4`. If `M ≤ N`, `ℓ ≤ N`, `z < N` and `n z² + z + 1 = N e`, then
+/-- Let `n = (d + 1) / 4`. If `M ≤ N`, `ℓ ≤ N`, `z < N` and `N e ≤ n z² + z + 1`, then
 `N + M (1 + 2 n (z + ℓ M e)) ≤ d ^ 6 N ^ 5`. -/
 private lemma add_mul_le_pow_six_mul_pow_five {N M ℓ z e : ℕ} (hM : M ≤ N)
-    (hℓ_le : ℓ ≤ N) (hz_lt : z < N) (he_eq : (P.d + 1) / 4 * z ^ 2 + z + 1 = N * e) :
+    (hℓ_le : ℓ ≤ N) (hz_lt : z < N) (he_le : N * e ≤ (P.d + 1) / 4 * z ^ 2 + z + 1) :
     N + M * (1 + 2 * ((P.d + 1) / 4) * (z + ℓ * (M * e))) ≤ P.d ^ 6 * N ^ 5 := by
   have hN_pos : 0 < N := (Nat.zero_le z).trans_lt hz_lt
   set n : ℕ := (P.d + 1) / 4
@@ -504,7 +480,7 @@ private lemma add_mul_le_pow_six_mul_pow_five {N M ℓ z e : ℕ} (hM : M ≤ N)
   have hz_le : z ≤ N := hz_lt.le
   have h_inner1 : M * e ≤ (P.d + 2) * N ^ 2 := calc
     M * e ≤ N * e := Nat.mul_le_mul_right e hM
-    _ = n * z ^ 2 + z + 1 := he_eq.symm
+    _ ≤ n * z ^ 2 + z + 1 := he_le
     _ ≤ P.d * N ^ 2 + N ^ 2 + N ^ 2 := by
       have h_sq : N ≤ N ^ 2 := Nat.le_self_pow (by decide) N
       gcongr <;> omega
@@ -543,25 +519,22 @@ private lemma add_mul_le_pow_six_mul_pow_five {N M ℓ z e : ℕ} (hM : M ≤ N)
     _ ≤ P.d ^ 6 * N ^ 5 := Nat.mul_le_mul_right _ h_coeff
 
 /-- Let `n = (d + 1) / 4`. If `M ℓ ≤ N` for every prime factor `ℓ` of `N`, `z < N` and
-`n z² + z + 1 = N e`, then `∑ ℓ, (N + M ℓ (1 + 2 n (z + ℓ M ℓ e))) ≤ (d N) ^ 6`. -/
+`N e ≤ n z² + z + 1`, then `∑ ℓ, (N + M ℓ (1 + 2 n (z + ℓ M ℓ e))) ≤ (d N) ^ 6`. -/
 private lemma sum_add_mul_le_pow_six {N : ℕ} {M : N.primeFactors → ℕ}
     (hM_le : ∀ ℓ, M ℓ ≤ N) {z e : ℕ} (hz_lt : z < N)
-    (he_eq : (P.d + 1) / 4 * z ^ 2 + z + 1 = N * e) :
+    (he_le : N * e ≤ (P.d + 1) / 4 * z ^ 2 + z + 1) :
     ∑ ℓ : N.primeFactors, (N + M ℓ * (1 + 2 * ((P.d + 1) / 4) * (z + ℓ.val * (M ℓ * e)))) ≤
       (P.d * N) ^ 6 := by
   set n : ℕ := (P.d + 1) / 4
   set c : ℕ := ∑ ℓ : N.primeFactors, (N + M ℓ * (1 + 2 * n * (z + ℓ.val * (M ℓ * e))))
   have h_card : Fintype.card N.primeFactors ≤ N := by
     rw [Fintype.card_coe]
-    calc N.primeFactors.card ≤ (Finset.Icc 1 N).card :=
-          Finset.card_le_card fun p hp ↦
-            Finset.mem_Icc.2 ⟨(Nat.prime_of_mem_primeFactors hp).pos,
-              Nat.le_of_mem_primeFactors hp⟩
-      _ = N := by simp
+    exact (Finset.card_le_card fun _ hp ↦ Nat.mem_divisors.2 (Nat.mem_primeFactors.1 hp).2).trans
+      (Nat.card_divisors_le_self N)
   have h_term_le (ℓ : N.primeFactors) :
       N + M ℓ * (1 + 2 * n * (z + ℓ.val * (M ℓ * e))) ≤ P.d ^ 6 * N ^ 5 :=
     add_mul_le_pow_six_mul_pow_five (hM_le ℓ) (Nat.le_of_mem_primeFactors ℓ.property)
-      hz_lt he_eq
+      hz_lt he_le
   calc c ≤ ∑ _ℓ : N.primeFactors, P.d ^ 6 * N ^ 5 := Finset.sum_le_sum fun ℓ _ ↦ h_term_le ℓ
     _ = Fintype.card N.primeFactors * (P.d ^ 6 * N ^ 5) := by simp
     _ ≤ N * (P.d ^ 6 * N ^ 5) := Nat.mul_le_mul_right _ h_card
@@ -695,7 +668,7 @@ theorem exists_isTightFrame_coprime (P : Parameters) (s : ℕ) :
     coprime_sum_add_mul hN_ne (fun _ hp hpN ↦ P.dvd_d_add_one_div_four_of_dvd_q₁ hp hpN)
       hM_primes z e
   -- Step 4: Elementary polynomial bound `c ≤ (d * N) ^ 6`.
-  have hc_le : c ≤ (P.d * N) ^ 6 := sum_add_mul_le_pow_six hM_le hz_lt he_eq
+  have hc_le : c ≤ (P.d * N) ^ 6 := sum_add_mul_le_pow_six hM_le hz_lt he_eq.ge
   -- Step 5: Unit linear form for every prime `p` and embedding `ιₚ : ℂ →+* ℂ_[p]`.
   have h_unit (p : ℕ) [Fact p.Prime] [PadicPlace p] :
       P.HasUnitLinearForm s p 1 ∨ ∃ x : I, P.HasUnitLinearForm s p (u x) := by

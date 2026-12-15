@@ -289,10 +289,7 @@ lemma exists_mul_eq_tau_pow_and_map_dvd {U' : Matrix d d BPlus}
     simp [-map_pow, *, map_smul', smul_smul, ← mul_pow]
   obtain ⟨L, hL⟩ := hQ hUU'_eq
   -- Approximate `p ^ n U` by a matrix over `Ainf` modulo `p ^ n μ ^ h`, where `μ = E τ t`.
-  have h_approx (y : BPlus) : ∃ (m : ℕ) (a : Ainf), ∃ w ∈ amaxImage,
-      (p : BPlus) ^ m * y =
-        algebraMap Ainf BPlus a + (p : BPlus) ^ (m + 0) * algebraMap Ainf BPlus mu ^ h * w :=
-    y.exists_Ainf_approx 0 h
+  have h_approx (y : BPlus) := y.exists_Ainf_approx 0 h
   choose k a w _ hka using h_approx
   obtain ⟨n, hn⟩ : ∃ n : ℕ, ∀ i : d × d, (k ∘ U.uncurry) i ≤ n := Finite.exists_le _
   -- With a common exponent `n`, the matrix of approximations is `U` times a matrix over `B⁺`.
@@ -300,9 +297,10 @@ lemma exists_mul_eq_tau_pow_and_map_dvd {U' : Matrix d d BPlus}
       U * ainfToBPlus p ^ n • (1 - t ^ h • U' * U.map w) := by
     ext i j
     simp [*, ← pow_sub_mul_pow _ (hn (i, j)), mul_sub, ← mul_assoc, smul_smul, ← mul_pow]
-    -- a ring identity from `hka` and `ht` alone; the other facts are cleared so grind ignores them
-    clear * - hka ht
-    grind [smul_def]
+    have hμ : algebraMap Ainf BPlus ((t * c.E * tau) ^ h) = algebraMap Ainf BPlus mu ^ h := by
+      rw [mul_assoc t, mul_comm t, ← ht, map_pow]
+    rw [smul_def, hμ]
+    linear_combination (norm := ring1!) -(p : BPlus) ^ (n - k (U i j)) * hka (U i j)
   have h_sol : U * (c.E.val ^ h • ainfToBPlus p ^ n • (1 - t ^ h • U' * U.map w)) =
       c.E.val ^ h • (U.map fun y : BPlus ↦ p ^ (n - k y) * a y).map ainfToBPlus := by
     rw [hX, mul_smul_comm]
@@ -451,6 +449,33 @@ lemma exists_mul_eq_of_mul_eq_smul
   refine ⟨of L, (smul_right_inj hQ₀).mp ?_⟩
   simp [← mul_smul_comm, mul_adjugate, ← hadj, ← mul_assoc]
 
+/-- If `Q` over `A_inf` has nonzero determinant (`Q.det ≠ 0`) and `Q * Y * Z = a • Q` over `B⁺`,
+then cancelling `Q` gives `Y * Z = a • 1`. -/
+private lemma mul_eq_smul_one_of_map_mul_mul {Q : Matrix d d Ainf} {Y Z : Matrix d d BPlus}
+    {a : Ainf} (hQ₀ : Q.det ≠ 0) (hUZ : Q.map ainfToBPlus * Y * Z = a • Q.map ainfToBPlus) :
+    Y * Z = a • 1 := by
+  -- Cancel `Q` in `Q Y Z = a Q`, as `det Q ≠ 0`.
+  have h_det_eq : (Q.map ainfToBPlus).det = ainfToBPlus Q.det := (ainfToBPlus.map_det Q).symm
+  have h_regular : IsLeftRegular (Q.map ainfToBPlus).det := by
+    rw [h_det_eq]
+    exact mul_right_injective₀ (by simpa using hQ₀)
+  have h_QYZ : Q.map ainfToBPlus * (Y * Z) = Q.map ainfToBPlus * (a • 1) := by
+    simp [hUZ, ← mul_assoc]
+  exact (isRegular_of_isLeftRegular_det h_regular).left h_QYZ
+
+omit [DecidableEq d] in
+/-- If `U.mulVec` is injective, `U * Z = a • Q`, `U * Z' = a • ρ`, and `Q * G = ρ`, then
+`U * Z' = a • (Q * G) = U * (Z * G)`, so cancelling `U` gives `Z' = Z * G`. -/
+private lemma eq_mul_map_of_mul_eq_smul_mul {U Z Z' : Matrix d d BPlus}
+    {Q G ρ : Matrix d d Ainf} {a : Ainf} (hU_inj : Function.Injective U.mulVec)
+    (hUZ : U * Z = a • Q.map ainfToBPlus)
+    (hZ' : U * Z' = a • ρ.map ainfToBPlus) (hG : Q * G = ρ) :
+    Z' = Z * G.map ainfToBPlus := by
+  classical
+  have h_eq : U * Z' = U * (Z * G.map ainfToBPlus) := by
+    rw [hZ', ← hG, Matrix.map_mul, ← smul_mul_assoc, ← hUZ, Matrix.mul_assoc]
+  exact isLeftRegular_iff_mulVec_injective.mpr hU_inj h_eq
+
 /-- The frame theorem. Let `U` be a period matrix of height `h` with Frobenius factor `v`; among
 other things, `U` over `B⁺` divides `(E τ) ^ h` with τ = [ε^{1/p}] − 1, and `φ U = v U F` with `F`
 over `S_B` = `c.bicommutant`. There are `Q`, `L` over `A_inf`, `Z`, `Z'` over `B⁺` and `B` over `S`
@@ -495,22 +520,10 @@ lemma IsPeriodMatrix.exists_frame (hU : c.IsPeriodMatrix U h v) :
       (hY : U * Y = c.E.val ^ h • X.map ainfToBPlus) : ∃ L : Matrix d d Ainf, Q * L = X :=
     exists_mul_eq_of_mul_eq_smul hdvd hp hY
   obtain ⟨L, hL, Y, rfl⟩ := exists_mul_eq_tau_pow_and_map_dvd hUU' hQ
-  -- Cancel `Q` in `Q Y Z = E ^ h Q`, as `det Q ≠ 0`.
-  have h_det_eq : (Q.map ainfToBPlus).det = ainfToBPlus Q.det := (ainfToBPlus.map_det Q).symm
-  have h_regular : IsLeftRegular (Q.map ainfToBPlus).det := by
-    rw [h_det_eq]
-    exact mul_right_injective₀ (by simpa using hQ₀)
-  have h_QYZ : Q.map ainfToBPlus * (Y * Z) = Q.map ainfToBPlus * (c.E.val ^ h • 1) := by
-    simp [hUZ, ← mul_assoc]
-  have hYZ : Y * Z = c.E.val ^ h • 1 := (isRegular_of_isLeftRegular_det h_regular).left h_QYZ
+  have hYZ : Y * Z = c.E.val ^ h • 1 := mul_eq_smul_one_of_map_mul_mul hQ₀ hUZ
   refine ⟨Q, L, Z, Y, B, hL, hZ, hUZ, hYZ, hB, fun g hg ↦ ?_⟩
   obtain ⟨ρ, hact⟩ := hU.exists_mul_smul_eq_of_fixesThetaZ hUZ hg
   obtain ⟨G, hG⟩ := hQ hact
-  -- Now `U g(Z) = E ^ h Q G = U Z G`; cancel `U`.
-  have h_UgZ :
-      Q.map ainfToBPlus * Y * g • Z = Q.map ainfToBPlus * Y * (Z * G.map ainfToBPlus) := by
-    rw [hact, ← hG, Matrix.map_mul, ← smul_mul_assoc, ← hUZ,
-      Matrix.mul_assoc (Q.map ainfToBPlus * Y) Z (G.map ainfToBPlus)]
-  exact ⟨G, isLeftRegular_iff_mulVec_injective.mpr hU.mulVec_injective h_UgZ⟩
+  exact ⟨G, eq_mul_map_of_mul_eq_smul_mul hU.mulVec_injective hUZ hact hG⟩
 
 end New.Lift.Chart

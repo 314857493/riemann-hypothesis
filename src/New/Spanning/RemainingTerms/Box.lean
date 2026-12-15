@@ -1,6 +1,6 @@
 module
 
-import Mathlib.MeasureTheory.Constructions.Polish.EmbeddingReal
+import TauCeti.MeasureTheory.Group.FundamentalDomain.StandardBorel
 import Mathlib.Tactic.Linter.Style
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.BoundedConjugates
@@ -50,28 +50,8 @@ lemma _root_.New.exists_measurableSet_existsUnique_add_mem {V : Type*} [AddCommG
     [MeasurableSpace V] [StandardBorelSpace V] [MeasurableAdd V] (L : AddSubgroup V) [Countable L]
     {B : Set V} (hB : MeasurableSet B) (h_nonempty : ∀ w : V, ∃ l : L, l.val + w ∈ B)
     (h_finite : ∀ w : V, {l : L | l.val + w ∈ B}.Finite) :
-    ∃ D ⊆ B, MeasurableSet D ∧ ∀ w : V, ∃! l : L, l.val + w ∈ D := by
-  -- In each coset take the point of `B` at which a measurable injection `f` to `ℝ` is least.
-  let f : V → ℝ := MeasureTheory.embeddingReal V
-  have hf : MeasurableEmbedding f := MeasureTheory.measurableEmbedding_embeddingReal V
-  let least (l : L) : Set V := {w : V | l.val + w ∈ B → f w ≤ f (l.val + w)}
-  have h_meas (l : L) : MeasurableSet (least l) :=
-    .imp (measurable_const_add _ hB)
-      (measurableSet_le hf.measurable (hf.measurable.comp (measurable_const_add _)))
-  refine ⟨B ∩ ⋂ l : L, least l, inter_subset_left, hB.inter (.iInter h_meas), fun w ↦ ?_⟩
-  obtain ⟨l₀, hl₀, h_least⟩ :=
-    exists_min_image _ (fun l : L ↦ f (l.val + w)) (h_finite w) (h_nonempty w)
-  refine ⟨l₀, ⟨hl₀, mem_iInter.2 fun l hl ↦ ?_⟩, ?_⟩
-  · -- `l₀ + w` is least in its coset.
-    rw [← add_assoc, ← AddSubgroup.coe_add] at hl ⊢
-    exact h_least (l + l₀) hl
-  · -- Any least point of the coset has the same value of `f`.
-    rintro l ⟨hl, hl_least⟩
-    have h_least_l := mem_iInter.1 hl_least (l₀ - l)
-    simp only [least, mem_ofPred_eq, AddSubgroup.coe_sub, ← add_assoc, sub_add_cancel] at h_least_l
-    have h_eq : l.val + w = l₀.val + w :=
-      hf.injective ((h_least_l hl₀).antisymm (h_least l hl))
-    exact Subtype.ext (add_right_cancel h_eq)
+    ∃ D ⊆ B, MeasurableSet D ∧ ∀ w : V, ∃! l : L, l.val + w ∈ D :=
+  L.exists_measurableSet_subset_existsUnique_add_mem hB h_nonempty h_finite
 
 /-- Few integral vectors have bounded conjugates. If `f` maps `A` injectively to vectors in `E^ι`
 whose entries are algebraic integers of absolute value at most `r` under the embedding `Φ v` of

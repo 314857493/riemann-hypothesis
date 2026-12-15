@@ -428,26 +428,21 @@ lemma lineBasis_naturality (T : TotalH ((restrictAlong φ).obj M.functor) M'.fun
         (map (restrictAlong π') T)
   rw [map_comp_assoc, map_comp_assoc, map_restrictAlong_restrictAlong,
     map_restrictAlong_restrictAlong]
+  refine congrArg (comp (map (restrictAlong (π' ⋙ φ)) x)) ?_
   cases i
   · -- `T` commutes with the class η by naturality of `TorsionCoeff.etaAt`.
     rw [TorsionCoeff.lineBasis_false, TorsionCoeff.lineBasis_false]
-    refine congrArg (comp (map (restrictAlong (elementsProj (projLineAlong (φ ⋙ g)) ⋙ φ)) x)) ?_
-    exact (M.onElements.etaAt_naturality (precomp φ (projLineAlong g)) M'.onElements
-      (map (restrictAlong (elementsProj (projLineAlong (φ ⋙ g)))) T)
+    exact (M.onElements.etaAt_naturality ψ M'.onElements (map (restrictAlong π') T)
       (freeAb.map (tautologicalSection (X := projLineAlong g)))).symm
   · -- the class `1` is the identity, so the products with it drop out
     have h_id : (M.lineBasis true).toTotalH =
-        homClass (𝟙 (elementsProj (projLineAlong g) ⋙ M.functor)) := rfl
+        homClass (𝟙 (π ⋙ M.functor)) := rfl
     have h_id' : (M'.lineBasis true).toTotalH =
-        homClass (𝟙 (elementsProj (projLineAlong (φ ⋙ g)) ⋙ M'.functor)) := rfl
+        homClass (𝟙 (π' ⋙ M'.functor)) := rfl
     rw [h_id, h_id', map_homClass]
-    have h_map := (restrictAlong (precomp φ (projLineAlong g))).map_id
-      (elementsProj (projLineAlong g) ⋙ M.functor)
+    have h_map := (restrictAlong ψ).map_id (π ⋙ M.functor)
     rw [h_map]
-    exact (congrArg (comp (map (restrictAlong (elementsProj (projLineAlong (φ ⋙ g)) ⋙ φ)) x))
-      comp_id).trans
-      (congrArg (comp (map (restrictAlong (precomp φ (projLineAlong g) ⋙
-        elementsProj (projLineAlong g))) x)) pullbackAlong_id).symm
+    exact comp_id.trans pullbackAlong_id.symm
 
 namespace TorsionCoeff.HasLineFormula
 
@@ -623,14 +618,14 @@ def NaturalOp.integrate (r : NaturalOp (d + 1) N N') : NaturalOp d N N' where
     -- This is `lineBasis_naturality` for the class `1`, which is the identity.
     exact (congrArg _ comp_id).symm.trans ((lineBasis_naturality b true x).symm.trans comp_id)
 
-/-- If `K → I → P` is exact at `I`, with `f` any map and `g` additive, and `K` and `P` are finite,
+/-- If `f : K → I` and the additive map `g : I → P` are exact at `I` and both images are finite,
 then `I` is finite. -/
 lemma finite_of_exact {K I P : Type*} [AddGroup I] [AddGroup P] {f : K → I} {g : I →+ P}
-    (h : Exact f g) [Finite K] [Finite P] :
+    (h : Exact f g) [Finite (Set.range f)] [Finite (Set.range g)] :
     Finite I := by
-  -- The kernel of `g` lies in the finite image of `f`, and its range lies in `P`.
-  refine g.finite_iff_finite_ker_range.mpr ⟨?_, inferInstance⟩
-  exact (Set.finite_range f).subset fun x hx ↦ (h x).mp hx
+  -- The kernel of `g` lies in the finite image of `f`.
+  refine g.finite_iff_finite_ker_range.mpr ⟨?_, inferInstanceAs (Finite (Set.range g))⟩
+  exact (Set.toFinite (Set.range f)).subset fun x hx ↦ (h x).mp hx
 
 namespace ComparedTheory
 
@@ -761,6 +756,22 @@ private lemma lerayHirsch_surjective_of_retract [HasFlatValues N]
   obtain ⟨a, ha⟩ := h_mem
   exact ⟨a, ha.trans (h_sum x)⟩
 
+/-- If `u` and `w` have the same image under `lerayHirsch D.comparison M` and
+`lerayHirsch D.comparison M'` is injective, then any zero-parameter natural operation
+`s : NaturalOp 0 M M'` applied at `D.constStage` agrees on `u m` and `w m` for every `m`. -/
+private lemma naturalOp_apply_eq_of_lerayHirsch_eq {M M' : AbFunctor (TestOver A)}
+    (s : NaturalOp 0 M M') (hM'_inj : Injective (lerayHirsch D.comparison M'))
+    {u w : D.Index →₀ TotalH M Theory.locallyConstant.functor}
+    (h_eq : lerayHirsch D.comparison M u = lerayHirsch D.comparison M w) (m : D.Index) :
+    s.app D.constStage (u m) = s.app D.constStage (w m) := by
+  have h_image :
+      lerayHirsch D.comparison M' (u.mapRange (s.app D.constStage) (s.app D.constStage).map_zero) =
+        lerayHirsch D.comparison M'
+          (w.mapRange (s.app D.constStage) (s.app D.constStage).map_zero) := by
+    rw [D.lerayHirsch_mapRange_naturalOp, D.lerayHirsch_mapRange_naturalOp, h_eq]
+  -- Evaluate the equality of finitely supported functions at `m`.
+  exact DFunLike.congr_fun (hM'_inj h_image) m
+
 /-- Injectivity of `lerayHirsch D.comparison N` in `isFiniteLerayHirsch_of_retract`: any kernel
 element lifts to `N / ℓ`, becomes a coboundary `δ u` in `D`, and agrees with `δ u` after each
 `r i` by injectivity on `N'`. -/
@@ -802,16 +813,8 @@ private lemma lerayHirsch_injective_of_retract [HasFlatValues N]
           lerayHirsch_mapRange_comp D.comparison (map_extClass h_ses) u
         _ = comp (h_ses.map_of_exact (restrictAlong g)).extClass.toTotalH v := by rw [hu]
         _ = lerayHirsch D.comparison (abCoker (ℓ • 𝟙 N)) w := hv
-  have h_r (i : ι) : (r i).app D.constStage (δ (u m)) = (r i).app D.constStage (w m) := by
-    have h_image :
-        lerayHirsch D.comparison N'
-            ((u.mapRange δ δ.map_zero).mapRange ((r i).app D.constStage)
-              ((r i).app D.constStage).map_zero) =
-          lerayHirsch D.comparison N'
-            (w.mapRange ((r i).app D.constStage) ((r i).app D.constStage).map_zero) := by
-      rw [D.lerayHirsch_mapRange_naturalOp, D.lerayHirsch_mapRange_naturalOp, h_cob]
-    -- Evaluate the equality of finitely supported functions at `m`.
-    exact DFunLike.congr_fun (hN'_inj h_image) m
+  have h_r (i : ι) : (r i).app D.constStage (δ (u m)) = (r i).app D.constStage (w m) :=
+    D.naturalOp_apply_eq_of_lerayHirsch_eq (r i) hN'_inj h_cob m
   rw [Finsupp.mapRange_apply, Finsupp.zero_apply, ← hπ_sum (w m),
     ← h_exact.apply_apply_eq_zero (u m), ← hπ_sum (δ (u m))]
   simp only [h_r]

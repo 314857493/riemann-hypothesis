@@ -8,7 +8,7 @@ public import Lib.Weil.Fock.OscillatorPair
 public import Lib.Weil.Periods.Grading
 import Lib.Adelic.Unitary.RationalPoints
 import Lib.Adelic.Unitary.WeakApproximation
-import Lib.DiscreteSeries.FlenstedJensen.SquareIntegrability
+import Lib.DiscreteSeries.FlenstedJensen.CoefficientDecay
 import Lib.DiscreteSeries.Haar.TotalMass
 import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
 import Lib.Weil.MixedModel.ThetaInvariance
@@ -142,6 +142,7 @@ section
 variable {E : Type*} [Field E] [NumberField E] [NumberField.IsCMField E] (p : G E s × G E s')
   (g : G E s)
 
+/-- The matrix of the pair action `onHom p` on `Hom(V, V')` in the Kronecker basis. -/
 @[simp]
 lemma G.adeleMatrix_onHom : (onHom p).adeleMatrix = p.2.adeleMatrix ⊗ₖ p.1⁻¹.adeleMatrixᵀ := rfl
 
@@ -238,6 +239,11 @@ variable [WeilData E]
 @[local simp]
 lemma pairWeil_apply (f : 𝒮 (S.hom T)) :
     pairWeil S T a b p f = pairChar a b p • ω (S.hom T) (G.onHom p) f := rfl
+
+/-- For trivial characters the pair acts trivially when the source space has rank zero. -/
+lemma pairWeil_empty_left (h : G E s') (φ : 𝒮 ((stdSpace E Empty).hom T)) :
+    pairWeil (stdSpace E Empty) T 1 1 (1, h) φ = φ := by
+  simp [pairWeil_apply, Subsingleton.eq_one (G.onHom (1, h))]
 
 @[fun_prop]
 lemma continuous_pairWeil :
@@ -401,7 +407,10 @@ positive and `z` on the negative coordinates. The real Weil representation of `u
 vector `polyVector ε P` of a polynomial `P` by `det z⁻¹` times the substitution
 `X i ↦ ∑ j, γ j i • X j` on the positive and `X i ↦ ∑ j, z⁻¹ i j • X j` on the negative variables.
 This is the standard action of the maximal compact subgroup of `U(p, q)` in the Fock model (Folland,
-*Harmonic Analysis in Phase Space*). -/
+*Harmonic Analysis in Phase Space*).
+
+This is a special case of [Davidson, *The harmonic representation of U(p,q) and its connection
+with the generalized unit disk* ((1.9b), p. 39)][davidson1987]. -/
 lemma realWeil_polyVector_of_mem_blockDiagAlg (P : MvPolynomial ι ℂ) :
     realWeil u (polyVector ε P) =
       (principalMinor (u : Matrix ι ι ℂ) fun i : ι ↦ ε i = -1)⁻¹ •

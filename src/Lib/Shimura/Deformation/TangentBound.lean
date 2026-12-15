@@ -293,6 +293,27 @@ variable {E k : Type} [Field E] [CMBase E]
 
 include hf
 
+omit [IsAlgClosed k] [IsAdditive f] [Fact (ringChar k).Prime] in
+/-- On a point `v` whose base lies in `ε = 0`, a morphism `f : x.groupScheme ⟶ x'.groupScheme`
+reducing to multiplication by `a` acts as multiplication by `a` on `x₀.groupScheme` and pulls back
+`x'.lineBundle.picClass` to `x.lineBundle.picClass` at `a • v`. -/
+private lemma comp_and_atPoint_eq_of_reduction {T : Over (Spec (CommRingCat.of k))}
+    (v : (map (sqZeroReduction k k)).obj T ⟶ x.groupScheme) :
+    v ≫ f = hq'.isGroupBaseChange.pointEquiv (hq.isGroupBaseChange.pointEquiv.symm (a • v)) ∧
+    x'.lineBundle.picClass.atPoint (v ≫ f) = x.lineBundle.picClass.atPoint (a • v) := by
+  obtain ⟨w, rfl⟩ := hq.isGroupBaseChange.pointEquiv.surjective v
+  rw [← map_smul, LinearEquiv.symm_apply_apply]
+  have h_fst : hq.isGroupBaseChange.pointEquiv w ≫ f =
+      hq'.isGroupBaseChange.pointEquiv (a • w) := by
+    simp [pointEquiv_apply, ← (IsPullbackAlong.isGroupBaseChange _).linear.map_smul, hf]
+  refine ⟨h_fst, ?_⟩
+  -- Both classes are the class of `x₀.lineBundle` at `a • w`. (Rewriting with
+  -- `atPoint_picClass_pull` instead of unfolding `Pic.atPoint` by `simp` keeps the kernel check
+  -- short.)
+  rw [h_fst, ← hq'.isGroupBaseChange.atPoint_picClass_pull,
+    ← hq.isGroupBaseChange.atPoint_picClass_pull, ← hq'.lineBundle_eq_pull,
+    ← hq.lineBundle_eq_pull]
+
 /-- Let `f : x.groupScheme ⟶ x'.groupScheme` be a homomorphism of deformations of `x₀.groupScheme`
 over `k[ε]`, `k` algebraically closed of prime characteristic, that reduces to multiplication by `a`
 (`hf : hq.schemeMap ≫ f = a • hq'.schemeMap`). Then (a) `f` is linear over `𝓞 E`; (b) if `f` kills
@@ -308,23 +329,6 @@ lemma isLinear_and_pairing_eq_of_reduction :
       ∀ ⦃T : Over (Spec (CommRingCat.of (TrivSqZeroExt k k)))⦄ (y z : T ⟶ x.groupScheme),
       x'.lineBundle.picClass.pairing (y ≫ f) (z ≫ f) =
         x.lineBundle.picClass.pairing (y ≫ (a • 𝟙 x.groupScheme)) (z ≫ (a • 𝟙 x.groupScheme)) := by
-  -- On points whose base lies in `ε = 0`, the map `f` is multiplication by `a` on `x₀.groupScheme`.
-  have h_red {T : Over (Spec (CommRingCat.of k))}
-      (v : (map (sqZeroReduction k k)).obj T ⟶ x.groupScheme) :
-      v ≫ f = hq'.isGroupBaseChange.pointEquiv (hq.isGroupBaseChange.pointEquiv.symm (a • v)) ∧
-      x'.lineBundle.picClass.atPoint (v ≫ f) = x.lineBundle.picClass.atPoint (a • v) := by
-    obtain ⟨w, rfl⟩ := hq.isGroupBaseChange.pointEquiv.surjective v
-    rw [← map_smul, LinearEquiv.symm_apply_apply]
-    have h_fst : hq.isGroupBaseChange.pointEquiv w ≫ f =
-        hq'.isGroupBaseChange.pointEquiv (a • w) := by
-      simp [pointEquiv_apply, ← (IsPullbackAlong.isGroupBaseChange _).linear.map_smul, hf]
-    refine ⟨h_fst, ?_⟩
-    -- Both classes are the class of `x₀.lineBundle` at `a • w`. (Rewriting with
-    -- `atPoint_picClass_pull` instead of unfolding `Pic.atPoint` by `simp` keeps the kernel check
-    -- short.)
-    rw [h_fst, ← hq'.isGroupBaseChange.atPoint_picClass_pull,
-      ← hq.isGroupBaseChange.atPoint_picClass_pull, ← hq'.lineBundle_eq_pull,
-      ← hq.lineBundle_eq_pull]
   have h_isog_char : IsIsogeny (ringChar k • 𝟙 x.groupScheme) :=
     mod_cast x.isIsogeny_smul_id (a := ringChar k) NeZero.out
   -- For the pairing, `pairing_eq_of_fpqc_cover` lets us assume that the first point is a multiple
@@ -332,19 +336,21 @@ lemma isLinear_and_pairing_eq_of_reduction :
   refine ⟨⟨fun c ↦ ?_⟩, fun y hy B b t ↦ ?_, fun hs ↦ ?_⟩
   · -- The defect of linearity vanishes modulo `ε`, so `ringChar k` kills it; cancel this isogeny.
     have h_agree : AgreeModEps hq' hq' x.groupScheme ((c • 𝟙 x.groupScheme) ≫ f - c • f) 0 := by
-      simp [AgreeModEps, ← assoc, h_red, smul_comm c, AddGrpObj.comp_sub]
+      simp [AgreeModEps, ← assoc, comp_and_atPoint_eq_of_reduction f hf, smul_comm c,
+        AddGrpObj.comp_sub]
     obtain ⟨h_char_kills, -⟩ := h_agree.ringChar_smul_and_smul_eq_zero hq'
     refine (epi_of_epi_left (ringChar k • 𝟙 _)).left_cancellation _ _ (eq_of_sub_eq_zero ?_)
     simpa [← smul_sub, nsmul_comp] using h_char_kills
-  · -- `t` lies over `ε = 0`, where `h_red` turns `f` into `a`. `map_smul` is left out: with it
-    -- `simp` moves `a` across `pointEquiv` and the fact no longer matches the goal.
+  · -- `t` lies over `ε = 0`, where `comp_and_atPoint_eq_of_reduction` turns `f` into `a`.
+    -- `map_smul` is left out: with it `simp` moves `a` across `pointEquiv` and the fact no longer
+    -- matches the goal.
     have h_zero : t ≫ y ≫ f = t ≫ 0 := t ≫= hy
-    simpa [← assoc, h_red, -map_smul] using h_zero
+    simpa [← assoc, comp_and_atPoint_eq_of_reduction f hf, -map_smul] using h_zero
   · refine pairing_eq_of_fpqc_cover hs.isGroupBaseChange.isPullback (ringChar k • 𝟙 _) f f _ _
       fun T y z ↦ ?_
     -- So we compare the pairings times `ringChar k`. That multiple of a class is its pull-back
-    -- along the absolute Frobenius `Fr` of `T`, which factors through `ε = 0`, where `h_red`
-    -- applies.
+    -- along the absolute Frobenius `Fr` of `T`, which factors through `ε = 0`, where
+    -- `comp_and_atPoint_eq_of_reduction` applies.
     let X : Over (Spec (CommRingCat.of k)) := Over.mk (T.hom ≫ (specOver k _).hom)
     let Fr :
         (map (sqZeroReduction k k)).obj
@@ -366,7 +372,8 @@ lemma isLinear_and_pairing_eq_of_reduction :
     suffices h_mul : ringChar k • x'.lineBundle.picClass.pairing (y ≫ f) (z ≫ f) =
         ringChar k • x.lineBundle.picClass.pairing (a • y) (a • z) by
       simpa [(ThetaObject.hasClassLaws _).1.pairing_nsmul_left, nsmul_comp, comp_nsmul] using h_mul
-    simp [Pic.pairing, smul_sub, h_frob, ← add_comp, ← assoc, (h_red _).right, comp_add]
+    simp [Pic.pairing, smul_sub, h_frob, ← add_comp, ← assoc,
+      (comp_and_atPoint_eq_of_reduction f hf _).right, comp_add]
 
 /-- Let `f` reduce to multiplication by `a` (`hf`) and be an isogeny. Then `a ^ 2` kills the kernel
 of `f`: if `y ≫ f = 0` for a point `y`, then `a • a • y = 0`. -/
@@ -752,6 +759,34 @@ private lemma eq_zero_of_forall_snd_logarithm_eq_zero [IsAlgClosed k] [Fact (rin
     simpa [↓ω_comp v_tiny d rfl, h_snd, θ, ↓ lift_def] using ω_red v_tiny
   simpa [y', ← smul_smul] using ω_ker (v_tiny.precomp d rfl ψ θ_red) h_log
 
+/-- The projection `(a, φ) ↦ (a.fst, fun l ↦ (φ l).fst)` from `k[ε] ⊕ Hom_k(M, k[ε])` to
+`k ⊕ Hom_k(M, k)` is a square-zero extension. -/
+private lemma isSqZeroExt_sqZeroMap_fstHom :
+    IsSqZeroExt (ofHom (sqZeroMap (M := M) (fstHom k k k))) :=
+  ⟨fun a ↦ ⟨sqZeroMap (ofId k k[ε]) a, by ext <;> simp⟩,
+    by simp +contextual [TrivSqZeroExt.ext_iff, DFunLike.ext_iff]⟩
+
+include hp in
+/-- If a `k[ε]`-point `y` of `placeTorsion x₀` vanishes at `ε = 0` (`hy`) and `Z` lifts `y` to
+`x.groupScheme` (`hZ`), then subtracting the pull-back of `Z` along `ε ↦ 0` gives another lift `Z'`
+of `y` that is infinitesimal for `sqZeroMap (fstHom k k k)`. -/
+private lemma exists_lift_isInfinitesimal_of_comp_fstHom_eq_zero
+    {y : placeTorsion x₀ k[ε]} (hy : specOver.map (fstHom k k k) ≫ y.val = 0)
+    (Z : Over.mk (specMap (sqZeroMap (ofId k k[ε]))) ⟶ x.groupScheme)
+    (hZ : toSqZeroSpec k[ε] ≫ Z = hp.isGroupBaseChange.pointEquiv y) :
+    ∃ Z' : Over.mk (specMap (sqZeroMap (ofId k k[ε]))) ⟶ x.groupScheme,
+      toSqZeroSpec k[ε] ≫ Z' = hp.isGroupBaseChange.pointEquiv y ∧
+      IsInfinitesimal (ofHom (sqZeroMap (M := M) (fstHom k k k))) Z' := by
+  let Z' := Z - sqZeroSpecMap ((ofId k k[ε]).comp (fstHom k k k)) ≫ Z
+  have hZ' : toSqZeroSpec _ ≫ Z' = hp.isGroupBaseChange.pointEquiv y := by
+    simp [Z', sqZeroSpecMap_point_lift hp, ← specOver.map_comp_assoc, hZ, hy, AddGrpObj.comp_sub]
+  have Z'_infinitesimal : IsInfinitesimal (ofHom (sqZeroMap (fstHom k k k))) Z' := by
+    simp [Z', IsInfinitesimal, OverMorphism.ext_iff, sqZeroSpecMap, AddGrpObj.comp_sub,
+      sub_eq_zero, ← map_comp_assoc, ← ofHom_comp]
+    congr
+    ext <;> simp
+  exact ⟨Z', hZ', Z'_infinitesimal⟩
+
 include hp in
 /-- **Tangent bound.** Let `M` be a `k`-vector space over an algebraically closed field `k`, let
 `x₀` be an object of the family `X` over `k`, and let `x` be an object over the square-zero
@@ -823,19 +858,13 @@ lemma _root_.New.Variety.finrank_tangent_le_card_index_sub_one [IsAlgClosed k]
   · -- Naturality: `sqZeroSpecMap φ ≫ Y y` is a lift of `placeTorsionMap φ y`.
     simp [f, ω_lift (placeTorsionMap φ y) _ (sqZeroSpecMap_point_lift hp φ (hY _)),
       ← ModuleObj.comp_smul, ω_comp (c_Y_infinitesimal y) (sqZeroSpecMap φ) rfl]
-  · -- Tangent vectors: as `y` is `0` at `ε = 0`, the point `Z'` below also lifts `y`. It vanishes
-    -- at `ε = 0`, so `ω (c • Z')` is `x₀.baseHom c = 0` times `ω Z'`.
-    let Z' := Y y.val - sqZeroSpecMap ((ofId k k[ε]).comp (fstHom k k k)) ≫ Y y.val
-    have hZ' : toSqZeroSpec _ ≫ Z' = hp.isGroupBaseChange.pointEquiv y := by
-      simp [Z', sqZeroSpecMap_point_lift hp, ← specOver.map_comp_assoc, hY, hy, AddGrpObj.comp_sub]
+  · -- Tangent vectors: as `y` is `0` at `ε = 0`, we get a lift `Z'` of `y` vanishing at `ε = 0`,
+    -- so `ω (c • Z')` is `x₀.baseHom c = 0` times `ω Z'`.
     have : IsSqZeroExt (ofHom (sqZeroMap (M := M) (fstHom k k k))) :=
-      ⟨fun a ↦ ⟨sqZeroMap (ofId k k[ε]) a, by ext <;> simp⟩,
-        by simp +contextual [TrivSqZeroExt.ext_iff, DFunLike.ext_iff]⟩
-    have Z'_infinitesimal : IsInfinitesimal (ofHom (sqZeroMap (fstHom k k k))) Z' := by
-      simp [Z', IsInfinitesimal, OverMorphism.ext_iff, sqZeroSpecMap, AddGrpObj.comp_sub,
-        sub_eq_zero, ← map_comp_assoc, ← ofHom_comp]
-      congr
-      ext <;> simp
+      isSqZeroExt_sqZeroMap_fstHom (k := k) (M := M)
+    obtain ⟨Z', (hZ' : toSqZeroSpec _ ≫ Z' = hp.isGroupBaseChange.pointEquiv y),
+        (Z'_infinitesimal : IsInfinitesimal (ofHom (sqZeroMap (fstHom k k k))) Z')⟩ :=
+      exists_lift_isInfinitesimal_of_comp_fstHom_eq_zero hp hy (Y y.val) (hY y.val)
     simp [f, (ω_lift y Z' hZ').trans (ω_smul Z'_infinitesimal c), hc]
   -- Let all `f C y` kill `l`; then `l = 0` by the last step.
   exact eq_zero_of_forall_snd_logarithm_eq_zero hp h_rig hρ hc hc_ne ht hct hb h_coprime h_level

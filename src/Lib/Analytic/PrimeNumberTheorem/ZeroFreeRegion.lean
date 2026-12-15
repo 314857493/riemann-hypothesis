@@ -45,6 +45,48 @@ lemma eventually_le_norm_regularL (χ : DirichletCharacter ℂ N) :
   filter_upwards [eventually_le_nhds (half_pos h_pos), eventually_closedBall_subset h_near]
     with r hr h_ball s hs using hr.trans (h_ball (mem_closedBall_iff_norm.2 hs))
 
+omit [NeZero N] in
+/-- Doubling the imaginary part of a complex number `s` at most doubles its norm:
+`‖s + s.im * I‖ ≤ 2 * ‖s‖`. -/
+private lemma norm_add_im_mul_I_le (s : ℂ) : ‖s + s.im * I‖ ≤ 2 * ‖s‖ := by
+  have h_im : ‖s.im * I‖ ≤ ‖s‖ := by simpa using abs_im_le_norm s
+  linarith [norm_add_le s (s.im * I)]
+
+omit [NeZero N] in
+/-- Doubling the imaginary part of `s` cannot move it closer to `1`:
+`‖s - 1‖ ≤ ‖s + s.im * I - 1‖`. -/
+private lemma norm_sub_one_le_norm_add_im_mul_I (s : ℂ) : ‖s - 1‖ ≤ ‖s + s.im * I - 1‖ := by
+  have h_sq : ‖s + s.im * I - 1‖ ^ 2 = ‖s - 1‖ ^ 2 + 3 * s.im ^ 2 := by
+    have re_eq : (s + s.im * I).re = s.re := by simp
+    have im_eq : (s + s.im * I).im = 2 * s.im := by simp [two_mul]
+    simp only [Complex.sq_norm, normSq_apply, sub_re, sub_im, re_eq, im_eq, one_im]
+    ring
+  exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1 (by linarith [sq_nonneg s.im])
+
+omit [NeZero N] in
+/-- The 3-4-1 inequality for a Dirichlet character `χ` at a complex point `s` with `re s > 1`:
+`1 ≤ ‖L(re s, 1)‖ ^ 3 * ‖L(s, χ)‖ ^ 4 * ‖L(s + i im s, χ²)‖`. -/
+private lemma one_le_norm_LSeries_three_four_one (χ : DirichletCharacter ℂ N) {s : ℂ}
+    (hs : 1 < s.re) :
+    1 ≤ ‖LSeries ((1 : DirichletCharacter ℂ N) ·) s.re‖ ^ 3 * ‖LSeries (χ ·) s‖ ^ 4 *
+      ‖LSeries ((χ ^ 2) ·) (s + s.im * I)‖ := by
+  have at_re : (1 : ℂ) + (s.re - 1 : ℝ) = s.re := by simp
+  have at_s : s.re + I * s.im = s := by rw [mul_comm, re_add_im]
+  have at_s₂ : s.re + 2 * I * s.im = s + s.im * I := by linear_combination at_s
+  simpa only [at_re, at_s, at_s₂, norm_mul, norm_pow] using
+    χ.norm_LSeries_product_ge_one (by linarith : 0 < s.re - 1) s.im
+
+omit [NeZero N] in
+/-- For `0 < η ≤ 1` and `1 + η ≤ re s`, the principal Dirichlet L-series at `re s` satisfies
+`‖L(re s, 1)‖ ≤ 2 / η`. -/
+private lemma norm_LSeries_one_le_two_div {s : ℂ} {η : ℝ} (hη : 0 < η) (hη_le : η ≤ 1)
+    (h_re : 1 + η ≤ s.re) :
+    ‖LSeries ((1 : DirichletCharacter ℂ N) ·) s.re‖ ≤ 2 / η := calc
+  _ ≤ 1 + 1 / η :=
+    DirichletCharacter.norm_LSeries_le_one_add 1 (one_div_pos.2 hη) (by simpa using h_re)
+  _ ≤ 1 / η + 1 / η := by linarith [one_le_one_div hη hη_le]
+  _ = 2 / η := by ring
+
 section ZeroFreeBounds
 
 variable (χ : DirichletCharacter ℂ N) {s : ℂ} {l : ℝ} (hl : 10 ^ 10 ≤ l) (hN : N ≤ rexp l)
@@ -62,27 +104,13 @@ lemma pow_three_le_mul_norm_regularL_pow {η : ℝ} (hη : 0 < η) (hη_le : η 
   -- the three points are `re s`, `s` and `s₂ = re s + 2 i im s`
   let s₂ : ℂ := s + s.im * I
   have re_s₂ : s₂.re = s.re := by simp [s₂]
-  have norm_s₂ : ‖s₂‖ ≤ 3 * rexp l := by
-    have h_im : ‖s.im * I‖ ≤ ‖s‖ := by simpa using abs_im_le_norm s
-    linarith [norm_add_le s (s.im * I)]
-  have dist_s₂ : ‖s - 1‖ ≤ ‖s₂ - 1‖ := by
-    have h_sq : ‖s₂ - 1‖ ^ 2 = ‖s - 1‖ ^ 2 + 3 * s.im ^ 2 := by
-      have im_s₂ : s₂.im = 2 * s.im := by simp [s₂, two_mul]
-      simp only [Complex.sq_norm, normSq_apply, sub_re, sub_im, re_s₂, im_s₂, one_im]
-      ring
-    exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1 (by linarith [sq_nonneg s.im])
+  have norm_s₂ : ‖s₂‖ ≤ 3 * rexp l := (norm_add_im_mul_I_le s).trans (by linarith)
+  have dist_s₂ : ‖s - 1‖ ≤ ‖s₂ - 1‖ := norm_sub_one_le_norm_add_im_mul_I s
   have product : 1 ≤ ‖LSeries ((1 : DirichletCharacter ℂ N) ·) s.re‖ ^ 3 * ‖LSeries (χ ·) s‖ ^ 4 *
-      ‖LSeries ((χ ^ 2) ·) s₂‖ := by
-    have at_re : (1 : ℂ) + (s.re - 1 : ℝ) = s.re := by simp
-    have at_s : s.re + I * s.im = s := by rw [mul_comm, re_add_im]
-    have at_s₂ : s.re + 2 * I * s.im = s₂ := by linear_combination at_s
-    simpa only [at_re, at_s, at_s₂, norm_mul, norm_pow] using
-      χ.norm_LSeries_product_ge_one (by linarith : 0 < s.re - 1) s.im
-  have trivial_char_le : ‖LSeries ((1 : DirichletCharacter ℂ N) ·) s.re‖ ≤ 2 / η := calc
-    _ ≤ 1 + 1 / η :=
-      DirichletCharacter.norm_LSeries_le_one_add 1 (one_div_pos.2 hη) (by simpa using h_re)
-    _ ≤ 1 / η + 1 / η := by linarith [one_le_one_div hη hη_le]
-    _ = 2 / η := by ring
+      ‖LSeries ((χ ^ 2) ·) s₂‖ :=
+    one_le_norm_LSeries_three_four_one χ (by linarith)
+  have trivial_char_le : ‖LSeries ((1 : DirichletCharacter ℂ N) ·) s.re‖ ≤ 2 / η :=
+    norm_LSeries_one_le_two_div (N := N) hη hη_le h_re
   have char_le : ‖LSeries (χ ·) s‖ ≤ 2 * l * ‖regularL χ s‖ :=
     norm_LSeries_le_mul_norm_regularL χ (by linarith) hl_one fun hχ ↦ h_far (by simp [hχ])
   have sq_char_le : ‖LSeries ((χ ^ 2) ·) s₂‖ ≤ 2 * l * l ^ 2 := by
