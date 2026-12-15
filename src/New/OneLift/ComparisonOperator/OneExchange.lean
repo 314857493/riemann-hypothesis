@@ -547,10 +547,8 @@ private lemma twistedTranslate_fullDatum (F : Matrix b a R → K) (A : GL b R) :
   ext x
   rw [← x.fromCols_toCols]
   generalize x.toCols₂ = y
-  rcases em (IsUnit y) with ⟨Y, rfl⟩ | hy
-  · simp [twistedTranslate, fullDatum, ← mul_assoc (χ _), ← map_mul, ← det_mul,
-      Matrix.mul_inv_rev, Matrix.mul_assoc]
-  · simp [twistedTranslate, fullDatum, χ.map_nonunit ((isUnit_iff_isUnit_det y).not.1 hy)]
+  simp [twistedTranslate, fullDatum, ← mul_assoc (χ _), ← map_mul, ← det_mul,
+    Matrix.mul_inv_rev, Matrix.mul_assoc]
 
 section RowStabilizerDatum
 
