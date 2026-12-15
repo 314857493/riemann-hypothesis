@@ -203,9 +203,7 @@ lemma pairWeil_mem_standardData {a b : AutChar (E P s)}
   have h_int : (onHom (((1, g), 1, h) : G (P.E s) (1 : n → ℤˣ) × G (P.E s) (1 : n' → ℤˣ))).2 ∈
       integralAbove (n' × n) p := by
     simp_all [localLevel]
-  change (⟨pairChar a b ((1, g), 1, h), h_char⟩ : embValRing) •
-    ((stdSpace (P.E s) n).hom (stdSpace (P.E s) n')).ω (onHom ((1, g), 1, h)) f ∈ _
-  refine Submodule.smul_mem _ _ ?_
+  refine smul_mem_standardData_of_norm_le_one h_char ?_
   rw [onHom_fin g h]
   exact omega_mem_standardData h_int hf
 
@@ -444,7 +442,7 @@ lemma smul_schrodingerOp_mem_standardData {ε : n → ℤˣ}
     isAdmissibleCombination_schrodingerOp V 𝔪 (by simpa using hNq) hΨ nofun (by simp [intVacuum])
   -- A place above `l` does not divide `q`, so these translates are standard data for `N`.
   have h_translate : ∀ y ∈ A, V.finHeisenbergOp y (intVacuum V) ∈ standardData (p := l) V N := by
-    refine fun y hy ↦ Submodule.subset_span ⟨y, ?_, rfl⟩
+    refine fun y hy ↦ finHeisenbergOp_intVacuum_mem_standardData ?_
     simpa [integralAfter] using
       fun (i : n) (w : FinPlace (P.E s)) (hw : (l : 𝓞 (P.E s)) ∈ w.asIdeal) ↦
         hy i w (IsPrime.notMem_of_isCoprime_of_mem hl.cast hw)
