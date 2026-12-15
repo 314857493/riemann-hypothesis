@@ -451,13 +451,14 @@ private def rowShiftScale (x : m) :
 /-- Applying `borelMul c (rowShiftBlock c x i)` to `rowShiftMap c x i ∘ X` factors through the
 scaling `rowShiftScale x` (`T ↦ s T`): each entry of `y b` is `rowShiftScale x` of the entry of `y`
 plus the value at `T = 0` of the entry of `y b - y`. -/
-private lemma aeval_borelMul_rowShift_eq_comp_scale [DecidableEq Φ] (c : m → Φ) (x : m) (i : ℕ) :
+private lemma aeval_borelMul_rowShift_eq_comp_scale (c : m → Φ) (x : m) (i : ℕ) :
     aeval (borelMul c (rowShiftBlock (R := R) c x i) (rowShiftMap (R := R) c x i ∘ X)) =
       (mapAlgHom (rowShiftScale (R := R) x)).comp
         (aeval (mapAlgHom (Polynomial.aeval 0) ∘
             (borelMul c (rowShiftBlock (R := R) c x i) (rowShiftMap (R := R) c x i ∘ X) -
               rowShiftMap (R := R) c x i ∘ X) +
           rowShiftMap (R := R) c x i ∘ X)) := by
+  classical
   -- Multiplying by `rowShiftBlock` scales columns `i` and `i + 1` of colour `c x` by `s` and `T`,
   -- and subtracts column `i` from column `i + 1`.
   have h_mul
