@@ -23,7 +23,8 @@ Notions from other files:
 * `translateByClassReps c c' γ` is `h_c⁻¹ γ h_c'`, and `γ ∈ termsOver c s c'` says that it
   stabilises the standard lattice and has the reduction `s`.
 * `classCoordX₀ c` gives the coordinates of vectors of `X₀` in the lattice `Λ` of the class `c`;
-  `classLatticeX₀ c` is `Λ ∩ X₀`.
+  `classLatticeX₀ c` is `Λ ∩ X₀`, and `integralColumns ι c` consists of the matrices over `E` whose
+  columns, indexed by `ι`, lie in `Λ ∩ X₀`.
 * `termLattice c c' γ` consists of the vectors `v` of `Λ ∩ X₀` such that some vector of
   `v + M (Λ ∩ A)` is orthogonal to the frame of `γ`.
 
@@ -269,7 +270,7 @@ there is a move `u`, that is, a rational unipotent element of level `M` for `Λ`
 standard frame, with the following property. For every `γ`, the coordinates in `X₀` of the frame of
 `u γ` (`framePartX₀`) are those of the frame of `γ` minus `M η Ξ₀`. -/
 lemma exists_framePartX₀_mul_eq_sub_smul [HasEnoughRootsOfUnity E 5040] (c : S.Classes)
-    {η : Matrix 𝔰.κ (Fin 𝔰.ϱ) E} (hη : IsIntMatrix (Ô E) (S.classCoordX₀ c * finAdeleMatrix η)) :
+    {η : Matrix 𝔰.κ (Fin 𝔰.ϱ) E} (hη : η ∈ S.integralColumns (Fin 𝔰.ϱ) c) :
     ∃ u ∈ S.classUnipotent₀ c, ∀ γ : S.G E,
       framePartX₀ (u * γ) = framePartX₀ γ - (S.M : E) •
         (η * isotropicRows (S.frameProducts γ)) := by
@@ -277,7 +278,8 @@ lemma exists_framePartX₀_mul_eq_sub_smul [HasEnoughRootsOfUnity E 5040] (c : S
   let v : Matrix 𝔰.BesselIndex (Fin 𝔰.ϱ) E := fromRows 0 ((η.fromRows 0).fromRows 0)
   let x : Matrix 𝔰.BesselIndex (Fin 𝔰.ϱ) E := inclMatrix E Sum.inl
   have hv_int : IsIntMatrix (Ô E) (S.classCoord c * finAdeleMatrix v) := by
-    simpa [v, classCoord_eq_fromBlocks, IsIntMatrix, Matrix.mul_apply] using hη
+    simpa [v, classCoord_eq_fromBlocks, IsIntMatrix, Matrix.mul_apply] using
+      mem_integralColumns.1 hη
   have hv_frame (b : Fin 𝔰.ϱ) (a : Fin (𝔰.ϱ + 1)) :
       (vᴴ * S.ratGram) b (𝔰.besselFrame a) = 0 := by
     cases a using Fin.lastCases <;> simp [v, Shape.Form.splitGram, Shape.middleGram,
@@ -432,8 +434,7 @@ lemma exists_conjTranspose_mul_eq_of_row_mem {c : S.Classes} {r : ℕ} {y : Matr
     (h_le : colLattice (Ô E) (finAdeleMatrix y * a.val) ≤ S.classLatticeX₀ c)
     (h_rows : ∀ i : Fin 𝔰.ϱ, (finAdeleMatrix w * a.val) i ∈
       colLattice (Ô E) ((finAdeleMatrix y * a.val)ᴴ * (finAdeleMatrix y * a.val))ᵀ) :
-    ∃ η : Matrix 𝔰.κ (Fin 𝔰.ϱ) E,
-      IsIntMatrix (Ô E) (S.classCoordX₀ c * finAdeleMatrix η) ∧ ηᴴ * y = w := by
+    ∃ η ∈ S.integralColumns (Fin 𝔰.ϱ) c, ηᴴ * y = w := by
   -- The row `η = y (yᴴ y)⁻¹ wᴴ` is rational and has the products `w`. If `w a = tᴴ mᴴ m` with `t`
   -- integral, then `η = m t` over the finite adeles, so `η` lies in `L`.
   let m : Matrix 𝔰.κ (Fin r) (𝔸f E) := finAdeleMatrix y * a.val
@@ -456,7 +457,7 @@ lemma exists_conjTranspose_mul_eq_of_row_mem {c : S.Classes} {r : ℕ} {y : Matr
       conjTranspose_conjTranspose]
     simpa only [m, Matrix.map_mul, finAdeleMatrix_conjTranspose, Matrix.mul_assoc] using h_proj
   refine ⟨η, ?_, ?_⟩
-  · rw [h_adelic, ← Matrix.mul_assoc]
+  · rw [mem_integralColumns, h_adelic, ← Matrix.mul_assoc]
     exact (colLattice_le_preimageLattice_iff.1 h_le).mul hT_int.transpose.conjTranspose
   · simp [η, conjTranspose_nonsing_inv, Matrix.mul_assoc, nonsing_inv_mul _ h_unit]
 
@@ -477,8 +478,7 @@ lemma IsLift.exists_conjTranspose_framePartX₀_mul_eq_neg [HasEnoughRootsOfUnit
       (framePartX₀ (u * γ))ᴴ * y = -((S.M : E) • ((isotropicRows (S.frameProducts γ))ᴴ * w')) := by
   have h_sub : finAdeleMatrix (w' - w) = finAdeleMatrix w' - finAdeleMatrix w :=
     Matrix.map_sub _ (map_sub (algebraMap E (𝔸f E))) w' w
-  obtain ⟨η, hη, h_product⟩ : ∃ η : Matrix 𝔰.κ (Fin 𝔰.ϱ) E,
-      IsIntMatrix (Ô E) (S.classCoordX₀ c * finAdeleMatrix η) ∧ ηᴴ * y = w' - w := by
+  obtain ⟨η, hη, h_product⟩ : ∃ η ∈ S.integralColumns (Fin 𝔰.ϱ) c, ηᴴ * y = w' - w := by
     refine exists_conjTranspose_mul_eq_of_row_mem hy h_le fun i ↦ ?_
     rw [h_sub, Matrix.sub_mul]
     exact h_congr i
@@ -588,7 +588,7 @@ of the images of the frame under `γ'` and `γ` (`framePartX₀`) are congruent 
 with `Λ` the lattice of the class `c`, then they differ by `M η Ξ₀`, where the columns of `η` are
 rational vectors of `Λ ∩ X₀` and `Ξ₀` consists of the first `ϱ` rows of `Z`. -/
 lemma exists_framePartX₀_sub_eq :
-    ∃ η : Matrix 𝔰.κ (Fin 𝔰.ϱ) E, IsIntMatrix (Ô E) (S.classCoordX₀ c * finAdeleMatrix η) ∧
+    ∃ η ∈ S.integralColumns (Fin 𝔰.ϱ) c,
       framePartX₀ γ' - framePartX₀ γ = (S.M : E) • (η * isotropicRows (S.frameProducts γ)) := by
   -- Let `v` be the difference and `Y` the first `j` rows of `Z` completed by rows of `1`. Then
   -- `v Y⁻¹ = M η'` with the columns of `η'` in `Λ ∩ X₀`. The last column and the columns `k ≥ j` of
@@ -600,15 +600,16 @@ lemma exists_framePartX₀_sub_eq :
   have h_det : Y.det ≠ 0 := hδ.trans_ne hγ.leadingMinor_ne_zero
   rw [← hδ] at hd
   let η' : Matrix 𝔰.κ (Fin (𝔰.ϱ + 1)) E := (S.M * Y.det)⁻¹ • v * Y.adjugate
-  have hη' : IsIntMatrix (Ô E) (S.classCoordX₀ c * finAdeleMatrix η') := by
-    rw [finAdeleMatrix_mul, ← Matrix.mul_assoc]
+  have hη' : η' ∈ S.integralColumns (Fin (𝔰.ϱ + 1)) c := by
+    rw [mem_integralColumns, finAdeleMatrix_mul, ← Matrix.mul_assoc]
     exact (isIntMatrix_mul_finAdeleMatrix_inv_smul (mul_ne_zero hM_ne h_det) hd h_congr).mul
       (isIntMatrix_paddedLeading hZ_int).adjugate
   have h_inv : v * Y⁻¹ = (S.M : E) • η' := by
     simp only [η', Matrix.inv_def, Ring.inverse_eq_inv', Matrix.mul_smul, Matrix.smul_mul,
       smul_smul, mul_inv, mul_inv_cancel_left₀ hM_ne]
-  have h_int : IsIntMatrix (Ô E) (S.classCoordX₀ c * finAdeleMatrix (v * Y⁻¹)) := by
-    simpa [h_inv, finAdeleMatrix_smul] using hη'.smul (natCast_mem (Ô E) S.M)
+  have h_int : v * Y⁻¹ ∈ S.integralColumns (Fin (𝔰.ϱ + 1)) c := by
+    rw [h_inv, Nat.cast_smul_eq_nsmul]
+    exact nsmul_mem hη' S.M
   have h_zero (i : 𝔰.κ) (k : Fin (𝔰.ϱ + 1)) (hk : j.val ≤ k.val ∨ k = 𝔰.top) : η' i k = 0 := by
     have h_col : (v * Y⁻¹).col k = 0 :=
       col_eq_zero_of_norm_lt_one h_int (hγ.sum_norm_sq_sub_mul_inv_lt_one hγ' hZ hk)
@@ -629,9 +630,8 @@ the images of the frame under `γ'` and `γ` (`framePartX₀`) are congruent mod
 `framePartX₀ (u γ') = framePartX₀ γ` for some `u ∈ S.classUnipotent₀ c`. -/
 lemma exists_framePartX₀_mul_eq_of_sub_mem [HasEnoughRootsOfUnity E 5040] :
     ∃ u ∈ S.classUnipotent₀ c, framePartX₀ (u * γ') = framePartX₀ γ := by
-  obtain ⟨η, hη, h_diff⟩ : ∃ η : Matrix 𝔰.κ (Fin 𝔰.ϱ) E,
-      IsIntMatrix (Ô E) (S.classCoordX₀ c * finAdeleMatrix η) ∧
-        framePartX₀ γ' - framePartX₀ γ = (S.M : E) • (η * isotropicRows (S.frameProducts γ)) :=
+  obtain ⟨η, hη, h_diff⟩ : ∃ η ∈ S.integralColumns (Fin 𝔰.ϱ) c,
+      framePartX₀ γ' - framePartX₀ γ = (S.M : E) • (η * isotropicRows (S.frameProducts γ)) :=
     hγ.exists_framePartX₀_sub_eq hγ' hZ hd hZ_int h_congr
   obtain ⟨u, hu, h_moved⟩ : ∃ u ∈ S.classUnipotent₀ c, ∀ γ : S.G E,
       framePartX₀ (u * γ) = framePartX₀ γ - (S.M : E) • (η * isotropicRows (S.frameProducts γ)) :=

@@ -26,6 +26,7 @@ Notions from other files:
 * `c : S.Classes`: a class of the definite unitary group of `X₀`, with lattice `Λ`.
 * `S.classCoordX₀ c`: the matrix that writes vectors of `X₀` in a basis of `Λ`; thus a vector lies
   in `Λ ∩ X₀` if its image under this matrix is integral.
+* `S.integralColumns ι c`: the matrices over `E` whose columns, indexed by `ι`, lie in `Λ ∩ X₀`.
 * `Φ v`: the chosen complex embedding of `E` at the infinite place `v`.
 * `Ô E`, `finAdeleMatrix q`: the integral finite adeles, and the matrix `q` over the finite adeles.
 
@@ -81,15 +82,6 @@ lemma denseRange_conjColumnsAtInfinity : DenseRange (conjColumnsAtInfinity E �
   exact h_surjective.denseRange.comp h_dense (by fun_prop)
 
 variable (ι) in
-/-- The tuples of vectors of `Λ ∩ X₀`, for the lattice `Λ` of the class `c`, as the columns of a
-matrix. -/
-def integralColumns (S : Filling E 𝔰) (c : S.Classes) : AddSubgroup (Matrix 𝔰.κ ι E) where
-  carrier := {q : Matrix 𝔰.κ ι E | IsIntMatrix (Ô E) (S.classCoordX₀ c * finAdeleMatrix q)}
-  zero_mem' := by simp [IsIntMatrix]
-  add_mem' hq hq' := by simpa [Matrix.map_add, Matrix.mul_add] using hq.add hq'
-  neg_mem' hq := by simpa [Matrix.map_neg] using hq.neg
-
-variable (ι) in
 /-- The image of the tuples of vectors of `Λ ∩ X₀` in the product of the complex places. -/
 def columnLattice (S : Filling E 𝔰) (c : S.Classes) :
     AddSubgroup (InfinitePlace E → ι → 𝔰.κ → ℂ) :=
@@ -98,8 +90,7 @@ def columnLattice (S : Filling E 𝔰) (c : S.Classes) :
 /-- A point is in the lattice of columns if and only if it is the image under
 `conjColumnsAtInfinity` of a matrix over `E` whose columns lie in the lattice of the class `c`. -/
 lemma mem_columnLattice {S : Filling E 𝔰} {c : S.Classes} {x : InfinitePlace E → ι → 𝔰.κ → ℂ} :
-    x ∈ S.columnLattice ι c ↔ ∃ q : Matrix 𝔰.κ ι E,
-      IsIntMatrix (Ô E) (S.classCoordX₀ c * finAdeleMatrix q) ∧ conjColumnsAtInfinity E 𝔰 ι q = x :=
+    x ∈ S.columnLattice ι c ↔ ∃ q ∈ S.integralColumns ι c, conjColumnsAtInfinity E 𝔰 ι q = x :=
   .rfl
 
 variable [Fintype ι]
@@ -114,9 +105,8 @@ omit [Fintype ι] in
 `c`, then the hermitian products of their columns, the entries of `qᴴ * q'`, are algebraic
 integers. -/
 lemma isIntegral_conjTranspose_mul {S : Filling E 𝔰} {c : S.Classes}
-    {q q' : Matrix 𝔰.κ ι E} (hq : IsIntMatrix (Ô E) (S.classCoordX₀ c * finAdeleMatrix q))
-    (hq' : IsIntMatrix (Ô E) (S.classCoordX₀ c * finAdeleMatrix q')) (l l' : ι) :
-    IsIntegral ℤ ((qᴴ * q') l l') := by
+    {q q' : Matrix 𝔰.κ ι E} (hq : q ∈ S.integralColumns ι c) (hq' : q' ∈ S.integralColumns ι c)
+    (l l' : ι) : IsIntegral ℤ ((qᴴ * q') l l') := by
   simpa [← algebraMap_mem_Ô, Matrix.mul_apply] using
     isIntMatrix_conjTranspose_mul_of_classCoordX₀ hq hq' l l'
 
@@ -164,8 +154,9 @@ private lemma range_conjColumnsAtInfinity_subset_span :
   -- A common denominator of the finitely many coordinates makes them all integral.
   obtain ⟨N, hN, h_mem⟩ := exists_forall_mul_mem_Ô
     (S.classCoordX₀ c * finAdeleMatrix q).uncurry
-  have h_int : IsIntMatrix (Ô E) (S.classCoordX₀ c * finAdeleMatrix (N • q)) := by
-    rw [← Nat.cast_smul_eq_nsmul E N q, finAdeleMatrix_smul, Matrix.mul_smul, map_natCast]
+  have h_int : N • q ∈ S.integralColumns ι c := by
+    rw [mem_integralColumns, ← Nat.cast_smul_eq_nsmul E N q, finAdeleMatrix_smul, Matrix.mul_smul,
+      map_natCast]
     exact fun a l ↦ h_mem (a, l)
   have h_point : conjColumnsAtInfinity E 𝔰 ι (N • q) ∈ S.columnLattice ι c :=
     mem_columnLattice.2 ⟨N • q, h_int, rfl⟩
