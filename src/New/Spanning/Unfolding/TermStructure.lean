@@ -695,11 +695,10 @@ end UnipotentAction
 lemma isotropicSpan_eq_iff_finrank :
     isotropicSpan 1 = isotropicSpan (γ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) ↔
       finrank E (commonIsotropic γ) = 𝔰.ϱ := by
-  have h_one : finrank E (isotropicSpan (𝔰 := 𝔰) (E := E) 1) = 𝔰.ϱ :=
-    finrank_isotropicSpan_coe (1 : S.G E)
-  refine ⟨fun h ↦ by rw [commonIsotropic, ← h, inf_idem, h_one], fun h ↦ ?_⟩
+  refine ⟨fun h ↦ by rw [commonIsotropic, ← h, inf_idem, finrank_isotropicSpan_one], fun h ↦ ?_⟩
   have h_eq_one : commonIsotropic γ = isotropicSpan 1 :=
-    Submodule.eq_of_le_of_finrank_eq (commonIsotropic_le_isotropicSpan_one γ) (h.trans h_one.symm)
+    Submodule.eq_of_le_of_finrank_eq (commonIsotropic_le_isotropicSpan_one γ)
+      (h.trans finrank_isotropicSpan_one.symm)
   have h_eq_coe : commonIsotropic γ = isotropicSpan γ :=
     Submodule.eq_of_le_of_finrank_eq (commonIsotropic_le_isotropicSpan_coe γ)
       (h.trans (finrank_isotropicSpan_coe γ).symm)

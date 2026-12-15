@@ -563,6 +563,14 @@ lemma finrank_colSpan_frameImage_submatrix (γ : S.G E) {m : ℕ} {f : Fin m →
   rw [colSpan, range_mulVecLin, finrank_span_eq_card, Fintype.card_fin]
   exact (linearIndependent_col_frameImage γ).comp _ hf
 
+omit [CMType E] in
+/-- The space `A`, spanned by the first `ϱ` basis vectors `e_1, …, e_ϱ`, has rank `ϱ`. -/
+lemma finrank_isotropicSpan_one :
+    finrank E (isotropicSpan (𝔰 := 𝔰) (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E)) = 𝔰.ϱ := by
+  rw [isotropicSpan, colSpan, range_mulVecLin, finrank_span_eq_card, Fintype.card_fin]
+  exact ((linearIndependent_cols_of_isUnit isUnit_one).comp _ besselFrame_injective).comp _
+    (castSucc_injective 𝔰.ϱ)
+
 /-- The space `γ A`, spanned by `γ e_1, …, γ e_ϱ`, has rank `ϱ`. -/
 lemma finrank_isotropicSpan_coe (γ : S.G E) : finrank E (isotropicSpan γ.val.val) = 𝔰.ϱ :=
   finrank_colSpan_frameImage_submatrix γ (castSucc_injective 𝔰.ϱ)
@@ -579,10 +587,9 @@ lemma colSpan_isotropicFramePair (γ : S.G E) :
 `isotropicFramePair γ`, and the rank of `commonIsotropic γ = A ∩ γ A` add up to `2 ϱ`. -/
 lemma rank_isotropicFramePair_add_finrank_commonIsotropic (γ : S.G E) :
     (isotropicFramePair γ).rank + finrank E (commonIsotropic γ) = 2 * 𝔰.ϱ := by
-  have h_one : finrank E (isotropicSpan (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E)) = 𝔰.ϱ :=
-    finrank_isotropicSpan_coe (1 : S.G E)
   rw [← finrank_range_mulVecLin, ← colSpan, colSpan_isotropicFramePair, commonIsotropic,
-    Submodule.finrank_sup_add_finrank_inf_eq, h_one, finrank_isotropicSpan_coe, two_mul]
+    Submodule.finrank_sup_add_finrank_inf_eq, finrank_isotropicSpan_one,
+    finrank_isotropicSpan_coe, two_mul]
 
 /-- The column rank of a matrix and the dimension of its orthogonal complement for
 the nonsingular form `S.ratGram` add up to the ambient dimension. -/
