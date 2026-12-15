@@ -146,29 +146,6 @@ lemma L_mul_zpow_inv_ne_zero (s : ℤ) :
 private lemma normQ_pos : 0 < ϑ.normQ :=
   Nat.pos_of_ne_zero (by simp [Finset.prod_eq_zero_iff, IsDedekindDomain.HeightOneSpectrum.ne_bot])
 
-/-- Let `p = (ν, z)` be a critical pair with `z ≥ 2` and `ϑ` a tame character. The lift
-`trivialLift H ϑ` of the character `ν ϑ`, from U(1) to the definite `U(2 z)`, is nonzero. -/
-@[simp]
-lemma trivialLift_ne_zero : trivialLift H ϑ ≠ 0 := by
-  obtain ⟨C, hC, h_norm_sq⟩ := exists_norm_sq_trivialLift_eq_mul_L H
-  -- The squared norm of the unscaled lift is a product of nonzero numbers.
-  have h_ne : (‖(lValueData H ϑ).trivialLift‖ : ℂ) ^ 2 ≠ 0 := by
-    rw [h_norm_sq]
-    exact mul_ne_zero (mul_ne_zero hC (by simpa [-mul_inv_rev] using p.L_mul_zpow_inv_ne_zero ϑ 1))
-      (pow_ne_zero _ (Nat.cast_ne_zero.2 (normQ_pos ϑ).ne'))
-  rw [trivialLift]
-  exact smul_ne_zero (p.vacuumScale_pow_mul_pow_rowLengthSum_ne_zero (card n)) (by simpa using h_ne)
-
-open scoped ComplexOrder in
-/-- Let `p = (ν, z)` be a critical pair and `H` the hypothesis that the index set `n` has `2 z`
-elements, with `z ≥ 2`, and let `ϑ` be a tame character. The algebraic part `algPart H
-ϑ = ‖trivialLift H ϑ‖ ^ 2 / N(Q) ^ (card n - 1)` is a positive real number. -/
-lemma algPart_pos : 0 < algPart H ϑ := by
-  have h_norm : 0 < ‖trivialLift H ϑ‖ := norm_pos_iff.2 (trivialLift_ne_zero H ϑ)
-  have h_level : 0 < ϑ.normQ := normQ_pos ϑ
-  rw [algPart]
-  exact_mod_cast (show (0 : ℝ) < ‖trivialLift H ϑ‖ ^ 2 / ϑ.normQ ^ (card n - 1) by positivity)
-
 /-- Let `p = (ν, z)` be a critical pair and `H : p.HasLiftRank n` the hypothesis that the index set
 `n` has `2 z` elements, with `z ≥ 2`. For a tame character `ϑ` of modulus `Q`, `algPart H ϑ` is the
 algebraic part of the `L`-value of `(ν ϑ)⁻¹` at `z`, defined as `‖φ‖ ^ 2 / N(Q) ^ (card n - 1)`.
@@ -193,6 +170,28 @@ theorem exists_ne_zero_algPart_eq_mul_L :
         ring
     _ = ‖scale‖ ^ 2 * C * (p.character * ϑ.toAutChar)⁻¹.L ({w | D.IsChosen w} ∪ ϑ.Q) p.z := by
         rw [h_norm_sq, mul_div_cancel_right₀ _ (pow_ne_zero _ h_level), ← mul_assoc]
+
+/-- Let `p = (ν, z)` be a critical pair with `z ≥ 2` and `ϑ` a tame character. The lift
+`trivialLift H ϑ` of the character `ν ϑ`, from U(1) to the definite `U(2 z)`, is nonzero. -/
+@[simp]
+lemma trivialLift_ne_zero : trivialLift H ϑ ≠ 0 := by
+  obtain ⟨A, hA, h_value⟩ := exists_ne_zero_algPart_eq_mul_L H
+  -- The normalized squared norm is a nonzero multiple of a nonzero L-value.
+  have h_ne : algPart H ϑ ≠ 0 := by
+    rw [h_value]
+    exact mul_ne_zero hA (by simpa [-mul_inv_rev] using p.L_mul_zpow_inv_ne_zero ϑ 1)
+  intro h_zero
+  exact h_ne (by simp [algPart, h_zero])
+
+open scoped ComplexOrder in
+/-- Let `p = (ν, z)` be a critical pair and `H` the hypothesis that the index set `n` has `2 z`
+elements, with `z ≥ 2`, and let `ϑ` be a tame character. The algebraic part `algPart H
+ϑ = ‖trivialLift H ϑ‖ ^ 2 / N(Q) ^ (card n - 1)` is a positive real number. -/
+lemma algPart_pos : 0 < algPart H ϑ := by
+  have h_norm : 0 < ‖trivialLift H ϑ‖ := norm_pos_iff.2 (trivialLift_ne_zero H ϑ)
+  have h_level : 0 < ϑ.normQ := normQ_pos ϑ
+  rw [algPart]
+  exact_mod_cast (show (0 : ℝ) < ‖trivialLift H ϑ‖ ^ 2 / ϑ.normQ ^ (card n - 1) by positivity)
 
 open scoped ComplexOrder in
 /-- The sign in `p.ratio ϑ` is the default `1`, so this is the ratio of the absolute values of the
