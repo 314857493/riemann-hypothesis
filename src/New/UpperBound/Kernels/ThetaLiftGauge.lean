@@ -413,13 +413,8 @@ variable {P : Parameters} {s : ℕ}
 `Core.numInfPlaces (P.E s)` is the number of infinite places of the CM field `P.E s`. -/
 lemma _root_.New.Modulus.card_residueRing_le {k : ℕ} (hk_mem : (k : 𝓞 (P.E s)) ∈ 𝔪.ideal)
     (hk : 0 < k) : Nat.card 𝔪.ResidueRing ≤ k ^ (2 * Core.numInfPlaces (P.E s)) := by
-  -- The left side is the norm of `𝔪.ideal`, which divides the norm of the ideal `(k)`.
-  have h_dvd : absNorm 𝔪.ideal ∣ absNorm (span {(k : 𝓞 (E P s))}) :=
-    map_dvd absNorm (dvd_span_singleton.2 hk_mem)
-  rw [absNorm_span_natCast_eq_pow_numInfPlaces] at h_dvd
-  change Nat.card (_ ⧸ 𝔪.ideal) ≤ _
-  rw [← Ideal.absNorm_eq_natCard]
-  exact Nat.le_of_dvd (by positivity) h_dvd
+  refine Nat.le_of_dvd (by positivity) ?_
+  simpa only [absNorm_span_natCast_eq_pow_numInfPlaces] using 𝔪.natCard_residueRing_dvd hk_mem
 
 /-- Let `V` be a hermitian space over the CM field `E = P.E s` with basis indexed by `n` and signs
 `ε`, let `𝔪` be a modulus, that is, an ideal of `𝓞_E` prime to its conjugate, and let `N q ∈ 𝔪`.

@@ -481,6 +481,12 @@ lemma sum_norm_single_vecToMatrix {m n R : Type} [Fintype m] [Fintype n] [Fintyp
 
 variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
 
+/-- If `𝔪 ∣ (x)`, the residue ring order is the norm of `𝔪.ideal`, which divides that of `(x)`. -/
+lemma _root_.New.Modulus.natCard_residueRing_dvd (𝔪 : Modulus E) {x : 𝓞 E} (hx : x ∈ 𝔪.ideal) :
+    Nat.card 𝔪.ResidueRing ∣ absNorm (span {x}) := by
+  rw [ResidueRing, ← absNorm_eq_natCard]
+  exact map_dvd absNorm (dvd_span_singleton.2 hx)
+
 /-- Let `𝔪` be a modulus of `E` (a nonzero ideal of `𝓞 E` prime to its conjugate) that divides
 `g q`, for `g` in `𝓞 E` and a natural number `q`. Then the number of vectors over `𝓞 E / 𝔪` divides
 a power of `q` times `N(g) ^ card n`, where `N(g)` is the absolute norm of the ideal `(g)`. -/
@@ -489,10 +495,8 @@ lemma card_residueRing_pi_dvd {g : 𝓞 E} {q : ℕ} (𝔪 : Modulus E) (hg : g 
       absNorm (span {g}) ^ card n * q ^ (Module.finrank ℤ (𝓞 E) * card n) := by
   have h_norm : absNorm (span {g * q}) = absNorm (span {g}) * q ^ Module.finrank ℤ (𝓞 E) := by
     rw [← span_singleton_mul_span_singleton, map_mul, absNorm_span_natCast]
-  have h_card : card 𝔪.ResidueRing = absNorm 𝔪.ideal := by
-    simp only [absNorm_apply, Submodule.cardQuot_apply, Nat.card_eq_fintype_card]
-  rw [card_fun, h_card, pow_mul, ← mul_pow, ← h_norm]
-  exact pow_dvd_pow_of_dvd (map_dvd absNorm (dvd_span_singleton.2 hg)) (card n)
+  rw [card_fun, card_eq_nat_card (α := 𝔪.ResidueRing), pow_mul, ← mul_pow, ← h_norm]
+  exact pow_dvd_pow_of_dvd (𝔪.natCard_residueRing_dvd hg) (card n)
 
 omit [Fintype n] [DecidableEq n] in
 /-- Let `𝔪` be a modulus of the CM field `E`, with `𝔪.places` the primes dividing it,
