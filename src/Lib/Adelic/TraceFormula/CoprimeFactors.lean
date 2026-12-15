@@ -323,7 +323,8 @@ lemma exists_mul_mem_iwasawaSet {O : Subring F} (hO : IsValuationPair O) (T : Fi
   set e : Matrix n n F := g.val * coordProjector T * g⁻¹.val with he
   have h_semiconj : SemiconjBy g.val (coordProjector T) e := by simp [SemiconjBy, he]
   have h_idem : IsIdempotentElem e :=
-    isIdempotentElem_of_semiconj_unit (Units.isUnit g) h_semiconj (isIdempotentElem_coordProjector T)
+    isIdempotentElem_of_semiconj_unit (Units.isUnit g) h_semiconj
+      (isIdempotentElem_coordProjector T)
   have h_rank : T.card = e.rank := by
     rw [he, rank_mul_eq_left_of_isUnit_det _ _ (isUnits_det_units g⁻¹),
       rank_mul_eq_right_of_isUnit_det _ _ (isUnits_det_units g), rank_coordProjector]
