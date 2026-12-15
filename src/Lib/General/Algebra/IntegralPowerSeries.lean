@@ -104,10 +104,6 @@ lemma mem_range_seriesToCp {f : ℂ_[p]⟦X⟧} :
       exact hf (d ())
     exact ⟨fun d ↦ ⟨f d, h_mem d⟩, rfl⟩
 
-@[simp]
-lemma isUnit_integer_iff_norm_eq_one {c : valRingCp p} : IsUnit c ↔ ‖(c : ℂ_[p])‖ = 1 :=
-  Valued.integer.isUnit_iff_norm_eq_one
-
 /-- The constant coefficient of the linear power series `linearSeries c = ∑ i, c i • X i` is `0`. -/
 @[simp]
 lemma constantCoeff_linearSeries [Fintype σ] (c : σ → R) :

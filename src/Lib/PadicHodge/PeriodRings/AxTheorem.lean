@@ -163,14 +163,13 @@ abbrev cyclotomicGp : Gp p →* ℤ_[p]ˣ := cyclotomicChar (Γ := Gp p) (PadicA
 
 /-- `p` is not a unit in `O_C`, as `‖p‖ < 1`. -/
 instance : Fact ¬IsUnit (p : OC) :=
-  ⟨by simpa [isUnit_iff_dvd_one, valRingCp.dvd_iff_norm_le] using PadicComplex.norm_p_lt_one p⟩
+  ⟨not_isUnit_integer_iff_norm_lt_one.2 (by simpa using PadicComplex.norm_p_lt_one p)⟩
 
 /-- In `O_C`, a nonzero element `t` divides some power of any non-unit `s`. -/
 lemma OC.exists_dvd_pow {s t : OC} (hs_nonunit : ¬IsUnit s) (ht_ne_zero : t ≠ 0) :
     ∃ n : ℕ, t ∣ s ^ n := by
   -- `‖s‖ < 1` and `0 < ‖t‖`, so `‖s‖ ^ n < ‖t‖` for some `n`
-  have hs_lt : ‖s.val‖ < 1 := by
-    simpa [isUnit_iff_dvd_one, valRingCp.dvd_iff_norm_le] using hs_nonunit
+  have hs_lt : ‖s.val‖ < 1 := not_isUnit_integer_iff_norm_lt_one.1 hs_nonunit
   obtain ⟨n, hn⟩ : ∃ n : ℕ, ‖s.val‖ ^ n < ‖t.val‖ :=
     exists_pow_lt_of_lt_one (by simpa using ht_ne_zero) hs_lt
   exact ⟨n, by simpa [valRingCp.dvd_iff_norm_le] using hn.le⟩
