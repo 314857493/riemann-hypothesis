@@ -77,22 +77,21 @@ ring `R` is `#GL N R * (#GL T R) ^ j`. -/
 private lemma prod_card_gl_blockNumber.{u} (R : Type u) [CommRing R] (j : ℕ) :
     (∏ a : Fin (j + 1), Nat.card (GL {i : BlockIndex N T j // blockNumber j i = a} R)) =
       Nat.card (GL N R) * Nat.card (GL T R) ^ j := by
+  have card_reindex {α β : Type} [Fintype α] [DecidableEq α] [Fintype β] [DecidableEq β]
+      (e : α ≃ β) : Nat.card (GL α R) = Nat.card (GL β R) :=
+    Nat.card_congr (GeneralLinearGroup.reindex (R := R) e).toEquiv
   induction j with
   | zero =>
     rw [Fin.prod_univ_one, pow_zero, mul_one]
-    exact Nat.card_congr
-      (GeneralLinearGroup.reindex (R := R) (Equiv.subtypeUnivEquiv fun _ ↦ rfl)).toEquiv
+    exact card_reindex (Equiv.subtypeUnivEquiv fun _ ↦ rfl)
   | succ j ih =>
-    rw [Fin.prod_univ_castSucc]
-    have h_prev (k : Fin (j + 1)) :
-        Nat.card (GL {a : BlockIndex N T (j + 1) // blockNumber (j + 1) a = k.castSucc} R) =
-          Nat.card (GL {a : BlockIndex N T j // blockNumber j a = k} R) :=
-      Nat.card_congr (GeneralLinearGroup.reindex (R := R) (blockFiberCastSucc k)).toEquiv
-    have h_last :
-        Nat.card (GL {a : BlockIndex N T (j + 1) // blockNumber (j + 1) a = Fin.last (j + 1)} R) =
-          Nat.card (GL T R) :=
-      Nat.card_congr (GeneralLinearGroup.reindex (R := R) (blockFiberLast (N := N) j)).toEquiv
-    simp only [h_prev, h_last, ih, pow_succ, mul_assoc]
+    let G {m : ℕ} (k : Fin (m + 1)) := GL {a : BlockIndex N T m // blockNumber m a = k} R
+    have h_prev (k : Fin (j + 1)) : Nat.card (G k.castSucc) = Nat.card (G k) :=
+      card_reindex (blockFiberCastSucc k)
+    have h_last : Nat.card (G (Fin.last (j + 1))) = Nat.card (GL T R) :=
+      card_reindex (blockFiberLast j)
+    dsimp [G] at h_prev h_last
+    simp only [Fin.prod_univ_castSucc, h_prev, h_last, ih, pow_succ, mul_assoc]
 
 /-- The group `parabolic (blockNumber j)` of invertible block upper triangular matrices with one
 diagonal block indexed by `N` and `j` diagonal blocks indexed by `T` has order
