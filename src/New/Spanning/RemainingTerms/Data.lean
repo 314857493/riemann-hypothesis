@@ -50,11 +50,11 @@ def classLatticeX₀ : Submodule (Ô E) (𝔰.κ → 𝔸f E) := preimageLattice
 /-- The lattice `L_γ` of a term: the vectors `v` of `Λ ∩ X₀` such that some vector of
 `v + M (Λ ∩ A)` is orthogonal to the frame of `γ`, taken in the lattice coordinates of `c` and `c'`
 (the frame of `S.translateByClassReps c c' γ`). The condition says that the products of `v` with
-this frame are `M` times the products of some vector of `Λ ∩ A` with it. -/
+this frame are `M` times the products of some vector of `Λ ∩ A` with it, the elements of
+`S.isotropicProducts`. -/
 def termLattice : Submodule (Ô E) (𝔰.κ → 𝔸f E) :=
   S.classLatticeX₀ c ⊓
-    (S.ideleM • colLattice (Ô E)
-        (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram (S.translateByClassReps c c' γ)))ᴴ).comap
+    (S.ideleM • S.isotropicProducts (S.translateByClassReps c c' γ)).comap
       (((frameMiddle (S.translateByClassReps c c' γ).val.val)ᴴ * S.latticeMiddle (𝔸f E) *
         S.classCoordX₀ c).mulVecLin.restrictScalars (Ô E))
 

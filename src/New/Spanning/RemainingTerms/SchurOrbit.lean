@@ -94,15 +94,14 @@ lemma termsOver.of_mem_doubleCoset {δ : S.G E}
   simpa using termsOver.mul (termsOver.mul hu_over h_over) hx_over
 
 /-- For `δ` in the orbit of `γ`, the conjugate of each row `i` of middle coordinates of the frame
-moved by `translateByClassReps c c' δ` differs from that for `γ` by `M` times an `Ô`-combination of
-the conjugates of the isotropic rows of the products (`frameGram`) of the frame with its image under
-`translateByClassReps c c' γ`. -/
+moved by `translateByClassReps c c' δ` differs from that for `γ` by `M` times the products of some
+vector of `Λ ∩ A` with the image of the frame under `translateByClassReps c c' γ`
+(`isotropicProducts`). -/
 lemma col_frameMiddle_sub_mem {δ : S.G E}
     (hδ : δ ∈ doubleCoset γ (S.classUnipotent₀ c) (S.classUnipotent₀ c')) (i : 𝔰.MiddleIndex) :
     (frameMiddle (S.translateByClassReps c c' δ) - frameMiddle (S.translateByClassReps c c' γ))ᴴ.col
       i ∈
-      S.ideleM • colLattice (Ô E)
-        (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram (S.translateByClassReps c c' γ)))ᴴ := by
+      S.ideleM • S.isotropicProducts (S.translateByClassReps c c' γ) := by
   -- Write `δ = u γ x`. The new frame is `u'` times the old one, where
   -- `u' = translateByClassReps c c u` is `u` in the basis of the lattice, and `M⁻¹ (u' - 1)` is
   -- integral.
@@ -450,15 +449,15 @@ lemma tsum_orbit_le_of_isLatticeTranslate [HasEnoughRootsOfUnity E 5040]
   -- coordinates.
   obtain ⟨a, -, ha, Q, hQ, hQa⟩ :=
     exists_preimageLattice_eq_colLattice (R := Ô E) ⟨_, gram_classCoordX₀ c⟩
-  -- `Z` is the matrix of products of `γ` in the basis of the lattice.
-  let Z : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) (𝔸f E) :=
-    (S.latticeMiddle (𝔸f E)).frameGram (S.translateByClassReps c c' γ)
+  -- `L` is the larger lattice, the products of `Λ ∩ A` with the frame moved by `γ`.
+  let L : Submodule (Ô E) (Fin (𝔰.ϱ + 1) → 𝔸f E) :=
+    S.isotropicProducts (S.translateByClassReps c c' γ)
   have h_index : relIndex (S.ideleM • (latticeBelow S c c' γ j).toAddSubgroup)
-      (S.ideleM • (colLattice (Ô E) (isotropicRows Z)ᴴ).toAddSubgroup) ≠ 0 :=
+      (S.ideleM • L.toAddSubgroup) ≠ 0 :=
     ((relIndex_pointwise_smul S.ideleM ..).trans_gt (isotropicRowsIndex_pos h_over h_rank)).ne'
   have h_mem_all (p : S.G E) (hp : p ∈ doubleCoset γ (S.classUnipotent₀ c) (S.classUnipotent₀ c'))
       (i : 𝔰.κ) :
-      (Q * frameMiddleDiff S c c' γ p)ᴴ.col i ∈ S.ideleM • colLattice (Ô E) (isotropicRows Z)ᴴ :=
+      (Q * frameMiddleDiff S c c' γ p)ᴴ.col i ∈ S.ideleM • L :=
     col_conjTranspose_mul_mem hQ (col_frameMiddle_sub_mem hp) i
   have h_card : card 𝔰.κ = 𝔰.k := by simp
   rw [isotropicRowsIndex, submoduleIndex, ← relIndex_pointwise_smul S.ideleM, ← h_card]
