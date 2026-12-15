@@ -261,8 +261,10 @@ theorem integral_norm_holMinorsPi_mul_pow_le (h_rank : card n ≤ D.t) (ho : IsP
     Integrable (fun h : GInf D.E s ↦ ‖holMinorsPi s u' h‖ * maxOpNorm h ^ (6 * nStar D)) ∧
     ∫ h : GInf D.E s, ‖holMinorsPi s u' h‖ * maxOpNorm h ^ (6 * nStar D) ≤
       D.b ^ nStar D * D.holMinorsNormSq s u := by
-  refine ⟨integral_norm_holMinorsPi_sq_pos h_rank ho hu,
-    integrable_norm_holMinorsPi_mul_pow h_rank ho hu', ?_⟩
+  have hI_pos : 0 < D.holMinorsNormSq s u :=
+    integral_norm_holMinorsPi_sq_pos h_rank ho hu
+  have hint := integrable_norm_holMinorsPi_mul_pow h_rank ho hu'
+  refine ⟨hI_pos, hint, ?_⟩
   -- At each place the factors of `m_u` and `m_u'` are discrete series coefficients. So the
   -- integrand is at most `2 ^ (6 n_*) ∫ |m_u|²` times a product of tails
   -- `deg * (2 / ‖g‖) ^ (10 n³)`; the formal degrees are those of `u`, with product `(∫ |m_u|²)⁻¹`.
@@ -277,17 +279,13 @@ theorem integral_norm_holMinorsPi_mul_pow_le (h_rank : card n ≤ D.t) (ho : IsP
     integral_norm_holMinorsPi_sq_eq_inv_prod hl_coeff
   have hdeg_pos (τ : D.Φ) : 0 < (HCParam.ofHolWeight s o (u τ)).formalDegree :=
     formalDegree_pos (hl_gap τ)
-  have hbound (h : GInf D.E s) : ‖‖holMinorsPi s u' h‖ * maxOpNorm h ^ (6 * nStar D)‖ ≤
+  have hbound (h : GInf D.E s) : ‖holMinorsPi s u' h‖ * maxOpNorm h ^ (6 * nStar D) ≤
       2 ^ (6 * nStar D) * D.holMinorsNormSq s u * ∏ τ, tail τ (h τ) := by
-    rw [Real.norm_of_nonneg (by positivity), hI, prod_mul_distrib, mul_assoc,
-      inv_mul_cancel_left₀ (prod_pos fun τ _ ↦ hdeg_pos τ).ne']
+    rw [hI, prod_mul_distrib, mul_assoc, inv_mul_cancel_left₀ (prod_pos fun τ _ ↦ hdeg_pos τ).ne']
     exact norm_holMinorsPi_mul_pow_le h_rank ho hu' h
-  have hI_pos : 0 < D.holMinorsNormSq s u :=
-    integral_norm_holMinorsPi_sq_pos h_rank ho hu
   calc _ ≤ ∫ h : GInf D.E s,
           2 ^ (6 * nStar D) * D.holMinorsNormSq s u * ∏ τ, tail τ (h τ) :=
-        (le_abs_self _).trans (norm_integral_le_of_norm_le
-          ((Integrable.fintype_prod htail_int).const_mul _) (.of_forall hbound))
+        integral_mono hint ((Integrable.fintype_prod htail_int).const_mul _) hbound
     _ = 2 ^ (6 * nStar D) * (∏ τ, ∫ g, tail τ g) * D.holMinorsNormSq s u := by
         rw [integral_const_mul, integral_fintype_prod_volume_eq_prod, mul_right_comm]
     _ ≤ 2 ^ (6 * nStar D) * (∏ _τ : D.Φ, 2 ^ (13 * D.t ^ 3) * D.b ^ (14 * D.t ^ 2)) *

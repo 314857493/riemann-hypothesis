@@ -69,20 +69,21 @@ lemma leFiberMeasure_coords {α β ι : Type} [Fintype α] [Fintype β] [Fintype
     (hg : g.Injective) (h_compl : Set.range g = (Set.range f)ᶜ) (c : α → ℂ) :
     LeFibreMeasure volume volume (fun y : ι → ℂ ↦ y ∘ f) c
       (volume.map fun v : β → ℂ ↦ inclMatrix ℂ f *ᵥ c + inclMatrix ℂ g *ᵥ v) := by
-  let : DecidableEq α := Classical.decEq α
   have h_ne (a : α) (b : β) : f a ≠ g b := fun h ↦ h_compl.subset ⟨b, rfl⟩ ⟨a, h⟩
   have h_bij : (Sum.elim f g).Bijective := by
     refine ⟨hf.sumElim hg h_ne, Set.range_eq_univ.1 ?_⟩
     rw [Set.Sum.elim_range, h_compl, Set.union_compl_self]
-  let φ (p : (α → ℂ) × (β → ℂ)) : ι → ℂ := inclMatrix ℂ f *ᵥ p.1 + inclMatrix ℂ g *ᵥ p.2
-  have h_vol : MeasurePreserving φ := by
-    simp only [φ, ← inclMatrix_sumElim_mulVec]
-    exact (measurePreserving_inclMatrix (.ofBijective _ h_bij)).comp measurePreserving_sumElim
+  let e := Equiv.ofBijective _ h_bij
+  let φ (p : (α → ℂ) × (β → ℂ)) := inclMatrix ℂ e *ᵥ Sum.elim p.1 p.2
+  have h_vol : MeasurePreserving φ :=
+    (measurePreserving_inclMatrix e).comp measurePreserving_sumElim
   have h_fibre (t : α → ℂ) (v : β → ℂ) : φ (t, v) ∘ f = t := by
-    ext a
-    simp [φ, inclMatrix, mulVec, dotProduct, Matrix.one_apply, hf.eq_iff, h_ne a]
+    funext a
+    change φ (t, v) (e (.inl a)) = t a
+    simp [φ, inclMatrix, submatrix_mulVec_equiv]
+  simp only [← inclMatrix_sumElim_mulVec]
   exact .of_measurePreserving h_vol (by fun_prop) h_fibre
-    fun _ ↦ Continuous.continuousAt (by fun_prop)
+    fun _ ↦ Continuous.continuousAt (by simp [φ, e, inclMatrix_sumElim_mulVec]; fun_prop)
 
 /-- The operation `oppositeIndex` exchanging `e_a` with `e*_a` is an involution. -/
 lemma involutive_oppositeIndex : (oppositeIndex (𝔰 := 𝔰)).Involutive :=
