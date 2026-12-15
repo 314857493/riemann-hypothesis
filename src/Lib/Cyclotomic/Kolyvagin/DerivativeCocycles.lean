@@ -23,6 +23,8 @@ place, where roots of unity of order prime to it stay distinct.
 * `New.OddPart.IsKolyvaginSystem`: the properties of the cocycles `κ S`.
 * `New.OddPart.exists_isKolyvaginSystem`: a Kolyvagin system exists.
 * `New.OddPart.derivativeSum`: the derivative operators followed by the character sum.
+* `New.OddPart.twistedCharSum`: the character sum `∑ u, s (u / M) * (u ^ e * ψ u)` over units
+  modulo `M`.
 
 Conventions: `Ω = ℚ̄` is an algebraic closure of `ℚ`, and its places are valuation subrings
 (`ClosurePlace`); `DiscreteUnits Ω` is `Ω^×` written additively, so `n • u` is `uⁿ`, and
@@ -279,29 +281,32 @@ lemma derivativeSum_congr (hM : N * l ^ n ∣ M) (hS : ∀ q ∈ S, (q : ℕ) �
   simpa using cyclotomicPowDirichlet_smul_derivativeSum (g := 1) (a := 1) (e := e) (ψ := ψ) hM hS
     (by simp) h_shift (fun {x} hx ↦ by simpa using hG hx)
 
+/-- The character sum `∑ u, s (u / M) * (u ^ e * ψ u)` in `O` over the units `u` modulo `M`, where
+each `u` is read as an integer in `[0, M)`. -/
+noncomputable abbrev twistedCharSum {O : Type} [CommRing O] {N : ℕ} (M : ℕ) [NeZero M] (e : ℕ)
+    (ψ : DirichletCharacter O N) (s : QZ → ℤ) : O :=
+  ∑ u : (ZMod M)ˣ, s (ofZMod M u) * ((u : ZMod M).val ^ e * ψ (u : ZMod M).val)
+
 /-- Let `M` be a multiple of `N lⁿ`, let the natural number `a` represent the cyclotomic character
 of `g ∈ Gal(ℚ̄/ℚ)` mod `N lⁿ`, and let `s : ℚ/ℤ → ℤ` and `G : ℚ/ℤ → ℤ/lⁿ` satisfy
 `G x = a s(x) - s(a x)` on the `M`-torsion. Suppose that the character sum
 `∑_u G(u / N lⁿ) uᵉ ψ(u)` of `G` (`derivativeSum` for no primes) vanishes in `O/lⁿ`
 (`QuotSpan (l ^ n : O)`), where `u` runs over the units mod `N lⁿ`. Then `cycᵉ⁺¹ ψ (g) - 1`
-(`cyclotomicPowDirichlet l (e + 1) ψ g - 1`) kills the character sum `∑_u s(u / N lⁿ) uᵉ ψ(u)` of
-`s` in `O/lⁿ`. -/
+(`cyclotomicPowDirichlet l (e + 1) ψ g - 1`) kills the character sum `twistedCharSum (N * l ^ n) e ψ
+s` in `O/lⁿ`. -/
 lemma sub_one_smul_sum_eq_zero (hM : N * l ^ n ∣ M)
     (hg : (cyclotomicCharMod Ω (N * l ^ n) g : ZMod (N * l ^ n)) = a) {s : QZ → ℤ}
     (hG : ∀ {x : QZ}, M • x = 0 → a • (s x : ZMod (l ^ n)) - G x = s (a • x))
     (h_zero : derivativeSum e ψ L ∅ d G = 0) :
     (cyclotomicPowDirichlet l (e + 1) ψ g - 1 : O) •
-        ((∑ u : (ZMod (N * l ^ n))ˣ, s (ofZMod (N * l ^ n) u) *
-            ((u : ZMod (N * l ^ n)).val ^ e * ψ (u : ZMod (N * l ^ n)).val) : O) :
-          QuotSpan (l ^ n : O)) =
+        (↑(twistedCharSum (N * l ^ n) e ψ s) : QuotSpan (l ^ n : O)) =
       (0 : QuotSpan (l ^ n : O)) := by
   -- Let `Λ` be the character sum and `F` be `s` mod `lⁿ`. Equivariance gives
   -- `cycᵉ ψ (g) Λ (a F - G) = Λ F`, and the left side is `cycᵉ⁺¹ ψ (g) Λ F` since `Λ G = 0`.
   let F : QZ → ZMod (l ^ n) := fun x : QZ ↦ s x
   have killed {x : QuotSpan (l ^ n : O)} : l ^ n • x = 0 := nsmul_quot_eq_zero dvd_rfl x
-  have h_sum : ((∑ u : (ZMod (N * l ^ n))ˣ, s (ofZMod (N * l ^ n) u) *
-        ((u : ZMod (N * l ^ n)).val ^ e * ψ (u : ZMod (N * l ^ n)).val) : O) :
-      QuotSpan (l ^ n : O)) = derivativeSum e ψ L ∅ d F := by
+  have h_sum : (↑(twistedCharSum (N * l ^ n) e ψ s) : QuotSpan (l ^ n : O)) =
+      derivativeSum e ψ L ∅ d F := by
     rw [derivativeSum_empty, map_sum]
     refine sum_congr rfl fun u _ ↦ ?_
     simp only [F, Algebra.smul_def, map_mul, map_pow, map_natCast, map_intCast, Nat.cast_pow]
@@ -699,9 +704,7 @@ private lemma cyclotomicPowDirichlet_sub_one_smul_sum_eq_zero_of_isJacobiFamily
     (h_vanish : ∀ τ ∈ inertiaGroup Gal(Ω/ℚ) B,
       derivativeSum e ψ L ∅ 0 (fun x : QZ ↦ commutatorLog (l ^ n) γ (y x) τ) = 0) :
     (cyclotomicPowDirichlet l (e + 1) ψ γ - 1 : O) •
-        ((∑ a : (ZMod (N * l ^ n))ˣ, floorDiff c (ofZMod (N * l ^ n) a) *
-            ((a : ZMod (N * l ^ n)).val ^ e * ψ (a : ZMod (N * l ^ n)).val) : O) :
-          QuotSpan (l ^ n : O)) =
+        (↑(twistedCharSum (N * l ^ n) e ψ (floorDiff c)) : QuotSpan (l ^ n : O)) =
       (0 : QuotSpan (l ^ n : O)) := by
   -- Take `τ` in the inertia group at `B` moving an `lⁿ`-th root `r` of a uniformiser by `ζ`. As
   -- `y x ^ lⁿ` is a unit times `r ^ (lⁿ floorDiff c x)`, the exponent of `y x` at `τ` is
@@ -988,9 +991,7 @@ lemma exists_isKolyvaginSystem {O : Type} [CommRing O] {B : ClosurePlace} {N l n
       IsKolyvaginSystem (cyclotomicPowDirichlet l (e + 1) ψ) γ N l p P κ ∧
       ((∀ τ ∈ inertiaGroup Gal(Ω/ℚ) B, κ ∅ τ = 0) →
         (cyclotomicPowDirichlet l (e + 1) ψ γ - 1 : O) •
-            ((∑ a : (ZMod (N * l ^ n))ˣ, floorDiff c (ofZMod (N * l ^ n) a) *
-                ((a : ZMod (N * l ^ n)).val ^ e * ψ (a : ZMod (N * l ^ n)).val) : O) :
-              QuotSpan (l ^ n : O)) =
+            (↑(twistedCharSum (N * l ^ n) e ψ (floorDiff c)) : QuotSpan (l ^ n : O)) =
           (0 : QuotSpan (l ^ n : O))) := by
   -- Let `y x` be an `lⁿ`-th root of the Jacobi-type quotient `J x` (`exists_isJacobiFamily`). Then
   -- `κ S g` is the derivative sum over `S` of the exponents of the `lⁿ`-th roots of unity
