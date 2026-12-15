@@ -632,7 +632,8 @@ private lemma mem_formsOfLevel_typeProjection {ϑ : D.Twist}
     {c : (i : O.ChosenIndex) → (ResField (O.chosenPlace i))[X]} (h_lift : IsLiftSetting O c ϑ)
     {y : O.FormV} (hy : y ∈ (typeProjection O c).range) :
     y.toSmoothForm ∈ (labelBaseLevel h_lift).formsOfLevel (![] : Fin 0 → FinPlace D.E) := by
-  -- On the form of `y`, the idempotent `ρ` acts as `typeProjection O c`, which fixes `y`.
+  -- On the form of `y`, the idempotent `tupleIdem r c` of the labels acts as `typeProjection O c`,
+  -- which fixes `y`.
   let u : levelSpace (translationAtPlaces O)
       (levelOf O.placeAt (descentResidueLevel O.toLevelPlaces O.incl)) O.levelChar :=
     ⟨y.toSmoothForm, toSmoothForm_mem_levelSpace_componentOn y⟩
@@ -656,8 +657,8 @@ private lemma exists_isFormOfType_of_mem_eigensystem [Nonempty n] {ϑ : D.Twist}
       (levelOf O.placeAt (descentResidueLevel O.toLevelPlaces O.incl)) O.levelChar,
       IsFormOfType O c (range U) u.val x.heckePolyAt ∧
         GaloisRep.Attached x.heckePolyAt x.galRep := by
-  -- The system `x` contains a nonzero form `u` in `Y`, an eigenform to which `x.galRep` is
-  -- attached.
+  -- The system `x` contains a nonzero form `u` of `labelBaseLevel h_lift`, an eigenform to which
+  -- `x.galRep` is attached.
   obtain ⟨f, ⟨hx, hf⟩, hf_ne⟩ := hx_mem
   obtain ⟨u, hu, rfl⟩ : ∃ u : levelSpace (translationAtPlaces O)
       (levelOf O.placeAt (descentResidueLevel O.toLevelPlaces O.incl)) O.levelChar,
