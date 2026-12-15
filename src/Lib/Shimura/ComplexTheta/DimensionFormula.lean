@@ -156,6 +156,55 @@ lemma IsAppellHumbert.summable_and_analyticAt_tsum {P : Type*} {b : P} [FinCompl
     analyticAt_integral (integrable_count_iff.2 g_summable.abs) (by fun_prop) dominated
   simpa [integral_count_eq_tsum] using h_analytic_integral
 
+omit [IsFullRankLattice L] in
+/-- Translating the second argument of `B.poincareTerm χ` by a lattice vector `m ∈ L` shifts the
+summation index by `m` up to the Appell–Humbert factor of automorphy
+`χ m * exp (B m z + B m m / 2)`: the cocycle law for `χ (m + l)` combines with
+`B l m - B m l = 2 π i E(l, m)` to cancel the extra exponential phase. -/
+private lemma IsAppellHumbert.poincareTerm_add_lattice (x z : V) {m : V} (hm : m ∈ L) (l : L) :
+    B.poincareTerm χ x (z + m) l =
+      χ m * (B m z + B m m / 2).exp * B.poincareTerm χ x z (Equiv.addLeft ⟨m, hm⟩ l) := by
+  have hχ_m : χ m ≠ 0 := hB.ne_zero hm
+  have hχ_l : χ l ≠ 0 := hB.ne_zero l.prop
+  have h_exp : B x (z + m - x + l) - B l (z + m) - B l l / 2 +
+        (↑Real.pi * I * B.riemannForm l m) =
+      B m z + B m m / 2 +
+        (B x (z - x + (m + l)) - B (m + l) z - B (m + l) (m + l) / 2) := by
+    simp only [map_add, map_sub, _root_.add_apply]
+    linear_combination (-1 / 2 : ℂ) * hB.sub_eq_riemannForm (l : V) m
+  have h_num : (B x (z + m - x + l) - B l (z + m) - B l l / 2).exp *
+        (↑Real.pi * I * B.riemannForm l m).exp =
+      (B m z + B m m / 2).exp *
+        (B x (z - x + (m + l)) - B (m + l) z - B (m + l) (m + l) / 2).exp := by
+    rw [← exp_add, h_exp, exp_add]
+  have h_coe : ((Equiv.addLeft ⟨m, hm⟩ l : L) : V) = m + l := rfl
+  rw [ThetaTori.LatticeForm.poincareTerm, ThetaTori.LatticeForm.poincareTerm,
+    h_coe, hB.semicharacter m hm l l.prop, mul_div_assoc',
+    div_eq_div_iff hχ_l (mul_ne_zero (mul_ne_zero hχ_m hχ_l) (exp_ne_zero _))]
+  linear_combination χ m * χ l * h_num
+
+/-- On the diagonal `y = x`, the Poincaré series expands as the Fourier series
+`∑' l : L, 𝐞 (B.riemannForm x l) * (exp (-(B l l / 2)) / χ l)` on `V ⧸ L`, so its quotient mean
+equals the `l = 0` Fourier coefficient `(χ 0)⁻¹`. -/
+private lemma IsAppellHumbert.quotMean_poincareSeries_diag
+    (h_pos : ∀ x ≠ (0 : V), 0 < (B x x).re)
+    (h_sum : Summable fun l : L ↦ (-(B l l / 2)).exp / χ l) :
+    quotMean L.toAddSubgroup (fun x : V ↦ B.poincareSeries χ x x) = (χ 0)⁻¹ := by
+  have h_term (x : V) (l : L) :
+      B.poincareTerm χ x x l = 𝐞 (B.riemannForm x l) * ((-(B l l / 2)).exp / χ l) := by
+    simp [ThetaTori.LatticeForm.poincareTerm, exp_sub, ← hB.sub_eq_riemannForm, field, ← exp_add]
+  have coef : ∑' l : ({0} : Set L), (-(B l.val l.val / 2)).exp / χ l.val =
+      quotMean L.toAddSubgroup
+        fun x ↦ ∑' l : L, 𝐞 (B.riemannForm x l) * ((-(B l l / 2)).exp / χ l) :=
+    (isPosRiemann_of_re_pos h_pos).isDualFamily.tsum_coeff_eq_quotMean
+      (fun l : L ↦ ⟨l, hB.le_dualLattice l.prop⟩) (S := {0}) (by simp) h_sum
+  have h_series (x : V) :
+      B.poincareSeries χ x x = ∑' l : L, 𝐞 (B.riemannForm x l) * ((-(B l l / 2)).exp / χ l) := by
+    simp only [ThetaTori.LatticeForm.poincareSeries]
+    exact tsum_congr (h_term x)
+  rw [funext h_series, ← coef]
+  simp
+
 /-- Let `L` be a full-rank lattice in a finite-dimensional complex space `V`, and let (B, χ) be
 Appell–Humbert data (instance `hB`) with `Re B(x, x) > 0` for `x ≠ 0`. The Poincaré series
 `K(x, y) = ∑_{l ∈ L} exp(B(x, y − x + l) − B(l, y) − B(l, l)/2)/χ(l)` has these properties: (a) it
@@ -187,36 +236,14 @@ lemma IsAppellHumbert.poincareSeries_mem_thetaSpace_and_quotMean
       Summable (t p) ∧ AnalyticAt ℂ (fun q ↦ tsum (t q)) p :=
     (hB.summable_and_analyticAt_tsum (b := I) (T := 1) h_T_an h_pos p).imp_right
       fun h ↦ h.comp (f := fun q ↦ (I, q)) (by fun_prop)
-  have mean : (quotMean L.toAddSubgroup fun x ↦ B.poincareSeries χ x x) = (χ 0)⁻¹ := by
-    -- On the diagonal the series is `∑ l, 𝐞 (B.riemannForm x l) * t 0 l`, a Fourier series on
-    -- `V ⧸ L`; its mean is the coefficient at `l = 0`.
-    have h_term (x : V) (l : L) : B.poincareTerm χ x x l = 𝐞 (B.riemannForm x l) * t 0 l := by
-      simp [t, ThetaTori.LatticeForm.poincareTerm, exp_sub, ← hB.sub_eq_riemannForm, field]
-    have coef : ∑' l : ({0} : Set L), t 0 l =
-        quotMean L.toAddSubgroup fun x ↦ ∑' l : L, 𝐞 (B.riemannForm x l) * t 0 l :=
-      (isPosRiemann_of_re_pos h_pos).isDualFamily.tsum_coeff_eq_quotMean
-        (fun l : L ↦ ⟨l, hB.le_dualLattice l.prop⟩) (S := {0}) (by simp) (series 0).1
-    have h_series (x : V) : B.poincareSeries χ x x = ∑' l : L, 𝐞 (B.riemannForm x l) * t 0 l := by
-      simp only [ThetaTori.LatticeForm.poincareSeries]
-      exact tsum_congr (h_term x)
-    simp only [h_series, ← coef]
-    simp [t]
+  have mean : (quotMean L.toAddSubgroup fun x ↦ B.poincareSeries χ x x) = (χ 0)⁻¹ :=
+    hB.quotMean_poincareSeries_diag h_pos (by simpa [t] using (series 0).1)
   refine ⟨fun x y ↦ (series (B x, y - x, y)).1, ?_, fun x ↦ ⟨fun y ↦ ?_, fun m hm z ↦ ?_⟩, mean, ?_⟩
   · exact (AnalyticOnNhd.continuous fun p _ ↦ (series p).2).comp
       (f := fun p : V × V ↦ (B p.1, p.2 - p.1, p.2)) (by fun_prop)
   · exact (series _).2.differentiableAt.comp (f := fun y ↦ (B x, y - x, y)) y (by fun_prop)
-  · -- Translating `z` by `m` shifts the summation index by `m`, up to the factor of automorphy:
-    -- use the cocycle rule for `χ (m + l)` and `B m l - B l m = 2 π I * B.riemannForm m l`.
-    have shift (l : L) : B.poincareTerm χ x (z + m) l =
-        χ m * (B m z + B m m / 2).exp * B.poincareTerm χ x z (Equiv.addLeft ⟨m, hm⟩ l) := by
-      have hχ_m : χ m ≠ 0 := hB.ne_zero hm
-      have hχ_l : χ l ≠ 0 := hB.ne_zero l.prop
-      simp [ThetaTori.LatticeForm.poincareTerm, hB.semicharacter, hm, field, ← exp_add]
-      -- The exponents differ by `(B m l - B l m) / 2 + π I E(l, m)`, which is zero.
-      congr 1
-      linear_combination (-1 / 2 : ℂ) * hB.sub_eq_riemannForm (l : V) m
-    rw [ThetaTori.LatticeForm.poincareSeries, tsum_congr shift, tsum_mul_left, Equiv.tsum_eq,
-      ThetaTori.LatticeForm.poincareSeries]
+  · rw [ThetaTori.LatticeForm.poincareSeries, tsum_congr (hB.poincareTerm_add_lattice x z hm),
+      tsum_mul_left, Equiv.tsum_eq, ThetaTori.LatticeForm.poincareSeries]
   · -- A function with nonzero mean is not identically zero.
     contrapose! mean
     simp [mean, hB.ne_zero, eq_comm]

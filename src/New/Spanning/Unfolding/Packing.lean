@@ -405,6 +405,35 @@ private lemma one_add_packing_ratio_le {R : ℝ} (hR : 1 ≤ R) :
         · have h_large : 23 ≤ 𝔰.n := by linarith [S.ten_pow_five_le_varrho]
           nlinarith
 
+/-- Distinct frame images `γ f ≠ γ' f` among terms in the same class `c` give frame vectors at
+`γ⁻¹ y` and `γ'⁻¹ y` that are at least `(S.N * (S.frameBoxRadius * R))⁻¹` apart. Otherwise the
+inverse of the term `γ⁻¹ γ'` sends `γ⁻¹ y` to `γ'⁻¹ y` with close frame vectors, so `γ⁻¹ γ'` fixes
+the frame by `frameImage_eq_frameImage_one_of_close`. -/
+private lemma inv_mul_le_norm_sub_frameVector {c d d' : S.Classes} {s s' : S.ResidueGL}
+    {y : NumberField.InfinitePlace E → 𝔰.G₁} {R : ℝ} {γ γ' : S.G E}
+    (hγ : γ ∈ S.termsOver c s d) (hγ' : γ' ∈ S.termsOver c s' d')
+    (h_box : ∀ v : NumberField.InfinitePlace E,
+      ((S.ratToInf γ)⁻¹ * y) v ∈ frameBox (S.frameBoxRadius * R))
+    (h_size : ∀ v : NumberField.InfinitePlace E,
+      besselLength (((S.ratToInf γ)⁻¹ * y) v) ≤ S.b ^ (6 * 𝔰.n + 2) * R)
+    (h_ne : frameImage (γ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) ≠
+      frameImage (γ' : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E)) :
+    (S.N * (S.frameBoxRadius * R))⁻¹ ≤
+      ‖(fun v ↦ frameVector (((S.ratToInf γ')⁻¹ * y) v)) -
+        (fun v ↦ frameVector (((S.ratToInf γ)⁻¹ * y) v))‖ := by
+  refine not_lt.1 fun h_close ↦ h_ne (frameImage_inv_mul_eq_iff.1 ?_)
+  -- The inverse of the term `γ⁻¹ γ'` sends `γ⁻¹ y` to `γ'⁻¹ y`, whose frame vectors are close.
+  refine frameImage_eq_frameImage_one_of_close (termsOver.mul (termsOver.inv hγ) hγ')
+    h_box h_size fun v a ↦ lt_of_le_of_lt ?_ h_close
+  have h_point : (S.ratToInf (γ⁻¹ * γ') v)⁻¹ * ((S.ratToInf γ)⁻¹ * y) v =
+      ((S.ratToInf γ')⁻¹ * y) v := by
+    simp [mul_assoc]
+  rw [h_point]
+  exact (norm_le_pi_norm (frameVector (((S.ratToInf γ')⁻¹ * y) v) -
+    frameVector (((S.ratToInf γ)⁻¹ * y) v)) a).trans
+    (norm_le_pi_norm ((fun v ↦ frameVector (((S.ratToInf γ')⁻¹ * y) v)) -
+      (fun v ↦ frameVector (((S.ratToInf γ)⁻¹ * y) v))) v)
+
 /-- **Packing of frames.** Let `E` be a CM field, `𝔰` a shape (`𝔰.ϱ` hyperbolic planes), and `S`
 admissible data of the filling theorem over `E` (`IsAdmissible`), with parameter `b = S.b`. Let
 `n = 𝔰.n`, `R ≥ 1` and `frameBoxRadius = b ^ (37 n)`. The frame is `f = (e₁, …, e_ϱ, z)`, and the
@@ -448,22 +477,16 @@ theorem encard_image_frameImage_le {c : S.Classes} {y : NumberField.InfinitePlac
     frameVector (((S.ratToInf γ)⁻¹ * y) v)
   let f (p : A) : V := ⟨F γ₀ - F p, hV γ₀ hγ₀ p p.property⟩
   have h_sep : u.Pairwise fun p q ↦ (S.N * ρ)⁻¹ ≤ ‖f p - f q‖ := by
-    refine fun p hp q hq h_ne ↦ not_lt.1 fun h_close ↦ h_ne (h_inj hp hq ?_)
+    refine fun p hp q hq h_ne ↦ ?_
     obtain ⟨s, d, hp_over⟩ : ∃ (s : S.ResidueGL) (d : S.Classes), p.val ∈ S.termsOver c s d :=
       h_over p p.property
     obtain ⟨s', d', hq_over⟩ : ∃ (s : S.ResidueGL) (d : S.Classes), q.val ∈ S.termsOver c s d :=
       h_over q q.property
-    -- The inverse of the term `p⁻¹ q` sends `p⁻¹ y` to `q⁻¹ y`, whose frame vectors are close.
-    refine frameImage_inv_mul_eq_iff.1 (frameImage_eq_frameImage_one_of_close
-      (termsOver.mul (termsOver.inv hp_over) hq_over)
-      (h_box p p.property) (h_size p p.property) fun v a ↦ lt_of_le_of_lt ?_ h_close)
-    have h_point : (S.ratToInf (p.val⁻¹ * q.val) v)⁻¹ * ((S.ratToInf p.val)⁻¹ * y) v =
-        ((S.ratToInf q.val)⁻¹ * y) v := by
-      simp [mul_assoc]
     have h_diff : ‖f p - f q‖ = ‖F q - F p‖ := by
       rw [← Submodule.norm_coe, Submodule.coe_sub, ← sub_sub_sub_cancel_left (F p) (F q) (F γ₀)]
-    rw [h_point, h_diff]
-    exact (norm_le_pi_norm ((F q - F p) v) a).trans (norm_le_pi_norm (F q - F p) v)
+    rw [h_diff]
+    exact inv_mul_le_norm_sub_frameVector hp_over hq_over
+      (h_box p p.property) (h_size p p.property) fun h_eq ↦ h_ne (h_inj hp hq h_eq)
   have h_norm (γ : S.G E) (hγ : γ ∈ A) : ‖F γ‖ ≤ ρ :=
     (pi_norm_le_iff_of_nonneg hρ.le).2 fun v ↦ (pi_norm_le_iff_of_nonneg hρ.le).2 (h_box γ hγ v)
   have h_ball (p : A) (_ : p ∈ u) : ‖f p‖ ≤ ρ + ρ :=
