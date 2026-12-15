@@ -297,9 +297,8 @@ theorem Filling.frameDisc_weylElem_mul {A : Type} [Field A] [StarRing A] {T : �
   have h_det : (T.frameGram (weylElem 𝔰.ϱ p * σ).val).det = d * t := by
     rw [frameGram_weylElem_mul hσ]
     simp [prod_univ_castSucc, d, t]
-  have h_minor : leadingMinor (T.frameGram (weylElem 𝔰.ϱ p * σ).val) 𝔰.top.castSucc = d := by
-    rw [frameGram_weylElem_mul hσ]
-    simp [leadingMinor, submatrix_diagonal, castLE_injective, snoc, d]
+  have h_minor : leadingMinor (T.frameGram (weylElem 𝔰.ϱ p * σ).val) 𝔰.top.castSucc = d :=
+    leadingMinor_weylElem_mul hσ 𝔰.top
   rw [frameDisc, h_det, h_minor, star_mul']
   ring
 
