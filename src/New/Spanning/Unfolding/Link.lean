@@ -39,8 +39,8 @@ vanishes if and only if the spans of the frame and of its image under `γ` share
 * `New.Filling.linkIsometry`, `New.Filling.mem_link_iff_linkIsometry`: the isometry `Υ_γ`, and the
   link as its graph.
 * `New.Filling.linkIsometry_frameImage_mulVec`: the link on combinations of the second frame.
-* `New.Filling.termDisc_eq_zero_of_inf_ne_bot`: the sufficient condition for the vanishing of
-  `termDisc γ`.
+* `New.Filling.termDisc_eq_zero_iff_inf_ne_bot`: the vanishing of `termDisc γ` as a nonzero
+  intersection of the spans of the two frames.
 
 Notions from other files:
 * `New.Shape.Form.splitGram`: the Gram matrix of `ϱ` hyperbolic planes and a middle space with Gram
@@ -877,13 +877,16 @@ lemma frameImage_mulVec_eq_zero_iff {γ : S.G E} {y : Fin (𝔰.ϱ + 1) → E} :
     (mulVec_injective_iff.mpr (linearIndependent_col_frameImage γ)).eq_iff (a := y) (b := 0)
 
 /-- The quantity `S.termDisc γ`, formed from the last two leading minors of the matrix of products
-of the frame `f = (e_1, …, e_ϱ, z)` with `γ f`, vanishes if the spans of `f` and of `γ f` have a
-nonzero intersection. -/
-theorem termDisc_eq_zero_of_inf_ne_bot {γ : S.G E}
-    (h : colSpan (frameImage 1) ⊓ colSpan (frameImage γ.val.val) ≠ ⊥) :
-    S.termDisc γ = 0 := by
-  obtain ⟨t, ⟨⟨x, hxy⟩, ⟨y, rfl⟩⟩, h_ne⟩ := (Submodule.ne_bot_iff _).1 h
-  exact termDisc_eq_zero_iff_exists.2 ⟨x, y, frameImage_mulVec_eq_zero_iff.not.1 h_ne, hxy⟩
+of the frame `f = (e_1, …, e_ϱ, z)` with `γ f`, vanishes if and only if the spans of `f` and of
+`γ f` have a nonzero intersection. -/
+theorem termDisc_eq_zero_iff_inf_ne_bot {γ : S.G E} :
+    S.termDisc γ = 0 ↔ colSpan (frameImage 1) ⊓ colSpan (frameImage γ.val.val) ≠ ⊥ := by
+  rw [termDisc_eq_zero_iff_exists, Submodule.ne_bot_iff]
+  constructor
+  · rintro ⟨x, y, hy, hxy⟩
+    exact ⟨frameImage γ *ᵥ y, ⟨⟨x, hxy⟩, ⟨y, rfl⟩⟩, frameImage_mulVec_eq_zero_iff.not.2 hy⟩
+  · rintro ⟨_, ⟨⟨x, hxy⟩, ⟨y, rfl⟩⟩, h_ne⟩
+    exact ⟨x, y, frameImage_mulVec_eq_zero_iff.not.1 h_ne, hxy⟩
 
 end Filling
 
