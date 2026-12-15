@@ -178,21 +178,22 @@ lemma hasSum_integral_mul_rallisSeries {Z : Type*} [MeasurableSpace Z]
   obtain ⟨C, hC⟩ := hy.bounded
   let term (q : Gf E n ⧸ localLevel n A) (z : Z) : ℂ :=
     vacuumCoeff (card m) b (cosetRep q).val * (f z * y (j z * (1, (cosetRep q).val)))
-  have h_int (q : Gf E n ⧸ localLevel n A) : Integrable (term q) μ :=
+  have h_int (q) : Integrable (term q) μ :=
     (hy.integrable_mul_comp hf (fun z ↦ j z * (1, (cosetRep q).val)) (hj.mul_const _)).const_mul _
-  have : Countable (Gf E n ⧸ localLevel n A) := countable_quotient_localLevel A
-  simp_rw [← integral_const_mul]
-  refine hasSum_integral_of_dominated_convergence (F := term)
-    (fun q z ↦ ‖vacuumCoeff (card m) b (cosetRep q).val‖ * (‖f z‖ * C))
-    (fun q ↦ (h_int q).aestronglyMeasurable)
-    (fun q ↦ .of_forall fun z ↦ norm_mul_le_of_le le_rfl (norm_mul_le_of_le le_rfl (hC _)))
-    (.of_forall fun z ↦ (summable_norm_vacuumCoeff h_rank b A).mul_right _) ?_ ?_
-  · simp_rw [tsum_mul_right]
-    exact (hf.norm.mul_const C).const_mul _
-  · refine .of_forall fun z ↦ ?_
+  have h_bound (q) (z) :
+      ‖term q z‖ ≤ ‖vacuumCoeff (card m) b (cosetRep q).val‖ * (‖f z‖ * C) :=
+    norm_mul_le_of_le le_rfl (norm_mul_le_of_le le_rfl (hC _))
+  have h_series (z : Z) : HasSum (term · z) (f z * rallisSeries (card m) b A y (j z)) := by
     have h : HasSum (rallisTerm (card m) b A y (j z)) (rallisSeries (card m) b A y (j z)) :=
       (tendstoUniformly_rallisSeries h_rank b A hy.bounded).tendsto_at (j z)
     simpa only [term, rallisTerm, mul_left_comm (f z)] using h.mul_left (f z)
+  have : Countable (Gf E n ⧸ localLevel n A) := countable_quotient_localLevel A
+  simp_rw [← integral_const_mul]
+  refine hasSum_integral_of_dominated_convergence (F := term)
+    _ (fun q ↦ (h_int q).aestronglyMeasurable) (fun q ↦ .of_forall (h_bound q))
+    (.of_forall fun z ↦ (summable_norm_vacuumCoeff h_rank b A).mul_right _) ?_ (.of_forall h_series)
+  simp_rw [tsum_mul_right]
+  exact (hf.norm.mul_const C).const_mul _
 
 /-- For `2 * card n < card m` and `y` bounded and measurable, the series `rallisSeries` commutes
 with `realConv κ`, the right convolution by an integrable function `κ` on the real points. -/
