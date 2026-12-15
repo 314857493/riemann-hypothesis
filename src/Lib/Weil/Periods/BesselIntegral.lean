@@ -981,7 +981,7 @@ lemma exists_agreesWithStringMap (w : Matrix ι' ι (𝔸 E)) (hw : w ∈ ratMat
       (Y.hasLeftInv_submatrix_of_survives Y' hT₀_survives) h_gram
   refine ⟨V'.ratEmbed g, ⟨g, rfl⟩, fun b a a_pos _ ↦ ?_⟩
   have ha_mem : a ∈ A := by simpa [A] using a_pos
-  have h_entry := congrArg toAdele (congrFun₂ hg b ⟨a, ha_mem⟩)
+  have h_entry : toAdele ((g.1.1 * w) b a) = toAdele (T₀ b a) := congr(toAdele ($hg b ⟨a, ha_mem⟩))
   simpa [ratCoordMatrix, ratEmbed, ← hT₀, U.map, ← Matrix.map_mul] using! h_entry
 
 end New.Grading
