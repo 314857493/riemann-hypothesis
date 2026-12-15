@@ -702,6 +702,8 @@ lemma compatibleRootsAreLines_crysTest [h : CrysPeriodAlgebra] :
   have hγ_i : i ≫ γ = i := congrArg ULift.down hγ_maps
   have hγ_fix : (i ≫ γ).hom.hom = i.hom.hom := by rw [hγ_i]
   let γ' : E →ₐ[A] E := ⟨γ.hom.hom, fun c ↦ DFunLike.congr_fun hγ_fix c⟩
+  have hγ_pow (a : ℚ≥0) : γ' (v (.ofAdd a)) =
+      algebraMap Amax E (e (.ofAdd a)) * v (.ofAdd a) := DFunLike.congr_fun hγ_v _
   -- the basis `v ^ a * y n` of the uncompleted envelope, with `z ^ n = n ! * y n`
   obtain ⟨y, b, hb, hz⟩ : ∃ (y : ℕ → preEnvelope {z})
       (b : Module.Basis (Set.Ico (0 : ℚ≥0) 1 × ℕ) A (preEnvelope {z})),
@@ -725,14 +727,9 @@ lemma compatibleRootsAreLines_crysTest [h : CrysPeriodAlgebra] :
     have hz_E : algebraMap A[ℚ≥0] E z = algebraMap A E t - v (.ofAdd 1) := map_sub ..
     simpa [← hz_E] using! congrArg (algebraMap (preEnvelope {z}) E) (hz n)
   · -- `hγv`: `γ v = (μ + 1) • v`, as `[ε] = μ + 1`
-    have h_one : γ' (v (.ofAdd 1)) = algebraMap Amax E (e (.ofAdd 1)) * v (.ofAdd 1) :=
-      DFunLike.congr_fun hγ_v _
-    simpa [e, ← epsPow_one, mu_eq, Algebra.smul_def] using h_one
+    simpa [e, ← epsPow_one, mu_eq, Algebra.smul_def] using hγ_pow 1
   · -- `hγu`: `γ (v ^ a) = (η + 1) • v ^ a` with `η = [ε ^ a] - 1`
-    have h_a : γ' (v (.ofAdd (a : ℚ≥0))) =
-        algebraMap Amax E (e (.ofAdd (a : ℚ≥0))) * v (.ofAdd (a : ℚ≥0)) :=
-      DFunLike.congr_fun hγ_v _
-    simpa [Algebra.smul_def] using h_a
+    simpa [Algebra.smul_def] using hγ_pow a
   · -- `hγu`: `p * η` divides `μ`, as `a` lies strictly between `0` and `1` and is not an
     -- integer
     obtain ⟨-, h_lt_one⟩ : 0 ≤ (a : ℚ≥0) ∧ (a : ℚ≥0) < 1 := a.property
