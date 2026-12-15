@@ -85,20 +85,8 @@ lemma frameImage_conjTranspose_mulVec_eq_zero_iff (y : 𝔰.BesselIndex → E) :
       (∀ a : Fin 𝔰.ϱ,
         ((↑(γ⁻¹ : S.G E) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) *ᵥ y) (eStar a) = 0) ∧
       ((↑(γ⁻¹ : S.G E) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) *ᵥ y) 𝔰.z = 0 := by
-  set x : 𝔰.BesselIndex → E := (↑(γ⁻¹ : S.G E) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) *ᵥ y
-    with hx
-  have h_move : ((frameImage (γ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E))ᴴ * S.ratGram) *ᵥ y =
-      (S.ratGram *ᵥ x) ∘ 𝔰.besselFrame := by
-    rw [hx, mulVec_mulVec, U.form_mul_inv_eq γ]
-    rfl
-  have h_dual (a : Fin 𝔰.ϱ) : (S.ratGram *ᵥ x) (𝔰.besselFrame a.castSucc) = x (eStar a) := by
-    simp [Shape.besselFrame]
-  have h_z : (S.ratGram *ᵥ x) (𝔰.besselFrame (Fin.last 𝔰.ϱ)) = -(S.N * x 𝔰.z) := by
-    rw [splitGram_mulVec]
-    simp [Shape.besselFrame, Shape.middleGram, mulVec, dotProduct]
-  rw [h_move, funext_iff, Fin.forall_fin_succ']
-  simp only [Function.comp_apply, h_dual, h_z]
-  simp [S.N_prime.ne_zero]
+  rw [conjTranspose_mul_ratGram_mulVec_eq_zero_iff, ← orthogonal_frame_iff (S := S)]
+  simp only [form_frameImage_coe]
 
 end LinkVectors
 
