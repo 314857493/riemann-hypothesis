@@ -13,8 +13,8 @@ Let `γ` be an element of the unitary group, with the link isometry `Υ_γ` of t
 * `New.Filling.zPlus`, `New.Filling.invLinkZPlus`: the vectors `z⁺` and `Υ_γ⁻¹ z⁺` in `X₀ ⊥ E z⁺`.
 * `New.Filling.linkVectors_mulVec_eq_zero_of_mem_map`: elements in the image of `linkedX₀ γ` are
   orthogonal to `z⁺` and `Υ_γ⁻¹ z⁺` is `X₀^γ = X₀ ∩ Υ_γ⁻¹ X₀`.
-* `New.Filling.gram_linkVectors`, `New.Filling.HasCellRank.norm_det_gram_linkVectors`: the Gram
-  matrix of `z⁺` and `Υ_γ⁻¹ z⁺`, and the modulus of its determinant at each infinite place.
+* `New.Filling.gram_linkVectors`, `New.Filling.HasCellRank.det_gram_linkVectors_mul`: the Gram
+  matrix of `z⁺` and `Υ_γ⁻¹ z⁺`, and its determinant in terms of the discriminant of the frames.
 * `New.Filling.linkVectorPairs`: the negatives of the two vectors, as pairs in the graph of `Υ_γ`;
   there they represent the products with `z` and `γ z`
   (`New.Filling.linkVectorPairs_mul_linkMetric_mul`).
@@ -201,22 +201,6 @@ lemma HasCellRank.det_gram_linkVectors_mul (hγ : S.HasCellRank j γ) :
       S.N ^ 2 * S.termDisc γ := by
   rw [gram_linkVectors, det_fin_two_of, hγ.termDisc_eq_mul_linkIsometry_symm]
   ring
-
-/-- Let `γ` have the cell rank `j` (`HasCellRank`), so that the leading minor `δ_j` of order `j` of
-the products of the frame with its image under `γ` is not zero, and let `𝗀` be the discriminant of
-these two frames. At each infinite place `v` the Gram determinant of `z⁺` and `Υ_γ⁻¹ z⁺` has the
-modulus `N² |𝗀|_v / |δ_j|_v²`. Here `|x|_v` is the modulus `‖Φ v x‖` under the complex embedding
-chosen at `v`. -/
-lemma HasCellRank.norm_det_gram_linkVectors (hγ : S.HasCellRank j γ) (v : InfinitePlace E) :
-    ‖Φ v ((linkVectors γ)ᴴ * S.positiveGram * linkVectors γ).det‖ =
-      S.N ^ 2 * ‖Φ v (S.termDisc γ)‖ / ‖Φ v (leadingMinor (S.frameProducts γ) j)‖ ^ 2 := by
-  have h_det : ‖Φ v (((linkVectors γ)ᴴ * S.positiveGram * linkVectors γ).det *
-      (leadingMinor (S.frameProducts γ) j * star (leadingMinor (S.frameProducts γ) j)))‖ =
-      ‖Φ v (S.N ^ 2 * S.termDisc γ)‖ := by
-    rw [hγ.det_gram_linkVectors_mul]
-  obtain ⟨-, h_minor : leadingMinor (S.frameProducts γ) j ≠ 0, -⟩ := hγ
-  rw [eq_div_iff (by simpa using h_minor)]
-  simpa [sq] using h_det
 
 /-! ### The two vectors as pairs in the link -/
 
