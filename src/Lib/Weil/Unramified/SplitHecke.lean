@@ -516,6 +516,17 @@ theorem heckePolyOp_adjoint (hw : w.IsSplit) {Z : Type*} [AddCommGroup Z] [Modul
   -- termwise: the adjoint of `T_{w,i}` is `T_{w̄,i}` (`heckeSplit_adjoint`)
   simp [heckePolyOp, heckePolyEval, ← heckeSplit_adjoint hw _ B hy hz hB]
 
+/-- The Hecke polynomial operators `H_w(X)` and `H_u(Y)` at two split places `w` and `u` commute on
+a vector `y` spherical at `w`: `H_w(X) (H_u(Y) y) = H_u(Y) (H_w(X) y)`. The places may be equal or
+conjugate. -/
+theorem heckePolyOp_comm {u : FinPlace E} (hw : w.IsSplit) (hu : u.IsSplit) (X Y : ℂ)
+    (hy : y ∈ sphericalAt π w) :
+    heckePolyOp π hw X (heckePolyOp π hu Y y) = heckePolyOp π hu Y (heckePolyOp π hw X y) := by
+  -- Both sides are double sums of products of Hecke operators at `w` and `u`, which commute on
+  -- `y` since it is spherical at `w` (`heckeSplit_comm`).
+  simpa [heckePolyOp, heckePolyEval, Finset.smul_sum, smul_smul, heckeSplit_comm hw hu _ _ hy,
+    mul_comm] using Finset.sum_comm
+
 /-- If `∑_{i ∈ t} U ^ i • b i = Q(U) • ∑_{i ∈ s} U ^ i • a i` for all complex `U`, with `Q(0) = 1`,
 then for each `r ∈ s`, `a r` is the coefficient of `X ^ r` in the power series
 `Q⁻¹ * ∑_{i ∈ t} X ^ i • b i`. -/
