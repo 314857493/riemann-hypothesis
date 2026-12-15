@@ -18,6 +18,8 @@ A row is an `ℓ`-adic representation `R` that satisfies `IsMainSummandLike`. A 
 lattice `u` in a row `R`, with the crystalline conditions above `ℓ`; the row is the main summand
 with scalars extended to `ℚ̄_ℓ`.
 
+* `New.Selmer.SelmerDatum.IsCrystallineFor`: the Selmer datum comes from a lattice in a given
+  representation, with the crystalline conditions above `ℓ`.
 * `New.Selmer.IsMainSummandLike.eventually_exists_selmerDatum`: over all large coefficient rings a
   row has a lattice that is a Selmer datum, with bounds for the global and the local terms.
 
@@ -267,6 +269,22 @@ lemma IsMainSummandLike.exists_mem_inertiaAbove_eq_smul_one_isUnit
   refine Matrix.ext fun j k ↦ Subtype.ext ?_
   simpa [Matrix.one_apply, apply_ite Subtype.val] using congrFun₂ h_conj j k
 
+/-- The Selmer datum `T` computes crystalline Selmer groups of the representation `R` over `ℚ̄_ℓ`. A
+Selmer datum by itself does not mention `R` and leaves the local conditions open; here its lattice
+comes from `R`, and its conditions are those that define the crystalline Selmer groups of lattices
+in `R`. So a bound for the twisted Selmer groups of `T` gives one for the twists of `R`
+(`New.Selmer.SelmerDatum.TwistedLengthLe.hasDivisibleSelmerLengthLe`). -/
+structure SelmerDatum.IsCrystallineFor {g₀ : AbsGal D}
+    (T : SelmerDatum ℓ (badPlaces D ℓ) g₀ O n) (R : GalRep ℓ D.E n) : Prop where
+  /-- The representation of the datum is a lattice in `R`: the two are conjugate over `ℚ̄_ℓ`. -/
+  isLatticeIn : IsLatticeIn R T.ρ
+  /-- Before twisting, cocycles may ramify only above `ℓ p₀ p₁`, not at the other bad places, those
+  that divide the level. -/
+  places_eq : (T.places : Set (FinPlace D.E)) = placesAboveEllM D ℓ
+  /-- The local conditions are the crystalline ones: the linear relations imposed on cocycles are
+  those that hold on the crystalline cocycles at the places above `ℓ`. -/
+  localRelations_eq : T.localRelations = crysRelations T.ρ
+
 /-- Given an `O`-lattice `u` in `R` spanning all `n × n` matrices over `O` and a finite set `S` of
 places equal to `placesAboveEllM D ℓ` whose global and local terms are finite, package `u` with
 its crystalline local relations into a `SelmerDatum` with `T.ρ = u` and `T.places = S`. -/
@@ -319,9 +337,7 @@ private lemma IsMainSummandLike.exists_selmerDatum_of_lattice (hrow : IsMainSumm
     (h_span_top : Submodule.span O (Set.range u) = ⊤)
     (h_global : O.normLength (congruenceTerm ℓ u) ≤ card n * padicValNat ℓ D.chosenGroupOrder) :
     ∃ T : SelmerDatum ℓ (badPlaces D ℓ) w.isPlaceOver_placeOver.tameGenerator O n,
-      IsLatticeIn R T.ρ ∧
-      ↑T.places = placesAboveEllM D ℓ ∧
-      T.localRelations = crysRelations T.ρ ∧
+      T.IsCrystallineFor R ∧
       O.normLength T.β ≤ (4 * D.f + 3) * card n * padicValNat ℓ D.chosenGroupOrder := by
   let S : Finset (FinPlace D.E) :=
     ((finite_toSet _).subset (placesAboveEllM_subset_badPlaces D ℓ)).toFinset
@@ -333,7 +349,7 @@ private lemma IsMainSummandLike.exists_selmerDatum_of_lattice (hrow : IsMainSumm
   obtain ⟨T, hT_ρ, hT_places, hT_rel⟩ := hrow.exists_selmerDatum_of_ne_top hu hS h_span_top
     (O.ne_top_of_normLength_le h_global (by finiteness))
     (O.ne_top_of_normLength_le h_local (by finiteness))
-  refine ⟨T, hT_ρ.symm ▸ hu, hT_places.symm ▸ hS, hT_rel, ?_⟩
+  refine ⟨T, ⟨hT_ρ.symm ▸ hu, hT_places.symm ▸ hS, hT_rel⟩, ?_⟩
   calc O.normLength T.β = O.normLength T.globalTerm + O.normLength T.localTerms := map_add ..
     _ ≤ card n * padicValNat ℓ D.chosenGroupOrder +
         (4 * D.f + 2) * card n * padicValNat ℓ D.chosenGroupOrder := by
@@ -353,19 +369,16 @@ suitable inertia elements `g` above `p₀ p₁`. Let `w` be a chosen place above
 `ℓ`, and `γ` the chosen generator of tame inertia at `w`.
 
 Over all large coefficient rings `O` there is a Selmer datum `T` for `γ` and the places
-`badPlaces D ℓ` dividing `ℓ p₀ p₁` or the level `D.N`, such that `T.ρ` is a lattice in `R`, and
-`T.places` consists of the places above `ℓ p₀ p₁`; the linear relations `T.localRelations` that hold
-on the allowed cocycles are those that hold on the crystalline cocycles at the places above `ℓ`
-(`crysRelations`); and `T.β` has normalised length `O.normLength T.β` at most `(4 f + 3) · card n`
-times the `ℓ`-adic valuation of `D.chosenGroupOrder`, with `f = D.f` the number of infinite
-places. -/
+`badPlaces D ℓ` dividing `ℓ p₀ p₁` or the level `D.N`, such that `T` is crystalline for `R`
+(`SelmerDatum.IsCrystallineFor`): `T.ρ` is a lattice in `R`, the places of `T` are those above
+`ℓ p₀ p₁`, and its local conditions are the crystalline ones above `ℓ`. Moreover `T.β` has
+normalised length `O.normLength T.β` at most `(4 f + 3) · card n` times the `ℓ`-adic valuation of
+`D.chosenGroupOrder`, with `f = D.f` the number of infinite places. -/
 theorem IsMainSummandLike.eventually_exists_selmerDatum (hrow : IsMainSummandLike D t J R)
     {w : FinPlace D.E} (hw_chosen : D.IsChosen w) (hw : w ∈ placesAboveM D \ placesDividing D.E ℓ) :
     ∀ᶠ O : CoeffRing ℓ in .atTop,
       ∃ T : SelmerDatum ℓ (badPlaces D ℓ) w.isPlaceOver_placeOver.tameGenerator O n,
-        IsLatticeIn R T.ρ ∧
-        ↑T.places = placesAboveEllM D ℓ ∧
-        T.localRelations = crysRelations T.ρ ∧
+        T.IsCrystallineFor R ∧
         O.normLength T.β ≤ (4 * D.f + 3) * card n * padicValNat ℓ D.chosenGroupOrder := by
   filter_upwards [hrow.eventually_span_eq_top_and_exists_eq_smul_one,
     eventually_exists_isLatticeIn hrow.continuous]

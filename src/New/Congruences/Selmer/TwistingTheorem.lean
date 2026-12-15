@@ -5,6 +5,7 @@ import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.Data.Rat.Cast.OfScientific
 public import New.Congruences.FirstOrder.EvenClasses
 public import New.Congruences.Selmer.GeneralTheorem
+public import New.Congruences.Selmer.MainSummands
 public import New.Congruences.GaloisRepresentations.SelmerHypotheses
 public import New.Determinant.Twist.FitTwists
 import Lib.ClassField.Global.ArtinMap
@@ -13,7 +14,6 @@ import Lib.General.NumberTheory.LargeResidueField
 import Lib.PadicHodge.BlochKato
 import New.Congruences.GaloisRepresentations.AttachedRepresentations
 import New.Congruences.Selmer.LValueSystems
-import New.Congruences.Selmer.MainSummands
 
 /-!
 # The twisting theorem
@@ -35,6 +35,8 @@ Notions from other files:
   of `D.E` under which its Selmer groups are estimated.
 * `New.Selmer.SelmerDatum`: a lattice `T` with Galois action, local conditions and an inertial
   element that acts by a scalar.
+* `New.Selmer.SelmerDatum.IsCrystallineFor`: the lattice of the datum lies in a given representation
+  and its local conditions are the crystalline ones.
 * `New.Selmer.twistError`: the number `e'_ℓ = (4 f + 3) r v(D.chosenGroupOrder) + 2 ^ (-ℓ)`.
 * `New.Data.MFoldTwist`: a tame character whose tame part has non-trivial `n`-th power at every
   place of its modulus `Q`, for `1 ≤ n ≤ D.m`.
@@ -207,22 +209,20 @@ variable {P : Parameters} {D : Data P}
 
 /-- Let `D` be admissible data, with CM field `D.E`, primes `p₀, p₁` and level `D.N`;
 `badPlaces D ℓ` is the set of places dividing `ℓ p₀ p₁ D.N`. Let `R` be an `ℓ`-adic representation
-of the Galois group of `D.E`, and `T` a Selmer datum over `O` whose representation `T.ρ` is
-conjugate to `R` over `ℚ̄_ℓ`, whose places are those above `ℓ p₀ p₁` and whose local conditions are
-the crystalline ones; the inertial element `T.γ` acts by the scalar `T.ζ`. Let the places of `Q`
-have prime norm, with `Q`, `Q̄` and the bad places pairwise disjoint, and let `ψ` come by
-`x ↦ x / x̄` from an idele class character of modulus `Q` trivial above `ℓ`. Suppose that for all
-large coefficient rings `O' ⊇ O` the character `ψ` has values in `O'` and `Sel_Q(T ψ)` has length at
-most `b`, where `O' / ℓ` has length `1`. Then for all large `O'` there is a lattice in `ψ R` on
-which `T.γ` acts by `T.ζ` and whose crystalline Selmer group for `Q` and `T.γ` has length at most
-`b`. -/
+of the Galois group of `D.E`, and `T` a Selmer datum over `O` that is crystalline for `R`: its
+representation `T.ρ` is conjugate to `R` over `ℚ̄_ℓ`, its places are those above `ℓ p₀ p₁` and its
+local conditions are the crystalline ones; the inertial element `T.γ` acts by the scalar `T.ζ`. Let
+the places of `Q` have prime norm, with `Q`, `Q̄` and the bad places pairwise disjoint, and let `ψ`
+come by `x ↦ x / x̄` from an idele class character of modulus `Q` trivial above `ℓ`. Suppose that
+for all large coefficient rings `O' ⊇ O` the character `ψ` has values in `O'` and `Sel_Q(T ψ)` has
+length at most `b`, where `O' / ℓ` has length `1`. Then for all large `O'` there is a lattice in
+`ψ R` on which `T.γ` acts by `T.ζ` and whose crystalline Selmer group for `Q` and `T.γ` has length
+at most `b`. -/
 lemma SelmerDatum.TwistedLengthLe.hasDivisibleSelmerLengthLe {n : Type} [Fintype n] [DecidableEq n]
     {O : CoeffRing ℓ} {g₀ : AbsGal D} {T : SelmerDatum ℓ (badPlaces D ℓ) g₀ O n}
     {Q : Finset (FinPlace D.E)} {ψ : AbsGal D →* PadicAlgCl ℓ} {b : ℝ≥0∞}
-    (hT_length : T.TwistedLengthLe Q ψ b) {R : GalRep ℓ D.E n} (h_lattice : IsLatticeIn R T.ρ)
-    (hT_places : (T.places : Set (FinPlace D.E)) = placesAboveEllM D ℓ)
-    (hT_crys : T.localRelations = crysRelations T.ρ) (hQ : IsAuxiliary (badPlaces D ℓ) Q)
-    (hψ : IsFromU1 (placesDividing D.E ℓ) Q ψ) :
+    (hT_length : T.TwistedLengthLe Q ψ b) {R : GalRep ℓ D.E n} (hT : T.IsCrystallineFor R)
+    (hQ : IsAuxiliary (badPlaces D ℓ) Q) (hψ : IsFromU1 (placesDividing D.E ℓ) Q ψ) :
     HasDivisibleSelmerLengthLe ψ R Q T.γ b := by
   refine Eventually.mono hT_length fun O' ⟨hO, ψ', hψ', h_le⟩ ↦ ?_
   let e : O →+* O' := (inclusion hO).toRingHom
@@ -233,12 +233,12 @@ lemma SelmerDatum.TwistedLengthLe.hasDivisibleSelmerLengthLe {n : Type} [Fintype
       Subtype.ext ((hψ' g).trans (hψ.eq_one_of_mem_decompGroup hw w.isPlaceOver_placeOver hg))
   have h_places : placesAboveEllM D ℓ ∪ Set.conjClosure Q =
       (unionWithConj T.places Q : Set (FinPlace D.E)) := by
-    simp [unionWithConj, hT_places, Set.conjClosure]
+    simp [unionWithConj, hT.places_eq, Set.conjClosure]
   let u : AbsGal D →* Matrix n n O' := e.mapMatrix.toMonoidHom.comp T.ρ
   have h_rel : mapRel e '' T.classRelations ⊆
       crysRelations (twistRep (.id O') ψ' u) ∪ {Finsupp.single T.γ 1} := by
     rintro _ ⟨f, hf | rfl, rfl⟩
-    · exact .inl (mapRel_crysRelations_subset hO T.ρ hψ'ℓ ⟨f, hT_crys.subset hf, rfl⟩)
+    · exact .inl (mapRel_crysRelations_subset hO T.ρ hψ'ℓ ⟨f, hT.localRelations_eq.subset hf, rfl⟩)
     · simp [mapRel]
   have h_scalar : twistRep (.id O') ψ' u T.γ = e T.ζ • 1 := by
     have hργ : T.ρ T.γ = T.ζ • 1 := T.ρ_eq_smul_one true
@@ -247,7 +247,7 @@ lemma SelmerDatum.TwistedLengthLe.hasDivisibleSelmerLengthLe {n : Type} [Fintype
       rw [hργ, map_smul' e T.ζ 1 (map_mul e), Matrix.map_one e (map_zero e) (map_one e)]
     simp [twistRep, huγ, hψ'γ]
   have h_twisted : IsTwistedLattice ψ R T.γ u ψ' (e T.ζ) :=
-    { isLatticeIn := h_lattice
+    { isLatticeIn := hT.isLatticeIn
       twist_eq := hψ'
       apply_eq_smul := h_scalar
       isUnit_sub_one := T.isUnit_ζ_sub_one.map e
@@ -316,9 +316,7 @@ lemma exists_selmerData_isTorsionLevel {I : Type} [Finite I] {r : I → Type}
     {c : ℕ} (hc : c = (4 * D.f + 3) * D.r * padicValNat ℓ D.chosenGroupOrder) :
     ∃ (O : CoeffRing ℓ) (T : ∀ i : I,
         SelmerDatum ℓ (badPlaces D ℓ) w.isPlaceOver_placeOver.tameGenerator O (r i)),
-      (∀ i : I, IsLatticeIn (R i) (T i).ρ) ∧
-      (∀ i : I, ((T i).places : Set (FinPlace D.E)) = placesAboveEllM D ℓ) ∧
-      (∀ i : I, (T i).localRelations = crysRelations (T i).ρ) ∧
+      (∀ i : I, (T i).IsCrystallineFor (R i)) ∧
       (∀ i : I, O.normLength (T i).β ≤ c) ∧
       IsTorsionLevel T (c + 2) := by
   choose t J h_main using hR
@@ -326,15 +324,13 @@ lemma exists_selmerData_isTorsionLevel {I : Type} [Finite I] {r : I → Type}
   -- All large rings carry the data, and arbitrarily large ones have a large residue field.
   have h_large : ∀ᶠ O : CoeffRing ℓ in atTop, ∀ i : I,
       ∃ T : SelmerDatum ℓ (badPlaces D ℓ) w.isPlaceOver_placeOver.tameGenerator O (r i),
-        IsLatticeIn (R i) T.ρ ∧
-        ↑T.places = placesAboveEllM D ℓ ∧
-        T.localRelations = crysRelations T.ρ ∧
+        T.IsCrystallineFor (R i) ∧
         O.normLength T.β ≤
           (4 * D.f + 3) * Fintype.card (r i) * padicValNat ℓ D.chosenGroupOrder :=
     eventually_all.2 fun i ↦ (h_main i).eventually_exists_selmerDatum hw hwℓ
   obtain ⟨O, h_card, h_data⟩ :=
     ((frequently_lt_card_residueField ℓ (2 * D.r * (c + 2))).and_eventually h_large).exists
-  choose T h_lattice h_places h_crys hβ using h_data
+  choose T hT hβ using h_data
   have hβ_le (i : I) : O.normLength (T i).β ≤ c := by
     grw [hβ i, h_rank i]
     simp [hc]
@@ -346,7 +342,7 @@ lemma exists_selmerData_isTorsionLevel {I : Type} [Finite I] {r : I → Type}
     rw [addVal_pow, nsmul_eq_mul, ← mul_assoc]
     gcongr
     exact_mod_cast Nat.mul_le_mul_right (c + 2) (Nat.mul_le_mul_left 2 (h_rank i))
-  exact ⟨O, T, h_lattice, h_places, h_crys, hβ_le, hβ_lt, fun i ↦ (h_room i).trans_lt h_card⟩
+  exact ⟨O, T, hT, hβ_le, hβ_lt, fun i ↦ (h_room i).trans_lt h_card⟩
 
 end Lemmas
 
@@ -393,9 +389,8 @@ private lemma exists_mFoldTwist_eq_invAvatar_of_ramified {Q : Finset (FinPlace D
   exact ⟨τ', rfl, rfl⟩
 
 /-- Given admissible data `D`, a prime `ℓ` with `p`-adic isomorphism `ι`, a place `w₀` of norm
-`D.levelPrime i₀` (`hq`), Selmer data `T` over a coefficient ring `O` realising lattices in the
-representations `R` (`h_lattice`) with crystalline relations at `placesAboveEllM D ℓ`
-(`h_places`, `h_crys`) and normalised length bound `hβ_le`, Stickelberger systems
+`D.levelPrime i₀` (`hq`), Selmer data `T` over a coefficient ring `O` that are crystalline for the
+representations `R` (`hT`), with normalised length bound `hβ_le`, Stickelberger systems
 `Y` controlling the critical `L`-value ratios (`hY`), and an auxiliary set `Q` (`hQ`) with a
 character `ψ` whose powers `ψ ^ j` (`j ∈ D.LiftIndex`, with `1 ∈ D.LiftIndex` by `h_one`) are small
 twists for `T` and `Y` at tolerance `(1 / 2) ^ ℓ` (`hψ`), there is an `m`-fold twist
@@ -405,9 +400,7 @@ private lemma exists_mFoldTwist_of_isSmallTwist {r : I → Type} [∀ i : I, Fin
     [∀ i : I, DecidableEq (r i)] {R : ∀ i : I, GalRep ℓ D.E (r i)} {w₀ : FinPlace D.E} {i₀ : Fin 2}
     (hq : w₀.q = D.levelPrime i₀) {O : CoeffRing ℓ}
     {T : ∀ i : I, SelmerDatum ℓ (badPlaces D ℓ) w₀.isPlaceOver_placeOver.tameGenerator O (r i)}
-    (h_lattice : ∀ i : I, IsLatticeIn (R i) (T i).ρ)
-    (h_places : ∀ i : I, ((T i).places : Set (FinPlace D.E)) = placesAboveEllM D ℓ)
-    (h_crys : ∀ i : I, (T i).localRelations = crysRelations (T i).ρ)
+    (hT : ∀ i : I, (T i).IsCrystallineFor (R i))
     (hβ_le : ∀ i : I, O.normLength (T i).β ≤ (twistBaseBound D ℓ : ℕ))
     {Y : {p : D.CriticalPair // p.IsRamified} × ℤˣ →
       StickelbergerSystem ℓ (badPlaces D ℓ) w₀.isPlaceOver_placeOver.tameGenerator}
@@ -442,8 +435,7 @@ private lemma exists_mFoldTwist_of_isSmallTwist {r : I → Type} [∀ i : I, Fin
     exact (h_small.mono T Y hε).isAuxTwist hQ
   · have h_length : (T i).TwistedLengthLe τ'.Q (τ'.toTameChar.pow j).invAvatar (twistError ℓ D) :=
       (h_small.length_le i).mono (by grw [h_error, hβ_le i])
-    exact ⟨(T i).γ, h_length.hasDivisibleSelmerLengthLe (h_lattice i) (h_places i) (h_crys i)
-      hQ h_small.isFromU1⟩
+    exact ⟨(T i).γ, h_length.hasDivisibleSelmerLengthLe (hT i) hQ h_small.isFromU1⟩
   · calc
       ellVal (ιℓ (p.ratio (τ'.toTameChar.pow j) s)) ≤
           4 * ellVal (w₀.q - 1 : PadicAlgCl ℓ) + twistTol ℓ :=
@@ -502,11 +494,9 @@ theorem exists_mFoldTwist_hasDivisibleSelmerLengthLe [Finite I] {r : I → Type}
       placeOver w₀, w₀.isPlaceOver_placeOver, Subtype.property _⟩
   have hm : 1 ≤ D.m := D.nat_le_of_hasLogBound
   have h_one : 1 ∈ D.LiftIndex := ⟨le_rfl, hm⟩
-  obtain ⟨O, T, h_lattice, h_places, h_crys, hβ_le, h_level⟩ :
+  obtain ⟨O, T, hT, hβ_le, h_level⟩ :
       ∃ (O : CoeffRing ℓ) (T : ∀ i : I, SelmerDatum ℓ (badPlaces D ℓ) g₀ O (r i)),
-        (∀ i : I, IsLatticeIn (R i) (T i).ρ) ∧
-        (∀ i : I, ((T i).places : Set (FinPlace D.E)) = placesAboveEllM D ℓ) ∧
-        (∀ i : I, (T i).localRelations = crysRelations (T i).ρ) ∧
+        (∀ i : I, (T i).IsCrystallineFor (R i)) ∧
         (∀ i : I, O.normLength (T i).β ≤ (twistBaseBound D ℓ : ℕ)) ∧
         IsTorsionLevel T (twistBaseBound D ℓ + 2) :=
     exists_selmerData_isTorsionLevel hR hw₀ ⟨hw₀_above, hw₀_notMem⟩ rfl
@@ -517,7 +507,7 @@ theorem exists_mFoldTwist_hasDivisibleSelmerLengthLe [Finite I] {r : I → Type}
   obtain ⟨Q, ψ, hQ, hψ⟩ : ∃ (Q : Finset (FinPlace D.E)) (ψ : AbsGal D →* PadicAlgCl ℓ),
       IsAuxiliary (badPlaces D ℓ) Q ∧ ∀ j ∈ D.LiftIndex, IsSmallTwist T Y (twistTol ℓ) Q (ψ ^ j) :=
     exists_anticyclotomic_twist T Y hg₀ h_level hm (by positivity)
-  exact exists_mFoldTwist_of_isSmallTwist D ℓ ι hq h_lattice h_places h_crys hβ_le hY h_one hQ hψ
+  exact exists_mFoldTwist_of_isSmallTwist D ℓ ι hq hT hβ_le hY h_one hQ hψ
 
 end TwistingTheorem
 
