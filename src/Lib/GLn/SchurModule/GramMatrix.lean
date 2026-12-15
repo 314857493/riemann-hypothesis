@@ -370,23 +370,20 @@ lemma star_weylEval (y : ((τ : Φ) × n τ) × ℕ → ℂ) :
   ext i
   simp [weylEval, map_eval, Function.comp_def, Pi.star_def]
 
+/-- Pairing the evaluation vector with itself evaluates its kernel at the conjugate array. -/
+lemma weylNormSq_weylEval (y : ((τ : Φ) × n τ) × ℕ → ℂ) :
+    weylNormSq (weylEval n κ y) = ((weylKernel n κ y).eval (star y)).re := by
+  rw [weylNormSq, star_weylEval, ← eval_toPoly, toPoly_weylEval]
+
 /-- For enumerations `e τ` of the rows, the evaluation vector at the permutation array of e (entry
 1 at row `(τ, a)` and column `e τ a`, and 0 elsewhere) has Gram norm 1. -/
 lemma weylNormSq_weylEval_permArray (e : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ)) :
     weylNormSq (weylEval n κ (permArray e)) = 1 := by
-  -- The array `y = permArray e` is real, so the vector is its own conjugate; its Gram form is the
-  -- kernel at `y` evaluated at `y`, which is `1`.
-  set y : ((τ : Φ) × n τ) × ℕ → ℂ := permArray e with hy_def
-  have h_star : star (weylEval n κ y) = weylEval n κ y := by
-    rw [star_weylEval]
-    congr 1
+  -- The permutation array is real, so we evaluate its kernel at the same array.
+  have h_real : star (permArray e : ((τ : Φ) × n τ) × ℕ → ℂ) = permArray e := by
     ext x
-    simp [hy_def, permArray, apply_ite]
-  have h_form : star (weylEval n κ y) ⬝ᵥ weylGramOver *ᵥ weylEval n κ y = 1 := by
-    rw [h_star, ← eval_toPoly, toPoly_weylEval]
-    exact eval_weylKernel_permArray e
-  change re (star (weylEval n κ y) ⬝ᵥ weylGramOver *ᵥ weylEval n κ y) = 1
-  rw [h_form, one_re]
+    simp [permArray, apply_ite]
+  rw [weylNormSq_weylEval, h_real, eval_weylKernel_permArray, one_re]
 
 /-- If integral vectors `η T` satisfy `weylGram n κ *ᵥ η T = c • fillingMatrix n κ T` for an
 integer `c` and every basis tensor `T`, then they form a tight frame of scale `c²` for the Gram
