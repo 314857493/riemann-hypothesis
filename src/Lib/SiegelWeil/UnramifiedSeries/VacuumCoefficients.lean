@@ -269,12 +269,10 @@ lemma mk_mul_eq_mk_iff {u₁ u₂ : Gf E n} (hu₁ : u₁ ∈ supportedOn n A₁
     mem_trivialOn.1 (supportedOn_le_trivialOn_left h_disj hu₂)
   have h_right : ∀ w ∈ A₂, u₁.atPlace w = 1 :=
     mem_trivialOn.1 (supportedOn_le_trivialOn_right h_disj hu₁)
-  have h_at₁ : ∀ w ∈ A₁, ((u₁ * u₂)⁻¹ * g).atPlace w = (u₁⁻¹ * g).atPlace w :=
-    fun w hw ↦ by simp [h_left w hw]
-  have h_at₂ : ∀ w ∈ A₂, ((u₁ * u₂)⁻¹ * g).atPlace w = (u₂⁻¹ * g).atPlace w :=
-    fun w hw ↦ by simp [h_right w hw]
-  simp +contextual only [QuotientGroup.eq, mem_localLevel, Set.mem_union, or_imp, forall_and,
-    h_at₁, h_at₂]
+  rw [QuotientGroup.eq, localLevel_union, Subgroup.mem_inf, QuotientGroup.eq, QuotientGroup.eq]
+  apply and_congr
+  · exact forall₂_congr fun w hw ↦ by simp [h_left w hw]
+  · exact forall₂_congr fun w hw ↦ by simp [h_right w hw]
 
 /-- Let `A₂` be disjoint from `A₁` and its conjugate. The cosets at `A₁ ∪ A₂` are the products of a
 coset at `A₁` and a coset at `A₂`. The inverse is the pair of natural quotient maps. -/
