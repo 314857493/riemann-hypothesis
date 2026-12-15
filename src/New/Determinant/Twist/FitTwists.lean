@@ -180,10 +180,10 @@ def ClearsProjection {ℓ : ℕ} [Fact ℓ.Prime] (ι : ℂ ≃+* PadicAlgCl ℓ
     (β : ℝ) : Prop :=
   ∃ Λ : Module.End ℂ (D.goodLift ϑ j).range,
     Real.exp (-(Module.finrank ℂ (D.goodLift ϑ j).range * (D.r * β))) ≤ ‖ι Λ.det‖ ∧
-    ∀ y ∈ LevelPlaces.LevelForm.integralForms ⟨(algebraMap (PadicAlgCl ℓ) ℂ_[ℓ]).comp ι.toRingHom⟩,
+    ∀ y ∈ LevelPlaces.LevelForm.integralForms (PadicPlace.ofIso ι),
       (D.descentPair ϑ j).IsOrthogonalToFalseLifts D.e₀ (D.goodLift ϑ j).rangeᗮ y →
         (Λ ((D.goodLift ϑ j).range.orthogonalProjectionOnto y) : (D.descentPair ϑ j).FormV) ∈
-          LevelPlaces.LevelForm.integralForms ⟨(algebraMap (PadicAlgCl ℓ) ℂ_[ℓ]).comp ι.toRingHom⟩
+          LevelPlaces.LevelForm.integralForms (PadicPlace.ofIso ι)
 
 /-- At `ι` and for the twist `ϑ`, two bounds hold. An operator on the space `Z` of lifts from `W_j`,
 with determinant of norm at least `exp (-(dim Z) r β)` at `ι`, clears the denominators of the
