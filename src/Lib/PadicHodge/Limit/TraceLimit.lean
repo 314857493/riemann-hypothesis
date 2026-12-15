@@ -760,8 +760,9 @@ theorem jumpsRelAt {R R' : ℕ → ℕ → Prop} {J : (E →+* ℂ) → Multiset
     JumpsRelAt r A R J :=
   fun _ γ _ hg u ↦ h_rel _ u _ _ (fun η i ↦ h_jump η i hg u) (h.tendsto_jump γ u)
 
-/-- The traces of `ρ η i`, weighted by each coefficient of `Q η i`, converge uniformly along `F`
-to the trace of `r` weighted by the corresponding coefficient of `P`. -/
+/-- The traces of `ρ η i`, weighted by the trace-limit weights `a η i` and by each coefficient of
+`Q η i`, converge uniformly along `F` to the trace of `r` weighted by the corresponding coefficient
+of `P`. -/
 abbrev CoeffTraceLimit (_ : IsTraceLimit r A F a ρ) (P : (PadicAlgCl ℓ)[X])
     (Q : (η : I) → ι η → (PadicAlgCl ℓ)[X]) : Prop :=
   ∀ l : ℕ, TendstoUniformly
@@ -788,13 +789,14 @@ lemma eq_zero_of_relation {n : ℕ} {P : (PadicAlgCl ℓ)[X]}
 end LimitProperties
 
 omit [PadicIso ℓ] in
-/-- The `Q`-weighted period-tensor sum
-`∑ N ∈ range n, lTensor Amax (Q.coeff N • applyVec u v) (Y N)`. -/
+/-- The tensors `Y N ∈ Amax ⊗ T`, read through `u` at the vector `v` and combined with the
+coefficients of `Q`. When the `Y N` represent the powers of a Frobenius `β`, the image under
+`periodTensorMap` is a multiple of `Q(β) (1 ⊗ v)` (`periodTensorMap_sum_lTensor_eq`). -/
 private noncomputable abbrev coeffTensorSum {T : Type} [Ring T] [Algebra ℤ_[ℓ] T]
-    {σ : PadicRep Gal(Ω/E) ℓ} (n : ℕ)
-    (u : T →ₐ[ℤ_[ℓ]] Matrix σ.Index σ.Index (PadicAlgCl ℓ))
-    (Y : ℕ → Amax ⊗[ℤ_[ℓ]] T) (Q : (PadicAlgCl ℓ)[X]) (v : σ.Index → PadicAlgCl ℓ) :
-    Amax ⊗[ℤ_[ℓ]] (σ.Index → PadicAlgCl ℓ) :=
+    {κ : Type} [Fintype κ] [DecidableEq κ] (n : ℕ)
+    (u : T →ₐ[ℤ_[ℓ]] Matrix κ κ (PadicAlgCl ℓ))
+    (Y : ℕ → Amax ⊗[ℤ_[ℓ]] T) (Q : (PadicAlgCl ℓ)[X]) (v : κ → PadicAlgCl ℓ) :
+    Amax ⊗[ℤ_[ℓ]] (κ → PadicAlgCl ℓ) :=
   ∑ N ∈ range n, lTensor Amax (Q.coeff N • applyVec u.toLinearMap v) (Y N)
 
 omit [PadicIso ℓ] in
@@ -878,8 +880,8 @@ private lemma sum_coeff_smul_groupRingHom_eq_zero (h : IsTraceLimit r A F a ρ) 
     (hu₁ : ∀ θ x z, u₁ θ x (q θ z) = groupRingHom (ρ θ x) z)
     (Y : ∀ θ, ℕ → Amax ⊗[ℤ_[ℓ]] T θ) (t₀ : I)
     (hM₀ : ∀ (θ : I) (v : m → PadicAlgCl ℓ),
-      periodTensorMap Amax Bmax id (coeffTensorSum (σ := ⟨r⟩) n (u₀ θ) (Y θ) P v) =
-        periodTensorMap Amax Bmax id (coeffTensorSum (σ := ⟨r⟩) n (u₀ t₀) (Y t₀) P v))
+      periodTensorMap Amax Bmax id (coeffTensorSum n (u₀ θ) (Y θ) P v) =
+        periodTensorMap Amax Bmax id (coeffTensorSum n (u₀ t₀) (Y t₀) P v))
     (hM₁ : ∀ (θ : I) (x : ι θ) (v : (ρ θ x).Index → PadicAlgCl ℓ),
       periodTensorMap Amax Bmax id (coeffTensorSum n (u₁ θ x) (Y θ) (Q θ x) v) = 0)
     (f : Amax →ₗ[ℤ_[ℓ]] ℤ_[ℓ]) :
@@ -895,8 +897,7 @@ private lemma sum_coeff_smul_groupRingHom_eq_zero (h : IsTraceLimit r A F a ρ) 
     simpa only [hMx, map_zero, zero_mulVec] using h_read_x.symm
   · -- For `r` the weighted sum does not depend on `θ`.
     have h_indep :
-        coeffTensorSum (σ := ⟨r⟩) n (u₀ θ) (Y θ) P v =
-          coeffTensorSum (σ := ⟨r⟩) n (u₀ t₀) (Y t₀) P v :=
+        coeffTensorSum n (u₀ θ) (Y θ) P v = coeffTensorSum n (u₀ t₀) (Y t₀) P v :=
       periodTensorMap_injective (hM₀ θ v)
     dsimp only [relElt]
     rw [← lift_lsmul_sum_lTensor (σ := ⟨r⟩) (n := n) (hq θ) (hu₀ θ) (Y θ) P v f,
@@ -1013,10 +1014,10 @@ theorem isKilledBy (h : IsTraceLimit r A F a ρ) [L : PadicPlaceEmbedding E A �
   -- On each `ρ θ x`, `Q θ x` kills `s`, so the `Q θ x`-weighted tensor sum maps to `0`.
   have h_Q_zero (θ : I) (x : ι θ) (v : (ρ θ x).Index → PadicAlgCl ℓ) :
       periodTensorMap Amax Bmax id
-        (coeffTensorSum (σ := ρ θ x) n (u θ (some x)) (frobPow θ) (Q θ x) v) = 0 :=
+        (coeffTensorSum n (u θ (some x)) (frobPow θ) (Q θ x) v) = 0 :=
     (hM θ (some x) (hQ θ x) v).trans <|
       (congrArg (fun φ ↦ (δ • (ℓ ^ (k * d) : Bmax) ^ n) • φ (1 ⊗ₜ[ℤ_[ℓ]] v))
-        ((h_kill θ x).right hw).2).trans (by rw [LinearMap.zero_apply, smul_zero])
+        ((h_kill θ x).right hw).2).trans (by rw [LinearMap.zero_apply, smul_zero]; rfl)
   have h_zero (f : Amax →ₗ[ℤ_[ℓ]] ℤ_[ℓ]) :=
     sum_coeff_smul_groupRingHom_eq_zero h h_coeff hq
       (fun θ z ↦ hu θ none z) (fun θ x z ↦ hu θ (some x) z) frobPow t₀
