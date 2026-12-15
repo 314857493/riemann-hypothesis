@@ -297,15 +297,13 @@ lemma stdLevelIndex_chosenLevel :
 /-- For lift data `X` let `i` be the index that the embedding `X.descentPair.incl : Unit ↪ n` picks.
 The group `descentResidueLevel` consists of the families in the `GL n k_w`, over the places `w` of
 the data (`toLevelPlaces`), that fix the `i`-th basis vector at each `X.chosenPlace` and preserve
-the span of the other basis vectors at each `X.twistPlace`. Its preimage `levelOf` under reduction
-is the level of the forms on `U(n)`. Its index (`relIndex`) in the group `stdLevel E n` of integral
-points has a factor `q ^ N - 1` at each place `X.chosenPlace`, where a vector is fixed, and
+the span of the other basis vectors at each `X.twistPlace`. Its preimage `levelGroup` under
+reduction is the level of the forms on `U(n)`. Its index (`relIndex`) in the group `stdLevel E n` of
+integral points has a factor `q ^ N - 1` at each place `X.chosenPlace`, where a vector is fixed, and
 `1 + q + ⋯ + q ^ (N - 1)` at each place `X.twistPlace`, where a hyperplane is preserved. Here
 `N = card n` and `q` is the norm of the place. -/
 lemma relIndex_descentResidueLevel :
-    ((levelOf X.descentPair.placeAt (descentResidueLevel X.descentPair.toLevelPlaces
-      X.descentPair.incl)).relIndex
-        (stdLevel E n) : ℂ) =
+    (X.descentPair.levelGroup.relIndex (stdLevel E n) : ℂ) =
       (∏ i : X.ChosenIndex, (((X.chosenPlace i).q : ℂ) ^ card n - 1)) *
         ∏ i : X.TwistIndex, ∑ j ∈ range (card n), ((X.twistPlace i).q : ℂ) ^ j := by
   simp +instances [descentResidueLevel, ↓relIndex_levelOf, TauCeti.subgroup_index_pi_univ,
@@ -372,10 +370,7 @@ lemma isSharp_blockDatum [WeilData E] :
 So the product over all places of `X` is `N(Q) ^ (N - 1)`, with `N(Q)` the product of the norms of
 the twist places. -/
 lemma blockMeanSquare_mul_relIndex_mul_prod_eq_pow :
-    X.blockMeanSquare *
-        (levelOf X.descentPair.placeAt (descentResidueLevel X.descentPair.toLevelPlaces
-          X.descentPair.incl)).relIndex
-          (stdLevel E n) *
+    X.blockMeanSquare * X.descentPair.levelGroup.relIndex (stdLevel E n) *
         ∏ i : X.ChosenIndex ⊕ X.TwistIndex, (1 - (((X.placeAt i).q : ℂ) ^ Fintype.card n)⁻¹)⁻¹ =
       (∏ i : X.TwistIndex, (X.twistPlace i).q : ℕ) ^ (Fintype.card n - 1) := by
   have h_card : card n ≠ 0 := X.one_lt_card.ne_bot
@@ -482,7 +477,7 @@ private lemma petersson_constThetaLift_self [WeilData E] (h_rank : 2 < Fintype.c
 * the volumes of `[U(1)]` and `[U(n)]` divided by the index of `X.chosenLevel`;
 * the dimension of the weight, the cardinality of the index set `WeylIndex` of a basis;
 * its hook number, the squared Fock norm of its highest vector;
-* the index of the level `levelOf descentResidueLevel` of `U(n)` in the integral points;
+* the index of the level `X.descentPair.levelGroup` of `U(n)` in the integral points;
 * `X.blockMeanSquare`, the product of `q ^ (-N)` over the chosen places and `(q - 1) / q` over the
   twist places, with `q` the norm of the place;
 * the sum `vacuumSum` of the coefficients `(b(det g) * finMultiplier g ^ N)⁻¹` of the vacuum, with
@@ -499,9 +494,7 @@ theorem inner_thetaLift_constForm_self [WeilData E] (h_rank : 2 < Fintype.card n
           stdLevelIndex X.chosenLevel *
         card (WeylIndex n X.descentPair.columnCount) *
         hookNumber X.descentPair.columnCount (rankAt fun _ : NumberField.InfinitePlace E ↦ n) *
-        (levelOf X.descentPair.placeAt (descentResidueLevel X.descentPair.toLevelPlaces
-          X.descentPair.incl)).relIndex
-          (stdLevel E n) *
+        X.descentPair.levelGroup.relIndex (stdLevel E n) *
         X.blockMeanSquare * vacuumSum Unit (Fintype.card n) X.descentPair.charV
           X.places.conjClosureᶜ := by
   let O : DescentPair E Unit n := X.descentPair

@@ -260,7 +260,7 @@ lemma residueLevelChar_firstBlockHom_conj (s : O.ChosenGL r)
 
 /-- The character of `New.DescentPair.levelGroup` obtained by reduction modulo the places of M and Q
 followed by `New.DescentPair.residueLevelChar`. -/
-abbrev levelChar : levelOf O.placeAt (descentResidueLevel O.toLevelPlaces O.incl) →* ℂ :=
+abbrev levelChar : O.levelGroup →* ℂ :=
   O.residueLevelChar.comp (levelOf.reduction O.placeAt (descentResidueLevel O.toLevelPlaces O.incl))
 
 /-- The weight action of a rational unitary element, multiplied by the level character at `k`,
@@ -286,8 +286,7 @@ abbrev FormV : Type := O.LevelForm (descentResidueLevel O.toLevelPlaces O.incl) 
 g_w) times π of a lift of the family equal to diag(g_w, 1) at M and to 1 at Q. -/
 def chosenGLRep {W : Type*} [AddCommGroup W] [Module ℂ W] (π : Representation ℂ (Gf E n) W) :
     Representation ℂ (O.ChosenGL r)
-      (levelSpace π (levelOf O.placeAt (descentResidueLevel O.toLevelPlaces O.incl)) O.levelChar)
-        where
+      (levelSpace π O.levelGroup O.levelChar) where
   toFun g := (∏ i : O.ChosenIndex, O.tamePart (O.chosenPlace i) (g i).val.det) •
     levelRep π O.residueLevelChar (firstBlockHom O.toLevelPlaces O.incl)
       (fun s x ↦ ⟨firstBlockHom_conj_mem_descentResidueLevel O.toLevelPlaces O.incl s x.prop,

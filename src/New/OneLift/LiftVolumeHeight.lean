@@ -108,7 +108,7 @@ lemma _root_.New.DescentPair.exists_smul_mem_integralForms_maximal {φ : O.FormV
     ∃ c : ℂ, c ≠ 0 ∧ c • φ ∈ integralForms ι ∧
       ∀ α : ℂ, α • c • φ ∈ integralForms ι → ‖ι.ιₚ α‖ ≤ 1 := by
   -- Divide by a coordinate of least valuation at representatives that are integral above `l`.
-  let K : Subgroup (Gf E n) := levelOf O.placeAt (descentResidueLevel O.toLevelPlaces O.incl)
+  let K : Subgroup (Gf E n) := O.levelGroup
   obtain ⟨s, hs_mk, hs_int⟩ := exists_reps_integralAbove (K := K) l
   obtain ⟨x₁, hx₁⟩ : ∃ x : StdClasses K × WeylIndex n O.columnCount, φ (s x.1) x.2 ≠ 0 := by
     by_contra! h

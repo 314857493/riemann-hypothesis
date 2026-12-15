@@ -462,7 +462,7 @@ theorem IsStationary.period_lower_bound_of_surjective
   have hf_surj : Function.Surjective f := fun g ↦
     (h_onto g g.prop).imp fun _ hg ↦ Subtype.ext hg
   have : (ν.map f).IsMulRightInvariant :=
-    New.isMulRightInvariant_map f.toMulHom hf.measurable hf_surj
+    New.isMulRightInvariant_map f hf.measurable hf_surj
   have hf_proper : IsProperMap f := isProperMap_of_comp_of_t2 hf continuous_subtypeVal h_proper
   have : IsFiniteMeasureOnCompacts (ν.map f) :=
     ν.isFiniteMeasureOnCompacts_map_of_isProperMap hf_proper

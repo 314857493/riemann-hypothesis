@@ -80,11 +80,9 @@ lemma isContPeriodic_along_k (y : n₀ → 𝔸 E) :
   refine ⟨by fun_prop, fun γ hγ x ↦ ?_⟩
   -- The vector `k γ` is rational, so `f` is quasi-periodic under it; at `z = ι y + k x` the factor
   -- `β (k γ) z` is 1, as `k` is orthogonal to itself and to `ι`.
-  have quasi (z : n → 𝔸 E) : (adelicHeisenberg E s).β (D.kAdelic *ᵥ γ) z * f (D.kAdelic *ᵥ γ + z) =
-    f z :=
-    calc _ = V.ϱ z f (D.kAdelic *ᵥ γ) := (V.rho_apply ..).symm
-      _ = f z := V.isThetaFunctional_rawTheta.left _ (D.kAdelic_mulVec_mem_ratVectors hγ) _
-  simpa [D.beta_eq_coords, add_left_comm, mulVec_add] using quasi (D.iAdelic *ᵥ y + D.kAdelic *ᵥ x)
+  obtain ⟨δ, hδ : V.vecAtPoint δ = D.kAdelic *ᵥ γ⟩ := D.kAdelic_mulVec_mem_ratVectors hγ
+  simpa [hδ, D.beta_eq_coords, add_left_comm, mulVec_add] using
+    V.apply_vecAtPoint_add f δ (D.iAdelic *ᵥ y + D.kAdelic *ᵥ x)
 
 /-- If a continuous functional `ℓ : 𝒮 V →L[ℂ] ℂ` computes the quotient mean along `D.kAdelic` after
 `V.ω g` (`hℓ`) and shifts along `D.iAdelic` under `V.ϱ ((0 ⊕ᵥ y) ∘ e.symm)` (`h_shift`), then on
