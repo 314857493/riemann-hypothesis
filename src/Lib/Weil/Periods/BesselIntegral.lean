@@ -118,6 +118,9 @@ private lemma exists_unitriangular_mul_map_mem_matrix (w : ι → ℤ) {A : Set 
   obtain ⟨Z, hZ⟩ := exists_matrix_eq_ite_of_sub_one_lowers w q hn
   have Z_tri (i k : ι) (h : w k ≤ w i) : Z i k = (1 : Matrix ι ι E) i k :=
     (hZ i k).trans (ite_eq_left h)
+  have h_tri : Matrix.BlockTriangular Z w := by
+    intro a b hba
+    rw [Z_tri a b hba.le, Matrix.one_apply_ne (ne_of_apply_ne w hba.ne')]
   have Z_det : IsUnit Z.det := by
     rw [det_eq_one_of_unitriangular Z_tri]
     exact isUnit_one
@@ -129,12 +132,8 @@ private lemma exists_unitriangular_mul_map_mem_matrix (w : ι → ℤ) {A : Set 
   rw [h_entry_eq, hZ i k]
   split_ifs with h
   · -- On and below the diagonal blocks `(n - 1) * r` vanishes, and `n * r` has the entries of `1`.
-    have h_sub_one_mul_eq_zero : ((n - 1) * (r : Matrix ι ι E).map toAdele) i k = 0 := by
-      simp only [Matrix.mul_apply, Matrix.map_apply]
-      refine Finset.sum_eq_zero fun l _ ↦ ?_
-      by_cases hl : w i < w l
-      · simp [Z_tri l k (h.trans hl.le), Matrix.one_apply_ne (show l ≠ k by lia)]
-      · simp [hn i l hl]
+    have h_sub_one_mul_eq_zero : ((n - 1) * (r : Matrix ι ι E).map toAdele) i k = 0 :=
+      (h_tri.map toAdele).mul_apply_eq_zero_of_le' (fun a b hab ↦ hn a b hab.not_gt) h
     simp [h_sub_one_mul_eq_zero, apply_ite, Matrix.one_apply]
   · exact Set.mem_insert_of_mem _ (Set.mem_insert_of_mem _ (hq _))
 
