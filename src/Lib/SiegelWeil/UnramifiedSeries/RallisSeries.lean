@@ -178,25 +178,22 @@ lemma hasSum_integral_mul_rallisSeries {Z : Type*} [MeasurableSpace Z]
   obtain ⟨C, hC⟩ := hy.bounded
   let term (q : Gf E n ⧸ localLevel n A) (z : Z) : ℂ :=
     vacuumCoeff (card m) b (cosetRep q).val * (f z * y (j z * (1, (cosetRep q).val)))
-  have h_int (q : Gf E n ⧸ localLevel n A) : Integrable (term q) μ :=
+  have h_int (q) : Integrable (term q) μ :=
     (hy.integrable_mul_comp hf (fun z ↦ j z * (1, (cosetRep q).val)) (hj.mul_const _)).const_mul _
-  have h_le (q : Gf E n ⧸ localLevel n A) : ∫ z, ‖term q z‖ ∂μ ≤
-      ‖vacuumCoeff (card m) b (cosetRep q).val‖ * ∫ z, ‖f z‖ * C ∂μ := by
-    rw [← integral_const_mul]
-    refine integral_mono (h_int q).norm ((hf.norm.mul_const C).const_mul _) fun z ↦ ?_
-    simp only [term, norm_mul]
-    gcongr
-    exact hC _
-  have h_summable : Summable fun q ↦ ∫ z, ‖term q z‖ ∂μ :=
-    ((summable_norm_vacuumCoeff h_rank b A).mul_right _).of_nonneg_of_le
-      (fun q ↦ integral_nonneg fun z ↦ norm_nonneg _) h_le
-  have h_series (z : Z) : ∑' q, term q z = f z * rallisSeries (card m) b A y (j z) := by
-    simp only [rallisSeries, term]
-    rw [← tsum_mul_left]
-    exact tsum_congr fun _ ↦ mul_left_comm ..
+  have h_bound (q) (z) :
+      ‖term q z‖ ≤ ‖vacuumCoeff (card m) b (cosetRep q).val‖ * (‖f z‖ * C) :=
+    norm_mul_le_of_le le_rfl (norm_mul_le_of_le le_rfl (hC _))
+  have h_series (z : Z) : HasSum (term · z) (f z * rallisSeries (card m) b A y (j z)) := by
+    have h : HasSum (rallisTerm (card m) b A y (j z)) (rallisSeries (card m) b A y (j z)) :=
+      (tendstoUniformly_rallisSeries h_rank b A hy.bounded).tendsto_at (j z)
+    simpa only [term, rallisTerm, mul_left_comm (f z)] using h.mul_left (f z)
   have : Countable (Gf E n ⧸ localLevel n A) := countable_quotient_localLevel A
-  simpa only [h_series, term, integral_const_mul] using
-    hasSum_integral_of_summable_integral_norm h_int h_summable
+  simp_rw [← integral_const_mul]
+  refine hasSum_integral_of_dominated_convergence (F := term)
+    _ (fun q ↦ (h_int q).aestronglyMeasurable) (fun q ↦ .of_forall (h_bound q))
+    (.of_forall fun z ↦ (summable_norm_vacuumCoeff h_rank b A).mul_right _) ?_ (.of_forall h_series)
+  simp_rw [tsum_mul_right]
+  exact (hf.norm.mul_const C).const_mul _
 
 /-- For `2 * card n < card m` and `y` bounded and measurable, the series `rallisSeries` commutes
 with `realConv κ`, the right convolution by an integrable function `κ` on the real points. -/
