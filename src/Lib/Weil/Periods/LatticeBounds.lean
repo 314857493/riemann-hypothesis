@@ -27,8 +27,8 @@ Notions from other files:
   It gives each basis vector an integer grade; the part of a vector in a grade is its projection to
   the span of the basis vectors of that grade.
 * `New.Space.lattice`: the lattice of a point `x`, the vectors with integral coordinates (entries in
-  `Ô E`) in its frame, the columns of the matrix `V.xFin * x`, where `V.xFin` is the fixed
-  invertible finite adelic matrix whose columns span the lattice of the point `1`.
+  `Ô E`) in its frame `V.frameFin x`, the columns of the matrix `V.xFin * x`, where `V.xFin` is
+  the fixed invertible finite adelic matrix whose columns span the lattice of the point `1`.
 * `New.idem`: the finite adele that is `1` at the places of a set and `0` at the others.
 * `atPlace`: the component of a finite point at a place; `v`: the valuation of such a place.
 
@@ -57,7 +57,7 @@ namespace Space
 inverse of the matrix of its frame. -/
 lemma isOpen_lattice (x : Gf E ι) : IsOpen (V.lattice x : Set (ι → 𝔸f E)) := by
   have h_preimage : (V.lattice x : Set (ι → 𝔸f E)) =
-      (V.xFin * x.val)⁻¹.val.mulVec ⁻¹' {z | ∀ i, z i ∈ Ô E} := Set.ext fun y ↦ mem_lattice
+      (V.frameFin x)⁻¹.val.mulVec ⁻¹' {z | ∀ i, z i ∈ Ô E} := Set.ext fun y ↦ mem_lattice
   rw [h_preimage]
   exact (isOpen_intVectors isOpen_Ô).preimage (continuous_const.matrix_mulVec continuous_id)
 
@@ -65,7 +65,7 @@ lemma isOpen_lattice (x : Gf E ι) : IsOpen (V.lattice x : Set (ι → 𝔸f E))
 matrix of its frame. -/
 lemma isCompact_lattice (x : Gf E ι) : IsCompact (V.lattice x : Set (ι → 𝔸f E)) := by
   have h_image : (V.lattice x : Set (ι → 𝔸f E)) =
-      (V.xFin * x.val).val.mulVec '' {z : ι → 𝔸f E | ∀ i : ι, z i ∈ Ô E} := by
+      (V.frameFin x).val.mulVec '' {z : ι → 𝔸f E | ∀ i : ι, z i ∈ Ô E} := by
     refine Set.ext fun y ↦ ⟨fun hy ↦ ?_, ?_⟩
     · exact ⟨_, mem_lattice.1 hy, by simp only [mulVec_mulVec, Units.mul_inv, one_mulVec]⟩
     · rintro ⟨z, hz, rfl⟩
@@ -77,9 +77,9 @@ lemma isCompact_lattice (x : Gf E ι) : IsCompact (V.lattice x : Set (ι → �
 variable {x x' : Gf E ι} {y : ι → 𝔸f E} {T : Set (FinPlace E)}
 
 /-- The part `idem T • y` of `y` at the places of `T` lies in the lattice of `x` if and only if the
-coordinates of `y` in the frame `V.xFin * x` of that lattice are integral at these places. -/
+coordinates of `y` in the frame `V.frameFin x` of that lattice are integral at these places. -/
 lemma idem_smul_mem_lattice : idem T • y ∈ V.lattice x ↔
-    ∀ i : ι, ∀ w ∈ T, v (((V.xFin * x.val)⁻¹.val *ᵥ y) i w) ≤ 1 := by
+    ∀ i : ι, ∀ w ∈ T, v (((V.frameFin x)⁻¹.val *ᵥ y) i w) ≤ 1 := by
   simp only [mem_lattice, mulVec_smul, Pi.smul_apply, smul_eq_mul, idem_mul_mem_Ô]
 
 /-- If two points have the same components at the places of `T`, then the part `idem T • y` of a
@@ -87,7 +87,7 @@ vector `y` at these places lies in both of their lattices or in neither. -/
 lemma idem_smul_mem_lattice_congr (h_atPlace : ∀ w ∈ T, x.atPlace w = x'.atPlace w) :
     idem T • y ∈ V.lattice x ↔ idem T • y ∈ V.lattice x' := by
   -- The component at `w` of the coordinates depends only on the component of the point at `w`.
-  have h_coord (g : Gf E ι) (i : ι) (w : FinPlace E) : ((V.xFin * g.val)⁻¹.val *ᵥ y) i w =
+  have h_coord (g : Gf E ι) (i : ι) (w : FinPlace E) : ((V.frameFin g)⁻¹.val *ᵥ y) i w =
       ((V.xFin.map (evalAt w) * g.atPlace w)⁻¹.val *ᵥ (evalAt w ∘ y)) i := by
     change evalAt w (((V.xFin * g.val)⁻¹.val *ᵥ y) i) =
       ((V.xFin.map (evalAt w) * g.val.map (evalAt w))⁻¹.val *ᵥ (evalAt w ∘ y)) i
@@ -149,7 +149,7 @@ variable {Y} in
 /-- Let `Y` present the hermitian space `V` as a part `X` plus a string of `s` vectors, which spans
 `X^⊥`. For a point `g` of the finite adelic unitary group `Gf E ι`, `Y.latticeMinus g` is the
 intersection with `X^⊥` of the lattice `V.lattice g`, the adelic vectors with integral coordinates
-in the frame `V.xFin * g`. Write `Λ'⁻ = Y.latticeMinus x` and `Λ⁻ = Y.latticeMinus 1`, and assume
+in the frame `V.frameFin g`. Write `Λ'⁻ = Y.latticeMinus x` and `Λ⁻ = Y.latticeMinus 1`, and assume
 the bounds `q̄ ^ k Λ⁻ ⊆ Λ'⁻` and `q ^ k Λ'⁻ ⊆ Λ⁻` for a finite adele `q`. Let `Q` be a set of finite
 places outside which `q` is a local unit (its multiplicative valuation `v` is `1`). Let
 `x' = Gf.componentOn ι Q x` be the point with the components of `x` at the places of `Q` and their
