@@ -249,6 +249,14 @@ lemma IsIrreducibleChar.re_apply_one_pos (hχ : IsIrreducibleChar χ) : 0 < (χ 
 
 variable [Finite G]
 
+/-- For representation characters, the conjugated factor in `classInner` is evaluation at
+the inverse. This gives the normalized sum used by Mathlib's character theory. -/
+private lemma classInner_eq_char_sum (V W : FDRep ℂ G) :
+    classInner V.character W.character =
+      (Nat.card G : ℂ)⁻¹ * ∑ g : G, W.character g * V.character g⁻¹ := by
+  rw [classInner, finMean_eq, Nat.card_eq_fintype_card, div_eq_inv_mul]
+  exact congrArg _ (Finset.sum_congr rfl fun g _ ↦ by rw [← V.conj_char, mul_comm])
+
 namespace IsChar
 
 variable (hχ : IsChar χ)
@@ -286,8 +294,8 @@ lemma exists_classInner_eq (hf : f ∈ virtualChars S G) :
       obtain ⟨V, rfl⟩ := hχ
       obtain ⟨W, hW⟩ := (ψ j).property
       rw [← hW]
-      exact ⟨_, by simpa [classInner, finMean_eq, div_eq_inv_mul, V.conj_char, mul_comm] using
-        V.scalar_product_char_eq_finrank_equivariant W⟩
+      rw [classInner_eq_char_sum]
+      exact ⟨_, V.scalar_product_char_eq_finrank_equivariant W⟩
   use ∑ j : Fin n, a j * m j
   calc classInner χ (∑ j : Fin n, a j • (ψ j : G → ℂ))
       = ∑ j : Fin n, algebraMap S ℂ (a j) * classInner χ (ψ j) := by
@@ -484,8 +492,7 @@ lemma IsIrreducibleChar.classInner_self (hχ : IsIrreducibleChar χ) : classInne
   obtain ⟨V, hV, rfl⟩ := hχ
   have h := FDRep.char_orthonormal V V
   simp only [Nonempty.intro (CategoryTheory.Iso.refl V), ite_true] at h
-  rw [← h, classInner, finMean_eq, Nat.card_eq_fintype_card, div_eq_inv_mul]
-  exact congrArg _ (Finset.sum_congr rfl fun g _ ↦ by rw [← V.conj_char, mul_comm])
+  exact (classInner_eq_char_sum V V).trans h
 
 /-- For a finite group `G`, a simple finite-dimensional complex representation `W` of `G`, and
 a class function `φ : G → ℂ` (`IsClassFunction φ`), there is a scalar `c : ℂ` such that
