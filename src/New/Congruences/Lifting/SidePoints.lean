@@ -257,9 +257,6 @@ namespace PairingSide
 
 section Definitions
 
-/-- Stepping back by distance `0` leaves the letter `i` unchanged. -/
-lemma stepBack_zero (i : k.Letter) : i.stepBack 0 = i := rfl
-
 /-! ### The extension, its kernel, and deep elements -/
 
 /-- The inclusion of `Y` into the extension of `C` by `Y`, as an equivariant map of lattice data. -/
