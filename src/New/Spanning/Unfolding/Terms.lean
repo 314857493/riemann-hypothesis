@@ -26,6 +26,8 @@ algebraic integers.
 
 * `New.Filling.CharsAgree`, `New.PairOccursAt`, `New.Filling.HasCellRank`: the terms that respect
   the unipotent character, the vectors common to the two flags of a term, and its cell rank.
+* `New.Filling.integralColumns`: the matrices over `E` whose columns lie in the part in `X₀` of the
+  lattice of a class.
 * `New.Filling.IsNear`: `γ` is near if some boxed point `y` (`New.Filling.boxedPoints`) has `γ⁻¹ y`
   boxed.
 * `New.Filling.mul_dotProduct_comp_indexX₀_eq_sub` gives the norm identity over `E`.
@@ -111,6 +113,21 @@ of the chosen representative `c.out` of c in U(X₀)(𝔸_f), whose image in the
 h_c = `S.classRep c`. It depends on this choice of representative. -/
 def classCoordX₀ (c : S.Classes) : Matrix (𝔰.κ ⊕ Unit) 𝔰.κ (𝔸f E) :=
   middleInclusionMatrix 𝔰 S.piN * ((c.out⁻¹ : Gf E 𝔰.κ) : Matrix 𝔰.κ 𝔰.κ (𝔸f E))
+
+/-- The tuples, indexed by `ι`, of rational vectors of `Λ ∩ X₀`, for the lattice `Λ` of the class
+`c`, as the columns of a matrix over `E`. A vector of `X₀` lies in `Λ` when its coordinates
+`S.classCoordX₀ c` in a basis of the lattice are integral at every finite place. Sums and integer
+multiples of such tuples are again such tuples. -/
+def integralColumns (ι : Type) (c : S.Classes) : AddSubgroup (Matrix 𝔰.κ ι E) where
+  carrier := {q | IsIntMatrix (Ô E) (S.classCoordX₀ c * finAdeleMatrix q)}
+  zero_mem' := by simp [IsIntMatrix]
+  add_mem' hq hq' := by simpa [Matrix.map_add, Matrix.mul_add] using hq.add hq'
+  neg_mem' hq := by simpa [Matrix.map_neg] using hq.neg
+
+variable {S} in
+lemma mem_integralColumns {ι : Type} {c : S.Classes} {q : Matrix 𝔰.κ ι E} :
+    q ∈ S.integralColumns ι c ↔ IsIntMatrix (Ô E) (S.classCoordX₀ c * finAdeleMatrix q) :=
+  .rfl
 
 /-- The number `n_p = #R̄₀ n_X N ^ (-k f)` against which pairs of terms are counted: here `R̄₀` is
 the reduced image of the Bessel subgroup `besselS`, `n_X` the number of classes and `f` the number
