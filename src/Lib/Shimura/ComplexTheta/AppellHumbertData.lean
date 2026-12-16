@@ -10,6 +10,7 @@ import Lib.General.Topology
 public import TauCeti.Analysis.Complex.AppellHumbert.Basic
 public import TauCeti.Analysis.Complex.AppellHumbert.Translation
 import TauCeti.Analysis.Complex.AppellHumbert.Nonvanishing
+import TauCeti.Algebra.Module.ZLattice.BilinFormDual
 import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 public import TauCeti.Algebra.Module.ZLattice.Quotient
 
@@ -558,10 +559,8 @@ lemma IsPosRiemann.isDualFamily :
   norm_eq_one a x := by simp [norm_exp]
   mem_of_forall_eq_one x hx := by
     have h_double_dual :
-        B.riemannForm.flip.dualSubmodule (B.riemannForm.dualSubmodule L) = L := by
-      have h_basis := dualSubmodule_flip_dualSubmodule_of_basis (R := ℤ) B.riemannForm
-        hp.nondegenerate ((finBasis ℤ L).ofZLatticeBasis ℝ L)
-      rwa [(finBasis ℤ L).ofZLatticeBasis_span ℝ] at h_basis
+        B.riemannForm.flip.dualSubmodule (B.riemannForm.dualSubmodule L) = L :=
+      B.riemannForm.dualSubmodule_flip_dualSubmodule_of_isZLattice hp.nondegenerate L
     rw [← h_double_dual, Submodule.mem_toAddSubgroup, mem_dualSubmodule]
     intro a ha
     have ha_dual : a ∈ B.dualLattice := by rwa [RealComplexForm.dualLattice, copy_eq]
