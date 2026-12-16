@@ -390,7 +390,7 @@ lemma IsIntMatrix.vecMul {M : Matrix n m A} {v : n → A} (hM : IsIntMatrix R M)
 /-- The product of two matrices with integral entries has integral entries. -/
 lemma IsIntMatrix.mul {N : Matrix n l A} (hM : IsIntMatrix R M) (hN : IsIntMatrix R N) :
     IsIntMatrix R (M * N) :=
-  fun i j ↦ R.sum_mem fun k _ ↦ R.mul_mem (hM i k) (hN k j)
+  fun i j ↦ hM.mulVec (v := N.col j) (fun k ↦ hN k j) i
 
 /-- Right multiplication by an integral matrix with an integral right inverse preserves and
 reflects integrality. -/

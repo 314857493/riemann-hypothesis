@@ -549,9 +549,7 @@ lemma HasMatrixSize.mulVec (hX : S.HasMatrixSize i X) (hv : v ∈ S.vecsOfSize j
 /-- The product of matrices of sizes i and j has size i + j + 1. -/
 lemma HasMatrixSize.mul {Y : Matrix 𝔰.BesselIndex n A} (hX : S.HasMatrixSize i X)
     (hY : S.HasMatrixSize j Y) : S.HasMatrixSize (i + j + 1) (X * Y) :=
-  fun a b ↦ by
-    rw [mul_apply']
-    exact dotProduct_mem_ofSize (fun m _ ↦ hX a m) fun m ↦ hY m b
+  fun a b ↦ hX.mulVec (v := Y.col b) (fun m ↦ hY m b) a
 
 /-- A vector of size i has every larger size. -/
 lemma mem_vecsOfSize_mono {v : n → A} (h : v ∈ S.vecsOfSize i) (hij : i ≤ j := by lia) :
